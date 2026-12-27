@@ -1,0 +1,313 @@
+# Skargard in 3D: a Viking survival game
+
+A 3D survival, crafting and raiding game set in Viking-age Scandinavia. It grew out of the 2D game in `C:\dev\SG\Game Developer`
+and has been its own project since 2026-12-27.
+
+**This file is the source of truth for the direction and says how things stand now.** It holds what is true, Robin's decisions and
+the rules for working. The story of a change goes in its commit message, long write-ups in `docs/`; when something here changes,
+change it here (no dated paragraph appended below an old one). Marks: a decision of Robin's says **(Robin, date)**; a choice of mine
+says **mine**, so Robin can judge it. Before reworking something old, search `docs/notes-archive.md` (the full record with Robin's
+words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood in the 2D project on 2026-12-27, word for word).
+
+## The project now
+
+- **The plan (Robin, 2026-12-27: "Yeah go ahead, set it up and build the Godot piece"):** a trial in **Godot 4.8**. One small piece is
+  built: the wreck's shore and the wood behind it, with the hero running, jumping, chopping a tree and fighting one man. **Then Robin
+  plays both versions**, this piece and the browser 3D game, **and chooses.** If Godot cannot match the look and the feel, the browser
+  version goes on.
+- **Until Robin has chosen:** nothing is fixed in the browser version (it could be thrown away), and there is no GitHub repository.
+- **Everything planned for the 2D game is planned for this one** (Robin, 2026-12-27: "i still want everything i had plans for there,
+  like the chapters, systems etc"). **This project is the design's main home from now on**; new decisions are written here.
+- **The 2D game is kept as it is** (Robin, 2026-12-27: "For now we keep both 2D and 3D, but leave the 2D where it was"), for if Robin
+  returns to it. Nothing here changes it.
+- **The browser 3D version** (branch `3d-island` there, `dist/island3d.html`, a double click) has chapters 0 and 1, a combat arena,
+  trolls, the cave, weather and sky. It is the measure for the look and the feel; `reference/browser3d/README.md` describes it.
+
+| Folder | What |
+| --- | --- |
+| `game/` | The Godot project |
+| `engine/` | The Godot program itself, not committed |
+| `tools/` | Scripts that make data, models and checks |
+| `assets/` | What the game is made from; `assets/lore/` is Alistair, LD's delivery |
+| `docs/` | The design: chapters, checklists, decisions, plans, ideas |
+| `docs/state-2d/` | **How each system of the 2D game works, with its rules and numbers.** Read the system's file before building it here |
+| `reference/` | The code of the 2D game and the browser 3D game, for looking up only (`reference/README.md`) |
+
+## Commands and how it is built
+
+(filled in by the main thread)
+
+## Working with Robin
+
+- **The lists (Robin, 2026-11-10), all four kept current:** `docs/next-up.md` is the one page for "what's next"; `docs/decisions.md`
+  every choice waiting for Robin, numbered, with my recommendation; each chapter's checklist (`docs/chapter-0-checklist.md`,
+  `docs/chapter-1-checklist.md`); `docs/idea-bank.md` undecided ideas only. An answer leaves the decisions list.
+- **Proposals waiting for Robin** say so at their top: `world-shape.md`, `build-plan-waters.md`, `raid-build-plan.md`,
+  `settlements-plan.md`, `interiors-plan.md`, `combat-crowd.md`, `building-review.md`, `glimpses-chapter0.md`, `release-and-coop.md`, `pet.md`, `runes-rework.md`,
+  `ice.md`, `chapter-1-goals.md`, `chapter-1-balance.md`, `inland-water.md`, `big-island-run.md`. Finished business is in
+  `docs/archive/`. A cleanup follows `.claude/skills/cleanup` (Robin, 2026-10-26).
+- **Keep going without asking** (Robin, 2026-10-23): several things agreed are all built, tested and reported once. Commit finished
+  work, and push at once when there is a repository (Robin, 2026-10-22). Ask only for a real decision, and before anything
+  destructive or unusual. Never force-push.
+- **No videos unless Robin asks** (2026-12-27); a short report and at most a few pictures.
+- **Big systems as a ladder** (Robin): the smallest case first, its faults fixed, then the next size, each rung with a way to try it.
+- **Show an unplanned effect that looks good before removing it** (Robin, 2026-10-12: the cliff shelves).
+- **Judge at Robin's size:** a 34 inch ultrawide, 3440 by 1440, RTX 5070 Ti, 240 Hz. Look at full-size crops, never small tiles.
+- **Test with the sound off:** Robin hears what I run and cannot silence it.
+- **Robin has played little of the systems:** their numbers are first settings, measured by scripts, not felt. Say what was not verified.
+- **Private:** Robin's name, email, projects and saves never go to an outside service. Mixamo and other sites: Robin signs in; never
+  sign in, accept terms or change account settings.
+- **References are for how a thing feels or works** (Valheim, World of Warcraft): the art, names and look are our own.
+- Editor and test menus show their choices at once, as chips and tiles in sections, never rows to step through (Robin, 2026-11-15).
+
+### Names and studios (Robin, 2026-10-22)
+
+I am **Clive, GD** (the Game Developer); **Colin, AD** the Art Director, **Alistair, LD** the Lore Director, **Derek, SD** the Sound
+Director. Robin may say "Clive"; we always write name and tag. The studios serve both games and are reached with SendMessage:
+
+| Who | Folder | Delivers |
+| --- | --- | --- |
+| Colin, AD | `C:\dev\SG\Art Director` | `out\`: boards, models, renders |
+| Alistair, LD | `C:\dev\SG\Lore Director` | `out/lore/` with a HANDOFF.md, copied to `assets/lore/` |
+| Derek, SD | `C:\dev\SG\Sound Director` | `out/sfx/`, `out/music/` |
+
+- **Copy a drop as the whole folder.** No session can hear: a new sound starts from a reference Robin likes, measured, and Robin
+  chooses by ear.
+- **The lore is Alistair, LD's** (agreement approved by Robin, 2026-10-16: `docs/integration.md` in that folder): names, people, families, what
+  creatures are, beliefs, and the words people say. **The lore says what people believe; the game decides what is true. The lore is
+  story, people and beliefs; play is mine** (Robin, 2026-10-17). Interface words are mine.
+- **Lore and dialogue need no wait for Robin** (Robin, 2026-10-31: "Its better to have something and that i change it later"): they
+  come as `in-game` or canon; `canon` means Robin's own decision. Lines come keyed by situation with slots (`{name}`, `{place}`,
+  `{lack}`, `{dead}`), under 130 characters. A name or line needed before the lore has one is a placeholder marked `LORE?` and a
+  message to Alistair, LD; Robin's lore decisions made here are messaged there too. Rumours have `tier` (whisper, lead, truth: never a truth before the thing is
+  seen), `heard`, `when`, `about`; how they surface is mine and not built.
+
+## Chapters
+
+**One chapter at a time** (Robin, 2026-10-20); `docs/chapters.md` is read first when choosing what to do.
+
+- **Chapters are stages of progression, a word for us only, never announced in the game**, which is one open world; and bands of
+  islands (Robin, 2026-10-26): **0** the starter island, **1** the islands round it with the big island and its first village, **2** the next band (south:
+  roads, towns, a Jarl's high seat, the first raids; north: cold, caves, trolls, Skuggaby; east and west saved). Under each: what the
+  player sees, makes and holds, starts, is taught, anything special, and glimpses.
+- **Finished when Robin is happy** with its content and six areas: models and art; combat and gathering; menus and crafting; the
+  interface; music, sound and effects; the day and night. What belongs to another chapter is moved there. The basics are done before
+  new things (`docs/chapter-checks.md`, 2026-10-30): a checklist of items, To fix, Built, Checked (Robin's yes) or Open; **a change moves an item back to
+  Built, a Done chapter that changes is Not done, and only checked features reach an alpha.**
+- **A start from each chapter on the start screen** (Robin, 2026-11-14).
+- One engine and one set of numbers throughout; raiding and combat get the most work (Robin, 2026-10-13).
+
+## The game design, as decided
+
+### What it is
+
+- **What makes it different:** raiding, exploring and expanding; several ways to progress, not boss kills as in Valheim. Big events, not a boss ladder.
+- **Nothing of the old setting** (before 2026-10-04) may come back (Robin, 2026-10-09): no pixel hero, eyewear, robots or Guardian boss.
+- **Tone:** real Viking-age Scandinavia, not a copy of Valheim: things that existed (well sweeps, storehouses on posts, boathouses,
+  fish weirs, bee skeps, charcoal pits) and real animals in true proportions. Environment objects come in three groups: found in
+  nature, left by people, built by Vikings.
+- **The realm is Skargard** (Robin, 2026-10-16), a part of Midgard, the map's title. **A god who appears comes in disguise, is never
+  named as that god (the Wanderer is never called Odin), is never a boss and is gone by morning; folk may name the gods in talk and
+  in the Lore Book** (Robin, 2026-10-23). Odin forged the last ring; **it is not called the dragon ring** (Robin, 2026-10-19: "dragon"
+  is not Viking; "Odin's ring" until Alistair, LD names it, `LORE?`). Dragon-head stems and the carved post stay: historical, the *dreki*.
+
+### The rules of play
+
+- **Reward, don't punish** (Robin): the unprepared state is the weak baseline, preparation gives buffs. No meters that drain and
+  hurt, no repair chores, nothing that cuts stamina, no wetness. A rested or comfort buff from a warm, furnished home is wanted.
+- **Guidance is subtle** (Robin): no stated goals, no journal of tasks, no checklists, no explaining labels or hint lines; bare key reminders at the
+  very start only. Recipes appear when you first hold their key ingredient, never as question marks. **Exceptions:** a small ! or ?
+  over a person or thing with a quest and on the maps (Robin, 2026-10-31); quests kept in the book as what was said and what needs
+  doing, in words, never a count (Robin, 2026-10-26); a villager's clue leaves a question mark on the map (Robin, 2026-11-10).
+- **No announcing boards** (Robin, 2026-10-26): the big turns (a season, an island, a village) come in the map's lettering; the
+  "Building" board is kept until a better way is found. A quest given or done shows the oak plaque.
+- **No gates, keys or locks:** you struggle in a biome until you have done things in earlier ones. Harder never means punishment.
+- **No screen shake, ever.** Hit weight comes from short pauses, squash, rings and sound (the "Snappy" preset).
+- Combat is keyboard first in the 2D game; the ranged weapon has an auto aim too. In 3D the movement has the smoothness people love in World of Warcraft, moving round as in Valheim (Robin, 2026-12-26).
+- Game rules live in plain data plus a few systems: balancing is editing numbers. **Editors first, then the game** (Robin): a thing is
+  tried in a test scene that runs the same code.
+- **Moving things turn smoothly to any heading**, like the ship (Robin).
+- Sleeping skips the night. **Dying at sea is forgiving** (not built): the boat drifts to the shore where you last slept and needs half its
+  materials. **Currencies:** more than one, a new one about every third biome; the first island trades basics, silver comes with raiding. Arrows are ammunition carried in the quiver, outside the bag.
+- Remind Robin of **Fantasy Life** when gathering, crafting, jobs or progression are designed (Robin, 2026-10-07).
+
+### The world
+
+- **The map:** the compass means something, the details are generated: north colder, south richer and settled ("England in the
+  south"), east rivers and trade, west open ocean and the unknown. Distance from home sets how hard a place is, direction what kind.
+  Big islands and big seas; one island can hold several biomes. **Nothing handcrafted: everything generated in a controlled way**, the
+  hub and the great seats too. The map shows nothing until seen.
+- **The shape of the sea (Robin, 2026-10-19; `docs/world-shape.md`, the rest of it mine, waiting):** one continuous sea of **waters**, clusters of islands with crossings between.
+  Home water is big, villages only and a simpler jarl; the player is tied to it at first. Raiding comes in the next seas; the four
+  round home are about the same level and give different things. Seasons everywhere, eventually. Home cannot be raided until raiding
+  is opened in the second circle; then raiding it lets you overthrow the jarl and claim home's islands. A new ore every circle, each
+  got in a different way.
+- **Scope since 2026-10-09:** the starter island, the big island and home water until they feel great. The big island has a small mountain in its
+  north-west.
+- **Scale (the canon, 2026-10-09):** the hero is 1.8 m; a 2D unit is 4.6 cm, a tile 1.5 m. **In 3D houses are higher than a man by far, walls 2.9 m**
+  (Robin, 2026-12-26: "Normally walls are much taller than the person"). The starter island is 120 tiles, the big island 400, about 105 tiles of
+  water between (Robin, 2026-11-14). Islands feel large through obstacles more than distance.
+- **Worldbuilding is open:** groves with clear ground between, undergrowth near the trees, room to build.
+- **Inland water** (Robin, 2026-11-10): lakes and rivers on the big island and some of the islands round, in varying sizes, a river to the sea or
+  from lake to lake.
+- **Walking in the forest and on the beach should feel immersive and beautiful** (Robin, 2026-12-27).
+- **The open sea feels alive without annoying or slowing the player, and holds great things seen only as shadows** (Robin,
+  2026-11-24): huge shapes passing the boat at rare times, also under ice, in different sizes, one really huge "causing fright and
+  terror". Never named, never an attack (mine: four sizes, the largest 115 m; porpoises, geese, driftwood).
+- **The kraken** (Robin, 2026-12-26): big and terrifying, its eyes hollow, haunting, dead, mystical, never lively.
+- **The second biome (2026-10-07):** the settled southern lowlands (oak, beech, ash, hedgerows, hay meadows, ploughed strips,
+  orchards, chalk; walled towns, churches with priests, a manor); iron (bog iron, the bloomery, mail, gambeson, helm, painted
+  shield), the karve, new grounds (field, chalk, marsh), silver as second currency, a human jarl who holds the silver ring, won by raiding his hall. The draugr is a later side threat.
+
+### The year
+
+- Spring, summer, autumn, winter as in Stardew Valley, but **the player decides when a season moves**, at a moment at each season's
+  end; not abusable, never a stress; seasons feel different and open different things. **A season turns only by a blót at an altar.**
+- After winter, "controlled randomness": an unclaimed destroyed place is rebuilt stronger, taken by bandits or overgrown, and every
+  island gets events (a new settlement, trolls in a new cave, new creatures such as Näcken) (for later).
+- **Winter: the sea freezes and carries you, with danger** (Robin, 2026-11-10 and 14; `docs/ice.md`): all of home water one walk,
+  standing still is safe, thin ice creaks, cracks and gives way, the winter water keeps biting; ice fishing.
+- The game starts in summer, the first one shorter; the village's blót ends it (Robin, 2026-10-26). Seasons are independent of chapters (Robin, 2026-11-10).
+
+### The start and chapter 0
+
+- **The start (Robin, 2026-10-16; canon):** you land with nothing at a wreck; the hero's past is never explained and the player picks
+  his name (no line ever says it). An abandoned, broken steading shows how a village is set up and that the world is dangerous. The
+  raider is **Ormr Midgardbane** (folk say the World Serpent fears him; he always leaves one alive to tell it). The survivor is
+  **Arnor, the village smith**, an ordinary man mending in the ruin. The steading was **Thorgunna's**; the first claim stone there
+  names it **Thorgunnastad** (Robin, 2026-10-25). The dead Viking in the cave is **Hogni**; his brother **Old Aslak** lives in the
+  first village. The beginning is slow and brings one thing at a time (Robin, 2026-10-14).
+- **He wakes in a ragged shirt and ragged shorts**, real worn things; a made thing is taken apart for half its materials (Robin, 2026-11-11).
+- **The chain (Robin, 2026-10-28 and 30):** the shore at the wreck; Arnor's house mended; a boar (butchered; its sinew is the
+  bowstring); a deer with the bow, roasted and handed over; the day runs down to night; the boat mended by morning and given; the
+  quest **East**. Arnor's quests move only in a talk with him. He sits by the steading's fire of an evening.
+- **Chapter 0's things (Robin, 2026-10-26):** the wooden sword (very weak, not blunt), leather shoes, the bow, wooden arrows made and
+  used up in a quiver; no wolves, no altar; berries raw with a 2-minute wait; the straw bed in Arnor's house; big animals give
+  nothing until butchered at a table (carried there; laid with E, butchered with a second E); **roast meat at any fire**, better
+  dishes in the village (2026-10-28); **the workbench opens building**, as in Valheim (2026-10-28). No flint sword. The moose is
+  saved for later. **No glimpses in chapter 0, no bird nests; herbs and fallen trees shown** (2026-11-10). The steading's other houses stay ruin until you have landed elsewhere, then stand
+  mended ("Arnor fixed them").
+- **Arnor is not the first hirdman** (Robin, 2026-10-26; who is, is open). Late in chapter 1 he comes over to the player's home as its
+  first villager and smith, and brings in the blacksmith once copper ore or a bar is found. He does not teach building.
+
+### Chapter 1, home water
+
+- **Three islands with a reason** (Robin, 2026-11-10): the fisherman's (Gamli, Tangholm), a trading hamlet (Jorunn, Saltvik), an elm
+  island. **No yew anywhere in the game.** Elm gives the better bow and building pieces (floor, walls and more). The home islands
+  differ a little, each with one good thing.
+- **Flint on every beach round, never on the big island:** flint axe, pick, sword, knife, spear, arrows. The first tools are stone.
+- **Wolf-skin** cloak, hood and lined tunic, stronger than leather. **Barter**, things for things: the hamlet takes flint, wolf pelts
+  and deer leather, gives salt and a loom's parts; the loom at home weaves sailcloth from wild flax.
+- **Old pines** need a flint axe and give single big logs (carried, towed; masts, thicker log walls and floors), a sitting log.
+- **The mountain:** the wolves' cave (one or two at a time; troll traces; Hogni and his adze), a lookout cairn that opens the islands
+  round, a healing herb (roseroot) and its drink. It is optional.
+- **Wolves** hunt in packs of three or four at night, never near a held torch, which goes in the shield's hand and whose bash sets fire (Robin, 2026-10-29). The knock-out cudgel works only on
+  a wolf with low health.
+- **The Old Man:** a named old bear, weakened by age, a miniboss on one of the islands round, very hard and optional; his cape is the
+  chapter's best, his rune **Bear strength** (what you carry does not slow you). He walks the flax fields and comes to you there (2026-11-15).
+- **The village's blót** is the first rite: Hallveig leads, a wolf is the offering, the first rune is scripted. The altar can be built
+  only after it. Old Aslak teaches the shipwright's craft and the sail for materials. Dishes are learnt with E at a village's pot; a
+  meat for each beast; mushrooms in caves, angelica.
+- **The claim stone:** stone and a wolf's blood, no blót: laid flat, carved (E held), filled (a press), raised (E held), named after the hero.
+- **The way out:** the ship needs the blót first, a claim stone, and on its ground a roofed sleeping place with a fire; then 18
+  timber, 6 sailcloth, 6 rope, 8 salt and ten fish (2026-11-15 and 24). Flax on one island, old pines on another, neither nearest the
+  landing; Old Aslak's village the nearest place. A butcher's table of your own on claimed ground. **It ends when the player has built the boat and sailed into deeper waters.**
+- **Longer by play:** about an hour and a half on a known path (Robin, 2026-11-15). No jarl, no trolls, no copper, nobody joins as a hirdman, no thrall cut loose. Glimpses of chapter 2: a southern trader
+  with copper goods, a raided ruin, troll traces, rumours.
+- **Villagers have patterns of things to do**, so a village feels alive (Robin, 2026-11-10).
+- More detail: `docs/chapters.md`, `docs/chapter-1-goals.md`, `docs/chapter-1-build-order.md`.
+
+### Chapter 2 and onwards
+
+- **The south's great town** (Robin, 2026-11-30): built from the bottom of its island to the top, uphill, the jarl's castle highest,
+  entered from the south; surrounded by smaller towns and villages spread like an anchor on the map, roads all over, harbour villages
+  on the sides. The Jarl has a reason not to care that you raid the villages round him; the first merchants are there; copper by looting.
+- **The north's cold land and Skuggaby** (Robin, 2026-11-30): a "cozy romantic winter village", almost magic Christmas with nothing of
+  Christmas in it, a cozy mystical feel, cold air and light darker than elsewhere: a long blue dusk by day, warm windows, snow; never
+  grim. **The one place the rule against dark scenes gives way.** The Trollvinir's town round the troll cave, every lane roofed (canon,
+  2026-10-21). On Colin, AD's board: "Looks amazing. Remember is has to be practical to walk around also, and work as a city."
+- **Trolls are a race of their own, many sizes and kinds** (Robin, 2026-11-24): bulky and stupid, lean and clever, huge crawling
+  beastlike ones, family trolls a bit bigger than a man. Up north, trolls so big they are seen walking in the depths beside the cave
+  paths; in the deepest cave a massive one of whom only head and arms show, fought by his hands. All turn to stone in daylight in
+  general, "but maybe we'll have some that found a way"; house trolls can be friendly; **the biggest are chapter 3's**, though chapter 2 may have huge wandering
+  ones in the cold. As in the old illustrations: hairy, heavy, long-armed, evil and careless, never goofy or smiling. `docs/beasts.md`.
+- **Concepts asked of the studios** (Robin, 2026-11-24; Colin, AD's picks accepted 2026-11-25, `docs/chapters.md`): **Slavic or Baltic
+  raiders** (the Wends; nothing of the Caribbean pirate: no tricorns, flintlocks, cannons, Jolly Rogers) and **tropic islands** (the Warm Isles: threats, an ancient
+  civilisation, temples and thick jungle, no villages, humid and warm).
+- **Pets** open a later chapter as a big system (Robin, 2026-10-23; `docs/pet.md`): through a family close with animals; different
+  kinds with different uses; each its own person, named and cared for; runes give them passives.
+
+### Raiding
+
+- Villages, castles and churches are raided for loot and for people. Churches have only friendly priests who cannot defend
+  themselves: lucky strikes, though an army may turn up. Some villages are for trading; one big central hub, heavily guarded, is
+  unwise to attack. **Nothing is off limits; reputation is the only brake.**
+- **The raid (2026-10-07 and 13):** about twenty minutes of loot spread behind doors to break (storehouse, church silver, the hall's
+  chest, a cellar, every house), each thing taken waking more of the place; heavy loot carried to the ship a piece at a time with men
+  helping, the walk to the shore the gamble; the defenders gather to the noise (no bell, no waves; fighting is not the biggest part).
+- **Decided:** a town at peace lets you walk in alone, with armed men its gates are barred; a drawn blade there is a threat; a carrier
+  holds on until badly hurt; a held line is a real shield wall; if the hero falls with men standing he wakes at sea, what he carried
+  lost; a blow from behind on a man who noticed nothing kills; the unarmed can be killed; a fallen man's weapon stays with him until
+  taken; thralls are cut loose; the ram; the town fights fire. **Not built in 2D:** pursuit by what you took, a lost man bought back
+  with silver, the party growing with your ships, men falling back when you carry, a priest who can be spared, traders shut to you and
+  a price on your head, "keep the ship". The full rules: `docs/state-2d/raids.md`, `docs/raid-build-plan.md`.
+
+### The hird, home and ships
+
+- **The hird** (a member is a hirdman; they call each other fellows): they crew ships (the more aboard, the faster), fight beside you, can die in battle (never at random), work at
+  home and defend it; found in different ways, with random stats and traits, and training. **They follow only inside your territory and on raids.** Claim
+  stones cost stone and berries (and blood); every stone after the first needs a hirdman as keeper; without food they are slow and sad, never leaving. **The hird gets a building of its own** (Robin, 2026-10-25), not beds in the sleeping place.
+- **Building** (Robin, 2026-12-26): easy, smooth and snappy as in Valheim, piece by piece; the pieces have depth and variation; **in
+  3D the player builds the roof pieces** (in 2D a roof appears by itself); painting paths on the ground is kept. X snaps to the grid in 2D.
+- **Fences and walls in 3D** (Robin, 2026-12-27): ordinary fences can be jumped, big stone walls are too high.
+- **Insides must not look plain, square and empty** (Robin, 2026-12-27).
+- **Piers and the shipyard** (Robin, 2026-10-30): the yard is a small head at a pier's end; piers are built from the beach into the
+  shallows, one or two pieces may reach inland; no stairs, a net to climb from the water; the boat being built lies side on in the
+  closest free water; beasts and men can go on a pier; **board a boat and hunters leave**.
+- **Aboard a boat only the bow, and only while she lies still** (Robin, 2026-11-13).
+
+### Runes
+
+- **Active augments and fixed passives (Robin, 2026-10-23, "This rune system sounds great!"; `docs/runes-rework.md`):** actives
+  augment specific attacks and keys and charge on blood drawn; four fixed passives: hand, foot, eye, heart. A stone altar you build,
+  where at a season's end an animal is sacrificed to choose a rune, the animal setting the tier; two kinds, the sacrifice pools' and
+  the world's; a library of your own as stones round the altar, bound there by your blood and nowhere else, the board showing only
+  the runes that fit the slot. No cards: stones laid by the animal, a storm, lightning breaking the rest and carving the chosen. No
+  plain-number runes; marks for the combinations; a man may be sacrificed. The rework waits for the chapter that opens with pets.
+- **Upgrading runes is switched off** (Robin, 2026-11-10); whether to have it is thought about later.
+- **Bash and Dash are base abilities; runes from deeds stop; buckets by strength** (gentle, strong, wild, the legendary few), the animal
+  deciding, capped by the chapter (Robin, 2026-10-26). **The first pick is scripted**: the Stone-biter or the Strong back. "Blót" is the rite at the altar and nothing else.
+
+### Villages
+
+- **Open, not fenced in** (Robin, 2026-11-15), a fence where it makes sense; not crowded, the people spread out on their own
+  things, some together; **every building entered from the south**; plots, flowerbeds, fields. Generated names; a jetty with a road up
+  and boats that cannot be boarded; roads between villages uncommon; none thriving on the starter island. Lots of islands, many kinds of places.
+- **Walls and fences never look square** (Robin, 2026-11-30): they follow the land in angled runs; a town is checked against pictures of real old towns.
+- **In 3D: it makes sense with pathing and what is in them** (Robin, 2026-12-27).
+
+## The look
+
+- **Happy, lush, green Scandinavia in daylight; no dark shady scenes, no glowing weird lights** (Skuggaby the exception above).
+- **The ink of Egerkrans, the light of Bauer** (2026-10-07, `docs/art-direction.md`; kept, no makeover, Robin, 2026-10-20): one
+  colour key a scene with one hot accent, shadows cooler and bluer than the light, an earth-and-bone palette, a warm brown-black
+  hand-made line heavy on the shadow side, grain in every fill.
+- **The ground never looks square:** kinds of ground meet along smooth ragged curves, coasts curve, sand is warm, beaches wide; no grass or green on sand.
+- **Things stand in the ground, not on it like stickers** (Robin, 2026-10-21): a thinner green-brown line on set pieces, cast shadows, grass over the foot.
+- **Light is warm light, cozy, never a filter over things** (Robin, 2026-10-12). **The lighting should look amazing in 3D** (Robin, 2026-12-26), immersive in the cave.
+- **The hero needs to look good** (Robin, 2026-12-26). People and beasts move as well as the hero, and **die with weight, never stiff** (Robin, 2026-12-27).
+- A redraw changes the construction, not only the colours (Robin, 2026-10-07).
+
+## Controls
+
+The 2D game's keys are in `docs/state-2d/claude-2d.md`, "Controls (the game)", with the rules behind them (the bow drawn with the right button and loosed with the left,
+the parry, C the sneak on and off, X the weapon drawn or away, G the men's orders). The browser 3D version's: WASD run, Shift sprint,
+Space jump, Q dodge, C sneak, E use, left mouse strike (held: heavy), right mouse guard or draw, 1 to 6 in hand, T torch, X walk, Tab
+bag, B build, M map, L book, Esc menu. The Godot piece starts from these.
+
+## Before changing a system
+
+Read its file in `docs/state-2d/` (`game.md`, `combat.md`, `raids.md`, `world.md`, `destruction.md`, `art.md`, `sound.md`, `pages.md`) and,
+for what the browser 3D version did, `reference/browser3d/README.md`; the project skill `system-state` says how. **How a system stands
+in this project** is written in `docs/state/<system>.md` once it is built here. File names in the older docs (`src/combat.js`,
+`templates/game.html`) mean the copies under `reference/2d/`.

@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sea Editor</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eceff3; --card:#ffffff; --ink:#1f2430; --ink2:#5b6475; --line:#d8dde6; --accent:#2f8f6b; --btn:#f3f5f8; --btnh:#e4e8ee; --key:#eef1f5;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171d; --card:#1d212a; --ink:#eef1f6; --ink2:#9aa4b5; --line:#2d3340; --accent:#5fcf9f; --btn:#262b36; --btnh:#303644; --key:#2a2f3b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171d; --card:#1d212a; --ink:#eef1f6; --ink2:#9aa4b5; --line:#2d3340; --accent:#5fcf9f; --btn:#262b36; --btnh:#303644; --key:#2a2f3b;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:16px 14px 28px}
+main{max-width:2400px;margin:0 auto}
+.back{display:inline-block;margin:0 0 6px;color:var(--ink2);font-size:.9rem;text-decoration:none}
+.back:hover{color:var(--accent)}
+h1{font-size:1.35rem;line-height:1.2;margin:4px 0 6px;font-weight:700;letter-spacing:-0.01em}
+.lede{margin:0 0 14px;color:var(--ink2);max-width:76ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:1000px){
+  .wrap{grid-template-columns:minmax(0,1fr) clamp(340px,24vw,460px);align-items:start}
+  .left{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+#cv{width:min(100%,calc((100vh - 210px)*1.6));margin:0 auto}
+#poses,#sheet{max-width:900px}
+canvas{display:block;width:100%;height:auto;border-radius:8px;background:#20262c;touch-action:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.panel + .panel,.stage + .panel{margin-top:12px}
+.panel h2{margin:0 0 8px;font-size:.95rem;font-weight:650}
+.panel h2.more{margin-top:14px}
+.group{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:40px;padding:0 13px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:10px;font:inherit;font-size:.93rem;cursor:pointer}
+button:hover{background:var(--btnh)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.desc{margin:8px 2px 0;color:var(--ink2);font-size:.88rem}
+.stat{margin:0 2px;font-size:.95rem;font-weight:600}
+.row{display:grid;grid-template-columns:8.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:.9rem;min-height:32px}
+.row input{width:100%;accent-color:var(--accent);margin:0}
+.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px 10px}
+.sw{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.sw input{width:38px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;flex:none}
+textarea{display:block;width:100%;min-height:92px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);font:.8rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:8px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:.9rem}
+kbd{display:inline-block;min-width:1.6em;text-align:center;padding:1px 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--key);font:600 .82rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.keys dt{white-space:nowrap}
+.keys dd{margin:0;color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; Back to menu</a>
+  <h1>Sea Editor</h1>
+  <p class="lede">Walk down the jetty, board the ship and sail between islands. Pick a ship, then change how it handles and how the sea looks. Step ashore anywhere the boat touches land.</p>
+  <div class="wrap">
+    <div class="left">
+      <div class="stage"><canvas id="cv" width="800" height="500" aria-label="Sea and islands"></canvas></div>
+      <section class="panel">
+        <h2>The ship</h2>
+        <div class="group" id="ships"></div>
+        <div class="group" id="fits" style="margin-top:6px"></div>
+        <p class="desc" id="shipdesc"></p>
+        <p class="desc" id="crossing"></p>
+        <p class="desc">The game's ships (docs/ships-rework.md): the rowboat, the karve for 4, 8 and 12, the longship for 16, 20 and 26, sailed by the same code as the game (src/yard.js). Choosing one sets its handling and puts its full crew at the oars; the sliders then change them, and Use in the game hands the handling to the game for that ship.</p>
+      </section>
+      <section class="panel">
+        <p class="stat" id="stat"></p>
+        <p class="desc">The chart in the corner shows the whole sea. The white dot is the boat, the yellow dot is you.</p>
+        <div id="pview" style="margin-top:8px"></div>
+        <div class="group" style="margin-top:8px">
+          <button id="tohome">Back to the dock</button>
+          <button id="newsea">New sea</button>
+        </div>
+        <h2 class="more">Controls</h2>
+        <dl class="keys">
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk on land, steer on water. Hold <kbd>Shift</kbd> to sprint on land</dd>
+          <dt><kbd>E</kbd></dt><dd>Board the ship when you stand next to it. Step ashore when it is next to land</dd>
+        </dl>
+      </section>
+    </div>
+
+    <div class="right">
+      <section class="panel">
+        <h2>Steering</h2>
+        <div class="group" id="steers"></div>
+        <p class="desc" id="steerdesc"></p>
+        <div id="phandle" style="margin-top:8px"></div>
+        <div class="group" style="margin-top:8px"><button id="usehandling">Use in the game</button></div>
+        <p class="desc" id="usemsg">The game's ship of this size takes this steering, speed, acceleration, turn, glide and grip, and the wind's strength.</p>
+        <p class="desc">The wind is a buff only: a karve's sail with the wind behind goes up to (1 + strength) times its top speed, a wind ahead costs nothing. Each rower adds 7% while the seats last.</p>
+        <p class="desc">Glide is how long the boat keeps moving after you let go. Grip is how firmly it follows its bow; low grip lets it slide sideways in turns.</p>
+      </section>
+      <section class="panel">
+        <h2>Sea</h2>
+        <div id="psea"></div>
+      </section>
+      <section class="panel">
+        <h2>The game's world</h2>
+        <div class="group" id="layouts"></div>
+        <p class="desc" id="layoutdesc"></p>
+        <div id="pgame" style="margin-top:8px"></div>
+        <canvas id="bigchart" width="520" height="400" style="width:100%;height:auto;display:block;margin-top:8px;border-radius:6px;background:#1d2a38"></canvas>
+        <p class="desc" id="villages"></p>
+        <div class="group" style="margin-top:8px"><button id="useworld">Use in the game</button></div>
+        <p class="desc" id="worldmsg">The game builds its sea from these numbers on its next fresh start (a running save is kept until New island or Restart). The chart shows every village the plan gives this sea, by kind, and where the lowlands begin.</p>
+      </section>
+      <section class="panel">
+        <h2>Archipelago</h2>
+        <div id="pland"></div>
+        <p class="desc">Sizes and gaps are in tiles: 100 tiles is one kilometre, and the hero is about one tile wide. Island width is the normal island; Size variety mixes in small and large ones. Most gaps are near the typical gap; Gap variety adds narrow straits and the occasional long crossing. Skerries are the tiny rocky islets around the coasts.</p>
+      </section>
+      <section class="panel">
+        <h2>Settings as text</h2>
+        <textarea id="json" spellcheck="false" aria-label="Sea settings as text"></textarea>
+        <div class="group" style="margin-top:8px">
+          <button id="copy">Copy</button>
+          <button id="applyjson">Apply text</button>
+        </div>
+        <p class="desc" id="jsonmsg">Copy this to keep a setup. Paste one in and press Apply text to load it.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+__ART__
+__LIB__
+__WORLD__
+__VILLAGE__
+__YARD__
+__SEALIB__
+__COMBAT__
+__SPRITES_JS__
+(function () {
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+
+  // The canvas is shown large, so give it enough pixels to stay sharp at its displayed size.
+  function fitCanvas() {
+    var ps = Math.max(2, Math.min(5, (cv.clientWidth || 800) * (window.devicePixelRatio || 1) / 400)); ps = Math.round(ps * 4) / 4;
+    if (cv.width !== Math.round(400 * ps)) { cv.width = Math.round(400 * ps); cv.height = Math.round(250 * ps); }
+    Combat.api.pixelScale = ps;
+  }
+  fitCanvas(); window.addEventListener('resize', fitCanvas); window.addEventListener('load', fitCanvas);
+  var lib = GameArt.lib, kit = StyleLab.kit, K = 0.75, T = kit.TW, TS = kit.TH;
+  lib.applyStored(localStorage); /* (the stored look game.look is retired, 2026-10-21) */   // the hero, the creatures, the rig and the look the editors handed to the game, from one place
+  Combat.init(lib);
+  Sprites.attach(Combat, Sprites.hero(__SPRITES__ || {}, localStorage), { scale: function () { return Sprites.scaleOf(localStorage); }, shadowHue: kit.STYLE.shadowHue });   // the Blender hero (2026-10-09)
+  var S = Combat.S; S.sound = false;
+  Combat.clear();
+  var BASE = kit.STYLE;   // the one shared look of the world, set in src/stylelab.js
+
+  /* ---------- boats ---------- */
+  /* The game's ships (src/yard.js, docs/ships-rework.md, 2026-10-22): every size of every model, its handling Yard's, its look the
+     default with a dragon on a ship with a mast; the fittings as in the shipyard. */
+  var SIZES = []; Yard.MODELS.forEach(function (m) { m.sizes.forEach(function (z) { SIZES.push(z); }); });
+  var FITS = [[null, 'No fitting'], ['raider', 'Raider'], ['cargo', 'Cargo'], ['voyager', 'Voyager']];
+  function sizeName(z) { var H = Yard.HULLS[z]; return H.name + (H.size && H.size !== 'for you' ? ' ' + H.size : ''); }
+  function seatsOf(z) { var H = Yard.HULLS[z]; return H.thwarts[1] * (H.per || 2); }
+  var STEER = [['Direct', 'Hold a direction and the boat turns to face it and goes. Easy, like walking.'], ['Tiller', 'W drives forward, S backs up, A and D turn the bow. More like a real boat: you have to be moving to turn.']];
+  var BOAT = [
+    { k: 'top', label: 'Top speed', min: 40, max: 300, step: 5 },
+    { k: 'accel', label: 'Acceleration', min: 20, max: 300, step: 5 }
+  ];
+  var HANDLE = [
+    { k: 'turn', label: 'Turn speed', min: 0.5, max: 5, step: 0.1 },
+    { k: 'glide', label: 'Glide', min: 0.2, max: 4, step: 0.1 },
+    { k: 'grip', label: 'Grip', min: 0, max: 1, step: 0.05 },
+    { k: 'windK', label: 'Wind strength', min: 0, max: 1.5, step: 0.05 },
+    { k: 'windA', label: 'Wind blows toward', min: -3.1, max: 3.1, step: 0.1 },
+    { k: 'windS', label: 'Wind strength (the sea\u2019s look)', min: 0, max: 1, step: 0.05 },
+    { k: 'rowers', label: 'Rowers aboard', min: 0, max: 26, step: 1 }
+  ];
+  var SEA = [
+    { k: 'hue', label: 'Water colour', min: -60, max: 60, step: 2 },
+    { k: 'waves', label: 'Waves', min: 0, max: 2, step: 0.05 },
+    { k: 'foam', label: 'Shore waves', min: 0, max: 1.5, step: 0.05 },
+    { k: 'bob', label: 'Boat bobbing', min: 0, max: 2.5, step: 0.05 },
+    { k: 'wake', label: 'Wake', min: 0, max: 2, step: 0.05 }
+  ];
+  var LAND = [
+    { k: 'isle', label: 'Island width', min: 40, max: 500, step: 10 },
+    { k: 'sizeVar', label: 'Size variety', min: 0, max: 1, step: 0.05 },
+    { k: 'count', label: 'Islands', min: 2, max: 14, step: 1 },
+    { k: 'gap', label: 'Typical gap', min: 10, max: 150, step: 5 },
+    { k: 'gapVar', label: 'Gap variety', min: 0, max: 1, step: 0.05 },
+    { k: 'skerries', label: 'Skerries', min: 0, max: 2, step: 0.1 },
+    { k: 'rough', label: 'Coast roughness', min: 0, max: 1.5, step: 0.05 },
+    { k: 'beach', label: 'Beach width', min: 1, max: 9, step: 0.5 },
+    { k: 'seed', label: 'Sea number', min: 1, max: 99, step: 1 }
+  ];
+  var GAME = [                             // the game's layout (2026-10-08): the starter island, the big one, where the lowlands begin and how big they are
+    { k: 'starter', label: 'Starter island', min: 40, max: 120, step: 5 },
+    { k: 'big', label: 'Big island', min: 120, max: 400, step: 10 },
+    { k: 'lowFrom', label: 'Lowlands from island', min: 2, max: 13, step: 1 },
+    { k: 'lowSize', label: 'Lowland island width', min: 60, max: 300, step: 10 }
+  ];
+  var LAYOUTS = [['Free archipelago', 'Islands of the normal width with the size variety, placed freely: the editor\'s own sea.'], ['The game\'s layout', 'The game\'s arrangement: a small starter island, the big island east of it, then the other islands, and from a chosen one on the southern lowlands, a bit further off. The village plan is drawn on the chart.']];
+  var VIEW = [{ k: 'zoom', label: 'Zoom', min: 0.3, max: 2, step: 0.05 }];
+  var NUM = BOAT.concat(HANDLE, SEA, LAND, GAME);
+  var DEF = { kind: 'karve', fit: null, steer: 1, top: 115, accel: 42, turn: 1.3, glide: 3.2, grip: 0.72, windK: 0.5, windA: 0.6, windS: 0.45, rowers: 0, hue: 0, waves: 0.75, foam: 1.05, bob: 1.4, wake: 0.6,
+    isle: 160, sizeVar: 0.8, count: 2, gap: 240, bigGap: 150, gapVar: 0.3, skerries: 1, rough: 1, beach: 4.5, seed: 25, layout: 1, starter: 120, big: 400, lowFrom: 9, lowSize: 130 };   // the game's two islands (2026-10-09)
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  var spec = clone(DEF), view = { zoom: 0.7 }, inputs = {}, outputs = {};
+  var json = document.getElementById('json'), jsonmsg = document.getElementById('jsonmsg'), stat = document.getElementById('stat');
+  function snap(p, v) { v = Math.min(p.max, Math.max(p.min, v)); return Math.round(Math.round(v / p.step) * p.step * 1000) / 1000; }
+  function fmt(p, v) { return p.step < 1 ? v.toFixed(2) : String(v); }
+  function pressed(hostId, n) { var b = document.querySelectorAll('#' + hostId + ' button'); for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-pressed', i === n ? 'true' : 'false'); }
+
+  var worldKey = '';
+  function apply() {
+    var i;
+    for (i = 0; i < NUM.length; i++) { var p = NUM[i], v = Number(spec[p.k]); spec[p.k] = snap(p, isFinite(v) ? v : DEF[p.k]); }
+    if (!Yard.HULLS[spec.kind] || SIZES.indexOf(spec.kind) < 0) spec.kind = DEF.kind; if (!Yard.FITTINGS[spec.fit] || !Yard.rigged(spec.kind)) spec.fit = null;
+    spec.steer = spec.steer === 1 ? 1 : 0; spec.layout = spec.layout === 0 ? 0 : 1;
+    var clean = {}; for (var k in DEF) clean[k] = spec[k]; spec = clean;
+    for (i = 0; i < NUM.length; i++) { inputs[NUM[i].k].value = spec[NUM[i].k]; outputs[NUM[i].k].textContent = fmt(NUM[i], spec[NUM[i].k]); }
+    pressed('ships', SIZES.indexOf(spec.kind)); pressed('fits', FITS.map(function (f) { return f[0]; }).indexOf(spec.fit)); shipNow(); pressed('steers', spec.steer); pressed('layouts', spec.layout); document.getElementById('layoutdesc').textContent = LAYOUTS[spec.layout][1];
+    document.getElementById('steerdesc').textContent = STEER[spec.steer][1];
+    if (document.activeElement !== json) json.value = JSON.stringify(spec);
+    try { localStorage.setItem('seaeditor5', JSON.stringify(spec)); } catch (e) {}
+    var wk = [spec.isle, spec.sizeVar, spec.count, spec.gap, spec.gapVar, spec.skerries, spec.rough, spec.beach, spec.seed, spec.hue, spec.layout, spec.starter, spec.big, spec.lowFrom, spec.lowSize].join('|');
+    if (wk === worldKey) showStat();
+    if (wk !== worldKey) { var relocate = wk.split('|').slice(0, 9).join('|') !== worldKey.split('|').slice(0, 9).join('|'); worldKey = wk; buildWorld(relocate); }
+  }
+  function sliders(hostId, list, target, onChange) {
+    var host = document.getElementById(hostId);
+    list.forEach(function (p) {
+      var row = document.createElement('label'); row.className = 'row';
+      var name = document.createElement('span'); name.textContent = p.label;
+      var inp = document.createElement('input'); inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step;
+      var out = document.createElement('output');
+      inp.addEventListener(p.slow ? 'change' : 'input', function () { target()[p.k] = parseFloat(inp.value); onChange(); });
+      if (p.slow) inp.addEventListener('input', function () { out.textContent = fmt(p, parseFloat(inp.value)); });
+      inp.addEventListener('change', function () { inp.blur(); });
+      row.appendChild(name); row.appendChild(inp); row.appendChild(out); host.appendChild(row);
+      inputs[p.k] = inp; outputs[p.k] = out;
+    });
+  }
+  function getSpec() { return spec; }
+  LAND.forEach(function (p) { p.slow = true; }); GAME.forEach(function (p) { p.slow = true; }); SEA[0].slow = true;   // these rebuild the map, so wait until the slider is let go
+  sliders('phandle', BOAT.concat(HANDLE), getSpec, apply); sliders('psea', SEA, getSpec, apply); sliders('pland', LAND, getSpec, apply); sliders('pgame', GAME, getSpec, apply);
+  function syncView() { inputs.zoom.value = view.zoom; outputs.zoom.textContent = view.zoom.toFixed(2); }
+  sliders('pview', VIEW, function () { return view; }, syncView); syncView();
+  function buttons(hostId, list, text, fn) {
+    var host = document.getElementById(hostId);
+    list.forEach(function (item, i) { var b = document.createElement('button'); b.textContent = text(item); b.addEventListener('click', function () { fn(item, i); b.blur(); }); host.appendChild(b); });
+  }
+  buttons('ships', SIZES, sizeName, function (z) { var HK = Yard.HANDLING[z]; spec.kind = z; if (HK) ['steer', 'top', 'accel', 'turn', 'glide', 'grip'].forEach(function (k) { if (HK[k] != null) spec[k] = HK[k]; }); spec.rowers = Yard.rigged(z) ? seatsOf(z) : 0; apply(); toDock(); });   /* (the rowboat is rowed by you: no crew) */   // a ship brings its own handling and its full crew
+  buttons('fits', FITS, function (f) { return f[1]; }, function (f) { spec.fit = f[0]; apply(); });
+  buttons('steers', STEER, function (s) { return s[0]; }, function (s, i) { spec.steer = i; apply(); });
+  buttons('layouts', LAYOUTS, function (s) { return s[0]; }, function (s, i) { spec.layout = i; apply(); });
+  /* ---------- world: the archipelago comes from src/world.js; this page keeps short names for what it uses ---------- */
+  var w = null, GW = 64, GH = 48, WX = GW * T, WY = GH * T, CT = World.CT, CW = 4, CH = 3;
+  var E = null, grid = null, buckets = [], solidB = [], home = { x: 0, y: 0 }, dockEnd = { x: 0, y: 0 }, mini = null, info = '';
+  function isLand(x, y) { return w.isLand(x, y); }
+  function isWater(x, y) { return w.isWater(x, y); }
+  function code(tx, ty) { return w.code(tx, ty); }
+  function sprite(name, v) { return w.sprite(name, v); }
+  function nearSolids(P) { return w.nearSolids(P); }
+
+  // The game's layout (2026-10-08): the options the game hands World.make, from the sliders: every island's width (the starter, the big
+  // one, the normal ones with the size variety, the lowland ones from lowFrom on) and which are lowland. The game takes the same object.
+  (function () { var SF = { plank: new Image(), plankLit: new Image(), rail: new Image(), shields: [] }, n = 0, want = 11, i; function one(im, src) { im.onload = function () { if (++n === want) Yard.setSurfaces(SF); }; im.src = src; }   /* the hull's surfaces (the Art Director, 2026-10-21, assets/ship/) */
+    one(SF.plank, '../assets/ship/plank_strip.png?v=1021'); one(SF.plankLit, '../assets/ship/plank_strip_lit.png?v=1021'); one(SF.rail, '../assets/ship/rail_strip.png?v=1021'); for (i = 1; i <= 8; i++) { var si = new Image(); SF.shields.push(si); one(si, '../assets/ship/shield_0' + i + '.png?v=1021'); } })();
+  var SHIP_ART = __SHIPS__ || {}, shipArtState = {};   /* the ship models (Colin, AD's sheets, assets/ships: docs/ships-rework.md step 12): a kind's pictures are loaded when a ship of it is first wanted (a karve's are 70 to 100 MB decoded, a longship's to 150) */
+  function shipArtWant(kind) {
+    var J = SHIP_ART[kind]; if (!J || !J.urls || shipArtState[kind]) return; shipArtState[kind] = 1;
+    var U = J.urls, big = U.groups && Object.keys(U.groups).length, I = big ? { hull: {}, heads: {} } : {}, n = 0, want = 0, g, l;
+    function one(dst, key, url) { want++; var im = new Image(); im.onload = function () { if (++n === want) { Yard.setModel(kind, J, I); shipKey = ''; shipNow(); } }; im.onerror = function () { shipArtState[kind] = 0; }; im.src = url; dst[key] = im; }
+    if (big) { for (l in U.layers) one(I.hull, l, U.layers[l]); if (U.front) one(I.hull, 'front', U.front); for (g in U.groups) { var o = {}; if (g.indexOf('head_') === 0) I.heads[g.slice(5)] = o; else I[g] = o; for (l in U.groups[g]) one(o, l, U.groups[g][l]); } }
+    else for (l in U.layers) one(I, l, U.layers[l]);
+  }
+  (function () { var PI = __PROPIMG__; if (!PI) return; var map = {}; for (var k in PI) { var im = new Image(); im.src = PI[k].src; map[k] = { img: im, w: PI[k].w, h: PI[k].h, ax: PI[k].ax, ay: PI[k].ay, upp: PI[k].upp }; } World.setImages(map); })();   // the Blender set pieces (the big island's peaks)
+  function worldSpec() {
+    var o = {}, k; for (k in spec) o[k] = spec[k]; if (!spec.layout) return o;
+    var R2 = kit.rng(spec.seed * 7 + 3), sizes = [], biomes = [], i;
+    for (i = 0; i < spec.count; i++) { var low = i >= spec.lowFrom, base = i === 0 ? spec.starter : i === 1 ? spec.big : (low ? spec.lowSize : spec.isle) * (1 + (R2() - 0.5) * spec.sizeVar * 0.6); sizes.push(Math.max(30, Math.round(base / 10) * 10)); biomes.push(low ? 1 : 0); }
+    o.isle0 = spec.starter; o.big = spec.big; o.sizes = sizes; o.biomes = biomes; o.dir = 0.1; if (spec.count > 1) { o.mountain = 1; o.mountainOpts = World.BIG_MOUNTAIN; } o.waters = true; o.maxTiles = 2e7; return o;   /* (the sea as waters round the two, as the game has it, 2026-10-20) */   // (the big island's small mountain, as in the game)
+  }
+  var sites = [], SITE_COL = { town: '#ffffff', seat: '#ffd34d', church: '#f8f0ff', village: '#f0e2b0', small: '#d8c8a0', farmstead: '#b8d8a0', fishing: '#9ad0e8', trading: '#e8a060', ruin: '#9a8a7a' };
+  function planSites() {                   // the villages the plan gives this sea, as the game would lay them
+    try { var R = kit.rng(spec.seed * 23 + 11); return Village.plan({ isles: w.isles, code: w.siteCode || w.code, shallow: function (tx, ty) { return w.code(tx, ty) === 0 && w.elevAt((tx + 0.5) * T, (ty + 0.5) * T) > -7; }, R: R, home: [home.x / T, home.y / T], avoid: [] }); } catch (e) { return []; }
+  }
+  function drawBigChart() {                // the whole sea with every village named, the lowlands tinted, home marked
+    var cvb = document.getElementById('bigchart'), c2 = cvb.getContext('2d'), Wb = cvb.width, Hb = cvb.height, sc = Math.min((Wb - 16) / mini.width, (Hb - 16) / mini.height), ox = (Wb - mini.width * sc) / 2, oy = (Hb - mini.height * sc) / 2, kx = mini.width * sc / GW, ky = mini.height * sc / GH;
+    c2.fillStyle = '#1d2a38'; c2.fillRect(0, 0, Wb, Hb); c2.imageSmoothingEnabled = false; c2.drawImage(mini, ox, oy, mini.width * sc, mini.height * sc); c2.imageSmoothingEnabled = true;
+    w.isles.forEach(function (q, i) { var x = ox + q.x * kx, y = oy + q.y * ky; c2.font = 'bold 11px system-ui, sans-serif'; c2.textAlign = 'center'; c2.lineWidth = 3; c2.strokeStyle = 'rgba(20,16,30,0.8)'; c2.fillStyle = q.biome ? '#ffe9a8' : '#dfe8f0'; var t = (i === 0 ? 'home' : String(i)) + (q.biome ? ' lowland' : ''); c2.strokeText(t, x, y - 10); c2.fillText(t, x, y - 10); });
+    sites.forEach(function (st) { var x = ox + (st.tx + st.w / 2) * kx, y = oy + (st.ty + st.h / 2) * ky; c2.fillStyle = SITE_COL[st.arch] || '#fff'; c2.strokeStyle = '#1a1410'; c2.lineWidth = 1; c2.beginPath(); if (st.arch === 'town' || st.arch === 'seat') c2.rect(x - 4, y - 4, 8, 8); else c2.arc(x, y, 3.2, 0, 7); c2.fill(); c2.stroke();
+      if (st.jetty && st.jetty.root) { c2.fillStyle = '#6a4a30'; c2.fillRect(ox + st.jetty.root[0] * kx - 1.5, oy + st.jetty.root[1] * ky - 1.5, 3, 3); }
+      c2.font = '10px system-ui, sans-serif'; c2.textAlign = 'center'; c2.lineWidth = 3; c2.strokeStyle = 'rgba(20,16,30,0.8)'; c2.strokeText(st.name + ' (' + st.arch + ')', x, y + 14); c2.fillStyle = '#fff'; c2.fillText(st.name + ' (' + st.arch + ')', x, y + 14); });
+    var hx = ox + home.x / T * kx, hy = oy + home.y / T * ky; c2.fillStyle = '#ffd34d'; c2.strokeStyle = '#1a1410'; c2.lineWidth = 1.2; c2.beginPath(); c2.arc(hx, hy, 4, 0, 7); c2.fill(); c2.stroke();
+    var counts = {}; sites.forEach(function (st) { counts[st.arch] = (counts[st.arch] || 0) + 1; }); var parts = []; for (var k in counts) parts.push(counts[k] + ' ' + k); var low = w.isles.filter(function (q) { return q.biome; }), nearLow = 1e9;
+    low.forEach(function (q) { nearLow = Math.min(nearLow, Math.hypot(q.x - w.isles[0].x, q.y - w.isles[0].y) - q.r - w.isles[0].r); });
+    document.getElementById('villages').textContent = sites.length + ' villages: ' + (parts.join(', ') || 'none') + '. ' + (low.length ? low.length + ' lowland island' + (low.length > 1 ? 's' : '') + ', the nearest ' + Math.max(0, Math.round(nearLow * 10)) + ' m of water from home (about ' + Math.max(1, Math.round(Math.max(0, nearLow) * T / (Yard.HANDLING.karve.top))) + ' s by karve, ' + Math.max(1, Math.round(Math.max(0, nearLow) * T / Yard.HANDLING.boat.top)) + ' s by boat).' : 'No lowland islands: lower Lowlands from island or add islands.');
+  }
+  function buildWorld(relocate) {
+    w = World.make(kit, worldSpec());
+    GW = w.GW; GH = w.GH; WX = w.WX; WY = w.WY; CW = w.CW; CH = w.CH; E = w.E; grid = w.grid; home = w.home; dockEnd = w.dockEnd;
+    w.plant(); if (w.peaks) w.peaks(); w.camp(); w.sortBuckets(); Combat.api.scene.bounds = { x0: 8, y0: 12, x1: WX + 9000, y1: WY - 8 };
+    buckets = w.buckets; solidB = w.solidB;
+    var isles = w.isles, n = isles.length, skerries = w.stats.skerries, landTiles = w.stats.landTiles;
+    // Arnor stands by the hearth at the camp, on the first bit of clear land found there
+    [[-95, 8], [-80, 30], [-60, 0], [-40, -20], [-20, 0]].some(function (q) { if (!isLand(home.x + q[0], home.y + q[1])) return false; npc.x = home.x + q[0]; npc.y = home.y + q[1]; return true; });
+    npc.say = ''; npc.line = 0;
+
+    mini = w.chart(260); sites = planSites(); drawBigChart();
+
+    // 7. what the numbers come to, in kilometres and seconds
+    var near = 1e9, big = 0, mid = 0, small = 0;
+    isles.forEach(function (q, idx) { var w = q.r * 2 / spec.isle; if (w > 1.4) big++; else if (w < 0.55) small++; else mid++; if (idx) near = Math.min(near, Math.hypot(q.x - isles[0].x, q.y - isles[0].y) - q.r - isles[0].r); });
+    function km(tl) { return (tl / 100).toFixed(1); }
+    info = n + ' islands (' + big + ' large, ' + mid + ' normal, ' + small + ' small) and ' + skerries + ' skerries on a sea of ' + km(GW) + ' by ' + km(GH) + ' km, ' + Math.round(landTiles / (GW * GH) * 100) + '% land. '
+      + 'Home island: ' + km(isles[0].r * 2) + ' km across, about ' + Math.round(isles[0].r * 2 * T / 118) + ' s to walk. Nearest island: ' + Math.max(0, Math.round(near * 10)) + ' m of water'
+      + (n < spec.count ? '. Only ' + n + ' of ' + spec.count + ' islands fit; lower the sizes or gaps for more.' : '.');
+    if (Combat.api.scene) Combat.api.scene.bounds = { x0: 8, y0: 12, x1: WX + 9000, y1: WY - 8 };   // the box reaches the Shipyard east of the map
+    if (relocate) toDock();
+    showStat();
+  }
+  function showStat() { stat.textContent = info + ' Sailing that gap at top speed takes about ' + Math.max(1, Math.round(parseFloat((info.match(/island: (\d+) m/) || [0, 0])[1]) / 10 * T / spec.top)) + ' s.'; }
+  /* ---------- a friendly dwarf at the camp: he turns to watch you, and E talks to him ---------- */
+  var npc = { x: 0, y: 0, face: Math.PI / 2, say: '', sayT: 0, line: 0, fig: lib.makeFigure(lib.folkSpec('dwarf')), name: lib.folk.dwarf.name };
+  var LINES = ['Well met, friend! I am Arnor. I keep the fire here.', 'Good oak grows inland. Mind the boar when you fetch it.', 'The ship is sound. Bring her back in one piece.', 'Bring me iron one day and I will make you a proper axe.', 'Fair winds to you.'];
+  function nearNpc(P) { return !aboard && Math.hypot(P.x - npc.x, P.y - npc.y) < 40; }
+  function talk() { npc.say = LINES[npc.line % LINES.length]; npc.line++; npc.sayT = 4.5; }
+  function drawNpc(c) {
+    var vx = Math.cos(npc.face), vy = Math.sin(npc.face), side = Math.abs(vy) < 0.4, dir = side ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
+    var talking = npc.sayT > 0, an = { phase: 0, amt: 0, t: clock * (talking ? 2.2 : 1), lx: 0, ly: talking ? Math.sin(clock * 9) * 0.5 : 0, blink: (clock % 3.4) < 0.12 ? 1 : 0, sq: 0, turn: side ? 0 : Math.max(-1, Math.min(1, vx / 0.7)) };
+    c.fillStyle = 'rgba(20,30,20,0.22)'; c.beginPath(); c.ellipse(npc.x, npc.y * K, 9, 4, 0, 0, 7); c.fill();
+    lib.figureD(c, npc.x, npc.y * K, dir, an, null, npc.fig);
+  }
+  function bubble(c) {             // his name, and what he says, above his head
+    var s = 1 / cam.z, text = npc.sayT > 0 ? npc.say : '', near = hero && Math.hypot(hero.x - npc.x, hero.y - npc.y) < 90;
+    if (!text && !near) return;
+    c.save(); c.translate(npc.x, npc.y * K - 36); c.scale(s, s); c.textAlign = 'center';
+    if (!text) { c.font = '600 8px system-ui, sans-serif'; c.lineWidth = 2.5; c.strokeStyle = 'rgba(20,16,30,0.8)'; c.strokeText(npc.name, 0, 0); c.fillStyle = '#ffffff'; c.fillText(npc.name, 0, 0); c.restore(); return; }
+    c.font = '500 8.5px system-ui, sans-serif';
+    var words = text.split(' '), lines = [''], i, w = 0;
+    for (i = 0; i < words.length; i++) { var tryL = lines[lines.length - 1] + (lines[lines.length - 1] ? ' ' : '') + words[i]; if (c.measureText(tryL).width > 130 && lines[lines.length - 1]) lines.push(words[i]); else lines[lines.length - 1] = tryL; }
+    for (i = 0; i < lines.length; i++) w = Math.max(w, c.measureText(lines[i]).width);
+    var bw = w + 14, bh = lines.length * 11 + 8, a = Math.min(1, npc.sayT / 0.4);
+    c.globalAlpha = a; c.translate(0, -bh - 2);
+    c.fillStyle = '#fffaf0'; c.strokeStyle = '#3a2a36'; c.lineWidth = 1.5;
+    c.beginPath(); c.roundRect(-bw / 2, 0, bw, bh, 5); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-4, bh - 0.8); c.lineTo(0, bh + 5); c.lineTo(4, bh - 0.8); c.fill(); c.beginPath(); c.moveTo(-4, bh); c.lineTo(0, bh + 5); c.lineTo(4, bh); c.stroke();
+    c.fillStyle = '#3a2a36'; for (i = 0; i < lines.length; i++) c.fillText(lines[i], 0, 12 + i * 11);
+    c.restore();
+  }
+
+  var boat = { x: 0, y: 0, h: 0, speed: 0, vx: 0, vy: 0 }, aboard = false, wakes = [], smoke = [], wakeT = 0, clock = 0;
+  /* ---------- the ship: the game's, its size, its fitting (the boat object is the vessel Yard draws and sails) ---------- */
+  var built = null, mouseW = null, mouseS = null, shipKey = '';
+  function shipNow() {                     // the vessel of the chosen size and fitting, and what its crossing takes
+    shipArtWant(spec.kind);
+    var key = spec.kind + '|' + spec.fit; if (key !== shipKey) { shipKey = key; var look = Yard.lookDefault(); look.head = Yard.rigged(spec.kind) ? 'dragon' : 'curl';
+      boat.kind = spec.kind; boat.look = look; boat.fit = spec.fit; boat.parts = Yard.designParts(spec.kind, look); Yard.fit(boat); built = boat; }
+    var H = Yard.HULLS[spec.kind], fs = document.getElementById('fits').querySelectorAll('button'); for (var i = 0; i < fs.length; i++) fs[i].disabled = !Yard.rigged(spec.kind) && i > 0;
+    document.getElementById('shipdesc').textContent = H.text + ' Seats for ' + seatsOf(spec.kind) + '; heavy things aboard: ' + Yard.holdOf(boat) + (spec.fit ? '. ' + Yard.FITTINGS[spec.fit].name + ': ' + Yard.FITTINGS[spec.fit].text : '.');
+    document.getElementById('crossing').textContent = 'To the big island (8700 units, the middle of the crossing on the game\u2019s map) ' + (Yard.rigged(spec.kind) ? 'with ' + Math.min(spec.rowers, seatsOf(spec.kind)) + ' at the oars' : 'rowing her yourself') + ': ' + crossT(null) + ' s in a calm' + (Yard.rigged(spec.kind) ? ', ' + crossT(0) + ' s with the wind behind, ' + crossT(Math.PI / 2) + ' s with it abeam.' : '.');
+  }
+  function crossT(windA) {                 // the crossing by the game's own sailing (tests/ships.js measures the same)
+    var v = { x: 0, y: 0, h: 0, speed: 0, vx: 0, vy: 0, kind: spec.kind, crew: spec.rowers, rowers: seatsOf(spec.kind), sail: Yard.rigged(spec.kind), fit: spec.fit }, t = 0, dt = 1 / 30;
+    while (t < 600 && v.x < 8700) { Yard.sail(v, { ix: 0, iy: -1 }, dt, function () { return true; }, handNow(), windA == null ? null : { a: windA, k: spec.windK }); t += dt; }
+    return Math.round(t);
+  }
+  function vesselNow() { boat.aboard = aboard; boat.crew = spec.rowers; return boat; }
+  function handNow() { var o = {}, k, HK = Yard.HANDLING[spec.kind] || {}; for (k in HK) o[k] = HK[k]; ['steer', 'top', 'accel', 'turn', 'glide', 'grip'].forEach(function (q) { o[q] = spec[q]; }); return o; }   /* the size's handling with the sliders over it (its rowK, what each rower adds, stays the game's) */
+  document.getElementById('usehandling').onclick = function (e) { e.currentTarget.blur(); try { var kind = spec.kind; localStorage.setItem('game.boat', JSON.stringify({ v: 2, kind: kind, steer: spec.steer, top: spec.top, accel: spec.accel, turn: spec.turn, glide: spec.glide, grip: spec.grip, windK: spec.windK, windS: spec.windS })); document.getElementById('usemsg').textContent = 'The game\'s ' + kind + ' now sails like this (steering ' + (spec.steer ? 'Tiller' : 'Direct') + ', top speed ' + spec.top + ', wind ' + spec.windK + ').'; } catch (err) {} };
+  document.getElementById('useworld').onclick = function (e) { e.currentTarget.blur(); try { var o = worldSpec(), g = {}; ['count', 'gap', 'gapVar', 'skerries', 'rough', 'beach', 'seed', 'isle', 'isle0', 'big', 'sizes', 'biomes', 'dir', 'sizeVar'].forEach(function (k) { if (o[k] != null) g[k] = o[k]; }); if (!spec.layout) { g.sizes = null; g.biomes = null; } g.waters = true; g.maxTiles = 2e7; localStorage.setItem('game.world3', JSON.stringify(g)); document.getElementById('worldmsg').textContent = 'The game now builds this sea on its next fresh start: ' + g.count + ' islands, sea number ' + g.seed + (g.biomes ? ', lowlands from island ' + spec.lowFrom : '') + '. Esc, New island in the game starts it.'; } catch (err) {} };
+  function toScreen(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 400, y: (e.clientY - r.top) / r.height * 250 }; }
+  function toWorld(ms) { return { x: (ms.x - 200) / cam.z + cam.x, y: ((ms.y - 125) / cam.z + cam.y) / K }; }
+  cv.addEventListener('mousemove', function (e) { mouseS = toScreen(e); mouseW = toWorld(mouseS); });
+  cv.addEventListener('mouseleave', function () { mouseS = null; mouseW = null; });
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function moor() {                               // the first spot beside the dock where the whole hull floats
+    var d = dims(), side, along;
+    { for (var out = 0; out < 20; out++) { var ox = (dockEnd.x + 1) * T + d.L + 24 + out * T, oy = (dockEnd.y + 0.5) * T; if (free(ox, oy, 0) && free(ox, oy, 0.7) && free(ox, oy, -0.7)) return { x: ox, y: oy }; } }   // a built vessel lies off the end of the jetty, bow to the sea, with room to turn
+    for (side = 1; side >= -1; side -= 2) for (along = 6 + d.L / T; along >= 1.5; along -= 0.5) {   // as far out along the jetty as it fits (a long hull further out)
+      var bx = (dockEnd.x + along) * T, by = (dockEnd.y + 0.5) * T + side * (T * 0.5 + d.W + 5);
+      if (free(bx, by, 0) && free(bx - T * 1.5, by, 0) && free(bx, by, 0.6)) return { x: bx, y: by };   // room to turn, and clear of the jetty's end
+    }
+    return { x: (dockEnd.x + 9) * T + d.L * 2, y: (dockEnd.y + 0.5) * T };
+  }
+  function toDock() {
+    var P = Combat.dbg().P;
+    var m = moor(); aboard = false; boat.x = m.x; boat.y = m.y; boat.h = 0; boat.speed = 0; boat.vx = boat.vy = 0;
+    P.x = (dockEnd.x + 7.4) * T; P.y = (dockEnd.y + 0.5) * T; P.vx = P.vy = 0; wakes = []; smoke = [];   // you start at the end of the jetty, next to the vessel
+  }
+  document.getElementById('tohome').addEventListener('click', function (e) { toDock(); e.currentTarget.blur(); });
+  document.getElementById('newsea').addEventListener('click', function (e) { spec.seed = spec.seed >= 99 ? 1 : spec.seed + 1; apply(); e.currentTarget.blur(); });
+
+  /* ---------- input ---------- */
+  var keys = {}, walkCodes = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ShiftLeft: 1, ShiftRight: 1 };
+  function typing(e) { var t = e.target; return t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'range')); }
+  function releaseWalk() { for (var k in walkCodes) Combat.key(k, false); }
+  window.addEventListener('keydown', function (e) {
+    if (typing(e)) return;
+    if (e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) { if (nearNpc(Combat.dbg().P)) talk(); else useBoat(); } return; }
+    if (!walkCodes[e.code]) return;
+    e.preventDefault(); if (e.repeat) return;
+    keys[e.code] = true; if (!aboard) Combat.key(e.code, true);
+  });
+  window.addEventListener('keyup', function (e) {
+    if (!walkCodes[e.code] || typing(e)) return;
+    e.preventDefault(); keys[e.code] = false; Combat.key(e.code, false);
+  });
+  window.addEventListener('blur', function () { keys = {}; releaseWalk(); });
+
+  /* ---------- boarding ---------- */
+  function dims() { return { L: boat.hw || 21, W: boat.hh || 21 }; }
+  function landing() {                     // the nearest spot of land the hero could step onto from the boat
+    var d = dims(), best = null, bd = 1e9, a, r;
+    for (r = d.W + 10; r <= d.L + 30; r += 8) for (a = 0; a < 16; a++) {
+      var x = boat.x + Math.cos(a * 0.3927) * r, y = boat.y + Math.sin(a * 0.3927) * r;
+      if (isLand(x, y) && r < bd) { bd = r; best = { x: x, y: y }; }
+    }
+    return best;
+  }
+  function canBoard(P) { var d = dims(); return !aboard && Math.hypot(P.x - boat.x, P.y - boat.y) < Math.max(d.L, d.W) + 30; }
+  function useBoat() {
+    var P = Combat.dbg().P;
+    if (!aboard) { if (canBoard(P)) { aboard = true; releaseWalk(); P.vx = P.vy = 0; } return; }
+    var spot = landing();
+    if (spot) { aboard = false; boat.speed = 0; boat.vx = boat.vy = 0; P.x = spot.x; P.y = spot.y; P.vx = P.vy = 0; for (var k in keys) if (keys[k]) Combat.key(k, true); }
+  }
+
+  /* ---------- sailing ---------- */
+  function wrapA(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+  function free(x, y, h) {                 // is the whole hull over water?
+    var d = dims(), c = Math.cos(h), s = Math.sin(h);
+    return isWater(x + c * d.L, y + s * d.L) && isWater(x - c * d.L, y - s * d.L) && isWater(x - s * d.W, y + c * d.W) && isWater(x + s * d.W, y - c * d.W) && isWater(x, y);
+  }
+  var SEA_ART = __SEA__ || null, SEA_IMG = {}; (function () { if (!SEA_ART) return; for (var k in SEA_ART) { var im = new Image(); im.src = SEA_ART[k].src; SEA_IMG[k] = { img: im, origin: SEA_ART[k].origin, water: SEA_ART[k].water, ppm: SEA_ART[k].ppm }; } })();   /* the living sea's pieces (the Art Director, 2026-10-21) */
+  var sea = Sea.make(), seaEnv = null, seaT = null, shoreT = 0, shorePt = null;
+  function seaTick(dt) {                   // the living sea (src/sea.js), as in the game: the water, the gulls round the ship or the shore, the whale, the fish, the seal
+    var P = Combat.dbg().P, z = cam.z || view.zoom;
+    if ((shoreT -= dt) <= 0) { shoreT = 2; shorePt = null; var bd = 1e9; for (var a = 0; a < 6.283; a += 0.5236) for (var dd = 60; dd <= 360 && dd < bd; dd += 40) { var sx = P.x + Math.cos(a) * dd, sy = P.y + Math.sin(a) * dd; if (w.isWater(sx, sy) !== w.isWater(P.x, P.y)) { if (dd < bd) { bd = dd; shorePt = { x: sx, y: sy }; } break; } } }
+    seaEnv = { x: cam.x, y: cam.y / K, hw: 200 / z, hh: 125 / z / K, z: z, wind: { a: spec.windA, s: spec.windS }, water: function (x, y) { return x > 0 && y > 0 && x < WX && y < WY && w.isWater(x, y); }, night: 0, ship: aboard ? { x: boat.x, y: boat.y } : null, shore: shorePt };
+    Sea.tick(sea, dt, seaEnv);
+  }
+  function sail(dt) {
+    var ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), iy = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
+    if (!aboard) ix = iy = 0;
+    boat.crew = spec.rowers;
+    Yard.sail(boat, { ix: ix, iy: iy }, dt, free, handNow(), { a: spec.windA, k: spec.windK });   // the same physics as the game (src/yard.js); the wind fills a karve's sail
+    var sp = Math.hypot(boat.vx, boat.vy), d = dims();
+    wakeT -= dt;
+    if (sp > 12 && wakeT <= 0 && spec.wake > 0) { wakeT = 0.07; wakes.push({ x: boat.x - Math.cos(boat.h) * d.L * 0.9, y: boat.y - Math.sin(boat.h) * d.L * 0.9, r: d.W * 0.7, life: 1.3, max: 1.3, v: 6 + sp * 0.05 }); }
+    for (var i = wakes.length - 1; i >= 0; i--) { wakes[i].life -= dt; wakes[i].r += wakes[i].v * dt; if (wakes[i].life <= 0) wakes.splice(i, 1); }
+    for (i = smoke.length - 1; i >= 0; i--) { var q = smoke[i]; q.life -= dt; q.z += 14 * dt; q.r += 4 * dt; q.x -= boat.vx * dt * 0.02; if (q.life <= 0) smoke.splice(i, 1); }
+  }
+
+  function bobY() { return Math.sin(clock * 2.1) * 1.2 * spec.bob; }
+  /* ---------- scene ---------- */
+  var cam = { x: 0, y: 0, z: 1 }, hero = null, prompt = '';
+  Combat.api.scene = {
+    noHud: true, noHotbar: true,
+    bounds: { x0: 8, y0: 12, x1: WX + 9000, y1: WY - 8 },
+    walk: function (x, y) { var tx = Math.floor(x / T), ty = Math.floor(y / T); return aboard || isLand(x, y) || (grid && tx >= 0 && ty >= 0 && tx < GW && ty < GH && grid[ty * GW + tx] === 4); },   // the jetty's planks carry you
+    heroLift: function () { return aboard ? -bobY() - 3.5 : 0; },   // feet sit a little below the rim, inside the hull
+    begin: function (c, P) {
+      hero = P; this.noHeroShadow = aboard;
+      var z = view.zoom, hw = 200 / z, hh = 125 / z, i;
+      cam.z = z;
+      cam.x = hw * 2 >= WX ? WX / 2 : Math.max(hw, Math.min(WX - hw, P.x));
+      cam.y = hh * 2 >= WY * K ? WY * K / 2 : Math.max(hh, Math.min(WY * K - hh, P.y * K - 14));
+      c.fillStyle = '#0e1a2a'; c.fillRect(0, 0, 400, 250);
+      c.translate(200, 125); c.scale(z, z); c.translate(-cam.x, -cam.y);
+      w.drawGround(c, cam, hw, hh);
+      if (seaEnv) Sea.drawWater(c, sea, seaEnv);   /* the living sea's water */
+      w.drawWaves(c, cam, hw, hh, clock, spec.waves, spec.foam);
+      for (i = 0; i < wakes.length; i++) { var wk = wakes[i], a = wk.life / wk.max; c.strokeStyle = 'rgba(235,252,255,' + (0.5 * a * Math.min(1, spec.wake)).toFixed(3) + ')'; c.lineWidth = 1.2 + spec.wake; c.beginPath(); c.ellipse(wk.x, wk.y * K, wk.r, wk.r * K, 0, 0, 7); c.stroke(); }
+    },
+    items: function (items) {
+      var z = cam.z, hw = 200 / z, hh = 125 / z;
+      if (seaEnv) Sea.lifeItems(sea, seaEnv, SEA_IMG).forEach(function (li) { items.push({ y: li.y, f: function () { li.f(ctx); } }); });
+      items.push({ y: aboard ? Math.min(boat.y, hero.y) - 1 : boat.y, f: function () { { var vn = vesselNow(); Yard.drawVessel(ctx, vn, clock); var mh = Yard.masthead(vn, clock); if (mh) { ctx.__t = clock * 9; Sea.pennant(ctx, mh[0], mh[1], spec.windA, spec.windS); } if (Math.hypot(vn.vx || 0, vn.vy || 0) > 40 && spec.windS > 0.25) { var sp = Yard.stemPoint(vn); Sea.bowSpray(ctx, sp[0], sp[1] * K, vn.h, spec.windS, clock); } } } });
+      if (Math.abs(npc.x - cam.x) < hw + 30 && Math.abs(npc.y * K - cam.y) < hh + 50) items.push({ y: npc.y, f: function () { drawNpc(ctx); } });
+      if (aboard) items.push({ y: hero.y + 0.5, f: function () { Yard.drawVesselFront(ctx, vesselNow(), clock, hero.y); } });
+      // only the objects in the pieces of map near the view (trees are tall, so look a little further down)
+      var bx0 = Math.max(0, Math.floor((cam.x - hw) / T / CT) - 1), bx1 = Math.min(CW - 1, Math.floor((cam.x + hw) / T / CT) + 1);
+      var by0 = Math.max(0, Math.floor((cam.y - hh) / TS / CT)), by1 = Math.min(CH - 1, Math.floor((cam.y + hh) / TS / CT) + 1);
+      for (var by = by0; by <= by1; by++) for (var bx = bx0; bx <= bx1; bx++) {
+        var list = buckets[by * CW + bx]; if (!list) continue;
+        list.forEach(function (o) {
+          var s = sprite(o.name, o.v), px = o.x + s.l * o.s, py = o.y * K + s.t * o.s, w = s.w * o.s, h = s.h * o.s;
+          if (px + w < cam.x - hw || px > cam.x + hw || py + h < cam.y - hh || py > cam.y + hh) return;
+          items.push({ y: o.y, f: function () {
+            var behind = o.r === 8 && hero.y < o.y && hero.y * K > py + h * 0.25 && Math.abs(hero.x - o.x) < w * 0.3;
+            if (behind) ctx.globalAlpha = 0.45;
+            ctx.drawImage(s.cv, px, py, w, h); ctx.globalAlpha = 1;
+          } });
+        });
+      }
+    },
+    end: function (c, P) {
+      if (seaEnv) Sea.drawGulls(c, sea, seaEnv, SEA_IMG);   /* the gulls in the air */
+      for (var i = 0; i < smoke.length; i++) { var q = smoke[i], a = q.life / q.max; c.fillStyle = 'rgba(225,225,235,' + (0.5 * a).toFixed(3) + ')'; c.beginPath(); c.arc(q.x, q.y * K - q.z, q.r, 0, 7); c.fill(); }
+      // chart
+      var mw = GW >= GH ? 96 : 96 * GW / GH, mh = mw * GH / GW, mx = 400 - mw - 6, my = 6;
+      var PSN = Combat.api.pixelScale || 2; c.save(); c.setTransform(PSN, 0, 0, PSN, 0, 0); c.imageSmoothingEnabled = false;
+      c.fillStyle = 'rgba(20,16,30,0.85)'; c.fillRect(mx - 2, my - 2, mw + 4, mh + 4);
+      c.drawImage(mini, mx, my, mw, mh);
+      c.fillStyle = '#ffffff'; c.fillRect(mx + boat.x / WX * mw - 1.5, my + boat.y / WY * mh - 1.5, 3, 3);
+      c.fillStyle = '#ffd34d'; c.fillRect(mx + P.x / WX * mw - 1, my + P.y / WY * mh - 1, 2, 2);
+      c.imageSmoothingEnabled = true; c.restore();
+      bubble(c);
+      if (prompt) {
+        var tx = P.x, ty = P.y * K - 44 - (aboard ? 6 : 0), s = 1 / cam.z;
+        c.save(); c.translate(tx, ty); c.scale(s, s);
+        c.font = '600 9px system-ui, sans-serif'; var w = c.measureText(prompt).width + 26;
+        c.fillStyle = 'rgba(20,16,30,0.82)'; c.beginPath(); c.rect(-w / 2, -9, w, 16); c.fill();
+        c.fillStyle = '#ffd34d'; c.beginPath(); c.rect(-w / 2 + 3, -6.5, 12, 11); c.fill();
+        c.fillStyle = '#1d1622'; c.textAlign = 'center'; c.fillText('E', -w / 2 + 9, 2.5);
+        c.fillStyle = '#ffffff'; c.textAlign = 'left'; c.fillText(prompt, -w / 2 + 19, 2.5);
+        c.restore();
+      }
+    }
+  };
+
+  /* settings as text */
+  document.getElementById('copy').addEventListener('click', function (e) {
+    var done = function () { jsonmsg.textContent = 'Copied.'; }, fail = function () { json.focus(); json.select(); jsonmsg.textContent = 'Could not copy automatically. The text is selected: press Ctrl+C.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(json.value).then(done, fail); else fail();
+    e.currentTarget.blur();
+  });
+  document.getElementById('applyjson').addEventListener('click', function (e) {
+    var o = null;
+    try { o = JSON.parse(json.value); } catch (err) {}
+    if (!o || typeof o !== 'object') { jsonmsg.textContent = 'That text is not valid settings. Nothing was changed.'; return; }
+    json.blur(); spec = o; apply(); jsonmsg.textContent = 'Applied.'; e.currentTarget.blur();
+  });
+
+  try { var saved = JSON.parse(localStorage.getItem('seaeditor5')); if (saved && typeof saved === 'object') spec = saved; } catch (e) {}   /* (5: the game's ships, 2026-10-22; 4 held the editor's own) */
+  apply();
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    var D = Combat.dbg(), P = D.P;
+    D.W.pillars = nearSolids(P);
+    if (Math.hypot(P.x - npc.x, P.y - npc.y) < 200) D.W.pillars.push({ x: npc.x, y: npc.y, r: 7, hide: true });
+    // he turns to face you when you are close, and back toward the sea when you leave
+    var want = Math.hypot(P.x - npc.x, P.y - npc.y) < 110 ? Math.atan2(P.y - npc.y, P.x - npc.x) : Math.PI / 2, dn = Math.atan2(Math.sin(want - npc.face), Math.cos(want - npc.face));
+    npc.face += Math.max(-4 * dt, Math.min(4 * dt, dn)); if (npc.sayT > 0) npc.sayT -= dt;
+    if (!P.dead) P.hp = P.maxHp;
+    sail(dt); seaTick(dt);
+    if (aboard) {
+      var d = dims(); P.x = boat.x - Math.cos(boat.h) * d.L * 0.25; P.y = boat.y - Math.sin(boat.h) * d.L * 0.25; P.vx = P.vy = 0;
+      if (Math.hypot(boat.vx, boat.vy) > 8 || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD) { P.face = boat.h; }
+      prompt = landing() ? 'Step ashore' : '';
+    } else prompt = nearNpc(P) ? (npc.sayT > 0 ? '' : 'Talk') : (canBoard(P) ? 'Board' : '');
+    Combat.update(dt);
+    if (aboard) { var d2 = dims(), st = boat.seat || 0; P.x = boat.x + Math.cos(boat.h) * st; P.y = boat.y + Math.sin(boat.h) * st; }
+    Combat.render(ctx);
+    requestAnimationFrame(frame);
+  }
+  window.seaDbg = { boat: boat, toDock: toDock, built: function () { return built; }, useBoat: useBoat, aboard: function () { return aboard; }, dims: dims, crossT: crossT, spec: function () { return spec; } };   // for scripted checks
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

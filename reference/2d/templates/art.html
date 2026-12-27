@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Set pieces</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eceff3; --card:#ffffff; --ink:#1f2430; --ink2:#5b6475; --line:#d8dde6; --accent:#2f8f6b; --btn:#f3f5f8; --btnh:#e4e8ee; --key:#eef1f5;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171d; --card:#1d212a; --ink:#eef1f6; --ink2:#9aa4b5; --line:#2d3340; --accent:#5fcf9f; --btn:#262b36; --btnh:#303644; --key:#2a2f3b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171d; --card:#1d212a; --ink:#eef1f6; --ink2:#9aa4b5; --line:#2d3340; --accent:#5fcf9f; --btn:#262b36; --btnh:#303644; --key:#2a2f3b;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:16px 14px 28px}
+main{max-width:2400px;margin:0 auto}
+.back{display:inline-block;margin:0 0 6px;color:var(--ink2);font-size:.9rem;text-decoration:none}
+.back:hover{color:var(--accent)}
+h1{font-size:1.35rem;line-height:1.2;margin:4px 0 6px;font-weight:700;letter-spacing:-0.01em}
+.lede{margin:0 0 10px;color:var(--ink2);max-width:80ch}
+.lede a{color:var(--accent)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:1000px){
+  .wrap{grid-template-columns:minmax(0,1fr) clamp(340px,24vw,460px);align-items:start}
+  .left{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+#cv{width:min(100%,calc((100vh - 210px)*1.6));margin:0 auto;background:#20262c;touch-action:none}
+canvas{display:block;width:100%;height:auto;border-radius:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.panel + .panel,.stage + .panel{margin-top:12px}
+.panel[hidden]{display:none}
+.panel h2{margin:0 0 8px;font-size:.95rem;font-weight:650}
+.panel h2.more{margin-top:14px}
+.group{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:40px;padding:0 13px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:10px;font:inherit;font-size:.93rem;cursor:pointer}
+select{min-height:40px;padding:0 10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:10px;font:inherit;font-size:.93rem}
+button:hover{background:var(--btnh)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.objs button{min-height:34px;padding:0 10px;font-size:.87rem}
+.desc{margin:8px 2px 0;color:var(--ink2);font-size:.88rem}
+.row{display:grid;grid-template-columns:8.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:.9rem;min-height:32px}
+.row input{width:100%;accent-color:var(--accent);margin:0}
+.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+textarea{display:block;width:100%;min-height:92px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);font:.8rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:8px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:.9rem}
+kbd{display:inline-block;min-width:1.6em;text-align:center;padding:1px 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--key);font:600 .82rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.keys dt{white-space:nowrap}
+.keys dd{margin:0;color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; Back to menu</a>
+  <h1>Set pieces</h1>
+  <p class="lede">Every picture the studio made for the world, by its set, each with all its variants and states, standing on the game's own ground at the game's size with its shadow, the grass at its foot and its footprint, drawn as the game draws it. The things the game still draws in code are the last set, with their tuner. The figures are in <a href="game.html?scene=models">Models</a>.</p>
+  <div class="wrap">
+    <div class="left">
+      <div class="stage"><canvas id="cv" width="800" height="500" aria-label="The piece on the ground"></canvas></div>
+      <section class="panel">
+        <h2>View</h2>
+        <label class="row"><span>Zoom</span><input id="zoom" type="range" min="0.5" max="3" step="0.05" value="1"><output id="zoomo">1</output></label>
+        <div class="group" style="margin-top:8px">
+          <button id="tShadow" aria-pressed="true">Shadow</button>
+          <button id="tFoot" aria-pressed="true">Grass at the foot</button>
+          <button id="tPrint" aria-pressed="false">Footprint</button>
+          <button id="tAnchor" aria-pressed="false">Anchor</button>
+        </div>
+        <h2 class="more">Ground</h2>
+        <div class="group" id="grounds"></div>
+        <p class="desc">At zoom 1 a piece is the game's size beside the hero (39 units, 1.8 m). The shadow, the halo and the blades are the game's own (the sticker cure, 2026-10-21); on sand nothing grows at the foot.</p>
+        <h2 class="more">Controls</h2>
+        <dl class="keys">
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk round it. Hold <kbd>Shift</kbd> to sprint</dd>
+        </dl>
+      </section>
+    </div>
+    <div class="right">
+      <section class="panel">
+        <h2>Set</h2>
+        <div class="group objs" id="sets"></div>
+        <h2 class="more">Piece</h2>
+        <div class="group objs" id="pieces"></div>
+        <p class="desc" id="note"></p>
+      </section>
+      <section class="panel">
+        <h2>Numbers</h2>
+        <p class="desc" id="numbers"></p>
+      </section>
+      <section class="panel tuner" hidden>
+        <h2>Shape variations</h2>
+        <div class="group" id="shapes"></div>
+        <h2 class="more">Colour variations</h2>
+        <div class="group" id="palettes"></div>
+        <div class="group" style="margin-top:12px"><button id="nextvar">Next variation</button><button id="resetall">Reset this object</button></div>
+        <p class="desc">Drawn in code: the ink look of the world (STYLE). Shape and colour combine. Copy the text to keep a look; the game takes it when it is made the default.</p>
+      </section>
+      <section class="panel tuner" hidden><h2>Size</h2><div id="psize"></div></section>
+      <section class="panel tuner" hidden><h2>Shape</h2><div id="pshape"></div></section>
+      <section class="panel tuner" hidden><h2>Surface</h2><div id="psurf"></div></section>
+      <section class="panel tuner" hidden><h2>Colour</h2><div id="pcol"></div></section>
+      <section class="panel tuner" hidden>
+        <h2>Settings as text</h2>
+        <textarea id="json" spellcheck="false" aria-label="Object settings as text"></textarea>
+        <div class="group" style="margin-top:8px"><button id="copy">Copy</button><button id="applyjson">Apply text</button></div>
+        <p class="desc" id="jsonmsg">Paste one in and press Apply text to load it.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+__ART__
+</script>
+<script>
+__LIB__
+</script>
+<script>
+__WORLD__
+</script>
+<script>
+__COMBAT__
+__SPRITES_JS__
+(function () {
+  /* The Art Editor's set pieces (2026-10-21, the clean-up with the Art Director, Robin's yes: the old Objects tab tuned drawn props
+     the game no longer shows, and its Models tab drew an island of its own; the figures moved to game.html?scene=models). Every
+     picture of assets/props (by its folder), the fires and the sea's life, each piece with all its variants and states side by side
+     on the game's own ground (World.make, the meadow and the sand), drawn at the game's size with the game's cast shadow, halo and
+     foot grass (w.castShadow, w.footHalo, w.footGrass); the things still drawn in code are the last set, with the old tuner (the
+     ink look only). */
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  function fitCanvas() { var ps = Math.max(2, Math.min(5, (cv.clientWidth || 800) * (window.devicePixelRatio || 1) / 400)); ps = Math.round(ps * 4) / 4; if (cv.width !== Math.round(400 * ps)) { cv.width = Math.round(400 * ps); cv.height = Math.round(250 * ps); } Combat.api.pixelScale = ps; }
+  fitCanvas(); window.addEventListener('resize', fitCanvas); window.addEventListener('load', fitCanvas);
+  var lib = GameArt.lib, kit = StyleLab.kit, K = 0.75, T = kit.TW, BASE = kit.STYLE; kit.setup(BASE);
+  Combat.init(lib); Combat.S.sound = false; Combat.clear();
+  var codes = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, Space: 1, ShiftLeft: 1, ShiftRight: 1 }, held = {};
+  function typing(e) { var t = e.target; return t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'range')); }
+  window.addEventListener('keydown', function (e) { if (!codes[e.code] || typing(e)) return; e.preventDefault(); if (e.repeat) return; held[e.code] = true; Combat.key(e.code, true); });
+  window.addEventListener('keyup', function (e) { if (!codes[e.code] || typing(e)) return; e.preventDefault(); held[e.code] = false; Combat.key(e.code, false); });
+  window.addEventListener('blur', function () { for (var k in held) if (held[k]) { held[k] = false; Combat.key(k, false); } });
+  function $(id) { return document.getElementById(id); }
+  function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function btn(text, fn) { var b = document.createElement('button'); b.textContent = text; b.addEventListener('click', function (e) { fn(b); e.currentTarget.blur(); }); return b; }
+
+  /* the pictures: assets/props by folder (the build gives each its set), the fires, the sea's life */
+  var PI = __PROPIMG__ || {}, FIRES = __FIRES__ || {}, SEA = __SEA__ || {}, IMG = {}, map = {}, k;
+  for (k in PI) { var im = new Image(); im.src = PI[k].src; IMG[k] = im; map[k] = { img: im, w: PI[k].w, h: PI[k].h, ax: PI[k].ax, ay: PI[k].ay, upp: PI[k].upp }; }
+  World.setImages(map);
+  var SETS = [], BY = {}, SET_NAME = { trees: 'Trees', plants: 'Plants', rocks: 'Rocks', camp: 'Camp', furniture: 'Furniture', pieces: 'Benches', steading: 'Steading', fences: 'Fences', faces: 'Faces', yard: 'Yard', sacred: 'Sacred', raid: 'Raid', wreck: 'The wreck', props: 'Mountain and cave', arnorboat: 'Arnor’s boat', arrow_wood: 'Arrows', butcher: 'The butcher’s table', cavekit: 'The cave’s dressing', cavemouth: 'The cave mouth', cellarkit: 'The cellars', ch1fix: 'The steading’s fixes', cryptkit: 'The catacombs’ dressing', crypt: 'The crypt', fire_arrow: 'The fire arrow', fx: 'Effects', glyphs: 'Rune glyphs', interior: 'Interiors', lightning: 'The rite’s lightning', places: 'Places’ posts', plants_winter: 'Winter plants', poison_cloud: 'The poison cloud', runes: 'The altar and its stones', runes_steps: 'The altar’s steps', runes_traps: 'Traps', seasonal: 'Seasonal plants', settle: 'Settlements', shipyard: 'The shipyard', snowcaps: 'Snow caps', strawbed: 'The straw bed', table: 'The altar’s blood', trees_bare: 'Bare trees', ch0wild: 'Chapter 0: the wild', ch1bearrug: 'Chapter 1: the bear rug', ch1claimstone: 'Chapter 1: the claim stone', ch1elm: 'Chapter 1: elms', ch1elmfurniture: 'Chapter 1: elm furniture', ch1flint: 'Chapter 1: flint', ch1logs: 'Chapter 1: the big logs', ch1loom: 'Chapter 1: the loom', ch1oldpine: 'Chapter 1: old pines', ch1plants: 'Chapter 1: plants', ch1roseroot: 'Chapter 1: roseroot' };   /* (the newer folders named, the cleanup of 2026-10-26) */
+  function addPic(set, name, pic) { if (!BY[set]) { BY[set] = {}; SETS.push(set); } var base = name.replace(/_\d+$/, ''); (BY[set][base] = BY[set][base] || []).push(pic); }
+  Object.keys(PI).forEach(function (n) { var q = PI[n]; addPic(q.set || 'props', n, { name: n, img: IMG[n], w: q.w, h: q.h, ax: q.ax, ay: q.ay, upp: q.upp, meta: q }); });
+  Object.keys(FIRES).forEach(function (n) { var F = FIRES[n], b = new Image(), fl = new Image(), em = new Image(); b.src = F.base; fl.src = F.flames.file; em.src = F.embers; addPic('fires', n, { name: n, img: b, w: F.w, h: F.h, ax: F.ax, ay: F.ay, upp: F.upp, meta: F, fire: { flames: fl, embers: em, F: F } }); addPic('fires', n + '_embers', { name: n + ' (embers)', img: em, w: F.w, h: F.h, ax: F.ax, ay: F.ay, upp: F.upp, meta: F }); });
+  Object.keys(SEA).forEach(function (n) { var q = SEA[n], s2 = new Image(); s2.src = q.src; var pic = { name: n, img: s2, ax: q.origin[0], ay: q.origin[1], upp: (1 / 0.046) / (q.ppm || 65), meta: q, sea: true }; s2.onload = function () { pic.w = s2.naturalWidth; pic.h = s2.naturalHeight; }; addPic('sea', n, pic); });
+  SET_NAME.fires = 'Fires'; SET_NAME.sea = 'The sea’s life';
+  /* still drawn in code (measured in the live game, 2026-10-21): the old tuner works on these */
+  var DRAWN = ['beech', 'ash', 'apple', 'dwarfBirch', 'struckTree', 'fallenTree', 'flower', 'wildHerbs', 'birdNest', 'varde', 'hedge', 'chalkRock', 'bogIron', 'mushRing'].filter(function (n) { return !!kit.PROPS[n]; });
+  var ORDER = ['trees', 'plants', 'rocks', 'camp', 'furniture', 'pieces', 'steading', 'fences', 'faces', 'yard', 'sacred', 'raid', 'fires', 'sea', 'props']; SETS.sort(function (a, b) { var i = ORDER.indexOf(a), j = ORDER.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+  SETS.push('drawn'); SET_NAME.drawn = 'Drawn in code';
+  /* the footprint: the solid circle the hero cannot walk through, as the game places them (the world's planting and the Building board's pieces) */
+  var FOOT = { pine: 6, birch: 6, oak: 6, dwarfBirch: 6, beech: 6, ash: 6, apple: 6, rock: 8, boulder: 11, rockFormation: 14, bogIron: 6, cairn: 8, fireRing: 10, varde: 13, workbench: 8, shipwright1: 12, shipwright: 7, shipwright3: 11, carverBench: 5, masonBench: 5, furnace: 9, stoneHearth: 8, fireplace: 7, firePit: 11, campfire: 5, brazier: 3, charcoalPit: 7, cart: 7, trough: 5, woodenWell: 6, well: 6, haystack: 6, scarecrow: 2, shieldRack: 5, dragonPost: 3, signPost: 2, stall: 8, altar: 6, beeSkeps: 5, bellTower: 14, wayCross: 3, graveStone: 2 };
+  function label(n) { var s = n.replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  /* the ground: a small island of the game's own world, its meadow and its sand */
+  var w = World.make(kit, { isle: 60, isle0: 60, count: 1, noDock: true, skerries: 1, rough: 1, beach: 4.5, hue: 0, seed: 11 }); w.meadowLook = World.GRASS_INK;
+  var cx0 = w.isles[0].x * T, cy0 = w.isles[0].y * T, SPOT = {};
+  (function () { var a, r; for (r = 0; r < 1600 && !SPOT.meadow; r += 24) for (a = 0; a < 6.28 && !SPOT.meadow; a += 0.4) { var x = cx0 + Math.cos(a) * r, y = cy0 + Math.sin(a) * r; if (w.onGrass(x, y) === 1 && w.onGrass(x - 160, y) && w.onGrass(x + 160, y)) SPOT.meadow = { x: x, y: y }; }
+    for (r = 0; r < 2400 && !SPOT.sea; r += 12) { var xs = cx0 + r, ys = cy0 + r * 0.3; if (!SPOT.sand && w.isLand(xs, ys) && !w.onGrass(xs, ys) && w.isLand(xs - 60, ys)) SPOT.sand = { x: xs - 30, y: ys }; if (w.isWater(xs, ys) && w.isWater(xs + 120, ys)) SPOT.sea = { x: xs + 120, y: ys }; }
+    SPOT.meadow = SPOT.meadow || { x: cx0, y: cy0 }; SPOT.sand = SPOT.sand || SPOT.meadow; SPOT.sea = SPOT.sea || SPOT.sand; })();
+  var ground = 'meadow', show = { shadow: true, foot: true, print: false, anchor: false }, zoom = 1, clock = 0;
+  var cur = { set: SETS[0], base: null }, drawnSpec = null, drawnBaked = [];
+  function spot() { return cur.set === 'sea' ? SPOT.sea : SPOT[ground]; }
+
+  /* the hero beside it for scale: the game's own, on the kit, as he starts */
+  var SP = __SPRITES__ || {}, HERO = Sprites.hero(SP, localStorage);
+  if (HERO) Sprites.attach(Combat, HERO, { scale: function () { return Sprites.scaleOf(localStorage); }, shadowHue: kit.STYLE.shadowHue });
+  function home() { var P = Combat.dbg().P, s = spot(); P.x = s.x - 70; P.y = s.y + 50; P.vx = P.vy = 0; }
+
+  /* the pieces of the chosen base, side by side: each a picture (or a drawn prop baked by the tuner) at its own size */
+  function picsNow() {
+    if (cur.set === 'drawn') return drawnBaked;
+    return (BY[cur.set] && BY[cur.set][cur.base]) || [];
+  }
+  function layout(list) { var s = spot(), tot = 0, gap = 26; list.forEach(function (p) { p.dw = (p.w || 40) * p.upp; tot += p.dw + gap; }); var x = s.x - (tot - gap) / 2; list.forEach(function (p) { p.x = x + p.dw / 2 + (p.ax - (p.w || 0) / 2) * p.upp; p.y = s.y; x += p.dw + gap; }); }
+  var cam = { x: 0, y: 0, z: 1 };
+  var scene = {
+    noHud: true, noHotbar: true, noKills: true,
+    walk: function (x, y) { return w.isLand(x, y); },
+    begin: function (c, P) {
+      var list = picsNow(), s = spot(); layout(list); clock += 1 / 60;
+      var hw = 200 / zoom, hh = 125 / zoom, f = Math.max(0, Math.min(1, zoom - 1)); cam.x = s.x + (P.x - s.x) * f; cam.y = s.y * K - 60 / zoom + (P.y * K - 16 - (s.y * K - 60 / zoom)) * f; cam.z = zoom;
+      c.fillStyle = '#0e1a2a'; c.fillRect(0, 0, 400, 250); c.translate(200, 125); c.scale(zoom, zoom); c.translate(-cam.x, -cam.y);
+      w.drawGround(c, cam, hw, hh); w.drawWaves(c, cam, hw, hh, clock, 0.75, 1.05); w.drawGrass(c, cam, hw, hh, clock, World.GRASS_INK);
+      if (show.shadow && cur.set !== 'sea') list.forEach(function (p) { if (p.h) w.castShadow(c, p.x, p.y * K, p.w * p.upp, (p.fire ? 0.35 : 1) * p.h * p.upp, { k: 1, len: 1, dusk: 0 }); });
+      if (show.print) list.forEach(function (p) { var r = FOOT[p.base || cur.base]; if (!r) return; c.fillStyle = 'rgba(255,90,70,0.28)'; c.strokeStyle = 'rgba(255,120,90,0.9)'; c.lineWidth = 1 / zoom; c.beginPath(); c.ellipse(p.x, p.y * K, r, r * K, 0, 0, 7); c.fill(); c.stroke(); });
+    },
+    items: function (items) {
+      picsNow().forEach(function (p) { items.push({ y: p.y, f: function () {
+        var g = show.foot && cur.set !== 'sea' && w.onGrass(p.x, p.y) ? w.onGrass(p.x, p.y) : 0, dw = (p.w || 0) * p.upp, dh = (p.h || 0) * p.upp, x0 = p.x - p.ax * p.upp, y0 = p.y * K - p.ay * p.upp;
+        if (g && dh > 6) w.footHalo(ctx, p.x, p.y * K, dw);
+        if (p.cv) ctx.drawImage(p.cv, p.x + p.l, p.y * K + p.t, p.dwB, p.dhB);
+        else if (p.img && p.img.complete && p.img.naturalWidth) ctx.drawImage(p.img, x0, y0, dw, dh);
+        if (p.fire && p.fire.flames.complete && p.fire.flames.naturalWidth) { var F = p.fire.F, fr = Math.floor(clock * F.flames.fps) % F.flames.frames; ctx.drawImage(p.fire.flames, fr * F.flames.w, 0, F.flames.w, F.flames.h, x0, y0, dw, dh); }
+        if (g && dh > 6) w.footGrass(ctx, p.img || p, p.x, p.y * K + 0.7, dw, g === 2, World.GRASS_INK);
+        if (show.anchor) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 1 / zoom; ctx.beginPath(); ctx.moveTo(p.x - 4, p.y * K); ctx.lineTo(p.x + 4, p.y * K); ctx.moveTo(p.x, p.y * K - 4); ctx.lineTo(p.x, p.y * K + 4); ctx.stroke(); }
+      } }); });
+    },
+    end: function () {}
+  };
+  Combat.api.scene = scene;
+
+  /* the sets and their pieces */
+  function showSet(set) {
+    cur.set = set; Array.prototype.forEach.call($('sets').children, function (b) { press(b, b.dataset.set === set); });
+    var host = $('pieces'); host.textContent = '';
+    var bases = set === 'drawn' ? DRAWN : Object.keys(BY[set] || {}).sort();
+    bases.forEach(function (bn) { var b = btn(label(bn) + (set !== 'drawn' && BY[set][bn].length > 1 ? ' ×' + BY[set][bn].length : ''), function () { pick(bn); }); b.dataset.base = bn; host.appendChild(b); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tuner'), function (p) { p.hidden = set !== 'drawn'; });
+    if (bases.length) pick(bases[0]); home();
+  }
+  function pick(bn) {
+    cur.base = bn; Array.prototype.forEach.call($('pieces').children, function (b) { press(b, b.dataset.base === bn); });
+    if (cur.set === 'drawn') { tunerPick(bn); return; }
+    var list = BY[cur.set][bn]; list.forEach(function (p) { p.base = bn; });
+    var p0 = list[0], m = p0.meta || {};
+    $('note').textContent = label(bn) + (list.length > 1 ? ': ' + list.length + ' variants, drawn left to right (' + list.map(function (p) { return p.name; }).join(', ') + ')' : ': ' + p0.name) + '.';
+    $('numbers').textContent = 'Picture ' + (p0.w || '?') + ' by ' + (p0.h || '?') + ' px at ' + (+p0.upp).toFixed(3) + ' units a pixel: ' + Math.round((p0.w || 0) * p0.upp) + ' by ' + Math.round((p0.h || 0) * p0.upp) + ' units on the ground' + (m.height_m ? ', ' + m.height_m + ' m tall' : '') + '; the foot at ' + (+p0.ax).toFixed(1) + ', ' + (+p0.ay).toFixed(1) + '. Footprint ' + (FOOT[bn] ? 'about ' + FOOT[bn] + ' units' : 'none (walk through, or set where it is placed)') + '. ' + (cur.set === 'fires' ? 'The flames loop ' + m.flames.frames + ' frames at ' + m.flames.fps + ' fps; the light, the smoke and the sparks are the game’s.' : cur.set === 'sea' ? 'Drawn at ' + (m.ppm || 65) + ' px a metre from its point on the water.' : 'assets/props/' + (m.set || '') + '.');
+  }
+  SETS.forEach(function (set) { var b = btn(SET_NAME[set] || label(set), function () { showSet(set); }); b.dataset.set = set; $('sets').appendChild(b); });
+  /* The sets as one grouped drop-down (the cleanup of 2026-11-15, Robin: "declutter menus"): there were sixty-eight buttons in a row; the buttons stay, hidden, and do the work. */
+  (function () { var host = $('sets'), sel = document.createElement('select'), G = { world: 'The world', ch: 'By chapter', rest: 'Everything else', drawn: 'Still drawn in code' }, og = {}; sel.setAttribute('aria-label', 'Set'); sel.style.maxWidth = '100%';
+    ['world', 'ch', 'rest', 'drawn'].forEach(function (k) { og[k] = document.createElement('optgroup'); og[k].label = G[k]; sel.appendChild(og[k]); });
+    var list = SETS.map(function (set) { return { set: set, name: SET_NAME[set] || label(set), g: set === 'drawn' ? 'drawn' : ORDER.indexOf(set) >= 0 ? 'world' : /^ch\d/.test(set) ? 'ch' : 'rest' }; });
+    list.filter(function (q) { return q.g === 'rest' || q.g === 'ch'; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).concat(list.filter(function (q) { return q.g === 'world' || q.g === 'drawn'; })).forEach(function (q) { var o = document.createElement('option'); o.value = q.set; o.textContent = q.name; og[q.g].appendChild(o); });
+    sel.addEventListener('change', function () { showSet(sel.value); sel.blur(); }); host.parentNode.insertBefore(sel, host); host.style.display = 'none';
+    new MutationObserver(function () { var on = host.querySelector('button[aria-pressed="true"]'); if (on && sel.value !== on.dataset.set) sel.value = on.dataset.set; }).observe(host, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] }); var on0 = host.querySelector('button[aria-pressed="true"]'); if (on0) sel.value = on0.dataset.set; })();
+  [['meadow', 'Meadow'], ['sand', 'Sand']].forEach(function (q) { var b = btn(q[1], function () { ground = q[0]; Array.prototype.forEach.call($('grounds').children, function (z) { press(z, z === b); }); home(); }); press(b, q[0] === ground); $('grounds').appendChild(b); });
+  [['tShadow', 'shadow'], ['tFoot', 'foot'], ['tPrint', 'print'], ['tAnchor', 'anchor']].forEach(function (q) { $(q[0]).addEventListener('click', function (e) { show[q[1]] = !show[q[1]]; press(e.currentTarget, show[q[1]]); e.currentTarget.blur(); }); });
+  $('zoom').addEventListener('input', function () { zoom = +$('zoom').value; $('zoomo').textContent = zoom.toFixed(2); });
+  $('zoom').addEventListener('change', function () { $('zoom').blur(); });
+
+  /* ---- the tuner for what is still drawn in code (the old Objects tab, the ink look only) ---- */
+  var SIZE = [{ k: 'scale', label: 'Overall size', min: 0.4, max: 2.5, step: 0.05 }, { k: 'wide', label: 'Width', min: 0.5, max: 1.8, step: 0.05 }, { k: 'tall', label: 'Height', min: 0.5, max: 1.8, step: 0.05 }];
+  var SHAPE = [{ k: 'rough', label: 'Roughness', min: 0, max: 0.6, step: 0.01 }, { k: 'twist', label: 'Wonkiness', min: 0, max: 1, step: 0.01 }, { k: 'spindly', label: 'Thinness', min: 0, max: 1, step: 0.01 }, { k: 'lush', label: 'Fullness', min: 0.2, max: 1.4, step: 0.01 }, { k: 'round', label: 'Roundness', min: 0, max: 1.2, step: 0.01 }, { k: 'seed', label: 'Variation number', min: 1, max: 60, step: 1 }];
+  var SURF = [{ k: 'texture', label: 'Brush texture', min: 0, max: 1.5, step: 0.01 }, { k: 'shade', label: 'Shading depth', min: 0, max: 1, step: 0.01 }, { k: 'outlineW', label: 'Outline width', min: 0.4, max: 2.5, step: 0.05 }, { k: 'outlineDark', label: 'Outline darkness', min: 0, max: 1, step: 0.01 }];
+  var COLS = [{ k: 'hue', label: 'Hue shift', min: -180, max: 180, step: 5 }, { k: 'sat', label: 'Saturation', min: 0, max: 1.8, step: 0.05 }, { k: 'bright', label: 'Brightness', min: -15, max: 15, step: 1 }, { k: 'contrast', label: 'Contrast', min: 0.7, max: 1.4, step: 0.02 }];
+  var NUM = SIZE.concat(SHAPE, SURF, COLS), inputs = {}, outputs = {};
+  var SHAPES = [{ name: 'Default', set: {} }, { name: 'Small', set: { scale: 0.7 } }, { name: 'Large', set: { scale: 1.4 } }, { name: 'Wide', set: { wide: 1.3 } }, { name: 'Tall', set: { tall: 1.3 } }, { name: 'Rough', set: { rough: 0.3, texture: 1.1 } }, { name: 'Smooth', set: { rough: 0, texture: 0.2, round: 1.1 } }, { name: 'Gnarled', set: { twist: 0.6, spindly: 0.45, rough: 0.18 } }, { name: 'Lush', set: { lush: 1.3, round: 1 } }, { name: 'Sparse', set: { lush: 0.4, spindly: 0.5 } }];
+  var PALETTES = [{ name: 'Default', set: {} }, { name: 'Autumn', set: { hue: -115, sat: 1.1 } }, { name: 'Frosted', set: { hue: 45, sat: 0.55, bright: 8 } }, { name: 'Withered', set: { hue: -95, sat: 0.45, bright: -3 } }, { name: 'Vivid', set: { sat: 1.35, contrast: 1.2 } }, { name: 'Faded', set: { sat: 0.6, contrast: 0.9, bright: 4 } }];
+  function defSpec() { return { scale: 1, wide: 1, tall: 1, seed: 3, rough: BASE.rough, twist: BASE.twist, spindly: BASE.spindly, lush: BASE.lush, round: BASE.round, texture: BASE.texture, shade: BASE.shade, outlineW: BASE.outlineW, outlineDark: BASE.outlineDark, hue: 0, sat: 1, bright: 0, contrast: 1 }; }
+  function snapTo(p, v) { v = Math.min(p.max, Math.max(p.min, v)); return Math.round(Math.round(v / p.step) * p.step * 1000) / 1000; }
+  function fmt(p, v) { return p.step < 1 ? v.toFixed(p.step < 0.1 || (p.step * 100) % 10 ? 2 : 1) : String(v); }
+  function styleFor(sp) { var p = {}, q; for (q in BASE) p[q] = BASE[q]; ['rough', 'twist', 'spindly', 'lush', 'round', 'texture', 'shade', 'outlineW', 'outlineDark'].forEach(function (key) { p[key] = sp[key]; }); p.outsideHue = BASE.outsideHue + sp.hue; p.factoryHue = BASE.factoryHue + sp.hue; p.sat = BASE.sat * sp.sat; p.bright = BASE.bright + sp.bright; p.contrast = BASE.contrast * sp.contrast; p.look = BASE.look; return p; }
+  function tunerApply() {
+    var d = defSpec(), i; for (i = 0; i < NUM.length; i++) { var p = NUM[i], v = Number(drawnSpec[p.k]); drawnSpec[p.k] = snapTo(p, isFinite(v) ? v : d[p.k]); inputs[p.k].value = drawnSpec[p.k]; outputs[p.k].textContent = fmt(p, drawnSpec[p.k]); }
+    var out = { object: cur.base }; for (var q in drawnSpec) out[q] = drawnSpec[q]; if (document.activeElement !== $('json')) $('json').value = JSON.stringify(out);
+    try { localStorage.setItem('objecteditor3.' + cur.base, JSON.stringify(drawnSpec)); } catch (e) {}
+    kit.setup(styleFor(drawnSpec)); drawnBaked = [];
+    for (i = 0; i < 3; i++) { var sp = kit.bakeProp(cur.base, drawnSpec.seed + i * 7, { sx: drawnSpec.scale * drawnSpec.wide, sy: drawnSpec.scale * drawnSpec.tall }), sc = 0.5; drawnBaked.push({ cv: sp.cv, l: sp.l * sc, t: sp.t * sc, dwB: sp.w * sc, dhB: sp.h * sc, w: sp.w, h: sp.h, upp: sc, ax: -sp.l, ay: -sp.t, base: cur.base }); }
+    kit.setup(BASE);
+    $('numbers').textContent = label(cur.base) + ', drawn in code: ' + Math.round(drawnBaked[0].dwB) + ' by ' + Math.round(drawnBaked[0].dhB) + ' units at the world’s planted scale (0.5), three variations. Footprint ' + (FOOT[cur.base] ? 'about ' + FOOT[cur.base] + ' units' : 'none') + '.';
+  }
+  function tunerPick(bn) { drawnSpec = null; try { drawnSpec = JSON.parse(localStorage.getItem('objecteditor3.' + bn)); } catch (e) {} if (!drawnSpec || typeof drawnSpec !== 'object') drawnSpec = defSpec(); $('note').textContent = label(bn) + ': still drawn by the game’s code (no studio picture yet).'; tunerApply(); }
+  function sliders(host, list) { list.forEach(function (p) { var row = document.createElement('label'); row.className = 'row'; var nm = document.createElement('span'); nm.textContent = p.label; var inp = document.createElement('input'); inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step; var out = document.createElement('output'); inp.addEventListener('input', function () { drawnSpec[p.k] = parseFloat(inp.value); tunerApply(); }); inp.addEventListener('change', function () { inp.blur(); }); row.appendChild(nm); row.appendChild(inp); row.appendChild(out); host.appendChild(row); inputs[p.k] = inp; outputs[p.k] = out; }); }
+  sliders($('psize'), SIZE); sliders($('pshape'), SHAPE); sliders($('psurf'), SURF); sliders($('pcol'), COLS);
+  SHAPES.forEach(function (v) { $('shapes').appendChild(btn(v.name, function () { var d = defSpec(); ['scale', 'wide', 'tall', 'rough', 'twist', 'spindly', 'lush', 'round', 'texture'].forEach(function (q) { drawnSpec[q] = d[q]; }); for (var q in v.set) drawnSpec[q] = v.set[q]; tunerApply(); })); });
+  PALETTES.forEach(function (v) { $('palettes').appendChild(btn(v.name, function () { var d = defSpec(); ['hue', 'sat', 'bright', 'contrast'].forEach(function (q) { drawnSpec[q] = d[q]; }); for (var q in v.set) drawnSpec[q] = v.set[q]; tunerApply(); })); });
+  $('nextvar').addEventListener('click', function (e) { drawnSpec.seed = drawnSpec.seed >= 60 ? 1 : drawnSpec.seed + 1; tunerApply(); e.currentTarget.blur(); });
+  $('resetall').addEventListener('click', function (e) { drawnSpec = defSpec(); tunerApply(); e.currentTarget.blur(); });
+  $('copy').addEventListener('click', function (e) { var t = $('json'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(function () { $('jsonmsg').textContent = 'Copied.'; }, function () { t.select(); $('jsonmsg').textContent = 'Selected: press Ctrl+C.'; }); else { t.select(); $('jsonmsg').textContent = 'Selected: press Ctrl+C.'; } e.currentTarget.blur(); });
+  $('applyjson').addEventListener('click', function (e) { var o = null; try { o = JSON.parse($('json').value); } catch (err) {} if (!o || typeof o !== 'object') { $('jsonmsg').textContent = 'That text is not valid settings. Nothing was changed.'; return; } if (typeof o.object === 'string' && DRAWN.indexOf(o.object) >= 0 && o.object !== cur.base) { cur.base = o.object; Array.prototype.forEach.call($('pieces').children, function (b) { press(b, b.dataset.base === cur.base); }); } delete o.object; drawnSpec = o; tunerApply(); $('jsonmsg').textContent = 'Applied.'; e.currentTarget.blur(); });
+
+  var want = null; if (/[?&]set=(\w+)/.test(location.search)) want = RegExp.$1;
+  showSet(want && (BY[want] || want === 'drawn') ? want : SETS[0]);
+  var last = performance.now();
+  function frame(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; var P = Combat.dbg().P; if (!P.dead) P.hp = P.maxHp; Combat.update(dt); Combat.render(ctx); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+  window.SETPIECES = { sets: function () { return SETS.slice(); }, set: showSet, pick: pick, cur: cur, spot: SPOT, world: w };   // for checks from the console
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+engine/
+game/.godot/
+build/
+node_modules/
+*.tmp
+docs/reference/egerkrans/*.jpg

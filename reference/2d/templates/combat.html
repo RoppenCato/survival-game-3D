@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combat Arena</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eceff3; --card:#ffffff; --ink:#1f2430; --ink2:#5b6475; --line:#d8dde6; --accent:#2f8f6b; --btn:#f3f5f8; --btnh:#e4e8ee; --key:#eef1f5; --log:#f6f7f9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171d; --card:#1d212a; --ink:#eef1f6; --ink2:#9aa4b5; --line:#2d3340; --accent:#5fcf9f; --btn:#262b36; --btnh:#303644; --key:#2a2f3b; --log:#161920;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171d; --card:#1d212a; --ink:#eef1f6; --ink2:#9aa4b5; --line:#2d3340; --accent:#5fcf9f; --btn:#262b36; --btnh:#303644; --key:#2a2f3b; --log:#161920;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:16px 14px 28px}
+main{max-width:2400px;margin:0 auto}
+h1{font-size:1.35rem;line-height:1.2;margin:4px 0 6px;font-weight:700;letter-spacing:-0.01em}
+.lede{margin:0 0 14px;color:var(--ink2);max-width:80ch}
+.wrap{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:1100px){.wrap{grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr)}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+canvas{display:block;width:100%;height:auto;border-radius:8px;background:#8fd66d;cursor:crosshair;touch-action:none}
+.panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.panel:first-child{margin-top:0}
+.panel h2{margin:0 0 8px;font-size:.95rem;font-weight:650}
+.panel h2.more{margin-top:12px}
+.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.group label{font-size:.88rem;color:var(--ink2)}
+button{min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+button:hover{background:var(--btnh)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+select{min-height:40px;padding:0 10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:10px;font:inherit}
+.sfxrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.sfxrow span{font-size:.8rem;color:var(--ink2);min-width:8.5em}.sfxrow button{font-size:.78rem;padding:2px 7px}.sfxrow button.old{opacity:.45}
+.desc{margin:8px 2px 0;color:var(--ink2);font-size:.88rem;min-height:1.3em}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:.9rem}
+kbd{display:inline-block;min-width:1.6em;text-align:center;padding:1px 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--key);font:600 .82rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.keys dt{white-space:nowrap}
+.keys dd{margin:0;color:var(--ink2)}
+.log{margin:0;padding:8px 10px;background:var(--log);border:1px solid var(--line);border-radius:8px;font:.84rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:6em;max-height:16em;overflow:auto;white-space:pre-wrap}
+.log .me{color:var(--accent)}
+.log .bad{color:#d4654a}
+.tally{margin:6px 2px 0;color:var(--ink2);font-size:.86rem}
+.row{display:grid;grid-template-columns:12.5em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:.86rem;min-height:28px}
+.row span{color:var(--ink2)}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+.row.changed span{color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+textarea{width:100%;min-height:5.5em;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--log);color:var(--ink);font:.8rem/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.tstat{margin:6px 2px 0;font-size:.86rem;color:var(--ink2)}
+details.panel>summary,details.sub>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:30px;font-size:.95rem;font-weight:650}
+details.sub>summary{font-size:.88rem;font-weight:600;min-height:28px;margin-top:6px}
+details.panel>summary::-webkit-details-marker,details.sub>summary::-webkit-details-marker{display:none}
+details.panel>summary::before,details.sub>summary::before{content:'';flex:none;border-left:6px solid var(--ink2);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details.panel[open]>summary{margin-bottom:8px}
+.group select{max-width:100%}
+.note{color:var(--ink2);font-size:.86rem}
+.lab{font-size:.74rem;color:var(--ink2);margin:10px 2px 5px;text-transform:uppercase;letter-spacing:.05em;font-weight:650}
+.lab:first-of-type{margin-top:2px}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tiles button{min-height:0;width:78px;padding:6px 3px 5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font-size:.76rem;line-height:1.15;text-align:center}
+.tiles button canvas{width:40px;height:40px;display:block}
+.tiles.plain button{width:auto;min-width:72px;min-height:36px;padding:4px 10px;justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips button{min-height:32px;padding:0 11px;font-size:.84rem;border-radius:16px}
+.chips .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+.bring{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bring button{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.bring button:hover{filter:brightness(1.1)}
+.runeslot{display:flex;align-items:center;gap:8px;margin:5px 0}
+.runeslot .sname{flex:none;width:9.5em;font-size:.84rem}
+.runeslot .sname small{display:block;color:var(--ink2);font-size:.72rem}
+.runeslot button{display:flex;align-items:center;gap:8px;min-height:38px;text-align:left;flex:1;min-width:0}
+.runeslot button.open{outline:2px solid var(--accent)}
+.runegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;margin:4px 0 10px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--log)}
+.runegrid button{display:block;text-align:left;min-height:46px;padding:5px 9px;font-size:.84rem;line-height:1.2}
+.runegrid button small{display:block;color:var(--ink2);font-size:.72rem;margin-top:2px}
+.runegrid button[aria-pressed="true"] small{color:#fff}
+.runegrid button.nb{opacity:.6}
+.runehow{margin:2px 0 8px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--log);border-radius:0 8px 8px 0;font-size:.84rem;color:var(--ink2)}
+.runehow button{margin-top:6px;min-height:32px;font-size:.84rem}
+</style>
+</head>
+<body>
+<main>
+  <a href="index.html" style="display:inline-block;margin:0 0 6px;color:inherit;opacity:.7;font-size:.9rem;text-decoration:none">&larr; Back to menu</a>
+  <h1>Combat Arena</h1>
+  <p class="lede">The fight on its own, on the game's own engine: what is tuned here is what the game and the raids fight with (<code>src/combat.js</code>, the weapons' numbers in <code>docs/weapons.md</code>, the men's in <code>MEN</code>). The ring starts empty: bring men, hirdmen of your own and beasts from the panel. Every weapon, the shield and the gear, the runes, the clock slowed, the blows drawn and written down. Everything works from the keyboard; the mouse only aims the bow.</p>
+
+  <div class="wrap">
+    <div>
+      <div class="stage"><canvas id="cv" width="800" height="500" aria-label="Combat arena"></canvas></div>
+      <section class="panel">
+        <h2>The last blows</h2>
+        <pre class="log" id="log" aria-live="polite"></pre>
+        <p class="tally" id="tally"></p>
+        <p class="desc">What landed on whom and what it cost, newest first: a dodge (a blow that came during a dash), a parry, a block and what got through, a hit on a man's shield, a guard broken, a kill. The clock is the arena's own seconds.</p>
+      </section>
+      <details class="panel" data-k="controls">
+        <summary>Controls</summary>
+        <dl class="keys">
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move. Hold <kbd>Shift</kbd> to sprint (it drains stamina)</dd>
+          <dt><kbd>J</kbd> or <kbd>Left click</kbd></dt><dd>Attack: a chain of blows, the last one harder. Hold it to charge a heavy blow, let go to strike</dd>
+          <dt><kbd>K</kbd> or <kbd>Right click</kbd></dt><dd>Hold to guard. Raised in the instant a blow lands it is a parry. With a shield on the arm the guard is wide and strong and stops arrows; without, you only fend</dd>
+          <dt><kbd>Space</kbd></dt><dd>Dash in the direction you move (a backstep standing still): a moment untouchable, and through a foe to his back</dd>
+          <dt><kbd>F</kbd></dt><dd>Swap between the melee weapon and the ranged one. With the bow out the attack button shoots</dd>
+          <dt><kbd>G</kbd></dt><dd>Your men: tapped, they break off and come to you; held, they hold a line where you stand</dd>
+          <dt><kbd>Ctrl</kbd></dt><dd>Target the nearest foe; again for the next, then to let go</dd>
+          <dt><kbd>Q</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Gather mode and its tools (axe, pick, knife): tools do not hurt anybody</dd>
+          <dt><kbd>H</kbd></dt><dd>Add a wolf or a boar</dd>
+          <dt><kbd>R</kbd></dt><dd>Rise again after falling</dd>
+        </dl>
+      </details>
+    </div>
+
+    <div>
+      <details class="panel" data-k="you" open>
+        <summary>You</summary>
+        <div class="lab">In your hand</div>
+        <div class="tiles" id="melee"></div>
+        <p class="desc" id="meleedesc"></p>
+        <div class="lab">For the far shot (F swaps to it)</div>
+        <div class="tiles" id="ranged"></div>
+        <p class="desc" id="rangeddesc"></p>
+        <div class="lab">Made of</div>
+        <div class="chips" id="mats"></div>
+        <div class="lab">You wear</div>
+        <div class="chips" id="gear"></div>
+        <p class="desc" id="geardesc"></p>
+        <div class="chips" style="margin-top:8px">
+          <button id="shield" aria-pressed="true">A shield on the arm</button>
+          <button id="immortal" aria-pressed="false">Never fall</button>
+          <button id="heal">Heal</button>
+        </div>
+      </details>
+
+      <details class="panel" data-k="bring" open>
+        <summary>Bring to the ring</summary>
+        <p class="note" style="margin:0 0 4px">The ring starts empty. Choose what a man carries and wears, then bring him; a press on a beast brings it. Each press brings more.</p>
+        <div class="lab">A man against you carries</div>
+        <div class="tiles" id="mwpnT"></div>
+        <div class="chips" style="margin-top:6px" id="mgearC"></div>
+        <div class="chips" style="margin-top:6px" id="mwitsC"></div>
+        <div class="chips" style="margin-top:6px" id="mblockC"></div>
+        <div class="bring"><button id="addman">Bring one</button><button id="addman3">Bring three</button></div>
+        <div class="lab">A hirdman beside you carries</div>
+        <div class="tiles" id="fwpnT"></div>
+        <div class="chips" style="margin-top:6px" id="fgearC"></div>
+        <div class="bring"><button id="addfriend">Bring one</button><button id="addfriend3">Bring three</button></div>
+        <div class="lab">A beast</div>
+        <div class="tiles plain" id="beasts"></div>
+        <div class="lab">Several beasts at once</div>
+        <div class="chips" id="packs"></div>
+        <div class="lab">Trolls and väsen (later chapters)</div>
+        <div class="tiles plain" id="beasts2"></div>
+        <div class="lab">A whole fight</div>
+        <div class="chips" id="sets">
+          <button id="setone">One man across the ring</button>
+          <button id="settwo">Two men</button>
+          <button id="setfriend">Two, and a hirdman beside you</button>
+          <button id="setfive">Five against five</button>
+          <button id="setbows">Five against five, a bowman each</button>
+          <button id="setline">Three against your line of three</button>
+        </div>
+        <div class="group" id="ways" style="margin-top:10px"></div>
+        <p class="desc" id="waydesc"></p>
+        <div class="chips" style="margin-top:8px">
+          <button id="sclear">Empty the ring</button>
+          <button id="sreset">Start over</button>
+        </div>
+        <div style="display:none"><select id="mwpn"></select><select id="mgear"></select><select id="mwits"></select><select id="mblock"></select><select id="fwpn"></select><select id="fgear"></select></div>
+      </details>
+
+      <details class="panel" data-k="runes" open>
+        <summary>Runes</summary>
+        <p class="note" style="margin:0 0 6px">A rune a slot. Press a slot to see every rune that fits it; press a rune to bind it. What is set here is the arena's own (combatarena.runes); the game keeps its library.</p>
+        <div id="runes"></div>
+      </details>
+      <details class="panel" id="tuning" data-k="tuning">
+        <summary>Tuning</summary>
+        <p class="desc" style="margin-top:0">The numbers that decide how a fight feels, live: what you move here is what the next blow does. A number you have moved is green. <b>Use in the game</b> hands them to the game (it reads them when it loads); <b>Take back</b> brings back what the game has now.</p>
+        <details class="sub" data-k="tfeel"><summary>The feel of a hit</summary><div id="tfeel"></div></details>
+        <details class="sub" data-k="thero"><summary id="theroh">Your weapon</summary><div id="thero"></div></details>
+        <details class="sub" data-k="tmen"><summary>Men</summary><div id="tmen"></div></details>
+        <details class="sub" data-k="tbeast"><summary>Beasts</summary>
+        <div class="group"><select id="tbk" aria-label="Which beast"></select></div>
+        <div id="tbeast" style="margin-top:6px"></div></details>
+        <h2 class="more">Settings as text</h2>
+        <textarea id="ttext" spellcheck="false" aria-label="The tuned numbers as text"></textarea>
+        <div class="group" style="margin-top:8px">
+          <button id="tuse">Use in the game</button>
+          <button id="tback">Take back</button>
+          <button id="tapply">Apply the text</button>
+          <button id="tdef">Defaults</button>
+        </div>
+        <p class="tstat" id="tstat"></p>
+      </details>
+
+      <details class="panel" data-k="eye">
+        <summary>The clock, the eye and the sounds</summary>
+        <div class="group" id="clock">
+          <button data-k="1" aria-pressed="true">As it runs</button>
+          <button data-k="0.5">Half speed</button>
+          <button data-k="0.25">A quarter</button>
+        </div>
+        <div class="group" style="margin-top:8px">
+          <button id="show" aria-pressed="false">Show the blows</button>
+          <button id="hold" aria-pressed="false">Hold them still</button>
+          <button id="sound" aria-pressed="true">Sound</button>
+        </div>
+        <p class="desc">Show the blows draws your weapon's reach and arc (amber while you wind up, red as it lands), your guard (white in the instant it would parry, blue after), the dash while it keeps you untouchable, and on every man his reach, his blow filling as he winds up, and his shield's cover.</p>
+        <details class="sub" data-k="sounds"><summary>The sounds</summary>
+        <div id="sfxlist"></div>
+        <p class="desc" id="sfxnote">Click a sound to hear it on its own. A dim one has no recording yet and plays the old synthesized sound.</p>
+        <div class="sfxrow"><span>Your picks, as text</span><input id="sfxpicks" readonly style="flex:1;min-width:0;font:12px monospace"><button id="sfxcopy">Copy</button></div>
+        <p class="desc">Paste this to Claude to make your picks the game's defaults.</p></details>
+        <h2 class="more">Aiming</h2>
+        <div class="group" id="aim">
+          <button data-aim="facing" aria-pressed="false">Facing</button>
+          <button data-aim="soft" aria-pressed="true">Soft aim</button>
+          <button data-aim="lock" aria-pressed="false">Target lock</button>
+        </div>
+        <p class="desc" id="aimdesc"></p>
+        <div class="group" id="rng" style="margin-top:8px">
+          <button data-r="mouse" aria-pressed="true">The bow aims at the mouse</button>
+          <button data-r="auto" aria-pressed="false">The bow aims itself</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</main>
+<script>
+__ART__
+__RUNES__
+__ITEMS__
+__COMBAT__
+__SPRITES_JS__
+__SFX__
+(function () {
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  // Every beast in this arena wears an animal: the plain attacker is a wolf, boar or snake, the big one is the bear.
+  var lib = GameArt.lib, want = null, BASE_R = { wolf: 7, boar: 8, snake: 5, bear: 9, moose: 7, deer: 6, troll: 5, trollForest: 4.5, trollMaw: 5.5, trollThree: 4.5, draugr: 7, huldra: 7, nacken: 7, bysen: 8, unge: 9 };
+  Combat.api.roster = [];   /* (the field is set by the page: one man across the ring, baseField; it was two beasts until 2026-10-22) */
+  Combat.api.dress = function (e) {
+    if (e.type !== 'beast' && e.type !== 'brute') return;
+    var young = want === 'boarYoung'; if (young) want = 'boar';
+    var k = e.type === 'brute' ? 'bear' : (want || (Math.random() < 0.5 ? 'wolf' : 'boar')), sp = lib.animalSpec(k);
+    want = null;
+    e.creature = true; e.size = 1; e.skin = lib.makeCreature(sp); e.name = lib.animals[k].name.toUpperCase(); e.kindA = k;
+    e.r = BASE_R[k] * sp.size; e.cfg = { speed: 58 * sp.speed, windup: sp.windup, lunge: 175 * sp.lunge, atk: e.type === 'beast' ? lib.animalAttack(k) : null };
+    if (k === 'deer') e.flee = true;
+    if (k === 'huldra' || k === 'nacken' || k === 'bysen') { e.aggro = 1; e.flee = true; }   // no fighters: they stand until struck, then run (their own ways are not decided)
+    if (e.type === 'beast') e.hp = e.maxHp = sp.hp;
+    var tk = young ? 'boarYoung' : k; if (Combat.beastNum(tk)) { Combat.tuneBeast(e, tk); e.tuneK = tk; }   // the tuned numbers: the game's own (2026-10-15: they did 12 a bite whatever they were)
+    if (young) { e.sizeK = 0.84; e.r *= 0.84; e.young = true; e.name = 'YOUNG BOAR'; }
+  };
+  lib.applyStored(localStorage);                            // the hero the editors handed to the game, from one place
+  Combat.init(GameArt.lib);
+  var SP = __SPRITES__ || {}, ARENA_HERO = Sprites.hero(SP, localStorage), PEOPLE = SP.people ? Sprites.loadLazy(SP, 'people') : null;
+  var ARENA_BEASTS = {}, ARENA_BOPT = { boar: { windupLoop: true, attackLoop: true }, deer: {}, wolf: {}, bear: {}, moose: {}, snake: {}, troll: { sheet: 'troll_boulder', deadFor: 3 }, unge: { sheet: 'troll_unge', deadFor: 2.5 }, trollForest: { sheet: 'troll_forest', deadFor: 3 }, trollMaw: { sheet: 'troll_maw', deadFor: 3 }, trollThree: { sheet: 'troll_three', deadFor: 3 }, draugr: { deadFor: 3 }, huldra: { deadFor: 3 }, nacken: { deadFor: 3 }, bysen: { deadFor: 3, deathClip: 'hide' } };
+  Object.keys(ARENA_BOPT).forEach(function (bk) { var sh = ARENA_BOPT[bk].sheet || bk; if (SP[sh]) ARENA_BEASTS[bk] = Sprites.load(SP, sh); });
+  /* The men (2026-10-13): the game's soldiers, drawn from the people's sheets as the game draws them. A man is rolled a look of his
+     own (lib.folkSpec), a name, and what the Men panel says he carries and wears; your own wear your red. */
+  var YOURS = '#8a3a34', THEIRS = '#3f5a7a', NAMES = ['Ulf', 'Hakon', 'Leif', 'Gunnar', 'Eirik', 'Bjorn', 'Orm', 'Steinar', 'Ketil', 'Arni', 'Sigrid', 'Astrid', 'Thora', 'Ingrid', 'Helga', 'Runa'], WOMEN = ['Sigrid', 'Astrid', 'Thora', 'Ingrid', 'Helga', 'Runa'], nameN = 0;
+  Combat.api.dressMan = function (e, o) {
+    var sp = lib.folkSpec('villager', Math.random), nm = o.name || NAMES[(nameN++) % NAMES.length], woman = WOMEN.indexOf(nm) >= 0;
+    sp.hat = 0; sp.clothes = 1; if (woman) { sp.beard = 0; sp.hair = [2, 3, 7, 4][Math.floor(Math.random() * 4)]; }
+    e.spec = sp; e.kind = 'man'; e.name = nm; e.look = null;
+    e.lookX = { mail: !!o.mail, helm: !!o.helm, shield: e.shield ? (e.side === 1 ? YOURS : THEIRS) : null, cloak: e.side === 1 ? YOURS : null };
+    e.wpn.tint = (Items.MATS[e.wpn.mat] || Items.MATS.iron).face; if (e.side2) e.side2.tint = Items.MATS.iron.face;
+  };
+  Combat.api.enemySprite = function (c, e) {
+    if (e.type === 'soldier') { if (!PEOPLE || !e.spec) return false; var look = e.look || (e.look = Sprites.lookOf(e.spec, e.lookX || {})); return Sprites.fighter(c, PEOPLE, e, 0.75, look, { shadowHue: 222 }); }
+    var BH = ARENA_BEASTS[e.kindA]; if (!BH) return false; var bo = ARENA_BOPT[e.kindA]; return Sprites.beast(c, BH, e, 0.75, { shadowHue: 222, windupLoop: bo.windupLoop, attackLoop: bo.attackLoop, scale: (bo.scale || 1) * (e.sizeK || 1), deadFor: bo.deadFor, deathClip: bo.deathClip });
+  };
+  var S = Combat.S; S.weight = 'snappy'; S.crit = 0.15; S.juice = true;   // the decided settings (hit weight Snappy, crit 15%): no longer switches here
+  /* the weapons: one melee and one ranged thing in hand (F swaps); the tools stay copper */
+  var arm = { melee: 'sword', ranged: 'bow', mat: 'iron' }, GEAR = [{ id: 'cloth', name: 'Cloth', armor: 0, text: 'Nothing turns a blow aside.' }, { id: 'leather', name: 'Leather', armor: 0.3, text: 'The leather set: 30% of every blow turned aside.' }, { id: 'mail', name: 'Mail and an iron helm', armor: 0.55, text: 'Mail, helm and leather: 55% turned aside, near the cap of 60.' }], gear = GEAR[1];
+  function armed(k) { return Items.make(k, arm.mat); }
+  function twoHands() { return arm.melee === 'greataxe' || arm.melee === 'maul'; }
+  Combat.api.items = {
+    held: function () { var P = Combat.dbg().P; if (P.mode === 'fight') return P.weapon === 'ranged' ? armed(arm.ranged) : armed(arm.melee); if (P.mode === 'gather') return Items.make(Combat.api.tools[P.tool].id, 'copper'); return null; },
+    tool: function (i) { return Items.make(Combat.api.tools[i].id, 'copper'); },
+    weapon: function (k) { return k === 'bow' ? armed(arm.ranged) : armed(arm.melee); }
+  };
+  Combat.api.armor = function () { return gear.armor; };
+  Combat.api.shield = function () { var P = Combat.dbg().P; return S.shield && P.mode === 'fight' && P.weapon !== 'ranged' && !twoHands(); };   // the shield on the arm is the strong guard (as in the game); a bow or a Dane axe takes both hands
+  function arenaLayers(face) {
+    var P = Combat.dbg().P, M = ARENA_HERO && ARENA_HERO.meta, out = ['body']; if (!M) return out;
+    var kind = P.mode === 'fight' ? (P.weapon === 'ranged' ? arm.ranged : arm.melee) : P.mode === 'gather' ? (Combat.api.tools[P.tool] || {}).id : null;
+    if (kind && M.layers.indexOf(kind + 'Wood') >= 0) out.push(kind + 'Wood');
+    if (kind && M.layers.indexOf(kind + 'Metal') >= 0) out.push({ layer: kind + 'Metal', tint: (Items.MATS[arm.mat] || Items.MATS.iron).face });
+    if (Combat.api.shield()) out = Sprites.shieldInto(out, M, face == null ? P.faceVis : face, gear.id === 'cloth' ? null : { face: YOURS, mark: Sprites.SHIELD_MARK });   /* (a wooden shield in cloth, a painted one with the leather or the mail) */
+    return out;
+  }
+  /* The hero dressed as the game dresses him (its heroLook, 2026-10-22: the arena drew the starter clothes whatever he wore): the
+     leather set is the coat over the tunic, leather trousers, boots and the wool cap with ear flaps; the mail is mail over it with the
+     conical iron helm; cloth is the starter clothes. The hair is the game's hero's; what is in the hand and the shield as before. */
+  var ARENA_HAIR = '#9a4b26';
+  function arenaLook(face) {
+    var M = ARENA_HERO && ARENA_HERO.meta; if (!M || !ARENA_HERO.kit) return null;
+    var has = function (l) { return M.layers.indexOf(l) >= 0; }, S = Sprites.KIT_START, lf = Items.MATS.leather.face, worn = gear.id !== 'cloth';
+    var L = [{ l: 'body' }, { l: 'legs', t: worn ? lf : S.legs }, { l: 'tunic', t: S.tunic }, { l: worn ? 'boots' : 'shoes' }, { l: 'belt' }];
+    if (gear.id === 'leather') L.push({ l: 'coat', t: lf }); else if (gear.id === 'mail') L.push({ l: 'mail', t: Items.MATS.iron.face });
+    L.push({ l: 'beardA', t: ARENA_HAIR }); L.push({ l: worn ? 'hairHatA' : 'hairA', t: ARENA_HAIR });
+    if (gear.id === 'leather') L.push({ l: 'capC', t: '#6e5a44' }); else if (gear.id === 'mail') L.push({ l: 'helmB' });
+    arenaLayers(face).forEach(function (q) { var n = typeof q === 'string' ? q : q && q.layer; if (!n || n === 'body' || !has(n)) return;
+      if (n === 'shieldFace') L.push({ l: n, t: !q.tint || q.tint === Sprites.SHIELD_WOOD ? S.shield : q.tint }); else if (n === 'shieldMark') L.push({ l: n, t: q.tint || Sprites.SHIELD_MARK }); else if (n === 'shieldRim') L.push({ l: n }); else if (/Metal$/.test(n)) L.push({ l: n, t: (q && q.tint) || '#c4cbd4', metal: 1, hand: 1 }); else L.push({ l: n, hand: 1 }); });
+    return Sprites.lookId({ L: L.filter(function (q) { return has(q.l); }), s: 1, sx: 1, sy: 1 });
+  }
+  Sprites.attach(Combat, ARENA_HERO, { scale: function () { return Sprites.scaleOf(localStorage); }, tool: function () { var P = Combat.dbg().P, t = Combat.api.tools && Combat.api.tools[P.tool]; return t ? t.id : null; }, shadowHue: 222, layers: arenaLayers, look: arenaLook });
+  (function () { var IC = __ICONS__; if (!IC) return; var imgs = {}; for (var k in IC) { imgs[k] = {}; for (var part in IC[k]) { var im = new Image(); im.src = IC[k][part]; imgs[k][part] = im; } } Items.setIcons(imgs); })();   // the Blender icons for the hotbar
+  function btnRow(hostId, list, isOn, onPick, iconOf) {   /* a row of choices, one pressed; with iconOf each is a tile with the thing's own icon over its name (2026-11-15, Robin: "easier to switch weapon ... in a more obvious way rather than those lists") */
+    var host = document.getElementById(hostId); host.innerHTML = '';
+    list.forEach(function (q) { var b = document.createElement('button'); if (iconOf) { var cvI = document.createElement('canvas'); cvI.width = 80; cvI.height = 80; b.appendChild(cvI); var c2 = cvI.getContext('2d'); c2.setTransform(2, 0, 0, 2, 40, 40); try { iconOf(q, c2); } catch (eI) {} var sp = document.createElement('span'); sp.textContent = q.name; b.appendChild(sp); } else b.textContent = q.name; if (q.tip) b.title = q.tip; b.setAttribute('aria-pressed', isOn(q) ? 'true' : 'false'); b.addEventListener('click', function () { onPick(q); btnRow(hostId, list, isOn, onPick, iconOf); b.blur(); }); host.appendChild(b); });
+  }
+  function wpnIcon(mat) { return function (q, c2) { Items.icon(c2, Items.make(q.id, mat || arm.mat), 34); }; }
+  function armRows() {
+    btnRow('melee', Items.MELEE.map(function (k) { return { id: k, name: Items.KINDS[k].name }; }), function (q) { return arm.melee === q.id; }, function (q) { arm.melee = q.id; if (typeof tuneDraw === 'function' && TUNE) tuneDraw(); var P = Combat.dbg().P; P.atk.ph = 'none'; document.getElementById('meleedesc').textContent = Items.KINDS[q.id].desc; }, wpnIcon());
+    btnRow('ranged', Items.RANGED.map(function (k) { return { id: k, name: Items.KINDS[k].name }; }), function (q) { return arm.ranged === q.id; }, function (q) { arm.ranged = q.id; document.getElementById('rangeddesc').textContent = Items.KINDS[q.id].desc; }, wpnIcon());
+    btnRow('mats', ['wood', 'flint', 'copper', 'bronze', 'iron'].map(function (m) { return { id: m, name: Items.MATS[m].name }; }), function (q) { return arm.mat === q.id; }, function (q) { arm.mat = q.id; setTimeout(armRows, 0); });   /* (the tiles' icons take the new metal) */
+    btnRow('gear', GEAR, function (q) { return gear === q; }, function (q) { gear = q; document.getElementById('geardesc').textContent = q.text; });
+    document.getElementById('meleedesc').textContent = Items.KINDS[arm.melee].desc; document.getElementById('rangeddesc').textContent = Items.KINDS[arm.ranged].desc; document.getElementById('geardesc').textContent = gear.text;
+  }
+  armRows(); setTimeout(armRows, 700); setTimeout(armRows, 2500);   /* (again once the icons' pictures have come) */
+  var codes = { Digit1: 1, Digit2: 1, Digit3: 1, Digit4: 1, Digit5: 1, Digit6: 1, ControlLeft: 1, ControlRight: 1, KeyC: 1, KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, Space: 1, KeyF: 1, KeyQ: 1, KeyJ: 1, KeyK: 1, KeyR: 1, KeyH: 1, ShiftLeft: 1, ShiftRight: 1 };
+  var held = {}, gDown = 0;
+
+  /* sound */
+  var AC = null;
+  function ac() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); Sfx.load(AC, SFX_SET).then(function () { sfxList(); Sfx.load(AC, WSFX_SET).then(function () { sfxList(); }, function () {}); }, function () { sfxList(); }); } catch (e) {} }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function tone(f, d, type, v, to) {
+    var a = ac(); if (!a) return; var t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d);
+    g.gain.setValueAtTime(v || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+  }
+  function noise(d, v, fc, q) {
+    var a = ac(); if (!a) return; var n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), ch = b.getChannelData(0);
+    for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = a.createBufferSource(); s.buffer = b;
+    var f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fc; f.Q.value = q || 1;
+    var g = a.createGain(); g.gain.value = v; s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+  }
+  var SFX = {
+    swing: function (v) { noise(0.12, 0.2, 1500 + (v || 0) * 400, 0.8); },
+    hit: function (v) { var m = 1 + (v || 0) * 0.16; tone(200 * m, 0.1, 'square', 0.09, 70); tone(90, 0.12, 'sine', 0.16, 45); noise(0.05, 0.28, 2600, 1); },
+    heavyhit: function (v) { tone(130, 0.2, 'sawtooth', 0.12, 38); tone(70, 0.3, 'sine', 0.26, 32); noise(0.1, 0.32, 1400, 0.8); tone(900, 0.08, 'triangle', 0.05, 400); },
+    parry: function () { tone(1320, 0.35, 'triangle', 0.12); tone(1980, 0.28, 'sine', 0.08); noise(0.04, 0.2, 5000, 2); },
+    block: function () { tone(220, 0.1, 'square', 0.08, 120); noise(0.06, 0.2, 900, 1); },
+    /* each weapon's own voice (2026-10-13, combat rung 8): the engine hands the hero's weapon's kind with a hit or a swing and the page takes
+       '<sound>_<kind>' if it has one, else the plain sound: the sword keeps the plain ring, the axe chops, the club thuds, the seax cuts thin, the
+       spear punches, the Dane axe is the heavy hit deeper; the swings are whooshes of the weapon's weight */
+    hit_axe: function () { tone(150, 0.12, 'square', 0.1, 55); tone(78, 0.18, 'sine', 0.22, 36); noise(0.07, 0.3, 1700, 0.9); },
+    hit_club: function () { tone(92, 0.2, 'sine', 0.32, 38); tone(58, 0.26, 'triangle', 0.16, 30); noise(0.09, 0.18, 650, 0.6); },
+    hit_seax: function () { tone(430, 0.06, 'square', 0.06, 180); tone(140, 0.07, 'sine', 0.1, 70); noise(0.035, 0.26, 3800, 1.4); },
+    hit_spear: function () { tone(250, 0.08, 'triangle', 0.11, 90); tone(105, 0.11, 'sine', 0.15, 48); noise(0.045, 0.22, 2300, 1); },
+    hit_greataxe: function () { tone(120, 0.24, 'sawtooth', 0.13, 34); tone(52, 0.38, 'sine', 0.3, 26); noise(0.12, 0.34, 1200, 0.7); tone(800, 0.09, 'triangle', 0.05, 350); },
+    heavyhit_club: function () { tone(85, 0.26, 'sine', 0.36, 34); tone(50, 0.34, 'triangle', 0.2, 26); noise(0.12, 0.22, 600, 0.6); },
+    heavyhit_greataxe: function () { tone(120, 0.24, 'sawtooth', 0.13, 34); tone(52, 0.38, 'sine', 0.3, 26); noise(0.12, 0.34, 1200, 0.7); tone(800, 0.09, 'triangle', 0.05, 350); },
+    swing_axe: function () { noise(0.13, 0.21, 1300, 0.7); },
+    swing_club: function () { noise(0.16, 0.2, 1000, 0.6); },
+    swing_seax: function () { noise(0.07, 0.16, 2400, 1.1); },
+    swing_spear: function () { noise(0.09, 0.16, 2000, 1.0); },
+    swing_greataxe: function () { noise(0.24, 0.24, 800, 0.5); },
+    dash: function () { noise(0.13, 0.16, 1400, 0.9); tone(760, 0.1, 'triangle', 0.05, 320); },
+    shoot: function () { tone(520, 0.1, 'square', 0.06, 180); },
+    hurt: function () { tone(150, 0.22, 'sawtooth', 0.12, 60); tone(70, 0.2, 'sine', 0.2, 40); },
+    tele: function () { tone(880, 0.07, 'square', 0.04); },
+    /* the fight's own moments (2026-10-15): recorded sounds come from the studio (src/sfx.js); these are what plays without them */
+    chain: function (v) { SFX.charge(Math.min(3, (v || 2) - 1)); },
+    broken: function () { SFX.stagger(); },
+    perfect: function () { SFX.crit(); },
+    finish: function () { SFX.slam(); SFX.heavyhit(); },
+    tell: function () { SFX.tele(); },
+    heavytell: function () { tone(120, 0.32, 'sawtooth', 0.09, 70); tone(62, 0.36, 'sine', 0.16, 40); },   // a blow that cannot be parried: low and rough (2026-10-15)
+    die: function () { tone(300, 0.28, 'sawtooth', 0.07, 60); tone(80, 0.2, 'sine', 0.1, 40); noise(0.14, 0.12, 700); },
+    crit: function () { tone(1560, 0.2, 'triangle', 0.07); tone(2340, 0.16, 'sine', 0.05); },
+    stagger: function () { tone(260, 0.3, 'triangle', 0.1, 520); },
+    slam: function () { tone(70, 0.35, 'sine', 0.25, 35); noise(0.25, 0.3, 300, 0.6); },
+    raise: function () { tone(420, 0.04, 'triangle', 0.03); },
+    charge: function (v) { tone(420 + (v || 0) * 220, 0.12, 'triangle', 0.05); if (v === 3) tone(1400, 0.2, 'sine', 0.06); }
+  };
+  /* recorded sounds (2026-10-15, Robin: the attack sounds from the Sound director): src/sfx.js plays the studio's WAVs, bundled into
+     assets/sfx/combat.js by tools/sfxjs.js; a sound with no recording plays the synthesized one above. The chain's x2 to x4 are
+     chain_2 to chain_4; a hit of a chain's later blows is a shade higher, as the synthesized one is */
+  var SFX_SET = '../assets/sfx/combat.js?v=__TAG_SFX__', WSFX_SET = '../assets/sfx/weather.js?v=__TAG_WSFX__';   /* (the weather's bundle, for its rows) */   /* (the tag is a hash of the bundle: a browser kept the old one, 2026-10-16) */
+  /* the hero's swing starts in his windup so its loudest moment comes as the blow lands (x.lead, 2026-10-15) and is cut when it
+     lands; SFX_PICK (game.sfxpick, set in the Combat Arena's The sounds panel) chooses among the studio's candidates, <name>_a to _e */
+  var swingH = null, SFX_PICK = {};
+  try { SFX_PICK = JSON.parse(localStorage.getItem('game.sfxpick2') || '{}') || {}; } catch (eP) {}
+  var DEFAULT_PICK = { fish_cast: 'a', fish_plop: 'a', fish_bite: 'a', fish_reel: 'a', fish_splash: 'a', fish_snap: 'a', fish_land: 'a', shield_break: 'a', axe_throw: 'a', axe_catch: 'a', trap_throw: 'a', trap_land: 'a', trap_arm: 'a', trap_snap: 'a', trap_poison: 'a', shadowstep: 'a', shoot: 'b', rain_light: 'a', rain: 'a', rain_heavy: 'v', rain_water: 'a', thunder: 'a', step_snow: 'b', step_mud: 'a', step_wetsand: 'v', splash: 'a', talk_open: 'f', talk_next: 'e', book_open: 'b', book_close: 'c', book_page: 'b', raise: 'h', hit: 'w', heavyhit: 'x', hit_club: 'w', heavyhit_club: 'x', block: 'a', chop: 'a', clink: 'a', treefall: 'a', logthud: 'v', boxbreak: 'v', wave: 'v', pain_boar: 'w', pain_deer: 'w', pain_snake: 'w', pain_wolf: 'w', oar: 'a', oars: 'v', sail_fill: 'a', sail_flap: 'b', creak: 'b', keel_sand: 'v', keel_off: 'v', cudgel_thud: 'v', altar_lay: 'a', storm_rise: 'v', rune_carve: 'v', lightning_strike: 'v', stone_break: 'a', blood_drip: 'v', rune_wake: 'v', rune_ready: 'a', lightning_small: 'a', sacrifice_stab: 'v', storm_gather: 'v', war_cry: 'a', berserk_roar: 'v', last_stand: 'v', riposte: 'a', guard_break: 'v', blink_step: 'a', leap_land: 'a', lunge: 'v', whirl: 'v', overhead: 'a', sweep: 'v', twin_shot: 'v', pin_shot: 'v', fire_arrow: 'v', rock_split: 'v', slide: 'v' };   /* the runes' ten: Robin's picks of 2026-10-23 through Derek, SD: altar_lay A, lightning_small A, rune_ready A (the plain recordings); the other seven v, his layered one, until Robin picks */   /* Robin's picks, locked in (2026-10-20, pasted from the arena's The sounds panel); the sword's swing is his E, and F on a heavy blow (SWING_SETS) */
+  function pickOf(n) { var k = n in SFX_PICK ? SFX_PICK[n] : DEFAULT_PICK[n]; if (k && k !== 'orig' && Sfx.has(n + '_' + k)) return n + '_' + k; k = DEFAULT_PICK[n]; return k && Sfx.has(n + '_' + k) ? n + '_' + k : n; }   /* (a pick of a sound no longer in the bundle falls back to Robin's) */
+  /* the sword's swing (also fists and the men's): a pair, one for an ordinary blow and one for a heavy blow (the chain's last, a charged or a
+     finishing blow). Robin's pick (2026-10-15) is the default: the free swish E and the heavier swish F (assets/sfx/free); his own two (robin)
+     and the studio's (orig, a to d) are the arena's other choices */
+  var SWING_SETS = { free: ['swing_e', 'swing_f'], robin: ['swing_light', 'swing_heavy'] };
+  function swingName(x) {
+    var k = SFX_PICK.swing || 'free', set = SWING_SETS[k];
+    if (set && Sfx.has(set[0])) return x && x.heavy && Sfx.has(set[1]) ? set[1] : set[0];
+    if (k === 'orig') return Sfx.has('swing') ? 'swing' : null;
+    if (Sfx.has('swing_' + k)) return 'swing_' + k;
+    set = SWING_SETS.free; if (Sfx.has(set[0])) return x && x.heavy && Sfx.has(set[1]) ? set[1] : set[0];
+    return Sfx.has('swing') ? 'swing' : null;
+  }
+  function pickedOnly(b) { var k = b in SFX_PICK ? SFX_PICK[b] : DEFAULT_PICK[b]; if (k === 'orig') return null; if (k && Sfx.has(b + '_' + k)) return b + '_' + k; k = DEFAULT_PICK[b]; return k && Sfx.has(b + '_' + k) ? b + '_' + k : null; }
+  var SFX_ALIAS = { trunkfall: 'fall', logoff: 'fall', boxbreak: 'fall' };   /* the synthesized sound of a name that has none of its own */
+  var PAIN_OF = { boar: 'boar', boarYoung: 'boar', wolf: 'wolf', deer: 'deer', snake: 'snake', bear: 'bear', moose: 'moose', troll: 'troll' }, painAt = -9;   /* a struck beast's cry (the Sound Director's, 2026-10-20): always on a heavy blow, every other light one, never two within 0.35 s (mine) */
+  function recName(n, v, x) {
+    if (n === 'pain') { var pb = x && PAIN_OF[x.beast], tp = AC ? AC.currentTime : 0; if (!pb || (!v && Math.random() < 0.5) || tp - painAt < 0.35) return ''; var pk = pickedOnly('pain_' + pb); if (pk) painAt = tp; return pk || ''; }
+    if (n === 'treefall') return pickedOnly('treefall');                     /* at the felling blow: its crash lands with the trunk */
+    if (n === 'trunkfall') return pickedOnly('treefall') ? '' : null;        /* the trunk landing: nothing more, when the fall is recorded ('' is heard as handled) */
+    if (n === 'logoff') return pickedOnly('logthud');
+    if (n === 'boxbreak') return pickedOnly('boxbreak');
+    if ((n === 'hit' || n === 'heavyhit') && x && x.kind && pickedOnly(n + '_' + x.kind)) return pickedOnly(n + '_' + x.kind);   /* the club's own hit, picked, before the hit every weapon shares */
+    if (n === 'heavyhit' && x && x.kind && !(('heavyhit_' + x.kind) in SFX_PICK) && pickedOnly('hit_' + x.kind) && Sfx.has('heavyhit_' + x.kind + '_' + SFX_PICK['hit_' + x.kind])) return 'heavyhit_' + x.kind + '_' + SFX_PICK['hit_' + x.kind];   /* its heavy hit follows its hit's letter unless chosen on its own */
+    if (n === 'swing' && (!x || !x.kind || x.kind === 'sword' || x.kind === 'club' || !Sfx.has('swish_' + x.kind))) return swingName(x);   /* the club, and any weapon with no swish of its own (the cudgel, the maul), swing with the sword's swing (Robin, 2026-10-26: swish_club out) */
+    if (n === 'swing' && x && x.kind && SFX_PICK.swish !== 'orig' && Sfx.has('swish_' + x.kind)) return 'swish_' + x.kind;   /* the other weapons: the studio's swishes made from Robin's E and F (2026-10-15), lighter faster, heavier slower */
+    if (n === 'chain') return Sfx.has('chain_' + v) ? 'chain_' + v : null;
+    if (n === 'tell') return Sfx.has('tele') ? pickOf('tele') : null;   /* a man begins a blow you can parry: the studio named it tele; the engine's other ticks stay synthesized */
+    if (n === 'heavyhit' && !('heavyhit' in SFX_PICK) && SFX_PICK.hit && SFX_PICK.hit !== 'orig' && Sfx.has('heavyhit_' + SFX_PICK.hit)) return 'heavyhit_' + SFX_PICK.hit;   /* the heavy hit follows the hit's pick unless it is chosen on its own (I to L come in pairs) */
+    if ((n === 'hit' || n === 'heavyhit') && x && x.kind && pickOf(n) !== n) return pickOf(n);   /* a hit picked in the arena is every weapon's hit, pitched by the weapon in recSfx (2026-10-16: the studio's own hits for each weapon were all a low bump, 59 to 173 Hz) */
+    if (x && x.kind && Sfx.has(n + '_' + x.kind)) return pickOf(n + '_' + x.kind);
+    if (Sfx.has(n)) return pickOf(n); var pkn = pickOf(n); return pkn !== n ? pkn : null;   /* a sound with no recording of its own but a picked candidate (the world's sounds, 2026-10-20) */
+  }
+  var HIT_RATE = { seax: 1.12, spear: 1.05, sword: 1, axe: 0.95, club: 0.9, greataxe: 0.85 };   /* a picked hit on a lighter weapon a little higher and quicker, on a heavier one lower and slower (as the swishes are) */
+  function recSfx(n, v, x) {
+    var a = AC; if (!a || OLD_SFX()) return false;
+    if (swingH && (((n === 'hit' || n === 'heavyhit' || n === 'block') && x) || n === 'hurt' || n === 'parry')) { if (SFX_PICK.cut) Sfx.cut(a, swingH, 0.03); swingH = null; }   /* cut at the blow only if the arena's switch says so (off since Robin's own swings: a cut whoosh may be what spoiled the studio's) */
+    var name = recName(n, v, x); if (name === '') return true; if (!name) return false;
+    var o = { rate: n === 'hit' ? 1 + Math.min(2, v || 0) * 0.03 : 1 };
+    if ((n === 'hit' || n === 'heavyhit') && name !== n && x && x.kind && HIT_RATE[x.kind] && name.indexOf(n + '_' + x.kind) !== 0) o.rate *= HIT_RATE[x.kind];
+    if (n === 'swing' && x && x.lead != null) o.peakAt = x.lead * LEAD_K();   /* its loudest moment as the blow lands */
+    if (n === 'pain') { o.delay = 0.05; o.pitch = 0.05; if (x && x.beast === 'boar') o.rate = 0.88; }   /* the cry a moment after the hit (the studio's preview); the boar's cry was made for the young one, so a grown boar's is slower (the Sound Director's advice) */
+    var h = Sfx.play(a, a.destination, name, o); if (h && n === 'swing' && x && x.lead != null) swingH = h;
+    return !!h;
+  }
+  function synthAt(f, v, x) { if (x && x.lead != null && x.lead > 0.02) setTimeout(function () { f(v, x); }, (x.lead * LEAD_K() - 0.01) * 1000); else f(v, x); }   /* the old whoosh as the blow lands, as before */
+  var oldSfx = false; function OLD_SFX() { return oldSfx; }
+  Combat.api.sfx = function (n, v, src, x) { if (!S.sound) return; if (recSfx(n, v, x)) return; var f = (x && x.kind && SFX[n + '_' + x.kind]) || SFX[n] || SFX[SFX_ALIAS[n]]; if (f) synthAt(f, v, x); };
+  function LEAD_K() { return 1 / (clockK || 1); }   /* the arena's clock at half or a quarter: the blow lands later in real time */   /* x: the hero's weapon for a hit or a swing: its own voice */
+
+  /* input */
+  function typing(e) { var t = e.target; return !!(t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.isContentEditable)); }   /* the keys stay with the writing (Robin, 2026-10-24: writing a trial note walked him about) */
+  window.addEventListener('keydown', function (e) {
+    if (typing(e)) return;
+    if (e.code === 'KeyG') { if (!e.repeat) gDown = performance.now(); e.preventDefault(); return; }
+    if (!codes[e.code]) return;
+    e.preventDefault(); ac();
+    if (e.repeat) return;
+    held[e.code] = true; Combat.key(e.code, true);
+  });
+  window.addEventListener('keyup', function (e) {
+    if (typing(e)) return;
+    if (e.code === 'KeyG') { if (gDown) Combat.order(performance.now() - gDown > 380 ? 'hold' : 'follow'); gDown = 0; e.preventDefault(); return; }   // tapped: with me; held: hold here
+    if (!codes[e.code]) return;
+    e.preventDefault(); held[e.code] = false; Combat.key(e.code, false);
+  });
+  window.addEventListener('blur', function () { for (var k in held) if (held[k]) { held[k] = false; Combat.key(k, false); } Combat.button(0, false); Combat.button(2, false); gDown = 0; });
+  cv.addEventListener('wheel', function (e) { if (Combat.wheel && Combat.wheel(e.deltaY > 0 ? 1 : -1)) e.preventDefault(); }, { passive: false });   /* the Trapper's menu picks its trap with the wheel */
+  function pos(e) {
+    var r = cv.getBoundingClientRect();
+    Combat.mouse((e.clientX - r.left) / r.width * 400, (e.clientY - r.top) / r.height * 250);
+  }
+  cv.addEventListener('mousemove', pos);
+  cv.addEventListener('mousedown', function (e) { ac(); pos(e); Combat.button(e.button, true); e.preventDefault(); });
+  window.addEventListener('mouseup', function (e) { Combat.button(e.button, false); });
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* aiming */
+  var aimDesc = {
+    facing: 'Attacks go where you are facing, with a wide swing and a small lunge. No aiming needed.',
+    soft: 'Attacks snap to the nearest foe in front of you, and you turn smoothly to face it. With nothing there, you swing forward.',
+    lock: 'Press Q to lock onto the nearest foe. You face it and strafe around it with WASD. Press Q again to release.'
+  };
+  var aimBtns = document.querySelectorAll('#aim button'), aimdesc = document.getElementById('aimdesc');
+  function setAim(m) {
+    S.aim = m;
+    for (var i = 0; i < aimBtns.length; i++) aimBtns[i].setAttribute('aria-pressed', aimBtns[i].getAttribute('data-aim') === m ? 'true' : 'false');
+    aimdesc.textContent = aimDesc[m];
+  }
+  for (var i = 0; i < aimBtns.length; i++) aimBtns[i].addEventListener('click', function (e) { setAim(e.currentTarget.getAttribute('data-aim')); e.currentTarget.blur(); });
+  setAim('soft');
+  var rngBtns = document.querySelectorAll('#rng button');
+  function setRng(m) { S.ranged = m; for (var i = 0; i < rngBtns.length; i++) rngBtns[i].setAttribute('aria-pressed', rngBtns[i].getAttribute('data-r') === m ? 'true' : 'false'); }
+  for (var j = 0; j < rngBtns.length; j++) rngBtns[j].addEventListener('click', function (e) { setRng(e.currentTarget.getAttribute('data-r')); e.currentTarget.blur(); });
+  setRng('mouse');
+  function toggle(id, get, set) { var b = document.getElementById(id); b.setAttribute('aria-pressed', get() ? 'true' : 'false'); b.addEventListener('click', function () { set(!get()); b.setAttribute('aria-pressed', get() ? 'true' : 'false'); b.blur(); }); }
+  function act(id, fn) { var b = document.getElementById(id); b.addEventListener('click', function () { fn(); b.blur(); }); }
+  var immortal = false, holdAll = false, showBlows = false, clockK = 1;
+  toggle('shield', function () { return S.shield; }, function (v) { S.shield = v; });
+  toggle('immortal', function () { return immortal; }, function (v) { immortal = v; });
+  toggle('hold', function () { return holdAll; }, function (v) { holdAll = v; Combat.dbg().W.enemies.forEach(function (e) { e.hold = v; }); });
+  toggle('show', function () { return showBlows; }, function (v) { showBlows = v; });
+  toggle('sound', function () { return S.sound; }, function (v) { S.sound = v; });
+  /* the listening panel (2026-10-15): every fight sound by name, recorded if the studio's set has it, else the old one */
+  var SFX_ROWS = [   /* what the game plays (Robin's picks locked in, 2026-10-20) */
+    ['Swings', ['swing_e', 'swing_f', 'swish_seax', 'swish_spear', 'swish_axe', 'swish_greataxe']],
+    ['Hits', ['hit_w', 'heavyhit_x', 'hit_club_v', 'heavyhit_club_v']],
+    ['Defence', ['raise_h', 'block_a', 'parry', 'crit']],
+    ['The chain', ['chain_2', 'chain_3', 'chain_4']],
+    ['Moments', ['tele', 'heavytell', 'finish', 'broken', 'perfect', 'stagger']],
+    ['Also', ['dash', 'hurt', 'shoot', 'slam', 'die']],
+    ['Gathering and the world', ['chop_a', 'clink_a', 'treefall_a', 'logthud_v', 'boxbreak_v', 'wave_v']],
+    ['Struck beasts', ['pain_boar_w', 'pain_wolf_w', 'pain_deer_w', 'pain_snake_w']]
+  ];
+  function sfxOld(name) { var m = /^chain_(\d)$/.exec(name); if (m) { SFX.chain(+m[1]); return; } var f = SFX[name]; if (!f) { var b = name.replace(/_[a-z]+$/, ''); f = SFX[b]; } if (f) f(0); }
+  var WORLD_NAMES = { fish_cast: 'fishing: the cast', fish_plop: 'fishing: the float lands', fish_bite: 'fishing: a bite', fish_reel: 'fishing: the line drawn in (a loop)', fish_splash: 'fishing: the fish breaks the surface', fish_snap: 'fishing: the line snaps', fish_land: 'fishing: the catch landed', shield_break: 'the Linden-splitter: a shield shattered', axe_throw: 'the Throwing axe leaving the hand', axe_catch: 'the Throwing axe caught', trap_throw: 'a trap tossed', trap_land: 'a trap landing', trap_arm: 'a trap setting itself', trap_snap: 'the Tripper’s jaws closing', trap_poison: 'the Poison pot breaking', shadowstep: 'the Shadowstep', slide: 'the Slide along the ground', sacrifice_stab: 'the sacrifice: the stab from above', storm_gather: 'the storm gathering before the bolt (2.6 s)', war_cry: 'the War-cry', berserk_roar: 'Berserk waking', last_stand: 'the Last stand', riposte: 'the Riposte’s answer', guard_break: 'a guard broken by a rune (the Axe-breaker, the Overhead)', blink_step: 'the Blink-step', leap_land: 'the Long leap landing', lunge: 'the Lunge', whirl: 'the Whirl', overhead: 'the Overhead', sweep: 'the Sweep', twin_shot: 'the Twin shot', pin_shot: 'the Pinning shot', fire_arrow: 'the Fire-arrow', rock_split: 'the Stone-biter splitting a rock', cudgel_thud: 'the cudgel: a beast knocked out', altar_lay: 'a beast laid on the altar', storm_rise: 'the storm rising over the altar', rune_carve: 'a stone showing its carving', lightning_strike: 'the bolt on the altar', stone_break: 'the stones not chosen breaking', blood_drip: 'blood dripped into a carving (Bind)', rune_wake: 'a rune bound: the carving fills', rune_ready: 'an active rune\u2019s blood ring full', lightning_small: 'Thor\u2019s wrath in a fight', shoot: 'the bow shot', rain_light: 'light rain (the shower; a bed)', rain: 'steady rain (a bed)', rain_heavy: 'the storm’s rain (a bed)', rain_water: 'rain on the water by the shore (a bed)', thunder: 'the thunder after a flash', step_snow: 'a step in snow', step_mud: 'a step in mud', step_wetsand: 'a step on wet sand', splash: 'a splash through a puddle', gust: 'a gust (not played: the game’s own wind)', oar: 'one man’s oar stroke (the rowboat)', oars: 'a crew’s stroke (the karve, the longship)', sail_fill: 'the sail filling', sail_flap: 'the sail flapping, spilling wind', creak: 'the hull’s creak under way', keel_sand: 'the keel running up the sand', keel_off: 'the keel coming off the sand', talk_open: 'the talk window opening', talk_next: 'the next line in the talk window', book_open: 'the Lore Book opening', book_close: 'the Lore Book shutting', book_page: 'a page of the Lore Book turning', chop: 'the hit on a tree', clink: 'the hit on a rock', treefall: 'a tree falling', logthud: 'a log coming off the trunk', boxbreak: 'a box breaking', block: 'the block', hit_club: 'the club’s hit', heavyhit_club: 'the club’s heavy hit', wave: 'a wave on the shore', pain_boar: 'the boar’s cry when struck', pain_wolf: 'the wolf’s yelp when struck', pain_deer: 'the deer’s cry when struck', pain_snake: 'the adder’s hiss when struck', pain_bear: 'the bear’s cry when struck', pain_moose: 'the moose’s cry when struck', pain_man: 'a man’s cry when struck', pain_troll: 'the troll’s cry when struck' };   /* the world's sounds (2026-10-20) */
+  function pickText() {                     // the picks as text, to paste to Claude (2026-10-20: Robin's picks live in his own browser; the editors' way: settings as text, made the default)
+    var el = document.getElementById('sfxpicks'); if (!el) return; el.value = 'sfxpick2 ' + JSON.stringify(SFX_PICK);
+    var cb = document.getElementById('sfxcopy'); if (cb && !cb.__on) { cb.__on = true; cb.addEventListener('click', function () { el.select(); try { navigator.clipboard.writeText(el.value); cb.textContent = 'Copied'; setTimeout(function () { cb.textContent = 'Copy'; }, 1500); } catch (eC) { document.execCommand('copy'); } }); }
+  }
+  var ARUNES = {}; try { ARUNES = JSON.parse(localStorage.getItem('combatarena.runes') || '{}') || {}; } catch (eR) {}
+  function runesApply() {                    // the arena's rune state from its picks: every rune known at its slot's tier, the picked one bound, the rings full
+    var st = Runes2.fresh(); Runes2.SLOTS.forEach(function (sl) { var pk = ARUNES[sl.id]; if (!pk || !pk.id || !Runes2.BY[pk.id]) return; Runes2.learn(st, pk.id, pk.tier || 1); Runes2.bind(st, sl.id, pk.id); });
+    if (!st.bound.guardBlow) { Runes2.learn(st, 'bash', 1); Runes2.bind(st, 'guardBlow', 'bash'); } if (!st.bound.dash) { Runes2.learn(st, 'dash', 1); Runes2.bind(st, 'dash', 'dash'); }
+    Runes2.readyAll(st); Combat.api.runeState = st;
+  }
+  var RUNE_OPEN = null;
+  function runesPanel() {                    /* a row a slot with the rune bound in it; a press opens every rune that fits the slot as a tile with what it does; a press on one binds it (2026-11-15, Robin: "easier to switch ... runes in a more obvious way rather than those lists which doesnt say much"). Tiers are not offered: upgrading is switched off (Robin, 2026-11-10). */
+    var host = document.getElementById('runes'); if (!host) return; host.innerHTML = '';
+    var el = function (tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; };
+    var short = function (t) { t = String(t || ''); var k = t.indexOf(': '), u = k > 0 && k < 40 ? t.slice(k + 2) : t, d = u.indexOf('. '); u = d > 20 ? u.slice(0, d + 1) : u; return u.length > 96 ? u.slice(0, 93) + '\u2026' : u; };
+    var save = function () { try { localStorage.setItem('combatarena.runes', JSON.stringify(ARUNES)); } catch (eS) {} runesApply(); };
+    Runes2.SLOTS.forEach(function (sl) {
+      var fit = Runes2.LIST.filter(function (r) { return r.slot === sl.id && r.id !== 'bash' && r.id !== 'dash'; }); if (!fit.length) return;   /* (the Bash and the Dash are his own moves, the slot's "none") */
+      var cur = ARUNES[sl.id] && Runes2.BY[ARUNES[sl.id].id] ? Runes2.BY[ARUNES[sl.id].id] : null, base = sl.id === 'guardBlow' ? 'The Bash (his own)' : sl.id === 'dash' ? 'The Dash (his own)' : 'Nothing';
+      var row = el('div', 'runeslot'), nm = el('div', 'sname', sl.name); nm.appendChild(el('small', null, sl.input)); row.appendChild(nm);
+      var b = el('button', RUNE_OPEN === sl.id ? 'open' : null); b.appendChild(el('b', null, cur ? cur.name : base)); b.setAttribute('aria-expanded', RUNE_OPEN === sl.id ? 'true' : 'false'); b.title = cur ? cur.text[0] : 'Press to choose a rune for this slot';
+      b.addEventListener('click', function () { RUNE_OPEN = RUNE_OPEN === sl.id ? null : sl.id; runesPanel(); }); row.appendChild(b); host.appendChild(row);
+      if (cur && RUNE_OPEN !== sl.id) { var H0 = TRIAL_HOW[cur.id]; if (H0 && H0.how) { var hw = el('div', 'runehow', H0.how); if ((H0.where || 'arena') === 'arena' && H0.set && H0.set !== 'none') { hw.appendChild(el('br')); var sb = el('button', null, 'Set the ring up for it'); sb.addEventListener('click', function () { trialSetup(cur, 1); sb.blur(); }); hw.appendChild(sb); } host.appendChild(hw); } }
+      if (RUNE_OPEN === sl.id) {
+        var grid = el('div', 'runegrid'), none = el('button'); none.appendChild(el('b', null, base)); none.appendChild(el('small', null, sl.id === 'guardBlow' || sl.id === 'dash' ? 'The base move, no rune.' : 'No rune in this slot.')); none.setAttribute('aria-pressed', cur ? 'false' : 'true');
+        none.addEventListener('click', function () { delete ARUNES[sl.id]; RUNE_OPEN = null; save(); runesPanel(); }); grid.appendChild(none);
+        fit.forEach(function (r) { var t = el('button', r.status === 'data' ? 'nb' : null); t.appendChild(el('b', null, r.name)); t.appendChild(el('small', null, (r.status === 'data' ? 'Not built yet. ' : '') + short(r.text[0]))); t.title = r.text[0]; t.setAttribute('aria-pressed', cur && cur.id === r.id ? 'true' : 'false');
+          t.addEventListener('click', function () { ARUNES[sl.id] = { id: r.id, tier: 1 }; RUNE_OPEN = null; save(); runesPanel(); }); grid.appendChild(t); });
+        host.appendChild(grid);
+      }
+    });
+    var b2 = el('button', null, 'No runes'); b2.style.marginTop = '6px'; b2.addEventListener('click', function () { ARUNES = {}; RUNE_OPEN = null; try { localStorage.removeItem('combatarena.runes'); } catch (eS) {} runesPanel(); runesApply(); }); host.appendChild(b2);
+    runesApply();
+  }
+  /* How to try each rune, and what the ring is set up with for it (mine; written for the Rune trial of 2026-10-24, whose verdicts are taken in: docs/archive/rune-trial-2026-10-24.md; its panel of verdicts and notes went in the cleanup of 2026-11-15, the lines show under the rune bound in a slot). */
+  var TRIAL_HOW = {
+    bash: { how: 'K held and J (or the right button held and the left) at a man with his shield up: it breaks and he stands open a moment, no throw: strike at once. With it down: a low blow and a push.', set: 'manHold' },
+    charge: { how: 'K held and J: a rush; the first man in the way goes down three seconds and takes no harm while down: deal with the other.', set: 'men2' },
+    riposte: { how: 'Parry a blow (K in the instant it lands): he stands stunned; run round him and strike his back: he is thrown and down two seconds. K held and J after a parry is still the instant strike.', set: 'man' },
+    warCry: { how: 'K held and J: every man within hearing covers and backs off a second and a half; your man strikes a quarter harder for four seconds.', set: 'friend' },
+    dash: { how: 'Space at a man as he swings: you pass through him and he keeps facing the wrong way a second. At nothing, a short dash.', set: 'man' },
+    roll: { how: 'Space with a man before you: a dash a quarter turn round him, out of his blow.', set: 'man' },
+    blinkStep: { how: 'With the seax, Space at a man: smoke, and you stand behind him; he is confused until you strike or a second and a half.', set: 'man', wpn: 'seax' },
+    longLeap: { how: 'Space: a crouch, a leap and a landing. In the Rune Editor, over the shore and a fence.', set: 'none' },
+    slide: { how: 'Space: a long low slide, fast then slowing, under a swung blade. At tier II slide into a man: he trips.', set: 'man', tier: 2 },
+    ghostStep: { how: 'Space away from the men: a pale blue shade stays where you stood and they strike at it; two blows and it goes.', set: 'men2' },
+    thorsFell: { how: 'In the Rune Editor: the row Four pines in a line; with the axe in hand, K readies the throw and J lets it fly. It bites the tree and comes back.', set: 'none', where: 'runes' },
+    thorsWrath: { how: 'With the club or the maul: one blow in ten calls lightning down on the man, who stands stunned a second.', set: 'man', wpn: 'club' },
+    bloodlust: { how: 'Fell a man: a twentieth of your health back.', set: 'men2' },
+    rushStep: { how: 'Strike a man, then Space through him within a breath: he is knocked down, whatever he was doing.', set: 'man' },
+    catFoot: { how: 'In the game, at a place with men: C turns the sneak on and off (half pace without the rune, four fifths with it); a man at his post notices you only from close by.', set: 'none', where: 'game' },
+    stormsEye: { how: 'With the club and Thor\u2019s wrath bound in the hand too: the lightning leaps to a second man.', set: 'men3', wpn: 'club' },
+    keenEye: { how: 'In the game at night without a torch: you see twice as far.', set: 'none', where: 'game' },
+    hammer: { how: 'With the club or the maul at a man holding his shield up: hold J a second and let go: the shield shatters and he stands stunned.', set: 'manHold', wpn: 'club' },
+    thickHide: { how: 'Take a blow: twice as much of it stays on the bar to be won back, for half again as long.', set: 'man' },
+    axeBreaker: { how: 'With the axe against a man with his shield up: half the time the break staggers him too.', set: 'manHold', wpn: 'axe' },
+    serpentTongue: { how: 'With the seax: one blow in four crits, and a crit bleeds him.', set: 'man', wpn: 'seax' },
+    spearWall: { how: 'With the spear: hold J a second and let go: a second and a half of fast stabs, half of them through a raised shield.', set: 'manHold', wpn: 'spear' },
+    ringOfSteel: { how: 'With the sword: parry, strike, parry again; the chain lasts six seconds.', set: 'man' },
+    berserk: { how: 'Fight down to under half health: the roar, red eyes, melee blows harder the lower you are, and a killing blow leaves you one health.', set: 'men2' },
+    oakArm: { how: 'With the maul (two hands, no shield), K to block: a blow takes at most a sixteenth of your health, a little more each blow in a row; a blow taken unguarded resets it.', set: 'men2', wpn: 'maul' },
+    twinBlow: { how: 'With the Dane axe or the maul among men: hold J a second and let go: the Whirlwind, every man round you hit.', set: 'men3', wpn: 'greataxe' },
+    lastStand: { how: 'Let a blow that would kill you land: it leaves you with one health, once a fight.', set: 'men2' },
+    ironSkin: { how: 'Take blows: a tenth of each turns aside (the log shows the numbers).', set: 'man' },
+    stoneGuard: { how: 'Block with K: a tenth gets through, not a fifth, and an arrow nothing.', set: 'bowman' },
+    windFoot: { how: 'Run about: a tenth faster.', set: 'none' },
+    sureFoot: { how: 'In the game: snow, sand and the shallows slow you no more.', set: 'none', where: 'game' },
+    hunterStride: { how: 'In the game: the boars and deer go for nobody unless struck.', set: 'none', where: 'game' },
+    lunge: { how: 'J: the swing is a lunge, a stride forward and a strike.', set: 'man' },
+    whirl: { how: 'With the Dane axe or the spear among men: J turns you full round, every man round you hit.', set: 'men3', wpn: 'greataxe' },
+    overhead: { how: 'Hold J a second and let go at a man with his shield up: the blow breaks it and staggers him.', set: 'manHold' },
+    sweep: { how: 'With the spear among men: hold J a second and let go: the ground sweep, every guard broken and every man staggered.', set: 'men3', wpn: 'spear' },
+    feint: { how: 'Wait a second, then J: a feint; the man guards against nothing and is open.', set: 'man' },
+    twinShot: { how: 'With the bow (F): K held to the full draw, J: two arrows.', set: 'man', ranged: true },
+    pinningShot: { how: 'With the bow (F) and no draw on: hold the left button, the wheel picks the trap, let go to throw it where the mouse is. It arms in three seconds; a man who steps on it is bound to the spot, or poisoned. One out at a time; the arena throws them freely.', set: 'man', ranged: true },
+    fireArrow: { how: 'With the bow (F): a full draw looses a burning arrow; one man in four catches, burns and is slowed.', set: 'man', ranged: true },
+    hawkEye: { how: 'With the bow (F): the arrow flies a third further.', set: 'bowman', ranged: true },
+    bleedingPoint: { how: 'Bleed a man (the Serpent\u2019s tongue, Weak spot master), then shoot him: a quarter more and he bleeds further.', set: 'man', ranged: true },
+    quickDraw: { how: 'With the bow (F): hold the draw past full, as long again: the second arc fills, and the arrow does two and a half times.', set: 'man', ranged: true },
+    stillHand: { how: 'With the bow (F): stand still two seconds, then shoot: three times in twenty the weak spot, and he bleeds.', set: 'man', ranged: true },
+    stoneBiter: { how: 'In the Rune Editor: mine a rock; one pick blow in three cracks it whole.', set: 'none', where: 'runes' },
+    greenThumb: { how: 'In the game: a picked bush grows its berries again in half the time.', set: 'none', where: 'game' },
+    keenNose: { how: 'In the game: mushrooms and herbs near you show on the chart.', set: 'none', where: 'game' },
+    strongBack: { how: 'In the Rune Editor: carry the boar out cold; it slows you less.', set: 'none', where: 'runes' },
+    quickHands: { how: 'In the Rune Editor: chop a tree; the tool swings a fifth faster.', set: 'none', where: 'runes' },
+    woodwright: { how: 'In the Rune Editor: fell a pine; the trunk gives a fifth log.', set: 'none', where: 'runes' },
+    followingWind: { how: 'In the game at sea: the sail gives half again more.', set: 'none', where: 'game' },
+    longOar: { how: 'In the game at sea: the oars pull a fifth faster.', set: 'none', where: 'game' },
+    farSight: { how: 'In the game at sea: an island shows on the chart from twice as far.', set: 'none', where: 'game' },
+    sealSkin: { how: 'In the game: swim; you go twice as far.', set: 'none', where: 'game' },
+    starRoad: { how: 'In the game at night: set a mark on the map with the right button; the ship holds its course to it.', set: 'none', where: 'game' },
+    wreckersEye: { how: 'In the game at sea: a wreck or a drift within reach shows on the chart.', set: 'none', where: 'game' },
+    quietBlade: { how: 'In the game at a place with men: a blow from behind kills from a stride further, no cry.', set: 'none', where: 'game' },
+    lockBreaker: { how: 'In the game at a place: a door or a lock gives in half the blows.', set: 'none', where: 'game' },
+    ravenCall: { how: 'In the game near a place: its men show on the chart, walls or no walls.', set: 'none', where: 'game' },
+    heavyBack: { how: 'In the game on a raid: carry a chest at walking pace.', set: 'none', where: 'game' },
+    torchHand: { how: 'In the game with a torch at a place not yours: fire catches at a touch and spreads faster.', set: 'none', where: 'game' },
+    shieldWall: { how: 'A man of yours beside you blocks as well as you (G held: a line).', set: 'friend' },
+    hearthsGift: { how: 'In the game: eat a dish; it lasts half again longer.', set: 'none', where: 'game' },
+    secondPortion: { how: 'In the game at a fire: one cooking in three gives two.', set: 'none', where: 'game' },
+    smokeAndSalt: { how: 'In the game at a fire: meat cooks in half the time.', set: 'none', where: 'game' },
+    warmBelly: { how: 'In the game: a hot dish heals twice over the minute after.', set: 'none', where: 'game' },
+    packBond: { how: 'Waits for the pet chapter: no pet exists yet.', set: 'none', where: 'later' },
+    sharedBlood: { how: 'Waits for the pet chapter: no pet exists yet.', set: 'none', where: 'later' },
+    trackersNose: { how: 'Waits for the pet chapter: no pet exists yet.', set: 'none', where: 'later' },
+    loyalHeart: { how: 'Waits for the pet chapter: no pet exists yet.', set: 'none', where: 'later' },
+    fenrirsJaw: { how: 'Land blows: every third is a finishing blow.', set: 'men2' },
+    allfathersEye: { how: 'In the game near a place: every man and beast within sight shows, walls or no walls.', set: 'none', where: 'game' },
+    midgardsWall: { how: 'K: the guard stops everything, from every side; let men strike from behind.', set: 'men3' }
+  };
+  function trialSetup(r, tier) {             /* the arena set up for the rune: bound in its slot at the tier, the hero armed for it, the men or beasts it wants */
+    var H = TRIAL_HOW[r.id] || {}; ARUNES[r.slot] = { id: r.id, tier: tier }; try { localStorage.setItem('combatarena.runes', JSON.stringify(ARUNES)); } catch (eS) {} runesPanel();
+    if (H.wpn) { arm.melee = H.wpn; armRows(); } if (H.ranged) { arm.ranged = 'bow'; armRows(); }
+    clearField(); placeHero(); var P = Combat.dbg().P, wk = MWPN[+mwpn.value], wv = MWITS[+mwits.value].v, keepB = mblock.value;
+    if (H.set === 'manHold') { mblock.value = '2'; spawnMan(0, P.x, P.y - 70, wk, 1, wv); } else if (H.set === 'man') { mblock.value = '1'; spawnMan(0, P.x, P.y - 110, wk, 1, wv); }
+    else if (H.set === 'men2') { mblock.value = '1'; spawnMan(0, P.x - 30, P.y - 100, wk, 1, wv); spawnMan(0, P.x + 30, P.y - 108, 'axe', 1, wv); }
+    else if (H.set === 'men3') { mblock.value = '1'; spawnMan(0, P.x - 40, P.y - 90, wk, 1, wv); spawnMan(0, P.x + 40, P.y - 90, 'axe', 1, wv); spawnMan(0, P.x, P.y - 130, 'club', 1, wv); }
+    else if (H.set === 'bowman') { spawnMan(0, P.x, P.y - 190, 'bow', 1, wv); }
+    else if (H.set === 'friend') { spawnMan(1, P.x + 30, P.y + 20, 'sword', 1); spawnMan(0, P.x - 30, P.y - 100, wk, 1, wv); spawnMan(0, P.x + 30, P.y - 108, 'axe', 1, wv); }
+    else if (H.set && H.set.indexOf('beast:') === 0) { want = H.set.slice(6); var be = Combat.spawn('beast'); if (holdAll) be.hold = true; }
+    mblock.value = keepB; Runes2.readyAll(Combat.api.runeState);
+  }
+  function sfxList() {
+    var host = document.getElementById('sfxlist'); if (!host) return; host.innerHTML = '';
+    var n = 0, tot = 0;
+    SFX_ROWS.forEach(function (row) {
+      var d = document.createElement('div'); d.className = 'sfxrow'; var lab = document.createElement('span'); lab.textContent = row[0]; d.appendChild(lab);
+      row[1].forEach(function (name) {
+        var b = document.createElement('button'); b.textContent = name; tot++;
+        if (Sfx.has(name)) n++; else b.className = 'old';
+        b.addEventListener('click', function () { var a = ac(); if (!a) return; if (oldSfx || !Sfx.play(a, a.destination, name)) sfxOld(name); b.blur(); });
+        d.appendChild(b);
+      });
+      host.appendChild(d);
+    });
+    /* the studio's candidates (<name>_a to _e): a click plays one and makes it the one the arena and the game play (game.sfxpick2) */
+    var cands = {}; Object.keys(Sfx.names()).forEach(function (k) { var m = /^(.+)_([a-z])$/.exec(k); if (m && (Sfx.has(m[1]) || /^swing|^hit|^heavyhit|^pain_|^(chop|clink|treefall|logthud|boxbreak|block|wave)$|^(talk_open|talk_next|book_open|book_close|book_page)$|^(oar|oars|sail_fill|sail_flap|creak|keel_sand|keel_off)$|^(rain_light|rain|rain_heavy|rain_water|thunder|step_snow|step_mud|step_wetsand|splash|gust)$|^(cudgel_thud|altar_lay|storm_rise|rune_carve|lightning_strike|stone_break|blood_drip|rune_wake|rune_ready|lightning_small|sacrifice_stab|storm_gather|war_cry|berserk_roar|last_stand|riposte|guard_break|blink_step|leap_land|lunge|whirl|overhead|sweep|twin_shot|pin_shot|fire_arrow|rock_split|slide|shield_break|axe_throw|axe_catch|trap_throw|trap_land|trap_arm|trap_snap|trap_poison|shadowstep|fish_cast|fish_plop|fish_bite|fish_reel|fish_splash|fish_snap|fish_land)$/.test(m[1]))) (cands[m[1]] = cands[m[1]] || []).push(m[2]); });
+    Object.keys(cands).filter(function (b) { return b !== 'swing' && cands[b].length > 1; }).sort(function (p, q) {   /* (a sound with one candidate left is decided: no row; the sword's swing is decided too) */ return (WORLD_NAMES[p] && p !== 'block' ? 1 : 0) - (WORLD_NAMES[q] && q !== 'block' ? 1 : 0); }).forEach(function (base) {   /* the fight's rows first, the world's after */
+      var d = document.createElement('div'); d.className = 'sfxrow'; var lab = document.createElement('span'); lab.textContent = 'Choose ' + (WORLD_NAMES[base] ? WORLD_NAMES[base] : base === 'hit' ? 'the hit (every weapon)' : base === 'heavyhit' ? 'the heavy hit' : base === 'swing' ? 'the sword’s swing' : base === 'raise' ? 'the shield going up' : base); d.appendChild(lab);
+      var opts = base === 'swing' ? ['free', 'robin', 'orig'].filter(function (q) { return q === 'orig' || Sfx.has(SWING_SETS[q][0]); }).concat(cands[base].sort()) : [''].concat(cands[base].sort()), dflt = base === 'swing' ? (Sfx.has('swing_e') ? 'free' : 'orig') : (DEFAULT_PICK[base] || '');
+      var sel = document.createElement('select'), cur = base in SFX_PICK ? SFX_PICK[base] : dflt; if (cur === 'orig' && base !== 'swing') cur = ''; sel.setAttribute('aria-label', lab.textContent);
+      opts.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k === 'free' ? 'Robin’s pick: E, and F on a heavy blow' : k === 'robin' ? 'Robin’s own two' : k === 'orig' ? 'The studio’s first' : k ? k.toUpperCase() + (Sfx.label(base + '_' + k) ? ' ' + Sfx.label(base + '_' + k) : '') : (base === 'hit' || base === 'heavyhit' || base === 'raise' || base === 'block' ? 'The studio’s' : base === 'wave' ? 'None: the game’s old synthesized sea' : (Sfx.has(base) ? 'As delivered' : /^pain_|^talk_|^book_/.test(base) ? 'None' : 'None: the game’s old synthesized sound')); if (cur === k) o.selected = true; sel.appendChild(o); });
+      function hear() { var k = sel.value, a = ac(); if (a) Sfx.play(a, a.destination, k === 'free' ? 'swing_e' : k === 'robin' ? 'swing_light' : k === 'orig' || !k ? base : base + '_' + k); }
+      sel.addEventListener('change', function () { var k = sel.value; if (k === dflt) delete SFX_PICK[base]; else SFX_PICK[base] = k || 'orig'; try { localStorage.setItem('game.sfxpick2', JSON.stringify(SFX_PICK)); } catch (eS) {} pickText(); hear(); });
+      var hb = document.createElement('button'); hb.textContent = 'Hear it'; hb.addEventListener('click', function () { hear(); hb.blur(); });
+      d.appendChild(sel); d.appendChild(hb);
+      host.appendChild(d);
+    });
+    pickText();
+    document.getElementById('sfxnote').textContent = (n ? n + ' of ' + tot + ' have recordings. ' : 'No recordings loaded yet (assets/sfx/combat.js). ') + 'Click a sound to hear it on its own. A dim one plays the old synthesized sound. What you choose in a drop-down is what the arena and the game play.';
+  }
+  sfxList(); runesPanel();
+
+  act('heal', function () { var P = Combat.dbg().P; P.hp = P.maxHp; P.st = 100; });
+  var clockBtns = document.querySelectorAll('#clock button');
+  for (var ci = 0; ci < clockBtns.length; ci++) clockBtns[ci].addEventListener('click', function (e) { clockK = parseFloat(e.currentTarget.getAttribute('data-k')); for (var i = 0; i < clockBtns.length; i++) clockBtns[i].setAttribute('aria-pressed', clockBtns[i] === e.currentTarget ? 'true' : 'false'); e.currentTarget.blur(); });
+
+  /* the beasts */
+  var BEAST_BTNS = [['wolf', 'Wolf', 'beast'], ['boarYoung', 'Young boar', 'beast'], ['boar', 'Boar', 'beast'], ['snake', 'Adder', 'beast'], ['bear', 'Bear', 'brute'], ['moose', 'Moose', 'beast'], ['deer', 'Deer', 'beast'], ['troll', 'Mountain troll', 'beast'], ['unge', 'Troll young (Hårungen)', 'beast'], ['trollForest', 'Forest troll', 'beast'], ['trollMaw', 'The Gape', 'beast'], ['trollThree', 'Three-headed troll', 'beast'], ['draugr', 'Draugr', 'beast'], ['huldra', 'Huldra', 'beast'], ['nacken', 'Näcken', 'beast'], ['bysen', 'Bysen', 'beast']];
+  (function () { BEAST_BTNS.forEach(function (q, qi) { var host = document.getElementById(qi < 7 ? 'beasts' : 'beasts2'), b = document.createElement('button'); b.textContent = q[1]; b.title = 'Brings one into the ring'; b.addEventListener('click', function () { want = q[0]; var e = Combat.spawn(q[2]); if (holdAll) e.hold = true; b.blur(); }); host.appendChild(b); });
+    var hp = document.getElementById('packs'); [['A pair of wolves', ['wolf', 'wolf']], ['The night\u2019s pack (three wolves)', ['wolf', 'wolf', 'wolf']], ['Two boars', ['boar', 'boar']], ['Three young boars', ['boarYoung', 'boarYoung', 'boarYoung']], ['A boar and a wolf', ['boar', 'wolf']]].forEach(function (g) { var b2 = document.createElement('button'); b2.textContent = g[0]; b2.addEventListener('click', function () { g[1].forEach(function (kk) { want = kk; var e2 = Combat.spawn('beast'); if (holdAll) e2.hold = true; }); b2.blur(); }); hp.appendChild(b2); }); })();   /* several at once (2026-10-24) */
+
+  /* the men */
+  var MWPN = ['sword', 'axe', 'club', 'seax', 'spear', 'greataxe', 'bow'], MGEAR = [{ name: 'cloth, no shield', armor: 0, shield: false }, { name: 'leather and a shield', armor: 0.2, shield: true }, { name: 'mail, a helm and a shield', armor: 0.45, shield: true, mail: true, helm: true }], MWITS = [{ name: 'dull', v: 1 }, { name: 'steady', v: 4 }, { name: 'sharp', v: 7 }], MBLOCK = [{ name: 'blocks as in the game' }, { name: 'blocks when you are close' }, { name: 'holds the shield up' }];   /* (Robin, 2026-10-24: "the men should block sometimes so i can try using it": a wary man keeps his shield up while you are in reach; holding it up, always, until a bash breaks it) */
+  function fill(id, list, name) { var s = document.getElementById(id); s.innerHTML = ''; list.forEach(function (q, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = name(q); s.appendChild(o); }); return s; }
+  var mwpn = fill('mwpn', MWPN, function (k) { return Items.KINDS[k].name; }), mgear = fill('mgear', MGEAR, function (g) { return g.name; }), mwits = fill('mwits', MWITS, function (w) { return w.name; }), mblock = fill('mblock', MBLOCK, function (b) { return b.name; }), fwpn = fill('fwpn', MWPN, function (k) { return Items.KINDS[k].name; }), fgear = fill('fgear', MGEAR, function (g) { return g.name; });
+  mgear.value = '1'; mwits.value = '1'; fgear.value = '1'; mblock.value = '1';
+  /* what a man carries and wears as tiles and chips: each row sets its (hidden) select, which the rest of the page reads as before */
+  function pickRow(hostId, sel, names, iconOf, tips) { var list = names.map(function (n, i) { return { id: iconOf ? MWPN[i] : i, i: i, name: n, tip: tips ? tips[i] : '' }; }); btnRow(hostId, list, function (q) { return sel.value === String(q.i); }, function (q) { sel.value = String(q.i); }, iconOf); }
+  function menRows() { var wn = MWPN.map(function (k) { return Items.KINDS[k].name; });
+    pickRow('mwpnT', mwpn, wn, wpnIcon('iron')); pickRow('fwpnT', fwpn, wn, wpnIcon('iron'));
+    pickRow('mgearC', mgear, ['Cloth, no shield', 'Leather and a shield', 'Mail, a helm and a shield']); pickRow('fgearC', fgear, ['Cloth, no shield', 'Leather and a shield', 'Mail, a helm and a shield']);
+    pickRow('mwitsC', mwits, ['Dull', 'Steady', 'Sharp'], null, ['Slow to see an opening.', 'As most men are.', 'Quick to guard and to strike.']);
+    pickRow('mblockC', mblock, ['Blocks as in the game', 'Blocks when you are close', 'Holds the shield up'], null, ['His own judgment.', 'His shield comes up whenever you are near: for trying a rune on a guard.', 'The shield stays up, whatever you do.']); }
+  menRows(); setTimeout(menRows, 700); setTimeout(menRows, 2500);
+  function spawnMan(side, x, y, wpn, gear, wits) {
+    var G = MGEAR[gear] || MGEAR[1], P = Combat.dbg().P;
+    x = Math.max(20, Math.min(AWp() - 20, x)); y = Math.max(40, Math.min(AHp() - 20, y));
+    var e = Combat.soldier({ side: side, x: x, y: y, wpn: { kind: wpn, mat: 'iron' }, shield: G.shield, armor: G.armor, strength: 4, wits: wits != null ? wits : 4, aim: 4, loyal: false, nerve: 0.55, mail: G.mail && wpn !== 'bow', helm: G.helm });
+    e.face = Math.atan2(P.y - y, P.x - x); if (holdAll) e.hold = true; if (side === 0) { var bk = +mblock.value; if (bk >= 1) e.wary = true; if (bk === 2) e.holdGuard = true; } return e;
+  }
+  function AWp() { return 400; } function AHp() { return 333; }
+  var MIX = ['axe', 'spear', 'sword', 'club', 'seax'];
+  function resetLog() { logLines.length = 0; tally = { hits: 0, dealt: 0, taken: 0, parried: 0, blocked: 0, dodged: 0, kills: 0 }; drawLog(); }
+  function clearField() { Combat.clear(); resetLog(); }
+  function placeHero() { var P = Combat.dbg().P; P.x = 200; P.y = 220; P.vx = P.vy = 0; P.face = -Math.PI / 2; P.hp = P.maxHp; P.st = 100; }
+  /* The arena's base (Robin, 2026-10-22: "one guy spawns opposite side so he doesnt attack right away"): you on the ring's near side,
+     one man of the chosen kind on its far side, about 200 units off, at load, after Start over, after rising from a fall, and for "One
+     against you". */
+  function baseField() { if (typeof mwpn === 'undefined' || !mwpn) return; clearField(); var P = Combat.dbg().P; P.x = 200; P.y = 268; P.vx = P.vy = 0; P.face = -Math.PI / 2; P.hp = P.maxHp; P.st = 100; spawnMan(0, 200, 62, MWPN[+mwpn.value], +mgear.value, MWITS[+mwits.value].v); }
+  function setPiece(id) {
+    clearField(); placeHero(); var P = Combat.dbg().P, wk = MWPN[+mwpn.value], g = +mgear.value, wv = MWITS[+mwits.value].v, fk = MWPN[+fwpn.value], fg = +fgear.value, i;
+    if (id === 'one') { baseField(); return; }
+    else if (id === 'two' || id === 'friend') { spawnMan(0, P.x - 30, P.y - 90, wk, g, wv); spawnMan(0, P.x + 30, P.y - 98, MIX[(+mwpn.value + 1) % MIX.length], g, wv); if (id === 'friend') spawnMan(1, P.x + 30, P.y + 30, fk, fg); }
+    else if (id === 'five' || id === 'bows') { var nb = id === 'bows' ? 1 : 0; for (i = 0; i < 5; i++) spawnMan(0, P.x + (i - 2) * 36, P.y - 110 - (i % 2) * 14 - (i >= 5 - nb ? 50 : 0), i >= 5 - nb ? 'bow' : i === 2 ? wk : MIX[i], g, i === 2 ? wv : null); for (i = 0; i < 4; i++) spawnMan(1, P.x + (i - 1.5) * 36, P.y + 36 + (i % 2) * 14 + (i >= 4 - nb ? 50 : 0), i >= 4 - nb ? 'bow' : i === 0 ? fk : MIX[(i + 2) % MIX.length], fg); }
+    else if (id === 'line') { for (i = 0; i < 3; i++) spawnMan(0, P.x + (i - 1) * 40, P.y - 120 - (i % 2) * 12, MIX[i], g, wv); for (i = 0; i < 3; i++) spawnMan(1, P.x + (i - 1) * 24, P.y + 20, i === 1 ? fk : 'sword', fg); setTimeout(function () { Combat.order('hold'); }, 400); }
+  }
+  act('addman', function () { var P = Combat.dbg().P; spawnMan(0, P.x + (Math.random() - 0.5) * 80, P.y - 100 - Math.random() * 30, MWPN[+mwpn.value], +mgear.value, MWITS[+mwits.value].v); });
+  act('addfriend', function () { var P = Combat.dbg().P; spawnMan(1, P.x + (Math.random() - 0.5) * 60, P.y + 30 + Math.random() * 20, MWPN[+fwpn.value], +fgear.value); });
+  act('addman3', function () { var P = Combat.dbg().P, i; for (i = 0; i < 3; i++) spawnMan(0, P.x + (i - 1) * 44, P.y - 110 - (i % 2) * 18, MWPN[+mwpn.value], +mgear.value, MWITS[+mwits.value].v); });
+  act('addfriend3', function () { var P = Combat.dbg().P, i; for (i = 0; i < 3; i++) spawnMan(1, P.x + (i - 1) * 30, P.y + 34 + (i % 2) * 12, MWPN[+fwpn.value], +fgear.value); });
+  [['setone', 'one'], ['settwo', 'two'], ['setfriend', 'friend'], ['setfive', 'five'], ['setbows', 'bows'], ['setline', 'line']].forEach(function (q) { act(q[0], function () { setPiece(q[1]); }); });
+  act('sclear', clearField);
+  act('sreset', function () { Combat.reset(); resetLog(); });   /* (the reset sets the base itself: afterReset) */
+  Combat.api.afterReset = function () { setTimeout(resetLog, 0); };   /* (the ring is empty after Start over and after rising: Robin, 2026-11-15, "It shouldnt start with combat right away"; one man across the ring is the first of the whole fights) */
+  var WAYTXT = { duel: 'One at a time: a second man joins after six seconds. The game runs this way.', pack: 'One, then more: a second after 2.5 s, a third after five; those who wait stand nearer.', press: 'Two at a time from the first moment, three on you.', odds: 'By the odds: as many to a man as the sides stand.', swarm: 'All at once, as it was before any pairing: everybody on the nearest.' };
+  function wayRows() { btnRow('ways', Object.keys(Combat.WAYS).map(function (k) { return { id: k, name: Combat.WAYS[k].name }; }), function (q) { return (Combat.api.men.way || 'duel') === q.id; }, function (q) { Combat.way(q.id); document.getElementById('waydesc').textContent = WAYTXT[q.id] || ''; }); document.getElementById('waydesc').textContent = WAYTXT[Combat.api.men.way || 'duel']; }
+  wayRows();
+
+  /* Tuning (2026-10-15, Robin: tune combat against animals, men and many). Combat.tune holds the spec; this panel edits a working copy
+     (combatarena.tune, what differs from the code's numbers) and hands it to the game as game.combat. The beasts on the field take a
+     beast's new numbers at once (health in proportion), the weapon and the men's numbers act on the next blow. */
+  var TK = 'combatarena.tune', TUNE = null;
+  function tuneRead(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+  TUNE = Combat.tune(tuneRead(TK) || tuneRead('game.combat') || {});
+  var TS = {
+    feel: [['fz', 'Hit pause, you', 0, 2, 0.05], ['pf', 'Hit pause, the struck', 0, 2, 0.05], ['kb', 'Push of a hit', 0, 2, 0.05], ['parryShield', 'Parry moment, shield (s)', 0, 0.5, 0.01], ['parryBare', 'Parry moment, no shield (s)', 0, 0.4, 0.01], ['parryStun', 'Parry stun (s)', 0, 3, 0.05], ['chainStun', 'Chain: more stun a parry (x)', 0, 1, 0.05], ['chainDmg', 'Chain: harder blows a parry (x)', 0, 1, 0.05], ['chainMax', 'Chain: longest', 1, 6, 1], ['chainAnswer', 'Chain: he answers within (s)', 0, 2, 0.05], ['postureParry', 'Balance: a parry fills', 0, 1, 0.01], ['postureDodge', 'Balance: a perfect dodge fills', 0, 1, 0.01], ['postureBlock', 'Balance: a blow on his shield', 0, 0.6, 0.01], ['postureHit', 'Balance: a blow that lands', 0, 0.3, 0.01], ['rallyShare', 'Win back: share of a hit', 0, 1, 0.05], ['rallyHit', 'Win back: a blow wins', 0, 20, 0.5], ['rallyTime', 'Win back: fades over (s)', 0.5, 8, 0.1], ['perfectWin', 'Perfect dodge: window (s)', 0, 0.4, 0.01], ['perfectBonus', 'Perfect dodge: blows after (x)', 1, 3, 0.05], ['toolDmg', 'A tool on a beast or man', 0, 1.5, 0.05], ['shockR', 'Crowd: the parry shocks men within', 0, 200, 5], ['shockT', 'Crowd: for (s)', 0, 2, 0.05], ['fearR', 'Crowd: the finishing blow freezes men within', 0, 300, 5], ['fearT', 'Crowd: for (s)', 0, 3, 0.05], ['shove', 'Crowd: the shield shove (J with the guard up)', 0, 1, 1], ['shoveD', 'Crowd: shove throw', 0, 800, 10], ['shoveT', 'Crowd: shove stagger (s)', 0, 2, 0.05], ['shoveSt', 'Crowd: shove stamina', 0, 40, 1], ['shoveCd', 'Crowd: shove again after (s)', 0, 4, 0.1]],
+    hero: [['wu', 'Windup (s)', 0, 1, 0.01], ['ac', 'The blow (s)', 0.03, 0.5, 0.01], ['rec', 'Recovery (s)', 0.05, 1.5, 0.01], ['dmg', 'Damage (x the metal)', 0.2, 3, 0.05], ['reach', 'Reach', 10, 90, 1], ['arc', 'Arc (radians)', 0.2, 4, 0.05], ['lunge', 'Step into the blow', 0, 160, 1], ['kb', 'Push', 0, 400, 5], ['stag', 'Stagger', 0, 60, 1], ['st', 'Stamina a blow', 0, 25, 0.5]],
+    men: [['hpK', 'Their health (x)', 0.3, 2, 0.05], ['dmg', 'Their blow', 2, 30, 0.5], ['wu', 'Their windup, base (s)', 0, 0.6, 0.01], ['wuK', 'Their windup, x the weapon', 0, 4, 0.05], ['slots', 'Striking one man at once', 1, 5, 1], ['gapHero', 'Least gap between blows on you (s)', 0, 2, 0.05], ['onHero', 'Men on you before others wait', 1, 6, 1], ['joinAfter', 'Help comes after (s)', 0, 20, 0.5], ['toMen', 'A blow on a man (x)', 0.05, 0.6, 0.01]],
+    sword: [['ac', 'The blow (s)', 0.03, 0.5, 0.01], ['rec', 'Recovery (s)', 0.05, 1.5, 0.01], ['dmg', 'Damage (x the metal)', 0.2, 3, 0.05], ['reach', 'Reach', 10, 90, 1], ['arc', 'Arc (radians)', 0.2, 4, 0.05], ['lunge', 'Step into the blow', 0, 160, 1], ['kb', 'Push', 0, 400, 5], ['stag', 'Stagger', 0, 60, 1]],   /* the sword's chain (2026-10-26): what the sword's blows really use; the windup is the press-start */
+    beasts: [['hp', 'Health', 1, 150, 1], ['dmg', 'Bite (of 100)', 0, 60, 1], ['speed', 'Speed (x)', 0.3, 3, 0.05], ['windup', 'Windup (s)', 0.1, 3, 0.05], ['aggro', 'Notices you at', 0, 400, 5]]
+  };
+  var TNAMES = { boar: 'Boar', boarYoung: 'Young boar', deer: 'Deer', snake: 'Adder', wolf: 'Wolf', moose: 'Moose', bear: 'Bear', troll: 'Mountain troll' };
+  var tbk = document.getElementById('tbk'), tbeastK = 'boar';
+  Object.keys(TUNE.beasts).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = TNAMES[k] || k; tbk.appendChild(o); });
+  tbk.value = tbeastK; tbk.addEventListener('change', function () { tbeastK = tbk.value; tuneDraw(); });
+  function tuneApply() { TUNE = Combat.tune(Combat.tuneDiff(TUNE)); try { localStorage.setItem(TK, JSON.stringify(Combat.tuneDiff(TUNE))); } catch (e) {} }
+  function liveBeasts(k) { var b = Combat.beastNum(k); Combat.dbg().W.enemies.forEach(function (e) { if (e.dead || e.tuneK !== k) return; var f = e.maxHp > 0 ? e.hp / e.maxHp : 1; e.maxHp = b.hp; e.hp = Math.max(0.1, b.hp * f); e.cfg.dmg = b.dmg; e.cfg.speed = 58 * b.speed; if (e.cfg.atk) { e.cfg.atk = Object.assign({}, e.cfg.atk); e.cfg.atk.windup = b.windup; } else e.cfg.windup = b.windup; }); }
+  function sliders(hostId, list, get, def, after) {   // get: where the numbers are now (tune makes a new spec each time: a slider must not keep the old one)
+    var host = document.getElementById(hostId); host.innerHTML = '';
+    list.forEach(function (q) { var obj = get();
+      var row = document.createElement('label'); row.className = 'row' + (Math.abs(obj[q[0]] - def[q[0]]) > 1e-9 ? ' changed' : '');
+      var nm = document.createElement('span'); nm.textContent = q[1]; nm.title = 'Default ' + def[q[0]];
+      var inp = document.createElement('input'); inp.type = 'range'; inp.min = q[2]; inp.max = q[3]; inp.step = q[4]; inp.value = obj[q[0]];
+      var out = document.createElement('output'); out.textContent = +(+obj[q[0]]).toFixed(3);
+      inp.addEventListener('input', function () { obj = get(); obj[q[0]] = +inp.value; out.textContent = +(+inp.value).toFixed(3); row.className = 'row' + (Math.abs(obj[q[0]] - def[q[0]]) > 1e-9 ? ' changed' : ''); tuneApply(); if (after) after(); tuneText(); });
+      row.appendChild(nm); row.appendChild(inp); row.appendChild(out); host.appendChild(row);
+    });
+  }
+  function tuneText() {
+    var d = Combat.tuneDiff(TUNE), game = tuneRead('game.combat') || {}, same = JSON.stringify(d) === JSON.stringify(Combat.tuneDiff(Combat.tune(game)));
+    Combat.tune(d); document.getElementById('ttext').value = JSON.stringify(d, null, 1);
+    var n = 0; (function cnt(o) { for (var k in o) { if (typeof o[k] === 'object') cnt(o[k]); else n++; } })(d);
+    document.getElementById('tstat').textContent = (n ? n + ' number' + (n > 1 ? 's' : '') + ' moved from the code’s own. ' : 'Every number is the code’s own. ') + (same ? 'The game has exactly these.' : 'The game does not have these yet: Use in the game.');
+  }
+  function tuneDraw() {
+    var D0 = Combat.tuneDefaults();
+    sliders('tfeel', TS.feel, function () { return TUNE.feel; }, D0.feel);
+    document.getElementById('theroh').textContent = 'Your weapon: ' + Items.KINDS[arm.melee].name + ' (choose it under You)';
+    if (arm.melee === 'sword') { document.getElementById('theroh').textContent = 'Your weapon: Sword, its chain of three blows (choose it under You)'; sliders('thero', TS.sword, function () { return TUNE.sword; }, D0.sword); }   /* the sword's sliders move its chain, as its blows are made (Robin, 2026-10-26) */
+    else sliders('thero', TS.hero, function () { return TUNE.hero[arm.melee]; }, D0.hero[arm.melee]);
+    sliders('tmen', TS.men, function () { return TUNE.men; }, D0.men);
+    sliders('tbeast', TS.beasts, function () { return TUNE.beasts[tbeastK]; }, D0.beasts[tbeastK], function () { liveBeasts(tbeastK); });
+    tuneText();
+  }
+  act('tuse', function () { try { localStorage.setItem('game.combat', JSON.stringify(Combat.tuneDiff(TUNE))); } catch (e) {} tuneText(); });
+  act('tback', function () { TUNE = Combat.tune(tuneRead('game.combat') || {}); tuneApply(); Object.keys(TUNE.beasts).forEach(liveBeasts); tuneDraw(); });
+  act('tdef', function () { TUNE = Combat.tune({}); tuneApply(); Object.keys(TUNE.beasts).forEach(liveBeasts); tuneDraw(); });
+  act('tapply', function () { var o; try { o = JSON.parse(document.getElementById('ttext').value || '{}'); } catch (e) { document.getElementById('tstat').textContent = 'That text is not numbers this page can read.'; return; } TUNE = Combat.tune(o); tuneApply(); Object.keys(TUNE.beasts).forEach(liveBeasts); tuneDraw(); });
+  tuneDraw(); Object.keys(TUNE.beasts).forEach(liveBeasts);
+
+  /* the log of the blows */
+  var logLines = [], tally = { hits: 0, dealt: 0, taken: 0, parried: 0, blocked: 0, dodged: 0, kills: 0 }, logEl = document.getElementById('log'), tallyEl = document.getElementById('tally');
+  function who(src) { if (!src) return 'something'; if (src.type === 'soldier') return src.name || 'a man'; return (src.name || src.kindA || 'a beast').toLowerCase(); }
+  function f1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+  function myWeapon() { var P = Combat.dbg().P; return P.mode === 'fight' ? (P.weapon === 'ranged' ? Items.KINDS[arm.ranged].name : Items.KINDS[arm.melee].name) : 'a tool'; }
+  Combat.api.onLog = function (ev) {
+    var W = Combat.dbg().W, t = (W.t || 0).toFixed(1).padStart(6), txt = '', cls = '';
+    if (ev.k === 'dodged') { txt = 'Dodged ' + who(ev.src) + "'s blow (" + f1(ev.dmg) + ')'; cls = 'me'; tally.dodged++; }
+    else if (ev.k === 'parry') { txt = 'PARRIED ' + who(ev.src) + ': ' + f1(ev.dmg) + ' turned aside' + (ev.chain > 1 ? '  (chain x' + ev.chain + ')' : ''); cls = 'me'; tally.parried++; tally.chain = Math.max(tally.chain || 0, ev.chain || 1); }
+    else if (ev.k === 'block') { txt = 'Blocked ' + who(ev.src) + ': ' + f1(ev.through) + ' of ' + f1(ev.dmg) + ' through' + (ev.guardBreak ? ' (an axe: the guard broken)' : '') + (ev.stagger ? ' (a club: staggered)' : '') + (ev.broke ? ', GUARD BREAK (no stamina)' : ''); cls = ev.broke || ev.guardBreak ? 'bad' : ''; tally.blocked++; tally.taken += ev.through; }
+    else if (ev.k === 'hurt') { txt = 'Hit by ' + who(ev.src) + ': ' + f1(ev.through) + ' of ' + f1(ev.dmg) + (ev.guard ? ' (your guard was up, but ' + (ev.front ? 'too late' : 'it came from behind') + ')' : '') + (ev.kind === 'heavy' ? ' heavy' : ev.kind === 'proj' ? ', an arrow' : ''); cls = 'bad'; tally.taken += ev.through; }
+    else if (ev.k === 'hit') { txt = myWeapon() + ' on ' + who(ev.e) + ': ' + f1(ev.dmg) + (ev.crit ? ' CRIT' : '') + (ev.blocked ? (ev.broke ? ' through his shield, his guard broken' : ' on his shield') : '') + (ev.weak ? ' (the wrong tool)' : '') + (ev.quiet ? ' (from behind, unseen)' : '') + (ev.kind === 'heavy' ? ' heavy' : ''); cls = 'me'; tally.hits++; tally.dealt += ev.dmg; }
+    else if (ev.k === 'finish') { txt = 'FINISHING BLOW on ' + who(ev.e) + ': ' + f1(ev.dmg); cls = 'me'; tally.finish = (tally.finish || 0) + 1; }
+    else if (ev.k === 'broken') { txt = (ev.chain ? 'Parry x4: ' + who(ev.e) + ' is open' : who(ev.e) + '\u2019s balance BROKEN') + ': the next blow finishes'; cls = 'me'; }
+    else if (ev.k === 'perfect') { txt = 'PERFECT DODGE of ' + who(ev.src) + ': time slows, he is exposed'; cls = 'me'; tally.perfect = (tally.perfect || 0) + 1; }
+    else if (ev.k === 'rally') { txt = 'Won back ' + f1(ev.dmg) + ' health'; cls = 'me'; tally.rally = (tally.rally || 0) + ev.dmg; }
+    else if (ev.k === 'kill') { txt = who(ev.e) + ' falls' + (ev.src ? ' to ' + who(ev.src) : ''); if (!ev.src) tally.kills++; }
+    else return;
+    logLines.unshift(t + '  ' + txt + '|' + cls); if (logLines.length > 40) logLines.length = 40; drawLog();
+  };
+  function drawLog() {
+    logEl.innerHTML = ''; logLines.forEach(function (ln) { var p = ln.lastIndexOf('|'), sp = document.createElement('span'); sp.className = ln.slice(p + 1); sp.textContent = ln.slice(0, p) + '\n'; logEl.appendChild(sp); });
+    tallyEl.textContent = 'Your blows ' + tally.hits + ' for ' + f1(tally.dealt) + ', kills ' + tally.kills + '; taken ' + f1(tally.taken) + '; parried ' + tally.parried + ', blocked ' + tally.blocked + ', dodged ' + tally.dodged + (tally.chain > 1 ? '; longest parry chain x' + tally.chain : '') + (tally.finish ? '; finishing blows ' + tally.finish : '') + (tally.perfect ? '; perfect dodges ' + tally.perfect : '') + (tally.rally ? '; won back ' + f1(tally.rally) : '') + '.';
+  }
+  drawLog();
+
+  /* the eye: the blows drawn on the ground */
+  var KV = 0.75;
+  function wedge(c, x, y, r, a0, a1, fill, stroke) { c.beginPath(); c.moveTo(x, y * KV); c.ellipse(x, y * KV, r, r * KV, 0, a0, a1); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
+  Combat.api.overlay = function (c, P, W) {
+    if (!showBlows) return; var a = P.atk, i;
+    c.save(); c.lineWidth = 1;
+    if (!P.dead && P.mode === 'fight' && P.weapon !== 'ranged') {
+      var sd = Combat.api.meleeStep(), dir = a.ph !== 'none' && a.ph !== 'charge' ? a.dir : P.face, R = sd.reach + 9, col = a.ph === 'windup' ? 'rgba(255,190,60,0.28)' : a.ph === 'active' ? 'rgba(255,70,40,0.4)' : a.ph === 'recover' ? 'rgba(120,120,120,0.18)' : 'rgba(255,255,255,0.1)';
+      wedge(c, P.x, P.y, R, dir - sd.arc / 2, dir + sd.arc / 2, col, a.ph === 'none' ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.7)');
+    }
+    if (!P.dead && P.guard) { var pw = Combat.api.parryWindow(), half = Combat.api.shield() ? 1.9 : 1.4, parry = P.guardT < pw; wedge(c, P.x, P.y, 16, P.face - half, P.face + half, parry ? 'rgba(255,255,255,0.55)' : 'rgba(90,150,255,0.35)', parry ? '#fff' : 'rgba(120,170,255,0.9)'); }
+    if (!P.dead && P.roll.t > 0 && P.invuln > 0) { c.setLineDash([3, 2]); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(P.x, P.y * KV, 14, 14 * KV, 0, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
+    for (i = 0; i < W.enemies.length; i++) {
+      var e = W.enemies[i]; if (e.dead || e.type !== 'soldier' || e.down || e.out) continue;
+      var reach = (e.sw ? e.sw.reach : e.pf.reach) + P.r + 2, theirs = e.side !== 1;
+      c.strokeStyle = theirs ? 'rgba(255,120,90,0.45)' : 'rgba(140,220,140,0.45)'; c.setLineDash([2, 3]); c.beginPath(); c.ellipse(e.x, e.y * KV, reach, reach * KV, 0, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      if (e.state === 'windup' && e.sw && e.dur > 0) { var k = Math.min(1, e.t / e.dur), ar = e.sw.arc; wedge(c, e.x, e.y, reach, e.dirLock - ar / 2, e.dirLock - ar / 2 + ar * k, theirs ? 'rgba(255,60,40,' + (0.15 + 0.35 * k) + ')' : 'rgba(80,200,80,' + (0.15 + 0.3 * k) + ')', null); }
+      if (e.guard > 0 && e.shield) { var fr = e.inLine ? Combat.api.men.frontLine : Combat.api.men.front; wedge(c, e.x, e.y, 13, e.face - fr, e.face + fr, 'rgba(90,150,255,0.3)', 'rgba(120,170,255,0.8)'); }
+    }
+    c.restore();
+  };
+
+  /* A row of buttons shown as a drop-down (2026-10-16, Robin: the options were bloated): the buttons stay, hidden, and do the
+     work; a choice row's drop-down follows whichever is pressed, an action row's has a button that presses the chosen one. */
+  function asSelect(hostId, label, actLabel) {
+    var host = document.getElementById(hostId); if (!host) return;
+    var wrap = document.createElement('div'); wrap.className = 'group'; if (host.style.marginTop) wrap.style.marginTop = host.style.marginTop;
+    if (label) { var l = document.createElement('label'); l.textContent = label; wrap.appendChild(l); }
+    var sel = document.createElement('select'); sel.setAttribute('aria-label', label || hostId); wrap.appendChild(sel);
+    var go = null; if (actLabel) { go = document.createElement('button'); go.textContent = actLabel; wrap.appendChild(go); }
+    host.parentNode.insertBefore(wrap, host); host.style.display = 'none';
+    function btns() { return host.querySelectorAll('button'); }
+    function sync() { var b = btns(), keep = sel.value, i;
+      if (sel.options.length !== b.length) { sel.innerHTML = ''; for (i = 0; i < b.length; i++) { var o = document.createElement('option'); o.value = String(i); o.textContent = b[i].textContent; sel.appendChild(o); } }
+      if (!actLabel) { for (i = 0; i < b.length; i++) if (b[i].getAttribute('aria-pressed') === 'true') sel.value = String(i); } else if (keep) sel.value = keep; }
+    sync(); new MutationObserver(sync).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    if (go) go.addEventListener('click', function () { var b = btns()[+sel.value]; if (b) b.click(); go.blur(); });
+    else sel.addEventListener('change', function () { var b = btns()[+sel.value]; if (b) b.click(); });
+  }
+  asSelect('ways', 'They come');   /* (the weapons, the metal, the gear, the beasts and the whole fights are tiles and chips since 2026-11-15) */
+  asSelect('clock', 'The clock'); asSelect('aim', 'Aiming'); asSelect('rng', 'The bow');
+  (function () { var OPEN = {}; try { OPEN = JSON.parse(localStorage.getItem('combatarena.open') || '{}') || {}; } catch (eO) {}
+    var ds = document.querySelectorAll('details[data-k]'); for (var i = 0; i < ds.length; i++) (function (d) { var k = d.getAttribute('data-k'); if (k in OPEN) d.open = !!OPEN[k];
+      d.addEventListener('toggle', function () { OPEN[k] = d.open; try { localStorage.setItem('combatarena.open', JSON.stringify(OPEN)); } catch (eO) {} }); })(ds[i]); })();
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000) * clockK; last = now;
+    var D = Combat.dbg(); if (immortal && !D.P.dead) { D.P.hp = D.P.maxHp; if (D.P.st < 30) D.P.st = 30; }
+    if (holdAll) D.W.enemies.forEach(function (e) { e.hold = true; });
+    Combat.update(dt); Combat.render(ctx);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
