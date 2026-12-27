@@ -1,0 +1,30 @@
+/* The ground's height, its paint and its colour at a place (the browser version's LAND). OWN_LAND: a land with pictures of its own; else the one he walks on. */
+#ifdef OWN_LAND
+uniform sampler2D uH : filter_linear, repeat_disable; uniform sampler2D uS : filter_linear, repeat_disable; uniform sampler2D uA : filter_linear, repeat_disable; uniform vec4 NB; uniform vec3 NS;
+#else
+global uniform sampler2D uH : filter_linear, repeat_disable; global uniform sampler2D uS : filter_linear, repeat_disable; global uniform sampler2D uA : filter_linear, repeat_disable; global uniform vec4 NB; global uniform vec3 NS;
+#endif
+vec2 hAt(vec2 p){ return textureLod(uH,((p-NB.xy)/NS.x+.5)/NS.yz,0.).rg; }
+vec4 paintAt(vec2 p){ return textureLod(uS,(p-NB.xy)/NB.zw,0.); }
+vec4 aoAt(vec2 p){ return textureLod(uA,(p-NB.xy)/NB.zw,0.); }
+float nz(vec2 p){ return texture(uN,p).r; }
+struct Ground { float E; float G; float R; float S; float L; float grass; vec3 J; vec3 C; };
+/* sand by the water, grass in three greens laid in strokes, moss in the woods, earth, gravel, ash; rock where it is steep */
+vec3 groundCol(vec2 p,float h,float coast,float up,out Ground o){
+  float a=nz(p*.011), b=nz(p*.043+.3), c=nz(p*.17+.7), d=nz(vec2(p.x*.9+p.y*.25,p.y*.33-p.x*.1)*.35);
+  vec4 s=paintAt(p); vec4 a4=aoAt(p); float ao=a4.r, j=(b-.5)*.55+(c-.5)*.5+(nz(p*.71+.21)-.5)*.34;
+  vec3 g=mix(vec3(.128,.212,.060),vec3(.225,.318,.088),smoothstep(.34,.62,a*.6+b*.4)); g=mix(g,vec3(.345,.392,.138),smoothstep(.56,.74,b*.5+d*.5)*.65); g*=.88+.24*step(.52,d*.6+c*.4);
+  g=mix(g,vec3(.096,.176,.062),smoothstep(.25,.62,s.a+j*.4)*.75);
+  vec3 earth=mix(vec3(.268,.168,.090),vec3(.372,.250,.142),smoothstep(.4,.65,c*.5+d*.5)), grav=mix(vec3(.300,.272,.232),vec3(.455,.420,.360),step(.55,nz(p*.62))), ash=mix(vec3(.050,.042,.040),vec3(.135,.122,.115),smoothstep(.35,.7,c*.6+b*.4));
+  float we=smoothstep(.42,.56,s.r+j*.42), wg=smoothstep(.42,.56,s.g+j*.42), wa=smoothstep(.34,.6,s.b+j*.42);
+  float tr=max(smoothstep(.10,.42,s.r+j*.30),smoothstep(.10,.42,s.g+j*.30)); g=mix(g,vec3(.330,.330,.150)*(.86+.3*c),tr*.62);
+  float wl=max(smoothstep(.40,.48,a4.b*.50+s.a*.26*step(.02,a4.b)+j*.62),we*smoothstep(.35,.60,a4.b+j*.3)); vec3 lit=mix(vec3(.180,.128,.066),vec3(.262,.188,.092),smoothstep(.4,.62,c*.5+d*.5));
+  float mid=smoothstep(.72,1.,s.r+j*.25); earth=mix(earth,vec3(.445,.318,.196),mid*.45*(.6+.8*d)); earth*=1.-.20*(1.-smoothstep(.42,.80,s.r+j*.42));
+  float p1=nz(p*.83+.5), p2=nz(p.yx*1.37+.13); grav*=.84+.34*smoothstep(.35,.65,p1*.5+p2*.5); grav*=1.-.18*(1.-smoothstep(.45,.85,s.g+j*.42));
+  vec3 col=mix(g,earth,we); col=mix(col,grav,wg); col=mix(col,ash,wa); wl*=(1.-wg)*(1.-wa); col=mix(col,lit,wl);
+  float sandE=coast/1.5+(b-.5)*3.2+(c-.5)*1.6; float sand=1.-smoothstep(3.7,4.25,sandE);
+  vec3 sc=mix(vec3(.640,.480,.290),vec3(.770,.610,.390),smoothstep(.35,.65,d*.5+c*.5)); sc=mix(vec3(.330,.240,.150),sc,smoothstep(-.14,.10,h+(c-.5)*.10)); sc=mix(sc,vec3(.86,.72,.50),(1.-smoothstep(.0,.05,abs(h-.52-(b-.5)*.3)))*.35);
+  float pathk=max(we*smoothstep(.60,.95,s.r),wg*smoothstep(.60,.95,s.g))*.92;
+  col=mix(col,sc,sand*(1.-pathk)); float rock=smoothstep(.30,.42,(1.-up)+(c-.5)*.16)*(1.-sand*.6); vec3 rc=mix(vec3(.205,.205,.212),vec3(.365,.350,.325),smoothstep(.38,.62,nz(vec2(p.x*.12,h*.22+p.y*.05)))); rc=mix(rc,vec3(.19,.24,.08),smoothstep(.55,.7,b)*.6); col=mix(col,rc,rock);
+  col=mix(col,col*vec3(.44,.50,.66),ao*.8); o.grass=(1.-we)*(1.-wg)*(1.-.55*tr)*(1.-wa)*(1.-sand)*(1.-rock)*(1.-wl*.92);
+  o.R=sand*(1.-rock)*(1.-pathk); o.S=rock; o.E=we*(1.-o.R)*(1.-rock)*(1.-wg)*(1.-wl); o.G=wg*(1.-o.R)*(1.-rock); o.L=wl*(1.-o.R)*(1.-rock); o.J=vec3(b,c,d); o.C=g*mix(vec3(1.),vec3(.44,.50,.66),ao*.8); return col; }

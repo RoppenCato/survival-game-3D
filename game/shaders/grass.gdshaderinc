@@ -1,0 +1,21 @@
+/* The grass: tufts on a square that travels with the eye, each standing on the ground and taking its colour. SPAN, TALL, RING (the outer ring starts there) */
+#include "res://shaders/common.gdshaderinc"
+#include "res://shaders/land.gdshaderinc"
+#include "res://shaders/seed.gdshaderinc"
+varying vec3 vCol; varying vec3 vW;
+void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float tip=UV.x; vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; vec2 hc=hAt(gp); float dist=length(gp-c0); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec3 pos=VERTEX;
+  bool on=dist<SPAN*.49;
+#ifdef RING
+  on=on&&dist>RING*.32;
+#endif
+  if(on&&inView(gp,hc.r,VIEW_MATRIX,PROJECTION_MATRIX)){ vec2 hx=vec2(hAt(gp+vec2(.5,0.)).r-hc.r,hAt(gp+vec2(0.,.5)).r-hc.r); float up=1./sqrt(1.+dot(hx,hx)*4.); Ground g; vec3 base=groundCol(gp,hc.r,hc.g,up,g); float gw=g.grass, fade=1.-smoothstep(SPAN*.36,SPAN*.49,dist);
+#ifdef RING
+    fade*=smoothstep(RING*.32,RING*.47,dist);
+#endif
+    vec4 a4=aoAt(gp); float lush=smoothstep(.30,.68,nz(gp*.03+.11)*.65+nz(gp*.12)*.35); gw*=1.-a4.g; float sz=(.55+.45*smoothstep(.45,.9,gw))*smoothstep(.26,.50,gw+(fract(seed.x*37.)-.5)*.3)*(1.+.45*smoothstep(.10,.45,a4.r))*smoothstep(.5,2.4,dist)*fade*(.42+.75*lush+.35*seed.z)*TALL; if(sz>=.02){
+      float a=seed.w*6.283, ca=cos(a), sa=sin(a); vec3 q=pos; q.xz=mat2(vec2(ca,sa),vec2(-sa,ca))*q.xz*WIDE; t=vec3(gp.x+q.x*min(1.,sz*3.),hc.r+dot(q.xz,hx)*2.+q.y*sz-.02,gp.y+q.z*min(1.,sz*3.));
+      float t2=tip*tip, gust=nz(gp*.012-uTime*vec2(.022,.010))*1.5; t.xz+=uWind*t2*sz*(gust*.55+.10*sin(uTime*3.+gp.x*1.7+gp.y*1.3+seed.z*6.)); vec2 aw=gp-uHero.xz; float al=length(aw), hi=1.-smoothstep(.3,.9,uHero.y-hc.r); t.xz+=aw/max(al,.05)*(1.-smoothstep(.15,.75,al))*.30*tip*hi; t.y-=(1.-smoothstep(.1,.6,al))*sz*.45*tip*hi;
+      base=mix(g.C,base,.25+.75*gw); vCol=mix(base*.82,base*1.28+vec3(.035,.045,.004),tip); vCol*=.92+.2*seed.z; } }
+  VERTEX=t; vW=t; }
+void fragment(){ vec3 up=vec3(0.,1.,0.); NORMAL=(VIEW_MATRIX*vec4(up,0.)).xyz; ALBEDO=vCol; ROUGHNESS=0.; EMISSION=skyLight(vCol,up); FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
+void light(){ DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION*toon(dot(NORMAL,LIGHT))/PI; }

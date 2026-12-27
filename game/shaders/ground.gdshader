@@ -1,0 +1,26 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled, cull_back;
+#define OWN_LAND
+#include "res://shaders/common.gdshaderinc"
+#include "res://shaders/land.gdshaderinc"
+#include "res://shaders/lays.gdshaderinc"
+#include "res://shaders/waves.gdshaderinc"
+varying vec3 vW; varying float vCo; varying vec3 vNo;
+/* the flat square lifted to the ground: each corner is a point of the height's own grid; the skirt hangs a little under it */
+vec2 hx(ivec2 i){ return texelFetch(uH,clamp(i,ivec2(0),ivec2(NS.yz)-1),0).rg; }
+void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; ivec2 i=min(ivec2(round((q.xz-NB.xy)/NS.x)),ivec2(NS.yz)-1); int m=int(UV.y+.5); vec2 h=hx(i); q.xz=NB.xy+vec2(i)*NS.x; q.y=h.r-UV.x*(.35*UV.y*NS.x+.2); vNo=normalize(vec3(hx(i-ivec2(m,0)).r-hx(i+ivec2(m,0)).r,2.*NS.x*UV.y,hx(i-ivec2(0,m)).r-hx(i+ivec2(0,m)).r)); vW=q; vCo=h.g; VERTEX=q-MODEL_MATRIX[3].xyz; NORMAL=vNo; }
+void fragment(){ vec3 n=normalize(vNo); vec2 p=vW.xz; Ground g; vec3 c=groundCol(p,vW.y,vCo,n.y,g); vec3 gl=vec3(0.); float dd=-VERTEX.z; vec3 em=vec3(0.);
+  float g0=(1.-g.E)*(1.-g.G)*(1.-g.R)*(1.-g.S)*(1.-g.L); if(dd<55.){ vec4 s;
+    if(g0>.02){ s=shA(0.,p/2.3); lay(c,s,g0,vec3(.16,.30,.07),vec3(.50,.47,.20),.62); gl.xz+=(s.ba*2.-1.)*g0*.5; }
+    if(g.E>.02){ vec4 ps=paintAt(p); float ru=ps.r+(g.J.y-.5)*.16, r2=(1.-smoothstep(.0,.10,abs(ru-.80)))*smoothstep(.3,.6,g.J.x+.2); c*=1.-.16*r2*g.E; s=shA(1.,p/2.9); lay(c,s,g.E,vec3(.60,.48,.26),vec3(.40,.375,.335),.95); gl.xz+=(s.ba*2.-1.)*g.E; }
+    if(g.G>.02){ s=shA(2.,p/1.7); lay(c,s,g.G,vec3(.30,.32,.36),vec3(.43,.30,.20),.80); gl.xz+=(s.ba*2.-1.)*g.G; }
+    if(g.L>.02){ s=shA(4.,p/2.4); lay(c,s,g.L,vec3(.150,.240,.050),vec3(.350,.215,.095),.95); gl.xz+=(s.ba*2.-1.)*g.L; }
+    if(g.R>.02){ s=shA(3.,p/3.1); lay(c,s,g.R,vec3(.34,.30,.27),vec3(.82,.70,.58),.90); gl.xz+=(s.ba*2.-1.)*g.R;
+      vec2 rd=vec2(.86,.51); float ph=dot(p,rd)*36.+texture(uN,p*.043).r*60.+texture(uN,p*.19).r*9., fw=1.-smoothstep(.5,1.6,fwidth(ph)), rk=g.R*fw*smoothstep(.46,.60,g.J.x*.55+g.J.z*.45)*smoothstep(-1.4,-.4,vW.y); c*=1.+.10*sin(ph)*rk; gl.xz+=rd*cos(ph)*.22*rk;
+      float wh=.47+(g.J.x-.5)*.34, wr=(1.-smoothstep(.05,.13,abs(vW.y-wh)))*smoothstep(.40,.54,g.J.y)*g.R; if(wr>.02){ s=shA(6.,p/2.0); s.g=.5+(s.g-.5)*step(.35,wr+.35*s.r); lay(c,s,smoothstep(.1,.5,wr),vec3(.150,.105,.050),vec3(.62,.50,.28),.9); gl.xz+=(s.ba*2.-1.)*wr*step(.2,abs(s.g-.5)); } }
+    if(g.S>.02){ vec3 q=vW; float be=(q.y+.17*q.x-.11*q.z)/1.7+(texture(uN,q.xz*.016).r-.5)*3.2+(texture(uN,vec2(q.x+q.z,q.y)*.11).r-.5)*.55, f=fract(be), st=1.-smoothstep(.72,.93,n.y), aw=fwidth(be), wv=.5+g.J.z; float px=length(fwidth(vW)), per=aw/max(px,.00001), me=min(f,1.-f)/max(per,.02); st*=smoothstep(.16,.34,per); float li=(1.-smoothstep(.0,.055*wv+px,me))*st*smoothstep(.30,.48,g.J.y), lip=smoothstep(.72,.95,f)*(1.-smoothstep(.95,1.,f))*st; stoneLay(c,gl,q,n,.27,g.S,false); c*=1.+.30*lip*g.S; c=mix(c,vec3(.150,.225,.055)*(.7+.7*g.J.z),g.S*lip*smoothstep(.44,.56,g.J.x)*.85); c*=1.-.62*li*g.S; gl.y+=(lip*1.2-smoothstep(.0,.05,f)*(1.-smoothstep(.05,.28,f))*.7)*st*g.S; }
+    gl*=1.-smoothstep(24.,54.,dd); }
+  /* the sand the waves have just left: dark as far as they reach, and shining while it drains */
+  if(vCo<5.&&vW.y<.6){ float ex=surfE(p,uTime), u=surfU(p,0.,uTime), hi=ex*.205+(nz(p*.33)-.5)*.05+(nz(p*1.1)-.5)*.02, wet=1.-smoothstep(hi,hi+.035,vW.y), run=u<.28?mix(.15,1.,u/.28):exp(-(u-.28)*2.6), sh=(1.-smoothstep(hi-.035,hi-.005,vW.y))*run; vec3 vv=normalize(CAMERA_POSITION_WORLD-vW); c*=mix(vec3(1.),vec3(.60,.62,.68),wet); em+=uHor*sh*(.05+.55*pow(1.-max(vv.y,0.),3.)); }
+  vec3 wn=normalize(n+gl*.62); NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=0.; EMISSION=em+skyLight(c,wn); FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
+void light(){ DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION*toon(dot(NORMAL,LIGHT))/PI; }

@@ -1,0 +1,152 @@
+; The Viking survival game in 3D. Everything about it: ../CLAUDE.md
+config_version=5
+
+[application]
+
+config/name="Skargard"
+config/version="piece 1"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/mode=0
+window/vsync/vsync_mode=1
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=120
+common/physics_interpolation=true
+3d/default_gravity=9.8
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+textures/default_filters/anisotropic_filtering_level=3
+limits/global_shader_variables/buffer_size=524288
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+
+[shader_globals]
+
+uTime={
+"type": "float",
+"value": 0.0
+}
+uSea={
+"type": "float",
+"value": 0.0
+}
+uFogD={
+"type": "float",
+"value": 0.0
+}
+uGk={
+"type": "float",
+"value": 0.0
+}
+uNight={
+"type": "float",
+"value": 0.0
+}
+uShade={
+"type": "float",
+"value": 0.0
+}
+uWind={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+uCs={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+uHero={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uEye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uSunD={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uSunI={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uSunC={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uHemS={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uHemG={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uBounce={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uSunP={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uTop={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uHor={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uFogC={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uGlow={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uBelt={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+NS={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+NB={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+uN={
+"type": "sampler2D",
+"value": ""
+}
+uH={
+"type": "sampler2D",
+"value": ""
+}
+uS={
+"type": "sampler2D",
+"value": ""
+}
+uA={
+"type": "sampler2D",
+"value": ""
+}
+uSh={
+"type": "sampler2DArray",
+"value": ""
+}
