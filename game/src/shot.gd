@@ -1,6 +1,10 @@
 extends Node
 ## Pictures and measurements from the command line (tools/run.sh):
 ##   shot=C:/out.png [eye=x,y,z yaw=1 pitch=.1] [clock=11] [n=frames before it]
+##   play="tp 80,4,1; key w; wait 30; snap run; press; ..." out=C:/folder     a played piece, see act(); run with GODOT="--fixed-fps 60"
+##   cost=x,z   what each part of the picture costs the card there
+##   hands=1    plays with the keyboard and the mouse themselves and tells of every slow frame (nobody else may touch them)
+##   fps=1     goes for a run with the clock off its leash and says how long a frame takes
 ##   looks=name:x,y,z,yaw,pitch;name:... out=C:/folder     one picture each (tools/both.sh)
 ## yaw as the browser version counts it: he looks along (sin, cos).
 
@@ -8,7 +12,34 @@ var main: Node3D
 
 func _ready() -> void:
 	var a: Dictionary = main.args
+	if a.has("hands"):
+		await hands()
+		get_tree().quit()
+		return
+	if a.has("cost"):
+		await cost()
+		get_tree().quit()
+		return
+	if a.has("fps"):
+		await measure()
+		get_tree().quit()
+		return
+	if a.has("play"):
+		main.sky.hour = float(a.get("clock", "11"))
+		main.sky.pace = 0.0
+		main.sky.tick(0.0, true)
+		main.hud.paused = false
+		main.hud.first = false
+		main.hud.age = 99.0
+		main.hero.keys = {"-": 1}
+		for i in 4: await get_tree().process_frame
+		for q in a.play.split(";", false):
+			var w: PackedStringArray = q.strip_edges().split(" ", false)
+			if w.size(): await act(w[0], w[1] if w.size() > 1 else "", w[2] if w.size() > 2 else "")
+		get_tree().quit()
+		return
 	if not a.has("shot") and not a.has("looks"): return
+	main.hud.visible = false
 	if a.has("clock"): main.sky.hour = float(a.clock)
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
@@ -33,3 +64,252 @@ func snap(f: String, n: int) -> void:
 	for i in n: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(f)
+
+## One command of a played piece.
+func act(c: String, x: String, y: String) -> void:
+	var h: Hero = main.hero
+	match c:
+		"tp":
+			var v := x.split(",")
+			h.p = Vector3(float(v[0]), Land.height(float(v[0]), float(v[1])), float(v[1]))
+			h.drawn = h.p.y
+			h.v = Vector3.ZERO
+			main.view.y = NAN
+			if v.size() > 2:
+				h.yaw = float(v[2])
+				main.view.yaw = h.yaw
+		"key": h.keys[x] = 1
+		"up": h.keys.erase(x)
+		"wait": await wait(int(x))
+		"yaw": main.view.yaw = float(x)
+		"turn": main.view.yaw += float(x)
+		"pitch": main.view.pitch = float(x)
+		"dist":
+			main.view.want = float(x)
+			main.view.dist = float(x)
+			main.view.got = float(x)
+		"eye":   # the eye stands aside of him: how far round, how far off, how high
+			if x == "off":
+				main.free_eye = false
+				aside = ""
+			else: aside = x
+		"press": h.press(true)
+		"release": h.press(false)
+		"guard": h.guard(x != "0")
+		"take": h.take(x)
+		"jump": h.want_jump = 0.12
+		"dash": h.dodge()
+		"rise": h.rise()
+		"hp": h.hp = float(x)
+		"clock":
+			main.sky.hour = float(x)
+			main.sky.tick(0.0, true)
+		"foe":   # the man set before him: how far off
+			var f: Foe = main.foes[0]
+			f.home = h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * float(x)
+			f.reset()
+			f.yaw = h.yaw + PI
+			if y != "": f.st = y
+		"log":   # beside the nearest trunk that lies
+			var l: RigidBody3D = main.trees.logs[int(x)]
+			var u := l.global_basis.y.cross(Vector3.UP).normalized() * 1.0
+			await act("tp", "%f,%f,%f" % [l.global_position.x + u.x, l.global_position.z + u.z, atan2(-u.x, -u.z)], "")
+		"win":   # fights him as a player might: guards what he sees coming, strikes when he rests
+			var f: Foe = main.foes[0]
+			for i in 60 * 40:
+				if not f.alive or h.down: break
+				main.view.yaw = lerp_angle(main.view.yaw, atan2(f.p.x - h.p.x, f.p.z - h.p.z), 0.2)
+				if f.st == "wind" and f.t < 0.15 and not h.rmb: h.guard(true)
+				if f.st == "rest" and h.rmb: h.guard(false)
+				if f.d > 2.0 and f.st == "rest": h.keys["w"] = 1
+				else: h.keys.erase("w")
+				if f.st == "rest" and f.d < 2.6 and h.one.is_empty():
+					h.press(true)
+					h.press(false)
+				await get_tree().process_frame
+		"foeat": print(main.foes[0].home)
+		"tree":   # before the nearest tree of a kind
+			var b: Trees.Stem
+			for o in main.trees.list:
+				if (x == "" or o.sp == x) and not o.gone and (b == null or o.at.distance_to(h.p) < b.at.distance_to(h.p)): b = o
+			var u := Vector3(h.p.x - b.at.x, 0, h.p.z - b.at.z).normalized() * 1.3
+			await act("tp", "%f,%f,%f" % [b.at.x + u.x, b.at.z + u.z, atan2(-u.x, -u.z)], "")
+		"say": print("%s p %.2f %.2f %.2f yaw %.2f sp %.2f hp %.0f st %.0f one %s wood %d logs %d | foe %s d %.2f hp %.0f act %s" % [x, h.p.x, h.p.y, h.p.z, h.yaw, h.speed, h.hp, h.st, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), main.foes[0].st, main.foes[0].d, main.foes[0].hp, main.foes[0].act.get("n", "-")])
+		"snap":
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [main.args.out, x])
+		"strip":   # strip name count,gap: pictures one after another on one sheet, the middle of each
+			var v := y.split(",")
+			var n := int(v[0])
+			var W := 400
+			var sheet: Image
+			for i in n:
+				await RenderingServer.frame_post_draw
+				var m := get_viewport().get_texture().get_image()
+				var s := mini(m.get_height(), m.get_width())
+				m = m.get_region(Rect2i((m.get_width() - s) / 2, 0, s, s))
+				m.resize(W, W, Image.INTERPOLATE_LANCZOS)
+				if sheet == null: sheet = Image.create_empty(W * mini(n, 5), W * ceili(n / 5.0), false, m.get_format())
+				sheet.blit_rect(m, Rect2i(0, 0, W, W), Vector2i(i % 5 * W, i / 5 * W))
+				await wait(int(v[1]))
+			sheet.save_png("%s/%s.png" % [main.args.out, x])
+
+var aside := ""
+
+func wait(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+func _process(_dt: float) -> void:
+	if aside == "": return
+	var v := aside.split(",")
+	var h: Hero = main.hero
+	var a := h.yaw + float(v[0])
+	var at := h.position + Vector3(sin(a) * float(v[1]), float(v[2]), cos(a) * float(v[1]))
+	main.free_eye = true
+	RenderingServer.global_shader_parameter_set("uHero", h.p)
+	main.cam.look_at_from_position(at, h.position + Vector3(0, 0.95, 0))
+
+func measure() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	main.sky.hour = 11.0
+	main.hud.paused = false
+	main.hud.first = false
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	var h: Hero = main.hero
+	h.keys = {"-": 1}
+	await wait(60)
+	for q in [["shore, standing", 0], ["shore to the wood, running", 1], ["in the wood", 1]]:
+		if q[1]: h.keys["w"] = 1
+		var L := PackedFloat32Array()
+		var cpu := 0.0
+		var gpu := 0.0
+		var t0 := Time.get_ticks_usec()
+		var t := t0
+		while t - t0 < 5000000:
+			await get_tree().process_frame
+			var u := Time.get_ticks_usec()
+			L.append((u - t) / 1000.0)
+			t = u
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid())
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+		L.sort()
+		print("%s: %.0f fps, middle %.1f ms, one in a hundred %.1f ms, worst %.1f; card %.1f ms, drawing calls %.1f ms; game code %.2f ms; at %.0f %.0f" % [q[0], L.size() / 5.0, L[L.size() / 2], L[int(L.size() * 0.99)], L[-1], gpu / L.size(), cpu / L.size(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, h.p.x, h.p.z])
+
+## As a player's own hands do it: the keyboard and the mouse themselves, in real time; and every frame that took long.
+func hands() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var h: Hero = main.hero
+	var L := []
+	var watch := func(name_: String, secs: float):
+		var t := Time.get_ticks_usec()
+		var end := t + int(secs * 1e6)
+		var worst := 0.0
+		var slow := 0
+		var n := 0
+		while t < end:
+			await get_tree().process_frame
+			var u := Time.get_ticks_usec()
+			var ms := (u - t) / 1000.0
+			worst = maxf(worst, ms)
+			slow += 1 if ms > 16.0 else 0
+			n += 1
+			t = u
+		L.append("%-24s %.0f fps, worst frame %.1f ms, over 16 ms: %d;  p %.1f %.1f yaw %.2f st %.0f hp %.0f one %s wood %d logs %d foe %.0f %s" % [name_, n / secs, worst, slow, h.p.x, h.p.z, main.view.yaw, h.st, h.hp, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), main.foes[0].hp, main.foes[0].st])
+	await watch.call("menu", 1.5)
+	_click(MOUSE_BUTTON_LEFT, true)
+	_click(MOUSE_BUTTON_LEFT, false)
+	await watch.call("begun", 1.0)
+	_key(KEY_W, true)
+	await watch.call("walks on", 1.5)
+	_key(KEY_SHIFT, true)
+	var m := InputEventMouseMotion.new()
+	m.screen_relative = Vector2(100, 10)
+	m.relative = m.screen_relative
+	Input.parse_input_event(m)
+	await watch.call("sprints, looks aside", 1.5)
+	_key(KEY_SPACE, true)
+	_key(KEY_SPACE, false)
+	await watch.call("jumps", 1.0)
+	_key(KEY_SHIFT, false)
+	_key(KEY_W, false)
+	_key(KEY_Q, true)
+	_key(KEY_Q, false)
+	await watch.call("dodges", 0.7)
+	_key(KEY_2, true)
+	_key(KEY_2, false)
+	await act("tree", "birch", "")
+	await act("foe", "60", "")
+	await watch.call("stands at a tree", 0.5)
+	_click(MOUSE_BUTTON_LEFT, true)
+	await watch.call("chops and it falls", 6.5)
+	_click(MOUSE_BUTTON_LEFT, false)
+	_key(KEY_1, true)
+	_key(KEY_1, false)
+	await act("tp", "60,4,-1.4", "")
+	await act("foe", "3", "close")
+	_click(MOUSE_BUTTON_RIGHT, true)
+	await watch.call("guards", 2.5)
+	_click(MOUSE_BUTTON_RIGHT, false)
+	for i in 6:
+		_click(MOUSE_BUTTON_LEFT, true)
+		_click(MOUSE_BUTTON_LEFT, false)
+		await watch.call("strikes", 0.4)
+	_key(KEY_ESCAPE, true)
+	await watch.call("stops", 0.5)
+	print("\n".join(L), "\nstopped: ", main.hud.paused, "  mouse ", Input.mouse_mode)
+
+func _click(b: MouseButton, on: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = on
+	Input.parse_input_event(e)
+
+func _key(k: Key, on: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = on
+	Input.parse_input_event(e)
+
+func cost() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	main.sky.hour = 11.0
+	main.sky.pace = 0.0
+	main.hud.paused = false
+	main.hud.first = false
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	main.hero.keys = {"-": 1}
+	await act("tp", main.args.cost, "")
+	var small: Node3D
+	for c in main.get_children():
+		if c is Small: small = c
+	var sun: DirectionalLight3D = main.sky.sun
+	for q in [["all", func(_on): pass], ["no smoothing of edges (MSAA)", func(on): get_viewport().msaa_3d = Viewport.MSAA_DISABLED if on else Viewport.MSAA_4X],
+		["no ink pass", func(on): main.ink.enabled = not on],
+		["no small plants and grass", func(on): small.visible = not on],
+		["no trees or things", func(on):
+			for k in main.things.all:
+				for t in main.things.all[k]:
+					for r in t.rids: RenderingServer.instance_set_visible(r, not on)],
+		["no far trees", func(on): main.things.visible = not on],
+		["no ground", func(on):
+			for c in main.get_children():
+				if c is MeshInstance3D and not c == main.sea and not c is Small: c.visible = not on],
+		["no sky or clouds", func(on): main.sky.visible = not on],
+		["half the size each way", func(on): get_viewport().scaling_3d_scale = 0.5 if on else 1.0],
+		["looking at the sky", func(on): main.view.pitch = -1.0 if on else 0.16],
+		["no sea", func(on): main.sea.visible = not on],
+		["all again", func(_on): pass]]:
+		q[1].call(true)
+		await wait(20)
+		var g := 0.0
+		var t0 := Time.get_ticks_usec()
+		var n := 0
+		while Time.get_ticks_usec() - t0 < 700000:
+			await get_tree().process_frame
+			g += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+			n += 1
+		print("%-34s card %.2f ms   %.0f fps" % [q[0], g / n, n / 0.7])
+		q[1].call(false)

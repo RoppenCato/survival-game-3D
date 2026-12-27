@@ -20,7 +20,7 @@ var mats := {}
 func start(info: Dictionary) -> void:
 	var cut := {"thing": [["FADE", "GRAIN .25", "INK 1."], ""], "rock": [["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		"tree": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"], "fir": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"],
-		"plant": [["LEAF", "SWAY .075", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"], "shadow": [["SHADOWS", "SWAY .055"], "cull_disabled"], "far": [["MULTI", "INK 0."], "cull_disabled"], "farrock": [["MULTI", "GRAIN .12", "INK 0."], ""]}
+		"plant": [["LEAF", "SWAY .075", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"], "held": [["GRAIN .25", "INK 1."], ""], "shadow": [["SHADOWS", "SWAY .055"], "cull_disabled"], "far": [["MULTI", "INK 0."], "cull_disabled"], "farrock": [["MULTI", "GRAIN .12", "INK 0."], ""]}
 	for k in cut:
 		mats[k] = Data.shader("thing", cut[k][1], cut[k][0])
 	var b := Data.bytes("models.bin")
@@ -76,7 +76,7 @@ func _place(n: String, r: Array) -> Thing:
 	var s: Dictionary = shapes[n]
 	var tree: bool = s.has("far")
 	var leafy: bool = s.mat == "plant" or s.mat == "fir" and not tree
-	var full := 46.0 if tree else 22.0 if leafy else 34.0
+	var full := (28.0 if n.begins_with("oak") else 32.0 if n.begins_with("birch") else 40.0) if tree else 22.0 if leafy else 34.0
 	var end := 165.0 if tree else 95.0 if leafy else 420.0 if s.mat == "rock" and n.begins_with("rockFormation") or n.begins_with("boulder") else 130.0
 	if n.begins_with("cliff"): full = 24.0
 	if n == "wreckedBoat" or n == "well" or n.begins_with("haystack"): end = 260.0
@@ -142,3 +142,14 @@ func one(n: String, lod := 0) -> MeshInstance3D:
 	mi.material_override = mats[shapes[n].mat]
 	mi.extra_cull_margin = 4.0
 	return mi
+
+## A thing in a hand or on a back: it does not thin out when the eye comes near, as what stands in the way does.
+func held(n: String) -> MeshInstance3D:
+	var mi := one(n)
+	mi.material_override = mats.held
+	return mi
+
+func _exit_tree() -> void:
+	for n in all:
+		for t: Thing in all[n]:
+			for r in t.rids: RenderingServer.free_rid(r)

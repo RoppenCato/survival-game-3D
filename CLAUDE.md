@@ -35,7 +35,28 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 
 ## Commands and how it is built
 
-(filled in by the main thread)
+- **`Play.bat`** starts the game full screen (Robin). `engine/` holds Godot 4.8 (not in git: `Godot_v4.8-stable_win64.exe` and its
+  `_console` twin, from godotengine.org); without it nothing runs.
+- **`game/`** is the Godot project: one scene (`main.tscn`), everything else made in code. `game/src/`: `main.gd` sets it up and calls
+  every part in turn once a frame (`step`); `data.gd` reads `game/data`; `land.gd` the ground's height, `things.gd` trees, rocks and
+  houses and what is solid, `small.gd` grass and flowers, `sea.gd`, `sky.gd` the hour and its light, `ink.gd` the drawn line over the
+  picture; `fig.gd` a person's bones and movements, `hero.gd`, `foe.gd`, `view.gd` the eye, `trees.gd` felling and the trunks (Jolt
+  bodies), `bits.gd` chips, leaves, blood, rings on the water, footprints, `edge.gd` the blade's sweep and the strike mark, `snd.gd`,
+  `hud.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos).
+- **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
+  `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first).
+- **A new shader of kind `.glsl` or a new `class_name`:** `engine/Godot_v4.8-stable_win64_console.exe --path game --headless --import` once;
+  it also names every script error in the project.
+- **Looking and testing** (`game/src/shot.gd`, all through `sh tools/run.sh ...`; tests are silent by themselves):
+  `looks="a:x,y,z,yaw,pitch" out=C:/dir clock=11` pictures; `GODOT="--fixed-fps 60" ... play="tp 60,4,-1.4; foe 3 close; win; snap a" out=C:/dir`
+  a played piece at an even pace (the commands are in `act()`; `strip name 10,4` a sheet of pictures); `W=3440 H=1440 ... hands=1` plays with
+  the real keyboard and mouse events in real time and tells of every slow frame; `fps=1`; `cost=62,4` what each part costs the card.
+  `sh tools/both.sh` the same eye in both versions.
+- **Frame time on Robin's computer at 3440 by 1440 (2026-12-28):** 101 to 146 a second, no frame over 11 ms in play. The card spends it on
+  corners, not on pixels: near trees about 4 ms, grass 2.5, shadows 1.3, smoothing 1.5. Trees at full detail reach 28 to 40 m (`things.gd`).
+- **Godot's own traps met so far:** a material that writes no depth is drawn among the see-through ones, in the order of `render_priority`; a mesh
+  made anew each frame (`ImmediateMesh`) drew wrong, so the blade's sweep is one fixed strip moved by its shader; `physics_interpolation` is off
+  for all but the trunks.
 
 ## Working with Robin
 

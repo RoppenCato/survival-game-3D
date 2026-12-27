@@ -4,18 +4,19 @@ The one page to open for "what's next" in the 3D game: what Clive, GD does now, 
 in the chapter checklists, `docs/decisions.md`, `docs/chapters.md` and `docs/idea-bank.md`. Update this page whenever something moves.
 The 2D game's own page, as it stood when this project began, is `docs/state-2d/next-up-2d.md`.
 
-Last updated: 2026-12-27.
+Last updated: 2026-12-28.
 
 ## Now (Clive, GD), in order
 
 1. **The Godot piece** (Robin, 2026-12-27: "Yeah go ahead, set it up and build the Godot piece"): the wreck's shore and the wood behind
-   it, the hero running, jumping, chopping a tree and fighting one man, in Godot 4.8. Measured against the browser version: the same
-   place side by side, the look, the feel of the movement, the frame time at 3440 by 1440.
-2. **Then nothing until Robin has chosen.** The browser version gets no fixes, no GitHub repository is made.
+   it, the hero running, jumping, chopping a tree and fighting one man, in Godot 4.8. **Built 2026-12-28; `Play.bat` starts it; Robin has not
+   played it.** Not in the piece: swimming (he wades to the chest), weather, animals, building, crafting, people, the bow. His movements
+   are finished pictures of the browser version's, not worked out as he goes.
+2. **Then nothing until Robin has chosen.** The browser version gets no fixes.
 
 ## After Robin's choice
 
-- **Godot:** a private GitHub repository; then chapter 0 again from the start, in the order of `docs/chapters.md`, "Where each item
+- **Godot:** the repository is there (Robin, 2026-12-27: https://github.com/RoppenCato/survival-game-3D, public); chapter 0 again from the start, in the order of `docs/chapters.md`, "Where each item
   stands in 3D", with Robin's list of fixes built right from the beginning.
 - **The browser:** the project continues from `3d-island` instead, moved here, its one big file (92 MB; GitHub refuses 100) split up.
 - Either way, chapter 0 then chapter 1, one at a time, each with its checklist. The checklists here are the 2D game's: every item is
