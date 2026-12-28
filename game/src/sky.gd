@@ -8,7 +8,7 @@ const RISE := 5.6
 const SET := 21.0
 const BOUNCE := Vector3(0.80, 0.86, 0.46)
 const GLOBALS := {"sunDir": "uSunD", "sunCol": "uSunC", "sunP": "uSunP", "skyTop": "uTop", "skyHor": "uHor", "fogC": "uFogC", "glow": "uGlow", "belt": "uBelt", "bounce": "uBounce", "sun": "uSunI", "hs": "uHemS", "hg": "uHemG",
-	"night": "uNight", "gk": "uGk", "fogD": "uFogD", "autumn": "uAutumn", "winter": "uWinter", "flash": "uFlash"}
+	"night": "uNight", "gk": "uGk", "fogD": "uFogD", "autumn": "uAutumn", "winter": "uWinter", "spring": "uSpring", "flash": "uFlash"}
 ## The looks of the day. s, si: the sun's (or the moon's) light; u, g, hi: the light from the sky and the ground; ry: shafts; bo: what sunlit ground throws back; top, hor: the sky; f: how thick the air is;
 ## cl: the clouds; n: how much it is night; wh: the light on the water; gl, gk: the glow on the sun's side; be: the sky across from it.
 const KEYS := ["s", "si", "u", "g", "hi", "ry", "bo", "top", "hor", "fog", "f", "cl", "n", "wh", "gl", "gk", "be"]
@@ -34,7 +34,7 @@ static var season := "summer"    ## spring, summer, autumn, winter. In the game 
 static var own_season := ""      ## held at this one, for pictures and tests
 static var pace := 24.0 / 1500.0 ## hours a second: in the trial piece a day is twenty-five minutes; in the game Play has the clock
 static var under := false        ## he is under the ground (the cave has a light of its own)
-static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "autumn": 0.0, "winter": 0.0, "mistY": 0.5, "F": 0.0}
+static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "autumn": 0.0, "winter": 0.0, "spring": 0.0, "mistY": 0.5, "F": 0.0}
 static var time := 0.0
 static var _rows := []
 static var _young := true      ## not a moment has gone by since the game began
@@ -72,6 +72,7 @@ func start(_info: Dictionary) -> void:
 	pace = 24.0 / 1500.0
 	now.autumn = 0.0
 	now.winter = 0.0
+	now.spring = 0.0
 	_young = true
 	_rows = []
 	for r in DAY:
@@ -175,6 +176,7 @@ static func set_kind(k := "") -> void: Weather.set_kind(k)
 ## "spring", "summer", "autumn", "winter". The leaves turn over some seconds, or at once.
 static func set_season(s: String, at_once := false) -> void:
 	own_season = s
+	if season != s: Weather._spring = -1
 	season = s
 	if at_once: _turned()
 
@@ -182,7 +184,9 @@ static func set_season(s: String, at_once := false) -> void:
 static func _turned() -> void:
 	now.autumn = 1.0 if season == "autumn" else 0.0
 	now.winter = 1.0 if season == "winter" else 0.0
-	now.lie = 0.86 * now.winter
+	now.spring = 1.0 if season == "spring" else 0.0
+	now.lie = 0.86 * now.winter + 0.12 * now.spring
+	now.wet = maxf(now.wet, 0.42 * now.spring)
 	Ice.grown = now.winter
 
 ## Slept through: the next morning, and the weather is where it would be.
@@ -213,6 +217,7 @@ static func tick(dt: float, jump := false) -> void:
 		if dt > 0.0 and was < 6.1 and hour >= 6.1: day += 1
 	now.autumn = move_toward(now.autumn, 1.0 if season == "autumn" else 0.0, dt / 8.0)
 	now.winter = move_toward(now.winter, 1.0 if season == "winter" else 0.0, dt / 8.0)
+	now.spring = move_toward(now.spring, 1.0 if season == "spring" else 0.0, dt / 8.0)
 	var L := at(hour)
 	var s := sun_at(hour)
 	var m := moon_at(hour, day)
@@ -246,6 +251,7 @@ static func tick(dt: float, jump := false) -> void:
 	if under: Cave.shade(now)
 	it._shine(dt, jump)
 	Ice.tick(dt, jump)
+	if is_instance_valid(Small.spring): Small.spring.visible = now.spring > 0.0
 
 func _shine(dt: float, jump: bool) -> void:
 	for k in GLOBALS: _put(GLOBALS[k], now[k])

@@ -4,8 +4,8 @@ global uniform sampler2D uN : repeat_enable, filter_linear_mipmap_anisotropic;
 global uniform vec3 uSunD; global uniform vec3 uSunI; global uniform vec3 uSunC; global uniform vec3 uHemS; global uniform vec3 uHemG; global uniform vec3 uBounce;
 global uniform vec3 uSunP; global uniform vec3 uTop; global uniform vec3 uHor; global uniform vec3 uFogC; global uniform float uFogD; global uniform vec3 uGlow; global uniform vec3 uBelt; global uniform float uGk; global uniform float uNight;
 global uniform vec2 uCs; global uniform float uShade;
-/* the weather: uWx wet, snow lying, how hard the clouds' shadows are, rain; uMist how much and how high it lies; uFlash the lightning: which way (x, z) and how bright; uAutumn 0..1 */
-global uniform vec4 uWx; global uniform vec2 uMist; global uniform vec4 uFlash; global uniform float uAutumn;
+/* the weather: uWx wet, snow lying, how hard the clouds' shadows are, rain; uMist how much and how high it lies; uFlash the lightning: which way (x, z) and how bright; uAutumn, uWinter, uSpring 0..1 (none: summer) */
+global uniform vec4 uWx; global uniform vec2 uMist; global uniform vec4 uFlash; global uniform float uAutumn; global uniform float uWinter; global uniform float uSpring;
 float toon(float l){ return smoothstep(-.02,.1,l)*.62+smoothstep(.38,.54,l)*.38; }
 vec3 lin(vec3 c){ return mix(pow((c+.055)/1.055,vec3(2.4)),c/12.92,step(c,vec3(.04045))); }
 /* the air far off takes the sun's glow on his side of the sky and the blue across from it */
@@ -37,7 +37,8 @@ float weatherOn(inout vec3 c,vec3 p,vec3 n,float wet,float snow){ if(uWx.x+uWx.y
 /* the sky in the wet skin of what faces up */
 vec3 wetShine(vec3 view,vec3 vn,float up,float k){ float fw=pow(1.-clamp(dot(view,vn),0.,1.),3.); return uHor*(fw*fw*.30+.018)*smoothstep(.15,.9,up)*uWx.x*k; }
 /* the leaves turn, each tree to a colour of its own: yellow, ochre, rust. What is evergreen (pine, juniper, heather) has more blue in its green, and stays */
-vec3 turned(vec3 c,vec2 p){ if(uAutumn<.001) return c; float gr=smoothstep(.012,.05,c.g-max(c.r,c.b)*1.02)*smoothstep(3.9,4.5,c.g/max(c.b,.001)), t=fract(sin(dot(floor(p*.16),vec2(12.99,78.23)))*43758.5); vec3 a=mix(vec3(.62,.36,.06),mix(vec3(.55,.20,.05),vec3(.66,.46,.10),step(.66,t)),step(.33,t))*(c.g*2.6+.10); return mix(c,a,gr*uAutumn*.82); }
+/* in spring they are new and light, in winter what still hangs is withered */
+vec3 turned(vec3 c,vec2 p){ if(uAutumn+uWinter+uSpring<.001) return c; float gr=smoothstep(.012,.05,c.g-max(c.r,c.b)*1.02)*smoothstep(3.9,4.5,c.g/max(c.b,.001)), t=fract(sin(dot(floor(p*.16),vec2(12.99,78.23)))*43758.5); vec3 a=mix(vec3(.62,.36,.06),mix(vec3(.55,.20,.05),vec3(.66,.46,.10),step(.66,t)),step(.33,t))*(c.g*2.6+.10); c=mix(c,a,gr*uAutumn*.82); c=mix(c,mix(vec3(.40,.60,.085),vec3(.55,.66,.12),t)*(c.g*1.5+.40),gr*uSpring*.84); return mix(c,vec3(.36,.23,.14)*(c.g*1.6+.35),gr*uWinter*.80); }
 /* the light that is not the sun's: the sky over it, the ground under it, and the warmth the sunlit ground throws back up */
 vec3 roofed(vec3 l,float sk){ return l*mix(mix(vec3(.70,.575,.455),vec3(.62,.60,.62),uNight),vec3(1.),smoothstep(0.,.65,sk)); }
 /* the light of a fire or a torch: soft, warm, round the corners a little. where: 0 the lamp stands under a roof and lights only what is under one, .5 in the open, 1 it throws shadows, which see to that (src/lights.gd) */
