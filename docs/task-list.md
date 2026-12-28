@@ -109,7 +109,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [~] G1 Murray, AD and QA go through every model and every movement in the game at Robin's screen size
 - [ ] G2 The frame rate at 3440 by 1440 on the big island, in a village, in a storm
 - [x] G3 Doug, SD goes through every sound in play (`docs/state/sound.md`, "Heard in play"; no one has listened yet)
-- [x] G4 A code review of the whole: Terry, QA's in passing; Gord read the chain and the saves for dead ends (five faults, four mended, the fifth with Keith); Angus, GD the paths, the snapping,
+- [x] G4 A code review of the whole: Terry, QA's in passing; Gord read the chain and the saves for dead ends (five faults, all mended, the fifth by Keith); Angus, GD the paths, the snapping,
       the stance, the cave's life. Not read by a second pair of eyes: the shaders, the karve's looks
 
 ## H. Handed over

@@ -71,7 +71,7 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 
 - **The three light blows** (`TRACK.cut1` to `cut3`) are shaped for the eye behind him: each ends wide and out to a side (far left, far right, low right) and is held there a breath, shoulders and
   hips turned through, the weight on the front foot. They land when they did, at 0.12 s. The shield goes edge on to the eye meanwhile (`Strokes.CLEAR`), or it hid the blade. The other men strike with them too.
-- **What he carries over his shoulders** he holds by the legs: each hand is led to the leg of the beast that hangs nearest to it (`_by_the_legs`, from `Fight.carrying()`).
+- **What he carries over his shoulders** he holds by the shanks (`_by_the_legs`); where his hands are is said by the beast (`Borne.hands()`), see "The beast on his shoulders" below.
 - **The torch** burns in the hand that has it: the right by itself, the shield's hand beside a weapon, with the shield on his back (Robin, 2026-10-29). On guard with bare hands it is held out from
   his face, and the bash is a thrust of the torch (`Strokes.TRACK.brand`; `act()` puts it in place of the shoulder). Its light on a body has a soft ceiling and goes further round than on
   a wall (`light()` in `figure.gdshader`), or he would burn white on one side and be black on the other.
@@ -137,8 +137,25 @@ Beyond 42 m a beast goes by its movements alone. **`foe.gd` calls `Man` and `Paw
 `fig.die(from, force, going)` makes a `Fall` for men, wolf, deer, boar and bear that are seen and within 60 m: joints with weight, held together by the bones, that go on the way they ran and the way the blow
 threw them, meet the ground and the walls, roll, and come to rest, no two alike. What a man held falls out of his hands. The others (cow, sheep, goat, hen; far off; out of sight) die by the movement.
 
-- Whoever owns the figure calls `fig.fall.tick(dt)` until `fig.fall.asleep` (five seconds at most) and `fig.fall.end()` before the body is carried or laid on a table; `fig.fall.place()` is where it lies.
+- Whoever owns the figure calls `fig.fall.tick(dt)` until `fig.fall.asleep` (five seconds at most); one that is carried or laid on a table is ticked on by `foe.gd` (`Borne`); `fig.fall.place()` is where it lies.
 - `Fall.HOW` has the joints of each kind, `Fall.ROLL` how hard a beast rolls over on its side. The ground is `Land.height` (`Paws.stage` in the tests).
+
+A chest and haunches are held in shape by distances alone, and a hard crash could turn one inside out, left for right, and then it lay twisted: `right_way_out()` stops it.
+
+## The beast on his shoulders (`game/src/borne.gd`)
+
+A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (`Borne`, on its `Fall`), so there is no jump between the ground, his shoulders and the table.
+
+- **Taking it up** (track `heave`, 1.15 s): he steps in to it (1.3 m at most), takes it by the shanks, swings it up before him and over his head onto his nape.
+- **On him:** the back bent over his nape, belly to it, the forelegs' shanks in one fist and the hind legs' in the other; neck, head, hooves and tail hang. The back follows him with 0.88 of his going at once and the rest
+  with 0.66 (`FIRM`, `LOOSE`): that is all its lag and swing. The neck is stiff and slow (`STIFF`), the nose hangs and the crown is out from him (`_head_hangs`). Its head hangs on the side it lay (`side`). No leg goes through his head, and antlers keep off his thigh and the ground. `HOW` has the numbers of each kind.
+- **With a torch** (one he had lit, in either hand) it burns in his left, held out from him, and the right has all four shanks; the boar's legs are too short for that, so it has the pair on that side and the other two hang.
+  T puts it away and takes it out. When he sets the beast down it goes back to the hand it was in.
+- **What he wears:** the shield hangs low on his back (`shieldLow`), the quiver at his hip.
+- **Setting it down** (track `shed`): he throws it off behind him and `Fall` takes over. **On a table or an altar's slab** (`Fight.lay_on`, `Borne.board`, `Borne.slab`; track `lay`, 0.8 s) it goes back over his head and lies on its side
+  with legs and head over the edge, the legs on his side (`Fall.legs_out`); a hoof that hangs beside the boards is never lifted onto them (`_board`), or a dead leg would kick. E is heard meanwhile: "Butcher it" begins when his hands are free.
+- **Out of a save** it hangs or lies there at once (`Borne.take(b, true)`, `Borne.on_table`).
+- **A table is taken only by the beast that lies on it.** If he lays another on another table, the forgotten one is set down on the ground beside its own (`Fight.lay`).
 
 ## What it costs (2026-12-28, milliseconds a frame, other work going on beside it)
 
@@ -148,6 +165,7 @@ threw them, meet the ground and the walls, roll, and come to rest, no two alike.
 | twelve men far off; out of sight | 0.4; 0.25 |
 | twelve beasts near him | 0.8 to 0.9 |
 | one body falling | 0.12, at most 0.26 |
+| the beast on his shoulders | 0.34, at most 0.58 |
 | the hero, all of him | 0.14 to 0.21, at most 0.42 |
 
 ## The tests that look at it
@@ -160,12 +178,14 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
+| `haul` (`W=1200 H=900`; `kinds=deer,boar,wolf`) | the beast on his shoulders: `stand`, `jog`, `gear`, `run` (with the Old Man's rune), `stop`, `slope`, `wade`, `take`, `down`, `table`, `altar`, `torch`, `cave`, `cost` |
 | `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye: `spruce`, `chop`, `first` (the first blow), `back` (a wall behind him), `up`, `cost`; in a talk (a villager's name, or `inside`) |
 
 A cost is only worth something if the figures are seen: the tests set the eye anew before each frame and tell how many it saw.
 
 ## Not good yet
 
+- On a table the deer's lower hind leg may cut a little through the edge of the boards: only joints meet the boards, not what is between them. With a torch the boar's forelegs hang free.
 - Men always end on belly or back, never on the side; about one boar in seven ends on its belly. The head of a beast on its side is held a little over the ground. Bodies do not lie on each other.
 - Cow, sheep, goat and hen die by the movement only.
 - Hogni's cloak in the cave stands out behind him: `Cave._dead_man` poses him once and never calls `Hang`. A skirt or an elbow may still show a corner through a cloak for a moment in a sharp turn (6 cm at the most, measured).

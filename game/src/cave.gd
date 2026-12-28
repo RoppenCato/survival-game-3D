@@ -441,7 +441,7 @@ func _bent_oak() -> void:
 func _dead_man() -> void:
 	var q: Dictionary = _plain.hogni
 	man = Fig.person({"wear": ["head_m2", "head_m2_hair", "tunicB", "tunicB_trim", "trousers", "boots", "arms", "cloak", "cloak_trim"],
-		"tint": {"head_m2": Color("8f8a7c"), "arms": Color("89847a"), "head_m2_hair": Color("8c857a"), "tunicB": Color("6a6152"), "cloak": Color("57504a"), "trousers": Color("5f584c")}})
+		"tint": {"head_m2": Color(0.70, 0.86, 0.92), "arms": Color(0.68, 0.83, 0.88), "head_m2_hair": Color(0.62, 0.74, 0.86), "tunicB": Color("6a6152"), "cloak": Color("57504a"), "trousers": Color("5f584c")}})
 	room.add_child(man)
 	man.position = Vector3(q.x, q.y - 0.42, q.z)
 	man.rotation.y = q.yaw
@@ -451,6 +451,7 @@ func _dead_man() -> void:
 	man.write()
 	var head := man.sk.find_bone("Head")
 	if head >= 0: man.sk.set_bone_pose_rotation(head, man.sk.get_bone_pose_rotation(head) * Quaternion(Vector3.RIGHT, 0.5))
+	_lay_cloak(man.sk)
 	if Play.S.c1.get("adze"): return
 	var s := sin(float(q.yaw))
 	var c := cos(float(q.yaw))
@@ -458,6 +459,19 @@ func _dead_man() -> void:
 	if adze:
 		adze.position.y += 0.05
 		adze.rotation.z = 1.5
+
+## His cloak does not swing any more: down over his bent back, and the hem out on the ground behind him.
+static func _lay_cloak(sk: Skeleton3D) -> void:
+	for side: String in ["L", "M", "C", "R"]:
+		for i in 3:
+			var b := sk.find_bone("cape%s%d" % [side, i + 1])
+			if b < 0: break
+			var next := sk.find_bone("cape%s%d" % [side, i + 2]) if i < 2 else -1
+			var along: Vector3 = sk.get_bone_rest(next).origin if next >= 0 else sk.get_bone_rest(b).origin
+			var now := sk.get_bone_global_pose(b).basis.get_rotation_quaternion()
+			var lies: Vector3 = [Vector3(0, -1.0, -0.30), Vector3(0, -1.0, -0.42), Vector3(0, -0.34, -1.0)][i].normalized()
+			var over := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.get_rotation_quaternion()
+			sk.set_bone_pose_rotation(b, (over.inverse() * Quaternion((now * along).normalized(), lies) * now).normalized())
 
 func _mushrooms() -> void:
 	var gone: Dictionary = Play.S.c1.get("shr", {})

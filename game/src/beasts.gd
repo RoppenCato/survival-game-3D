@@ -83,6 +83,7 @@ static func set_down(b: Foe, x: float, z: float) -> void:
 	b.held = false
 	b.gone = 0.0
 	b.p = Vector3(x, Frost.bed(x, z), z)
+	Borne.off(b, x, z)
 
 ## Its time as a body is over: another of its kind comes up somewhere it lives.
 static func bury(b: Foe) -> void:

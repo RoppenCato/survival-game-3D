@@ -790,32 +790,19 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
 	B.one_hand = not in_hand.has("arm")
-	if heavy and not F: _by_the_legs()
+	if (heavy or one.has("grab")) and not F: _by_the_legs()
 	B.reach_r = reach.R if reach.R != null else {}
 	B.reach_l = reach.L if reach.L != null else {}
 	if not (F or swim or down or rung):
 		B.earth = _under
 		if not (aloft or hopping or tilt > 0.05): B.floor_at = _under
 
-## A beast over his shoulders is held by a foreleg and a hind leg: each hand takes the one that hangs nearest to it (as it lay the frame before, which hangs on the same shoulders).
+## A beast over his shoulders is held by its shanks (src/borne.gd says where they are).
 func _by_the_legs() -> void:
-	var b: Variant = Fight.carrying()
-	if b == null or b.fig == null or not b.fig.S.at.has("fL_lo"): return
-	var R := Basis(Vector3.UP, -(b.rotation.y - PI / 2.0))
-	for s: String in ["R", "L"]:
-		var x := -0.36 if s == "R" else 0.36
-		var best := {}
-		var m := 1e9
-		for l: String in ["fL", "fR", "hL", "hR"]:
-			var a: Vector3 = R * (b.fig.bone(l + "_lo").origin - b.p)
-			var e: Vector3 = R * (b.fig.bone(l + "_ft").origin - b.p)
-			var p_ := a.lerp(e, 0.7)
-			var far := p_.distance_to(Vector3(x, 1.36, 0.24))
-			if far < m:
-				m = far
-				var way := (e - a).normalized()
-				best = {"p": p_, "y": way if way.y > 0.0 else -way, "k": 16.0, "e": Vector3(signf(x) * 0.6, -0.9, 0.1)}
-		reach[s] = best
+	var b: Variant = one.grab if one.has("grab") else Fight.carrying()
+	if not is_instance_valid(b) or b.fig == null: return
+	if b.fig.fall and b.fig.fall.on_him: reach.merge(b.fig.fall.on_him.hands(), true)
+	elif not b.held: reach.merge(Borne.grab(b, self), true)
 
 func _free_pose(v_: PackedVector4Array, k: float, kin: float) -> Body.Pose:
 	var P := _shown

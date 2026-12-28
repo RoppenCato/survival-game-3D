@@ -354,6 +354,7 @@ static func _lay_wolf(b: Variant) -> void:
 	_wolf = b
 	var a = altar()
 	Beasts.lay(b, Vector3(a.x - 0.35, a.y + 1.02, a.z), 1.57)
+	Fight.lay_on(b, Borne.slab(a))
 
 static func _offer() -> void:
 	var b = Fight.hand_over()

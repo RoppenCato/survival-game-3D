@@ -657,7 +657,9 @@ func _apart() -> void:
 func _show(dt: float) -> void:
 	_drawn = Hero.toward(_drawn, p.y, 16.0, dt)
 	if held:
-		if fig and fig.fall: fig.fall.end()
+		if fig and fig.fall:
+			if fig.fall.on_him or fig.fall.on: fig.fall.tick(dt)      # over his shoulders, or on a table (src/borne.gd)
+			else: fig.fall.end()
 		return
 	if fig and fig.fall: p = Vector3(fig.fall.place().x, Frost.bed(fig.fall.place().x, fig.fall.place().z), fig.fall.place().z)
 	var far := 110.0 if K.has("tame") else 170.0
