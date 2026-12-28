@@ -6,7 +6,8 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
 
 - **`game/sounds/old/`** is what the browser version played (its recorded sounds and its day's and night's music byte for byte; what it made
   in code, wind, birds, crickets, waves, footsteps, made into files with the same numbers), and for places it had no music for, the 2D
-  studio's pieces that Robin liked. Made by `python studios/sound/tools/old_set.py`.
+  studio's pieces that Robin liked. Made by `python studios/sound/tools/old_set.py`
+  out of `build/browser3d` (`sh tools/export/browser.sh` lays it there) and the 2D studio's songs; it takes the old set's place only when all of it is made.
 - **`game/sounds/new/`** is the studio's. The new is what plays. What the new set lacks is played from the old, and the other way round.
 - Each set has an `index.json`: `sounds` (name: `g` how loud, `f` its takes, `bus`, `loop`, `spread` of pitch, `far` how far it carries) and
   `music` (place: file, title, loudness). `name@b` is a second candidate for `name`, `as` the word for it in the menu. A song with `rest` (least and most seconds) is a
