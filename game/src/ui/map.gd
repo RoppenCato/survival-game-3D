@@ -27,6 +27,7 @@ var _marks: Array[Button] = []
 var _rose: Button
 var _fade := 1.0
 var _first := true
+var _under := false                  ## it is the cave's map, not the islands'
 
 func build() -> void:
 	dim = 0.45
@@ -66,8 +67,12 @@ func _lay_out() -> void:
 func enter(_id: Variant) -> void:
 	_lay_out()
 	mid = UiChart.here()
-	if _first: zoom = 3.4
+	if _first or _under != Cave.inside(): zoom = 0.0 if Cave.inside() else 3.4
 	_first = false
+	_under = Cave.inside()
+	if zoom == 0.0: zoom = _least()
+	_rose.visible = not _under
+	for b in _marks: b.visible = not _under
 	_want = zoom
 	_to = null
 	_drag = false
@@ -79,7 +84,9 @@ func leave() -> void:
 	UiChart.looked()
 	paper.set_both("fade", 1.0)
 
-func _least() -> float: return minf(paper.size.x / (REACH.x * 2.0), paper.size.y / (REACH.y * 2.0))
+func _least() -> float:
+	if _under: return minf(paper.size.x / (UiChart.cave_size().x + 30.0), (paper.size.y - 110.0) / (UiChart.cave_size().y + 12.0))
+	return minf(paper.size.x / (REACH.x * 2.0), paper.size.y / (REACH.y * 2.0))
 
 func step(dt: float) -> void:
 	if _fade < 1.0 and _in >= 1.0:
@@ -95,8 +102,13 @@ func step(dt: float) -> void:
 
 func _aim() -> void:
 	var half := paper.size / 2.0 / zoom
-	mid.x = clampf(mid.x, HEART.x - maxf(0.0, REACH.x - half.x), HEART.x + maxf(0.0, REACH.x - half.x))
-	mid.y = clampf(mid.y, HEART.y - maxf(0.0, REACH.y - half.y), HEART.y + maxf(0.0, REACH.y - half.y))
+	var heart := HEART
+	var reach := REACH
+	if _under:
+		heart = UiChart.cave_corner() + UiChart.cave_size() / 2.0 - Vector2(0, 92.0 / zoom)      # clear of the name over it
+		reach = UiChart.cave_size() / 2.0 + half * 0.5
+	mid.x = clampf(mid.x, heart.x - maxf(0.0, reach.x - half.x), heart.x + maxf(0.0, reach.x - half.x))
+	mid.y = clampf(mid.y, heart.y - maxf(0.0, reach.y - half.y), heart.y + maxf(0.0, reach.y - half.y))
 	paper.aim(mid, zoom)
 	_over.queue_redraw()
 	_heads.queue_redraw()
@@ -111,7 +123,7 @@ func _on_paper(e: InputEvent) -> void:
 			_hold_at = e.position
 			_hold = paper.world(e.position)
 			_to = null
-			_want = clampf(_want * (1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.22), _least(), NEAREST)
+			_want = clampf(_want * (1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.22), _least(), NEAREST * (3.0 if _under else 1.0))
 		elif e.button_index == MOUSE_BUTTON_RIGHT: _pin(e.position)
 	elif e is InputEventMouseMotion:
 		if _drag:
@@ -121,6 +133,7 @@ func _on_paper(e: InputEvent) -> void:
 			_hold = paper.world(e.position)
 
 func _pin(at: Vector2) -> void:
+	if _under: return
 	for q in Play.S.pins:
 		if paper.spot(Vector2(q.x, q.z)).distance_to(at) < 20.0:
 			Play.S.pins.erase(q)
@@ -146,11 +159,12 @@ func _paint_heads(c: Control) -> void:
 		c.draw_set_transform(q[0], q[1])
 		UiLook.lay(c, "iron", Rect2(-15, -15, 60, 60))
 	c.draw_set_transform(Vector2.ZERO)
-	UiLook.put(c, "rose", _rose.position + _rose.size / 2.0, 1.0, 0.0, Color(1, 1, 1, 1.0 if _rose.is_hovered() else 0.88))
-	for q in _marks: UiLook.put(c, "mark_" + q.get_meta("m"), q.position + q.size / 2.0, 0.92)
+	if not _under: UiLook.put(c, "rose", _rose.position + _rose.size / 2.0, 1.0, 0.0, Color(1, 1, 1, 1.0 if _rose.is_hovered() else 0.88))
+	for q in [] if _under else _marks: UiLook.put(c, "mark_" + q.get_meta("m"), q.position + q.size / 2.0, 0.92)
 	# the island he looks at, and the season
 	var name_ := ""
-	var isle = UiChart.isle_at(mid.x, mid.y)
+	var isle = null if _under else UiChart.isle_at(mid.x, mid.y)
+	if _under: name_ = "Under the mountain"
 	if zoom > 1.1 and isle and UiChart.seen(isle.x, isle.z): name_ = isle.name
 	if name_ == "": name_ = "Skargard"
 	name_ = name_.to_upper()
@@ -164,7 +178,8 @@ func _paint_heads(c: Control) -> void:
 	UiLook.write(c, "%s, day %d" % [season, int(Play.S.day.n)], Vector2(m, b.position.y + 71.0), 19, UiLook.SOFT, UiLook.italic, 0.5)
 
 func _paint_over(c: Control) -> void:
-	UiSigns.draw(c, paper, UiSigns.living(), zoom)
+	if _under: UiLook.put(c, "sign_cave", paper.spot(UiChart.way_out()), 1.2)
+	else: UiSigns.draw(c, paper, UiSigns.living(), zoom)
 	var h := UiChart.here()
 	var at := paper.spot(h)
 	var way := UiChart.heading()

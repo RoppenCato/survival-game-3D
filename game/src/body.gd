@@ -550,7 +550,7 @@ func tick(dt: float) -> void:
 		o.wlift = maxf(0.0, o.wlift)
 		o.wx = Fp.x + p.x * cs + p.z * sn
 		o.wz = Fp.z + p.z * cs - p.x * sn
-		if look_round and planted > 0.5:
+		if look_round and planted > 0.5 and not o.away and o.t < 0.0 and Vector2(o.wx - o.x, o.wz - o.z).length() < 0.22:   # further: somebody has pushed him, and he steps after
 			o.wx = o.x
 			o.wz = o.z
 			o.wyaw = o.yaw

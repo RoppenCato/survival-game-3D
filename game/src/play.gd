@@ -38,7 +38,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": ""}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": []}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -94,8 +94,8 @@ static func max_st() -> float: return 100.0 + _buffs("st")
 static func hand_kind_of(it: Variant) -> String:
 	return ITEM[it].get("hand", "") if it else ""
 
-## Put in the bag; gives back how many there was no room for.
-static func give(it: String, n := 1, quiet := false) -> int:
+## Put in the bag, as much as there is room for; gives back how many there was not.
+static func stow(it: String, n: int) -> int:
 	var I: Dictionary = ITEM[it]
 	var left := n
 	if it == "arrow":
@@ -118,11 +118,18 @@ static func give(it: String, n := 1, quiet := false) -> int:
 				var k := mini(left, int(I.max))
 				S.slots[i] = {"it": it, "n": k}
 				left -= k
+	return left
+
+## Given to him. What the bag has no room for lies at his feet (src/lying.gd): nothing he has won is lost.
+static func give(it: String, n := 1, quiet := false) -> int:
+	var left := stow(it, n)
 	var got := n - left
 	var news: bool = got > 0 and not S.held.has(it)
 	if got > 0: S.held[it] = S.held.get(it, 0) + got
 	if not quiet and got: UI.toast(it, got)
-	if left: UI.note("The bag is full")
+	if left and not quiet:
+		Lying.add(it, left)
+		UI.note("The bag is full: the rest lies at your feet")
 	if news: UI.fresh()
 	if got: Quests.look()
 	UI.dirty()
@@ -288,8 +295,10 @@ static func swap(a: int, b: int) -> void:
 	wear()
 	UI.dirty()
 
+## Thrown down: it lies at his feet.
 static func drop(i: int) -> void:
 	if S.slots[i] == null: return
+	Lying.add(S.slots[i].it, int(S.slots[i].n))
 	S.slots[i] = null
 	_hand_right()
 	wear()
@@ -659,6 +668,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	Lying.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
 	var litter = Gather.by_hand(h)
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
