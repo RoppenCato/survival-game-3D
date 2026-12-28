@@ -7,8 +7,14 @@ func play() -> void:
 	Play.chapter_one()
 	await step(5)
 	await idle(8.0)      # he gets to his feet
+	var kit: Array = Play.S.slots.duplicate(true)
 	for p in parts:
 		say("== " + p)
+		# between the parts he has been home and emptied his bag: only what he set out with, and whole
+		Play.S.slots = kit.duplicate(true)
+		Play.S.hand = 0
+		Play.S.hp = Play.max_hp()
+		Play.wear()
 		await call("_" + p)
 
 func _hour(t: float) -> void:
@@ -160,7 +166,7 @@ func _blot() -> void:
 		tap(KEY_E)
 		await step(8)
 	await pic("laid", {"dist": 5.0, "pitch": 0.25})
-	if not want(await use("Wait for dusk"), "he waits for dusk"): return
+	if not want(await use("Wait for dusk"), "he waits for dusk: %s, blot %s, hour %.1f" % [label(), Play.S.c1.get("blot"), Play.S.day.t]): return
 	await until(func(): return Ch1.riting(), 5.0)
 	for i in 44:
 		if not Ch1.riting(): break
