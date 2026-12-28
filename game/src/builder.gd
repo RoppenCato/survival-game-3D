@@ -68,7 +68,6 @@ static func start(_into: Node = null) -> void:
 	if Play.keep and FileAccess.file_exists(BELT_FILE):
 		var b: Variant = JSON.parse_string(FileAccess.get_file_as_string(BELT_FILE))
 		if b is Array and b.size() == 6 and b.all(func(q): return Build.KIND.has(q) or is_brush(q)): belt = b
-	Build.on_fell(_fell)
 
 # ---------------------------------------------------------------- what he can build
 
@@ -260,7 +259,9 @@ static func _judge() -> void:
 	why = ""
 	var g := as_dict(ghost)
 	if Play.only(g): why = "That is for Arnor's house"
-	else: why = Ch1.refuse(g) if Ch1.refuse(g) else ""
+	else:
+		var no: Variant = Ch1.refuse(g)
+		why = no if no else ""
 	if why == "" and ghost.h <= 0.0:
 		if ghost.taken: why = "Something stands there already"
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
@@ -406,7 +407,7 @@ static func _puff(p: Build.Piece, kind: String, n: int) -> void:
 		if q.y <= low + 0.1: Bits.burst(kind, p.X * q + Vector3(0, 0.06, 0), n, 0.5)
 
 ## What nothing held has come down: it knocks where it strikes, breaks, and what it was made of comes to him.
-static func _fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
+static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 	if not end:
 		knock(p.k, minf(1.1, v / 6.0), true)
 		if first: Snd.say("thud", minf(0.9, v / 8.0), 0.85)

@@ -585,7 +585,7 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	if K.thing != "":
 		g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, at.y + 0.3))
 		if not free and a == null: _against_wall(K, g, at, him)
-		if Build.settles.has(K.k): Build.settles[K.k].call(g)
+		if K.k == "slip": Ship.settle(g)
 	elif K.y > 0.0:
 		if at.ground:
 			var top := -1e9

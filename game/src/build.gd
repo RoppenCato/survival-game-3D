@@ -98,8 +98,6 @@ static var parts: Array[Piece] = []      ## what stands,
 static var pieces: Array = []            ## and the same in the same order as the others know it: {id, k, x, y, z, a, open, h}
 static var _by_id := {}
 static var slabs: Array = []             ## the rungs of the villages' ladders among what others have laid to walk on (Things.add_slab): the hero climbs them
-static var settles := {}                 ## a thing that finds its own way to lie: kind -> func(ghost)
-static var changed: Array[Callable] = [] ## what follows when what lies on the ground changes: one a frame
 static var version := 0                  ## goes up when anything is laid or taken
 static var frame: Array[Dictionary] = [] ## the places on Arnor's bare rafters: k, x, y, z, a, i, s, by (the piece there)
 
@@ -109,10 +107,8 @@ static var _uid := 1
 static var _pops: Array[Piece] = []
 static var _swings: Array[Piece] = []
 static var _falls: Array[Dictionary] = []
-static var _fell := Callable()
-static var _ground_key := ""
 static var _ground_new := false
-static var _todo: Array[Callable] = []
+static var _cover_next := false
 static var _warm: Array[String] = []
 static var _mat: Material
 
@@ -454,7 +450,9 @@ static func _put(p: Piece) -> void:
 	Snap.add(p)
 	_solid(p)
 	_draw(p)
-	if p.k in ON_GROUND: _ground_new = true
+	if p.k in ON_GROUND:
+		_ground_new = true
+		_bare.append(p.at)
 	if p.K.thing == "": _spread(p)
 
 static func _drop(p: Piece) -> void:
@@ -470,7 +468,9 @@ static func _drop(p: Piece) -> void:
 	for q in p.t: q.t.erase(p)
 	_unsolid(p)
 	_undraw(p)
-	if p.k in ON_GROUND: _ground_new = true
+	if p.k in ON_GROUND:
+		_ground_new = true
+		_bare.append(p.at)
 
 ## Takes a piece away; what hung on it alone comes down.
 static func take(q: Variant) -> void:
@@ -762,8 +762,8 @@ static func start(main: Node3D = null) -> void:
 	_swings = []
 	_falls = []
 	_burning = []
-	_todo = []
-	_ground_key = ""
+	_cover_next = false
+	_bare = []
 	slabs = Data.home().slabs.filter(func(q): return q.has("rung"))
 	Snap.clear()
 	_make_frame()
@@ -779,7 +779,6 @@ static func start(main: Node3D = null) -> void:
 	for k in LIST:
 		for v in KIND[k].vars: _warm.append("piece.%s.%d" % [k, v])
 	_warm.append("piece.leaf.0")
-	on_change([func(): Land.trim(pieces, covers), func(): if Things.it: Things.cover(pieces)])
 
 func _exit_tree() -> void:
 	for p in parts: _undraw(p)
@@ -788,25 +787,40 @@ func _exit_tree() -> void:
 	_falls = []
 	if it == self: it = null
 
-static func on_change(f: Array[Callable]) -> void:
-	changed = f
-
-## f(piece, how fast, its first knock, it is over): what a falling piece does as it strikes and breaks.
-static func on_fell(f: Callable) -> void:
-	_fell = f
-
 ## The grass off what lies on the ground now, though no piece was laid (a wall of Arnor's mended).
 static func touch_ground() -> void:
-	_ground_key = ""
 	_ground_new = true
 
+## No grass under what he has laid, and grass again where it is gone: only the ground round what has changed is looked at (Land.trim does it for the whole island: a third of
+## a second among six hundred pieces).
+static var _bare: Array[Vector3] = []
+static func _trim() -> void:
+	var some := {}
+	for at in _bare:
+		var l: Variant = Land.land_at(at.x, at.z)
+		if l == null: continue
+		some[l] = true
+		for j in range(maxi(0, floori((at.z - 1.7 - l.z0) * l.res)), mini(l.ah, ceili((at.z + 1.7 - l.z0) * l.res))):
+			for i in range(maxi(0, floori((at.x - 1.7 - l.x0) * l.res)), mini(l.aw, ceili((at.x + 1.7 - l.x0) * l.res))):
+				var k: int = (j * l.aw + i) * 4 + 1
+				if covers((i + 0.5) / l.res + l.x0, (j + 0.5) / l.res + l.z0):
+					l.shade[k] = 255
+					l.bare[k] = true
+				elif l.bare.has(k):
+					l.shade[k] = l.shade_own[k]
+					l.bare.erase(k)
+	_bare = []
+	for l in some: l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
+
 static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
-	if _ground_new and _todo.is_empty():
+	# what follows when the ground is laid with something, a piece of it each frame
+	if _cover_next:
+		_cover_next = false
+		if Things.it: Things.cover(pieces)
+	elif _ground_new:
 		_ground_new = false
-		_todo = changed.duplicate()
-	elif not _todo.is_empty():
-		var f: Callable = _todo.pop_front()
-		if f.is_valid(): f.call()
+		_cover_next = true
+		_trim()
 	for i in range(_pops.size() - 1, -1, -1):
 		var p := _pops[i]
 		p.pop += dt
@@ -857,9 +871,8 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 		X.origin.y = g + reach
 		var hard: float = -f.v.y
 		if hard > 1.0:
-			if _fell.is_valid():
-				p.at = X.origin - Vector3(0, reach, 0)
-				_fell.call(p, hard, f.struck == 0, false)
+			p.at = X.origin - Vector3(0, reach, 0)
+			Builder.fell(p, hard, f.struck == 0, false)
 			f.struck += 1
 			f.v.y = hard * 0.24
 			# it lies down flat rather than on its edge
@@ -874,7 +887,7 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 	RenderingServer.instance_set_transform(f.rid, Transform3D(X.basis, X * f.off))
 	if f.hit > 0.75 or f.t > 6.0:
 		p.at = X.origin
-		if _fell.is_valid(): _fell.call(p, 0.0, false, true)
+		Builder.fell(p, 0.0, false, true)
 		RenderingServer.free_rid(f.rid)
 		return true
 	return false
