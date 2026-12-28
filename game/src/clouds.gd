@@ -322,6 +322,7 @@ func _tick(dt: float, s: Dictionary) -> void:
 				var want: float = s.scud * closed_at((q.x * WD.x + q.z * WD.y) * k + 0.6, (-q.x * WD.y + q.z * WD.x) * k) * (1.0 - Sky3.ss(0.75, 0.9, e)) * (1.0 - Sky3.ss(560.0, 690.0, maxf(absf(q.x), absf(q.z))))
 				q.g = want if jump else lerpf(q.g, want, minf(1.0, dt * 0.5))
 				_lay(out, q, q.x, 125.0, q.z, 330.0 * q.sz, 46.0 * q.sz, SCUDS[int(q.c * 4.0)] if q.c < 0.5 else SMALL[int((q.c - 0.5) * 8.0)], q.g * 0.93, 1.5, 0.04, 0.0)
+	_in_water(out)
 	out.sort_custom(func(p, r): return p[0] > r[0])   # the farthest first
 	var buf := PackedFloat32Array()
 	for v: PackedFloat32Array in out: buf.append_array(v.slice(1))
@@ -332,5 +333,26 @@ func _tick(dt: float, s: Dictionary) -> void:
 static func _round(x: float, w: float) -> float: return x - 2.0 * w if x > w else x
 
 ## One card: its place, how whole it is (g), half its breadth, its height, which shape, which way round; then dark: how much of a storm's side he sees, haze, how much light gets at it, and its own number.
+## The sixteen that show most in the water: low over the sea, or great.
+func _in_water(out: Array) -> void:
+	var l := []
+	for v: PackedFloat32Array in out:
+		if v[9] > 1.0: continue
+		var r := maxf(1.0, Vector2(v[1], v[3]).length())
+		var e := v[2] / r
+		if e < 1.6: l.append([v[4] * v[5] * v[6] / (r * r) / (0.25 + e), v, r])
+	l.sort_custom(func(p, q): return p[0] > q[0])
+	var d: Array[Vector4] = []
+	var g: Array[Vector4] = []
+	for i in mini(16, l.size()):
+		var v: PackedFloat32Array = l[i][1]
+		var r: float = l[i][2]
+		d.append(Vector4(v[1] / r, v[3] / r, v[2] / r, maxf(0.02, v[6] / r)))
+		g.append(Vector4(clampf(v[5] / r, 0.02, 1.5), v[4] * (1.0 - 0.6 * v[10]), v[11], 0.0))
+	if d:
+		give("uCd", d)
+		give("uCe", g)
+	give("uCn", d.size())
+
 static func _lay(out: Array, q: Card, x: float, y: float, z: float, w: float, h: float, cell: int, g: float, dark: float, haze: float, lit: float) -> void:
 	if g > 0.01: out.append(PackedFloat32Array([x * x + y * y + z * z, x, y, z, g, w / 2.0, h, cell, q.fl, dark, haze, lit, q.sd]))

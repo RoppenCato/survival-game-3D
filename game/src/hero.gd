@@ -212,6 +212,7 @@ func grasp(s: String, k: String) -> void:
 func act(name_: String, o := {}) -> Dictionary:
 	one = {"name": name_, "from": 0.0, "to": 1.0, "dur": 0.6, "hit": 0.5, "t": 0.0, "k": 22.0}
 	one.merge(o, true)
+	if one.get("track") is String: one.track = Strokes.TRACK[one.track]
 	if one.get("root") and not one.get("track") and TRACK_OF.has(name_):
 		one.track = Strokes.TRACK[TRACK_OF[name_]]
 		one.from = 0.0
