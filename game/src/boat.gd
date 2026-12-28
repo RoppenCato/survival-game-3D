@@ -198,7 +198,7 @@ static func leave() -> void:
 	S.boat = {"x": b.x, "z": b.z, "yaw": b.yaw}
 	it._shipped()
 	Hull.grasp(false)
-	Hull.over(func(): return Vector3(q[0], maxf(Land.height(q[0], q[1]), Build.deck(q[0], q[1], 1.6)), q[1]), atan2(q[0] - b.x, q[1] - b.z), _landed, 0.4)
+	Hull.over(func(): return Vector3(q[0], Hull.ground(q), q[1]), atan2(q[0] - b.x, q[1] - b.z), _landed, 0.4)
 
 static func _landed() -> void:
 	b.lie(true)
@@ -232,6 +232,7 @@ func _tick(dt: float) -> void:
 	var h = Main.it.hero
 	var mine: bool = Play.S.aboard == 1 or Play.S.aboard == 2
 	var far := Vector2(h.p.x - b.x, h.p.z - b.z).length()
+	if not mine and b.adrift(dt): Play.S.boat = {"x": b.x, "z": b.z, "yaw": b.yaw}
 	body.visible = mine or far < 400.0
 	if not mine and far > 120.0: return
 	var rows: bool = mine and not Hull.leaping()
@@ -254,6 +255,10 @@ func _row(dt: float) -> void:
 	var I: Hands = Main.it.hands
 	var ahead := 1.0 if Play.S.aboard == 2 else (1.0 if I.k.w or I.auto else 0.0) - (1.0 if I.k.s else 0.0)
 	var side := 0.0 if Play.S.aboard == 2 else (1.0 if I.k.a else 0.0) - (1.0 if I.k.d else 0.0)
+	if b.iced():
+		ahead = 0.0
+		side = 0.0
+		_push = 0.0
 	var on := ahead != 0.0 or side != 0.0
 	var was_up := Hull.up
 	if b.standing(on):

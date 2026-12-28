@@ -797,7 +797,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 			_arrow_in(a, m.b, u)
 			return true
 	var sea := Sea.level(a.p.x, a.p.z) if a.p.y < 1.0 else -9.0
-	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1:
+	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1 and Ice.at(a.p.x, a.p.z) <= 0.0:
 		Bits.splash(a.p.x, a.p.z, 0.35)
 		Snd.at("splash", a.p, 0.4)
 		return true
@@ -823,7 +823,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 	return false
 
 static func _stops(q: Vector3) -> String:
-	if q.y < Land.height(q.x, q.z): return "ground"
+	if q.y < Frost.bed(q.x, q.z): return "ground"
 	for w: Array in Things.near(q.x, q.z):
 		if Vector2(w[0] - q.x, w[1] - q.z).length() < w[2] * 0.8 and q.y < w[3] and q.y > w[4]: return "wood"
 	for w: Array in Beasts.walls_near(q.x, q.z):
@@ -1256,6 +1256,7 @@ static func group(list: Array) -> Node3D:
 
 ## Everything that hunts him lets him be; all: and is whole again, where it lives.
 static func calm(all := false) -> void:
+	if all: _next_cut = []       # he fell in the middle of cutting it up: it is not gone on with from his bed
 	for b: Foe in Beasts.list:
 		if not b.alive: continue
 		b.st = "graze"

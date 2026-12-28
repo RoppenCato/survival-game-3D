@@ -68,6 +68,7 @@ static func _kind() -> Hull.Kind:
 	k.ends = [3.6, 1.8, 0.0, -1.8, -3.4]
 	k.broad = 1.1
 	k.half = Vector2(4.15, 1.05)
+	k.out = 15.5
 	return k
 
 static func start(_scene = null) -> void:
@@ -168,21 +169,27 @@ func _done(p: Dictionary) -> void:
 	Bits.burst("dust", Vector3(p.x, p.y + 0.4, p.z), 30, 5.0)
 	Snd.say("fall", 0.4, 1.3)
 	Play.did("ship:%d" % stage())
-	if stage() == 3: UI.fade(_launch, 0.7)
+	if stage() == 3:
+		_berth()        # her place is saved with her: the game may be left while the picture is dark
+		UI.fade(_launch, 0.7)
 	else: UI.note(["", "The keel is laid", "The strakes are up"][stage()])
 	_show()
 	Play.save()
 
-func _launch() -> void:
+## Where she comes to lie: in the closest water that is deep enough, out from her slip.
+static func _berth() -> void:
 	var p = _slip()
+	if p == null: p = Boat.place()
 	var o := _down(p.x, p.z)
 	var w = _water(p.x, p.z, o)
 	if w == null: w = Vector2(p.x, p.z) + o * 22.0
 	_st().merge({"x": w.x, "z": w.y, "yaw": atan2(o.x, o.y)}, true)
+
+func _launch() -> void:
 	_afloat()
 	Snd.say("shove", 1.8)
 	Snd.say("splash", 1.4)
-	UI.card("The karve", "She floats. The west wind is waiting.")
+	UI.card("The karve", "The ice holds her. In spring she floats." if Frost.holds(b.x, b.z) else "She floats. The west wind is waiting.")
 	Play.save()
 
 ## What stands on the slip.
@@ -206,6 +213,7 @@ func _show() -> void:
 
 func _afloat() -> void:
 	var s := _st()
+	if not s.has("x"): _berth()
 	if body: body.queue_free()
 	if b: b.lie(false)
 	b = Karve.new(_kind(), s.x, s.z, s.yaw)
@@ -435,7 +443,7 @@ static func leave() -> void:
 	Hull.up = false
 	_st().merge({"x": b.x, "z": b.z, "yaw": b.yaw}, true)
 	if it._wants: Main.it.view.want = it._wants
-	var land := func() -> Vector3: return Vector3(to[0], maxf(Land.height(to[0], to[1]), Build.deck(to[0], to[1], 1.6)), to[1])
+	var land := func() -> Vector3: return Vector3(to[0], Hull.ground(to), to[1])
 	var q: Vector3 = b.at().affine_inverse() * land.call()
 	var side := _side(q)
 	Hull.grasp(false)
@@ -460,6 +468,9 @@ static func trim(d: int) -> void:
 func _sail(dt: float) -> void:
 	var I: Hands = Main.it.hands
 	var side := (1.0 if I.k.a else 0.0) - (1.0 if I.k.d else 0.0)
+	if b.iced() and b.sail:        # no wind moves her out of the ice
+		b.sail = 0
+		Snd.say("sflap", 1.5)
 	b.hung = lerpf([0.0, 0.55, 1.0][b.sail], b.hung, exp(-1.7 * dt))
 
 	# the wind: the yard is braced round to it. Best a little aft of abeam, least into its eye, where she still makes half her way: never a punishment
@@ -523,8 +534,7 @@ func _far(dt: float) -> void:
 	var c := Land.coast(b.x, b.z)
 	if not Ch1.c().get("sailed") and c < -OUT:
 		Ch1.c().sailed = 1
-		b.sail = 1
-		_st().merge({"x": b.x, "z": b.z, "yaw": b.yaw + PI}, true)
+		b.sail = 1       # in the save she lies where he went aboard, and so does he: nobody can come to her out here
 		Play.did("sailed")
 		Play.save()
 		UI.ending()
@@ -550,6 +560,7 @@ func _tick(dt: float) -> void:
 	var h = Main.it.hero
 	var mine: bool = Play.S.aboard == 3
 	var far := Vector2(h.p.x - b.x, h.p.z - b.z).length()
+	if not mine and b.adrift(dt): _st().merge({"x": b.x, "z": b.z, "yaw": b.yaw}, true)
 	body.visible = mine or far < 500.0
 	_plainer(0.0 if mine else far)
 	if not mine and far > 200.0: return

@@ -9,6 +9,7 @@ const HOLE := 5.6            ## so far a line is let down into a hole
 const PIECE := 0.42          ## s between the pieces of thin ice he breaks as he swims
 const TIRES := 3.0           ## what each takes of his stamina
 const WAY := 165.0           ## how far from land the ice is walked
+const CARRIES := 2.4         ## m/s the water carries one who is too far out
 
 static var _next := 0.0
 static var _shiver := 0.0
@@ -29,6 +30,18 @@ static func bed(x: float, z: float) -> float: return maxf(Land.height(x, z), top
 
 ## Whether he may be so far out: the ice reaches further than a swimmer does.
 static func far(x: float, z: float) -> bool: return Ice.grown > 0.5 and Ice.off(x, z) < WAY
+
+## The way to the nearest land, from however far out.
+static func landward(x: float, z: float) -> Vector2:
+	const E := 5.0
+	return Vector2(Ice.off(x - E, z) - Ice.off(x + E, z), Ice.off(x, z - E) - Ice.off(x, z + E)).normalized()
+
+## A step he would take further out than a swimmer goes (or, in winter, than the ice is walked): what of it leads outward comes to nothing, and the water carries him
+## in. So he comes home from wherever spring finds him, by himself or faster if he swims.
+static func homeward(from: Vector2, to: Vector2, dt: float) -> Vector2:
+	var home := landward(from.x, from.y)
+	var go := to - from
+	return from + go - home * minf(0.0, go.dot(home)) + home * CARRIES * dt
 
 ## Whether a boat that lies there is frozen in.
 static func holds(x: float, z: float) -> bool:
