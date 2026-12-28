@@ -62,7 +62,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 `rite` stays the old one: it is hummed, and there is no recorded voice to hum it better.
 
-**Measured** (`studios/sound/compared_songs.txt`): peaks 1.6 to 5.6 dB under full; no second thinner than 9 dB under the whole (the old had holes of 11 to 31 dB); in Godot the step over
+**Measured** (`studios/sound/compared_songs.txt`): peaks 1.8 to 5.6 dB under full; no second thinner than 10 dB under the whole (the old had holes of 11 to 31 dB); in Godot the step over
 each loop's join lies within the steps the music itself takes; the notes sounding beat by beat are the old song's (0.77 to 0.92 alike, against 0.51 to 0.74 for beats elsewhere; the cave, all one chord,
 says least). `tools/notes_check.py` names every half-tone rub that the chord does not explain; what is left are the tunes' own passing notes.
 
