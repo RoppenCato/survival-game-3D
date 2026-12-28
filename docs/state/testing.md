@@ -8,6 +8,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | A part of chapter 0, by itself | `sh tools/play.sh play0 shore C:/folder` : `shore house boar deer night row` |
 | Several in a row | `sh tools/play.sh play0 shore,house,boar C:/folder` |
 | A part of chapter 1 | `sh tools/play.sh play1 home C:/folder` : `village back cave blot home altar arnor ice made mountain pines isles old pack ship` |
+| Chapter 1 walked, rowed and fought at a middling hand | `sh tools/play.sh wayne1 village C:/folder`, then `errand cave+wolf+blot salt flint hunt pack stone house sail flax pines fish loom ship out`, each from the save the last one left |
 | Everything, three at a time | `sh tools/playall.sh C:/folder` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
