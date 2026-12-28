@@ -185,7 +185,7 @@ static func wear() -> void:
 	var h = hero()
 	var it = in_hand()
 	var k := hand_kind_of(it)
-	var busy: bool = Fight.carrying() != null or S.aboard or h.swim
+	var busy: bool = Fight.carrying() != null or S.aboard and not Hull.up or h.swim
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
 	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if S.torch_on and k != "torch" and not S.gear.get("shield") else null)
@@ -599,7 +599,8 @@ static func what() -> Variant:
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
 	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
-	if h.swim or h.one.get("root"): return null
+	if h.swim: return Boat.near(p) if Boat.near(p) else Ship.near(p)   # over the side out of the water
+	if h.one.get("root"): return null
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
 		if o: return o

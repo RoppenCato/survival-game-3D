@@ -56,6 +56,7 @@ static func start(glass: Variant = null, _r = null) -> void:
 	it = null
 	if not glass is Node: return
 	it = UI.new()
+	UiChart.start()
 	var h = Main.it.get("hud")
 	if h == null:
 		h = Hud.new()
@@ -345,7 +346,7 @@ func _news(dt: float) -> void:
 		if _open == "": told_keys.t -= dt
 		if told_keys.t <= 0.0: told_keys = {}
 	for k in flashes.keys():
-		flashes[k] -= dt * {"hurt": 2.0, "white": 2.6, "mark": 1.4}.get(k, 2.0)
+		flashes[k] -= dt * {"hurt": 2.9, "white": 2.6, "mark": 1.4}.get(k, 2.0)
 		if flashes[k] <= 0.0: flashes.erase(k)
 	var was := moving
 	moving = not (toasts.is_empty() and cards.is_empty() and quest_news.is_empty() and made_news.is_empty() and noted.is_empty())

@@ -265,3 +265,67 @@ func see_title() -> void:
 	await press_on("Settings")
 	await snap("title4")
 	await press_on("Back")
+
+func see_map() -> void:
+	var h = main.hero
+	UiChart.find(Vector2(0, 0), 12.0)
+	UiChart.see_all()
+	Play.S.pins = [{"k": "fish", "x": 20.0, "z": 60.0}, {"k": "skull", "x": 440.0, "z": 0.0}]
+	await tick()
+	tap(KEY_M)
+	await secs(2.6)
+	want(UI.is_open() == "map", "M opens the map")
+	await snap("map1")
+	var m: UiMap = UI.it.panels.map
+	for q in [["map2", Vector2(480, 100), 1.7], ["map3", Vector2(440, 110), 5.0], ["map4", Vector2(480, 80), 0.1]]:
+		m._to = null
+		m.mid = q[1]
+		m.zoom = maxf(m._least(), q[2])
+		m._want = m.zoom
+		await secs(0.1)
+		await snap(q[0])
+	var n: int = Play.S.pins.size()
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n + 1, "the right button sets a mark")
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n, "and takes it away")
+	tap(KEY_M)
+	await tick()
+	want(UI.is_open() == "", "M shuts it")
+
+func see_mini() -> void:
+	await secs(0.5)
+	await snap("mini1")
+	UI.choices.turning = false
+	await secs(0.5)
+	await snap("mini2")
+	UI.choices.turning = true
+
+func see_book() -> void:
+	for q in ["quest.shore", "quest.arnor.house", "quest.arnor.meat"]: Play.S.quests[q] = {"s": "done", "shown": []}
+	for k in ["talk:arnor:meet", "talk:arnor:graves", "talk:arnor:mended", "mended:house", "seen:brynjasmark", "killed:boar"]: Play.S.did[k] = 1
+	Quests.look()
+	tap(KEY_L)
+	await secs(0.4)
+	want(UI.is_open() == "book", "L opens the book")
+	await press_on("A hint")
+	await press_on("A hint")
+	await snap("book1")
+	await press_on("Done")
+	await press_on("Who lives here")
+	await snap("book2")
+	UI.it.panels.book._go("people")
+	await secs(0.12)
+	await snap("book3")
+	await secs(0.5)
+	await snap("book4")
+	UI.it.panels.book._go("beasts")
+	await secs(0.5)
+	await snap("book5")
+	tap(KEY_L)
+	await tick()
+	want(UI.is_open() == "", "L shuts it")
+	await secs(0.4)
+	await snap("book6")
