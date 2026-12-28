@@ -24,3 +24,4 @@ Played by script: `testing.md` says which parts pass. Not judged by Robin: all o
 - **On the big map** a `!` or `?` beyond the picture stands on its edge, with an arrow (`ui/signs.gd`).
 - **After the village's blót** they gather at the fire with bowls for two and a half minutes, whatever the hour (`Folk.feast`): "Now we eat".
 - **The hint under the small map** is set bolder, with a soft shade behind it (`ui/mini.gd`).
+- **A chest a guest may use** stands by the butcher's table of the first village (`Indoors.GUEST`; mine): the bag was full the first evening, before he can build one.
