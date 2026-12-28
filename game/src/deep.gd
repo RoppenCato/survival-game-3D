@@ -122,7 +122,7 @@ static func _pass(dt: float) -> void:
 			if one.kind != "fish": Play.did("seen:shadow")      # folk speak of it after that, and Gamli
 	if one.kind == "serpent" and one.to == 0.0 and one.s > K.far * 0.5:
 		one.to = 1.0
-		Snd.say("thunder", 0.5, 0.42)      # a stand-in: a reference is wanted (docs/state-2d/game.md)
+		Snd.say("passes")      # felt more than heard
 	if one.s > one.run:
 		one = {}
 		_shade(0.0)

@@ -12,5 +12,5 @@ Robin's rules are in `docs/ice.md`; the numbers are the 2D game's (`Ice.DEF`). *
 - **Boats lie frozen in:** no prompt until spring. **What dies or is put down on the ice lies on it** (`Frost.bed`).
 - **The great shadows** pass under him there too (`deep.gd`).
 
-Tried by script: `sh tools/play.sh play1 ice` (stands, cuts, fishes, breaks through, climbs out). Not built: wolves on the ice, the ice's own sounds, tracks, the thaw, skates.
+Tried by script: `sh tools/play.sh play1 ice` (stands, cuts, fishes, breaks through, climbs out). The ice has sounds of its own (Doug, SD, `docs/state/sound.md`): a creak that rises, a sharp crack, the breaking, the axe, and far out it sings. Not built: wolves on the ice, tracks, the thaw, skates.
 For Robin to feel: whether the three creaks are warning enough, and how harsh the cold is.

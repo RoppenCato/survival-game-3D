@@ -22,14 +22,13 @@ found: `docs/testing/`.
 ## Waiting on Robin
 
 - **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
-- The choices in `docs/decisions.md`, T2 to T17, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T19, when there is something to say about them.
 
 ## Waiting on a studio
 
 | Who | What | Since |
 | --- | --- | --- |
-| Doug, SD | The rite's music (hummed) and some small sounds are still only the old ones; sharper effects need a licence that only Robin can accept (Stable Audio) | 2026-12-28 |
-| Lorne, LD | The three people of Torstensdal and the old names of the stars (`LORE?`), words for winter and the ice (under way) | 2026-12-28 |
+| Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## After this, when Robin has played
 

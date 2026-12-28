@@ -66,13 +66,12 @@ static func tick(dt: float, h: Hero) -> void:
 		var on := h.ground and top(h.p.x, h.p.z, h.p.y + 0.1) > Land.height(h.p.x, h.p.z) and h.p.y < Ice.y(h.p.x, h.p.z) + 0.2
 		if on: Play.S.c1.over = 1
 		for e: Dictionary in Ice.step(dt, h.p, Vector2(h.v.x, h.v.z).length(), h.heavy, on):
-			if e.k == "creak": Snd.say("creak" if e.lvl < 3 else "crack", 0.7 + 0.3 * e.lvl, 0.62 + 0.08 * e.lvl)
+			if e.k == "creak": Snd.say("icecreak" if e.lvl < 3 else "icecrack", 0.75 + 0.25 * e.lvl, [0.88, 1.12, 1.0][e.lvl - 1])      # it rises, and the last is a sharp crack
 			else: _through(h)
 	_was = h.p
 
 static func _through(h: Hero) -> void:
-	Snd.say("crack", 1.6, 0.8)
-	Snd.say("splash", 1.0)
+	Snd.say("icebreak", 1.2)
 	Bits.splash(h.p.x, h.p.z, 1.3)
 	if Fight.carrying() != null:       # what he bore is left on the ice he came over
 		var back := Vector2(sin(h.yaw), cos(h.yaw)) * -2.4
@@ -123,7 +122,7 @@ static func _in_water(dt: float, h: Hero) -> void:
 			_next = PIECE
 			Play.tire(TIRES)
 			_stop(h)
-			Snd.say("crack", 0.7, 1.25)
+			Snd.say("icebreak", 0.45, 1.25)
 			Bits.splash(to.x, to.y, 0.4)
 
 static func _stop(h: Hero) -> void:
@@ -147,8 +146,7 @@ static func what(add: Callable, _p: Vector3) -> void:
 static func _cut(s: Vector2) -> void:
 	var y := Ice.y(s.x, s.y)
 	Ch1._knocks(5, {"x": s.x, "z": s.y}, func():
-		Snd.say("crack", 0.45, 1.3 + randf() * 0.2)
-		Snd.say("chop", 0.5, 1.4)
+		Snd.say("icecut")
 		Bits.burst("drop", Vector3(s.x, y + 0.1, s.y), 9, 0.7)
 		Ice.mark(s.x, s.y, 0.7, 4), func():
 		Ice.cut(s.x, s.y)
