@@ -36,7 +36,7 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE}
 
 static func start() -> void:
@@ -464,6 +464,8 @@ static func _words() -> Array:
 		"boat": return [lines("line.arnor.teach").slice(1), func():
 			S.seen.mine = 1
 			_asked("boat", "east")]
+	var small := Tasks.words("Arnor", WAITS.has(S.q) and S.q != "deer")
+	if small: return small
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]

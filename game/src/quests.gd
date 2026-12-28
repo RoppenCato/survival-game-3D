@@ -85,6 +85,7 @@ static func look(quiet := false) -> void:
 			if over: continue
 			if q.main or _state(Play.S.get("follow", "")) != "open": Play.S.follow = q.id
 			if not quiet: UI.quest(q.title, false)
+	Tasks.look()
 	_busy = false
 	UI.dirty()
 
@@ -111,10 +112,15 @@ static func _shown(q: Dictionary) -> Dictionary:
 	return {"id": q.id, "title": q.title, "line": q.line, "hints": s.shown.map(func(i): return q.hints[i]), "more_hints": _next(q) >= 0, "chapter": int(q.chapter), "main": q.main, "more": q.more}
 
 static func open_list() -> Array:
-	return all().filter(func(q): return _state(q.id) == "open").map(_shown)
+	return all().filter(func(q): return _state(q.id) == "open").map(_shown) + Tasks.list("open")
 
 static func done_list() -> Array:
-	return all().filter(func(q): return _state(q.id) == "done").map(_shown)
+	return all().filter(func(q): return _state(q.id) == "done").map(_shown) + Tasks.list("done")
+
+## A page of the quest log (src/ui/log.gd): {title, text, goals: [{t, have, need}], gifts: [{it, n}], giver, place, small, done}. Of the story's quests the log makes its own.
+static func page(id: String) -> Dictionary: return Tasks.page(Tasks.of(id)) if Tasks.of(id) else {}
+
+static func give_up(id: String) -> void: Tasks.give_up(id)
 
 ## The next hint not yet shown and not behind him; -1 if there is none.
 static func _next(q: Dictionary) -> int:
@@ -143,7 +149,8 @@ static func followed() -> String:
 	for main in [true, false]:
 		for q in all():
 			if _state(q.id) == "open" and q.main == main: return q.id
-	return ""
+	var small := Tasks.open_ids()
+	return "task." + small[0] if small else ""
 
 static func follow(id: String) -> void:
 	Play.S.follow = id
@@ -157,6 +164,7 @@ static func pages() -> Array:
 
 static func marks() -> Array:
 	var over := {}
+	var small := Tasks.marks()
 	for q in all():
 		var who = q.get("mark")
 		if not NAMES.has(who): continue
@@ -166,11 +174,21 @@ static func marks() -> Array:
 		elif s == "" and q.needs.all(func(n): return _state(n) == "done") and _ready(q.opens) and not over.has(who) and _been(who): over[who] = "!"
 	if Play.S.c1.get("blot", 0) == 3: over.hallveig = "!"
 	var o := []
+	var b = Fight.carrying()
+	if b != null and b.k == "wolf" and Play.S.c1.get("blot", 0) == 1:      # with the wolf on his shoulders it is the altar he is sent to (Robin, 2026-12-28)
+		var stone = Ch1.altar()
+		if stone:
+			over.erase("hallveig")
+			o.append({"x": stone.x, "y": stone.y + 2.3, "z": stone.z, "w": "?", "id": "The altar"})
+	for who in small:
+		var p = Folk.by_name(who)
+		if p and UiChart.seen(p.x, p.z): o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": small[who], "id": who, "q": p})
 	for who in over:
 		var p = Folk.by_name(NAMES[who])
 		if p: o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": over[who], "id": NAMES[who], "q": p})
 	var a = Main.it.smith
-	if a and Play.mark(): o.append({"x": a.x, "y": a.y + 2.15, "z": a.z, "w": Play.mark(), "id": "Arnor", "q": a})
+	var his: String = Play.mark() if Play.mark() else small.get("Arnor", "")
+	if a and his: o.append({"x": a.x, "y": a.y + 2.15, "z": a.z, "w": his, "id": "Arnor", "q": a})
 	return o
 
 ## He has been where they live: nobody he has never heard of calls to him from another island.
