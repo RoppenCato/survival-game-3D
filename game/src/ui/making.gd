@@ -334,7 +334,7 @@ func _paint(c: Control) -> void:
 		var h := UiLook.italic.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, S.x - 44.0, 20).y
 		c.draw_multiline_string(UiLook.italic, Vector2(22, y + 20.0), words, HORIZONTAL_ALIGNMENT_CENTER, S.x - 44.0, 20, -1, UiLook.SOFT)
 		y += h + 10.0
-	for l in UiBag.numbers(r.it):
+	for l in []:
 		y += 25.0
 		UiLook.write(c, l[0], Vector2(mid, y), 20, l[1], UiLook.medium, 0.5)
 	var has := Play.count(r.it)

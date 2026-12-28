@@ -354,6 +354,8 @@ func _step(dt: float) -> void:
 	hud.tick(dt)
 	if _open: panels[_open].tick(dt)
 	elif panels.build.visible: panels.build.tick(dt)
+	var buff: String = hud.over_buff(at) if pointing() else ""
+	if buff: tip.show_for(UiFacts.buff(buff))
 	tip.tick(dt)
 	_mouse()
 

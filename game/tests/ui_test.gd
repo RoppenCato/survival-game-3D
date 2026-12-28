@@ -156,6 +156,17 @@ func see_bag() -> void:
 	mouse(cell("bag", 0))
 	await secs(0.3)
 	await snap("bag1")
+	want(UI.it.tip.showing.get("name") == "Stone axe" and UI.it.tip.showing.rows.any(func(r: Array) -> bool: return r[0] == "Damage"), "the card of what the pointer is on tells its numbers")
+	# what is at work in him says what it gives, and for how long
+	for q: Array in main.hud.buffs_at():
+		mouse(q[1])
+		await secs(0.3)
+		var card: Dictionary = UI.it.tip.showing
+		want(card.get("name") == Play.ITEM[q[0]].n and UI.it.tip.visible, "the pointer on the %s: %s" % [q[0], card.get("rows")])
+	await snap("buff")
+	mouse(Vector2(1000, 500))
+	await secs(0.2)
+	want(not UI.it.tip.visible, "and beside it no card")
 	drag(cell("bag", 7), cell("bag", 5))
 	await tick()
 	want(it(5) == "stone" and n(5) == 18 and it(7) == "", "a thing dragged goes to the empty place")

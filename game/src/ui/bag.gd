@@ -609,23 +609,6 @@ func _paint_held(c: Control) -> void:
 	if not on_board(p) and not _pressed:
 		UiLook.write(c, "Throw away", p + Vector2(0, 50), 19, UiLook.SHORT, UiLook.medium, 0.5, 2.2)
 
-# ---- what a thing is and does ----
+# ---- what a thing is and does (src/ui/facts.gd) ----
 
-static func about(it: String) -> Dictionary:
-	var I: Dictionary = Play.ITEM[it]
-	var words: String = Text.file("ui").get("item." + it, I.get("t", ""))
-	return {"name": I.n, "sub": words, "lines": numbers(it)}
-
-static func numbers(it: String) -> Array:
-	var I: Dictionary = Play.ITEM[it]
-	var o := []
-	if I.has("food"):
-		var F: Dictionary = I.food
-		if F.get("heal"): o.append(["Heals %d" % int(F.heal), UiLook.INK])
-		if F.get("for"):
-			o.append(["Health +%d and breath +%d" % [int(F.get("hp", 0)), int(F.get("st", 0))], UiLook.INK])
-			o.append(["for %d minutes" % roundi(F["for"] / 60.0), UiLook.SOFT])
-		if Play.S.wait.get(it, 0.0) > 0.0: o.append(["Again in %d s" % ceili(Play.S.wait[it]), UiLook.RUBRIC])
-	if I.has("wear"): o.append(["Takes %d of a hundred off a blow" % roundi(I.wear * 100.0), UiLook.INK])
-	if I.get("pw", 1.0) > 1.0: o.append(["Bites %d in a hundred deeper than stone" % roundi((I.pw - 1.0) * 100.0), UiLook.INK])
-	return o
+static func about(it: String) -> Dictionary: return UiFacts.of(it)
