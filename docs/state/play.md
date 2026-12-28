@@ -10,8 +10,14 @@ Angus, GD, 2026-12-28. Code: `game/src/play.gd` (`Play`), `smith.gd` (Arnor), `q
 - **What E does** where he stands is one list, `Play.what()`: every system puts in its own (`add(label, x, y, z, distance, what_it_does)`), the nearest wins, and a lower
   distance is a stronger claim. Chapter 1's own come from `Ch1.what`, the boats' from `Boat.what` and `Ship.what`.
 - **Things made** come from `Data.items()` (game/data/home/items.json). A recipe is known when its key thing has been held; by hand, at a bench, at a loom.
-- **Falling** costs nothing: he wakes where he last slept, or by the wreck. **Sleeping** skips the night.
+- **Falling** costs nothing: he wakes where he last slept, or by the wreck, and his boat, if she lies by another island, has drifted in at the shore there (`_boat_drifts_in`). **Sleeping** skips the night.
 - **The first start** (`Main.set_out`): he gets to his feet by the wreck, three bare keys are shown, and the first quest waits until he stands.
 - **Chapter 1 from its start** (`Play.chapter_one`): what he has by then is mine.
 
 Played by script: every step of chapter 0 but the rowing (see `testing.md`). Not judged by Robin: all of it.
+
+## What the bag has no room for
+
+`game/src/lying.gd` (`Lying`), 2026-12-28, mine. Nothing he has won is lost: what does not fit lies in a heap at his feet, and so does what he throws out of the bag and what was in a
+chest he takes down. A heap is taken up with E, as much of it as there is room for; it floats if it fell in water and lies on the ice in winter. Heaps are kept in the save (`S.lying`).
+While a foe is within 12 m no small thing on the ground asks for E, and news of quests waits until none is within 15 m.

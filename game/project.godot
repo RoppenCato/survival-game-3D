@@ -63,6 +63,26 @@ uDeepK={
 "type": "vec2",
 "value": Vector2(0, 1)
 }
+uIce={
+"type": "float",
+"value": 0.0
+}
+uIceD={
+"type": "sampler2D",
+"value": ""
+}
+uIceA={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+uWinter={
+"type": "float",
+"value": 0.0
+}
+uSpring={
+"type": "float",
+"value": 0.0
+}
 uLeaf={
 "type": "sampler2D",
 "value": ""

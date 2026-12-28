@@ -70,7 +70,7 @@ func key(c: int, on := true) -> void:
 	e.physical_keycode = c
 	e.keycode = c
 	e.pressed = on
-	get_viewport().push_input(e)
+	get_viewport().push_input(e, true)
 
 func tap(c: int) -> void:
 	key(c)
@@ -82,7 +82,7 @@ func button(b: int, on := true, at := Vector2(-1, -1)) -> void:
 	e.pressed = on
 	e.position = at if at.x >= 0.0 else get_viewport().get_visible_rect().size / 2.0
 	e.global_position = e.position
-	get_viewport().push_input(e)
+	get_viewport().push_input(e, true)
 
 func click(b := MOUSE_BUTTON_LEFT) -> void:
 	button(b)
@@ -118,7 +118,7 @@ func dist(x: float, z: float) -> float: return Vector2(h().p.x - x, h().p.z - z)
 func look(x: float, z: float) -> void: main.view.yaw = atan2(x - h().p.x, z - h().p.z)
 
 func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
-	h().p = Vector3(x, Build.floor_at(x, z, maxf(Land.height(x, z), 0.0) + 1.2), z)
+	h().p = Vector3(x, maxf(Build.floor_at(x, z, maxf(Land.height(x, z), 0.0) + 1.2), Frost.top(x, z, 1.2)), z)
 	h().drawn = h().p.y
 	h().v = Vector3.ZERO
 	main.view.y = NAN

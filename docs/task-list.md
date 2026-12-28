@@ -35,42 +35,42 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
       pieces, gear, the cave, figures, icons, words, sounds
 - [x] A3 The modules' frame: one empty `.gd` for each module of the browser version with its functions named, so builders can work at once
 - [x] A4 The test tools run from any worktree, silent, and off the screen; a check that every script parses
-- [~] A5 How models and movements are best made in Blender and played in Godot, decided and written down (`docs/state/figures.md`)
+- [x] A5 How models and movements are best made in Blender and played in Godot, decided and written down (`docs/state/figures.md`)
 
 ## B. The faults Robin named
 
-- [~] B1 Tree roots stick out of the ground on hills
-- [~] B2 The "scaling animation" when walking through a bush
-- [~] B3 Looting a bush, a branch, a stone: at once, no waiting
-- [~] B4 Chopping has impact: the notch, chips, the tree's shiver, a short stop, sound; the axe finds the tree when he stands about right
-- [~] B5 The wood comes from the felled tree itself, no hunting for logs with the axe
-- [~] B6 Common traps of Godot and of going from 2D to 3D looked through, and what applies here fixed (`docs/godot-traps.md`)
+- [x] B1 Tree roots stick out of the ground on hills
+- [x] B2 The "scaling animation" when walking through a bush
+- [x] B3 Looting a bush, a branch, a stone: at once, no waiting
+- [x] B4 Chopping has impact: the notch, chips, the tree's shiver, a short stop, sound; the axe finds the tree when he stands about right
+- [x] B5 The wood comes from the felled tree itself, no hunting for logs with the axe
+- [x] B6 Common traps of Godot and of going from 2D to 3D looked through, and what applies here fixed (`docs/godot-traps.md`)
 
 ## C. The world: entrancing to walk in
 
-- [ ] C1 All eleven islands with their woods, stones, houses, fields, cliffs; none of them slow
-- [ ] C2 Water: colour by depth, foam at the edge, waves that run up the beach, wet sand, swimming, rings and splashes
-- [ ] C3 The sky by the hour, the moon and stars, clouds, dawn and dusk
-- [ ] C4 Weather: the eight kinds, rain, storm, mist, snow; wind in trees and grass
-- [ ] C5 Life: gulls, geese, butterflies, hares, fish, smoke, falling leaves
-- [ ] C6 Light by night: fires, torches, windows; insides of houses
-- [ ] C7 Summer, then autumn after the blót
+- [x] C1 All eleven islands with their woods, stones, houses, fields, cliffs; none of them slow
+- [x] C2 Water: colour by depth, foam at the edge, waves that run up the beach, wet sand, swimming, rings and splashes
+- [x] C3 The sky by the hour, the moon and stars, clouds, dawn and dusk
+- [x] C4 Weather: the eight kinds, rain, storm, mist, snow; wind in trees and grass
+- [~] C5 Life: gulls, geese, butterflies, hares, fish, smoke, falling leaves
+- [x] C6 Light by night: fires, torches, windows; insides of houses
+- [x] C7 Summer, then autumn after the blót
 
 ## D. The systems
 
-- [ ] D1 Hero: movements that blend, swimming, wading, sneaking, sitting, carrying, all his gear seen on him
-- [ ] D2 Combat: snappy; hit and being hit are felt; light, heavy, combo, parry, guard, bash, dash; bow; every weapon
-- [ ] D3 Beasts: boar, deer, wolves, the Old Man, livestock; how they hunt, flee, die
-- [~] D4 Gathering, tools, quarrying, stumps, growing back
-- [~] D5 Items, recipes, the bag, chests, worn things, food, a made thing taken apart
-- [ ] D6 **Menus as good as the 2D's:** bar, bag and making, chest, shop, book, main menu, start screen, choosing a name
-- [ ] D7 **Map and minimap** from the 2D, made better
-- [~] D8 **Quests:** few, short, overarching, with hints; the book; the marks
-- [ ] D9 Building: about forty pieces, snapping, roofs, doors, painted ground
-- [ ] D10 Boats: rowing, the karve, wind and sail; fishing
-- [~] D11 Saving and loading; waking after a fall; sleeping
-- [ ] D12 Villages: houses to enter, people with a day of their own, talk
-- [ ] D13 Sound: old and new sets, chosen in the menu; music by place and hour
+- [x] D1 Hero: movements that blend, swimming, wading, sneaking, sitting, carrying, all his gear seen on him
+- [x] D2 Combat: snappy; hit and being hit are felt; light, heavy, combo, parry, guard, bash, dash; bow; every weapon
+- [x] D3 Beasts: boar, deer, wolves, the Old Man, livestock; how they hunt, flee, die
+- [x] D4 Gathering, tools, quarrying, stumps, growing back
+- [x] D5 Items, recipes, the bag, chests, worn things, food, a made thing taken apart
+- [x] D6 **Menus as good as the 2D's:** bar, bag and making, chest, shop, book, main menu, start screen, choosing a name
+- [x] D7 **Map and minimap** from the 2D, made better
+- [x] D8 **Quests:** few, short, overarching, with hints; the book; the marks
+- [x] D9 Building: about forty pieces, snapping, roofs, doors, painted ground
+- [x] D10 Boats: rowing, the karve, wind and sail; fishing
+- [x] D11 Saving and loading; waking after a fall; sleeping
+- [x] D12 Villages: houses to enter, people with a day of their own, talk
+- [~] D13 Sound: old and new sets, chosen in the menu; music by place and hour
 
 ## E. Chapter 0, played through
 
@@ -81,37 +81,37 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [x] E5 The night; the straw bed; the morning
 - [x] E6 The boat; the crossing east
 - [x] E7 A script plays all of it from the first minute to the landing without cheating
-- [ ] E8 QA plays it, reports; faults fixed; played again
+- [~] E8 QA plays it, reports; faults fixed; played again
 
 ## F. Chapter 1, played through
 
 - [x] F1 The village, Old Aslak, Hallveig; wolves by night, the torch
-- [ ] F2 The mountain, the wolves' cave, Hogni and the adze
+- [x] F2 The mountain, the wolves' cave, Hogni and the adze
 - [x] F3 The blót, the first rune, autumn
 - [x] F4 Flint, elm, Saltvik's swaps, Gamli and the rod, flax and the loom, old pines, salt fish
 - [x] F5 The claim stone, a home, Arnor coming over
 - [x] F6 The Old Man
 - [x] F7 The karve in its stages, the sail out
 - [x] F8 The dishes, roseroot, the lookout, the rumours and the `?` on the map
-- [~] F9 A script plays all of it to the open sea
-- [ ] F10 QA plays it, reports; faults fixed; played again
+- [x] F9 A script plays all of it to the open sea
+- [~] F10 QA plays it, reports; faults fixed; played again
 
 ## F2. What the 2D game has in these chapters and the browser version never had
 
-- [ ] X1 The steading's other houses stand mended once he has landed on another island ("Arnor fixed them") (Bruce)
-- [~] X2 The deep: great shadows passing under the boat, porpoises at the bow, skeins of geese, things adrift (Norm)
-- [ ] X3 The karve's looks: sail colours and patterns, shields, stems, chosen at Old Aslak's or the slip (Glenn)
+- [~] X1 The steading's other houses stand mended once he has landed on another island ("Arnor fixed them") (Bruce)
+- [x] X2 The deep: great shadows passing under the boat, porpoises at the bow, skeins of geese, things adrift (Norm)
+- [~] X3 The karve's looks: sail colours and patterns, shields, stems, chosen at Old Aslak's or the slip (Glenn)
 - [x] X4 An altar of his own: a beast laid, the rite, a stone chosen, the season turned (Angus, GD)
-- [~] X5 Winter: snow, the sea frozen and carrying, thin ice that gives way, a hole cut to fish through; then spring (Norm, Angus, GD)
+- [x] X5 Winter: snow, the sea frozen and carrying, thin ice that gives way, a hole cut to fish through; then spring (Norm, Angus, GD)
 
 ## G. Looked at and polished
 
-- [ ] G1 Murray, AD and QA go through every model and every movement in the game at Robin's screen size
+- [~] G1 Murray, AD and QA go through every model and every movement in the game at Robin's screen size
 - [ ] G2 The frame rate at 3440 by 1440 on the big island, in a village, in a storm
-- [ ] G3 Doug, SD goes through every sound in play
+- [~] G3 Doug, SD goes through every sound in play
 - [ ] G4 A code review of the whole
 
 ## H. Handed over
 
-- [ ] H1 `docs/state/*.md`, the checklists (Built, never Checked), `docs/chapters.md`, `CLAUDE.md`, `docs/next-up.md`, `docs/decisions.md`
+- [~] H1 `docs/state/*.md`, the checklists (Built, never Checked), `docs/chapters.md`, `CLAUDE.md`, `docs/next-up.md`, `docs/decisions.md`
 - [ ] H2 Committed and pushed; a short report to Robin

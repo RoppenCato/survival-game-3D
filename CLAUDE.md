@@ -11,7 +11,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 
 ## The project now
 
-- **The game is made in Godot 4.8** (Robin, 2026-12-28, after the small piece: "Lets continue with Godot"). **All of chapters 0 and 1 are being built in it now** (Robin, 2026-12-28): `docs/task-list.md` is the whole list, in order.
+- **The game is made in Godot 4.8** (Robin, 2026-12-28, after the small piece: "Lets continue with Godot"). **All of chapters 0 and 1 stand in it** (Robin asked for it 2026-12-28): Built, played by script and looked at in pictures, nothing Checked. `docs/task-list.md` is the whole list with what is left.
 - **The browser 3D version gets no more work.** It stays as the measure for the look, the feel and the numbers until Godot has passed it.
 - **The repository:** https://github.com/RoppenCato/survival-game-3D (Robin, 2026-12-27), public.
 - **Everything planned for the 2D game is planned for this one** (Robin, 2026-12-27: "i still want everything i had plans for there,
@@ -40,16 +40,17 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
-  `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first).
+  `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
+  models (`assets/models/shapes/`) over them again: without it the old ones come back.
 - **A new shader of kind `.glsl` or a new `class_name`:** `engine/Godot_v4.8-stable_win64_console.exe --path game --headless --import` once;
   it also names every script error in the project.
 - **Looking and testing** (`game/src/shot.gd`, all through `sh tools/run.sh ...`; tests are silent by themselves):
   `looks="a:x,y,z,yaw,pitch" out=C:/dir clock=11` pictures; `GODOT="--fixed-fps 60" ... play="tp 60,4,-1.4; foe 3 close; win; snap a" out=C:/dir`
   a played piece at an even pace (the commands are in `act()`; `strip name 10,4` a sheet of pictures); `W=3440 H=1440 ... hands=1` plays with
   the real keyboard and mouse events in real time and tells of every slow frame; `fps=1`; `cost=62,4` what each part costs the card, `prof=62,4` the processor.
-- **The game plays itself through** (`game/tests/`, `docs/state/testing.md`): `sh tools/play.sh play0 shore,house,boar C:/folder` a few parts, `sh tools/playall.sh C:/folder` everything.
+- **The game plays itself through** (`game/tests/`, `docs/state/testing.md`): `sh tools/play.sh play0 shore,house,boar C:/folder` a few parts, `sh tools/playall.sh C:/folder` everything; `sh tools/play.sh saved all C:/folder` what a save keeps.
   A run by script never touches the player's own saves or settings (`quiet=1`).
   `sh tools/both.sh` the same eye in both versions.
 - **Frame time on Robin's computer at 3440 by 1440 (2026-12-28):** 101 to 146 a second, no frame over 11 ms in play. The card spends it on

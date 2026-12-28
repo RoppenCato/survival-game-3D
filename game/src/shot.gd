@@ -71,7 +71,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 func weather(a: Dictionary) -> void:
-	Sky3.set_season(a.get("season", "summer"), true)
+	if a.has("season") or not a.has("play"): Sky3.set_season(a.get("season", "summer"), true)
 	Sky3.set_kind(a.get("kind", "clear"))
 	Sky3.to(Sky3.hour, int(a.get("day", "1")))
 	for i in int(float(a.get("since", "0")) * 10.0): Sky3.tick(0.1)
@@ -158,6 +158,9 @@ func act(c: String, x: String, y: String) -> void:
 		"comes":   # that weather comes up out of the west as it does of itself: y seconds of it gone by
 			Weather.kind = x
 			for i in int(float(y) * 20.0): Sky3.tick(0.05)
+		"turns":
+			Sky3.own_season = ""
+			Play.S.season = x   # the year turns as the rite turns it, not at once
 		"season": Sky3.set_season(x, true)
 		"gale": main.gale = float(x)   # the storm of the rite
 		"strike": Weather.strike_at(float(x), float(y))
@@ -191,6 +194,26 @@ func act(c: String, x: String, y: String) -> void:
 			Boat.start_over()
 			h.place(Vector3(float(w[0]), 0.4, float(w[1])), float(w[2]))
 			Boat.board()
+		"from":   # the eye by itself: x,height over the ground or the water,z,yaw,pitch
+			var w := Array(x.split(",")).map(func(q: String) -> float: return float(q))
+			main.free_eye = true
+			var o := Vector3(w[0], maxf(Land.height(w[0], w[2]), 0.0) + w[1], w[2])
+			main.cam.look_at_from_position(o, o + Vector3(sin(w[3]) * cos(w[4]), -sin(w[4]), cos(w[3]) * cos(w[4])))
+		"ice":   # hole x,z; crack x,z; at x,z; ways: which islands one walk on ice of 0.2 or thicker joins
+			var w := Array(y.split(",")).map(func(q: String) -> float: return float(q))
+			if x == "hole": Ice.hole(w[0], w[1], 0.92)
+			elif x == "crack": Ice.mark(w[0], w[1], 2.4, 5)
+			elif x == "walk":   # how long ice bears him: x,z of where; at a slow walk, a run and a sprint
+				for v: float in [0.0, 2.0, 5.0, 8.0]:
+					Ice.morning()
+					var t := 0.0
+					var said := ""
+					while t < 60.0 and not said.contains("break"):
+						for e: Dictionary in Ice.step(1.0 / 60.0, Vector3(w[0], 0, w[1]), v): said += " %s %.1f" % [e.k, t]
+						t += 1.0 / 60.0
+					print("ice %.2f at %.0f m a second:%s" % [Ice.at(w[0], w[1]) if v == 0.0 else 0.0, v, said if said else " holds"])
+			elif x == "at": print("ice at %.1f %.1f: %.3f, its face %.2f" % [w[0], w[1], Ice.at(w[0], w[1]), Ice.y(w[0], w[1])])
+			else: for q in [0.2, 0.3, 0.4, 0.5]: _ways(q)
 		"deep": Deep.send(x)   # fish, whale, great, serpent
 		"pod": Deep.call_pod()
 		"drift": Deep.call_drift(int(x), float(y))   # which, how far ahead
@@ -431,3 +454,25 @@ func cost() -> void:
 			n += 1
 		print("%-34s card %.2f ms   %.0f fps" % [q[0], g / n, n / 0.7])
 		q[1].call(false)
+
+## Whether the ice joins the islands: from the first beach out over everything a man walks on, in steps of 3 m.
+func _ways(least: float) -> void:
+	var s := 3.0
+	var seen := {}
+	var next := [Vector2i(0, 0)]
+	var got := {}
+	while next:
+		var c: Vector2i = next.pop_back()
+		if seen.has(c): continue
+		var x := c.x * s
+		var z := c.y * s
+		if x < Land.FX + 9.0 or z < Land.FZ + 9.0 or x > Land.FX + Land.FW * Land.FS - 9.0 or z > Land.FZ + Land.FN * Land.FS - 9.0: continue
+		var dry := Ice.off(x, z) <= 0.5
+		if not dry and Ice.at(x, z) < least: continue
+		seen[c] = 1
+		if dry:
+			for i in Land.isles.size():
+				var l: Land.Isle = Land.isles[i]
+				if x > l.x0 and x < l.x0 + l.W and z > l.z0 and z < l.z0 + l.N: got[i] = got.get(i, 0) + 1
+		next.append_array([c + Vector2i(1, 0), c + Vector2i(-1, 0), c + Vector2i(0, 1), c + Vector2i(0, -1)])
+	print("ice of ", least, " joins ", got.size(), " of ", Land.isles.size(), " islands: ", got)

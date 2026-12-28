@@ -265,6 +265,14 @@ func _take_off(g: String, k: String, i: int) -> void:
 	_done()
 
 func _done() -> void:
+	var news := false      # what came out of a chest he has held now, and knows what it is good for
+	for s in Play.S.slots:
+		if s and not Play.S.held.has(s.it):
+			Play.S.held[s.it] = int(s.n)
+			news = true
+	if news:
+		UI.fresh()
+		Quests.look()
 	Play._hand_right()
 	Play.wear()
 	UI.dirty()

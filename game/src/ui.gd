@@ -76,7 +76,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p
@@ -266,7 +266,7 @@ static func dawn() -> void:
 static func leave_for(deed: Callable) -> void:
 	fade(func():
 		_left_dark = true
-		deed.call(), 5.0)
+		deed.call_deferred(), 5.0)      # after this frame, or the rest of Main's step would run in a world that is gone
 
 # ---- the panels ----
 
@@ -332,7 +332,8 @@ func _step(dt: float) -> void:
 
 func _news(dt: float) -> void:
 	if not _open in ["", "bag", "shop"]: return          # told when he is back
-	for l in [toasts, cards.slice(0, 1), quest_news.slice(0, 1), made_news.slice(0, 1)]:
+	var held: bool = Fight.hunted(15.0)      # the news waits until the fight is over; what has begun to show goes on
+	for l in [toasts, cards.slice(0, 1), quest_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held), made_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held)]:
 		for q in l:
 			q.age += dt
 			if q.has("t") and q.t is float: q.t += dt
