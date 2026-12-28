@@ -85,11 +85,29 @@ func names() -> void:
 			Snd.say(q[1])
 		print("a call of ", q, ": ", snappedf((Time.get_ticks_usec() - t0) / 200000.0, 0.001), " ms")
 		Snd.choose_one(q[1], "")
-	# from a place
+	# from a place, and the rock's answers to it
 	for a: Node in s.pool3: a.stop()
 	s.said.clear()
+	Snd.echo("chop", Vector3(3, 6, -5), 0.5, 0.05, 2)
+	if s.echoes.size(): no("an echo of nothing")
 	Snd.at("chop", Vector3(3, 0, -5))
 	if s.pool3.filter(func(a): return a.playing).size() != 1: no("at() does not sound")
+	var first: AudioStreamPlayer3D = s.pool3.filter(func(a): return a.playing)[0]
+	Snd.echo("chop", Vector3(3, 6, -5), 0.5, 0.05, 2)
+	await wait(0.2)
+	var said_after: Array = s.pool3.filter(func(a): return a != first and str(a.get_meta("key", "")).ends_with("/echo"))
+	said_after.sort_custom(func(a, b): return a.volume_db > b.volume_db)
+	print("answers: ", said_after.map(func(a): return "%.1f dB, pitch %.3f, dulled over %d Hz" % [a.volume_db - first.volume_db, a.pitch_scale / first.pitch_scale, a.attenuation_filter_cutoff_hz]))
+	if said_after.size() != 2: no("%d answers, not two" % said_after.size())
+	elif said_after.any(func(a): return a.stream != first.stream or a.pitch_scale != first.pitch_scale): no("the echo is another sound")
+	elif said_after[0].attenuation_filter_cutoff_hz <= said_after[1].attenuation_filter_cutoff_hz or said_after[0].volume_db >= first.volume_db: no("the echo is not softer and duller")
+	for i in 30:      # every voice used again is clear again
+		s.said.clear()
+		Snd.at("chop", Vector3(3, 0, -5))
+		for a: Node in s.pool3: a.stop()
+	if s.pool3.any(func(a): return a.attenuation_filter_cutoff_hz < 6000.0 and not str(a.get_meta("key", "")).ends_with("/echo")): no("a voice stays dull after an echo")
+	s.said.clear()
+	Snd.at("chop", Vector3(3, 0, -5))
 	Snd.at("hit", Vector3(4000, 0, 0))
 	if s.pool3.filter(func(a): return a.playing).size() != 1: no("at() sounds from four kilometres off")
 

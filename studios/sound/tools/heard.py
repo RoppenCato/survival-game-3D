@@ -39,7 +39,7 @@ def main(folder, out=None):
         L.append("== %s, %.0f s, music %s" % (d["scene"], d["secs"], " > ".join(d["music"])))
         by = {}
         for t, n, how, g, far, rate in d["log"]:
-            if how != "music": by.setdefault(n, []).append((t, g, far, how))
+            if how not in ("music", "echo"): by.setdefault(n, []).append((t, g, far, how))
         rows = []
         for n, q in by.items():
             o = own(n)

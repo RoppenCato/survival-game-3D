@@ -55,9 +55,13 @@ func begin() -> void:
 func heard(must: Array, never := [], beds := [], music := "") -> void:
 	var long: float = Snd.it.now - from
 	var by := {}
+	var answers := {}
 	for e: Array in Snd.log:
 		if e[2] == "music":
 			songs.append(e[1])
+			continue
+		if e[2] == "echo":      # the rock's answer to a sound that is counted already
+			answers[e[1]] = answers.get(e[1], 0) + 1
 			continue
 		if not by.has(e[1]): by[e[1]] = []
 		by[e[1]].append(e)
@@ -73,7 +77,6 @@ func heard(must: Array, never := [], beds := [], music := "") -> void:
 	for k: String in by:
 		var L: Array = by[k]
 		var most: int = MOST.get(k.get_slice("_", 0), MOST[""])
-		if k == "drip": L = L.filter(_a_drop)
 		for i in L.size() - most:
 			if L[i + most][0] - L[i][0] < 5.0:
 				say("!! %s: too often: %s, more than %d in five seconds" % [scene, k, most])
@@ -85,6 +88,7 @@ func heard(must: Array, never := [], beds := [], music := "") -> void:
 	var names := by.keys()
 	names.sort_custom(func(a, b): return by[a].size() > by[b].size())
 	say("%s, %.0f s, music %s: %s" % [scene, long, songs, ", ".join(names.map(func(k): return "%s %d" % [k, by[k].size()]))])
+	if answers: say("   answered by the rock: %s" % answers)
 	var going := {}
 	for k: String in Snd.it.on_now:
 		if Snd.it.on_now[k] >= 0.0005: going[k] = snappedf(Snd.it.on_now[k], 0.0001)
@@ -325,9 +329,6 @@ func _sailing() -> void:
 	want(songs.size() > 0 and Snd.log.any(func(e): return e[1] == "deep"), "the deep's song came")
 	await heard(["sfill", "sflap", "creak", "slap"], ["oar"], ["hull", "wind"], "sea")
 
-## A drop itself, not one of the two answers a great hall gives it (cave_life.gd: they are less than half as loud, wherever they are heard from).
-func _a_drop(e: Array) -> bool: return e[3] * maxf(1.0, e[4] / Snd.FAR.get("drip", 7.0)) > 0.8 * float(Snd.it._entry("sounds", "drip").g)
-
 ## From the hillside in, through and out again, and home to Old Aslak: birds may sing before he goes in and after he is out, not between.
 func _cavern() -> void:
 	await begin()
@@ -342,7 +343,8 @@ func _cavern() -> void:
 	var under: Array = Snd.log.filter(func(q): return q[0] > from_ and q[0] < to)
 	var open := {}
 	for e: Array in under: if e[1] in ["blackbird", "tit", "warbler", "finch", "sparrow", "pecker", "crow", "gull", "raven", "cuckoo", "owl", "cricket", "wave"]: open[e[1]] = true
-	say("   under the ground %.0f s of %.0f; %d drops, each with its answers" % [to - from_, Snd.it.now - from, Snd.log.filter(func(q): return q[1] == "drip" and _a_drop(q)).size()])
+	say("   under the ground %.0f s of %.0f" % [to - from_, Snd.it.now - from])
+	want(Snd.log.any(func(e): return e[1] == "drip" and e[2] == "echo"), "a great hall answers the drops")
 	want(to < INF and to - from_ > 60.0, "he was under the ground and came out")
 	want(open.is_empty(), "nothing of the open is heard in there: %s" % [open.keys()])
 	await heard(["drip", "step_rock", "drop"], [], [], "cave")

@@ -20,6 +20,7 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
 | --- | --- |
 | `Snd.say("chop", 1.0, 1.0)` | his own sound: how loud, how high. A take is never the same twice running; pitch and level vary a little by themselves |
 | `Snd.at("chop", where, 1.0, 1.0)` | the same from a place in the world: use it for everything that is not in his own hands |
+| `Snd.echo("drip", where, 0.5, 0.34, 2)` | the rock answers what `Snd.at` last played under that name: the same recording at the same pitch, here twice, 0.34 s apart, softer and duller each time. Call it right after `at`; the cave's drops and far stones have it. In `Snd.log` it stands as `echo`, and `heard.gd` does not count it as a sound of its own |
 | `Snd.bed("rainM", 0.6, 900.0)` | goes on until asked for at 0; the last number dulls it (a roof, a cave) |
 | `Snd.water(0.5)` | falling water, 0 to 1 how near |
 | `Snd.step("sand", 0.9)` | a footfall: grass, sand, wetsand, rock, gravel, wood, water, snow, mud |
@@ -136,7 +137,7 @@ crows through the rite; the howl would have carried 14 m.
 ## What waits for Robin's ear
 
 **Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28). That is a yes to the whole; no sound or song was named, and the cave's newest sounds may not have been heard.
-**Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries.**
+**Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries, the echo in the cave's great halls.**
 In the menu: old or new for effects, for music, and for each by itself. What is still open, one by one, in this order:
 
 1. **Which parry?** Settings, Sound, "Parried": clear, singing, iron and oak, dry.

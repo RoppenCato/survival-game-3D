@@ -271,7 +271,7 @@ func _far_off(dt: float, p: Vector3) -> void:
 	var at := p + Vector3(sin(a) * 26.0, 4.0, cos(a) * 26.0)
 	var rate := 0.42 + _rnd.randf() * 0.22
 	Snd.at("stone", at, 0.9, rate)
-	for k in 3: Play.later(0.42 * (k + 1), func(): Snd.at("stone", at, 0.45 / (k + 1), rate * 0.95))
+	Snd.echo("stone", at, 0.45, 0.42, 3)
 
 func tick(dt: float, h: Hero, torch: Vector4) -> void:
 	_far_off(dt, h.p)

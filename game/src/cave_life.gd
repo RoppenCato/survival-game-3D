@@ -305,7 +305,7 @@ func _drops(dt: float, p: Vector3) -> void:
 		var rate := (0.7 if wet else 0.95) + randf() * 0.3
 		Snd.at("drip", at, 1.1, rate)
 		if Cave.great(p):         # a great hall answers
-			for k in 2: Play.later(0.34 * (k + 1), func(): Snd.at("drip", at + Vector3(0, 6, 0), 0.5 / (k + 1), rate * 0.94))
+			Snd.echo("drip", at + Vector3(0, 6, 0), 0.5, 0.34, 2)
 		if wet: _ripple(at.x, at.z)
 		else: Bits.burst("drop", Vector3(at.x, g + 0.03, at.z), 4, 0.0, 0.45)
 

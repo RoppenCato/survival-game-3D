@@ -5,6 +5,7 @@ extends Node
 ##
 ##   Snd.say("chop")                      a sound of the hero's own, how loud, how high
 ##   Snd.at("chop", where, 1.0, 1.0)      the same, heard from a place in the world
+##   Snd.echo("chop", where, 0.5, 0.4, 2) the rock answers the one that last sounded from a place: the same recording again, softer and duller each time
 ##   Snd.bed("rainM", 0.6, 900.0)         a sound that goes on, until it is asked for at 0; duller under a roof
 ##   Snd.around({"trees": 0.8, ...})      what is round the hero: wind, leaves, sea, birds, crickets, fire, cave follow from it (src/ears.gd tells it)
 ##   Snd.step("sand", 0.9)                a footfall: grass sand wetsand rock gravel wood water snow mud
@@ -195,6 +196,11 @@ static func at(n: String, where: Vector3, v := 1.0, rate := 1.0) -> void:
 	_hear(n)
 	if it: it._at(n, where, v, rate)
 
+## The rock answers what was last heard from a place under that name: the same recording at the same pitch, `times` times, `gap` seconds apart, softer and duller each time
+## (v, a half of v, a third). Call it right after `at`; if that one did not sound, neither does this.
+static func echo(n: String, where: Vector3, v: float, gap: float, times: int) -> void:
+	if it: it._echo(n, where, v, gap, times)
+
 ## Lets a sound that still goes on die away: the rush of a falling tree, when it has struck the ground.
 static func cut(n: String, secs := 0.2) -> void:
 	if it == null: return
@@ -247,9 +253,17 @@ func _play(e: Dictionary, v: float, rate: float, bus := "") -> void:
 	if bus: a.bus = bus
 	a.play()
 
-func _at(n: String, where: Vector3, v: float, rate: float) -> void:
+## How many metres a name keeps its full loudness.
+func _reach(n: String) -> float:
 	var far: float = FAR.get(n, 7.0)
-	if far < 40.0: far *= 1.0 - 0.35 * env.snow      # snow swallows sound: what is off a little is soon gone
+	return far * (1.0 - 0.35 * env.snow) if far < 40.0 else far      # snow swallows sound: what is off a little is soon gone
+
+var lately := {}           ## name -> [recording, pitch] of the last one heard from a place, for its echo
+var echoes := []           ## those still to come: [when, name, where, how loud, recording, pitch, dulled over so many Hz]
+
+func _at(n: String, where: Vector3, v: float, rate: float) -> void:
+	lately.erase(n)
+	var far := _reach(n)
 	var d := ear.position.distance_to(where)
 	if d > far * 14.0 or v <= 0.0: return
 	var e := _entry("sounds", n)
@@ -257,10 +271,38 @@ func _at(n: String, where: Vector3, v: float, rate: float) -> void:
 		if _just(n): return
 		said[n] = now
 		_note(n, "at", v * float(e.get("g", 0.0)) * minf(1.0, far / maxf(0.1, d)), d, rate)
+	if mute: lately[n] = [null, rate]      # nothing sounds, but the log tells of the echo too
 	if mute or loud <= 0.0 or e.is_empty() or not _may(n, pool3, e.key): return
-	_play_at(e, where, far, v, rate)
+	var a := _play_at(e, where, far, v, rate)
+	lately[n] = [a.stream, a.pitch_scale]
 
-func _play_at(e: Dictionary, where: Vector3, far: float, v: float, rate: float, bus := "") -> void:
+func _echo(n: String, where: Vector3, v: float, gap: float, times: int) -> void:
+	if not lately.has(n): return
+	for k in times: echoes.append([now + gap * (k + 1), n, where, v / (k + 1), lately[n][0], lately[n][1], 2600.0 * pow(0.6, k)])
+
+func _answer() -> void:
+	if echoes.is_empty() or not echoes.any(func(q): return now >= q[0]): return
+	var due := echoes.filter(func(q): return now >= q[0])
+	echoes = echoes.filter(func(q): return now < q[0])
+	for q: Array in due:
+		var e := _entry("sounds", q[1])
+		var far := _reach(q[1])
+		var d := ear.position.distance_to(q[2])
+		_note(q[1], "echo", q[3] * float(e.get("g", 0.0)) * minf(1.0, far / maxf(0.1, d)), d, q[5])
+		var free := pool3.filter(func(p): return not p.playing)
+		if mute or loud <= 0.0 or q[4] == null or free.is_empty(): continue      # an echo takes no other sound's voice
+		var a: AudioStreamPlayer3D = free[0]
+		a.stream = q[4]
+		a.bus = e.get("bus", "Effects")
+		a.pitch_scale = q[5]
+		a.volume_db = _db(minf(1.4, q[3] * float(e.g)))
+		a.unit_size = far
+		a.position = q[2]
+		a.attenuation_filter_cutoff_hz = q[6]
+		a.set_meta("key", e.key + "/echo")      # so it does not count among the four of one name
+		a.play()
+
+func _play_at(e: Dictionary, where: Vector3, far: float, v: float, rate: float, bus := "") -> AudioStreamPlayer3D:
 	var a := pool3[turn3]
 	for i in pool3.size():
 		if not pool3[(turn3 + i) % pool3.size()].playing:
@@ -271,7 +313,9 @@ func _play_at(e: Dictionary, where: Vector3, far: float, v: float, rate: float, 
 	if bus: a.bus = bus
 	a.unit_size = far
 	a.position = where
+	a.attenuation_filter_cutoff_hz = 6000.0
 	a.play()
+	return a
 
 ## Where his ears are, once a frame.
 func _listen() -> void:
@@ -658,6 +702,7 @@ func run(dt: float) -> void:
 		hush = move_toward(hush, hush_to, dt * 4.0)
 		AudioServer.set_bus_volume_db(0, _db(loud / 0.8 * hush))
 	if mute and not logging: return
+	_answer()
 	dt = minf(dt, 0.05)
 	_ambience(dt)
 	_beds(dt)
