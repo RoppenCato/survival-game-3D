@@ -42,6 +42,7 @@ static func start() -> void:
 	_drift_in = 45.0
 	_row = Wild.it._row("porpoise", _porpoise(), 4, "wild", "cull_disabled, skip_vertex_transform", ["FISH", "PORPOISE", "INK .45"], true)
 	_shade(0.0)
+	Skerry.start()
 
 static func _of(v: Vector2) -> float: return v.x + randf() * (v.y - v.x)
 
@@ -73,6 +74,7 @@ static func tick(dt: float) -> void:
 	_porpoises(dt, _boat() if sails else null)
 	_adrift(dt, _boat() if sails else null)
 	_quiet(dt)
+	Skerry.tick(dt)
 
 static func _boat() -> Hull: return Ship.at() if Play.S.aboard == 3 else Boat.at()
 

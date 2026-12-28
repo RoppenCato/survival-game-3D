@@ -413,6 +413,7 @@ static func start(info: Dictionary, into: Node3D) -> void:
 		for p in [["uH", l.ht], ["uS", l.st], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: m.set_shader_parameter(p[0], p[1])
 		mats[l.id] = m
 		isles.append(l)
+	Skerry.raise()
 	for a in isles:
 		for b in isles:
 			if a != b and a.x0 < b.x1 and b.x0 < a.x1 and a.z0 < b.z1 and b.z0 < a.z1: a.alone = false

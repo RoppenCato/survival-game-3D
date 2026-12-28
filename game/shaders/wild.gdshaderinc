@@ -1,7 +1,10 @@
-/* The small life, one shape for many: BIRD (finch, wader), FLY (butterfly), DRAGON (dragonfly), LEAFLET (a leaf let go), HARE, FISH. The twelve numbers of each one's transform are not a transform: src/wild.gd says where it is and what it does.
+/* The small life, one shape for many: BIRD (finch, wader), FLY (butterfly), DRAGON (dragonfly), LEAFLET (a leaf let go), HARE, FISH, SEAL, SHAG (a cormorant). The twelve numbers of each one's transform are not a transform: src/wild.gd says where it is and what it does.
    CUSTOM0: where a corner lies when it is folded; UV.x: which part it is of */
 #include "res://shaders/common.gdshaderinc"
 varying vec3 vC; varying vec3 vW; varying vec3 vWN; varying vec2 vQ;
+#ifdef SEAL
+varying vec3 vO; varying vec2 vS;
+#endif
 #ifdef BIRD
 uniform vec3 uBack[4]; uniform vec3 uWing[4]; uniform vec3 uBelly[4]; uniform vec3 uHead[4]; uniform vec3 uLeg[4]; uniform vec3 uMade[4];
 #endif
@@ -50,6 +53,20 @@ void vertex(){ mat4 m=transpose(MODEL_MATRIX); vec4 A=m[0], B=m[1], C=m[2]; vec3
   vC=mix(vC,vec3(.52,.28,.16),step(.5,part)*.55);
 #endif
   p=yawed(nosed(banked(p*A.w,B.w),B.y),B.x); n=yawed(nosed(banked(n,B.w),B.y),B.x);
+#elif defined(SEAL)
+  /* A where and how long; B yaw, nose down, bank, where in its going; C how high the head, how far round it is turned, the tail lifted, how much it goes */
+  vO=vec3(p.xy,p.z); vS=vec2(fract(A.w*37.7),part); float z=p.z;
+  bool foot=part>.5&&part<1.5; float up=foot?0.:C.x, h=smoothstep(.06,.37,z), dh=up*.55*(1.-smoothstep(.32,.40,z))*smoothstep(.06,.15,z); p.y+=up*.125*h; p.z-=up*.025*h; n=nosed(n,-dh); 
+  { float a=C.y*smoothstep(.16,.38,z); vec3 o=vec3(0.,0.,.22); p=o+yawed(p-o,a); n=yawed(n,a); }
+  { float l=smoothstep(.20,.52,-z); p.y+=C.z*.13*l; n=nosed(n,C.z*.4*l); }
+  p.y+=C.w*(.045*max(0.,sin(B.w+z*4.5))+.01)*smoothstep(-.45,-.1,z); if(part>.5&&part<1.5) p.y+=C.w*.03*sin(B.w);
+  vC=vec3(0.); p=yawed(nosed(banked(p*A.w,B.z),B.y),B.x); n=yawed(nosed(banked(n,B.z),B.y),B.x);
+#elif defined(SHAG)
+  /* A where and how high; B yaw, nose down (upright 0, in flight 1.4), bank, how far the wings are open; C their beat, the head turned */
+  bool wing=part>.5&&part<1.5; if(wing){ vec3 o=p; float x=max(abs(p.x)-.05,0.); o.z-=C.x*x*.9; o.y-=abs(C.x)*x*.12; p=mix(CUSTOM0.xyz,o,B.w); n=mix(vec3(sign(VERTEX.x)*.8,.1,-.5),vec3(-sign(VERTEX.x)*C.x*.5,.15,-1.),B.w); n=normalize(n); }
+  if(part>1.5&&part<3.5){ vec3 o=vec3(0.,.745,.012); p=o+yawed(p-o,C.y); n=yawed(n,C.y); p=swung(p,o,-B.y*.95); n=nosed(n,-B.y*.95); } if(part>4.5) p=swung(p,vec3(0.,.15,-.165),-B.y*.32); vQ=vec2(abs(VERTEX.x)-abs(VERTEX.y-.45)*.12,wing?B.w:0.); if(part>3.5&&part<4.5) p=mix(p,vec3(p.x*.8,.17,-.12-p.y*.4),smoothstep(.4,1.,B.y));
+  vC=part>2.5&&part<3.5?vec3(.40,.33,.17):part>3.5&&part<4.5?vec3(.05,.045,.04):vec3(.030,.040,.042); if(part>1.5&&part<2.5) vC=mix(vC,vec3(.62,.56,.40),smoothstep(.040,.057,VERTEX.z)*step(VERTEX.y,.767)); if(wing) vC=mix(vec3(.050,.055,.050),vec3(.085,.075,.055),step(.40,VERTEX.y)*B.w);
+  p=yawed(banked(nosed(p*A.w,B.y),B.z),B.x); n=yawed(banked(nosed(n,B.y),B.z),B.x);
 #endif
   vec3 q=A.xyz+p; vW=q; vWN=n; VERTEX=(VIEW_MATRIX*vec4(q,1.)).xyz; NORMAL=mat3(VIEW_MATRIX)*n; }
 void fragment(){ vec3 c=vC, n=normalize(vWN); if(!FRONT_FACING) n=-n;
@@ -60,9 +77,21 @@ void fragment(){ vec3 c=vC, n=normalize(vWN); if(!FRONT_FACING) n=-n;
 #elif defined(DRAGON)
   if(vQ.x>.5&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<.30) discard;
 #endif
+#ifdef SHAG
+  /* the feathers of the open wing */ c*=1.-.45*vQ.y*(1.-smoothstep(.04,.13,abs(fract(vQ.x*17.)-.5)))*step(.08,vQ.x);
+#endif
+#ifdef SEAL
+  /* a pale coat with dark spots, or a dark one with pale; darker on the back; what is wet is dark and smooth */
+  { float up=smoothstep(-.05,.06,vO.y), a=texture(uN,vO.xz*vec2(3.9,3.1)+vS.x*7.).r, b=texture(uN,vO.zy*vec2(8.1,9.3)+vS.x*3.).r, sp=smoothstep(.52,.58,a*.5+b*.5); bool dark=vS.x>.55;
+    c=dark?mix(vec3(.105,.098,.092),vec3(.205,.192,.176),sp*.75):mix(vec3(.310,.296,.276),vec3(.132,.124,.118),sp*.80); c=mix(c*1.18+.03,c*.84,up); float wt=1.-smoothstep(.16,.34,vW.y); c*=1.-.45*wt;
+    c=mix(c,c*.6,smoothstep(.462,.485,vO.z)*.6); if(vS.y>.5&&vS.y<2.5) c=vec3(.070,.064,.058); if(vS.y>2.5) c=vec3(.010,.009,.010); }
+#endif
   weatherOn(c,vW,n,.15,0.); NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=roofed(skyLight(c,n),roomAt(vW,n).x); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
 #ifdef FISH
   EMISSION+=uHor*.20*pow(1.-abs(dot(VIEW,NORMAL)),2.);
+#endif
+#ifdef SEAL
+  EMISSION+=uHor*(1.-smoothstep(.16,.40,vW.y))*.14*pow(1.-abs(dot(VIEW,NORMAL)),2.); if(vS.y>2.5&&vS.y<3.5) EMISSION+=uHor*.35*smoothstep(.75,.95,dot(NORMAL,normalize(vec3(-.3,.8,.6))));
 #endif
 }
 void light(){ vec3 so, s=sunIn(vW,ATTENUATION,so)/PI; float l=toon(dot(NORMAL,LIGHT));
