@@ -36,7 +36,7 @@ numbers for the night and the Old Man below are from new fights after I mended i
 | Salt | 3.3 | 327 m, 600 m | 70 s | For nothing, see 5 |
 | Flint, back to Saltvik | 3.4 | 339 m, 692 m | 91 s | 27 flint in 28 s; axe, spear and arrows made on the spot; nine salt |
 | Hunting | 11.0 | 2172 m, 680 m | 148 s | Three deer and two boars; ten leather. See 8 |
-| Evening and night | 12.9 | 3315 m | 142 s | Shield, tunic and trousers at the bench. In three new nights a pack of three or four took 14 to 78 health; he never fell |
+| Evening and night | 12.9 | 3315 m | 142 s | Shield, tunic and trousers at the bench. In three new nights a pack of three or four took 4 to 78 health; he never fell |
 | The claim stone | 1.1 | 399 m | 32 s | See 2. Carving, blood and raising: ten seconds, and it looks right |
 | Home, Aslak's sail | 2.5 | 474 m | 102 s | See 10. The old man slept indoors till seven; his "!" shows through the roof, which helped |
 | Flax | 3.7 | 111 m, 1083 m | 209 s | See 6 |
