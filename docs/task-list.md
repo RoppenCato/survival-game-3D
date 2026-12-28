@@ -176,5 +176,5 @@ Built, looked at in pictures and tested by script; none of it Checked by Robin y
 - [x] K24 A blow out of a leap: three times the breath, from above (Angus, GD), with its own movements (Murray, AD)
 - [x] K25 A soft glow on what strikes when a guard would parry it (Angus, GD)
 - [x] K26 A raised shield stops every blow from the front (Angus, GD)
-- [~] K27 Dane axe, great mace, long sword, morning star, seax, crossbow in the arena (Angus, GD); their shapes and movements (Murray, AD)
+- [x] K27 Dane axe, great mace, long sword, morning star, seax, crossbow in the arena (Angus, GD); their shapes and movements (Murray, AD)
 - [x] K28 A man's blade is there when his blow counts, from far off too (Angus, GD, found on the way)

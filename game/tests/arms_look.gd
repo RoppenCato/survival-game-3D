@@ -114,3 +114,29 @@ func _arms_() -> void:
 		_look_at(b)
 		on_(40)
 		await shot("hold_" + arms)
+
+## Each of them seen from the side, near: how he stands with it, and at the height and the end of its first blow.
+func _side_() -> void:
+	main.free_eye = true
+	for arms: String in String(main.args.get("arms", "daneAxe,maul,longSword,morningStar,seax,crossbow,throwAxe")).split(","):
+		he([arms], "leather", false)
+		var b := post("farmer", 1.9)
+		on_(40)
+		var h: Hero = main.hero
+		var see := func(n: String) -> void:
+			var f := Vector3(sin(h.yaw), 0.0, cos(h.yaw))
+			var c: Vector3 = h.p + f * 0.8 + Vector3(0, 1.05, 0)
+			main.cam.fov = 40.0
+			main.cam.global_position = c + Vector3(-f.z, 0.0, f.x) * 4.6 + f * 1.0 + Vector3(0, 0.5, 0)
+			main.cam.look_at(c)
+			await shot("side_%s_%s" % [arms, n])
+		await see.call("a")
+		Fight.press(true)
+		Fight.press(false)
+		on_(9)
+		await see.call("b")
+		on_(9)
+		await see.call("c")
+		on_(8)
+		await see.call("d")
+	main.free_eye = false
