@@ -244,7 +244,7 @@ func _put_out() -> void:
 func _exit_tree() -> void: _put_out()
 
 func flee(from: Vector3) -> void:
-	if st != "flee": Snd.say(k, 0.35, 1.15)
+	if st != "flee": Snd.at(k, p, 0.35, 1.15)
 	st = "flee"
 	t = 4.0 + rng.randf() * 2.0
 	want = atan2(p.x - from.x, p.z - from.z) + (rng.randf() - 0.5) * 0.5
@@ -255,6 +255,7 @@ func flee(from: Vector3) -> void:
 ## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Tells how it went: "held", "broke", "hit" or "dead".
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
+	Wild.startle()
 	var from := Vector3(where.x, p.y, where.z)
 	if K.has("tame"):
 		flee(from)
@@ -269,7 +270,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 			_on_shield(u, hard)
 			return back
 		if back == "broke":
-			Snd.say("gbreak", 1.2)
+			Snd.at("gbreak", p, 1.2)
 			up = 0.0
 			no_up = Foes.WAYS.no_guard
 			stagger(1.35)
@@ -292,6 +293,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if hp <= 0.0:
 		_die(u, hard)
 		return "dead"
+	if K.has("helm") and hard > 1.2: Snd.at("hithelm", p + Vector3(0, K.tall, 0), 0.9)      # nobody wears one yet
 	_voice(0.9)
 	if K.has("atk"): _answer(hard, unaware)
 	elif k == "deer":
@@ -301,11 +303,11 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	return back
 
 func _voice(loud: float, rate := 1.0) -> void:
-	Snd.say(K.get("voice", k), loud, rate)
+	Snd.at(K.get("voice", k), p, loud, rate)
 
 ## Stopped by its shield.
 func _on_shield(u: Vector3, hard: float) -> void:
-	Snd.say("block", 1.0, randf_range(0.94, 1.06))
+	Snd.at("hitshield", p, 1.0, randf_range(0.94, 1.06))
 	gave = 0.30
 	push += u * 1.6
 	bal_up(14.0 * hard)
@@ -373,7 +375,7 @@ func bal_up(n: float) -> bool:
 	up = 0.0
 	no_up = 2.0
 	stagger(1.6 if not K.has("boss") else 1.2)
-	Snd.say("gbreak", 1.0, 0.9)
+	Snd.at("gbreak", p, 1.0, 0.9)
 	return true
 
 func _die(u: Vector3, hard: float) -> void:
@@ -433,7 +435,7 @@ func tick(dt: float) -> void:
 			return
 		gone += dt
 		fire = minf(fire, 1.8) - dt      # it burns out on the one it has killed
-		if gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
+		if not keep and gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
 			Beasts.bury(self)
 			return
 	else:
@@ -548,14 +550,14 @@ func _crash(what: Array, n: Vector3) -> void:
 	if stone:
 		Bits.burst("stone", at, 9, 0.5, 1.1, -Vector3(sin(yaw), 0, cos(yaw)))
 		Bits.burst("dust", at, 8, 0.6)
-		Snd.say("rock", 0.8, 0.7)
+		Snd.at("rock", p, 0.8, 0.7)
 	else:
 		Gather.bump(what, yaw)      # the trunk shivers, and a few leaves come down
 		if not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree" and g.sp in ["pine", "oldPine"]):
 			Bits.burst("shaken", Vector3(what[0], p.y + 3.4, what[1]), 14, 3.6)
 		Bits.burst("chip", at, 12, 0.5, 1.1, -Vector3(sin(yaw), 0, cos(yaw)))
-	Snd.say("thud", 1.3, 0.75)
-	Snd.say("boar", 0.6, 1.35)
+	Snd.at("thud", p, 1.3, 0.75)
+	Snd.at("boar", p, 0.6, 1.35)
 	if d < 9.0: Fight.hold(0.05)
 
 ## He and a beast do not stand in one another.

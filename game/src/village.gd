@@ -42,6 +42,7 @@ static func start() -> void:
 static func tick(real: float, x: float, z: float) -> void:
 	Flame.tick()
 	it._swing(real, x, z)
+	Houses.it.tick(real)
 	for b: Dictionary in _boats: it._ride(b, x, z)
 
 func _begin() -> void:
@@ -327,6 +328,34 @@ func _flames(h: Dictionary) -> void:
 	_brand.position = Vector3(-3.30, 4.75, 24.2)
 	_brand.visible = false
 	add_child(_brand)
+	for f: Dictionary in h.shafts: _daylight(f, self)
+
+## The hearth and the lamps of a house that comes to stand later (the steading's hall): all that burns there, under one node to show or hide.
+static func hearth(h: Dictionary) -> Node3D:
+	var g := Node3D.new()
+	it.add_child(g)
+	it._burn(Vector3(h.fire.x, h.fire.y + h.fire.high, h.fire.z), h.fire.size * 0.95, 130.0, g)
+	for f: Dictionary in h.lamps: it._burn(Vector3(f.x, f.y, f.z), 0.13, 60.0, g)
+	for f: Dictionary in h.smokes: it._smokes(Vector3(f.x, f.y, f.z), 320.0, g)
+	for f: Dictionary in h.shafts: it._daylight(f, g)
+	return g
+
+static var _beam: ArrayMesh
+static var _beam_mat: ShaderMaterial
+
+## The day coming in where the smoke goes out.
+func _daylight(f: Dictionary, to: Node3D) -> void:
+	if _beam == null: _make_beam()
+	var m := MeshInstance3D.new()
+	m.mesh = _beam
+	m.material_override = _beam_mat
+	m.position = Vector3(f.x, f.y, f.z)
+	m.scale = Vector3(1, f.top - f.y, 1)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = 60.0
+	to.add_child(m)
+
+static func _make_beam() -> void:
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.36
 	cone.bottom_radius = 1.0
@@ -334,35 +363,26 @@ func _flames(h: Dictionary) -> void:
 	cone.radial_segments = 28
 	cone.cap_top = false
 	cone.cap_bottom = false
-	var beam := ArrayMesh.new()
+	_beam = ArrayMesh.new()
 	var a := cone.get_mesh_arrays()
 	for i in a[Mesh.ARRAY_VERTEX].size(): a[Mesh.ARRAY_VERTEX][i].y += 0.5
-	beam.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/shaft.gdshader")
-	mat.render_priority = 5
-	for f: Dictionary in h.shafts:
-		var m := MeshInstance3D.new()
-		m.mesh = beam
-		m.material_override = mat
-		m.position = Vector3(f.x, f.y, f.z)
-		m.scale = Vector3(1, f.top - f.y, 1)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.visibility_range_end = 60.0
-		add_child(m)
+	_beam.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_beam_mat = ShaderMaterial.new()
+	_beam_mat.shader = load("res://shaders/shaft.gdshader")
+	_beam_mat.render_priority = 5
 
-func _burn(at: Vector3, size: float, far := 130.0) -> void:
+func _burn(at: Vector3, size: float, far := 130.0, to: Node3D = self) -> void:
 	var m := Flame.make(size)
 	m.position = at
 	m.visibility_range_end = far
-	add_child(m)
+	to.add_child(m)
 
-func _smokes(at: Vector3, far: float) -> void:
+func _smokes(at: Vector3, far: float, to: Node3D = self) -> void:
 	var fire := far > 400.0
 	var m := Flame.smoke(0.85 if fire else 0.6, fire)
 	m.position = at + Vector3(0, 0.5, 0)
 	m.visibility_range_end = far
-	add_child(m)
+	to.add_child(m)
 
 # ---- boats at the jetties ----
 
@@ -372,6 +392,7 @@ func _moor(list: Array) -> void:
 		b = b.duplicate()
 		b.g = Node3D.new()
 		for n: String in ["karve", "karveMast", "karveSailFurled"] if b.big else ["rowboat"]: b.g.add_child(Things.it.one(n))
+		b.g.add_child(_lid(Vector2(1.05, 4.15), 0.2) if b.big else _lid(Vector2(0.585, 2.25), 0.12))
 		add_child(b.g)
 		b.solids = []
 		for k: float in [-2.6, -0.9, 0.9, 2.6] if b.big else [-1.1, 0.0, 1.1]:
@@ -380,6 +401,34 @@ func _moor(list: Array) -> void:
 			Things.solid(q)
 		b.set = false
 		_boats.append(b)
+
+## What keeps the sea out of a moored boat (the sea itself knows only the player's): her outline a hand above the water, higher towards the stems.
+## half: half her breadth and length at the waterline, as in shaders/sea.gdshader.
+static func _lid(half: Vector2, up: float) -> MeshInstance3D:
+	var points := PackedVector3Array()
+	for i in 24:
+		for part in [i, i + 1]:
+			var along: float = part / 12.0 - 1.0
+			var y := up + 0.3 * along * along
+			var out := half.x / 0.585 * clampf(0.585 + 0.85 * y * 0.585 / half.x, 0.3, 0.76) * (1.0 - pow(absf(along), 2.5)) - 0.03
+			points.append(Vector3(-maxf(out, 0.0), y, along * half.y))
+			points.append(Vector3(maxf(out, 0.0), y, along * half.y))
+	var corners := PackedInt32Array()
+	for i in 24: corners.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_INDEX] = corners
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var g := MeshInstance3D.new()
+	g.mesh = m
+	g.material_override = ShaderMaterial.new()
+	g.material_override.shader = preload("res://shaders/boat_lid.gdshader")
+	g.material_override.render_priority = -60      # after the sky, before the sea (-50)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.visibility_range_end = 220.0
+	return g
 
 ## She rides on the swell: its height fore and aft and on both sides.
 func _ride(b: Dictionary, x: float, z: float) -> void:

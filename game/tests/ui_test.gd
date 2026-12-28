@@ -6,7 +6,7 @@ var shots := false
 
 func play() -> void:
 	shots = main.args.has("pic")
-	var which: PackedStringArray = main.args.get("only", "hud,bag,chest,shop,map,mini,book,menu,title,build").split(",")
+	var which: PackedStringArray = main.args.get("only", "hud,bag,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
 	main.sky.hour = float(main.args.get("clock", "11"))
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
@@ -229,6 +229,38 @@ func see_shop() -> void:
 	Ch1._lessons()
 	await secs(0.3)
 	await snap("shop3")
+	UI.quest_news = []
+	UI.quest("A roof for Arnor", false)
+	UI.made_news = [{"title": "Elm bow", "it": "elmBow", "done": false, "age": 0.0, "long": 4.6}]
+	Snd.heard.clear()
+	await secs(1.0)
+	want(UI.made_news and UI.made_news[0].age == 0.0 and UI.quest_news[0].age == 0.0 and not "questnew" in Snd.heard, "news waits behind an open board")
+	tap(KEY_E)
+	await secs(1.0)
+	want(UI.made_news and UI.made_news[0].age > 0.5 and Snd.heard.count("questnew") == 1, "and comes when it is shut, its sound once")
+
+## What nobody means to do: presses beside the boards, one board's key while another is up.
+func see_wrong() -> void:
+	for k in [KEY_TAB, KEY_M, KEY_L, KEY_ESCAPE]:
+		tap(k)
+		await secs(0.4)
+		var was: String = UI.is_open()
+		var had := str(Play.S.slots)
+		for p in [Vector2(6, 700), Vector2(main.get_window().size.x - 6, 700), Vector2(main.get_window().size.x / 2.0, 6)]:
+			click_at(p)
+			await tick()
+		want(UI.is_open() == was and str(Play.S.slots) == had, "presses beside the %s do nothing" % was)
+		for j in [KEY_TAB, KEY_M, KEY_L, KEY_B, KEY_1, KEY_R, KEY_T, KEY_E, KEY_SPACE]:
+			tap(j)
+			await secs(0.1)
+			want(not main.hands.build and str(Play.S.slots) == had, "%s in the %s does no harm" % [OS.get_keycode_string(j), was])
+			if UI.is_open() != was:
+				if UI.is_open(): UI.shut(true)
+				await secs(0.2)
+				tap(k)
+				await secs(0.4)
+		if UI.is_open(): UI.shut(true)
+		await secs(0.2)
 
 func see_menu() -> void:
 	UI.open("menu")
@@ -520,3 +552,77 @@ func see_cave() -> void:
 	await secs(0.8)
 	await snap("cave5")
 	tap(KEY_M)
+
+## The karve's looks: she lies off a slip of his own, and he dresses her there.
+func see_ship() -> void:
+	Play.S.held.l_ship = 1
+	Play.S.held.l_sail = 1
+	Play.S.held.l_dyes = 1
+	var g := {}
+	for i in 113:   # the nearest beach that will have a slip
+		for r in range(60, 260, 2):
+			var x := 378.0 + sin(1.6 + i * 0.03) * r
+			var z := 107.0 + cos(1.6 + i * 0.03) * r
+			var c := Land.coast(x, z)
+			if c < 4.5 or c > 10.0 or g and r >= g.r: continue
+			if Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}) == "": g = {"r": r, "k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
+	if not want(not g.is_empty(), "a beach for the slip"): return
+	Ship.settle(g)
+	Build.place("slip", g.x, g.y, g.z, g.a)
+	Ch1.c().ship = {"n": 2}
+	await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
+	Ship.it._done(Ship._slip())
+	want(await until(func(): return Ship.at() != null and UI.fading == null, 8.0), "she floats")
+	await secs(5.0)
+	want(label() == "Her looks", "E at the slip offers her looks (%s)" % label())
+	await snap("ship0")
+	tap(KEY_E)
+	for i in 3:
+		await secs(0.22)
+		await snap("ship1%s" % "abc"[i])
+	await secs(1.8)
+	want(UI.is_open() == "ship", "E opens them")
+	await snap("ship2")
+	var P: UiPanel = UI.it.panels.ship
+	var on := func(n: String) -> Vector2:
+		var t: Control = P.find_child(n, true, false)
+		return t.get_global_transform() * (t.size / 2.0)
+	var worn := func() -> String: return JSON.stringify(Ship.look())
+	var before: String = worn.call()
+	await mouse(on.call("sail_a_blue"))
+	await secs(0.3)
+	want(worn.call() == before, "the pointer over a colour keeps nothing")
+	await snap("ship3")
+	await click_at(on.call("sail_a_blue"))
+	await secs(0.2)
+	want(Ship.look().sail_a == "blue", "a press keeps it")
+	await click_at(on.call("pattern_lozenge"))
+	want(Ship.look().pattern == "stripes", "what he has not learnt is not kept")
+	await secs(0.1)
+	await snap("ship4")
+	await click_at(on.call("pattern_plain"))
+	await secs(0.2)
+	want(not P.find_child("sail_b_bone", true, false).visible, "a plain sail has no second colour")
+	await click_at(on.call("rail_bare"))
+	await mouse(on.call("head_dragon"))
+	await secs(0.3)
+	await snap("ship5")
+	await click_at(on.call("rail_shields"))
+	for q in ["l_patterns", "l_paints", "l_heads"]: Play.S.held[q] = 1
+	UI.dirty()
+	await secs(0.2)
+	for q in ["pattern_checks", "sail_b_yellow", "paint_a_blue", "paint_b_yellow", "head_dragon"]: await click_at(on.call(q))
+	await mouse(Vector2(300, 300))
+	await secs(0.3)
+	want(Ship.look() == {"sail_a": "blue", "pattern": "checks", "sail_b": "yellow", "rail": "shields", "paint_a": "blue", "paint_b": "yellow", "head": "dragon"}, "all of it is kept (%s)" % worn.call())
+	await snap("ship6")
+	tap(KEY_E)
+	await secs(2.5)
+	want(UI.is_open() == "" and Main.it.view.shows == null, "E shuts them")
+	await snap("ship7")
+	Ship.at().x += 400.0
+	UI.open("ship")
+	for i in 2: await get_tree().process_frame
+	await secs(0.3)
+	want(UI.is_open() == "", "from another shore she cannot be dressed")
+	await snap("ship8")

@@ -5,11 +5,15 @@ extends Bot
 func play() -> void:
 	main.hud.visible = false
 	main.free_eye = true
+	if main.args.has("mended"): Houses.it.mend_all(true)   # with mended=1 the steading as Arnor has put it right
+	if main.args.has("mended"): Play.S.seen.steading = 1
 	for one in main.args.at.split(";"):
 		var q: PackedStringArray = one.strip_edges().split(":")
 		Play.S.day.t = float(q[1])
 		var wait := float(q[4]) if q.size() > 4 else 1.0
 		var cam: Camera3D = main.cam
+		if q[2].begins_with("isle"):   # "name:hour:isle,3,90": on the beach of island 3 where one comes out walking that way from its middle, looking along it
+			q = _beach(q)
 		if q[2].begins_with("@"):
 			var who: Folk.Soul = Folk.by_name(q[2].substr(1).get_slice("/", 0))
 			h().visible = false
@@ -44,6 +48,7 @@ func play() -> void:
 			var y := maxf(Land.height(e[0], e[1]), Things.slab_at(e[0], e[1], h().p.y + 0.3))
 			cam.global_position = Vector3(e[0], y + (e[2] if e.size() > 2 else 1.75), e[1])
 			cam.look_at(Vector3(l[0], y + (l[2] if l.size() > 2 else 1.2), l[1]))
+		Land.tick(0.0, cam.global_position.x, cam.global_position.z)   # the grass reads the island the eye has come to
 		main.sky.tick(0.0, true)
 		main.light_up()
 		for i in 6:
@@ -106,4 +111,17 @@ func _cost(name_: String) -> void:
 		if t - t0 > 500000: L.append((u - t) / 1000.0)
 		t = u
 	L.sort()
-	say("%s: %.0f a second, middle %.1f ms, one in a hundred %.1f, worst %.1f" % [name_, L.size() / 2.5, L[L.size() / 2], L[int(L.size() * 0.99)], L[-1]])
+	say("%s: %.0f a second, the quickest tenth %.1f ms (its own cost while others share the card), middle %.1f, one in a hundred %.1f, worst %.1f" % [name_, L.size() / 2.5, L[L.size() / 10], L[L.size() / 2], L[int(L.size() * 0.99)], L[-1]])
+
+func _beach(q: PackedStringArray) -> PackedStringArray:
+	var v := q[2].split(",")
+	var l: Dictionary = Data.home().lands.filter(func(o): return int(o.id) == int(v[1]))[0]
+	var a := deg_to_rad(float(v[2]))
+	var out_ := Vector2(sin(a), cos(a))
+	var at := Vector2(l.cx, l.cz)
+	while Land.coast(at.x, at.y) > 5.0 or Vector2(at.x - l.cx, at.y - l.cz).length() < 4.0:
+		at += out_ * 1.0
+		if at.distance_to(Vector2(l.cx, l.cz)) > 700.0: break
+	var to := at + out_.rotated(1.9) * 20.0
+	say("%s: %s at %.0f %.0f" % [q[0], l.get("name", ""), at.x, at.y])
+	return PackedStringArray([q[0], q[1], "%f,%f,2.2" % [at.x, at.y], "%f,%f,1.4" % [to.x, to.y]])

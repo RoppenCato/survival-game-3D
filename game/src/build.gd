@@ -628,7 +628,7 @@ static func covers(x: float, z: float) -> bool:
 		var l := p.inv * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
 		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
-	return Lying.covers(x, z)
+	return Lying.covers(x, z) or Beasts.covers(x, z)
 
 ## The ground there is looked at again: something was laid on it or taken off it.
 static func look_again(at: Vector3) -> void: _bare.append(at)
@@ -684,10 +684,12 @@ static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float
 		best = minf(best, a)
 	return best
 
+static func fire_id(p: Piece) -> String: return "h%.1f%.1f" % [p.x, p.z]
+
 ## His fires that burn: where, how large, and whether he can cook there.
 static func fires(_l = null) -> Array:
 	var o := []
-	for p in _burning: o.append({"id": "h%.1f%.1f" % [p.x, p.z], "x": p.x, "y": p.y, "z": p.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth"})
+	for p in _burning: o.append({"id": fire_id(p), "x": p.x, "y": p.y, "z": p.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth"})
 	return o
 
 static var _burning: Array[Piece] = []

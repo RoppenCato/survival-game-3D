@@ -9,6 +9,7 @@ static var _sheet: SubViewport          ## the pieces in their light,
 static var _inked: SubViewport          ## and the same with their ink line
 static var _cell := 192.0
 static var _at := {}                    ## which place on the sheet: kind -> number
+static var _mat: ShaderMaterial
 
 static func start() -> void:
 	_sheet = null
@@ -20,23 +21,39 @@ static func ready() -> bool: return _inked != null
 ## Set up all of them and draw the sheet once.
 static func bake() -> void:
 	if ready() or Build.LIST.is_empty(): return
-	var w := UI.it.get_window()
-	_cell = clampf(roundf(minf(w.size.x / float(UI.WIDE), w.size.y / float(UI.HIGH)) * w.content_scale_factor * 104.0), 104.0, 260.0)
 	var kinds: Array = Build.LIST.filter(func(k): return Build.shape_of(k) != null)
-	var down := ceili(kinds.size() / float(ACROSS))
-	var big := Vector2i(int(_cell * ACROSS), int(_cell * down))
-	_sheet = SubViewport.new()
-	_sheet.own_world_3d = true
-	_sheet.transparent_bg = true
-	_sheet.msaa_3d = Viewport.MSAA_4X
-	_sheet.positional_shadow_atlas_size = 0
-	_sheet.size = big
-	_sheet.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_cell = cell(104.0)
+	var two := sheet(ACROSS, ceili(kinds.size() / float(ACROSS)), _cell)
+	_sheet = two[0]
+	_inked = two[1]
+	for i in kinds.size():
+		var k: String = kinds[i]
+		_at[k] = i
+		var turn := Basis(Vector3.RIGHT, 0.42) * Basis(Vector3.UP, _yaw(k))
+		var mesh := Build.shape_of(k)
+		var box := _seen(mesh.get_aabb(), turn)
+		stand(_sheet, mesh, turn, box, minf(0.84 / maxf(box.size.x, box.size.y), 0.62), Vector2(i % ACROSS, i / ACROSS))
+
+## So many of the screen's own points a picture of so many units takes.
+static func cell(units: float) -> float:
+	var w := UI.it.get_window()
+	return clampf(roundf(minf(w.size.x / float(UI.WIDE), w.size.y / float(UI.HIGH)) * w.content_scale_factor * units), units, units * 2.5)
+
+## A sheet for pictures of shapes, so many places across and down, each a metre before an eye of its own: [the shapes in their light, the same with their ink line].
+static func sheet(across: int, down: int, big_: float) -> Array:
+	var big := Vector2i(int(big_ * across), int(big_ * down))
+	var bare_ := SubViewport.new()
+	bare_.own_world_3d = true
+	bare_.transparent_bg = true
+	bare_.msaa_3d = Viewport.MSAA_4X
+	bare_.positional_shadow_atlas_size = 0
+	bare_.size = big
+	bare_.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var eye := Camera3D.new()
 	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
 	eye.keep_aspect = Camera3D.KEEP_WIDTH
-	eye.size = ACROSS
-	eye.position = Vector3(ACROSS / 2.0, -down / 2.0, 50.0)
+	eye.size = across
+	eye.position = Vector3(across / 2.0, -down / 2.0, 50.0)
 	eye.near = 1.0
 	eye.far = 100.0
 	var bare := Environment.new()
@@ -45,37 +62,36 @@ static func bake() -> void:
 	bare.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	eye.environment = bare
 	eye.compositor = Compositor.new()
-	_sheet.add_child(eye)
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://ui/shader/piece.gdshader")
-	for i in kinds.size():
-		var k: String = kinds[i]
-		_at[k] = i
-		var m := MeshInstance3D.new()
-		m.mesh = Build.shape_of(k)
-		m.material_override = mat
-		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		var turn := Basis(Vector3.RIGHT, 0.42) * Basis(Vector3.UP, _yaw(k))
-		var box := _seen(m.mesh.get_aabb(), turn)
-		var s := minf(0.84 / maxf(box.size.x, box.size.y), 0.62)
-		var mid := Vector3(i % ACROSS + 0.5, -(i / ACROSS) - 0.5, 0.0)
-		m.transform = Transform3D(turn.scaled(Vector3(s, s, s)), mid - Vector3(box.get_center().x, box.get_center().y, box.get_center().z) * s)
-		_sheet.add_child(m)
-	_inked = SubViewport.new()
-	_inked.transparent_bg = true
-	_inked.disable_3d = true
-	_inked.size = big
-	_inked.render_target_update_mode = SubViewport.UPDATE_ONCE
+	bare_.add_child(eye)
+	var inked := SubViewport.new()
+	inked.transparent_bg = true
+	inked.disable_3d = true
+	inked.size = big
+	inked.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var over := TextureRect.new()
-	over.texture = _sheet.get_texture()
+	over.texture = bare_.get_texture()
 	over.size = big
 	var ink := ShaderMaterial.new()
 	ink.shader = load("res://ui/shader/piece_ink.gdshader")
-	ink.set_shader_parameter("wide", _cell / 88.0)
+	ink.set_shader_parameter("wide", big_ / 88.0)
 	over.material = ink
-	_inked.add_child(over)
-	_inked.add_child(_sheet)
-	UI.it.add_child(_inked)
+	inked.add_child(over)
+	inked.add_child(bare_)
+	UI.it.add_child(inked)
+	return [bare_, inked]
+
+## A shape set up in its place on a sheet: turned so, s times its size, the middle of box (see _seen) in the middle of the place.
+static func stand(where: SubViewport, mesh: Mesh, turn: Basis, box: AABB, s: float, place: Vector2) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://ui/shader/piece.gdshader")
+	m.material_override = _mat
+	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	m.transform = Transform3D(turn.scaled(Vector3(s, s, s)), Vector3(place.x + 0.5, -place.y - 0.5, 0.0) - box.get_center() * s)
+	where.add_child(m)
+	return m
 
 ## How a piece is turned to its picture: what is flat a little aslant, what is long nearly side on.
 static func _yaw(k: String) -> float:

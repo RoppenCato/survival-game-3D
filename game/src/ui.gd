@@ -76,7 +76,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p
@@ -333,11 +333,12 @@ func _step(dt: float) -> void:
 func _news(dt: float) -> void:
 	if not _open in ["", "bag", "shop"]: return          # told when he is back
 	var held: bool = Fight.hunted(15.0)      # the news waits until the fight is over; what has begun to show goes on
-	for l in [toasts, cards.slice(0, 1), quest_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held), made_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held)]:
+	var shown: Array = [] if _open else [cards.slice(0, 1), quest_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held), made_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held)]      # behind an open board they wait, or nobody would see them
+	for l in [toasts] + shown:
 		for q in l:
 			q.age += dt
 			if q.has("t") and q.t is float: q.t += dt
-	if quest_news and quest_news[0].age - dt <= 0.0: Snd.say("questdone" if quest_news[0].done else "questnew", 0.8)
+	if shown and quest_news and quest_news[0].age > 0.0 and quest_news[0].age - dt <= 0.0: Snd.say("questdone" if quest_news[0].done else "questnew", 0.8)
 	toasts = toasts.filter(func(t): return t.t < 3.2)
 	for l in [cards, quest_news, made_news]:
 		if l and l[0].age > l[0].long: l.pop_front()

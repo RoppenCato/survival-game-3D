@@ -268,7 +268,7 @@ func tick(dt: float) -> void:
 		_step(tone, with)
 	if _hit > 0.0:
 		if _hit > 0.8:
-			Snd.say("thud", clampf(_hit * 0.28, 0.25, 1.0), 0.6 if kind == "bear" else 0.85)
+			Snd.at("thud", p[_low], clampf(_hit * 0.28, 0.25, 1.0), 0.6 if kind == "bear" else 0.85)
 			Bits.burst("dust", p[_low], 7, 0.7)
 		_hit = -1.0
 	var most := 0.0
@@ -457,7 +457,7 @@ func _fly(dt: float) -> void:
 			var low: float = d.half * (0.9 * sqrt(maxf(0.0, 1.0 - u.y * u.y)) if d.flat else 0.7 * absf(u.y))   # its lowest end
 			if at.y - low < ground and d.v.y < 0.0:
 				d.n += 1
-				if d.n == 1: Snd.say("block" if d.flat else "thud", 0.35, 0.8 if d.flat else 1.6)
+				if d.n == 1: Snd.at("block" if d.flat else "thud", at, 0.35, 0.8 if d.flat else 1.6)
 				d.v = Vector3(d.v.x * 0.5, d.v.y * -0.25, d.v.z * 0.5)
 				d.w *= 0.45
 				at.y = ground + low

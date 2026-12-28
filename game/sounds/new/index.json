@@ -603,8 +603,7 @@
     "howl_3.ogg"
    ],
    "bus": "World",
-   "spread": 0.04,
-   "far": 1
+   "spread": 0.04
   },
   "gull": {
    "g": 0.0685,

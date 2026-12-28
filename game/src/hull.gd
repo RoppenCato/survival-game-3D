@@ -25,6 +25,7 @@ class Kind:
 	var ends: Array = []                    ## where along her something in the way is felt, and how broad she is there
 	var broad := 0.62
 	var half := Vector2(2.25, 0.585)        ## half her length and breadth at the waterline, for the sea's shader
+	var out := 8.5                          ## so far off a shore she can lie and still be come to, wading or swimming
 
 var K: Kind
 var x := 0.0
@@ -138,6 +139,27 @@ func go(dt: float) -> float:
 	z = to.y
 	return struck
 
+## Winter's ice is about her: she lies still in it till spring, and does not run into it from open water.
+func iced() -> bool:
+	if Ice.grown < 0.5: return false
+	if Frost.holds(x, z):
+		v = 0.0
+		u = 0.0
+		w = 0.0
+		return true
+	var e := beside(0.0, (K.half.x + 0.4) * signf(v))
+	if Ice.at(e.x, e.y) > 0.0: v = 0.0
+	return false
+
+## Left where nobody can come to her (she froze in far out, and now it is spring): the water brings her in. True while it does.
+func adrift(dt: float) -> bool:
+	if dt <= 0.0 or Ice.grown > 0.0 or Land.coast(x, z) > -K.out: return false
+	var to := Frost.landward(x, z)
+	x += to.x * 1.5 * dt
+	z += to.y * 1.5 * dt
+	lie(true)
+	return true
+
 # ---------------------------------------------------------------- lying still she is in a man's way
 
 func lie(there: bool) -> void:
@@ -164,7 +186,8 @@ func shown(far: float) -> void:
 
 # ---------------------------------------------------------------- over her side
 
-## Land close by where he can step out, the nearest and driest: [x, z], or null. far: how far from her side; least: how deep he may land; off: how far off the shore.
+## Land close by where he can step out, the nearest and driest, or the ice where it is thickest: [x, z, whether it is ice], or null.
+## far: how far from her side; least: how deep he may land; off: how far off the shore.
 ## Looked for only now and then.
 var _out: Variant = null
 var _out_t := 0
@@ -176,7 +199,7 @@ func shore(far: float, least: float, off := 1.8) -> Variant:
 	_out_t = now
 	_out_at = here
 	_out = null
-	if Land.coast(x, z) < -far - off - 1.2: return null
+	if Land.coast(x, z) < -far - off - 1.2 and Ice.grown < 0.5: return null
 	var ring := K.half.y + 0.9
 	while ring < far and _out == null:
 		var best := -1e9
@@ -188,11 +211,13 @@ func shore(far: float, least: float, off := 1.8) -> Variant:
 			var g := Land.height(to.x, to.y)
 			var c := Land.coast(to.x, to.y)
 			var jetty := Build.deck(to.x, to.y, 1.6)
+			var ice := Ice.at(to.x, to.y) if g < 0.0 else 0.0
 			if jetty > 0.1 and jetty < 1.6: g = jetty
+			elif ice > 0.0: g = ice - 1.0
 			elif g < least or c < -off or c > 6.0: continue
 			if g <= best or Things.near(to.x, to.y).any(func(q): return Vector2(q[0], q[1]).distance_to(to) < q[2] + 0.35 and not _blocks.has(q)): continue
 			best = g
-			_out = [to.x, to.y]
+			_out = [to.x, to.y, ice > 0.0 and g < 0.0]
 		ring += 0.5
 	return _out
 
@@ -234,6 +259,9 @@ static func tick(dt: float) -> void:
 		_way = null
 		L.then.call()
 
+## How high the place is where he steps out.
+static func ground(q: Array) -> float: return maxf(Frost.bed(q[0], q[1]), Build.deck(q[0], q[1], 1.6))
+
 ## Ashore where he came down, on his own feet.
 static func set_down() -> void:
 	var h = Main.it.hero
@@ -246,8 +274,20 @@ static func set_down() -> void:
 	h.ground = true
 	Play.wear()
 	Snd.say("land", 0.9)
-	if Land.height(last.x, last.z) < 0.0 and last.y < 0.1: Bits.splash(last.x, last.z, 0.5)
+	if Land.height(last.x, last.z) < 0.0 and last.y < 0.1 and Ice.at(last.x, last.z) <= 0.0: Bits.splash(last.x, last.z, 0.5)
 	Play.save()
+
+## He fell aboard, or on his way over her side: she lies where she was, and he is no longer in her.
+static func bereft() -> void:
+	_way = null
+	up = false
+	if not Play.S.aboard: return
+	var b: Hull = Ship.at() if Play.S.aboard == 3 else Boat.at()
+	b.v = 0.0
+	b.lie(true)
+	if Play.S.aboard == 1: Play.S.boat = {"x": b.x, "z": b.z, "yaw": b.yaw}
+	Play.S.aboard = 0
+	grasp(false)
 
 # ---------------------------------------------------------------- the bow, only while she lies still (Robin, 2026-11-13)
 

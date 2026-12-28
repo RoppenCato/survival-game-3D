@@ -154,8 +154,8 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 				b.st = "strike"
 				b.t = A.dur
 				b.did = false
-				if K.voice == "man": Snd.say("swish", 1.3 if A.has("heavy") else 1.0, 0.85 if A.has("heavy") else 1.1)
-				else: Snd.say(K.voice, 0.9, 1.05)
+				if K.voice == "man": Snd.at("swish", b.p, 1.3 if A.has("heavy") else 1.0, 0.85 if A.has("heavy") else 1.1)
+				else: Snd.at(K.voice, b.p, 0.9, 1.05)
 				if A.has("shot"):
 					Fight.shoot(b)
 					b.did = true
@@ -204,8 +204,8 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 ## What tells that a blow is coming: a sound, a voice, and on iron a glint.
 static func warn(b: Foe, blow: Dictionary) -> void:
 	var K := b.K
-	Snd.say("tell", 1.8 if K.has("boss") else 1.2, 1.3 if K.has("man") else 0.75 if K.has("boss") else 1.15)
-	if K.voice != "man": Snd.say(K.voice, 0.6, 0.8)
+	Snd.at("tell", b.p, 1.8 if K.has("boss") else 1.2, 1.3 if K.has("man") else 0.75 if K.has("boss") else 1.15)
+	if K.voice != "man": Snd.at(K.voice, b.p, 0.6, 0.8)
 	b.glint = 0.12
 	if blow.has("heavy"): b.glint = 0.2
 
@@ -230,7 +230,7 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 			b.did = true
 			if A.has("ring"):
 				var at := b.p + Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6 + Vector3(0, 0.1, 0)
-				Snd.say("thud", 1.6, 0.6)
+				Snd.at("thud", at, 1.6, 0.6)
 				Bits.burst("dust", at, 26, 1.6, 1.4)
 				Bits.burst("stone", at, 9, 1.0)
 			if hits:

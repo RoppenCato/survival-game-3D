@@ -77,6 +77,13 @@ static func gone(b: Foe) -> void:
 	if Fight.carrying() == b: Fight.hand_over()
 	b.queue_free()
 
+## A dead one that lay on something lies on the ground there.
+static func set_down(b: Foe, x: float, z: float) -> void:
+	if not is_instance_valid(b): return
+	b.held = false
+	b.gone = 0.0
+	b.p = Vector3(x, Frost.bed(x, z), z)
+
 ## Its time as a body is over: another of its kind comes up somewhere it lives.
 static func bury(b: Foe) -> void:
 	if b.once:
@@ -250,8 +257,8 @@ static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 		if b.d < far or b.grudge > 0.0 and b.d < 60.0:
 			b.st = "rouse"
 			b.t = 0.65
-			Snd.say("tell", 1.1, 0.7 if b.K.has("boss") else 1.1)
-			Snd.say(b.K.voice, 1.4 if b.K.has("boss") else 0.8, 0.62 if b.K.voice == "wolf" else 0.8)
+			Snd.at("tell", b.p, 1.1, 0.7 if b.K.has("boss") else 1.1)
+			Snd.at(b.K.voice, b.p, 1.4 if b.K.has("boss") else 0.8, 0.62 if b.K.voice == "wolf" else 0.8)
 			b.wake()
 	var m := Foes.mind(b, dt, h, list)
 	if b.cave and m and m[0] > 0.0 and b.st == "close":   # under the rock it goes round the corners and over the bridge
@@ -318,7 +325,7 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 		if out and not h.down and b.d < near and (yard > YARD or Arena.here) and absf(h.p.y - b.p.y) < 3.0:
 			b.st = "turn"
 			b.t = 0.55
-			Snd.say("boar", 0.4, 0.8)
+			Snd.at("boar", b.p, 0.4, 0.8)
 		else: return []
 	elif h.down or not out or b.d > (24.0 if b.grudge <= 0.0 else 60.0) or yard < YARD - 4.0 and not Arena.here or Vector2(b.p.x - b.hx, b.p.z - b.hz).length() > 42.0 and b.grudge <= 0.0:
 		b.st = "graze"
@@ -332,14 +339,14 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				b.wt = 0.46
 				b.t = b.wt
 				b.did = false
-				Snd.say("tell", 1.2, 1.25)
-				Snd.say("boar", 0.5, 0.9)
+				Snd.at("tell", b.p, 1.2, 1.25)
+				Snd.at("boar", b.p, 0.5, 0.9)
 			elif b.t < 0.0 and b.d < 9.0 and off < 0.4:
 				b.st = "warn"
 				b.wt = 0.75
 				b.t = b.wt
-				Snd.say("tell", 1.6)
-				Snd.say("boar", 0.55, 0.7)
+				Snd.at("tell", b.p, 1.6)
+				Snd.at("boar", b.p, 0.55, 0.7)
 				Bits.burst("dust", b.p + Vector3(0, 0.08, 0), 5, 0.4, 0.8, Vector3(-sin(b.yaw), 0, -cos(b.yaw)) * 1.5)   # it paws the ground
 			return [2.6 if b.d > 7.0 else 0.0, aw, 9.0]
 		"warn":
@@ -403,8 +410,46 @@ static func _charge(b: Foe, dt: float, off: float) -> Array:
 
 # ---------------------------------------------------------------- one frame
 
+# ---- the grass under the dead ----
+
+const BED := {"beast": ["hips", "chest", "neck", "head"], "man": ["LeftFoot", "LeftLeg", "Hips", "Spine2", "Head", "Spine2", "Hips", "RightLeg", "RightFoot"]}
+const BED_WIDE := {"wolf": 0.24, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21}
+static var _beds := {}              ## the bodies that press the grass flat: [the body, where it lay, its points on the ground, how wide]
+
+## The grass is pressed flat under a body for as long as it lies there. Called every tick; a body is given its bed when it has come to rest.
+static func _lie_down() -> void:
+	for id: int in _beds.keys():
+		var q: Array = _beds[id]
+		if is_instance_valid(q[0]) and _lies(q[0]) and _middle(q[0]).distance_to(q[1]) < 0.35: continue
+		_beds.erase(id)
+		Build.look_again(q[1])
+	for b in list:
+		if b.alive or _beds.has(b.get_instance_id()) or not _lies(b): continue
+		var points := PackedVector2Array()
+		for n: String in BED.man if b.K.has("man") else BED.beast:
+			var o := b.fig.bone(n).origin
+			points.append(Vector2(o.x, o.z))
+		var at := _middle(b)
+		_beds[b.get_instance_id()] = [b, at, points, BED_WIDE.get("man" if b.K.has("man") else b.k, 0.25)]
+		Build.look_again(at)
+
+static func _lies(b: Foe) -> bool:
+	return b.st == "dead" and not b.held and b.wait <= 0.0 and b.visible and b.fig != null and b.gone > 1.3 and (b.fig.fall == null or b.fig.fall.asleep)
+
+static func _middle(b: Foe) -> Vector3:
+	return b.fig.bone("Hips" if b.K.has("man") else "chest").origin
+
+static func covers(x: float, z: float) -> bool:
+	var at := Vector2(x, z)
+	for q: Array in _beds.values():
+		if absf(q[1].x - x) > 1.7 or absf(q[1].z - z) > 1.7: continue
+		for i in q[2].size() - 1:
+			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, q[2][i], q[2][i + 1])) < q[3]: return true
+	return false
+
 static func start(_scene: Variant = null, _deer: Variant = null, _boar_: Variant = null, _game: Variant = null) -> void:
 	list = []
+	_beds = {}
 	_walls_n = -1
 	_rng.seed = 41
 	it = Beasts.new()
@@ -441,6 +486,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				b._late = 0.0
 				continue
 		b.tick(dt)
+	_lie_down()
 
 ## A dead one laid somewhere by hand: over a stone at a blot.
 static func lay(b: Foe, where: Vector3, yaw := 0.0) -> void:

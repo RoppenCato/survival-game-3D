@@ -40,6 +40,7 @@ static var _jump := true
 static var _drift := Vector2.ZERO
 static var _bolt_at := 9.0   ## seconds to the next flash
 static var _fl := {}
+static var _spring := -1          ## the day spring came, as far as is known here
 static var _gale := 0.0
 
 # ---- which weather a day has (the 2D game's src/weather.js, the same numbers for the same day)
@@ -226,8 +227,12 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 		p.rain = maxf(p.rain, 0.95 * ss.call(0.30, 1.0, g))
 	_gale = g
 	# the ground: wet through in under a minute of rain, dry again in two or three; snow lies as it falls, and all winter
-	var wet := minf(1.0, p.rain * 1.5)
-	var lie := maxf(0.86 if Sky3.season == "winter" else 0.0, 1.0 if p.snow > 0.05 else 0.0)
+	# spring: the last of the snow lies in patches, and the melting keeps the ground and the eaves wet
+	var spring := Sky3.season == "spring"
+	if not spring: _spring = -1
+	elif _spring < 0: _spring = Sky3.day
+	var wet := maxf(minf(1.0, p.rain * 1.5), 0.42 if spring else 0.0)
+	var lie := maxf(0.86 if Sky3.season == "winter" else 0.12 * clampf(1.0 - (Sky3.day - _spring) / 3.0, 0.0, 1.0) if spring else 0.0, 1.0 if p.snow > 0.05 else 0.0)
 	N.wet = wet if jump else move_toward(N.wet, wet, dt / (40.0 if wet > N.wet else 150.0))
 	N.lie = lie if jump else move_toward(N.lie, lie, dt / (60.0 if lie > N.lie else 200.0))
 	for k in ["rain", "snow", "mist", "wind", "cov", "sea"]: N[k] = p[k]
@@ -348,7 +353,7 @@ static func _lightning(dt: float, k: float) -> float:
 	if it and it.bolt: it.bolt.visible = t < 0.09 or t > 0.13 and t < 0.24
 	if not _fl.said and t > _fl.d:
 		_fl.said = true
-		if not Sky3.under: Snd.say("thunder", 1.5 / (0.8 + _fl.d * 0.18), 1.0)
+		if not Sky3.under: Snd.at("thunder", Main.it.hero.p + Vector3(_fl.x, 0.2, _fl.z) * 60.0, 1.5 / (0.8 + _fl.d * 0.18))
 	if t > 6.0:
 		_fl = {}
 		return 0.0
@@ -521,4 +526,4 @@ func _hear(dt: float) -> void:
 
 static func _over(p: Vector3) -> float:
 	var y = Houses.roof_over(p.x, p.z, p.y)
-	return INF if y == null else float(y)
+	return minf(INF if y == null else float(y), Build.ceiling(p.x, p.z, p.y))
