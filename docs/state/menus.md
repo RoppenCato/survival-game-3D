@@ -14,7 +14,7 @@
 ## Who calls what
 
 - To say something: `UI.toast(item, n)`, `note(words)`, `lack(cost)`, `quest(title, done)`, `keys(rows, s)`, `speech(who, line, more)`, `flash("hurt"|"white")`, `fade(callable, seconds, word)` (its callable is always called).
-- Boards: `UI.open("bag"|"map"|"book"|"menu"|"title"|"end"|"ship", id)`, `UI.shut()`, `UI.is_open()`, `UI.shop(title, sub, rows)`. The same key shuts what it opened. The world stands still for the menu and the start screen only.
+- Boards: `UI.open("bag"|"map"|"book"|"menu"|"title"|"end"|"ship", id)`, `UI.shut()`, `UI.is_open()`, `UI.shop(title, sub, rows)`. E shuts all of them but the menu, the start screen and the end; the map and the book also shut on their own key. The world stands still for the menu and the start screen only.
 - The board of pieces belongs to `Builder` (`open_board`, `close_board`, `choose`); `UI` shows it while `Builder.is_open`.
 - `UI.aimed(d)` is a movement of the mouse with his speed and turning set in; `UI.leave_for(deed)` darkens the picture and does a deed that ends this world (another save), after the frame.
 
@@ -22,6 +22,10 @@
 
 - **HUD:** health and strength, food at work under them, the bar of six, arrows, what E does at the thing itself with its price (`c`) or a small line (`sub`), marks over heads, a hurt beast's health,
   the bow's aim, the fish on the line (`Fish.gauge()`: the line sags while there is give in it, straight and red when it is about to part). No gathering prompt while a foe is after him within 6 m. Red at the edges only under a quarter of his health.
+- **Where the prompt stands** (`Hud._place_for`): at the thing; never on him or on anybody else, but over or beside whoever is in the way, at most 230 units off; else low, over the bar of six. "Set it down" is always there.
+  For 0.6 s after a talk, unless he steps away, E does nothing; "Mend the wall" and "Lay the roof" wait 1.8 s and are not offered while he looks at Arnor rather than at the place (`Play.what`).
+- **News:** what comes at one go (within 0.45 s) is one row of pictures and numbers. Of new things to make at most three are named, first what an open quest waits for; the rest are marked in the bag.
+  What somebody calls after him is over when he is 5 m away.
 - **Bag and making** (Tab): drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar. Recipes by where they are made, what stands at hand first; Make held makes many.
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
@@ -29,7 +33,8 @@
 - **Under the mountain** (`Cave.inside()`): both maps show the cave's own ways as far as he has walked and seen them, the rest dark rock, and no mark but the way out; no marks of his own are set there.
   Kept in the save behind the map's own text (`Play.S.fog`, after a `|`). The floor comes from `Cave.chart()`.
 - **Small map** (`mini.gd`): the same paint. Turning or north up, the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
-- **Book** (L, `book.gd`): quests with a line and hints a press at a time, done ones folded under their seals; people, places, beasts; **runes** once he has one, the sleeping ones faint.
+- **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), cut like `arnor.png`; import once and they show in the talk and in the book.
+- **Book** (L, `book.gd`): with no quest open it opens on the newest page; quests with a line and hints a press at a time, done ones folded under their seals; people, places, beasts; **runes** once he has one, the sleeping ones faint.
 - **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys.
 - **Board of pieces** (`build.gd`, `pieces.gd`): all he can build at once, in groups; the pictures are the pieces' own shapes, set up before an eye of their own once and inked (`UiPieces.sheet` and `stand`, for any shape).
 - **The karve's looks** (E at the slip, `ship.gd`): all of `Ship.looks()` at once on a board at the right: cloth, patterns in her own colours, shields, stem heads. The pointer over a tile shows it on her, a press keeps it.
@@ -38,6 +43,6 @@
 
 ## Trying it
 
-- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag chest shop menu title map mini book build ship keen apart reel cave fog time`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
+- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag chest shop menu title map mini book build ship keen apart reel cave fog time prompt after`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
 - A run by script never reads or writes his saves or settings (`quiet`): `UI.save_settings`, `Snd.save_settings`, `Play.keep`, the belt.
 - **Not tested:** the pointer being caught and let go with a real mouse and Alt+Tab (a test must not take Robin's mouse), full screen, a controller (there is none). The sounds were chosen by name, not heard.

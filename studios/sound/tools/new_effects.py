@@ -541,7 +541,7 @@ SNOW = S + "weather/ref/bsb_steps/bsb_3363.flac"
 def snowsteps(): return [q for q in events(SNOW, -18, 0.16, 0.15, 150)]
 
 
-@sound("step_snow", kind="step", bus="Effects", spread=0.08)
+@sound("step_snow", kind="step", up=-3, bus="Effects", spread=0.08)
 def step_snow():
     """Snow: it packs under the shoe."""
     def one(i):
@@ -1132,6 +1132,205 @@ def crack():
     def one(i):
         c = highpass(ref(glob.glob(S + "flesh/ref/oga_wood_cracks/**/" + P[i], recursive=True)[0], -16), 160); k = highpass(ref(W + "large_branch_cracking.wav", -16), 180); t = highpass(ref(D + "wood_cracking_0%d.ogg" % (1 + i % 4), -18), 500)
         return lay(1.1, (strike(rate(c, (0.82, 0.9, 0.78, 0.86)[i]), 0.35, 0.03), 0, 0), (strike(rate(k, (0.9, 1.05, 0.8, 1.0)[i]), 0.5, 0.05), 0.004, -4), (strike(t, 0.4, 0.1), (0.11, 0.16, 0.09, 0.2)[i], -9), (strike(rate(t, 1.2), 0.3), (0.3, 0.38, 0.26, 0.44)[i], -14))
+    return many(4, one)
+
+
+# ================================================================ the winter ice
+
+def through_ice(x, metres, thick=0.4, more=None):
+    """What a crack becomes on its way through a sheet of ice: the sheet bends, and its high tones run ahead of its low ones (a floating plate's own law,
+    a wave's speed goes as the root of its pitch). So a click far off arrives as a tone that falls: that is how a frozen lake sings."""
+    c = (9e9 * thick ** 3 / 12 / 0.91 / (917 * thick)) ** 0.25
+    sec = metres / (2 * np.sqrt(2 * np.pi * 45) * c)                   # when 45 Hz comes in
+    n = len(x) + int((sec + 0.1) * SR) if more is None else int(more * SR)
+    m = int(2 ** np.ceil(np.log2(n * 2)))
+    w = 2 * np.pi * np.fft.rfftfreq(m, 1 / SR)
+    y = np.fft.irfft(np.fft.rfft(x, m) * np.exp(-1j * metres * np.sqrt(w) / c) * np.exp(-w / (2 * np.pi) * metres / 9e6), m)
+    return y[:n]
+
+
+def bend(x, speed):
+    """Played at a speed that changes on the way: `speed` of 0..1, how far it has come."""
+    n = len(x); u = np.linspace(0, 1, n); at = np.concatenate([[0], np.cumsum(speed(u))])
+    m = int(np.searchsorted(at, n - 1))
+    return np.interp(at[:m], np.arange(n), x)
+
+
+CRACKS = ("crack02.mp3.flac", "crack06.mp3.flac", "crack04.mp3.flac", "crack08.mp3.flac")
+@lru_cache(None)
+def snap(i):
+    """The first few thousandths of a recorded crack: hard and dry, no wood left in it."""
+    x = highpass(ref(glob.glob(S + "flesh/ref/oga_wood_cracks/**/" + CRACKS[i % 4], recursive=True)[0], -12), 900)
+    return norm(strike(x[:int(0.03 * SR)], 0.0035), 0)
+
+
+def ticks(sec, many_, seed, near=6, far_=60, thick=0.08, grow=1.0, lo=500, hi=11000):
+    """Small cracks running through thin ice, each from its own place; `grow` over 1: they come thicker and thicker."""
+    r = np.random.default_rng(seed); y = np.zeros(int((sec + 0.5) * SR))
+    for k in range(many_):
+        t = sec * r.random() ** (1 / grow); d = near + (far_ - near) * r.random() ** 2
+        q = through_ice(rate(snap(int(r.integers(4))), 0.8 + 0.9 * r.random()), d, thick, 0.35) * lin(-16 * r.random()) * (near / d) ** 0.3
+        i = int(t * SR); q = q[:len(y) - i]; y[i:i + len(q)] += q
+    return norm(band(y, lo, hi), 0)
+
+
+@sound("icecreak", like="creak", up=2, kind="soft", spread=0.03)
+def icecreak():
+    """Thin ice under a foot: it groans upward as it bends, small cracks run out through it."""
+    def one(i):
+        r = np.random.default_rng(40 + i); sec = (0.75, 0.9, 0.65, 0.82)[i]; n = int(sec * SR); p = np.zeros(n + int(0.1 * SR))
+        t = 0.0                                                         # it sticks and slips, faster and faster
+        while t < sec - 0.02:
+            u = t / sec; q = snap(int(r.integers(4)))[:int(0.012 * SR)] * (0.5 + 0.5 * r.random()) * np.sin(np.pi * min(1, u * 1.15 + 0.06)) ** 0.7
+            k = int(t * SR); p[k:k + len(q)] += q; t += (1 / (38 + 85 * u ** 1.4)) * (0.75 + 0.5 * r.random())
+        g = sum(bell(band(p, f * 0.8, f * 1.25), f, 6, 0.4) * a for f, a in ((430, 1.0), (980, 0.8), (1720, 0.6), (2900, 0.4)))     # the sheet's own tones
+        g = bend(through_ice(g, 9, 0.08, sec + 0.3), lambda u: 0.72 + 0.75 * u)      # and all of it rises
+        return fade(lay(sec + 0.35, (norm(g, 0), 0, 0), (ticks(sec, 16, 60 + i, 6, 45, 0.08, 1.6, 900), 0.03, -4)), 0.004, 0.2)
+    return many(4, one)
+
+
+@sound("icecrack", like="hit", up=-1, kind="blow", spread=0.04)
+def icecrack():
+    """The last warning: a crack like a whip, and it runs away through the ice."""
+    def one(i):
+        a = snap(i); b = highpass(ref(glob.glob(S + "flesh/ref/oga_wood_cracks/**/" + CRACKS[(i + 1) % 4], recursive=True)[0], -14), 420)
+        run = through_ice(a, (70, 110, 90, 140)[i], 0.1, 0.8)
+        return fade(lay(1.0, (a, 0, 0), (strike(rate(b, 1.35), 0.09), 0.0005, -3), (norm(band(run, 200, 9000), 0), 0.002, -5), (ticks(0.5, 22, 80 + i, 10, 90, 0.08, 0.6), 0.02, -9)), 0.0003, 0.25)
+    return many(4, one)
+
+
+@sound("icebreak", like="hit", up=1, kind="heavy", spread=0.05)
+def icebreak():
+    """The ice gives way: two cracks, plates of it breaking over one another, and the water taking him."""
+    def one(i):
+        a = snap(i); b = highpass(ref(glob.glob(S + "flesh/ref/oga_wood_cracks/**/" + CRACKS[(i + 2) % 4], recursive=True)[0], -14), 300)
+        sp = highpass(ref(SP[(4, 1, 3, 0)[i]], -16), 90)[:int(1.3 * SR)]; low = strike(lowpass(ref(F + "meat_%d.wav" % (1 + i), -14), 420), 0.22)
+        e = stirs(); s0 = e[(i * 5 + 2) % len(e)][0]; w = band(_raw(STIR)[int(s0 * SR):int((s0 + 1.1) * SR)], 200, 4000)
+        return fade(lay(1.9, (a, 0, 0), (strike(rate(b, 1.15), 0.16), 0.001, -1), (rate(snap(i + 1), 0.8), 0.07, -3), (ticks(0.55, 60, 100 + i, 3, 25, 0.1, 0.7), 0.02, -5),
+            (fade(sp, 0.004, 0.6), 0.09, -1), (low, 0.09, -4), (norm(w * swell(len(w) / SR, 0.2, 1.0)[:len(w)], 0), 0.45, -9)), 0.0003, 0.4)
+    return many(4, one)
+
+
+@sound("icecut", like="chop", up=-1, kind="blow", spread=0.06)
+def icecut():
+    """An axe into thick ice: a short dead bite, no ring of wood, splinters skating off."""
+    def one(i):
+        k = strike(band(ref("impactMining_00%d.ogg" % (i % 3)), 160, 5200), 0.045); a = strike(rate(snap(i), 0.7), 0.02)
+        low = strike(lowpass(ref(F + "lowpunch_%d.wav" % (4, 6, 2, 8, 9)[i]), 380), 0.07)
+        return fade(lay(0.6, (rate(k, (0.85, 0.95, 0.78, 0.9, 1.0)[i]), 0, 0), (a, 0, -2), (low, 0, -4), (ticks(0.26, 20, 120 + i, 2, 10, 0.3, 0.7, 1800, 14000), 0.012, -9)), 0.0003, 0.2)
+    return many(5, one)
+
+
+@sound("icesing", like="owl", up=-6, kind="call", bus="World", spread=0.06)
+def icesing():
+    """A frozen lake sings: somewhere far out it cracks from the cold, and the tone comes falling in through the ice, once more from the other shore."""
+    def one(i):
+        r = np.random.default_rng(140 + i); d = (2600, 4200, 3300, 5200, 1900)[i]; h = (0.45, 0.6, 0.35, 0.5, 0.4)[i]
+        c = snap(i); L = [(through_ice(c, d, h), 0, 0), (through_ice(rate(c, 0.8), d * 1.45, h), 0.12, -7), (through_ice(rate(c, 1.1), d * 2.1, h), 0.3, -13)]
+        if i % 2: L.append((through_ice(snap(i + 1), d * 0.8, h), 1.1 + r.random(), -8))
+        L = [(norm(shelf(band(x, 70, 3200), 700, -10), 0), t, g) for x, t, g in L]
+        return fade(norm(far(lay(7.0, *L), 2.6, -5, 1600, 9 + i), 0), 0.02, 1.8)
+    return many(5, one)
+
+
+# ================================================================ the longest shadow
+
+@sound("passes", like="thunder", up=-2, kind="call", bus="World", spread=0.02)
+def passes():
+    """The longest shadow goes by below: a pressure that comes, leans on him and goes; two deep tones that beat slowly against each other, water moved
+    in one piece, and once a voice so low that it is hardly one. Nearly all of it under 110 Hz; a little lies higher, for small loudspeakers."""
+    def one(i):
+        r = np.random.default_rng(160 + i); sec = (11.0, 12.5, 10.0)[i]; n = int(sec * SR); t = np.arange(n) / SR; u = t / sec
+        f = (37, 34, 40)[i] * (1 + 0.10 * np.sin(np.pi * u) - 0.16 * u); a = 2 * np.pi * np.cumsum(f) / SR; b = 2 * np.pi * np.cumsum(f * 1.018 + 0.35) / SR
+        tone = sum((np.sin(k * a + k) + 0.8 * np.sin(k * b)) * lin(g) for k, g in ((1, 0), (2, -5), (3, -12), (4, -19)))
+        hill = np.sin(np.pi * np.clip(u, 0, 1) ** 0.8) ** 1.7
+        x = lowpass(r.standard_normal(n), 95, 3); x = x * (0.6 + 0.4 * np.sin(2 * np.pi * 0.31 * t + i)); x = highpass(x, 24)
+        g = gen("bear2_4", 0.05, 1.4, 90, 2500, 0.1, 0.4); g = lowpass(rate(g, 0.21), 150, 3); g = g * swell(len(g) / SR, 0.4, 1.2)[:len(g)]
+        sea = _raw(STIR); k = int(r.integers(2, 8)) * SR; sea = lowpass(rate(sea[k:k + 4 * SR], 0.33), 170, 5); sea = sea[:n] * swell(len(sea) / SR, 0.45, 1.3)[:len(sea)][:n]
+        return fade(norm(lay(sec, (norm(tone * hill, 0), 0, 0), (norm(x * hill, 0), 0, -4), (norm(g, 0), sec * 0.4, -3), (norm(sea, 0), 0.3, -11)), 0), 0.6, 1.5)
+    return many(3, one)
+
+
+# ================================================================ the boar against a tree
+
+@sound("trunkhit", like="big", up=1, kind="heavy", spread=0.05)
+def trunkhit():
+    """A heavy beast runs its head into a standing trunk: the body's dull weight, the trunk's low answer, and the whole crown shivers."""
+    def one(i):
+        body = strike(lowpass(ref(S + "runes/ref/bsb_thunder_falls/bsb_245%d.flac" % (3, 5, 3, 5)[i], -14), 700), 0.22, 0.02); p = strike(lowpass(ref("impactPunch_heavy_00%d.ogg" % i, -14), 500), 0.14)
+        k = strike(band(rate(ref(W + "tree_chop_ax_0%d.wav" % (1, 6, 3, 8)[i], -20), 0.62), 70, 900), 0.2, 0.03)
+        leaf = _raw(W + "tree_shaking_branches_0%d.wav" % (1 + i % 2)); a = int((1.2, 2.6, 3.4, 0.6)[i] * SR); leaf = norm(highpass(leaf[a:a + int(1.5 * SR)], 900), 0)
+        t = np.arange(len(leaf)) / SR; leaf = leaf * swell(len(leaf) / SR, 0.07, 1.3)[:len(leaf)] * (0.72 + 0.28 * np.sin(2 * np.pi * (7.5 - 1.5 * t) * t))      # it shivers, and comes to rest
+        hit_ = lay(1.7, (body, 0, 0), (p, 0, -2), (k, 0.002, -1)); leaf = leaf * lin(loud50(hit_) - 13 - loud50(leaf))
+        return fade(hit_ + lay(1.7, (leaf, 0.05, 0)), 0.0005, 0.3)
+    return many(4, one)
+
+
+# ================================================================ the farm
+
+def tremble(x, hz, loud, high, seed=0):
+    """A bleat's shake: in loudness (`loud`, 0 to 1) and in pitch (`high`, a share of it), never quite even."""
+    n = len(x); t = np.arange(n) / SR; r = np.random.default_rng(seed); p = 2 * np.pi * np.cumsum(hz * (1 + 0.12 * np.sin(2 * np.pi * 1.3 * t + r.random() * 6))) / SR
+    y = np.interp(np.clip(np.arange(n) + high * hz ** -1 * SR / 6.28 * np.sin(p), 0, n - 1), np.arange(n), x)
+    return y * (1 - loud * (0.5 + 0.5 * np.sin(p + 1.2)))
+
+
+def calls(L, lo, hi, quiet=12): return [fade(ref_onset(rate(gen(n, a, b, lo, hi, 0.02, 0.15, quiet), r), -24), 0.03, 0.14) for n, a, b, r in L]
+
+
+@sound("cow", like="boar", up=-4, kind="call", bus="World", spread=0.02)
+def cow():
+    """A cow lows, at peace."""
+    return calls((("cow_1", 0.45, 1.85, 0.9), ("cow_2", 0.55, 1.75, 0.92), ("cow_4", 0.75, 2.45, 0.88), ("cow_6", 0.45, 1.95, 0.94), ("cowlow_1", 0.35, 1.85, 1.0), ("cowlow_4", 0.4, 2.45, 1.0)), 90, 4500)
+
+
+@sound("cow_start", like="boar", up=-1, kind="voice", bus="World", spread=0.03)
+def cow_start():
+    """A cow startled: a short grunt through the nose."""
+    return [shelf(x, 1100, -7) for x in calls((("cowsnort_5", 2.05, 2.5, 0.82), ("cowsnort_5", 0.38, 0.72, 0.76), ("cowsnort_1", 2.08, 2.5, 0.78), ("cowsnort_6", 1.02, 1.32, 0.76), ("cowsnort_4", 2.25, 2.65, 0.76)), 80, 5500, 10)]
+
+
+@sound("sheep", like="boar", up=-6, kind="call", bus="World", spread=0.02)
+def sheep():
+    """A sheep bleats, at peace."""
+    L = calls((("sheepstart_2", 0.78, 2.0, 0.86), ("sheepstart_4", 1.48, 2.8, 0.9), ("sheepstart_1", 0.84, 2.0, 0.84), ("sheep_5", 1.3, 3.0, 1.05), ("sheepstart_3", 0.4, 1.6, 0.84)), 200, 6000)
+    return [tremble(x, (8.0, 7.2, 8.6, 7.6, 8.2)[i], 0.45, 0.03, i) for i, x in enumerate(L)]
+
+
+@sound("sheep_start", like="boar", up=-3, kind="voice", bus="World", spread=0.03)
+def sheep_start():
+    """A sheep startled: one short bleat."""
+    return calls((("sheepstart_1", 0.32, 0.72, 1.0), ("sheepstart_2", 0.38, 0.76, 1.0), ("sheepstart_4", 0.3, 0.68, 1.02), ("sheepstart_3", 1.6, 2.35, 1.05)), 220, 6500)
+
+
+@sound("goat", like="boar", up=-6, kind="call", bus="World", spread=0.02)
+def goat():
+    """A goat bleats, trembling."""
+    L = calls((("goat_1", 0.36, 0.8, 0.82), ("goat_2", 0.5, 1.45, 0.94), ("goat_4", 0.42, 1.0, 0.9), ("goat_5", 2.17, 2.92, 0.9), ("goat_6", 1.75, 2.55, 0.94), ("goat_5", 0.4, 1.0, 0.88)), 200, 6000)
+    return [tremble(x, (11, 12, 10.5, 11.5, 12.5, 11)[i], 0.6, 0.055, 10 + i) for i, x in enumerate(L)]
+
+
+@sound("goat_start", like="boar", up=-3, kind="voice", bus="World", spread=0.03)
+def goat_start():
+    """A goat startled: short and high."""
+    return calls((("goatstart_1", 0.68, 1.04, 0.9), ("goat_5", 2.2, 2.6, 1.2), ("goat_4", 0.44, 0.84, 1.22), ("goat_1", 0.38, 0.72, 1.18)), 220, 6500)
+
+
+@sound("hen", like="boar", up=-10, kind="call", bus="World", spread=0.02)
+def hen():
+    """A hen talks to herself while she scratches."""
+    L = (("hen_2", 0.55, 2.2, 1.0), ("hen_2", 3.8, 4.8, 1.0), ("hen_5", 1.05, 2.1, 1.0), ("hen_6", 3.1, 4.6, 1.0), ("hen_4", 0.7, 1.6, 1.0), ("hen_3", 1.1, 2.3, 1.04))
+    return [fade(norm(rate(gen(n, a, b, 380, 3600, 0.03, 0.2, 18), r), 0), 0.03, 0.2) for n, a, b, r in L]
+
+
+@sound("hen_start", like="boar", up=-5, kind="voice", bus="World", spread=0.04)
+def hen_start():
+    """A hen startled: a squawk, and wings."""
+    def one(i):
+        n, a, b, r = (("henstart_3", 1.12, 1.75, 0.95), ("henstart_2", 1.2, 1.95, 0.9), ("henstart_3", 0.32, 0.82, 0.95), ("henstart_1", 0.55, 1.1, 0.88))[i]
+        x = fade(rate(gen(n, a, b, 500, 7000, 0.01, 0.12, 12), r), 0.01, 0.12); w = np.zeros(int(0.5 * SR)); c = highpass(ref(U_cloth(i)), 350)[:int(0.07 * SR)]
+        for k in range(5): q = fade(c, 0.012, 0.03) * lin(-k); j = int(k * 0.085 * SR); w[j:j + len(q)] += q
+        return lay(max(len(x) / SR, 0.62) + 0.02, (x, 0, 0), (norm(w, 0), 0.08, -10))
     return many(4, one)
 
 

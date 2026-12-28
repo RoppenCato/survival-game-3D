@@ -2,7 +2,7 @@ extends Bot
 ## Winter (Terry, QA): what the ice does to what was begun before it, and to a save, a fall and the spring.
 ##   sh tools/run.sh bot=qa_winter only=load,boat,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["load", "under", "boat", "ship", "spring", "carried", "heaps", "arrows", "fall", "pier", "launch"]
+const PARTS := ["load", "under", "boat", "ship", "spring", "carried", "heaps", "arrows", "fall", "pier", "launch", "stranded"]
 
 static var _leg := ""            ## what the world was set up anew for
 static var _was := {}
@@ -338,3 +338,32 @@ func _launch() -> void:
 		n += 1
 		await tp(S.x - (9.0 - n * 0.2) * sin(S.yaw), S.z - (9.0 - n * 0.2) * cos(S.yaw), S.x, S.z)
 	want(label() == "Go aboard", "in spring she is boarded: " + label())
+
+# ---- over the ice to another island, and then it is spring ----
+
+func _stranded() -> void:
+	await _season("winter")
+	var home := Vector2(Boat.b.x, Boat.b.z)
+	var q := _sea(func(q): return absf(Ice.off(q.x, q.y) - 25.0) < 4.0 and Ice.at(q.x, q.y) > 0.3)
+	await tp(q.x, q.y)
+	await secs(0.5)
+	await tp(60, 4)
+	Play.S.hp = 0.0
+	Play.S.bed = {"x": 60.0, "y": Land.height(60, 4), "z": 4.0}
+	Play.die()
+	await secs(7.0)
+	want(not h().down and Vector2(Boat.b.x, Boat.b.z).distance_to(home) < 1.0, "fallen in winter his boat lies where she froze: %.0f m from there" % Vector2(Boat.b.x, Boat.b.z).distance_to(home))
+	await _season("spring")
+	await secs(2.0)
+	want(Land.land_at(Boat.b.x, Boat.b.z) == Land.land_at(h().p.x, h().p.z), "the ice gone, she lies by the island he stands on: %.0f, %.0f, he at %.0f, %.0f" % [Boat.b.x, Boat.b.z, h().p.x, h().p.z])
+	await tp(Boat.b.x + 1.5, Boat.b.z, Boat.b.x, Boat.b.z)
+	want(label() == "Take the oars", "and can be taken: " + label())
+	_afresh()
+	await _season("winter")
+	home = Vector2(Boat.b.x, Boat.b.z)
+	await tp(q.x, q.y)
+	await secs(0.5)
+	await tp(-3, 36)
+	await _season("spring")
+	await secs(2.0)
+	want(Land.land_at(Boat.b.x, Boat.b.z) == Land.land_at(h().p.x, h().p.z), "walked over himself: she lies by the island he stands on: %.0f, %.0f, he at %.0f, %.0f" % [Boat.b.x, Boat.b.z, h().p.x, h().p.z])

@@ -311,7 +311,7 @@ func _drift() -> void:
 		var home: bool = Land.land_at(f[0], f[1]) == Land.land_at(0.0, 0.0)
 		Play.S.boat = {"x": 339.0, "z": 45.0, "yaw": 0.0} if home else {"x": -37.0, "z": 58.0, "yaw": 0.0}
 		await tp(f[0], f[1])
-		Play._boat_drifts_in(h().p)
+		Play.boat_to(h().p)
 		await _reach_boat(f[2])
 
 func _reach_boat(where: String) -> void:

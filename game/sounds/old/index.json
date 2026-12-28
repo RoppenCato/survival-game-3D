@@ -912,6 +912,27 @@
 				"mud_3.mp3"
 			],
 			"bus": "Effects"
+		},
+		"passes": {
+			"g": 0.118,
+			"f": [
+				"thunder_0.mp3",
+				"thunder_1.mp3",
+				"thunder_2.mp3",
+				"thunder_3.mp3"
+			],
+			"bus": "World",
+			"pitch": 0.42
+		},
+		"icecreak": {
+			"g": 0.223,
+			"f": [
+				"creak_0.mp3",
+				"creak_1.mp3",
+				"creak_2.mp3",
+				"creak_3.mp3"
+			],
+			"pitch": 0.75
 		}
 	},
 	"music": {

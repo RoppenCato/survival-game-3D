@@ -85,11 +85,27 @@ func see_hud() -> void:
 	UI.toast("wood", 2)
 	UI.toast("flint", 2)
 	UI.quest("A roof for Arnor", false)
-	UI.made_news = [{"title": "Elm bow  and 2 more", "it": "elmBow", "done": false, "age": 0.0, "long": 4.6}]
+	UI.made_news = [{"title": "Quiver, Leather tunic, Leather shoes", "its": ["quiver", "tunic", "shoes"], "of": [], "done": false, "age": 0.0, "long": 4.6}]
 	main.hud.asked = {"label": "Mend the wall", "x": h.x + 1.5, "y": h.y + 1.6, "z": h.z + 1.5, "c": {"wood": 4, "leather": 9}}
 	await secs(0.7)
 	await snap("hud1")
-	want(UI.toasts.size() == 2 and UI.toasts[0].n == 5, "the same thing taken twice is one line, +5")
+	want(UI.toasts.size() == 2 and UI.toasts[0].n == 5, "the same thing taken twice is told once, +5")
+	want(UI.toasts[0].row == UI.toasts[1].row, "what comes at one go is one row")
+	UI.toast("leather", 4)
+	await secs(0.1)
+	want(UI.toasts[2].row > UI.toasts[1].row, "what comes later has a row of its own")
+	for q in ["wood", "fiber", "sinew", "stone", "flint", "antler"]: UI.toast(q, 2)
+	await secs(0.3)
+	await snap("hud1b")
+	UI.toasts = []
+	UI.made_news = []
+	for q in ["leather", "wood", "stone", "quiver"]: Play.S.held[q] = 1
+	Play.S.quests["quest.bow"] = {"s": "open", "shown": []}
+	for r in Play.known(): Play.S.seen.erase("r_" + r.it)
+	UI.fresh()
+	want(UI.made_news.size() == 1 and UI.made_news[0].its.size() == 3 and UI.made_news[0].its[0] in ["bow", "quiver"], "many at once: three are told, first what a quest waits for (%s)" % UI.made_news[0].title)
+	await secs(0.6)
+	await snap("hud1c")
 	main.hud.asked = null
 	UI.card("Thorgunnastad", "Summer, the sixth day")
 	Play.S.hp = 21.0
@@ -97,6 +113,10 @@ func see_hud() -> void:
 	UI.note("The bag is full")
 	await secs(1.0)
 	await snap("hud2")
+	main.view.yaw = 2.6
+	main.view.pitch = 0.05
+	await secs(0.7)
+	await snap("hud2b")
 	Play.S.hp = 84.0
 	UI.speech("Arnor", "I am Arnor. I was the smith, before our village was attacked. There's not much left to stand under, but the well is good and the straw is dry.", true)
 	Play.talk = {"who": "Arnor", "t": ["a", "b"], "i": 0, "then": Callable(), "q": null}
@@ -626,3 +646,98 @@ func see_ship() -> void:
 	await secs(0.3)
 	want(UI.is_open() == "", "from another shore she cannot be dressed")
 	await snap("ship8")
+
+## Where the prompt stands: never on him nor on anybody else; what E does after a talk; what is called after him.
+func see_prompt() -> void:
+	var S: Dictionary = Play.S
+	var A = main.smith
+	var free := func(n: String) -> void:
+		for r in main.hud._bodies():
+			var on: Rect2 = r.intersection(main.hud.stood)
+			if on.size.x * on.size.y > 60.0: want(false, "%s: '%s' stands on somebody (%s on %s)" % [n, label(), main.hud.stood, r])
+	S.q = "house"
+	A.go("bench")
+	# round Arnor, from all sides, with the gaps of his house behind him
+	for i in 12:
+		var a := i * TAU / 12.0
+		var x: float = A.x + sin(a) * 1.9
+		var z: float = A.z + cos(a) * 1.9
+		await tp(x, z, A.x, A.z)
+		await secs(0.7)
+		await snap("prompt_a%d" % i)
+		if label() != "(nothing)": free.call("round Arnor %d" % i)
+	S.q = "shore"
+	await tp(A.x + 1.6, A.z + 0.6, A.x, A.z)
+	await secs(0.8)
+	await use("Talk")
+	while Play.talk:
+		tap(KEY_E)
+		await step(2)
+	want(S.q == "house", "Arnor has asked for his house (%s)" % S.q)
+	want(label() == "(nothing)", "right after the last line E does nothing (%s)" % label())
+	tap(KEY_E)
+	await secs(0.3)
+	want(Play.talk == null, "and one press too many begins nothing")
+	await secs(0.9)
+	want(not label().begins_with("Mend") and not label().begins_with("Lay"), "and no wall is offered yet (%s)" % label())
+	S.q = "deer"
+	await tp(20, 6, 30, 6)
+	var b := Beasts.make("boar", h().p.x + 1.4, h().p.z, {"once": true})
+	b.hurt(999.0, h().p, 0.2)
+	await secs(3.0)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
+	await secs(0.5)
+	await snap("prompt_dead")
+	free.call("the dead boar")
+	want(await use("Take it up"), "a dead boar at his feet (%s)" % label())
+	await secs(1.5)
+	await snap("prompt_carry")
+	want(label() == "Set it down" and main.hud.stood.position.y > main.hud.size.y * 0.8, "what he carries is set down from low under the picture (%s)" % label())
+	Fight.set_down()
+	await secs(1.0)
+	await snap("prompt_down")
+	free.call("the boar at his feet")
+	# what is called after him is over when he goes
+	UI.speech("Arnor", "Row well.")
+	await secs(1.0)
+	await tp(h().p.x + 9.0, h().p.z)
+	want(not UI.said.is_empty(), "it is heard out")
+	await secs(2.2)
+	want(UI.said.is_empty(), "and over when he has gone")
+
+## The book when nothing is left to do, E on the map and the book, and a face for whoever has one.
+func see_after() -> void:
+	for q in Quests.all(): Play.S.quests[q.id] = {"s": "done", "shown": []}
+	for k in ["talk:arnor:meet", "seen:brynjasmark"]: Play.S.did[k] = 1
+	UI.open("book")
+	await secs(0.3)
+	await snap("after1")
+	var B: UiBook = UI.it.panels.book
+	want(B._tab != "quests", "with no quest open it opens on a page (%s, %s)" % [B._tab, B._on[B._tab]])
+	tap(KEY_E)
+	await secs(0.2)
+	want(UI.is_open() == "", "E shuts the book")
+	for t in ["people", "places", "beasts"]:
+		for p in Quests.pages(): Play.S.seen["b_" + p.id] = 1
+	Play.S.did["killed:deer"] = 1
+	B._tab = "quests"
+	UI.open("book")
+	await secs(0.3)
+	want(B._on[B._tab] == "beast.deer", "and on the newest of them (%s)" % B._on[B._tab])
+	await click_at(B._thumbs[0].global_position + B._thumbs[0].size / 2.0)
+	await secs(0.5)
+	await snap("after2")
+	want(B._on.quests == Quests.done_list()[-1].id, "his quests: the last one, not the first (%s)" % B._on.quests)
+	tap(KEY_E)
+	tap(KEY_M)
+	await secs(0.3)
+	want(UI.is_open() == "map", "M opens the map")
+	tap(KEY_E)
+	await secs(0.2)
+	want(UI.is_open() == "", "E shuts the map")
+	for n in ["Arnor", "Old Aslak", "Hallveig", "Gamli", "Jorunn", "Eadric"]: say("a face for %s: %s" % [n, "yes" if UI.face(n) else "not yet"])
+	want(UI.face("Arnor") != null and UI.face("Nobody") == null and UI.face("") == null, "a face where there is a picture")
+	UI.speech("Old Aslak", "Come in, then.", true)
+	await secs(0.5)
+	await snap("after3")
+	UI.speech(null)

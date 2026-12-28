@@ -29,6 +29,8 @@ static func start() -> void:
 	_next = 0.0
 	_fought = -99.0
 	_rustled = 0.0
+	_calls = 8.0
+	_startled = {}
 	_fires = []
 	for f: Dictionary in Village.fires: _fire(Vector3(f.x, f.y, f.z), 1.0 if f.get("big") else 0.7)
 	if Things.fire: _fire(Vector3(Things.fire.x, Things.fire.y, Things.fire.z), 1.0)
@@ -43,6 +45,7 @@ static func tick(_dt: float) -> void:
 	var h: Hero = Main.it.hero
 	_music(h)
 	if Cave.inside(): return
+	_farm(h)
 	Snd.around(_round(h))
 
 # ---- the place ----
@@ -58,7 +61,7 @@ static func _round(h: Hero) -> Dictionary:
 		"wind": clampf((N.wind - 0.3) / 1.8, 0.0, 1.0),
 		"fells": clampf((p.y - 22.0) / 14.0, 0.0, 3.0),
 		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0) * (1.0 - Ice.calm(p.x, p.z)), "sea_at": _water_at(p, coast),
-		"trees": Wild.wood, "leafy": 1.0, "trees_at": [],
+		"snow": N.lie, "ice": Ice.grown * clampf(1.0 - coast / 80.0, 0.0, 1.0), "trees": Wild.wood, "leafy": 1.0, "trees_at": [],
 		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "inside": _shut_in(p), "cave": ""}
 	if aboard:
 		var b: Hull = Ship.at() if S.aboard == 3 else Boat.at()
@@ -119,6 +122,7 @@ static func _fresh(e: Dictionary, p: Vector3) -> void:
 			if d < LAKE:
 				var to: Vector2 = o if d == 0.0 else c + (o - c).normalized() * q.r
 				e.lake = maxf(e.lake, (1.0 - d / LAKE) * (1.0 - Ice.grown))
+				e.ice = maxf(e.ice, Ice.grown)
 				e.lake_at = Vector3(to.x, q.y, to.y)
 			continue
 		var P: Array = q.pts
@@ -147,6 +151,33 @@ static func _shut_in(p: Vector3) -> float:
 		if Houses.between(p.x, p.z, p.x + d.x, p.z + d.y, p.y): n += 1
 	return 0.25 + 0.1875 * n
 
+# ---- the farm's beasts ----
+
+const FARM := {"cow": 45.0, "sheep": 35.0, "goat": 35.0, "hen": 14.0}      ## from so far off, in metres, one of them may be heard
+static var _calls := 8.0         ## the clock's time of the next call
+static var _startled := {}       ## a beast -> when it last cried out
+
+## Each has a pitch of its own, and keeps it.
+static func voice(b: Foe) -> float: return 0.9 + 0.22 * fposmod(b.hx * 0.371 + b.hz * 0.617, 1.0)
+
+## Now and then one of those near him says something, softly, from where it stands. At night they sleep, and in a storm they stand still.
+static func _farm(h: Hero) -> void:
+	var now: float = Main.it.clock
+	if now < _calls: return
+	_calls = now + randf_range(12.0, 34.0)
+	if Sky3.now.night > 0.6 or Sky3.now.rain > 0.8 or Ch1.riting(): return
+	var near := Beasts.list.filter(func(b): return FARM.has(b.k) and b.alive and not b.held and b.calm() and b.p.distance_to(h.p) < FARM[b.k])
+	if near.is_empty(): return
+	var b: Foe = near.pick_random()
+	Snd.at(b.k, b.p + Vector3(0, b.K.tall * 0.8, 0), randf_range(0.4, 0.75) * (1.0 - 0.6 * Sky3.now.dusk), voice(b))
+
+## Struck, or run at: one short cry, and not again at once.
+static func startled(b: Foe) -> void:
+	var now: float = Main.it.clock
+	if now - float(_startled.get(b, -9.0)) < 1.5: return
+	_startled[b] = now
+	Snd.at(b.k + "_start", b.p + Vector3(0, b.K.tall * 0.8, 0), 1.0, voice(b))
+
 # ---- what his feet are on ----
 
 ## For `Snd.step`. deck: he stands on boards laid over the ground.
@@ -172,7 +203,7 @@ static func brushed(q: Brush.Plant, him: Vector3, v: Vector2) -> void:
 	var fast := v.length()
 	if fast < 0.8 or q.tall < 0.35 or Main.it.clock < _rustled or q.at.distance_to(Vector2(him.x, him.z)) > q.wide + 0.3: return
 	_rustled = Main.it.clock + 0.5
-	Snd.say("bush", clampf(0.12 + 0.06 * fast, 0.0, 0.5) * minf(1.0, q.tall) * (0.5 if Fight.sneaking() else 1.0))
+	Snd.say("bush", clampf(0.12 + 0.06 * fast, 0.0, 0.5) * minf(1.0, q.tall) * (0.5 if Fight.sneaking() else 1.0) * (1.0 - 0.45 * Sky3.now.lie))
 
 # ---- the music ----
 
