@@ -206,9 +206,9 @@ static func drawing() -> float:
 	return draw
 
 ## Whether something near is after him.
-static func hunted() -> bool:
+static func hunted(near := 25.0) -> bool:
 	for b: Foe in Beasts.list:
-		if b.alive and b.K.has("foe") and not b.calm() and b.d < 25.0: return true
+		if b.alive and b.K.has("foe") and not b.calm() and b.d < near: return true
 	return false
 
 static func _can() -> bool:
