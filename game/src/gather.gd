@@ -374,6 +374,7 @@ static func _crash(f: Dictionary, w: float) -> void:
 	var g: Dictionary = f.g
 	var k := minf(1.0, w / 2.0)
 	Snd.say("thud", 1.6 * k, 0.65)
+	Wild.startle()
 	Snd.say("break", 0.8 * k, 0.7)
 	for i in 10:
 		var d := 1.2 + i * 0.8

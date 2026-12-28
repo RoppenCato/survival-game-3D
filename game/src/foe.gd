@@ -212,6 +212,7 @@ func flee(from: Vector3) -> void:
 ## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Tells how it went: "held", "broke", "hit" or "dead".
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
+	Wild.startle()
 	var from := Vector3(where.x, p.y, where.z)
 	if K.has("tame"):
 		flee(from)

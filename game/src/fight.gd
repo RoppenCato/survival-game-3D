@@ -515,6 +515,7 @@ static func _bash_lands() -> void:
 
 ## Struck by b with a blow A: thrown back in the instant the guard goes up, dulled behind it, gone by in the dash. "miss", "parry", "block" or "hit".
 static func struck(d: float, b: Foe, A := {}) -> String:
+	Wild.startle()
 	var h: Hero = Main.it.hero
 	if h.dash:
 		slipped(b)
