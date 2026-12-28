@@ -51,12 +51,13 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	got = ease_.call(got, far, 26.0 if far < got else 5.0, dt)
 	var t := minf(got, far + 0.25)
 	var near := I.build or I.aim
-	aside = ease_.call(aside, 0.72 if near else 1.15 + 0.5 * nigh if on else 0.0, 9.0 if near else 3.0, dt)
+	var work := 0.0 if on or near else Gather.at_work   # at a tree or a rock it steps aside too: the cut is seen past his back
+	aside = ease_.call(aside, 0.72 if near else 1.15 + 0.5 * nigh if on else 1.25 * work, 9.0 if near else 3.0 if on else 6.0, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(yaw), 0, sin(yaw))
 	at += right * _beside(at, right, aside * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2, _least(at))
-	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), yaw + PI + 0.13 * fray + 0.07 * nigh, 0)), at)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), yaw + PI + 0.13 * fray + 0.07 * nigh + 0.16 * work, 0)), at)
 	Fig.look_from(cam.global_transform)
 	h.fig.visible = t > 0.75
 
