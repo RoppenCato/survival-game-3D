@@ -474,6 +474,7 @@ static func _knocks(n: int, at: Variant, each: Callable, end: Callable) -> void:
 
 static func _carve(p: Dictionary) -> void:
 	Play.hero().give("R", "mallet")
+	Play.later(3.6, Play.wear)     # out of his hand again, also if something struck him as he worked
 	_knocks(6, p, func():
 		Snd.say("carve", 4.0, 0.9 + randf() * 0.2)
 		Snd.say("chop", 0.4, 1.5)
