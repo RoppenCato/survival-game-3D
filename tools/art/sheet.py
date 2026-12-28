@@ -20,7 +20,7 @@ def run(jobs, secs=110):
         if isinstance(j.get('wear'), str): j['wear'] = WEAR.get(j['wear']) or j['wear'].split(',')
     f = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump(jobs, f); f.close()
     try:
-        r = subprocess.run([GODOT, '--path', ROOT + '/game', '--resolution', '64x64', '--position', '-6000,-6000', '--audio-driver', 'Dummy', '--script', ROOT + '/tools/art/studio.gd', '--', 'jobs=' + f.name.replace('\\', '/')], capture_output=True, text=True, timeout=secs)
+        r = subprocess.run([GODOT, '--path', ROOT + '/game', '--resolution', '64x64', '--position', '60000,60000', '--audio-driver', 'Dummy', '--script', ROOT + '/tools/art/studio.gd', '--', 'quiet=1', 'jobs=' + f.name.replace('\\', '/')], capture_output=True, text=True, timeout=secs)
         o = [l for l in (r.stdout + r.stderr).splitlines() if l.strip() and not any(q in l for q in ('RID', '_free_rids', 'Pages in use', 'PagedAllocator', 'never freed', '~ShaderRD', 'instance_notify', '~Dependency', 'ObjectDB', 'at: cleanup'))]; seen = set(); print('\n'.join(l[:300] for l in o if not (l in seen or seen.add(l)) and not l.startswith(('Godot Engine', 'Vulkan', 'D3D12')))[:4000])
     finally: os.unlink(f.name)
 def val(v):

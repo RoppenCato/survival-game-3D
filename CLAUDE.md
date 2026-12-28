@@ -80,6 +80,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 - **Show an unplanned effect that looks good before removing it** (Robin, 2026-10-12: the cliff shelves).
 - **Judge at Robin's size:** a 34 inch ultrawide, 3440 by 1440, RTX 5070 Ti, 240 Hz. Look at full-size crops, never small tiles.
 - **Test with the sound off:** Robin hears what I run and cannot silence it.
+- **No Godot window in Robin's way** (Robin, 2026-12-28: "keep it minimized so it doesnt block my view"): always through `tools/run.sh`, which puts it out of sight (`game/src/aside.gd`; a minimized one is not drawn); `SEE=1` only when Robin is to see it.
 - **Robin has played little of the systems:** their numbers are first settings, measured by scripts, not felt. Say what was not verified.
 - **Private:** Robin's name, email, projects and saves never go to an outside service. Mixamo and other sites: Robin signs in; never
   sign in, accept terms or change account settings.

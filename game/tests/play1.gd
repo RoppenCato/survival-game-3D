@@ -699,16 +699,34 @@ func _ship() -> void:
 	await pic("end")
 
 ## The way over the most open water.
+var _sea := {}      # Vector2i, cells of 25 m of open water: how many cells from there to where home water ends
+
+## As a man with a map in his head steers: from every open water he knows the shortest way out between the islands (greedily "where it is widest" went round and round north of home).
 func _open_way(b: Variant) -> float:
+	const C := 25.0
+	if _sea.is_empty():
+		var open := {}
+		for x in range(-40, 72):
+			for z in range(-44, 60):
+				if Land.coast(x * C, z * C) < -16.0: open[Vector2i(x, z)] = true
+		var ring: Array = open.keys().filter(func(q): return Land.coast(q.x * C, q.y * C) < -Ship.OUT - 10.0)
+		for q in ring: _sea[q] = 0.0
+		while ring:
+			var next := []
+			for q: Vector2i in ring:
+				for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if open.has(q + s) and not _sea.has(q + s):
+						_sea[q + s] = _sea[q] + 1.0
+						next.append(q + s)
+			ring = next
 	var best: float = b.yaw
-	var m := -1e9
-	for i in 24:
-		var q := i * PI / 12.0
-		var open := 60.0
-		var far := -1e9
-		for r in [20.0, 45.0, 80.0, 130.0]: open = minf(open, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
-		for r in [90.0, 180.0, 260.0]: far = maxf(far, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
-		var v: float = minf(open, 25.0) * 2.0 + far * 0.5 + cos(q - b.yaw) * 14.0 + cos(q - atan2(b.x - 480.0, b.z - 150.0)) * 24.0      # and rather out than round and round
+	var m := -INF
+	for i in 32:
+		var q := i * PI / 16.0
+		var tight := 60.0
+		for r in [15.0, 30.0, 50.0, 75.0]: tight = minf(tight, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
+		var far: float = _sea.get(Vector2i(roundi((b.x + sin(q) * 75.0) / C), roundi((b.z + cos(q) * 75.0) / C)), 200.0)
+		var v: float = minf(tight, 18.0) * 3.0 - minf(far, 200.0) * 5.0 + cos(q - b.yaw) * 6.0
 		if v > m:
 			m = v
 			best = q
