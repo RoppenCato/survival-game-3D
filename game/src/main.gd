@@ -107,7 +107,12 @@ func _ready() -> void:
 	var shot: Node = load("res://src/shot.gd").new()
 	shot.main = self
 	add_child(shot)
-	if args.has("bot"): add_child(load("res://tests/%s.gd" % args.bot).new())
+	if args.has("bot"):
+		var play_: GDScript = load("res://tests/%s.gd" % args.bot)
+		if play_ and play_.can_instantiate(): add_child(play_.new())
+		else:      # one that does not parse would leave the game standing until its time was up
+			print("!! tests/%s.gd cannot be read\nBOT: 1 faults, never begun" % args.bot)
+			get_tree().quit(1)
 
 func light_up() -> void:
 	Fig.look_from(cam.global_transform)
@@ -119,6 +124,7 @@ func light_up() -> void:
 	ink.sun = Vector3(d.x / z * f / (sz.x / sz.y) * 0.5 + 0.5, 0.5 - d.y / z * f * 0.5, sky.now.rays * minf(1.0, (-d.z - 0.05) * 2.2) if d.z < -0.05 else 0.0)
 	ink.sun_col = sky.now.sunCol
 	ink.night = sky.now.night
+	ink.fog = 0.050 * sky.now.mist_.x + 3.2 * maxf(0.0, sky.now.fogD - 0.0024)
 	ink.foc = f
 
 func _parts(glass: CanvasLayer) -> void:

@@ -43,7 +43,15 @@ func _init() -> void:
 			if p.ends_with(".far.glb"): n = p.get_file().get_basename()
 			var bare := n.ends_with(".far") and not n.begins_with("pine")
 			if bare: o[Mesh.ARRAY_CUSTOM1] = _twigs(o)
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, COLOUR | (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT if bare else 0) | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+			var uv = s[Mesh.ARRAY_TEX_UV]      # a card the shader cuts needles out of: how far along it, and across (out.py, sprigs)
+			if uv is PackedVector2Array and uv.size() and not bare:
+				var h := PackedByteArray()
+				h.resize(uv.size() * 4)
+				for i in uv.size():
+					h.encode_half(i * 4, uv[i].x)
+					h.encode_half(i * 4 + 2, uv[i].y)
+				o[Mesh.ARRAY_CUSTOM1] = h
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, COLOUR | (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT if bare else Mesh.ARRAY_CUSTOM_RG_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT if o[Mesh.ARRAY_CUSTOM1] != null else 0) | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			if n == "": n = "%s.%d" % [p.get_file().get_basename(), sc.find_children("*", "MeshInstance3D", true, false).find(mi)]
 			ResourceSaver.save(m, a[1].path_join(n + ".res"), ResourceSaver.FLAG_COMPRESS)
 			print("SHAPE ", n, "  ", col.size(), " corners")

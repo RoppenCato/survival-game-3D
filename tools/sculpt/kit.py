@@ -72,7 +72,7 @@ class Field:
         return Skin.of(p, [tuple(f) for f in q]).thin(tris, keep)
 class Skin:
     """corners, faces, and what is painted on them"""
-    def __init__(s, p, f): s.p, s.f = np.asarray(p, float).reshape(-1, 3), np.asarray(f, int).reshape(-1, 3); s.c = np.full((len(s.p), 3), 0.5); s.w = np.zeros(len(s.p)); s.n = None; s.flat = False
+    def __init__(s, p, f): s.p, s.f = np.asarray(p, float).reshape(-1, 3), np.asarray(f, int).reshape(-1, 3); s.c = np.full((len(s.p), 3), 0.5); s.w = np.zeros(len(s.p)); s.n = None; s.uv = None; s.flat = False
     @staticmethod
     def of(p, faces):
         t = []
@@ -113,7 +113,7 @@ class Skin:
     def move(s, M=None, t=(0, 0, 0)): s.p = (s.p if M is None else s.p @ np.asarray(M).T) + np.array(t); s.n = None; return s
 def hx(h): h = h.lstrip('#'); return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
 def join(L):
-    L = [q for q in L if q is not None and len(q.p)]; o = Skin(np.concatenate([q.p for q in L]), np.concatenate([q.f + sum(len(r.p) for r in L[:i]) for i, q in enumerate(L)])); o.c = np.concatenate([q.c for q in L]); o.w = np.concatenate([q.w for q in L]); o.n = np.concatenate([q.n if q.n is not None else q.normals() for q in L]); return o
+    L = [q for q in L if q is not None and len(q.p)]; uv = np.concatenate([np.zeros((len(q.p), 2)) if q.uv is None else q.uv for q in L]) if any(q.uv is not None for q in L) else None; o = Skin(np.concatenate([q.p for q in L]), np.concatenate([q.f + sum(len(r.p) for r in L[:i]) for i, q in enumerate(L)])); o.c = np.concatenate([q.c for q in L]); o.w = np.concatenate([q.w for q in L]); o.n = np.concatenate([q.n if q.n is not None else q.normals() for q in L]); o.uv = uv; return o
 def lock(P, wid, thick, up, seg=8, ridge=0.35, sides=6):
     """one lock of hair, a blade, a strip: along the points P (smoothed), so wide and thick at each, `up` the side it shows"""
     P = np.array(P, float); t = np.linspace(0, 1, len(P)); T = np.linspace(0, 1, seg + 1); Q = np.array([spline(P, u) for u in T]); D = np.gradient(Q, axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True) + 1e-9; p, f = [], []

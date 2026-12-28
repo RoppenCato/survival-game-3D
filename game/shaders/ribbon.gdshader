@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 /* the pale sweep a blade leaves: VERTEX.x along the way it has gone, VERTEX.y from the hand to the point.
    Seen edge on, as a level cut is from behind him, it would be a hair: it is never narrower than `wide` metres where it is fresh. */
-uniform vec4 uA[40]; uniform vec4 uB[40]; uniform int uC=3; uniform float wide=.2; varying vec2 vQ;
+global uniform vec4 uWx; uniform vec4 uA[40]; uniform vec4 uB[40]; uniform int uC=3; uniform float wide=.2; varying vec2 vQ;
 vec4 at(int i,float e){ int j=clamp(i,0,uC-1); vec4 a=uA[j]; return vec4(mix(a.xyz,uB[j].xyz,e),a.w); }
 vec4 on(int j,float t,float e){ vec4 p=at(j-1,e), q=at(j,e), r=at(j+1,e), s=at(j+2,e); vec4 w=.5*(2.*q+(r-p)*t+(2.*p-5.*q+4.*r-s)*t*t+(3.*q-p-3.*r+s)*t*t*t); return vec4(w.xyz,clamp(mix(q.w,r.w,t),0.,1.)); }
 void vertex(){
@@ -28,4 +28,6 @@ void fragment(){
 	a*=mix(.62,1.,edge);
 	ALBEDO=mix(mix(vec3(1.,.896,.694),vec3(1.,.97,.88),edge),vec3(.30,.17,.09),rim*.8);
 	ALPHA=a*mix(.86,.60,rim);
+	// over snow a pale sweep is lost: there it is the blue of a shadow, its rim dark
+	float snow=smoothstep(.3,.8,uWx.y); ALBEDO=mix(ALBEDO,mix(vec3(.30,.42,.60),vec3(.10,.13,.22),edge),snow); ALPHA=mix(ALPHA,min(1.,a*mix(.85,1.25,edge)),snow);
 }
