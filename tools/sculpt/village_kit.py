@@ -150,6 +150,15 @@ def beasthead(f, H, s=1.0, D=(0, -1, 0), up=(0, 0, 1), mouth=.9):
     for k in (-1, 1):
         f.ell(q(k * .082, .115, .112), V(1, 1, 1) * .050 * s, .02 * s); f.ell(q(k * .122, .125, .114), V(1, 1, 1) * .036 * s, .004 * s, cut=True); f.chain([q(k * .046, .215, .128), q(k * .100, .150, .142), q(k * .124, .060, .176), q(k * .110, -.03, .190)], [.016 * s, .027 * s, .026 * s, .014 * s], .010 * s); f.limb(q(k * .100, .175, .086), q(k * .118, .080, .078), .012 * s, .010 * s, .010 * s); f.chain([q(k * .095, .02, .13), q(k * .150, -.06, .165), q(k * .175, -.15, .150)], [.036 * s, .026 * s, .008 * s], .02 * s); f.ell(q(k * .030, .405, .098), V(1, 1, 1) * .012 * s, .004 * s, cut=True); f.chain([q(k * .058, .30, .02), q(k * .064, .20, .012), q(k * .060, .12, -.012)], [.013 * s, .015 * s, .012 * s], .008 * s)
     return q
+def cutteeth(q, s, wood='#927049', n=7, mouth=.34):
+    """the same head left as the knife left it, for what stands in a room: a closed row of blunt teeth and a round eye with a ring cut about it, all of its own wood; no paint, nothing that looks back"""
+    L = []
+    for k in (-1, 1):
+        for i in range(n):
+            y = .175 + .185 * i / (n - 1); r = .0105 * (1.25 if i == n - 2 else 1)
+            L.append(ball(q(k * .046, y, -.010 - .030 * mouth), (r * .62 * s, r * s, (.016 + .016 * mouth) * s), 3, hx(wood) * (.92 + .12 * (i % 2)), 8, 6, .05, i))
+        e = q(k * .096, .121, .110); o = unit(q(k * .15, .15, .108) - e); L += [ball(e, .030 * s, 3, hx(wood) * 1.04, 12, 8, .03, 1), ring(e + o * .006 * s, .035 * s, .0050 * s, '#6b4c30', o, 5, 16), ring(e + o * .0275 * s, .0125 * s, .0024 * s, '#5f432b', o, 4, 12)]
+    return L
 def teeth(q, s, n=5, mouth=.9):
     L = []
     for k in (-1, 1):
