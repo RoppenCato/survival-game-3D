@@ -17,6 +17,20 @@ quests."
 - **Never more than three main ones open at once** (three, only when he does everything at once; else two).
 - **Two kinds.** Main: the thread to the chapter's end. Side: opened by a villager's clue or by coming upon the thing itself.
 
+## The small quests (Robin, 2026-12-28)
+
+"We should add some basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in the systems ... distributed randomly to islands. Random within reason of course." Code: `game/src/tasks.gd` (Angus, GD);
+words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
+
+- **Twenty:** three of Arnor's in chapter 0 (arrows to spare, beams, the boars by the graves; one at a time, and only once the story has nothing to ask), seventeen in chapter 1: four hunts, nine things to bring, two to make, two places to find.
+- **Who asks is dealt anew in each game** among those whose calling it is (`by`), nobody more than two (the one smith up to three), spread over the villages: about seven in Brynjasmark, five in Dagnysnes, three in Torstensdal, two in Saltvik.
+  What needs the cave, the mountain or the big island's beasts is asked there only (`HERE`). The deal is in the save (`S.tasks`).
+- **When** (`WHEN`, `PAST`): each once the thing it leads to is within reach (mushrooms when he has seen the cave, a stew when he knows the dish), never when it is already done. In the first village nobody asks before Old Aslak or Hallveig has spoken.
+- **At most two call (!) in a village at once, and he has at most five open.** A `?` stands over whoever waits to be told. What is brought is counted in the bag and handed over; a hunt or a making counts from when it was asked.
+- **What it pays** (`PAYS`, mine): leather, arrows, a dish, a drink, salt, a rope; the smith gives three throwing axes for a flint axe shown to him. Never a ship's worth of anything.
+- They stand in the log with their count, can be given up, and are then asked again from nothing.
+- **The wolf's quest:** once a wolf is on his shoulders the `?` stands over the stone altar and no longer over Hallveig; at the altar without one the prompt says "Lay a wolf on the stones" and tells him how (Robin: "That wasnt obvious to me").
+
 ## The quests in order
 
 Conditions are explained in `studios/lore/conditions.md`. "After" is `needs`.
