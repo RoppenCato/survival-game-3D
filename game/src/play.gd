@@ -805,13 +805,16 @@ static func die() -> void:
 		Fight.calm(true)
 		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
 		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
-		_boat_drifts_in(h.p)
+		if Ice.grown > 0.5: S.c1.over = 1     # she lies frozen in where she is: he can walk to her, and if he does not, she comes in spring
+		else: boat_to(h.p)
 		UI.dirty()
 		save(), 0.8))
 
-## A fall never leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
-static func _boat_drifts_in(p: Vector3) -> void:
-	if S.boat == null or Land.land_at(p.x, p.z) == Land.land_at(S.boat.x, S.boat.z): return
+## Neither a fall nor the thaw leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
+static func boat_to(p: Vector3) -> void:
+	var here = Land.land_at(p.x, p.z)
+	if S.boat == null or here == Land.land_at(S.boat.x, S.boat.z): return
+	if Ship.at() and here == Land.land_at(Ship.at().x, Ship.at().z): return
 	var b := _landing(Vector2(p.x, p.z), 4, 63)
 	if b.is_empty(): return
 	S.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}

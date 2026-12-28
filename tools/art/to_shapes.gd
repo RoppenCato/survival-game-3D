@@ -39,10 +39,59 @@ func _init() -> void:
 			o[Mesh.ARRAY_CUSTOM0] = c
 			o[Mesh.ARRAY_INDEX] = s[Mesh.ARRAY_INDEX]
 			var m := ArrayMesh.new()
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, COLOUR | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			var n: String = mi.mesh.resource_name if mi.mesh.resource_name.contains(".") else ""
+			if p.ends_with(".far.glb"): n = p.get_file().get_basename()
+			var bare := n.ends_with(".far") and not n.begins_with("pine")
+			if bare: o[Mesh.ARRAY_CUSTOM1] = _twigs(o)
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, COLOUR | (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT if bare else 0) | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			if n == "": n = "%s.%d" % [p.get_file().get_basename(), sc.find_children("*", "MeshInstance3D", true, false).find(mi)]
 			ResourceSaver.save(m, a[1].path_join(n + ".res"), ResourceSaver.FLAG_COMPRESS)
 			print("SHAPE ", n, "  ", col.size(), " corners")
 		sc.free()
 	quit()
+
+## Where the corners of a farthest tree's lumps go in winter (CUSTOM1, as tools/export/twigs.gd gives the nearer shapes): each lump of six corners closes to one twig, wide enough to be seen from 165 m.
+func _twigs(o: Array) -> PackedByteArray:
+	var p: PackedVector3Array = o[Mesh.ARRAY_VERTEX]
+	var c: PackedByteArray = o[Mesh.ARRAY_CUSTOM0]
+	var wood := PackedVector3Array()
+	var x: PackedInt32Array = o[Mesh.ARRAY_INDEX]
+	for t in range(0, x.size(), 3):
+		if c[x[t] * 4 + 3] < 30:
+			for k in 6: wood.append(p[x[t]].lerp(p[x[t + 1]], k / 5.0) if k % 2 else p[x[t]].lerp(p[x[t + 2]], k / 5.0))
+	var out := PackedByteArray()
+	out.resize(p.size() * 8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	# a lump is what hangs together by its faces
+	var lump := range(p.size())
+	for turn in 6:
+		for t in range(0, x.size(), 3):
+			var l := mini(lump[x[t]], mini(lump[x[t + 1]], lump[x[t + 2]]))
+			for k in 3: lump[x[t + k]] = l
+	var lumps := {}
+	for i in p.size():
+		if c[i * 4 + 3] < 30: continue
+		if not lumps.has(lump[i]): lumps[lump[i]] = []
+		lumps[lump[i]].append(i)
+	for L: Array in lumps.values():
+		var mid := Vector3.ZERO
+		for i: int in L: mid += p[i] / L.size()
+		var a := mid
+		var best := 1e9
+		for q in wood:
+			if q.distance_squared_to(mid) < best and q.y < mid.y + 0.3:
+				best = q.distance_squared_to(mid)
+				a = q
+		var way := (mid - a).normalized()
+		L.sort_custom(func(u: int, v: int) -> bool: return (p[u] - mid).dot(way) < (p[v] - mid).dot(way))
+		var tip: Vector3 = mid + way * (p[L[-1]] - mid).dot(way) * 0.9
+		var own := r.randf_range(0.05, 1.0)
+		for i: int in L:
+			var side := p[i] - mid
+			side = (side - way * side.dot(way)).normalized()
+			var to := a if i == L[0] else tip if i == L[-1] else a.lerp(tip, 0.35) + side * 0.055
+			for h in 3: out.encode_half(i * 8 + h * 2, (to - p[i])[h])
+			out.encode_half(i * 8 + 6, own)
+	print("  lumps ", lumps.size(), " of corners ", lumps.values().map(func(L): return L.size()).max())
+	return out

@@ -1,5 +1,5 @@
 """blender -b --factory-startup -P tools/sculpt/goods.py -- data/goods : what the bag holds and nothing showed until now (Murray, AD, 2026-12-28): hide, sinew, antler,
-berries, a rack of venison, roast meat, split elm, a loom's parts, blood in a horn, and what one eats with. A piece is named after the thing in goods.js and play.js.
+berries (red, as on the bush), a rack of venison, roast meat, split elm, a loom's parts, blood in a horn, and what one eats with. A piece is named after the thing in goods.js and play.js.
 Goods lie on the ground, z 0, their middle over 0. What is held (spoon, cup, bowl) has the hand's middle at 0,0,0, as in hand.py."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ch1kit import *
@@ -47,7 +47,7 @@ def berries():
         a, q = r.uniform(0, TAU), .066 * math.sqrt(r.rand()); x, y = math.cos(a) * q, math.sin(a) * q * .86; b = r.uniform(.0088, .0112); z = .018 + .4 * q * q / .066 + .024 * (1 - (q / .066) ** 2)
         near = [(o, g) for o, g in put if math.hypot(x - o[0], y - o[1]) < (b + g) * .84]
         if near: continue
-        put.append((V(x, y, z), b)); c = lerp(hx('#33406e'), hx('#55649a'), r.rand()); s = ball((x, y, z), (b, b, b * .94), r.randint(1, 999), c, 11, 8, .03, 0); d = unit(V(r.normal(0, .5), r.normal(0, .5), 1)); h = ((s.p - V(x, y, z)) @ d) / b; s.c = np.clip(c[None] * (.80 + .30 * (h[:, None] * .5 + .5)), 0, 1); s.c = np.where((h > .84)[:, None], hx('#232a49'), s.c); L.append(s)
+        put.append((V(x, y, z), b)); c = lerp(hx('#96191a'), hx('#cb3a2b'), r.rand()); s = ball((x, y, z), (b, b, b * .94), r.randint(1, 999), c, 11, 8, .03, 0); d = unit(V(r.normal(0, .5), r.normal(0, .5), 1)); h = ((s.p - V(x, y, z)) @ d) / b; s.c = np.clip(c[None] * (.80 + .30 * (h[:, None] * .5 + .5)), 0, 1); s.c = np.where((h > .84)[:, None], hx('#4a1512'), s.c); L.append(s)
         if len(put) > 46: break
     for a, l in ((.5, .036), (2.7, .032), (4.4, .030)):
         d = V(math.cos(a), math.sin(a), 0); o = d * .036 + V(0, 0, .050); s = lock([o - d * .012, o + d * l * .4 + Z_ * .008, o + d * l + Z_ * .002], [.003, .013, .012, .002], [.0012, .0012], Z_, 8, .25, 6); s.c = np.clip(hx('#6f8f3c') * (.85 + .3 * n3(s.p, 80))[:, None], 0, 1); L.append(s)

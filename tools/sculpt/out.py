@@ -19,14 +19,18 @@ def tube(P, r, sides=8, seg=None, col=None, bump=None, cap=False, sway=0.0):
     p = np.concatenate(p); i, k = np.meshgrid(np.arange(seg), np.arange(sides), indexing='ij'); a, b = (i * sides + k).ravel(), (i * sides + (k + 1) % sides).ravel(); f = np.concatenate([np.stack([a, b, b + sides], 1), np.stack([a, b + sides, a + sides], 1)])
     if cap: n = len(p); p = np.concatenate([p, Q[:1], Q[-1:]]); k = np.arange(sides); k2 = (k + 1) % sides; f = np.concatenate([f, np.stack([k2, k, k * 0 + n], 1), np.stack([k + seg * sides, k2 + seg * sides, k * 0 + n + 1], 1)]); tt.append(np.array([0, 1.])); aa.append(np.zeros(2))
     s = Skin(p, f); s.normals(); s.c = np.broadcast_to(col(np.concatenate(tt), np.concatenate(aa), p) if callable(col) else np.array(col if col is not None else (.5, .5, .5)), p.shape).astype(float).copy(); s.w = np.full(len(p), float(sway)); return s
+REC = []       # every leaf laid since it was last emptied: (P, D, N, width, length, colour, how much of width x length it covers); far.py makes a tree's far shape of them
+def noted(P, D, N, wid, ln, col, k): n = len(P); REC.append([np.asarray(q, float).reshape(-1, 3) for q in (P, D, N)] + [np.broadcast_to(np.asarray(q, float), (n,)) for q in (wid, ln)] + [np.broadcast_to(np.asarray(col, float), (n, 3)), k])
 def cards(P, D, N, wid, ln, col, sway=1.0, fold=.25, tip=None):
     """many leaves at once: at P, pointing along D, facing N, each a folded lozenge of two faces; col one colour a leaf"""
+    noted(P, D, N, wid, ln, col, .5)
     P, D, N = (np.asarray(q, float) for q in (P, D, N)); n = len(P); D = D / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9); S = np.cross(D, N); S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9; U = np.cross(S, D); wid, ln = (np.broadcast_to(np.asarray(q, float), (n,))[:, None] for q in (wid, ln)); mid = P + D * ln * .45
     p = np.stack([P, mid + S * wid / 2 + U * wid * fold, P + D * ln, mid - S * wid / 2 + U * wid * fold], 1).reshape(-1, 3); b = np.arange(n)[:, None] * 4; f = np.concatenate([b + [0, 1, 2], b + [0, 2, 3]]); s = Skin(p, f); s.n = np.repeat(N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9), 4, 0); c = np.repeat(np.asarray(col, float), 4, 0); s.c = c
     if tip is not None: s.c[2::4] = np.clip(s.c[2::4] * tip, 0, 1)
     s.w = np.full(len(p), float(sway)); return s
 def combs(P, D, N, wid, ln, col, sway=1.0, m=3, droop=.10, tip=1.25):
     """sprays of needles: a stem with m teeth a side and one at the end, each tooth one thin face"""
+    noted(P, D, N, wid, ln, col, .4 / m * sum(1 - .88 * abs(j / m - .25) for j in range(m)) + .038)
     P, D, N = (np.asarray(q, float) for q in (P, D, N)); n = len(P); D = D / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9); S = np.cross(D, N); S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9; U = np.cross(S, D); wid, ln = (np.broadcast_to(np.asarray(q, float), (n,))[:, None] for q in (wid, ln)); p, bright = [], []
     for j in range(m):
         u = .02 + .74 * j / m; w = 1 - .55 * abs(j / m - .25) * 1.6
@@ -34,6 +38,7 @@ def combs(P, D, N, wid, ln, col, sway=1.0, m=3, droop=.10, tip=1.25):
     p += [P + D * ln * .62 - S * wid * .10, P + D * ln * .62 + S * wid * .10, P + D * ln]; bright += [0, 0, 1]; k = len(p); s = Skin(np.stack(p, 1).reshape(-1, 3), np.arange(n * k).reshape(-1, 3)); s.n = np.repeat(N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9), k, 0); s.c = np.clip(np.repeat(np.asarray(col, float), k, 0) * np.where(np.tile(bright, n) == 1, tip, .88)[:, None], 0, 1); s.w = np.full(len(s.p), float(sway)); return s
 def lobed(P, D, N, wid, ln, col, sway=1.0, fold=.18, tip=None):
     """oak sprigs: a leaf with a lobe to each side and one ahead"""
+    noted(P, D, N, wid, ln, col, .532)
     P, D, N = (np.asarray(q, float) for q in (P, D, N)); n = len(P); D = D / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9); S = np.cross(D, N); S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9; U = np.cross(S, D); wid, ln = (np.broadcast_to(np.asarray(q, float), (n,))[:, None] for q in (wid, ln))
     p = np.stack([P + D * ln * u + S * wid * v + U * wid * abs(v) * fold for u, v in ((0, 0), (.30, .42), (.46, .26), (.74, .40), (1.02, 0), (.74, -.40), (.46, -.26), (.30, -.42))], 1).reshape(-1, 3); b = np.arange(n)[:, None] * 8; s = Skin(p, np.concatenate([b + [0, i, i + 1] for i in range(1, 7)])); s.n = np.repeat(N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9), 8, 0); s.c = np.repeat(np.asarray(col, float), 8, 0)
     if tip is not None: s.c[4::8] = np.clip(s.c[4::8] * tip, 0, 1)

@@ -1,4 +1,5 @@
 """What the people wear (read by people.py): every garment a mesh of its own, its cloth pale so that the page can dye it, its belts and bands apart (<name>_trim)."""
+from mathutils.kdtree import KDTree
 BR, BRL = '#b98f4a', hx('#d9b568')
 def wool(m, f, dirt=None, weave=.045, cols=CLOTH, reach=.03): return cloth_paint(m, f, cols[0], cols[1], cols[2], dirt, weave=weave, reach=reach)
 DUST = lambda z0, z1, k=.35: (hx('#8d7d68'), lambda p: ss(z1, z0, p[:, 2]) * k + .05)
@@ -84,12 +85,27 @@ def fields(*names):
 def under(): return fields((man_body, .034, dict(r=(.080, .080, .070))), (woman_body, .022, {}))
 @mesh
 def cloak():
-    """a wool cloak to the thigh over the shoulders, pinned at the breast"""
-    U = under(); P, m, A = cape(U, .020, .57, cols=84, front=2.85, side=1.24, reach=.268, r2=26, wide=1.16, flare=.070, folds_=(12, .034), corner=.17, clean=True); k = slab(P, .009, CLOTH[0], m); q = k.p; n = fbm(q[:, 0] * 7, q[:, 1] * 7, q[:, 2] * 5); fo = (np.sin(np.arctan2(q[:, 0], q[:, 1] + .02) * 9 + 2.2 * noise(np.arctan2(q[:, 0], q[:, 1] + .02) * 1.3 + 7, .5)) * ss(1.25, .8, q[:, 2])); k.c = np.clip(k.c * (1 + .16 * fo + .30 * (n - .5))[:, None] * (.95 + .1 * noise(q[:, 0] * 140, q[:, 1] * 140, q[:, 2] * 140))[:, None] * lerp(1.0, .86, ss(.75, .62, q[:, 2]))[:, None], 0, 1); T = []
-    r1 = 10; B = P[-1][(np.abs(A) < 1.25)]; T.append((band(B[::-1] + V(0, .004, .022), (0, 0, .034), lambda q: V(q[0] * .6, 1, 0), weave('dia', ['#7a3a2c', '#d9cdb0', '#4a2a22'], .040)), caped)); c = (P[2, 0] + P[2, -1]) / 2 + V(0, -.016, .004); a, b = P[1, 0], P[1, -1]
-    for u, v in ((P[1, 0], P[1, -1]),): w = tube([u + V(.012 * np.sign(u[0]), 0, 0), (u + v) / 2 + V(0, -.014, -.006), v + V(.012 * np.sign(v[0]), 0, 0)], [.006, .006], 5, 8, hx('#8a6a42')); T.append((w, ('Spine2', 'Spine1')))
-    c = P[1, -1] + V(-.006 * np.sign(P[1, -1][0]), -.013, 0); T.append((tube([c + V(math.cos(t) * .026, -.002, math.sin(t) * .026) for t in np.linspace(.35, 5.93, 16)], [.0056, .0050], 6, 18, hx('#cfcabd')), ('Spine2', 'Spine1'))); T.append((tube([c + V(-.012, -.008, .044), c + V(.012, -.008, -.056)], [.0040, .0022], 5, 1, hx('#cfcabd')), ('Spine2', 'Spine1'))); T += [(bead(c + V(math.cos(t) * .026, -.004, math.sin(t) * .026), .0095, '#cfcabd'), ('Spine2', 'Spine1')) for t in (.35, 5.93)]
-    return {'': [(k, caped)], '_trim': T}
+    """a wool cloak to the thigh over both shoulders, the edges brought together under a ring pin on the breast: a twill whose lines run zigzag, three woven stripes over the hem, a tablet-woven band round every edge, the warp's ends left as a fringe"""
+    R1, R2 = 12, 50; goes = lambda p: caped(p, top=(1.475, 1.375)); U = under(); P, m, A = cape(U, .020, .60, cols=128, front=3.115, side=1.24, reach=.268, r1=R1, r2=R2, wide=1.17, flare=.075, folds_=(11, .030), corner=.10, clean=True, bib=.205); nc = len(A)
+    N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12; J = np.nonzero(np.abs(A) < 1.26)[0]; jl, jr = J[0], J[-1]
+    pin = (P[R1 - 4, 0] + P[R1 - 4, -1]) / 2; d = P - pin; r = np.linalg.norm(d, axis=2); an = np.arctan2(d[..., 0], d[..., 2]); pull = np.exp(-(r / .12) ** 2) * ss(.015, .05, r) * (P[..., 1] < .02); wv = np.sin(an * 9) * pull; P = P + N * (wv * .006)[..., None]
+    k = slab(P, .009, CLOTH[0], m); q = k.p; t = KDTree(P.shape[0] * nc); [t.insert(v, n) for n, v in enumerate(P.reshape(-1, 3))]; t.balance(); at_ = np.array([t.find(v)[1] for v in q]); ro, co = at_ // nc, at_ % nc
+    n = fbm(q[:, 0] * 7, q[:, 1] * 7, q[:, 2] * 5); fo = np.sin(np.arctan2(q[:, 0], q[:, 1] + .02) * 9 + 2.2 * noise(np.arctan2(q[:, 0], q[:, 1] + .02) * 1.3 + 7, .5)) * ss(1.25, .8, q[:, 2]); k.c = np.clip(k.c * (1 + .12 * fo + .22 * (n - .5) + .22 * wv.reshape(-1)[at_])[:, None] * lerp(1.0, .90, ss(.78, .64, q[:, 2]))[:, None], 0, 1)
+    fr, fc = ro[k.f].min(1), co[k.f].min(1); v = fr - (R1 - 1); tone = np.where((fr + np.abs(fc % 14 - 7)) % 4 < 2, 1.0, .90); lo = R2 - 14
+    for a, b in ((0, 1), (3, 6), (8, 9)): tone = np.where((v >= lo + a) & (v <= lo + b), .52, tone)      # the stripes are woven of the black sheep's wool
+    L = []
+    for c in np.unique(tone): f = k.f[tone == c]; u_, i_ = np.unique(f, return_inverse=True); g = Skin(q[u_], i_.reshape(-1, 3)); g.n, g.c = k.n[u_], np.clip(k.c[u_] * c, 0, 1); L.append(g)
+    k = join(L); R = np.random.RandomState(5); b = P[-1]; fr_ = []; s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(b[jl:jr + 1], axis=0), axis=1))])
+    for u in np.arange(.008, s_[-1] - .006, .0125): o = V(*[np.interp(u, s_, b[jl:jr + 1, i]) for i in range(3)]); l = R.uniform(.030, .046); g = lock([o + V(0, -.004, .010), o + V(R.uniform(-.004, .004), -.003, -l * .5), o + V(R.uniform(-.009, .009), R.uniform(-.004, .006), -l)], [.0050, .0060, .0022], [.0034, .0036, .0014], V(0, 1, 0), 2, 0, 4); g.c = np.broadcast_to(CLOTH[0] * R.uniform(.70, .98), g.p.shape).copy(); fr_.append(g)
+    E, W, O = [], [], []; way = [(i, 0, i, 1) for i in range(1, R1 - 1)] + [(R1 - 1, x, R1 - 2, x) for x in range(1, jl)] + [(i, jl, i, jl + 1) for i in range(R1, R1 + R2 - 1)] + [(R1 + R2 - 1, x, R1 + R2 - 2, x) for x in range(jl + 1, jr)] + [(i, jr, i, jr - 1) for i in range(R1 + R2 - 2, R1 - 1, -1)] + [(R1 - 1, x, R1 - 2, x) for x in range(jr + 1, nc - 1)] + [(i, nc - 1, i, nc - 2) for i in range(R1 - 2, 0, -1)]
+    for a, b_, c, d_ in way: E.append(P[a, b_]); w = P[c, d_] - P[a, b_]; W.append(w / (np.linalg.norm(w) + 1e-9)); O.append(N[a, b_])
+    E, W, O = np.array(E), np.array(W), np.array(O); K = np.array([.25, .5, .25])
+    for _ in range(3): W[1:-1] = (W[:-2] + 2 * W[1:-1] + W[2:]) / 4; O[1:-1] = (O[:-2] + 2 * O[1:-1] + O[2:]) / 4
+    W /= np.linalg.norm(W, axis=1, keepdims=True); O /= np.linalg.norm(O, axis=1, keepdims=True); i_ = iter(O); T = [(band(E + W * .0125 + O * .0035, W * .030, lambda q: next(i_), weave('dia', ['#7a3a2c', '#d9cdb0', '#4a2a22'], .036)), goes)]
+    # the pin: an open ring of bronze with a knob at each end, its needle through both edges
+    BZ = '#c39a4c'; c = pin + V(0, -.017, 0); bd = ('Spine2', 'Spine1'); T.append((tube([c + V(math.cos(t) * .032, -.004 * math.cos(t) ** 2, math.sin(t) * .032) for t in np.linspace(-1.20, 4.34, 20)], [.0052, .0066, .0052], 8, 26, hx(BZ)), bd)); T += [(bead(c + V(math.cos(t) * .032, -.004, math.sin(t) * .032), .0110, BZ), bd) for t in (-1.20, 4.34)]
+    T.append((tube([c + V(-.020, -.006, .058), c + V(.004, -.012, .002), c + V(.026, -.003, -.070)], [.0044, .0038, .0016], 6, 8, hx('#dcb767')), bd)); T.append((bead(c + V(-.021, -.006, .060), .0066, BZ), bd))
+    return {'': [(k, goes)] + [(g, goes) for g in fr_], '_trim': T}
 @mesh
 def apronF(): return apron(True)
 @mesh
@@ -98,7 +114,8 @@ def apron(fem=False):
     U = fields(*((woman_body, .024, dict(flare=.014)),) if fem else ((man_body, .022, {}),)); R1, C_ = 26, 25; z = np.linspace(1.300, .600, R1); w = np.interp(z, [.6, .95, 1.03, 1.10, 1.30], [1.02, .98, .92, .66, .56]); P = np.zeros((R1, C_, 3)); u = np.linspace(-1, 1, C_)
     for i in range(R1): P[i] = bodyrow(U, u * w[i], np.full(C_, z[i] - .012 * (1 - u ** 2).max() * 0), .013 + .010 * np.exp(-((z[i] - 1.035) / .05) ** 2))
     P[:, :, 1] = np.minimum(P[:, :, 1], np.maximum.accumulate(P[::-1, :, 1], axis=0)[::-1] * 0 + 9); y = P[:, :, 1]
-    for i in range(15, R1): y[i] = np.minimum(y[i], y[14] - (i - 14) * .0012) - .012 * ss(14, 20, i) + .0035 * np.sin(u * 9 + 1) * (i - 14) / 11
+    mid = ss(.95, .35, np.abs(u))      # its middle hangs straight, its sides go round the hips with the cloth under it: a flat board stood off her at every step
+    for i in range(15, R1): y[i] = lerp(y[i] - .004 * ss(14, 20, i), np.minimum(y[i], y[14] - (i - 14) * .0012) - .012 * ss(14, 20, i), mid) + .0035 * np.sin(u * 9 + 1) * (i - 14) / 11
     Q = P.copy(); Q[1:-1, 1:-1] = (P[1:-1, 1:-1] * 2 + P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 6; k = slab(Q, .006, CLOTH[0], flip=True); q = k.p; n = fbm(q[:, 0] * 10, q[:, 1] * 6, q[:, 2] * 8); k.c = lerp(k.c, hx('#9b8a70'), (ss(.52, .75, fbm(q[:, 0] * 14 + 3, 2.0, q[:, 2] * 12)) * ss(1.2, .8, q[:, 2]) * .45)[:, None]); k.c = k.c * (.90 + .3 * (n - .35))[:, None]; e = np.minimum(np.abs(q[:, 2] - .612), np.abs(q[:, 2] - 1.288)); k.c = k.c * (1 - .25 * np.exp(-((e - .004) / .004) ** 2))[:, None]; W = garment(); L = [(k, W)]; T = []
     B = around(U, 1.045, 48, .009 + .012); T.append((band(B, (0, 0, .024), lambda q: V(q[0], q[1] - .012, 0), weave('plain', ['#a08a66']), 1), ('Hips', 'Spine', 'Spine1'))); m = B[24]
     for s, l in ((1, .26), (-1, .21)): g = lock([m + V(0, .006, 0), m + V(s * .02, .018, -.05), m + V(s * .035, .020, -l * .6), m + V(s * .04, .024, -l)], [.010, .012, .013, .012], [.003] * 4, (0, 1, 0), 5, 0, 4); g.paint(hx('#a08a66')); T.append((g, hanging()))
