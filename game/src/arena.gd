@@ -259,6 +259,9 @@ static func act(c: String, x: String, y: String) -> void:
 		"aim":
 			var b := mark()
 			Main.it.view.yaw = atan2(b.p.x - h.p.x, b.p.z - h.p.z) + float(x)
+		"torch":
+			Play.S.torch_on = x != "0"
+			Play.wear()
 		"weak":   # so much life is left in each of them
 			for b in foes: b.hp = float(x)
 		"film":   # film name n,gap,wide: moments one after another, what is between him and the first of them, `wide` pixels of it to a tile (640 unless said)

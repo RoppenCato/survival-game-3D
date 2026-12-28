@@ -667,7 +667,6 @@ static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 	put.call("hen", f[0] + 5.0, f[1] + 5.0, 2 if small else 5, 6.0)
 
 static func _skin() -> void:
-	if not Play.room(null, 3): return
 	_knocks(6, _old, func():
 		Snd.say("cut", 0.9, 0.85)
 		Bits.burst("blood", Vector3(_old.x, _old.y + 0.6, _old.z), 10, 1.2), func():
