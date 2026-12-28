@@ -351,10 +351,23 @@ func sample() -> void:
 func write() -> void:
 	for i in q.size(): sk.set_bone_pose_rotation(i, q[i])
 	sk.set_bone_pose_position(S.root, at)
+	for i in _shift(): sk.set_bone_pose_position(i, _moved[i])
+	hang()
+
+var _moved := {}
+## The bones besides the one that carries the others that are not in their place just now (a grazing neck, a beast that has fallen): their numbers, and in _moved where they are.
+func _shift() -> Array:
+	for i: int in _moved: _moved[i] = S.rest[i].origin
 	for x in low.live:
 		if x.clip.more.is_empty(): continue
-		for i: int in x.clip.more: sk.set_bone_pose_position(i, S.rest[i].origin.lerp(x.clip.more[i][mini(int(x.t * 30.0), x.clip.n - 1)], x.w))
-	hang()
+		var j := mini(int(x.t * 30.0), x.clip.n - 1)
+		for i: int in x.clip.more: _moved[i] = _moved.get(i, S.rest[i].origin) + (x.clip.more[i][j] - S.rest[i].origin) * x.w
+	return _moved.keys()
+
+## The same for one who works out the bones himself (src/paws.gd): each bone's place against its parent, times k.
+func offsets(into: PackedVector3Array, k: float) -> PackedVector3Array:
+	for i: int in _shift(): into[i] = _moved[i] * k
+	return into
 
 ## What hangs on him goes where the bones are.
 func hang() -> void:
