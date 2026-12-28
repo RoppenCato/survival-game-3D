@@ -35,6 +35,7 @@ ui_test hud,bag,chest,shop,wrong 160
 ui_test map,mini,book,menu,title,build 160
 ui_begin . 120
 saved all 120
+glow_test . 100
 world . 200
 fight_test blows,parry,bow,boar,pack 200
 fight_test still,men,bear,points,crash 200

@@ -76,7 +76,7 @@ static func _choose() -> void:
 			if d < 2.8: L.append([d - 0.6, "%s%.1f,%.1f" % [q[0], b.x, b.z], _find(q[0], b), _is_it(hint, b)])
 		for b in Play.pieces(q[2]):
 			var d: float = far.call(b.x, b.z)
-			if d < 2.8 and absf(b.y - p.y) < 1.6: L.append([d - 0.6, "p%d" % b.id, b, _is_it(hint, b)])
+			if d < 2.8 and absf(b.y - p.y) < 1.6: L.append([d - 0.6, "p%d" % b.id, Build.of(b), _is_it(hint, b)])
 	if said in ["Open", "Close"]:
 		for b in Build.near(p.x, p.z, 2.4):
 			if b.K.leaf and b.leaf_rid.is_valid() and Vector2(hint.x - b.at.x, hint.z - b.at.z).length() < 1.2: L.append([0.0, "d%d.%d" % [b.id, b.open], b, true])
@@ -112,6 +112,7 @@ static func _light(k: String, what: Variant, to: float) -> void:
 	if _on.has(k):
 		_on[k].to = to
 		return
+	if what == null or what is Object and not is_instance_valid(what): return
 	var g := -1
 	var L: Array[RID] = []
 	var of := []
