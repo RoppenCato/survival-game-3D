@@ -325,6 +325,10 @@ static func fog_text() -> String:
 	return Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE))
 
 static func take_fog(text: String) -> void:
+	_seen.fill(0)
+	if text == "":
+		looked()
+		return
 	var bits := Marshalls.base64_to_raw(text).decompress(SQUARES * SQUARES / 8, FileAccess.COMPRESSION_DEFLATE)
 	if bits.size() != SQUARES * SQUARES / 8: return
 	var on := PackedByteArray()
