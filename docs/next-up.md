@@ -28,7 +28,7 @@ found: `docs/testing/`.
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | Stumps cut from the trees' own feet (oak, elm, spruce: the old ones are half as wide as the trunk or less); no daylight under a trunk on a slope | 2026-12-28 |
+| Murray, AD | Nothing open. Weak spots kept in mind: the old pine's stump has coarser bark than its trunk, a birch with two stems leaves a stump of one | 2026-12-28 |
 | Norm | Something to meet on the long rows: skerries with seals, boats that pass, things adrift | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
