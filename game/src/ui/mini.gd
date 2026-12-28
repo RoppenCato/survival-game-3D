@@ -162,15 +162,32 @@ func _paint_quest(c: Control) -> void:
 	var ink := Color(0.10, 0.065, 0.04, 0.92)
 	UiLook.write(c, _quest[0], Vector2(right, y), 24, UiLook.CREAM.lerp(UiLook.GOLD, _new), UiLook.bold, 1.0, 3.4, ink)
 	if _quest[1] == "": return
-	for l in _broken(_quest[1], 270.0, 19):
+	var lines := _broken(_quest[1], 290.0, 20)
+	var wide: float = lines.map(func(l: String) -> float: return UiLook.wide(l, 20, UiLook.bold_italic)).max()
+	# thin letters on a bright sky need more than a rim: a soft shade as wide as they are
+	c.draw_texture_rect(_shade(), Rect2(right - wide - 60.0, y - 12.0, wide + 120.0, 24.0 * lines.size() + 44.0), false)
+	for l: String in lines:
 		y += 24.0
-		UiLook.write(c, l, Vector2(right, y), 19, Color("f3e8cd"), UiLook.italic, 1.0, 3.0, ink)
+		UiLook.write(c, l, Vector2(right, y), 20, Color("fbf1d8"), UiLook.bold_italic, 1.0, 3.2, ink)
+
+static var _dark: GradientTexture2D
+
+static func _shade() -> GradientTexture2D:
+	if _dark: return _dark
+	_dark = GradientTexture2D.new()
+	_dark.gradient = Gradient.new()
+	_dark.gradient.set_color(0, Color(0.09, 0.055, 0.03, 0.44))
+	_dark.gradient.set_color(1, Color(0.09, 0.055, 0.03, 0.0))
+	_dark.fill = GradientTexture2D.FILL_RADIAL
+	_dark.fill_from = Vector2(0.5, 0.5)
+	_dark.fill_to = Vector2(1.0, 0.5)
+	return _dark
 
 static func _broken(words: String, w: float, big: int) -> Array:
 	var o := []
 	var l := ""
 	for q in words.split(" "):
-		if l and UiLook.wide(l + " " + q, big, UiLook.italic) > w:
+		if l and UiLook.wide(l + " " + q, big, UiLook.bold_italic) > w:
 			o.append(l)
 			l = q
 		else: l = q if l == "" else l + " " + q

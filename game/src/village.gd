@@ -49,7 +49,7 @@ static func tick(real: float, x: float, z: float) -> void:
 func _begin() -> void:
 	var h := Data.home()
 	places = h.v_places
-	fires = h.v_fires
+	fires = h.v_fires.duplicate()      # the mended hall lights one more, and the next game begins without it
 	beds = h.v_beds
 	seats = h.v_seats
 	wells = h.v_wells

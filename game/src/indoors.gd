@@ -61,8 +61,17 @@ const SMITHY := [["toolRail", 4.7, 0.3, N, {"up": 1.75}], ["ironSword", 4.55, 0.
 	["grindstone", 4.75, 4.45, 0.35, {"r": 0.42}], ["spear", 5.6, 3.35, E, {"up": 0.86, "rx": -0.10}], ["spear", 5.6, 3.5, E, {"up": 0.86, "rx": -0.12}], ["spear", 5.6, 3.7, E, {"up": 0.86, "rx": -0.09}], ["woodpile", 0.6, 5.3, W, {"r": 0.55, "s": 0.8}], ["stool", 3.7, 1.0, 0.4, {}], ["bucket", 3.35, 0.5, 0.0, {}],
 	["mould", 5.2, 0.5, 0.2, {"up": 0.93}]]
 
+const GUEST := Vector3(385.15, 109.10, -2.073)      ## by the butcher's table of the first village: x, z, turned
+
+## A chest a guest may use, beside the table where his bag fills up the first evening (Wayne, QA). Things keeps its own list of them: the steading's is the first.
+static func _guest_chest() -> void:
+	var y := Land.height(GUEST.x, GUEST.y)
+	Things.put("chest", GUEST.x, GUEST.y, {"y": y - 0.03, "ry": GUEST.z, "r": 0.45})
+	Things.chests = Things.chests + [{"x": GUEST.x, "z": GUEST.y, "y": y, "a": GUEST.z}]
+
 ## Called once by Things, when everything exported stands.
 static func furnish() -> void:
+	_guest_chest()
 	var turned := false
 	var rooms: Array = Data.home().rooms
 	for i in rooms.size():
