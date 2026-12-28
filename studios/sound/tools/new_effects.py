@@ -1091,6 +1091,50 @@ def thunder():
     return L
 
 
+# ================================================================ a quest given, a quest done: played, by the band of the songs
+
+def played(sec, seed, f, hall=1.6):
+    """A few bars by the band: `f` writes them; what rings out is kept."""
+    import band
+    q = band.Song("jingle", 96, int(np.ceil(sec / 2.5)) + 3, seed=seed); f(q); x = q.mix(hall=hall, dark=3600, loud=-24, report=False)[:int(sec * SR)]
+    return fade(x, 0.0, 0.9)
+
+
+@sound("questnew", like="rise", up=1, kind="long")
+def questnew():
+    """Something is asked of him: a harp takes two steps up and stays there, unfinished, a horn far off holding under it. No bells."""
+    T = [("D4:e A4:e D5:h", "D3:h.", "A3:h."), ("D4:e G4:e C5:h", "C3:h.", "G3:h."), ("A3:e E4:e A4:h", "A2:h.", "E3:h."), ("E4:e A4:e E5:h", "A2:h.", "A3:h.")]
+    def one(i):
+        def f(q):
+            q.part("harp", 0, -0.15, -8); q.part("horn", -7, 0.25, -4); q.part("low", -9, 0, -6)
+            a, b, c = T[i]; q.play("harp", "harp", a, 1, 0.84, tj=0.004); q.play("horn", "horn", c, 1, 0.72, shape=(0.5, 0.5)); q.play("low", "cellos", b, 1, 0.74, shape=(0.5, 0.5))
+        return played(3.4, 300 + i, f)
+    return [one(i) for i in range(4)]
+
+
+@sound("questdone", like="rise", up=2, kind="long")
+def questdone():
+    """Something is done: the same steps, now all the way home, horn and strings opening under the last note, one soft stroke of a drum."""
+    T = [("D4:e A4:e D5:e F#5:e A5:h.", "D3:h D3:h.", "A3:h F#4:h."), ("D4:e G4:e B4:e D5:e G5:h.", "G2:h G2:h.", "B3:h D4:h."), ("A3:e E4:e A4:e C#5:e E5:h.", "A2:h A2:h.", "C#4:h E4:h."), ("D4:e A4:e E5:e D5:e A5:h.", "D3:h D3:h.", "A3:h D4:h.")]
+    def one(i):
+        def f(q):
+            q.part("harp", 0, -0.15, -8); q.part("horn", -5, 0.25, -4); q.part("low", -8, 0, -6); q.part("vl", -9, -0.3, -5); q.part("drum", -6, 0, -8)
+            a, b, c = T[i]; q.play("harp", "harp", a, 1, 0.84, tj=0.004); q.play("horn", "horn", c, 1, 0.76, shape=(0.4, 0.5)); q.play("low", "cellos", b, 1, 0.76, shape=(0.4, 0.5))
+            q.play("vl", "violins", "r:h " + a.split()[-1].replace("5", "4"), 1, 0.76, shape=(0.4, 0.5)); q.hit("drum", "warsoft", 2.0, 0.78)
+        return played(4.2, 320 + i, f)
+    return [one(i) for i in range(4)]
+
+
+@sound("crack", like="break", up=3, kind="heavy")
+def crack():
+    """The last fibres of a trunk let go: a crack like a shot, then the splinters."""
+    P = ("crack02.mp3.flac", "crack06.mp3.flac", "crack04.mp3.flac", "crack08.mp3.flac")
+    def one(i):
+        c = highpass(ref(glob.glob(S + "flesh/ref/oga_wood_cracks/**/" + P[i], recursive=True)[0], -16), 160); k = highpass(ref(W + "large_branch_cracking.wav", -16), 180); t = highpass(ref(D + "wood_cracking_0%d.ogg" % (1 + i % 4), -18), 500)
+        return lay(1.1, (strike(rate(c, (0.82, 0.9, 0.78, 0.86)[i]), 0.35, 0.03), 0, 0), (strike(rate(k, (0.9, 1.05, 0.8, 1.0)[i]), 0.5, 0.05), 0.004, -4), (strike(t, 0.4, 0.1), (0.11, 0.16, 0.09, 0.2)[i], -9), (strike(rate(t, 1.2), 0.3), (0.3, 0.38, 0.26, 0.44)[i], -14))
+    return many(4, one)
+
+
 # ================================================================ the maker
 
 def make(names):

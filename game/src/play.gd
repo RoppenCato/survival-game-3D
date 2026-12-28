@@ -344,8 +344,8 @@ static func known() -> Array:
 	return RECIPES.filter(func(r): return S.held.has(r.key) and (not r.has("need") or S.held.has(r.need)))
 
 static func by_what(r: Dictionary) -> bool:
-	match r.get("at", ""):
-		"": return true
+	if not r.get("at"): return true      # by hand, anywhere
+	match r.at:
 		"bench": return by_bench() != null
 		"loom": return by_loom() != null
 		"fire": return by_fire() != null

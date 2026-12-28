@@ -1,6 +1,6 @@
 extends Bot
 ## Pictures of a place at an hour, with its people about:   sh tools/run.sh bot=eyes out=C:/folder at="name:hour:x,z:look x,look z[:wait]; ..."
-## or at="name:hour:@Dagny[:wait]": before that person, whatever he is at.
+## or at="name:hour:@Dagny[/weave][:turn[:wait]]": before that person, whatever he is at (or at that work), the eye that far round him.
 
 func play() -> void:
 	main.hud.visible = false
@@ -11,11 +11,14 @@ func play() -> void:
 		var wait := float(q[4]) if q.size() > 4 else 1.0
 		var cam: Camera3D = main.cam
 		if q[2].begins_with("@"):
-			var who: Folk.Soul = Folk.by_name(q[2].substr(1))
+			var who: Folk.Soul = Folk.by_name(q[2].substr(1).get_slice("/", 0))
 			h().visible = false
 			await tp(who.v.p.focus[0], who.v.p.focus[1])
 			while not who.v.laid: await _pause()
 			for s in who.v.who: Folk._stand_at(s, Folk._pick(s))
+			if q[2].contains("/"):
+				for s in who.v.spots:
+					if s.work == q[2].get_slice("/", 1): Folk._stand_at(who, s)
 			await _wait(wait)
 			var a := who.yaw + (float(q[3]) if q.size() > 3 else 0.5)
 			var c := Vector3(who.x, who.y, who.z)
