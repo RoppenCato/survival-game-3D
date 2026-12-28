@@ -22,3 +22,5 @@ Played by script: `testing.md` says which parts pass. Not judged by Robin: all o
 - **Jorunn's price** is in the quest's own line; once she has said it the nearest beach with flint gets a `?` until he holds flint (`CLUES`, `_flint_known`).
 - **The building slots** show what may be built already where a piece of his own still waits for the workbench (`Builder.six`).
 - **On the big map** a `!` or `?` beyond the picture stands on its edge, with an arrow (`ui/signs.gd`).
+- **After the village's blót** they gather at the fire with bowls for two and a half minutes, whatever the hour (`Folk.feast`): "Now we eat".
+- **The hint under the small map** is set bolder, with a soft shade behind it (`ui/mini.gd`).

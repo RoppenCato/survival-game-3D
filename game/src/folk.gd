@@ -361,6 +361,9 @@ static func _ring(v: Place, f: Dictionary, n: int, r: float, turn: float) -> Arr
 
 # ---------------------------------------------------------------- their day
 
+static var _feast := -1
+static var _feast_till := -1.0
+
 static func _phase() -> String:
 	var t: float = Play.S.day.t
 	return "night" if t > 22.4 or t < 5.2 else "late" if t > 21.3 else "eve" if t > 18.7 else "dawn" if t < 6.8 else "noon" if t > 12.0 and t < 12.9 else "day"
@@ -380,6 +383,7 @@ static func _hearth(q: Soul) -> Spot:
 static func _pick(q: Soul) -> Spot:
 	var v := q.v
 	if q.post: return q.post
+	if _feasts(q): return _or(_any(q, v.fire), _hearth(q))
 	var h := _phase()
 	if h == "night": return q.bed if q.bed else _hearth(q)
 	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
@@ -543,8 +547,8 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 			_turned = true
 			q.mate = null
 			_go(q, _pick(q))
-	if q.st == "walk" or q.spot == null or not q.spot.sit: q.eats = _phase() in ["noon", "dawn"] and q.i % 3 != 1
-	q.sits = q.st == "stay" and q.spot != null and q.spot.sit and not (q.eats and _phase() in ["noon", "dawn"])
+	if q.st == "walk" or q.spot == null or not q.spot.sit: q.eats = _meal(q) and q.i % 3 != 1
+	q.sits = q.st == "stay" and q.spot != null and q.spot.sit and not (q.eats and _meal(q))
 	q.yaw += wrapf(want - q.yaw, -PI, PI) * (1.0 - exp(-(7.0 if q.st == "walk" else 4.0) * dt))
 	if goes > 0.0 or q.due == 0.0: q.level = _floor(q)
 	q.y = q.level if absf(q.y - q.level) > 1.5 else q.level + (q.y - q.level) * exp(-12.0 * dt)
@@ -718,6 +722,14 @@ static func send(n: String, x: Variant = null, z := 0.0, yaw := 0.0) -> void:
 	if q.v.laid: _go(q, _pick(q))
 
 ## A village's people go back to their day.
+## After a rite they eat together by the fire, whatever the hour and the weather.
+static func feast(place: int, long: float) -> void:
+	_feast = place
+	_feast_till = _clock + long
+
+static func _feasts(q: Soul) -> bool: return _clock < _feast_till and q.v.i == _feast
+static func _meal(q: Soul) -> bool: return _phase() in ["noon", "dawn"] or _feasts(q)
+
 static func release(place := 0) -> void:
 	for q: Soul in of(place):
 		q.post = null

@@ -437,6 +437,7 @@ static func _rite_tick(dt: float) -> void:
 	if c().get("blot", 0) == 2: c().rite = 1     # he may have the stone in his hand already
 	if Play.talk == null: UI.speech("Hallveig", said[6])
 	Play.later(4.2, func(): if Play.talk == null: UI.speech(null))
+	Folk.feast(0, 150.0)      # "Now we eat"
 	Folk.release(0)
 	if _wolf:
 		Beasts.gone(_wolf)
