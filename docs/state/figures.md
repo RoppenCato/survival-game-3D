@@ -113,7 +113,16 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   While he is in the air, and until 0.72, his legs are the blow's (`P.free`), running too.
 - **The throws** (`throwSpear`, `throwAxe`): the same stroke is the aim (`Strokes.AIM` holds its first moment while the right button is down, the shield before him or the empty hand out toward the mark) and the throw. The spear lies beside his ear and leaves
   over the shoulder; the axe he throws squarer to the mark, the elbow pointing at it. The hand opens at 0.42 (`open` in `whole`) and is empty (`Hero._empty`) until 0.86, when he has the next one from his belt. He tilts up and down with the eye.
-- **A stroke in words** (`Strokes.whole`): `H` is the left hand on the same haft, so far along it from the right; `open` is when the right hand has let go.
+- **The great weapons, in both hands** (`game/src/greats.gd`; Robin, 2026-12-28; the arena's only): the Dane axe and the maul strike `great1`, `great2`, `greatLast`, `greatHeavy`, the long sword `long1`, `long2`, `longLast`, `longHeavy`;
+  its stab out of a leap is `leapLong`, put in by `Hero.act` where a sword has `leapStab`. The hips go first and what is heavy at the end comes last and carries him round; the second blow begins where the first left it. A great blow gathered is
+  the first moment of the heavy one (`Greats.wind`), so nothing jumps when it is let go. Going about he has it over his right shoulder in one hand, running and sneaking across him in both; on guard the haft or the blade is across before him, both hands wide on it.
+- **The left hand lies on the haft exactly** (`shared` in `Body._arm`): its fist closes round the haft as its own forearm comes, tried five times over a frame because hand and forearm hang on each other. Before that it came up to 16 cm off while
+  the hands went over the shoulder; now 2.3 cm at the most, in the leap. The spear and the felling axe have it too.
+- **The crossbow** (`game/src/crossbow.gd`, poses in `greats.gd`): `aimCross` is the first moment of `looseCross` with the eye's tilt, `loadCross` the loading: nose down, the left foot in the stirrup, both hands on the string, up with it
+  until the nut holds, a bolt from the belt. String and bolt are pieces of their own on it: the string follows his hands, the bolt lies there when it is loaded. **It lies across his right fist** (`LIES`), which stands nearly upright under the stock
+  about the long iron: along the fist, as a haft lies, no arm can hold a stock at the shoulder (the forearm would be turned right round). `askew` in a pose says so, and then the left hand is where the pose has it, seen from the right.
+  In one hand, as he goes, it lies like any haft. **He has to stand still while he loads**, for his foot is in the stirrup.
+- **A stroke in words** (`Strokes.whole`): `H` is the left hand on the same haft, so far along it from the right, `E` its elbow's way, keyed as the rest is ([when, x, y, z]); `open` is when the right hand has let go.
 - **He looks at the one he talks with** (`mate`, set by the eye), turns to them if they stand well to his side, and does not look about him meanwhile.
 - **Pushed while he looks about him** he steps after once his feet are 0.22 m behind.
 
@@ -234,7 +243,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `bare=1` no shield, `at=wolf` one to strike at |
 | `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only; the numbers are in `ways`): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `wrists` (`W=480 H=270`; `pic=1` for pictures, `eye=side,left,front,back,game,R1,R2,R3,L1,L2,L3`, `cells=8`) | `go`, `blows`, `wind`: the angle between forearm and hand, frame by frame, with every kind in hand; `with=woodSword,stoneAxe,...`, `arm=shield,bare`, `gaits=run,sprint,...`; `<<` marks what no wrist does |
-| `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`: pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |
+| `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`, `work` (felling, breaking stone, hammering), `cross` (the crossbow aimed, loosed and loaded; `walk=1` while he goes): pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
@@ -250,4 +259,5 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 - Cow, sheep, goat and hen die by the movement only.
 - Hogni's cloak in the cave stands out behind him: `Cave._dead_man` poses him once and never calls `Hang`. A skirt or an elbow may still show a corner through a cloak for a moment in a sharp turn (6 cm at the most, measured).
 - In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree it stays where Robin has it.
+- In the great blows a wrist or forearm still goes past its bounds for a few sixtieths in passing: the long sword's stab out of a leap and `great2`, `greatHeavy` and `longHeavy` as they are gathered (`feats measure=1` marks them).
 - Nothing of it is judged in the hand by Robin yet.

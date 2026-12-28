@@ -245,7 +245,7 @@ func give(where: String, model: Variant) -> void:
 	var m := fig.hold(where, n)
 	if m: held[where] = m
 	else: held.erase(where)
-	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze")):   # what is heavy at its end hangs by its head, the haft down
+	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze") or n == "morningStar"):   # what is heavy at its end hangs by its head, the haft down
 		m.rotation.x = PI
 		m.position.y = (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03
 	if where == "hip": fig.parts.loop.visible = n != ""
@@ -273,6 +273,7 @@ func act(name_: String, o := {}) -> Dictionary:
 	if one.get("track") is String: one.track = Strokes.TRACK[one.track]
 	if one.has("bash") and in_hand.get("L") == "torch": one.track = Strokes.TRACK.brand
 	if in_hand.has("arm") and name_ in ["chop", "mine"]: one.track = Strokes.TRACK[name_ + "_one"]
+	if name_ == "leapStab" and in_hand.get("R") == "longSword": one.track = Strokes.TRACK.leapLong
 	if one.get("root") and not one.get("track") and TRACK_OF.has(name_):
 		one.track = Strokes.TRACK[TRACK_OF[name_]]
 		one.from = 0.0
@@ -790,6 +791,7 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	_pose(dt, o, acts, tracked, hopping, rest, F, I)
 	body.tick(dt)
 	fig.write()
+	Crossbow.step(self, dt)
 	sling.hang(sling.shield, "arm", "shieldLow" if in_hand.has("shieldLow") else "shieldBack", Sling.ROUND.shield)
 	sling.hang(sling.quiver, "back", "quiverHip", Sling.ROUND.quiver)
 	fig.pale(real)
@@ -821,8 +823,8 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		fists()
 	var blow: bool = acts and o.get("blow")
 	var hurt: bool = acts and o.get("hurt")
-	var spear: bool = o.get("kind") == "spear" or stance == Strokes.POSE.spear or stance == Strokes.POSE.windSpear
-	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (o.track.two if tracked else spear)
+	var on_haft: bool = o.get("kind") == "spear" or stance is Body.Pose and (stance.haft != 0.0 or stance.track != null and stance.track.two) or reach.L is Dictionary and reach.L.has("haft")
+	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (o.track.two if tracked else on_haft)
 	if two != _both:
 		_both = two
 		fists()
