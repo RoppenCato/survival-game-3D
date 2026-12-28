@@ -6,6 +6,7 @@ extends Node
 ##   hands=1    plays with the keyboard and the mouse themselves and tells of every slow frame (nobody else may touch them)
 ##   fps=1     goes for a run with the clock off its leash and says how long a frame takes
 ##   looks=name:x,y,z,yaw,pitch;name:... out=C:/folder     one picture each (tools/both.sh)
+##   with any of them: clock=11 day=4 season=autumn kind=rain (src/weather.gd, KINDS) since=40 (so many seconds of that weather have gone by); a look may carry an hour of its own as a sixth number
 ##   steep=pine,oak,stump n=10 out=C:/folder   the things of these kinds that stand on the steepest ground, each from the downhill side
 ## yaw as the browser version counts it: he looks along (sin, cos).
 
@@ -26,9 +27,9 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if a.has("play"):
-		main.sky.hour = float(a.get("clock", "11"))
-		main.sky.pace = 0.0
-		main.sky.tick(0.0, true)
+		Sky3.hour = float(a.get("clock", "11"))
+		Sky3.pace = 0.0
+		weather(a)
 		main.hud.paused = false
 		main.hud.first = false
 		main.hud.age = 99.0
@@ -41,15 +42,19 @@ func _ready() -> void:
 		return
 	if not a.has("shot") and not a.has("looks") and not a.has("steep"): return
 	main.hud.visible = false
-	if a.has("clock"): main.sky.hour = float(a.clock)
-	main.sky.pace = 0.0
-	main.sky.tick(0.0, true)
+	if a.has("clock"): Sky3.hour = float(a.clock)
+	Sky3.pace = 0.0
+	weather(a)
 	if a.has("steep"):
 		await steep(a)
 	elif a.has("looks"):
 		for q in a.looks.split(";", false):
 			var v: PackedStringArray = q.split(":")[1].split(",")
-			look(float(v[0]), float(v[1]), float(v[2]), float(v[3]), float(v[4]))
+			var y := float(v[1]) if not v[1].begins_with("+") else maxf(Land.height(float(v[0]), float(v[2])), 0.0) + float(v[1])   # "+1.7": over the ground
+			look(float(v[0]), y, float(v[2]), float(v[3]), float(v[4]))
+			if v.size() > 5:
+				Sky3.hour = float(v[5])
+				weather(a)
 			await snap("%s/%s_godot.png" % [a.out, q.split(":")[0]], 14)
 	else:
 		if a.has("eye"):
@@ -57,6 +62,13 @@ func _ready() -> void:
 			look(float(e[0]), float(e[1]), float(e[2]), float(a.get("yaw", "0")), float(a.get("pitch", "0")))
 		await snap(a.shot, int(a.get("n", "20")))
 	get_tree().quit()
+
+func weather(a: Dictionary) -> void:
+	Sky3.day = int(a.get("day", "1"))
+	Sky3.set_season(a.get("season", "summer"), true)
+	Sky3.set_kind(a.get("kind", "clear"))
+	Sky3.tick(0.0, true)
+	for i in int(float(a.get("since", "0")) * 10.0): Sky3.tick(0.1)
 
 func look(x: float, y: float, z: float, yaw: float, pitch: float) -> void:
 	main.free_eye = true
@@ -129,6 +141,24 @@ func act(c: String, x: String, y: String) -> void:
 		"clock":
 			main.sky.hour = float(x)
 			main.sky.tick(0.0, true)
+		"day":
+			Sky3.day = int(x)
+			Sky3.tick(0.0, true)
+		"kind": Sky3.set_kind("" if x == "own" else x)          # at once; "own": as the days bring it
+		"comes":   # that weather comes up out of the west as it does of itself: y seconds of it gone by
+			Weather.kind = x
+			for i in int(float(y) * 20.0): Sky3.tick(0.05)
+		"season": Sky3.set_season(x, true)
+		"took":   # how long the sky's own code takes, in the middle and at worst
+			var l := []
+			for i in 400:
+				var t0 := Time.get_ticks_usec()
+				Sky3.tick(1.0 / 120.0)
+				l.append(Time.get_ticks_usec() - t0)
+			l.sort()
+			print("the sky's code: ", l[200], " us in the middle, ", l[390], " at worst")
+		"birds":   # geese, crows, eagle, star
+			Skylife.it.callv("call_" + x, [h.p, 0.0].slice(0, 2 if x == "geese" else 1 if x != "star" else 0))
 		"foe":   # the man set before him: how far off
 			var f: Foe = main.foes[0]
 			f.home = h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * float(x)

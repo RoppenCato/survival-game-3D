@@ -96,3 +96,10 @@ static func tick(dt = null, x = null, y = null, z = null):
 
 static func icons():
 	return null
+
+static func save(): return []
+
+static func load_saved(_l = null): pass
+
+## Arnor's roof as it is saved once all its pieces lie
+static func arnors_roof(): return []
