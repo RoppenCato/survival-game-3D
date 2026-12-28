@@ -14,6 +14,7 @@ Source `tools/sculpt/shore.py`; the old versions are out of `gear.py` and `plant
 | `murray-ad-figure-light` | `figure.gdshader` | the hero lit as the things beside him, thinner line (from before) |
 | `murray-ad-fire` | `flame.gdshader` `flame.gd` `ink_m.glsl` `lights.gd` `land.gd` `village.gd` | new flame, coals, sparks; no ink line over a flame; the fire's light redder and 7 instead of 10; bare earth round the steading's fire (`Land.trodden`) |
 | `murray-ad-berry-bush` | `tools/world/base.py` | a picked berry bush becomes its own twin without berries |
+| `murray-ad-burning-beast` | `foe.gd` `flame.gdshader` | six uneven flames along a burning beast's back, streaming when it runs (in since 2026-12-28; the bear looked at too) |
 
 **After the berry patch run `sh tools/world/world.sh`.** I tried it: the same 54,181 things, 1,621 picked bushes now stand as `berryBush_n_bare` exactly where the berry bush stood, the `grow` list keeps its order;
 the only other change is six fallen trees set up to 0.18 m differently on the ground (their new shape). Played: one bush of each kind picked, the berries go and the bush stays.

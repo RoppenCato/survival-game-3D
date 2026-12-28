@@ -209,20 +209,24 @@ func _burning(dt: float) -> void:
 	hp -= 4.0 * dt
 	if hp <= 0.0: _die(Vector3(sin(yaw), 0, cos(yaw)), 0.5)
 
-## Which bones the flames ride on, and how high each burns.
-const ALIGHT := [["chest", 0.36], ["body", 0.27], ["hips", 0.32]]
+## Where on a beast's back the flames stand (along it, of its length; aside, m) and how high each burns: uneven, or they stand there like candles.
+const ALIGHT := [[-0.44, 0.03, 0.22], [-0.24, -0.05, 0.34], [-0.05, 0.05, 0.25], [0.10, -0.03, 0.38], [0.29, 0.04, 0.27], [0.42, -0.02, 0.18]]
 const ALIGHT_MAN := [["Spine2", 0.26], ["Spine", 0.18]]
+## How high its back lies above the bones in it (measured on the models).
+const BACK := {"wolf": 0.16, "boar": 0.32, "deer": 0.21, "bear": 0.30, "cow": 0.26, "sheep": 0.20, "goat": 0.15}
 
-## A few small flames along its back, leaning from the way it runs; they come in a moment and sink as the fire goes out.
+## Flames all along its back, streaming from the way it runs; they come in a moment and sink as the fire goes out.
 func _show_fire(dt: float) -> void:
 	if fire <= 0.0:
 		if _flames: _put_out()
 		return
-	var on: Array = ALIGHT_MAN if K.has("man") else ALIGHT
+	var man := K.has("man")
+	var on: Array = ALIGHT_MAN if man else ALIGHT
 	if _flames.is_empty():
 		for q: Array in on:
 			var m := Flame.make(0.01)
 			m.top_level = true
+			if not man: m.set_instance_shader_parameter("upright", 0.35)
 			add_child(m)
 			_flames.append(m)
 		_glow = Lights.source(p, 0.9, 6.5, Lights.FIRE, 0.0)
@@ -230,12 +234,22 @@ func _show_fire(dt: float) -> void:
 	var much := _lit * clampf(fire / 1.1, 0.0, 1.0) * lerpf(0.55, 1.0, minf(1.0, K.tall))
 	var lean := Vector3(-sin(yaw), 0, -cos(yaw)) * v * 0.30
 	var up := (Vector3.UP * 0.5 + lean).normalized()
+	var a_ := Vector3.ZERO
+	var along := Vector3.ZERO
+	if not man:
+		var c := fig.bone("chest").origin
+		var h := fig.bone("hips").origin
+		a_ = (c + h) * 0.5
+		along = (c - h).normalized()
 	for i in _flames.size():
-		var at := fig.bone(on[i][0]).origin
-		if alive and not K.has("man"): at.y += (K.tall - (at.y - position.y)) * 0.36      # its foot in the fur
-		else: at.y += 0.12
+		var high: float = on[i][-1] * much
+		var at := Vector3.ZERO
+		if man: at = fig.bone(on[i][0]).origin + Vector3(0, 0.12, 0)
+		else:
+			at = a_ + along * (on[i][0] * K.len) + along.cross(Vector3.UP).normalized() * on[i][1]
+			at.y += BACK.get(k, 0.2) * K.get("scale", 1.0) - 0.16 * high if alive else 0.12      # its foot in the fur
 		_flames[i].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), at)
-		_flames[i].set_instance_shader_parameter("size", on[i][1] * much)
+		_flames[i].set_instance_shader_parameter("size", high)
 	_glow.at = p + Vector3(0, K.tall + 0.35, 0)
 	_glow.e = 0.9 * much
 
