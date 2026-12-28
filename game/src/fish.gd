@@ -95,22 +95,24 @@ static func _draw_in(h: Variant) -> void:
 
 static func _cast(h: Variant) -> void:
 	var yaw: float = Main.it.view.yaw
-	var to = null
+	var to = Frost.hole(h.p, yaw)
+	var down: bool = to != null      # let down through a hole in the ice, not cast
+	if down: yaw = atan2(to.x - h.p.x, to.y - h.p.z)
 	# where he looks, else a little to either side of it; in the sea, a lake or a river
-	for turn in [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]:
+	for turn in [] if down else [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]:
 		for r in [9.0, 11.0, 7.5, 13.0, 6.0, 4.5]:
 			var x: float = h.p.x + sin(yaw + turn) * r
 			var z: float = h.p.z + cos(yaw + turn) * r
-			if Sea.level(x, z) - Land.height(x, z) > 0.4:
+			if Sea.level(x, z) - Land.height(x, z) > 0.4 and Ice.at(x, z) <= 0.0:
 				to = Vector2(x, z)
 				yaw += turn
 				break
 		if to != null: break
 	if to == null:
-		UI.note("There is no water there")
+		UI.note("Cut a hole first: an axe will do" if Ice.over() else "There is no water there")
 		return
 	h.turn_to = yaw
-	_st = {"s": "cast", "t": 0.0, "x": to.x, "z": to.y, "hx": h.p.x, "hz": h.p.z, "bite": 0.0, "nudge": 0.0, "pull": false, "run": 0}
+	_st = {"s": "cast", "t": 0.0, "x": to.x, "z": to.y, "hx": h.p.x, "hz": h.p.z, "bite": 0.0, "nudge": 0.0, "pull": false, "run": 0, "hole": down}
 	h.act("overhead", {"from": 0.05, "to": 0.6, "dur": 0.62, "hit": 0.55, "face": true, "k": 24.0, "on": func():
 		if _st.get("s", "") != "cast": return
 		_st.s = "fly"
@@ -125,7 +127,7 @@ static func _tip() -> Vector3:
 
 static func _hook() -> void:
 	var p: Vector3 = Main.it.hero.p
-	var d := Vector2(_st.x - p.x, _st.z - p.z).length()
+	var d := 7.0 if _st.hole else Vector2(_st.x - p.x, _st.z - p.z).length()     # down in the dark under the ice, or out where it was cast
 	_st.merge({"s": "play", "t": 0.0, "ten": 0.25, "d": d, "d0": d, "pull": true, "run": 0, "next": 1.2, "big": randf_range(0.8, 1.3), "clack": 0.0}, true)
 	Snd.say("bite", 1.6)
 	Snd.say("splash", 0.7)
@@ -210,8 +212,9 @@ static func _play(dt: float, h: Variant) -> Vector3:
 			_st.clack = 0.45
 			Snd.say("reel", 0.8)
 	var a: float = atan2(_st.x - h.p.x, _st.z - h.p.z) + (sin(_st.t * 2.7) * 0.7 if runs else sin(_st.t * 1.3) * 0.12) * dt
-	_st.x = h.p.x + sin(a) * _st.d
-	_st.z = h.p.z + cos(a) * _st.d
+	if not _st.hole:
+		_st.x = h.p.x + sin(a) * _st.d
+		_st.z = h.p.z + cos(a) * _st.d
 	if randf() < dt * (9.0 if runs else 3.0): Bits.it.ring(_st.x, _st.z, 0.5, 0.8, 1.0)
 	h.turn_to = null
 	h.at = a
@@ -226,7 +229,6 @@ static func _play(dt: float, h: Variant) -> Vector3:
 static func _land(at: Vector3) -> void:
 	var n := 2 if _st.big > 1.15 else 1
 	stop()
-	if not Play.room("fish"): return
 	Snd.say("fland", 1.6)
 	Bits.splash(at.x, at.z, 0.6)
 	Bits.it.to_him("bigFish", at + Vector3(0, 0.25, 0), func():

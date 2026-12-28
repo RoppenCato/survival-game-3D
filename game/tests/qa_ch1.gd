@@ -125,15 +125,6 @@ func _to_skinned() -> void:
 	o.hurt(9999.0, h().p, 1.0)
 	await secs(3.0)
 	want(not o.alive, "the Old Man is dead")
-	for i in Play.SLOTS:
-		if Play.S.slots[i] == null and i > 5: Play.S.slots[i] = {"it": "antler", "n": 1}
-	await tp(o.p.x + 1.2, o.p.z + 1.0, o.p.x, o.p.z)
-	want(label() == "Skin the Old Man", "he can be skinned: " + label())
-	await use("Skin")
-	await secs(4.0)
-	want(not Play.S.c1.has("oldman"), "with a full bag he is told so and nothing is lost")
-	for i in Play.SLOTS:
-		if Play.S.slots[i] and Play.S.slots[i].it == "antler": Play.S.slots[i] = null
 	await tp(o.p.x + 1.2, o.p.z + 1.0, o.p.x, o.p.z)
 	await use("Skin")
 	await secs(1.0)

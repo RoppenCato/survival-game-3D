@@ -36,7 +36,7 @@ static func add(it: String, n: int, at: Variant = null) -> void:
 static func _ground(p: Vector3) -> float:
 	if Cave.inside(): return p.y
 	var y := Build.floor_at(p.x, p.z, p.y + 0.6)
-	return maxf(maxf(y, Land.height(p.x, p.z)), Sea.level(p.x, p.z) - 0.04)
+	return maxf(maxf(y, Frost.bed(p.x, p.z)), Sea.level(p.x, p.z) - 0.04)
 
 ## The grass is pressed flat under a heap, or it could not be found again.
 static func covers(x: float, z: float) -> bool:
@@ -86,6 +86,12 @@ static func tick(_dt: float) -> void:
 			_shown.erase(k)
 			s = null
 		if near and s == null: _shown[k] = {"m": _show(q), "n": q.its.size()}
+
+## What a swimmer can reach: the nearest heap that floats by him, or null.
+static func afloat(p: Vector3) -> Variant:
+	var o := []
+	what(func(label: String, x: float, y: float, z: float, _d: float, go: Callable): o.append({"label": label, "x": x, "y": y, "z": z, "go": go}), p)
+	return o[0] if o else null
 
 static func what(add_: Callable, p: Vector3) -> void:
 	for q in Play.S.get("lying", []):

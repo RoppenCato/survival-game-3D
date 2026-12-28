@@ -27,10 +27,16 @@ var turn := 0.0             ## so many radians round for that, and where it is o
 var _turn_to := 0.0
 var _mate: Variant = null   ## with whom
 var _side := 1.0
+var mid := 0.0              ## it looks between the two of them: so many radians beside him
+var _mid_to := 0.0
 var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
+var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}; null: home again
+var _gone := 0.0            ## 0 to 1: so far the eye has gone out to it
+var _shown := {}
+var _round := 0.0           ## which way round it goes there: 0 the short way, or a whole turn more or less
 
-const TALK := {"off": 3.5, "least": 0.50, "most": 0.95, "at": 0.66, "round": 1.5}   ## how far off; the one he talks with stands between so and so many radians to the side of the way it looks; brought there; never further round than this
+const TALK := {"off": 3.5, "least": 0.50, "most": 0.95, "at": [0.66, 0.85, 1.05, 1.25, 1.4, 1.55, 1.7, 1.85]}   ## how far off; the one he talks with stands between so and so many radians to the side of the way it looks and is left there; else brought to the first of these with room behind him
 
 func look(d: Vector2, k := LOOK) -> void:
 	yaw -= d.x * k
@@ -69,9 +75,49 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	at += right * _beside(at, right, aside * minf(1.0, t / 2.4), h)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2, _least(at))
-	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_ - 0.10 * _side * talks, 0)), at)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_ + mid, 0)), at)
+	_go_out(dt)
 	Fig.look_from(cam.global_transform)
 	h.fig.visible = t > 0.75
+
+## Out to what is shown to him and home again: round it, never through it.
+func _go_out(dt: float) -> void:
+	if shows != null:
+		_shown = shows
+		if _gone <= 0.0: _round = _way_round(cam.global_position)
+	if _shown.is_empty(): return
+	var turn_ := angle_difference(atan2(cam.global_position.x - _shown.at.x, cam.global_position.z - _shown.at.z), _shown.yaw) + _round
+	_gone = move_toward(_gone, 1.0 if shows != null else 0.0, dt / (0.9 + 0.18 * absf(turn_)))   # a longer way takes a little longer
+	if _gone <= 0.0:
+		_shown = {}
+		return
+	var k := smoothstep(0.0, 1.0, _gone)
+	var home := cam.global_transform
+	var o: Vector3 = home.origin - _shown.at
+	var way := atan2(o.x, o.z)
+	way += turn_ * k
+	var far := lerpf(Vector2(o.x, o.z).length(), _shown.far * cos(_shown.pitch), k)
+	var at: Vector3 = _shown.at + Vector3(sin(way) * far, lerpf(o.y, _shown.far * sin(_shown.pitch), k), cos(way) * far)
+	at.y = maxf(at.y, _least(at)) + 3.5 * sin(PI * k)
+	var there := Basis(Vector3.UP, -_shown.aside) * Basis.looking_at(_shown.at - at)
+	cam.global_transform = Transform3D(home.basis.slerp(there, smoothstep(0.0, 0.7, _gone)), at)
+
+## Rather over open water than through a wood, if it is not much further.
+func _way_round(from: Vector3) -> float:
+	var o: Vector3 = from - _shown.at
+	var short := angle_difference(atan2(o.x, o.z), _shown.yaw)
+	var cost := func(turn_: float) -> float:
+		var c := absf(turn_) * 0.6
+		for i in range(1, 8):
+			var a := atan2(o.x, o.z) + turn_ * i / 8.0
+			var far := lerpf(Vector2(o.x, o.z).length(), _shown.far, i / 8.0)
+			var x: float = _shown.at.x + sin(a) * far
+			var z: float = _shown.at.z + cos(a) * far
+			if Land.height(x, z) > 0.5: c += 0.5
+			for t: Array in Things.near(x, z): if Vector2(t[0] - x, t[1] - z).length() < t[2] + 1.5: c += 0.4
+		return c
+	var long := short - TAU * signf(short)
+	return long - short if cost.call(long) < cost.call(short) else 0.0
 
 ## When he talks with somebody his own back would hide them: the eye goes softly round to the side that has room, and nearer, so that he is seen from behind his shoulder
 ## and the other's face is free. Where it goes is settled as the talk begins and laid on top of the mouse, which turns it as ever; it goes home when the talk is over.
@@ -90,6 +136,7 @@ func _talk(dt: float, h: Hero, busy: bool) -> void:
 	var k := 2.6 if on or h.speed < 0.4 else 6.0
 	talks = Hero.toward(talks, 1.0 if on else 0.0, k, dt)
 	turn = Hero.toward(turn, _turn_to if on else 0.0, k, dt)
+	mid = Hero.toward(mid, _mid_to if on else 0.0, k, dt)
 
 static func _face_of(who: Variant) -> Vector3:
 	var y_: Variant = who.get("y")
@@ -103,23 +150,39 @@ func _choose(h: Hero, face: Vector3) -> void:
 	var was := dist
 	dist = minf(want, TALK.off)
 	var best := -1e9
+	var apart := Vector2(face.x - h.p.x, face.z - h.p.z).length()
 	for side: float in [1.0, -1.0]:        # 1: the eye goes to the right of the two, they stand to the left in the picture
-		var r := 0.0
-		if off * side < TALK.least or off * side > TALK.most: r = wrapf(off - side * TALK.at, -PI, PI)
-		if absf(r) > TALK.round: r = signf(r) * TALK.round
-		var way := yaw + r
-		var out := Vector3(-sin(way) * cos(pitch), sin(pitch), -cos(way) * cos(pitch))
-		var free := _free(from, out, h)
-		var good := free * 1.6 - absf(r)
-		var at := from + out * free
-		for i in range(1, 8):
-			var a := at.lerp(face, i / 8.0)
-			if _in_wall(Things.walls_near(a.x, a.z), a): good -= 0.6
-		if good > best:
-			best = good
-			_turn_to = r
-			_side = side
+		var at_: Array = TALK.at.duplicate()
+		if off * side > TALK.least and off * side < TALK.most: at_.push_front(off * side)
+		for a: float in at_:
+			var r := wrapf(off - side * a, -PI, PI)
+			var way := yaw + r
+			var out := Vector3(-sin(way) * cos(pitch), sin(pitch), -cos(way) * cos(pitch))
+			var free := _free(from, out, h)
+			var good := free * 1.6 - absf(r) - maxf(0.0, a - 0.66) * 1.2
+			var at := from + out * free
+			for i in range(1, 8):
+				var c := at.lerp(face, i / 8.0)
+				if _in_wall(Things.walls_near(c.x, c.z), c): good -= 0.6
+			good -= 2.0 * _posts(at, face)
+			if good > best:
+				best = good
+				_turn_to = r
+				_side = side
+				_mid_to = 0.5 * side * atan2(apart * sin(a), free + apart * cos(a))
 	dist = was
+
+## How many posts, barrels and trunks stand between the eye and a face.
+static func _posts(eye: Vector3, face: Vector3) -> int:
+	var a := Vector2(eye.x, eye.z)
+	var e := Vector2(face.x, face.z) - a
+	var n := 0
+	for q: Array in Things.near(face.x, face.z):
+		var d := Vector2(q[0], q[1]) - a
+		var u := d.dot(e) / maxf(0.01, e.length_squared())
+		if u < 0.05 or (e - d).length() < 0.3 or q.size() > 3 and q[3] < lerpf(eye.y, face.y, u) - 0.2: continue
+		if (d - e * minf(u, 1.0)).length() < q[2] + 0.12: n += 1
+	return n
 
 ## How far out it can go before something is in the way.
 func _free(from: Vector3, out: Vector3, h: Hero) -> float:

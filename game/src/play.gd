@@ -135,7 +135,8 @@ static func give(it: String, n := 1, quiet := false) -> int:
 	UI.dirty()
 	return left
 
-## Whether there is room for n of this, or for n things of any kind; if not he is told, and nothing is lost.
+## Whether there is room for n of this, or for n things of any kind; if not he is told. Asked only before anything is spent (making, a swap, a roast on its spit):
+## what he has won already is given, and what there is no room for lies at his feet.
 static func room(it: Variant, n := 1) -> bool:
 	if it == "arrow" or it == "flintArrow": return true
 	var most: int = ITEM[it].max if it else 1
@@ -387,18 +388,11 @@ static func apart(i: int) -> bool:
 		if by_bench() == null:
 			UI.note("At a workbench")
 			return false
-		var was: Array = S.slots.duplicate(true)
 		s.n -= 1
 		if s.n <= 0: S.slots[i] = null
-		var lost := 0
-		for k in r.c: lost += give(k, int(r.c[k] / 2), true)
-		if lost:     # no room for what comes out of it: it stays whole
-			S.slots = was
-			UI.dirty()
-			return false
-		for k in r.c:
-			if int(r.c[k] / 2): UI.toast(k, int(r.c[k] / 2))
 		_hand_right()
+		for k in r.c:
+			if int(r.c[k] / 2): give(k, int(r.c[k] / 2))
 		Snd.say("break", 0.5, 1.2)
 		wear()
 		UI.dirty()
@@ -624,7 +618,9 @@ static func what() -> Variant:
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
 	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
-	if h.swim: return Boat.near(p) if Boat.near(p) else Ship.near(p)   # over the side out of the water
+	if h.swim:      # over the side out of the water, or what floats there
+		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
+		return null
 	if h.one.get("root"): return null
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
@@ -648,7 +644,7 @@ static func what() -> Variant:
 	if A and A.d < 2.7 and absf(A.y - p.y) < 1.5:
 		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak)
 	var laid = Fight.on_table()
-	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, func(): if room(null, 3): Fight.butcher(laid))
+	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, Fight.butcher.bind(laid))
 	var dead = Fight.body()
 	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead))
 	var door = Build.door(p.x, p.y, p.z)
@@ -668,9 +664,11 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
-	Lying.what(add, p)
+	var fights := Fight.hunted(12.0)      # small things on the ground wait until it is over
+	if not fights: Lying.what(add, p)
+	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
-	var litter = Gather.by_hand(h)
+	var litter = null if fights else Gather.by_hand(h)
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
 	var best = null
 	for o in all:

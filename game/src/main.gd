@@ -142,6 +142,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Ch1.start(self)
 	Runes.start()
 	Lying.start()
+	Frost.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
@@ -243,7 +244,7 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: view.want = clampf(view.want * 0.88, 1.2, 17.0)
 		MOUSE_BUTTON_WHEEL_DOWN: view.want = clampf(view.want * 1.13, 1.2, 17.0)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M], "book": [KEY_L], "shop": [KEY_E, KEY_TAB]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M], "book": [KEY_L], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:

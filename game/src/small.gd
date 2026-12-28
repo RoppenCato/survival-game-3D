@@ -2,11 +2,16 @@ class_name Small
 extends Node3D
 ## The grass and the small things on the ground. They have no places of their own: the shader finds where each stands, on a square that goes with the eye.
 
+static var spring: Node3D      ## the wood's spring flowers: Sky3 shows them
+
 func start() -> void:
 	_lay("grass", ["SPAN 44.", "TALL .34", "WIDE 1.25", "SEED 1u"], _tuft(1), 80000)
 	_lay("grass", ["SPAN 104.", "TALL .42", "WIDE 2.1", "RING 44.", "SEED 2u"], _tuft(2), 52000)
 	_lay("small", ["PEBBLES", "SPAN 34.", "INK .12", "SEED 9u"], _pebble(), 26000)
 	_lay("small", ["FLOWERS", "FLAT", "SPAN 46.", "INK 0.", "SEED 21u"], _flower(), 9000)
+	_lay("small", ["FLOWERS", "WOODS", "FLAT", "SPAN 36.", "INK 0.", "SEED 25u"], _flower(), 16000)
+	spring = get_child(-1)
+	spring.visible = false
 	var m := Make.new()
 	for i in 9: m.leaf(i * 2.4, 0.0, 0.62 + 0.38 * ((i * 7) % 5) / 4.0, 0.17, 0.16 + i * 0.035, 0.12, 0.0, 1.0 if i % 3 else 2.0)
 	_lay("small", ["LEAVES", "FLAT", "SPAN 40.", "INK 0.", "SEED 22u"], m.mesh(), 7000)
