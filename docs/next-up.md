@@ -8,8 +8,9 @@ Last updated: 2026-12-28.
 
 ## Now (Angus, GD), in order
 
-1. **Robin's third list, the evening of 2026-12-28** (`docs/task-list.md`, K): the camera by houses, raised shields that hold, throwing, leap blows, seven new weapons in the arena, small quests, the log, crafting, bag and character board, minimap, cave, nights, shadows,
-   grass, building rules. What is `[~]` there is still being worked on.
+1. **Robin's third list, the evening of 2026-12-28: built, waiting for Robin's eye** (`docs/task-list.md`, K). The camera by houses; raised shields that hold; throwing; blows out of a leap; seven more weapons in the arena, with their own shapes and movements;
+   small quests; the quest log; crafting; the bag and character boards; the minimap; the cave dressed and with small life; dark nights with lit windows; gliding shadows; no ring in the grass; the rules for building.
+   **Not measured:** the frame rate on a free card (World of Warcraft ran all evening): `W=3440 H=1440 L=200 T=60 sh tools/run.sh bot=frames most=55 only=steading,pine out=...`, and `bot=cave_cost`.
 1. **Robin's second list of 2026-12-28: built, waiting for Robin's eye.** The starter island flat; roofs that close by themselves, pieces that fit the gap, the floor on posts (measure for the feel: Windrose); the eye left alone at work; the shield
    that swings and hangs on his back at work (Murray, AD) and its sound (Doug, SD); the cooking board; the arena on the start screen; swimming in lakes; the prompt that goes with whoever walks. The lag was World of Warcraft's share of the card.
    From Murray, AD also: sword swings from the whole body ("Now it kinda looks like he is waving a wand"; judged best in the arena), and all 24 portraits made anew from the people themselves.
@@ -36,8 +37,8 @@ found: `docs/testing/`.
 | Who | What | Since |
 | --- | --- | --- |
 | Murray, AD | Nothing asked for now. Small known faults: the axe's haft passes a centimetre through the shield for a moment after a blow; the pale streak after the blade crumples a little at the end of the great blow and the start of the third cut; a deer's lower hind leg can cut through the table's edge; a two-stemmed birch leaves a stump with one stem; a swimming seal has a hard-edged patch by the neck very close up under water | 2026-12-28 |
-| Lorne, LD | Nothing open. The words for the larger island and the cave are read over and reworded; not yet read in play | 2026-12-28 |
-| Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
+| Lorne, LD | Nothing open. New this evening: the small quests, the altar, a line for each new weapon, the red figures in the cave; not yet read in play | 2026-12-28 |
+| Doug, SD | Nothing open. New this evening and heard by nobody: 28 sounds for the new weapons, throwing, making things and the cave's small beasts (the bat and the rat are the weakest: no recording of either). The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## Known and small
 
@@ -45,7 +46,7 @@ found: `docs/testing/`.
 - Brynjasmark has no workbench he can use; at the end of the rite he stands with his weapon or torch in hand again only once the stone is taken.
 - **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/`
   beside the program and change one path.
-- No word from Robin yet on: the weight of blows, the new pace, the cave and its sounds, how bright the nights are; and on single sounds, the ones listed in `docs/state/sound.md`, "What waits for Robin's ear".
+- No word from Robin yet on: the weight of blows, the new pace, the cave and its sounds, how dark the nights are; and on single sounds, the ones listed in `docs/state/sound.md`, "What waits for Robin's ear".
 
 ## After this, when Robin has played
 
