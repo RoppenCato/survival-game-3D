@@ -382,6 +382,7 @@ func _frame(real: float) -> void:
 	Arena.tick(dt)
 	Gather.tick(dt)
 	bits.tick(real, hero.p)
+	Glow.tick(real)
 	Brush.tick(dt, hero.p)
 	if not still:
 		_gather_on(real)

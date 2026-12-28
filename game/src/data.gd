@@ -51,8 +51,8 @@ static func shape(b: PackedByteArray, s: Dictionary) -> ArrayMesh:
 
 ## A shader put together from one file and what is switched on in it.
 static var _shaders := {}
-static func shader(file: String, modes: String, defines: Array) -> ShaderMaterial:
-	var code := "shader_type spatial;\nrender_mode ambient_light_disabled, specular_disabled%s;\n" % (", " + modes if modes else "")
+static func shader(file: String, modes: String, defines: Array, more := "") -> ShaderMaterial:
+	var code := "shader_type spatial;\nrender_mode ambient_light_disabled, specular_disabled%s;\n" % (", " + modes if modes else "") + more
 	for d in defines:
 		code += "#define " + d + "\n"
 	code += "#include \"res://shaders/%s.gdshaderinc\"\n" % file

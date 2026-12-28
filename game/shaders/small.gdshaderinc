@@ -29,7 +29,7 @@ void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float part=UV.x, ra=seed.w*6.
 #endif
     on*=(1.-smoothstep(SPAN*.36,SPAN*.49,dist))*(1.-step(.5,a4.g)); if(on>.2){ vec3 q=pos; q.xz=rot*q.xz; float ss=sz*min(1.,on*1.4); t=vec3(gp.x,hc.r,gp.y)+q*ss; t.y+=dot(q.xz*ss,hx)*2.;
 #ifdef FLOWERS
-      t.xz+=uWind*q.y*ss*(.10+.16*sin(uTime*2.6+gp.x*1.3+gp.y*1.7));
+      t.xz+=uWind*q.y*ss*(.10+.07*sin(uTime*1.7+gp.x*.62+gp.y*.47));
 #endif
       vCol=part<.5?ca:part<1.5?cb:cc; vCol*=1.-.22*uWx.x; vCol=mix(vCol,vec3(.84,.87,.90),uWx.y*.78); }
 #endif

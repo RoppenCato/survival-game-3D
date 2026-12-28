@@ -1,4 +1,4 @@
-/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow) */
+/* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow), GLOW (the faint rim of light round what he can use, so many points of the picture broad at 1440 high; 0. marks out the thing itself, which stays free of it: src/glow.gd) */
 #include "res://shaders/common.gdshaderinc"
 #if defined(ROCK) || !defined(MULTI)
 #include "res://shaders/land.gdshaderinc"
@@ -8,6 +8,9 @@
 varying vec4 vFoot;
 #endif
 #ifndef MULTI
+#ifdef GLOW
+instance uniform float glow = 0.;
+#endif
 instance uniform vec4 tint = vec4(1.);
 /* What stands on a slope follows it with its foot: x how high up the bending reaches (0: a thing that moves, not bent), y the ground's height where it stands, z 1: only drawn down to the ground, never lifted (stones), w how much of it. x under 0: a felled tree, cut off that high up, y how thick it is there: the roots stay with the stump */
 instance uniform vec4 foot = vec4(0.);
@@ -101,9 +104,15 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #ifdef ROCK
   vFoot=vec4(0.,0.,0.,9.); { vec2 fu=(q.xz-NB.xy)/NB.zw; if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){ vec2 fh=hAt(q.xz); vFoot.w=q.y-fh.r; if(vFoot.w<.7){ Ground fg; vFoot.rgb=groundCol(q.xz,fh.r,fh.g,1.,fg); } } }
 #endif
+#ifdef GLOW
+  { vec4 o=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(q,1.)), m=PROJECTION_MATRIX*(VIEW_MATRIX*(MODEL_MATRIX*vec4(0.,.35,0.,1.))); vec2 asp=vec2(VIEWPORT_SIZE.x/VIEWPORT_SIZE.y,1.), e=(PROJECTION_MATRIX*(VIEW_MATRIX*vec4(vWN,0.))).xy*asp/abs(PROJECTION_MATRIX[1][1]), r=(o.xy/o.w-m.xy/m.w)*asp;
+    e=e/max(length(e),.25)+.55*r/max(length(r),.02); e/=max(length(e),.2); o.xy+=e/asp*(GLOW*2./1440.)*o.w; /* a hair nearer than the thing, or its own face hides the mark */ o.z+=(GLOW<.5?.00020:.00008)*o.w; POSITION=o; }
+#endif
 }
 void fragment(){
-#ifdef SHADOWS
+#ifdef GLOW
+  ALBEDO=vec3(1.,.70,.25); ALPHA=GLOW_A*glow;
+#elif defined(SHADOWS)
   ALBEDO=vec3(0.);
 #else
 #ifndef MULTI
@@ -163,7 +172,7 @@ void fragment(){
 #endif
 #endif
 }
-#ifndef SHADOWS
+#if !defined(SHADOWS) && !defined(GLOW)
 void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); }
   else { vec3 so, s=sunIn(vW,ATTENUATION,so)/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))+so/PI;
 #ifdef LEAF

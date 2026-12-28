@@ -436,11 +436,7 @@ func _make(g: int) -> void:
 	var S := RenderingServer
 	var L: Array[RID] = _brushed.get(g, [] as Array[RID])
 	var at: Transform3D = _moved.get(g, xf(g))
-	_foot = Vector4.ZERO
-	if k.foot > 0.0:
-		_foot = Vector4(k.foot * (at.basis.y.length() if k.foot_k else 1.0), Land.height(at.origin.x, at.origin.z), k.foot_z, k.foot_w)
-		if k.name == "caveMouth": _foot.y = at.origin.y      # its middle lies in the hillside
-		if k.leafy: _foot.w *= smoothstep(0.35, 0.7, Land.normal(at.origin.x, at.origin.z).y)   # on a cliff it hangs from its ledge; bent all the way it was drawn out like a curtain
+	_foot = _foot_at(k, at)
 	var tint := Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
 	var on := S.SHADOW_CASTING_SETTING_ON if k.cast else S.SHADOW_CASTING_SETTING_OFF
 	var m: Material = mats[k.mat]
@@ -462,6 +458,34 @@ func _make(g: int) -> void:
 	if off[g] != 0:
 		for r in L: S.instance_set_visible(r, false)
 	_far_show(g, false)
+
+## How its foot follows the ground where it stands.
+func _foot_at(k: Kind, at: Transform3D) -> Vector4:
+	if k.foot <= 0.0: return Vector4.ZERO
+	var f := Vector4(k.foot * (at.basis.y.length() if k.foot_k else 1.0), Land.height(at.origin.x, at.origin.z), k.foot_z, k.foot_w)
+	if k.name == "caveMouth": f.y = at.origin.y      # its middle lies in the hillside
+	if k.leafy: f.w *= smoothstep(0.35, 0.7, Land.normal(at.origin.x, at.origin.z).y)   # on a cliff it hangs from its ledge; bent all the way it was drawn out like a curtain
+	return f
+
+## The rim of light round a thing (glow.gd): its near shape once more in each of these materials, bent, swaying and parted as the thing itself. They go when it goes.
+func rim(g: int, by: Array) -> Array[RID]:
+	var out: Array[RID] = []
+	if not rids.has(g) or off[g] != 0: return out
+	var k: Kind = _list[kind_of[g]]
+	var at: Transform3D = _moved.get(g, xf(g))
+	var L: Array[RID] = rids[g]
+	_foot = _foot_at(k, at)
+	for m: Material in by:
+		_add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, Vector2.ZERO, RenderingServer.SHADOW_CASTING_SETTING_OFF, at, Color.WHITE)
+		out.append(L[-1])
+	return out
+
+func unrim(g: int, L: Array[RID]) -> void:
+	if not rids.has(g): return
+	for r in L:
+		if r in rids[g]:
+			rids[g].erase(r)
+			RenderingServer.free_rid(r)
 
 var _foot := Vector4.ZERO
 var _moved := {}                             ## row number: where it is drawn just now, if not where it belongs
@@ -820,6 +844,7 @@ func held(n: String) -> MeshInstance3D:
 	return mi
 
 func _exit_tree() -> void:
+	Glow.start_over()
 	for g in rids:
 		for r: RID in rids[g]: RenderingServer.free_rid(r)
 	for m in _many: RenderingServer.free_rid(m.rid)
