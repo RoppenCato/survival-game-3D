@@ -10,6 +10,7 @@ static var it: Fight
 const FEEL := {
 	# the held breath: for this long the world hardly moves
 	"stop": {"light": 0.055, "last": 0.095, "heavy": 0.120, "kill": 0.130, "held": 0.060, "parry": 0.110, "hurt": 0.070, "hurt_hard": 0.115, "block": 0.045, "bash": 0.085, "arrow": 0.045, "again": 0.6},
+	"lead": 0.018, "lead_hurt": 0.040,      ## it begins this long after the blow, so that what is held is a body already giving
 	# and after it the world comes back slowly: [seconds, how fast it goes at first]
 	"slow": {"parry": [0.32, 0.30], "slip": [0.45, 0.32], "finish": [0.45, 0.25], "last": [0.60, 0.22], "break": [0.25, 0.40]},
 	# how far the eye goes nearer, once, and glides back
@@ -49,6 +50,7 @@ const BOW := {"draw": 1.5, "speed": 42.0, "drop": 7.0, "d": 30.0, "flint": 1.25}
 ## What a fight came to, for the arena and the tests to tell.
 static var stat := {}
 static var pause := 0.0            ## the breath held, seconds left
+static var _lead := 0.0            ## and so long until it is held
 static var lmb := false
 static var rmb := false
 static var draw := 0.0             ## how far the bow is drawn, 0 to 1
@@ -125,11 +127,16 @@ static func flow(secs: float) -> float:
 	real = secs
 	var left := secs
 	var dt := 0.0
-	if pause > 0.0:
+	if _lead > 0.0:
+		var q := minf(_lead, left)
+		_lead -= q
+		left -= q
+		dt = q
+	if pause > 0.0 and left > 0.0:
 		var q := minf(pause, left)
 		pause -= q
 		left -= q
-		dt = q * 0.03
+		dt += q * 0.03
 	if left > 0.0:
 		var k := 1.0
 		if _slow[0] > 0.0:
@@ -138,7 +145,8 @@ static func flow(secs: float) -> float:
 		dt += left * k
 	return dt
 
-static func hold(s := 0.05) -> void:
+static func hold(s := 0.05, lead: float = FEEL.lead) -> void:
+	if pause <= 0.0: _lead = lead
 	pause = maxf(pause, s)
 
 static func slow(what: String) -> void:
@@ -246,9 +254,10 @@ static func _glide(x: float, z: float, gap: float, t: float) -> void:
 	Main.it.hero.step = null
 	if absf(gap) > 0.04: h.step = {"x": u.x * gap / t, "z": u.z * gap / t, "t": t}
 
-static func _step_in(foe: Foe, reach: float, t: float, most: float) -> void:
+## close: the part of his reach he stops at before the one he strikes.
+static func _step_in(foe: Foe, reach: float, t: float, most: float, close := 0.62) -> void:
 	var far := Vector2(foe.p.x - Main.it.hero.p.x, foe.p.z - Main.it.hero.p.z).length()
-	_glide(foe.p.x, foe.p.z, clampf(far - foe.K.r - reach * 0.62, 0.0, most), t)
+	_glide(foe.p.x, foe.p.z, clampf(far - foe.K.r - reach * close, 0.0, most), t)
 
 ## What the axe or the pick would bite: a tree, a trunk, a stone.
 static func _wood_or_stone(tool: Variant) -> Variant:
@@ -385,6 +394,7 @@ static func _bite(q: Foe, at: Vector3) -> void:
 	var big: bool = _cut.big
 	_cut.met.append(q)
 	var u := Vector3(q.p.x - h.p.x, 0.0, q.p.z - h.p.z).normalized()
+	if _cut.kind != "spear" and _cut.kind != "fist": at += _along * 0.20      # where the blade will be when the breath is held
 	at = Vector3(q.p.x, clampf(at.y, q.p.y + q.K.tall * 0.35, q.p.y + q.K.tall * 0.86), q.p.z) - u * q.K.r * 0.75
 	stat.hits += 1
 	if _cut.kind == "club" and Data.items().CUTS.has(q.k) and not q.K.has("boss") and q.hp < q.K.hp * 0.4:
@@ -456,7 +466,7 @@ static func bash() -> void:
 	var s: Dictionary = STROKE.bash if h.in_hand.has("arm") else STROKE.shoulder
 	var foe := target(BASH.reach + 0.5)
 	_face(_way_to(foe.p.x, foe.p.z) if foe else null)
-	if foe: _step_in(foe, BASH.reach, s.dur * s.hit, FEEL.step.bash)
+	if foe: _step_in(foe, BASH.reach, s.dur * s.hit, FEEL.step.bash, 0.48 if shielded() else 0.36)
 	_bash_cd = BASH.cd
 	hammer = 0
 	Snd.say("dash", 0.8, 0.8)
@@ -579,7 +589,7 @@ static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	var hard: bool = d > 14.0 or A.has("heavy") or A.has("ring") or charge
 	Snd.say("hurt")
 	Snd.say("big", 0.8 if hard else 0.6, 0.85 if hard else 1.0)
-	hold(FEEL.stop.hurt_hard if hard else FEEL.stop.hurt)
+	hold(FEEL.stop.hurt_hard if hard else FEEL.stop.hurt, FEEL.lead_hurt)
 	nudge("hurt_hard" if hard else "hurt")
 	set_down()
 	if not h.one.has("root"): h.one = {}
@@ -592,12 +602,17 @@ static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 		h.air = 0.0
 	else: h.shove = u * (6.0 if hard else 2.6)
 	_blow_on_body(u, 2.0 if hard else 1.6)
+	# where it bites him: a beast at its own height, a man at the breast
+	var at := h.p + Vector3(0, 1.25 if b == null or b.K.has("man") else clampf(b.K.tall * 0.85, 0.6, 1.3), 0) - u * 0.08
+	Edge.strike(at, 1.0 if hard else 0.0)
+	if not charge: Edge.gash(at, Vector3(u.z, -0.9, -u.x), 1.0 if hard else 0.0)
+	h.fig.flash(0.24)
 	Bits.burst("blood", h.p + Vector3(0, 1.2, 0) - u * 0.15, 8 if hard else 5, 0.0, 0.9, u * 1.8)
 	if hard: h.act("hit", {"from": 0.05, "to": 0.75, "dur": 0.42, "hit": 2.0, "k": 34.0, "slow": 0.4, "hurt": true})
 	else: h.act("idle", {"track": Strokes.TRACK.flinch, "side": 1.0 if sin(atan2(-u.x, -u.z) - h.yaw) > 0.3 else -1.0, "dur": 0.30, "hit": 2.0, "slow": 0.55, "hurt": true})
 	draw = 0.0
 	wind = 0.0
-	_redden(u, clampf(0.35 + d / 28.0, 0.35, 1.0))
+	_redden(u, clampf(0.4 + d / 40.0, 0.4, 1.0))
 
 ## The blow goes through his body, if his body can feel it (Keith's Body).
 static func _blow_on_body(u: Vector3, k: float) -> void:

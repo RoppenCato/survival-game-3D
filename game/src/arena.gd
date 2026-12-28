@@ -225,7 +225,7 @@ static func act(c: String, x: String, y: String) -> void:
 			if not here: start()
 			begin(O.who)
 		"arm":
-			O.arms = Array(x.split(",", false))
+			O.arms = Array(x.split(",", false)) if x != "none" else []
 			gear()
 		"shield":
 			O.shield = x != "0"
@@ -269,7 +269,8 @@ static func act(c: String, x: String, y: String) -> void:
 			for i in n:
 				await RenderingServer.frame_post_draw
 				var m := it.get_viewport().get_texture().get_image()
-				var mid := Vector2i(Main.it.cam.unproject_position((h.p + mark().p) * 0.5 + Vector3(0, 0.95, 0))) - Vector2i(w, w) / 2
+				var seen: Vector2 = Main.it.cam.unproject_position((h.p + mark().p) * 0.5 + Vector3(0, 0.95, 0))
+				var mid := Vector2i(seen * Vector2(m.get_size()) / it.get_viewport().get_visible_rect().size) - Vector2i(w, w) / 2
 				m = m.get_region(Rect2i(mid.clamp(Vector2i.ZERO, m.get_size() - Vector2i(w, w)), Vector2i(w, w)))
 				if sheet == null: sheet = Image.create_empty(w * mini(n, 5), w * ceili(n / 5.0), false, m.get_format())
 				sheet.blit_rect(m, Rect2i(0, 0, w, w), Vector2i(i % 5 * w, i / 5 * w))
