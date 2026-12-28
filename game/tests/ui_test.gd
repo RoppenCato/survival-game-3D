@@ -340,6 +340,14 @@ func see_craft() -> void:
 	key(KEY_W, false)
 	await secs(0.8)
 	want(Play.count("torch") == t + 2, "and is done")
+	# a game left in the middle of it, and taken up again
+	w = Play.count("wood")
+	Crafting.begin(UiMaking.recipe("torch"), 1)
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(Play.S.making))
+	Crafting.job = {}
+	Play.S.making = kept
+	Crafting.start()
+	want(Play.count("wood") == w and Play.S.making.is_empty(), "what lay in the work when the game was left is his again")
 	# at a bench he stays by it
 	var h: Vector3 = main.hero.p
 	Play.S.slots[9] = {"it": "leather", "n": 9}
