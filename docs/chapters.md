@@ -244,7 +244,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | --- | --- | --- |
 | The eleven islands of home water, villages with houses to enter and people with a day | Yes | Built; every villager played through his talk by script |
 | Fighting men; wolves in packs by night, kept off by a torch | Yes | Built |
-| The cave with Hogni and the adze | Yes (carved anew) | Built; played from the mouth to the adze and out again |
+| The cave with Hogni and the adze | Yes (carved anew) | Built; larger since 2026-12-28: 299 m through, tight cracks, a rope bridge over an abyss, something that draws back; played from the mouth to the adze and out again |
 | The village's blót, Hallveig, the first rune, then autumn | Yes | Built |
 | Old Aslak's lessons and the sail; swaps at Saltvik (Jorunn) | Yes | Built |
 | Fishing with Gamli | Yes | Built; in the sea, the lakes, the rivers and through the ice |
@@ -253,7 +253,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | The Old Man in the flax; his cape and rune | Yes | Built, and made tougher (480 health) |
 | The karve built in stages, the sail out | Yes | Built (from the keel to past the last island) |
 | Dishes learnt at a village's pot, mushrooms, angelica | Yes | Built |
-| The mountain: the lookout, roseroot and its drink | Yes | Built |
+| The mountain: the lookout, roseroot and its drink | Yes | Built; 140 m high since 2026-12-28 with a path of 565 m, a cloud round it some mornings |
 | Lakes, rivers, springs, fords | Partly: lakes and rivers, no springs or fords found in the code | As the browser version |
 | Clues as a `?` on the map, marks over people | Yes | Built |
 | Winter as a season, the ice that carries, ice fishing | No (snow as weather only) | Built (`docs/state/ice.md`) |

@@ -40,6 +40,9 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T26 | **Carrying a beast** goes at 3.3 m a second, a heavy trot; a run is 4.4 since 2026-12-28 (it was 4.2 to 6.1, the same share). | Keep. |
 | T27 | **The Old Man comes when flax is pulled** (your words of 2026-11-15), and flax grows only in Ulfar's old fields now; before, he had enough beside his boat and never met him. He takes 25 to 75 seconds to get there, so a quick hand can be away before him. | Keep. |
 | T28 | **What he has on him while he carries a beast** (Keith): the shield hangs low on his back and the quiver goes to his hip, to make room; a lit torch goes to his left hand and still keeps wolves off. | Keep. |
+| T30 | **Off the rope bridge in the cave** he falls 25 m into black water unhurt, loses only the torch's flame, and climbs back in half a minute. | Keep: reward, don't punish. |
+| T31 | **Something draws back in the cave:** three times two eyes at the edge of the light, high over the floor, which go with heavy steps when he comes near. Never an attack, nothing ever says what it is. A glimpse of chapter 2's trolls. | Keep. |
+| T32 | **The wreck lies in the west now, the farm behind a ridge**, a minute's run along a path. He wakes with the sea behind him and meets the farm's smoke only from the gap in the ridge. | Keep. |
 | T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
 | T16 | **A slower sunset**, yes or no. | Yes, a little. |
 | T17 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |

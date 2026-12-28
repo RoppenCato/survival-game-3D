@@ -40,12 +40,12 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
   models (`assets/models/shapes/`) over them again: without it the old ones come back.
 - **The land is ours to shape since 2026-12-28:** `sh tools/world/world.sh` (half a minute) makes home water out of `assets/world/` (the lands as exported) with the starter island (`tools/world/start.py`)
-  and the mountain (`mountain.py`) made anew, and sets every thing on its ground; always run it after `pack.js` or `pack_home.js`. How: `docs/state/world.md`.
+  and the mountain (`mountain.py`) made anew, and sets every thing on its ground; always run it after `pack.js` or `pack_home.js`. `sh tools/world/cave.sh` carves the cave out of `assets/world/cave.json`. How: `docs/state/world.md`.
 - **A new shader of kind `.glsl` or a new `class_name`:** `engine/Godot_v4.8-stable_win64_console.exe --path game --headless --import` once;
   it also names every script error in the project.
 - **Looking and testing** (`game/src/shot.gd`, all through `sh tools/run.sh ...`; tests are silent by themselves):
@@ -186,7 +186,8 @@ this chat, each with a brief in its folder; whoever takes a role again reads the
 - **Scale (the canon, 2026-10-09):** the hero is 1.8 m; a 2D unit is 4.6 cm, a tile 1.5 m. **In 3D houses are higher than a man by far, walls 2.9 m**
   (Robin, 2026-12-26: "Normally walls are much taller than the person"). The big island is 400 tiles, about 105 tiles of water between it and the first
   (Robin, 2026-11-14). **In 3D the starter island, the mountain and the cave are made larger** (Robin, 2026-12-28: they "didnt feel big"; "yes, build all four"; `docs/scale-3d.md`): the island 365 by
-  310 m (it was 120 tiles), a ridge, a bog and a bay in it, the wreck on its west shore and the farm not seen from there; the mountain 140 m with a winding path.
+  310 m (it was 120 tiles), a ridge, a bog and a bay in it, the wreck on its west shore and the farm not seen from there; the mountain 140 m with a winding path;
+  the cave 300 m through, tight cracks before great halls, an abyss with a rope bridge, dark beyond the torch, still wolves only.
   Islands feel large through obstacles more than distance.
 - **Worldbuilding is open:** groves with clear ground between, undergrowth near the trees, room to build.
 - **Inland water** (Robin, 2026-11-10): lakes and rivers on the big island and some of the islands round, in varying sizes, a river to the sea or

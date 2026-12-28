@@ -8,7 +8,8 @@ Last updated: 2026-12-28.
 
 ## Now (Angus, GD), in order
 
-1. **Robin plays**, and what Robin says comes first. The big list of 2026-12-28 (`docs/task-list.md`: all of chapters 0 and 1 in Godot, what Robin named, the studios, the tests)
+1. **Robin plays the larger world** (2026-12-28, "yes, build all four"; `docs/scale-3d.md`): slower pace, narrower lens, the living leap, the mountain of 140 m, the cave of 300 m, the starter island of 365 by 310 m. What
+   Robin says comes first: above all whether the pace is right now, and whether the cave is frightening or only dark. The big list of 2026-12-28 (`docs/task-list.md`: all of chapters 0 and 1 in Godot, what Robin named, the studios, the tests)
    is done as far as scripts and pictures can take it.
 
 **What stands today** (2026-12-28; `Play.bat`): chapters 0 and 1 from the wreck to the open sea, with everything in them: the steading and Arnor, eleven islands with villages and people,
@@ -20,9 +21,8 @@ found: `docs/testing/`.
 
 ## Waiting on Robin
 
-- **How to go on with the scale** (T29, `docs/scale-3d.md`): Robin found the starter island, the mountain and the cave small.
 - **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
-- The choices in `docs/decisions.md`, T2 to T29, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T32, when there is something to say about them.
 
 ## Waiting on a studio
 
