@@ -704,6 +704,14 @@ static func walls_near(x: float, z: float) -> Array:
 		_walls_near[k] = L
 	return L
 
+## Every wall and fence that touches a stretch of ground.
+static func walls_in(box: Rect2) -> Array:
+	var got := {}
+	for i in range(floori(box.position.x / 4.0), floori(box.end.x / 4.0) + 1):
+		for j in range(floori(box.position.y / 4.0), floori(box.end.y / 4.0) + 1):
+			for w in _wall_cells.get(i * 65536 + j, []): got[w] = true
+	return got.keys()
+
 static func _walls_here(x: float, z: float) -> void:
 	var got := {}
 	var k := _key(x, z)

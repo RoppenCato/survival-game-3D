@@ -116,6 +116,13 @@ static func normal(x: float, z: float) -> Vector3:
 	return Vector3(height(x - 0.4, z) - height(x + 0.4, z), 0.8, height(x, z - 0.4) - height(x, z + 0.4)).normalized()
 
 ## The island under a place, its shallows with it; null out at sea and in the cave.
+## For a worker, which must not ask as the others do (they share what was found last): the height, the way to the shore and how trodden it is, all of one island.
+static func high_on(l: Isle, x: float, z: float) -> float: return _bil(l.h, l.W, l.N, (x - l.x0) / l.step, (z - l.z0) / l.step, 0)
+static func shore_on(l: Isle, x: float, z: float) -> float: return _bil(l.h, l.W, l.N, (x - l.x0) / l.step, (z - l.z0) / l.step, 1)
+static func worn_on(l: Isle, x: float, z: float) -> float:
+	var k := _bit(l, x, z)
+	return 0.0 if k < 0 else maxi(l.paint[k], l.paint[k + 1]) / 255.0
+
 static func land_at(x: float, z: float) -> Isle:
 	return _l if x < UNDER and _on(x, z) else null
 

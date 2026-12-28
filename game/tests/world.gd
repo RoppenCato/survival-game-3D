@@ -3,7 +3,7 @@ extends Bot
 
 func play() -> void:
 	var only: String = main.args.get("only", "")
-	for part in ["things", "ground", "houses", "village", "light"]:
+	for part in ["things", "ground", "houses", "village", "light", "folk"]:
 		if only == "" or only == part: await call(part)
 
 func things() -> void:
@@ -117,3 +117,54 @@ func light() -> void:
 	want(out == 1.0 and by < 1.0 and by > 0.3 and deep < by * 0.6, "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
 	var n := Lights.it._lamps.filter(func(l): return l.s != null).size()
 	want(n > 2, "%d fires near him have a lamp" % n)
+
+## A whole day in each village: does everybody get where he is going, does nobody walk through a wall?
+func folk() -> void:
+	say("folk")
+	want(Folk.list.size() == 23, "%d people" % Folk.list.size())
+	for v in Folk._places:
+		Play.S.day.t = 5.0
+		await tp(v.p.focus[0] + 3.0, v.p.focus[1] + 4.0)
+		var t0 := Time.get_ticks_msec()
+		while not v.laid:
+			await step(1)
+			await get_tree().process_frame
+		say("%s: its ground laid out in %d ms, %d places to be, %d by the fire, %d by the hearths" % [v.p.name, Time.get_ticks_msec() - t0, v.spots.size(), v.fire.size(), v.home.size()])
+		want(v.who.all(func(q): return q.bed != null and q.home != null), "everybody has a house and a bed")
+		var lost := []
+		var c := Vector2(v.fire[0].x, v.fire[0].z) if v.fire else Vector2(v.spots[0].x, v.spots[0].z)
+		for s in v.spots + v.home + v.fire + v.who.map(func(q): return q.bed): if s and v.net.path(c, Vector2(s.x, s.z)).is_empty(): lost.append([snappedf(s.x, 0.1), snappedf(s.z, 0.1), s.role, s.sit, s.bed != null])
+		want(lost.is_empty(), "every place can be walked to %s" % [lost])
+		var through := []
+		var doing := {}
+		var h: Hero = Main.it.hero
+		var cost := 0
+		var n := 0
+		while Play.S.day.t < 23.4:
+			var before := v.who.map(func(q): return Vector2(q.x, q.z))
+			var from := Time.get_ticks_usec()
+			Folk.tick(0.1, h)
+			cost += Time.get_ticks_usec() - from
+			n += 1
+			Play.S.day.t += 0.1 / 50.0
+			for q in v.who:
+				var a: Vector2 = before[q.i]
+				var b := Vector2(q.x, q.z)
+				var k: String = q.st if q.st == "walk" else "bed" if q.spot and q.spot.bed != null else "sit" if q.sits else "talk" if q.mate else q.spot.work if q.spot and q.spot.work else "stand"
+				doing[k] = doing.get(k, 0) + 1
+				if a.distance_to(b) > 0.9 and not through.has(q.n): through.append(q.n + " jumped at %.1f" % Play.S.day.t)
+				if n % 15 == 0 and a != b and _in_something(q) and through.size() < 9: through.append("%s stands in something at %.1f, %.1f" % [q.n, b.x, b.y])
+		var all := 0
+		for k in doing: all += doing[k]
+		want(through.is_empty(), "nobody goes through anything %s" % [through])
+		var words := []
+		for k in doing: words.append("%s %d%%" % [k, roundi(100.0 * doing[k] / all)])
+		say("their day: %s; %.2f ms a frame" % [", ".join(words), cost / 1000.0 / n])
+		want(v.who.all(func(q): return q.spot and q.spot.bed != null), "and all are in bed at night %s" % [v.who.filter(func(q): return not (q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)])
+
+func _in_something(q: Folk.Soul) -> bool:
+	for o in Things.near(q.x, q.z):
+		if o.size() > 5 and o[5] != "folk" and o[3] > q.y + 0.4 and o[4] < q.y + 1.2 and Vector2(o[0] - q.x, o[1] - q.z).length() < o[2] + 0.05: return true
+	for w in Things.walls_near(q.x, q.z):
+		if w[5] > q.y + 0.4 and w[6] < q.y + 1.2 and Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(q.x, q.z)) < w[4] + 0.05: return true
+	return false

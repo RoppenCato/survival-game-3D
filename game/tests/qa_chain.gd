@@ -11,6 +11,7 @@ static var _was := {}            ## everything as it was before it
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", "load,hours,fall,order").split(",")
 	if parts.has("load"):
+		Play.trial = false
 		if _at > 0: await _look_after(STEPS[_at - 1])
 		if _at < STEPS.size():
 			say("== " + STEPS[_at])
@@ -23,20 +24,20 @@ func play() -> void:
 		await call("_" + p)
 
 func _leave_and_load() -> void:
-	Play.note_down()
-	var at_: String = out + "/qa_chain.save"
-	var f := FileAccess.open(at_, FileAccess.WRITE)
-	f.store_string(var_to_str(Play.S))
-	f.close()
+	Play.trial = true
+	Play.slot = 71
+	Play.save()
+	Play.trial = false
 	_was = Play.S.duplicate(true)
 	_was.lacks = Build.lacks().size()
 	_was.pieces = Build.pieces.size()
 	_was.open = _open()
 	_was.stood = main.smith.at
 	_at += 1
-	Main.pending = {"slot": 1, "save": str_to_var(FileAccess.get_file_as_string(at_))}
+	Play.trial = true       # until the world has read it
+	Main.pending = {"slot": 71}
 	get_tree().reload_current_scene()
-	while true: await get_tree().process_frame
+	await get_tree().process_frame
 
 ## The same whatever order it was written in; what the book has marked as seen comes by itself.
 func _plain(q: Variant) -> String:

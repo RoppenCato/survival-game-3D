@@ -60,6 +60,10 @@ func _link(n: String) -> Link:
 	l.rest = f.S.rest[l.bone].basis.get_rotation_quaternion()
 	return l
 
+## Under a hood the braids lie against his neck, out of sight.
+func tuck(on: bool) -> void:
+	for l in hair: f.sk.set_bone_pose_scale(l.bone, Vector3.ONE * (0.02 if on else 1.0))
+
 ## The links' turnings laid on the skin. Called when the body's own numbers are known (Fig.body), before the skin is written.
 func swing_hair(dt: float) -> void:
 	if dt <= 0.0: return

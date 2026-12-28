@@ -95,3 +95,166 @@ func play() -> void:
 			await strip("fixed_" + c, 2, 40, 2)
 			h.fixed = null
 			ticks(20)
+	if on("fight") or on("moves") or on("load") or on("eye"): await ring()
+
+## In the ring, armed as in the game.
+func ring() -> void:
+	var h: Hero = main.hero
+	var I: Hands = main.hands
+	main.hud.visible = false
+	Arena.O.wear = "rags"
+	Arena.O.arms = ["woodSword"]
+	Arena.start()
+	Sky3.to(11.0)
+	eye = [1.2, 3.6, 1.5]
+	for q in main.get_children(): if q is Small and not on("load"): q.visible = false
+	if on("load"):
+		_armed(["woodSword"])
+		for kind: String in ["boar", "deer", "wolf"]:
+			var b: Foe = Arena.put(kind, h.p.x, h.p.z - 2.0)
+			b.hp = 0.0
+			b.alive = false
+			b.st = "dead"
+			b.one = {"n": "death", "t": 0.0, "d": 0.75}
+			b.d = 2.0
+			b._fall(h.p, 1.0)
+			ticks(90)
+			Fight._load = b
+			b.held = true
+			Fight._burden(true)
+			ticks(20)
+			eye = [0.35, 3.2, 1.6]
+			await strip("load_%s_stand" % kind, 1, 20)
+			eye = [2.6, 3.2, 1.6]
+			await strip("load_%s_behind" % kind, 1, 4)
+			eye = [1.0, 3.4, 1.4]
+			hold("w")
+			ticks(20)
+			await strip("load_%s_go" % kind, 5, 6)
+			hold("w", 0.0)
+			Fight.set_down()
+			ticks(4)
+			Beasts.spent(b)
+	if on("moves"):
+		_armed(["woodSword"], main.args.has("shield"))
+		eye = [1.57, 3.3, 1.2]
+		hold("w")
+		ticks(30)
+		await strip("run", 5, 5)
+		I.k.shift = 1.0
+		ticks(30)
+		await strip("sprint", 5, 4)
+		I.jump = true
+		await strip("leap", 10, 4)
+		I.k.shift = 0.0
+		ticks(20)
+		main.view.yaw += PI
+		await strip("turn", 10, 3)
+		hold("w", 0.0)
+		await strip("stop", 10, 3)
+		ticks(30)
+		I.jump = true
+		await strip("jump", 10, 5)
+		for k: String in ["w", "d", "s"]:
+			ticks(40)
+			hold(k)
+			h.want_dash = true
+			await strip("dash_" + k, 10, 3)
+			hold(k, 0.0)
+	if on("eye"):   # the game's own eye, at full size:   W=3440 H=1440
+		eye = null
+		main.view.pitch = 0.28
+		for set_: Array in [["woodSword", true, "leather"], ["ironSword", false, "wolf"], ["flintSpear", true, "bear"], ["stoneAxe", false, "rags"]]:
+			Arena.O.wear = set_[2]
+			_armed([set_[0]], set_[1])
+			_post("wolf", 2.2)
+			main.view.yaw = PI
+			ticks(60)
+			var n: String = "eye_" + set_[0]
+			await snap(n + "_ready")
+			Fight.press(true)
+			ticks(8)
+			await snap(n + "_blow")
+			ticks(44)
+			await snap(n + "_wound")
+			Fight.press(false)
+			ticks(9)
+			await snap(n + "_heavy")
+			ticks(50)
+			Fight.guard(true)
+			ticks(25)
+			await snap(n + "_guard")
+			Fight.guard(false)
+			hold("w")
+			main.view.yaw = 0.3
+			ticks(50)
+			await snap(n + "_run")
+			hold("w", 0.0)
+			Arena.clear()
+	if on("fight"):
+		eye = [1.2, 3.4, 1.4]
+		for set_: Array in [["woodSword", true], ["ironSword", false], ["flintSpear", true], ["stoneAxe", false], ["cudgel", false], [null, false]]:
+			_armed([set_[0]] if set_[0] else [], set_[1])
+			var b := _post("boar", 2.1)
+			var n: String = set_[0] if set_[0] else "fists"
+			ticks(40)
+			await strip("ready_" + n, 1, 5)
+			for i in 3:
+				Fight.press(true)
+				Fight.press(false)
+				await strip("blow_%s_%d" % [n, i + 1], 10, 3)
+			if set_[0] and set_[0] != "stoneAxe" and set_[0] != "cudgel":
+				ticks(60)
+				Fight.press(true)
+				ticks(26)
+				await strip("heavy_%s" % n, 10, 4)
+				Fight.press(false)
+				ticks(40)
+			Fight.guard(true)
+			await strip("guard_" + n, 5, 3)
+			if set_[1]:
+				Fight.press(true)
+				Fight.press(false)
+				await strip("bash_" + n, 10, 3)
+			Fight.guard(false)
+			ticks(30)
+			b.hp = 0.0
+			Arena.clear()
+		_armed(["bow"], false)
+		Play.S.arrows = 20
+		_post("boar", 9.0)
+		Fight.guard(true)
+		await strip("bow_draw", 10, 6)
+		Fight.press(true)
+		await strip("bow_loose", 5, 3)
+		Fight.press(false)
+		Fight.guard(false)
+		Arena.clear()
+
+func _armed(arms: Array, shield := false) -> void:
+	Arena.O.arms = arms
+	Arena.O.shield = shield
+	Arena.gear()
+	Fight.let_go()
+	Fight.chain_t = 0.0
+	main.hero.one = {}
+	Play.S.hp = 100.0
+	Play.S.st = 100.0
+	main.hero.place(Arena.at, PI)
+	main.view.yaw = PI
+	ticks(5)
+
+func _post(kind: String, d: float) -> Foe:
+	Arena.clear()
+	main.hero.place(Arena.at, PI)
+	main.view.yaw = PI
+	var b := Arena.put(kind, Arena.at.x, Arena.at.z - d)
+	b.dummy = true
+	b.st = "rest"
+	b.t = 99.0
+	b.see = 0.0
+	b.yaw = 0.0
+	b.hp = 9999.0
+	b.most = 9999.0
+	Arena.foes = [b]
+	return b
