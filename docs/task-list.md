@@ -81,7 +81,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [x] E5 The night; the straw bed; the morning
 - [x] E6 The boat; the crossing east
 - [x] E7 A script plays all of it from the first minute to the landing without cheating
-- [~] E8 QA plays it, reports; faults fixed; played again
+- [x] E8 QA plays it, reports; faults fixed; played again (every part and every longer test without faults, 2026-12-28)
 
 ## F. Chapter 1, played through
 
@@ -94,7 +94,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [x] F7 The karve in its stages, the sail out
 - [x] F8 The dishes, roseroot, the lookout, the rumours and the `?` on the map
 - [x] F9 A script plays all of it to the open sea
-- [~] F10 QA plays it, reports; faults fixed; played again
+- [x] F10 QA plays it, reports; faults fixed; played again (every part and every longer test without faults, 2026-12-28)
 
 ## F2. What the 2D game has in these chapters and the browser version never had
 
