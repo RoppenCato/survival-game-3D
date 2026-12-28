@@ -29,6 +29,7 @@ var _mate: Variant = null   ## with whom
 var _side := 1.0
 var mid := 0.0              ## it looks between the two of them: so many radians beside him
 var _mid_to := 0.0
+var own := 0.0              ## 0 to 1: it is at his own eyes, for he looks steeply up
 var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
 var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}; null: home again
@@ -75,10 +76,14 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	at += right * _beside(at, right, aside * minf(1.0, t / 2.4), h)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2, _least(at))
+	# steeply up the ground stops it close behind his feet, and all it saw was the seat of his trousers: from there it goes to his own eyes, and he is out of the way
+	own = ease_.call(own, 0.0 if I.aim or h.swim else smoothstep(0.38, 0.55, -up) * (1.0 - smoothstep(1.15, 1.6, t * cos(up))), 14.0, dt)
+	if own > 0.002: at = at.lerp(from + Vector3(sin(way) * 0.12, 0.05, cos(way) * 0.12), own)
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_ + mid, 0)), at)
 	_go_out(dt)
 	Fig.look_from(cam.global_transform)
-	h.fig.visible = t > 0.75
+	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < 0.55 and at.y < h.p.y + 2.0
+	h.fig.visible = t > 0.75 and own < 0.35 and not within
 
 ## Out to what is shown to him and home again: round it, never through it.
 func _go_out(dt: float) -> void:
@@ -202,7 +207,7 @@ func _free(from: Vector3, out: Vector3, h: Hero) -> float:
 		var r := Houses.roof_over(a.x, a.z, from.y)
 		if r < INF:
 			if inside and a.y > r - 0.25 or not inside and a.y < r + 0.45: stop = true
-		elif inside and a.y > ground + 2.7: stop = true   # out over the wall of the room he stands in
+		elif inside and (a.y > ground + 2.7 or dist * i / STEPS > 1.6): stop = true   # out over the wall of the room he stands in, or by its open door: from there it saw him through the wall
 		if not stop and builds and Build.within(a.x, a.y, a.z): return maxf(0.45, dist * (i - 1) / STEPS - 0.36)
 		if not stop:
 			if last.distance_squared_to(Vector2(a.x, a.z)) > 1.0:

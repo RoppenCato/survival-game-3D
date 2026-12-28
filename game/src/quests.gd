@@ -162,7 +162,7 @@ static func marks() -> Array:
 		var s := _state(q.id)
 		if s == "open":
 			if _ready(q.done): over[who] = "?" if _spoken(who) else "!"
-		elif s == "" and q.needs.all(func(n): return _state(n) == "done") and _ready(q.opens) and not over.has(who): over[who] = "!"
+		elif s == "" and q.needs.all(func(n): return _state(n) == "done") and _ready(q.opens) and not over.has(who) and _been(who): over[who] = "!"
 	if Play.S.c1.get("blot", 0) == 3: over.hallveig = "!"
 	var o := []
 	for who in over:
@@ -171,6 +171,11 @@ static func marks() -> Array:
 	var a = Main.it.smith
 	if a and Play.mark(): o.append({"x": a.x, "y": a.y + 2.15, "z": a.z, "w": Play.mark(), "id": "Arnor", "q": a})
 	return o
+
+## He has been where they live: nobody he has never heard of calls to him from another island.
+static func _been(who: String) -> bool:
+	var p = Folk.by_name(NAMES[who])
+	return p != null and UiChart.seen(p.x, p.z)
 
 static func _spoken(who: String) -> bool:
 	return Play.S.did.keys().any(func(k): return k.begins_with("talk:" + who))

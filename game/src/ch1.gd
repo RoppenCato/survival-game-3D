@@ -217,7 +217,7 @@ static func _gamli() -> Array:
 	elif Play.S.season == "winter" and int(c().g2) % 2: id = "line.fisherman.ice"
 	return [_one(id), Callable()]
 
-## Whether a line is his to say now. In brackets before it stand a calling, a name, or the seasons it belongs to: "(fisher winter)".
+## Whether a line is his to say now. In brackets before it stand a calling, a name, or the seasons it belongs to: "(fisher winter)". For Arnor: how his farm stands, "burnt" or "whole".
 static func _fits(s: String, q: Variant) -> bool:
 	if not s.begins_with("("): return true
 	var words := Array(s.substr(1, s.find(")") - 1).split(" "))
@@ -717,9 +717,13 @@ static func arnor_at() -> Variant:
 	var s = land()
 	return {"x": a[0], "z": a[1], "yaw": atan2(s.x - a[0], s.z - a[1]) if s else 0.0}
 
+## The steading's other houses stand whole (Houses, seen.steading), and he has not yet said so.
+static func unsaid_mended() -> bool: return Play.S.seen.has("steading") and not Play.S.did.has("talk:arnor:steading")
+
 static func arnor_words() -> Variant:
 	if not c().has("arnor"): return null
 	if c().arnor == 1: return [Text.lines("line.arnor.arrive"), func(): c().arnor = 2]
+	if unsaid_mended(): return [Text.lines("line.arnor.mended.away"), Play.did.bind("talk:arnor:steading")]
 	if Play.count("sailcloth") and not c().has("arnor_loom"): return [Text.lines("line.arnor.loom"), func(): c().arnor_loom = 1]
 	if c().arnor == 2: return [Text.lines("line.arnor.settle"), func(): c().arnor = 3]
 	if not c().has("arnor_altar") and Build.pieces.any(func(p): return p.k == "altarO" and mine(p)): return [Text.lines("line.altar.seen").map(_bare), func(): c().arnor_altar = 1]
