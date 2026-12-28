@@ -115,4 +115,4 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 ## H. Handed over
 
 - [x] H1 `docs/state/*.md`, the checklists (Built, never Checked), `docs/chapters.md`, `CLAUDE.md`, `docs/next-up.md`, `docs/decisions.md`
-- [ ] H2 Committed and pushed; a short report to Robin
+- [x] H2 Committed and pushed; a short report to Robin
