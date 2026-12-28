@@ -108,7 +108,7 @@ def make(info, w):
     return l, dict(W=np.ones(H.shape), K=K, old=old, oldat=oldat)
 
 
-KINDS = [('cliff_', 'wall', 2.4, 95), ('rockFormation', 'big', 3.0, 48), ('pine_', 'pine', 2.3, 430), ('birch_', 'birch', 2.1, 340), ('oak_', 'oak', 3.1, 165), ('boulder', 'stone', 1.6, 170), ('fallenTree', 'wood', 2.6, 7),
+KINDS = [('cliff_', 'wall', 2.4, 95), ('rockFormation', 'big', 3.0, 48), ('pine_', 'pine', 2.8, 400), ('birch_', 'birch', 2.1, 340), ('oak_', 'oak', 3.1, 165), ('boulder', 'stone', 1.6, 170), ('fallenTree', 'wood', 2.6, 7),
          ('juniper', 'heath', 1.3, 85), ('bush_', 'open', 1.2, 170), ('berryBush', 'open', 1.3, 80), ('rock_', 'stone', 1.0, 330), ('heather', 'heath', .8, 270), ('looseStone', 'near', .6, 95), ('branch', 'wood', .6, 190),
          ('fern', 'fern', .7, 1550), ('mushrooms', 'wood', .6, 130), ('tallGrass', 'reed', .7, 260), ('wildHerbs', 'open', .7, 120), ('flower_', 'open', .6, 210), ('driftwood', 'beach', 1.6, 42), ('kelpHeap', 'beach', 1.6, 40)]
 
