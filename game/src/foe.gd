@@ -625,8 +625,7 @@ func _crash(what: Array, n: Vector3) -> void:
 	var tree := Gather.bump(what, yaw)      # the trunk shivers, and a few leaves come down
 	var name_ := String(what[5]).to_lower() if what.size() > 5 and what[5] is String else ""      # a post or a wall of a house has no name
 	if not tree and ["rock", "stone", "boulder", "crag", "cliff"].any(func(w: String) -> bool: return name_.contains(w)):
-		Bits.burst("stone", at, 11, 0.5, 1.1, back)
-		Bits.burst("dust", at, 8, 0.6)
+		Bits.burst("stone", at, 16, 0.5, 1.1, back)
 		Snd.at("rock", p, 0.8, 0.7)
 	else:
 		Bits.burst("chip", at, 12, 0.5, 1.1, back)

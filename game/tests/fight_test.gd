@@ -467,7 +467,7 @@ func _points() -> void:
 	Arena.O.hard = "game"
 	he(["woodSword"], "leather")
 	print("| Who | begins at | they stand | his point from the chest's middle |")
-	for kind: String in ["farmer", "axeman", "spearman", "sword"]:
+	for kind: String in ["farmer", "axeman", "spearman", "sword", "berserk", "captain"]:
 		var K: Dictionary = Beasts.KIND[kind]
 		for k: int in K.atk.size():
 			for far: float in [K.atk[k].least + 1.7, K.atk[k].from + K.r - 0.05]:
@@ -483,14 +483,21 @@ func _point(kind: String, k: int, far: float) -> String:
 		var was: float = Play.S.hp
 		main.step(T)
 		if Play.S.hp >= was: continue
-		var g: Node3D = b.fig.grip.R
-		var long := 0.0
-		for q: Node in g.find_children("*", "MeshInstance3D", true, false):
-			if q.is_visible_in_tree(): long = maxf(long, (g.global_transform.affine_inverse() * q.global_transform * q.mesh.get_aabb()).end.y)
 		var c: Vector3 = main.hero.p + Vector3(0, 1.2, 0)
-		var at := Geometry3D.get_closest_point_to_segment(c, g.global_position, g.global_transform * Vector3(0, long, 0))
-		return "%.2f m apart | %.2f m" % [b.d, at.distance_to(c)]
+		var near := INF
+		for hand: String in ["arm"] if b.a.has("bash") else ["R", "L"]:      # a push is made with the shield; the berserker has an axe in each hand
+			near = minf(near, _reach(b.fig.grip.get(hand), c))
+		return "%.2f m apart | %.2f m" % [b.d, near]
 	return "- | it did not count"
+
+## How near a point the thing in this hand comes, from the hand to its tip.
+func _reach(g: Node3D, c: Vector3) -> float:
+	if g == null: return INF
+	var long := 0.0
+	for q: Node in g.find_children("*", "MeshInstance3D", true, false):
+		if q.is_visible_in_tree(): long = maxf(long, (g.global_transform.affine_inverse() * q.global_transform * q.mesh.get_aabb()).end.y)
+	if long == 0.0: return INF
+	return Geometry3D.get_closest_point_to_segment(c, g.global_position, g.global_transform * Vector3(0, long, 0)).distance_to(c)
 
 # ---------------------------------------------------------------- a boar that meets a tree
 

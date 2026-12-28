@@ -234,8 +234,12 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 			if A.has("ring"):
 				var at := b.p + Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6 + Vector3(0, 0.1, 0)
 				Snd.at("thud", at, 1.6, 0.6)
-				Bits.burst("dust", at, 26, 1.6, 1.4)
-				Bits.burst("stone", at, 9, 1.0)
+				var on := Bits.under(at)
+				Bits.cloud(at, Vector3.ZERO, 3.2 if on == "water" else 2.2)
+				if on == "water": Snd.at("splash", at, 1.0, 0.7)
+				if on == "":
+					Bits.burst("clod", at, 16, 1.4, 1.4)
+					Bits.burst("stone", at, 9, 1.0)
 			if hits:
 				var q: String = Fight.struck(K.dmg * A.d * b.dm, b, A)
 				if q == "parry":
