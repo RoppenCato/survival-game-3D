@@ -1,6 +1,6 @@
 """The starter island half as long again each way (Robin, 2026-12-28: "the starter island felt small ... You run from one end to the other in less than a min"; "yes, build all four").
-The steading with its yard, its shore and the knoll stay to the inch. Round them all is new: he wakes on the west shore, a wooded ridge between him and the farm, a bog in the north-west,
-a bay that cuts in from the south to the steading. From the wreck he sees neither the farm nor the other shore. All shapes mine."""
+The steading with its yard and its shore stay to the inch. Round them all is new: he wakes on the west shore, a wood on a low swell of ground between him and the farm, a bog in the north-west,
+a bay that cuts in from the south to the steading. The island is flat (Robin, 2026-12-28: "too many hills ... It needs to be more flat"): one hill to look out from, the knoll, one crag by the bog, else open rolling ground. From the wreck he sees neither the farm nor the other shore. All shapes mine."""
 import numpy as np
 from base import *
 
@@ -10,8 +10,11 @@ OUT = [(30, -150), (62, -140), (88, -112), (82, -86), (104, -66), (112, -36), (9
        (6, 55), (-16, 53), (-33, 60), (-43, 84), (-37, 108), (-56, 130), (-88, 135), (-113, 117), (-127, 91), (-150, 82), (-172, 92), (-196, 77), (-209, 50), (-203, 28),
        (-206, 8), (-214, -14), (-224, -42), (-209, -67), (-186, -84), (-181, -112), (-153, -133), (-123, -127), (-100, -146), (-70, -162), (-36, -153), (-10, -133), (8, -134)]
 ISLETS = [(122, -26, 5), (50, -164, 5), (-158, 112, 5), (-222, 30, 3), (-224, -3, 2.4), (-118, -158, 4), (120, 104, 5), (0, 118, 3.4), (-204, -118, 5)]
-RIDGE = [(-124, -104, 6), (-118, -84, 14), (-112, -62, 19), (-106, -48, 12), (-104, -38, 7.5), (-104, -28, 12), (-102, -6, 19), (-106, 18, 21), (-111, 42, 18), (-103, 66, 14), (-94, 88, 7), (-86, 104, 3)]
-HILLS = [[(-40, -124, 10), (-22, -116, 12), (0, -112, 7)], [(70, 30, 6), (76, 58, 9), (74, 84, 6)], [(-174, 58, 8), (-158, 50, 9), (-146, 56, 6)], [(-196, -48, 9), (-186, -40, 6)], [(-66, 96, 7), (-72, 112, 6)], [(72, -70, 7), (58, -92, 6)]]
+SWELL = [(-116, -78, 1.5), (-108, -50, 2.2), (-104, -34, 1.4), (-104, -14, 2.6), (-106, 16, 3.0), (-108, 44, 2.6), (-100, 70, 1.6)]      # what keeps the farm out of sight from the wreck, with the wood on it: broad and low
+CRAG = [(-120, -86, 3), (-117, -72, 5.5), (-114, -62, 3)]                 # the one bare rock, over the bog
+KNOLL = (-46., -44., .62, 4.)                                             # the hill: so much of its height over the ground round it (4 m) is left
+FARM = (-8., 14., 33., 3.2, .4)                                           # the yard, a level round; outside it so much is left of what rises over it
+HILLS = [[(-24, -116, 2.4), (0, -112, 1.8)], [(72, 40, 1.8), (76, 66, 2.4)], [(-172, 54, 1.8), (-158, 50, 2.0)], [(-68, 98, 1.8), (-72, 110, 1.5)]]
 BOG = (-152., -56., 27.)
 POOLS = [(-158, -62, 5.5), (-146, -50, 4.2), (-160, -47, 3.2), (-141, -63, 3.4)]
 WRECK, WAS = (-203.5, 14.), (82.313, 1.219)              # where the wreck lies; where it lay, looking the other way
@@ -19,7 +22,7 @@ WAY = [(-196, 14), (-186, 25), (-166, 23), (-148, 6), (-138, -18), (-122, -36), 
 # open lanes through the woods: nothing stands in them, and nobody has trodden them
 WAYS = [[(-14, 33), (-6, 42), (0, 51)], [(-30, 24), (-44, 4), (-44, -14), (-36, -30)], [(2, 34), (24, 34), (46, 26), (66, 8), (74, -18), (66, -44), (62, -66)], [(4, 4), (8, -22), (-2, -52), (-16, -86), (-14, -104)],
         [(-54, 13), (-68, 38), (-74, 66), (-70, 92)], [(-166, 23), (-176, 40), (-168, 62)], [(46, 26), (60, 50), (68, 78), (80, 98)]]
-RISE = ((0, 1, 2, 3, 4, 6, 8, 12, 16, 20, 30, 46), (0, .2, .3, .41, .52, .8, 1.13, 1.88, 2.57, 3.2, 4.1, 4.6))
+RISE = ((0, 1, 2, 3, 4, 6, 8, 12, 16, 20, 30, 46), (0, .2, .3, .41, .5, .68, .88, 1.3, 1.7, 2.05, 2.7, 3.2))
 SINK = ((-16, -12, -8, -5, -2, 0), (-5.3, -3.2, -1.6, -.8, -.25, 0))
 
 
@@ -62,24 +65,29 @@ def make(info, w):
     m = within(wx, wz, P)
     for cx, cz, r in ISLETS: m |= np.hypot(wx - cx, wz - cz) < r
     H0 = np.where((x > -131) & (x < 137) & (z > -132.5) & (z < 135), oldat(old.H, x, z), -5.3)
+    kx, kz, low, foot = KNOLL
+    hill = ss(38, 26, np.hypot(x - kx, z - kz))
+    fx, fz, fr, fy, left = FARM
+    out = ss(fr, fr + 9, np.hypot(x - fx, z - fz))
+    lower = np.where(H0 > fy, H0 - (H0 - fy) * (1 - left) * out, H0)
+    H0 = lower + (np.where(H0 > foot, H0 - (H0 - foot) * (1 - low), H0) - lower) * hill
     m = np.where(K > .5, H0 > 0, m)
     C = coast(np.where(m, 1., -1.), .5, 17, 47)
     C += noise(x, z, 12, 421) * 1.4 * ss(2, 8, np.abs(C))
     wide = C * np.exp(noise(x, z, 58, 422) * .75 + noise(x, z, 23, 423) * .3)      # broad beaches here, a bank close to the water there
     H = np.where(C > 0, np.interp(wide, *RISE), np.interp(wide, *SINK))
     far = ss(7, 30, C)
-    H += far * (fbm(x, z, 52, 431) * 2.6 + noise(x, z, 17, 432) * .7)
+    H += far * (fbm(x, z, 64, 431) * 1.1 + noise(x, z, 19, 432) * .22)
     sx, sz = x + fbm(x, z, 40, 441) * 8, z + fbm(x, z, 40, 451) * 8
-    R = bumps(sx, sz, RIDGE, 9.5)
-    R += ss(3, 9, R) * (fbm(x, z, 15, 461, 2) * 1.8)
-    k = R / 5.2 + noise(x, z, 30, 462) * .4                       # walls of rock in it, with ledges between
+    R = bumps(sx, sz, CRAG, 5.5)
+    k = R / 3.4 + noise(x, z, 30, 462) * .4                       # walls of rock in it, with ledges between
     f = k - np.floor(k)
-    ledge = (np.floor(k) + .35 * f + .65 * ss(.45, .9, f)) * 5.2 - noise(x, z, 30, 462) * .4 * 5.2
-    R += (ledge - R) * ss(-.25, .3, noise(x, z, 26, 463)) * ss(5, 10, R) * .9
-    B = sum(bumps(sx, sz, h, 10.) for h in HILLS)
-    H += (R + B) * ss(4, 20, C)
+    ledge = (np.floor(k) + .35 * f + .65 * ss(.45, .9, f)) * 3.4 - noise(x, z, 30, 462) * .4 * 3.4
+    R += (ledge - R) * ss(2, 4, R) * .9
+    B = np.maximum(bumps(sx, sz, SWELL, 19.), sum(bumps(sx, sz, h, 20.) for h in HILLS))
+    H += (R + B) * ss(4, 26, C)
     d = np.hypot(sx - BOG[0], sz - BOG[1])
-    H += (.95 + noise(x, z, 6, 471) * .16 - H) * ss(BOG[2] + 9, BOG[2] - 5, d) * ss(4, 12, C)
+    H += (.95 + noise(x, z, 6, 471) * .16 - H) * ss(BOG[2] + 16, BOG[2] - 5, d) * ss(4, 12, C)
     for px, pz, r in POOLS: H -= .92 * ss(r * 1.05, r * .45, np.hypot(x - px, z - pz) + noise(x, z, 5, 472) * .8)
     # the wreck's own shore, turned half round: it lies in the water as it lay
     tx, tz = WAS[0] - (x - WRECK[0]), WAS[1] - (z - WRECK[1])
@@ -162,7 +170,7 @@ def dress(l, m, w):
     grove = np.maximum(ss(-.12, .28, g), thick ** .7)
     glade = ss(.2, -.12, g) * (1 - thick)
     kind = noise(x, z, 60, 503) + .3 * noise(x, z, 20, 504)          # needles or leaves
-    rough = ss(6, 13, H)
+    rough = ss(4.6, 8, H)
     foot = np.clip((blur(H, 5) - H) / 2, 0, 1)
     like = {
         'pine': dry * flat * (.04 + grove) * (.15 + ss(-.2, .3, kind + rough * .5)),

@@ -36,7 +36,7 @@ if __name__ == '__main__':
     tidied = tidy.all_lands(info, w, made, start)
     info['wreck'] = list(start.WRECK)
     sq = json.load(open(os.path.join(FROM, 'squares.json')))
-    done = {l.i: l.squares() for l, _ in lands}
+    done = {l.i: l.squares() for l, _ in tidied}
     first = {i: next(k for k, q in enumerate(sq) if q[0] == i) for i in done}
     out = []
     for k, q in enumerate(sq):
