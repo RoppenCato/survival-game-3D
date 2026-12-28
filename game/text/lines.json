@@ -43,8 +43,17 @@
   ],
   "line.arnor.taught": [
     "She pulls to the left. Lean right and she'll forgive you.",
-    "Tell them in the village you met Arnor. They'll know the rest.",
-    "I'll be here. Somebody has to keep the graves."
+    "(burnt) Tell them in the village you met Arnor. They'll know the rest.",
+    "(burnt) I'll be here. Somebody has to keep the graves.",
+    "(whole) I'll be here. A whole farm wants somebody in it.",
+    "(whole) The hall's warm again. It's the quiet I can't mend."
+  ],
+  "line.arnor.mended": [
+    "Go up and look. Every roof's on again, the hall's too.",
+    "Thorgunna would find something crooked. She'd be right."
+  ],
+  "line.arnor.mended.away": [
+    "Thorgunna's hall has its roof again. I'd not have left it without one."
   ],
   "line.arnor.shore": [
     "Go on. If you hear his story told, tell them how it ends here."

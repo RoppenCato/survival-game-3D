@@ -688,6 +688,10 @@ static func drop_solid(q: Array) -> void:
 		if is_same(L[i], q):
 			L.remove_at(i)
 			break
+	for i in range(solids.size() - 1, -1, -1):          # the list of them all is what a village's paths are laid round
+		if is_same(solids[i], q):
+			solids.remove_at(i)
+			break
 	_stale(_near, k)
 
 static func is_solid(q: Array) -> bool:

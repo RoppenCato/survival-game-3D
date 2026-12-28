@@ -60,6 +60,7 @@ func _begin() -> void:
 	_clear_doors()
 	_flames(h)
 	_moor(h.v_boats)
+	_down()
 
 # ---- what the others ask for ----
 
@@ -401,6 +402,25 @@ func _moor(list: Array) -> void:
 			Things.solid(q)
 		b.set = false
 		_boats.append(b)
+
+## Into every well: a disc across its ring, over the grass, that shows a shaft of stones with water a metre down (shaders/well.gdshader).
+func _down() -> void:
+	var m := CylinderMesh.new()
+	m.top_radius = 0.47
+	m.bottom_radius = 0.47
+	m.height = 0.002
+	m.radial_segments = 24
+	m.rings = 0
+	m.cap_bottom = false
+	m.material = ShaderMaterial.new()
+	m.material.shader = preload("res://shaders/well.gdshader")
+	for i in Things.count("well"):
+		var g := MeshInstance3D.new()
+		g.mesh = m
+		g.position = Things.thing("well", i).at.origin + Vector3(0, 0.565, 0)      # the shape's own dark tube ends at 0.55
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visibility_range_end = 70.0
+		add_child(g)
 
 ## What keeps the sea out of a moored boat (the sea itself knows only the player's): her outline a hand above the water, higher towards the stems.
 ## half: half her breadth and length at the waterline, as in shaders/sea.gdshader.
