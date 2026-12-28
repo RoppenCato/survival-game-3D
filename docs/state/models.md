@@ -36,6 +36,10 @@ Python script, so a change is a number changed and the script run again. Paths b
   `python tools/sculpt/mend.py graft game/models/people.glb <work>/parts.glb`. A new tunic is two minutes, not an hour. Bones the new mesh has and the old file lacks are brought in too.
 - **Bones come from outside this project:** the hero, the people and Arnor from `C:/dev/SG/Art Director/work/rags/source/kit_fish_rags.blend`, deer and boar from `work/deer` and `work/boar` there. Only read;
   without that folder a body cannot be built from nothing, though `mend.py` and the movements still work.
+- **The stag (made anew 2026-12-28, Robin: "Continue with the deer"; Built, not Checked):** after photographs of red deer. Deep chest with the blade on it, flank drawn up, round haunch, sharp hock, lean cannons, cloven hooves;
+  red back, grey-brown neck and legs, a straw-coloured rump with a dark edge. 80,000 triangles (it was 56,000); twelve beasts near cost 0.96 ms. Learnt: **a leg is one smooth line** (`limb` in the deer's part of `beasts.py`), since pieces laid end to end
+  with soft seams swell at every joint; **hair only where it reads as hair**, single tufts on a smooth side look like chips; the neck's bend is spread over 37 cm and the ham goes with the thigh (`W`), or the skin folds through itself at
+  grazing and hangs behind the leg in a run. He stands with no two feet side by side (`ST` in `moves_beasts.py`): `idle`, `alert` and `hit` all start from it.
 - **Names are a promise:** the game shows meshes, plays movements and finds bones by name. A name may be added, never changed.
 - `tools/sculpt/__pycache__` is Blender's own and ignored by git.
 
