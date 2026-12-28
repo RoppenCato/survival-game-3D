@@ -10,7 +10,7 @@ Last updated: 2026-12-28.
 
 1. **Robin's second list of 2026-12-28: built, waiting for Robin's eye.** The starter island flat; roofs that close by themselves, pieces that fit the gap, the floor on posts (measure for the feel: Windrose); the eye left alone at work; the shield
    that swings and hangs on his back at work (Murray, AD) and its sound (Doug, SD); the cooking board; the arena on the start screen; swimming in lakes; the prompt that goes with whoever walks. The lag was World of Warcraft's share of the card.
-   **Still with Murray, AD:** sword swings from the whole body ("Now it kinda looks like he is waving a wand"), and better portraits.
+   From Murray, AD also: sword swings from the whole body ("Now it kinda looks like he is waving a wand"; judged best in the arena), and all 24 portraits made anew from the people themselves.
 1. **What Robin found on 2026-12-28, first time in it: built, waiting for Robin's eye.** Still lakes, calmer grass, paths only where they lead somewhere, a faint glow round what can be used, the same berry bush after picking, loose stones,
    hills he gets up, the kick, the Tab screen at the sides with him walking about; from Murray, AD: arms in the leap, legs on slopes, the hero's light, the fire, the wreck (which stops him now), the fallen tree, a face for each villager, a new stag; from Doug, SD: music that comes and goes, new parries (nobody has heard them yet).
 1. **Robin plays the larger world** (2026-12-28, "yes, build all four"; `docs/scale-3d.md`): slower pace, narrower lens, the living leap, the mountain of 140 m, the cave of 300 m, the starter island of 365 by 310 m. What
@@ -33,7 +33,7 @@ found: `docs/testing/`.
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | **The sword swings from the whole body; then the 21 portraits drawn better** (both Robin, 2026-12-28). Small known faults: a deer's lower hind leg can cut through the table's edge; a two-stemmed birch leaves a stump with one stem; a swimming seal has a hard-edged patch by the neck very close up under water | 2026-12-28 |
+| Murray, AD | Nothing asked for now. Small known faults: the axe's haft passes a centimetre through the shield for a moment after a blow; the pale streak after the blade crumples a little at the end of the great blow and the start of the third cut; a deer's lower hind leg can cut through the table's edge; a two-stemmed birch leaves a stump with one stem; a swimming seal has a hard-edged patch by the neck very close up under water | 2026-12-28 |
 | Lorne, LD | Nothing open. The words for the larger island and the cave are read over and reworded; not yet read in play | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 

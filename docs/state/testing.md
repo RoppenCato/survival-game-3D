@@ -17,6 +17,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Whether he gets up, down and along slopes drawn by lot | `T=80 GODOT="--fixed-fps 60" sh tools/run.sh bot=hills n=60 isle=0 out=C:/folder` (`show=x,z,yaw` one of them in pictures) |
 | The rim of light round what he can use, one thing after another | `GODOT="--fixed-fps 60" sh tools/run.sh bot=glow_test out=C:/folder pic=1` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
+| Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
 | Pictures of one moment | `game/src/shot.gd`, `play="..."` |
 
