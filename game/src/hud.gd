@@ -3,8 +3,8 @@ extends Control
 ## What stands on the glass while he plays: health and breath, what he has at hand, the prompt at the thing itself, talk, marks, news, the hour and the
 ## small map (src/ui/mini.gd). UI keeps what is to be shown; here it is drawn. Every part is a slate that is drawn anew only when it has changed.
 
-var him: Variant                ## the hero
-var cam: Camera3D
+var cam: Camera3D:
+	get: return Main.it.cam
 var fps := false
 var ms := 0.0
 
@@ -78,7 +78,6 @@ func st() -> float: return float(Play.S.st)
 ## Everything that is only about playing goes while a panel stands over it.
 func tick(dt: float) -> void:
 	if Main.it == null or Play.S.is_empty(): return
-	him = Main.it.hero
 	cam = Main.it.cam
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
