@@ -48,8 +48,11 @@ var want := 0.0
 var go := 0.0             ## whether it wanders
 var hooked := false
 var dust := 0.0
+var wary := 0.0           ## it has heard something, and stands listening
+var eats := true          ## its head is down in the grass while it stands
 var fire := 0.0           ## it burns this long yet
-var hop := 0.0            ## it is in the air over a fence
+var hop := 0.0            ## it is in the air over a fence, or springing back
+var hop_up := 1.05        ## and how high that takes it
 var gone := 0.0           ## how long it has lain
 var held := false         ## carried, or on a table
 var wait := 0.0           ## another of its kind comes after this long
@@ -147,6 +150,7 @@ func put(at_x: float, at_z: float) -> void:
 	grudge = 0.0
 	flash = 0.0
 	fire = 0.0
+	wary = 0.0
 	one = {}
 	laid_out = false
 	by_him = false
@@ -231,7 +235,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg
 	grudge = 12.0
-	flash = 0.09
+	flash = 0.11
 	sq = 1.0
 	blow = {"x": u.x, "z": u.z, "k": minf(1.8, hard)}
 	push += u * Fight.FEEL.throw * hard
@@ -274,13 +278,21 @@ func _answer(hard: float, unaware: bool) -> void:
 		_jerk(0.24)
 		return
 	var mid := st == "wind" or st == "strike"
-	# a man struck a moment ago stands the next light blow and answers it: nobody is held helpless by quick cuts
-	if K.has("man") and not mid and hard < 1.5 and pz > 0.0:
+	# one struck a moment ago stands the next light blow and answers it: nobody is held helpless by quick cuts
+	if not mid and hard < 1.5 and pz > 0.0:
 		cd = 0.0
 		Foes.turns.last = -9.0
 		_jerk(0.18)
 		return
 	if not mid: pz = Foes.WAYS.poise
+	if not mid and hard < 1.5 and rng.randf() < K.get("spring", 0.0):   # it leaps back out of reach, and is soon in again
+		push += Vector3(p.x - him.p.x, 0.0, p.z - him.p.z).normalized() * 6.5
+		hop = HOP
+		hop_up = 0.28
+		_jerk(0.24)
+		st = "close"
+		cd = 0.35 + rng.randf() * 0.5
+		return
 	var boss: bool = K.has("boss")
 	if hard >= 1.5 and not boss or not mid and not boss or hard >= 2.2:
 		_jerk(0.28 if hard < 1.5 else 0.62 if K.has("man") else 0.34, hard >= 1.5)
@@ -357,7 +369,7 @@ func tick(dt: float) -> void:
 	t -= dt
 	open -= dt
 	gave -= dt
-	flash -= dt
+	flash -= Fight.real   # the blink goes over also while the blow holds the time still
 	grudge -= dt
 	bal_t += dt
 	if bal_t > 1.5: bal = maxf(0.0, bal - 12.0 * dt)
@@ -425,7 +437,9 @@ func _go(dt: float) -> void:
 			var e := Vector2(n.x, n.z) - c
 			var l := e.length()
 			if leaps and l < 1.5 and q[5] - Land.height(c.x, c.y) < 1.25:
-				if hop <= 0.0 and (c.x - p.x) * s.x + (c.y - p.z) * s.z > 0.0: hop = HOP
+				if hop <= 0.0 and (c.x - p.x) * s.x + (c.y - p.z) * s.z > 0.0:
+					hop = HOP
+					hop_up = 1.05
 				continue
 			if l < 0.5:
 				e = e / l if l > 0.001 else Vector2(1, 0)
@@ -488,7 +502,7 @@ func _show(dt: float) -> void:
 	var h := minf(dt, 0.02)
 	_rock_v += (-_rock * 210.0 - _rock_v * 13.0) * h
 	_rock += _rock_v * h
-	position = Vector3(p.x, _drawn + (sin(PI * hop / HOP) * 1.05 if hop > 0.0 else 0.0), p.z)
+	position = Vector3(p.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z)
 	if alive or K.has("man") and not fig.fall: basis = Basis.from_euler(Vector3(_pit + _rock.x * (0.6 if K.has("man") else 1.0), yaw, _rock.y * (0.6 if K.has("man") else 1.0)))
 	if not alive and fig.fall == null:   # it comes to lie as the ground slopes
 		_flat = minf(1.0, _flat + dt * 1.6)
@@ -499,7 +513,7 @@ func _show(dt: float) -> void:
 		sq = sq * exp(-13.0 * dt) if sq > 0.01 else 0.0
 		scale = Vector3(1.0 + 0.07 * sq, 1.0 - 0.11 * sq, 1.0 + 0.07 * sq) * size
 	else: scale = Vector3.ONE * size
-	fig.flash(Fight.FEEL.blink if flash > 0.0 else 0.0)
+	fig.flash(Fight.FEEL.blink * clampf(flash / 0.05, 0.0, 1.0))
 	if not alive and push.length() > 1.2 and rng.randf() < dt * 22.0: Bits.burst("dust", p + Vector3(0, 0.08, 0), 2)
 	if K.has("man"): _show_man(dt)
 	else: _show_beast(dt)
@@ -533,8 +547,8 @@ func _show_beast(dt: float) -> void:
 		elif S > 2.0 and fig.has_clip("trot"): n = "trot"
 		elif S > 0.12: n = "walk"
 		if n == "idle":
-			if K.has("tame") and st == "graze": n = "peck" if fig.has_clip("peck") else "graze"
-			elif k == "deer" and st == "graze" and fig.has_clip("graze"): n = "graze"
+			if wary > 0.0 and fig.has_clip("alert"): n = "alert"
+			elif st == "graze" and eats: n = "peck" if fig.has_clip("peck") else "graze" if fig.has_clip("graze") else n
 			L.mix(n, 0.9, dt, 8.0)
 		else: _gait(L, n, -S if v < -0.1 else S, dt)
 	L.advance(dt)
