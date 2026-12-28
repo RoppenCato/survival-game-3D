@@ -47,8 +47,9 @@ class Knot:
 class Place:
 	var at := Vector3.ZERO
 	var a := 0.0
-	var c := 1.0
-	var s := 0.0
+	var first := Vector3.ZERO              ## the line through the piece there (Kind.line_a, line_b): its beginning, a fourth of it, its middle
+	var step := Vector3.ZERO
+	var mid := Vector3.ZERO
 	var e := 0.0
 	var seen := -1
 	var version := -1
@@ -247,22 +248,10 @@ static func _off(K: Build.Kind, o: Vector3, d: Vector3, T: float, N: float, p: P
 	var w0 := 1.5 if wall else 2.5
 	var w1 := 0.15 if wall else 0.1
 	var w2 := 0.03 if wall else 0.05
-	var A := K.line_a
-	var B := K.line_b
-	var from := p.at - o + Vector3(A.x * p.c + A.z * p.s, A.y, A.z * p.c - A.x * p.s)
-	var n := 1
-	var step := Vector3.ZERO
-	if A != B:
-		n = 5
-		step = (p.at - o + Vector3(B.x * p.c + B.z * p.s, B.y, B.z * p.c - B.x * p.s) - from) / 4.0
-		# far aside: not worth the measuring
-		var c := from + step * 2.0
-		var far := SIDES + 0.3 + step.length() * 2.0
-		var ct := c.dot(d)
-		if c.length_squared() - ct * ct > far * far: return 1e9
+	var from := p.first - o
 	var m := 1e9
-	for i in n:
-		var q := from + step * i
+	for i in (1 if p.step == Vector3.ZERO else 5):
+		var q := from + p.step * i
 		var t := q.dot(d)
 		if t < 0.5: continue
 		var e := sqrt(maxf(0.0, q.length_squared() - t * t)) + t * w2
@@ -271,6 +260,19 @@ static func _off(K: Build.Kind, o: Vector3, d: Vector3, T: float, N: float, p: P
 		if e < m: m = e
 	return m
 
+static func _new_place(K: Build.Kind, at: Vector3, a: float) -> Place:
+	var p := Place.new()
+	p.at = at
+	p.a = a
+	var c := cos(a)
+	var s := sin(a)
+	var A := K.line_a
+	var B := K.line_b
+	p.first = at + Vector3(A.x * c + A.z * s, A.y, A.z * c - A.x * s)
+	p.step = (at + Vector3(B.x * c + B.z * s, B.y, B.z * c - B.x * s) - p.first) / 4.0
+	p.mid = p.first + p.step * 2.0
+	return p
+
 ## The place in the pool, made when first asked for.
 static func _place(K: Build.Kind, at: Vector3, a: float) -> Place:
 	var n := K.alike
@@ -278,11 +280,7 @@ static func _place(K: Build.Kind, at: Vector3, a: float) -> Place:
 	var k := Vector4i(int(r.x), int(r.y), int(r.z), roundi(fposmod(a * n / TAU, 1.0) * 48.0) % 48)
 	var p: Place = _pool.get(k)
 	if p == null:
-		p = Place.new()
-		p.at = at
-		p.a = a
-		p.c = cos(a)
-		p.s = sin(a)
+		p = _new_place(K, at, a)
 		_pool[k] = p
 	return p
 
@@ -371,7 +369,7 @@ static func _on_rafters(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: V
 	var e := 2.4
 	for f in Build.frame:
 		if f.by != null or not Build._of_frame(K.k, f): continue
-		var q := _off(K, o, d, at.t + 4.0, 0.0, _place_of(f))
+		var q := _off(K, o, d, at.t + 4.0, 0.0, _new_place(K, Vector3(f.x, f.y, f.z), f.a))
 		if q < e:
 			e = q
 			best = f
@@ -379,14 +377,6 @@ static func _on_rafters(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: V
 	var g := _ghost(K.k, Vector3(best.x, best.y, best.z), best.a, 100.0)
 	g.held = true
 	return g
-
-static func _place_of(f: Dictionary) -> Place:
-	var p := Place.new()
-	p.at = Vector3(f.x, f.y, f.z)
-	p.a = f.a
-	p.c = cos(p.a)
-	p.s = sin(p.a)
-	return p
 
 static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, was: Ghost, row: Build.Piece) -> Ghost:
 	var fam := K.fam
@@ -403,6 +393,9 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 		_pool = {}
 		_stamp += 1
 	_look_no += 1
+	var half := (K.line_b - K.line_a).length() / 2.0
+	var aside := (SIDES + 0.3 + half) * (SIDES + 0.3 + half) * (6.25 if bend and row != null else 1.0)
+	var back := T + 0.5 + (SIDES + 0.3) / 0.55 * (2.5 if bend and row != null else 1.0) + half
 	var found: Array[Place] = []
 	# the cells his look goes through
 	var e0 := o
@@ -435,6 +428,10 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 					places = c.places
 				for p: Place in places:
 					if p.seen == _look_no: continue
+					# far aside or far behind: not worth the measuring
+					var mq := p.mid - o
+					var mt := mq.dot(d)
+					if mt > back or mq.length_squared() - mt * mt > aside: continue
 					if bend and c.ends > 0:
 						var g := Vector2(p.at.x - c.at.x, p.at.z - c.at.z)
 						# never back along the one that stands there
@@ -505,6 +502,8 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 			var over := false
 			var twin := false
 			for q in R:
+				# never along the eaves, where the roof's low edge lies on the wall
+				if q.K.fam in ["R", "r", "H"] and absf(q.y - p.at.y) < 0.1 and _flat(q.X * Vector3(0, 0, q.K.s[0].z), p.at) < 0.1: p.good += 0.5
 				if q.K.fam == "W" and absf(sin(q.a - p.a)) < 0.1 and absf(q.y + Build.WALL - p.at.y) < 0.1 and _flat(q.at, p.at) < 0.1: over = true
 				if q.K.fam == "G" and cos(q.a - p.a) < -0.98 and _flat(q.at, other) < 0.1: twin = true
 			if over: p.good -= 0.25

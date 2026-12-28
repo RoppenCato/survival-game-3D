@@ -295,7 +295,10 @@ func many() -> void:
 	var Z := 36.0
 	var y: float = L[0][2]
 	var t := Time.get_ticks_usec()
-	for q: Array in L: Build.place(q[0], q[1], q[2], q[3], q[4])
+	var lost := {}
+	for q: Array in L:
+		if Build.place(q[0], q[1], q[2], q[3], q[4]) == null: lost[q[0]] = lost.get(q[0], 0) + 1
+	print("  would not stand: ", lost)
 	print("  %d pieces laid in %.0f ms" % [Build.parts.size(), (Time.get_ticks_usec() - t) / 1000.0])
 	var sum := 0.0
 	him = Vector3(X, y, Z)

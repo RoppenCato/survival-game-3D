@@ -57,9 +57,12 @@ static func great(X: float, Z: float) -> Array:
 	for i in 12:
 		for j in range(-1, 5): L.append(["post", X - 11 + i * 2, y, Z - 8 + j * 4, 0.0])
 	for j in 12:
-		for i in [0, 11, 1, 10, 2, 9]: L.append(["floor", X - 11 + i * 2, y + W, Z - 11 + j * 2, 0.0])
+		for i in [0, 11, 1, 10, 2, 9]:
+			for s in 2: L.append(["floor", X - 11 + i * 2, y + W * (s + 1), Z - 11 + j * 2, 0.0])
 	for i in 12:
 		for r in 3:
 			L.append(["roof", X - 11 + i * 2, y + 3 * W + r * 2, Z + 11 - r * 2, 0.0])
 			L.append(["roof", X - 11 + i * 2, y + 3 * W + r * 2, Z - 11 + r * 2, PI])
+	for i in 12:
+		for q in [[X - 15 + i * 2, Z + 17], [X - 15 + i * 2, Z - 17]]: L.append(["fence", q[0], Land.height(q[0], q[1]), q[1], 0.0])
 	return L
