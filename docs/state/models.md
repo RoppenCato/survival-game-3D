@@ -1,0 +1,91 @@
+# Models and movements: from Blender to Godot
+
+Owner: Murray, AD. The game's side of it (mixing, hands, clothes) is `docs/state/figures.md`; how each thing was judged is `docs/reviews-3d/models-2026-12-28.md`.
+Blender is `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`, always `--background --factory-startup`. No model is drawn by hand: every one is a
+Python script, so a change is a number changed and the script run again. Paths below are from the root of the project; `<work>` is a folder outside it.
+
+## The two kinds
+
+| Kind | Made by | Goes to | The game takes it by |
+| --- | --- | --- | --- |
+| **Figures** (people, beasts): one skin or more on bones, with movements | Blender (body), then numpy (movements) | `game/models/<name>.glb` | itself: `game/models/import.gd` brings a changed file in again |
+| **Pieces** (trees, furniture, tools, goods): meshes only, near and far | Blender | `assets/models/` | the lead copies `assets/models/shapes/*.res` to `game/shapes/` (`assets/models/README.md`) |
+
+## How a body is sculpted
+
+1. **A shape is a sum of round forms** (a distance field: `Field` in `out.py`, `kit.py`): ellipsoids and chains of spheres melted together, pushed about by noise, then a skin is
+   drawn over it and thinned to a number of faces. Hard things (boards, blades, bowls) are swept or turned: `board`, `log`, `tube`, `lathe`, `sheet`, `loft` in `wood.py`, `logs.py`, `out.py`.
+2. **The paint is a colour on each corner**, no pictures: `hx('#..')`, mixed by place, by the way the surface faces and by noise. `ao` lays soft dark where things meet. A pattern
+   needs corners along its lines (`weave` in `people_kit.py` cuts the faces along the pattern; painted across them it goes jagged).
+3. **Weights are reckoned, not painted:** near which bone's line a corner lies, then smoothed. Where that is wrong it is said outright in the script: the tunic's hem goes by height and side
+   (`skirt` in `hero.py`, the same in `wardrobe.py`), antlers by the skull alone, an udder by the hips.
+4. In Blender z is up and he faces minus y; in the file and the game y is up and he faces plus z, x is to his left. Metres. A man is 1.8 m.
+
+## Changing a figure
+
+| Figure | Body | Then |
+| --- | --- | --- |
+| hero | `hero.py -- <work>/hero.glb` | `moves_people.py hero` |
+| his better clothes | `wardrobe.py` (its own `PEOPLE_CACHE`: `rig` once, `part`, `join`; the head of the file says how) | nothing, it has no movements |
+| people | `people.py` with `PEOPLE_CACHE=<work>/parts`: `rig` once, `part <mesh ..>` (several Blenders at once), `join <out.glb> [mesh ..]` | graft, below |
+| Arnor | `arnor.py -- <work>/arnor.glb` | `moves_people.py arnor` (after `people`: his gaits are theirs) |
+| deer, boar (`beasts.py -- deer ..`), wolf, bear (`beasts1.py -- wolf ..`) | starts from the 2D studio's `.blend` for deer and boar: `C:/dev/SG/Art Director/work/`, only read | `moves_beasts.py <beast> from=<work> out=game/models` |
+| cow, sheep, goat, hen | `beasts2.py -- cow <work>/cow.glb` | the same |
+
+- **One mesh of many:** sculpt it, join only it (`NOCLIPS=1`), and put it in place of its namesake without touching the rest:
+  `python tools/sculpt/mend.py graft game/models/people.glb <work>/parts.glb`. A new tunic is two minutes, not an hour.
+- **Names are a promise:** the game shows meshes, plays movements and finds bones by name. A name may be added, never changed.
+- `tools/sculpt/__pycache__` is Blender's own and ignored by git.
+
+## Movements
+
+**They are written as poses, in numbers, straight into the `.glb`, without Blender** (`moves.py` is the machine and its head explains a pose; `moves_people.py` and
+`moves_beasts.py` hold the poses). `python tools/sculpt/moves_people.py hero people arnor only=sit,idle out=<work>` takes a few seconds, so a movement is tried ten times in a quarter of an hour.
+
+- **A person's pose** says where things are, not how joints bend: the hips, the chest's and the head's turn against the world, each foot's ball on the ground, each hand's grip with the way its
+  fingers point and its palm looks. Knees and elbows follow. A key says only what changes. `more=` adds what goes on all the time (breath, a step's round), `lag=` lets a part come after.
+- **A thing in the right fist** points out past the thumb: `fist(tip, t, f, reach, e)` puts the point `reach` along it at `tip`. So the spoon is led to the mouth, not the hand.
+- **A beast's pose** gives the muzzle, the chest, the hips and the four hooves; the back and the neck bend evenly between.
+- **What makes one good, each learnt from a fault:** the weight stands over one foot and moves before the foot does; the eyes and the head go first, the chest after; no two sides alike; a
+  long loop (6 to 12 s) with one or two small things in it, never a short one; a warning is a clear shape held still, then the blow goes through its mark.
+
+**A movement that goes round has no closing frame:** it is `secs * 30` poses, the last one step before the first. `import.gd` closes those named in its `LOOPS`; **a new one must be added there**, or he
+halts for a moment at each round. Not in it yet: `sit_eat`, `sit_drink`.
+
+### What the numbers in the game count on
+
+| Movement | What it is made for |
+| --- | --- |
+| `walk`, `jog`, `run`, `sneak_walk` | 1.41, 2.86, 4.50 and 1.43 m/s at their own rate |
+| `sit`, `sit_eat`, `sit_drink` | a seat 0.45 m high, the hips at 0.52; `sit_ground` and `tend` on the ground |
+| `eat`, `drink` | standing: he who sits plays `sit_eat`, `sit_drink` |
+| `swim`, `lie`, `sleep` | written upright; the game tips him: `swim` 77 degrees forward; `lie` on his back, the bed at z -0.11; `sleep` on his right side, the bed at x -0.20 |
+| `row` | the hips 0.10 over the thwart, the feet on the ribs 0.50 below |
+| `pickup`, `interact` | the hand is there at 0.27 and 0.57 of them; played from .07 to .46 and .43 to .80 |
+| `laydown`, `greet` | once through, 1.6 and 1.9 s; the thing is down at half |
+| wolf `attack` | the teeth meet at 0.53 of it |
+| boar `windup` | the whole of it is the warning, at whatever length the game gives |
+
+## Pieces
+
+`tools/sculpt/<set>.py -- <work>/<set>` writes `<set>.bin` and `.json`, near and far (`ONLY=oak_1,spoon` for some); `pieces_glb.py <work>/<set> <work>/glb` makes a `.glb` a piece;
+`tools/art/to_shapes.gd` turns those into the game's packed meshes. The sets: `trees` `plants` `ch1nature` `cliffs` `stones` (nature), `home` `build` `village*` (houses, furniture), `hand`
+`ch1gear` `goods` (what is held and carried), `karve` (the ship).
+
+- **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
+- **A tree** is one skin over bole, limbs and roots (`grown` in `timber.py`), its bark ridges of the form itself; the roots run out and down 0.4 m under the ground, and the
+  shader bends them to the slope. The colour's alpha is how much the wind takes a corner. An oak is about 117,000 corners near; the far one is about a seventh of the file.
+
+## Looking and measuring
+
+| Command | What it gives |
+| --- | --- |
+| `python tools/art/sheet.py turn deer.glb out.png` | all round, in the game's light, shader and ink line |
+| `python tools/art/sheet.py time hero.glb run out.png` | moments along a movement, from the side and from the game's eye |
+| `python tools/art/sheet.py pieces out.png oak_1,well` | pieces, each filling its picture; a `.glb` works too |
+| `python tools/art/measure.py game/models/hero.glb` | for each movement: seam, how far feet go under the ground, the greatest jerk, the ground's pace |
+
+A job in Python can put a thing in a hand (`hold`), choose clothes (`wear`), lay him down (`tip`); the head of `tools/art/studio.gd` lists it all. It opens no window you see and makes no sound.
+
+**In this order, each time:** the old one's picture, the change, the new one's picture beside it at full size, `measure.py`, names the same as before, copy to `game/models/`, commit, `sh tools/land.sh`,
+then once in the running game (`docs/state/testing.md`).
