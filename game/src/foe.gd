@@ -1,305 +1,598 @@
 class_name Foe
 extends Node3D
-## A swordsman: he waits, sees, comes on, circles, strikes one or two blows that can be seen coming, and stands open after them. His ways and numbers are the browser version's.
+## One beast or one man who fights: where it is, what it is about to do, how it is struck and how it falls. What each kind is stands in Beasts.KIND and Foes;
+## what it thinks in Foes.mind (those that hunt him) and in Beasts (the boar, the deer, the farm's own beasts). `Beasts.make(kind, x, z, options)` makes one.
 
-const R := 0.34
+const R := 0.34           ## how thick a man is
 const HP := 80.0
-const DMG := 14.0
-const SEE := 14.0
-const RUN := 5.6
-const TROT := 3.0
-const RING := 3.6
-const ATK := [{"n": "atk1", "wind": 0.42, "dur": 0.38, "hit": 0.34, "from": 2.2, "reach": 1.45, "go": 2.6, "rest": 0.6}, {"n": "atk2", "wind": 0.24, "dur": 0.40, "hit": 0.36, "from": 2.6, "reach": 1.45, "go": 2.8, "rest": 0.85}]
 
-var fig: FigOld
+var k := "sword"          ## its kind
+var K: Dictionary         ## what its kind is
 var him: Hero
-var things: Things
-var p := Vector3.ZERO
-var v := Vector3.ZERO      ## what a blow has shoved him
-var home := Vector3.ZERO
+var p := Vector3.ZERO     ## its feet
 var yaw := 0.0
-var alive := true
+var v := 0.0              ## how fast it goes, the way it faces
+var sv := 0.0             ## and aside
+var push := Vector3.ZERO  ## what a blow has thrown it
 var hp := HP
-var open := 0.0
-var st := "graze"
-var t := 1.0
-var wt := 1.0
-var d := 99.0
-var go := 0.0
-var sv := 0.0
-var side := 0.0
-var way := 1.0
-var cd := 0.0
-var up := 0.0
-var gave := 0.0
-var poise := 0.0
-var a := 0
+var most := HP
+var d := 99.0             ## how far from him
+var hx := 0.0             ## where it lives
+var hz := 0.0
+var roam := 16.0          ## how far from there it wanders
+var st := "graze"         ## graze, rouse, close, wind, strike, rest, leave; the boar's turn, warn, charge, gore, back; flee; dead
+var t := 1.0              ## how long what it does goes on yet
+var wt := 1.0             ## how long its drawing back takes
+var a := {}               ## the blow it is about
 var did := false
+var cd := 0.0
+var up := 0.0             ## its shield is up this long
+var no_up := 0.0          ## and may not go up for this long
+var pz := 0.0             ## it stands the next light blow
+var open := 0.0           ## it stands open: blows bite harder
+var bal := 0.0            ## how far out of balance it is, 0 to 100
+var bal_t := 0.0
+var side := 0.0
+var way0 := 1.0
 var rest_more := 0.0
-var saw: Dictionary = {}
-var act := {}              ## a movement that is over all: struck, reeling, dying
-var amble := 0.0
-var amble_to := 0.0
-var idle_t := 0.0
+var saw: Dictionary = {}  ## the last blow of his it has answered with its shield
+var grudge := 0.0         ## it has been struck, and comes however far off he is
+var one := {}             ## a movement over all others: {n: "hit" | "death" | "attack", t, d}
+var gave := 0.0           ## a blow has just been taken on the shield
 var flash := 0.0
-var drawn := 0.0
-var gone := 0.0
-var paces := 0.0
+var sq := 0.0             ## struck, it gives a little and springs back
+var blow := {}            ## the last blow: {x, z, k}
+var glint := 0.0
+var wit := 0.0
+var want := 0.0
+var go := 0.0             ## whether it wanders
+var hooked := false
+var dust := 0.0
+var fire := 0.0           ## it burns this long yet
+var hop := 0.0            ## it is in the air over a fence
+var gone := 0.0           ## how long it has lain
+var held := false         ## carried, or on a table
+var wait := 0.0           ## another of its kind comes after this long
+var off := false          ## taken away for good
+var laid_out := false     ## by the cudgel, with no blood on it
+var by_him := false       ## the last blow was his
+var arrows := []          ## what sticks in it
+var fig: Fig
+var rng := RandomNumberGenerator.new()
+# what the maker of it may say
+var once := false         ## no other comes after it
+var night := false        ## it hunts, and follows him from far off
+var cave := false
+var den := []             ## where another of its kind comes up again: [[x, z], ...]
+var leash := 60.0
+var pack: Array = []
+var see := -1.0
+var dm := 1.0             ## how hard it strikes against others of its kind
+var wk := 1.0             ## how long it waits against them
+var dummy := false        ## it only stands there
+var keep := false
+var look := {}            ## a man's clothes and head: what Fig.person takes
 
-func start(th: Things, h: Hero, at: Vector3) -> void:
-	things = th
+var x: float:
+	get: return p.x
+	set(q): p.x = q
+var y: float:
+	get: return p.y
+	set(q): p.y = q
+var z: float:
+	get: return p.z
+	set(q): p.z = q
+var alive: bool:
+	get: return hp > 0.0
+## A number: how far it wanders from where it lives. A place: where it lives.
+var home: Variant:
+	get: return roam
+	set(q):
+		if q is Vector3:
+			hx = q.x
+			hz = q.z
+		else: roam = q
+var act: Dictionary:
+	get: return one
+var _drawn := 0.0
+var _pit := 0.0
+var _rock := Vector2.ZERO    ## how a blow has set it rocking: forward, aside
+var _rock_v := Vector2.ZERO
+var _phase := 0.0
+var _idle := 0.0
+var _paces := 0.0
+var _flat := 0.0
+var _late := 0.0
+
+func _init(kind := "sword", at_x := 0.0, at_z := 0.0, o := {}) -> void:
+	k = kind
+	K = Beasts.KIND[kind]
+	name = kind
+	for q: String in o:
+		if q == "home": roam = o[q]
+		else: set(q, o[q])
+	rng.seed = int(at_x * 13.0 + at_z * 7.0) * 7919 + kind.hash()
+	him = Main.it.hero
+	put(at_x, at_z)
+
+## The old way of making one, as main.gd did: a swordsman at a place.
+func start(_things: Things, h: Hero, at: Vector3) -> void:
 	him = h
-	home = at
-	fig = FigOld.make("man")
-	add_child(fig)
-	for q in [["R", "ironSword"], ["arm", "roundShield_3"]]:
-		var m := things.held(q[1])
-		fig.grip[q[0]].add_child(m)
-	reset()
+	put(at.x, at.z)
 
 func reset() -> void:
-	p = Vector3(home.x, Land.height(home.x, home.z), home.z)
-	drawn = p.y
-	alive = true
-	hp = HP
+	put(hx, hz)
+	Beasts.dress(self)
+
+## Set at a place, whole and at peace.
+func put(at_x: float, at_z: float) -> void:
+	hx = at_x
+	hz = at_z
+	p = Vector3(at_x, Land.height(at_x, at_z), at_z)
+	yaw = rng.randf() * TAU
+	want = yaw
+	most = K.hp
+	hp = most
 	st = "graze"
-	t = 1.0
-	act = {}
-	open = 0.0
-	v = Vector3.ZERO
+	t = 1.0 + rng.randf() * 3.0
+	go = 0.0
+	v = 0.0
+	sv = 0.0
+	push = Vector3.ZERO
 	gone = 0.0
+	a = {}
+	up = 0.0
+	no_up = 0.0
+	side = 0.0
+	open = 0.0
+	bal = 0.0
+	grudge = 0.0
+	flash = 0.0
+	fire = 0.0
+	one = {}
+	laid_out = false
+	by_him = false
+	hooked = false
+	_drawn = p.y
+	_flat = 0.0
+	_rock = Vector2.ZERO
+	_rock_v = Vector2.ZERO
+	if not K.has("man"): size = 1.0 if K.has("boss") else rng.randf_range(0.94, 1.06)
 	visible = true
 
-func awake() -> bool:
-	return alive and st != "graze"
+var size := 1.0
 
-func stagger(s: float) -> void:
+func awake() -> bool:
+	return alive and st != "graze" and st != "leave"
+
+func calm() -> bool:
+	return st == "graze" or st == "leave"
+
+## The rest of its pack hear it.
+func wake() -> void:
+	for b: Foe in pack:
+		if b != self and b.alive and b.st == "graze":
+			b.st = "rouse"
+			b.t = 0.3 + b.rng.randf() * 0.6
+
+func stagger(s := 1.7) -> void:
 	st = "rest"
 	t = s
-	go = 0.0
-	act = {"n": "stagger", "t": 0.0, "d": minf(1.6, s)}
+	v = 0.0
+	a = {}
+	one = {"n": "hit", "t": 0.0, "d": minf(1.3, s * 0.8) if K.has("man") else 0.5, "far": s > 1.0}
 
-func hurt(dmg: float, from: Vector3, k := 1.0) -> String:
+## Its hide is alight: it runs from him, and it hurts for as long as it burns.
+func burn(secs: float) -> void:
+	fire = maxf(fire, secs)
+	if K.has("man") or K.has("boss"): return
+	st = "scared"
+	t = minf(2.6, secs)
+	a = {}
+
+func _burning(dt: float) -> void:
+	fire -= dt
+	if rng.randf() < dt * 26.0: Bits.burst("spark", p + Vector3(0, K.tall * 0.7, 0), 3, 0.5, 0.5, Vector3(0, 1.2, 0))
+	hp -= 4.0 * dt
+	if hp <= 0.0: _die(Vector3(sin(yaw), 0, cos(yaw)), 0.5)
+
+func flee(from: Vector3) -> void:
+	if st != "flee": Snd.say(k, 0.35, 1.15)
+	st = "flee"
+	t = 4.0 + rng.randf() * 2.0
+	want = atan2(p.x - from.x, p.z - from.z) + (rng.randf() - 0.5) * 0.5
+
+# ---------------------------------------------------------------- struck
+
+## Struck: `from` where the blow came from, hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
+## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Gives back "held", "broke", "hit" or "dead".
+func hurt(dmg: float, from: Vector3, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
-	var u := Vector3(p.x - from.x, 0, p.z - from.z).normalized()
-	var ang := absf(angle_difference(yaw, atan2(-u.x, -u.z)))
-	if up > 0.0 and ang <= 1.15 and st != "rest" and open <= 0.0:
-		if k < 1.5:
-			Snd.say("block")
-			gave = 0.36
-			v += u * 1.6
-			Bits.burst("chip", p - u * 0.5 + Vector3(0, 1.15, 0), 6)
-			return "held"
-		Snd.say("gbreak", 1.2)
-		up = 0.0
-		stagger(1.35)
-		dmg *= 0.6
+	if K.has("tame"):
+		flee(from)
+		return ""
+	by_him = o.has("him")
+	var u := Vector3(p.x - from.x, 0.0, p.z - from.z)
+	u = u.normalized() if u.length() > 0.01 else Vector3(sin(yaw), 0.0, cos(yaw))
+	var back := "hit"
+	if K.has("block") and o.has("sly"):
+		back = Foes.behind(self, from, hard)
+		if back == "held":
+			_on_shield(u, hard)
+			return back
+		if back == "broke":
+			Snd.say("gbreak", 1.2)
+			up = 0.0
+			no_up = Foes.WAYS.no_guard
+			stagger(1.35)
+			dmg *= 0.6
+			Bits.burst("chip", p - u * 0.5 + Vector3(0, 1.15, 0), 16, 0.3, 1.2, -u * 1.0)
+		else: back = "hit"
+	var unaware := calm()
+	if o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg
+	grudge = 12.0
 	flash = 0.09
-	v += u * 3.0 * k
-	Bits.burst("blood", p + Vector3(0, 1.17, 0), 9, 0.0, 1.0, u * 1.4)
+	sq = 1.0
+	blow = {"x": u.x, "z": u.z, "k": minf(1.8, hard)}
+	push += u * Fight.FEEL.throw * hard
+	# the blow rocks it over the way it goes
+	var q := atan2(u.x, u.z) - yaw
+	_rock_v += Vector2(cos(q) * 1.0, -sin(q) * 1.4) * hard
+	if fig and fig.has_method("struck"): fig.call("struck", u, hard)
+	Bits.burst("blood", p + Vector3(0, K.tall * 0.65, 0), int(7 + 6 * minf(2.0, hard)), 0.0, 0.8 + 0.25 * hard, u * (1.2 + 1.3 * hard))
 	if hp <= 0.0:
-		alive = false
-		st = "dead"
-		act = {"n": "death", "t": 0.0, "d": 99.0}
-		Snd.say("man", 1.2, 0.8)
+		_die(u, hard)
 		return "dead"
-	Snd.say("man", 0.8)
-	if st == "graze": st = "close"
-	if poise <= 0.0 or k >= 1.5:
-		if k >= 1.5 and act.get("n", "") != "stagger": act = {"n": "reel", "t": 0.0, "d": 0.62}
-		elif act.get("n", "") != "stagger": act = {"n": "jar", "t": 0.0, "d": 0.28}
-		if st == "wind" or st == "close" or st == "strike" and k >= 1.5:
-			st = "rest"
-			t = 0.75 if k >= 1.5 else 0.40
-		poise = 1.7
-	return "hit"
+	_voice(0.9)
+	if K.has("atk"): _answer(hard, unaware)
+	elif k == "deer":
+		flee(from)
+		one = {"n": "hit", "t": 0.0, "d": 0.22}
+	else: _answer_boar(hard)
+	return back
 
-func _mind(dt: float) -> Array:   # how fast, which way he means to face, how quickly he turns there
-	var dx := him.p.x - p.x
-	var dz := him.p.z - p.z
-	var aw := atan2(dx, dz)
-	var away := absf(angle_difference(yaw, aw))
-	side = 0.0
-	cd -= dt
-	up -= dt
-	poise -= dt
-	t -= dt
-	if st != "graze" and (him.down or Vector2(p.x - home.x, p.z - home.z).length() > 60.0):
-		st = "graze"
+func _voice(loud: float, rate := 1.0) -> void:
+	Snd.say(K.get("voice", k), loud, rate)
+
+## Stopped by its shield.
+func _on_shield(u: Vector3, hard: float) -> void:
+	Snd.say("block", 1.0, randf_range(0.94, 1.06))
+	gave = 0.30
+	push += u * 1.6
+	bal_up(14.0 * hard)
+	Bits.burst("chip", p - u * 0.55 + Vector3(0, 1.15, 0), 8, 0.1, 1.0, -u * 0.8)
+	Foes.riposte(self)
+
+## Stirred, and the rest with it. A blow heavy enough, or one that does not find it already drawing back, breaks what it was about to do.
+func _answer(hard: float, unaware: bool) -> void:
+	if unaware:
+		st = "close"
+		cd = 0.3
 		t = 1.0
-	match st:
-		"graze":
-			var ear := SEE if him.speed > 2.6 or not him.one.is_empty() else 9.0
-			if not him.down and d < ear and absf(him.p.y - p.y) < 4.0:
-				st = "rouse"
-				t = 0.65
-				Snd.say("tell", 1.1, 1.1)
-				Snd.say("man", 0.8, 0.8)
-			if t < 0.0:
-				amble = 0.0 if randf() < 0.55 else 1.29
-				t = 2.5 + randf() * 6.0
-				amble_to = atan2(home.x - p.x, home.z - p.z) if Vector2(p.x - home.x, p.z - home.z).length() > 6.0 else randf() * TAU
-			return [amble, amble_to if amble > 0.0 else yaw, 2.2]
-		"rouse":
-			if t < 0.0:
-				st = "close"
-				cd = randf() * 0.6
-			return [0.0, aw, 8.0]
-		"rest":
-			var w := aw if t < 0.3 else yaw
-			if t < 0.0:
-				st = "close"
-				cd = 0.4 + randf() * 0.8
-				way = 1.0 if randf() < 0.5 else -1.0
-			return [0.0, w, 5.0]
-		"wind":
-			var turn := (12.0 if a == 1 else 9.0) if t > 0.16 else 0.0
-			if t < 0.0:
-				st = "strike"
-				t = ATK[a].dur
-				did = false
-				Snd.say("swish", 1.0, 1.1)
-			return [0.0, aw, turn]
-		"strike":
-			var A: Dictionary = ATK[a]
-			var u: float = 1.0 - t / A.dur
-			var reach: float = A.reach + R + 0.3
-			var g: float = A.go * (0.15 if d < reach * 0.55 else 1.0) if u < A.hit + 0.1 else A.go * 0.1
-			if not did and u >= A.hit:
-				var hits := d < reach and away < 0.95 and absf(him.p.y - p.y) < 2.6
-				if hits or u > A.hit + 0.16:
-					did = true
-					if hits:
-						var q := him.struck(DMG, self)
-						if q == "parry":
-							open = 1.9
-							stagger(1.75)
-							return [0.0, yaw, 0.0]
-						if q == "block":
-							rest_more = 0.35
-							v -= Vector3(sin(yaw), 0, cos(yaw)) * 1.6
-			if t < 0.0:
-				if a == 0 and d < 4.2 and not him.down:
-					a = 1
-					st = "wind"
-					wt = ATK[1].wind
-					t = wt
-				else:
-					st = "rest"
-					t = A.rest + rest_more
-					rest_more = 0.0
-			return [g, yaw, 0.0]
-	if st == "dead": return [0.0, yaw, 0.0]
-	# he comes to the ring's edge, goes round it, and in when it is his turn
-	if cd < 0.0 and d - R < ATK[0].from and away < 0.6 and absf(him.p.y - p.y) < 2.6:
-		a = 0
-		st = "wind"
-		wt = ATK[0].wind * randf_range(0.92, 1.08)
-		t = wt
-		Snd.say("tell", 1.2, 1.3)
-		return [0.0, aw, 9.0]
-	var g := 0.0
-	if d > RING + 6.0: g = RUN
-	elif cd < 0.0: g = TROT * 1.25 if d > 2.2 else TROT * 0.6
-	elif d > RING + 0.7: g = TROT
-	elif d < RING - 0.9: g = -TROT * 0.6
-	else:
-		side = way * TROT * 0.5
-		if randf() < dt * 0.35: way = -way
-	if him.one.has("blow") and not is_same(him.one, saw) and d < 3.4:
-		saw = him.one
-		if randf() < 0.65: up = 0.55
-	return [g, aw, 8.0]
+	wake()
+	if st == "rest" and open > 0.0 and hard < 1.5:   # it reels from a parry: let it reel
+		return
+	var mid := st == "wind" or st == "strike"
+	# a man struck a moment ago stands the next light blow and answers it: nobody is held helpless by quick cuts
+	if K.has("man") and not mid and hard < 1.5 and pz > 0.0:
+		cd = 0.0
+		Foes.turns.last = -9.0
+		one = {"n": "hit", "t": 0.0, "d": 0.16}
+		return
+	if not mid: pz = Foes.WAYS.poise
+	var boss: bool = K.has("boss")
+	if hard >= 1.5 and not boss or not mid and not boss or hard >= 2.2:
+		if st != "rest" or hard >= 1.5: one = {"n": "hit", "t": 0.0, "d": 0.62 if K.has("man") and hard >= 1.5 else 0.28, "far": hard >= 1.5}
+		if not mid or not K.has("firm"):
+			a = {}
+			if st != "rest":
+				st = "rest"
+				t = 0.75 if hard >= 1.5 else 0.34
+
+func _answer_boar(hard: float) -> void:
+	if calm() or st == "rest":
+		st = "turn"
+		t = 0.5
+	if st == "charge" or (st == "warn" or st == "gore") and hard < 1.5: return
+	one = {"n": "hit", "t": 0.0, "d": 0.28}
+	if hard >= 1.5:
+		st = "rest"
+		t = 0.9
+
+## How far a blow or a parry puts it out of balance; quite out, it stands open. Gives true the moment it breaks.
+func bal_up(n: float) -> bool:
+	if K.has("tame") or not alive: return false
+	bal += n * (0.45 if K.has("boss") else 1.0)
+	bal_t = 0.0
+	if bal < 100.0 or open > 0.0: return false
+	bal = 0.0
+	open = 2.0
+	up = 0.0
+	no_up = 2.0
+	stagger(1.6 if not K.has("boss") else 1.2)
+	Snd.say("gbreak", 1.0, 0.9)
+	return true
+
+func _die(u: Vector3, hard: float) -> void:
+	hp = 0.0
+	st = "dead"
+	t = 0.0
+	a = {}
+	push += Vector3(sin(yaw), 0, cos(yaw)) * v * 0.8 + u * 1.2 * hard
+	one = {"n": "death", "t": 0.0, "d": 1.05 if K.has("man") else 0.75}
+	_voice(1.2 if K.has("man") else 1.1, 0.8 if K.has("man") else 0.85)
+	if fig: fig.die(Vector3(p.x - u.x, p.y, p.z - u.z), hard)
+	Fight.killed(self)
+
+## Laid out by the cudgel.
+func lay(from: Vector3) -> void:
+	var u := Vector3(p.x - from.x, 0.0, p.z - from.z).normalized()
+	laid_out = true
+	by_him = true
+	blow = {"x": u.x, "z": u.z, "k": 0.5}
+	push = u * 2.0
+	hp = 0.0
+	st = "dead"
+	t = 0.0
+	a = {}
+	one = {"n": "death", "t": 0.0, "d": 0.75}
+	Bits.burst("dust", p + Vector3(0, 0.3, 0), 6)
+	if fig: fig.die(from, 0.5)
+	Fight.killed(self)
+
+# ---------------------------------------------------------------- one frame
+
+var _dt := 0.0
 
 func tick(dt: float) -> void:
+	_dt = dt
+	him = Main.it.hero
 	d = Vector2(him.p.x - p.x, him.p.z - p.z).length()
+	t -= dt
 	open -= dt
 	gave -= dt
 	flash -= dt
-	fig.mat.set_shader_parameter("flash", 0.24 if flash > 0.0 else 0.0)
-	if not alive:
-		gone += dt
-		if gone > 22.0 and d > 18.0 or gone > 60.0:   # another comes to his place, so that it can be tried again
-			reset()
+	grudge -= dt
+	bal_t += dt
+	if bal_t > 1.5: bal = maxf(0.0, bal - 12.0 * dt)
+	if glint > 0.0:
+		glint -= dt
+		if glint <= 0.0 and st == "wind": Edge.glint(tip(), a.has("heavy"))
+	if st == "dead":
+		if held:
+			push = Vector3.ZERO
+			_show(dt)
 			return
-	var m := _mind(dt)
-	go = Hero.toward(go, m[0], 24.0 if st == "strike" else 7.0 if m[0] > go else 9.0, dt)
-	sv = Hero.toward(sv, side, 6.0, dt)
-	if m[2] > 0.0: yaw += angle_difference(yaw, m[1]) * (1.0 - exp(-m[2] * dt))
+		gone += dt
+		if gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
+			Beasts.bury(self)
+			return
+	else:
+		if fire > 0.0: _burning(dt)
+		var m: Array = Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
+		if off:
+			Beasts.gone(self)
+			return
+		var pace := 9.0
+		if st == "strike": pace = 24.0
+		elif m[0] > v: pace = 14.0 if st == "charge" else 26.0 if st == "gore" else 7.0 if K.has("atk") else 5.0
+		v = Hero.toward(v, m[0], pace, dt)
+		sv = Hero.toward(sv, side, 6.0, dt)
+		if m[2] > 0.0: yaw += angle_difference(yaw, m[1]) * (1.0 - exp(-m[2] * dt))
+	_go(dt)
+	_show(dt)
+
+## Where it strikes with: the end of what a man holds, a beast's head.
+func tip() -> Vector3:
+	if fig == null: return p + Vector3(0, 1.4, 0)
+	if K.has("man"):
+		var g: Node3D = fig.grip.get("R")
+		return g.global_transform * Vector3(0, 0.62, 0) if g else fig.bone("LeftHand").origin
+	return fig.bone("head").origin
+
+const HOP := 0.55
+
+func _go(dt: float) -> void:
 	var f := Vector3(sin(yaw), 0, cos(yaw))
-	var x := f * go + Vector3(cos(yaw), 0, -sin(yaw)) * sv if alive else Vector3.ZERO
-	x += v
-	v *= exp(-(6.0 if alive else 4.2) * dt)
-	var n := p + x * dt
-	for q in Things.near(n.x, n.z):
-		var e := Vector2(n.x - q[0], n.z - q[1])
-		if e.length() < q[2] + 0.45 and p.y < q[3] - 0.3:
-			e = e.normalized() * (q[2] + 0.46)
-			n.x = q[0] + e.x
-			n.z = q[1] + e.y
-			way = -way if side != 0.0 and randf() < 0.1 else way
-	if Land.height(n.x, n.z) > -0.8:
+	var s := push
+	if alive: s += f * v + Vector3(f.z, 0, -f.x) * sv
+	push *= exp(-(6.0 if alive else 4.2) * dt)
+	if push.length_squared() < 0.0004: push = Vector3.ZERO
+	# a wolf after him, or a deer in flight, goes over a fence as he does
+	var leaps: bool = alive and (hop > 0.0 or v > (3.4 if k == "deer" else 2.0) and not calm() and (k == "deer" or k == "wolf"))
+	hop = maxf(0.0, hop - dt)
+	if absf(s.x) + absf(s.z) > 0.02:
+		var n := p + s * dt
+		var hit: Variant = null
+		for q: Array in Things.near(n.x, n.z):
+			var e := Vector2(n.x - q[0], n.z - q[1])
+			var l := e.length()
+			if l > q[2] + 0.45 or p.y > q[3] - 0.3 or p.y + K.tall < q[4]: continue
+			e = e / l if l > 0.001 else Vector2(1, 0)
+			n.x = q[0] + e.x * (q[2] + 0.46)
+			n.z = q[1] + e.y * (q[2] + 0.46)
+			if v > 5.0: hit = q
+			elif side != 0.0 and rng.randf() < 0.1: way0 = -way0
+		for q: Array in Beasts.walls_near(n.x, n.z):
+			if p.y > q[5] - 0.2 or p.y + K.tall < q[6]: continue
+			var c := Geometry2D.get_closest_point_to_segment(Vector2(n.x, n.z), Vector2(q[0], q[1]), Vector2(q[2], q[3]))
+			var e := Vector2(n.x, n.z) - c
+			var l := e.length()
+			if leaps and l < 1.5 and q[5] - Land.height(c.x, c.y) < 1.25:
+				if hop <= 0.0 and (c.x - p.x) * s.x + (c.y - p.z) * s.z > 0.0: hop = HOP
+				continue
+			if l < 0.5:
+				e = e / l if l > 0.001 else Vector2(1, 0)
+				n.x = c.x + e.x * 0.5
+				n.z = c.y + e.y * 0.5
+				if v > 5.0: hit = q
+		n = Beasts.keep_off(self, n)
+		if hit != null and alive: _ran_into(hit, n, dt)
 		p.x = n.x
 		p.z = n.z
 	p.y = Land.height(p.x, p.z)
-	# the two of them do not stand in one place
-	if alive and not him.down and him.dash.is_empty():
-		var e := Vector2(him.p.x - p.x, him.p.z - p.z)
-		var gap := R + 0.30 + 0.10 - e.length()
-		if gap > 0.0 and absf(him.p.y - p.y) < 1.4:
-			e = e.normalized() if e.length() > 0.001 else Vector2(1, 0)
-			p.x -= e.x * gap * 0.5
-			p.z -= e.y * gap * 0.5
-			him.p.x += e.x * gap * 0.5
-			him.p.z += e.y * gap * 0.5
-	var q := absf(go) + absf(sv)
-	paces += q * dt
-	if paces > 1.2:
-		paces = 0.0
-		Bits.it.step(p.x, p.z, yaw, 1.0, q)
-	_show(dt)
+	_apart()
+	var q := absf(v) + absf(sv)
+	if alive and q > 0.3 and d < 40.0:
+		_paces += q * dt
+		if _paces > 1.2:
+			_paces = 0.0
+			Bits.it.step(p.x, p.z, yaw, 1.0, q)
+
+## Running, it meets a tree or a wall.
+func _ran_into(what: Array, n: Vector3, dt: float) -> void:
+	if st == "charge":
+		var moved := Vector2(n.x - p.x, n.z - p.z).length() / (v * dt + 1e-6)
+		if moved > 0.55: return
+		stagger(2.0)
+		open = 1.8
+		Gather.bump(what, self)
+		push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
+		_rock_v.x += 2.2
+		Snd.say("thud", 1.0)
+		Bits.burst("chip", Vector3(n.x, p.y + 0.5, n.z), 8)
+	elif st == "flee": want = yaw + (0.9 if rng.randf() < 0.5 else -0.9)
+
+## He and a beast do not stand in one another.
+func _apart() -> void:
+	if not alive or d > 1.8 or st == "charge" or him.down or not him.dash.is_empty(): return
+	var fixed: Variant = him.get("fixed")
+	if fixed: return
+	var e := Vector2(him.p.x - p.x, him.p.z - p.z)
+	var gap: float = K.r + 0.40 - e.length()
+	if gap <= 0.0 or absf(him.p.y - p.y) > 1.4: return
+	e = e.normalized() if e.length() > 0.001 else Vector2(1, 0)
+	var mine := 0.25 if K.has("boss") else 0.6
+	p.x -= e.x * gap * mine
+	p.z -= e.y * gap * mine
+	him.p.x += e.x * gap * (1.0 - mine)
+	him.p.z += e.y * gap * (1.0 - mine)
+
+# ---------------------------------------------------------------- how it is seen
 
 func _show(dt: float) -> void:
-	drawn = Hero.toward(drawn, p.y, 20.0, dt)
-	position = Vector3(p.x, drawn, p.z)
-	rotation.y = yaw
-	idle_t += dt
-	var legs := []
-	var body: Variant = null
-	var quick := 0.14
-	if absf(go) > 0.25 or absf(sv) > 0.25:
-		var n := ("run" if go > 4.2 else "trot" if go > 1.9 or awake() else "stroll") if absf(go) >= absf(sv) and go > 0.0 else "back" if absf(go) >= absf(sv) else "left" if sv > 0.0 else "right"
-		var c: Dictionary = fig.clips[n]
-		fig.phase = fposmod(fig.phase + dt * maxf(absf(go), absf(sv)) / c.speed / c.cyc, 1.0)
-		legs = [n, fig.phase]
-	var over: Variant = null
-	if not act.is_empty():
-		act.t += dt
-		over = [act.n, act.t]
-		quick = 0.05
-		if act.t > act.d: act = {}
-	elif gave > 0.0:
-		over = ["held", 0.36 - gave]
-		quick = 0.04
-	elif st == "wind":
-		over = [ATK[a].n + "_wind", (1.0 - t / wt) * fig.span(ATK[a].n + "_wind")]
-		quick = 0.10
-	elif st == "strike":
-		over = [ATK[a].n, ATK[a].dur - t]
-		quick = 0.04
-	elif st == "rest":
-		over = ["spent", minf(idle_t, 9.0)] if t > 0.33 else ["regain", 0.33 - t]
-		if t > 0.33: over[1] = clampf(0.85 - t, 0.0, 0.85)
-	elif up > 0.0: over = ["wall", idle_t]
-	if over != null:
-		if legs.is_empty() or not act.is_empty() or st == "strike": legs = over
-		else: body = over
-	elif legs.is_empty(): legs = ["ready" if awake() else "idle", idle_t]
-	fig.show_pose(dt, legs, body, quick)
-	fig.plant(dt, Land.height, 1.0 if alive else 0.0)
-	if not alive:   # he comes to lie as the ground slopes
-		var n := Land.normal(p.x, p.z)
-		var k := smoothstep(0.3, 1.0, act.get("t", 1.0))
-		basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), k)) * Basis(Vector3.UP, yaw)
-	fig.done(dt)
+	_drawn = Hero.toward(_drawn, p.y, 16.0, dt)
+	if held: return
+	var far := 110.0 if K.has("tame") else 170.0
+	visible = d < far
+	if not visible or fig == null: return
+	var n := Land.normal(p.x, p.z)
+	if alive: _pit = Hero.toward(_pit, asin(clampf(n.x * sin(yaw) + n.z * cos(yaw), -0.5, 0.5)) if not K.has("man") else 0.0, 6.0, dt)
+	# struck, it rocks and comes to rest
+	var h := minf(dt, 0.02)
+	_rock_v += (-_rock * 210.0 - _rock_v * 13.0) * h
+	_rock += _rock_v * h
+	position = Vector3(p.x, _drawn + (sin(PI * hop / HOP) * 1.05 if hop > 0.0 else 0.0), p.z)
+	if alive or K.has("man") and not fig.fall: basis = Basis.from_euler(Vector3(_pit + _rock.x * (0.6 if K.has("man") else 1.0), yaw, _rock.y * (0.6 if K.has("man") else 1.0)))
+	if not alive and fig.fall == null:   # it comes to lie as the ground slopes
+		_flat = minf(1.0, _flat + dt * 1.6)
+		basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), smoothstep(0.3, 1.0, _flat))) * Basis(Vector3.UP, yaw)
+	# held in a blow's grip an instant it shivers along the way it was struck: the body, never the picture
+	if Fight.pause > 0.0 and flash > 0.0 and blow: position += Vector3(blow.x, 0, blow.z) * Fight.FEEL.shiver * (1.0 if Engine.get_process_frames() % 4 < 2 else -1.0)
+	if sq > 0.0:
+		sq = sq * exp(-13.0 * dt) if sq > 0.01 else 0.0
+		scale = Vector3(1.0 + 0.07 * sq, 1.0 - 0.11 * sq, 1.0 + 0.07 * sq) * size
+	else: scale = Vector3.ONE * size
+	fig.flash(Fight.FEEL.blink if flash > 0.0 else 0.0)
+	if not alive and push.length() > 1.2 and rng.randf() < dt * 22.0: Bits.burst("dust", p + Vector3(0, 0.08, 0), 2)
+	if K.has("man"): _show_man(dt)
+	else: _show_beast(dt)
+
+## A movement of the whole body put at a place in it.
+func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void:
+	layer.mix(n, 0.0, dt, quick)
+	var x2 := layer.act(n)
+	if x2: x2.set_part(clampf(u, 0.0, 0.999))
+
+## Where in its cut a blow stands: slowly back, fast through, and out of it.
+func _cut(C: Dictionary, A: Dictionary) -> float:
+	var low: float = C.a + (C.at - C.a) * 0.45
+	if st == "wind": return C.a + (low - C.a) * minf(1.0, 1.0 - t / wt)
+	var u: float = minf(1.0, 1.0 - t / A.dur)
+	if u < A.hit: return low + (C.at - low) * pow(u / A.hit, 1.5)
+	return C.at + (C.b - C.at) * (1.0 - pow(1.0 - (u - A.hit) / (1.0 - A.hit), 1.8))
+
+func _show_man(dt: float) -> void:
+	_idle += dt
+	var legs := fig.low
+	var body := fig.up if fig.up else fig.low
+	var going := absf(v) + absf(sv)
+	var gait := "idle"
+	if going > 0.25 and alive:
+		gait = "run" if v > K.trot * 1.15 else "jog" if going > 2.0 else "walk"
+		var pace: float = K.pace[1] if gait == "run" else K.pace[2] if gait == "jog" else K.pace[0]
+		var c: Fig.Clip = fig.S.clips[gait]
+		_phase = fposmod(_phase + dt * (going if v > -0.1 else -going) / pace / c.t, 1.0)
+		_at(legs, gait, _phase, dt, 9.0)
+	elif alive: legs.mix("idle", 1.0, dt, 9.0)
+	if one:
+		one.t += dt
+		if one.n == "death":
+			_at(legs, "death", one.t / one.d, dt, 16.0)
+			if body != legs: _at(body, "death", one.t / one.d, dt, 16.0)
+		else:
+			_at(body, one.n, one.t / one.d * (0.9 if one.has("far") else 0.45), dt, 24.0)
+			if going < 0.3: _at(legs, one.n, one.t / one.d * (0.9 if one.has("far") else 0.45), dt, 24.0)
+			if one.t >= one.d: one = {}
+	elif a and (st == "wind" or st == "strike"):
+		var q := _cut(a.clip, a)
+		_at(body, a.clip.c, q, dt, 13.0 if st == "wind" else 30.0)
+		if going < 0.3: _at(legs, a.clip.c, q, dt, 13.0 if st == "wind" else 30.0)
+	elif (up > 0.0 or gave > 0.0) and fig.has_clip("block"): _at(body, "block", 0.5 if gave <= 0.0 else 0.35 + 0.5 * (0.30 - gave), dt, 22.0)
+	elif gait == "idle": body.mix("idle", 1.0, dt, 9.0)
+	else: _at(body, gait, _phase, dt, 9.0)
+	legs.advance(dt)
+	if body != legs: body.advance(dt)
+	_pose()
+
+func _show_beast(dt: float) -> void:
+	var L := fig.low
+	var S := Vector2(v, sv).length()
+	if one:
+		one.t += dt
+		_at(L, one.n, one.t / one.d, dt, 20.0)
+		if one.t >= one.d and one.n != "death": one = {}
+	elif a and (st == "wind" or st == "strike"): _show_blow(L, dt)
+	elif st == "warn" or st == "gore" and t > 0.0: _at(L, "windup", 1.0 - t / wt, dt, 12.0)
+	else:
+		var n := "idle"
+		if S > (K.pace[1] * 0.45 if K.has("tame") else K.trot * 1.15 if K.has("trot") else 3.2): n = "run"
+		elif S > 2.0 and fig.has_clip("trot"): n = "trot"
+		elif S > 0.12: n = "walk"
+		if n == "idle":
+			if K.has("tame") and st == "graze": n = "peck" if fig.has_clip("peck") else "graze"
+			elif k == "deer" and st == "graze" and fig.has_clip("graze"): n = "graze"
+			L.mix(n, 0.9, dt, 8.0)
+		else: _gait(L, n, -S if v < -0.1 else S, dt)
+	L.advance(dt)
+	_pose()
+
+## Its steps share one clock, so that it changes pace on the same foot, and keep up with the ground.
+func _gait(L: Fig.Layer, n: String, speed: float, dt: float) -> void:
+	var pace: float = {"walk": K.pace[0], "run": K.pace[1], "trot": K.pace[2] if K.pace.size() > 2 else K.pace[0] * 2.4}[n]
+	_phase = fposmod(_phase + dt * clampf(speed / pace / size, -2.4, 2.4) / fig.S.clips[n].t, 1.0)
+	_at(L, n, _phase, dt, 9.0)
+
+func _show_blow(L: Fig.Layer, dt: float) -> void:
+	var wind := st == "wind"
+	var u: float = minf(1.0, 1.0 - t / wt) if wind else minf(1.0, 1.0 - t / a.dur)
+	# a long rush is run, not slid; the paw comes at the end of it
+	var run: float = a.hit * a.get("gal", 0.0)
+	if not wind and u < run:
+		_gait(L, "run", v, dt)
+		return
+	if wind:
+		var n: String = a.w if fig.has_clip(a.w) else "windup"
+		_at(L, n, u, dt, 12.0)
+	else:
+		var m: float = a.at
+		_at(L, a.n if fig.has_clip(a.n) else "attack", m * (u - run) / (a.hit - run) if u < a.hit else m + (1.0 - m) * (u - a.hit) / (1.0 - a.hit), dt, 26.0)
+
+func _pose() -> void:
+	if fig.fall:
+		fig.fall.tick(_dt)
+		return
+	if not fig.seen(): return
+	fig.sample()
+	fig.write()

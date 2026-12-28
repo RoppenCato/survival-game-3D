@@ -85,10 +85,14 @@ func _ready() -> void:
 	trees.him = hero
 	view.cam = cam
 	view.yaw = hero.yaw
-	var man := Foe.new()
-	add_child(man)
-	man.start(things, hero, _clearing())
-	foes.append(man)
+	Beasts.start()
+	foes = Beasts.list
+	Fight.start()
+	if args.has("arena"): Arena.from_args(args)
+	else:
+		var c := _clearing()
+		Beasts.make("sword", c.x, c.z)
+		Beasts.settle()
 	hero.foes = foes
 	trees.foes = foes
 	hud.him = hero
@@ -137,9 +141,7 @@ func begin(on: bool) -> void:
 	hud.paused = not on
 	if on: hud.first = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
-	if not on:
-		hero.lmb = false
-		hero.rmb = false
+	if not on: Fight.let_go()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and not hud.first and not args.has("play"): begin(false)
@@ -152,8 +154,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.pressed and e.button_index == MOUSE_BUTTON_LEFT: begin(true)
 			return
 		match e.button_index:
-			MOUSE_BUTTON_LEFT: hero.press(e.pressed)
-			MOUSE_BUTTON_RIGHT: hero.guard(e.pressed)
+			MOUSE_BUTTON_LEFT: Fight.press(e.pressed)
+			MOUSE_BUTTON_RIGHT: Fight.guard(e.pressed)
 			MOUSE_BUTTON_WHEEL_UP: view.want = clampf(view.want * 0.88, 1.2, 17.0)
 			MOUSE_BUTTON_WHEEL_DOWN: view.want = clampf(view.want * 1.13, 1.2, 17.0)
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -165,12 +167,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_M:
 				snd.loud = 0.0 if snd.loud > 0.0 else 0.8
 			KEY_SPACE: hero.want_jump = 0.12
-			KEY_Q: hero.dodge()
+			KEY_Q: Fight.dash()
 			KEY_X: hero.walk_on = not hero.walk_on
 			KEY_R: hero.rise()
-			KEY_1: hero.take("sword")
-			KEY_2: hero.take("axe")
-			KEY_3: hero.take("fist")
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6: Arena.pick(e.physical_keycode - KEY_1)
+			KEY_ENTER: Arena.again()
 
 func _process(dt: float) -> void:
 	if not by_hand: step(minf(dt, 0.05))
@@ -178,25 +179,16 @@ func _process(dt: float) -> void:
 func step(real: float) -> void:
 	sky.tick(real)
 	Sea.time = sky.time
-	var dt := real
-	if hero.pause > 0.0:   # a blow that lands holds the breath an instant
-		hero.pause -= real
-		dt *= 0.03
+	var dt := Fight.flow(real)
 	if hud.paused and hud.first: dt = real
+	Fight.tick(dt, real)
 	hero.tick(dt)
-	for f in foes: f.tick(dt)
+	Fight.after(dt, real)
+	Beasts.tick(dt)
+	Arena.tick(dt)
 	trees.tick(dt)
 	bits.tick(dt, hero.p)
 	Brush.tick(dt, hero.p)
-	var m: MeshInstance3D = hero.held.get("R")
-	var o: Variant = null
-	var far := 0.0
-	if m:
-		far = m.mesh.get_aabb().end.y
-		var T: float = hero.one.dur * hero.one.hit if hero.one.has("blow") else 0.0
-		if hero.one.has("blow") and hero.one.name != "chop" and hero.one.t > T - 0.085 and hero.one.t < T + 0.10: o = hero.one
-	hero.fig.sk.force_update_transform()
-	edge.tick(dt, real, o, hero.fig.grip.R, far * 0.42, far * 1.02)
 	var foe: Foe = null
 	for f in foes:
 		if f.awake() and f.d < 12.0: foe = f
