@@ -498,7 +498,7 @@ func _point(kind: String, k: int, far: float) -> String:
 func _crash() -> void:
 	he(["woodSword"], "rags")
 	print("| Between them | beside the middle | what came of it | open for | he lost |")
-	for kind: String in ["tree", "stone"]:
+	for kind: String in ["tree", "stone", "post"]:
 		var g: Variant = _standing(kind)
 		if g == null:
 			print("!! no %s to run into" % kind)
@@ -507,6 +507,11 @@ func _crash() -> void:
 
 ## One with open ground on both sides, and nothing else near.
 func _standing(kind: String) -> Variant:
+	if kind == "post":      # one like a house's own, set up in the ring: such a one has no name
+		var at := main.hero.p
+		var q := [at.x, at.z, 0.2, at.y + 1.6, -99.0]
+		Things.solid(q)
+		return q
 	for q: Array in Things.solids:
 		var at := Vector2(q[0], q[1])
 		if q[3] - q[4] < 0.9 or Land.coast(q[0], q[1]) < 12.0 or q[2] < 0.12 or q[2] > 1.4 or at.distance_to(Beasts.YARD_AT) < 38.0: continue
