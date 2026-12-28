@@ -297,6 +297,9 @@ static func fighter(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> voi
 	# as he goes his hands go with his steps
 	if calm or fast and not wind and not hit and not struck and b.up <= 0.0: m._carry(w, shield, calm and not fast, moving)
 	if w == "bow" and not (wind and A.get("shot")): m._pull = 0.0
+	# struck, he gives a little and springs back
+	var sq: float = b.get("sq") if b.get("sq") else 0.0
+	m.f.scale = Vector3(1.0 + 0.07 * sq, 1.0 - 0.11 * sq, 1.0 + 0.07 * sq) * m.f.size
 	m.tick(dt)
 	if w == "bow": m._show_string(b.d < 60.0)
 

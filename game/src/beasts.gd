@@ -53,9 +53,7 @@ static func dress(b: Foe) -> void:
 		if is_instance_valid(m): m.queue_free()
 	b.arrows = []
 	if not b.K.has("man"): b.fig = Fig.beast(b.k)
-	else:
-		b.fig = Fig.person(b.look if b.look else clothes(b.k, b.rng.randi()))
-		b.fig.split()
+	else: b.fig = Fig.person(b.look if b.look else clothes(b.k, b.rng.randi()))
 	b.add_child(b.fig)
 
 const HEADS := ["head_m1", "head_m3", "head_m4", "head_m2"]

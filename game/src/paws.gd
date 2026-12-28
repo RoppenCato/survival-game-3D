@@ -35,8 +35,11 @@ class Leg:
 	var high := 0.0
 	var lift := 0.0
 
+static var stage := Callable()      ## the ground of the tests, instead of the land
+
 var f: Fig
-var s := 1.0
+var s := 1.0                        ## how large it is
+var firm := 1.0                     ## how little a blow moves it: 1 a common beast, less a great one
 var par: PackedInt32Array
 var G: Array[Quaternion] = []
 var P := PackedVector3Array()
@@ -104,7 +107,7 @@ static func of(fig: Fig) -> Paws:
 func _init(fig: Fig) -> void:
 	f = fig
 	f.paws = self
-	s = f.size
+	s = absf(f.global_basis.determinant()) ** (1.0 / 3.0)
 	var S := f.S
 	par = S.par
 	G.resize(S.own)
@@ -430,6 +433,7 @@ static func beast(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
 		m.loose()
 		return
 	var K: Dictionary = b.K
+	m.firm = 0.6 if K.has("boss") else 1.0
 	var st: String = b.st
 	var A: Dictionary = b.a
 	var wolf: bool = b.k == "wolf"
@@ -440,7 +444,7 @@ static func beast(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
 	m.pos = Vector3(b.p.x, b.position.y, b.p.z)
 	m.yaw = b.yaw
 	m.v = b.v
-	m.floor_at = floor_
+	m.floor_at = floor_ if floor_.is_valid() else stage
 	m.shoved = Vector2(b.push.x, b.push.z).length() > 0.6
 	m.free = not b.alive
 	if K.get("foe") and not b.calm():

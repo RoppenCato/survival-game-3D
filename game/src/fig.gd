@@ -142,7 +142,7 @@ var low: Layer                        ## his legs' movements, or all of him
 var up: Layer                         ## his body's, when it goes by movements of its own (`split`)
 var body: Body                        ## what is laid over the movements of a person near the eye
 var man: Man                          ## the person this is, when it is not the hero (src/man.gd)
-var paws: RefCounted                  ## and of a beast: Paws
+var paws: Paws                        ## and of a beast (src/paws.gd)
 var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
 var fall: RefCounted                  ## Fall, once it has fallen
 var now := ""
@@ -191,6 +191,11 @@ func flash(much: float) -> void:
 
 func pale(dt: float) -> void:
 	if _flash > 0.0: flash(maxf(0.0, _flash - dt * 1.5))
+
+## A blow goes through him: u the way it was struck, hard 1 for a common one.
+func struck(u: Vector3, hard: float) -> void:
+	if man: man.body.knock(u.x, u.z, minf(2.0, 0.5 + 0.9 * hard))
+	elif paws: paws.knock(u.x, u.z, minf(1.8, 0.5 + 0.7 * hard) * paws.firm)
 
 # ---------------------------------------------------------------- his movements
 
