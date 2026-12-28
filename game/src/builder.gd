@@ -362,6 +362,11 @@ static func take_away(p: Build.Piece = null) -> void:
 	for q in c:
 		if not Play.room(q): return
 	var his := p.slot >= 0
+	if p.k == "chest":      # what lay in it lies there now
+		var id := Play.chest_id(p.d)
+		for s in Play.S.chest.get(id, []):
+			if s: Lying.add(s.it, int(s.n), p.at)
+		Play.S.chest.erase(id)
 	Build.take(p)
 	if his: Play.whole()
 	for q in c: Play.give(q, c[q])

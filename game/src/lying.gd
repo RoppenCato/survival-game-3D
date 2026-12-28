@@ -87,6 +87,12 @@ static func tick(_dt: float) -> void:
 			s = null
 		if near and s == null: _shown[k] = {"m": _show(q), "n": q.its.size()}
 
+## What a swimmer can reach: the nearest heap that floats by him, or null.
+static func afloat(p: Vector3) -> Variant:
+	var o := []
+	what(func(label: String, x: float, y: float, z: float, _d: float, go: Callable): o.append({"label": label, "x": x, "y": y, "z": z, "go": go}), p)
+	return o[0] if o else null
+
 static func what(add_: Callable, p: Vector3) -> void:
 	for q in Play.S.get("lying", []):
 		if Vector2(q.x - p.x, q.z - p.z).length() > 1.7 or absf(q.y - p.y) > 1.6: continue

@@ -1121,6 +1121,7 @@ static func tick(dt: float, real: float) -> void:
 		var q := _next_cut
 		_next_cut = []
 		_one_cut(q[0], q[1])
+	elif _cutting and h.one.is_empty(): _cutting = false     # struck in the middle of it: the beast lies there still
 	_watch(h, k, dt)
 	_hold_ready(h, I, k, dt)
 	_fly(dt)

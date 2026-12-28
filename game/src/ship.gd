@@ -131,11 +131,10 @@ static func _build() -> void:
 	if stage() == 2 and not Play.S.held.has("l_sail"):
 		UI.note("Old Aslak knows how a sail is set")
 		return
-	Play.pay(q.c)
 	var h = Main.it.hero
 	var across: float = (h.p.x - p.x) * cos(p.a) - (h.p.z - p.z) * sin(p.a)
 	Play.work("mallet")
-	it._job = {"p": p, "side": -1.0 if across < 0.0 else 1.0, "n": 0, "t": 0.0}
+	it._job = {"p": p, "side": -1.0 if across < 0.0 else 1.0, "n": 0, "t": 0.0, "c": q.c}
 
 ## Seven knocks of the mallet, here and there along her, and the stage stands.
 func _work(dt: float) -> void:
@@ -145,8 +144,11 @@ func _work(dt: float) -> void:
 	var p: Dictionary = _job.p
 	var h = Main.it.hero
 	if _job.n >= KNOCKS:
+		var c: Dictionary = _job.c
 		_job = {}
 		Play.work(null)
+		if not Play.can(c): return
+		Play.pay(c)       # paid when it stands: who leaves in the middle of the knocking has lost nothing
 		_done(p)
 		return
 	_job.n += 1
