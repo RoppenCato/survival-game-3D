@@ -6,11 +6,14 @@ extends UiPanel
 const W := 1176.0
 const H := 768.0
 const PAGE := Vector2(536, 684)       ## of a leaf
-const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"]]
-const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures"}
+const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"], ["runes", "Runes"]]
+const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "runes": "runes"}
+const BODY := {"hand": "Hand", "foot": "Foot", "eye": "Eye", "heart": "Heart"}
+const THUMB := Vector2(92, 96)
+const DOWN := 106.0
 
 var _tab := "quests"
-var _on := {"quests": "", "people": "", "places": "", "beasts": ""}
+var _on := {"quests": "", "people": "", "places": "", "beasts": "", "runes": ""}
 var _done_open := false
 var _thumbs: Array[Button] = []
 var _list: VBoxContainer
@@ -52,6 +55,8 @@ func enter(_id: Variant) -> void:
 	_lay_out()
 	_turning = 0.0
 	if _id is String and _on.has(_id): _tab = _id
+	_thumbs[4].visible = Runes.list().size() > 0
+	if _tab == "runes" and not _thumbs[4].visible: _tab = "quests"
 	var follows := Quests.followed()
 	if follows and (_on.quests == "" or not _entry("quests")): _on.quests = follows
 	refresh()
@@ -69,8 +74,8 @@ func _lay_out() -> void:
 	if _show == null: return
 	var o := _corner()
 	for i in _thumbs.size():
-		_thumbs[i].position = o + Vector2(W - 14.0, 74.0 + i * 118.0)
-		_thumbs[i].size = Vector2(92, 106)
+		_thumbs[i].position = o + Vector2(W - 14.0, 56.0 + i * DOWN)
+		_thumbs[i].size = THUMB
 	var l := _left()
 	_scroll.position = l.position + Vector2(26, 104)
 	_scroll.size = Vector2(PAGE.x - 74.0, PAGE.y - 140.0)
@@ -89,15 +94,18 @@ func _go(t: String) -> void:
 
 func _entries(tab: String) -> Array:
 	if tab == "quests": return Quests.open_list() + Quests.done_list()
+	if tab == "runes": return Runes.list()
 	return Quests.pages().filter(func(p): return p.tab == tab)
 
 func _entry(tab: String) -> Variant:
+	if tab == "runes": return null
 	for q in _entries(tab):
 		if q.id == _on[tab]: return q
 	return null
 
 static func unread(tab: String) -> bool:
 	if tab == "quests": return Quests.open_list().any(func(q): return not Play.S.seen.has("b_" + q.id))
+	if tab == "runes": return Runes.list().any(func(r): return not Play.S.seen.has("b_rune." + r.n))
 	return Quests.pages().any(func(p): return p.tab == tab and not Play.S.seen.has("b_" + p.id))
 
 func _look_at(id: String) -> void:
@@ -110,7 +118,9 @@ func refresh() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	var L := _entries(_tab)
+	var L := [] if _tab == "runes" else _entries(_tab)
+	if _tab == "runes":
+		for r in Runes.list(): Play.S.seen["b_rune." + r.n] = 1
 	if not _entry(_tab): _on[_tab] = L[0].id if L else ""
 	if _on[_tab]: Play.S.seen["b_" + _on[_tab]] = 1
 	var done := Quests.done_list().map(func(q): return q.id) if _tab == "quests" else []
@@ -215,12 +225,13 @@ func _paint(c: Control) -> void:
 	for i in _thumbs.size():
 		var t: String = _thumbs[i].get_meta("tab")
 		var on := t == _tab
-		var r := Rect2(o + Vector2(W - 14.0 - (0.0 if on else 16.0), 74.0 + i * 118.0), Vector2(92, 106))
+		if not _thumbs[i].visible: continue
+		var r := Rect2(o + Vector2(W - 14.0 - (0.0 if on else 16.0), 56.0 + i * DOWN), THUMB)
 		UiLook.nine(c, "thumb_on" if on else "thumb", r)
-		var m := r.position + Vector2(46.0 if on else 54.0, 38.0)
+		var m := r.position + Vector2(46.0 if on else 54.0, 34.0)
 		var a := 1.0 if on or _thumbs[i].is_hovered() else 0.8
 		UiLook.put(c, "tab_" + DRAWN[t], m, 1.15, 0.0, Color(1, 1, 1, a))
-		UiLook.write(c, TABS[i][1], m + Vector2(0, 40), 17, Color(UiLook.CREAM, a), UiLook.medium, 0.5, 2.0, Color(0, 0, 0, 0.35))
+		UiLook.write(c, TABS[i][1], m + Vector2(0, 38), 17, Color(UiLook.CREAM, a), UiLook.medium, 0.5, 2.0, Color(0, 0, 0, 0.35))
 		if unread(t) and not on: UiLook.put(c, "new", r.position + Vector2(78, 16), 1.0)
 	UiLook.shade_on(item, b)
 	UiLook.tile_on(item, "wood", b.grow(-3.0))
@@ -252,9 +263,10 @@ func _paint_left(c: Control, l: Rect2) -> void:
 	UiLook.lay(c, "capital", Rect2(at, Vector2(46, 46)))
 	UiLook.write(c, words[0], at + Vector2(23, 36), 40, UiLook.RUBRIC, UiLook.bold, 0.5)
 	UiLook.write(c, words.substr(1), at + Vector2(54, 36), 32, UiLook.INK, UiLook.bold)
-	UiLook.put(c, "page_" + DRAWN[_tab], Vector2(l.end.x - 84.0, l.position.y + 54.0), 1.1)
+	if _tab != "runes": UiLook.put(c, "page_" + DRAWN[_tab], Vector2(l.end.x - 84.0, l.position.y + 54.0), 1.1)
 	c.draw_line(l.position + Vector2(34, 92), Vector2(l.end.x - 44.0, l.position.y + 92.0), Color(UiLook.INK, 0.45), 1.3)
-	if _entries(_tab).is_empty(): UiLook.write(c, "Nothing yet", l.position + Vector2(38, 134), 21, UiLook.SOFT, UiLook.italic)
+	if _tab == "runes": _paint_runes(c, l)
+	elif _entries(_tab).is_empty(): UiLook.write(c, "Nothing yet", l.position + Vector2(38, 134), 21, UiLook.SOFT, UiLook.italic)
 
 func _paint_right(c: Control, r: Rect2) -> void:
 	var q = _entry(_tab)
@@ -282,6 +294,31 @@ func _paint_right(c: Control, r: Rect2) -> void:
 		t.draw(c.get_canvas_item(), Vector2(x + (24.0 if gem else 0.0), y), p[3])
 		y += t.get_size().y + 18.0
 	if _tab == "quests" and Quests.done_list().any(func(d): return d.id == q.id): UiLook.put(c, "seal", Vector2(r.end.x - 74.0, r.end.y - 66.0), 1.7, -0.12)
+
+## His runes, all of them over the two pages: the stone, its name, what it does and where in him it sits. Those that sleep are faint and not red.
+func _paint_runes(c: Control, l: Rect2) -> void:
+	var all := Runes.list()
+	var where := BODY.keys()
+	all.sort_custom(func(a, b):
+		if (a.slot == "") != (b.slot == ""): return a.slot == ""
+		if a.slot != b.slot: return where.find(a.slot) < where.find(b.slot)
+		return a.on and not b.on)
+	const HIGH := 112.0
+	for i in all.size():
+		var r: Dictionary = all[i]
+		var right := i > 4
+		var at := (_right().position + Vector2(48, 44 + (i - 5) * HIGH)) if right else l.position + Vector2(34, 108 + i * HIGH)
+		var a := 1.0 if r.on else 0.48
+		UiLook.lay(c, "rune_" + _rune(r.n) + ("" if r.on else "_off"), Rect2(at, Vector2(72, 92)), Color(1, 1, 1, a))
+		var x := at.x + 90.0
+		UiLook.write(c, r.n, Vector2(x, at.y + 26.0), 25, Color(UiLook.INK, a), UiLook.bold)
+		if r.slot: UiLook.write(c, BODY[r.slot], Vector2(at.x + PAGE.x - 84.0, at.y + 25.0), 19, Color(UiLook.RUBRIC if r.on else UiLook.SOFT, 1.0 if r.on else 0.7), UiLook.italic, 1.0)
+		_para(r.x, UiLook.font, 19, PAGE.x - 180.0).draw(c.get_canvas_item(), Vector2(x, at.y + 35.0), Color(UiLook.INK, a))
+
+static func _rune(name: String) -> String:
+	for k in Runes.DEF:
+		if Runes.DEF[k].n == name: return k
+	return "ar" if name == "Ár" else "strong"
 
 ## A leaf going over: it narrows to the back of the book on one side and comes up on the other.
 func _paint_leaf(c: Control) -> void:
