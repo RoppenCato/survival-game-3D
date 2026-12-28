@@ -115,6 +115,8 @@ static func start() -> void:
 	Main.it.add_child(it)
 	list = []
 	_places = []
+	_was = ""
+	_feast_till = -1.0
 	for p: Dictionary in Village.places:
 		if not WHO.has(int(p.i)): continue
 		var v := Place.new()
