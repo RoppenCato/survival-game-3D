@@ -1,5 +1,5 @@
 extends RefCounted
-## The karve in pictures:   do ship helm | wind | bow | board
+## The karve in pictures:   do ship helm | wind | bow | board | looks
 func run(s: Node, what: String) -> void:
 	var m := Main.it
 	Play.S.q = "done"
@@ -57,3 +57,30 @@ func run(s: Node, what: String) -> void:
 			Fight.guard(true)
 			await s.wait(70)
 			await snap.call("sbow")
+		"looks":
+			var L := [{}, {"sail_a": "blue", "sail_b": "bone", "pattern": "lozenge", "paint_a": "blue", "paint_b": "yellow", "head": "dragon"},
+				{"sail_a": "yellow", "sail_b": "black", "pattern": "checks", "paint_a": "black", "paint_b": "yellow", "head": "snake"},
+				{"sail_a": "green", "sail_b": "bone", "pattern": "border", "paint_a": "green", "paint_b": "red", "head": "bear"},
+				{"sail_a": "bone", "pattern": "plain", "rail": "bare", "head": "curl"}]
+			b.x = 420.0
+			b.z = -230.0
+			b.y = NAN
+			b.sail = 2
+			b.yaw = atan2(0.8, 0.35) + 0.5
+			b.v = 6.0
+			await s.wait(240)
+			for i in L.size():
+				b.x = 420.0
+				b.z = -230.0
+				Ship.dress(L[i], false)
+				# the eye by her: the whole of her from ahead, then her stem from the side
+				m.free_eye = true
+				for q: Array in [["slook", Vector3(9.0, 3.4, 11.5), Vector3(0, 3.0, 0.5)], ["sstem", Vector3(4.2, 2.6, 7.2), Vector3(0, 1.75, 4.5)]]:
+					var wide: float = m.cam.fov
+					if q[0] == "sstem": m.cam.fov = 22.0   # from so far that she does not thin out before the eye
+					for k in 26:
+						m.cam.look_at_from_position(b.at() * (q[1] as Vector3), b.at() * (q[2] as Vector3))
+						await s.wait(1)
+					await snap.call("%s%d" % [q[0], i])
+					m.cam.fov = wide
+				m.free_eye = false

@@ -2,9 +2,9 @@ class_name Ship
 extends Node3D
 ## The small karve: built on a slip on his own shore in three stages, then sailed out of home water, which ends the chapter (Robin, 2026-11-10 and 2026-11-24). What she costs is
 ## the flat game's (Data.items().KARVE); how she is laid, floats and sails is mine. The sail has three heights; the wind is out of the west, and with it behind or abeam
-## she runs. How she floats and what stops her is src/hull.gd's.
+## she runs. How she floats and what stops her is src/hull.gd's. What she can be dressed in (looks, look, dress) is the flat game's, with Old Aslak's lessons for it.
 
-const ON_SLIP := ["karve_keel", "karve_ribs"]   ## what stands on the slip after the first stage and the second
+const ON_SLIP := ["karveKeel", "karveRibs"]   ## what stands on the slip after the first stage and the second
 const DECK := -0.16
 const THWARTS := 0.25                           ## so high he goes along her, from thwart to thwart
 const HELM := Vector3(0.20, 0.50, -3.46)        ## on the after bench, the tiller by his right hand
@@ -194,6 +194,9 @@ func _show() -> void:
 	if n < 1 or n > 2: return
 	hull_on_slip = Main.it.things.one(ON_SLIP[n - 1])
 	add_child(hull_on_slip)
+	var head: MeshInstance3D = Main.it.things.one(HEAD[look().head].m)
+	head.position.y = 0.8   # so high she lies there
+	hull_on_slip.add_child(head)
 	hull_on_slip.position = Vector3(p.x, p.y + 0.04, p.z)
 	hull_on_slip.rotation.y = p.a
 
@@ -206,67 +209,106 @@ func _afloat() -> void:
 	b = Karve.new(_kind(), s.x, s.z, s.yaw)
 	body = Node3D.new()
 	add_child(body)
-	for q: Array in [["hull", "karve", Vector3.ZERO], ["mast", "karveMast", MAST], ["sail", "karveSail", MAST], ["furl", "karveSailFurled", MAST], ["oar", "karveOar", OAR]]:
-		var m: MeshInstance3D = Main.it.things.one(q[1])
+	_parts = {}
+	_near = true
+	for q: Array in PARTS:
+		var m := Node3D.new() if q[1] == "" else Main.it.things.one(q[1]) as Node3D
+		if q[1] != "": m.set_meta("shape", q[1])
 		m.position = q[2]
-		body.add_child(m)
+		(_parts[q[3]] if q.size() > 3 else body).add_child(m)
 		_parts[q[0]] = m
-	_unrig()
+	_wear()
 	b.lie(true)
 	_rig()
 	body.transform = b.at()
 
-## The mast's shape has the yard and its two braces in it: they are taken out, so that the yard can be braced round with the sail and the braces go with its ends.
-static var _split := {}
-func _unrig() -> void:
-	var mast: MeshInstance3D = _parts.mast
-	if _split.is_empty(): _split = _taken_apart(mast.mesh)
-	mast.mesh = _split.mast
-	for n in ["yard", "brace1", "brace-1"]:
-		var m := MeshInstance3D.new()
-		m.mesh = _split[n]
-		m.material_override = mast.material_override
-		m.position = MAST
-		body.add_child(m)
-		_parts[n] = m
+## What she is put together of: its name here, its shape ("": only what holds others, or chosen by her look), where it sits, what holds it.
+const PARTS := [["hull", "karveHull", Vector3.ZERO], ["head", "stemCurl", Vector3.ZERO], ["rail", "railShields", Vector3.ZERO], ["paint_a", "railPaintA", Vector3.ZERO, "rail"], ["paint_b", "railPaintB", Vector3.ZERO, "rail"],
+	["mast", "karvePole", MAST], ["yard", "karveYard", MAST], ["brace1", "karveBrace1", MAST], ["brace-1", "karveBrace-1", MAST], ["oar", "karveOar", OAR],
+	["sail", "sailRopes", MAST], ["sail_a", "sailStripesA", Vector3.ZERO, "sail"], ["sail_b", "sailStripesB", Vector3.ZERO, "sail"], ["furl", "furlRopes", MAST], ["furl_a", "furlA", Vector3.ZERO, "furl"], ["furl_b", "furlB", Vector3.ZERO, "furl"]]
+const FAR := 90.0            ## from here on a plainer shape does
+var _near := true
 
-static func _taken_apart(m: Mesh) -> Dictionary:
-	var a := m.surface_get_arrays(0)
-	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	# which corners hang together: the same place, or the same triangle
-	var root := PackedInt32Array(range(V.size()))
-	var top := func(i: int) -> int:
-		while root[i] != i: i = root[i]
-		return i
-	var at_ := {}
-	for i in V.size():
-		var k := Vector3i((V[i] * 500.0).round())
-		if at_.has(k): root[top.call(i)] = top.call(at_[k])
-		else: at_[k] = i
-	for t in range(0, I.size(), 3):
-		root[top.call(I[t + 1])] = top.call(I[t])
-		root[top.call(I[t + 2])] = top.call(I[t])
-	var box := {}
-	for i in V.size():
-		var r: int = top.call(i)
-		box[r] = (box[r] as AABB).expand(V[i]) if box.has(r) else AABB(V[i], Vector3.ZERO)
-	var into := {"mast": [], "yard": [], "brace1": [], "brace-1": []}   # plain lists: a packed one would be copied by each append
-	for t in range(0, I.size(), 3):
-		var q: AABB = box[top.call(I[t])]
-		var n := "mast"
-		if q.position.y > 5.9 and q.end.y < 6.2 and q.position.z > -0.1: n = "yard"
-		elif q.end.y > 5.9 and q.end.y < 6.2 and q.position.z < -2.5: n = "brace1" if q.end.x > 0.0 else "brace-1"
-		into[n].append_array([I[t], I[t + 1], I[t + 2]])
-	var custom := 0
-	for i in 4: custom |= 7 << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + i * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
-	var out := {}
-	for n: String in into:
-		a[Mesh.ARRAY_INDEX] = PackedInt32Array(into[n])
-		var q := ArrayMesh.new()
-		q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & custom)
-		out[n] = q
-	return out
+func _shape(part: String, shape: String) -> void:
+	_parts[part].set_meta("shape", shape)
+	_parts[part].mesh = Data.mesh(shape, 0 if _near else 1)
+
+func _plainer(far: float) -> void:
+	var near_ := far < (FAR + 8.0 if _near else FAR)
+	if near_ == _near: return
+	_near = near_
+	for n: String in _parts: _shape(n, _parts[n].get_meta("shape"))
+
+# ---------------------------------------------------------------- her looks (the flat game's: its colours, its patterns, its stem heads; the lozenges are mine, after the ships on Gotland's picture stones)
+
+const SAIL := {
+	"bone": {"n": "Undyed wool", "c": "d8ccb0"}, "red": {"n": "Madder red", "c": "96392c"}, "blue": {"n": "Woad blue", "c": "35587f"}, "yellow": {"n": "Weld yellow", "c": "c9973a"},
+	"green": {"n": "Green", "c": "4a6f3e"}, "brown": {"n": "Walnut brown", "c": "5f4029"}, "black": {"n": "Black", "c": "2a272b"}, "purple": {"n": "Lichen purple", "c": "74406a"}}
+const PATTERN := {"plain": {"n": "Plain", "m": "Stripes"}, "stripes": {"n": "Stripes", "m": "Stripes"}, "checks": {"n": "Checks", "m": "Checks"}, "border": {"n": "Border", "m": "Border"}, "lozenge": {"n": "Lozenges", "m": "Lozenge"}}
+const PAINT := {
+	"red": {"n": "Red ochre", "c": "96392c"}, "bone": {"n": "Chalk white", "c": "d8ccb0"}, "yellow": {"n": "Yellow ochre", "c": "c9973a"}, "blue": {"n": "Blue", "c": "35587f"},
+	"green": {"n": "Green", "c": "4a6f3e"}, "black": {"n": "Tar black", "c": "2a272b"}}
+const RAIL := {"shields": {"n": "Shields"}, "bare": {"n": "Bare"}}
+const HEAD := {"curl": {"n": "A curl", "m": "stemCurl"}, "dragon": {"n": "A dragon", "m": "stemDragon"}, "snake": {"n": "A snake", "m": "stemSnake"}, "bear": {"n": "A bear", "m": "stemBear"}}
+
+## Each row of choices: what of her look it sets, its name, its choices, how many of them are free from the start, the lesson that gives the rest, and when it has no say.
+const ROWS := [
+	{"id": "sail_a", "n": "Sail", "of": SAIL, "free": 2, "lesson": "l_dyes"},
+	{"id": "pattern", "n": "Pattern", "of": PATTERN, "free": 2, "lesson": "l_patterns"},
+	{"id": "sail_b", "n": "Second colour", "of": SAIL, "free": 2, "lesson": "l_dyes", "not": ["pattern", "plain"]},
+	{"id": "rail", "n": "Rail", "of": RAIL, "free": 2},
+	{"id": "paint_a", "n": "Shields", "of": PAINT, "free": 2, "lesson": "l_paints", "not": ["rail", "bare"]},
+	{"id": "paint_b", "n": "Every other", "of": PAINT, "free": 2, "lesson": "l_paints", "not": ["rail", "bare"]},
+	{"id": "head", "n": "Stem", "of": HEAD, "free": 1, "lesson": "l_heads"}]
+const LOOK := {"sail_a": "red", "pattern": "stripes", "sail_b": "bone", "rail": "shields", "paint_a": "red", "paint_b": "bone", "head": "curl"}   ## as she is launched
+
+## Old Aslak's lessons for them, as Data.items().LESSONS has the others; the costs are the flat game's.
+const LESSONS := [
+	{"id": "l_dyes", "n": "Dyes for the sail", "t": "Every colour, from berries and the cave's mushrooms", "c": {"berries": 8, "mushroom": 2}, "after": "l_sail"},
+	{"id": "l_patterns", "n": "The sail's patterns", "t": "Checks, a border, and lozenges", "c": {"fiber": 6, "angelica": 2}, "after": "l_sail"},
+	{"id": "l_paints", "n": "Shield paints", "t": "Every colour for the shields on the rail", "c": {"berries": 4, "wolfPelt": 1}, "after": "l_sail"},
+	{"id": "l_heads", "n": "Carved stem heads", "t": "A dragon, a snake or a bear", "c": {"wood": 6, "antler": 2}, "after": "l_sail"}]
+
+## What she wears, a word a row.
+static func look() -> Dictionary:
+	var l: Dictionary = LOOK.duplicate()
+	var kept: Dictionary = _st().get("look", {})
+	for r: Dictionary in ROWS:
+		if (r.of as Dictionary).has(kept.get(r.id, "")): l[r.id] = kept[r.id]
+	return l
+
+## Everything she can wear, for the panel, row by row: [{id, n, on: whether the row has a say in this look, of: [{id, n, c: its colour or "", now, ok: he knows how, why}]}].
+static func looks(l := look()) -> Array:
+	return ROWS.map(func(r: Dictionary) -> Dictionary:
+		var knows: bool = not r.has("lesson") or Play.S.held.has(r.lesson)
+		var i := -1
+		return {"id": r.id, "n": r.n, "on": not r.has("not") or l[r.not[0]] != r.not[1], "of": r.of.keys().map(func(k: String) -> Dictionary:
+			i = r.of.keys().find(k)
+			var ok: bool = knows or i < r.free
+			return {"id": k, "n": r.of[k].n, "c": r.of[k].get("c", ""), "now": l[r.id] == k, "ok": ok, "why": "" if ok else "Old Aslak knows how"})})
+
+## She puts on what l says (any of the rows' words, the rest stays) and is seen in it at once. keep false: only to be looked at, dress({}) gives back what she wore.
+static func dress(l: Dictionary, keep := true) -> void:
+	var now := look()
+	for r: Dictionary in ROWS:
+		if (r.of as Dictionary).has(l.get(r.id, "")): now[r.id] = l[r.id]
+	if keep:
+		_st().look = now
+		it._stands = -1
+		it._show()
+		Play.save()
+	if b: it._wear(now)
+
+func _wear(l := look()) -> void:
+	var pat: String = PATTERN[l.pattern].m
+	_shape("head", HEAD[l.head].m)
+	_shape("sail_a", "sail%sA" % pat)
+	_shape("sail_b", "sail%sB" % pat)
+	_parts.rail.visible = l.rail == "shields"
+	var second: String = l.sail_a if l.pattern == "plain" else l.sail_b
+	for q: Array in [["sail_a", SAIL[l.sail_a]], ["furl_a", SAIL[l.sail_a]], ["sail_b", SAIL[second]], ["furl_b", SAIL[second]], ["paint_a", PAINT[l.paint_a]], ["paint_b", PAINT[l.paint_b]]]:
+		var c := Color(q[1].c as String).srgb_to_linear()
+		(_parts[q[0]] as MeshInstance3D).set_instance_shader_parameter("tint", Vector4(c.r, c.g, c.b, 1.0))
 
 ## The sail as high, as full and as braced as it is, and the oar as it is held.
 func _rig() -> void:
@@ -505,6 +547,7 @@ func _tick(dt: float) -> void:
 	var mine: bool = Play.S.aboard == 3
 	var far := Vector2(h.p.x - b.x, h.p.z - b.z).length()
 	body.visible = mine or far < 500.0
+	_plainer(0.0 if mine else far)
 	if not mine and far > 200.0: return
 	if mine and not Hull.leaping() and dt > 0.0: _sail(dt)
 	else:
