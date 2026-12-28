@@ -2,7 +2,7 @@ extends Bot
 ## The odd cases a play-through never meets (Terry, QA): what is left behind when he loads, falls, is struck in the middle of something, or does things in the wrong order.
 ##   sh tools/run.sh bot=qa_odd only=reload,struck,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast", "make", "apart", "won", "bear", "hearth"]
+const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast", "make", "apart", "won", "bear", "hearth", "tables"]
 
 static var _round := 0           ## how often the world has been set up in this run
 static var _left := {}           ## what the round before found
@@ -102,7 +102,7 @@ func _struck() -> void:
 	await idle()
 	await tp(t.x, t.z + 1.5, t.x, t.z)
 	if not await use("Lay it"): say("!! nowhere to lay it but " + label())
-	await secs(0.3)
+	await secs(1.0)
 	want(label() == "Butcher it", "on the table: " + label())
 	tap(KEY_E)
 	await secs(0.12)
@@ -116,6 +116,64 @@ func _struck() -> void:
 		want(Play.count("boarMeat") > 0, "and has the meat: " + bag())
 	for w in Beasts.list.duplicate():
 		if w.k == "wolf" and w.once: Beasts.gone(w)
+
+# ---- a beast forgotten on one table, and another brought to the next ----
+
+func _on_a_table(kind: String, t: Dictionary) -> Foe:
+	var b := await _on_his_back(kind, t)
+	if not want(await use("Lay it on the table"), "the %s laid on the table at %.0f %.0f: %s" % [kind, t.x, t.z, label()]): return b
+	await secs(1.5)
+	return b
+
+func _on_his_back(kind: String, t: Dictionary) -> Foe:
+	await tp(t.x + 5.0, t.z + 1.5, t.x, t.z)
+	var b := await _dead(kind, t.x + 3.4, t.z + 1.0)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
+	if not await use("Take it up"): say("!! cannot take the %s up: %s" % [kind, label()])
+	await idle()
+	await tp(t.x + 0.3, t.z + 1.5, t.x, t.z)
+	return b
+
+## What was killed, as a save keeps it, and put back out of it.
+func _bodies_through_file() -> void:
+	var l: Array = str_to_var(var_to_str(Fight.keep()))
+	if Fight.carrying(): Fight.set_down()
+	for b in Beasts.list.duplicate():
+		if not b.alive and b.k in Fight.LOADS: Beasts.gone(b)
+	Fight._table = {}
+	await step(3)
+	Fight.put_back(l)
+	await secs(1.0)
+
+func _forgotten(t: Dictionary, why: String) -> void:
+	await tp(t.x + 0.6, t.z + 2.4, t.x, t.z)
+	var b = Fight.body()
+	if not want(b != null and b.k == "boar" and not b.held, "%s: the boar lies on the ground by its own table" % why): return
+	await tp(b.p.x + 0.5, b.p.z + 0.9, b.p.x, b.p.z)
+	want(await use("Take it up"), "%s: and is his to take up: %s" % [why, label()])
+	await idle()
+	want(Fight.carrying() == b, "%s: he has it on his back" % why)
+	Beasts.gone(b)
+
+func _tables() -> void:
+	var here: Dictionary = Things.tables[0]
+	var there: Dictionary = Things.tables[1]
+	for by_file in [false, true]:
+		var why := "through a save" if by_file else "at once"
+		var other := await _on_a_table("boar", here)
+		want(Fight.lies_on(here) and not Fight.lies_on(there), why + ": a boar on the steading's table")
+		if by_file: await _bodies_through_file()
+		other = await _on_his_back("wolf", here)
+		want(label() == "Set it down", "%s: that table is taken: %s" % [why, label()])
+		Beasts.gone(other)
+		await step(2)
+		var had := Play.count("venison")
+		await _on_a_table("deer", there)
+		if by_file: await _bodies_through_file()
+		await tp(there.x + 0.3, there.z + 1.5, there.x, there.z)
+		if want(await use("Butcher it"), "%s: the deer on the other: %s" % [why, label()]): await secs(5.0)
+		want(Play.count("venison") > had, "%s: and is cut up: %d meat" % [why, Play.count("venison") - had])
+		await _forgotten(here, why)
 
 func _poured() -> void:
 	var p := Vector3(h().p.x + 1.4, 0, h().p.z)

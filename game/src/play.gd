@@ -200,25 +200,29 @@ static func wear() -> void:
 	var h = hero()
 	var it = in_hand()
 	var k := hand_kind_of(it)
-	var busy: bool = Fight.carrying() != null or S.aboard and not Hull.up or h.swim
+	var loaded: bool = Fight.carrying() != null
+	var wet: bool = S.aboard and not Hull.up or h.swim
+	var busy: bool = loaded or wet or h.one.has("grab")
+	if loaded: k = ""
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
 	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
 	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod"
-	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
+	h.give("L", null if wet or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
 	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not busy and not tool
 	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
-	var on_back: bool = S.gear.get("shield") != null and not on_arm and Fight.carrying() == null
+	var on_back: bool = S.gear.get("shield") != null and not on_arm
 	var quiver: Variant = "quiver" if S.gear.get("quiver") else null
-	h.give("shieldBack", ITEM[S.gear.shield].model if on_back else null)
-	h.give("quiverHip", quiver if on_back else null)
-	h.give("back", null if on_back else quiver)
+	h.give("shieldBack", ITEM[S.gear.shield].model if on_back and not loaded else null)
+	h.give("shieldLow", ITEM[S.gear.shield].model if on_back and loaded else null)      # and lower, when he has a beast across his shoulders
+	h.give("quiverHip", quiver if on_back or loaded else null)
+	h.give("back", null if on_back or loaded else quiver)
 	if not _last_arm or not count(_last_arm): _last_arm = _first(["sword", "axe"])
 	var belt = _last_arm
 	if belt and it == belt and not busy and not tool: belt = _first(["sword", "axe"], _last_arm)
 	h.give("hip", ITEM[belt].model if belt else null)
-	h.torch_on = not busy and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
+	h.torch_on = not wet and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
 	var w := {}
 	for g in ["tunic", "trousers", "shoes", "hood", "cloak"]: w[g] = S.gear.get(g)
 	if w != h.wear: h.dress(w)
@@ -634,13 +638,13 @@ static func what() -> Variant:
 		if Fight.carrying() != null: return null
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
-	if h.one.get("root"): return null
+	if h.one.get("root") and not Fight.laying(): return null      # while he lays a beast down E is heard: he cuts it up as soon as his hands are free
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
 		if o == null: o = Runes.carry(p)
 		if o: return o
-		var t = near(Things.tables + pieces("butch"), 2.6)
-		if t and Fight.on_table() == null: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
+		var t = near((Things.tables + pieces("butch")).filter(func(q): return not Fight.lies_on(q)), 2.6)
+		if t: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
 		return {"label": "Set it down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": Fight.set_down, "soft": true}
 	var all := []
 	var fx := sin(h.yaw)
