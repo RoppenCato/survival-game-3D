@@ -1053,6 +1053,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var cq := G[hand] * A.gq
 	var cp := P[hand] + G[hand] * A.gp
 	var led := posed or not r.is_empty()
+	if not led: A.hs = A.hs * exp(-13.0 * dt) if A.hs > 0.02 else 0.0      # and it has let go of the haft
 	var heavy := A.side > 0.0 and laden > 0.0
 	if heavy: _weigh(A, cp, laden * (0.75 if posed and pose.sway and not pose.track else 1.0 if not posed and r.has("swing") else 0.0), dt)
 	elif A.side > 0.0:

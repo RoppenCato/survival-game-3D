@@ -118,6 +118,17 @@ func _cross(t: String, a: String) -> void:
 	await shots("load_%s_%s" % [t, a], n_(15), gap_(9))
 	hold("w", 0.0)
 
+## At a tree, a stone and a nail: both hands on the haft
+func _work(t: String, a: String) -> void:
+	ready_("stand")
+	for n: String in {"stoneAxe": ["chop", "knock"], "stonePick": ["mine"]}.get(t, ["chop"]):
+		for i in 2:
+			main.hero.act("overhead" if n == "knock" else n, {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE[n]))
+			if main.args.has("measure"): _measure("%s %s %d" % [n, a, i], 40)
+			elif i: await shots("%s_%s_%s" % [n, t, a], n_(8), gap_(4))
+			else: ticks(40)
+		ticks(50)
+
 func play() -> void:
 	main.hero.one = {}
 	main.hero.fixed = null
@@ -130,4 +141,5 @@ func play() -> void:
 	if on("throw"): await _each(["flintSpear", "throwAxe"], _throw)
 	if on("hold"): await _each(["daneAxe", "maul", "longSword", "morningStar", "seax", "throwAxe", "crossbow"], _hold)
 	if on("blows"): await _each(["daneAxe", "maul", "longSword", "morningStar", "seax"], _strike)
+	if on("work"): await _each(["stoneAxe", "stonePick"], _work)
 	if on("cross"): await _each(["crossbow"], _cross)
