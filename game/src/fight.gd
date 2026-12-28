@@ -24,7 +24,7 @@ const FEEL := {
 	"wind": [0.18, 0.35],  ## held this long a blow is heavy, and this long full
 	"parry": 0.24, "parry_boss": 0.19,      ## how long after the guard goes up it throws a blow back
 	"slip": 0.20,          ## a dash begun this short a time before the blow is a perfect one
-	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals comes back to him, for so long
+	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals one who stands open comes back to him, for so long
 
 ## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time).
 static var STROKE := {
@@ -402,7 +402,7 @@ static func _bite(q: Foe, at: Vector3) -> void:
 		Bits.burst("spark", at - u * 0.3, 5, 0.0, 0.8, -u * 1.5)
 		hold(FEEL.stop.held)
 		return
-	win_back(dealt)
+	if opened: win_back(dealt)
 	if hammer > 1 and not big: hammer = maxi(1, hammer)
 	var fell := r == "dead"
 	if not fell and q.bal_up(26.0 if big else 11.0): slow("break")
@@ -812,7 +812,6 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d
 	stat.hits += 1
 	stat.dealt += minf(d, b.hp)
-	win_back(minf(d, b.hp))
 	b.hurt(d, a.p - u * 3.0, 0.7, {"sly": true, "him": true})
 	Snd.say("hit")
 	Snd.say("cut", 0.4, 1.3)

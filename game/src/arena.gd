@@ -239,6 +239,19 @@ static func act(c: String, x: String, y: String) -> void:
 		"aim":
 			var b := mark()
 			Main.it.view.yaw = atan2(b.p.x - h.p.x, b.p.z - h.p.z) + float(x)
+		"film":   # film name n,gap,wide: moments one after another, the middle of the picture, `wide` pixels of it to a tile (640 unless said)
+			var v := y.split(",")
+			var n := int(v[0])
+			var w := int(v[2]) if v.size() > 2 else 640
+			var sheet: Image
+			for i in n:
+				await RenderingServer.frame_post_draw
+				var m := it.get_viewport().get_texture().get_image()
+				m = m.get_region(Rect2i((m.get_width() - w) / 2, (m.get_height() - w) / 2, w, w))
+				if sheet == null: sheet = Image.create_empty(w * mini(n, 5), w * ceili(n / 5.0), false, m.get_format())
+				sheet.blit_rect(m, Rect2i(0, 0, w, w), Vector2i(i % 5 * w, i / 5 * w))
+				for k in int(v[1]): await it.get_tree().process_frame
+			sheet.save_png("%s/%s.png" % [Main.it.args.out, x])
 		"tell":
 			for b in foes:
 				if is_instance_valid(b): print("%s %s: %s t %.2f d %.2f hp %.0f open %.1f bal %.0f up %.1f v %.1f" % [x, b.k, b.st if b.alive else "dead", b.t, b.d, b.hp, b.open, b.bal, b.up, b.v])

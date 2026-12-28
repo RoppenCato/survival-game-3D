@@ -211,7 +211,7 @@ func act(c: String, x: String, y: String) -> void:
 				sheet.blit_rect(m, Rect2i(0, 0, W, W), Vector2i(i % 5 * W, i / 5 * W))
 				await wait(int(v[1]))
 			sheet.save_png("%s/%s.png" % [main.args.out, x])
-		_: Arena.act(c, x, y)
+		_: await Arena.act(c, x, y)
 
 ## The man to try a fight with: the nearest there is, or one made for it.
 func _foe() -> Foe:
