@@ -457,6 +457,8 @@ func _steps(dt: float, sp: float) -> void:
 		_paces += dt
 		if sp > 0.0 and _paces > 0.62:
 			_paces = 0.0
+			_side = -_side
+			if _side > 0.0: Snd.say("swim", 0.7)
 			Bits.it.ring(p.x + sin(yaw) * 0.5, p.z + cos(yaw) * 0.5, 0.7, 0.6, 1.2)
 		return
 	if not ground or not dash.is_empty(): return
@@ -470,7 +472,7 @@ func _steps(dt: float, sp: float) -> void:
 	if not up: Bits.it.step(p.x, p.z, yaw + off + leg, _side, q)
 	if not aloud: return
 	var soft := 0.35 if Main.it.hands.sneak_on else 0.9
-	Snd.step("rock" if Cave.inside() else "snow" if Frost.top(p.x, p.z, p.y + 0.1) > g else "wood" if up or _boards(p.x, p.z) > 0.0 else "water" if wet > 0.04 else "snow" if Sky3.now.lie > 0.4 else "sand" if Land.coast(p.x, p.z) < 5.6 else "grass", soft)
+	Snd.step(Ears.ground(self, up), soft)
 
 # ---------------------------------------------------------------- how it looks
 

@@ -786,7 +786,7 @@ def far(x, sec=1.6, wet=-8, dark=2500, seed=3):
     return d + y * lin(wet)
 
 
-@sound("howl", like="cry", up=-3, kind="call", bus="World", spread=0.04, far=1)
+@sound("howl", like="cry", up=-3, kind="call", bus="World", spread=0.04)
 def howl():
     """Wolves over the woods: one begins, another answers lower."""
     a = gen("howl_4", 0.2, 5.0, 220, 3500, 0.4, 0.8, 12); b = gen("howl_2", 0.4, 3.2, 260, 3500, 0.2, 0.5, 12); c = gen("howl_3", 0.3, 3.0, 260, 3500, 0.2, 0.4, 12); d = gen("howl_1", 0.8, 4.0, 220, 3500, 0.1, 0.4, 12)

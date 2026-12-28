@@ -162,7 +162,8 @@ static func take(g: Dictionary, h: Variant) -> void:
 		Bits.burst("chip", w, 12)
 	else:
 		gone(g)
-		Snd.say({"stone": "rock", "flint": "rock", "wood": "thud"}.get(H[1], "take"), 0.45, 1.3)
+		if g.k in ["bush", "berry", "grass", "flax", "angelica", "roseroot"]: Snd.say("pickbush", 0.6)
+		else: Snd.say({"stone": "rock", "flint": "rock", "wood": "thud"}.get(H[1], "take"), 0.45, 1.3)
 		if g.k in ["bush", "berry", "grass", "flax", "angelica"]: Bits.burst("leaf", w + Vector3(0, 0.4, 0), 9, 0.6)
 	if H[3]: Bits.it.to_him(H[3], w, func(): pass)
 	Play.give(H[1], n)
@@ -228,7 +229,7 @@ static func _chop(g: Dictionary, tool: Variant, h: Variant, k: float, from: floa
 		g.cut.set_instance_shader_parameter("tint", Vector4(1.55, 1.5, 1.4, 1))   # fresh wood, light in the shade too
 	_open(g, worn)
 	Snd.say("chop", 1.0, 0.94 + worn * 0.16)
-	if worn > 0.55 and not last: Snd.say("creak", 0.5, 0.8)
+	if worn > 0.55 and worn - k / g.max <= 0.55 and not last: Snd.at("creaktree", Vector3(g.x, g.y + 3.0, g.z), 1.0)      # once, as it begins to give
 	_shake(g, 1.0 + worn * 0.8, from)
 	Fight.hold(0.11 if last else 0.06)
 	Bits.burst("chip", bite, 20 if last else 16, 0.05, 1.15, s * 2.2 + Vector3(0, 0.8, 0))
@@ -357,7 +358,7 @@ static func _fell(g: Dictionary, h: Variant) -> void:
 	m.set_instance_shader_parameter("tint", Vector4(g.thing.tint.r, g.thing.tint.g, g.thing.tint.b, 1))
 	m.set_instance_shader_parameter("foot", Vector4(-0.46, TREE[g.sp].bark * 1.15, 0, 0))   # the roots stay in the ground, with the stump
 	Snd.say("crack", 1.0)
-	Snd.say("fall", 0.8, 0.9)
+	Snd.at("fall", Vector3(g.x, g.y + 3.0, g.z), 0.8)
 	gone(g)
 	Play.did("felled:" + g.sp)
 	var s := sin(a)
@@ -373,9 +374,9 @@ static func _fell(g: Dictionary, h: Variant) -> void:
 static func _crash(f: Dictionary, w: float) -> void:
 	var g: Dictionary = f.g
 	var k := minf(1.0, w / 2.0)
-	Snd.say("thud", 1.6 * k, 0.65)
 	Wild.startle()
-	Snd.say("break", 0.8 * k, 0.7)
+	Snd.cut("fall")
+	Snd.at("crash" if f.hits == 1 else "thud", Vector3(g.x + sin(f.a) * 4.5, g.y, g.z + cos(f.a) * 4.5), 0.95 * k, 1.0 if f.hits == 1 else 0.65)
 	for i in 10:
 		var d := 1.2 + i * 0.8
 		var x: float = g.x + sin(f.a) * d
@@ -422,7 +423,7 @@ static func _sweep(f: Dictionary) -> void:
 			f.met.append(o)
 			_shake(o, 2.6 - q * 0.8, f.a + PI)
 			Bits.burst(TREE[o.sp].leaf, Vector3(o.x, o.y + 3.6, o.z), 16, 2.6)
-			Snd.say("swish", 0.7, 0.6)
+			Snd.at("bush", Vector3(o.x, o.y + 3.0, o.z), 1.3, 0.7)
 			f.w *= 0.72 + q * 0.12
 
 static func _fall(f: Dictionary, dt: float) -> bool:
@@ -464,7 +465,7 @@ static func _part(f: Dictionary, butt: Vector3, way: Vector3) -> void:
 	var g: Dictionary = f.g
 	var T: Dictionary = TREE[g.sp]
 	f.m.queue_free()
-	Snd.say("break", 0.7, 1.1)
+	Snd.at("break", butt + way * 2.0, 0.7, 1.1)
 	for k in 6:
 		var d := 2.0 + k * 0.9
 		var x: float = g.x + sin(f.a) * d
@@ -487,7 +488,7 @@ static func _part(f: Dictionary, butt: Vector3, way: Vector3) -> void:
 
 static func _split(b: Dictionary) -> void:
 	b.m.queue_free()
-	Snd.say("chop", 0.7, 1.15)
+	Snd.at("chop", b.at, 0.7, 1.15)
 	Bits.burst("chip", b.at, 16, 0.9, 1.0)
 	Bits.burst("dust", b.at, 5, 1.0)
 	for i in b.n: _pay(b.sp, b.at + b.way * ((i + 0.5) / b.n - 0.5) * b.len + Vector3(0, 0.15, 0), i * 0.05)

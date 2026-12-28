@@ -21,11 +21,27 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
 | `Snd.bed("rainM", 0.6, 900.0)` | goes on until asked for at 0; the last number dulls it (a roof, a cave) |
 | `Snd.water(0.5)` | falling water, 0 to 1 how near |
 | `Snd.step("sand", 0.9)` | a footfall: grass, sand, wetsand, rock, gravel, wood, water, snow, mud |
-| `Snd.around({...})` | what is round him, a few times a second: trees, shore, fire, wind, brook (0 to 1), night, dusk, torch, aboard, sail, fells, cave ("", "troll", "mine", "sea"). Wind, leaves, waves, birds, crickets, the fire's crackle and the cave's drops follow from it. Not called: shore and trees are guessed from `tick` |
+| `Snd.cut("fall", 0.2)` | lets a sound that is playing die away |
+| `Snd.around({...})` | what is round him: `ears.gd` tells it, no one else needs to |
 | `Snd.place("village")`, `Snd.place("village", false)` | the music of a place, when he comes and when he leaves: mountain, sea, village, cave, deep (something passes below), rite, fight, title. Several may hold at once, the later in that list is heard. With none the hour decides: day, dusk, night |
-| `Snd.heard` | the last names asked for, for tests |
+| `Snd.heard` | the last names asked for, for tests; with `Snd.logging` on, `Snd.log` has all of it with loudness and distance |
 
 Names of sounds: `game/sounds/names.json`, with what each is.
+
+**What sounds away from him is `Snd.at`.** `FAR` in `snd.gd` says how many metres a name keeps its full loudness (7 unless named: a howl 45, thunder 90); beyond it sinks by half for
+each doubling. `GAP` is the least pause of a name, so that a pack or an armful of logs does not sound at once. He hears from his own head, a quarter of the way toward the eye.
+
+## What is round him (`game/src/ears.gd`)
+
+Five times a second (0.03 ms a time) `Ears` tells `Snd` of the trees near by and whether they have leaves, the shore, brook and lake, fires, wind, rain, season, night and dusk, the fells,
+the torch, a boat and its sail, and whether walls and a roof shut him in. Fire, brook, lake, sea and birds are heard from where they are. Indoors wind, leaves, waves and running water go
+through a dull bus of their own (Outside). A frozen sea and lake are still; birds hold their peace in rain. The cave tells its own (`cave.gd`).
+
+It also says which music holds: `title` on the start screen; `rite`; `fight` while something that means to kill him is within 25 m, and 5 s after; `deep` for the whale, the great one and
+the serpent; `sea` aboard and 28 m from land, until 14; `mountain` above 30 m, until 24; `village` 3 m outside its ground, until 16. **Mine:** at night village and mountain give way to
+the night's song; the ruin and the lone fisherman's Tangholm have no village song; the lesser shadows under the boat bring no `deep`.
+
+`Ears.ground` chooses the footstep: rock, wood, water, snow, wet sand, sand, gravel, mud, grass. Under water there is nothing to do: the eye is always held above the waves.
 
 ## For the menu
 
@@ -66,6 +82,19 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 each loop's join lies within the steps the music itself takes; the notes sounding beat by beat are the old song's (0.77 to 0.92 alike, against 0.51 to 0.74 for beats elsewhere; the cave, all one chord,
 says least). `tools/notes_check.py` names every half-tone rub that the chord does not explain; what is left are the tunes' own passing notes.
 
+## Heard in play (G3, 2026-12-28)
+
+`sh studios/sound/tools/heard.sh C:/folder` (six minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays seventeen scenes with `game/tests/heard.gd`: shore, wood, a
+felled tree, a boar, the bow, swimming, building, an evening by the fire, a house in the rain, the village, rowing, sailing with a whale below, the cave, a storm, the rite, wolves, the
+start screen. Each scene says what must be heard, what must not and which music; nothing may be doubled or come oftener in five seconds than `MOST` allows. `heard.txt` is the table: how
+often, how far off, how loud against his own blow. It measures; it cannot say whether a thing is good to hear.
+
+Put right by it: the oar was nearly as loud as a blow at every stroke (now half); a wolf pack cried in one voice at once, logs and leaping fish came in a heap; the falling tree's own
+recorded landing came after the tree lay (now cut when it strikes, and `crash` plays there); the storm's wind was hardly more than a breeze's; birds sang in the storm and crickets and
+crows through the rite; the howl would have carried 14 m.
+
+**Not heard anywhere yet:** `oars` (a crew's many oars: there is no crew), `hithelm` (nobody wears a helmet; `foe.gd` calls it when one does). **Has no voice in either set:** cow, sheep, goat, hen.
+
 ## What waits for Robin's ear
 
 Nobody has heard any of it. In the menu: old or new for effects, for music, and for each by itself. Most worth his time, in this order:
@@ -77,8 +106,20 @@ Nobody has heard any of it. In the menu: old or new for effects, for music, and 
 5. **A quest given and done:** a harp and a far horn; too much, or right?
 6. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
 
-Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). For a release: `game/sounds/` carries `.gdignore`, so an export
-leaves it out unless it is laid beside the game or the mark is taken away; the season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
+Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). The season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
+
+## What an export must do (written down, not tried)
+
+There is no `game/export_presets.cfg` yet. `game/sounds/.gdignore` keeps the folder out of Godot's own list of files, and an export packs only what is in that list, so **an exported game
+would be silent**: `Snd` would find neither `index.json` nor any file. One of two:
+
+1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (45 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
+   `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
+   `load_from_buffer`), so nothing else changes.
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 742 files, and it must be seen that the raw
+   `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
+
+Then start the exported game once and look in its log: `Snd` must find 88 and 101 names. `studios/sound/CREDITS.md` goes with a release.
 
 ## How it works
 

@@ -10,6 +10,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | A part of chapter 1 | `sh tools/play.sh play1 home C:/folder` : `village cave blot home altar arnor ice made mountain pines isles old pack ship` |
 | Everything, three at a time | `sh tools/playall.sh C:/folder` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
+| What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
 | Pictures of one moment | `game/src/shot.gd`, `play="..."` |
 
 - `bot.gd` is what they share: walk there, look at it, press the prompt that begins with these words, chop, make a thing, talk, take a picture, and `want(...)`, which counts a fault.
