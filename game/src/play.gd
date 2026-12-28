@@ -531,6 +531,7 @@ static func gap() -> Variant:
 	if best: return {"k": "wall", "x": best.x, "y": best.y + 1.5, "z": best.z, "d": m}
 	var L: Array = Build.lacks()
 	if L.is_empty() or absf(p.x) > 7.3 or absf(p.z - 24.0) > 8.3: return null
+	if Houses.roof_over(p.x, p.z) < INF and (absf(p.x) > 3.4 or absf(p.z - 24.0) > 4.4): return null     # under another house's roof
 	var roof := L.any(func(f): return f.k == "roof")
 	var n = null
 	var e := 1e9

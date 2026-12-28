@@ -58,7 +58,7 @@ func enter(_id: Variant) -> void:
 	_thumbs[4].visible = Runes.list().size() > 0
 	if _tab == "runes" and not _thumbs[4].visible: _tab = "quests"
 	var follows := Quests.followed()
-	if follows and (_on.quests == "" or not _entry("quests")): _on.quests = follows
+	if follows and not Quests.open_list().any(func(q): return q.id == _on.quests): _on.quests = follows     # not left lying at one that is done
 	refresh()
 
 func step(dt: float) -> void:
