@@ -16,7 +16,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 | `flame.gd` | a flame |
 | `folk.gd` (Folk) | the people and their day |
 | `lights.gd` (Lights) | which few fires, lamps and lit windows are real lights just now |
-| `cave.gd` (Cave), `cave_life.gd`, `cave_deep.gd` | the cave under the mountain; its water, mist, bats, drops; the rope bridge, the black water, what draws back |
+| `cave.gd` (Cave), `cave_life.gd`, `cave_deep.gd`, `cave_dress.gd`, `cave_small.gd` | the cave under the mountain; its water, mist, bats, drops; the rope bridge, the black water, what draws back; what lies, hangs and grows in it; its small beasts |
 
 | `cap.gd` (Cap) | the cloud that some mornings lies round the big mountain's top |
 
@@ -96,7 +96,7 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   kept dry by the sea's shader (`Sea.hull`), which knows one boat.
 - **The loom does not thin out** when the eye is near, as other things do (`STAYS` in `thing.gdshaderinc`): from the front the weavers wove the air.
 - **The cave** (made anew 2026-12-28, for Robin: "the cave didnt feel big and scary"; the lay-out and the numbers are mine) lies at `Cave.AT` (2700, 42, 0). It is a list of halls, ways, holes and
-  things in `assets/world/cave.json`; **`sh tools/world/cave.sh`** carves, lights and packs it into `game/data/cave.res` in half a minute (`cave.js` with `cave_rock.js` and `cave_dress.js`, then
+  things in `assets/world/cave.json`; **`sh tools/world/cave.sh`** carves, lights and packs it into `game/data/cave.res` in half a minute (`cave.js` with `cave_rock.js`, `cave_lay.js` and `cave_dress.js`, then
   `tools/export/cave.gd`; it says how long, narrow and high all came out, and a `!` for a point of the way with no floor).
   - **The way:** 299 m, 103 s at a run (131 m before): the way in, a crack, a hall under a hole in the roof (one wolf), a second crack, the great hall of pillars about the pool (two) with the old bed off
     it (one), a low way, **the deep** (68 by 39 m, 32 high) with the fall and the rope bridge over the abyss (two beyond), a last long crack, and the oak's hall in full day with Hogni against its wall.
@@ -108,8 +108,21 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
     level behind him, swinging round where it turns.
   - **Something draws back:** three times on the way two eyes, 2.6 to 2.9 m over the floor, give his torch back from the edge of the dark, and go when he is within 13 m or after five seconds, with heavy steps.
     They do nothing else (mine, for Robin to judge). Claw marks over his reach, a naked footprint longer than an arm, thighbones as long as he is; a line each for the bed, the bones, the claws and the foot.
-  - Its light in the shaders is `uCv...`; `cave_rock.gdshader`: the painted sheet of stone laid on near the eye, long stretches cool and grey, cracks as wide as they are meant to be in centimetres. `Cave.shade` dims the
-    sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116 (its mirror: 2.2 ms;
+  - **What it is dressed with** (Robin, 2026-12-28: it "looks amazing, but needs more details to not make it look so empty and "stoney""; what and where is mine): 3200 things of 57 kinds, laid by rule from a seed
+    by `tools/world/cave_lay.js`, thicker at the walls and the feet of the pillars; the way, where a wolf waits and what has a line of its own are kept clear, and the way is as wide as before (1.16 m at the
+    least). Each part has its own: roots, fallen leaves, moss and a puddle by the mouth and under the holes, and green only where the day falls; dripstone in crowds, curtains and basins of lime by the pool; gnawed
+    bones, antlers, tufts of hair and scratched walls about the den; the bats' droppings under where they hang; driftwood and a cracked bucket where water has come through; Hogni's cold fire and pack in the first
+    hall, burnt-out torches and soot; pegs and an old rope by the bridge; a broken pot, a rusted knife and figures drawn in red ochre (a ship, an elk, men, one of them three times as tall) in the west; and in
+    the low way and the deep the troll's: a hand pressed into clay, a snapped trunk carried in, a heap of great bones. Single things are named in `cave.json` (`set`, `hands`, `drawn`, `scratches`, `soot`,
+    `puddles`, `asleep`); the rest is numbers in the script. A thing is let down to the lowest ground round its foot, or not laid. Large ones stop him (630, `CaveDress.solids`, only while he is inside).
+    The models: `sh tools/world/cave_shapes.sh drips|lies|life [names]` (Blender, `tools/sculpt/cave_*.py`). Nothing of it can be taken.
+  - **Its small beasts** (Robin, the same day: "Maybe some critters too"; which ones is mine): a rat now and then at the foot of the wall ahead of him that runs off along it (every 22 to 56 s, never two within that);
+    beetles that flee his light from bones and droppings; two or three moths about his torch near the day for some 20 s; spiders in 29 webs across corners, that draw up when he comes; a frog by the puddle near
+    the mouth that leaps in; three pale fish under the pool's shore that dart off and leave a ring; and 26 bats asleep in the way down that burst out over him once each time he comes in. No harm, nothing to take, nothing saved.
+  - **The rock** (`cave_rock.gdshader`): beds aslant, some of a hundred thin leaves, straight joints two ways, a seldom vein of quartz, dark wet streaks, lichen where the day falls, clay up the foot of the
+    walls; the floor is trodden earth, clay, sand, leaves or droppings as `cave_lay.js` says (`kinds`, `lies` in `cave.res`), and each part's rock is paler or darker. Near the eye the painted sheet of stone lies over it.
+  - Its light in the shaders is `uCv...`. `Cave.shade` dims the
+    sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116, measured on a free card before it was dressed; the dressing and the new rock add about 0.5 to 1 ms (measured on a shared card only; the pool's mirror: 2.2 ms;
     rock far from it is left out by its layer, `Cave.ELSEWHERE`). Both maps show it as he walks it (`Cave.chart`), the abyss as nothing.
 
 ## What the game calls
@@ -130,6 +143,8 @@ of the processor at Brynjasmark, half or less elsewhere. Ready to play in 1.2 to
 ## Trying it
 
 - `sh tools/run.sh bot=world only=things|ground|houses|village|light|folk|steading` checks by numbers; `sh tools/play.sh play1 village|cave|isles <folder>` plays it.
+- The cave: `sh tools/run.sh bot=cave_beasts out=<folder> [only=stands,frog,rat,beetles,moths,fish,bats,webs]` (does all that is laid stand on its floor; each small beast brought out and watched);
+  `W=3440 H=1440 T=90 sh tools/run.sh bot=cave_cost most=85 dress=1 only=fore,pool,oak` (the card, with and without what is laid, turn about so that it holds on a busy card).
 - `sh tools/run.sh bot=eyes out=<folder> at="name:hour:x,z[,eye]:look x,look z[,height]; name:hour:@Dagny/weave:0.5; name:hour:isle,3,220; name:hour:cave,x,z,height:x,z,height"`
   takes pictures (`game/tests/eyes.gd`); `mended=1` with Arnor's house and the steading whole (`mended=house` only his), `pace=1` with what a frame takes. Further forms: `name:hour:his,x,z:look x,look z[:torch]`
   as the player sees it (in the cave `his,cave,x,z`), `name:hour:beside,cliff_1,19[,metres]` a thing from below, `name:hour:air,x,y,z:x,y,z` from any point.
