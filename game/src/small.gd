@@ -1,25 +1,26 @@
 class_name Small
 extends Node3D
 ## The grass and the small things on the ground. They have no places of their own: the shader finds where each stands, on a square that goes with the eye.
+## Every one of them is there from a distance of its own on: nothing comes or goes all along one ring round him (Robin, 2026-12-28; bot=grass).
 
 static var spring: Node3D      ## the wood's spring flowers: Sky3 shows them
 
 func start() -> void:
-	_lay("grass", ["SPAN 44.", "TALL .34", "WIDE 1.25", "SEED 1u"], _tuft(1), 80000)
-	_lay("grass", ["SPAN 104.", "TALL .42", "WIDE 2.1", "RING 44.", "SEED 2u"], _tuft(2), 52000)
-	_lay("small", ["PEBBLES", "SPAN 34.", "INK .12", "SEED 9u"], _pebble(), 26000)
-	_lay("small", ["FLOWERS", "FLAT", "SPAN 46.", "INK 0.", "SEED 21u"], _flower(), 9000)
-	_lay("small", ["FLOWERS", "WOODS", "FLAT", "SPAN 36.", "INK 0.", "SEED 25u"], _flower(), 16000)
+	_lay("grass", ["SPAN 54.", "THINS 11.", "GONE 26.4", "WAY 6.", "SEED 1u"], _tuft(1), 80000)
+	_lay("grass", ["SPAN 104.", "THINS 33.", "GONE 51.", "WAY 8.", "SEED 2u"], _tuft(2), 52000)
+	_lay("small", ["PEBBLES", "SPAN 38.", "INK .12", "SEED 9u"], _pebble(), 32000)
+	_lay("small", ["FLOWERS", "FLAT", "SPAN 56.", "INK 0.", "SEED 21u"], _flower(), 13000)
+	_lay("small", ["FLOWERS", "WOODS", "FLAT", "SPAN 42.", "INK 0.", "SEED 25u"], _flower(), 21000)
 	spring = get_child(-1)
 	spring.visible = false
 	var m := Make.new()
 	for i in 9: m.leaf(i * 2.4, 0.0, 0.62 + 0.38 * ((i * 7) % 5) / 4.0, 0.17, 0.16 + i * 0.035, 0.12, 0.0, 1.0 if i % 3 else 2.0)
-	_lay("small", ["LEAVES", "FLAT", "SPAN 40.", "INK 0.", "SEED 22u"], m.mesh(), 7000)
+	_lay("small", ["LEAVES", "FLAT", "SPAN 46.", "INK 0.", "SEED 22u"], m.mesh(), 9000)
 	m = Make.new()
 	m.rod([Vector3(-0.5, 0.02, 0), Vector3(-0.1, 0.045, 0.05), Vector3(0.25, 0.03, 0.02), Vector3(0.55, 0.05, -0.07)], 0.024)
 	m.rod([Vector3(0.02, 0.04, 0.05), Vector3(0.22, 0.06, 0.24)], 0.015)
-	_lay("small", ["TWIGS", "SPAN 34.", "INK .3", "SEED 23u"], m.mesh(), 2600)
-	_lay("small", ["CONES", "SPAN 30.", "INK .3", "SEED 24u"], _cone(), 1500)
+	_lay("small", ["TWIGS", "SPAN 40.", "INK .3", "SEED 23u"], m.mesh(), 3600)
+	_lay("small", ["CONES", "SPAN 34.", "INK .3", "SEED 24u"], _cone(), 1900)
 
 func _lay(file: String, defs: Array, mesh: ArrayMesh, n: int) -> void:
 	var mm := MultiMesh.new()
@@ -44,9 +45,13 @@ class Make:
 	var p := PackedVector3Array()
 	var n := PackedVector3Array()
 	var k := PackedVector2Array()
+	var side := PackedVector2Array()     ## of grass: how far from the blade's own middle line
 	var ix := PackedInt32Array()
-	func v(at: Vector3, part: float, normal := Vector3.UP) -> int:
-		p.append(at); n.append(normal); k.append(Vector2(part, 0))
+	func v(at: Vector3, part: float, normal := Vector3.UP, which := 0.0, off := Vector2.ZERO) -> int:
+		p.append(at)
+		n.append(normal)
+		k.append(Vector2(part, which))
+		side.append(off)
 		return p.size() - 1
 	func f(a: Array) -> void:
 		ix.append_array(a)
@@ -77,6 +82,7 @@ class Make:
 		a[Mesh.ARRAY_VERTEX] = p
 		a[Mesh.ARRAY_NORMAL] = n
 		a[Mesh.ARRAY_TEX_UV] = k
+		a[Mesh.ARRAY_TEX_UV2] = side
 		a[Mesh.ARRAY_INDEX] = ix
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
@@ -99,7 +105,8 @@ func _tuft(seed_: int) -> ArrayMesh:
 		for tw in [[0.0, 1.0], [0.5, 0.75], [1.0, 0.0]]:
 			var t: float = tw[0]
 			for s in ([-1.0, 1.0] if tw[1] > 0.0 else [0.0]):
-				m.v(Vector3(o.x + dx * lean * t * t - dz * w * tw[1] * s, h * t, o.y + dz * lean * t * t + dx * w * tw[1] * s), t)
+				var off: Vector2 = Vector2(-dz, dx) * (w * tw[1] * s)
+				m.v(Vector3(o.x + dx * lean * t * t + off.x, h * t, o.y + dz * lean * t * t + off.y), t, Vector3.UP, k / 7.0, off)
 		m.f([i, i + 1, i + 2, i + 1, i + 3, i + 2, i + 2, i + 3, i + 4])
 	return m.mesh()
 
