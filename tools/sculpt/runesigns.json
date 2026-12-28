@@ -1,0 +1,12 @@
+{
+  "about": "The sign of every rune in the game, by its id in game/src/runes.gd (ar and strong: game/src/ch1.gd). Strokes on a field 10 wide and 14 high, y down. Read by tools/ui/art.js (the book's pictures) and tools/sculpt/village.py (the carved stones), so both show the same one. The younger futhark, the Viking Age's own row; which rune has which sign is the canon's (places-and-things.md, 'The first thirteen').",
+  "bloodlust": {"sign": "ᚴ kaun", "from": "canon", "strokes": [[[2.6, 0], [2.6, 14]], [[2.6, 8.6], [5.4, 7.0], [7.2, 4.4], [8.0, 0.6]]]},
+  "catFoot": {"sign": "ᛁ íss", "from": "canon", "strokes": [[[5, 0], [5, 14]]]},
+  "keenEye": {"sign": "ᚬ óss", "from": "canon", "strokes": [[[5, 0], [5, 14]], [[1.5, 2.9], [8.5, 5.9]], [[1.5, 7.1], [8.5, 10.1]]]},
+  "sugar": {"sign": "ᛋ sól", "from": "LORE? as it was in the 2D game", "strokes": [[[5, 0], [1.5, 4], [5, 8]], [[5, 6], [8.5, 10], [5, 14]]]},
+  "bloodDebt": {"sign": "ᚠ fé", "from": "canon", "strokes": [[[1.6, 0], [1.6, 14]], [[1.6, 5.6], [3.6, 4.2], [4.8, 0.6]], [[1.6, 9.8], [5.4, 7.6], [7.7, 4.6], [8.7, 0.6]]]},
+  "hunterStride": {"sign": "ᛏ týr", "from": "LORE? as it was in the 2D game", "strokes": [[[5, 0], [5, 14]], [[1.4, 4.6], [5, 0], [8.6, 4.6]]]},
+  "stoneGuard": {"sign": "ᛦ ýr", "from": "LORE? Murray, AD's: the canon gives it none", "strokes": [[[5, 0], [5, 14]], [[5, 7.0], [2.6, 8.4], [1.5, 10.6], [1.2, 13.6]], [[5, 7.0], [7.4, 8.4], [8.5, 10.6], [8.8, 13.6]]]},
+  "ar": {"sign": "ᛅ ár", "from": "canon", "strokes": [[[5, 0], [5, 14]], [[1.8, 9], [8.2, 5]]]},
+  "strong": {"sign": "ᛘ maðr", "from": "canon", "strokes": [[[5, 0], [5, 14]], [[5, 7.0], [2.6, 5.6], [1.5, 3.4], [1.2, 0.4]], [[5, 7.0], [7.4, 5.6], [8.5, 3.4], [8.8, 0.4]]]}
+}

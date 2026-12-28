@@ -206,7 +206,7 @@ static func _rite_tick(dt: float) -> void:
 		for i in n:
 			var side := (i - (n - 1) / 2.0) * 1.5
 			var at := _by(a, side, 2.3 - absf(side) * 0.25)
-			q.up.append([q.offer[i], Ch1._stand("claimStone_3", 0.85, at - Vector3(0, 1.0, 0), Vector3(0, a.a + side * 0.12, 0)), at])
+			q.up.append([q.offer[i], Ch1._stand("rune_" + q.offer[i], 0.85, at - Vector3(0, 1.0, 0), Vector3(0, a.a + side * 0.12, 0)), at])
 			Bits.burst("dust", at + Vector3(0, 0.1, 0), 14, 0.8)
 	for e in q.up:   # they come up out of the ground
 		if e[1].position.y < e[2].y - 0.04: e[1].position.y = move_toward(e[1].position.y, e[2].y - 0.04, dt * 0.9)
@@ -277,8 +277,7 @@ static func _set_shelf() -> void:
 	for id: String in Play.S.lib:
 		var u := (i - (n - 1) / 2.0) * 0.42
 		var at := _by(a, sin(u) * 2.7, -cos(u) * 2.5)
-		var m := Ch1._stand("runestone_%d" % (1 + i % 2), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a + u * 0.7, 0.04 * (i % 2)))
-		if on(id): m.set_instance_shader_parameter("tint", Color(1.35, 0.80, 0.74, 1.0))
+		var m := Ch1._stand("rune_" + id + ("" if on(id) else "_off"), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a - u * 0.7, 0.04 * (i % 2)))
 		_shelf.append([id, m, at])
 		i += 1
 

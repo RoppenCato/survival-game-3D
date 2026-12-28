@@ -83,6 +83,9 @@ halts for a moment at each round.
 - **Portraits** (2026-12-28): everyone with a name in the villages has one, `game/ui/portrait/<name>.png`, 480 by 576, in the style Robin approved for Arnor (his is the 2D studio's own). They are drawn in code:
   `node tools/art/portraits/people.js <folder> [name ..]`; the shared head, body, eyes and light are in `people.js`, each person's own measures, hair and beard in `faces.js`. Clothes and colours follow what
   `folk.gd` (`SET`, and the chance it draws for the rest) puts on the figure: if that is changed, the portrait must follow. The figures share four heads; the portraits' faces, years and moods are each one's own.
+- **The runes' signs** (2026-12-28) are in one file, `tools/sculpt/runesigns.json`, read by both `tools/ui/art.js` (the book's pictures) and `tools/sculpt/village.py` (the stones `rune_<id>`, painted red, and
+  `rune_<id>_off`, bare, for a rune that sleeps). The five of the canon's table are followed. **Mine:** Ár was drawn mirrored, as nauðr, and is turned right; the Stone guard looked just like Bear strength's new
+  sign and has ᛦ until the lore gives it one (`LORE?`). The stones of the rite and of the library (`runes.gd`) show their own sign; those Hallveig's blót and the Old Man leave (`ch1.gd`) are still the old ones.
 - **Every branch ends in nothing** (2026-12-28; `tail` and `twigged` in `tools/sculpt/out.py`): a limb tapers to 3 mm from where its bark leaves off, and its last joints fork twice into thin twigs; an oak
   has a leaf on each tip. Measured by `python tools/art/branch_ends.py <folder of .glb>`: free ends of oak, elm, birch and old pine are at most 0.4 cm wide (they were 1.6 to 14). What it still counts over the
   limit are rims of the bark's own net at 5.8 m (oak) and 6.6 m (elm), beside which the limb goes on. The elm's stem goes on above that height (it stopped there as an open pipe). The old pine's dead stubs
