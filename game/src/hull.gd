@@ -264,6 +264,13 @@ func standing(moves: bool) -> bool:
 		Snd.say("creak", 0.5, 1.2)
 	return up
 
+## His hands closed about an oar or a tiller, or his own again.
+static func grasp(on_: bool) -> void:
+	var h = Main.it.hero
+	if h.fist == on_: return
+	h.fist = on_
+	h.fists()
+
 ## He stands on her boards at this place of hers, turned as he looks, and his arms are his own.
 func stand_at(q: Vector3) -> void:
 	var a := at() * q
