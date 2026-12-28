@@ -34,7 +34,7 @@ Every shader takes its light from `common.gdshaderinc`; the globals are declared
 
 The world turns over 8 seconds when `Play.S.season` changes; the snow lies down over about a minute, the ice grows in 12 seconds.
 
-- **Winter:** snow on ground, firs, roofs and stones; birches, oaks and elms bare, with frost on the twigs; what sticks up is straw; no flowers, geese, butterflies or jumping fish; the hare is white.
+- **Winter:** snow on ground, firs, roofs and stones; birches, oaks and elms bare, with frost on the twigs; what sticks up is straw; no flowers, berries, geese, butterflies or jumping fish; the hare is white.
 - **Spring:** small new leaves, green coming up through last year's straw, the last snow in patches for three days, meltwater dripping, wood anemones and liverwort in the woods, coltsfoot in the open.
 - **The bare trees:** `tools/export/twigs.gd` gives every leaf of those trees the twig it hangs on (CUSTOM1 of the shapes). It must be run again after `shapes.gd`; without it the leaves stay on. `leaves.gd` does the same service for `Brush`.
 
@@ -60,7 +60,7 @@ on a quiet card; at the shore it cost no more than summer in the same noisy run.
 
 ## Not good yet
 
-- Bushes keep withered leaves in winter, and berry bushes their berries in winter and spring. Lily pads lie white on the ice.
+- Bushes keep withered leaves in winter, and berry bushes have ripe berries in spring, as they can be picked then. Lily pads lie white on the ice.
 - Trees far off are ragged grey-brown lumps in winter; from about 165 m on.
 - Fir sprays near the eye are coarse, and the tops of the oak's roots are blunt (the models).
 - The serpent has a low thunder for a sound; creaking and breaking ice have none.
