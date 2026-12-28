@@ -78,7 +78,7 @@ How often each comes is in `COMES`; what cannot be (porpoises by night, the boat
   the music sinks and the eye draws back (`View.back`). Never named, never an attack. On the ice they go by the clock.
 - **Porpoises** run beside her bow for half a minute.
 - **A boat with two in it** (`rowers.gd`): on their way (two times of three), or lying still with a line out; four to seven in 39 minutes of rowing. They set out 330 m off, so they are a speck first; go by at 7 to 13 m, look at him, one lifts a hand, and on they go. They steer clear of land and
-  of him, and are as solid as his boat. By day and in fair weather only. They say nothing. The four people are made while the game loads and dyed anew each time.
+  of him, and are as solid as his boat. By day and in fair weather only. The one with the raised hand calls a word (`docs/state/quests.md`), without a sound. The four people are made while the game loads and dyed anew each time.
 - **A seal** comes up before the boat two or three times, looks and is gone (`Skerry.visitor`).
 - **Adrift** (`DRIFT`): driftwood, a beam, a barrel, a net on its floats with two fish in it, a chest with a little of something. His when he rows over it.
 - **In winter** the same things lie frozen into the ice, one for each 170 to 260 m he walks (`_frozen`), only on ice of 0.4 or more, so not far out where it is thin; his when he walks over them.

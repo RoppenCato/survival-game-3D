@@ -1,5 +1,5 @@
 extends Bot
-## Every line folk have for a season, the ice, the stars, the deep and the altar of his own, as they are chosen in play (Lorne, LD):   sh tools/play.sh lore_words all C:/folder
+## Every line folk have for a season, the ice, the stars, the deep and the altar of his own, as they are chosen in play (Lorne, LD):   sh tools/play.sh lore_words all C:/folder      (rowers: only what is called over the water)
 
 var heard := {}     ## line -> how often
 
@@ -20,6 +20,53 @@ func _said(id: String, when: String, should := true) -> void:
 func play() -> void:
 	Play.chapter_one()
 	await step(5)
+	if main.args.get("only", "all") != "rowers": await _ashore()
+	await _rowers()
+
+## Boat after boat goes by him: one line each, by turns, and the hint of Ulfar's once.
+func _rowers() -> void:
+	Play.S.season = "summer"
+	Play.S.did.erase("seen:oldman")
+	for id in ["hail", "fishing", "ulfar"]: Play.S.say.erase("line.rowers." + id)
+	var had := []
+	for i in 10:
+		Play.S.day.t = 11.0
+		Play.S.boat = {"x": 1060.0, "z": -120.0, "yaw": -2.4}
+		Boat.start_over()
+		await tp(1060.0, -120.0)
+		if not Play.S.aboard: Boat.board()
+		await secs(1.2)
+		var fish := i % 2 == 1
+		if not want(Rowers.send(fish, 60.0), "there is water for them"): continue
+		var R := Rowers.it
+		look(R.b.x, R.b.z)
+		key(KEY_W)
+		var l := []
+		await until(func(): return R._call != "", 60.0)
+		look(R.b.x, R.b.z)
+		l.append(R._call)
+		var stood := 0.0
+		var shot := false
+		while R._on and stood < 14.0:
+			await step()
+			stood += F
+			if not l.has(R._call): l.append(R._call)
+			if i in [2, 3] and stood > 3.6 and not shot:      # they are by him now, and he has not turned his eye
+				shot = true
+				await pic("rowers%d" % i)
+		key(KEY_W, false)
+		want(l.size() == 1 and l[0] != "" and not R._glass.visible, "%s, %.1f s: %s" % ["fishing" if fish else "rowing", R._lasts(), l])
+		had += l
+		R._end()
+		Play.S.aboard = 0
+	want(had[2] == Text.lines("line.rowers.ulfar")[0] and had.count(had[2]) == 1, "the third one speaks of Ulfar's, and nobody again")
+	for id in ["hail", "fishing"]:
+		for s in Text.lines("line.rowers." + id): want(had.has(s), "called: " + s)
+	Play.S.say.erase("line.rowers.ulfar")
+	Play.S.did["seen:oldman"] = 1
+	want(not Rowers.words(false) in Text.lines("line.rowers.ulfar"), "nor once he has seen for himself")
+
+func _ashore() -> void:
 	var all: Array = []
 	for id in Village.places.map(func(p): return int(p.i)): all += Folk.of(id).filter(func(q): return not q.n in ["Old Aslak", "Hallveig", "Jorunn", "Gamli", "Eadric"])
 	say("folk: %d" % all.size())
