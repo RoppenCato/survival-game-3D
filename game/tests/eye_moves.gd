@@ -110,13 +110,14 @@ func play() -> void:
 	if on("cost"):    # what the eye costs: in the open, with a wall at its back, in a room, and as it chooses its way round a tree
 		var R := Houses.HOUSE
 		var g = near(func(g): return g.k == "tree")[0]
-		for q: Array in [["open", 6.0, 12.0, 0.4], ["wall", R.x1 + 0.6, (R.z0 + R.z1) / 2.0, PI / 2.0], ["room", R.x1 - 0.7, (R.z0 + R.z1) / 2.0, -PI / 2.0], ["tree", g.x + 1.6, g.z, -PI / 2.0]]:
+		for q: Array in [["open", 6.0, 12.0, 0.4], ["wall", R.x1 + 0.6, (R.z0 + R.z1) / 2.0, PI / 2.0], ["room", R.x1 - 0.7, (R.z0 + R.z1) / 2.0, -PI / 2.0], ["tree", g.x + 1.6, g.z, -PI / 2.0], ["open again", 6.0, 12.0, 0.4], ["meadow", -14.0, 26.0, 1.0]]:
 			h.place(Vector3(q[1], Land.height(q[1], q[2]), q[2]), q[3])
 			v.yaw = q[3]
 			v.pitch = 0.16
 			ticks(60)
 			var all := 0
 			var worst := 0
+			var slow := 0
 			for i in 240:
 				var t := Time.get_ticks_usec()
 				v.tick(S, h)
@@ -124,4 +125,5 @@ func play() -> void:
 				t = Time.get_ticks_usec() - t
 				all += t
 				worst = maxi(worst, t)
-			say("COST the eye, %s: %.3f ms a frame, at most %.3f; squeezed %.2f" % [q[0], all / 240000.0, worst / 1000.0, v.tight])
+				if t > 500: slow += 1
+			say("COST the eye, %s: %.3f ms a frame, at most %.3f, over half a millisecond %d times of 240; squeezed %.2f" % [q[0], all / 240000.0, worst / 1000.0, slow, v.tight])
