@@ -340,9 +340,10 @@ func _mountain() -> void:
 	want(Play.count("roseroot") > 1, "%d roseroot" % Play.count("roseroot"))
 	Play.S.held.roseroot = 1
 	Play.give("berries", 4, true)
-	var at: Vector3 = h().p
-	Build.place("hearth", at.x + 1.4, Land.height(at.x + 1.4, at.z), at.z, 0.0)
+	var f: Dictionary = Village.fires.filter(func(q): return q.get("big"))[0]
+	await tp(f.x + 1.9, f.z + 0.6, f.x, f.z)
 	await step(5)
+	want(Play.by_fire() != null, "at the village's fire")
 	var drink := ""
 	for r in Play.RECIPES:
 		if r.c.has("roseroot"): drink = r.it
@@ -384,19 +385,25 @@ func _arnor() -> void:
 	var s := _ground()
 	var y := Land.height(s.x, s.y)
 	_put("claim3", s.x, s.y)
-	for i in 2:
-		for j in 2:
-			for q in [["post", 0.0], ["floor", 2.4]]: Build.place(q[0], s.x + 5.0 + i * 1.5, y + q[1], s.y + j * 1.5, 0.0)
-	_put("bed", s.x + 5.0, s.y + 0.2)
+	# four walls and a lid on them: a bed under a roof, a fire before it
+	var bx := s.x + 6.0
+	for q in [[0, -1, 0.0], [0, 1, 0.0], [-1, 0, PI / 2.0], [1, 0, PI / 2.0]]:
+		if Build.place("wall", bx + q[0], y, s.y + q[1], q[2]) == null: say("!! a wall is not placed")
+	var lid := 0.0
+	for up in [2.0, 2.4, 2.9, 3.0]:
+		if lid == 0.0 and Build.place("floor", bx, y + up, s.y, 0.0): lid = up
+	want(lid > 0.0, "a lid on the walls at %.1f" % lid)
+	_put("bed", bx, s.y)
 	_put("hearth", s.x + 2.4, s.y + 3.0)
 	await step(20)
-	say("home: %s" % [Ch1.home() != null])
+	if not want(Ch1.home() != null, "it is a home"): return
 	Play.S.day.n += 1
 	Ch1.morning()
 	await _hour(8.0)
 	want(Play.S.c1.has("arnor"), "Arnor is on his way over: %s" % [Play.S.c1.get("arnor_at")])
-	await secs(1.0)
+	await secs(3.0)
 	var A = main.smith
+	want(Vector2(A.x - s.x, A.z - s.y).length() < 12.0, "Arnor stands %.0f m from the stone" % Vector2(A.x - s.x, A.z - s.y).length())
 	await tp(A.x + sin(A.yaw) * 1.6, A.z + cos(A.yaw) * 1.6, A.x, A.z)
 	await pic("arnor", {"dist": 4.0, "pitch": 0.15})
 	say("he stands %.0f m from the stone, prompt %s" % [Vector2(A.x - s.x, A.z - s.y).length(), label()])

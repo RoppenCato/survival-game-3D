@@ -977,7 +977,7 @@ static func _cut_up(t: Dictionary) -> void:
 	for q: String in gives:
 		for j in int(gives[q]):
 			var what := q
-			Bits.it.to_him("meat" if (q.to_lower().contains("eat") or q == "venison") and Main.it.things.shapes.has("meat") else "grassSheaf", Vector3(t.x, t.y + 1.0, t.z), func() -> void: _give(what, 1), i * 0.1)
+			Bits.it.to_him(Bits.shape_of(q), Vector3(t.x, t.y + 1.0, t.z), func() -> void: _give(what, 1), i * 0.1)
 			i += 1
 	if Play.S.has("seen"): Play.S.seen[kind] = 1
 	Fight.ask(Play, "did", ["butchered:" + kind])
