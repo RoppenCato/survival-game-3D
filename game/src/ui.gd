@@ -22,8 +22,10 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
+static var at := Vector2.ZERO           ## where the pointer is on the glass, in units
+static var shift := false               ## he holds it
 static var _open := ""
 static var _left_dark := false          ## the world is being set up anew behind a dark picture
 static var _dirty := true
@@ -57,6 +59,7 @@ static func start(glass: Variant = null, _r = null) -> void:
 	it = null
 	if not glass is Node: return
 	it = UI.new()
+	Crafting.start()
 	UiChart.start()
 	UiPieces.start()
 	var h = Main.it.get("hud")
@@ -323,6 +326,23 @@ static func fog() -> String: return UiChart.fog_text()
 static func reach() -> void: UiChart.see_all()
 static func map_tick() -> void: UiChart.tick()
 
+# ---- the pointer ----
+
+## The mouse is a pointer now, not his eye.
+static func pointing() -> bool:
+	return it != null and (_open != "" and not (_open == "bag" and it.panels.bag.turning) or Builder.board_open())
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouse: at = e.position
+	var was := shift
+	if e is InputEventKey and e.physical_keycode == KEY_SHIFT: shift = e.pressed
+	elif e is InputEventKey or e is InputEventMouseButton and e.pressed: shift = e.shift_pressed
+	if shift != was and _open == "bag": dirty()      # Make x5
+	if hud and hud.mini and hud.mini.take(e): get_viewport().set_input_as_handled()
+
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_APPLICATION_FOCUS_OUT: shift = false
+
 # ---- each frame ----
 
 static func tick(dt: float = 0.0) -> void:
@@ -332,11 +352,14 @@ func _step(dt: float) -> void:
 	clock += dt
 	_fade(dt)
 	_news(dt)
+	if not _open in ["menu", "title", "arena"]: Crafting.tick(dt)      # there the world stands still
 	UiChart.tick()
 	if _dirty: now()
 	hud.tick(dt)
 	if _open: panels[_open].tick(dt)
 	elif panels.build.visible: panels.build.tick(dt)
+	var buff: String = hud.over_buff(at) if pointing() else ""
+	if buff: tip.show_for(UiFacts.buff(buff))
 	tip.tick(dt)
 	_mouse()
 
@@ -386,7 +409,7 @@ var _held_at := Vector2.ZERO
 ## The mouse is his eye while he plays and a pointer while anything stands open. Tests leave Robin's own alone.
 func _mouse() -> void:
 	if Main.it.args.has("quiet"): return
-	var free: bool = _open != "" and not (_open == "bag" and panels.bag.turning) or Builder.board_open() or not get_window().has_focus()
+	var free: bool = pointing() or not get_window().has_focus()
 	var m := Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
 	if m == _mode and Input.mouse_mode == m: return
 	var back: bool = _open == "bag" and _mode != m      # the pointer comes back to where he took hold of the world

@@ -12,7 +12,7 @@ const STEP := 63.0
 const W := 444.0
 const GEAR := 392.0          ## how high the board with himself is, the bag, the making and the chest
 const PACK := 344.0
-const MAKE := 566.0
+const MAKE := 596.0
 const CHEST := 268.0
 const EDGE := 24.0           ## from the edge of the glass
 const FLAPS := ["Gear", "Stats"]
@@ -48,7 +48,7 @@ func build() -> void:
 	rim.show_behind_parent = false
 	making = UiMaking.new()
 	add_child(making)
-	making.laid = func(): if held: _lay(get_local_mouse_position())
+	making.laid = func(): if held: _lay(UI.at)
 	_all = button(self, "Take all", take_all, "Chip")
 	_into = button(self, "Stack in  Z", stack_in, "Chip")
 	_full = button(self, "Fill up  V", fill_up, "Chip")
@@ -602,30 +602,13 @@ func _cell(c: Control, q: Dictionary) -> void:
 
 func _paint_held(c: Control) -> void:
 	if held.is_empty(): return
-	var p := get_local_mouse_position()
+	var p := UI.at
 	UiLook.draw_icon(c, held.it, p + Vector2(2, 3), 56.0, Color(0, 0, 0, 0.35))
 	UiLook.draw_icon(c, held.it, p, 56.0)
 	if held.n > 1: UiLook.write(c, str(held.n), p + Vector2(27, 25), 19, UiLook.BRIGHT, UiLook.bold, 1.0, 2.2)
 	if not on_board(p) and not _pressed:
 		UiLook.write(c, "Throw away", p + Vector2(0, 50), 19, UiLook.SHORT, UiLook.medium, 0.5, 2.2)
 
-# ---- what a thing is and does ----
+# ---- what a thing is and does (src/ui/facts.gd) ----
 
-static func about(it: String) -> Dictionary:
-	var I: Dictionary = Play.ITEM[it]
-	var words: String = Text.file("ui").get("item." + it, I.get("t", ""))
-	return {"name": I.n, "sub": words, "lines": numbers(it)}
-
-static func numbers(it: String) -> Array:
-	var I: Dictionary = Play.ITEM[it]
-	var o := []
-	if I.has("food"):
-		var F: Dictionary = I.food
-		if F.get("heal"): o.append(["Heals %d" % int(F.heal), UiLook.INK])
-		if F.get("for"):
-			o.append(["Health +%d and breath +%d" % [int(F.get("hp", 0)), int(F.get("st", 0))], UiLook.INK])
-			o.append(["for %d minutes" % roundi(F["for"] / 60.0), UiLook.SOFT])
-		if Play.S.wait.get(it, 0.0) > 0.0: o.append(["Again in %d s" % ceili(Play.S.wait[it]), UiLook.RUBRIC])
-	if I.has("wear"): o.append(["Takes %d of a hundred off a blow" % roundi(I.wear * 100.0), UiLook.INK])
-	if I.get("pw", 1.0) > 1.0: o.append(["Bites %d in a hundred deeper than stone" % roundi((I.pw - 1.0) * 100.0), UiLook.INK])
-	return o
+static func about(it: String) -> Dictionary: return UiFacts.of(it)

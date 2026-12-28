@@ -122,6 +122,7 @@ func places() -> void:
 	if s.beds.rainM.a.playing: no("the rain does not go")
 	# music from place to place
 	for p: String in ["day", "night"] + Snd.PLACES.slice(3):
+		if p == "fight" and not Snd.FIGHT_MUSIC: continue
 		if p == "night": s.hour = "night"
 		if not p in ["day", "night"]: Snd.place(p)
 		for q: Dictionary in s.players: if q.has("once"): q.a.stop()      # the piece before has ended, and it has been quiet long enough
@@ -131,7 +132,7 @@ func places() -> void:
 		await fade(p)
 		if not p in ["day", "night"]: Snd.place(p, false)
 	Snd.place("village"); Snd.place("fight")
-	if s.where() != "fight": no("the fight is not above the village")
+	if s.where() != ("fight" if Snd.FIGHT_MUSIC else "village"): no("in a fight the music is %s" % s.where())
 	Snd.place("fight", false)
 	if s.where() != "village": no("the village does not come back")
 
@@ -155,10 +156,23 @@ func menu() -> void:
 ## The pieces that come and go: one is played to its end wherever he walks, then it is quiet for as long as the list says; a fight comes in at once and leaves it quiet.
 func quiet() -> void:
 	var on := func() -> Array: return s.players.filter(func(q): return q.has("once") and q.want > 0.0)
-	Snd.place("fight"); await wait(4.0); Snd.place("fight", false); await wait(0.3)
-	if s.rest_to - s.now < 25.0: no("no quiet after a fight")
+	Snd.place("rite"); await wait(4.0); Snd.place("rite", false); await wait(0.3)
+	if s.rest_to - s.now < 25.0: no("no quiet after the rite")
 	await wait(5.4)
-	if s.players.size(): no("something plays on after the fight")
+	if s.players.size(): no("something plays on after the rite")
+	if not Snd.FIGHT_MUSIC:      # something is after him: quiet stays quiet, and what plays goes on
+		s.rest_to = 0.0
+		Snd.place("fight"); await wait(2.5)
+		if s.players.size(): no("a piece begins in the middle of a fight")
+		Snd.place("fight", false); await wait(0.3)
+		if s.rest_to - s.now < 9.0: no("a piece begins the moment the fight is over")
+		s.rest_to = 0.0; await wait(1.6)
+		var had: Array = on.call().map(func(q): return q.key)
+		Snd.place("fight"); await wait(1.5)
+		if had.size() != 1 or on.call().map(func(q): return q.key) != had: no("the piece does not go on through a fight: %s" % [had])
+		Snd.place("fight", false)
+		for q: Dictionary in s.players: q.a.stop()
+		await wait(0.2)
 	var seen := {}
 	for i in 7:
 		s.rest_to = 0.0

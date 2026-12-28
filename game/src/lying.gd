@@ -26,13 +26,26 @@ static func add(it: String, n: int, at: Variant = null) -> void:
 	var p: Vector3 = at if at is Vector3 else h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.8
 	if not at is Vector3 and Main.it.clear and not Main.it.clear(p.x, p.z): p = h.p
 	for q in _list():
-		if Vector3(q.x, q.y, q.z).distance_to(p) < HEAP:
+		if not q.has("own") and Vector3(q.x, q.y, q.z).distance_to(p) < HEAP:
 			q.its[it] = int(q.its.get(it, 0)) + n
 			_wake(q)
 			return
 	var q := {"x": p.x, "y": _ground(p), "z": p.z, "its": {it: n}}
 	_list().append(q)
 	Build.look_again(p)
+	while _list().size() > MOST: _gone(_list()[0])
+
+## What he threw stands where it struck (stands: how it is turned there), alone and not in a heap; it comes back into his hand as he walks by it (Robin, 2026-12-28: "can be picked up").
+static func stuck(it: String, at: Vector3, stands: Variant = null) -> void:
+	var p := at
+	var wet := Sea.over(p.x, p.z, -1e9)
+	var q := {"x": p.x, "y": p.y, "z": p.z, "its": {it: 1}, "own": 1}
+	if stands is Basis and p.y > wet - 0.3:
+		var e: Vector3 = (stands as Basis).get_euler()
+		q.turn = [e.x, e.y, e.z]
+	else: q.y = _ground(p)
+	while _list().any(func(o): return _key(o) == _key(q)): q.x += 0.02      # two in the very same place would be one
+	_list().append(q)
 	while _list().size() > MOST: _gone(_list()[0])
 
 static func _ground(p: Vector3) -> float:
@@ -44,6 +57,11 @@ static func _ground(p: Vector3) -> float:
 ## washed in where he can come to it.
 static func _settle(q: Dictionary) -> void:
 	if q.x > Land.UNDER or Cave.inside(): return
+	if q.has("turn"):      # it stands in something; when that is gone it falls and lies
+		var o := Basis.from_euler(Vector3(q.turn[0], q.turn[1], q.turn[2])).y
+		if range(0, 7).any(func(i: int) -> bool: return Fight._stops(Vector3(q.x, q.y, q.z) + o * (i * 0.33 - 0.2)) != ""): return
+		q.erase("turn")
+		_wake(q)
 	var p := Vector3(q.x, q.y, q.z)
 	if Ice.grown <= 0.0 and Land.coast(p.x, p.z) < -9.0 and Build.deck(p.x, p.z, p.y + 0.6) < p.y - 1.0:
 		for i in 400:
@@ -85,6 +103,11 @@ static func _gone(q: Dictionary) -> void:
 static func _show(q: Dictionary) -> Node3D:
 	var g := Node3D.new()
 	var i := 0
+	if q.has("turn"):
+		g.add_child(Main.it.things.one(Bits.shape_of(q.its.keys()[0]), 0))
+		g.transform = Transform3D(Basis.from_euler(Vector3(q.turn[0], q.turn[1], q.turn[2])), Vector3(q.x, q.y, q.z))
+		Main.it.things.add_child(g)
+		return g
 	for it: String in q.its:
 		if i > 3: break
 		var m: MeshInstance3D = Main.it.things.one(Bits.shape_of(it), 0)
@@ -105,7 +128,10 @@ static func tick(dt: float) -> void:
 	if _look < 0.0:
 		_look = 1.0
 		for q in l: _settle(q)
-	for q in l:
+	for q in l.duplicate():
+		if q.has("own") and Vector2(q.x - p.x, q.z - p.z).length() < 1.35 and q.y - p.y < 6.0 and q.y - p.y > -2.5 and Fight._can():
+			_back(q)
+			continue
 		var k := _key(q)
 		var near: bool = Vector2(q.x - p.x, q.z - p.z).length() < FAR and absf(q.y - p.y) < 30.0
 		var s = _shown.get(k)
@@ -127,6 +153,20 @@ static func what(add_: Callable, p: Vector3) -> void:
 		if Vector2(q.x - p.x, q.z - p.z).length() > 1.7 or absf(q.y - p.y) > 1.6: continue
 		var one: bool = q.its.size() == 1
 		add_.call("Pick up the " + str(Play.ITEM[q.its.keys()[0]].n).to_lower() if one else "Pick up what lies here", q.x, q.y + 0.75, q.z, 0.15, take.bind(q))
+
+## Back into the hand that threw it, if that is still empty; else into the bag.
+static func _back(q: Dictionary) -> void:
+	var S: Dictionary = Play.S
+	var it: String = q.its.keys()[0]
+	var slot: Variant = S.slots[S.hand] if S.hand >= 0 and S.hand < S.slots.size() else null
+	if S.hand >= 0 and slot == null: S.slots[S.hand] = {"it": it, "n": 1}
+	elif slot and slot.it == it and slot.n < int(Play.ITEM[it].max): slot.n += 1
+	elif Play.stow(it, 1) > 0: return      # no room: it stays, and E tells him so
+	Bits.it.to_him(Bits.shape_of(it), Vector3(q.x, q.y + 0.2, q.z), func(): pass)
+	Snd.say(Fight._either("pull_loose", "take"), 0.6, 1.1)
+	_gone(q)
+	UI.dirty()
+	Play.wear()
 
 static func take(q: Dictionary) -> void:
 	var got := 0

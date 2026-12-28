@@ -8,6 +8,7 @@ static var it: Edge
 var mine: Strip
 var others: Array[Strip] = []      ## for the blades of those he fights: two strike at a time, and one may still be fading
 var stars := []
+var glows := []        ## the soft glow on what is about to strike him: {m, mat, by, n: frames since it was asked for}
 var marks := []        ## the other marks: {m, mat, t, life, kind}, each kept to be used again
 
 ## The sweep of one blade: a strip of forty steps which the shader lays along where the blade has been.
@@ -86,6 +87,18 @@ func start() -> void:
 		m.extra_cull_margin = 2.0
 		add_child(m)
 		stars.append({"m": m, "t": 9.0, "life": 0.12, "mat": t})
+	for i in 4:      # what glows as it is about to strike him
+		var g := MeshInstance3D.new()
+		g.mesh = QuadMesh.new()
+		var t := ShaderMaterial.new()
+		t.shader = load("res://shaders/ripe.gdshader")
+		t.render_priority = 9
+		g.material_override = t
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visible = false
+		g.extra_cull_margin = 2.0
+		add_child(g)
+		glows.append({"m": g, "mat": t, "by": null, "n": 9})
 	for q in [["gash", 5], ["clash", 2], ["star", 3], ["gleam", 1]]:
 		for i: int in q[1]:
 			var m := MeshInstance3D.new()
@@ -99,6 +112,29 @@ func start() -> void:
 			m.extra_cull_margin = 3.0
 			add_child(m)
 			marks.append({"m": m, "mat": t, "t": 9.0, "life": 0.1, "kind": q[0]})
+
+## What strikes him in a moment glows softly there; k: how near that is. Asked for anew each frame.
+static func ripe(b: Foe, at: Vector3, k: float) -> void:
+	if it == null: return
+	var g: Dictionary = {}
+	for q: Dictionary in it.glows:
+		if is_same(q.by, b) or g.is_empty() and q.by == null: g = q
+		if is_same(q.by, b): break
+	if g.is_empty(): return
+	g.by = b
+	g.n = 0
+	g.m.position = at
+	g.m.visible = true
+	g.mat.set_shader_parameter("k", k)
+	g.mat.set_shader_parameter("size", 0.22 + 0.10 * k + (0.10 if b.K.has("boss") else 0.0))
+
+static var _rim_mat: ShaderMaterial
+static func rim() -> ShaderMaterial:
+	if _rim_mat == null:
+		_rim_mat = ShaderMaterial.new()
+		_rim_mat.shader = load("res://shaders/ripe_rim.gdshader")
+		_rim_mat.render_priority = 8
+	return _rim_mat
 
 static func _mark(kind: String, at: Vector3, life: float, o: Dictionary) -> void:
 	if it == null: return
@@ -167,6 +203,11 @@ func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: floa
 			s.t += real
 			s.mat.set_shader_parameter("t", s.t / s.life)
 			if s.t > s.life: s.m.visible = false
+	for q in glows:
+		q.n += 1
+		if q.n > 2 and q.by != null:
+			q.by = null
+			q.m.visible = false
 	_clear_ink()
 	var X := g.global_transform
 	if on != null: mine.mat.set_shader_parameter("wide", 0.30 if on.get("end") else 0.20)
