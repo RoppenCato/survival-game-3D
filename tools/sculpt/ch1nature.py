@@ -3,6 +3,7 @@ elm, the giant old pine with its log and stump, the mountain's and the water's p
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ch1kit import *
 import timber as TM
+from far import far, above
 import stones as ST
 TR = borrow('trees', OUT, ['bark', 'roots', 'clump']); PF = borrow('plants', OUT, ['nrm', 'blades', 'lathe', 'berries', 'leaves', 'two'])
 nrm, blades, two = PF.nrm, PF.blades, PF.two
@@ -48,27 +49,28 @@ def sprigs(P, D, N, ln, col, m=4, sway=1.0, wd=.46):
     P, D, N = (np.asarray(q, float) for q in (P, D, N)); D = nrm(D); S_ = nrm(np.cross(D, N)); U = np.cross(S_, D); ln = np.broadcast_to(ln, (len(P),)); L = []
     for j in range(m + 1):
         u = .10 + .72 * j / m; s = 0 if j == m else (1 if j % 2 else -1); w = [.62, .80, .92, .86, .74, .62, .6][min(j, 6)]; q = P + (D * u - U * .16 * u * u) * ln[:, None]; d = nrm(D * (.62 if s else 1) + S_ * s * .85 - U * .20); L.append(cards(q, d, nrm(N + S_ * s * .16), ln * w * wd * .62, ln * w * wd * 1.18, col * (1 + .05 * s), sway, .14, 1.12))
+    del REC[-m - 1:]; noted(P, D, N, ln, ln, col, .0774 * (wd / .46) ** 2 * sum([.62, .80, .92, .86, .74, .62, .6][min(j, 6)] ** 2 for j in range(m + 1)))       # seen from afar a spray is one leaf
     return join(L)
-def spray(R, c, r, n, col, size, crown, far=False):
+def spray(R, c, r, n, col, size, crown):
     dark, mid, light = col; d = rnd(R, n); d[:, 2] = np.where(d[:, 2] < -.55, -d[:, 2], d[:, 2]); q = c + d * r * (R.uniform(.55, 1.05, n) * (1 + .5 * (noise(d[:, 0] * 2.1 + c[0], d[:, 1] * 2.1 + c[1], d[:, 2] * 2.1 + c[2]) - .5)))[:, None]; gc = nrm(q - crown); N = nrm(d * V(.6, .6, .5) + gc * .45 + V(0, 0, .55)); D = nrm(np.cross(d, rnd(R, n)) * .55 + d * V(.9, .9, .2) + gc * V(.4, .4, 0) + V(0, 0, -.42)); hi = np.clip(N[:, 2] * .45 + .30 + .35 * d[:, 2] + R.uniform(-.2, .2, n), 0, 1); C = lerp(lerp(dark, mid, np.clip(hi * 1.9, 0, 1)[:, None]), light, (ss(.60, 1.0, hi) * .75)[:, None]) * R.uniform(.92, 1.08, (n, 1)); s = size * R.uniform(.75, 1.25, n)
-    return cards(q, D, N, s * .62, s * 1.15, np.clip(C, 0, 1), 1, .2, 1.1) if far else sprigs(q, D, N, s, np.clip(C, 0, 1))
-def elm(seed, H, W, n, far=False):
-    R = np.random.RandomState(seed); f = furrowed(17, seed); r = .037 * H; fork = H * R.uniform(.20, .25); lean = V(R.uniform(-.25, .25), R.uniform(-.25, .25), 0); ax = [V(0, 0, -.15), lean * .2 + V(0, 0, fork * .5), lean * .6 + V(0, 0, fork), lean * 1.6 + V(0, 0, H * .50), lean * 2.2 + V(R.uniform(-.4, .4), R.uniform(-.4, .4), H * .80)]; T = np.concatenate([np.linspace(0, .5, 8 if far else 30), np.linspace(.5, 1, 5 if far else 14)[1:]]); g = flare(6, seed, r); na = 12 if far else 36; A = np.arange(na) / na * 6.283; z = np.array([spline(np.array(ax), t)[2] for t in T]); rad = [np.interp(t, [0, .25, .5, .75, 1], [r * 1.12, r * .98, r * .98, r * .50, .03]) * g(A, zz) for t, zz in zip(T, z)]; L = [bole(ax, rad, T, na, f, .8)] if far else []; crown = V(0, 0, H * .52); C = []; ax = np.array(ax); ST = [([ax[0] - V(0, 0, .25)] + list(ax), [r * 1.30, r * 1.20, r * 1.0, r * .98, r * .56, .04])] + TM.feet(np.random.RandomState(seed + 7), r * 1.10, 6); B = TR.bark(hx('#7d7061'), hx('#4a4038'), hx('#a19482'), 11, .12, seed, .2)
+    return sprigs(q, D, N, s, np.clip(C, 0, 1))
+def elm(seed, H, W, n):
+    REC.clear()
+    R = np.random.RandomState(seed); f = furrowed(17, seed); r = .037 * H; fork = H * R.uniform(.20, .25); lean = V(R.uniform(-.25, .25), R.uniform(-.25, .25), 0); ax = [V(0, 0, -.15), lean * .2 + V(0, 0, fork * .5), lean * .6 + V(0, 0, fork), lean * 1.6 + V(0, 0, H * .50), lean * 2.2 + V(R.uniform(-.4, .4), R.uniform(-.4, .4), H * .80)]; L, W_ = [], []; crown = V(0, 0, H * .52); C = []; ax = np.array(ax); ST = [([ax[0] - V(0, 0, .25)] + list(ax), [r * 1.30, r * 1.20, r * 1.0, r * .98, r * .56, .04])] + TM.feet(np.random.RandomState(seed + 7), r * 1.10, 6); B = TR.bark(hx('#7d7061'), hx('#4a4038'), hx('#a19482'), 11, .12, seed, .2)
     for i in range(n):
-        a = i / n * 6.283 + R.uniform(-.22, .22); d = V(math.cos(a), math.sin(a), 0); w = W * R.uniform(.84, 1.06); top = H * R.uniform(.70, .80); st = spline(ax, R.uniform(.40, .56)); Q = np.array([st, st + d * w * .16 + V(0, 0, (top - st[2]) * .36), d * w * .42 + V(0, 0, lerp(st[2], top, .74)), d * w * .72 + V(0, 0, top), d * w * 1.0 + V(0, 0, top - H * R.uniform(.13, .22))]) + rnd(R, 5) * V(.18, .18, .10) * np.array([0, 1, 1, 1, 1])[:, None]; q = np.array([r * .62, r * .40, r * .27, r * .13, .015]); L.append(tube(Q, q * (1 if far else .74), 5 if far else 7, 5 if far else 14, **B)); ST.append((Q, q))
+        a = i / n * 6.283 + R.uniform(-.22, .22); d = V(math.cos(a), math.sin(a), 0); w = W * R.uniform(.84, 1.06); top = H * R.uniform(.70, .80); st = spline(ax, R.uniform(.40, .56)); Q = np.array([st, st + d * w * .16 + V(0, 0, (top - st[2]) * .36), d * w * .42 + V(0, 0, lerp(st[2], top, .74)), d * w * .72 + V(0, 0, top), d * w * 1.0 + V(0, 0, top - H * R.uniform(.13, .22))]) + rnd(R, 5) * V(.18, .18, .10) * np.array([0, 1, 1, 1, 1])[:, None]; q = np.array([r * .62, r * .40, r * .27, r * .13, .015]); L.append(tube(Q, q * .74, 7, 14, **B)); W_.append(above(tube(Q, q * .74, 5, 5, **B), 6.0)); ST.append((Q, q))
         for u, cr, up in ((.36, .80, .2), (.52, 1.12, .3), (.68, 1.30, .55), (.84, 1.28, .10), (.97, 1.12, -.45)): C.append((spline(Q, u) + V(R.uniform(-.35, .35), R.uniform(-.35, .35), up), cr * W / 5.3 * R.uniform(.9, 1.12)))
         for u, s in ((.55, 1), (.68, -1), (.80, 1), (.40, -1)):       # boughs to each side fill the gap toward the next limb, the last hangs low
-            o = np.cross(d, Z_) * s; b = spline(Q, u); e = b + o * w * .34 + d * w * (.20 if u < .75 else .04) + V(0, 0, R.uniform(.3, 1.0) if u < .75 and u > .45 else -R.uniform(.7, 1.3) if u > .75 else -.2); L.append(tube([b, lerp(b, e, .5) + V(0, 0, .30), e], [r * .16, r * .10, .012], 4 if far else 6, 2 if far else 6, **B)); C.append((e, 1.12 * W / 5.3 * R.uniform(.9, 1.1)))
+            o = np.cross(d, Z_) * s; b = spline(Q, u); e = b + o * w * .34 + d * w * (.20 if u < .75 else .04) + V(0, 0, R.uniform(.3, 1.0) if u < .75 and u > .45 else -R.uniform(.7, 1.3) if u > .75 else -.2); L.append(tube([b, lerp(b, e, .5) + V(0, 0, .30), e], [r * .16, r * .10, .012], 6, 6, **B)); W_.append(tube([b, lerp(b, e, .5) + V(0, 0, .30), e], [r * .16, r * .10, .012], 3, 2, **B)); C.append((e, 1.12 * W / 5.3 * R.uniform(.9, 1.1)))
     for i in range(7): a = i * 2.4; q = math.sqrt(i / 7) * W * .42; C.append((V(math.cos(a) * q, math.sin(a) * q, H * (.925 - .09 * (q / W / .42) ** 2)) - V(0, 0, .6), 1.45 * W / 5.3))
     for i in range(3): a = i * 2.1 + seed; C.append((V(math.cos(a) * W * .22, math.sin(a) * W * .22, H * .64), 1.3 * W / 5.3))
-    if not far: L.append(TM.grown(ST, ('#3d342e', '#8a7b6a', '#75755f', '#a89b88'), seed, .125, .034, top=6.6))
+    L.append(TM.grown(ST, ('#3d342e', '#8a7b6a', '#75755f', '#a89b88'), seed, .125, .034, top=6.6)); W_.append((L[-1], 3400))
     col = (hx('#294728'), hx('#4c7731'), hx('#92a945'))
     for c, cr in C:
         Rq = np.random.RandomState(int(abs(c[0] * 911 + c[1] * 577 + c[2] * 131) * 10) % 99991); q = Rq.uniform(.92, 1.07, 3); k = [m * q[i] for i, m in enumerate(col)]; rr = V(cr * 1.1, cr * 1.1, cr * .80)
-        if far: L.append(ball(c, rr * .62, 3, lerp(col[0], col[1], .8), 7, 4, .25, .5)); L.append(spray(Rq, c, rr, 95, k, .42, crown, True))
-        else: L.append(spray(Rq, c, rr, 88, k, .53, crown)); L.append(spray(Rq, c, rr * .62, 16, [k[0] * .85, k[0], k[1] * .85], .56, crown))
-    return join(L)
-for i, (H, W, n) in enumerate([(12.2, 4.8, 6), (11.2, 4.5, 5), (13.0, 5.1, 7)]): add('elm_%d' % (i + 1), lambda: (elm(311 + i, H, W, n), elm(311 + i, H, W, n, True)))
+        L.append(spray(Rq, c, rr, 88, k, .53, crown)); L.append(spray(Rq, c, rr * .62, 16, [k[0] * .85, k[0], k[1] * .85], .56, crown))
+    return join(L), far(W_, 26000, four=True, blunt=.92)
+for i, (H, W, n) in enumerate([(12.2, 4.8, 6), (11.2, 4.5, 5), (13.0, 5.1, 7)]): add('elm_%d' % (i + 1), lambda: elm(311 + i, H, W, n))
 def halves(L, k=.25): s = join(L); ao(s, None, .55, 0); return s, far_of(s, max(300, int(len(s.f) * k)))
 add('trunk_elm', lambda: halves(trunk('elm', (-.75, 0, .170), (.75, 0, .170), .175, .163, 341, 60, 30))); add('stump_elm', lambda: halves(stump('elm', .195, .30, 343)))
 # --- the giant old pine: a bole like a mast, bare to two thirds of its height but for dead stubs, and a flat torn crown over it
