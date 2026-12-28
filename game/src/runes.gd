@@ -9,15 +9,16 @@ const LONG := 6                 ## days a season lasts at the least; after that 
 const FIRE := 9.0               ## a fire of his must burn this near
 const YEAR := ["spring", "summer", "autumn", "winter"]
 const BEAST := {"boar": "gentle", "deer": "gentle", "wolf": "strong", "bear": "strong"}
-## slot: where it sits. how: how strong a beast calls it up. n: its numbers.
+## slot: where it sits. how: how strong a beast calls it up. n, x: its name and what folk say it does (Lorne, LD: no numbers in the words); the rest its numbers.
+## The Cat's Hush, the Blood-debt and Sugar rush are Robin's names (2026-10-24), the Raven-feeder and the Keen Eye the canon's.
 const DEF := {
-	"bloodlust": {"n": "Bloodlust", "slot": "hand", "how": "gentle", "x": "Every beast or man you fell gives back a twentieth of your health.", "heal": 0.05},
-	"catFoot": {"n": "The Cat's Hush", "slot": "foot", "how": "gentle", "x": "You creep nearly as fast as you walk upright, and are heard from a third as far.", "pace": 3.6, "hear": 0.34},
-	"sugar": {"n": "Sugar rush", "slot": "eye", "how": "gentle", "x": "Berries picked quicken your step for two minutes, or until a blow lands.", "run": 0.12, "t": 120.0},
-	"bloodDebt": {"n": "The Blood-debt", "slot": "heart", "how": "gentle", "x": "Twice as much of a blow can be won back, and you have longer to win it.", "k": 2.0, "t": 1.5},
-	"hunterStride": {"n": "The Hunter's stride", "slot": "foot", "how": "strong", "x": "No beast of the wild goes for you unless you struck it first."},
-	"keenEye": {"n": "Keen eye", "slot": "eye", "how": "strong", "x": "Beasts within earshot show on the small map.", "far": 45.0},
-	"stoneGuard": {"n": "The Stone guard", "slot": "heart", "how": "strong", "x": "Your shield lets a tenth of a blow through, not a fifth.", "through": 0.5}}
+	"bloodlust": {"n": "The Raven-feeder", "slot": "hand", "how": "gentle", "x": "Each beast or man you bring down closes your wounds a little.", "heal": 0.05},
+	"catFoot": {"n": "The Cat's Hush", "slot": "foot", "how": "gentle", "x": "You creep nearly as fast as you walk, and ears must be close to hear you.", "pace": 3.6, "hear": 0.34},
+	"sugar": {"n": "Sugar rush", "slot": "eye", "how": "gentle", "x": "Berries you pick quicken your step a while, or until a blow lands on you.", "run": 0.12, "t": 120.0},
+	"bloodDebt": {"n": "The Blood-debt", "slot": "heart", "how": "gentle", "x": "More of what a blow took can be struck back, and you have longer to do it.", "k": 2.0, "t": 1.5},
+	"hunterStride": {"n": "The Hunter's stride", "slot": "foot", "how": "strong", "x": "No wild beast goes for you unless you struck it first. Only the Old Man does."},
+	"keenEye": {"n": "The Keen Eye", "slot": "eye", "how": "strong", "x": "Beasts close by show on the small map before you see them.", "far": 45.0},
+	"stoneGuard": {"n": "The Stone guard", "slot": "heart", "how": "strong", "x": "Your shield stops more of every blow.", "through": 0.5}}
 const COST := 5.0               ## the blood a rune is woken with
 
 static var _rite := {}          ## {t, a: the altar, offer: [ids], up: [[id, MeshInstance3D, place]], took: null or id, u: since he took it}
@@ -82,9 +83,11 @@ static func quick() -> float:
 static func due() -> bool:
 	return Play.S.c1.get("blot", 0) > 2 and not Play.S.c1.get("due") and int(Play.S.day.n) - int(Play.S.turned) >= LONG
 
+static func next() -> String: return YEAR[(YEAR.find(Play.S.season) + 1) % 4]
+
 ## The night after a blót.
 static func turn() -> void:
-	Play.S.season = YEAR[(YEAR.find(Play.S.season) + 1) % 4]
+	Play.S.season = next()
 	Play.S.turned = int(Play.S.day.n)
 	var line: String = Text.lines("line.year.opens")[YEAR.find(Play.S.season)]
 	UI.card(str(Play.S.season).capitalize(), line.substr(line.find(")") + 2))
@@ -117,8 +120,8 @@ static func carry(p: Vector3) -> Variant:
 	var a = altar(p)
 	if b == null or a == null or riting() or Play.S.c1.has("own") or not BEAST.has(b.k): return null
 	return {"label": "Lay it on the stones", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": func():
-		if not due(): UI.note("The season is not at its end yet")
-		elif not _fire_by(a): UI.note("There must be a fire burning by the stones")
+		if not due(): UI.note("The season has days left in it")
+		elif not _fire_by(a): UI.note("A fire must burn by the stones")
 		else:
 			var o := {"k": b.k, "x": a.x, "y": a.y, "z": a.z, "a": a.a}
 			Play.S.c1.own = o
@@ -182,6 +185,7 @@ static func _rite_tick(dt: float) -> void:
 	if _once("blood", 0.8):
 		Snd.say("cut", 0.8)
 		Bits.burst("blood", Vector3(a.x, a.y + 1.2, a.z), 16)
+	if _once("word", 0.3): Ch1.arnor_by("line.year.blot." + next())
 	if _once("wind", 1.6): Snd.say("rise", 2.2)
 	if _once("far", 4.6): Ch1._lightning(a.x - 46.0, a.z - 60.0, 0.4)
 	if _once("hit", 6.4):
@@ -195,6 +199,7 @@ static func _rite_tick(dt: float) -> void:
 			Bits.burst("dust", at + Vector3(0, 0.1, 0), 14, 0.8)
 	for e in q.up:   # they come up out of the ground
 		if e[1].position.y < e[2].y - 0.04: e[1].position.y = move_toward(e[1].position.y, e[2].y - 0.04, dt * 0.9)
+	if _once("awe", 7.6): Ch1.arnor_by("line.altar.storm")
 	if q.took == null and q.t > 9.0 and q.offer.is_empty(): _take("")   # he owns them all: the season turns all the same
 	var out := 0.0
 	if q.took != null:
