@@ -558,10 +558,14 @@ func _meet(q: Variant) -> void:
 		c.bottom_radius = 0.015
 		c.height = 1.52
 		c.radial_segments = 7
-		_staff.mesh = c
-		var g := StandardMaterial3D.new()
-		g.albedo_color = Color("7c6247")
-		_staff.material_override = g
+		var a := c.get_mesh_arrays()      # its colour in its corners, for the game's own light: Godot's plain material was black by day
+		var dye := PackedByteArray()
+		for i in a[Mesh.ARRAY_VERTEX].size(): dye.append_array([138, 109, 78, 0])
+		a[Mesh.ARRAY_CUSTOM0] = dye
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+		_staff.mesh = m
+		_staff.material_override = Main.it.things.mats.held
 		_staff.position.y = -0.36
 		f.place("R").add_child(_staff)
 
