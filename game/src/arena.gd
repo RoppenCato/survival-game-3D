@@ -47,6 +47,7 @@ static func from_args(a: Dictionary) -> void:
 
 static func start(spot: Variant = null) -> void:
 	here = true
+	Play.keep = false      # the ring fills his bag as it likes: nothing of it is ever written over a saved game
 	st = "rest"
 	round_ = 0
 	foes = []
@@ -139,7 +140,7 @@ static func begin(who: Dictionary) -> void:
 		foes.append(put(L[i], at.x - sin(u) * r, at.z - cos(u) * r, i))
 	Foes.turns.n = O.turns
 	for b in foes: b.pack = foes
-	st = "fight"
+	st = "fight" if foes else "rest"
 	t = 0.0
 	for k: String in Fight.stat: Fight.stat[k] = 0
 	Snd.say("tell", 1.4, 0.7)
@@ -160,10 +161,28 @@ static func count() -> String:
 
 static func tick(dt: float) -> void:
 	if not here: return
-	if st == "fight":
+	# those whose bodies are gone are no longer counted
+	for i in range(foes.size() - 1, -1, -1):
+		if not is_instance_valid(foes[i]) or foes[i].off: foes.remove_at(i)
+	if Main.it.hero.down and st != "fell":
+		st = "fell"
+		last = "Fell. " + count()
+		_after = 2.6
+		Play._later.clear()      # here he does not wake at home but gets up in the ring
+	if st == "fell":
+		_after -= dt
+		if _after > 0.0: return
+		st = "rest"
+		round_ = 0
+		clear()
+		heal()
+		Play.wake_at(at.x, at.z + R - 2.5)
+		Main.it.hero.yaw = PI
+		Fight.ask(UI, "card", ["You fell", count()])
+	elif st == "fight":
 		t += dt
 		if O.safe and Fight.hp() < 30.0: Fight.heal_to(30.0)
-		if foes and foes.all(func(b: Foe) -> bool: return not is_instance_valid(b) or not b.alive):
+		if foes.all(func(b: Foe) -> bool: return not b.alive):
 			st = "won"
 			last = "Won. " + count()
 			_after = 1.6
@@ -206,7 +225,7 @@ static func act(c: String, x: String, y: String) -> void:
 			if not here: start()
 			begin(O.who)
 		"arm":
-			O.arms = Array(x.split(",", false))
+			O.arms = Array(x.split(",", false)) if x != "none" else []
 			gear()
 		"shield":
 			O.shield = x != "0"
@@ -250,7 +269,8 @@ static func act(c: String, x: String, y: String) -> void:
 			for i in n:
 				await RenderingServer.frame_post_draw
 				var m := it.get_viewport().get_texture().get_image()
-				var mid := Vector2i(Main.it.cam.unproject_position((h.p + mark().p) * 0.5 + Vector3(0, 0.95, 0))) - Vector2i(w, w) / 2
+				var seen: Vector2 = Main.it.cam.unproject_position((h.p + mark().p) * 0.5 + Vector3(0, 0.95, 0))
+				var mid := Vector2i(seen * Vector2(m.get_size()) / it.get_viewport().get_visible_rect().size) - Vector2i(w, w) / 2
 				m = m.get_region(Rect2i(mid.clamp(Vector2i.ZERO, m.get_size() - Vector2i(w, w)), Vector2i(w, w)))
 				if sheet == null: sheet = Image.create_empty(w * mini(n, 5), w * ceili(n / 5.0), false, m.get_format())
 				sheet.blit_rect(m, Rect2i(0, 0, w, w), Vector2i(i % 5 * w, i / 5 * w))

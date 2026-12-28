@@ -1,11 +1,11 @@
 extends Bot
-## Building played with the mouse and the keys:   sh tools/run.sh bot=playb only=arnor | house | row | feel   out=C:/folder
+## Building played with the mouse and the keys:   sh tools/run.sh bot=playb only=arnor | house | row | paint | feel   out=C:/folder
 ## arnor: the five gaps and the five and twenty places on the rafters; house: one of his own from the first floor to the ridge; row: the button held along walls and fences;
-## feel: how long everything takes in real time beside six hundred pieces.
+## paint: a trodden path, gravel, moss and grass again, and all of it back from the save; feel: how long everything takes in real time beside six hundred pieces.
 
 func play() -> void:
 	var only: String = main.args.get("only", "")
-	for part in ["arnor", "house", "row", "feel"]:
+	for part in ["arnor", "house", "row", "paint", "feel"]:
 		if only != "" and only != part: continue
 		say("== " + part)
 		_begin()
@@ -250,6 +250,66 @@ func _row() -> void:
 	await step(6)
 	want(Build.parts.size() - n >= 4, "a fence that follows his look: %d" % (Build.parts.size() - n))
 	await pic("fence")
+
+## The brush: ways across the green, one of each kind, and grass over a part of them again.
+func _paint() -> void:
+	Play.S.seen.bench = 1
+	Play.S.q = "meat"
+	Land.paint_back([])
+	var X := -24.0
+	var Z := 34.0
+	await tp(X, Z + 7, X, Z)
+	tap(KEY_B)
+	var pull := func(kind: String, from: Vector2, to: Vector2, wave := 0.0):
+		Builder.choose(kind)
+		var w := func(t: float) -> Vector3:
+			var q := from.lerp(to, t) + Vector2(0, sin(t * 6.0) * wave)
+			return Vector3(q.x, Land.height(q.x, q.y), q.y)
+		await see(w.call(0.0))
+		button(MOUSE_BUTTON_LEFT)
+		for i in 61:
+			var d: Vector3 = (w.call(i / 60.0) - main.cam.global_position).normalized()
+			main.view.yaw = atan2(d.x, d.z)
+			main.view.pitch = -asin(d.y)
+			# the eye goes round him: what matters is the point the brush is on
+			await step()
+			var got = Builder.sight
+			if i == 60 and got == null: say("!! no ground under the brush")
+		button(MOUSE_BUTTON_LEFT, false)
+		await step(3)
+	await pull.call("earth", Vector2(X - 5, Z + 1), Vector2(X + 6, Z + 2), 0.7)
+	await pic("paint0")
+	await tp(X, Z + 3, X, Z)
+	await pull.call("gravel", Vector2(X - 5, Z - 3), Vector2(X + 6, Z - 2), 0.7)
+	await tp(X, Z + 8, X, Z)
+	await pull.call("moss", Vector2(X - 4, Z + 4), Vector2(X + 4, Z + 4))
+	await secs(0.5)
+	await pic("paint1", {"dist": 9.0, "pitch": 0.5})
+	var n := {}
+	for i in 60:
+		for j in 44:
+			var k := Land.kind_at(X - 8 + i * 0.3, Z - 6 + j * 0.3)
+			n[k] = n.get(k, 0) + 1
+	want(n.get("earth", 0) > 40 and n.get("gravel", 0) > 40, "a trodden way and one of gravel lie there: %s" % [n])
+	var kept := Paint.save()
+	say("in the save: %d letters" % str(kept).length())
+	await pull.call("grass", Vector2(X, Z + 2), Vector2(X + 6, Z + 2), 0.7)
+	await secs(0.5)
+	await pic("paint2", {"dist": 9.0, "pitch": 0.5})
+	want(Land.kind_at(X + 4, Z + 2) != "earth", "grass again")
+	Paint.load_saved(kept)
+	var m := {}
+	for i in 60:
+		for j in 44:
+			var k := Land.kind_at(X - 8 + i * 0.3, Z - 6 + j * 0.3)
+			m[k] = m.get(k, 0) + 1
+	want(m == n, "all of it back from the save")
+	Builder.choose("earth")
+	var r: float = Paint.size.r
+	button(MOUSE_BUTTON_WHEEL_UP)
+	button(MOUSE_BUTTON_WHEEL_UP, false)
+	want(Paint.size.r > r, "the wheel makes it wider: %.2f to %.2f" % [r, Paint.size.r])
+	Land.paint_back([])
 
 ## In real time, frame by frame: the worst frame of each thing he does beside six hundred pieces.
 func _feel() -> void:
