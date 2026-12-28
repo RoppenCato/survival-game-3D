@@ -98,7 +98,7 @@ func _gui_input(e: InputEvent) -> void:
 	if breaking and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: laid.call()
 
 func _draw() -> void:
-	UiLook.board(self, Rect2(Vector2.ZERO, size))
+	UiBag._lay_board(self, "make", Rect2(Vector2.ZERO, size))
 	if hearth:
 		var w := UiLook.wide("Cooking", 22, UiLook.bold) + 44.0
 		UiLook.nine(self, "plaque", Rect2(size.x / 2.0 - w / 2.0, -17.0, w, 40.0))

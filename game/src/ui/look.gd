@@ -30,6 +30,7 @@ static var _shade: GradientTexture2D
 static func start() -> void:
 	if theme: return
 	_spec = JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/pieces.json"))
+	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/carved.json")))      # tools/ui/carve.py
 	var up := FontFile.new()
 	up.data = FileAccess.get_file_as_bytes(Data.DIR + "alegreya-latin.woff2")
 	var slant := FontFile.new()
