@@ -40,7 +40,7 @@ var alert := false               ## something near means him harm
 var guarding := false            ## the guard is up
 var shove: Variant = null        ## what pushes him, metres a second
 var step: Variant = null         ## he is carried so for a moment: {x, z, t}
-var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}
+var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}; arms: he may use the bow where he stands; feet: Body.feet
 var down := false                ## he has fallen
 var heavy := false               ## he carries something big
 var strong := false              ## and it does not slow him
@@ -242,7 +242,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	if Build.pieces: g = maxf(g, _or(Build.deck(x, z, y), -1e9))
+	g = maxf(g, Build.deck(x, z, y))   # what he has built, and the jetties and lofts that stand
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -397,9 +397,9 @@ func _go(dt: float, dry: bool) -> void:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = _or(Build.deck(p.x, p.z, p.y), -1e9) if Build.pieces else -1e9
+	deck = _or(Build.deck(p.x, p.z, p.y), -1e9)
 	var fl := maxf(deck, g + _boards(p.x, p.z))
-	if v.y > 0.0 and Build.pieces and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
+	if v.y > 0.0 and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
 	var lv := Sea.level(p.x, p.z) if g < 0.3 else -9.0
 	var rest := lv - 1.18
 	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
@@ -760,6 +760,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.leg = 0.0 if F else leg
 	B.stand = stands and not F and not down and dash.is_empty() and not rung and not (acts and not tracked and o.get("root")) and not (I.sneak_on and P == null) and clip != "carry"
 	B.rigid2 = not dash.is_empty() and not hopping
+	if F: B.feet = fixed.get("feet", Vector3.ZERO)
 	B.rigid = F or down or swim or tilt > 0.05
 	if swim: B.nod = -0.62 if speed > 0.2 else -0.16
 	if heavy: B.dy = -0.07
@@ -821,12 +822,17 @@ func _fixed(dt: float) -> void:
 	swim = false
 	stands = true
 	dash = {}
-	one = {}
-	stance = null
 	position = p
 	fig.position = p
 	fig.rotation = Vector3(F.get("tilt", 0.0), yaw, F.get("roll", 0.0))
 	trail.visible = false
+	if F.get("arms"):      # he stands on a boat's boards with the bow: his arms are his own
+		clip = F.clip
+		_clips(dt, 1.0, F.get("k", 9.0), false, I)
+		_light()
+		return
+	one = {}
+	stance = null
 	hold = {"name": F.clip, "rate": F.get("rate", 1.0), "full": true, "k": F.get("k", 9.0)}
 	if F.has("at"): hold.at = F.at
 	if F.get("lie"): reach = LIE.duplicate()

@@ -121,7 +121,7 @@ func light_up() -> void:
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
-	Play.keep = not (args.has("play") or args.has("shot") or args.has("looks") or args.has("bot"))
+	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
 	Gather.start(self)
 	Builder.start(self)
 	var from := pending

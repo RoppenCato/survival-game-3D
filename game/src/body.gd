@@ -184,6 +184,7 @@ var out := 11.0
 var puff := 1.0
 var nod := 0.0
 var dy := 0.0
+var feet := Vector3.ZERO         ## his feet set further out and up than his movement has them: sitting on what is lower than a bench
 var floor_at := Callable()       ## the ground's height at (x, z), when his feet are to follow it
 var earth := Callable()          ## and when they are only to stay above it
 var gait := 0.0                  ## where in his step he is, for hands that bob
@@ -213,6 +214,7 @@ func clear() -> void:
 	pitch = 0.0
 	nod = 0.0
 	dy = 0.0
+	feet = Vector3.ZERO
 	out = 11.0
 	puff = 1.0
 	look = null
@@ -591,6 +593,7 @@ func tick(dt: float) -> void:
 		px -= Fp.x
 		pz -= Fp.z
 		o.to = Vector3((px * cs - pz * sn) / (size * size), y1, (px * sn + pz * cs) / (size * size))
+		if feet != Vector3.ZERO: o.to += feet / size
 		low = minf(low, o.gy)
 	if planted > 0.0:
 		lag = Vector3((mx * cs - mz * sn) / (size * size), 0, (mx * sn + mz * cs) / (size * size))
@@ -608,7 +611,7 @@ func tick(dt: float) -> void:
 	hp.y -= sunk
 	P[0] = hp
 	_fk(1, 9)
-	if ground or planted > 0.0 or legs_turn or wb > 0.0 or longer or look_round or least > 0.0:
+	if ground or planted > 0.0 or legs_turn or wb > 0.0 or longer or look_round or least > 0.0 or feet != Vector3.ZERO:
 		for o: Foot in [foot_l, foot_r]: _leg(o, led, going, fyaw, y0, ground, size)
 
 	# 5. the chest: where the pose or the aim wants it, whatever the hips do under it
