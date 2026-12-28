@@ -4,9 +4,12 @@ extends UiPanel
 ## A press on a man brings one more of him, the right button takes one away. It comes up when the arena is chosen on the start screen, and on Esc in the ring; Enter begins, and fights again.
 
 const FOE := Vector2(104, 128)
-const ARM := Vector2(76, 76)
+const ARM := Vector2(74, 74)
 const W := 1180.0
-const H := 716.0
+const H := 812.0
+## The weapons lie by their kind, in two rows of three heaps that stand under each other.
+const HEAPS := [["Blades", ["woodSword", "ironSword", "longSword", "seax"]], ["Axes", ["stoneAxe", "flintAxe", "raidAxe", "daneAxe", "throwAxe"]], ["In the other hand", ["torch", "shield"]],
+	["Spears", ["stoneSpear", "flintSpear", "raidSpear"]], ["Clubs", ["cudgel", "morningStar", "maul"]], ["Bows", ["bow", "elmBow", "crossbow"]]]
 const L := 40.0              ## from the board's edge
 const SEEN := Vector2(96, 98)      ## his picture on the tile
 const MOST := 8              ## in the ring at once
@@ -19,6 +22,7 @@ var _chips: Array = []
 var _sets: Array[Button] = []
 var _fight: Button
 var _heads: Array = []       ## [words, place]
+var _words: Array = []       ## the same for the heaps of weapons
 
 func build() -> void:
 	dim = 0.34
@@ -114,8 +118,8 @@ func _at() -> Vector2: return ((size - Vector2(W, H)) / 2.0).round()
 
 func _lay_out() -> void:
 	var o := _at()
-	_heads = [["Against", o + Vector2(L, 52)], ["In hand, up to six", o + Vector2(L, 286)], ["On him", o + Vector2(L, 428)], ["They are", o + Vector2(L + 560, 428)],
-		["So many strike at once", o + Vector2(L, 512)], ["And", o + Vector2(L + 560, 512)]]
+	_heads = [["Against", o + Vector2(L, 52)], ["In hand, up to six", o + Vector2(L, 280)], ["On him", o + Vector2(L, 538)], ["They are", o + Vector2(L + 560, 538)],
+		["So many strike at once", o + Vector2(L, 618)], ["And", o + Vector2(L + 560, 618)]]
 	var x := o.x + L
 	for b in _tiles:
 		if b.size.x < 100.0: continue
@@ -127,13 +131,22 @@ func _lay_out() -> void:
 		b.position = Vector2(x, o.y + 206)
 		x += b.size.x + 8.0
 	x = o.x + L
-	for b in _tiles:
-		if b.size.x > 100.0: continue
-		if b.get_meta("k") == "shield": x += 16.0
-		b.position = Vector2(x, o.y + 300)
-		x += ARM.x + 7.0
+	_words = []
+	var had := []
+	for i in HEAPS.size() + 1:
+		var last_ := i == HEAPS.size()
+		var from: float = x + [0.0, 380.0, 836.0][i % 3]
+		var y := o.y + (290.0 if i < 3 else 400.0)
+		if not last_: _words.append([HEAPS[i][0], Vector2(from, y + 17.0)])
+		else: from += 4.0 * (ARM.x + 6.0)      # one the board does not know yet lies behind the rest
+		for b in _tiles:
+			var k: String = b.get_meta("k")
+			if b.size.x > 100.0 or k in had or not last_ and not k in HEAPS[i][1]: continue
+			had.append(k)
+			b.position = Vector2(from + (0 if last_ else HEAPS[i][1].find(k)) * (ARM.x + 6.0), y + 24.0)
+			if last_: from += ARM.x + 6.0
 	for i in _chips.size():
-		_chips[i].position = o + [Vector2(L, 440), Vector2(L + 560, 440), Vector2(L, 524), Vector2(L + 560, 524)][i]
+		_chips[i].position = o + [Vector2(L, 548), Vector2(L + 560, 548), Vector2(L, 628), Vector2(L + 560, 628)][i]
 		_chips[i].size = Vector2(540, 40)
 	_fight.position = o + Vector2(W - L - 300, H - 98)
 	_fight.size = Vector2(300, 62)
@@ -170,6 +183,10 @@ func _hold(k: String) -> void:
 	elif Arena.O.arms.size() < 6: Arena.O.arms.append(k)
 	refresh()
 
+## What the weapon under the pointer is and does.
+func step(_dt: float) -> void:
+	for b in _tiles: if b.size.x < 100.0 and b.is_hovered(): UI.it.tip.show_for(UiFacts.of(b.get_meta("k"), false))
+
 func go_at_it() -> void:
 	if _all() == 0: return
 	UI.shut(true)
@@ -191,8 +208,9 @@ func _paint(c: Control) -> void:
 	UiLook.nine(c, "plaque", Rect2(o.x + W / 2.0 - w / 2.0, o.y - 20.0, w, 46.0))
 	UiLook.write(c, "The arena", Vector2(o.x + W / 2.0, o.y + 12.0), 26, UiLook.GOLD, UiLook.bold, 0.5)
 	for q: Array in _heads: UiLook.write(c, q[0], q[1], 18, UiLook.OCHRE, UiLook.bold)
-	for y: float in [256.0, 398.0, 584.0]: c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
-	if Arena.last: UiLook.write(c, Arena.last, Vector2(o.x + W / 2.0, o.y + 606.0), 17, UiLook.DIM, UiLook.italic, 0.5)
+	for q: Array in _words: UiLook.write(c, q[0], q[1], 16, UiLook.DIM, UiLook.italic)
+	for y: float in [254.0, 512.0, 684.0]: c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
+	if Arena.last: UiLook.write(c, Arena.last, Vector2(o.x + W / 2.0, o.y + 704.0), 17, UiLook.DIM, UiLook.italic, 0.5)
 
 func _paint_foe(b: Button, k: String) -> void:
 	var n: int = Arena.O.who.get(k, 0)
@@ -209,7 +227,9 @@ func _paint_arm(b: Button, k: String) -> void:
 	var i: int = Arena.O.arms.find(k)
 	var on: bool = Arena.O.shield if k == "shield" else i >= 0
 	UiLook.nine(b, "slot", Rect2(Vector2.ZERO, ARM), Color(1.35, 1.28, 1.15) if b.is_hovered() else Color.WHITE)
-	UiLook.draw_icon(b, k, ARM / 2.0, 60.0, Color.WHITE if on or b.is_hovered() else Color(1, 1, 1, 0.5))
+	UiLook.draw_icon(b, k, ARM / 2.0, 60.0, Color.WHITE if on or b.is_hovered() else Color(1, 1, 1, 0.68))
+	if not ResourceLoader.exists("res://ui/icon/%s.png" % k):      # no picture of its own yet: its name tells it from the one that stands in for it
+		var l := UiLook.evenly(Play.ITEM[k].n, ARM.x - 6.0, 13, UiLook.bold)
+		for j in l.size(): UiLook.write(b, l[j], Vector2(ARM.x / 2.0, ARM.y - 8.0 - (l.size() - 1 - j) * 13.0), 13, UiLook.BRIGHT if on else UiLook.CREAM, UiLook.bold, 0.5, 2.4)
 	if on: b.draw_rect(Rect2(Vector2.ZERO, ARM).grow(-1.5), UiLook.GOLD, false, 2.4)
 	if i >= 0: UiLook.write(b, str(i + 1), Vector2(7.0, 19.0), 16, UiLook.GOLD, UiLook.bold, 0.0, 1.8)
-	if b.is_hovered(): b.tooltip_text = Play.ITEM[k].n

@@ -534,14 +534,14 @@ func _paint(c: Control) -> void:
 static func numbers_of_him() -> Array:
 	var k: String = Play.hand_kind() if Play.hand_kind() else "fist"
 	var it = Play.in_hand()
-	var arm: Dictionary = Fight.ARM.get(k, Fight.ARM.fist)
+	var arm: Dictionary = Fight.arm(it)
 	var pw: float = Play.ITEM[it].get("pw", 1.0) if it else 1.0
 	var bow := 0.0
 	var best := {"axe": 0.0, "pick": 0.0}
 	for s in Play.S.slots:
 		if s == null: continue
 		var h: String = Play.ITEM[s.it].get("hand", "")
-		if h == "bow": bow = maxf(bow, Fight.BOW.d * Play.ITEM[s.it].get("pw", 1.0))
+		if h in Arms.SHOOTS: bow = maxf(bow, (Fight.CROSS if h == "cross" else Fight.BOW).d * Play.ITEM[s.it].get("pw", 1.0))
 		if best.has(h): best[h] = maxf(best[h], Play.ITEM[s.it].get("pw", 1.0))
 	var worn := 0.0
 	for g in SIDES: worn += Play.ITEM[Play.S.gear[g]].get("wear", 0.0) if Play.S.gear.get(g) else 0.0
@@ -551,7 +551,7 @@ static func numbers_of_him() -> Array:
 		["sketch_heart", "Health", "%d of %d" % [ceili(Play.S.hp), roundi(Play.max_hp())], Color("b8443a"), Play.S.hp / Play.max_hp()],
 		["sketch_wind", "Breath", "%d of %d" % [roundi(Play.S.st), roundi(Play.max_st())], Color("8fa04a"), Play.S.st / Play.max_st()],
 		["Fighting"],
-		[it if it and k != "bow" else "woodSword", "A blow with " + ("your fists" if it == null or k in ["bow", "fist"] else "the " + str(Play.ITEM[it].n).to_lower()), "%.0f" % (Fight.ARM.fist.d if it == null or k == "bow" else arm.d * pw)],
+		[it if it and not k in Arms.SHOOTS else "woodSword", "A blow with " + ("your fists" if it == null or k == "fist" or k in Arms.SHOOTS else "the " + str(Play.ITEM[it].n).to_lower()), "%.0f" % (Fight.ARM.fist.d if it == null or k in Arms.SHOOTS else arm.d * pw)],
 		["bow", "An arrow", "%.0f" % bow if bow else "no bow"],
 		["tunic", "Off every blow you take", "%d in 100" % roundi(worn * 100.0)],
 		["sketch_shield", "On guard", "a shield" if Fight.shielded() else "your bare arms" if it == null else "what you hold"],
