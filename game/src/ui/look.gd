@@ -23,6 +23,7 @@ static var bold_italic: Font
 static var theme: Theme
 static var _spec := {}
 static var _pics := {}
+static var _small := {}
 static var _icons := {}
 static var _shade: GradientTexture2D
 
@@ -71,8 +72,10 @@ static func measure(name: String) -> Vector2:
 
 ## A picture as a texture that counts its size in units, for the places where Godot lays it down itself.
 static func small(name: String) -> ImageTexture:
+	if _small.has(name): return _small[name]
 	var t := ImageTexture.create_from_image((load("res://ui/art/%s.png" % name) as Texture2D).get_image())
 	t.set_size_override(Vector2i(measure(name)))
+	_small[name] = t
 	return t
 
 ## The picture of a thing he carries (game/ui/icon); a thing without one of its own shows what its data names, or wood.

@@ -138,6 +138,7 @@ func _parts(glass: CanvasLayer) -> void:
 	smith.start()
 	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Ch1.start(self)
+	Runes.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
@@ -244,7 +245,9 @@ func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and not busy() else 0.0
-		if e.pressed and KEYS[c] in ["w", "s"]: hands.auto = false
+		if e.pressed and KEYS[c] in ["w", "s"]:
+			hands.auto = false
+			if not e.echo and not busy() and Play.S.aboard == 3: Ship.trim(1 if KEYS[c] == "w" else -1)
 		return
 	if c == KEY_E: hands.use = e.pressed and not busy()
 	if not e.pressed or e.echo: return

@@ -213,7 +213,7 @@ static func heard() -> float:
 	var h: Variant = Main.it.hero
 	if h.one.has("blow"): return HEAR.run
 	if h.speed < 0.3: return HEAR.still
-	if Fight.sneaking(): return HEAR.sneak
+	if Fight.sneaking(): return Runes.hush(HEAR.sneak)
 	return HEAR.walk if h.speed < 2.6 else HEAR.run if h.speed < 6.5 else HEAR.sprint
 
 ## What it does now: [how fast, which way it means to face, how quickly it turns there].
@@ -222,6 +222,7 @@ static func think(b: Foe, dt: float) -> Array:
 	var dx: float = b.p.x - h.p.x
 	var dz: float = b.p.z - h.p.z
 	var out := not at_peace()
+	if out and b.k != "deer" and b.st == "graze" and Runes.spared(b): out = false
 	var m := []
 	if b.K.has("atk"): m = _hunter(b, dt, h, out)
 	elif b.K.has("tame"): m = _tame(b, h, dx, dz)
@@ -244,7 +245,7 @@ static func _graze(b: Foe, h: Variant, dx: float, dz: float, out: bool) -> Array
 static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 	b.side = 0.0
 	if b.st == "graze" and out and not h.down and absf(h.p.y - b.p.y) < 4.0:
-		var far: float = minf(b.see if b.see > 0.0 else b.K.see, (9.0 if Fight.sneaking() else 24.0) if b.night else heard() * 1.1 + 2.0)
+		var far: float = minf(b.see if b.see > 0.0 else b.K.see, (Runes.hush(9.0) if Fight.sneaking() else 24.0) if b.night else heard() * 1.1 + 2.0)
 		if b.d < far or b.grudge > 0.0 and b.d < 60.0:
 			b.st = "rouse"
 			b.t = 0.65
