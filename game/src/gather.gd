@@ -49,6 +49,7 @@ static func start(into: Node3D) -> void:
 	_work_t = 0.0
 	for g: Dictionary in Things.grow:
 		g.id = int(g.id)
+		_as_new(g)
 		g.hp = TREE[g.sp].hp if g.k == "tree" else HP.get(g.k, 1.0)
 		g.max = g.hp
 		g.r = g.get("r", 0.4)
@@ -59,6 +60,13 @@ static func start(into: Node3D) -> void:
 		var c := Vector2i(floori(g.x / CELL), floori(g.z / CELL))
 		if not _cells.has(c): _cells[c] = []
 		_cells[c].append(g)
+
+## The list of what grows is read once and outlives a load: what the game before did to it is undone.
+static func _as_new(g: Dictionary) -> void:
+	if g.has("top"):
+		for q in Things.near(g.x, g.z):
+			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3: q[3] = g.top
+	for k in ["top", "cut", "cut_a", "cut_at", "bark", "paid"]: g.erase(k)
 
 static func around(x: float, z: float, r: float) -> Array:
 	var o := []

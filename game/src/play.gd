@@ -424,6 +424,10 @@ static func line(id: String) -> Array:
 	S.say[id] = (S.say.get(id, -1) + 1) % a.size()
 	return [a[S.say[id]]]
 
+## What he says while he waits for something.
+const WAITS := {"house": "line.arnor.wait.no-walls", "meat": "line.arnor.wait.meat", "deer": "line.arnor.wait.deer", "sleep": "line.arnor.evening"}
+
+## What Arnor says now, and what follows: first what moves the chain on, then the graves he has seen, then the waiting.
 static func _words() -> Array:
 	var a = Ch1.arnor_words()
 	if a: return a
@@ -431,21 +435,17 @@ static func _words() -> Array:
 		"shore": return [lines("line.arnor.meet"), func(): _asked("meet", "house")]
 		"house":
 			if mended_all(): return [[lines("line.arnor.teach")[0], lines("line.arnor.wait.meat")[0]], func(): _asked("mended", "meat")]
-			return [line("line.arnor.wait.no-walls"), Callable()]
 		"meat":
 			if S.seen.has("boar"): return [lines("line.arnor.deer.bow" if S.held.has("bow") else "line.arnor.deer"), func(): _asked("deer", "deer")]
-			return [line("line.arnor.wait.meat"), Callable()]
 		"deer":
 			if count("roastVenison"): return [lines("line.arnor.supper"), _supper]
-			return [line("line.arnor.wait.deer"), Callable()]
-		"sleep": return [line("line.arnor.evening"), Callable()]
 		"boat": return [lines("line.arnor.teach").slice(1), func():
 			S.seen.mine = 1
 			_asked("boat", "east")]
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
-	return [line("line.arnor.taught"), Callable()]
+	return [line(WAITS.get(S.q, "line.arnor.taught")), Callable()]
 
 static func _asked(moment: String, next: String) -> void:
 	did("talk:arnor:" + moment)
@@ -482,9 +482,9 @@ static func hush() -> void:
 
 ## The roast handed over: the day runs down to dusk, and he sits by the fire.
 static func _supper() -> void:
-	spend("roastVenison", 1)
-	did("gave:roastVenison:arnor")
 	UI.fade(func():
+		spend("roastVenison", 1)
+		did("gave:roastVenison:arnor")
 		if S.day.t < 19.9 and S.day.t > 4.0: S.day.t = 19.9
 		_asked("supper", "sleep")
 		place_arnor(true), 0.5)
@@ -584,7 +584,10 @@ static func _spit(f: Dictionary, c: Variant) -> Variant:
 
 static func _cook(dt: float) -> void:
 	if S.cook.is_empty() and _spits.is_empty(): return
-	for f in fires():
+	var all := fires()
+	for id in _spits.keys():
+		if not all.any(func(f): return f.id == id): _spit({"id": id}, null)   # his hearth was taken away
+	for f in all:
 		var c = S.cook.get(f.id)
 		var m = _spit(f, c)
 		if c == null: continue
@@ -740,7 +743,7 @@ static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> voi
 	h.down = false
 	S.away = false
 	var to := Vector2(x, z)
-	if y != null: to = _beside(x, z)
+	if y != null: to = _beside(x, z, y)
 	h.p = Vector3(to.x, y if y != null else Land.height(to.x, to.y), to.y)
 	h.drawn = h.p.y
 	h.v = Vector3.ZERO
@@ -748,13 +751,13 @@ static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> voi
 	h.act("standup", {"from": 0.0 if slow else 0.35, "to": 0.98, "dur": 4.6 if slow else 2.2, "hit": 2.0, "root": true, "k": 200.0})
 	wear()
 
-## Free ground beside a bed.
-static func _beside(x: float, z: float) -> Vector2:
+## Free floor beside a bed, on the bed's own side of the wall.
+static func _beside(x: float, z: float, y: float) -> Vector2:
 	for i in 7:
 		var r := 1.1 + i * 0.2
 		for j in 13:
 			var q := Vector2(x + cos(j * 0.5) * r, z + sin(j * 0.5) * r)
-			if Main.it.clear(q.x, q.y): return q
+			if Main.it.clear(q.x, q.y) and not Houses.between(x, z, q.x, q.y, y): return q
 	return Vector2(x, z)
 
 ## He falls: he wakes where he last slept, or by the wreck, and has lost nothing.

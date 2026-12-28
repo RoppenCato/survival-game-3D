@@ -177,7 +177,9 @@ static func _hallveig() -> Array:
 			c().blot = 1
 			_said("hallveig", "wait")]
 		1: return [_one("line.blot.wait"), Callable()]
-		2: return [[Text.lines("line.blot.wolf")[1]], dusk]
+		2:
+			if c().get("rite"): return [[Text.lines("line.blot.rite")[6]], Callable()]     # it has been, and the stone waits for him
+			return [[Text.lines("line.blot.wolf")[1]], dusk]
 		3: return [Text.lines("line.blot.altar"), func():
 			c().blot = 4
 			_said("hallveig", "altar")]
@@ -276,6 +278,9 @@ static func _learn(q: Dictionary) -> String:
 	UI.fresh()
 	Snd.say("chop", 0.5)
 	Play.did("learnt:" + q.id.substr(2))
+	if q.id == "l_sail" and sail_why() == "" and not c().get("so"):     # both crafts at one visit: what he says of the sail is on the board
+		c().so = 1
+		_said("aslak", "sail-open")
 	Play.save()
 	return Text.lines("line.aslak.craft")[1] if q.id == "l_ship" else Text.lines("line.aslak.provisions")[0]
 
@@ -367,8 +372,8 @@ static func _rite_tick(dt: float) -> void:
 	if out < 1.0: return
 	_rite = {}
 	Main.it.storm(0.0)
-	c().rite = 1
-	UI.speech("Hallveig", said[6])
+	if c().get("blot", 0) == 2: c().rite = 1     # he may have the stone in his hand already
+	if Play.talk == null: UI.speech("Hallveig", said[6])
 	Play.later(4.2, func(): if Play.talk == null: UI.speech(null))
 	Folk.release(0)
 	if _wolf:
@@ -478,8 +483,9 @@ static func _carve(p: Dictionary) -> void:
 		Play.save())
 
 static func _pour(p: Dictionary) -> void:
-	Play.spend("wolfBlood", 1)
 	Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 1.1, "hit": 0.5, "root": true, "on": func():
+		if not Play.can({"wolfBlood": 1}): return
+		Play.spend("wolfBlood", 1)
 		c().filled = 1
 		Snd.say("drip", 6.0)
 		Bits.burst("blood", Vector3(p.x, p.y + 0.4, p.z), 14, 0.8)
