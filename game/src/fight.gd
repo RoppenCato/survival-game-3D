@@ -619,7 +619,6 @@ static func _redden(u: Vector3, k: float) -> void:
 	_red = maxf(_red, k)
 	var m: ShaderMaterial = _glass.material
 	m.set_shader_parameter("from", Vector2(right, -ahead).normalized())
-	m.set_shader_parameter("wide", _glass.size.x / maxf(1.0, _glass.size.y))
 
 ## A dash that began in the last instant before the blow: the world slows, his breath comes back, and whoever struck stands open.
 static func slipped(b: Foe) -> void:
@@ -1206,7 +1205,7 @@ static func after(dt: float, real: float) -> void:
 		_eye -= q
 		var v: Variant = Main.it.view
 		if "got" in v: v.got = maxf(0.8, v.got - q)
-	_red = maxf(0.0, _red - real * 2.6)
+	_red = maxf(0.0, _red - real * 2.9)
 	_glass.visible = _red > 0.01
 	if _glass.visible: (_glass.material as ShaderMaterial).set_shader_parameter("k", _red)
 

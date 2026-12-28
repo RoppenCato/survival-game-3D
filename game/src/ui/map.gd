@@ -1,6 +1,171 @@
 class_name UiMap
 extends UiPanel
+## M: the map. The wheel makes it larger about the mouse, the left button drags it, the right button sets one of his own marks and takes it away again;
+## the marks lie in the frame below, the rose brings him back to where he stands.
 
-func _draw() -> void:
-	UiLook.board(self, Rect2((size - Vector2(900, 640)) / 2.0, Vector2(900, 640)))
-	UiLook.write(self, "Map", Vector2(size.x / 2.0, 190), 30, UiLook.GOLD, UiLook.bold, 0.5)
+const MARKS := ["flag", "cross", "star", "skull", "anchor", "house", "tent", "fish", "chest", "eye"]
+const NEAREST := 7.0         ## units to a metre
+const EDGE := 34.0           ## from the glass to the board
+const FRAME := 17.0
+const FOOT := 62.0
+const HEART := Vector2(470, -45)       ## the middle of home water
+const REACH := Vector2(980, 1110)     ## and how far from it the map goes
+
+var paper: UiChart.Paper
+var mid := Vector2.ZERO
+var zoom := 3.0
+var _want := 3.0
+var _hold := Vector2.ZERO            ## the place of the world that stays under _hold_at while it grows
+var _hold_at := Vector2.ZERO
+var _to: Variant = null              ## a place it glides to
+var _drag := false
+var _mark := "flag"
+var _frame: UiSlate
+var _over: UiSlate
+var _heads: UiSlate
+var _marks: Array[Button] = []
+var _rose: Button
+var _fade := 1.0
+var _first := true
+
+func build() -> void:
+	dim = 0.45
+	_frame = UiSlate.on(self, _paint_frame)
+	paper = UiChart.Paper.new()
+	paper.mouse_filter = Control.MOUSE_FILTER_STOP
+	paper.gui_input.connect(_on_paper)
+	add_child(paper)
+	_over = UiSlate.on(paper, _paint_over)
+	for m in MARKS:
+		var b := button(self, "", func():
+			_mark = m
+			_press_marks(), "Chip")
+		b.toggle_mode = true
+		b.set_meta("m", m)
+		_marks.append(b)
+	_rose = button(self, "", func(): _to = UiChart.here(), "Bare")
+	_heads = UiSlate.on(self, _paint_heads)
+	_press_marks()
+	resized.connect(_lay_out)
+	_lay_out()
+
+func _press_marks() -> void:
+	for b in _marks: b.set_pressed_no_signal(b.get_meta("m") == _mark)
+
+func _lay_out() -> void:
+	var r := Rect2(Vector2(EDGE + FRAME, EDGE + FRAME - 6.0), size - Vector2((EDGE + FRAME) * 2.0, EDGE * 2.0 + FRAME - 6.0 + FOOT))
+	paper.position = r.position
+	paper.size = r.size
+	var w := MARKS.size() * 50.0
+	for i in _marks.size():
+		_marks[i].position = Vector2(roundf(size.x / 2.0 - w / 2.0 + i * 50.0), r.end.y + 9.0)
+		_marks[i].size = Vector2(44, 44)
+	_rose.position = Vector2(r.end.x - 158.0, r.position.y + 16.0)
+	_rose.size = Vector2(130, 140)
+
+func enter(_id: Variant) -> void:
+	_lay_out()
+	mid = UiChart.here()
+	if _first: zoom = 3.4
+	_first = false
+	_want = zoom
+	_to = null
+	_drag = false
+	_fade = 0.0
+	UiChart.anew()
+	_aim()
+
+func leave() -> void:
+	UiChart.looked()
+	paper.set_both("fade", 1.0)
+
+func _least() -> float: return minf(paper.size.x / (REACH.x * 2.0), paper.size.y / (REACH.y * 2.0))
+
+func step(dt: float) -> void:
+	if _fade < 1.0 and _in >= 1.0:
+		_fade = minf(1.0, _fade + dt / 1.6)
+		paper.set_both("fade", smoothstep(0.0, 1.0, _fade))
+	if absf(zoom - _want) > 0.0005 * _want:
+		zoom = exp(lerpf(log(zoom), log(_want), 1.0 - exp(-13.0 * dt)))
+		if _to == null: mid = _hold - (_hold_at - paper.size / 2.0) / zoom
+	if _to != null:
+		mid = mid.lerp(_to, 1.0 - exp(-9.0 * dt))
+		if mid.distance_to(_to) < 0.1: _to = null
+	_aim()
+
+func _aim() -> void:
+	var half := paper.size / 2.0 / zoom
+	mid.x = clampf(mid.x, HEART.x - maxf(0.0, REACH.x - half.x), HEART.x + maxf(0.0, REACH.x - half.x))
+	mid.y = clampf(mid.y, HEART.y - maxf(0.0, REACH.y - half.y), HEART.y + maxf(0.0, REACH.y - half.y))
+	paper.aim(mid, zoom)
+	_over.queue_redraw()
+	_heads.queue_redraw()
+
+# ---- the mouse ----
+
+func _on_paper(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT: _drag = e.pressed
+		if not e.pressed: return
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_hold_at = e.position
+			_hold = paper.world(e.position)
+			_to = null
+			_want = clampf(_want * (1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.22), _least(), NEAREST)
+		elif e.button_index == MOUSE_BUTTON_RIGHT: _pin(e.position)
+	elif e is InputEventMouseMotion:
+		if _drag:
+			_to = null
+			mid -= e.relative / zoom
+			_hold_at = e.position
+			_hold = paper.world(e.position)
+
+func _pin(at: Vector2) -> void:
+	for q in Play.S.pins:
+		if paper.spot(Vector2(q.x, q.z)).distance_to(at) < 20.0:
+			Play.S.pins.erase(q)
+			Snd.say("tap", 0.5, 0.8)
+			return
+	var w := paper.world(at)
+	Play.S.pins.append({"k": _mark, "x": snappedf(w.x, 0.1), "z": snappedf(w.y, 0.1)})
+	Snd.say("lay", 0.6)
+
+# ---- drawn ----
+
+func _paint_frame(c: Control) -> void:
+	var r := Rect2(EDGE, EDGE - 6.0, size.x - EDGE * 2.0, size.y - EDGE * 2.0 + 6.0)
+	UiLook.board(c, r)
+	UiLook.shade_on(c.get_canvas_item(), Rect2(paper.position, paper.size))
+
+func _paint_heads(c: Control) -> void:
+	var r := Rect2(paper.position, paper.size)
+	var dark := Color("1f130c")
+	c.draw_rect(r.grow(1.5), dark, false, 3.0)
+	for i in 7: c.draw_rect(r.grow(-0.5 - i), Color(0.10, 0.06, 0.03, 0.26 * pow(1.0 - i / 7.0, 1.6)), false, 1.0)
+	for q in [[r.position, 0.0], [Vector2(r.end.x, r.position.y), PI / 2.0], [r.end, PI], [Vector2(r.position.x, r.end.y), -PI / 2.0]]:
+		c.draw_set_transform(q[0], q[1])
+		UiLook.lay(c, "iron", Rect2(-15, -15, 60, 60))
+	c.draw_set_transform(Vector2.ZERO)
+	UiLook.put(c, "rose", _rose.position + _rose.size / 2.0, 1.0, 0.0, Color(1, 1, 1, 1.0 if _rose.is_hovered() else 0.88))
+	for q in _marks: UiLook.put(c, "mark_" + q.get_meta("m"), q.position + q.size / 2.0, 0.92)
+	# the island he looks at, and the season
+	var name_ := ""
+	var isle = UiChart.isle_at(mid.x, mid.y)
+	if zoom > 1.1 and isle and UiChart.seen(isle.x, isle.z): name_ = isle.name
+	if name_ == "": name_ = "Skargard"
+	name_ = name_.to_upper()
+	var w := maxf(200.0, UiLook.spaced_width(name_, 34, 7.0, UiLook.bold) + 84.0)
+	var b := Rect2(roundf(size.x / 2.0 - w / 2.0), r.position.y + 14.0, w, 82.0)
+	UiLook.box_on(c.get_canvas_item(), b, "vellum", "plate", true)
+	var m := b.get_center().x
+	UiLook.spaced(c, name_, Vector2(m, b.position.y + 41.0), 34, 7.0, UiLook.INK, UiLook.bold)
+	c.draw_line(Vector2(m - w * 0.36, b.position.y + 50.5), Vector2(m + w * 0.36, b.position.y + 50.5), Color(UiLook.INK, 0.55), 1.2)
+	var season: String = Text.file("ui").get("season." + str(Play.S.get("season", "summer")), "Summer")
+	UiLook.write(c, "%s, day %d" % [season, int(Play.S.day.n)], Vector2(m, b.position.y + 71.0), 19, UiLook.SOFT, UiLook.italic, 0.5)
+
+func _paint_over(c: Control) -> void:
+	UiSigns.draw(c, paper, UiSigns.living(), zoom)
+	var h := UiChart.here()
+	var at := paper.spot(h)
+	var way := UiChart.heading()
+	UiLook.put(c, "hero", at, 1.25, atan2(way.x, -way.y))

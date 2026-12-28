@@ -1,0 +1,77 @@
+class_name UiSigns
+extends RefCounted
+## The signs and names on the map: the places, his boat, his home, what he was told of, his own marks. No name lies over another or over a sign.
+
+const HALO := Color(0.95, 0.89, 0.74, 0.86)
+
+static func living() -> Array: return UiChart.living()
+
+static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> void:
+	var taken: Array[Rect2] = []
+	var inside := Rect2(Vector2.ZERO, paper.size)
+	var k := clampf(0.72 + zoom * 0.10, 0.76, 1.15)
+	# his own things and what he was told of come first, and are never left out
+	var tops := []
+	for q in his:
+		var s := paper.spot(Vector2(q.x, q.z))
+		if not inside.grow(30.0).has_point(s): continue
+		var big := UiLook.measure("mark_" + q.pin) * 0.9 if q.has("pin") else Vector2(26, 34) if q.has("w") else UiLook.measure("sign_" + q.pic) * k
+		var r := Rect2(s - Vector2(big.x / 2.0, big.y * (0.5 if q.has("pin") or q.has("w") else 0.8)), big)
+		taken.append(r)
+		tops.append([q, s, r])
+	var shown := []
+	for p in UiChart.places:
+		if zoom < p.from or not UiChart.seen(p.x, p.z): continue
+		var s := paper.spot(Vector2(p.x, p.z))
+		if not inside.grow(60.0).has_point(s): continue
+		var village: bool = p.rank >= 3 or p.pic == "ruin"
+		var r := Rect2(s, Vector2.ZERO)
+		if village and zoom > 1.35:       # near to, its houses stand there themselves
+			r = Rect2(s - Vector2(26, 26) * minf(zoom, 2.4), Vector2(52, 44) * minf(zoom, 2.4))
+		elif p.pic:
+			var big := UiLook.measure("sign_" + p.pic) * k
+			r = Rect2(s - Vector2(big.x / 2.0, big.y * 0.8), big)
+			UiLook.put(c, "sign_" + p.pic, s - Vector2(0, big.y * 0.3), k)
+			taken.append(r)
+		shown.append([p, r])
+	shown.sort_custom(func(a, b): return a[0].rank > b[0].rank)
+	for q in shown:
+		if q[0].name and (q[0].rank >= 3 or zoom > 0.62): _name(c, q[0].name, q[1], int((21 if q[0].rank >= 3 else 18) * clampf(0.86 + zoom * 0.06, 0.88, 1.12)), taken, inside)
+	for t in tops:
+		var q: Dictionary = t[0]
+		if q.has("pin"): UiLook.put(c, "mark_" + q.pin, t[1], 0.9)
+		elif q.has("w"): UiLook.write(c, q.w, t[1] + Vector2(0, 11), 36, Color("b8402c") if q.get("clue") else Color("e0a02c"), UiLook.bold, 0.5, 3.4, Color("fbf0d2") if q.get("clue") else Color("2a180c"))
+		else:
+			UiLook.put(c, "sign_" + q.pic, t[1] - Vector2(0, t[2].size.y * 0.3), k)
+			if q.name: _name(c, q.name, t[2], 19, taken, inside)
+	_isles(c, paper, zoom, taken, inside)
+
+## A name by its sign: under it, over it, or beside it, wherever there is room.
+static func _name(c: Control, words: String, r: Rect2, big: int, taken: Array[Rect2], inside: Rect2) -> void:
+	var w := UiLook.wide(words, big, UiLook.medium)
+	var h := big * 0.92
+	var m := r.get_center()
+	for at in [Vector2(m.x - w / 2.0, r.end.y + 1.0), Vector2(m.x - w / 2.0, r.position.y - h - 2.0), Vector2(r.end.x + 4.0, m.y - h / 2.0), Vector2(r.position.x - w - 4.0, m.y - h / 2.0)]:
+		var b := Rect2(at, Vector2(w, h))
+		if not inside.encloses(b) or taken.any(func(o): return o.intersects(b)): continue
+		taken.append(b.grow(1.0))
+		UiLook.write(c, words, Vector2(at.x, at.y + h * 0.80), big, Color("2e2015"), UiLook.medium, 0.0, 3.2, HALO)
+		return
+
+## The islands' names over the land, in the map's spaced capitals, and the realm's own when all of it is seen.
+static func _isles(c: Control, paper: UiChart.Paper, zoom: float, taken: Array[Rect2], inside: Rect2) -> void:
+	var a := 1.0 - smoothstep(1.7, 2.3, zoom)
+	if a > 0.02:
+		for q in UiChart.isles:
+			if q.name == "" or not UiChart.seen(q.x, q.z): continue
+			if UiChart.places.any(func(p): return p.name == q.name): continue
+			var words: String = q.name.to_upper()
+			var big := int(17 + 5 * smoothstep(0.4, 1.6, zoom))
+			var w := UiLook.spaced_width(words, big, 3.0, UiLook.bold)
+			for f in [0.0, 0.5, -0.5, 1.25, -1.25]:
+				var s := paper.spot(Vector2(q.x, q.z + q.r * f))
+				var b := Rect2(s - Vector2(w / 2.0, big * 0.7), Vector2(w, big))
+				if not inside.encloses(b) or taken.any(func(o): return o.intersects(b)): continue
+				taken.append(b)
+				UiLook.spaced(c, words, s, big, 3.0, Color(UiLook.INK, 0.85 * a), UiLook.bold, 3.0, Color(HALO, 0.6 * a))
+				break
