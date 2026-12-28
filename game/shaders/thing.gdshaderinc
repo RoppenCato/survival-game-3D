@@ -26,7 +26,7 @@ vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/do
 varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
 void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, cutf=0.;
 #ifndef MULTI
-  if(foot.x<0.&&VERTEX.y<-foot.x){ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+  if(foot.x<0.&&VERTEX.y<-foot.x&&length(VERTEX.xz)<foot.y*4.5){ /* the roots, not the tips of low branches */ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
   { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
 #endif
 #ifdef SWAY

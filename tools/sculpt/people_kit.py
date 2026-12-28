@@ -147,6 +147,14 @@ def band(P, W, out_, col, rows=3, th=.004, close=True):
     a = s.f[len(s.f) // 2]; N = np.cross(s.p[a[1]] - s.p[a[0]], s.p[a[2]] - s.p[a[0]])
     if N @ O[int(a[0]) % n] < 0: s.f = s.f[:, ::-1]
     s.n = None; s.normals()
+    if getattr(col, 'rows', None):        # a pattern of slanting lines: the faces are cut along them, so that it is clean at any distance
+        k_, C = 2, col.colours; e = max(2, int(round(u[-1] / col.step * 2))); U = np.linspace(0, u[-1], e * k_ + 1); at = lambda A: np.stack([np.interp(U, u, A[:, i]) for i in range(3)], 1); Pu, Wu, Ou = at(P), at(W), at(O); t = np.abs((np.arange(len(U)) / (2 * k_)) % 1 - .5) * 2; R_ = np.array([col.rows(q) for q in t]); L = []
+        for r in range(R_.shape[1] - 1):
+            m_ = len(U); q = np.concatenate([Pu + Wu * R_[:, r + o][:, None] + Ou * th * .5 for o in (0, 1)]); wide = (R_[:-1, r + 1] - R_[:-1, r]) + (R_[1:, r + 1] - R_[1:, r]) > .004; i = np.arange(m_ - 1)[wide]; f_ = np.concatenate([np.stack([i, i + 1, i + 1 + m_], 1), np.stack([i, i + 1 + m_, i + m_], 1)]); v_, i_ = np.unique(f_, return_inverse=True)
+            if len(v_): g = Skin(q[v_], i_.reshape(-1, 3)); g.n = np.tile(Ou, (2, 1))[v_]; g.c = np.clip(C[r] * (.90 + .20 * noise(np.tile(U, 2)[v_] * 60, r * 1.7, 2.0))[:, None], 0, 1); L.append(g)
+        g = join(L); a = g.f[0]
+        if np.cross(g.p[a[1]] - g.p[a[0]], g.p[a[2]] - g.p[a[0]]) @ g.n[a[0]] < 0: g.f = g.f[:, ::-1]
+        e = Skin(s.p, s.f[((s.f < n) | (s.f >= (m - 1) * n)).any(1)]); e.c, e.n = np.broadcast_to(C[0], s.p.shape) * .8, s.n; k = np.unique(e.f); t = np.zeros(len(e.p), int); t[k] = np.arange(len(k)); e2 = Skin(e.p[k], t[e.f]); e2.c, e2.n = e.c[k], e.n[k]; return join([g, e2])
     if getattr(col, 'crisp', False):       # every stitch its own colour
         q = np.array([(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(1, m - 2) for i in range(n - 1)]); uu, vv = (u[q[:, 0] % n] + u[q[:, 1] % n]) / 2, np.repeat([(vs[j] + vs[j + 1]) / 2 for j in range(rows)], n - 1); cc = np.clip(col(uu, vv), 0, 1); g = Skin(s.p[q].reshape(-1, 3), np.concatenate([np.arange(len(q))[:, None] * 4 + [0, 1, 2], np.arange(len(q))[:, None] * 4 + [0, 2, 3]])); g.n = s.n[q].reshape(-1, 3); g.c = np.repeat(cc, 4, 0); a = g.f[0]
         if np.cross(g.p[a[1]] - g.p[a[0]], g.p[a[2]] - g.p[a[0]]) @ g.n[a[0]] < 0: g.f = g.f[:, ::-1]
@@ -164,7 +172,9 @@ def weave(kind, cols, step=.030):
         if m.any(): r[m] = C[1]
         if len(C) > 2: r[a > .8] = C[2]
         return r * (.88 + .24 * noise(u * 70, v * 3, 2.0))[:, None]
-    f.crisp = kind != 'plain'; return f
+    if kind == 'zig': f.rows = lambda t: [-.5, -.4, *np.clip([(t - .5) / 1.5 - .19, (t - .5) / 1.5 + .19], -.4, .4), .4, .5]; f.colours = [C[-1], C[0], C[1], C[0], C[-1]]
+    if kind == 'dia': f.rows = lambda t: (lambda h: [-q / 2 for q in h[::-1]] + [q / 2 for q in h[1:]])([0, *np.clip([t - .3, t + .3], 0, .8), .8, 1]); f.colours = [C[-1], C[0], C[1], C[0], C[0], C[1], C[0], C[-1]]
+    f.step = step; f.crisp = kind != 'plain'; return f
 def belt(P, w=.021, col='#4b3020', seg=None, bronze='#c0a05c', tail=.15, wt=('Hips', 'Spine', 'Spine1')):
     q = lock(P, [w, w], [.0050, .0050], lambda p: V(p[0], p[1] - .012, 0), seg or len(P) - 1, 0, 4); q.c = np.broadcast_to(hx(col), q.p.shape) * (.8 + .4 * noise(q.p[:, 0] * 40, q.p[:, 1] * 40, q.p[:, 2] * 60))[:, None]; L = [(q, wt)]; c = P[0] + V(.008, -.006, 0)
     L.append((tube([c + V(math.cos(t) * w * 1.15, 0, math.sin(t) * w * 1.15) for t in np.linspace(0, 6.283, 13)], [.0048, .0048], 5, 16, hx(bronze)), wt))
@@ -202,13 +212,16 @@ def wt_of(only, p):
     n, W = weights(p, only=only); return {a: W[i] for i, a in enumerate(n)}
 def ride(s, at, d): return {k: v[at] for k, v in d.items()}
 CACHE = os.environ.get('PEOPLE_CACHE') or os.path.join(os.environ.get('TEMP', '/tmp'), 'people_parts')
+WOMEN = ('dress', 'robe', 'armsF')      # the bones are the men's: a woman's shoulders come in by 2.6 cm a side (and a little down), the hands stay where they were
+def narrow(p):
+    x = np.abs(p[:, 0]); q = p.copy(); k = ss(.085, .185, x) * ss(.68, .30, x); q[:, 0] -= np.sign(p[:, 0]) * .026 * k; q[:, 2] -= .010 * ss(.10, .19, x) * ss(.42, .24, x) * ss(1.38, 1.44, p[:, 2]); return q
 def keepon(name, parts):
     """a finished mesh put on disk: its pieces joined, its weights worked out"""
     os.makedirs(CACHE, exist_ok=True); L = []
     for q, w in parts:
         if q.n is None: q.normals()
         fs = np.sort(q.f, 1); ok = (fs[:, 0] != fs[:, 1]) & (fs[:, 1] != fs[:, 2]); q.f = q.f[ok]; _, i = np.unique(np.sort(q.f, 1), axis=0, return_index=True); q.f = q.f[np.sort(i)]
-        d = w if isinstance(w, dict) else wt_of(w, q.p); L.append((q, {k: np.asarray(v, np.float32) for k, v in d.items() if np.max(v) > .015}))
+        d = w if isinstance(w, dict) else wt_of(w, q.p); q.p = narrow(q.p) if name.split('_')[0] in WOMEN else q.p; L.append((q, {k: np.asarray(v, np.float32) for k, v in d.items() if np.max(v) > .015}))
     pickle.dump([(q.p, q.f, q.c, q.n, d) for q, d in L], open(os.path.join(CACHE, name + '.pkl'), 'wb')); a = join([q for q, _ in L]); print('MESH', name, len(a.p), 'corners', len(a.f), 'faces', a.p.min(0).round(3), a.p.max(0).round(3), flush=True)
 def takeout(arm, name):
     parts = []
@@ -249,7 +262,7 @@ def slab(P, th, col, mask=None, flip=False, N=None, wrap=False):
     s = Skin(np.concatenate([p0, p0 - n0 * th]), np.concatenate(F2)); s.n = np.concatenate([n0, -n0]); s.c = np.concatenate([np.broadcast_to(col, p0.shape), np.broadcast_to(col, p0.shape) * .55]); u_, i_ = np.unique(s.f, return_inverse=True); q = Skin(s.p[u_], i_.reshape(-1, 3)); q.c, q.n = np.clip(s.c[u_], 0, 1), s.n[u_]; q.outer = u_ < k; q.at = u_ % k; return q
 def rays(f, O, D, off=0.0, lo=.02, hi=.45, miss=None):
     T = np.arange(lo, hi, .0025); O, D = np.broadcast_arrays(O, D); P = O[:, None] + D[:, None] * T[None, :, None]; v = f.at(P.reshape(-1, 3)).reshape(len(O), -1); inside = v < 0; last = np.where(inside.any(1), len(T) - 1 - np.argmax(inside[:, ::-1], 1), 0); return O + D * (T[last] + off)[:, None]
-def cape(U, off, hem, cols=60, side=1.22, front=2.62, reach=.275, neckr=.088, neckz=1.505, wide=1.12, flare=.10, folds_=(9, .016), r1=10, r2=22, drop=1.335, dip=0.0, back=None):
+def cape(U, off, hem, cols=60, side=1.22, front=2.62, reach=.275, neckr=.088, neckz=1.505, wide=1.12, flare=.10, folds_=(9, .016), r1=10, r2=22, drop=1.335, dip=0.0, back=None, corner=0.0, clean=False):
     """a cloak that lies over the shoulders and hangs down the back, laid over the body U: the net, and where it is cloth.
     Columns go round from the throat over one shoulder, the back and the other; the rows down"""
     A = np.linspace(-front, front, cols); R_ = []; C = V(0, .014, 1.33); rows = r1 + r2; P = np.zeros((rows, cols, 3)); mask = np.ones((rows, cols), bool); ysurf = []
@@ -264,8 +277,8 @@ def cape(U, off, hem, cols=60, side=1.22, front=2.62, reach=.275, neckr=.088, ne
     for _ in range(6): e_ = np.convolve(np.pad(e_, 2, 'edge'), [.12, .22, .32, .22, .12], 'valid')
     for j, (L, s, _) in enumerate(R_): t = np.linspace(0, min(e_[j], s[-1]), r1); P[:r1, j] = np.stack([np.interp(t, s, L[:, i]) for i in range(3)], 1)
     for j, a in enumerate(A):
-        if abs(a) >= side + .42: mask[r1:, j] = False; P[r1:, j] = P[r1 - 1, j]; continue
-        e = P[r1 - 1, j]; g_ = ss(side + .46, side - .10, abs(a)); z = np.linspace(e[2], lerp(e[2] - .02, hem, g_), r2 + 1)[1:]; v = np.linspace(0, g_, r2 + 1)[1:]; yb = rays(U, np.stack([np.full(r2, np.clip(e[0], -.12, .12)), np.full(r2, .014), np.maximum(z, .60)], 1), V(0, 1, 0)[None], off + .012); y = np.maximum.accumulate(np.maximum(yb[:, 1] - .30 * max(0, abs(e[0]) - .10), e[1])); y = np.maximum(y, lerp(e[1], .115, ss(0, .12, v))) + flare * ss(.25, 1, v); x = e[0] * lerp(1, wide, v) + .022 * math.copysign(1, e[0]) * abs(e[0]) / .25 * np.sin(v * 7 + e[0] * 4) * v; n_, am = folds_; w = np.sin(a * n_ + 2.2 * noise(a * 1.3 + 7, v * 1.2)) * am * ss(.05, .7, v); P[r1:, j] = np.stack([x + w * .35 * np.sin(a), y + w, z + .012 * np.sin(a * 4 + 1) * ss(.8, 1, v)], 1)
+        if abs(a) >= side + (.02 if clean else .42): mask[r1:, j] = False; P[r1:, j] = P[r1 - 1, j]; continue
+        e = P[r1 - 1, j]; g_ = 1.0 if clean else ss(side + .46, side - .10, abs(a)); z = np.linspace(e[2], lerp(e[2] - .02, hem + corner * ss(.50, 1.04, abs(a) / side) ** 1.6, g_), r2 + 1)[1:]; v = np.linspace(0, g_, r2 + 1)[1:]; yb = rays(U, np.stack([np.full(r2, np.clip(e[0], -.12, .12)), np.full(r2, .014), np.maximum(z, .60)], 1), V(0, 1, 0)[None], off + .012); y = np.maximum.accumulate(np.maximum(yb[:, 1] - .30 * max(0, abs(e[0]) - .10), e[1])); y = np.maximum(y, lerp(e[1], .115, ss(0, .12, v))) + flare * ss(.25, 1, v); x = e[0] * lerp(1, wide, v) + .022 * math.copysign(1, e[0]) * abs(e[0]) / .25 * np.sin(v * 7 + e[0] * 4) * v; n_, am = folds_; w = np.sin(a * n_ + 2.2 * noise(a * 1.3 + 7, v * 1.2)) * am * ss(.05, .7, v); P[r1:, j] = np.stack([x + w * .35 * np.sin(a), y + w, z + .012 * np.sin(a * 4 + 1) * ss(.8, 1, v)], 1)
     for _ in range(2):      # let it settle
         Q = P.copy(); m = mask[:, :]; Q[1:-1, 1:-1] = (P[1:-1, 1:-1] * 2 + P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 6; ok = mask.copy(); ok[1:-1, 1:-1] &= m[2:, 1:-1] & m[1:-1, 2:] & m[1:-1, :-2]; P = np.where(ok[..., None], Q, P)
     return P, mask, A

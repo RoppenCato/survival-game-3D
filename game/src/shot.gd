@@ -133,6 +133,7 @@ func act(c: String, x: String, y: String) -> void:
 				main.free_eye = false
 				aside = ""
 			else: aside = x
+		"do": await load("res://tests/play_%s.gd" % x).new().run(self, y)   # a played piece of its own: do build house
 		"press": Fight.press(true)
 		"release": Fight.press(false)
 		"guard": Fight.guard(x != "0")
@@ -216,12 +217,12 @@ func act(c: String, x: String, y: String) -> void:
 ## The man to try a fight with: the nearest there is, or one made for it.
 func _foe() -> Foe:
 	for b: Foe in Beasts.list:
-		if b.kind == "sword" and b.alive: return b
+		if b.k == "sword" and b.alive: return b
 	return Beasts.make("sword", main.hero.p.x + 6.0, main.hero.p.z)
 
 func _of_foe() -> String:
 	for b: Foe in Beasts.list:
-		if b.kind == "sword": return "foe %s d %.2f hp %.0f act %s" % [b.st, b.d, b.hp, b.a.get("n", "-") if b.a else "-"]
+		if b.k == "sword": return "foe %s d %.2f hp %.0f act %s" % [b.st, b.d, b.hp, b.a.get("n", "-") if b.a else "-"]
 	return "no foe"
 
 var aside := ""

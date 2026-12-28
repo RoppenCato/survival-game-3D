@@ -27,7 +27,7 @@ class Source:
 	var day := 1.0                ## how much of it is left in full daylight
 	var reach := 9.0
 	var under := true             ## under a roof
-	var own: Variant = null       ## the piece the player laid, if it is one
+	var his := false              ## of a hearth or a torch the player has laid
 	var on := true
 	var beat := randf() * 9.0     ## no two flicker alike
 	var far := 0.0
@@ -38,6 +38,7 @@ class Lamp:
 	var k := 0.0                  ## fades in and out as it goes from one fire to the next
 
 var _brand: Source
+var _built := -1
 var _lamps: Array[Lamp] = []
 var _wait := 0.0
 var _choose := 0.0
@@ -112,19 +113,16 @@ func _sources() -> void:
 	_brand.on = false
 	for f: Dictionary in Village.lamps: source(Vector3(f.x, f.y + 0.10, f.z), 0.55, 6.0, OIL, 0.7)
 
-## The hearths and torches he has laid himself.
+## The hearths and torches he has laid himself, looked through again when something has been built or taken.
 func _his() -> void:
-	var there := {}
-	if Build.pieces is Array:
-		for p in Build.pieces:
-			if p.k == "hearth" or p.k == "torch": there[p] = true
+	if Build.version == _built: return
+	_built = Build.version
 	for s: Source in sources.duplicate():
-		if s.own != null and not there.erase(s.own): drop(s)
-	for p: Variant in there:
-		var hearth: bool = p.k == "hearth"
-		var s := source(Vector3(p.x, p.y + (0.75 if hearth else 1.9), p.z), 1.5 if hearth else 1.2, 9.5, HEARTH if hearth else FIRE, 0.6)
-		s.own = p
-		s.under = Build.ceiling(p.x, p.z, p.y + 0.4) < 1e8 or Houses.room_at(p.x, p.z) != null
+		if s.his: drop(s)
+	for f: Dictionary in Build.fires():
+		var s := source(Vector3(f.x, f.y + f.at + f.size * 0.6, f.z), 1.5 if f.hearth else 1.2, 9.5, HEARTH if f.hearth else FIRE, 0.6)
+		s.his = true
+		s.under = Build.ceiling(f.x, f.z, f.y + 0.4) < 1e8 or Houses.room_at(f.x, f.z) != null
 
 func _light(real: float) -> void:
 	var eye: Vector3 = Main.it.hero.p if not Main.it.free_eye else Main.it.cam.global_position
@@ -208,10 +206,8 @@ func _map(real: float) -> void:
 	var shut := []
 	for d in Village.doors:
 		if absf(d.x - h.x) < SIDE / 2.0 and absf(d.z - h.z) < SIDE / 2.0 and not Village.lets_in(d): shut.append(d)
-	var his := 0
-	var pieces: Array = Build.pieces if Build.pieces is Array else []
-	for p in pieces: his += int(p.id) if p.get("open") else 0
-	var key := "%d %d %d %d %d %s" % [Things.walls.size(), Houses.rooms.size(), pieces.size(), his, shut.size(), shut[0].n if shut else ""]
+	var pieces := Build.pieces
+	var key := "%d %d %d %d %s" % [Things.walls.size(), Houses.rooms.size(), Build.version, shut.size(), shut[0].n if shut else ""]
 	if key == _key and Vector2(h.x - _from.x, h.z - _from.z).length() < 7.0 and absf(h.y - _from.y) < 1.6: return
 	_key = key
 	_from = h

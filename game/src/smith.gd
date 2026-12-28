@@ -17,8 +17,6 @@ var fig: Fig
 var _solid := []
 var _greeted := false
 var _nod := 0.0          ## seconds left of a greeting
-var _other := 0.0        ## until he stands another way
-var _stands := "idle"
 
 func start() -> void:
 	name = "Arnor"
@@ -55,24 +53,23 @@ func tick(dt: float) -> void:
 	rotation.y = yaw
 	fig.parts.hammer.visible = not sits
 	_stand(dt, near, sits)
-	fig.tick(dt)
 
+## His feet, his hands and his eyes are src/man.gd's; what he is at is said here.
 func _stand(dt: float, near: bool, sits: bool) -> void:
+	var h: Hero = Main.it.hero
 	var speaks: bool = Play.talk != null and Play.talk.who == "Arnor"
-	if sits:
-		fig.play("eat" if Play.S.q == "sleep" and not near else "sit", 0.35 if not near else 0.6, 0.4)
-		return
+	var o := {"far": d > Man.NEAR, "sit": sits}
+	if near or speaks: o.who = h.p + Vector3(0, 1.55, 0)
 	_nod -= dt
 	if near and not _greeted:
 		_greeted = true
 		_nod = fig.span("greet")
 	elif d > 16.0: _greeted = false
-	if speaks: fig.play("talk", 0.9, 0.3)
-	elif near: fig.play("greet" if _nod > 0.0 else "listen", 1.0, 0.3)
-	elif at == "bench": fig.play("hammer", 1.0, 0.25)
-	else:
-		_other -= dt
-		if _other < 0.0:
-			_other = randf_range(7.0, 15.0)
-			_stands = ["idle", "idle_arms", "idle_hip"].pick_random()
-		fig.play(_stands, 0.8, 0.6)
+	if sits:
+		o.clip = "eat" if Play.S.q == "sleep" and not near else "sit"
+		o.rate = 0.35 if not near else 0.6
+	elif speaks: o.talk = "says"
+	elif near and _nod > 0.0: o.clip = "greet"
+	elif near: o.talk = "hears"
+	elif at == "bench": o.hammer = true
+	Man.worker(self, dt, h, o)
