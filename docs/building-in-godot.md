@@ -43,6 +43,8 @@ For whoever works on the game, agents and me alike (Angus, GD, 2026-12-28). Read
 | figures, body, strokes, man, paws, fall | `Fig`, `Body`, `Strokes`, `Man`, `Paws`, `Fall` | bits | `Bits` | edge | `Edge` |
 | sky, clouds, skylife, wild, waves | `Sky3`, `Clouds`, `SkyLife`, `Wild`, `Waves` | light | `Lights` | sound | `Snd` |
 
+Made here, with no JS of their own: `Fit` (pieces cut to the room there is), `Cooking`, `Pace` (drawn coarser when the card is busy), `UiArena`, `Sling` (the shield on his arm and on his back).
+
 - **The empty frames are there from the start** (`tools/export/frames.js` made them): a function nobody has written yet returns nothing useful, so
   what you write runs before the others are done. Fill in your module; keep the names and the arguments.
 - `Main.it` is the scene: `Main.it.hero`, `.cam`, `.view`, `.things`, `.sky`. `Play.S` is everything that is saved, with the same keys as

@@ -686,16 +686,22 @@ func _ship() -> void:
 		await secs(4.0)
 		await pic("sail%d" % i, {"dist": 12.0, "pitch": 0.2, "yaw": 0.7 - i * 1.5})
 	say("speed %.1f at %.0f, %.0f" % [b.v, b.x, b.z])
+	if main.args.has("from"):      # from=x,z,yaw: only from there on
+		var q: PackedStringArray = main.args.from.split(",")
+		b.x = float(q[0])
+		b.z = float(q[1])
+		b.yaw = float(q[2])
 	var goal: float = b.yaw
 	for t in 6000:
 		if Play.S.c1.get("sailed"): break
 		if t % 15 == 0:
-			goal = _open_way(b)
+			goal = _open_way(b, goal)
 			if not b.sail: tap(KEY_W)
 		var d := wrapf(goal - b.yaw, -PI, PI)
 		key(KEY_A, d > 0.15)
 		key(KEY_D, d < -0.15)
 		await step()
+		if main.args.has("from") and t % 100 == 0: say("   . %.1f, %.1f yaw %.2f goal %.2f v %.1f" % [b.x, b.z, b.yaw, goal, b.v])
 		if t % 900 == 899: say("   she is at %.0f, %.0f, speed %.1f, %.0f m from land" % [b.x, b.z, b.v, -Land.coast(b.x, b.z)])
 	want(Play.S.did.has("sailed"), "past the last island")
 	await secs(3.0)
@@ -705,7 +711,7 @@ func _ship() -> void:
 var _sea := {}      # Vector2i, cells of 25 m of open water: how many cells from there to where home water ends
 
 ## As a man with a map in his head steers: from every open water he knows the shortest way out between the islands (greedily "where it is widest" went round and round north of home).
-func _open_way(b: Variant) -> float:
+func _open_way(b: Variant, held := NAN) -> float:
 	const C := 25.0
 	if _sea.is_empty():
 		var open := {}
@@ -722,14 +728,15 @@ func _open_way(b: Variant) -> float:
 						_sea[q + s] = _sea[q] + 1.0
 						next.append(q + s)
 			ring = next
-	var best: float = b.yaw
+	if is_nan(held): held = b.yaw
+	var best: float = held
 	var m := -INF
 	for i in 32:
 		var q := i * PI / 16.0
 		var tight := 60.0
 		for r in [15.0, 30.0, 50.0, 75.0]: tight = minf(tight, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
 		var far: float = _sea.get(Vector2i(roundi((b.x + sin(q) * 75.0) / C), roundi((b.z + cos(q) * 75.0) / C)), 200.0)
-		var v: float = minf(tight, 18.0) * 3.0 - minf(far, 200.0) * 5.0 + cos(q - b.yaw) * 6.0
+		var v: float = minf(tight, 18.0) * 3.0 - minf(far, 200.0) * 5.0 + cos(q - b.yaw) * 3.0 + cos(q - held) * 6.0      # he holds the course he chose: weighed by her stem alone he changed his mind in the turn and went in a ring
 		if v > m:
 			m = v
 			best = q

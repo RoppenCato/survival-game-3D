@@ -549,7 +549,7 @@ func _out() -> void:
 			key(KEY_D, true)
 			await secs(6.0)
 		if t % 15 == 0:
-			goal = _open_way(b)
+			goal = _open_way(b, goal)
 			if not b.sail: tap(KEY_W)
 		var d := wrapf(goal - b.yaw, -PI, PI)
 		key(KEY_A, d > 0.15)
