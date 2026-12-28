@@ -170,13 +170,13 @@ func play() -> void:
 			await get_tree().process_frame
 		for way: String in ["near", "far", "behind"]:
 			for q in row: q.d = 50.0 if way == "far" else 5.0
-			if way == "behind": Fig.look_from(Transform3D(Basis(Vector3.UP, PI * 1.5), mid + Vector3(60, 0, 0)))
-			else: Fig.look_from(main.cam.global_transform)
+			var from := Transform3D(Basis(Vector3.UP, PI * (1.5 if way == "behind" else 0.5)), mid + Vector3(60.0 if way == "behind" else 7.0, 1.6, 0))
 			var all := 0
 			for i in 60:
+				Fig.look_from(from)   # each time: the game's own eye takes over between two frames
 				var t := Time.get_ticks_usec()
 				for q in row: Man.fighter(q, S, h, level)
 				all += Time.get_ticks_usec() - t
 				await get_tree().process_frame
-			print("COST twelve men %s: %.2f ms a frame" % [way, all / 60000.0])
+			print("COST twelve men %s: %.2f ms a frame, %d of them seen" % [way, all / 60000.0, row.filter(func(q): return q.fig.seen()).size()])
 		clear()

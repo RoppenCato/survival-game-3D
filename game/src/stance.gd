@@ -76,6 +76,7 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 		h.stance = Strokes.without(Strokes.POSE.readyBare, "RL") if not h.in_hand.has("R") else Strokes.POSE.ready if arm else Strokes.without(Strokes.POSE.readyBare, "L") if brand else Strokes.POSE.readyBare
 	if o.get("kind") == "spear": _thrust(h, o, not arm and not brand)
 	elif o.get("kind") == "fist": _punch(h, o)
+	elif o.get("bash") and h.torch_on: _shove_brand(h, o, brand)
 	if h.is_("hurt") and o.has("track"):   # the shoulder it came at gives, the free hand flies out
 		h.twist = (0.50 if o.get("side", 1.0) > 0.0 else -0.10) * maxf(0.0, 1.0 - o.t / o.dur)
 		if not arm and not brand: h.reach.L = OUT
@@ -94,7 +95,7 @@ static func _by_hip(h: Hero) -> Dictionary:
 ## He bends into a blow at something low.
 static func _low_blow(h: Hero, o: Dictionary) -> void:
 	var b: Variant = o.get("foe")
-	if not o.has("blow") or not is_instance_valid(b): return
+	if not (o.has("blow") or o.has("bash")) or not is_instance_valid(b): return
 	var u: float = o.t / o.dur
 	var low: float = maxf(0.0, h.p.y + 1.22 - b.p.y - b.K.tall * 0.62) * (1.45 if o.get("name") == "cut2" else 1.0)
 	h.pitch = -minf(0.62, atan2(low, 1.15)) * (minf(1.0, u / o.hit * 1.3) if u < o.hit else maxf(0.0, 1.0 - maxf(0.0, u - 0.62) / 0.38))
@@ -131,6 +132,16 @@ static func _punch(h: Hero, o: Dictionary) -> void:
 	h.reach.L = {"p": Vector3(0.12, 1.35, 0.42), "y": Vector3(-0.40, 0.55, -0.62), "x": Vector3(-0.15, 0.74, 0.66), "k": 50.0, "e": Vector3(0.55, -0.85, 0.1)}
 	h.reach["L" if left else "R"] = {"p": Vector3(q * 0.12 * (1.0 - e) + q * 0.02, 1.30 + (0.06 + h.pitch * 0.45) * e, 0.26 + 0.60 * e), "y": Vector3(-q * (0.4 + 0.6 * e), 0.55 - 0.3 * e, -0.62 * (1.0 - e)),
 		"x": Vector3(0, 0.74 * (1.0 - e), 0.66 + 0.34 * e), "k": 130.0 * _soft(o.t), "e": Vector3(q * 0.7, -0.7, 0.1)}
+
+## The bash with a torch: the fire is what he drives at them.
+static func _shove_brand(h: Hero, o: Dictionary, left: bool) -> void:
+	var u: float = o.t / o.dur
+	var there: float = o.hit * EARLY
+	var e := pow(u / there, 1.4) if u < there else 1.0 if u < o.hit + 0.12 else maxf(0.0, 1.0 - (u - o.hit - 0.12) / 0.45)
+	var q := 1.0 if left else -1.0
+	h.twist = -q * 0.7 * e
+	h.reach["L" if left else "R"] = {"p": Vector3(q * (0.30 - 0.22 * e), 1.10 + 0.12 * e + h.pitch * 0.6 * e, 0.22 + 0.52 * e), "y": Vector3(-q * 0.15 * e, 1.0 - 0.72 * e + h.pitch * 1.5 * e, 0.25 + 0.75 * e),
+		"x": Vector3(0, -0.4, 1), "k": 130.0 * _soft(o.t), "e": Vector3(q * 0.7, -0.7, 0)}
 
 ## On guard; give: a blow taken on it {K, t, dur}: it gives, and comes back; a parry throws it out.
 static func guard(h: Hero, k: String, give: Dictionary) -> void:

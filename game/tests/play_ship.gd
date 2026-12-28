@@ -1,5 +1,5 @@
 extends RefCounted
-## The karve in pictures:   do ship helm | wind | bow | board | looks | learn | slip
+## The karve in pictures:   do ship helm | wind | bow | board | looks | learn | slip | time (without --fixed-fps)
 func run(s: Node, what: String) -> void:
 	var m := Main.it
 	Play.S.q = "done"
@@ -127,3 +127,22 @@ func run(s: Node, what: String) -> void:
 					await snap.call("%s%d" % [q[0], i])
 					m.cam.fov = wide
 				m.free_eye = false
+		"time":   # what she costs a frame: with her, without her, and in the plain shapes
+			m.view.want = 6.0
+			for q: String in ["warm", "with her", "without her", "with her", "far shapes"]:
+				Ship.it.body.scale = Vector3.ONE
+				if q == "without her":
+					for n in Ship.it.body.get_children(): n.visible = false
+				elif q != "far shapes":
+					for n in Ship.it.body.get_children(): n.visible = true
+				else: Ship.it._plainer(200.0)
+				var worst := 0.0
+				var t0 := Time.get_ticks_usec()
+				var last := t0
+				for k in 240:
+					await s.wait(1)
+					if q == "without her": Ship.it._parts.furl.visible = false
+					var now := Time.get_ticks_usec()
+					worst = maxf(worst, (now - last) / 1000.0)
+					last = now
+				print("%s: %.2f ms a frame, the worst %.1f" % [q, (Time.get_ticks_usec() - t0) / 240000.0, worst])

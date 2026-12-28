@@ -628,7 +628,10 @@ static func covers(x: float, z: float) -> bool:
 		var l := p.inv * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
 		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
-	return false
+	return Lying.covers(x, z)
+
+## The ground there is looked at again: something was laid on it or taken off it.
+static func look_again(at: Vector3) -> void: _bare.append(at)
 
 ## Whether a point is in a wall, a floor or a roof (fences do not count).
 static func within(x: float, y: float, z: float, r := 0.12) -> bool:
@@ -776,6 +779,7 @@ static func start(main: Node3D = null) -> void:
 	it.ghost = Ghosts.new()
 	it.add_child(it.ghost)
 	_warm = []
+	_coming = ""
 	for k in LIST:
 		for v in KIND[k].vars: _warm.append("piece.%s.%d" % [k, v])
 	_warm.append("piece.leaf.0")
@@ -836,13 +840,22 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 	for i in range(_falls.size() - 1, -1, -1):
 		if _fall(_falls[i], dt): _falls.remove_at(i)
 	if it: it.ghost.tick(dt)
+	if not _warm.is_empty(): warm()
 
-## The shapes are read a few at a time while he goes about, so that the first of a kind costs him nothing. True while there are any left.
-static func warm(n := 1) -> bool:
-	for i in n:
-		if _warm.is_empty(): return false
-		Data.mesh(_warm.pop_back())
-	return not _warm.is_empty()
+## The shapes are read beside the game once he may build, one after another, so that the first of a kind costs him nothing (4 to 16 ms each if read when it is wanted).
+static var _coming := ""
+static func warm() -> void:
+	if _coming == "":
+		if Builder.may("wall"):
+			_coming = _warm.back()
+			ResourceLoader.load_threaded_request("res://shapes/%s.0.res" % _coming)
+		return
+	var f := "res://shapes/%s.0.res" % _coming
+	if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+	var kept := ResourceLoader.load_threaded_get(f)
+	if kept: Data.mesh(_coming)
+	_warm.pop_back()
+	_coming = ""
 
 ## It tips the way it leans, turns as it drops, strikes the ground, hops and lies; then it breaks. True when it is over.
 static func _fall(f: Dictionary, dt: float) -> bool:

@@ -46,7 +46,7 @@ static func level(x: float, z: float, t := time) -> float:
 		var a := 0.32 - 0.12 * Sky3.ss(0.0, 4.0, q) if q < 4.0 else 0.20 * (1.0 - Sky3.ss(4.0, 17.0, q))
 		var e := 0.74 + 0.17 * sin(x * 0.05 - z * 0.04 + n * 2.4) + 0.10 * sin(x * -0.31 + z * 0.37 + n * 4.1) + 0.055 * sin(x * 0.83 + z * 0.71 + n * 1.3) + 0.035 * sin(x * 1.9 - z * 1.6 + n * 3.3)
 		h += a * (e * s * sqrt(s) - 0.27) - maxf(0.0, -q - 3.0) * 0.2
-	return h
+	return h * (1.0 - Ice.calm(x, z))
 
 ## How deep the water is there now; under nought, dry.
 static func depth(x: float, z: float) -> float: return level(x, z) - Land.height(x, z)

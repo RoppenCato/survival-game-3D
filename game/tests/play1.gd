@@ -1,14 +1,20 @@
 extends Bot
 ## Chapter 1 in parts that do not wait for one another; what each has at its start is given it:   sh tools/run.sh bot=play1 only=village out=C:/folder
-## parts: village cave blot home altar arnor made mountain pines isles old pack ship
+## parts: village cave blot home altar arnor ice made mountain pines isles old pack ship
 
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", "village").split(",")
 	Play.chapter_one()
 	await step(5)
 	await idle(8.0)      # he gets to his feet
+	var kit: Array = Play.S.slots.duplicate(true)
 	for p in parts:
 		say("== " + p)
+		# between the parts he has been home and emptied his bag: only what he set out with, and whole
+		Play.S.slots = kit.duplicate(true)
+		Play.S.hand = 0
+		Play.S.hp = Play.max_hp()
+		Play.wear()
 		await call("_" + p)
 
 func _hour(t: float) -> void:
@@ -160,7 +166,7 @@ func _blot() -> void:
 		tap(KEY_E)
 		await step(8)
 	await pic("laid", {"dist": 5.0, "pitch": 0.25})
-	if not want(await use("Wait for dusk"), "he waits for dusk"): return
+	if not want(await use("Wait for dusk"), "he waits for dusk: %s, blot %s, hour %.1f" % [label(), Play.S.c1.get("blot"), Play.S.day.t]): return
 	await until(func(): return Ch1.riting(), 5.0)
 	for i in 44:
 		if not Ch1.riting(): break
@@ -320,6 +326,94 @@ func _made() -> void:
 		await secs(1.0)
 		await pic("wear_" + q[0], {"dist": 3.2, "pitch": 0.1, "yaw": 2.7})
 
+## Winter: out on the ice, standing on thin ice, through it, the cold, out again; a hole cut and fished through.
+func _ice() -> void:
+	await _hour(12.0)
+	Play.S.season = "winter"
+	Sky3.set_season("winter", true)
+	await until(func(): return Ice._job < 0 and Ice.at(-30.0, 0.0) >= 0.0, 6.0)
+	# from the beach east of the wreck's island: thick ice, then the nearest thin
+	var from := Vector2.ZERO
+	var thin := Vector2.ZERO
+	for i in 72:
+		var u := Vector2(sin(i * 0.0873), cos(i * 0.0873))
+		var shore := 0.0
+		for r in range(20, 150):
+			if Land.coast(u.x * r, u.y * r) < -1.0:
+				shore = r
+				break
+		if shore == 0.0: continue
+		for r in range(int(shore), int(shore) + 90):
+			var th := Ice.at(u.x * r, u.y * r)
+			if thin == Vector2.ZERO and th > 0.16 and th < 0.24:
+				from = u * (shore + 3.0)
+				thin = u * r
+		if thin != Vector2.ZERO: break
+	say("ice by the shore %.2f, thin %.2f at %.0f, %.0f, %.0f m out" % [Ice.at(from.x, from.y), Ice.at(thin.x, thin.y), thin.x, thin.y, Ice.off(thin.x, thin.y)])
+	await tp(from.x, from.y, thin.x, thin.y)
+	await secs(1.0)
+	want(Ice.over() and not h().swim, "he stands on the ice, %.2f over the sea" % h().p.y)
+	await pic("ice", {"dist": 5.0, "pitch": 0.2})
+	await hand("stoneAxe")
+	want(await use("Cut a hole in the ice"), "an axe cuts a hole: " + label())
+	await secs(3.5)
+	want(Ice.holes.size() == 1, "%d hole" % Ice.holes.size())
+	await pic("hole", {"dist": 3.6, "pitch": 0.45, "yaw": 0.7})
+	Play.give("rod", 1, true)
+	await hand("rod")
+	click()
+	await secs(2.0)
+	want(Fish.state() != null and Fish.state().hole, "the line goes down through it")
+	await pic("line", {"dist": 3.6, "pitch": 0.3, "yaw": 0.7})
+	var got := Play.count("fish")
+	for i in 3000:
+		var s = Fish.state()
+		if s == null: break
+		if s.s == "wait" and s.bite > 0.3: click()
+		elif s.s == "play": button(MOUSE_BUTTON_LEFT, s.ten < 0.72 and not s.run)
+		await step()
+	button(MOUSE_BUTTON_LEFT, false)
+	await secs(1.5)
+	say("fish: %d" % (Play.count("fish") - got))
+	# standing on thin ice is safe, moving is not
+	Play.S.hp = 100.0
+	await tp(thin.x, thin.y, 0.0, 0.0)
+	await secs(4.0)
+	want(Ice.over(), "he stands on ice of %.2f for four seconds" % Ice.at(h().p.x, h().p.z))
+	var u := thin.normalized()
+	look(h().p.x - u.y * 30.0, h().p.z + u.x * 30.0)
+	key(KEY_W)
+	var t := 0.0
+	var most := 0.0
+	while not h().swim and t < 12.0:      # to and fro on the same thin place
+		if int(t / 0.7) % 2: look(h().p.x + u.y * 30.0, h().p.z - u.x * 30.0)
+		else: look(h().p.x - u.y * 30.0, h().p.z + u.x * 30.0)
+		await step()
+		most = maxf(most, Ice.strain)
+		t += F
+	key(KEY_W, false)
+	want(h().swim, "the ice gives way after %.1f s of running, health %.0f, strain %.2f" % [t, Play.S.hp, most])
+	await secs(0.6)
+	await pic("through", {"dist": 5.0, "pitch": 0.35})
+	var firm := Vector2.ZERO      # the nearest ice that holds
+	for r in range(2, 40):
+		for i in 24:
+			var q := Vector2(h().p.x + sin(i * 0.262) * r, h().p.z + cos(i * 0.262) * r)
+			if firm == Vector2.ZERO and Ice.at(q.x, q.y) >= 0.34: firm = q
+	say("ice that holds lies %.0f m off" % firm.distance_to(Vector2(h().p.x, h().p.z)))
+	key(KEY_W)
+	t = 0.0
+	while h().swim and t < 25.0:
+		look(firm.x, firm.y)
+		await step()
+		t += F
+	key(KEY_W, false)
+	want(not h().swim and not h().down, "out again after %.1f s, health %.0f" % [t, Play.S.hp])
+	await secs(0.5)
+	await pic("out", {"dist": 5.0, "pitch": 0.25})
+	want(Boat.near(Vector3(Boat.b.x, 0, Boat.b.z)) == null if Boat.b else true, "the boat lies frozen in")
+	Sky3.set_season(Play.S.season, true)
+
 ## The mountain: the lookout, the roseroot and its drink.
 func _mountain() -> void:
 	await _hour(10.0)
@@ -382,13 +476,15 @@ func _arnor() -> void:
 	await _hour(15.0)
 	Play.S.c1.merge({"blot": 4, "autumn": 1}, true)
 	Play.S.q = "done"
+	for p in Build.pieces.duplicate():      # the ground he took in the part before, if any
+		if p.k == "claim3": Build.take(p)
 	var s := _ground()
 	var y := Land.height(s.x, s.y)
 	_put("claim3", s.x, s.y)
 	# four walls and a lid on them: a bed under a roof, a fire before it
 	var bx := s.x + 6.0
 	for q in [[0, -1, 0.0], [0, 1, 0.0], [-1, 0, PI / 2.0], [1, 0, PI / 2.0]]:
-		if Build.place("wall", bx + q[0], y, s.y + q[1], q[2]) == null: say("!! a wall is not placed")
+		if Build.place("wall", bx + q[0], y, s.y + q[1], q[2]) == null: say("a wall does not stand on this ground")
 	var lid := 0.0
 	for up in [2.0, 2.4, 2.9, 3.0]:
 		if lid == 0.0 and Build.place("floor", bx, y + up, s.y, 0.0): lid = up

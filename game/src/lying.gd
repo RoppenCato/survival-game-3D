@@ -1,0 +1,121 @@
+class_name Lying
+extends RefCounted
+## What lies on the ground because the bag had no room for it, or because he threw it down: nothing he has won is lost. It lies where he stood, in the
+## save (`Play.S.lying`), and E takes it up at once, as much as there is room for. Things put down close together are one heap.
+
+const HEAP := 1.1        ## so near one another they are one heap
+const MOST := 40         ## heaps kept; the oldest goes first
+const FAR := 45.0        ## shown within this
+
+static var _shown := {}  ## heap (its place in words) -> the node that shows it
+
+static func start() -> void:
+	for k in _shown: if is_instance_valid(_shown[k].m): _shown[k].m.queue_free()
+	_shown = {}
+
+static func _list() -> Array:
+	if not Play.S.has("lying"): Play.S.lying = []
+	return Play.S.lying
+
+## Lays n of it at his feet (a little before him), or at a place of its own.
+static func add(it: String, n: int, at: Variant = null) -> void:
+	if n <= 0: return
+	var h: Hero = Main.it.hero
+	var p: Vector3 = at if at is Vector3 else h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.8
+	if not at is Vector3 and Main.it.clear and not Main.it.clear(p.x, p.z): p = h.p
+	for q in _list():
+		if Vector3(q.x, q.y, q.z).distance_to(p) < HEAP:
+			q.its[it] = int(q.its.get(it, 0)) + n
+			_wake(q)
+			return
+	var q := {"x": p.x, "y": _ground(p), "z": p.z, "its": {it: n}}
+	_list().append(q)
+	Build.look_again(p)
+	while _list().size() > MOST: _gone(_list()[0])
+
+static func _ground(p: Vector3) -> float:
+	if Cave.inside(): return p.y
+	var y := Build.floor_at(p.x, p.z, p.y + 0.6)
+	return maxf(maxf(y, Frost.bed(p.x, p.z)), Sea.level(p.x, p.z) - 0.04)
+
+## The grass is pressed flat under a heap, or it could not be found again.
+static func covers(x: float, z: float) -> bool:
+	for q in Play.S.get("lying", []):
+		if Vector2(q.x - x, q.z - z).length_squared() < 0.4: return true
+	return false
+
+static func _key(q: Dictionary) -> String: return "%.2f,%.2f" % [q.x, q.z]
+
+static func _wake(q: Dictionary) -> void:
+	var s = _shown.get(_key(q))
+	if s: s.n = -1
+
+static func _gone(q: Dictionary) -> void:
+	_list().erase(q)
+	Build.look_again(Vector3(q.x, q.y, q.z))
+	var s = _shown.get(_key(q))
+	if s and is_instance_valid(s.m): s.m.queue_free()
+	_shown.erase(_key(q))
+
+## Up to four things of a heap are seen, side by side.
+static func _show(q: Dictionary) -> Node3D:
+	var g := Node3D.new()
+	var i := 0
+	for it: String in q.its:
+		if i > 3: break
+		var m: MeshInstance3D = Main.it.things.one(Bits.shape_of(it), 0)
+		g.add_child(m)
+		var a := i * 2.1 + float(q.x)
+		m.position = Vector3(sin(a), 0, cos(a)) * (0.0 if i == 0 else 0.34)
+		m.rotation.y = a * 1.7
+		i += 1
+	g.position = Vector3(q.x, q.y + 0.02, q.z)
+	Main.it.things.add_child(g)
+	return g
+
+static func tick(_dt: float) -> void:
+	var l: Array = Play.S.get("lying", [])
+	if l.is_empty() and _shown.is_empty(): return
+	var p: Vector3 = Main.it.hero.p
+	for q in l:
+		var k := _key(q)
+		var near: bool = Vector2(q.x - p.x, q.z - p.z).length() < FAR and absf(q.y - p.y) < 30.0
+		var s = _shown.get(k)
+		if s and (not near or s.n != q.its.size()):
+			s.m.queue_free()
+			_shown.erase(k)
+			s = null
+		if near and s == null: _shown[k] = {"m": _show(q), "n": q.its.size()}
+
+## What a swimmer can reach: the nearest heap that floats by him, or null.
+static func afloat(p: Vector3) -> Variant:
+	var o := []
+	what(func(label: String, x: float, y: float, z: float, _d: float, go: Callable): o.append({"label": label, "x": x, "y": y, "z": z, "go": go}), p)
+	return o[0] if o else null
+
+static func what(add_: Callable, p: Vector3) -> void:
+	for q in Play.S.get("lying", []):
+		if Vector2(q.x - p.x, q.z - p.z).length() > 1.7 or absf(q.y - p.y) > 1.6: continue
+		var one: bool = q.its.size() == 1
+		add_.call("Pick up the " + str(Play.ITEM[q.its.keys()[0]].n).to_lower() if one else "Pick up what lies here", q.x, q.y + 0.75, q.z, 0.15, take.bind(q))
+
+static func take(q: Dictionary) -> void:
+	var got := 0
+	for it: String in q.its.keys():
+		var had := int(q.its[it])
+		var left := Play.stow(it, had)
+		got += had - left
+		if had - left:
+			UI.toast(it, had - left)
+			Bits.it.to_him(Bits.shape_of(it), Vector3(q.x, q.y + 0.2, q.z), func(): pass)
+		if left: q.its[it] = left
+		else: q.its.erase(it)
+	if got: Snd.say("take", 0.7)
+	else:
+		UI.note("The bag is full")
+		Snd.say("block", 0.25)
+	if q.its.is_empty(): _gone(q)
+	else: _wake(q)
+	UI.dirty()
+	Play.wear()
+	Play.save()

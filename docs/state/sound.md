@@ -35,6 +35,51 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 `Snd.volume("effects" | "world" | "music", 0..1)`, read back in `Snd.vol`. `Snd.save_settings()` writes the section `[sound]` of
 `user://settings.cfg` and leaves the rest of the file alone; it is read at the start.
 
+## What the new set holds
+
+**88 names of effects in 403 files, 12 songs** (`game/sounds/` is 45 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+(`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
+
+- **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
+  least as well. **Five did worse and are not used, the old ones stay: `big` (a heavy blow), `sfill` and `sflap` (the sail), `fcast` (the cast), `crackle` (the fire's sparks).** Never made new, so
+  the old plays: `tell`, `talk`, `bolt`, `gather`, `rise`, `carve`, `wake`, `drip`, `bite`, `reel`, `fsnap`, `gust`, `cave`, `cricket`, `cuckoo`, `owl`, `tit`, `finch`, `sparrow`, `pecker`, `snow`, `mud` and a few more.
+- **Names that are new:** `creaktree`, `crack`, `crash` (a tree), `bush`, `pickbush`, `hitshield`, `hithelm`, `bowdraw`, `arrow`, `swim`, `unlay`, `tumble`, `tap`, `howl`, `geese`, `oars`, `questnew`, `questdone`; `hurt@b` is the blow with his own grunt.
+
+| Song | Title | From | Length |
+| --- | --- | --- | --- |
+| `day` | The meadow | the third meadow, its hook note for note | 3:23 |
+| `day@birch` | The birch path | mine: fiddle and whistle, a walking six; takes turns with the meadow after two times round | 1:55 |
+| `dusk` | The long evening | mine: clarinet and cello, between the day's key and the night's | 2:06 |
+| `night` | The meadow by night | the third night, lower instruments, a cello line of mine | 2:40 |
+| `sea` | The crossing | the crossing, twice as long, the fiddle takes it over | 2:17 |
+| `sea@voyage` | Fair wind | the third voyage: horn and strings; Robin never judged it | 1:35 |
+| `village` | The village | the village by day, both tunes | 2:04 |
+| `title` | Skargard | the calm title, a middle of mine | 2:06 |
+| `mountain` | The high fells | the mountain view, fiddle, whistle, horn | 2:00 |
+| `cave` | The troll's cave | the troll's cave, twice as long | 2:08 |
+| `deep` | Something passes below | the serpent, half as long again | 1:27 |
+| `fight` | Shield wall | the chant he liked, on a war horn; two bars rising, then drums all the way; no plucked string, no major | 1:25 |
+
+`rite` stays the old one: it is hummed, and there is no recorded voice to hum it better.
+
+**Measured** (`studios/sound/compared_songs.txt`): peaks 1.8 to 5.6 dB under full; no second thinner than 10 dB under the whole (the old had holes of 11 to 31 dB); in Godot the step over
+each loop's join lies within the steps the music itself takes; the notes sounding beat by beat are the old song's (0.77 to 0.92 alike, against 0.51 to 0.74 for beats elsewhere; the cave, all one chord,
+says least). `tools/notes_check.py` names every half-tone rub that the chord does not explain; what is left are the tunes' own passing notes.
+
+## What waits for Robin's ear
+
+Nobody has heard any of it. In the menu: old or new for effects, for music, and for each by itself. Most worth his time, in this order:
+
+1. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`, `parry`): the new hurt has far less rumble and more crack.
+2. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
+3. **The meadow and the night** against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
+4. **Shield wall:** enough drums, thrilling, not happy? His last word on fight music was no to six of them.
+5. **A quest given and done:** a harp and a far horn; too much, or right?
+6. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
+
+Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). For a release: `game/sounds/` carries `.gdignore`, so an export
+leaves it out unless it is laid beside the game or the mark is taken away; the season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
+
 ## How it works
 
 Buses: Effects, World, Music, with a limiter over all of it; in a cave the first two get a little echo. 24 of his own sounds and 24 from

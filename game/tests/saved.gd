@@ -49,6 +49,7 @@ func _live() -> void:
 			took += 1
 	want(took > 1, "%d things taken by hand" % took)
 	await step(20)
+	Lying.add("leather", 2)
 	Play.save()
 	was = _sum()
 	say("saved: %s" % was)
@@ -75,4 +76,5 @@ func _sum() -> Dictionary:
 	o.chests = S.chest.values().map(func(c): return c.filter(func(q): return q != null))
 	o.boat = str(S.boat) if S.boat is String or S.boat == null else "%.0f %.0f" % [S.boat.x, S.boat.z] if S.boat is Dictionary and S.boat.has("x") else str(S.boat)
 	o.seen = str(S.fog).length()
+	o.lying = S.lying.map(func(q): return "%.0f %.0f %s" % [q.x, q.z, q.its.keys()])
 	return o

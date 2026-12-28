@@ -38,7 +38,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": ""}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": []}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -94,8 +94,8 @@ static func max_st() -> float: return 100.0 + _buffs("st")
 static func hand_kind_of(it: Variant) -> String:
 	return ITEM[it].get("hand", "") if it else ""
 
-## Put in the bag; gives back how many there was no room for.
-static func give(it: String, n := 1, quiet := false) -> int:
+## Put in the bag, as much as there is room for; gives back how many there was not.
+static func stow(it: String, n: int) -> int:
 	var I: Dictionary = ITEM[it]
 	var left := n
 	if it == "arrow":
@@ -118,24 +118,33 @@ static func give(it: String, n := 1, quiet := false) -> int:
 				var k := mini(left, int(I.max))
 				S.slots[i] = {"it": it, "n": k}
 				left -= k
+	return left
+
+## Given to him. What the bag has no room for lies at his feet (src/lying.gd): nothing he has won is lost.
+static func give(it: String, n := 1, quiet := false) -> int:
+	var left := stow(it, n)
 	var got := n - left
 	var news: bool = got > 0 and not S.held.has(it)
 	if got > 0: S.held[it] = S.held.get(it, 0) + got
 	if not quiet and got: UI.toast(it, got)
-	if left: UI.note("The bag is full")
+	if left and not quiet:
+		Lying.add(it, left)
+		UI.note("The bag is full: the rest lies at your feet")
 	if news: UI.fresh()
 	if got: Quests.look()
 	UI.dirty()
 	return left
 
-## Whether there is room for this, or for n new things; if not he is told, and nothing is lost.
+## Whether there is room for n of this, or for n things of any kind; if not he is told. Asked only before anything is spent (making, a swap, a roast on its spit):
+## what he has won already is given, and what there is no room for lies at his feet.
 static func room(it: Variant, n := 1) -> bool:
 	if it == "arrow" or it == "flintArrow": return true
-	var free := 0
+	var most: int = ITEM[it].max if it else 1
+	var left := n
 	for s in S.slots:
-		if s == null: free += 1
-		elif s.it == it and s.n < ITEM[it].max: return true
-	if free >= n: return true
+		if s == null: left -= most
+		elif s.it == it: left -= most - int(s.n)
+	if left <= 0: return true
 	UI.note("The bag is full")
 	Snd.say("block", 0.25)
 	return false
@@ -287,8 +296,10 @@ static func swap(a: int, b: int) -> void:
 	wear()
 	UI.dirty()
 
+## Thrown down: it lies at his feet.
 static func drop(i: int) -> void:
 	if S.slots[i] == null: return
+	Lying.add(S.slots[i].it, int(S.slots[i].n))
 	S.slots[i] = null
 	_hand_right()
 	wear()
@@ -352,7 +363,7 @@ static func by_what(r: Dictionary) -> bool:
 	return false
 
 static func make(r: Dictionary) -> bool:
-	if not by_what(r) or not can(r.c) or not room(r.it): return false
+	if not by_what(r) or not can(r.c) or not room(r.it, int(r.get("n", 1))): return false
 	pay(r.c)
 	give(r.it, int(r.get("n", 1)))
 	var I: Dictionary = ITEM[r.it]
@@ -608,7 +619,9 @@ static func what() -> Variant:
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
 	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
-	if h.swim: return Boat.near(p) if Boat.near(p) else Ship.near(p)   # over the side out of the water
+	if h.swim:      # over the side out of the water, or what floats there
+		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
+		return null
 	if h.one.get("root"): return null
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
@@ -632,7 +645,7 @@ static func what() -> Variant:
 	if A and A.d < 2.7 and absf(A.y - p.y) < 1.5:
 		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak)
 	var laid = Fight.on_table()
-	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, func(): if room(null, 3): Fight.butcher(laid))
+	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, Fight.butcher.bind(laid))
 	var dead = Fight.body()
 	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead))
 	var door = Build.door(p.x, p.y, p.z)
@@ -652,8 +665,11 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	var fights := Fight.hunted(12.0)      # small things on the ground wait until it is over
+	if not fights: Lying.what(add, p)
+	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
-	var litter = Gather.by_hand(h)
+	var litter = null if fights else Gather.by_hand(h)
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
 	var best = null
 	for o in all:

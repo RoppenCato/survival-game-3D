@@ -36,6 +36,7 @@ var hold := {}                   ## a movement held by the body: {name, rate, at
 var twist := 0.0
 var pitch := 0.0
 var look: Variant = null         ## what he looks at, in the world
+var mate: Variant = null         ## the face of the one he talks with (src/view.gd)
 var alert := false               ## something near means him harm
 var guarding := false            ## the guard is up
 var shove: Variant = null        ## what pushes him, metres a second
@@ -214,6 +215,7 @@ func act(name_: String, o := {}) -> Dictionary:
 	one = {"name": name_, "from": 0.0, "to": 1.0, "dur": 0.6, "hit": 0.5, "t": 0.0, "k": 22.0}
 	one.merge(o, true)
 	if one.get("track") is String: one.track = Strokes.TRACK[one.track]
+	if one.has("bash") and in_hand.get("L") == "torch": one.track = Strokes.TRACK.brand
 	if one.get("root") and not one.get("track") and TRACK_OF.has(name_):
 		one.track = Strokes.TRACK[TRACK_OF[name_]]
 		one.from = 0.0
@@ -243,7 +245,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, Build.deck(x, z, y))   # what he has built, and the jetties and lofts that stand
+	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -326,6 +328,7 @@ func tick(dt: float) -> void:
 	_go(dt, dry)
 	_stand(dt, Vector2(v.x, v.z).length() * dt)
 	_steps(dt, sp)
+	Frost.tick(dt, self)
 	_show(dt, I, face, back, fwd, side, sp, was, meant)
 
 func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
@@ -333,6 +336,9 @@ func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
 	if turn_to != null and not one.is_empty(): to = turn_to
 	elif face: to = at if at != null else eye
 	elif not dash.is_empty(): to = yaw if dash.back else atan2(w.x, w.z)
+	elif mate != null and speed < 0.2 and one.is_empty() and stance == null:   # he turns to the one he talks with, if they stand well to his side
+		var at := atan2(mate.x - p.x, mate.z - p.z)
+		if absf(angle_difference(yaw, at)) > 0.5: to = lerp_angle(yaw, at, 0.35)
 	elif sp > 0.0: to = atan2(w.x, w.z)
 	var d := angle_difference(yaw, to) * (1.0 - exp(-(34.0 if is_("blow") else 22.0 if face else 15.0) * dt))
 	yaw = wrapf(yaw + d, -PI, PI)
@@ -387,7 +393,7 @@ func _go(dt: float, dry: bool) -> void:
 				if Land.height(nx, nz) - h0 > run * 1.25:
 					nx = p.x
 					nz = p.z
-		if Land.coast(nx, nz) < -11.0:          # no further out than a swimmer goes
+		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
 			var a := Land.coast(nx + 1.0, nz) - Land.coast(nx - 1.0, nz)
 			var b := Land.coast(nx, nz + 1.0) - Land.coast(nx, nz - 1.0)
 			var k := Vector2(a, b).length()
@@ -399,7 +405,7 @@ func _go(dt: float, dry: bool) -> void:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = _or(Build.deck(p.x, p.z, p.y), -1e9)
+	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
 	var fl := maxf(deck, g + _boards(p.x, p.z))
 	if v.y > 0.0 and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
 	var lv := Sea.level(p.x, p.z) if g < 0.3 else -9.0
@@ -464,7 +470,7 @@ func _steps(dt: float, sp: float) -> void:
 	if not up: Bits.it.step(p.x, p.z, yaw + off + leg, _side, q)
 	if not aloud: return
 	var soft := 0.35 if Main.it.hands.sneak_on else 0.9
-	Snd.step("rock" if Cave.inside() else "wood" if up or _boards(p.x, p.z) > 0.0 else "water" if wet > 0.04 else "sand" if Land.coast(p.x, p.z) < 5.6 else "grass", soft)
+	Snd.step("rock" if Cave.inside() else "snow" if Frost.top(p.x, p.z, p.y + 0.1) > g else "wood" if up or _boards(p.x, p.z) > 0.0 else "water" if wet > 0.04 else "snow" if Sky3.now.lie > 0.4 else "sand" if Land.coast(p.x, p.z) < 5.6 else "grass", soft)
 
 # ---------------------------------------------------------------- how it looks
 
@@ -602,7 +608,8 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 			kl = ku
 	# at rest he looks about him now and then
 	var rest := clip == "idle" and stands and one.is_empty() and h.is_empty() and stance == null and dash.is_empty() and not F
-	if rest:
+	if rest and mate != null: _idle = maxf(_idle, 4.0)
+	elif rest:
 		_idle -= dt
 		if _idle < 0.0:
 			lo = "idle_look"
@@ -727,7 +734,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.kh = 40.0
 		key = "free"
 	elif acts and not blow and o.name != "bow_shoot": P = null
-	elif stance != null: P = stance
+	elif stance != null: P = Strokes.without(stance, "L") if stance == Strokes.POSE.fists and in_hand.get("L") == "torch" else stance   # a burning torch is no fist before his face
 	elif I.sneak_on and stands and not F: P = Strokes.POSE.crouch
 	elif land > 0.12 and stands and not F and not acts:
 		P = _free_pose(Strokes.POSE.crouch.v, 20.0, 20.0 * land + 6.0)
@@ -779,7 +786,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.pelvis = 8.0 if fast else 0.0
 	B.twist = twist
 	B.pitch = pitch
-	B.look = fixed.get("look") if F else null if down or swim else look
+	B.look = fixed.get("look") if F else null if down or swim else look if look != null else mate
 	B.out = 4.0 + _dashed * 80.0 if _hopped and _dashed < 0.10 else 14.0 if acts else 10.0
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
@@ -899,7 +906,7 @@ func _light() -> void:
 	var a := g.global_transform * Vector3(0, 0.40, 0)
 	if flame: flame.global_position = a
 	lamp.global_position = a + Vector3(0, 0.35, 0)
-	lamp.light_energy = (1.4 + 5.1 * (1.0 if Cave.inside() else float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+	lamp.light_energy = (0.5 + 6.0 * (1.0 if Cave.inside() else float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
 
 ## Rings about a swimmer, and a wake behind him when he goes.
 func _wake() -> MeshInstance3D:
