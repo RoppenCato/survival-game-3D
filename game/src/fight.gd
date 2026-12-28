@@ -94,14 +94,18 @@ static func ask(module: Variant, f: String, args := []) -> Variant:
 static func _tell(who: Variant, what: String, how: Variant) -> void:
 	if who and what in who: who.set(what, how)
 
+## Whether the hero is still the first piece's, who strikes by movements of his own and carries nothing of Play's.
+static func first() -> bool:
+	return not Main.it.hero.has_method("act")
+
 static func S() -> Dictionary:
-	return trial if Main.TRIAL else Play.S
+	return trial if first() else Play.S
 
 static func _hands() -> Variant:
 	return Main.it.get("hands")
 
 static func in_hand() -> Variant:
-	return trial.get("hand") if Main.TRIAL else Play.in_hand()
+	return trial.get("hand") if first() else Play.in_hand()
 
 static func item(what: Variant) -> Dictionary:
 	return Data.items().ITEM.get(what, {}) if what else {}
@@ -121,24 +125,35 @@ static func sneaking() -> bool:
 	return I != null and bool(I.get("sneak_on"))
 
 static func hp() -> float:
-	return Main.it.hero.get("hp") if Main.TRIAL else float(Play.S.hp)
+	return Main.it.hero.get("hp") if first() else float(Play.S.hp)
 
 static func _set_hp(n: float) -> void:
-	if Main.TRIAL: Main.it.hero.set("hp", n)
+	if first(): Main.it.hero.set("hp", n)
 	else: Play.S.hp = n
 
 static func tire(n: float) -> bool:
-	return Main.it.hero.call("tire", n) if Main.TRIAL else bool(Play.tire(n))
+	return Main.it.hero.call("tire", n) if first() else bool(Play.tire(n))
+
+## A stroke by its name, once Keith's strokes are there.
+static func _track(n: String) -> Variant:
+	var f := "res://src/strokes.gd"
+	return load(f).get("TRACK").get(n) if ResourceLoader.exists(f) else null
+
+## What carried him is over.
+static func _halt() -> void:
+	Main.it.hero.step = {} if first() else null
 
 ## A movement of his whole body, or of his arms while his legs run.
 static func _act(clip: String, o: Dictionary) -> void:
 	var h: Variant = Main.it.hero
-	if h.has_method("act"):
+	if not first():
+		if o.get("track") is String: o.track = _track(o.track)
+		if o.get("track") == null: o.erase("track")
 		h.act(clip, o)
 		return
 	# the hero as he was before he had `act`: his strokes have names of their own
 	var n: String = o.get("n", clip)
-	var set_: String = Hero.SETS[h.kind]
+	var set_: String = h.SETS[h.kind]
 	n = {"bash": set_ + "_parry", "flinch": set_ + "_flinch", "pickup": "chop", "overhead": "chop", "bow_shoot": set_ + "_idle", "idle": set_ + "_idle"}.get(n, n)
 	var q := {"name": n, "t": 0.0, "dur": 0.4, "hit": 2.0, "slow": 1.0}
 	q.merge(o, true)
@@ -213,6 +228,7 @@ static func let_go() -> void:
 	var I: Variant = _hands()
 	_tell(I, "face", false)
 	_tell(I, "aim", false)
+	if Main.it.hero and not first(): Main.it.hero.facing = false
 
 static func armed() -> bool:
 	var s := S()
@@ -269,7 +285,8 @@ static func _face(yaw: Variant) -> void:
 static func _glide(x: float, z: float, gap: float, t: float) -> void:
 	var h: Variant = Main.it.hero
 	var u := Vector3(x - h.p.x, 0.0, z - h.p.z).normalized()
-	h.step = {"v": u * gap / t, "t": t} if absf(gap) > 0.04 else {}
+	_halt()
+	if absf(gap) > 0.04: h.step = {"v": u * gap / t, "x": u.x * gap / t, "z": u.z * gap / t, "t": t}
 
 static func _step_in(foe: Foe, reach: float, t: float, most: float) -> void:
 	var far := Vector2(foe.p.x - Main.it.hero.p.x, foe.p.z - Main.it.hero.p.z).length()
@@ -669,7 +686,7 @@ static func slipped(b: Foe) -> void:
 	Snd.say("dash", 0.7, 1.5)
 	b.open = maxf(b.open, 1.2)
 	b.bal_up(30.0)
-	if Main.TRIAL: h.st = minf(100.0, h.st + COST.dash)
+	if first(): h.st = minf(100.0, h.st + COST.dash)
 	else: Play.S.st = minf(Play.max_st(), Play.S.st + COST.dash)
 
 static func dash() -> void:
@@ -687,8 +704,8 @@ static func dash() -> void:
 		h.dodge()
 		return
 	if not tire(COST.dash): return
-	h.step = {}
-	_tell(_hands(), "dash", true)
+	_halt()
+	h.want_dash = true
 	Snd.say("dash")
 
 ## Something has died, by his hand or not.
@@ -887,7 +904,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	b.arrows.append(a.m)
 
 static func _give(what: String, n: int) -> void:
-	if not Main.TRIAL: Play.give(what, n)
+	if not first(): Play.give(what, n)
 	elif what == "arrow": trial.arrows += n
 	elif what == "flintArrow": trial.flints += n
 	else: trial.bag[what] = trial.bag.get(what, 0) + n
@@ -1133,7 +1150,7 @@ static func tick(dt: float, real: float) -> void:
 	# the guard comes up as soon as the blow has landed, or takes the place of one only just begun
 	if rmb and k != "bow" and o.has("blow") and (_free(o) or o.t < 0.05):
 		h.one = {}
-		h.step = {}
+		_halt()
 		_face(null)
 		if o.t < o.dur * o.hit: _cut = {}
 		raised = 0.0
@@ -1206,6 +1223,9 @@ static func _stance(h: Variant, I: Variant, k: String, dt: float) -> void:
 			_face(_way_to(b.p.x, b.p.z) if b else null)
 			if was < FEEL.wind[1] and wind >= FEEL.wind[1] and not "wind" in h: Snd.say("tell", 1.0, 1.5)
 	_tell(I, "face", face)
+	if not first():
+		h.facing = face
+		h.guard = rmb and free and k != "bow"
 	_tell(I, "aim", aim)
 	_tell(h, "draw", draw)
 	# the hero of the first piece keeps these himself

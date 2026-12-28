@@ -100,7 +100,7 @@ static func gear() -> void:
 	for q: String in O.arms:
 		if q == "bow" or q == "elmBow": worn.quiver = "quiver"
 	Fight.trial = {"hand": O.arms[0] if O.arms else null, "gear": worn, "arrows": 40, "flints": 0, "bag": {}}
-	if not Main.TRIAL:
+	if not Fight.first():
 		var S: Dictionary = Play.S
 		S.slots.fill(null)
 		for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
@@ -126,7 +126,7 @@ static func pick(i: int) -> void:
 static func take(i: int) -> void:
 	if i >= O.arms.size(): return
 	var what: String = O.arms[i]
-	if not Main.TRIAL:
+	if not Fight.first():
 		Play.use(i)
 		return
 	Fight.let_go()
@@ -167,7 +167,7 @@ static func clear() -> void:
 
 static func heal() -> void:
 	Fight._set_hp(Play.max_hp())
-	if Main.TRIAL: Main.it.hero.set("st", 100.0)
+	if Fight.first(): Main.it.hero.set("st", 100.0)
 	else: Play.S.st = Play.max_st()
 
 static func begin(who: Dictionary) -> void:
@@ -223,6 +223,71 @@ static func tick(dt: float) -> void:
 		var w: Dictionary = ROUNDS[round_ - 1] if n <= 0 else {"captain": 1 + (n >> 2), "sword": 1 + (round_ % 2), "archer": 1, "wolf": round_ % 3}
 		Fight._set_hp(minf(Play.max_hp(), Fight.hp() + 35.0))
 		begin(w)
+
+# ---------------------------------------------------------------- for the played pieces of shot.gd
+
+## Whom the test commands mean: the first in the ring, else the swordsman in the wood.
+static func mark() -> Foe:
+	for b in foes:
+		if is_instance_valid(b) and b in Beasts.list: return b
+	for b: Foe in Beasts.list:
+		if b.k == "sword": return b
+	return Beasts.list[0]
+
+## ring wolf:2,farmer   the ring with these in it (where it stands already, or made now)
+## arm flintAxe,bow     what he has; wear leather; hard still
+## at 1.4 wind 0        the first of them so far before him, doing this, his blow number so-and-so
+## all rest             every one of them does this
+## aim                  he looks at the first of them; aim 0.3: so far aside
+## tell name            one line on each of them
+static func act(c: String, x: String, y: String) -> void:
+	var h: Variant = Main.it.hero
+	match c:
+		"ring":
+			O.who = {}
+			for q in x.split(",", false):
+				var v := q.split(":")
+				O.who[v[0]] = int(v[1]) if v.size() > 1 else 1
+			if not here: start()
+			begin(O.who)
+		"arm":
+			O.arms = Array(x.split(",", false))
+			gear()
+		"shield":
+			O.shield = x != "0"
+			gear()
+		"wear":
+			O.wear = x
+			gear()
+		"hard": O.hard = x
+		"at":
+			var b := mark()
+			var u := Vector3(sin(h.yaw), 0, cos(h.yaw))
+			b.p = h.p + u * float(x)
+			b.p.y = Land.height(b.p.x, b.p.z)
+			b.yaw = atan2(h.p.x - b.p.x, h.p.z - b.p.z)
+			b.d = float(x)
+			b.v = 0.0
+			b.sv = 0.0
+			if y == "": return
+			b.st = "close" if y != "rest" else "rest"
+			b.t = 3.0 if y == "rest" else 0.0
+			b.cd = 0.0
+			b.see = 0.0
+			if y.begins_with("wind"):
+				var q: Dictionary = b.K.atk[int(y.substr(4)) if y.length() > 4 else 0]
+				Foes._begin(b, q, q.wind)
+		"all":
+			for b in foes:
+				b.st = x
+				b.t = 3.0
+		"aim":
+			var b := mark()
+			Main.it.view.yaw = atan2(b.p.x - h.p.x, b.p.z - h.p.z) + float(x)
+		"tell":
+			for b in foes:
+				if is_instance_valid(b): print("%s %s: %s t %.2f d %.2f hp %.0f open %.1f bal %.0f up %.1f v %.1f" % [x, b.k, b.st if b.alive else "dead", b.t, b.d, b.hp, b.open, b.bal, b.up, b.v])
+			print("%s he: hp %.0f, %s" % [x, Fight.hp(), count()])
 
 # ---------------------------------------------------------------- the ring itself
 

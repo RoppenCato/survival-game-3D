@@ -128,6 +128,7 @@ func _ready() -> void:
 	if args.has("bot"): add_child(load("res://tests/%s.gd" % args.bot).new())
 
 func light_up() -> void:
+	Fig.look_from(cam.global_transform)
 	RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
 	var d: Vector3 = cam.global_basis.inverse() * (sky.now.sunDir as Vector3)
 	var f := 1.0 / tan(deg_to_rad(cam.fov) / 2.0)
