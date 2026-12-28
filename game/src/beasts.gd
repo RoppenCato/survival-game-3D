@@ -361,15 +361,14 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				b.wt = 0.46
 				b.t = b.wt
 				b.did = false
-				Snd.at("tell", b.p, 1.2, 1.25)
-				Snd.at("boar", b.p, 0.5, 0.9)
+				Snd.at("tell_boar", b.p, 1.2, 1.1)
 			elif b.t < 0.0 and b.d < 9.0 and off < 0.4:
 				b.st = "warn"
 				b.wt = WARNS if b.warned else WARNS_FIRST
 				b.t = b.wt
 				b.scrapes = 0
-				Snd.at("tell", b.p, 1.6)
-				Snd.at("boar", b.p, 0.9, 0.7)
+				Snd.at("tell_boar", b.p, 1.5)
+				Snd.at("boar", b.p, 0.35, 0.7)
 			return [2.6 if b.d > 7.0 else 0.0, aw, 9.0]
 		"warn":
 			_scrape(b)
@@ -412,7 +411,7 @@ static func _scrape(b: Foe) -> void:
 	var f := Vector3(sin(b.yaw), 0, cos(b.yaw))
 	Bits.burst("clod", b.p + f * 0.5 + Vector3(0, 0.08, 0), 7, 0.15, 1.0, -f * 2.0 + Vector3(0, 0.6, 0))
 	Snd.at("bush", b.p, 0.8, 0.7)
-	if b.scrapes == 2: Snd.at("boar", b.p, 1.0, 0.85)
+	if b.scrapes == 2: Snd.at("boar", b.p, 0.4, 0.85)
 
 static func _gore(b: Foe, aw: float, off: float) -> Array:
 	if b.t > 0.0: return [0.0, aw, 8.0 if b.t > 0.16 else 0.0]

@@ -116,6 +116,7 @@ static func _is(c: Variant) -> bool:
 static func _open_to(id: String) -> bool:
 	if state(id) != "" or PAST.has(id) and _is(PAST[id]): return false
 	if int(text(id).chapter) == 1 and _home(_deal().get(id, "")) == 0 and not (Play.S.did.has("talk:aslak:brother") or Play.S.did.has("talk:hallveig:wait")): return false      # the story first, in the first village
+	if Play.S.season == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then
 	return not WHEN.has(id) or _is(WHEN[id])
 
 static func open_ids() -> Array: return _ids().filter(func(id): return state(id) == "open")

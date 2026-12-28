@@ -350,8 +350,8 @@ static func swing() -> void:
 	match k:
 		"spear": n = "stab2" if last else "stab"
 		"club": n = "club"
-		"axe": n = "club" if foe else "chop"
-		"pick": n = "club" if foe else "mine"
+		"axe": n = "chop" if thing else "club"      # both hands only at a tree: a blow in the air is the one he fights with (Robin, 2026-12-28)
+		"pick": n = "mine" if thing else "club"
 		"fist": n = "fist2" if chain == 1 else "fist"
 		"great", "long": n = k + ["1", "2", "Last"][chain]
 		_: n = ["cut1", "cut2", "last"][chain]
@@ -580,11 +580,15 @@ static func _told_of_shields() -> void:
 	Play.S.seen.shields = 1
 	UI.note("His shield holds. Right button and then left beats it aside")
 
+## What bites with a sound of its own.
+const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_spikes"}
+
 ## What is seen, heard and felt of a blow that bites.
 static func _land(how: String, at: Vector3, big: bool, again: bool) -> void:
 	Edge.strike(at, 1.0 if big else 0.0)
 	if _cut.kind != "spear" and _cut.kind != "fist": Edge.gash(at, _along, 1.0 if big else 0.0)
-	Snd.say("big" if big else "hit", 1.0, randf_range(0.95, 1.06))
+	var own: String = HITS.get(_cut.get("tool"), "")
+	Snd.say(own if own else "big" if big else "hit", 1.0, randf_range(0.95, 1.06))
 	if big: Snd.say("thud", 0.5, 0.75)
 	hold(FEEL.stop[how] * (FEEL.stop.again if again else 1.0))
 	nudge(how)
@@ -665,7 +669,7 @@ static func _bash_lands() -> void:
 			q.no_up = Foes.WAYS.no_guard
 			q.stagger(BASH.stagger * bare)
 			q.open = maxf(q.open, 0.7)
-			Snd.say("gbreak", 1.1)
+			Snd.at("shield_break", at, 1.1)
 			Bits.burst("chip", at, 14, 0.3, 1.2, u * 1.0)
 			Edge.clash(at, 0.7)
 		else:
@@ -937,10 +941,16 @@ static func _loose_bolt() -> void:
 	Snd.say(_either("cross_loose", "shoot"), 1.0)
 	h.act("looseCross" if STROKE.looseCross.track else "idle", STROKE.looseCross.merged({"face": true, "k": 40.0, "slow": 0.6}))
 
+static var _loading := false
+
 ## After the shot he draws the string back again by himself, going slowly.
 static func _loads(h: Hero, k: String) -> void:
+	if _loading and not h.one.has("loads"):
+		_loading = false
+		if cocked < 1.0: Snd.cut("cross_load", 0.1)      # broken off
 	if k != "cross" or cocked >= 1.0 or not h.one.is_empty() or not h.dash.is_empty() or not _can() or not armed(): return
 	Snd.say(_either("cross_load", "bowdraw"), 0.8)
+	_loading = true
 	var s: Dictionary = STROKE.loadCross
 	h.act("loadCross" if s.track else "idle", s.merged({"slow": 0.45, "k": 14.0, "loads": true, "on": func() -> void:
 		cocked = 1.0
@@ -1590,9 +1600,11 @@ static func tick(dt: float, real: float) -> void:
 	# the blade is heard as it whips, not when he is pressed to it
 	_gather(h, o, dt)
 	o = h.one
-	if o.has("blow") and not _spoke and o.t > o.dur * o.hit - 0.075:
+	if o.has("blow") and not _spoke and o.t > o.dur * o.hit - (0.21 if o.kind == "great" else 0.075):      # the great ones' whistle grows for a fifth of a second
 		_spoke = true
-		Snd.say("spear" if o.kind == "spear" else "swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else 0.95 if o.end or o.kind != "sword" else 1.15)
+		if o.get("leap") == "leapStab": Snd.say("leap_stab", 1.3)
+		elif o.kind == "great": Snd.say("swish_great", 1.3 if o.end else 1.1)
+		else: Snd.say("spear" if o.kind == "spear" else "swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else 0.95 if o.end or o.kind != "sword" else 1.15)
 	# the guard comes up as soon as the blow has landed, or takes the place of one only just begun
 	if rmb and not k in Arms.SHOOTS and o.has("blow") and not (o.has("leap") and o.t < o.dur * o.hit) and (_free(o) or o.t < 0.05 or _held > 0.0):
 		h.one = {}

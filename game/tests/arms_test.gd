@@ -97,10 +97,11 @@ func _throws() -> void:
 			if arms == "stoneSpear":
 				Fight.guard(true)
 				await beat(15)
+			var was := Fight._arrows.size()      # the archers' of the part before may stick somewhere still
 			Fight.press(true)
 			Fight.press(false)
 			await beat(15)
-			ok("%s has left his hand" % arms, Play.count(arms) == (2 if arms == "throwAxe" else 0) and Fight._arrows.size() == 1, "in hand %s, %d in the air" % [Fight.in_hand(), Fight._arrows.size()])
+			ok("%s has left his hand" % arms, Play.count(arms) == (2 if arms == "throwAxe" else 0) and Fight._arrows.size() == was + 1, "in hand %s, %d in the air" % [Fight.in_hand(), Fight._arrows.size()])
 			await beat(90)
 			Fight.guard(false)
 			ok("and struck at %.0f m" % far, b.hp < 9999.0, "hp %.0f of %.0f" % [b.hp, 9999.0])

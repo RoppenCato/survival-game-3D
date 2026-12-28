@@ -217,8 +217,7 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 ## What tells that a blow is coming: a sound, a voice, and on iron a glint.
 static func warn(b: Foe, blow: Dictionary) -> void:
 	var K := b.K
-	Snd.at("tell", b.p, 1.8 if K.has("boss") else 1.2, 1.3 if K.has("man") else 0.75 if K.has("boss") else 1.15)
-	if K.voice != "man": Snd.at(K.voice, b.p, 0.6, 0.8)
+	Snd.at("tell_" + K.voice, b.p, 1.5 if K.has("boss") else 1.2, 0.85 if K.has("boss") else 1.0)      # a breath and a foot, no growl over it (Robin, 2026-12-28: "more subtle")
 	b.glint = 0.12
 	if blow.has("heavy"): b.glint = 0.2
 

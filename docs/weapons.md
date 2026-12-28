@@ -43,7 +43,7 @@ stagger, longer recover). Holding the button still charges a heavier swing with 
 
 Other Viking-age ranged ideas, not built: a **harpoon** on a line for things in the sea; **fire arrows** lit from a torch
 (set thatch and haystacks alight, scare the troll); a **bola** or weighted net to pin a deer; **throwing spears in a
-bundle** (the bar slot holds three). A crossbow is out: it is not of this time and place.
+bundle** (the bar slot holds three). A crossbow was out as not of this time and place; Robin asked for one, a morning star and a two-handed sword on 2026-12-28, to try in the arena.
 
 ## Where it shows
 

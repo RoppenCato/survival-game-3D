@@ -29,7 +29,7 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 - **At most two call (!) in a village at once, and he has at most five open.** A `?` stands over whoever waits to be told. What is brought is counted in the bag and handed over; a hunt or a making counts from when it was asked.
 - **What it pays** (`PAYS`, mine): leather, arrows, a dish, a drink, salt, a rope; the smith gives three throwing axes for a flint axe shown to him. Never a ship's worth of anything.
 - They stand in the log with their count, can be given up, and are then asked again from nothing.
-- **The wolf's quest:** once a wolf is on his shoulders the `?` stands over the stone altar and no longer over Hallveig; at the altar without one the prompt says "Lay a wolf on the stones" and tells him how (Robin: "That wasnt obvious to me").
+- **The wolf's quest:** once a wolf is on his shoulders the `?` stands over the stone altar and no longer over Hallveig; at the altar without one the prompt says "Lay a wolf on the altar" and tells him how (Robin: "That wasnt obvious to me").
 
 ## The quests in order
 

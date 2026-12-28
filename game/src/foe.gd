@@ -432,12 +432,13 @@ func bal_up(n: float) -> bool:
 	bal += n * (0.45 if K.has("boss") else 1.0)
 	bal_t = 0.0
 	if bal < 100.0 or open > 0.0: return false
+	var held := up > 0.0
 	bal = 0.0
 	open = 2.0
 	up = 0.0
 	no_up = 2.0
 	stagger(1.6 if not K.has("boss") else 1.2)
-	Snd.at("gbreak", p, 1.0, 0.9)
+	Snd.at("shield_break" if held else "gbreak", p, 1.0, 1.0 if held else 0.9)
 	return true
 
 func _die(u: Vector3, hard: float) -> void:
