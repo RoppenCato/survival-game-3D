@@ -3,7 +3,7 @@ extends Bot
 
 func play() -> void:
 	var only: String = main.args.get("only", "")
-	for part in ["things", "ground", "houses", "village", "light", "folk"]:
+	for part in ["things", "ground", "houses", "village", "light", "folk", "steading"]:
 		if only == "" or only == part: await call(part)
 
 func things() -> void:
@@ -168,3 +168,36 @@ func _in_something(q: Folk.Soul) -> bool:
 	for w in Things.walls_near(q.x, q.z):
 		if w[5] > q.y + 0.4 and w[6] < q.y + 1.2 and Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(q.x, q.z)) < w[4] + 0.05: return true
 	return false
+
+## The steading's other houses, whole once he has been ashore elsewhere and does not see it.
+func steading() -> void:
+	say("steading")
+	var H := Houses.it
+	var hall := Vector2(-16.5, 12.75)
+	await tp(-9, 22)
+	Play.S.seen.landed = 1
+	for i in 60: await step(1)
+	want(not Houses.whole and Houses.room_at(hall.x, hall.y) == null, "not before his eyes")
+	await tp(378, 112)
+	h().yaw = 0.0
+	main.view.yaw = 0.0
+	for i in 90: await step(1)
+	var n := Things.walls_in(Rect2(-28, 4, 36, 30)).size()
+	want(Houses.whole and Play.S.seen.has("steading") and Houses.room_at(hall.x, hall.y) != null, "mended once he is on the big island")
+	want(Houses.roof_over(hall.x, hall.y, 4.0) < 11.0 and Houses.roof_over(-23, hall.y, 4.0) < 11.0, "the hall has its roof")
+	var charred := 0
+	for k: String in Houses.CHARRED:
+		for i in Things.count(k):
+			var t := Things.thing(k, i)
+			if t.shown and not H._steading.things.has(t) and Vector2(t.at.origin.x - hall.x, t.at.origin.z - hall.y).length() < 9.0: charred += 1
+	want(charred == 0, "nothing charred lies there (%d)" % charred)
+	want(Houses.between(-16.5, 6.0, -16.5, 11.0, 3.2) and Houses.between(-26, 13, -22, 13, 3.2) and Houses.between(-11, 13, -7, 13, 3.2), "its walls are whole")
+	want(not Houses.between(-17.25, 19.0, -17.25, 15.0, 3.2), "its door stands open")
+	await tp(-17.25, 20.5)
+	await go(-17.25, 14.6, 0.6, 8.0)
+	want(Houses.room_at(h().p.x, h().p.z) == H._steading.room, "he walks in by the door: at %.1f %.1f, %.2f high" % [h().p.x, h().p.z, h().p.y])
+	want(absf(h().p.y - 3.2) < 0.1, "and stands on its boards")
+	H.mend_all(false)
+	want(Houses.room_at(hall.x, hall.y) == null and Things.walls_in(Rect2(-28, 4, 36, 30)).size() != n and not Houses.between(-17.25, 19.0, -17.25, 15.0, 3.2), "another save, and it is burnt again")
+	H.mend_all(true)
+	want(Things.walls_in(Rect2(-28, 4, 36, 30)).size() == n, "and whole again, wall for wall (%d)" % n)

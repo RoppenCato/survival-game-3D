@@ -14,6 +14,11 @@ static var arnors := {}
 static var _cells := {}      ## rooms by squares of 16 m
 var _new := []
 var _old := []
+var _burnt := []                 ## the steading as the raid left it: its shape, and what lies in the hall
+var _whole := []                 ## and as Arnor has mended it: its shapes, the fire
+var _steading := {}              ## what else changes with it: data/home/steading.json, made by tools/export/steading.js
+var _look := 0.0
+static var whole := false        ## it stands mended
 
 func start() -> void:
 	it = self
@@ -25,20 +30,37 @@ func start() -> void:
 	for r: Dictionary in h.rooms:
 		if not rooms.any(func(q): return q.x0 == r.x0 and q.z0 == r.z0): _room(r)
 	arnors = {"x0": HOUSE.x0, "x1": HOUSE.x1, "z0": HOUSE.z0, "z1": HOUSE.z1, "l": 0, "y": 3.1, "eave": BONES.y, "ridge": BONES.y + BONES.hw, "along": 0, "loft": null}
-	_piece("steading.0")
+	_burnt = []
+	for n: String in ["hall", "home", "yard"]: _burnt.append(_piece("steading.burnt." + n))
+	_burnt.append_array(_thatched("steading.burnt.hut"))
+	_whole = []
+	_steading = {}
+	whole = false
 	for m: Dictionary in mends:
 		m.on = false
 		_new.append(_piece("mend.%d.new" % m.i))
 		_new[-1].visible = false
 		_old.append(_piece("mend.%d.old" % m.i))
 
-func _piece(n: String) -> MeshInstance3D:
+func _piece(n: String, lod := 0) -> MeshInstance3D:
 	var o := MeshInstance3D.new()
-	o.mesh = Data.mesh(n)
+	o.mesh = Data.mesh(n, lod)
 	o.material_override = Things.it.mats.thing
 	o.visibility_range_end = 620.0
 	add_child(o)
 	return o
+
+## A house whose thatch is laid sheaf by sheaf near by, of plainer sheaves further off; its shadow is the plainer one's, or a shape's of its own: a lamp draws what throws its shadow six times.
+func _thatched(n: String, shade := "") -> Array:
+	const NEAR := 30.0
+	var near := _piece(n)
+	near.visibility_range_end = NEAR
+	var far := _piece(n, 1)
+	far.visibility_range_begin = NEAR
+	var dark := _piece(n, 1) if shade == "" else _piece(shade)
+	for m: MeshInstance3D in [near, far]: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return [near, far, dark]
 
 ## One of the five gaps closed, or open again.
 static func mended(i: int, on: bool) -> void:
@@ -51,13 +73,96 @@ static func mended(i: int, on: bool) -> void:
 		if on: Things.add_wall(w)
 		else: Things.drop_wall(w)
 
+# ---------------------------------------------------------------- the rest of the steading, mended while he is away
+
+const HALL := {"x0": -24.0, "x1": -9.0, "z0": 8.55, "z1": 16.95}   ## the one that burnt
+const FAR_OFF := 180.0                                              ## how far he must be before Arnor's work shows
+## What the fire left in the hall, its cold hearth with it (the new one stands on the new boards).
+const CHARRED := ["roofTree", "charBeamA", "charBeamB", "charBeamC", "charPile", "ashHeap", "charStump", "charredBeam_1", "charredBeam_3", "burntHeap_1", "brokenDoor", "hearth_base"]
+
+## "Arnor fixed them" (Robin, 2026-11-10): once he has stood on another island, and does not see it happen, the steading's other houses are whole. A save keeps it (seen.steading).
+func tick(dt: float) -> void:
+	_look -= dt
+	if _look > 0.0 or Cave.inside(): return
+	_look = 0.5
+	var seen: Dictionary = Play.S.seen
+	if not seen.has("steading") and seen.has("landed") and not _in_sight() and not _his_own_there(): seen.steading = 1
+	if whole != seen.has("steading"): mend_all(seen.has("steading"))
+
+func _in_sight() -> bool:
+	var cam: Camera3D = Main.it.cam
+	var to := Vector3(-9, 6, 17) - cam.global_position
+	return to.length() < FAR_OFF or to.length() < 620.0 and to.normalized().dot(-cam.global_basis.z) > 0.2
+
+## What the player has built where the hall stood is his: then it stays as it is.
+func _his_own_there() -> bool:
+	return Build.pieces.any(func(p): return p.x > HALL.x0 - 1.5 and p.x < HALL.x1 + 1.5 and p.z > HALL.z0 - 1.5 and p.z < HALL.z1 + 1.5)
+
+## All of it whole, or as the raid left it.
+func mend_all(on: bool) -> void:
+	if whole == on: return
+	if _steading.is_empty(): _raise()
+	whole = on
+	for m: Node3D in _burnt: m.visible = not on
+	for m: Node3D in _whole: m.visible = on
+	for n: String in CHARRED:
+		for i in Things.count(n):
+			var at := Things.thing(n, i).at.origin
+			if at.x > HALL.x0 - 1.0 and at.x < HALL.x1 + 1.0 and at.z > HALL.z0 - 1.0 and at.z < HALL.z1 + 3.5: Things.hide([n, i], on)
+	for t: Things.Thing in _steading.things: Things.hide(t, not on)
+	for w: Array in _steading.was:
+		if on: Things.drop_wall(w)
+		else: Things.add_wall(w)
+	for w: Array in _steading.walls:
+		if on: Things.add_wall(w)
+		else: Things.drop_wall(w)
+	for q: Array in _steading.solids:
+		if on: Things.solid(q)
+		else: Things.drop_solid(q)
+	for s: Dictionary in _steading.slabs: s.y = s.high_up if on else -99.0
+	if on:
+		_room(_steading.room)
+		Village.fires.append(_steading.fire)
+		var f: Dictionary = _steading.fire
+		_steading.lit = [Lights.source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5, 9.5, Lights.HEARTH, 0.75)]
+		for l: Dictionary in _steading.lamps: _steading.lit.append(Lights.source(Vector3(l.x, l.y + 0.10, l.z), 0.55, 6.0, Lights.OIL, 0.7))
+		for q: Lights.Source in _steading.lit: q.under = true
+	else:
+		_no_room(_steading.room)
+		Village.fires.erase(_steading.fire)
+		for q: Lights.Source in _steading.lit: Lights.drop(q)
+
+## The mended houses, made the first time they are wanted.
+func _raise() -> void:
+	_steading = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/steading.json"))
+	for n: String in ["home", "yard"]: _whole.append(_piece("steading." + n))
+	_whole.append_array(_thatched("steading.hut"))
+	_whole.append_array(_thatched("steading.hall", "steading.shade"))
+	_whole.append(Village.hearth(_steading))
+	var laid := []
+	for q: Array in _steading.things:
+		var m: Array = q[1]
+		var t := Things.put(q[0], m[9], m[11], {"y": m[10], "c": q[2], "off": true})
+		Things.it.move_thing(t, Transform3D(Vector3(m[0], m[1], m[2]), Vector3(m[3], m[4], m[5]), Vector3(m[6], m[7], m[8]), Vector3(m[9], m[10], m[11])), true)
+		laid.append(t)
+	_steading.things = laid
+	for s: Dictionary in _steading.slabs:
+		s.high_up = s.y
+		Things.add_slab(s)
+	var was := {}   # the walls that go are the very ones that stand there
+	for w: Array in _steading.was: was["%.2f %.2f %.2f %.2f" % [w[0], w[1], w[2], w[3]]] = true
+	_steading.was = Things.walls_in(Rect2(-28, 4, 36, 30)).filter(func(w): return was.has("%.2f %.2f %.2f %.2f" % [w[0], w[1], w[2], w[3]]))
+
 ## The new roof is whole (or not): the house is a room.
 static func roofed(on: bool) -> void:
 	if on == rooms.has(arnors): return
 	if on: _room(arnors)
 	else:
-		rooms.erase(arnors)
-		for k: int in _cells: _cells[k].erase(arnors)
+		_no_room(arnors)
+
+static func _no_room(r: Dictionary) -> void:
+	rooms.erase(r)
+	for k: int in _cells: _cells[k].erase(r)
 
 static func _room(r: Dictionary) -> void:
 	rooms.append(r)

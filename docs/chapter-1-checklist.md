@@ -1,7 +1,8 @@
 # Chapter 1, home water: the checklist
 
 **The states below are the 2D game's (to 2026-12-27).** For the 3D game no item is Checked; where each stands is in
-`docs/chapters.md`, "Where each item stands in 3D". This list is gone through again when 3D reaches the chapter.
+`docs/chapters.md`, "Where each item stands in 3D". **In 3D the whole chapter is Built (2026-12-28)**: played by script and looked at in
+pictures, never by Robin. When Robin plays it, this list is gone through item by item and gets the 3D game's own states.
 
 **The chapter: Not started as a chapter** (chapter 0 is current). **Second draft, 2026-11-10**: what is already built (two rounds, 2026-10-29), what `docs/chapters.md` asks for, and
 Robin's answers to the questionnaire of 2026-11-10. The Not built items are the work ahead, in the order of `docs/chapter-1-build-order.md`.

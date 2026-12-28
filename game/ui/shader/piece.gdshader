@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 /* A piece of building for its picture on the board: its own colours in the same morning light at every hour, the shadow cooler than the light. */
+instance uniform vec4 tint = vec4(1.0);   // what is white and has its colour from the game
 varying vec3 vC;
 varying vec3 vN;
 void vertex() {
-	vC = pow(CUSTOM0.rgb, vec3(2.2));
+	vC = pow(CUSTOM0.rgb, vec3(2.2)) * tint.rgb;
 	vN = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 void fragment() {

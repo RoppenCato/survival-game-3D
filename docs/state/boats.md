@@ -23,7 +23,7 @@ The 2D game's colours, patterns and heads; the lozenges are new (mine: the pictu
 | Stem (`head`) | a curl, a dragon, a snake, a bear | stem heads: 6 wood, 2 antlers |
 
 - **As she is launched:** red and undyed stripes, red and white shields, the curl. The browser version's had the dragon; it is now one of the heads he learns (mine, for Robin to judge).
-- **For the panel (Clark):** register it as `UI.it.panels["ship"]`; then E at the slip offers "Her looks" by itself (until then nothing is offered). It needs no more than:
+- **The panel** is Clark's (`game/src/ui/ship.gd`, `docs/state/menus.md`): E at the slip, "Her looks". What it asks of the ship:
   - `Ship.looks()`: the rows in order, `[{id, n, on, of: [{id, n, c, now, ok, why}]}]`. `on` false: the row has no say in this look (a second colour for a plain sail), leave it out. `c` a colour as "96392c", or "" for a tile with a picture.
     `ok` false: not learnt, `why` says so. Give it a look as `Ship.looks(l)` for one that is only tried.
   - `Ship.dress({"sail_a": "blue"}, false)` shows her in it at once and keeps nothing; `Ship.dress({...})` keeps it and saves; `Ship.dress({})` gives back what she wore. `Ship.look()` is what she wears.
@@ -32,4 +32,4 @@ The 2D game's colours, patterns and heads; the lozenges are new (mine: the pictu
 
 **Tested:** `play0 row`, `play1 ship` (all three stages, launched, sailed out past the last island), and in pictures `sh tools/run.sh play="do row side|out|near|bow"`, `play="do ship helm|wind|bow|board|looks|learn|slip|time"`.
 She costs about 1 ms a frame at 3440 by 1440.
-**Not good yet:** nobody has felt the speeds or the steering; the sounds are unheard; no panel for the looks; the hull's tar and trim, the ship's name and the 2D game's fittings are not built; the villages' ships are all as they were.
+**Not good yet:** nobody has felt the speeds or the steering; the sounds are unheard; the hull's tar and trim, the ship's name and the 2D game's fittings are not built; the villages' ships are all as they were.
