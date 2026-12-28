@@ -2,7 +2,7 @@ extends Bot
 ## The odd cases a play-through never meets (Terry, QA): what is left behind when he loads, falls, is struck in the middle of something, or does things in the wrong order.
 ##   sh tools/run.sh bot=qa_odd only=reload,struck,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast", "make", "apart", "won"]
+const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast", "make", "apart", "won", "bear", "hearth"]
 
 static var _round := 0           ## how often the world has been set up in this run
 static var _left := {}           ## what the round before found
@@ -390,3 +390,36 @@ func _others() -> void:
 	Builder.take_away(Build.of(Play.pieces("chest")[0]))
 	await step(5)
 	want(Play.pieces("chest").size() == 1 or _all("sailcloth") == 6, "a chest with six sailcloth taken away: %d of them in the bag or on the ground, the chest stands %s" % [_all("sailcloth"), Play.pieces("chest").size() == 1])
+
+# ---- the Old Man's rune: what he carries does not slow him ----
+
+func _bear() -> void:
+	var fast := {}
+	for has: bool in [false, true]:
+		if has: Play.S.runes.strong = 1
+		await tp(30, 5.5, 60, 5.5)
+		var b := Beasts.make("deer", h().p.x + 1.4, h().p.z, {"once": true})
+		b.hurt(999.0, h().p, 0.2)
+		await secs(3.0)
+		await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
+		await use("Take it up")
+		await idle()
+		look(h().p.x + 20.0, h().p.z)
+		key(KEY_W)
+		await secs(1.5)
+		fast[has] = h().speed
+		key(KEY_W, false)
+		await secs(0.5)
+		await use("Set it down")
+		await idle()
+	want(absf(fast[false] - Hero.MOVE.load) < 0.3 and absf(fast[true] - Hero.MOVE.run) < 0.3, "with a deer on his back he runs %.1f m/s, with the bear's rune %.1f" % [fast[false], fast[true]])
+
+# ---- the mended hall's fire goes out when another game begins ----
+
+func _hearth() -> void:
+	var n: int = Data.home().v_fires.size()
+	Houses.it.mend_all(true)
+	await secs(0.3)
+	want(Village.fires.size() == n + 1 and Data.home().v_fires.size() == n, "mended there are %d fires, and %d in the island's own list of %d" % [Village.fires.size(), Data.home().v_fires.size(), n])
+	Houses.it.mend_all(false)
+	want(Village.fires.size() == n, "and %d when it is a ruin again" % Village.fires.size())

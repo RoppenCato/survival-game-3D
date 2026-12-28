@@ -152,7 +152,7 @@ func _up(e: InputEventMouseButton) -> void:
 	_pressed = false
 	if held and _moved: _lay(e.position, true)
 
-## Laid down where the pointer is. Beside the boards it is thrown away, but only by a press of its own, never by letting go of the button there.
+## Laid down where the pointer is. Beside the boards it is thrown down at his feet, but only by a press of its own, never by letting go of the button there.
 func _lay(p: Vector2, let_go := false) -> void:
 	if over:
 		put(held.k, held.i, over.k, over.i, held.n)
@@ -169,8 +169,11 @@ func _throw() -> void:
 	var a: Dictionary = held
 	held = {}
 	if s == null: return
-	if a.k == "gear": Play.S.gear[a.i] = null
+	if a.k == "gear":
+		Play.S.gear[a.i] = null
+		Lying.add(s.it, 1)
 	else:
+		Lying.add(s.it, mini(int(a.n), int(s.n)))
 		s.n -= a.n
 		if s.n <= 0: _list(a.k)[a.i] = null
 	Snd.say("lay", 0.4)

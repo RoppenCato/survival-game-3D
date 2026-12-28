@@ -22,13 +22,15 @@ found: `docs/testing/`.
 ## Waiting on Robin
 
 - **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
-- The choices in `docs/decisions.md`, T2 to T22, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T27, when there is something to say about them.
 
 ## Waiting on a studio
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | Nothing open. Next when wanted: bones in the villagers' cloaks, the oak's root tops | 2026-12-28 |
+| Murray, AD | Bones in the villagers' cloaks (a sleeve goes through Hallveig's); the oak's root tops | 2026-12-28 |
+| Norm | Something to meet on the long rows: skerries with seals, boats that pass, things adrift | 2026-12-28 |
+| Keith | The beast on his shoulders hangs with weight; now its legs stand straight out. The torch in hand with it. A beast forgotten on one table no longer blocks every other | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## After this, when Robin has played

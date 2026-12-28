@@ -25,7 +25,7 @@ func _on_glass(e: InputEvent) -> void:
 	if e.button_index == MOUSE_BUTTON_RIGHT: Builder.close_board()
 	elif e.button_index == MOUSE_BUTTON_LEFT:
 		for i in 6:
-			if Rect2(UiPieces.belt_at(size, i) - Vector2.ONE * 33.0, Vector2.ONE * 66.0).has_point(e.position) and Builder.may(Builder.belt[i]): _take(Builder.belt[i])
+			if Rect2(UiPieces.belt_at(size, i) - Vector2.ONE * 33.0, Vector2.ONE * 66.0).has_point(e.position) and Builder.may(Builder.six()[i]): _take(Builder.six()[i])
 
 func enter(_id: Variant) -> void:
 	UiPieces.bake()

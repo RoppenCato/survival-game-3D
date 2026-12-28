@@ -290,6 +290,12 @@ def caped(p, legs=.45, top=(1.40, 1.27)):
     lg = legs * ss(.95, .55, z) * u; sd = ss(-.12, .12, p[:, 0])
     for t, m in (('Left', sd), ('Right', 1 - sd)): o['mixamorig:' + t + 'UpLeg'] = o.get('mixamorig:' + t + 'UpLeg', 0) + lg * m * .72; o['mixamorig:' + t + 'Leg'] = o.get('mixamorig:' + t + 'Leg', 0) + lg * m * .28
     return o
+def chained(p):
+    """how the wool cloak goes: over the shoulders with the shoulders, from there down with its three chains (man.WOOL), each point between its two nearest, the joints soft"""
+    x, y, z = p.T; n, W = weights(p); h = ss(1.46, 1.34, z) * ss(-.05, .04, y); o = {a: W[i] * (1 - h) for i, a in enumerate(n)}; a = np.clip(x / (.20 * np.interp(z, [.56, .81, 1.07, 1.34], [1.17, 1.11, 1.05, 1.0])), -1, 1); a = np.sign(a) * ss(0, 1, np.abs(a)); t1, t2 = ss(1.07 + .11, 1.07 - .11, z), ss(.81 + .11, .81 - .11, z); top = ss(1.42, 1.24, z)
+    for c, w in (('L', np.maximum(0, a)), ('M', 1 - np.abs(a)), ('R', np.maximum(0, -a))):
+        for i, v in ((1, 1 - t1), (2, t1 * (1 - t2)), (3, t1 * t2)): o['cape' + c + str(i)] = h * top * w * v
+    o['mixamorig:Spine2'] = o.get('mixamorig:Spine2', 0) + h * (1 - top); return o
 def rimof(f, r=.0875, n=48, gap=0.0, c=.015, up=.002, th=(.0085, .0065), col=(.8, .78, .7), lo=1.30, zmin=None, sides=5):
     """the turned hem round a neck"""
     P = []; zs = np.arange(1.66, lo, -.002)

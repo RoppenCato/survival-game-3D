@@ -76,6 +76,7 @@ var night := false        ## it hunts, and follows him from far off
 var cave := false
 var den := []             ## where another of its kind comes up again: [[x, z], ...]
 var leash := 60.0
+var bound := false        ## it is on its way to where it lives now, and does not stop to eat
 var pack: Array = []
 var see := -1.0
 var dm := 1.0             ## how hard it strikes against others of its kind

@@ -231,6 +231,22 @@ func see_chest() -> void:
 	want(Play.S.chest.t[7] and Play.S.chest.t[7].it == "stoneAxe" and Play.S.hand == -1, "his axe laid in the chest leaves his hand")
 	drag(cell("chest", 7), cell("bag", 0))
 	await tick()
+	# beside the boards: thrown down, not destroyed
+	Play.S.slots[10] = {"it": "wolfPelt", "n": 3}
+	Play.S.gear.shoes = "shoes"
+	UI.dirty()
+	await secs(0.2)
+	for q in [["bag", 10, "wolfPelt", 3], ["gear", "shoes", "shoes", 1]]:
+		var lay := func() -> int:
+			var m := 0
+			for o in Lying._list(): m += int(o.its.get(q[2], 0))
+			return m
+		var had: int = lay.call()
+		click_at(cell(q[0], q[1]))
+		await tick()
+		click_at(Vector2(6, 700))
+		await tick()
+		want(lay.call() == had + q[3], "%s thrown out of the %s lies at his feet: %d" % [q[2], q[0], lay.call() - had])
 
 func see_shop() -> void:
 	Play.S.slots[9] = {"it": "leather", "n": 9}

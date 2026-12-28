@@ -147,8 +147,9 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	var plate := Rect2(a, Vector2(STEP * 5.0 + CELL + 18.0, CELL + 18.0))
 	UiLook.nine(c, "shadow", plate.grow(20.0), Color(1, 1, 1, 0.6))
 	UiLook.nine(c, "plaque", plate)
+	var six := Builder.six()
 	for i in 6:
-		var k: String = Builder.belt[i]
+		var k: String = six[i]
 		var at := belt_at(size, i)
 		var may := Builder.may(k)
 		UiLook.nine(c, "slot", Rect2(at - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL)))

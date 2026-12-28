@@ -14,3 +14,14 @@ Its state is `Play.S.c1`.
 - **What may be built when** is `may_build`, and where not is `refuse`.
 
 Played by script: `testing.md` says which parts pass. Not judged by Robin: all of it.
+
+## After Wayne, QA's walk through the chapter (2026-12-28, `docs/testing/qa-4-wayne.md`)
+
+- **Flax** grows only within 90 m of Ulfar's ruin (193 plants; `FIELDS` in `game/tests/settle.gd`), and there is no flint on the big island any more (two lay there).
+- **The Old Man comes** at a walk to where flax is pulled (`Ch1.flax_pulled`, `Foe.bound`), from up to 190 m off; he turns on the hero only when he sees him.
+- **Jorunn's price** is in the quest's own line; once she has said it the nearest beach with flint gets a `?` until he holds flint (`CLUES`, `_flint_known`).
+- **The building slots** show what may be built already where a piece of his own still waits for the workbench (`Builder.six`).
+- **On the big map** a `!` or `?` beyond the picture stands on its edge, with an arrow (`ui/signs.gd`).
+- **After the village's blót** they gather at the fire with bowls for two and a half minutes, whatever the hour (`Folk.feast`): "Now we eat".
+- **The hint under the small map** is set bolder, with a soft shade behind it (`ui/mini.gd`).
+- **A chest a guest may use** stands by the butcher's table of the first village (`Indoors.GUEST`; mine): the bag was full the first evening, before he can build one.

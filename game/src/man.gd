@@ -11,6 +11,7 @@ extends RefCounted
 ##   m.tick(dt)                    # sets the figure where he is and lays it all on
 
 const NEAR := 38.0               ## so far off he goes by his movements alone
+const CLOAK := 25.0              ## so far off a cloak swings
 const GAITS := ["walk", "jog", "run"]
 
 var f: Fig
@@ -70,6 +71,9 @@ func _init(fig: Fig) -> void:
 	body = Body.new(f)
 	f.body = body
 	hang = Hang.new(f)
+	hang.between = true
+	hang.sleeve = 0.03
+	hang.weight = 0.6
 	pace = _paces(f.S)
 	life = randf() * 100.0
 
@@ -185,12 +189,15 @@ func tick(dt: float) -> void:
 	if at >= 0.0 and L.act(n): L.act(n).set_part(at)
 	L.advance(dt)
 	f.pale(dt)
+	if f.parts.has("cloak"): _off_at_night()
 	if not f.seen():
 		_apart = true
 		return
 	f.sample()
+	if f.parts.has("cloak") and stepping: _quiet_arms(0.5)
 	if far:
 		_apart = true
+		if _swings: _cloak(dt, false)
 		f.over = false
 		f.write()
 		return
@@ -233,7 +240,54 @@ func tick(dt: float) -> void:
 	if not rigid: B.floor_at = floor_at if floor_at.is_valid() else ground
 	B.tick(dt)
 	f.write()
-	if f.global_position.distance_squared_to(Fig.eye) < 200.0: hang.swing_hair(dt)
+	var eye := f.global_position.distance_squared_to(Fig.eye)
+	if eye < 200.0: hang.swing_hair(dt)
+	if f.parts.has("cloak"): _cloak(dt, eye < CLOAK * CLOAK)
+
+## Under a cloak the arms swing less as he goes: k of the way to where they hang in the middle of a step.
+func _quiet_arms(k_: float) -> void:
+	for i: int in [Body.L_ARM, Body.L_FORE, Body.R_ARM, Body.R_FORE]:
+		f.q[i] = f.q[i].slerp(_hung(f.S)[i], k_)
+
+static var _hangs := {}
+static func _hung(S: Fig.Src) -> Dictionary:
+	if _hangs.has(S.name): return _hangs[S.name]
+	var c: Fig.Clip = S.clips.walk
+	var o := {}
+	for i: int in [Body.L_ARM, Body.L_FORE, Body.R_ARM, Body.R_FORE]:
+		var m := Vector4()
+		for j in c.n:
+			var v := c.q[j * S.own + i]
+			m += v if v.dot(c.q[i]) >= 0.0 else -v
+		o[i] = _turn(m.normalized()).get_rotation_quaternion()
+	_hangs[S.name] = o
+	return o
+
+var _swings := false
+
+## What he sits on, for his cloak: the village's log he is at, or one that lies across his way (Things "logSeat": 1.13 by 0.4).
+func _seat() -> Array[Vector3]:
+	var mid := p + Vector3(0, 0.33, 0)
+	var a := yaw
+	for l: Dictionary in Village.seats:
+		if Vector2(l.x - p.x, l.z - p.z).length() > 0.5: continue
+		mid = Vector3(l.x, mid.y, l.z)
+		a = l.a if cos(l.a - yaw) > 0.0 else l.a + PI
+	return [mid, Vector3(cos(a), 0, -sin(a)) * 0.56, Vector3(-sin(a), 0, -cos(a)) * 0.2]
+
+## Nobody sleeps in his cloak.
+func _off_at_night() -> void:
+	for n: String in ["cloak", "cloak_trim"]:
+		if f.parts.has(n): (f.parts[n] as MeshInstance3D).visible = clip != "lie"
+
+## A villager's cloak of wool: near the eye it swings as the hero's does, further off it stands as it was made.
+func _cloak(dt: float, near: bool) -> void:
+	if near:
+		if clip == "sit": hang.seat = _seat()
+		else: hang.seat.clear()
+		hang.swing_cape(dt, false)
+	elif _swings: hang.still_capes()
+	_swings = near
 
 # ---------------------------------------------------------------- a man who fights
 

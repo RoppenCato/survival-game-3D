@@ -196,6 +196,7 @@ static func leave() -> void:
 	b.v = 0.0
 	b.u = 0.0
 	S.boat = {"x": b.x, "z": b.z, "yaw": b.yaw}
+	S.p = [q[0], Hull.ground(q), q[1], atan2(q[0] - b.x, q[1] - b.z)]      # saved while he is still in the air, he is on the same shore as she
 	it._shipped()
 	Hull.grasp(false)
 	Hull.over(func(): return Vector3(q[0], Hull.ground(q), q[1]), atan2(q[0] - b.x, q[1] - b.z), _landed, 0.4)

@@ -101,6 +101,7 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `heard:oldman` | `S.c1.clues.oldman` |
 | `held:timber` | `S.held.timber` |
 | `held:flax` | `S.held.flax` |
+| `held:flint` | none: `Play.S.held.has("flint")`, the hint of the flint beaches is behind him (Angus, GD, 2026-12-28) |
 | `held:elmWood` | `S.held.elmWood` |
 | `made:elmBow` | `make`, `elmBow` |
 | `talk:jorunn:greet` | `jorunn()`: `c.jor = 1` |

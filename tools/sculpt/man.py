@@ -241,7 +241,10 @@ def hang(a, b, z0, z1, z2):
     """what swings: kept by the head at z0, by the first bone at z1, by the second at z2"""
     def f(p): z = p[:, 2]; u, v = ss(z0, z1, z), ss(z1, z2, z); return {'mixamorig:Head': 1 - u, a: u * (1 - v), b: u * v}
     return f
-CAPE = [('cape' + n + str(i + 1), (x * w[i], y[i], z[i]), (x * w[i + 1], y[i + 1], z[i + 1]), 'mixamorig:Spine2' if i == 0 else 'cape' + n + str(i)) for n, x in (('L', .17), ('M', 0), ('R', -.17)) for w, y, z in [((1, 1.10, 1.22, 1.32), (.150, .185, .215, .245), (1.34, 1.06, .79, .52))] for i in range(3)]      # three chains down a cape's back (his left is +x)
+def chains(X, w, y, z, mid=None): return [('cape' + n + str(i + 1), (x * w[i], Y[i], z[i]), (x * w[i + 1], Y[i + 1], z[i + 1]), 'mixamorig:Spine2' if i == 0 else 'cape' + n + str(i)) for n, x, Y in (('L', X, y), ('M', 0, mid or y), ('R', -X, y)) for i in range(3)]      # three chains down a cape's back (his left is +x)
+CAPE = chains(.17, (1, 1.10, 1.22, 1.32), (.150, .185, .215, .245), (1.34, 1.06, .79, .52))      # the hero's, of fur
+WOOL = chains(.20, (1, 1.05, 1.11, 1.17), (.145, .152, .160, .165), (1.34, 1.07, .81, .56), (.162, .180, .195, .203))      # the people's cloak of wool, on its inner side
+HANGS = []         # which of them a rig gets (people.py: WOOL)
 FEET = ['mixamorig:' + s + b for s in ('Left', 'Right') for b in ('Foot', 'ToeBase')]
 def play(ob, a):
     if not ob.animation_data: ob.animation_data_create()
@@ -266,7 +269,7 @@ def rig(src, clips=()):
     for b in list(eb):
         if not b.name.startswith('mixamorig:'): eb.remove(b)
     for b in eb: b.use_connect = False
-    for n, a, c, up in HANG + (CAPE if NEW else []): b = eb.new(n); b.head = inv @ Vector(a); b.tail = inv @ Vector(c); b.parent = eb[up]
+    for n, a, c, up in HANG + (CAPE if NEW else HANGS): b = eb.new(n); b.head = inv @ Vector(a); b.tail = inv @ Vector(c); b.parent = eb[up]
     for n, a, c, r, two in BONES:
         for s, t in (((1, 'Left'), (-1, 'Right')) if two else ((1, ''),)):
             b = eb['mixamorig:' + t + n]; h = inv @ Vector(mir(J[a], s) if two else J[a]); L = float(np.linalg.norm(J[c] - J[a])); M = old[b.name][1]; b.head = h; b.tail = h + (M @ Vector((0, 1, 0))) * L; b.align_roll(M @ Vector((0, 0, 1)))

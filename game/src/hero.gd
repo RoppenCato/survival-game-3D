@@ -7,7 +7,7 @@ extends Node3D
 ## He reads Main.it.hands, never the keyboard. What he strikes and who strikes him is src/fight.gd's, which sets `stance`, `reach`, `hold`, `facing` ... anew each frame before
 ## `tick` (docs/state/figures.md, "The hero").
 
-const MOVE := {"guard": 2.5, "load": 3.3, "dash": 11.5, "run": 6.1, "sprint": 8.4, "walk": 1.75, "back": 3.9, "sneak": 1.85, "swim": 3.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const MOVE := {"guard": 2.5, "load": 4.2, "dash": 11.5, "run": 6.1, "sprint": 8.4, "walk": 1.75, "back": 3.9, "sneak": 1.85, "swim": 3.9, "g": 17.6, "jump": 7.0, "r": 0.32}
 const DASH_T := 0.34
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
 const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
@@ -44,7 +44,6 @@ var step: Variant = null         ## he is carried so for a moment: {x, z, t}
 var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}; arms: he may use the bow where he stands; feet: Body.feet; look: what he looks at
 var down := false                ## he has fallen
 var heavy := false               ## he carries something big
-var strong := false              ## and it does not slow him
 var one := {}                    ## the act under way
 var dash := {}
 var want_dash := false           ## set by the key, cleared here
@@ -273,7 +272,7 @@ func tick(dt: float) -> void:
 	var sea := wet > (0.90 if swim else 1.22) and p.y < lv - 0.6
 	if I.sneak_on and (I.k.shift or sea): I.sneak_on = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not strong else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
 	if not sea: sp *= Runes.quick()
 	if rooted: sp = 0.0

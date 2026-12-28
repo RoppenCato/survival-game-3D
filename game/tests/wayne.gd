@@ -2,10 +2,10 @@ extends "res://tests/play0.gd"
 ## Wayne, QA: one honest road from a new game, as somebody plays who has never seen it: nothing given, nowhere jumped to, keys and mouse only, looking about,
 ## going wrong, into walls and water; a picture of what is on the screen every few seconds. In legs, each going on from where the last one saved:
 ##   sh tools/play.sh wayne wake C:/folder [every=4] [frame=3]      wake up roof boar bow deer night cross eve
-## The saves are user://trial_saves/71.save and on (the leg's own number), never the player's.
+## The saves are user://trial_saves/201.save and on (the leg's own number), never the player's.
 
 const LEGS := ["wake", "up", "house", "roof", "boar", "bow", "deer", "night", "cross", "eve"]
-const SLOT := 70
+const SLOT := 200
 
 static var opened := false
 
