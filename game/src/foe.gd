@@ -54,6 +54,7 @@ var fire := 0.0           ## it burns this long yet
 var _flames: Array[MeshInstance3D] = []
 var _glow: Variant = null      ## its light among the fires (Lights.Source; said so, the scripts would load in a ring)
 var _lit := 0.0
+var dazed := 0.0          ## it has run its head into something, and sways where it stands
 var hop := 0.0            ## it is in the air over a fence, or springing back
 var hop_up := 1.05        ## and how high that takes it
 var gone := 0.0           ## how long it has lain
@@ -471,6 +472,11 @@ func _go(dt: float) -> void:
 	hop = maxf(0.0, hop - dt)
 	if absf(s.x) + absf(s.z) > 0.02:
 		var n := p + s * dt
+		if st == "charge" and alive:   # head down: the snout is what meets it
+			var front: Variant = _before_snout(n, f)
+			if front != null:
+				_crash(front, n)
+				return
 		var hit: Variant = null
 		for q: Array in Things.near(n.x, n.z):
 			var e := Vector2(n.x - q[0], n.z - q[1])
@@ -509,19 +515,48 @@ func _go(dt: float) -> void:
 			_paces = 0.0
 			Bits.it.step(p.x, p.z, yaw, 1.0, q)
 
-## Running, it meets a tree or a wall.
+const DAZED := 1.5         ## a boar that has run its head into a tree or a stone stands so long, not knowing where it is
+
+## Running, it meets a tree, a stone or a wall.
 func _ran_into(what: Array, n: Vector3, dt: float) -> void:
 	if st == "charge":
-		var moved := Vector2(n.x - p.x, n.z - p.z).length() / (v * dt + 1e-6)
-		if moved > 0.55: return
-		stagger(2.0)
-		open = 1.8
-		Gather.bump(what, yaw)
-		push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
-		_rock_v.x += 2.2
-		Snd.say("thud", 1.0)
-		Bits.burst("chip", Vector3(n.x, p.y + 0.5, n.z), 8)
+		if Vector2(n.x - p.x, n.z - p.z).length() / (v * dt + 1e-6) < 0.55: _crash(what, n)
 	elif st == "flee": want = yaw + (0.9 if rng.randf() < 0.5 else -0.9)
+
+const SNOUT := 0.92        ## so far before a boar's middle its snout is
+
+## The trunk, the stone or the wall its snout is at, or null.
+func _before_snout(n: Vector3, f: Vector3) -> Variant:
+	var tip_ := Vector2(n.x, n.z) + Vector2(f.x, f.z) * SNOUT
+	for q: Array in Things.near(tip_.x, tip_.y):
+		if p.y < q[3] - 0.4 and p.y + 0.6 > q[4] and tip_.distance_to(Vector2(q[0], q[1])) < q[2] + 0.14: return q
+	for q: Array in Beasts.walls_near(tip_.x, tip_.y):
+		if p.y > q[5] - 0.4 or p.y + 0.6 < q[6]: continue
+		if tip_.distance_to(Geometry2D.get_closest_point_to_segment(tip_, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 0.16: return q
+	return null
+
+func _crash(what: Array, n: Vector3) -> void:
+	stagger(DAZED)
+	one = {"n": "hit", "t": 0.0, "d": 0.75}
+	open = DAZED
+	dazed = DAZED
+	push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
+	_rock_v += Vector2(2.6, 3.2 * (1.0 if rng.randf() < 0.5 else -1.0))
+	sq = 1.0
+	var at := Vector3(n.x + sin(yaw) * SNOUT, p.y + 0.5, n.z + cos(yaw) * SNOUT)
+	var stone: bool = what.size() < 7 and not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree")
+	if stone:
+		Bits.burst("stone", at, 9, 0.5, 1.1, -Vector3(sin(yaw), 0, cos(yaw)))
+		Bits.burst("dust", at, 8, 0.6)
+		Snd.say("rock", 0.8, 0.7)
+	else:
+		Gather.bump(what, yaw)      # the trunk shivers, and a few leaves come down
+		if not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree" and g.sp in ["pine", "oldPine"]):
+			Bits.burst("shaken", Vector3(what[0], p.y + 3.4, what[1]), 14, 3.6)
+		Bits.burst("chip", at, 12, 0.5, 1.1, -Vector3(sin(yaw), 0, cos(yaw)))
+	Snd.say("thud", 1.3, 0.75)
+	Snd.say("boar", 0.6, 1.35)
+	if d < 9.0: Fight.hold(0.05)
 
 ## He and a beast do not stand in one another.
 func _apart() -> void:
@@ -562,6 +597,10 @@ func _show(dt: float) -> void:
 	if not alive and fig.fall == null:   # it comes to lie as the ground slopes
 		_flat = minf(1.0, _flat + dt * 1.6)
 		basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), smoothstep(0.3, 1.0, _flat))) * Basis(Vector3.UP, yaw)
+	if dazed > 0.0:
+		dazed = dazed - dt if alive else 0.0
+		var u := minf(1.0, dazed / 0.5)
+		basis *= Basis.from_euler(Vector3(0.05 * sin(dazed * 9.0), 0.16 * sin(dazed * 5.5), 0.11 * sin(dazed * 7.0)) * u)
 	# held in a blow's grip an instant it shivers along the way it was struck: the body, never the picture
 	if Fight.pause > 0.0 and flash > 0.0 and blow: position += Vector3(blow.x, 0, blow.z) * Fight.FEEL.shiver * (1.0 if Engine.get_process_frames() % 4 < 2 else -1.0)
 	if sq > 0.0:

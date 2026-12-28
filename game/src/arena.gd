@@ -238,8 +238,10 @@ static func act(c: String, x: String, y: String) -> void:
 			var b := mark()
 			var u := Vector3(sin(h.yaw), 0, cos(h.yaw))
 			b.p = h.p + u * float(x)
-			b.p.y = Land.height(b.p.x, b.p.z)
+			b.p.y = Frost.bed(b.p.x, b.p.z)
 			b._drawn = b.p.y
+			b.hx = b.p.x      # it is at home there, wherever he has gone
+			b.hz = b.p.z
 			b.yaw = atan2(h.p.x - b.p.x, h.p.z - b.p.z)
 			b.d = float(x)
 			b.v = 0.0

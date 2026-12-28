@@ -1,10 +1,10 @@
 extends Bot
-## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear,points] [n=12] most=300
+## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear,points,crash] [n=12] most=300
 ## Only the fight's own parts are stepped, sixty to the second, so that many fights are fought in a minute. The tables go into docs/state/combat.md.
 ## A player here is one number, his skill: how often he sees a blow coming and does something about it (0: never, he only hammers; 1: always).
 
 const T := 1.0 / 60.0
-const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear", "points"]
+const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear", "points", "crash"]
 
 var N := 12
 var early := 0.15          ## he means to answer a blow this long before it lands, give or take a twentieth of a second
@@ -415,3 +415,51 @@ func _point(kind: String, k: int, far: float) -> String:
 		var at := Geometry3D.get_closest_point_to_segment(c, g.global_position, g.global_transform * Vector3(0, long, 0))
 		return "%.2f m apart | %.2f m" % [b.d, at.distance_to(c)]
 	return "- | it did not count"
+
+# ---------------------------------------------------------------- a boar that meets a tree
+
+## A boar charges at him with a tree or a stone between them, so far beside its middle: does it run its head into it?
+func _crash() -> void:
+	he(["woodSword"], "rags")
+	print("| Between them | beside the middle | what came of it | open for | he lost |")
+	for kind: String in ["tree", "stone"]:
+		var g: Variant = _standing(kind)
+		if g == null:
+			print("!! no %s to run into" % kind)
+			continue
+		for off: float in [0.0, 0.2, 0.4, 0.6, 0.9]: print("| a %s | %.1f m | %s |" % [kind, off, await _run_at(g, off)])
+
+## One with open ground on both sides, and nothing else near.
+func _standing(kind: String) -> Variant:
+	for q: Array in Things.solids:
+		var at := Vector2(q[0], q[1])
+		if q[3] - q[4] < 0.9 or Land.coast(q[0], q[1]) < 12.0 or q[2] < 0.12 or q[2] > 1.4 or at.distance_to(Beasts.YARD_AT) < 38.0: continue
+		var tree := Gather.around(q[0], q[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree")
+		if tree != (kind == "tree"): continue
+		if absf(Land.height(q[0], q[1] - 6.0) - Land.height(q[0], q[1] + 4.0)) > 0.8: continue
+		if Things.solids.all(func(w: Array) -> bool: return w == q or absf(w[0] - q[0]) > 3.0 or absf(w[1] - q[1]) > 8.0): return q
+	return null
+
+func _run_at(g: Array, off: float) -> String:
+	Arena.clear()
+	var h: Hero = main.hero
+	h.p = Vector3(g[0], 0, g[1] + g[2] + 3.0)
+	h.p.y = Land.height(h.p.x, h.p.z)
+	var b := Beasts.make("boar", g[0] + off, g[1] - g[2] - 4.5, {"once": true})
+	Arena.foes = [b]
+	Play.S.hp = 100.0
+	for i in 5: beat()
+	b.yaw = 0.0
+	b.st = "charge"
+	b.t = 1.15
+	b.did = false
+	b.v = 6.0
+	for i in 90:
+		beat()
+		if b.open > 0.0 or b.st == "rest": break
+	var met: bool = b.open > 0.0 and Play.S.hp >= 100.0
+	var t := 0.0
+	while b.open > 0.0 and t < 4.0:
+		beat()
+		t += T
+	return "%s | %.2f s | %d" % ["it ran its head into it" if met else "it came past", t, 100 - int(Play.S.hp)]
