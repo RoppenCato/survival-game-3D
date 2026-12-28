@@ -178,8 +178,9 @@ func _home() -> void:
 	Play.S.c1.loom = 1
 	Play.S.held.l_ship = 1
 	_give({"wood": 50, "stone": 40, "fiber": 40, "wolfBlood": 1, "timber": 20, "elmWood": 20, "flax": 12, "leather": 5})
-	var X := 330.0
-	var Z := 150.0
+	var s := _ground()
+	var X := s.x
+	var Z := s.y
 	await tp(X, Z + 4.0, X, Z)
 	say("may be built: " + ", ".join(["claim", "altarO", "loom", "butch", "slip", "logBig", "elmW"].filter(Play.may_build)))
 	_put("claim", X, Z)
@@ -203,6 +204,23 @@ func _home() -> void:
 	await tp(X - 1.0, Z + 9.0, X - 3.0, Z)
 	await pic("home", {"dist": 9.0, "pitch": 0.3})
 
+## Level open ground on the big island, off anybody's land.
+func _ground() -> Vector2:
+	for r in range(76, 200, 6):
+		for i in 24:
+			var x := 378.0 + sin(i * 0.262) * r
+			var z := 110.0 + cos(i * 0.262) * r
+			if Land.coast(x, z) < 25.0 or Ch1.refuse({"k": "claim", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}): continue
+			var y := Land.height(x, z)
+			var flat := true
+			for q in [[7, 0], [-7, 0], [0, 7], [0, -7]]:
+				if absf(Land.height(x + q[0], z + q[1]) - y) > 0.9 or not main.clear(x + q[0], z + q[1]): flat = false
+			if flat and main.clear(x, z):
+				say("ground at %.0f, %.0f" % [x, z])
+				return Vector2(x, z)
+	say("!! no level ground")
+	return Vector2(330, 150)
+
 func _put(k: String, x: float, z: float, a := 0.0) -> void:
 	var g := {"k": k, "x": x, "y": Land.height(x, z), "z": z, "a": a}
 	var no := Ch1.refuse(g)
@@ -214,8 +232,9 @@ func _altar() -> void:
 	Play.S.c1.merge({"blot": 4, "autumn": 1}, true)
 	Play.S.season = "autumn"
 	Play.S.turned = 1
-	var X := 330.0
-	var Z := 150.0
+	var s := _ground()
+	var X := s.x
+	var Z := s.y
 	_put("altarO", X, Z)
 	_put("hearth", X + 4.0, Z - 1.0)
 	await _hour(16.0)
@@ -353,13 +372,19 @@ func _pack() -> void:
 	await secs(8.0)
 	await pic("pack", {"dist": 6.0, "pitch": 0.15})
 	say("they are " + ", ".join(P.map(func(b): return "%s at %.0f" % [b.st, b.d])))
+	say("health after eight seconds of standing there: %.0f" % Play.S.hp)
+	Play.S.hp = 100.0
 	Play.S.torch_on = true
 	Play.wear()
+	await secs(2.5)      # they draw off
+	await pic("torch", {"dist": 5.0, "pitch": 0.15})
+	var lit: float = Play.S.hp
 	var nearest := 99.0
 	for i in 300:
 		await step()
 		for b in P: nearest = minf(nearest, b.d)
-	say("with the torch held none came nearer than %.1f m" % nearest)
+	want(nearest > 2.2 and Play.S.hp >= lit, "with the torch held none came nearer than %.1f m, health %.0f to %.0f" % [nearest, lit, Play.S.hp])
+	Play.S.hp = 100.0
 	Play.S.torch_on = false
 	Play.wear()
 	Play.S.slots[0] = {"it": "flintSpear", "n": 1}
