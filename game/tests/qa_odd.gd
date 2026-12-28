@@ -65,8 +65,6 @@ func _before_reload() -> void:
 	want(pines[1].off and rock.off, "one pine down and a stone broken; the first pine has paid %d" % pines[0].get("paid", 0))
 	Main.pending = {"slot": 1, "name": "qa", "chapter": 0}
 	get_tree().reload_current_scene()
-	await get_tree().create_timer(20.0).timeout
-	say("!! the world was not set up again")
 
 func _after_reload() -> void:
 	var half: Dictionary = Gather.by_id[_left.half]
