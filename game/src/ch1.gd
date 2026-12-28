@@ -30,8 +30,6 @@ static var _seen_t := 0.0
 
 static func c() -> Dictionary: return Play.S.c1
 static func holds(r: String) -> bool: return Play.S.runes.has(r)
-## Where the village's blót is held, while it goes on.
-static func rite_at() -> Variant: return altar() if _rite and _rite.i >= 0 else null
 static func riting() -> bool: return not _rite.is_empty() or Runes.riting()
 static func old_man() -> Variant: return _old
 

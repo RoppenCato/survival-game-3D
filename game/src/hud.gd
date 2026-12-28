@@ -210,8 +210,7 @@ func _pressed() -> bool:
 	return false
 
 func _draw_world(c: Control) -> void:
-	if not Ch1.riting():      # no quest hangs over heads in the middle of a rite
-		for m in UI.marks(): _mark(c, m)
+	for m in UI.marks(): _mark(c, m)
 	_foes(c)
 	if hint and hint.has("x"): _prompt(c)
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
