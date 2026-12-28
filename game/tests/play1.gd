@@ -6,6 +6,7 @@ func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", "village").split(",")
 	Play.chapter_one()
 	await step(5)
+	await idle(8.0)      # he gets to his feet
 	for p in parts:
 		say("== " + p)
 		await call("_" + p)
