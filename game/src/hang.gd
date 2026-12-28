@@ -17,10 +17,13 @@ class Link:
 	var g := 0.25
 	var most := 0.32
 	var i := 0
+	var q := Quaternion()         ## how it stands now, in the world
+	var p := Vector3.ZERO
 
 var f: Fig
 var hair: Array[Link] = []
 var capes: Array = []             ## three chains of three links
+var _by := {}                     ## bone number: its link
 var _caps: Array = []             ## his limbs, as round posts: [end, other end, thickness]
 
 func _init(fig: Fig) -> void:
@@ -51,6 +54,7 @@ func _init(fig: Fig) -> void:
 func _link(n: String) -> Link:
 	var l := Link.new()
 	l.bone = f.S.at[n]
+	_by[l.bone] = l
 	l.from = f.S.par[l.bone]
 	l.off = f.S.rest[l.bone].origin
 	l.rest = f.S.rest[l.bone].basis.get_rotation_quaternion()
@@ -63,12 +67,15 @@ func swing_hair(dt: float) -> void:
 	var h := minf(dt, 1.0 / 30.0)
 	var size := f.size
 	for l in hair:
-		var a := b.Fp + b.Fq * ((b.P[l.from] + b.G[l.from] * l.off) * size)
-		var up := (b.Fq * b.G[l.from] * l.rest).normalized()
+		var over := (b.Fq * b.G[l.from]).normalized() if l.from < Fig.OWN else (_by[l.from] as Link).q
+		var a := b.Fp + b.Fq * (b.P[l.from] * size) if l.from < Fig.OWN else (_by[l.from] as Link).p
+		a += over * l.off * size
+		var up := (over * l.rest).normalized()
 		var y := (up * Vector3.UP).normalized()
 		_one(l, a, y, h, l.g, false)
-		var q := Quaternion(y, _bend(l, a, y)) * up
-		f.sk.set_bone_pose_rotation(l.bone, ((b.Fq * b.G[l.from]).inverse() * q).normalized())
+		l.q = (Quaternion(y, _bend(l, a, y)) * up).normalized()
+		l.p = a
+		f.sk.set_bone_pose_rotation(l.bone, (over.inverse() * l.q).normalized())
 
 ## Its end drawn on its spring toward where it would hang.
 func _one(l: Link, a: Vector3, y: Vector3, h: float, g: float, cape: bool) -> void:

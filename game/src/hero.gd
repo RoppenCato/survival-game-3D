@@ -37,7 +37,7 @@ var twist := 0.0
 var pitch := 0.0
 var look: Variant = null         ## what he looks at, in the world
 var alert := false               ## something near means him harm
-var guard := false               ## the guard is up
+var guarding := false            ## the guard is up
 var shove: Variant = null        ## what pushes him, metres a second
 var step: Variant = null         ## he is carried so for a moment: {x, z, t}
 var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}
@@ -548,7 +548,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	elif speed > 0.2:
 		if I.sneak_on:
 			clip = "sneak_walk"
-			r = 12.63 / 30.0 * speed / 1.83 * way
+			r = speed / 1.43 * way
 		elif speed < 2.6:
 			clip = "walk"
 			r = speed / 1.43 * way * (1.25 if rev else 1.0)
@@ -559,8 +559,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 			clip = "run"
 			r = 22.0 / 30.0 * speed / 3.77 * way
 	elif I.sneak_on:
-		clip = "sneak_walk"
-		r = 0.0001
+		clip = "sneak"
 	stands = speed <= 0.2 and not swim and ground
 	fast = speed > 7.2 and not face
 	backing = rev and clip == "walk"
@@ -702,7 +701,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	var blow: bool = acts and o.get("blow")
 	var hurt: bool = acts and o.get("hurt")
 	var spear: bool = o.get("kind") == "spear" or stance == Strokes.POSE.spear or stance == Strokes.POSE.windSpear
-	var two := in_hand.has("R") and not in_hand.has("L") and not in_hand.has("arm") and (tracked and o.track.two or spear)
+	var two: bool = in_hand.has("R") and not in_hand.has("L") and not in_hand.has("arm") and (tracked and o.track.two or spear)
 	if two != _both:
 		_both = two
 		fists()
@@ -945,7 +944,7 @@ var want_jump: float:
 	set(_t): Main.it.hands.jump = true
 
 func press(on: bool) -> void: trial.press(on)
-func guard_up(on: bool) -> void: trial.guard(on)
+func guard(on: bool) -> void: trial.guard(on)
 func take(k: String) -> void: trial.take(k)
 func dodge() -> void: trial.dodge()
 func rise() -> void: trial.rise()

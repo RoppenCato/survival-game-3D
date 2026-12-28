@@ -292,7 +292,7 @@ func before(dt: float) -> void:
 	if h.shove == Vector3.ZERO: h.shove = null
 	h.facing = false
 	h.stance = null
-	h.guard = false
+	h.guarding = false
 	h.twist = 0.0
 	h.pitch = 0.0
 	var own := not h.down and not h.swim
@@ -322,7 +322,7 @@ func before(dt: float) -> void:
 		var b = target(4.0)
 		h.at = atan2(b.p.x - h.p.x, b.p.z - h.p.z) if b != null else null
 		if o.is_empty():
-			h.guard = true
+			h.guarding = true
 			h.stance = Strokes.POSE.wall if shield else Strokes.POSE.blade if h.in_hand.has("R") else Strokes.POSE.fists
 			if not give0.is_empty():
 				give0.t += dt
@@ -355,7 +355,7 @@ func before(dt: float) -> void:
 	I.wind = not winded
 	if hurt_at > 8.0 and not h.down: hp = minf(100.0, hp + dt * 1.5)
 	if h.fast and h.ground: st = maxf(0.0, st - 7.0 * dt)
-	elif spent > 0.7: st = minf(100.0, st + (12.0 if h.guard else 24.0) * dt)
+	elif spent > 0.7: st = minf(100.0, st + (12.0 if h.guarding else 24.0) * dt)
 
 ## Straight from the shoulder, the other hand kept up.
 func _punch(o: Dictionary) -> void:
