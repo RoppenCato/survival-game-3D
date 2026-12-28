@@ -196,6 +196,15 @@ func flash(much: float) -> void:
 	_flash = much
 	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("flash", much)
 
+var _melt := 0.0
+## Gone from the picture so far, 0 to 1, for the eye is in him. What he holds goes at once, half way.
+func melt(much: float) -> void:
+	if much == _melt: return
+	_melt = much
+	visible = much < 1.0
+	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("melt", much)
+	for w in held: (held[w] as Node3D).visible = much < 0.5
+
 func pale(dt: float) -> void:
 	if _flash > 0.0: flash(maxf(0.0, _flash - dt * 1.5))
 

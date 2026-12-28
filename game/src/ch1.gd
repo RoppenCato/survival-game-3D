@@ -651,6 +651,12 @@ static func _old_man_home() -> void:
 		if mid.distance_to(Vector2(g.x, g.z)) < mid.distance_to(Vector2(best.x, best.z)): best = g
 	_old = Beasts.make("bear", best.x, best.z, {"once": true, "den": [[best.x, best.z]], "home": 34.0, "leash": 80.0})
 	if _old: _old.keep = true
+	var fell = c().get("om_fell")
+	if _old and fell:            # felled and not yet skinned: he lies where he fell
+		_old.hp = 0
+		_old.st = "dead"
+		_old.one = {"n": "death", "t": 1.0, "d": 0.75}
+		Beasts.set_down(_old, fell[0], fell[1])
 
 static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 	var f: Array = p.focus
@@ -798,6 +804,7 @@ static func _come_upon() -> void:
 		UI.card(v.name, null)
 		if PLACES.has(int(v.i)): Play.did("seen:" + PLACES[int(v.i)])
 		Play.save()
+	if _old and not _old.alive and not c().has("om_fell"): c().om_fell = [_old.p.x, _old.p.z]
 	if _old and _old.alive and _old.d < 40.0 and not _old.calm() and not c().has("omSeen"):
 		c().omSeen = 1
 		UI.card("The Old Man", null)
