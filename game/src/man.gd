@@ -11,6 +11,7 @@ extends RefCounted
 ##   m.tick(dt)                    # sets the figure where he is and lays it all on
 
 const NEAR := 38.0               ## so far off he goes by his movements alone
+const CLOAK := 25.0              ## so far off a cloak swings
 const GAITS := ["walk", "jog", "run"]
 
 var f: Fig
@@ -69,6 +70,9 @@ func _init(fig: Fig) -> void:
 	body = Body.new(f)
 	f.body = body
 	hang = Hang.new(f)
+	hang.between = true
+	hang.sleeve = 0.03
+	hang.weight = 0.6
 	pace = _paces(f.S)
 	life = randf() * 100.0
 
@@ -187,6 +191,7 @@ func tick(dt: float) -> void:
 		_apart = true
 		return
 	f.sample()
+	if f.parts.has("cloak") and stepping: _quiet_arms(0.5)
 	if far:
 		_apart = true
 		f.over = false
@@ -230,7 +235,36 @@ func tick(dt: float) -> void:
 	if not rigid: B.floor_at = floor_at if floor_at.is_valid() else ground
 	B.tick(dt)
 	f.write()
-	if f.global_position.distance_squared_to(Fig.eye) < 200.0: hang.swing_hair(dt)
+	var eye := f.global_position.distance_squared_to(Fig.eye)
+	if eye < 200.0: hang.swing_hair(dt)
+	if f.parts.has("cloak"): _cloak(dt, eye < CLOAK * CLOAK)
+
+## Under a cloak the arms swing less as he goes: k of the way to where they hang in the middle of a step.
+func _quiet_arms(k_: float) -> void:
+	for i: int in [Body.L_ARM, Body.L_FORE, Body.R_ARM, Body.R_FORE]:
+		f.q[i] = f.q[i].slerp(_hung(f.S)[i], k_)
+
+static var _hangs := {}
+static func _hung(S: Fig.Src) -> Dictionary:
+	if _hangs.has(S.name): return _hangs[S.name]
+	var c: Fig.Clip = S.clips.walk
+	var o := {}
+	for i: int in [Body.L_ARM, Body.L_FORE, Body.R_ARM, Body.R_FORE]:
+		var m := Vector4()
+		for j in c.n:
+			var v := c.q[j * S.own + i]
+			m += v if v.dot(c.q[i]) >= 0.0 else -v
+		o[i] = _turn(m.normalized()).get_rotation_quaternion()
+	_hangs[S.name] = o
+	return o
+
+var _swings := false
+
+## A villager's cloak of wool: near the eye it swings as the hero's does, further off it stands as it was made.
+func _cloak(dt: float, near: bool) -> void:
+	if near: hang.swing_cape(dt, false)
+	elif _swings: hang.still_capes()
+	_swings = near
 
 # ---------------------------------------------------------------- a man who fights
 

@@ -1,5 +1,6 @@
 """What the people wear (read by people.py): every garment a mesh of its own, its cloth pale so that the page can dye it, its belts and bands apart (<name>_trim)."""
 from mathutils.kdtree import KDTree
+import drape
 BR, BRL = '#b98f4a', hx('#d9b568')
 def wool(m, f, dirt=None, weave=.045, cols=CLOTH, reach=.03): return cloth_paint(m, f, cols[0], cols[1], cols[2], dirt, weave=weave, reach=reach)
 DUST = lambda z0, z1, k=.35: (hx('#8d7d68'), lambda p: ss(z1, z0, p[:, 2]) * k + .05)
@@ -82,11 +83,24 @@ def fields(*names):
     lo, hi = (-.62, -.36, .40), (.62, .40, 1.64); u = Field(lo, hi, .0075)
     for b, off, k in names: b(u, off, .42, .60, **k); 
     return u
+def armed(M):
+    """the body under a cloak with its arms down: M from drape.arms_down()"""
+    u = Field((-.62, -.36, .40), (.62, .40, 1.64), .0075); man_body(u, .034, .42, 0); woman_body(u, .022, .42, 0)
+    for s, n in ((1, 'Left'), (-1, 'Right')): j = [(M[n + b] @ np.append(mir(J[q], s), 1))[:3] for b, q in (('Arm', 'sh'), ('Arm', 'el'), ('ForeArm', 'wr'))]; u.chain(j, [.080, .078, .080], .05)
+    return u
 def under(): return fields((man_body, .034, dict(r=(.080, .080, .070))), (woman_body, .022, {}))
 @mesh
 def cloak():
     """a wool cloak to the thigh over both shoulders, the edges brought together under a ring pin on the breast: a twill whose lines run zigzag, three woven stripes over the hem, a tablet-woven band round every edge, the warp's ends left as a fringe"""
-    R1, R2 = 12, 50; goes = lambda p: caped(p, top=(1.475, 1.375)); U = under(); P, m, A = cape(U, .020, .60, cols=128, front=3.115, side=1.24, reach=.268, r1=R1, r2=R2, wide=1.17, flare=.075, folds_=(11, .030), corner=.10, clean=True, bib=.205); nc = len(A)
+    R1, R2 = 12, 50; U = under(); P, m, A = cape(U, .020, .75, cols=128, front=3.115, side=1.24, reach=.268, r1=R1, r2=R2, wide=1.17, flare=.075, folds_=(11, .030), corner=.10, clean=True, bib=.205); nc = len(A)
+    # cut over arms held out, then let hang over arms that are down, as he wears it; every point keeps the bones it had, and all that lies on the cloth goes with the point under it
+    W0 = chained(P.reshape(-1, 3)); M = drape.arms_down(); sh = P.shape[:2]; X = drape.posed(P.reshape(-1, 3), W0, M).reshape(P.shape); up = np.arange(sh[0])[:, None]; bd = np.minimum(np.arange(nc), nc - 1 - np.arange(nc))[None]
+    hold = np.maximum(ss(5, 1, up + 0.0 * bd), ss(9, 3, bd + 0.0 * up) * ss(R1 + 1, R1 - 1, up)); q = np.interp(np.arange(nc), np.linspace(0, nc - 1, 17), .95 + .32 * np.random.RandomState(11).rand(17)); L_ = P.copy(); L_[..., 0] = np.cumsum(np.diff(P[..., 0], axis=1, prepend=P[:, :1, 0]) * lerp(1.0, q[None], ss(R1 - 2, R1 + 14, up + 0.0 * bd)), axis=1)      # wider in some places than in others, so that no two folds are alike
+    X = drape.settle(X, L_, m, hold, armed(M), fold=R1 + 3)
+    for _ in range(4):      # over the shoulders the wool is thick and lies smooth, and so its woven edge does
+        Q = X.copy(); Q[1:-1] = (X[:-2] + 2 * X[1:-1] + X[2:]) / 4; Q[:, 1:-1] = (Q[:, :-2] + 2 * Q[:, 1:-1] + Q[:, 2:]) / 4; e = X.copy(); e[R1 - 1, 1:-1] = (X[R1 - 1, :-2] + 2 * X[R1 - 1, 1:-1] + X[R1 - 1, 2:]) / 4; X[2:R1 - 1] = Q[2:R1 - 1]; X[R1 - 1] = np.where((np.abs(A) > 1.22)[:, None], e[R1 - 1], Q[R1 - 1]); P = np.where(m[..., None], drape.unposed(X.reshape(-1, 3), W0, M).reshape(P.shape), P)
+    P[R1:][~m[R1:]] = np.broadcast_to(P[R1 - 1][None], P[R1:].shape)[~m[R1:]]; near = KDTree(P.shape[0] * nc); [near.insert(v, i) for i, v in enumerate(P.reshape(-1, 3))]; near.balance(); np.save(os.path.join(CACHE, 'net_cloak.npy'), X)
+    def goes(p): i = np.array([near.find(v)[1] for v in p]); return {k: v[i] for k, v in W0.items()}
     N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12; J = np.nonzero(np.abs(A) < 1.26)[0]; jl, jr = J[0], J[-1]
     pin = (P[R1 - 4, 0] + P[R1 - 4, -1]) / 2; d = P - pin; r = np.linalg.norm(d, axis=2); an = np.arctan2(d[..., 0], d[..., 2]); pull = np.exp(-(r / .12) ** 2) * ss(.015, .05, r) * (P[..., 1] < .02); wv = np.sin(an * 9) * pull; P = P + N * (wv * .006)[..., None]
     k = slab(P, .009, CLOTH[0], m); q = k.p; t = KDTree(P.shape[0] * nc); [t.insert(v, n) for n, v in enumerate(P.reshape(-1, 3))]; t.balance(); at_ = np.array([t.find(v)[1] for v in q]); ro, co = at_ // nc, at_ % nc
@@ -101,7 +115,7 @@ def cloak():
     for a, b_, c, d_ in way: E.append(P[a, b_]); w = P[c, d_] - P[a, b_]; W.append(w / (np.linalg.norm(w) + 1e-9)); O.append(N[a, b_])
     E, W, O = np.array(E), np.array(W), np.array(O); K = np.array([.25, .5, .25])
     for _ in range(3): W[1:-1] = (W[:-2] + 2 * W[1:-1] + W[2:]) / 4; O[1:-1] = (O[:-2] + 2 * O[1:-1] + O[2:]) / 4
-    W /= np.linalg.norm(W, axis=1, keepdims=True); O /= np.linalg.norm(O, axis=1, keepdims=True); i_ = iter(O); T = [(band(E + W * .0125 + O * .0035, W * .030, lambda q: next(i_), weave('dia', ['#7a3a2c', '#d9cdb0', '#4a2a22'], .036)), goes)]
+    W /= np.linalg.norm(W, axis=1, keepdims=True); O /= np.linalg.norm(O, axis=1, keepdims=True); i_ = iter(O); T = [(band(E + W * .0125 + O * .0055, W * .030, lambda q: next(i_), weave('dia', ['#7a3a2c', '#d9cdb0', '#4a2a22'], .036)), goes)]
     # the pin: an open ring of bronze with a knob at each end, its needle through both edges
     BZ = '#c39a4c'; c = pin + V(0, -.017, 0); bd = ('Spine2', 'Spine1'); T.append((tube([c + V(math.cos(t) * .032, -.004 * math.cos(t) ** 2, math.sin(t) * .032) for t in np.linspace(-1.20, 4.34, 20)], [.0052, .0066, .0052], 8, 26, hx(BZ)), bd)); T += [(bead(c + V(math.cos(t) * .032, -.004, math.sin(t) * .032), .0110, BZ), bd) for t in (-1.20, 4.34)]
     T.append((tube([c + V(-.020, -.006, .058), c + V(.004, -.012, .002), c + V(.026, -.003, -.070)], [.0044, .0038, .0016], 6, 8, hx('#dcb767')), bd)); T.append((bead(c + V(-.021, -.006, .060), .0066, BZ), bd))
@@ -137,8 +151,8 @@ def robe():
     m = B[5] + V(.004, -.008, -.028)
     for dx, l, col in ((0, .16, '#c9a35a'), (.022, .20, '#d9cdb2'), (.044, .14, '#c9a35a')): a = m + V(dx, dx * .25, 0); q = tube([a, a + V(.002, -.004, -l * .5), a + V(.004, -.002, -l)], [.0030, .0030], 4, 3, hx('#4a3626')); T.append((q, hanging(1.06))); q = lock([a + V(.004, -.002, -l), a + V(.004, -.004, -l - .030), a + V(.004, -.002, -l - .058)], [.005, .010, .004], [.004, .006, .003], (0, -1, 0), 3, 0, 6); q.paint(hx(col)); T.append((q, hanging(1.06)))
     P = []; zs = np.arange(1.62, 1.20, -.002)       # the fur
-    for a in np.linspace(.10, 6.2832 - .10, 40): fr = ss(1.1, .1, min(a, 6.2832 - a)); d = V(math.sin(a), -math.cos(a), 0) * lerp(.100, .112, fr) * V(lerp(1.16, .55, fr), 1, 0); q = V(0, .014, 0) + d; v = f.at(np.stack([zs * 0 + q[0], zs * 0 + q[1], zs], 1)); j = np.nonzero(v < 0)[0]; P.append(V(q[0], q[1], zs[j[0]] if len(j) else 1.40) + V(0, 0, .010))
-    P = np.array(P); P[:, 2] = np.convolve(np.pad(P[:, 2], 2, 'edge'), [.1, .2, .4, .2, .1], 'valid'); col = tube(P, [.020, .032, .034, .034, .032, .020], 9, 40, FURS['grey'][0] * 1.1, cap=True); fu, _ = furred(col, 420, .046, .017, FURS['grey'], R, lambda P, N: np.stack([P[:, 0], P[:, 1] - .014, P[:, 2] * 0 - .05], 1)); T += [(col, None), (fu, None)]; T += beads(V(.050, -.135, 1.40), V(-.050, -.135, 1.40), .10, 13, ['#c98a2e', '#a83a2a', '#e6d9b4', '#c98a2e'], R, f)
+    for a in np.linspace(.10, 6.2832 - .10, 40): fr = ss(1.1, .1, min(a, 6.2832 - a)); bk = ss(1.2, 2.2, min(a, 6.2832 - a)); d = V(math.sin(a), -math.cos(a), 0) * lerp(lerp(.100, .086, bk), .112, fr) * V(lerp(1.16, .55, fr), 1, 0); q = V(0, .014, 0) + d; v = f.at(np.stack([zs * 0 + q[0], zs * 0 + q[1], zs], 1)); j = np.nonzero(v < 0)[0]; P.append(V(q[0], q[1], zs[j[0]] if len(j) else 1.40) + V(0, 0, .010))
+    P = np.array(P); P[:, 2] = np.convolve(np.pad(P[:, 2], 2, 'edge'), [.1, .2, .4, .2, .1], 'valid'); col = tube(P, [.020, .032, .030, .016, .013, .013, .016, .030, .032, .020], 9, 40, FURS['grey'][0] * 1.1, cap=True); fu, _ = furred(trim(col, lambda p: p[:, 1] < .035), 340, .046, .017, FURS['grey'], R, lambda P, N: np.stack([P[:, 0], P[:, 1] - .014, P[:, 2] * 0 - .05], 1)); T += [(col, None), (fu, None)]; T += beads(V(.050, -.135, 1.40), V(-.050, -.135, 1.40), .10, 13, ['#c98a2e', '#a83a2a', '#e6d9b4', '#c98a2e'], R, f)
     return {'': [(k, LW)], '_trim': T}
 def quilt(f, X, Y, Z, an):
     b = ss(.24, .20, np.abs(X)); a2 = np.arctan2(Y - .02, Z - 1.43); f.push(lambda X, Y, Z: .0058 * (np.abs(np.sin(an * 11)) ** .55 - .55) * b * ss(1.50, 1.44, Z) + .0050 * (np.abs(np.sin(a2 * 5)) ** .55 - .55) * (1 - b))

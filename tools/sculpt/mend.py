@@ -5,7 +5,7 @@ import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from moves import Figure, CT, NC
-KIND = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}; CODE = {np.dtype(v): k for k, v in CT.items()}
+KIND = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}; CODE = {np.dtype(v): k for k, v in CT.items()}
 def raw(g, i):
     """an accessor's own numbers, of their own kind"""
     a = g.j['accessors'][i]; v = g.j['bufferViews'][a['bufferView']]; t = np.dtype(CT[a['componentType']]); n = NC[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride') or t.itemsize * n
@@ -28,7 +28,15 @@ def put_back(g, name, A, joints=None):
     if joints:
         J = [g.names[k] for k in g.j['skins'][q['skin']]['joints']]; A = dict(A); A['JOINTS_0'] = np.array([J.index(n) for n in joints], A['JOINTS_0'].dtype)[A['JOINTS_0']]
     p = g.j['meshes'][q['mesh']]['primitives'][0]; p['attributes'] = {k: add(g, v, k.startswith('COLOR'), k == 'POSITION') for k, v in A.items() if k != 'indices'}; p['indices'] = add(g, A['indices'])
+def bones(dst, src, joints):
+    """bones of src's skin that dst lacks (what hangs: a cape's chains), put where they hang there, with how they rest; no movement knows them"""
+    for n in joints:
+        k = dst.j['skins'][0]['joints']
+        if n in [dst.names[i] for i in k]: continue
+        i = src.names.index(n); sk = src.j['skins'][0]; up = src.names[next(m for m, q in enumerate(src.j['nodes']) if i in q.get('children', []))]; at = next(m for m in k if dst.names[m] == up); q = {a: v for a, v in src.j['nodes'][i].items() if a != 'children'}; dst.j['nodes'].append(q); dst.names.append(n); m = len(dst.j['nodes']) - 1; dst.j['nodes'][at].setdefault('children', []).append(m); k.append(m)
+        b = dst.j['skins'][0]['inverseBindMatrices']; dst.j['skins'][0]['inverseBindMatrices'] = add(dst, np.concatenate([raw(dst, b), raw(src, sk['inverseBindMatrices'])[sk['joints'].index(i)][None]]).astype('<f4')); print('BONE', n, 'on', up)
 def graft(dst, src, names=None):
+    bones(dst, src, [src.names[i] for i in src.j['skins'][0]['joints']])
     for q in src.j['nodes']:
         n = q.get('name')
         if 'mesh' not in q or names and n not in names: continue

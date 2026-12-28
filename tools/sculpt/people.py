@@ -4,7 +4,8 @@ blender -b --factory-startup -P tools/sculpt/people.py -- rig            the bon
                                                        -- join <out.glb> [mesh ..]"""
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from people_kit import *
-import people_kit
+import people_kit, man
+man.HANGS = man.WOOL
 A_ = sys.argv[sys.argv.index('--') + 1:]
 SRC = 'C:/dev/SG/Art Director/work/rags/source/kit_fish_rags.blend'
 CLIPS = ['idle', 'idle_look', 'sit', 'interact', 'attack1', 'attack2', 'chop', 'overhead', 'block', 'hit', 'death', 'bow_draw', 'bow_shoot', 'pickup', 'dodge']; ONCE = [c for c in CLIPS if c not in ('idle', 'idle_look', 'block')] + ['leap']
