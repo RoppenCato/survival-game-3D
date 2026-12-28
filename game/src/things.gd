@@ -1,181 +1,749 @@
 class_name Things
-extends Node3D
-## Everything that stands on the land: trees, bushes, stones, the wreck, the steading. Each is one or two shapes (near and further off), a light one that throws its shadow, and for a tree one for far away.
+extends Node
+## Everything that stands on the eleven islands: trees, bushes, stones, the houses' parts and what is in them (tools/export/home.js took it out of the browser version).
+## A thing is known as [name, number]. Its numbers lie in one long row (raw, sixteen each); only what is near the eye has instances of its own, made a few each frame as he goes:
+## a near shape, a further one and one that throws the shadow. Trees and what is large are seen from far off as many in one (MultiMesh), a square of 192 m at a time.
+
+const SQ := 32.0            ## the squares things come and go in
+const BIG := 6              ## so many of them each way are one square of what is far off
+const REACH := [104.0, 138.0, 175.0, 138.0]   ## how near a square must be before its things are made: small, middling, trees, large
+const BUDGET := 700         ## microseconds a frame for making and taking away
 
 class Thing:
 	var name: String
+	var i: int               ## its number among those of its name
+	var g: int               ## its place in the long row
 	var at: Transform3D
 	var tint: Color
-	var rids: Array[RID] = []
 	var shown := true
+	var solid: Array = []    ## what stops a man there: [x, z, radius, top, bottom, name, number]
+	var rids: Array[RID] = []
 
-static var solids := []          ## [x, z, radius, top, bottom]
-static var _cells := {}
-static var walls := []
+class Kind:
+	var name: String
+	var first := 0           ## where the exported ones begin in the row, and how many they are; those set down in play come after (more)
+	var n := 0
+	var more := PackedInt32Array()
+	var mat := "thing"
+	var lods := 1
+	var tree := false
+	var cls := 1
+	var full := 34.0         ## the near shape is seen this far
+	var end := 130.0         ## the further one this far
+	var shade := true        ## throws a shadow while it is near
+	var cast := true         ## and further off
+	var far_name := ""       ## the shape it has among the many far off, and how much larger it is than that one
+	var far_k := 1.0
+	var leafy := false
+	var foot := 0.0          ## how high up it bends to the slope under it, for each size of it; foot_z 1: only drawn down; foot_w how much of it (foot_of)
+	var foot_z := 0.0
+	var foot_w := 1.0
+	var foot_k := true       ## the height counts with its size
+	var ready := false
+
+class Many:
+	var mm: MultiMesh
+	var rid: RID
+	var buf: PackedFloat32Array
+
+class Square:
+	var x: float
+	var z: float
+	var items := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var live := [0, 0, 0, 0]   ## 0: nothing of that sort is made, 1: some of it, 2: all
+
 static var it: Things
-static var grow: Array = []
-static var benches: Array = []
-static var tables: Array = []
-static var beds: Array = []
-static var chests: Array = []
-static var marks: Array = []
+static var raw := PackedFloat32Array()
+static var off := PackedByteArray()          ## 1: hidden, 2: something lies over it
+static var kind_of := PackedInt32Array()
+static var kinds := {}                       ## name: Kind
+static var _list: Array[Kind] = []
+static var _made := {}                       ## row number: Thing
+static var _solid_of := {}                   ## row number: solid
+
+static var grow := []                        ## what can be gathered, as home.json has it: id, l, k, x, y, z, q, alt, sp, r, hp
+static var benches := []
+static var tables := []
+static var beds := []
+static var chests := []
+static var marks := []
 static var fire: Variant = null
 
-## A thing by its name and number, as home.json knows it.
-static func thing(q: Array) -> Variant:
-	var l = it.all.get(q[0])
-	return l[int(q[1])] if l and int(q[1]) < l.size() else null
-
-
-var shapes := {}                 ## name: {mat, lods: [ArrayMesh], far}
-var all := {}                    ## name: [Thing]
 var mats := {}
+var shapes := {}                             ## name: {mat, n, box}: every shape there is
+var rids := {}                               ## row number: [RID]
+var _sq := {}
+var _live := {}                              ## the squares of which something is made
+var _todo := []                              ## [square, class, make or take away, how far it has got]
+var _seen := Vector3(1e9, 0, 0)
+var _many: Array[Many] = []                  ## what is seen from far off: many of one kind in one square
+var _changed := {}
+var _mm_i := PackedInt32Array()
+var _mm_j := PackedInt32Array()
+var _asked := []                             ## shapes on their way in from the disk
+var _scene: RID
+var made_ms := 0.0                           ## how long the last frame's making took, for the measurements
 
-func start(info: Dictionary) -> void:
+# ---------------------------------------------------------------- the start
+
+func start() -> void:
 	it = self
 	Brush.start()
-	var cut := {"thing": [["FADE", "GRAIN .25", "INK 1."], ""], "rock": [["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
-		"tree": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"], "fir": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"],
-		"plant": [["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"], "bush": [["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], "bushshadow": [["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"], "held": [["GRAIN .25", "INK 1."], ""], "shadow": [["SHADOWS", "SWAY .055"], "cull_disabled"], "far": [["MULTI", "INK 0."], "cull_disabled"], "farrock": [["MULTI", "GRAIN .12", "INK 0."], ""]}
-	for k in cut:
-		mats[k] = Data.shader("thing", cut[k][1], cut[k][0])
-	var b := Data.bytes("models.bin")
-	for n: String in info.models:
-		var s: Dictionary = info.models[n]
-		var o := {"mat": s.mat, "lods": []}
-		for l in s.lods:
-			o.lods.append(Data.shape(b, l) if l else null)
-		if s.has("far"):
-			o.far = Data.shape(b, s.far)
-		if s.mat == "fir" and not s.has("far"): o.mat = "bush"
-		if o.mat == "bush" or o.mat == "plant": o.lods[0] = Brush.whole(o.lods[0])
-		shapes[n] = o
-	for n: String in info.places:
-		all[n] = []
-		for r: Array in info.places[n]:
-			all[n].append(_place(n, r))
-	_far(info.far_places)
-	for h in info.houses:
-		if int(h.nv) == 0: continue
-		var mi := MeshInstance3D.new()
-		mi.mesh = Data.shape(b, h)
-		mi.material_override = mats.thing
-		add_child(mi)
-	for q in info.solids:
-		solid(q)
-	walls = info.walls
+	_scene = get_viewport().find_world_3d().scenario
+	var h := Data.home()
+	_clean()
+	_materials()
+	shapes = Data.shapes()
+	raw = Data.squeezed("home/things.bin").to_float32_array()
+	_kinds(h.things)
+	for q in ["grow", "benches", "tables", "beds", "chests", "marks"]: set(q, h[q])
+	fire = h.fire
+	for d in benches + tables + beds + chests:
+		if not d.has("a"): d.a = 0.0
+	for g in grow.size(): _grow_in(grow[g])
+	for s: Array in h.solids: solid(s)
+	for s: Array in h.solids:
+		if s.size() > 6: _solid_of[index(s[5], int(s[6]))] = s
+	for w: Array in h.walls: add_wall(w)
+	for s: Dictionary in h.slabs: add_slab(s)
+	_squares()
+	_far()
+
+static func _clean() -> void:
+	for d in [kinds, _list, _made, _solid_of, _cells, _near, solids, _wall_cells, _walls_near, walls, _slabs, _grow, movers]: d.clear()
+
+func _materials() -> void:
+	var leaf := ["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"]
+	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
+		["tree", leaf, "cull_disabled"], ["fir", leaf, "cull_disabled"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
+		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
+		["held", ["GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
+		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
+		mats[q[0]] = Data.shader("thing", q[2], q[1])
+
+static func _is(n: String, starts: Array) -> bool:
+	for s: String in starts:
+		if n.begins_with(s): return true
+	return false
+
+## What sort of thing it is: how far each of its shapes is seen, whether it throws a shadow.
+static func _sort(n: String) -> Kind:
+	var k := Kind.new()
+	k.name = n
+	var s: Dictionary = Data.shapes().get(n, {})
+	k.mat = s.get("mat", "thing")
+	if _is(n, ["elmTable", "elmBench", "elmBow"]): k.mat = "thing"
+	k.lods = int(s.get("n", 1))
+	k.tree = s.has("far")
+	var second := n.unicode_at(1) if n.length() > 1 else 0
+	var part := second >= 65 and second <= 90           # bWall_1, hBoard_2, iFurs_3: of a house, or within one
+	if k.mat == "fir" and not k.tree: k.mat = "bush"
+	var leafy := k.mat == "plant" or k.mat == "bush"
+	k.leafy = leafy
+	if k.tree:
+		k.full = 28.0 if _is(n, ["oak", "elm"]) else 32.0 if n.begins_with("birch") else 40.0
+		k.end = 165.0
+		k.cls = 2
+		k.far_name = n.get_slice("_", 0) + "_1"
+	elif _is(n, ["rockFormation", "boulder", "cliff", "varde", "cairn", "caveMouth"]):
+		k.end = 420.0
+		k.cls = 3
+		k.full = 24.0 if n.begins_with("cliff") else 34.0
+	elif part and n[0] != "i":
+		k.full = 24.0
+		k.end = 260.0 if _is(n, ["bFence", "bFloor", "bPier"]) else 620.0
+		k.cls = 3
+	elif leafy:
+		k.full = 22.0
+		k.end = 95.0
+		k.cls = 0
+	elif _is(n, ["branch", "looseStone", "flint", "mushrooms"]) or part:
+		k.end = 70.0
+		k.cls = 0
+	elif n == "wreckedBoat" or n == "well" or _is(n, ["haystack", "beachedBoat", "altar", "claim"]):
+		k.end = 260.0
+		k.cls = 3
+	if k.cls == 3: k.far_name = n
+	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
+	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
+	k.cast = k.tree or k.mat == "rock" or k.mat == "thing"
+	_foot_of(k)
+	return k
+
+## How a thing's foot follows the slope it stands on (shaders/thing.gdshaderinc).
+static func _foot_of(k: Kind) -> void:
+	var n := k.name
+	if k.tree: k.foot = 1.5 if _is(n, ["oak", "elm"]) else 1.1
+	elif n.begins_with("stump"): k.foot = 1.5 if n == "stump_oak" else 1.1
+	elif k.leafy:            # a low plant leans whole with the ground, nothing in it is pressed together; a fern's fronds hang in the air anyway
+		k.foot = 9.0
+		k.foot_k = false
+		k.foot_w = 0.5 if n.begins_with("fern") else 1.0
+	elif k.mat == "rock" and not _is(n, ["cliff", "caveMouth"]):
+		k.foot = maxf(0.3, float(box(n)[1][2]) * 0.75)
+		k.foot_z = 1.0
+
+func _kinds(at: Dictionary) -> void:
+	var n := raw.size() / 16
+	off.resize(n)
+	off.fill(0)
+	kind_of.resize(n)
+	for name_: String in at:
+		var k := _kind(name_)
+		k.first = int(at[name_][0])
+		k.n = int(at[name_][1])
+		var ix := _list.find(k)
+		for g in range(k.first, k.first + k.n):
+			kind_of[g] = ix
+			if raw[g * 16 + 15] > 0.5: off[g] = 1
+
+static func _kind(n: String) -> Kind:
+	if not kinds.has(n):
+		var k := _sort(n)
+		kinds[n] = k
+		_list.append(k)
+	return kinds[n]
+
+func _squares() -> void:
+	for k in _list:
+		var c := k.cls
+		for g in range(k.first, k.first + k.n):
+			_square(raw[g * 16 + 9], raw[g * 16 + 11]).items[c].append(g)
+
+func _square(x: float, z: float) -> Square:
+	var i := floori(x / SQ)
+	var j := floori(z / SQ)
+	var key := i * 4096 + j
+	var q: Square = _sq.get(key)
+	if q == null:
+		q = Square.new()
+		q.x = (i + 0.5) * SQ
+		q.z = (j + 0.5) * SQ
+		_sq[key] = q
+	return q
+
+# ---------------------------------------------------------------- one thing
+
+static func index(n: String, i: int) -> int:
+	var k: Kind = kinds.get(n)
+	if k == null or i < 0 or i >= k.n + k.more.size(): return -1
+	return k.first + i if i < k.n else k.more[i - k.n]
+
+static func xf(g: int) -> Transform3D:
+	var a := g * 16
+	return Transform3D(Vector3(raw[a], raw[a + 1], raw[a + 2]), Vector3(raw[a + 3], raw[a + 4], raw[a + 5]), Vector3(raw[a + 6], raw[a + 7], raw[a + 8]), Vector3(raw[a + 9], raw[a + 10], raw[a + 11]))
+
+static func _g(q: Variant) -> int:
+	if q is Thing: return q.g
+	if q is Array and q.size() > 1: return index(q[0], int(q[1]))
+	return -1
+
+## The thing itself: thing(["pine_2", 14]) or thing("pine_2", 14); null if there is none.
+static func thing(q: Variant, i := -1) -> Thing:
+	if q is Thing: return q
+	var g := index(q, i) if q is String else _g(q)
+	if g < 0: return null
+	if not _made.has(g):
+		var t := Thing.new()
+		var k: Kind = _list[kind_of[g]]
+		t.name = k.name
+		t.i = g - k.first if g >= k.first and g < k.first + k.n else k.n + k.more.find(g)
+		t.g = g
+		t.at = xf(g)
+		t.tint = Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
+		t.shown = off[g] == 0
+		t.solid = _solid_of.get(g, [])
+		_made[g] = t
+	return _made[g]
+
+## Seen or not; what stops a man there stays as it is (hide sees to both).
+func show_thing(q: Variant, on: bool) -> void:
+	var g := _g(q)
+	if g >= 0: _flag(g, 1, not on)
+
+func _flag(g: int, bit: int, on: bool) -> void:
+	var was := off[g]
+	off[g] = was | bit if on else was & ~bit
+	if (was == 0) == (off[g] == 0): return
+	if _made.has(g): _made[g].shown = off[g] == 0
+	if rids.has(g):
+		for r: RID in rids[g]: RenderingServer.instance_set_visible(r, off[g] == 0)
+	else: _far_show(g, off[g] == 0)
+
+## Taken away or put back, with what stops a man there.
+static func hide(q: Variant, gone := true) -> void:
+	var g := _g(q)
+	if g < 0: return
+	it._flag(g, 1, gone)
+	var s = _solid_of.get(g)
+	if s != null:
+		if gone: drop_solid(s)
+		elif not is_solid(s): solid(s)
+
+## Moved (a tree that shakes, a bush picked bare and smaller); Thing.at still says where it belongs. keep: it belongs there from now on.
+func move_thing(q: Variant, to: Transform3D, keep := false) -> void:
+	var g := _g(q)
+	if g < 0: return
+	if keep or to == xf(g): _moved.erase(g)
+	else: _moved[g] = to
+	if rids.has(g):
+		for r: RID in rids[g]: RenderingServer.instance_set_transform(r, to)
+	if keep:
+		var a := g * 16
+		for i in 3:
+			raw[a + i] = to.basis.x[i]
+			raw[a + 3 + i] = to.basis.y[i]
+			raw[a + 6 + i] = to.basis.z[i]
+			raw[a + 9 + i] = to.origin[i]
+		if _made.has(g): _made[g].at = to
+
+## A new thing set down in play. o: s, sx, sy, sz (size), rx, ry, rz (turned), y (else on the ground), sink, r and top (what stops a man), c (its tint), off.
+static func put(n: String, x: float, z: float, o := {}) -> Thing:
+	var k := _kind(n)
+	var s: float = o.get("s", 1.0)
+	var y: float = (o.y if o.has("y") else Land.height(x, z)) - o.get("sink", 0.0)
+	if not o.has("y") and _is(n, ["rock_", "boulder_", "rockFormation_"]):   # on a slope a stone is sunk until its lower edge is in the ground too
+		var up := Land.normal(x, z).y
+		if up < 0.94: y -= 0.2 * s * minf(1.5, sqrt(1.0 - up * up) / maxf(0.2, up))
+	var b := Basis.from_euler(Vector3(o.get("rx", 0.0), o.get("ry", 0.0), o.get("rz", 0.0)), EULER_ORDER_YXZ) * Basis.from_scale(Vector3(s * o.get("sx", 1.0), s * o.get("sy", 1.0), s * o.get("sz", 1.0)))
+	var c: Variant = o.get("c", [1, 1, 1])
+	var g := raw.size() / 16
+	raw.append_array(PackedFloat32Array([b.x.x, b.x.y, b.x.z, b.y.x, b.y.y, b.y.z, b.z.x, b.z.y, b.z.z, x, y, z, c[0], c[1], c[2], 0.0]))
+	off.append(1 if o.get("off", false) else 0)
+	kind_of.append(_list.find(k))
+	k.more.append(g)
+	if o.get("r", 0.0) > 0.0:
+		var q := [x, z, o.r, y + o.get("top", 9.0), -99.0, n, k.n + k.more.size() - 1]
+		_solid_of[g] = q
+		if off[g] == 0: solid(q)
+	var sq := it._square(x, z)
+	sq.items[k.cls].append(g)
+	if sq.live[k.cls]:
+		it._load(k)
+		it._make(g)
+	return thing(n, k.n + k.more.size() - 1)
+
+static func has(n: String) -> bool:
+	return Data.shapes().has(n)
+
+## [[x0, -z1, y0], [x1, -z0, y1]]: wide, deep, high, as the browser version had it.
+static func box(n: String) -> Array:
+	return Data.shapes()[n].get("box", [[0, 0, 0], [0, 0, 0]])
+
+# ---------------------------------------------------------------- what is near the eye is made
+
+## at_once: he has been set down somewhere; else a little each frame.
+func tick(eye: Vector3, at_once := false) -> void:
+	var t0 := Time.get_ticks_usec()
+	var gone := Vector2(eye.x - _seen.x, eye.z - _seen.z).length()
+	if gone > 60.0: at_once = true
+	if gone > 5.0:
+		_seen = eye
+		_look(eye.x, eye.z)
+		_walls_here(eye.x, eye.z)
+	_take_in()
+	while _todo.size() and (at_once or Time.get_ticks_usec() - t0 < BUDGET):
+		if not _work(_todo[-1], t0, at_once): break
+	for m: Many in _changed: RenderingServer.multimesh_set_buffer(m.mm.get_rid(), m.buf)
+	_changed.clear()
+	made_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+## Which squares are to be made and which taken away, the nearest last in the row (it is worked from the end).
+func _look(x: float, z: float) -> void:
+	_todo.clear()
+	var L := []
+	var i := floori(x / SQ)
+	var j := floori(z / SQ)
+	var some := {}   # those round him, and those that are made
+	for a in range(i - 6, i + 7):
+		for b in range(j - 6, j + 7):
+			var q: Square = _sq.get(a * 4096 + b)
+			if q: some[q] = true
+	some.merge(_live)
+	for q: Square in some:
+		var dx := maxf(0.0, absf(q.x - x) - SQ / 2)
+		var dz := maxf(0.0, absf(q.z - z) - SQ / 2)
+		var d := sqrt(dx * dx + dz * dz)
+		for c in 4:
+			if q.live[c] < 2 and d < REACH[c] and q.items[c].size(): L.append([d, [q, c, true, 0]])
+			elif q.live[c] and d > REACH[c] + 14.0: L.append([1000.0 + d, [q, c, false, 0]])
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	for e in L: _todo.append(e[1])
+
+func _work(w: Array, t0: int, at_once: bool) -> bool:
+	var q: Square = w[0]
+	var L: PackedInt32Array = q.items[w[1]]
+	q.live[w[1]] = 1
+	_live[q] = true
+	while w[3] < L.size():
+		var g := L[w[3]]
+		if w[2]:
+			var k: Kind = _list[kind_of[g]]
+			if not k.ready and not _load(k, at_once): return false   # its shape is still on its way
+			if not rids.has(g): _make(g)
+		else: _unmake(g)
+		w[3] += 1
+		if not at_once and w[3] % 8 == 0 and Time.get_ticks_usec() - t0 > BUDGET: return false
+	q.live[w[1]] = 2 if w[2] else 0
+	if q.live == [0, 0, 0, 0]: _live.erase(q)
+	_todo.pop_back()
+	return true
+
+func _make(g: int) -> void:
+	var k: Kind = _list[kind_of[g]]
+	var S := RenderingServer
+	var L: Array[RID] = _brushed.get(g, [] as Array[RID])
+	var at: Transform3D = _moved.get(g, xf(g))
+	_foot = Vector4.ZERO
+	if k.foot > 0.0: _foot = Vector4(k.foot * (at.basis.y.length() if k.foot_k else 1.0), Land.height(at.origin.x, at.origin.z), k.foot_z, k.foot_w)
+	var tint := Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
+	var on := S.SHADOW_CASTING_SETTING_ON if k.cast else S.SHADOW_CASTING_SETTING_OFF
+	var m: Material = mats[k.mat]
+	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, 0.0, k.end, on, at, tint)
+	else:
+		_add(L, Data.mesh(k.name, 0), m, 0.0, k.full, S.SHADOW_CASTING_SETTING_OFF, at, tint)
+		_add(L, Data.mesh(k.name, 1), m, k.full, k.end, on, at, tint)
+		if k.shade: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.shadow, 0.0, k.full, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
+	if k.tree: _add(L, Data.mesh(k.far_name, "far"), m, k.end, 1500.0, S.SHADOW_CASTING_SETTING_OFF, at.scaled_local(Vector3.ONE * k.far_k), tint)
+	rids[g] = L
+	if k.leafy and not _brushed.has(g):   # known to Brush once and for all: it holds this same list, which empties and fills again
+		_brushed[g] = L
+		_leaf.at = at
+		_leaf.rids = L
+		Brush.add(_leaf, Data.mesh(k.name, 0).get_aabb())
+	if off[g] != 0:
+		for r in L: S.instance_set_visible(r, false)
+	_far_show(g, false)
+
+var _foot := Vector4.ZERO
+var _moved := {}                             ## row number: where it is drawn just now, if not where it belongs
+var _brushed := {}
+var _leaf := Thing.new()
+
+func _unmake(g: int) -> void:
+	if not rids.has(g): return
+	for r: RID in rids[g]: RenderingServer.free_rid(r)
+	rids[g].clear()
+	rids.erase(g)
+	if off[g] == 0: _far_show(g, true)
+
+func _add(L: Array[RID], m: ArrayMesh, mat: Material, a: float, b: float, cast: int, at: Transform3D, tint: Color) -> void:
+	if m == null: return
+	var S := RenderingServer
+	var i := S.instance_create2(m.get_rid(), _scene)
+	S.instance_set_transform(i, at)
+	S.instance_geometry_set_material_override(i, mat.get_rid())
+	S.instance_geometry_set_cast_shadows_setting(i, cast)
+	S.instance_geometry_set_visibility_range(i, a, b, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
+	if cast != S.SHADOW_CASTING_SETTING_SHADOWS_ONLY and tint != Color(1, 1, 1):
+		S.instance_geometry_set_shader_parameter(i, "tint", Vector4(tint.r, tint.g, tint.b, 1.0))
+	if _foot.x > 0.0: S.instance_geometry_set_shader_parameter(i, "foot", _foot)
+	S.instance_set_extra_visibility_margin(i, 1.0)
+	L.append(i)
+
+## One of the many in one: where it stands, or far under the ground. The whole row is sent anew once a frame; to change one place in it would make the card wait.
+func _far_show(g: int, on: bool) -> void:
+	if g >= _mm_i.size() or _mm_i[g] < 0: return
+	var m: Many = _many[_mm_i[g]]
+	m.buf[_mm_j[g] * 16 + 7] = raw[g * 16 + 10] if on else -9000.0
+	_changed[m] = true
+
+# ---------------------------------------------------------------- the shapes come in from the disk by themselves
+
+## Every shape asked for, those of the kinds that stand nearest the place he starts at first.
+func ask(x: float, z: float) -> void:
+	var L := {}
+	for key: int in _sq:
+		var q: Square = _sq[key]
+		var d := Vector2(q.x - x, q.z - z).length()
+		for c in 4:
+			for g: int in q.items[c]:
+				var k: Kind = _list[kind_of[g]]
+				if d < L.get(k, 1e9): L[k] = d
+	var ks := L.keys()
+	ks.sort_custom(func(a, b): return L[a] < L[b])
+	for k: Kind in ks:
+		for l in _files(k):
+			var f := "res://shapes/%s.%s.res" % [l[0], l[1]]
+			if Data._shapes.has("%s.%s" % l) or not ResourceLoader.exists(f): continue
+			ResourceLoader.load_threaded_request(f)
+			_asked.append(["%s.%s" % l, f])
+	_asked.reverse()
+
+static func _files(k: Kind) -> Array:
+	var L := [[k.name, 0]]
+	if k.lods > 1: L.append([k.name, 1])
+	if k.tree: L.append([k.far_name, "far"])
+	return L
+
+func _take_in() -> void:
+	var t0 := Time.get_ticks_usec()
+	while _asked.size() and Time.get_ticks_usec() - t0 < 600:
+		var a: Array = _asked[-1]
+		var st := ResourceLoader.load_threaded_get_status(a[1])
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		_asked.pop_back()
+		if not Data._shapes.has(a[0]): Data._shapes[a[0]] = ResourceLoader.load_threaded_get(a[1])
+
+## The kind's shapes are here; now: they are waited for.
+func _load(k: Kind, now := true) -> bool:
+	for l in _files(k):
+		if Data._shapes.has("%s.%s" % l): continue
+		if not now: return false
+		Data.mesh(l[0], l[1])
+	k.ready = true
+	return true
+
+# ---------------------------------------------------------------- far off
+
+## Trees and large things of every square, many in one; where the things themselves are made they lie out of sight.
+func _far() -> void:
+	_mm_i.resize(raw.size() / 16)
+	_mm_i.fill(-1)
+	_mm_j.resize(raw.size() / 16)
+	var S := RenderingServer
+	var groups := {}
+	for k in _list:
+		if k.far_name == "": continue
+		if k.tree and k.name != k.far_name:
+			k.far_k = float(box(k.name)[1][2]) / float(box(k.far_name)[1][2])
+		for g in range(k.first, k.first + k.n):
+			var i := floori(raw[g * 16 + 9] / SQ / BIG)
+			var j := floori(raw[g * 16 + 11] / SQ / BIG)
+			var key := [k.far_name, i, j]
+			if not groups.has(key): groups[key] = PackedInt32Array()
+			groups[key].append(g)
+	for key: Array in groups:
+		var L: PackedInt32Array = groups[key]
+		var k: Kind = kinds.get(key[0], _list[kind_of[L[0]]])
+		var buf := PackedFloat32Array()
+		buf.resize(L.size() * 16)
+		var low := Vector3.ONE * 1e9
+		var top := Vector3.ONE * -1e9
+		for j in L.size():
+			var g := L[j]
+			var a := g * 16
+			var b := j * 16
+			var kb := _list[kind_of[g]].far_k
+			for r in 3:
+				buf[b + r * 4] = raw[a + r] * kb
+				buf[b + r * 4 + 1] = raw[a + 3 + r] * kb
+				buf[b + r * 4 + 2] = raw[a + 6 + r] * kb
+				buf[b + r * 4 + 3] = raw[a + 9 + r]
+				buf[b + 12 + r] = raw[a + 12 + r]
+			if off[g] != 0: buf[b + 7] = -9000.0
+			buf[b + 15] = 1.0
+			var p := Vector3(raw[a + 9], raw[a + 10], raw[a + 11])
+			low = low.min(p)
+			top = top.max(p)
+			_mm_i[g] = _many.size()
+			_mm_j[g] = j
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = Data.mesh(key[0], "far" if k.tree else mini(1, k.lods - 1))
+		mm.instance_count = L.size()
+		mm.buffer = buf
+		mm.custom_aabb = AABB(low - Vector3(6, 3, 6), top - low + Vector3(12, 20, 12))
+		var i := S.instance_create2(mm.get_rid(), _scene)
+		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" else "farthing"].get_rid())
+		S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
+		S.instance_geometry_set_visibility_range(i, 0.0, (1500.0 if k.tree else k.end) + (top - low).length() / 2, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
+		var one_ := Many.new()
+		one_.mm = mm
+		one_.rid = i
+		one_.buf = buf
+		_many.append(one_)
+
+func show_far(on: bool) -> void:
+	for m in _many: RenderingServer.instance_set_visible(m.rid, on)
+
+## Under the ground nothing of the world above is drawn.
+func show_all(on: bool) -> void:
+	show_far(on)
+	for g: int in rids:
+		for r: RID in rids[g]: RenderingServer.instance_set_visible(r, on and off[g] == 0)
+
+# ---------------------------------------------------------------- what stops a man
+
+static var solids := []          ## [x, z, radius, top, bottom, name, number]: every round thing on every island
+static var movers := []          ## the same for what goes about: folk, beasts, a boat. Whoever moves one changes its numbers; it is found wherever it is
+static var walls := []           ## those within some forty metres of the eye, as [ax, az, bx, bz, thick, top, bottom, fence]
+static var _cells := {}
+static var _near := {}
+static var _wall_cells := {}
+static var _walls_near := {}
+static var _slabs := {}
+
+static func _key(x: float, z: float) -> int:
+	return floori(x / 4.0) * 65536 + floori(z / 4.0)
 
 static func solid(q: Array) -> void:
 	solids.append(q)
-	var k := Vector2i(floori(q[0] / 4.0), floori(q[1] / 4.0))
+	var k := _key(q[0], q[1])
 	if not _cells.has(k): _cells[k] = []
 	_cells[k].append(q)
+	_stale(_near, k)
 
-## What stands within a few metres of a place.
+static func drop_solid(q: Array) -> void:
+	var k := _key(q[0], q[1])
+	var L: Array = _cells.get(k, [])
+	for i in L.size():
+		if is_same(L[i], q):
+			L.remove_at(i)
+			break
+	_stale(_near, k)
+
+static func is_solid(q: Array) -> bool:
+	for s in _cells.get(_key(q[0], q[1]), []):
+		if is_same(s, q): return true
+	return false
+
+static func _stale(cache: Dictionary, k: int) -> void:
+	for a in range(-1, 2):
+		for b in range(-1, 2): cache.erase(k + a * 65536 + b)
+
+## What stands within a few metres of a place. (Read it only: the same list is handed out again.)
 static func near(x: float, z: float) -> Array:
-	var o := []
-	var i := floori(x / 4.0)
-	var j := floori(z / 4.0)
-	for a in range(i - 1, i + 2):
-		for b in range(j - 1, j + 2):
-			var c = _cells.get(Vector2i(a, b))
-			if c: o.append_array(c)
-	return o
+	var k := _key(x, z)
+	var L = _near.get(k)
+	if L == null:
+		L = []
+		for a in range(-1, 2):
+			for b in range(-1, 2):
+				var c = _cells.get(k + a * 65536 + b)
+				if c: L.append_array(c)
+		_near[k] = L
+	var M: Array = L
+	for q: Array in movers:
+		if absf(q[0] - x) < 5.0 and absf(q[1] - z) < 5.0:
+			if is_same(M, L): M = L.duplicate()
+			M.append(q)
+	return M
 
-static func xf(r: Array) -> Transform3D:
-	return Transform3D(Vector3(r[0], r[1], r[2]), Vector3(r[3], r[4], r[5]), Vector3(r[6], r[7], r[8]), Vector3(r[9], r[10], r[11]))
+static func _wall_keys(w: Array) -> Dictionary:
+	var L := {}
+	var n := maxi(1, ceili(Vector2(w[2] - w[0], w[3] - w[1]).length() / 1.5))
+	for i in n + 1: L[_key(lerpf(w[0], w[2], float(i) / n), lerpf(w[1], w[3], float(i) / n))] = true
+	return L
 
-func _place(n: String, r: Array) -> Thing:
-	var t := Thing.new()
-	t.name = n
-	t.at = xf(r)
-	t.tint = Color(r[12], r[13], r[14])
-	t.shown = r[15] < 0.5
-	var s: Dictionary = shapes[n]
-	var tree: bool = s.has("far")
-	var leafy: bool = s.mat == "plant" or s.mat == "bush"
-	var full := (28.0 if n.begins_with("oak") else 32.0 if n.begins_with("birch") else 40.0) if tree else 22.0 if leafy else 34.0
-	var end := 165.0 if tree else 95.0 if leafy else 420.0 if s.mat == "rock" and n.begins_with("rockFormation") or n.begins_with("boulder") else 130.0
-	if n.begins_with("cliff"): full = 24.0
-	if n == "wreckedBoat" or n == "well" or n.begins_with("haystack"): end = 260.0
-	var small: bool = s.mat == "plant" or n.begins_with("looseStone") or n == "branch"
-	_foot = foot_of(n, s, t.at)
-	_add(t, s.lods[0], mats[s.mat], 0.0, full, RenderingServer.SHADOW_CASTING_SETTING_OFF)
-	_add(t, s.lods[1], mats[s.mat], full, end, RenderingServer.SHADOW_CASTING_SETTING_ON if tree or s.mat == "rock" or s.mat == "thing" else RenderingServer.SHADOW_CASTING_SETTING_OFF)
-	if not small or full > 30.0 or n.begins_with("fern"):
-		_add(t, s.lods[1], mats.shadow if not leafy else mats.bushshadow, 0.0, full, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-	if tree:
-		_add(t, s.far, mats[s.mat], end, 1500.0, RenderingServer.SHADOW_CASTING_SETTING_OFF)
-	_foot = Vector4.ZERO
-	if leafy: Brush.add(t, s.lods[0].get_aabb())
-	if not t.shown:
-		show_thing(t, false)
-	return t
+static func add_wall(w: Array) -> void:
+	for k: int in _wall_keys(w):
+		if not _wall_cells.has(k): _wall_cells[k] = []
+		_wall_cells[k].append(w)
+		_stale(_walls_near, k)
+	if it and Vector2(w[0] - it._seen.x, w[1] - it._seen.z).length() < 40.0: walls.append(w)
 
-var _foot := Vector4.ZERO
+static func drop_wall(w: Array) -> void:
+	for k: int in _wall_keys(w):
+		var L: Array = _wall_cells.get(k, [])
+		for i in L.size():
+			if is_same(L[i], w):
+				L.remove_at(i)
+				break
+		_stale(_walls_near, k)
+	for i in walls.size():
+		if is_same(walls[i], w):
+			walls.remove_at(i)
+			break
 
-## How a thing's foot follows the slope it stands on (shaders/thing.gdshaderinc): how high up it bends, the ground's height there, and whether it is only drawn down.
-static func foot_of(n: String, s: Dictionary, at: Transform3D) -> Vector4:
-	var k := at.basis.get_scale().y
-	var y := Land.height(at.origin.x, at.origin.z)
-	if s.has("far"): return Vector4((1.5 if n.begins_with("oak") or n.begins_with("elm") else 1.1) * k, y, 0, 1)
-	if n.begins_with("stump"): return Vector4((1.5 if n == "stump_oak" else 1.1) * k, y, 0, 1)
-	if n.begins_with("fern"): return Vector4(9.0, y, 0, 0.5)   # its fronds hang in the air anyway
-	if s.mat == "plant" or s.mat == "bush": return Vector4(9.0, y, 0, 1)   # a low plant leans whole with the ground, nothing in it is pressed together
-	if s.mat == "rock" and not n.begins_with("cliff"): return Vector4(maxf(0.3, s.lods[1].get_aabb().end.y * 0.75) * k, y, 1, 1)
-	return Vector4.ZERO
+## The walls and fences within a few metres of a place. (Read it only.)
+static func walls_near(x: float, z: float) -> Array:
+	var k := _key(x, z)
+	var L = _walls_near.get(k)
+	if L == null:
+		var got := {}
+		for a in range(-1, 2):
+			for b in range(-1, 2):
+				for w in _wall_cells.get(k + a * 65536 + b, []): got[w] = true
+		L = got.keys()
+		_walls_near[k] = L
+	return L
 
-func _add(t: Thing, m: ArrayMesh, mat: Material, a: float, b: float, cast: int) -> void:
-	var i := RenderingServer.instance_create2(m.get_rid(), get_world_3d().scenario)
-	RenderingServer.instance_set_transform(i, t.at)
-	RenderingServer.instance_geometry_set_material_override(i, mat.get_rid())
-	RenderingServer.instance_geometry_set_cast_shadows_setting(i, cast)
-	RenderingServer.instance_geometry_set_visibility_range(i, a, b, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-	if cast != RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY and t.tint != Color(1, 1, 1):
-		RenderingServer.instance_geometry_set_shader_parameter(i, "tint", Vector4(t.tint.r, t.tint.g, t.tint.b, 1.0))
-	if _foot.x > 0.0:
-		RenderingServer.instance_geometry_set_shader_parameter(i, "foot", _foot)
-	RenderingServer.instance_set_extra_visibility_margin(i, 1.0)
-	t.rids.append(i)
+static func _walls_here(x: float, z: float) -> void:
+	var got := {}
+	var k := _key(x, z)
+	for a in range(-10, 11):
+		for b in range(-10, 11):
+			for w in _wall_cells.get(k + a * 65536 + b, []): got[w] = true
+	walls = got.keys()
 
-func show_thing(t: Thing, on: bool) -> void:
-	t.shown = on
-	for r in t.rids: RenderingServer.instance_set_visible(r, on)
+## A floor to stand on: {x0, x1, z0, z1, y}; jetties, lofts, rungs, benches.
+static func add_slab(s: Dictionary) -> void:
+	for i in range(floori(s.x0 / 4.0), floori(s.x1 / 4.0) + 1):
+		for j in range(floori(s.z0 / 4.0), floori(s.z1 / 4.0) + 1):
+			var k := i * 65536 + j
+			if not _slabs.has(k): _slabs[k] = []
+			_slabs[k].append(s)
 
-func move_thing(t: Thing, at: Transform3D) -> void:
-	for r in t.rids: RenderingServer.instance_set_transform(r, at)
+## How high the highest floor stands that a man at height y can step on there, a house's own floor with it; -INF where there is none.
+static func slab_at(x: float, z: float, y: float) -> float:
+	var m := -INF
+	for s: Dictionary in _slabs.get(_key(x, z), []):
+		if x > s.x0 and x < s.x1 and z > s.z0 and z < s.z1 and s.y <= y + 0.5 and s.y > m: m = s.y
+	var up := Houses.lift(x, z)
+	return maxf(m, Land.height(x, z) + up) if up > 0.0 else m
 
-## The other islands' trees and great rocks: many in one, a square of 200 m at a time.
-func _far(places: Dictionary) -> void:
-	for n: String in places:
-		var s: Dictionary = shapes[n]
-		var mesh: ArrayMesh = s.far if s.has("far") else s.lods[1]
-		var cells := {}
-		for r: Array in places[n]:
-			var k := Vector2i(floori(r[9] / 200.0), floori(r[11] / 200.0))
-			if not cells.has(k): cells[k] = []
-			cells[k].append(r)
-		for k in cells:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_custom_data = true
-			mm.mesh = mesh
-			mm.instance_count = cells[k].size()
-			for i in cells[k].size():
-				var r: Array = cells[k][i]
-				mm.set_instance_transform(i, xf(r))
-				mm.set_instance_custom_data(i, Color(r[12], r[13], r[14], 1.0))
-			var mi := MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.material_override = mats.far if s.has("far") else mats.farrock
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mi)
+# ---------------------------------------------------------------- what can be gathered
+
+static var _grow := {}
+
+static func _grow_in(d: Dictionary) -> void:
+	var k := floori(d.x / 8.0) * 65536 + floori(d.z / 8.0)
+	if not _grow.has(k): _grow[k] = []
+	_grow[k].append(d)
+
+## A new thing to gather, set down in play.
+static func add_grow(d: Dictionary) -> Dictionary:
+	grow.append(d)
+	_grow_in(d)
+	return d
+
+static func grow_near(x: float, z: float, r: float) -> Array:
+	var L := []
+	for i in range(floori((x - r) / 8.0), floori((x + r) / 8.0) + 1):
+		for j in range(floori((z - r) / 8.0), floori((z + r) / 8.0) + 1):
+			for d: Dictionary in _grow.get(i * 65536 + j, []):
+				if Vector2(d.x - x, d.z - z).length() < r: L.append(d)
+	return L
+
+# ---------------------------------------------------------------- plants give way where he builds
+
+const SMALL := ["bush", "berryBush", "juniper", "fern", "tallGrass", "wildHerbs", "heather", "flower_", "reeds"]
+static var _under := []
+
+## Small plants are gone while a floor or a footing lies over them, and back when it is taken up. pieces: what he has built, each with k, x, y, z and a.
+static func cover(pieces: Array) -> void:
+	for g: int in _under: it._flag(g, 2, false)
+	_under = []
+	for p in pieces:
+		if not _is(p.k, ["floor", "found", "stair"]): continue
+		var c := cos(p.a)
+		var s := sin(p.a)
+		for i in [-1, 0, 1]:
+			for j in [-1, 0, 1]:
+				if i and floori((p.x + i * 3.0) / SQ) == floori(p.x / SQ) or j and floori((p.z + j * 3.0) / SQ) == floori(p.z / SQ): continue
+				var q := it._square(p.x + i * 3.0, p.z + j * 3.0)
+				for g: int in q.items[0]:
+					var dx := raw[g * 16 + 9] - float(p.x)
+					var dz := raw[g * 16 + 11] - float(p.z)
+					if absf(dx) > 3.0 or absf(dz) > 3.0 or off[g] & 2: continue
+					var n: String = _list[kind_of[g]].name
+					if not _is(n, SMALL): continue
+					var h := 1.6 if n.contains("ush") or n.begins_with("juniper") else 1.15
+					if p.k == "floorS": h -= 0.5
+					var dy: float = p.y - raw[g * 16 + 10]
+					if absf(dx * c - dz * s) < h and absf(dx * s + dz * c) < h and dy < 1.7 and dy > -0.8:
+						it._flag(g, 2, true)
+						_under.append(g)
+
+# ---------------------------------------------------------------- a shape by itself
 
 ## A single thing that moves: a tree on its way down, a trunk, what he holds.
 func one(n: String, lod := 0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = shapes[n].lods[lod]
-	mi.material_override = mats[shapes[n].mat]
+	mi.mesh = Data.mesh(n, lod)
+	mi.material_override = mats[_kind(n).mat]
 	mi.extra_cull_margin = 4.0
 	return mi
 
@@ -186,6 +754,6 @@ func held(n: String) -> MeshInstance3D:
 	return mi
 
 func _exit_tree() -> void:
-	for n in all:
-		for t: Thing in all[n]:
-			for r in t.rids: RenderingServer.free_rid(r)
+	for g in rids:
+		for r: RID in rids[g]: RenderingServer.free_rid(r)
+	for m in _many: RenderingServer.free_rid(m.rid)

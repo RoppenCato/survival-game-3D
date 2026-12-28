@@ -22,6 +22,13 @@ func _ready() -> void:
 		await cost()
 		get_tree().quit()
 		return
+	if a.has("tour"):   # tour="name:x,z>x,z;..." speed=9: how evenly the eye goes along a way (src/tour.gd)
+		var t: Node = load("res://src/tour.gd").new()
+		t.main = main
+		add_child(t)
+		await t.run(a)
+		get_tree().quit()
+		return
 	if a.has("fps"):
 		await measure()
 		get_tree().quit()
@@ -78,11 +85,12 @@ func look(x: float, y: float, z: float, yaw: float, pitch: float) -> void:
 func steep(a: Dictionary) -> void:
 	for kind in a.steep.split(","):
 		var l := []
-		for n: String in main.things.all:
+		for n: String in Things.kinds:
 			if not n.begins_with(kind): continue
-			for t: Things.Thing in main.things.all[n]:
+			for j in Things.kinds[n].n:
+				var t := Things.thing(n, j)
 				var p := t.at.origin
-				if p.y > 0.3: l.append([Land.normal(p.x, p.z).y, t])
+				if p.y > 0.3 and p.length() < 140.0: l.append([Land.normal(p.x, p.z).y, t])
 		l.sort_custom(func(p, q): return p[0] < q[0])
 		for i in mini(int(a.get("n", "10")), l.size()):
 			var t: Things.Thing = l[i][1]
@@ -345,10 +353,8 @@ func cost() -> void:
 		["no ink pass", func(on): main.ink.enabled = not on],
 		["no small plants and grass", func(on): small.visible = not on],
 		["no trees or things", func(on):
-			for k in main.things.all:
-				for t in main.things.all[k]:
-					for r in t.rids: RenderingServer.instance_set_visible(r, not on)],
-		["no far trees", func(on): main.things.visible = not on],
+			main.things.show_all(not on)],
+		["no far trees", func(on): main.things.show_far(not on)],
 		["no ground", func(on):
 			for c in main.get_children():
 				if c is MeshInstance3D and not c == main.sea and not c is Small: c.visible = not on],

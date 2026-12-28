@@ -13,6 +13,7 @@ var info: Dictionary
 var args := {}
 var sky := Sky3.new()
 var things := Things.new()
+var houses := Houses.new()
 var sea := Sea.new()
 var ink: Ink
 var cam := Camera3D.new()
@@ -54,7 +55,9 @@ func _ready() -> void:
 	add_child(sky)
 	sky.start(info)
 	add_child(things)
-	things.start(info)
+	things.start()
+	add_child(houses)
+	houses.start()
 	var small := Small.new()
 	add_child(small)
 	small.start()
@@ -94,6 +97,7 @@ func _ready() -> void:
 	hero.trees = trees
 	hero.view = view
 	trees.him = hero
+	things.ask(hero.p.x, hero.p.z)
 	view.cam = cam
 	view.yaw = hero.yaw
 	var man := Foe.new()
@@ -365,6 +369,7 @@ func step(real: float) -> void:
 	clock += real
 	if TRIAL: _trial(real)
 	else: _frame(real)
+	things.tick(cam.global_position)
 
 func _frame(real: float) -> void:
 	var still: bool = UI.is_open() in ["menu", "title"]
