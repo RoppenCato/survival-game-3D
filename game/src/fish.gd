@@ -201,10 +201,10 @@ static func _play(dt: float, h: Variant) -> Vector3:
 			Bits.splash(_st.x, _st.z, 0.5)
 	var runs: bool = _st.run == 1
 	if _st.pull:
-		_st.ten += (0.95 * _st.big if runs else 0.20) * dt
+		_st.ten += (0.80 * _st.big if runs else 0.20) * dt
 		_st.d += (0.7 if runs else -REEL) * dt
 	else:
-		_st.ten = maxf(0.0, _st.ten + (0.02 if runs else -0.75) * dt)
+		_st.ten = maxf(0.0, _st.ten - (0.60 if runs else 0.75) * dt)      # let go as Gamli says, the line slackens; before, five of six fish parted it for one who did so a third of a second late
 		_st.d += (2.0 if runs else 0.5) * dt
 	if _st.pull and not runs:
 		_st.clack -= dt
