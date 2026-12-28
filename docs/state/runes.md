@@ -19,3 +19,5 @@
   fell (`rune_strong`). Pictures and stones read the same file, `tools/sculpt/runesigns.json`. Signs without the canon's word (`LORE?`): the Stone guard ᛦ, the Hunter's stride and Sugar rush as in 2D.
 - **Tested by script** (`play1 altar`): laid too early, laid in time, the storm, a stone taken, winter by morning, another woken. **Not tested:** how each rune feels in play; the runes' numbers are first settings.
 - **Not built:** runes that change a key (the guard-blow, the dash), tiers, marks for combinations. They belong to the rework Robin has put with the pet chapter.
+- **His own rite waits by its altar** until he takes a stone; the storm, the music and the hush fade between 35 and 70 m from it (`Runes.at_rite`), so he can sail off and talk to people meanwhile.
+- **Bear strength** (`runes.strong`): with a beast on his back he runs and sprints as without (`hero.gd`; `qa_odd only=bear`).

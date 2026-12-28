@@ -26,7 +26,8 @@ Winter, boats, building, the rite, things broken off, an hour of coming and goin
 **Look for `!!` in what a run says:** the count in its last line begins again whenever the game is loaded.
 The odd cases (struck, fallen, left and loaded in the middle of something, a full bag, the wrong order): `bot=qa_odd`, `qa_chain`, `qa_ch1`; `docs/testing/qa-1-terry.md`.
 
-**A run by script keeps its saves in `user://trial_saves/`** (`Play.folder()`), so it can never read, write or delete the player's own in `user://saves/`.
+**A run by script keeps its saves in `user://trial_saves/`** (`Play.folder()`), so it can never read, write or delete the player's own in `user://saves/`. The slots below 100 are that run's alone (`run<number>_1.save`) and go
+with it, so several can save at once; from 100 on they are the legs of `wayne` and `wayne1`, which go on from one run to the next.
 Whatever is to outlive a night at the computer must be a key of `Play.fresh()`: a save keeps no others.
 
 **Script errors count** (2026-12-28): the bot hears every script error itself, in the game or in the play-through, and counts each place as a fault. Before that a play-through whose own
