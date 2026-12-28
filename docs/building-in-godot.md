@@ -75,3 +75,19 @@ scenes, **no screen shake**. Real Viking age. Nothing square on the ground. Rewa
 - To look again into the browser version: `node tools/export/build.js build/x3.html` (4 s), then
   `PAGE="C:/dev/SG 3D/build/x3.html" T=60 node tools/export/page.js <out dir> <your script.js> "at=0,0&clock=11"` runs your script in its page with every
   module under `X3.<module>`; `await SAVE(name, data)` writes a file, `await SNAP(name)` a picture. More data for your own module: an exporter of your own beside these.
+
+## Who calls whom (settled 2026-12-28, mine; keep to these names)
+
+- **`Main.it`** (`main.gd`, Angus, GD): `hero, view, cam, things, sky, sea, bits, edge, snd, smith` (Arnor), **`hands`**: what the player's hands do, the
+  browser version's `I`: `hands.k` (`{"w","s","a","d","shift"}`: 0.0 or 1.0), `lmb`, `rmb`, `jump` (set by the key, cleared by the hero), `sneak_on`,
+  `walk_on`, `auto`, `aim` (the bow is up), `build` (building is on), `wind` (he has breath to run). **The hero and the fight read `hands`, never the
+  keyboard itself**; `Main` fills it, and tests do. `Main.busy()` is true while a panel or a fade is over the picture.
+- **`Hero`** (Keith): `p, v, yaw, drawn, ground, swim, speed, shove`, `fixed` (null, or `{x, y, z, yaw, tilt, clip, lie}` when he sits, lies or rows), `down`,
+  `heavy` (he carries something big), `one` (the act under way, `{}` if none), `dash`; `act(clip, o)` with the browser version's keys (`from, to, dur, hit, on: Callable, root, soft,
+  track, k, slow, body, chest, stay`); `give(where, model)` for "R", "L", "arm", "back", "hip", "shieldBack", "quiverHip" (`null` empties), `in_hand` (what is where), `dress(wear)` with
+  `{tunic, trousers, shoes, hood, cloak}` item ids, `wear`, `torch_on`. His health and breath are `Play.S.hp`, `Play.S.st`.
+- **`Fight`** (Ross): as `fight.js`, with `pause`, `press(on)`, `guard(on)`, `dash()`, `let_go()`, `struck(d, b, a)`, `carrying()`, `body()`, `take_up(b)`, `set_down()`, `on_table()`, `lay(t)`, `butcher(t)`,
+  `hand_over()`, `hunted()`, `calm(all)`. What the axe and the pick strike is `Gather.before(hero, yaw, tool)` and `Gather.strike(o, tool, hero, k)`: he turns and steps to what `before` gives, and
+  **holding the button goes on chopping**. `Gather.strike` sets `Fight.hold(seconds)` itself.
+- **`Play`** (Angus, GD): as `play.js`, snake_case; `Play.later(seconds, callable)` instead of a timer of your own; `Play.tire(n)`, `Play.hurt()`, `Play.die()`, `Play.did(what)` marks a moment for the quests.
+- Data dictionaries keep the browser version's keys (`S.slots[i] = {it, n}`, `ITEM[it].food`, `KIND[k].c`). A function that found nothing returns `null`.
