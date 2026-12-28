@@ -64,15 +64,27 @@ func play() -> void:
 			var up := 0
 			var late := []
 			var wild := 0
+			var steep := []      # how far up on end the back came on the way down, in degrees
+			var under := []      # and how deep a leg went into the ground
 			for i in 60:
-				var F := Fall.new(n.fig, Vector3(randf() - 0.5, 0, randf() - 0.5) * 6.0 * (i % 2), Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU), 0.6 + randf() * 1.2)
+				var F := Fall.new(n.fig, Vector3(randf() - 0.5, 0, randf() - 0.5) * 10.0 * (i % 2), Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU), 0.6 + randf() * 1.2)
 				n.fig.fall = F
+				if main.has_meta("old"): F._hoofs = []
 				var most := 0.0
+				var end := 0.0
+				var deep := 0.0
 				while not F.asleep and F.t < 6.0:
 					F.tick(S)
+					end = maxf(end, absf((F.p[F._top] - F.p[F._low]).normalized().y))
+					for l: String in ["fL", "fR", "hL", "hR"]:
+						if n.K.has("man"): break
+						var b: int = n.fig.S.at[l + "_ft"]
+						deep = maxf(deep, Y - F.p[F.J[l + "_ft"]].y - (F.G[b] * Vector3.UP).y * n.fig.S.whole[b].origin.y * F.size)
 					if F.t > 1.6:
 						for j in F.p.size(): most = maxf(most, F.p[j].distance_to(F.o[j]) / Fall.STEP)
 				late.append(F.t)
+				steep.append(rad_to_deg(asin(end)))
+				under.append(deep)
 				if absf(F.p[F._front[0]].y - F.p[F._front[1]].y) / F.p[F._front[0]].distance_to(F.p[F._front[1]]) < 0.6: flat += 1
 				var tip: int = F.J.get("Nose", F.J.get("Crown", 0))
 				if F.p[tip].y - F.g[tip] > 0.25: up += 1
@@ -82,6 +94,9 @@ func play() -> void:
 				n.one = {}
 				for j in 50: shown(n, S)
 			late.sort()
+			steep.sort()
+			under.sort()
+			print("DOWN %s: the back %d degrees on end in the middle, %d in one of ten, %d at the most; a leg %.2f m into the ground in the middle, %.2f at the most" % [kind, steep[30], steep[54], steep[59], under[30], under[59]])
 			print("REST %s: still after %.1f s in the middle, %.1f at the latest; %d of 60 moved again after 1.6 s, %d lie on belly or back, %d with the head up" % [kind, late[30], late[59], wild, flat, up])
 			n.queue_free()
 	if on("cost"):

@@ -119,6 +119,7 @@ var _q0: Array[Quaternion] = []
 var _out := []                           ## its legs' joints: [joint, the one the leg hangs from, how far out from the belly it lies at least on a table]
 var _knee := {}
 var _leg := {}
+var _hoofs := []                         ## a beast's feet: [the joint, its bone, the joint above, how long the leg is below it (a deer's 0.3 m and more), the way that points, the way the bone above it did then]
 var _sides := []                         ## a beast's chest and haunches: [left, right, back, belly, from, forward, how wide]
 var _skull := []                         ## a beast's head, nose and crown
 var _s0 := Quaternion.IDENTITY
@@ -192,6 +193,8 @@ func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
 			_knee[J[l + "_lo"]] = true
 			_leg[J[l + "_lo"]] = true
 			_leg[J[l + "_ft"]] = true
+			var ft: int = S.at[l + "_ft"]
+			_hoofs.append([J[l + "_ft"], ft, J[l + "_lo"], S.whole[ft].origin.y * size, G[ft] * Vector3.UP, (p[J[l + "_ft"]] - p[J[l + "_lo"]]).normalized()])
 			_out.append([J[l + "_lo"], J[l + "_up"], knee * 0.5])
 			_out.append([J[l + "_ft"], J[l + "_up"], (knee + _gap(l + "_lo", l + "_ft")) * 0.55])
 		_sides = [[J.fL_up, J.fR_up, J.Bf, J.Kf, J.chest, J.neck, _gap("fL_up", "fR_up")], [J.hL_up, J.hR_up, J.Bh, J.Kh, J.hips, J.chest, _gap("hL_up", "hR_up")]]
@@ -315,9 +318,11 @@ func tick(dt: float) -> void:
 	if on_him:
 		on_him.tick(dt)
 		return
-	for i: int in limp.keys():      # let go, hooves and tail are its own again
-		limp[i][0] -= dt * 1.2
-		if limp[i][0] <= 0.0: limp.erase(i)
+	if on: _dangle(1.0 - exp(-7.0 * dt))
+	else:
+		for i: int in limp.keys():      # let go, hooves and tail are its own again
+			limp[i][0] -= dt * 1.2
+			if limp[i][0] <= 0.0: limp.erase(i)
 	_fly(dt)
 	if asleep:
 		if afloat: _bob(dt)
@@ -352,6 +357,17 @@ func tick(dt: float) -> void:
 	_still = _still + dt if sqrt(most) / STEP < 0.12 and t > 0.8 else 0.0
 	if _still > 0.3 or t > 5.0: _sleep(_sea)
 	if f.seen() or asleep: _pose()
+
+## On a table the hooves hang as well, or lie out over the boards on his side: by the movement of dying one of them stood straight up in the air.
+func _dangle(rate: float) -> void:
+	for q: Array in _hoofs:
+		if not limp.has(q[1]): limp[q[1]] = [0.0, G[q[1]] * Vector3.UP, rate]
+		var l: Array = limp[q[1]]
+		var at := p[q[0]]
+		l.resize(4)
+		l[0] = minf(0.92, l[0] + rate)
+		l[2] = rate
+		l[3] = (on.back * -1.0 + Vector3(0, -0.1, 0)).normalized() if at.y > on.top and _over_board(at, q[0]) else Vector3.DOWN
 
 ## It has come to rest, with the water so high.
 func _sleep(sea: float) -> void:
@@ -472,6 +488,12 @@ func _step(tone: float, with: Vector3) -> void:
 			b += d * tone
 		p[i] = b
 		g[i] = (_board(b, i, a) if on else _ground(b.x, b.z)) + r[i]
+	var stands := clampf((1.3 - t) / 0.5, 0.0, 1.0)
+	if not on and stands > 0.0:      # on the way down what is under the lowest joint has the ground to stand on too: without it the legs went into the earth to the hock
+		for q: Array in _hoofs:
+			var way: Vector3 = (p[q[0]] - p[q[2]]).normalized()
+			var down_to: float = (Quaternion(q[5], way) * (q[4] as Vector3)).y * q[3] if way.dot(q[5]) > -0.99 else 0.0
+			g[q[0]] += maxf(0.0, -down_to - r[q[0]]) * stands
 	if kind != "man": right_way_out()
 	if on: legs_out()
 	var ties := ta.size()
@@ -599,6 +621,20 @@ func _bones() -> void:
 		P[i] = P[j] + G[j] * off[i]
 		G[i] = G[j] * f.q[i]
 
+## A hoof that would point into the ground is turned until it lies on it.
+func _on_the_ground() -> void:
+	for h: Array in _hoofs:
+		var i: int = h[1]
+		var way := G[i] * Vector3.UP
+		var from := p[h[0]]
+		var least: float = (_ground(from.x + way.x * h[3], from.z + way.z * h[3]) + 0.02 - from.y) / h[3]
+		if way.y >= least or least > 0.9: continue
+		var flat := Vector2(way.x, way.z)
+		if flat.length() < 0.05: continue
+		flat = flat.normalized() * sqrt(maxf(0.0, 1.0 - least * least))
+		G[i] = (Quaternion(way, Vector3(flat.x, maxf(-1.0, least), flat.y).normalized()) * G[i]).normalized()
+		f.q[i] = (G[f.S.par[i]].inverse() * G[i]).normalized()
+
 func _pose() -> void:
 	var S := f.S
 	var top := _frame(_front) * _f0
@@ -644,9 +680,14 @@ func _pose() -> void:
 			if limp.has(i):
 				var way := G[i] * Vector3.UP
 				var l: Array = limp[i]
-				l[1] = (l[1] as Vector3).lerp(way.slerp(Vector3.DOWN, l[0]) if way.dot(Vector3.DOWN) > -0.99 else way, l[2]).normalized()
+				var to: Vector3 = l[3] if l.size() > 3 else Vector3.DOWN
+				l[1] = (l[1] as Vector3).lerp(way.slerp(to, l[0]) if way.dot(to) > -0.99 else to, l[2]).normalized()
 				G[i] = (Quaternion(way, l[1]) * G[i]).normalized()
 				q[i] = (by.inverse() * G[i]).normalized()
+	if not on and not on_him: _on_the_ground()
+	for h: Array in _hoofs:
+		h[4] = G[h[1]] * Vector3.UP
+		h[5] = (p[h[0]] - p[h[2]]).normalized()
 	f.over = false
 	f.write()
 

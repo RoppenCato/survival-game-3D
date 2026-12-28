@@ -225,6 +225,7 @@ func see_bag() -> void:
 	await press_on("Gear")
 	# he goes about with it open, and the mouse held beside the boards turns the eye
 	var from: Vector3 = main.hero.p
+	main.view.yaw = 1.9      # away from the wreck, which stops him
 	key(KEY_W)
 	await secs(1.0)
 	want(main.hero.p.distance_to(from) > 2.5 and UI.is_open() == "bag", "he runs with the bag open: %.1f m in a second" % main.hero.p.distance_to(from))
@@ -302,6 +303,8 @@ func see_chest() -> void:
 		want(lay.call() == had + q[3], "%s thrown out of the %s lies at his feet: %d" % [q[2], q[0], lay.call() - had])
 
 func see_shop() -> void:
+	Play.S.slots[10] = {"it": "flint", "n": 12}
+	Play.S.slots[11] = {"it": "wolfPelt", "n": 3}
 	Play.S.slots[9] = {"it": "leather", "n": 9}
 	Ch1._swaps()
 	await secs(0.3)
