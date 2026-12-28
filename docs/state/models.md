@@ -34,6 +34,8 @@ Python script, so a change is a number changed and the script run again. Paths b
 
 - **One mesh of many:** sculpt it, join only it (`NOCLIPS=1`), and put it in place of its namesake without touching the rest:
   `python tools/sculpt/mend.py graft game/models/people.glb <work>/parts.glb`. A new tunic is two minutes, not an hour.
+- **Bones come from outside this project:** the hero, the people and Arnor from `C:/dev/SG/Art Director/work/rags/source/kit_fish_rags.blend`, deer and boar from `work/deer` and `work/boar` there. Only read;
+  without that folder a body cannot be built from nothing, though `mend.py` and the movements still work.
 - **Names are a promise:** the game shows meshes, plays movements and finds bones by name. A name may be added, never changed.
 - `tools/sculpt/__pycache__` is Blender's own and ignored by git.
 
