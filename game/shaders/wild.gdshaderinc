@@ -43,7 +43,13 @@ void vertex(){ mat4 m=transpose(MODEL_MATRIX); vec4 A=m[0], B=m[1], C=m[2]; vec3
   p=yawed(nosed(p*A.w,B.y+g*c*.20),B.x); n=yawed(nosed(n,B.y),B.x); vC*=C.z;
 #elif defined(FISH)
   /* B yaw, nose down, the tail's swing, bank */
-  p.x+=sin(B.z-p.z*4.2)*.13*smoothstep(.30,-.5,p.z); vC=mix(vec3(.62,.68,.68),vec3(.085,.13,.12),smoothstep(-.02,.075,VERTEX.y)); vC=mix(vC,vec3(.52,.28,.16),step(.5,part)*.55); p=yawed(nosed(banked(p*A.w,B.w),B.y),B.x); n=yawed(nosed(banked(n,B.w),B.y),B.x);
+  p.x+=sin(B.z-p.z*4.2)*.13*smoothstep(.30,-.5,p.z); vC=mix(vec3(.62,.68,.68),vec3(.085,.13,.12),smoothstep(-.02,.075,VERTEX.y)); 
+#ifdef PORPOISE
+  vC=mix(vec3(.60,.63,.62),vec3(.052,.066,.080),smoothstep(-.075,.012,VERTEX.y+.05*sin(p.z*7.))); vC=mix(vC,vec3(.045,.056,.068),step(.5,part)); p.x=VERTEX.x; p.y+=sin(B.z-p.z*3.4)*.075*smoothstep(.20,-.5,p.z);
+#else
+  vC=mix(vC,vec3(.52,.28,.16),step(.5,part)*.55);
+#endif
+  p=yawed(nosed(banked(p*A.w,B.w),B.y),B.x); n=yawed(nosed(banked(n,B.w),B.y),B.x);
 #endif
   vec3 q=A.xyz+p; vW=q; vWN=n; VERTEX=(VIEW_MATRIX*vec4(q,1.)).xyz; NORMAL=mat3(VIEW_MATRIX)*n; }
 void fragment(){ vec3 c=vC, n=normalize(vWN); if(!FRONT_FACING) n=-n;
