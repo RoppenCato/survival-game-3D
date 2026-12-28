@@ -20,6 +20,8 @@ global uniform vec2 uDrag;
 #define LEAF_MID CUSTOM1.xyz
 #endif
 float footAt(vec3 q,vec3 at){ float h=q.y-at.y; if(foot.x<=0.||h>foot.x) return 0.; vec2 u=(q.xz-NB.xy)/NB.zw; if(u.x<=.001||u.y<=.001||u.x>=.999||u.y>=.999) return 0.; float d=hAt(q.xz).r-foot.y; if(foot.z>.5) d=min(d,0.); return clamp(d,-1.6,1.6)*foot.w*(1.-smoothstep(foot.x*.12,foot.x,h)); }
+/* foot.z 2: a shelf of a cliff. What looks down in it is drawn to the wall under it, so that it grows out of the rock as a rib and is no block hung there */
+float ribAt(vec3 q,float up){ vec2 u=(q.xz-NB.xy)/NB.zw; if(up>.05||u.x<=.001||u.y<=.001||u.x>=.999||u.y>=.999) return 0.; return clamp(hAt(q.xz).r-.04-q.y,-1.4,0.)*smoothstep(.05,-.35,up); }
 /* a move in the world, turned back into the thing's own measure */
 vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/dot(m[1],m[1]),dot(m[2],d)/dot(m[2],m[2])); }
 #endif
@@ -44,7 +46,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 #ifndef MULTI
   if(foot.x<0.&&VERTEX.y<-foot.x&&length(VERTEX.xz)<foot.y*4.5){ /* the roots, not the tips of low branches */ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
-  { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
+  { float fd=foot.z>1.5?ribAt(q,normalize(MODEL_NORMAL_MATRIX*NORMAL).y):footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
 #endif
 #ifdef SWAY
   { float gu=gustAt(q.xz), ph=uTime*1.5+q.x*.23+q.z*.19, g=.42+1.15*gu, k=sway*SWAY*g; vec3 t=vec3((sin(ph)+.5*sin(ph*2.3+VERTEX.y*3.)+.6)*k*uWind.x,sin(ph*1.7+VERTEX.x*3.)*k*.35,(cos(ph*.8)+.4*sin(ph*2.9+VERTEX.x*4.))*k*uWind.y);

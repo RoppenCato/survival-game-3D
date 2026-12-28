@@ -496,7 +496,11 @@ func _sail(dt: float) -> void:
 	b.u *= exp(-1.2 * dt)
 
 	if b.on > 0.004:   # her keel is on the sand: she stops, and the sail comes down
-		var f := minf(6.0, 3.0 + 40.0 * b.on) * dt
+		var way := signf(b.v) if absf(b.v) > 0.05 else 1.0 if b.sail else -1.0 if I.k.s else 0.0
+		var on_to := b.beside(0.0, 4.0 * way)
+		var from_ := b.beside(0.0, -4.0 * way)
+		var off := way != 0.0 and Land.height(on_to.x, on_to.y) < Land.height(from_.x, from_.y) - 0.05
+		var f := (0.35 if off else minf(6.0, 3.0 + 40.0 * b.on)) * dt      # out towards the deep she comes off again, poled astern or under sail
 		b.v = 0.0 if absf(b.v) < f else b.v - signf(b.v) * f
 		if not b.ran:
 			b.ran = true
