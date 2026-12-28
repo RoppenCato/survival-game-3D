@@ -53,7 +53,7 @@ void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, 
     float keep=clamp((length(fp)-.8)/.9,0.,1.);
 #endif
 #ifndef SPRING
-    if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.62)/.75,0.,1.));
+    /* an opening as large as he is, from the eye to just past him, so that no spray hides him */ vec3 hw=uHero+vec3(0.,1.05,0.)-uEye; float hl=length(hw), ha=dot(fp,hw)/hl; vec3 hd=fp-hw*(ha/hl); hd.y*=.80; keep=min(keep,max(clamp((length(hd)-.95)/.95,0.,1.),smoothstep(hl-.05,hl+.65,ha)));
 #endif
     /* one spray after another melts away, none at a blow */ vLf=2.-clamp((keep*1.16-fract(sin(dot(floor(VERTEX*1.7),vec3(12.99,78.23,37.71)))*43758.5))/.16,0.,1.); } }
 #endif
@@ -72,7 +72,7 @@ void fragment(){
 #else
     float keep=clamp((length(fp)-1.1)/1.5,0.,1.);
 #endif
-    if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.38)/.55,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
+    if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
 #endif
   vec3 c=vC, wn=normalize(vWN);
 #ifndef LEAF
@@ -95,9 +95,10 @@ void fragment(){
 #endif
 }
 #ifndef SHADOWS
-void light(){ vec3 s=sunAt(vW.xz)*ATTENUATION/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT));
+void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); }
+  else { vec3 s=sunAt(vW.xz)*ATTENUATION/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT));
 #ifdef LEAF
   /* the sun behind a leaf shines through it */ float bk=max(dot(-VIEW,LIGHT),0.); DIFFUSE_LIGHT+=s*vec3(1.15,1.12,.42)*(.10+.75*bk*bk*bk);
 #endif
-}
+  } }
 #endif

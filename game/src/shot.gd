@@ -14,6 +14,10 @@ var main: Node3D
 
 func _ready() -> void:
 	var a: Dictionary = main.args
+	if a.has("prof"):
+		await prof()
+		get_tree().quit()
+		return
 	if a.has("hands"):
 		await hands()
 		get_tree().quit()
@@ -212,7 +216,7 @@ func act(c: String, x: String, y: String) -> void:
 				sheet.blit_rect(m, Rect2i(0, 0, W, W), Vector2i(i % 5 * W, i / 5 * W))
 				await wait(int(v[1]))
 			sheet.save_png("%s/%s.png" % [main.args.out, x])
-		_: Arena.act(c, x, y)
+		_: await Arena.act(c, x, y)
 
 ## The man to try a fight with: the nearest there is, or one made for it.
 func _foe() -> Foe:
@@ -284,10 +288,10 @@ func hands() -> void:
 			n += 1
 			t = u
 		L.append("%-24s %.0f fps, worst frame %.1f ms, over 16 ms: %d;  p %.1f %.1f yaw %.2f st %.0f hp %.0f one %s wood %d | %s" % [name_, n / secs, worst, slow, h.p.x, h.p.z, main.view.yaw, Play.S.st, Play.S.hp, h.one.get("name", "-"), Play.count("wood"), _of_foe()])
-	await watch.call("menu", 1.5)
-	_click(MOUSE_BUTTON_LEFT, true)
-	_click(MOUSE_BUTTON_LEFT, false)
-	await watch.call("begun", 1.0)
+	Play.give("woodSword", 1, true)
+	Play.give("stoneAxe", 1, true)
+	print("one ", h.one, " fixed ", h.fixed, " open ", UI.is_open(), " at ", h.p, " did ", Play.S.did)
+	await watch.call("begun", 5.0)
 	_key(KEY_W, true)
 	await watch.call("walks on", 1.5)
 	_key(KEY_SHIFT, true)
@@ -304,16 +308,16 @@ func hands() -> void:
 	_key(KEY_Q, true)
 	_key(KEY_Q, false)
 	await watch.call("dodges", 0.7)
-	_key(KEY_2, true)
-	_key(KEY_2, false)
+	Play.S.hand = Play.S.slots.find_custom(func(s): return s and s.it == "stoneAxe")
+	Play.wear()
 	await act("tree", "birch", "")
 	await act("foe", "60", "")
 	await watch.call("stands at a tree", 0.5)
 	_click(MOUSE_BUTTON_LEFT, true)
 	await watch.call("chops and it falls", 6.5)
 	_click(MOUSE_BUTTON_LEFT, false)
-	_key(KEY_1, true)
-	_key(KEY_1, false)
+	Play.S.hand = Play.S.slots.find_custom(func(s): return s and s.it == "woodSword")
+	Play.wear()
 	await act("tp", "60,4,-1.4", "")
 	await act("foe", "3", "close")
 	_click(MOUSE_BUTTON_RIGHT, true)
@@ -339,6 +343,32 @@ func _key(k: Key, on: bool) -> void:
 	e.keycode = k
 	e.pressed = on
 	Input.parse_input_event(e)
+
+## What each part of a frame costs the processor there:   prof=62,4 (or prof=372,116 ...)
+func prof() -> void:
+	await act("tp", main.args.prof, "")
+	await wait(60)
+	var h: Hero = main.hero
+	var parts := {
+		"Fight": func(): Fight.tick(0.016, 0.016), "Boat": func(): Boat.tick(0.016), "Ch1": func(): Ch1.tick(0.016), "Cave": func(): Cave.tick(0.016), "Ship": func(): Ship.tick(0.016),
+		"Fish": func(): Fish.tick(0.016), "Hero": func(): h.tick(0.016), "Fight.after": func(): Fight.after(0.016, 0.016), "View": func(): main.view.tick(0.016, h, Fight.near),
+		"Paint": func(): Paint.tick(0.016), "Build": func(): Build.tick(0.016, h.p.x, h.p.y, h.p.z), "Lights": func(): Lights.tick(0.016), "Smith": func(): main.smith.tick(0.016),
+		"Village": func(): Village.tick(0.016, h.p.x, h.p.z), "Folk": func(): Folk.tick(0.016, h), "Beasts": func(): Beasts.tick(0.016), "Gather": func(): Gather.tick(0.016),
+		"Bits": func(): main.bits.tick(0.016, h.p), "Brush": func(): Brush.tick(0.016, h.p), "Play": func(): Play.tick(0.016), "Play.what": func(): Play.what(), "Quests": func(): Quests.tick(0.016),
+		"UI": func(): UI.tick(0.016), "Sky3": func(): Sky3.tick(0.016), "Things": func(): main.things.tick(main.cam.global_position), "Land": func(): Land.tick(0.016, main.cam.global_position.x, main.cam.global_position.z),
+		"light_up": func(): main.light_up(), "Snd": func(): main.snd.tick(3.0, 0.5, 0.0), "the whole step": func(): main.step(0.016)}
+	var L := []
+	for k in parts:
+		var sum := 0
+		for i in 50:
+			var t := Time.get_ticks_usec()
+			parts[k].call()
+			sum += Time.get_ticks_usec() - t
+			if i % 10 == 9: await get_tree().process_frame
+		L.append([sum / 50000.0, k])
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	for q in L:
+		if q[0] >= 0.02: print("%-16s %.2f ms" % [q[1], q[0]])
 
 func cost() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

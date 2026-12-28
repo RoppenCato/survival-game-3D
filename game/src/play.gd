@@ -503,7 +503,7 @@ static func gap() -> Variant:
 	if S.q != "house": return null
 	var p: Vector3 = hero().p
 	var best = null
-	var m := 2.6
+	var m := 3.0
 	for g in Houses.mends:
 		if g.on: continue
 		var d: float = Vector2(p.x - g.x, p.z - g.z).length()

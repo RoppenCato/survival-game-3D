@@ -1,8 +1,10 @@
 /* the sea's height at a place and a moment: the same sum as src/waves.gd. swellAt also gives its slope */
-float surfU(vec2 p,float q,float t){ float lat=1.3*sin(.061*p.x+.047*p.y)+.9*sin(-.083*p.x+.071*p.y+1.7); return fract((max(q,0.)*.8976+t*1.3659+lat)/6.28318); }
-float surfE(vec2 p,float t){ return .76+.24*sin(t*.105+p.x*.05-p.y*.04); }
+float surfW(vec2 p,float q,float t){ return (max(q,0.)*.8976+t*1.3659+1.3*sin(.061*p.x+.047*p.y)+.9*sin(-.083*p.x+.071*p.y+1.7))/6.28318; }
+float surfU(vec2 p,float q,float t){ return fract(surfW(p,q,t)); }
+/* no wave runs up as the one before it, and none equally far along the beach: n is which one it is */
+float surfE(vec2 p,float n){ return .74+.17*sin(p.x*.05-p.y*.04+n*2.4)+.10*sin(p.x*-.31+p.y*.37+n*4.1)+.055*sin(p.x*.83+p.y*.71+n*1.3)+.035*sin(p.x*1.9-p.y*1.6+n*3.3); }
 float surfF(float u){ float s=u<.28?smoothstep(0.,.28,u):1.-smoothstep(.28,1.,u); return s*sqrt(s); }
-float surf(vec2 p,float q,float t){ float A=q<4.?mix(.32,.20,smoothstep(0.,4.,q)):.20*(1.-smoothstep(4.,17.,q)); return surfE(p,t)*A*(surfF(surfU(p,q,t))-.36)-max(0.,-q-3.)*.2; }
+float surf(vec2 p,float q,float t){ float A=q<4.?mix(.32,.20,smoothstep(0.,4.,q)):.20*(1.-smoothstep(4.,17.,q)), w=surfW(p,q,t), n=floor(w); return A*(surfE(p,n)*surfF(w-n)-.27)-max(0.,-q-3.)*.2; }
 /* way (x, z) times its number of waves, how fast, how high (metres), where it begins. A crest is sharper than a hollow: SH */
 const float SH=.24; const vec4 SWA[4]={vec4(.34742,.12566,1.90404,.150),vec4(.46076,-.38297,2.42280,.085),vec4(.29920,.94746,3.12784,.040),vec4(1.59496,-.16111,3.97538,.020)}; const float SWB[4]={0.,1.3,4.1,2.2};
 /* the great ones come in sets */

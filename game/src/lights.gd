@@ -1,11 +1,313 @@
 class_name Lights
 extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/light.js (tools/export/frames.js). Whoever writes it puts its own words here.
+## Light that is not the sky's. Two things:
+## The map of daylight under roofs: round the hero lies a small map of how much of the sky each spot sees, all of it in the open, and under a roof what runs in
+## through doors, windows and gaps from square to square, stopped by the walls. The shaders read it (roomAt in common.gdshaderinc), so a room is bright at its door
+## and dark in its corners, in the houses that stand and in what he builds himself.
+## And the lamps: every fire there is may throw light, the nearest ones get one of a few real lamps; the two nearest throw shadows too.
+
+const N := 112                    ## squares a side
+const CELL := 0.5
+const SIDE := N * CELL
+const SWEEPS := 14                ## how many times the light is let run on
+const LAMPS := 9
+const SHADOWS := 2
+
+const FIRE := Color("ffa860")
+const HEARTH := Color("ffb878")
+const OIL := Color("ffc994")
 
 static var it: Lights
+static var sources: Array[Source] = []
 
-static func tick(dt = null, h = null):
-	return null
+class Source:
+	var at: Vector3
+	var col := HEARTH
+	var e := 1.0                  ## how strong
+	var day := 1.0                ## how much of it is left in full daylight
+	var reach := 9.0
+	var under := true             ## under a roof
+	var his := false              ## of a hearth or a torch the player has laid
+	var on := true
+	var beat := randf() * 9.0     ## no two flicker alike
+	var far := 0.0
 
-static func at(x = null, z = null):
-	return null
+class Lamp:
+	var o := OmniLight3D.new()
+	var s: Source = null
+	var k := 0.0                  ## fades in and out as it goes from one fire to the next
+
+var _brand: Source
+var _built := -1
+var _lamps: Array[Lamp] = []
+var _wait := 0.0
+var _choose := 0.0
+var _tex: ImageTexture
+var _px := PackedFloat32Array()
+var _corner := Vector2(-1e4, -1e4)
+var _from := Vector3(1e9, 0, 0)
+var _key := ""
+var _task := -1
+var _got: Array = []              ## what the worker has made: [corner, the picture]
+
+static func tick(real: float) -> void:
+	if it == null or not is_instance_valid(it):
+		it = Lights.new()
+		Main.it.add_child(it)
+		it._begin()
+	it._map(real)
+	it._light(real)
+
+func _begin() -> void:
+	_px = _open_sky()
+	_tex = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, _px.to_byte_array()))
+	RenderingServer.global_shader_parameter_set("uRoom", _tex)
+	RenderingServer.global_shader_parameter_set("uRoomAt", Vector3(-1e4, -1e4, SIDE))
+	_sources()
+	for i in LAMPS:
+		var l := Lamp.new()
+		l.o.shadow_enabled = false
+		l.o.omni_attenuation = 1.35
+		l.o.light_energy = 0.0
+		l.o.visible = false
+		l.o.shadow_bias = 0.06
+		l.o.shadow_normal_bias = 1.0
+		l.o.shadow_blur = 1.6
+		add_child(l.o)
+		_lamps.append(l)
+
+func _exit_tree() -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+
+# ---------------------------------------------------------------- the lamps
+
+static func source(at: Vector3, e: float, reach: float, col := HEARTH, day := 1.0) -> Source:
+	var s := Source.new()
+	s.at = at
+	s.e = e
+	s.reach = reach
+	s.col = col
+	s.day = day
+	s.under = Houses.room_at(at.x, at.z) != null
+	sources.append(s)
+	return s
+
+static func drop(s: Source) -> void:
+	s.on = false
+	sources.erase(s)
+
+func _sources() -> void:
+	sources = []
+	var y: Dictionary = Things.fire
+	source(Vector3(y.x, y.y + 0.9, y.z), 10.0, 22.0, FIRE, 0.12)
+	source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
+	for f: Dictionary in Village.fires:
+		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 10.0, 22.0, FIRE, 0.12)
+		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5 if f.size > 0.5 else 1.0, 9.5, HEARTH, 0.75)
+	for i in Things.count("lanternWall"):
+		var l: Transform3D = Things.thing("lanternWall", i).at
+		source(l * Vector3(0, -0.2, 0.5), 1.1, 8.0, OIL, 0.0)
+	_brand = source(Vector3(-2.75, 5.35, 24.2), 1.3, 11.0, HEARTH, 0.0)
+	_brand.under = true
+	_brand.on = false
+	for f: Dictionary in Village.lamps: source(Vector3(f.x, f.y + 0.10, f.z), 0.55, 6.0, OIL, 0.7)
+
+## The hearths and torches he has laid himself, looked through again when something has been built or taken.
+func _his() -> void:
+	if Build.version == _built: return
+	_built = Build.version
+	for s: Source in sources.duplicate():
+		if s.his: drop(s)
+	for f: Dictionary in Build.fires():
+		var s := source(Vector3(f.x, f.y + f.at + f.size * 0.6, f.z), 1.5 if f.hearth else 1.2, 9.5, HEARTH if f.hearth else FIRE, 0.6)
+		s.his = true
+		s.under = Build.ceiling(f.x, f.z, f.y + 0.4) < 1e8 or Houses.room_at(f.x, f.z) != null
+
+func _light(real: float) -> void:
+	var eye: Vector3 = Main.it.hero.p if not Main.it.free_eye else Main.it.cam.global_position
+	_choose -= real
+	if _choose <= 0.0:
+		_choose = 0.25
+		_his()
+		_brand.on = Village.it._brand.visible
+		_pick(eye)
+	var night: float = Main.it.sky.now.night
+	var t: float = Main.it.clock
+	for l in _lamps:
+		var s := l.s
+		if s == null: continue
+		l.k = move_toward(l.k, 1.0 if s.on and s.far < 1e8 else 0.0, real * 2.5)
+		if l.k <= 0.0 and not (s.on and s.far < 1e8):
+			l.s = null
+			l.o.visible = false
+			continue
+		var a := t * 6.0 + s.beat
+		var beat := 0.90 + 0.10 * sin(a * 1.7) * sin(a * 0.93 + 1.0) + 0.05 * sin(a * 3.1)
+		l.o.light_energy = s.e * lerpf(s.day, 1.0, night) * beat * l.k
+		l.o.position = s.at + Vector3(sin(a * 0.71) * 0.02, sin(a * 1.13) * 0.025, cos(a * 0.83) * 0.02)
+
+## The nearest fires get the lamps; one that has a lamp keeps it while it is among them.
+func _pick(eye: Vector3) -> void:
+	var near: Array[Source] = []
+	for s in sources:
+		s.far = 1e9 if not s.on else maxf(0.0, s.at.distance_to(eye) - (6.0 if s.e > 2.0 else 0.0))
+		if s.far < 75.0: near.append(s)
+	near.sort_custom(func(a: Source, b: Source) -> bool: return a.far < b.far)
+	for i in range(LAMPS, near.size()): near[i].far = 1e9
+	for s in sources:
+		if s.far >= 75.0: s.far = 1e9
+	near.resize(mini(near.size(), LAMPS))
+	var has := {}
+	for l in _lamps:
+		if l.s: has[l.s] = true
+	for s in near:
+		if has.has(s): continue
+		for l in _lamps:
+			if l.s == null:
+				l.s = s
+				l.k = 0.0
+				l.o.visible = true
+				l.o.light_color = s.col
+				l.o.omni_range = s.reach
+				l.o.position = s.at
+				break
+	for l in _lamps:
+		if l.s == null: continue
+		var i := near.find(l.s)
+		var shade: bool = i >= 0 and i < SHADOWS and l.s.far < 22.0
+		if l.o.shadow_enabled != shade: l.o.shadow_enabled = shade
+		l.o.light_specular = 0.5 if shade else 0.0 if l.s.under else 0.25    # how the shaders are told where it stands (lampAt)
+
+# ---------------------------------------------------------------- the daylight under the roofs
+
+static func _open_sky() -> PackedFloat32Array:
+	var p := PackedFloat32Array()
+	p.resize(N * N * 4)
+	for i in N * N:
+		p[i * 4] = 1.0
+		p[i * 4 + 1] = -99.0
+	return p
+
+## Laid again when he has gone some way, and when a wall, a door or a roof has changed.
+func _map(real: float) -> void:
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task): return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_px = _got[1]
+		_corner = _got[0]
+		_tex.update(Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, _px.to_byte_array()))
+		RenderingServer.global_shader_parameter_set("uRoomAt", Vector3(_corner.x, _corner.y, SIDE))
+	_wait -= real
+	if _wait > 0.0: return
+	_wait = 0.15
+	var h: Vector3 = Main.it.hero.p if not Main.it.free_eye else Main.it.cam.global_position - Vector3(0, 1.4, 0)
+	var shut := []
+	for d in Village.doors:
+		if absf(d.x - h.x) < SIDE / 2.0 and absf(d.z - h.z) < SIDE / 2.0 and not Village.lets_in(d): shut.append(d)
+	var pieces := Build.pieces
+	var key := "%d %d %d %d %s" % [Things.walls.size(), Houses.rooms.size(), Build.version, shut.size(), shut[0].n if shut else ""]
+	if key == _key and Vector2(h.x - _from.x, h.z - _from.z).length() < 7.0 and absf(h.y - _from.y) < 1.6: return
+	_key = key
+	_from = h
+	var corner := Vector2(floorf(h.x / CELL) - N / 2, floorf(h.z / CELL) - N / 2) * CELL
+	var rooms := []
+	for r: Dictionary in Houses.rooms:
+		if r.x1 > corner.x and r.x0 < corner.x + SIDE and r.z1 > corner.y and r.z0 < corner.y + SIDE: rooms.append(r)
+	var walls := Things.walls.duplicate()
+	for d: Village.Door in shut: walls.append([d.x - 0.55, d.z, d.x + 0.55, d.z, 0.1, d.y + 2.2, d.y - 0.5, 0])
+	var tops := _his_roofs(pieces, h, corner)
+	_task = WorkerThreadPool.add_task(func() -> void: _got = [corner, _lay(h.y, corner, rooms, walls, tops)], false, "the light under the roofs")
+
+## The squares under a roof he has laid himself: {square: how high the roof is}.
+func _his_roofs(pieces: Array, h: Vector3, corner: Vector2) -> Dictionary:
+	var tops := {}
+	for p in pieces:
+		if not (p.k as String).begins_with("roof") and not (p.k as String).begins_with("floor") and not (p.k as String).begins_with("found") and not (p.k as String).begins_with("ridge"): continue
+		if p.y <= h.y + 1.5 or absf(p.x - h.x) > SIDE / 2.0 - 2.0 or absf(p.z - h.z) > SIDE / 2.0 - 2.0: continue
+		var ci := floori((p.x - corner.x) / CELL)
+		var cj := floori((p.z - corner.y) / CELL)
+		for j in range(cj - 3, cj + 4):
+			for i in range(ci - 3, ci + 4):
+				var q := j * N + i
+				if tops.has(q): continue
+				var y: float = Build.ceiling(corner.x + (i + 0.5) * CELL, corner.y + (j + 0.5) * CELL, h.y + 0.4)
+				if y < 1e8: tops[q] = y
+	return tops
+
+## Made by a worker: the light runs from square to square, back and forth over the map, a little less with each step; a wall between two squares lets nothing through.
+static func _lay(y: float, corner: Vector2, rooms: Array, walls: Array, tops: Dictionary) -> PackedFloat32Array:
+	var out := _open_sky()
+	var top := {}
+	for r: Dictionary in rooms:
+		for j in range(maxi(1, floori((r.z0 - corner.y) / CELL)), mini(N - 1, ceili((r.z1 - corner.y) / CELL))):
+			for i in range(maxi(1, floori((r.x0 - corner.x) / CELL)), mini(N - 1, ceili((r.x1 - corner.x) / CELL))):
+				var x := corner.x + (i + 0.5) * CELL
+				var z := corner.y + (j + 0.5) * CELL
+				if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1:
+					var half: float = (r.z1 - r.z0 if r.along else r.x1 - r.x0) / 2.0
+					var d := absf(z - (r.z0 + r.z1) / 2.0) if r.along else absf(x - (r.x0 + r.x1) / 2.0)
+					top[j * N + i] = r.ridge - d * (r.ridge - r.eave) / half
+	for q: int in tops:
+		if q >= N and q < N * (N - 1): top[q] = tops[q]
+	if top.is_empty(): return out
+	var wx := PackedByteArray()          # whether the light goes from a square to the next one in x; and in z
+	wx.resize(N * N)
+	wx.fill(1)
+	var wz := wx.duplicate()
+	for w: Array in walls:
+		if w[6] > y + 1.2 or w[5] < y + 1.2: continue
+		var dx: float = w[2] - w[0]
+		var dz: float = w[3] - w[1]
+		var n := maxi(1, ceili(sqrt(dx * dx + dz * dz) / 0.12))
+		for s in n + 1:
+			var x: float = (w[0] + dx * s / n - corner.x) / CELL - 0.5
+			var z: float = (w[1] + dz * s / n - corner.y) / CELL - 0.5
+			if absf(dx) >= absf(dz) * 0.4:
+				var a := roundi(x)
+				var b := floori(z)
+				if a >= 0 and a < N and b >= 0 and b < N: wz[b * N + a] = 0
+			if absf(dz) >= absf(dx) * 0.4:
+				var a := floori(x)
+				var b := roundi(z)
+				if a >= 0 and a < N and b >= 0 and b < N: wx[b * N + a] = 0
+	var l := PackedFloat32Array()
+	l.resize(N * N)
+	l.fill(1.0)
+	var list := PackedInt32Array(top.keys())
+	list.sort()
+	for i in list: l[i] = 0.0
+	var back := list.duplicate()
+	back.reverse()
+	for k in SWEEPS:
+		for i in (list if k % 2 == 0 else back):
+			var sum := 0.0
+			var n := 0
+			if wx[i - 1]:
+				sum += l[i - 1]
+				n += 1
+			if wx[i]:
+				sum += l[i + 1]
+				n += 1
+			if wz[i - N]:
+				sum += l[i - N]
+				n += 1
+			if wz[i]:
+				sum += l[i + N]
+				n += 1
+			l[i] = 0.955 * (sum + (4 - n) * l[i]) / 4.0
+	for i in list:
+		out[i * 4] = l[i]
+		out[i * 4 + 1] = top[i]
+		out[i * 4 + 2] = 1.0
+		for q in [i - 1, i + 1, i - N, i + N, i - N - 1, i - N + 1, i + N - 1, i + N + 1]:   # the edge squares know the roof's height too, for the picture is smoothed
+			if q >= 0 and q < N * N and not top.has(q): out[q * 4 + 1] = maxf(out[q * 4 + 1], top[i])
+	return out
+
+## How much of the sky a place sees.
+static func at(x: float, z: float) -> float:
+	if it == null or not is_instance_valid(it): return 1.0
+	var i := floori((x - it._corner.x) / CELL)
+	var j := floori((z - it._corner.y) / CELL)
+	return 1.0 if i < 0 or j < 0 or i >= N or j >= N else it._px[(j * N + i) * 4]

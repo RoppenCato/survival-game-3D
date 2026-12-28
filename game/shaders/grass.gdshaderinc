@@ -18,4 +18,4 @@ void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float tip=UV.x; vec2 c0=uEye.
       base=mix(g.C,base,.25+.75*gw); vCol=mix(base*.82,base*1.28+vec3(.035,.045,.004),tip); vCol*=.92+.2*seed.z; /* a gust turns the blades' pale side up */ vCol*=1.+.26*gu*t2*min(1.3,length(uWind)); vCol*=1.-.20*uWx.x; vCol=mix(vCol,vec3(.82,.85,.88),uWx.y*(.42+.52*tip)*smoothstep(.12,.45,fract(seed.x*37.)+.25)); } }
   VERTEX=t; vW=t; vTip=tip; }
 void fragment(){ vec3 up=vec3(0.,1.,0.); NORMAL=(VIEW_MATRIX*vec4(up,0.)).xyz; ALBEDO=vCol; ROUGHNESS=0.; EMISSION=skyLight(vCol,up)+uHor*uWx.x*vTip*vTip*.035; FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
-void light(){ DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION*toon(dot(NORMAL,LIGHT))/PI; }
+void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); } else DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION*toon(dot(NORMAL,LIGHT))/PI; }

@@ -1,34 +1,83 @@
 class_name Flame
-## A fire's flames: a few turned cards with a flame drawn on each by the shader (the browser version's world.js, flame).
-##   var f := Flame.make(1.15); f.position = ...; add_child(f)
+extends MeshInstance3D
+## Fire as it is seen: a flame of a size, and the smoke of one. The light it throws is src/lights.gd's.
 
-static var _mat: ShaderMaterial
-static var _card: ArrayMesh
+const PUFFS := 46
 
-static func make(size := 1.0) -> MultiMeshInstance3D:
-	if _mat == null:
-		_mat = ShaderMaterial.new()
-		_mat.shader = ResourceLoader.load("res://shaders/flame.gdshader")
-		_mat.render_priority = 7
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 1, 0), Vector3(-0.5, 1, 0)])
-		a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
-		_card = ArrayMesh.new()
-		_card.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	var r := RandomNumberGenerator.new()
-	r.seed = 5
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = _card
-	mm.instance_count = 6
-	mm.custom_aabb = AABB(Vector3(-0.7, -0.1, -0.7) * size, Vector3(1.4, 1.5, 1.4) * size)
-	for i in 6:
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cos(i * 1.05) * 0.16, 0, sin(i * 1.05) * 0.14) * size))
-		mm.set_instance_custom_data(i, Color(i / 6.0 + r.randf() * 0.12, (1.12 - i * 0.14 if i < 2 else 0.5 + r.randf() * 0.32) * size, 0, 0))
-	var m := MultiMeshInstance3D.new()
-	m.multimesh = mm
-	m.material_override = _mat
+static var _fire_mesh: ArrayMesh
+static var _smoke_mesh: ArrayMesh
+static var _fire_mat: ShaderMaterial
+static var _smoke_mat: ShaderMaterial
+
+## A flame some size metres high, its foot where it is set.
+static func make(size := 1.0) -> MeshInstance3D:
+	if _fire_mesh == null: _fire_made()
+	var m := _instance(_fire_mesh, _fire_mat)
+	m.set_instance_shader_parameter("size", size)
+	m.set_instance_shader_parameter("turn", randf())
+	m.custom_aabb = AABB(Vector3(-1.4, -0.2, -1.4) * size, Vector3(2.8, 4.2, 2.8) * size)
+	return m
+
+## The smoke that goes up from a fire or out of a roof; much: how thick.
+static func smoke(much := 1.0, over_fire := false) -> MeshInstance3D:
+	if _smoke_mesh == null: _smoke_made()
+	var m := _instance(_smoke_mesh, _smoke_mat)
+	m.set_instance_shader_parameter("much", much)
+	m.set_instance_shader_parameter("over_fire", 1.0 if over_fire else 0.0)
+	m.set_instance_shader_parameter("turn", randf())
+	m.custom_aabb = AABB(Vector3(-16, -1, -16), Vector3(32, 32, 32))
+	return m
+
+## The colour of the smoke follows the sky's.
+static func tick() -> void:
+	var c: Variant = Main.it.sky.now.get("smoke")
+	if _smoke_mat and c is Color: _smoke_mat.set_shader_parameter("smoke_col", Vector3(c.r, c.g, c.b))
+
+static func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+static func _material(name_: String, order: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/%s.gdshader" % name_)
+	m.render_priority = order
+	return m
+
+static func _fire_made() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 5
+	var own: Array[Color] = []
+	for i in 6: own.append(Color(cos(i * 1.05) * 0.16, sin(i * 1.05) * 0.14, i / 6.0 + rnd.randf() * 0.12, 1.12 - i * 0.14 if i < 2 else 0.5 + rnd.randf() * 0.32))
+	for i in 12: own.append(Color(0, 0, i / 12.0, 3.0))
+	_fire_mesh = cards(own, -0.5, 0.5, 0.0, 1.0)
+	_fire_mat = _material("flame", 7)
+
+static func _smoke_made() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 8
+	var own: Array[Color] = []
+	for i in PUFFS: own.append(Color(float(i) / PUFFS, rnd.randf(), rnd.randf(), rnd.randf()))
+	_smoke_mesh = cards(own, -1.0, 1.0, -1.0, 1.0)
+	_smoke_mat = _material("smoke", 6)
+
+## A mesh of square cards, each with four numbers of its own in CUSTOM0.
+static func cards(own: Array[Color], x0: float, x1: float, y0: float, y1: float) -> ArrayMesh:
+	var at := PackedVector3Array()
+	var custom := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	for c in own:
+		var n := at.size()
+		at.append_array([Vector3(x0, y0, 0), Vector3(x1, y0, 0), Vector3(x1, y1, 0), Vector3(x0, y1, 0)])
+		for i in 4: custom.append_array([c.r, c.g, c.b, c.a])
+		ix.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_CUSTOM0] = custom
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return m
