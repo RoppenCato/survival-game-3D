@@ -184,6 +184,7 @@ func step(real: float) -> void:
 	for f in foes: f.tick(dt)
 	trees.tick(dt)
 	bits.tick(dt, hero.p)
+	Brush.tick(dt, hero.p)
 	var m: MeshInstance3D = hero.held.get("R")
 	var o: Variant = null
 	var far := 0.0
