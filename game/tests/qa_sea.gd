@@ -178,6 +178,26 @@ func _old() -> void:
 	if is_instance_valid(o):
 		await tp(o.p.x + 1.2, o.p.z, o.p.x, o.p.z)
 		want(label() == "Skin the Old Man", "and can be skinned: " + label())
+	_was.old = Vector2(o.p.x, o.p.z)
+	await secs(1.0)
+	Play.trial = true
+	Play.slot = 73
+	Play.save()
+	_load_now("old")
+
+func _old_after() -> void:
+	await secs(1.0)
+	var o = Ch1.old_man()
+	want(o != null and not o.alive and _was.old.distance_to(Vector2(o.p.x, o.p.z)) < 2.0, "the game left before he is skinned, he lies there still: %s" % [o.p if o else null])
+	await tp(o.p.x + 1.2, o.p.z, o.p.x, o.p.z)
+	await secs(1.0)
+	want(label() == "Skin the Old Man", "to be skinned: " + label())
+	var high: float = o.fig.bone("head").origin.y - o.p.y if o.fig else 9.0
+	want(high < 0.75, "and lies down: his head %.2f m over the ground" % high)
+	await pic("old_man_after_load", {"dist": 6.0, "pitch": 0.25})
+	await use("Skin the Old Man")
+	await secs(6.0)
+	want(Play.count("bearPelt") > 0, "his hide")
 
 # ---- the karve run on the sand in a good wind: she must come off again ----
 
