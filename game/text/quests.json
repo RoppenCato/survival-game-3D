@@ -1,0 +1,305 @@
+{
+  "about": "The quests of chapters 0 and 1 (Lorne, LD). How they hang together: docs/state/quests.md. The conditions: studios/lore/conditions.md. Checked by: node studios/lore/check.js",
+  "was": { "quest.arnor.meat": "quest.bow", "quest.arnor.boat": "quest.sail-east" },
+  "quests": [
+    {
+      "id": "quest.shore",
+      "chapter": 0,
+      "title": "Who lives here",
+      "line": "I can't be the only one on this island.",
+      "hints": [
+        "Smoke means people. There's some behind the wood.",
+        "It rises inland, west of the wreck. A burnt farm, and a man.",
+        "Go up and speak to him."
+      ],
+      "from": null,
+      "needs": [],
+      "opens": "start",
+      "done": "talk:arnor:meet",
+      "main": true,
+      "more": "One man is left here. Arnor, a smith.",
+      "mark": "arnor"
+    },
+    {
+      "id": "quest.arnor.house",
+      "chapter": 0,
+      "title": "A roof for tonight",
+      "line": "Arnor's house by the well still has its bones.",
+      "hints": [
+        "Wood and a stone or two make an axe. The rest is trees.",
+        "Stand by a gap in the wall with wood in the bag.",
+        "Walls first, then thatch on the rafters. Then tell Arnor."
+      ],
+      "from": "arnor",
+      "needs": ["quest.shore"],
+      "opens": "talk:arnor:meet",
+      "done": { "all": ["mended:house", "talk:arnor:mended"] },
+      "main": true,
+      "more": "The straw in the corner is mine.",
+      "mark": "arnor",
+      "past": ["held:stoneAxe", "mended:house", null]
+    },
+    {
+      "id": "quest.bow",
+      "chapter": 0,
+      "title": "Make a bow",
+      "line": "No deer waits for a man with a wooden sword.",
+      "hints": [
+        "A bow wants a string, and a boar carries one in his legs.",
+        "Carry a boar to the table in the yard. Keep the sinew.",
+        "Wood and sinew at a workbench. Leather makes the quiver."
+      ],
+      "from": "arnor",
+      "needs": ["quest.arnor.house"],
+      "opens": "talk:arnor:mended",
+      "done": { "all": ["made:bow", "made:quiver"] },
+      "main": true,
+      "more": "It pulls hard and shoots true. Mostly.",
+      "mark": null,
+      "past": ["held:sinew", "held:sinew", null]
+    },
+    {
+      "id": "quest.arnor.deer",
+      "chapter": 0,
+      "title": "Meat for two",
+      "line": "Arnor wants a deer, roasted by somebody else for once.",
+      "hints": [
+        "They hear you before they see you. Go slowly, and shoot from far off.",
+        "Carry the deer to the table in the yard.",
+        "Hang the venison over a fire, then hand Arnor the roast."
+      ],
+      "from": "arnor",
+      "needs": ["quest.arnor.house"],
+      "opens": { "all": ["butchered:boar", "talk:arnor:deer"] },
+      "done": "gave:roastVenison:arnor",
+      "main": true,
+      "more": "He ate every bite, and said he'd see to his boat.",
+      "mark": "arnor",
+      "past": ["held:venison", "held:venison", null]
+    },
+    {
+      "id": "quest.sail-east",
+      "chapter": 0,
+      "title": "Sail east",
+      "line": "There's a village across the water, Arnor says.",
+      "hints": [
+        "Sleep first. The straw in his house is yours.",
+        "He's down at his boat, on the beach below the farm.",
+        "Take the oars, toward the morning sun. Then up from the beach, where the smoke is."
+      ],
+      "from": "arnor",
+      "needs": ["quest.arnor.deer"],
+      "opens": "gave:roastVenison:arnor",
+      "done": { "all": ["mended:boat", "talk:arnor:boat", "seen:brynjasmark"] },
+      "main": true,
+      "more": "Smoke from more than one roof. People.",
+      "mark": "arnor",
+      "past": ["mended:boat", "talk:arnor:boat", null]
+    },
+    {
+      "id": "quest.aslak.brother",
+      "chapter": 1,
+      "title": "Find my brother",
+      "line": "Old Aslak's brother went up the mountain and hasn't come down.",
+      "hints": [
+        "The wolves have the old cave, up the mountain north-east of the village.",
+        "Bring a torch. In there they come one or two at a time.",
+        "Go in as deep as it goes. Take Aslak what you find."
+      ],
+      "from": "aslak",
+      "needs": ["quest.sail-east"],
+      "opens": { "any": ["talk:aslak:brother", "held:adze"] },
+      "done": "gave:adze:aslak",
+      "main": true,
+      "more": "Hogni found his oak. He never came down with it.",
+      "mark": "aslak",
+      "past": ["seen:cave", "held:adze", null]
+    },
+    {
+      "id": "quest.village.blot",
+      "chapter": 1,
+      "title": "A wolf for Hallveig",
+      "line": "The feast that ends summer wants a wolf on the stones.",
+      "hints": [
+        "The packs hunt after dark. In the old cave they come one or two at a time.",
+        "Carry it whole on your shoulders to the stones in the village.",
+        "Wait by the stones for dusk. Take up what the storm leaves."
+      ],
+      "from": "hallveig",
+      "needs": ["quest.sail-east"],
+      "opens": "talk:hallveig:wait",
+      "done": { "all": ["offered:wolf", "rite"] },
+      "main": true,
+      "more": "The lightning wrote ár, plenty. The stone is mine now.",
+      "mark": "hallveig",
+      "past": ["offered:wolf", "offered:wolf", null]
+    },
+    {
+      "id": "quest.home",
+      "chapter": 1,
+      "title": "Ground of my own",
+      "line": "A stone with my name on it, and a house beside it.",
+      "hints": [
+        "Any ground will do that nobody lives on.",
+        "Stone, and a wolf's blood. Lay it, carve it, fill it, raise it.",
+        "By the stone, a bed with a roof over it, and a fire."
+      ],
+      "from": null,
+      "needs": ["quest.sail-east"],
+      "opens": { "any": ["held:wolfBlood", "talk:hallveig:altar", "talk:aslak:sail-land"] },
+      "done": "home",
+      "main": true,
+      "more": "Smoke from my own roof.",
+      "mark": null,
+      "past": ["claimed", "claimed", null]
+    },
+    {
+      "id": "quest.aslak.boat",
+      "chapter": 1,
+      "title": "Build a ship",
+      "line": "Old Aslak will teach me, if I bring what a ship is made of.",
+      "hints": [
+        "Aslak trades his craft for wood, fibre, leather and sinew.",
+        "Old pines stand far out east. Only flint bites them; it lies on the outer beaches.",
+        "Lay a slip on a beach. She'll want rope, a sail, salt and fish aboard."
+      ],
+      "from": "aslak",
+      "needs": ["quest.aslak.brother"],
+      "opens": "gave:adze:aslak",
+      "done": { "all": ["learnt:ship", "stage:karve:3"] },
+      "main": true,
+      "more": "She floats.",
+      "mark": "aslak",
+      "past": ["learnt:ship", "held:timber", null]
+    },
+    {
+      "id": "quest.sail",
+      "chapter": 1,
+      "title": "Make a sail",
+      "line": "A sail is flax, a loom and a lot of patience.",
+      "hints": [
+        "Jorunn at Saltvik has her mother's loom. She trades.",
+        "Flax runs wild in Ulfar's old fields. So does an old bear.",
+        "Raise the loom at home and weave till there's enough for a mast."
+      ],
+      "from": "aslak",
+      "needs": ["quest.village.blot", "quest.home"],
+      "opens": { "all": ["learnt:ship", "rite", "home", "talk:aslak:sail-open"] },
+      "done": { "all": ["learnt:sail", "has:sailcloth:6"] },
+      "main": true,
+      "more": "Heavy as a wet ewe. It'll hold the wind.",
+      "mark": "aslak",
+      "past": ["swapped:loomParts", "held:flax", null]
+    },
+    {
+      "id": "quest.sail-out",
+      "chapter": 1,
+      "title": "Past the last island",
+      "line": "A ship like this wasn't built for the fjord.",
+      "hints": [
+        "Any way you like, as long as it's out.",
+        "All sail up, the wind behind you, and no land ahead."
+      ],
+      "from": null,
+      "needs": ["quest.aslak.boat"],
+      "opens": "stage:karve:3",
+      "done": "sailed",
+      "main": true,
+      "more": "The waves came long and slow under her. She rode them.",
+      "mark": null
+    },
+    {
+      "id": "quest.elm-bow",
+      "chapter": 1,
+      "title": "The best bow",
+      "line": "Folk say the best bow wood is elm.",
+      "hints": [
+        "The elms grow on Almey, south-west over the water.",
+        "Fell one and take the wood home.",
+        "Elm, sinew and fibre, at a workbench."
+      ],
+      "from": null,
+      "needs": [],
+      "opens": { "any": ["heard:elm", "held:elmWood", "landed:almey"] },
+      "done": "made:elmBow",
+      "main": false,
+      "more": "Taller than the old one, and twice as stubborn.",
+      "mark": null,
+      "past": ["landed:almey", "held:elmWood", null]
+    },
+    {
+      "id": "quest.fish",
+      "chapter": 1,
+      "title": "Learn to fish",
+      "line": "Gamli on Tangholm has fished for sixty years.",
+      "hints": [
+        "Tangholm is the small island far to the south-east.",
+        "He won't teach a man without a rod. Wood and fibre make one.",
+        "Cast, and wait till the float goes under. Let go when he runs."
+      ],
+      "from": "gamli",
+      "needs": [],
+      "opens": { "any": ["heard:gamli", "talk:gamli:meet"] },
+      "done": { "all": ["talk:gamli:meet", "made:rod", "talk:gamli:lesson", "held:fish"] },
+      "main": false,
+      "more": "Not a big one. Mine, though.",
+      "mark": "gamli",
+      "past": ["talk:gamli:meet", "talk:gamli:lesson", null]
+    },
+    {
+      "id": "quest.saltvik",
+      "chapter": 1,
+      "title": "Salt from Saltvik",
+      "line": "Jorunn boils salt, and doesn't give it away.",
+      "hints": [
+        "Saltvik lies north-west, on an island of its own.",
+        "She wants what her beach doesn't give. Flint, wolf pelts, leather."
+      ],
+      "from": "jorunn",
+      "needs": [],
+      "opens": { "any": ["heard:salt", "talk:jorunn:greet"] },
+      "done": { "all": ["talk:jorunn:greet", "swapped:salt"] },
+      "main": false,
+      "more": "She weighed it twice. So did I.",
+      "mark": "jorunn",
+      "past": ["talk:jorunn:greet", null]
+    },
+    {
+      "id": "quest.old-man",
+      "chapter": 1,
+      "title": "The Old Man",
+      "line": "An old bear on Ulfar's island. Nobody will say \"bear\".",
+      "hints": [
+        "He walks the fields gone wild, where the flax is.",
+        "Don't stand and block him. Move, and strike when he has swung.",
+        "Arrows from far off first, then flint. And eat well before."
+      ],
+      "from": null,
+      "needs": [],
+      "opens": { "any": ["heard:oldman", "seen:oldman"] },
+      "done": "killed:oldman",
+      "main": false,
+      "more": "He lay down like a tired man.",
+      "mark": null,
+      "past": ["seen:oldman", null, null]
+    },
+    {
+      "id": "quest.pot",
+      "chapter": 1,
+      "title": "A pot worth stirring",
+      "line": "I tasted it at their fire. I could make that.",
+      "hints": [
+        "Every village pot has something to teach. Taste again.",
+        "Mushrooms grow in caves, angelica where it's wet, salt at Saltvik.",
+        "Any fire will do, once the bag holds what it takes."
+      ],
+      "from": null,
+      "needs": [],
+      "opens": "learnt:dish",
+      "done": { "any": ["made:boarStew", "made:venisonBerries", "made:angelicaBroth", "made:fishSoup", "made:smokedFish"] },
+      "main": false,
+      "more": "Better than roast. I won't tell Arnor.",
+      "mark": null
+    }
+  ]
+}

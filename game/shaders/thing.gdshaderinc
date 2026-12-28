@@ -1,24 +1,48 @@
 /* Trees, plants, rocks, wood: vertex colours (CUSTOM0: sRGB, and how much it sways). LEAF, SWAY, FADE (thins out right before the eye), THIN, ROCK, GRAIN, INK (how much of the line it takes), SHADOWS (only throws a shadow) */
 #include "res://shaders/common.gdshaderinc"
-#ifdef ROCK
+#if defined(ROCK) || !defined(MULTI)
 #include "res://shaders/land.gdshaderinc"
+#endif
+#ifdef ROCK
 #include "res://shaders/lays.gdshaderinc"
 varying vec4 vFoot;
 #endif
 #ifndef MULTI
 instance uniform vec4 tint = vec4(1.);
+/* What stands on a slope follows it with its foot: x how high up the bending reaches (0: a thing that moves, not bent), y the ground's height where it stands, z 1: only drawn down to the ground, never lifted (stones), w how much of it. x under 0: a felled tree, cut off that high up, y how thick it is there: the roots stay with the stump */
+instance uniform vec4 foot = vec4(0.);
+/* a plant bent aside: xy how far it leans for each metre up, z how far it is parted, w along what way */
+instance uniform vec4 push = vec4(0.);
+global uniform vec2 uDrag;
+#ifdef SHADOWS
+#define LEAF_MID VERTEX
+#else
+#define LEAF_MID CUSTOM1.xyz
+#endif
+float footAt(vec3 q,vec3 at){ float h=q.y-at.y; if(foot.x<=0.||h>foot.x) return 0.; vec2 u=(q.xz-NB.xy)/NB.zw; if(u.x<=.001||u.y<=.001||u.x>=.999||u.y>=.999) return 0.; float d=hAt(q.xz).r-foot.y; if(foot.z>.5) d=min(d,0.); return clamp(d,-1.6,1.6)*foot.w*(1.-smoothstep(foot.x*.12,foot.x,h)); }
+/* a move in the world, turned back into the thing's own measure */
+vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/dot(m[1],m[1]),dot(m[2],d)/dot(m[2],m[2])); }
 #endif
 varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
-void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a;
+void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, cutf=0.;
+#ifndef MULTI
+  if(foot.x<0.&&VERTEX.y<-foot.x){ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+  { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
+#endif
 #ifdef SWAY
   { float ph=uTime*1.5+q.x*.23+q.z*.19, g=.55+.45*sin(uTime*.37+q.x*.02), k=sway*SWAY*g; vec3 t=vec3((sin(ph)+.5*sin(ph*2.3+VERTEX.y*3.)+.6)*k*uWind.x,sin(ph*1.7+VERTEX.x*3.)*k*.35,(cos(ph*.8)+.4*sin(ph*2.9+VERTEX.x*4.))*k*uWind.y);
-    /* leaves and fronds give way where he goes, and come back behind him */ vec3 hv=q-uHero; float hd=length(hv.xz), hk=(1.-smoothstep(.25,1.05,hd))*smoothstep(.04,.45,sway)*(1.-smoothstep(1.5,2.1,hv.y))*step(-.4,hv.y); mat3 im=mat3(MODEL_MATRIX); float hs=dot(im[1],im[1]); if(hk>.001){ vec2 hp=hv.xz/max(hd,.08)*hk*.42; t+=(vec3(hp.x,-.30*hk,hp.y)*im)/hs; } VERTEX+=t; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+#ifdef SPRING
+    /* a plant he goes through leans from its foot, and parts to both sides of the way he went: each leaf moves whole, measured at its middle (src/brush.gd) */ if(push.z>.001||dot(push.xy,push.xy)>.00001){ mat3 im=mat3(MODEL_MATRIX); vec3 o=im*LEAF_MID; float h=max(o.y,0.), hk=h*h/(h+.22); vec2 n=vec2(-sin(push.w),cos(push.w)); float sd=dot(o.xz,n); vec2 d=push.xy*hk+n*(sd/(abs(sd)+.14))*push.z*.34*hk*exp(-abs(sd)*1.1); t+=inOwn(vec3(d.x,-.5*dot(d,d)/max(h,.15),d.y),im); }
+#elif !defined(MULTI)
+    /* the low branches of a tree are drawn along a little way by him */ vec3 hv=q-uHero; float hk=smoothstep(.06,.5,sway)*exp(-dot(hv.xz,hv.xz)*1.3)*(1.-smoothstep(1.5,2.4,hv.y))*step(-.4,hv.y); if(hk>.01) t+=inOwn(vec3(uDrag.x,-.35*length(uDrag),uDrag.y)*hk,mat3(MODEL_MATRIX));
+#endif
+    VERTEX+=t; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 #endif
   vW=q; vWN=normalize(MODEL_NORMAL_MATRIX*NORMAL); vC=lin(CUSTOM0.rgb);
 #ifdef MULTI
   vC*=INSTANCE_CUSTOM.rgb;
 #else
-  vC*=tint.rgb;
+  vC*=tint.rgb; vC=mix(vC,vec3(.60,.42,.24),cutf);
 #endif
   vLf=0.;
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
@@ -28,7 +52,10 @@ void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a;
 #else
     float keep=clamp((length(fp)-.8)/.9,0.,1.);
 #endif
-    if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.62)/.75,0.,1.)); if(fract(sin(dot(floor(VERTEX*1.7),vec3(12.99,78.23,37.71)))*43758.5)>=keep) vLf=2.; } }
+#ifndef SPRING
+    if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.62)/.75,0.,1.));
+#endif
+    /* one spray after another melts away, none at a blow */ vLf=2.-clamp((keep*1.16-fract(sin(dot(floor(VERTEX*1.7),vec3(12.99,78.23,37.71)))*43758.5))/.16,0.,1.); } }
 #endif
 #ifdef ROCK
   vFoot=vec4(0.,0.,0.,9.); { vec2 fu=(q.xz-NB.xy)/NB.zw; if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){ vec2 fh=hAt(q.xz); vFoot.w=q.y-fh.r; if(vFoot.w<.7){ Ground fg; vFoot.rgb=groundCol(q.xz,fh.r,fh.g,1.,fg); } } }
@@ -39,7 +66,7 @@ void fragment(){
   ALBEDO=vec3(0.);
 #else
 #ifdef FADE
-  if(vLf>.5){ if(vLf>1.5) discard; } else { vec3 fp=vW-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
+  if(vLf>.5){ if(vLf>1.01&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<vLf-1.) discard; } else { vec3 fp=vW-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
     float keep=clamp((length(fp)-3.0)/.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
 #else

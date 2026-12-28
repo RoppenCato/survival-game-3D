@@ -11,7 +11,7 @@ const TROT := 3.0
 const RING := 3.6
 const ATK := [{"n": "atk1", "wind": 0.42, "dur": 0.38, "hit": 0.34, "from": 2.2, "reach": 1.45, "go": 2.6, "rest": 0.6}, {"n": "atk2", "wind": 0.24, "dur": 0.40, "hit": 0.36, "from": 2.6, "reach": 1.45, "go": 2.8, "rest": 0.85}]
 
-var fig: Fig
+var fig: FigOld
 var him: Hero
 var things: Things
 var p := Vector3.ZERO
@@ -50,7 +50,7 @@ func start(th: Things, h: Hero, at: Vector3) -> void:
 	things = th
 	him = h
 	home = at
-	fig = Fig.make("man")
+	fig = FigOld.make("man")
 	add_child(fig)
 	for q in [["R", "ironSword"], ["arm", "roundShield_3"]]:
 		var m := things.held(q[1])
