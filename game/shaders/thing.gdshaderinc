@@ -33,7 +33,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   float bare=0.; if(CUSTOM1.w>0.){ float o=CUSTOM1.w>1.?0.:CUSTOM1.w*.7; bare=smoothstep(o,o+.3,uWinter); VERTEX+=CUSTOM1.xyz*max(bare,uSpring*(CUSTOM1.w>1.?1.:.15+.45*CUSTOM1.w)); sway*=1.-.65*bare; }
 #endif
 #ifdef SPRING
-  /* no berries in winter (gather.gd, NO_WINTER) */ if(uWinter>.5&&CUSTOM0.r>.8&&CUSTOM0.g<.35&&CUSTOM0.b<.35) VERTEX=vec3(0.);
+  /* no berries in winter (gather.gd, NO_WINTER) */ if(uWinter>.5&&CUSTOM0.r>.2&&CUSTOM0.r>max(CUSTOM0.g,CUSTOM0.b)*2.3) VERTEX=vec3(0.);
 #endif
   vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 #ifndef MULTI
