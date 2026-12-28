@@ -56,7 +56,7 @@ void vertex(){ mat4 m=transpose(MODEL_MATRIX); vec4 A=m[0], B=m[1], C=m[2]; vec3
 #elif defined(SEAL)
   /* A where and how long; B yaw, nose down, bank, where in its going; C how high the head, how far round it is turned, the tail lifted, how much it goes */
   vO=vec3(p.xy,p.z); vS=vec2(fract(A.w*37.7),part); float z=p.z;
-  bool foot=part>.5&&part<1.5; float up=foot?0.:C.x, h=smoothstep(.06,.37,z), dh=up*.55*(1.-smoothstep(.32,.40,z))*smoothstep(.06,.15,z); p.y+=up*.125*h; p.z-=up*.025*h; n=nosed(n,-dh); 
+  bool foot=part>.5&&part<1.5; float up=foot?C.x*(1.-smoothstep(.088,.13,abs(p.x))):C.x, h=smoothstep(.06,.37,z), dh=up*.55*(1.-smoothstep(.32,.40,z))*smoothstep(.06,.15,z); p.y+=up*.125*h; p.z-=up*.025*h; n=nosed(n,-dh); 
   { float a=C.y*smoothstep(.16,.38,z); vec3 o=vec3(0.,0.,.22); p=o+yawed(p-o,a); n=yawed(n,a); }
   { float l=smoothstep(.20,.52,-z); p.y+=C.z*.13*l; n=nosed(n,C.z*.4*l); }
   p.y+=C.w*(.045*max(0.,sin(B.w+z*4.5))+.01)*smoothstep(-.45,-.1,z); if(part>.5&&part<1.5) p.y+=C.w*.03*sin(B.w);

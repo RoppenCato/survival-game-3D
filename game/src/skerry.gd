@@ -229,6 +229,7 @@ static func start() -> void:
 			it.add_child(g)
 		_ashore(s)
 		_places(s)
+		_rim(s)
 	_made = []
 	_seals = Wild.it._row("seal", _seal(), 9, "wild", "cull_disabled, skip_vertex_transform", ["SEAL", "INK .5"], true)
 	_shags = Wild.it._row("shag", _shag(), 8, "wild", "cull_disabled, skip_vertex_transform", ["SHAG", "INK .4"], true)
@@ -238,6 +239,17 @@ static func under(x: float, z: float) -> bool:
 	for s: Dictionary in list:
 		if absf(x - s.x) < HALF and absf(z - s.z) < HALF: return true
 	return false
+
+## The water's edge is hard to a hull, or her bow would run up into the steep rock. A man wades over it: he is stopped only by what begins lower than his head (hero.gd), and these begin at nine metres.
+static func _rim(s: Dictionary) -> void:
+	const AWASH := -0.15
+	for j in range(-26, 27):
+		for k in range(-26, 27):
+			var x: float = s.x + k
+			var z: float = s.z + j
+			if Land.height(x, z) < AWASH: continue
+			if Land.height(x + 1.0, z) > AWASH and Land.height(x - 1.0, z) > AWASH and Land.height(x, z + 1.0) > AWASH and Land.height(x, z - 1.0) > AWASH: continue
+			Things.solid([x, z, 0.55, 0.25, 9.0, "skerry", -1])
 
 ## What the sea has left there: a stone or two the ice let fall, driftwood in a cleft, a little flint.
 static func _ashore(s: Dictionary) -> void:
@@ -485,7 +497,8 @@ static func _lives(q: Seal, dt: float, p: Vector3) -> void:
 			if d > 10.0:
 				q.x += sin(q.yaw) * 0.35 * dt
 				q.z += cos(q.yaw) * 0.35 * dt
-			q.y = Waves.level(q.x, q.z) - 0.185 * q.size - (1.0 - out) * 0.55 + sin(q.life * 1.3) * 0.015
+			pitch = -0.38      # it hangs in the water, its head out to the chin
+			q.y = Waves.level(q.x, q.z) - 0.25 * q.size - (1.0 - out) * 0.55 + sin(q.life * 1.3) * 0.015
 			q.stay -= dt
 			if fmod(q.life, 2.6) < dt: Main.it.bits.ring(q.x + sin(q.yaw) * 0.3 * q.size, q.z + cos(q.yaw) * 0.3 * q.size, 0.5, 0.35, 1.6)
 			if q.t < 0.0:
