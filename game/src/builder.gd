@@ -1,9 +1,445 @@
 class_name Builder
 extends Node3D
-## Not written yet (Glenn): the piece in hand, the board of pieces, and what the mouse does with them (reference/browser3d/src/main.js, "bd").
+## Building as he does it: the piece in his hand, the six at his belt, where it would stand, laying, taking away, and Arnor's house (the browser version's main.js, "bd").
+##
+## Main calls: Builder.start(node), Builder.open(on, kind), Builder.input(e) -> bool while hands.build is on, Builder.aim(dt) when the eye has moved.
+## The menus read: Builder.on, Builder.k (the piece in hand), Builder.belt (six), Builder.GROUPS (what the board shows, in its order), Builder.may(k), Builder.label(k),
+## Builder.price(k), Builder.is_open (the board is up), Builder.state ("good", "bad", "dear"), Builder.why (why it will not stand there, in words, "" when it will).
+## They call: Builder.choose(k), Builder.close_board().
 
-static func start(_into = null): pass
-static func open(on: bool, _kind := ""): Main.it.hands.build = on
-static func input(_e: InputEvent) -> bool: return false
-static func aim(_dt := 0.0): pass
-static func board_open() -> bool: return false
+const GROUPS := [["Floors and stairs", ["floor", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
+	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "butch", "altarO", "claim"]],
+	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
+	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
+	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "loom", "elmTable", "elmBench", "rug", "bearRug"]],
+	["The ground", ["earth", "gravel", "moss", "grass"]]]
+const BELT := ["floor", "wall", "door", "window", "roof", "earth"]
+const BELT_FILE := "user://belt.json"
+static func _tap() -> void:   ## one knock of the mallet
+	Main.it.hero.act("overhead", {"track": Strokes.TRACK.knock, "from": 0.36, "to": 0.98, "dur": 0.26, "hit": 0.42, "k": 60.0, "slow": 0.7})
+const KEEP := 0.22          ## pressed a moment before the place is right: kept so long
+const MODEL := {"wood": "firewood", "stone": "looseStone"}   ## what flies to him when a piece breaks; the rest as a sheaf of grass
+
+static var on := false
+static var is_open := false
+static var k := "bench"
+static var belt: Array = BELT.duplicate()
+static var turned: Variant = null        ## the way he has turned it with the wheel; null: it finds its own
+static var free := false                 ## X: it lies where he looks, not beside what stands (Shift held does the same)
+static var ghost: Snap.Ghost             ## where it would stand
+static var sight: Snap.Sight             ## what he looks at
+static var state := "good"
+static var why := ""
+
+static var _used := [0, 0, 0, 0, 0, 0]
+static var _uses := 0
+static var _down := false                ## the button is held
+static var _row: Build.Piece             ## the first piece laid since it was pressed
+static var _again := 0.0
+static var _still := 0.0                 ## how long the ghost has stood in one place
+static var _spot := ""
+static var _kept := -1.0
+static var _laid: Array = []             ## the last forty he laid, for Z
+static var _pen: Variant = null          ## where the brush was
+static var _save_in := -1.0
+static var _wait := 0                    ## a dear look is not taken every frame
+static var _shapes := 0.0
+
+static func start(_into: Node = null) -> void:
+	on = false
+	is_open = false
+	k = "bench"
+	turned = null
+	free = false
+	ghost = null
+	sight = null
+	state = "good"
+	why = ""
+	_used = [0, 0, 0, 0, 0, 0]
+	_uses = 0
+	_down = false
+	_row = null
+	_again = 0.0
+	_kept = -1.0
+	_laid = []
+	_pen = null
+	_save_in = -1.0
+	_shapes = 6.0
+	belt = BELT.duplicate()
+	if Play.keep and FileAccess.file_exists(BELT_FILE):
+		var b: Variant = JSON.parse_string(FileAccess.get_file_as_string(BELT_FILE))
+		if b is Array and b.size() == 6 and b.all(func(q): return Build.KIND.has(q) or is_brush(q)): belt = b
+
+# ---------------------------------------------------------------- what he can build
+
+static func is_brush(q: String) -> bool:
+	return Paint.BRUSH is Dictionary and Paint.BRUSH.has(q)
+
+static func label(q: String) -> String:
+	return Paint.BRUSH[q].n if is_brush(q) else Build.KIND[q].n
+
+static func price(q: String) -> Dictionary:
+	return {} if is_brush(q) else Build.KIND[q].c
+
+static func may(q: String) -> bool:
+	if not Build.KIND.has(q) and not is_brush(q): return false
+	if Play.S.is_empty(): return true
+	return Play.may_build(q)
+
+## The piece in his hand from now on. The six at his belt: one picked from the board takes the place of the one longest unused.
+static func choose(q: String) -> void:
+	if not may(q): return
+	var i := belt.find(q)
+	if i < 0:
+		i = _used.find(_used.min())
+		belt[i] = q
+		if Play.keep:
+			var f := FileAccess.open(BELT_FILE, FileAccess.WRITE)
+			if f: f.store_string(JSON.stringify(belt))
+	_uses += 1
+	_used[i] = _uses
+	if q != k:
+		turned = null
+		ghost = null
+	k = q
+	_down = false
+	_kept = -1.0
+	UI.dirty()
+
+# ---------------------------------------------------------------- begun and ended
+
+static func open(yes: bool, kind := "") -> void:
+	var hands: Variant = Main.it.hands if Main.it else null
+	if yes and kind != "" and may(kind) or yes and not may(k): choose(kind if kind != "" and may(kind) else "bench")
+	if on == yes: return
+	on = yes
+	is_open = false
+	_down = false
+	_kept = -1.0
+	ghost = null
+	sight = null
+	free = false
+	if hands:
+		hands.build = yes
+		hands.lmb = false
+		hands.rmb = false
+	if yes:
+		if not may(k): choose("bench")
+		Play.work("mallet")
+	else:
+		Play.work(null)
+		Build.show_ghost(null)
+		Paint.show_brush(null)
+		if _save_in >= 0.0:
+			_save_in = -1.0
+			Play.save()
+	UI.dirty()
+
+static func board_open() -> bool:
+	return is_open
+
+static func open_board() -> void:
+	is_open = true
+	_down = false
+	Build.show_ghost(null)
+	Paint.show_brush(null)
+	Snd.say("page", 0.3)
+	UI.dirty()
+
+static func close_board() -> void:
+	is_open = false
+	UI.dirty()
+
+# ---------------------------------------------------------------- the mouse and the keys
+
+## True if it was for the building.
+static func input(e: InputEvent) -> bool:
+	if not on: return false
+	if e is InputEventMouseButton: return _mouse(e)
+	if e is InputEventKey and e.pressed and not e.echo: return _key(e.physical_keycode)
+	return false
+
+static func _mouse(e: InputEventMouseButton) -> bool:
+	match e.button_index:
+		MOUSE_BUTTON_LEFT:
+			_down = e.pressed
+			if e.pressed: _press()
+			else: _row = null
+		MOUSE_BUTTON_MIDDLE:
+			if e.pressed: take_away()
+		MOUSE_BUTTON_RIGHT:
+			if e.pressed: open_board()
+		MOUSE_BUTTON_WHEEL_UP:
+			if e.pressed: _wheel(-1.0)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			if e.pressed: _wheel(1.0)
+		_: return false
+	return true
+
+static func _press() -> void:
+	_row = null
+	_pen = null
+	_again = 0.0
+	if is_brush(k): return
+	_again = 0.26
+	lay()
+
+static func _key(c: int) -> bool:
+	match c:
+		KEY_B: open(false)
+		KEY_ESCAPE:
+			if is_open: close_board()
+			else: open(false)
+		KEY_TAB:
+			if is_open: close_board()
+			else: open_board()
+		KEY_X:
+			free = not free
+			UI.note("It lies where you look" if free else "It finds its place by itself")
+		KEY_DELETE: take_away()
+		KEY_Q: same()
+		KEY_Z: undo()
+		KEY_R:
+			turned = null
+			ghost = null
+		KEY_J: lay()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			choose(belt[c - KEY_1])
+			if is_open: close_board()
+		_: return false
+	return true
+
+static func _wheel(s: float) -> void:
+	if is_brush(k):
+		Paint.wider(-s)
+		return
+	turned = (ghost.a if ghost else 0.0) + s * (PI / 4.0 if ghost and ghost.held else PI / 8.0)
+	ghost = null
+	Snd.say("swish", 0.12, 1.8)
+
+# ---------------------------------------------------------------- each frame
+
+static func aim(dt: float) -> void:
+	if not on: return
+	if _save_in >= 0.0:
+		_save_in -= dt
+		if _save_in < 0.0: Play.save()
+	var h: Variant = Main.it.hero
+	var cam: Camera3D = Main.it.cam
+	_again -= dt
+	# he turns to the work
+	if h.speed < 0.3 and not h.swim and h.one.is_empty(): h.yaw += angle_difference(h.yaw, Main.it.view.yaw) * (1.0 - exp(-7.0 * dt))
+	var o := cam.global_position
+	var d := -cam.global_basis.z
+	sight = Build.look(o, d, h.p)
+	if is_brush(k):
+		_paint(h.p)
+		return
+	Paint.show_brush(null)
+	var shift: bool = Main.it.hands.k.shift > 0.0
+	# among hundreds of pieces a look may take some milliseconds: then only every other frame has one, unless he has just turned it
+	_wait = 0 if ghost == null or _wait > 0 or _shapes < 1.5 else 1
+	if _wait == 0:
+		var t := Time.get_ticks_usec()
+		ghost = Build.aim(k, sight, o, d, h.p, turned, shift or free, ghost, _row if _down and _row != null and _row.k == k else null)
+		_shapes = lerpf(_shapes, (Time.get_ticks_usec() - t) / 1000.0, 0.2)
+	_judge()
+	var spot := "%s %.1f %.1f %.1f %.1f" % [ghost.k, ghost.x, ghost.y, ghost.z, cos(ghost.a)]
+	_still = _still + dt if spot == _spot else 0.0
+	_spot = spot
+	Build.show_ghost(ghost, state, sight)
+	if _kept >= 0.0:
+		_kept -= dt
+		if state == "good": lay()
+		elif _kept < 0.0: _will_not()
+	# the button held: the next place along is laid as soon as he looks at it
+	if _down and _again <= 0.0 and _still > 0.035 and ghost.held and state == "good" and ghost.e < 0.75: lay()
+
+## Whether it would stand, why not, and whether he has what it costs.
+static func _judge() -> void:
+	why = ""
+	var g := as_dict(ghost)
+	if Play.only(g): why = "That is for Arnor's house"
+	else:
+		var no: Variant = Ch1.refuse(g)
+		why = no if no else ""
+	if why == "" and ghost.h <= 0.0:
+		if ghost.taken: why = "Something stands there already"
+		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
+		else: why = "Nothing would hold it there"
+	state = "bad" if why else "good" if Play.can(price(k)) else "dear"
+
+static func as_dict(g: Snap.Ghost) -> Dictionary:
+	var o := {"k": g.k, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "h": g.h, "held": g.held}
+	if g.gap != null: o.gap = g.gap
+	return o
+
+## Pressed, and the place did not come right in time: the ghost shakes its head, and he is told why.
+static func _will_not() -> void:
+	_kept = -1.0
+	_down = false
+	Build.refuse()
+	Snd.say("block", 0.22, 1.2)
+	UI.note(why)
+
+# ---------------------------------------------------------------- laying and taking away
+
+static func lay() -> void:
+	if ghost == null: return
+	if state == "bad":
+		if ghost.h > 0.0 or ghost.taken: _will_not()   # no waiting for what no turn of his head will mend
+		elif _kept < 0.0: _kept = KEEP
+		return
+	_kept = -1.0
+	var c := price(k)
+	if not Play.can(c):
+		Build.refuse()
+		Snd.say("block", 0.22, 1.2)
+		UI.lack(c)
+		_down = false
+		return
+	var g := ghost
+	if g.gap != null:
+		Play.pay(c)
+		knock("wall", 1.3)
+		_again = 0.3
+		_still = 0.0
+		ghost = null
+		_tap()
+		Play.raise(g.gap)
+		_onward()
+		return
+	var p := Build.place(g.k, g.x, g.y, g.z, g.a)
+	if p == null: return
+	Play.pay(c)
+	knock(k, 1.3)
+	_puff(p, "dust", 3)
+	if p.K.stuff == "wood": _puff(p, "chip", 2)
+	_again = 0.16
+	_still = 0.0
+	if _row == null: _row = p
+	_tap()
+	_laid.append(p.id)
+	if _laid.size() > 40: _laid.pop_front()
+	if k == "bench" and not Play.S.seen.has("bench"):
+		Play.S.seen.bench = 1
+		UI.note("Now there is a bench to build from")
+	Play.did("built:" + k)
+	if Build.framed(p):
+		Play.whole()
+		_onward()
+	ghost = null
+	_dirty()
+
+## Saved a little after the last piece, not at every knock.
+static func _dirty() -> void:
+	_save_in = 2.5
+	UI.dirty()
+
+## Arnor's house: when the walls are up the thatch comes to hand, and when the thatch is laid, the ridge.
+static func _onward() -> void:
+	if not on or Play.S.q != "house": return
+	var L := Build.lacks()
+	var next := ""
+	if Snap.gaps().any(func(m): return not m.get("on")): return
+	if L.any(func(f): return f.k == "roof"): next = "roof"
+	elif L.size(): next = "ridge"
+	if next == "" or next == k or next == "roof" and k == "roofT": return
+	choose(next)
+
+## The piece he looks at taken away, and all it cost given back.
+static func take_away(p: Build.Piece = null) -> void:
+	if p == null: p = sight.p if sight else null
+	if p == null or Build.of(p) == null: return
+	if Play.his(p.d):
+		Snd.say("block", 0.25)
+		UI.note("That is Arnor's roof")
+		return
+	var c: Dictionary = p.K.c
+	for q in c:
+		if not Play.room(q): return
+	var his := p.slot >= 0
+	Build.take(p)
+	if his: Play.whole()
+	for q in c: Play.give(q, c[q])
+	knock(p.k, 1.0, true)
+	_puff(p, "stone" if p.K.stuff == "stone" else "chip", 5)
+	_puff(p, "dust", 3)
+	ghost = null
+	_dirty()
+
+static func undo() -> void:
+	while _laid.size():
+		var p := Build.of({"id": _laid.pop_back()})
+		if p != null:
+			take_away(p)
+			return
+
+## The same as that: the piece he looks at comes to hand.
+static func same() -> void:
+	if sight == null or sight.p == null: return
+	choose(sight.p.k)
+	Snd.say("take", 0.5)
+
+# ---------------------------------------------------------------- what it sounds like, what flies
+
+static func knock(q: String, v: float, down := false) -> void:
+	var r := 0.94 + randf() * 0.12
+	match Build.KIND[q].stuff:
+		"stone":
+			Snd.say("stone", 0.75 * v, r)
+			Snd.say("thud", 0.35 * v, 1.2 * r)
+		"straw":
+			Snd.say("cut", 0.6 * v, 0.8 * r)
+			Snd.say("lay", 0.7 * v, r)
+		_:
+			Snd.say("chop", 0.45 * v, (0.95 if down else 1.25) * r)
+			Snd.say("lay", 0.8 * v, 1.1 * r)
+
+## Dust or chips from along its foot.
+static func _puff(p: Build.Piece, kind: String, n: int) -> void:
+	if p.K.thing != "":
+		Bits.burst(kind, p.at + Vector3(0, 0.06, 0), n, 0.5)
+		return
+	var low := INF
+	for q in p.K.s: low = minf(low, q.y)
+	for q in p.K.s:
+		if q.y <= low + 0.1: Bits.burst(kind, p.X * q + Vector3(0, 0.06, 0), n, 0.5)
+
+## What nothing held has come down: it knocks where it strikes, breaks, and what it was made of comes to him.
+static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
+	if not end:
+		knock(p.k, minf(1.1, v / 6.0), true)
+		if first: Snd.say("thud", minf(0.9, v / 8.0), 0.85)
+		Bits.burst("dust", p.at, mini(10, int(v * 1.5)), 1.6)
+		return
+	Bits.burst("stone" if p.K.stuff == "stone" else "chip", p.at + Vector3(0, 0.15, 0), 14, 1.4)
+	Bits.burst("dust", p.at + Vector3(0, 0.1, 0), 6, 1.4)
+	var i := 0
+	for q: String in p.K.c:
+		for n in int(p.K.c[q]):
+			var from := p.at + Vector3(randf() - 0.5, 0.2, randf() - 0.5)
+			if Bits.it: Bits.it.to_him(MODEL.get(q, "grassSheaf"), from, func(): Play.give(q, 1), i * 0.05)
+			else: Play.give(q, 1)
+			i += 1
+	_dirty()
+
+# ---------------------------------------------------------------- the brush
+
+static func _paint(_him: Vector3) -> void:
+	Build.show_ghost(null)
+	var s := sight
+	var can: bool = not s.air and s.p == null and Land.height(s.x, s.z) > 0.12
+	state = "good" if can else "bad"
+	why = "" if can else "Too far off" if s.air else "Only the bare ground"
+	Paint.show_brush(s, k, can)
+	if not _down or not can:
+		_pen = null
+		return
+	var at := Vector2(s.x, s.z)
+	if Paint.stroke(_pen, at, k) and _again <= 0.0:
+		_again = 0.24
+		Snd.say("stone" if k == "gravel" else "cut", 0.35, 0.8 + randf() * 0.2)
+		Bits.burst("stone" if k == "gravel" else "dust" if k == "earth" else "leaf", Vector3(s.x, Land.height(s.x, s.z) + 0.05, s.z), 3, Paint.size.r)
+		_dirty()
+	_pen = at

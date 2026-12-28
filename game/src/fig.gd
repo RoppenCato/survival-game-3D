@@ -141,6 +141,7 @@ var at := Vector3.ZERO                ## where the bone that carries the others 
 var low: Layer                        ## his legs' movements, or all of him
 var up: Layer                         ## his body's, when it goes by movements of its own (`split`)
 var body: Body                        ## what is laid over the movements of a person near the eye
+var man: Man                          ## the person this is, when it is not the hero (src/man.gd)
 var paws: RefCounted                  ## and of a beast: Paws
 var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
 var fall: RefCounted                  ## Fall, once it has fallen

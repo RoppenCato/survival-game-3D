@@ -133,6 +133,7 @@ func act(c: String, x: String, y: String) -> void:
 				main.free_eye = false
 				aside = ""
 			else: aside = x
+		"do": await load("res://tests/play_%s.gd" % x).new().run(self, y)   # a played piece of its own: do build house
 		"press": Fight.press(true)
 		"release": Fight.press(false)
 		"guard": Fight.guard(x != "0")
