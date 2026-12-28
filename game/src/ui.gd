@@ -40,6 +40,7 @@ static func flash(k = null, a = 1):
 	return null
 
 static func fade(f = null, s = 0.6, word = null):
+	if f: f.call()
 	return null
 
 static func now():
@@ -74,3 +75,5 @@ static func card(t = null, x = null):
 
 static func ending():
 	return null
+
+static func is_open() -> String: return ""
