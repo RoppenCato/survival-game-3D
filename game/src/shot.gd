@@ -71,7 +71,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 func weather(a: Dictionary) -> void:
-	Sky3.set_season(a.get("season", "summer"), true)
+	if a.has("season") or not a.has("play"): Sky3.set_season(a.get("season", "summer"), true)
 	Sky3.set_kind(a.get("kind", "clear"))
 	Sky3.to(Sky3.hour, int(a.get("day", "1")))
 	for i in int(float(a.get("since", "0")) * 10.0): Sky3.tick(0.1)
@@ -158,6 +158,9 @@ func act(c: String, x: String, y: String) -> void:
 		"comes":   # that weather comes up out of the west as it does of itself: y seconds of it gone by
 			Weather.kind = x
 			for i in int(float(y) * 20.0): Sky3.tick(0.05)
+		"turns":
+			Sky3.own_season = ""
+			Play.S.season = x   # the year turns as the rite turns it, not at once
 		"season": Sky3.set_season(x, true)
 		"gale": main.gale = float(x)   # the storm of the rite
 		"strike": Weather.strike_at(float(x), float(y))

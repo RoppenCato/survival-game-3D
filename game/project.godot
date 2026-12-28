@@ -79,6 +79,10 @@ uWinter={
 "type": "float",
 "value": 0.0
 }
+uSpring={
+"type": "float",
+"value": 0.0
+}
 uLeaf={
 "type": "sampler2D",
 "value": ""
