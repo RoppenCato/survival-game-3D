@@ -229,7 +229,6 @@ static func _play(dt: float, h: Variant) -> Vector3:
 static func _land(at: Vector3) -> void:
 	var n := 2 if _st.big > 1.15 else 1
 	stop()
-	if not Play.room("fish"): return
 	Snd.say("fland", 1.6)
 	Bits.splash(at.x, at.z, 0.6)
 	Bits.it.to_him("bigFish", at + Vector3(0, 0.25, 0), func():

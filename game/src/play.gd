@@ -135,14 +135,16 @@ static func give(it: String, n := 1, quiet := false) -> int:
 	UI.dirty()
 	return left
 
-## Whether there is room for this, or for n new things; if not he is told, and nothing is lost.
+## Whether there is room for n of this, or for n things of any kind; if not he is told. Asked only before anything is spent (making, a swap, a roast on its spit):
+## what he has won already is given, and what there is no room for lies at his feet.
 static func room(it: Variant, n := 1) -> bool:
 	if it == "arrow" or it == "flintArrow": return true
-	var free := 0
+	var most: int = ITEM[it].max if it else 1
+	var left := n
 	for s in S.slots:
-		if s == null: free += 1
-		elif s.it == it and s.n < ITEM[it].max: return true
-	if free >= n: return true
+		if s == null: left -= most
+		elif s.it == it: left -= most - int(s.n)
+	if left <= 0: return true
 	UI.note("The bag is full")
 	Snd.say("block", 0.25)
 	return false
@@ -361,7 +363,7 @@ static func by_what(r: Dictionary) -> bool:
 	return false
 
 static func make(r: Dictionary) -> bool:
-	if not by_what(r) or not can(r.c) or not room(r.it): return false
+	if not by_what(r) or not can(r.c) or not room(r.it, int(r.get("n", 1))): return false
 	pay(r.c)
 	give(r.it, int(r.get("n", 1)))
 	var I: Dictionary = ITEM[r.it]
@@ -640,7 +642,7 @@ static func what() -> Variant:
 	if A and A.d < 2.7 and absf(A.y - p.y) < 1.5:
 		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak)
 	var laid = Fight.on_table()
-	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, func(): if room(null, 3): Fight.butcher(laid))
+	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, Fight.butcher.bind(laid))
 	var dead = Fight.body()
 	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead))
 	var door = Build.door(p.x, p.y, p.z)

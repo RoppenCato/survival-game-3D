@@ -70,7 +70,7 @@ func key(c: int, on := true) -> void:
 	e.physical_keycode = c
 	e.keycode = c
 	e.pressed = on
-	get_viewport().push_input(e)
+	get_viewport().push_input(e, true)
 
 func tap(c: int) -> void:
 	key(c)
@@ -82,7 +82,7 @@ func button(b: int, on := true, at := Vector2(-1, -1)) -> void:
 	e.pressed = on
 	e.position = at if at.x >= 0.0 else get_viewport().get_visible_rect().size / 2.0
 	e.global_position = e.position
-	get_viewport().push_input(e)
+	get_viewport().push_input(e, true)
 
 func click(b := MOUSE_BUTTON_LEFT) -> void:
 	button(b)
