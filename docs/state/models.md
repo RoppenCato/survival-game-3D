@@ -33,7 +33,7 @@ Python script, so a change is a number changed and the script run again. Paths b
 | cow, sheep, goat, hen | `beasts2.py -- cow <work>/cow.glb` | the same |
 
 - **One mesh of many:** sculpt it, join only it (`NOCLIPS=1`), and put it in place of its namesake without touching the rest:
-  `python tools/sculpt/mend.py graft game/models/people.glb <work>/parts.glb`. A new tunic is two minutes, not an hour.
+  `python tools/sculpt/mend.py graft game/models/people.glb <work>/parts.glb`. A new tunic is two minutes, not an hour. Bones the new mesh has and the old file lacks are brought in too.
 - **Bones come from outside this project:** the hero, the people and Arnor from `C:/dev/SG/Art Director/work/rags/source/kit_fish_rags.blend`, deer and boar from `work/deer` and `work/boar` there. Only read;
   without that folder a body cannot be built from nothing, though `mend.py` and the movements still work.
 - **Names are a promise:** the game shows meshes, plays movements and finds bones by name. A name may be added, never changed.
@@ -74,8 +74,10 @@ halts for a moment at each round.
 `ch1gear` `goods` (what is held and carried), `karve` (the ship).
 
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
-- **A tree** is one skin over bole, limbs and roots (`grown` in `timber.py`), its bark ridges of the form itself; the roots run out and down 0.4 m under the ground, and the
+- **A tree** is one skin over bole, limbs and roots (`grown` in `timber.py`), its bark ridges of the form itself; the roots run out and down 0.3 to 0.4 m under the ground, and the
   shader bends them to the slope. The colour's alpha is how much the wind takes a corner. An oak is about 117,000 corners near; the far one 20,000 (elm 26,000, birch 11,000 to 21,000, spruce 14,000).
+- **An oak's roots** (`feet(.., reach=1.38)`) grow thin along the ground and are under it at 1.3 m. None may go beyond 1.40 m from the middle: `gather.gd` (`foot`) leaves with the stump only what lies nearer,
+  the rest goes with the felled trunk. Spruce, birch, elm and old pine still have the older, blunter roots.
 - **A tree's far shape (shown from 28 to 40 m on) is made from its near one** (`tools/sculpt/far.py`), so nothing jumps at the switch: the same limbs with the thin twigs left out and the bark's
   colours kept, and of the leaves those that are seen, fewer and larger. A changed near tree brings its far one with it; both come from the same run.
 - **From 165 m on** (and on every island over the water) a tree is `<name>.far`, 300 to 650 faces, made from the far one by `tools/sculpt/farthest.py`: the leaves gathered into lumps where they lie, the
@@ -98,6 +100,8 @@ halts for a moment at each round.
   - **To turn it off:** take the word `NEEDLE` (and `alpha_to_coverage`) out of `"fir"` in `_materials()`, `things.gd`. The twigs are then whole flat cards: for measuring, not for play.
   - **Too dear?** The first thing to give is how far off the full spruce begins (40 m, `full` in `things.gd`), not the needles near the eye (Angus, GD).
 - **An apron or a cloak needs 13 mm over the gown**, whose pleats are 10 mm deep: at 4 mm they cut through.
+- **What lies over the shoulders is shaped with the arms down** (`tools/sculpt/drape.py`): the bodies are built with their arms out, and a cloak cut over them stood up in ears when they fell. `cloak()` lets its
+  net hang over a body with the arms down until it is still, then puts each point back to where its bones expect it. The chains of the people's cloak are `WOOL` in `man.py`, those of the hero's capes `CAPE`.
 
 ## Looking and measuring
 
