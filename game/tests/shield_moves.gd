@@ -207,6 +207,7 @@ func play() -> void:
 					await strip("snap_%s_%s" % [g, e[0]], 20, 1)
 				else:
 					var way: Array[Transform3D] = []
+					Snd.heard.clear()
 					var y: Array[float] = []
 					Fight.guard(true)
 					for i in 40:
@@ -214,6 +215,15 @@ func play() -> void:
 						way.append(shield())
 						y.append(rad_to_deg(asin(clampf(way[i].basis.y.y, -1, 1))))
 					var home := way[39]
+					want(Snd.heard.count("shieldup") == 1, "%s: it is heard once as it locks (%d)" % [g, Snd.heard.count("shieldup")])
+					Fight.guard(false)
+					ticks(30)
+					Snd.heard.clear()
+					Fight.guard(true)
+					ticks(5)
+					Fight.guard(false)
+					ticks(30)
+					want(not "shieldup" in Snd.heard, "%s: and not at all when he only taps the button" % g)
 					say("%-7s cm from its place: %s" % [g, " ".join(way.slice(0, 24).map(func(t: Transform3D) -> String: return "%.0f" % (100.0 * t.origin.distance_to(home.origin))))])
 					say("        its face up or down: %s" % " ".join(y.slice(0, 24).map(func(a: float) -> String: return "%.0f" % a)))
 					want(way[9].origin.distance_to(home.origin) < 0.09, "%s: ten sixtieths after the button it is there" % g)
