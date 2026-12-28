@@ -121,7 +121,7 @@ void fragment(){
   if(cutOff()) discard;
 #endif
 #ifdef GLOW
-  ALBEDO=vec3(1.,.70,.25); ALPHA=GLOW_A*glow;
+  ALBEDO=vec3(1.,.70,.25); ALPHA=GLOW_A*glow*(uCvK.x>0.?1.:mix(1.,.50,uNight)); /* as faint against the dark as it is by day */
 #elif defined(SHADOWS)
   ALBEDO=vec3(0.);
 #else
@@ -176,7 +176,7 @@ void fragment(){
 #else
   float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
 #endif
-  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=roofed(skyAt(c,vW,wn),roomAt(vW,wn).x); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=onBoard(roofed(skyAt(c,vW,wn),roomAt(vW,wn).x),c,NORMAL,CAMERA_VISIBLE_LAYERS); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
 #ifdef NEEDLE
   /* the engine makes its own edge of ALPHA, (ALPHA-.5)/max(its change over a pixel, .0001)+.5: so small a number gives back nA itself */ ALPHA=.5+(nA-.5)*.0001; ALPHA_SCISSOR_THRESHOLD=.4; ALPHA_ANTIALIASING_EDGE=.1; ALPHA_TEXTURE_COORDINATE=vec2(0.);
 #endif

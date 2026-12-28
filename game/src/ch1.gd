@@ -544,7 +544,7 @@ static func carry(p: Vector3) -> Variant:
 		return out[0] if out else null
 	var b = Fight.carrying()
 	var a = altar()
-	if b and a and b.k == "wolf" and c().get("blot", 0) == 1 and _dist(a, p) < 3.4: return {"label": "Lay it on the stones", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": _offer}
+	if b and a and b.k == "wolf" and c().get("blot", 0) == 1 and _dist(a, p) < 3.4: return {"label": "Lay it on the altar", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": _offer}
 	return null
 
 static func what(add: Callable, p: Vector3, h: Variant) -> void:
@@ -559,7 +559,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
 	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)
 	var a = altar()
-	if a and c().get("blot", 0) == 1 and _dist(a, p) < 3.0: add.call("Lay a wolf on the stones", a.x, a.y + 1.8, a.z, 0.6, UI.note.bind("Kill a wolf, take it on your shoulders and carry it here"))
+	if a and c().get("blot", 0) == 1 and _dist(a, p) < 3.0: add.call("Lay a wolf on the altar", a.x, a.y + 1.8, a.z, 0.6, UI.note.bind("Kill a wolf, take it on your shoulders and carry it here"))
 	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, -1.5, dusk)   # somebody with a word for him stands there too: what he looks at decides
 	if _stone and (c().get("rite") or _rite.has("last")) and _dist(_stone, p) < 2.6: add.call("Take up the stone", _stone.x, _stone.y + 1.2, _stone.z, -1.0, _take_rune)
 	for s in Build.pieces:
@@ -643,24 +643,32 @@ static func _stock() -> void:
 		var id := int(l.id)
 		if id == 0: continue
 		var big: bool = l.r > 110.0
-		_let_live(R, l, 12 if id == 1 else 4 if big else 0, "deer")
-		_let_live(R, l, 9 if id == 1 else 0 if id == 3 else 3 if big else 0, "boar")
+		var dens: Array[Vector2] = []
+		_let_live(R, l, 40 if id == 1 else 7 if big else 0, "deer", dens)
+		_let_live(R, l, 36 if id == 1 else 0 if id == 3 else 5 if big else 0, "boar", dens)
 	_old_man_home()
 	for p in Village.places:
 		if p.role != "ruin": _livestock(R, p)
 
-static func _let_live(R: RandomNumberGenerator, l: Dictionary, n: int, kind: String) -> void:
+## So many of a kind on an island, some two or three together, their homes well apart so that there is game wherever he goes (Robin, 2026-12-28: "more boar and deer on the bigger island").
+static func _let_live(R: RandomNumberGenerator, l: Dictionary, n: int, kind: String, dens: Array[Vector2]) -> void:
 	var mouth: Dictionary = Cave.MOUTH
-	for t in 400:
+	for t in 900:
 		if n <= 0: return
 		var x: float = l.cx + (R.randf() - 0.5) * 2.0 * l.r
 		var z: float = l.cz + (R.randf() - 0.5) * 2.0 * l.r
-		if Land.coast(x, z) < 14.0 or Village.place_at(x, z, 75) or mouth and _dist(mouth, {"x": x, "z": z}) < 40.0: continue
+		if Land.coast(x, z) < 14.0 or Village.place_at(x, z, 75 if kind == "deer" else 62) or mouth and _dist(mouth, {"x": x, "z": z}) < 40.0: continue
 		if Things.near(x, z).any(func(q): return absf(q[0] - x) < 2.0 and absf(q[1] - z) < 2.0): continue
 		var y := Land.height(x, z)
 		if [Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)].any(func(o): return absf(Land.height(x + o.x, z + o.y) - y) > 3.4): continue
-		Beasts.make(kind, x, z, {"den": [[x, z]], "home": 24.0})
-		n -= 1
+		var apart := 34.0 if t < 500 else 22.0
+		if dens.any(func(q): return q.distance_to(Vector2(x, z)) < apart): continue
+		dens.append(Vector2(x, z))
+		for i in mini(n, 1 + int(R.randf() < 0.55) + int(kind == "deer" and R.randf() < 0.3)):
+			var q := Vector2(x, z) + Vector2.from_angle(R.randf() * TAU) * (0.0 if i == 0 else 3.0 + R.randf() * 3.0)
+			if i and Things.near(q.x, q.y).any(func(s): return Vector2(s[0], s[1]).distance_to(q) < s[2] + 1.0): continue
+			Beasts.make(kind, q.x, q.y, {"den": [[x, z]], "home": 24.0})
+			n -= 1
 
 ## The Old Man of the flax (Robin, 2026-11-10): alone on Ulfar's island, in the fields gone wild.
 static func _old_man_home() -> void:
@@ -794,6 +802,14 @@ static func may_build(k: String) -> bool:
 	return true
 
 ## Why it may not be laid there, or "".
+## Nobody builds in a village where people live, unless its ground is his (Robin, 2026-12-28). Gives the word for it, or "".
+static func theirs(x: float, z: float) -> String:
+	for p in Village.places:
+		if p.role == "ruin": continue
+		var b: Array = p.box
+		if x > b[0] - 8.0 and x < b[2] + 8.0 and z > b[1] - 8.0 and z < b[3] + 8.0 and not mine({"x": x, "z": z}): return "This is %s, and not yours to build in" % p.name
+	return ""
+
 static func refuse(g: Dictionary) -> String:
 	match g.k:
 		"butch": return "" if mine(g) else "Only on your own ground"
@@ -816,6 +832,21 @@ static func tick(dt: float) -> void:
 	if _seen_t < 0.0:
 		_seen_t = 0.7
 		_come_upon()
+		_not_to_me()
+
+static var _called := -99.0
+
+## With the wolf on his back he cannot talk with her: she calls to him where it goes, when he comes to her with it.
+static func _not_to_me() -> void:
+	var b = Fight.carrying()
+	if not b or b.k != "wolf" or c().get("blot", 0) != 1 or Play.talk != null or Play.now - _called < 25.0: return
+	var q = Folk.by_name("Hallveig")
+	var h: Hero = Main.it.hero
+	if q == null or _dist(q, h.p) > 6.0 or _dist(altar(), h.p) < 5.0: return
+	_called = Play.now
+	UI.speech("Hallveig", Text.lines("line.blot.carry")[0])
+	Snd.say("talk", 1.2)
+	Play.later(4.2, func(): if Play.talk == null: UI.speech(null))
 
 ## Places and beasts he comes upon for the first time.
 static func _come_upon() -> void:

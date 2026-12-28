@@ -13,11 +13,17 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The longer tests that look for trouble, three at a time | `sh tools/qaall.sh C:/folder` ; with a word, those lines only: `sh tools/qaall.sh C:/folder qa_sea` |
 | The frame rate, sixteen places in real time (nobody else on the card, Robin's browser neither: `nvidia-smi` must say a few per cent; else run the old and the new version in turn and compare) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |
 | The newer fighting rules (shields that hold, throws, leaps, the glow, the crossbow, every weapon) | `sh tools/run.sh bot=arms_test only=shields,throws,leaps,ripe,cross,all` ; pictures `bot=arms_look` |
+| The small quests: the deal, a hunt asked, counted, told and paid, the wolf's altar, Arnor's three | `sh tools/run.sh bot=tasks_test only=deal,whole,altar,arnor` |
+| How much game there is and how far to the nearest; the butcher's tables; a boar cut up in Torstensdal | `sh tools/run.sh bot=game_count` |
+| Running with a beast on his shoulders, its pace and its price | `sh tools/run.sh bot=carry_run` |
 | Whether the eye leaps as he turns it, standing and running, by houses | `sh tools/run.sh bot=spin at=0,30;-3,24` (`save=` a copy of a save) |
 | What jumps into another shape as he runs (pop-ins), along three ways | `sh tools/pops.sh C:/folder` |
 | How long the mountain's path takes and whether he sticks; with `way=1` the way from the wreck to the farm | `T=200 GODOT="--fixed-fps 60" sh tools/run.sh bot=climb most=600 out=C:/folder` |
 | Whether he gets up, down and along slopes drawn by lot | `T=80 GODOT="--fixed-fps 60" sh tools/run.sh bot=hills n=60 isle=0 out=C:/folder` (`show=x,z,yaw` one of them in pictures) |
 | The rim of light round what he can use, one thing after another | `GODOT="--fixed-fps 60" sh tools/run.sh bot=glow_test out=C:/folder pic=1` |
+| Whether anything in the grass goes with him (the eye and the clock held, only his place moved) | `W=1720 H=720 sh tools/run.sh bot=grass out=C:/folder [pic=1]` |
+| Whether the sun's shadows glide: standing at five places, and running | `W=1290 H=540 T=90 sh tools/run.sh bot=shadows most=88 out=C:/folder [only=trees,house,evening,village,far,running]` |
+| How dark the nights are by moon, weather and snow, what a torch gives, whether a foe six metres off is seen, how softly the evening falls | `W=1720 H=720 T=90 sh tools/run.sh bot=nights out=C:/folder [only=meadow,torch] [nights=0.2]` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |

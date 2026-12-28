@@ -24,6 +24,7 @@ var st := "graze"         ## graze, rouse, close, wind, strike, rest, leave; the
 var t := 1.0              ## how long what it does goes on yet
 var wt := 1.0             ## how long its drawing back takes
 var a := {}               ## the blow it is about
+var kept := 0.0          ## so long his stroke has waited for his feet (Foes._strike)
 var did := false
 var cd := 0.0
 var up := 0.0             ## its shield is up this long
@@ -432,12 +433,13 @@ func bal_up(n: float) -> bool:
 	bal += n * (0.45 if K.has("boss") else 1.0)
 	bal_t = 0.0
 	if bal < 100.0 or open > 0.0: return false
+	var held := up > 0.0
 	bal = 0.0
 	open = 2.0
 	up = 0.0
 	no_up = 2.0
 	stagger(1.6 if not K.has("boss") else 1.2)
-	Snd.at("gbreak", p, 1.0, 0.9)
+	Snd.at("shield_break" if held else "gbreak", p, 1.0, 1.0 if held else 0.9)
 	return true
 
 func _die(u: Vector3, hard: float) -> void:
@@ -530,7 +532,7 @@ func ripe() -> float:
 	var left := 9.0
 	if (st == "wind" or st == "strike") and a and not a.has("shot"):
 		# a beast strikes with its own body, and comes on until its jaws are there (Foes._strike)
-		var way: float = 0.0 if K.has("man") or a.has("ring") or a.go <= 0.0 else clampf((d - K.len - 0.45) / a.go, 0.0, a.dur * (a.hit + 0.13))
+		var way: float = Foes.comes(self) if K.has("man") else 0.0 if a.has("ring") or a.go <= 0.0 else clampf((d - K.len - 0.45) / a.go, 0.0, a.dur * (a.hit + 0.13))
 		if st == "wind": left = t + maxf(a.dur * a.hit, way)
 		elif not did and caught <= 0.0: left = maxf(t - a.dur * (1.0 - a.hit), way)
 	elif st == "gore": left = maxf(0.0, t) + 0.10

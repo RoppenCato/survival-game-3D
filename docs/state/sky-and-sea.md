@@ -19,7 +19,8 @@ yet. Every number is a first setting.
 | `brush.gd` | plants part before him | `thing` ("push") |
 | `wild.gd` | finches, waders, hares, fish, butterflies, dragonflies, midges, falling leaves, dust in the light, beams in the wood | `wild`, `mote`, `shaft` |
 | `skylife.gd` | the stars' figures, falling stars, the rainbow, gulls, geese, crows, an eagle, swallows | `stars`, `bow`, `bird` |
-| `ink.gd` | the drawn line | `ink_*.glsl` |
+| `lights.gd` (Lights) | fires, lamps, lit windows, the daylight under roofs | `pane`; `lampAt`, `roomAt` in `common` |
+| `ink.gd` | the drawn line, dark blue by night | `ink_*.glsl` |
 
 Every shader takes its light from `common.gdshaderinc`; the globals are declared in `project.godot`.
 
@@ -34,8 +35,17 @@ Every shader takes its light from `common.gdshaderinc`; the globals are declared
 
 ## The light
 
-- **Night is moonlit and can be fought in** (mine, after Wayne, QA and Ross): the ground, he and beasts are seen without a torch; a moonless night a little darker; a night with snow lighter. Beasts have moon along the back within
-  some 12 to 18 m of him and amber eyes (`fur` in `figure.gdshader`, set by `Fig.beast`), less of it on snow. No glow. The numbers are `NIGHT` and the rows of `DAY` in `sky.gd`.
+- **The nights are dark** (Robin, 2026-12-28: "It needs to be darker at night, to encourage using light sources"). Without a light he sees the sky, the water, the trees as shapes and the ground before him; it falls off softly with the
+  distance (`nearNight`, no edge to it). A full moon is a little lighter, no moon, clouds and storm darker, snow on the ground lighter. All blue: what is green by day keeps half its colour (`byNight`) until a light falls on it. How much is left is `DARK` in
+  `sky.gd` (`_darken`, after the weather has had its say); the numbers are mine. Beasts keep the moon along the back within some 12 to 18 m of him and their amber eyes (`fur` in `figure.gdshader`), so a wolf six metres off is just seen.
+- **"Nights: darker ... lighter"** is `UI.choices.nights`, 0 to 1, 0.5 where it is not set: half as light to twice as light. What burns is the same at every setting.
+- **What burns** (mine): the torch reaches 22 m, the great fires 29, lanterns 11. Fourteen real lamps at most (`Lights.LAMPS`), the nearest ones; one that gives nothing by day is put out. At the edge of what a light reaches its colour goes too, or brown earth was blood red there (`lampAt`).
+  Of an evening a skin hangs in the windows of the houses folk live in and the hearth shines through (`pane.gdshader`, `Lights._panes`), each with its own light on the ground.
+- **What the night does not touch:** the cave (its own light, `Cave.shade`; the ink's line too), the minimap and the boards, and he himself on the board of what he wears, who stands in daylight at all hours (`onBoard`).
+- **The shadows glide** (Robin, 2026-12-28: "Shadows need to move smoothly, not tick graphically"): the light turns in every frame (`Sky3._turn_sun`). It turned a fifth of a degree at a time before. The engine lays the squares of its shadow picture out from the middle of the
+  world, so that every edge crawls as the light turns; therefore the light is rolled about its own way and the squares scaled a hair with each turn, and the square he stands in stays the same. They go back to their size while he moves; if he stands quite still, after a minute or more, in one frame.
+- **Nothing in the grass goes with him** but the blades his own legs push aside, half a metre round (Robin, 2026-12-28, on the "invisible circle"). It was where the near, dense grass passed into the far, sparse one, 12 to 18 m before him, all blades alike. Now each blade has a distance of its own at which it
+  thins to nothing, spread over some 40 m, and so have flowers, leaves and pebbles (`THINS`, `GONE`, `WAY` in `grass.gdshaderinc`).
 - **Dusk and dawn:** the glow round the low sun lights the slopes that lean its way (`skyLight`), so the ground has form while the sun itself no longer reaches it. The sun's red is kept low, or the roads turn magenta.
 - **The flecks of sun under the crowns are drawn, not cast** (`sunIn` lays them where the shadow map says shade). On things they slide at most 1.1 m along for each metre up (`fleckOn`); the sun's own way (`fleck`) is for the beams in the air only. With that on a trunk a low sun pressed them into level stripes, which looked like a fault in the shadow map.
 - **Under storm clouds the air is dark** (`Weather`, `fog`): what is far off sinks into grey rain. The ink line drowns in mist and rain with its thing (`Ink.fog`).
@@ -109,6 +119,7 @@ seal lifts its head at 75 m, slides in at 17 to 30 and looks at him from the wat
 3440 by 1440, summer, 11 in the morning, 2026-12-28 (`cost=62,4`, the card quiet when it began): the wood's edge takes 10.7 ms of the card, 91 a second. Of it: grass and small plants 2.3, sky and clouds 2.2, the ink pass 1.1, the sea 0.2 there.
 The sky's own code takes 0.3 ms of the processor's 1.5. At the shore (`cost=-50,-93`) others ran on the card at the same time: the lowest figures were 7.5 ms in all and 0.7 for the sea, and the sea as it was before the bent sight came no lower.
 Winter, a storm and the open sea were not measured on a quiet card.
+The grass without its ring, the lit windows and the further fires were measured on a busy card only, new and old in turn in one run: 0.3 ms more each of some 18; the gliding shadows nothing that can be told from the noise.
 
 ## Not good yet
 
@@ -119,3 +130,4 @@ Winter, a storm and the open sea were not measured on a quiet card.
 - The two in the other boat say nothing: no line in `lines.json` fits a greeting at sea. A seal's body under water has a hard-edged patch by the neck when the eye is within a metre or two.
 - From about 170 m on some of the old pines' trunks have a gap in the middle, seen against the sky (the far shapes, `oldPine_*.far.res`).
 - The shadow of the great ones was not looked at from the karve, nor by night.
+- Windows he builds himself have no skin in them; one sees straight in.

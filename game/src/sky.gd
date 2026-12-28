@@ -4,6 +4,7 @@ extends Node3D
 ## the moon follows him through the night and waxes and wanes over eight days. at(t) gives the looks of the hour; weather.gd dims them, clouds.gd has the clouds.
 ## Sky3.now holds what everybody may read: the light (sun, sunDir, sunCol, night, dusk, rays ...) and the weather (rain, snow, mist, wet, lie, wind, cov, hid).
 
+const SHADE := 120.0             ## metres from the eye that there are shadows
 const RISE := 5.6
 const SET := 21.0
 const BOUNCE := Vector3(0.80, 0.86, 0.46)
@@ -34,7 +35,7 @@ static var season := "summer"    ## spring, summer, autumn, winter. In the game 
 static var own_season := ""      ## held at this one, for pictures and tests
 static var pace := 24.0 / 1500.0 ## hours a second: in the trial piece a day is twenty-five minutes; in the game Play has the clock
 static var under := false        ## he is under the ground (the cave has a light of its own)
-static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "autumn": 0.0, "winter": 0.0, "spring": 0.0, "mistY": 0.5, "F": 0.0}
+static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "dim": 0.0, "autumn": 0.0, "winter": 0.0, "spring": 0.0, "mistY": 0.5, "F": 0.0}
 static var time := 0.0
 static var _rows := []
 static var _young := true      ## not a moment has gone by since the game began
@@ -48,7 +49,7 @@ var weather := Weather.new()
 var life := Skylife.new()
 var wild := Wild.new()
 var _leaf: Land.Isle
-var _lit := Vector3.UP
+var _grain := 1.0              ## how large the squares of the shadow picture are just now (_turn_sun)
 
 static func ss(a: float, b: float, x: float) -> float:
 	var t := clampf((x - a) / (b - a), 0.0, 1.0)
@@ -82,7 +83,7 @@ func start(_info: Dictionary) -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 120.0
+	sun.directional_shadow_max_distance = SHADE
 	sun.directional_shadow_split_1 = 0.09
 	sun.directional_shadow_split_2 = 0.24
 	sun.directional_shadow_split_3 = 0.5
@@ -248,8 +249,9 @@ static func tick(dt: float, jump := false) -> void:
 	now.hg = L.g * L.hi
 	var snowy: float = L.n * now.lie   # a night with snow on the ground is a light night: what little there is comes back up from it
 	if snowy > 0.0:
-		now.hs *= Vector3.ONE + Vector3(0.62, 0.66, 0.50) * snowy
+		now.hs *= Vector3.ONE + Vector3(0.30, 0.33, 0.24) * snowy
 		now.hg = now.hg.lerp(now.hs * 0.80, 0.65 * snowy)
+	if not under: _darken(L)
 	if L.n < 0.2 or jump: _stars = Skylife.SEASON.get(season, 18.6) / 24.0 * TAU
 	now.star = hour / 24.0 * TAU + _stars
 	now.hour = hour
@@ -257,6 +259,52 @@ static func tick(dt: float, jump := false) -> void:
 	it._shine(dt, jump)
 	Ice.tick(dt, jump)
 	if is_instance_valid(Small.spring): Small.spring.visible = now.spring > 0.0
+
+## The nights are dark (Robin, 2026-12-28: "It needs to be darker at night, to encourage using light sources"). What the moon and the sky lay on the land is made less here, and bluer, after the weather has had its say: he sees the
+## ground a few steps before him, and trees as shapes. The sky itself, the stars and the water keep more of theirs, so that the trees stand dark against them and he finds his way. What burns is untouched. The numbers are mine.
+const DARK := {"sky": 0.26, "moon": 0.32, "far": 0.72, "blue": Vector3(0.66, 0.90, 1.28)}      ## what is left of the light from above, of the moon's, and of the sky's own colours
+static func _darken(L: Dictionary) -> void:
+	if L.n <= 0.0: return
+	var n: float = L.n * (1.0 - 0.8 * now.F)      # lightning is as bright as ever
+	var full: float = now.moon * ss(0.0, 0.25, now.moonP.y) * (1.0 - now.dim)      # a clear full moon is worth something
+	var own := pow(4.0, clampf(UI.choices.get("nights", 0.5), 0.0, 1.0) - 0.5)      # "Nights: darker ... lighter" in the settings: half as light to twice
+	var blue := Vector3.ONE.lerp(DARK.blue, n * (1.0 - 0.7 * now.lie))
+	own *= 1.0 - 0.2 * now.lie      # snow is lighter than grass as it is
+	var above := blue * lerpf(1.0, DARK.sky * lerpf(0.86, 1.10, full) * own, n)
+	now.hs *= above
+	now.hg *= above
+	now.sun *= blue * lerpf(1.0, DARK.moon * lerpf(0.82, 1.15, full) * own, n)
+	for q in ["skyTop", "skyHor", "cloud", "fogC", "belt"]: now[q] = now[q] * lerpf(1.0, DARK.far * pow(own, 0.4), n)
+
+## The shadows glide (Robin, 2026-12-28: "Shadows need to move smoothly, not tick graphically"): the light turns with the sun in every frame. It used to turn a fifth of a degree at a time, every second and a half, for the
+## engine lays the squares of its shadow picture out from the middle of the world: when the light turns, all of them slide past what stands here, the further from that middle the faster, and every edge crawls.
+## So with each turn the light is also rolled about its own way a hair, and the squares made a hair larger or smaller, just so much that the square he stands in stays the same one.
+func _turn_sun(jump: bool) -> void:
+	var z: Vector3 = now.d
+	var b := sun.basis
+	if jump or b.z.dot(z) < 0.9995:      # another light altogether, or slept
+		sun.basis = Basis.looking_at(-z, Vector3.UP if absf(z.y) < 0.99 else Vector3.RIGHT)
+		_grain = 1.0
+	else:
+		var x := (b.x - z * b.x.dot(z)).normalized()
+		var y := z.cross(x)
+		if Main.it.hero:
+			var him: Vector3 = Main.it.cam.global_position if Main.it.free_eye else Main.it.hero.p
+			var was := Vector2(b.x.dot(him), b.y.dot(him))      # where he is on the shadow picture, before the turn and after
+			var is_ := Vector2(x.dot(him), y.dot(him))
+			if was.length() > 12.0 and is_.length() > 12.0:
+				var most := 4.0 * b.z.angle_to(z)      # the light nearly along the way to him from the middle of the world: then the shadows are long and sweep, and nobody sees them crawl
+				var a := clampf(was.angle_to(is_), -most, most)
+				var x2 := x * cos(a) + y * sin(a)
+				y = y * cos(a) - x * sin(a)
+				x = x2
+				_grain *= clampf(is_.length() / was.length(), 1.0 - most, 1.0 + most)
+		sun.basis = Basis(x, y, z)
+	if absf(_grain - 1.0) > (0.02 if _moves() else 0.22): _grain = 1.0      # they go back to their size while he walks or looks round, when nobody can see it; if he stands quite still, after a minute or more
+	sun.directional_shadow_max_distance = SHADE * _grain
+
+static func _moves() -> bool:
+	return Main.it.hero != null and Main.it.hero.speed > 1.0 or absf(Main.it.view.rate) > 0.4
 
 func _shine(dt: float, jump: bool) -> void:
 	for k in GLOBALS: _put(GLOBALS[k], now[k])
@@ -273,8 +321,7 @@ func _shine(dt: float, jump: bool) -> void:
 		_put("uLeafB", _leaf.nb)
 	_put("uWind", now.blow)
 	_put("uCs", now.drift)
-	if jump or _lit.dot(now.d) < 0.999994: _lit = now.d   # the shadows move in small steps, or their edges would crawl
-	sun.basis = Basis.looking_at(-_lit, Vector3.UP if absf(_lit.y) < 0.99 else Vector3.RIGHT)
+	_turn_sun(jump)
 	for p in [["uMoonP", "moonP"], ["uMoonF", "moonF"], ["uStar", "star"], ["uGlint", "glint"]]: sky_mat.set_shader_parameter(p[0], now[p[1]])
 	life.tick(dt, jump)
 	if not jump: wild.tick(dt)

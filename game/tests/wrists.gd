@@ -2,11 +2,11 @@ extends Sheet
 ## How far his wrists are bent against the forearm, and the forearm turned against the elbow, with every thing in his hand: at every gait and in every blow. A line with !! is more than a wrist does.
 ##   W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=wrists out=C:/folder [only=go,blows,wind] [with=woodSword,stoneAxe] [arm=shield,bare] [gaits=run,sprint] [all=1 every line] [pic=1 [eye=side,front,back] [cells=8]]
 ## bend: + to the palm, - to the back of the hand (a wrist: 60 to -60); side: + to the thumb, - to the little finger (25 to -40, the haft leans 20 forward by itself); roll: how the thumb stands to the
-## plane of the elbow, + the palm turned up, - down (85 to -85); strays: how far the thing points from where it was told to, because no wrist goes there.
+## plane of the elbow, + the palm turned up, - down (85 to -85; not counted when the arm is nearly straight, for then the shoulder turns it); strays: how far the thing points from where it was told to, because no wrist goes there.
 
 const THINGS := ["woodSword", "stoneAxe", "stonePick", "cudgel", "flintSpear", "torch", "elmBow"]
 const GAITS := ["stand", "walk", "run", "sprint", "sneak"]
-const EYES := {"side": [-1.75, 1.75, 1.35, 1.10], "left": [1.75, 1.75, 1.35, 1.10], "front": [-0.45, 1.9, 1.45, 1.10], "back": [PI - 0.5, 2.1, 1.7, 1.10], "game": [PI - 0.05, 3.4, 2.2, 1.2],
+const EYES := {"side": [-1.75, 1.75, 1.35, 1.10], "left": [1.75, 1.75, 1.35, 1.10], "front": [-0.45, 1.9, 1.45, 1.10], "back": [PI - 0.5, 2.1, 1.7, 1.10], "game": [PI - 0.05, 3.4, 2.2, 1.2], "head": [-0.5, 1.2, 1.75, 1.60], "head2": [-1.7, 1.2, 1.75, 1.60], "wside": [-1.75, 3.7, 1.35, 1.0], "wleft": [1.75, 3.7, 1.35, 1.0], "wfront": [-0.45, 3.8, 1.5, 1.0], "wback": [PI - 0.45, 3.8, 1.9, 1.0],
 	"R1": ["R", -1.6, 0.05], "R2": ["R", -0.3, 0.25], "R3": ["R", -2.6, 0.35], "L1": ["L", 1.6, 0.05], "L2": ["L", 0.3, 0.25], "L3": ["L", -0.6, 0.30]}      # close to a hand
 const MOST := {"bend": [62.0, -62.0], "side": [28.0, -46.0], "roll": [95.0, -95.0]}
 
@@ -26,7 +26,7 @@ func wrist(s: String) -> Array:
 	up -= n * up.dot(n)
 	var th := hy - n * hy.dot(n)
 	var roll := NAN
-	if up.length() > 0.07 and th.length() > 0.2: roll = rad_to_deg(up.normalized().signed_angle_to(th.normalized(), n)) * (1.0 if s == "R" else -1.0)
+	if up.length() > 0.16 and th.length() > 0.2: roll = rad_to_deg(up.normalized().signed_angle_to(th.normalized(), n)) * (1.0 if s == "R" else -1.0)
 	return [rad_to_deg(asin(clampf(n.dot(hb), -1, 1))), rad_to_deg(atan2(-n.dot(hy), n.dot(hx))), roll, rad_to_deg(A.strays)]
 
 class Span:

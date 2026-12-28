@@ -107,6 +107,7 @@ static func _begin(b: Foe, blow: Dictionary, wind: float) -> void:
 	b.st = "wind"
 	b.wt = wind
 	b.t = wind
+	b.kept = 0.0
 	turns.last = clock
 
 ## What one of them does now. Gives [how fast, which way it means to face, how quickly it turns there], or an empty list when it is at peace; `b.side` is a step sideways.
@@ -168,7 +169,9 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 			if K.has("man") and not A.has("shot") and d > K.r + 0.8:   # he creeps in as he draws back
 				return [clampf((d - meets(b) - 0.40) * 4.0, 0.0, K.trot * (1.4 if A.has("link") else 0.8)), aw, tr]
 			return [K.trot * 0.5 if d > 4.0 and not A.has("shot") else 0.0, aw, tr]
-		"strike": return _strike(b, h, d, away, level)
+		"strike":
+			_waits(b, dt)
+			return _strike(b, h, d, away, level)
 	# close: he goes to the ring's edge, round it while others strike, and in when it is his turn
 	var ring: float = maxf(K.ring, 7.5) if scared else K.ring
 	var hot: bool = Fight.hammer > WAYS.press
@@ -217,10 +220,25 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 ## What tells that a blow is coming: a sound, a voice, and on iron a glint.
 static func warn(b: Foe, blow: Dictionary) -> void:
 	var K := b.K
-	Snd.at("tell", b.p, 1.8 if K.has("boss") else 1.2, 1.3 if K.has("man") else 0.75 if K.has("boss") else 1.15)
-	if K.voice != "man": Snd.at(K.voice, b.p, 0.6, 0.8)
+	Snd.at("tell_" + K.voice, b.p, 1.5 if K.has("boss") else 1.2, 0.85 if K.has("boss") else 1.0)      # a breath and a foot, no growl over it (Robin, 2026-12-28: "more subtle")
 	b.glint = 0.12
 	if blow.has("heavy"): b.glint = 0.2
+
+const LUNGE := 7.0         ## the fastest he comes on in a blow, m a second
+const KEEPS := 0.20        ## and the longest his stroke waits for his feet
+
+## How long a man still needs till he stands where his blow meets.
+static func comes(b: Foe) -> float: return clampf((b.d - meets(b) - 0.10) / LUNGE, 0.0, 0.32)
+
+## A stroke begun from far off goes slower, so that the blade comes when he does. Before this it had gone by when the blow counted (the berserker's last by 0.85 m).
+static func _waits(b: Foe, dt: float) -> void:
+	if not b.K.has("man") or b.did or b.caught > 0.0 or b.a.has("shot") or b.kept >= KEEPS: return
+	var left: float = b.t - b.a.dur * (1.0 - b.a.hit)
+	var need := comes(b)
+	if left <= 0.0 or need <= left: return
+	var more: float = dt * (1.0 - left / need)
+	b.t += more
+	b.kept += more
 
 static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> Array:
 	var K := b.K
@@ -233,7 +251,7 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 	if K.has("man"):   # just so far that what he holds is there when it counts
 		var meet := meets(b)
 		reach = meet + SHORT
-		if u < A.hit + 0.13 and not b.did: go = clampf((d - meet) / maxf(0.045, (A.hit - u) * A.dur - 0.02), 0.0, maxf(A.go, 7.0))
+		if u < A.hit + 0.13 and not b.did: go = clampf((d - meet) / maxf(0.045, (A.hit - u) * A.dur - 0.02), 0.0, maxf(A.go, LUNGE))
 		if not b.did and u >= A.hit and u < A.hit + LATE and d > meet + 0.10 and d < reach + 0.35: return [go, b.yaw, 0.0]
 	if not b.did and u >= A.hit:
 		var hits: bool = d < reach and away < A.arc and level and not (K.has("man") and u > A.hit + LATE + 0.03)   # by then the blade has gone by

@@ -125,19 +125,27 @@ func _altar() -> void:
 	for q in Folk.list: if q.v.i == 0 and Vector2(q.x - a.x, q.z - a.z).length() < 8.0: Folk.put(q.n, 383.0, 100.0)
 	tp(a.x + 0.4, a.z + 2.4, a.x, a.z)
 	await secs(0.4)
-	want(label() == "Lay a wolf on the stones", "at the altar without one he is told what is wanted: " + label())
+	want(label() == "Lay a wolf on the altar", "at the altar without one he is told what is wanted: " + label())
 	await _bring("wolf", a.x, a.z)
 	var m: Array = Quests.marks().filter(func(q): return q.id == "The altar")
 	want(m.size() == 1 and m[0].w == "?", "with the wolf on his shoulders the mark stands over the altar")
 	want(not Quests.marks().any(func(q): return q.id == "Hallveig"), "and not over Hallveig")
 	await pic("altar")
-	want(await use("Lay it on the stones"), "he lays it there: " + label())
+	Folk.put("Hallveig", 383.0, 106.0)      # by the fire, as on most days
+	var w = Folk.by_name("Hallveig")
+	tp(w.x + 1.6, w.z + 1.6, w.x, w.z)
+	await secs(1.2)
+	want(UI.said.get("who") == "Hallveig", "she calls to him where it goes: %s; she %s, he %s, altar %s, on his back %s, talk %s" % [UI.said.get("x"), Vector2(w.x, w.z), Vector2(h().p.x, h().p.z), Vector2(a.x, a.z), Fight.carrying(), Play.talk])
+	tp(a.x + 0.4, a.z + 2.4, a.x, a.z)
+	await secs(0.4)
+	want(await use("Lay it on the altar"), "he lays it there: " + label())
 	await secs(3.0)
 	want(Play.S.c1.blot == 2, "and the rite can begin")
 
 func _arnor() -> void:
 	_new_deal()
 	Play.S.q = "deer"
+	Play.S.seen.graves = 2
 	Play.spend("roastVenison", Play.count("roastVenison"))
 	for k in ["made:bow", "talk:arnor:deer"]: Play.S.did[k] = 1
 	Play.S.did.erase("gave:roastVenison:arnor")

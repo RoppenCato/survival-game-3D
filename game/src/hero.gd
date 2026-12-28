@@ -8,7 +8,7 @@ extends Node3D
 ## `tick` (docs/state/figures.md, "The hero").
 
 ## The pace is Robin's wish of 2026-12-28 ("i was running way too fast overall"): until then run 6.1, sprint 8.4, load 4.2, back 3.9, swim 3.9. Beasts and men were slowed with him.
-const MOVE := {"guard": 2.2, "load": 3.3, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "stoop": 1.7, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const MOVE := {"guard": 2.2, "load": 3.3, "haul": 5.2, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "stoop": 1.7, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
 const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 5.8             ## and from this on he sprints: breath, a long stride, his body forward
 const DASH_T := 0.34
@@ -117,6 +117,7 @@ var _both := false
 var _under_it := false           ## the shield hangs over his hair and his cloak
 var _loose := {}                 ## how far each of their links may bend when it does not
 var _up := 0.0                   ## how long the shield has been up
+var _empty := false              ## what he threw has left his hand, and he has no other in it yet
 var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the hammer
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
@@ -142,8 +143,8 @@ func start(_things: Things, at_: Vector3) -> void:
 	trail = _wake()
 	add_child(trail)
 	lamp.light_color = Color("ff9a4a")
-	lamp.omni_range = 17.0
-	lamp.omni_attenuation = 1.5
+	lamp.omni_range = 22.0
+	lamp.omni_attenuation = 1.2
 	lamp.light_energy = 0.0
 	lamp.top_level = true
 	add_child(lamp)
@@ -253,7 +254,7 @@ func give(where: String, model: Variant) -> void:
 ## Each hand has three shapes, one shown: round what it holds, or as `palm` says ("open", "loose", "fist").
 func fists() -> void:
 	for s in ["R", "L"]:
-		var full: bool = fist or in_hand.has(s) or s == "L" and (bears() or _both or sling.busy())
+		var full: bool = fist or in_hand.has(s) and not (_empty and s == "R") or s == "L" and (bears() or _both or sling.busy())
 		var k: String = "fist" if full else palm[s]
 		fig.parts["arm" + s].visible = k == "open"
 		fig.parts["loose" + s].visible = k == "loose"
@@ -279,6 +280,9 @@ func act(name_: String, o := {}) -> Dictionary:
 	return one
 
 ## Whether the act under way has this mark.
+## He runs with something big on his shoulders: slower than his sprint, and it costs twice the breath.
+func hauls() -> bool: return heavy and ground and not swim and speed > MOVE.load + 0.5 and not Ch1.holds("strong")
+
 func is_(n: String) -> bool:
 	return one.has(n) and one[n]
 
@@ -333,7 +337,7 @@ func tick(dt: float) -> void:
 		I.jump = false
 		want_dash = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else (MOVE.haul if I.k.shift and I.wind else MOVE.load) if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
 	if not sea: sp *= Runes.quick()
 	if stoops: sp = minf(sp, MOVE.stoop)
@@ -661,6 +665,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	elif not dash.is_empty(): bow = 0.28 if dash.hop else 0.0
 	elif is_("root"): pass
 	elif speed > SPRINTS and not face: bow = 0.26
+	elif hauls(): bow = 0.12
 	elif speed > RUNS and not face: bow = 0.06
 	_bend = bow
 	_clips(dt, r, k, sp > 0.2, I)
@@ -809,10 +814,15 @@ func _aloft(dt: float) -> float:
 func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, F: bool, I: Hands) -> void:
 	var B := body
 	_stow(dt, o)
+	var gone: bool = o.has("throws") and o.q > o.hit and o.q < 0.86      # he has thrown it: the next one he takes from his belt
+	if gone != _empty:
+		_empty = gone
+		if fig.grip.get("R"): fig.grip.R.visible = not gone
+		fists()
 	var blow: bool = acts and o.get("blow")
 	var hurt: bool = acts and o.get("hurt")
 	var spear: bool = o.get("kind") == "spear" or stance == Strokes.POSE.spear or stance == Strokes.POSE.windSpear
-	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (tracked and o.track.two or spear)
+	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (o.track.two if tracked else spear)
 	if two != _both:
 		_both = two
 		fists()
@@ -834,7 +844,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.body = o.get("body", 1.0)
 		P.chest = o.get("chest", 1.0)
 		P.head = 1.0 if o.track.has_hd else -1.0
-		P.free = o.has("kick")      # running too he gets his leg up
+		P.free = o.has("kick") or o.has("leap") and (not ground or o.q < 0.72)      # running too he gets his leg up; and in the air there is no ground to run on
 		P.sway = false
 		key = o
 	elif hopping and not acts:
@@ -1027,7 +1037,7 @@ func _light() -> void:
 	var a := g.global_transform * Vector3(0, 0.40, 0)
 	if flame: flame.global_position = a
 	lamp.global_position = a + Vector3(0, 0.35, 0)
-	lamp.light_energy = (0.5 + 6.0 * (lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+	lamp.light_energy = (0.5 + (6.0 * lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else 5.2 * float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
 
 ## Rings about a swimmer, and a wake behind him when he goes.
 func _wake() -> MeshInstance3D:

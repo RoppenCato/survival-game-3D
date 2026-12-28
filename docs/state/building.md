@@ -14,6 +14,9 @@ Since 2026-12-28 **Windrose is the measure for how it feels** ("Windrose feel VE
   Nothing narrower than 0.28 m (`LEAST`). Laid freely (X or Shift) a piece stays whole. The cut is saved with the piece.
 - **A roof closes by itself** (Robin, the same day: "Building roof shouldnt need that top piece"): the last row of thatch from each side goes on over the top until it meets the other, whatever the width of the house.
   **The ridge is an option**, offered where the gap is small enough for it to lie over (1.25 m, `RIDGE_OVER`).
+- **Its height is his to choose** (Robin, 2026-12-28: "raised and lowered with holding in ctrl and scrolling, so that you can decide the height, within reason"): Ctrl and the wheel, 20 cm a notch, fourteen to a storey; from just over the ground to as
+  high as its posts reach (some 4.7 m over the lowest corner). The height chosen (`Snap.level`) holds for the next ones too, so that a whole floor comes out level however the ground goes; R or another piece lets it go. It stands beside the piece's name.
+- **Nobody builds in a village where people live** (Robin, the same day; `Ch1.theirs`): inside its box and 8 m round it, paths painted neither, unless his own claim stone covers the ground. The ruin on Ulfar's island is free to all.
 - **The floor on posts** (`floorP`; Robin, the same day: "a floor with legs ... so you can build on uneven terrain", as in Windrose): level, its posts as long as the ground asks, 5 m at most (`DEEP`). One post where the
   corners of several floors meet, none where a wall or a beam bears the corner. 3 wood. The next one goes on level from the last.
 - **What holds it up:** every piece knows how far it is from the ground through its neighbours. What loses its hold tips, drops, hops and breaks, and what it was made of flies back to him.

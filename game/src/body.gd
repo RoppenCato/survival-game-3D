@@ -92,7 +92,7 @@ static func vec(k: Dictionary) -> PackedVector4Array:
 		var p := v3(d.p)
 		var q := aimed(v3(d.get("y", [0, 0, 1])), v3(d.x))
 		var e := v3(d.e)
-		o[s[1]] = Vector4(p.x, p.y, p.z, 0.0 if d.has("y") else 1.0)      # w: nothing said of how it is turned: an empty hand lies as its forearm does
+		o[s[1]] = Vector4(p.x, p.y, p.z, 0.0 if d.has("y") and not d.has("free") else 1.0)      # w: nothing said of how it is turned: an empty hand lies as its forearm does
 		o[s[1] + 1] = Vector4(q.x, q.y, q.z, q.w)
 		o[s[1] + 2] = Vector4(e.x, e.y, e.z, 0)
 	return o
@@ -1028,6 +1028,7 @@ func _elbow(A: Hand, Q: Quaternion, w: Vector3, pole: Vector3) -> Vector3:
 	var m := a + n * c
 	var ill := _ill(A, Q, a, m + x * h, w)
 	if ill < 0.004: return x
+	var high := 0.06 + 0.18 * smoothstep(0.08, 0.26, w.y - a.y)      # with his hand over his head the elbow goes up beside it
 	var z := n.cross(x)
 	var sum := Vector3.ZERO
 	for j in range(-6, 7):
@@ -1035,7 +1036,7 @@ func _elbow(A: Hand, Q: Quaternion, w: Vector3, pole: Vector3) -> Vector3:
 		var to := x * cos(f) + z * sin(f)
 		var e := m + to * h
 		# never up past his ear, nor into his ribs
-		var no := maxf(0.0, e.y - a.y - 0.06) * 14.0 + maxf(0.0, 0.10 - A.side * (e.x - P[SPINE2].x)) * (1.0 - smoothstep(0.10, 0.22, e.z - P[SPINE2].z)) * 14.0
+		var no := maxf(0.0, e.y - a.y - high) * 14.0 + maxf(0.0, 0.10 - A.side * (e.x - P[SPINE2].x)) * (1.0 - smoothstep(0.10, 0.22, e.z - P[SPINE2].z)) * 14.0
 		sum += to * exp(-(minf(_ill(A, Q, a, e, w), 30.0) + 1.3 * (1.0 - cos(f)) + no) * 1.6)
 	if sum.length_squared() < 1e-12: return x
 	return x.lerp(sum.normalized(), smoothstep(0.0, 0.35, ill))
@@ -1101,6 +1102,11 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		by_e = true
 		if pose.sway: tp.y += sin(breath * 2.2) * 0.008
 		if A.side > 0.0: haft = pose.haft
+		if A.side > 0.0 and pose.track and pose.track.two:      # both hands on the one haft, as it lies now
+			var a := cur[RP]
+			var b := cur[LP]
+			var c := cur[RQ]
+			haft = (Quaternion(c.x, c.y, c.z, c.w).normalized() * UPY).dot(Vector3(b.x - a.x, b.y - a.y, b.z - a.z))
 	elif led:
 		var worldly: bool = r.has("w")
 		var Fi := Fq.inverse()

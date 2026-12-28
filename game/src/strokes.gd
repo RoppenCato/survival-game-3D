@@ -45,6 +45,7 @@ const BACKF := [-0.17, -0.26, -42, 0]
 ## A blow made by all of him. Each part of him has keys of its own, so that one can lead and the next follow: the hips first, then the chest, the hand, and last the blade.
 ## h, hr, c, hd, fL, fR as in a pose. R: [when, x, y, z of the hand from his chest (the joint between his shoulder blades) and turning with it, the way the blade points in his own measure: degrees to the left
 ## and up (over 90: back over his head), and the elbow's way from the chest]. L: the shield's places. B: where the left hand goes if it is empty, from the chest. The edge goes the way the blade goes, by itself.
+## H: both hands on the haft, the left so far along it from the right (E: its elbow). open: from then on the right hand has let go.
 static func whole(o: Dictionary) -> Body.Track:
 	var when: Array[float] = []
 	for i in 21: when.append(i * 0.035)
@@ -93,6 +94,10 @@ static func whole(o: Dictionary) -> Body.Track:
 		rows[i].R.merge({"y": [y.x, y.y, y.z], "x": [x.x, x.y, x.z]})
 		var k: Dictionary = rows[i].duplicate()
 		if o.has("L"): k.L = _shield(o.L, u)
+		if o.has("open") and u > o.open: k.R.free = true
+		if o.has("H"):
+			var p: Vector3 = Body.v3(k.R.p) + y * float(_line(o.H, u)[0])
+			k.L = {"p": [p.x, p.y, p.z], "y": k.R.y, "x": k.R.x, "e": o.get("E", [0.6, -0.75, 0.0])}
 		keys.append([u, k])
 		if o.has("B"):
 			var b := _line(o.B, u)
@@ -101,7 +106,9 @@ static func whole(o: Dictionary) -> Body.Track:
 			bare.append([u, k])
 	var T := Body.track(keys)
 	T.rides_r = true
-	T.one = true
+	T.one = not o.has("H")
+	T.two = o.has("H")
+	T.rides_l = T.two
 	if bare:
 		T.bare = Body.track(bare)
 		T.bare.rides_r = true
@@ -347,7 +354,19 @@ static var TRACK := {
 		[0.00, {"h": [0, -0.10, -0.10], "hr": [-10, -3, 0], "c": [-14, -14, -8], "fL": [0.15, 0.20, 6, 0], "fR": [-0.17, -0.24, -34, 0], "hd": [10, 14]}],
 		[0.40, {"h": [0, -0.13, -0.09], "hr": [-10, 6, 0], "c": [-10, 18, -5], "hd": [2, 8]}],
 		[1.00, {"h": [0, -0.05, 0], "hr": [-12, 4, 0], "c": [-12, 8, 0], "hd": [0, 0]}]]),
-}
+}.merged(Blows.tracks())
+
+## He aims a throw: as the throw begins, held there
+static var AIM := {"spear": _aim(TRACK.throwSpear), "throw": _aim(TRACK.throwAxe)}
+static func _aim(T: Body.Track) -> Body.Pose:
+	var q := Body.Pose.new()
+	q.track = T
+	q.k = 26.0
+	q.kh = 40.0
+	q.kin = 30.0
+	q.has_r = true
+	q.has_l = true
+	return q
 static var _less := {}
 ## The same stand without a hand's part in it: "L", "R" or "RL". That hand is led by itself, or goes with his movements.
 static func without(p: Body.Pose, hands: String) -> Body.Pose:
