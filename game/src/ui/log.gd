@@ -10,22 +10,15 @@ const DONE := "Done"
 const BOLD := 0.45             ## how strong a rule is drawn on the vellum
 
 static var _shut := {DONE: true}
-static var trial := {}          ## for the tests: a page by its id, instead of what the quests say
 
+## A small quest's page is Quests.page's; that of the story's is made here, of what quests.json says.
 static func page(id: String) -> Dictionary:
-	var p := {}
-	var got: Variant = (Quests as Variant).callv("page", [id]) if (Quests as Variant).has_method("page") else null      # Angus, GD's, as soon as it is there
-	if got is Dictionary: p = got.duplicate()
-	if trial.has(id): p = trial[id].duplicate()
+	var p := Quests.page(id).duplicate()
 	var q := Quests._quest(id)
 	if q:
-		if not p.get("title"): p.title = q.title
-		p.done = Quests._state(id) == "done"
-		if not p.get("text"): p.text = q.line
-		if p.done and q.get("more"): p.after = q.more
-		if not p.get("goals"): p.goals = _goals(q)
-		if not p.get("giver") and q.get("from"): p.giver = "Arnor" if q.from == "arnor" else Quests.NAMES.get(q.from, "")
-		if not p.get("place") and PLACE.has(q.get("from")): p.place = Text.file("ui").get("place." + PLACE[q.from], "")
+		p = {"title": q.title, "text": q.line, "goals": _goals(q), "done": Quests._state(id) == "done", "giver": "Arnor" if q.get("from") == "arnor" else Quests.NAMES.get(q.get("from"), ""),
+			"place": Text.file("ui").get("place." + PLACE.get(q.get("from"), ""), "")}
+		if p.done: p.after = q.get("more", "")
 	for k: Array in [["title", ""], ["text", ""], ["goals", []], ["gifts", []], ["giver", ""], ["place", ""], ["small", false], ["done", false], ["after", ""]]: if not p.has(k[0]): p[k[0]] = k[1]
 	return p
 
