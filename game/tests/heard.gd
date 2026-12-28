@@ -73,6 +73,7 @@ func heard(must: Array, never := [], beds := [], music := "") -> void:
 		if by.has(m): say("!! %s: heard, and should not be: %s, %d times" % [scene, m, by[m].size()])
 	for m: String in beds:
 		if Snd.it.on_now.get(m, 0.0) < 0.002: say("!! %s: does not go on: %s" % [scene, m])
+	if "fight" in songs and not Snd.FIGHT_MUSIC: say("!! %s: music for a fight: %s" % [scene, songs])
 	if music and not music in songs: say("!! %s: the music was %s, not %s" % [scene, songs, music])
 	for k: String in by:
 		var L: Array = by[k]
@@ -160,8 +161,8 @@ func _boar() -> void:
 	key(KEY_W, false)
 	want(not b.alive, "the boar is dead after %.0f s (%s at %.1f m, %s)" % [t, b.st, b.d, b.p])
 	await secs(9.0)
-	want(Snd.it.where() == "day", "the fight's music has gone again: " + Snd.it.where())
-	await heard(["tell", "boar", "swish", "hit|big", "thud"], [], [], "fight")
+	want(not Snd.it.hunted, "and nothing is after him any more")
+	await heard(["tell|tell_boar", "boar", "swish", "hit|big", "thud"], [], [], "day")
 
 func _bow() -> void:
 	await _hour(12.0)
@@ -366,7 +367,7 @@ func _rite() -> void:
 func _wolves() -> void:
 	await begin()
 	await _pack()
-	await heard(["howl", "wolf", "tell"], ["blackbird"], [], "fight")
+	await heard(["howl", "wolf", "tell|tell_wolf"], ["blackbird"], [], "night")
 
 ## A boar runs at him, and there is a tree between them.
 func _trunk() -> void:
@@ -374,9 +375,9 @@ func _trunk() -> void:
 	var home: Array = Beasts.HOMES.boar[0]
 	await tp(home[0], home[1])
 	var g = near(func(q): return q.k == "tree")[0]
+	await begin()      # before it is there: it warns him within the first second
 	var b = Beasts.make("boar", g.x + 7.0, g.z, {"once": true, "den": [[g.x + 7.0, g.z]]})
 	b.grudge = 60.0
-	await begin()
 	var t := 0.0
 	while t < 40.0 and not Snd.log.any(func(e): return e[1] == "trunkhit"):
 		var u := Vector2(g.x - b.p.x, g.z - b.p.z).normalized()
@@ -387,7 +388,7 @@ func _trunk() -> void:
 	say("   after %.0f s" % t)
 	await secs(1.0)
 	Beasts.gone(b)
-	await heard(["trunkhit", "tell"], ["fall"], [], "fight")
+	await heard(["trunkhit", "tell|tell_boar"], ["fall"], [], "day")
 
 ## Among the village's beasts for two minutes by day, then a run at one of them, then an hour of the night.
 func _farm() -> void:

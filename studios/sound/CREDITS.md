@@ -62,6 +62,11 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `gbreak` | Guard broken | R, W |
 | `hurt` | Being hit | B, I, K, P |
 | `hurt@b` | Being hit | B, H, I, K, P |
+| `tell` | A blow coming | B, K |
+| `tell_man` | A blow coming, a man | B, K |
+| `tell_wolf` | A blow coming, a wolf | B, M, K |
+| `tell_boar` | A blow coming, a boar | M, K |
+| `tell_bear` | A blow coming, a bear | M, K |
 | `man` | A man struck | H |
 | `cry` | A war cry | H |
 | `die` | Falling dead | B, K, P |

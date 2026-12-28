@@ -1151,6 +1151,62 @@
    ],
    "spread": 0.02,
    "as": "straps pulled tight"
+  },
+  "tell": {
+   "g": 0.0721,
+   "f": [
+    "tell_0.mp3",
+    "tell_1.mp3",
+    "tell_2.mp3",
+    "tell_3.mp3",
+    "tell_4.mp3"
+   ],
+   "spread": 0.05
+  },
+  "tell_man": {
+   "g": 0.0602,
+   "f": [
+    "tell_man_0.mp3",
+    "tell_man_1.mp3",
+    "tell_man_2.mp3",
+    "tell_man_3.mp3",
+    "tell_man_4.mp3",
+    "tell_man_5.mp3"
+   ],
+   "spread": 0.05
+  },
+  "tell_wolf": {
+   "g": 0.0637,
+   "f": [
+    "tell_wolf_0.mp3",
+    "tell_wolf_1.mp3",
+    "tell_wolf_2.mp3",
+    "tell_wolf_3.mp3",
+    "tell_wolf_4.mp3"
+   ],
+   "spread": 0.05
+  },
+  "tell_boar": {
+   "g": 0.0815,
+   "f": [
+    "tell_boar_0.mp3",
+    "tell_boar_1.mp3",
+    "tell_boar_2.mp3",
+    "tell_boar_3.mp3",
+    "tell_boar_4.mp3"
+   ],
+   "spread": 0.05
+  },
+  "tell_bear": {
+   "g": 0.0959,
+   "f": [
+    "tell_bear_0.mp3",
+    "tell_bear_1.mp3",
+    "tell_bear_2.mp3",
+    "tell_bear_3.mp3",
+    "tell_bear_4.mp3"
+   ],
+   "spread": 0.05
   }
  },
  "music": {
