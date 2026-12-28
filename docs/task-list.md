@@ -30,21 +30,21 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 
 ## A. Foundation
 
-- [ ] A1 Robin's new decisions written into `CLAUDE.md`; the studios' briefs
-- [ ] A2 The exporter takes the **whole of home water** out of the browser version: all eleven islands' things, houses, villages, building
+- [x] A1 Robin's new decisions written into `CLAUDE.md`; the studios' briefs
+- [x] A2 The exporter takes the **whole of home water** out of the browser version: all eleven islands' things, houses, villages, building
       pieces, gear, the cave, figures, icons, words, sounds
-- [ ] A3 The modules' frame: one empty `.gd` for each module of the browser version with its functions named, so builders can work at once
-- [ ] A4 The test tools run from any worktree, silent, and off the screen; a check that every script parses
-- [ ] A5 How models and movements are best made in Blender and played in Godot, decided and written down (`docs/state/figures.md`)
+- [x] A3 The modules' frame: one empty `.gd` for each module of the browser version with its functions named, so builders can work at once
+- [x] A4 The test tools run from any worktree, silent, and off the screen; a check that every script parses
+- [~] A5 How models and movements are best made in Blender and played in Godot, decided and written down (`docs/state/figures.md`)
 
 ## B. The faults Robin named
 
-- [ ] B1 Tree roots stick out of the ground on hills
-- [ ] B2 The "scaling animation" when walking through a bush
-- [ ] B3 Looting a bush, a branch, a stone: at once, no waiting
-- [ ] B4 Chopping has impact: the notch, chips, the tree's shiver, a short stop, sound; the axe finds the tree when he stands about right
-- [ ] B5 The wood comes from the felled tree itself, no hunting for logs with the axe
-- [ ] B6 Common traps of Godot and of going from 2D to 3D looked through, and what applies here fixed (`docs/godot-traps.md`)
+- [~] B1 Tree roots stick out of the ground on hills
+- [~] B2 The "scaling animation" when walking through a bush
+- [~] B3 Looting a bush, a branch, a stone: at once, no waiting
+- [~] B4 Chopping has impact: the notch, chips, the tree's shiver, a short stop, sound; the axe finds the tree when he stands about right
+- [~] B5 The wood comes from the felled tree itself, no hunting for logs with the axe
+- [~] B6 Common traps of Godot and of going from 2D to 3D looked through, and what applies here fixed (`docs/godot-traps.md`)
 
 ## C. The world: entrancing to walk in
 
@@ -61,14 +61,14 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [ ] D1 Hero: movements that blend, swimming, wading, sneaking, sitting, carrying, all his gear seen on him
 - [ ] D2 Combat: snappy; hit and being hit are felt; light, heavy, combo, parry, guard, bash, dash; bow; every weapon
 - [ ] D3 Beasts: boar, deer, wolves, the Old Man, livestock; how they hunt, flee, die
-- [ ] D4 Gathering, tools, quarrying, stumps, growing back
-- [ ] D5 Items, recipes, the bag, chests, worn things, food, a made thing taken apart
+- [~] D4 Gathering, tools, quarrying, stumps, growing back
+- [~] D5 Items, recipes, the bag, chests, worn things, food, a made thing taken apart
 - [ ] D6 **Menus as good as the 2D's:** bar, bag and making, chest, shop, book, main menu, start screen, choosing a name
 - [ ] D7 **Map and minimap** from the 2D, made better
-- [ ] D8 **Quests:** few, short, overarching, with hints; the book; the marks
+- [~] D8 **Quests:** few, short, overarching, with hints; the book; the marks
 - [ ] D9 Building: about forty pieces, snapping, roofs, doors, painted ground
 - [ ] D10 Boats: rowing, the karve, wind and sail; fishing
-- [ ] D11 Saving and loading; waking after a fall; sleeping
+- [~] D11 Saving and loading; waking after a fall; sleeping
 - [ ] D12 Villages: houses to enter, people with a day of their own, talk
 - [ ] D13 Sound: old and new sets, chosen in the menu; music by place and hour
 
@@ -80,7 +80,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [ ] E4 The bow; the deer; roasted and given
 - [ ] E5 The night; the straw bed; the morning
 - [ ] E6 The boat; the crossing east
-- [ ] E7 A script plays all of it from the first minute to the landing without cheating
+- [~] E7 A script plays all of it from the first minute to the landing without cheating
 - [ ] E8 QA plays it, reports; faults fixed; played again
 
 ## F. Chapter 1, played through
@@ -93,7 +93,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [ ] F6 The Old Man
 - [ ] F7 The karve in its stages, the sail out
 - [ ] F8 The dishes, roseroot, the lookout, the rumours and the `?` on the map
-- [ ] F9 A script plays all of it to the open sea
+- [~] F9 A script plays all of it to the open sea
 - [ ] F10 QA plays it, reports; faults fixed; played again
 
 ## G. Looked at and polished

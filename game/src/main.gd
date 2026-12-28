@@ -13,6 +13,7 @@ var info: Dictionary
 var args := {}
 var sky := Sky3.new()
 var things := Things.new()
+var houses := Houses.new()
 var sea := Sea.new()
 var ink: Ink
 var cam := Camera3D.new()
@@ -54,7 +55,9 @@ func _ready() -> void:
 	add_child(sky)
 	sky.start(info)
 	add_child(things)
-	things.start(info)
+	things.start()
+	add_child(houses)
+	houses.start()
 	var small := Small.new()
 	add_child(small)
 	small.start()
@@ -80,7 +83,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play")
+	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play") or args.has("bot")
 	add_child(snd)
 	add_child(bits)
 	bits.start(things)
@@ -94,6 +97,7 @@ func _ready() -> void:
 	hero.trees = trees
 	hero.view = view
 	trees.him = hero
+	things.ask(hero.p.x, hero.p.z)
 	view.cam = cam
 	view.yaw = hero.yaw
 	var man := Foe.new()
@@ -116,6 +120,7 @@ func _ready() -> void:
 	var shot: Node = load("res://src/shot.gd").new()
 	shot.main = self
 	add_child(shot)
+	if args.has("bot"): add_child(load("res://tests/%s.gd" % args.bot).new())
 
 func light_up() -> void:
 	RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
@@ -164,6 +169,21 @@ func _parts(glass: CanvasLayer) -> void:
 	Ch1.start(self)
 	Play.settle()
 	UI.start(glass)
+	if TRIAL: return
+	if from or args.has("bot"): set_out()
+	elif Play.keep and not args.has("go"): UI.open("title")
+
+## The start screen is gone and the game is his. The first time he comes to himself by the wreck, slowly, and is told three keys and no more.
+func set_out() -> void:
+	UI.shut(true)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if Play.keep else Input.MOUSE_MODE_VISIBLE
+	if Play.S.seen.has("woke"): return
+	Play.S.seen.woke = 1
+	view.yaw = hero.yaw
+	view.pitch = 0.20
+	Play.wake_at(hero.p.x, hero.p.z, null, true)
+	Play.later(4.2, func(): UI.keys([["W A S D", "run"], ["Mouse", "look"], ["E", "pick up and use"]], 11.0))
+	Quests.wait(5.2)
 
 # ---- games: three to go on with ----
 
@@ -349,6 +369,7 @@ func step(real: float) -> void:
 	clock += real
 	if TRIAL: _trial(real)
 	else: _frame(real)
+	things.tick(cam.global_position)
 
 func _frame(real: float) -> void:
 	var still: bool = UI.is_open() in ["menu", "title"]
