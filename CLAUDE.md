@@ -90,8 +90,8 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 
 ### Who does what (Robin, 2026-12-28: "Split up your work in different agents ... Give them classic Canadian male names")
 
-I am **Angus, GD** (the Game Developer, and the one who puts everything together). This game has its own studios now, agents started from
-this chat, each with a brief in its folder; whoever takes a role again reads the brief first. We always write name and tag.
+I am **Angus, GD** (the Game Developer, and the one who puts everything together). This game has its own studios now. **Each director has a
+chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` says how we work beside each other, each brief what is whose. The testers are helpers, not chats. We always write name and tag.
 
 | Who | Folder | Owns |
 | --- | --- | --- |
