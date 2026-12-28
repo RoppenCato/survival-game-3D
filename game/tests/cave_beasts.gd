@@ -1,5 +1,6 @@
 extends Bot
 ## The small beasts of the cave, each brought out and watched: do they stay on their ground, do they go when they should, are they back the next time.
+## And whether what is laid in the cave stands on its floor (only=stands).
 ##   sh tools/run.sh bot=cave_beasts out=C:/folder [only=bats,rat]
 
 func stand(x: float, z: float, tox: float, toz: float) -> void:
@@ -26,6 +27,40 @@ func by(c: Vector3, r: float) -> bool:
 	stand(at.x, at.z, c.x, c.z)
 	return true
 
+## How far the lowest of each thing's sides hangs over the floor: its foot in eight directions. What hangs from the roof or sits on a wall is left out.
+func _stands() -> void:
+	var lay: Dictionary = Cave._res.get_meta("lay")
+	var bad := {}
+	var worst := []
+	var all := 0
+	for n: String in lay:
+		if n.ends_with(".1"): continue
+		if not ["cave_mite", "cave_slab", "cave_scree", "cave_rim", "cave_heap", "cave_snag", "cave_ribs", "cave_bones", "cave_skull", "cave_bucket", "cave_fire", "cave_pack", "cave_drift", "cave_rope", "cave_pot"].any(func(k): return n.begins_with(k)): continue
+		var V: PackedVector3Array = Data.mesh(n, 0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var A: PackedFloat32Array = lay[n]
+		for i in range(0, A.size(), 16):
+			var t := Transform3D(Basis(Vector3(A[i], A[i + 4], A[i + 8]), Vector3(A[i + 1], A[i + 5], A[i + 9]), Vector3(A[i + 2], A[i + 6], A[i + 10])), Vector3(A[i + 3], A[i + 7], A[i + 11]))
+			var low := []
+			low.resize(8)
+			low.fill(9.0)
+			for v in V:
+				var q := t * v
+				var k := posmod(floori(atan2(q.z - t.origin.z, q.x - t.origin.x) / TAU * 8.0), 8)
+				low[k] = minf(low[k], q.y - CaveSmall._floor(q.x, q.z))
+			var gap: float = low.max()
+			all += 1
+			if gap > 0.08 and gap < 8.0:
+				bad[n] = bad.get(n, 0) + 1
+				worst.append([gap, n, t.origin])
+	worst.sort_custom(func(a, b): return a[0] > b[0])
+	for w: Array in worst.slice(0, 14): say("  %.2f m  %s at %.1f, %.1f, %.1f" % [w[0], w[1], w[2].x, w[2].y, w[2].z])
+	for i in mini(6, worst.size()):
+		var c: Vector3 = worst[i][2]
+		if not by(c, 2.6): continue
+		await step(4)
+		await close_("stands_%d_%s" % [i, worst[i][1]], c + Vector3.UP * 0.2, c + (h().p - Cave.AT - c).normalized() * 2.2 + Vector3.UP * 0.7)
+	say("  of %d, over the floor on one side: %s" % [all, bad])
+
 func main_torch() -> Vector4: return Cave.it.small.mats[0].get_shader_parameter("torch")
 
 ## The eye close to a thing, him out of the way.
@@ -49,6 +84,8 @@ func play() -> void:
 	var s: CaveSmall = Cave.it.small
 	var only: PackedStringArray = (main.args.get("only", "") as String).split(",", false)
 	var todo := func(k: String) -> bool: return only.is_empty() or k in only
+
+	if todo.call("stands"): await _stands()
 
 	if todo.call("frog"):
 		var f: CaveSmall.Frog = s._frogs[0]

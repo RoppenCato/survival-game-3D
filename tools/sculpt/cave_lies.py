@@ -44,14 +44,21 @@ def shard(R, size, c=None, n=11, flat=(.45, .85)):
 def scree(seed, wide=1.3, deep=1.25, high=.95, n=120, far=False):
     """what came off the wall and lies as it slid: the great ones at the foot, the small in between and above"""
     R = np.random.RandomState(seed); L = []
+    lies = lambda x, t: high * np.clip(1 - t, 0, 1) ** 1.25 * (1 - .92 * np.clip(np.abs(x) / (wide * (.45 + .55 * t)), 0, 1) ** 2.2)
+    # the heap itself, of gravel and earth, under and between the stones: from no side is there air beneath them
+    nu, nt = (11, 8) if far else (37, 25); U, T = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-.06, 1.06, nt)); q = np.clip(T, 0, 1); X = U * wide * (.45 + .55 * q) * 1.06; Y = .30 - T * deep
+    Z = lies(X, q) + .05 * (noise(X * 5 + seed, Y * 5) - .5) + .035 * (noise(X * 14, Y * 14 + seed) - .5) + .02; rand = (np.abs(U) > .999) | (T < -.059) | (T > 1.059); Z = np.where(rand, -.40, Z)
+    i, k = np.meshgrid(np.arange(nt - 1), np.arange(nu - 1), indexing='ij'); a = (i * nu + k).ravel(); heap = Skin(np.stack([X, Y, Z], 2).reshape(-1, 3), np.concatenate([np.stack([a, a + nu, a + nu + 1], 1), np.stack([a, a + nu + 1, a + 1], 1)])); heap.normals()
+    if heap.n[:, 2].mean() < 0: heap.f = heap.f[:, ::-1]; heap.normals()
+    g = noise(heap.p[:, 0] * 16 + seed, heap.p[:, 1] * 16, heap.p[:, 2] * 16)[:, None]; heap.c = np.clip(lerp(hx('#4a4038'), hx('#75675a'), ss(.3, .7, g)) * (.8 + .3 * noise(heap.p[:, 0] * 40, heap.p[:, 1] * 40, heap.p[:, 2] * 40))[:, None], 0, 1); L.append(heap)
     for i in range(34 if far else n):
         t = R.rand() ** .8                          # 0 at the wall, 1 at the foot
         big = i < (10 if far else 16)
         size = R.uniform(.20, .40) * (.6 + .6 * t) if big else R.uniform(.05, .17)
         x = R.uniform(-1, 1) * wide * (.45 + .55 * t)
-        z = high * (1 - t) ** 1.25 * (1 - .5 * (x / wide) ** 2)
+        z = lies(x, t)
         s = shard(R, size, n=12 if big else 8)
-        s.move(turned(R, .7), (x, .30 - t * deep, z + size * .12)); s.normals(); L.append(s)
+        s.move(turned(R, .7), (x, .30 - t * deep, z + size * .04)); s.normals(); L.append(s)
     s = join(L)
     # what is low is dusty with clay
     s.c = lerp(s.c, hx('#7a6248') * (.8 + .4 * noise(s.p[:, 0] * 9, s.p[:, 1] * 9, s.p[:, 2] * 9))[:, None], (ss(.16, .0, s.p[:, 2]) * .6)[:, None])
@@ -134,10 +141,10 @@ def moss(seed, far):
     """a low cushion of it, all short shoots standing close: dark between, light at their tips, thinning out at the edge"""
     R = np.random.RandomState(seed); n = 100 if far else 640; a, d = R.uniform(0, 6.283, n), R.rand(n) ** .54; edge = .30 * (1 + .30 * np.sin(a * 2 + seed) + .18 * np.sin(a * 5 + seed * 2)); r = edge * d
     lump = .055 * noise(np.cos(a) * r * 9 + seed, np.sin(a) * r * 9) * (1 - d ** 3); P = np.stack([np.cos(a) * r, np.sin(a) * r, lump + .002], 1)
-    D = np.stack([np.cos(a) * d * .9 + R.normal(size=n) * .5, np.sin(a) * d * .9 + R.normal(size=n) * .5, np.ones(n)], 1); N = np.stack([np.cos(a) * .4, np.sin(a) * .4, np.ones(n)], 1); k = (2.1 if far else 1.0)
+    D = np.stack([np.cos(a) * d * .3 + R.normal(size=n) * .6, np.sin(a) * d * .3 + R.normal(size=n) * .6, np.ones(n)], 1); N = np.stack([np.cos(a) * .4, np.sin(a) * .4, np.ones(n)], 1); k = (2.1 if far else 1.0)
     C = lerp(hx('#3c5220'), hx('#8c9c3c'), np.clip(.15 + 12 * lump + .35 * R.rand(n), 0, 1)[:, None]); s = cards(P, D, N, R.uniform(.010, .017, n) * k, R.uniform(.022, .042, n) * (1.2 if far else 1), C, .15, .4)
     # under them a low crumbling mat of the same green, its edge torn, so that no side of it is straight
-    t = np.linspace(0, 2 * math.pi, 40, endpoint=False); e = .30 * (1 + .30 * np.sin(t * 2 + seed) + .18 * np.sin(t * 5 + seed * 2)) * .74; tear = 1 + .30 * (R.rand(40) - .5); L = [(0, 0, .012)]; col = [hx('#36471b')]
+    t = np.linspace(0, 2 * math.pi, 40, endpoint=False); e = .30 * (1 + .30 * np.sin(t * 2 + seed) + .18 * np.sin(t * 5 + seed * 2)) * .64; tear = 1 + .30 * (R.rand(40) - .5); L = [(0, 0, .012)]; col = [hx('#36471b')]
     for k, z in ((.5, .009), (.8, .002), (1.0, -.012)): w = e * k * (tear if k == 1 else 1 + .1 * (R.rand(40) - .5)); L += list(np.stack([np.cos(t) * w, np.sin(t) * w, np.full(40, z) + .008 * noise(np.cos(t) * w * 14 + seed, np.sin(t) * w * 14)], 1)); col += [hx('#36471b') * (.80 + .40 * q) for q in R.rand(40)]
     F_ = [(0, i + 1, (i + 1) % 40 + 1) for i in range(40)] + [f for j in range(2) for i in range(40) for f in ((1 + j * 40 + i, 41 + j * 40 + i, 41 + j * 40 + (i + 1) % 40), (1 + j * 40 + i, 41 + j * 40 + (i + 1) % 40, 1 + j * 40 + (i + 1) % 40))]
     g = Skin.of(np.array(L), F_); g.c = np.array(col); g.normals()
@@ -224,9 +231,9 @@ def fur(seed, far, n=90):
     """what a wolf left when it lay or squeezed by"""
     R = np.random.RandomState(seed); n = n // 3 if far else n; a, d = R.uniform(0, 6.283, n), .15 * R.rand(n) ** .6
     P = np.stack([np.cos(a) * d * 1.4, np.sin(a) * d, .006 + .035 * R.rand(n) * (1 - d / .16)], 1); e = R.uniform(0, 6.283, n) * .35 + 1.0
-    D = np.stack([np.cos(e), np.sin(e), R.uniform(-.1, .7, n)], 1); N = np.stack([R.normal(size=n) * .5, R.normal(size=n) * .5, np.ones(n)], 1)
+    D = np.stack([np.cos(e), np.sin(e), R.uniform(-.12, .12, n)], 1); N = np.stack([R.normal(size=n) * .5, R.normal(size=n) * .5, np.ones(n)], 1)
     C = np.array([hx(c) for c in ('#4b4540', '#7d7266', '#2f2b29', '#a1937e')])[R.randint(4, size=n)]
-    s = cards(P, D, N, R.uniform(.006, .012, n), R.uniform(.05, .13, n), C, .2, .3); b = _back(s); s = join([s, b]); s.w[:] = 0; return s
+    s = cards(P, D, N, R.uniform(.005, .009, n), R.uniform(.05, .12, n), C, .35, .3); b = _back(s); s = join([s, b]); s.w[:] = 0; return s
 
 
 # ---------------------------------------------------------------- what men left, and water
@@ -367,7 +374,7 @@ def shelf(far):
     s = join(L); s.w[:] = 0; return s
 
 
-MAKE = {'cave_scree_1': lambda far: scree(3, far=far), 'cave_scree_2': lambda far: scree(8, 1.7, 1.0, .55, 110, far), 'cave_scree_3': lambda far: scree(15, .8, .9, 1.25, 90, far),
+MAKE = {'cave_scree_1': lambda far: scree(3, far=far), 'cave_scree_2': lambda far: scree(8, 1.7, 1.0, .55, 110, far), 'cave_scree_3': lambda far: scree(15, 1.0, 1.05, .95, 95, far),
     'cave_slab_1': lambda far: slab(5, (.72, .50, .34), far), 'cave_slab_2': lambda far: slab(9, (.50, .42, .50), far), 'cave_slab_3': lambda far: slab(13, (.95, .55, .22), far),
     'cave_grit_1': lambda far: grit(2, far), 'cave_grit_2': lambda far: grit(6, far, 45, .55),
     'cave_roots_1': lambda far: roots(3, far), 'cave_roots_2': lambda far: roots(8, far, 5, .95), 'cave_roots_3': lambda far: roots(12, far, 9, 2.1),

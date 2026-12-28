@@ -32,6 +32,11 @@ say('what is set into it');
 { const A = new Uint8Array(N); for (let o = 0; o < N; o++) A[o] = V[o] > 0 ? 1 : 0; const spread = (A, step, v) => { const o = A.slice(); for (let q = 0; q < N; q++) if (A[q] === v) { if (q >= step) o[q - step] = v; if (q + step < N) o[q + step] = v; } return o; }, box = (A, v) => spread(spread(spread(A, 1, v), W, v), WW, v), C = box(box(A, 1), 0); let n = 0;
   for (let o = 0; o < N; o++) if (!A[o] && C[o]) { const x = X0 + o % W * H, y = Y0 + (o / W | 0) % NY * H, z = Z0 + (o / WW | 0) * H; if (z < -4 || off(x, z) < mix(1.4, 1.05, tight(x, z)) && y < gy(x, z) + 2.2 || y < gy(x, z) + 0.3 && off(x, z) < 2.2) continue; V[o] = 0.12; n++; } say(`${n} notches closed`); }
 
+/* What the carving left standing or hanging by a neck a cell or two thick, wider beyond it than there, is a crumb and goes. A tip, which only grows thinner, stays. */
+{ let n = 0; const RING = [1, -1, WW, -WW]; for (let o = 2 * WW; o < N - 2 * WW; o++) { if (V[o] <= 0) continue; const near = RING.filter(e => V[o + e] > 0); if (near.length > 1) continue; const neck = [o, ...near.map(e => o + e)]; if (near.length && RING.filter(e => V[neck[1] + e] > 0).length > 1) continue;
+    for (const s of [W, -W]) { const S = new Set(neck.map(q => q + s).filter(q => V[q] > 0)), L = [...S], lv = q => (q / W | 0) % NY, from = lv(o), at = new Map(); for (let i = 0; i < L.length && L.length < 120; i++) { const q = L[i]; at.set(lv(q), (at.get(lv(q)) || 0) + 1); for (const e of [1, -1, W, -W, WW, -WW]) { const r = q + e; if (V[r] > 0 && !S.has(r) && (lv(r) - from) * s > 0) { S.add(r); L.push(r); } } }
+      if (!L.length || L.length >= 120 || Math.max(...at.values()) <= neck.length) continue; for (const q of [...L, ...neck]) V[q] = -0.12; n++; const q = L[0]; if (process.argv.includes('crumbs')) say(`a crumb of ${L.length} at ${(X0 + q % W * H).toFixed(1)}, ${(Y0 + lv(q) * H).toFixed(1)}, ${(Z0 + (q / WW | 0) * H).toFixed(1)}`); break; } } say(`${n} crumbs taken away`); }
+
 const LAID = require('./cave_lay.js')({ ...R0, inHole, val, gy, roof, say }); LAID.stand(hang, grown, great);
 
 /* ---- the surface: one point a cell where rock meets air ---- */
