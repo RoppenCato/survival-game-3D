@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tries every named sound and the crossfades with no sound driver at all (nothing can be heard):
-##   sh studios/sound/tools/test_snd.sh            all three parts at once: names (every file and name), places (beds and crossfades), quiet (the pieces that come and go, the menu)
+##   sh studios/sound/tools/test_snd.sh            all four parts at once: names (every file and name), places (beds and crossfades), quiet (the pieces that come and go), menu (whole songs, old ones, hearing one)
 var s: Node
 var bad := 0
 
@@ -26,7 +26,8 @@ func run() -> void:
 	var part := OS.get_environment("PART")
 	if part in ["", "names"]: await names()
 	if part in ["", "places"]: await places()
-	if part in ["", "quiet"]: await pieces()
+	if part in ["", "quiet"]: await quiet()
+	if part in ["", "menu"]: await menu()
 	print("TEST ", part, ": ", "faults " + str(bad) if bad else "all well")
 	quit(1 if bad else 0)
 
@@ -116,8 +117,7 @@ func places() -> void:
 	Snd.place("fight", false)
 	if s.where() != "village": no("the village does not come back")
 
-func pieces() -> void:
-	await quiet()
+func menu() -> void:
 	Snd.choose("music", "whole")
 	await wait(6.0)
 	if s.players.size() != 1 or s.players[0].key != "new/day@whole": no("the whole songs do not come: %s" % [s.players.map(func(q): return q.key)])

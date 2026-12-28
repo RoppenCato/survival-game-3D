@@ -169,4 +169,4 @@ Buses: Effects, World, Music, with a limiter over all of it; in a cave the first
 places at once, 4 of one name. Songs are read beside the game (a long one takes half a second) and crossfaded over 5 s, 1 s into a fight;
 left for less than a minute and a half, a song goes on where it was. All hushes while another window is in front.
 
-`sh studios/sound/tools/test_snd.sh` loads every file, asks for every name in both sets, runs the beds and the crossfades, with no sound driver, in three parts side by side (names, places, quiet: a little over a minute; `PART=quiet` one of them).
+`sh studios/sound/tools/test_snd.sh` loads every file, asks for every name in both sets, runs the beds and the crossfades, with no sound driver, in four parts side by side (names, places, quiet, menu: about a minute; `PART=quiet` one of them).
