@@ -34,7 +34,7 @@ Conditions are explained in `studios/lore/conditions.md`. "After" is `needs`.
 | 7 | **A wolf for Hallveig** `quest.village.blot` | Hallveig's first talk | the wolf laid, the rite held, the rune taken up | 5 |
 | 8 | **Ground of my own** `quest.home` | a wolf's blood in the bag, or Hallveig's words after the rite, or Aslak's about land | a stone raised, and by it a bed under a roof and a fire | 5 |
 | 9 | **Build a ship** `quest.aslak.boat` | the adze handed over | the craft learnt and the karve afloat | 6 |
-| 10 | **Make a sail** `quest.sail` | Aslak's "I'll show you the sail" (craft learnt, rite held, a home) | the sail learnt and six bolts woven | 7, 8 |
+| 10 | **Make a sail** `quest.sail` | Aslak's "I'll show you the sail" (craft learnt, rite held, a home) | the sail learnt and six bolts woven (or the karve afloat, should the cloth be spent first) | 7, 8 |
 | 11 | **Past the last island** `quest.sail-out` | the karve afloat | sailed out; the chapter's end | 9 |
 | | **Chapter 1, side** | | | |
 | 12 | **The best bow** `quest.elm-bow` | the clue, Almey, or elm wood | an elm bow made | |
@@ -72,9 +72,11 @@ together went from 2990 words to 2040.
 - **"Sail east" ends in Brynjasmark, not at the landing**, so the book is never empty between the shore and Old Aslak. (The played run
   of 2026-11-14 found nothing that pointed to his village.)
 - **The home is a quest of its own.** It used to be learnt only from Aslak's refusal to teach the sail.
-- **The lines are cut**, not rewritten. Three of Arnor's that are Robin's own words were shortened to fit: the third of the meeting, the
-  first after the roof, the first about the sinew (two words). "He always leaves one alive" moved to his evening lines by the fire. The graves are told in
-  three breaths, not five.
+- **The lines are cut**, few are new. **Arnor's are Robin's own words** (2026-11-13), so what I touched there, all of it: the meeting's third
+  line is shorter ("The house by the well still has its bones" is now the quest's line); "I've salvaged what I could, but I am alone" is gone, and "He
+  always leaves one alive" is said by the fire of an evening; the thanks for the roof is one line and names the boar and the sinew; two words went out
+  of the line about the bow; "Roast me one, and I'll see to my boat" and "Boards in the gaps first" are mine. The graves are told in three
+  breaths, not five.
 - **Left out until something needs them:** lines for raids (wary, raided, cower, homeless, mourn, fire), for the year's other feasts,
   for your own altar and for shadows in the deep. They wait in `assets/lore/lore.json`.
 
