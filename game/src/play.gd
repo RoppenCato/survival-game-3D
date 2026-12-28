@@ -189,8 +189,10 @@ static func wear() -> void:
 	var busy: bool = Fight.carrying() != null or S.aboard and not Hull.up or h.swim
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
-	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if S.torch_on and k != "torch" and not S.gear.get("shield") else null)
-	var on_arm: bool = S.gear.get("shield") != null and k != "bow" and k != "rod" and not busy and not tool
+	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
+	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod"
+	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
+	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not busy and not tool
 	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
 	var on_back: bool = S.gear.get("shield") != null and not on_arm and Fight.carrying() == null

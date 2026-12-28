@@ -314,7 +314,6 @@ func _torch() -> void:
 	if Play.S.torch_on: Play.S.torch_on = false
 	elif Play.count("torch"):
 		Play.S.torch_on = true
-		if Play.S.gear.get("shield"): UI.note("Both hands are full")
 	else: UI.note("No torch")
 	Play.wear()
 
