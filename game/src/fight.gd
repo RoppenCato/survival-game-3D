@@ -1225,7 +1225,7 @@ static func _stance(h: Variant, I: Variant, k: String, dt: float) -> void:
 	_tell(I, "face", face)
 	if not first():
 		h.facing = face
-		h.guard = rmb and free and k != "bow"
+		h.guarding = rmb and free and k != "bow"
 	_tell(I, "aim", aim)
 	_tell(h, "draw", draw)
 	# the hero of the first piece keeps these himself
