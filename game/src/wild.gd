@@ -868,10 +868,10 @@ func _air(dt: float) -> void:
 		_gone = (_gone + Vector3(w.x, -0.02, w.y) * dt).posmodv(Vector3(2200, 800, 2200))
 		D.mat.set_shader_parameter("uK", k)
 		D.mat.set_shader_parameter("uGone", _gone)
-	# beams of light between the trees: most when the sun stands low, and in the morning's mist
+	# beams of light between the trees: most when the sun stands low, and in the morning's mist; gone before it is so low that they lie flat, as stripes over the whole wood
 	var R: Row = rows.beams
 	var high: float = (N.sunDir as Vector3).y
-	k = (0.0 if off else 1.0) * (1.0 - Sky3.ss(0.2, 0.6, N.night)) * (1.0 - Sky3.ss(0.05, 0.4, N.rain)) * (1.0 - Sky3.ss(0.35, 0.9, N.cov)) * Sky3.ss(0.06, 0.22, high) * lerpf(0.27, 0.16, Sky3.ss(0.45, 0.85, high)) * (1.0 + 1.2 * N.mist)
+	k = (0.0 if off else 1.0) * (1.0 - Sky3.ss(0.2, 0.6, N.night)) * (1.0 - Sky3.ss(0.05, 0.4, N.rain)) * (1.0 - Sky3.ss(0.35, 0.9, N.cov)) * Sky3.ss(0.12, 0.36, high) * lerpf(0.27, 0.16, Sky3.ss(0.45, 0.85, high)) * (1.0 + 1.2 * N.mist)
 	R.mi.visible = k > 0.004
 	if R.mi.visible: R.mat.set_shader_parameter("uK", k)
 	var warm: float = sunny * Sky3.ss(15.2, 17.0, Sky3.hour) * (1.0 - Sky3.ss(20.4, 21.2, Sky3.hour)) * (1.0 if N.wind < 1.35 else 0.0)

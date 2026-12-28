@@ -114,10 +114,13 @@ func start() -> void:
 	_squares()
 	_far()
 
-## Stones on a steep side lie in it, not on it.
+## Stones on a steep side lie in it, not on it; and no heather grows out of a wall of rock.
 func _set_in() -> void:
 	for n: String in kinds:
-		if not n.begins_with("rock_") and not n.begins_with("looseStone"): continue
+		if n.begins_with("heather"):
+			for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
+				if Land.normal(raw[g * 16 + 9], raw[g * 16 + 11]).y < 0.5: off[g] = 1
+		if not _is(n, ["rock_", "looseStone", "boulder_"]): continue
 		var r: float = float(box(n)[1][2]) * 0.8
 		for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
 			var a := g * 16
