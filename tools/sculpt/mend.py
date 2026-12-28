@@ -1,5 +1,6 @@
 """Small repairs straight in a figure's .glb, without Blender: meshes put in from another file of the same bones, a colour changed, a skin moved.
   python tools/sculpt/mend.py graft game/models/people.glb parts.glb [mesh ..]      every mesh of parts.glb (or those named) takes the place of its namesake
+  python tools/sculpt/mend.py lap game/models/people.glb                            the skirts of the coats made ready to sit in (LAP); after every graft of one of them
 Everything else in the file stays as it is. As functions: graft, arrays (a mesh's own numbers, to be changed), put_back."""
 import os, sys
 import numpy as np
@@ -41,5 +42,28 @@ def graft(dst, src, names=None):
         n = q.get('name')
         if 'mesh' not in q or names and n not in names: continue
         A, J = arrays(src, n); put_back(dst, n, A, J); print('GRAFT', n, len(A['POSITION']), 'corners')
+COATS = ['tunicA', 'tunicB', 'gambeson', 'mail', 'mail_under', 'apron']      # and each one's _trim. The dress and the robe are long, fall over the knees and sit well as they are
+def lap(g):
+    """A skirt to the knees goes with the thighs, so on a bench it stood out over them like an open bucket. Four bones lie on the thighs, one before and one behind on each, and do nothing until
+    he sits; then the game (game/src/fig.gd, _lap; tools/art/studio.gd has the same) lets the cloth between his legs sink (lap) and draws what he sits on up flat under him (tail).
+    Here that cloth is given to them, out of what the thigh and the shin held of it. A coat done already has nothing more to give: it can be run again."""
+    sk = g.j['skins'][0]; ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    for s, up in (('L', 'LeftUpLeg'), ('R', 'RightUpLeg')):
+        for n in ('lap' + s, 'tail' + s):
+            if n in g.names: continue
+            at = g.names.index(up); m = len(g.j['nodes']); g.j['nodes'].append({'name': n}); g.names.append(n); g.j['nodes'][at].setdefault('children', []).append(m); b = raw(g, sk['inverseBindMatrices']); sk['inverseBindMatrices'] = add(g, np.concatenate([b, b[sk['joints'].index(at)][None]]).astype('<f4')); sk['joints'].append(m); print('BONE', n, 'on', up)
+    for n in [c + t for c in COATS for t in ('', '_trim')]:
+        if node(g, n) is None: continue
+        A, J = arrays(g, n); I = J.index; P = A['POSITION'].astype(float); x, y, f = P[:, 0], P[:, 1], P[:, 2] + .012; K = A['WEIGHTS_0'].dtype; w = A['WEIGHTS_0'] / (1. if K.kind == 'f' else np.iinfo(K).max); D = np.zeros((len(P), len(J)))
+        for k in range(4): np.add.at(D, (np.arange(len(P)), A['JOINTS_0'][:, k].astype(int)), w[:, k])
+        near = np.abs(x) < .40      # not the hands, that hang beside it as the coat was made
+        tail = ss(.02, -.07, f) * ss(.86, .66, y) * near; front = np.exp(-(np.abs(x) / .05) ** 3) * ss(-.03, .05, f) * ss(.97, .84, y) * near
+        for s, legs in (('L', ('LeftUpLeg', 'LeftLeg')), ('R', ('RightUpLeg', 'RightLeg'))):
+            for to, a in (('tail' + s, tail), ('lap' + s, front)):
+                if D[:, I(to)].any(): continue
+                for q in legs: v = D[:, I(q)] * a; D[:, I(q)] -= v; D[:, I(to)] += v
+        o = np.argsort(-D, 1, kind='stable')[:, :4]; w = np.take_along_axis(D, o, 1); w /= w.sum(1, keepdims=True)
+        A['JOINTS_0'] = o.astype(A['JOINTS_0'].dtype); A['WEIGHTS_0'] = w.astype('<f4') if K.kind == 'f' else np.round(w * np.iinfo(K).max).astype(K); put_back(g, n, A); print('LAP', n)
 if __name__ == '__main__':
+    if sys.argv[1] == 'lap': d = Figure(sys.argv[2]); lap(d); d.save(*sys.argv[3:4])
     if sys.argv[1] == 'graft': d = Figure(sys.argv[2]); graft(d, Figure(sys.argv[3]), sys.argv[4:] or None); d.save()

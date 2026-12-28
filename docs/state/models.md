@@ -34,6 +34,10 @@ Python script, so a change is a number changed and the script run again. Paths b
 
 - **One mesh of many:** sculpt it, join only it (`NOCLIPS=1`), and put it in place of its namesake without touching the rest:
   `python tools/sculpt/mend.py graft game/models/people.glb <work>/parts.glb`. A new tunic is two minutes, not an hour. Bones the new mesh has and the old file lacks are brought in too.
+  **After a graft of a coat to the knees (`COATS` in `mend.py`: the tunics, gambeson, mail, the men's apron): `python tools/sculpt/mend.py lap game/models/people.glb`.** Such a skirt goes with the thighs, and on a bench it stood
+  out over the knees like an open bucket (Robin, 2026-12-28: "Fix the tunic"). Four bones, `lapL`, `lapR`, `tailL`, `tailR`, lie on the thighs and do nothing until both thighs are raised; then `Fig._lap` (the same rule stands in
+  `tools/art/studio.gd`) lets the cloth between his legs sink 0.28 of the way back and draws what he sits on up flat under him, 0.6 as deep. Tried first and dropped: giving that cloth to the hips by weights alone; the legs came
+  through it as he ran and dodged. Dress and robe are long and sit well without it. On the ground (`sit_ground`, nobody does it in the game yet) the knee cuts through the cloth a little.
 - **Bones come from outside this project:** the hero, the people and Arnor from `C:/dev/SG/Art Director/work/rags/source/kit_fish_rags.blend`, deer and boar from `work/deer` and `work/boar` there. Only read;
   without that folder a body cannot be built from nothing, though `mend.py` and the movements still work.
 - **The stag (made anew 2026-12-28, Robin: "Continue with the deer"; Built, not Checked):** after photographs of red deer. Deep chest with the blade on it, flank drawn up, round haunch, sharp hock, lean cannons, cloven hooves;

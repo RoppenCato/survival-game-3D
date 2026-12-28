@@ -73,6 +73,7 @@ func go() -> void:
 	vp.add_child(tag)
 	var jobs: Array = JSON.parse_string(FileAccess.get_file_as_string(arg("jobs")))
 	for j: Dictionary in jobs:
+		share = j.get("share", {})
 		if j.has("pieces"): await pieces_job(j)
 		else: await one_job(j)
 	quit()
@@ -212,6 +213,21 @@ func piece_of(path: String) -> ArrayMesh:
 	sc.free()
 	return m
 
+## A long tunic's skirt as he sits: the rule of game/src/fig.gd, _lap ("share" in a job tries other numbers).
+const LAP := {"lap": 0.28, "wide": 0.92, "deep": 0.6}
+var share := {}
+func lap(sk: Skeleton3D) -> void:
+	var L := [["L", bone(sk, "LeftUpLeg")], ["R", bone(sk, "RightUpLeg")]]
+	if bone(sk, "lapL") < 0 or L[0][1] < 0: return
+	var rest := func(l: Array) -> Quaternion: return sk.get_bone_rest(l[1]).basis.get_rotation_quaternion()
+	var least := -1.0
+	for l: Array in L: least = maxf(least, (sk.get_bone_pose_rotation(l[1]) * Vector3.UP).dot(rest.call(l) * Vector3.UP))
+	var k := 1.0 - smoothstep(0.21, 0.5, least)
+	var by := func(n: String) -> float: return float(share.get(n, LAP[n]))
+	for l: Array in L:
+		sk.set_bone_pose_rotation(bone(sk, "lap" + l[0]), Quaternion().slerp((sk.get_bone_pose_rotation(l[1]).inverse() * rest.call(l)).normalized(), k * by.call("lap")))
+		sk.set_bone_pose_scale(bone(sk, "tail" + l[0]), Vector3.ONE.lerp(Vector3(by.call("wide"), 1.0, by.call("deep")), k))
+
 static func bone(sk: Skeleton3D, n: String) -> int:
 	for i in sk.get_bone_count():
 		if sk.get_bone_name(i).trim_prefix("mixamorig:").trim_prefix("mixamorig_").trim_prefix("mixamorig") == n: return i
@@ -284,6 +300,7 @@ func one_job(j: Dictionary) -> void:
 				p.seek(minf(times[ti], T - 0.0005), true)
 				p.pause()
 			elif o.sk: o.sk.reset_bone_poses()
+			if o.sk: lap(o.sk)
 			for b: String in j.get("shapes", {}):
 				for mi: MeshInstance3D in o.node.find_children("*", "MeshInstance3D", true, false):
 					var i := mi.find_blend_shape_by_name(b)

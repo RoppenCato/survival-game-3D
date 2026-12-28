@@ -1,0 +1,73 @@
+Sitting men's coats, for Angus, GD (Murray, AD, 2026-12-28; Robin: "Fix the tunic")
+
+The skirt of a coat to the knees goes with the thighs, so on a bench it stood out over the knees like an open bucket and one looked into it. Now four bones
+(lapL, lapR, tailL, tailR) lie on the thighs and do nothing until both thighs are raised; then the cloth between his legs sinks and what he sits on is
+drawn up flat under him. Tunics, gambeson, mail and the men's apron; the dress and the robe sat well already. The hero and Arnor have other coats.
+
+  1. git apply studios/art/patches/lap.patch            game/models/import.gd knows the four bones (they come last, no number moves), game/src/fig.gd has _lap().
+                                                        Harmless with the old people.glb.
+  2. python tools/sculpt/mend.py lap game/models/people.glb        the four bones and their cloth into the model. NOT before 1: import.gd stops at bones it does not know.
+  3. engine/Godot_v4.8-stable_win64_console.exe --path game --headless --import
+
+Both in one commit, please. After any graft of one of these coats step 2 is run again (it leaves what is done alone).
+
+diff --git a/game/models/import.gd b/game/models/import.gd
+--- a/game/models/import.gd
++++ b/game/models/import.gd
+@@ -7,7 +7,8 @@ extends EditorScenePostImport
+ ## The order of a person's bones: the hips, the legs, and from SPLIT on the body. What hangs (braids, capes) comes after and has no movement of its own.
+ const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase",
+ 	"Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
+-	"braidA", "braidB", "hairA", "hairB", "capeL1", "capeL2", "capeL3", "capeM1", "capeM2", "capeM3", "capeR1", "capeR2", "capeR3"]
++	"braidA", "braidB", "hairA", "hairB", "capeL1", "capeL2", "capeL3", "capeM1", "capeM2", "capeM3", "capeR1", "capeR2", "capeR3",
++	"lapL", "lapR", "tailL", "tailR"]
+ const OWN := 22
+ ## The movements that go round: the last pose passes into the first.
+ const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
+diff --git a/game/src/fig.gd b/game/src/fig.gd
+--- a/game/src/fig.gd
++++ b/game/src/fig.gd
+@@ -38,6 +38,8 @@ class Src:
+ 	var meshes := {}
+ 	var clips := {}
+ 	var at := {}                           ## bone name: number
++	var lap: Array[int] = []               ## the bones a skirt sinks into the lap by, see LAP
++	var thigh: Array[Quaternion] = []      ## how his thighs rest
+ 	var grips := {}                        ## a hand, a back, a hip: [bone number, where in it]
+ 
+ static var _src := {}
+@@ -79,6 +81,9 @@ static func src(file: String) -> Src:
+ 		s.clips[k] = c
+ 	root.free()
+ 	if s.at.has("Hips"): _hands(s)
++	if s.at.has("lapL"):
++		for n: String in ["lapL", "lapR", "tailL", "tailR"]: s.lap.append(s.at[n])
++		for i: int in [1, 5]: s.thigh.append(s.rest[i].basis.get_rotation_quaternion())
+ 	_src[file] = s
+ 	return s
+ 
+@@ -376,8 +381,24 @@ func write() -> void:
+ 	for i in q.size(): sk.set_bone_pose_rotation(i, q[i])
+ 	sk.set_bone_pose_position(S.root, at)
+ 	for i in _shift(): sk.set_bone_pose_position(i, _moved[i])
++	_lap()
+ 	hang()
+ 
++## The skirt of a coat to the knees: four bones that lie on the thighs and do nothing until both thighs are raised and he sits. Then the cloth between his legs sinks (lap)
++## and what he sits on is drawn up flat under him (tail), or it stood out over his knees like an open bucket. tools/sculpt/mend.py, lap() gives them their cloth.
++## The lesser raised of the two is at most 37 degrees up in a run, 77 and more in a seat.
++const LAP := 0.28                             ## how far the cloth between his legs sinks back toward how it hangs as he stands
++const TAIL := Vector3(0.92, 1.0, 0.6)         ## how close the cloth under him lies to the thigh, across it and through it
++var _sat := 0.0
++func _lap() -> void:
++	if S.lap.is_empty(): return
++	var k := 1.0 - smoothstep(0.21, 0.5, maxf((q[1] * Vector3.UP).dot(S.thigh[0] * Vector3.UP), (q[5] * Vector3.UP).dot(S.thigh[1] * Vector3.UP)))
++	if k == 0.0 and _sat == 0.0: return
++	_sat = k
++	for i in 2:
++		sk.set_bone_pose_rotation(S.lap[i], Quaternion().slerp((q[1 + 4 * i].inverse() * S.thigh[i]).normalized(), k * LAP))
++		sk.set_bone_pose_scale(S.lap[i + 2], Vector3.ONE.lerp(TAIL, k))
++
+ var _moved := {}
+ var _posed := false
+ ## The bones besides the one that carries the others that are not in their place just now (a grazing neck, a beast that has fallen): their numbers, and in _moved where they are.
