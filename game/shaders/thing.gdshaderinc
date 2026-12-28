@@ -70,7 +70,11 @@ void fragment(){
 #ifdef THIN
     float keep=clamp((length(fp)-3.0)/.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
 #else
+#ifdef ROCK
     float keep=clamp((length(fp)-1.1)/1.5,0.,1.);
+#else
+    float keep=clamp((length(fp)-.42)/.55,0.,1.);     // no more than this: indoors the eye stands by a wall, and a wider hole showed the meadow through it
+#endif
 #endif
     if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
 #endif

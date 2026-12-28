@@ -78,7 +78,7 @@ func _free(from: Vector3, out: Vector3, h: Hero) -> float:
 		var r := Houses.roof_over(a.x, a.z, from.y)
 		if r < INF:
 			if inside and a.y > r - 0.25 or not inside and a.y < r + 0.45: stop = true
-		elif inside and a.y > ground + 2.7: stop = true   # out over the wall of the room he stands in
+		elif inside and (a.y > ground + 2.7 or dist * i / STEPS > 1.6): stop = true   # out over the wall of the room he stands in, or by its open door: from there it saw him through the wall
 		if not stop and builds and Build.within(a.x, a.y, a.z): return maxf(0.45, dist * (i - 1) / STEPS - 0.36)
 		if not stop:
 			if last.distance_squared_to(Vector2(a.x, a.z)) > 1.0:
