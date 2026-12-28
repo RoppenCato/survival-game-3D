@@ -40,7 +40,7 @@ var alert := false               ## something near means him harm
 var guarding := false            ## the guard is up
 var shove: Variant = null        ## what pushes him, metres a second
 var step: Variant = null         ## he is carried so for a moment: {x, z, t}
-var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}; arms: he may use the bow where he stands; feet: Body.feet
+var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}; arms: he may use the bow where he stands; feet: Body.feet; look: what he looks at
 var down := false                ## he has fallen
 var heavy := false               ## he carries something big
 var strong := false              ## and it does not slow him
@@ -777,7 +777,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.pelvis = 8.0 if fast else 0.0
 	B.twist = twist
 	B.pitch = pitch
-	B.look = null if F or down or swim else look
+	B.look = fixed.get("look") if F else null if down or swim else look
 	B.out = 4.0 + _dashed * 80.0 if _hopped and _dashed < 0.10 else 14.0 if acts else 10.0
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
