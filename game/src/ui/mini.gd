@@ -185,7 +185,10 @@ func _followed(dt: float) -> void:
 	if UI.choices.quest:
 		var id = Quests.followed()
 		for q in Quests.open_list():
-			if q.id == id: now = [q.title, q.hints.back() if q.hints else ""]
+			if q.id != id: continue
+			var p := UiLog.page(id)
+			var left: Array = p.goals.filter(func(g: Dictionary) -> bool: return g.has("need") and not UiLog.met(g))
+			now = [q.title, "Tell %s" % p.giver if UiLog.ready(p) and p.giver else "%s %d/%d" % [left[0].t, int(left[0].have), int(left[0].need)] if left else q.hints.back() if q.get("hints") else ""]
 	if now != _quest:
 		_quest = now
 		_new = 1.0
