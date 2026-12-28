@@ -6,9 +6,10 @@ extends Node3D
 
 const ON_SLIP := ["karve_keel", "karve_ribs"]   ## what stands on the slip after the first stage and the second
 const DECK := -0.16
-const HELM := Vector3(-0.46, DECK, -2.86)       ## where he stands, half turned toward the steering oar's tiller
-const TURNED := 0.7
-const TILLER := Vector3(0.70, 0.13, 0.05)       ## where his hand is on it, by the oar's own measure
+const THWARTS := 0.25                           ## so high he goes along her, from thwart to thwart
+const HELM := Vector3(0.20, 0.50, -3.46)        ## on the after bench, the tiller by his right hand
+const TILLER := Vector3(0.86, 0.655, 0.036)     ## where his hand is on it, by the oar's own measure
+const ARCHER := Vector3(0.0, DECK, -1.7)        ## where he stands with the bow
 const OAR := Vector3(-0.903, 0.889, -3.298)
 const MAST := Vector3(0, -0.10, 0.22)
 const YARD := 5.9                               ## how high the yard hangs: the sail is let down from it
@@ -66,7 +67,7 @@ static func _kind() -> Hull.Kind:
 	k.tall = 1.4
 	k.ends = [3.6, 1.8, 0.0, -1.8, -3.4]
 	k.broad = 1.1
-	k.half = Vector2(4.3, 1.06)
+	k.half = Vector2(4.15, 1.05)
 	return k
 
 static func start(_scene = null) -> void:
@@ -210,9 +211,62 @@ func _afloat() -> void:
 		m.position = q[2]
 		body.add_child(m)
 		_parts[q[0]] = m
+	_unrig()
 	b.lie(true)
 	_rig()
 	body.transform = b.at()
+
+## The mast's shape has the yard and its two braces in it: they are taken out, so that the yard can be braced round with the sail and the braces go with its ends.
+static var _split := {}
+func _unrig() -> void:
+	var mast: MeshInstance3D = _parts.mast
+	if _split.is_empty(): _split = _taken_apart(mast.mesh)
+	mast.mesh = _split.mast
+	for n in ["yard", "brace1", "brace-1"]:
+		var m := MeshInstance3D.new()
+		m.mesh = _split[n]
+		m.material_override = mast.material_override
+		m.position = MAST
+		body.add_child(m)
+		_parts[n] = m
+
+static func _taken_apart(m: Mesh) -> Dictionary:
+	var a := m.surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	# which corners hang together: the same place, or the same triangle
+	var root := PackedInt32Array(range(V.size()))
+	var top := func(i: int) -> int:
+		while root[i] != i: i = root[i]
+		return i
+	var at_ := {}
+	for i in V.size():
+		var k := Vector3i((V[i] * 500.0).round())
+		if at_.has(k): root[top.call(i)] = top.call(at_[k])
+		else: at_[k] = i
+	for t in range(0, I.size(), 3):
+		root[top.call(I[t + 1])] = top.call(I[t])
+		root[top.call(I[t + 2])] = top.call(I[t])
+	var box := {}
+	for i in V.size():
+		var r: int = top.call(i)
+		box[r] = (box[r] as AABB).expand(V[i]) if box.has(r) else AABB(V[i], Vector3.ZERO)
+	var into := {"mast": [], "yard": [], "brace1": [], "brace-1": []}   # plain lists: a packed one would be copied by each append
+	for t in range(0, I.size(), 3):
+		var q: AABB = box[top.call(I[t])]
+		var n := "mast"
+		if q.position.y > 5.9 and q.end.y < 6.2 and q.position.z > -0.1: n = "yard"
+		elif q.end.y > 5.9 and q.end.y < 6.2 and q.position.z < -2.5: n = "brace1" if q.end.x > 0.0 else "brace-1"
+		into[n].append_array([I[t], I[t + 1], I[t + 2]])
+	var custom := 0
+	for i in 4: custom |= 7 << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + i * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+	var out := {}
+	for n: String in into:
+		a[Mesh.ARRAY_INDEX] = PackedInt32Array(into[n])
+		var q := ArrayMesh.new()
+		q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & custom)
+		out[n] = q
+	return out
 
 ## The sail as high, as full and as braced as it is, and the oar as it is held.
 func _rig() -> void:
@@ -226,7 +280,20 @@ func _rig() -> void:
 	_parts.sail.position.y = MAST.y + YARD * (1.0 - s)
 	_parts.sail.rotation.y = b.boom
 	_parts.furl.rotation.y = b.boom
+	_parts.yard.rotation.y = b.boom
+	for side: float in [1.0, -1.0]:   # a brace is drawn anew from its cleat aft to where the yard's end is now
+		var foot := Vector3(0.97 * side, 0.89, -2.92)
+		var tip := Vector3(2.53 * side, 6.02, 0.13)
+		var now := tip.rotated(Vector3.UP, b.boom)
+		var turn := Basis(Quaternion((tip - foot).normalized(), (now - foot).normalized())) * _longer((tip - foot).normalized(), (now - foot).length() / (tip - foot).length())
+		var m: MeshInstance3D = _parts["brace%d" % int(side)]
+		m.basis = turn
+		m.position = MAST + foot - turn * foot
 	_parts.oar.rotation.y = b.steer
+
+## Drawn out k times along one way.
+static func _longer(d: Vector3, k: float) -> Basis:
+	return Basis(Vector3.RIGHT + d * d.x * (k - 1.0), Vector3.UP + d * d.y * (k - 1.0), Vector3.BACK + d * d.z * (k - 1.0))
 
 static func at() -> Karve: return b
 
@@ -277,11 +344,20 @@ static func board() -> void:
 	Play.wear()
 	# over her side where he stands, and aft to the helm
 	var q := b.at().affine_inverse() * h.p as Vector3
-	var side := Vector3(clampf(q.x, -0.7, 0.7), DECK, clampf(q.z, HELM.z, 3.0))
+	var side := _side(q)
 	Hull.over(func(): return b.at() * side, atan2(HELM.x - side.x, HELM.z - side.z) + b.yaw, func():
 		Snd.say("land", 0.7, 0.9)
 		b.vr += 0.12 * signf(q.x)
-		Hull.walk(func(k: float): return b.at() * side.lerp(HELM, k), side.distance_to(HELM), it._at_helm))
+		Hull.walk(func(k: float): return b.at() * _along(side, k), side.distance_to(HELM), it._at_helm))
+
+## Where he comes over her side, or goes over it, nearest to a place.
+static func _side(q: Vector3) -> Vector3: return Vector3(clampf(q.x, -0.6, 0.6), THWARTS, clampf(q.z, -2.6, 2.8))
+
+## From there to the helm, k of the way: along the thwarts and up on the after bench.
+static func _along(side: Vector3, k: float) -> Vector3:
+	var q := side.lerp(HELM, k)
+	q.y = lerpf(THWARTS, HELM.y, smoothstep(0.75, 1.0, k))
+	return q
 
 func _at_helm() -> void:
 	var V = Main.it.view
@@ -293,10 +369,10 @@ func _at_helm() -> void:
 	UI.keys([["W", "more sail"], ["S", "less"], ["A D", "steer"], ["E", "ashore"]], 12.0)
 	_stand()
 
-## He stands at the helm, half turned to the tiller, and looks where she goes.
+## He stands at the helm and looks where she goes.
 func _stand() -> void:
 	var q := b.at() * HELM
-	Main.it.hero.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": b.yaw + TURNED, "tilt": -0.6 * (b.p * cos(TURNED) + b.r * sin(TURNED)), "roll": 0.6 * (b.r * cos(TURNED) - b.p * sin(TURNED)),
+	Main.it.hero.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": b.yaw - 0.12, "tilt": -0.6 * b.p, "roll": 0.6 * b.r,
 		"clip": "idle", "rate": 0.7, "k": 9.0, "look": b.at() * Vector3(0, 1.6, 30.0)}
 
 static func ashore() -> Variant:
@@ -315,8 +391,9 @@ static func leave() -> void:
 	if it._wants: Main.it.view.want = it._wants
 	var land := func() -> Vector3: return Vector3(to[0], maxf(Land.height(to[0], to[1]), Build.deck(to[0], to[1], 1.6)), to[1])
 	var q: Vector3 = b.at().affine_inverse() * land.call()
-	var side := Vector3(clampf(q.x, -0.7, 0.7), DECK, clampf(q.z, HELM.z, 3.0))
-	Hull.walk(func(k: float): return b.at() * HELM.lerp(side, k), side.distance_to(HELM), func():
+	var side := _side(q)
+	Hull.grasp(false)
+	Hull.walk(func(k: float): return b.at() * _along(side, 1.0 - k), side.distance_to(HELM), func():
 		Hull.over(land, atan2(to[0] - b.x, to[1] - b.z), _landed, 0.7))
 
 static func _landed() -> void:
@@ -352,7 +429,7 @@ func _sail(dt: float) -> void:
 	if b.sail == 0 and I.k.s: b.v = lerpf(-1.1, b.v, exp(-0.9 * dt))
 	b.heel = b.hung * pull * sin(from) * -0.10
 
-	b.steer = lerpf(-side * 0.32, b.steer, exp(-5.0 * dt))
+	b.steer = lerpf(-side * 0.22, b.steer, exp(-5.0 * dt))
 	b.w += side * (0.16 + 0.055 * minf(8.0, absf(b.v))) * 1.5 * (-1.0 if b.v < -0.2 else 1.0) * dt
 	b.w *= exp(-1.5 * dt)
 	var turn := b.w * dt
@@ -440,9 +517,11 @@ func _tick(dt: float) -> void:
 	_rig()
 	b.shown(0.0 if mine else far)
 	if not mine or Hull.leaping(): return
-	if b.standing(b.sail > 0 or Main.it.hands.k.s):
-		b.stand_at(HELM + Vector3(0.3, 0, 0.8))
+	var shoots := b.standing(b.sail > 0 or Main.it.hands.k.s)
+	Hull.grasp(not shoots)
+	if shoots:
+		b.stand_at(ARCHER)
 		return
 	_stand()
 	var tiller: Transform3D = body.transform * _parts.oar.transform
-	h.reach.L = {"w": true, "p": tiller * TILLER, "y": (tiller.basis * Vector3(1, 0, 0)).normalized(), "k": 40.0}
+	h.reach.R = {"w": true, "p": tiller * TILLER, "y": (tiller.basis * Vector3(1, 0, 0)).normalized(), "k": 40.0}
