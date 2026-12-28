@@ -1,12 +1,12 @@
 extends "res://tests/play1.gd"
-## The small quests (src/tasks.gd):   sh tools/run.sh bot=tasks_test [only=deal,arnor,whole,altar]
+## The small quests (src/tasks.gd):   sh tools/run.sh bot=tasks_test [only=deal,arnor,whole,altar,drawn]
 ## Dealt fairly over many games; asked, counted, told and paid with the real keys; given up and asked again; kept by a save; and the wolf's quest sends him to the altar.
 
 func play() -> void:
 	Play.chapter_one()
 	await step(5)
 	await idle(8.0)
-	for p: String in String(main.args.get("only", "deal,whole,altar,arnor")).split(","):
+	for p: String in String(main.args.get("only", "deal,whole,altar,arnor,drawn")).split(","):
 		say("== " + p)
 		await call("_" + p)
 
@@ -161,3 +161,33 @@ func _arnor() -> void:
 	say("   " + str(w[0]))
 	w[1].call()
 	want(Tasks.state("arrows0") == "done", "paid")
+
+## The red figures and Hogni's fire in the cave speak once each, the fire only while he lies unfound; Old Aslak has a word about the figures, once.
+func _drawn() -> void:
+	tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
+	await secs(1.0)
+	Cave.enter()
+	await until(func(): return Cave.inside() and UI.fading == null, 6.0)
+	Play.S.c1.merge({"aslak": 4, "tr": {"0": 1, "1": 1, "2": 1, "3": 1}}, true)
+	var L := Text.lines("line.cave.traces")
+	for i: int in [5, 4]:
+		UI.speech(null)
+		Cave.it.tell = 0.0
+		Cave.it._stand(Cave.AT.x + Cave.it.traces[i][0], Cave.AT.z + Cave.it.traces[i][1], 0.0)
+		await secs(0.6)
+		want(UI.said.get("x") == L[i], "by it he thinks: " + str(UI.said.get("x")))
+		await pic("trace%d" % i)
+		await secs(5.5)
+	Play.S.c1.adze = 1
+	Play.S.c1.tr.erase("5")
+	UI.speech(null)
+	Cave.it._stand(Cave.AT.x + Cave.it.traces[5][0], Cave.AT.z + Cave.it.traces[5][1], 0.0)
+	await secs(0.8)
+	want(UI.said.is_empty(), "nothing by the fire once Hogni is found: " + str(UI.said.get("x")))
+	Cave.leave(true)
+	await secs(1.5)
+	for k: String in ["sw", "sl", "sh", "so"]: Play.S.c1[k] = 1
+	var a: Array = Ch1._aslak()
+	want(a[0] == Text.lines("line.aslak.drawn"), "Old Aslak of the figures: " + str(a[0]))
+	a[1].call()
+	want(Ch1._aslak()[0] != Text.lines("line.aslak.drawn"), "and only once: " + str(Ch1._aslak()[0]))

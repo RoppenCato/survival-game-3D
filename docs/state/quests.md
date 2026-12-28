@@ -30,6 +30,7 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 - **What it pays** (`PAYS`, mine): leather, arrows, a dish, a drink, salt, a rope; the smith gives three throwing axes for a flint axe shown to him. Never a ship's worth of anything.
 - They stand in the log with their count, can be given up, and are then asked again from nothing.
 - **The wolf's quest:** once a wolf is on his shoulders the `?` stands over the stone altar and no longer over Hallveig; at the altar without one the prompt says "Lay a wolf on the altar" and tells him how (Robin: "That wasnt obvious to me"). Coming to her with the wolf on his back he cannot talk to her, so she calls to him where it goes (`Ch1._not_to_me`).
+- **The red figures in the cave** and Hogni's cold fire say a line each, once (`traces` in `cave.gd`), and Old Aslak has a word about the figures when he has nothing of his own to ask (`Ch1._craft`; words Lorne, LD).
 
 ## The quests in order
 

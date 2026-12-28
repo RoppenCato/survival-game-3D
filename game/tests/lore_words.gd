@@ -71,6 +71,7 @@ func _ashore() -> void:
 	for id in Village.places.map(func(p): return int(p.i)): all += Folk.of(id).filter(func(q): return not q.n in ["Old Aslak", "Hallveig", "Jorunn", "Gamli", "Eadric"])
 	say("folk: %d" % all.size())
 	Play.S.c1.merge({"aslak": 4, "blot": 4, "gamli": 2, "jor": 1}, true)
+	for id: String in Tasks._ids(): Play.S.quests["task." + id] = {"s": "done"}      # else each asks his small quest again and again
 	for l in ["Vigdis", "Mundi", "Nanna"]:
 		_ask(Folk.by_name(l), 2)
 	_said("line.folk.own", "their first two talks")

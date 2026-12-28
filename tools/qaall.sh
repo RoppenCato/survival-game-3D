@@ -44,7 +44,8 @@ fight_test points 320
 arms_test shields,throws,leaps 200
 arms_test ripe,cross,all 200
 spin . 90
-tasks_test deal,whole,altar,arnor 120
+tasks_test deal,whole,altar,arnor,drawn 140
+lore_words . 160
 playb paint 160
 playb feel 160
 play_cooking . 160

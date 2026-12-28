@@ -480,7 +480,7 @@ func _bones() -> void:
 	for q: Array in [["bones_1", b.x - 4.4, b.z + 2.4, 1.7], ["bones_2", b.x - 3.0, b.z + 4.4, 1.9], ["bones_2", b.x + 3.4, b.z + 4.0, 1.4], ["bones_2", 68.4, 76.6, 1.8],
 			["bones_1", 68.2, 81.4, 1.6], ["bones_1", 4.2, 95.6, 1.3], ["bones_2", 12.5, 58.5, 1.1]]:
 		_one(q[0], q[1], q[2], q[3], q[1] * 3.0)
-	traces = [[b.x, b.z, 5.0], [69.1, 78.6, 3.2], [b.x, b.z, 4.8], [67.6, 63.4, 2.4]]
+	traces = [[b.x, b.z, 5.0], [69.1, 78.6, 3.2], [b.x, b.z, 4.8], [67.6, 63.4, 2.4], [-4.9, 90.5, 3.0], [-2.8, 54.4, 3.5]]      # the last two: the red figures, and Hogni's fire while nobody has found him
 
 ## An oak of the woods bent twice, as it felt its way up to the hole.
 func _bent_oak() -> void:
@@ -638,7 +638,7 @@ func _traces(dt: float, p: Vector3) -> void:
 	var seen: Dictionary = Play.S.c1.get_or_add("tr", {})
 	for i in traces.size():
 		var t: Array = traces[i]
-		if seen.has(str(i)) or i == 2 and not seen.has("0") or Play.talk != null or not UI.said.is_empty(): continue
+		if seen.has(str(i)) or i == 2 and not seen.has("0") or i == 5 and Play.S.c1.get("adze") or Play.talk != null or not UI.said.is_empty(): continue
 		if Vector2(p.x - AT.x - t[0], p.z - AT.z - t[1]).length() > t[2]: continue
 		seen[str(i)] = 1
 		UI.speech("", Text.lines("line.cave.traces")[i])
@@ -666,7 +666,7 @@ func _pick(q: Dictionary) -> void:
 	Bits.it.to_him("caveMush_1", Vector3(q.x, height(q.x, q.z) + 0.2, q.z), func(): Play.give("mushroom", 2))
 
 func _found() -> void:
-	Play.converse("", Data.home().lore["line.hogni.found"], func() -> void:
+	Play.converse("", Text.lines("line.hogni.found"), func() -> void:
 		if not Play.room("adze"): return
 		Play.give("adze", 1)
 		Play.S.c1.adze = 1

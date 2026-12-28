@@ -152,7 +152,7 @@ static func _aslak() -> Array:
 			_said("aslak", "brother")
 			Play.did("gave:adze:aslak")
 			_lessons()]
-	if not Play.S.held.has("l_ship"): return [_one("line.aslak.craft"), _lessons]
+	if not Play.S.held.has("l_ship"): return _craft(_lessons)
 	var o := []
 	if not Play.S.held.has("l_sail"):
 		match sail_why():
@@ -169,10 +169,15 @@ static func _aslak() -> Array:
 			_: o = _first("so", Text.lines("line.aslak.sail-open"), func():
 				_said("aslak", "sail-open")
 				_lessons())
-		return o if o else [_one("line.aslak.craft"), _lessons]
+		return o if o else _craft(_lessons)
 	if Play.S.season == "winter" and Ship.stage() > 2: o = _first("ice", Text.lines("line.aslak.winter"))      # she lies frozen in, and the way out waits for spring
 	if o.is_empty(): o = _first("pv", Text.lines("line.aslak.provisions"))
-	return o if o else [_one("line.aslak.craft"), _lessons if Ship.LESSONS.any(func(q): return not Play.S.held.has(q.id)) else Callable()]
+	return o if o else _craft(_lessons if Ship.LESSONS.any(func(q): return not Play.S.held.has(q.id)) else Callable())
+
+## What he says when he has nothing of his own to ask: once, of the red figures in the cave, if he has been told of them by who saw them.
+static func _craft(then: Callable) -> Array:
+	var o := _first("dr", Text.lines("line.aslak.drawn"), then) if c().get("tr", {}).has("4") else []
+	return o if o else [_one("line.aslak.craft"), then]
 
 static func _hallveig() -> Array:
 	match c().get("blot", 0):
