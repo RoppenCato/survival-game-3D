@@ -105,7 +105,7 @@ func _aim() -> void:
 	var heart := HEART
 	var reach := REACH
 	if _under:
-		heart = UiChart.cave_corner() + UiChart.cave_size() / 2.0 - Vector2(0, 50.0 / zoom)      # clear of the name over it
+		heart = UiChart.cave_corner() + UiChart.cave_size() / 2.0 - Vector2(0, 92.0 / zoom)      # clear of the name over it
 		reach = UiChart.cave_size() / 2.0 + half * 0.5
 	mid.x = clampf(mid.x, heart.x - maxf(0.0, reach.x - half.x), heart.x + maxf(0.0, reach.x - half.x))
 	mid.y = clampf(mid.y, heart.y - maxf(0.0, reach.y - half.y), heart.y + maxf(0.0, reach.y - half.y))
