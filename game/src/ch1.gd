@@ -169,7 +169,7 @@ static func _aslak() -> Array:
 				_lessons())
 		return o if o else [_one("line.aslak.craft"), _lessons]
 	o = _first("pv", Text.lines("line.aslak.provisions"))
-	return o if o else [_one("line.aslak.craft"), Callable()]
+	return o if o else [_one("line.aslak.craft"), _lessons if Ship.LESSONS.any(func(q): return not Play.S.held.has(q.id)) else Callable()]
 
 static func _hallveig() -> Array:
 	match c().get("blot", 0):
@@ -265,11 +265,11 @@ static func _swap(s: Dictionary) -> String:
 const HELD_BACK := {"blot": "Not before the village's blót", "land": "Not before a stone of yours stands", "house": "Not before you have a roof, a bed and a fire on your ground"}
 
 static func _lessons() -> void:
-	UI.shop("Old Aslak", "What the two of them knew", func(): return Data.items().LESSONS.map(func(q):
+	UI.shop("Old Aslak", "What the two of them knew", func(): return (Data.items().LESSONS + Ship.LESSONS).map(func(q):
 		var has: bool = Play.S.held.has(q.id)
 		var before: bool = q.has("after") and not Play.S.held.has(q.after)
-		var why: String = "Learnt" if has else "The craft first" if before else HELD_BACK.get(sail_why(), "") if q.id == "l_sail" else ""
-		return {"name": q.n, "text": q.t, "pic": "sailcloth" if q.id == "l_sail" else "rope", "c": q.c, "ok": why == "" and Play.can(q.c), "why": why, "label": "Learn", "go": _learn.bind(q)}))
+		var why: String = "Learnt" if has else ("The craft first" if q.after == "l_ship" else "The sail first") if before else HELD_BACK.get(sail_why(), "") if q.id == "l_sail" else ""
+		return {"name": q.n, "text": q.t, "pic": "sailcloth" if q.id == "l_sail" else q.get("pic", "rope"), "c": q.c, "ok": why == "" and Play.can(q.c), "why": why, "label": "Learn", "go": _learn.bind(q)}))
 
 static func _learn(q: Dictionary) -> String:
 	Play.pay(q.c)
@@ -282,6 +282,7 @@ static func _learn(q: Dictionary) -> String:
 		c().so = 1
 		_said("aslak", "sail-open")
 	Play.save()
+	if Ship.LESSONS.has(q): return Text.lines("line.aslak.craft")[2]
 	return Text.lines("line.aslak.craft")[1] if q.id == "l_ship" else Text.lines("line.aslak.provisions")[0]
 
 ## The pot over a village's fire: a dish learnt at each stir, as long as there are any.
@@ -473,6 +474,7 @@ static func _knocks(n: int, at: Variant, each: Callable, end: Callable) -> void:
 
 static func _carve(p: Dictionary) -> void:
 	Play.hero().give("R", "mallet")
+	Play.later(3.6, Play.wear)     # out of his hand again, also if something struck him as he worked
 	_knocks(6, p, func():
 		Snd.say("carve", 4.0, 0.9 + randf() * 0.2)
 		Snd.say("chop", 0.4, 1.5)

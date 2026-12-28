@@ -18,7 +18,6 @@ const BELT_FILE := "user://belt.json"
 static func _tap() -> void:   ## one knock of the mallet
 	Main.it.hero.act("overhead", {"track": Strokes.TRACK.knock, "from": 0.36, "to": 0.98, "dur": 0.26, "hit": 0.42, "k": 60.0, "slow": 0.7})
 const KEEP := 0.22          ## pressed a moment before the place is right: kept so long
-const MODEL := {"wood": "firewood", "stone": "looseStone"}   ## what flies to him when a piece breaks; the rest as a sheaf of grass
 
 static var on := false
 static var is_open := false
@@ -423,8 +422,8 @@ static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 	for q: String in p.K.c:
 		for n in int(p.K.c[q]):
 			var from := p.at + Vector3(randf() - 0.5, 0.2, randf() - 0.5)
-			if Bits.it: Bits.it.to_him(MODEL.get(q, "grassSheaf"), from, func(): Play.give(q, 1), i * 0.05)
-			else: Play.give(q, 1)
+			if Bits.it: Bits.it.to_him(Bits.shape_of(q), from, func(): Play.give(q, 1), i * 0.05)
+			elif not Play.S.is_empty(): Play.give(q, 1)
 			i += 1
 	_dirty()
 

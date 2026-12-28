@@ -6,6 +6,10 @@ func play() -> void:
 	var I: Hands = main.hands
 	eye = [1.57, 3.0, 1.1]
 	var yard := [60.0, 4.0, -1.4]
+	ticks(5)
+	h.one = {}   # not the waking at the wreck
+	h.fixed = null
+	main.hud.visible = false
 	if on("sneak"):
 		set_at(yard[0], yard[1], yard[2])
 		I.sneak_on = true
@@ -33,6 +37,8 @@ func play() -> void:
 		set_at(x, -1.7, 1.77)
 		eye = [1.57, 3.4, 1.3]
 		await strip("tread", 5, 12)
+		eye = [2.4, 3.6, 2.6]
+		await strip("tread_over", 5, 12)
 		hold("w")
 		ticks(40)
 		await strip("swim", 10, 8)
@@ -89,13 +95,15 @@ func play() -> void:
 	if on("rest"):
 		set_at(yard[0], yard[1], yard[2])
 		eye = [0.9, 2.8, 1.2]
-		for c in ["sit", "sit_ground", "sleep", "row"]:
-			h.fixed = {"x": h.p.x, "y": h.p.y, "z": h.p.z, "yaw": h.yaw, "clip": c, "lie": c == "sleep"}
+		for c in ["sit", "sit_ground", "sleep", "lie", "row"]:
+			var abed: bool = c == "sleep" or c == "lie"
+			eye = [0.9, 2.4, 1.5] if abed else [0.9, 2.8, 1.2]
+			h.fixed = {"x": h.p.x, "y": h.p.y + (0.4 if abed else 0.0), "z": h.p.z, "yaw": h.yaw, "clip": c, "lie": abed, "tilt": -PI / 2.0 if abed else 0.0}
 			ticks(50)
 			await strip("fixed_" + c, 2, 40, 2)
 			h.fixed = null
 			ticks(20)
-	if on("fight") or on("moves") or on("load") or on("eye"): await ring()
+	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch") or on("acts") or on("slope") or on("cost"): await ring()
 
 ## In the ring, armed as in the game.
 func ring() -> void:
@@ -190,6 +198,126 @@ func ring() -> void:
 			ticks(50)
 			await snap(n + "_run")
 			hold("w", 0.0)
+			Arena.clear()
+	if on("guarded"):   # on guard, and with the bow drawn, back, to the sides and on
+		for set_: Array in [["woodSword", true], ["bow", false]]:
+			_armed([set_[0]], set_[1])
+			Play.S.arrows = 20
+			_post("boar", 6.0)
+			Fight.guard(true)
+			ticks(30)
+			eye = [2.3, 3.6, 1.5]
+			for k: String in ["s", "a", "d", "w"]:
+				main.hero.place(Arena.at, PI)
+				hold(k)
+				ticks(25)
+				await strip("guarded_%s_%s" % [set_[0], k], 5, 7)
+				hold(k, 0.0)
+				ticks(20)
+			Fight.guard(false)
+	if on("acts"):   # as the game has them
+		for hands_: Array in [["", []], ["_axe", ["stoneAxe"]]]:
+			_armed(hands_[1])
+			eye = [1.1, 3.0, 1.2]
+			for a: Array in [["takes_up", "pickup", {"from": 0.05, "to": 0.5, "dur": 0.95, "hit": 0.55, "root": true, "k": 14.0}], ["picks", "pickup", {"from": 0.07, "to": 0.46, "dur": 1.1, "hit": 0.5, "root": true}],
+					["pulls", "interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0}]]:
+				ticks(40)
+				main.hero.act(a[1], a[2].duplicate())
+				await strip("act_%s%s" % [a[0], hands_[0]], 10, 7 if a[0] != "pulls" else 3)
+			ticks(40)
+			hold("w")
+			ticks(30)
+			main.hero.act("interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0})
+			await strip("act_pulls_going%s" % hands_[0], 10, 3)
+			hold("w", 0.0)
+	if on("slope"):   # standing on the steepest grass there is near, up, down and along it
+		var best := [0.0, 0.0, 0.0, 0.0]
+		for i in 4000:
+			var x := Arena.at.x + randf_range(-60, 60)
+			var z := Arena.at.z + randf_range(-60, 60)
+			if Land.coast(x, z) < 6.0: continue
+			var gx := (Land.height(x + 0.4, z) - Land.height(x - 0.4, z)) / 0.8
+			var gz := (Land.height(x, z + 0.4) - Land.height(x, z - 0.4)) / 0.8
+			var g := sqrt(gx * gx + gz * gz)
+			if g > best[0] and g < 0.75 and Things.near(x, z).is_empty(): best = [g, x, z, atan2(gx, gz)]
+		print("slope %.2f at %.1f %.1f" % [best[0], best[1], best[2]])
+		_armed([])
+		eye = [1.57, 2.8, 0.9]
+		for i in 4:
+			main.hero.place(Vector3(best[1], Land.height(best[1], best[2]), best[2]), best[3] + i * PI / 2.0)
+			main.view.yaw = best[3] + i * PI / 2.0
+			ticks(60)
+			await strip("slope_stand_%d" % i, 1, 5)
+			hold("w")
+			ticks(20)
+			await strip("slope_go_%d" % i, 3, 6)
+			hold("w", 0.0)
+			ticks(30)
+			await strip("slope_stop_%d" % i, 1, 5)
+	if on("cost"):
+		_armed(["ironSword"], true)
+		eye = [2.6, 5.0, 2.0]
+		for n: Array in [["stands", ""], ["runs", "w"]]:
+			for wear: String in ["rags", "bear"]:
+				Arena.O.wear = wear
+				_armed(["ironSword"], true)
+				if n[1]: hold(n[1])
+				ticks(20)
+				await picture()
+				var all := 0
+				var worst := 0
+				for i in 120:
+					var t := Time.get_ticks_usec()
+					main.hero.tick(S)
+					t = Time.get_ticks_usec() - t
+					all += t
+					worst = maxi(worst, t)
+				print("COST he %s in %s: %.3f ms a frame, at most %.3f" % [n[0], wear, all / 120000.0, worst / 1000.0])
+				if n[1]: hold(n[1], 0.0)
+	if on("torch"):
+		for t: float in [12.0, 20.5, 23.5]:
+			Sky3.to(t)
+			_armed(["torch"])
+			main.hero.torch_on = true
+			eye = [0.5, 3.0, 1.3]
+			ticks(30)
+			await strip("torch_%d" % int(t), 1, 5)
+		Sky3.to(11.0)
+		Arena.O.wear = "leather"
+		for set_: Array in [["ironSword", true], ["ironSword", false], [null, false]]:   # in the shield's hand, the shield on his back
+			var n: String = "both" if set_[1] else "sword" if set_[0] else "bare"
+			_armed([set_[0]] if set_[0] else [], set_[1])
+			var b := _post("boar", 2.1)
+			Play.S.torch_on = true
+			Play.wear()
+			for q in [["f", 0.5], ["l", 2.2]]:
+				eye = [q[1], 3.0, 1.3]
+				ticks(40)
+				await strip("tl_%s_stand_%s" % [n, q[0]], 1, 5)
+				b.p = Arena.at + Vector3(30, 0, 0)
+				Main.it.hands.walk_on = true
+				hold("w")
+				ticks(30)
+				await strip("tl_%s_walk_%s" % [n, q[0]], 5, 8)
+				Main.it.hands.walk_on = false
+				ticks(30)
+				await strip("tl_%s_run_%s" % [n, q[0]], 5, 5)
+				hold("shift")
+				ticks(30)
+				await strip("tl_%s_sprint_%s" % [n, q[0]], 5, 4)
+				hold("shift", 0.0)
+				hold("w", 0.0)
+				main.hero.place(Arena.at, PI)
+				b.p = Arena.at + Vector3(0, 0, -2.0)
+				ticks(40)
+				Fight.guard(true)
+				await strip("tl_%s_guard_%s" % [n, q[0]], 3, 5)
+				Fight.bash()
+				await strip("tl_%s_bash_%s" % [n, q[0]], 10, 2)
+				Fight.guard(false)
+				ticks(60)
+			Play.S.torch_on = false
+			Play.wear()
 			Arena.clear()
 	if on("fight"):
 		eye = [1.2, 3.4, 1.4]

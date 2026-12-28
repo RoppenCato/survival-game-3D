@@ -99,25 +99,30 @@ static func _low_blow(h: Hero, o: Dictionary) -> void:
 	var low: float = maxf(0.0, h.p.y + 1.22 - b.p.y - b.K.tall * 0.62) * (1.45 if o.get("name") == "cut2" else 1.0)
 	h.pitch = -minf(0.62, atan2(low, 1.15)) * (minf(1.0, u / o.hit * 1.3) if u < o.hit else maxf(0.0, 1.0 - maxf(0.0, u - 0.62) / 0.38))
 
+## A thrust and a punch are out by this part of the time to their blow.
+const EARLY := 0.80
+
 ## The spear: drawn back, driven straight out from the shoulder, and home again.
 static func _thrust(h: Hero, o: Dictionary, both: bool) -> void:
 	var u: float = o.t / o.dur
-	var c: float = o.hit * 0.45
-	var e: float = -0.45 * u / c if u < c else -0.45 + 1.45 * pow((u - c) / (o.hit - c), 1.4) if u < o.hit else maxf(0.0, 1.0 - pow((u - o.hit) / (1.0 - o.hit), 1.3))
+	var c: float = o.hit * 0.36
+	var there: float = o.hit * EARLY      # the arm follows a little behind: it is sent so early that the point is there when the blow counts
+	var e: float = -0.45 * u / c if u < c else -0.45 + 1.45 * pow((u - c) / (there - c), 1.3) if u < there else 1.0 if u < o.hit + 0.06 else maxf(0.0, 1.0 - pow((u - o.hit - 0.06) / (0.94 - o.hit), 1.3))
 	var out := maxf(0.0, e)
 	var bent := maxf(0.0, -e) / 0.45
 	var way := Vector3(0.02, h.pitch * 0.9 + 0.03, 1)
 	var z := 0.02 + 0.62 * e
 	h.stance = Strokes.without(Strokes.POSE.spear, "RL")
 	h.twist = 0.95 * out - 0.25 * maxf(0.0, -e)
-	h.reach.R = {"p": Vector3(-0.24 + 0.14 * out, 1.14 + 0.10 * out + h.pitch * 0.25 * out, z), "y": way, "x": Vector3(0, -1, 0), "k": 90.0 * _soft(o.t), "e": Vector3(-0.6 + 0.3 * bent, -0.75 + 0.45 * bent, -0.2 - 0.8 * bent)}
+	h.reach.R = {"p": Vector3(-0.24 + 0.14 * out, 1.14 + 0.10 * out + h.pitch * 0.25 * out, z), "y": way, "x": Vector3(0, -1, 0), "k": 130.0 * _soft(o.t), "e": Vector3(-0.6 + 0.3 * bent, -0.75 + 0.45 * bent, -0.2 - 0.8 * bent)}
 	if u < c: h.reach.R.cap = true
 	if both: h.reach.L = {"p": Vector3(-0.20, 1.14 + h.pitch * 0.4 * out, 0.44 + 0.22 * out), "y": way, "x": Vector3(0, -1, 0), "haft": maxf(0.12, 0.44 + 0.22 * out - z), "k": 60.0 * _soft(o.t), "e": Vector3(0.7, -0.7, 0)}
 
 ## With the bare hand: straight from the shoulder, the other hand kept up.
 static func _punch(h: Hero, o: Dictionary) -> void:
 	var u: float = o.t / o.dur
-	var e := pow(u / o.hit, 1.6) if u < o.hit else maxf(0.0, 1.0 - (u - o.hit) / 0.42)
+	var there: float = o.hit * EARLY
+	var e := pow(u / there, 1.6) if u < there else 1.0 if u < o.hit + 0.05 else maxf(0.0, 1.0 - (u - o.hit - 0.05) / 0.42)
 	var left: bool = o.get("left", false)
 	var q := 1.0 if left else -1.0
 	h.stance = Strokes.without(Strokes.POSE.fists, "RL")
@@ -125,7 +130,7 @@ static func _punch(h: Hero, o: Dictionary) -> void:
 	h.reach.R = {"p": Vector3(-0.10, 1.31, 0.28), "y": Vector3(0.40, 0.55, -0.62), "x": Vector3(0.15, 0.74, 0.66), "k": 50.0, "e": Vector3(-0.55, -0.85, 0.1)}
 	h.reach.L = {"p": Vector3(0.12, 1.35, 0.42), "y": Vector3(-0.40, 0.55, -0.62), "x": Vector3(-0.15, 0.74, 0.66), "k": 50.0, "e": Vector3(0.55, -0.85, 0.1)}
 	h.reach["L" if left else "R"] = {"p": Vector3(q * 0.12 * (1.0 - e) + q * 0.02, 1.30 + (0.06 + h.pitch * 0.45) * e, 0.26 + 0.60 * e), "y": Vector3(-q * (0.4 + 0.6 * e), 0.55 - 0.3 * e, -0.62 * (1.0 - e)),
-		"x": Vector3(0, 0.74 * (1.0 - e), 0.66 + 0.34 * e), "k": 90.0 * _soft(o.t), "e": Vector3(q * 0.7, -0.7, 0.1)}
+		"x": Vector3(0, 0.74 * (1.0 - e), 0.66 + 0.34 * e), "k": 130.0 * _soft(o.t), "e": Vector3(q * 0.7, -0.7, 0.1)}
 
 ## On guard; give: a blow taken on it {K, t, dur}: it gives, and comes back; a parry throws it out.
 static func guard(h: Hero, k: String, give: Dictionary) -> void:
