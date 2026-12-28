@@ -357,3 +357,36 @@ func _won() -> void:
 		await tp(heap[0].x, heap[0].z + 0.6, heap[0].x, heap[0].z)
 		if not await use("Pick up"): say("   by the heap: " + label())
 	want(Play.S.lying.is_empty() and Play.count("boarMeat") == 3 and Play.count("fish") > 0, "and is taken up when there is room: " + bag())
+
+# ---- for others' files: still so, or mended? ----
+
+func _others() -> void:
+	# taken out of Arnor's chest: does he know the thing afterwards, as if he had picked it up?
+	var c: Dictionary = Things.chests[0]
+	UI.open("bag", Play.chest_id(c))
+	await step(3)
+	UI.it.panels.bag.take_all()
+	await step(2)
+	UI.shut()
+	want(Play.count("fiber") == 4 and Play.S.held.has("fiber"), "fibre out of the chest makes the torch known: in the bag %d, known %s" % [Play.count("fiber"), Play.S.held.has("fiber")])
+	# thrown down while he swims
+	Play.give("leather", 2, true)
+	for i in 640:
+		var a := i % 64 * TAU / 64.0
+		var at_ := Vector2(-9.0, 17.0) + Vector2(sin(a), cos(a)) * (60.0 + i / 64 * 6.0)
+		if Land.height(at_.x, at_.y) < -1.6 and Land.coast(at_.x, at_.y) > -10.5:
+			await tp(at_.x, at_.y)
+			break
+	await secs(1.5)
+	Play.drop(Play.S.slots.find_custom(func(s): return s != null and s.it == "leather"))
+	await secs(0.5)
+	want(not h().swim or label().begins_with("Pick up"), "thrown down in the water (swims: %s) he can take it up again: %s" % [h().swim, label()])
+	# a chest taken away with things in it
+	await tp(-3, 36, -3, 30)
+	var x: float = h().p.x + 1.6
+	Build.place("chest", x, Land.height(x, h().p.z), h().p.z, 0.0)
+	var id := Play.chest_id(Play.pieces("chest")[0])
+	Play.chest(id)[0] = {"it": "sailcloth", "n": 6}
+	Builder.take_away(Build.of(Play.pieces("chest")[0]))
+	await step(5)
+	want(Play.pieces("chest").size() == 1 or _all("sailcloth") == 6, "a chest with six sailcloth taken away: %d of them in the bag or on the ground, the chest stands %s" % [_all("sailcloth"), Play.pieces("chest").size() == 1])
