@@ -38,7 +38,7 @@ static var STROKE := {
 	"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
 	"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
 	"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
-	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "shoulder": {"track": Stance.TRACK.shoulder, "dur": 0.38, "hit": 0.30},
+	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
 	"brand": {"up": "idle", "dur": 0.42, "hit": 0.34}}
 
 ## What each kind of weapon does: d how hard, reach, k how it throws, cost in breath, arc how wide; times ITEM.pw of the thing itself.
@@ -47,7 +47,7 @@ const ARM := {
 	"axe": {"d": 7.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "pick": {"d": 6.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "club": {"d": 7.0, "reach": 1.35, "k": 1.3, "cost": 6.0},
 	"rod": {"d": 2.0, "reach": 1.3, "k": 0.5, "cost": 3.0}, "torch": {"d": 4.0, "reach": 1.3, "k": 0.8, "cost": 4.0}, "fist": {"d": 3.0, "reach": 1.1, "k": 0.7, "cost": 3.0}}
 const COST := {"heavy": 12.0, "dash": 14.0, "bash": 14.0, "block": 10.0, "block_bare": 18.0}
-const BASH := {"reach": 1.65, "cd": 0.75, "d": 0.35, "shoulder": 0.7, "throw": 5.5, "stagger": 0.55}
+const BASH := {"reach": 1.65, "cd": 0.75, "d": 0.35, "kick": 0.85, "kick_d": 4.0, "throw": 5.5, "stagger": 0.55}
 const BOW := {"draw": 1.5, "speed": 42.0, "drop": 7.0, "d": 30.0, "flint": 1.25}
 
 ## What a fight came to, for the arena and the tests to tell.
@@ -471,7 +471,7 @@ static func win_back(dealt: float) -> void:
 	back -= q
 	heal_to(minf(Play.max_hp(), hp() + q))
 
-## With the guard up the blow becomes a push: the shield, or the shoulder. It breaks a guard; one with no guard up it only jars.
+## With the guard up the blow becomes a push: the shield, or with no shield a kick (Robin, 2026-12-28; a torch in the hand is still what he drives at them). It breaks a guard; one with no guard up it only jars.
 static func bash() -> void:
 	var h: Hero = Main.it.hero
 	if not _can(): return
@@ -480,14 +480,18 @@ static func bash() -> void:
 		return
 	_want_bash = 0.0
 	if not tire(COST.bash): return
-	var s: Dictionary = STROKE.brand if torch_lit() else STROKE.bash if shielded() else STROKE.shoulder
 	var foe := target(BASH.reach + 0.5)
+	var foot := not torch_lit() and not shielded()
+	var s: Dictionary = STROKE.brand if torch_lit() else STROKE.bash if shielded() else STROKE.kick if foe == null or foe.K.tall > 1.25 else STROKE.kick_low
 	_face(_way_to(foe.p.x, foe.p.z) if foe else null)
-	if foe: _step_in(foe, BASH.reach, s.dur * s.hit, FEEL.step.bash, 0.50 if torch_lit() else 0.48 if shielded() else 0.36)
+	if foe: _step_in(foe, BASH.reach, s.dur * s.hit, FEEL.step.bash, 0.50 if torch_lit() else 0.48 if shielded() else 0.50)
 	_bash_cd = BASH.cd
 	hammer = 0
-	Snd.say("dash", 0.8, 0.8)
-	h.act("bash" if s.has("track") else "idle", {"track": s.get("track"), "foe": foe, "dur": s.dur, "hit": s.hit, "body": 0.8 if h.in_hand.get("L") == "torch" else 1.0, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
+	Snd.say("dash", 0.8, 0.95 if foot else 0.8)
+	var o := h.act("bash" if s.has("track") else "idle", {"track": s.get("track"), "foe": foe, "dur": s.dur, "hit": s.hit, "body": 0.8 if h.in_hand.get("L") == "torch" else 1.0, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
+	if foot:
+		o.kick = true
+		o.slow = 0.2
 	_spring(h, s.dur * s.hit)
 
 ## Both his feet leave the ground at once and come down with the push, the front one first; one after the other, the back leg would be left far behind.
@@ -503,7 +507,8 @@ static func _spring(h: Hero, t: float) -> void:
 
 static func _bash_lands() -> void:
 	var h: Hero = Main.it.hero
-	var bare: float = 1.0 if shielded() else BASH.shoulder
+	var foot: bool = h.one.has("kick")
+	var bare: float = BASH.kick if foot else 1.0 if shielded() else 0.7
 	var fire := torch_lit()
 	var any := false
 	for q: Foe in Beasts.list.duplicate():
@@ -524,7 +529,7 @@ static func _bash_lands() -> void:
 			Bits.burst("chip", at, 14, 0.3, 1.2, u * 1.0)
 			Edge.clash(at, 0.7)
 		else:
-			q.hurt(ARM[hand_kind() if hand_kind() in ARM else "fist"].d * item(in_hand()).get("pw", 1.0) * BASH.d, h.p, 0.5, {"him": true})
+			q.hurt(BASH.kick_d if foot else ARM[hand_kind() if hand_kind() in ARM else "fist"].d * item(in_hand()).get("pw", 1.0) * BASH.d, h.p, 0.5, {"him": true})
 			# caught as he draws back, he loses the blow
 			if q.alive and q.st == "wind" and not boss and not q.a.has("heavy"): q.stagger(0.45)
 			Edge.strike(at, 0.0)
@@ -534,8 +539,8 @@ static func _bash_lands() -> void:
 		for w: Foe in Beasts.list:   # one he is thrown into staggers with him
 			if w != q and w.alive and w.K.has("man") and not w.K.has("boss") and w.p.distance_to(q.p + u * 0.8) < 0.9: w.stagger(0.45)
 	if any:
-		Snd.say("block", 0.9, 0.7)
-		Snd.say("thud", 0.7, 0.9)
+		if not foot: Snd.say("block", 0.9, 0.7)
+		Snd.say("thud", 1.0 if foot else 0.7, 1.05 if foot else 0.9)
 		hold(FEEL.stop.bash)
 		nudge("bash")
 

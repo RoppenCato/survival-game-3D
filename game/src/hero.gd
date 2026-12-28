@@ -25,6 +25,7 @@ var drawn := 0.0                 ## the height he is shown at: his feet's, smoot
 var ground := true
 var swim := false
 var stoops := false        ## a low roof over him, in the cave's cracks: he goes bent, slowly
+var hill := 0.0                 ## how steeply it goes up (or down, under nought) the way he goes
 var wet := 0.0                   ## how deep he stands
 var speed := 0.0                 ## how fast he means to go
 var clip := "idle"               ## what his legs do
@@ -295,7 +296,11 @@ func tick(dt: float) -> void:
 	_was_y = p.y
 	if not sea and wet > 0.35: sp *= 1.0 - 0.45 * minf(1.0, (wet - 0.35) / 0.8)
 	var w := Vector3.ZERO
-	if sp > 0.0: w = (Vector3(sin(eye), 0, cos(eye)) * fwd + Vector3(-cos(eye), 0, sin(eye)) * side).normalized() * sp
+	if sp > 0.0: w = (Vector3(sin(eye), 0, cos(eye)) * fwd + Vector3(-cos(eye), 0, sin(eye)) * side).normalized()
+	var rises := (Land.height(p.x + w.x * PACE, p.z + w.z * PACE) - g0) / PACE if sp > 0.0 and ground and not dry and not sea else 0.0
+	hill = toward(hill, clampf(rises, -1.6, 1.6), 9.0, dt)
+	sp *= 1.0 - 0.38 * smoothstep(0.85, STEEP, hill)      # the steepest he takes with shorter strides, not at a stop
+	w *= sp
 	var meant := w
 	# the dash: a third of a second the way the keys point, or back from what he faces
 	if want_dash and ground and not sea and dash.is_empty() and not heavy and not rooted:
@@ -395,13 +400,13 @@ func _go(dt: float, dry: bool) -> void:
 		var run := Vector2(nx - p.x, nz - p.z).length()
 		if ground and not dry and run > 1e-5:   # too steep to walk up: along it
 			var h0 := Land.height(p.x, p.z)
-			if (Land.height(nx, nz) - h0) / run > 1.25:
+			if _too_steep(nx, nz, h0, run):
 				var q := Land.normal(nx, nz)
 				var m := maxf(0.001, Vector2(q.x, q.z).length())
 				var out := ((nx - p.x) * q.x + (nz - p.z) * q.z) / m
 				nx -= q.x / m * out
 				nz -= q.z / m * out
-				if Land.height(nx, nz) - h0 > run * 1.25:
+				if _too_steep(nx, nz, h0, run):
 					nx = p.x
 					nz = p.z
 		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
@@ -410,6 +415,17 @@ func _go(dt: float, dry: bool) -> void:
 			nz = q.y
 		p.x = nx
 		p.z = nz
+
+## What stops him is a slope over his whole next pace; a ledge or a hump within it he steps up on (Robin, 2026-12-28: "The hero has troubles walking up/down hill
+## sometimes": it was asked of every hand's breadth, and one uneven bit stopped him dead; tests/hills.gd).
+const STEEP := 1.45
+const PACE := 0.8
+func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
+	var up := Land.height(nx, nz) - h0
+	if up <= run * 1.25: return false
+	if up > 0.45: return true
+	var k := PACE / maxf(1e-5, Vector2(nx - p.x, nz - p.z).length())
+	return Land.height(p.x + (nx - p.x) * k, p.z + (nz - p.z) * k) - h0 > STEEP * PACE
 
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
@@ -744,7 +760,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.body = o.get("body", 1.0)
 		P.chest = o.get("chest", 1.0)
 		P.head = 1.0 if o.track.has_hd else -1.0
-		P.free = false
+		P.free = o.has("kick")      # running too he gets his leg up
 		P.sway = false
 		key = o
 	elif hopping and not acts:

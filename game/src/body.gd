@@ -294,6 +294,7 @@ var wc := 0.0
 var wh := 0.0
 var right := Hand.new()
 var left := Hand.new()
+var swings := 0.0                    ## the side whose foot the pose swings through the air (1 left, -1 right): it is not planted, and takes no step of its own
 var foot_l := Foot.new()
 var foot_r := Foot.new()
 var planted := 0.0
@@ -550,6 +551,11 @@ func tick(dt: float) -> void:
 		o.wlift = maxf(0.0, o.wlift)
 		o.wx = Fp.x + p.x * cs + p.z * sn
 		o.wz = Fp.z + p.z * cs - p.x * sn
+		if o.side == swings:
+			o.x = o.wx
+			o.z = o.wz
+			o.yaw = o.wyaw
+			o.t = -1.0
 		if look_round and planted > 0.5 and not o.away and o.t < 0.0 and Vector2(o.wx - o.x, o.wz - o.z).length() < 0.22:   # further: somebody has pushed him, and he steps after
 			o.wx = o.x
 			o.wz = o.z
@@ -751,7 +757,8 @@ func _leg(o: Foot, led: float, going: float, fyaw: float, y0: float, ground: boo
 	var s := sin(ky)
 	var c := cos(ky)
 	var wide := o.side * 0.12 * led
-	_limb(i, o.to, Vector3(s + wide * c, 0, c - wide * s), 0.35 + 0.65 * led)
+	var high := clampf((o.to.y - o.gy - ANKLE - 0.15) / 0.35, 0.0, 1.0) * 1.8 if o.side == swings else 0.0      # in a kick the knee leads, and points up
+	_limb(i, o.to, Vector3(s + wide * c, high, c - wide * s).normalized() if high > 0.0 else Vector3(s + wide * c, 0, c - wide * s), 0.35 + 0.65 * led)
 	q[i] = (G[0].inverse() * G[i]).normalized()
 	q[i + 1] = (G[i].inverse() * G[i + 1]).normalized()
 	# the sole on the slope it stands on
