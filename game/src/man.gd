@@ -187,6 +187,7 @@ func tick(dt: float) -> void:
 	if at >= 0.0 and L.act(n): L.act(n).set_part(at)
 	L.advance(dt)
 	f.pale(dt)
+	if f.parts.has("cloak"): _off_at_night()
 	if not f.seen():
 		_apart = true
 		return
@@ -194,6 +195,7 @@ func tick(dt: float) -> void:
 	if f.parts.has("cloak") and stepping: _quiet_arms(0.5)
 	if far:
 		_apart = true
+		if _swings: _cloak(dt, false)
 		f.over = false
 		f.write()
 		return
@@ -260,9 +262,27 @@ static func _hung(S: Fig.Src) -> Dictionary:
 
 var _swings := false
 
+## What he sits on, for his cloak: the village's log he is at, or one that lies across his way (Things "logSeat": 1.13 by 0.4).
+func _seat() -> Array[Vector3]:
+	var mid := p + Vector3(0, 0.33, 0)
+	var a := yaw
+	for l: Dictionary in Village.seats:
+		if Vector2(l.x - p.x, l.z - p.z).length() > 0.5: continue
+		mid = Vector3(l.x, mid.y, l.z)
+		a = l.a if cos(l.a - yaw) > 0.0 else l.a + PI
+	return [mid, Vector3(cos(a), 0, -sin(a)) * 0.56, Vector3(-sin(a), 0, -cos(a)) * 0.2]
+
+## Nobody sleeps in his cloak.
+func _off_at_night() -> void:
+	for n: String in ["cloak", "cloak_trim"]:
+		if f.parts.has(n): (f.parts[n] as MeshInstance3D).visible = clip != "lie"
+
 ## A villager's cloak of wool: near the eye it swings as the hero's does, further off it stands as it was made.
 func _cloak(dt: float, near: bool) -> void:
-	if near: hang.swing_cape(dt, false)
+	if near:
+		if clip == "sit": hang.seat = _seat()
+		else: hang.seat.clear()
+		hang.swing_cape(dt, false)
 	elif _swings: hang.still_capes()
 	_swings = near
 
