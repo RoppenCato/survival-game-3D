@@ -119,19 +119,23 @@ static func tire(n: float) -> bool:
 # ---------------------------------------------------------------- time and the eye
 
 ## How much of the time that goes by goes by in the world: a blow that lands holds its breath, a parry and a last blow slow it.
-static func flow(real: float) -> float:
+static var real := 0.0      ## the seconds of this frame, whatever the blows do to time
+
+static func flow(secs: float) -> float:
+	real = secs
+	var left := secs
 	var dt := 0.0
 	if pause > 0.0:
-		var q := minf(pause, real)
+		var q := minf(pause, left)
 		pause -= q
-		real -= q
+		left -= q
 		dt = q * 0.03
-	if real > 0.0:
+	if left > 0.0:
 		var k := 1.0
 		if _slow[0] > 0.0:
-			_slow[0] -= real
+			_slow[0] -= left
 			k = lerpf(_slow[2], 1.0, smoothstep(0.35, 1.0, 1.0 - maxf(0.0, _slow[0]) / _slow[1]))
-		dt += real * k
+		dt += left * k
 	return dt
 
 static func hold(s := 0.05) -> void:

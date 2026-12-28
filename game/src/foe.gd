@@ -237,7 +237,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg
 	grudge = 12.0
-	flash = 0.09
+	flash = 0.11
 	sq = 1.0
 	blow = {"x": u.x, "z": u.z, "k": minf(1.8, hard)}
 	push += u * Fight.FEEL.throw * hard
@@ -371,7 +371,7 @@ func tick(dt: float) -> void:
 	t -= dt
 	open -= dt
 	gave -= dt
-	flash -= dt
+	flash -= Fight.real   # the blink goes over also while the blow holds the time still
 	grudge -= dt
 	bal_t += dt
 	if bal_t > 1.5: bal = maxf(0.0, bal - 12.0 * dt)
@@ -515,7 +515,7 @@ func _show(dt: float) -> void:
 		sq = sq * exp(-13.0 * dt) if sq > 0.01 else 0.0
 		scale = Vector3(1.0 + 0.07 * sq, 1.0 - 0.11 * sq, 1.0 + 0.07 * sq) * size
 	else: scale = Vector3.ONE * size
-	fig.flash(Fight.FEEL.blink if flash > 0.0 else 0.0)
+	fig.flash(Fight.FEEL.blink * clampf(flash / 0.05, 0.0, 1.0))
 	if not alive and push.length() > 1.2 and rng.randf() < dt * 22.0: Bits.burst("dust", p + Vector3(0, 0.08, 0), 2)
 	if K.has("man"): _show_man(dt)
 	else: _show_beast(dt)

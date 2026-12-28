@@ -220,6 +220,7 @@ static func act(c: String, x: String, y: String) -> void:
 			var u := Vector3(sin(h.yaw), 0, cos(h.yaw))
 			b.p = h.p + u * float(x)
 			b.p.y = Land.height(b.p.x, b.p.z)
+			b._drawn = b.p.y
 			b.yaw = atan2(h.p.x - b.p.x, h.p.z - b.p.z)
 			b.d = float(x)
 			b.v = 0.0
@@ -239,7 +240,9 @@ static func act(c: String, x: String, y: String) -> void:
 		"aim":
 			var b := mark()
 			Main.it.view.yaw = atan2(b.p.x - h.p.x, b.p.z - h.p.z) + float(x)
-		"film":   # film name n,gap,wide: moments one after another, the middle of the picture, `wide` pixels of it to a tile (640 unless said)
+		"weak":   # so much life is left in each of them
+			for b in foes: b.hp = float(x)
+		"film":   # film name n,gap,wide: moments one after another, what is between him and the first of them, `wide` pixels of it to a tile (640 unless said)
 			var v := y.split(",")
 			var n := int(v[0])
 			var w := int(v[2]) if v.size() > 2 else 640
@@ -247,7 +250,8 @@ static func act(c: String, x: String, y: String) -> void:
 			for i in n:
 				await RenderingServer.frame_post_draw
 				var m := it.get_viewport().get_texture().get_image()
-				m = m.get_region(Rect2i((m.get_width() - w) / 2, (m.get_height() - w) / 2, w, w))
+				var mid := Vector2i(Main.it.cam.unproject_position((h.p + mark().p) * 0.5 + Vector3(0, 0.95, 0))) - Vector2i(w, w) / 2
+				m = m.get_region(Rect2i(mid.clamp(Vector2i.ZERO, m.get_size() - Vector2i(w, w)), Vector2i(w, w)))
 				if sheet == null: sheet = Image.create_empty(w * mini(n, 5), w * ceili(n / 5.0), false, m.get_format())
 				sheet.blit_rect(m, Rect2i(0, 0, w, w), Vector2i(i % 5 * w, i / 5 * w))
 				for k in int(v[1]): await it.get_tree().process_frame
