@@ -212,7 +212,8 @@ func gather(it: String, n: int, kinds: Array, within := 90.0) -> void:
 		var had := Play.count(it)
 		if not await use(Gather.HAND[g.k][0]):
 			g.lost = true
-			say("!! no prompt for %s at %.1f m, but %s" % [g.k, dist(g.x, g.z), label()])
+			say("!! no prompt for %s at %.1f m, but %s (at %.1f, %.1f, up %.2f, his %.2f, hp %s, hunted %s)" % [g.k, dist(g.x, g.z), label(), g.x, g.z, g.y, h().p.y, g.hp, Fight.hunted(12.0)])
+			await pic("noprompt")
 			continue
 		if g.k != "wreck" and Play.count(it) <= had: say("!! taking %s gave nothing" % g.k)
 		await secs(0.2)

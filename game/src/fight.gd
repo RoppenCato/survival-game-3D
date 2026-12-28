@@ -216,6 +216,12 @@ static func _can() -> bool:
 	var I: Hands = Main.it.hands
 	return not (h.down or h.fixed and not h.fixed.get("arms") or h.heavy or h.swim or I.build)
 
+## Whether he is in the middle of it: a foe is at him, not one that only stands off and watches or warns.
+static func at_him(near := 7.0) -> bool:
+	for b: Foe in Beasts.list:
+		if b.alive and b.K.has("foe") and b.d < near and not b.calm() and b.st not in ["warn", "rouse", "flee", "scared"]: return true
+	return false
+
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:
 	return o.is_empty() or o.has("blow") and o.t > o.dur * o.hit + FEEL.free
