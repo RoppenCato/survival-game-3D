@@ -58,7 +58,7 @@ static func numbers(it: String) -> Dictionary:
 	elif Fight.ARM.has(k):
 		var A: Dictionary = Fight.ARM[k]
 		if k == "axe": o["Felling"] = "x %s" % _n(pw)
-		if k == "axe": o["Old pines"] = "yes" if pw > 1.0 else "no"
+		if k == "axe": o["Fells old pines"] = "yes" if pw > 1.0 else "no"
 		if k == "pick": o["Breaking stone"] = "x %s" % _n(pw)
 		o["Damage"] = _n(A.d * pw)
 		o["Reach"] = "%s m" % _n(A.reach)
@@ -105,7 +105,7 @@ static func buff(k: String) -> Dictionary:
 
 # ---- drawn: words at the left, its number, and beside it that of what he has now ----
 
-const LINE := 23.0
+const LINE := 22.0
 
 static func high(f: Dictionary) -> float:
 	return f.rows.size() * LINE + (19.0 if f.now else 0.0)

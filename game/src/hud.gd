@@ -14,6 +14,7 @@ var belt: UiSlate
 var world: UiSlate
 var words: UiSlate
 var news: UiSlate
+var slips: UiSlate
 var edges: ColorRect
 var hint: Variant = null        ## what E would do
 var asked: Variant = null       ## a test's own prompt
@@ -66,6 +67,7 @@ func _ready() -> void:
 	world = UiSlate.on(self, _draw_world)
 	mini = UiMini.new()
 	add_child(mini)
+	slips = UiSlate.on(self, UiSlips.paint)
 	bars = UiSlate.on(self, _draw_bars)
 	belt = UiSlate.on(self, _draw_belt)
 	words = UiSlate.on(self, _draw_words)
@@ -103,10 +105,15 @@ func tick(dt: float) -> void:
 	_ask(dt)
 	mini.tick(dt)
 	if world.visible: world.queue_redraw()
-	if UI.moving or fps: news.queue_redraw()
+	if UI.moving or fps or Crafting.job or _worked: news.queue_redraw()
+	_worked = not Crafting.job.is_empty()
+	slips.visible = UiSlips.shown()
 	if not UI.said.is_empty() or not UI.told_keys.is_empty() or _words_on: words.queue_redraw()
 
+var _worked := false
+
 func fresh() -> void:
+	slips.queue_redraw()
 	bars.queue_redraw()
 	belt.queue_redraw()
 	words.queue_redraw()
@@ -535,6 +542,7 @@ func _keys(c: Control) -> void:
 func _draw_news(c: Control) -> void:
 	_toasts(c)
 	_note(c)
+	UiSlips.work(c)
 	if UI.is_open() == "":
 		_plaques(c)
 		_place(c)

@@ -1,12 +1,15 @@
 class_name UiMaking
 extends Control
-## What can be made, beside the bag: the list by where it is made (what stands at hand comes first), and a card for the one chosen: its picture, what it is
-## and does, what it takes. Make: a press for one, held for many. Opened at a fire (hearth) it is the cooking board, the 2D game's: only the dishes, one, five or all of one laid on at a press,
-## and at the foot of the list what is over that fire, how far it has come, and what is ready to be taken (src/cooking.gd).
+## The crafting board, as the 2D game's (Robin, 2026-12-28: "The crafting needs to be updated also, from the 2D version. Cause its lacking lots of stuff from there, like crafting time, info about the items"):
+## at the left what he can make, by where it is made; at the right the one chosen: its picture, where and how long it is made, what it is, its numbers beside those of what he has now, what it takes, and the
+## button that makes it, one or with Shift five, and fills while he is at it (src/crafting.gd). What belongs to a bench he does not stand at is folded away under its own heading, and with "Only what I can make now"
+## it is not there at all (the same day: "so you dont see the workbench stuff").
+## Opened at a fire (hearth) it is the cooking board: only the dishes, one, five or all of one laid on at a press, and at the foot of the list what is over that fire (src/cooking.gd).
 
-const W := 560.0
-var LIST := 218.0           ## how wide the list is; wider on the cooking board
-const PLACES := [["", "By hand", ""], ["bench", "At a workbench", "Needs a workbench"], ["fire", "Over a fire", "Needs a fire"], ["loom", "On the loom", "Needs a loom"]]
+const W := 640.0
+var LIST := 246.0           ## how wide the list is
+const PLACES := [["", "By hand", "", "Made by hand"], ["bench", "At a workbench", "Needs a workbench", "Made at a workbench"], ["fire", "Over a fire", "Needs a fire", "Cooked over a fire"], ["loom", "On the loom", "Needs a loom", "Woven on a loom"]]
+const FOOT := 40.0          ## how high the line with the tick box is
 
 static var chosen := ""
 static var amount := 1        ## how many of a dish at a press: 1, 5, 0: as many as he has enough for
@@ -18,10 +21,10 @@ var list: VBoxContainer
 var scroll: ScrollContainer
 var card: UiSlate
 var button: Button
+var only: UiTick
+var pin: Button
 var _rows := {}
 var _sig := ""
-var _held := 0.0
-var _next := 0.0
 var _pop := 0.0
 var _many: Array[Button] = []
 var _off: Button
@@ -29,6 +32,8 @@ var _take: Button
 var fire: UiSlate
 var breaking := ""         ## a made thing he holds over at the bench: laid here it is taken apart
 var _over := -1             ## which of the costs the pointer is on
+var _unfolded := {}         ## the places he does not stand at whose list he has opened
+var _was_making := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -46,9 +51,16 @@ func _ready() -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.text = "Make"
 	button.add_theme_font_size_override("font_size", 24)
-	button.button_down.connect(_down)
-	button.button_up.connect(func(): _held = -1.0)
+	button.pressed.connect(_make)
+	button.draw.connect(_paint_button)
 	add_child(button)
+	only = UiTick.make(self, "Only what I can make now", func() -> bool: return UI.choices.only_now, func(on: bool) -> void:
+		UI.choices.only_now = on
+		UI.save_settings()
+		refresh())
+	pin = UiPanel.button(self, "", _pin, "Bare")
+	pin.size = Vector2(34, 34)
+	pin.draw.connect(func() -> void: draw_pin(pin, Vector2(17, 17), Play.S.slips.has(chosen), pin.is_hovered()))
 	var group := ButtonGroup.new()
 	for q: Array in [["1", 1], ["5", 5], ["All", 0]]:
 		var b := UiPanel.button(self, q[0], many.bind(q[1]), "Chip")
@@ -62,8 +74,9 @@ func _ready() -> void:
 	resized.connect(_lay_out)
 
 func _lay_out() -> void:
-	LIST = 250.0 if hearth else 218.0
-	scroll.size = Vector2(LIST, size.y - 72.0 - (OVER if hearth else 0.0))
+	scroll.size = Vector2(LIST, size.y - 72.0 - (OVER if hearth else FOOT))
+	only.position = Vector2(32.0, size.y - 36.0 - FOOT + 6.0)
+	only.size = Vector2(LIST, FOOT - 6.0)
 	fire.position = Vector2(28.0, size.y - 36.0 - OVER)
 	fire.size = Vector2(LIST + 6.0, OVER)
 	_take.position = Vector2(LIST + 28.0 - 92.0, size.y - 34.0 - OVER + 2.0)
@@ -77,6 +90,7 @@ func _lay_out() -> void:
 	card.size = Vector2(size.x - LIST - 78.0, size.y - 130.0 - (36.0 if _cooks() else 0.0))
 	button.position = Vector2(LIST + 50.0, size.y - 88.0)
 	button.size = Vector2(size.x - LIST - 78.0, 58.0)
+	pin.position = card.position + Vector2(card.size.x - 48.0, 12.0)
 
 var laid := Callable()
 
@@ -90,6 +104,7 @@ func _draw() -> void:
 		UiLook.nine(self, "plaque", Rect2(size.x / 2.0 - w / 2.0, -17.0, w, 40.0))
 		UiLook.write(self, "Cooking", Vector2(size.x / 2.0, 10.5), 22, UiLook.GOLD, UiLook.bold, 0.5)
 	UiLook.nine(self, "well", Rect2(24, 28, LIST + 14.0, size.y - 56.0))
+	if hearth == "": draw_line(Vector2(34, size.y - 34.0 - FOOT), Vector2(LIST + 28.0, size.y - 34.0 - FOOT), Color(1.0, 0.88, 0.66, 0.18), 1.0)
 
 static func place_of(r: Dictionary) -> String: return str(r.at) if r.get("at") else ""
 
@@ -98,8 +113,8 @@ static var _known: Array = []
 static var _by_it := {}
 static var _here := {}
 
-static func look(only := false) -> void:
-	_known = Cooking.dishes() if only else Play.known()
+static func look(only_dishes := false) -> void:
+	_known = Cooking.dishes() if only_dishes else Play.known()
 	_by_it = {}
 	for r in _known: if not _by_it.has(r.it): _by_it[r.it] = r
 	for q in PLACES: _here[q[0]] = q[0] == "" or Play.by_what({"at": q[0]})
@@ -108,21 +123,26 @@ static func by(r: Dictionary) -> bool: return _here.get(place_of(r), true)
 
 static func recipe(it: String) -> Variant: return _by_it.get(it)
 
+## What he is making just now, or null.
+static func under_way() -> Variant: return Crafting.job.r if Crafting.job else null
+
 func enter() -> void:
 	look(hearth != "")
-	_held = -1.0
+	_unfolded = {}
+	only.show_now()
 	refresh()
+	if under_way():
+		choose(under_way().it, true)
+		return
 	# what is new, or can be made where he stands, comes before what he looked at last time in another place
-	var r = recipe(chosen)
+	var r: Variant = recipe(chosen)
 	if r == null or not by(r) or not Play.can(r.c):
 		var best := ""
-		for q in _in_order():
+		for q: Dictionary in _in_order():
 			if best == "" and by(q) and Play.can(q.c): best = q.it
-		if best and (r == null or not by(r)): choose(best)
-	if recipe(chosen) == null and _known: choose(_in_order()[0].it)
+		if best and (r == null or not by(r)): choose(best, true)
 
 func leave() -> void:
-	_held = -1.0
 	for r in _known:
 		if Play.S.seen.get("r_" + r.it, 0) == 1: Play.S.seen["r_" + r.it] = 2
 
@@ -131,28 +151,41 @@ func _in_order() -> Array:
 	for q in _places(): o.append_array(_known.filter(func(r): return place_of(r) == q[0]))
 	return o
 
+## What stands at hand comes first, then what he makes by hand, then the rest.
 func _places() -> Array:
 	var near := PLACES.filter(func(q): return q[0] != "" and _here.get(q[0]))
 	return near + PLACES.filter(func(q): return not q in near)
 
+static func now(r: Dictionary) -> bool: return by(r) and Play.can(r.c) or under_way() != null and under_way().it == r.it
+
+## What of a place is listed: [the recipes, folded away].
+func _listed(place: String) -> Array:
+	var of: Array = _known.filter(func(r: Dictionary) -> bool: return place_of(r) == place)
+	if hearth == "" and UI.choices.only_now: of = of.filter(now)
+	return [of, not _here[place] and not _unfolded.get(place, false)]
+
 func refresh() -> void:
 	look(hearth != "")
 	var sig := hearth
-	for r in _in_order(): sig += r.it + ","
-	for q in _places(): sig += q[0] + str(_here[q[0]])
+	for q: Array in _places():
+		var l := _listed(q[0])
+		sig += "|%s%s%s" % [q[0], _here[q[0]], l[1]]
+		for r: Dictionary in l[0]: sig += r.it + ","
 	if sig != _sig:
 		_sig = sig
 		_fill()
-	for it in _rows:
+	if not _rows.has(chosen) and not _rows.is_empty(): chosen = _rows.keys()[0]
+	for it: String in _rows:
 		var row: UiRow = _rows[it]
-		var r: Dictionary = recipe(it)
 		row.set_pressed_no_signal(it == chosen)
-		row.set_faint(not by(r) or not Play.can(r.c))
+		row.set_faint(not now(recipe(it)))
 		row.fresh = Play.S.seen.get("r_" + it, 0) == 1
 		row.queue_redraw()
-	var c = recipe(chosen)
-	button.visible = c != null
+	var c: Variant = recipe(chosen) if _rows else null
 	var cooks := _cooks()
+	button.visible = c != null and breaking == ""
+	pin.visible = c != null and breaking == "" and not cooks
+	only.visible = hearth == ""
 	for i in 3:
 		_many[i].visible = cooks and breaking == ""
 		_many[i].set_pressed_no_signal([1, 5, 0][i] == amount)
@@ -163,10 +196,13 @@ func refresh() -> void:
 	_lay_out()
 	fire.queue_redraw()
 	if c:
+		var n := so_many(c)
 		var here := by(c)
-		button.disabled = not here or not Play.can(c.c)
-		button.text = _needs(c) if not here else "Make" if not cooks else "Cook" if so_many(c) == 1 else "Cook %d" % so_many(c)
+		button.disabled = under_way() == null and (not here or not Play.can(c.c))
+		button.text = "Cancel" if under_way() else _needs(c) if not here else ("Cook" if cooks else "Make") + ("" if n == 1 else " %d" % n if cooks else " x%d" % n)
 	card.queue_redraw()
+	button.queue_redraw()
+	queue_redraw()
 
 ## The dish chosen can be laid over the fire he stands at.
 func _cooks() -> bool:
@@ -182,9 +218,10 @@ func many(n: int) -> void:
 	amount = n
 	refresh()
 
-## How many a press lays on: what he chose, or as many as he has enough for; for the price at least one.
+## How many a press makes or lays on: with Shift five; of a dish what he chose, or as many as he has enough for; for the price at least one.
 static func so_many(r: Dictionary) -> int:
-	if r.get("at") != "fire" or not by(r): return 1
+	if r.get("at") != "fire": return Crafting.many(r, UI.shift)
+	if not by(r): return 1
 	return clampi(Cooking.most(r), 1, amount if amount else 20)
 
 func _paint_fire(c: Control) -> void:
@@ -215,54 +252,55 @@ func _fill() -> void:
 		list.remove_child(c)
 		c.queue_free()
 	_rows = {}
-	for q in _places():
-		var of: Array = _known.filter(func(r): return place_of(r) == q[0])
+	for q: Array in _places():
+		var l := _listed(q[0])
+		var of: Array = l[0]
 		if of.is_empty(): continue
-		var here: bool = _here[q[0]]
-		if list.get_child_count(): UiPanel.gap(list, 0, 8)
+		if list.get_child_count(): UiPanel.gap(list, 0, 7)
 		if hearth == "":
-			var l := UiPanel.label(list, "   " + q[1], "Group")
-			if not here: l.modulate = Color(1, 1, 1, 0.55)
-		for r in of:
+			var f := UiFold.make(list, q[1], not l[1], of.size(), Callable() if _here[q[0]] else _unfold.bind(q[0]))
+			f.fresh = of.any(func(r: Dictionary) -> bool: return Play.S.seen.get("r_" + r.it, 0) == 1)
+			if l[1]: continue
+		for r: Dictionary in of:
 			var row := UiRow.make(list, Play.ITEM[r.it].n, r.it)
 			row.pressed.connect(choose.bind(r.it))
 			_rows[r.it] = row
 
-func choose(it: String) -> void:
+func _unfold(place: String) -> void:
+	_unfolded[place] = not _unfolded.get(place, false)
+	refresh()
+
+func choose(it: String, quiet := false) -> void:
+	var r: Variant = recipe(it)
+	if r and not by(r) and not _unfolded.get(place_of(r), false): _unfolded[place_of(r)] = true      # chosen, it is seen
 	chosen = it
 	if Play.S.seen.get("r_" + it, 0) == 1: Play.S.seen["r_" + it] = 2
 	_pop = 0.0
-	Snd.say("tap", 0.45)
+	if not quiet: Snd.say("tap", 0.45)
 	refresh()
 
-func _down() -> void:
-	_held = 0.0
-	_next = 0.42
-	_make()
-
 func _make() -> void:
-	var r = recipe(chosen)
-	if r and (Cooking.lay(_fire(), r, so_many(r)) > 0 if _cooks() else Play.make(r)):
-		_pop = 1.0
+	if under_way():
+		Crafting.stop()
+		return
+	var r: Variant = recipe(chosen)
+	if r and (Cooking.lay(_fire(), r, so_many(r)) > 0 if _cooks() else Crafting.begin(r, so_many(r))):
+		_pop = 1.0 if _cooks() else 0.0
 		refresh()
-	else:
-		_held = -1.0
-		if r and by(r) and not Play.can(r.c): UI.lack(r.c)
+	elif r and by(r) and not Play.can(r.c): UI.lack(r.c)
 
 func tick(dt: float) -> void:
-	if _held >= 0.0:
-		_held += dt
-		if _held >= _next:
-			_next = _held + maxf(0.07, 0.20 - _held * 0.03)
-			_make()
 	if fire.visible and Cooking.now(hearth) != null: fire.queue_redraw()
+	if under_way(): button.queue_redraw()
+	if _was_making and under_way() == null and Play.S.making.is_empty(): _pop = 1.0
+	_was_making = under_way() != null
 	if _pop > 0.0:
 		_pop = maxf(0.0, _pop - dt * 4.0)
 		card.queue_redraw()
 	var was := _over
 	_over = -1
-	var r = recipe(chosen)
-	if r and visible:
+	var r: Variant = recipe(chosen)
+	if r and visible and breaking == "" and _rows:
 		var m := UI.at - card.global_position
 		var i := 0
 		for k in r.c:
@@ -270,11 +308,52 @@ func tick(dt: float) -> void:
 				_over = i
 				UI.it.tip.show_for(UiBag.about(k))
 			i += 1
+		if pin.visible and pin.is_hovered(): UI.it.tip.show_for({"name": "Take it down" if Play.S.slips.has(chosen) else "Pin it up", "sub": "What it takes stays in the corner while you gather."})
 	if was != _over: card.queue_redraw()
 
 func _socket(i: int, of: int) -> Rect2:
 	var one := minf(74.0, (card.size.x - 12.0) / of)
-	return Rect2(card.size.x / 2.0 + (i - of / 2.0) * one + 6.0, card.size.y - 112.0 + (74.0 - one) / 2.0, one - 12.0, one - 12.0)
+	return Rect2(card.size.x / 2.0 + (i - of / 2.0) * one + 6.0, card.size.y - 104.0 + (74.0 - one) / 2.0, one - 12.0, one - 12.0)
+
+# ---- slips: what a thing takes, pinned up on the glass (three at most, the oldest let go), drawn by Hud ----
+
+func _pin() -> void:
+	var l: Array = Play.S.slips
+	if l.has(chosen): l.erase(chosen)
+	else:
+		l.append(chosen)
+		while l.size() > 3: l.pop_front()
+	UI.dirty()
+
+## A hand-forged nail: lying loose, or driven in, when only its head is seen.
+static func draw_pin(c: CanvasItem, at: Vector2, on: bool, hot := false) -> void:
+	if on:
+		c.draw_circle(at + Vector2(1, 2), 7.6, Color(0.1, 0.06, 0.03, 0.35), true, -1.0, true)
+		var head := PackedVector2Array()
+		for i in 8: head.append(at + Vector2.from_angle(i * TAU / 8.0 + 0.2) * (7.4 if i % 2 else 6.6))
+		c.draw_colored_polygon(head, Color("221a15"))
+		for i in 8: head[i] = at + (head[i] - at) * 0.76
+		c.draw_colored_polygon(head, Color("7d7468") if hot else Color("665d53"))
+		c.draw_colored_polygon(PackedVector2Array([at, head[4], head[5], head[6]]), Color("a69c8c"))
+		return
+	c.draw_set_transform(at, 0.72)
+	var iron := Color("8a8072") if hot else Color("6e665b")
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-3.4, -7), Vector2(3.4, -7), Vector2(0.9, 13.5), Vector2(-0.9, 13.5)]), Color("221a15"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-7.6, -12), Vector2(7.6, -12), Vector2(6.6, -6), Vector2(-6.6, -6)]), Color("221a15"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-1.8, -6), Vector2(1.8, -6), Vector2(0.2, 11), Vector2(-0.2, 11)]), iron)
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-6, -10.6), Vector2(6, -10.6), Vector2(5.2, -7.4), Vector2(-5.2, -7.4)]), iron)
+	c.draw_line(Vector2(-5.4, -10.2), Vector2(5.4, -10.2), Color("bdb3a2"), 1.0, true)
+	c.draw_set_transform(Vector2.ZERO)
+
+## The button fills while he is at it, and tells what he makes if it is not what he looks at.
+func _paint_button() -> void:
+	if under_way() == null: return
+	var r := Rect2(Vector2.ZERO, button.size).grow(-6.0)
+	var w := r.size.x * Crafting.far()
+	button.draw_rect(Rect2(r.position, Vector2(w, r.size.y)), Color(UiLook.OCHRE, 0.30))
+	button.draw_line(r.position + Vector2(w, 0), r.position + Vector2(w, r.size.y), UiLook.GOLD, 2.0)
+	UiLook.draw_icon(button, under_way().it, Vector2(38.0, button.size.y / 2.0), 40.0)
+	if Crafting.job.n > 1: UiLook.write(button, "x%d" % Crafting.job.n, Vector2(button.size.x - 20.0, button.size.y / 2.0 + 7.0), 20, UiLook.CREAM, UiLook.bold, 1.0)
 
 ## What a made thing gives back when it is taken apart; nothing if it is not of that kind.
 static func gives_back(it: String) -> Dictionary:
@@ -290,8 +369,7 @@ static func gives_back(it: String) -> Dictionary:
 func hold(it: String) -> void:
 	if it == breaking: return
 	breaking = it
-	button.visible = it == "" and recipe(chosen) != null
-	card.queue_redraw()
+	refresh()
 
 func _paint_apart(c: Control) -> void:
 	var S := c.size
@@ -314,38 +392,43 @@ func _paint(c: Control) -> void:
 	if breaking:
 		_paint_apart(c)
 		return
-	var r = recipe(chosen)
-	if r == null: return
-	var I: Dictionary = Play.ITEM[r.it]
 	var mid := S.x / 2.0
-	var big := 104.0 if _cooks() else 140.0      # its picture; a dish's leaves room for how many
-	UiLook.nine(c, "plate", Rect2(mid - big / 2.0, 26.0, big, big))
-	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 28.0 + big / 2.0), big * 0.84, Color(0.23, 0.16, 0.10, 0.16))
-	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 26.0 + big / 2.0), big * 0.84 * (1.0 + 0.14 * _pop))
-	if r.get("n", 1) > 1: UiLook.write(c, "x %d" % int(r.n), Vector2(mid + 62.0, 158.0), 22, UiLook.INK, UiLook.bold, 1.0, 2.5, Color("efe2c4"))
-	var y := 62.0 + big
-	UiLook.write(c, I.n, Vector2(mid, y), 29, UiLook.INK, UiLook.bold, 0.5)
-	c.draw_line(Vector2(mid - 90, y + 14), Vector2(mid - 9, y + 14), Color(UiLook.INK, 0.45), 1.0, true)
-	c.draw_line(Vector2(mid + 9, y + 14), Vector2(mid + 90, y + 14), Color(UiLook.INK, 0.45), 1.0, true)
-	c.draw_colored_polygon([Vector2(mid, y + 9), Vector2(mid + 5, y + 14), Vector2(mid, y + 19), Vector2(mid - 5, y + 14)], UiLook.RUBRIC)
-	y += 24.0
-	var words: String = Text.file("ui").get("item." + r.it, I.get("t", ""))
-	if words:
-		var h := UiLook.italic.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, S.x - 44.0, 20).y
-		c.draw_multiline_string(UiLook.italic, Vector2(22, y + 20.0), words, HORIZONTAL_ALIGNMENT_CENTER, S.x - 44.0, 20, -1, UiLook.SOFT)
-		y += h + 10.0
-	for l in []:
-		y += 25.0
-		UiLook.write(c, l[0], Vector2(mid, y), 20, l[1], UiLook.medium, 0.5)
-	var has := Play.count(r.it)
-	if has: UiLook.write(c, "You have %d" % has, Vector2(mid, S.y - 130.0), 17, UiLook.SOFT, UiLook.italic, 0.5)
-	var i := 0
+	var r: Variant = recipe(chosen) if _rows else null
+	if r == null:
+		c.draw_multiline_string(UiLook.italic, Vector2(34, S.y * 0.42), "Nothing can be made of what you carry, not here.", HORIZONTAL_ALIGNMENT_CENTER, S.x - 68.0, 21, -1, UiLook.SOFT)
+		return
 	var n := so_many(r)
-	for k in r.c:
+	var big := 84.0      # its picture
+	UiLook.nine(c, "plate", Rect2(mid - big / 2.0, 20.0, big, big))
+	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 22.0 + big / 2.0), big * 0.84, Color(0.23, 0.16, 0.10, 0.16))
+	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 20.0 + big / 2.0), big * 0.84 * (1.0 + 0.14 * _pop))
+	var gets := int(r.get("n", 1)) * n
+	if gets > 1: UiLook.write(c, "x %d" % gets, Vector2(mid + big / 2.0 + 10.0, 14.0 + big), 22, UiLook.INK, UiLook.bold)
+	var has := Play.count(r.it)
+	if has: UiLook.write(c, "you have %d" % has, Vector2(18.0, 36.0), 16, UiLook.SOFT, UiLook.italic)
+	var y := 50.0 + big
+	UiLook.write(c, Play.ITEM[r.it].n, Vector2(mid, y), 28, UiLook.INK, UiLook.bold, 0.5)
+	y += 21.0
+	var secs := "%s s" % UiFacts._n(Cooking.EACH * n if place_of(r) == "fire" else Crafting.seconds(r, n))
+	var where := "%s, %s" % [PLACES.filter(func(q: Array) -> bool: return q[0] == place_of(r))[0][3], secs]
+	UiLook.write(c, where, Vector2(mid, y), 17, UiLook.RUBRIC if not by(r) else UiLook.SOFT, UiLook.medium, 0.5)
+	y += 13.0
+	c.draw_line(Vector2(mid - 90, y), Vector2(mid - 9, y), Color(UiLook.INK, 0.45), 1.0, true)
+	c.draw_line(Vector2(mid + 9, y), Vector2(mid + 90, y), Color(UiLook.INK, 0.45), 1.0, true)
+	c.draw_colored_polygon([Vector2(mid, y - 5), Vector2(mid + 5, y), Vector2(mid, y + 5), Vector2(mid - 5, y)], UiLook.RUBRIC)
+	y += 8.0
+	for l: String in UiLook.evenly(UiFacts.words(r.it), S.x - 40.0, 19, UiLook.italic):
+		y += 22.0
+		UiLook.write(c, l, Vector2(mid, y - 3.0), 19, UiLook.INK, UiLook.italic, 0.5)
+	var f := UiFacts.of(r.it)
+	y += 4.0 if f.now else 10.0
+	UiFacts.draw(c, f, 24.0, y, S.x - 48.0)
+	var i := 0
+	for k: String in r.c:
 		var q := _socket(i, r.c.size())
 		var got := Play.count(k)
 		var ok: bool = got >= r.c[k] * n
 		UiLook.nine(c, "slot_over" if i == _over else "slot", q)
 		UiLook.draw_icon(c, k, q.get_center(), q.size.x * 0.77, Color.WHITE if ok else Color(1, 1, 1, 0.6))
-		UiLook.write(c, "%d/%d" % [mini(got, 999), int(r.c[k]) * n], Vector2(q.get_center().x, q.end.y + 24.0), 20, UiLook.INK if ok else UiLook.RUBRIC, UiLook.bold, 0.5)
+		UiLook.write(c, "%d/%d" % [mini(got, 999), int(r.c[k]) * n], Vector2(q.get_center().x, q.end.y + 23.0), 20, UiLook.INK if ok else UiLook.RUBRIC, UiLook.bold, 0.5)
 		i += 1

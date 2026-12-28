@@ -6,7 +6,7 @@ var shots := false
 
 func play() -> void:
 	shots = main.args.has("pic")
-	var which: PackedStringArray = main.args.get("only", "hud,bag,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
+	var which: PackedStringArray = main.args.get("only", "hud,bag,craft,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
 	main.sky.hour = float(main.args.get("clock", "11"))
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
@@ -210,17 +210,12 @@ func see_bag() -> void:
 	await tick()
 	was = Play.count("torch")
 	await press_on("Make")
-	await tick()
-	want(Play.count("torch") == was + 2, "Make gives two torches")
+	want(Play.count("torch") == was and Crafting.job, "it takes a while")
+	await secs(1.1)
+	want(Play.count("torch") == was + 2 and Crafting.job.is_empty(), "and Make gives two torches")
 	mouse(Vector2(20, 20))
 	await secs(0.4)
 	await snap("bag2")
-	var make: Button = UI.it.panels.bag.making.button
-	press(make.get_global_rect().get_center())
-	await secs(1.4)
-	press(make.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, false)
-	want(Play.count("torch") > was + 6, "held it goes on making: %d" % Play.count("torch"))
-	await secs(0.5)
 	# Q lays the rows under the bar in order; the bar stays
 	var had := {}
 	for q in Play.S.slots: if q: had[q.it] = int(had.get(q.it, 0)) + int(q.n)
@@ -261,6 +256,124 @@ func see_bag() -> void:
 	tap(KEY_TAB)
 	await tick()
 	want(UI.is_open() == "", "Tab shuts it")
+
+## The crafting board: time, cancel, five at once, a blow, the bench left, the box to tick, the slips.
+func see_craft() -> void:
+	var M: UiMaking = UI.it.panels.bag.making
+	for q: String in ["wood", "fiber", "stone", "leather", "flint", "quiver"]: Play.S.held[q] = 1
+	Play.S.slots[6] = {"it": "wood", "n": 50}
+	Play.S.slots[7] = {"it": "fiber", "n": 50}
+	Play.S.slots[8] = {"it": "stone", "n": 20}
+	Play.S.slots[9] = {"it": "leather", "n": 1}
+	for i in range(10, 24): Play.S.slots[i] = null
+	UI.choices.only_now = false
+	tap(KEY_TAB)
+	await tick()
+	# what belongs to a bench is not among what he makes by hand, but folded away under its own heading
+	want(M._rows.has("torch") and not M._rows.has("bow") and not M._rows.has("tunic"), "the bench's things are folded away: %d rows" % M._rows.size())
+	mouse(Vector2(1000, 420))
+	await secs(0.3)
+	M.choose("flintAxe")
+	await secs(0.3)
+	await snap("craft1")
+	M.scroll.scroll_vertical = 9999
+	await press_on("At a workbench")
+	want(M._rows.has("tunic"), "a press unfolds them")
+	M.choose("tunic")
+	await secs(0.3)
+	await snap("craft2")
+	want(M.button.disabled and M.button.text == "Needs a workbench", "and there is no making them here")
+	for i in 2: await get_tree().process_frame
+	M.scroll.scroll_vertical = 300
+	await press_on("At a workbench")
+	want(not M._rows.has("tunic"), "and folds them again")
+	await press_on("Only what I can make now")
+	want(UI.choices.only_now and M._rows.keys().all(func(k: String) -> bool: return Play.can(UiMaking.recipe(k).c) and not UiMaking.recipe(k).get("at")), "ticked, only what he has enough for and can make here: %s" % [M._rows.keys()])
+	want(not M._rows.has("flintAxe"), "no flint, no flint axe")
+	await secs(0.3)
+	await snap("craft3")
+	# five at once, in half the time; the button fills
+	M.choose("torch")
+	var w := Play.count("wood")
+	var t := Play.count("torch")
+	key(KEY_SHIFT)
+	await tick()
+	want(M.button.text == "Make x5", "with Shift: %s" % M.button.text)
+	var b := M.button.get_global_rect().get_center()
+	press(b, MOUSE_BUTTON_LEFT, true, true)
+	press(b, MOUSE_BUTTON_LEFT, false, true)
+	key(KEY_SHIFT, false)
+	await secs(1.2)
+	want(Play.count("wood") == w - 5 and M.button.text == "Cancel" and absf(Crafting.far() - 0.5) < 0.1, "five are paid for and half made: %.2f" % Crafting.far())
+	await snap("craft4")
+	await secs(1.5)
+	want(Play.count("torch") == mini(t + 10, 99) and Crafting.job.is_empty(), "ten torches in two and a half seconds: %d" % (Play.count("torch") - t))
+	# called off, all comes back
+	w = Play.count("wood")
+	await press_on("Make")
+	await secs(0.4)
+	want(Play.count("wood") == w - 1, "a press pays")
+	await press_on("Cancel")
+	want(Play.count("wood") == w and Crafting.job.is_empty() and M.button.text == "Make", "Cancel gives it back")
+	# a blow breaks it off
+	await press_on("Make")
+	await secs(0.3)
+	Play.hurt()
+	await secs(0.2)
+	want(Play.count("wood") == w and Crafting.job.is_empty(), "a blow breaks it off, and gives it back")
+	# by hand he goes about meanwhile, with the bag open or shut
+	Play.later(0.0, func() -> void: Play._hurt_at = -99.0)
+	await secs(0.1)
+	t = Play.count("torch")
+	await press_on("Make")
+	key(KEY_W)
+	await secs(0.3)
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(UI.is_open() == "" and not Crafting.job.is_empty() and main.hero.speed > 2.0, "by hand it goes on as he runs, the bag shut")
+	await snap("craft5")
+	key(KEY_W, false)
+	await secs(0.8)
+	want(Play.count("torch") == t + 2, "and is done")
+	# at a bench he stays by it
+	var h: Vector3 = main.hero.p
+	Play.S.slots[9] = {"it": "leather", "n": 9}
+	Build.place("bench", h.x + 1.4, h.y, h.z, 0.0)
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(M._rows.keys()[0] == "bow" or M._rows.has("tunic"), "at the bench its things stand first: %s" % [M._rows.keys().slice(0, 4)])
+	M.choose("tunic")
+	await secs(0.3)
+	await snap("craft6")
+	var l := Play.count("leather")
+	await press_on("Make")
+	await secs(1.2)
+	want(not Crafting.job.is_empty() and Play.count("leather") == l - 3, "a tunic takes a second and a half")
+	tap(KEY_TAB)
+	await secs(0.2)
+	want(Crafting.job.is_empty() and Play.count("leather") == l, "the board shut, the work is off and the leather his")
+	tap(KEY_TAB)
+	await secs(0.2)
+	M.choose("tunic")
+	await press_on("Make")
+	await secs(0.3)
+	await tp(h.x - 8.0, h.z)
+	await secs(0.2)
+	want(Crafting.job.is_empty() and Play.count("leather") == l, "and so when he leaves the bench")
+	await tp(h.x, h.z)
+	await secs(0.3)
+	# pinned up: slips on the glass
+	for q: String in ["shield", "elmBow", "flintAxe", "tunic"]:
+		M.choose(q)
+		await tick()
+		click_at(M.pin.get_global_rect().get_center())
+		await tick()
+	want(Play.S.slips.size() <= 3 and Play.S.slips[-1] == "tunic", "three slips at most: %s" % [Play.S.slips])
+	tap(KEY_TAB)
+	await secs(0.4)
+	await snap("craft7")
+	Play.S.slips = []
+	UI.choices.only_now = false
 
 func see_chest() -> void:
 	for i in range(6, Play.S.slots.size()): Play.S.slots[i] = null
