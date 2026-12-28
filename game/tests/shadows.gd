@@ -4,7 +4,7 @@ extends Bot
 ## A tick was a frame that changed 65 times as much as the others; how it is done and why the edges do not crawl: Sky3._turn_sun.
 ##   W=1290 H=540 T=100 sh tools/run.sh bot=shadows most=95 out=C:/folder [pic=1] [row=1] [only=trees,house,evening,village,far]
 
-const SECS := 2.5
+const SECS := 2.5        ## secs=10: longer
 const FPS := 60.0
 var PLACES := {"trees": [62.0, 4.0, -1.4, 9.5], "house": [6.0, 40.0, 3.6, 16.5], "evening": [62.0, 4.0, 1.2, 18.8], "village": [436.0, 146.0, 3.9, 10.0], "far": [0.0, 0.0, 3.9, 14.0]}
 
@@ -45,10 +45,10 @@ func _look_at(name_: String, at: Array) -> void:
 		await _shot()
 	var hour: float = Play.S.day.t
 	var held: PackedFloat32Array = await _changes(1.0, hour)
-	var runs: PackedFloat32Array = await _changes(SECS, NAN, name_ if main.args.has("pic") else "")
+	var runs: PackedFloat32Array = await _changes(float(main.args.get("secs", SECS)), NAN, name_ if main.args.has("pic") else "")
 	held.sort()
 	var own := held[held.size() / 2]      # what lives there changes the picture too: the fire, a bird, people
-	if main.args.has("row"): print("ROW ", name_, " ", " ".join(Array(runs).map(func(x: float) -> String: return "%.3f" % x)))
+	if main.args.has("row"): FileAccess.open("%s/%s_row.txt" % [out, name_], FileAccess.WRITE).store_string(" ".join(Array(runs).map(func(x: float) -> String: return "%.3f" % x)))
 	runs.sort()
 	var mid := runs[runs.size() / 2]
 	say("%s, %.0f m from the middle of the world: a frame changes %.4f with the sun standing still, %.4f with him going, %.4f at the most" % [name_, Vector2(at[0], at[1]).length(), own, mid, runs[-1]])
