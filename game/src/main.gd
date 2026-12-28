@@ -100,12 +100,11 @@ func _ready() -> void:
 	things.ask(hero.p.x, hero.p.z)
 	view.cam = cam
 	view.yaw = hero.yaw
-	var man := Foe.new()
-	add_child(man)
-	man.start(things, hero, _clearing())
-	foes.append(man)
+	Beasts.start()
+	foes = Beasts.list
 	hero.foes = foes
 	trees.foes = foes
+	Fight.start()
 	hud.him = hero
 	hud.foes = foes
 	hud.trees = trees
@@ -115,6 +114,12 @@ func _ready() -> void:
 	glass.add_child(hud)
 	wake = hero.p
 	_parts(glass)
+	if args.has("arena"): Arena.from_args(args)
+	else:
+		Beasts.settle()
+		if TRIAL:
+			var c := _clearing()
+			Beasts.make("sword", c.x, c.z)
 	if args.has("full"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	print("ready in ", Time.get_ticks_msec() - t0, " ms")
 	var shot: Node = load("res://src/shot.gd").new()
@@ -123,6 +128,7 @@ func _ready() -> void:
 	if args.has("bot"): add_child(load("res://tests/%s.gd" % args.bot).new())
 
 func light_up() -> void:
+	Fig.look_from(cam.global_transform)
 	RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
 	var d: Vector3 = cam.global_basis.inverse() * (sky.now.sunDir as Vector3)
 	var f := 1.0 / tan(deg_to_rad(cam.fov) / 2.0)
@@ -244,8 +250,7 @@ func begin(on: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
 	if not on:
 		hands.drop()
-		hero.lmb = false
-		hero.rmb = false
+		Fight.let_go()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and it == self and hud and not hud.first and not args.has("play") and not args.has("bot"): begin(false)
@@ -265,12 +270,10 @@ func _button(e: InputEventMouseButton) -> void:
 	match e.button_index:
 		MOUSE_BUTTON_LEFT:
 			hands.lmb = e.pressed
-			if TRIAL: hero.press(e.pressed)
-			else: Fight.press(e.pressed)
+			Fight.press(e.pressed)
 		MOUSE_BUTTON_RIGHT:
 			hands.rmb = e.pressed
-			if TRIAL: hero.guard(e.pressed)
-			else: Fight.guard(e.pressed)
+			Fight.guard(e.pressed)
 		MOUSE_BUTTON_WHEEL_UP: view.want = clampf(view.want * 0.88, 1.2, 17.0)
 		MOUSE_BUTTON_WHEEL_DOWN: view.want = clampf(view.want * 1.13, 1.2, 17.0)
 
@@ -326,11 +329,10 @@ func _deed(c: int) -> void:
 	match c:
 		KEY_E: use()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-			if TRIAL: hero.take(["sword", "axe", "fist"][mini(2, c - KEY_1)])
+			if TRIAL: Arena.pick(c - KEY_1)
 			else: Play.use(c - KEY_1)
-		KEY_Q:
-			if TRIAL: hero.dodge()
-			else: Fight.dash()
+		KEY_Q: Fight.dash()
+		KEY_ENTER: Arena.again()
 		KEY_H: Quests.hint(Quests.followed())
 		KEY_R: _put_away()
 		KEY_T: _torch()
@@ -369,11 +371,12 @@ func step(real: float) -> void:
 	clock += real
 	if TRIAL: _trial(real)
 	else: _frame(real)
+	Land.tick(real, cam.global_position.x, cam.global_position.z)
 	things.tick(cam.global_position)
 
 func _frame(real: float) -> void:
 	var still: bool = UI.is_open() in ["menu", "title"]
-	var dt := 0.0 if still else real * 0.03 if Fight.pause and Fight.pause > 0.0 else real   # a blow that lands holds the breath an instant
+	var dt := 0.0 if still else Fight.flow(real)   # a blow that lands holds the breath an instant
 	if busy(): hands.drop()
 	_hour(real)
 	Fight.tick(dt, real)
@@ -385,7 +388,7 @@ func _frame(real: float) -> void:
 	hero.tick(dt)
 	Fight.after(dt, real)
 	if not free_eye:
-		view.tick(real, hero, null)
+		view.tick(real, hero, Fight.near)
 		RenderingServer.global_shader_parameter_set("uHero", hero.p)
 	if hands.build and not Builder.board_open(): Builder.aim(real)
 	Paint.tick(real)
@@ -394,7 +397,8 @@ func _frame(real: float) -> void:
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)
-	Beasts.tick(dt, hero)
+	Beasts.tick(dt)
+	Arena.tick(dt)
 	Gather.tick(dt)
 	bits.tick(real, hero.p)
 	Brush.tick(dt, hero.p)
@@ -424,29 +428,17 @@ func _hour(real: float) -> void:
 func _trial(real: float) -> void:
 	sky.tick(real)
 	Sea.time = sky.time
-	var dt := real
-	if hero.pause > 0.0:
-		hero.pause -= real
-		dt *= 0.03
+	var dt := Fight.flow(real)
+	Fight.tick(dt, real)
 	hero.tick(dt)
-	for f in foes: f.tick(dt)
+	Fight.after(dt, real)
+	Beasts.tick(dt)
+	Arena.tick(dt)
 	trees.tick(dt)
 	bits.tick(dt, hero.p)
 	Brush.tick(dt, hero.p)
-	var m: MeshInstance3D = hero.held.get("R")
-	var o: Variant = null
-	var far := 0.0
-	if m:
-		far = m.mesh.get_aabb().end.y
-		var T: float = hero.one.dur * hero.one.hit if hero.one.has("blow") else 0.0
-		if hero.one.has("blow") and hero.one.name != "chop" and hero.one.t > T - 0.085 and hero.one.t < T + 0.10: o = hero.one
-	hero.fig.sk.force_update_transform()
-	edge.tick(dt, real, o, hero.fig.grip.R, far * 0.42, far * 1.02)
-	var foe: Foe = null
-	for f in foes:
-		if f.awake() and f.d < 12.0: foe = f
 	if not free_eye:
-		view.tick(real, hero, foe)
+		view.tick(real, hero, Fight.near)
 		RenderingServer.global_shader_parameter_set("uHero", hero.p)
 	snd.tick(Land.coast(hero.p.x, hero.p.z), 0.5 + 0.5 * sin(sky.time * 1.366), sky.now.night)
 	light_up()

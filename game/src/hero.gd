@@ -107,9 +107,6 @@ var _fresh := 0.0
 var _hot := false
 var _both := false
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
-var _walls := []
-var _walls_at := Vector3(1e9, 0, 0)
-var _walls_n := -1
 
 func start(_things: Things, at_: Vector3) -> void:
 	fig = Fig.person({"file": "hero"})
@@ -150,7 +147,6 @@ func place(to: Vector3, way: float) -> void:
 	dash = {}
 	step = null
 	shove = null
-	_walls_n = -1
 	body.foot_l.away = true
 	body.foot_r.away = true
 
@@ -343,23 +339,13 @@ func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
 	yaw = wrapf(yaw + d, -PI, PI)
 	if dt > 0.0: turned = toward(turned, d / dt, 8.0, dt)
 
-## The walls near him, looked up anew when he has gone a little way or something was built.
-func _near_walls() -> Array:
-	if _walls_n == Things.walls.size() and absf(p.x - _walls_at.x) + absf(p.z - _walls_at.z) < 2.0: return _walls
-	_walls_n = Things.walls.size()
-	_walls_at = p
-	_walls = []
-	for q in Things.walls:
-		if absf(p.x - q[0]) + absf(p.z - q[1]) < (absf(q[2] - q[0]) + absf(q[3] - q[1])) * 1.5 + 5.0: _walls.append(q)
-	return _walls
-
 ## Where he goes, in steps no longer than a hand, sliding along what he meets.
 func _go(dt: float, dry: bool) -> void:
 	var r0: float = MOVE.r
 	var far := Vector2(v.x, v.z).length() * dt
 	if far < 1e-6: far = 0.0
 	var n := maxi(1, ceili(far / 0.12))
-	var walls := _near_walls()
+	var walls := Things.walls_near(p.x, p.z)
 	for i in n:
 		var nx := p.x + v.x * dt / n
 		var nz := p.z + v.z * dt / n
@@ -691,6 +677,7 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	_pose(dt, o, acts, tracked, hopping, rest, F, I)
 	body.tick(dt)
 	fig.write()
+	fig.pale(real)
 	if not wear.get("hood"): hang.swing_hair(dt)
 	if wear.get("cloak"): hang.swing_cape(dt, swim, _under if down or F and fixed.get("lie") else Callable())
 	_face(dt)

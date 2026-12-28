@@ -44,69 +44,11 @@ func start() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fresh()
 
-## The lakes and the rivers: still water with the sky in it, clear at the edge. UV: which way it runs, UV2.x: how deep it is.
+## The lakes and the rivers are laid by land.gd; their water is this sea's sister (shaders/fresh.gdshader) and is told of the clouds and the glitter as this is.
 func _fresh() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/fresh.gdshader")
-	mat.render_priority = -49
-	Clouds.mats.append(mat)
-	for q: Dictionary in Waves._water:
-		var p := PackedVector3Array()
-		var u := PackedVector2Array()
-		var u2 := PackedVector2Array()
-		var ix := PackedInt32Array()
-		var deep := func(x: float, z: float, y: float) -> Vector2: return Vector2(maxf(0.0, y - Land.height(x, z)), 0.0)
-		if q.k == "lake":
-			p.append(Vector3(q.x, q.y, q.z))
-			u.append(Vector2.ZERO)
-			u2.append(deep.call(q.x, q.z, q.y))
-			for r in range(1, 13):
-				for a in 64:
-					var an := a / 64.0 * TAU
-					var d: float = q.r * 1.16 * r / 12.0
-					var at := Vector3(q.x + cos(an) * d, q.y, q.z + sin(an) * d)
-					p.append(at)
-					u.append(Vector2.ZERO)
-					u2.append(deep.call(at.x, at.z, q.y))
-					var n := 1 + (r - 1) * 64
-					var b := (a + 1) % 64
-					if r == 1: ix.append_array([0, 1 + b, 1 + a])
-					else: ix.append_array([n - 64 + a, n - 64 + b, n + a, n - 64 + b, n + b, n + a])
-		else:
-			var pts := []
-			for i in q.pts.size() - 1:
-				for k in 4: pts.append(Vector3(q.pts[i][0], q.pts[i][1], q.pts[i][2]).lerp(Vector3(q.pts[i + 1][0], q.pts[i + 1][1], q.pts[i + 1][2]), k / 4.0))
-			pts.append(Vector3(q.pts[-1][0], q.pts[-1][1], q.pts[-1][2]))
-			for i in pts.size():
-				var a: Vector3 = pts[maxi(0, i - 2)]
-				var b: Vector3 = pts[mini(pts.size() - 1, i + 2)]
-				var d := Vector2(b.x - a.x, b.y - a.y)
-				var l := maxf(1e-3, d.length())
-				d /= l
-				var sp := 0.5 + clampf((a.z - b.z) / l * 14.0, 0.0, 1.2)
-				for c in 7:
-					var o: float = (c / 6.0 - 0.5) * 2.0 * q.w * 1.55
-					var at := Vector3(pts[i].x - d.y * o, pts[i].z, pts[i].y + d.x * o)
-					p.append(at)
-					u.append(d * sp)
-					u2.append(deep.call(at.x, at.z, at.y))
-					if i and c < 6:
-						var v := i * 7 + c
-						ix.append_array([v - 7, v - 6, v, v - 6, v + 1, v])
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = p
-		arr[Mesh.ARRAY_TEX_UV] = u
-		arr[Mesh.ARRAY_TEX_UV2] = u2
-		arr[Mesh.ARRAY_INDEX] = ix
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 500.0
-		add_child(mi)
+	for c in Main.it.get_children():
+		var m := (c as MeshInstance3D).material_override as ShaderMaterial if c is MeshInstance3D else null
+		if m and m.shader.resource_path.ends_with("fresh.gdshader") and not m in Clouds.mats: Clouds.mats.append(m)
 
 ## Which boat lies where: no water inside her, a wet line and a little white along her sides, a wake behind. at: where she lies and how she is turned (she looks along her own +z);
 ## speed in metres a second; half: half her length and half her breadth at the waterline.
