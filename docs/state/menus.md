@@ -1,0 +1,38 @@
+# Everything on the glass, as it stands in 3D
+
+`game/src/ui.gd` (`UI`), `game/src/hud.gd` (`Hud`) and `game/src/ui/`. The look and the layout follow the 2D game's boards, which Robin likes (2026-12-28). **What is here is mine** unless marked.
+
+## How it is built
+
+- **Units:** the picture is 900 units high whatever the window; everything is laid out in them and scaled, so letters are cut at the screen's own size. "Size" in the settings goes from 0.7 to 1.3.
+- **Pictures:** `node tools/ui/art.js` draws the oak, vellum, iron, signs, book and rune stones into `game/ui/art/` at twice their size (`pieces.json`: how wide, how far the corners reach).
+  `python tools/ui/lit.py` makes `game/ui/icon_lit/`, the item pictures as they lie on dark oak: lifted, thin things stouter, a fine pale edge. On vellum the ones in `game/ui/icon/` are used. After either: import once.
+- **`UiLook`** draws them and holds the one Theme (`Button`, `Chip`, `Row`, `RowInk`, `Vellum`, `Well`, `Ink`, `Head`, `Small`).
+- **`UiPanel`** is what every board extends: `build`, `enter(id)`, `leave`, `refresh` (something he carries changed), `step(dt)`. Buttons are real Controls with their words as `text`, so a test can press them.
+- **No part has a `_process`:** `Main.step` calls `UI.tick(real)`. A draw happens only when something changed (`UI.dirty()`), save for what moves in the world and the small map.
+
+## Who calls what
+
+- To say something: `UI.toast(item, n)`, `note(words)`, `lack(cost)`, `quest(title, done)`, `keys(rows, s)`, `speech(who, line, more)`, `flash("hurt"|"white")`, `fade(callable, seconds, word)` (its callable is always called).
+- Boards: `UI.open("bag"|"map"|"book"|"menu"|"title"|"end", id)`, `UI.shut()`, `UI.is_open()`, `UI.shop(title, sub, rows)`. The same key shuts what it opened. The world stands still for the menu and the start screen only.
+- The board of pieces belongs to `Builder` (`open_board`, `close_board`, `choose`); `UI` shows it while `Builder.is_open`.
+- `UI.aimed(d)` is a movement of the mouse with his speed and turning set in; `UI.leave_for(deed)` darkens the picture and does a deed that ends this world (another save), after the frame.
+
+## The parts
+
+- **HUD:** health and strength, food at work under them, the bar of six, arrows, what E does at the thing itself with its price (`c`) or a small line (`sub`), marks over heads, a hurt beast's health,
+  the bow's aim, the fish on the line (`Fish.gauge()`: the line sags while there is give in it, straight and red when it is about to part). No gathering prompt while a foe is after him within 6 m. Red at the edges only under a quarter of his health.
+- **Bag and making** (Tab): drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar. Recipes by where they are made, what stands at hand first; Make held makes many.
+  **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
+- **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
+  text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
+- **Small map** (`mini.gd`): the same paint. Turning or north up, the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
+- **Book** (L, `book.gd`): quests with a line and hints a press at a time, done ones folded under their seals; people, places, beasts; **runes** once he has one, the sleeping ones faint.
+- **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys.
+- **Board of pieces** (`build.gd`, `pieces.gd`): all he can build at once, in groups; the pictures are the pieces' own shapes, set up before an eye of their own once and inked.
+
+## Trying it
+
+- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag chest shop menu title map mini book build keen apart reel fog time`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
+- A run by script never reads or writes his saves or settings (`quiet`): `UI.save_settings`, `Snd.save_settings`, `Play.keep`, the belt.
+- **Not tested:** the pointer being caught and let go with a real mouse and Alt+Tab (a test must not take Robin's mouse), full screen, a controller (there is none). The sounds were chosen by name, not heard.
