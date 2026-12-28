@@ -103,5 +103,5 @@ func _paint(c: Control) -> void:
 	var y := o.y + TOP + _rows.size() * ROW
 	var words := _said if _said else _sub
 	if words:
-		UiLook.box_on(c.get_canvas_item(), Rect2(o.x + 24.0, y + 1.0, W - 48.0, 56.0), "vellum", "card", false)
+		UiLook.box_on(c.get_canvas_item(), Rect2(o.x + 24.0, y + 1.0, W - 48.0, 56.0), "vellum", "plate", false)
 		UiLook.write(c, words, Vector2(o.x + W / 2.0, y + 36.0), 21, UiLook.INK, UiLook.italic, 0.5)
