@@ -1,0 +1,547 @@
+class_name CaveSmall
+extends RefCounted
+## The small life of the cave (Robin, 2026-12-28: "Maybe some critters too"): rats that run off along the wall, beetles that flee the light, moths about his torch, spiders in their webs, a frog near the
+## mouth, pale fish in the pool, and bats asleep in the way down that burst out over him, once each time he comes in. True to life and small; nothing of it does harm or can be taken (mine), and there are
+## never many at once. The shapes are tools/sculpt/cave_life.py's, their places tools/world/cave_lay.js's. Made by src/cave.gd.
+
+const LIGHT := 9.0                        ## how far his torch lets one see something that small
+const RATS := 2                           ## at the most at one time
+const BEETLES := 9
+const MOTHS := 3
+const LOOK := {
+	"rat": ["", ["HIP .030", "STEP .020", "PACE 30.", "TAIL .022", "WAVE 9.", "INK .45"]], "beetle": ["", ["HIP .009", "STEP .005", "PACE 34.", "INK .3", "SHINE .5"]], "moth": ["", ["WING 11.", "INK .0", "OWN .9"]],
+	"spider": ["", ["SHIVER", "INK .3", "SHINE .25"]], "fish": ["", ["TAIL .030", "WAVE 9.", "INK .0"]], "frog": ["", ["INK .5", "SHINE .35"]], "roost": ["", ["SHIVER", "INK .5"]]}
+
+class Rat:
+	var on := false
+	var p := Vector3.ZERO
+	var side := 1.0                       ## which way along the wall
+	var yaw := 0.0
+	var wait := 0.0                       ## it sits, and looks up
+	var dash := 0.0                       ## and until its next halt
+	var far := 0.0                        ## how far it has run
+	var size := 1.0
+
+class Beetle:
+	var p := Vector3.ZERO
+	var yaw := 0.0
+	var life := -1.0
+	var wait := 0.0
+
+class Fish:
+	var a := 0.0
+	var r := 0.8
+	var p := Vector3.ZERO
+	var yaw := 0.0
+	var dart := 0.0
+
+class Frog:
+	var home := Vector3.ZERO
+	var water := Vector3.ZERO
+	var t := -1.0                         ## its leap; 2 and over: it is under the water
+
+var mats: Array[ShaderMaterial] = []
+var plain := {}
+var life: CaveLife
+var _room: Node3D
+var _mm := {}
+var _rats: Array[Rat] = []
+var _rat_next := 14.0
+var _beetles: Array[Beetle] = []
+var _spots := []                          ## where beetles are: [place, seen]
+var _moths := -4.0                        ## how long they have been about the flame; under nought: until they come
+var _moth_at: Array[Vector3] = []
+var _webs := []                           ## [corner, out from the wall, how large, how far up its spider has drawn]
+var _fish: Array[Fish] = []
+var _frogs: Array[Frog] = []
+var _asleep := []
+var _burst := -1.0
+var _gone := false
+var _fly: MultiMesh
+var _way: Array[Vector3] = []             ## out through the first hall and up its hole
+var _ring_t := 0.0
+var _rings: Array[Vector4] = []
+var _next := 0
+var _rnd := RandomNumberGenerator.new()
+
+func make(room: Node3D, what: Dictionary, res: Resource, by: CaveLife) -> void:
+	plain = what
+	life = by
+	_room = room
+	_rnd.seed = 57
+	for i in 6: _rings.append(Vector4(0, 0, -9, 0))
+	_many("rat", RATS)
+	_many("beetle", BEETLES)
+	_many("moth", MOTHS)
+	for i in RATS: _rats.append(Rat.new())
+	for i in BEETLES: _beetles.append(Beetle.new())
+	for i in MOTHS: _moth_at.append(Vector3.ZERO)
+	var lay: Dictionary = res.get_meta("lay")
+	for n: String in ["cave_bones_1", "cave_bones_2", "cave_heap_1", "cave_shelf_1", "cave_drift_1", "cave_drift_2"]:
+		var A: PackedFloat32Array = lay.get(n, PackedFloat32Array())
+		for i in range(0, A.size(), 16): _spots.append([Vector3(A[i + 3], A[i + 7], A[i + 11]), false])
+	for q: Vector2 in [Vector2(44.5, 95.2), Vector2(47.5, 98.8), Vector2(plain.asleep[0][0], plain.asleep[0][2])]: _spots.append([Vector3(q.x, _floor(q.x, q.y), q.y), false])
+	_spin(room)
+	_swim()
+	_sit()
+	_sleep(room)
+
+## So many of one kind, all put away to begin with.
+func _many(n: String, count: int, shape := "") -> MultiMesh:
+	var M := MultiMesh.new()
+	M.transform_format = MultiMesh.TRANSFORM_3D
+	M.use_custom_data = true
+	M.mesh = Data.mesh("cave_" + (shape if shape else n), 0)
+	M.instance_count = count
+	M.custom_aabb = AABB(Vector3(-60, -50, -20), Vector3(150, 80, 170))
+	for i in count:
+		M.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -30, 0)))
+		M.set_instance_custom_data(i, Color(0, _rnd.randf(), 0, 0))
+	var m := Data.shader("cave_crawl", LOOK[n][0], LOOK[n][1])
+	mats.append(m)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = M
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if n != "fish": mi.layers = Cave.ELSEWHERE
+	_room.add_child(mi)
+	_mm[shape if shape else n] = M
+	return M
+
+func _put(n: String, i: int, at: Vector3, turn: Basis, size: float, go := 0.0) -> void:
+	var M: MultiMesh = _mm[n]
+	M.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * maxf(size, 0.0001)), at))
+	var c := M.get_instance_custom_data(i)
+	c.r = go
+	M.set_instance_custom_data(i, c)
+
+func _away(n: String, i: int) -> void: _put(n, i, Vector3(0, -30, 0), Basis.IDENTITY, 0.0)
+
+static func _floor(x: float, z: float) -> float: return Cave._read(Cave._high, Cave.AT.x + x, Cave.AT.z + z)
+static func _in(x: float, z: float) -> float: return Cave._read(Cave._wide, Cave.AT.x + x, Cave.AT.z + z)
+
+## Which way it is farther from the wall, there.
+static func _inward(x: float, z: float) -> Vector2:
+	var d := Vector2(_in(x + 0.3, z) - _in(x - 0.3, z), _in(x, z + 0.3) - _in(x, z - 0.3))
+	return d.normalized() if d.length() > 0.02 else Vector2.ZERO
+
+## Standing on the floor as it leans, looking that way.
+static func _on_floor(x: float, z: float, yaw: float) -> Basis:
+	const E := 0.12
+	var up := Vector3(_floor(x - E, z) - _floor(x + E, z), 2.0 * E, _floor(x, z - E) - _floor(x, z + E)).normalized()
+	var side := up.cross(Vector3(sin(yaw), 0, cos(yaw))).normalized()
+	return Basis(side, up, side.cross(up))
+
+# ---------------------------------------------------------------- rats
+
+## One lets itself be seen now and then, some metres ahead of him at the foot of the wall: it sits, looks up, and is off along the wall away from him, halting once or twice, until the dark has it.
+func _run(dt: float, at: Vector3, ahead: Vector2) -> void:
+	_rat_next -= dt
+	if _rat_next < 0.0:
+		_rat_next = 3.0
+		for r in _rats:
+			if not r.on and _place(r, at, ahead):
+				_rat_next = 22.0 + _rnd.randf() * 34.0
+				break
+	for i in _rats.size():
+		var r := _rats[i]
+		if not r.on: continue
+		var d := Vector2(r.p.x - at.x, r.p.z - at.z)
+		var go := 0.0
+		if r.wait > 0.0:
+			r.wait -= dt * (4.0 if d.length() < 2.8 else 1.0)
+			if r.wait <= 0.0: r.dash = 0.6 + _rnd.randf() * 1.2
+		else:
+			var n := _inward(r.p.x, r.p.z)
+			var along := Vector2(-n.y, n.x) * r.side
+			var to := (along + n * clampf((0.24 - _in(r.p.x, r.p.z)) * 5.0, -1.2, 1.2)).normalized()
+			if to == Vector2.ZERO: to = Vector2(sin(r.yaw), cos(r.yaw))
+			r.yaw = rotate_toward(r.yaw, atan2(to.x, to.y), dt * 14.0)
+			var speed := 2.7 * (0.85 + 0.3 * r.size)
+			r.p.x += sin(r.yaw) * speed * dt
+			r.p.z += cos(r.yaw) * speed * dt
+			r.far += speed * dt
+			go = 1.0
+			r.dash -= dt
+			if r.dash <= 0.0 and d.length() > 4.0 and r.far < 9.0:
+				r.wait = 0.25 + _rnd.randf() * 0.7
+				if _rnd.randf() < 0.3: Snd.at("rat", Cave.AT + r.p, 0.35, 1.0 + _rnd.randf() * 0.2)
+			elif r.dash <= 0.0: r.dash = 0.5
+			# at an end of the floor, or where the light does not reach it, it has found its hole
+			if _in(r.p.x, r.p.z) < -0.25 or r.far > 7.0 and d.length() > LIGHT or r.far > 22.0: r.on = false
+		r.p.y = _floor(r.p.x, r.p.z)
+		if r.on: _put("rat", i, r.p, _on_floor(r.p.x, r.p.z, r.yaw), r.size, go)
+		else: _away("rat", i)
+
+func _place(r: Rat, at: Vector3, ahead: Vector2) -> bool:
+	if at.y < -20.0 or at.x < -28.0: return false     # not down in the abyss, nor where the oak grows: there it is still
+	for k in 12:
+		var a := ahead.rotated((_rnd.randf() - 0.5) * 2.0) * (4.5 + _rnd.randf() * 3.0)
+		var x := at.x + a.x
+		var z := at.z + a.y
+		for s in 14:                      # down to the foot of the nearest wall
+			var w := _in(x, z)
+			if w < 0.35: break
+			var n := _inward(x, z)
+			x -= n.x * 0.35
+			z -= n.y * 0.35
+		var w0 := _in(x, z)
+		var y := _floor(x, z)
+		if w0 < 0.05 or w0 > 0.4 or absf(y - at.y) > 1.6: continue
+		var d := Vector2(x - at.x, z - at.z)
+		if d.length() < 3.2 or d.length() > 7.5 or d.normalized().dot(ahead) < 0.45: continue
+		var n0 := _inward(x, z)
+		if n0 == Vector2.ZERO: continue
+		var seen := true
+		for t: float in [0.25, 0.5, 0.75]:
+			if _in(lerpf(at.x, x, t), lerpf(at.z, z, t)) < 0.0: seen = false
+		if not seen: continue
+		r.on = true
+		r.p = Vector3(x, y, z)
+		r.side = 1.0 if Vector2(-n0.y, n0.x).dot(d) > 0.0 else -1.0
+		r.yaw = atan2(-n0.x, -n0.y) + (_rnd.randf() - 0.5)
+		r.wait = 0.7 + _rnd.randf() * 1.2
+		r.far = 0.0
+		r.size = 0.95 + _rnd.randf() * 0.35
+		return true
+	return false
+
+# ---------------------------------------------------------------- beetles
+
+## Where bones lie and under the bats they are about: when his light comes they run for the dark, each its own way, and are gone under a stone.
+func _creep(dt: float, at: Vector3, torch: Vector4) -> void:
+	if not _beetles.any(func(b): return b.life > 0.0):
+		for s: Array in _spots:
+			if s[1] or absf(s[0].y - at.y) > 2.0 or Vector2(s[0].x - at.x, s[0].z - at.z).length() > 4.6: continue
+			s[1] = true
+			for i in BEETLES:
+				var b := _beetles[i]
+				var a := _rnd.randf() * TAU
+				var r := 0.25 + 0.75 * _rnd.randf()
+				b.p = s[0] + Vector3(cos(a) * r, 0, sin(a) * r)
+				if _in(b.p.x, b.p.z) < 0.1 or i >= 4 + _rnd.randi() % (BEETLES - 3): continue
+				b.yaw = _rnd.randf() * TAU
+				b.life = 2.5 + _rnd.randf() * 3.5
+				b.wait = _rnd.randf() * 1.6
+			break
+	for i in BEETLES:
+		var b := _beetles[i]
+		if b.life <= 0.0: continue
+		b.wait -= dt
+		var go := 0.0
+		if b.wait < 0.0:
+			b.life -= dt
+			var from := Vector2(b.p.x - at.x, b.p.z - at.z)
+			b.yaw = rotate_toward(b.yaw, atan2(from.x, from.y) + sin(b.life * 3.0 + i) * 0.9, dt * 5.0)
+			var speed := 0.42 if torch.w > 0.5 else 0.12
+			b.p.x += sin(b.yaw) * speed * dt
+			b.p.z += cos(b.yaw) * speed * dt
+			go = 1.0
+		b.p.y = _floor(b.p.x, b.p.z) + 0.004
+		if b.life <= 0.0 or _in(b.p.x, b.p.z) < 0.0:
+			b.life = -1.0
+			_away("beetle", i)
+		else: _put("beetle", i, b.p, _on_floor(b.p.x, b.p.z, b.yaw), 1.35 * minf(1.0, b.life * 5.0), go)
+
+# ---------------------------------------------------------------- moths
+
+## Two or three of them come to the flame, in the parts where the day comes in too, and leave it again after a while.
+func _flutter(dt: float, at: Vector3, torch: Vector4) -> void:
+	var by_day: bool = plain.holes.any(func(h): return Vector2(h.x - at.x, h.z - at.z).length() < 16.0) or at.z < 16.0
+	if _moths < 0.0:
+		if torch.w > 0.5 and by_day: _moths += dt
+		if _moths >= 0.0:
+			for i in MOTHS: _moth_at[i] = _flame(torch) + Vector3(cos(i * 2.1) * 3.0, 1.2, sin(i * 2.1) * 3.0)
+		return
+	_moths += dt
+	var leave := _moths > 19.0 or torch.w < 0.5
+	var any := false
+	for i in MOTHS:
+		var t := _moths * (1.0 + i * 0.13) + i * 7.0
+		var r := 0.24 + 0.16 * sin(t * 0.9 + i) + (0.0 if not leave else 8.0)
+		var to := _flame(torch) + Vector3(cos(t * 3.1 + i * 2.0) * r, 0.10 + 0.17 * sin(t * 4.3 + i) + (0.0 if not leave else 3.0), sin(t * 2.6 + i * 1.3) * r)
+		var was := _moth_at[i]
+		_moth_at[i] = was.lerp(to, 1.0 - exp(-dt * (5.0 if not leave else 0.7)))
+		var d := _moth_at[i] - was
+		var far := _moth_at[i].distance_to(_flame(torch))
+		if leave and far > 3.4:
+			_away("moth", i)
+			continue
+		any = true
+		_put("moth", i, _moth_at[i], Basis.from_euler(Vector3(-0.5, atan2(d.x, d.z), 0.5 * sin(t * 5.0))), 1.15 * clampf((3.4 - far) * 0.8, 0.0, 1.0), 1.0)
+	if not any: _moths = -(35.0 + _rnd.randf() * 40.0)
+
+static func _flame(torch: Vector4) -> Vector3: return Vector3(torch.x, torch.y + 0.10, torch.z) - Cave.AT
+
+# ---------------------------------------------------------------- webs, and who sits in them
+
+func _spin(room: Node3D) -> void:
+	var L: Array = plain.webs
+	var q := ArrayMesh.new()
+	const N := 6
+	var V := PackedVector3Array()
+	var U := PackedVector2Array()
+	var I := PackedInt32Array()
+	for j in N + 1:
+		for i in N + 1:
+			V.append(Vector3(float(i) / N, -float(j) / N, 0))
+			U.append(Vector2(float(i) / N, float(j) / N))
+	for j in N:
+		for i in N:
+			var a := j * (N + 1) + i
+			I.append_array([a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1])
+	var A := []
+	A.resize(Mesh.ARRAY_MAX)
+	A[Mesh.ARRAY_VERTEX] = V
+	A[Mesh.ARRAY_TEX_UV] = U
+	A[Mesh.ARRAY_INDEX] = I
+	q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	var M := MultiMesh.new()
+	M.transform_format = MultiMesh.TRANSFORM_3D
+	M.use_custom_data = true
+	M.mesh = q
+	M.instance_count = L.size()
+	for i in L.size():
+		var w: Array = L[i]
+		var out := Vector3(w[3], 0, w[4])
+		var s: float = w[5]
+		M.set_instance_transform(i, Transform3D(Basis(out * s, Vector3.UP * s, out.cross(Vector3.UP) * s), Vector3(w[0], w[1], w[2])))
+		M.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), 0, 0, 0))
+		_webs.append([Vector3(w[0], w[1], w[2]), out, s, 0.0])
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/cave_web.gdshader")
+	mat.render_priority = 2
+	mats.append(mat)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = M
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = Cave.ELSEWHERE
+	room.add_child(mi)
+	_many("spider", L.size())
+	for i in L.size(): _hang(i)
+
+## It sits head down in the middle; when he comes close it draws up into the corner, and comes back when he has gone.
+func _hang(i: int) -> void:
+	var w: Array = _webs[i]
+	if i % 3 == 2: return                 # some are left
+	var own := fposmod(i * 0.618, 1.0)
+	var at: Vector3 = w[0] + (w[1] * (0.30 + 0.10 * own) + Vector3.DOWN * 0.34) * w[2] * (1.0 - 0.80 * smoothstep(0.0, 1.0, w[3]))
+	var n: Vector3 = w[1].cross(Vector3.UP)
+	var ahead := Vector3.DOWN if w[3] <= 0.0 else (-w[1] + Vector3.UP).normalized()
+	_put("spider", i, at + n * 0.02, Basis(n.cross(ahead).normalized(), n, ahead), 0.75 + 0.55 * own)
+
+func _webbed(dt: float, at: Vector3) -> void:
+	for i in _webs.size():
+		var w: Array = _webs[i]
+		var near := Vector2(w[0].x - at.x, w[0].z - at.z).length() < 1.9
+		var was: float = w[3]
+		w[3] = move_toward(was, 1.0 if near else 0.0, dt * (3.2 if near else 0.25))
+		if w[3] != was: _hang(i)
+
+# ---------------------------------------------------------------- the pool's fish
+
+func _swim() -> void:
+	_many("fish", 3)
+	for i in 3:
+		var f := Fish.new()
+		f.a = i * 2.2
+		f.r = 0.62 + 0.10 * i
+		_fish.append(f)
+
+## They go slowly round under the shore. A step near by and they are off to where it is deep, and a ring shows where.
+func _school(dt: float, at: Vector3) -> void:
+	var p: Dictionary = plain.pool
+	if Vector2(p.x - at.x, p.z - at.z).length() > 22.0: return
+	for i in _fish.size():
+		var f := _fish[i]
+		var near := Vector2(f.p.x - at.x, f.p.z - at.z).length()
+		if near < 2.6 and f.dart <= 0.0:
+			f.dart = 3.5
+			life._ripple(Cave.AT.x + f.p.x, Cave.AT.z + f.p.z, 1.1)
+			Snd.at("splash", Cave.AT + Vector3(f.p.x, p.y, f.p.z), 0.10, 1.7)
+		f.dart -= dt
+		f.a += dt * (0.055 if f.dart <= 0.0 else 0.65 * clampf(f.dart - 2.4, 0.08, 1.0)) * (1.0 if i % 2 else -1.0)
+		var r := f.r * (1.0 if f.dart <= 0.0 else 0.55)
+		var to := Vector3(p.x + cos(f.a) * p.rx * r, p.y - (0.16 if f.dart <= 0.0 else 0.55), p.z + sin(f.a) * p.rz * r)
+		if f.p == Vector3.ZERO: f.p = to
+		var was := f.p
+		f.p = f.p.lerp(to, 1.0 - exp(-dt * (0.8 if f.dart <= 0.0 else 2.4)))
+		f.p.y = maxf(f.p.y, _floor(f.p.x, f.p.z) + 0.05)
+		var d := f.p - was
+		if d.length() > 0.0002: f.yaw = rotate_toward(f.yaw, atan2(d.x, d.z), dt * 6.0)
+		_put("fish", i, f.p, Basis.from_euler(Vector3(0, f.yaw, 0)), 0.95 + 0.2 * i, 0.15 if f.dart < 2.0 else 1.0)
+
+# ---------------------------------------------------------------- the frog by the puddle
+
+func _sit() -> void:
+	for k: int in [0, 13]:
+		if k >= plain.puddles.size(): continue
+		var q: Array = plain.puddles[k]
+		var f := Frog.new()
+		f.water = Vector3(q[0], q[1], q[2])
+		# on the shore: the first dry place from the middle outward, on the side where the wall is
+		var a := atan2(-_inward(q[0], q[2]).y, -_inward(q[0], q[2]).x)
+		for t in 30:
+			var x: float = q[0] + cos(a) * t * 0.08
+			var z: float = q[2] + sin(a) * t * 0.08
+			f.home = Vector3(x, _floor(x, z), z)
+			if f.home.y > q[1] + 0.02: break
+		_frogs.append(f)
+	_many("frog", _frogs.size())
+	_many("frog", _frogs.size(), "frog_leap")
+
+func _croak(dt: float, at: Vector3) -> void:
+	for i in _frogs.size():
+		var f := _frogs[i]
+		var yaw := atan2(f.water.x - f.home.x, f.water.z - f.home.z)
+		if f.t < 0.0:
+			_put("frog", i, f.home, _on_floor(f.home.x, f.home.z, yaw + 0.5), 1.15)
+			if Vector2(f.home.x - at.x, f.home.z - at.z).length() < 2.3: f.t = 0.0
+			continue
+		if f.t > 1.0: continue
+		f.t += dt / 0.42
+		_away("frog", i)
+		if f.t >= 1.0:
+			_away("frog_leap", i)
+			ring(Cave.AT.x + f.water.x, Cave.AT.z + f.water.z, 1.6)
+			Snd.at("splash", Cave.AT + f.water, 0.22, 1.5)
+			Bits.burst("drop", Cave.AT + f.water + Vector3.UP * 0.03, 6, 0.0, 0.5)
+			continue
+		var p := f.home.lerp(f.water, f.t) + Vector3.UP * 0.34 * 4.0 * f.t * (1.0 - f.t)
+		_put("frog_leap", i, p, Basis.from_euler(Vector3(lerpf(-0.6, 0.7, f.t), yaw, 0)), 1.15)
+
+# ---------------------------------------------------------------- the bats asleep in the way down
+
+func _sleep(room: Node3D) -> void:
+	_asleep = plain.asleep
+	_many("roost", _asleep.size())
+	_fly = MultiMesh.new()
+	_fly.transform_format = MultiMesh.TRANSFORM_3D
+	_fly.mesh = life.bats.mesh
+	_fly.instance_count = _asleep.size()
+	_fly.visible_instance_count = 0
+	_fly.custom_aabb = AABB(Vector3(-20, -14, 40), Vector3(60, 34, 34))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = _fly
+	mi.material_override = life._bat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = Cave.ELSEWHERE
+	room.add_child(mi)
+	var h: Dictionary = plain.holes[0]
+	var up: Vector3 = Cave.SUN * ((h.top + 1.0 - h.y) / Cave.SUN.y)
+	_way.assign([Vector3(24.0, -6.6, 60.7), Vector3(20.0, -5.7, 59.2), Vector3(16.0, -4.4, 57.6), Vector3(11.0, -2.0, 56.6), Vector3(8.0, 1.0, 56.4), Vector3(h.x, h.y, h.z) + up])
+	_roost(true)
+
+func _roost(there: bool) -> void:
+	for i in _asleep.size():
+		var q: Array = _asleep[i]
+		if there: _put("roost", i, Vector3(q[0], q[1] - 0.004, q[2]), Basis.from_euler(Vector3(0, i * 2.4, 0)), 0.95 + 0.35 * fposmod(i * 0.618, 1.0))
+		else: _away("roost", i)
+
+## They let go one after another, drop, wheel once round his head and go out the way he came, through the first hall and up into the day.
+func _wake(dt: float, at: Vector3) -> void:
+	if _burst < 0.0:
+		if _gone or _asleep.is_empty() or Vector2(at.x - _asleep[0][0], at.z - _asleep[0][2]).length() > 2.6: return
+		_burst = 0.0
+		_gone = true
+		_fly.visible_instance_count = _asleep.size()
+		var where := Cave.AT + Vector3(_asleep[0][0], _asleep[0][1], _asleep[0][2])
+		Snd.at("bat", where, 1.0)
+		for i in 6: Play.later(i * 0.13, func(): Snd.at("sflap", where, 0.5, 2.1 + randf()))
+	_burst += dt
+	var any := false
+	for i in _asleep.size():
+		var t := _burst - fposmod(i * 0.618, 1.0) * 1.1
+		if t < 0.0:
+			any = true
+			_fly.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -30, 0)))
+			continue
+		_away("roost", i)
+		var p := _flight(i, t, at)
+		if t > 5.2:
+			_fly.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -30, 0)))
+			continue
+		any = true
+		var d := _flight(i, t + 0.05, at) - p
+		_fly.set_instance_transform(i, Transform3D(Basis.looking_at(-d if absf(d.y) < 0.98 * d.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * (0.55 + 0.2 * fposmod(i * 0.37, 1.0))), p))
+	if any: return
+	_burst = -1.0
+	_fly.visible_instance_count = 0
+
+func _flight(i: int, t: float, at: Vector3) -> Vector3:
+	var q: Array = _asleep[i]
+	var from := Vector3(q[0], q[1] - 0.1, q[2])
+	var own := fposmod(i * 0.755, 1.0)
+	# down off the roof and once round over him
+	var a := own * TAU + t * (4.2 if i % 2 else -4.2)
+	var round_ := Vector3(_asleep[0][0], from.y - 0.55 - 0.6 * own, _asleep[0][2]) + Vector3(cos(a), 0.18 * sin(t * 7.0 + i), sin(a)) * (0.75 + 0.55 * own)
+	var p := from.lerp(round_, smoothstep(0.0, 0.45, t))
+	var out := clampf((t - 0.9 - own * 0.9) / 3.2, 0.0, 1.0)
+	if out <= 0.0: return p
+	var s := out * (_way.size() - 1)
+	var k := mini(int(s), _way.size() - 2)
+	var c := _way[k].cubic_interpolate(_way[k + 1], _way[maxi(k - 1, 0)], _way[mini(k + 2, _way.size() - 1)], s - k)
+	var wide := 0.35 + 0.9 * smoothstep(1.5, 3.0, s) * (1.0 - smoothstep(4.0, 5.0, s))
+	c += Vector3(sin(t * 5.1 + i * 2.0) * wide, sin(t * 6.3 + i) * 0.35, cos(t * 4.4 + i * 1.3) * wide)
+	return p.lerp(c, smoothstep(0.0, 0.16, out))
+
+# ---------------------------------------------------------------- puddles
+
+## A ring on the puddles; a place of the world.
+func ring(x: float, z: float, k := 1.0) -> void:
+	_rings[_next] = Vector4(x, z, Sea.time, k)
+	_next = (_next + 1) % 6
+	Cave.it.dress.puddles.set_shader_parameter("rings", _rings)
+
+## The puddle that place of the world lies in: how high its water stands, or NAN.
+func puddle(x: float, z: float) -> float:
+	for q: Array in plain.puddles:
+		if Vector2(x - Cave.AT.x - q[0], z - Cave.AT.z - q[2]).length() > q[3] * 1.35: continue
+		if Cave.height(x, z) < Cave.AT.y + q[1] - 0.01: return Cave.AT.y + q[1]
+	return NAN
+
+func _tread(dt: float, h: Hero) -> void:
+	_ring_t -= dt * h.speed
+	if _ring_t > 0.0 or h.speed < 0.4: return
+	var y := puddle(h.p.x, h.p.z)
+	if is_nan(y) or h.p.y > y + 0.2:
+		_ring_t = 0.25
+		return
+	_ring_t = 0.9
+	ring(h.p.x, h.p.z, 1.3)
+	Snd.say("splash", 0.10, 1.6)
+	Bits.burst("drop", Vector3(h.p.x, y + 0.03, h.p.z), 3, 0.0, 0.45)
+
+# ---------------------------------------------------------------- each frame
+
+func tick(dt: float, h: Hero, torch: Vector4) -> void:
+	for m in mats: m.set_shader_parameter("torch", torch)
+	var at := h.p - Cave.AT
+	var ahead := Vector2(sin(h.yaw), cos(h.yaw))
+	if torch.w > 0.5: _run(dt, at, ahead)
+	_creep(dt, at, torch)
+	_flutter(dt, at, torch)
+	_webbed(dt, at)
+	_school(dt, at)
+	_croak(dt, at)
+	_wake(dt, at)
+	_tread(dt, h)
+
+## He is out again: next time they are where they were.
+func quiet() -> void:
+	_gone = false
+	_burst = -1.0
+	_fly.visible_instance_count = 0
+	_roost(true)
+	_moths = -4.0
+	for i in MOTHS: _away("moth", i)
+	for i in _rats.size():
+		_rats[i].on = false
+		_away("rat", i)
+	_rat_next = 14.0
+	for i in BEETLES:
+		_beetles[i].life = -1.0
+		_away("beetle", i)
+	for s: Array in _spots: s[1] = false
+	for f in _frogs: f.t = -1.0

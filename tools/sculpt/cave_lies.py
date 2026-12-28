@@ -20,7 +20,7 @@ def rough(s, amt=.16, f=9.0, seed=0.0): s.c = np.clip(s.c * (1 + amt * 2 * (nois
 
 # ---------------------------------------------------------------- stone
 
-STONE = ['#5f5e64', '#6c675f', '#76695a', '#57565d', '#6f5a47', '#7d7568']
+STONE = ['#66656a', '#716d67', '#78705f', '#5d5c63', '#73665a', '#827b70']
 
 
 def shard(R, size, c=None, n=11, flat=(.45, .85)):
@@ -82,7 +82,7 @@ def slab(seed, r, far):
 def grit(seed, far, n=70, r=.75):
     R = np.random.RandomState(seed); L = []
     for i in range(n // 3 if far else n):
-        a, d = R.uniform(0, 6.283), r * R.rand() ** .8; q = R.uniform(.014, .05) * (2.0 if R.rand() < .10 else 1)
+        a, d = R.uniform(0, 6.283), r * R.rand() ** .8; q = R.uniform(.010, .036) * (1.9 if R.rand() < .08 else 1)
         L.append(shard(R, q, n=7).move(turned(R, .3), (math.cos(a) * d, math.sin(a) * d, q * .25)))
     for s in L: s.normals()
     return join(L)
@@ -110,32 +110,31 @@ def pale(seed, far, n=22):
     """shoots of seeds that fell in: long, white and thin, all of them leaning to where the light is, a pair of small yellow-green leaves on each"""
     R = np.random.RandomState(seed); L = []; P, D, N, W, Q, C = [], [], [], [], [], []
     for i in range(n // 2 if far else n):
-        a, d = R.uniform(0, 6.283), .30 * R.rand() ** .6; b = V(math.cos(a) * d, math.sin(a) * d, -.02); h = R.uniform(.10, .26); k = R.uniform(.5, 1.0)
-        T = [b, b + V(.02 * k, 0, h * .5), b + V(.09 * k, R.uniform(-.02, .02), h * .88), b + V(.16 * k, R.uniform(-.03, .03), h)]
+        a, d = R.uniform(0, 6.283), .30 * R.rand() ** .6; b = V(math.cos(a) * d, math.sin(a) * d, -.02); h = R.uniform(.05, .14); k = R.uniform(.5, 1.0)
+        T = [b, b + V(.010 * k, 0, h * .5), b + V(.035 * k, R.uniform(-.01, .01), h * .88), b + V(.065 * k, R.uniform(-.015, .015), h)]
         L.append(tube(T, [.0042, .0032, .0022], 4, 4 if far else 7, hx('#d9d3b4') * R.uniform(.86, 1.05)))
-        for sd in (-1, 1): P.append(T[-1]); D.append(V(.6, sd * .8, .15)); N.append(V(.4, 0, 1)); W.append(R.uniform(.018, .030)); Q.append(R.uniform(.035, .060)); C.append(lerp(hx('#c9cf86'), hx('#9db45a'), R.rand()))
+        for sd in (-1, 1): P.append(T[-1]); D.append(V(.35, sd * .9, .10)); N.append(V(.4, 0, 1)); W.append(R.uniform(.026, .040)); Q.append(R.uniform(.040, .070)); C.append(lerp(hx('#c9cf86'), hx('#9db45a'), R.rand()))
     s = cards(np.array(P), np.array(D), np.array(N), np.array(W), np.array(Q), np.array(C), .5); b = Skin(s.p.copy(), s.f[:, ::-1].copy()); b.c, b.w, b.n = s.c * .85, s.w, s.n
     for q in L: q.w[:] = .15
     return join(L + [s, b])
 
 
 def moss(seed, far):
-    """cushions of it, each made of points of light and dark"""
-    R = np.random.RandomState(seed); L = []
-    for i in range(5):
-        a, d = R.uniform(0, 6.283), .34 * R.rand() ** .7; r = R.uniform(.09, .20)
-        s = ball((math.cos(a) * d, math.sin(a) * d, -.01), (r, r * R.uniform(.7, 1), r * R.uniform(.35, .55)), seed + i, (1, 1, 1), 9 if far else 34, 6 if far else 20, .22, .4)
-        t = R.rand(len(s.p)); s.p += s.n * (.020 * (t - .3))[:, None]; big = noise(s.p[:, 0] * 14, s.p[:, 1] * 14, s.p[:, 2] * 14)
-        s.c = lerp(hx('#33481c'), hx('#8aa440'), np.clip(.55 * t + .75 * (big - .25), 0, 1)[:, None]) * (.65 + .45 * np.clip(s.n[:, 2:3], 0, 1)); s.normals(); L.append(s)
-    return join(L)
+    """a low cushion of it, all short shoots standing close: dark between, light at their tips, thinning out at the edge"""
+    R = np.random.RandomState(seed); n = 90 if far else 520; a, d = R.uniform(0, 6.283, n), R.rand(n) ** .62; edge = .30 * (1 + .30 * np.sin(a * 2 + seed) + .18 * np.sin(a * 5 + seed * 2)); r = edge * d
+    lump = .055 * noise(np.cos(a) * r * 9 + seed, np.sin(a) * r * 9) * (1 - d ** 3); P = np.stack([np.cos(a) * r, np.sin(a) * r, lump - .006], 1)
+    D = np.stack([np.cos(a) * d * .9 + R.normal(size=n) * .5, np.sin(a) * d * .9 + R.normal(size=n) * .5, np.ones(n)], 1); N = np.stack([np.cos(a) * .4, np.sin(a) * .4, np.ones(n)], 1); k = (2.1 if far else 1.0)
+    C = lerp(hx('#3c5220'), hx('#8c9c3c'), np.clip(.15 + 12 * lump + .35 * R.rand(n), 0, 1)[:, None]); s = cards(P, D, N, R.uniform(.010, .017, n) * k, R.uniform(.022, .042, n) * (1.2 if far else 1), C, .15, .4)
+    g = Skin.of(np.concatenate([[(0, 0, .030)], np.array([(math.cos(t) * .27 * (1 + .30 * math.sin(t * 2 + seed) + .18 * math.sin(t * 5 + seed * 2)), math.sin(t) * .27 * (1 + .30 * math.sin(t * 2 + seed) + .18 * math.sin(t * 5 + seed * 2)), -.012) for t in np.linspace(0, 6.283, 20, endpoint=False)])]), [(0, i + 1, (i + 1) % 20 + 1) for i in range(20)]); g.paint(hx('#2c3b17')); g.normals()
+    s = join([s, _back(s), g]); s.n = lerp(s.n, UP, .6); s.w[:] = 0; return s
 
 
 def litter(seed, far):
     """leaves of birch and oak, needles and twigs, blown in or washed down, flat and brown"""
-    R = np.random.RandomState(seed); n = 40 if far else 130; a, d = R.uniform(0, 6.283, n), .85 * R.rand(n) ** .65
+    R = np.random.RandomState(seed); n = 50 if far else 190; a, d = R.uniform(0, 6.283, n), .85 * R.rand(n) ** .65
     P = np.stack([np.cos(a) * d, np.sin(a) * d, .012 + .02 * R.rand(n)], 1); D = np.stack([R.normal(size=n), R.normal(size=n), R.uniform(-.15, .35, n)], 1); N = np.stack([R.normal(size=n) * .35, R.normal(size=n) * .35, np.ones(n)], 1)
-    C = np.array([hx(c) for c in ('#7a5430', '#94693a', '#5c4127', '#a5813f', '#6b4a35', '#4e3a28')])[R.randint(6, size=n)] * R.uniform(.75, 1.1, (n, 1))
-    m = n // 2; s = [lobed(P[:m], D[:m], N[:m], R.uniform(.05, .08, m), R.uniform(.08, .13, m), C[:m], 0, .5), cards(P[m:], D[m:], N[m:], R.uniform(.03, .05, n - m), R.uniform(.045, .075, n - m), C[m:], 0, .4)]
+    C = np.array([hx(c) for c in ('#6b4a2c', '#7d5a35', '#523a25', '#8c6d38', '#5e4231', '#463426')])[R.randint(6, size=n)] * R.uniform(.75, 1.1, (n, 1))
+    m = n // 2; s = [lobed(P[:m], D[:m], N[:m], R.uniform(.032, .055, m), R.uniform(.055, .090, m), C[:m], 0, .5), cards(P[m:], D[m:], N[m:], R.uniform(.022, .038, n - m), R.uniform(.035, .060, n - m), C[m:], 0, .4)]
     L = [q for t in s for q in (t, _back(t))]
     for i in range(3 if far else 11):
         a = R.uniform(0, 6.283); p = V(math.cos(a), math.sin(a), 0) * R.uniform(0, .7) + UP * .012; e = R.uniform(0, 6.283); l = R.uniform(.10, .34); q = V(math.cos(e), math.sin(e), .06)

@@ -13,7 +13,7 @@ func _init() -> void:
 	var out := Resource.new()
 	out.set_meta("rock", J.rock.map(_mesh))
 	for k in ["hard", "small", "thin"]: out.set_meta(k, _mesh(J[k]))
-	for k in ["claw", "runes", "print"]:
+	for k in ["claw", "runes", "print", "hand", "drawn", "scratch", "soot"]:
 		var p: Dictionary = J[k].picture
 		var im := Image.create_from_data(int(p.w), int(p.h), false, Image.FORMAT_RGBA8, _part(p.at))
 		im.generate_mipmaps()
@@ -26,8 +26,16 @@ func _init() -> void:
 	out.set_meta("clear", _part(J.clear))
 	out.set_meta("bits", _part(J.bits))
 	out.set_meta("edge", _part(J.edge).to_float32_array())
+	# what tools/world/cave_lay.js has laid: each kind's places as a MultiMesh takes them (a transform and four numbers), what stops him, the puddles, what the floor is made of and how high it lies, with how pale the rock is there
+	var lay := {}
+	for k: String in J.lay: lay[k] = _part(J.lay[k]).to_float32_array()
+	out.set_meta("lay", lay)
+	out.set_meta("solid", _part(J.solid).to_float32_array())
+	out.set_meta("puddle", _mesh(J.puddle))
+	out.set_meta("kinds", Image.create_from_data(int(J.kinds.w), int(J.kinds.h), false, Image.FORMAT_RGBA8, _part(J.kinds.at)))
+	out.set_meta("lies", Image.create_from_data(int(J.lies.w), int(J.lies.h), false, Image.FORMAT_RGF, _part(J.lies.at)))
 	var plain := {}
-	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "mushroom", "oak", "hogni", "bed", "fall", "bridge", "water", "watch"]: plain[k] = J[k]
+	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "mushroom", "oak", "hogni", "bed", "fall", "bridge", "water", "watch", "webs", "asleep", "puddles"]: plain[k] = J[k]
 	plain.light = {"n": J.light.n, "s": J.light.s}
 	plain.sunlit = {"n": J.sunlit.n, "s": J.sunlit.s}
 	out.set_meta("plain", plain)

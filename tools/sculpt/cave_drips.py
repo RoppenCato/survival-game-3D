@@ -72,10 +72,10 @@ def mite(seed, far, form):
     if form == 'candle':        # slim and nearly even, with a cup worn into its top by the drop
         base = .105 * (1 - .28 * u) + .13 * np.exp(-u / .10)
         ring = .22 * (noise(T * 15 + seed, 1.1) - .5)
-    elif form == 'cone':        # broad, in skirts that lie over each other
-        base = .235 * (1 - u) ** .62 + .02
-        w = (T * 5.2 + .7 * noise(np.cos(AA) + seed, np.sin(AA), T * 2)) % 1
-        ring = (.10 + .24 * noise(T * 3 + seed, np.cos(AA), np.sin(AA))) * (.5 - w) * (1 - .4 * u)
+    elif form == 'cone':        # broad, run over from above in long folds, swollen here and there
+        base = .185 * (1 - u) ** .72 + .055 * np.exp(-u / .12) + .022
+        w = noise(T * 3.1 + seed, np.cos(AA) * .5, np.sin(AA) * .5)
+        ring = .34 * (w - .5) + .20 * (np.abs(np.sin(AA * 3.5 + 2.2 * noise(T * 1.3 + seed, 4.4))) - .5) * (1 - .5 * u)
     else:                        # pagoda: plates that the splashing drops built one over the other
         base = .155 * (1 - .42 * u) + .10 * np.exp(-u / .09)
         w = (T * 7 + 2.4 * noise(T * 2.6 + seed, 6.1) + .55 * noise(np.cos(AA) * 1.4 + seed, np.sin(AA) * 1.4, T * 3)) % 1
@@ -98,8 +98,14 @@ def snapped(seed, far):
     """broken off at half its height: pale and clean inside, with the rings of its growth, and what fell lies by it"""
     s = mite(seed, far, 'candle')
     cut = lambda p: .46 + .16 * p[:, 0] / .11 + .05 * (noise(p[:, 0] * 30, p[:, 1] * 30) - .5)
-    low = trim(s, lambda p: p[:, 2] < cut(p))
-    q = low.p[:, 2] > cut(low.p) - (.10 if far else .035)
+    over = s.p[:, 2] > cut(s.p)
+    s0 = Skin(s.p.copy(), s.f[~over[s.f].all(1)].copy())
+    s0.c, s0.w = s.c, s.w
+    for k in range(3): s0.p[over, 2] = cut(s0.p)[over]          # the break itself is even, not the edge of a net
+    low = trim(s0, lambda p: np.ones(len(p), bool))
+    low.w = np.full(len(low.p), .3)
+    low.normals()
+    q = low.p[:, 2] > cut(low.p) - .004
     ring = low.p[q]
     ang = np.argsort(np.arctan2(ring[:, 1] - ring[:, 1].mean(), ring[:, 0] - ring[:, 0].mean()))
     ring = ring[ang]
@@ -202,7 +208,7 @@ def flow(seed, far, wide=1.0, high=2.6, tiers=5):
             if belly[j] < .35 or (pipe[j] < .5 and R.rand() < .7): continue
             l = R.uniform(.07, .30) * (1.2 - .1 * i)
             d = drip(seed + i * 31 + q, True, .02, .8, .8, .15)
-            d.p = d.p * V(l * .95, l * .95, l) + lp[j] + V(0, .03, .05)
+            d.p = d.p * V(l * .62, l * .62, l) + lp[j] + V(0, .075, .055)
             d.normals(); L.append(d)
     return join(L)
 
