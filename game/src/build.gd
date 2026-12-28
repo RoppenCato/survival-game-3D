@@ -97,7 +97,7 @@ static var LIST: Array[String] = []
 static var parts: Array[Piece] = []      ## what stands,
 static var pieces: Array = []            ## and the same in the same order as the others know it: {id, k, x, y, z, a, open, h}
 static var _by_id := {}
-static var slabs: Array = []             ## what others have laid to walk on (jetties): {x0, x1, z0, z1, y}
+static var slabs: Array = []             ## the rungs of the villages' ladders among what others have laid to walk on (Things.add_slab): the hero climbs them
 static var settles := {}                 ## a thing that finds its own way to lie: kind -> func(ghost)
 static var changed: Array[Callable] = [] ## what follows when what lies on the ground changes: one a frame
 static var version := 0                  ## goes up when anything is laid or taken
@@ -114,8 +114,6 @@ static var _ground_key := ""
 static var _ground_new := false
 static var _todo: Array[Callable] = []
 static var _warm: Array[String] = []
-static var _slab_cells := {}
-static var _slabs_seen := -1
 static var _mat: Material
 
 # ---------------------------------------------------------------- the kinds
@@ -501,8 +499,11 @@ static func swing(one: Variant) -> void:
 	if p == null: return
 	p.open = 0 if p.open else 1
 	p.d.open = p.open
-	_unsolid(p)
-	_solid(p)
+	# the same row with new numbers: whoever has kept the walls near him sees it open
+	var w: Array = p.walls[-1]
+	var e := p.X * _leaf_end(p)
+	w[2] = e.x
+	w[3] = e.z
 	if not _swings.has(p): _swings.append(p)
 
 static func clear() -> void:
@@ -558,45 +559,23 @@ static func load_saved(a: Array) -> void:
 static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, top: float) -> void:
 	var w := [a.x, a.z, b.x, b.z, thick, p.y + top, p.y + foot, 1 if p.K.fam == "E" else 0]
 	p.walls.append(w)
-	if _by_squares(): (Things as GDScript).call("add_wall", w)
-	else: Things.walls.append(w)
+	Things.add_wall(w)
 
 static func _solid(p: Piece) -> void:
 	for w: Array in p.K.w:
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
-	if p.K.leaf:
-		_wall(p, p.X * Vector3(-0.5, 0, 0), p.X * (Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)), 0.05, 0.0, 2.2)
+	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
+
+static func _leaf_end(p: Piece) -> Vector3:
+	return Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)
 
 static func _unsolid(p: Piece) -> void:
-	for w in p.walls:
-		if _by_squares():
-			(Things as GDScript).call("drop_wall", w)
-			continue
-		var l: Array = Things.walls
-		for i in range(l.size() - 1, -1, -1):
-			if is_same(l[i], w):
-				l.remove_at(i)
-				break
+	for w in p.walls: Things.drop_wall(w)
 	p.walls = []
-
-## Whether the world keeps its walls by squares (Things.add_wall) or still in one row.
-static var _squares := -1
-static func _by_squares() -> bool:
-	if _squares < 0:
-		_squares = 0
-		for m in (Things as GDScript).get_script_method_list():
-			if m.name == "add_wall": _squares = 1
-	return _squares == 1
 
 ## What a man can stand on under him: the highest that is no higher than a step above his feet; -1e9: nothing laid.
 static func deck(x: float, z: float, y: float) -> float:
-	var m := -1e9
-	if not slabs.is_empty():
-		if _slabs_seen != slabs.size(): _sort_slabs()
-		var near_slabs = _slab_cells.get(Vector2i(floori(x / 8.0), floori(z / 8.0)))
-		if near_slabs != null:
-			for s in near_slabs:
-				if s.y > m and s.y <= y + 0.5 and x > s.x0 and x < s.x1 and z > s.z0 and z < s.z1: m = s.y
+	var m := maxf(-1e9, Things.slab_at(x, z, y))
 	if _decks.is_empty(): return m
 	var a := _cell(x - 1.6, z - 1.6)
 	var b := _cell(x + 1.6, z + 1.6)
@@ -620,16 +599,6 @@ static func _top(p: Piece, at: Vector3, aside: float, along: float) -> float:
 	if t < -along or t > 1.0 + along: return -1e9
 	if K.corner: return p.y + 0.05 + K.roof_at(l.x, l.z)
 	return p.y + K.dy0 + (K.dy1 - K.dy0) * clampf(t, 0.0, 1.0)
-
-static func _sort_slabs() -> void:
-	_slabs_seen = slabs.size()
-	_slab_cells = {}
-	for s in slabs:
-		for i in range(floori(s.x0 / 8.0), floori(s.x1 / 8.0) + 1):
-			for j in range(floori(s.z0 / 8.0), floori(s.z1 / 8.0) + 1):
-				var k := Vector2i(i, j)
-				if not _slab_cells.has(k): _slab_cells[k] = []
-				_slab_cells[k].append(s)
 
 ## The ground or what is laid over it, whichever he would stand on with his feet at y; without y the ground alone.
 static func floor_at(x: float, z: float, y := NAN) -> float:
@@ -795,7 +764,7 @@ static func start(main: Node3D = null) -> void:
 	_burning = []
 	_todo = []
 	_ground_key = ""
-	slabs = []
+	slabs = Data.home().slabs.filter(func(q): return q.has("rung"))
 	Snap.clear()
 	_make_frame()
 	for f in frame: Snap.add_slot(f)
@@ -810,6 +779,7 @@ static func start(main: Node3D = null) -> void:
 	for k in LIST:
 		for v in KIND[k].vars: _warm.append("piece.%s.%d" % [k, v])
 	_warm.append("piece.leaf.0")
+	on_change([func(): Land.trim(pieces, covers), func(): if Things.it: Things.cover(pieces)])
 
 func _exit_tree() -> void:
 	for p in parts: _undraw(p)

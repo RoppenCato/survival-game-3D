@@ -29,12 +29,13 @@ func tick(dt: float, h: Hero, foe: Foe) -> void:
 	var d := Vector3(-sin(yaw) * cos(up), sin(up), -cos(yaw) * cos(up))
 	var o := Vector3(h.p.x, y, h.p.z)
 	var far := dist
+	var built := Build.sight(o, d, dist, 0.24) if Build.pieces else dist   # what he has built: walls, floors and roofs
 	for i in range(1, 41):
 		var a := o + d * dist * i / 40.0
-		var stop := a.y < Land.height(a.x, a.z) + 0.5
-		if not stop and absf(a.x) < 40.0 and absf(a.z) < 60.0:
-			for q in Things.walls:
-				if a.y > q[5] or absf(a.x - q[0]) + absf(a.z - q[1]) > 12.0: continue
+		var stop := a.y < Land.height(a.x, a.z) + 0.5 or dist * i / 40.0 > built
+		if not stop:
+			for q in Things.walls_near(a.x, a.z):
+				if a.y > q[5] or a.y < q[6]: continue
 				var e := Vector2(q[2] - q[0], q[3] - q[1])
 				var t := clampf(Vector2(a.x - q[0], a.z - q[1]).dot(e) / maxf(0.001, e.length_squared()), 0.0, 1.0)
 				if (Vector2(q[0], q[1]) + e * t).distance_to(Vector2(a.x, a.z)) < 0.24:

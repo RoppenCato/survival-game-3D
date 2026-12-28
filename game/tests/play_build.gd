@@ -16,6 +16,10 @@ func run(s: Node, what: String) -> void:
 	for q: Array in L: Build.place(q[0], q[1], q[2], q[3], q[4])
 	for p in Build.parts: p.pop = 1.0
 	print("%d pieces in %d ms" % [Build.parts.size(), Time.get_ticks_msec() - t])
+	for f in Build.changed:
+		t = Time.get_ticks_usec()
+		f.call()
+		print("what follows on the ground: %.1f ms" % ((Time.get_ticks_usec() - t) / 1000.0))
 	await s.wait(3)
 
 ## How long a frame takes with the pieces and without them, from where he stands: do build cost
