@@ -48,6 +48,7 @@ He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'
 carry it within `CLOAK`, 25 m of the eye; further off it stands as it was made. What `Man` sets for it: `weight` 0.6 (it goes with him and falls straight, the hero's fur, 0, flies after), `between`
 (also the cloth half way to the next chain, and its edge 6 cm beyond the last, is held off his limbs, and there is a post from knee to knee for the skirt), `sleeve` 0.045 (thicker arms). His arms swing 0.3
 of the usual as he walks (`_quiet_arms`). As he sits, `seat` is the very log he is on (`Village.seats`) and the cloth falls over its back edge. In bed the cloak is taken off (mine).
+It costs 0.2 ms each time, so above 90 frames a second it is reckoned every other frame: about 0.1 ms for each cloaked person near the eye.
 
 **What others set, before `hero.tick(dt)`, anew each frame** (as `fight.js` did; `src/stance.gd` does it now):
 

@@ -261,6 +261,7 @@ static func _hung(S: Fig.Src) -> Dictionary:
 	return o
 
 var _swings := false
+var _since := 0.0
 
 ## What he sits on, for his cloak: the village's log he is at, or one that lies across his way (Things "logSeat": 1.13 by 0.4).
 func _seat() -> Array[Vector3]:
@@ -280,9 +281,12 @@ func _off_at_night() -> void:
 ## A villager's cloak of wool: near the eye it swings as the hero's does, further off it stands as it was made.
 func _cloak(dt: float, near: bool) -> void:
 	if near:
+		_since += dt        # 0.2 ms each time: at more than 90 frames a second every other one is enough
+		if _since < 0.011 and _swings: return
 		if clip == "sit": hang.seat = _seat()
 		else: hang.seat.clear()
-		hang.swing_cape(dt, false)
+		hang.swing_cape(_since, false)
+		_since = 0.0
 	elif _swings: hang.still_capes()
 	_swings = near
 
