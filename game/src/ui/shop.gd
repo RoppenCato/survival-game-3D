@@ -61,7 +61,7 @@ func _press(i: int) -> void:
 	if UI.is_open() == "shop": refresh()
 
 func step(_dt: float) -> void:
-	var m := get_local_mouse_position()
+	var m := UI.at
 	for i in _rows.size():
 		var r: Dictionary = _rows[i]
 		if Rect2(_board.position + Vector2(30, TOP + i * ROW), Vector2(70, 70)).has_point(m) and r.has("it"):
