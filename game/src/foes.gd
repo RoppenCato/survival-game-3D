@@ -40,7 +40,9 @@ const MEETS := {"raidSpear": 2.16, "ironSword": 1.60, "raidAxe": 1.36, "cudgel":
 const SHORT := 0.30        ## and this much further off it still finds him
 const LATE := 0.06         ## so long after its time, a part of the blow, he may still be coming on
 
-static func meets(b: Foe) -> float: return MEETS.bash if b.a.has("bash") else MEETS.get(b.K.arms.get("R"), 1.5)
+## Where he has to stand for it: his breast, or the shield held out before it.
+static func meets(b: Foe) -> float:
+	return (MEETS.bash if b.a.has("bash") else MEETS.get(b.K.arms.get("R"), 1.5)) + (0.26 if Fight.rmb and Fight.shielded() else 0.0)
 
 static func _man(o: Dictionary) -> Dictionary:
 	return {"foe": true, "man": true, "see": 14.0, "run": 5.6, "trot": 3.0, "r": 0.34, "len": 0.2, "tall": 1.8, "scale": 1.0, "pace": [1.43, 3.77, 2.55],
@@ -212,6 +214,7 @@ static func warn(b: Foe, blow: Dictionary) -> void:
 static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> Array:
 	var K := b.K
 	var A: Dictionary = b.a
+	if b.caught > 0.0: return [0.0, b.yaw, 0.0]
 	var u: float = 1.0 - b.t / A.dur
 	var reach: float = A.reach + K.r + 0.3
 	var go: float = A.go * 0.1
@@ -238,6 +241,7 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 				if q == "parry":
 					b.stagger(1.25 if K.has("boss") else 1.75)
 					return [0.0, b.yaw, 0.0]
+				if q == "block" and K.has("man"): b.catch_blow()
 				if q == "block" and not A.has("heavy") and not K.has("firm"):
 					b.rest_more = 0.35
 					b.push -= Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6

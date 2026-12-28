@@ -343,14 +343,16 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				Snd.at("boar", b.p, 0.5, 0.9)
 			elif b.t < 0.0 and b.d < 9.0 and off < 0.4:
 				b.st = "warn"
-				b.wt = 0.75
+				b.wt = WARNS if b.warned else WARNS_FIRST
 				b.t = b.wt
+				b.scrapes = 0
 				Snd.at("tell", b.p, 1.6)
-				Snd.at("boar", b.p, 0.55, 0.7)
-				Bits.burst("dust", b.p + Vector3(0, 0.08, 0), 5, 0.4, 0.8, Vector3(-sin(b.yaw), 0, -cos(b.yaw)) * 1.5)   # it paws the ground
+				Snd.at("boar", b.p, 0.9, 0.7)
 			return [2.6 if b.d > 7.0 else 0.0, aw, 9.0]
 		"warn":
+			_scrape(b)
 			if b.t < 0.0:
+				b.warned = true
 				b.st = "charge"
 				b.t = 1.15
 				b.did = false
@@ -375,6 +377,23 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				b.t = 0.2
 			return [5.2, b.want, 7.0]
 	return []
+
+## Before it runs at him it lowers its head and scrapes the ground, twice, so that he sees it from where he stands: longer the first time.
+const WARNS_FIRST := 1.25
+const WARNS := 0.90
+const SCRAPES := [0.26, 0.58]      ## when in that time the foot goes back over the ground (paws.gd moves it)
+
+static func _scrape(b: Foe) -> void:
+	if b.scrapes >= SCRAPES.size() or 1.0 - b.t / b.wt < SCRAPES[b.scrapes]: return
+	b.scrapes += 1
+	var f := Vector3(sin(b.yaw), 0, cos(b.yaw))
+	var at := b.p + f * 0.45 + Vector3(f.z, 0, -f.x) * (0.14 if b.k == "boar" else 0.0) + Vector3(0, 0.08, 0)
+	for i in 2: Edge.puff(at - f * (0.25 + 0.55 * i), 0.42 + 0.14 * i)
+	Bits.burst("dust", at, 8, 0.25, 1.2, -f * 2.0 + Vector3(0, 0.6, 0))
+	Bits.burst("clod", at, 11, 0.15, 1.0, -f * 2.0 + Vector3(0, 0.8, 0))
+	b._rock_v.x += 2.2
+	Snd.at("bush", b.p, 0.8, 0.7)
+	if b.scrapes == 2: Snd.at("boar", b.p, 1.0, 0.85)
 
 static func _gore(b: Foe, aw: float, off: float) -> Array:
 	if b.t > 0.0: return [0.0, aw, 8.0 if b.t > 0.16 else 0.0]

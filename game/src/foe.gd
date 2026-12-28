@@ -54,6 +54,10 @@ var fire := 0.0           ## it burns this long yet
 var _flames: Array[MeshInstance3D] = []
 var _glow: Variant = null      ## its light among the fires (Lights.Source; said so, the scripts would load in a ring)
 var _lit := 0.0
+var caught := 0.0         ## its blade has met his shield and is stopped there: so long until the blow is over
+var _caught_t := 0.0
+var warned := false        ## a boar that has shown once how it means to run at him: the next time it is quicker about it
+var scrapes := 0
 var dazed := 0.0          ## it has run its head into something, and sways where it stands
 var hop := 0.0            ## it is in the air over a fence, or springing back
 var hop_up := 1.05        ## and how high that takes it
@@ -374,6 +378,21 @@ func _answer(hard: float, unaware: bool) -> void:
 				st = "rest"
 				t = 0.75 if hard >= 1.5 else 0.34
 
+## What it struck with is stopped by his shield: it stays there an instant and springs back a little, and does not go on through. The blow takes as long as it would have.
+func catch_blow() -> void:
+	caught = maxf(0.12, t)
+	_caught_t = 0.0
+
+func _stay(dt: float) -> void:
+	if caught <= 0.0: return
+	if st != "strike" or a.is_empty():
+		caught = 0.0
+		return
+	caught -= dt
+	_caught_t += dt
+	var back := 0.34 * smoothstep(0.02, 0.16, _caught_t)       # this part of its way it springs back
+	t = a.dur * (1.0 - a.hit * (1.0 - back)) if caught > 0.0 else -0.001
+
 ## Its body gives to the blow; far: it reels all the way through.
 func _jerk(secs: float, far := false) -> void:
 	one = {"n": "hit", "t": 0.0, "d": secs}
@@ -465,6 +484,7 @@ func tick(dt: float) -> void:
 			return
 	else:
 		if fire > 0.0: _burning(dt)
+		_stay(dt)
 		var m: Array = Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
 		if off:
 			Beasts.gone(self)
@@ -581,6 +601,7 @@ func _crash(what: Array, n: Vector3) -> void:
 		if not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree" and g.sp in ["pine", "oldPine"]):
 			Bits.burst("shaken", Vector3(what[0], p.y + 3.4, what[1]), 14, 3.6)
 		Bits.burst("chip", at, 12, 0.5, 1.1, -Vector3(sin(yaw), 0, cos(yaw)))
+	Edge.puff(Vector3(n.x, p.y, n.z), 0.42)
 	Snd.at("thud", p, 1.3, 0.75)
 	Snd.at("boar", p, 0.6, 1.35)
 	if d < 9.0: Fight.hold(0.05)
