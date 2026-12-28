@@ -87,6 +87,7 @@ func _ready() -> void:
 	bits.start(things)
 	add_child(edge)
 	edge.start()
+	Build.start(self)
 	var figs := Data.info("figs.json")
 	add_child(hero)
 	hero.start(things, Vector3(figs.start[0], 0, figs.start[2]))
