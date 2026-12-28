@@ -127,14 +127,15 @@ static func _frozen() -> void:
 	if step > 3.0 or _drift.size() > 1: return
 	_gone += step
 	if _gone < _next: return
-	var a: float = Main.it.hero.yaw + (randf() - 0.5) * 0.4
-	var q := on + Vector2(sin(a), cos(a)) * 125.0
-	if Ice.at(q.x, q.y) < 0.5 or Land.coast(q.x, q.y) > -8.0:
-		_next = _gone + 12.0
+	for go in 8:
+		var a: float = Main.it.hero.yaw + (randf() - 0.5) * (0.4 + go * 0.12)
+		var q := on + Vector2(sin(a), cos(a)) * randf_range(105.0, 130.0)
+		if Ice.at(q.x, q.y) < 0.4 or Land.coast(q.x, q.y) > -8.0: continue      # not where the ice would give way under him
+		_lay(_kind(), q)
+		_gone = 0.0
+		_next = _of(FROZEN)
 		return
-	_lay(_kind(), q)
-	_gone = 0.0
-	_next = _of(FROZEN)
+	_next = _gone + 12.0
 
 ## What there is now, near him: "" for nothing.
 static func _here(b: Hull) -> String:

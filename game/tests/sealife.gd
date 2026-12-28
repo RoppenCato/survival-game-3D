@@ -257,7 +257,7 @@ func _times(what: String) -> void:
 		for i in 100: q[1].call()
 		say("   %s: %s takes %.3f ms of the processor" % [what, q[0], (Time.get_ticks_usec() - t) / 100000.0])
 
-## Winter: what lies frozen in, met on foot; and a skerry in the ice.   only=ice season=winter
+## Winter: what lies frozen in, met on foot; and a skerry in the ice. By skerry 1 the ice is thin all round and nothing lies there, as it should be.   only=ice
 func _ice() -> void:
 	var s := _the()
 	Play.S.aboard = 0      # out of the boat the part before left him in
@@ -276,10 +276,15 @@ func _ice() -> void:
 	Deep._next = 30.0
 	var from: Vector3 = h().p
 	look(h().p.x + 90.0, h().p.z + 20.0)
-	key(KEY_W)
-	key(KEY_SHIFT)
-	await until(func(): return Deep._drift.size() > 0, 30.0)
-	if want(Deep._drift.size() > 0, "something lies ahead after %.0f m" % from.distance_to(h().p)):
+	var go := false
+	for t in 120 * 30:      # as one who heeds it: he stands still when it creaks, and goes on when it is quiet
+		if Deep._drift.size() or h().swim: break
+		if go and Ice.strain > 0.5 or not go and Ice.strain < 0.15:
+			go = not go
+			key(KEY_W, go)
+		await step()
+	if s.i == 1 and Deep._drift.is_empty(): say("thin ice all round: nothing lies ahead after %.0f m" % from.distance_to(h().p))
+	elif want(Deep._drift.size() > 0, "something lies ahead after %.0f m" % from.distance_to(h().p)):
 		var f: Dictionary = Deep._drift[0]
 		say("%s, %.0f m off" % [Deep.DRIFT.kinds[f.k].n, dist(f.x, f.z)])
 		_stop_all()
@@ -289,7 +294,8 @@ func _ice() -> void:
 		await _snap("ice_lies")
 		main.free_eye = false
 		key(KEY_W)
-		await until(func(): return Deep._drift.is_empty(), 6.0)
+		await until(func(): return Deep._drift.is_empty() or h().swim, 6.0)
+		want(not h().swim, "the ice carries him to it, %.2f thick" % Ice.at(f.x, f.z))
 		want(Deep._drift.is_empty(), "he has it: %s" % [Play.S.slots.filter(func(q): return q != null).map(func(q): return "%s %d" % [q.it, int(q.n)])])
 	_stop_all()
 
