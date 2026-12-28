@@ -63,6 +63,10 @@ uWind={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+uDrag={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 uCs={
 "type": "vec2",
 "value": Vector2(0, 0)

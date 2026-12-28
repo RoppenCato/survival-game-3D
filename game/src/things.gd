@@ -18,9 +18,10 @@ var all := {}                    ## name: [Thing]
 var mats := {}
 
 func start(info: Dictionary) -> void:
+	Brush.start()
 	var cut := {"thing": [["FADE", "GRAIN .25", "INK 1."], ""], "rock": [["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		"tree": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"], "fir": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"],
-		"plant": [["LEAF", "SWAY .075", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"], "held": [["GRAIN .25", "INK 1."], ""], "shadow": [["SHADOWS", "SWAY .055"], "cull_disabled"], "far": [["MULTI", "INK 0."], "cull_disabled"], "farrock": [["MULTI", "GRAIN .12", "INK 0."], ""]}
+		"plant": [["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"], "bush": [["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], "bushshadow": [["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"], "held": [["GRAIN .25", "INK 1."], ""], "shadow": [["SHADOWS", "SWAY .055"], "cull_disabled"], "far": [["MULTI", "INK 0."], "cull_disabled"], "farrock": [["MULTI", "GRAIN .12", "INK 0."], ""]}
 	for k in cut:
 		mats[k] = Data.shader("thing", cut[k][1], cut[k][0])
 	var b := Data.bytes("models.bin")
@@ -31,6 +32,8 @@ func start(info: Dictionary) -> void:
 			o.lods.append(Data.shape(b, l) if l else null)
 		if s.has("far"):
 			o.far = Data.shape(b, s.far)
+		if s.mat == "fir" and not s.has("far"): o.mat = "bush"
+		if o.mat == "bush" or o.mat == "plant": o.lods[0] = Brush.whole(o.lods[0])
 		shapes[n] = o
 	for n: String in info.places:
 		all[n] = []
@@ -75,21 +78,37 @@ func _place(n: String, r: Array) -> Thing:
 	t.shown = r[15] < 0.5
 	var s: Dictionary = shapes[n]
 	var tree: bool = s.has("far")
-	var leafy: bool = s.mat == "plant" or s.mat == "fir" and not tree
+	var leafy: bool = s.mat == "plant" or s.mat == "bush"
 	var full := (28.0 if n.begins_with("oak") else 32.0 if n.begins_with("birch") else 40.0) if tree else 22.0 if leafy else 34.0
 	var end := 165.0 if tree else 95.0 if leafy else 420.0 if s.mat == "rock" and n.begins_with("rockFormation") or n.begins_with("boulder") else 130.0
 	if n.begins_with("cliff"): full = 24.0
 	if n == "wreckedBoat" or n == "well" or n.begins_with("haystack"): end = 260.0
 	var small: bool = s.mat == "plant" or n.begins_with("looseStone") or n == "branch"
+	_foot = foot_of(n, s, t.at)
 	_add(t, s.lods[0], mats[s.mat], 0.0, full, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	_add(t, s.lods[1], mats[s.mat], full, end, RenderingServer.SHADOW_CASTING_SETTING_ON if tree or s.mat == "rock" or s.mat == "thing" else RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	if not small or full > 30.0 or n.begins_with("fern"):
-		_add(t, s.lods[1], mats.shadow, 0.0, full, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		_add(t, s.lods[1], mats.shadow if not leafy else mats.bushshadow, 0.0, full, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	if tree:
 		_add(t, s.far, mats[s.mat], end, 1500.0, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	_foot = Vector4.ZERO
+	if leafy: Brush.add(t, s.lods[0].get_aabb())
 	if not t.shown:
 		show_thing(t, false)
 	return t
+
+var _foot := Vector4.ZERO
+
+## How a thing's foot follows the slope it stands on (shaders/thing.gdshaderinc): how high up it bends, the ground's height there, and whether it is only drawn down.
+static func foot_of(n: String, s: Dictionary, at: Transform3D) -> Vector4:
+	var k := at.basis.get_scale().y
+	var y := Land.height(at.origin.x, at.origin.z)
+	if s.has("far"): return Vector4((1.5 if n.begins_with("oak") or n.begins_with("elm") else 1.1) * k, y, 0, 1)
+	if n.begins_with("stump"): return Vector4((1.5 if n == "stump_oak" else 1.1) * k, y, 0, 1)
+	if n.begins_with("fern"): return Vector4(9.0, y, 0, 0.5)   # its fronds hang in the air anyway
+	if s.mat == "plant" or s.mat == "bush": return Vector4(9.0, y, 0, 1)   # a low plant leans whole with the ground, nothing in it is pressed together
+	if s.mat == "rock" and not n.begins_with("cliff"): return Vector4(maxf(0.3, s.lods[1].get_aabb().end.y * 0.75) * k, y, 1, 1)
+	return Vector4.ZERO
 
 func _add(t: Thing, m: ArrayMesh, mat: Material, a: float, b: float, cast: int) -> void:
 	var i := RenderingServer.instance_create2(m.get_rid(), get_world_3d().scenario)
@@ -99,6 +118,8 @@ func _add(t: Thing, m: ArrayMesh, mat: Material, a: float, b: float, cast: int) 
 	RenderingServer.instance_geometry_set_visibility_range(i, a, b, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 	if cast != RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY and t.tint != Color(1, 1, 1):
 		RenderingServer.instance_geometry_set_shader_parameter(i, "tint", Vector4(t.tint.r, t.tint.g, t.tint.b, 1.0))
+	if _foot.x > 0.0:
+		RenderingServer.instance_geometry_set_shader_parameter(i, "foot", _foot)
 	RenderingServer.instance_set_extra_visibility_margin(i, 1.0)
 	t.rids.append(i)
 

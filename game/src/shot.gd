@@ -6,6 +6,7 @@ extends Node
 ##   hands=1    plays with the keyboard and the mouse themselves and tells of every slow frame (nobody else may touch them)
 ##   fps=1     goes for a run with the clock off its leash and says how long a frame takes
 ##   looks=name:x,y,z,yaw,pitch;name:... out=C:/folder     one picture each (tools/both.sh)
+##   steep=pine,oak,stump n=10 out=C:/folder   the things of these kinds that stand on the steepest ground, each from the downhill side
 ## yaw as the browser version counts it: he looks along (sin, cos).
 
 var main: Node3D
@@ -38,12 +39,14 @@ func _ready() -> void:
 			if w.size(): await act(w[0], w[1] if w.size() > 1 else "", w[2] if w.size() > 2 else "")
 		get_tree().quit()
 		return
-	if not a.has("shot") and not a.has("looks"): return
+	if not a.has("shot") and not a.has("looks") and not a.has("steep"): return
 	main.hud.visible = false
 	if a.has("clock"): main.sky.hour = float(a.clock)
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
-	if a.has("looks"):
+	if a.has("steep"):
+		await steep(a)
+	elif a.has("looks"):
 		for q in a.looks.split(";", false):
 			var v: PackedStringArray = q.split(":")[1].split(",")
 			look(float(v[0]), float(v[1]), float(v[2]), float(v[3]), float(v[4]))
@@ -59,6 +62,28 @@ func look(x: float, y: float, z: float, yaw: float, pitch: float) -> void:
 	main.free_eye = true
 	main.cam.global_transform = Transform3D(Basis.from_euler(Vector3(-pitch, yaw + PI, 0)), Vector3(x, y, z))
 	RenderingServer.global_shader_parameter_set("uHero", Vector3(x, Land.height(x, z), z))
+
+func steep(a: Dictionary) -> void:
+	for kind in a.steep.split(","):
+		var l := []
+		for n: String in main.things.all:
+			if not n.begins_with(kind): continue
+			for t: Things.Thing in main.things.all[n]:
+				var p := t.at.origin
+				if p.y > 0.3: l.append([Land.normal(p.x, p.z).y, t])
+		l.sort_custom(func(p, q): return p[0] < q[0])
+		for i in mini(int(a.get("n", "10")), l.size()):
+			var t: Things.Thing = l[i][1]
+			if not t.shown: main.things.show_thing(t, true)
+			var p := t.at.origin
+			var d := Land.normal(p.x, p.z)
+			var u := Vector2(d.x, d.z).normalized() * float(a.get("off", "3.2"))
+			var e := Vector3(p.x + u.x, 0, p.z + u.y)
+			e.y = maxf(Land.height(e.x, e.z), 0.0) + 0.7
+			main.free_eye = true
+			main.cam.look_at_from_position(e, p + Vector3(0, 0.35, 0))
+			RenderingServer.global_shader_parameter_set("uHero", p + Vector3(0, 50, 0))
+			await snap("%s/%s%d.png" % [a.out, kind, i], 8)
 
 func snap(f: String, n: int) -> void:
 	for i in n: await get_tree().process_frame

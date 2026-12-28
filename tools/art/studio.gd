@@ -1,0 +1,292 @@
+extends SceneTree
+## Murray, AD's studio: any .glb figure (or thing) in the game's own light, shaders and ink line, as sheets of pictures. Run through tools/art/sheet.py.
+##   godot --path game --script C:/.../tools/art/studio.gd -- jobs=C:/jobs.json
+## A job: {glb, out, views: ["side", "eye", ...], cell: [w, h], clip: "run", n: 10 (pictures along its time) or at: [seconds, ...],
+##   wear: [mesh names; all when left out], tint: {mesh: "#rrggbb"}, hold: {"RightHand": ["axe", x, y, z, rx, ry, rz]}, hour: 11, high: metres the picture holds,
+##   mid: height it looks at, label: text, lines: 1 (a mark on the ground each half metre), rest: 1 (the pose it is bound in), go: metres a second it walks over the ground}
+## Views: front, side, back, left, three (from before, aside), eye (the game's: behind and above, 5.6 m), and "yaw,pitch,distance,fov" by hand.
+
+const VIEWS := {"front": [0.0, 0.05], "side": [-PI / 2, 0.05], "left": [PI / 2, 0.05], "back": [PI, 0.05], "three": [-0.75, 0.12], "threeback": [2.4, 0.18], "top": [0.0, 1.35], "low": [-0.9, -0.05]}
+
+var vp := SubViewport.new()
+var cam := Camera3D.new()
+var sky: Node3D
+var ink: Ink
+var ground := MeshInstance3D.new()
+var stand := Node3D.new()
+var mat_cache := {}
+var figs := {}
+var tag := Label.new()
+var shapes := {}
+var info: Dictionary
+
+func _initialize() -> void:
+	go.call_deferred()
+
+func arg(k: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(k + "="): return a.substr(k.length() + 1)
+	return ""
+
+func go() -> void:
+	info = Data.info("info.json")
+	var noise := Data.picture("tex_noise.bin", 256, 256, Image.FORMAT_RGBA8)
+	var sheets := Data.sheets("tex_sheets.bin", 1024, 7)
+	RenderingServer.global_shader_parameter_set("uN", noise)
+	RenderingServer.global_shader_parameter_set("uSh", sheets)
+	root.add_child(vp)
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.own_world_3d = true
+	vp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	sky = load("res://src/sky.gd").new()
+	vp.add_child(sky)
+	sky.start(info)
+	sky.pace = 0.0
+	ink = Ink.new()
+	ink.noise = noise
+	var comp := Compositor.new()
+	comp.compositor_effects = [ink]
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.5, 0.62, 0.74)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var we := WorldEnvironment.new()
+	we.environment = env
+	we.compositor = comp
+	vp.add_child(we)
+	cam.near = 0.12
+	cam.far = 2600.0
+	vp.add_child(cam)
+	cam.make_current()
+	vp.add_child(stand)
+	_floor()
+	tag.position = Vector2(8, 4)
+	tag.add_theme_font_size_override("font_size", 20)
+	tag.add_theme_color_override("font_color", Color.BLACK)
+	tag.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.8))
+	tag.add_theme_constant_override("outline_size", 6)
+	vp.add_child(tag)
+	var jobs: Array = JSON.parse_string(FileAccess.get_file_as_string(arg("jobs")))
+	for j: Dictionary in jobs:
+		await one_job(j)
+	quit()
+
+## Flat ground in the meadow's colour, with a mark each half metre so that a foot that slides is seen.
+func _floor() -> void:
+	var p := PlaneMesh.new()
+	p.size = Vector2(60, 60)
+	ground.mesh = p
+	var s := Shader.new()
+	s.code = """shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled;
+#include "res://shaders/common.gdshaderinc"
+uniform float lines = 1.; uniform float slip = 0.; varying vec3 vW;
+void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void fragment(){ vec2 q=vW.xz+vec2(0.,slip); float g=texture(uN,q*.21).r; vec3 c=lin(mix(vec3(.50,.60,.30),vec3(.60,.68,.36),g)); vec2 f=abs(fract(q*2.+.5)-.5)*.5; float l=max(1.-smoothstep(.004,.010,f.x),1.-smoothstep(.004,.010,f.y)); c=mix(c,c*.72,l*lines); ALBEDO=c; EMISSION=skyLight(c,vec3(0.,1.,0.))*1.1; ROUGHNESS=1.; }
+void light(){ DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION/PI*toon(dot(NORMAL,LIGHT)); }"""
+	var m := ShaderMaterial.new()
+	m.shader = s
+	ground.material_override = m
+	vp.add_child(ground)
+
+func paint(tint: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/fig.gdshader")
+	return m
+
+## The glb's meshes as the game's shader wants them: the painted colour in CUSTOM0, as it is seen (sRGB).
+func recolour(mi: MeshInstance3D, tint: Color) -> void:
+	var a := mi.mesh.surface_get_arrays(0)
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] else PackedColorArray()
+	var n: int = a[Mesh.ARRAY_VERTEX].size()
+	var c := PackedByteArray()
+	c.resize(n * 4)
+	c.fill(200)
+	var tl := tint.srgb_to_linear()
+	for i in col.size():
+		var q := (col[i] * tl).linear_to_srgb()
+		c[i * 4] = clampi(int(q.r * 255.0 + 0.5), 0, 255)
+		c[i * 4 + 1] = clampi(int(q.g * 255.0 + 0.5), 0, 255)
+		c[i * 4 + 2] = clampi(int(q.b * 255.0 + 0.5), 0, 255)
+	a[Mesh.ARRAY_CUSTOM0] = c
+	a[Mesh.ARRAY_COLOR] = null
+	a[Mesh.ARRAY_TANGENT] = null
+	var flags := Data.COLOUR
+	if a[Mesh.ARRAY_BONES] and a[Mesh.ARRAY_BONES].size() == n * 8: flags |= Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+	var m := ArrayMesh.new()
+	var bs := []
+	if mi.mesh.get_blend_shape_count():
+		m.blend_shape_mode = (mi.mesh as ArrayMesh).blend_shape_mode
+		for i in mi.mesh.get_blend_shape_count(): m.add_blend_shape(mi.mesh.get_blend_shape_name(i))
+		for q in mi.mesh.surface_get_blend_shape_arrays(0):
+			var d := []
+			d.resize(Mesh.ARRAY_MAX)
+			d[Mesh.ARRAY_VERTEX] = q[Mesh.ARRAY_VERTEX]
+			d[Mesh.ARRAY_NORMAL] = q[Mesh.ARRAY_NORMAL]
+			bs.append(d)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, bs, {}, flags)
+	m.custom_aabb = AABB(Vector3(-4, -3, -4), Vector3(8, 8, 8))
+	mi.mesh = m
+	mi.material_override = paint(tint)
+
+func figure(j: Dictionary) -> Dictionary:
+	var key: String = j.glb + JSON.stringify(j.get("wear", [])) + JSON.stringify(j.get("tint", {})) + JSON.stringify(j.get("also", ""))
+	if figs.has(key): return figs[key]
+	var o := {}
+	var scenes := [j.glb]
+	if j.has("also"): scenes.append(j.also)
+	var node := Node3D.new()
+	var sk: Skeleton3D
+	for g in scenes:
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(g, st) != OK:
+			push_error("cannot read " + g)
+			quit(1)
+		var sc := doc.generate_scene(st, 60)
+		if sk == null:
+			node.add_child(sc)
+			o.player = sc.find_child("AnimationPlayer", true, false)
+			for s in sc.find_children("*", "Skeleton3D", true, false): sk = s
+		for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
+			var w: Array = j.get("wear", [])
+			if w.size() and not mi.name in w and not mi.name.trim_suffix("_1") in w:
+				mi.get_parent().remove_child(mi)
+				continue
+			var t: Dictionary = j.get("tint", {})
+			recolour(mi, Color(t[mi.name]) if t.has(mi.name) else Color.WHITE)
+			if g != j.glb:   # the wardrobe's pieces hang on the same bones, by their names
+				var sk2: Skeleton3D = sc.find_children("*", "Skeleton3D", true, false)[0]
+				var skin := mi.skin.duplicate()
+				for i in skin.get_bind_count():
+					var bn: String = skin.get_bind_name(i)
+					if bn == "": bn = sk2.get_bone_name(skin.get_bind_bone(i))
+					var at := sk.find_bone(bn)
+					if at < 0: push_error("no bone " + bn)
+					skin.set_bind_name(i, bn)
+					skin.set_bind_bone(i, at)
+				mi.get_parent().remove_child(mi)
+				mi.owner = null
+				sk.add_child(mi)
+				mi.skin = skin
+				mi.skeleton = NodePath("..")
+	stand.add_child(node)
+	o.node = node
+	o.sk = sk
+	for h: String in j.get("hold", {}):
+		var v: Array = j.hold[h]
+		var at := BoneAttachment3D.new()
+		sk.add_child(at)
+		at.bone_name = sk.get_bone_name(bone(sk, h))
+		var mi := MeshInstance3D.new()
+		mi.mesh = shape(v[0])
+		mi.material_override = Data.shader("thing", "", ["GRAIN .25", "INK 1."])
+		if v.size() == 17: mi.transform = Transform3D(Vector3(v[1], v[2], v[3]), Vector3(v[5], v[6], v[7]), Vector3(v[9], v[10], v[11]), Vector3(v[13], v[14], v[15]))
+		at.add_child(mi)
+	figs[key] = o
+	return o
+
+func shape(n: String) -> ArrayMesh:
+	if not shapes.has(n): shapes[n] = Data.shape(Data.bytes("models.bin"), info.models[n].lods[0])
+	return shapes[n]
+
+static func bone(sk: Skeleton3D, n: String) -> int:
+	for i in sk.get_bone_count():
+		if sk.get_bone_name(i).trim_prefix("mixamorig:").trim_prefix("mixamorig_").trim_prefix("mixamorig") == n: return i
+	return -1
+
+func clip_name(p: AnimationPlayer, n: String) -> String:
+	for a in p.get_animation_list():
+		if a == n or a.get_slice("/", a.get_slice_count("/") - 1) == n: return a
+	return ""
+
+func aim(view: String, j: Dictionary, h: int, dy := 0.0) -> void:
+	var mid := Vector3(0, float(j.get("mid", 0.95)), 0)
+	var high := float(j.get("high", 2.1))
+	if view == "eye" or view == "eyeside":   # as the game sees him: the same size as on Robin's screen, cut out round him
+		var yaw := 0.0 if view == "eye" else 1.2
+		var up := 0.16 if not j.has("pitch") else float(j.pitch)
+		var o := Vector3(0, 1.62, 0)
+		var d := Vector3(-sin(yaw) * cos(up), sin(up), -cos(yaw) * cos(up)) * float(j.get("dist", 5.6))
+		var at := o + d
+		cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(31.0)) * h / 1440.0))
+		cam.look_at_from_position(at, mid)
+		return
+	var v := [0.0, 0.1]
+	if VIEWS.has(view): v = VIEWS[view]
+	else:
+		var s := view.split(",")
+		v = [float(s[0]), float(s[1])]
+	var far := high * 3.2
+	cam.fov = rad_to_deg(2.0 * atan(high / 2.0 / far))
+	var at := mid + Vector3(sin(v[0]) * cos(v[1]), sin(v[1]), cos(v[0]) * cos(v[1])) * far
+	cam.look_at_from_position(at, mid, Vector3.UP if v[1] < 1.3 else Vector3.BACK)
+
+func one_job(j: Dictionary) -> void:
+	for f in figs.values(): f.node.visible = false
+	var o := figure(j)
+	o.node.visible = true
+	sky.hour = float(j.get("hour", 11))
+	sky.tick(0.0, true)
+	ground.visible = not j.has("noground")
+	ground.material_override.set_shader_parameter("lines", float(j.get("lines", 1)))
+	var cell: Array = j.get("cell", [420, 620])
+	var W := int(cell[0])
+	var H := int(cell[1])
+	vp.size = Vector2i(W, H)
+	var views: Array = j.get("views", ["side"])
+	var times := []
+	var p: AnimationPlayer = o.player
+	var cn := clip_name(p, j.get("clip", "")) if p else ""
+	if p and cn == "" and j.has("clip"):
+		print("no clip ", j.clip, " in ", j.glb)
+		return
+	var T := 0.0
+	if cn != "":
+		T = p.get_animation(cn).length
+		if j.has("at"): times = j.at
+		else:
+			var n := int(j.get("n", 10))
+			var a := float(j.get("from", 0.0)) * T
+			var b := float(j.get("to", 1.0)) * T
+			var open := j.has("loop")
+			for i in n: times.append(a + (b - a) * i / float(n if open else maxi(1, n - 1)))
+	else: times = [0.0]
+	var cols := int(j.get("cols", times.size() if times.size() > 1 else views.size()))
+	var rows_per := ceili(times.size() / float(cols)) if times.size() > 1 else 1
+	var sheet := Image.create_empty(W * cols, H * (rows_per * views.size() if times.size() > 1 else ceili(views.size() / float(cols))), false, Image.FORMAT_RGBA8)
+	for vi in views.size():
+		for ti in times.size():
+			if cn != "":
+				p.play(cn)
+				p.seek(minf(times[ti], T - 0.0005), true)
+				p.pause()
+			elif o.sk: o.sk.reset_bone_poses()
+			for b: String in j.get("shapes", {}):
+				for mi: MeshInstance3D in o.node.find_children("*", "MeshInstance3D", true, false):
+					var i := mi.find_blend_shape_by_name(b)
+					if i >= 0: mi.set_blend_shape_value(i, float(j.shapes[b]))
+			o.node.position = Vector3.ZERO
+			ground.material_override.set_shader_parameter("slip", float(j.get("go", 0.0)) * times[ti])
+			aim(views[vi], j, H)
+			tag.text = ("%s %s" % [j.get("label", j.glb.get_file().get_basename()), views[vi]] if ti == 0 else "") + (" %s %.2f" % [cn, times[ti]] if cn != "" else "")
+			RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
+			RenderingServer.global_shader_parameter_set("uHero", Vector3.ZERO)
+			ink.foc = 1.0 / tan(deg_to_rad(cam.fov) / 2.0)
+			ink.sun_col = sky.now.sunCol
+			ink.night = sky.now.night
+			ink.sun = Vector3.ZERO
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var im := vp.get_texture().get_image()
+			im.convert(Image.FORMAT_RGBA8)
+			var k := ti if times.size() > 1 else vi
+			var y0 := vi * rows_per if times.size() > 1 else 0
+			sheet.blit_rect(im, Rect2i(0, 0, W, H), Vector2i(k % cols * W, (y0 + k / cols) * H))
+	DirAccess.make_dir_recursive_absolute(j.out.get_base_dir())
+	sheet.convert(Image.FORMAT_RGB8)
+	if j.out.ends_with(".jpg"): sheet.save_jpg(j.out, 0.9)
+	else: sheet.save_png(j.out)
+	print("SHEET ", j.out, " ", sheet.get_width(), "x", sheet.get_height())

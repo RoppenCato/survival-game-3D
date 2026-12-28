@@ -63,3 +63,33 @@ static func shader(file: String, modes: String, defines: Array) -> ShaderMateria
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[code]
 	return m
+
+## Home water: where everything is (tools/export/home.js; docs/building-in-godot.md, "The data of home water").
+static var _home := {}
+static func home() -> Dictionary:
+	if _home.is_empty(): _home = JSON.parse_string(squeezed("home/home.json").get_string_from_utf8())
+	return _home
+
+static var _items := {}
+static func items() -> Dictionary:
+	if _items.is_empty(): _items = JSON.parse_string(squeezed("home/items.json").get_string_from_utf8())
+	return _items
+
+## A gzip file that need not say how large it is within.
+static func squeezed(name: String) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(DIR + name + ".gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+
+## A shape out of game/shapes, loaded when first asked for: lod 0 near, 1 further off, "far" for a tree far away.
+static var _shapes := {}
+static var _list := {}
+static func shapes() -> Dictionary:
+	if _list.is_empty(): _list = json("home/shapes.json")
+	return _list
+
+static func mesh(name: String, lod: Variant = 0) -> ArrayMesh:
+	var k := "%s.%s" % [name, lod]
+	if not _shapes.has(k):
+		var f := "res://shapes/%s.res" % k
+		if not ResourceLoader.exists(f): f = "res://shapes/%s.0.res" % name
+		_shapes[k] = load(f) if ResourceLoader.exists(f) else null
+	return _shapes[k]
