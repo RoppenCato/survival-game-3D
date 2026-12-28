@@ -132,7 +132,7 @@ func _parts(glass: CanvasLayer) -> void:
 		if from.chapter == 1: Play.chapter_one()
 	else:
 		Play.slot = from.get("slot", _last_slot())
-		var d = Play.read(Play.slot) if Play.keep else null
+		var d = Play.read(Play.slot) if Play.keep or Play.trial else null
 		if d: Play.take_over(d)
 	add_child(smith)
 	smith.start()
