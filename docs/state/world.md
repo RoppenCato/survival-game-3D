@@ -15,7 +15,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 | `village.gd` (Village) | the six places: doors, hearths, smoke, light through the smoke hole, lanterns, boats at the jetties |
 | `flame.gd` | a flame |
 | `folk.gd` (Folk) | the people and their day |
-| `lights.gd` (Lights) | which few fires and lamps are real lights just now |
+| `lights.gd` (Lights) | which few fires, lamps and lit windows are real lights just now |
 | `cave.gd` (Cave), `cave_life.gd`, `cave_deep.gd` | the cave under the mountain; its water, mist, bats, drops; the rope bridge, the black water, what draws back |
 
 | `cap.gd` (Cap) | the cloud that some mornings lies round the big mountain's top |

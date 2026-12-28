@@ -22,6 +22,13 @@ func play() -> void:
 	say("talk %s, shows %s, turn %.2f talks %.2f mid %.2f, near %s" % [Play.talk, main.view.shows, main.view.turn, main.view.talks, main.view.mid, Fight.near])
 	var L := [Vector2(p.x, p.z)]
 	for q in str(main.args.get("at", "0,30;-6,30;8,26;6,18")).split(";", false): L.append(Vector2(float(q.split(",")[0]), float(q.split(",")[1])))
+	if main.args.has("own"):       # in a small house of his own and round it
+		var q := Vector2(14.0, 20.0)
+		var n := 0
+		for o: Array in House.small(q.x, q.y): if Build.place(o[0], o[1], o[2], o[3], o[4]) != null: n += 1
+		say("%d pieces of a house of his own" % n)
+		await step(20)
+		L = [q, q + Vector2(1.2, 1.0), q + Vector2(0.0, 5.5), q + Vector2(5.5, 0.0), q + Vector2(-4.6, 3.0)]
 	if main.args.has("cave"):      # in the old cave: a few points of the way through (assets/world/cave.json)
 		L = []
 		await tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)

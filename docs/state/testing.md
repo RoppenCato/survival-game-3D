@@ -21,6 +21,9 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | How long the mountain's path takes and whether he sticks; with `way=1` the way from the wreck to the farm | `T=200 GODOT="--fixed-fps 60" sh tools/run.sh bot=climb most=600 out=C:/folder` |
 | Whether he gets up, down and along slopes drawn by lot | `T=80 GODOT="--fixed-fps 60" sh tools/run.sh bot=hills n=60 isle=0 out=C:/folder` (`show=x,z,yaw` one of them in pictures) |
 | The rim of light round what he can use, one thing after another | `GODOT="--fixed-fps 60" sh tools/run.sh bot=glow_test out=C:/folder pic=1` |
+| Whether anything in the grass goes with him (the eye and the clock held, only his place moved) | `W=1720 H=720 sh tools/run.sh bot=grass out=C:/folder [pic=1]` |
+| Whether the sun's shadows glide: standing at five places, and running | `W=1290 H=540 T=90 sh tools/run.sh bot=shadows most=88 out=C:/folder [only=trees,house,evening,village,far,running]` |
+| How dark the nights are by moon, weather and snow, what a torch gives, whether a foe six metres off is seen, how softly the evening falls | `W=1720 H=720 T=90 sh tools/run.sh bot=nights out=C:/folder [only=meadow,torch] [nights=0.2]` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |

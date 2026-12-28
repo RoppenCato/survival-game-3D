@@ -19,6 +19,37 @@ func play() -> void:
 	for k: String in PLACES:
 		if only and not k in only.split(","): continue
 		await _look_at(k, PLACES[k])
+	if not only or "running" in only: await _running()
+
+## The same while he runs and the eye turns: all changes then, but no frame more than those beside it, with the clock going or held.
+func _running() -> void:
+	var worst := []
+	for held: bool in [true, false]:
+		Sky3.set_kind("clear")
+		Play.S.day.t = 9.5
+		await tp(-152.0, -56.0, -152.0, -47.0)
+		UI.it.hud.visible = false
+		await secs(2.0)
+		key(KEY_W)
+		for i in 30: _still(1.0 / FPS)
+		var d := PackedFloat32Array()
+		var last: Image = await _shot()
+		for i in 150:
+			main.view.yaw += 0.006
+			_still(1.0 / FPS)
+			if held: Play.S.day.t = 9.5
+			var b: Image = await _shot()
+			d.append(b.compute_image_metrics(last, false).mean)
+			last = b
+		key(KEY_W, false)
+		var most := 0.0
+		for i in range(3, d.size() - 3):
+			var by := d.slice(i - 3, i + 4)
+			by.sort()
+			most = maxf(most, d[i] / by[3] - 1.0)
+		worst.append(most * 100.0)
+	say("running (%.0f m), the eye turning: the worst frame changes %.0f in a hundred more than those beside it with the sun standing still, %.0f with him going" % ([h().p.distance_to(Vector3(-152.0, h().p.y, -56.0))] + worst))
+	want(worst[1] < worst[0] + 12.0, "nor do they leap while he runs")
 
 func _still(dt: float) -> void:
 	main.step(dt)

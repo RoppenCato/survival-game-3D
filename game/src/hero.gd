@@ -143,8 +143,8 @@ func start(_things: Things, at_: Vector3) -> void:
 	trail = _wake()
 	add_child(trail)
 	lamp.light_color = Color("ff9a4a")
-	lamp.omni_range = 17.0
-	lamp.omni_attenuation = 1.5
+	lamp.omni_range = 22.0
+	lamp.omni_attenuation = 1.2
 	lamp.light_energy = 0.0
 	lamp.top_level = true
 	add_child(lamp)
@@ -1039,7 +1039,7 @@ func _light() -> void:
 	var a := g.global_transform * Vector3(0, 0.40, 0)
 	if flame: flame.global_position = a
 	lamp.global_position = a + Vector3(0, 0.35, 0)
-	lamp.light_energy = (0.5 + 6.0 * (lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+	lamp.light_energy = (0.5 + (6.0 * lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else 5.2 * float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
 
 ## Rings about a swimmer, and a wake behind him when he goes.
 func _wake() -> MeshInstance3D:

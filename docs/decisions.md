@@ -43,6 +43,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T33 | **The small quests' rewards and where they are asked** (`docs/state/quests.md`): leather, arrows, a dish, salt, a rope; three throwing axes for a flint axe shown to the smith. At most two villagers call at once in a village, five open at a time. | As it is until you have done a few. |
 | T34 | **A spear in hand has no shield bash**: right and left throw it, with or without a shield. So a man behind his shield is got at with a spear by going round him, waiting, or a throw when it is down. | Keep; else the bash needs a key of its own. |
 | T35 | **The new weapons stand in the arena only.** The throwing axe can be made from the start; the others (Dane axe, great mace, long sword, morning star, seax, crossbow) are iron and belong to chapter 2 and later. | Try them first, then we say which ones come, and where. |
+| T36 | **How dark the nights are**: about a third as bright as before by a full moon, less by a new one; a torch lights 22 m. The middle of the slider "Nights" in the settings is my measure; you can have half or twice as much light. | Try a night first. |
 | T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
 | T16 | **A slower sunset**, yes or no. | Yes, a little. |
 | T17 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |
