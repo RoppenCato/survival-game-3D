@@ -85,11 +85,18 @@ class Piece:
 	var flame: Node3D
 	var slot := -1                   ## which place on Arnor's rafters it fills
 	var tone := 1.0
+	var walls: Array = []            ## what stops a man at it, as Things.walls has them
+	var d := {}                      ## how the others know it: {id, k, x, y, z, a, open, h}
+
+	func show_as() -> void:
+		d.merge({"id": id, "k": k, "x": x, "y": y, "z": z, "a": a, "open": open, "h": h}, true)
 
 static var it: Build
 static var KIND := {}
 static var LIST: Array[String] = []
-static var pieces: Array[Piece] = []
+static var parts: Array[Piece] = []      ## what stands,
+static var pieces: Array = []            ## and the same in the same order as the others know it: {id, k, x, y, z, a, open, h}
+static var _by_id := {}
 static var slabs: Array = []             ## what others have laid to walk on (jetties): {x0, x1, z0, z1, y}
 static var settles := {}                 ## a thing that finds its own way to lie: kind -> func(ghost)
 static var changed: Array[Callable] = [] ## what follows when what lies on the ground changes: one a frame
@@ -299,6 +306,7 @@ static func _spread(from: Piece) -> void:
 			var v := p.h - q.K.loss
 			if v > q.h + 0.01:
 				q.h = v
+				q.d.h = v
 				line.append(q)
 
 ## A piece less: all that hung together with it is held anew, and what nothing holds comes down.
@@ -331,6 +339,7 @@ static func _let_go(from: Array[Piece]) -> void:
 				firm.append(q)
 	var down: Array[Piece] = []
 	for p in line:
+		p.d.h = p.h
 		if p.h <= 0.0: down.append(p)
 	_bring_down(down)
 
@@ -348,6 +357,7 @@ static func _bring_down(down: Array[Piece]) -> void:
 	for p in down:
 		_falls.append({"p": p, "t": -(_falls.size() % 7) * 0.05 - randf() * 0.06, "v": Vector3.ZERO, "hit": 0.0, "struck": 0})
 	for p in down:
+		p.t = []
 		if p.K.deck: _things_near(p.at)
 
 # ---------------------------------------------------------------- Arnor's bare rafters
@@ -377,7 +387,14 @@ static func _slot(p: Piece) -> int:
 		if absf(sin(f.a - p.a)) < 0.1 if f.k == "ridge" else cos(f.a - p.a) > 0.98: return i
 	return -1
 
-static func framed(p) -> bool:
+## A piece of what stands from what the others know it as (or from its number), null when it is gone.
+static func of(p: Variant) -> Piece:
+	if p is Piece: return p if _by_id.get(p.id) == p else null
+	if p is Dictionary: return _by_id.get(p.get("id", -1))
+	return null
+
+## Whether a piece, or one that might be laid, is part of Arnor's roof.
+static func framed(p: Variant) -> bool:
 	if p is Piece: return p.slot >= 0 or _slot(p) >= 0
 	return KIND.has(p.k) and _slot(make(p.k, p.x, p.y, p.z, p.a)) >= 0
 
@@ -430,7 +447,10 @@ static func _put(p: Piece) -> void:
 			if q.K.thing == "" and touches(p, q):
 				p.t.append(q)
 				q.t.append(p)
-	pieces.append(p)
+	p.show_as()
+	parts.append(p)
+	pieces.append(p.d)
+	_by_id[p.id] = p
 	_into(_cells, p)
 	if p.K.deck: _into(_decks, p)
 	Snap.add(p)
@@ -441,7 +461,10 @@ static func _put(p: Piece) -> void:
 
 static func _drop(p: Piece) -> void:
 	version += 1
-	pieces.erase(p)
+	var i := parts.find(p)
+	parts.remove_at(i)
+	pieces.remove_at(i)
+	_by_id.erase(p.id)
 	_out_of(_cells, p)
 	if p.K.deck: _out_of(_decks, p)
 	Snap.remove(p)
@@ -452,8 +475,9 @@ static func _drop(p: Piece) -> void:
 	if p.k in ON_GROUND: _ground_new = true
 
 ## Takes a piece away; what hung on it alone comes down.
-static func take(p: Piece) -> void:
-	if not pieces.has(p): return
+static func take(q: Variant) -> void:
+	var p := of(q)
+	if p == null: return
 	var by := p.t.duplicate()
 	_drop(p)
 	p.t = []
@@ -461,23 +485,28 @@ static func take(p: Piece) -> void:
 	if p.K.deck: _things_near(p.at)
 
 ## One thing made another where it stands: a stone carved, a stone raised.
-static func turn_into(p: Piece, k: String) -> Piece:
+static func turn_into(one: Variant, k: String) -> Dictionary:
+	var p := of(one)
+	if p == null: return {}
 	_drop(p)
 	var q := make(k, p.x, p.y, p.z, p.a)
 	q.h = 100.0
 	_put(q)
 	q.pop = 0.0
 	_pops.append(q)
-	return q
+	return q.d
 
-static func swing(p: Piece) -> void:
+static func swing(one: Variant) -> void:
+	var p := of(one)
+	if p == null: return
 	p.open = 0 if p.open else 1
+	p.d.open = p.open
 	_unsolid(p)
 	_solid(p)
 	if not _swings.has(p): _swings.append(p)
 
 static func clear() -> void:
-	for p: Piece in pieces.duplicate(): _drop(p)
+	for p: Piece in parts.duplicate(): _drop(p)
 	for f in _falls:
 		if f.has("rid"): RenderingServer.free_rid(f.rid)
 	_falls.clear()
@@ -485,7 +514,7 @@ static func clear() -> void:
 	_swings.clear()
 
 ## The door he stands by, or null.
-static func door(x: float, y: float, z: float) -> Piece:
+static func door(x: float, y: float, z: float) -> Variant:
 	var b: Piece = null
 	var m := 1.9
 	for p in near(x, z, 2.0):
@@ -494,33 +523,43 @@ static func door(x: float, y: float, z: float) -> Piece:
 		if d < m:
 			m = d
 			b = p
-	return b
+	return b.d if b else null
 
 # ---------------------------------------------------------------- saved and read again
 
 static func save() -> Array:
 	var o := []
-	for p in pieces: o.append([p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open])
+	for p in parts: o.append([p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open])
 	return o
 
-static func load(a: Array) -> void:
+## Arnor's roof as it is saved once all of it lies.
+static func arnors_roof() -> Array:
+	var o := []
+	for f in frame: o.append([f.k, snappedf(f.x, 0.001), snappedf(f.y, 0.001), snappedf(f.z, 0.001), snappedf(f.a, 0.0001), 0])
+	return o
+
+static func load_saved(a: Array) -> void:
 	clear()
 	for q: Array in a:
 		if q.size() < 5 or not KIND.has(q[0]): continue
 		var p := make(q[0], q[1], q[2], q[3], q[4])
 		p.open = int(q[5]) if q.size() > 5 else 0
 		_put(p)
-	for p in pieces: p.h = 100.0 if p.rests else 0.0
-	for p in pieces.duplicate():
+	for p in parts: p.h = 100.0 if p.rests else 0.0
+	for p in parts:
 		if p.rests and p.K.thing == "": _spread(p)
-	for p in pieces:   # what was saved stood: nothing falls because a rule has changed since
+	for p in parts:   # what was saved stood: nothing falls because a rule has changed since
 		if p.K.thing != "" and not p.rests: p.h = 60.0
 		p.h = maxf(p.h, 1.0)
+		p.d.h = p.h
 
 # ---------------------------------------------------------------- what stops him, what he stands on
 
 static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, top: float) -> void:
-	Things.walls.append([a.x, a.z, b.x, b.z, thick, p.y + top, p.y + foot, 0, p])
+	var w := [a.x, a.z, b.x, b.z, thick, p.y + top, p.y + foot, 1 if p.K.fam == "E" else 0]
+	p.walls.append(w)
+	if _by_squares(): (Things as GDScript).call("add_wall", w)
+	else: Things.walls.append(w)
 
 static func _solid(p: Piece) -> void:
 	for w: Array in p.K.w:
@@ -529,11 +568,25 @@ static func _solid(p: Piece) -> void:
 		_wall(p, p.X * Vector3(-0.5, 0, 0), p.X * (Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)), 0.05, 0.0, 2.2)
 
 static func _unsolid(p: Piece) -> void:
-	if p.K.w.is_empty() and not p.K.leaf: return
-	var l: Array = Things.walls
-	for i in range(l.size() - 1, -1, -1):
-		var q: Array = l[i]
-		if q.size() > 8 and is_same(q[8], p): l.remove_at(i)
+	for w in p.walls:
+		if _by_squares():
+			(Things as GDScript).call("drop_wall", w)
+			continue
+		var l: Array = Things.walls
+		for i in range(l.size() - 1, -1, -1):
+			if is_same(l[i], w):
+				l.remove_at(i)
+				break
+	p.walls = []
+
+## Whether the world keeps its walls by squares (Things.add_wall) or still in one row.
+static var _squares := -1
+static func _by_squares() -> bool:
+	if _squares < 0:
+		_squares = 0
+		for m in (Things as GDScript).get_script_method_list():
+			if m.name == "add_wall": _squares = 1
+	return _squares == 1
 
 ## What a man can stand on under him: the highest that is no higher than a step above his feet; -1e9: nothing laid.
 static func deck(x: float, z: float, y: float) -> float:
@@ -731,7 +784,9 @@ var ghost: Ghosts
 static func start(main: Node3D = null) -> void:
 	if KIND.is_empty(): _read_kinds()
 	version += 1
+	parts = []
 	pieces = []
+	_by_id = {}
 	_cells = {}
 	_decks = {}
 	_pops = []
@@ -757,7 +812,7 @@ static func start(main: Node3D = null) -> void:
 	_warm.append("piece.leaf.0")
 
 func _exit_tree() -> void:
-	for p in pieces: _undraw(p)
+	for p in parts: _undraw(p)
 	for f in _falls:
 		if f.has("rid"): RenderingServer.free_rid(f.rid)
 	_falls = []
