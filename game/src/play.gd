@@ -616,8 +616,9 @@ static func what() -> Variant:
 	var p: Vector3 = h.p
 	if h.down or S.aboard == 2: return null
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
-	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
-	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
+	if S.aboard:
+		var to = Ship.ashore() if S.aboard == 3 else Boat.ashore()
+		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave} if to else null
 	if h.swim:      # over the side out of the water, or what floats there
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
@@ -793,6 +794,7 @@ static func die() -> void:
 		S.hp = roundf(max_hp() * 0.6)
 		S.st = max_st()
 		if Cave.inside(): Cave.leave(true)
+		Hull.bereft()
 		Fight.calm(true)
 		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
 		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
@@ -923,6 +925,7 @@ static func settle() -> void:
 	Houses.roofed(mended_all())
 	Gather.settle()
 	Boat.start_over()
+	Ice.settle()
 	if S.p:
 		var h = hero()
 		h.p = Vector3(S.p[0], S.p[1], S.p[2])

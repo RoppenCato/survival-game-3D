@@ -133,6 +133,14 @@ static func _lay(b: Foe, o: Dictionary) -> void:
 	_beast = b
 	Beasts.lay(b, Vector3(o.x, o.y + 1.02, o.z), o.a + PI / 2.0)
 
+## The stones are gone from under it: the beast lies on the ground there, and he may lay it on others.
+static func let_go() -> void:
+	var o = Play.S.c1.get("own")
+	if o == null: return
+	Play.S.c1.erase("own")
+	if _beast: Beasts.set_down(_beast, o.x, o.z)
+	_beast = null
+
 static func what(add: Callable, p: Vector3) -> void:
 	for q in _rite.get("up", []):
 		if _rite.took == null and _far(q[2], p) < 1.8: add.call("Take " + str(DEF[q[0]].n).replace("The ", "the "), q[2].x, q[2].y + 1.25, q[2].z, -1.2 + _far(q[2], p), _take.bind(q[0]), {"sub": DEF[q[0]].x})
@@ -182,6 +190,9 @@ static func _rite_tick(dt: float) -> void:
 	var q := _rite
 	var a: Dictionary = q.a
 	q.t += dt
+	if not q.has("eye"):
+		if q.t >= 8.0: q.eye = true
+		Ch1.watch(a, q.t, a.a, 8.0)
 	if _once("blood", 0.8):
 		Snd.say("cut", 0.8)
 		Bits.burst("blood", Vector3(a.x, a.y + 1.2, a.z), 16)
@@ -277,4 +288,6 @@ static func tick(dt: float) -> void:
 	_t -= dt
 	if _t < 0.0:
 		_t = 0.6
+		var o = Play.S.c1.get("own")
+		if o and not riting() and altar(Vector3(o.x, 0, o.z), 1.0) == null: let_go()
 		_set_shelf()
