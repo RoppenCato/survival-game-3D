@@ -1,0 +1,198 @@
+extends Sheet
+## A dead beast on his shoulders, on the table and set down again:   W=1600 H=900 sh tools/run.sh bot=haul out=C:/folder [only=stand,jog,turn,slope,wade,take,down,table,torch,cost] [kinds=deer,boar,wolf]
+## Each sheet is one beast; the rows are his own eye from behind, the side and the front.
+
+const VIEWS := [["behind", null], ["side", [1.57, 3.2, 1.35, 1.05]], ["front", [0.35, 3.2, 1.45, 1.05]]]
+var he: Hero
+var b: Foe
+var yard := [60.0, 4.0, -1.4]
+
+func beast(kind: String, x: float, z: float, yaw := -1.4) -> void:
+	he.place(Vector3(x, Land.height(x, z), z), yaw)
+	main.view.yaw = yaw
+	main.view.pitch = 0.18
+	main.view.want = 4.2
+	b = Beasts.make(kind, x + sin(yaw) * 1.1, z + cos(yaw) * 1.1, {"once": true})
+	ticks(3)
+	b.hurt(999.0, he.p, 0.5)
+	ticks(200)
+
+func up(kind: String, x := 60.0, z := 4.0, yaw := -1.4) -> void:
+	beast(kind, x, z, yaw)
+	Fight.take_up(b)
+	ticks(150)
+
+func away() -> void:
+	for k in ["w", "a", "s", "d"]: hold(k, 0.0)
+	if Fight.carrying(): Fight.set_down()
+	if is_instance_valid(b): Beasts.gone(b)
+	Fight._table = {}
+	Play.S.torch_on = false
+	Play.wear()
+	ticks(5)
+
+## One moment from each side, side by side.
+func three(name_: String) -> void:
+	var all: Image
+	for i in VIEWS.size():
+		eye = VIEWS[i][1]
+		if eye == null:
+			main.free_eye = false
+			ticks(1)
+		var m := await picture()
+		var s := mini(m.get_height(), m.get_width())
+		m = m.get_region(Rect2i((m.get_width() - s) / 2, 0, s, s))
+		m.resize(cell, cell, Image.INTERPOLATE_LANCZOS)
+		if all == null: all = Image.create_empty(cell * 3, cell, false, m.get_format())
+		all.blit_rect(m, Rect2i(0, 0, cell, cell), Vector2i(cell * i, 0))
+	eye = null
+	_tell(name_)
+	all.save_png("%s/%s.png" % [out, name_])
+
+## How far each shank is from the fist that has it, what is nearest his face, and what hangs lowest.
+func _tell(name_: String) -> void:
+	var q: Variant = Fight.carrying()
+	if q == null or q.fig.fall == null or q.fig.fall.on_him == null: return
+	var L: Borne = q.fig.fall.on_him
+	var t := ""
+	for l: String in L._legs:
+		var g: Dictionary = L._legs[l]
+		t += " %s %s at %.2f (%.2f)" % [l, g.in, g.want, g.far]
+		if g.in != "": t += " off %.3f" % q.fig.bone(l + "_lo").origin.lerp(q.fig.bone(l + "_ft").origin, g.at).distance_to(he.fig.place(g.in).global_position)
+	print("HAUL %s%s" % [name_, t])
+
+func play() -> void:
+	he = main.hero
+	main.hud.visible = false
+	Sky3.to(11.0)
+	cell = 640
+	ticks(5)
+	he.one = {}
+	he.fixed = null
+	for kind: String in str(main.args.get("kinds", "deer,boar,wolf")).split(","):
+		if on("stand"):
+			up(kind)
+			await three(kind + "_stand")
+			away()
+		if on("jog"):
+			up(kind)
+			hold("w")
+			ticks(50)
+			await strip(kind + "_jog", 10, 4)
+			eye = VIEWS[1][1]
+			await strip(kind + "_jogside", 10, 4)
+			eye = VIEWS[2][1]
+			await strip(kind + "_jogfront", 10, 4)
+			eye = null
+			main.free_eye = false
+			away()
+		if on("stop"):
+			up(kind)
+			hold("w")
+			ticks(60)
+			hold("w", 0.0)
+			eye = VIEWS[1][1]
+			await strip(kind + "_stop", 10, 5)
+			hold("w")
+			ticks(60)
+			hold("w", 0.0)
+			hold("a")
+			eye = VIEWS[2][1]
+			await strip(kind + "_turn", 10, 5)
+			hold("a", 0.0)
+			eye = null
+			main.free_eye = false
+			away()
+		if on("slope"):
+			var q := _steep()
+			for i in 4:
+				up(kind, q.x, q.y, atan2(q.z, q.w) + i * PI / 2.0)
+				await three("%s_slope%d" % [kind, i])
+				away()
+		if on("wade"):
+			var q := _shoal()
+			up(kind, q.x, q.y, 0.0)
+			await three(kind + "_wade")
+			away()
+		if on("take"):
+			beast(kind, yard[0], yard[1], yard[2])
+			eye = [1.2, 4.6, 1.6, 0.9]
+			Fight.take_up(b)
+			ticks(14)
+			await strip(kind + "_take", 15, 4)
+			eye = null
+			main.free_eye = false
+			away()
+		if on("down"):
+			up(kind)
+			eye = [0.9, 3.6, 1.5, 0.8]
+			Fight.set_down()
+			await strip(kind + "_down", 12, 4)
+			ticks(120)
+			await three(kind + "_lies")
+			print("HAUL %s lies %.2f m from him, asleep %s, can be taken %s" % [kind, Vector2(b.p.x - he.p.x, b.p.z - he.p.z).length(), b.fig.fall.asleep, Fight.body() == b])
+			away()
+		if on("table"):
+			var t: Dictionary = Things.tables[0]
+			up(kind, t.x + 1.5 * sin(t.a), t.z + 1.5 * cos(t.a), t.a + PI)
+			eye = [1.2, 4.6, 1.9, 0.9]
+			Fight.lay(t)
+			await strip(kind + "_lay", 15, 5)
+			ticks(120)
+			mark = func(): return [Vector3(t.x, t.y, t.z), t.a]
+			eye = [0.6, 2.9, 2.2, 0.8]
+			await strip(kind + "_table", 1, 1)
+			eye = [PI + 0.6, 2.9, 2.2, 0.8]
+			await strip(kind + "_table2", 1, 1)
+			mark = func(): return [Vector3(he.p.x, he.drawn, he.p.z), he.yaw]
+			away()
+		if on("torch"):
+			up(kind)
+			Play.S.torch_on = true
+			Play.wear()
+			ticks(60)
+			await three(kind + "_torch")
+			hold("w")
+			ticks(50)
+			eye = VIEWS[2][1]
+			await strip(kind + "_torchjog", 10, 4)
+			eye = null
+			main.free_eye = false
+			away()
+		if on("cost"):
+			up(kind)
+			hold("w")
+			var F: Fall = b.fig.fall
+			var most := 0
+			var all := 0
+			for i in 300:
+				ticks(1)
+				var t0 := Time.get_ticks_usec()
+				F.tick(S)
+				var t1 := Time.get_ticks_usec() - t0
+				all += t1
+				most = maxi(most, t1)
+			print("HAUL %s cost %.3f ms, most %.3f" % [kind, all / 300000.0, most / 1000.0])
+			away()
+
+## The steepest ground he can stand on near the landing: its place, and the way up.
+func _steep() -> Vector4:
+	var best := Vector4(60, 4, 0, 1)
+	var m := 0.0
+	for x in range(-60, 90, 2):
+		for z in range(-60, 90, 2):
+			if Land.height(x, z) < 1.0: continue
+			var n := Land.normal(x, z)
+			var s := Vector2(n.x, n.z).length()
+			if s > m and s < 0.50 and Things.near(x, z).is_empty():
+				m = s
+				best = Vector4(x, z, -n.x, -n.z)
+	print("HAUL slope %.2f at %s" % [m, best])
+	return best
+
+## A place in the sea where it goes to his thighs.
+func _shoal() -> Vector2:
+	for x in range(0, 140):
+		var y := Land.height(x, 4.0)
+		if y < -0.55 and y > -0.85: return Vector2(x, 4.0)
+	return Vector2(75, 4)

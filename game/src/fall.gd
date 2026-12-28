@@ -6,6 +6,7 @@ extends RefCounted
 ##
 ## Made by `fig.die(from, force, going)`; whoever owns the figure calls `fig.fall.tick(dt)` once a frame until `asleep`, and `fig.fall.end()` before the body is carried off.
 ## The figure stands loose from its owner meanwhile (top_level); `place()` is where it lies.
+## Taken up it goes on being the same joints (`on_him`, src/borne.gd), and so it does on a table (`on`): it is never a board.
 
 const STEP := 1.0 / 120.0
 const ROUNDS := 7                 ## how often in a step the bones pull the joints together
@@ -66,6 +67,12 @@ var W: Dictionary
 var size := 1.0
 var t := 0.0
 var asleep := false
+var on_him: Borne                        ## he has it on his shoulders, or on the way there or from there to a table
+var on := {}                             ## the table it lies on: {at: its place, a: how it is turned, half: Vector2, top: the height of its boards}
+var bent := 0.0                          ## 1: chest and haunches are each turned as their own joints are, so that the back can bend; 0: both as the line between them
+var slack := 1.0                         ## how much of what keeps the back straight and the neck in its place is at work
+var _him := []                           ## where he stood who let it fall from his shoulders, and how high he is: it falls beside him, not through him
+var limp := {}                           ## bone: [how much it hangs, 0 to 1, the way it points now]; hooves and tails, when it is carried
 var home: Transform3D                    ## where the figure stood when it was struck; it is held there, and its bones go where the joints are
 var _loose := false                      ## whether it stood loose from its owner before that
 var _still := 0.0
@@ -105,6 +112,9 @@ var _front := []                         ## the two joints across the shoulders,
 var _hind := []
 var _f0 := Quaternion.IDENTITY
 var _h0 := Quaternion.IDENTITY
+var _f1 := Quaternion.IDENTITY
+var _h1 := Quaternion.IDENTITY
+var _soft := 0                           ## from this one on what holds the joints is soft
 var _q0: Array[Quaternion] = []
 var _skull := []                         ## a beast's head, nose and crown
 var _s0 := Quaternion.IDENTITY
@@ -155,6 +165,7 @@ func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
 			for j in range(i + 1, L.size()): _tie(L[i], L[j])
 	_tie(W.trunk[0], W.hind[0])
 	for e: Array in W.bone: _tie(e[0], e[1])
+	_soft = ta.size()
 	for e: Array in W.soft: _tie(e[0], e[1], e[2])
 	for e: Array in W.least: _keep(e[0], e[2], (_gap(e[0], e[1]) + _gap(e[1], e[2])) * e[3])
 	for e: Array in W.apart: _keep(e[0], e[1], minf(e[2] * size, _gap(e[0], e[1])))
@@ -168,6 +179,8 @@ func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
 	_h0 = _frame(_hind).inverse()
 	for e: Array in W.turn: _turns.append([S.at[e[0]], J[e[1]], J[e[2]], S.at[e[3]], (p[J[e[2]]] - p[J[e[1]]]).normalized()])
 	if W.has("body"):
+		_f1 = _own_frame(true).inverse()
+		_h1 = _own_frame(false).inverse()
 		_mid = P[S.at.body] - (p[_top] + p[_low]) * 0.5
 		_skull = [J.head, J.Nose, J.Top]
 		_s0 = _face().inverse()
@@ -252,6 +265,14 @@ func _frame(two: Array) -> Quaternion:
 	var y := (u - x * u.dot(x)).normalized()
 	return Basis(x, y, x.cross(y)).orthonormalized().get_rotation_quaternion()
 
+## How a beast's chest is turned, or its haunches, each by its own joints.
+func _own_frame(front: bool) -> Quaternion:
+	var z := p[J.neck] - p[J.chest] if front else p[J.hips] - (p[J.hL_up] + p[J.hR_up]) * 0.5
+	var y := p[J.Bf] - p[J.Kf] if front else p[J.Bh] - p[J.Kh]
+	z = z.normalized()
+	y = (y - z * y.dot(z)).normalized()
+	return Basis(y.cross(z), y, z).orthonormalized().get_rotation_quaternion()
+
 ## How a beast's head is turned.
 func _face() -> Quaternion:
 	var z := (p[_skull[1]] - p[_skull[0]]).normalized()
@@ -266,6 +287,8 @@ func place() -> Vector3:
 
 ## The body is taken up: from here on it lies in its owner's hands, as the movement of dying ends.
 func end() -> void:
+	on_him = null
+	on = {}
 	f.top_level = _loose
 	if not _loose: f.transform = Transform3D(Basis.from_scale(Vector3.ONE * f.size), Vector3.ZERO)
 	f.fall = null
@@ -277,6 +300,12 @@ func end() -> void:
 
 func tick(dt: float) -> void:
 	f.pale(dt)
+	if on_him:
+		on_him.tick(dt)
+		return
+	for i: int in limp.keys():      # let go, hooves and tail are its own again
+		limp[i][0] -= dt * 1.2
+		if limp[i][0] <= 0.0: limp.erase(i)
 	_fly(dt)
 	if asleep:
 		if afloat: _bob(dt)
@@ -328,6 +357,37 @@ static func lying(fig: Fig, joints := PackedVector3Array()) -> void:
 	fig.fall = Fall.new(fig, Vector3.ZERO, Vector3.ZERO, 0.0)
 	fig.fall._rest(joints)
 
+## One that died out of sight, by the movement of dying: from here on it is joints with weight, and lies as it lay.
+static func of(fig: Fig) -> Fall:
+	if fig.fall: return fig.fall
+	fig.low.mix("idle", 0.0, 1.0, 1000.0)
+	fig.sample()
+	var F := Fall.new(fig, Vector3.ZERO, Vector3.ZERO, 0.0)
+	fig.fall = F
+	fig.now = "death"
+	fig.low.mix("death", 0.0, 1.0, 1000.0)
+	fig.low.act("death").set_part(1.0)
+	fig.sample()
+	F._bones()
+	for i in F.p.size():
+		var e: Array = F.W.P[i]
+		var b: int = fig.S.at[e[3] if e.size() > 3 else e[0]]
+		F.p[i] = F.P[b]
+		if e.size() > 4: F.p[i] += (F.G[b] * F._q0[b].inverse()) * (F.home.basis.orthonormalized() * (e[4] as Vector3)) * F.size
+	F.o = F.p.duplicate()
+	F.t = 9.0
+	F._hit = -1.0
+	F._sleep(DRY)
+	return F
+
+## It comes to rest where it is at once, unseen.
+func settle() -> void:
+	for i in 420: _step(0.0, Vector3.ZERO)
+	_hit = -1.0
+	o = p.duplicate()
+	_sleep(DRY)
+	_pose()
+
 func _rest(joints: PackedVector3Array) -> void:
 	_wet = true
 	_hit = -1.0
@@ -344,8 +404,26 @@ func _rest(joints: PackedVector3Array) -> void:
 	_sleep(p[_low].y + FLOATS if known and _sea > DRY else _sea)
 	_pose()
 
+## The boards of the table under a joint, or the ground.
+func _board(b: Vector3) -> float:
+	var q := (b - (on.at as Vector3)).rotated(Vector3.UP, -float(on.a))
+	return on.top if absf(q.x) < on.half.x and absf(q.z) < on.half.y and b.y > on.top - 0.16 else _ground(b.x, b.z)
+
+## What hangs over the table's edge stays outside it.
+func _off_the_edge(joints: PackedVector3Array, i: int) -> void:
+	var q := (joints[i] - (on.at as Vector3)).rotated(Vector3.UP, -float(on.a))
+	var x: float = on.half.x + 0.02 - absf(q.x)
+	var z: float = on.half.y + 0.02 - absf(q.z)
+	if x <= 0.0 or z <= 0.0 or joints[i].y > on.top - 0.16: return
+	if x < z: q.x += x * signf(q.x)
+	else: q.z += z * signf(q.z)
+	q = q.rotated(Vector3.UP, on.a) + (on.at as Vector3)
+	joints[i].x = q.x
+	joints[i].z = q.z
+
 func _step(tone: float, with: Vector3) -> void:
 	const S2 := STEP * STEP
+	slack = minf(1.0, slack + STEP * 1.8)
 	# it comes to lie on its side, not on its back or its knees
 	if t > 0.2:
 		var y := (p[_front[0]].y - p[_front[1]].y) / maxf(0.01, p[_front[0]].distance_to(p[_front[1]]))
@@ -370,7 +448,7 @@ func _step(tone: float, with: Vector3) -> void:
 			d.y *= 0.8
 			b += d * tone
 		p[i] = b
-		g[i] = _ground(b.x, b.z) + r[i]
+		g[i] = (_board(b) if on else _ground(b.x, b.z)) + r[i]
 	var ties := ta.size()
 	var fars := fa.size()
 	for k in ROUNDS:
@@ -393,6 +471,7 @@ func _step(tone: float, with: Vector3) -> void:
 			var l := d.length()
 			if l < 1e-6: continue
 			d *= (l - td[m]) / l
+			if m >= _soft: d *= slack
 			p[i] = a + d * tu[m]
 			p[j] = b - d * tw[m]
 		for m in fars:
@@ -410,13 +489,26 @@ func _step(tone: float, with: Vector3) -> void:
 				if k == 0 and _hit == 0.0 and core[i]: _hit = maxf(0.01, (o[i].y - p[i].y) / STEP)
 				p[i].y = g[i]
 	# what lies on the ground drags along it, and what is hard stays outside what is hard
+	if _him:
+		var m := 0.24 * clampf((t - 0.6) / 0.25, 0.0, 1.0)
+		for i in n:
+			var d := Vector2(p[i].x - _him[0], p[i].z - _him[1])
+			var l := maxf(0.01, d.length())
+			if l < m and p[i].y < _him[2]:
+				p[i].x = _him[0] + d.x / l * m
+				p[i].z = _him[1] + d.y / l * m
 	for i in n:
+		if on: _off_the_edge(p, i)
 		if p[i].y <= g[i] + 1e-5:
 			var hold := 0.5 if t < 0.35 and foot[i] else 0.16
 			var b := o[i]
+			if on and core[i] and absf(p[i].x - b.x) + absf(p[i].z - b.z) < 0.006:      # legs that hang over a table's edge do not draw it off
+				p[i].x = b.x
+				p[i].z = b.z
 			b.x += (p[i].x - b.x) * hold
 			b.z += (p[i].z - b.z) * hold
-			if b.y > p[i].y: b.y = p[i].y + (b.y - p[i].y) * 0.15
+			if on: b.y = p[i].y
+			elif b.y > p[i].y: b.y = p[i].y + (b.y - p[i].y) * 0.15
 			o[i] = b
 		for q: Array in _near:
 			var dx: float = p[i].x - q[0]
@@ -458,6 +550,9 @@ func _pose() -> void:
 	var S := f.S
 	var top := _frame(_front) * _f0
 	var low := _frame(_hind) * _h0
+	if bent > 0.0:
+		top = top.slerp(_own_frame(true) * _f1, bent)
+		low = low.slerp(_own_frame(false) * _h1, bent)
 	var D := {S.at[W.trunk[0]]: top, S.at[W.hind[0]]: low}
 	_to.clear()
 	var at := p[_low]
@@ -491,7 +586,14 @@ func _pose() -> void:
 		if _to.has(i):
 			G[i] = (_to[i] * _q0[i]).normalized()
 			q[i] = (by.inverse() * G[i]).normalized()
-		elif i > 0: G[i] = by * q[i]
+		elif i > 0:
+			G[i] = by * q[i]
+			if limp.has(i):
+				var way := G[i] * Vector3.UP
+				var l: Array = limp[i]
+				l[1] = (l[1] as Vector3).lerp(way.slerp(Vector3.DOWN, l[0]) if way.dot(Vector3.DOWN) > -0.99 else way, l[2]).normalized()
+				G[i] = (Quaternion(way, l[1]) * G[i]).normalized()
+				q[i] = (by.inverse() * G[i]).normalized()
 	f.over = false
 	f.write()
 

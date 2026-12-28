@@ -929,8 +929,8 @@ static func _strung() -> void:
 
 # ---------------------------------------------------------------- the body: over his shoulders, on the table, cut up
 
-## Where the middle of a lying body is from its own feet's middle (x, y, z), and half its thickness.
-const LIE := {"wolf": [-0.03, 0.18, 0.10, 0.18], "boar": [-0.03, 0.22, 0.12, 0.24], "deer": [0.0, 0.2, 0.12, 0.22]}
+## The beasts he can take up. How they hang and lie is in src/borne.gd.
+const LOADS := ["wolf", "boar", "deer"]
 
 static func carrying() -> Variant:
 	return _load if is_instance_valid(_load) else null
@@ -944,7 +944,7 @@ static func body() -> Variant:
 	var best: Foe = null
 	var m := 2.1
 	for q: Foe in Beasts.list:
-		if q.alive or not LIE.has(q.k) or q.held or q.wait > 0.0 or q.gone < 0.7: continue
+		if q.alive or not q.k in LOADS or q.held or q.wait > 0.0 or q.gone < 0.7: continue
 		var d := Vector2(q.p.x - h.p.x, q.p.z - h.p.z).length()
 		if d < m:
 			m = d
@@ -953,10 +953,12 @@ static func body() -> Variant:
 
 static func take_up(b: Foe) -> void:
 	if b == null or carrying(): return
-	Main.it.hero.act("pickup", {"from": 0.05, "to": 0.5, "dur": 0.95, "hit": 0.55, "root": true, "k": 14.0, "on": func() -> void:
+	if Main.it.hero.torch_on: Play.S.torch_on = true      # the torch in his right hand goes over into his left (Wayne, QA: the way out of the cave was dark)
+	Main.it.hero.act("pickup", {"track": "heave", "dur": 1.15, "hit": 0.36, "root": true, "k": 14.0, "grab": b, "on": func() -> void:
 		if not is_instance_valid(b): return
 		_load = b
 		b.held = true
+		Borne.take(b)
 		var n := {}
 		for m: Node3D in b.arrows:
 			if not is_instance_valid(m): continue
@@ -968,10 +970,13 @@ static func take_up(b: Foe) -> void:
 		_burden(true)
 		Snd.say("lay", 0.8, 0.8)})
 
-## Something heavy on him, or not: his weapon goes away, and he walks slowly.
+## Something heavy on him, or not: his weapon goes away, and he walks slowly. A torch stays lit, in his left hand.
 static func _burden(on: bool) -> void:
 	Main.it.hero.heavy = on
 	Play.S.away = on
+	if not on and Play.hand_kind_of(Play.in_hand()) == "torch":      # and back in the right, if he took it out there and has not put it away since
+		Play.S.away = not Play.S.torch_on
+		Play.S.torch_on = false
 	Play.wear()
 
 static func set_down(at: Variant = null) -> void:
@@ -981,11 +986,12 @@ static func set_down(at: Variant = null) -> void:
 	_load = null
 	b.held = false
 	b.gone = 0.0
-	b.p = Vector3(at.x, 0, at.y) if at is Vector2 else h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.7
+	b.p = Vector3(at.x, 0, at.y) if at is Vector2 else h.p
 	b.p.y = Frost.bed(b.p.x, b.p.z)
 	b.yaw = h.yaw + PI / 2.0
+	b.fig.fall.on_him.let_go(at)
 	_burden(false)
-	Snd.say("thud", 0.6)
+	Snd.say("lay", 0.7, 0.8)
 
 ## What he carries, given out of his hands.
 static func hand_over() -> Variant:
@@ -999,8 +1005,13 @@ static func lay(t: Variant) -> void:
 	var b: Variant = hand_over()
 	if b == null: return
 	_table = {"x": t.x, "y": t.y, "z": t.z, "a": t.a if "a" in t else 0.0, "b": b}
+	b.fig.fall.on_him.over(Borne.board(_table))
+	Main.it.hero.act("pickup", {"track": "lay", "dur": 0.95, "hit": 0.75, "root": true, "k": 14.0, "grab": b})
+	_laying = true
 	_turn_to(t.x, t.z)
 	Snd.say("lay", 1.2)
+
+static var _laying := false      ## while he lays it there his hands are not free for his weapon
 
 static func _turn_to(x: float, z: float) -> void:
 	var h: Hero = Main.it.hero
@@ -1045,7 +1056,7 @@ static func _cut_up(t: Dictionary) -> void:
 static func keep() -> Array:
 	var l := []
 	for b: Foe in Beasts.list:
-		if b.alive or not LIE.has(b.k): continue
+		if b.alive or not b.k in LOADS: continue
 		var q := {"k": b.k, "on": "ground", "at": [b.p.x, b.p.z, b.yaw], "home": [b.hx, b.hz], "once": b.once, "gone": b.gone}
 		if b == carrying(): q.on = "back"
 		elif _table and b == _table.b: q.merge({"on": "table", "table": [_table.x, _table.y, _table.z, _table.a], "cut": _table.get("cut", 0)}, true)
@@ -1057,7 +1068,7 @@ static func keep() -> Array:
 ## And put back as they were. One that others come after takes the place of the one that lives where it did, so that there are not more of them after each time.
 static func put_back(l: Array) -> void:
 	for q: Variant in l:
-		if not (q is Dictionary and LIE.has(q.get("k")) and q.get("at") is Array and q.at.size() == 3 and q.get("home") is Array and q.home.size() == 2): continue
+		if not (q is Dictionary and q.get("k") in LOADS and q.get("at") is Array and q.at.size() == 3 and q.get("home") is Array and q.home.size() == 2): continue
 		var on: String = q.get("on", "ground")
 		if on == "back" and carrying() or on == "table" and (_table or not q.get("table") is Array or q.table.size() != 4): on = "ground"
 		var b: Foe = null
@@ -1075,12 +1086,12 @@ static func put_back(l: Array) -> void:
 			Fall.lying(b.fig, how if how is PackedVector3Array else PackedVector3Array())
 			continue
 		b.held = true
-		b.fig.fall = Fall.new(b.fig, Vector3.ZERO, Vector3.ZERO, 0.0)
-		b.fig.fall.end()
 		if on == "table":
 			_table = {"x": q.table[0], "y": q.table[1], "z": q.table[2], "a": q.table[3], "b": b, "cut": clampi(q.get("cut", 0), 0, 3)}
+			Borne.on_table(b, Borne.board(_table))
 		else:
 			_load = b
+			Borne.take(b, true)
 			_burden(true)
 
 ## The one of its kind alive that lives nearest a place, and that others come after.
@@ -1091,30 +1102,28 @@ static func _living(kind: String, home: Vector2) -> Foe:
 		if best == null or home.distance_to(Vector2(b.hx, b.hz)) < home.distance_to(Vector2(best.hx, best.hz)): best = b
 	return best
 
-## What he carries goes on his shoulders, what is on the table lies there.
+## What he carries goes with him, what is on the table is there; how they hang and lie: src/borne.gd.
 static func _bodies() -> void:
 	var h: Hero = Main.it.hero
 	var b: Variant = carrying()
 	if b:
-		var at: Vector3 = (h.fig.bone("LeftShoulder").origin + h.fig.bone("RightShoulder").origin) * 0.5 - Vector3(0, 0.11, 0)
 		b.p = h.p
+		b.position = h.p
 		b.d = 0.0
-		var c: Array = LIE[b.k]
-		var B := Basis.from_euler(Vector3(0.35, h.yaw + PI / 2.0, 0))   # on its side across his back, its spine along his shoulders
 		b.visible = true
-		b.transform = Transform3D(B, at - Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.13 + Vector3(0, 0.20, 0) - B * Vector3(c[0], c[1], c[2]))
 	if _table:
 		b = _table.b
 		if not is_instance_valid(b):
 			_table = {}
 			return
 		b.held = true
+		if _laying and not h.one.has("grab"):
+			_laying = false
+			Play.wear()
 		b.p = Vector3(_table.x, _table.y, _table.z)
+		b.position = b.p
 		b.d = 0.0
 		b.visible = true
-		var c: Array = LIE[b.k]
-		var B := Basis(Vector3.UP, PI / 2.0 + _table.a)
-		b.transform = Transform3D(B, Vector3(_table.x, _table.y + 0.92 - c[1] + c[3], _table.z) - B * Vector3(c[0], 0, c[2]))
 
 # ---------------------------------------------------------------- one frame
 

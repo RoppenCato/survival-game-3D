@@ -200,12 +200,15 @@ static func wear() -> void:
 	var h = hero()
 	var it = in_hand()
 	var k := hand_kind_of(it)
-	var busy: bool = Fight.carrying() != null or S.aboard and not Hull.up or h.swim
+	var loaded: bool = Fight.carrying() != null
+	var wet: bool = S.aboard and not Hull.up or h.swim
+	var busy: bool = loaded or wet or h.one.has("grab")
+	if loaded: k = ""
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
 	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
 	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod"
-	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
+	h.give("L", null if wet or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
 	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not busy and not tool
 	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
@@ -218,7 +221,7 @@ static func wear() -> void:
 	var belt = _last_arm
 	if belt and it == belt and not busy and not tool: belt = _first(["sword", "axe"], _last_arm)
 	h.give("hip", ITEM[belt].model if belt else null)
-	h.torch_on = not busy and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
+	h.torch_on = not wet and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
 	var w := {}
 	for g in ["tunic", "trousers", "shoes", "hood", "cloak"]: w[g] = S.gear.get(g)
 	if w != h.wear: h.dress(w)
