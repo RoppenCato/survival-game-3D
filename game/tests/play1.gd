@@ -171,6 +171,7 @@ func _blot() -> void:
 	while Play.talk:
 		tap(KEY_E)
 		await step(8)
+	await secs(0.7)
 	await pic("laid", {"dist": 5.0, "pitch": 0.25})
 	if not want(await use("Wait for dusk"), "he waits for dusk: %s, blot %s, hour %.1f" % [label(), Play.S.c1.get("blot"), Play.S.day.t]): return
 	await until(func(): return Ch1.riting(), 5.0)
