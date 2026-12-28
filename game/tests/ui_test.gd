@@ -303,12 +303,29 @@ func see_mini() -> void:
 	await snap("mini2")
 	UI.choices.turning = true
 
-func see_sheet() -> void:
-	await secs(0.3)
-	var im: Image = UiChart.sheet.get_texture().get_image()
-	print("sheet ", im.get_format(), " ", im.get_size())
-	for q in [Vector2(0, 0), Vector2(20, 40), Vector2(60, 5), Vector2(80, 0), Vector2(90, 0), Vector2(100, 0), Vector2(120, 0), Vector2(136, 0), Vector2(142, 0), Vector2(170, 0), Vector2(500, 0), Vector2(612, 55)]:
-		var p := Vector2i(q - UiChart.CORNER)
-		print(q, " ", im.get_pixelv(p), "  land c ", snappedf(Land.coast(q.x, q.y), 0.01), " h ", snappedf(Land.height(q.x, q.y), 0.01))
-	var g: Image = UiChart.ground.get_texture().get_image()
-	print(g.get_format(), g.get_pixelv(Vector2i(Vector2(0, 20) - UiChart.CORNER)))
+func see_book() -> void:
+	for q in ["quest.shore", "quest.arnor.house", "quest.arnor.meat"]: Play.S.quests[q] = {"s": "done", "shown": []}
+	for k in ["talk:arnor:meet", "talk:arnor:graves", "talk:arnor:mended", "mended:house", "seen:brynjasmark", "killed:boar"]: Play.S.did[k] = 1
+	Quests.look()
+	tap(KEY_L)
+	await secs(0.4)
+	want(UI.is_open() == "book", "L opens the book")
+	await press_on("A hint")
+	await press_on("A hint")
+	await snap("book1")
+	await press_on("Done")
+	await press_on("Who lives here")
+	await snap("book2")
+	UI.it.panels.book._go("people")
+	await secs(0.12)
+	await snap("book3")
+	await secs(0.5)
+	await snap("book4")
+	UI.it.panels.book._go("beasts")
+	await secs(0.5)
+	await snap("book5")
+	tap(KEY_L)
+	await tick()
+	want(UI.is_open() == "", "L shuts it")
+	await secs(0.4)
+	await snap("book6")

@@ -355,6 +355,10 @@ static func take_away(p: Build.Piece = null) -> void:
 		Snd.say("block", 0.25)
 		UI.note("That is Arnor's roof")
 		return
+	if p.k == "slip" and Ship.stage() in [1, 2]:
+		Snd.say("block", 0.25)
+		UI.note("She stands on it")
+		return
 	var c: Dictionary = p.K.c
 	for q in c:
 		if not Play.room(q): return
