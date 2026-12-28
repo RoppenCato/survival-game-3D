@@ -16,5 +16,17 @@ vec4 fogAt(vec3 p,vec3 eye){ vec3 rd=p-eye; float d=length(rd); vec3 ac=airCol(r
 /* the shadows of the clouds, going over the land */
 float cloudSh(vec2 p){ vec2 q=p+uCs; float a=textureLod(uN,q*.0037,0.).r*.68+textureLod(uN,q*.0113+.3,0.).r*.32; return smoothstep(.50,.60,a); }
 vec3 sunAt(vec2 p){ return uSunI*(1.-uShade*cloudSh(p)); }
+/* a gust goes over the land with the wind: 0 between them, 1 in the middle of one. The grass lies down under it, then the bushes, then the trees */
+float gustAt(vec2 p){ vec2 q=p+uCs*1.8; float a=.5+.5*sin(dot(q,vec2(.046,.020))+1.5*sin(dot(q,vec2(-.013,.037)))), b=.5+.5*sin(dot(q,vec2(.017,.009))+1.1*sin(dot(q,vec2(.007,-.019)))+.8); return a*a*(.30+.70*b); }
+/* under a roof (src/lights.gd lays the map): x how much of the sky the place sees, y whether a roof is over it */
+global uniform sampler2D uRoom : filter_linear, repeat_disable; global uniform vec3 uRoomAt;
+vec2 roomAt(vec3 p,vec3 n){ vec2 q=(p.xz+n.xz*.34-uRoomAt.xy)/uRoomAt.z; if(q.x<.005||q.y<.005||q.x>.995||q.y>.995) return vec2(1.,0.); vec4 m=textureLod(uRoom,q,0.); return vec2(p.y<m.g+.06?m.r:1.,p.y<m.g-.14?smoothstep(.25,.75,m.b):0.); }
+/* what the weather leaves on a thing out of doors: darker and richer when wet, white on what faces up in snow. wet, snow: how much of each this thing takes. Gives back how open to the weather it lies */
+float weatherOn(inout vec3 c,vec3 p,vec3 n,float wet,float snow){ if(uWx.x+uWx.y<.002) return 0.; float o=1.-roomAt(p,vec3(0.)).y; c*=1.-wet*uWx.x*o; if(uWx.y>.002){ float ns=texture(uN,p.xz*.23).r*.6+texture(uN,p.xz*.9+p.y*.3).g*.4, s=smoothstep(.95-uWx.y*.80,1.18-uWx.y*.80,n.y*.78+(ns-.5)*.55+.12)*o; c=mix(c,mix(vec3(.74,.79,.88),vec3(.84,.865,.89),smoothstep(.3,.7,ns)),s*snow); } return o; }
+/* the sky in the wet skin of what faces up */
+vec3 wetShine(vec3 view,vec3 vn,float up,float k){ float fw=pow(1.-clamp(dot(view,vn),0.,1.),3.); return uHor*(fw*fw*.30+.018)*smoothstep(.15,.9,up)*uWx.x*k; }
+/* the leaves turn, each tree to a colour of its own: yellow, ochre, rust. What is evergreen (pine, juniper, heather) has more blue in its green, and stays */
+vec3 turned(vec3 c,vec2 p){ if(uAutumn<.001) return c; float gr=smoothstep(.012,.05,c.g-max(c.r,c.b)*1.02)*smoothstep(3.9,4.5,c.g/max(c.b,.001)), t=fract(sin(dot(floor(p*.16),vec2(12.99,78.23)))*43758.5); vec3 a=mix(vec3(.62,.36,.06),mix(vec3(.55,.20,.05),vec3(.66,.46,.10),step(.66,t)),step(.33,t))*(c.g*2.6+.10); return mix(c,a,gr*uAutumn*.82); }
 /* the light that is not the sun's: the sky over it, the ground under it, and the warmth the sunlit ground throws back up */
+vec3 roofed(vec3 l,float sk){ return l*mix(mix(vec3(.70,.575,.455),vec3(.62,.60,.62),uNight),vec3(1.),smoothstep(0.,.65,sk)); }
 vec3 skyLight(vec3 a,vec3 n){ float up=n.y*.5+.5; return a*(mix(uHemG,uHemS,up)+uBounce*(1.-up))/PI; }
