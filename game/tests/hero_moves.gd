@@ -268,6 +268,42 @@ func ring() -> void:
 			ticks(30)
 			await strip("torch_%d" % int(t), 1, 5)
 		Sky3.to(11.0)
+		Arena.O.wear = "leather"
+		for set_: Array in [["ironSword", true], ["ironSword", false], [null, false]]:   # in the shield's hand, the shield on his back
+			var n: String = "both" if set_[1] else "sword" if set_[0] else "bare"
+			_armed([set_[0]] if set_[0] else [], set_[1])
+			var b := _post("boar", 2.1)
+			Play.S.torch_on = true
+			Play.wear()
+			for q in [["f", 0.5], ["l", 2.2]]:
+				eye = [q[1], 3.0, 1.3]
+				ticks(40)
+				await strip("tl_%s_stand_%s" % [n, q[0]], 1, 5)
+				b.p = Arena.at + Vector3(30, 0, 0)
+				Main.it.hands.walk_on = true
+				hold("w")
+				ticks(30)
+				await strip("tl_%s_walk_%s" % [n, q[0]], 5, 8)
+				Main.it.hands.walk_on = false
+				ticks(30)
+				await strip("tl_%s_run_%s" % [n, q[0]], 5, 5)
+				hold("shift")
+				ticks(30)
+				await strip("tl_%s_sprint_%s" % [n, q[0]], 5, 4)
+				hold("shift", 0.0)
+				hold("w", 0.0)
+				main.hero.place(Arena.at, PI)
+				b.p = Arena.at + Vector3(0, 0, -2.0)
+				ticks(40)
+				Fight.guard(true)
+				await strip("tl_%s_guard_%s" % [n, q[0]], 3, 5)
+				Fight.bash()
+				await strip("tl_%s_bash_%s" % [n, q[0]], 10, 2)
+				Fight.guard(false)
+				ticks(60)
+			Play.S.torch_on = false
+			Play.wear()
+			Arena.clear()
 	if on("fight"):
 		eye = [1.2, 3.4, 1.4]
 		for set_: Array in [["woodSword", true], ["ironSword", false], ["flintSpear", true], ["stoneAxe", false], ["cudgel", false], [null, false]]:
