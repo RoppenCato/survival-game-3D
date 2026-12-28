@@ -268,11 +268,15 @@ static func act(c: String, x: String, y: String) -> void:
 			var v := y.split(",")
 			var n := int(v[0])
 			var w := int(v[2]) if v.size() > 2 else 640
+			var on := 1.0 if v.size() > 3 else 0.5      # film name n,gap,wide,1: the first of them alone in the middle, and he looks after it
 			var sheet: Image
 			for i in n:
+				if on == 1.0:
+					Main.it.view.yaw = atan2(mark().p.x - h.p.x, mark().p.z - h.p.z) + 0.25
+					await it.get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				var m := it.get_viewport().get_texture().get_image()
-				var seen: Vector2 = Main.it.cam.unproject_position((h.p + mark().p) * 0.5 + Vector3(0, 0.95, 0))
+				var seen: Vector2 = Main.it.cam.unproject_position(h.p.lerp(mark().p, on) + Vector3(0, 0.95, 0))
 				var mid := Vector2i(seen * Vector2(m.get_size()) / it.get_viewport().get_visible_rect().size) - Vector2i(w, w) / 2
 				m = m.get_region(Rect2i(mid.clamp(Vector2i.ZERO, m.get_size() - Vector2i(w, w)), Vector2i(w, w)))
 				if sheet == null: sheet = Image.create_empty(w * mini(n, 5), w * ceili(n / 5.0), false, m.get_format())

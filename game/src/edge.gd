@@ -99,6 +99,20 @@ static func strike(at: Vector3, big := 0.0) -> void:
 	b.mat.set_shader_parameter("t", 0.0)
 	b.m.visible = true
 
+## Where the parry's ring is on the screen, as clash.gdshader opens it, so that the ink draws no line over it.
+func _clear_ink() -> void:
+	var ink: Ink = Main.it.ink
+	ink.ring = Vector4.ZERO
+	var cam := Main.it.cam
+	for s in marks:
+		if s.kind != "clash" or not s.m.visible or cam.is_position_behind(s.m.position): continue
+		var o := 1.0 - pow(1.0 - minf(1.0, s.t / s.life * 1.15), 3.0)
+		var wide := it.get_viewport().get_visible_rect().size
+		var at := cam.unproject_position(s.m.position) / wide
+		var far := maxf(0.6, -(cam.global_transform.affine_inverse() * (s.m.position as Vector3)).z - 0.5)
+		var m: float = s.mat.get_shader_parameter("size") * ink.foc * 0.5 / far
+		ink.ring = Vector4(at.x, at.y, lerpf(0.10, 0.82, o) * m, lerpf(0.13, 0.045, o) * m)
+
 ## on: the blow whose blade is cutting now, or null; g: the hand; near, far: the blade's two ends along it.
 func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: float) -> void:
 	for s in stars:
@@ -111,6 +125,7 @@ func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: floa
 			s.t += real
 			s.mat.set_shader_parameter("t", s.t / s.life)
 			if s.t > s.life: s.m.visible = false
+	_clear_ink()
 	for s in S: s[2] += dt
 	if on != null and dt > 0.0:
 		var X := g.global_transform

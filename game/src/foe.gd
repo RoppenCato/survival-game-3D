@@ -51,6 +51,9 @@ var dust := 0.0
 var wary := 0.0           ## it has heard something, and stands listening
 var eats := true          ## its head is down in the grass while it stands
 var fire := 0.0           ## it burns this long yet
+var _flames: Array[MeshInstance3D] = []
+var _glow: Variant = null      ## its light among the fires (Lights.Source; said so, the scripts would load in a ring)
+var _lit := 0.0
 var hop := 0.0            ## it is in the air over a fence, or springing back
 var hop_up := 1.05        ## and how high that takes it
 var gone := 0.0           ## how long it has lain
@@ -196,9 +199,48 @@ func burn(secs: float) -> void:
 
 func _burning(dt: float) -> void:
 	fire -= dt
-	if rng.randf() < dt * 26.0: Bits.burst("spark", p + Vector3(0, K.tall * 0.7, 0), 3, 0.5, 0.5, Vector3(0, 1.2, 0))
+	if rng.randf() < dt * 7.0: Bits.burst("spark", p + Vector3(0, K.tall * 0.8, 0), 3, 0.5, 0.5, Vector3(0, 1.2, 0))
 	hp -= 4.0 * dt
 	if hp <= 0.0: _die(Vector3(sin(yaw), 0, cos(yaw)), 0.5)
+
+## Which bones the flames ride on, and how high each burns.
+const ALIGHT := [["chest", 0.36], ["body", 0.27], ["hips", 0.32]]
+const ALIGHT_MAN := [["Spine2", 0.26], ["Spine", 0.18]]
+
+## A few small flames along its back, leaning from the way it runs; they come in a moment and sink as the fire goes out.
+func _show_fire(dt: float) -> void:
+	if fire <= 0.0:
+		if _flames: _put_out()
+		return
+	var on: Array = ALIGHT_MAN if K.has("man") else ALIGHT
+	if _flames.is_empty():
+		for q: Array in on:
+			var m := Flame.make(0.01)
+			m.top_level = true
+			add_child(m)
+			_flames.append(m)
+		_glow = Lights.source(p, 0.9, 6.5, Lights.FIRE, 0.0)
+	_lit = minf(1.0, _lit + dt * 6.0)
+	var much := _lit * clampf(fire / 1.1, 0.0, 1.0) * lerpf(0.55, 1.0, minf(1.0, K.tall))
+	var lean := Vector3(-sin(yaw), 0, -cos(yaw)) * v * 0.30
+	var up := (Vector3.UP * 0.5 + lean).normalized()
+	for i in _flames.size():
+		var at := fig.bone(on[i][0]).origin
+		if alive and not K.has("man"): at.y += (K.tall - (at.y - position.y)) * 0.36      # its foot in the fur
+		else: at.y += 0.12
+		_flames[i].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), at)
+		_flames[i].set_instance_shader_parameter("size", on[i][1] * much)
+	_glow.at = p + Vector3(0, K.tall + 0.35, 0)
+	_glow.e = 0.9 * much
+
+func _put_out() -> void:
+	for m in _flames: m.queue_free()
+	_flames = []
+	_lit = 0.0
+	if _glow: Lights.drop(_glow)
+	_glow = null
+
+func _exit_tree() -> void: _put_out()
 
 func flee(from: Vector3) -> void:
 	if st != "flee": Snd.say(k, 0.35, 1.15)
@@ -389,6 +431,7 @@ func tick(dt: float) -> void:
 			_show(dt)
 			return
 		gone += dt
+		fire = minf(fire, 1.8) - dt      # it burns out on the one it has killed
 		if gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
 			Beasts.bury(self)
 			return
@@ -505,7 +548,9 @@ func _show(dt: float) -> void:
 	if fig and fig.fall: p = Vector3(fig.fall.place().x, Frost.bed(fig.fall.place().x, fig.fall.place().z), fig.fall.place().z)
 	var far := 110.0 if K.has("tame") else 170.0
 	visible = d < far
-	if not visible or fig == null: return
+	if not visible or fig == null:
+		if _flames: _put_out()
+		return
 	var n := Land.normal(p.x, p.z)
 	if alive: _pit = Hero.toward(_pit, asin(clampf(n.x * sin(yaw) + n.z * cos(yaw), -0.5, 0.5)) if not K.has("man") else 0.0, 6.0, dt)
 	# struck, it rocks and comes to rest
@@ -527,6 +572,7 @@ func _show(dt: float) -> void:
 	if not alive and push.length() > 1.2 and rng.randf() < dt * 22.0: Bits.burst("dust", p + Vector3(0, 0.08, 0), 2)
 	if K.has("man"): _show_man(dt)
 	else: _show_beast(dt)
+	_show_fire(dt)
 
 ## A movement of the whole body put at a place in it.
 func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void:
