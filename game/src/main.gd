@@ -371,6 +371,7 @@ func step(real: float) -> void:
 	clock += real
 	if TRIAL: _trial(real)
 	else: _frame(real)
+	Land.tick(real, cam.global_position.x, cam.global_position.z)
 	things.tick(cam.global_position)
 
 func _frame(real: float) -> void:
