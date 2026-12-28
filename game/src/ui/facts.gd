@@ -82,8 +82,8 @@ static func numbers(it: String) -> Dictionary:
 		for s: Variant in Play.S.slots: if s and _kind(s.it) == "bow" and (bow == "" or worth(s.it) > worth(bow)): bow = s.it
 		o["Damage from your bow" if bow else "Damage from a bow"] = _n(Fight.BOW.d * float(Play.ITEM[bow].get("pw", 1.0) if bow else 1.0) * (Fight.BOW.flint if it == "flintArrow" else 1.0))
 	if I.get("gear") == "shield":
-		o["Stops of a blow"] = "80 in 100"      # Fight._blocked: a fifth goes through, half with bare arms
-		o["Bare arms stop"] = "50 in 100"
+		o["Stops of a blow"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.shield * 100.0)
+		o["Bare arms stop"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.bare * 100.0)
 	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
 	if I.has("food"):
 		var F: Dictionary = I.food

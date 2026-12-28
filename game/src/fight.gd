@@ -66,6 +66,7 @@ const ARM := {
 	"rod": {"d": 2.0, "reach": 1.3, "k": 0.5, "cost": 3.0}, "torch": {"d": 4.0, "reach": 1.3, "k": 0.8, "cost": 4.0},
 	"great": {"d": 15.0, "reach": 1.8, "k": 1.7, "cost": 10.0, "arc": 1.25, "chain": 3, "bal": 1.5}, "long": {"d": 12.0, "reach": 1.8, "k": 1.25, "cost": 7.0, "arc": 1.2, "chain": 3},
 	"throw": {"d": 16.0, "reach": 1.2, "k": 1.3, "cost": 6.0}, "bow": {"d": 0.0, "reach": 1.2, "k": 1.0, "cost": 0.0}, "cross": {"d": 0.0, "reach": 1.2, "k": 1.0, "cost": 0.0}, "fist": {"d": 3.0, "reach": 1.1, "k": 0.7, "cost": 3.0}}
+const THROUGH := {"shield": 0.2, "bare": 0.5}      ## what goes through a guard
 const COST := {"heavy": 12.0, "dash": 14.0, "bash": 14.0, "block": 10.0, "block_bare": 18.0}
 const BASH := {"reach": 1.65, "cd": 0.75, "d": 0.35, "kick": 0.85, "kick_d": 4.0, "throw": 5.5, "stagger": 0.55}
 const BOW := {"draw": 1.5, "speed": 42.0, "drop": 7.0, "d": 30.0, "flint": 1.25}
@@ -751,7 +752,7 @@ static func _parried(b: Foe, u: Vector3) -> void:
 static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	var h: Hero = Main.it.hero
 	var sh := shielded()
-	d *= (Runes.guard(0.2) if sh else 0.5) * (1.6 if heavy else 1.0)
+	d *= (Runes.guard(THROUGH.shield) if sh else THROUGH.bare) * (1.6 if heavy else 1.0)
 	tire((COST.block if sh else COST.block_bare) * (1.8 if heavy else 1.0))
 	Snd.say("block", 1.1 if heavy else 1.0, 0.85 if heavy else 1.0)
 	hold(FEEL.stop.block)

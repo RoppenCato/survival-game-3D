@@ -14,7 +14,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T2 | **How the fights feel in the hand.** The held breath at a blow (0.055 to 0.13 s), the parry's window (0.24 s), whether the heavy blow is worth its wait. All in `FEEL`, at the top of `game/src/fight.gd`. | As it is until you have fought a boar, the pack and the Old Man. |
 | T3 | **Chopping.** Every blow shows, the wood comes from the felled tree to your bag by itself. Number of blows: `docs/state/gathering.md`. | Keep. |
 | T5 | **The quests' words:** few, short, with hints one press at a time (L). Arnor's lines were cut down (the sixteen titles stand: Robin, 2026-12-28). | Keep. |
-| T6 | **How hard:** three wolves with a flint axe, leather and shield cost a good player about a fifth of his health; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
+| T6 | **How hard:** since the wolves were made harder (you, 2026-12-28) three of them with a flint axe, leather and shield cost a good player about a third of his health, and a beginner loses to them nearly every time; with a flint spear he mostly wins; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
 | T7 | **How much life:** birds, hares, great shadows under the boat, weather's changes. | As they are until you have walked there. |
 | T8 | **The winter ice:** do the creaks come early enough, is the cold too harsh? | Try it first. |
 | T9 | **The houses inside**: lived in, or now crowded? | Decide after walking in. |
