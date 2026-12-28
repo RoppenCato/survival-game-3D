@@ -4,7 +4,7 @@ extends "res://tests/wayne.gd"
 ##   sh tools/play.sh wayne1 village C:/folder [every=12] [react=0.33] [from=101 to=102]
 ## After each it tells how far he went, who hurt him, and how long nothing happened. The saves are user://trial_saves/101.save and on, never the player's.
 
-const WAYS := ["village", "errand", "cave", "wolf", "blot", "salt", "flint", "hunt", "pack", "stone", "house", "sail", "flax", "pines", "fish", "loom", "ship", "out", "oldman"]
+const WAYS := ["village", "errand", "cave", "wolf", "blot", "salt", "flint", "hunt", "pack", "stone", "house", "sail", "flax", "pines", "fish", "loom", "ship", "out", "oldman", "open"]
 const FIRST := 100
 
 var react := 0.33         ## so late he does something about a blow he sees
@@ -1313,3 +1313,9 @@ func _open_way(b: Hull) -> float:
 			m = v
 			best = a
 	return best
+
+## The first seconds after a save is opened: every tenth of a second a picture.
+func leg_open() -> void:
+	for i in 12:
+		await eye("t%02d" % i)
+		await secs(0.35)
