@@ -4,7 +4,7 @@ extends "res://tests/wayne.gd"
 ##   sh tools/play.sh wayne1 village C:/folder [every=12] [react=0.33] [from=101 to=102]
 ## After each it tells how far he went, who hurt him, and how long nothing happened. The saves are user://trial_saves/101.save and on, never the player's.
 
-const WAYS := ["village", "errand", "cave", "wolf", "blot", "salt", "flint", "hunt", "pack", "stone", "house", "sail", "flax", "pines", "fish", "loom", "ship", "out", "oldman", "open"]
+const WAYS := ["village", "errand", "cave", "wolf", "blot", "salt", "flint", "hunt", "pack", "stone", "house", "sail", "flax", "pines", "fish", "loom", "ship", "out", "oldman", "open", "board"]
 const FIRST := 100
 
 var react := 0.33         ## so late he does something about a blow he sees
@@ -312,8 +312,11 @@ func brawl(most := 80.0) -> bool:
 		var b: Foe = l[0]
 		main.view.yaw += angle_difference(main.view.yaw, atan2(b.p.x - h().p.x, b.p.z - h().p.z)) * 0.16
 		var danger := false
+		if main.args.has("tell") and _met.get("st") != b.st:
+			_met["st"] = b.st
+			say("      %.2f %s %s did %s at %.1f m, hp %.0f, he %.0f" % [secs_played - t0, b.k, b.st, b.did, b.d, b.hp, Play.S.hp])
 		for f: Foe in l:
-			var at_it: bool = f.st in ["wind", "strike", "gore"] and not f.did or f.st == "charge" and f.d < 5.5
+			var at_it: bool = f.st == "wind" or f.st in ["strike", "gore"] and not f.did or f.st == "charge" and f.d < 5.5      # did: still the last blow's while it winds up
 			if not at_it:
 				aware.erase(f)
 				continue
@@ -324,11 +327,14 @@ func brawl(most := 80.0) -> bool:
 			q.t -= F
 			if q.t > 0.0 or not q.sees: continue
 			danger = true
-			if q.has("done"): continue
+			if q.has("done"):
+				if hold > 0.0: hold = maxf(hold, 0.12)      # held until the blow has gone by
+				continue
 			q.done = true
 			if Play.S.gear.get("shield") and not (f.st == "charge" and randf() < 0.4):
 				button(MOUSE_BUTTON_RIGHT)
 				hold = 0.6
+				if main.args.has("tell"): say("      %s %s at %.1f m: guard asked %.2f s in, rmb %s, one %s" % [f.k, f.st, f.d, f.t, Fight.rmb, h().one.get("n", "-")])
 			else:
 				side = KEY_A if randf() < 0.5 else KEY_D
 				_stop()
@@ -1319,3 +1325,15 @@ func leg_open() -> void:
 	for i in 12:
 		await eye("t%02d" % i)
 		await secs(0.35)
+
+## What he sees who presses B without ever having built a bench.
+func leg_board() -> void:
+	tap(KEY_B)
+	await secs(4.0)
+	await eye("belt")
+	say("   the six: %s; may be built: %s" % [Builder.belt, Builder.belt.map(func(k): return Builder.may(k))])
+	button(MOUSE_BUTTON_RIGHT)
+	await step(3)
+	button(MOUSE_BUTTON_RIGHT, false)
+	await secs(1.0)
+	await eye("pieces")
