@@ -380,8 +380,9 @@ func _keys(c: Control) -> void:
 func _draw_news(c: Control) -> void:
 	_toasts(c)
 	_note(c)
-	_plaques(c)
-	_place(c)
+	if UI.is_open() == "":
+		_plaques(c)
+		_place(c)
 	if fps: UiLook.write(c, "%d fps   %.1f ms" % [Engine.get_frames_per_second(), ms], Vector2(24, size.y - 14.0), 18, UiLook.CREAM, null, 0.0, 2.0)
 
 func _toasts(c: Control) -> void:
@@ -425,7 +426,7 @@ func _plaques(c: Control) -> void:
 	if not UI.quest_news.is_empty():
 		var q: Dictionary = UI.quest_news[0]
 		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
-	if not UI.made_news.is_empty() and UI.is_open() == "":
+	if not UI.made_news.is_empty():
 		var m: Dictionary = UI.made_news[0]
 		_ribbon(c, m, Vector2(24.0, size.y - 60.0), false, "NEW TO MAKE", m.title)
 
