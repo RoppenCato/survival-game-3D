@@ -185,7 +185,7 @@
       "from": "aslak",
       "needs": ["quest.village.blot", "quest.home"],
       "opens": { "all": ["learnt:ship", "rite", "home", "talk:aslak:sail-open"] },
-      "done": { "all": ["learnt:sail", "has:sailcloth:6"] },
+      "done": { "any": [{ "all": ["learnt:sail", "has:sailcloth:6"] }, "stage:karve:3"] },
       "main": true,
       "more": "Heavy as a wet ewe. It'll hold the wind.",
       "mark": "aslak",

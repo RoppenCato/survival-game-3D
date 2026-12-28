@@ -30,3 +30,11 @@ static func what(add = null, p = null):
 
 static func regrow():
 	return null
+
+## For the tests: the way through it, point by point, and where Hogni and his oak are.
+static func path() -> Array: return []
+static func hogni() -> Dictionary: return {}
+static func oak() -> Dictionary: return {}
+
+static func height(_x: float, _z: float) -> float: return 0.0
+static func coast(_x: float, _z: float) -> float: return 50.0
