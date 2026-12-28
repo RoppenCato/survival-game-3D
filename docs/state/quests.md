@@ -69,6 +69,7 @@ hints of "Build a ship" name all three, and 13 and 14 lead there.
 the shadows under the boats, once something great has gone under the hero, never named. When a season is at its end some say that the feast is owed, Hallveig and Arnor each once.
 - **The ice is taught by hearsay:** the white bears, the dark does not, stand still when it groans, crawl out where it is white. Gamli tells of the hole.
 - **A ship ready in winter lies fast:** Old Aslak says so once, and what opens the sea.
+- **The farm whole again** (`seen.steading`): Arnor says so once, at the boat or at the hero's home; after that he no longer talks as one who only keeps graves.
 - **At his own altar:** Arnor speaks of it once if it stands on home ground, and says a word at the blót itself.
 
 **Less text, counted** (before winter's lines): a quest's page went from 60 words on average to 18, and 32 more in hints that only show when asked. All lines
