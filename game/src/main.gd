@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_child(sea)
 	sea.start()
 	sky.sea_mat = sea.material_override
+	Deep.start()
 	ink = Ink.new()
 	ink.noise = noise
 	var comp := Compositor.new()
@@ -342,6 +343,7 @@ func _frame(real: float) -> void:
 	Ship.tick(dt)
 	Fish.tick(dt)
 	hero.tick(dt)
+	Deep.tick(dt)
 	Fight.after(dt, real)
 	if not free_eye:
 		view.tick(real, hero, Fight.near)
