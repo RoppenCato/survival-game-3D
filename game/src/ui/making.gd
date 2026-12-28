@@ -216,7 +216,7 @@ func _paint_apart(c: Control) -> void:
 	var mid := S.x / 2.0
 	c.draw_rect(Rect2(Vector2.ZERO, S).grow(-14.0), Color(UiLook.RUBRIC, 0.55), false, 2.0)
 	UiLook.write(c, "Take apart", Vector2(mid, 84.0), 29, UiLook.INK, UiLook.bold, 0.5)
-	UiLook.draw_icon(c, breaking, Vector2(mid, 190.0), 118.0, Color(1, 1, 1, 0.55))
+	UiLook.picture(c, UiLook.icon(breaking), Vector2(mid, 190.0), 118.0, Color(1, 1, 1, 0.55))
 	var got := gives_back(breaking)
 	var i := 0
 	for k in got:
@@ -237,8 +237,8 @@ func _paint(c: Control) -> void:
 	var I: Dictionary = Play.ITEM[r.it]
 	var mid := S.x / 2.0
 	UiLook.nine(c, "plate", Rect2(mid - 70.0, 26.0, 140.0, 140.0))
-	UiLook.draw_icon(c, r.it, Vector2(mid, 98.0), 118.0, Color(0.23, 0.16, 0.10, 0.16))
-	UiLook.draw_icon(c, r.it, Vector2(mid, 96.0), 118.0 * (1.0 + 0.14 * _pop))
+	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 98.0), 118.0, Color(0.23, 0.16, 0.10, 0.16))
+	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 96.0), 118.0 * (1.0 + 0.14 * _pop))
 	if r.get("n", 1) > 1: UiLook.write(c, "x %d" % int(r.n), Vector2(mid + 62.0, 158.0), 22, UiLook.INK, UiLook.bold, 1.0, 2.5, Color("efe2c4"))
 	var y := 202.0
 	UiLook.write(c, I.n, Vector2(mid, y), 29, UiLook.INK, UiLook.bold, 0.5)
