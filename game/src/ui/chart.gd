@@ -32,6 +32,9 @@ static func start() -> void:
 	_seen.resize(SQUARES * SQUARES * 2)
 	_tex = ImageTexture.create_from_image(_picture())
 	_at = Vector2(INF, INF)
+	_floor = null
+	_walked = PackedByteArray()
+	_kept = ""
 	if Play.S.fog: take_fog(Play.S.fog)
 	_places()
 	_marks()
@@ -244,12 +247,9 @@ static func isle_at(x: float, z: float, far := 70.0) -> Variant:
 			best = q
 	return best
 
-## Where he is, for a map: in the cave he is at its mouth.
+## Where he is, for a map. In the cave that is a place of the cave's own, far from the islands.
 static func here() -> Vector2:
 	var p: Vector3 = Play.hero().p
-	if p.x > Land.UNDER:
-		var m: Dictionary = Data.home().mouth
-		return Vector2(m.x, m.z)
 	return Vector2(p.x, p.z)
 
 static func heading() -> Vector2:
@@ -284,6 +284,9 @@ static func _picture() -> Image: return Image.create_from_data(SQUARES, SQUARES,
 
 static func tick() -> void:
 	if _tex == null: return
+	if Cave.inside():
+		_walk(here())
+		return
 	var p := here()
 	if p.distance_to(_at) > 3.0:
 		_at = p
@@ -317,14 +320,22 @@ static func see_all() -> void:
 			_seen[k] = maxi(_seen[k], int(255.0 * smoothstep(1.0, 0.86, d.length())))
 	_due = true
 
+## Kept in the save as text: the squares of the map he has seen, and after a stroke those of the cave he has walked.
 static func fog_text() -> String:
+	return _sea_text() + ("|" + _cave_text() if _cave_text() else "")
+
+static func _sea_text() -> String:
 	var bits := PackedByteArray()
 	bits.resize(SQUARES * SQUARES / 8)
 	for k in SQUARES * SQUARES:
 		if _seen[k * 2] > 118: bits[k >> 3] |= 1 << (k & 7)
 	return Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE))
 
-static func take_fog(text: String) -> void:
+static func take_fog(whole: String) -> void:
+	var text := whole.get_slice("|", 0)
+	_kept = whole.get_slice("|", 1) if whole.contains("|") else ""
+	_walked = PackedByteArray()
+	_floor = null
 	_seen.fill(0)
 	if text == "":
 		looked()
@@ -341,12 +352,81 @@ static func take_fog(text: String) -> void:
 			if s: _seen[k * 2] = maxi(_seen[k * 2], 255 if s == 16 else 119 + s * 5 if on[k] else s * 9)
 	looked()
 
+# ---------------------------------------------------------------- under the mountain
+
+const PACE := 2.0             ## the squares his way in the cave is kept in
+const SIGHT := 9.0            ## metres about him that he learns, as far as no rock stands between
+
+static var _floor: ImageTexture                 ## the cave's floor: metres in from its edge
+static var _steps: ImageTexture                 ## where he has been
+static var _walked := PackedByteArray()
+static var _wn := Vector2i.ZERO
+static var _kept := ""                          ## from the save, until the cave is there to lay it over
+static var _stood := Vector2.INF
+
+static var _cave := {}                          ## Cave.chart()
+
+static func cave_corner() -> Vector2: return _cave.corner
+static func cave_size() -> Vector2: return Vector2(_cave.n) * float(_cave.step)
+## How far in from the floor's edge a place of the cave lies.
+static func _in(x: float, z: float) -> float:
+	var i := Vector2i(((Vector2(x, z) - _cave.corner) / _cave.step).round()).clamp(Vector2i.ZERO, _cave.n - Vector2i.ONE)
+	return _cave.way[i.y * _cave.n.x + i.x]
+static func way_out() -> Vector2: return Vector2(Cave.AT.x, Cave.AT.z)
+
+## The cave has been read by now: its floor becomes a picture, and what he walked before is laid over it.
+static func _lay_cave() -> void:
+	if _floor: return
+	var c = Cave.chart()
+	if c == null: return
+	_cave = c
+	_floor = ImageTexture.create_from_image(Image.create_from_data(c.n.x, c.n.y, false, Image.FORMAT_RF, c.way.to_byte_array()))
+	_wn = Vector2i((cave_size() / PACE).ceil())
+	_walked = PackedByteArray()
+	_walked.resize(_wn.x * _wn.y)
+	if _kept:
+		var bits := Marshalls.base64_to_raw(_kept).decompress((_walked.size() + 7) / 8, FileAccess.COMPRESSION_DEFLATE)
+		for k in _walked.size():
+			if bits.size() > k >> 3 and (bits[k >> 3] >> (k & 7)) & 1: _walked[k] = 255
+	_steps = ImageTexture.create_from_image(Image.create_from_data(_wn.x, _wn.y, false, Image.FORMAT_R8, _walked))
+	_stood = Vector2.INF
+
+static func _cave_text() -> String:
+	if _walked.is_empty(): return _kept
+	var bits := PackedByteArray()
+	bits.resize((_walked.size() + 7) / 8)
+	for k in _walked.size():
+		if _walked[k] > 118: bits[k >> 3] |= 1 << (k & 7)
+	return Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE))
+
+static func _walk(p: Vector2) -> void:
+	_lay_cave()
+	if _floor == null or p.distance_to(_stood) < 1.5: return
+	_stood = p
+	var c := (p - cave_corner()) / PACE - Vector2(0.5, 0.5)
+	var r := SIGHT / PACE
+	var fresh := false
+	for j in range(maxi(0, floori(c.y - r)), mini(_wn.y - 1, ceili(c.y + r)) + 1):
+		for i in range(maxi(0, floori(c.x - r)), mini(_wn.x - 1, ceili(c.x + r)) + 1):
+			var off := (Vector2(i, j) - c) * PACE
+			var far := off.length()
+			var v := int(255.0 * smoothstep(SIGHT, SIGHT * 0.65, far))
+			var k := j * _wn.x + i
+			if v <= _walked[k]: continue
+			var t := 1.2
+			while t < far - 1.4 and _in(p.x + off.x * t / far, p.y + off.y * t / far) > -0.35: t += 1.2
+			if t < far - 1.4: continue
+			_walked[k] = v
+			fresh = true
+	if fresh: _steps.update(Image.create_from_data(_wn.x, _wn.y, false, Image.FORMAT_R8, _walked))
+
 # ---------------------------------------------------------------- a sheet of paper with the map on it
 
 ## A map in a control: the painted land and the marks on it. aim() says what of the world is on it.
 class Paper extends Control:
 	var land := ColorRect.new()
 	var stands := UiSlate.new()
+	var below := ColorRect.new()
 	var mid := Vector2.ZERO
 	var zoom := 3.0
 	var season := ""
@@ -373,6 +453,31 @@ class Paper extends Control:
 		m.set_shader_parameter("paper", UiLook.pic("vellum"))
 		m.set_shader_parameter("sheet_at", Vector4(UiChart.CORNER.x, UiChart.CORNER.y, UiChart.WIDE, UiChart.WIDE))
 
+		below.material = ShaderMaterial.new()
+		below.material.shader = load("res://ui/shader/cave.gdshader")
+		below.material.set_shader_parameter("paper", UiLook.pic("vellum"))
+		below.material.set_shader_parameter("ring", ring)
+		below.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		below.visible = false
+		add_child(below)
+		below.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	## The cave's own map, when that is where he is.
+	func _go_below() -> void:
+		var on := Cave.inside() and UiChart._floor != null
+		if below.visible != on:
+			below.visible = on
+			land.visible = not on
+			stands.visible = not on
+		if not on: return
+		var m: ShaderMaterial = below.material
+		var c := UiChart.cave_corner()
+		m.set_shader_parameter("way", UiChart._floor)
+		m.set_shader_parameter("walked", UiChart._steps)
+		m.set_shader_parameter("way_at", Vector3(c.x, c.y, UiChart._cave.step))
+		m.set_shader_parameter("way_n", Vector2(UiChart._cave.n))
+		for q in [["mid", mid], ["zoom", zoom], ["up", up], ["size", size]]: m.set_shader_parameter(q[0], q[1])
+
 	func set_both(what: String, v: Variant) -> void:
 		land.material.set_shader_parameter(what, v)
 		stands.material.set_shader_parameter(what, v)
@@ -382,6 +487,7 @@ class Paper extends Control:
 		zoom = z
 		up = u
 		for q in [["mid", m], ["zoom", z], ["up", u], ["size", size]]: set_both(q[0], q[1])
+		_go_below()
 		var s := str(Play.S.get("season", "summer"))
 		if s == season: return
 		season = s

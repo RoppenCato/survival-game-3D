@@ -246,11 +246,11 @@ static func talk_to(q: Variant) -> void:
 
 static func _swaps() -> void:
 	UI.shop("Jorunn", "Salt for what her beach does not give", func(): return Data.items().SWAPS.map(func(s):
-		var had: bool = s.has("once") and c().has("loom")
+		var had: bool = s.has("once") and (Play.count(s.it) > 0 or not Play.pieces("loom").is_empty())     # lost, they can be had again: there is no ship without them
 		return {"it": s.it, "n": int(s.n), "c": s.c, "ok": not had and Play.can(s.c), "why": "You have it" if had else "", "label": "Swap", "go": _swap.bind(s)}))
 
 static func _swap(s: Dictionary) -> String:
-	if not Play.room(s.it): return ""
+	if not Play.room(s.it, int(s.n)): return ""
 	Play.pay(s.c)
 	Play.give(s.it, int(s.n))
 	Snd.say("lay", 0.7)
@@ -474,6 +474,7 @@ static func _knocks(n: int, at: Variant, each: Callable, end: Callable) -> void:
 
 static func _carve(p: Dictionary) -> void:
 	Play.hero().give("R", "mallet")
+	Play.later(3.6, Play.wear)     # out of his hand again, also if something struck him as he worked
 	_knocks(6, p, func():
 		Snd.say("carve", 4.0, 0.9 + randf() * 0.2)
 		Snd.say("chop", 0.4, 1.5)
@@ -536,7 +537,7 @@ static func what(add: Callable, p: Vector3, _h: Variant) -> void:
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
 	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)
 	var a = altar()
-	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, 0.2, dusk)
+	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, -1.5, dusk)   # somebody with a word for him stands there too: what he looks at decides
 	if _stone and (c().get("rite") or _rite.has("last")) and _dist(_stone, p) < 2.6: add.call("Take up the stone", _stone.x, _stone.y + 1.2, _stone.z, -1.0, _take_rune)
 	for s in Build.pieces:
 		if s.k in ["claim", "claim2"] and _dist(s, p) < 2.3: _at_stone(s, add)

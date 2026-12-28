@@ -1,0 +1,134 @@
+# Where every sound comes from, and under what licence
+
+Nothing here needs payment, an account or a credit; the authors get one anyway. The game's own sets are `game/sounds/old/` and `game/sounds/new/`.
+The recordings themselves are not in this repository: those of the 2D studio lie in `C:/dev/SG/Sound Director/sfx/*/ref/` (each folder's `README.md` has the
+exact pages), the instruments and the made clips in `studios/sound/work/` (not in git; `tools/samples_get.py` fetches the instruments again).
+
+## The sources
+
+| Mark | Who, what | Licence |
+| --- | --- | --- |
+| **B** | Joseph Sardin, BigSoundBank (bigsoundbank.com): rain, thunder, wind, steps, rowing, flags, bodies falling, stones, drops, fire, stirred water, slaps, punches, a pig | CC0 |
+| **W** | Mo'ad, Wood Chopping Sound Pack (yuralria.itch.io): axes, splitting, felling, branches | free in any project; not to be sold on unaltered. Here every piece is cut, filtered and layered |
+| **R** | rubberduck, 100 CC0 metal and wood SFX, 80 CC0 creature SFX (opengameart.org) | CC0 |
+| **K** | Kenney (kenney.nl): Impact Sounds, RPG Audio | CC0 |
+| **I** | Independent.nu, sent in by qubodup (opengameart.org): 35 wooden cracks and hits, 8 wet squish impacts | CC0 |
+| **P** | qubodup, Punch (opengameart.org) | CC0 |
+| **H** | HaelDB, male grunts and yells (opengameart.org) | CC0 (offered also as OGA-BY 3.0; taken as CC0) |
+| **A** | AntumDeluge and Department64, Tree Creaking (opengameart.org) | CC0 |
+| **J** | jasinski, Beach Ocean Waves, cut by qubodup (opengameart.org) | CC0 |
+| **N** | Still North Media (Ben Jaszczak, Brian Nelson), Medieval Sound Effects: Weapon Textures (opengameart.org) | CC0 |
+| **U** | USC Cinema, SSE Library: Weapons, and Still North Media's arrows passing (archive.org, opengameart.org) | CC0 |
+| **Q** | remaxim and qubodup, 3 melee sounds (opengameart.org) | free for any use (public domain, CC0 or WTFPL) |
+| **M** | made here by the model MiDashengLM-Gen run in soundbox (`soundbox.md`) | the model: Apache 2.0, with its makers' ban on military use; what it makes is ours |
+| **S** | Versilian Studios (Sam Gossner), VSCO 2 Community Edition and Versilian Community Sample Library (github.com/sgossner/VSCO-2-CE, github.com/sgossner/VCSL): every instrument in the new songs | CC0 |
+
+## The new songs (`game/sounds/new/song_*.ogg`), and a quest given and done (`questnew`, `questdone`)
+
+Played by `tools/songs.py` and `tools/band.py` on **S**, nothing else. The tunes of day, night, crossing, voyage ("Fair wind"), village, title, mountains, the
+troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); the long evening, the birch path, the second lines and the middles are Doug, SD's.
+
+## The new effects (`game/sounds/new/`), each by what it is cut and layered from
+
+| Name | What it is | From |
+| --- | --- | --- |
+| `chop` | Axe into wood | W |
+| `creaktree` | A trunk creaks | A, R |
+| `fall` | A tree falls | A, I, W |
+| `crash` | The trunk lands | B, I, W |
+| `thud` | A log lands | K, R |
+| `break` | Wood breaks | R, W |
+| `rock` | Pick on rock | B, K |
+| `cut` | A plant cut | W |
+| `bush` | A bush brushed | W |
+| `pickbush` | A bush picked | W |
+| `take` | Picked up | K |
+| `swish` | A swing | Q |
+| `heavy` | A heavy swing | Q |
+| `spear` | A spear's thrust | Q |
+| `hit` | A blow lands | B, I, P |
+| `club` | The club lands | B, I, P, R |
+| `hitshield` | A blow on a shield | R, W |
+| `block` | Blocked | P, R, W |
+| `hithelm` | A blow on a helmet | B, K, R |
+| `parry` | Parried | K, R |
+| `gbreak` | Guard broken | R, W |
+| `hurt` | Being hit | B, I, K, P |
+| `hurt@b` | Being hit | B, H, I, K, P |
+| `man` | A man struck | H |
+| `cry` | A war cry | H |
+| `die` | Falling dead | B, K, P |
+| `dash` | A dodge | K, Q |
+| `bowdraw` | The string drawn | N |
+| `shoot` | Loosed | N, R, U |
+| `arrow` | The arrow hits | R, W |
+| `draw` | Taken in hand | K, N |
+| `step_grass` | Step on grass | K, W |
+| `step_sand` | Step on sand | B, K |
+| `step_wetsand` | Step on wet sand | B, K |
+| `step_mud` | Step in mud | B, K |
+| `step_snow` | Step in snow | B |
+| `step_rock` | Step on stone | B, K |
+| `step_gravel` | Step on gravel | B, K |
+| `step_wood` | Step on wood | K |
+| `step_water` | Step in water | B |
+| `swim` | A swimming stroke | B |
+| `splash` | A splash | B, P |
+| `puddle` | Through a puddle | B |
+| `jump` | A jump | K |
+| `land` | Landing | B, K, W |
+| `lay` | A piece set | K, R, W |
+| `unlay` | A piece taken up | R |
+| `tumble` | A piece falls | R |
+| `stone` | Stone | B, K |
+| `creak` | A door | K, R |
+| `page` | A page | K |
+| `open` | The book opens | K |
+| `close` | The book shuts | K |
+| `tap` | A press in a menu | R, W |
+| `next` | The next line | R, W |
+| `howl` | Wolves howl | M |
+| `gull` | A gull | M |
+| `geese` | Geese pass | M |
+| `crow` | A crow | M |
+| `raven` | A raven | M |
+| `blackbird` |  | M |
+| `warbler` |  | M |
+| `wolf` | A wolf | M |
+| `boar` | A boar | B, M |
+| `bear` | A bear | M |
+| `deer` | A deer | M |
+| `oar` | An oar | A, B |
+| `oars` | A crew's oars | A, B |
+| `shove` | Pushed off | A, B, J |
+| `wave` | A wave on the shore | J |
+| `plop` | The float lands | B |
+| `fland` | A fish landed | B, I |
+| `wind` | Wind | B |
+| `leaves` | Leaves | W |
+| `brook` | A brook | B |
+| `wash` |  | J |
+| `hull` | Water along the hull | B, M |
+| `fire` | A fire | B |
+| `pop` |  | W |
+| `drop` | Drops in the cave | B |
+| `rainL` | Light rain | B |
+| `rainM` | Rain | B |
+| `rainH` | Hard rain | B |
+| `rainW` | Rain on the sea | B |
+| `thunder` | Thunder | B |
+| `crack` | A trunk cracks through | I, R, W |
+
+(The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
+
+## The old set (`game/sounds/old/`)
+
+What the browser version and the 2D game played. Its recordings are the same sources as above, chosen by Robin in the 2D game
+(`C:/dev/SG/Game Developer/assets/sfx/free/CREDITS.md` names them file by file), with EZduzziteh's squishes (opengameart.org, CC0) among them; the rest was made
+in code by the browser version (wind, birds, crickets, waves, steps), and its music by the 2D studio in Sonic Pi, without recordings except the rite's gong (B).
+
+## Not used, and why
+
+- **Stable Audio 3.0** (Stability AI Community License: free under a million dollars a year, with conditions): a licence to accept is Robin's to accept.
+- **ControlFoley** (non-commercial only), **MiniMax Music 3** (conditions on commercial use).
+- **ACE-Step 1.5** (MIT): tried twice, heard by nobody, not in the game (`soundbox.md`).

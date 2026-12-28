@@ -7,8 +7,14 @@ func play() -> void:
 	Play.chapter_one()
 	await step(5)
 	await idle(8.0)      # he gets to his feet
+	var kit: Array = Play.S.slots.duplicate(true)
 	for p in parts:
 		say("== " + p)
+		# between the parts he has been home and emptied his bag: only what he set out with, and whole
+		Play.S.slots = kit.duplicate(true)
+		Play.S.hand = 0
+		Play.S.hp = Play.max_hp()
+		Play.wear()
 		await call("_" + p)
 
 func _hour(t: float) -> void:
@@ -160,7 +166,7 @@ func _blot() -> void:
 		tap(KEY_E)
 		await step(8)
 	await pic("laid", {"dist": 5.0, "pitch": 0.25})
-	if not want(await use("Wait for dusk"), "he waits for dusk"): return
+	if not want(await use("Wait for dusk"), "he waits for dusk: %s, blot %s, hour %.1f" % [label(), Play.S.c1.get("blot"), Play.S.day.t]): return
 	await until(func(): return Ch1.riting(), 5.0)
 	for i in 44:
 		if not Ch1.riting(): break
@@ -382,13 +388,15 @@ func _arnor() -> void:
 	await _hour(15.0)
 	Play.S.c1.merge({"blot": 4, "autumn": 1}, true)
 	Play.S.q = "done"
+	for p in Build.pieces.duplicate():      # the ground he took in the part before, if any
+		if p.k == "claim3": Build.take(p)
 	var s := _ground()
 	var y := Land.height(s.x, s.y)
 	_put("claim3", s.x, s.y)
 	# four walls and a lid on them: a bed under a roof, a fire before it
 	var bx := s.x + 6.0
 	for q in [[0, -1, 0.0], [0, 1, 0.0], [-1, 0, PI / 2.0], [1, 0, PI / 2.0]]:
-		if Build.place("wall", bx + q[0], y, s.y + q[1], q[2]) == null: say("!! a wall is not placed")
+		if Build.place("wall", bx + q[0], y, s.y + q[1], q[2]) == null: say("a wall does not stand on this ground")
 	var lid := 0.0
 	for up in [2.0, 2.4, 2.9, 3.0]:
 		if lid == 0.0 and Build.place("floor", bx, y + up, s.y, 0.0): lid = up
