@@ -44,6 +44,7 @@ var pitch := 0.0
 var spread := 0.0                ## his arms from his sides
 var puff := 1.0                  ## how hard he breathes
 var dy := 0.0
+var feet := Vector3.ZERO         ## his feet set further out and up than his movement has them (src/body.gd): a seat lower than a bench
 var far := false                 ## his movements alone will do
 
 # ---- what goes on in him
@@ -132,6 +133,7 @@ func ask() -> void:
 	spread = 0.0
 	puff = 1.0
 	dy = 0.0
+	feet = Vector3.ZERO
 	far = false
 
 ## A stroke at u of it, as the pose asked for.
@@ -223,6 +225,7 @@ func tick(dt: float) -> void:
 	B.poise = 1.0 if still and pose and pose.sway else 0.0
 	B.wing = _wing
 	B.dy = dy
+	B.feet = feet
 	B.gait = gait
 	B.one_hand = not f.held.has("arm")
 	B.reach_r = reach_r

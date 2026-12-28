@@ -81,6 +81,7 @@ func _look() -> void:
 	if ResourceLoader.exists("res://src/skerry.gd"):
 		var S: Variant = load("res://src/skerry.gd")
 		for q in S.list: if ahead.call(q.x, q.z, 100.0): now["skerry %d" % q.i] = 1
+		for q in S.loose: if q.st == "swim" and ahead.call(q.x, q.z, 40.0): now["a seal"] = 1
 	if ResourceLoader.exists("res://src/rowers.gd"):
 		var R: Variant = load("res://src/rowers.gd")
 		if R.on() and ahead.call(R.x(), R.z(), 80.0): now["a boat with men"] = 1

@@ -1,7 +1,8 @@
 extends "res://tests/wayne1.gd"
 ## What he meets on the long rows (deep.gd, skerry.gd, rowers.gd): the skerry he lands on, the seals and cormorants there, the boat with men in it, what drifts.
 ##   sh tools/run.sh bot=sealife only=rock,beasts,rower,adrift,meter out=C:/folder [clock=11] [i=0]      which skerry
-const ALL := ["rock", "beasts", "rower", "adrift", "meter"]
+const OPEN := Vector3(1060.0, -120.0, -2.4)      ## open water, and the way that is clear
+const ALL := ["rock", "beasts", "rower", "adrift"]
 
 func play() -> void:
 	frame = 1
@@ -18,11 +19,18 @@ func _afloat(x: float, z: float, yaw: float) -> void:
 	Play.S.day.t = float(main.args.get("clock", "11"))
 	Play.S.seen.landed = 1
 	Play.settle()
+	for i in 600:      # open water nearest that place
+		var q := Vector2(x, z) + Vector2(sin(i * 2.4), cos(i * 2.4)) * sqrt(i) * 3.0
+		if Land.coast(q.x, q.y) < -7.0:
+			x = q.x
+			z = q.y
+			break
 	Play.S.boat = {"x": x, "z": z, "yaw": yaw}
 	Boat.start_over()
 	await tp(x, z)
 	Boat.board()
 	await secs(1.2)
+	say("aboard %d, %.0f m off shore, %.1f deep" % [Play.S.aboard, -Land.coast(x, z), -Land.height(x, z)])
 
 func _eye(at: Vector3, to: Vector3) -> void:
 	main.free_eye = true
@@ -136,3 +144,67 @@ func _beasts() -> void:
 			await _snap("flies")
 			break
 	main.free_eye = false
+
+## Another boat comes by: how near, and whether they lift a hand.
+func _rower() -> void:
+	for fish in [false, true]:
+		await _afloat(OPEN.x, OPEN.y, OPEN.z)
+		var n := "fish" if fish else "row"
+		var t0 := Time.get_ticks_usec()
+		if not want(Rowers.send(fish, 150.0), "there is water for them"): continue
+		say("made in %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+		var R := Rowers.it
+		key(KEY_W)
+		var least := 1e9
+		var hand := false
+		var shot := 0
+		for t in 2400:
+			await step()
+			var d := Rowers.far()
+			least = minf(least, d)
+			if d < 40.0 and shot == 0:
+				shot = 1
+				look(R.b.x, R.b.z)
+				await _snap(n + "_40")
+			if R._up > 0.9 and not hand:
+				hand = true
+				say("a hand goes up at %.0f m" % d)
+				look(R.b.x, R.b.z)
+				await _snap(n + "_hail")
+				var q := R.b.beside(3.0 * (1.0 if randf() < 0.5 else -1.0), 1.4)
+				_eye(Vector3(q.x, 1.9, q.y), Vector3(R.b.x, 0.7, R.b.z))
+				await _snap(n + "_near")
+				q = R.b.beside(-2.4, -2.9)
+				_eye(Vector3(q.x, 1.7, q.y), R.b.at() * Vector3(0, 0.7, -0.3))
+				await _snap(n + "_stern")
+				q = R.b.beside(1.0, 2.6)
+				_eye(Vector3(q.x, 1.7, q.y), R.b.at() * Vector3(0, 0.8, -0.6))
+				await _snap(n + "_bow")
+				main.free_eye = false
+			if Rowers.gone_by() and d > 60.0: break
+		key(KEY_W, false)
+		want(least > 3.5 and least < 22.0, "%s: they pass at %.1f m" % [n, least])
+		want(hand, "and lift a hand")
+		R._end()
+
+## What drifts: each kind near and from the boat, and that it is his when he comes over it.
+func _adrift() -> void:
+	await _afloat(OPEN.x, OPEN.y, OPEN.z)
+	for k in Deep.DRIFT.kinds.size():
+		Deep.call_drift(k, 12.0)
+		await secs(1.0)
+		var f: Dictionary = Deep._drift[-1]
+		await _snap("adrift%d_boat" % k)
+		_eye(Vector3(f.x + 1.6, 1.5, f.z + 2.2), Vector3(f.x, 0.0, f.z))
+		await _snap("adrift%d" % k)
+		main.free_eye = false
+		var had := {}
+		for s in Play.S.slots: if s != null: had[s.it] = had.get(s.it, 0) + int(s.n)
+		key(KEY_W)
+		var n := Deep._drift.size()
+		await until(func(): return Deep._drift.size() < n, 12.0)
+		key(KEY_W, false)
+		var got := []
+		for s in Play.S.slots:
+			if s != null and int(s.n) != had.get(s.it, 0): got.append("%s %d" % [s.it, int(s.n) - had.get(s.it, 0)])
+		want(got.size() > 0, "%s gives %s" % [Deep.DRIFT.kinds[k].n, got])
