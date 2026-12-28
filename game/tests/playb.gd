@@ -132,7 +132,7 @@ func _house() -> void:
 	await put.call("wall", A.call(0, 0, -2.95), A.call(0, 0, -3))
 	await put.call("wall", A.call(2, 1.4, -3), A.call(2, 0, -3))
 	await put.call("wall", A.call(-.95, 0, -2), A.call(-1, 0, -2))
-	await put.call("window", A.call(-1, 1, 0), A.call(-1, 0, 0))
+	await put.call("window", A.call(-1, .5, 0), A.call(-1, 0, 0))
 	await put.call("wall", A.call(3, 1, -2), A.call(3, 0, -2))
 	await put.call("wall", A.call(3, .4, 0), A.call(3, 0, 0))
 	await pic("walls")

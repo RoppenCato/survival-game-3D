@@ -13,7 +13,7 @@ const NEEDLES := ["pine", "oldPine", "spruce"]
 ## Music. The first number is where a place's song begins, the second where it ends: between them it stays as it is, so it never flips at an edge.
 const VILLAGE := [3.0, 16.0]   ## metres outside its ground
 const SONG := ["big", "hamlet"]                          ## which places have the village's song: no ruin, nor the fisherman alone on his island
-const MOUNTAIN := [30.0, 24.0]                           ## metres over the sea
+const MOUNTAIN := [40.0, 32.0]                           ## metres over the sea
 const SEA := [-28.0, -14.0]                              ## metres from the shore
 const FIGHT := 25.0            ## what hunts him from further off than this is not yet a fight
 const AFTER := 5.0             ## seconds the fight's music stays when nothing hunts him any more

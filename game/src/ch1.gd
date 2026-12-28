@@ -5,7 +5,8 @@ extends Node3D
 ## The ship is ship.gd, the cave cave.gd, the people's days folk.gd. What has come to pass is in Play.S.c1.
 
 const GROUND := 32.0                              ## how far a claim stone reaches
-const LOOKOUT := Vector2(545.4, -15.9)
+static var LOOKOUT: Vector2:      ## the great cairn on the mountain's top
+	get: return Vector2(Data.home().lands[1].look[0], Data.home().lands[1].look[1])
 const DISHES := ["boarStew", "venisonBerries", "angelicaBroth", "smokedFish"]
 const REST := 120.0                               ## seconds of peace after a pack is beaten; a night is five minutes long
 const BEAT := 3.7                                 ## seconds between the lines of the rite
