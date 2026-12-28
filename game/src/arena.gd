@@ -9,7 +9,7 @@ const KINDS := [["farmer", "Farmer"], ["axeman", "Axeman"], ["spearman", "Spearm
 const SETS := [["One man", {"axeman": 1}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
 	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The pack", {"wolf": 4}]]
 const ROUNDS := [{"farmer": 1}, {"wolf": 2}, {"farmer": 2}, {"axeman": 1}, {"wolf": 3}, {"spearman": 1, "farmer": 1}, {"sword": 1}, {"axeman": 1, "archer": 1}, {"berserk": 1}, {"wolf": 4}, {"sword": 1, "spearman": 1, "farmer": 1}, {"bear": 1}, {"captain": 1, "axeman": 1, "archer": 1}]
-const ARMS := ["woodSword", "ironSword", "stoneAxe", "flintAxe", "raidAxe", "stoneSpear", "flintSpear", "raidSpear", "cudgel", "bow", "elmBow", "torch"]
+const ARMS := ["woodSword", "ironSword", "longSword", "seax", "stoneAxe", "flintAxe", "raidAxe", "daneAxe", "throwAxe", "stoneSpear", "flintSpear", "raidSpear", "cudgel", "morningStar", "maul", "bow", "elmBow", "crossbow", "torch"]
 const WEAR := {"rags": {}, "leather": {"tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}, "wolf": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak"},
 	"bear": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "bearCape"}}
 const HARD := {"still": {"dummy": true}, "mild": {"dm": 0.6, "wk": 1.7}, "game": {}, "fierce": {"dm": 1.35, "wk": 0.55}}
@@ -108,15 +108,17 @@ static func gear() -> void:
 	var worn: Dictionary = WEAR[O.wear].duplicate()
 	if O.shield: worn.shield = "shield"
 	for q: String in O.arms:
-		if q == "bow" or q == "elmBow": worn.quiver = "quiver"
+		if Play.hand_kind_of(q) in Arms.SHOOTS: worn.quiver = "quiver"
 	var S: Dictionary = Play.S
 	S.slots.fill(null)
-	for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
+	for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 3 if O.arms[i] == "throwAxe" else 1}
 	S.hand = 0 if O.arms else -1
 	S.away = false
 	S.gear = worn
 	S.arrows = 40
 	S.flints = 0
+	S.lying = []      # what he threw in the last fight is in his hand again
+	Fight.cocked = 1.0
 	Fight.let_go()
 	Play.wear()
 	UI.dirty()

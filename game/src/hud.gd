@@ -246,8 +246,8 @@ func _draw_world(c: Control) -> void:
 	else: _whose = ""
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
 	if line: _reel(c, line.tight, line.near)
-	var bow = Fight.drawing()
-	if Main.it.hands.aim or bow: _aim(c, float(bow) if bow is float or bow is int else 1.0)
+	var bow = 0.7 if Fight.aiming() else Fight.drawing()
+	if Main.it.hands.aim or bow or Fight.aiming(): _aim(c, float(bow) if bow is float or bow is int else 1.0)
 
 ## What is over a fire near him, small: the dish, how many of them are done, and how far the next has come (Robin, 2026-12-28: "a small timer of how many are done like 5/10").
 func _over_fires(c: Control) -> void:

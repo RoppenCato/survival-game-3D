@@ -373,7 +373,7 @@ func tick(dt: float) -> void:
 		shove *= exp(-7.0 * dt)
 		if shove.length() < 0.2: shove = null
 	_turn(dt, face, w, sp, eye)
-	if ground or swim:
+	if ground or swim or step != null:      # (a blow struck in the air carries him to whom it is meant for)
 		v.x = w.x
 		v.z = w.z
 	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged

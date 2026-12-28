@@ -64,22 +64,22 @@ func look(d: Vector2, k := LOOK) -> void:
 func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var ease_ := Hero.toward
 	var I: Hands = Main.it.hands
-	over = ease_.call(over, 1.0 if I.aim else 0.0, 10.0, dt)
+	over = ease_.call(over, 1.0 if I.aim else 0.5 if I.sights else 0.0, 10.0, dt)
 	if dt > 0.0: rate = ease_.call(rate, _turned / dt, 10.0, dt)
 	_turned = 0.0
-	var busy: bool = I.aim or I.build or foe != null
+	var busy: bool = I.aim or I.sights or I.build or foe != null
 	_talk(dt, h, busy)
 	var far_off := want
 	if Cave.inside(): far_off = minf(want, UNDER.bent_off if h.stoops else UNDER.off)
 	rock = ease_.call(rock, 1.0 if Cave.inside() else 0.0, 3.0, dt) if dt > 0.0 else 1.0 if Cave.inside() else 0.0
 	bent = ease_.call(bent, 1.0 if h.stoops else 0.0, 5.0, dt)
-	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else lerpf(far_off, minf(far_off, TALK.off), talks) * back, 9.0, dt)
+	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else minf(far_off, 3.9) if I.sights else lerpf(far_off, minf(far_off, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = clampf(UI.choices.lens, 45.0, 90.0) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28; 62 until then
 	var eye := h.p.y + EYE - rock * lerpf(UNDER.low, UNDER.bent_low, bent)
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > 2.5 else ease_.call(y, eye, follows, dt)
 	# before a foe it steps a little to the side, so that his own back is not in the way
-	var on: bool = foe != null and foe.d < (9.0 if aside > 0.3 else 7.0) and not I.build and not I.aim
+	var on: bool = foe != null and foe.d < (9.0 if aside > 0.3 else 7.0) and not I.build and not I.aim and not I.sights
 	var up := pitch
 	var way := yaw + turn
 	var from := Vector3(h.p.x, y, h.p.z)
@@ -95,7 +95,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	if dt > 0.0 and not _new: got = clampf(got, was - QUICK * dt, was + QUICK * dt)
 	_new = false
 	var t := got
-	var near := I.build or I.aim
+	var near := I.build or I.aim or I.sights
 	aside = ease_.call(aside, 0.72 if near else 1.15 if on else 0.0, 9.0 if near else 1.8, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))

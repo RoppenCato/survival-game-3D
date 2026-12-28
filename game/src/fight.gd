@@ -9,10 +9,10 @@ static var it: Fight
 ## How it feels. Seconds and metres. Tuned by eye and by script; only a hand on the mouse can judge them.
 const FEEL := {
 	# the held breath: for this long the world hardly moves
-	"stop": {"light": 0.055, "last": 0.095, "heavy": 0.120, "kill": 0.130, "held": 0.060, "parry": 0.110, "hurt": 0.070, "hurt_hard": 0.115, "block": 0.045, "bash": 0.085, "arrow": 0.045, "again": 0.6},
+	"stop": {"light": 0.055, "last": 0.095, "heavy": 0.120, "kill": 0.065, "held": 0.060, "parry": 0.110, "hurt": 0.070, "hurt_hard": 0.115, "block": 0.045, "bash": 0.085, "arrow": 0.045, "again": 0.6},
 	"lead": 0.018, "lead_hurt": 0.040,      ## it begins this long after the blow, so that what is held is a body already giving
 	# and after it the world comes back slowly: [seconds, how fast it goes at first]
-	"slow": {"parry": [0.32, 0.30], "slip": [0.45, 0.32], "finish": [0.45, 0.25], "last": [0.60, 0.22], "break": [0.25, 0.40]},
+	"slow": {"parry": [0.32, 0.30], "slip": [0.45, 0.32], "finish": [0.22, 0.25], "last": [0.30, 0.22], "break": [0.25, 0.40]},
 	# how far the eye goes nearer, once, and glides back
 	"eye": {"light": 0.05, "last": 0.20, "heavy": 0.32, "kill": 0.34, "parry": 0.30, "hurt": 0.12, "hurt_hard": 0.32, "bash": 0.18},
 	"throw": 3.0,          ## how fast a common blow throws the struck one (it comes to rest in half a metre)
@@ -39,16 +39,42 @@ static var STROKE := {
 	"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
 	"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
 	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
-	"brand": {"up": "idle", "dur": 0.42, "hit": 0.34}}
+	"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
+	"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
+	"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
+	"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
+	"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
+	# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
+	"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
+	# the hand opens at `hit`
+	"throwSpear": {"track": _tr("throwSpear", "cut1"), "dur": 0.48, "hit": 0.42}, "throwAxe": {"track": _tr("throwAxe", "cut1"), "dur": 0.44, "hit": 0.42},
+	"looseCross": {"track": _tr("looseCross", ""), "up": "idle", "dur": 0.30, "hit": 0.9}, "loadCross": {"track": _tr("loadCross", ""), "up": "idle", "dur": 2.2, "hit": 0.92}}
 
-## What each kind of weapon does: d how hard, reach, k how it throws, cost in breath, arc how wide; times ITEM.pw of the thing itself.
+## A movement by its name where the Art Director has made it (src/strokes.gd, src/stance.gd), else the older one that stands in for it.
+static func _tr(n: String, else_: String) -> Variant:
+	return Strokes.TRACK.get(n, Stance.TRACK.get(n, Strokes.TRACK.get(else_)))
+
+static func _leaper(n: String, else_: String) -> Dictionary:
+	var own: bool = Strokes.TRACK.has(n) or Stance.TRACK.has(n)
+	return {"track": _tr(n, else_), "dur": 0.70 if own else 0.62, "hit": 0.50 if own else 0.34 if else_ == "club" else 0.22, "ready": 0.35 if own else 0.16 if else_ == "club" else 0.10}
+
+## What each kind of weapon does: d how hard, reach, k how it throws, cost in breath, arc how wide; times ITEM.pw of the thing itself. bal: how much more it puts the
+## struck one out of balance; open: how much harder it bites one who stands open; quick: how much sooner its blows are done. Ask `arm(it)`: a weapon may differ from its kind (Arms.ITEM).
 const ARM := {
 	"sword": {"d": 9.0, "reach": 1.5, "k": 1.0, "cost": 5.0, "chain": 3}, "spear": {"d": 8.0, "reach": 2.25, "k": 0.8, "cost": 5.0, "arc": 0.5, "chain": 3},
 	"axe": {"d": 7.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "pick": {"d": 6.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "club": {"d": 7.0, "reach": 1.35, "k": 1.3, "cost": 6.0},
-	"rod": {"d": 2.0, "reach": 1.3, "k": 0.5, "cost": 3.0}, "torch": {"d": 4.0, "reach": 1.3, "k": 0.8, "cost": 4.0}, "fist": {"d": 3.0, "reach": 1.1, "k": 0.7, "cost": 3.0}}
+	"rod": {"d": 2.0, "reach": 1.3, "k": 0.5, "cost": 3.0}, "torch": {"d": 4.0, "reach": 1.3, "k": 0.8, "cost": 4.0},
+	"great": {"d": 15.0, "reach": 1.8, "k": 1.7, "cost": 10.0, "arc": 1.25, "chain": 3, "bal": 1.5}, "long": {"d": 12.0, "reach": 1.8, "k": 1.25, "cost": 7.0, "arc": 1.2, "chain": 3},
+	"throw": {"d": 16.0, "reach": 1.2, "k": 1.3, "cost": 6.0}, "bow": {"d": 0.0, "reach": 1.2, "k": 1.0, "cost": 0.0}, "cross": {"d": 0.0, "reach": 1.2, "k": 1.0, "cost": 0.0}, "fist": {"d": 3.0, "reach": 1.1, "k": 0.7, "cost": 3.0}}
 const COST := {"heavy": 12.0, "dash": 14.0, "bash": 14.0, "block": 10.0, "block_bare": 18.0}
 const BASH := {"reach": 1.65, "cd": 0.75, "d": 0.35, "kick": 0.85, "kick_d": 4.0, "throw": 5.5, "stagger": 0.55}
 const BOW := {"draw": 1.5, "speed": 42.0, "drop": 7.0, "d": 30.0, "flint": 1.25}
+const CROSS := {"speed": 64.0, "drop": 4.0, "d": 52.0}      ## loaded in STROKE.loadCross, and then it waits
+## What leaves his hand: the spear with the right button held (Robin, 2026-12-28), the throwing axe always. m: how much harder than a blow with it. It is never lost (Lying.stuck).
+const THROW := {"spear": {"speed": 25.0, "drop": 8.0, "m": 2.6, "cost": 8.0, "stroke": "throwSpear"}, "throw": {"speed": 20.0, "drop": 9.0, "m": 1.0, "cost": 6.0, "stroke": "throwAxe", "spin": 15.0}}
+## A blow out of a leap costs three times the breath (Robin, 2026-12-28) and bites so much harder; `most`: so far it carries him to whom he means.
+const LEAP := {"cost": 3.0, "m": 2.5, "most": 2.6, "least": 0.17}
+const HELD := ["sword", "spear", "great", "long"]      ## with these the button held winds up a heavy blow
 
 ## What a fight came to, for the arena and the tests to tell.
 static var stat := {}
@@ -73,6 +99,9 @@ static var _slow := [0.0, 1.0, 1.0]  ## seconds left, of how many, how fast at f
 static var _want := 0.0
 static var _want_dash := 0.0
 static var _want_bash := 0.0
+static var _want_throw := 0.0
+static var cocked := 1.0           ## how far the crossbow is loaded, 0 to 1
+static var _trails := []           ## the pale streaks behind what flies: {m, mat, a, b, k, by}
 static var _bash_cd := 0.0
 static var _spoke := false
 static var _cut := {}              ## the stroke whose blade is on its way: {o, kind, m, big, foe, thing, met}
@@ -103,6 +132,19 @@ static func item(what: Variant) -> Dictionary:
 
 static func hand_kind() -> String:
 	return item(in_hand()).get("hand", "")
+
+## What the thing in his hand, or any other, does as a weapon.
+static func arm(what: Variant) -> Dictionary:
+	var I := item(what)
+	var A: Dictionary = ARM.get(I.get("hand", "fist"), ARM.fist)
+	return A.merged(I.arm, true) if I.has("arm") else A
+
+static func shoots() -> bool:
+	return hand_kind() in Arms.SHOOTS
+
+## Whether the right button held aims what he throws.
+static func aiming() -> bool:
+	return rmb and hand_kind() in THROW and _can() and not Main.it.hero.down
 
 static func shielded() -> bool:
 	return Main.it.hero.in_hand.get("arm") != null
@@ -168,7 +210,7 @@ static func nudge(what: String) -> void:
 static func _drop() -> void:
 	var h: Hero = Main.it.hero
 	var o: Dictionary = h.one
-	if not o.has("soft"): return
+	if not o.has("soft"): return      # (a crossbow being loaded is not: only a dash, a blow or another weapon breaks that off)
 	h.one = {}
 	if not o.has("did") and o.has("on"): o.on.call()
 
@@ -179,7 +221,8 @@ static func press(on := true) -> void:
 		return
 	lmb = on
 	if not on: return
-	if rmb and hand_kind() == "bow": _loose()
+	if rmb and shoots(): _loose()
+	elif hand_kind() == "throw" or rmb and hand_kind() == "spear": throw_it()
 	elif rmb and not Main.it.hero.down: bash()
 	else: swing()
 
@@ -195,15 +238,17 @@ static func let_go() -> void:
 	_want = 0.0
 	_want_dash = 0.0
 	_want_bash = 0.0
+	_want_throw = 0.0
 	draw = 0.0
 	wind = 0.0
 	give = {}
 	Main.it.hands.aim = false
+	Main.it.hands.sights = false
 	Main.it.hero.facing = false
 
 static func armed() -> bool:
 	var s: Dictionary = Play.S
-	return hand_kind() == "bow" and s.gear.get("quiver") != null and s.arrows + s.flints > 0
+	return shoots() and s.gear.get("quiver") != null and s.arrows + s.flints > 0
 
 static func drawing() -> float:
 	return draw
@@ -286,13 +331,14 @@ static func _thick(thing: Dictionary) -> float:
 static func swing() -> void:
 	var h: Hero = Main.it.hero
 	var k := hand_kind() if hand_kind() else "fist"
-	if not _can() or k == "bow": return
+	if not _can() or k in Arms.SHOOTS or k == "throw": return
 	if h.dash or not _free(h.one):
 		_want = FEEL.keep
 		return
+	if h.jumped and not h.ground and not h.swim and _from_above(k): return
 	_want = 0.0
-	var A: Dictionary = ARM[k]
 	var tool: Variant = in_hand()
+	var A := arm(tool)
 	var foe := target(A.reach + 0.75)
 	var thing: Variant = null
 	if foe == null: thing = _wood_or_stone(tool)
@@ -307,8 +353,10 @@ static func swing() -> void:
 		"axe": n = "club" if foe else "chop"
 		"pick": n = "club" if foe else "mine"
 		"fist": n = "fist2" if chain == 1 else "fist"
+		"great", "long": n = k + ["1", "2", "Last"][chain]
 		_: n = ["cut1", "cut2", "last"][chain]
 	var s: Dictionary = STROKE[n]
+	if A.has("quick"): s = s.merged({"dur": s.dur / A.quick}, true)
 	var t: float = s.dur * s.hit
 	if foe: _step_in(foe, A.reach, t, FEEL.step.last if last else FEEL.step.light)
 	elif thing and (k == "axe" or k == "pick"):
@@ -318,31 +366,33 @@ static func swing() -> void:
 	if not last:
 		hammer += 1
 		_hammer_t = 0.0
-	var o := {"face": true, "blow": true, "slow": 0.5, "k": 42.0, "kind": k, "end": last, "foe": foe,
+	var o := {"face": true, "blow": true, "slow": 0.5, "k": 42.0, "kind": k, "end": last, "foe": foe, "arm": A,
 		"on": func() -> void: chain_t = FEEL.chain,
 		"done": func() -> void:
 			_face(null)
-			if lmb and k != "sword" and k != "spear": swing()
+			if lmb and not k in HELD: swing()
 			elif lmb: wind = 0.001}
-	if k == "sword" or k == "spear": o.waits = true
+	if k in HELD: o.waits = true
 	o.merge(s)
 	h.act(n if s.has("track") else "idle", o)
-	_cut = {"o": h.one, "kind": k, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": []}
+	_cut = {"o": h.one, "kind": k, "arm": A, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": []}
 
 static func _heavy() -> void:
 	var h: Hero = Main.it.hero
 	var full: bool = wind >= FEEL.wind[1]
 	wind = 0.0
-	if not tire(COST.heavy): return
-	var k := "spear" if hand_kind() == "spear" else "sword"
-	var foe := target(ARM[k].reach + 1.4)
-	var s: Dictionary = STROKE.stabh if k == "spear" else STROKE.heavy
+	var k := hand_kind()
+	if not tire(COST.heavy * (1.5 if k == "great" else 1.0)): return
+	var A := arm(in_hand())
+	var foe := target(A.reach + 1.4)
+	var s: Dictionary = STROKE.stabh if k == "spear" else STROKE[k + "Heavy"] if k in ["great", "long"] else STROKE.heavy
+	if A.has("quick"): s = s.merged({"dur": s.dur / A.quick}, true)
 	_face(_way_to(foe.p.x, foe.p.z) if foe else null)
-	if foe: _step_in(foe, ARM[k].reach, s.dur * s.hit, FEEL.step.heavy)
+	if foe: _step_in(foe, A.reach, s.dur * s.hit, FEEL.step.heavy)
 	_spoke = true
 	hammer = 0
 	Snd.say("heavy")
-	var o := {"face": true, "blow": true, "slow": 0.3, "k": 44.0, "kind": k, "end": true, "foe": foe,
+	var o := {"face": true, "blow": true, "slow": 0.3, "k": 44.0, "kind": k, "end": true, "foe": foe, "arm": A,
 		"on": func() -> void: pass,
 		"done": func() -> void:
 			_face(null)
@@ -350,12 +400,89 @@ static func _heavy() -> void:
 			chain_t = 0.3}
 	o.merge(s)
 	h.act("heavy" if s.has("track") else "idle", o)
-	_cut = {"o": h.one, "kind": k, "m": 2.4 if full else 1.6, "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
+	_cut = {"o": h.one, "kind": k, "arm": A, "m": 2.4 if full else 1.6, "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
+
+# ---------------------------------------------------------------- the blow out of a leap
+
+## How long until his feet are down.
+static func _till_ground() -> float:
+	var h: Hero = Main.it.hero
+	if h.ground: return 0.0
+	var g: float = Hero.MOVE.g
+	var t := 0.25
+	for i in 2:
+		var x: float = h.p.x + h.v.x * t
+		var z: float = h.p.z + h.v.z * t
+		var under := maxf(h.floor_at(x, z), Sea.over(x, z, -1e9) - 1.18)
+		t = (h.v.y + sqrt(maxf(0.0, h.v.y * h.v.y + 2.0 * g * maxf(0.0, h.p.y - under)))) / g
+	return t
+
+## Struck in the air, the blow is drawn up over him, waits while he falls and comes down with him (Robin, 2026-12-28): the axe and the club slam, the sword and the spear are
+## driven in point first. Too near the ground for that, it comes as a common one as soon as he stands. False: with this in his hand there is no such blow.
+static func _from_above(k: String) -> bool:
+	var h: Hero = Main.it.hero
+	var n: String = {"sword": "leapStab", "long": "leapStab", "spear": "leapSpear", "axe": "leapSlam", "club": "leapSlam", "pick": "leapSlam", "great": "leapGreat"}.get(k, "")
+	if n == "": return false
+	var left := _till_ground()
+	if left < LEAP.least:
+		_want = FEEL.keep
+		return true
+	_want = 0.0
+	var A := arm(in_hand())
+	if not tire(A.cost * LEAP.cost): return true
+	var slam := n == "leapSlam" or n == "leapGreat"
+	if slam: A = A.merged({"reach": A.reach + 0.30, "arc": 1.5}, true)
+	var s: Dictionary = STROKE[n]
+	var foe := target(A.reach + LEAP.most)
+	_face(_way_to(foe.p.x, foe.p.z) if foe else null)
+	if foe: _step_in(foe, A.reach, left, LEAP.most, 0.50)
+	_spoke = false
+	hammer = 0
+	Snd.say("heavy", 0.7, 1.1)
+	var o := {"face": true, "blow": true, "slow": 0.3, "k": 44.0, "kind": k, "end": true, "foe": foe, "arm": A, "leap": n, "slam": slam,
+		"done": func() -> void:
+			_face(null)
+			chain = 0
+			chain_t = 0.0}
+	o.merge(s)
+	h.act(n, o)
+	_cut = {"o": h.one, "kind": k, "arm": A, "m": LEAP.m, "big": true, "full": true, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
+	return true
+
+## The blow keeps time with the fall: up to its height at once, still there, and down in the last tenth of a second.
+static func _falling(h: Hero, o: Dictionary, dt: float) -> void:
+	if o.has("comes"): return
+	var left := _till_ground()
+	var need: float = o.dur * o.hit - o.t
+	if h.swim or h.down:
+		h.one = {}
+		_cut = {}
+	elif left > need and o.t + dt > o.dur * o.ready: o.t = maxf(o.t, o.dur * o.ready) - dt      # the hero adds it again
+	elif left < need: o.t += dt * (need / maxf(0.02, left) - 1.0)
+	if left <= o.dur * (o.hit - o.ready): o.comes = true
+
+## An axe or a club that comes down with all his weight shakes what it lands on.
+static func _slams(h: Hero, big: bool) -> void:
+	var at := h.p + Vector3(sin(h.yaw), 0.0, cos(h.yaw)) * 1.15
+	at.y = maxf(Land.height(at.x, at.z), h.p.y) + 0.06
+	var on := Bits.under(at)
+	Snd.at(_either("leap_slam", "thud"), at, 1.4, 0.8 if big else 0.95)
+	Bits.cloud(at, Vector3.ZERO, 2.0 if big else 1.4)
+	if on == "":
+		Bits.burst("clod", at, 14 if big else 9, 0.8, 1.2)
+		Bits.burst("stone", at, 6, 0.6)
+	elif on == "water": Bits.splash(at.x, at.z, 0.8)
+	for q: Foe in Beasts.list:      # who stands by it and was not struck is put off his feet a moment
+		if q.alive and not q in _cut.met and q.K.has("atk") and not q.K.has("boss") and q.p.distance_to(at) < (2.6 if big else 1.9): q.stagger(0.45)
+
+## The new sound where the Sound Director has made it, else the old one.
+static func _either(n: String, old: String) -> String:
+	return n if Snd.it and Snd.it._entry("sounds", n) else old
 
 ## Whether a blow as wide and as long as this one reaches him.
 static func _within(q: Foe, c: Dictionary) -> bool:
 	var h: Hero = Main.it.hero
-	var A: Dictionary = ARM[c.kind]
+	var A: Dictionary = c.arm
 	var d := Vector2(q.p.x - h.p.x, q.p.z - h.p.z).length() - float(q.K.r)
 	var a := absf(angle_difference(h.yaw, _way_to(q.p.x, q.p.z)))
 	return d <= A.reach + (0.35 if c.big else 0.1) and a <= (1.7 if d < 0.4 else A.get("arc", 1.05)) and absf(q.p.y - h.p.y) < 1.8
@@ -385,7 +512,7 @@ static func _sweep() -> void:
 	if not is_same(Main.it.hero.one, o) and o.t < T:   # he let it go: a dash, a guard, a blow that struck him
 		_cut = {}
 		return
-	if o.t < T - 0.03: return
+	if o.t < T - 0.03 or o.has("leap") and not o.has("comes"): return
 	var over: bool = o.t > T + 0.07 or not is_same(Main.it.hero.one, o)
 	for q: Foe in Beasts.list.duplicate():
 		if q in _cut.met or not q.alive or q.wait > 0.0 or q.d > 5.0 or not _within(q, _cut): continue
@@ -399,12 +526,15 @@ static func _sweep() -> void:
 	if o.t >= T and _cut.met.is_empty() and _cut.thing and not _cut.has("bit"):
 		_cut.bit = true
 		_strike_thing(_cut.thing, _cut.tool)
+	if o.t >= T and o.get("slam", false):
+		o.slam = false
+		_slams(Main.it.hero, o.kind == "great")
 	if over: _cut = {}
 
 ## The blade finds one. at: where on the blade.
 static func _bite(q: Foe, at: Vector3) -> void:
 	var h: Hero = Main.it.hero
-	var A: Dictionary = ARM[_cut.kind]
+	var A: Dictionary = _cut.arm
 	var again: bool = not _cut.met.is_empty()
 	var big: bool = _cut.big
 	_cut.met.append(q)
@@ -412,13 +542,13 @@ static func _bite(q: Foe, at: Vector3) -> void:
 	if _cut.kind != "spear" and _cut.kind != "fist": at += _along * 0.20      # where the blade will be when the breath is held
 	at = Vector3(q.p.x, clampf(at.y, q.p.y + q.K.tall * 0.35, q.p.y + q.K.tall * 0.86), q.p.z) - u * q.K.r * 0.75
 	stat.hits += 1
-	if _cut.kind == "club" and Data.items().CUTS.has(q.k) and not q.K.has("boss") and q.hp < q.K.hp * 0.4:
+	if _cut.tool == "cudgel" and Data.items().CUTS.has(q.k) and not q.K.has("boss") and q.hp < q.K.hp * 0.4:
 		q.lay(h.p)   # the cudgel lays a tired beast out, and does not kill it
 		Snd.say("club", 1.2)
 		_land("last", at, true, again)
 		return
 	var opened := q.open > 0.0
-	var dmg: float = A.d * item(_cut.tool).get("pw", 1.0) * _cut.m * (1.5 if opened else 1.0) * randf_range(0.9, 1.1)
+	var dmg: float = A.d * item(_cut.tool).get("pw", 1.0) * _cut.m * (A.get("open", 1.5) if opened else 1.0) * randf_range(0.9, 1.1)
 	# one who stands open takes the finishing blow: it ends him, or takes a third of what is left
 	var finish: bool = opened and big and q.K.has("man")
 	if finish: dmg = maxf(dmg, q.hp + 1.0 if q.hp <= 40.0 and not q.K.has("boss") else q.hp * (0.15 if q.K.has("boss") else 0.33))
@@ -428,17 +558,27 @@ static func _bite(q: Foe, at: Vector3) -> void:
 	var r := q.hurt(dmg, h.p, A.k * (0.85 if not big else 1.9 if _cut.get("full", true) else 1.7), o)
 	var dealt := maxf(0.0, was - maxf(0.0, q.hp))
 	stat.dealt += dealt
-	if r == "held":
+	if r == "held":      # the shield stops it dead: his weapon is thrown back, and the row of blows is broken
 		Edge.strike(at - u * 0.25, 0.0)
 		Bits.burst("spark", at - u * 0.3, 5, 0.0, 0.8, -u * 1.5)
 		hold(FEEL.stop.held)
+		if h.one.has("blow") and h.one.get("track"): h.one.bite = true
+		chain = 0
+		chain_t = 0.0
+		_told_of_shields()
 		return
 	if opened: win_back(dealt)
 	if hammer > 1 and not big: hammer = maxi(1, hammer)
 	var fell := r == "dead"
-	if not fell and q.bal_up(26.0 if big else 11.0): slow("break")
+	if not fell and q.bal_up((26.0 if big else 11.0) * A.get("bal", 1.0)): slow("break")
 	_land("kill" if fell else "heavy" if _cut.has("full") and _cut.full else "last" if big or opened else "light", at, big or opened, again)
 	if fell or finish: _felled(q, finish)
+
+## Said once: what a raised shield is, and what to do about it.
+static func _told_of_shields() -> void:
+	if Play.S.seen.has("shields"): return
+	Play.S.seen.shields = 1
+	UI.note("His shield holds. Right button and then left beats it aside")
 
 ## What is seen, heard and felt of a blow that bites.
 static func _land(how: String, at: Vector3, big: bool, again: bool) -> void:
@@ -529,7 +669,7 @@ static func _bash_lands() -> void:
 			Bits.burst("chip", at, 14, 0.3, 1.2, u * 1.0)
 			Edge.clash(at, 0.7)
 		else:
-			q.hurt(BASH.kick_d if foot else ARM[hand_kind() if hand_kind() in ARM else "fist"].d * item(in_hand()).get("pw", 1.0) * BASH.d, h.p, 0.5, {"him": true})
+			q.hurt(BASH.kick_d if foot else arm(in_hand()).d * item(in_hand()).get("pw", 1.0) * BASH.d, h.p, 0.5, {"him": true})
 			# caught as he draws back, he loses the blow
 			if q.alive and q.st == "wind" and not boss and not q.a.has("heavy"): q.stagger(0.45)
 			Edge.strike(at, 0.0)
@@ -557,7 +697,7 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	var u := Vector3(h.p.x - b.p.x, 0.0, h.p.z - b.p.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(b.yaw), 0, cos(b.yaw))
 	var off := absf(angle_difference(h.yaw, atan2(-u.x, -u.z)))
-	var up: bool = rmb and hand_kind() != "bow" and (h.one.is_empty() or h.one.has("bash")) and not h.heavy and off < 1.35
+	var up: bool = rmb and not shoots() and (h.one.is_empty() or h.one.has("bash")) and not h.heavy and off < 1.35
 	var boss: bool = b.K.has("boss")
 	Play.hurt()
 	if up and raised < (FEEL.parry_boss if boss else FEEL.parry):
@@ -746,6 +886,9 @@ static func _sight() -> Vector3:
 static func _loose() -> void:
 	var h: Hero = Main.it.hero
 	var s: Dictionary = Play.S
+	if hand_kind() == "cross":
+		_loose_bolt()
+		return
 	if draw < 0.08 or not armed():
 		if s.gear.get("quiver") == null: UI.note("No quiver to draw from")
 		elif s.arrows + s.flints < 1: UI.note("No arrows left")
@@ -754,26 +897,175 @@ static func _loose() -> void:
 	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
 	var p: Vector3 = h.p + f * 0.75 + Vector3(-f.z, 0, f.x) * 0.10 + Vector3(0, 1.45, 0)
 	var speed: float = BOW.speed * (0.55 + 0.45 * k)
-	var to := _sight()
-	var v: Vector3 = (to - p).normalized() * speed
-	v.y += BOW.drop * p.distance_to(to) / speed / 2.0
-	var flint: bool = s.flints > 0
+	var v := _toward(p, _sight(), speed, BOW.drop)
+	var flint := _one_arrow()
 	var it_: String = "flintArrow" if flint else "arrow"
-	if flint: s.flints -= 1
-	else: s.arrows -= 1
-	stat.shots += 1
 	_send({"p": p, "v": v, "g": BOW.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": BOW.d * (0.22 + 0.78 * k * k) * item(in_hand()).get("pw", 1.0) * (BOW.flint if flint else 1.0), "full": k > 0.96, "it": it_})
 	draw = 0.0
 	Fight.ask(UI, "dirty")
 	Snd.say("shoot", 0.55 + 0.4 * k)
 	Main.it.hero.act("bow_shoot", {"from": 0.18, "to": 0.52, "dur": 0.32, "hit": 2.0, "face": true, "k": 40.0, "slow": 0.6})
 
+## The way it must leave so that it comes to the place aimed at.
+static func _toward(p: Vector3, to: Vector3, speed: float, drop: float) -> Vector3:
+	var v := (to - p).normalized() * speed
+	v.y += drop * p.distance_to(to) / speed / 2.0
+	return v
+
+## One out of the quiver, of flint while there is any.
+static func _one_arrow() -> bool:
+	var s: Dictionary = Play.S
+	stat.shots += 1
+	if s.flints > 0:
+		s.flints -= 1
+		return true
+	s.arrows -= 1
+	return false
+
+static func _loose_bolt() -> void:
+	var h: Hero = Main.it.hero
+	if cocked < 1.0 or not armed():
+		if cocked >= 1.0: UI.note("No bolts left")
+		return
+	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
+	var p: Vector3 = h.p + f * 0.80 + Vector3(-f.z, 0, f.x) * 0.12 + Vector3(0, 1.46, 0)
+	var flint := _one_arrow()
+	_send({"p": p, "v": _toward(p, _sight(), CROSS.speed, CROSS.drop), "g": CROSS.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": CROSS.d * (BOW.flint if flint else 1.0), "full": true, "hard": 1.6,
+		"it": "flintArrow" if flint else "arrow", "as": "bolt"})
+	cocked = 0.0
+	Fight.ask(UI, "dirty")
+	Snd.say(_either("cross_loose", "shoot"), 1.0)
+	h.act("looseCross" if STROKE.looseCross.track else "idle", STROKE.looseCross.merged({"face": true, "k": 40.0, "slow": 0.6}))
+
+## After the shot he draws the string back again by himself, going slowly.
+static func _loads(h: Hero, k: String) -> void:
+	if k != "cross" or cocked >= 1.0 or not h.one.is_empty() or not h.dash.is_empty() or not _can() or not armed(): return
+	Snd.say(_either("cross_load", "bowdraw"), 0.8)
+	var s: Dictionary = STROKE.loadCross
+	h.act("loadCross" if s.track else "idle", s.merged({"slow": 0.45, "k": 14.0, "loads": true, "on": func() -> void:
+		cocked = 1.0
+		UI.flash("full")}))
+
+# ---------------------------------------------------------------- what is thrown
+
+## The spear or the axe leaves his hand toward the middle of the picture, or to the one who stands nearest it.
+static func throw_it() -> void:
+	var h: Hero = Main.it.hero
+	var k := hand_kind()
+	if not _can() or not THROW.has(k): return
+	if h.dash or not _free(h.one):
+		_want_throw = FEEL.keep
+		return
+	_want_throw = 0.0
+	var T: Dictionary = THROW[k]
+	if not tire(T.cost): return
+	wind = 0.0
+	var what: String = in_hand()
+	var to := _throw_mark()
+	_face(_way_to(to.x, to.z))
+	var s: Dictionary = STROKE[T.stroke]
+	_spoke = true
+	h.act(T.stroke, s.merged({"face": true, "slow": 0.45, "k": 42.0, "throws": true,
+		"on": func() -> void: _let_fly(what, T),
+		"done": func() -> void: _face(null)}))
+
+## Where a throw goes: the beast or the man under the mark, or a little beside it; else the ground there.
+static func _throw_mark() -> Vector3:
+	var c: Camera3D = Main.it.cam
+	var o := c.global_position
+	var d := -c.global_basis.z
+	var best: Foe = null
+	var m := 0.11 if rmb else 0.32      # thrown without aiming, it finds whoever stands before him
+	for q: Foe in Beasts.list:
+		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.d > 30.0: continue
+		var e: Vector3 = q.p + Vector3(0, q.K.tall * 0.66, 0) - o
+		if e.dot(d) < 0.5: continue
+		var a: float = e.angle_to(d) - q.K.r / maxf(1.0, e.length())
+		if a < m:
+			m = a
+			best = q
+	if best == null: return _sight()
+	var t: float = best.d / 22.0
+	return best.p + Vector3(0, best.K.tall * 0.66, 0) + Vector3(sin(best.yaw), 0, cos(best.yaw)) * best.v * t * 0.8
+
+static func _let_fly(what: String, T: Dictionary) -> void:
+	var h: Hero = Main.it.hero
+	var s: Dictionary = Play.S
+	if in_hand() != what: return
+	var slot: Variant = s.slots[s.hand]
+	slot.n -= 1
+	if slot.n < 1: s.slots[s.hand] = null
+	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
+	var g: Node3D = h.fig.grip.get("R")
+	var p: Vector3 = g.global_position if g else h.p + Vector3(0, 1.6, 0)
+	p = Vector3(p.x, maxf(p.y, h.p.y + 1.35), p.z) + f * 0.35
+	var A := arm(what)
+	var to := _throw_mark()
+	_send({"p": p, "v": _toward(p, to, T.speed, T.drop), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)})
+	Snd.say(_either("throw_axe" if T.has("spin") else "throw_spear", "swish"), 1.3, 0.9)
+	Play.wear()
+	Fight.ask(UI, "dirty")
+
+## How an axe stands in the air as it turns over: its edge leads as it comes to what it strikes.
+static func _tumbling(at: Vector3, along: Vector3, a: float) -> Transform3D:
+	var u := along.normalized()
+	var side := u.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
+	var up := side.cross(u)
+	var y := up * cos(a) + u * sin(a)
+	var x := u * cos(a) - up * sin(a)
+	return Transform3D(Basis(x, y, x.cross(y)), at)
+
 static func _send(o: Dictionary) -> void:
-	o.m = _thing(o.it)
+	o.m = _thing(item(o.get("as", o.it)).get("model", o.it))
 	o.t = 0.0
+	o.start = o.p
 	it.add_child(o.m)
-	o.m.global_transform = _shaft(o.p, o.v)
+	if not o.has("own"): o.m.scale = Vector3.ONE * SEEN
+	o.m.global_transform = _pose_of(o)
 	_arrows.append(o)
+	_streak(o)
+
+const SEEN := 1.35         ## an arrow in the air is drawn so much larger than it is: at its true size nobody saw it (Robin, 2026-12-28)
+
+static func _pose_of(o: Dictionary) -> Transform3D:
+	if o.get("spin", 0.0) > 0.0: return _tumbling(o.p, o.v, -o.spin * o.t)
+	var X := _shaft(o.p, o.v)
+	return X if o.has("own") else X * Transform3D(Basis.from_scale(Vector3.ONE * SEEN), Vector3.ZERO)
+
+## The pale streak behind it.
+static func _streak(o: Dictionary) -> void:
+	var s: Dictionary = {}
+	for q: Dictionary in _trails: if q.k <= 0.0: s = q
+	if s.is_empty():
+		var m := MeshInstance3D.new()
+		m.mesh = QuadMesh.new()
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/trail.gdshader")
+		mat.render_priority = 8
+		m.material_override = mat
+		it.add_child(m)
+		s = {"m": m, "mat": mat, "k": 0.0}
+		_trails.append(s)
+	s.by = o
+	s.k = 1.0
+	s.mat.set_shader_parameter("wide", 0.05 if o.has("own") else 0.034)
+
+static func _streaks(real: float) -> void:
+	for s: Dictionary in _trails:
+		if s.k <= 0.0: continue
+		var o: Dictionary = s.by
+		if o.has("over"): s.k = maxf(0.0, s.k - real * 3.5)
+		else:
+			s.b = o.p
+			s.a = o.p - (o.v as Vector3).normalized() * minf(o.start.distance_to(o.p), (o.v as Vector3).length() * (0.16 if o.has("own") else 0.27))
+		s.m.visible = s.k > 0.0 and s.has("b") and s.a.distance_to(s.b) > 0.05
+		if not s.m.visible: continue
+		s.mat.set_shader_parameter("a", s.a)
+		s.mat.set_shader_parameter("b", s.b)
+		s.mat.set_shader_parameter("k", s.k * (0.8 if o.has("foe") else 1.0))
 
 ## An arrow's own length is y.
 static func _shaft(at: Vector3, along: Vector3) -> Transform3D:
@@ -809,7 +1101,12 @@ static func _fly(dt: float) -> void:
 				_arrows.remove_at(i)
 			continue
 		if _one_step(a, dt) or a.t > 6.0:
-			if not a.has("stuck"):
+			a.over = true
+			if a.has("own"):      # what he threw is never lost: it lies or stands where it came to
+				a.m.queue_free()
+				_arrows.remove_at(i)
+				Lying.stuck(a.it, a.p, a.get("stands"))
+			elif not a.has("stuck"):
 				if not a.has("in"): a.m.queue_free()
 				_arrows.remove_at(i)
 
@@ -819,13 +1116,16 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 	a.v.y -= a.g * dt
 	a.p += a.v * dt
 	var u: Vector3 = a.v.normalized()
-	a.m.global_transform = _shaft(a.p, a.v)
+	a.m.global_transform = _pose_of(a)
 	if a.has("foe"):
 		if _at_him(a, was): return true
-	else:
-		var m: Variant = Beasts.met(was, a.p)
+	elif not a.has("spent"):
+		var m: Variant = Beasts.met(was, a.p, 0.10 if a.has("own") else 0.0)
 		if m:
 			a.p = was.lerp(a.p, m.t)
+			if a.has("own"):
+				_thrown_in(a, m.b, u)
+				return false
 			_arrow_in(a, m.b, u)
 			return true
 	var sea := Sea.over(a.p.x, a.p.z, -1.0 if a.p.y < 1.0 else 1.0)
@@ -843,16 +1143,63 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 		var what := _stops(q)
 		if what == "": continue
 		a.p = q
+		if a.has("own"):
+			_comes_to_rest(a, what, u)
+			return true
 		a.stuck = true
 		a.t = 0.0
+		a.m.scale = Vector3.ONE
 		var side := u.cross(Vector3.UP)
 		a.ax = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
 		a.m.global_position = q - u * (0.12 if what == "wood" else 0.18)
 		a.b = a.m.global_basis
-		Snd.at("arrow", q, 0.8 if what == "wood" else 0.4, 1.0 if what == "wood" else 0.8)
+		a.p = a.m.global_position
+		Snd.at(_either("stick_" + what, "arrow"), q, 0.8 if what == "wood" else 0.4, 1.0 if what == "wood" else 0.8)
 		Bits.burst("chip" if what == "wood" else "dust", q, 4)
 		return true
 	return false
+
+## It strikes, and falls down beside the one it struck: nothing he threw runs away with a wounded beast.
+static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
+	stat.hits += 1
+	var was := b.hp
+	var opened := b.open > 0.0
+	var how := b.hurt(a.d * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true})
+	stat.dealt += maxf(0.0, was - maxf(0.0, b.hp))
+	a.spent = true
+	a.v = -u * 1.7 + Vector3(0, 2.3, 0)
+	a.g = 14.0
+	a.spin = 7.0
+	a.t = 0.0
+	if how == "held":
+		_told_of_shields()
+		Edge.strike(a.p, 0.0)
+		return
+	Snd.at("big" if how == "dead" else "hit", a.p, 1.0)
+	Snd.at(_either("stick_flesh", "arrow"), a.p, 0.8)
+	hold(FEEL.stop.kill if how == "dead" else FEEL.stop.last)
+	Edge.strike(a.p, 1.0)
+	Fight.ask(UI, "flash", ["mark"])
+	if how == "dead": _felled(b, false)
+
+## Where it stays: its point or its edge in the wood or the ground; one that has struck somebody lies flat.
+static func _comes_to_rest(a: Dictionary, what: String, u: Vector3) -> void:
+	var on := Bits.under(a.p)
+	if a.has("spent"):
+		var y := randf() * TAU
+		a.stands = Basis(Vector3(cos(y), 0, sin(y)), Vector3(-sin(y), 0, cos(y)), Vector3.DOWN)
+		a.p.y += 0.03
+		Snd.at("thud", a.p, 0.35, 1.5)
+		return
+	var axe: bool = a.get("spin", 0.0) > 0.0
+	a.stands = _tumbling(a.p, u, 0.35 if what == "wood" else 1.25).basis if axe else _shaft(a.p, u).basis
+	# so far back that its head is in it and the rest out
+	var long := 0.0
+	var m: Mesh = a.m.mesh
+	if m: long = m.get_aabb().end.y
+	a.p -= (a.stands as Basis).y * maxf(0.0, long - (0.10 if axe else 0.16)) if not axe or what != "wood" else (a.stands as Basis).y * long * 0.86 + u * 0.05
+	Snd.at(_either("stick_" + what, "arrow"), a.p, 1.0 if what == "wood" else 0.7, 0.8)
+	Bits.burst("chip" if what == "wood" else "dust" if on == "" else on, a.p + (a.stands as Basis).y * long, 6)
 
 static func _stops(q: Vector3) -> String:
 	if q.y < Frost.bed(q.x, q.z): return "ground"
@@ -878,15 +1225,21 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var h: Hero = Main.it.hero
 	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d
 	stat.hits += 1
-	stat.dealt += minf(d, b.hp)
-	b.hurt(d, a.p - u * 3.0, 0.7, {"sly": true, "him": true})
+	var was := b.hp
+	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true}) == "held":      # it stays in the board, and he has it no more
+		Snd.at(_either("stick_shield", "arrow"), a.p, 0.9)
+		Edge.strike(a.p, 0.0)
+		_told_of_shields()
+		return
+	stat.dealt += minf(d, was)
 	Snd.at("hit", a.p, 0.8)
-	Snd.at("arrow", a.p, 0.7)
+	Snd.at(_either("stick_flesh", "arrow"), a.p, 0.7)
 	hold(FEEL.stop.arrow)
 	Edge.strike(a.p, 0.0)
 	Fight.ask(UI, "flash", ["mark"])
 	# it goes where that part of the body goes
 	a["in"] = true
+	a.m.scale = Vector3.ONE
 	var at := Transform3D(a.m.global_basis, a.p + u * 0.05)
 	it.remove_child(a.m)
 	var best := -1
@@ -1241,7 +1594,7 @@ static func tick(dt: float, real: float) -> void:
 		_spoke = true
 		Snd.say("spear" if o.kind == "spear" else "swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else 0.95 if o.end or o.kind != "sword" else 1.15)
 	# the guard comes up as soon as the blow has landed, or takes the place of one only just begun
-	if rmb and k != "bow" and o.has("blow") and (_free(o) or o.t < 0.05 or _held > 0.0):
+	if rmb and not k in Arms.SHOOTS and o.has("blow") and not (o.has("leap") and o.t < o.dur * o.hit) and (_free(o) or o.t < 0.05 or _held > 0.0):
 		h.one = {}
 		Main.it.hero.step = null
 		_face(null)
@@ -1254,6 +1607,9 @@ static func tick(dt: float, real: float) -> void:
 	if _want_bash > 0.0:
 		_want_bash -= real
 		if rmb and h.dash.is_empty() and _free(h.one) and _bash_cd <= 0.0: bash()
+	if _want_throw > 0.0:
+		_want_throw -= real
+		if h.dash.is_empty() and _free(h.one): throw_it()
 	if _want_dash > 0.0:
 		_want_dash -= real
 		if h.dash.is_empty(): dash()
@@ -1264,10 +1620,13 @@ static func tick(dt: float, real: float) -> void:
 	elif _cutting and h.one.is_empty(): _cutting = false     # struck in the middle of it: the beast lies there still
 	_watch(h, k, dt)
 	_hold_ready(h, I, k, dt)
+	_loads(h, k)
 	_fly(dt)
+	_streaks(real)
 
 ## A press draws the blade back at once, and only letting go sends it. Let go soon, it lands as soon as ever; held on, it becomes the heavy blow with no light one before it.
 static func _gather(h: Hero, o: Dictionary, dt: float) -> void:
+	if o.has("leap"): _falling(h, o, dt)
 	if not o.has("waits"):
 		_held = 0.0
 		return
@@ -1280,14 +1639,14 @@ static func _gather(h: Hero, o: Dictionary, dt: float) -> void:
 		h.one = {}
 		_cut = {}
 		hammer = maxi(0, hammer - 1)
-		Play.S.st = minf(Play.max_st(), Play.S.st + ARM[o.kind].cost)      # the light cut that never came is not paid for
+		Play.S.st = minf(Play.max_st(), Play.S.st + o.arm.cost)      # the light cut that never came is not paid for
 		wind = _held
 		_held = 0.0
 	elif _held > 0.0:
 		# let go: the way that is left goes the quicker the longer he waited
 		var left := maxf(FEEL.loose, T - _held)
 		o.quick = maxf(1.0, (T - FEEL.gather) / left)
-		if o.foe and is_instance_valid(o.foe): _step_in(o.foe, ARM[o.kind].reach, left, FEEL.step.last if o.end else FEEL.step.light)
+		if o.foe and is_instance_valid(o.foe): _step_in(o.foe, o.arm.reach, left, FEEL.step.last if o.end else FEEL.step.light)
 		_held = 0.0
 	elif o.get("quick", 1.0) > 1.0 and o.t < T: o.t = minf(T - 0.001, o.t + dt * (o.quick - 1.0))
 
@@ -1299,7 +1658,7 @@ static func _watch(h: Hero, k: String, dt: float) -> void:
 		if b.alive and b.wait <= 0.0 and b.K.has("foe") and not b.calm() and b.d < m:
 			m = b.d
 			foe = b
-	near = foe if foe and k != "bow" and not foe.K.has("shoots") and m < 12.0 else null
+	near = foe if foe and not k in Arms.SHOOTS and not foe.K.has("shoots") and m < 12.0 else null
 	aware = 2.0 if foe and m < 8.0 else maxf(0.0, aware - dt)
 	h.alert = aware > 0.0
 	h.look = foe.p + Vector3(0, foe.K.tall * 0.75, 0) if foe and not Main.it.hands.aim else null
@@ -1311,11 +1670,18 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 	var free: bool = _can() and h.dash.is_empty()
 	h.facing = false
 	I.aim = false
+	I.sights = aiming() and free and raised > 0.28      # a guard only just put up for a blow does not move the eye
 	Stance.carried(h, I, k, aware > 0.0)
 	if give:
 		give.t += dt
 		if give.t > give.dur or not rmb: give = {}
-	if rmb and free and k == "bow":
+	if rmb and free and k == "cross":
+		I.aim = true
+		h.facing = true
+		h.at = null
+		draw = cocked if armed() else 0.0
+		if h.one.is_empty(): Fight.ask(Stance, "crossed", [h, cocked, dt])
+	elif rmb and free and k == "bow":
 		I.aim = true
 		h.facing = true
 		h.at = null
@@ -1328,12 +1694,12 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 	elif rmb and free:
 		h.facing = true
 		if h.one.is_empty():   # he turns to whose blow lands soonest, else the nearest before him
-			var b := _threat()
+			var b := _threat() if not THROW.has(k) else null      # who aims a throw looks where he throws
 			h.at = _way_to(b.p.x, b.p.z) if b else null
 			Stance.guard(h, k, give)
 	elif not rmb: draw = 0.0
 	if wind > 0.0:
-		if not free or rmb or not h.one.is_empty() or k != "sword" and k != "spear": wind = 0.0
+		if not free or rmb or not h.one.is_empty() or not k in HELD: wind = 0.0
 		elif not lmb:
 			if wind > FEEL.wind[0]: _heavy()
 			else: wind = 0.0
@@ -1346,7 +1712,7 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 			Stance.wound(h, k, wind, FEEL.wind[1])
 			if was < FEEL.wind[1] and wind >= FEEL.wind[1]: _ready = true
 	elif h.one.is_empty() and not rmb: h.at = null
-	Stance.bow(h, I.aim, draw)
+	Stance.bow(h, I.aim and k == "bow", draw)
 	var fist: bool = h.one.get("kind") == "fist" or rmb and free and k == "" and not h.in_hand.has("arm")
 	if h.fist != fist:
 		h.fist = fist
@@ -1385,7 +1751,7 @@ static func after(dt: float, real: float) -> void:
 	if g:
 		for m in g.get_children():
 			if m is MeshInstance3D and m.mesh: far = maxf(far, m.mesh.get_aabb().end.y)
-		if o.has("blow") and far > 0.0 and not o.kind in ["fist", "spear"] and not o.get("name") in ["chop", "mine"]:
+		if o.has("blow") and far > 0.0 and o.get("leap") != "leapStab" and not o.kind in ["fist", "spear"] and not o.get("name") in ["chop", "mine"]:
 			var T: float = o.dur * o.hit
 			if o.t > T - 0.085 and o.t < T + 0.10 and _held == 0.0: on = o
 		Edge.it.tick(dt, real, on, g, far * 0.42, far * 1.02)

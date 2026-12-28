@@ -28,6 +28,7 @@ var did := false
 var cd := 0.0
 var up := 0.0             ## its shield is up this long
 var no_up := 0.0          ## and may not go up for this long
+var hangs := 0.6          ## and hangs so long before it goes up again of itself
 var pz := 0.0             ## it stands the next light blow
 var open := 0.0           ## it stands open: blows bite harder
 var bal := 0.0            ## how far out of balance it is, 0 to 100
@@ -272,7 +273,7 @@ func flee(from: Vector3) -> void:
 # ---------------------------------------------------------------- struck
 
 ## Struck. where: where the blow came from, anything with an x and a z; hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
-## o: "sly": it may be taken unawares, or on a shield; "him": by his hand; "along": the way the blade went (it is thrown that way more than back). Tells how it went: "held", "broke", "hit" or "dead".
+## o: "sly": it may be taken unawares, or on a shield; "him": by his hand; "along": the way the blade went (it is thrown that way more than back). Tells how it went: "held", "hit" or "dead".
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
 	Wild.startle()
@@ -283,20 +284,9 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	by_him = o.has("him")
 	var u := Vector3(p.x - from.x, 0.0, p.z - from.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(yaw), 0.0, cos(yaw))
-	var back := "hit"
-	if K.has("block") and o.has("sly"):
-		back = Foes.behind(self, from, hard)
-		if back == "held":
-			_on_shield(u, hard)
-			return back
-		if back == "broke":
-			Snd.at("gbreak", p, 1.2)
-			up = 0.0
-			no_up = Foes.WAYS.no_guard
-			stagger(1.35)
-			dmg *= 0.6
-			Bits.burst("chip", p - u * 0.5 + Vector3(0, 1.15, 0), 16, 0.3, 1.2, -u * 1.0)
-		else: back = "hit"
+	if K.has("block") and o.has("sly") and Foes.behind(self, from):
+		_on_shield(u, hard)
+		return "held"
 	var unaware := calm()
 	if o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg
@@ -332,7 +322,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		flee(from)
 		one = {"n": "hit", "t": 0.0, "d": 0.22}
 	else: _answer_boar(hard)
-	return back
+	return "hit"
 
 ## His blow met nothing: it draws him a step after it, head first.
 var lost := false          ## the blow that was to follow does not come
@@ -362,12 +352,12 @@ func _carried(dt: float) -> void:
 func _voice(loud: float, rate := 1.0) -> void:
 	Snd.at(K.get("voice", k), p, loud, rate)
 
-## Stopped by its shield.
+## Stopped by its shield: it gives a step, and nothing more.
 func _on_shield(u: Vector3, hard: float) -> void:
-	Snd.at("hitshield", p, 1.0, randf_range(0.94, 1.06))
+	Snd.at(Fight._either("shield_stop", "hitshield"), p, 1.0, randf_range(0.94, 1.06))
 	gave = 0.30
-	push += u * 1.6
-	bal_up(14.0 * hard)
+	push += u * (1.2 + 0.8 * minf(2.0, hard))
+	grudge = 12.0
 	Bits.burst("chip", p - u * 0.55 + Vector3(0, 1.15, 0), 8, 0.1, 1.0, -u * 0.8)
 	Foes.riposte(self)
 
@@ -533,6 +523,42 @@ func tip() -> Vector3:
 		var g: Node3D = fig.grip.get("R")
 		return g.global_transform * Vector3(0, 0.62, 0) if g else fig.bone("LeftHand").origin
 	return fig.bone("head").origin
+
+## How near the moment is at which a guard put up now would throw its blow back: 0 not yet, 1 now.
+func ripe() -> float:
+	if not alive or d > 7.0: return 0.0
+	var left := 9.0
+	if (st == "wind" or st == "strike") and a and not a.has("shot"):
+		# a beast strikes with its own body, and comes on until its jaws are there (Foes._strike)
+		var way: float = 0.0 if K.has("man") or a.has("ring") or a.go <= 0.0 else clampf((d - K.len - 0.45) / a.go, 0.0, a.dur * (a.hit + 0.13))
+		if st == "wind": left = t + maxf(a.dur * a.hit, way)
+		elif not did and caught <= 0.0: left = maxf(t - a.dur * (1.0 - a.hit), way)
+	elif st == "gore": left = maxf(0.0, t) + 0.10
+	elif st == "charge" and absf(angle_difference(yaw, atan2(him.p.x - p.x, him.p.z - p.z))) < 0.4: left = maxf(0.0, d - 1.3) / maxf(2.0, v)
+	if left < -0.02: return 0.0
+	var w: float = Fight.FEEL.parry_boss if K.has("boss") else Fight.FEEL.parry
+	return 1.0 - smoothstep(w - 0.03, w + 0.20, left)
+
+var _rim: MeshInstance3D       ## what he strikes with, while it glows
+
+## The weapon warms and glows as the moment to parry comes (Robin, 2026-12-28: "a slight glow at their weapon when its optimal to parry").
+func _show_ripe() -> void:
+	var k := ripe()
+	if k <= 0.0:
+		if _rim and is_instance_valid(_rim): _rim.material_overlay = null
+		_rim = null
+		return
+	var at: Vector3 = p + Vector3(sin(yaw), 0, cos(yaw)) * (K.len + 0.25) + Vector3(0, K.tall * 0.78, 0)
+	if K.has("man"):
+		var g: Node3D = fig.grip.get("arm") if a.has("bash") else fig.grip.get("R")
+		for m in (g.get_children() if g else []):
+			if m is MeshInstance3D and m.mesh:
+				_rim = m
+				m.material_overlay = Edge.rim()
+				m.set_instance_shader_parameter("ripe", k)
+				at = m.global_transform * Vector3(0, m.mesh.get_aabb().end.y * 0.86, 0) if not a.has("bash") else m.global_transform * m.mesh.get_aabb().get_center()
+				break
+	Edge.ripe(self, at, k)
 
 ## The two ends of the blade he strikes with, or nothing when it cannot hurt: from a little before the blow counts until it has gone by. A thrust leaves only the way of its point.
 func cutting() -> Array:
@@ -706,6 +732,7 @@ func _show(dt: float) -> void:
 	if not alive and push.length() > 1.2 and rng.randf() < dt * 22.0: Bits.burst("dust", p + Vector3(0, 0.08, 0), 2)
 	if K.has("man"): _show_man(dt)
 	else: _show_beast(dt)
+	_show_ripe()
 	_show_fire(dt)
 
 ## A movement of the whole body put at a place in it.
