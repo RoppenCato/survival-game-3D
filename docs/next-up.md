@@ -20,8 +20,9 @@ found: `docs/testing/`.
 
 ## Waiting on Robin
 
+- **How to go on with the scale** (T29, `docs/scale-3d.md`): Robin found the starter island, the mountain and the cave small.
 - **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
-- The choices in `docs/decisions.md`, T2 to T28, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T29, when there is something to say about them.
 
 ## Waiting on a studio
 

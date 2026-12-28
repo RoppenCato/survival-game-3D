@@ -55,7 +55,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   Looking at one person, place or room: `bot=eyes at="a:12:@Gorm/fork:0.9"`; things that hang in the air: `bot=footing`.
   `sh tools/both.sh` the same eye in both versions.
 - **Frame time on Robin's computer at 3440 by 1440 (2026-12-28, the finished world, `bot=frames`):** 100 to 123 a second in the villages, in storm, night and winter;
-  81 to 93 in the thickest spruce wood, single frames there 14 to 17 ms, no hitch anywhere; the game's own code about 2 ms. The card spends it on the trees: the one or two spruces within 6 m
+  82 to 90 in the thickest woods, single frames there 14 to 17 ms, no hitch anywhere (shapes melt into each other since that evening, 0.3 ms there: `sh tools/pops.sh` counts what still jumps); the game's own code about 2 ms. The card spends it on the trees: the one or two spruces within 6 m
   of the eye 1.8 ms, shadows 2 to 2.6, smoothing 1.9, grass 2. How far the full shape of a tree reaches (28 to 40 m, `things.gd`) costs next to nothing.
 - **Godot's own traps met so far:** a material that writes no depth is drawn among the see-through ones, in the order of `render_priority`; a mesh
   made anew each frame (`ImmediateMesh`) drew wrong, so the blade's sweep is one fixed strip moved by its shader; `physics_interpolation` is off
@@ -68,7 +68,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   `docs/chapter-1-checklist.md`); `docs/idea-bank.md` undecided ideas only. An answer leaves the decisions list.
 - **Proposals waiting for Robin** say so at their top: `world-shape.md`, `build-plan-waters.md`, `raid-build-plan.md`,
   `settlements-plan.md`, `interiors-plan.md`, `combat-crowd.md`, `building-review.md`, `glimpses-chapter0.md`, `release-and-coop.md`, `pet.md`, `runes-rework.md`,
-  `ice.md`, `chapter-1-goals.md`, `chapter-1-balance.md`, `inland-water.md`, `big-island-run.md`. Finished business is in
+  `ice.md`, `scale-3d.md`, `chapter-1-goals.md`, `chapter-1-balance.md`, `inland-water.md`, `big-island-run.md`. Finished business is in
   `docs/archive/`. A cleanup follows `.claude/skills/cleanup` (Robin, 2026-10-26).
 - **Keep going without asking** (Robin, 2026-10-23): several things agreed are all built, tested and reported once. Commit finished
   work, and push at once when there is a repository (Robin, 2026-10-22). Ask only for a real decision, and before anything

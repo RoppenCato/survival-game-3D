@@ -170,7 +170,7 @@ func step(dt: float) -> void:
 	b.boom = Hero.toward(b.boom, 0.42 * signf(wrapf(_from - b.yaw, -PI, PI)), 1.2, dt)
 	# she stands in the middle of what the board leaves free, as large as it has room for
 	var free := _hold.position.x
-	var half := size.y / 2.0 / tan(deg_to_rad(View.WIDE / 2.0))
+	var half := size.y / 2.0 / tan(deg_to_rad(Main.it.cam.fov / 2.0))
 	var far := clampf(half * 9.4 / minf(free - 40.0, size.y * 0.98), 10.5, 19.0)
 	Main.it.view.shows = {"at": Vector3(b.x, 2.75, b.z), "yaw": _from + _spin, "pitch": 0.13, "far": far * _near, "aside": atan((size.x - free) / 2.0 / half)}
 

@@ -12,6 +12,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Every part of both chapters, three at a time (6 minutes) | `sh tools/playall.sh C:/folder` |
 | The longer tests that look for trouble, three at a time | `sh tools/qaall.sh C:/folder` ; with a word, those lines only: `sh tools/qaall.sh C:/folder qa_sea` |
 | The frame rate, sixteen places in real time (nobody else on the card) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |
+| What jumps into another shape as he runs (pop-ins), along three ways | `sh tools/pops.sh C:/folder` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
 | Pictures of one moment | `game/src/shot.gd`, `play="..."` |

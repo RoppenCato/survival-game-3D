@@ -11,6 +11,12 @@ varying vec4 vFoot;
 instance uniform vec4 tint = vec4(1.);
 /* What stands on a slope follows it with its foot: x how high up the bending reaches (0: a thing that moves, not bent), y the ground's height where it stands, z 1: only drawn down to the ground, never lifted (stones), w how much of it. x under 0: a felled tree, cut off that high up, y how thick it is there: the roots stay with the stump */
 instance uniform vec4 foot = vec4(0.);
+/* one shape melts into the next while he goes, none leaps out or in: x how far off it comes, y over how many metres, z how far off it goes, w over how many (things.gd, _add) */
+instance uniform vec4 melt = vec4(0.);
+instance uniform vec3 heart = vec3(0.); /* where that is measured to, if not to its foot (a house's middle) */
+#ifndef SHADOWS
+varying flat vec2 vMelt;
+#endif
 /* a plant bent aside: xy how far it leans for each metre up, z how far it is parted, w along what way */
 instance uniform vec4 push = vec4(0.);
 global uniform vec2 uDrag;
@@ -37,6 +43,9 @@ varying float vBare; /* a crown far off without its leaves: ragged, a haze of tw
 varying float vTw; /* a bush's bare twig: how much of the wood shows through the snow */
 #endif
 void vertex(){ float sway=CUSTOM0.a, cutf=0.;
+#if !defined(MULTI) && !defined(SHADOWS)
+  vMelt=vec2(0.,1.); if(melt.y+melt.w>0.){ float d=distance(uEye,(MODEL_MATRIX*vec4(heart,1.)).xyz); if(melt.y>0.) vMelt.x=1.-clamp((d-melt.x)/melt.y+.5,0.,1.); if(melt.w>0.) vMelt.y=1.-clamp((d-melt.z)/melt.w+.5,0.,1.); }
+#endif
 #ifdef NEEDLE
   vNd=CUSTOM1.xy;
 #endif
@@ -97,6 +106,9 @@ void fragment(){
 #ifdef SHADOWS
   ALBEDO=vec3(0.);
 #else
+#ifndef MULTI
+  /* what the one leaves out the other fills: the same pattern for both */ if(!IN_SHADOW_PASS&&(vMelt.x>0.||vMelt.y<1.)){ float mt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(mt<vMelt.x||mt>=vMelt.y) discard; }
+#endif
 #ifdef NEEDLE
   /* the needles of a spruce twig cut out of its card: thirteen a side, slanting forward, no two as long, in tufts; further off they close, and the tufts and the point are left.
      nA is how much of the pixel they fill: the edges are smoothed as all others are (alpha_to_coverage), or they would twinkle as he walks past */

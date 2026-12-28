@@ -5,7 +5,7 @@ extends RefCounted
 
 const LOOK := 0.0032        ## how far it turns for a pixel of the mouse
 const EYE := 1.62           ## what it turns round: this high over his feet
-const WIDE := 62.0          ## the angle it sees, and how much of it goes with the bow up
+const WIDE := 62.0          ## the angle it sees unless he chose another (UI.choices.fov), and how much of it goes with the bow up
 const AIM := 11.0
 const STEPS := 40           ## how finely the way out to it is felt
 
@@ -68,7 +68,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	round_ = lerpf(_aside * smoothstep(0.0, 1.0, work), 0.66, _spit / 0.66)
 	_talk(dt, h, busy)
 	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(lerpf(want, minf(want, lerpf(4.7, _in_front, work)), minf(1.0, absf(round_) / 0.46)), minf(want, TALK.off), talks) * back, 9.0, dt)
-	cam.fov = WIDE - AIM * over
+	cam.fov = clampf(UI.choices.fov, 45.0, 90.0) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28
 	var eye := h.p.y + EYE
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > 2.5 else ease_.call(y, eye, follows, dt)

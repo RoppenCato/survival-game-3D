@@ -56,10 +56,14 @@ func _piece(n: String, lod := 0) -> MeshInstance3D:
 ## A house whose thatch is laid sheaf by sheaf near by, of plainer sheaves further off; its shadow is the plainer one's, or a shape's of its own: a lamp draws what throws its shadow six times.
 func _thatched(n: String, shade := "") -> Array:
 	const NEAR := 30.0
+	const MELT := 6.0      # over so many metres the one melts into the other
 	var near := _piece(n)
-	near.visibility_range_end = NEAR
+	near.visibility_range_end = NEAR + MELT / 2
+	near.set_instance_shader_parameter("melt", Vector4(0, 0, NEAR, MELT))
 	var far := _piece(n, 1)
-	far.visibility_range_begin = NEAR
+	far.visibility_range_begin = NEAR - MELT / 2
+	far.set_instance_shader_parameter("melt", Vector4(NEAR, MELT, 0, 0))
+	for m: MeshInstance3D in [near, far]: m.set_instance_shader_parameter("heart", near.mesh.get_aabb().get_center())
 	var dark := _piece(n, 1) if shade == "" else _piece(shade)
 	for m: MeshInstance3D in [near, far]: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

@@ -30,6 +30,8 @@ class Kind:
 	var cls := 1
 	var full := 34.0         ## the near shape is seen this far
 	var end := 130.0         ## the further one this far
+	var melt := 6.0          ## over so many metres the one melts into the other
+	var melt_end := 0.0      ## and the further one into the one for far away, or into nothing
 	var shade := true        ## throws a shadow while it is near
 	var cast := true         ## and further off
 	var far_name := ""       ## the shape it has among the many far off, and how much larger it is than that one
@@ -156,7 +158,10 @@ static func _sort(n: String) -> Kind:
 	k.leafy = leafy
 	if k.tree:
 		k.full = 28.0 if _is(n, ["oak", "elm"]) else 32.0 if n.begins_with("birch") else 40.0
-		k.end = 165.0
+		k.end = 156.0        # wholly the far one before its square is let go of (REACH), so that nothing changes there
+		k.melt = 6.0
+		k.full -= 3.0        # the near shape is the dear one: gone where it always went
+		k.melt_end = 16.0
 		k.cls = 2
 		k.far_name = n.get_slice("_", 0) + "_1"
 	elif _is(n, ["rockFormation", "boulder", "cliff", "varde", "cairn", "caveMouth"]):
@@ -178,6 +183,9 @@ static func _sort(n: String) -> Kind:
 		k.end = 260.0
 		k.cls = 3
 	if k.cls == 3: k.far_name = n
+	elif not k.tree:
+		k.melt_end = 12.0
+		k.end -= 6.0
 	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
 	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
 	k.cast = k.tree or k.mat in ["rock", "thing", "stays"]
@@ -436,12 +444,15 @@ func _make(g: int) -> void:
 	var tint := Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
 	var on := S.SHADOW_CASTING_SETTING_ON if k.cast else S.SHADOW_CASTING_SETTING_OFF
 	var m: Material = mats[k.mat]
-	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, 0.0, k.end, on, at, tint)
+	_heart = at * Data.mesh(k.name, 0).get_aabb().get_center()
+	var near := Vector2(k.full, k.melt)
+	var far := Vector2(k.end, k.melt_end)
+	if k.lods < 2: _add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, far, on, at, tint)
 	else:
-		_add(L, Data.mesh(k.name, 0), m, 0.0, k.full, S.SHADOW_CASTING_SETTING_OFF, at, tint)
-		_add(L, Data.mesh(k.name, 1), m, k.full, k.end, on, at, tint)
-		if k.shade: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.treeshadow if k.mat == "tree" else mats.shadow, 0.0, k.full, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
-	if k.tree: _add(L, Data.mesh(k.far_name, "far"), m, k.end, 1500.0, S.SHADOW_CASTING_SETTING_OFF, at.scaled_local(Vector3.ONE * k.far_k), tint)
+		_add(L, Data.mesh(k.name, 0), m, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_OFF, at, tint)
+		_add(L, Data.mesh(k.name, 1), m, near, far, on, at, tint)
+		if k.shade: _add(L, Data.mesh(k.name, 1), mats.bushshadow if k.leafy else mats.treeshadow if k.mat == "tree" else mats.shadow, Vector2.ZERO, near, S.SHADOW_CASTING_SETTING_SHADOWS_ONLY, at, tint)
+	if k.tree: _add(L, Data.mesh(k.far_name, "far"), m, far, Vector2(1500.0, 0.0), S.SHADOW_CASTING_SETTING_OFF, at.scaled_local(Vector3.ONE * k.far_k), tint)
 	rids[g] = L
 	if k.leafy and not _brushed.has(g):   # known to Brush once and for all: it holds this same list, which empties and fills again
 		_brushed[g] = L
@@ -464,14 +475,20 @@ func _unmake(g: int) -> void:
 	rids.erase(g)
 	if off[g] == 0: _far_show(g, true)
 
-func _add(L: Array[RID], m: ArrayMesh, mat: Material, a: float, b: float, cast: int, at: Transform3D, tint: Color) -> void:
+var _heart := Vector3.ZERO      ## the point of the thing now made that all its shapes measure from
+## a, b: how far off it comes and goes, and over how many metres it melts there into the next shape. It is drawn a little before and after; its shadow alone does not melt: it changes hands where the next begins.
+func _add(L: Array[RID], m: ArrayMesh, mat: Material, a: Vector2, b: Vector2, cast: int, at: Transform3D, tint: Color) -> void:
 	if m == null: return
 	var S := RenderingServer
 	var i := S.instance_create2(m.get_rid(), _scene)
 	S.instance_set_transform(i, at)
 	S.instance_geometry_set_material_override(i, mat.get_rid())
 	S.instance_geometry_set_cast_shadows_setting(i, cast)
-	S.instance_geometry_set_visibility_range(i, a, b, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
+	var off_ := (at * m.get_aabb().get_center()).distance_to(_heart)      # Godot measures to each shape's own middle, the melting to the one they share
+	var to := b.x - b.y / 2 - off_ if cast == S.SHADOW_CASTING_SETTING_SHADOWS_ONLY else b.x + b.y / 2 + (off_ if b.y > 0.0 else 0.0)
+	S.instance_geometry_set_visibility_range(i, maxf(0.0, a.x - a.y / 2 - off_) if a.x > 0.0 else 0.0, to, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
+	if a.y + b.y > 0.0 and cast != S.SHADOW_CASTING_SETTING_SHADOWS_ONLY: S.instance_geometry_set_shader_parameter(i, "melt", Vector4(a.x, a.y, b.x, b.y))
+	if a.y + b.y > 0.0 and cast != S.SHADOW_CASTING_SETTING_SHADOWS_ONLY: S.instance_geometry_set_shader_parameter(i, "heart", at.affine_inverse() * _heart)
 	if cast != S.SHADOW_CASTING_SETTING_SHADOWS_ONLY and tint != Color(1, 1, 1):
 		S.instance_geometry_set_shader_parameter(i, "tint", Vector4(tint.r, tint.g, tint.b, 1.0))
 	if _foot.x > 0.0: S.instance_geometry_set_shader_parameter(i, "foot", _foot)
