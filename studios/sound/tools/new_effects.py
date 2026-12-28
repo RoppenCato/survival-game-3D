@@ -342,9 +342,52 @@ def hithelm():
     return many(5, one)
 
 
-@sound("parry", kind="ring")
+BOWL = S + "runes/ref/cut/bowl_1.wav"
+
+
+def sing(tones, sec, tail, seed=0):
+    """What a struck blade does when nobody holds it still: each of its tones [(Hz, dB, how long against the others)] dying at its own pace, a pair a hair apart so that it lives."""
+    r = np.random.default_rng(300 + seed); t = np.arange(int(sec * SR)) / SR; y = np.zeros(len(t))
+    for f, g, k in tones:
+        for d, h in ((0, 0), (1.3 + r.uniform(0, .8), -5)): y += lin(g + h) * np.sin(2 * np.pi * (f + d) * t + r.uniform(0, 6.28)) * np.exp(-t / (tail * k))
+    return fade(norm(y, 0), 0.0015, 0.05)
+
+
+@sound("parry", kind="ring", **{"as": "clear"})
 def parry():
-    """Blade on blade: a hard bite and a short clear ring of iron."""
+    """Blade on blade, let to ring: one light strike of iron, plain, and its own three tones going on after it."""
+    def one(i):
+        n, T = ((0, (2640, 3875, 910)), (1, (2343, 3377, 892)), (3, (2979, 4441, 930)), (4, (2403, 3478, 896)))[i]; r = (.8, .87, .74, .83)[i]
+        a = strike(rate(ref("impactMetal_light_00%d.ogg" % n), r), 0.3); c = strike(rate(ref("impactMetal_medium_00%d.ogg" % i), .9), 0.09)
+        z = sing([(T[0] * r, 0, 1), (T[1] * r, -8, .6), (T[2] * r, -4, .8)], 0.75, 0.15, i)
+        return shelf(lay(0.8, (a, 0, 0), (c, 0, -5), (z, 0.002, -9)), 5000, -4)
+    return many(4, one)
+
+
+@sound("parry@b", like="parry", kind="ring", **{"as": "singing"})
+def parry_b():
+    """The same strike, and the blade sings: a struck bowl, short, under the iron."""
+    def one(i):
+        r = (.8, .87, .74, .83)[i]; a = strike(rate(ref("impactMetal_light_00%d.ogg" % (0, 1, 3, 4)[i]), r), 0.2); c = strike(rate(ref("impactMetal_medium_00%d.ogg" % i), .9), 0.08)
+        b = lowpass(strike(rate(ref(BOWL)[:int(1.6 * SR)], (.953, .9, .85, .92)[i]), 0.4), 6500)[:int(1.05 * SR)]
+        return lay(1.1, (a, 0, 0), (c, 0, -4), (fade(b, 0.001, 0.2), 0.001, -5))
+    return many(4, one)
+
+
+@sound("parry@c", like="parry", kind="ring", **{"as": "iron and oak"})
+def parry_c():
+    """Turned aside with weight: the shield's oak, the iron deeper, a short low ring."""
+    def one(i):
+        n, T = ((0, (2640, 3875, 910)), (1, (2343, 3377, 892)), (3, (2979, 4441, 930)), (4, (2403, 3478, 896)))[i]; r = (.56, .61, .52, .58)[i]
+        a = strike(rate(ref("impactMetal_light_00%d.ogg" % n), r), 0.25); c = strike(rate(ref("impactMetal_medium_00%d.ogg" % i), .72), 0.1)
+        w = strike(highpass(ref(D + "wood_hit_0%d.ogg" % (1 + i)), 140), 0.09); z = sing([(T[0] * r, 0, 1), (T[1] * r, -9, .6), (T[2] * r, -1, 1.1)], 0.7, 0.14, 10 + i)
+        return shelf(lay(0.75, (a, 0, -1), (c, 0, -2), (w, 0, -3), (z, 0.002, -9)), 5000, -4)
+    return many(4, one)
+
+
+@sound("parry@d", like="parry", kind="ring", **{"as": "dry"})
+def parry_d():
+    """Blade on blade: a hard bite and a short clear ring of iron. The first of the new ones; Robin wanted a nicer (2026-12-28)."""
     def one(i):
         a = strike(ref(D + "metal_hit_0%d.ogg" % (1, 4, 1, 4)[i], -16), 0.16)
         b = strike(ref("impactMetal_light_00%d.ogg" % i), 0.22)

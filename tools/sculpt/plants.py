@@ -41,7 +41,6 @@ def bush(kind, sz, wide=1.0, high=1.0, lean=0.0):
         return join(L)
     return make
 for i, (s, w_, h_, l_) in enumerate([(.70, 1.35, .70, .12), (.68, .84, 1.32, -.06), (.76, 1.05, .98, .42)]): O.add('bush_%d' % (i + 1), *two(bush(0, s, w_, h_, l_), 11 + i))
-for i, (s, w_, h_, l_) in enumerate([(.72, 1.25, .80, .10), (.74, .92, 1.12, .0), (.70, 1.10, .92, -.34)]): O.add('berryBush_%d' % (i + 1), *two(bush(1, s, w_, h_, l_), 21 + i))
 def juniper(h, w, tops):
     def make(R, far):
         L = []

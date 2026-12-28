@@ -71,7 +71,7 @@ halts for a moment at each round.
 
 `tools/sculpt/<set>.py -- <work>/<set>` writes `<set>.bin` and `.json`, near and far (`ONLY=oak_1,spoon` for some); `pieces_glb.py <work>/<set> <work>/glb` makes a `.glb` a piece;
 `tools/art/to_shapes.gd` turns those into the game's packed meshes. The sets: `trees` `plants` `ch1nature` `cliffs` `stones` (nature), `home` `build` `village*` (houses, furniture), `hand`
-`ch1gear` `goods` (what is held and carried), `karve` (the ship).
+`ch1gear` `goods` (what is held and carried), `karve` (the ship), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
 
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
 - **A tree** is one skin over bole, limbs and roots (`grown` in `timber.py`), its bark ridges of the form itself; the roots run out and down 0.3 to 0.4 m under the ground, and the
@@ -91,9 +91,18 @@ halts for a moment at each round.
   limbs as tubes along the wood's own skeleton, a spruce as ragged skirts, and on the outside of both some 75 to 125 of the leaves themselves, grown large, so that nothing changes at the switch. `to_shapes.gd` gives each lump the wide twig it closes on in winter. Only the first of each kind is used so far off (`far_name` in `things.gd`).
   **It does not come by itself: after any change to a tree run `farthest.py` too.** The bole is one strip from 0.45 m under the ground to its top, and a limb is tied to what it grows from (2026-12-28; before that lengths were tied to
   the nearest piece, and old pines, birches, spruces and an elm had holes in the trunk). No lump reaches outside the tree's own leaves (`within`), and `LIGHT` makes each crown as light as the nearer one (measured at 165 m, noon, summer).
+- **The set `shore`** (2026-12-28, after Robin had played; `tools/sculpt/shore.py`; Built, nothing Checked). A piece has no picture laid on it, only a colour in every corner, so bark, moss and grain are there only if the
+  net is dense enough to hold them: the old fallen tree looked "Like it has no textures" (Robin) because it was one smooth skin of 9,700 faces.
+  - `wreckedBoat` ("a new model that looks like a crashed broken boat", Robin): broken in two on a rock, the bow half on the sand leaning toward where he wakes, the stern in the surf, the mast down with its striped sail. 121,000 faces near, 13,800 far.
+  - `fallenTree_1`: a pine with bark in plates, bare grey wood, moss, fungi, a splintered end and a torn-up root. 63,000 and 5,800.
+  - `berryBush_1` to `_3`, red currant, and **a twin of each, `berryBush_n_bare`: the same bush to the last leaf without its berries** ("the berries should just go from the bush when picked", Robin). 13,000 to 15,000 and 2,000. The
+    twin is only seen once the world is made with it (`bare` in `tools/world/base.py`, a patch given to Angus, GD).
+  - **Cost** at 3440 by 1440, old and new pieces measured in turn: the same within what the machine swings by itself (steading 94 to 101 a second against 98 to 101, wreck 115 to 131 against 121 to 132, fallen tree 93 to 105 against 95 to 107,
+    a thicket of 28 berry bushes, then still 17,000 faces each, 54 to 82 against 73 to 83).
+  - `campfire_base`: a ring of stones, ash, coals and burnt sticks. 19,600 and 4,700. The flame over it is the game's own (`flame.gdshader`; a new one is a patch given to Angus, GD).
 - **Portraits** (2026-12-28): everyone with a name in the villages has one, `game/ui/portrait/<name>.png`, 480 by 576, in the style Robin approved for Arnor (his is the 2D studio's own). They are drawn in code:
   `node tools/art/portraits/people.js <folder> [name ..]`; the shared head, body, eyes and light are in `people.js`, each person's own measures, hair and beard in `faces.js`. Clothes and colours follow what
-  `folk.gd` (`SET`, and the chance it draws for the rest) puts on the figure: if that is changed, the portrait must follow. The figures share four heads; the portraits' faces, years and moods are each one's own.
+  `folk.gd` (`SET`, and the chance it draws for the rest) puts on the figure: if that is changed, the portrait must follow. **Each villager has a head of their own since 2026-12-28** (Robin: "Start with faces"): `head_<name>` and `head_<name>_hair`, one row a person in `tools/sculpt/people_faces.py`, made after the portrait, so a changed portrait needs its row changed too. `python tools/art/faces.py <file.glb> <out.png> gorm,dagny` lays head and portrait side by side. `folk.gd` picks them by a table (`FACE`) after its draw, so the clothes stay as drawn. Hallveig, Old Aslak and Gamli keep `head_f3`, `head_m3`, `head_m4`; `head_m1`, `m2`, `f1`, `f2` are for raiders, Hogni and strangers.
 - **The runes' signs** (2026-12-28) are in one file, `tools/sculpt/runesigns.json`, read by both `tools/ui/art.js` (the book's pictures) and `tools/sculpt/village.py` (the stones `rune_<id>`, painted red, and
   `rune_<id>_off`, bare, for a rune that sleeps). The five of the canon's table are followed. **Mine:** Ár was drawn mirrored, as nauðr, and is turned right; the Stone guard looked just like Bear strength's new
   sign and has ᛦ until the lore gives it one (`LORE?`). The stones of the rite and of the library (`runes.gd`) show their own sign; those Hallveig's blót and the Old Man leave (`ch1.gd`) are still the old ones.

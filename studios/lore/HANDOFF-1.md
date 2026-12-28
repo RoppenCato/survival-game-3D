@@ -33,7 +33,7 @@ each quest open and close along four roads). Its `Engine`, `holds` and `ready` a
 ## The rest
 
 - **`ui.json`**: `item.<id>` for the line under a thing's name (62). `place.<id>` for the lettering on arrival: villages 0 to 5 are brynjasmark, dagnysnes,
-  torstensdal, saltvik, ulfarstad, tangholm; islands with no village: 4 almey, 5 torsey, 6 hvalsey, 7 ravnsey, 8 selsholm, 9 svanesey. The starter
+  torstensdal, saltvik, ulfarstad, tangholm; islands with no village: 4 almey, 5 torsey (its name is Furuholm; the id is kept), 6 hvalsey, 7 ravnsey, 8 selsholm, 9 svanesey. The starter
   island has no name until a stone stands at the farm: `place.thorgunnastad`. `rune.<key>` with the keys of `S.runes`; `card.<what>` and `.line` for the big cards.
   The season's line is still `line.year.opens`.
 - **`book.json`**: a page opens by its condition, silently; a small mark on the book is enough. Tabs: people, places, beasts.

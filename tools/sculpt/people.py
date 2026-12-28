@@ -110,6 +110,7 @@ def head_f3():
         for g in L: g.wt = w
     return out_h(h, [chestskin(h.a['skin'], .10)])
 exec(open(os.path.join(HERE, 'people_wear.py')).read()) if os.path.exists(os.path.join(HERE, 'people_wear.py')) else None
+exec(open(os.path.join(HERE, 'people_faces.py'), encoding='utf8').read())      # head_<name>: a face for each villager
 # ---------------------------------------------------------------- the work
 def do_rig():
     arm, old = rig(SRC, CLIPS); g = globals(); exec(open(os.path.join(HERE, 'finish.py')).read(), g); exec(open(os.path.join(HERE, 'gait.py')).read(), g)

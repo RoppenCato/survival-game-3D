@@ -121,7 +121,7 @@ PEOPLE.gamli = () => {
   return B;
 };
 
-// ---- the rest of the villages. The figures share four heads (folk.gd: head_f1, head_f2, head_m1, head_m2), so hair and clothes follow those; the face, the years and the mood are each one's own (mine).
+// ---- the rest of the villages. Each has a head of their own on the figure too, made after what stands here (tools/sculpt/people_faces.py): change one and the other must follow.
 const FAIRSKIN = skin('#e6b08e', '#b27f6d', '#8b645f'), WIND = skin('#d39a72', '#9d6b5b', '#79534c'), PALE = skin('#ebbd9e', '#b98a7a', '#92706a');
 const lip = (B, L, col = '#8a4c42') => { const { D, ink } = B; D.shape(S(at3(B, [[-0.07, -0.288, 0.43], [0.0, -0.284, 0.45], [0.07, -0.29, 0.43], [0.04, -0.318, 0.43], [-0.04, -0.318, 0.43]])), { mid: col }, { flat: true, noInk: true }); ink(at3(B, [[-0.08, -0.29 + L * 0.01, 0.43], [0.0, -0.296, 0.45], [0.08, -0.295 + L * 0.01, 0.43]]), 4, { taper: 0.2 }); };
 // a man's hair drawn back over the skull to the nape, over the tops of the ears; high: how far back the brow goes
