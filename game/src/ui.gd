@@ -57,6 +57,7 @@ static func start(glass: Variant = null, _r = null) -> void:
 	if not glass is Node: return
 	it = UI.new()
 	UiChart.start()
+	UiPieces.start()
 	var h = Main.it.get("hud")
 	if h == null:
 		h = Hud.new()
@@ -75,7 +76,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p
@@ -140,6 +141,7 @@ static func now() -> void:
 	if it == null: return
 	it.hud.fresh()
 	if _open: it.panels[_open].refresh()
+	elif it.panels.build.visible: it.panels.build.refresh()
 
 static func icon(k: Variant = null) -> Texture2D:
 	return UiLook.icon(str(k))
@@ -324,6 +326,7 @@ func _step(dt: float) -> void:
 	if _dirty: now()
 	hud.tick(dt)
 	if _open: panels[_open].tick(dt)
+	elif panels.build.visible: panels.build.tick(dt)
 	tip.tick(dt)
 	_mouse()
 
@@ -340,6 +343,7 @@ func _news(dt: float) -> void:
 	if noted:
 		noted.age += dt
 		if noted.age > noted.long: noted = {}
+	_pieces()
 	if said: said.age += dt
 	if told_keys:
 		told_keys.age += dt
@@ -351,6 +355,15 @@ func _news(dt: float) -> void:
 	var was := moving
 	moving = not (toasts.is_empty() and cards.is_empty() and quest_news.is_empty() and made_news.is_empty() and noted.is_empty())
 	if was and not moving: hud.news.queue_redraw()
+
+## The board of pieces is the builder's to open and shut; its pictures are made as soon as he begins to build.
+func _pieces() -> void:
+	if Builder.on and not UiPieces.ready(): UiPieces.bake()
+	var up: bool = Builder.on and Builder.board_open() and _open == ""
+	var p: UiPanel = panels.build
+	if up == p.visible: return
+	if up: p.come()
+	else: p.go()
 
 ## The mouse is his eye while he plays and a pointer while anything stands open. Tests leave Robin's own alone.
 func _mouse() -> void:

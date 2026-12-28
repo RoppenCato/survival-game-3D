@@ -76,6 +76,13 @@ func _paint(c: Control) -> void:
 		if q.has("pin"): UiLook.put(c, "mark_" + q.pin, m + s, 0.62)
 		elif q.has("w"): _sign(c, q, m + s, 25)
 		else: UiLook.put(c, "sign_" + q.pic, m + s, 0.66)
+	if Runes.on("keenEye"):
+		for b in Beasts.list:
+			if not b.alive or b.K.has("man") or b.d > Runes.DEF.keenEye.far: continue
+			var s := _turn(Vector2(b.x, b.z) - here) * _zoom
+			if s.length() > R - 8.0: continue
+			c.draw_circle(m + s, 4.6, Color("2a180c"), true, -1.0, true)
+			c.draw_circle(m + s, 3.2, Color("c04a34") if b.K.has("foe") else Color("f3e2b4"), true, -1.0, true)
 	var way := _turn(UiChart.heading())
 	UiLook.put(c, "hero", m, 0.92, atan2(way.x, -way.y))
 	UiLook.put(c, "rim", m)

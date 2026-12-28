@@ -99,7 +99,7 @@ static func hand_kind() -> String:
 	return item(in_hand()).get("hand", "")
 
 static func shielded() -> bool:
-	return Play.S.gear.get("shield") != null
+	return Main.it.hero.in_hand.get("arm") != null
 
 static func torch_lit() -> bool:
 	return Main.it.hero.torch_on
@@ -523,8 +523,9 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if up: d = _blocked(d, u, heavy)
 	else: _hit(d, b, u, A)
 	stat.taken += d
-	back = minf(back + d * 0.5, 40.0)
-	_back_t = FEEL.back_t
+	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
+	_back_t = Runes.owed_for(FEEL.back_t)
+	if not up: Runes.struck()
 	heal_to(hp() - d)
 	Fight.ask(UI, "dirty")
 	if hp() <= 0.0:
@@ -559,7 +560,7 @@ static func _parried(b: Foe, u: Vector3) -> void:
 static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	var h: Hero = Main.it.hero
 	var sh := shielded()
-	d *= (0.2 if sh else 0.5) * (1.6 if heavy else 1.0)
+	d *= (Runes.guard(0.2) if sh else 0.5) * (1.6 if heavy else 1.0)
 	tire((COST.block if sh else COST.block_bare) * (1.8 if heavy else 1.0))
 	Snd.say("block", 1.1 if heavy else 1.0, 0.85 if heavy else 1.0)
 	hold(FEEL.stop.block)
@@ -654,6 +655,7 @@ static func killed(b: Foe) -> void:
 	Play.hurt()
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
+	if b.by_him: Runes.fell()
 
 # ---------------------------------------------------------------- the bow: let go, the arrow flies and drops, and stays where it strikes
 
