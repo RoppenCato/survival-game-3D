@@ -1,149 +1,934 @@
 class_name Play
-extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/play.js (tools/export/frames.js). Whoever writes it puts its own words here.
+extends RefCounted
+## The play itself: what he carries, makes, eats and wears, what E does where he stands, the talk, the day, sleep, falling and waking, the save.
+## Carried over from the browser version's play.js; the items and recipes are Data.items() (game/data/home/items.json).
 
-static var it: Play
-static var ITEM: Variant = {}
-static var RECIPES: Variant = {}
-static var CHAIN: Variant = {}
-static var S: Variant = {}
-static var talk: Variant = null
-static var EARLY: Variant = {}
+const SLOTS := 24
+const COOK := 14.0                   ## seconds over the fire
+const CHAIN := ["shore", "house", "meat", "deer", "sleep", "boat", "east", "done"]
+const EARLY := ["bench", "hearth", "chest", "table", "bed"]     ## what may be built before he has a bench of his own
+const OF_HIS := ["wall", "roof", "ridge"]                       ## what goes into Arnor's house
+const FIRE_SEAT := {"x": -9.6, "z": 23.9, "yaw": -1.06}
+const SAVES := "user://saves/"
 
-static func at(q = null):
+static var S := {}                   ## everything that is saved
+static var ITEM := {}
+static var RECIPES: Array = []
+static var slot := 1                 ## which of the saves
+static var keep := true              ## tests play without saving
+static var tool: Variant = null      ## the mallet, while he builds
+static var talk: Variant = null      ## {who, t: lines, i, then: Callable, q: who stands there}
+static var now := 0.0
+static var _later: Array = []
+static var _hurt_at := -99.0
+static var _spent_at := -9.0
+static var _winded := false
+static var _last_arm: Variant = null
+static var _swam := false
+static var _told := -9.0
+static var _save_t := 0.0
+static var _grave_t := 0.0
+static var _spits := {}
+
+static func fresh() -> Dictionary:
+	var empty := []
+	empty.resize(SLOTS)
+	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
+		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0}
+
+static func start() -> void:
+	ITEM = Data.items().ITEM
+	RECIPES = Data.items().RECIPES
+	S = fresh()
+	tool = null
+	talk = null
+	now = 0.0
+	_later = []
+	_hurt_at = -99.0
+	_spent_at = -9.0
+	_winded = false
+	_last_arm = null
+	_swam = false
+	_told = -9.0
+	_save_t = 0.0
+	_spits = {}
+
+static func hero() -> Hero:
+	return Main.it.hero
+
+## How far he is past a step of Arnor's chain: under nought before it.
+static func at(q: String) -> int:
+	return CHAIN.find(S.q) - CHAIN.find(q)
+
+## Something done after a while, in the game's own time.
+static func later(seconds: float, what_then: Callable) -> void:
+	_later.append([seconds, what_then])
+
+## A moment the quests may wait for: "talk:arnor:meet", "killed:boar", "slept" ...
+static func did(what_was: String, n := 1) -> void:
+	S.did[what_was] = S.did.get(what_was, 0) + n
+	Quests.look()
+
+# ---- the bag ----
+
+static func count(it: String) -> int:
+	if it == "arrow": return S.arrows
+	if it == "flintArrow": return S.flints
+	var n := 0
+	for s in S.slots:
+		if s and s.it == it: n += s.n
+	return n
+
+static func _buffs(k: String) -> float:
+	var n := 0.0
+	for b in S.buffs.values(): n += b.get(k, 0)
+	return n
+
+static func max_hp() -> float: return 100.0 + _buffs("hp")
+static func max_st() -> float: return 100.0 + _buffs("st")
+
+static func hand_kind_of(it: Variant) -> String:
+	return ITEM[it].get("hand", "") if it else ""
+
+## Put in the bag; gives back how many there was no room for.
+static func give(it: String, n := 1, quiet := false) -> int:
+	var I: Dictionary = ITEM[it]
+	var left := n
+	if it == "arrow":
+		S.arrows += n
+		left = 0
+	elif it == "flintArrow":
+		S.flints += n
+		left = 0
+	else:
+		for s in S.slots:
+			if left and s and s.it == it and s.n < I.max:
+				var k := mini(left, int(I.max) - s.n)
+				s.n += k
+				left -= k
+		var for_bar: bool = I.has("hand") or I.has("food")
+		for wide in 2:
+			for i in SLOTS:
+				if not left: break
+				if S.slots[i] != null or wide == 0 and (i < 6) != for_bar: continue
+				var k := mini(left, int(I.max))
+				S.slots[i] = {"it": it, "n": k}
+				left -= k
+	var got := n - left
+	var news: bool = got > 0 and not S.held.has(it)
+	if got > 0: S.held[it] = S.held.get(it, 0) + got
+	if not quiet and got: UI.toast(it, got)
+	if left: UI.note("The bag is full")
+	if news: UI.fresh()
+	if got: Quests.look()
+	UI.dirty()
+	return left
+
+## Whether there is room for this, or for n new things; if not he is told, and nothing is lost.
+static func room(it: Variant, n := 1) -> bool:
+	if it == "arrow" or it == "flintArrow": return true
+	var free := 0
+	for s in S.slots:
+		if s == null: free += 1
+		elif s.it == it and s.n < ITEM[it].max: return true
+	if free >= n: return true
+	UI.note("The bag is full")
+	Snd.say("block", 0.25)
+	return false
+
+static func spend(it: String, n: int) -> void:
+	if it == "flintArrow": S.flints -= n
+	elif it == "arrow": S.arrows -= n
+	else:
+		for i in range(SLOTS - 1, -1, -1):
+			var s = S.slots[i]
+			if n <= 0 or s == null or s.it != it: continue
+			var k := mini(n, s.n)
+			s.n -= k
+			n -= k
+			if s.n <= 0:
+				S.slots[i] = null
+				if S.hand == i: S.hand = -1
+		wear()
+	UI.dirty()
+
+static func can(c: Dictionary) -> bool:
+	for k in c:
+		if count(k) < c[k]: return false
+	return true
+
+static func pay(c: Dictionary) -> void:
+	for k in c: spend(k, int(c[k]))
+
+static func in_hand() -> Variant:
+	if S.hand < 0 or S.away: return null
+	var s = S.slots[S.hand]
+	return s.it if s else null
+
+static func hand_kind() -> String:
+	return hand_kind_of(in_hand())
+
+static func work(t: Variant) -> void:
+	tool = t
+	wear()
+
+static func _first(kinds: Array, but: Variant = null) -> Variant:
+	for k in kinds:
+		for s in S.slots:
+			if s and s.it != but and ITEM[s.it].get("hand", "") == k: return s.it
 	return null
 
-static func count(it = null):
-	return 0
+## What is seen on him: in his hands, on his back, at his belt, and his clothes.
+static func wear() -> void:
+	if Main.it == null or Main.it.hero == null: return
+	var h := hero()
+	var it = in_hand()
+	var k := hand_kind_of(it)
+	var busy: bool = Fight.carrying() != null or S.aboard or h.swim
+	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
+	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
+	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if S.torch_on and k != "torch" and not S.gear.get("shield") else null)
+	var on_arm: bool = S.gear.get("shield") != null and k != "bow" and k != "rod" and not busy and not tool
+	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
+	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
+	var on_back: bool = S.gear.get("shield") != null and not on_arm and Fight.carrying() == null
+	var quiver: Variant = "quiver" if S.gear.get("quiver") else null
+	h.give("shieldBack", ITEM[S.gear.shield].model if on_back else null)
+	h.give("quiverHip", quiver if on_back else null)
+	h.give("back", null if on_back else quiver)
+	if not _last_arm or not count(_last_arm): _last_arm = _first(["sword", "axe"])
+	var belt = _last_arm
+	if belt and it == belt and not busy and not tool: belt = _first(["sword", "axe"], _last_arm)
+	h.give("hip", ITEM[belt].model if belt else null)
+	h.torch_on = not busy and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
+	var w := {}
+	for g in ["tunic", "trousers", "shoes", "hood", "cloak"]: w[g] = S.gear.get(g)
+	if w != h.wear: h.dress(w)
 
-static func max_hp():
-	return 100.0
+## A slot chosen: a thing for the hand is taken or put away, food is eaten, gear is put on.
+static func use(i: int) -> void:
+	var s = S.slots[i]
+	if s == null:
+		if i < 6:
+			S.hand = -1
+			wear()
+			UI.dirty()
+		return
+	var I: Dictionary = ITEM[s.it]
+	if I.has("hand"):
+		if i >= 6:
+			var to := maxi(0, S.hand)
+			for j in 6:
+				if S.slots[j] == null:
+					to = j
+					break
+			swap(i, to)
+			i = to
+		S.hand = -1 if S.hand == i and not S.away else i
+		S.away = false
+		Fight.let_go()
+		Snd.say("draw", 0.25 if S.hand < 0 else 0.4)
+		_reach_for()
+	elif I.has("food"): _eat(i)
+	elif I.has("gear"):
+		var was = S.gear.get(I.gear)
+		S.gear[I.gear] = s.it
+		s.n -= 1
+		if s.n <= 0: S.slots[i] = {"it": was, "n": 1} if was else null
+		elif was: give(was, 1, true)
+		Snd.say("take", 0.6, 0.8)
+		wear()
+		did("worn:" + str(S.gear[I.gear]))
+	elif I.has("raw"): UI.note("Needs a fire")
+	UI.dirty()
 
-static func give(it = null, n = 1, quiet = null):
-	return 0
+static func _hands_free() -> bool:
+	var h := hero()
+	return not (h.one or h.fixed or h.swim or h.dash or h.down or h.heavy)
 
-static func room(it = null, n = 1):
-	return 99
+## What he takes in hand is drawn, and what he puts away goes down; it never keeps him from a blow.
+static func _reach_for() -> void:
+	if not _hands_free():
+		wear()
+		return
+	hero().act("idle", {"track": "draw", "dur": 0.38, "hit": 0.40, "soft": true, "body": 0.0, "chest": 0.6, "slow": 1.0, "on": wear})
 
-static func spend(it = null, n = null):
-	return null
+static func off(g: String) -> void:
+	var it = S.gear.get(g)
+	if not it or give(it, 1, true): return
+	S.gear[g] = null
+	wear()
+	UI.dirty()
 
-static func can(c = null):
-	return null
+static func _hand_right() -> void:
+	if S.hand >= 0 and (S.hand > 5 or S.slots[S.hand] == null or not ITEM[S.slots[S.hand].it].has("hand")): S.hand = -1
 
-static func in_hand():
-	return null
+static func swap(a: int, b: int) -> void:
+	if a == b: return
+	var x = S.slots[a]
+	var y = S.slots[b]
+	if x and y and x.it == y.it and y.n < ITEM[y.it].max:
+		var k := mini(x.n, int(ITEM[y.it].max) - y.n)
+		y.n += k
+		x.n -= k
+		if x.n <= 0: S.slots[a] = null
+	else:
+		S.slots[a] = y
+		S.slots[b] = x
+		if S.hand == a: S.hand = b
+		elif S.hand == b: S.hand = a
+	_hand_right()
+	wear()
+	UI.dirty()
 
-static func work(t = null):
-	return null
+static func drop(i: int) -> void:
+	if S.slots[i] == null: return
+	S.slots[i] = null
+	_hand_right()
+	wear()
+	UI.dirty()
 
-static func wear():
-	return null
+static func _eat(i: int) -> void:
+	var s: Dictionary = S.slots[i]
+	var it: String = s.it
+	var F: Dictionary = ITEM[it].food
+	if F.has("wait") and S.wait.get(it, 0.0) > 0.0:
+		UI.note("Not yet")
+		return
+	if not F.get("hp") and S.hp >= max_hp():
+		UI.note("Not hungry")
+		return
+	s.n -= 1
+	if s.n <= 0: S.slots[i] = null
+	if F.has("wait"): S.wait[it] = float(F.wait)
+	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "t": float(F["for"])}
+	S.hp = minf(max_hp(), S.hp + F.heal)
+	Snd.say("take", 0.6, 0.7)
+	UI.toast(it, 0, "Eaten")
+	UI.dirty()
+	did("ate:" + it)
+	if _hands_free():
+		var h := hero()
+		var full: bool = h.in_hand.get("R") != null
+		if full and (h.in_hand.get("L") != null or h.in_hand.get("arm") != null): return
+		h.act("idle", {"track": "eatL" if full else "eat", "dur": 1.1, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.5, "slow": 1.0})
 
-static func use(i = null):
-	return null
+# ---- making ----
 
-static func off(g = null):
-	return null
+static func pieces(k: String) -> Array:
+	return Build.pieces.filter(func(p): return p.k == k)
 
-static func swap(a = null, b = null):
-	return null
+static func near(list: Array, r: float) -> Variant:
+	var p := hero().p
+	var best = null
+	var m := r
+	for q in list:
+		var d := Vector2(q.x - p.x, q.z - p.z).length()
+		if d < m and absf(q.get("y", p.y) - p.y) < 1.6:
+			m = d
+			best = q
+	return best
 
-static func drop(i = null):
-	return null
+static func benches() -> Array: return Things.benches + pieces("bench")
+static func by_bench() -> Variant: return near(benches(), 3.2)
+static func by_fire() -> Variant: return near(fires(), 2.8)
+static func by_loom() -> Variant: return near(pieces("loom"), 2.6)
 
-static func by_bench():
-	return null
+static func known() -> Array:
+	return RECIPES.filter(func(r): return S.held.has(r.key) and (not r.has("need") or S.held.has(r.need)))
 
-static func known():
-	return null
+static func by_what(r: Dictionary) -> bool:
+	match r.get("at", ""):
+		"": return true
+		"bench": return by_bench() != null
+		"loom": return by_loom() != null
+		"fire": return by_fire() != null
+	return false
 
-static func make(r = null):
-	return null
+static func make(r: Dictionary) -> bool:
+	if not by_what(r) or not can(r.c) or not room(r.it): return false
+	pay(r.c)
+	give(r.it, int(r.get("n", 1)))
+	var I: Dictionary = ITEM[r.it]
+	var i := -1
+	for j in SLOTS:
+		if S.slots[j] and S.slots[j].it == r.it: i = j
+	if I.has("gear") and not S.gear.get(I.gear):
+		if i >= 0: use(i)
+	elif I.has("hand") and S.hand < 0 and i >= 0 and i < 6: use(i)
+	Snd.say("chop", 0.35, 1.3)
+	later(0.17, func(): Snd.say("chop", 0.3, 1.4))
+	did("made:" + r.it)
+	save()
+	return true
 
-static func need(w = null):
-	return null
+## A made thing taken apart for half of what went into it (Robin, 2026-11-11).
+static func apart(i: int) -> bool:
+	var s = S.slots[i]
+	if s == null: return false
+	for r in RECIPES:
+		if r.it != s.it or ITEM[s.it].has("food") or r.get("n", 1) > 1: continue
+		if by_bench() == null:
+			UI.note("At a workbench")
+			return false
+		s.n -= 1
+		if s.n <= 0: S.slots[i] = null
+		_hand_right()
+		for k in r.c:
+			if int(r.c[k] / 2): give(k, int(r.c[k] / 2))
+		Snd.say("break", 0.5, 1.2)
+		wear()
+		UI.dirty()
+		return true
+	return false
 
-static func quest(id = null):
-	return null
+static func need(w: String) -> void:
+	if now - _told < 2.5: return
+	_told = now
+	UI.note("It needs an axe" if w == "axe" else "It needs a pickaxe")
 
-static func done(id = null):
-	return null
+# ---- Arnor's chain and the talk ----
 
-static func set_q(q = null):
-	return null
+static func set_q(q: String) -> void:
+	S.q = q
+	did("q:" + q)
+	UI.dirty()
+	save()
 
-static func mended_all():
-	return null
+static func mended_all() -> bool:
+	return S.mend.size() >= Houses.mends.size() and Houses.mends.size() > 0 and Build.lacks().is_empty()
 
-static func mark():
-	return null
+## Over Arnor's head: ! he has something to ask, ? he waits for what is done.
+static func mark() -> String:
+	match S.q:
+		"shore": return "!"
+		"house": return "?" if mended_all() else ""
+		"meat": return "?" if S.seen.has("boar") else ""
+		"deer": return "?" if count("roastVenison") else ""
+		"boat": return "!"
+	return "!" if S.c1.get("arnor", 0) == 1 else ""
 
-static func converse(who = null, t = null, then = null, q = null):
-	return null
+static func lines(id: String) -> Array:
+	return Text.lines(id)
 
-static func speak():
-	return null
+## One line of several, by turns.
+static func line(id: String) -> Array:
+	var a := lines(id)
+	if a.is_empty(): return ["..."]
+	S.say[id] = (S.say.get(id, -1) + 1) % a.size()
+	return [a[S.say[id]]]
 
-static func hush():
-	return null
+static func _words() -> Array:
+	var a = Ch1.arnor_words()
+	if a: return a
+	match S.q:
+		"shore": return [lines("line.arnor.meet"), func(): _asked("meet", "house")]
+		"house":
+			if mended_all(): return [lines("line.arnor.mended"), func(): _asked("mended", "meat")]
+			return [line("line.arnor.wait.no-walls"), Callable()]
+		"meat":
+			if S.seen.has("boar"): return [lines("line.arnor.deer"), func(): _asked("boar", "deer")]
+			return [line("line.arnor.wait.meat"), Callable()]
+		"deer":
+			if count("roastVenison"): return [lines("line.arnor.supper"), _supper]
+			return [line("line.arnor.wait.deer"), Callable()]
+		"sleep": return [line("line.arnor.evening"), Callable()]
+		"boat": return [lines("line.arnor.boat"), func():
+			S.seen.mine = 1
+			_asked("boat", "east")]
+	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func(): S.seen.graves = 2]
+	return [line("line.arnor.taught"), Callable()]
 
-static func place_arnor(now = null):
-	return null
+static func _asked(moment: String, next: String) -> void:
+	did("talk:arnor:" + moment)
+	set_q(next)
 
-static func gap():
-	return null
+## Somebody speaks: the lines one after another, then what follows. q: who it is, if they stand there to turn to him.
+static func converse(who: String, t: Array, then := Callable(), q: Variant = null) -> void:
+	hush()
+	if t.is_empty(): t = ["..."]
+	talk = {"who": who, "t": t, "i": 0, "then": then, "q": q}
+	if q: q.talk = 1
+	Snd.say("talk", 0.8)
+	UI.speech(who, t[0], t.size() > 1)
 
-static func raise(g = null):
-	return null
+static func speak() -> void:
+	if talk == null:
+		var w := _words()
+		converse("Arnor", w[0], w[1])
+		return
+	talk.i += 1
+	Snd.say("next", 0.8)
+	if talk.i >= talk.t.size():
+		var then: Callable = talk.then
+		hush()
+		if then.is_valid(): then.call()
+		return
+	UI.speech(talk.who, talk.t[talk.i], talk.i < talk.t.size() - 1)
 
-static func whole():
-	return null
+static func hush() -> void:
+	if talk == null: return
+	if talk.q: talk.q.talk = 0
+	talk = null
+	UI.speech(null, null)
 
-static func his(p = null):
-	return null
+## The roast handed over: the day runs down to dusk, and he sits by the fire.
+static func _supper() -> void:
+	spend("roastVenison", 1)
+	did("gave:roastVenison:arnor")
+	UI.fade(func():
+		if S.day.t < 19.9 and S.day.t > 4.0: S.day.t = 19.9
+		_asked("supper", "sleep")
+		place_arnor(true), 0.5)
 
-static func fires():
-	return null
+## Where Arnor is: at his bench, by the fire of an evening, by his boat, at the hero's home. He goes there when nobody sees him go.
+static func place_arnor(at_once := false) -> void:
+	var a = Main.it.smith
+	if a == null: return
+	var home = Ch1.arnor_at()
+	var w := "home" if home else "boat" if S.q in ["boat", "east", "done"] else "fire" if S.q == "sleep" or S.day.t > 19.6 or S.day.t < 4.6 else "bench"
+	if a.at == w or not at_once and a.d < 26.0 or talk and talk.who == "Arnor": return
+	match w:
+		"home": a.go(w, {"x": home.x, "z": home.z, "yaw": home.get("yaw", 0.0), "y": Land.height(home.x, home.z)})
+		"fire": a.go(w, {"x": FIRE_SEAT.x, "z": FIRE_SEAT.z, "yaw": FIRE_SEAT.yaw, "y": Land.height(FIRE_SEAT.x, FIRE_SEAT.z)})
+		"boat": a.go(w, Boat.stand())
+		_: a.go("bench", null)
 
-static func what():
-	return null
+# ---- mending his house: boards in the gaps of its walls, the roof piece by piece on its bare rafters ----
 
-static func chest_id(b = null):
-	return null
+static func gap() -> Variant:
+	if S.q != "house": return null
+	var p := hero().p
+	var best = null
+	var m := 2.6
+	for g in Houses.mends:
+		if g.on: continue
+		var d := Vector2(p.x - g.x, p.z - g.z).length()
+		if d < m:
+			m = d
+			best = g
+	if best: return {"k": "wall", "x": best.x, "y": best.y + 1.5, "z": best.z, "d": m}
+	var L: Array = Build.lacks()
+	if L.is_empty() or absf(p.x) > 7.3 or absf(p.z - 24.0) > 8.3: return null
+	var roof := L.any(func(f): return f.k == "roof")
+	var n = null
+	var e := 1e9
+	for f in L:
+		if roof and f.k != "roof": continue
+		var d := Vector2(f.x - p.x, f.z - p.z).length() + f.y * 0.2
+		if d < e:
+			e = d
+			n = f
+	return {"k": "roof" if roof else "ridge", "x": (n.x + p.x) / 2.0, "y": p.y + 2.3, "z": (n.z + p.z) / 2.0, "d": 3.0}
 
-static func wake_at(x = null, z = null, y = null, slow = null):
-	return null
+static func raise(g: Dictionary) -> void:
+	Houses.mended(g.i, true)
+	if not S.mend.has(g.i): S.mend.append(g.i)
+	Bits.burst("dust", Vector3(g.x, g.y + 0.3, g.z), 14, 1.6)
+	Build.touch_ground()
+	whole()
 
-static func die():
-	return null
+static func whole() -> void:
+	var all := mended_all()
+	Houses.roofed(all)
+	if all and S.q == "house" and not S.seen.has("whole"):
+		S.seen.whole = 1
+		Snd.say("fall", 0.25, 1.4)
+		UI.note("It is a house again")
+		did("mended:house")
+		Main.it.building(false)
+	UI.dirty()
+	save()
 
-static func hurt():
-	return null
+## What stands on his house is his once he has thanked for it.
+static func his(p: Dictionary) -> bool:
+	return S.q != "house" and Build.framed(p)
 
-static func tick(dt = null):
-	return null
+# ---- fires and what hangs over them ----
 
-static func tire(n = null):
-	return null
+static func fires() -> Array:
+	var l := []
+	if Things.fire: l.append({"id": "yard", "x": Things.fire.x, "y": Land.height(Things.fire.x, Things.fire.z), "z": Things.fire.z, "k": 1.25})
+	for p in pieces("hearth"): l.append({"id": "h%.1f%.1f" % [p.x, p.z], "x": p.x, "y": p.y, "z": p.z, "k": 1.0})
+	return l + Village.fires
 
-static func save():
-	return null
+static func _spit(f: Dictionary, c: Variant) -> Variant:
+	var name: Variant = null if c == null else "spitDone" if c.t >= COOK else "spitRaw"
+	var m = _spits.get(f.id)
+	if m and m.name == name: return m
+	if m:
+		m.g.queue_free()
+		_spits.erase(f.id)
+	if name == null: return null
+	var g := Node3D.new()
+	var roast := Main.it.things.one(name)
+	roast.position.y = 0.62
+	g.add_child(roast)
+	for x in [-0.6, 0.6]:
+		var fork := Main.it.things.one("spitFork")
+		fork.position.x = x
+		g.add_child(fork)
+	Main.it.add_child(g)
+	g.position = Vector3(f.x, f.y, f.z)
+	g.scale = Vector3.ONE * f.get("k", 1.0)
+	_spits[f.id] = {"name": name, "g": g, "r": roast}
+	return _spits[f.id]
 
-static func has():
-	return null
+static func _cook(dt: float) -> void:
+	if S.cook.is_empty() and _spits.is_empty(): return
+	for f in fires():
+		var c = S.cook.get(f.id)
+		var m = _spit(f, c)
+		if c == null: continue
+		if c.t < COOK:
+			c.t += dt
+			if c.t >= COOK: Snd.say("take", 0.5)
+		if m: m.r.rotate_object_local(Vector3.RIGHT, dt * (0.9 if c.t < COOK else 0.15))
 
-static func start(ctx = null):
-	return null
+# ---- what E would do here ----
 
-static func chapter_one():
-	return null
+const ROAST := {"venison": "Roast venison", "boarMeat": "Roast boar", "fish": "Roast the fish", "meat": "Roast bear meat"}
 
-static func wipe():
-	return null
+static func what() -> Variant:
+	var h := hero()
+	var p := h.p
+	if h.down or S.aboard == 2: return null
+	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
+	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
+	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
+	if h.swim or h.one.get("root"): return null
+	if Fight.carrying() != null:
+		var o = Ch1.carry(p)
+		if o: return o
+		var t = near(Things.tables + pieces("butch"), 2.6)
+		if t and Fight.on_table() == null: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
+		return {"label": "Set it down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": Fight.set_down, "soft": true}
+	var all := []
+	var fx := sin(h.yaw)
+	var fz := cos(h.yaw)
+	# what he looks at comes before what is behind him
+	var add := func(label: String, x: float, y: float, z: float, d: float, go: Callable, more := {}):
+		var a := Vector2(x - p.x, z - p.z).length()
+		if a > 0.5: d += (1.0 - ((x - p.x) * fx + (z - p.z) * fz) / a) * 0.9
+		var o := {"label": label, "x": x, "y": y, "z": z, "d": d, "go": go}
+		o.merge(more)
+		all.append(o)
+	var far := func(q) -> float: return Vector2(q.x - p.x, q.z - p.z).length()
+	var A = Main.it.smith
+	if A and A.d < 2.7 and absf(A.y - p.y) < 1.5:
+		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak)
+	var laid = Fight.on_table()
+	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, func(): if room(null, 3): Fight.butcher(laid))
+	var dead = Fight.body()
+	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead))
+	var door = Build.door(p.x, p.y, p.z)
+	if door: add.call("Close" if door.open else "Open", door.x, door.y + 1.3, door.z, 0.6, func():
+		Build.swing(door)
+		Snd.say("creak", 0.7))
+	for f in fires(): _at_fire(f, far.call(f), p, add)
+	var g = gap()
+	if g:
+		var c: Dictionary = Build.KIND[g.k].c
+		add.call({"wall": "Mend the wall", "roof": "Lay the roof", "ridge": "Lay the ridge"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c})
+	for b in Things.beds + pieces("bed") + Village.beds: _at_bed(b, far.call(b), p, add)
+	for b in Things.chests + pieces("chest"):
+		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
+	var bench = near(benches(), 1.9)
+	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag"))
+	var boat = Boat.near(p)
+	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
+	Ch1.what(add, p, h)
+	var litter = Gather.by_hand(h)
+	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h))
+	var best = null
+	for o in all:
+		if best == null or o.d < best.d: best = o
+	return best
 
-static func only(g = null):
-	return null
+static func _at_fire(f: Dictionary, d: float, p: Vector3, add: Callable) -> void:
+	if d > 2.3 or absf(f.y - p.y) > 1.0: return
+	var q = S.cook.get(f.id)
+	var raw := ""
+	for m in (["venison", "boarMeat", "fish", "meat"] if S.q == "deer" else ["boarMeat", "venison", "fish", "meat"]):
+		if raw == "" and count(m): raw = m
+	if q and q.t >= COOK:
+		add.call("Take the roast", f.x, f.y + 1.25, f.z, d - 1.6, func():
+			if not room(q.it): return
+			S.cook.erase(f.id)
+			give(q.it)
+			did("cooked:" + q.it)
+			Snd.say("take", 0.7)
+			save())
+	elif q == null and raw:
+		add.call(ROAST[raw], f.x, f.y + 1.25, f.z, d - 1.4, func():
+			spend(raw, 1)
+			S.cook[f.id] = {"it": ITEM[raw].raw, "t": 0.0}
+			Snd.say("lay", 0.8))
+	if not f.get("big") and known().any(func(r): return r.get("at") == "fire"): add.call("Cook at the fire", f.x, f.y + 1.25, f.z, d + 0.4, func(): UI.open("bag"))
 
-static func bill(c = null):
-	return null
+static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
+	if d > 1.7: return
+	if b.get("y") == null: b.y = maxf(Land.height(b.x, b.z), Build.deck(b.x, b.z, p.y + 0.3))
+	if absf(b.y - p.y) > 1.0: return
+	var guest: bool = Village.beds.has(b)
+	var arnors: bool = Things.beds.has(b)
+	if arnors and at("meat") < 0: return
+	var why := ""
+	if not arnors and not guest and Build.ceiling(b.x, b.z, b.y) > 1e8 and Houses.roof_over(b.x, b.z, b.y) > 1e8: why = "It wants a roof over it"
+	elif S.q != "sleep" and S.day.t < 18.6 and S.day.t > 4.4: why = "It is not dark yet"
+	elif Fight.hunted(): why = "Not with that about"
+	add.call(why if why else "Sleep", b.x, b.y + 0.9, b.z, d - 0.3 + (0.9 if why else 0.0), (func(): pass) if why else sleep.bind(b), {"dull": why != ""})
+
+static func chest_id(b: Dictionary) -> String:
+	return "c%.1f,%.1f" % [b.x, b.z]
+
+static func chest(id: String) -> Array:
+	if not S.chest.has(id):
+		var c := []
+		c.resize(12)
+		if not Things.chests.is_empty() and id == chest_id(Things.chests[0]):
+			c[0] = {"it": "torch", "n": 2}
+			c[1] = {"it": "berries", "n": 4}
+			c[2] = {"it": "fiber", "n": 4}
+		S.chest[id] = c
+	return S.chest[id]
+
+# ---- sleep, falling, waking ----
+
+static func new_day(p: Variant) -> void:
+	S.day.n += 1
+	Gather.regrow(p)
+	Cave.regrow()
+	Ch1.morning()
+
+static func sleep(b: Dictionary) -> void:
+	var h := hero()
+	hush()
+	var a: float = b.get("a", 0.0) + PI / 2.0
+	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + 0.40, "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
+	S.away = true
+	wear()
+	S.bed = {"x": b.x, "y": b.y, "z": b.z}
+	UI.fade(func():
+		S.day.t = 6.1
+		S.hp = max_hp()
+		S.st = max_st()
+		new_day(null)
+		if S.q == "sleep":
+			set_q("boat")
+			Boat.ready()
+		Fight.calm(false)
+		place_arnor(true)
+		wake_at(b.x, b.z, b.y)
+		did("slept")
+		save(), 1.6, "Night")
+
+static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> void:
+	var h := hero()
+	h.fixed = null
+	h.down = false
+	S.away = false
+	var to := Vector2(x, z)
+	if y != null: to = _beside(x, z)
+	h.p = Vector3(to.x, y if y != null else Land.height(to.x, to.y), to.y)
+	h.drawn = h.p.y
+	h.v = Vector3.ZERO
+	h.ground = true
+	h.act("standup", {"from": 0.0 if slow else 0.35, "to": 0.98, "dur": 4.6 if slow else 2.2, "hit": 2.0, "root": true, "k": 200.0})
+	wear()
+
+## Free ground beside a bed.
+static func _beside(x: float, z: float) -> Vector2:
+	for i in 7:
+		var r := 1.1 + i * 0.2
+		for j in 13:
+			var q := Vector2(x + cos(j * 0.5) * r, z + sin(j * 0.5) * r)
+			if Main.it.clear(q.x, q.y): return q
+	return Vector2(x, z)
+
+## He falls: he wakes where he last slept, or by the wreck, and has lost nothing.
+static func die() -> void:
+	var h := hero()
+	if h.down: return
+	h.down = true
+	Main.it.building(false)
+	Fight.set_down()
+	hush()
+	UI.shut()
+	Fight.let_go()
+	Snd.say("die", 1.4)
+	h.act("death", {"from": 0.0, "to": 1.0, "dur": 1.55, "hit": 2.0, "root": true, "stay": true, "k": 16.0})
+	later(2.6, func(): UI.fade(func():
+		h.one = {}
+		S.hp = roundf(max_hp() * 0.6)
+		S.st = max_st()
+		if Cave.inside(): Cave.leave(true)
+		Fight.calm(true)
+		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
+		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
+		UI.dirty()
+		save(), 0.8))
+
+# ---- the day ----
+
+static func hurt() -> void: _hurt_at = now
+
+static func tire(n: float) -> bool:
+	if S.st < 4.0: return false
+	S.st = maxf(0.0, S.st - n)
+	_spent_at = now
+	return true
+
+static func tick(dt: float) -> void:
+	now += dt
+	S.played += dt
+	for i in range(_later.size() - 1, -1, -1):
+		_later[i][0] -= dt
+	for l in _later.filter(func(q): return q[0] <= 0.0):
+		_later.erase(l)
+		l[1].call()
+	var h := hero()
+	if h.swim != _swam:
+		_swam = h.swim
+		wear()
+	var day: Dictionary = S.day
+	var was: float = day.t
+	if not (h.fixed and h.fixed.get("lie")): day.t += dt / (45.0 if day.t > 21.8 or day.t < 4.4 else 95.0)
+	if was < 6.1 and day.t >= 6.1: new_day(h.p)   # a night he sat through is a night all the same
+	if day.t >= 24.0: day.t -= 24.0
+	for k in S.wait:
+		if S.wait[k] > 0.0: S.wait[k] -= dt
+	for k in S.buffs.keys():
+		S.buffs[k].t -= dt
+		if S.buffs[k].t <= 0.0:
+			S.buffs.erase(k)
+			UI.dirty()
+	_breath(dt, h)
+	_cook(dt)
+	_save_t += dt
+	if _save_t > 10.0:
+		_save_t = 0.0
+		save()
+	if not S.seen.has("graves") and at("house") >= 0 and Vector2(h.p.x + 17.0, h.p.z - 4.0).length() < 7.0 and h.speed < 1.0:
+		_grave_t += dt
+		if _grave_t > 2.5: S.seen.graves = 1
+	if randf() < dt: place_arnor(false)
+	if talk and (talk.q.d if talk.q else Main.it.smith.d if talk.who == "Arnor" else 0.0) > 4.5: hush()
+
+static func _breath(dt: float, h: Hero) -> void:
+	if not h.down and S.hp > 0.0 and now - _hurt_at > 8.0:
+		var warm: bool = near(fires(), 4.2) != null
+		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
+	if h.speed > 7.0 and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
+	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0)
+	if S.st <= 0.0: _winded = true
+	if S.st > 25.0: _winded = false
+	Main.it.hands.wind = S.st > 0.0 and not _winded
+
+# ---- the save ----
+
+static func path(n: int) -> String: return "%s%d.save" % [SAVES, n]
+
+static func save() -> void:
+	if not keep or Main.it == null or Main.it.hero == null: return
+	var h := hero()
+	if h.down: return
+	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
+	S.fog = UI.fog()
+	S.built = Build.save()
+	S.painted = Paint.save()
+	S.when = Time.get_unix_time_from_system()
+	DirAccess.make_dir_recursive_absolute(SAVES)
+	# written beside and moved over, so that a crash in the middle never hurts the save
+	var f := FileAccess.open(path(slot) + ".new", FileAccess.WRITE)
+	if f == null: return
+	f.store_string(var_to_str(S))
+	f.close()
+	DirAccess.rename_absolute(path(slot) + ".new", path(slot))
+
+static func read(n: int) -> Variant:
+	if not FileAccess.file_exists(path(n)): return null
+	var d = str_to_var(FileAccess.get_file_as_string(path(n)))
+	return d if d is Dictionary and d.get("v") == 2 else null
+
+static func forget(n: int) -> void:
+	if FileAccess.file_exists(path(n)): DirAccess.remove_absolute(path(n))
+
+## A save read as far as it can be: what is not of its own kind is as at the beginning.
+static func take_over(d: Dictionary) -> void:
+	var F := fresh()
+	for k in F:
+		if d.has(k) and (F[k] == null or typeof(d[k]) == typeof(F[k]) or F[k] is float and d[k] is int): F[k] = d[k]
+	F.slots.resize(SLOTS)
+	for i in SLOTS:
+		var s = F.slots[i]
+		if not (s is Dictionary and ITEM.has(s.get("it")) and s.get("n", 0) > 0): F.slots[i] = null
+	for g in F.gear.keys():
+		if not ITEM.has(F.gear[g]): F.gear.erase(g)
+	if not CHAIN.has(F.q): F.q = "shore"
+	if not F.hp > 0.0: F.hp = 60.0
+	F.aboard = 0
+	F.away = false
+	S = F
+
+## Set the world as the save has it (after the world stands).
+static func settle() -> void:
+	for i in S.mend: Houses.mended(i, true)
+	Build.load_saved(S.built)
+	Paint.load_saved(S.painted)
+	Houses.roofed(mended_all())
+	Gather.settle()
+	Boat.start_over()
+	if S.p:
+		var h := hero()
+		h.p = Vector3(S.p[0], S.p[1], S.p[2])
+		h.drawn = h.p.y
+		h.yaw = S.p[3]
+		Main.it.view.yaw = h.yaw
+	wear()
+	place_arnor(true)
+
+## Chapter 1 from its start (Robin, 2026-11-14): chapter 0 behind him, his boat beside him on the big island's shore, and what he has by then (the list is mine).
+static func chapter_one() -> void:
+	var s := fresh()
+	s.name = S.get("name", "")
+	var bag := [["woodSword", 1], ["stoneAxe", 1], ["stonePick", 1], ["bow", 1], ["torch", 2], ["roastVenison", 4], ["wood", 24], ["stone", 16], ["fiber", 14], ["berries", 8], ["leather", 3]]
+	for i in bag.size(): s.slots[i] = {"it": bag[i][0], "n": bag[i][1]}
+	s.hand = 0
+	s.gear = {"quiver": "quiver", "shield": "shield", "tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}
+	s.arrows = 24
+	s.q = "east"
+	s.day = {"n": 3, "t": 8.5}
+	var b := _landing(Vector2(378, 107.25))
+	s.p = [b.x, Land.height(b.x, b.z), b.z, b.a + PI]
+	s.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
+	for i in Houses.mends.size(): s.mend.append(i)
+	s.built = Build.arnors_roof()
+	for k in ["woke", "mine", "off", "bench", "boar", "deer", "graves", "whole", "arrows"]: s.seen[k] = 1
+	for k in ["wood", "stone", "fiber", "berries", "leather", "sinew", "antler", "boarMeat", "venison", "roastBoar", "roastVenison", "quiver", "arrow", "stoneAxe", "stonePick", "woodSword", "bow", "torch", "shield", "tunic", "trousers", "shoes"]: s.held[k] = 1
+	S = s
+	Quests.skip_chapter(0)
+
+## The shore nearest a place, with water deep enough for a boat before it.
+static func _landing(to: Vector2) -> Dictionary:
+	var best := {}
+	for i in 40:
+		var a := 1.2 + i * 0.1
+		var o := Vector2(sin(a), cos(a))
+		for r in range(30, 220):
+			var at_ := to + o * r
+			if Land.coast(at_.x, at_.y) > 3.4: continue
+			for q in range(3, 24):
+				if Land.height(at_.x + o.x * q, at_.y + o.y * q) < -0.55:
+					if best.is_empty() or r < best.r: best = {"r": r, "x": at_.x, "z": at_.y, "bx": at_.x + o.x * (q + 0.5), "bz": at_.y + o.y * (q + 0.5), "a": a}
+					break
+			break
+	return best
+
+## Before he has a bench of his own only what makes a place to sit; boards and thatch are for Arnor's house.
+static func may_build(k: String) -> bool:
+	return (S.seen.has("bench") or k in EARLY or S.q == "house" and k in OF_HIS) and Ch1.may_build(k)
+
+static func only(g: Variant) -> bool:
+	return g != null and not S.seen.has("bench") and g.k in OF_HIS and not g.get("gap") and not Build.framed(g)
