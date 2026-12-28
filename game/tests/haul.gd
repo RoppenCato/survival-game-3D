@@ -76,6 +76,13 @@ func play() -> void:
 		if on("stand"):
 			up(kind)
 			await three(kind + "_stand")
+			main.free_eye = false
+			ticks(1)
+			await snap(kind + "_eye")      # the whole picture, as he sees it
+			hold("w")
+			ticks(47)
+			await snap(kind + "_eyejog")
+			hold("w", 0.0)
 			away()
 		if on("jog"):
 			up(kind)
