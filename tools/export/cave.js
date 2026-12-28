@@ -27,11 +27,26 @@ Object.assign(list, { floor: FL, height: store(FH), way: store(FD) });
 /* ---- the rock: one point a cell where rock meets air; which cells are rock says how the faces go ---- */
 const [NX, NY, NZ] = J.n, CH = J.h, [GX, GY, GZ] = J.o, W = NX, WW = NX * NY, N = WW * NZ, bits = part('bits'), ROCK = new Uint8Array(N); for (let o = 0; o < N; o++) ROCK[o] = bits[o >> 3] >> (o & 7) & 1;
 const rockAt = (x, y, z) => { const i = Math.round((x - GX) / CH), j = Math.round((y - GY) / CH), k = Math.round((z - GZ) / CH); return i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ || z < -3.9 ? 1 : ROCK[i + j * NX + k * WW]; };
-Object.assign(list, { cells: { n: J.n, h: CH, o: J.o }, bits: store(bits) });
-const nv = J.nv, P = new Float32Array(nv * 3), NOR = new Float32Array(nv * 3), of = part('of'), at = weave(part('at'), 4), ALL = [];
-{ const id = new Int32Array(N).fill(-1); let n = 0;
-  for (let k = 0; k < NZ - 1; k++) for (let j = 0; j < NY - 1; j++) for (let i = 0, o = j * W + k * WW; i < NX - 1; i++, o++) { const s = ROCK[o]; if (ROCK[o + 1] === s && ROCK[o + W] === s && ROCK[o + W + 1] === s && ROCK[o + WW] === s && ROCK[o + WW + 1] === s && ROCK[o + WW + W] === s && ROCK[o + WW + W + 1] === s) continue;
-    P[n * 3] = GX + (i + of[n] / 255) * CH; P[n * 3 + 1] = GY + (j + of[nv + n] / 255) * CH; P[n * 3 + 2] = GZ + (k + of[nv * 2 + n] / 255) * CH; id[o] = n++; }
+/* The carving left notches a cell or two wide in the walls, black square holes to the eye (Angus, 2026-12-28). They are closed: a cell of air that no empty cube of three by three by three covers
+   becomes rock, but not over the floor he walks on. */
+const WAS = ROCK.slice(); let closed = 0;
+{ const spread = (A, step, v) => { const o = A.slice(); for (let q = 0; q < N; q++) if (A[q] === v) { if (q >= step) o[q - step] = v; if (q + step < N) o[q + step] = v; } return o; }, box = (A, v) => spread(spread(spread(A, 1, v), W, v), WW, v);
+  const walked = o => { const x = GX + o % W * CH, y = GY + (o / W | 0) % NY * CH, z = GZ + (o / WW | 0) * CH; return z < -4 || way(x, z) > 0.75 && y < height(x, z) + 2.0; };
+  const C = box(box(ROCK, 1), 0); for (let o = 0; o < N; o++) if (!ROCK[o] && C[o] && !walked(o)) { ROCK[o] = 1; closed++; }
+  /* and the wider ones, cubes of five, where they are pits by themselves and not the narrowing of a passage */
+  const D = box(box(box(box(ROCK, 1), 1), 0), 0), seen = new Uint8Array(N); for (let s = 0; s < N; s++) { if (ROCK[s] || !D[s] || seen[s]) continue; const L = [s]; seen[s] = 1; for (let n = 0; n < L.length; n++) for (const d of [1, -1, W, -W, WW, -WW]) { const t = L[n] + d; if (!ROCK[t] && D[t] && !seen[t]) { seen[t] = 1; L.push(t); } } if (L.length < 45) for (const o of L) if (!walked(o)) { ROCK[o] = 1; closed++; } } }
+{ const packed = new Uint8Array(bits.length); for (let o = 0; o < N; o++) if (ROCK[o]) packed[o >> 3] |= 1 << (o & 7); Object.assign(list, { cells: { n: J.n, h: CH, o: J.o }, bits: store(packed) }); }
+const MANY = J.nv + closed * 8, P = new Float32Array(MANY * 3), NOR = new Float32Array(MANY * 3), at = new Uint8Array(MANY * 4), ALL = []; let nv = 0;
+{ const id = new Int32Array(N).fill(-1), of = part('of'), at0 = weave(part('at'), 4), fresh = [], cellOf = new Int32Array(MANY); let old = 0;
+  const eight = [0, 1, W, W + 1, WW, WW + 1, WW + W, WW + W + 1], mixed = (A, o) => { const s = A[o]; for (const e of eight) if (A[o + e] !== s) return true; return false; };
+  for (let k = 0; k < NZ - 1; k++) for (let j = 0; j < NY - 1; j++) for (let i = 0, o = j * W + k * WW; i < NX - 1; i++, o++) { const had = mixed(WAS, o), has = mixed(ROCK, o), v = old; if (had) old++; if (!has) continue; const n = nv++, touched = !had || eight.some(e => WAS[o + e] !== ROCK[o + e]); id[o] = n; cellOf[n] = o;
+    for (let a = 0; a < 3; a++) P[n * 3 + a] = J.o[a] + ([i, j, k][a] + (had ? of[J.nv * a + v] / 255 : 0.5)) * CH; if (had) at.set(at0.subarray(v * 4, v * 4 + 4), n * 4); if (touched) fresh.push(n); }
+  /* where a notch was, the rock is drawn even: each point to the middle of those round it, its light and its wet out of theirs */
+  const isNew = new Uint8Array(nv); for (const n of fresh) isNew[n] = 1; const known = new Uint8Array(nv).fill(1); for (const n of fresh) known[n] = 0;
+  const round = fresh.map(n => { const o = cellOf[n], L = []; for (const d of [1, -1, W, -W, WW, -WW]) { const m = id[o + d]; if (m >= 0) L.push(m); } return L; });
+  for (let t = 0; t < 12; t++) { fresh.forEach((n, q) => { const L = round[q].filter(m => known[m]); if (!L.length) return; for (let a = 0; a < 4; a++) at[n * 4 + a] = L.reduce((s, m) => s + at[m * 4 + a], 0) / L.length; known[n] = 1; });
+    fresh.forEach((n, q) => { const L = round[q], o = cellOf[n], c = [o % W, (o / W | 0) % NY, o / WW | 0]; if (L.length) for (let a = 0; a < 3; a++) { const to = L.reduce((s, m) => s + P[m * 3 + a], 0) / L.length, low = J.o[a] + c[a] * CH; P[n * 3 + a] = clamp(P[n * 3 + a] * 0.4 + to * 0.6, low - CH * 0.15, low + CH * 1.15); } }); }
+  console.log('closed', closed, 'cells of notches,', fresh.length, 'points drawn even');
   /* cut away where the day comes in: over the holes and at the mouth */
   const S0 = J.sun, gone = v => { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; if (z < -4.7) return true; if (y > 5) for (const h of J.holes) if (y > h.top) { const u = (y - h.y) / S0[1]; if (Math.hypot(x - h.x - S0[0] * u, z - h.z - S0[2] * u) < h.r + 6) return true; } return false; };
   const C = new Map(), quad = (a, b, d, e, f) => { if (a < 0 || b < 0 || d < 0 || e < 0 || gone(a) || gone(d)) return; const L = f ? [a, b, d, a, d, e] : [a, d, b, a, e, d], k = (P[a * 3] / 13 | 0) * 100 + ((P[a * 3 + 2] + 13) / 13 | 0); let c = C.get(k); if (!c) C.set(k, c = []); for (const q of L) { c.push(q); ALL.push(q); }

@@ -2,7 +2,7 @@ extends Bot
 ## The odd cases a play-through never meets (Terry, QA): what is left behind when he loads, falls, is struck in the middle of something, or does things in the wrong order.
 ##   sh tools/run.sh bot=qa_odd only=reload,struck,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast"]
+const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast", "make", "apart", "won"]
 
 static var _round := 0           ## how often the world has been set up in this run
 static var _left := {}           ## what the round before found
@@ -214,7 +214,7 @@ func _full() -> void:
 	var pine: Dictionary = near(func(g): return g.k == "tree" and g.sp == "pine")[0]
 	for i in 9: Gather.strike(pine, "stoneAxe", h())
 	await secs(8.0)
-	say("   a pine felled with a full bag: %d wood in it, %d given up" % [Play.count("wood"), 11 - Play.count("wood")])
+	want(_all("wood") == 11, "a pine felled with a full bag: %d wood lies at his feet" % _all("wood"))
 	Play.S.gear.tunic = "tunic"
 	Play.off("tunic")
 	want(Play.S.gear.get("tunic") == "tunic", "no room: he keeps his tunic on")
@@ -234,6 +234,12 @@ func _lessons() -> void:
 	Play.S.q = "done"
 	Quests.skip_chapter(0)
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
+	for g in Houses.mends:
+		if not g.on: Play.raise(g)
+	for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
+	Play.whole()
+	for q in [["claim3", -9.0, 17.0], ["hearth", -9.0, 12.0], ["bed", 0.5, 24.0]]: Build.place(q[0], q[1], Land.height(q[1], q[2]) + 0.1, q[2], 0.0)
+	want(Ch1.sail_why() == "", "he has a home: \"%s\"" % Ch1.sail_why())
 	Play.S.did["talk:aslak:brother"] = 2
 	Play.S.did["gave:adze:aslak"] = 1
 	Quests.look(true)
@@ -275,3 +281,112 @@ func _cast() -> void:
 	want(Fish._st.get("s") != "cast", "struck as he casts, he can cast again on the same spot: %s" % [Fish._st.get("s")])
 	for w in Beasts.list.duplicate():
 		if w.k == "wolf" and w.once: Beasts.gone(w)
+
+# ---- every recipe made, every thing taken in hand, worn, eaten and taken apart ----
+
+func _make() -> void:
+	var x: float = h().p.x
+	var z: float = h().p.z
+	for q in [["bench", 1.6, 0.0], ["hearth", -1.6, 0.0], ["loom", 0.0, 1.9]]: Build.place(q[0], x + q[1], Land.height(x + q[1], z + q[2]), z + q[2], 0.0)
+	await step(3)
+	for r in Play.RECIPES:
+		Play.S.slots.fill(null)
+		Play.S.gear = {}
+		Play.S.held = {r.key: 1}
+		if r.has("need"): Play.S.held[r.need] = 1
+		if not Play.known().has(r):
+			say("!! %s is not known by its key %s" % [r.it, r.key])
+			continue
+		for k in r.c: Play.give(k, int(r.c[k]), true)
+		if not Play.make(r): say("!! %s cannot be made with all it takes, at a bench, a fire and a loom: at is %s" % [r.it, r.get("at", "missing")])
+		elif Play.count(r.it) != int(r.get("n", 1)) and not Play.S.gear.values().has(r.it): say("!! %s made: %d in the bag" % [r.it, Play.count(r.it)])
+		await step(2)
+	say("%d recipes made" % Play.RECIPES.size())
+	for it in Play.ITEM:
+		Play.S.slots.fill(null)
+		Play.S.gear = {}
+		Play.S.hp = 50.0
+		Play.S.wait = {}
+		h().one = {}
+		Play.S.hand = -1
+		if Play.give(it, 1, true) or it in ["arrow", "flintArrow"]: continue
+		var i: int = Play.S.slots.find_custom(func(s): return s != null)
+		Play.use(i)
+		await secs(0.5)
+		var I: Dictionary = Play.ITEM[it]
+		if I.has("hand") and Play.in_hand() != it: say("!! %s is not in his hand" % it)
+		elif I.has("food") and not (Play.S.hp > 50.5): say("!! %s eaten gives nothing: %.0f" % [it, Play.S.hp])
+		elif I.has("gear") and Play.S.gear.get(I.gear) != it: say("!! %s is not worn: %s" % [it, Play.S.gear])
+	say("%d things used" % Play.ITEM.size())
+
+## The bag full: what is taken apart, taken off, swapped.
+func _apart() -> void:
+	Build.place("bench", h().p.x + 1.6, Land.height(h().p.x + 1.6, h().p.z), h().p.z, 0.0)
+	for i in Play.SLOTS: Play.S.slots[i] = {"it": "antler", "n": Play.ITEM.antler.max}
+	Play.S.slots[3] = {"it": "flintSpear", "n": 1}     # 4 wood, 2 flint, 2 fibre: two and one and one come back, and one place is free
+	await step(3)
+	Play.apart(3)
+	want(_all("wood") == 2 and _all("flint") == 1 and _all("fiber") == 1, "a spear taken apart with a full bag: in it and at his feet wood %d, flint %d, fibre %d" % [_all("wood"), _all("flint"), _all("fiber")])
+
+## In the bag and in the heaps on the ground.
+func _all(it: String) -> int:
+	return Play.count(it) + Play.S.lying.reduce(func(n, q): return n + int(q.its.get(it, 0)), 0)
+
+## A beast cut up and a fish landed with a full bag, and the heap taken up when there is room.
+func _won() -> void:
+	for i in Play.SLOTS: Play.S.slots[i] = {"it": "antler", "n": Play.ITEM.antler.max}
+	var t: Dictionary = Things.tables[0]
+	var b := await _dead("boar", t.x + 2.4, t.z + 0.4)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
+	await use("Take it up")
+	await idle()
+	await tp(t.x, t.z + 1.5, t.x, t.z)
+	await use("Lay it")
+	await secs(0.3)
+	await use("Butcher it")
+	await secs(5.0)
+	want(_all("boarMeat") == 3 and _all("leather") == 2 and _all("sinew") == 2, "a boar cut up with a full bag lies at his feet whole: %s" % [Play.S.lying.map(func(q): return q.its)])
+	Fish._st = {"s": "play", "big": 1.0}
+	Fish._land(h().p)
+	await secs(2.0)
+	want(_all("fish") > 0, "a fish landed with a full bag is not lost: %d" % _all("fish"))
+	for i in range(8, 20): Play.S.slots[i] = null
+	for i in 4:
+		var heap: Array = Play.S.lying
+		if heap.is_empty(): break
+		await tp(heap[0].x, heap[0].z + 0.6, heap[0].x, heap[0].z)
+		if not await use("Pick up"): say("   by the heap: " + label())
+	want(Play.S.lying.is_empty() and Play.count("boarMeat") == 3 and Play.count("fish") > 0, "and is taken up when there is room: " + bag())
+
+# ---- for others' files: still so, or mended? ----
+
+func _others() -> void:
+	# taken out of Arnor's chest: does he know the thing afterwards, as if he had picked it up?
+	var c: Dictionary = Things.chests[0]
+	UI.open("bag", Play.chest_id(c))
+	await step(3)
+	UI.it.panels.bag.take_all()
+	await step(2)
+	UI.shut()
+	want(Play.count("fiber") == 4 and Play.S.held.has("fiber"), "fibre out of the chest makes the torch known: in the bag %d, known %s" % [Play.count("fiber"), Play.S.held.has("fiber")])
+	# thrown down while he swims
+	Play.give("leather", 2, true)
+	for i in 640:
+		var a := i % 64 * TAU / 64.0
+		var at_ := Vector2(-9.0, 17.0) + Vector2(sin(a), cos(a)) * (60.0 + i / 64 * 6.0)
+		if Land.height(at_.x, at_.y) < -1.6 and Land.coast(at_.x, at_.y) > -10.5:
+			await tp(at_.x, at_.y)
+			break
+	await secs(1.5)
+	Play.drop(Play.S.slots.find_custom(func(s): return s != null and s.it == "leather"))
+	await secs(0.5)
+	want(not h().swim or label().begins_with("Pick up"), "thrown down in the water (swims: %s) he can take it up again: %s" % [h().swim, label()])
+	# a chest taken away with things in it
+	await tp(-3, 36, -3, 30)
+	var x: float = h().p.x + 1.6
+	Build.place("chest", x, Land.height(x, h().p.z), h().p.z, 0.0)
+	var id := Play.chest_id(Play.pieces("chest")[0])
+	Play.chest(id)[0] = {"it": "sailcloth", "n": 6}
+	Builder.take_away(Build.of(Play.pieces("chest")[0]))
+	await step(5)
+	want(Play.pieces("chest").size() == 1 or _all("sailcloth") == 6, "a chest with six sailcloth taken away: %d of them in the bag or on the ground, the chest stands %s" % [_all("sailcloth"), Play.pieces("chest").size() == 1])

@@ -10,6 +10,7 @@ const FAR := 170.0                        ## how far the eye sees in it: what is
 const ROCK_EDGE := -3.9                   ## the mouth, seen from within: the eye goes no further
 ## Who holds it: one in the first hall, two by the pool, one on the old bed, two over the bridge; in the oak's hall it is still.
 const HOLD := [[10.5, 21.5], [35.5, 33.0], [30.5, 34.5], [42.8, 20.8], [10.5, 66.5], [12.5, 73.0]]
+const HIS := 2                            ## the layer of what is on him
 const PACKS := [[1, 2], [4, 5]]
 const BACK := 4                           ## days until another wolf has taken a dead one's place
 const REGROW := 2                         ## and until the mushrooms have come again
@@ -54,6 +55,7 @@ var _armed := true
 var _grid: AStarGrid2D
 var _ways := {}
 var _was := {}
+var _look_him := 0.0
 
 # ---------------------------------------------------------------- set up, and what the others ask
 
@@ -279,19 +281,26 @@ func _lamp(h: Hero, on: bool) -> void:
 	var l := h.lamp
 	if on:
 		_was = {"c": l.light_color, "r": l.omni_range, "a": l.omni_attenuation, "s": l.shadow_enabled, "k": l.light_specular}
-		l.light_color = Color("ffac6a")
+		l.light_color = Color("ffb87c")
 		l.omni_range = 26.0
 		l.omni_attenuation = 1.25
 		l.shadow_enabled = true
 		l.light_specular = 0.5
 		l.shadow_bias = 0.06
 		l.shadow_normal_bias = 1.5
+		l.shadow_caster_mask = 0xFFFFFFFF & ~HIS
 	else:
 		l.light_color = _was.c
 		l.omni_range = _was.r
 		l.omni_attenuation = _was.a
 		l.shadow_enabled = _was.s
 		l.light_specular = _was.k
+		l.shadow_caster_mask = 0xFFFFFFFF
+	_his_own(h, on)
+
+## All that is on him, by itself on a layer the torch throws no shadow of. What he takes in hand later is found within half a second.
+func _his_own(h: Hero, on: bool) -> void:
+	for m: GeometryInstance3D in h.fig.find_children("*", "GeometryInstance3D", true, false): m.layers = HIS if on else 1
 
 ## The light of the hour as it is under the rock (src/sky.gd asks for it before it hands it on): the sun only where it falls in at the holes, all else out of the picture worked out beforehand.
 static func shade(now: Dictionary) -> void:
@@ -437,7 +446,9 @@ func _dead_man() -> void:
 	man.position = Vector3(q.x, q.y - 0.42, q.z)
 	man.rotation.y = q.yaw
 	man.play_at("sit", 0.01, 0.0)
-	man.tick(0.001)
+	man.low.mix("sit", 0.0, 1.0, 1000.0)   # not by man.tick: that leaves one who is out of sight as he was, and the room is still hidden here
+	man.sample()
+	man.write()
 	var head := man.sk.find_bone("Head")
 	if head >= 0: man.sk.set_bone_pose_rotation(head, man.sk.get_bone_pose_rotation(head) * Quaternion(Vector3.RIGHT, 0.5))
 	if Play.S.c1.get("adze"): return
@@ -511,6 +522,10 @@ func _tick(dt: float) -> void:
 	for m in marks: m.set_shader_parameter("torch", torch)
 	Snd.around({"cave": "troll", "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": h.torch_on, "wind": 0.0, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0})
 	_ways.clear()
+	_look_him -= dt
+	if _look_him < 0.0:
+		_look_him = 0.5
+		_his_own(h, true)
 	life.tick(dt, h, torch, day)
 	for q: Dictionary in wolves:
 		if not q.told and not q.b.alive:
@@ -572,3 +587,10 @@ static func regrow() -> void:
 		gone.erase(k)
 		for q: Dictionary in it.mushrooms:
 			if str(q.i) == k: q.m.visible = true
+
+# ---------------------------------------------------------------- for the maps
+
+## Its floor as a sheet: way holds n.x by n.y places, step metres apart from corner (x, z on), each how far in from the floor's edge it lies, under nought in the rock.
+## null until the cave has been read.
+static func chart() -> Variant:
+	return {"corner": Vector2(AT.x + _fx, AT.z + _fz), "step": _fs, "n": Vector2i(_fw, _fh), "way": _wide} if _fw else null

@@ -410,7 +410,7 @@ static func _sweep(f: Dictionary) -> void:
 	for b in Beasts.list:
 		if not b.alive or f.met.has(b) or _under(f, b.x, b.y, b.z, b.K.tall, 0.9) == 0.0: continue
 		f.met.append(b)
-		b.hurt(45.0, {"x": b.x - s, "z": b.z - c}, 1.4)
+		b.hurt(45.0, {"x": b.x - s, "z": b.z - c}, 1.4, {"him": true})     # his tree, his kill
 	for o in around(g.x + s * 3.0, g.z + c * 3.0, 4.5):
 		if o.k != "tree" or o.off or f.met.has(o): continue
 		var dx: float = o.x - g.x

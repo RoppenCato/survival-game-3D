@@ -245,7 +245,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, Build.deck(x, z, y))   # what he has built, and the jetties and lofts that stand
+	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -328,6 +328,7 @@ func tick(dt: float) -> void:
 	_go(dt, dry)
 	_stand(dt, Vector2(v.x, v.z).length() * dt)
 	_steps(dt, sp)
+	Frost.tick(dt, self)
 	_show(dt, I, face, back, fwd, side, sp, was, meant)
 
 func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
@@ -392,7 +393,7 @@ func _go(dt: float, dry: bool) -> void:
 				if Land.height(nx, nz) - h0 > run * 1.25:
 					nx = p.x
 					nz = p.z
-		if Land.coast(nx, nz) < -11.0:          # no further out than a swimmer goes
+		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
 			var a := Land.coast(nx + 1.0, nz) - Land.coast(nx - 1.0, nz)
 			var b := Land.coast(nx, nz + 1.0) - Land.coast(nx, nz - 1.0)
 			var k := Vector2(a, b).length()
@@ -404,7 +405,7 @@ func _go(dt: float, dry: bool) -> void:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = _or(Build.deck(p.x, p.z, p.y), -1e9)
+	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
 	var fl := maxf(deck, g + _boards(p.x, p.z))
 	if v.y > 0.0 and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
 	var lv := Sea.level(p.x, p.z) if g < 0.3 else -9.0
@@ -469,7 +470,7 @@ func _steps(dt: float, sp: float) -> void:
 	if not up: Bits.it.step(p.x, p.z, yaw + off + leg, _side, q)
 	if not aloud: return
 	var soft := 0.35 if Main.it.hands.sneak_on else 0.9
-	Snd.step("rock" if Cave.inside() else "wood" if up or _boards(p.x, p.z) > 0.0 else "water" if wet > 0.04 else "sand" if Land.coast(p.x, p.z) < 5.6 else "grass", soft)
+	Snd.step("rock" if Cave.inside() else "snow" if Frost.top(p.x, p.z, p.y + 0.1) > g else "wood" if up or _boards(p.x, p.z) > 0.0 else "water" if wet > 0.04 else "snow" if Sky3.now.lie > 0.4 else "sand" if Land.coast(p.x, p.z) < 5.6 else "grass", soft)
 
 # ---------------------------------------------------------------- how it looks
 
