@@ -111,6 +111,10 @@
     "A ship's a tree that learned to swim. Bring me trees.",
     "He'd have argued over every board you brought. I won't. Much."
   ],
+  "line.aslak.drawn": [
+    "No mast on that ship? Then it was drawn before there were sails.",
+    "And one too tall, beside the men. … Still just the one? Good."
+  ],
   "line.aslak.sail-wait": [
     "The sail? Hogni and I kept that for our own. Not for a stranger.",
     "Hallveig wants a wolf on her altar. Stand there with us."
@@ -144,7 +148,9 @@
     "A bed of heather, pressed flat by something the size of a cart.",
     "Great bones, split for the marrow. Long ago.",
     "Claw marks in the rock, higher than a man can reach.",
-    "The prints of bare feet. A child could lie down in one."
+    "The prints of bare feet. A child could lie down in one.",
+    "Drawn in red, long ago: a ship, an elk, men. And one far too tall for a man.",
+    "A cold fire, and a pack. Whoever left them meant to come back."
   ],
 
   "line.blot.wait": [
