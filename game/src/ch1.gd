@@ -677,7 +677,7 @@ static func _skin() -> void:
 static func _lay_old_stone() -> void:
 	if c().get("oldman", 0) != 1 or _old_stone: return
 	var r: Array = c().om_at
-	_old_stone = _stand("runestone", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
+	_old_stone = _stand("runestone_1", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
 
 static func _strong() -> void:
 	Play.converse("", [Text.lines("line.rune.strong-back")[1]], func():
