@@ -28,6 +28,7 @@ const NAPED := PI - 0.45          ## where it lies on his nape,
 const CLEAR := 0.60               ## and how far from his nape its spine goes over his head
 const FIRM := 0.88                ## how much of his going the back takes with it at once, and how much the rest: what is left it lags and swings by
 const LOOSE := 0.66
+const STIFF := 0.94               ## a dead neck gives slowly and does not swing like a clapper: what it keeps of its speed each step
 const BRAND := {"p": Vector3(0.46, 1.16, 0.38), "y": Vector3(0.22, 1, 0.28), "k": 14.0, "e": Vector3(0.8, -0.6, -0.3), "bob": 0.3}
 const LEGS := ["fL", "fR", "hL", "hR"]
 
@@ -47,6 +48,7 @@ var _goal := PackedVector3Array()
 var _was: Transform3D             ## his shoulders a frame ago
 var _speed := Vector3.ZERO
 var _h := STEP
+var _nods := []                   ## the head's joints
 var _legs := {}                   ## each leg: {up, lo, ft: joints, long: Vector2, at: how far down the shank the fist is, in: "R", "L" or "", pin: where that is from his shoulders, w: how firmly}
 var _fists := {}
 var _torch := false
@@ -85,6 +87,7 @@ func _begin(fall: Fall, hero: Hero) -> void:
 	if (F.p[F.J.chest] - F.p[F.J.hips]).dot(_was.basis.x) < 0.0: side = -1.0
 	_from = _frames()
 	_goal.resize(F.p.size())
+	_nods = [F.J.head, F.J.Nose, F.J.Top]
 	for l: String in LEGS:
 		var a: int = F.J[l + "_up"]
 		var b: int = F.J[l + "_lo"]
@@ -214,11 +217,12 @@ func _step(s: float) -> void:
 	var fall := Vector3(0, -11.5 * s * s, 0)
 	var slow := pow(0.90, q)
 	var slows := pow(0.984, q)
+	var stiff := pow(STIFF, q)
 	var pull := 1.0 - pow(1.0 - (0.30 if u < 1.0 else 0.10), q * q)
 	for i in n:
 		var a := p[i]
 		if _core.has(i): p[i] = (a + (a - o[i]) * late * slow).lerp(_goal[i], pull)
-		else: p[i] = a + (a - o[i]) * late * slows + fall
+		else: p[i] = a + (a - o[i]) * late * (stiff if i in _nods else slows) + fall
 		o[i] = a
 	F.right_way_out()
 	var ties := F.ta.size()
@@ -255,10 +259,7 @@ func _step(s: float) -> void:
 			p[l.lo] += d * (1.0 - a)
 			p[l.ft] += d * a
 	var top: int = F.J.Top
-	if not table and u > 0.6:      # the crown of the head hangs out from him, not in towards his thigh
-		var x := _was.basis.x * side
-		var short := 0.16 - (p[top] - p[F.J.head]).dot(x)
-		if short > 0.0: p[top] += x * short * 0.25
+	if not table and u > 0.6: _head_hangs(p)
 	for i in n:
 		if _core.has(i): continue
 		if not table and u > 0.6: _beside_him(p, i)
@@ -274,6 +275,21 @@ func _step(s: float) -> void:
 	if not table and u > 0.6: _off_his_head(p)
 	F.p = p
 	F.o = o
+
+## The nose hangs, and the crown is out from him: a head left to itself comes to rest upside down as often as not, the antlers between his legs.
+func _head_hangs(p: PackedVector3Array) -> void:
+	var out := _was.basis.x * side
+	var head := p[F.J.head]
+	var nose := p[F.J.Nose] - head
+	var high := nose.y + 0.75 * nose.length()
+	# what one of them gets the head gives, or it would be lifted by it
+	var down := Vector3(0, -0.2 * maxf(0.0, high), 0)
+	p[F.J.Nose] += down * 0.56
+	var crown := p[F.J.Top] - head
+	var far := crown.length()
+	var go := (out * maxf(0.0, 0.8 * far - crown.dot(out)) + Vector3(0, maxf(0.0, -crown.y - 0.2 * far), 0)) * 0.2
+	p[F.J.Top] += go * 0.67
+	p[F.J.head] -= down * 0.44 + go * 0.33
 
 ## Neck, head and hooves hang beside him and not in him.
 func _beside_him(p: PackedVector3Array, i: int) -> void:
@@ -427,9 +443,8 @@ func _there(Y: Transform3D) -> void:
 		var b: Vector3 = L.world if L.in != "" else a + Y.basis * Vector3(0, -0.4, 0.3)      # from the shoulder of the beast straight there
 		F.p[L.lo] = a + (b - a).normalized() * float(L.long.x)
 		F.p[L.ft] = F.p[L.lo] + (b - a).normalized() * float(L.long.y)
-	for n: Array in [["head", "neck"], ["Nose", "head"], ["Top", "head"]]:
-		var a: Vector3 = F.p[F.J[n[1]]]
-		F.p[F.J[n[0]]] = a + Y.basis * (Vector3(0.1, -0.2, -0.05) if n[0] != "Top" else Vector3(0.1, 0, -0.2))
+	for n: Array in [["head", "neck", Vector3(0.10, -0.25, -0.03)], ["Nose", "head", Vector3(0.03, -0.24, 0)], ["Top", "head", Vector3(0.20, 0.05, 0)]]:      # hanging, the crown away from him
+		F.p[F.J[n[0]]] = F.p[F.J[n[1]]] + Y.basis * ((n[2] as Vector3) * Vector3(side, 1, 1))
 	F.o = F.p.duplicate()
 	F.slack = 0.0
 	F.bent = 1.0

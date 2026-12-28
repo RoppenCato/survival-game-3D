@@ -142,7 +142,7 @@ A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (
 
 - **Taking it up** (track `heave`, 1.15 s): he steps in to it (1.3 m at most), takes it by the shanks, swings it up before him and over his head onto his nape.
 - **On him:** the back bent over his nape, belly to it, the forelegs' shanks in one fist and the hind legs' in the other; neck, head, hooves and tail hang. The back follows him with 0.88 of his going at once and the rest
-  with 0.66 (`FIRM`, `LOOSE`): that is all its lag and swing. Its head hangs on the side it lay (`side`). No leg goes through his head, and antlers keep off his thigh and the ground. `HOW` has the numbers of each kind.
+  with 0.66 (`FIRM`, `LOOSE`): that is all its lag and swing. The neck is stiff and slow (`STIFF`), the nose hangs and the crown is out from him (`_head_hangs`). Its head hangs on the side it lay (`side`). No leg goes through his head, and antlers keep off his thigh and the ground. `HOW` has the numbers of each kind.
 - **With a torch** (one he had lit, in either hand) it burns in his left, held out from him, and the right has all four shanks; the boar's legs are too short for that, so it has the pair on that side and the other two hang.
   T puts it away and takes it out. When he sets the beast down it goes back to the hand it was in.
 - **What he wears:** the shield hangs low on his back (`shieldLow`), the quiver at his hip.
