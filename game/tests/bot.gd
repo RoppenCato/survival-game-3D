@@ -124,8 +124,21 @@ func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
 		main.view.yaw = h().yaw
 	await step(6)
 
-## Runs to a place, round what is in the way. True if he got there.
+## Runs to a place, round what is in the way and through the door of Arnor's house. True if he got there.
 func go(x: float, z: float, r := 1.2, most := 40.0, stop := Callable()) -> bool:
+	var home := Rect2(-3.6, 19.5, 7.2, 9.0)
+	if home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
+		var way := [Vector2(1.2, 27.2), Vector2(1.2, 30.2)]
+		if home.has_point(Vector2(x, z)): way.reverse()
+		await _run(way[0].x, way[0].y, 0.7, 12.0, stop)
+		look(way[1].x, way[1].y)
+		await step(3)
+		await use("Open")
+		await secs(0.5)
+		await _run(way[1].x, way[1].y, 0.7, 6.0, stop)
+	return await _run(x, z, r, most, stop)
+
+func _run(x: float, z: float, r: float, most: float, stop: Callable) -> bool:
 	var was := 1e9
 	var stuck := 0.0
 	var side := 1.0

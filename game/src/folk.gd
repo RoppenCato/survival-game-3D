@@ -24,3 +24,5 @@ static func put(_n = null, _x = null, _z = null, _yaw = 0.0): pass
 static func release(_place = 0): pass
 
 static func by_name(_n = null): return null
+
+static func is_near(_x: float, _z: float, _r: float) -> bool: return false
