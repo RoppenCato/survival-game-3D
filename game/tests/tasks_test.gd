@@ -138,6 +138,7 @@ func _altar() -> void:
 func _arnor() -> void:
 	_new_deal()
 	Play.S.q = "deer"
+	Play.S.seen.graves = 2
 	Play.spend("roastVenison", Play.count("roastVenison"))
 	for k in ["made:bow", "talk:arnor:deer"]: Play.S.did[k] = 1
 	Play.S.did.erase("gave:roastVenison:arnor")

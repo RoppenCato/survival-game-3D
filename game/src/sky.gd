@@ -4,6 +4,7 @@ extends Node3D
 ## the moon follows him through the night and waxes and wanes over eight days. at(t) gives the looks of the hour; weather.gd dims them, clouds.gd has the clouds.
 ## Sky3.now holds what everybody may read: the light (sun, sunDir, sunCol, night, dusk, rays ...) and the weather (rain, snow, mist, wet, lie, wind, cov, hid).
 
+const SHADE := 120.0             ## metres from the eye that there are shadows
 const RISE := 5.6
 const SET := 21.0
 const BOUNCE := Vector3(0.80, 0.86, 0.46)
@@ -48,7 +49,7 @@ var weather := Weather.new()
 var life := Skylife.new()
 var wild := Wild.new()
 var _leaf: Land.Isle
-var _lit := Vector3.UP
+var _grain := 1.0              ## how large the squares of the shadow picture are just now (_turn_sun)
 
 static func ss(a: float, b: float, x: float) -> float:
 	var t := clampf((x - a) / (b - a), 0.0, 1.0)
@@ -82,7 +83,7 @@ func start(_info: Dictionary) -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 120.0
+	sun.directional_shadow_max_distance = SHADE
 	sun.directional_shadow_split_1 = 0.09
 	sun.directional_shadow_split_2 = 0.24
 	sun.directional_shadow_split_3 = 0.5
@@ -258,6 +259,36 @@ static func tick(dt: float, jump := false) -> void:
 	Ice.tick(dt, jump)
 	if is_instance_valid(Small.spring): Small.spring.visible = now.spring > 0.0
 
+## The shadows glide (Robin, 2026-12-28: "Shadows need to move smoothly, not tick graphically"): the light turns with the sun in every frame. It used to turn a fifth of a degree at a time, every second and a half, for the
+## engine lays the squares of its shadow picture out from the middle of the world: when the light turns, all of them slide past what stands here, the further from that middle the faster, and every edge crawls.
+## So with each turn the light is also rolled about its own way a hair, and the squares made a hair larger or smaller, just so much that the square he stands in stays the same one.
+func _turn_sun(jump: bool) -> void:
+	var z: Vector3 = now.d
+	var b := sun.basis
+	if jump or b.z.dot(z) < 0.9995:      # another light altogether, or slept
+		sun.basis = Basis.looking_at(-z, Vector3.UP if absf(z.y) < 0.99 else Vector3.RIGHT)
+		_grain = 1.0
+	else:
+		var x := (b.x - z * b.x.dot(z)).normalized()
+		var y := z.cross(x)
+		if Main.it.hero:
+			var him: Vector3 = Main.it.cam.global_position if Main.it.free_eye else Main.it.hero.p
+			var was := Vector2(b.x.dot(him), b.y.dot(him))      # where he is on the shadow picture, before the turn and after
+			var is_ := Vector2(x.dot(him), y.dot(him))
+			if was.length() > 12.0 and is_.length() > 12.0:
+				var most := 4.0 * b.z.angle_to(z)      # the light nearly along the way to him from the middle of the world: then the shadows are long and sweep, and nobody sees them crawl
+				var a := clampf(was.angle_to(is_), -most, most)
+				var x2 := x * cos(a) + y * sin(a)
+				y = y * cos(a) - x * sin(a)
+				x = x2
+				_grain *= clampf(is_.length() / was.length(), 1.0 - most, 1.0 + most)
+		sun.basis = Basis(x, y, z)
+	if absf(_grain - 1.0) > (0.02 if _moves() else 0.10): _grain = 1.0      # once in a while they go back to their size, while he walks or looks round if it can be
+	sun.directional_shadow_max_distance = SHADE * _grain
+
+static func _moves() -> bool:
+	return Main.it.hero != null and Main.it.hero.speed > 1.0 or absf(Main.it.view.rate) > 0.4
+
 func _shine(dt: float, jump: bool) -> void:
 	for k in GLOBALS: _put(GLOBALS[k], now[k])
 	Sea.time = time
@@ -273,8 +304,7 @@ func _shine(dt: float, jump: bool) -> void:
 		_put("uLeafB", _leaf.nb)
 	_put("uWind", now.blow)
 	_put("uCs", now.drift)
-	if jump or _lit.dot(now.d) < 0.999994: _lit = now.d   # the shadows move in small steps, or their edges would crawl
-	sun.basis = Basis.looking_at(-_lit, Vector3.UP if absf(_lit.y) < 0.99 else Vector3.RIGHT)
+	_turn_sun(jump)
 	for p in [["uMoonP", "moonP"], ["uMoonF", "moonF"], ["uStar", "star"], ["uGlint", "glint"]]: sky_mat.set_shader_parameter(p[0], now[p[1]])
 	life.tick(dt, jump)
 	if not jump: wild.tick(dt)

@@ -76,6 +76,9 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   they found last: **not from a worker thread**, there `high_on(isle, ...)`.
 - **Great walls** (a steep side seen from some 20 m and more): buttresses, ledges with their shadow and cracks running down are drawn by `crag` in `ground.gdshader`; near the eye the painted sheet of stone takes over.
 - **The mountain's cloud** (`cap.gd`): 64 soft sheets going slowly round it at 84 to 110 m, on about half the mornings until the sun is up, and as long as rain, snow or mist lasts. `cap=1` on any run shows it.
+- **Game** (`Ch1._stock`; Robin, 2026-12-28: "more boar and deer on the bigger island, so you can collect more leather"): the big island has 32 boar and 40 deer (it had 9 and 12), Saltvik's and the elm island 5 and 7 each, Ulfar's 7 deer; some two or three
+  together, their homes 34 m apart, boars as near a village as 62 m. The nearest of either is some 55 m away wherever he stands. One cut up is followed by another at the same home after 150 s. `bot=game_count` counts them.
+- **A butcher's table in every village** (Robin, the same day): four came with the villages, Torstensdal's is set there by `tools/world/tidy.py` (`boards`).
 - **Five skerries** stand in `Land.isles` after the eleven islands (11 to 15): made by `Skerry.raise()` as the land is read, not in `game/data/` (`docs/state/sky-and-sea.md`, "The deep"). They have no `home.lands`, so they are no landing.
 - **The steading mended (Robin, 2026-11-10).** Once `Play.S.seen.landed` is set, he is over 180 m away and not looking (or over 620 m), and he has built nothing in the
   hall's place, `Houses.mend_all(true)`: walls, thatch, fence, a hall with a hearth, beds and hangings; the scorch marks go. Kept as `Play.S.seen.steading`.

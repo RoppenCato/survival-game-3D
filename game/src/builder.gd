@@ -75,6 +75,7 @@ static func is_brush(q: String) -> bool:
 	return Paint.BRUSH is Dictionary and Paint.BRUSH.has(q)
 
 static func label(q: String) -> String:
+	if q == "floorP" and q == k and Snap.level != null and ghost != null: return "%s, %.1f m up" % [Build.KIND[q].n, ghost.y - Snap.heights(ghost).x + 0.05]
 	return Paint.BRUSH[q].n if is_brush(q) else Build.KIND[q].n
 
 static func price(q: String) -> Dictionary:
@@ -110,6 +111,7 @@ static func choose(q: String) -> void:
 	if q != k:
 		turned = null
 		Snap.lift = 0.0
+		Snap.level = null
 		ghost = null
 	k = q
 	_down = false
@@ -180,9 +182,9 @@ static func _mouse(e: InputEventMouseButton) -> bool:
 		MOUSE_BUTTON_RIGHT:
 			if e.pressed: open_board()
 		MOUSE_BUTTON_WHEEL_UP:
-			if e.pressed: _wheel(-1.0, e.alt_pressed)
+			if e.pressed: _wheel(-1.0, e.alt_pressed or e.ctrl_pressed)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			if e.pressed: _wheel(1.0, e.alt_pressed)
+			if e.pressed: _wheel(1.0, e.alt_pressed or e.ctrl_pressed)
 		_: return false
 	return true
 
@@ -212,6 +214,7 @@ static func _key(c: int) -> bool:
 		KEY_R:
 			turned = null
 			Snap.lift = 0.0
+			Snap.level = null
 			ghost = null
 		KEY_J: lay()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
@@ -220,9 +223,19 @@ static func _key(c: int) -> bool:
 		_: return false
 	return true
 
+const NOTCH := 0.2         ## a floor on posts goes up or down so much for each notch of the wheel: fourteen make a storey
+
 static func _wheel(s: float, alt := false) -> void:
 	if is_brush(k):
 		Paint.wider(-s)
+		return
+	if alt and k == "floorP":      # Robin, 2026-12-28: "raised and lowered with holding in ctrl and scrolling, so that you can decide the height, within reason"
+		if ghost == null: return
+		var h := Snap.heights(ghost)
+		Snap.level = clampf(clampf(Snap.level if Snap.level != null else ghost.y, h.x, h.y) - s * NOTCH, h.x, h.y)
+		UI.dirty()
+		Snd.say("swish", 0.12, 1.5 - s * 0.2)
+		_wait = 1
 		return
 	if alt:
 		if Build.KIND[k].fam == "F" and (ghost == null or not ghost.held): Snap.lift = clampf(Snap.lift - s * 0.25, 0.0, 4.0)
@@ -276,7 +289,8 @@ static func _judge() -> void:
 	var g := as_dict(ghost)
 	if Play.only(g): why = "That is for Arnor's house"
 	else:
-		var no: Variant = Ch1.refuse(g)
+		var no: Variant = Ch1.theirs(g.x, g.z)
+		if no == "": no = Ch1.refuse(g)
 		why = no if no else ""
 	if why == "" and ghost.h <= 0.0:
 		if ghost.taken: why = "Something stands there already"
@@ -478,9 +492,10 @@ static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 static func _paint(_him: Vector3) -> void:
 	Build.show_ghost(null)
 	var s := sight
-	var can: bool = not s.air and s.p == null and Land.height(s.x, s.z) > 0.12
+	var whose := Ch1.theirs(s.x, s.z)
+	var can: bool = not s.air and s.p == null and Land.height(s.x, s.z) > 0.12 and whose == ""
 	state = "good" if can else "bad"
-	why = "" if can else "Too far off" if s.air else "Only the bare ground"
+	why = "" if can else whose if whose and not s.air else "Too far off" if s.air else "Only the bare ground"
 	Paint.show_brush(s, k, can)
 	if not _down or not can:
 		_pen = null
