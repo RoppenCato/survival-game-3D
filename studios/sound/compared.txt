@@ -1,0 +1,170 @@
+Made by studios/sound/tools/compare.py. late: ms to the strike; att: ms from first sound to nearly full; to-20: ms to a tenth of it; mid: centre in Hz;
+low, 1-4k, air: per cent under 125 Hz, in 1 to 4 kHz, over 8 kHz; differ: dB between takes. Points: how many of the wanted things it has (WANT in the script).
+
+chop          blow  old 4/7  late   50 att   4.5 to-20    88 mid   944 low  14 1-4k  12 air  1 differ  4.1 takes 3  | misses late mid takes
+                    new 7/7  late    0 att   1.5 to-20    64 mid   870 low   9 1-4k  15 air  0 differ  3.1 takes 7  | misses -
+creaktree     long  new 4/4  late  276 att 274.5 to-20   866 mid  1543 low   0 1-4k  86 air  0 differ  2.8 takes 4  | misses -   (nothing old to replace)
+fall          long  old 2/4  late  758 att 1696.5 to-20  1155 mid  2511 low   1 1-4k  41 air  4 differ  0.0 takes 1  | misses differ takes
+                    new 3/4  late  402 att 460.5 to-20  2882 mid  2394 low   1 1-4k  46 air  4 differ  1.7 takes 4  | misses differ
+crash         heavy new 5/6  late    6 att  11.2 to-20   987 mid   732 low  54 1-4k   9 air  1 differ  1.8 takes 4  | misses differ   (nothing old to replace)
+thud          blow  old 6/7  late    2 att   3.5 to-20   186 mid   713 low   4 1-4k  22 air  0 differ  3.7 takes 3  | misses takes
+                    new 6/7  late    1 att   1.5 to-20   122 mid   606 low   5 1-4k  10 air  0 differ  8.0 takes 5  | misses mid
+break         blow  old 5/7  late    2 att   6.5 to-20   280 mid  1370 low   7 1-4k  27 air  0 differ  4.2 takes 3  | misses attack_ms takes
+                    new 6/7  late    1 att   1.5 to-20   160 mid  3090 low   0 1-4k  47 air  4 differ  2.8 takes 4  | misses differ
+rock          blow  old 3/7  late    0 att   0.5 to-20   360 mid   166 low  90 1-4k   2 air  0 differ  4.7 takes 3  | misses to20_ms low mid takes
+                    new 7/7  late    0 att   0.0 to-20    58 mid  1320 low  16 1-4k  52 air  0 differ  5.1 takes 5  | misses -
+cut           soft  old 4/6  late    2 att   4.5 to-20   202 mid  2389 low  25 1-4k  19 air  8 differ  2.6 takes 3  | misses differ takes
+                    new 6/6  late    1 att   1.8 to-20   118 mid  1484 low   0 1-4k  31 air  1 differ  4.1 takes 4  | misses -
+bush          soft  new 6/6  late  168 att 113.0 to-20   165 mid  2608 low   0 1-4k  55 air  4 differ  4.0 takes 6  | misses -   (nothing old to replace)
+pickbush      soft  new 6/6  late   58 att  41.5 to-20    80 mid  3092 low   0 1-4k  51 air  5 differ  3.2 takes 5  | misses -   (nothing old to replace)
+take          soft  old 5/6  late    1 att   1.5 to-20    50 mid   752 low   4 1-4k  10 air  0 differ 11.7 takes 3  | misses takes
+                    new 6/6  late    2 att   8.5 to-20    98 mid   828 low   0 1-4k  22 air  0 differ  3.1 takes 5  | misses -
+swish         air   old 4/7  late   48 att  50.5 to-20   118 mid   393 low   2 1-4k   0 air  0 differ  1.2 takes 3  | misses mid differ takes
+                    new 6/7  late   54 att  31.5 to-20    88 mid   464 low   0 1-4k   0 air  0 differ  2.4 takes 6  | misses mid
+heavy         air   old 3/7  late  106 att  83.0 to-20    94 mid   251 low   1 1-4k   0 air  0 differ  1.1 takes 3  | misses mid centre differ takes
+                    new 4/7  late   96 att  63.2 to-20   129 mid   267 low   0 1-4k   0 air  0 differ  1.9 takes 4  | misses mid centre differ
+spear         air   old 4/7  late   40 att  52.5 to-20    85 mid   487 low   1 1-4k   1 air  0 differ  1.2 takes 3  | misses mid differ takes
+                    new 6/7  late   38 att  23.0 to-20    68 mid   638 low   0 1-4k   1 air  0 differ  2.1 takes 4  | misses mid
+hit           hit   old 7/8  late    2 att   2.0 to-20    83 mid  1936 low   2 1-4k  39 air  2 differ  2.4 takes 4  | misses differ
+                    new 7/8  late    0 att   0.5 to-20    70 mid  1641 low   7 1-4k  42 air  1 differ  2.8 takes 6  | misses differ
+big           hit   old 8/8  late    2 att   2.8 to-20   103 mid  1305 low  17 1-4k  31 air  0 differ  3.1 takes 4  | misses -
+                    new 7/8  late    0 att   0.5 to-20    82 mid  1342 low  17 1-4k  32 air  1 differ  2.8 takes 5  | misses differ   WORSE, NOT USED
+club          hit   old 2/8  late    8 att   9.5 to-20   109 mid   447 low  49 1-4k   5 air  0 differ  5.7 takes 3  | misses late attack_ms low mid centre takes
+                    new 6/8  late    0 att   1.0 to-20    76 mid  1254 low   9 1-4k  22 air  1 differ  3.0 takes 4  | misses mid differ
+hitshield     blow  new 7/7  late    0 att   0.5 to-20    72 mid  1494 low   0 1-4k  30 air  0 differ  5.4 takes 5  | misses -   (nothing old to replace)
+block         blow  old 6/7  late    8 att   3.0 to-20    88 mid   803 low   7 1-4k  18 air  0 differ 11.8 takes 3  | misses takes
+                    new 7/7  late    0 att   0.5 to-20    88 mid   838 low   2 1-4k  17 air  0 differ  6.2 takes 5  | misses -
+hithelm       blow  new 7/7  late    0 att   0.0 to-20    64 mid  1239 low   4 1-4k  50 air  0 differ  3.2 takes 5  | misses -   (nothing old to replace)
+parry         ring  old 6/8  late    2 att   3.0 to-20   224 mid  3375 low   0 1-4k  33 air  5 differ  0.6 takes 3  | misses differ takes
+                    new 7/8  late    0 att   0.0 to-20    58 mid  3264 low   2 1-4k  44 air  4 differ  4.4 takes 4  | misses to20_ms
+gbreak        blow  old 5/7  late    8 att  19.5 to-20   253 mid  2806 low   7 1-4k  49 air  3 differ  3.2 takes 3  | misses attack_ms takes
+                    new 6/7  late    0 att   1.5 to-20   169 mid  1903 low   0 1-4k  42 air  2 differ  3.7 takes 3  | misses takes
+hurt          hit   old 2/8  late    6 att   7.0 to-20   118 mid    78 low  94 1-4k   0 air  0 differ  1.0 takes 3  | misses attack_ms low mid centre differ takes
+                    new 5/8  late    0 att   0.5 to-20    79 mid  1011 low  27 1-4k  20 air  1 differ  2.8 takes 5  | misses low mid differ
+hurt@b        hit   old 2/8  late    6 att   7.0 to-20   118 mid    78 low  94 1-4k   0 air  0 differ  1.0 takes 3  | misses attack_ms low mid centre differ takes
+                    new 6/8  late    0 att   0.5 to-20   322 mid   949 low   8 1-4k  18 air  0 differ  5.6 takes 5  | misses to20_ms mid
+man           voice old 2/6  late    7 att  13.0 to-20   102 mid    80 low  96 1-4k   0 air  0 differ  0.8 takes 3  | misses low mid differ takes
+                    new 6/6  late   86 att 103.8 to-20   124 mid   847 low   0 1-4k  23 air  0 differ  5.8 takes 6  | misses -
+cry           voice old 4/6  late   66 att 103.0 to-20   538 mid  1087 low   0 1-4k  43 air  0 differ  2.4 takes 3  | misses differ takes
+                    new 6/6  late   64 att 117.0 to-20   354 mid   965 low   0 1-4k  37 air  0 differ  6.4 takes 6  | misses -
+die           heavy old 3/6  late    8 att   9.5 to-20   211 mid    63 low  98 1-4k   0 air  0 differ  1.1 takes 3  | misses low mid differ
+                    new 5/6  late   55 att  57.0 to-20   380 mid   501 low  25 1-4k   7 air  0 differ  3.0 takes 4  | misses mid
+dash          air   old 6/7  late   40 att 120.0 to-20    97 mid  1679 low   0 1-4k  57 air  0 differ  4.2 takes 3  | misses takes
+                    new 7/7  late   59 att  75.5 to-20   183 mid   563 low   1 1-4k   6 air  0 differ  2.9 takes 4  | misses -
+bowdraw       long  new 4/4  late  276 att 263.0 to-20   122 mid  1662 low   0 1-4k  30 air  1 differ  4.4 takes 5  | misses -   (nothing old to replace)
+shoot         blow  old 4/7  late   12 att  12.0 to-20    17 mid  2485 low   1 1-4k  56 air  6 differ  4.9 takes 4  | misses late attack_ms to20_ms
+                    new 7/7  late    0 att   0.8 to-20    42 mid  2398 low   0 1-4k  58 air  2 differ  3.4 takes 6  | misses -
+arrow         blow  new 7/7  late    0 att   1.0 to-20    56 mid  1047 low   0 1-4k  26 air  0 differ  4.2 takes 5  | misses -   (nothing old to replace)
+draw          soft  old 4/6  late    0 att   0.0 to-20    33 mid   289 low  12 1-4k   0 air  0 differ  2.9 takes 4  | misses mid differ
+                    new 6/6  late   70 att  78.5 to-20    27 mid  4463 low   0 1-4k  44 air  8 differ  3.5 takes 5  | misses -
+step_grass    step  old 2/7  late   11 att   6.8 to-20    20 mid   102 low  88 1-4k   1 air  0 differ  1.9 takes 4  | misses to20_ms low mid differ takes
+                    new 7/7  late    0 att   0.0 to-20    76 mid  2242 low   2 1-4k  29 air  4 differ  3.7 takes 8  | misses -
+step_sand     step  old 5/7  late   16 att  11.0 to-20    41 mid  4364 low   0 1-4k  54 air 12 differ  2.5 takes 4  | misses air takes
+                    new 7/7  late   25 att  72.0 to-20   104 mid  2596 low   0 1-4k  81 air  0 differ  2.6 takes 8  | misses -
+step_wetsand  step  old 3/7  late  204 att 189.5 to-20   118 mid  4719 low   0 1-4k  47 air 12 differ  2.2 takes 4  | misses late air differ takes
+                    new 6/7  late    0 att   0.0 to-20   108 mid  2387 low   0 1-4k  68 air  1 differ  1.9 takes 8  | misses differ
+step_mud      step  old 3/7  late  204 att 189.5 to-20   118 mid  4719 low   0 1-4k  47 air 12 differ  2.2 takes 4  | misses late air differ takes
+                    new 6/7  late    0 att   0.0 to-20   164 mid  2240 low   2 1-4k  52 air  1 differ  2.4 takes 6  | misses differ
+step_snow     step  old 3/7  late  258 att 256.0 to-20    11 mid   443 low   1 1-4k   1 air  0 differ  2.5 takes 4  | misses late to20_ms mid takes
+                    new 4/7  late  144 att 193.2 to-20    12 mid  1252 low   0 1-4k  19 air  0 differ  1.9 takes 8  | misses late to20_ms differ
+step_rock     step  old 3/7  late   10 att   7.8 to-20    22 mid   433 low  16 1-4k   6 air  0 differ  1.8 takes 4  | misses to20_ms mid differ takes
+                    new 7/7  late    0 att   0.0 to-20    74 mid  1792 low   4 1-4k  27 air  0 differ  2.9 takes 8  | misses -
+step_gravel   step  old 4/7  late    7 att   5.2 to-20    63 mid  4986 low   0 1-4k  42 air 12 differ  1.7 takes 4  | misses air differ takes
+                    new 6/7  late    0 att  42.8 to-20    85 mid  3281 low   0 1-4k  67 air  1 differ  1.5 takes 8  | misses differ
+step_wood     step  old 3/7  late   12 att   8.0 to-20    28 mid   163 low  26 1-4k   0 air  0 differ  2.4 takes 4  | misses low mid differ takes
+                    new 6/7  late    0 att   0.5 to-20    68 mid   456 low   2 1-4k   5 air  0 differ  5.0 takes 8  | misses mid
+step_water    step  old 5/7  late   30 att  18.0 to-20    68 mid  2453 low   0 1-4k  50 air  4 differ  2.5 takes 4  | misses differ takes
+                    new 7/7  late   40 att  65.8 to-20   234 mid  2540 low   0 1-4k  59 air  3 differ  5.1 takes 8  | misses -
+swim          soft  new 6/6  late  154 att 248.5 to-20   462 mid  1289 low   0 1-4k  52 air  0 differ  3.8 takes 5  | misses -   (nothing old to replace)
+splash        soft  old 5/6  late   77 att  77.0 to-20   390 mid  2378 low   2 1-4k  53 air  4 differ  4.4 takes 3  | misses takes
+                    new 6/6  late    4 att 119.5 to-20   434 mid  1595 low   8 1-4k  30 air  4 differ  5.0 takes 5  | misses -
+puddle        soft  old 6/6  late   56 att  84.2 to-20   211 mid  1727 low   0 1-4k  44 air  4 differ  6.4 takes 4  | misses -
+                    new 6/6  late   81 att 110.8 to-20   176 mid  2096 low   0 1-4k  41 air  6 differ  6.1 takes 6  | misses -
+jump          soft  old 4/6  late    2 att   3.0 to-20    65 mid   699 low   7 1-4k  15 air  0 differ  2.0 takes 3  | misses differ takes
+                    new 5/6  late    0 att   0.0 to-20   166 mid   882 low   2 1-4k  17 air  0 differ  2.4 takes 4  | misses differ
+land          heavy old 5/6  late   30 att  43.5 to-20   724 mid   660 low  17 1-4k  20 air  0 differ  1.5 takes 3  | misses differ
+                    new 5/6  late    0 att   0.0 to-20   201 mid   561 low  15 1-4k   9 air  0 differ  2.7 takes 4  | misses differ
+lay           blow  old 3/7  late   28 att  26.5 to-20   231 mid   294 low  25 1-4k   3 air  0 differ  6.2 takes 3  | misses late attack_ms mid takes
+                    new 7/7  late    0 att   1.5 to-20    80 mid   701 low   5 1-4k  17 air  0 differ  5.0 takes 5  | misses -
+unlay         soft  new 5/6  late  140 att  86.5 to-20   104 mid  2176 low   0 1-4k  56 air  0 differ  7.6 takes 3  | misses takes   (nothing old to replace)
+tumble        heavy new 6/6  late    0 att   1.8 to-20   391 mid  1289 low   0 1-4k  28 air  0 differ  5.2 takes 4  | misses -   (nothing old to replace)
+stone         blow  old 5/7  late    0 att   0.5 to-20   432 mid  1298 low   0 1-4k  78 air  0 differ  4.4 takes 3  | misses to20_ms takes
+                    new 7/7  late    0 att   0.0 to-20    48 mid   885 low  19 1-4k  44 air  0 differ  3.9 takes 5  | misses -
+creak         long  old 4/4  late  149 att 199.2 to-20   197 mid  1521 low   4 1-4k  67 air  0 differ  6.4 takes 4  | misses -
+                    new 4/4  late  107 att 563.5 to-20   104 mid   851 low   0 1-4k  27 air  0 differ  7.8 takes 4  | misses -
+page          soft  old 4/6  late    0 att   0.5 to-20   305 mid  5226 low   0 1-4k  36 air 16 differ  1.0 takes 4  | misses air differ
+                    new 6/6  late   89 att  89.5 to-20   144 mid  4327 low   0 1-4k  45 air  3 differ  3.8 takes 4  | misses -
+open          soft  old 5/6  late   39 att  40.2 to-20    19 mid   945 low   1 1-4k  18 air  1 differ  1.0 takes 4  | misses differ
+                    new 5/6  late   94 att 101.2 to-20    30 mid   946 low   1 1-4k  17 air  2 differ  3.0 takes 4  | misses differ
+close         soft  old 5/6  late   47 att  46.0 to-20    42 mid   972 low   1 1-4k  27 air  0 differ  0.9 takes 4  | misses differ
+                    new 5/6  late    3 att   3.8 to-20   141 mid   846 low   0 1-4k  17 air  0 differ  2.6 takes 4  | misses differ
+tap           soft  new 5/6  late    0 att   1.0 to-20    15 mid   896 low   0 1-4k  31 air  0 differ  2.8 takes 4  | misses differ   (nothing old to replace)
+next          soft  old 5/6  late   53 att  53.5 to-20    15 mid   914 low   1 1-4k  18 air  1 differ  0.9 takes 4  | misses differ
+                    new 6/6  late    0 att   0.2 to-20    15 mid   771 low   0 1-4k  17 air  0 differ  4.1 takes 4  | misses -
+howl          call  new 5/5  late 1154 att 1023.2 to-20  2224 mid   621 low   0 1-4k   3 air  0 differ  5.4 takes 4  | misses -   (nothing old to replace)
+gull          call  old 4/5  late   11 att   7.2 to-20  1067 mid  2998 low   0 1-4k  80 air  8 differ  0.3 takes 4  | misses differ
+                    new 5/5  late  211 att 267.2 to-20   758 mid  1330 low   0 1-4k  97 air  0 differ  3.4 takes 4  | misses -
+geese         call  new 5/5  late  669 att 1932.0 to-20  3687 mid  1224 low   0 1-4k  79 air  0 differ  4.1 takes 4  | misses -   (nothing old to replace)
+crow          call  old 3/5  late   10 att   8.0 to-20   458 mid  1478 low   0 1-4k  20 air  3 differ  0.7 takes 3  | misses differ takes
+                    new 5/5  late  240 att 360.2 to-20   312 mid  1525 low   0 1-4k  94 air  0 differ  3.1 takes 4  | misses -
+raven         call  old 2/5  late   12 att   7.0 to-20    98 mid  1012 low   0 1-4k  13 air  2 differ  0.9 takes 3  | misses sec differ takes
+                    new 5/5  late  288 att 516.8 to-20   355 mid  2400 low   0 1-4k  60 air  0 differ  2.7 takes 4  | misses -
+blackbird     call  old 5/5  late   11 att   7.0 to-20   881 mid  2497 low   0 1-4k  96 air  0 differ  3.9 takes 5  | misses -
+                    new 5/5  late  429 att 623.0 to-20   956 mid  2538 low   0 1-4k  98 air  0 differ  3.2 takes 6  | misses -
+warbler       call  old 4/5  late   10 att   7.5 to-20    79 mid  4203 low   0 1-4k  43 air  0 differ  1.5 takes 5  | misses differ
+                    new 5/5  late  478 att 460.5 to-20  1422 mid  3276 low   0 1-4k  83 air  0 differ  4.4 takes 6  | misses -
+wolf          voice old 5/6  late   22 att  34.8 to-20   110 mid  1276 low   0 1-4k  67 air  0 differ  2.5 takes 4  | misses differ
+                    new 6/6  late   20 att  44.0 to-20   172 mid  1557 low   0 1-4k  67 air  0 differ  8.5 takes 5  | misses -
+boar          voice old 5/6  late   21 att  30.0 to-20    89 mid   609 low   1 1-4k   5 air  0 differ  5.7 takes 4  | misses mid
+                    new 6/6  late   43 att  84.0 to-20    94 mid   406 low   2 1-4k  28 air  0 differ 12.7 takes 5  | misses -
+bear          voice old 5/6  late   38 att  51.0 to-20   274 mid   403 low  12 1-4k  12 air  0 differ  8.0 takes 3  | misses takes
+                    new 6/6  late  170 att 266.5 to-20   360 mid   540 low  14 1-4k  14 air  0 differ  7.8 takes 5  | misses -
+deer          voice old 6/6  late   10 att  10.5 to-20   106 mid   971 low   0 1-4k  39 air  0 differ  7.8 takes 4  | misses -
+                    new 6/6  late    8 att  69.0 to-20   212 mid   797 low   0 1-4k  46 air  0 differ  6.9 takes 5  | misses -
+oar           soft  old 6/6  late  326 att 293.0 to-20   504 mid  1362 low   0 1-4k  55 air  0 differ  3.1 takes 4  | misses -
+                    new 6/6  late  320 att 293.5 to-20   650 mid  1339 low   0 1-4k  46 air  1 differ  4.6 takes 6  | misses -
+oars          soft  new 5/6  late  189 att 246.8 to-20   743 mid  1272 low   0 1-4k  39 air  1 differ  1.3 takes 4  | misses differ   (nothing old to replace)
+sfill         soft  old 6/6  late  346 att 403.5 to-20   140 mid   575 low   3 1-4k  11 air  0 differ  3.3 takes 4  | misses -
+                    new 4/6  late  280 att 309.2 to-20   362 mid   419 low  10 1-4k   5 air  0 differ  1.9 takes 4  | misses mid differ   WORSE, NOT USED
+sflap         soft  old 5/6  late  136 att 149.8 to-20    98 mid   387 low  15 1-4k   3 air  0 differ  3.5 takes 4  | misses mid
+                    new 4/6  late  136 att 132.5 to-20   358 mid   565 low  10 1-4k   7 air  0 differ  2.9 takes 6  | misses mid differ   WORSE, NOT USED
+shove         soft  old 4/6  late    8 att   9.0 to-20   656 mid  1160 low   1 1-4k  37 air  0 differ  0.7 takes 3  | misses differ takes
+                    new 4/6  late  157 att 145.5 to-20  1116 mid  2261 low   0 1-4k  72 air  1 differ  2.6 takes 3  | misses differ takes
+wave          long  old 2/4  late  390 att 603.0 to-20  2468 mid  2226 low  23 1-4k  10 air  8 differ  0.8 takes 3  | misses differ takes
+                    new 3/4  late  496 att 924.2 to-20  1436 mid  1236 low   3 1-4k  35 air  0 differ  1.4 takes 6  | misses differ
+fcast         soft  old 5/6  late   33 att  44.0 to-20   519 mid   991 low   0 1-4k  43 air  0 differ  3.3 takes 3  | misses takes
+                    new 4/6  late   32 att  18.8 to-20   215 mid   804 low   0 1-4k   4 air  0 differ  2.0 takes 4  | misses mid differ   WORSE, NOT USED
+plop          soft  old 5/6  late  100 att  92.0 to-20   184 mid   855 low   0 1-4k  11 air  0 differ  4.4 takes 3  | misses takes
+                    new 6/6  late    0 att   0.0 to-20    73 mid  1599 low   0 1-4k  48 air  1 differ  6.4 takes 4  | misses -
+fland         soft  old 5/6  late   14 att  28.5 to-20   288 mid  3761 low   3 1-4k  31 air 10 differ  6.4 takes 3  | misses takes
+                    new 5/6  late    1 att   1.0 to-20   301 mid  1058 low   3 1-4k  25 air  0 differ  3.6 takes 3  | misses takes
+wind          bed   old 4/5  late    0 att   2.0 to-20    78 mid   407 low  10 1-4k   5 air  0 differ  0.0 takes 1  seam 0.15 lump 0.3 tone 2 8s  | misses sec
+                    new 5/5  late  846 att 2110.0 to-20 24947 mid   380 low  10 1-4k   6 air  0 differ  0.0 takes 1  seam 0.45 lump 0.9 tone 2 27s  | misses -
+leaves        bed   old 4/5  late    0 att   3.5 to-20  1526 mid  6735 low   0 1-4k  16 air 31 differ  0.0 takes 1  seam 0.03 lump 0.1 tone 2 6s  | misses sec
+                    new 5/5  late  171 att 171.5 to-20  4450 mid  4370 low   0 1-4k  48 air 10 differ  0.0 takes 1  seam 0.07 lump 0.8 tone 6 15s  | misses -
+brook         bed   old 4/5  late    0 att   9.0 to-20  4570 mid  2906 low   0 1-4k  72 air  5 differ  0.0 takes 1  seam 0.10 lump 0.1 tone 3 6s  | misses sec
+                    new 5/5  late  242 att 1087.0 to-20  6623 mid  1911 low   0 1-4k  57 air  1 differ  0.0 takes 1  seam 0.01 lump 1.8 tone 4 14s  | misses -
+wash          bed   old 4/5  late   12 att 163.5 to-20  1620 mid   286 low  27 1-4k   2 air  0 differ  0.0 takes 1  seam 0.12 lump 0.2 tone 3 8s  | misses sec
+                    new 5/5  late  546 att 6153.0 to-20   584 mid   681 low   9 1-4k  21 air  0 differ  0.0 takes 1  seam 0.04 lump 1.2 tone 2 18s  | misses -
+hull          bed   old 4/5  late    0 att  38.0 to-20  3684 mid   872 low   1 1-4k  26 air  0 differ  0.0 takes 1  seam 0.55 lump 0.1 tone 3 6s  | misses sec
+                    new 5/5  late   18 att 1356.5 to-20  1586 mid  1486 low   2 1-4k  46 air  0 differ  0.0 takes 1  seam 0.37 lump 1.6 tone 4 14s  | misses -
+fire          bed   old 2/5  late   24 att 194.0 to-20  4002 mid   166 low  39 1-4k   0 air  0 differ  0.0 takes 1  seam 0.05 lump 0.3 tone 28 6s  | misses sec low whistle
+                    new 5/5  late  126 att 1811.5 to-20  3470 mid   724 low  32 1-4k  24 air  0 differ  0.0 takes 1  seam 0.05 lump 0.9 tone 2 12s  | misses -
+crackle       soft  old 6/6  late    2 att   2.2 to-20     5 mid  4735 low   0 1-4k  25 air  5 differ  4.0 takes 8  | misses -
+                    new 5/6  late    0 att   0.0 to-20    11 mid  5898 low   0 1-4k  18 air 16 differ  5.5 takes 10  | misses air   WORSE, NOT USED
+pop           soft  old 6/6  late    6 att   4.5 to-20     9 mid  1650 low   0 1-4k  83 air  0 differ  4.2 takes 4  | misses -
+                    new 6/6  late    0 att   0.5 to-20     9 mid  1780 low   0 1-4k  44 air  1 differ  5.1 takes 5  | misses -
+drop          soft  old 5/6  late   10 att   8.0 to-20   220 mid  1758 low   0 1-4k 100 air  0 differ  4.5 takes 4  | misses mid
+                    new 6/6  late    0 att   0.8 to-20   531 mid  1431 low   0 1-4k  66 air  0 differ  8.3 takes 6  | misses -
+rainL         bed   old 4/5  late  224 att 226.0 to-20   543 mid  2097 low   1 1-4k  40 air  5 differ  0.0 takes 1  seam 0.10 lump 0.7 tone 5 8s  | misses sec
+                    new 5/5  late   90 att 2796.0 to-20  8770 mid  5687 low   0 1-4k  23 air 21 differ  0.0 takes 1  seam 0.05 lump 1.0 tone 5 20s  | misses -
+rainM         bed   old 4/5  late 3610 att 3610.0 to-20  4336 mid  6718 low   0 1-4k  17 air 35 differ  0.0 takes 1  seam 0.09 lump 1.2 tone 3 8s  | misses sec
+                    new 5/5  late  525 att 7564.0 to-20  8938 mid  1837 low   0 1-4k  42 air  2 differ  0.0 takes 1  seam 0.19 lump 0.6 tone 6 20s  | misses -
+rainH         bed   old 4/5  late   82 att 1048.0 to-20  4363 mid  3125 low   0 1-4k  31 air 12 differ  0.0 takes 1  seam 0.39 lump 0.5 tone 6 8s  | misses sec
+                    new 5/5  late  681 att 3013.5 to-20 15309 mid  3022 low   3 1-4k  40 air 10 differ  0.0 takes 1  seam 0.17 lump 0.3 tone 4 20s  | misses -
+rainW         bed   old 4/5  late 1360 att 1462.0 to-20  6510 mid  6479 low   0 1-4k  20 air 36 differ  0.0 takes 1  seam 0.12 lump 1.0 tone 3 8s  | misses sec
+                    new 5/5  late 1150 att 8344.0 to-20 12198 mid  5521 low   0 1-4k  26 air 24 differ  0.0 takes 1  seam 0.08 lump 0.8 tone 2 20s  | misses -
+thunder       long  old 3/4  late  533 att 815.5 to-20  6236 mid   243 low  24 1-4k   0 air  0 differ  3.2 takes 4  | misses mid
+                    new 3/4  late  828 att 1013.5 to-20  5046 mid   228 low  31 1-4k   0 air  0 differ  3.2 takes 7  | misses mid
+
+Worse than the old, so not used: big, sfill, sflap, fcast, crackle

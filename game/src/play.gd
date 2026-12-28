@@ -181,7 +181,7 @@ static func _first(kinds: Array, but: Variant = null) -> Variant:
 
 ## What is seen on him: in his hands, on his back, at his belt, and his clothes.
 static func wear() -> void:
-	if Main.it == null or Main.it.hero == null or Main.TRIAL: return
+	if Main.it == null or Main.it.hero == null: return
 	var h = hero()
 	var it = in_hand()
 	var k := hand_kind_of(it)

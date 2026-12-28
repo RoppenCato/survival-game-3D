@@ -19,8 +19,6 @@ func _ready() -> void:
 	seed(int(main.args.get("seed", "7")))
 	for i in 3: await get_tree().process_frame
 	if UI.is_open(): UI.shut()
-	main.hud.paused = false
-	main.hud.first = false
 	_guard()
 	await play()
 	print("BOT: %s, %.1f minutes of play" % ["%d faults" % faults if faults else "no faults", secs_played / 60.0])

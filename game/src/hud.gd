@@ -2,18 +2,14 @@ class_name Hud
 extends Control
 ## What stands on the glass: his health and strength, the foe's over his head, the wood he has, a few bare keys at the start.
 
-var him: Hero
-var foes: Array
-var trees: Trees
-var cam: Camera3D
 var font := FontFile.new()
 var italic := FontFile.new()
 var age := 0.0
 var shown_hp := 100.0
 var shown_st := 100.0
-var paused := true
+var paused := false
 var fps := false
-var first := true
+var first := false
 var ms := 0.0
 const INK := Color(0.13, 0.09, 0.07, 0.86)
 const BONE := Color("f1e6cf")
@@ -26,8 +22,8 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if not paused: age += dt
-	shown_hp = lerpf(shown_hp, him.hp, 1.0 - exp(-10.0 * dt))
-	shown_st = lerpf(shown_st, him.st, 1.0 - exp(-16.0 * dt))
+	shown_hp = lerpf(shown_hp, Play.S.hp, 1.0 - exp(-10.0 * dt))
+	shown_st = lerpf(shown_st, Play.S.st, 1.0 - exp(-16.0 * dt))
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	queue_redraw()
 
@@ -47,23 +43,22 @@ func _bar(r: Rect2, u: float, c: Color, a := 1.0) -> void:
 func _draw() -> void:
 	var S := size
 	var k := clampf(S.y / 1080.0, 0.7, 2.0)
-	if him.flash > 0.0:   # hurt: the edges darken red, nothing shakes
+	if 0.0 > 0.0:   # hurt: the edges darken red, nothing shakes
 		for i in 14:
 			var g := i * 9.0 * k
-			draw_rect(Rect2(Vector2(g, g), S - Vector2(g, g) * 2.0), Color(0.55, 0.08, 0.05, him.flash * 0.10 * (1.0 - i / 14.0)), false, 9.0 * k)
+			draw_rect(Rect2(Vector2(g, g), S - Vector2(g, g) * 2.0), Color(0.55, 0.08, 0.05, 0.0 * 0.10 * (1.0 - i / 14.0)), false, 9.0 * k)
 	var w := 300.0 * k
 	var x := S.x / 2 - w / 2
 	var y := S.y - 62.0 * k
 	_bar(Rect2(x, y, w, 13.0 * k), shown_hp / 100.0, Color("a8332a"))
-	_bar(Rect2(x + w * 0.1, y + 20.0 * k, w * 0.8, 7.0 * k), shown_st / 100.0, Color("cfa445") if not him.winded else Color("7d6b4a"))
-	if trees.wood > 0: _text("Wood  %d" % trees.wood, Vector2(S.x - 150.0 * k, S.y - 46.0 * k), int(26 * k))
-	for f: Foe in foes:
+	_bar(Rect2(x + w * 0.1, y + 20.0 * k, w * 0.8, 7.0 * k), shown_st / 100.0, Color("cfa445") if not (Play.S.st < 4.0) else Color("7d6b4a"))
+	if Play.count("wood") > 0: _text("Wood  %d" % Play.count("wood"), Vector2(S.x - 150.0 * k, S.y - 46.0 * k), int(26 * k))
+	for f: Foe in Beasts.list:
 		if f.awake() and f.d < 30.0 and f.hp < Foe.HP or f.awake() and f.d < 12.0:
 			var at: Vector3 = f.global_position + Vector3(0, 2.15, 0)
-			if not cam.is_position_behind(at):
-				var q := cam.unproject_position(at)
+			if not Main.it.cam.is_position_behind(at):
+				var q := Main.it.cam.unproject_position(at)
 				_bar(Rect2(q.x - 42.0 * k, q.y, 84.0 * k, 7.0 * k), f.hp / Foe.HP, Color("a8332a"))
-	if him.down and him.one.get("name", "") == "death" and him.one.t > 1.8: _text("R  rise", Vector2(S.x / 2, S.y * 0.62), int(34 * k), 1.0, null, true)
 	var a := clampf(26.0 - age, 0.0, 1.0)
 	if not paused and a > 0.0:
 		var L := ["W A S D  walk", "Shift  sprint", "Space  jump", "Q  dodge", "Left mouse  strike", "Right mouse  guard", "1  sword and shield    2  axe    3  bare hands"]

@@ -1225,7 +1225,7 @@ static func _stance(h: Variant, I: Variant, k: String, dt: float) -> void:
 	_tell(I, "face", face)
 	if not first():
 		h.facing = face
-		h.guard = rmb and free and k != "bow"
+		h.guarding = rmb and free and k != "bow"
 	_tell(I, "aim", aim)
 	_tell(h, "draw", draw)
 	# the hero of the first piece keeps these himself
@@ -1260,7 +1260,7 @@ static func after(dt: float, real: float) -> void:
 	if g:
 		for m in g.get_children():
 			if m is MeshInstance3D and m.mesh: far = maxf(far, m.mesh.get_aabb().end.y)
-		if o.has("blow") and far > 0.0 and o.get("kind") != "fist" and o.get("track") != "chop" and o.get("track") != "mine":
+		if o.has("blow") and far > 0.0 and o.get("kind") != "fist" and o.get("n") != "chop":
 			var T: float = o.dur * o.hit
 			if o.t > T - 0.085 and o.t < T + 0.10: on = o
 		Edge.it.tick(dt, real, on, g, far * 0.42, far * 1.02)
