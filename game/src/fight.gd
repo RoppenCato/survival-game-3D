@@ -20,7 +20,7 @@ const FEEL := {
 	"blink": 0.26,         ## how pale it blinks
 	"keep": 0.32,          ## a press made this long too early is kept, and answered as soon as he can
 	"free": 0.10,          ## after a blow has landed he may do the next thing this soon
-	"step": {"light": 1.05, "last": 1.35, "heavy": 1.7, "bash": 0.9, "wood": 2.2},   ## how far a blow carries him to what he strikes at
+	"step": {"light": 1.05, "last": 1.35, "heavy": 1.7, "bash": 0.85, "wood": 2.2},   ## how far a blow carries him to what he strikes at
 	"chain": 0.62,         ## how long after a blow the next is still part of the same chain
 	"wind": [0.18, 0.35],  ## held this long a blow is heavy, and this long full
 	"parry": 0.24, "parry_boss": 0.19,      ## how long after the guard goes up it throws a blow back
@@ -471,7 +471,19 @@ static func bash() -> void:
 	_bash_cd = BASH.cd
 	hammer = 0
 	Snd.say("dash", 0.8, 0.8)
-	h.act("bash" if s.has("track") else "idle", {"track": s.get("track"), "foe": foe, "dur": s.dur, "hit": s.hit, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
+	h.act("bash" if s.has("track") else "idle", {"track": s.get("track"), "foe": foe, "dur": s.dur, "hit": s.hit, "body": 0.8 if h.in_hand.get("L") == "torch" else 1.0, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
+	_spring(h, s.dur * s.hit)
+
+## Both his feet leave the ground at once and come down with the push, the front one first; one after the other, the back leg would be left far behind.
+static func _spring(h: Hero, t: float) -> void:
+	for o: Body.Foot in [h.body.foot_l, h.body.foot_r]:
+		if o.away: continue
+		o.t = 0.0
+		o.fx = o.x
+		o.fz = o.z
+		o.fy = o.yaw
+		o.dur = t if o.side > 0.0 else t * 1.35
+		o.lift = 0.05
 
 static func _bash_lands() -> void:
 	var h: Hero = Main.it.hero

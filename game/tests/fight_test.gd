@@ -1,10 +1,10 @@
 extends Bot
-## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear] [n=12] most=300
+## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear,points] [n=12] most=300
 ## Only the fight's own parts are stepped, sixty to the second, so that many fights are fought in a minute. The tables go into docs/state/combat.md.
 ## A player here is one number, his skill: how often he sees a blow coming and does something about it (0: never, he only hammers; 1: always).
 
 const T := 1.0 / 60.0
-const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear"]
+const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear", "points"]
 
 var N := 12
 var early := 0.15          ## he means to answer a blow this long before it lands, give or take a twentieth of a second
@@ -383,3 +383,35 @@ func _still() -> void:
 ## Only the four wolves, to weigh one thing against another:  only=four early=0.24
 func _four() -> void:
 	await table("Four wolves, answered %.2f s before" % early, {"wolf": 4}, [["flint spear, leather, shield", ["flintSpear"], "leather", true]])
+
+# ---------------------------------------------------------------- where their blades are
+
+## How far the end of what a man holds is from the middle of the chest at the instant his blow counts (the chest's front is about 0.17 m before it).
+func _points() -> void:
+	Arena.O.hard = "game"
+	he(["woodSword"], "leather")
+	print("| Who | begins at | they stand | his point from the chest's middle |")
+	for kind: String in ["farmer", "axeman", "spearman", "sword"]:
+		var K: Dictionary = Beasts.KIND[kind]
+		for k: int in K.atk.size():
+			for far: float in [K.atk[k].least + 1.7, K.atk[k].from + K.r - 0.05]:
+				print("| %s, blow %d | %.1f m | %s |" % [kind, k + 1, far, await _point(kind, k, far)])
+
+func _point(kind: String, k: int, far: float) -> String:
+	Arena.begin({kind: 1})
+	for i in 20: main.step(T)
+	Play.S.hp = 100.0
+	await Arena.act("at", str(far), "wind%d" % k)
+	var b := Arena.mark()
+	for i in 120:
+		var was: float = Play.S.hp
+		main.step(T)
+		if Play.S.hp >= was: continue
+		var g: Node3D = b.fig.grip.R
+		var long := 0.0
+		for q: Node in g.find_children("*", "MeshInstance3D", true, false):
+			if q.is_visible_in_tree(): long = maxf(long, (g.global_transform.affine_inverse() * q.global_transform * q.mesh.get_aabb()).end.y)
+		var c: Vector3 = main.hero.p + Vector3(0, 1.2, 0)
+		var at := Geometry3D.get_closest_point_to_segment(c, g.global_position, g.global_transform * Vector3(0, long, 0))
+		return "%.2f m apart | %.2f m" % [b.d, at.distance_to(c)]
+	return "- | it did not count"
