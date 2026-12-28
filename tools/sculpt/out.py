@@ -20,6 +20,19 @@ def tube(P, r, sides=8, seg=None, col=None, bump=None, cap=False, sway=0.0):
     p = np.concatenate(p); i, k = np.meshgrid(np.arange(seg), np.arange(sides), indexing='ij'); a, b = (i * sides + k).ravel(), (i * sides + (k + 1) % sides).ravel(); f = np.concatenate([np.stack([a, b, b + sides], 1), np.stack([a, b + sides, a + sides], 1)])
     if cap: n = len(p); p = np.concatenate([p, Q[:1], Q[-1:]]); k = np.arange(sides); k2 = (k + 1) % sides; f = np.concatenate([f, np.stack([k2, k, k * 0 + n], 1), np.stack([k + seg * sides, k2 + seg * sides, k * 0 + n + 1], 1)]); tt.append(np.array([0, 1.])); aa.append(np.zeros(2))
     s = Skin(p, f); s.normals(); s.c = np.broadcast_to(col(np.concatenate(tt), np.concatenate(aa), p) if callable(col) else np.array(col if col is not None else (.5, .5, .5)), p.shape).astype(float).copy(); s.w = np.full(len(p), float(sway)); return s
+def tail(q, cut=None, tip=.0015, k=.74, n=25, P=None, top=None):
+    """the radii of a limb P that ends in nothing: k of its thickness while the grown bark covers it, flush with the bark where that leaves off (at the thickness `cut`, or above the height `top`), and from there down to the tip"""
+    T = np.linspace(0, 1, n); r = np.interp(T, np.linspace(0, 1, len(q)), q); z = np.array([spline(np.array(P, float), u)[2] for u in T]) if top else r * 0; kk = k + (1.05 - k) * ss(top - .55, top - .12, z) if top else k + r * 0
+    u0 = T[np.argmax(r < cut)] if cut and (r < cut).any() and not (top and z[np.argmax(r < cut)] > top) else .80; r0 = np.interp(u0, T, r) * (1.0 if cut else np.interp(u0, T, kk))
+    return np.where(T < u0 - .06, r * kk, np.where(T < u0, np.maximum(r0, r * kk), tip + (r0 - tip) * np.clip((1 - T) / max(1e-6, 1 - u0), 0, 1) ** .8))
+def twigged(R, P, D, l, r, col, sway=.2, n=2, sides=4, tips=None):
+    """a branch's last joint: a bent stem that tapers to nothing and n thin twigs off it, to one side and the other. tips, if given, gets (where, which way) of every end, for a leaf"""
+    D = np.array(D, float); D /= np.linalg.norm(D); s = np.cross(D, rnd(R, 1)[0]); s /= np.linalg.norm(s) + 1e-9; o = np.cross(D, s); z = V(0, 0, 1); q = [r, r * .60, r * .34, .0010]
+    Q = np.array([P, P + D * l * .34 + s * l * .05, P + D * l * .68 - s * l * .03 + z * l * .03, P + D * l + s * l * .07 + z * l * .07]); L = [tube(Q, q, sides, 5, col=col, sway=sway)]; E = [(Q[-1], Q[-1] - Q[-2])]
+    for j in range(n):
+        u = .34 + .34 * j / max(1, n - 1) + R.uniform(-.05, .05); b = spline(Q, u); a = 2.6 * j + R.uniform(-.5, .5); d = D * .80 + (s * math.cos(a) + o * math.sin(a)) * .68 + z * .10; m = l * (.52 - .12 * j) * R.uniform(.85, 1.2); r1 = np.interp(u, np.linspace(0, 1, 4), q) * .66; K = np.array([b, b + d * m * .52, b + d * m * .86 + D * m * .20]); L.append(tube(K, [r1, r1 * .55, .0008], 3, 3, col=col, sway=sway)); E.append((K[-1], K[-1] - K[-2]))
+    if tips is not None: tips += E
+    return L
 REC = []       # every leaf laid since it was last emptied: (P, D, N, width, length, colour, how much of width x length it covers); far.py makes a tree's far shape of them
 def noted(P, D, N, wid, ln, col, k): n = len(P); REC.append([np.asarray(q, float).reshape(-1, 3) for q in (P, D, N)] + [np.broadcast_to(np.asarray(q, float), (n,)) for q in (wid, ln)] + [np.broadcast_to(np.asarray(col, float), (n, 3)), k])
 def cards(P, D, N, wid, ln, col, sway=1.0, fold=.25, tip=None):
