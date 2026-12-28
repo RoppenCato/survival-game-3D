@@ -28,7 +28,7 @@ w.flash(0.24)                              # the pale blink of a blow; 0 takes i
 w.bone("head")                             # where a bone is in the world, a Transform3D
 f.hold("R", "stoneAxe"); f.hold("R", "")   # "R", "L", "arm" (shield), "back", "shieldBack", "hip", "quiverHip"; a name of the world's models or a node of yours
 w.clips(); w.has_clip("howl"); w.span("howl")
-w.die(from, force)
+w.die(from, force, going)                  # where the blow came from, how hard (1: a common one), how fast it went over the ground
 ```
 
 What a figure out of sight costs is almost nothing: its movements go on, its bones do not.
@@ -42,7 +42,7 @@ movement's time across, views down. `figs=list` names every figure, movement and
 ## The hero (`game/src/hero.gd`)
 
 He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'s. The files round him: `body.gd` (the body laid over the movements), `strokes.gd`
-(stands and strokes as poses), `hang.gd` (braids, capes).
+(stands and strokes as poses), `hang.gd` (braids, capes; a hood tucks his hair away).
 
 **What others set, before `hero.tick(dt)`, anew each frame** (as `fight.js` did; `src/stance.gd` does it now):
 
@@ -63,6 +63,28 @@ He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'
 roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the node), `dress(wear)`, `fist` + `fists()`, `torch_on`; `place(p, yaw)` sets him down elsewhere; `floor_at(x, z)`;
 `fig.place("R").global_transform` where his fist is; `p, v, yaw, drawn, ground, swim, wet, speed, clip`.
 
+- **What he carries over his shoulders** he holds by the legs: each hand is led to the leg of the beast that hangs nearest to it (`_by_the_legs`, from `Fight.carrying()`).
+- **The torch** burns in the hand that has it: the right by itself, the shield's hand beside a weapon, with the shield on his back (Robin, 2026-10-29). On guard with bare hands it is held out from
+  his face, and the bash is a thrust of the torch (`Strokes.TRACK.brand`; `act()` puts it in place of the shoulder). Its light on a body has a soft ceiling and goes further round than on
+  a wall (`light()` in `figure.gdshader`), or he would burn white on one side and be black on the other.
+- **He looks at the one he talks with** (`mate`, set by the eye), turns to them if they stand well to his side, and does not look about him meanwhile.
+- **Pushed while he looks about him** he steps after once his feet are 0.22 m behind.
+
+## The eye (`game/src/view.gd`)
+
+`Main.it.view`: `yaw`, `pitch`, `want` (how far off the player has set it), `look(d)` from the mouse, `tick(dt, hero, foe)` once a frame after he has moved. The mouse always wins: everything it does by
+itself is laid on top of `yaw` and `pitch`, comes softly and goes home again.
+
+| When | What it does |
+| --- | --- |
+| something in the way | comes in at once, goes out slowly: walls, roofs, hills, the sea, what is built, the cave (`Cave.reach`) |
+| the bow up | over his shoulder, 2.9 m off, a narrower lens |
+| something after him | a step to the side and up, more the nearer it is |
+| at a tree or a rock (`Gather.at_work`) | round to his right by 0.46 and nearer, so that the cut is seen |
+| he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. With a wall at his back it goes further, till they are seen square from the side; posts and barrels before the face count against a place. Settled once, as the talk begins (1.7 ms, that once); numbers in `TALK` |
+
+Leaves and needles between the eye and him open as wide as he is. At most 0.32 ms a frame.
+
 ## The other people (`game/src/man.gd`, tables in `game/src/ways.gd`)
 
 Every person but the hero moves through `Man`: feet that stand and step, a chest that turns, a head that looks, hands led to a place, strokes along the hero's own kind of tracks.
@@ -76,6 +98,57 @@ The figure is then `top_level`: `Man` sets where it is; the node it hangs on onl
 | `Man.way_off(fig.man)` | one put away and brought back | he stands as he should at once |
 
 A foot's pace and the place in the step are read out of the movements once for each file, so feet do not slide at any speed, and walk, jog and run share one clock.
-Beyond 38 m he goes by his movements alone; out of sight nothing is worked out. Twelve men near him: 1.5 ms a frame; far off 0.3; out of sight 0.2 (2026-12-28).
+Beyond 38 m he goes by his movements alone; out of sight nothing is worked out.
 
-Sheets of it: `W=1600 H=460 sh tools/run.sh bot=people_moves out=C:/folder only=fight` (or `folk`, `cost`).
+## The beasts (`game/src/paws.gd`)
+
+Over a beast's movements lies `Paws`: a paw on the ground stays where it was put and is set anew when the beast turns or is shoved, the spine bends into a turn, the head looks, the weight goes with
+its starts and stops, a blow goes through chest and neck, and tail, ears and breath go by themselves.
+
+| Call | For |
+| --- | --- |
+| `Paws.of(fig).gait("walk", speed, dt)` | its steps: walk, trot and run on one clock, so that no paw slides |
+| `Paws.beast(b, dt, hero, floor)` | all of it for one of `foe.gd` |
+| `Paws.of(fig)`, then `ask()`, its fields, `after(dt)` | anything else |
+| `knock(x, z, k)`; `loose()` | a blow felt; brought back after it was put away |
+
+Beyond 42 m a beast goes by its movements alone. **`foe.gd` calls `Man` and `Paws` itself** (`_show_man`, `_show_beast`, `_gait`, `_pose`, `struck`, `_fall`): whoever makes a new foe has it all by itself.
+
+## How they die (`game/src/fall.gd`)
+
+`fig.die(from, force, going)` makes a `Fall` for men, wolf, deer, boar and bear that are seen and within 60 m: joints with weight, held together by the bones, that go on the way they ran and the way the blow
+threw them, meet the ground and the walls, roll, and come to rest, no two alike. What a man held falls out of his hands. The others (cow, sheep, goat, hen; far off; out of sight) die by the movement.
+
+- Whoever owns the figure calls `fig.fall.tick(dt)` until `fig.fall.asleep` (five seconds at most) and `fig.fall.end()` before the body is carried or laid on a table; `fig.fall.place()` is where it lies.
+- `Fall.HOW` has the joints of each kind, `Fall.ROLL` how hard a beast rolls over on its side. The ground is `Land.height` (`Paws.stage` in the tests).
+
+## What it costs (2026-12-28, milliseconds a frame, other work going on beside it)
+
+| What | Cost |
+| --- | --- |
+| twelve men near him | 1.3 to 2.0, mostly 1.5 |
+| twelve men far off; out of sight | 0.4; 0.25 |
+| twelve beasts near him | 0.8 to 0.9 |
+| one body falling | 0.12, at most 0.26 |
+| the hero, all of him | 0.14 to 0.21, at most 0.42 |
+
+## The tests that look at it
+
+All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets of pictures along time.
+
+| `bot=` | `only=` |
+| --- | --- |
+| `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost` |
+| `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
+| `beasts_moves` (`W=1600 H=460`) | the name of a beast, `cost` |
+| `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
+| `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye at work; in a talk (a villager's name, or `inside`) |
+
+A cost is only worth something if the figures are seen: the tests set the eye anew before each frame and tell how many it saw.
+
+## Not good yet
+
+- Men always end on belly or back, never on the side; about one boar in seven ends on its belly. The head of a beast on its side is held a little over the ground. Bodies do not lie on each other.
+- Cow, sheep, goat and hen die by the movement only.
+- The villagers' cloaks (`cloak`, `cloak_trim` in `people.glb`) have no bones of their own and do not swing; the hero's capes do. It takes `capeL1` to `capeR3` in the model, as in `wardrobe.glb`.
+- Nothing of it is judged in the hand by Robin yet.

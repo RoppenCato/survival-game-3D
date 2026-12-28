@@ -332,7 +332,8 @@ func _step(dt: float) -> void:
 
 func _news(dt: float) -> void:
 	if not _open in ["", "bag", "shop"]: return          # told when he is back
-	for l in [toasts, cards.slice(0, 1), quest_news.slice(0, 1), made_news.slice(0, 1)]:
+	var held: bool = Fight.hunted(15.0)      # the news waits until the fight is over; what has begun to show goes on
+	for l in [toasts, cards.slice(0, 1), quest_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held), made_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held)]:
 		for q in l:
 			q.age += dt
 			if q.has("t") and q.t is float: q.t += dt

@@ -142,7 +142,8 @@ static func keep_off(b: Foe, n: Vector3) -> Vector3:
 	var yard := there < YARD - 5.0 and there < here and not b.K.has("tame")
 	if not yard and Land.coast(n.x, n.z) >= 4.0 or not b.alive and Land.height(n.x, n.z) > -0.6: return n
 	if b.st != "flee": b.want = atan2(b.hx - b.p.x, b.hz - b.p.z)
-	if yard:
+	if yard and here < YARD - 5.5: n = b.p      # inside already: it turns, and walks out
+	elif yard:
 		var out := (Vector2(n.x, n.z) - YARD_AT).normalized() * (YARD - 5.0) + YARD_AT
 		n = Vector3(out.x, n.y, out.y)
 	if Land.coast(n.x, n.z) < 3.0: n = b.p

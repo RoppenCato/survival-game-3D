@@ -142,6 +142,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Ch1.start(self)
 	Runes.start()
 	Lying.start()
+	Frost.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
