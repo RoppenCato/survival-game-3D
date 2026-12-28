@@ -220,6 +220,27 @@ func _leaves() -> void:
 		await secs(5.0)
 		want(not main.hands.build and Play.tool == null, "nor when he wakes: building %s, tool %s" % [main.hands.build, Play.tool])
 	main.building(false)
+	await tp(-3, 36)
+	var d := Beasts.make("boar", h().p.x + 1.0, h().p.z, {"once": true})
+	d.hurt(999.0, h().p, 0.2)
+	await secs(3.0)
+	await tp(d.p.x + 0.8, d.p.z, d.p.x, d.p.z)
+	main.building(true, "fence")
+	await secs(0.3)
+	if want(label() == "Take it up", "E is the boar's: " + label()):
+		tap(KEY_E)
+		await secs(2.0)
+		want(Fight.carrying() != null and not main.hands.build, "with a boar on his back he does not build: carrying %s, building %s" % [Fight.carrying() != null, main.hands.build])
+		Fight.set_down()
+		await secs(1.0)
+	main.building(false)
+	main.building(true, "fence")
+	await secs(0.3)
+	Cave.enter()
+	await secs(3.0)
+	want(Cave.inside() and not main.hands.build, "in the cave he does not build: inside %s, building %s" % [Cave.inside(), main.hands.build])
+	Cave.leave()
+	await secs(2.5)
 
 # ---- the bed he last slept in taken away ----
 

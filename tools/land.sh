@@ -7,5 +7,7 @@ for i in 1 2 3 4 5; do
   old=$(git rev-parse refs/heads/trunk)
   git merge --no-edit trunk 2>&1 | tail -4; [ -z "$(git ls-files -u)" ] || { echo "LAND: a conflict; solve it, commit, run again"; exit 1; }
   sh tools/check.sh || { echo "LAND: not landed"; exit 1; }
+  # never backwards: if the merge above failed for whatever reason, what others have landed would drop off
+  git merge-base --is-ancestor "$old" HEAD || { echo "LAND: trunk could not be merged in; not landed"; exit 1; }
   git update-ref refs/heads/trunk HEAD "$old" 2>/dev/null && { echo "LAND: landed $(git log --oneline -1)"; exit 0; }
 done; echo "LAND: trunk kept moving; run again"; exit 1
