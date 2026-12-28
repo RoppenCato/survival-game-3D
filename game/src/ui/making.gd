@@ -60,16 +60,23 @@ func _draw() -> void:
 
 static func place_of(r: Dictionary) -> String: return str(r.at) if r.get("at") else ""
 
-static func by(r: Dictionary) -> bool:
-	return place_of(r) == "" or Play.by_what(r)
+## What he knows how to make, and which of the places are at hand: asked once for every time the boards are drawn anew.
+static var _known: Array = []
+static var _by_it := {}
+static var _here := {}
 
-static func recipe(it: String) -> Variant:
-	for r in Play.known():
-		if r.it == it: return r
-	return null
+static func look() -> void:
+	_known = Play.known()
+	_by_it = {}
+	for r in _known: if not _by_it.has(r.it): _by_it[r.it] = r
+	for q in PLACES: _here[q[0]] = q[0] == "" or Play.by_what({"at": q[0]})
+
+static func by(r: Dictionary) -> bool: return _here.get(place_of(r), true)
+
+static func recipe(it: String) -> Variant: return _by_it.get(it)
 
 func enter() -> void:
-	_sig = ""
+	look()
 	_held = -1.0
 	refresh()
 	# what is new, or can be made where he stands, comes before what he looked at last time in another place
@@ -79,26 +86,27 @@ func enter() -> void:
 		for q in _in_order():
 			if best == "" and by(q) and Play.can(q.c): best = q.it
 		if best and (r == null or not by(r)): choose(best)
-	if recipe(chosen) == null and Play.known(): choose(_in_order()[0].it)
+	if recipe(chosen) == null and _known: choose(_in_order()[0].it)
 
 func leave() -> void:
 	_held = -1.0
-	for r in Play.known():
+	for r in _known:
 		if Play.S.seen.get("r_" + r.it, 0) == 1: Play.S.seen["r_" + r.it] = 2
 
 func _in_order() -> Array:
 	var o := []
-	for q in _places(): o.append_array(Play.known().filter(func(r): return place_of(r) == q[0]))
+	for q in _places(): o.append_array(_known.filter(func(r): return place_of(r) == q[0]))
 	return o
 
 func _places() -> Array:
-	var near := PLACES.filter(func(q): return q[0] != "" and Play.by_what({"at": q[0]}))
+	var near := PLACES.filter(func(q): return q[0] != "" and _here.get(q[0]))
 	return near + PLACES.filter(func(q): return not q in near)
 
 func refresh() -> void:
+	look()
 	var sig := ""
 	for r in _in_order(): sig += r.it + ","
-	for q in _places(): sig += q[0] + str(Play.by_what({"at": q[0]}) if q[0] else true)
+	for q in _places(): sig += q[0] + str(_here[q[0]])
 	if sig != _sig:
 		_sig = sig
 		_fill()
@@ -128,9 +136,9 @@ func _fill() -> void:
 		c.queue_free()
 	_rows = {}
 	for q in _places():
-		var of: Array = Play.known().filter(func(r): return place_of(r) == q[0])
+		var of: Array = _known.filter(func(r): return place_of(r) == q[0])
 		if of.is_empty(): continue
-		var here: bool = q[0] == "" or Play.by_what({"at": q[0]})
+		var here: bool = _here[q[0]]
 		if list.get_child_count(): UiPanel.gap(list, 0, 8)
 		var l := UiPanel.label(list, "   " + q[1], "Group")
 		if not here: l.modulate = Color(1, 1, 1, 0.55)

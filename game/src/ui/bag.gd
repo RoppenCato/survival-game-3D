@@ -313,7 +313,7 @@ func take_all() -> void:
 func step(dt: float) -> void:
 	man.tick(dt)
 	if making.visible:
-		making.hold(held.it if held and held.k == "bag" and Play.by_what({"at": "bench"}) and UiMaking.gives_back(held.it) else "")
+		making.hold(held.it if held and held.k == "bag" and UiMaking._here.get("bench") and UiMaking.gives_back(held.it) else "")
 		making.tick(dt)
 	if over and held.is_empty():
 		var s = _at(over.k, over.i)

@@ -434,3 +434,51 @@ func see_reel() -> void:
 	await secs(0.1)
 	await snap("reel2")
 	Main.it.hud._reel_test = []
+
+## What the glass costs: real time a picture takes, with each thing up and without, and the longest while it opens.
+func see_time() -> void:
+	await secs(1.0)
+	main.hud.mini.set_process(false)
+	await _time("small map up", 200)
+	UI.it.visible = false
+	main.hud.visible = false
+	await _time("no glass at all", 200)
+	UI.it.visible = true
+	main.hud.visible = true
+	for p in ["map", "map", "book", "book", "bag", "bag", "menu", "menu"]:
+		var t := Time.get_ticks_usec()
+		UI.open(p)
+		say("    opening %s: %.1f ms of script" % [p, (Time.get_ticks_usec() - t) / 1000.0])
+		await _time(p + ", first pictures", 12)
+		await _time(p, 120)
+		UI.shut()
+		await _time("shut", 12)
+	Play.S.seen["bench"] = 1
+	Main.it.building(true)
+	await _time("building, first pictures", 12)
+	Builder.open_board()
+	await _time("the board, first pictures", 12)
+	await _time("the board", 120)
+	Main.it.building(false)
+
+func _time(what: String, n: int) -> void:
+	var most := 0.0
+	var all := 0.0
+	for i in n:
+		var t := Time.get_ticks_usec()
+		await get_tree().process_frame
+		var ms := (Time.get_ticks_usec() - t) / 1000.0
+		most = maxf(most, ms)
+		all += ms
+	say("    %s: %.2f ms a picture, longest %.1f" % [what, all / n, most])
+
+## His own fog, marks and the start screen: saved and read back as text, without touching his saves.
+func see_fog() -> void:
+	UiChart.see_all()
+	var a := UiChart.fog_text()
+	Play.S.fog = a
+	want(a.length() > 20, "the fog is kept as %d letters" % a.length())
+	UiChart.take_fog("")
+	want(not UiChart.seen(main.hero.p.x + 300.0, main.hero.p.z), "a new game has seen nothing")
+	UiChart.take_fog(a)
+	want(UiChart.fog_text() == a, "and it comes back the same")
