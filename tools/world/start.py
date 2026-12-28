@@ -16,6 +16,7 @@ BOG = (-152., -56., 27.)
 POOLS = [(-158, -62, 5.5), (-146, -50, 4.2), (-160, -47, 3.2), (-141, -63, 3.4)]
 WRECK, WAS = (-203.5, 14.), (82.313, 1.219)              # where the wreck lies; where it lay, looking the other way
 WAY = [(-196, 14), (-186, 25), (-166, 23), (-148, 6), (-138, -18), (-122, -36), (-104, -39), (-88, -26), (-72, -4), (-54, 13), (-34, 27), (-14, 33), (-2, 34)]
+# open lanes through the woods: nothing stands in them, and nobody has trodden them
 WAYS = [[(-14, 33), (-6, 42), (0, 51)], [(-30, 24), (-44, 4), (-44, -14), (-36, -30)], [(2, 34), (24, 34), (46, 26), (66, 8), (74, -18), (66, -44), (62, -66)], [(4, 4), (8, -22), (-2, -52), (-16, -86), (-14, -104)],
         [(-54, 13), (-68, 38), (-74, 66), (-70, 92)], [(-166, 23), (-176, 40), (-168, 62)], [(46, 26), (60, 50), (68, 78), (80, 98)]]
 RISE = ((0, 1, 2, 3, 4, 6, 8, 12, 16, 20, 30, 46), (0, .2, .3, .41, .52, .8, 1.13, 1.88, 2.57, 3.2, 4.1, 4.6))
@@ -234,7 +235,7 @@ def paint(l, m, put, stays, w):
     K = core(x, z)
     D = np.full(x.shape, 99.)
     e = noise(x, z, 2.7, 511) * .4 + noise(x, z, 8, 512) * .35
-    for q, wide in [(WAY, 0.)] + [(q, .35) for q in WAYS]: D = np.minimum(D, np.minimum(to_line(x, z, along(q, .4), 5)[0], 99) + wide)
+    D = np.minimum(D, np.minimum(to_line(x, z, along(WAY, .4), 5)[0], 99))      # the way from the wreck to the farm; the other paths are laid by tidy.py
     path = 1 - ss(.55, 1.45, D + e)
     C = l.at(l.C, x, z)
     path *= ss(2, 7, C)

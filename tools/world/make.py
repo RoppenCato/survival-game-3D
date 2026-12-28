@@ -1,8 +1,8 @@
 """The world as the game has it, from the world as it was exported (assets/world/):   python tools/world/make.py ; then   sh tools/export/settle.sh
-Here the starter island grew (start.py) and the big island got its mountain (mountain.py). Run after tools/export/pack.js and pack_home.js, whose land it replaces."""
+Here the starter island grew (start.py), the big island got its mountain (mountain.py), and what holds for every island is seen to (tidy.py: ponds, paths, loose stones). Run after tools/export/pack.js and pack_home.js, whose land it replaces."""
 import sys, time
 from base import *
-import mountain, start
+import mountain, start, tidy
 
 
 def coarse(info, lands):
@@ -32,6 +32,8 @@ if __name__ == '__main__':
     for part in (start, mountain):
         lands.append(part.make(info, w))
         part.dress(*lands[-1], w)
+    made = {l.i: l for l, _ in lands}
+    tidied = tidy.all_lands(info, w, made, start)
     info['wreck'] = list(start.WRECK)
     sq = json.load(open(os.path.join(FROM, 'squares.json')))
     done = {l.i: l.squares() for l, _ in lands}
@@ -42,11 +44,11 @@ if __name__ == '__main__':
             if first[q[0]] == k: out += done[q[0]]
         else: out.append(q)
     json.dump(out, open(os.path.join(TO, 'squares.json'), 'w'), separators=(',', ':'))
-    for l, _ in lands: l.save()
-    write('far.bin', coarse(info, lands).tobytes())
+    for l, _ in tidied: l.save()
+    write('far.bin', coarse(info, lands + tidied).tobytes())
     write('info.json', json.dumps(info, separators=(',', ':'), ensure_ascii=False).encode())
     index = json.load(open(os.path.join(TO, 'index.json')))
-    for n in ['info.json', 'far.bin'] + [f'land{l.i}_{c}.bin' for l, _ in lands for c in 'hsa']:
+    for n in ['info.json', 'far.bin'] + [f'land{l.i}_{c}.bin' for l, _ in tidied for c in 'hsa']:
         index[n] = len(gzip.open(os.path.join(TO, n + '.gz')).read())
     json.dump(index, open(os.path.join(TO, 'index.json'), 'w'), separators=(',', ':'))
     w.save()

@@ -133,7 +133,7 @@ static func fresh(x: float, z: float) -> Variant:
 	for q: Dictionary in _water:
 		if x < q.x0 or x > q.x1 or z < q.z0 or z > q.z1: continue
 		if q.k == "lake":
-			if Vector2(x - q.x, z - q.z).length() < q.r * 1.14 + 1.0: return q.y
+			if Vector2(x - q.x, z - q.z).length() < _wide(q, x - q.x, z - q.z): return q.y
 			continue
 		var m: float = q.w * 1.6
 		var y := -INF
@@ -148,6 +148,13 @@ static func fresh(x: float, z: float) -> Variant:
 				y = lerpf(P[i][2], P[i + 1][2], u)
 		if y > 0.12: return y
 	return null
+
+## How far from its middle a lake goes that way: round, or with an outline of its own (rs, a way every seven and a half degrees; tools/world/tidy.py).
+static func _wide(q: Dictionary, dx: float, dz: float) -> float:
+	if not q.has("rs"): return q.r * 1.14 + 1.0
+	var n: int = q.rs.size()
+	var a := fposmod(atan2(dz, dx) / TAU, 1.0) * n
+	return lerpf(q.rs[int(a) % n], q.rs[(int(a) + 1) % n], a - floorf(a))
 
 static func _waters(into: Node3D) -> void:
 	_water = []
@@ -169,7 +176,7 @@ static func _waters(into: Node3D) -> void:
 				var A := 48
 				for r in range(1, 9):
 					for a in A:
-						var d: float = q.r * 1.16 * r / 8.0
+						var d: float = (q.rs[a] if q.has("rs") else q.r * 1.16) * r / 8.0
 						var p := Vector3(q.x + cos(TAU * a / A) * d, q.y, q.z + sin(TAU * a / A) * d)
 						P.append(p)
 						F.append(Vector2.ZERO)
