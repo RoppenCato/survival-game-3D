@@ -131,6 +131,8 @@ func put(at_x: float, at_z: float) -> void:
 	hz = at_z
 	p = Vector3(at_x, Land.height(at_x, at_z), at_z)
 	yaw = rng.randf() * TAU
+	position = p
+	rotation.y = yaw
 	want = yaw
 	most = K.hp
 	hp = most
