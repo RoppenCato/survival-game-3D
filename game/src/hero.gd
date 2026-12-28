@@ -40,7 +40,7 @@ var alert := false               ## something near means him harm
 var guarding := false            ## the guard is up
 var shove: Variant = null        ## what pushes him, metres a second
 var step: Variant = null         ## he is carried so for a moment: {x, z, t}
-var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}
+var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}; arms: he may use the bow where he stands; feet: Body.feet; look: what he looks at
 var down := false                ## he has fallen
 var heavy := false               ## he carries something big
 var strong := false              ## and it does not slow him
@@ -175,6 +175,7 @@ func dress(w: Dictionary) -> void:
 		"baldric": in_hand.get("back"), "loop": in_hand.get("hip")}
 	for n: String in on: fig.parts[n].visible = true if on[n] else false
 	if not w.get("cloak"): hang.still_capes()
+	hang.tuck(true if w.get("hood") else false)
 	fists()
 
 ## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or stowed on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" (what has a haft or a blade). null empties it.
@@ -242,7 +243,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	if Build.pieces: g = maxf(g, _or(Build.deck(x, z, y), -1e9))
+	g = maxf(g, Build.deck(x, z, y))   # what he has built, and the jetties and lofts that stand
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -270,8 +271,9 @@ func tick(dt: float) -> void:
 	var sea := wet > (0.90 if swim else 1.22) and p.y < lv - 0.6
 	if I.sneak_on and (I.k.shift or sea): I.sneak_on = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else MOVE.sneak if I.sneak_on else MOVE.load if heavy and not strong else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not strong else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
+	if not sea: sp *= Runes.quick()
 	if rooted: sp = 0.0
 	# on a ladder he climbs, he does not run
 	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return q.get("rung") and p.x > q.x0 and p.x < q.x1 and p.z > q.z0 and p.z < q.z1 and absf(q.y - p.y) < 0.1)
@@ -397,9 +399,9 @@ func _go(dt: float, dry: bool) -> void:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = _or(Build.deck(p.x, p.z, p.y), -1e9) if Build.pieces else -1e9
+	deck = _or(Build.deck(p.x, p.z, p.y), -1e9)
 	var fl := maxf(deck, g + _boards(p.x, p.z))
-	if v.y > 0.0 and Build.pieces and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
+	if v.y > 0.0 and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
 	var lv := Sea.level(p.x, p.z) if g < 0.3 else -9.0
 	var rest := lv - 1.18
 	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
@@ -760,6 +762,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.leg = 0.0 if F else leg
 	B.stand = stands and not F and not down and dash.is_empty() and not rung and not (acts and not tracked and o.get("root")) and not (I.sneak_on and P == null) and clip != "carry"
 	B.rigid2 = not dash.is_empty() and not hopping
+	if F: B.feet = fixed.get("feet", Vector3.ZERO)
 	B.rigid = F or down or swim or tilt > 0.05
 	if swim: B.nod = -0.62 if speed > 0.2 else -0.16
 	if heavy: B.dy = -0.07
@@ -776,16 +779,37 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.pelvis = 8.0 if fast else 0.0
 	B.twist = twist
 	B.pitch = pitch
-	B.look = null if F or down or swim else look
+	B.look = fixed.get("look") if F else null if down or swim else look
 	B.out = 4.0 + _dashed * 80.0 if _hopped and _dashed < 0.10 else 14.0 if acts else 10.0
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
 	B.one_hand = not in_hand.has("arm")
+	if heavy and not F: _by_the_legs()
 	B.reach_r = reach.R if reach.R != null else {}
 	B.reach_l = reach.L if reach.L != null else {}
 	if not (F or swim or down or rung):
 		B.earth = _under
 		if not (aloft or hopping or tilt > 0.05): B.floor_at = _under
+
+## A beast over his shoulders is held by a foreleg and a hind leg: each hand takes the one that hangs nearest to it (as it lay the frame before, which hangs on the same shoulders).
+func _by_the_legs() -> void:
+	var b: Variant = Fight.carrying()
+	if b == null or b.fig == null or not b.fig.S.at.has("fL_lo"): return
+	var R := Basis(Vector3.UP, -(b.rotation.y - PI / 2.0))
+	for s: String in ["R", "L"]:
+		var x := -0.36 if s == "R" else 0.36
+		var best := {}
+		var m := 1e9
+		for l: String in ["fL", "fR", "hL", "hR"]:
+			var a: Vector3 = R * (b.fig.bone(l + "_lo").origin - b.p)
+			var e: Vector3 = R * (b.fig.bone(l + "_ft").origin - b.p)
+			var p_ := a.lerp(e, 0.7)
+			var far := p_.distance_to(Vector3(x, 1.36, 0.24))
+			if far < m:
+				m = far
+				var way := (e - a).normalized()
+				best = {"p": p_, "y": way if way.y > 0.0 else -way, "k": 16.0, "e": Vector3(signf(x) * 0.6, -0.9, 0.1)}
+		reach[s] = best
 
 func _free_pose(v_: PackedVector4Array, k: float, kin: float) -> Body.Pose:
 	var P := _shown
@@ -821,12 +845,17 @@ func _fixed(dt: float) -> void:
 	swim = false
 	stands = true
 	dash = {}
-	one = {}
-	stance = null
 	position = p
 	fig.position = p
 	fig.rotation = Vector3(F.get("tilt", 0.0), yaw, F.get("roll", 0.0))
 	trail.visible = false
+	if F.get("arms"):      # he stands on a boat's boards with the bow: his arms are his own
+		clip = F.clip
+		_clips(dt, 1.0, F.get("k", 9.0), false, I)
+		_light()
+		return
+	one = {}
+	stance = null
 	hold = {"name": F.clip, "rate": F.get("rate", 1.0), "full": true, "k": F.get("k", 9.0)}
 	if F.has("at"): hold.at = F.at
 	if F.get("lie"): reach = LIE.duplicate()
@@ -852,7 +881,7 @@ func _face(dt: float) -> void:
 	m.set_blend_shape_value(2, _grit)
 	var t: Variant = one.get("track")
 	var T := Strokes.TRACK
-	var k := "fist" if rung and climbs else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
+	var k := "fist" if rung and climbs or heavy else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
 	grasp("R", k)
 	grasp("L", k)
 

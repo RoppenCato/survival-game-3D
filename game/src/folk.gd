@@ -1,28 +1,677 @@
 class_name Folk
 extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/folk.js (tools/export/frames.js). Whoever writes it puts its own words here.
+## The people of the villages and how their days go (Robin, 2026-11-10 and 2026-11-15: they have patterns of things to do, not crowded, spread out, some together).
+## Names and callings are the game's own world's; what they say is the lore's (src/ch1.gd). Up at dawn and by their own hearth; by day each goes from one piece
+## of work to the next, and two now and then stop to talk; a meal at noon; of an evening they sit round the fire; then home, and to bed. When it rains they go in.
+## How they move is Man.worker's (src/man.gd), how they find their way Net's (src/net.gd).
+
+## who lives where: name, calling, woman. (LORE?: the three of Torstensdal are placeholders out of the game's own pool of names)
+const WHO := {
+	0: [["Hallveig", "godi", true], ["Old Aslak", "elder", false], ["Gorm", "farmer", false], ["Eyvind", "weaver", false], ["Gunnhild", "farmer", true], ["Arnfinn", "smith", false],
+		["Dagny", "weaver", true], ["Ketil", "fisher", false], ["Bera", "weaver", true]],
+	1: [["Frida", "fisher", true], ["Halla", "merchant", true], ["Thorir", "merchant", false], ["Liv", "merchant", true], ["Ingolf", "farmer", false], ["Sigrun", "weaver", true]],
+	2: [["Vigdis", "farmer", true], ["Mundi", "fisher", false], ["Nanna", "weaver", true]],
+	3: [["Jorunn", "salt", true], ["Asa", "weaver", true], ["Hakon", "fisher", false], ["Eadric", "trader", false]],
+	5: [["Gamli", "fisherman", false]]}
+
+## what they wear: linen and wool, dyed as folk dyed (madder, woad, weld, walnut) or left as it grew
+const DYE := ["9a5a3c", "5f7f98", "b7a04e", "7d8a58", "a08a6a", "8a6a50", "c9bda2", "6d7a86"]
+const LEG := ["8a7a62", "6b665c", "9c8c6e"]
+const TRIM := ["ffffff", "e0c070", "d0705a", "90b0c8"]
+const SET := {
+	"Hallveig": {"head": "head_f3", "body": "robe", "dye": "8c3a3a", "cloak": "4c4a50"},
+	"Old Aslak": {"head": "head_m3", "body": "tunicB", "dye": "9c8e78", "cloak": "5a4a3c", "tall": 0.97},
+	"Jorunn": {"head": "head_f2", "body": "dress", "dye": "5f7f98", "apron": true},
+	"Gamli": {"head": "head_m4", "body": "tunicA", "dye": "a8874e", "apron": true, "tall": 0.96},
+	"Eadric": {"head": "head_m1", "body": "tunicB", "dye": "3f6a6a", "cloak": "7a3a34"},
+	"Arnfinn": {"head": "head_m2", "body": "tunicA", "apron": true},
+	"Gorm": {"head": "head_m2"}}
+
+## where there is something to do: at what, whose craft (any's if none), the work (Ways.DO) or the movement, what he holds
+const WORK := {"loom": ["weaver", "weave"], "quern": ["farmer", "grind"], "workbench": ["smith", "knock", "mallet"], "furnace": ["smith", "knock", "mallet"], "woodenWell": ["", "haul"],
+	"dryingRack": ["fisher", "hang"], "stall": ["merchant", ""], "trough": ["farmer", "fork"], "haystack": ["farmer", "fork"], "choppingBlock": ["farmer", "split", "stoneAxe"]}
+const LIKE := {"fisherman": "fisher", "salt": "merchant", "trader": "merchant"}      ## who does whose work, when there is none of his own
+
+const AWAKE := 190.0              ## metres from him at which a village comes to life
+const SEEN := 150.0
+
+class Spot:                       ## a place to be at
+	var x := 0.0
+	var z := 0.0
+	var yaw := 0.0
+	var role := ""                ## whose work it is
+	var own := false              ## and nobody else's
+	var work := ""
+	var clip := ""                ## a movement: "eat", "bless", "tend"
+	var tool := ""
+	var sit := false
+	var bed: Variant = null       ## {x, y, z, a}
+	var home: Variant = null      ## the house it is in
+
+class Soul:
+	var n := ""
+	var role := ""
+	var woman := false
+	var i := 0
+	var v: Place
+	var fig: Fig
+	var x := 0.0
+	var y := 0.0
+	var z := 0.0
+	var yaw := 0.0
+	var st := "stay"              ## "walk", "stay"
+	var sits := false
+	var eats := false             ## he stands by the fire with his bowl
+	var talk: Variant = 0         ## he speaks with the hero
+	var d := 1e9                  ## how far the hero is
+	var spot: Spot = null
+	var post: Spot = null         ## somebody has told him to stand there
+	var home: Variant = null      ## the lot he lives in
+	var bed: Spot = null
+	var path := PackedVector2Array()
+	var pi := 0
+	var t := 0.0                  ## how long he still stays
+	var mate: Soul = null         ## whom he talks with
+	var load := ""                ## in his arms as he goes
+	var tool := ""
+	var pace := 1.3
+	var speed := 0.0
+	var held := 0.0               ## how long he has waited for the hero to pass
+	var eye := 0.0                ## while over 0 he looks at the hero
+	var greeted := false
+	var nod := 0.0
+	var due := 0.0                ## seconds his figure has not been moved on
+	var full := false
+	var stale := false
+	var solid := [0.0, -9999.0, 0.32, 0.0, -9.0, "folk", 0]
+	var level := 0.0
+
+class Place:
+	var p: Dictionary             ## the village
+	var i := 0
+	var net: Net
+	var who: Array[Soul] = []
+	var spots: Array[Spot] = []
+	var fire: Array[Spot] = []    ## round the fire outdoors
+	var home: Array[Spot] = []    ## by the hearths
+	var on := false
+	var t := 3.0
+	var task := -1
+	var laid := false             ## the net is there and the spots are chosen
 
 static var it: Folk
-static var list: Variant = []
+static var list: Array[Soul] = []
+static var _places: Array[Place] = []
+static var _was := ""
+static var _turned := false       ## one a frame finds his way, no more
+static var _clock := 0.0
 
-static func start(scene = null):
+# ---------------------------------------------------------------- who they are
+
+static func start() -> void:
+	it = Folk.new()
+	Main.it.add_child(it)
+	list = []
+	_places = []
+	for p: Dictionary in Village.places:
+		if not WHO.has(int(p.i)): continue
+		var v := Place.new()
+		v.p = p
+		v.i = int(p.i)
+		_places.append(v)
+		var L: Array = WHO[v.i]
+		for i in L.size(): _born(v, i, L[i])
+		_houses(v)
+
+static func _born(v: Place, i: int, who: Array) -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = v.i * 131 + i * 17 + 5
+	var q := Soul.new()
+	q.n = who[0]
+	q.role = who[1]
+	q.woman = who[2]
+	q.i = i
+	q.v = v
+	q.fig = Fig.person(_looks(q, rnd))
+	q.fig.visible = false
+	it.add_child(q.fig)
+	q.x = v.p.focus[0]
+	q.z = v.p.focus[1]
+	q.pace = 1.05 if q.role == "elder" else 1.28 + rnd.randf() * 0.26
+	q.solid[6] = list.size()
+	Things.movers.append(q.solid)
+	v.who.append(q)
+	list.append(q)
+
+static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
+	var pick := func(L: Array) -> String: return L[rnd.randi() % L.size()]
+	var s: Dictionary = SET.get(q.n, {})
+	var head: String = s.head if s.has("head") else pick.call(["head_f1", "head_f1", "head_f2"] if q.woman else ["head_m1", "head_m2", "head_m1"])
+	var body: String = s.body if s.has("body") else "dress" if q.woman else pick.call(["tunicA", "tunicA", "tunicB"])
+	var long := body == "dress" or body == "robe"
+	var apron: bool = s.get("apron", false) or q.role in ["smith", "fisher", "weaver"] and rnd.randf() < 0.7
+	var wear := [head, body, body + "_trim", body + "_shift", "boots", "armsF" if q.woman else "arms"]
+	if head != "head_m4": wear.append(head + "_hair")
+	if not long: wear.append("trousers")
+	if apron: wear.append_array(["apronF", "apronF_trim"] if long else ["apron", "apron_trim"])
+	if s.has("cloak"): wear.append_array(["cloak", "cloak_trim"])
+	var tint := {body: Color(s.dye if s.has("dye") else pick.call(DYE)), body + "_trim": Color(pick.call(TRIM))}
+	if not long: tint.trousers = Color(pick.call(LEG))
+	if apron: tint["apronF" if long else "apron"] = Color("e4dccb") if long else Color("b08a5c")
+	if s.has("cloak"): tint.cloak = Color(s.cloak)
+	return {"wear": wear, "tint": tint, "tall": s.tall if s.has("tall") else (0.94 if q.woman else 1.0) * (0.97 + rnd.randf() * 0.05)}
+
+## Each has a house of his own, the one of his craft if there is one, and a bed in it.
+static func _houses(v: Place) -> void:
+	var lots := _lots(v.p).filter(func(o): return Village.beds.any(func(b): return _in(o, b)))
+	if lots.is_empty(): lots = _lots(v.p).filter(func(o): return o.id in ["longhouse", "house"])
+	if lots.is_empty(): return
+	var lives := {}
+	for q in v.who:
+		var best = null
+		var m := 1e9
+		for o in lots:
+			var n: float = lives.get(o.z * 1000.0 + o.x, 0) * 2.0 - (3.0 if o.what == LIKE.get(q.role, q.role) else 0.0)
+			var room: int = Village.beds.filter(func(b): return _in(o, b)).size()
+			if lives.get(o.z * 1000.0 + o.x, 0) >= room: n += 50.0
+			if n < m:
+				m = n
+				best = o
+		q.home = best
+		lives[best.z * 1000.0 + best.x] = lives.get(best.z * 1000.0 + best.x, 0) + 1
+
+static func _in(o: Dictionary, b: Dictionary) -> bool: return absf(b.x - o.x) < o.w / 2.0 and absf(b.z - o.z) < o.d / 2.0
+
+static func _lots(p: Dictionary) -> Array:
+	var o := []
+	for r: Dictionary in Houses.rooms:
+		if r.get("lot") and int(r.l) == int(p.l) and Vector2(r.lot.x - p.focus[0], r.lot.z - p.focus[1]).length() < 75.0: o.append(r.lot)
+	return o
+
+# ---------------------------------------------------------------- the village laid out for them, when he first comes near it
+
+static func _wake(v: Place) -> void:
+	var p := v.p
+	var box := Rect2(p.focus[0], p.focus[1], 0, 0)
+	for o in _lots(p): box = box.merge(Rect2(o.x - o.w / 2.0, o.z - o.d / 2.0, o.w, o.d))
+	if p.get("pier"): box = box.expand(Vector2(p.pier.x, p.pier.z))
+	if p.get("altar"): box = box.expand(Vector2(p.altar.x, p.altar.z))
+	box = box.grow(9.0)
+	var walls := Things.walls_in(box)
+	var solids := Things.solids.filter(func(q): return box.has_point(Vector2(q[0], q[1])) and q[4] < -50.0)
+	var slabs: Array = Data.home().slabs.filter(func(s): return box.intersects(Rect2(s.x0, s.z0, s.x1 - s.x0, s.z1 - s.z0)))
+	var doors := []
+	for d in Village.doors:
+		if box.has_point(Vector2(d.x, d.z)): doors.append(Vector2(d.x, d.z))
+	var l := Land.land_at(p.focus[0], p.focus[1])
+	v.task = WorkerThreadPool.add_task(func() -> void: v.net = Net.new(l, box, walls, solids, slabs, doors, Vector2(p.focus[0], p.focus[1])), false, "the ground of " + p.name)
+
+static func _woken(v: Place) -> void:
+	_spots(v)
+	for q in v.who: _stand_at(q, _pick(q))
+
+func _exit_tree() -> void:
+	for v in _places:
+		if v.task >= 0: WorkerThreadPool.wait_for_task_completion(v.task)
+		v.task = -1
+
+static func _spot(v: Place, x: float, z: float, fx: float, fz: float, role := "") -> Spot:
+	var k := v.net.near(x, z, 1.6)
+	if k < 0: return null
+	var at := v.net.place(k)
+	var s := Spot.new()
+	s.x = at.x
+	s.z = at.y
+	s.yaw = atan2(fx - at.x, fz - at.y)
+	s.role = role
+	v.spots.append(s)
+	return s
+
+static func _spots(v: Place) -> void:
+	var p := v.p
+	var f := Vector2(p.focus[0], p.focus[1])
+	for q: Dictionary in Data.home().v_things:
+		if not WORK.has(q.n) or int(q.l) != int(p.l) or Vector2(q.x, q.z).distance_to(f) > 75.0: continue
+		var d: float = q.r + 0.55
+		for a: float in [q.a] if q.n == "stall" else [q.a, q.a + 1.57, q.a - 1.57, q.a + 3.14]:
+			if not v.net.is_free(q.x + sin(a) * d, q.z + cos(a) * d): continue
+			var s := _spot(v, q.x + sin(a) * d, q.z + cos(a) * d, q.x, q.z, WORK[q.n][0])
+			if s:
+				s.work = WORK[q.n][1]
+				if WORK[q.n].size() > 2: s.tool = WORK[q.n][2]
+			break
+	for o: Dictionary in _lots(p):
+		if o.get("door") and not o.get("ruin"): _spot(v, o.door.x + 1.5, o.door.z + 1.7, o.door.x + 1.5, o.door.z + 6.0)
+	if p.get("pier"):
+		var e: Dictionary = p.pier
+		_spot(v, e.x - e.dx * 0.8, e.z - e.dz * 0.8, e.x + e.dx * 9.0, e.z + e.dz * 9.0, "fisher")
+		var s := _spot(v, e.x - e.dx * 4.0, e.z - e.dz * 4.0, e.x - e.dx * 4.0 + e.dz, e.z - e.dz * 4.0 - e.dx, "fisher")
+		if s: s.work = "mend"
+	for q: Dictionary in Village.plots:
+		if int(q.l) != int(p.l) or Vector2(q.x, q.z).distance_to(f) > 75.0: continue
+		for a in [Vector2(2.1, 0), Vector2(0, 1.7)]:
+			var s := _spot(v, q.x + a.x, q.z + a.y, q.x, q.z, "farmer")
+			if s: s.work = "weed"
+	if p.get("table"):
+		var s := _spot(v, p.table.x + sin(p.table.a) * 1.1, p.table.z + cos(p.table.a) * 1.1, p.table.x, p.table.z, "farmer")
+		if s: s.work = "cut"
+	if p.get("altar"):
+		var s := _spot(v, p.altar.x + 1.9, p.altar.z + 1.4, p.altar.x, p.altar.z, "godi")
+		if s:
+			s.own = true
+			s.clip = "bless"
+	# round the fire of an evening: on the logs first, then on the ground between them; and by the hearths
+	var outdoors := Village.fires.filter(func(q): return int(q.l) == int(p.l) and q.high < 0.2 and Vector2(q.x, q.z).distance_to(f) < 70.0)
+	outdoors.sort_custom(func(a, b): return Vector2(a.x, a.z).distance_to(f) < Vector2(b.x, b.z).distance_to(f))
+	if outdoors: _on_logs(v, outdoors[0])
+	for o: Dictionary in Village.fires:
+		if int(o.l) != int(p.l) or o.high <= 0.2 or o.get("forge") or Vector2(o.x, o.z).distance_to(f) > 75.0: continue
+		var there := 0
+		for s in _ring(v, o, 7, 1.35, o.x):
+			there += 1
+			if there > 4: break
+			Things.put("stool", s.x - sin(s.yaw) * 0.12, s.z - cos(s.yaw) * 0.12, {"y": Things.slab_at(s.x, s.z, o.y + 0.2), "ry": s.yaw})
+			for l: Dictionary in _lots(p): if absf(s.x - l.x) < l.w / 2.0 and absf(s.z - l.z) < l.d / 2.0: s.home = l
+			v.home.append(s)
+	for q in v.who:
+		for b: Dictionary in Village.beds:
+			if q.home == null or not _in(q.home, b) or v.who.any(func(w): return w.bed != null and is_same(w.bed.bed, b)): continue
+			var k := v.net.near(b.x + sin(b.a) * 1.0, b.z + cos(b.a) * 1.0, 2.0)
+			if k < 0: continue
+			var at := v.net.place(k)
+			q.bed = Spot.new()
+			q.bed.x = at.x
+			q.bed.z = at.y
+			q.bed.yaw = b.a
+			q.bed.bed = b
+			break
+		if q.bed == null: q.bed = _hide_down(v, q)
+
+## Where there are more people than beds, one sleeps on a hide by the hearth.
+static func _hide_down(v: Place, q: Soul) -> Spot:
+	for s in v.home:
+		if q.home != null and not is_same(s.home, q.home): continue
+		for i in 48:
+			var a := i / 16.0 * TAU
+			var x := s.x - sin(s.yaw) * (0.8 + 0.5 * floorf(i / 16.0))
+			var z := s.z - cos(s.yaw) * (0.8 + 0.5 * floorf(i / 16.0))
+			var along := Vector2(sin(a), cos(a))
+			var lies := func(n: int) -> bool:       # nothing stands there, and no stool either
+				var p := Vector2(x, z) + along * n * 0.25
+				return v.net.is_free(p.x, p.y) and not v.home.any(func(o): return Vector2(o.x, o.z).distance_to(p) < 0.6)
+			if not range(-4, 5).all(lies): continue
+			if v.who.any(func(w): return w.bed != null and Vector2(w.bed.x - x, w.bed.z - z).length() < 2.2): continue
+			var y := Things.slab_at(x, z, Land.height(x, z) + 0.6)
+			if Houses.room_at(x, z) == null: continue
+			Things.put("iHide_2", x, z, {"y": y + 0.02, "ry": a})
+			var o := Spot.new()
+			o.x = x + along.x * 0.9
+			o.z = z + along.y * 0.9
+			o.yaw = a
+			o.home = s.home
+			o.bed = {"x": x, "z": z, "y": y - 0.42, "a": a}
+			return o
 	return null
 
-static func send(n = null, x = null, z = null, yaw = null, clip = null):
+## The logs that lie round the fire, and a few more where there are none; the side away from the wood is left open.
+static func _on_logs(v: Place, f: Dictionary) -> void:
+	for l: Dictionary in Village.seats:
+		var to := Vector2(f.x - l.x, f.z - l.z)
+		if to.length() > 3.4: continue
+		for side: float in [-0.28, 0.28]:
+			var s := Spot.new()
+			s.yaw = atan2(to.x, to.y)
+			s.x = l.x + cos(l.a) * side - sin(s.yaw) * 0.02
+			s.z = l.z - sin(l.a) * side - cos(s.yaw) * 0.02
+			s.sit = true
+			v.fire.append(s)
+			if to.length() < 1.6: break
+	var more := 0
+	for s in _ring(v, f, 11, 2.35 if f.get("big") else 1.8, 0.3):
+		if v.fire.any(func(o): return Vector2(o.x - s.x, o.z - s.z).length() < 1.15): continue
+		more += 1
+		if more > 5: break
+		Things.put("logSeat", s.x, s.z, {"ry": s.yaw, "sink": 0.02})
+		v.fire.append(s)
+
+static func _ring(v: Place, f: Dictionary, n: int, r: float, turn: float) -> Array[Spot]:
+	var o: Array[Spot] = []
+	for i in n:
+		var a := turn + float(i) / n * TAU
+		var x: float = f.x + sin(a) * r
+		var z: float = f.z + cos(a) * r
+		if not v.net.is_free(x, z): continue
+		var s := Spot.new()
+		s.x = x
+		s.z = z
+		s.yaw = a + PI
+		s.sit = true
+		o.append(s)
+	return o
+
+# ---------------------------------------------------------------- their day
+
+static func _phase() -> String:
+	var t: float = Play.S.day.t
+	return "night" if t > 22.4 or t < 5.2 else "late" if t > 21.3 else "eve" if t > 18.7 else "dawn" if t < 6.8 else "noon" if t > 12.0 and t < 12.9 else "day"
+
+static func _wet() -> bool: return Weather.sheltered()
+
+static func _any(q: Soul, L: Array) -> Spot:
+	var F := L.filter(func(s): return not q.v.who.any(func(w): return w != q and w.spot == s))
+	return F.pick_random() if F else null
+
+static func _hearth(q: Soul) -> Spot:
+	var s := _any(q, q.v.home.filter(func(o): return o.home != null and q.home != null and is_same(o.home, q.home)))
+	return s if s else _any(q, q.v.home)
+
+## The next thing for him to do: his own craft most of the time, else a turn about the place.
+static func _pick(q: Soul) -> Spot:
+	var v := q.v
+	if q.post: return q.post
+	var h := _phase()
+	if h == "night": return q.bed if q.bed else _hearth(q)
+	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
+	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
+	if h == "eve": return _or(_any(q, v.fire), _hearth(q))
+	if h == "noon" and randf() < 0.75: return _or(_any(q, v.fire), _hearth(q))
+	var own := v.spots.filter(func(s): return s.role == q.role)
+	if own.is_empty(): own = v.spots.filter(func(s): return s.role != "" and s.role == LIKE.get(q.role, ""))
+	var free := v.spots.filter(func(s): return s.role == "" and not s.own)
+	if q.role == "elder": return _or(_any(q, v.fire) if randf() < 0.6 else null, _any(q, free))
+	if q.role == "godi": return _or(_any(q, own) if randf() < 0.6 else null, _any(q, free))
+	return _or(_or(_any(q, own) if randf() < 0.68 else null, _any(q, free)), _or(_any(q, own), _any(q, v.spots.filter(func(s): return not s.own))))
+
+static func _or(a: Spot, b: Spot) -> Spot: return a if a else b
+
+static func _stand_at(q: Soul, s: Spot) -> void:
+	q.spot = s
+	q.path = PackedVector2Array()
+	q.st = "stay"
+	q.t = 4.0 + randf() * 16.0
+	q.load = ""
+	if s:
+		q.x = s.x
+		q.z = s.z
+		q.yaw = s.yaw
+		_take(q, s.tool)
+	else:
+		var k := q.v.net.near(q.v.p.focus[0], q.v.p.focus[1], 6.0)
+		if k >= 0:
+			q.x = q.v.net.place(k).x
+			q.z = q.v.net.place(k).y
+	q.level = _floor(q)
+	q.y = q.level
+
+static func _go(q: Soul, s: Spot) -> void:
+	var from := Vector2(q.x, q.z)
+	q.spot = s
+	q.t = 18.0 + randf() * 32.0 if s and (s.work or s.sit) else 9.0 + randf() * 16.0
+	if s == null: return
+	q.path = q.v.net.path(from, Vector2(s.x, s.z))
+	if q.path.size(): q.path[q.path.size() - 1] = Vector2(s.x, s.z)
+	q.pi = 1
+	q.st = "walk" if q.path.size() > 1 else "stay"
+	_take(q, "")
+	# every third time or so with something in his arms
+	q.load = ["basket", "bucket", "firewood"].pick_random() if q.st == "walk" and q.post == null and not s.sit and s.bed == null and q.role in ["farmer", "fisher", "weaver", "salt", "fisherman"] and from.distance_to(Vector2(s.x, s.z)) > 9.0 and randf() < 0.42 else ""
+	if q.path.is_empty(): _stand_at(q, s)
+
+static func _take(q: Soul, tool: String) -> void:
+	if q.tool == tool: return
+	q.tool = tool
+	q.fig.hold("R", tool if tool else null)
+
+# ---------------------------------------------------------------- each frame
+
+static func tick(dt: float, h: Hero) -> void:
+	if it == null or dt <= 0.0: return
+	_turned = false
+	_clock += dt
+	var ph := _phase() + (" wet" if _wet() else "")
+	var change := ph != _was and _was != ""
+	_was = ph
+	for v in _places:
+		var far := Vector2(h.p.x - v.p.focus[0], h.p.z - v.p.focus[1]).length()
+		if far > AWAKE:
+			if v.on: _sleep(v)
+			continue
+		if not v.laid:
+			if v.task < 0: _wake(v)
+			elif WorkerThreadPool.is_task_completed(v.task):
+				WorkerThreadPool.wait_for_task_completion(v.task)
+				v.task = -1
+				v.laid = true
+				_woken(v)
+			if not v.laid: continue
+		if not v.on:
+			v.on = true
+			for q in v.who:
+				if q.stale: _stand_at(q, _pick(q))
+				q.stale = false
+		v.t -= dt
+		if v.t < 0.0:
+			v.t = 14.0 + randf() * 14.0
+			if ph == "day": _meet(v)
+		for q in v.who:
+			if change: q.t = randf() * 9.0
+			_one(q, dt, h)
+
+static func _sleep(v: Place) -> void:
+	v.on = false
+	for q in v.who:
+		q.fig.visible = false
+		q.d = 1e9
+		q.solid[1] = -9999.0
+		q.stale = true
+
+## Two who are about nothing much stop and talk.
+static func _meet(v: Place) -> void:
+	var F := v.who.filter(func(q): return q.st == "stay" and q.post == null and not q.talk and q.spot != null and not q.sits and (q.spot.role == "" or randf() < 0.3))
+	if F.size() < 2: return
+	var a: Soul = F.pick_random()
+	F.erase(a)
+	F.sort_custom(func(p, q): return Vector2(p.x - a.x, p.z - a.z).length() < Vector2(q.x - a.x, q.z - a.z).length())
+	var b: Soul = F[0]
+	if Vector2(a.x - b.x, a.z - b.z).length() > 40.0: return
+	for i in 9:
+		var u := i * 0.7
+		var x := a.x + sin(u) * 1.35
+		var z := a.z + cos(u) * 1.35
+		if not v.net.is_free(x, z) or not v.net.clear(Vector2(a.x, a.z), Vector2(x, z)): continue
+		a.t = 40.0
+		a.spot = _here(a.x, a.z, u)
+		_take(a, "")
+		_go(b, _here(x, z, u + PI))
+		b.t = 16.0 + randf() * 8.0
+		a.mate = b
+		b.mate = null
+		return
+
+static func _here(x: float, z: float, yaw: float) -> Spot:
+	var s := Spot.new()
+	s.x = x
+	s.z = z
+	s.yaw = yaw
+	return s
+
+static func _floor(q: Soul) -> float:
+	return maxf(Land.height(q.x, q.z), Things.slab_at(q.x, q.z, q.y + 0.2 if q.y else Land.height(q.x, q.z) + 0.8))
+
+static func _one(q: Soul, dt: float, h: Hero) -> void:
+	var dx := h.p.x - q.x
+	var dz := h.p.z - q.z
+	q.d = Vector2(dx, dz).length()
+	var goes := 0.0
+	var want := q.yaw
+	if q.st == "walk":
+		goes = _walk(q, dt, atan2(dx, dz))
+		if q.st == "walk": want = _way(q)
+		if q.held > 0.0 and q.held < 2.2: want = atan2(dx, dz)
+	else:
+		q.t -= dt
+		var s := q.spot
+		if s: want = s.yaw
+		if q.talk:
+			if not q.sits: want = atan2(dx, dz)
+			if q.d > 5.0: q.talk = 0
+		elif q.d < 3.4 and s and not s.sit and s.bed == null and s.work == "" and s.clip == "" and not (q.mate and q.mate.d < 6.0): want = atan2(dx, dz)
+		if q.t < 0.0 and s and (s.bed != null and _phase() == "night" or s.sit and _wet()): q.t = 12.0
+		if q.t < 0.0 and not q.talk and not _turned:
+			_turned = true
+			q.mate = null
+			_go(q, _pick(q))
+	if q.st == "walk" or q.spot == null or not q.spot.sit: q.eats = _phase() in ["noon", "dawn"] and q.i % 3 != 1
+	q.sits = q.st == "stay" and q.spot != null and q.spot.sit and not (q.eats and _phase() in ["noon", "dawn"])
+	q.yaw += wrapf(want - q.yaw, -PI, PI) * (1.0 - exp(-(7.0 if q.st == "walk" else 4.0) * dt))
+	if goes > 0.0 or q.due == 0.0: q.level = _floor(q)
+	q.y = q.level if absf(q.y - q.level) > 1.5 else q.level + (q.y - q.level) * exp(-12.0 * dt)
+	q.speed = goes + (q.speed - goes) * exp(-10.0 * dt)
+	var lies := q.st == "stay" and q.spot != null and q.spot.bed != null
+	q.solid[0] = q.x
+	q.solid[1] = q.z if q.d < 30.0 and not lies else -9999.0
+	q.solid[3] = q.y + 1.8
+	q.solid[4] = q.y - 0.5
+	_show(q, dt, h, lies)
+
+static func _way(q: Soul) -> float:
+	return atan2(q.path[q.pi].x - q.x, q.path[q.pi].y - q.z)
+
+## A step along the way; he waits for the hero to pass, or goes round him if he does not. Gives back how fast he went.
+static func _walk(q: Soul, dt: float, to_him: float) -> float:
+	if q.pi >= q.path.size():
+		q.st = "stay"
+		q.t = 2.0
+		return 0.0
+	var s := 2.6 if _wet() and q.spot and q.spot.sit else q.pace
+	var want := _way(q)
+	var ahead := q.d < 1.25 and absf(wrapf(to_him - want, -PI, PI)) < 0.8
+	q.held = q.held + dt if ahead else 0.0
+	if ahead and q.held < 2.2: return 0.0
+	if absf(wrapf(want - q.yaw, -PI, PI)) > 1.1: s *= 0.35
+	var to := q.path[q.pi] - Vector2(q.x, q.z)
+	var l := to.length()
+	var m := minf(l, s * dt)
+	if l > 1e-4:
+		q.x += to.x / l * m
+		q.z += to.y / l * m
+	if l - m < 0.08:
+		q.pi += 1
+		if q.pi >= q.path.size():
+			q.st = "stay"
+			q.path = PackedVector2Array()
+			q.load = ""
+			_take(q, q.spot.tool if q.spot else "")
+	return m / maxf(dt, 1e-4)
+
+## His figure: near the hero every frame, further off now and then.
+static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
+	q.fig.visible = q.d < SEEN
+	if not q.fig.visible: return
+	q.due += dt
+	var near := q.d < Man.NEAR
+	if q.due < (0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
+	if lies: _in_bed(q)
+	else: Man.worker(q, q.due, h, _asked(q, h, near))
+	q.due = 0.0
+
+static func _in_bed(q: Soul) -> void:
+	var b: Dictionary = q.spot.bed
+	var m := Man.of(q.fig)
+	m.ask()
+	m.p = Vector3(b.x + sin(b.a) * 0.9, b.y + 0.55, b.z + cos(b.a) * 0.9)
+	m.yaw = b.a
+	m.tilt = -PI / 2.0
+	m.clip = "lie"
+	m.reach_r = Hero.LIE.R
+	m.reach_l = Hero.LIE.L
+	m.rate = 0.5
+	m.rigid = true
+	m.tick(q.due)
+
+## What Man is told of him: what he is at, whom he looks at. Him who speaks with him, the one he stands and talks with, and whoever comes near, a while at a time.
+static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
+	var s := q.spot if q.st == "stay" else null
+	var him := h.p + Vector3(0, 1.62, 0)
+	var o := {"v": q.speed, "far": not near, "sit": q.sits, "rate": 0.35, "load": q.load, "held": q.held > 0.0}
+	var level := q.level
+	if absf(level - Land.height(q.x, q.z)) > 0.03: o.floor = func(_x: float, _z: float) -> float: return level
+	if s and not q.talk:
+		o.work = s.work
+		if s.clip: o.clip = s.clip
+		if s.sit and not q.sits:
+			o.clip = "eat"
+			o.rate = 0.7
+		if s.work == "split" and q.d < 40.0: o.hit = func() -> void:
+			Bits.burst("chip", Vector3(q.x + sin(q.yaw) * 0.85, q.y + 0.62, q.z + cos(q.yaw) * 0.85), 5)
+			if q.d < 26.0: Snd.at("chop", Vector3(q.x, q.y + 0.6, q.z), 0.35)
+	var mate := q.mate
+	if mate == null:
+		for w in q.v.who: if w.mate == q: mate = w
+	if q.talk:
+		o.who = him
+		o.talk = "says"
+	elif mate and mate.st == "stay" and q.st == "stay" and Vector2(mate.x - q.x, mate.z - q.z).length() < 2.4:
+		o.who = Vector3(mate.x, mate.y + 1.62, mate.z)
+		o.talk = "says" if int(_clock / 5.0) % 2 == (0 if q.i < mate.i else 1) else "hears"
+	else:
+		q.eye -= q.due
+		q.nod -= q.due
+		var seen := q.d < 7.0 and absf(wrapf(atan2(h.p.x - q.x, h.p.z - q.z) - q.yaw, -PI, PI)) < 1.8
+		var busy := s != null and s.work != ""
+		if q.d > 25.0: q.greeted = false
+		if seen:
+			if q.eye < (-7.0 if busy else -3.5): q.eye = 2.2 + randf() * 2.0
+			if q.eye > 0.0 or q.d < 3.4 and not busy: o.who = him
+			if q.d < 4.2 and not q.greeted and not busy and not q.sits and q.st == "stay":
+				q.greeted = true
+				q.nod = q.fig.span("greet")
+			if q.role in ["merchant", "salt", "trader"] and s and not busy and q.d < 5.0: o.talk = "says"
+		if q.nod > 0.0 and q.st == "stay" and not q.sits:
+			o.clip = "greet"
+			o.erase("talk")
+	return o
+
+# ---------------------------------------------------------------- what the others ask for
+
+static func by_name(n: String) -> Variant:
+	for q in list: if q.n == n: return q
 	return null
 
-static func tick(dt = null, h = null):
-	return null
+## The one he stands before, to talk to.
+static func near(p: Vector3) -> Variant:
+	var best: Soul = null
+	var m := 2.6
+	for q in list:
+		if q.d < m and absf(q.y - p.y) < 1.4 and not (q.st == "stay" and q.spot != null and q.spot.bed != null):
+			m = q.d
+			best = q
+	return best
 
-static func near(p = null):
-	return null
+## Whether anybody is that near a place, for the doors.
+static func is_near(x: float, z: float, r: float) -> bool:
+	for q in list:
+		if q.d < 95.0 and absf(q.x - x) < r and absf(q.z - z) < r: return true
+	return false
 
-static func of(_place = 0): return []
+static func of(place := 0) -> Array:
+	return list.filter(func(q): return q.v.i == place)
 
-static func put(_n = null, _x = null, _z = null, _yaw = 0.0): pass
+## Stands one somewhere, at once, until release; send: he goes there.
+static func put(n: String, x: float, z: float, yaw := 0.0) -> void:
+	var q: Variant = by_name(n)
+	if q == null: return
+	q.post = _here(x, z, yaw)
+	if q.v.laid: _stand_at(q, q.post)
 
-static func release(_place = 0): pass
+static func send(n: String, x: Variant = null, z := 0.0, yaw := 0.0) -> void:
+	var q: Variant = by_name(n)
+	if q == null: return
+	q.post = null if x == null else _here(x, z, yaw)
+	if q.v.laid: _go(q, _pick(q))
 
-static func by_name(_n = null): return null
-
-static func is_near(_x: float, _z: float, _r: float) -> bool: return false
+## A village's people go back to their day.
+static func release(place := 0) -> void:
+	for q: Soul in of(place):
+		q.post = null
+		q.t = randf() * 6.0

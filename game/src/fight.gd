@@ -101,7 +101,7 @@ static func hand_kind() -> String:
 	return item(in_hand()).get("hand", "")
 
 static func shielded() -> bool:
-	return Play.S.gear.get("shield") != null
+	return Main.it.hero.in_hand.get("arm") != null
 
 static func torch_lit() -> bool:
 	return Main.it.hero.torch_on
@@ -213,7 +213,7 @@ static func hunted() -> bool:
 static func _can() -> bool:
 	var h: Hero = Main.it.hero
 	var I: Hands = Main.it.hands
-	return not (h.down or h.fixed or h.heavy or h.swim or I.build)
+	return not (h.down or h.fixed and not h.fixed.get("arms") or h.heavy or h.swim or I.build)
 
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:
@@ -535,8 +535,9 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if up: d = _blocked(d, u, heavy)
 	else: _hit(d, b, u, A)
 	stat.taken += d
-	back = minf(back + d * 0.5, 40.0)
-	_back_t = FEEL.back_t
+	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
+	_back_t = Runes.owed_for(FEEL.back_t)
+	if not up: Runes.struck()
 	heal_to(hp() - d)
 	Fight.ask(UI, "dirty")
 	if hp() <= 0.0:
@@ -571,7 +572,7 @@ static func _parried(b: Foe, u: Vector3) -> void:
 static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	var h: Hero = Main.it.hero
 	var sh := shielded()
-	d *= (0.2 if sh else 0.5) * (1.6 if heavy else 1.0)
+	d *= (Runes.guard(0.2) if sh else 0.5) * (1.6 if heavy else 1.0)
 	tire((COST.block if sh else COST.block_bare) * (1.8 if heavy else 1.0))
 	Snd.say("block", 1.1 if heavy else 1.0, 0.85 if heavy else 1.0)
 	hold(FEEL.stop.block)
@@ -636,7 +637,6 @@ static func _redden(u: Vector3, k: float) -> void:
 	_red = maxf(_red, k)
 	var m: ShaderMaterial = _glass.material
 	m.set_shader_parameter("from", Vector2(right, -ahead).normalized())
-	m.set_shader_parameter("wide", _glass.size.x / maxf(1.0, _glass.size.y))
 
 ## A dash that began in the last instant before the blow: the world slows, his breath comes back, and whoever struck stands open.
 static func slipped(b: Foe) -> void:
@@ -672,6 +672,7 @@ static func killed(b: Foe) -> void:
 	Play.hurt()
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
+	if b.by_him: Runes.fell()
 
 # ---------------------------------------------------------------- the bow: let go, the arrow flies and drops, and stays where it strikes
 
@@ -1223,7 +1224,7 @@ static func after(dt: float, real: float) -> void:
 		_eye -= q
 		var v: Variant = Main.it.view
 		if "got" in v: v.got = maxf(0.8, v.got - q)
-	_red = maxf(0.0, _red - real * 2.6)
+	_red = maxf(0.0, _red - real * 2.9)
 	_glass.visible = _red > 0.01
 	if _glass.visible: (_glass.material as ShaderMaterial).set_shader_parameter("k", _red)
 

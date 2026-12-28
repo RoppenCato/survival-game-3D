@@ -82,10 +82,10 @@ func tick(dt: float) -> void:
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
 	var playing: bool = panel == ""
-	bars.visible = panel in ["", "bag", "shop"]
-	belt.visible = playing and UI.said.is_empty()
+	bars.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
+	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
 	world.visible = playing
-	mini.visible = panel in ["", "bag", "shop"]
+	mini.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
@@ -110,8 +110,9 @@ func _health(dt: float) -> void:
 		_drawn = now
 		bars.queue_redraw()
 	var f: Dictionary = UI.flashes
-	var low := clampf((32.0 - hp()) / 32.0, 0.0, 1.0) * (0.75 + 0.25 * sin(UI.clock * 3.2)) if hp() > 0.0 else 0.0
-	var red := maxf(f.get("hurt", 0.0), low * 0.75)
+	var part := hp() / Play.max_hp()
+	var low := smoothstep(0.27, 0.10, part) * (0.72 + 0.18 * sin(UI.clock * 3.2)) if hp() > 0.0 else 0.0
+	var red := maxf(f.get("hurt", 0.0) * (0.7 if part > 0.25 else 1.0), low)
 	var mat: ShaderMaterial = edges.material
 	mat.set_shader_parameter("red", red)
 	mat.set_shader_parameter("white", f.get("white", 0.0))
@@ -152,6 +153,9 @@ func belt_at(i: int) -> Vector2:
 	return Vector2(size.x / 2.0 - (BELT * STEP - (STEP - CELL)) / 2.0 + i * STEP + CELL / 2.0, size.y - 18.0 - 9.0 - CELL / 2.0)
 
 func _draw_belt(c: Control) -> void:
+	if Builder.on:
+		UiPieces.belt(c, size, Build.parts.size() < 16)
+		return
 	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
 	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))
 	UiLook.nine(c, "plaque", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)))
@@ -196,7 +200,14 @@ func _ask(dt: float) -> void:
 		_hint_t = 0.08
 		if asked: hint = asked
 		else: hint = null if UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
+		if hint and hint.has("g") and _pressed(): hint = null
 	_hint_a = move_toward(_hint_a, 1.0 if hint else 0.0, dt * 9.0)
+
+## A foe is at him: what lies in the grass can wait.
+func _pressed() -> bool:
+	for b in Beasts.list:
+		if b.alive and b.d < 6.0 and b.K.has("foe") and not b.calm(): return true
+	return false
 
 func _draw_world(c: Control) -> void:
 	for m in UI.marks(): _mark(c, m)
@@ -246,6 +257,14 @@ func _prompt(c: Control) -> void:
 	c.draw_style_box(_pill, Rect2(q.x - w / 2.0, q.y - 19.0, w, 38.0))
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
 	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
+	if hint.get("sub"):   # what it does, in small letters under it
+		var lines := UiMini._broken(hint.sub, 340.0, 19)
+		var sw := 0.0
+		for l in lines: sw = maxf(sw, UiLook.wide(l, 19, UiLook.italic))
+		sw += 34.0
+		var sx := clampf(q.x, sw / 2.0 + 12.0, size.x - sw / 2.0 - 12.0)
+		c.draw_style_box(_pill, Rect2(sx - sw / 2.0, q.y + 25.0, sw, 14.0 + lines.size() * 23.0))
+		for i in lines.size(): UiLook.write(c, lines[i], Vector2(sx, q.y + 48.0 + i * 23.0), 19, UiLook.DIM if dull else UiLook.CREAM, UiLook.italic, 0.5)
 	if hint.get("c"):
 		var cw := price(c, hint.c, Vector2(q.x, q.y + 44.0), true)
 		c.draw_style_box(_pill, Rect2(q.x - cw / 2.0 - 13.0, q.y + 25.0, cw + 26.0, 38.0))

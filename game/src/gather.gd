@@ -18,6 +18,7 @@ const HAND := {
 	"bush": ["Strip the bush", "fiber", 3, "grassSheaf"], "berry": ["Pick the berries", "berries", 3, ""], "drift": ["Gather the driftwood", "wood", 2, "firewood"],
 	"wreck": ["Pull a plank loose", "wood", 3, "firewood"], "flint": ["Pick up the flint", "flint", 2, "flint_1"], "flax": ["Pull the flax", "flax", 2, "grassSheaf"],
 	"angelica": ["Cut the angelica", "angelica", 1, ""], "roseroot": ["Pick the roseroot", "roseroot", 1, ""], "shroom": ["Pick the mushrooms", "mushroom", 2, ""]}
+const NO_WINTER := ["berry", "grass", "flax", "angelica", "roseroot"]   ## under the snow (Robin, 2026-10-23: no berries and no grass then)
 const REACH := {"wreck": 4.4, "bush": 1.9, "berry": 1.9, "drift": 2.0}
 const LABEL_Y := {"wreck": 1.3, "berry": 0.9, "bush": 0.9, "grass": 0.8}
 const LONG := 6.4      ## how far out a falling tree's weight strikes
@@ -48,6 +49,7 @@ static func start(into: Node3D) -> void:
 	_work_t = 0.0
 	for g: Dictionary in Things.grow:
 		g.id = int(g.id)
+		_as_new(g)
 		g.hp = TREE[g.sp].hp if g.k == "tree" else HP.get(g.k, 1.0)
 		g.max = g.hp
 		g.r = g.get("r", 0.4)
@@ -58,6 +60,13 @@ static func start(into: Node3D) -> void:
 		var c := Vector2i(floori(g.x / CELL), floori(g.z / CELL))
 		if not _cells.has(c): _cells[c] = []
 		_cells[c].append(g)
+
+## The list of what grows is read once and outlives a load: what the game before did to it is undone.
+static func _as_new(g: Dictionary) -> void:
+	if g.has("top"):
+		for q in Things.near(g.x, g.z):
+			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3: q[3] = g.top
+	for k in ["top", "cut", "cut_a", "cut_at", "bark", "paid"]: g.erase(k)
 
 static func around(x: float, z: float, r: float) -> Array:
 	var o := []
@@ -124,6 +133,7 @@ static func by_hand(h: Variant) -> Variant:
 	var f := Vector2(sin(h.yaw), cos(h.yaw))
 	for g in around(h.p.x, h.p.z, 4.5):
 		if g.off or not HAND.has(g.k) or g.k == "wreck" and g.hp <= 0.0: continue
+		if Play.S.season == "winter" and g.k in NO_WINTER: continue
 		var to := Vector2(g.x - h.p.x, g.z - h.p.z)
 		var d := to.length()
 		if d > REACH.get(g.k, 1.75) or absf(g.y - h.p.y) > 2.0: continue
@@ -157,6 +167,7 @@ static func take(g: Dictionary, h: Variant) -> void:
 	if H[3]: Bits.it.to_him(H[3], w, func(): pass)
 	Play.give(H[1], n)
 	Play.did("took:" + g.k)
+	Runes.picked(g.k)
 	# his hand goes out as he walks on; it never holds him
 	if h.one.is_empty() and not h.heavy: h.act("interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0})
 

@@ -35,8 +35,8 @@ def combs(P, D, N, wid, ln, col, sway=1.0, m=3, droop=.10, tip=1.25):
 def lobed(P, D, N, wid, ln, col, sway=1.0, fold=.18, tip=None):
     """oak sprigs: a leaf with a lobe to each side and one ahead"""
     P, D, N = (np.asarray(q, float) for q in (P, D, N)); n = len(P); D = D / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9); S = np.cross(D, N); S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9; U = np.cross(S, D); wid, ln = (np.broadcast_to(np.asarray(q, float), (n,))[:, None] for q in (wid, ln))
-    p = np.stack([P + D * ln * u + S * wid * v + U * wid * abs(v) * fold for u, v in ((0, 0), (.30, .42), (.46, .26), (.74, .40), (1, .13), (1, -.13), (.74, -.40), (.46, -.26), (.30, -.42))], 1).reshape(-1, 3); b = np.arange(n)[:, None] * 9; s = Skin(p, np.concatenate([b + [0, i, i + 1] for i in range(1, 8)])); s.n = np.repeat(N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9), 9, 0); s.c = np.repeat(np.asarray(col, float), 9, 0)
-    if tip is not None: s.c[4::9] = np.clip(s.c[4::9] * tip, 0, 1); s.c[5::9] = s.c[4::9]
+    p = np.stack([P + D * ln * u + S * wid * v + U * wid * abs(v) * fold for u, v in ((0, 0), (.30, .42), (.46, .26), (.74, .40), (1.02, 0), (.74, -.40), (.46, -.26), (.30, -.42))], 1).reshape(-1, 3); b = np.arange(n)[:, None] * 8; s = Skin(p, np.concatenate([b + [0, i, i + 1] for i in range(1, 7)])); s.n = np.repeat(N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9), 8, 0); s.c = np.repeat(np.asarray(col, float), 8, 0)
+    if tip is not None: s.c[4::8] = np.clip(s.c[4::8] * tip, 0, 1)
     s.w = np.full(len(p), float(sway)); return s
 def rnd(R, n): v = R.normal(size=(n, 3)); return v / np.linalg.norm(v, axis=1, keepdims=True)
 def ball(c, r, seed, col, sides=10, rows=6, rough=.18, w=.6):

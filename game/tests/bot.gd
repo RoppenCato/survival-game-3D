@@ -21,6 +21,7 @@ func _ready() -> void:
 	if UI.is_open(): UI.shut()
 	_guard()
 	await play()
+	if not is_inside_tree(): return      # the game was opened anew: the bot of the new one goes on
 	print("BOT: %s, %.1f minutes of play" % ["%d faults" % faults if faults else "no faults", secs_played / 60.0])
 	get_tree().quit(1 if faults else 0)
 
@@ -29,7 +30,9 @@ func play() -> void: pass
 ## No run hangs: after most=90 seconds of real time (or with twelve faults) it says where he was and ends.
 func _guard() -> void:
 	var end := Time.get_ticks_msec() + int(float(main.args.get("most", "90")) * 1000.0)
-	while Time.get_ticks_msec() < end and faults < 12: await get_tree().process_frame
+	while Time.get_ticks_msec() < end and faults < 12:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
 	print("!! stopped %s at %.0f, %.0f, prompt %s, quest step %s" % ["by its faults" if faults >= 12 else "by the clock", h().p.x, h().p.z, label(), Play.S.get("q")])
 	print("BOT: %d faults, %.1f minutes of play, not finished" % [faults + 1, secs_played / 60.0])
 	get_tree().quit(1)
@@ -115,7 +118,7 @@ func dist(x: float, z: float) -> float: return Vector2(h().p.x - x, h().p.z - z)
 func look(x: float, z: float) -> void: main.view.yaw = atan2(x - h().p.x, z - h().p.z)
 
 func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
-	h().p = Vector3(x, maxf(Land.height(x, z), Build.floor_at(x, z)), z)
+	h().p = Vector3(x, Build.floor_at(x, z, maxf(Land.height(x, z), 0.0) + 1.2), z)
 	h().drawn = h().p.y
 	h().v = Vector3.ZERO
 	main.view.y = NAN

@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_child(sea)
 	sea.start()
 	sky.sea_mat = sea.material_override
+	Deep.start()
 	ink = Ink.new()
 	ink.noise = noise
 	var comp := Compositor.new()
@@ -121,7 +122,7 @@ func light_up() -> void:
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
-	Play.keep = not (args.has("play") or args.has("shot") or args.has("looks") or args.has("bot"))
+	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
 	Gather.start(self)
 	Builder.start(self)
 	var from := pending
@@ -132,12 +133,13 @@ func _parts(glass: CanvasLayer) -> void:
 		if from.chapter == 1: Play.chapter_one()
 	else:
 		Play.slot = from.get("slot", _last_slot())
-		var d = Play.read(Play.slot) if Play.keep else null
+		var d = Play.read(Play.slot) if Play.keep or Play.trial else null
 		if d: Play.take_over(d)
 	add_child(smith)
 	smith.start()
 	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Ch1.start(self)
+	Runes.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
@@ -203,7 +205,7 @@ func storm(k: float) -> void:
 func clear(x: float, z: float) -> bool:
 	for q in Things.near(x, z):
 		if Vector2(q[0] - x, q[1] - z).length() < q[2] + 0.4: return false
-	for w in Things.walls:
+	for w in Things.walls_near(x, z):     # where he falls may be far from where he wakes
 		var a := Vector2(w[0], w[1])
 		var d := Vector2(w[2], w[3]) - a
 		var u := clampf((Vector2(x, z) - a).dot(d) / maxf(0.01, d.length_squared()), 0.0, 1.0)
@@ -225,7 +227,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
-	if busy(): return
+	if busy():
+		if not e.pressed: Fight.let_go()     # let go while the picture is dark is let go
+		return
 	if hands.build and Builder.input(e): return
 	match e.button_index:
 		MOUSE_BUTTON_LEFT:
@@ -244,7 +248,9 @@ func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and not busy() else 0.0
-		if e.pressed and KEYS[c] in ["w", "s"]: hands.auto = false
+		if e.pressed and KEYS[c] in ["w", "s"]:
+			hands.auto = false
+			if not e.echo and not busy() and Play.S.aboard == 3: Ship.trim(1 if KEYS[c] == "w" else -1)
 		return
 	if c == KEY_E: hands.use = e.pressed and not busy()
 	if not e.pressed or e.echo: return
@@ -263,7 +269,7 @@ func _pressed(e: InputEventKey) -> void:
 	if panel == "title": return
 	if panel:
 		if c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
-		elif OPENS.has(c) and panel != "menu": UI.open(OPENS[c])
+		elif OPENS.has(c) and not panel in ["menu", "end"]: UI.open(OPENS[c])
 		return
 	if UI.fading != null: return
 	if hands.build and Builder.input(e): return
@@ -311,7 +317,6 @@ func _torch() -> void:
 	if Play.S.torch_on: Play.S.torch_on = false
 	elif Play.count("torch"):
 		Play.S.torch_on = true
-		if Play.S.gear.get("shield"): UI.note("Both hands are full")
 	else: UI.note("No torch")
 	Play.wear()
 
@@ -338,6 +343,7 @@ func _frame(real: float) -> void:
 	Ship.tick(dt)
 	Fish.tick(dt)
 	hero.tick(dt)
+	Deep.tick(dt)
 	Fight.after(dt, real)
 	if not free_eye:
 		view.tick(real, hero, Fight.near)
