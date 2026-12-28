@@ -48,6 +48,8 @@ var want := 0.0
 var go := 0.0             ## whether it wanders
 var hooked := false
 var dust := 0.0
+var wary := 0.0           ## it has heard something, and stands listening
+var eats := true          ## its head is down in the grass while it stands
 var fire := 0.0           ## it burns this long yet
 var hop := 0.0            ## it is in the air over a fence
 var gone := 0.0           ## how long it has lain
@@ -149,6 +151,7 @@ func put(at_x: float, at_z: float) -> void:
 	grudge = 0.0
 	flash = 0.0
 	fire = 0.0
+	wary = 0.0
 	one = {}
 	laid_out = false
 	by_him = false
@@ -568,8 +571,8 @@ func _show_beast(dt: float) -> void:
 		elif S > 2.0 and fig.has_clip("trot"): n = "trot"
 		elif S > 0.12: n = "walk"
 		if n == "idle":
-			if K.has("tame") and st == "graze": n = "peck" if fig.has_clip("peck") else "graze"
-			elif k == "deer" and st == "graze" and fig.has_clip("graze"): n = "graze"
+			if wary > 0.0 and fig.has_clip("alert"): n = "alert"
+			elif st == "graze" and eats: n = "peck" if fig.has_clip("peck") else "graze" if fig.has_clip("graze") else n
 			L.mix(n, 0.9, dt, 8.0)
 		else: _gait(L, n, -S if v < -0.1 else S, dt)
 	L.advance(dt)
