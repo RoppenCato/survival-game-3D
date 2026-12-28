@@ -81,12 +81,12 @@ func _paint(c: Control) -> void:
 	UiLook.put(c, "rim", m)
 	var n := _turn(Vector2(0, -1)) * (RIM - 9.0)
 	UiLook.write(c, "N", m + n + Vector2(0, 7.5), 22, UiLook.GOLD, UiLook.bold, 0.5, 2.6, Color("20130b"))
-	for q in edge:
-		if q[0].has("w"): _sign(c, q[0], m + q[1] * (RIM - 10.0), 27)
-		else: UiLook.put(c, "mark_" + q[0].pin, m + q[1] * (RIM - 10.0), 0.55)
 	_vane(c, m)
 	_year(c, m + Vector2.from_angle(0.80 * PI) * (RIM + 5.0))
 	_hour(c, m + Vector2.from_angle(0.20 * PI) * (RIM + 5.0))
+	for q in edge:
+		if q[0].has("w"): _sign(c, q[0], m + q[1] * (RIM - 10.0), 27)
+		else: UiLook.put(c, "mark_" + q[0].pin, m + q[1] * (RIM - 10.0), 0.55)
 	if _less.visible:
 		UiLook.put(c, "stud_minus_over" if _less.is_hovered() else "stud_minus", _less.position + Vector2(14, 14))
 		UiLook.put(c, "stud_plus_over" if _more.is_hovered() else "stud_plus", _more.position + Vector2(14, 14))

@@ -10,6 +10,7 @@ uniform sampler2D seen : filter_linear, repeat_disable;
 const vec2 SEEN0 = vec2(-520., -920.);   /* chart.gd has the same */
 const float SEENS = 2080.;
 
-float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+/* in whole numbers: with fractions the card reckons a corner two ways, and the squares show */
+float hash(vec2 p) { ivec2 i = ivec2(p); uint h = uint(i.x) * 374761393u + uint(i.y) * 668265263u; h = (h ^ (h >> 13u)) * 1274126177u; return float((h ^ (h >> 16u)) & 65535u) / 65535.; }
 float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1.)), f.x), f.y); }
 float fbm(vec2 p) { return (noise(p) * .5 + noise(p * 2.03 + 17.3) * .25 + noise(p * 4.01 - 9.1) * .125 + noise(p * 8.1 + 3.7) * .0625) / .9375; }

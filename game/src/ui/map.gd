@@ -8,8 +8,8 @@ const NEAREST := 7.0         ## units to a metre
 const EDGE := 34.0           ## from the glass to the board
 const FRAME := 17.0
 const FOOT := 62.0
-const HEART := Vector2(470, 90)       ## the middle of home water
-const REACH := Vector2(980, 1010)     ## and how far from it the map goes
+const HEART := Vector2(470, -45)       ## the middle of home water
+const REACH := Vector2(980, 1110)     ## and how far from it the map goes
 
 var paper: UiChart.Paper
 var mid := Vector2.ZERO
@@ -36,18 +36,15 @@ func build() -> void:
 	paper.gui_input.connect(_on_paper)
 	add_child(paper)
 	_over = UiSlate.on(paper, _paint_over)
-	_heads = UiSlate.on(self, _paint_heads)
 	for m in MARKS:
 		var b := button(self, "", func():
 			_mark = m
 			_press_marks(), "Chip")
 		b.toggle_mode = true
-		b.icon = UiLook.small("mark_" + m)
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.expand_icon = true
 		b.set_meta("m", m)
 		_marks.append(b)
 	_rose = button(self, "", func(): _to = UiChart.here(), "Bare")
+	_heads = UiSlate.on(self, _paint_heads)
 	_press_marks()
 	resized.connect(_lay_out)
 	_lay_out()
@@ -150,6 +147,7 @@ func _paint_heads(c: Control) -> void:
 		UiLook.lay(c, "iron", Rect2(-15, -15, 60, 60))
 	c.draw_set_transform(Vector2.ZERO)
 	UiLook.put(c, "rose", _rose.position + _rose.size / 2.0, 1.0, 0.0, Color(1, 1, 1, 1.0 if _rose.is_hovered() else 0.88))
+	for q in _marks: UiLook.put(c, "mark_" + q.get_meta("m"), q.position + q.size / 2.0, 0.92)
 	# the island he looks at, and the season
 	var name_ := ""
 	var isle = UiChart.isle_at(mid.x, mid.y)

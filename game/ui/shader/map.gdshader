@@ -3,6 +3,7 @@ shader_type canvas_item;
    the fells a pooled ochre wash with contour lines, tracks, fields and lakes; bare paper where he has not been. All of it from the land's own heights, so it is right at any size. */
 #include "chart.gdshaderinc"
 uniform sampler2D sheet : filter_linear, repeat_disable;    /* metres to the shore, height, metres into a lake */
+uniform sampler2D offing : filter_linear, repeat_disable;   /* metres to the shore, out where the first stops */
 uniform sampler2D ground : filter_linear, repeat_disable;   /* wood, trodden earth, fields */
 uniform sampler2D paper : filter_linear_mipmap, repeat_enable;
 uniform vec4 sheet_at;                                      /* its corner and its width in metres */
@@ -27,7 +28,7 @@ void fragment() {
 	vec2 right = vec2(-up.y, up.x), w = mid + (p.x * right - p.y * up) / zoom;
 	float l = exp2(fract(log2(zoom)));
 	vec3 P = mix(texture(paper, w * exp2(floor(log2(zoom))) / 256.).rgb, texture(paper, w * exp2(floor(log2(zoom)) + 1.) / 256.).rgb, l - 1.);
-	P *= vec3(1.03, 1.02, .94) * (1. - .13 * smoothstep(.52, .74, across(w, .012)));
+	P *= vec3(1.03, 1.02, .94) * (1. - vec3(.045, .06, .10) * smoothstep(.42, .72, across(w, .008)));
 	vec3 col = P;
 
 	vec2 s = texture(seen, (w - SEEN0) / SEENS).rg;
@@ -37,18 +38,20 @@ void fragment() {
 		vec3 q = look(w);
 		float c = q.r, h = q.g, fr = q.b;
 		c += (noise(w * .8) - .5) * .7;
+		fr += max(0., 1.1 / zoom - 1.2);
 		/* the sea */
+		float o = mix(-texture(offing, (w - sheet_at.xy) / sheet_at.zw).r, c, smoothstep(-11., -7., c));
 		float streak = fbm(vec2(w.x * .018, w.y * .10) + 3.);
-		vec3 sea = P * mix(vec3(1.), vec3(.318, .635, .761), clamp(.66 + .34 * (streak - .5), 0., 1.));
-		sea = mix(sea, P * mix(vec3(1.), vec3(.77, .894, .855), .75), smoothstep(-30., -1., c) * .62);
-		float d1 = max(8., 9. / zoom), d2 = max(20., 22. / zoom);
-		sea = mix(sea, vec3(.204, .384, .439), (line((c + d1) * zoom, 1.3, px) * smoothstep(.34, .5, noise(w * .05)) + line((c + d2) * zoom, 1.1, px) * smoothstep(.42, .6, noise(w * .04 + 9.)) * .8) * .42);
+		vec3 sea = P * mix(vec3(1.), vec3(.285, .625, .795), clamp(.66 + .34 * (streak - .5), 0., 1.));
+		sea = mix(sea, P * mix(vec3(1.), vec3(.77, .894, .855), .75), smoothstep(-46., -1., o) * .66);
+		float d1 = max(7., 7. / zoom), d2 = max(19., 17. / zoom);
+		sea = mix(sea, vec3(.204, .384, .439), (line((o + d1) * zoom, 1.3, px) * smoothstep(.34, .5, noise(w * .05)) + line((o + d2) * zoom, 1.1, px) * smoothstep(.42, .6, noise(w * .04 + 9.)) * .8) * .42);
 		/* the land */
 		float land = clamp(c * zoom / px + .5, 0., 1.);
 		vec4 g = texture(ground, (w - sheet_at.xy) / sheet_at.zw);
 		vec3 L = sea;
 		if (land > .001) {
-			float sp = clamp(.5 + (across(w, .055) - .5) * 1.5, 0., 1.), wood = clamp(g.r, 0., 1.);
+			float sp = clamp(.5 + (across(w, .055) - .5) * 1.25, 0., 1.), wood = clamp(g.r, 0., 1.);
 			L = sp < .5 ? mix(vec3(.275, .439, .227), vec3(.471, .620, .275), smoothstep(.2, .5, sp)) : mix(vec3(.471, .620, .275), vec3(.753, .769, .376), smoothstep(.5, .85, sp));
 			L = mix(L, mix(vec3(.69, .588, .29), vec3(.808, .714, .384), sp), smoothstep(.5, .72, fbm(w * .021 + 40.)) * .62 * (1. - wood * .8));
 			L *= 1. - vec3(.42, .27, .36) * smoothstep(.08, .75, wood) * (.75 + .5 * (across(w, .12) - .3));
@@ -70,16 +73,17 @@ void fragment() {
 			L *= 1. + clamp(lit * .9, -.30, .17);
 			/* the lines of its height */
 			float I = zoom > 1.5 ? 4. : 8., k = h / I, near = abs(fract(k - .5) - .5) * I / steep * zoom, fat = mod(floor(k + .5), 3.) < .5 ? 1.25 : .8;
-			L = mix(L, vec3(.28, .20, .13), clamp((fat * .5 - near) / px + .5, 0., 1.) * smoothstep(.03, .09, steep) * step(.5, k) * (fat > 1. ? .40 : .24) * smoothstep(.35, .8, zoom));
+			L = mix(L, vec3(.28, .20, .13), clamp((fat * .5 - near) / px + .5, 0., 1.) * smoothstep(.03, .09, steep) * step(.5, k) * (fat > 1. ? .46 : .30) * smoothstep(.35, .8, zoom));
 			/* fields, tracks */
 			float field = g.b, rows = sin((field > .75 ? w.y : w.x + w.y * .3) * 3.8);
 			L = mix(L, field > .75 ? vec3(.62, .47, .29) : vec3(.83, .74, .39), smoothstep(.2, .45, field) * .85 * (1. - .22 * step(0., rows) * smoothstep(1.6, 3., zoom)));
+			g.g *= 1. - .62 * wood;
 			L = mix(L, vec3(.25, .17, .10), smoothstep(.16, .28, g.g) * (1. - smoothstep(.34, .50, g.g)) * .34 * (1. - beach));
 			L = mix(L, vec3(.88, .80, .62), smoothstep(.30, .50, g.g) * .80 * (1. - beach * .8));
 			/* lakes and the river */
 			vec3 W = mix(P * vec3(.42, .69, .78), P * vec3(.66, .83, .84), .5 + .5 * streak);
 			L = mix(L, W, clamp(fr * zoom / px + .5, 0., 1.));
-			L = mix(L, vec3(.19, .24, .26), line(fr * zoom, 1.3, px) * .75);
+			L = mix(L, vec3(.19, .24, .26), line(fr * zoom, 1.3, px) * .75 * smoothstep(.3, 1.6, zoom));
 			L *= .87 + .13 * P / vec3(.90, .82, .62);
 		}
 		vec3 all = mix(sea, L, land);

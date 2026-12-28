@@ -9,7 +9,7 @@ void vertex() {
 	float s = clamp(.40 + .15 * zoom, .42, 1.05) * abs(I.w);
 	vec2 v = textureLod(seen, (I.xy - SEEN0) / SEENS, 0.).rg;
 	shown = max(known, smoothstep(.42, .62, mix(v.g, v.r, fade)));
-	shown *= few > 5. ? smoothstep(.9, 1.3, zoom) : smoothstep(10.5, 14., 56. / exp2(few) * zoom);
+	shown *= few > 5. ? smoothstep(.9, 1.3, zoom) : smoothstep(18., 25., 56. / exp2(few) * zoom);
 	if (ring > 0.) shown *= 1. - smoothstep(ring - 9., ring - 3., length(q));
 	vec2 at = VERTEX;            /* 0..1 over the cell */
 	UV = (vec2(mod(n, 8.), floor(n / 8.)) + vec2(I.w < 0. ? 1. - at.x : at.x, at.y)) / vec2(8., 3.);

@@ -15,6 +15,7 @@ const TREES := {"pine": [0, 1, 2], "oldPine": [3], "birch": [4, 5], "oak": [6, 7
 
 static var sheet: SubViewport
 static var ground: SubViewport
+static var offing: SubViewport
 static var marks: MultiMesh               ## x, z, picture, size: every tree, crag and house that stands for the others
 static var isles := []                    ## {id, name, x, z, r}
 static var places := []                   ## {pic, x, z, name, rank, from}: what stands there for good
@@ -36,12 +37,13 @@ static func start() -> void:
 	_marks()
 	sheet = _view(true)
 	ground = _view(false)
+	offing = _view(true, 512)
 	_lay_heights()
 	_lay_ground()
 
-static func _view(fine: bool) -> SubViewport:
+static func _view(fine: bool, wide := WIDE) -> SubViewport:
 	var v := SubViewport.new()
-	v.size = Vector2i(WIDE, WIDE)
+	v.size = Vector2i(wide, wide)
 	v.disable_3d = true
 	v.use_hdr_2d = fine
 	v.transparent_bg = false
@@ -62,6 +64,11 @@ static func _quad(where: Node, r: Rect2, shader: String) -> ColorRect:
 	return q
 
 static func _lay_heights() -> void:
+	var o: ShaderMaterial = _quad(offing, Rect2(0, 0, 512, 512), "offing").material
+	o.set_shader_parameter("far", Land.far)
+	o.set_shader_parameter("far_at", Vector4(Land.FX, Land.FZ, Land.FS, 0))
+	o.set_shader_parameter("far_n", Vector2(Land.FW, Land.FN))
+	o.set_shader_parameter("sheet_at", Vector4(CORNER.x, CORNER.y, WIDE, WIDE))
 	for l in [null] + Land.isles:
 		var r := Rect2(0, 0, WIDE, WIDE) if l == null else Rect2(l.x0 - CORNER.x, l.z0 - CORNER.y, l.x1 - l.x0, l.z1 - l.z0)
 		var m: ShaderMaterial = _quad(sheet, r, "sheet").material
@@ -192,9 +199,11 @@ static func _marks() -> void:
 ## The houses of every village: under a roof one stands, walls with none are a ruin.
 static func _houses() -> Array:
 	var o := []
-	for r in Data.home().roofs: o.append({"x": r[0], "z": r[1] + minf(r[2], r[3]) * 0.25, "pic": 14 if maxf(r[2], r[3]) > 12.0 else 13, "size": clampf(maxf(r[2], r[3]) / 15.0, 0.55, 1.1)})
+	for r in Data.home().roofs: o.append({"x": r[0], "z": r[1] + minf(r[2], r[3]) * 0.25, "pic": 14 if maxf(r[2], r[3]) > 12.0 else 13, "size": clampf(maxf(r[2], r[3]) / 14.0, 0.74, 1.3)})
 	var groups := []
-	for w in Data.info("info.json").walls + Data.home().walls:
+	var ruin: Array = Data.home().lands[3].vill[0].box
+	var L: Array = Data.info("info.json").walls + Data.home().walls.filter(func(w): return w[0] > ruin[0] and w[0] < ruin[2] and w[1] > ruin[1] and w[1] < ruin[3])
+	for w in L:
 		var r := Rect2(minf(w[0], w[2]), minf(w[1], w[3]), absf(w[0] - w[2]), absf(w[1] - w[3])).grow(0.9)
 		var into := groups.filter(func(g): return g.intersects(r))
 		for g in into:
@@ -301,9 +310,12 @@ static func looked() -> void:
 
 ## From the lookout all of home water is seen.
 static func see_all() -> void:
-	for q in isles: find(Vector2(q.x, q.z), (q.r + 60.0) / SQUARE)
-	for q in isles:
-		for u in 12: find(Vector2(545, -16).lerp(Vector2(q.x, q.z), u / 11.0), 11.0)
+	for j in SQUARES:
+		for i in SQUARES:
+			var d := ((Vector2(i, j) + Vector2(0.5, 0.5)) * SQUARE + SEEN0 - Vector2(470, 90)) / Vector2(910, 975)
+			var k := (j * SQUARES + i) * 2
+			_seen[k] = maxi(_seen[k], int(255.0 * smoothstep(1.0, 0.86, d.length())))
+	_due = true
 
 static func fog_text() -> String:
 	var bits := PackedByteArray()
@@ -351,6 +363,7 @@ class Paper extends Control:
 		set_both("known", 1.0 if ring else 0.0)
 		var m: ShaderMaterial = land.material
 		m.set_shader_parameter("sheet", UiChart.sheet.get_texture())
+		m.set_shader_parameter("offing", UiChart.offing.get_texture())
 		m.set_shader_parameter("ground", UiChart.ground.get_texture())
 		m.set_shader_parameter("paper", UiLook.pic("vellum"))
 		m.set_shader_parameter("sheet_at", Vector4(UiChart.CORNER.x, UiChart.CORNER.y, UiChart.WIDE, UiChart.WIDE))

@@ -17,8 +17,8 @@ void fragment() {
 	vec2 q = texture(far, ((w - far_at.xy) / far_at.z + .5) / far_n).gr;
 	if (fine_at.w > .5) {
 		vec2 f = texture(fine, ((w - fine_at.xy) / fine_at.z + .5) / fine_n).gr;
-		if (f.x < -14.5) discard;
-		q = mix(q, f, smoothstep(-14.5, -9., f.x));
+		if (f.x < -13.5) discard;
+		q = mix(q, f, smoothstep(-13.5, -6., f.x));
 	}
 	float lake = -30.;
 	for (int i = 0; i < waters; i++) {
