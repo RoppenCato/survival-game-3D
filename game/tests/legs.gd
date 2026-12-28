@@ -35,6 +35,7 @@ func _leg(leg: String) -> int:
 			a = q
 			break
 	h().fixed = null
+	if main.args.has("sail"): return await _sailed(leg, a)
 	Play.S.boat = {"x": a.x, "z": a.y, "yaw": (WATER[leg][1] - a).angle_to(Vector2(0, 1))}
 	Boat.start_over()
 	await tp(a.x, a.y)
@@ -50,6 +51,9 @@ func _leg(leg: String) -> int:
 	_rows = true
 	var to: Vector2 = WATER[leg][1]
 	await row(to.x, to.y)
+	return _told(leg, t0)
+
+func _told(leg: String, t0: float) -> int:
 	_rows = false
 	_gone(secs_played)
 	say("-- %s: %.0f m in %.0f s, longest with nothing %.0f s (%s)" % [leg, rowed, secs_played - t0, _long, _where])
@@ -71,7 +75,7 @@ func _look() -> void:
 	if main.args.has("way") and _n % 150 == 0: print("WAY %.0f %.0f" % [h().p.x, h().p.z])
 	var now := {}
 	var p: Vector3 = h().p
-	var bo = Boat.at()
+	var bo = Deep._boat() if Play.S.aboard else Boat.at()
 	var ahead := func(x: float, z: float, far: float) -> bool:
 		var d := Vector2(x - p.x, z - p.z)
 		return d.length() < far and (d.length() < 14.0 or absf(angle_difference(bo.yaw, atan2(d.x, d.y))) < 1.5)
@@ -91,3 +95,41 @@ func _look() -> void:
 		_gone(secs_played)
 		_since = secs_played
 	_there = now
+
+## The same stretch in the ship, all sail set.
+func _sailed(leg: String, a: Vector2) -> int:
+	Play.S.q = "done"
+	Play.S.held.l_ship = 1
+	Play.S.held.l_sail = 1
+	Ch1.c().ship = {"n": 3, "x": 372.0, "z": -5.0, "yaw": 2.6}
+	Ship.it._afloat()
+	var b := Ship.at()
+	var to: Vector2 = WATER[leg][1]
+	b.x = a.x
+	b.z = a.y
+	b.yaw = atan2(to.x - a.x, to.y - a.y)
+	b.y = NAN
+	await tp(a.x, a.y)
+	Ship.board()
+	await secs(3.0)
+	Ship.trim(2)
+	_since = 0.0
+	_long = 0.0
+	_there = {}
+	_log = []
+	var t0 := secs_played
+	rowed = 0.0
+	_rows = true
+	var way := _plan(a, to, true)
+	way.append(to)
+	for q: Vector2 in way:
+		while secs_played - t0 < 300.0 and Vector2(b.x - q.x, b.z - q.y).length() > (18.0 if q != to else 60.0):
+			var d := wrapf(atan2(q.x - b.x, q.y - b.z) - b.yaw, -PI, PI)
+			key(KEY_A, d > 0.10)
+			key(KEY_D, d < -0.10)
+			if b.sail < 2: Ship.trim(2)
+			rowed += absf(b.v) / 30.0
+			await step()
+	key(KEY_A, false)
+	key(KEY_D, false)
+	return _told(leg, t0)

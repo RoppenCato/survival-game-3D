@@ -401,7 +401,7 @@ static func visitor() -> bool:
 	q.size = randf_range(1.7, 2.1)
 	q.st = "under"
 	q.t = 0.1
-	q.stay = randf_range(35.0, 60.0)
+	q.stay = randf_range(16.0, 30.0)
 	q.x = Main.it.hero.p.x
 	q.z = Main.it.hero.p.z
 	if _rises(q, true): 

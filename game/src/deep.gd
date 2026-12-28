@@ -98,8 +98,8 @@ static func _meet(dt: float, b: Hull) -> void:
 	_gone += (SAIL if Play.S.aboard == 3 else absf(b.v)) * dt if absf(b.v) > 1.0 else 0.0
 	if _what == "" and _gone > 25.0: _what = _choose()
 	# the boat has a way to go before they meet: it sets out early
-	if _what == "boat" and not Rowers.on() and _gone > _next - (170.0 if Play.S.aboard != 3 else 130.0):
-		if not Rowers.send(randf() < 0.35, Rowers.FAR if Play.S.aboard != 3 else 520.0): _what = _choose("boat")
+	if _what == "boat" and not Rowers.on() and _gone > _next - (170.0 if Play.S.aboard != 3 else 105.0):
+		if not Rowers.send(randf() < 0.35, Rowers.FAR if Play.S.aboard != 3 else 390.0): _what = _choose("boat")
 	if _gone < _next: return
 	if _what == "boat" and Rowers.on():
 		if _gone < _next + 45.0 and not Rowers.gone_by(): return

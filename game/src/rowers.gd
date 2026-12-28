@@ -225,7 +225,7 @@ func _steer(dt: float, p: Vector3, d: float) -> void:
 		if h: go = Vector2(sin(h.yaw), cos(h.yaw)) * h.v
 		if h and not _past and d > 34.0:
 			var t := d / maxf(1.0, h.v + b.v)
-			var aside := Vector2(cos(h.yaw), -sin(h.yaw)) * _side * PASS
+			var aside := Vector2(cos(h.yaw), -sin(h.yaw)) * _side * (PASS + h.K.half.y)
 			var aim := Vector2(p.x, p.z) + go * t + aside
 			want = atan2(aim.x - b.x, aim.y - b.z)
 		elif d < 34.0:      # never into him
@@ -233,7 +233,7 @@ func _steer(dt: float, p: Vector3, d: float) -> void:
 			var c := go - Vector2(sin(b.yaw), cos(b.yaw)) * b.v
 			var t := clampf(-r.dot(c) / maxf(0.01, c.length_squared()), 0.0, 14.0)
 			var m := r + c * t
-			if m.length() < PASS - 1.5:
+			if m.length() < PASS - 1.5 + (h.K.half.y if h else 0.0):
 				var off := -m.normalized() if m.length() > 0.2 else Vector2(cos(b.yaw), -sin(b.yaw)) * _side
 				want = b.yaw + clampf(angle_difference(b.yaw, atan2(off.x, off.y)), -0.8, 0.8)
 		for far_: float in [10.0, 20.0]:
