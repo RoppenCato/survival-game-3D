@@ -518,7 +518,7 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 		if q.talk:
 			if not q.sits: want = atan2(dx, dz)
 			if q.d > 5.0: q.talk = 0
-		elif q.d < 3.4 and s and not s.sit and s.bed == null and s.work == "" and s.clip == "" and not (q.mate and q.mate.d < 6.0): want = atan2(dx, dz)
+		elif q.d < 3.4 and not Ch1.riting() and s and not s.sit and s.bed == null and s.work == "" and s.clip == "" and not (q.mate and q.mate.d < 6.0): want = atan2(dx, dz)
 		if q.t < 0.0 and s and (s.bed != null and _phase() == "night" or s.sit and _wet()): q.t = 12.0
 		if q.t < 0.0 and not q.talk and not _turned:
 			_turned = true

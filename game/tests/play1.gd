@@ -171,7 +171,7 @@ func _blot() -> void:
 	for i in 44:
 		if not Ch1.riting(): break
 		await secs(1.0)
-		if i in [3, 10, 19, 23, 24, 26]: await pic("rite%d" % i, {"dist": 6.5, "pitch": 0.12})
+		if i in [1, 4, 8, 12, 16, 19, 22, 23, 24, 26, 30]: await pic("rite%d" % i)
 	await secs(2.0)
 	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
 	await talk("Take up the stone")
@@ -258,8 +258,10 @@ func _altar() -> void:
 	await idle()
 	if not want(await use("Hold the blót"), "he holds the blót: " + label()): return
 	await until(func(): return Runes.riting(), 5.0)
-	await secs(4.0)
-	await pic("own1", {"dist": 6.0, "pitch": 0.12})
+	await secs(1.0)
+	await pic("own0")
+	await secs(3.0)
+	await pic("own1")
 	await secs(5.0)
 	var up: Array = Runes._rite.up
 	want(up.size() == 3, "three stones: %s" % [up.map(func(e): return e[0])])

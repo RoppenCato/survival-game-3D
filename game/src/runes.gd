@@ -182,6 +182,9 @@ static func _rite_tick(dt: float) -> void:
 	var q := _rite
 	var a: Dictionary = q.a
 	q.t += dt
+	if not q.has("eye"):
+		if q.t >= 8.0: q.eye = true
+		Ch1.watch(a, q.t, a.a, 8.0)
 	if _once("blood", 0.8):
 		Snd.say("cut", 0.8)
 		Bits.burst("blood", Vector3(a.x, a.y + 1.2, a.z), 16)

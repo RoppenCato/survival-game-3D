@@ -374,6 +374,7 @@ static func _fell(g: Dictionary, h: Variant) -> void:
 static func _crash(f: Dictionary, w: float) -> void:
 	var g: Dictionary = f.g
 	var k := minf(1.0, w / 2.0)
+	Wild.startle()
 	Snd.cut("fall")
 	Snd.at("crash" if f.hits == 1 else "thud", Vector3(g.x + sin(f.a) * 4.5, g.y, g.z + cos(f.a) * 4.5), 0.95 * k, 1.0 if f.hits == 1 else 0.65)
 	for i in 10:
