@@ -107,7 +107,12 @@ func _ready() -> void:
 	var shot: Node = load("res://src/shot.gd").new()
 	shot.main = self
 	add_child(shot)
-	if args.has("bot"): add_child(load("res://tests/%s.gd" % args.bot).new())
+	if args.has("bot"):
+		var play_: GDScript = load("res://tests/%s.gd" % args.bot)
+		if play_ and play_.can_instantiate(): add_child(play_.new())
+		else:      # one that does not parse would leave the game standing until its time was up
+			print("!! tests/%s.gd cannot be read\nBOT: 1 faults, never begun" % args.bot)
+			get_tree().quit(1)
 
 func light_up() -> void:
 	Fig.look_from(cam.global_transform)

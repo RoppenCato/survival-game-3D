@@ -52,7 +52,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [x] C2 Water: colour by depth, foam at the edge, waves that run up the beach, wet sand, swimming, rings and splashes
 - [x] C3 The sky by the hour, the moon and stars, clouds, dawn and dusk
 - [x] C4 Weather: the eight kinds, rain, storm, mist, snow; wind in trees and grass
-- [~] C5 Life: gulls, geese, butterflies, hares, fish, smoke, falling leaves
+- [x] C5 Life: gulls, geese, butterflies, hares, fish, smoke, falling leaves
 - [x] C6 Light by night: fires, torches, windows; insides of houses
 - [x] C7 Summer, then autumn after the blót
 
@@ -70,7 +70,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 - [x] D10 Boats: rowing, the karve, wind and sail; fishing
 - [x] D11 Saving and loading; waking after a fall; sleeping
 - [x] D12 Villages: houses to enter, people with a day of their own, talk
-- [~] D13 Sound: old and new sets, chosen in the menu; music by place and hour
+- [x] D13 Sound: old and new sets, chosen in the menu; music by place and hour
 
 ## E. Chapter 0, played through
 
@@ -100,7 +100,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 
 - [x] X1 The steading's other houses stand mended once he has landed on another island ("Arnor fixed them") (Bruce)
 - [x] X2 The deep: great shadows passing under the boat, porpoises at the bow, skeins of geese, things adrift (Norm)
-- [~] X3 The karve's looks: sail colours and patterns, shields, stems, chosen at Old Aslak's or the slip (Glenn)
+- [x] X3 The karve's looks: sail colours and patterns, shields, stems, chosen at Old Aslak's or the slip (Glenn)
 - [x] X4 An altar of his own: a beast laid, the rite, a stone chosen, the season turned (Angus, GD)
 - [x] X5 Winter: snow, the sea frozen and carrying, thin ice that gives way, a hole cut to fish through; then spring (Norm, Angus, GD)
 

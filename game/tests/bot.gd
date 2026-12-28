@@ -318,6 +318,8 @@ func pic(name_: String, o := {}) -> void:
 		v.want = o.dist
 		v.dist = o.dist
 		v.got = o.dist
+	if o:      # the eye is moved, not the world: it needs a moment to find its place beside him
+		for i in 15: main.view.tick(F, h(), Fight.near)
 	main.step(0.001)
 	for i in 3: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
