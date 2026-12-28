@@ -174,7 +174,7 @@ func _seated() -> void:
 		var line: Array = Text.lines("line.arnor.shore")
 		if line:
 			UI.speech("Arnor", line[0])
-			it.get_tree().create_timer(6.5).timeout.connect(func(): if Play.talk == null: UI.speech(null, null))
+			Play.later(6.5, func(): if Play.talk == null: UI.speech(null, null))
 	_sit()
 
 func _sit() -> void:
