@@ -922,7 +922,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	_up = _up + dt if guarding and in_hand.has("arm") else 0.0
 	if _up > 0.0 and is_same(P, Strokes.POSE.wall):
 		B.snap = _up
-		if _up >= Body.LOCK and _up - dt < Body.LOCK: Snd.say("shieldup", 1.0, randf_range(0.96, 1.05))      # it locks. The sound is the studio's to make; till then it is silent
+		if _up >= Body.LOCK and _up - dt < Body.LOCK: Snd.say("shieldup", 1.0, randf_range(0.96, 1.05))      # it locks
 		if _up > Body.LOCK and _up < Body.LOCK + Body.RINGS and not F: B.dy -= 0.022 * sin((_up - Body.LOCK) / Body.RINGS * PI)      # his knees feel it
 	if sling.busy() and not guarding and not in_hand.has("L"):      # his hand goes up over the shoulder with it, or up to fetch it
 		B.busy_l = true

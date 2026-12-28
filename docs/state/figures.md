@@ -82,7 +82,7 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 - **The shield snaps into place when the right button is pressed** (Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place when pressing mouse2, like at the last 0.3 sec"). `Body._snap`: it is on its way at
   once, but two thirds of the way are kept for the last 0.05 s; home after 0.15 s (`LOCK`) it stops dead, goes 5 cm on past its place the way it came and is still after 0.17 more (`RINGS`), and his knees feel it.
   By the rules it is up from the button on, and a blow that comes meanwhile is met where it is met. Before this it was there in three frames and eased to a stop. As it locks `Snd.say("shieldup")` is asked for (Robin, the same day: "Yes, a sound"), not on a
-  tap too short for it and not when a blow is caught on the way; the sound itself is Doug, SD's to make, till then it is silent. The numbers are mine.
+  tap too short for it and not when a blow is caught on the way; the sound is Doug, SD's (`sound.md`). The numbers are mine.
 - **At work the shield is on his back** (Robin, 2026-12-28: "The shield looks weird when chopping wood"): the first blow of the axe, the pick or the hammer takes it over his left shoulder in 0.24 s (`Sling`,
   `Hero._stow`), and both hands have the haft. It comes home in 0.13 s when he guards or a foe is near, in 0.30 by itself ten seconds after the last blow, or when he puts the tool away. The quiver goes to his
   hip meanwhile. The rules do not know of it: `in_hand.arm` stays, a blow is caught as ever; `bears()` asks whether it is on his arm to look at. Under it his braids lie still, a cloak only swings below the rim, and
