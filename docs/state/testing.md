@@ -50,3 +50,5 @@ Whatever is to outlive a night at the computer must be a key of `Play.fresh()`: 
 
 **Script errors count** (2026-12-28): the bot hears every script error itself, in the game or in the play-through, and counts each place as a fault. Before that a play-through whose own
 script died halfway ended with "no faults"; only the log showed it.
+
+**A player's own save in a new version:** copy it out of `%APPDATA%/Godot/app_userdata/.../saves` first, then `sh tools/run.sh bot=any_save file=C:/copy/1.save out=C:/folder` loads the copy, goes on for a while, saves and loads again. The file itself is only read.

@@ -164,6 +164,9 @@ func _arnor() -> void:
 
 ## The red figures and Hogni's fire in the cave speak once each, the fire only while he lies unfound; Old Aslak has a word about the figures, once.
 func _drawn() -> void:
+	while Play.talk:      # the part before this one may have ended in the middle of somebody's words
+		Play.speak()
+		await step(3)
 	tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
 	await secs(1.0)
 	Cave.enter()
