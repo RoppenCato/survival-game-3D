@@ -31,20 +31,20 @@ var wood := 0
 var him: Hero
 var foes: Array = []
 
-func start(info: Dictionary, t: Things) -> void:
+func start(_info: Dictionary, t: Things) -> void:
 	it = self
 	things = t
-	for d: Dictionary in info.trees:
+	for d: Dictionary in Things.grow:
+		if d.k != "tree" or not TREE.has(d.sp): continue
 		var o := Stem.new()
 		o.sp = d.sp
 		o.at = Vector3(d.x, d.y, d.z)
 		o.most = TREE[d.sp].hp
 		o.hp = o.most
-		o.r = d.r
-		o.thing = things.all[d.q[0]][int(d.q[1])]
-		if d.get("stump"): o.stump = things.all[d.stump[0]][int(d.stump[1])]
-		for q in Things.near(d.x, d.z):
-			if Vector2(q[0] - d.x, q[1] - d.z).length() < 0.3: o.solid = q
+		o.thing = Things.thing(d.q)
+		if d.get("alt"): o.stump = Things.thing(d.alt)
+		o.solid = o.thing.solid
+		o.r = o.solid[2] if o.solid else 0.3
 		list.append(o)
 		var k := Vector2i(floori(d.x / 8.0), floori(d.z / 8.0))
 		if not cells.has(k): cells[k] = []
