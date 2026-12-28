@@ -152,6 +152,7 @@ func _fell(t: Stem) -> void:
 	add_child(m)
 	m.transform = t.thing.at
 	m.set_instance_shader_parameter("tint", Vector4(t.thing.tint.r, t.thing.tint.g, t.thing.tint.b, 1))
+	m.set_instance_shader_parameter("foot", Vector4(-0.46, TREE[t.sp].bark * 1.15, 0, 0))   # the roots stay in the ground, with the stump
 	if t.cut:
 		t.cut.queue_free()
 		t.cut = null
