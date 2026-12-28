@@ -134,7 +134,7 @@ func _file(e: Dictionary, i := 0) -> String: return e.set + "/" + (e.f[i] if e.f
 
 func _stream(e: Dictionary, i := 0) -> AudioStream:
 	var f := _file(e, i)
-	if not streams.has(f): streams[f] = _read(f, e.has("loop") or e.has("name"))
+	if not streams.has(f): streams[f] = _read(f, (e.has("loop") or e.has("name")) and not e.has("rest"))
 	return streams[f]
 
 static func _read(f: String, round_and_round: bool) -> AudioStream:
@@ -156,7 +156,7 @@ func _song(e: Dictionary) -> AudioStream:
 	if streams.has(f): return streams[f]
 	if not reading.has(f):
 		var got := []
-		reading[f] = [WorkerThreadPool.add_task(func(): got.append(_read(f, true))), got]
+		reading[f] = [WorkerThreadPool.add_task(func(): got.append(_read(f, not e.has("rest")))), got]
 	elif WorkerThreadPool.is_task_completed(reading[f][0]):
 		WorkerThreadPool.wait_for_task_completion(reading[f][0])
 		streams[f] = reading[f][1][0]
@@ -169,8 +169,11 @@ func _exit_tree() -> void:
 
 ## One of its takes, never the same twice running: a bag that is emptied before it is filled again.
 func _take(e: Dictionary) -> AudioStream:
+	return _stream(e, _which(e))
+
+func _which(e: Dictionary) -> int:
 	var n: int = e.f.size()
-	if n == 1: return _stream(e)
+	if n == 1: return 0
 	var bag: Array = bags.get(e.key, [])
 	if bag.is_empty():
 		bag = range(n)
@@ -178,7 +181,7 @@ func _take(e: Dictionary) -> AudioStream:
 		if bag[-1] == e.get("last", -1): bag.push_front(bag.pop_back())
 		bags[e.key] = bag
 	e.last = bag.pop_back()
-	return _stream(e, e.last)
+	return e.last
 
 
 # ------------------------------------------------------------------ single sounds
@@ -520,29 +523,73 @@ func where() -> String:
 		if held.has(PLACES[i]): return PLACES[i]
 	return hour
 
-## The songs a place has under the choice that holds: one, or all the new ones, which take turns.
+## What a place has under the choice that holds. "new": its quiet pieces, which come and go (Robin, 2026-12-28: "a bit like in breath of the wild, where it comes and
+## goes now and then ... more ambient"); where it has none, its songs. "whole": the new songs from end to end, taking turns. "old": the 2D game's. Chosen by itself: that one.
 func songs(p: String) -> Array:
-	var want: String = taste[1] if taste.size() and taste[1] != "" else pick.one.get("song:" + p, pick.music)
+	var one: String = taste[1] if taste.size() and taste[1] != "" else pick.one.get("song:" + p, "")
+	if one != "":
+		var o := _look("music", p, one)
+		return [o] if o.size() else []
+	var from: String = "new" if pick.music == "whole" else pick.music
+	var M: Dictionary = index.get(from, {}).get("music", {})
 	var L := []
-	if not want.contains("@") and index.get(want, {}).get("music", {}).has(p):
-		for k: String in index[want].music:
-			if k == p or k.begins_with(p + "@"): L.append(_look("music", p, want + ("@" + k.split("@")[1] if k.contains("@") else "")))
-	else:
-		var e := _look("music", p, want)
+	for k: String in M:
+		if (k == p or k.begins_with(p + "@")) and not M[k].has("apart") and not (pick.music == "whole" and M[k].has("rest")):
+			L.append(_look("music", p, from + ("@" + k.split("@")[1] if k.contains("@") else "")))
+	var quiet := L.filter(func(q): return q.has("rest"))
+	if quiet.size(): return quiet
+	if L.is_empty():
+		var e := _look("music", p, from)
+		if e.has("rest"): e = _look("music", p, "new@whole")
 		if e.size(): L.append(e)
 	return L
+
+# The quiet pieces: one is played once and lets itself out, then for a good while there is only the wind, the sea and the birds.
+var rest_to := 0.0         ## until then no piece begins
+var over_at := -99.0       ## when the last one ended
+var coming := {}           ## the one that is being read
+var been := {}             ## place -> when he was last there
+
+## He comes from one place to another: one he has not been in for a while may bring a piece soon, a fight leaves it quiet for a time.
+func _arrive(from: String, to: String) -> void:
+	var fresh: bool = now - float(been.get(to, -999.0)) > 240.0
+	been[from] = now
+	if taste.size(): return
+	if from == "title": rest_to = now + randf_range(8.0, 16.0)
+	elif from in ["fight", "rite", "deep"]: rest_to = now + randf_range(30.0, 70.0)
+	elif "cave" in [from, to] and players.any(func(q): return q.has("once")): rest_to = maxf(rest_to, now + randf_range(10.0, 25.0))      # the piece he had is left at the mouth of it
+	elif fresh and not to in ["fight", "rite", "deep", "title"] and now - over_at > 40.0: rest_to = minf(rest_to, now + randf_range(5.0, 14.0))
+
+## The piece that is to sound now, or nothing. One that has begun is played to its end wherever he goes, but not in or out of a cave.
+func _piece(e: Dictionary, p: String) -> Dictionary:
+	for q: Dictionary in players:
+		if q.has("once") and q.want > 0.0 and q.a.playing and q.why == str(taste) and q.once.cave == (p == "cave"): return q.once
+	if coming.get("of", "") != e.key:
+		if taste.is_empty() and now < rest_to: return {}
+		var i := _which(e)
+		coming = {"f": e.f[i], "g": e.g, "set": e.set, "key": "%s#%d" % [e.key, i], "of": e.key, "rest": e.rest, "cave": p == "cave"}
+	elif taste.is_empty() and now < rest_to: return {}
+	return coming
 
 var _was := ""
 
 func _music(dt: float) -> void:
 	var p := where()
 	if logging and p != _was: _note(p, "music", 1.0)
+	if p != _was: _arrive(_was, p)
 	_was = p
 	if mute: return
+	for q: Dictionary in players.duplicate():
+		if q.has("once") and (not q.a.playing or (q.v <= 0.0 and q.want <= 0.0)):      # it has let itself out, or something else came: now it is quiet
+			over_at = now
+			if not q.a.playing: rest_to = now + randf_range(q.once.rest[0], q.once.rest[1])
+			q.a.queue_free()
+			players.erase(q)
 	var L := songs(p)
 	if L.is_empty() and p == "dusk": L = songs("day")
 	var e: Dictionary = {}
-	if L.size():
+	if L.size() and L[0].has("rest"): e = _piece(L[0], p)
+	elif L.size():
 		var i: int = again.get(p, 0) % L.size()
 		e = L[i]
 		if L.size() > 1:
@@ -559,7 +606,7 @@ func _music(dt: float) -> void:
 		q.v = move_toward(q.v, q.want, dt / secs)
 		q.a.volume_db = _db(sin(q.v * PI / 2.0) * float(q.g))
 	for q: Dictionary in players.duplicate():
-		if q.v <= 0.0 and q.want <= 0.0 and there:
+		if q.v <= 0.0 and q.want <= 0.0 and there and not q.has("once"):
 			left[q.key] = [q.a.get_playback_position(), now]
 			q.a.stop()
 			q.a.queue_free()
@@ -578,6 +625,9 @@ func _begin(e: Dictionary, p: String) -> void:
 	a.play(from)
 	var first := players.is_empty()
 	players.append({"a": a, "key": e.key, "v": 0.0, "want": 1.0, "g": e.get("g", 1.0), "secs": 1.0 if p == "fight" else 2.0 if first else 5.0, "until": now + a.stream.get_length() * 2.0 - from})
+	if e.has("rest"):      # a quiet piece begins as softly as it was played
+		players[-1].merge({"once": e, "why": str(taste), "v": 0.9, "secs": 0.5}, true)
+		coming = {}
 
 
 # ------------------------------------------------------------------ every frame
@@ -628,6 +678,7 @@ static func wake() -> void:
 static func volume(kind: String, v: float) -> void:
 	vol[kind] = clampf(v, 0.0, 1.0)
 	_volumes()
+	if it and kind == "music": it.rest_to = minf(it.rest_to, it.now + 1.0)      # so there is something to hear while he sets it
 
 static func _volumes() -> void:
 	for k: String in vol:
@@ -636,9 +687,10 @@ static func _volumes() -> void:
 			AudioServer.set_bus_volume_db(b, _db(vol[k]))
 			AudioServer.set_bus_mute(b, vol[k] <= 0.001)
 
-## Old or new for all effects or for all music: choose("effects", "old").
+## Old or new for all effects or for all music: choose("effects", "old"). For music also "whole": the new songs from end to end, instead of the pieces that come and go.
 static func choose(kind: String, set_: String) -> void:
 	pick[kind] = set_
+	if it and kind == "music": it.rest_to = minf(it.rest_to, it.now + 1.0)
 	_chosen()
 
 ## For one sound or one song by itself: choose_one("chop", "old"), choose_one("song:day", "new@birch"); "" follows the whole again.
@@ -662,14 +714,15 @@ static func _chosen() -> void:
 ##  "songs": [{"id": "song:day", "name", "now", "of": [[variant, words], ...]}], "sounds": [{"id": "chop", "name", "group", "now", "of"}]}
 ## `now` is "" where it follows the whole.
 static func choices() -> Dictionary:
-	var c := {"effects": {"now": pick.effects, "of": SETS}, "music": {"now": pick.music, "of": SETS}, "songs": [], "sounds": []}
+	var c := {"effects": {"now": pick.effects, "of": SETS}, "music": {"now": pick.music, "of": ["new", "whole", "old"]}, "songs": [], "sounds": []}
 	if not it: return c
 	for p: String in PLACES:
 		var of := []
 		for s: String in SETS:
 			for k: String in it.index[s].music:
 				if k == p or k.begins_with(p + "@"): of.append([s + ("@" + k.split("@")[1] if k.contains("@") else ""), it.index[s].music[k].name])
-		if of.size(): c.songs.append({"id": "song:" + p, "name": it.words.get("song:" + p, ["", p])[1], "now": pick.one.get("song:" + p, ""), "of": of})
+		var now_: String = pick.one.get("song:" + p, "new@whole" if pick.music == "whole" and it.index.new.music.has(p + "@whole") else "")
+		if of.size(): c.songs.append({"id": "song:" + p, "name": it.words.get("song:" + p, ["", p])[1], "now": now_, "of": of})
 	var seen := {}
 	for n: String in it.words:      # in the order of names.json
 		if not n.begins_with("song:"): seen[n] = true
@@ -679,7 +732,7 @@ static func choices() -> Dictionary:
 		var of := []
 		for s: String in SETS:
 			for k: String in it.index[s].sounds:
-				if k == n or k.begins_with(n + "@"): of.append([s + ("@" + k.split("@")[1] if k.contains("@") else ""), s + (" " + k.split("@")[1] if k.contains("@") else "")])
+				if k == n or k.begins_with(n + "@"): of.append([s + ("@" + k.split("@")[1] if k.contains("@") else ""), s + (", " + it.index[s].sounds[k]["as"] if it.index[s].sounds[k].has("as") else " " + k.split("@")[1] if k.contains("@") else "")])
 		var w: Array = it.words.get(n, ["Other", n])
 		if of.size(): c.sounds.append({"id": n, "group": w[0], "name": w[1], "now": pick.one.get(n, ""), "of": of})
 	return c
@@ -700,7 +753,7 @@ static func settings() -> Dictionary: return {"pick": pick.duplicate(true), "vol
 
 static func set_settings(d: Dictionary) -> void:
 	for k: String in ["effects", "music"]:
-		if d.get("pick", {}).get(k, "") in SETS: pick[k] = d.pick[k]
+		if d.get("pick", {}).get(k, "") in SETS + (["whole"] if k == "music" else []): pick[k] = d.pick[k]
 	if d.get("pick", {}).get("one") is Dictionary: pick.one = d.pick.one.duplicate()
 	for k: String in vol:
 		if d.get("volume", {}).has(k): vol[k] = clampf(float(d.volume[k]), 0.0, 1.0)

@@ -9,7 +9,8 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
   studio's pieces that Robin liked. Made by `python studios/sound/tools/old_set.py`.
 - **`game/sounds/new/`** is the studio's. The new is what plays. What the new set lacks is played from the old, and the other way round.
 - Each set has an `index.json`: `sounds` (name: `g` how loud, `f` its takes, `bus`, `loop`, `spread` of pitch, `far` how far it carries) and
-  `music` (place: file, title, loudness). `name@b` is a second candidate for `name`. `game/sounds/names.json` holds the words for the menu.
+  `music` (place: file, title, loudness). `name@b` is a second candidate for `name`, `as` the word for it in the menu. A song with `rest` (least and most seconds) is a
+  quiet piece that comes and goes; one marked `apart` plays only when it is chosen by itself. `game/sounds/names.json` holds the words for the menu.
 - `game/sounds/.gdignore` keeps Godot's importer out: the files are read as they are (`.mp3`, `.ogg`).
 
 ## For whoever writes the game
@@ -30,6 +31,28 @@ Names of sounds: `game/sounds/names.json`, with what each is.
 
 **What sounds away from him is `Snd.at`.** `FAR` in `snd.gd` says how many metres a name keeps its full loudness (7 unless named: a howl 45, thunder 90); beyond it sinks by half for
 each doubling. `GAP` is the least pause of a name, so that a pack or an armful of logs does not sound at once. He hears from his own head, a quarter of the way toward the eye.
+
+## The music comes and goes
+
+**(Robin, 2026-12-28: "do music a bit like in breath of the wild, where it comes and goes now and then. And we have it be more ambient.")** Out in the world, day, dusk, night, mountain, sea,
+village and cave, a short quiet piece is played once and lets itself out; then there is only the wind, the sea and the birds for a good while. The numbers are mine, first settings:
+
+| Place | Pieces | Quiet after one | |
+| --- | --- | --- | --- |
+| day | 4 | 80 to 200 s | piano and flute; harp and flute; strings and chimes; piano and clarinet |
+| dusk | 2 | 60 to 150 s | piano and clarinet; harp and cello |
+| night | 3 | 110 to 260 s | piano; harp and recorder; strings and chimes |
+| mountain | 3 | 70 to 180 s | strings and a far horn; harp, recorder, flute; strings and a fiddle |
+| sea | 3 | 70 to 180 s | harp and flute; low bow and cello; piano and fiddle |
+| village | 3 | 45 to 110 s | harp and clarinet; dulcimer and fiddle; piano and recorder |
+| cave | 3 | 60 to 160 s | a drone, glints and a clarinet; a far drum, glass and cello; harp and recorder |
+
+- Each is 43 to 60 seconds, a few notes of that place's own tune with air between them. `python studios/sound/tools/calm.py` makes them (`calm.py day 0` one, `calm.py index` the list), `calm_check.py` reads their notes for rubs.
+- A place he has not been in for four minutes may bring one in 5 to 14 s; a fight, the rite and the shadow below leave it quiet for 30 to 70. A piece that has begun is played to its end wherever he
+  walks, but not in or out of a cave. Never the same twice running.
+- **Fight, rite, the shadow below and the start screen are whole songs as before.** The other whole songs are kept: in the menu each stands beside "Comes and goes" on its place's row.
+  `Snd.choose("music", "whole")` sets all of them at once (the menu has no chip for that yet; it is Angus, GD's file). "From the 2D game" plays as it always did, end to end.
+- Moving the music's bar brings a piece within a second, so there is something to set it by.
 
 ## What is round him (`game/src/ears.gd`)
 
@@ -54,12 +77,14 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 ## What the new set holds
 
-**103 names of effects in 472 files, 12 songs** (`game/sounds/` is 46 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**102 names of effects (four with other candidates) in 484 files, 21 quiet pieces, 14 songs** (`game/sounds/` is 66 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
   least as well. **Five did worse and are not used, the old ones stay: `big` (a heavy blow), `sfill` and `sflap` (the sail), `fcast` (the cast), `crackle` (the fire's sparks).** Never made new, so
   the old plays: `tell`, `talk`, `bolt`, `gather`, `rise`, `carve`, `wake`, `drip`, `bite`, `reel`, `fsnap`, `gust`, `cave`, `cricket`, `cuckoo`, `owl`, `tit`, `finch`, `sparrow`, `pecker`, `snow`, `mud` and a few more.
+- **The parry is made anew** (Robin, 2026-12-28: "There also needs to be a nicer sound for the parry"), four to choose from: *clear* (plays: a light strike on iron whose own three tones ring on), *singing* (with a struck bowl), *iron and oak*
+  (deeper, with wood), *dry* (the new set's first). `tools/ring.py` measures them: they ring about twice as long as the dry one, and the first three have 0 to 15 parts in 100 of their strength in the sharp tones where the 2D game's has 40.
 - **Names that are new:** `creaktree`, `crack`, `crash` (a tree), `bush`, `pickbush`, `hitshield`, `hithelm`, `bowdraw`, `arrow`, `swim`, `unlay`, `tumble`, `tap`, `howl`, `geese`, `oars`, `questnew`, `questdone`, and those of the three parts below; `hurt@b` is the blow with his own grunt.
 
 - **The winter ice:** `icecreak` (it rises; the second warning higher and louder than the first), `icecrack` (the third, a whip), `icebreak` (through it, with the water), `icecut` (an axe in a hole),
@@ -80,7 +105,9 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 | `sea` | The crossing | the crossing, twice as long, the fiddle takes it over | 2:17 |
 | `sea@voyage` | Fair wind | the third voyage: horn and strings; Robin never judged it | 1:35 |
 | `village` | The village | the village by day, both tunes | 2:04 |
-| `title` | Skargard | the calm title, a middle of mine | 2:06 |
+| `title` | Skargard, calmer, with a choir | **the start screen's theme made anew** (Robin, 2026-12-28: "remake the theme using those new tools"): the tune note for note, slower (66), a flute nearly alone, then a nyckelharpa, strings, and a choir without words that hums it at the end; those three played by the song model (`tools/theme.py`, `soundbox.md`) | 2:40 |
+| `title@band` | Skargard, calmer, our players alone | the same without the model; only when chosen | 2:40 |
+| `title@first` | Skargard, the first | the calm title, a middle of mine: what played until then; only when chosen | 2:06 |
 | `mountain` | The high fells | the mountain view, fiddle, whistle, horn | 2:00 |
 | `cave` | The troll's cave | the troll's cave, twice as long | 2:08 |
 | `deep` | Something passes below | the serpent, half as long again | 1:27 |
@@ -107,14 +134,19 @@ crows through the rite; the howl would have carried 14 m.
 
 ## What waits for Robin's ear
 
-Nobody has heard any of it. In the menu: old or new for effects, for music, and for each by itself. Most worth his time, in this order:
+**Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28). That is a yes to the whole; no sound or song was named, and the cave's newest sounds may not have been heard.
+**Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries.**
+In the menu: old or new for effects, for music, and for each by itself. What is still open, one by one, in this order:
 
-1. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`, `parry`): the new hurt has far less rumble and more crack.
-2. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
-3. **The meadow and the night** against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
-4. **Shield wall:** enough drums, thrilling, not happy? His last word on fight music was no to six of them.
-5. **A quest given and done:** a harp and a far horn; too much, or right?
-6. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
+1. **Which parry?** Settings, Sound, "Parried": clear, singing, iron and oak, dry.
+2. **The theme:** with the model's choir, with our players alone, or the first?
+3. **The pieces that come and go:** quiet enough, often enough, long enough? In the menu "Comes and goes" on a place's row plays them one after another.
+4. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`): the new hurt has far less rumble and more crack.
+5. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
+6. **The meadow and the night**, the whole songs, against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
+7. **Shield wall:** enough drums, thrilling, not happy? His last word on fight music was no to six of them.
+8. **A quest given and done:** a harp and a far horn; too much, or right?
+9. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
 
 Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). The season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
 
@@ -123,13 +155,13 @@ Open for him: accepting Stability AI's licence would give sharper made effects (
 There is no `game/export_presets.cfg` yet. `game/sounds/.gdignore` keeps the folder out of Godot's own list of files, and an export packs only what is in that list, so **an exported game
 would be silent**: `Snd` would find neither `index.json` nor any file. One of two:
 
-1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (46 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
+1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (66 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
-2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 799 files, and it must be seen that the raw
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 854 files, and it must be seen that the raw
    `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
 
-Then start the exported game once and look in its log: `Snd` must find 103 and 103 names. `studios/sound/CREDITS.md` goes with a release.
+Then start the exported game once and look in its log: `Snd` must find 106 and 103 entries. `studios/sound/CREDITS.md` goes with a release.
 
 ## How it works
 
@@ -137,4 +169,4 @@ Buses: Effects, World, Music, with a limiter over all of it; in a cave the first
 places at once, 4 of one name. Songs are read beside the game (a long one takes half a second) and crossfaded over 5 s, 1 s into a fight;
 left for less than a minute and a half, a song goes on where it was. All hushes while another window is in front.
 
-`sh studios/sound/tools/test_snd.sh` loads every file, asks for every name in both sets, runs the beds and the crossfades, with no sound driver.
+`sh studios/sound/tools/test_snd.sh` loads every file, asks for every name in both sets, runs the beds and the crossfades, with no sound driver, in three parts side by side (names, places, quiet: a little over a minute; `PART=quiet` one of them).

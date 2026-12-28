@@ -1,7 +1,8 @@
 # soundbox (now called Mirli): what it is and what it was good for
 
 Robin asked for it (2026-12-28: https://github.com/mirli-ai/soundbox). The repository has since been renamed Mirli; version 0.11.0 is what was tried, on his computer, in
-`studios/sound/work/` (not in git). Its code was read before anything ran. **Nobody has heard its results: all here is measured.**
+`studios/sound/work/` (not in git). Its code was read before anything ran. **All here is measured.** Its beasts and birds are in the
+new set, which Robin has heard and likes as a whole ("The new music and sounds are great.", 2026-12-28); none of them was named by itself, and its songs nobody has heard. The start screen's theme now has three of its players in it (below); nobody has heard that either.
 
 ## What it is
 
@@ -12,7 +13,7 @@ and a count of stars, turned off with `MIRLI_UPDATE_CHECK=0`. The models are fet
 | Model | For | Licence | Tried |
 | --- | --- | --- | --- |
 | MiDashengLM-Gen (3.1 GB) | effects, places, beasts; 16 kHz, one channel | Apache 2.0, no military use | yes, about 190 clips |
-| ACE-Step 1.5 Turbo (5.8 GB) | songs, 48 kHz stereo; can also continue, cover or repaint a song | MIT | two songs |
+| ACE-Step 1.5 Turbo (5.8 GB) | songs, 48 kHz stereo; can also continue, cover or repaint a song | MIT | two songs, and as a player in one of ours: in the game |
 | Stable Audio 3.0, effects and small music | 44.1 kHz, the sharper choice for effects | Stability AI Community License, free under a million dollars a year, with conditions | **no: the licence is Robin's to accept** |
 | ControlFoley; MiniMax Music 3 | effects to a film; songs | not for sale; conditions | no |
 
@@ -33,10 +34,17 @@ and a count of stars, turned off with `MIRLI_UPDATE_CHECK=0`. The models are fet
 **Songs: the asked key and nearly the asked speed, but not a game's loop.** Asked for F major at 118 it gave F major at 110; asked for D minor at 124 it gave 124. But the
 summer piece begins and ends in silence (its thinnest second 30 dB under the rest), its tops were clipped, the fight has two thirds of its energy under 125 Hz, and it cannot be
 told a tune: Robin's hooks would be lost. So the songs were played on recorded instruments instead (`tools/songs.py`). The two tries, for his curiosity:
-`studios/sound/work/gen/ace_day_1.wav` and `ace_fight_1.wav`. Its "cover" of a song of ours was not tried; that is where it might still be useful.
+`studios/sound/work/gen/ace_day_1.wav` and `ace_fight_1.wav`. 
+**Playing a song of ours ("cover"): this is what it is good for.** It is given a recording and words, and plays it again with other players. Tried on the start screen's theme (27 answers):
+- **How near it keeps is one number (`stay`, `audio_cover_strength`; it moves in eighths, so 0.25 and 0.3 are the same).** At 0 three notes in ten of the tune are gone; at 0.15 most of it holds, and the instruments may still change; from 0.35 everything stays, our instruments too.
+- **A whole song gains little:** where the tune is safe the players stay ours as well, and it comes back too wide, with thin places 11 to 20 dB down.
+- **One group at a time is the way:** the strings alone, a line shaped with the hollows of a mouth and asked for as a choir without words, the fiddle asked for as a nyckelharpa. Then nine notes in ten or more stand where they were written, within 4 to 8 cents,
+  in time (one came 100 ms late and is moved back). Harp, flute, horn, bass and drum stay our own recordings. `tools/theme.py` writes the groups, lays the answers in step, makes them go round, narrows them and mixes.
+- A single file of 170 seconds takes 10 seconds when the card is free, 40 when others use it. The answers lie in `work/theme/hall/` (`strings3`, `voices1`, `fiddle2`); without them only `theme.py mix band` can be made again.
 
 ## Using it again
 
 `sh studios/sound/work/mirli.sh --port 17555 --no-ui` starts it (left stopped). `python studios/sound/tools/ask_soundbox.py LIST.txt` asks for clips, one a line
 (`name | seconds | how many | what is heard`), into `studios/sound/work/gen/`, and measures each; `MODEL=audiocpp-ace-step` for songs. `tools/survey.py` and `tools/see.py`
 measure and draw what came. Say what is heard, not what it is for; ask for four and throw away three.
+`python studios/sound/tools/cover.py make SONG LIST.txt` has a song played again, many answers in one loading (`name | which recording | seed | near | stay | what is heard`), `cover.py look SONG` measures them.
