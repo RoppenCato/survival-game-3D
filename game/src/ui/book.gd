@@ -1,6 +1,298 @@
 class_name UiBook
 extends UiPanel
+## L: the book. An oak codex lying open: on the left what there is, on the right the one he looks at. Quests in short, their hints one at a time by a press,
+## what is done folded away under its seals; people, places and beasts as he has come to know them.
 
-func _draw() -> void:
-	UiLook.board(self, Rect2((size - Vector2(900, 640)) / 2.0, Vector2(900, 640)))
-	UiLook.write(self, "Book", Vector2(size.x / 2.0, 190), 30, UiLook.GOLD, UiLook.bold, 0.5)
+const W := 1176.0
+const H := 768.0
+const PAGE := Vector2(536, 684)       ## of a leaf
+const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"]]
+const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures"}
+
+var _tab := "quests"
+var _on := {"quests": "", "people": "", "places": "", "beasts": ""}
+var _done_open := false
+var _thumbs: Array[Button] = []
+var _list: VBoxContainer
+var _scroll: ScrollContainer
+var _hint: Button
+var _follow: Button
+var _show: UiSlate
+var _above: UiSlate
+var _turning := 0.0
+var _ahead := true
+var _faces := {}
+
+func build() -> void:
+	dim = 0.36
+	for t in TABS:
+		var b := button(self, "", _go.bind(t[0]), "Bare")
+		b.tooltip_text = ""
+		b.set_meta("tab", t[0])
+		_thumbs.append(b)
+	_show = UiSlate.on(self, _paint)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 3)
+	_scroll.add_child(_list)
+	_hint = button(self, "A hint", func():
+		if Quests.hint(_on.quests): Snd.say("page", 0.5, 1.2)
+		refresh())
+	_follow = button(self, "Follow", func():
+		Quests.follow(_on.quests)
+		refresh(), "Chip")
+	_above = UiSlate.on(self, _paint_leaf)
+	resized.connect(_lay_out)
+	_lay_out()
+
+func enter(_id: Variant) -> void:
+	_lay_out()
+	_turning = 0.0
+	if _id is String and _on.has(_id): _tab = _id
+	var follows := Quests.followed()
+	if follows and (_on.quests == "" or not _entry("quests")): _on.quests = follows
+	refresh()
+
+func step(dt: float) -> void:
+	if _turning > 0.0:
+		_turning = maxf(0.0, _turning - dt / 0.30)
+		_above.queue_redraw()
+
+func _corner() -> Vector2: return ((size - Vector2(W, H)) / 2.0).round()
+func _left() -> Rect2: return Rect2(_corner() + Vector2(W / 2.0 - PAGE.x, 42), PAGE)
+func _right() -> Rect2: return Rect2(_corner() + Vector2(W / 2.0, 42), PAGE)
+
+func _lay_out() -> void:
+	if _show == null: return
+	var o := _corner()
+	for i in _thumbs.size():
+		_thumbs[i].position = o + Vector2(W - 14.0, 74.0 + i * 118.0)
+		_thumbs[i].size = Vector2(92, 106)
+	var l := _left()
+	_scroll.position = l.position + Vector2(26, 104)
+	_scroll.size = Vector2(PAGE.x - 74.0, PAGE.y - 140.0)
+	refresh()
+
+func _go(t: String) -> void:
+	if t == _tab: return
+	var was := TABS.find_custom(func(q): return q[0] == _tab)
+	_ahead = TABS.find_custom(func(q): return q[0] == t) > was
+	_tab = t
+	_turning = 1.0
+	Snd.say("page", 0.8)
+	refresh()
+
+# ---- what there is ----
+
+func _entries(tab: String) -> Array:
+	if tab == "quests": return Quests.open_list() + Quests.done_list()
+	return Quests.pages().filter(func(p): return p.tab == tab)
+
+func _entry(tab: String) -> Variant:
+	for q in _entries(tab):
+		if q.id == _on[tab]: return q
+	return null
+
+static func unread(tab: String) -> bool:
+	if tab == "quests": return Quests.open_list().any(func(q): return not Play.S.seen.has("b_" + q.id))
+	return Quests.pages().any(func(p): return p.tab == tab and not Play.S.seen.has("b_" + p.id))
+
+func _look_at(id: String) -> void:
+	_on[_tab] = id
+	Play.S.seen["b_" + id] = 1
+	refresh()
+
+func refresh() -> void:
+	if _list == null or not visible and _list.get_child_count(): return
+	for c in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	var L := _entries(_tab)
+	if not _entry(_tab): _on[_tab] = L[0].id if L else ""
+	if _on[_tab]: Play.S.seen["b_" + _on[_tab]] = 1
+	var done := Quests.done_list().map(func(q): return q.id) if _tab == "quests" else []
+	for q in L:
+		if done.has(q.id): continue
+		_row(q, false)
+	if done:
+		gap(_list, 0, 10)
+		var fold := UiRow.make(_list, "Done", "", "RowInk")
+		fold.toggle_mode = false
+		fold.add_theme_font_override("font", UiLook.italic)
+		fold.add_theme_color_override("font_color", UiLook.SOFT)
+		fold.pressed.connect(func():
+			_done_open = not _done_open
+			Snd.say("tap", 0.5)
+			refresh())
+		fold.draw.connect(func():
+			var y := fold.size.y / 2.0
+			var x := 74.0
+			var tip_ := PackedVector2Array([Vector2(x - 5, y - 2), Vector2(x + 5, y - 2), Vector2(x, y + 5)]) if _done_open else PackedVector2Array([Vector2(x - 3, y - 5), Vector2(x - 3, y + 6), Vector2(x + 4, y)])
+			fold.draw_colored_polygon(tip_, UiLook.SOFT)
+			fold.draw_line(Vector2(94, y + 1), Vector2(fold.size.x - 12, y + 1), Color(UiLook.SOFT, 0.4), 1.2))
+		if _done_open:
+			for q in L:
+				if done.has(q.id): _row(q, true)
+	var q = _entry(_tab)
+	var open: bool = _tab == "quests" and q != null and not done.has(q.id)
+	_hint.visible = open and q.more_hints
+	_follow.visible = open
+	_follow.toggle_mode = true
+	if open: _follow.set_pressed_no_signal(Quests.followed() == q.id)
+	_place_buttons()
+	for s in [_show, _above]: s.queue_redraw()
+
+func _row(q: Dictionary, done: bool) -> void:
+	var r := UiRow.make(_list, q.title, "", "RowInk")
+	r.button_pressed = q.id == _on[_tab]
+	r.fresh = not done and not Play.S.seen.has("b_" + q.id)
+	r.add_theme_font_size_override("font_size", 23)
+	r.custom_minimum_size.y = 42.0
+	if done:
+		r.add_theme_font_override("font", UiLook.italic)
+		r.add_theme_color_override("font_color", UiLook.SOFT)
+		r.draw.connect(func(): UiLook.put(r, "seal", Vector2(r.size.x - 24.0, r.size.y / 2.0), 0.86))
+	elif _tab == "quests" and Quests.followed() == q.id:
+		r.draw.connect(func(): UiLook.put(r, "mark_flag", Vector2(r.size.x - 22.0, r.size.y / 2.0), 0.80))
+	r.pressed.connect(func():
+		Snd.say("tap", 0.6)
+		_look_at(q.id))
+
+# ---- the page on the right ----
+
+func _writing() -> Array:
+	var q = _entry(_tab)
+	if q == null: return []
+	var o := []
+	if _tab != "quests":
+		o.append([q.text, UiLook.font, 24, UiLook.INK, false])
+		return o
+	var done: bool = Quests.done_list().any(func(d): return d.id == q.id)
+	o.append([q.line, UiLook.italic, 24, UiLook.SOFT if done else UiLook.INK, false])
+	if done:
+		if q.more: o.append([q.more, UiLook.font, 22, UiLook.INK, true])
+	else:
+		for h in q.hints: o.append([h, UiLook.font, 22, UiLook.INK, true])
+	return o
+
+func _para(words: String, f: Font, big: int, w: float) -> TextParagraph:
+	var p := TextParagraph.new()
+	p.width = w
+	p.add_string(words, f, big)
+	p.line_spacing = 3.0
+	return p
+
+func _text_top() -> float: return _right().position.y + (330.0 if _face(_on[_tab]) else 128.0)
+
+func _place_buttons() -> void:
+	var r := _right()
+	var y := r.end.y - 78.0
+	var x := r.position.x + 48.0
+	_hint.position = Vector2(x, y)
+	_hint.size = Vector2(120, 46)
+	if _hint.visible: x += 134.0
+	_follow.position = Vector2(x, y + 2.0)
+	_follow.size = Vector2(104, 42)
+
+func _face(id: String) -> Texture2D:
+	if not id.begins_with("person."): return null
+	if not _faces.has(id):
+		var path := "res://ui/portrait/%s.png" % id.substr(7)
+		_faces[id] = load(path) if ResourceLoader.exists(path) else null
+	return _faces[id]
+
+# ---- drawn ----
+
+func _paint(c: Control) -> void:
+	var o := _corner()
+	var item := c.get_canvas_item()
+	var b := Rect2(o, Vector2(W, H))
+	# the covers, the ribbon of leather that shuts it
+	UiLook.lay(c, "clasp", Rect2(o + Vector2(W - 22.0, H - 158.0), UiLook.measure("clasp")))
+	for i in _thumbs.size():
+		var t: String = _thumbs[i].get_meta("tab")
+		var on := t == _tab
+		var r := Rect2(o + Vector2(W - 14.0 - (0.0 if on else 16.0), 74.0 + i * 118.0), Vector2(92, 106))
+		UiLook.nine(c, "thumb_on" if on else "thumb", r)
+		var m := r.position + Vector2(46.0 if on else 54.0, 38.0)
+		var a := 1.0 if on or _thumbs[i].is_hovered() else 0.8
+		UiLook.put(c, "tab_" + DRAWN[t], m, 1.15, 0.0, Color(1, 1, 1, a))
+		UiLook.write(c, TABS[i][1], m + Vector2(0, 40), 17, Color(UiLook.CREAM, a), UiLook.medium, 0.5, 2.0, Color(0, 0, 0, 0.35))
+		if unread(t) and not on: UiLook.put(c, "new", r.position + Vector2(78, 16), 1.0)
+	UiLook.shade_on(item, b)
+	UiLook.tile_on(item, "wood", b.grow(-3.0))
+	UiLook.nine(c, "cover_l", Rect2(o, Vector2(W / 2.0, H)))
+	UiLook.nine(c, "cover_r", Rect2(o + Vector2(W / 2.0, 0), Vector2(W / 2.0, H)))
+	UiLook.nine(c, "spine", Rect2(o + Vector2(W / 2.0 - 17.0, -7), Vector2(34, H + 14)))
+	for q in [[Vector2.ZERO, 0.0], [Vector2(W, 0), PI / 2.0], [Vector2(W, H), PI], [Vector2(0, H), -PI / 2.0]]:
+		c.draw_set_transform(o + q[0], q[1])
+		UiLook.lay(c, "brass", Rect2(-1, -1, 46, 46))
+	c.draw_set_transform(Vector2.ZERO)
+	# the leaves
+	var l := _left()
+	var r := _right()
+	UiLook.nine(c, "leaves_l", Rect2(l.position - Vector2(14, 0), l.size + Vector2(14, 12)))
+	UiLook.nine(c, "leaves_r", Rect2(r.position, r.size + Vector2(14, 12)))
+	UiLook.tile_on(item, "vellum", Rect2(l.position + Vector2(2, 2), Vector2(PAGE.x * 2.0 - 4.0, PAGE.y - 4.0)), Color(1.0, 0.985, 0.95))
+	var y := l.position.y
+	while y < l.end.y - 2.0:
+		var h := minf(42.0, l.end.y - 2.0 - y)
+		RenderingServer.canvas_item_add_texture_rect_region(item, Rect2(o.x + W / 2.0 - 60.0, y, 120, h), UiLook.pic("fold").get_rid(), Rect2(0, 0, 120, h))
+		y += 42.0
+	for e in [l.position.y - 7.0, l.end.y + 4.0]: UiLook.lay(c, "headband", Rect2(o.x + W / 2.0 - 12.5, e, 25, 7))
+	_paint_left(c, l)
+	_paint_right(c, r)
+
+func _paint_left(c: Control, l: Rect2) -> void:
+	var words: String = TABS[TABS.find_custom(func(q): return q[0] == _tab)][1]
+	var at := l.position + Vector2(34, 32)
+	UiLook.lay(c, "capital", Rect2(at, Vector2(46, 46)))
+	UiLook.write(c, words[0], at + Vector2(23, 36), 40, UiLook.RUBRIC, UiLook.bold, 0.5)
+	UiLook.write(c, words.substr(1), at + Vector2(54, 36), 32, UiLook.INK, UiLook.bold)
+	UiLook.put(c, "page_" + DRAWN[_tab], Vector2(l.end.x - 84.0, l.position.y + 54.0), 1.1)
+	c.draw_line(l.position + Vector2(34, 92), Vector2(l.end.x - 44.0, l.position.y + 92.0), Color(UiLook.INK, 0.45), 1.3)
+	if _entries(_tab).is_empty(): UiLook.write(c, "Nothing yet", l.position + Vector2(38, 134), 21, UiLook.SOFT, UiLook.italic)
+
+func _paint_right(c: Control, r: Rect2) -> void:
+	var q = _entry(_tab)
+	if q == null: return
+	var x := r.position.x + 48.0
+	var top := r.position.y + 78.0
+	var f := _face(q.id)
+	if f:      # an inked picture of him, let into the page
+		var b := Rect2(x, r.position.y + 40.0, 176, 200)
+		UiLook.tile_on(c.get_canvas_item(), "vellum", b, Color(0.84, 0.88, 0.80))
+		var s := f.get_size()
+		c.draw_texture_rect_region(f, b.grow(-3.0), Rect2(s.x * 0.16, s.y * 0.06, s.x * 0.68, s.x * 0.68 * (b.size.y - 6.0) / (b.size.x - 6.0)))
+		c.draw_rect(b, UiLook.INK, false, 2.4)
+		c.draw_rect(b.grow(4.0), Color(UiLook.INK, 0.5), false, 1.0)
+		top = b.end.y + 58.0
+	var big := 38
+	while UiLook.wide(q.title, big, UiLook.bold) > PAGE.x - 110.0: big -= 2
+	UiLook.write(c, q.title[0], Vector2(x, top), int(big * 1.34), UiLook.RUBRIC, UiLook.bold)
+	UiLook.write(c, q.title.substr(1), Vector2(x + UiLook.wide(q.title[0], int(big * 1.34), UiLook.bold) + 1.0, top), big, UiLook.INK, UiLook.bold)
+	var y := top + 28.0
+	for p in _writing():
+		var gem: bool = p[4]
+		var t := _para(p[0], p[1], p[2], PAGE.x - 104.0 - (24.0 if gem else 0.0))
+		if gem: c.draw_colored_polygon([Vector2(x + 6, y + 8), Vector2(x + 12, y + 15), Vector2(x + 6, y + 22), Vector2(x, y + 15)], UiLook.RUBRIC)
+		t.draw(c.get_canvas_item(), Vector2(x + (24.0 if gem else 0.0), y), p[3])
+		y += t.get_size().y + 18.0
+	if _tab == "quests" and Quests.done_list().any(func(d): return d.id == q.id): UiLook.put(c, "seal", Vector2(r.end.x - 74.0, r.end.y - 66.0), 1.7, -0.12)
+
+## A leaf going over: it narrows to the back of the book on one side and comes up on the other.
+func _paint_leaf(c: Control) -> void:
+	if _turning <= 0.0: return
+	var u := 1.0 - _turning
+	var r := _right()
+	var from := u < 0.5
+	var w := PAGE.x * cos(u * PI) if from else -PAGE.x * cos(u * PI)
+	w = absf(w)
+	var on_right := from == _ahead
+	var b := Rect2(r.position + Vector2(0 if on_right else -w, 2), Vector2(w, PAGE.y - 4.0))
+	var lift := sin(u * PI) * 10.0
+	UiLook.tile_on(c.get_canvas_item(), "vellum", b.grow_individual(0, lift, 0, lift), Color(0.95, 0.93, 0.88, 1.0 if u < 0.85 else (1.0 - u) / 0.15))
+	c.draw_rect(b.grow_individual(0, lift, 0, lift), Color(UiLook.INK, 0.4 * minf(1.0, _turning * 5.0)), false, 1.2)
