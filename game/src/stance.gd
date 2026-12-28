@@ -160,12 +160,15 @@ static func guard(h: Hero, k: String, give: Dictionary) -> void:
 		h.stance = Strokes.without(h.stance, "R")
 		h.reach.R = {"p": Vector3(-0.16, 1.08, 0.44 + z * 0.8), "y": Vector3(0.50, 0.84, 0.22 - z), "x": Vector3(0.1, -0.3, 1), "k": 140.0, "e": Vector3(-0.7, -0.6, -0.4)}
 
-## The great blow gathered.
-static func wound(h: Hero, k: String) -> void:
+## The great blow gathered. t: how long it has been wound up; full: when it is as hard as it gets.
+static func wound(h: Hero, k: String, t := 1.0, full := 0.35) -> void:
 	var arm := h.in_hand.has("arm")
 	var brand: bool = h.in_hand.get("L") == "torch"
 	var p: Body.Pose = Strokes.POSE.windSpear if k == "spear" else Strokes.POSE.wind
 	h.stance = Strokes.without(p, "L") if brand or arm and k == "spear" else p
+	# he winds himself up further till it is full, gives a jerk as it locks, and then he holds it with an effort
+	var past := t - full
+	h.twist = -0.10 * smoothstep(0.0, 1.0, t / full) - (0.12 * exp(-past * 9.0) + 0.011 * sin(past * 47.0) * minf(1.0, past * 3.0) if past > 0.0 else 0.0)
 
 ## The bow drawn: how far, 0 to 1; held long, the string hand trembles.
 static func drawn(h: Hero, draw: float, dt: float) -> void:

@@ -24,6 +24,7 @@ const FEEL := {
 	"step": {"light": 1.05, "last": 1.35, "heavy": 1.7, "bash": 0.85, "wood": 2.2},   ## how far a blow carries him to what he strikes at
 	"chain": 0.62,         ## how long after a blow the next is still part of the same chain
 	"wind": [0.18, 0.35],  ## held this long a blow is heavy, and this long full
+	"gather": 0.055, "loose": 0.05,         ## the button still down so far into a cut, the blade waits drawn back; let go, it lands this soon after (never sooner than a quick press would)
 	"parry": 0.24, "parry_boss": 0.19,      ## how long after the guard goes up it throws a blow back
 	"slip": 0.20,          ## a dash begun this short a time before the blow is a perfect one
 	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals one who stands open comes back to him, for so long
@@ -86,6 +87,7 @@ static var _glass: ColorRect
 static var _red := 0.0
 static var _slipped := 0.0
 static var _still := 0.0
+static var _held := 0.0            ## how long the cut under way has waited with the button down
 
 # ---------------------------------------------------------------- what the others have, or have not yet
 
@@ -322,6 +324,7 @@ static func swing() -> void:
 			_face(null)
 			if lmb and k != "sword" and k != "spear": swing()
 			elif lmb: wind = 0.001}
+	if k == "sword" or k == "spear": o.waits = true
 	o.merge(s)
 	h.act(n if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": []}
@@ -367,6 +370,7 @@ static func _blade() -> Array:
 		if m is MeshInstance3D and m.mesh: far = maxf(far, m.mesh.get_aabb().end.y)
 	return [g.global_transform * Vector3(0, far * 0.2, 0), g.global_transform * Vector3(0, far, 0)]
 
+static var _ready := false         ## the wind-up has just become full: the blade catches the light
 static var _was_tip := Vector3.ZERO
 static var _along := Vector3.RIGHT
 
@@ -1125,11 +1129,13 @@ static func tick(dt: float, real: float) -> void:
 	if _back_t < 0.0: back = maxf(0.0, back - 12.0 * dt)
 	var o: Dictionary = h.one
 	# the blade is heard as it whips, not when he is pressed to it
+	_gather(h, o, dt)
+	o = h.one
 	if o.has("blow") and not _spoke and o.t > o.dur * o.hit - 0.075:
 		_spoke = true
 		Snd.say("spear" if o.kind == "spear" else "swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else 0.95 if o.end or o.kind != "sword" else 1.15)
 	# the guard comes up as soon as the blow has landed, or takes the place of one only just begun
-	if rmb and k != "bow" and o.has("blow") and (_free(o) or o.t < 0.05):
+	if rmb and k != "bow" and o.has("blow") and (_free(o) or o.t < 0.05 or _held > 0.0):
 		h.one = {}
 		Main.it.hero.step = null
 		_face(null)
@@ -1153,6 +1159,31 @@ static func tick(dt: float, real: float) -> void:
 	_watch(h, k, dt)
 	_hold_ready(h, I, k, dt)
 	_fly(dt)
+
+## A press draws the blade back at once, and only letting go sends it. Let go soon, it lands as soon as ever; held on, it becomes the heavy blow with no light one before it.
+static func _gather(h: Hero, o: Dictionary, dt: float) -> void:
+	if not o.has("waits"):
+		_held = 0.0
+		return
+	var T: float = o.dur * o.hit
+	if lmb and (_held > 0.0 or o.t + dt >= FEEL.gather and o.t < FEEL.gather):
+		if _held == 0.0: _held = o.t
+		_held += dt
+		o.t = FEEL.gather - dt     # the hero adds it again: the blade stands still
+		if _held < FEEL.wind[0]: return
+		h.one = {}
+		_cut = {}
+		hammer = maxi(0, hammer - 1)
+		Play.S.st = minf(Play.max_st(), Play.S.st + ARM[o.kind].cost)      # the light cut that never came is not paid for
+		wind = _held
+		_held = 0.0
+	elif _held > 0.0:
+		# let go: the way that is left goes the quicker the longer he waited
+		var left := maxf(FEEL.loose, T - _held)
+		o.quick = maxf(1.0, (T - FEEL.gather) / left)
+		if o.foe and is_instance_valid(o.foe): _step_in(o.foe, ARM[o.kind].reach, left, FEEL.step.last if o.end else FEEL.step.light)
+		_held = 0.0
+	elif o.get("quick", 1.0) > 1.0 and o.t < T: o.t = minf(T - 0.001, o.t + dt * (o.quick - 1.0))
 
 ## Who means him harm, and how near: the eye steps aside for it, and he stands ready.
 static func _watch(h: Hero, k: String, dt: float) -> void:
@@ -1206,8 +1237,8 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 			h.facing = true
 			var b := target(2.5)
 			h.at = _way_to(b.p.x, b.p.z) if b else null
-			Stance.wound(h, k)
-			if was < FEEL.wind[1] and wind >= FEEL.wind[1]: Snd.say("tell", 1.0, 1.5)
+			Stance.wound(h, k, wind, FEEL.wind[1])
+			if was < FEEL.wind[1] and wind >= FEEL.wind[1]: _ready = true
 	elif h.one.is_empty() and not rmb: h.at = null
 	Stance.bow(h, I.aim, draw)
 	var fist: bool = h.one.get("kind") == "fist" or rmb and free and k == "" and not h.in_hand.has("arm")
@@ -1235,6 +1266,11 @@ static func after(dt: float, real: float) -> void:
 	var o: Dictionary = h.one
 	h.fig.sk.force_update_transform()
 	_sweep()
+	if _ready:
+		_ready = false
+		Edge.gleam(_blade()[1])
+		Snd.say("tell", 1.1, 1.5)
+		Snd.say("parry", 0.16, 1.9)
 	_strung()
 	_bodies()
 	var on: Variant = null
@@ -1245,7 +1281,7 @@ static func after(dt: float, real: float) -> void:
 			if m is MeshInstance3D and m.mesh: far = maxf(far, m.mesh.get_aabb().end.y)
 		if o.has("blow") and far > 0.0 and not o.kind in ["fist", "spear"] and not o.get("name") in ["chop", "mine"]:
 			var T: float = o.dur * o.hit
-			if o.t > T - 0.085 and o.t < T + 0.10: on = o
+			if o.t > T - 0.085 and o.t < T + 0.10 and _held == 0.0: on = o
 		Edge.it.tick(dt, real, on, g, far * 0.42, far * 1.02)
 	# the eye's push: in within a few hundredths of a second, and home as the view itself goes home
 	if _eye > 0.0:

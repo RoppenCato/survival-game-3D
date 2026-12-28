@@ -48,7 +48,7 @@ func start() -> void:
 		m.extra_cull_margin = 2.0
 		add_child(m)
 		stars.append({"m": m, "t": 9.0, "life": 0.12, "mat": t})
-	for q in [["gash", 5], ["clash", 2], ["star", 3]]:
+	for q in [["gash", 5], ["clash", 2], ["star", 3], ["gleam", 1]]:
 		for i: int in q[1]:
 			var m := MeshInstance3D.new()
 			m.mesh = QuadMesh.new()
@@ -86,6 +86,10 @@ static func clash(at: Vector3, size := 0.78) -> void:
 ## The sun caught an instant in a blade drawn back: a blow is coming.
 static func glint(at: Vector3, heavy := false) -> void:
 	_mark("star", at, 0.24 if heavy else 0.17, {"s": 0.4, "big": 1.0 if heavy else 0.0})
+
+## His own blade, wound up all the way: a small gleam at its point.
+static func gleam(at: Vector3) -> void:
+	_mark("gleam", at, 0.26, {"size": 0.26})
 
 static func strike(at: Vector3, big := 0.0) -> void:
 	var b: Dictionary = it.stars[0]

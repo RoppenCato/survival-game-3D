@@ -218,6 +218,38 @@ func _throw() -> void:
 		var w := Vector2(b.p.x - from.x, b.p.z - from.z)
 		row([n, "%.0f" % (w.dot(u) * 100.0), "%.0f" % (w.dot(side) * 100.0), "%.0f" % (most.x * 100.0), "%.0f" % (most.y * 100.0), "%.2f" % when, "%.2f" % still])
 
+## The button held so long: what comes of it, and how long after the press and after the letting go.
+func _hold() -> void:
+	row(["Button down (s)", "lands after the press (s)", "after letting go", "it takes", "blows", "breath spent"])
+	for down: float in [0.02, 0.05, 0.07, 0.09, 0.11, 0.14, 0.17, 0.20, 0.30, 0.36, 0.80]:
+		he(["woodSword"])
+		var b := post("sword", 1.7)
+		b.hp = 9999.0
+		b.K = b.K.duplicate()
+		b.K.erase("block")
+		for k in 40:
+			b.st = "rest"
+			b.t = 9.0
+			await beat()
+		Fight.chain_t = 0.0
+		Play.S.st = 100.0
+		var hp := b.hp
+		var hits: int = Fight.stat.hits
+		var when := 0.0
+		var took := 0.0
+		var least := 100.0
+		Fight.press(true)
+		for k in 120:
+			if k == roundi(down / T): Fight.press(false)
+			await beat()
+			b.st = "rest"
+			b.t = 9.0
+			least = minf(least, Play.S.st)
+			if b.hp < hp and when == 0.0:
+				when = (k + 1) * T
+				took = hp - b.hp
+		row(["%.2f" % down, "%.2f" % when, "%.2f" % (when - down), "%.1f" % took, Fight.stat.hits - hits, "%.0f" % (100.0 - least)])
+
 func _over(b: Foe) -> Vector2:
 	b.fig.sk.force_update_transform()
 	var q := b.fig.bone("Head").origin - b.fig.bone("Hips").origin
