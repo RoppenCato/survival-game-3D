@@ -109,6 +109,7 @@ func start() -> void:
 	_cliffs()
 	_set_in()
 	_lay_down()
+	_beside_the_jetty()
 	_squares()
 	_far()
 
@@ -146,6 +147,26 @@ func _lay_down() -> void:
 				raw[g * 16 + 3 + i] = lies.y[i]
 				raw[g * 16 + 6 + i] = lies.z[i]
 			raw[g * 16 + 10] += middle.y - Land.height(at.origin.x, at.origin.z)
+
+## Three drying racks were laid out across a jetty, their legs through its boards: they stand beside it, on the beach where it begins.
+func _beside_the_jetty() -> void:
+	var k: Kind = kinds.dryingRack
+	for i in k.n:
+		var a := (k.first + i) * 16 + 9
+		for s: Dictionary in _slabs.get(_key(raw[a], raw[a + 2]), []):
+			if raw[a] < s.x0 or raw[a] > s.x1 or raw[a + 2] < s.z0 or raw[a + 2] > s.z1 or s.y > 1.0: continue
+			var q: Array = _solid_of.get(k.first + i, [])
+			if q: drop_solid(q)
+			var moored := func(x: float) -> bool: return Data.home().v_boats.any(func(b): return Vector2(b.x - x, b.z - s.z0).length() < 7.0)
+			raw[a] = s.x0 - 1.7 if not moored.call(s.x0 - 1.7) else s.x1 + 1.7
+			raw[a + 2] = s.z0 + 0.3
+			raw[a + 1] = Land.height(raw[a], raw[a + 2])
+			if q:
+				q[0] = raw[a]
+				q[1] = raw[a + 2]
+				q[3] = raw[a + 1] + 1.63
+				solid(q)
+			break
 
 static func _ground_under(p: Vector3) -> Vector3: return Vector3(p.x, Land.height(p.x, p.z), p.z)
 
