@@ -142,6 +142,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Ch1.start(self)
 	Runes.start()
 	Lying.start()
+	Ears.start()
 	Frost.start()
 	UI.start(glass)
 	if args.has("arena"):
@@ -343,6 +344,7 @@ func _frame(real: float) -> void:
 	Boat.tick(dt)
 	Ch1.tick(dt)
 	Lying.tick(dt)
+	Ears.tick(dt)
 	Cave.tick(dt)
 	Ship.tick(dt)
 	Fish.tick(dt)

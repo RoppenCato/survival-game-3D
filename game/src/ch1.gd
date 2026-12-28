@@ -21,7 +21,6 @@ const WHERE := {"pines": "the island in the far east", "flax": "Ulfar's island, 
 static var it: Ch1
 static var _rite := {}          ## the blót while it goes on: {t, i, ...}
 static var _wolf: Variant = null
-static var _bolt := {}
 static var _stone := {}         ## the rune stone the storm raised
 static var _old: Variant = null ## the Old Man
 static var _old_stone: Node3D = null
@@ -41,7 +40,6 @@ static func start(into: Node3D) -> void:
 	into.add_child(it)
 	_rite = {}
 	_wolf = null
-	_bolt = {}
 	_stone = {}
 	_old = null
 	_old_stone = null
@@ -168,7 +166,8 @@ static func _aslak() -> Array:
 				_said("aslak", "sail-open")
 				_lessons())
 		return o if o else [_one("line.aslak.craft"), _lessons]
-	o = _first("pv", Text.lines("line.aslak.provisions"))
+	if Play.S.season == "winter" and Ship.stage() > 2: o = _first("ice", Text.lines("line.aslak.winter"))      # she lies frozen in, and the way out waits for spring
+	if o.is_empty(): o = _first("pv", Text.lines("line.aslak.provisions"))
 	return o if o else [_one("line.aslak.craft"), _lessons if Ship.LESSONS.any(func(q): return not Play.S.held.has(q.id)) else Callable()]
 
 static func _hallveig() -> Array:
@@ -183,6 +182,7 @@ static func _hallveig() -> Array:
 		3: return [Text.lines("line.blot.altar"), func():
 			c().blot = 4
 			_said("hallveig", "altar")]
+	if Runes.due() and c().get("due_said") != Play.S.turned: return [[_due("villager")], func(): c().due_said = Play.S.turned]
 	return [_one("line.blot.after"), Callable()]
 
 static func _jorunn() -> Array:
@@ -210,20 +210,57 @@ static func _gamli() -> Array:
 				UI.keys([["Left mouse", "cast, and pull when he bites"], ["Hold", "draw him in; let go when he runs"]], 14)
 				_said("gamli", "lesson")]
 	c().g2 = c().get("g2", 0) + 1
-	return [_one("line.gamli.apart" if c().g2 % 3 == 0 else "line.fisherman.after"), Callable()]
+	var id := "line.gamli.apart" if int(c().g2) % 3 == 0 else "line.fisherman.after"
+	if Play.S.did.has("seen:shadow") and (not c().has("g_deep") or int(c().g2) % 5 == 0):
+		id = "line.fisherman.shadows"
+		c().g_deep = 1
+	elif Play.S.season == "winter" and int(c().g2) % 2: id = "line.fisherman.ice"
+	return [_one(id), Callable()]
+
+## Whether a line is his to say now. In brackets before it stand a calling, a name, or the seasons it belongs to: "(fisher winter)".
+static func _fits(s: String, q: Variant) -> bool:
+	if not s.begins_with("("): return true
+	var words := Array(s.substr(1, s.find(")") - 1).split(" "))
+	var when := words.filter(func(w): return w in Runes.YEAR)
+	return (when.is_empty() or Play.S.season in when) and words.all(func(w): return w in when or w in [q.get("role"), q.get("n")])
+
+## One line by turns, of those that are his to say now; none if there is none.
+static func _of(id: String, q: Variant) -> Array:
+	for i in Text.lines(id).size():
+		var s: String = _one(id)[0]
+		if _fits(s, q): return [_bare(s)]
+	return []
+
+## What is said when the season is at its end and waits for a blót.
+static func _due(who: String) -> String: return _bare(Text.lines("line.year.due." + Runes.next()).filter(func(s): return s.begins_with("(%s)" % who))[0])
+
+## What there is to talk of just now, the commonest several times over: a greeting and one's own work; now and then Ormr, the trolls and the south; the year, the ice, the stars
+## of an evening, and what goes by under the boats once he has seen it himself.
+static func _topics() -> Array:
+	var o := ["line.folk.greeting", "line.folk.greeting", "line.folk.greeting", "line.folk.roles", "line.folk.roles", "line.folk.roles", "line.folk.ormr", "rumour.trolls.north", "rumour.south.town"]
+	if Play.S.season in ["winter", "spring"]: o += ["line.folk.season", "line.folk.season", "line.folk.season"]
+	if Play.S.season == "winter": o += ["line.folk.ice", "line.folk.ice"]
+	if Sky3.now.night > 0.6 and Sky3.now.hid < 0.2: o += ["line.folk.stars", "line.folk.stars"]
+	if Play.S.did.has("seen:shadow"): o += ["rumour.sea.shadows", "rumour.sea.shadows"]
+	return o
 
 static func _folk(q: Variant) -> Array:
+	var own := Text.lines("line.folk.own").filter(func(s): return s.begins_with("(%s)" % q.n))       # who they are, before anything else
+	var said: Dictionary = c().get_or_add("own_said", {})
+	if own.size() > int(said.get(q.n, 0)):
+		said[q.n] = int(said.get(q.n, 0)) + 1
+		return [[_bare(own[said[q.n] - 1])], Callable()]
 	var told := _clue(q.n)
 	if told: return [told, Callable()]
-	var roles := Text.lines("line.folk.roles").filter(func(s): return s.begins_with("(%s)" % q.get("role")))
 	var roll := randf()
 	if c().get("oldman") and not c().get_or_add("om_told", {}).has(q.n):
 		c().om_told[q.n] = 1
 		return [_one("line.folk.old-man-dead"), Callable()]
-	if c().get("ruin") and roll < 0.2: return [Text.lines("line.folk.ruin"), Callable()]
-	if roll < 0.45 and c().get("aslak", 0) < 2: return [_one("line.folk.wolves"), Callable()]
-	if roll < 0.7 and roles: return [[_bare(roles.pick_random())], Callable()]
-	return [_one("line.folk.greeting"), Callable()]
+	if c().get("ruin") and roll < 0.15: return [Text.lines("line.folk.ruin"), Callable()]
+	if roll < 0.35 and Runes.due(): return [[_due("villager")], Callable()]
+	if roll < 0.40 and c().get("aslak", 0) < 2: return [_one("line.folk.wolves"), Callable()]
+	var o := _of(_topics().pick_random(), q)
+	return [o if o else _of("line.folk.greeting", q), Callable()]
 
 ## A line without the word in brackets that says whose it is.
 static func _bare(s: String) -> String:
@@ -235,7 +272,7 @@ static func words(q: Variant) -> Array:
 		"Hallveig": return _hallveig()
 		"Jorunn": return _jorunn()
 		"Gamli": return _gamli()
-		"Eadric": return [_one("line.eadric.talk"), _said.bind("eadric", "talk")]
+		"Eadric": return [_of("line.eadric.talk", q), _said.bind("eadric", "talk")]
 	return _folk(q)
 
 static func talk_to(q: Variant) -> void:
@@ -381,53 +418,6 @@ static func _rite_tick(dt: float) -> void:
 		Beasts.gone(_wolf)
 		_wolf = null
 	Play.save()
-
-## A jagged white line from the cloud to the stones, thrice in a third of a second.
-static func _lightning(x: float, z: float, k := 1.0) -> void:
-	var y := Land.height(x, z)
-	var p := Vector3(x + (randf() - 0.5) * 16.0, 0, z + (randf() - 0.5) * 16.0)
-	var way := []
-	for i in 17:
-		var u := i / 16.0
-		var off := 5.0 * (1.0 - u * 0.6) if i > 0 and i < 16 else 0.0
-		way.append(Vector3(p.x + (x - p.x) * u + (randf() - 0.5) * off, y + 95.0 * (1.0 - u), p.z + (z - p.z) * u + (randf() - 0.5) * off))
-	var g := Node3D.new()
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.albedo_color = Color("f4f8ff")
-	white.disable_fog = true
-	for i in 16:
-		var d: Vector3 = way[i + 1] - way[i]
-		var cy := CylinderMesh.new()
-		cy.top_radius = 0.10
-		cy.bottom_radius = 0.10
-		cy.height = d.length()
-		cy.radial_segments = 5
-		cy.rings = 1
-		var m := MeshInstance3D.new()
-		m.mesh = cy
-		m.material_override = white
-		m.position = way[i] + d * 0.5
-		m.quaternion = Quaternion(Vector3.UP, d.normalized())
-		g.add_child(m)
-	it.add_child(g)
-	if _bolt: _bolt.g.queue_free()
-	_bolt = {"g": g, "t": 0.0}
-	Snd.say("bolt", 2.2 * k, 0.7 if k < 1.0 else 1.0)
-	if k < 1.0: return
-	UI.flash("white")
-	Bits.burst("spark", Vector3(x, y + 0.6, z), 40, 1.4)
-	Bits.burst("stone", Vector3(x, y + 0.4, z), 30, 1.2)
-	Bits.burst("dust", Vector3(x, y + 0.3, z), 20, 2.0)
-
-static func _flicker(dt: float) -> void:
-	if _bolt.is_empty(): return
-	_bolt.t += dt
-	var t: float = _bolt.t
-	_bolt.g.visible = t < 0.08 or t > 0.14 and t < 0.22 or t > 0.27 and t < 0.33
-	if t > 0.4:
-		_bolt.g.queue_free()
-		_bolt = {}
 
 ## A stone set up at a given height, turned as it stands.
 static func _stand(name: String, tall: float, at: Vector3, turn: Vector3) -> MeshInstance3D:
@@ -603,8 +593,7 @@ static func pack(x: float, z: float, n: int) -> Array:
 			b.home = 1e9
 			P.append(b)
 		for b in P: b.pack = P
-		Snd.say("wolf", 1.4, 0.42)
-		Play.later(0.7, func(): Snd.say("wolf", 1.1, 0.36))
+		Snd.at("howl", Vector3(X, Land.height(X, Z) + 1.0, Z), 2.0)
 		return P
 	return []
 
@@ -719,7 +708,16 @@ static func arnor_words() -> Variant:
 	if c().arnor == 1: return [Text.lines("line.arnor.arrive"), func(): c().arnor = 2]
 	if Play.count("sailcloth") and not c().has("arnor_loom"): return [Text.lines("line.arnor.loom"), func(): c().arnor_loom = 1]
 	if c().arnor == 2: return [Text.lines("line.arnor.settle"), func(): c().arnor = 3]
+	if not c().has("arnor_altar") and Build.pieces.any(func(p): return p.k == "altarO" and mine(p)): return [Text.lines("line.altar.seen").map(_bare), func(): c().arnor_altar = 1]
+	if Runes.due() and c().get("arnor_due") != Play.S.turned: return [[_due("arnor")], func(): c().arnor_due = Play.S.turned]
 	return [_one("line.arnor.home"), Callable()]
+
+## At the hero's own blót Arnor says a word, if he lives near enough to stand by.
+static func arnor_by(id: String) -> void:
+	if not c().get("arnor") or Main.it.smith.d > 30.0 or Play.talk != null: return
+	UI.speech("Arnor", _bare(Text.lines(id)[0]))
+	Snd.say("talk", 1.2)
+	Play.later(4.2, func(): if Play.talk == null: UI.speech(null))
 
 # ---- pieces that wait for something ----
 
@@ -755,7 +753,6 @@ static func tick(dt: float) -> void:
 	if it == null: return
 	if _rite: _rite_tick(dt)
 	Runes.tick(dt)
-	_flicker(dt)
 	if Cave.inside(): return
 	_packs(dt)
 	_seen_t -= dt
@@ -787,3 +784,14 @@ static func _come_upon() -> void:
 		c().omSeen = 1
 		UI.card("The Old Man", null)
 		Play.did("seen:oldman")
+
+## Lightning into the stones: the stroke is the weather's, and lights the land; the crash and the splinters are the rite's.
+static func _lightning(x: float, z: float, k := 1.0) -> void:
+	Weather.strike_at(x, z, k)
+	var y := Land.height(x, z)
+	Snd.at("bolt", Vector3(x, y, z), 2.2 * k, 0.7 if k < 1.0 else 1.0)
+	if k < 1.0: return
+	UI.flash("white")
+	Bits.burst("spark", Vector3(x, y + 0.6, z), 40, 1.4)
+	Bits.burst("stone", Vector3(x, y + 0.4, z), 30, 1.2)
+	Bits.burst("dust", Vector3(x, y + 0.3, z), 20, 2.0)

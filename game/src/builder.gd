@@ -370,7 +370,8 @@ static func take_away(p: Build.Piece = null) -> void:
 	Build.take(p)
 	if his: Play.whole()
 	for q in c: Play.give(q, c[q])
-	knock(p.k, 1.0, true)
+	if p.K.stuff in ["stone", "straw"]: knock(p.k, 1.0, true)
+	else: Snd.say("unlay", 1.0, 0.94 + randf() * 0.12)
 	_puff(p, "stone" if p.K.stuff == "stone" else "chip", 5)
 	_puff(p, "dust", 3)
 	ghost = null
@@ -417,8 +418,7 @@ static func _puff(p: Build.Piece, kind: String, n: int) -> void:
 ## What nothing held has come down: it knocks where it strikes, breaks, and what it was made of comes to him.
 static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 	if not end:
-		knock(p.k, minf(1.1, v / 6.0), true)
-		if first: Snd.say("thud", minf(0.9, v / 8.0), 0.85)
+		if first: Snd.at("tumble", p.at, minf(1.3, 0.3 + v / 6.0))
 		Bits.burst("dust", p.at, mini(10, int(v * 1.5)), 1.6)
 		return
 	Bits.burst("stone" if p.K.stuff == "stone" else "chip", p.at + Vector3(0, 0.15, 0), 14, 1.4)
