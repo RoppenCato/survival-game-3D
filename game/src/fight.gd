@@ -598,8 +598,12 @@ static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	if not h.one.has("root"): h.one = {}
 	_cut = {}
 	if (charge or A.get("go", 0.0) > 8.0 and b.K.has("boss") or A.has("ring")) and h.ground:   # it takes him off his feet
-		h.shove = u * 8.5
-		h.v = Vector3(u.x * 6.2, 3.1, u.z * 6.2)
+		var w := u
+		if charge:   # to the side of its way that he stands on: thrown straight ahead he rode in the middle of the beast that came on after him
+			var l := cos(b.yaw) * (h.p.x - b.p.x) - sin(b.yaw) * (h.p.z - b.p.z)
+			w = (u * 0.5 + Vector3(cos(b.yaw), 0, -sin(b.yaw)) * (1.0 if l >= 0.0 else -1.0)).normalized()
+		h.shove = w * 8.5
+		h.v = Vector3(w.x * 6.2, 3.1, w.z * 6.2)
 		h.ground = false
 		h.still = false
 		h.air = 0.0
