@@ -71,7 +71,7 @@ func _init(fig: Fig) -> void:
 	f.body = body
 	hang = Hang.new(f)
 	hang.between = true
-	hang.sleeve = 0.03
+	hang.sleeve = 0.045
 	hang.weight = 0.6
 	pace = _paces(f.S)
 	life = randf() * 100.0
@@ -192,7 +192,7 @@ func tick(dt: float) -> void:
 		_apart = true
 		return
 	f.sample()
-	if f.parts.has("cloak") and stepping: _quiet_arms(0.5)
+	if f.parts.has("cloak") and stepping: _quiet_arms(0.7)
 	if far:
 		_apart = true
 		if _swings: _cloak(dt, false)
