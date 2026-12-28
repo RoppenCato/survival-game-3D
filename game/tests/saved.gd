@@ -7,8 +7,10 @@ static var was := {}
 
 func play() -> void:
 	leg += 1
-	if leg == 1: await _live()
-	else: await _look()
+	match leg:
+		1: await _live()
+		2: await _look()
+		_: await _older()
 
 func _live() -> void:
 	Play.trial = true
@@ -34,7 +36,7 @@ func _live() -> void:
 	var z := 186.0
 	var y := Land.height(x, z)
 	await tp(x, z + 5.0, x, z)
-	for q in [["claim3", 0, 0], ["altarO", -6, 2], ["hearth", 5, 0], ["chest", 3, 4]]:
+	for q in [["claim3", 0, 0], ["altarO", -6, 2], ["hearth", 5, 0], ["chest", 3, 4], ["butch", -3, 6]]:
 		if Build.place(q[0], x + q[1], Land.height(x + q[1], z + q[2]), z + q[2], 0.4) == null: say("!! %s not placed" % q[0])
 	var chest = Play.pieces("chest")
 	if chest:
@@ -50,11 +52,74 @@ func _live() -> void:
 	want(took > 1, "%d things taken by hand" % took)
 	await step(20)
 	Lying.add("leather", 2)
+	await _hunt()
+	await _old_man()
+	await tp(x, z + 5.0, x, z)
+	await secs(1.0)
 	Play.save()
 	was = _sum()
 	say("saved: %s" % was)
 	await pic("before", {"dist": 7.0, "pitch": 0.2})
 	main.load_game(Play.slot)
+
+## Three beasts he has killed: a wolf that lies there, a boar on the table with two cuts made, a deer on his back.
+func _hunt() -> void:
+	var w := Beasts.make("wolf", h().p.x + 3.0, h().p.z, {"once": true})
+	w.hurt(999.0, h().p, 1.4)
+	var pigs := Beasts.list.filter(func(b): return b.k == "boar" and b.alive)
+	var deer := Beasts.list.filter(func(b): return b.k == "deer" and b.alive)
+	if not want(pigs.size() > 0 and deer.size() > 0, "%d boars and %d deer live" % [pigs.size(), deer.size()]): return
+	var table = Play.pieces("butch")
+	if not want(table and table.size() > 0, "a table stands"): return
+	await _shoulder(pigs[0])
+	Fight.lay(table[0])
+	await secs(0.5)
+	Fight.butcher()
+	for i in 400:
+		await step(1)
+		if Fight._table.get("cut", 0) == 2: break
+	Fight._next_cut = []
+	await secs(1.0)
+	want(Fight.on_table() != null and Fight._table.cut == 2, "broken off after two cuts it lies there still")
+	await _shoulder(deer[0])
+	await secs(4.0)
+
+## The Old Man felled in his field and not yet skinned.
+func _old_man() -> void:
+	var b: Foe = Ch1._old
+	if not want(b != null, "the Old Man lives"): return
+	await tp(b.p.x - 3.0, b.p.z, b.p.x, b.p.z)
+	b.hurt(9999.0, h().p, 1.4)
+	await secs(6.0)
+	await _see_old("old_before")
+
+func _see_old(n: String) -> void:
+	var b: Foe = Ch1._old
+	if b == null: return
+	await tp(b.p.x - 3.0, b.p.z + 1.5, b.p.x, b.p.z)
+	await secs(0.5)
+	await pic(n, {"dist": 5.0, "pitch": 0.35, "yaw": 0.9})
+
+## One killed beside him and taken on his back.
+func _shoulder(b: Foe) -> void:
+	b.p = h().p + Vector3(1.2, 0, 0)
+	b.hurt(999.0, h().p, 1.0)
+	await secs(2.0)
+	Fight.take_up(b)
+	await secs(1.5)
+	want(Fight.carrying() == b, "the %s is on his back" % b.k)
+
+## A save from before the beasts were kept is read as ever.
+func _older() -> void:
+	await step(10)
+	var now := _sum()
+	want(Fight.carrying() == null and Fight.on_table() == null and not h().heavy, "a save without the key: nothing on his back, nothing on the table")
+	for k in was:
+		if k in ["beasts", "herd", "bag", "health", "old", "chapter"]: continue
+		if var_to_str(now.get(k)) != var_to_str(was[k]): want(false, "an older save: %s was %s, is %s" % [k, was[k], now.get(k)])
+	want(h().ground, "an older save: he stands")
+	await _see_old("old_older")
+	Play.forget(Play.slot)
 
 func _look() -> void:
 	await step(10)
@@ -65,7 +130,32 @@ func _look() -> void:
 	await secs(1.0)
 	want(not h().down and h().ground, "he stands")
 	await pic("after", {"dist": 7.0, "pitch": 0.2})
-	Play.forget(Play.slot)
+	await _see_old("old_after")
+	# and they are of use: the deer set down and taken up, the boar cut to the end with the two cuts that were left
+	var b = Fight.carrying()
+	if b:
+		Fight.set_down()
+		await secs(1.0)
+		want(Fight.carrying() == null and not h().heavy and Fight.body() != null, "the deer is set down, and can be taken up")
+	var t = Fight.on_table()
+	if t:
+		await tp(t.x, t.z + 1.4, t.x, t.z)
+		var had: int = Play.count("boarMeat")
+		var from := Play.now
+		Fight.butcher()
+		for i in 600:
+			await step(1)
+			if Fight.on_table() == null and not Fight._cutting: break
+		await secs(2.5)
+		want(Play.count("boarMeat") > had, "the boar is cut up: %d meat, after %.1f s" % [Play.count("boarMeat") - had, Play.now - from])
+	var d: Dictionary = Play.read(Play.slot)
+	d.erase("bodies")
+	d.c1.erase("om_lies")
+	var f := FileAccess.open(Play.path(Play.slot), FileAccess.WRITE)
+	f.store_string(var_to_str(d))
+	f.close()
+	was = _sum()
+	main.load_game(Play.slot)
 
 func _sum() -> Dictionary:
 	var S: Dictionary = Play.S
@@ -76,5 +166,10 @@ func _sum() -> Dictionary:
 	o.chests = S.chest.values().map(func(c): return c.filter(func(q): return q != null))
 	o.boat = str(S.boat) if S.boat is String or S.boat == null else "%.0f %.0f" % [S.boat.x, S.boat.z] if S.boat is Dictionary and S.boat.has("x") else str(S.boat)
 	o.seen = str(S.fog).length()
+	# each joint of the one that lies there to the nearest centimetre, and as many of each kind as there were
+	o.beasts = Fight.keep().map(func(q): return "%s %s %.1f %.1f cut %d %s" % [q.k, q.on, q.at[0], q.at[1], q.get("cut", 0), Array(q.get("lies", PackedVector3Array())).map(func(v): return "%.2f %.2f %.2f" % [v.x, v.y, v.z])])
+	o.beasts.sort()
+	o.old = str(Array(Ch1._old.fig.fall.p).map(func(v): return "%.2f %.2f %.2f" % [v.x, v.y, v.z])) if Ch1._old and Ch1._old.fig.fall else "lives"
+	o.herd = ["boar", "deer"].map(func(k): return Beasts.list.filter(func(b): return b.k == k).size())
 	o.lying = S.lying.map(func(q): return "%.0f %.0f %s" % [q.x, q.z, q.its.keys()])
 	return o

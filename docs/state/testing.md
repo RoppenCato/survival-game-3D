@@ -20,7 +20,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 
 ## A save opened again
 
-`sh tools/play.sh saved all C:/folder` (`game/tests/saved.gd`): he gets things, builds, wakes a rune, takes what grows about him, saves; the game is opened anew from that save and everything is compared.
+`sh tools/play.sh saved all C:/folder` (`game/tests/saved.gd`): he gets things, builds, wakes a rune, takes what grows about him, saves; the game is opened anew from that save and everything is compared. So are the beasts he has killed (one lying, one on the table half cut, one on his back, and the Old Man), which are then used; and last a save without their key is opened.
 Winter, boats, building, the rite, things broken off, an hour of coming and going, and chapter 1 whole in one game: `qa_winter`, `qa_sea`, `qa_build`, `qa_rite`, `qa_mid`, `qa_round`, `qa_whole`; `docs/testing/qa-3-terry.md`.
 **Look for `!!` in what a run says:** the count in its last line begins again whenever the game is loaded.
 The odd cases (struck, fallen, left and loaded in the middle of something, a full bag, the wrong order): `bot=qa_odd`, `qa_chain`, `qa_ch1`; `docs/testing/qa-1-terry.md`.
