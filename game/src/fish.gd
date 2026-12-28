@@ -134,7 +134,9 @@ static func tick(dt: float) -> void:
 		stop()
 		return
 	_st.t += dt
-	if _st.s == "cast": return
+	if _st.s == "cast":      # the line has not left the rod
+		if _st.t > 1.2: stop()     # and will not: something struck him as he swung
+		return
 	var at: Vector3
 	match _st.s:
 		"fly": at = _fly()

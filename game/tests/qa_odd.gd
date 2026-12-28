@@ -27,6 +27,7 @@ func _afresh(q := "meat") -> void:
 	UI.shut()
 	Play.hush()
 	if Fight.carrying(): Fight.set_down()
+	Build.clear()
 	Play.S = Play.fresh()
 	Play.S.seen.woke = 1
 	Play.S.q = q
@@ -161,6 +162,7 @@ func _saved() -> void:
 func _spit() -> void:
 	var x: float = h().p.x + 1.5
 	var z: float = h().p.z
+	h().yaw = PI / 2.0
 	Build.place("hearth", x, Land.height(x, z), z, 0.0)
 	Play.give("venison", 1, true)
 	Play.S.q = "deer"
@@ -175,8 +177,9 @@ func _spit() -> void:
 
 func _beside() -> void:
 	for b in Things.beds + Village.beds:
+		await tp(b.x, b.z + 1.0)
 		var y: float = b.get("y") if b.get("y") != null else Land.height(b.x, b.z)
-		var q := Play._beside(b.x, b.z)
+		var q := Play._beside(b.x, b.z, y)
 		var inside := Houses.roof_over(b.x, b.z, y) < 1e9
 		want((Houses.roof_over(q.x, q.y, y) < 1e9) == inside and not Houses.between(b.x, b.z, q.x, q.y, y), "the bed at %.0f, %.0f: he gets up in the same room, %.1f m off" % [b.x, b.z, Vector2(b.x, b.z).distance_to(q)])
 
