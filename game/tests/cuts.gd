@@ -1,6 +1,6 @@
 extends Sheet
 ## His blows as a whole body makes them: in what order hips, chest, hand and point come, how the arm bends and opens, whether the blade trails the hand and whips past it, and pictures.
-##   W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=cuts out=C:/folder [only=stands,foe,runs,heavy,club,axe] [bare=1 no shield] [pic=1 [eye=back,side,front,game]]
+##   W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=cuts out=C:/folder [only=stands,runs,steps,heavy,runheavy,club,men] [bare=1 no shield] [at=wolf one to strike at] [pic=1 [eye=back,side,front,game] [gap=1]]
 
 const EYES := {"game": null, "back": [PI - 0.45, 3.6, 2.0, 1.15], "side": [-1.57, 3.4, 1.35, 1.1], "front": [-0.6, 3.4, 1.4, 1.1]}
 
@@ -132,6 +132,42 @@ func shots(name_: String, n: int, near: float, gap := 2) -> void:
 		sheet.blit_rect(m, Rect2i(0, 0, cell, cell), Vector2i(i * cell, 0))
 	sheet.save_png("%s/%s.png" % [out, name_])
 
+## The other men's blows: how near his chest their blade comes, frame by frame round the one that counts (at 45 m a second a point goes 0.7 m from one frame to the next).
+func men() -> void:
+	Arena.O.hard = "game"
+	Arena.O.arms = ["woodSword"]
+	Arena.gear()
+	for kind: String in ["axeman", "sword", "berserk", "captain"]:
+		var K: Dictionary = Beasts.KIND[kind]
+		for k: int in K.atk.size():
+			for far: float in [K.atk[k].least + 1.7, K.atk[k].from + K.r - 0.05]:
+				Arena.begin({kind: 1})
+				ticks(20)
+				Play.S.hp = 100.0
+				await Arena.act("at", str(far), "wind%d" % k)
+				var b := Arena.mark()
+				var all := PackedStringArray()
+				var after := -1
+				for i in 120:
+					var was: float = Play.S.hp
+					ticks(1)
+					if Play.S.hp < was and after < 0: after = 0
+					var c: Vector3 = main.hero.p + Vector3(0, 1.2, 0)
+					var near := 9.0
+					for hand: String in ["arm"] if b.a.has("bash") else ["R", "L"]: near = minf(near, _reach(b.fig.grip.get(hand), c))
+					all.append(("[%.2f]" if after == 0 else "%.2f") % near)
+					if after >= 0: after += 1
+					if after > 4: break
+				say("%-8s blow %d from %.1f m: %s" % [kind, k + 1, far, " ".join(all.slice(-10)) if after > 0 else "it did not count"])
+
+## How near a point the thing in this hand comes, from the hand to its tip.
+func _reach(g: Node3D, c: Vector3) -> float:
+	if g == null: return 9.0
+	var long := 0.0
+	for q: Node in g.find_children("*", "MeshInstance3D", true, false):
+		if q.is_visible_in_tree(): long = maxf(long, (g.global_transform.affine_inverse() * q.global_transform * q.mesh.get_aabb()).end.y)
+	return Geometry3D.get_closest_point_to_segment(c, g.global_position, g.global_transform * Vector3(0, long, 0)).distance_to(c) if long > 0.0 else 9.0
+
 func play() -> void:
 	var h: Hero = main.hero
 	h.one = {}
@@ -142,6 +178,7 @@ func play() -> void:
 	Arena.start()
 	Sky3.to(11.0)
 	for q in main.get_children(): if q is Small: q.visible = false
+	if on("men") and main.args.has("only"): await men()
 	var eyes: PackedStringArray = str(main.args.get("eye", "game,side")).split(",")
 	for S_: Array in [["stands", "woodSword", false, ["cut1", "cut2", "last"]], ["runs", "woodSword", true, ["cut1", "cut2", "last"]], ["steps", "woodSword", false, ["cut1", "cut2", "last"]], ["heavy", "woodSword", false, ["heavy"]], ["runheavy", "woodSword", true, ["heavy"]],
 			["club", "cudgel", false, ["club"]]]:

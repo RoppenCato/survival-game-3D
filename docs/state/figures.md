@@ -69,8 +69,16 @@ It costs 0.2 ms each time, so above 90 frames a second it is reckoned every othe
 roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the node), `dress(wear)`, `fist` + `fists()`, `torch_on`; `place(p, yaw)` sets him down elsewhere; `floor_at(x, z)`;
 `fig.place("R").global_transform` where his fist is; `p, v, yaw, drawn, ground, swim, wet, speed, clip`.
 
-- **The three light blows** (`TRACK.cut1` to `cut3`) are shaped for the eye behind him: each ends wide and out to a side (far left, far right, low right) and is held there a breath, shoulders and
-  hips turned through, the weight on the front foot. They land when they did, at 0.12 s. The shield goes edge on to the eye meanwhile (`Strokes.CLEAR`), or it hid the blade. The other men strike with them too.
+- **The blows with a blade are made with the whole body** (Robin, 2026-12-28: "shouldnt he be swinging more with his body and doing it more naturallyt? Now it kinda looks like he is waving a wand").
+  `Strokes.whole(o)` makes a track out of lines of its own for each part of him (`h` hips, `hr` their turn, `c` chest, `fL fR` feet, `R` the hand **from his chest**, turning with it, and the blade's way,
+  `L` the shield, `B` the left hand when it is empty), so that they need not come at the same time. The order, measured: hips quickest 50 ms before the mark (the third 107), chest 18 to 57, hand 20 to 57, the point
+  last, 2 to 40. The blade trails the hand by 30 to 70 degrees, then whips past it. Before this all of it peaked in one frame, and the arm was out straight.
+  The three light ones: `CUT1` from over the right shoulder down to low left; `CUT2` begins there and rises across the breast to high right; `CUT3` begins there, goes over his head with a long step and ends low
+  right. `HEAVY` goes round level from behind him and rises at its end, `CLUB` (axe, cudgel) comes short from beside the ear. They land when they did (`hit` and the lengths in `fight.gd` are untouched).
+  The shield is drawn back behind him as he turns in (`BEHIND`): a counterweight, and out of the blade's way. With the left hand empty the arm goes back instead (`Track.bare`).
+- **On the move** the legs run on, and he still turns his hips (72 in a hundred), sinks (55) and takes a step a third longer (`Body.wr`). At something low he bends, less into a blow that comes down by itself
+  (`BENDS` in `stance.gd`), or the point went into the ground.
+- **The other men strike with the same tracks** (`ways.gd`; the berserk's left hand is the right one turned round). Their blade meets his chest on the frame that counts in 20 of 22 blows; in the two others, begun far off, one frame before.
 - **What he carries over his shoulders** he holds by the shanks (`_by_the_legs`); where his hands are is said by the beast (`Borne.hands()`), see "The beast on his shoulders" below.
 - **The torch** burns in the hand that has it: the right by itself, the shield's hand beside a weapon, with the shield on his back (Robin, 2026-10-29). On guard with bare hands it is held out from
   his face, and the bash is a thrust of the torch (`Strokes.TRACK.brand`; `act()` puts it in place of the shoulder). Its light on a body has a soft ceiling and goes further round than on
@@ -204,6 +212,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `bot=` | `only=` |
 | --- | --- |
 | `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
+| `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `bare=1` no shield, `at=wolf` one to strike at |
 | `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |

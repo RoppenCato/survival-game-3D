@@ -143,5 +143,5 @@ Built, looked at in pictures and tested by script; none of it Checked by Robin y
 - [x] J7 The eye does nothing by itself while he chops and mines (Angus, GD)
 - [x] J8 Lakes deep enough to swim in (Angus, GD)
 - [x] J9 The prompt goes with whoever walks (Angus, GD)
-- [~] J10 Sword swings from the whole body (Murray, AD)
+- [x] J10 Sword swings from the whole body (Murray, AD)
 - [~] J11 Better portraits (Murray, AD)
