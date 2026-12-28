@@ -2,7 +2,7 @@ extends Bot
 ## The boat and the ship (Terry, QA): the game left in the middle of the launch, at the end's page and after it; what floats by him with a full bag; aboard when things happen.
 ##   sh tools/run.sh bot=qa_sea only=quit,end,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["quit", "end", "drift", "struck", "fallen", "old"]
+const PARTS := ["quit", "end", "drift", "struck", "fallen", "old", "aground"]
 
 static var _leg := ""
 static var _was := {}
@@ -178,3 +178,49 @@ func _old() -> void:
 	if is_instance_valid(o):
 		await tp(o.p.x + 1.2, o.p.z, o.p.x, o.p.z)
 		want(label() == "Skin the Old Man", "and can be skinned: " + label())
+
+# ---- the karve run on the sand in a good wind: she must come off again ----
+
+func _aground() -> void:
+	var stuck := 0
+	var tried := 0
+	for i in 12:
+		await _afresh()
+		await tp(361, 42)
+		Play.S.c1.ship = {"n": 3}
+		Ship.start()
+		await secs(0.5)
+		# out from a beach somewhere round the big island, heading straight for it under full sail
+		var l := Ch1._land(1)
+		var a := i * TAU / 12.0
+		var at := Vector2.ZERO
+		for r in range(400, 60, -2):
+			var q := Vector2(l.cx + sin(a) * r, l.cz + cos(a) * r)
+			if at == Vector2.ZERO and Land.coast(q.x, q.y) > -14.0: at = q
+		if at == Vector2.ZERO: continue
+		var home := Frost.landward(at.x, at.y)
+		var b: Hull = Ship.b
+		b.x = at.x - home.x * 14.0
+		b.z = at.y - home.y * 14.0
+		b.yaw = atan2(home.x, home.y)
+		b.y = NAN
+		await tp(b.x + 1.5, b.z)
+		Ship.board()
+		await until(func(): return h().fixed != null and not Hull.leaping(), 8.0)
+		b.sail = 2
+		b.v = 7.0
+		await until(func(): return b.v < 0.3, 14.0)
+		await secs(2.0)
+		var p := Vector2(b.x, b.z)
+		tried += 1
+		key(KEY_S, true)
+		await secs(8.0)
+		key(KEY_S, false)
+		var back := p.distance_to(Vector2(b.x, b.z))
+		var free := b.on <= 0.004 and back > 3.0
+		if not free: stuck += 1
+		say("   beach %d: on the sand %.3f at coast %.1f, sail %d; eight seconds of S: %.1f m, coast %.1f, on %.3f, %s" % [i, b.on, Land.coast(p.x, p.y), b.sail, back, Land.coast(b.x, b.z), b.on, label()])
+		await idle()
+		Ship.leave()
+		await secs(3.0)
+	want(stuck == 0, "of %d times aground she came off again all but %d" % [tried, stuck])
