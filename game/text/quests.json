@@ -142,7 +142,7 @@
       "hints": [
         "Any ground will do that nobody lives on.",
         "Stone, and a wolf's blood. Lay it, carve it, fill it, raise it.",
-        "By the stone, a bed with a roof over it, and a fire."
+        "By the stone a workbench, then a bed with a roof over it, and a fire."
       ],
       "from": null,
       "needs": ["quest.sail-east"],
@@ -250,10 +250,10 @@
       "id": "quest.saltvik",
       "chapter": 1,
       "title": "Salt from Saltvik",
-      "line": "Jorunn boils salt, and doesn't give it away.",
+      "line": "Jorunn boils salt. She wants flint, wolf pelts or leather for it.",
       "hints": [
         "Saltvik lies north-west, on an island of its own.",
-        "She wants what her beach doesn't give. Flint, wolf pelts, leather."
+        "Her own beach was picked clean of flint long ago. The beaches round weren't."
       ],
       "from": "jorunn",
       "needs": [],
@@ -262,7 +262,7 @@
       "main": false,
       "more": "She weighed it twice. So did I.",
       "mark": "jorunn",
-      "past": ["talk:jorunn:greet", null]
+      "past": ["talk:jorunn:greet", "held:flint"]
     },
     {
       "id": "quest.old-man",

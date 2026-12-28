@@ -13,7 +13,7 @@ const PLACES := {0: "brynjasmark", 3: "saltvik", 4: "ulfarstad", 5: "tangholm"}
 const ISLANDS := {4: "almey"}
 ## What folk know, a thing each, and the island (`l`) or place it is about: a question mark on the map (Robin, 2026-11-10).
 const CLUES := [
-	{"id": "cave", "t": "rumour.troll-cave.old-man", "at": Vector2(505.7, -14.3)}, {"id": "flint", "t": "rumour.flint.beaches"}, {"id": "salt", "t": "rumour.saltvik.trade", "l": 2},
+	{"id": "cave", "t": "rumour.troll-cave.old-man", "at": Vector2(505.7, -14.3)}, {"id": "flint", "t": "rumour.flint.beaches", "l": 7}, {"id": "salt", "t": "rumour.saltvik.trade", "l": 2},
 	{"id": "pines", "t": "rumour.aslak.pines", "l": 5}, {"id": "flax", "t": "rumour.flax.wild", "i": 0, "l": 3}, {"id": "gamli", "t": "rumour.tangholm.gamli", "l": 10},
 	{"id": "elm", "t": "rumour.almey.elm", "l": 4}, {"id": "oldman", "t": "rumour.old-man.age", "i": 0, "l": 3}, {"id": "ruin", "t": "rumour.ulfarstad", "i": 1, "l": 3},
 	{"id": "name", "t": "rumour.old-man.name"}, {"id": "root", "t": "rumour.roseroot"}]
@@ -75,7 +75,7 @@ static func _where(q: Dictionary) -> Variant:
 static func clues() -> Array:
 	var o := []
 	for q in CLUES:
-		if not c().get("clues", {}).has(q.id): continue
+		if not c().get("clues", {}).has(q.id) or q.id == "flint" and Play.S.held.has("flint"): continue
 		var w = _where(q)
 		if w and not o.any(func(r): return _dist(r, w) < 20.0): o.append(w)
 	return o
@@ -192,10 +192,15 @@ static func _jorunn() -> Array:
 	var greet := Text.lines("line.jorunn.greet")
 	if not c().has("jor"): return [greet.slice(0, 2), func():
 		c().jor = 1
+		_flint_known()
 		_said("jorunn", "greet")
 		_swaps()]
 	if not Data.items().SWAPS.any(func(s): return Play.can(s.c)) and randf() < 0.6: return [_one("line.jorunn.nothing"), _swaps]
 	return [[greet[2]], _swaps]
+
+## Her price is told: the beach nearest hers where flint still lies is marked, so that the way there was not for nothing (mine).
+static func _flint_known() -> void:
+	c().get_or_add("clues", {}).flint = 1
 
 static func _gamli() -> Array:
 	var lesson := Text.lines("line.fisherman.lesson")
@@ -670,6 +675,14 @@ static func _old_man_home() -> void:
 		Beasts.set_down(_old, fell[0], fell[1])
 		_old.position = _old.p
 		Fall.lying(_old.fig, c().get("om_lies", PackedVector3Array()))
+
+## He walks the flax fields and comes to whoever pulls the flax (Robin, 2026-11-15): not at a run, he has come to see who it is.
+static func flax_pulled(g: Dictionary) -> void:
+	if _old == null or not _old.alive or not _old.calm() or _dist(_old, g) > 190.0: return
+	_old.hx = g.x
+	_old.hz = g.z
+	_old.roam = 14.0
+	_old.bound = _dist(_old, g) > 14.0
 
 static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 	var f: Array = p.focus

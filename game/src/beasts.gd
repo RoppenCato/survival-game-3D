@@ -256,6 +256,9 @@ static func think(b: Foe, dt: float) -> Array:
 
 ## At peace: it wanders about where it lives.
 static func _graze(b: Foe, h: Variant, dx: float, dz: float, out: bool) -> Array:
+	if b.bound:
+		b.bound = Vector2(b.p.x - b.hx, b.p.z - b.hz).length() > b.roam * 0.5
+		return [1.95, atan2(b.hx - b.p.x, b.hz - b.p.z) + sin(b.p.x * 0.17 + b.p.z * 0.11) * 0.3, 2.0]
 	if b.t < 0.0:
 		b.go = 0.0 if b.rng.randf() < 0.55 or not b.eats else 1.0
 		b.eats = b.go > 0.0 or b.eats and b.rng.randf() < 0.6 or not b.eats   # it lifts its head now and then, and goes on eating
@@ -505,9 +508,12 @@ static func settle() -> void:
 			var at := open_ground(q[0], q[1])
 			make(kind, at.x, at.y)
 
+static var _steps := 0      # its own count: a test plays many steps in one picture
+
 static func tick(dt: float, _h: Variant = null) -> void:
 	var h: Variant = Main.it.hero
-	var n := Engine.get_process_frames()
+	_steps += 1
+	var n := _steps
 	for i in range(list.size() - 1, -1, -1):
 		var b := list[i]
 		if b.wait > 0.0:

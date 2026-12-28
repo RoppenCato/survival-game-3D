@@ -12,8 +12,16 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 	var k := clampf(0.72 + zoom * 0.10, 0.76, 1.15)
 	# his own things and what he was told of come first, and are never left out
 	var tops := []
+	var out := []      # a ! or ? beyond the picture's edge stands on the edge, as on the small map
 	for q in his:
 		var s := paper.spot(Vector2(q.x, q.z))
+		if q.has("w") and not inside.grow(-14.0).has_point(s):
+			var m := inside.get_center()
+			var half := inside.size / 2.0 - Vector2(38, 40)
+			var e := m + (s - m) * minf(half.x / maxf(1.0, absf(s.x - m.x)), half.y / maxf(1.0, absf(s.y - m.y)))
+			if not out.any(func(o: Array) -> bool: return o[1].distance_to(e) < 30.0): out.append([q, e, (s - e).normalized()])
+			taken.append(Rect2(e - Vector2(18, 20), Vector2(36, 40)))
+			continue
 		if not inside.grow(30.0).has_point(s): continue
 		var big := UiLook.measure("mark_" + q.pin) * 0.9 if q.has("pin") else Vector2(26, 34) if q.has("w") else UiLook.measure("sign_" + q.pic) * k
 		var r := Rect2(s - Vector2(big.x / 2.0, big.y * (0.5 if q.has("pin") or q.has("w") else 0.8)), big)
@@ -44,6 +52,15 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 		else:
 			UiLook.put(c, "sign_" + q.pic, t[1] - Vector2(0, t[2].size.y * 0.3), k)
 			if q.name: _name(c, q.name, t[2], 19, taken, inside)
+	for o in out:
+		var d: Vector2 = o[2]
+		var ink := Color("fbf0d2") if o[0].get("clue") else Color("2a180c")
+		var fill := Color("b8402c") if o[0].get("clue") else Color("e0a02c")
+		var tip: Vector2 = o[1] + d * 29.0
+		var side := d.orthogonal() * 7.0
+		c.draw_colored_polygon(PackedVector2Array([tip + d * 3.5, tip - d * 11.5 + side * 1.5, tip - d * 11.5 - side * 1.5]), ink)
+		c.draw_colored_polygon(PackedVector2Array([tip, tip - d * 9.0 + side, tip - d * 9.0 - side]), fill)
+		UiLook.write(c, o[0].w, o[1] + Vector2(0, 10), 32, fill, UiLook.bold, 0.5, 3.4, ink)
 	_isles(c, paper, zoom, taken, inside)
 
 ## A name by its sign: under it, over it, or beside it, wherever there is room.

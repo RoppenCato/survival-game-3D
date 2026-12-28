@@ -169,6 +169,7 @@ static func take(g: Dictionary, h: Variant) -> void:
 	Play.give(H[1], n)
 	Play.did("took:" + g.k)
 	Runes.picked(g.k)
+	if g.k == "flax": Ch1.flax_pulled(g)
 	# his hand goes out as he walks on; it never holds him
 	if h.one.is_empty() and not h.heavy: h.act("interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0})
 

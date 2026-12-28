@@ -11,6 +11,9 @@ const STEEP := 0.55          # the ground's normal: steeper than this no plant i
 ## What stands in something else within doors, and where it goes instead: [what, from x, z, to x, z]. In the smith's longhouse in Saltvik the weaver stood in the bed.
 const SHIFT := [["loom", 34.21, -449.77, 32.10, -449.77], ["quern", 31.92, -449.77, 33.30, -449.77]]
 
+## Flax grows in Ulfar's old fields, where the Old Man walks, and nowhere else: it stood all over the island, and he had enough within ten steps of his boat.
+const FIELDS := [711.0, -579.0, 90.0]
+
 var _solid := {}     # by a thing's number in the row
 var _grows := {}
 var _told := {}
@@ -27,6 +30,7 @@ func play() -> void:
 	_named = home.benches + home.tables + home.chests
 	_racks(home)
 	for q: Array in SHIFT: _shift(home, q)
+	_fields(home)
 	for n: String in Things.kinds:
 		if NOT.any(func(q): return n.contains(q)) or _built(n): continue
 		var k: Things.Kind = Things.kinds[n]
@@ -45,6 +49,18 @@ func play() -> void:
 	for n in _told: say("%s: %s" % [n, _told[n]])
 	_write("home.json", JSON.stringify(home, "", false).to_utf8_buffer())
 	_write("things.bin", Things.raw.to_byte_array())
+
+func _fields(home: Dictionary) -> void:
+	home.grow = home.grow.filter(func(d: Dictionary) -> bool:
+		if d.k == "flint" and int(d.l) == 1:      # never on the big island (Robin, 2026-11-10)
+			Things.raw[Things.index(d.q[0], int(d.q[1])) * 16 + 15] = 1.0
+			_tell("flint", "on the big island")
+			return false
+		if d.k != "flax" or Vector2(d.x - FIELDS[0], d.z - FIELDS[1]).length() < FIELDS[2]: return true
+		for q in ["q", "alt"]:
+			if d.get(q): Things.raw[Things.index(d[q][0], int(d[q][1])) * 16 + 15] = 1.0
+		_tell("flax", "outside the fields")
+		return false)
 
 func _shift(home: Dictionary, q: Array) -> void:
 	var from := Vector2(q[1], q[2])

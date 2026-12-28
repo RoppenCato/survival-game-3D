@@ -85,10 +85,20 @@ static func may(q: String) -> bool:
 	if Play.S.is_empty(): return true
 	return Play.may_build(q)
 
+## The six as they are shown and picked: where one of his own waits for the workbench, what he may build already stands in its place.
+static func six() -> Array:
+	var out := belt.duplicate()
+	var more: Array = GROUPS.reduce(func(a: Array, g: Array) -> Array: return a + g[1], ["bench", "hearth", "bed", "claim"]).filter(func(q: String) -> bool: return may(q) and q not in belt)
+	for i in 6:
+		if may(out[i]) or more.is_empty(): continue
+		out[i] = more[0]
+		more = more.filter(func(q: String) -> bool: return q != out[i])
+	return out
+
 ## The piece in his hand from now on. The six at his belt: one picked from the board takes the place of the one longest unused.
 static func choose(q: String) -> void:
 	if not may(q): return
-	var i := belt.find(q)
+	var i := six().find(q)
 	if i < 0:
 		i = _used.find(_used.min())
 		belt[i] = q
@@ -203,7 +213,7 @@ static func _key(c: int) -> bool:
 			ghost = null
 		KEY_J: lay()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-			choose(belt[c - KEY_1])
+			choose(six()[c - KEY_1])
 			if is_open: close_board()
 		_: return false
 	return true

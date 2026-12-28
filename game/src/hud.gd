@@ -480,6 +480,7 @@ func _toasts(c: Control) -> void:
 	var p := Vector2(size.x / 2.0 + 236.0, size.y - 46.0)
 	if UI.is_open() != "": p = Vector2(size.x - 280.0, size.y - 46.0)
 	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
+	elif Builder.on: p.x = size.x / 2.0 + 480.0      # past the building keys
 	elif Play.hand_kind_of(Play.in_hand()) == "bow": p.x += 70.0 + (56.0 if Play.S.arrows and Play.S.flints else 0.0)      # beside the arrows, not over them
 	var end := UI.toasts.size()
 	while end > 0:      # what came at one go stands in one row: one thing with its name, several with their numbers only
