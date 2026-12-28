@@ -35,6 +35,26 @@ environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 
 [shader_globals]
 
+uWx={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uFlash={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+uMist={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+uSeaK={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+uAutumn={
+"type": "float",
+"value": 0.0
+}
 uTime={
 "type": "float",
 "value": 0.0

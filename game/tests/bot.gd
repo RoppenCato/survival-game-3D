@@ -1,0 +1,281 @@
+class_name Bot
+extends Node
+## Plays the game as a player does: his keys and mouse as real events, E on what the prompt says, time moved by hand and as fast as the computer can.
+## A play-through is a script of its own beside this one that extends Bot and has `play()`:   sh tools/run.sh bot=play0 out=C:/folder [only=...]
+## It prints what happened with the game's own minutes; a line with !! is a fault. The last line is BOT: with how many.
+
+const F := 1.0 / 30.0
+
+var main: Main
+var out := ""
+var faults := 0
+var secs_played := 0.0
+var _n := 0
+
+func _ready() -> void:
+	main = get_parent()
+	out = main.args.get("out", "")
+	main.by_hand = true
+	seed(int(main.args.get("seed", "7")))
+	for i in 3: await get_tree().process_frame
+	if UI.is_open(): UI.shut()
+	main.hud.paused = false
+	main.hud.first = false
+	await play()
+	print("BOT: %s, %.1f minutes of play" % ["%d faults" % faults if faults else "no faults", secs_played / 60.0])
+	get_tree().quit(1 if faults else 0)
+
+func play() -> void: pass
+
+func say(t: String) -> void:
+	if t.begins_with("!!"): faults += 1
+	print("[%4.1f] %s" % [secs_played / 60.0, t])
+
+func want(ok: bool, t: String) -> bool:
+	say(("   ok: " if ok else "!! not so: ") + t)
+	return ok
+
+# ---- time ----
+
+func step(n := 1) -> void:
+	for i in n:
+		main.step(F)
+		secs_played += F
+		_n += 1
+		if _n % 30 == 0: await get_tree().process_frame
+
+func secs(s: float) -> void: await step(roundi(s / F))
+
+## Until something is so; false if it has not come about in that time.
+func until(c: Callable, most := 10.0) -> bool:
+	for i in int(most / F):
+		if c.call(): return true
+		await step()
+	return c.call()
+
+# ---- his hands ----
+
+func key(c: int, on := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = c
+	e.keycode = c
+	e.pressed = on
+	get_viewport().push_input(e)
+
+func tap(c: int) -> void:
+	key(c)
+	key(c, false)
+
+func button(b: int, on := true, at := Vector2(-1, -1)) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = on
+	e.position = at if at.x >= 0.0 else get_viewport().get_visible_rect().size / 2.0
+	e.global_position = e.position
+	get_viewport().push_input(e)
+
+func click(b := MOUSE_BUTTON_LEFT) -> void:
+	button(b)
+	button(b, false)
+
+## Presses something on a panel by what is written on it.
+func press_on(text: String) -> bool:
+	for i in 2: await get_tree().process_frame
+	var c := _find(get_tree().root, text)
+	if c == null:
+		say("!! nothing on the panel says " + text)
+		return false
+	var at := c.get_global_rect().get_center()
+	button(MOUSE_BUTTON_LEFT, true, at)
+	button(MOUSE_BUTTON_LEFT, false, at)
+	await get_tree().process_frame
+	return true
+
+func _find(n: Node, text: String) -> Control:
+	if n is Control and not n.is_visible_in_tree(): return null
+	if n is Control and "text" in n and str(n.text).begins_with(text): return n
+	for c in n.get_children():
+		var r := _find(c, text)
+		if r: return r
+	return null
+
+# ---- where he is and goes ----
+
+func h() -> Variant: return main.hero
+
+func dist(x: float, z: float) -> float: return Vector2(h().p.x - x, h().p.z - z).length()
+
+func look(x: float, z: float) -> void: main.view.yaw = atan2(x - h().p.x, z - h().p.z)
+
+func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
+	h().p = Vector3(x, maxf(Land.height(x, z), Build.floor_at(x, z)), z)
+	h().drawn = h().p.y
+	h().v = Vector3.ZERO
+	main.view.y = NAN
+	if fx != null:
+		h().yaw = atan2(fx - x, fz - z)
+		main.view.yaw = h().yaw
+	await step(6)
+
+## Runs to a place, round what is in the way. True if he got there.
+func go(x: float, z: float, r := 1.2, most := 40.0, stop := Callable()) -> bool:
+	var was := 1e9
+	var stuck := 0.0
+	var side := 1.0
+	var t := 0.0
+	key(KEY_W)
+	while dist(x, z) > r and t < most:
+		look(x, z)
+		if stuck > 0.0:
+			main.view.yaw += side * 1.25
+			stuck -= F
+		await step()
+		t += F
+		if roundi(t / F) % 12 == 0:
+			var d := dist(x, z)
+			if d > was - 0.35 and stuck <= 0.0:
+				stuck = 0.5 + randf() * 1.1
+				if randf() < 0.45: side = -side
+				if randf() < 0.3: tap(KEY_SPACE)
+			was = d
+		if stop.is_valid() and stop.call(): break
+	key(KEY_W, false)
+	await step(2)
+	return dist(x, z) <= r
+
+func label() -> String:
+	var a = Play.what()
+	return a.label if a else "(nothing)"
+
+## E, if the prompt begins with one of these words.
+func use(words: String) -> bool:
+	var l := label()
+	for w in words.split("|"):
+		if l.begins_with(w):
+			tap(KEY_E)
+			await step(2)
+			return true
+	return false
+
+func idle(most := 6.0) -> void:
+	await until(func(): return h().one.is_empty(), most)
+
+# ---- what a play-through does again and again ----
+
+func near(f: Callable) -> Array:
+	var l := Things.grow.filter(func(g): return not g.off and f.call(g))
+	l.sort_custom(func(a, b): return dist(a.x, a.z) < dist(b.x, b.z))
+	return l
+
+## Gathers by hand until he has so many.
+func gather(it: String, n: int, kinds: Array, within := 90.0) -> void:
+	var tried := 0
+	while Play.count(it) < n and tried < 80:
+		tried += 1
+		var l := near(func(g): return g.k in kinds and Vector2(g.x + 9.0, g.z - 17.0).length() < within + 40.0 and not g.has("lost") and (g.k != "wreck" or g.hp > 0))
+		if l.is_empty():
+			say("!! no more to gather for " + it)
+			return
+		var g: Dictionary = l[0]
+		if not await go(g.x, g.z, 3.2 if g.k == "wreck" else 1.0, 25.0):
+			g.lost = true
+			say("   could not come to %s at %.0f, %.0f" % [g.k, g.x, g.z])
+			continue
+		look(g.x, g.z)
+		await step(4)
+		var had := Play.count(it)
+		if not await use(Gather.HAND[g.k][0]):
+			g.lost = true
+			say("!! no prompt for %s at %.1f m, but %s" % [g.k, dist(g.x, g.z), label()])
+			continue
+		if g.k != "wreck" and Play.count(it) <= had: say("!! taking %s gave nothing" % g.k)
+		await secs(0.2)
+
+func make(it: String) -> bool:
+	for r in Play.known():
+		if r.it != it: continue
+		var ok: bool = Play.make(r)
+		say("made " + it if ok else "!! cannot make %s: has %s" % [it, bag()])
+		await step(2)
+		return ok
+	say("!! no recipe known for " + it)
+	return false
+
+func hand(it: String) -> void:
+	if Play.in_hand() == it: return
+	for i in Play.SLOTS:
+		if Play.S.slots[i] and Play.S.slots[i].it == it:
+			if i < 6: tap(KEY_1 + i)
+			else: Play.use(i)
+			await secs(0.5)
+			if Play.in_hand() != it: say("!! %s not in hand but %s" % [it, Play.in_hand()])
+			return
+	say("!! has no " + it)
+
+func bag() -> String:
+	return ", ".join(Play.S.slots.filter(func(s): return s != null).map(func(s): return "%s %d" % [s.it, s.n])) + ", arrows %d/%d" % [Play.S.arrows, Play.S.flints]
+
+## Fells trees until he has so much wood: the button held until it falls.
+func wood(n: int, it := "wood", sp := "", within := 75.0) -> void:
+	await hand("flintAxe" if Play.count("flintAxe") else "stoneAxe")
+	var tried := 0
+	while Play.count(it) < n and tried < 20:
+		tried += 1
+		var l := near(func(g): return g.k == "tree" and (g.sp == sp if sp else not g.sp in ["elm", "oldPine"]) and not g.has("lost") and (within <= 0.0 or Vector2(g.x + 9.0, g.z - 17.0).length() < within))
+		if l.is_empty():
+			say("!! no more trees")
+			return
+		var g: Dictionary = l[0]
+		if not await go(g.x, g.z, 1.5, 25.0):
+			g.lost = true
+			continue
+		look(g.x, g.z)
+		await step(3)
+		var had := Play.count(it)
+		var t := secs_played
+		button(MOUSE_BUTTON_LEFT)
+		await until(func(): return g.off, 12.0)
+		button(MOUSE_BUTTON_LEFT, false)
+		if not g.off:
+			g.lost = true
+			say("!! the %s does not fall: %.1f left of %.0f" % [g.sp, g.hp, g.max])
+			continue
+		var chopped := secs_played - t
+		await until(func(): return not Gather.busy(), 8.0)
+		await secs(1.4)
+		if tried == 1: say("a %s: %.1f s of chopping, all its wood in the bag after %.1f s: %d %s" % [g.sp, chopped, secs_played - t, Play.count(it) - had, it])
+
+## E on somebody, and through what they say. Gives the lines.
+func talk(words := "Talk") -> Array:
+	var said := []
+	if not await use(words):
+		say("!! no %s here, but %s" % [words, label()])
+		return said
+	while Play.talk and said.size() < 14:
+		said.append(Play.talk.t[Play.talk.i])
+		tap(KEY_E)
+		await step(8)
+	for l in said: say("      \"%s\"" % l)
+	await step(3)
+	return said
+
+# ---- pictures ----
+
+func pic(name_: String, o := {}) -> void:
+	if out == "": return
+	var v = main.view
+	var was := [v.yaw, v.pitch, v.want, v.dist]
+	if o.has("yaw"): v.yaw = h().yaw + o.yaw
+	if o.has("pitch"): v.pitch = o.pitch
+	if o.has("dist"):
+		v.want = o.dist
+		v.dist = o.dist
+		v.got = o.dist
+	main.step(0.001)
+	for i in 3: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, name_], 0.9)
+	v.yaw = was[0]
+	v.pitch = was[1]
+	v.want = was[2]
+	v.dist = was[3]

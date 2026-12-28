@@ -70,7 +70,7 @@ static var marks := []
 static var fire: Variant = null
 
 var mats := {}
-var shapes := {}                             ## name: {mat, lods}: as the first piece had it
+var shapes := {}                             ## name: {mat, n, box}: every shape there is
 var rids := {}                               ## row number: [RID]
 var _sq := {}
 var _live := {}                              ## the squares of which something is made
@@ -93,6 +93,7 @@ func start() -> void:
 	var h := Data.home()
 	_clean()
 	_materials()
+	shapes = Data.shapes()
 	raw = Data.squeezed("home/things.bin").to_float32_array()
 	_kinds(h.things)
 	for q in ["grow", "benches", "tables", "beds", "chests", "marks"]: set(q, h[q])
@@ -279,10 +280,12 @@ static func hide(q: Variant, gone := true) -> void:
 		if gone: drop_solid(s)
 		elif not is_solid(s): solid(s)
 
-## Moved for a moment (a tree that shakes); its place is remembered. keep: it stands there from now on.
+## Moved (a tree that shakes, a bush picked bare and smaller); Thing.at still says where it belongs. keep: it belongs there from now on.
 func move_thing(q: Variant, to: Transform3D, keep := false) -> void:
 	var g := _g(q)
 	if g < 0: return
+	if keep or to == xf(g): _moved.erase(g)
+	else: _moved[g] = to
 	if rids.has(g):
 		for r: RID in rids[g]: RenderingServer.instance_set_transform(r, to)
 	if keep:
@@ -390,7 +393,7 @@ func _make(g: int) -> void:
 	var k: Kind = _list[kind_of[g]]
 	var S := RenderingServer
 	var L: Array[RID] = _brushed.get(g, [] as Array[RID])
-	var at := xf(g)
+	var at: Transform3D = _moved.get(g, xf(g))
 	_foot = Vector4.ZERO
 	if k.foot > 0.0: _foot = Vector4(k.foot * (at.basis.y.length() if k.foot_k else 1.0), Land.height(at.origin.x, at.origin.z), k.foot_z, k.foot_w)
 	var tint := Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
@@ -413,6 +416,7 @@ func _make(g: int) -> void:
 	_far_show(g, false)
 
 var _foot := Vector4.ZERO
+var _moved := {}                             ## row number: where it is drawn just now, if not where it belongs
 var _brushed := {}
 var _leaf := Thing.new()
 

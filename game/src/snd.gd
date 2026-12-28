@@ -1,97 +1,613 @@
 class_name Snd
 extends Node
-## The sounds: say(name, how loud, how high). Names and loudness in data/snd/index.json.
+## Everything heard. Two whole sets lie in game/sounds: `old` (what the browser version played) and `new` (the studio's), each with an
+## index.json; names.json has the words for the menu. How it works, and how Robin switches: docs/state/sound.md.
+##
+##   Snd.say("chop")                      a sound of the hero's own, how loud, how high
+##   Snd.at("chop", where, 1.0, 1.0)      the same, heard from a place in the world
+##   Snd.bed("rainM", 0.6, 900.0)         a sound that goes on, until it is asked for at 0; duller under a roof
+##   Snd.around({"trees": 0.8, ...})      what is round the hero: wind, leaves, sea, birds, crickets, fire, cave follow from it
+##   Snd.step("sand", 0.9)                a footfall: grass sand wetsand rock gravel wood water snow mud
+##   Snd.place("village")                 the music of a place, crossfaded; Snd.place("village", false) when he leaves it
+##   Snd.pick, Snd.volume, Snd.choices()  what the menu shows and sets
+
+const DIR := "res://sounds/"
+const CFG := "user://settings.cfg"
+const SETS := ["new", "old"]
+## Where two places hold at once, the one further on is heard.
+const PLACES := ["day", "dusk", "night", "mountain", "sea", "village", "cave", "deep", "rite", "fight", "title"]
+const HANDS := 24      ## how many of his own sounds at once
+const VOICES := 24     ## how many from places in the world
+const SAME := 4        ## how many of one name at once
 
 static var it: Snd
-var J: Dictionary
-var bufs := {}
-var last := {}
+static var pick := {"effects": "new", "music": "new", "one": {}}
+static var vol := {"effects": 0.8, "world": 0.7, "music": 0.32}
+static var heard: Array[String] = []     ## what was asked for lately, for the tests
+
+var mute := false                        ## set before it enters the scene: nothing sounds at all
+var loud := 0.8:                         ## everything together
+	set(v):
+		loud = v
+		AudioServer.set_bus_volume_db(0, _db(v / 0.8))
+var index := {}                          ## set -> {sounds, music}
+var words := {}                          ## names.json
+var streams := {}                        ## file -> stream, read when it is first wanted
+var bags := {}                           ## name -> the takes not yet played this round
 var pool: Array[AudioStreamPlayer] = []
+var pool3: Array[AudioStreamPlayer3D] = []
 var turn := 0
-var loud := 0.8
-var day: AudioStreamPlayer
-var sea: AudioStreamPlayer
-var mute := false
+var turn3 := 0
+var now := 0.0                           ## seconds since it began
+var said := {}                           ## name -> when last, for the same sound twice in one moment
+
 
 func _ready() -> void:
 	it = self
-	J = Data.json("snd/index.json")
-	for n: String in J:
-		bufs[n] = []
-		for i in int(J[n].n): bufs[n].append(_mp3("snd/%s_%d.mp3" % [n, i]))
-	for i in 24:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for s: String in SETS:
+		index[s] = _json(s + "/index.json")
+		if index[s].is_empty(): index[s] = {"sounds": {}, "music": {}}
+	words = _json("names.json")
+	_buses()
+	load_settings()
+	for i in HANDS:
 		var a := AudioStreamPlayer.new()
 		add_child(a)
 		pool.append(a)
-	day = _bed("day.mp3")
-	sea = AudioStreamPlayer.new()
-	sea.stream = _wash()
-	sea.volume_db = -80.0
-	add_child(sea)
-	if not mute: sea.play()
+	for i in VOICES:
+		var a := AudioStreamPlayer3D.new()
+		a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		a.max_db = 3.0
+		a.panning_strength = 0.8
+		a.attenuation_filter_cutoff_hz = 6000.0
+		a.attenuation_filter_db = -18.0
+		add_child(a)
+		pool3.append(a)
 
-func _mp3(f: String) -> AudioStreamMP3:
-	var s := AudioStreamMP3.new()
-	s.data = FileAccess.get_file_as_bytes(Data.DIR + f)
+
+func _json(f: String) -> Dictionary:
+	if not FileAccess.file_exists(DIR + f): return {}
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + f))
+	return j if j is Dictionary else {}
+
+
+static func _db(v: float) -> float: return linear_to_db(maxf(0.00001, v))
+
+
+func _buses() -> void:
+	for n: String in ["Effects", "World", "Music"]:
+		if AudioServer.get_bus_index(n) >= 0: continue
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var top := AudioEffectHardLimiter.new()      # many blows at once never crackle
+		top.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, top)
+	for n: String in ["Effects", "World"]:
+		var b := AudioServer.get_bus_index(n)
+		if AudioServer.get_bus_effect_count(b): continue
+		var hall := AudioEffectReverb.new()          # the rock answers in a cave
+		hall.room_size = 0.62
+		hall.damping = 0.55
+		hall.wet = 0.16
+		hall.dry = 1.0
+		hall.hipass = 0.12
+		hall.predelay_msec = 45.0
+		hall.predelay_feedback = 0.15
+		AudioServer.add_bus_effect(b, hall)
+		AudioServer.set_bus_effect_enabled(b, 0, false)
+
+
+# ------------------------------------------------------------------ what there is, and which of it plays
+
+## The entry of a sound under the choice that holds for it: {"set", "g", "f", ...}; empty if nobody has it.
+func _entry(kind: String, name_: String) -> Dictionary:
+	var want: String = pick.one.get(("song:" if kind == "music" else "") + name_, pick["music" if kind == "music" else "effects"])
+	return _look(kind, name_, want)
+
+func _look(kind: String, name_: String, want: String) -> Dictionary:
+	var parts := want.split("@")
+	var key := name_ + ("@" + parts[1] if parts.size() > 1 else "")
+	for s: String in [parts[0]] + SETS:
+		if index.has(s):
+			for k: String in [key, name_]:
+				if index[s][kind].has(k):
+					var e: Dictionary = index[s][kind][k]
+					e.set = s
+					e.key = s + "/" + k
+					return e
+	return {}
+
+func _file(e: Dictionary, i := 0) -> String: return e.set + "/" + (e.f[i] if e.f is Array else e.f)
+
+func _stream(e: Dictionary, i := 0) -> AudioStream:
+	var f := _file(e, i)
+	if not streams.has(f): streams[f] = _read(f, e.has("loop") or e.has("name"))
+	return streams[f]
+
+static func _read(f: String, round_and_round: bool) -> AudioStream:
+	var b := FileAccess.get_file_as_bytes(DIR + f)
+	var s: AudioStream
+	if b.is_empty(): push_warning("no sound file " + f)
+	elif f.ends_with(".mp3"):
+		s = AudioStreamMP3.new()
+		s.data = b
+	else: s = AudioStreamOggVorbis.load_from_buffer(b)
+	if s and round_and_round: s.loop = true
 	return s
 
-func _bed(f: String) -> AudioStreamPlayer:
-	var a := AudioStreamPlayer.new()
-	if FileAccess.file_exists(Data.DIR + f):
-		var s := _mp3(f)
-		s.loop = true
-		a.stream = s
-	a.volume_db = -22.0
-	add_child(a)
-	if a.stream and not mute: a.play()
-	return a
+var reading := {}          ## a song's file -> the task that reads it: a long one would hold the picture up for half a second
 
-## The sea against the shore: a soft hiss, made here; it swells with each wave (tick).
-func _wash() -> AudioStreamWAV:
-	var n := 22050 * 4
-	var b := PackedByteArray()
-	b.resize(n * 2)
-	var p1 := 0.0
-	var p2 := 0.0
-	var first := PackedFloat32Array()
-	var all := PackedFloat32Array()
-	for i in n + 4000:
-		var w := randf() * 2.0 - 1.0
-		p1 = p1 * 0.92 + w * 0.08
-		p2 = p2 * 0.99 + w * 0.01
-		all.append(p1 * 1.5 + p2 * 5.0)
-	for i in n:
-		var v := all[i]
-		if i < 4000:
-			var u := i / 4000.0
-			v = v * sqrt(u) + all[n + i] * sqrt(1.0 - u)
-		b.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 20000.0))
-	var s := AudioStreamWAV.new()
-	s.format = AudioStreamWAV.FORMAT_16_BITS
-	s.mix_rate = 22050
-	s.data = b
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_end = n
-	return s
+## A song, once it has been read; null until then.
+func _song(e: Dictionary) -> AudioStream:
+	var f := _file(e)
+	if streams.has(f): return streams[f]
+	if not reading.has(f):
+		var got := []
+		reading[f] = [WorkerThreadPool.add_task(func(): got.append(_read(f, true))), got]
+	elif WorkerThreadPool.is_task_completed(reading[f][0]):
+		WorkerThreadPool.wait_for_task_completion(reading[f][0])
+		streams[f] = reading[f][1][0]
+		reading.erase(f)
+	return streams.get(f)
 
-## How near the shore he is, and how the waves stand there.
-func tick(coast: float, wave: float, night: float) -> void:
-	var v := clampf(1.0 - (coast - 3.0) / 45.0, 0.0, 1.0)
-	sea.volume_db = linear_to_db(maxf(0.0001, v * v * (0.10 + 0.10 * wave) * loud))
-	if day: day.volume_db = linear_to_db(maxf(0.0001, 0.10 * loud * (1.0 - night)))
+func _exit_tree() -> void:
+	for f: String in reading: WorkerThreadPool.wait_for_task_completion(reading[f][0])
+	reading.clear()
+
+## One of its takes, never the same twice running: a bag that is emptied before it is filled again.
+func _take(e: Dictionary) -> AudioStream:
+	var n: int = e.f.size()
+	if n == 1: return _stream(e)
+	var bag: Array = bags.get(e.key, [])
+	if bag.is_empty():
+		bag = range(n)
+		bag.shuffle()
+		if bag[-1] == e.get("last", -1): bag.push_front(bag.pop_back())
+		bags[e.key] = bag
+	e.last = bag.pop_back()
+	return _stream(e, e.last)
+
+
+# ------------------------------------------------------------------ single sounds
 
 static func say(n: String, v := 1.0, rate := 1.0) -> void:
+	_hear(n)
 	if it: it._say(n, v, rate)
 
+## Heard from a place in the world: softer and duller the farther off.
+static func at(n: String, where: Vector3, v := 1.0, rate := 1.0) -> void:
+	_hear(n)
+	if it: it._at(n, where, v, rate)
+
+## A footfall.
+static func step(ground: String, v := 1.0) -> void: say("step_" + ground, v)
+
+static func _hear(n: String) -> void:
+	heard.append(n)
+	if heard.size() > 200: heard = heard.slice(100)
+
+## Whether it may sound now; two of one name in the same moment are one.
+func _may(n: String, players: Array, key: String) -> bool:
+	if now - float(said.get(n, -1.0)) < 0.018: return false
+	var same := 0
+	for a: Node in players:
+		if a.playing and a.get_meta("key", "") == key: same += 1
+	if same >= SAME: return false
+	said[n] = now
+	return true
+
 func _say(n: String, v: float, rate: float) -> void:
-	if mute or loud <= 0.0 or not bufs.has(n) or bufs[n].is_empty(): return
-	var L: Array = bufs[n]
-	var i := randi() % L.size()
-	if L.size() > 1 and i == last.get(n, -1): i = (i + 1) % L.size()
-	last[n] = i
+	if mute or loud <= 0.0 or v <= 0.0: return
+	var e := _entry("sounds", n)
+	if e.is_empty() or not _may(n, pool, e.key): return
+	_play(e, v, rate)
+
+func _play(e: Dictionary, v: float, rate: float) -> void:
 	var a := pool[turn]
-	turn = (turn + 1) % pool.size()
-	a.stream = L[i]
-	a.pitch_scale = rate * randf_range(0.95, 1.05)
-	a.volume_db = linear_to_db(minf(1.4, v * float(J[n].g)) * loud)
+	for i in pool.size():      # a free one, else the one that has sounded longest
+		if not pool[(turn + i) % pool.size()].playing:
+			a = pool[(turn + i) % pool.size()]
+			break
+	turn = (pool.find(a) + 1) % pool.size()
+	_dress(a, e, v, rate)
 	a.play()
+
+func _at(n: String, where: Vector3, v: float, rate: float) -> void:
+	if mute or loud <= 0.0 or v <= 0.0: return
+	var e := _entry("sounds", n)
+	if e.is_empty(): return
+	var far := float(e.get("far", 7.0))      # the distance to which it is heard as if beside him
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_to(where) > far * 14.0: return
+	if not _may(n, pool3, e.key): return
+	var a := pool3[turn3]
+	for i in pool3.size():
+		if not pool3[(turn3 + i) % pool3.size()].playing:
+			a = pool3[(turn3 + i) % pool3.size()]
+			break
+	turn3 = (pool3.find(a) + 1) % pool3.size()
+	_dress(a, e, v, rate)
+	a.unit_size = far
+	a.position = where
+	a.play()
+
+func _dress(a: Node, e: Dictionary, v: float, rate: float) -> void:
+	var wide := float(e.get("spread", 0.05))
+	a.stream = _take(e)
+	a.bus = e.get("bus", "Effects")
+	a.pitch_scale = maxf(0.05, rate * randf_range(1.0 - wide, 1.0 + wide))
+	a.volume_db = _db(minf(1.4, v * float(e.g))) + randf_range(-1.0, 0.6)
+	a.set_meta("key", e.key)
+
+
+# ------------------------------------------------------------------ sounds that go on
+
+var beds := {}
+
+## A sound that goes on: how loud it is to be from now, and above which pitch it is dulled (a roof, a cave's mouth). It eases there by itself.
+static func bed(n: String, v: float, lp := 12000.0) -> void:
+	if it: it._bed(n, v, lp)
+
+## Falling water, louder the nearer.
+static func water(v: float) -> void: bed("fallwater", v * 0.34)
+
+func _bed(n: String, v: float, lp := 12000.0, tc := 0.5) -> void:
+	if mute: return
+	if not beds.has(n):
+		if v < 0.002: return
+		var e := _entry("sounds", n)
+		if e.is_empty(): return
+		var a := AudioStreamPlayer.new()
+		a.stream = _stream(e)
+		a.bus = "World"
+		a.volume_db = -80.0
+		add_child(a)
+		beds[n] = {"a": a, "e": e, "v": 0.0, "want": v, "lp": lp, "lp_now": lp, "tc": tc}
+	beds[n].want = v
+	beds[n].lp = lp
+	beds[n].tc = tc
+
+func _beds(dt: float) -> void:
+	for n: String in beds:
+		var b: Dictionary = beds[n]
+		var a: AudioStreamPlayer = b.a
+		b.v += (b.want - b.v) * (1.0 - exp(-dt / b.tc))
+		if b.v < 0.0008 and b.want < 0.0008:
+			if a.playing: a.stop()
+			continue
+		if not a.playing: a.play(randf() * a.stream.get_length() * 0.98)
+		a.volume_db = _db(b.v * float(b.e.g))
+		if b.lp < 11000.0 and not b.has("bus"): _own_bus(n, b)
+		if b.has("bus"):
+			b.lp_now += (b.lp - b.lp_now) * (1.0 - exp(-dt / 0.15))
+			b.dull.cutoff_hz = clampf(b.lp_now, 60.0, 18000.0)
+
+## A bed that is dulled has a bus of its own, with the filter on it.
+func _own_bus(n: String, b: Dictionary) -> void:
+	var name_ := "bed " + n
+	var i := AudioServer.get_bus_index(name_)
+	if i < 0:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name_)
+		AudioServer.set_bus_send(i, "World")
+		AudioServer.add_bus_effect(i, AudioEffectLowPassFilter.new())
+	b.bus = name_
+	b.dull = AudioServer.get_bus_effect(i, 0)
+	b.a.bus = name_
+
+
+# ------------------------------------------------------------------ the sound of the place he stands in (the browser version's ambient.js)
+
+## What is round him, as often as the game likes: trees, shore 0..1; night, dusk 0..1; fire 0..1 how near; torch; wind 0..1; brook 0..1;
+## aboard, sail 0..1; fells 0..3 how high up; cave "" or "troll", "mine", "sea".
+static func around(e: Dictionary) -> void:
+	if not it: return
+	it.told = it.now
+	for k: String in e: it.env[k] = e[k]
+
+var env := {"trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": ""}
+var told := -9.0
+var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0, "cricket": 1.0, "crackle": 0.3, "drop": 2.0, "creak": 12.0, "boom": 3.0, "lap": 1.0, "slap": 1.0}
+var gust := 0.0
+var gust_to := 0.0
+
+func _single(n: String, v: float) -> void:
+	var e := _entry("sounds", n)
+	if not e.is_empty(): _play(e, v, 1.0)
+
+func _ambience(dt: float) -> void:
+	for k: String in next: next[k] -= dt
+	var cave: String = env.cave if env.cave else ""
+	var out := 0.0 if cave else 1.0
+	var day: float = 1.0 - env.night
+	var aboard := bool(env.aboard)
+	for b: String in ["Effects", "World"]: AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(b), 0, cave != "")
+	# the wind: gusts come and go; leaves with it where trees are
+	if next.gust <= 0.0:
+		gust_to = 0.5 + randf() * 0.5 if randf() < 0.6 else randf() * 0.25
+		next.gust = 2.5 + randf() * 6.0
+	gust += (gust_to - gust) * minf(1.0, dt * 0.55)
+	_bed("wind", (0.014 + 0.05 * env.wind) * (1.0 + 1.3 * gust) * (1.0 + 0.45 * env.fells) * (1.35 if aboard else 1.0) * (1.0 - 0.3 * env.trees) * (1.0 - 0.25 * env.night) * out)
+	_bed("whistle", (0.006 + 0.014 * gust if env.fells >= 2.0 else 0.0) * out, 12000.0, 0.7)
+	_bed("leaves", 0.03 * env.trees * (0.2 + gust) * (0.7 + env.wind) * out)
+	# the sea: a wave, and its wash low between them
+	var shore: float = 0.5 if aboard else env.shore
+	_bed("wash", 0.012 * shore * out, 12000.0, 0.8)
+	if next.wave <= 0.0:
+		next.wave = 1.2 + randf() * 0.8 if randf() < 0.18 else 4.6 + randf() * 5.4
+		if shore > 0.03 and out > 0.0: _single("wave", shore * shore * (0.75 + randf() * 0.5) * (0.6 if aboard else 1.0))
+	_bed("hull", 0.012 + 0.06 * env.sail if aboard else 0.0)
+	if next.slap <= 0.0:
+		next.slap = 1.5 - 0.9 * env.sail + randf() * 0.7
+		if aboard: _single("slap", 0.5 + 0.7 * env.sail)
+	# birds by day, an owl at night, crickets from dusk
+	if next.bird <= 0.0:
+		var many: float = out * day * day * (0.12 + env.trees) * (1.0 - 0.35 * minf(1.0, env.fells))
+		if env.shore > 0.6: many = maxf(many, 0.2 * day * out)
+		next.bird = 1.0 + randf() * 2.0
+		if many > 0.02 and randf() < many * 1.3:
+			next.bird = 1.6 + (0.5 + randf() * 3.4) / maxf(0.15, many)
+			_single(_which_bird(), 1.0 if randf() < 0.35 else 0.45 + randf() * 0.3)
+	if next.cuckoo <= 0.0:
+		next.cuckoo = 50.0 + randf() * 90.0
+		if out and day > 0.8 and env.trees > 0.25 and env.fells < 1.0: _single("cuckoo", 1.0)
+	if next.owl <= 0.0:
+		next.owl = 16.0 + randf() * 34.0
+		if out and env.night > 0.7 and env.trees > 0.2: _single("owl", 1.0)
+	if next.cricket <= 0.0:
+		var many: float = maxf(env.dusk, env.night * 0.8) * (0.3 if env.fells else 1.0) * (1.0 - 0.6 * env.shore) * out
+		next.cricket = 1.5
+		if many > 0.15 and not aboard:
+			next.cricket = (0.9 + randf() * 1.5) / minf(1.0, many + 0.2)
+			_single("cricket", 1.0)
+	# fire: its low roar, the crackle, a pop
+	var fire: float = maxf(env.fire, 0.3 if env.torch else 0.0)
+	_bed("fire", 0.035 * fire, 12000.0, 0.4)
+	if next.crackle <= 0.0:
+		next.crackle = 0.04 + randf() * randf() * 0.5
+		if fire > 0.03: _single("pop" if randf() < 0.07 else "crackle", fire)
+	_bed("brook", 0.055 * env.brook * out, 12000.0, 0.3)
+	# in a cave: its low tone, drops, the mine's timber, the sea's slow boom
+	_bed("cave", (0.03 if cave == "sea" else 0.045) if cave else 0.0, 12000.0, 0.8)
+	if cave == "": return
+	if next.drop <= 0.0:
+		next.drop = (1.6 if cave == "sea" else 5.0 if cave == "mine" else 2.6) * (0.4 + randf() * 1.6)
+		_single("drop", 0.6 + randf() * 0.9)
+	if next.creak <= 0.0:
+		next.creak = 12.0 + randf() * 26.0
+		if cave == "mine": _single("creak", 0.4)
+	if next.boom <= 0.0:
+		next.boom = 5.5 + randf() * 5.0
+		if cave == "sea": _single("boom", 1.0)
+	if next.lap <= 0.0:
+		next.lap = 0.7 + randf() * 1.3
+		if cave == "sea": _single("lap", 1.0)
+
+func _which_bird() -> String:
+	var k := randf()
+	if env.shore > 0.55 and k < 0.5 * env.shore: return "gull"
+	if env.fells >= 2.0 and k < 0.6: return "raven"
+	if env.trees < 0.25 and k < 0.3: return "crow"
+	if env.trees > 0.5 and k > 0.93: return "pecker"
+	return "tit" if k < 0.24 else "warbler" if k < 0.48 else "blackbird" if k < 0.7 else "finch" if k < 0.86 else "sparrow"
+
+
+# ------------------------------------------------------------------ music
+
+var held := {}             ## the places that hold now, besides the hour's
+var hour := "day"
+var taste := []            ## the menu lets him hear a song: [place, variant]
+var players := []          ## {a, key, v, want, secs}
+var left := {}             ## song -> [where it was left, when]
+var again := {}            ## place -> which of its songs is next
+
+## The music of a place from now on; with `false` when he leaves it. "" or "day" leaves them all: the hour decides again.
+static func place(n: String, on := true) -> void:
+	if not it: return
+	if n == "" or n in ["day", "dusk", "night"]: it.held.clear()
+	elif on: it.held[n] = true
+	else: it.held.erase(n)
+
+## What is to play now: the place's name.
+func where() -> String:
+	if taste.size(): return taste[0]
+	for i in range(PLACES.size() - 1, 2, -1):
+		if held.has(PLACES[i]): return PLACES[i]
+	return hour
+
+## The songs a place has under the choice that holds: one, or all the new ones, which take turns.
+func songs(p: String) -> Array:
+	var want: String = taste[1] if taste.size() and taste[1] != "" else pick.one.get("song:" + p, pick.music)
+	var L := []
+	if not want.contains("@") and index.get(want, {}).get("music", {}).has(p):
+		for k: String in index[want].music:
+			if k == p or k.begins_with(p + "@"): L.append(_look("music", p, want + ("@" + k.split("@")[1] if k.contains("@") else "")))
+	else:
+		var e := _look("music", p, want)
+		if e.size(): L.append(e)
+	return L
+
+func _music(dt: float) -> void:
+	if mute: return
+	var p := where()
+	var L := songs(p)
+	if L.is_empty() and p == "dusk": L = songs("day")
+	var e: Dictionary = {}
+	if L.size():
+		var i: int = again.get(p, 0) % L.size()
+		e = L[i]
+		if L.size() > 1:
+			var cur := players.filter(func(q): return q.key == e.key)
+			if cur.size() and now > cur[0].until:      # heard twice through: the next one of this place
+				again[p] = i + 1
+				e = L[(i + 1) % L.size()]
+	var key: String = e.get("key", "")
+	if key != "" and not players.any(func(q): return q.key == key): _begin(e, p)
+	var there := key == "" or players.any(func(q): return q.key == key)      # the one before plays on until the next has been read
+	for q: Dictionary in players:
+		q.want = 1.0 if q.key == key or not there else 0.0
+		var secs: float = q.secs if q.want > 0.0 else (2.5 if p == "fight" else 5.0)
+		q.v = move_toward(q.v, q.want, dt / secs)
+		q.a.volume_db = _db(sin(q.v * PI / 2.0) * float(q.g))
+	for q: Dictionary in players.duplicate():
+		if q.v <= 0.0 and q.want <= 0.0 and there:
+			left[q.key] = [q.a.get_playback_position(), now]
+			q.a.stop()
+			q.a.queue_free()
+			players.erase(q)
+
+func _begin(e: Dictionary, p: String) -> void:
+	var song := _song(e)
+	if song == null: return
+	var a := AudioStreamPlayer.new()
+	a.stream = song
+	a.bus = "Music"
+	a.volume_db = -80.0
+	add_child(a)
+	var from := 0.0
+	if left.has(e.key) and now - left[e.key][1] < 90.0: from = left[e.key][0]      # gone only a moment: the song goes on where it was
+	a.play(from)
+	var first := players.is_empty()
+	players.append({"a": a, "key": e.key, "v": 0.0, "want": 1.0, "g": e.get("g", 1.0), "secs": 1.0 if p == "fight" else 2.0 if first else 5.0, "until": now + a.stream.get_length() * 2.0 - from})
+
+
+# ------------------------------------------------------------------ every frame
+
+## How near the shore he is, how the waves stand there, and the night: what the game tells from the start. More comes through `around`.
+func tick(coast: float, _wave: float, night: float) -> void:
+	if now - told > 2.0:
+		env.trees = 0.8 if coast > 12.0 else 0.3
+		env.shore = maxf(0.0, 1.0 - absf(coast) / 34.0)
+		env.night = night
+		env.dusk = 1.0 - absf(night - 0.4) / 0.4 if night < 0.8 else 0.0
+	if hour == "night": hour = "night" if night > 0.5 else "dusk"
+	elif hour == "dusk": hour = "night" if night > 0.6 else "day" if night < 0.1 else "dusk"
+	else: hour = "dusk" if night > 0.16 else "day"
+	if night > 0.9: hour = "night"
+
+var hush := 1.0
+var hush_to := 1.0
+
+## The fades go by the clock, also while the game stands still in its menu.
+func _process(dt: float) -> void:
+	now += dt
+	if hush != hush_to:
+		hush = move_toward(hush, hush_to, dt * 4.0)
+		AudioServer.set_bus_volume_db(0, _db(loud / 0.8 * hush))
+	if mute: return
+	dt = minf(dt, 0.05)
+	_ambience(dt)
+	_beds(dt)
+	_music(dt)
+
+## Everything hushes while another window is in front.
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_APPLICATION_FOCUS_OUT: hush_to = 0.0
+	elif w == NOTIFICATION_APPLICATION_FOCUS_IN: hush_to = 1.0
+
+static func wake() -> void:
+	if it: it.hush_to = 1.0
+
+
+# ------------------------------------------------------------------ for the menu
+
+## How loud: "effects" what is done, "world" the place, "music"; 0 to 1.
+static func volume(kind: String, v: float) -> void:
+	vol[kind] = clampf(v, 0.0, 1.0)
+	_volumes()
+
+static func _volumes() -> void:
+	for k: String in vol:
+		var b := AudioServer.get_bus_index(k.capitalize())
+		if b >= 0:
+			AudioServer.set_bus_volume_db(b, _db(vol[k]))
+			AudioServer.set_bus_mute(b, vol[k] <= 0.001)
+
+## Old or new for all effects or for all music: choose("effects", "old").
+static func choose(kind: String, set_: String) -> void:
+	pick[kind] = set_
+	_chosen()
+
+## For one sound or one song by itself: choose_one("chop", "old"), choose_one("song:day", "new@birch"); "" follows the whole again.
+static func choose_one(name_: String, variant: String) -> void:
+	if variant == "": pick.one.erase(name_)
+	else: pick.one[name_] = variant
+	_chosen()
+
+static func _chosen() -> void:
+	if not it: return
+	for n: String in it.beds:      # what goes on goes on in its new voice
+		var b: Dictionary = it.beds[n]
+		var e := it._entry("sounds", n)
+		if e.key != b.e.key:
+			b.e = e
+			b.a.stop()
+			b.a.stream = it._stream(e)
+
+## What there is to choose between, for the menu:
+## {"effects": {"now", "of"}, "music": {"now", "of"},
+##  "songs": [{"id": "song:day", "name", "now", "of": [[variant, words], ...]}], "sounds": [{"id": "chop", "name", "group", "now", "of"}]}
+## `now` is "" where it follows the whole.
+static func choices() -> Dictionary:
+	var c := {"effects": {"now": pick.effects, "of": SETS}, "music": {"now": pick.music, "of": SETS}, "songs": [], "sounds": []}
+	if not it: return c
+	for p: String in PLACES:
+		var of := []
+		for s: String in SETS:
+			for k: String in it.index[s].music:
+				if k == p or k.begins_with(p + "@"): of.append([s + ("@" + k.split("@")[1] if k.contains("@") else ""), it.index[s].music[k].name])
+		if of.size(): c.songs.append({"id": "song:" + p, "name": it.words.get("song:" + p, ["", p])[1], "now": pick.one.get("song:" + p, ""), "of": of})
+	var seen := {}
+	for n: String in it.words:      # in the order of names.json
+		if not n.begins_with("song:"): seen[n] = true
+	for s: String in SETS:
+		for k: String in it.index[s].sounds: seen[k.split("@")[0]] = true
+	for n: String in seen:
+		var of := []
+		for s: String in SETS:
+			for k: String in it.index[s].sounds:
+				if k == n or k.begins_with(n + "@"): of.append([s + ("@" + k.split("@")[1] if k.contains("@") else ""), s + (" " + k.split("@")[1] if k.contains("@") else "")])
+		var w: Array = it.words.get(n, ["Other", n])
+		if of.size(): c.sounds.append({"id": n, "group": w[0], "name": w[1], "now": pick.one.get(n, ""), "of": of})
+	return c
+
+## The menu lets him hear one: a sound once; a song from now on, until hear("") is called.
+static func hear(name_: String, variant := "") -> void:
+	if not it: return
+	if name_ == "": it.taste = []
+	elif name_.begins_with("song:"): it.taste = [name_.substr(5), variant]
+	else:
+		var e := it._look("sounds", name_, variant if variant else pick.one.get(name_, pick.effects))
+		if e.size() and not it.mute:
+			if e.has("loop"): e = {"f": e.f, "g": minf(1.0, float(e.g) * 0.3), "set": e.set, "key": e.key}
+			it._play(e, 1.0, 1.0)
+
+## Everything the menu may change, as one dictionary, and back.
+static func settings() -> Dictionary: return {"pick": pick.duplicate(true), "volume": vol.duplicate()}
+
+static func set_settings(d: Dictionary) -> void:
+	for k: String in ["effects", "music"]:
+		if d.get("pick", {}).get(k, "") in SETS: pick[k] = d.pick[k]
+	if d.get("pick", {}).get("one") is Dictionary: pick.one = d.pick.one.duplicate()
+	for k: String in vol:
+		if d.get("volume", {}).has(k): vol[k] = clampf(float(d.volume[k]), 0.0, 1.0)
+	_volumes()
+	_chosen()
+
+## The section [sound] of user://settings.cfg; the rest of the file is the menu's and is left as it is.
+static func load_settings() -> void:
+	var c := ConfigFile.new()
+	var d := {}
+	if c.load(CFG) == OK: d = {"pick": c.get_value("sound", "pick", {}), "volume": c.get_value("sound", "volume", {})}
+	set_settings(d)
+
+static func save_settings() -> void:
+	var c := ConfigFile.new()
+	c.load(CFG)
+	c.set_value("sound", "pick", pick)
+	c.set_value("sound", "volume", vol)
+	c.save(CFG)

@@ -33,3 +33,8 @@ static func home():
 
 static func at():
 	return null
+
+## Where Arnor stands by her: {x, y, z, yaw}
+static func stand(): return {"x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0}
+
+static func start_over(): pass

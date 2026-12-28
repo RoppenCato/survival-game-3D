@@ -64,3 +64,11 @@ static func tick(dt = null, real = null):
 
 static func after(dt = null, real = null):
 	return null
+
+static func let_go(): pass
+
+static func guard(_on = null): pass
+
+static func on_table(): return null
+
+static func hunted(): return false
