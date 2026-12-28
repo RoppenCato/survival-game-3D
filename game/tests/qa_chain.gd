@@ -158,7 +158,8 @@ func _to_supper() -> void:
 	want(Play.chest(Play.chest_id(c))[3] != null, "what he laid in the chest is there")
 	Play.give("roastVenison", 1, true)
 	await _arnor()
-	await secs(3.0)
+	await secs(1.5)
+	await until(func(): return not Supper.on() and UI.fading == null, 14.0)
 	want(Play.S.q == "sleep" and main.smith.at == "fire", "evening by the fire")
 
 func _to_slept() -> void:

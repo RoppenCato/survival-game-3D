@@ -32,6 +32,7 @@ static var _told := -9.0
 static var _save_t := 0.0
 static var _grave_t := 0.0
 static var _spits := {}
+static var at_spit := 0.0          ## 1 while he stands by a fire with something raw on its spit: the eye goes round, so that his back does not hide it
 
 static func fresh() -> Dictionary:
 	var empty := []
@@ -496,14 +497,14 @@ static func hush() -> void:
 	_talked = {"t": now, "p": hero().p}
 	UI.speech(null, null)
 
-## The roast handed over: the day runs down to dusk, and he sits by the fire.
+## The roast handed over: the day runs down to dusk while they eat by the fire (supper.gd).
 static func _supper() -> void:
 	UI.fade(func():
 		spend("roastVenison", 1)
 		did("gave:roastVenison:arnor")
-		if S.day.t < 19.9 and S.day.t > 4.0: S.day.t = 19.9
 		_asked("supper", "sleep")
-		place_arnor(true), 0.5)
+		place_arnor(true)
+		Supper.begin(), 0.5)
 
 ## Where Arnor is: at his bench, by the fire of an evening, by his boat, at the hero's home. He goes there when nobody sees him go.
 static func place_arnor(at_once := false) -> void:
@@ -600,6 +601,7 @@ static func _spit(f: Dictionary, c: Variant) -> Variant:
 	return _spits[f.id]
 
 static func _cook(dt: float) -> void:
+	at_spit = 0.0
 	if S.cook.is_empty() and _spits.is_empty(): return
 	var all := fires()
 	for id in _spits.keys():
@@ -608,6 +610,8 @@ static func _cook(dt: float) -> void:
 		var c = S.cook.get(f.id)
 		var m = _spit(f, c)
 		if c == null: continue
+		var h: Hero = Main.it.hero
+		if h.speed < 0.4 and h.fixed == null and Vector2(h.p.x - f.x, h.p.z - f.z).length() < 2.6 and absf(h.p.y - f.y) < 1.2: at_spit = 1.0
 		if c.t < COOK:
 			c.t += dt
 			if c.t >= COOK: Snd.at("take", Vector3(f.x, f.y, f.z), 0.8)

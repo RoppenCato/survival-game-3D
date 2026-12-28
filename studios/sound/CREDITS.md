@@ -88,6 +88,17 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `tap` | A press in a menu | R, W |
 | `next` | The next line | R, W |
 | `howl` | Wolves howl | M |
+| `cow`, `cow_start` | A cow; startled | M |
+| `sheep`, `sheep_start` | A sheep; startled | M |
+| `goat`, `goat_start` | A goat; startled | M |
+| `hen` | A hen | M |
+| `hen_start` | A hen startled, her wings | K, M |
+| `trunkhit` | A boar runs into a tree | B, K, W |
+| `icecreak`, `icecrack` | Thin ice creaks and cracks | I, through a sheet of ice reckoned here (`through_ice`) |
+| `icebreak` | Through the ice | B, I, P |
+| `icecut` | A hole cut in the ice | B, I, K |
+| `icesing` | The ice sings | I, through four kilometres of the same ice |
+| `passes` | The longest shadow | tones made here; B, M |
 | `gull` | A gull | M |
 | `geese` | Geese pass | M |
 | `crow` | A crow | M |

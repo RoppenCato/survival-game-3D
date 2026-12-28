@@ -4,7 +4,7 @@ extends "res://tests/play1.gd"
 ## says what must be heard, what must not, and which music; then no sound may come so often that it tires him (MOST).
 ## The whole list goes to C:/folder/heard_<scene>.json; studios/sound/tools/heard.py makes a table of it, with how loud each is at his ear.
 
-const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "storm", "rite", "wolves", "start"]
+const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "storm", "rite", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
 
 ## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
 const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8}      # a blow is several at once, and each of three wolves gives its warning
@@ -33,6 +33,9 @@ func play() -> void:
 		h().fixed = null
 		Play.wear()
 		Sky3.set_kind("clear")
+		if Sky3.season != "summer":
+			Play.S.season = "summer"
+			Sky3.set_season("summer", true)
 		await call("_" + p)
 	Snd.logging = false
 
@@ -344,6 +347,97 @@ func _wolves() -> void:
 	await begin()
 	await _pack()
 	await heard(["howl", "wolf", "tell"], ["blackbird"], [], "fight")
+
+## A boar runs at him, and there is a tree between them.
+func _trunk() -> void:
+	await _hour(12.0)
+	var home: Array = Beasts.HOMES.boar[0]
+	await tp(home[0], home[1])
+	var g = near(func(q): return q.k == "tree")[0]
+	var b = Beasts.make("boar", g.x + 7.0, g.z, {"once": true, "den": [[g.x + 7.0, g.z]]})
+	b.grudge = 60.0
+	await begin()
+	var t := 0.0
+	while t < 40.0 and not Snd.log.any(func(e): return e[1] == "trunkhit"):
+		var u := Vector2(g.x - b.p.x, g.z - b.p.z).normalized()
+		if b.st != "charge": h().p = Vector3(g.x + u.x * 1.5, Land.height(g.x + u.x * 1.5, g.z + u.y * 1.5), g.z + u.y * 1.5)
+		Play.S.hp = 100.0
+		await step()
+		t += F
+	say("   after %.0f s" % t)
+	await secs(1.0)
+	Beasts.gone(b)
+	await heard(["trunkhit", "tell"], ["fall"], [], "fight")
+
+## Among the village's beasts for two minutes by day, then a run at one of them, then an hour of the night.
+func _farm() -> void:
+	await _hour(11.0)
+	var tame := Beasts.list.filter(func(q): return q.K.has("tame") and q.alive and Village.places[0].box[0] < q.p.x and q.p.x < Village.places[0].box[2] and q.p.z < Village.places[0].box[3] and q.p.z > Village.places[0].box[1])
+	say("   %s" % [tame.map(func(q): return "%s %.0f,%.0f" % [q.k, q.p.x, q.p.z])])
+	if not want(tame.size() > 0, "beasts in the village"): return
+	await tp(tame[0].p.x + 4.0, tame[0].p.z)
+	await begin()
+	await secs(80.0)
+	var kinds := {}
+	for q in tame: if not kinds.has(q.k): kinds[q.k] = q
+	if kinds.has("hen"): await tp(kinds.hen.p.x + 4.0, kinds.hen.p.z)
+	await secs(80.0)
+	var calm := Snd.log.filter(func(e): return e[1] in ["cow", "sheep", "goat", "hen"])
+	want(calm.size() >= 2 and calm.size() < 14, "%d calls in two minutes and a half" % calm.size())
+	for q in kinds.values():      # at one of each kind, running
+		await tp(q.p.x + 4.0, q.p.z, q.p.x, q.p.z)
+		key(KEY_W)
+		key(KEY_SHIFT)
+		await until(func(): return q.st == "flee", 2.0)
+		key(KEY_W, false)
+		key(KEY_SHIFT, false)
+		q.hurt(5.0, h().p, 1.0)      # and struck: it has cried already
+	await heard(["cow|sheep", "goat|hen"] + kinds.keys().map(func(k): return k + "_start"), [], [], "village")
+	await _hour(23.5)
+	Snd.log.clear()
+	await secs(60.0)
+	want(not Snd.log.any(func(e): return e[1].get_slice("_", 0) in ["cow", "sheep", "goat", "hen"]), "they are still at night")
+
+## The wood of the scene `wood`, in winter with the snow lying.
+func _snow() -> void:
+	await _hour(9.0)
+	Play.S.season = "winter"
+	Sky3.set_season("winter", true)
+	await tp(-40.0, -10.0)
+	await begin()
+	for a in [0.0, 1.6, 3.2, 4.7]:
+		main.view.yaw = a
+		key(KEY_W)
+		await secs(9.0)
+		key(KEY_W, false)
+		await secs(3.0)
+	say("   snow %.2f" % Snd.it.env.snow)
+	await heard(["step_snow"], ["cuckoo", "cricket", "warbler", "blackbird", "finch", "step_grass"], ["wind"], "day")
+
+## On the winter's ice: a hole, thin ice, through it (play1's own), then two minutes of standing still.
+func _frozen() -> void:
+	await begin()
+	await _ice()
+	await secs(120.0)
+	await heard(["icecut", "icecreak", "icecrack", "icebreak", "icesing", "step_snow"], ["crack", "lap", "cricket"])
+
+## The longest shadow, from the rowing boat.
+func _shadow() -> void:
+	await _hour(11.0)
+	if Boat.at() == null: Boat.ready()
+	var b = Boat.at()
+	await tp(b.x + 1.0, b.z + 1.0)
+	Boat.board()
+	await secs(1.0)
+	b.x = 420.0
+	b.z = -330.0
+	await secs(2.0)
+	await begin()
+	want(Deep.send("serpent"), "it comes")
+	for i in 90:
+		if not Deep.out(): break
+		await secs(1.0)
+	await heard(["passes"], ["thunder"], ["hull"], "deep")
 
 func _start() -> void:
 	await _hour(12.0)

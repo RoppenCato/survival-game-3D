@@ -23,6 +23,8 @@ and a count of stars, turned off with `MIRLI_UPDATE_CHECK=0`. The models are fet
 **Effects: good for beasts and water, bad for blows.**
 - **Used in the game:** wolves' howls, gulls, geese, crow, raven, two songbirds, a wolf's snarl, boar, deer and bear, water along a hull. The old ones were synthesized
   or missing; these have the roughness of real voices. (Each is cut, cleaned and made level: `gen()` and `hush()` in `tools/new_effects.py`.)
+- **The farm (second asking, 100 clips):** cow, sheep, goat and hen are used; one clip in three was clean. Ice was not: asked for a crack in the ice it spoke, asked for a lake that sings it
+  gave noise. Whales came as gurgling.
 - **Usable, but a recording was better:** rain on leaves, waves, trunks cracking.
 - **Not usable:** an axe in wood (60 to 75 per cent of it under 125 Hz, the strike anywhere from 0.1 to 1.5 s into the clip, no crack), footsteps (drowned in noise), a man's
   grunts, a campfire, a woodpecker, a tit (it made music), a hand picking berries (it made speech). "Owl" and "cuckoo" gave other small birds.

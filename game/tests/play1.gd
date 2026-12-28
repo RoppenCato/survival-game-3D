@@ -1,6 +1,6 @@
 extends Bot
 ## Chapter 1 in parts that do not wait for one another; what each has at its start is given it:   sh tools/run.sh bot=play1 only=village out=C:/folder
-## parts: village cave blot home altar arnor ice made mountain pines isles old pack ship
+## parts: village back cave blot home altar arnor ice made mountain pines isles old pack ship
 
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", "village").split(",")
@@ -36,15 +36,21 @@ func _to(who: String) -> Variant:
 		await get_tree().process_frame
 		await step()
 	await secs(0.5)
-	for a in [0.0, 0.7, -0.7, 1.5, -1.5, 2.3, -2.3, 3.1]:
-		await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)
-		if dist(q.x, q.z) < 2.3 and label() == "Talk": return q
+	for n in 4:      # another may stand by him just then, nearer, and would answer instead
+		for a in [0.0, 0.7, -0.7, 1.5, -1.5, 2.3, -2.3, 3.1]:
+			await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)
+			if dist(q.x, q.z) < 2.3 and label() == "Talk" and Folk.near(h().p) == q: return q
+		await secs(2.0)
 	say("!! cannot reach %s: %.1f m, %s" % [who, dist(q.x, q.z), label()])
 	return q
 
 func _speak(who: String) -> void:
-	await _to(who)
+	var q = await _to(who)
 	await pic(who.replace(" ", ""), {"dist": 3.4, "pitch": 0.12})
+	for i in 5:      # somebody else has come nearer meanwhile, and would answer instead
+		if q == null or Folk.near(h().p) == q: break
+		await secs(2.0)
+		await _to(who)
 	say(who + ":")
 	await talk()
 
@@ -707,3 +713,28 @@ func _open_way(b: Variant) -> float:
 			m = v
 			best = q
 	return best
+
+## Home again after the first landing: the houses stand whole, and Arnor has a word about it, once.
+func _back() -> void:
+	await _hour(10.0)
+	await tp(378, 122, 378, 107)      # on the big island's shore, far from home
+	await secs(2.0)
+	want(Play.S.seen.has("landed"), "he has landed elsewhere")
+	want(not Houses.whole, "not while he looks that way")
+	look(500.0, 122.0)
+	await secs(1.5)
+	want(Play.S.seen.has("steading") and Houses.whole, "the steading is mended behind his back")
+	var A = main.smith
+	await tp(A.x + 14.0, A.z + 10.0, A.x, A.z)
+	await secs(2.0)
+	await pic("back", {"dist": 9.0, "pitch": 0.2})
+	want(Houses.whole, "it stands whole when he comes back")
+	await go(A.x, A.z, 1.8, 20.0)
+	look(A.x, A.z)
+	await step(6)
+	var a := await talk()
+	if not Play.S.did.has("talk:arnor:steading"): a = await talk()      # his graves come first, if they are untold
+	want(Play.S.did.has("talk:arnor:steading"), "Arnor tells of it: %s" % [a])
+	await secs(0.6)
+	var b := await talk()
+	want(not b.is_empty() and b[0] != a[0], "and only once: %s" % [b])
