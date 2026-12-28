@@ -13,7 +13,6 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | --- | --- | --- |
 | T2 | **How the fights feel in the hand.** The held breath at a blow (0.055 to 0.13 s), the parry's window (0.24 s), whether the heavy blow is worth its wait. All in `FEEL`, at the top of `game/src/fight.gd`. | As it is until you have fought a boar, the pack and the Old Man. |
 | T3 | **Chopping.** Every blow shows, the wood comes from the felled tree to your bag by itself. Number of blows: `docs/state/gathering.md`. | Keep. |
-| T4 | **Old or new sounds and music.** The new ones play; in the menu under Sound each one, or all of them, can be set back to the old. Nobody here can hear: they are measured only. First by ear: the ice singing far out in winter, the longest shadow under the boat, the sheep and goats. | The new, one by one as you like them. |
 | T5 | **The quests' words:** few, short, with hints one press at a time (L). Titles and Arnor's lines were cut down. | Keep. |
 | T6 | **How hard:** three wolves with a flint axe, leather and shield cost a good player about a fifth of his health; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
 | T7 | **How much life:** birds, hares, great shadows under the boat, weather's changes. | As they are until you have walked there. |
