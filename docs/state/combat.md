@@ -97,7 +97,7 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 ## Seen at 3440 by 1440, and not seen
 
-- **Seen, in strips of pictures:** light, last and heavy blows of the sword; axe, cudgel, spear, fists; block, parry, a killing blow, being hit; the bash with shield and torch; wolf, bear, boar, farmer, swordsman, spearman, berserker, archer; chopping a birch; a body lying on a slope.
+- **Seen, in strips of pictures:** light, last and heavy blows of the sword; axe, cudgel, spear, fists; block, parry, a killing blow, being hit; the bash with shield and torch; wolf, bear, boar, farmer, swordsman, spearman, berserker, archer; chopping a birch; a body lying on a slope. At 1600 by 900: boar and deer carried and on the table.
 - **Not seen:** the perfect dash's slow moment, the captain, a burning wolf for longer than the first blow, fighting in shallow water, hens and cattle struck.
 
 ## Not good yet
@@ -107,6 +107,7 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 - The ink's lines are drawn over the white ring of a parry.
 - Tall grass stands up through one who lies dead (the grass does not know of him).
 - A beast on fire has sparks, no flames.
+- By night, away from a fire, wolves are almost black on dark grass: the marks show where they are, the beasts hardly do.
 - The "E Pick up" prompt and the quest plaque show in the middle of a fight.
 
 **An idea, not built:** a boar that charges into a tree or a wall stuns itself. Now it is only turned aside by it; the browser version did the same.
