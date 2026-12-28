@@ -103,7 +103,7 @@ func play() -> void:
 			await strip("fixed_" + c, 2, 40, 2)
 			h.fixed = null
 			ticks(20)
-	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch") or on("slope") or on("cost"): await ring()
+	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch") or on("acts") or on("slope") or on("cost"): await ring()
 
 ## In the ring, armed as in the game.
 func ring() -> void:
@@ -215,6 +215,21 @@ func ring() -> void:
 				hold(k, 0.0)
 				ticks(20)
 			Fight.guard(false)
+	if on("acts"):   # as the game has them
+		for hands_: Array in [["", []], ["_axe", ["stoneAxe"]]]:
+			_armed(hands_[1])
+			eye = [1.1, 3.0, 1.2]
+			for a: Array in [["takes_up", "pickup", {"from": 0.05, "to": 0.5, "dur": 0.95, "hit": 0.55, "root": true, "k": 14.0}], ["picks", "pickup", {"from": 0.07, "to": 0.46, "dur": 1.1, "hit": 0.5, "root": true}],
+					["pulls", "interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0}]]:
+				ticks(40)
+				main.hero.act(a[1], a[2].duplicate())
+				await strip("act_%s%s" % [a[0], hands_[0]], 10, 7 if a[0] != "pulls" else 3)
+			ticks(40)
+			hold("w")
+			ticks(30)
+			main.hero.act("interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0})
+			await strip("act_pulls_going%s" % hands_[0], 10, 3)
+			hold("w", 0.0)
 	if on("slope"):   # standing on the steepest grass there is near, up, down and along it
 		var best := [0.0, 0.0, 0.0, 0.0]
 		for i in 4000:
