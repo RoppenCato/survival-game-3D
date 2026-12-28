@@ -21,7 +21,6 @@ const WHERE := {"pines": "the island in the far east", "flax": "Ulfar's island, 
 static var it: Ch1
 static var _rite := {}          ## the blót while it goes on: {t, i, ...}
 static var _wolf: Variant = null
-static var _bolt := {}
 static var _stone := {}         ## the rune stone the storm raised
 static var _old: Variant = null ## the Old Man
 static var _old_stone: Node3D = null
@@ -41,7 +40,6 @@ static func start(into: Node3D) -> void:
 	into.add_child(it)
 	_rite = {}
 	_wolf = null
-	_bolt = {}
 	_stone = {}
 	_old = null
 	_old_stone = null
@@ -378,12 +376,25 @@ static func dusk() -> void:
 		Main.it.view.pitch = 0.10
 		_rite = {"t": -1.2, "i": -1}, 0.8)
 
+## The eye goes slowly round the stones while the rite is said, over the heads of those who stand there: nobody's back hides it (mine). First what lies on the stones,
+## then lower and further off as the storm comes. front: where he stands, as a direction from the stones; until: when he has his own eye again.
+static func watch(a: Dictionary, t: float, front: float, until: float) -> void:
+	var v: View = Main.it.view
+	if t >= until:
+		v.shows = null
+		return
+	var u := clampf((t + 1.2) / (until + 1.2), 0.0, 1.0)
+	var storm_ := smoothstep(0.5, 0.82, u)
+	v.shows = {"at": Vector3(a.x, a.y + lerpf(0.45, 1.9, storm_), a.z), "yaw": front + lerpf(0.95, -0.55, smoothstep(0.0, 1.0, u)), "pitch": lerpf(0.36, 0.15, storm_),
+		"far": lerpf(lerpf(10.0, 8.4, smoothstep(0.0, 0.42, u)), 11.0, storm_), "aside": 0.0, "cut": true}
+
 ## Six lines, the storm, then the last.
 static func _rite_tick(dt: float) -> void:
 	var a = altar()
 	var said := Text.lines("line.blot.rite")
 	var q := _rite
 	q.t += dt
+	if not q.has("last"): watch(a, q.t, 0.0, BEAT * 7.7)
 	var i := floori(q.t / BEAT)
 	if i != q.i and i >= 0:
 		q.i = i
@@ -408,6 +419,7 @@ static func _rite_tick(dt: float) -> void:
 		_raise_stone(a)
 	if q.t > BEAT * 7.7 and not q.has("last"):
 		q.last = true
+		Main.it.view.shows = null
 		UI.speech(null)
 	if out < 1.0: return
 	_rite = {}
@@ -420,53 +432,6 @@ static func _rite_tick(dt: float) -> void:
 		Beasts.gone(_wolf)
 		_wolf = null
 	Play.save()
-
-## A jagged white line from the cloud to the stones, thrice in a third of a second.
-static func _lightning(x: float, z: float, k := 1.0) -> void:
-	var y := Land.height(x, z)
-	var p := Vector3(x + (randf() - 0.5) * 16.0, 0, z + (randf() - 0.5) * 16.0)
-	var way := []
-	for i in 17:
-		var u := i / 16.0
-		var off := 5.0 * (1.0 - u * 0.6) if i > 0 and i < 16 else 0.0
-		way.append(Vector3(p.x + (x - p.x) * u + (randf() - 0.5) * off, y + 95.0 * (1.0 - u), p.z + (z - p.z) * u + (randf() - 0.5) * off))
-	var g := Node3D.new()
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.albedo_color = Color("f4f8ff")
-	white.disable_fog = true
-	for i in 16:
-		var d: Vector3 = way[i + 1] - way[i]
-		var cy := CylinderMesh.new()
-		cy.top_radius = 0.10
-		cy.bottom_radius = 0.10
-		cy.height = d.length()
-		cy.radial_segments = 5
-		cy.rings = 1
-		var m := MeshInstance3D.new()
-		m.mesh = cy
-		m.material_override = white
-		m.position = way[i] + d * 0.5
-		m.quaternion = Quaternion(Vector3.UP, d.normalized())
-		g.add_child(m)
-	it.add_child(g)
-	if _bolt: _bolt.g.queue_free()
-	_bolt = {"g": g, "t": 0.0}
-	Snd.at("bolt", Vector3(x, y, z), 2.2 * k, 0.7 if k < 1.0 else 1.0)
-	if k < 1.0: return
-	UI.flash("white")
-	Bits.burst("spark", Vector3(x, y + 0.6, z), 40, 1.4)
-	Bits.burst("stone", Vector3(x, y + 0.4, z), 30, 1.2)
-	Bits.burst("dust", Vector3(x, y + 0.3, z), 20, 2.0)
-
-static func _flicker(dt: float) -> void:
-	if _bolt.is_empty(): return
-	_bolt.t += dt
-	var t: float = _bolt.t
-	_bolt.g.visible = t < 0.08 or t > 0.14 and t < 0.22 or t > 0.27 and t < 0.33
-	if t > 0.4:
-		_bolt.g.queue_free()
-		_bolt = {}
 
 ## A stone set up at a given height, turned as it stands.
 static func _stand(name: String, tall: float, at: Vector3, turn: Vector3) -> MeshInstance3D:
@@ -802,7 +767,6 @@ static func tick(dt: float) -> void:
 	if it == null: return
 	if _rite: _rite_tick(dt)
 	Runes.tick(dt)
-	_flicker(dt)
 	if Cave.inside(): return
 	_packs(dt)
 	_seen_t -= dt
@@ -834,3 +798,14 @@ static func _come_upon() -> void:
 		c().omSeen = 1
 		UI.card("The Old Man", null)
 		Play.did("seen:oldman")
+
+## Lightning into the stones: the stroke is the weather's, and lights the land; the crash and the splinters are the rite's.
+static func _lightning(x: float, z: float, k := 1.0) -> void:
+	Weather.strike_at(x, z, k)
+	var y := Land.height(x, z)
+	Snd.at("bolt", Vector3(x, y, z), 2.2 * k, 0.7 if k < 1.0 else 1.0)
+	if k < 1.0: return
+	UI.flash("white")
+	Bits.burst("spark", Vector3(x, y + 0.6, z), 40, 1.4)
+	Bits.burst("stone", Vector3(x, y + 0.4, z), 30, 1.2)
+	Bits.burst("dust", Vector3(x, y + 0.3, z), 20, 2.0)

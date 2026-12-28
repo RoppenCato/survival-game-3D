@@ -196,7 +196,7 @@ func new_game(n: int, name_: String, chapter := 0) -> void:
 
 ## A panel, the board of pieces or a fade is over the picture: he stands idle.
 func busy() -> bool:
-	return UI.is_open() != "" or Builder.board_open() or UI.fading != null
+	return UI.is_open() != "" or Builder.board_open() or UI.fading != null or view.shows != null
 
 func building(on: bool, kind := "") -> void:
 	if on != hands.build or on and kind: Builder.open(on, kind)

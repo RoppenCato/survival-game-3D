@@ -665,7 +665,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
-	var fights := Fight.hunted(12.0)      # small things on the ground wait until it is over
+	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)

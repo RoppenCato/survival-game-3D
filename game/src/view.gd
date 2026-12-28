@@ -86,6 +86,10 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 
 ## Out to what is shown to him and home again: round it, never through it.
 func _go_out(dt: float) -> void:
+	if shows != null and shows.get("cut") and _gone < 1.0:      # under a black screen: it is there at once
+		_shown = shows
+		_round = 0.0
+		_gone = 1.0
 	if shows != null:
 		_shown = shows
 		if _gone <= 0.0: _round = _way_round(cam.global_position)
