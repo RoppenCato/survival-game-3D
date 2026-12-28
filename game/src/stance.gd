@@ -93,7 +93,7 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	if h.is_("hurt") and o.has("track"):   # the shoulder it came at gives, the free hand flies out
 		h.twist = (0.50 if o.get("side", 1.0) > 0.0 else -0.10) * maxf(0.0, 1.0 - o.t / o.dur)
 		if not arm and not brand: h.reach.L = OUT
-	if o.has("blow") and o.has("track") and (o.track as Body.Track).one and not arm and not brand: h.reach.L = OPEN
+	if o.has("blow") and o.has("track") and (o.track as Body.Track).one and not (o.track as Body.Track).bare and not arm and not brand: h.reach.L = OPEN
 	if h.heavy: h.hold = {"name": "carry", "rate": maxf(0.3, h.speed / 3.0), "k": 9.0}
 	if o.get("name") == "bow_shoot": h.stance = Strokes.archer(h.bow_q, 40.0)
 
@@ -111,13 +111,15 @@ static func _by_hip(h: Hero) -> Dictionary:
 	d.erase("swing")
 	return d
 
-## He bends into a blow at something low.
+## He bends into a blow at something low: more into one that comes from below, less into one that comes down by itself.
+const BENDS := {"cut1": 0.45, "cut2": 1.30, "last": 0.35, "club": 0.45, "heavy": 0.80}
 static func _low_blow(h: Hero, o: Dictionary) -> void:
 	var b: Variant = o.get("foe")
 	if not (o.has("blow") or o.has("bash")) or not is_instance_valid(b): return
 	var u: float = o.t / o.dur
-	var low: float = maxf(0.0, h.p.y + 1.22 - b.p.y - b.K.tall * 0.62) * (1.45 if o.get("name") == "cut2" else 1.0)
-	h.pitch = -minf(0.62, atan2(low, 1.15)) * (minf(1.0, u / o.hit * 1.3) if u < o.hit else maxf(0.0, 1.0 - maxf(0.0, u - 0.62) / 0.38))
+	var low: float = maxf(0.0, h.p.y + 1.22 - b.p.y - b.K.tall * 0.62) * float(BENDS.get(o.get("name"), 1.0))
+	var till: float = o.hit if o.get("name") in ["cut1", "last", "club"] else 0.62      # what goes on down needs no more of it past the mark: the point would go into the ground
+	h.pitch = -minf(0.62, atan2(low, 1.15)) * (minf(1.0, u / o.hit * 1.3) if u < o.hit else maxf(0.0, 1.0 - maxf(0.0, u - till) / (1.0 - till)))
 
 ## A thrust and a punch are out by this part of the time to their blow.
 const EARLY := 0.80

@@ -90,16 +90,21 @@ static func _track(t: PackedFloat32Array, v: Array[PackedVector4Array], from: Bo
 	o.has_r = true
 	o.has_l = true
 	o.has_hd = from.has_hd
+	o.rides_r = from.rides_r
+	o.rides_l = from.rides_l
 	return o
 
 static func _mirror(T: Body.Track) -> Body.Track:
 	var v: Array[PackedVector4Array] = []
 	for k in T.v: v.append(_flip(k))
-	return _track(T.t, v, T)
+	var o := _track(T.t, v, T)
+	o.rides_r = T.rides_l
+	o.rides_l = T.rides_r
+	return o
 
 ## With an axe in each hand: the left held back while the right strikes, the same the other way about, and both at once from over his head.
 static func _twin_blows() -> Dictionary:
-	var held := Body.vec({"L": {"p": [0.46, 1.04, 0.02], "y": [0.25, 0.72, 0.62], "x": [0, -0.65, 0.75], "e": [0.8, -0.3, -0.6]}})
+	var held := Body.vec({"L": {"p": [0.36, -0.14, 0.14], "y": [0.10, 0.60, 0.80], "x": [0, -0.80, 0.60], "e": [0.8, -0.4, -0.5]}})      # from his chest, as the right hand is
 	var one: Array[PackedVector4Array] = []
 	for k: PackedVector4Array in Strokes.TRACK.cut1.v:
 		var c := k.duplicate()
@@ -114,7 +119,10 @@ static func _twin_blows() -> Dictionary:
 		c[Body.LP].x += 0.12
 		both.append(c)
 	var right := _track(Strokes.TRACK.cut1.t, one, Strokes.TRACK.cut1)
-	return {"right": right, "left": _mirror(right), "both": _track(Strokes.TRACK.cut3.t, both, Strokes.TRACK.cut3)}
+	right.rides_l = true
+	var two := _track(Strokes.TRACK.cut3.t, both, Strokes.TRACK.cut3)
+	two.rides_l = true
+	return {"right": right, "left": _mirror(right), "both": two}
 static var TWIN := _twin_blows()
 
 ## The stroke a blow of src/foes.gd is made with. w: what he carries.

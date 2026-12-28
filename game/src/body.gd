@@ -40,6 +40,7 @@ class Pose:
 	var cap := false               ## no hand moves faster than a hand does
 	var q := Quaternion()          ## the chest turned as it is in a movement (the archer's)
 	var by_q := false
+	var rides := false             ## the right hand's place is said from his chest, and goes with it
 
 class Track:
 	var t: PackedFloat32Array
@@ -49,6 +50,9 @@ class Track:
 	var has_r := false
 	var has_l := false
 	var has_hd := false
+	var rides_r := false           ## the hand's place is said from his chest (SPINE2) and turns with it: the arm is carried by the body, whatever the legs do under it
+	var rides_l := false
+	var bare: Track                ## the same stroke for one whose left hand is empty
 
 const BASE := {"h": [0.0, 0.0, 0.0], "hr": [0.0, 0.0, 0.0], "c": [0.0, 0.0, 0.0], "hd": [0.0, 0.0], "fL": [0.13, 0.10, 8.0, 0.0, 0.0], "fR": [-0.13, -0.06, -14.0, 0.0, 0.0],
 	"R": {"p": [-0.3, 1.0, 0.3], "y": [0.0, 0.0, 1.0], "x": [0.0, -1.0, 0.0], "e": [-0.5, -0.8, -0.3]}, "L": {"p": [0.3, 1.0, 0.3], "y": [0.0, 0.0, 1.0], "x": [0.0, -1.0, 0.0], "e": [0.5, -0.8, -0.3]}}
@@ -189,6 +193,7 @@ var floor_at := Callable()       ## the ground's height at (x, z), when his feet
 var earth := Callable()          ## and when they are only to stay above it
 var gait := 0.0                  ## where in his step he is, for hands that bob
 var one_hand := false            ## no shield: a one-handed stroke leaves the left hand alone
+var empty_l := false             ## and there is nothing in it: it goes back as the right goes forth
 var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap}
 var reach_l := {}
 var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
@@ -315,6 +320,7 @@ var goal := vec({})
 var wb := 0.0                        ## how much of the pose is on him: hips and feet, chest, head
 var wc := 0.0
 var wh := 0.0
+var wr := 0.0                        ## and of a blow's hips, while his legs run on under them
 var right := Hand.new()
 var left := Hand.new()
 var swings := 0.0                    ## the side whose foot the pose swings through the air (1 left, -1 right): it is not planted, and takes no step of its own
@@ -458,7 +464,7 @@ func tick(dt: float) -> void:
 	var pd := maxf(dt, real) if numb else dt
 	if on:
 		var to := goal
-		if pose.track: at(pose.track, pose.u, goal)
+		if pose.track: at(_which(), pose.u, goal)
 		else: to = pose.v
 		var e := 1.0 if wc < 0.02 and wb < 0.02 else 1.0 - exp(-k * pd)
 		var fr := to[RQ]
@@ -474,6 +480,8 @@ func tick(dt: float) -> void:
 		cur[LE] = to[LE]
 	wc = ez(wc, chest if on else 0.0, kin if on else out, pd)
 	wb = ez(wb, hips if on and (stand or pose.free) else 0.0, kin if on else out, pd)
+	wr = ez(wr, hips if on and pose.track and pose.track.rides_r and not stand and not pose.free else 0.0, kin if on else out, pd)
+	if wr < 0.004: wr = 0.0
 	wh = ez(wh, 1.0 if on and pose.head > 0.0 else 0.0, 14.0, dt)
 	if wc < 0.004: wc = 0.0
 	if wb < 0.004: wb = 0.0
@@ -521,6 +529,13 @@ func tick(dt: float) -> void:
 			var m := (stride - 1.0) / 0.19
 			fly = smoothstep(0.0, 1.0, (lo + 0.015) / 0.06) * m
 			for o: Foot in [foot_l, foot_r]: o.ank.y += 0.045 * fly + 0.12 * m * clampf(-o.d / 0.45, 0.0, 1.0) * clampf((o.ank.y - ANKLE) / 0.12, 0.0, 1.0)
+	if wr > 0.0:      # he steps out into a blow
+		var sx := sin(going)
+		var sz := cos(going)
+		for o: Foot in [foot_l, foot_r]:
+			var d := ((o.ank.x - P[o.thigh].x) * sx + (o.ank.z - P[o.thigh].z) * sz) * 0.35 * wr
+			o.ank.x += sx * d
+			o.ank.z += sz * d
 
 	# 3. the hips
 	var hp := P[0]
@@ -536,6 +551,10 @@ func tick(dt: float) -> void:
 		var h := cur[H]
 		hp = hp.lerp(Vector3(h.x, 0.945 + h.y, h.z), wb)
 		hq = hq.slerp(ypr(cur[HR].x, cur[HR].y, cur[HR].z), wb)
+	if wr > 0.0:      # a blow on the move: his legs run on, and the hips turn and sink into it over them
+		var h := cur[H]
+		hp += Vector3(h.x, h.y * 0.55, h.z * 0.45) * wr
+		hq = ypr(cur[HR].x * 0.72 * wr, cur[HR].y * wr, cur[HR].z * wr) * hq
 	if pelvis != 0.0: hq = ypr(0, pelvis, 0) * hq
 	if look_round:
 		if meant: hp = hp.lerp(mean, 0.75 * gl)
@@ -546,7 +565,7 @@ func tick(dt: float) -> void:
 	if planted > 0.02 and lagged:
 		hp.x += clampf(lag.x, -0.12, 0.12) * planted
 		hp.z += clampf(lag.z, -0.12, 0.12) * planted
-	if legs_turn or wb > 0.0 or pelvis != 0.0 or look_round: G[0] = (hq * rest[0]).normalized()
+	if legs_turn or wb > 0.0 or wr > 0.0 or pelvis != 0.0 or look_round: G[0] = (hq * rest[0]).normalized()
 
 	# 4. the feet: planted where he stands, following the ground where he goes
 	var ground := floor_at.is_valid()
@@ -644,7 +663,7 @@ func tick(dt: float) -> void:
 	hp.y -= sunk
 	P[0] = hp
 	_fk(1, 9)
-	if ground or planted > 0.0 or legs_turn or wb > 0.0 or longer or look_round or least > 0.0 or feet != Vector3.ZERO:
+	if ground or planted > 0.0 or legs_turn or wb > 0.0 or wr > 0.0 or longer or look_round or least > 0.0 or feet != Vector3.ZERO:
 		for o: Foot in [foot_l, foot_r]: _leg(o, led, going, fyaw, y0, ground, size)
 
 	# 5. the chest: where the pose or the aim wants it, whatever the hips do under it
@@ -724,10 +743,14 @@ func tick(dt: float) -> void:
 
 	# 7. the arms
 	_fk(L_SHOULDER, Fig.OWN)
-	_arm(right, reach_r, on and (pose.track.has_r if pose.track else pose.has_r), RP, dt)
-	_arm(left, reach_l, on and not busy_l and (pose.track.has_l and not (pose.track.one and one_hand) if pose.track else pose.has_l), LP, dt)
+	var T := _which() if on else null
+	_arm(right, reach_r, on and (T.has_r if T else pose.has_r), RP, dt, T.rides_r if T else on and pose.rides)
+	_arm(left, reach_l, on and not busy_l and (T.has_l and not (T.one and one_hand) if T else pose.has_l), LP, dt, T != null and T.rides_l)
 	q[0] = (Ki * G[0]).normalized()
 	f.at = Ki * P[0]
+
+func _which() -> Track:
+	return pose.track.bare if empty_l and pose.track and pose.track.bare else pose.track
 
 ## A bone turned so from its rest, whatever its parent does; by the part w.
 func _put(i: int, to: Quaternion, w: float) -> void:
@@ -881,7 +904,7 @@ func _snap(A: Hand, tp: Vector3, tq: Quaternion) -> void:
 		var an := minf(by.get_angle(), 1.5)
 		if an > 0.05: A.q = (Quaternion(by.get_axis().normalized(), an * 0.16 * j) * A.q).normalized()
 
-func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float) -> void:
+func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := false) -> void:
 	var up := A.up
 	var hand := up + 2
 	if wing > 0.01:
@@ -924,7 +947,12 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float) -> void:
 		tq = Quaternion(v.x, v.y, v.z, v.w)
 		v = cur[at_ + 2]
 		te = Vector3(v.x, v.y, v.z)
-		if pitch != 0.0 or twist != 0.0:
+		if rides:
+			var b := (G[SPINE2] * back[SPINE2]).normalized()
+			tp = P[SPINE2] + b * tp
+			tq = b * tq
+			te = b * te
+		elif pitch != 0.0 or twist != 0.0:
 			var b := Quaternion(UPY, twist) * Quaternion(XX, -pitch)
 			tp = b * (tp - Vector3(0, 0.95, 0)) + Vector3(0, 0.95, 0)
 			tq = b * tq

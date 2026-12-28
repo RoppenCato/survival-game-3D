@@ -915,6 +915,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
 	B.one_hand = not bears()
+	B.empty_l = B.one_hand and not in_hand.has("L") and reach.L == null and not sling.busy() and not F
 	if (heavy or one.has("grab")) and not F: _by_the_legs()
 	B.reach_r = reach.R if reach.R != null else {}
 	B.reach_l = reach.L if reach.L != null else {}
