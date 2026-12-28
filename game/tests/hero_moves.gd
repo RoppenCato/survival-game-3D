@@ -103,7 +103,7 @@ func play() -> void:
 			await strip("fixed_" + c, 2, 40, 2)
 			h.fixed = null
 			ticks(20)
-	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch"): await ring()
+	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch") or on("slope") or on("cost"): await ring()
 
 ## In the ring, armed as in the game.
 func ring() -> void:
@@ -215,6 +215,50 @@ func ring() -> void:
 				hold(k, 0.0)
 				ticks(20)
 			Fight.guard(false)
+	if on("slope"):   # standing on the steepest grass there is near, up, down and along it
+		var best := [0.0, 0.0, 0.0, 0.0]
+		for i in 4000:
+			var x := Arena.at.x + randf_range(-60, 60)
+			var z := Arena.at.z + randf_range(-60, 60)
+			if Land.coast(x, z) < 6.0: continue
+			var gx := (Land.height(x + 0.4, z) - Land.height(x - 0.4, z)) / 0.8
+			var gz := (Land.height(x, z + 0.4) - Land.height(x, z - 0.4)) / 0.8
+			var g := sqrt(gx * gx + gz * gz)
+			if g > best[0] and g < 0.75 and Things.near(x, z).is_empty(): best = [g, x, z, atan2(gx, gz)]
+		print("slope %.2f at %.1f %.1f" % [best[0], best[1], best[2]])
+		_armed([])
+		eye = [1.57, 2.8, 0.9]
+		for i in 4:
+			main.hero.place(Vector3(best[1], Land.height(best[1], best[2]), best[2]), best[3] + i * PI / 2.0)
+			main.view.yaw = best[3] + i * PI / 2.0
+			ticks(60)
+			await strip("slope_stand_%d" % i, 1, 5)
+			hold("w")
+			ticks(20)
+			await strip("slope_go_%d" % i, 3, 6)
+			hold("w", 0.0)
+			ticks(30)
+			await strip("slope_stop_%d" % i, 1, 5)
+	if on("cost"):
+		_armed(["ironSword"], true)
+		eye = [2.6, 5.0, 2.0]
+		for n: Array in [["stands", ""], ["runs", "w"]]:
+			for wear: String in ["rags", "bear"]:
+				Arena.O.wear = wear
+				_armed(["ironSword"], true)
+				if n[1]: hold(n[1])
+				ticks(20)
+				await picture()
+				var all := 0
+				var worst := 0
+				for i in 120:
+					var t := Time.get_ticks_usec()
+					main.hero.tick(S)
+					t = Time.get_ticks_usec() - t
+					all += t
+					worst = maxi(worst, t)
+				print("COST he %s in %s: %.3f ms a frame, at most %.3f" % [n[0], wear, all / 120000.0, worst / 1000.0])
+				if n[1]: hold(n[1], 0.0)
 	if on("torch"):
 		for t: float in [12.0, 20.5, 23.5]:
 			Sky3.to(t)
