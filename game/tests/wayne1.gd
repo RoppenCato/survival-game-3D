@@ -4,7 +4,7 @@ extends "res://tests/wayne.gd"
 ##   sh tools/play.sh wayne1 village C:/folder [every=12] [react=0.33] [from=101 to=102]
 ## After each it tells how far he went, who hurt him, and how long nothing happened. The saves are user://trial_saves/101.save and on, never the player's.
 
-const WAYS := ["village", "errand", "cave", "wolf", "blot", "salt", "flint", "hunt", "pack", "stone", "house", "sail", "flax", "pines", "loom", "fish", "ship", "out"]
+const WAYS := ["village", "errand", "cave", "wolf", "blot", "salt", "flint", "hunt", "pack", "stone", "house", "sail", "flax", "pines", "fish", "loom", "ship", "out", "oldman"]
 const FIRST := 100
 
 var react := 0.33         ## so late he does something about a blow he sees
@@ -798,7 +798,8 @@ func fell(it := "wood", sp := "") -> bool:
 	button(MOUSE_BUTTON_LEFT, false)
 	if not g.off:
 		g.lost = true
-		say("!! the %s does not fall: %.1f left" % [g.sp, g.hp])
+		await eye("stands")
+		say("!! the %s does not fall: %.1f left, %.1f m off, he looks %.2f past it, breath %.0f, in hand %s, prompt %s" % [g.sp, g.hp, dist(g.x, g.z), angle_difference(h().yaw, atan2(g.x - h().p.x, g.z - h().p.z)), Play.S.st, Play.in_hand(), label()])
 		return false
 	await until(func(): return not Gather.busy(), 8.0)
 	await secs(1.2)
@@ -916,9 +917,10 @@ func lay(k: String, x: float, z: float, a := 0.0, y = null) -> bool:
 	return true
 
 func more(it: String, n: int) -> void:
-	while Play.count(it) < n:
+	var bad := 0
+	while Play.count(it) < n and bad < 4:
 		if it in ["wood", "timber"]:
-			if not await fell(it, "oldPine" if it == "timber" else ""): return
+			if not await fell(it, "oldPine" if it == "timber" else ""): bad += 1
 			continue
 		await pick(it, n, ["loose"] if it == "stone" else ["bush", "grass"], 200.0)
 		return
@@ -1066,3 +1068,248 @@ func leg_sail() -> void:
 	want(Play.S.held.has("l_sail"), "and is learnt")
 	UI.shut()
 	hints(3)
+
+# ---- the ship's stuff, from three islands ----
+
+## Ulfar's island: flax for six sails' worth of cloth, among which somebody lives.
+func leg_flax() -> void:
+	await outdoors()
+	await row(675.0, -598.0)
+	await eye("ulfar")
+	say("   %d flax on the island; the Old Man %s m off" % [Things.grow.filter(func(g): return g.k == "flax" and int(g.l) == 3 and not g.off).size(), "%.0f" % Ch1.old_man().d if Ch1.old_man() else "gone"])
+	var tries := 0
+	while Play.count("flax") < 36 and tries < 4:
+		tries += 1
+		await pick("flax", 36, ["flax"], 220.0)
+		if h().down:
+			await secs(9.0)
+			say("   he wakes at %.0f, %.0f, day %d %.1f, health %.0f, flax %d; the boat at %.0f, %.0f" % [h().p.x, h().p.z, Play.S.day.n, Play.S.day.t, Play.S.hp, Play.count("flax"), Boat.at().x, Boat.at().z])
+			return
+	var o = Ch1.old_man()
+	if o and not o.alive:
+		await walk(o.p.x, o.p.z, 2.2, 60.0, false)
+		look(o.p.x, o.p.z)
+		await use("Skin the Old Man")
+		await secs(6.0)
+		var r = Play.S.c1.get("om_at")
+		if r:
+			await walk(r[0], r[1], 1.6, 20.0, false)
+			look(r[0], r[1])
+			await talk("Take up the stone")
+			await secs(1.0)
+			UI.shut()
+		say("   the Old Man's hide %d, his rune %s" % [Play.count("bearPelt"), Play.S.runes.has("strong")])
+
+## The old pines, far out east.
+func leg_pines() -> void:
+	await outdoors()
+	await row(1217.0, 337.0)
+	await eye("pines")
+	var t := secs_played
+	await more("timber", 18)
+	say("   timber %d in %.0f s; %s" % [Play.count("timber"), secs_played - t, bag()])
+	await eye("felled")
+
+## The Old Man sought out, by a sensible player: fed first, shield and flint spear, and no shame in running.
+func leg_oldman() -> void:
+	for i in 3:
+		var o: Foe = Ch1.old_man()
+		if o == null or not o.alive: break
+		if Play.S.hp < 100.0: await eat()
+		await secs(4.0)
+		var hp := o.hp
+		var t := secs_played
+		await walk(o.home_x if "home_x" in o else o.p.x, o.home_z if "home_z" in o else o.p.z, 9.0, 120.0, false)
+		await eye("bear")
+		await brawl(120.0)
+		say("   try %d: the Old Man from %.0f to %.0f of his health in %.0f s, %.0f m from him now" % [i + 1, hp, o.hp if is_instance_valid(o) else 0.0, secs_played - t, o.d if is_instance_valid(o) else 0.0])
+		if h().down:
+			await secs(9.0)
+			say("   he wakes at %.0f, %.0f, day %d %.1f" % [h().p.x, h().p.z, Play.S.day.n, Play.S.day.t])
+			break
+
+## Gamli's lesson, and ten fish for the ship. A hand on the button that is a third of a second late, and now and then looks elsewhere.
+func leg_fish() -> void:
+	await outdoors()
+	var G = Folk.by_name("Gamli")
+	await row(G.v.p.focus[0], G.v.p.focus[1])
+	await meet("Gamli")
+	await secs(0.4)
+	UI.shut()
+	hints(3)
+	if Play.count("rod") < 1:
+		if Play.count("wood") < 3: await fell()
+		await make("rod")
+	await meet("Gamli")
+	await secs(0.4)
+	UI.shut()
+	want(Play.S.c1.get("gamli") == 2, "Gamli's lesson")
+	await hand("rod")
+	var e: Dictionary = Village.places.filter(func(p): return int(p.i) == 5)[0].pier
+	await walk(e.x - e.dx, e.z - e.dz, 1.0, 60.0, false)
+	look(e.x + e.dx * 10.0, e.z + e.dz * 10.0)
+	await secs(0.5)
+	await eye("pier")
+	var t0 := secs_played
+	var casts := 0
+	var parted := 0
+	var late := 0
+	while Play.count("fish") < 10 and casts < 40 and secs_played - t0 < 480.0 and not (Play.S.day.t > 23.0):
+		casts += 1
+		var had := Play.count("fish")
+		click()
+		await secs(2.0)
+		if not await until(func(): return Fish.state() == null or Fish.state().bite > 0, 40.0) or Fish.state() == null: continue
+		await secs(randfn(react + 0.12, 0.10) + (0.9 if randf() < 0.1 else 0.0))      # he looked at a gull
+		if Fish.state() == null or Fish.state().bite <= 0.0:
+			late += 1
+			if Fish.state(): await until(func(): return Fish.state() == null or Fish.state().bite > 0, 12.0)
+			if Fish.state() == null: continue
+			await secs(react)
+		button(MOUSE_BUTTON_LEFT)
+		var t := 0.0
+		var saw := 0.0
+		var was := 0
+		if casts == 2: await eye("bite")
+		while Fish.state() and Fish.state().s == "play" and t < 60.0:
+			var f: Dictionary = Fish.state()
+			if f.run != was:
+				saw += F
+				if saw > react:
+					was = f.run
+					saw = 0.0
+					button(MOUSE_BUTTON_LEFT, not was)
+			t += F
+			await step()
+		button(MOUSE_BUTTON_LEFT, false)
+		if casts < 4: say("   cast %d: %.1f s with it on, %d fish more" % [casts, t, Play.count("fish") - had])
+		if t > 0.2 and Play.count("fish") == had: parted += 1
+		await secs(1.5)
+	want(Play.count("fish") >= 10, "%d fish in %d casts, %.0f s; lost %d, too late for the float %d; %.1f o'clock" % [Play.count("fish"), casts, secs_played - t0, parted, late, Play.S.day.t])
+
+## Jorunn's loom, home with it, and the cloth.
+func leg_loom() -> void:
+	var J = Folk.by_name("Jorunn")
+	await row(J.v.p.focus[0], J.v.p.focus[1])
+	if Play.S.day.t > 21.0 or Play.S.day.t < 5.0:
+		say("   %.1f o'clock: the hamlet sleeps" % Play.S.day.t)
+		await bed()
+		await outdoors()
+	await meet("Jorunn")
+	await secs(0.5)
+	var c := {}
+	for q in Data.items().SWAPS: if q.it == "loomParts": c = q.c
+	say("   the loom's parts cost %s; can he: %s" % [c, Play.can(c)])
+	await eye("shop")
+	if Play.can(c):
+		for q in Data.items().SWAPS: if q.it == "loomParts": Ch1._swap(q)      # that row pressed
+	await secs(0.5)
+	UI.shut()
+	want(Play.count("loomParts") == 1, "the loom's parts: " + bag())
+	if Play.S.day.t > 19.5: await bed()
+	await outdoors()
+	var s: Dictionary = Ch1.land()
+	await row(s.x, s.z)
+	await walk(s.x + 4.0, s.z - 0.5, 1.5, 200.0)
+	var p := Builder.price("loom")
+	say("   a loom costs %s" % [p])
+	await fetch(["wood"])
+	await more("wood", int(p.get("wood", 0)))
+	await lay("loom", s.x + 4.0, s.z - 3.0)
+	await walk(s.x + 4.0, s.z - 1.6, 0.6, 20.0, false)
+	look(s.x + 4.0, s.z - 3.0)
+	await step(5)
+	want(label() == "Weave", "at the loom: " + label())
+	await eye("loom")
+	var t := secs_played
+	for i in 6: if Play.count("sailcloth") < 6: await make("sailcloth")
+	want(Play.count("sailcloth") == 6, "sailcloth: %d in %.0f s, flax left %d" % [Play.count("sailcloth"), secs_played - t, Play.count("flax")])
+
+## Rope, the slip on the beach by his stone, and the three times he works on her.
+func leg_ship() -> void:
+	var s: Dictionary = Ch1.land()
+	await outdoors()
+	hints(3)
+	await fetch(["wood", "fiber", "stone"])
+	await more("fiber", 30)
+	for i in 6: if Play.count("rope") < 6: await make("rope")
+	var g: Variant = _slipway(Vector2(s.x, s.z))
+	if g == null:
+		say("!! no slip can be laid by his stone")
+		return
+	say("   a slip costs %s, %.0f m from his stone" % [Builder.price("slip"), Vector2(g.x - s.x, g.z - s.z).length()])
+	for k in Builder.price("slip"): await more(k, int(Builder.price("slip")[k]))
+	if not await lay("slip", g.x, g.z, g.a): return
+	for i in 3:
+		var K: Dictionary = Data.items().KARVE[i].c
+		if K.has("wood"): await more("wood", int(K.wood))
+		for k in K: if Play.count(k) < K[k]: say("   lacks %s: %d of %d" % [k, Play.count(k), K[k]])
+		if Play.count("leather") < K.get("leather", 0): await hunt("deer")
+		await walk(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, 0.7, 120.0, false)
+		look(g.x, g.z)
+		await idle()
+		await step(5)
+		var l := label()
+		var t := secs_played
+		await use(l)
+		want(await until(func(): return Ship.stage() > i, 14.0), "%s: %.0f s" % [l, secs_played - t])
+		await secs(1.5)
+		await eye("stage%d" % (i + 1))
+	want(Ship.at() != null, "she floats")
+
+## Out past the last island.
+func leg_out() -> void:
+	hints(3)
+	var b: Hull = Ship.at()
+	await walk(b.x, b.z, 3.2, 90.0, false)
+	look(b.x, b.z)
+	await step(5)
+	say("   by the ship, %.1f m off: '%s'" % [dist(b.x, b.z), label()])
+	if label().begins_with("Take") or label().begins_with("Board") or label().begins_with("Step") or label().begins_with("Go ab"): await use(label())
+	await secs(2.0)
+	if Play.S.aboard != 3: say("!! not aboard: %s" % label())
+	await eye("aboard")
+	var t0 := secs_played
+	var goal: float = b.yaw
+	var n := 0
+	while Play.S.aboard == 3 and not Play.S.c1.get("sailed") and secs_played - t0 < 420.0:
+		if b.on > 0.004 and absf(b.v) < 0.1:
+			key(KEY_A, false)
+			key(KEY_D, false)
+			while b.sail: tap(KEY_S)
+			key(KEY_S)
+			await secs(9.0)
+			key(KEY_S, false)
+			key(KEY_D)
+			await secs(6.0)
+			n += 1
+		if int((secs_played - t0) * 60.0) % 15 == 0:
+			goal = _open_way(b)
+			if not b.sail: tap(KEY_W)
+		var d := wrapf(goal - b.yaw, -PI, PI)
+		key(KEY_A, d > 0.15)
+		key(KEY_D, d < -0.15)
+		await step()
+	_stop()
+	say("   sailed out: %s after %.0f s, at %.0f, %.0f, %.1f o'clock; %d times on the sand" % [Play.S.c1.get("sailed"), secs_played - t0, b.x, b.z, Play.S.day.t, n])
+	await secs(1.0)
+	await eye("open")
+	await secs(8.0)
+	await eye("after")
+
+## The heading with the longest open water before her, the way to the edge of home water.
+func _open_way(b: Hull) -> float:
+	var best := b.yaw
+	var m := -1e9
+	for i in 48:
+		var a := i * TAU / 48.0
+		var u := 0.0
+		for r in range(8, 420, 8):
+			if Land.coast(b.x + sin(a) * r, b.z + cos(a) * r) > -7.0: break
+			u = r
+		var out_ := Vector2(b.x + sin(a) * u, b.z + cos(a) * u).length() - Vector2(b.x, b.z).length()
+		var v := u + out_ * 0.6 - absf(wrapf(a - b.yaw, -PI, PI)) * 40.0
+		if v > m:
+			m = v
+			best = a
+	return best
