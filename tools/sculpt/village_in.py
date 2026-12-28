@@ -98,11 +98,17 @@ def fringe(at, n, ln, c, down=(0, -1, 0), seed=0, w=.006):
 if want('rug'):
     W, D_ = .72, 1.05; f_ = lambda u, v: np.stack([(u - .5) * 2 * W, (v - .5) * 2 * D_, .012 + .010 * noise(u * 4 + 2, v * 5) + .010 * np.exp(-((v - .72 - .06 * u) / .03) ** 2)], -1); at = surface(f_, 0, 0); at_ = lambda u, v: at(u, v, .0095); u, v = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 34), indexing='ij'); L = [sheet(f_(u, v), hx('#8f3a2d') * (.80 + .28 * noise(u * 40, v * 12) + .10 * noise(u * 5, v * 60))[..., None], .014)]
     B = lambda v0, v1, c: L.append(patch([(.0, v0), (1, v0), (1, v1), (0, v1)], at_, c, .07, .14))
-    for m in (0, 1): F_ = (lambda x: 1 - x) if m else (lambda x: x); [B(F_(a), F_(b), c) for a, b, c in ((.02, .045, '#3f4f5e'), (.055, .068, BONE), (.15, .163, BONE), (.173, .198, '#3f4f5e'), (.30, .312, OCHRE))]; [L.append(patch([(x - .045, F_(.109)), (x, F_(.145)), (x + .045, F_(.109)), (x, F_(.073))], at_, BONE if i % 2 else OCHRE, .05)) for i, x in enumerate((np.arange(10) + .5) / 10)]
-    for i in range(3): c = .5; y = .5 + (i - 1) * .118; L += [patch([(c - .40, y), (c, y + .056), (c + .40, y), (c, y - .056)], at_, '#3f4f5e', .06), patch([(c - .29, y), (c, y + .041), (c + .29, y), (c, y - .041)], at_, BONE, .06), patch([(c - .16, y), (c, y + .023), (c + .16, y), (c, y - .023)], at_, RED, .06)] if 0 else []
-    for q, c in ((.40, '#3f4f5e'), (.32, BONE), (.25, '#8f3a2d'), (.14, OCHRE), (.07, '#3f4f5e')): L.append(patch([(.5 - q, .5), (.5, .5 + q * .43), (.5 + q, .5), (.5, .5 - q * .43)], lambda u, v, k=q: at(u, v, .0095 + .0012 * (.45 - k) * 10), c, .06))
-    for sx in (-1, 1):
-        for sy in (-1, 1): L += [patch([(.5 + sx * a, .5 + sy * b) for a, b in ((.44, .165), (.44, .085), (.27, .165))], at_, OCHRE, .06)]
+    NV, MA = '#3f4f5e', '#8f3a2d'; P_ = lambda pts, c, k=1: L.append(patch(pts, lambda u, v, k=k: at(u, v, .0095 + .0010 * k), c, .05))
+    for m in (0, 1): F_ = (lambda x: 1 - x) if m else (lambda x: x); [B(F_(a), F_(b), c) for a, b, c in ((.02, .045, NV), (.055, .066, BONE), (.150, .161, BONE), (.171, .196, NV), (.206, .214, OCHRE))]; [P_([(x - .05, F_(.074)), (x + .05, F_(.074)), (x, F_(.142))], OCHRE if i % 2 else BONE) for i, x in enumerate((np.arange(10) + .5) / 10)]
+    def beast(cx, v0, s, way, c, kind):      # a beast as the weavers of the north made them: a square body, straight legs, a neck; way: which way it goes
+        q = lambda *pts: P_([(cx + way * x * s / (2 * W), v0 + y * s / (2 * D_)) for x, y in pts], c, 2); q((-.42, .42), (.40, .42), (.40, .74), (-.42, .70))
+        for x in (-.40, -.20, .16, .32): q((x, 0), (x + .09, 0), (x + .09, .44), (x, .44))
+        if kind == 'horse': q((.22, .70), (.42, .60), (.66, 1.12), (.50, 1.16)); q((.50, 1.16), (.60, 1.02), (.90, .92), (.88, 1.06)); q((-.42, .70), (-.36, .60), (-.66, .30), (-.70, .40))
+        else: q((.24, .70), (.40, .62), (.54, .98), (.42, 1.00)); q((.42, 1.00), (.50, .88), (.80, .84), (.76, .98)); q((.44, .98), (.50, .98), (.40, 1.50), (.34, 1.50)); q((.42, 1.26), (.44, 1.20), (.66, 1.40), (.62, 1.46)); q((.40, 1.42), (.40, 1.36), (.18, 1.52), (.20, 1.58)); q((-.42, .70), (-.36, .66), (-.52, .56), (-.54, .62))
+    for r, (v0, n, kind, way) in enumerate(((.245, 5, 'horse', 1), (.415, 4, 'deer', -1), (.605, 5, 'horse', 1))):
+        for i in range(n): u0 = (i + .5) / n; beast(u0 - .01 * way, v0, .150 if n == 5 else .175, way, (BONE, OCHRE, BONE, NV, BONE)[i] if n == 5 else (OCHRE, BONE, BONE, OCHRE)[i], kind)
+        if r: B(v0 - .040, v0 - .033, OCHRE); [P_([(x - .012, v0 - .026), (x, v0 - .014), (x + .012, v0 - .026), (x, v0 - .038)], BONE, 2) for x in (np.arange(24) + .5) / 24]
+    for i in range(6): x = (i + .5) / 6; P_([(x - .03, .758), (x, .772), (x + .03, .758), (x, .744)], (NV, OCHRE)[i % 2])
     for e in (-1, 1): L += fringe(lambda t, e=e: V((t - .5) * 2 * W * .985, e * D_, .012), 46, .085, BONE, (0, e, 0), 3 + e)
     add('rug', L, .02, .3, far=[join(L)])
 if want('bearRug'):
