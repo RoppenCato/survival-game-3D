@@ -117,5 +117,5 @@ Winter, a storm and the open sea were not measured on a quiet card.
 - Fir sprays near the eye are coarse (the models).
 - Beside the browser version (same eye, noon and evening, shore, wood, hill): its open water halfway out has stronger dark and light. All else is better here.
 - The two in the other boat say nothing: no line in `lines.json` fits a greeting at sea. A seal's body under water has a hard-edged patch by the neck when the eye is within a metre or two.
-- From 100 to 250 m the old pines' trunks have a gap in the middle (the far shapes, `oldPine_*.far.res`).
+- From about 170 m on some of the old pines' trunks have a gap in the middle, seen against the sky (the far shapes, `oldPine_*.far.res`).
 - The shadow of the great ones was not looked at from the karve, nor by night.
