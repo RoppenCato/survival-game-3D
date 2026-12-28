@@ -1,8 +1,44 @@
 extends Bot
 ## Chapter 0 from waking by the wreck to the big island's shore, with nothing given: what he has he has gathered, made, felled, hunted and built.
+## One part by itself, with what he has by then given him:   only=shore | house | boar | deer | night | row
+
+const PARTS := ["shore", "house", "boar", "deer", "night", "row"]
+
+## What he has when a part is played by itself; the whole run gives him nothing.
+const GIVEN := {
+	"house": {"q": "shore", "bag": {"stoneAxe": 1, "stonePick": 1, "woodSword": 1}},
+	"boar": {"q": "meat", "whole": true, "bag": {"stoneAxe": 1, "woodSword": 1}},
+	"deer": {"q": "deer", "whole": true, "bag": {"stoneAxe": 1, "woodSword": 1, "leather": 2, "sinew": 2, "wood": 14}},
+	"night": {"q": "deer", "whole": true, "bag": {"stoneAxe": 1, "roastVenison": 1}},
+	"row": {"q": "boat", "whole": true, "bag": {"stoneAxe": 1, "roastBoar": 2}},
+}
 
 func play() -> void:
-	var S := func(): return Play.S
+	var only: String = main.args.get("only", "")
+	if only == "":
+		for p in PARTS:
+			say("== " + p)
+			if not await call("_" + p): return
+		return
+	for p in only.split(","):
+		say("== %s, by itself" % p)
+		await _given(GIVEN.get(p, {}))
+		await call("_" + p)
+
+func _given(o: Dictionary) -> void:
+	if o.is_empty(): return
+	Play.S.seen.woke = 1
+	Play.S.q = o.q
+	for it in o.bag: Play.give(it, o.bag[it], true)
+	if o.get("whole"):
+		for m in Houses.mends:
+			if not m.on: Play.S.mend.append(m.i)
+		for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
+	Play.settle()
+	await step(5)
+	await tp(-3, 36, -3, 30)
+
+func _shore() -> bool:
 	await secs(6.0)
 	await pic("wake", {"yaw": 2.4, "pitch": 0.25, "dist": 4.0})
 	await gather("wood", 8, ["branch", "wreck", "drift"])
@@ -13,32 +49,44 @@ func play() -> void:
 	await gather("fiber", 3, ["grass", "bush"])
 	say("tools: " + bag())
 	await go(-3, 34, 3.0, 90.0)
+	return want(Play.count("stoneAxe") == 1 and Play.count("woodSword") == 1, "he has an axe and a sword, quests: " + _open())
+
+func _house() -> bool:
 	await _arnor()
-	if not want(S.call().q == "house", "Arnor asked for his house, quests open: " + _open()): return
-	await _house()
+	if not want(Play.S.q == "house", "Arnor asked for his house: " + _open()): return false
+	await _mend()
 	await _arnor()
-	if not want(S.call().q == "meat", "the house thanked for: " + _open()): return
-	await _boar()
+	return want(Play.S.q == "meat", "the house thanked for: " + _open())
+
+func _boar() -> bool:
+	await _hunt_boar()
 	await _roast("boarMeat")
 	await _arnor()
-	if not want(S.call().q == "deer", "he asks for a deer: " + _open()): return
+	return want(Play.S.q == "deer", "he asks for a deer: " + _open())
+
+func _deer() -> bool:
 	await _bow()
-	await _deer()
+	await _hunt_deer()
 	await _roast("venison")
+	return want(Play.count("roastVenison") > 0, "roast venison in the bag")
+
+func _night() -> bool:
 	await _arnor()
 	await secs(3.0)
-	if not want(S.call().q == "sleep", "evening, at %.1f, Arnor by the %s" % [S.call().day.t, main.smith.at]): return
+	if not want(Play.S.q == "sleep", "evening, at %.1f, Arnor by the %s" % [Play.S.day.t, main.smith.at]): return false
 	await go(main.smith.x - 3.0, main.smith.z + 1.5, 1.2, 20.0)
 	look(main.smith.x, main.smith.z)
 	await pic("evening", {"dist": 5.0, "pitch": 0.15})
 	await _sleep()
-	if not want(S.call().q == "boat", "morning of day %d, at %.1f" % [S.call().day.n, S.call().day.t]): return
+	return want(Play.S.q == "boat", "morning of day %d, at %.1f" % [Play.S.day.n, Play.S.day.t])
+
+func _row() -> bool:
 	await go(0, 33, 2.0, 20.0)
 	await _arnor()
-	if not want(S.call().q == "east", "the boat is his: " + _open()): return
-	await _row()
-	want(S.call().q == "done", "he stands on the big island")
-	want(await until(func(): return S.call().did.has("seen:brynjasmark"), 1.0) or await _to_village(), "Brynjasmark found: " + _open())
+	if not want(Play.S.q == "east", "the boat is his: " + _open()): return false
+	await _cross()
+	want(Play.S.q == "done", "he stands on the big island")
+	return want(Play.S.did.has("seen:brynjasmark") or await _to_village(), "Brynjasmark found: " + _open())
 
 func _open() -> String: return ", ".join(Quests.open_list().map(func(q): return q.title))
 
@@ -79,7 +127,7 @@ func _see(x: float, y: float, z: float) -> void:
 		if absf(dy) < 0.004 and absf(dp) < 0.004: break
 	await step(2)
 
-func _house() -> void:
+func _mend() -> void:
 	await wood(18)
 	await gather("fiber", 24, ["grass", "bush"])
 	say("for the house: " + bag())
@@ -151,7 +199,7 @@ func _beast(k: String) -> Variant:
 	l.sort_custom(func(a, b): return dist(a.x, a.z) < dist(b.x, b.z))
 	return l[0] if l else null
 
-func _boar() -> void:
+func _hunt_boar() -> void:
 	await hand("woodSword")
 	var b = _beast("boar")
 	if b == null:
@@ -239,7 +287,7 @@ func _bow() -> void:
 	await step(3)
 	say("%s; worn %s" % [bag(), Play.S.gear])
 
-func _deer() -> void:
+func _hunt_deer() -> void:
 	for tries in 9:
 		if Play.count("venison"): return
 		await hand("bow")
@@ -285,7 +333,7 @@ func _sleep() -> void:
 	await secs(3.0)
 	await pic("morning")
 
-func _row() -> void:
+func _cross() -> void:
 	var bo = Boat.at()
 	await go(bo.x, bo.z, 2.5, 60.0)
 	look(bo.x, bo.z)

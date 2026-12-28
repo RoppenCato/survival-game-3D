@@ -1,0 +1,158 @@
+class_name Hang
+extends RefCounted
+## What hangs on a figure and swings after it: braids and loose hair, and a cape's three chains down his back. Each bone's end is a weight on a spring
+## that hangs toward the ground; a cape is held off his back, his legs and his arms. It works on the world's places, so that a turn, a stop and a jump are felt.
+
+class Link:
+	var bone := 0
+	var from := 0                 ## the bone it hangs on
+	var off := Vector3.ZERO
+	var rest := Quaternion()
+	var long := 0.11
+	var t := Vector3.ZERO         ## where its end is, in the world
+	var v := Vector3.ZERO
+	var on := false
+	var k := 150.0                ## how stiff, how damped, how much it hangs, and how far it may bend
+	var c := 11.0
+	var g := 0.25
+	var most := 0.32
+	var i := 0
+	var q := Quaternion()         ## how it stands now, in the world
+	var p := Vector3.ZERO
+
+var f: Fig
+var hair: Array[Link] = []
+var capes: Array = []             ## three chains of three links
+var _by := {}                     ## bone number: its link
+var _caps: Array = []             ## his limbs, as round posts: [end, other end, thickness]
+
+func _init(fig: Fig) -> void:
+	f = fig
+	for n in ["braidA", "braidB", "hairA", "hairB"]:
+		if not f.S.at.has(n): continue
+		var l := _link(n)
+		if n.begins_with("b"):
+			l.k = 95.0
+			l.c = 7.0
+			l.g = 0.45
+			l.most = 0.62
+		hair.append(l)
+	for s in ["L", "M", "R"]:
+		var chain: Array[Link] = []
+		for i in 3:
+			if not f.S.at.has("cape%s%d" % [s, i + 1]): continue
+			var l := _link("cape%s%d" % [s, i + 1])
+			l.i = i
+			l.k = 95.0 - 18.0 * i
+			l.c = 7.5 - i
+			l.g = 0.30 + 0.22 * i
+			l.most = 0.95 + 0.15 * i
+			chain.append(l)
+		for i in chain.size(): chain[i].long = chain[mini(i + 1, chain.size() - 1)].off.length()
+		if chain.size(): capes.append(chain)
+
+func _link(n: String) -> Link:
+	var l := Link.new()
+	l.bone = f.S.at[n]
+	_by[l.bone] = l
+	l.from = f.S.par[l.bone]
+	l.off = f.S.rest[l.bone].origin
+	l.rest = f.S.rest[l.bone].basis.get_rotation_quaternion()
+	return l
+
+## The links' turnings laid on the skin. Called when the body's own numbers are known (Fig.body), before the skin is written.
+func swing_hair(dt: float) -> void:
+	if dt <= 0.0: return
+	var b := f.body
+	var h := minf(dt, 1.0 / 30.0)
+	var size := f.size
+	for l in hair:
+		var over := (b.Fq * b.G[l.from]).normalized() if l.from < Fig.OWN else (_by[l.from] as Link).q
+		var a := b.Fp + b.Fq * (b.P[l.from] * size) if l.from < Fig.OWN else (_by[l.from] as Link).p
+		a += over * l.off * size
+		var up := (over * l.rest).normalized()
+		var y := (up * Vector3.UP).normalized()
+		_one(l, a, y, h, l.g, false)
+		l.q = (Quaternion(y, _bend(l, a, y)) * up).normalized()
+		l.p = a
+		f.sk.set_bone_pose_rotation(l.bone, (over.inverse() * l.q).normalized())
+
+## Its end drawn on its spring toward where it would hang.
+func _one(l: Link, a: Vector3, y: Vector3, h: float, g: float, cape: bool) -> void:
+	var d := (y * (1.0 - g if cape else 1.0) - Vector3(0, g, 0)).normalized()
+	var x := a + d * l.long
+	if not l.on or l.t.distance_squared_to(x) > (0.64 if cape else 0.36):
+		l.on = true
+		l.t = x
+		l.v = Vector3.ZERO
+	l.v = (l.v + (x - l.t) * l.k * h) * exp(-l.c * h)
+	l.t += l.v * h
+	l.t += (x - l.t) * (1.0 - exp(-(15.0 - 3.0 * l.i if cape else 14.0) * h))
+
+## No further round than it may bend, and as long as it is.
+func _bend(l: Link, a: Vector3, y: Vector3) -> Vector3:
+	var d := (l.t - a).normalized()
+	var an := y.angle_to(d)
+	if an > l.most: d = y.lerp(d, l.most / an).normalized()
+	l.t = a + d * l.long
+	return d
+
+var _above := Quaternion()
+
+func still_capes() -> void:
+	for chain: Array in capes:
+		for l: Link in chain:
+			l.on = false
+			f.sk.set_bone_pose_rotation(l.bone, l.rest)
+
+## low: the ground's height at (x, z) when he lies, or none.
+func swing_cape(dt: float, wet: bool, low := Callable()) -> void:
+	if capes.is_empty() or dt <= 0.0: return
+	var b := f.body
+	var h := minf(dt, 1.0 / 30.0)
+	var W := func(i: int) -> Vector3: return b.Fp + b.Fq * (b.P[i] * f.size)
+	var mid: Vector3 = W.call(Body.SPINE2)
+	_caps.clear()
+	for s in [[Body.L_THIGH, Body.L_ARM], [Body.R_THIGH, Body.R_ARM]]:
+		var hip: Vector3 = W.call(s[0])
+		var kn: Vector3 = W.call(s[0] + 1)
+		var sh: Vector3 = W.call(s[1])
+		var el: Vector3 = W.call(s[1] + 1)
+		_caps.append([hip, sh.lerp(mid, 0.4), 0.145])
+		_caps.append([hip, kn, 0.125])
+		_caps.append([kn, W.call(s[0] + 2), 0.085])
+		_caps.append([sh, el, 0.085])
+		_caps.append([el, W.call(s[1] + 2), 0.07])
+	var behind := f.quaternion * Vector3(0, 0, -1)
+	for chain: Array in capes:
+		var a := Vector3.ZERO
+		_above = Quaternion()
+		for l: Link in chain:
+			if l.i == 0:
+				a = b.Fp + b.Fq * ((b.P[l.from] + b.G[l.from] * l.off) * f.size)
+				_above = (b.Fq * b.G[l.from]).normalized()
+			else: a += _above * l.off
+			var up := (_above * l.rest).normalized()
+			var y := (up * Vector3.UP).normalized()
+			_one(l, a, y, h, 0.15 if wet else l.g, true)
+			for c: Array in _caps:
+				var e: Vector3 = c[1] - c[0]
+				var on: Vector3 = c[0] + e * clampf((l.t - c[0]).dot(e) / maxf(1e-6, e.length_squared()), 0.0, 1.0)
+				var n := l.t - on
+				var d := n.length()
+				if d >= c[2]: continue
+				n /= maxf(d, 0.001)   # out, and always rather behind him than before
+				var w := n.dot(behind)
+				if w < 0.5: n = (n + behind * (0.8 - w)).normalized()
+				l.t = on + n * c[2]
+				var into := l.v.dot(n)
+				if into < 0.0: l.v -= n * into
+			if low.is_valid():
+				var gy: float = low.call(l.t.x, l.t.z) + 0.03
+				if l.t.y < gy:
+					l.t.y = gy
+					l.v.y = maxf(0.0, l.v.y)
+			var d := _bend(l, a, y)
+			var q := (Quaternion(y, d) * up).normalized()
+			f.sk.set_bone_pose_rotation(l.bone, (_above.inverse() * q).normalized())
+			_above = q
