@@ -51,9 +51,9 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	over = ease_.call(over, 1.0 if I.aim else 0.0, 10.0, dt)
 	if dt > 0.0: rate = ease_.call(rate, _turned / dt, 10.0, dt)
 	_turned = 0.0
-	round_ = ease_.call(round_, 0.0 if I.aim or I.build or foe != null else 0.46 * Gather.at_work, 4.5, dt)
+	round_ = ease_.call(round_, 0.0 if I.aim or I.build or foe != null else maxf(0.46 * Gather.at_work, 0.66 * Play.at_spit), 4.5 if Play.at_spit == 0.0 else 2.2, dt)
 	_talk(dt, h, foe != null or I.aim or I.build)
-	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(lerpf(want, minf(want, 4.7), round_ / 0.46), minf(want, TALK.off), talks) * back, 9.0, dt)
+	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(lerpf(want, minf(want, 4.7), minf(1.0, round_ / 0.46)), minf(want, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = WIDE - AIM * over
 	var eye := h.p.y + EYE
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
@@ -83,7 +83,13 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	_go_out(dt)
 	Fig.look_from(cam.global_transform)
 	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < 0.55 and at.y < h.p.y + 2.0
-	h.fig.visible = t > 0.75 and own < 0.35 and not within
+	h.fig.visible = t > 0.75 and own < 0.35 and not within or _gone > 0.35
+
+## Under a black screen: it is his own eye again at once.
+func home() -> void:
+	shows = null
+	_gone = 0.0
+	_shown = {}
 
 ## Out to what is shown to him and home again: round it, never through it.
 func _go_out(dt: float) -> void:

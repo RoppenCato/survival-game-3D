@@ -726,6 +726,7 @@ func _back() -> void:
 	look(A.x, A.z)
 	await step(6)
 	var a := await talk()
+	if not Play.S.did.has("talk:arnor:steading"): a = await talk()      # his graves come first, if they are untold
 	want(Play.S.did.has("talk:arnor:steading"), "Arnor tells of it: %s" % [a])
 	await secs(0.6)
 	var b := await talk()
