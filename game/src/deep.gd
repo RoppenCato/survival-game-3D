@@ -119,6 +119,7 @@ static func _pass(dt: float) -> void:
 	if near < 12.0 or one.kind == "serpent" and one.s > K.far:
 		if not seen.has(one.kind):
 			seen[one.kind] = 1
+			if one.kind != "fish": Play.did("seen:shadow")      # folk speak of it after that, and Gamli
 	if one.kind == "serpent" and one.to == 0.0 and one.s > K.far * 0.5:
 		one.to = 1.0
 		Snd.say("thunder", 0.5, 0.42)      # a stand-in: a reference is wanted (docs/state-2d/game.md)
@@ -140,7 +141,7 @@ static func _shade(dark: float, d := 1.0, k := 0) -> void:
 static func _quiet(dt: float) -> void:
 	var d := dread()
 	Main.it.view.back = lerpf(Main.it.view.back, 1.0 + 0.2 * d, minf(1.0, dt * 0.8))
-	var h := move_toward(_hush, 1.0 - 0.75 * d, dt * 0.25)
+	var h := move_toward(_hush, 1.0 - (0.0 if Snd.it and Snd.it.where() == "deep" else 0.75) * d, dt * 0.25)      # what passes has its own song, and that is not sunk
 	if h == _hush: return
 	_hush = h
 	var b := AudioServer.get_bus_index("Music")

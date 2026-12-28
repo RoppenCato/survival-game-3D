@@ -5,7 +5,7 @@ extends Node3D
 ## of work to the next, and two now and then stop to talk; a meal at noon; of an evening they sit round the fire; then home, and to bed. When it rains they go in.
 ## How they move is Man.worker's (src/man.gd), how they find their way Net's (src/net.gd).
 
-## who lives where: name, calling, woman. (LORE?: the three of Torstensdal are placeholders out of the game's own pool of names)
+## who lives where: name, calling, woman. The names are the canon's for home water; who the three of Torstensdal are is Lorne, LD's (line.folk.own): Vigdis on her grandfather Torstein's land, Mundi, and Nanna who came over from Dagnysnes
 const WHO := {
 	0: [["Hallveig", "godi", true], ["Old Aslak", "elder", false], ["Gorm", "farmer", false], ["Eyvind", "weaver", false], ["Gunnhild", "farmer", true], ["Arnfinn", "smith", false],
 		["Dagny", "weaver", true], ["Ketil", "fisher", false], ["Bera", "weaver", true]],

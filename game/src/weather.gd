@@ -353,7 +353,7 @@ static func _lightning(dt: float, k: float) -> float:
 	if it and it.bolt: it.bolt.visible = t < 0.09 or t > 0.13 and t < 0.24
 	if not _fl.said and t > _fl.d:
 		_fl.said = true
-		if not Sky3.under: Snd.say("thunder", 1.5 / (0.8 + _fl.d * 0.18), 1.0)
+		if not Sky3.under: Snd.at("thunder", Main.it.hero.p + Vector3(_fl.x, 0.2, _fl.z) * 60.0, 1.5 / (0.8 + _fl.d * 0.18))
 	if t > 6.0:
 		_fl = {}
 		return 0.0
@@ -526,4 +526,4 @@ func _hear(dt: float) -> void:
 
 static func _over(p: Vector3) -> float:
 	var y = Houses.roof_over(p.x, p.z, p.y)
-	return INF if y == null else float(y)
+	return minf(INF if y == null else float(y), Build.ceiling(p.x, p.z, p.y))

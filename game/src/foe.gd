@@ -201,7 +201,7 @@ func _burning(dt: float) -> void:
 	if hp <= 0.0: _die(Vector3(sin(yaw), 0, cos(yaw)), 0.5)
 
 func flee(from: Vector3) -> void:
-	if st != "flee": Snd.say(k, 0.35, 1.15)
+	if st != "flee": Snd.at(k, p, 0.35, 1.15)
 	st = "flee"
 	t = 4.0 + rng.randf() * 2.0
 	want = atan2(p.x - from.x, p.z - from.z) + (rng.randf() - 0.5) * 0.5
@@ -226,7 +226,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 			_on_shield(u, hard)
 			return back
 		if back == "broke":
-			Snd.say("gbreak", 1.2)
+			Snd.at("gbreak", p, 1.2)
 			up = 0.0
 			no_up = Foes.WAYS.no_guard
 			stagger(1.35)
@@ -249,6 +249,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if hp <= 0.0:
 		_die(u, hard)
 		return "dead"
+	if K.has("helm") and hard > 1.2: Snd.at("hithelm", p + Vector3(0, K.tall, 0), 0.9)      # nobody wears one yet
 	_voice(0.9)
 	if K.has("atk"): _answer(hard, unaware)
 	elif k == "deer":
@@ -258,11 +259,11 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	return back
 
 func _voice(loud: float, rate := 1.0) -> void:
-	Snd.say(K.get("voice", k), loud, rate)
+	Snd.at(K.get("voice", k), p, loud, rate)
 
 ## Stopped by its shield.
 func _on_shield(u: Vector3, hard: float) -> void:
-	Snd.say("block", 1.0, randf_range(0.94, 1.06))
+	Snd.at("hitshield", p, 1.0, randf_range(0.94, 1.06))
 	gave = 0.30
 	push += u * 1.6
 	bal_up(14.0 * hard)
@@ -330,7 +331,7 @@ func bal_up(n: float) -> bool:
 	up = 0.0
 	no_up = 2.0
 	stagger(1.6 if not K.has("boss") else 1.2)
-	Snd.say("gbreak", 1.0, 0.9)
+	Snd.at("gbreak", p, 1.0, 0.9)
 	return true
 
 func _die(u: Vector3, hard: float) -> void:
@@ -476,7 +477,7 @@ func _ran_into(what: Array, n: Vector3, dt: float) -> void:
 		Gather.bump(what, yaw)
 		push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
 		_rock_v.x += 2.2
-		Snd.say("thud", 1.0)
+		Snd.at("thud", p, 1.0)
 		Bits.burst("chip", Vector3(n.x, p.y + 0.5, n.z), 8)
 	elif st == "flee": want = yaw + (0.9 if rng.randf() < 0.5 else -0.9)
 

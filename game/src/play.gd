@@ -605,7 +605,7 @@ static func _cook(dt: float) -> void:
 		if c == null: continue
 		if c.t < COOK:
 			c.t += dt
-			if c.t >= COOK: Snd.say("take", 0.5)
+			if c.t >= COOK: Snd.at("take", Vector3(f.x, f.y, f.z), 0.8)
 		if m: m.r.rotate_object_local(Vector3.RIGHT, dt * (0.9 if c.t < COOK else 0.15))
 
 # ---- what E would do here ----
