@@ -282,7 +282,8 @@ static func words(q: Variant) -> Array:
 		"Jorunn": return _jorunn()
 		"Gamli": return _gamli()
 		"Eadric": return [_of("line.eadric.talk", q), _said.bind("eadric", "talk")]
-	return _folk(q)
+	var small := Tasks.words(q.n)
+	return small if small else _folk(q)
 
 static func talk_to(q: Variant) -> void:
 	var w := words(q)
@@ -550,7 +551,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if Cave.inside():
 		Cave.what(add, p)
 		return
-	var asks: Array = Quests.marks().map(func(m): return m.q) if Folk.near(p) else []
+	var asks: Array = Quests.marks().map(func(m): return m.get("q")) if Folk.near(p) else []
 	var q = Folk.near(p, h.yaw, asks)
 	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
 		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q), {"who": q})
@@ -558,6 +559,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
 	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)
 	var a = altar()
+	if a and c().get("blot", 0) == 1 and _dist(a, p) < 3.0: add.call("Lay a wolf on the stones", a.x, a.y + 1.8, a.z, 0.6, UI.note.bind("Kill a wolf, take it on your shoulders and carry it here"))
 	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, -1.5, dusk)   # somebody with a word for him stands there too: what he looks at decides
 	if _stone and (c().get("rite") or _rite.has("last")) and _dist(_stone, p) < 2.6: add.call("Take up the stone", _stone.x, _stone.y + 1.2, _stone.z, -1.0, _take_rune)
 	for s in Build.pieces:
