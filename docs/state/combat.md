@@ -34,8 +34,8 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
   has missed stands in the ground or the wood (`Lying.stuck`, in the save). It is back in the hand that threw it as he walks by it. With a spear in hand there is therefore no bash.
 - **A blow out of a leap** (Robin, 2026-12-28; `Fight.LEAP`, `_from_above`): left in the air. Three times the breath, 2.5 times as hard, and it lands as his feet do; it carries him up to 2.6 m to whom he means. Axe, club, pick and what
   takes both hands slam: whoever stands by is put off his feet for 0.45 s. Sword and spear are driven in point first. Less than 0.17 s above the ground it is a common blow.
-- **The other weapons** (`arms.gd`; Robin, 2026-12-28: "so I can try them in the Arena"): Dane axe, great mace, two-handed sword (both hands: no shield, no torch), morning star, seax, crossbow (loads itself in 2.2 s after each shot, he
-  goes slowly meanwhile). They are in the arena only. The numbers are mine.
+- **The other weapons** (`arms.gd`; Robin, 2026-12-28: "so I can try them in the Arena"): Dane axe, great mace, two-handed sword (both hands: no shield, no torch), morning star, seax, crossbow (loads itself in 2.2 s once he
+  stands still; if he goes he lets it be and begins anew). They are in the arena only. The numbers are mine.
 
 ## Those he fights
 

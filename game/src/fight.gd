@@ -944,16 +944,19 @@ static func _loose_bolt() -> void:
 
 static var _loading := false
 
-## After the shot he draws the string back again by himself, going slowly.
+## After the shot he draws the string back again by himself, as soon as he stands still: its nose is on the ground meanwhile. If he goes, he lets it be and begins anew.
 static func _loads(h: Hero, k: String) -> void:
+	var I: Hands = Main.it.hands
+	var goes: bool = I.k.w or I.k.a or I.k.s or I.k.d
+	if goes and h.one.has("loads"): h.one = {}
 	if _loading and not h.one.has("loads"):
 		_loading = false
 		if cocked < 1.0: Snd.cut("cross_load", 0.1)      # broken off
-	if k != "cross" or cocked >= 1.0 or not h.one.is_empty() or not h.dash.is_empty() or not _can() or not armed(): return
+	if k != "cross" or goes or cocked >= 1.0 or not h.one.is_empty() or not h.dash.is_empty() or not _can() or not armed(): return
 	Snd.say(_either("cross_load", "bowdraw"), 0.8)
 	_loading = true
 	var s: Dictionary = STROKE.loadCross
-	h.act("loadCross" if s.track else "idle", s.merged({"slow": 0.45, "k": 14.0, "loads": true, "on": func() -> void:
+	h.act("loadCross" if s.track else "idle", s.merged({"slow": 0.0, "k": 14.0, "loads": true, "on": func() -> void:
 		cocked = 1.0
 		UI.flash("full")}))
 

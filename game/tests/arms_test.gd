@@ -206,6 +206,19 @@ func _cross() -> void:
 		await beat()
 	Fight.guard(false)
 	ok("it shoots, loads itself and shoots again", shots.size() == 3 and b.hp < 420.0, "shot at %s, hp %.0f of 500" % [shots.map(func(x): return snappedf(x, 0.01)), b.hp])
+	# he walks while it is empty: no loading, no string half drawn; he stands: it is loaded
+	main.hero.one = {}
+	Fight.cocked = 0.0
+	await beat(40)
+	ok("standing still he loads", main.hero.one.has("loads"), "")
+	var at: Vector3 = main.hero.p
+	main.hands.k.s = true
+	await beat(200)
+	ok("walking he does not, and is not held back", not main.hero.one.has("loads") and Fight.cocked < 1.0 and main.hero.p.distance_to(at) > 4.0, "%.1f m, loaded %s" % [main.hero.p.distance_to(at), Fight.cocked])
+	main.hands.k.s = false
+	at = main.hero.p
+	await beat(190)
+	ok("and when he stands again it is loaded, on the spot", Fight.cocked >= 1.0 and main.hero.p.distance_to(at) < 0.7, "%.2f m, loaded %s" % [main.hero.p.distance_to(at), Fight.cocked])
 
 func _all() -> void:
 	for arms: String in Arena.ARMS:

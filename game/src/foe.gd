@@ -557,7 +557,7 @@ func _show_ripe() -> void:
 			if m is MeshInstance3D and m.mesh:
 				_rim = m
 				m.material_overlay = Edge.rim()
-				m.set_instance_shader_parameter("ripe", k)
+				m.set_instance_shader_parameter("ripe", k * (0.3 if a.has("bash") else 1.0))      # a whole board of it would be a lamp, not a glow
 				at = m.global_transform * Vector3(0, m.mesh.get_aabb().end.y * 0.86, 0) if not a.has("bash") else m.global_transform * m.mesh.get_aabb().get_center()
 				break
 	Edge.ripe(self, at, k)

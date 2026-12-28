@@ -55,12 +55,14 @@ func _shield_() -> void:
 		await shot("shield_struck%d" % i)
 
 func _ripe_() -> void:
-	for kind: String in ["axeman", "spearman", "wolf", "bear"]:
+	for kind: String in ["axeman", "spearman", "captain", "wolf", "bear"]:
 		he(["ironSword"], "leather", true)
 		var b := post(kind, 2.4)
 		on_(20)
 		b.dummy = false
-		Foes._begin(b, b.K.atk[0], b.K.atk[0].wind)
+		var with: Array = b.K.atk.filter(func(q): return kind == "captain" and q.get("bash"))      # his shield is what strikes
+		var A: Dictionary = with[0] if with else b.K.atk[0]
+		Foes._begin(b, A, A.wind)
 		var n := 0
 		var at := [0.05, 0.5, 0.98]
 		while n < 3 and b.alive and b.st in ["wind", "strike"]:
