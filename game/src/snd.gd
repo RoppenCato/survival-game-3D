@@ -606,6 +606,7 @@ static func load_settings() -> void:
 	set_settings(d)
 
 static func save_settings() -> void:
+	if Main.it and Main.it.args.has("quiet"): return   # a run by script leaves the player's own choices alone
 	var c := ConfigFile.new()
 	c.load(CFG)
 	c.set_value("sound", "pick", pick)

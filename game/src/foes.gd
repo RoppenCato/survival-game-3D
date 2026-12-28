@@ -14,6 +14,7 @@ static var clock := 0.0
 const WAYS := {
 	"poise": 1.7,          ## seconds after a blow in which a man stands the next light one and answers it
 	"learn": 0.13,         ## how much likelier the shield goes up for each quick blow in a row
+	"press": 3, "press_gap": 0.5,      ## after this many quick blows in a row the others no longer wait so long for their turn, and one more of them comes
 	"riposte": 0.55,       ## how often a man whose shield has just held strikes back at once
 	"shock": 3.6, "shock_t": 0.45,     ## a parry makes the other men this near flinch
 	"fear": 6.0, "fear_t": 0.8,        ## a finishing blow makes them stand and stare
@@ -39,10 +40,10 @@ static func _man(o: Dictionary) -> Dictionary:
 		"ring": 3.6, "wait": [0.5, 1.6], "voice": "man", "arms": {}}.merged(o, true)
 
 ## hp, dmg; see: how far it notices him; run, trot; r: how thick; len: how long; tall; pace: the speeds its walk, run and trot were made for; ring: how near it
-## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards.
+## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards; spring: how often it leaps back out of reach when it is cut.
 static var FOE := {
 	"wolf": {"n": "Wolf", "foe": true, "hp": 40.0, "dmg": 15.0, "see": 15.0, "run": 9.2, "trot": 5.4, "r": 0.42, "len": 0.7, "tall": 0.85, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
-		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "atk": [
+		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "spring": 0.65, "atk": [
 			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.25, "go": 9.5, "rest": 0.85}),
 			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.15, "go": 3.2, "rest": 0.6, "d": 0.8})]},
 	"bear": {"n": "The Old Man", "foe": true, "boss": true, "hp": 400.0, "dmg": 36.0, "see": 17.0, "run": 7.4, "trot": 4.7, "r": 0.95, "len": 1.1, "tall": 1.5, "scale": 1.0,
@@ -155,7 +156,9 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 		"strike": return _strike(b, h, d, away, level)
 	# close: he goes to the ring's edge, round it while others strike, and in when it is his turn
 	var ring: float = maxf(K.ring, 7.5) if scared else K.ring
-	var may: bool = not scared and b.cd < 0.0 and level and busy(list) < turns.n and clock - turns.last > turns.gap
+	var hot: bool = Fight.hammer > WAYS.press
+	if hot: b.cd -= dt
+	var may: bool = not scared and b.cd < 0.0 and level and busy(list) < turns.n + int(hot) and clock - turns.last > turns.gap * (WAYS.press_gap if hot else 1.0)
 	if may and away < 0.6:
 		var L: Array = K.atk.filter(func(q): return not q.has("link") and d - K.r < q.from and d > q.least)
 		if L.size():
