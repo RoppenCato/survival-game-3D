@@ -413,7 +413,7 @@ static func _lightning(x: float, z: float, k := 1.0) -> void:
 	it.add_child(g)
 	if _bolt: _bolt.g.queue_free()
 	_bolt = {"g": g, "t": 0.0}
-	Snd.say("bolt", 2.2 * k, 0.7 if k < 1.0 else 1.0)
+	Snd.at("bolt", Vector3(x, y, z), 2.2 * k, 0.7 if k < 1.0 else 1.0)
 	if k < 1.0: return
 	UI.flash("white")
 	Bits.burst("spark", Vector3(x, y + 0.6, z), 40, 1.4)
@@ -603,8 +603,7 @@ static func pack(x: float, z: float, n: int) -> Array:
 			b.home = 1e9
 			P.append(b)
 		for b in P: b.pack = P
-		Snd.say("wolf", 1.4, 0.42)
-		Play.later(0.7, func(): Snd.say("wolf", 1.1, 0.36))
+		Snd.at("howl", Vector3(X, Land.height(X, Z) + 1.0, Z), 2.0)
 		return P
 	return []
 

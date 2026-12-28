@@ -28,6 +28,7 @@ static func start() -> void:
 	on = {}
 	_next = 0.0
 	_fought = -99.0
+	_rustled = 0.0
 	_fires = []
 	for f: Dictionary in Village.fires: _fire(Vector3(f.x, f.y, f.z), 1.0 if f.get("big") else 0.7)
 	if Things.fire: _fire(Vector3(Things.fire.x, Things.fire.y, Things.fire.z), 1.0)
@@ -53,7 +54,7 @@ static func _round(h: Hero) -> Dictionary:
 	var coast := Land.coast(p.x, p.z)
 	var aboard: bool = S.aboard > 0
 	var e := {
-		"night": N.night, "dusk": N.dusk, "season": Sky3.season, "rain": maxf(N.rain, N.snow),
+		"night": N.night, "dusk": N.dusk, "season": Sky3.season, "rain": 1.0 if on.get("rite") else maxf(N.rain, N.snow),      # at the rite too birds and crickets are still
 		"wind": clampf((N.wind - 0.3) / 1.8, 0.0, 1.0),
 		"fells": clampf((p.y - 22.0) / 14.0, 0.0, 3.0),
 		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0), "sea_at": _water_at(p, coast),
@@ -163,6 +164,15 @@ static func ground(h: Hero, deck: bool) -> String:
 	if k == "earth" and Sky3.now.wet > 0.6: return "mud"
 	return "rock" if Land.normal(p.x, p.z).y < 0.78 else "grass"
 
+static var _rustled := 0.0
+
+## A plant he goes through (brush.gd tells of each as it begins to bend): one rustle, not one for every twig.
+static func brushed(q: Brush.Plant, him: Vector3, v: Vector2) -> void:
+	var fast := v.length()
+	if fast < 0.8 or q.tall < 0.35 or Main.it.clock < _rustled or q.at.distance_to(Vector2(him.x, him.z)) > q.wide + 0.3: return
+	_rustled = Main.it.clock + 0.5
+	Snd.say("bush", clampf(0.12 + 0.06 * fast, 0.0, 0.5) * minf(1.0, q.tall) * (0.5 if Fight.sneaking() else 1.0))
+
 # ---- the music ----
 
 static func _music(h: Hero) -> void:
@@ -174,7 +184,7 @@ static func _music(h: Hero) -> void:
 	_hold("rite", Ch1.riting())
 	if hunted(): _fought = Main.it.clock
 	_hold("fight", not h.down and Main.it.clock - _fought < (AFTER if on.get("fight") else EVERY))
-	_hold("deep", out and Deep.one.get("kind", "") in DEEP)
+	_hold("deep", out and Deep.out() and Deep.one.get("kind", "") in DEEP)
 	_hold("sea", out and S.aboard > 0 and Land.coast(p.x, p.z) < SEA[1 if on.get("sea") else 0])
 	_hold("mountain", out and not late and p.y > MOUNTAIN[1 if on.get("mountain") else 0])
 	_hold("village", out and not late and in_village(p, VILLAGE[1 if on.get("village") else 0]))

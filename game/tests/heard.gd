@@ -1,0 +1,359 @@
+extends "res://tests/play1.gd"
+## What is heard, scene by scene, with nothing sounding:   sh tools/play.sh heard shore,tree C:/folder     (all: sh studios/sound/tools/heard.sh)
+## `Snd` writes down every sound it is asked for, how loud and from how far, and decides the place's own sounds and the music as in play. Each scene
+## says what must be heard, what must not, and which music; then no sound may come so often that it tires him (MOST).
+## The whole list goes to C:/folder/heard_<scene>.json; studios/sound/tools/heard.py makes a table of it, with how loud each is at his ear.
+
+const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "storm", "rite", "wolves", "start"]
+
+## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
+const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8}      # a blow is several at once, and each of three wolves gives its warning
+
+var from := 0.0
+var scene := ""
+var songs := []
+
+func play() -> void:
+	Play.chapter_one()
+	await step(5)
+	await idle(8.0)
+	var t0 := Time.get_ticks_usec()
+	for i in 100: Ears._round(h())
+	say("what is round him costs %.2f ms, five times a second" % ((Time.get_ticks_usec() - t0) / 100000.0))
+	Snd.logging = true
+	var kit: Array = Play.S.slots.duplicate(true)
+	for p: String in String(main.args.get("only", ",".join(SCENES))).split(","):
+		say("== " + p)
+		scene = p
+		Play.S.slots = kit.duplicate(true)
+		Play.S.hand = 0
+		Play.S.hp = Play.max_hp()
+		Play.S.away = false
+		Play.S.aboard = 0
+		h().fixed = null
+		Play.wear()
+		Sky3.set_kind("clear")
+		await call("_" + p)
+	Snd.logging = false
+
+func step(n := 1) -> void:
+	for i in n:
+		await super.step(1)
+		if Snd.logging: Snd.it.run(F)
+
+## From here on it counts: what went before was only getting there.
+func begin() -> void:
+	await secs(1.0)
+	Snd.log.clear()
+	songs = [Snd.it.where()]
+	from = Snd.it.now
+
+## must: sounds that must have been asked for ("a|b": either); never: that must not; beds: that must go on; music: which song's place holds at the end or came by.
+func heard(must: Array, never := [], beds := [], music := "") -> void:
+	var long: float = Snd.it.now - from
+	var by := {}
+	for e: Array in Snd.log:
+		if e[2] == "music":
+			songs.append(e[1])
+			continue
+		if not by.has(e[1]): by[e[1]] = []
+		by[e[1]].append(e)
+	for m: String in must:
+		var n := 0
+		for k: String in m.split("|"): n += by.get(k, []).size()
+		if n == 0: say("!! %s: never heard: %s" % [scene, m])
+	for m: String in never:
+		if by.has(m): say("!! %s: heard, and should not be: %s, %d times" % [scene, m, by[m].size()])
+	for m: String in beds:
+		if Snd.it.on_now.get(m, 0.0) < 0.002: say("!! %s: does not go on: %s" % [scene, m])
+	if music and not music in songs: say("!! %s: the music was %s, not %s" % [scene, songs, music])
+	for k: String in by:
+		var L: Array = by[k]
+		var most: int = MOST.get(k.get_slice("_", 0), MOST[""])
+		for i in L.size() - most:
+			if L[i + most][0] - L[i][0] < 5.0:
+				say("!! %s: too often: %s, more than %d in five seconds" % [scene, k, most])
+				break
+		for i in range(1, L.size()):      # the same twice in one moment, from the same place
+			if L[i][0] - L[i - 1][0] < 0.02 and absf(L[i][4] - L[i - 1][4]) < 0.3:
+				say("!! %s: doubled: %s" % [scene, k])
+				break
+	var names := by.keys()
+	names.sort_custom(func(a, b): return by[a].size() > by[b].size())
+	say("%s, %.0f s, music %s: %s" % [scene, long, songs, ", ".join(names.map(func(k): return "%s %d" % [k, by[k].size()]))])
+	var going := {}
+	for k: String in Snd.it.on_now:
+		if Snd.it.on_now[k] >= 0.0005: going[k] = snappedf(Snd.it.on_now[k], 0.0001)
+	say("   goes on: %s" % going)
+	if out:
+		var f := FileAccess.open("%s/heard_%s.json" % [out, scene], FileAccess.WRITE)
+		f.store_string(JSON.stringify({"scene": scene, "secs": long, "music": songs, "beds": going, "env": Snd.it.env.duplicate().merged({"trees_at": Snd.it.env.trees_at.size()}, true),
+			"log": Snd.log.map(func(e): return [snappedf(e[0] - from, 0.01), e[1], e[2], snappedf(e[3], 0.0001), snappedf(e[4], 0.1), snappedf(e[5], 0.01)])}))
+
+# ---- the scenes ----
+
+## Along the starter island's beach: standing, then a run.
+func _shore() -> void:
+	await _hour(10.0)
+	var w: Vector3 = main.wake
+	await tp(w.x, w.z)
+	await begin()
+	await secs(20.0)
+	for q in [[6.0, 0.6], [10.0, 0.6]]:
+		var o := Vector2(Land.coast(h().p.x + 2.0, h().p.z) - Land.coast(h().p.x - 2.0, h().p.z), Land.coast(h().p.x, h().p.z + 2.0) - Land.coast(h().p.x, h().p.z - 2.0)).normalized()
+		main.view.yaw = atan2(-o.y, o.x)
+		key(KEY_W)
+		await secs(q[0])
+		key(KEY_W, false)
+	await heard(["wave", "step_sand|step_wetsand", "gull|tit|warbler|blackbird|finch|sparrow|crow"], ["owl", "cricket", "cuckoo", "lap"], ["wash", "wind"], "day")
+
+## Through the wood by day, at a run and through what grows there.
+func _wood() -> void:
+	await _hour(9.0)
+	await tp(-40.0, -10.0)
+	await begin()
+	for a in [0.0, 1.6, 3.2, 4.7]:
+		main.view.yaw = a
+		key(KEY_W)
+		await secs(9.0)
+		key(KEY_W, false)
+		await secs(3.0)
+	await heard(["step_grass", "bush", "tit|warbler|blackbird|finch|sparrow|pecker|crow"], ["owl", "cricket"], ["leaves", "wind"], "day")
+
+func _tree() -> void:
+	await _hour(12.0)
+	await tp(-30.0, 10.0)
+	await begin()
+	await wood(Play.count("wood") + 4, "wood", "", 0.0)
+	await heard(["swish", "chop", "creaktree", "crack", "fall", "crash", "lay"], ["creak"])
+
+func _boar() -> void:
+	await _hour(12.0)
+	var home: Array = Beasts.HOMES.boar[0]
+	var at := Beasts.open_ground(home[0], home[1])
+	for i in 16:      # level with it
+		var o := Vector2(sin(i * 0.4), cos(i * 0.4)) * 6.0
+		await tp(at.x + o.x, at.y + o.y)
+		if absf(h().p.y - Land.height(at.x, at.y)) < 1.2 and dist(Beasts.YARD_AT.x, Beasts.YARD_AT.y) > 32.0: break
+	var b = Beasts.make("boar", at.x, at.y, {"once": true, "den": [[at.x, at.y]]})
+	b.grudge = 30.0
+	await begin()
+	var t := 0.0
+	await hand("woodSword")
+	while b.alive and t < 60.0:      # as he would: after it, and out of its way with the guard up
+		look(b.x, b.z)
+		button(MOUSE_BUTTON_RIGHT, b.st == "charge" and b.d < 3.0)
+		key(KEY_W, b.d > 1.9 and not b.st in ["charge", "warn"])
+		if b.d < 2.1 and b.st != "charge" and h().one.is_empty(): click()
+		if Play.S.hp < 40.0: Play.S.hp = 100.0
+		await step()
+		t += F
+	button(MOUSE_BUTTON_RIGHT, false)
+	key(KEY_W, false)
+	want(not b.alive, "the boar is dead after %.0f s (%s at %.1f m, %s)" % [t, b.st, b.d, b.p])
+	await secs(9.0)
+	want(Snd.it.where() == "day", "the fight's music has gone again: " + Snd.it.where())
+	await heard(["tell", "boar", "swish", "hit|big", "thud"], [], [], "fight")
+
+func _bow() -> void:
+	await _hour(12.0)
+	await tp(-30.0, 10.0)
+	await hand("bow")
+	var tree = near(func(g): return g.k == "tree")[0]
+	await tp(tree.x + 9.0, tree.z, tree.x, tree.z)
+	await begin()
+	for i in 4:
+		button(MOUSE_BUTTON_RIGHT)
+		for k in 50:
+			var c: Vector3 = main.cam.global_position
+			var to := Vector3(tree.x, tree.y + (1.2 if i % 2 else 0.05), tree.z + (0.0 if i % 2 else 2.0)) - c
+			main.view.yaw = atan2(to.x, to.z)
+			main.view.pitch = atan2(-to.y, Vector2(to.x, to.z).length())
+			await step()
+		click()
+		await secs(1.0)
+		button(MOUSE_BUTTON_RIGHT, false)
+		await secs(0.5)
+	var d = Beasts.make("deer", h().p.x + 8.0, h().p.z, {"once": true})
+	d.hurt(5.0, h().p, 1.0)
+	await secs(3.0)
+	await heard(["bowdraw", "shoot", "arrow", "deer"], ["creak", "chop"], [], "day")
+
+func _swim() -> void:
+	await _hour(12.0)
+	var w: Vector3 = main.wake
+	var o := Vector2.ZERO
+	for r in 60:      # out from the wake till he swims
+		o = Vector2(Land.coast(w.x + 2.0, w.z) - Land.coast(w.x - 2.0, w.z), Land.coast(w.x, w.z + 2.0) - Land.coast(w.x, w.z - 2.0)).normalized()
+		if Land.height(w.x, w.z) < -1.6: break
+		w -= Vector3(o.x, 0, o.y)
+	await tp(w.x, w.z)
+	await begin()
+	main.view.yaw = atan2(-o.x, -o.y) + PI * 0.5
+	key(KEY_W)
+	await secs(12.0)
+	key(KEY_W, false)
+	await heard(["swim"], ["step_sand"], ["wash"], "day")
+
+## Two walls and a floor, one taken up again, and the floor's fall.
+func _build() -> void:
+	await _hour(12.0)
+	var at := _ground_near(-9.0, 31.0)
+	await tp(at.x, at.y + 3.0, at.x, at.y)
+	await begin()
+	var P := []
+	for k in 3:
+		var p = Build.place("floor", at.x + k * 2.0, Land.height(at.x, at.y) + 0.2, at.y, 0.0)
+		Builder.knock("floor", 1.0)
+		P.append(p)
+		await secs(0.8)
+	Builder.take_away(P[2])
+	await secs(1.0)
+	Builder.fell(P[1], 5.0, true, false)
+	Builder.fell(P[1], 1.0, false, false)
+	await secs(2.0)
+	for p in [P[0], P[1]]: Build.take(p)
+	await heard(["chop", "unlay", "tumble"], [])
+
+func _ground_near(x: float, z: float) -> Vector2:
+	var q = Village.free_spot(x, z, 2.0, 3.0, 30.0)
+	return Vector2(q.x, q.z) if q else Vector2(x, z)
+
+## An evening by the steading's fire, then the night.
+func _fire() -> void:
+	await _hour(22.6)
+	var f: Dictionary = Things.fire
+	await tp(f.x + 1.8, f.z + 0.5, f.x, f.z)
+	await secs(6.0)
+	await begin()
+	await secs(70.0)
+	await heard(["crackle", "pop", "cricket", "owl"], ["tit", "finch", "blackbird", "cuckoo", "gull"], ["fire", "wind"], "night")
+
+## In Arnor's house in the rain, and out of it: the walls shut the weather out.
+func _house() -> void:
+	await _hour(12.0)
+	Sky3.set_kind("rain")
+	await tp(0.0, 33.0)
+	await secs(6.0)
+	await begin()
+	await secs(4.0)
+	want(Snd.it.env.inside == 0.0, "in the open: %.2f" % Snd.it.env.inside)
+	var r: Dictionary = Houses.rooms.filter(func(q): return q.l == 1)[0]
+	await tp((r.x0 + r.x1) / 2.0, (r.z0 + r.z1) / 2.0)
+	await secs(8.0)
+	want(Snd.it.env.inside == 1.0 and Snd.it.within == 1.0, "within walls: %.2f" % Snd.it.env.inside)
+	await heard(["crackle"], ["cuckoo"], ["fire", "wind"])
+
+func _village() -> void:
+	await _hour(10.0)
+	await tp(340.0, 40.0, 378.0, 107.0)
+	await secs(3.0)
+	want(Snd.it.where() == "day", "outside it: " + Snd.it.where())
+	await tp(378.0, 122.0, 378.0, 107.0)
+	await secs(4.0)
+	await begin()
+	await secs(12.0)
+	key(KEY_W)
+	await secs(4.0)
+	key(KEY_W, false)
+	await secs(15.0)
+	want(Snd.it.where() == "village", "in it: " + Snd.it.where())
+	# to and fro over its edge: the song stays
+	var box: Array = Village.places[0].box
+	for i in 6:
+		await tp(box[2] + (8.0 if i % 2 else -4.0), 110.0)
+		await secs(1.0)
+	want(songs.size() + Snd.log.filter(func(e): return e[2] == "music").size() <= 2, "it does not flip at the edge")
+	await heard(["step_grass|step_gravel|step_sand", "tit|warbler|blackbird|finch|sparrow|crow|gull"], ["owl", "cricket"], ["wind"], "village")
+
+func _rowing() -> void:
+	await _hour(11.0)
+	if Boat.at() == null: Boat.ready()
+	var b = Boat.at()
+	if not want(b != null, "there is a boat"): return
+	await tp(b.x + 1.0, b.z + 1.0)
+	await begin()
+	Boat.board()
+	await secs(2.0)
+	key(KEY_W)
+	for i in 40:
+		await secs(1.0)
+		var goal := _open_way(b)
+		var d := wrapf(goal - b.yaw, -PI, PI)
+		key(KEY_A, d > 0.2)
+		key(KEY_D, d < -0.2)
+	key(KEY_W, false)
+	key(KEY_A, false)
+	key(KEY_D, false)
+	await secs(3.0)
+	say("   %.0f m from land" % -Land.coast(b.x, b.z))
+	await heard(["jump", "shove", "oar", "slap", "wave"], ["step_sand"], ["hull", "wind"], "sea")
+
+func _sailing() -> void:
+	await _hour(11.0)
+	Play.S.q = "done"
+	Play.S.held.l_ship = 1
+	Play.S.held.l_sail = 1
+	Ch1.c().ship = {"n": 3, "x": 372.0, "z": -5.0, "yaw": 2.6}
+	Ship.it._afloat()
+	var b := Ship.at()
+	b.x = 420.0
+	b.z = -230.0
+	while Land.coast(b.x, b.z) > -40.0 and b.z > -400.0: b.z -= 10.0
+	b.yaw = _open_way(b)
+	await tp(b.x + 1.0, b.z)
+	Ship.board()
+	await secs(4.0)
+	say("   %.0f m from land" % -Land.coast(b.x, b.z))
+	await begin()
+	tap(KEY_W)
+	await secs(4.0)
+	tap(KEY_W)
+	for i in 40:
+		if Snd.it.where() == "sea": break
+		await secs(1.0)
+	await secs(5.0)
+	Deep.send("whale")
+	await secs(14.0)
+	tap(KEY_S)
+	await secs(6.0)
+	say("   %.0f m from land" % -Land.coast(b.x, b.z))
+	want(songs.size() > 0 and Snd.log.any(func(e): return e[1] == "deep"), "the deep's song came")
+	await heard(["sfill", "sflap", "creak", "slap"], ["oar"], ["hull", "wind"], "sea")
+
+func _cavern() -> void:
+	await begin()
+	await _cave()
+	await heard(["drip", "step_rock", "drop"], ["blackbird", "cuckoo"], [], "cave")
+
+func _storm() -> void:
+	await _hour(13.0)
+	await tp(-30.0, 10.0)
+	Sky3.set_kind("storm")
+	await secs(3.0)
+	await begin()
+	await secs(60.0)
+	await heard(["gust", "thunder"], ["cuckoo", "cricket"], ["rainH", "wind", "leaves"])
+
+func _rite() -> void:
+	await begin()
+	await _blot()
+	await heard(["talk", "gather", "rise", "bolt", "wake", "cut"], [], [], "rite")
+
+func _wolves() -> void:
+	await begin()
+	await _pack()
+	await heard(["howl", "wolf", "tell"], ["blackbird"], [], "fight")
+
+func _start() -> void:
+	await _hour(12.0)
+	await tp(-3.0, 36.0)
+	UI.open("title")
+	await secs(2.0)
+	await begin()
+	await secs(5.0)
+	want(Snd.it.where() == "title", "the start screen has its song: " + Snd.it.where())
+	UI.shut(true)
+	await secs(2.0)
+	want(Snd.it.where() == "day", "and then the day's: " + Snd.it.where())
+	await heard([], [], ["wind"], "title")

@@ -282,6 +282,7 @@ func _fly_geese(dt: float, T: float) -> void:
 		var lag: float = q.k * 4.2 + (q.j - 0.5) * 1.1
 		var out: float = q.s * q.k * 3.2 + sin(T * 0.5 + q.p) * 0.35
 		_put("goose", g.at + d * (15.0 * g.t - lag) + side * out + Vector3.UP * (sin(g.t * 0.25) * 3.0 + sin(T * 0.7 + q.p) * 0.4), d, 0.0, sin(T * 5.2 - q.k * 0.55 + q.j * 0.8) * 0.34)
+	if g.t > 10.0 and g.t < 62.0 and int(g.t / 8.5) != int((g.t - dt) / 8.5) and Sky3.now.rain < 0.6: Snd.at("geese", g.at + d * 15.0 * g.t, 1.0)
 	if g.t > 72.0: geese = {}
 
 func _fly_crows(dt: float, T: float) -> void:
@@ -295,6 +296,7 @@ func _fly_crows(dt: float, T: float) -> void:
 		at.y = maxf(at.y + q.y + sin(T * 0.5 + q.p) * 2.2, Land.height(at.x, at.z) + 17.0)
 		var turn := cos(w) * 0.25
 		_put("crow", at, d + side * turn + Vector3.UP * 0.06 * cos(T * 0.5 + q.p), -turn * 0.7, sin(T * 7.4 * q.w + q.p * 3.0) * 0.42)
+	if randf() < dt * 0.25 and not Ch1.riting(): Snd.at("crow", g.at + d * 8.5 * g.t, 1.4)
 	if g.t > 75.0: crows = {}
 
 func _fly_eagle(dt: float, T: float) -> void:

@@ -206,7 +206,7 @@ static func _rite_tick(dt: float) -> void:
 			if q.u > 0.35 + i * 0.4 and is_instance_valid(e[1]) and e[1].visible:
 				Ch1._lightning(e[2].x, e[2].z)
 				Bits.burst("stone", e[2] + Vector3(0, 0.5, 0), 26, 0.6, 1.2)
-				Snd.say("break", 1.4, 0.8)
+				Snd.at("break", e[2], 1.4, 0.8)
 				e[1].visible = false
 		out = clampf((q.u - 2.4) / 5.0, 0.0, 1.0)
 	Main.it.storm(clampf((q.t - 1.2) / 4.4, 0.0, 1.0) * (1.0 - out))

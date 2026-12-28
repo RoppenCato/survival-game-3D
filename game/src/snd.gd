@@ -20,7 +20,10 @@ const HANDS := 24      ## how many of his own sounds at once
 const VOICES := 24     ## how many from places in the world
 const SAME := 4        ## how many of one name at once
 ## How far off, in metres, a thing is still heard as if beside him; from there it sinks by half for each doubling. All others: 7.
-const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall": 14.0, "crash": 14.0, "creaktree": 10.0, "bear": 13.0, "wolf": 10.0, "boar": 9.0, "splash": 8.0, "wave": 12.0}
+const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall": 14.0, "crash": 14.0, "creaktree": 10.0, "bear": 13.0, "wolf": 12.0, "boar": 10.0, "deer": 14.0, "tell": 14.0, "crow": 45.0,
+	"splash": 8.0, "arrow": 20.0, "hit": 14.0, "tumble": 10.0}
+## Within so many seconds a name is not heard again: a pack that starts up together, a shoal that leaps, an armful of logs. All others: 0.018.
+const GAP := {"wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
 
 static var it: Snd
 static var pick := {"effects": "new", "music": "new", "one": {}}
@@ -189,6 +192,15 @@ static func at(n: String, where: Vector3, v := 1.0, rate := 1.0) -> void:
 	_hear(n)
 	if it: it._at(n, where, v, rate)
 
+## Lets a sound that still goes on die away: the rush of a falling tree, when it has struck the ground.
+static func cut(n: String, secs := 0.2) -> void:
+	if it == null: return
+	for a: Node in it.pool + it.pool3:
+		if a.playing and str(a.get_meta("key", "")).get_slice("/", 1).get_slice("@", 0) == n:
+			var t := it.create_tween()
+			t.tween_property(a, "volume_db", -60.0, secs)
+			t.tween_callback(a.stop)
+
 ## A footfall.
 static func step(ground: String, v := 1.0) -> void: say("step_" + ground, v)
 
@@ -198,7 +210,7 @@ static func _hear(n: String) -> void:
 
 ## Whether it may sound now; two of one name in the same moment are one.
 func _may(n: String, players: Array, key: String) -> bool:
-	if now - float(said.get(n, -1.0)) < 0.018: return false
+	if _just(n): return false
 	var same := 0
 	for a: Node in players:
 		if a.playing and a.get_meta("key", "") == key: same += 1
@@ -206,11 +218,16 @@ func _may(n: String, players: Array, key: String) -> bool:
 	said[n] = now
 	return true
 
+func _just(n: String) -> bool: return now - float(said.get(n, -9.0)) < GAP.get(n, 0.018)
+
 func _note(n: String, how: String, v: float, far := 0.0, rate := 1.0) -> void:
 	if logging: log.append([now, n, how, v, far, rate])
 
 func _say(n: String, v: float, rate: float) -> void:
-	if logging: _note(n, "say", v * float(_entry("sounds", n).get("g", 0.0)), 0.0, rate)
+	if logging:
+		if _just(n): return
+		said[n] = now
+		_note(n, "say", v * float(_entry("sounds", n).get("g", 0.0)), 0.0, rate)
 	if mute or loud <= 0.0 or v <= 0.0: return
 	var e := _entry("sounds", n)
 	if e.is_empty() or not _may(n, pool, e.key): return
@@ -232,7 +249,10 @@ func _at(n: String, where: Vector3, v: float, rate: float) -> void:
 	var d := ear.position.distance_to(where)
 	if d > far * 14.0 or v <= 0.0: return
 	var e := _entry("sounds", n)
-	if logging: _note(n, "at", v * float(e.get("g", 0.0)) * minf(1.0, far / maxf(0.1, d)), d, rate)
+	if logging:
+		if _just(n): return
+		said[n] = now
+		_note(n, "at", v * float(e.get("g", 0.0)) * minf(1.0, far / maxf(0.1, d)), d, rate)
 	if mute or loud <= 0.0 or e.is_empty() or not _may(n, pool3, e.key): return
 	_play_at(e, where, far, v, rate)
 
@@ -385,7 +405,7 @@ func _walls(dt: float) -> void:
 func _ambience(dt: float) -> void:
 	for k: String in next: next[k] -= dt
 	_walls(dt)
-	var calm: float = 1.0 - 0.85 * minf(1.0, env.rain * 1.6)      # birds and crickets hold their peace in the rain
+	var calm: float = 1.0 - minf(1.0, env.rain * 1.2)      # birds and crickets hold their peace in the rain, and are still in a storm
 	var cave: String = env.cave if env.cave else ""
 	var out := 0.0 if cave else 1.0
 	var day: float = 1.0 - env.night
@@ -396,7 +416,7 @@ func _ambience(dt: float) -> void:
 		gust_to = 0.5 + randf() * 0.5 if randf() < 0.6 else randf() * 0.25
 		next.gust = 2.5 + randf() * 6.0
 	gust += (gust_to - gust) * minf(1.0, dt * 0.55)
-	_bed("wind", (0.014 + 0.05 * env.wind) * (1.0 + 1.3 * gust) * (1.0 + 0.45 * env.fells) * (1.35 if aboard else 1.0) * (1.0 - 0.3 * env.trees) * (1.0 - 0.25 * env.night) * out)
+	_bed("wind", (0.014 + 0.05 * env.wind + 0.07 * maxf(0.0, env.wind - 0.6)) * (1.0 + 1.3 * gust) * (1.0 + 0.45 * env.fells) * (1.35 if aboard else 1.0) * (1.0 - 0.3 * env.trees) * (1.0 - 0.25 * env.night) * out)
 	_bed("whistle", (0.006 + 0.014 * gust if env.fells >= 2.0 else 0.0) * out, 12000.0, 0.7)
 	_bed("leaves", 0.03 * env.trees * (0.25 + 0.75 * env.leafy) * (0.2 + gust) * (0.7 + env.wind) * out)      # needles only sough
 	# the sea: a wave, and its wash low between them
