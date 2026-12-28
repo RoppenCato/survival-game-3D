@@ -96,12 +96,16 @@ static func _draw_in(h: Variant) -> void:
 static func _cast(h: Variant) -> void:
 	var yaw: float = Main.it.view.yaw
 	var to = null
-	for r in [9.0, 11.0, 7.5, 13.0, 6.0, 4.5]:
-		var x: float = h.p.x + sin(yaw) * r
-		var z: float = h.p.z + cos(yaw) * r
-		if Land.coast(x, z) < 1.2 and Land.height(x, z) < -0.35:
-			to = Vector2(x, z)
-			break
+	# where he looks, else a little to either side of it; in the sea, a lake or a river
+	for turn in [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]:
+		for r in [9.0, 11.0, 7.5, 13.0, 6.0, 4.5]:
+			var x: float = h.p.x + sin(yaw + turn) * r
+			var z: float = h.p.z + cos(yaw + turn) * r
+			if Sea.level(x, z) - Land.height(x, z) > 0.4:
+				to = Vector2(x, z)
+				yaw += turn
+				break
+		if to != null: break
 	if to == null:
 		UI.note("There is no water there")
 		return
@@ -234,7 +238,7 @@ func _lay_line(from: Vector3, to: Vector3, sag: float) -> void:
 	for i in SEGMENTS:
 		var u := (i + 1.0) / SEGMENTS
 		var at := from.lerp(to, u) - Vector3(0, 4.0 * u * (1.0 - u) * sag, 0)
-		if u < 1.0 and Land.coast(at.x, at.z) < 0.0: at.y = maxf(at.y, (Waves.level(at.x, at.z) as float) + 0.01)
+		if u < 1.0 and Sea.level(at.x, at.z) > Land.height(at.x, at.z): at.y = maxf(at.y, (Waves.level(at.x, at.z) as float) + 0.01)
 		var d := at - was
 		var n := maxf(d.length(), 1e-4)
 		var up := d / n
