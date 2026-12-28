@@ -1,0 +1,125 @@
+# The conditions the quests and the book use
+
+For Angus, GD. `game/text/quests.json` (`opens`, `done`, `past`) and `game/text/book.json` (`opens`) say **when** with short strings:
+`kind`, `kind:value` or `kind:value:more`. This page lists every one in use, what makes it true, and what it is in the browser version's
+code. `node studios/lore/check.js` fails when a condition is used that is not on this page. All of this page is mine (Lorne, LD).
+
+## How they are read
+
+- A condition is a string, or `{"all": [...]}`, or `{"any": [...]}`; lists may hold lists.
+- **What happened stays true** from the start of the game, whether its quest was open or not: keep a set of strings in the save
+  (`S.did`, say) and add the string where it happens: `Play.did("made:bow")`.
+- **What is, is asked now**: `has`, `home`, `claimed`, `stage`.
+- **The quests are looked at each time something is added** (and once a second for what is asked now), until nothing moves: first those
+  open whose `done` holds are ended, then those opened whose `needs` are all done and whose `opens` holds. **A quest whose `done` holds
+  already when it would open goes straight among the done, without a word.** The whole engine is thirty lines in `check.js` (`Engine`).
+- **Hints:** the player asks, one is shown; asks again, the next. `past` (mine, may be left out) runs beside `hints`: a hint whose `past`
+  is true is stepped over, so he is told of the step he is at. When all are past, the last is shown.
+- **The marks** follow from the same strings. `mark` says over whom. A condition done *with somebody* (`talk`, `gave`, `offered`, `rite`,
+  `learnt`, `swapped`) is **ready** when everything before it in its `all` list is true and he has what it takes (the column "Ready when").
+  **`!`** a quest is not open, its `needs` are done, and its `opens` waits on such a one alone. **`?`** a quest is open and its `done` waits
+  on such a one that is ready; but over somebody he has never spoken with it is always `!`. `?` goes before `!`. Two marks of the browser version belong to no quest and stay as they are in `ch1.js`: Arnor come over
+  (`c.arnor === 1`) and Hallveig after the rite (`c.blot === 3`).
+
+## The kinds
+
+| Kind | True when | Ready when |
+| --- | --- | --- |
+| `talk:who:what` | that talk is over, its last line read (where the browser version runs its `then`) | always |
+| `gave:item:who` | it was handed over in a talk | the item is in the bag |
+| `offered:beast` | it was laid on the village's stones | it is on his shoulders |
+| `rite` | the village's rite is over and the rune taken up | the wolf lies on the stones |
+| `learnt:thing` | the lesson is paid, or the dish tasted | he can pay for it and it is not held back |
+| `swapped:item` | he got it in a swap at Saltvik | he can pay for it |
+| `held:item` | it has ever been in his bag (`S.held`) | |
+| `has:item:n` | so many are in the bag now | |
+| `made:item` | he made one himself (`Play.make`); not given or found | |
+| `butchered:beast` | cut up at a table, any table | |
+| `killed:beast` | it died by his hand | |
+| `mended:what` | Arnor's house, or his boat | |
+| `seen:place` | he stood there once (a village: its name shown; the cave: gone in; the Old Man: he turned on him) | |
+| `landed:island` | he stood on that island's ground | |
+| `heard:clue` | a villager told him it, and the map got its `?` | |
+| `claimed` | a stone of his stands raised | |
+| `home` | on that stone's ground a bed under a roof, and a fire | |
+| `stage:karve:n` | so many of the ship's three stages are built | |
+| `sailed` | past the last island with the ship | |
+| `start` | always: a new game | |
+
+Not used, so not needed yet: `slept`, `built`, `season`, `at`.
+
+## Every one in use
+
+| Condition | In the browser version |
+| --- | --- |
+| `start` | `fresh()`, `S.q === 'shore'` |
+| `talk:arnor:meet` | `words()`: `S.q === 'shore'`, then `setQ('house')`. Lines `line.arnor.meet` |
+| `mended:house` | `mendedAll()` first true (`S.seen.whole`) |
+| `talk:arnor:mended` | `words()`: `house` and `mendedAll()`, then `setQ('meat')`. Lines `line.arnor.teach[0]`, `line.arnor.wait.meat[0]` |
+| `talk:arnor:deer` | `words()`: `meat` and `S.seen.boar`, then `setQ('deer')`. Lines `line.arnor.deer` |
+| `gave:roastVenison:arnor` | `words()`: `deer` and a roast in the bag, then `supper()`, `setQ('sleep')`. Lines `line.arnor.supper` |
+| `mended:boat` | `sleep()`: `S.q === 'sleep'`, `setQ('boat')`, `Boat.ready()` |
+| `talk:arnor:boat` | `words()`: `boat`, then `S.seen.mine = 1`, `setQ('east')`. Lines `line.arnor.teach[1..2]` |
+| `talk:arnor:graves` | `S.seen.graves` from 1 to 2. Lines `line.arnor.graves` |
+| `butchered:boar` | `S.seen.boar`, set in `Fight.butcher` |
+| `held:stoneAxe` | `S.held.stoneAxe` |
+| `held:sinew` | `S.held.sinew` |
+| `held:venison` | `S.held.venison` |
+| `made:bow` | `make(r)` with `r.it === 'bow'` |
+| `made:quiver` | the same, `quiver` |
+| `seen:brynjasmark` | `S.c1.v0` (Old Aslak's and Hallveig's village; `S.q` still turns `done` at the landing, for what hangs on it) |
+| `seen:saltvik` | `S.c1.v3` |
+| `seen:ulfarstad` | `S.c1.v4` |
+| `seen:tangholm` | `S.c1.v5` |
+| `seen:cave` | `Cave.enter()` once |
+| `seen:oldman` | `S.c1.omSeen` |
+| `landed:almey` | `S.seen.l4` |
+| `talk:aslak:brother` | `aslak()`: `s === 0`, then `c.aslak = 1` |
+| `held:adze` | `S.held.adze`; `Cave.found()`, `c.aslak = 2` (also when he never spoke with Aslak: then the quest opens by the adze) |
+| `gave:adze:aslak` | `aslak()`: `s === 2`, then `c.aslak = 3`. Lines `line.aslak.found` |
+| `learnt:ship` | `S.held.l_ship`; held back until `c.aslak === 3` |
+| `talk:aslak:sail-land` | `aslak()`: `sailWhy() === 'land'`, `c.sl` |
+| `talk:aslak:sail-open` | `aslak()`: `sailWhy() === null`, `c.so`; it may first be said when `learnt:ship`, `rite` and `home` are true |
+| `learnt:sail` | `S.held.l_sail`; held back by `sailWhy()` |
+| `talk:hallveig:wait` | `hallveig()`: `s === 0`, then `c.blot = 1` |
+| `offered:wolf` | `offer()`, `c.blot = 2` |
+| `rite` | `takeRune()`, `c.blot = 3` |
+| `talk:hallveig:altar` | `hallveig()`: `s === 3`, then `c.blot = 4` |
+| `killed:boar` | `Beasts`, a boar dead by him |
+| `killed:deer` | the same, a deer |
+| `killed:wolf` | the same, a wolf |
+| `held:wolfBlood` | `S.held.wolfBlood` (a wolf cut up at a table) |
+| `claimed` | `Ch1.land()` |
+| `home` | `Ch1.home()` |
+| `heard:elm` | `S.c1.clues.elm` told by a villager (not the 0 that the lookout sets) |
+| `heard:gamli` | `S.c1.clues.gamli` |
+| `heard:salt` | `S.c1.clues.salt` |
+| `heard:oldman` | `S.c1.clues.oldman` |
+| `held:timber` | `S.held.timber` |
+| `held:flax` | `S.held.flax` |
+| `held:elmWood` | `S.held.elmWood` |
+| `made:elmBow` | `make`, `elmBow` |
+| `talk:jorunn:greet` | `jorunn()`: `c.jor = 1` |
+| `swapped:salt` | `swaps()`, a row that gives salt |
+| `swapped:loomParts` | `S.c1.loom` |
+| `has:sailcloth:6` | `count('sailcloth') >= 6`: as many as `KARVE[2].c.sailcloth` asks; if that number changes, change it here too |
+| `stage:karve:3` | `S.c1.ship.n === 3` |
+| `sailed` | `S.c1.sailed` |
+| `talk:gamli:meet` | `gamli()`: `c.gamli = 1` |
+| `made:rod` | `make`, `rod` |
+| `talk:gamli:lesson` | `gamli()`: `s === 1` with a rod, then `c.gamli = 2` |
+| `held:fish` | `S.held.fish` |
+| `killed:oldman` | `S.c1.oldman >= 1` (the browser version sets it when he is skinned) |
+| `learnt:dish` | any `S.held.d_*`: he tasted a village's pot |
+| `made:boarStew` | `make`, `boarStew` |
+| `made:venisonBerries` | `make`, `venisonBerries` |
+| `made:angelicaBroth` | `make`, `angelicaBroth` |
+| `made:fishSoup` | `make`, `fishSoup` |
+| `made:smokedFish` | `make`, `smokedFish` |
+| `talk:eadric:talk` | the first word with Eadric |
+
+## A game begun at chapter 1
+
+`chapterOne()` lays the book open at quest `quest.sail-east`: add `start`, `held:stoneAxe`, `talk:arnor:meet`, `mended:house`, `talk:arnor:mended`, `killed:boar`,
+`butchered:boar`, `held:sinew`, `talk:arnor:deer`, `made:bow`, `made:quiver`, `killed:deer`, `held:venison`, `gave:roastVenison:arnor`,
+`mended:boat`, `talk:arnor:boat`, without the plaques. Then the four quests of chapter 0 are done and "Sail east" is open.

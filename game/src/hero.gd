@@ -16,7 +16,7 @@ const STROKE := {"cut1": [0.42, 0.32], "cut2": [0.42, 0.33], "cut3": [0.56, 0.34
 const ARM := {"sword": {"d": 9.0, "reach": 1.5, "k": 1.0, "cost": 5.0}, "axe": {"d": 7.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "fist": {"d": 3.0, "reach": 1.1, "k": 0.7, "cost": 3.0}}
 const SETS := {"sword": "swsh", "axe": "axe", "fist": "none"}
 
-var fig: Fig
+var fig: FigOld
 var things: Things
 var trees: Trees
 var foes: Array = []
@@ -74,7 +74,7 @@ var said := false
 
 func start(t: Things, at_: Vector3) -> void:
 	things = t
-	fig = Fig.make("hero")
+	fig = FigOld.make("hero")
 	add_child(fig)
 	start_p = at_
 	p = Vector3(at_.x, Land.height(at_.x, at_.z), at_.z)
