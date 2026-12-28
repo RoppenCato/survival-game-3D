@@ -116,6 +116,7 @@ var _hot := false
 var _both := false
 var _under_it := false           ## the shield hangs over his hair and his cloak
 var _loose := {}                 ## how far each of their links may bend when it does not
+var _up := 0.0                   ## how long the shield has been up
 var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the axe
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
@@ -918,6 +919,10 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.reach_r = reach.R if reach.R != null else {}
 	B.reach_l = reach.L if reach.L != null else {}
 	if bears() and not (F or down or swim): B.laden = 0.55 if alert or guarding else 1.15 if fast else 1.0
+	_up = _up + dt if guarding and in_hand.has("arm") else 0.0
+	if _up > 0.0 and is_same(P, Strokes.POSE.wall):
+		B.snap = _up
+		if _up > Body.LOCK and _up < Body.LOCK + Body.RINGS and not F: B.dy -= 0.022 * sin((_up - Body.LOCK) / Body.RINGS * PI)      # his knees feel it
 	if sling.busy() and not guarding and not in_hand.has("L"):      # his hand goes up over the shoulder with it, or up to fetch it
 		B.busy_l = true
 		B.reach_l = Stance.over_shoulder(sling.shield.u, sling.shield.way)

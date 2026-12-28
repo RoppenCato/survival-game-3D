@@ -192,6 +192,7 @@ var one_hand := false            ## no shield: a one-handed stroke leaves the le
 var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap}
 var reach_l := {}
 var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
+var snap := -1.0                 ## seconds since he raised the shield; it snaps into its place (_snap). -1: it has long been there, or is not up
 var busy_l := false              ## his left hand is about something else than the pose says: it goes where reach_l has it
 
 func clear() -> void:
@@ -224,6 +225,7 @@ func clear() -> void:
 	earth = Callable()
 	laden = 0.0
 	busy_l = false
+	snap = -1.0
 
 func take(p: Pose) -> void:
 	pose = p
@@ -254,6 +256,9 @@ class Hand:
 	var known := false           ## where the grip was last, as shown
 	var lp := Vector3.ZERO
 	var lq := Quaternion()
+	var p0 := Vector3.ZERO      ## where it set out from as the shield went up (Body._snap)
+	var q0 := Quaternion()
+	var off := false
 
 ## The shield on his arm: a weight that is carried along by his chest and his arm's swing, comes a little after them and tips as it goes (_weigh).
 class Weight:
@@ -850,6 +855,32 @@ func _weigh(A: Hand, hand: Vector3, much: float, dt: float) -> void:
 	W.rv += ((tip - W.r) * TIP.x - W.rv * TIP.y) * s
 	W.r += W.rv * s
 
+const LOCK := 0.15               ## so long after the button the shield is home, and stops dead
+const RINGS := 0.17              ## and so long it quivers after that
+
+## The shield raised (Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place when pressing mouse2"): it is on its way at once, is flung the last half of it, faster and faster,
+## stops dead, and gives a short jerk on past its place, the way it came, so that it is seen from behind him too. By the rules it has been up since the button.
+func _snap(A: Hand, tp: Vector3, tq: Quaternion) -> void:
+	if not A.off:
+		A.off = true
+		var W := weight
+		var tip := Quaternion(UPY, W.r.y * W.k) * Quaternion(XX, W.r.x * W.k) * Quaternion(ZZ, W.r.z * W.k)
+		A.p0 = (A.lp - W.p * W.k) if A.known else A.p
+		A.q0 = (tip.inverse() * A.lq).normalized() if A.known else A.q
+	A.w = 1.0
+	A.wp = 1.0
+	var u := minf(1.0, snap / LOCK)
+	var e := 0.34 * smoothstep(0.0, 0.6, u) + 0.66 * pow(u, 5.0)
+	var s := maxf(0.0, snap - LOCK)
+	var j := sin(s * TAU * 7.0) * exp(-s * 15.0)
+	A.p = A.p0.lerp(tp, e) + ((tp - A.p0).limit_length(0.5) * 0.16 + Vector3(0, 0.03, 0.04)) * j
+	A.q = (Quaternion(XX, 0.12 * j) * A.q0.slerp(tq, e)).normalized()
+	if s > 0.0:
+		var by := tq * A.q0.inverse()
+		if by.w < 0.0: by = -by
+		var an := minf(by.get_angle(), 1.5)
+		if an > 0.05: A.q = (Quaternion(by.get_axis().normalized(), an * 0.16 * j) * A.q).normalized()
+
 func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float) -> void:
 	var up := A.up
 	var hand := up + 2
@@ -943,6 +974,8 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float) -> void:
 				A.wp = 1.0
 			var d := A.p.distance_to(tp)
 			A.p = A.p.lerp(tp, minf(e, 0.18 * span / d) if slow and d > 0.01 else e)
+		if A.side > 0.0 and heavy and posed and snap >= 0.0 and snap < LOCK + RINGS: _snap(A, tp, tq)
+		elif A.side > 0.0: A.off = false
 		if haft != 0.0 and by_p:   # the left hand lies on the shaft, wherever the right has it
 			A.hs += (1.0 - A.hs) * (1.0 - exp(-22.0 * dt))
 			var rq := G[R_HAND] * right.gq

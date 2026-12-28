@@ -79,6 +79,9 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   adds his chest's way, half of the swing the movement has a free arm do (`SHARE`), and a little lag as he starts, stops, springs and lands, all through a soft spring; it tips and turns after that. `laden` says how
   much: 1 as he goes about, 1.15 in the sprint, 0.55 on guard or with a foe near; 0.7 for the other men before a foe. How far the shield goes forth and back: 0.28 m as he walks, 0.30 as he runs, 0.39 in the
   sprint (the free hand 0.45 to 0.53). The numbers are mine.
+- **The shield snaps into place when the right button is pressed** (Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place when pressing mouse2, like at the last 0.3 sec"). `Body._snap`: it is on its way at
+  once, but two thirds of the way are kept for the last 0.05 s; home after 0.15 s (`LOCK`) it stops dead, goes 5 cm on past its place the way it came and is still after 0.17 more (`RINGS`), and his knees feel it.
+  By the rules it is up from the button on, and a blow that comes meanwhile is met where it is met. Before this it was there in three frames and eased to a stop. No sound of its own yet. The numbers are mine.
 - **At work the shield is on his back** (Robin, 2026-12-28: "The shield looks weird when chopping wood"): the first blow of the axe, the pick or the hammer takes it over his left shoulder in 0.24 s (`Sling`,
   `Hero._stow`), and both hands have the haft. It comes home in 0.13 s when he guards or a foe is near, in 0.30 by itself ten seconds after the last blow, or when he puts the tool away. The quiver goes to his
   hip meanwhile. The rules do not know of it: `in_hand.arm` stays, a blow is caught as ever; `bears()` asks whether it is on his arm to look at. Under it his braids lie still, a cloak only swings below the rim, and
@@ -200,7 +203,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `bot=` | `only=` |
 | --- | --- |
 | `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
-| `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `work` (the pick and the hammer, pictures only): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
+| `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |

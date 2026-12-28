@@ -1,6 +1,6 @@
 extends Sheet
 ## The shield on his arm as he goes, and on its way to his back when he works: how far it swings beside the free hand, whether anything of him goes through it, and whether it ever jumps.
-##   GODOT="--fixed-fps 60" sh tools/run.sh bot=shield_moves out=C:/folder [only=gaits,ways,work] [pic=1]
+##   GODOT="--fixed-fps 60" sh tools/run.sh bot=shield_moves out=C:/folder [only=gaits,ways,work,snap] [pic=1]
 
 const GOES := [["stands", "", 0.0], ["sneaks", "w", 0.0], ["walks", "w", 0.0], ["runs", "w", 0.0], ["sprints", "w", 1.0], ["on guard", "w", 0.0], ["on guard aside", "a", 0.0], ["backs", "s", 0.0]]
 const YARD := Vector3(60.0, 4.0, -1.4)
@@ -127,7 +127,7 @@ func play() -> void:
 			arm(it)
 			_known = false
 			ticks(40)
-			h.act("chop" if it == "stoneAxe" else "mine", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE["chop" if it == "stoneAxe" else "mine"]))
+			h.act("chop" if it == "stoneAxe" else "mine", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE["chop" if it == "stoneAxe" else "mine"]))
 			watch(1)
 			watch(16)
 			want(h.sling.shield.u >= 1.0, "%s: the shield is on his back 17 sixtieths into the first blow (%.2f)" % [it, h.sling.shield.u])
@@ -136,11 +136,11 @@ func play() -> void:
 			said("%s, to his back" % it)
 			for i in 3:      # a foe about while he fells on: it stays there between the blows
 				Fight.aware = 2.0
-				h.act("chop", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE.chop))
+				h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
 				watch(44)
 				want(h.sling.shield.u >= 1.0, "with a foe about it does not go to and fro between two blows (%.2f)" % h.sling.shield.u)
 			Fight.aware = 0.0
-			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE.chop))
+			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
 			said("three more")
 			watch(120)
 			want(h.slung, "two seconds later it hangs there still")
@@ -151,7 +151,7 @@ func play() -> void:
 			said("home to his arm for the guard")
 			Fight.guard(false)
 			watch(20)
-			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE.chop))
+			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
 			watch(int(Hero.WORK * 60.0) + 70)
 			want(not h.slung and h.sling.shield.u <= 0.0, "%.0f seconds after the last blow it is on his arm again" % Hero.WORK)
 			said("and home by itself")
@@ -179,7 +179,7 @@ func play() -> void:
 				Fight.guard(false)
 				ticks(30)
 				eye = e.slice(1)
-				h.act("overhead" if g[2] == "knock" else g[2], {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE[g[2]]))
+				h.act("overhead" if g[2] == "knock" else g[2], {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE[g[2]]))
 				await strip("%s_%s" % [g[0], e[0]], 10, 4)
 				ticks(60)
 		arm("woodSword")
@@ -189,3 +189,35 @@ func play() -> void:
 				eye = e.slice(1)
 				h.act(n, {})
 				await strip("%s_%s" % [n, e[0]], 10, 5)
+	if on("snap"):      # right mouse pressed: how far the shield is from its place, each sixtieth; as he stands, before a foe, as he runs, off his back
+		for g: String in ["stands", "foe", "runs", "back"]:
+			set_at(YARD.x, YARD.y, YARD.z)
+			arm("woodSword" if g != "back" else "stoneAxe")
+			if g == "runs": hold("w")
+			ticks(60)
+			for e: Array in [[], ["behind", PI - 0.45, 3.0, 1.5], ["left", 1.57, 3.0, 1.2]] if main.args.has("pic") else [[]]:
+				if g == "foe": Fight.aware = 2.0
+				if g == "back":
+					h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
+					ticks(60)
+				ticks(20)
+				if e:
+					eye = e.slice(1)
+					Fight.guard(true)
+					await strip("snap_%s_%s" % [g, e[0]], 20, 1)
+				else:
+					var way: Array[Transform3D] = []
+					var y: Array[float] = []
+					Fight.guard(true)
+					for i in 40:
+						ticks(1)
+						way.append(shield())
+						y.append(rad_to_deg(asin(clampf(way[i].basis.y.y, -1, 1))))
+					var home := way[39]
+					say("%-7s cm from its place: %s" % [g, " ".join(way.slice(0, 24).map(func(t: Transform3D) -> String: return "%.0f" % (100.0 * t.origin.distance_to(home.origin))))])
+					say("        its face up or down: %s" % " ".join(y.slice(0, 24).map(func(a: float) -> String: return "%.0f" % a)))
+					want(way[9].origin.distance_to(home.origin) < 0.09, "%s: ten sixtieths after the button it is there" % g)
+					want(way[22].origin.distance_to(home.origin) < 0.025 or g == "runs", "%s: and after twenty-three it is still" % g)
+				Fight.guard(false)
+				ticks(40)
+			if g == "runs": hold("w", 0.0)
