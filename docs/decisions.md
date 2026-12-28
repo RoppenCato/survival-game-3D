@@ -7,7 +7,6 @@ Every open choice in one numbered list, with my recommendation (marked "mine"). 
 
 | # | The choice | Mine |
 | --- | --- | --- |
-| T1 | **Godot or the browser**, once both have been played: the wreck's shore and the wood, moving, jumping, felling, one fight. | Godot, if the look and the feel come close enough; the browser version if not. |
 | T2 | **How the fights feel in the hand** in the browser 3D version, and whether a light blow shows enough. Only scripts have played them. | Your answer sets the measure for Godot. |
 | T3 | **The camera stepping further aside in a fight**: a switch in the browser version's menu, off. | Try it once in each. |
 | T4 | **Northern lights**, yes or no. | Skuggaby only, faint. |
@@ -17,7 +16,6 @@ Every open choice in one numbered list, with my recommendation (marked "mine"). 
 | T8 | **The arena's men one at a time**: too easy? **The Old Man at 400 health**: hard enough? **The karve**: does she sail well? | Decide after playing. |
 | T9 | **Rain's thickness and the weather's sounds**, by ear. | Decide after hearing them. |
 | T10 | **The houses inside**: lived in, or now crowded? | Decide after walking in. |
-| T11 | **A GitHub repository** for this project (private). | Yes, once T1 is answered. |
 
 ## From the 2D game: chapter 0
 

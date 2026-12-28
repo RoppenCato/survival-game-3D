@@ -11,11 +11,11 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 
 ## The project now
 
-- **The plan (Robin, 2026-12-27: "Yeah go ahead, set it up and build the Godot piece"):** a trial in **Godot 4.8**. One small piece is
-  built: the wreck's shore and the wood behind it, with the hero running, jumping, chopping a tree and fighting one man. **Then Robin
-  plays both versions**, this piece and the browser 3D game, **and chooses.** If Godot cannot match the look and the feel, the browser
-  version goes on.
-- **Until Robin has chosen:** nothing is fixed in the browser version (it could be thrown away), and there is no GitHub repository.
+- **The game is made in Godot 4.8** (Robin, 2026-12-28, after the small piece: "Lets continue with Godot"). The piece is built: the
+  wreck's shore and the wood behind it, the hero running, jumping, felling trees and fighting one man. Next is chapter 0 from its
+  start, in the order of `docs/chapters.md`, "Where each item stands in 3D".
+- **The browser 3D version gets no more work.** It stays as the measure for the look, the feel and the numbers until Godot has passed it.
+- **The repository:** https://github.com/RoppenCato/survival-game-3D (Robin, 2026-12-27), public.
 - **Everything planned for the 2D game is planned for this one** (Robin, 2026-12-27: "i still want everything i had plans for there,
   like the chapters, systems etc"). **This project is the design's main home from now on**; new decisions are written here.
 - **The 2D game is kept as it is** (Robin, 2026-12-27: "For now we keep both 2D and 3D, but leave the 2D where it was"), for if Robin

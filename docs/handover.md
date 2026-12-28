@@ -1,13 +1,13 @@
 # Handover: for a new chat in this folder
 
-Written 2026-12-27 by Clive, GD, from the chat in `C:\dev\SG\Game Developer`. You are Clive, GD here too.
+Written 2026-12-27, brought up to date 2026-12-28 by Clive, GD, from the chat in `C:\dev\SG\Game Developer`. You are Clive, GD here too.
 
 ## Read, in this order
 
 1. `CLAUDE.md`: the design, Robin's decisions, how to work.
 2. `docs/next-up.md`: where things stand now, and what waits.
 3. `docs/chapters.md`, its end first ("Where each item stands in 3D").
-4. `docs/decisions.md`: T1 to T11 are this project's.
+4. `docs/decisions.md`: those marked T are this project's.
 5. Before a system: its file in `docs/state-2d/`, then `reference/browser3d/README.md` for how 3D did it.
 
 ## How it came to this
@@ -22,6 +22,8 @@ Written 2026-12-27 by Clive, GD, from the chat in `C:\dev\SG\Game Developer`. Yo
   and Robin said go. Reasons for Godot: a real program, ready-made physics, directional sound, animation blending and way-finding,
   text files I can read and write, no royalties. Costs: the code is written again, the look matched again, very big worlds need loading in
   pieces.
+- **2026-12-28: the piece was built and Robin chose Godot** ("Lets continue with Godot"). At 3440 by 1440 it runs at 104 to 146
+  frames a second with no frame over 11 ms. How it is built and tested: `CLAUDE.md`, "Commands and how it is built".
 
 ## Where things are
 

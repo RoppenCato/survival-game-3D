@@ -216,7 +216,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 
 - **Browser** is the browser 3D version (`dist/island3d.html` in the 2D project). **Yes**: there, played through by scripts, not yet judged
   by Robin unless said. **Partly**: what is missing is named. **No**: only in 2D, or nowhere.
-- **Godot: nothing yet**, for every line. The trial piece covers four of them (marked **trial**): the wreck's shore with its wood, the
+- **Godot (Robin's choice, 2026-12-28): nothing yet**, for every line but the four the first piece covers (marked **trial**, built 2026-12-28, not judged by Robin): the wreck's shore with its wood, the
   hero's movement, felling a tree, and a fight with one man.
 
 ## Chapter 0
