@@ -1,6 +1,7 @@
 extends Bot
 ## Pictures of a place at an hour, with its people about:   sh tools/run.sh bot=eyes out=C:/folder at="name:hour:x,z:look x,look z[:wait]; ..."
 ## or at="name:hour:@Dagny[/weave][:turn[:wait]]": before that person, whatever he is at (or at that work), the eye that far round him.
+## or at="name:hour:beside,cliff_1,19[,4]": one thing seen from below it, that many metres off; it says the "air,x,y,z:x,y,z" the same picture is had by after a change.
 
 func play() -> void:
 	main.hud.visible = false
@@ -12,9 +13,19 @@ func play() -> void:
 		Play.S.day.t = float(q[1])
 		var wait := float(q[4]) if q.size() > 4 else 1.0
 		var cam: Camera3D = main.cam
-		if q[2].begins_with("isle"):   # "name:hour:isle,3,90": on the beach of island 3 where one comes out walking that way from its middle, looking along it
+		if q[2].begins_with("beside,"): q = _beside(q)
+		if q[2].begins_with("air,"):
+			var from := q[2].substr(4).split_floats(",")
+			var to := q[3].split_floats(",")
+			await tp(from[0], from[2])
+			h().visible = false
+			await _wait(0.5)
+			cam.global_position = Vector3(from[0], from[1], from[2])
+			cam.look_at(Vector3(to[0], to[1], to[2]))
+		elif q[2].begins_with("isle"):   # "name:hour:isle,3,90": on the beach of island 3 where one comes out walking that way from its middle, looking along it
 			q = _beach(q)
-		if q[2].begins_with("@"):
+		if q[2].begins_with("air,"): pass
+		elif q[2].begins_with("@"):
 			var who: Folk.Soul = Folk.by_name(q[2].substr(1).get_slice("/", 0))
 			h().visible = false
 			await tp(who.v.p.focus[0], who.v.p.focus[1])
@@ -59,6 +70,18 @@ func play() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out + "/" + q[0] + "_godot.png")
 		if main.args.has("pace"): await _cost(q[0])
+
+func _beside(q: PackedStringArray) -> PackedStringArray:
+	var v := q[2].split(",")
+	var at := Things.thing(v[1], int(v[2])).at.origin
+	var far := float(v[3]) if v.size() > 3 else 5.0
+	var up := Land.normal(at.x, at.z)
+	var away := Vector3(up.x, 0, up.z).normalized() if up.y < 0.995 else Vector3(0, 0, 1)
+	var from := at + away.rotated(Vector3.UP, 0.5) * far + Vector3(0, far * 0.12, 0)
+	from.y = maxf(from.y, maxf(Land.height(from.x, from.z), 0.0) + 1.0)
+	var spec := "air,%.2f,%.2f,%.2f:%.2f,%.2f,%.2f" % [from.x, from.y, from.z, at.x, at.y, at.z]
+	say("%s:%s:%s" % [q[0], q[1], spec])
+	return PackedStringArray([q[0], q[1], spec.get_slice(":", 0), spec.get_slice(":", 1)])
 
 func _pause() -> void:
 	await step(1)

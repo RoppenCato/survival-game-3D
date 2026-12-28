@@ -262,7 +262,7 @@ def slab(P, th, col, mask=None, flip=False, N=None, wrap=False):
     s = Skin(np.concatenate([p0, p0 - n0 * th]), np.concatenate(F2)); s.n = np.concatenate([n0, -n0]); s.c = np.concatenate([np.broadcast_to(col, p0.shape), np.broadcast_to(col, p0.shape) * .55]); u_, i_ = np.unique(s.f, return_inverse=True); q = Skin(s.p[u_], i_.reshape(-1, 3)); q.c, q.n = np.clip(s.c[u_], 0, 1), s.n[u_]; q.outer = u_ < k; q.at = u_ % k; return q
 def rays(f, O, D, off=0.0, lo=.02, hi=.45, miss=None):
     T = np.arange(lo, hi, .0025); O, D = np.broadcast_arrays(O, D); P = O[:, None] + D[:, None] * T[None, :, None]; v = f.at(P.reshape(-1, 3)).reshape(len(O), -1); inside = v < 0; last = np.where(inside.any(1), len(T) - 1 - np.argmax(inside[:, ::-1], 1), 0); return O + D * (T[last] + off)[:, None]
-def cape(U, off, hem, cols=60, side=1.22, front=2.62, reach=.275, neckr=.088, neckz=1.505, wide=1.12, flare=.10, folds_=(9, .016), r1=10, r2=22, drop=1.335, dip=0.0, back=None, corner=0.0, clean=False):
+def cape(U, off, hem, cols=60, side=1.22, front=2.62, reach=.275, neckr=.088, neckz=1.505, wide=1.12, flare=.10, folds_=(9, .016), r1=10, r2=22, drop=1.335, dip=0.0, back=None, corner=0.0, clean=False, bib=None):
     """a cloak that lies over the shoulders and hangs down the back, laid over the body U: the net, and where it is cloth.
     Columns go round from the throat over one shoulder, the back and the other; the rows down"""
     A = np.linspace(-front, front, cols); R_ = []; C = V(0, .014, 1.33); rows = r1 + r2; P = np.zeros((rows, cols, 3)); mask = np.ones((rows, cols), bool); ysurf = []
@@ -274,17 +274,18 @@ def cape(U, off, hem, cols=60, side=1.22, front=2.62, reach=.275, neckr=.088, ne
             L.append(q)
         L = np.array(L); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]); rh = np.maximum.accumulate(np.hypot(L[:, 0], L[:, 1] - .014)); R_.append([L, s, float(np.interp(lim, rh + np.arange(len(rh)) * 1e-6, s))])
     e_ = np.array([q[2] for q in R_])
+    if bib: e_ = np.array([lerp(v, min(bib, q[1][-1]), ss(1.45, 2.45, abs(a))) for v, q, a in zip(e_, R_, A)])      # how long it hangs over the breast
     for _ in range(6): e_ = np.convolve(np.pad(e_, 2, 'edge'), [.12, .22, .32, .22, .12], 'valid')
     for j, (L, s, _) in enumerate(R_): t = np.linspace(0, min(e_[j], s[-1]), r1); P[:r1, j] = np.stack([np.interp(t, s, L[:, i]) for i in range(3)], 1)
     for j, a in enumerate(A):
         if abs(a) >= side + (.02 if clean else .42): mask[r1:, j] = False; P[r1:, j] = P[r1 - 1, j]; continue
-        e = P[r1 - 1, j]; g_ = 1.0 if clean else ss(side + .46, side - .10, abs(a)); z = np.linspace(e[2], lerp(e[2] - .02, hem + corner * ss(.50, 1.04, abs(a) / side) ** 1.6, g_), r2 + 1)[1:]; v = np.linspace(0, g_, r2 + 1)[1:]; yb = rays(U, np.stack([np.full(r2, np.clip(e[0], -.12, .12)), np.full(r2, .014), np.maximum(z, .60)], 1), V(0, 1, 0)[None], off + .012); y = np.maximum.accumulate(np.maximum(yb[:, 1] - .30 * max(0, abs(e[0]) - .10), e[1])); y = np.maximum(y, lerp(e[1], .115, ss(0, .12, v))) + flare * ss(.25, 1, v); x = e[0] * lerp(1, wide, v) + .022 * math.copysign(1, e[0]) * abs(e[0]) / .25 * np.sin(v * 7 + e[0] * 4) * v; n_, am = folds_; w = np.sin(a * n_ + 2.2 * noise(a * 1.3 + 7, v * 1.2)) * am * ss(.05, .7, v); P[r1:, j] = np.stack([x + w * .35 * np.sin(a), y + w, z + .012 * np.sin(a * 4 + 1) * ss(.8, 1, v)], 1)
+        e = P[r1 - 1, j]; g_ = 1.0 if clean else ss(side + .46, side - .10, abs(a)); z = np.linspace(e[2], lerp(e[2] - .02, hem + corner * ss(.50, 1.04, abs(a) / side) ** 1.6, g_), r2 + 1)[1:]; v = np.linspace(0, g_, r2 + 1)[1:]; yb = rays(U, np.stack([np.full(r2, np.clip(e[0], -.12, .12)), np.full(r2, .014), np.maximum(z, .60)], 1), V(0, 1, 0)[None], off + .012); y = np.maximum.accumulate(np.maximum(yb[:, 1] - .30 * max(0, abs(e[0]) - .10), e[1])); y = np.maximum(y, lerp(e[1], .115, ss(0, .12, v))) + flare * ss(.25, 1, v); x = e[0] * lerp(1, wide, v ** .6 if bib else v) + .022 * math.copysign(1, e[0]) * abs(e[0]) / .25 * np.sin(v * 7 + e[0] * 4) * v; n_, am = folds_; w = np.sin(a * n_ + 2.2 * noise(a * 1.3 + 7, v * 1.2)) * am * ss(.05, .7, v); P[r1:, j] = np.stack([x + w * .35 * np.sin(a), y + w, z + .012 * np.sin(a * 4 + 1) * ss(.8, 1, v)], 1)
     for _ in range(2):      # let it settle
         Q = P.copy(); m = mask[:, :]; Q[1:-1, 1:-1] = (P[1:-1, 1:-1] * 2 + P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 6; ok = mask.copy(); ok[1:-1, 1:-1] &= m[2:, 1:-1] & m[1:-1, 2:] & m[1:-1, :-2]; P = np.where(ok[..., None], Q, P)
     return P, mask, A
-def caped(p, legs=.45):
+def caped(p, legs=.45, top=(1.40, 1.27)):
     """how a cloak goes: its shoulders with the shoulders, its back with the back, its length half after the legs"""
-    q = p.copy(); n, W = weights(q); u = ss(1.40, 1.27, p[:, 2]) * ss(.0, .06, p[:, 1]); z = p[:, 2]; b = [(1.32, 'Spine2'), (1.18, 'Spine1'), (1.06, 'Spine'), (.95, 'Hips')]; o = {a: W[i] * (1 - u) for i, a in enumerate(n)}
+    q = p.copy(); n, W = weights(q); u = ss(*top, p[:, 2]) * ss(.0, .06, p[:, 1]); z = p[:, 2]; b = [(1.32, 'Spine2'), (1.18, 'Spine1'), (1.06, 'Spine'), (.95, 'Hips')]; o = {a: W[i] * (1 - u) for i, a in enumerate(n)}
     for i, (h, k) in enumerate(b): w = (1 - ss(h, b[i + 1][0], z) if i + 1 < 4 else 1) * (ss(b[i - 1][0], h, z) if i else 1); lg = legs * ss(.95, .55, z) if k == 'Hips' else 0; o['mixamorig:' + k] = o.get('mixamorig:' + k, 0) + w * u * (1 - lg)
     lg = legs * ss(.95, .55, z) * u; sd = ss(-.12, .12, p[:, 0])
     for t, m in (('Left', sd), ('Right', 1 - sd)): o['mixamorig:' + t + 'UpLeg'] = o.get('mixamorig:' + t + 'UpLeg', 0) + lg * m * .72; o['mixamorig:' + t + 'Leg'] = o.get('mixamorig:' + t + 'Leg', 0) + lg * m * .28

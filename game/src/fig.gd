@@ -99,6 +99,13 @@ static func _hands(s: Src) -> void:
 		var b: int = s.at[g[0]]
 		s.grips[k] = [b, s.whole[b].affine_inverse() * Transform3D(Basis(x, y, x.cross(y)), g[1])]
 
+## What one has been taught another can do, if they are made of the same bones.
+static func lend(to: String, from: String, n: String) -> void:
+	var a := src(to)
+	var b := src(from)
+	if a.clips.has(n) or not b.clips.has(n) or a.own != b.own or a.bones.slice(0, a.own) != b.bones.slice(0, b.own): return
+	a.clips[n] = b.clips[n]
+
 static func has(file: String) -> bool:
 	return ResourceLoader.exists("res://models/%s.glb" % file)
 
@@ -188,6 +195,15 @@ func flash(much: float) -> void:
 	if much == _flash: return
 	_flash = much
 	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("flash", much)
+
+var _melt := 0.0
+## Gone from the picture so far, 0 to 1, for the eye is in him. What he holds goes at once, half way.
+func melt(much: float) -> void:
+	if much == _melt: return
+	_melt = much
+	visible = much < 1.0
+	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("melt", much)
+	for w in held: (held[w] as Node3D).visible = much < 0.5
 
 func pale(dt: float) -> void:
 	if _flash > 0.0: flash(maxf(0.0, _flash - dt * 1.5))

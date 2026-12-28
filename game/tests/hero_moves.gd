@@ -103,7 +103,7 @@ func play() -> void:
 			await strip("fixed_" + c, 2, 40, 2)
 			h.fixed = null
 			ticks(20)
-	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch") or on("acts") or on("slope") or on("cost"): await ring()
+	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch") or on("acts") or on("light") or on("slope") or on("cost"): await ring()
 
 ## In the ring, armed as in the game.
 func ring() -> void:
@@ -318,6 +318,32 @@ func ring() -> void:
 				ticks(60)
 			Play.S.torch_on = false
 			Play.wear()
+			Arena.clear()
+	if on("light"):   # the three light blows as the player sees them: W=3440 H=1440
+		cell = 1000
+		for set_: Array in [["woodSword", true, "sword"], ["ironSword", false, "wolf"]]:
+			_armed([set_[0]], set_[1])
+			var b := _post(set_[2], 1.7)
+			eye = null
+			main.free_eye = false
+			main.view.want = 5.6
+			main.view.pitch = 0.16
+			ticks(90)
+			for i in 3:
+				Fight.press(true)
+				ticks(1)
+				Fight.press(false)
+				await strip("light_%s_%d" % [set_[2], i + 1], 12, 2, 6)
+				b.hp = 1000.0
+			ticks(80)
+			eye = [-1.5, 3.4, 1.3]
+			for i in 3:
+				Fight.press(true)
+				ticks(1)
+				Fight.press(false)
+				await strip("lside_%s_%d" % [set_[2], i + 1], 12, 2, 6)
+				b.hp = 1000.0
+			ticks(30)
 			Arena.clear()
 	if on("fight"):
 		eye = [1.2, 3.4, 1.4]

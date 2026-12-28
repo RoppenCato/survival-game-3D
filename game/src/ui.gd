@@ -12,7 +12,8 @@ const CFG := "user://settings.cfg"
 static var it: UI
 static var fading: Variant = null       ## the fade while it closes and is held dark: {f, s, word, t}
 static var clock := 0.0
-static var toasts: Array = []           ## {it, n, label, t: since it last grew, age}
+static var toasts: Array = []           ## {it, n, label, row: what came at one go has the same, t: since it last grew, age}
+const AT_ONCE := 0.45                   ## so long after the last one a thing still belongs to the same go
 static var noted := {}                  ## {x or c, age, long}
 static var said := {}                   ## {who, x, more, age}
 static var told_keys := {}              ## {l: [[key, what it does]], t: seconds left, age}
@@ -156,8 +157,10 @@ static func toast(k: Variant, n: Variant = 1, label: Variant = null) -> void:
 			t.label = "+%d  %s" % [t.n, name]
 			moving = true
 			return
-	toasts.append({"it": k, "n": 0 if label else int(n), "t": 0.0, "age": 0.0, "label": "%s  %s" % [name, str(label).to_lower()] if label else "+%d  %s" % [int(n), name]})
-	if toasts.size() > 6: toasts.pop_front()
+	var last: Dictionary = toasts[-1] if toasts else {}
+	var row: int = last.row + (0 if last.age < AT_ONCE and last.n > 0 and label == null else 1) if last else 0
+	toasts.append({"it": k, "n": 0 if label else int(n), "row": row, "t": 0.0, "age": 0.0, "label": "%s  %s" % [name, str(label).to_lower()] if label else "+%d  %s" % [int(n), name]})
+	while toasts[-1].row - toasts[0].row > 4 or toasts.size() > 24: toasts.pop_front()
 	moving = true
 
 static func note(x: Variant = null) -> void:
@@ -182,8 +185,14 @@ static func fresh() -> void:
 		Play.S.seen["r_" + r.it] = 1
 		l.append(r.it)
 	if l.is_empty(): return
-	var title: String = Play.ITEM[l[0]].n + ("  and %d more" % (l.size() - 1) if l.size() > 1 else "")
-	made_news.append({"title": title, "it": l[0], "done": false, "age": 0.0, "long": 4.6})
+	if made_news and made_news[-1].age == 0.0: l = made_news.pop_back().of + l       # not told yet: told together
+	# three at most, first what a quest waits for; the rest are marked in the bag
+	var open_ := Quests.open_list().map(func(q): return q.id)
+	var waits := JSON.stringify(Quests.all().filter(func(q): return q.id in open_).map(func(q): return q.get("done")))
+	var first := l.filter(func(k): return waits.contains("made:%s\"" % k))
+	first.append_array(l.filter(func(k): return not k in first))
+	var told := first.slice(0, 3)
+	made_news.append({"title": ", ".join(told.map(func(k): return Play.ITEM[k].n)), "its": told, "of": l, "done": false, "age": 0.0, "long": 4.6 + 0.5 * (told.size() - 1)})
 	moving = true
 	if not Play.S.seen.has("keyTab"):
 		Play.S.seen.keyTab = 1
@@ -197,12 +206,12 @@ static func keys(l: Variant, s: float = 9.0) -> void:
 ## Somebody says something (null: he is done). With no name it is told, not said.
 static func speech(who: Variant = null, x: Variant = null, more: Variant = false) -> void:
 	if x == null: said = {}
-	else: said = {"who": str(who) if who else "", "x": str(x), "more": more == true, "age": 0.0}
+	else: said = {"who": str(who) if who else "", "x": str(x), "more": more == true, "age": 0.0, "out": 0.0, "at": Main.it.hero.p if Main.it and Main.it.hero else Vector3.ZERO}
 	if it: it.hud.words.queue_redraw()
 
-## A painted face for the talk board, where there is one.
+## A painted face for the talk board and the book, where there is one: game/ui/portrait/<name>.png, small letters, the last word of the name (aslak.png for Old Aslak).
 static func face(who: String) -> Texture2D:
-	var k := who.to_lower().replace(" ", "_")
+	var k := who.to_lower().get_slice(" ", who.get_slice_count(" ") - 1)
 	if not _faces.has(k):
 		var path := "res://ui/portrait/%s.png" % k
 		_faces[k] = load(path) if k and ResourceLoader.exists(path) else null
@@ -332,21 +341,25 @@ func _step(dt: float) -> void:
 
 func _news(dt: float) -> void:
 	if not _open in ["", "bag", "shop"]: return          # told when he is back
-	var held: bool = Fight.hunted(15.0)      # the news waits until the fight is over; what has begun to show goes on
+	var held: bool = Fight.hunted(15.0) or Main.it.view.shows != null      # the news waits until the fight is over; what has begun to show goes on
 	var shown: Array = [] if _open else [cards.slice(0, 1), quest_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held), made_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held)]      # behind an open board they wait, or nobody would see them
 	for l in [toasts] + shown:
 		for q in l:
 			q.age += dt
 			if q.has("t") and q.t is float: q.t += dt
 	if shown and quest_news and quest_news[0].age > 0.0 and quest_news[0].age - dt <= 0.0: Snd.say("questdone" if quest_news[0].done else "questnew", 0.8)
-	toasts = toasts.filter(func(t): return t.t < 3.2)
+	toasts = toasts.filter(func(t): return toasts.any(func(q): return q.row == t.row and q.t < 3.2))
 	for l in [cards, quest_news, made_news]:
 		if l and l[0].age > l[0].long: l.pop_front()
 	if noted:
 		noted.age += dt
 		if noted.age > noted.long: noted = {}
 	_pieces()
-	if said: said.age += dt
+	if said:
+		said.age += dt
+		# what somebody calls after him is over when he has gone his way
+		if said.out > 0.0 or Play.talk == null and said.who and said.age > 2.4 and said.at.distance_to(Main.it.hero.p) > 5.0: said.out += dt
+		if said.out > 0.3: speech(null)
 	if told_keys:
 		told_keys.age += dt
 		if _open == "": told_keys.t -= dt

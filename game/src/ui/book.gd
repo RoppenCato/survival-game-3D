@@ -24,7 +24,6 @@ var _show: UiSlate
 var _above: UiSlate
 var _turning := 0.0
 var _ahead := true
-var _faces := {}
 
 func build() -> void:
 	dim = 0.36
@@ -59,7 +58,31 @@ func enter(_id: Variant) -> void:
 	if _tab == "runes" and not _thumbs[4].visible: _tab = "quests"
 	var follows := Quests.followed()
 	if follows and not Quests.open_list().any(func(q): return q.id == _on.quests): _on.quests = follows     # not left lying at one that is done
+	_number()
+	if follows == "":
+		_on.quests = ""      # the last one done, see refresh
+		if not _id is String and _tab == "quests": _newest()
 	refresh()
+
+## The pages in the order he came upon them: what is new since the book was last opened has the next number.
+func _number() -> void:
+	var of: Dictionary = Play.S.seen
+	var last := 0
+	for p in Quests.pages(): last = maxi(last, int(of.get("n_" + p.id, 0)))
+	for p in Quests.pages(): if not of.has("n_" + p.id): of["n_" + p.id] = last + 1
+
+## With nothing left to do it opens at the page he came upon last, one he has not read before any other.
+func _newest() -> void:
+	var best = null
+	var most := 0
+	for p in Quests.pages():
+		var n := int(Play.S.seen["n_" + p.id]) + (0 if Play.S.seen.has("b_" + p.id) else 1000)
+		if n >= most:
+			most = n
+			best = p
+	if best == null: return
+	_tab = best.tab
+	_on[_tab] = best.id
 
 func step(dt: float) -> void:
 	if _turning > 0.0:
@@ -121,7 +144,7 @@ func refresh() -> void:
 	var L := [] if _tab == "runes" else _entries(_tab)
 	if _tab == "runes":
 		for r in Runes.list(): Play.S.seen["b_rune." + r.n] = 1
-	if not _entry(_tab): _on[_tab] = L[0].id if L else ""
+	if not _entry(_tab): _on[_tab] = "" if L.is_empty() else L[-1].id if _tab == "quests" and Quests.open_list().is_empty() else L[0].id
 	if _on[_tab]: Play.S.seen["b_" + _on[_tab]] = 1
 	var done := Quests.done_list().map(func(q): return q.id) if _tab == "quests" else []
 	for q in L:
@@ -209,10 +232,7 @@ func _place_buttons() -> void:
 
 func _face(id: String) -> Texture2D:
 	if not id.begins_with("person."): return null
-	if not _faces.has(id):
-		var path := "res://ui/portrait/%s.png" % id.substr(7)
-		_faces[id] = load(path) if ResourceLoader.exists(path) else null
-	return _faces[id]
+	return UI.face(id.substr(7))
 
 # ---- drawn ----
 
