@@ -1,8 +1,19 @@
-# Does the world feel too small in 3D? (proposal, waiting for Robin)
+# Does the world feel too small in 3D?
 
 Robin, 2026-12-28, after playing: the starter island felt small ("You run from one end to the other in less than a min"), the cave "didnt feel big and scary",
-the mountain "didnt feel big"; and: is there some truth to that when moving from 2.5D to 3D? Measured and written by Angus, GD the same day. Nothing of it is
-built: every solution below is **mine** and waits for Robin.
+the mountain "didnt feel big"; and: is there some truth to that when moving from 2.5D to 3D? Measured and written by Angus, GD the same day; **Robin, the same day: "yes, build all four, starting with the
+camera and speed. It felt like i was running way too fast overall."** What was built is in the table; below it the analysis as it was written before.
+
+## What was built
+
+| Rung | Before | Now (2026-12-28) |
+| --- | --- | --- |
+| 1. Lens and pace | 62 degrees, the eye 5.2 m behind; run 6.1, sprint 8.4 m a second | 54 degrees, 5.9 m; run **4.4**, sprint **6.8** (slower than I proposed, after Robin's words); beasts and men slowed as much |
+| 2. The mountain | 80 m, 23 s from foot to top | **140 m**, a path of 565 m, **129 s**; bent small trees, heath, bare stone and old snow going up; a cloud round it some mornings |
+| 3. The cave | 131 m through, 21 s | CAVE |
+| 4. The starter island | 242 by 198 m, 40 s from end to end at a run, 29 sprinting; wreck to farm under 20 s | **365 by 310 m**, wreck to farm **60 s** along a path; ridge, bog, bay, thickets; from the wreck neither the farm nor the other shore |
+
+The scripts that make the land: `docs/state/world.md`, "How the land is made". The times are by script; how it feels is Robin's to say.
 
 ## The answer: yes, and there are three reasons
 

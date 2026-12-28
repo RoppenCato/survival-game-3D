@@ -40,10 +40,12 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
-  models (`assets/models/shapes/`) over them again: without it the old ones come back. After `pack_home.js` also `sh tools/export/settle.sh`: it sets every thing of home water on its ground.
+  models (`assets/models/shapes/`) over them again: without it the old ones come back.
+- **The land is ours to shape since 2026-12-28:** `sh tools/world/world.sh` (half a minute) makes home water out of `assets/world/` (the lands as exported) with the starter island (`tools/world/start.py`)
+  and the mountain (`mountain.py`) made anew, and sets every thing on its ground; always run it after `pack.js` or `pack_home.js`. How: `docs/state/world.md`.
 - **A new shader of kind `.glsl` or a new `class_name`:** `engine/Godot_v4.8-stable_win64_console.exe --path game --headless --import` once;
   it also names every script error in the project.
 - **Looking and testing** (`game/src/shot.gd`, all through `sh tools/run.sh ...`; tests are silent by themselves):
@@ -68,7 +70,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   `docs/chapter-1-checklist.md`); `docs/idea-bank.md` undecided ideas only. An answer leaves the decisions list.
 - **Proposals waiting for Robin** say so at their top: `world-shape.md`, `build-plan-waters.md`, `raid-build-plan.md`,
   `settlements-plan.md`, `interiors-plan.md`, `combat-crowd.md`, `building-review.md`, `glimpses-chapter0.md`, `release-and-coop.md`, `pet.md`, `runes-rework.md`,
-  `ice.md`, `scale-3d.md`, `chapter-1-goals.md`, `chapter-1-balance.md`, `inland-water.md`, `big-island-run.md`. Finished business is in
+  `ice.md`, `chapter-1-goals.md`, `chapter-1-balance.md`, `inland-water.md`, `big-island-run.md`. Finished business is in
   `docs/archive/`. A cleanup follows `.claude/skills/cleanup` (Robin, 2026-10-26).
 - **Keep going without asking** (Robin, 2026-10-23): several things agreed are all built, tested and reported once. Commit finished
   work, and push at once when there is a repository (Robin, 2026-10-22). Ask only for a real decision, and before anything
@@ -158,6 +160,8 @@ this chat, each with a brief in its folder; whoever takes a role again reads the
   the tree; the wood comes from the tree itself**, no hunting for logs with the axe, unless something more immersive is found (2026-12-28).
 - **Hitting and being hit must be felt** (Robin, 2026-12-28: "snappy and thrilling ... you should feel the impact").
 - **No screen shake, ever.** Hit weight comes from short pauses, squash, rings and sound (the "Snappy" preset).
+- **He goes at a run of 4.4 m a second, a sprint of 6.8** (Robin, 2026-12-28: "It felt like i was running way too fast overall"; it was 6.1 and 8.4; the numbers mine), beasts and men slowed as much. **The jump "feels nice, smooth and
+  snappy"** and stays as it is; the body lives in the air (Robin, the same day: "he looks a bit stiff in the air"). The lens is 54 degrees, the eye 5.9 m behind him.
 - Combat is keyboard first in the 2D game; the ranged weapon has an auto aim too. In 3D the movement has the smoothness people love in World of Warcraft, moving round as in Valheim (Robin, 2026-12-26).
 - Game rules live in plain data plus a few systems: balancing is editing numbers. **Editors first, then the game** (Robin): a thing is
   tried in a test scene that runs the same code.
@@ -177,11 +181,13 @@ this chat, each with a brief in its folder; whoever takes a role again reads the
   round home are about the same level and give different things. Seasons everywhere, eventually. Home cannot be raided until raiding
   is opened in the second circle; then raiding it lets you overthrow the jarl and claim home's islands. A new ore every circle, each
   got in a different way.
-- **Scope since 2026-10-09:** the starter island, the big island and home water until they feel great. The big island has a small mountain in its
+- **Scope since 2026-10-09:** the starter island, the big island and home water until they feel great. The big island has a mountain in its
   north-west.
 - **Scale (the canon, 2026-10-09):** the hero is 1.8 m; a 2D unit is 4.6 cm, a tile 1.5 m. **In 3D houses are higher than a man by far, walls 2.9 m**
-  (Robin, 2026-12-26: "Normally walls are much taller than the person"). The starter island is 120 tiles, the big island 400, about 105 tiles of
-  water between (Robin, 2026-11-14). Islands feel large through obstacles more than distance.
+  (Robin, 2026-12-26: "Normally walls are much taller than the person"). The big island is 400 tiles, about 105 tiles of water between it and the first
+  (Robin, 2026-11-14). **In 3D the starter island, the mountain and the cave are made larger** (Robin, 2026-12-28: they "didnt feel big"; "yes, build all four"; `docs/scale-3d.md`): the island 365 by
+  310 m (it was 120 tiles), a ridge, a bog and a bay in it, the wreck on its west shore and the farm not seen from there; the mountain 140 m with a winding path.
+  Islands feel large through obstacles more than distance.
 - **Worldbuilding is open:** groves with clear ground between, undergrowth near the trees, room to build.
 - **Inland water** (Robin, 2026-11-10): lakes and rivers on the big island and some of the islands round, in varying sizes, a river to the sea or
   from lake to lake.

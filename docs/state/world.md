@@ -1,8 +1,8 @@
 # Home water: the things, the ground, the houses, the villages, their people, the light by night and the cave
 
 Bruce (builder), for Angus, GD, 2026-12-28. After the browser version's `things.js`, `lands.js`, `land.js`, `houses.js`, `indoors.js`, `village.js`,
-`folk.js`, `light.js`, `cave.js`. Where everything stands was laid out there and is exported (`docs/building-in-godot.md`, "The data of home water"); here is
-what draws it and what lives. Robin has not judged any of it yet; every number is a first setting.
+`folk.js`, `light.js`, `cave.js`. Where everything stands was laid out there and is exported (`docs/building-in-godot.md`, "The data of home water"), except the big island's
+mountain and the starter island, which are shaped here ("How the land is made"); here is what draws it and what lives. Robin has not judged any of it yet; every number is a first setting.
 
 ## Who is who
 
@@ -17,6 +17,25 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
 | `folk.gd` (Folk) | the people and their day |
 | `lights.gd` (Lights) | which few fires and lamps are real lights just now |
 | `cave.gd` (Cave), `cave_life.gd` | the cave under the mountain; its water, mist, bats, drops |
+
+| `cap.gd` (Cap) | the cloud that some mornings lies round the big mountain's top |
+
+## How the land is made (2026-12-28)
+
+`sh tools/world/world.sh` (half a minute) makes the whole of home water anew out of `assets/world/` (the lands as the browser version had them, never changed) and lays it in `game/data/`; its last step is `settle.sh`.
+**To change a land, change its script and run that;** nothing of the land in `game/data/` is edited, and what `pack.js` and `pack_home.js` write there is no longer what the game has.
+
+| Script | What |
+| --- | --- |
+| `tools/world/base.py` | reading and writing; `Land` (heights, metres to the shore, paint, shade), noise, `coast`, `along` (a smooth line through points), `Spread` (gives things places by how well they like them, with room round each), `World` (every thing with what stops a man and what is gathered; `twin` makes one more of a kind) |
+| `tools/world/mountain.py` | the big island's mountain: 140 m high on a foot of some 270 by 420 m, sheer towards home, on the other side in ledges with a path of 565 m; what stands on it; the cairns |
+| `tools/world/start.py` | the starter island: 365 by 310 m. **Within `CORE` (the steading's ground, the knoll) all stays to the inch**; the wreck and what lies round it turned half round on the west shore; the ridge, the bog with its four pools, the bay; paths `WAY` (wreck to farm) and `WAYS` |
+| `tools/world/make.py` | runs them and writes all, the coarse map of the sea with it |
+
+`home.lands[1].climb` is the mountain's path, `.look` its top (`Ch1.LOOKOUT`); `home.lands[0].way` the way from the wreck, `.wake` where he wakes. `Play.ISLE` counts up when land under a save moves:
+`Play._moved` then stands him, his boat and what lies about where there is ground or water. Pieces he had built on ground that is another now are left where they were.
+
+**How large it feels, by script at a plain run (4.4 m a second):** from the wreck to the farm 60 s; from the mountain's foot to its top 129 s, never stuck (`bot=climb`, `way=1` for the first).
 
 ## How they work
 
@@ -36,6 +55,8 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
 - **Wells** have a shaft and dark water a metre down (`well.gdshader`, `Village._down`): a disc within the ring. The cave's mouth darkens by how deep in it a thing lies (`cave_mouth.gdshader`).
 - **Ground.** The shaders read one island at a time (`Land.now`, changed out at sea by where the eye is). `height`, `coast`, `worn`, `land_at` remember what
   they found last: **not from a worker thread**, there `high_on(isle, ...)`.
+- **Great walls** (a steep side seen from some 20 m and more): buttresses, ledges with their shadow and cracks running down are drawn by `crag` in `ground.gdshader`; near the eye the painted sheet of stone takes over.
+- **The mountain's cloud** (`cap.gd`): 64 soft sheets going slowly round it at 84 to 110 m, on about half the mornings until the sun is up, and as long as rain, snow or mist lasts. `cap=1` on any run shows it.
 - **Five skerries** stand in `Land.isles` after the eleven islands (11 to 15): made by `Skerry.raise()` as the land is read, not in `game/data/` (`docs/state/sky-and-sea.md`, "The deep"). They have no `home.lands`, so they are no landing.
 - **The steading mended (Robin, 2026-11-10).** Once `Play.S.seen.landed` is set, he is over 180 m away and not looking (or over 620 m), and he has built nothing in the
   hall's place, `Houses.mend_all(true)`: walls, thatch, fence, a hall with a hearth, beds and hangings; the scorch marks go. Kept as `Play.S.seen.steading`.

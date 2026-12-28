@@ -223,9 +223,9 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 
 | Item | Browser | Godot |
 | --- | --- | --- |
-| The starter island: coast, ground, hills, wood, steading, graves, knoll | Yes | Built |
+| The starter island: coast, ground, hills, wood, steading, graves, knoll | Yes | Built; larger since 2026-12-28 (365 by 310 m: a ridge, a bog, a bay, the wreck in the west) |
 | The wreck and the start; choosing a name | Partly: no choosing of a name found | Built (with the choosing of a name) |
-| Moving: run, sprint, jump, dodge, sneak, swim, wade | Yes | Built |
+| Moving: run, sprint, jump, dodge, sneak, swim, wade | Yes | Built; slower since Robin played (4.4 and 6.8 m a second), the body alive in the leap |
 | Gathering, felling, quarrying, trees that fall with weight | Yes | Built anew: looting is instant, a tree shows each blow, gives its wood where it falls and leaves its own foot as the stump |
 | The bag, making things, the first tools, the wooden sword | Yes | Built |
 | Boar and deer, the bow and the quiver, carrying, butchering, roasting | Yes | Built; what he carries hangs and sways with its weight, a lit torch stays in his left hand |

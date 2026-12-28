@@ -236,7 +236,14 @@ func _aground() -> void:
 		tried += 1
 		var t0 := Play.now
 		key(KEY_S, true)
-		await until(func(): return b.on <= 0.004 and p.distance_to(Vector2(b.x, b.z)) > 5.0, 40.0)
+		var off := func(): return b.on <= 0.004 and p.distance_to(Vector2(b.x, b.z)) > 5.0
+		await until(off, 14.0)
+		for k in [KEY_A, KEY_D]:      # straight back leads her into the other side of a cove: he turns her, as anyone would
+			if off.call(): break
+			say("   beach %d: she comes off only by turning, at %.0f, %.0f" % [i, b.x, b.z])
+			key(k, true)
+			await until(off, 13.0)
+			key(k, false)
 		key(KEY_S, false)
 		var took := Play.now - t0
 		var back := p.distance_to(Vector2(b.x, b.z))

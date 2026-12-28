@@ -78,7 +78,17 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 - **He looks at the one he talks with** (`mate`, set by the eye), turns to them if they stand well to his side, and does not look about him meanwhile.
 - **Pushed while he looks about him** he steps after once his feet are 0.22 m behind.
 
+### His pace and his leap (Robin, 2026-12-28)
+
+- **Pace** (`Hero.MOVE`): walk 1.6, run 4.4, sprint 6.8, back 3.0, sneak 1.6, with a load 3.3, swimming 2.9 m a second; the dodge as it was. "It felt like i was running way too fast overall": it was 6.1 and 8.4.
+  Beasts and men are slowed by as much, so no chase changed. What asks whether he runs or sprints asks `Hero.RUNS` (3.6) and `Hero.SPRINTS` (5.8), not a number of its own.
+- **The leap** (`Strokes.leap`, `LEAP_RUN`, `LEAP_STAND`): arc, height and time are untouched (Robin likes them); the body is what lives now. Out of a run the push leg trails, the other knee comes up, the arms go out
+  against the legs, he gathers at the top, reaches down with the feet and gives in the knees as he lands; from standing he goes up long and comes down gathered.
+
 ## The eye (`game/src/view.gd`)
+
+**The lens is 54 degrees up and down, the eye 5.9 m behind him** (62 and 5.2 before): a mountain far off is 1.18 times as large. The slider in the settings goes from 46 to 80 (`UI.choices.lens`).
+
 
 `Main.it.view`: `yaw`, `pitch`, `want` (how far off the player has set it), `look(d)` from the mouse, `tick(dt, hero, foe)` once a frame after he has moved. The mouse always wins: everything it does by
 itself is laid on top of `yaw` and `pitch`, comes softly and goes home again.
