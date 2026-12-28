@@ -10,6 +10,6 @@ void fragment() {
 		near = max(near, texture(TEXTURE, UV + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * 2.1).a);
 	}
 	vec3 ink = vec3(0.12, 0.075, 0.05);
-	vec3 col = mix(ink, c.rgb / max(0.02, c.a), c.a);
+	vec3 col = mix(ink, min(vec3(1.0), pow(c.rgb / max(0.02, c.a), vec3(0.90)) * 1.06), c.a);      // a little lifted, for he stands before a light sky
 	COLOR = vec4(col, max(c.a, near * 0.9) * texture(arch, UV).a);
 }

@@ -60,6 +60,7 @@ static func stop(word := "") -> void:
 	Play.S.making = {}
 	_back(c)
 	if word: UI.note(word)
+	for k: String in SOUND.values() + ["make_hand"]: Snd.cut(k, 0.1)
 	Snd.say("lay", 0.5, 0.9)
 	UI.dirty()
 

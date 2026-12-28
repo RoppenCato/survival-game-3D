@@ -67,7 +67,7 @@ func _offer(kind := "deer") -> void:
 	await use("Take it up")
 	await idle()
 	await tp(_a.x, _a.z - 2.0, _a.x, _a.z)
-	if not await use("Lay it on the stones"): say("!! not laid on the stones: " + label())
+	if not await use("Lay it on the altar"): say("!! not laid on the stones: " + label())
 	await secs(0.5)
 
 ## Up to where the three stones stand.

@@ -508,7 +508,7 @@ func leg_wolf() -> void:
 	await walk(a.x, a.z, 2.8, 240.0, false)
 	look(a.x, a.z)
 	await step(5)
-	want(await use("Lay it on the stones"), "the wolf on the stones after %.0f s: %s" % [secs_played - t, label()])
+	want(await use("Lay it on the altar"), "the wolf on the stones after %.0f s: %s" % [secs_played - t, label()])
 	while Play.talk:
 		tap(KEY_E)
 		await step(10)

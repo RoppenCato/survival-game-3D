@@ -167,7 +167,7 @@ func _blot() -> void:
 	await idle()
 	await secs(0.5)
 	await tp(a.x, a.z + 2.6, a.x, a.z)
-	want(await use("Lay it on the stones"), "the wolf on the stones: " + label())
+	want(await use("Lay it on the altar"), "the wolf on the stones: " + label())
 	while Play.talk:
 		tap(KEY_E)
 		await step(8)
@@ -256,11 +256,11 @@ func _altar() -> void:
 	_put("hearth", X + 4.0, Z - 1.0)
 	await _hour(16.0)
 	await _bring("deer", X, Z)
-	want(label() == "Lay it on the stones", "at his stones with a deer: " + label())
-	await use("Lay it on the stones")
+	want(label() == "Lay it on the altar", "at his stones with a deer: " + label())
+	await use("Lay it on the altar")
 	want(not Play.S.c1.has("own"), "too early in the season, nothing is laid")
 	Play.S.day.n = 8
-	await use("Lay it on the stones")
+	await use("Lay it on the altar")
 	want(Play.S.c1.has("own"), "the deer lies on the stones")
 	await idle()
 	if not want(await use("Hold the blót"), "he holds the blót: " + label()): return

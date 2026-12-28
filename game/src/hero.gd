@@ -8,7 +8,7 @@ extends Node3D
 ## `tick` (docs/state/figures.md, "The hero").
 
 ## The pace is Robin's wish of 2026-12-28 ("i was running way too fast overall"): until then run 6.1, sprint 8.4, load 4.2, back 3.9, swim 3.9. Beasts and men were slowed with him.
-const MOVE := {"guard": 2.2, "load": 3.3, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "stoop": 1.7, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const MOVE := {"guard": 2.2, "load": 3.3, "haul": 5.2, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "stoop": 1.7, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
 const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 5.8             ## and from this on he sprints: breath, a long stride, his body forward
 const DASH_T := 0.34
@@ -280,6 +280,9 @@ func act(name_: String, o := {}) -> Dictionary:
 	return one
 
 ## Whether the act under way has this mark.
+## He runs with something big on his shoulders: slower than his sprint, and it costs twice the breath.
+func hauls() -> bool: return heavy and ground and not swim and speed > MOVE.load + 0.5 and not Ch1.holds("strong")
+
 func is_(n: String) -> bool:
 	return one.has(n) and one[n]
 
@@ -334,7 +337,7 @@ func tick(dt: float) -> void:
 		I.jump = false
 		want_dash = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else (MOVE.haul if I.k.shift and I.wind else MOVE.load) if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
 	if not sea: sp *= Runes.quick()
 	if stoops: sp = minf(sp, MOVE.stoop)
@@ -662,6 +665,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	elif not dash.is_empty(): bow = 0.28 if dash.hop else 0.0
 	elif is_("root"): pass
 	elif speed > SPRINTS and not face: bow = 0.26
+	elif hauls(): bow = 0.12
 	elif speed > RUNS and not face: bow = 0.06
 	_bend = bow
 	_clips(dt, r, k, sp > 0.2, I)

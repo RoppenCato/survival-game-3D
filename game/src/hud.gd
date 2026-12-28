@@ -221,7 +221,7 @@ func _draw_arrows(c: Control) -> void:
 
 ## A slot with what lies in it; the bag, the chest and the shop draw theirs with it too.
 static func slot(c: CanvasItem, at: Vector2, s: Variant, w: float, frame := "slot", tint := Color.WHITE) -> void:
-	UiLook.nine(c, frame, Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), tint)
+	if frame: UiLook.nine(c, frame, Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), tint)
 	if s == null: return
 	UiLook.draw_icon(c, s.it, at, w * 0.80, tint)
 	var wait: float = Play.S.wait.get(s.it, 0.0)
@@ -268,6 +268,7 @@ func _pressed() -> bool:
 
 func _draw_world(c: Control) -> void:
 	for m in UI.marks(): _mark(c, m)
+	_thrown(c)
 	if not Play.S.cook.is_empty(): _over_fires(c)
 	_foes(c)
 	if hint and hint.has("x"): _prompt(c)
@@ -276,6 +277,22 @@ func _draw_world(c: Control) -> void:
 	if line: _reel(c, line.tight, line.near)
 	var bow = 0.7 if Fight.aiming() else Fight.drawing()
 	if Main.it.hands.aim or bow or Fight.aiming(): _aim(c, float(bow) if bow is float or bow is int else 1.0)
+
+## Where the spear or the axe is that he threw: its picture, small, over the spot, for in high grass it is not found again.
+func _thrown(c: Control) -> void:
+	for q: Dictionary in Lying.thrown():
+		var far: float = Vector2(q.x - Main.it.hero.p.x, q.z - Main.it.hero.p.z).length()
+		var a := smoothstep(1.2, 2.4, far) * (1.0 - smoothstep(38.0, 44.0, far)) * 0.92
+		var spot = seen(Vector3(q.x, q.y + 0.95, q.z)) if a > 0.0 else null
+		if spot == null: continue
+		var at: Vector2 = spot
+		var k := lerpf(1.0, 0.72, smoothstep(5.0, 25.0, far))
+		at.y += sin(UI.clock * 2.6) * 2.0
+		c.draw_circle(at, 17.0 * k, Color(0.12, 0.075, 0.045, 0.62 * a), true, -1.0, true)
+		c.draw_arc(at, 17.0 * k, 0.0, TAU, 40, Color(UiLook.GOLD, 0.75 * a), 1.6 * k, true)
+		var tip := at + Vector2(0, 25.0 * k)
+		c.draw_colored_polygon([tip, tip + Vector2(-5.0, -7.0) * k, tip + Vector2(5.0, -7.0) * k], Color(UiLook.GOLD, 0.75 * a))
+		UiLook.draw_icon(c, q.its.keys()[0], at, 25.0 * k, Color(1, 1, 1, a))
 
 ## What is over a fire near him, small: the dish, how many of them are done, and how far the next has come (Robin, 2026-12-28: "a small timer of how many are done like 5/10").
 func _over_fires(c: Control) -> void:
@@ -562,11 +579,12 @@ func _toasts(c: Control) -> void:
 		end = from
 		var alone := row.size() == 1
 		var words_ := row.map(func(t): return t.label if alone else "+%d" % t.n)
+		var asked_ := row.map(func(t: Dictionary) -> String: return "  " + Tasks.asked(t.it) if t.n > 0 and Tasks.asked(t.it) else "")      # somebody waits for so many of it
 		var w := 16.0
 		var young := 9.0
 		var age := 0.0
 		for i in row.size():
-			w += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
+			w += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium) + UiLook.wide(asked_[i], 18, UiLook.bold)
 			young = minf(young, row[i].t)
 			age = maxf(age, row[i].age)
 		var a := clampf(minf(age * 9.0, (3.2 - young) * 2.0), 0.0, 1.0)
@@ -580,6 +598,8 @@ func _toasts(c: Control) -> void:
 			UiLook.draw_icon(c, t.it, Vector2(x + 24.0, p.y), 34.0 * (1.0 + 0.22 * maxf(0.0, 1.0 - t.t * 7.0)), Color(1, 1, 1, a))
 			UiLook.write(c, words_[i], Vector2(x + 46.0, p.y + 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium)
 			x += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
+			UiLook.write(c, asked_[i], Vector2(x, p.y + 6.5), 18, Color(UiLook.GOLD, a), UiLook.bold)
+			x += UiLook.wide(asked_[i], 18, UiLook.bold)
 		p.y -= 41.0
 	_pill.bg_color.a = 0.84
 	_pill.border_color.a = 0.45

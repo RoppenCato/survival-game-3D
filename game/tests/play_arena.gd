@@ -29,6 +29,14 @@ func play() -> void:
 	await press_on("Mild")
 	await step(2)
 	await pic("chosen")
+	for k: String in Arena.ARMS + ["shield"]: want(UiArena.HEAPS.any(func(q: Array) -> bool: return k in q[1]), "%s has its place on the board" % k)
+	var e := InputEventMouseMotion.new()
+	e.position = p.get_node("tile_daneAxe").get_global_rect().get_center()
+	e.global_position = e.position
+	get_viewport().push_input(e, true)
+	await step(3)
+	want(UI.it.tip.showing.get("name") == Play.ITEM.daneAxe.n, "the pointer on a weapon tells its numbers: %s" % [UI.it.tip.showing.get("rows")])
+	await pic("weapon")
 	want(Arena.O.who == {"sword": 1, "axeman": 1, "captain": 1} and Arena.O.wear == "wolf" and Arena.O.hard == "mild" and "woodSword" in Arena.O.arms and not "cudgel" in Arena.O.arms, "chosen: %s" % Arena.O)
 	Arena.O.who = {}
 	for q in String(main.args.get("who", "sword:1,axeman:1")).split(","): Arena.O.who[q.split(":")[0]] = int(q.split(":")[1])

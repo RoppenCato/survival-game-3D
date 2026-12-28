@@ -125,7 +125,7 @@ static func carry(p: Vector3) -> Variant:
 	var b = Fight.carrying()
 	var a = altar(p)
 	if b == null or a == null or riting() or Play.S.c1.has("own") or not BEAST.has(b.k): return null
-	return {"label": "Lay it on the stones", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": func():
+	return {"label": "Lay it on the altar", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": func():
 		if not due(): UI.note("The season has days left in it")
 		elif not _fire_by(a): UI.note("A fire must burn by the stones")
 		else:

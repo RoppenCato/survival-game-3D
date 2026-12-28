@@ -40,7 +40,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line; newer: `fit.gd` (pieces cut to the room there is), `cooking.gd`, `pace.gd` (drawn coarser when the card is busy), `ui/arena.gd`, `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `arms.gd` (the weapons of our own and their numbers), `tasks.gd` (the small quests), `fit.gd` (pieces cut to the room there is), `cooking.gd`, `pace.gd` (drawn coarser when the card is busy), `ui/arena.gd`, `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
   models (`assets/models/shapes/`) over them again: without it the old ones come back.
@@ -154,10 +154,11 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   hurt, no repair chores, nothing that cuts stamina, no wetness. A rested or comfort buff from a warm, furnished home is wanted.
 - **Quests are few, short and overarching, with hints** (Robin, 2026-12-28: "more basic, and there should be less text ... slightly guided by
   quests, but more that you get overarching quests, like craft a bow and so on. There should be given hints on the quests"). This replaces the
-  older "no stated goals, no hint lines". The words are in `game/text/`.
+  older "no stated goals, no hint lines". The words are in `game/text/`. **Beside them small ones that are counted** (Robin, 2026-12-28: "basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in
+  the systems", spread over the islands at random "within reason"; what the player should meet in a chapter decides which): `tasks.gd`. **The quest log is like classic World of Warcraft's** (the same day).
 - **Guidance is subtle otherwise** (Robin): no checklists, no explaining labels; bare key reminders at the very start only. Recipes appear when you first hold their key ingredient, never as question marks. **Exceptions:** a small ! or ?
   over a person or thing with a quest and on the maps (Robin, 2026-10-31); quests kept in the book as what was said and what needs
-  doing, in words, never a count (Robin, 2026-10-26); a villager's clue leaves a question mark on the map (Robin, 2026-11-10).
+  doing, in words, without a count for the story's own (Robin, 2026-10-26); a villager's clue leaves a question mark on the map (Robin, 2026-11-10).
 - **No announcing boards** (Robin, 2026-10-26): the big turns (a season, an island, a village) come in the map's lettering; the
   "Building" board is kept until a better way is found. A quest given or done shows the oak plaque.
 - **No gates, keys or locks:** you struggle in a biome until you have done things in earlier ones. Harder never means punishment.
@@ -168,6 +169,11 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **No screen shake, ever.** Hit weight comes from short pauses, squash, rings and sound (the "Snappy" preset).
 - **He goes at a run of 4.4 m a second, a sprint of 6.8** (Robin, 2026-12-28: "It felt like i was running way too fast overall"; it was 6.1 and 8.4; the numbers mine), beasts and men slowed as much. **The jump "feels nice, smooth and
   snappy"** and stays as it is; the body lives in the air (Robin, the same day: "he looks a bit stiff in the air"). The lens is 54 degrees, the eye 5.9 m behind him.
+- **A raised shield stops every blow from the front, theirs as his** (Robin, 2026-12-28): one bashes it aside, goes round it, or waits until it is down. **What strikes glows a little when a guard would parry it**, and their warning sound is quiet.
+- **Spear and throwing axe are thrown and picked up again; a blow out of a leap comes from above and costs three times the breath** (sword: a stab down, as in Troy; axe and club: a slam); **the pause at a killing blow is short** (Robin, the same day). `docs/state/combat.md`.
+- **Two hands for the great weapons**, an axe beside a shield in one (Robin, the same day). Dane axe, great mace, long sword, morning star, seax and crossbow stand in the arena only, to be tried.
+- **No music of its own in a fight** (Robin, the same day: "Skip combat music during combat").
+- **He runs with a beast on his shoulders, at twice the breath** (Robin, the same day). **Every village has a butcher's table** he may use.
 - **The camera is the player's** (Robin, 2026-12-28: "I also dont like how the camera takes a life on its own when chopping and mining. Its weird and immersion breaking"): it never turns by itself while he works or fights. In a
   fight it only steps a little aside, so that he does not hide his opponent (mine).
 - **Cooking is a board as in the 2D game, several at once** (Robin, 2026-12-28), with what is on the fire and how many are done shown over it ("like 5/10"). Nothing burns (mine).
@@ -313,7 +319,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Building** (Robin, 2026-12-26): easy, smooth and snappy as in Valheim, piece by piece; the pieces have depth and variation; **in
   3D the player builds the roof pieces** (in 2D a roof appears by itself); painting paths on the ground is kept. X snaps to the grid in 2D.
   **How it should feel: Windrose** (Robin, 2026-12-28: "Windrose feel VERY GOOD to build in. Probably the best"). **Pieces mould to the gap** (as in Enshrouded), **a roof closes at the top by itself**, the ridge being an option where
-  the gap is small, and there is **a floor on posts** for uneven ground (Robin, the same day). `docs/state/building.md`.
+  the gap is small, and there is **a floor on posts** for uneven ground (Robin, the same day), its height set with Ctrl and the wheel. **Nobody builds in a village he has not claimed** (Robin, 2026-12-28). `docs/state/building.md`.
 - **Fences and walls in 3D** (Robin, 2026-12-27): ordinary fences can be jumped, big stone walls are too high.
 - **Insides must not look plain, square and empty** (Robin, 2026-12-27).
 - **Piers and the shipyard** (Robin, 2026-10-30): the yard is a small head at a pier's end; piers are built from the beach into the

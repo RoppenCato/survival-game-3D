@@ -400,6 +400,7 @@ static func tick(dt: float) -> void:
 			s.seals = []
 			s.shags = []
 		if d < MARK and not UiChart.seen(s.x, s.z): UiChart.find(Vector2(s.x, s.z), 34.0 / UiChart.SQUARE)
+		if d < 70.0 and not Play.S.did.has("seen:skerry"): Play.did("seen:skerry")
 		for q: Seal in s.seals: _lives(q, dt, p)
 		for b: Shag in s.shags: _sits(b, dt, p)
 	for i in range(loose.size() - 1, -1, -1):

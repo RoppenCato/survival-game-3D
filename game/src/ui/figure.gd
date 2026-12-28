@@ -45,7 +45,7 @@ func _ready() -> void:
 	stretch_mode = TextureRect.STRETCH_SCALE
 	var m := ShaderMaterial.new()
 	m.shader = load("res://ui/shader/figure.gdshader")
-	m.set_shader_parameter("arch", UiLook.pic("arch_mask"))
+	m.set_shader_parameter("arch", UiLook.pic("window_mask"))
 	material = m
 
 func wake() -> void:
@@ -58,7 +58,7 @@ func wake() -> void:
 
 func _fit() -> void:
 	var k: float = get_window().content_scale_factor * minf(get_window().size.x / float(UI.WIDE), get_window().size.y / float(UI.HIGH))
-	view.size = Vector2i(size * clampf(k, 0.8, 3.0)) if size.x > 1.0 else Vector2i(380, 660)
+	view.size = Vector2i(size * clampf(k, 0.8, 3.0)) if size.x > 1.0 else Vector2i(380, 648)
 
 func sleep() -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED

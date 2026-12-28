@@ -229,6 +229,11 @@ func see_bag() -> void:
 	await secs(0.2)
 	await snap("bag_stats")
 	await press_on("Gear")
+	for i in 3:
+		mouse(UI.it.panels.bag.left.position + UiBag.SHELF.position + Vector2(UiBag.SHELF.size.x * (i + 0.5) / 3.0, 12.0))
+		await secs(0.2)
+		want(UI.it.tip.visible and UI.it.tip.showing.name == UiBag.short()[i][2].name, "the shelf under him tells: %s" % UI.it.tip.showing.get("name"))
+	mouse(Vector2(1000, 420))
 	# he goes about with it open, and the mouse held beside the boards turns the eye
 	var from: Vector3 = main.hero.p
 	main.view.yaw = 1.9      # away from the wreck, which stops him
@@ -335,6 +340,14 @@ func see_craft() -> void:
 	key(KEY_W, false)
 	await secs(0.8)
 	want(Play.count("torch") == t + 2, "and is done")
+	# a game left in the middle of it, and taken up again
+	w = Play.count("wood")
+	Crafting.begin(UiMaking.recipe("torch"), 1)
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(Play.S.making))
+	Crafting.job = {}
+	Play.S.making = kept
+	Crafting.start()
+	want(Play.count("wood") == w and Play.S.making.is_empty(), "what lay in the work when the game was left is his again")
 	# at a bench he stays by it
 	var h: Vector3 = main.hero.p
 	Play.S.slots[9] = {"it": "leather", "n": 9}
@@ -630,30 +643,39 @@ func see_book() -> void:
 	want(L._find_row("Make a bow") == null, "a heading folds what is under it")
 	await press_on("Thorgunnastad")
 	want(L._find_row("Make a bow") != null, "and opens it")
-	# small quests: with a count, what they give, and a way to give them up (made up here, as Quests.page gives them)
-	var of := Quests.all()
-	var many := of.size()
-	for q: Array in [["t1", "Boars in the field", "Kettil", "Brynjasmark", "{name} sows, and the boars eat it before anybody else can. There are too many of them round {place}.", "Boars hunted", 1, 3, [{"it": "leather", "n": 3}, {"it": "salt", "n": 2}, {"it": "flintArrow", "n": 10}]],
-			["t2", "Empty racks", "Gamli", "Tangholm", "The racks at {place} ought to be full by now, but {name}'s hands are bad. Somebody else has to sit and wait for once.", "Fish brought", 5, 5, [{"it": "rope", "n": 2}]]]:
-		of.append({"id": q[0], "title": q[1], "chapter": 1, "main": false, "line": "", "more": "", "hints": [], "needs": [], "opens": "never", "done": "never", "from": null, "mark": null})
-		Play.S.quests[q[0]] = {"s": "open", "shown": [], "day": 1}
-		UiLog.trial[q[0]] = {"title": q[1], "giver": q[2], "place": q[3], "text": q[4].replace("{name}", q[2]).replace("{place}", q[3]), "goals": [{"t": q[5], "have": q[6], "need": q[7]}], "gifts": q[8], "small": true, "done": false}
+	# small quests: with a count, what they give, and a way to give them up
+	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["flintArrows10", "Gorm"]]: Tasks._take(q[0], q[1])
+	Play.did("killed:boar")
+	Play.give("fish", 5)
+	Play.give("wood", 3)
+	await secs(0.3)
 	L.refresh()
 	await press_on("Boars in the field")
-	want(L._drop.visible and UiLog.how_far(UiLog.page("t1")) == "1/3" and UiLog.how_far(UiLog.page("t2")) == "ready", "a small one counts, and says when it is ready")
+	want(L._drop.visible and UiLog.how_far(UiLog.page("task.boars3")) == "1/3" and UiLog.how_far(UiLog.page("task.fish5")) == "ready", "a small one counts, and says when it is ready")
 	await secs(0.2)
 	await snap("book8")
 	await press_on("Follow on the map")
-	want(Quests.followed() == "t1", "followed")
-	await press_on("Give up")
-	want(L._sure and L._drop.text == "Give it up for good", "it asks once more")
+	want(Quests.followed() == "task.boars3", "followed")
+	await press_on("Empty racks")
+	await secs(0.2)
 	await snap("book9")
-	for q: String in ["t1", "t2"]:
-		Play.S.quests.erase(q)
-		UiLog.trial.erase(q)
-	of.resize(many)
-	Play.S.follow = "quest.bow"
-	L.refresh()
+	await press_on("Boars in the field")
+	await press_on("Give up")
+	want(L._sure and L._drop.text == "Give it up for good" and Tasks.state("boars3") == "open", "it asks once more")
+	await press_on("Give it up for good")
+	want(Tasks.state("boars3") == "" and L._find_row("Boars in the field") == null, "and then it is gone")
+	Tasks._take("boars3", "Gorm")
+	Play.did("killed:boar")
+	Quests.follow("task.boars3")
+	tap(KEY_L)
+	await secs(4.0)
+	Play.give("wood", 2)
+	await secs(0.4)
+	want(Tasks.asked("wood") != "", "what he picks up tells how many are asked for: %s" % Tasks.asked("wood"))
+	await snap("task_wood")
+	tap(KEY_L)
+	await secs(0.4)
+	for q: String in ["boars3", "fish5", "wood0", "flintArrows10"]: Quests.give_up("task." + q)
 	UI.it.panels.book._go("people")
 	await secs(0.12)
 	await snap("book3")

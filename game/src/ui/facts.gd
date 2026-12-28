@@ -3,11 +3,11 @@ extends RefCounted
 ## What a thing is and does, in numbers, for the card by the pointer and the crafting board: {name, sub, rows: [[words, its number, that of what he has now]], now: the name of what he has now, or ""}.
 ## The numbers are the game's own, asked for where they are used (Fight, the thing's data): nothing here is written twice.
 
-const ARMS := ["sword", "spear", "club"]                        ## what is only for fighting: these are measured against each other
+const ARMS := ["sword", "spear", "club", "great", "long", "throw"]                        ## what is only for fighting: these are measured against each other
 
-static func of(it: String) -> Dictionary:
+static func of(it: String, beside := true) -> Dictionary:
 	var I: Dictionary = Play.ITEM[it]
-	var other := like(it)
+	var other := like(it) if beside else ""
 	var mine := numbers(it)
 	var his := numbers(other) if other else {}
 	var rows := []
@@ -27,7 +27,7 @@ static func like(it: String) -> String:
 		return on if on and on != it and I.gear != "quiver" else ""
 	var k := _kind(it)
 	if k in ["", "rod", "torch"]: return ""
-	var same: Array = ARMS if k in ARMS else [k]
+	var same: Array = ARMS if k in ARMS else Arms.SHOOTS if k in Arms.SHOOTS else [k]
 	var best := ""
 	for s: Variant in [Play.S.slots[Play.S.hand] if Play.S.hand >= 0 else null] + Play.S.slots:
 		if s == null or not _kind(s.it) in same: continue
@@ -36,15 +36,16 @@ static func like(it: String) -> String:
 		if s == Play.S.slots[Play.S.hand] and Play.S.hand >= 0 and k in ARMS: return best      # what he fights with is what he asks about
 	return best
 
-static func worth(it: String) -> float: return float(Play.ITEM[it].get("pw", 1.0)) * float(Fight.ARM.get(_kind(it), {}).get("d", 1.0))
+static func worth(it: String) -> float: return float(Play.ITEM[it].get("pw", 1.0)) * (Fight.CROSS.d / Fight.BOW.d if _kind(it) == "cross" else float(Fight.arm(it).d) if Fight.ARM.has(_kind(it)) and _kind(it) != "bow" else 1.0)
 
 static func _n(x: float) -> String:
 	return "%d" % roundi(x) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
 
 ## How many blows of it fall in a second when they follow each other.
-static func pace(k: String) -> float:
-	var s: String = {"spear": "stab", "axe": "club", "pick": "club", "sword": "cut1", "torch": "cut1", "rod": "cut1"}.get(k, k)
-	return 1.0 / float(Fight.STROKE.get(s, Fight.STROKE.cut1).dur)
+static func pace(it: String) -> float:
+	var k := _kind(it)
+	var s: String = {"spear": "stab", "axe": "club", "pick": "club", "great": "great1", "long": "long1", "throw": "throwAxe"}.get(k, k)
+	return float(Fight.arm(it).get("quick", 1.0)) / float(Fight.STROKE.get(s, Fight.STROKE.cut1).dur)
 
 ## {words: number}, in the order they are shown.
 static func numbers(it: String) -> Dictionary:
@@ -55,22 +56,34 @@ static func numbers(it: String) -> Dictionary:
 	if k == "bow":
 		o["Damage"] = _n(Fight.BOW.d * pw)
 		o["Drawn in"] = "%s s" % _n(Fight.BOW.draw)
+	elif k == "cross":
+		o["Damage"] = _n(Fight.CROSS.d * pw)
+		o["Loaded in"] = "%s s" % _n(Fight.STROKE.loadCross.dur)
+	elif k == "throw":
+		var A := Fight.arm(it)
+		o["Damage"] = _n(A.d * pw * Fight.THROW[k].m)
+		o["Throws a second"] = "%.1f" % pace(it)
+		o["Breath a throw"] = _n(Fight.THROW[k].cost)
 	elif Fight.ARM.has(k):
-		var A: Dictionary = Fight.ARM[k]
+		var A := Fight.arm(it)
 		if k == "axe": o["Felling"] = "x %s" % _n(pw)
 		if k == "axe": o["Fells old pines"] = "yes" if pw > 1.0 else "no"
 		if k == "pick": o["Breaking stone"] = "x %s" % _n(pw)
 		o["Damage"] = _n(A.d * pw)
+		if Fight.THROW.has(k): o["Thrown"] = _n(A.d * pw * Fight.THROW[k].m)
 		o["Reach"] = "%s m" % _n(A.reach)
-		o["Blows a second"] = "%.1f" % pace(k)
+		if k in Arms.TWO: o["Swings over"] = "%d°" % roundi(rad_to_deg(A.get("arc", 1.05)) * 2.0)
+		o["Blows a second"] = "%.1f" % pace(it)
 		if k in ARMS: o["Breath a blow"] = _n(A.cost)
+		if A.get("open", 1.5) > 1.5: o["On one who stands open"] = "x %s" % _n(A.open)
+	if k in Arms.TWO: o["Takes"] = "both hands"
 	if it in ["arrow", "flintArrow"]:
 		var bow := ""
 		for s: Variant in Play.S.slots: if s and _kind(s.it) == "bow" and (bow == "" or worth(s.it) > worth(bow)): bow = s.it
 		o["Damage from your bow" if bow else "Damage from a bow"] = _n(Fight.BOW.d * float(Play.ITEM[bow].get("pw", 1.0) if bow else 1.0) * (Fight.BOW.flint if it == "flintArrow" else 1.0))
 	if I.get("gear") == "shield":
-		o["Stops of a blow"] = "80 in 100"      # Fight._blocked: a fifth goes through, half with bare arms
-		o["Bare arms stop"] = "50 in 100"
+		o["Stops of a blow"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.shield * 100.0)
+		o["Bare arms stop"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.bare * 100.0)
 	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
 	if I.has("food"):
 		var F: Dictionary = I.food

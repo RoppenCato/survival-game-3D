@@ -141,7 +141,7 @@ func _give_up() -> void:
 		refresh()
 		return
 	_sure = false
-	if (Quests as Variant).has_method("give_up"): (Quests as Variant).callv("give_up", [_on.quests])
+	Quests.give_up(_on.quests)
 	_on.quests = ""
 	refresh()
 
