@@ -12,10 +12,14 @@ void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float part=UV.x, ra=seed.w*6.
 #else
     vec2 hx=vec2(hAt(gp+vec2(.5,0.)).r-hc.r,hAt(gp+vec2(0.,.5)).r-hc.r); Ground g; vec3 base=groundCol(gp,hc.r,hc.g,1./sqrt(1.+dot(hx,hx)*4.),g); float gw=g.grass; vec4 s0=fract(seed*vec4(37.,53.,71.,91.)); float on=0., sz=0.; vec3 ca=base, cb=base, cc=base;
 #ifdef FLOWERS
-    float dr=nz(gp*.031+.2)*.6+nz(gp*.083)*.4; on=step(.8,gw)*smoothstep(.53,.61,dr)*(1.-.9*uAutumn)*(1.-smoothstep(.2,.6,uWx.y)); float kd=nz(gp*.0137+.55)*3.+s0.x*.5; cb=kd<1.35?vec3(.92,.90,.86):kd<1.75?vec3(.93,.70,.06):kd<2.05?vec3(.42,.40,.80):vec3(.80,.42,.56); cc=vec3(.90,.62,.08); ca=base*vec3(.85,1.05,.8); sz=.17+.11*s0.y; cb*=.86+.24*s0.z;
+    vec4 ps=paintAt(gp); float dr=nz(gp*.031+.2)*.6+nz(gp*.083)*.4; on=step(.8,gw)*smoothstep(.53,.61,dr)*(1.-.9*uAutumn)*(1.-smoothstep(.2,.6,uWx.y))*(1.-uWinter); float kd=nz(gp*.0137+.55)*3.+s0.x*.5; cb=kd<1.35?vec3(.92,.90,.86):kd<1.75?vec3(.93,.70,.06):kd<2.05?vec3(.42,.40,.80):vec3(.80,.42,.56); cc=vec3(.90,.62,.08); ca=base*vec3(.85,1.05,.8); sz=.17+.11*s0.y; /* spring: wood anemones in white sheets under the trees and at the wood's edge, liverwort blue among them, coltsfoot yellow on open ground */ if(uSpring>.01){ float wd=max(g.L,smoothstep(.04,.20,a4.b)), sw=smoothstep(.40,.50,nz(gp*.055+.7)*.6+nz(gp*.17+.2)*.4), op=step(.8,gw)*smoothstep(.55,.63,dr)*(1.-wd); float so=max(wd*sw,op)*step(-.2,hc.r)*(1.-smoothstep(.25,.6,uWx.y)); bool bl=nz(gp*.09+.31)+s0.x*.12>.60; on=mix(on,so,uSpring); cb=mix(cb,op>wd*sw?vec3(.95,.74,.05):bl?vec3(.30,.36,.86):vec3(.93,.93,.90),uSpring); cc=mix(cc,op>wd*sw?vec3(.90,.52,.05):vec3(.88,.84,.42),uSpring); ca=mix(ca,vec3(.10,.21,.045),uSpring*.7); sz=mix(sz,.135+.075*s0.y,uSpring); }
+    cb*=.86+.24*s0.z;
+#ifdef WOODS
+    /* spring's own: anemones in white sheets over the wood's floor and out from its edge, liverwort blue in between (this row is drawn in spring only) */ { float wd=max(g.L,smoothstep(.03,.16,a4.b)), sw=smoothstep(.40,.50,nz(gp*.055+.7)*.6+nz(gp*.17+.2)*.4); bool bl=nz(gp*.09+.31)+s0.x*.10>.62; on=wd*sw*uSpring*step(-.2,hc.r)*(1.-smoothstep(.25,.6,uWx.y))*(1.-smoothstep(.3,.7,max(ps.r,ps.g))); cb=(bl?vec3(.30,.36,.86):vec3(.93,.93,.90))*(.88+.2*s0.z); cc=vec3(.88,.84,.42); ca=vec3(.10,.21,.045); sz=.125+.075*s0.y; }
+#endif
 #endif
 #ifdef LEAVES
-    vec4 ps=paintAt(gp); float ed=smoothstep(.10,.30,ps.r)*(1.-smoothstep(.44,.60,ps.r))+smoothstep(.10,.30,ps.g)*(1.-smoothstep(.44,.60,ps.g)); float wd=g.L*smoothstep(.44,.56,nz(gp*.13+.7)); on=max(ed*step(s0.x,.55)*(1.-g.R),wd*step(s0.x,.8)); vec3 lf=mix(vec3(.135,.235,.060),vec3(.215,.330,.080),s0.y); lf=mix(lf,vec3(.42,.22,.06),uAutumn*.6*step(.4,s0.z)); ca=lf*.55; cb=lf*(1.05+.2*s0.z); cc=lf*1.38; sz=.075+.085*s0.w;
+    vec4 ps=paintAt(gp); float ed=smoothstep(.10,.30,ps.r)*(1.-smoothstep(.44,.60,ps.r))+smoothstep(.10,.30,ps.g)*(1.-smoothstep(.44,.60,ps.g)); float wd=g.L*smoothstep(.44,.56,nz(gp*.13+.7)); on=max(ed*step(s0.x,.55)*(1.-g.R),wd*step(s0.x,.8))*(1.-uWinter); vec3 lf=mix(vec3(.135,.235,.060),vec3(.215,.330,.080),s0.y); lf=mix(lf,vec3(.42,.22,.06),uAutumn*.6*step(.4,s0.z)); ca=lf*.55; cb=lf*(1.05+.2*s0.z); cc=lf*1.38; sz=.075+.085*s0.w;
 #endif
 #ifdef TWIGS
     on=max(g.L,step(.93,s0.y)*step(.05,a4.b))*step(s0.x,.6); ca=mix(vec3(.150,.105,.070),vec3(.270,.215,.165),s0.z); sz=.22+.36*s0.w;

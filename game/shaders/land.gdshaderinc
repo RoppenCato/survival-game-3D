@@ -16,6 +16,7 @@ vec3 groundCol(vec2 p,float h,float coast,float up,out Ground o){
   vec3 g=mix(vec3(.128,.212,.060),vec3(.225,.318,.088),smoothstep(.34,.62,a*.6+b*.4)); g=mix(g,vec3(.345,.392,.138),smoothstep(.56,.74,b*.5+d*.5)*.65); g*=.88+.24*step(.52,d*.6+c*.4);
   g=mix(g,vec3(.096,.176,.062),smoothstep(.25,.62,s.a+j*.4)*.75);
   /* autumn: the open grass gone to straw and rust, the woods' floor to fallen leaves */ g=mix(g,mix(vec3(.330,.270,.095),mix(vec3(.420,.300,.100),vec3(.330,.150,.050),smoothstep(.5,.75,s.a+j*.6)),smoothstep(.35,.7,b*.55+d*.45))*(.78+1.0*dot(g,vec3(.33))),uAutumn*.72);
+  /* winter: what the snow leaves bare is withered straw. Spring: the old straw still lies there, and the new green comes up through it in patches */ if(uWinter+uSpring>.001){ vec3 st=mix(vec3(.330,.265,.120),vec3(.450,.375,.180),smoothstep(.35,.7,b*.55+d*.45))*(.80+.9*dot(g,vec3(.33))); g=mix(g,mix(st,mix(vec3(.225,.375,.060),vec3(.330,.470,.095),smoothstep(.35,.65,b*.5+d*.5))*(.84+.7*dot(g,vec3(.33))),uSpring*smoothstep(.30,.60,a*.18+b*.34+c*.30+d*.22)),clamp(uWinter*.88+uSpring*.86,0.,1.)); }
   vec3 earth=mix(vec3(.268,.168,.090),vec3(.372,.250,.142),smoothstep(.4,.65,c*.5+d*.5)), grav=mix(vec3(.300,.272,.232),vec3(.455,.420,.360),step(.55,nz(p*.62))), ash=mix(vec3(.050,.042,.040),vec3(.135,.122,.115),smoothstep(.35,.7,c*.6+b*.4));
   float we=smoothstep(.42,.56,s.r+j*.42), wg=smoothstep(.42,.56,s.g+j*.42), wa=smoothstep(.34,.6,s.b+j*.42);
   float tr=max(smoothstep(.10,.42,s.r+j*.30),smoothstep(.10,.42,s.g+j*.30)); g=mix(g,vec3(.330,.330,.150)*(.86+.3*c),tr*.62);
