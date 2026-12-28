@@ -108,6 +108,7 @@ func start() -> void:
 	for s: Dictionary in h.slabs: add_slab(s)
 	_cliffs()
 	_set_in()
+	_lay_down()
 	_squares()
 	_far()
 
@@ -122,6 +123,31 @@ func _set_in() -> void:
 			if up.y > 0.78: continue
 			var by := up * (-r * raw[a + 4] * smoothstep(0.78, 0.55, up.y))
 			for i in 3: raw[a + 9 + i] += by[i]
+
+## What has fallen or washed up lies along the slope, end to end; level it stood out from the hillside in the air.
+func _lay_down() -> void:
+	for n: String in kinds:
+		if not _is(n, ["fallenTree", "driftwood", "kelpHeap"]): continue
+		var b := box(n)
+		for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
+			var at := xf(g)
+			var size := at.basis.get_scale()
+			var left := _ground_under(at * Vector3(b[0][0] * 0.85, 0, 0))
+			var right := _ground_under(at * Vector3(b[1][0] * 0.85, 0, 0))
+			var back := _ground_under(at * Vector3(0, 0, -maxf(0.4, b[1][1])))
+			var front := _ground_under(at * Vector3(0, 0, maxf(0.4, -b[0][1])))
+			var along := (right - left).normalized()
+			var up := (front - back).cross(along).normalized()
+			if up.y < 0.5: continue      # over an edge: as it was
+			var middle := left.lerp(right, inverse_lerp(b[0][0], b[1][0], 0.0))
+			var lies := Basis(along * size.x, up * size.y, along.cross(up) * size.z)
+			for i in 3:
+				raw[g * 16 + i] = lies.x[i]
+				raw[g * 16 + 3 + i] = lies.y[i]
+				raw[g * 16 + 6 + i] = lies.z[i]
+			raw[g * 16 + 10] += middle.y - Land.height(at.origin.x, at.origin.z)
+
+static func _ground_under(p: Vector3) -> Vector3: return Vector3(p.x, Land.height(p.x, p.z), p.z)
 
 ## A cliff's face stops him from below; from above he walks out on it.
 func _cliffs() -> void:
