@@ -56,6 +56,7 @@ static func start(glass: Variant = null, _r = null) -> void:
 	it = null
 	if not glass is Node: return
 	it = UI.new()
+	UiChart.start()
 	var h = Main.it.get("hud")
 	if h == null:
 		h = Hud.new()
