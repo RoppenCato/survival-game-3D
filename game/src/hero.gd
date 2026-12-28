@@ -324,7 +324,7 @@ func _way() -> Vector3:
 	return (Vector3(sin(view.yaw), 0, cos(view.yaw)) * f + Vector3(-cos(view.yaw), 0, sin(view.yaw)) * s).normalized()
 
 func floor_at(x: float, z: float) -> float:
-	return maxf(Land.height(x, z), trees.over(x, z, p.y))
+	return maxf(maxf(Land.height(x, z), trees.over(x, z, p.y)), Build.deck(x, z, p.y))
 
 func tick(dt: float) -> void:
 	hurt_at += dt
