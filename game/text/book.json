@@ -12,7 +12,7 @@
     { "id": "person.hogni", "tab": "people", "title": "Hogni", "opens": "held:adze",
       "text": "Old Aslak's brother. He went up the mountain after a crooked oak, and sat down in the wolves' cave to rest. He had found it." },
     { "id": "person.hallveig", "tab": "people", "title": "Hallveig", "opens": "talk:hallveig:wait",
-      "text": "She keeps the village's stones, and has held its blót for forty summers. She does not speak for the gods. She says what they did." },
+      "text": "She keeps the village's altar, and has held its blót for forty summers. She does not speak for the gods. She says what they did." },
     { "id": "person.jorunn", "tab": "people", "title": "Jorunn", "opens": "talk:jorunn:greet",
       "text": "The salt-wife of Saltvik. Her hands are red from the brine, and nobody says no as well as she does." },
     { "id": "person.gamli", "tab": "people", "title": "Gamli", "opens": "talk:gamli:meet",
