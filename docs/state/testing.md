@@ -7,13 +7,14 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Every script parses | `sh tools/check.sh` (3 s) |
 | A part of chapter 0, by itself | `sh tools/play.sh play0 shore C:/folder` : `shore house boar deer night row` |
 | Several in a row | `sh tools/play.sh play0 shore,house,boar C:/folder` |
-| A part of chapter 1 | `sh tools/play.sh play1 home C:/folder` : `village cave blot home isles old pack ship` |
+| A part of chapter 1 | `sh tools/play.sh play1 home C:/folder` : `village cave blot home altar arnor ice made mountain pines isles old pack ship` |
 | Everything, three at a time | `sh tools/playall.sh C:/folder` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Pictures of one moment | `game/src/shot.gd`, `play="..."` |
 
 - `bot.gd` is what they share: walk there, look at it, press the prompt that begins with these words, chop, make a thing, talk, take a picture, and `want(...)`, which counts a fault.
 - A run stops itself after `MOST` seconds or twelve faults. `play.sh` prints what the bot said and every script error once.
+- A beast or a thing made in a test is used the frame after, never in the same one.
 - A part played by itself gets what a player would have by then (`GIVEN`); the whole run gets nothing.
 
 ## A save opened again
