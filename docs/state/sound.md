@@ -107,7 +107,7 @@ crows through the rite; the howl would have carried 14 m.
 
 ## What waits for Robin's ear
 
-Nobody has heard any of it. In the menu: old or new for effects, for music, and for each by itself. Most worth his time, in this order:
+Robin likes the new set as a whole ("The new music and sounds are great", 2026-12-28), and it is what plays; no single sound has been named. In the menu: old or new for effects, for music, and for each by itself. Most worth his time, in this order:
 
 1. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`, `parry`): the new hurt has far less rumble and more crack.
 2. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
