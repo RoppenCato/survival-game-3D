@@ -28,7 +28,7 @@ found: `docs/testing/`.
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | Bedposts, twig ends in the oak's crown, the runes' own signs | 2026-12-28 |
+| Murray, AD | Nothing open. Next when wanted: bones in the villagers' cloaks, the oak's root tops | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## After this, when Robin has played
