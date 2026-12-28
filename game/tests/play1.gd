@@ -388,13 +388,15 @@ func _arnor() -> void:
 	await _hour(15.0)
 	Play.S.c1.merge({"blot": 4, "autumn": 1}, true)
 	Play.S.q = "done"
+	for p in Build.pieces.duplicate():      # the ground he took in the part before, if any
+		if p.k == "claim3": Build.take(p)
 	var s := _ground()
 	var y := Land.height(s.x, s.y)
 	_put("claim3", s.x, s.y)
 	# four walls and a lid on them: a bed under a roof, a fire before it
 	var bx := s.x + 6.0
 	for q in [[0, -1, 0.0], [0, 1, 0.0], [-1, 0, PI / 2.0], [1, 0, PI / 2.0]]:
-		if Build.place("wall", bx + q[0], y, s.y + q[1], q[2]) == null: say("!! a wall is not placed")
+		if Build.place("wall", bx + q[0], y, s.y + q[1], q[2]) == null: say("a wall does not stand on this ground")
 	var lid := 0.0
 	for up in [2.0, 2.4, 2.9, 3.0]:
 		if lid == 0.0 and Build.place("floor", bx, y + up, s.y, 0.0): lid = up
