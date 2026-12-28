@@ -6,8 +6,15 @@ extends Bot
 func play() -> void:
 	main.hud.visible = false
 	main.free_eye = true
-	if main.args.has("mended"): Houses.it.mend_all(true)   # with mended=1 the steading as Arnor has put it right
-	if main.args.has("mended"): Play.S.seen.steading = 1
+	if main.args.has("mended"):      # with mended=1 Arnor's house and the steading as they are when all is put right; mended=house only his own
+		for m in Houses.mends:
+			Houses.mended(m.i, true)
+			if not Play.S.mend.has(m.i): Play.S.mend.append(m.i)
+		for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
+		Houses.roofed(true)
+		if main.args.mended != "house":
+			Houses.it.mend_all(true)
+			Play.S.seen.steading = 1
 	for one in main.args.at.split(";"):
 		var q: PackedStringArray = one.strip_edges().split(":")
 		Play.S.day.t = float(q[1])

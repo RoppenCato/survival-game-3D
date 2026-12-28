@@ -27,6 +27,7 @@ class Source:
 	var day := 1.0                ## how much of it is left in full daylight
 	var reach := 9.0
 	var under := true             ## under a roof
+	var still := false            ## daylight, which does not flicker
 	var his := false              ## of a hearth or a torch the player has laid
 	var on := true
 	var beat := randf() * 9.0     ## no two flicker alike
@@ -38,6 +39,8 @@ class Lamp:
 	var k := 0.0                  ## fades in and out as it goes from one fire to the next
 
 var _brand: Source
+var _lantern: Source
+var _day: Source                 ## what comes in through Arnor's open door
 var _built := -1
 var _lamps: Array[Lamp] = []
 var _wait := 0.0
@@ -108,9 +111,13 @@ func _sources() -> void:
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
 		source(l * Vector3(0, -0.2, 0.5), 1.1, 8.0, OIL, 0.0)
-	_brand = source(Vector3(-2.75, 5.35, 24.2), 1.3, 11.0, HEARTH, 0.0)
-	_brand.under = true
-	_brand.on = false
+	_brand = source(Vector3(-2.75, 5.35, 24.2), 2.2, 13.0, HEARTH, 0.8)
+	_lantern = source(Village.LANTERN + Vector3(0, -0.2, -0.5), 1.2, 9.0, OIL, 0.8)
+	_day = source(Vector3(0.6, 4.9, 27.7), 1.5, 10.0, Color("fff0d8"), 1.0)
+	_day.still = true
+	for s: Source in [_brand, _lantern, _day]:
+		s.under = true
+		s.on = false
 	for f: Dictionary in Village.lamps: source(Vector3(f.x, f.y + 0.10, f.z), 0.55, 6.0, OIL, 0.7)
 
 ## The hearths and torches he has laid himself, looked through again when something has been built or taken.
@@ -131,6 +138,9 @@ func _light(real: float) -> void:
 		_choose = 0.25
 		_his()
 		_brand.on = Village.it._brand.visible
+		_lantern.on = _brand.on
+		_day.on = Houses.rooms.has(Houses.arnors) and Main.it.sky.now.night < 0.9
+		_day.e = 1.5 * (1.0 - Main.it.sky.now.night)
 		_pick(eye)
 	var night: float = Main.it.sky.now.night
 	var t: float = Main.it.clock
@@ -143,7 +153,7 @@ func _light(real: float) -> void:
 			l.o.visible = false
 			continue
 		var a := t * 6.0 + s.beat
-		var beat := 0.90 + 0.10 * sin(a * 1.7) * sin(a * 0.93 + 1.0) + 0.05 * sin(a * 3.1)
+		var beat := 1.0 if s.still else 0.90 + 0.10 * sin(a * 1.7) * sin(a * 0.93 + 1.0) + 0.05 * sin(a * 3.1)
 		l.o.light_energy = s.e * lerpf(s.day, 1.0, night) * beat * l.k
 		l.o.position = s.at + Vector3(sin(a * 0.71) * 0.02, sin(a * 1.13) * 0.025, cos(a * 0.83) * 0.02)
 

@@ -41,6 +41,9 @@ func start() -> void:
 		_new.append(_piece("mend.%d.new" % m.i))
 		_new[-1].visible = false
 		_old.append(_piece("mend.%d.old" % m.i))
+	Land.floored(HOUSE.x0, HOUSE.x1, HOUSE.z0, HOUSE.z1)
+	for z: float in [HOUSE.z0, HOUSE.z1]:      # a board within the wall where the gable stands on it: daylight came in over the beam
+		Things.put("bBeam_1", 0.0, z, {"y": BONES.y - 0.02, "sx": 3.24, "sy": 0.9, "sz": 0.45})
 
 func _piece(n: String, lod := 0) -> MeshInstance3D:
 	var o := MeshInstance3D.new()
