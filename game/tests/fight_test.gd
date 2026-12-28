@@ -7,10 +7,12 @@ const T := 1.0 / 60.0
 const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear"]
 
 var N := 12
+var early := 0.15          ## he means to answer a blow this long before it lands, give or take a twentieth of a second
 var rng := RandomNumberGenerator.new()
 
 func play() -> void:
 	N = int(main.args.get("n", "12"))
+	early = float(main.args.get("early", "0.15"))
 	rng.seed = 5
 	Fight.start()
 	Beasts.tick(0.0)
@@ -236,6 +238,7 @@ func _bow() -> void:
 class Duel:
 	var skill := 0.5
 	var seen := {}         ## the blows he has made up his mind about: foe -> which way
+	var when := {}         ## how long before each he means to answer it
 	var click := 0.0
 	var hold := 0.0
 	var side := 0.0
@@ -293,13 +296,16 @@ func _mind_blows(q: Duel, live: Array, shield: bool) -> void:
 	for b: Foe in live:
 		var soon := 9.0
 		if b.st == "wind": soon = b.t + float(b.a.get("dur", 0.4)) * float(b.a.get("hit", 0.4))
+		elif b.st == "strike" and not b.did: soon = b.t - float(b.a.dur) * (1.0 - float(b.a.hit))
 		elif b.st == "gore": soon = maxf(0.0, b.t)
 		elif b.st == "charge": soon = maxf(0.0, b.d - 1.3) / b.K.run
 		else:
 			q.seen.erase(b)
 			continue
 		if q.seen.has(b): continue
-		if soon > 0.24 or b.d > 6.0: continue
+		if not q.when.has(b): q.when[b] = early + rng.randfn(0.0, 0.05)
+		if soon > q.when[b] or b.d > 6.0: continue
+		q.when.erase(b)
 		q.seen[b] = true
 		if rng.randf() > q.skill: continue
 		var turn := absf(angle_difference(main.hero.yaw, atan2(b.p.x - main.hero.p.x, b.p.z - main.hero.p.z)))
@@ -373,3 +379,7 @@ func _still() -> void:
 			print("standing still among three wolves in %s%s: %.0f health left after %.0f s, %d bites, the nearest %.1f m off" % [wear, ", a torch held" if torch else "", Play.S.hp, t, bites, near])
 			Play.S.torch_on = false
 			Play.wear()
+
+## Only the four wolves, to weigh one thing against another:  only=four early=0.24
+func _four() -> void:
+	await table("Four wolves, answered %.2f s before" % early, {"wolf": 4}, [["flint spear, leather, shield", ["flintSpear"], "leather", true]])
