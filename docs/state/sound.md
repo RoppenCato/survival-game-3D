@@ -126,7 +126,7 @@ would be silent**: `Snd` would find neither `index.json` nor any file. One of tw
 1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (46 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
-2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 819 files, and it must be seen that the raw
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 799 files, and it must be seen that the raw
    `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
 
 Then start the exported game once and look in its log: `Snd` must find 103 and 103 names. `studios/sound/CREDITS.md` goes with a release.
