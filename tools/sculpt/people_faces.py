@@ -1,5 +1,5 @@
 """The faces of the villages (Robin, 2026-12-28: "Start with faces"): a head for each villager who shared one with others until then, made after
-that person's portrait (tools/art/portraits/faces.js), so that the figure and the picture beside the talk are the same person. Read by people.py,
+that person's first portrait (tools/art/portraits/faces.js, in git until 2026-12-28; the portraits are made from these heads now), so that the figure and the picture beside the talk are the same person. Read by people.py,
 which knows `Head`, `mesh`, `swept` and the rest; the meshes are head_<name> and head_<name>_hair, and head_m1 to head_f3 stay for everybody else.
 
 A person is one row in FOLK: seed, measures (those of FACE in people_kit.py), hair and beard. Lengths in centimetres, the chin at 0, the crown at 27,
