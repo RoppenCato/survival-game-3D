@@ -10,10 +10,10 @@ const N := 112                    ## squares a side
 const CELL := 0.5
 const SIDE := N * CELL
 const SWEEPS := 14                ## how many times the light is let run on
-const LAMPS := 9
+const LAMPS := 14
 const SHADOWS := 2
 
-const FIRE := Color("ff9c56")      ## redder than it was: on grass it went a sharp yellow
+const FIRE := Color("ffa462")      ## redder than it was: on grass it went a sharp yellow
 const HEARTH := Color("ffb878")
 const OIL := Color("ffc994")
 
@@ -26,7 +26,9 @@ class Source:
 	var e := 1.0                  ## how strong
 	var day := 1.0                ## how much of it is left in full daylight
 	var reach := 9.0
+	var fall := 1.35              ## how fast it dies away: the great fires in the open carry further
 	var under := true             ## under a roof
+	var pane := false             ## what falls out of a window: it throws no shadows
 	var still := false            ## daylight, which does not flicker
 	var his := false              ## of a hearth or a torch the player has laid
 	var on := true
@@ -105,14 +107,15 @@ static func drop(s: Source) -> void:
 func _sources() -> void:
 	sources = []
 	var y: Dictionary = Things.fire
-	source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 22.0, FIRE, 0.12)
+	source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 32.0, FIRE, 0.12).fall = 1.08
 	source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
 	for f: Dictionary in Village.fires:
-		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 22.0, FIRE, 0.12)
+		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 32.0, FIRE, 0.12).fall = 1.08
 		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5 if f.size > 0.5 else 1.0, 9.5, HEARTH, 0.75)
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
-		source(l * Vector3(0, -0.2, 0.5), 1.1, 8.0, OIL, 0.0)
+		source(l * Vector3(0, -0.2, 0.5), 1.6, 11.0, OIL, 0.0)
+	_panes()
 	_brand = source(Vector3(-2.75, 5.35, 24.2), 2.2, 13.0, HEARTH, 0.8)
 	_lantern = source(Village.LANTERN + Vector3(0, -0.2, -0.5), 1.2, 9.0, OIL, 0.8)
 	_day = source(Vector3(0.6, 4.9, 27.7), 1.5, 10.0, Color("fff0d8"), 1.0)
@@ -123,6 +126,35 @@ func _sources() -> void:
 		s.under = true
 		s.on = false
 	for f: Dictionary in Village.lamps: source(Vector3(f.x, f.y + 0.10, f.z), 0.55, 6.0, OIL, 0.7)
+
+## Of an evening a skin is hung in the windows of the houses folk live in, and the hearth shines through it: warm squares seen from far off, each with its own light on the ground before it (mine).
+func _panes() -> void:
+	var at: Array[Transform3D] = []
+	for k in ["bWindow_1", "bWindow_2"]:
+		for i in Things.count(k):
+			var t: Transform3D = Things.thing(k, i).at
+			var inside := t * Vector3(0, 1.6, -0.8)
+			var r: Variant = Houses.room_at(inside.x, inside.z)
+			if r == null or r.get("lot") and r.lot.get("ruin"): continue
+			at.append(t)
+			var s := source(t * Vector3(0, 1.15, 2.1), 1.0, 9.0, OIL, 0.0)
+			s.under = false
+			s.pane = true
+	var q := QuadMesh.new()
+	q.size = Vector2(0.94, 0.78)
+	q.center_offset = Vector3(0, 1.61, -0.02)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = q
+	mm.instance_count = at.size()
+	for i in at.size(): mm.set_instance_transform(i, at[i])
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/pane.gdshader")
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
 
 ## The hearths and torches he has laid himself, looked through again when something has been built or taken.
 func _his() -> void:
@@ -202,12 +234,13 @@ func _pick(eye: Vector3) -> void:
 				l.o.visible = true
 				l.o.light_color = s.col
 				l.o.omni_range = s.reach
+				l.o.omni_attenuation = s.fall
 				l.o.position = s.at
 				break
+	var by := near.filter(func(s: Source) -> bool: return not s.pane).slice(0, SHADOWS)
 	for l in _lamps:
 		if l.s == null: continue
-		var i := near.find(l.s)
-		var shade: bool = i >= 0 and i < SHADOWS and l.s.far < 22.0
+		var shade: bool = l.s in by and l.s.far < 22.0
 		if l.o.shadow_enabled != shade: l.o.shadow_enabled = shade
 		l.o.light_specular = 0.5 if shade else 0.0 if l.s.under else 0.25    # how the shaders are told where it stands (lampAt)
 

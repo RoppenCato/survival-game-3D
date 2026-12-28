@@ -86,4 +86,4 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	_run("a", [_tex(0, point, dep), _img(1, ta)], PackedFloat32Array([h.x, h.y, near, far, sun.x, sun.y, sun.z, 0.0, asp, foc / 2.0, 0.0, 0.0]), h.x, h.y)
 	_run("r", [_tex(0, linear, ta), _img(1, tr)], PackedFloat32Array([q.x, q.y, near, far, sun.x, sun.y, sun.z, 0.0, asp, foc, 0.0, 0.0]), q.x, q.y)
 	_run("m", [_img(0, col), _tex(1, point, dep), _tex(2, point, nr), _tex(3, linear, ta), _tex(4, linear, tr), _tex(5, wrap, RenderingServer.texture_get_rd_texture(noise.get_rid()))],
-		PackedFloat32Array([sz.x, sz.y, near, far, sun_col.x, sun_col.y, sun_col.z, fog, maxf(1.0, sz.y / 900.0), night, ink, soft, ring.x, ring.y, ring.z, ring.w]), sz.x, sz.y)
+		PackedFloat32Array([sz.x, sz.y, near, far, sun_col.x, sun_col.y, sun_col.z, fog, maxf(1.0, sz.y / 900.0), night + (2.0 if Sky3.under else 0.0), ink, soft, ring.x, ring.y, ring.z, ring.w]), sz.x, sz.y)

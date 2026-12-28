@@ -35,7 +35,7 @@ static var season := "summer"    ## spring, summer, autumn, winter. In the game 
 static var own_season := ""      ## held at this one, for pictures and tests
 static var pace := 24.0 / 1500.0 ## hours a second: in the trial piece a day is twenty-five minutes; in the game Play has the clock
 static var under := false        ## he is under the ground (the cave has a light of its own)
-static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "autumn": 0.0, "winter": 0.0, "spring": 0.0, "mistY": 0.5, "F": 0.0}
+static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "dim": 0.0, "autumn": 0.0, "winter": 0.0, "spring": 0.0, "mistY": 0.5, "F": 0.0}
 static var time := 0.0
 static var _rows := []
 static var _young := true      ## not a moment has gone by since the game began
@@ -249,8 +249,9 @@ static func tick(dt: float, jump := false) -> void:
 	now.hg = L.g * L.hi
 	var snowy: float = L.n * now.lie   # a night with snow on the ground is a light night: what little there is comes back up from it
 	if snowy > 0.0:
-		now.hs *= Vector3.ONE + Vector3(0.62, 0.66, 0.50) * snowy
+		now.hs *= Vector3.ONE + Vector3(0.30, 0.33, 0.24) * snowy
 		now.hg = now.hg.lerp(now.hs * 0.80, 0.65 * snowy)
+	if not under: _darken(L)
 	if L.n < 0.2 or jump: _stars = Skylife.SEASON.get(season, 18.6) / 24.0 * TAU
 	now.star = hour / 24.0 * TAU + _stars
 	now.hour = hour
@@ -258,6 +259,22 @@ static func tick(dt: float, jump := false) -> void:
 	it._shine(dt, jump)
 	Ice.tick(dt, jump)
 	if is_instance_valid(Small.spring): Small.spring.visible = now.spring > 0.0
+
+## The nights are dark (Robin, 2026-12-28: "It needs to be darker at night, to encourage using light sources"). What the moon and the sky lay on the land is made less here, and bluer, after the weather has had its say: he sees the
+## ground a few steps before him, and trees as shapes. The sky itself, the stars and the water keep more of theirs, so that the trees stand dark against them and he finds his way. What burns is untouched. The numbers are mine.
+const DARK := {"sky": 0.26, "moon": 0.32, "far": 0.72, "blue": Vector3(0.66, 0.90, 1.28)}      ## what is left of the light from above, of the moon's, and of the sky's own colours
+static func _darken(L: Dictionary) -> void:
+	if L.n <= 0.0: return
+	var n: float = L.n * (1.0 - 0.8 * now.F)      # lightning is as bright as ever
+	var full: float = now.moon * ss(0.0, 0.25, now.moonP.y) * (1.0 - now.dim)      # a clear full moon is worth something
+	var own := pow(4.0, clampf(UI.choices.get("nights", 0.5), 0.0, 1.0) - 0.5)      # "Nights: darker ... lighter" in the settings: half as light to twice
+	var blue := Vector3.ONE.lerp(DARK.blue, n * (1.0 - 0.7 * now.lie))
+	own *= 1.0 - 0.2 * now.lie      # snow is lighter than grass as it is
+	var above := blue * lerpf(1.0, DARK.sky * lerpf(0.86, 1.10, full) * own, n)
+	now.hs *= above
+	now.hg *= above
+	now.sun *= blue * lerpf(1.0, DARK.moon * lerpf(0.82, 1.15, full) * own, n)
+	for q in ["skyTop", "skyHor", "cloud", "fogC", "belt"]: now[q] = now[q] * lerpf(1.0, DARK.far * pow(own, 0.4), n)
 
 ## The shadows glide (Robin, 2026-12-28: "Shadows need to move smoothly, not tick graphically"): the light turns with the sun in every frame. It used to turn a fifth of a degree at a time, every second and a half, for the
 ## engine lays the squares of its shadow picture out from the middle of the world: when the light turns, all of them slide past what stands here, the further from that middle the faster, and every edge crawls.
