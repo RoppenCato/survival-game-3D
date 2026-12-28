@@ -9,7 +9,7 @@ varying vec4 vFoot;
 #endif
 #ifndef MULTI
 instance uniform vec4 tint = vec4(1.);
-/* What stands on a slope follows it with its foot: x how high up the bending reaches (0: a thing that moves, not bent), y the ground's height where it stands, z 1: only drawn down to the ground, never lifted (stones), w how much of it */
+/* What stands on a slope follows it with its foot: x how high up the bending reaches (0: a thing that moves, not bent), y the ground's height where it stands, z 1: only drawn down to the ground, never lifted (stones), w how much of it. x under 0: a felled tree, cut off that high up, y how thick it is there: the roots stay with the stump */
 instance uniform vec4 foot = vec4(0.);
 /* a plant bent aside: xy how far it leans for each metre up, z how far it is parted, w along what way */
 instance uniform vec4 push = vec4(0.);
@@ -24,8 +24,9 @@ float footAt(vec3 q,vec3 at){ float h=q.y-at.y; if(foot.x<=0.||h>foot.x) return 
 vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/dot(m[1],m[1]),dot(m[2],d)/dot(m[2],m[2])); }
 #endif
 varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
-void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a;
+void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, cutf=0.;
 #ifndef MULTI
+  if(foot.x<0.&&VERTEX.y<-foot.x){ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
   { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
 #endif
 #ifdef SWAY
@@ -41,7 +42,7 @@ void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a;
 #ifdef MULTI
   vC*=INSTANCE_CUSTOM.rgb;
 #else
-  vC*=tint.rgb;
+  vC*=tint.rgb; vC=mix(vC,vec3(.60,.42,.24),cutf);
 #endif
   vLf=0.;
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
