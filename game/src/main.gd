@@ -124,6 +124,7 @@ func light_up() -> void:
 	ink.sun = Vector3(d.x / z * f / (sz.x / sz.y) * 0.5 + 0.5, 0.5 - d.y / z * f * 0.5, sky.now.rays * minf(1.0, (-d.z - 0.05) * 2.2) if d.z < -0.05 else 0.0)
 	ink.sun_col = sky.now.sunCol
 	ink.night = sky.now.night
+	ink.fog = 0.050 * sky.now.mist_.x + 3.2 * maxf(0.0, sky.now.fogD - 0.0024)
 	ink.foc = f
 
 func _parts(glass: CanvasLayer) -> void:

@@ -276,13 +276,17 @@ func _arrows() -> void:
 func _fall() -> void:
 	await _season("winter")
 	Play.S.boat = {"x": Boat.b.x, "z": Boat.b.z, "yaw": Boat.b.yaw}
+	var lay := Vector2(Boat.b.x, Boat.b.z)
 	await tp(378, 107)
 	Play.S.hp = 0.0
 	Play.die()
 	await secs(6.0)
 	want(not h().down and Land.coast(h().p.x, h().p.z) > 0.0, "he wakes on dry land at %.0f, %.0f" % [h().p.x, h().p.z])
 	say("his boat at %.0f, %.0f, he at %.0f, %.0f; she is held: %s" % [Boat.b.x, Boat.b.z, h().p.x, h().p.z, Frost.holds(Boat.b.x, Boat.b.z)])
-	want(Land.land_at(Boat.b.x, Boat.b.z) == Land.land_at(h().p.x, h().p.z), "she has come in by him")
+	want(lay.distance_to(Vector2(Boat.b.x, Boat.b.z)) < 1.0, "no boat drifts through the ice: she lies where she froze")
+	await _season("spring")
+	await secs(2.0)
+	want(Land.land_at(Boat.b.x, Boat.b.z) == Land.land_at(h().p.x, h().p.z), "in spring she has come in by him: %.0f, %.0f" % [Boat.b.x, Boat.b.z])
 
 # ---- building by frozen water ----
 

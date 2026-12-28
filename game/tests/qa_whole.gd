@@ -271,6 +271,7 @@ func _wolves() -> void:
 func _blot() -> void:
 	var a: Dictionary = Ch1.altar()
 	await tp(a.x, a.z + 2.6, a.x, a.z)
+	await secs(1.0)      # a key pressed just after the last word of a talk does nothing (Play.what)
 	if not want(await use("Wait for dusk"), "he waits for dusk: " + label()): return
 	await until(func(): return Ch1.riting(), 5.0)
 	await until(func(): return not Ch1.riting(), 60.0)

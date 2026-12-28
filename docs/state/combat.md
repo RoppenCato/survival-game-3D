@@ -16,24 +16,29 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 
 ## What a blow is
 
-- **The same frame:** a press starts the stroke in the frame it comes. A press up to 0.32 s too early is kept and answered. A dash breaks out of any blow after one frame; the guard after 0.1 s once the blow has landed.
+- **The same frame, and one press is one blow:** a press starts the stroke in the frame it comes. Let go within 0.07 s, sword and spear strike a light cut 0.12 s after the press. Held longer, the blade waits drawn back (`FEEL.gather`), and by 0.20 s it has become the heavy blow, half strong; full at 0.36 s, when the blade catches the light at its point with a tick of sound. Never a light cut first and then the heavy one. A press up to 0.32 s too early is kept and answered. A dash breaks out of any blow after one frame; the guard after 0.1 s once the blow has landed.
 - **The blow lands where the blade is:** the edge is followed through its sweep, and the mark is put where it met them. He steps in up to 1.05 m by himself, so a light blow finds a foe 2.9 m off.
 - **The held breath** (`FEEL.stop`): 0.055 s for a light blow, 0.095 the last of three, 0.12 a heavy, 0.13 a killing one. It begins 0.018 s after the blow (0.040 when he is struck), so what is held is a body already giving.
-- **Along with it:** the struck one blinks pale, bends, shivers and is thrown about half a metre; blood or splinters; a sound; the eye goes 5 to 34 cm nearer, once, and glides back.
+- **Along with it:** the struck one blinks pale, shivers and is thrown the way the blade went: back and to the side, head and shoulders first, with a step to catch it (table below); a thrust or a push sends him straight back; blood or splinters; a sound; the eye goes 5 to 34 cm nearer, once, and glides back.
+- **The sweep** is never narrower than 20 cm as he sees it (30 for the strong ones), with a dark rim, so that it shows on grass; on snow it is blue-grey.
 - **The chain:** sword and spear have three blows, the third stronger. Held left is the heavy blow (sword and spear). Axe and pick chop on what is in front (`Gather.strike`).
-- **The guard:** raised 0.24 s or less before a blow it throws the blow back (0.19 against the Old Man): a ring, slow time, the foe opened. Earlier it is taken on the shield, or on the blade for more.
-- **The dash:** no blow finds him while it lasts; begun 0.20 s or less before one it is a perfect one, and time goes slow.
+- **The guard:** raised 0.24 s or less before a blow it throws the blow back (0.19 against the Old Man): a ring, slow time, the foe opened. Earlier it is taken on the shield, or on the blade for more: the foe's blade stops at the board and springs back.
+- **The dash:** no blow finds him while it lasts; begun 0.20 s or less before one it is a perfect one: time goes slow, dust stands where he was, and whoever struck stumbles on after his own blow, stands open for 1.2 s and has no second blow ready.
 - **Being hit:** he is knocked the way the blow went, blinks, and the edge of the picture on that side goes red for a moment. For 5 s after it he wins health back by striking one who stands open: 35% of what he deals, up to half of what he lost.
-- **The bash** (left while guarding): the shield; without one the shoulder; **with a torch lit the fire is thrust at them** and a beast burns and runs.
+- **The bash** (left while guarding), sprung with both feet and landed on the front one: the shield; without one the shoulder; **with a torch lit the fire is thrust at them** and a beast burns and runs, with small flames on its back and their light round it.
 - **The bow:** right draws (1.5 s), left looses.
 
 ## Those he fights
 
+- **What a man strikes with is at the body when it counts** (`MEETS` in `foes.gd`, one distance for each weapon): he comes on until it is, and a blow that falls short does not count. A changed stroke of Keith's can move it: test part `points`, and a look from the side.
 - **Every blow is told:** a drawing back of 0.34 to 0.98 s, seen and heard; it falls where it was aimed, and leaves them open after. (Second blows of a chain come after 0.20 to 0.24 s.)
 - **They wait their turn:** two at once, men's blows at least 0.55 s apart, the others circle.
 - **A player who only hammers is answered:** after three quick blows one more of them comes, sooner; a man stands the next light blow and answers it; shields go up more often; a cut wolf leaps back out of reach.
 - **Wolves** keep 7.5 m from a held torch. **The Old Man:** a paw, a slam that shakes the ground round him, a rush from 5 to 9.5 m; a light blow does not stop him.
-- **The boar** stands its ground, lowers its head for most of a second and comes straight; stepping aside of it leaves it open for 1.15 s, a parry for 1.9. **The deer** hears him at 4 m standing, 5 sneaking, 9 walking, 16 running, 20 sprinting; the wind counts for a third.
+- **The boar** says that it means to run at him: head down and thrown from side to side, a forefoot tearing up earth, two snorts. It takes 1.25 s the first time a boar does it, 0.90 s after that; then it comes straight. Stepping aside leaves it open for 1.15 s, a parry for 1.9. **If a tree, a stone or a post stands in its way it runs its head into it** and stands swaying, open for 1.5 s; the tree shivers and drops leaves, bark or splinters fly. Nothing in the game says so: it is there to be found.
+- **The deer** hears him at 4 m standing, 5 sneaking, 9 walking, 16 running, 20 sprinting; the wind counts for a third.
+- **The farm's beasts** are never hurt: they shy from a blade and run.
+- **Where they fight:** in the shallows a blow, a fall and a perfect dash throw up water, on snow and ice they throw up snow (`Bits.under`, `Bits.cloud`). Grass is pressed flat under a dead body, and under him when he has fallen, and rises when it is gone.
 - **The hunt's end:** take up, carry, lay on the table with E, butcher with a second E.
 
 ## Measured
@@ -42,17 +47,30 @@ Health lost is of 100. **Skill** is the script player: how often he sees a blow 
 
 | Weapon | lands after (s) | light | last of three | heavy | blows for a farmer (45) | a wolf (40) | a boar (58) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| bare hands | 0.12 | 3.0 | 3.1 | - | 15 | 14 | 20 |
+| bare hands | 0.12 | 3.0 | 3.2 | - | 15 | 14 | 20 |
 | stone axe | 0.15 | 7.1 | 6.8 | - | 7 | 6 | 9 |
-| wooden sword | 0.12 | 9.3 | 12.5 | 22.5 | 5 | 5 | 7 |
-| cudgel | 0.15 | 7.5 | 6.8 | - | 6 | 6 | 8 |
-| torch | 0.12 | 3.6 | 4.3 | - | 13 | 12 | 17 |
-| stone spear | 0.13 | 8.5 | 13.2 | 14.1 | 6 | 5 | 7 |
-| flint axe | 0.15 | 9.8 | 10.6 | - | 5 | 5 | 6 |
-| flint spear | 0.13 | 10.8 | 13.8 | 14.9 | 5 | 4 | 6 |
-| iron sword | 0.12 | 15.9 | 23.2 | 36.0 | 3 | 3 | 4 |
-| raider's axe | 0.15 | 12.9 | 14.1 | - | 4 | 4 | 5 |
-| raider's spear | 0.13 | 13.8 | 21.8 | 23.2 | 4 | 3 | 5 |
+| wooden sword | 0.12 | 9.3 | 12.5 | 19.7 | 5 | 5 | 7 |
+| cudgel | 0.15 | 7.2 | 7.3 | - | 7 | 6 | 9 |
+| torch | 0.12 | 3.8 | 3.9 | - | 12 | 11 | 16 |
+| stone spear | 0.13 | 8.7 | 11.2 | 18.1 | 6 | 5 | 7 |
+| flint axe | 0.15 | 9.5 | 9.7 | - | 5 | 5 | 7 |
+| flint spear | 0.13 | 10.7 | 15.1 | 24.2 | 5 | 4 | 6 |
+| iron sword | 0.12 | 15.1 | 21.7 | 35.1 | 3 | 3 | 4 |
+| raider's axe | 0.15 | 14.2 | 13.6 | - | 4 | 3 | 5 |
+| raider's spear | 0.13 | 13.6 | 18.9 | 31.3 | 4 | 3 | 5 |
+
+| Button down (s) | the blow lands after the press (s) | what it is | breath |
+| --- | --- | --- | --- |
+| 0.02 to 0.07 | 0.12 | light | 5 |
+| 0.09 / 0.11 / 0.17 | 0.13 / 0.17 / 0.22 | light | 5 |
+| 0.20 to 0.30 | 0.30 to 0.40 | heavy, half (about 14) | 12 |
+| 0.36 and more | 0.10 after it is let go | heavy, full (about 22) | 12 |
+
+| Blow of the wooden sword on a man | thrown back (cm) | to the side (cm) |
+| --- | --- | --- |
+| first, second | 45 | 30 |
+| last of three | 90 | 1 |
+| heavy | 76 | 48 |
 
 Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75, 2.08, 2.47, 2.82 s, with 55 of 100 breath left.
 
@@ -70,44 +88,42 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 | Fight | with | seconds | won, of 24, at skill 0 / .35 / .70 / 1 | health lost at the same |
 | --- | --- | --- | --- | --- |
-| A boar | wooden sword, rags | 5 to 7 | 24 / 24 / 24 / 24 | 14 / 9 / 6 / 0 |
-| Three wolves | flint axe, leather, shield | 8 to 10 | 24 / 24 / 24 / 24 | 68 / 44 / 21 / 8 |
-| Three wolves | flint spear, leather, shield | 8 to 9 | 24 / 24 / 24 / 24 | 68 / 50 / 21 / 2 |
-| Four wolves | flint spear, leather, shield | 10 to 14 | 24 / 23 / 24 / 24 | 76 / 62 / 26 / 5 |
+| A boar | wooden sword, rags | 6 to 8 | 24 / 24 / 24 / 24 | 14 / 9 / 6 / 1 |
+| Three wolves | flint axe, leather, shield | 8 to 9 | 24 / 24 / 24 / 24 | 60 / 48 / 20 / 7 |
+| Three wolves | flint spear, leather, shield | 8 to 11 | 24 / 24 / 24 / 24 | 53 / 39 / 18 / 4 |
+| Four wolves | flint spear, leather, shield | 9 to 16 | 24 / 22 / 23 / 24 | 68 / 63 / 35 / 7 |
 | A farmer | flint axe, leather, shield | 4 | 24 / 24 / 24 / 24 | 7 / 5 / 4 / 1 |
-| A swordsman | flint axe, leather, shield | 6 | 24 / 24 / 24 / 24 | 21 / 18 / 7 / 7 |
-| An axeman and a spearman | flint spear, wolf-skin, shield | 11 to 12 | 24 / 24 / 24 / 24 | 41 / 22 / 10 / 2 |
-| Sword, axe and a bow | flint spear, wolf-skin, shield | 16 to 18 | 20 / 22 / 23 / see below | 76 / 71 / 46 / see below |
-| The Old Man | flint spear, wolf-skin, shield | 22 to 38 | 0 / 7 / 18 / 23 | 152 / 124 / 91 / 42 |
+| A swordsman | flint axe, leather, shield | 6 to 7 | 24 / 24 / 24 / 24 | 21 / 20 / 10 / 5 |
+| An axeman and a spearman | flint spear, wolf-skin, shield | 9 to 12 | 24 / 24 / 24 / 24 | 46 / 16 / 8 / 2 |
+| Sword, axe and a bow | flint spear, wolf-skin, shield | 15 to 16 | 24 / 24 / 24 / 24 | 79 / 46 / 32 / 22 |
+| The Old Man | flint spear, wolf-skin, shield | 19 to 34 | 0 / 5 / 20 / 24 | 137 / 125 / 80 / 32 |
 
 - Health lost can pass 100 because some is won back during the fight.
-- The last row for three men, and the axe against the Old Man above .35, were cut off by the clock in this run. The run before (16 fights a row, the same numbers): three men at skill 1 won 16 of 16 and lost 37; the Old Man over both weapons and two seeds, 64 fights a row, won 0 / 18 / 44 / 63.
+- The axe against the Old Man was cut off by the clock above skill .35 (0 and 6 of 24 won below it).
 - A row at skill 0 is one fight told 24 times: there is no chance in it.
 - **Standing still among three wolves:** dead after 14 s in rags, 12 in leather, 15 in wolf-skin. With a torch held: no bite in 20 s, the nearest 7.6 m off.
 
-**What it costs a frame** (all the game's own code, not the card's work; `cost_test.gd`): the empty ring 1.0 ms, one swordsman 1.3, four wolves 1.7, three men 1.5, twelve men 3.3 (worst 4.8).
+**What it costs a frame** (all the game's own code, not the card's work; `cost_test.gd`): the empty ring 1.1 ms, one swordsman 1.4, four wolves 1.7, three men 1.8, twelve men 3.6 (worst 5.3). Pressing the grass down under a body: 0.1 to 0.4 ms, once.
 
 ## Trying it and testing it
 
 - **The ring:** `sh tools/run.sh arena=wolf:3 arms=flintAxe,flintSpear,torch wear=leather shield=1 hard=game`. `hard`: still, mild, game, fierce. From a menu: `Arena.start()`, then `Arena.begin({"wolf": 3})` or `Arena.rounds()`; Enter fights again. Nothing in it is saved (`Play.keep` is false there).
-- **In a played piece** (`play="..."`): `ring wolf:2`, `arm flintAxe` or `arm none`, `shield 0`, `wear wolf`, `torch 1`, `at 1.8 wind0` (the first foe so far off, drawing back blow 0), `all charge`, `aim`, `weak 3`, `film name 5,4,900` (moments side by side), `tell name`.
-- **The tables:** `L=200 T=170 sh tools/run.sh bot=fight_test only=pack n=24 most=150 out=C:/folder`; the parts are blows, parry, bow, boar, pack, still, men, bear, four. **The cost:** `bot=cost_test`.
+- **In a played piece** (`play="..."`): `ring wolf:2`, `arm flintAxe` or `arm none`, `shield 0`, `wear wolf`, `torch 1`, `at 1.8 wind0` (the first foe so far off, drawing back blow 0), `all charge`, `aim`, `weak 3`, `film name 5,4,900` (moments side by side; `,1` at the end: the foe alone in the middle), `tell name`.
+- **The tables:** `L=200 T=170 sh tools/run.sh bot=fight_test only=pack n=24 most=150 out=C:/folder`; the parts are blows, hold, throw, parry, points, bow, boar, crash, pack, still, men, bear, four. **The cost:** `bot=cost_test`.
 - **In the game itself:** `sh tools/play.sh play0 boar C:/folder`, `play0 deer`, `play1 pack`, `play1 old`.
 - **Faults of the measuring, found and mended:** the script player saw a blow only while it was drawn back, not on its way, so his skill meant nothing; and a death left "wake at home" waiting, which went off in the next fight. All tables from before that were thrown away.
 
 ## Seen at 3440 by 1440, and not seen
 
 - **Seen, in strips of pictures:** light, last and heavy blows of the sword; axe, cudgel, spear, fists; block, parry, a killing blow, being hit; the bash with shield and torch; wolf, bear, boar, farmer, swordsman, spearman, berserker, archer; chopping a birch; a body lying on a slope. At 1600 by 900: boar and deer carried and on the table.
-- **Not seen:** the perfect dash's slow moment, the captain, a burning wolf for longer than the first blow, fighting in shallow water, hens and cattle struck.
+- **Seen in the second round:** the bash landing on its front foot; light, last and heavy blows on a man, from behind him and from the side; the swordsman's two cuts frame by frame; the blade caught on the shield; the gleam of a full wind-up; the boar's warning from 8 m; its crash into an oak; a wolf and a man on fire; the parry's ring; the dead man, wolf and hero in the grass; fights half a metre deep in the sea and on the ice; the perfect dash; cow, sheep and hens beside a blow.
+- **Not seen:** the captain; the boar's crash into a stone or a post (tested, not looked at); wolves and the Old Man in water or on ice. **No sound was heard:** the snorts, the tick of the wind-up and the thud at the tree were chosen by name.
 
 ## Not good yet
 
-- The shoulder and shield bash still lunge very deep, one leg stretched far behind.
-- A spearman's point stops about a hand short of the chest when it counts.
-- The ink's lines are drawn over the white ring of a parry.
-- Tall grass stands up through one who lies dead (the grass does not know of him).
-- A beast on fire has sparks, no flames.
-- By night, away from a fire, wolves are almost black on dark grass: the marks show where they are, the beasts hardly do.
-- The "E Pick up" prompt and the quest plaque show in the middle of a fight.
+- By night, away from a fire, he, the wolves and the ground are nearly one black. Asked of Norm: a rim of moonlight on figures within about 15 m, no glow.
+- A foe's blade leaves no sweep of its own; only the glint before the blow tells where it comes from.
+- Three men at once are the easier for the farther throw: at skill .35 and .70 about 25 to 35% less health lost than before it.
+- A man who falls in half a metre of water lies under it and can hardly be seen.
 
-**An idea, not built:** a boar that charges into a tree or a wall stuns itself. Now it is only turned aside by it; the browser version did the same.
+**Two things the first version of this page had wrong:** it called the boar's crash into a tree "an idea, not built" (it was in the code, copied from the browser version and never tried); and it said a spearman's point stopped a hand short, when it stopped up to 0.8 m short.

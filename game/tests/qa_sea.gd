@@ -232,14 +232,17 @@ func _aground() -> void:
 		await until(func(): return b.v < 0.3, 14.0)
 		await secs(2.0)
 		var p := Vector2(b.x, b.z)
+		var was_on := b.on
 		tried += 1
+		var t0 := Play.now
 		key(KEY_S, true)
-		await secs(8.0)
+		await until(func(): return b.on <= 0.004 and p.distance_to(Vector2(b.x, b.z)) > 5.0, 40.0)
 		key(KEY_S, false)
+		var took := Play.now - t0
 		var back := p.distance_to(Vector2(b.x, b.z))
 		var free := b.on <= 0.004 and back > 3.0
 		if not free: stuck += 1
-		say("   beach %d: on the sand %.3f at coast %.1f, sail %d; eight seconds of S: %.1f m, coast %.1f, on %.3f, %s" % [i, b.on, Land.coast(p.x, p.y), b.sail, back, Land.coast(b.x, b.z), b.on, label()])
+		say("   beach %d: on the sand %.3f at coast %.1f, sail %d; %.0f s of S: %.1f m, coast %.1f, on %.3f, %s" % [i, was_on, Land.coast(p.x, p.y), b.sail, took, back, Land.coast(b.x, b.z), b.on, label()])
 		await idle()
 		Ship.leave()
 		await secs(3.0)

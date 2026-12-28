@@ -36,7 +36,7 @@ const SHIELD := {"c": "block", "a": 0.0, "b": 1.0, "at": 0.4}
 const DRAW := {"c": "bow_draw", "a": 0.1, "b": 1.0, "at": 0.5}
 
 ## So far apart, middle to middle, the end of what a man strikes with is at the other's chest; he comes on until it is, and a blow that falls short does not count.
-const MEETS := {"raidSpear": 2.16, "ironSword": 1.60, "raidAxe": 1.36, "cudgel": 1.30, "bash": 1.05}
+const MEETS := {"raidSpear": 2.16, "ironSword": 1.42, "raidAxe": 1.18, "cudgel": 1.30, "bash": 1.05}
 const SHORT := 0.30        ## and this much further off it still finds him
 const LATE := 0.06         ## so long after its time, a part of the blow, he may still be coming on
 
@@ -246,9 +246,10 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 					b.rest_more = 0.35
 					b.push -= Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6
 	if b.t < 0.0:
-		if A.has("then") and d < 4.2 and not h.down: _begin(b, K.atk[A.then], K.atk[A.then].wind)
+		if A.has("then") and d < 4.2 and not h.down and not b.lost: _begin(b, K.atk[A.then], K.atk[A.then].wind)
 		else:
 			b.st = "rest"
+			b.lost = false
 			b.t = A.rest + b.rest_more
 			b.rest_more = 0.0
 	return [go, b.yaw, 0.0]
