@@ -35,7 +35,8 @@ each doubling. `GAP` is the least pause of a name, so that a pack or an armful o
 
 Five times a second (0.03 ms a time) `Ears` tells `Snd` of the trees near by and whether they have leaves, the shore, brook and lake, fires, wind, rain, season, night and dusk, the fells,
 the torch, a boat and its sail, and whether walls and a roof shut him in. Fire, brook, lake, sea and birds are heard from where they are. Indoors wind, leaves, waves and running water go
-through a dull bus of their own (Outside). A frozen sea and lake are still; birds hold their peace in rain. The cave tells its own (`cave.gd`).
+through a dull bus of their own (Outside). A frozen sea and lake are still; birds hold their peace in rain. **With snow lying the wood is quieter:** what is off a little dies away a third sooner, the wind and the needles are a third and a half lower (not in a hard
+wind), brushed bushes half as loud, and only tits, sparrows, crows and ravens are left, less than half as often. His own steps in the snow stand out. The cave tells its own (`cave.gd`).
 
 It also says which music holds: `title` on the start screen; `rite`; `fight` while something that means to kill him is within 25 m, and 5 s after; `deep` for the whale, the great one and
 the serpent; `sea` aboard and 28 m from land, until 14; `mountain` above 30 m, until 24; `village` 3 m outside its ground, until 16. **Mine:** at night village and mountain give way to
@@ -53,13 +54,22 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 ## What the new set holds
 
-**88 names of effects in 403 files, 12 songs** (`game/sounds/` is 45 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**103 names of effects in 472 files, 12 songs** (`game/sounds/` is 46 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
   least as well. **Five did worse and are not used, the old ones stay: `big` (a heavy blow), `sfill` and `sflap` (the sail), `fcast` (the cast), `crackle` (the fire's sparks).** Never made new, so
   the old plays: `tell`, `talk`, `bolt`, `gather`, `rise`, `carve`, `wake`, `drip`, `bite`, `reel`, `fsnap`, `gust`, `cave`, `cricket`, `cuckoo`, `owl`, `tit`, `finch`, `sparrow`, `pecker`, `snow`, `mud` and a few more.
-- **Names that are new:** `creaktree`, `crack`, `crash` (a tree), `bush`, `pickbush`, `hitshield`, `hithelm`, `bowdraw`, `arrow`, `swim`, `unlay`, `tumble`, `tap`, `howl`, `geese`, `oars`, `questnew`, `questdone`; `hurt@b` is the blow with his own grunt.
+- **Names that are new:** `creaktree`, `crack`, `crash` (a tree), `bush`, `pickbush`, `hitshield`, `hithelm`, `bowdraw`, `arrow`, `swim`, `unlay`, `tumble`, `tap`, `howl`, `geese`, `oars`, `questnew`, `questdone`, and those of the three parts below; `hurt@b` is the blow with his own grunt.
+
+- **The winter ice:** `icecreak` (it rises; the second warning higher and louder than the first), `icecrack` (the third, a whip), `icebreak` (through it, with the water), `icecut` (an axe in a hole),
+  `icesing` (far out, a long tone that falls: rare, once in one to two and a half minutes, 21 dB under a blow). No recording of ice was at hand and the model made speech of it, so recorded cracks are
+  sent through a sheet of ice reckoned by the law it bends by (`through_ice` in `new_effects.py`): high tones run ahead of low ones, and that is what makes a lake sing.
+- **`passes`**, the longest shadow: 10 to 12 s, 95 parts in 100 of it under 125 Hz, two tones near 37 Hz that beat against each other. Small loudspeakers give little of it, which is as it should be.
+- **`trunkhit`**, the boar against a tree (`foe.gd _ran_into`; against a wall it is still `thud`): body, trunk, and the crown's shiver 13 dB under.
+- **The farm:** `cow`, `sheep`, `goat`, `hen`, and each with `_start`, one short cry when it is struck or run at. `Ears._farm` lets one of those near him call every 12 to 34 s, softly, from where it
+  stands; each beast keeps a pitch of its own; still at night, in a storm and at a rite. Made by the model, cut and cleaned here; sheep and goats are given their shake.
+- **What the old set has of these:** the low thunder for `passes` and the slow door for `icecreak`, which stood in for them (`pitch` in its index plays them as they were played). The rest it never had.
 
 | Song | Title | From | Length |
 | --- | --- | --- | --- |
@@ -84,16 +94,16 @@ says least). `tools/notes_check.py` names every half-tone rub that the chord doe
 
 ## Heard in play (G3, 2026-12-28)
 
-`sh studios/sound/tools/heard.sh C:/folder` (six minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays seventeen scenes with `game/tests/heard.gd`: shore, wood, a
+`sh studios/sound/tools/heard.sh C:/folder` (nine minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays twenty-two scenes with `game/tests/heard.gd`: shore, wood, a
 felled tree, a boar, the bow, swimming, building, an evening by the fire, a house in the rain, the village, rowing, sailing with a whale below, the cave, a storm, the rite, wolves, the
-start screen. Each scene says what must be heard, what must not and which music; nothing may be doubled or come oftener in five seconds than `MOST` allows. `heard.txt` is the table: how
+start screen, a boar against a tree, the farm's beasts, the wood in snow, the ice, the longest shadow. Each scene says what must be heard, what must not and which music; nothing may be doubled or come oftener in five seconds than `MOST` allows. `heard.txt` is the table: how
 often, how far off, how loud against his own blow. It measures; it cannot say whether a thing is good to hear.
 
 Put right by it: the oar was nearly as loud as a blow at every stroke (now half); a wolf pack cried in one voice at once, logs and leaping fish came in a heap; the falling tree's own
 recorded landing came after the tree lay (now cut when it strikes, and `crash` plays there); the storm's wind was hardly more than a breeze's; birds sang in the storm and crickets and
 crows through the rite; the howl would have carried 14 m.
 
-**Not heard anywhere yet:** `oars` (a crew's many oars: there is no crew), `hithelm` (nobody wears a helmet; `foe.gd` calls it when one does). **Has no voice in either set:** cow, sheep, goat, hen.
+**Not heard anywhere yet:** `oars` (a crew's many oars: there is no crew), `hithelm` (nobody wears a helmet; `foe.gd` calls it when one does).
 
 ## What waits for Robin's ear
 
@@ -113,13 +123,13 @@ Open for him: accepting Stability AI's licence would give sharper made effects (
 There is no `game/export_presets.cfg` yet. `game/sounds/.gdignore` keeps the folder out of Godot's own list of files, and an export packs only what is in that list, so **an exported game
 would be silent**: `Snd` would find neither `index.json` nor any file. One of two:
 
-1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (45 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
+1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (46 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
-2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 742 files, and it must be seen that the raw
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 799 files, and it must be seen that the raw
    `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
 
-Then start the exported game once and look in its log: `Snd` must find 88 and 101 names. `studios/sound/CREDITS.md` goes with a release.
+Then start the exported game once and look in its log: `Snd` must find 103 and 103 names. `studios/sound/CREDITS.md` goes with a release.
 
 ## How it works
 

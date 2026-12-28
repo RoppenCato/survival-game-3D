@@ -21,3 +21,9 @@ Played by script: every step of chapter 0 but the rowing (see `testing.md`). Not
 `game/src/lying.gd` (`Lying`), 2026-12-28, mine. Nothing he has won is lost: what does not fit lies in a heap at his feet, and so does what he throws out of the bag and what was in a
 chest he takes down. A heap is taken up with E, as much of it as there is room for; it floats if it fell in water and lies on the ice in winter. Heaps are kept in the save (`S.lying`).
 While a foe is at him within 7 m (`Fight.at_him`; one that only watches or warns does not count) no small thing on the ground asks for E, and news of quests waits until none is within 15 m.
+
+## The meal with Arnor
+
+`game/src/supper.gd` (`Supper`), 2026-12-28. Robin's own design is that the day runs down to night when the roast is handed over. It is a small scene now (mine): the two sit on their logs by
+the fire and eat for ten seconds while the sun goes down over them, and the eye goes slowly round. The roast is given and the quest moved on before its first frame, so leaving in the
+middle loses nothing. While something raw turns on a spit and he stands by it, the eye goes round so that his back does not hide it (`Play.at_spit`).

@@ -270,6 +270,7 @@ static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 
 static func _tame(b: Foe, h: Variant, dx: float, dz: float) -> Array:
 	if b.d < 1.6 and h.speed > 3.0 and b.st != "flee":
+		Ears.startled(b)
 		b.st = "flee"
 		b.t = 0.9
 		b.want = atan2(dx, dz) + (b.rng.randf() - 0.5)

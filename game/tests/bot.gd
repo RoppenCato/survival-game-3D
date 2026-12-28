@@ -283,7 +283,7 @@ func talk(words := "Talk") -> Array:
 		tap(KEY_E)
 		await step(8)
 	for l in said: say("      \"%s\"" % l)
-	await step(3)
+	await secs(0.7)      # so long after the last word E does nothing
 	return said
 
 # ---- pictures ----

@@ -248,7 +248,8 @@ func _put_out() -> void:
 func _exit_tree() -> void: _put_out()
 
 func flee(from: Vector3) -> void:
-	if st != "flee": Snd.at(k, p, 0.35, 1.15)
+	if st != "flee" and K.has("tame"): Ears.startled(self)
+	elif st != "flee": Snd.at(k, p, 0.35, 1.15)
 	st = "flee"
 	t = 4.0 + rng.randf() * 2.0
 	want = atan2(p.x - from.x, p.z - from.z) + (rng.randf() - 0.5) * 0.5
@@ -591,18 +592,19 @@ func _crash(what: Array, n: Vector3) -> void:
 	_rock_v += Vector2(2.6, 3.2 * (1.0 if rng.randf() < 0.5 else -1.0))
 	sq = 1.0
 	var at := Vector3(n.x + sin(yaw) * SNOUT, p.y + 0.5, n.z + cos(yaw) * SNOUT)
-	var stone: bool = what.size() < 7 and not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree")
-	if stone:
-		Bits.burst("stone", at, 9, 0.5, 1.1, -Vector3(sin(yaw), 0, cos(yaw)))
+	var back := -Vector3(sin(yaw), 0, cos(yaw))
+	var tree := Gather.bump(what, yaw)      # the trunk shivers, and a few leaves come down
+	var name_ := String(what[5]).to_lower() if what[5] is String else ""
+	if not tree and ["rock", "stone", "boulder", "crag", "cliff"].any(func(w: String) -> bool: return name_.contains(w)):
+		Bits.burst("stone", at, 11, 0.5, 1.1, back)
 		Bits.burst("dust", at, 8, 0.6)
 		Snd.at("rock", p, 0.8, 0.7)
 	else:
-		Gather.bump(what, yaw)      # the trunk shivers, and a few leaves come down
-		if not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree" and g.sp in ["pine", "oldPine"]):
+		Bits.burst("chip", at, 12, 0.5, 1.1, back)
+		if tree and not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree" and g.sp in ["pine", "oldPine"]):
 			Bits.burst("shaken", Vector3(what[0], p.y + 3.4, what[1]), 14, 3.6)
-		Bits.burst("chip", at, 12, 0.5, 1.1, -Vector3(sin(yaw), 0, cos(yaw)))
 	Edge.puff(Vector3(n.x, p.y, n.z), 0.42)
-	Snd.at("thud", p, 1.3, 0.75)
+	Snd.at("trunkhit" if tree else "thud", p, 1.2, 1.0 if tree else 0.75)
 	Snd.at("boar", p, 0.6, 1.35)
 	if d < 9.0: Fight.hold(0.05)
 

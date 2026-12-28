@@ -190,6 +190,8 @@ func _supper() -> void:
 	await step(1)
 	want(Play.S.q == "sleep" or Play.count("roastVenison") == 1, "left in the middle of the supper he has the roast still, or has given it: q %s, roast %d" % [Play.S.q, Play.count("roastVenison")])
 	await secs(3.0)
+	await until(func(): return not Supper.on() and UI.fading == null, 14.0)
+	want(Play.S.day.t > 19.8 and h().fixed == null, "they have eaten, it is %.1f" % Play.S.day.t)
 	want(Play.S.q == "sleep" and Play.count("roastVenison") == 0 and Play.S.did.has("gave:roastVenison:arnor"), "and afterwards it is evening and the roast is given")
 
 ## The button held when the picture goes dark.
