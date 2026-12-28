@@ -1,278 +1,418 @@
 class_name Fig
 extends Node3D
-## A person: skin, bones and finished movements out of figs.json. Moved by whoever owns it; this only holds the poses:
-## one movement for the legs, one for the body over them, each passing into the next without a jump, and the feet set on the ground as it lies.
+## A person or a beast: its skin and bones out of game/models (brought in by models/import.gd) and its movements, mixed as it goes.
+## Whoever owns it moves it (position, rotation) and calls `tick` once a frame; there is no _process here.
+##
+##   var f := Fig.person({"wear": ["head_m1", "head_m1_hair", "tunicA", "trousers", "boots", "arms"], "tint": {"tunicA": Color("7a3b2a")}, "arms": {"R": "ironSword"}, "tall": 1.02})
+##   var w := Fig.beast("wolf")          # deer boar wolf bear cow sheep goat hen
+##   add_child(w); w.play("run"); w.tick(dt)
+##
+## A person's nose and toes point along +z, so rotation.y is the yaw everybody uses. How it all hangs together: docs/state/figures.md.
 
-static var J: Dictionary = {}
+const PEOPLE := "people"
+## The first of a person's bones that belongs to the body and not to the legs.
+const SPLIT := 9
 
-const LOWER := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
+# ---------------------------------------------------------------- what a file holds
 
-var sk := Skeleton3D.new()
-var clips: Dictionary
-var P: PackedFloat32Array
-var nb := 0
-var par: PackedInt32Array
-var low := PackedByteArray()          ## 1: a bone of the legs
-var parts := {}                       ## name: MeshInstance3D
-var grip := {}                        ## where things are held
-var mat: ShaderMaterial
-var q: Array[Quaternion] = []         ## the pose shown
-var p: Array[Vector3] = []
-var oq: Array[Quaternion] = []        ## what is left of the last movement, laid on the new one and fading
-var op: Array[Vector3] = []
-var fade := [0.0, 0.0]
-var fade_t := [0.12, 0.12]
-var was := ["", ""]
-var phase := 0.0                      ## the steps' clock: every way of going shares it, so he changes pace on the same foot
-var face: MeshInstance3D
-var wink := 3.0
-var mien := {"lids": 0.0, "brow": 0.0, "grit": 0.0}
-var foot := {}                        ## bone numbers of the legs
-var sink := 0.0
-var lift := {"L": 0.0, "R": 0.0}
-var spine := 0
+class Clip:
+	var name := ""
+	var n := 1                      ## poses in it, thirty a second; one that goes round ends on its first
+	var t := 0.0                    ## seconds
+	var loop := false
+	var q: PackedVector4Array       ## the turning of every bone, pose after pose
+	var p: PackedVector3Array       ## where the bone that carries the others is
+	var more := {}                  ## other bones that move from their place (a grazing neck)
 
-static func make(who: String) -> Fig:
-	if J.is_empty(): J = Data.info("figs.json")
+class Src:
+	var name := ""
+	var bones: PackedStringArray
+	var par: PackedInt32Array
+	var rest: Array[Transform3D] = []      ## against its parent
+	var whole: Array[Transform3D] = []     ## against the figure
+	var own := 0                           ## how many bones have movements; what hangs comes after them
+	var root := 0                          ## the bone that carries the others: the hips, a beast's body
+	var skin: Skin
+	var meshes := {}
+	var clips := {}
+	var at := {}                           ## bone name: number
+	var grips := {}                        ## a hand, a back, a hip: [bone number, where in it]
+
+static var _src := {}
+static var _mat: ShaderMaterial
+
+## What is in a file of game/models, read once.
+static func src(file: String) -> Src:
+	if _src.has(file): return _src[file]
+	var s := Src.new()
+	s.name = file
+	var root: Node3D = load("res://models/%s.glb" % file).instantiate()
+	var sk: Skeleton3D = root.get_node("Bones")
+	s.own = root.get_meta("own")
+	for i in sk.get_bone_count():
+		s.bones.append(sk.get_bone_name(i))
+		s.at[sk.get_bone_name(i)] = i
+		s.par.append(sk.get_bone_parent(i))
+		s.rest.append(sk.get_bone_rest(i))
+		s.whole.append(sk.get_bone_global_rest(i))
+	s.root = 0 if s.at.has("Hips") else int(s.at.get("body", 0))
+	for m in sk.get_children():
+		s.meshes[String(m.name)] = m.mesh
+		s.skin = m.skin
+	var clips: Dictionary = root.get_meta("clips")
+	for k: String in clips:
+		var d: Dictionary = clips[k]
+		var c := Clip.new()
+		c.name = k
+		c.n = d.n
+		c.t = maxf(0.001, d.t)
+		c.loop = d.loop
+		c.q = d.q
+		for i: int in d.p:
+			if i == s.root: c.p = d.p[i]
+			else: c.more[i] = d.p[i]
+		if c.p.is_empty():
+			c.p.resize(c.n)
+			c.p.fill(s.rest[s.root].origin)
+		s.clips[k] = c
+	root.free()
+	if s.at.has("Hips"): _hands(s)
+	_src[file] = s
+	return s
+
+## Where a thing lies in the fist, on the arm and on the body, set as he stands with his arms out: the thing's own length is y, its edge x.
+static func _hands(s: Src) -> void:
+	var L := {
+		"R": ["RightHand", Vector3(-0.836, 1.386, -0.008), Vector3(-0.940, 0, -0.340), Vector3(-0.340, 0, 0.940)],
+		"L": ["LeftHand", Vector3(0.836, 1.386, -0.008), Vector3(1, 0, 0), Vector3(0, 0, 1)],
+		"arm": ["LeftHand", Vector3(0.836, 1.431, -0.008), Vector3(0, 0, 1), Vector3(0, 1, 0)],
+		"back": ["Spine2", Vector3(-0.075, 1.215, -0.192), Vector3(0.90, 0.43, 0), Vector3(-0.43, 0.90, 0)],
+		"shieldBack": ["Spine2", Vector3(0.01, 1.235, -0.200), Vector3(-1, 0, 0), Vector3(0, 0.10, -0.995)],
+		"hip": ["Hips", Vector3(0.218, 1.070, 0.012), Vector3(0, -0.42, 0.91), Vector3(0.05, -0.91, -0.42)],
+		"quiverHip": ["Hips", Vector3(-0.215, 0.93, -0.045), Vector3(0, 0.30, 0.95), Vector3(-0.05, 0.95, -0.30)]}
+	for k: String in L:
+		var g: Array = L[k]
+		var y: Vector3 = g[3].normalized()
+		var x: Vector3 = (g[2] - y * y.dot(g[2])).normalized()
+		var b: int = s.at[g[0]]
+		s.grips[k] = [b, s.whole[b].affine_inverse() * Transform3D(Basis(x, y, x.cross(y)), g[1])]
+
+static func has(file: String) -> bool:
+	return ResourceLoader.exists("res://models/%s.glb" % file)
+
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/figure.gdshader")
+	return _mat
+
+# ---------------------------------------------------------------- making one
+
+## One of the people: of all the clothes and heads in the file only what is his.
+## o: wear (names of meshes), tint ({mesh: Color}), arms ({R, L, arm: names of things}), tall (1 is the hero's height), file (another than the people's: "hero", "arnor")
+static func person(o := {}) -> Fig:
 	var f := Fig.new()
-	f._build(who, J[who])
+	f._build(src(o.get("file", PEOPLE)), o.get("wear", []))
+	var t: Dictionary = o.get("tint", {})
+	for k: String in t: f.tint(k, t[k])
+	f.size = o.get("tall", 1.0)
+	f.scale = Vector3.ONE * f.size
+	var a: Dictionary = o.get("arms", {})
+	for k: String in a: f.hold(k, a[k])
 	return f
 
-static func mat4(m: Array) -> Transform3D:
-	return Transform3D(Vector3(m[0], m[1], m[2]), Vector3(m[4], m[5], m[6]), Vector3(m[8], m[9], m[10]), Vector3(m[12], m[13], m[14]))
+static func beast(what: String) -> Fig:
+	var f := Fig.new()
+	f._build(src(what), src(what).meshes.keys())
+	return f
 
-func _build(who: String, o: Dictionary) -> void:
-	clips = o.clips
-	P = Data.bytes(who + "_poses.bin").to_float32_array()
-	nb = o.bones.size()
+var S: Src
+var kind := ""
+var size := 1.0
+var sk := Skeleton3D.new()
+var parts := {}                       ## name: MeshInstance3D
+var grip := {}                        ## R, L, arm, back, shieldBack, hip, quiverHip: a place that goes with him (Node3D), as far as it was asked for
+var held := {}                        ## what hangs there
+var held_n := {}                      ## and its name
+var q: Array[Quaternion] = []         ## the turning of each bone, as shown
+var at := Vector3.ZERO                ## where the bone that carries the others is
+var low: Layer                        ## his legs' movements, or all of him
+var up: Layer                         ## his body's, when it goes by movements of its own (`split`)
+var man: RefCounted                   ## what is laid over the movements of a person near the eye: Man
+var paws: RefCounted                  ## and of a beast: Paws
+var fall: RefCounted                  ## Fall, once it has fallen
+var now := ""
+
+func _build(s: Src, wear: Array) -> void:
+	S = s
+	kind = s.name
+	for i in s.bones.size():
+		sk.add_bone(s.bones[i])
+		if s.par[i] >= 0: sk.set_bone_parent(i, s.par[i])
+		sk.set_bone_rest(i, s.rest[i])
+	sk.reset_bone_poses()
 	add_child(sk)
-	var skin := Skin.new()
-	for i in nb:
-		var n: String = o.bones[i]
-		sk.add_bone(n)
-		var pr := int(o.par[i])
-		par.append(pr)
-		if pr >= 0: sk.set_bone_parent(i, pr)
-		low.append(1 if n in LOWER else 0)
-		if n == "Spine": spine = i
-		foot[n] = i
-		skin.add_bind(i, mat4(o.inv[i]) if o.inv[i] else Transform3D())
-		q.append(Quaternion.IDENTITY); p.append(Vector3.ZERO)
-		oq.append(Quaternion.IDENTITY); op.append(Vector3.ZERO)
-	mat = ShaderMaterial.new()
-	mat.shader = load("res://shaders/fig.gdshader")
-	var b := Data.bytes(who + "_skin.bin")
-	for s: Dictionary in o.meshes:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _mesh(b, s)
-		mi.skin = skin
-		mi.material_override = mat
-		mi.visible = s.vis
-		sk.add_child(mi)
-		mi.skeleton = NodePath("..")
-		parts[s.name] = mi
-		if s.has("morph"): face = mi
-	for k: String in o.grips:
-		var at := BoneAttachment3D.new()
-		at.bone_name = o.bones[int(o.grips[k].bone)]
-		sk.add_child(at)
-		var g := Node3D.new()
-		g.transform = mat4(o.grips[k].m)
-		at.add_child(g)
-		grip[k] = g
+	for i in s.own: q.append(s.rest[i].basis.get_rotation_quaternion())
+	at = s.rest[s.root].origin
+	for n: String in wear: put_on(n, s)
+	low = Layer.new(s, 0, s.own)
 
-func _mesh(b: PackedByteArray, s: Dictionary) -> ArrayMesh:
-	var n := int(s.nv)
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = b.slice(int(s.p), int(s.p) + n * 12).to_vector3_array()
-	a[Mesh.ARRAY_NORMAL] = b.slice(int(s.n), int(s.n) + n * 12).to_vector3_array()
-	a[Mesh.ARRAY_CUSTOM0] = b.slice(int(s.c), int(s.c) + n * 4)
-	a[Mesh.ARRAY_BONES] = b.slice(int(s.b), int(s.b) + n * 16).to_int32_array()
-	a[Mesh.ARRAY_WEIGHTS] = b.slice(int(s.w), int(s.w) + n * 16).to_float32_array()
-	a[Mesh.ARRAY_INDEX] = b.slice(int(s.i), int(s.i) + int(s.ni) * 4).to_int32_array()
-	var m := ArrayMesh.new()
-	var shapes := []
-	if s.has("morph"):
-		m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
-		var none := PackedVector3Array()
-		none.resize(n)
-		for q2: Array in s.morph:
-			m.add_blend_shape(q2[0])
-			var d := []
-			d.resize(Mesh.ARRAY_MAX)
-			d[Mesh.ARRAY_VERTEX] = b.slice(int(q2[1]), int(q2[1]) + n * 12).to_vector3_array()
-			d[Mesh.ARRAY_NORMAL] = none
-			shapes.append(d)
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, {}, Data.COLOUR)
-	m.custom_aabb = AABB(Vector3(-2, -1.5, -2), Vector3(4, 4.5, 4))
+## Another mesh of his own file, or of one with the same bones (the wardrobe's).
+func put_on(n: String, from: Src = S) -> MeshInstance3D:
+	if parts.has(n) or not from.meshes.has(n): return parts.get(n)
+	var m := MeshInstance3D.new()
+	m.mesh = from.meshes[n]
+	m.skin = from.skin
+	m.material_override = material()
+	sk.add_child(m)
+	m.skeleton = NodePath("..")
+	parts[n] = m
 	return m
 
+## From now on legs and body have movements of their own.
+func split() -> void:
+	low = Layer.new(S, 0, SPLIT)
+	up = Layer.new(S, SPLIT, S.own)
+
+## The colour a mesh is dyed: what is painted on it is multiplied by it.
+func tint(n: String, c: Color) -> void:
+	if parts.has(n): (parts[n] as MeshInstance3D).set_instance_shader_parameter("tint", c)
+
+var _flash := 0.0
+## The pale blink of one who is struck, 0 to 1 (a common blow: 0.24).
+func flash(much: float) -> void:
+	if much == _flash: return
+	_flash = much
+	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("flash", much)
+
+# ---------------------------------------------------------------- his movements
+
+## One movement at work: how much of it there is, and where it stands.
+class Act:
+	var clip: Clip
+	var w := 0.0
+	var t := 0.0            ## seconds into it
+	var rate := 1.0
+	var live := false
+	## where in it, as a part of its length; it stands there until it is told another place
+	func set_part(u: float) -> void:
+		t = clampf(u, 0.0, 0.9999) * clip.t
+		rate = 0.0
+
+## Movements mixed for the bones from `a` up to `b`. Each has a weight that runs toward 1 or 0; the bones take the mean.
+class Layer:
+	var s: Src
+	var a := 0
+	var b := 0
+	var acts := {}
+	var live: Array[Act] = []
+	var _sum: PackedVector4Array
+
+	func _init(from: Src, first: int, end: int) -> void:
+		s = from
+		a = first
+		b = end
+		_sum.resize(s.own)
+
+	func act(n: String) -> Act:
+		var x: Act = acts.get(n)
+		if x == null and s.clips.has(n):
+			x = Act.new()
+			x.clip = s.clips[n]
+			acts[n] = x
+		return x
+
+	## Goes over to `n`; k: how fast it takes over (12: nine tenths in a fifth of a second)
+	func mix(n: String, rate: float, dt: float, k := 12.0) -> void:
+		var x := act(n)
+		if x == null: return
+		if not x.live:
+			x.live = true
+			x.w = 1.0 if live.is_empty() else 0.0
+			live.append(x)
+		x.rate = rate
+		var e := exp(-k * dt)
+		var i := live.size()
+		while i > 0:
+			i -= 1
+			var y := live[i]
+			if y == x: y.w = 1.0 + (y.w - 1.0) * e
+			else:
+				y.w *= e
+				if y.w < 0.012:
+					y.w = 0.0
+					y.live = false
+					live.remove_at(i)
+
+	func advance(dt: float) -> void:
+		for x in live:
+			if x.rate == 0.0: continue
+			x.t += dt * x.rate
+			x.t = fposmod(x.t, x.clip.t) if x.clip.loop else clampf(x.t, 0.0, x.clip.t)
+
+	## The bones' turning by what is at work now; gives back where the bone that carries the others stands.
+	func sample(q: Array[Quaternion], spot: Vector3) -> Vector3:
+		var nb := s.own
+		if live.size() == 1:
+			var x := live[0]
+			var c := x.clip
+			var f := clampf(x.t * 30.0, 0.0, c.n - 1.0)
+			var i0 := mini(int(f), maxi(0, c.n - 2))
+			var u := f - i0
+			var k0 := i0 * nb
+			var k1 := k0 + (nb if c.n > 1 else 0)
+			var Q := c.q
+			for i in range(a, b):
+				var v := Q[k0 + i].lerp(Q[k1 + i], u).normalized()
+				q[i] = Quaternion(v.x, v.y, v.z, v.w)
+			return c.p[i0].lerp(c.p[mini(i0 + 1, c.n - 1)], u)
+		if live.is_empty(): return spot
+		var sum := _sum
+		var all := 0.0
+		var p := Vector3.ZERO
+		var first := true
+		for x in live:
+			var c := x.clip
+			var f := clampf(x.t * 30.0, 0.0, c.n - 1.0)
+			var i0 := mini(int(f), maxi(0, c.n - 2))
+			var u := f - i0
+			var k0 := i0 * nb
+			var k1 := k0 + (nb if c.n > 1 else 0)
+			var Q := c.q
+			var w := x.w
+			all += w
+			p += c.p[i0].lerp(c.p[mini(i0 + 1, c.n - 1)], u) * w
+			if first:
+				for i in range(a, b): sum[i] = Q[k0 + i].lerp(Q[k1 + i], u) * w
+				first = false
+			else:
+				for i in range(a, b):
+					var v := Q[k0 + i].lerp(Q[k1 + i], u)
+					sum[i] += v * (w if v.dot(sum[i]) >= 0.0 else -w)
+		for i in range(a, b):
+			var v := sum[i].normalized()
+			q[i] = Quaternion(v.x, v.y, v.z, v.w)
+		return p / all
+
+func clips() -> PackedStringArray:
+	return PackedStringArray(S.clips.keys())
+
 func has_clip(n: String) -> bool:
-	return clips.has(n)
+	return S.clips.has(n)
 
 ## Seconds a movement lasts.
 func span(n: String) -> float:
-	var c: Dictionary = clips[n]
-	return c.cyc if c.has("cyc") else c.n / 60.0
+	return S.clips[n].t if S.clips.has(n) else 0.0
 
-## The left and the right hand's shape: "loose" or "fist".
-func hands(r: String, l: String) -> void:
-	if not parts.has("fistR"): return
-	parts.fistR.visible = r == "fist"
-	parts.looseR.visible = r != "fist"
-	parts.fistL.visible = l == "fist"
-	parts.looseL.visible = l != "fist"
+var _k := 20.0
+var _rate := 1.0
 
-## Where in the poses a movement stands: t in seconds, or a part of the round for steps.
-func _at(n: String, t: float) -> Vector2:
-	var c: Dictionary = clips[n]
-	var k := int(c.n)
-	var f: float
-	if c.has("cyc"): f = fposmod(t, 1.0) * k
-	elif c.has("loop"): f = fposmod(t * 60.0, k)
-	else: f = clampf(t * 60.0, 0.0, k - 1.0)
-	var i := int(f)
-	return Vector2(i, f - i)
+## Goes over to a movement and stays in it: rate its speed, fade the seconds the change takes. The same one again only changes its speed;
+## one that does not go round begins from its start each time it is gone over to.
+func play(n: String, rate := 1.0, fade := 0.15) -> void:
+	if not S.clips.has(n): return
+	if n != now and not S.clips[n].loop: low.act(n).t = 0.0
+	now = n
+	_rate = rate
+	_k = 3.0 / maxf(fade, 0.001)
 
-func _bone(c: Dictionary, at: Vector2, i: int) -> Array:
-	var k := int(c.n)
-	var a := int(at.x)
-	var b := (a + 1) % k if c.has("loop") else mini(a + 1, k - 1)
-	var s := int(c.at)
-	a = ((s + a) * nb + i) * 7
-	b = ((s + b) * nb + i) * 7
-	var u := at.y
-	var x := Quaternion(P[a], P[a + 1], P[a + 2], P[a + 3])
-	var y := Quaternion(P[b], P[b + 1], P[b + 2], P[b + 3])
-	if x.dot(y) < 0.0: y = -y
-	return [Quaternion(lerpf(x.x, y.x, u), lerpf(x.y, y.y, u), lerpf(x.z, y.z, u), lerpf(x.w, y.w, u)).normalized(),
-		Vector3(lerpf(P[a + 4], P[b + 4], u), lerpf(P[a + 5], P[b + 5], u), lerpf(P[a + 6], P[b + 6], u))]
+## A movement put at a place in it, u from 0 to 1, for one who moves its time himself.
+func play_at(n: String, u: float, fade := 0.15) -> void:
+	if not S.clips.has(n): return
+	play(n, 0.0, fade)
+	low.act(n).set_part(u)
 
-## Shows him: legs [clip, time, second clip, how much of it], body the same or null when the legs' movement is all of him.
-## quick: how long the old pose takes to fade into the new.
-func show_pose(dt: float, legs: Array, body: Variant, quick := 0.12) -> void:
-	var keys := [legs[0], (body[0] if body else legs[0])]
-	var la := [legs]
-	if legs.size() > 3 and legs[3] > 0.001: la.append([legs[2], legs[1]])
-	var lw: float = legs[3] if la.size() > 1 else 0.0
-	var fresh := [keys[0] != was[0], keys[1] != was[1]]
-	for k in 2:
-		if fresh[k]:
-			fade[k] = 1.0 if was[k] != "" else 0.0
-			fade_t[k] = maxf(quick, 0.001)
-		else:
-			fade[k] = maxf(0.0, fade[k] - dt / fade_t[k])
-	was = keys
-	var hip_low := Quaternion.IDENTITY
-	var A := [clips[legs[0]], _at(legs[0], legs[1])]
-	var B := []
-	if la.size() > 1: B = [clips[legs[2]], _at(legs[2], legs[1])]
-	var C := []
-	if body: C = [clips[body[0]], _at(body[0], body[1])]
-	var hip_up := Quaternion.IDENTITY
-	if body: hip_up = _bone(C[0], C[1], 0)[0]
-	for i in nb:
-		var up := body != null and low[i] == 0
-		var r: Array
-		if up:
-			r = _bone(C[0], C[1], i)
-			if i == spine: r[0] = hip_low.inverse() * hip_up * r[0]   # his chest keeps to its own movement, whatever his hips do under it
-		else:
-			r = _bone(A[0], A[1], i)
-			if lw > 0.0:
-				var r2 := _bone(B[0], B[1], i)
-				r[0] = (r[0] as Quaternion).slerp(r2[0], lw)
-				r[1] = (r[1] as Vector3).lerp(r2[1], lw)
-			if i == 0: hip_low = r[0]
-		var l := 0 if low[i] else 1
-		var tq: Quaternion = r[0]
-		var tp: Vector3 = r[1]
-		if fresh[l]:
-			oq[i] = (q[i] * tq.inverse()).normalized()
-			if oq[i].w < 0.0: oq[i] = -oq[i]
-			op[i] = p[i] - tp
-		if fade[l] > 0.0:
-			var w: float = fade[l]
-			w = w * w * (3.0 - 2.0 * w)
-			q[i] = Quaternion.IDENTITY.slerp(oq[i], w) * tq
-			p[i] = tp + op[i] * w
-		else:
-			q[i] = tq
-			p[i] = tp
+## One frame of the movements alone. People and beasts near the eye go through Man and Paws instead (docs/state/figures.md).
+func tick(dt: float) -> void:
+	if fall:
+		fall.tick(dt)
+		return
+	if now == "": now = "idle"
+	low.mix(now, _rate, dt, _k)
+	low.advance(dt)
+	if not seen(): return
+	sample()
+	write()
 
-## The feet on the ground as it lies: `floor_at` gives its height; how much, 0 to 1.
-func plant(dt: float, floor_at: Callable, much: float) -> void:
-	var X := global_transform
-	var g := {}
-	var hips := Transform3D(Basis(q[0]), p[0])
-	var down := 0.0
-	for s in ["Left", "Right"]:
-		var a: int = foot[s + "UpLeg"]
-		var b: int = foot[s + "Leg"]
-		var c: int = foot[s + "Foot"]
-		var ta := hips * Transform3D(Basis(q[a]), p[a])
-		var tb := ta * Transform3D(Basis(q[b]), p[b])
-		var tc := tb * Transform3D(Basis(q[c]), p[c])
-		var w := X * (tc.origin + tc.basis.y.normalized() * 0.06)
-		var h: float = clampf(floor_at.call(w.x, w.z) - X.origin.y, -0.45, 0.45) * much
-		lift[s[0]] = lerpf(lift[s[0]], h, 1.0 - exp(-24.0 * dt))
-		g[s] = [a, b, c, ta, tb, tc, w]
-		down = minf(down, lift[s[0]])
-	sink = lerpf(sink, down, 1.0 - exp(-18.0 * dt))
-	p[0].y += sink
-	hips = Transform3D(Basis(q[0]), p[0])
-	for s in g:
-		var e: Array = g[s]
-		var a: int = e[0]
-		var ta := hips * Transform3D(Basis(q[a]), p[a])
-		var tb := ta * Transform3D(Basis(q[e[1]]), p[e[1]])
-		var tc := tb * Transform3D(Basis(q[e[2]]), p[e[2]])
-		var goal := tc.origin + Vector3(0, lift[s[0]] - sink, 0)
-		_reach(a, e[1], hips, ta, tb.origin, tc.origin, goal)
-		# the sole lies as the ground does
-		if much > 0.5:
-			var w: Vector3 = e[6]
-			var n := X.basis.inverse() * Vector3(floor_at.call(w.x - 0.12, w.z) - floor_at.call(w.x + 0.12, w.z), 0.24, floor_at.call(w.x, w.z - 0.12) - floor_at.call(w.x, w.z + 0.12)).normalized()
-			var near := clampf(1.0 - (tc.origin.y - 0.10) / 0.12, 0.0, 1.0)
-			var tilt := Quaternion(Vector3.UP, n)
-			tilt = Quaternion.IDENTITY.slerp(tilt, near)
-			ta = hips * Transform3D(Basis(q[a]), p[a])
-			tb = ta * Transform3D(Basis(q[e[1]]), p[e[1]])
-			q[e[2]] = (tb.basis.get_rotation_quaternion().inverse() * tilt * tc.basis.get_rotation_quaternion()).normalized()
+## The movements as they stand now, into q and at.
+func sample() -> void:
+	at = low.sample(q, at)
+	if up: up.sample(q, at)
 
-## Thigh and shin turned so that the ankle comes to its goal, the knee kept on its side.
-func _reach(a: int, b: int, top: Transform3D, ta: Transform3D, knee: Vector3, ankle: Vector3, goal: Vector3) -> void:
-	var h := ta.origin
-	var l1 := h.distance_to(knee)
-	var l2 := knee.distance_to(ankle)
-	var d := goal - h
-	var L := clampf(d.length(), 0.05, (l1 + l2) * 0.999)
-	d = d.normalized()
-	var x := (L * L + l1 * l1 - l2 * l2) / (2.0 * L)
-	var bend := knee - h
-	bend = bend - d * bend.dot(d)
-	if bend.length() < 1e-4: bend = ta.basis.z - d * ta.basis.z.dot(d)
-	bend = bend.normalized()
-	var k := h + d * x + bend * sqrt(maxf(0.0, l1 * l1 - x * x))
-	var r1 := Quaternion((knee - h).normalized(), (k - h).normalized())
-	var wa := (r1 * ta.basis.get_rotation_quaternion()).normalized()
-	var wb := (r1 * (ta.basis.get_rotation_quaternion() * q[b])).normalized()
-	var shin := r1 * (ankle - knee)
-	wb = (Quaternion(shin.normalized(), (h + d * L - k).normalized()) * wb).normalized()
-	q[a] = (top.basis.get_rotation_quaternion().inverse() * wa).normalized()
-	q[b] = (wa.inverse() * wb).normalized()
+## The pose given to the skin, and what he holds put where his hands are.
+func write() -> void:
+	for i in q.size(): sk.set_bone_pose_rotation(i, q[i])
+	sk.set_bone_pose_position(S.root, at)
+	for x in low.live:
+		if x.clip.more.is_empty(): continue
+		for i: int in x.clip.more: sk.set_bone_pose_position(i, S.rest[i].origin.lerp(x.clip.more[i][mini(int(x.t * 30.0), x.clip.n - 1)], x.w))
+	hang()
 
-func done(dt: float, hard := 0.0, hurt := false, shut := false) -> void:
-	for i in nb:
-		sk.set_bone_pose_rotation(i, q[i])
-		sk.set_bone_pose_position(i, p[i])
-	if face:
-		wink -= dt
-		if wink < -0.16: wink = 2.4 + randf() * 3.6
-		mien.lids = lerpf(mien.lids, 1.0, 1.0 - exp(-8.0 * dt)) if shut else sin(PI * minf(1.0, -wink / 0.16)) if wink < 0.0 else 0.6 if hurt else 0.0
-		mien.brow = lerpf(mien.brow, 0.0 if shut else 1.0 if hurt else hard, 1.0 - exp(-9.0 * dt))
-		mien.grit = lerpf(mien.grit, 1.0 if hurt or hard > 0.95 else 0.0, 1.0 - exp(-16.0 * dt))
-		for k in mien:
-			var i := face.find_blend_shape_by_name(k)
-			if i >= 0: face.set_blend_shape_value(i, mien[k])
+## What hangs on him goes where the bones are.
+func hang() -> void:
+	for k in grip:
+		var g: Array = S.grips[k]
+		(grip[k] as Node3D).transform = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)
+
+## Where a bone is in the world now, and how it is turned. Names: "Hips", "Head", "RightHand" ...; a beast's "head", "chest", "fL_ft" ...
+func bone(n: String) -> Transform3D:
+	var i: int = S.at.get(n, -1)
+	return global_transform * sk.get_bone_global_pose(i) if i >= 0 else global_transform
+
+# ---------------------------------------------------------------- what he holds
+
+## A place on him that things hang from, made when it is first asked for.
+func place(where: String) -> Node3D:
+	if grip.has(where): return grip[where]
+	if not S.grips.has(where): return null
+	var n := Node3D.new()
+	add_child(n)
+	grip[where] = n
+	var g: Array = S.grips[where]
+	n.transform = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)
+	return n
+
+## Puts a thing in a hand ("R", "L"), on the arm ("arm", the shield) or on the body ("back", "shieldBack", "hip", "quiverHip"): its name, or a node of yours; "" or null takes it away.
+func hold(where: String, item: Variant) -> Node3D:
+	var n: String = item if item is String else ("own" if item else "")
+	if held.has(where):
+		if item is String and held_n[where] == n: return held[where]
+		held[where].queue_free()
+		held.erase(where)
+		held_n.erase(where)
+	if n == "": return null
+	var g := place(where)
+	var m: Node3D = item if item is Node3D else thing(n)
+	if g == null or m == null: return null
+	g.add_child(m)
+	held[where] = m
+	held_n[where] = n
+	return m
+
+## Something out of the world's models (src/things.gd).
+static func thing(n: String) -> MeshInstance3D:
+	if Main.it == null or not Main.it.things.shapes.has(n): return null
+	return Main.it.things.held(n)
+
+# ---------------------------------------------------------------- who is worth the work
+
+static var eye := Vector3.ZERO
+static var ahead := Vector3.FORWARD
+
+## Where the eye is, told once a frame (src/view.gd).
+static func look_from(c: Transform3D) -> void:
+	eye = c.origin
+	ahead = -c.basis.z
+
+## Whether he can be in the picture: before the eye, or so near it that his shadow may be.
+func seen() -> bool:
+	if not is_visible_in_tree(): return false
+	var d := global_position - eye
+	var l := d.length_squared()
+	return l < 64.0 or l < 32400.0 and d.dot(ahead) > 0.15 * sqrt(l) - 2.0
+
+# ---------------------------------------------------------------- death
+
+## He falls: from where the blow came, and how hard it was (1 a common one).
+func die(_from := Vector3.ZERO, _force := 1.0) -> void:
+	play("death", 1.0, 0.1)
