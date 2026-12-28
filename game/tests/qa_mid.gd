@@ -3,7 +3,7 @@ extends Bot
 ## he goes aboard, to bed, into the cave with things in his hands; the cave with a full bag.
 ##   sh tools/run.sh bot=qa_mid only=panels,types,... out=C:/folder
 
-const PARTS := ["panels", "types", "aboard", "bed", "cave", "wolves", "swim", "launch", "lights"]
+const PARTS := ["panels", "types", "aboard", "bed", "cave", "wolves", "swim", "lights"]
 
 func play() -> void:
 	for p in main.args.get("only", ",".join(PARTS)).split(","):
@@ -282,10 +282,6 @@ func _swim() -> void:
 	Play.die()
 	await secs(7.0)
 	want(not h().down and not h().swim, "fallen in the sea he wakes on land")
-
-## The karve: struck, called away, the bag opened while he builds her.
-func _launch() -> void:
-	pass
 
 ## A torch by day, by night, through a load of things to hold.
 func _lights() -> void:

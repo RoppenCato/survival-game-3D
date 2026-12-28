@@ -6,6 +6,18 @@ extends Node
 
 const F := 1.0 / 30.0
 
+## Hears every script error, in the game or in the play-through itself: each is a fault, once for each place. A play-through that dies halfway would otherwise end as if all were well.
+class Ear extends Logger:
+	var heard := {}
+	var lock := Mutex.new()
+	func _log_error(_f: String, file: String, line: int, code: String, why: String, _e: bool, kind: int, _b: Array[ScriptBacktrace]) -> void:
+		if kind != ERROR_TYPE_SCRIPT: return
+		lock.lock()
+		heard["%s:%d" % [file, line]] = why if why else code
+		lock.unlock()
+
+static var ear: Ear
+
 var main: Main
 var out := ""
 var faults := 0
@@ -17,11 +29,15 @@ func _ready() -> void:
 	out = main.args.get("out", "")
 	main.by_hand = true
 	seed(int(main.args.get("seed", "7")))
+	if ear == null:      # one for the whole run, though the game may be opened anew
+		ear = Ear.new()
+		OS.add_logger(ear)
 	for i in 3: await get_tree().process_frame
 	if UI.is_open(): UI.shut()
 	_guard()
 	await play()
 	if not is_inside_tree(): return      # the game was opened anew: the bot of the new one goes on
+	_errors()
 	print("BOT: %s, %.1f minutes of play" % ["%d faults" % faults if faults else "no faults", secs_played / 60.0])
 	get_tree().quit(1 if faults else 0)
 
@@ -33,9 +49,13 @@ func _guard() -> void:
 	while Time.get_ticks_msec() < end and faults < 12:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
+	_errors()
 	print("!! stopped %s at %.0f, %.0f, prompt %s, quest step %s" % ["by its faults" if faults >= 12 else "by the clock", h().p.x, h().p.z, label(), Play.S.get("q")])
 	print("BOT: %d faults, %.1f minutes of play, not finished" % [faults + 1, secs_played / 60.0])
 	get_tree().quit(1)
+
+func _errors() -> void:
+	for k in ear.heard: say("!! script error at %s: %s" % [k, ear.heard[k]])
 
 func say(t: String) -> void:
 	if t.begins_with("!!"): faults += 1

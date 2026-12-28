@@ -137,6 +137,13 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			var wide: int = {"VEC3": 3, "VEC4": 4}[j.accessors[int(a.COLOR_0)].type]
 			for i in n * wide:
 				if i % wide < 3: col[i / wide * 4 + i % wide] = _srgb(c.decode_u16(i * 2) / 65535.0)
+		var ib := _bytes(int(p.indices))
+		var ix := PackedInt32Array()
+		if int(j.accessors[int(p.indices)].componentType) == 5125: ix = ib.to_int32_array()
+		else:
+			ix.resize(ib.size() / 2)
+			for i in ix.size(): ix[i] = ib.decode_u16(i * 2)
+		if get_source_file().get_file() == "boar.glb": _bristles(pos, ix, col)
 		s[Mesh.ARRAY_CUSTOM0] = col
 		var jo := _bytes(int(a.JOINTS_0))
 		var bones := PackedInt32Array()
@@ -150,12 +157,6 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 				for k in 4: w[i * 4 + k] /= t
 			else: w[i * 4] = 1.0
 		s[Mesh.ARRAY_WEIGHTS] = w
-		var ib := _bytes(int(p.indices))
-		var ix := PackedInt32Array()
-		if int(j.accessors[int(p.indices)].componentType) == 5125: ix = ib.to_int32_array()
-		else:
-			ix.resize(ib.size() / 2)
-			for i in ix.size(): ix[i] = ib.decode_u16(i * 2)
 		for i in range(0, ix.size(), 3):   # Godot counts the front of a face the other way round
 			var q := ix[i + 1]
 			ix[i + 1] = ix[i + 2]
@@ -173,6 +174,45 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, s, shapes, {}, null, "", Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	im.generate_lods(25.0, 60.0, [])
 	return im.get_mesh()
+
+## The boar's coat is tufts, each a piece by itself: how far out on its tuft a corner is goes into the colour's fourth part (255 at the root and on everything else), and
+## the figures' shader raises it by that when he is angry. The crest along the back rises most, the coat over the shoulders a little.
+func _bristles(pos: PackedVector3Array, ix: PackedInt32Array, col: PackedByteArray) -> void:
+	var known := {}
+	var same := PackedInt32Array()      # corners at one place are one
+	for p in pos:
+		var k := Vector3i((p * 10000.0).round())
+		if not known.has(k): known[k] = known.size()
+		same.append(known[k])
+	var up := PackedInt32Array(range(known.size()))
+	var top := func(a: int) -> int:
+		while up[a] != a:
+			up[a] = up[up[a]]
+			a = up[a]
+		return a
+	for i in range(0, ix.size(), 3):
+		var a: int = top.call(same[ix[i]])
+		for k in 2: up[top.call(same[ix[i + 1 + k]])] = a
+	var tufts := {}
+	for i in pos.size():
+		var k: int = top.call(same[i])
+		if not tufts.has(k): tufts[k] = PackedInt32Array()
+		tufts[k].append(i)
+	for k: int in tufts:
+		var L: PackedInt32Array = tufts[k]
+		if L.size() > 34: continue
+		var box := AABB(pos[L[0]], Vector3.ZERO)
+		var least := INF
+		var most := -INF
+		for i in L:
+			box = box.expand(pos[i])
+			var d := pos[i].y * 0.6 - pos[i].z * 0.8      # they lie back and up
+			least = minf(least, d)
+			most = maxf(most, d)
+		var mid := box.get_center()
+		var much := 1.0 if absf(mid.x) < 0.045 and mid.y > 0.66 and mid.z > -0.5 else 0.35 * smoothstep(0.55, 0.72, mid.y)
+		if much < 0.02 or most - least < 0.005: continue
+		for i in L: col[i * 4 + 3] = 255 - roundi(255.0 * much * (pos[i].y * 0.6 - pos[i].z * 0.8 - least) / (most - least))
 
 func _srgb(c: float) -> int:
 	return clampi(roundi(255.0 * (c * 12.92 if c <= 0.0031308 else 1.055 * pow(c, 1.0 / 2.4) - 0.055)), 0, 255)

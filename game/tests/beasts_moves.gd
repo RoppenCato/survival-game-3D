@@ -78,6 +78,22 @@ func play() -> void:
 			b.a = {}
 			await film(k + "_rest", 2, 20)
 		b.queue_free()
+	if on("warn"):    # the boar before it runs at him: from the side, from before it, and into the rush
+		for way: String in ["side", "front"]:
+			b = one("boar", mid, 0.0)
+			eye = [0.0, 6.0, 1.3, 0.55] if way == "side" else [-1.25, 6.0, 1.3, 0.55]
+			lens = 26.0
+			b.st = "turn"
+			b.t = 0.5
+			for i in 30: show(b, S)
+			b.st = "warn"
+			b.wt = 0.75
+			b.t = 0.75
+			await film("warn_" + way, 9, 5)
+			b.st = "charge"
+			b.t = 1.0
+			await film("warn_%s_go" % way, 4, 5, func(dt: float) -> void: b.v = minf(9.0, b.v + 40.0 * dt))
+			b.queue_free()
 	if on("cost"):
 		var L := []
 		for i in 12: L.append(one(KINDS[i % 8], mid + Vector3(0, 0, -3.0 + i * 0.5), 1.57))

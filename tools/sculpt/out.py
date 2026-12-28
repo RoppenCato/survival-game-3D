@@ -8,6 +8,7 @@ class Out:
         for q in lods:
             if q.n is None: q.normals()
             v = np.zeros((len(q.p), 16), np.uint8); mx = float(np.abs(q.p).max()); k = 32000 / mx; v[:, 0:6] = np.frombuffer((q.p * k).astype('<i2').tobytes(), np.uint8).reshape(-1, 6); v[:, 8:11] = np.frombuffer(np.clip(q.n * 127, -127, 127).astype('i1').tobytes(), np.uint8).reshape(-1, 3); v[:, 12:15] = np.clip(q.c * 255 + .5, 0, 255).astype(np.uint8); v[:, 15] = np.clip(q.w * 255, 0, 255).astype(np.uint8)
+            if q.uv is not None: v[:, 6:8] = np.clip(q.uv * 255 + .5, 0, 255).astype(np.uint8)
             d = {'v': len(q.p), 't': len(q.f), 'vo': len(s.b), 'q': 1 / k}; s.b += v.tobytes(); d['io'] = len(s.b); s.b += q.f.astype('<u4').tobytes(); L.append(d)
         s.o[name] = {'box': [np.round(near.p.min(0), 3).tolist(), np.round(near.p.max(0), 3).tolist()], 'lods': L}; print('PIECE', name, '/'.join(str(d['t']) for d in L), s.o[name]['box'], flush=True)
     def save(s): open(s.stem + '.bin', 'wb').write(s.b); json.dump(s.o, open(s.stem + '.json', 'w')); print('SAVED', s.stem, len(s.b))
@@ -36,6 +37,13 @@ def combs(P, D, N, wid, ln, col, sway=1.0, m=3, droop=.10, tip=1.25):
         u = .02 + .74 * j / m; w = 1 - .55 * abs(j / m - .25) * 1.6
         for sd in (-1, 1): a = P + D * ln * u; p += [a, a + D * ln * (.80 / m), a + D * ln * (.34 + .08 * (sd > 0)) + S * sd * wid * .5 * w - U * wid * droop]; bright += [0, 0, 1]
     p += [P + D * ln * .62 - S * wid * .10, P + D * ln * .62 + S * wid * .10, P + D * ln]; bright += [0, 0, 1]; k = len(p); s = Skin(np.stack(p, 1).reshape(-1, 3), np.arange(n * k).reshape(-1, 3)); s.n = np.repeat(N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9), k, 0); s.c = np.clip(np.repeat(np.asarray(col, float), k, 0) * np.where(np.tile(bright, n) == 1, tip, .88)[:, None], 0, 1); s.w = np.full(len(s.p), float(sway)); return s
+def sprigs(P, D, N, ln, wid, col, droop=.25, sway=1.0):
+    """spruce twigs, each a narrow card that bends down along its way; uv: how far along it (never 0) and from side to side. The game's shader cuts the needles out of it (NEEDLE), so that they are
+    fine a metre off and close to a whole twig further away; a surface without uv is left as it is"""
+    n = len(P); ln, wid = (np.broadcast_to(np.asarray(q, float), (n,)) for q in (ln, wid)); noted(P, D, N, wid, ln, col, .62); P, D, N = (np.asarray(q, float) for q in (P, D, N)); D = D / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9); S = np.cross(D, N); S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9; ln, wid = ln[:, None], wid[:, None]; p, uv, b = [], [], []
+    for u in (.01, .5, 1):
+        for s in (0, 1): p.append(P + D * ln * u - V(0, 0, 1) * droop * ln * u * u + S * (s - .5) * wid); uv.append((u, s)); b.append((.86, 1.0, 1.22)[int(u * 2)])
+    f = np.array([(0, 1, 3), (0, 3, 2), (2, 3, 5), (2, 5, 4)]); s = Skin(np.stack(p, 1).reshape(-1, 3), (np.arange(n)[:, None, None] * 6 + f[None]).reshape(-1, 3)); s.uv = np.tile(np.array(uv, float), (n, 1)); s.n = np.repeat(N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9), 6, 0); s.c = np.clip(np.repeat(np.broadcast_to(np.asarray(col, float), (n, 3)), 6, 0) * np.tile(b, n)[:, None], 0, 1); s.w = np.full(len(s.p), float(sway)); return s
 def lobed(P, D, N, wid, ln, col, sway=1.0, fold=.18, tip=None):
     """oak sprigs: a leaf with a lobe to each side and one ahead"""
     noted(P, D, N, wid, ln, col, .532)
