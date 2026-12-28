@@ -16,3 +16,6 @@ names. The lore says what people believe, the game decides what is true. No line
 
 **How it stands (2026-12-28).** The quests, their hints, the lines and the book are written and in the game (`docs/state/quests.md`, `studios/lore/HANDOFF-1.md`; `node studios/lore/check.js` after every change). Nobody has read them in play.
 What Angus, GD wrote the same day for the larger island and cave is read over and in my voice; a hint names only what can be seen from where it is asked for (no smoke shows from the wreck).
+
+**Names and titles (Robin, 2026-12-28), settled:** the sixteen quest titles stand as they are in `game/text/quests.json`, the changed ones too. The small islands are **Furuholm** (the old pines;
+it was Torsey, too like Torstensdal), Hvalsey, Ravnsey, Selsholm and Svanesey. Two runes: **Berry-blood** (it was Sugar rush) and **the Raven-feeder** (it was Bloodlust).
