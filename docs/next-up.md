@@ -28,8 +28,8 @@ found: `docs/testing/`.
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | Nothing open. Weak spots kept in mind: the old pine's stump has coarser bark than its trunk, a birch with two stems leaves a stump of one | 2026-12-28 |
-| Norm | Something to meet on the long rows: skerries with seals, boats that pass, things adrift | 2026-12-28 |
+| Murray, AD | The old pine: a gap in its trunk seen from far off, and a stump out of its own foot | 2026-12-28 |
+| Lorne, LD | What the people in the boat that passes call over the water | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## After this, when Robin has played
