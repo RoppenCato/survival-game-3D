@@ -1,10 +1,10 @@
 extends Bot
-## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear] [n=12] most=300
+## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear,points,crash] [n=12] most=300
 ## Only the fight's own parts are stepped, sixty to the second, so that many fights are fought in a minute. The tables go into docs/state/combat.md.
 ## A player here is one number, his skill: how often he sees a blow coming and does something about it (0: never, he only hammers; 1: always).
 
 const T := 1.0 / 60.0
-const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear"]
+const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear", "points", "crash"]
 
 var N := 12
 var early := 0.15          ## he means to answer a blow this long before it lands, give or take a twentieth of a second
@@ -179,6 +179,82 @@ func _blows() -> void:
 	print("reach of a light blow with the step in it, from middle to middle: ", ", ".join(far))
 
 ## When a guard raised before a blow lands throws it back, takes it, or comes too late; and the same for the dash.
+## What a blow does to the man it strikes: how far it throws him, and how far his head goes over his hips, back and the way the blade went. In centimetres.
+func _throw() -> void:
+	row(["Blow of the wooden sword", "thrown back", "aside", "head back", "head aside", "most of it after (s)", "stands as before after (s)"])
+	for n: String in ["first", "second", "last", "heavy"]:
+		he(["woodSword"])
+		var b := post("sword", 1.7)
+		b.hp = 9999.0
+		for k in 60:
+			b.st = "rest"
+			b.t = 9.0
+			await beat()
+		Fight.chain = {"first": -1, "second": 0, "last": 1, "heavy": 0}[n]
+		Fight.chain_t = 0.5
+		Fight.press(true)
+		if n == "heavy": await beat(45)
+		Fight.press(false)
+		var hp := b.hp
+		while b.hp == hp: await beat()
+		var from := b.p
+		var u := Vector2(b.p.x - main.hero.p.x, b.p.z - main.hero.p.z).normalized()
+		var side := Vector2(-u.y, u.x)
+		var rest := _over(b)
+		var most := Vector2.ZERO
+		var when := 0.0
+		var still := 0.0
+		for k in 60:
+			await beat()
+			b.st = "rest"
+			b.t = 9.0
+			var q := _over(b) - rest
+			var v := Vector2(q.dot(u), q.dot(side))
+			if v.length() > most.length():
+				most = v
+				when = (k + 1) * T
+			if v.length() > 0.08: still = (k + 1) * T
+			if main.args.has("each") and k % 3 == 0: print("  %.2f back %.0f aside %.0f" % [(k + 1) * T, v.x * 100.0, v.y * 100.0])
+		var w := Vector2(b.p.x - from.x, b.p.z - from.z)
+		row([n, "%.0f" % (w.dot(u) * 100.0), "%.0f" % (w.dot(side) * 100.0), "%.0f" % (most.x * 100.0), "%.0f" % (most.y * 100.0), "%.2f" % when, "%.2f" % still])
+
+## The button held so long: what comes of it, and how long after the press and after the letting go.
+func _hold() -> void:
+	row(["Button down (s)", "lands after the press (s)", "after letting go", "it takes", "blows", "breath spent"])
+	for down: float in [0.02, 0.05, 0.07, 0.09, 0.11, 0.14, 0.17, 0.20, 0.30, 0.36, 0.80]:
+		he(["woodSword"])
+		var b := post("sword", 1.7)
+		b.hp = 9999.0
+		b.K = b.K.duplicate()
+		b.K.erase("block")
+		for k in 40:
+			b.st = "rest"
+			b.t = 9.0
+			await beat()
+		Fight.chain_t = 0.0
+		Play.S.st = 100.0
+		var hp := b.hp
+		var hits: int = Fight.stat.hits
+		var when := 0.0
+		var took := 0.0
+		var least := 100.0
+		Fight.press(true)
+		for k in 120:
+			if k == roundi(down / T): Fight.press(false)
+			await beat()
+			b.st = "rest"
+			b.t = 9.0
+			least = minf(least, Play.S.st)
+			if b.hp < hp and when == 0.0:
+				when = (k + 1) * T
+				took = hp - b.hp
+		row(["%.2f" % down, "%.2f" % when, "%.2f" % (when - down), "%.1f" % took, Fight.stat.hits - hits, "%.0f" % (100.0 - least)])
+
+func _over(b: Foe) -> Vector2:
+	b.fig.sk.force_update_transform()
+	var q := b.fig.bone("Head").origin - b.fig.bone("Hips").origin
+	return Vector2(q.x, q.z)
+
 func _parry() -> void:
 	row(["Pressed before the blow", "guard, shield", "guard, blade", "dash"])
 	for early: float in [0.30, 0.26, 0.24, 0.20, 0.16, 0.12, 0.08, 0.04, 0.0]:
@@ -383,3 +459,88 @@ func _still() -> void:
 ## Only the four wolves, to weigh one thing against another:  only=four early=0.24
 func _four() -> void:
 	await table("Four wolves, answered %.2f s before" % early, {"wolf": 4}, [["flint spear, leather, shield", ["flintSpear"], "leather", true]])
+
+# ---------------------------------------------------------------- where their blades are
+
+## How far the end of what a man holds is from the middle of the chest at the instant his blow counts (the chest's front is about 0.17 m before it).
+func _points() -> void:
+	Arena.O.hard = "game"
+	he(["woodSword"], "leather")
+	print("| Who | begins at | they stand | his point from the chest's middle |")
+	for kind: String in ["farmer", "axeman", "spearman", "sword"]:
+		var K: Dictionary = Beasts.KIND[kind]
+		for k: int in K.atk.size():
+			for far: float in [K.atk[k].least + 1.7, K.atk[k].from + K.r - 0.05]:
+				print("| %s, blow %d | %.1f m | %s |" % [kind, k + 1, far, await _point(kind, k, far)])
+
+func _point(kind: String, k: int, far: float) -> String:
+	Arena.begin({kind: 1})
+	for i in 20: main.step(T)
+	Play.S.hp = 100.0
+	await Arena.act("at", str(far), "wind%d" % k)
+	var b := Arena.mark()
+	for i in 120:
+		var was: float = Play.S.hp
+		main.step(T)
+		if Play.S.hp >= was: continue
+		var g: Node3D = b.fig.grip.R
+		var long := 0.0
+		for q: Node in g.find_children("*", "MeshInstance3D", true, false):
+			if q.is_visible_in_tree(): long = maxf(long, (g.global_transform.affine_inverse() * q.global_transform * q.mesh.get_aabb()).end.y)
+		var c: Vector3 = main.hero.p + Vector3(0, 1.2, 0)
+		var at := Geometry3D.get_closest_point_to_segment(c, g.global_position, g.global_transform * Vector3(0, long, 0))
+		return "%.2f m apart | %.2f m" % [b.d, at.distance_to(c)]
+	return "- | it did not count"
+
+# ---------------------------------------------------------------- a boar that meets a tree
+
+## A boar charges at him with a tree or a stone between them, so far beside its middle: does it run its head into it?
+func _crash() -> void:
+	he(["woodSword"], "rags")
+	print("| Between them | beside the middle | what came of it | open for | he lost |")
+	for kind: String in ["tree", "stone", "post"]:
+		var g: Variant = _standing(kind)
+		if g == null:
+			print("!! no %s to run into" % kind)
+			continue
+		for off: float in [0.0, 0.2, 0.4, 0.6, 0.9]: print("| a %s | %.1f m | %s |" % [kind, off, await _run_at(g, off)])
+
+## One with open ground on both sides, and nothing else near.
+func _standing(kind: String) -> Variant:
+	if kind == "post":      # one like a house's own, set up in the ring: such a one has no name
+		var at := main.hero.p
+		var q := [at.x, at.z, 0.2, at.y + 1.6, -99.0]
+		Things.solid(q)
+		return q
+	for q: Array in Things.solids:
+		var at := Vector2(q[0], q[1])
+		if q[3] - q[4] < 0.9 or Land.coast(q[0], q[1]) < 12.0 or q[2] < 0.12 or q[2] > 1.4 or at.distance_to(Beasts.YARD_AT) < 38.0: continue
+		var tree := Gather.around(q[0], q[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree")
+		if tree != (kind == "tree"): continue
+		if absf(Land.height(q[0], q[1] - 6.0) - Land.height(q[0], q[1] + 4.0)) > 0.8: continue
+		if Things.solids.all(func(w: Array) -> bool: return w == q or absf(w[0] - q[0]) > 3.0 or absf(w[1] - q[1]) > 8.0): return q
+	return null
+
+func _run_at(g: Array, off: float) -> String:
+	Arena.clear()
+	var h: Hero = main.hero
+	h.p = Vector3(g[0], 0, g[1] + g[2] + 3.0)
+	h.p.y = Land.height(h.p.x, h.p.z)
+	var b := Beasts.make("boar", g[0] + off, g[1] - g[2] - 4.5, {"once": true})
+	Arena.foes = [b]
+	Play.S.hp = 100.0
+	for i in 5: beat()
+	b.yaw = 0.0
+	b.st = "charge"
+	b.t = 1.15
+	b.did = false
+	b.v = 6.0
+	for i in 90:
+		beat()
+		if b.open > 0.0 or b.st == "rest": break
+	var met: bool = b.open > 0.0 and Play.S.hp >= 100.0
+	var t := 0.0
+	while b.open > 0.0 and t < 4.0:
+		beat()
+		t += T
+	return "%s | %.2f s | %d" % ["it ran its head into it" if met else "it came past", t, 100 - int(Play.S.hp)]

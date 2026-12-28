@@ -75,11 +75,18 @@ halts for a moment at each round.
 
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
 - **A tree** is one skin over bole, limbs and roots (`grown` in `timber.py`), its bark ridges of the form itself; the roots run out and down 0.4 m under the ground, and the
-  shader bends them to the slope. The colour's alpha is how much the wind takes a corner. An oak is about 117,000 corners near; the far one 20,000 (elm 26,000, birch 11,000 to 21,000, spruce 11,000 to 14,000).
+  shader bends them to the slope. The colour's alpha is how much the wind takes a corner. An oak is about 117,000 corners near; the far one 20,000 (elm 26,000, birch 11,000 to 21,000, spruce 14,000).
 - **A tree's far shape (shown from 28 to 40 m on) is made from its near one** (`tools/sculpt/far.py`), so nothing jumps at the switch: the same limbs with the thin twigs left out and the bark's
   colours kept, and of the leaves those that are seen, fewer and larger. A changed near tree brings its far one with it; both come from the same run.
-- **From 165 m on** (and on every island over the water) a tree is `<name>.far`, 200 to 600 faces, made from the far one by `tools/sculpt/farthest.py`: the leaves gathered into lumps where they lie, the
-  limbs as tubes along the wood's own skeleton, a spruce as ragged skirts. `to_shapes.gd` gives each lump the wide twig it closes on in winter. Only the first of each kind is used so far off (`far_name` in `things.gd`).
+- **From 165 m on** (and on every island over the water) a tree is `<name>.far`, 300 to 650 faces, made from the far one by `tools/sculpt/farthest.py`: the leaves gathered into lumps where they lie, the
+  limbs as tubes along the wood's own skeleton, a spruce as ragged skirts, and on the outside of both some 75 to 125 of the leaves themselves, grown large, so that nothing changes at the switch. `to_shapes.gd` gives each lump the wide twig it closes on in winter. Only the first of each kind is used so far off (`far_name` in `things.gd`).
+- **A spruce's needles are cut by the shader** (2026-12-28; part `NEEDLE` in `thing.gdshaderinc`): a twig is a narrow card of 6 corners (`sprigs` in `tools/sculpt/out.py`), 24 to 37 cm long on the lower boughs,
+  which carries in CUSTOM1 how far along and across it a point lies; the far shape's twigs too. Close by it is thirteen needles a side, further off they close and only the tufts and the point are left. The edges
+  are smoothed by the MSAA (`alpha_to_coverage` in the material's modes; without it they twinkle as he walks past).
+  - **Cost:** 46,000 to 68,000 corners a tree near by (was 80,000), 14,000 far. The card's time is not settled: 11 to 22 ms against 10 to 29 before, at 20,2 with the machine shared, and before the edges were
+    smoothed. It cuts pixels away, so it costs most when the picture is full of boughs.
+  - **To turn it off:** take the word `NEEDLE` (and `alpha_to_coverage`) out of `"fir"` in `_materials()`, `things.gd`. The twigs are then whole flat cards: for measuring, not for play.
+  - **Too dear?** The first thing to give is how far off the full spruce begins (40 m, `full` in `things.gd`), not the needles near the eye (Angus, GD).
 - **An apron or a cloak needs 13 mm over the gown**, whose pleats are 10 mm deep: at 4 mm they cut through.
 
 ## Looking and measuring

@@ -4,7 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from out import *
 import timber as TM
 from far import far, above
-O = Out(sys.argv[sys.argv.index('--') + 1])
+O = Out(sys.argv[sys.argv.index('--') + 1]); ONLY = os.environ.get('ONLY', ''); want = lambda n: not ONLY or n in ONLY.split(',')      # ONLY=pine_1,oak_2: those alone
 def bark(base, dark, light, ridges=9, amp=.10, seed=0, mossy=.0):
     def bump(t, a): return amp * (noise(np.cos(a) * ridges / 3 + seed, np.sin(a) * ridges / 3, t * 5) - .5) * 2
     def col(t, a, p):
@@ -22,23 +22,32 @@ def roots(R, r, B, n=6, reach=1.0):
 def spruce(seed, H, W, lean):
     R = np.random.RandomState(seed); L = []; B = bark(hx('#7d6653'), hx('#554539'), hx('#a28d78'), 11, .12, seed, .5); top = V(lean[0], lean[1], H - .25); ax = [V(0, 0, -.15), V(lean[0] * .05, 0, H * .3), V(lean[0] * .4, lean[1] * .5, H * .65), top]; rb = .021 * H
     W_ = [tube(ax, [rb * 1.20, rb * .72, rb * .42, .012], 5, 9, **B)]; L.append(tube(ax, [rb * 1.20, rb * .72, rb * .42, .012], 12, 40, **B)); L.append(TM.grown([([ax[0] - V(0, 0, .25)] + ax, [rb * 1.34, rb * 1.28, rb * .80, rb * .46, .02])] + TM.feet(np.random.RandomState(seed + 7), rb * 1.16, 6, .8), ('#3b2d26', '#7d6553', '#6e6052', '#a28d78'), seed, .11, .026, top=3.3, moss=.55, row=.11)); W_ = [above(W_[0], 2.4), (L[-1], 700)]
-    z0 = .19 * H; z = z0; G0, G1, G2 = hx('#24492f'), hx('#3d6e3a'), hx('#7d9d4d'); k = 0; P, D, Nn, Wd, Ln, C = [], [], [], [], [], []
+    z0 = .19 * H; z = z0; G0, G1, G2 = hx('#24492f'), hx('#3d6e3a'), hx('#7d9d4d'); k = 0; T = {True: [], False: []}      # the twigs: where, which way, facing, how long, colour; the near ones and those high up
+    def hang(q, d2, w, e, u, br, t, near_, d):
+        """twigs along one side stem: to both sides by turns, and one ahead"""
+        gap = .112 if near_ else .165; n = max(2 if near_ else 1, int(w / gap)); g = lerp(G0, G1, min(1, u * 1.1)) if u < .75 else lerp(G1, G2, (u - .75) * 1.5); s1 = np.cross(d2, V(0, 0, 1)); s1 /= np.linalg.norm(s1) + 1e-9; sag = .30 * w
+        if near_: L.append(tube([q, q + d2 * w * .5 - V(0, 0, sag * .25), q + d2 * w * .96 - V(0, 0, sag * .92)], [.0065, .0045, .0015], 1, 3, col=hx('#54443a'), sway=.6))
+        for i in range(n):
+            v = (i + .6) / n; p = q + d2 * w * v - V(0, 0, sag * v * v); s = 1 if i % 2 else -1; a = 0 if i == n - 1 else 1; dd = d2 * (.70 if a else 1) + s1 * s * a * .74 + V(0, 0, (-.10 - .50 * R.rand() ** 1.6) * (1.25 - t)); ln = ((.24 + .13 * (1 - v)) if near_ else (.40 + .14 * (1 - v)) * lerp(1.05, .62, t)) * R.uniform(.8, 1.2) * min(1, .55 + w * 1.4); T[near_].append((p, dd, V(0, 0, 1.0) + d * .55 + s1 * s * a * .30, ln, g * br * R.uniform(.82, 1.16) * lerp(.86, 1.10, t) * lerp(.86, 1.14, v)))
     while z < H - .32:
         t = (z - z0) / (H - z0); LL = min(W * (1 - t) ** .82 * (.62 + .38 * min(1, t * 6 + .4)) + .10, .04 + .25 * (H - z)); n = max(4, int(round(lerp(8.4, 5, t)))); c0 = spline(np.array(ax), min(1, max(0, z / (H - .25))))
         for i in range(n):
             a = (i + (k % 2) * .5) / n * 6.283 + R.uniform(-.28, .28); l = LL * R.uniform(.74, 1.24); d = V(math.cos(a), math.sin(a), 0); drop = lerp(.46, -.95, t ** 1.15) + R.uniform(-.12, .12); lift = R.uniform(-.10, .10) * (1 - t); c1 = c0 + V(0, 0, lift); Q = [c1, c1 + d * l * .35 + V(0, 0, -.12 * l * drop * 1.2 + .03), c1 + d * l * .72 + V(0, 0, -.42 * l * drop), c1 + d * l + V(0, 0, -.50 * l * drop + .05 * l)]
-            L.append(tube(Q, [.020 * l + .008, .010 * l + .006, .004], 4, 4, col=hx('#54443a'), sway=.35))
+            low_ = c0[2] < 5.4; L.append(tube(Q, [.0155 * l + .007, .008 * l + .005, .003] if low_ else [.018 * l + .007, .009 * l + .005, .003], 7 if low_ else 4, 5 if low_ else 3, col=hx('#54443a'), sway=.35))
             if t < .42: W_.append(tube(Q, [.020 * l + .008, .010 * l + .006, .004], 3, 2, col=hx('#54443a'), sway=.35))
-            m = max(4, int(round(3 + l * 3.4))); br = R.uniform(.84, 1.16)
-            for j in range(m):
-                u = lerp(.16, 1.0, (j + .3) / m); q = spline(np.array(Q), u); e = spline(np.array(Q), min(1, u + .08)) - spline(np.array(Q), u - .06); e /= np.linalg.norm(e); s0 = np.cross(e, V(0, 0, 1)); s0 /= np.linalg.norm(s0); w = l * (.40 * math.sin(min(1, u * 1.15) * 2.75) + .10)
-                for s in ((-1, 1) if j < m - 1 else (-1, 0, 1)):
-                    dd = e * (.62 if s else 1) + s0 * s * .86 + V(0, 0, -.24 - .42 * abs(s) * R.uniform(.5, 1.3)); ll = w * R.uniform(.85, 1.2) + .10; P.append(q); D.append(dd); up = V(0, 0, 1.0) + d * .55 + s0 * s * .22; Nn.append(up); Ln.append(ll); Wd.append(ll * .50 + .04); g = lerp(G0, G1, min(1, u * 1.1)) if u < .75 else lerp(G1, G2, (u - .75) * 1.5); C.append(g * br * R.uniform(.88, 1.12) * lerp(.86, 1.10, t))
-        z += min(lerp(.56, .20, t), max(.17, (H - z) * .22)) * R.uniform(.72, 1.30); k += 1
-    nC = np.clip(C, 0, 1); L.append(combs(P, D, Nn, Wd, Ln, nC, .8, 4)); a = np.arange(15) * 2.4; zz = np.repeat([.42, .18, -.04], 5); L.append(combs(top + np.outer(zz, V(0, 0, 1)), np.stack([np.cos(a), np.sin(a), a * 0 + .75], 1), np.stack([np.cos(a) * .5, np.sin(a) * .5, a * 0 + 1], 1), .045, np.repeat([.11, .17, .25], 5), np.repeat(G2[None], 15, 0), .8, 2)); L.append(tube([top - V(0, 0, .5), top + V(0, 0, .75)], [.020, .005], 4, 2, col=lerp(G1, G2, .4), sway=.8))
+            br = R.uniform(.84, 1.16); near_ = c0[2] < 5.4; m = max(3, int(round(l / (.27 if near_ else .34))))      # near_: where an eye may come close
+            for j in range(m):      # side stems out from the bough, each hung with twigs; on a spruce they droop
+                u = lerp(.20, .98, (j + .5) / m); q = spline(np.array(Q), u); e = spline(np.array(Q), min(1, u + .08)) - spline(np.array(Q), u - .06); e /= np.linalg.norm(e); s0 = np.cross(e, V(0, 0, 1)); s0 /= np.linalg.norm(s0); w = (l * (.40 * math.sin(min(1, u * 1.15) * 2.75) + .10) + .08) * R.uniform(.8, 1.2)
+                for s in (-1, 1):
+                    d2 = e * .66 + s0 * s * .80 + V(0, 0, -.16 - .30 * R.rand()); d2 /= np.linalg.norm(d2); hang(q, d2, w, e, u, br, t, near_, d)
+            hang(spline(np.array(Q), .55), e, l * .5, e, .9, br, t, near_, d)
+        z += min(lerp(.62, .27, t), max(.17, (H - z) * .22)) * R.uniform(.72, 1.30); k += 1
+    for near_, wide in ((True, .46), (False, .44)):
+        P, D, Nn, Ln, C = (np.array(q) for q in zip(*T[near_])); L.append(sprigs(P, D, Nn, Ln, Ln * wide + .02, np.clip(C, 0, 1), .28, .8)); print('  twigs', near_, len(P), 'corners', len(L[-1].p), flush=True)
+    a = np.arange(15) * 2.4; zz = np.repeat([.42, .18, -.04], 5); L.append(combs(top + np.outer(zz, V(0, 0, 1)), np.stack([np.cos(a), np.sin(a), a * 0 + .75], 1), np.stack([np.cos(a) * .5, np.sin(a) * .5, a * 0 + 1], 1), .045, np.repeat([.11, .17, .25], 5), np.repeat(G2[None], 15, 0), .8, 2)); L.append(tube([top - V(0, 0, .5), top + V(0, 0, .75)], [.020, .005], 4, 2, col=lerp(G1, G2, .4), sway=.8))
     W_.append(L[-1])
     for i in range(9): z = R.uniform(.9, z0 + .5); a = R.uniform(0, 6.28); d = V(math.cos(a), math.sin(a), R.uniform(-.25, .1)); l = R.uniform(.3, .9); L.append(tube([d * rb * .5 + V(0, 0, z), d * (rb + l * .5) + V(0, 0, z), d * (rb + l) + V(R.uniform(-.15, .15), R.uniform(-.15, .15), z - .08)], [.018, .012, .003], 4, 3, col=hx('#6d5a4a')))
-    return join(L), far(W_, 13900, four=True, blunt=1.0, sway=.8, tip=1.05)
+    return join(L), far(W_, 13900, four=True, blunt=1.0, sway=.8, tip=1.05, cut=1.35)
 # --- leaf trees
 def clump(R, c, r, n, col, size, crown, core=True, droop=0.0, far=False, lob=False):
     """a cushion of leaves round a branch's end: a dark heart and leaves standing off it, lit as one soft mass"""
@@ -79,7 +88,7 @@ def birch(seed, H, W, two=False):
     for i in range(26):       # the weeping twigs
         p, l, d = ends[R.randint(len(ends))]; a = R.uniform(0, 6.28); rad = .30 + l * .30; q = p + V(math.cos(a) * rad * .8, math.sin(a) * rad * .8, -.2 * rad); h = R.uniform(.6, 1.0); Q = np.array([q, q + V(math.cos(a) * .10, math.sin(a) * .10, -h * .5), q + V(math.cos(a) * .12, math.sin(a) * .12, -h)]); L.append(tube(Q, [.006, .004, .002], 3, 3, col=hx('#5a463c'), sway=1)); m = 12; T = np.array([spline(Q, u) for u in np.linspace(.12, 1, m)]); g = np.arange(m) * 2.4 + a; D = np.stack([np.cos(g) * .7, np.sin(g) * .7, g * 0 - .8], 1); L.append(cards(T, D, D * V(1, 1, 0) + V(0, 0, .5), .085, .14, lerp(col[1], col[2], R.uniform(0, .7, (m, 1))), 1, .2, 1.08))
     return join(L), far(W_, 20400 if two else 10600)
-for i, (H, W, lean) in enumerate([(12.2, 2.6, (.1, .05)), (13.4, 2.45, (-.15, .1)), (11.4, 2.35, (.2, -.1))]): O.add('pine_%d' % (i + 1), *spruce(11 + i, H, W, lean))
-for i, (H, W) in enumerate([(9.8, 5.2), (9.2, 5.0), (10.6, 5.7)]): O.add('oak_%d' % (i + 1), *oak(31 + i, H, W))
-for i, (H, W, two) in enumerate([(11.6, 2.4, False), (12.4, 2.3, True), (10.8, 2.5, False)]): O.add('birch_%d' % (i + 1), *birch(51 + i, H, W, two))
+for i, (H, W, lean) in enumerate([(12.2, 2.6, (.1, .05)), (13.4, 2.45, (-.15, .1)), (11.4, 2.35, (.2, -.1))]): want('pine_%d' % (i + 1)) and O.add('pine_%d' % (i + 1), *spruce(11 + i, H, W, lean))
+for i, (H, W) in enumerate([(9.8, 5.2), (9.2, 5.0), (10.6, 5.7)]): want('oak_%d' % (i + 1)) and O.add('oak_%d' % (i + 1), *oak(31 + i, H, W))
+for i, (H, W, two) in enumerate([(11.6, 2.4, False), (12.4, 2.3, True), (10.8, 2.5, False)]): want('birch_%d' % (i + 1)) and O.add('birch_%d' % (i + 1), *birch(51 + i, H, W, two))
 O.save()

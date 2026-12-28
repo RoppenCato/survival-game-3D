@@ -35,7 +35,7 @@ class Kind:
 	var far_name := ""       ## the shape it has among the many far off, and how much larger it is than that one
 	var far_k := 1.0
 	var leafy := false
-	var foot := 0.0          ## how high up it bends to the slope under it, for each size of it; foot_z 1: only drawn down; foot_w how much of it (foot_of)
+	var foot := 0.0          ## how high up it bends to the slope under it, for each size of it; foot_z 1: only drawn down, 2: a cliff's shelf; foot_w how much of it (foot_of)
 	var foot_z := 0.0
 	var foot_w := 1.0
 	var foot_k := true       ## the height counts with its size
@@ -107,72 +107,9 @@ func start() -> void:
 	for w: Array in h.walls: add_wall(w)
 	for s: Dictionary in h.slabs: add_slab(s)
 	_cliffs()
-	_set_in()
-	_lay_down()
-	_beside_the_jetty()
 	Indoors.furnish()
 	_squares()
 	_far()
-
-## Stones on a steep side lie in it, not on it; and no heather grows out of a wall of rock.
-func _set_in() -> void:
-	for n: String in kinds:
-		if n.begins_with("heather"):
-			for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
-				if Land.normal(raw[g * 16 + 9], raw[g * 16 + 11]).y < 0.5: off[g] = 1
-		if not _is(n, ["rock_", "looseStone", "boulder_"]): continue
-		var r: float = float(box(n)[1][2]) * 0.8
-		for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
-			var a := g * 16
-			var up := Land.normal(raw[a + 9], raw[a + 11])
-			if up.y > 0.78: continue
-			var by := up * (-r * raw[a + 4] * smoothstep(0.78, 0.55, up.y))
-			for i in 3: raw[a + 9 + i] += by[i]
-
-## What has fallen or washed up lies along the slope, end to end; level it stood out from the hillside in the air.
-func _lay_down() -> void:
-	for n: String in kinds:
-		if not _is(n, ["fallenTree", "driftwood", "kelpHeap"]): continue
-		var b := box(n)
-		for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
-			var at := xf(g)
-			var size := at.basis.get_scale()
-			var left := _ground_under(at * Vector3(b[0][0] * 0.85, 0, 0))
-			var right := _ground_under(at * Vector3(b[1][0] * 0.85, 0, 0))
-			var back := _ground_under(at * Vector3(0, 0, -maxf(0.4, b[1][1])))
-			var front := _ground_under(at * Vector3(0, 0, maxf(0.4, -b[0][1])))
-			var along := (right - left).normalized()
-			var up := (front - back).cross(along).normalized()
-			if up.y < 0.5: continue      # over an edge: as it was
-			var middle := left.lerp(right, inverse_lerp(b[0][0], b[1][0], 0.0))
-			var lies := Basis(along * size.x, up * size.y, along.cross(up) * size.z)
-			for i in 3:
-				raw[g * 16 + i] = lies.x[i]
-				raw[g * 16 + 3 + i] = lies.y[i]
-				raw[g * 16 + 6 + i] = lies.z[i]
-			raw[g * 16 + 10] += middle.y - Land.height(at.origin.x, at.origin.z)
-
-## Three drying racks were laid out across a jetty, their legs through its boards: they stand beside it, on the beach where it begins.
-func _beside_the_jetty() -> void:
-	var k: Kind = kinds.dryingRack
-	for i in k.n:
-		var a := (k.first + i) * 16 + 9
-		for s: Dictionary in _slabs.get(_key(raw[a], raw[a + 2]), []):
-			if raw[a] < s.x0 or raw[a] > s.x1 or raw[a + 2] < s.z0 or raw[a + 2] > s.z1 or s.y > 1.0: continue
-			var q: Array = _solid_of.get(k.first + i, [])
-			if q: drop_solid(q)
-			var moored := func(x: float) -> bool: return Data.home().v_boats.any(func(b): return Vector2(b.x - x, b.z - s.z0).length() < 7.0)
-			raw[a] = s.x0 - 1.7 if not moored.call(s.x0 - 1.7) else s.x1 + 1.7
-			raw[a + 2] = s.z0 + 0.3
-			raw[a + 1] = Land.height(raw[a], raw[a + 2])
-			if q:
-				q[0] = raw[a]
-				q[1] = raw[a + 2]
-				q[3] = raw[a + 1] + 1.63
-				solid(q)
-			break
-
-static func _ground_under(p: Vector3) -> Vector3: return Vector3(p.x, Land.height(p.x, p.z), p.z)
 
 ## A cliff's face stops him from below; from above he walks out on it.
 func _cliffs() -> void:
@@ -191,7 +128,7 @@ static func _clean() -> void:
 func _materials() -> void:
 	var leaf := ["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"]
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
-		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf, "cull_disabled"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
+		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
@@ -256,8 +193,11 @@ static func _foot_of(k: Kind) -> void:
 		k.foot = 9.0
 		k.foot_k = false
 		k.foot_w = 0.5 if n.begins_with("fern") else 1.0
-	elif k.mat == "rock" and not _is(n, ["cliff", "caveMouth"]):
-		k.foot = maxf(0.3, float(box(n)[1][2]) * 0.75)
+	elif n.begins_with("cliff_"):    # the underside of a shelf goes down into the wall it grows out of
+		k.foot = 1.0
+		k.foot_z = 2.0
+	elif k.mat == "rock":
+		k.foot = maxf(0.3, float(box(n)[1][2]) * 0.75) if n != "caveMouth" else 1.6
 		k.foot_z = 1.0
 
 func _kinds(at: Dictionary) -> void:
@@ -491,6 +431,7 @@ func _make(g: int) -> void:
 	_foot = Vector4.ZERO
 	if k.foot > 0.0:
 		_foot = Vector4(k.foot * (at.basis.y.length() if k.foot_k else 1.0), Land.height(at.origin.x, at.origin.z), k.foot_z, k.foot_w)
+		if k.name == "caveMouth": _foot.y = at.origin.y      # its middle lies in the hillside
 		if k.leafy: _foot.w *= smoothstep(0.35, 0.7, Land.normal(at.origin.x, at.origin.z).y)   # on a cliff it hangs from its ledge; bent all the way it was drawn out like a curtain
 	var tint := Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
 	var on := S.SHADOW_CASTING_SETTING_ON if k.cast else S.SHADOW_CASTING_SETTING_OFF

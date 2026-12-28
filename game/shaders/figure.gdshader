@@ -2,11 +2,11 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 /* the people: lifted in the shade and edged with the sky's light from the upper left, so that they never sink into the woods behind them */
 #include "res://shaders/common.gdshaderinc"
-instance uniform vec3 tint : source_color = vec3(1.); instance uniform float flash = 0.; instance uniform float fur = 0.; varying vec3 vW; varying vec3 vC;
-void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vC=lin(CUSTOM0.rgb)*tint; }
-void fragment(){
-  /* a beast right by the eye melts away: it is he who is to be seen */ if(fur>.5){ float de=distance(vW,uEye); if(de<2.3&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))>smoothstep(.9,2.3,de)) discard; }
-  vec3 n=normalize(NORMAL), c=mix(vC,vec3(1.,.93,.84),flash), wn=normalize((INV_VIEW_MATRIX*vec4(n,0.)).xyz); float fr=1.-clamp(dot(VIEW,n),0.,1.), ul=clamp(dot(n,normalize(vec3(-.62,.70,.25)))*1.3,0.,1.), dk=mix(.5,1.,smoothstep(.06,.18,dot(c,vec3(.3,.6,.1)))); vec3 e=skyAt(c,vW,wn)*(1.32+.50*uNight*step(uCvK.x,0.)); e+=mix(uHemG,uHemS,wn.y*.5+.5)*(c*vec3(.50,.56,.62)+vec3(.006,.008,.010))*smoothstep(.66,.84,fr)*ul*dk;
+instance uniform vec3 tint : source_color = vec3(1.); instance uniform float flash = 0.; instance uniform float melt = 0.; instance uniform float bristle = 0.; instance uniform float fur = 0.; varying vec3 vW; varying vec3 vC;
+/* the angry boar's crest and coat stand up: CUSTOM0.a is 1 on all that does not (models/import.gd) */
+void vertex(){ float br=bristle*(1.-CUSTOM0.a); VERTEX+=vec3(VERTEX.x*1.1,.125,.035)*br; vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vC=lin(CUSTOM0.rgb)*tint; }
+/* what is nearer to the eye than a hand is long melts away, as walls and leaves do, and all of him when the eye goes to his own */
+void fragment(){ if(!IN_SHADOW_PASS){ float mk=max(melt,1.-clamp((length(vW-uEye)-.30)/.28,0.,1.)); /* a beast already when it stands right by the eye: it is he who is to be seen */ if(fur>.5) mk=max(mk,1.-smoothstep(.9,2.3,distance(vW,uEye))); if(mk>.004&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<mk) discard; } vec3 n=normalize(NORMAL), c=mix(vC,vec3(1.,.93,.84),flash), wn=normalize((INV_VIEW_MATRIX*vec4(n,0.)).xyz); float fr=1.-clamp(dot(VIEW,n),0.,1.), ul=clamp(dot(n,normalize(vec3(-.62,.70,.25)))*1.3,0.,1.), dk=mix(.5,1.,smoothstep(.06,.18,dot(c,vec3(.3,.6,.1)))); vec3 e=skyAt(c,vW,wn)*(1.32+.50*uNight*step(uCvK.x,0.)); e+=mix(uHemG,uHemS,wn.y*.5+.5)*(c*vec3(.50,.56,.62)+vec3(.006,.008,.010))*smoothstep(.66,.84,fr)*ul*dk;
   /* fur: by night a beast near him takes the moon along its back, or a wolf could not be told from the grass before it bites; its markings stay. The amber eyes give a little of it back when they look this way. Never a light of its own: only more of the sky's */
   if(fur*uNight>.02&&uCvK.x<=0.){ float nr=fur*uNight*(1.-.85*uWx.y)*(1.-smoothstep(12.,18.,distance(vW,uHero))); /* on snow he stands out dark */ e+=uHemS*(c*(.35+1.75*smoothstep(-.1,.9,wn.y))+vec3(.070,.082,.098)*smoothstep(.50,.86,fr)*smoothstep(-.15,.55,wn.y))*nr;
     float ey=step(.20,c.r)*step(c.b,c.r*.05)*step(c.r*.30,c.g)*step(c.g,c.r*.68); e+=vec3(.62,.52,.24)*ey*nr*smoothstep(.10,.60,dot(VIEW,n))*.6; }

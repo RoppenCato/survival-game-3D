@@ -20,10 +20,15 @@ global uniform vec2 uDrag;
 #define LEAF_MID CUSTOM1.xyz
 #endif
 float footAt(vec3 q,vec3 at){ float h=q.y-at.y; if(foot.x<=0.||h>foot.x) return 0.; vec2 u=(q.xz-NB.xy)/NB.zw; if(u.x<=.001||u.y<=.001||u.x>=.999||u.y>=.999) return 0.; float d=hAt(q.xz).r-foot.y; if(foot.z>.5) d=min(d,0.); return clamp(d,-1.6,1.6)*foot.w*(1.-smoothstep(foot.x*.12,foot.x,h)); }
+/* foot.z 2: a shelf of a cliff. What looks down in it is drawn to the wall under it, so that it grows out of the rock as a rib and is no block hung there */
+float ribAt(vec3 q,float up){ vec2 u=(q.xz-NB.xy)/NB.zw; if(up>.05||u.x<=.001||u.y<=.001||u.x>=.999||u.y>=.999) return 0.; return clamp(hAt(q.xz).r-.04-q.y,-1.4,0.)*smoothstep(.05,-.35,up); }
 /* a move in the world, turned back into the thing's own measure */
 vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/dot(m[1],m[1]),dot(m[2],d)/dot(m[2],m[2])); }
 #endif
 /* TWIG: CUSTOM1 is a leaf's way to the twig it hangs on (tools/export/twigs.gd): in winter it is off, in spring it unfolds */
+#ifdef NEEDLE
+varying vec2 vNd; /* along a spruce twig's card (0: no such card) and across it */
+#endif
 varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
 #ifdef MULTI
 varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
@@ -32,6 +37,9 @@ varying float vBare; /* a crown far off without its leaves: ragged, a haze of tw
 varying float vTw; /* a bush's bare twig: how much of the wood shows through the snow */
 #endif
 void vertex(){ float sway=CUSTOM0.a, cutf=0.;
+#ifdef NEEDLE
+  vNd=CUSTOM1.xy;
+#endif
 #ifdef TWIG
   float bare=0.; if(CUSTOM1.w>0.){ float o=CUSTOM1.w>1.?0.:CUSTOM1.w*.7; bare=smoothstep(o,o+.3,uWinter); VERTEX+=CUSTOM1.xyz*max(bare,uSpring*(CUSTOM1.w>1.?1.:.15+.45*CUSTOM1.w)); sway*=1.-.65*bare; }
 #endif
@@ -42,7 +50,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 #ifndef MULTI
   if(foot.x<0.&&VERTEX.y<-foot.x&&length(VERTEX.xz)<foot.y*4.5){ /* the roots, not the tips of low branches */ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
-  { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
+  { float fd=foot.z>1.5?ribAt(q,normalize(MODEL_NORMAL_MATRIX*NORMAL).y):footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
 #endif
 #ifdef SWAY
   { float gu=gustAt(q.xz), ph=uTime*1.5+q.x*.23+q.z*.19, g=.42+1.15*gu, k=sway*SWAY*g; vec3 t=vec3((sin(ph)+.5*sin(ph*2.3+VERTEX.y*3.)+.6)*k*uWind.x,sin(ph*1.7+VERTEX.x*3.)*k*.35,(cos(ph*.8)+.4*sin(ph*2.9+VERTEX.x*4.))*k*uWind.y);
@@ -72,7 +80,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
   if(sway>.12){ vLf=1.; vec3 fp=q-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
-    /* (a spray of needles is large and flat seen from near: those by the eye go early) */ float keep=clamp((length(fp)-3.6)/2.4,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
+    float keep=clamp((length(fp)-2.7)/1.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
 #else
     float keep=clamp((length(fp)-.8)/.9,0.,1.);
 #endif
@@ -89,6 +97,13 @@ void fragment(){
 #ifdef SHADOWS
   ALBEDO=vec3(0.);
 #else
+#ifdef NEEDLE
+  /* the needles of a spruce twig cut out of its card: thirteen a side, slanting forward, no two as long, in tufts; further off they close, and the tufts and the point are left.
+     nA is how much of the pixel they fill: the edges are smoothed as all others are (alpha_to_coverage), or they would twinkle as he walks past */
+  float nA=1., nx=abs(vNd.y*2.-1.), ns=vNd.x*13.-nx*2.6, nw=fwidth(vNd.y)*2.+.0001, nf=fwidth(vNd.x)*13.+nw*2.6; if(vNd.x>.004){ float sd=step(.5,vNd.y), h=fract(sin(floor(ns)*12.99+sd*78.23+floor(vC.g*900.)*3.7)*43758.5), tu=abs(fract(vNd.x*3.6-nx*1.3+sd*.45)-.5)*2.;
+    float e=max((1.-.60*tu*tu)*mix(.72+.28*h,.74,smoothstep(.5,1.2,nf))*min(1.,(1.05-vNd.x)*2.1),.05);
+    nA=min((e-nx)/min(nw,.4)+.5,max(mix((max(.66*(1.-.72*nx/e),0.)-abs(fract(ns)-.5)*2.)/(nf*2.)+.5,1.,smoothstep(.25,.8,nf)),(.055-nx)/nw+.5)); if(nA<.05) discard; nA=min(nA,1.); }
+#endif
 #ifdef FADE
   if(vLf>.5){ if(vLf>1.01&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<vLf-1.) discard; } else { vec3 fp=vW-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
@@ -131,6 +146,9 @@ void fragment(){
   float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
 #endif
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=roofed(skyAt(c,vW,wn),roomAt(vW,wn).x); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+#ifdef NEEDLE
+  /* the engine makes its own edge of ALPHA, (ALPHA-.5)/max(its change over a pixel, .0001)+.5: so small a number gives back nA itself */ ALPHA=.5+(nA-.5)*.0001; ALPHA_SCISSOR_THRESHOLD=.4; ALPHA_ANTIALIASING_EDGE=.1; ALPHA_TEXTURE_COORDINATE=vec2(0.);
+#endif
 #endif
 }
 #ifndef SHADOWS

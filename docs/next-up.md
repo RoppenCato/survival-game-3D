@@ -28,6 +28,7 @@ found: `docs/testing/`.
 
 | Who | What | Since |
 | --- | --- | --- |
+| Murray, AD | Portraits for the villagers who have none (they show in the talk by themselves once made), bedposts, the runes' own signs | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## After this, when Robin has played

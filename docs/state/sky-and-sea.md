@@ -33,10 +33,10 @@ Every shader takes its light from `common.gdshaderinc`; the globals are declared
 ## The light
 
 - **Night is moonlit and can be fought in** (mine, after Wayne, QA and Ross): the ground, he and beasts are seen without a torch; a moonless night a little darker; a night with snow lighter. Beasts have moon along the back within
-  some 12 to 18 m of him and amber eyes (`fur` in `figure.gdshader`, set by `Fig.beast`), less of it on snow. No glow. The numbers are the rows of `HOURS` in `sky.gd`.
+  some 12 to 18 m of him and amber eyes (`fur` in `figure.gdshader`, set by `Fig.beast`), less of it on snow. No glow. The numbers are `NIGHT` and the rows of `DAY` in `sky.gd`.
 - **Dusk and dawn:** the glow round the low sun lights the slopes that lean its way (`skyLight`), so the ground has form while the sun itself no longer reaches it. The sun's red is kept low, or the roads turn magenta.
 - **Under storm clouds the air is dark** (`Weather`, `fog`): what is far off sinks into grey rain. The ink line drowns in mist and rain with its thing (`Ink.fog`).
-- A torch comes round the folds of what is near it, so clothes have no black stripes. A beast within 2.3 m of the eye melts away; a spray of needles between 6 and 3.6 m.
+- A torch comes round the folds of what is near it, so clothes have no black stripes. A beast within 2.3 m of the eye melts away.
 - The moon goes her round in eight days: full on the first, new on the fifth. A falling star falls before the eye.
 
 ## The water

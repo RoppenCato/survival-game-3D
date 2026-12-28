@@ -73,6 +73,10 @@ var ears := 0.0                     ## 1 forward, -1 laid back
 var raised := 0.0                   ## the tail
 var free := false                   ## its paws are not held: it leaps
 var shoved := false
+var swing := 0.0                    ## the head thrown from side to side, in radians
+var bow := 0.0                      ## its fore end down and its weight back, 0 to 1
+var scrape := false                 ## it scrapes the ground with a forefoot
+var hackles := 0.0                  ## its bristles up, 0 to 1
 
 # ---- what goes on in it
 var phase := 0.0
@@ -100,6 +104,11 @@ var _left := false
 var _tail := 0.0
 var _tail_v := 0.0
 var _tail_up := 0.0
+var _bow := 0.0
+var _swing := 0.0
+var _swing_t := 0.0
+var _scrape_t := -1.0
+var _up := 0.0
 
 static func of(fig: Fig) -> Paws:
 	return fig.paws if fig.paws else Paws.new(fig)
@@ -227,6 +236,10 @@ func ask() -> void:
 	raised = 0.0
 	free = false
 	shoved = false
+	swing = 0.0
+	bow = 0.0
+	scrape = false
+	hackles = 0.0
 
 # ---------------------------------------------------------------- one frame, between fig.sample() and fig.write()
 
@@ -273,6 +286,11 @@ func after(dt: float) -> void:
 	_low = Hero.toward(_low, crouch, 8.0, dt)
 	var br := sin(t * 2.1 * breath)
 	P[body].y += _dy - _low * long + br * 0.004 * long * breath
+	_bow = Hero.toward(_bow, bow, 9.0, dt)
+	if _bow > 0.002:
+		var rock := sin(_scrape_t / SCRAPE * TAU) if _scrape_t >= 0.0 else 0.0
+		P[body] += (fwd * (-0.13 + 0.05 * rock) - up * 0.10) * _bow * long
+		G[body] = Quaternion(side, 0.17 * _bow) * G[body]
 	var bend := clampf(_w * 0.10, -0.30, 0.30)
 	G[body] = Quaternion(fwd, clampf(-_w * absf(v) * 0.014, -0.16, 0.16) + _jolt.z * 0.6) * Quaternion(side, clampf(-_push * 0.006, -0.10, 0.12) + _jolt.x * 0.35) * G[body]
 	_bones(body + 1, chest + 1)
@@ -282,6 +300,7 @@ func after(dt: float) -> void:
 	_bones(hips + 1, n)
 	if neck >= 0 and head >= 0: _head(dt, Ri, side, up, fwd)
 	if tail >= 0: _wag(dt, st, side, up)
+	_bristle(dt)
 	_legs(dt)
 	# and back into the figure
 	var q := f.q
@@ -303,12 +322,14 @@ func _head(dt: float, Ri: Quaternion, side: Vector3, up: Vector3, fwd: Vector3) 
 	_ly = Hero.toward(_ly, clampf(_ty - cp, -0.9, 0.9) * _seeing * 0.85, 9.0, dt)
 	_stalk = Hero.toward(_stalk, stalk, 7.0, dt)
 	G[neck] = Quaternion(side, -_ly * 0.4 + _stalk * 0.55 + _jolt.x * 0.7) * Quaternion(up, _lx * 0.5 + _jolt.y * 0.6) * G[neck]
+	_swing = Hero.toward(_swing, swing, 12.0, dt)
+	if absf(_swing) > 0.002: G[neck] = Quaternion(up, _swing * 0.55) * Quaternion(fwd, _swing * 0.35) * G[neck]
 	for i in under_neck:
 		var j := par[i]
 		P[i] = P[j] + G[j] * off[i]
 		G[i] = G[j] * f.q[i]
 		if i == head:
-			G[i] = Quaternion(fwd, _jolt.z * 0.6) * Quaternion(side, -_ly * 0.6 - _stalk * 0.45 + _jolt.x * 0.5) * Quaternion(up, _lx * 0.5 + _jolt.y * 0.4) * G[i]
+			G[i] = Quaternion(fwd, _jolt.z * 0.6) * Quaternion(side, -_ly * 0.6 - _stalk * 0.45 + _jolt.x * 0.5) * Quaternion(up, _lx * 0.5 + _swing * 0.6 + _jolt.y * 0.4) * Quaternion(fwd, _swing * 0.4) * G[i]
 	if jaw >= 0 and open > 0.0: G[jaw] = Quaternion(side, open) * G[jaw]
 	if ear_l < 0 or ear_r < 0: return
 	_ear = Hero.toward(_ear, ears, 10.0, dt)
@@ -320,6 +341,31 @@ func _head(dt: float, Ri: Quaternion, side: Vector3, up: Vector3, fwd: Vector3) 
 	var lay := _ear * 0.95 if _ear < 0.0 else _ear * 0.18
 	G[ear_l] = Quaternion(side, lay - (fk if _left else 0.0)) * G[ear_l]
 	G[ear_r] = Quaternion(side, lay - (0.0 if _left else fk)) * G[ear_r]
+
+func _bristle(dt: float) -> void:
+	var was := _up
+	_up = move_toward(_up, hackles, dt * (5.0 if hackles > _up else 0.7))
+	if _up == was: return
+	for n in f.parts: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("bristle", _up)
+
+const SCRAPE := 0.36                ## seconds from one scrape to the next
+## The right forefoot out before it and hard back along the ground, earth flying behind.
+func _paw_ground(L: Leg, dt: float) -> Vector3:
+	if not scrape:
+		_scrape_t = -1.0
+		return Vector3.ZERO
+	var before := fposmod(_scrape_t, SCRAPE) / SCRAPE if _scrape_t >= 0.0 else 0.0
+	_scrape_t = maxf(0.0, _scrape_t) + dt
+	var u := fposmod(_scrape_t, SCRAPE) / SCRAPE
+	var fwd := Vector3(sin(yaw), 0, cos(yaw))
+	if before < 0.45 and u >= 0.45:
+		var at := L.c + fwd * 0.4 * L.long
+		at.y = (floor_at.call(at.x, at.z) if floor_at.is_valid() else Land.height(at.x, at.z)) + 0.05
+		Dust.puff(at, -fwd * 6.0 + Vector3(cos(yaw), 0, -sin(yaw)) * 2.6 * (1.0 if _scrape_t < SCRAPE else -1.0), 1.5)   # out to one side and the other: straight behind it nobody before it would see it
+		Bits.burst("dust", at, 9, 0.12, 1.1, -fwd * 1.8 + Vector3(cos(yaw), 0, -sin(yaw)) * 1.4)
+	if u < 0.45: return fwd * lerpf(-0.45, 0.62, smoothstep(0.0, 0.45, u)) * L.long + Vector3(0, sin(u / 0.45 * PI) * 0.42 * L.long, 0)
+	var k := (u - 0.45) / 0.55
+	return fwd * lerpf(0.62, -0.45, k * k * (3.0 - 2.0 * k)) * L.long
 
 ## The tail comes after.
 func _wag(dt: float, st: float, side: Vector3, up: Vector3) -> void:
@@ -382,7 +428,18 @@ func _legs(dt: float) -> void:
 		worst.from = worst.p
 		worst.dur = clampf((0.24 if still else 0.16) - most * 0.1, 0.10, 0.24) * sqrt(worst.long / 0.45)
 		worst.high = clampf(0.05 + most * 0.25, 0.06, 0.16) * worst.long
-	for L in legs:
+	var paw := _paw_ground(legs[2], dt) if legs.size() == 4 else Vector3.ZERO
+	for i in legs.size():
+		var L := legs[i]
+		if i == 2 and scrape:
+			var x := L.c.x + paw.x
+			var z := L.c.z + paw.z
+			var g: float = floor_at.call(x, z) if floor_at.is_valid() else Land.height(x, z)
+			L.on = false
+			L.t = -1.0
+			L.o = Vector3(paw.x, 0, paw.z)
+			_limb(L, Vector3(x, g + L.low * s + paw.y, z) + L.foot)
+			continue
 		if free and L.o.length_squared() < 1e-6: continue
 		var x := L.c.x + L.o.x
 		var z := L.c.z + L.o.z
@@ -431,6 +488,8 @@ static func beast(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
 	var m := of(b.fig)
 	if b.held or not b.alive and (b.one.is_empty() or b.one.t > 0.1) or b.hop > 0.0 or b.d > NEAR:
 		m.loose()
+		m.hackles = 0.0
+		m._bristle(dt)      # fallen or carried its coat lies down again
 		return
 	var K: Dictionary = b.K
 	m.firm = 0.6 if K.has("boss") else 1.0
@@ -466,10 +525,20 @@ static func beast(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
 			m.open = 0.18 + 0.10 * sin(m.t * 9.0)
 			m.stalk = 0.3
 			if b.t >= 0.4: m.look = null
+		elif b.k == "boar" and st == "warn":
+			# what comes now is a rush: head down and thrown from side to side, a forefoot tearing the ground, its bristles up; at the last it stands still and aims
+			var u := 1.0 - clampf(b.t / maxf(0.01, b.wt), 0.0, 1.0)
+			m.stalk = 0.62
+			m.bow = 1.0
+			m.swing = sin(u * TAU * 1.5) * 0.85 * (1.0 - smoothstep(0.75, 0.95, u))
+			m.scrape = u < 0.94
+			m.breath = 3.0
+			m.look = null if u < 0.7 else eye
 		elif wind: m.crouch = 0.10 * smoothstep(0.0, 1.0, 1.0 - b.t / maxf(0.01, b.wt))
 		elif st == "charge":
 			m.stalk = 0.25
 			m.ears = -1.0
+		if b.k == "boar": m.hackles = 0.45 if st == "turn" or st == "rest" else 1.0 if st != "back" else 0.3
 		if hit and A and A.get("go", 0.0) > 6.0 and not (A.has("gal") and b.t / A.dur > 1.0 - A.hit * A.gal): m.free = true
 	elif K.get("tame"):
 		if b.d < 6.0 and st != "flee" and b.v < 0.1:
