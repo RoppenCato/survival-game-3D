@@ -1,98 +1,855 @@
 class_name Build
 extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/build.js (tools/export/frames.js). Whoever writes it puts its own words here.
+## Building, piece by piece: what stands, what holds it up, what comes down, what he can walk on and what stops him.
+## The rules of the pieces are the browser version's (Data.home().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
+## Where a piece goes when he looks somewhere is in snap.gd; the piece in his hand, the keys and the price in builder.gd.
+
+const WALL := 2.8
+const CELL := 4.0
+const POP := 0.20          ## seconds a new piece takes to spring into its place
+const TOUCH := 0.16        ## two pieces hold on to each other within this
+## which pieces may not stand in one place, by family; and how many ways round a family looks the same
+const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "W", "window": "W", "door": "W", "logBig": "W", "elmW": "W",
+	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "floor": "F", "found": "F", "floorS": "f",
+	"roof": "R", "roofT": "R", "roofL": "R", "roofS": "r", "roofO": "H", "roofTO": "H", "roofLO": "H", "roofI": "V", "roofTI": "V", "roofLI": "V",
+	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "stair": "S"}
+const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
+const STONE := ["found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
+const STRAW := ["bed", "rug", "bearRug"]
+const ON_GROUND := ["floor", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const NO_GRASS := ["floor", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
+
+## One kind of piece: what it is called, costs, how it holds on, what it stops and what can be walked on.
+class Kind:
+	var k := ""
+	var n := ""
+	var c := {}                      ## its price
+	var loss := 0.0                  ## how much of what holds it is lost through it
+	var s := PackedVector3Array()    ## the points that take hold
+	var m := PackedVector3Array()    ## middles, which only timbers and small pieces take
+	var box_inv: Array[Transform3D] = []   ## its boxes: into the box's own axes,
+	var box_half := PackedVector3Array()   ## and half its size
+	var w: Array = []                ## what stops a man: from x, to x, foot, top, how thick, from z, to z
+	var deck := false                ## he can stand on it: half its width, from z to z, the heights there
+	var dx := 0.0
+	var dz0 := 0.0
+	var dz1 := 0.0
+	var dy0 := 0.0
+	var dy1 := 0.0
+	var y := 0.0                     ## how far clear of the ground it lies
+	var legs := 0.32                 ## how high over the ground it still stands on it
+	var r := 0.0                     ## how far it reaches from its middle
+	var up := 0.0                    ## how high a corner of a roof rises
+	var corner := 0                  ## 1: a hip, 2: a valley
+	var fam := ""
+	var alike := 1
+	var fine := false
+	var leaf := false
+	var thing := ""
+	var fire := 0.0
+	var fire_at := 0.12
+	var stuff := "wood"
+	var vars := 1
+	var line_a := Vector3.ZERO       ## the line through it that his look is measured to
+	var line_b := Vector3.ZERO
+
+	## how high a corner piece is at a point over it
+	func roof_at(u: float, v: float) -> float:
+		var a := 1.0 - clampf(v, -1.0, 1.0)
+		var b := 1.0 - clampf(u, -1.0, 1.0)
+		return up / 2.0 * (minf(a, b) if corner == 1 else maxf(a, b))
+
+## A piece that stands.
+class Piece:
+	var k := ""
+	var K: Kind
+	var x := 0.0
+	var y := 0.0
+	var z := 0.0
+	var a := 0.0
+	var open := 0
+	var h := 0.0                     ## how firmly it is held: 100 on the ground
+	var rests := false               ## it stands on the ground or on Arnor's rafters
+	var v := 0                       ## which of its kind's shapes
+	var id := 0
+	var at := Vector3.ZERO
+	var X := Transform3D.IDENTITY
+	var inv := Transform3D.IDENTITY
+	var bi: Array[Transform3D] = []  ## from the world into each of its boxes
+	var t: Array[Piece] = []         ## the pieces that hold on to it
+	var rid := RID()
+	var leaf_rid := RID()
+	var swung := 0.0                 ## how far its door stands open, as shown
+	var pop := -1.0
+	var flame: Node3D
+	var slot := -1                   ## which place on Arnor's rafters it fills
+	var tone := 1.0
 
 static var it: Build
-static var KIND: Variant = {}
-static var LIST: Variant = []
-static var pieces: Variant = []
-static var settles: Variant = null
-static var slabs: Variant = []
-static var changed: Variant = null
+static var KIND := {}
+static var LIST: Array[String] = []
+static var pieces: Array[Piece] = []
+static var slabs: Array = []             ## what others have laid to walk on (jetties): {x0, x1, z0, z1, y}
+static var settles := {}                 ## a thing that finds its own way to lie: kind -> func(ghost)
+static var changed: Array[Callable] = [] ## what follows when what lies on the ground changes: one a frame
+static var version := 0                  ## goes up when anything is laid or taken
+static var frame: Array[Dictionary] = [] ## the places on Arnor's bare rafters: k, x, y, z, a, i, s, by (the piece there)
 
-static func framed(p = null):
-	return null
+static var _cells := {}                  ## Vector2i -> Array of pieces
+static var _decks := {}                  ## the same, those he can stand on
+static var _uid := 1
+static var _pops: Array[Piece] = []
+static var _swings: Array[Piece] = []
+static var _falls: Array[Dictionary] = []
+static var _fell := Callable()
+static var _ground_key := ""
+static var _ground_new := false
+static var _todo: Array[Callable] = []
+static var _warm: Array[String] = []
+static var _slab_cells := {}
+static var _slabs_seen := -1
+static var _mat: Material
 
-static func lacks():
-	return null
+# ---------------------------------------------------------------- the kinds
 
-static func fill(which = null):
-	return null
+static func _read_kinds() -> void:
+	KIND = {}
+	LIST = []
+	var src: Dictionary = Data.home().pieces
+	var vars: Dictionary = Data.home().piece_vars
+	for k: String in Data.home().piece_list:
+		LIST.append(k)
+		KIND[k] = _kind(k, src[k], int(vars.get(k, 1)))
 
-static func floor_at(x = null, z = null):
-	return -INF
+static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
+	var K := Kind.new()
+	K.k = k
+	K.n = q.get("n", k)
+	for i: String in q.get("c", {}): K.c[i] = int(q.c[i])
+	K.loss = q.get("loss", 0.0)
+	for p: Array in q.s: K.s.append(Vector3(p[0], p[1], p[2]))
+	for p: Array in q.get("m", []): K.m.append(Vector3(p[0], p[1], p[2]))
+	for b: Array in q.b:
+		var lean := Basis.IDENTITY
+		if b.size() > 6: lean = Basis(Vector3.RIGHT, b[6])
+		if b.size() > 7: lean = lean * Basis(Vector3.BACK, b[7])
+		K.box_inv.append(Transform3D(lean, Vector3(b[0], b[1], b[2])).affine_inverse())
+		K.box_half.append(Vector3(b[3], b[4], b[5]))
+	if q.get("w") != null:
+		for w: Array in q.w:
+			K.w.append([w[0], w[1], w[2], w[3], w[4] if w.size() > 4 else 0.09, w[5] if w.size() > 5 else 0.0, w[6] if w.size() > 6 else 0.0])
+	if q.has("d"):
+		K.deck = true
+		K.dx = q.d[0]
+		K.dz0 = q.d[1]
+		K.dz1 = q.d[2]
+		K.dy0 = q.d[3]
+		K.dy1 = q.d[4]
+	K.y = q.get("y", 0.0)
+	K.legs = q.get("legs", 0.32)
+	K.r = q.get("r", 0.0)
+	K.up = q.get("up", 0.0)
+	K.fam = FAMILY.get(k, "")
+	K.alike = ALIKE.get(K.fam, 1)
+	K.corner = 1 if K.fam == "H" else 2 if K.fam == "V" else 0
+	K.fine = q.has("fine")
+	K.leaf = q.has("leaf")
+	K.thing = q.get("thing", "")
+	K.fire = q.get("fire", 0.0)
+	K.fire_at = q.get("at", 0.12)
+	K.stuff = "stone" if k in STONE else "straw" if k in STRAW or k.begins_with("roof") or k.begins_with("ridge") else "wood"
+	K.vars = vars
+	_line(K)
+	return K
 
-static func hold(p = null):
-	return null
+## The line through a piece that his look is measured to: where he looks along any of it, that is the place he means.
+static func _line(K: Kind) -> void:
+	var top := K.s[K.s.size() - 1].y if K.s.size() else 0.0
+	match K.fam:
+		"W": K.line_a = Vector3(0, 0.05, 0); K.line_b = Vector3(0, top - 0.3, 0)
+		"E": K.line_a = Vector3(0, 0.1, 0); K.line_b = Vector3(0, 0.9, 0)
+		"P": K.line_a = Vector3(0, 0.1, 0); K.line_b = Vector3(0, K.w[0][3] - 0.1, 0)
+		"R": K.line_a = Vector3(0, 0.2, 0.8); K.line_b = Vector3(0, K.s[2].y, -0.9)
+		"r": K.line_a = Vector3(0, 0.2, 0.3); K.line_b = Vector3(0, K.s[2].y, -0.4)
+		"H", "V": K.line_a = Vector3(0.3, K.up * 0.35 + 0.1, 0.3); K.line_b = Vector3(-0.3, K.up * 0.65 + 0.1, -0.3)
+		"G": K.line_a = Vector3(-0.5, 0.1, 0); K.line_b = Vector3(-0.5, K.s[2].y / 2.0, 0)
+		"B", "I": K.line_a = Vector3(-0.6, 0, 0); K.line_b = Vector3(0.6, 0, 0)
+		"K": K.line_a = Vector3(-0.6, 0.4, 0); K.line_b = Vector3(0.6, 1.6, 0)
+		"S": K.line_a = Vector3(0, 0.1, 1.1); K.line_b = Vector3(0, WALL - 0.2, -1)
 
-static func touch_ground():
-	return null
+## Every piece of a kind is one of a few: which, its place says, so that the ghost shows the one that will stand there.
+static func which(K: Kind, x: float, y: float, z: float) -> int:
+	if K.vars < 2: return 0
+	var s := sin(roundf(x * 4.0) * 12.99 + roundf(z * 4.0) * 78.23 + roundf(y * 4.0) * 37.7) * 43758.5
+	return int((s - floorf(s)) * K.vars)
 
-static func place(k = null, x = null, y = null, z = null, a = 0, open = 0):
-	return null
+static func shape_of(k: String, v := 0) -> ArrayMesh:
+	return Data.mesh("piece.%s.%d" % [k, v])
 
-static func take(p = null):
-	return null
+# ---------------------------------------------------------------- where things are
 
-static func turn_into(p = null, k = null):
-	return null
+static func _cell(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / CELL), floori(z / CELL))
 
-static func swing(p = null):
-	return null
+## The pieces whose middles lie within r of a place, and some a little farther.
+static func near(x: float, z: float, r: float) -> Array[Piece]:
+	var o: Array[Piece] = []
+	var a := _cell(x - r, z - r)
+	var b := _cell(x + r, z + r)
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			var c = _cells.get(Vector2i(i, j))
+			if c != null: o.append_array(c)
+	return o
 
-static func clear():
-	return null
+static func _into(d: Dictionary, p: Piece) -> void:
+	var c := _cell(p.x, p.z)
+	if not d.has(c):
+		var l: Array[Piece] = []
+		d[c] = l
+	d[c].append(p)
 
-static func fires(l = null):
-	return null
+static func _out_of(d: Dictionary, p: Piece) -> void:
+	var c := _cell(p.x, p.z)
+	if d.has(c):
+		d[c].erase(p)
+		if d[c].is_empty(): d.erase(c)
 
-static func deck(x = null, z = null, y = null):
-	return null
+## A piece not yet laid, with its axes worked out: a ghost to be tried, or one about to stand.
+static func make(k: String, x: float, y: float, z: float, a: float) -> Piece:
+	var p := Piece.new()
+	p.k = k
+	p.K = KIND[k]
+	p.x = x
+	p.y = y
+	p.z = z
+	p.a = a
+	p.at = Vector3(x, y, z)
+	p.X = Transform3D(Basis(Vector3.UP, a), p.at)
+	p.inv = p.X.affine_inverse()
+	for b in p.K.box_inv: p.bi.append(b * p.inv)
+	return p
 
-static func ceiling(x = null, z = null, y = null):
-	return INF
+## Whether a point is within r of a piece's body.
+static func _by(p: Piece, at: Vector3, r: float) -> bool:
+	var K := p.K
+	if K.corner:
+		return dist(p, at) < r
+	for i in p.bi.size():
+		var q := ((p.bi[i] * at).abs() - K.box_half[i]).max(Vector3.ZERO)
+		if q.length_squared() < r * r: return true
+	return false
 
-static func covers(x = null, z = null):
-	return null
+## How far a point is from a piece; nought or under it: inside.
+static func dist(p: Piece, at: Vector3) -> float:
+	var K := p.K
+	if K.corner:
+		var l := p.inv * at
+		var q := Vector3(absf(l.x) - 1.0, absf(l.y - 0.05 - K.roof_at(l.x, l.z)) * (0.707 if K.up > 1.0 else 0.894) - 0.12, absf(l.z) - 1.0)
+		return q.max(Vector3.ZERO).length() + minf(0.0, maxf(q.x, maxf(q.y, q.z)))
+	var best := 1e9
+	for i in p.bi.size():
+		var q := (p.bi[i] * at).abs() - K.box_half[i]
+		best = minf(best, q.max(Vector3.ZERO).length() + minf(0.0, maxf(q.x, maxf(q.y, q.z))))
+	return best
 
-static func within(x = null, y = null, z = null, r = 0.12):
-	return null
+## The ground, and the floors of Arnor's house and of the storehouse.
+static func ground_at(x: float, z: float) -> float:
+	var h := Land.height(x, z)
+	if absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
+	return h
 
-static func door(x = null, y = null, z = null):
-	return null
+# ---------------------------------------------------------------- what holds it up
 
-static func look(o = null, d = null, hx = null, hy = null, hz = null, reach = 8):
-	return null
+static func touches(a: Piece, b: Piece) -> bool:
+	var r := a.K.r + b.K.r + 0.2
+	if a.at.distance_squared_to(b.at) > r * r: return false
+	for q in a.K.s:
+		if _by(b, a.X * q, TOUCH): return true
+	for q in b.K.s:
+		if _by(a, b.X * q, TOUCH): return true
+	return false
 
-static func aim(k = null, at = null, o = null, d = null, hx = null, hy = null, hz = null, a = null, free = null, was = null, row = null):
-	return null
+static func rests_on_ground(p: Piece) -> bool:
+	if _slot(p) >= 0: return true
+	for q in p.K.s:
+		var w := p.X * q
+		if w.y < ground_at(w.x, w.z) + p.K.legs: return true
+	return false
 
-static func shape_of(k = null, v = 0):
-	return null
+## What holds a piece not yet laid: 100 on the ground, less through every piece on the way, nought: nothing.
+static func hold(p: Piece) -> float:
+	if rests_on_ground(p): return 100.0
+	if p.K.thing != "":
+		return 60.0 if absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 else 0.0
+	var m := 0.0
+	for q in near(p.x, p.z, p.K.r + 3.2):
+		if q.K.thing == "" and q != p and q.h - p.K.loss > m and touches(p, q): m = q.h - p.K.loss
+	return m
 
-static func icon(k = null):
-	return null
+## A piece more: what stands on it may be held more firmly than before.
+static func _spread(from: Piece) -> void:
+	var line: Array[Piece] = [from]
+	var i := 0
+	while i < line.size():
+		var p := line[i]
+		i += 1
+		for q in p.t:
+			var v := p.h - q.K.loss
+			if v > q.h + 0.01:
+				q.h = v
+				line.append(q)
 
-static func warm(r = null):
-	return null
+## A piece less: all that hung together with it is held anew, and what nothing holds comes down.
+static func _let_go(from: Array[Piece]) -> void:
+	var all := {}
+	var line: Array[Piece] = []
+	for p in from:
+		if not all.has(p):
+			all[p] = true
+			line.append(p)
+	var i := 0
+	while i < line.size():
+		for q in line[i].t:
+			if not all.has(q):
+				all[q] = true
+				line.append(q)
+		i += 1
+	var firm: Array[Piece] = []
+	for p in line:
+		p.h = 100.0 if p.rests else 0.0
+		if p.rests: firm.append(p)
+	i = 0
+	while i < firm.size():
+		var p := firm[i]
+		i += 1
+		for q in p.t:
+			var v := p.h - q.K.loss
+			if v > q.h + 0.01:
+				q.h = v
+				firm.append(q)
+	var down: Array[Piece] = []
+	for p in line:
+		if p.h <= 0.0: down.append(p)
+	_bring_down(down)
 
-static func on_change(f = null):
-	return null
+## What stood on a floor that is gone falls with it.
+static func _things_near(at: Vector3) -> void:
+	var down: Array[Piece] = []
+	for p in near(at.x, at.z, 3.5):
+		if p.K.thing == "" or p.rests: continue
+		p.h = 60.0 if absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 else 0.0
+		if p.h <= 0.0: down.append(p)
+	_bring_down(down)
 
-static func start(sc = null):
-	return null
+static func _bring_down(down: Array[Piece]) -> void:
+	for p in down: _drop(p)
+	for p in down:
+		_falls.append({"p": p, "t": -(_falls.size() % 7) * 0.05 - randf() * 0.06, "v": Vector3.ZERO, "hit": 0.0, "struck": 0})
+	for p in down:
+		if p.K.deck: _things_near(p.at)
 
-static func show_ghost(g = null, bad = null, at = null):
-	return null
+# ---------------------------------------------------------------- Arnor's bare rafters
 
-static func on_fell(f = null):
-	return null
+## Two rows of thatch up each side of his roof and the ridge along the top: a piece laid there is borne by the house.
+static func _make_frame() -> void:
+	frame = []
+	var b: Dictionary = Data.home().bones
+	var mid: float = (b.z0 + b.z1) / 2.0
+	for i in 5:
+		var z := mid - 4.0 + i * 2.0
+		for s: int in [-1, 1]:
+			for r in 2:
+				frame.append({"k": "roof", "x": b.x + s * (3.0 - 2.0 * r), "y": b.y + b.hw - 4.0 + 2.0 * r, "z": z, "a": s * PI / 2.0, "i": i, "s": s, "by": null})
+		frame.append({"k": "ridge", "x": float(b.x), "y": float(b.y + b.hw), "z": z, "a": PI / 2.0, "i": i, "s": 0, "by": null})
 
-static func refuse():
-	return null
+static func _of_frame(k: String, f: Dictionary) -> bool:
+	return k == "ridge" if f.k == "ridge" else k == "roof" or k == "roofT"
 
-static func tick(dt = null, x = null, y = null, z = null):
-	return null
+## Which place on his rafters a piece lies in, -1: none.
+static func _slot(p: Piece) -> int:
+	if p.K.fam != "R" and p.K.fam != "I" or frame.is_empty(): return -1
+	if absf(p.x - frame[0].x) > 6.0 or absf(p.z - 24.0) > 6.0: return -1
+	for i in frame.size():
+		var f := frame[i]
+		if absf(f.x - p.x) > 0.1 or absf(f.y - p.y) > 0.1 or absf(f.z - p.z) > 0.1 or not _of_frame(p.k, f): continue
+		if absf(sin(f.a - p.a)) < 0.1 if f.k == "ridge" else cos(f.a - p.a) > 0.98: return i
+	return -1
 
-static func icons():
-	return null
+static func framed(p) -> bool:
+	if p is Piece: return p.slot >= 0 or _slot(p) >= 0
+	return KIND.has(p.k) and _slot(make(p.k, p.x, p.y, p.z, p.a)) >= 0
+
+## What his roof still lacks.
+static func lacks() -> Array[Dictionary]:
+	var o: Array[Dictionary] = []
+	for f in frame:
+		if f.by == null: o.append(f)
+	return o
+
+## Lays what his roof lacks at once (a save from after it was mended); which: a func(place) -> bool.
+static func fill(only := Callable()) -> int:
+	var n := 0
+	for f in lacks():
+		if only.is_valid() and not only.call(f): continue
+		var p := make(f.k, f.x, f.y, f.z, f.a)
+		p.h = 100.0
+		_put(p)
+		n += 1
+	return n
+
+# ---------------------------------------------------------------- laying and taking
+
+## Lays a piece; null when nothing would hold it.
+static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0) -> Piece:
+	if not KIND.has(k): return null
+	var p := make(k, x, y, z, a)
+	p.open = open
+	p.h = hold(p)
+	if p.h <= 0.0: return null
+	_put(p)
+	p.pop = 0.0
+	_pops.append(p)
+	_pose(p)
+	return p
+
+static func _put(p: Piece) -> void:
+	version += 1
+	p.id = _uid
+	_uid += 1
+	p.v = which(p.K, p.x, p.y, p.z)
+	p.slot = _slot(p)
+	p.rests = rests_on_ground(p)
+	p.swung = p.open
+	var f := sin(p.id * 91.7) * 43758.5
+	p.tone = 0.92 + 0.16 * (f - floorf(f))
+	if p.slot >= 0: frame[p.slot].by = p
+	if p.K.thing == "":
+		for q in near(p.x, p.z, p.K.r + 3.2):
+			if q.K.thing == "" and touches(p, q):
+				p.t.append(q)
+				q.t.append(p)
+	pieces.append(p)
+	_into(_cells, p)
+	if p.K.deck: _into(_decks, p)
+	Snap.add(p)
+	_solid(p)
+	_draw(p)
+	if p.k in ON_GROUND: _ground_new = true
+	if p.K.thing == "": _spread(p)
+
+static func _drop(p: Piece) -> void:
+	version += 1
+	pieces.erase(p)
+	_out_of(_cells, p)
+	if p.K.deck: _out_of(_decks, p)
+	Snap.remove(p)
+	if p.slot >= 0: frame[p.slot].by = null
+	for q in p.t: q.t.erase(p)
+	_unsolid(p)
+	_undraw(p)
+	if p.k in ON_GROUND: _ground_new = true
+
+## Takes a piece away; what hung on it alone comes down.
+static func take(p: Piece) -> void:
+	if not pieces.has(p): return
+	var by := p.t.duplicate()
+	_drop(p)
+	p.t = []
+	_let_go(by)
+	if p.K.deck: _things_near(p.at)
+
+## One thing made another where it stands: a stone carved, a stone raised.
+static func turn_into(p: Piece, k: String) -> Piece:
+	_drop(p)
+	var q := make(k, p.x, p.y, p.z, p.a)
+	q.h = 100.0
+	_put(q)
+	q.pop = 0.0
+	_pops.append(q)
+	return q
+
+static func swing(p: Piece) -> void:
+	p.open = 0 if p.open else 1
+	_unsolid(p)
+	_solid(p)
+	if not _swings.has(p): _swings.append(p)
+
+static func clear() -> void:
+	for p: Piece in pieces.duplicate(): _drop(p)
+	for f in _falls:
+		if f.has("rid"): RenderingServer.free_rid(f.rid)
+	_falls.clear()
+	_pops.clear()
+	_swings.clear()
+
+## The door he stands by, or null.
+static func door(x: float, y: float, z: float) -> Piece:
+	var b: Piece = null
+	var m := 1.9
+	for p in near(x, z, 2.0):
+		if not p.K.leaf: continue
+		var d := p.at.distance_to(Vector3(x, y, z))
+		if d < m:
+			m = d
+			b = p
+	return b
+
+# ---------------------------------------------------------------- saved and read again
+
+static func save() -> Array:
+	var o := []
+	for p in pieces: o.append([p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open])
+	return o
+
+static func load(a: Array) -> void:
+	clear()
+	for q: Array in a:
+		if q.size() < 5 or not KIND.has(q[0]): continue
+		var p := make(q[0], q[1], q[2], q[3], q[4])
+		p.open = int(q[5]) if q.size() > 5 else 0
+		_put(p)
+	for p in pieces: p.h = 100.0 if p.rests else 0.0
+	for p in pieces.duplicate():
+		if p.rests and p.K.thing == "": _spread(p)
+	for p in pieces:   # what was saved stood: nothing falls because a rule has changed since
+		if p.K.thing != "" and not p.rests: p.h = 60.0
+		p.h = maxf(p.h, 1.0)
+
+# ---------------------------------------------------------------- what stops him, what he stands on
+
+static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, top: float) -> void:
+	Things.walls.append([a.x, a.z, b.x, b.z, thick, p.y + top, p.y + foot, 0, p])
+
+static func _solid(p: Piece) -> void:
+	for w: Array in p.K.w:
+		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
+	if p.K.leaf:
+		_wall(p, p.X * Vector3(-0.5, 0, 0), p.X * (Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)), 0.05, 0.0, 2.2)
+
+static func _unsolid(p: Piece) -> void:
+	if p.K.w.is_empty() and not p.K.leaf: return
+	var l: Array = Things.walls
+	for i in range(l.size() - 1, -1, -1):
+		var q: Array = l[i]
+		if q.size() > 8 and is_same(q[8], p): l.remove_at(i)
+
+## What a man can stand on under him: the highest that is no higher than a step above his feet; -1e9: nothing laid.
+static func deck(x: float, z: float, y: float) -> float:
+	var m := -1e9
+	if not slabs.is_empty():
+		if _slabs_seen != slabs.size(): _sort_slabs()
+		var near_slabs = _slab_cells.get(Vector2i(floori(x / 8.0), floori(z / 8.0)))
+		if near_slabs != null:
+			for s in near_slabs:
+				if s.y > m and s.y <= y + 0.5 and x > s.x0 and x < s.x1 and z > s.z0 and z < s.z1: m = s.y
+	if _decks.is_empty(): return m
+	var a := _cell(x - 1.6, z - 1.6)
+	var b := _cell(x + 1.6, z + 1.6)
+	var at := Vector3(x, 0, z)
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			var c = _decks.get(Vector2i(i, j))
+			if c == null: continue
+			for p: Piece in c:
+				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y > y + 0.5: continue
+				var h := _top(p, at, 0.04, 0.03)
+				if h > m and h <= y + 0.5: m = h
+	return m
+
+## How high a piece that can be stood on is over a place; -1e9: it is not there. How far past its edge still counts, aside and along.
+static func _top(p: Piece, at: Vector3, aside: float, along: float) -> float:
+	var K := p.K
+	var l := p.inv * at
+	if absf(l.x) > K.dx + aside: return -1e9
+	var t := (l.z - K.dz0) / (K.dz1 - K.dz0)
+	if t < -along or t > 1.0 + along: return -1e9
+	if K.corner: return p.y + 0.05 + K.roof_at(l.x, l.z)
+	return p.y + K.dy0 + (K.dy1 - K.dy0) * clampf(t, 0.0, 1.0)
+
+static func _sort_slabs() -> void:
+	_slabs_seen = slabs.size()
+	_slab_cells = {}
+	for s in slabs:
+		for i in range(floori(s.x0 / 8.0), floori(s.x1 / 8.0) + 1):
+			for j in range(floori(s.z0 / 8.0), floori(s.z1 / 8.0) + 1):
+				var k := Vector2i(i, j)
+				if not _slab_cells.has(k): _slab_cells[k] = []
+				_slab_cells[k].append(s)
+
+## The ground or what is laid over it, whichever he would stand on with his feet at y; without y the ground alone.
+static func floor_at(x: float, z: float, y := NAN) -> float:
+	return ground_at(x, z) if is_nan(y) else maxf(ground_at(x, z), deck(x, z, y))
+
+## The underside over his head: a jump ends there, and a bed under it has a roof. 1e9: the open sky.
+static func ceiling(x: float, z: float, y: float) -> float:
+	var m := 1e9
+	if _decks.is_empty(): return m
+	var a := _cell(x - 1.6, z - 1.6)
+	var b := _cell(x + 1.6, z + 1.6)
+	var at := Vector3(x, 0, z)
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			var c = _decks.get(Vector2i(i, j))
+			if c == null: continue
+			for p: Piece in c:
+				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6: continue
+				var h := _top(p, at, 0.0, 0.0) - 0.15
+				if h > y + 0.9 and h < m: m = h
+	return m
+
+## Whether no grass stands there: a floor, a hearth or a rug lies on the ground.
+static func covers(x: float, z: float) -> bool:
+	for p in near(x, z, 1.6):
+		if not p.k in NO_GRASS or absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y - Land.height(x, z) > 0.7: continue
+		var l := p.inv * Vector3(x, p.y, z)
+		var b := p.K.box_half[0]
+		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
+	return false
+
+## Whether a point is in a wall, a floor or a roof (fences do not count).
+static func within(x: float, y: float, z: float, r := 0.12) -> bool:
+	var at := Vector3(x, y, z)
+	for p in near(x, z, 3.0):
+		if p.K.thing != "" or p.k in OPEN_WORK: continue
+		var far := p.K.r + r
+		if p.at.distance_squared_to(at) < far * far and _by(p, at, r): return true
+	return false
+
+## How far a look from o along d (length 1) goes before a wall, a floor or a roof stops it, at most `far`: for the eye behind him, and for arrows.
+static func sight(o: Vector3, d: Vector3, far: float, r := 0.12) -> float:
+	var hit := far
+	var e := o + d * far
+	var mid := (o + e) / 2.0
+	for p in near(mid.x, mid.z, maxf(absf(e.x - o.x), absf(e.z - o.z)) / 2.0 + 3.0):
+		if p.K.thing != "" or p.k in OPEN_WORK: continue
+		var t := ray(p, o, d, 0.0, hit, r)
+		if t < hit: hit = t
+	return hit
+
+## Where a line enters a piece, between t0 and t1; 1e9: it does not. r: how much wider than it is.
+static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float) -> float:
+	var q := p.at - o
+	var along := q.dot(d)
+	var far := p.K.r + r
+	if along < t0 - far or along > t1 + far or q.length_squared() - along * along > far * far: return 1e9
+	var best := 1e9
+	for i in p.bi.size():
+		var bo := p.bi[i] * o
+		var bd := p.bi[i].basis * d
+		var half := p.K.box_half[i] + Vector3(r, r, r)
+		var a := t0
+		var b := t1
+		for x in 3:
+			if absf(bd[x]) < 1e-7:
+				if absf(bo[x]) > half[x]:
+					b = -1.0
+					break
+				continue
+			var u := (-half[x] - bo[x]) / bd[x]
+			var v := (half[x] - bo[x]) / bd[x]
+			a = maxf(a, minf(u, v))
+			b = minf(b, maxf(u, v))
+			if a > b: break
+		if a > b: continue
+		if p.K.corner:   # within its box the slopes themselves
+			while a <= b and dist(p, o + d * a) > r: a += 0.05
+			if a > b: continue
+		best = minf(best, a)
+	return best
+
+## His fires that burn: where, how large, and whether he can cook there.
+static func fires(_l = null) -> Array:
+	var o := []
+	for p in _burning: o.append({"id": "h%.1f%.1f" % [p.x, p.z], "x": p.x, "y": p.y, "z": p.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth"})
+	return o
+
+static var _burning: Array[Piece] = []
+
+# ---------------------------------------------------------------- how it is drawn
+
+static func _instance(m: Mesh) -> RID:
+	var i := RenderingServer.instance_create2(m.get_rid(), it.get_world_3d().scenario)
+	RenderingServer.instance_geometry_set_material_override(i, _mat.get_rid())
+	RenderingServer.instance_geometry_set_visibility_range(i, 0.0, 420.0, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	return i
+
+static func _draw(p: Piece) -> void:
+	if it == null: return
+	p.rid = _instance(shape_of(p.k, p.v))
+	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
+	_pose(p)
+	if p.K.fire > 0.0:
+		p.flame = Flame.make(p.K.fire)
+		p.flame.position = p.at + Vector3(0, p.K.fire_at, 0)
+		it.add_child(p.flame)
+		_burning.append(p)
+
+static func _undraw(p: Piece) -> void:
+	for r: RID in [p.rid, p.leaf_rid]:
+		if r.is_valid(): RenderingServer.free_rid(r)
+	p.rid = RID()
+	p.leaf_rid = RID()
+	if p.flame:
+		p.flame.queue_free()
+		p.flame = null
+		_burning.erase(p)
+
+## A piece just laid springs into its place and is brighter while it does.
+static func _pose(p: Piece) -> void:
+	if not p.rid.is_valid(): return
+	var u := 1.0 if p.pop < 0.0 else p.pop / POP
+	var s := 1.0 if u >= 1.0 else 1.0 - 0.16 * exp(-4.2 * u) * cos(u * 8.5)
+	var t := p.tone * (1.0 + 0.55 * (1.0 - u) * (1.0 - u))
+	var tint := Vector4(t, t * 0.995, t * 0.985, 1.0)
+	RenderingServer.instance_set_transform(p.rid, Transform3D(p.X.basis * Basis.from_scale(Vector3(s, 1.0 + (s - 1.0) * 1.5, s)), p.at))
+	RenderingServer.instance_geometry_set_shader_parameter(p.rid, "tint", tint)
+	if p.leaf_rid.is_valid():
+		RenderingServer.instance_set_transform(p.leaf_rid, Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52) * Basis.from_scale(Vector3(s, s, s)), p.X * Vector3(-0.51, 0, 0.03)))
+		RenderingServer.instance_geometry_set_shader_parameter(p.leaf_rid, "tint", tint)
+
+# ---------------------------------------------------------------- where he looks (snap.gd)
+
+static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0) -> Snap.Sight:
+	return Snap.look(o, d, him, reach)
+
+static func aim(k: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant = null, free := false, was: Snap.Ghost = null, row: Piece = null) -> Snap.Ghost:
+	return Snap.aim(k, at, o, d, him, a, free, was, row)
+
+static func show_ghost(g: Snap.Ghost, state := "good", at: Snap.Sight = null) -> void:
+	if it: it.ghost.show_at(g, state, at)
+
+## The ghost shakes its head: it will not go there.
+static func refuse() -> void:
+	if it: it.ghost.shake()
+
+# ---------------------------------------------------------------- begun, and each frame
+
+var ghost: Ghosts
+
+static func start(main: Node3D = null) -> void:
+	if KIND.is_empty(): _read_kinds()
+	version += 1
+	pieces = []
+	_cells = {}
+	_decks = {}
+	_pops = []
+	_swings = []
+	_falls = []
+	_burning = []
+	_todo = []
+	_ground_key = ""
+	slabs = []
+	Snap.clear()
+	_make_frame()
+	for f in frame: Snap.add_slot(f)
+	if main == null: return
+	it = Build.new()
+	main.add_child(it)
+	var things: Variant = main.get("things")
+	_mat = things.mats.thing if things != null and things.get("mats") is Dictionary and things.mats.has("thing") else Data.shader("thing", "", ["FADE", "GRAIN .25", "INK 1."])
+	it.ghost = Ghosts.new()
+	it.add_child(it.ghost)
+	_warm = []
+	for k in LIST:
+		for v in KIND[k].vars: _warm.append("piece.%s.%d" % [k, v])
+	_warm.append("piece.leaf.0")
+
+func _exit_tree() -> void:
+	for p in pieces: _undraw(p)
+	for f in _falls:
+		if f.has("rid"): RenderingServer.free_rid(f.rid)
+	_falls = []
+	if it == self: it = null
+
+static func on_change(f: Array[Callable]) -> void:
+	changed = f
+
+## f(piece, how fast, its first knock, it is over): what a falling piece does as it strikes and breaks.
+static func on_fell(f: Callable) -> void:
+	_fell = f
+
+## The grass off what lies on the ground now, though no piece was laid (a wall of Arnor's mended).
+static func touch_ground() -> void:
+	_ground_key = ""
+	_ground_new = true
+
+static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
+	if _ground_new and _todo.is_empty():
+		_ground_new = false
+		_todo = changed.duplicate()
+	elif not _todo.is_empty():
+		var f: Callable = _todo.pop_front()
+		if f.is_valid(): f.call()
+	for i in range(_pops.size() - 1, -1, -1):
+		var p := _pops[i]
+		p.pop += dt
+		if p.pop >= POP:
+			p.pop = -1.0
+			_pops.remove_at(i)
+		_pose(p)
+	for i in range(_swings.size() - 1, -1, -1):
+		var p := _swings[i]
+		p.swung = move_toward(lerpf(p.swung, p.open, 1.0 - exp(-7.0 * dt)), p.open, dt * 0.25)
+		if is_equal_approx(p.swung, p.open): _swings.remove_at(i)
+		_pose(p)
+	for i in range(_falls.size() - 1, -1, -1):
+		if _fall(_falls[i], dt): _falls.remove_at(i)
+	if it: it.ghost.tick(dt)
+
+## The shapes are read a few at a time while he goes about, so that the first of a kind costs him nothing. True while there are any left.
+static func warm(n := 1) -> bool:
+	for i in n:
+		if _warm.is_empty(): return false
+		Data.mesh(_warm.pop_back())
+	return not _warm.is_empty()
+
+## It tips the way it leans, turns as it drops, strikes the ground, hops and lies; then it breaks. True when it is over.
+static func _fall(f: Dictionary, dt: float) -> bool:
+	var p: Piece = f.p
+	if it == null: return true
+	if not f.has("rid"):
+		f.rid = _instance(shape_of(p.k, p.v))
+		RenderingServer.instance_set_transform(f.rid, p.X)
+		var q := p.id * 2.4
+		f.w = Vector3(sin(q) * 1.5, sin(q * 1.7) * 0.5, cos(q) * 1.5)
+		f.v = Vector3(sin(q * 3.1) * 0.7, 0, cos(q * 3.1) * 0.7)
+		f.X = Transform3D(p.X.basis, p.X * p.K.box_inv[0].affine_inverse().origin)   # it turns about its middle
+		f.off = p.X.basis.inverse() * (p.at - f.X.origin)
+	f.t += dt
+	if f.t < 0.0: return false
+	f.v.y -= 9.8 * dt
+	var X: Transform3D = f.X
+	X.origin += f.v * dt
+	var w: Vector3 = f.w
+	if w.length() > 0.001: X.basis = (Basis(w.normalized(), w.length() * dt) * X.basis).orthonormalized()
+	# the lowest of its corners is what strikes
+	var half := p.K.box_half[0]
+	var reach := absf(X.basis.x.y) * half.x + absf(X.basis.y.y) * half.y + absf(X.basis.z.y) * half.z
+	var g := maxf(Land.height(X.origin.x, X.origin.z), deck(X.origin.x, X.origin.z, X.origin.y + 0.3))
+	if X.origin.y - reach < g:
+		X.origin.y = g + reach
+		var hard: float = -f.v.y
+		if hard > 1.0:
+			if _fell.is_valid():
+				p.at = X.origin - Vector3(0, reach, 0)
+				_fell.call(p, hard, f.struck == 0, false)
+			f.struck += 1
+			f.v.y = hard * 0.24
+			# it lies down flat rather than on its edge
+			var axis := X.basis.z if half.z < half.y and half.z < half.x else X.basis.y
+			f.w = axis.cross(Vector3.UP * signf(axis.y if absf(axis.y) > 0.01 else 1.0)) * minf(5.0, hard * 0.8)
+		else: f.v.y = 0.0
+		var k := exp(-8.0 * dt)
+		f.v = Vector3(f.v.x * k, f.v.y, f.v.z * k)
+		f.w *= exp(-3.0 * dt)
+	if f.struck: f.hit += dt
+	f.X = X
+	RenderingServer.instance_set_transform(f.rid, Transform3D(X.basis, X * f.off))
+	if f.hit > 0.75 or f.t > 6.0:
+		p.at = X.origin
+		if _fell.is_valid(): _fell.call(p, 0.0, false, true)
+		RenderingServer.free_rid(f.rid)
+		return true
+	return false

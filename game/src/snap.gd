@@ -1,0 +1,618 @@
+class_name Snap
+## Where a piece goes when he looks somewhere: the corners of what stands, the places round them that a piece of a kind could take, and which of
+## those he means. The rules and their numbers are the browser version's (measured there: 22 of 22 right at the first look).
+##
+## What costs is kept: the places round a corner depend only on the kind of piece and how he has turned it, and what is good about a place only
+## on what stands. So a frame's work is to measure those near his line of sight.
+
+## What he looks at: the place, the piece there if there is one, how far along the look (t); air: nothing within his reach.
+class Sight:
+	var x := 0.0
+	var y := 0.0
+	var z := 0.0
+	var p: Build.Piece
+	var t := 0.0
+	var ground := false
+	var air := false
+
+## Where the piece in his hand would go. held: at a place beside what stands; gap: a hole in Arnor's wall; e: how far from his look.
+class Ghost:
+	var k := ""
+	var x := 0.0
+	var y := 0.0
+	var z := 0.0
+	var a := 0.0
+	var h := 0.0
+	var held := false
+	var e := 0.0
+	var gap: Variant = null
+	var taken := false
+
+	func at() -> Vector3:
+		return Vector3(x, y, z)
+
+## A corner that stands, with the ways the pieces at it are turned.
+class Knot:
+	var at := Vector3.ZERO
+	var who: Array = []                    ## [the piece or the place on the rafters, its turn, a middle only, a fence's end]
+	var ways := PackedFloat32Array()
+	var mid := true
+	var ends := 0                          ## how many fences end here
+	var solid := false
+	var way := Vector2.ZERO                ## toward the middle of the fence that ends here
+	var places: Array = []
+	var stamp := -1
+
+## A place a piece could take.
+class Place:
+	var at := Vector3.ZERO
+	var a := 0.0
+	var c := 1.0
+	var s := 0.0
+	var e := 0.0
+	var seen := -1
+	var version := -1
+	var taken := false
+	var h := 0.0
+	var good := 0.0                        ## what speaks for or against it, whatever he looks at
+
+const SIDES := 1.45    ## how far from where he looks (metres) a place beside what stands may lie and still be the one he means
+const CEL := 4.0
+const FINE := 12.0     ## corners nearer each other than a twelfth of a metre are one
+
+static var corners := {}          ## Vector3i -> Knot
+static var _cells := {}           ## Vector2i -> Array of corners
+static var _pool := {}            ## the places known for this kind and turn: Vector4i -> Place
+static var _pool_for := ""
+static var _stamp := 0
+static var _look_no := 0
+static var _last := []            ## what was asked last, and the answer: he who stands still costs nothing
+static var _last_ghost: Ghost
+
+static func clear() -> void:
+	corners = {}
+	_cells = {}
+	_pool = {}
+	_pool_for = ""
+	_last = []
+
+# ---------------------------------------------------------------- the corners
+
+static func _bent(k: String) -> bool:
+	return k == "fence" or k == "wattle" or k == "stoneW"
+
+static func add(p: Build.Piece) -> void:
+	if p.K.thing != "": return
+	for q in p.K.s: _add(p, p.X * q, p.a, false, _bent(p.k), p.at)
+	for q in p.K.m: _add(p, p.X * q, p.a, true, false, p.at)
+
+static func remove(p: Build.Piece) -> void:
+	if p.K.thing != "": return
+	for q in p.K.s: _remove(p, p.X * q, _bent(p.k))
+	for q in p.K.m: _remove(p, p.X * q, false)
+
+## A place on Arnor's rafters takes hold as a piece that lay there would.
+static func add_slot(f: Dictionary) -> void:
+	var X := Transform3D(Basis(Vector3.UP, f.a), Vector3(f.x, f.y, f.z))
+	for q in (Build.KIND[f.k] as Build.Kind).s: _add(f, X * q, f.a, false, false, X.origin)
+
+static func _key(at: Vector3) -> Vector3i:
+	return Vector3i((at * FINE).round())
+
+## The corner at a point, looked for on both sides of a rounding.
+static func corner_at(at: Vector3, r := 0.02) -> Knot:
+	var a := _key(at)
+	var c: Knot = corners.get(a)
+	if c != null and c.at.distance_squared_to(at) < 0.0036: return c
+	var lo := _key(at - Vector3(r, r, r))
+	var hi := _key(at + Vector3(r, r, r))
+	if lo == hi: return null
+	for x in range(lo.x, hi.x + 1):
+		for y in range(lo.y, hi.y + 1):
+			for z in range(lo.z, hi.z + 1):
+				c = corners.get(Vector3i(x, y, z))
+				if c != null and c.at.distance_squared_to(at) < 0.0036: return c
+	return null
+
+static func _cell(at: Vector3) -> Vector2i:
+	return Vector2i(floori(at.x / CEL), floori(at.z / CEL))
+
+## A fence's foot follows the ground: its end is the same end a little higher or lower.
+static func _end_at(at: Vector3) -> Knot:
+	var l = _cells.get(_cell(at))
+	if l == null: return null
+	for c: Knot in l:
+		if c.ends and absf(c.at.x - at.x) < 0.08 and absf(c.at.z - at.z) < 0.08 and absf(c.at.y - at.y) < 0.9: return c
+	return null
+
+static func _add(who: Variant, at: Vector3, a: float, mid: bool, end: bool, middle: Vector3) -> void:
+	var c: Knot = _end_at(at) if end else null
+	if c == null: c = corner_at(at)
+	if c == null:
+		c = Knot.new()
+		c.at = at
+		corners[_key(at)] = c
+		var k := _cell(at)
+		if not _cells.has(k):
+			var l: Array[Knot] = []
+			_cells[k] = l
+		_cells[k].append(c)
+	c.who.append([who, a, mid, end, middle])
+	_sum(c)
+
+static func _remove(who: Variant, at: Vector3, end: bool) -> void:
+	var c: Knot = _end_at(at) if end else null
+	if c == null: c = corner_at(at)
+	if c == null: return
+	for i in range(c.who.size() - 1, -1, -1):
+		if is_same(c.who[i][0], who): c.who.remove_at(i)
+	if c.who.is_empty():
+		corners.erase(_key(c.at))
+		var k := _cell(c.at)
+		_cells[k].erase(c)
+		if _cells[k].is_empty(): _cells.erase(k)
+	else: _sum(c)
+
+static func _sum(c: Knot) -> void:
+	c.ways = PackedFloat32Array()
+	c.mid = true
+	c.ends = 0
+	c.solid = false
+	c.stamp = -1
+	for q: Array in c.who:
+		if not q[2]: c.mid = false
+		if q[3]:
+			c.ends += 1
+			c.way = Vector2(q[4].x - c.at.x, q[4].z - c.at.z)
+		else: c.solid = true
+		var new := true
+		for a in c.ways:
+			if absf(sin((a - q[1]) * 2.0)) < 0.03: new = false
+		if new: c.ways.append(q[1])
+
+# ---------------------------------------------------------------- where he looks
+
+## The first ground or piece along the line of sight, no farther than he can reach; past his reach, the ground under the end of it.
+static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0) -> Sight:
+	var chest := him + Vector3.UP
+	var t0 := maxf(0.0, (chest - o).dot(d)) * 0.9
+	var out := Sight.new()
+	# how far the look stays within his reach
+	var q := o - chest
+	var b := q.dot(d)
+	var disc := b * b - q.length_squared() + reach * reach
+	var t1 := minf(t0 + 16.0, -b + sqrt(disc)) if disc > 0.0 else t0
+	if t1 > t0:
+		var hit := 1e9
+		var mid := o + d * (t0 + t1) / 2.0
+		var half := (t1 - t0) / 2.0
+		for p in Build.near(mid.x, mid.z, maxf(absf(d.x), absf(d.z)) * half + 3.0):
+			var t := Build.ray(p, o, d, t0, minf(t1, hit), 0.02)
+			if t < hit:
+				hit = t
+				out.p = p
+		var end := minf(t1, hit)
+		var g := _ground_along(o, d, t0, end)
+		if g < end:
+			out.p = null
+			var at := o + d * g
+			out.x = at.x
+			out.z = at.z
+			out.y = Build.ground_at(at.x, at.z)
+			out.t = g
+			out.ground = true
+			return out
+		if out.p != null:
+			var at := o + d * hit
+			out.x = at.x
+			out.y = at.y
+			out.z = at.z
+			out.t = hit
+			return out
+	var at := o + d * maxf(t0, t1)
+	out.x = at.x
+	out.z = at.z
+	out.y = maxf(Build.ground_at(at.x, at.z), Build.deck(at.x, at.z, at.y))
+	out.t = maxf(t0, t1)
+	out.ground = true
+	out.air = true
+	return out
+
+static func _ground_along(o: Vector3, d: Vector3, t0: float, t1: float) -> float:
+	var was := t0
+	var t := t0
+	while true:
+		var at := o + d * t
+		if at.y < Build.ground_at(at.x, at.z):
+			if t == t0: return t0
+			var a := was
+			var b := t
+			for i in 6:
+				var m := (a + b) / 2.0
+				var c := o + d * m
+				if c.y < Build.ground_at(c.x, c.z): b = m
+				else: a = m
+			return b
+		if t >= t1: return 1e9
+		was = t
+		t = minf(t1, t + 0.3)
+	return 1e9
+
+# ---------------------------------------------------------------- which place he means
+
+## How far a piece laid so would be from his line of sight; what lies behind what he looks at (T, N) counts as farther. How much nearness along the
+## look counts: a wall is seen through the open edges before it, a roof is not.
+static func _off(K: Build.Kind, o: Vector3, d: Vector3, T: float, N: float, p: Place) -> float:
+	var wall := K.fam == "W"
+	var w0 := 1.5 if wall else 2.5
+	var w1 := 0.15 if wall else 0.1
+	var w2 := 0.03 if wall else 0.05
+	var A := K.line_a
+	var B := K.line_b
+	var from := p.at - o + Vector3(A.x * p.c + A.z * p.s, A.y, A.z * p.c - A.x * p.s)
+	var n := 1
+	var step := Vector3.ZERO
+	if A != B:
+		n = 5
+		step = (p.at - o + Vector3(B.x * p.c + B.z * p.s, B.y, B.z * p.c - B.x * p.s) - from) / 4.0
+		# far aside: not worth the measuring
+		var c := from + step * 2.0
+		var far := SIDES + 0.3 + step.length() * 2.0
+		var ct := c.dot(d)
+		if c.length_squared() - ct * ct > far * far: return 1e9
+	var m := 1e9
+	for i in n:
+		var q := from + step * i
+		var t := q.dot(d)
+		if t < 0.5: continue
+		var e := sqrt(maxf(0.0, q.length_squared() - t * t)) + t * w2
+		if t > T + 0.5: e += (t - T - 0.5) * 0.55
+		elif t < N - w0: e += (N - w0 - t) * w1
+		if e < m: m = e
+	return m
+
+## The place in the pool, made when first asked for.
+static func _place(K: Build.Kind, at: Vector3, a: float) -> Place:
+	var n := K.alike
+	var r := (at * FINE).round()
+	var k := Vector4i(int(r.x), int(r.y), int(r.z), roundi(fposmod(a * n / TAU, 1.0) * 48.0) % 48)
+	var p: Place = _pool.get(k)
+	if p == null:
+		p = Place.new()
+		p.at = at
+		p.a = a
+		p.c = cos(a)
+		p.s = sin(a)
+		_pool[k] = p
+	return p
+
+static func _round_corner(K: Build.Kind, c: Knot, turns: PackedFloat32Array) -> Array:
+	var o := []
+	for b in turns:
+		var x := cos(b)
+		var y := sin(b)
+		for w in K.s:
+			var at := c.at - Vector3(w.x * x + w.z * y, w.y, w.z * x - w.x * y)
+			if _bent(K.k):
+				var g := Build.ground_at(at.x, at.z)
+				if absf(g - at.y) < 0.7: at.y = g
+			o.append(_place(K, at, b))
+	return o
+
+static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
+	var o := PackedFloat32Array()
+	for b in c.ways:
+		for i in (2 if K.alike == 2 else 4 if K.alike == 1 else 1): o.append(b + i * PI / 2.0)
+	return o
+
+## The ghost. Beside what stands it takes the place that fits and lies nearest his line of sight (of all the ways its corners can meet theirs), turned by
+## itself the way that place asks, unless he has turned it with the wheel (a); in the open it lies where he looks, facing him. `was` is the last frame's:
+## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
+static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
+	var ask := [k, o, d, him, a, free, was != null and was.held, row, Build.version]
+	if _last == ask and _last_ghost != null: return _last_ghost
+	_last = ask
+	_last_ghost = _aim(k, at, o, d, him, a, free, was, row)
+	return _last_ghost
+
+static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
+	var K: Build.Kind = Build.KIND[k]
+	if k == "wall":
+		var g := _in_gap(at, o, d, him)
+		if g != null: return g
+	if (k == "roof" or k == "roofT" or k == "ridge") and not free:
+		var g := _on_rafters(K, at, o, d, him)
+		if g != null: return g
+	if K.thing == "" and not free:
+		var g := _beside(K, at, o, d, him, a, was, row)
+		if g != null: return g
+	return _in_the_open(K, at, d, him, a, free)
+
+static func _ghost(k: String, at: Vector3, a: float, h: float) -> Ghost:
+	var g := Ghost.new()
+	g.k = k
+	g.x = at.x
+	g.y = at.y
+	g.z = at.z
+	g.a = a
+	g.h = h
+	return g
+
+## Where a wall of Arnor's is gone, boards go up between his posts: his look need only go through the opening, or near it.
+static func _in_gap(at: Sight, o: Vector3, d: Vector3, him: Vector3) -> Ghost:
+	var best = null
+	var e := at.t + 5.0
+	for m: Dictionary in gaps():
+		if m.get("on") or Vector2(m.x - him.x, m.z - him.z).length() >= 7.0: continue
+		var out := Vector2(m.out[0], m.out[1])
+		var dn := d.x * out.x + d.z * out.y
+		if absf(dn) < 0.05: continue
+		var q: float = ((m.x - o.x) * out.x + (m.z - o.z) * out.y) / dn
+		if q < 0.5 or q > e: continue
+		var u: float = absf((o.x + d.x * q - m.x) * out.y - (o.z + d.z * q - m.z) * out.x)
+		var y: float = o.y + d.y * q - m.y
+		if u < 1.1 and y > -0.9 and y < 3.6:
+			e = q
+			best = m
+	if best == null: return null
+	var g := _ghost("wall", Vector3(best.x, best.y, best.z), 0.0, 100.0)
+	g.held = true
+	g.gap = best
+	return g
+
+## The five gaps in the walls of Arnor's house: the houses' own list once they stand, else as they were taken out of the browser version.
+static func gaps() -> Array:
+	return Houses.mends if Houses.mends is Array and not Houses.mends.is_empty() else Data.home().mends
+
+## Arnor's bare rafters: the place still open that is nearest his look, with a wide catch.
+static func _on_rafters(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vector3) -> Ghost:
+	if absf(him.x) > 14.0 or absf(him.z - 24.0) > 14.0: return null
+	var best = null
+	var e := 2.4
+	for f in Build.frame:
+		if f.by != null or not Build._of_frame(K.k, f): continue
+		var q := _off(K, o, d, at.t + 4.0, 0.0, _place_of(f))
+		if q < e:
+			e = q
+			best = f
+	if best == null: return null
+	var g := _ghost(K.k, Vector3(best.x, best.y, best.z), best.a, 100.0)
+	g.held = true
+	return g
+
+static func _place_of(f: Dictionary) -> Place:
+	var p := Place.new()
+	p.at = Vector3(f.x, f.y, f.z)
+	p.a = f.a
+	p.c = cos(p.a)
+	p.s = sin(p.a)
+	return p
+
+static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, was: Ghost, row: Build.Piece) -> Ghost:
+	var fam := K.fam
+	var high := fam in ["R", "r", "H", "V", "I", "G"]   # a roof is reached from the ground, farther off than a floor or a wall
+	var N := at.t + (1.5 if at.air else 0.0)
+	var T := N + 3.0 if at.air and high else N
+	var far := K.r + SIDES
+	var bend := _bent(K.k)
+	var reach := 13.0 if high else 10.0
+	var chest := him + Vector3.UP
+	var pool_for := "%s %s" % [K.k, a]
+	if pool_for != _pool_for or _pool.size() > 6000:
+		_pool_for = pool_for
+		_pool = {}
+		_stamp += 1
+	_look_no += 1
+	var found: Array[Place] = []
+	# the cells his look goes through
+	var e0 := o
+	var e1 := o + d * (T + 5.0)
+	var c0 := _cell(Vector3(minf(e0.x, e1.x) - far, 0, minf(e0.z, e1.z) - far))
+	var c1 := _cell(Vector3(maxf(e0.x, e1.x) + far, 0, maxf(e0.z, e1.z) + far))
+	var h0 := _cell(chest - Vector3(reach, 0, reach))
+	var h1 := _cell(chest + Vector3(reach, 0, reach))
+	for i in range(maxi(c0.x, h0.x), mini(c1.x, h1.x) + 1):
+		for j in range(maxi(c0.y, h0.y), mini(c1.y, h1.y) + 1):
+			var l = _cells.get(Vector2i(i, j))
+			if l == null: continue
+			for c: Knot in l:
+				if c.mid and not K.fine: continue
+				var q := c.at - o
+				var t := q.dot(d)
+				if t < -1.0 or t > T + 5.0 or q.length_squared() - t * t > far * far or c.at.distance_squared_to(chest) > reach * reach: continue
+				var end := bend and c.ends > 0 and not c.solid
+				var places: Array
+				if end and a == null:
+					# a fence goes on from its end toward where he looks, whichever way that is
+					if c.ends > 1: continue
+					var u := Vector2(at.x - c.at.x, at.z - c.at.z)
+					if u.length() < (1.5 if row != null else 0.45): continue
+					places = _round_corner(K, c, [roundf(atan2(-u.y, u.x) / (PI / 12.0)) * PI / 12.0])
+				else:
+					if c.stamp != _stamp:
+						c.stamp = _stamp
+						c.places = _round_corner(K, c, PackedFloat32Array([a]) if a != null else _turns(K, c))
+					places = c.places
+				for p: Place in places:
+					if p.seen == _look_no: continue
+					if bend and c.ends > 0:
+						var g := Vector2(p.at.x - c.at.x, p.at.z - c.at.z)
+						# never back along the one that stands there
+						if end and c.way.dot(g) > 0.5 * c.way.length() * g.length(): continue
+						if a == null and Vector2(at.x - c.at.x, at.z - c.at.z).dot(g) < 0.0: continue
+					p.seen = _look_no
+					var e := _off(K, o, d, T, N, p) * (0.4 if bend and row != null else 1.0)
+					if e > SIDES + 0.3: continue
+					if row != null and not bend and not _in_row(K, p, row): continue
+					if was != null and was.held and was.at().distance_squared_to(p.at) < 0.0025 and absf(sin((was.a - p.a) * K.alike / 2.0)) < 0.05: e -= 0.12
+					p.e = e
+					found.append(p)
+	if found.is_empty(): return null
+	found.sort_custom(func(x: Place, y: Place): return x.e < y.e)
+	var best: Place = null
+	for i in mini(18, found.size()):
+		var p := found[i]
+		if best != null and p.e - 0.75 > best.e: break
+		if p.version != Build.version: _weigh(K, p)
+		if p.taken: continue
+		p.e += p.good
+		if best == null or p.e < best.e: best = p
+	if best == null or best.e >= SIDES: return null
+	var g := _ghost(K.k, best.at, best.a, best.h)
+	g.held = true
+	g.e = best.e
+	return g
+
+## A row laid with the button held goes on the way it began: level, turned the same, a wall in its own line.
+static func _in_row(K: Build.Kind, p: Place, row: Build.Piece) -> bool:
+	if absf(sin((row.a - p.a) * K.alike / 2.0)) > 0.05: return false
+	if absf(p.at.y - row.y) > 0.06 and not K.fam in ["E", "R", "r", "I", "K", "S"]: return false
+	return not (K.fam in ["W", "E", "B", "I"] and absf((row.inv * p.at).z) > 0.06)
+
+## What speaks for or against a place, whatever he looks at: what would hold it, how many corners it meets, and what its kind of piece is for.
+static func _weigh(K: Build.Kind, p: Place) -> void:
+	p.version = Build.version
+	p.good = 0.0
+	var R := Build.near(p.at.x, p.at.z, 3.2)
+	p.taken = taken(K, p.at, p.a, R)
+	if p.taken: return
+	var f := Build.make(K.k, p.at.x, p.at.y, p.at.z, p.a)
+	p.h = Build.hold(f)
+	if p.h <= 0.0: p.good += 0.6
+	var meet := 0
+	for q in K.s:
+		var c := corner_at(f.X * q)
+		if c != null and not c.mid: meet += 1
+	p.good -= 0.09 * mini(4, meet)
+	var fam := K.fam
+	if fam in ["R", "r", "H", "V", "I"] and absf(p.at.x) < 6.0 and absf(p.at.z - 24.0) < 7.0: p.good += -0.4 if Build.framed(f) else 0.7
+	match fam:
+		"W":
+			# a wall wants a floor's edge under it, or a wall
+			for u in [-1.0, 1.0]:
+				var c := corner_at(f.X * Vector3(u, 0, 0))
+				if c == null or c.mid:
+					p.good += 0.22
+					break
+			for q in R:
+				if q.K.fam in ["W", "E"] and absf(sin(q.a - p.a)) < 0.1 and absf(q.y - p.at.y) < 0.1 and absf(_flat(q.at, p.at) - 2.0) < 0.1:
+					p.good -= 0.04
+					break
+		"R", "r", "H", "V": _weigh_roof(K, p, f, R)
+		"G":
+			# its tall side to the ridge of the roof, over a wall that runs the same way
+			var other := f.X * Vector3(-2, 0, 0)
+			var over := false
+			var twin := false
+			for q in R:
+				if q.K.fam == "W" and absf(sin(q.a - p.a)) < 0.1 and absf(q.y + Build.WALL - p.at.y) < 0.1 and _flat(q.at, p.at) < 0.1: over = true
+				if q.K.fam == "G" and cos(q.a - p.a) < -0.98 and _flat(q.at, other) < 0.1: twin = true
+			if over: p.good -= 0.25
+			if twin: p.good -= 0.2
+
+static func _weigh_roof(K: Build.Kind, p: Place, f: Build.Piece, R: Array[Build.Piece]) -> void:
+	var fam := K.fam
+	var top := K.up if K.up > 0.0 else K.s[2].y
+	var floor_under := false
+	var goes_on := false
+	for q in R:
+		if (q.K.fam == "F" or q.K.fam == "f") and q.y < p.at.y and _flat(q.at, p.at) < 0.8: floor_under = true
+		if (q.K.fam == "R" or q.K.fam == "r") and cos(q.a - p.a) > 0.98 and _flat(q.at, p.at) < 2.9: goes_on = true
+	if fam != "r":
+		p.good -= 0.16 * _edges(f, R)
+		# not on down past the wall that bears the roof above
+		if _on_wall(f.X * Vector3(0, top, -1), R) or fam != "R" and _on_wall(f.X * Vector3(-1, top, 0), R): p.good += 0.35
+	if fam == "H":
+		# a corner of the roof: over the floor, both its low edges on walls or beside a roof that falls the same way
+		if floor_under: p.good -= 0.2
+		for q in [Vector3(0, 0, 1), Vector3(1, 0, 0)]:
+			if _on_wall(f.X * q, R): p.good -= 0.16
+	elif fam == "R" or fam == "r":
+		# a roof goes up over the room, its low edge on the wall, and on from the roof beside it the same way round
+		if floor_under: p.good -= 0.22
+		if goes_on: p.good -= 0.16
+		if _on_wall(f.X * Vector3(0, 0, K.s[0].z), R): p.good -= 0.14
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+## Whether the middle of a wall's top is there.
+static func _on_wall(at: Vector3, R: Array[Build.Piece]) -> bool:
+	for q in R:
+		if q.K.fam == "W" and absf(q.y + q.K.s[2].y - at.y) < 0.1 and _flat(q.at, at) < 0.1: return true
+	return false
+
+## How the edges of a roof that might be laid meet the roofs beside it: 1 for each that meets, -1 for each that does not.
+static func _edges(f: Build.Piece, R: Array[Build.Piece]) -> int:
+	var n := 0
+	for q in R:
+		if not q.K.fam in ["R", "H", "V"] or absf(q.y - f.y) > 0.1 or absf(_flat(q.at, f.at) - 2.0) > 0.1: continue
+		var m := (q.at + f.at) / 2.0
+		var e := Vector3(q.z - f.z, 0, f.x - q.x) / 2.0
+		var gap := maxf(absf(_rise(q, m - e) - _rise(f, m - e)), absf(_rise(q, m + e) - _rise(f, m + e)))
+		n += 1 if gap < 0.1 else -1
+	return n
+
+static func _rise(p: Build.Piece, at: Vector3) -> float:
+	var l := p.inv * at
+	return p.y + (p.K.roof_at(l.x, l.z) if p.K.corner else p.K.s[2].y * (1.0 - clampf(l.z, -1.0, 1.0)) / 2.0)
+
+static func taken(K: Build.Kind, at: Vector3, a: float, R: Array[Build.Piece]) -> bool:
+	if K.fam == "": return false
+	var roof := K.fam in ["R", "H", "V"]
+	for q in R:
+		if absf(q.x - at.x) > 0.14 or absf(q.y - at.y) > 0.14 or absf(q.z - at.z) > 0.14: continue
+		if roof:
+			if q.K.fam in ["R", "H", "V"]: return true
+		elif q.K.fam == K.fam and (K.fam == "P" or absf(sin((q.a - a) * K.alike / 2.0)) < 0.1): return true
+	return false
+
+# ---------------------------------------------------------------- in the open
+
+## A floor lies clear of the ground under all of it, a wall stands a little in it; a thing stands on what is under it and backs up against a wall beside it.
+static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: Variant, free: bool) -> Ghost:
+	var face := atan2(-d.x, -d.z)
+	var close: Build.Piece = null
+	var cd := 7.0
+	for p in Build.near(at.x, at.z, 7.0):
+		if p.K.thing != "": continue
+		var m := Vector2(p.x - at.x, p.z - at.z).length()
+		if m < cd:
+			cd = m
+			close = p
+	var base := close.a if close != null else 0.0
+	var step := PI / 4.0 if close != null else PI / 8.0
+	var g := _ghost(K.k, Vector3(at.x, at.y, at.z), a if a != null else base + roundf((face - base) / step) * step, 0.0)
+	if K.thing != "":
+		g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, at.y + 0.3))
+		if not free and a == null: _against_wall(K, g, at, him)
+		if Build.settles.has(K.k): Build.settles[K.k].call(g)
+	elif K.y > 0.0:
+		if at.ground:
+			var top := -1e9
+			var b := Basis(Vector3.UP, g.a)
+			for q in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+				var w: Vector3 = b * (q * K.s[1].x)
+				top = maxf(top, Build.ground_at(g.x + w.x, g.z + w.z))
+			g.y = maxf(at.y + K.y, minf(at.y + 0.9, top + 0.05))
+		if K.k == "pier": g.y = maxf(g.y, 0.72)
+	elif at.ground and not _bent(K.k): g.y -= 0.04
+	if at.p != null and at.p.K.deck and not K.w.is_empty() and K.thing == "":
+		var e := Build.deck(at.x, at.z, at.y + 0.1)
+		if e > -1e8 and absf(e - at.y) < 0.25: g.y = e
+	g.taken = K.thing == "" and taken(K, g.at(), g.a, Build.near(g.x, g.z, 1.0))
+	g.h = 0.0 if g.taken else Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a))
+	return g
+
+static func _against_wall(K: Build.Kind, g: Ghost, at: Sight, him: Vector3) -> void:
+	var deep := K.box_half[0].z
+	for p in Build.near(at.x, at.z, 2.5):
+		if p.K.fam != "W" or absf(p.y - g.y) > 1.0: continue
+		var l := p.inv * Vector3(at.x, p.y, at.z)
+		if absf(l.x) >= 1.0 or absf(l.z) >= deep + 0.55: continue
+		var side := -1.0 if (p.inv * him).z < 0.0 else 1.0
+		g.a = p.a if side > 0.0 else p.a + PI
+		var w := p.X * Vector3(l.x, 0, side * (deep + 0.13))
+		g.x = w.x
+		g.z = w.z
+		return
