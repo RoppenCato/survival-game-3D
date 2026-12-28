@@ -37,7 +37,6 @@ func _leave_and_load() -> void:
 	Play.trial = true       # until the world has read it
 	Main.pending = {"slot": 71}
 	get_tree().reload_current_scene()
-	await get_tree().process_frame
 
 ## The same whatever order it was written in; what the book has marked as seen comes by itself.
 func _plain(q: Variant) -> String:
@@ -288,12 +287,13 @@ func _fall() -> void:
 	var c := Beasts.make("boar", h().p.x, h().p.z + 1.2, {"once": true})
 	c.hurt(999.0, h().p, 0.2)
 	await secs(3.0)
-	await use("Take it up")
+	await tp(c.p.x + 0.8, c.p.z, c.p.x, c.p.z)      # it falls a step or two off
+	want(await use("Take it up"), "the boar taken up: " + label())
 	await secs(1.5)
 	await tp(t.x, t.z + 1.5, t.x, t.z)
-	await use("Lay it")
+	want(await use("Lay it"), "laid on the table: " + label())
 	await secs(0.4)
-	await use("Butcher")
+	want(await use("Butcher"), "and cut: " + label())
 	await secs(0.1)
 	await _fell("cutting up a boar")
 	await tp(t.x, t.z + 1.5, t.x, t.z)
@@ -301,6 +301,7 @@ func _fall() -> void:
 
 # ---- in the wrong order ----
 
+## After `load` only in a game of its own: here he begins anew in the world as it stands, with the last game's house mended.
 func _order() -> void:
 	await _set_out("shore", 9.0)
 	for it in ["wood", "fiber", "sinew", "leather", "stone"]: Play.give(it, 20, true)

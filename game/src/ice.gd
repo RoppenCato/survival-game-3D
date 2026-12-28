@@ -381,6 +381,7 @@ func _shards(x: float, z: float, r: float) -> void:
 	var p := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var ix := PackedInt32Array()
+	var mid := PackedVector2Array()   # each floe's middle: they drift aside for him
 	var fr = Land.fresh(x, z)
 	var lv: float = (fr if fr != null else 0.0) + 0.02
 	for k in 11:
@@ -391,6 +392,7 @@ func _shards(x: float, z: float, r: float) -> void:
 		var tilt := Vector2(randf() - 0.5, randf() - 0.5) * 0.35
 		p.append(Vector3(cos(a) * d, lv, sin(a) * d))
 		uv.append(Vector2(0, 3))
+		for j in 6: mid.append(Vector2(cos(a), sin(a)) * d)
 		for j in 5:
 			var b := j * TAU / 5.0 + randf() * 0.6
 			var o := Vector2(cos(b), sin(b)) * s * (0.7 + randf() * 0.5)
@@ -401,6 +403,7 @@ func _shards(x: float, z: float, r: float) -> void:
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = p
 	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = mid
 	arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

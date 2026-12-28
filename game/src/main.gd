@@ -124,6 +124,7 @@ func light_up() -> void:
 	ink.sun = Vector3(d.x / z * f / (sz.x / sz.y) * 0.5 + 0.5, 0.5 - d.y / z * f * 0.5, sky.now.rays * minf(1.0, (-d.z - 0.05) * 2.2) if d.z < -0.05 else 0.0)
 	ink.sun_col = sky.now.sunCol
 	ink.night = sky.now.night
+	ink.fog = 0.050 * sky.now.mist_.x + 3.2 * maxf(0.0, sky.now.fogD - 0.0024)
 	ink.foc = f
 
 func _parts(glass: CanvasLayer) -> void:
@@ -224,7 +225,12 @@ func clear(x: float, z: float) -> bool:
 
 # ---- the keys and the mouse ----
 
+## Nothing is saved from the start screen: the world behind it is the last game's, or nobody's.
+func _save_and_go() -> void:
+	if UI.is_open() != "title": Play.save()
+
 func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_CLOSE_REQUEST and it == self: _save_and_go()      # the window's cross, Alt and F4
 	if w != NOTIFICATION_APPLICATION_FOCUS_OUT or it != self or not Play.keep: return
 	hands.drop()
 	Fight.let_go()
@@ -272,7 +278,7 @@ func _pressed(e: InputEventKey) -> void:
 			hud.fps = not hud.fps
 			return
 		KEY_F8:
-			Play.save()
+			_save_and_go()
 			get_tree().quit()
 			return
 	var panel := UI.is_open()

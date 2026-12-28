@@ -215,6 +215,7 @@ func act(c: String, x: String, y: String) -> void:
 			elif x == "at": print("ice at %.1f %.1f: %.3f, its face %.2f" % [w[0], w[1], Ice.at(w[0], w[1]), Ice.y(w[0], w[1])])
 			else: for q in [0.2, 0.3, 0.4, 0.5]: _ways(q)
 		"deep": Deep.send(x)   # fish, whale, great, serpent
+		"what": _what(float(x) if x else 30.0)
 		"pod": Deep.call_pod()
 		"drift": Deep.call_drift(int(x), float(y))   # which, how far ahead
 		"birds":   # geese, crows, eagle, star
@@ -476,3 +477,28 @@ func _ways(least: float) -> void:
 				if x > l.x0 and x < l.x0 + l.W and z > l.z0 and z < l.z0 + l.N: got[i] = got.get(i, 0) + 1
 		next.append_array([c + Vector2i(1, 0), c + Vector2i(-1, 0), c + Vector2i(0, 1), c + Vector2i(0, -1)])
 	print("ice of ", least, " joins ", got.size(), " of ", Land.isles.size(), " islands: ", got)
+
+## Names all that is drawn within r metres of him at the sea's height, by how wide it is (for a thing on the water that nobody knows).
+func _what(r: float) -> void:
+	var h: Vector3 = Main.it.hero.p
+	var seen := {}
+	for n: Node in Main.it.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not g.is_visible_in_tree(): continue
+		var at: Array[Transform3D] = []
+		var box := AABB()
+		if g is MeshInstance3D and g.mesh:
+			at = [g.global_transform]
+			box = g.mesh.get_aabb()
+		elif g is MultiMeshInstance3D and g.multimesh and g.multimesh.mesh:
+			box = g.multimesh.mesh.get_aabb()
+			var m: MultiMesh = g.multimesh
+			for i in (m.visible_instance_count if m.visible_instance_count >= 0 else m.instance_count): at.append(g.global_transform * m.get_instance_transform(i))
+		for q in at:
+			var b := q * box
+			var c := b.get_center()
+			if Vector2(c.x - h.x, c.z - h.z).length() > r or b.position.y > 0.6 or b.end.y < -0.4 or maxf(b.size.x, b.size.z) > 6.0: continue
+			var k := "%s/%s" % [n.get_parent().name, n.name]
+			if not seen.has(k): seen[k] = [0, b.size.snappedf(0.01), c.snappedf(0.1)]
+			seen[k][0] += 1
+	for k: String in seen: print("WHAT ", k, " ", seen[k])

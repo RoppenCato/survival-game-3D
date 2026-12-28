@@ -33,6 +33,9 @@ varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
 #ifdef MULTI
 varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
 #endif
+#ifdef SPRING
+varying float vTw; /* a bush's bare twig: how much of the wood shows through the snow */
+#endif
 void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #ifdef NEEDLE
   vNd=CUSTOM1.xy;
@@ -42,6 +45,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #endif
 #ifdef SPRING
   /* no berries in winter (gather.gd, NO_WINTER) */ if(uWinter>.5&&CUSTOM0.r>.2&&CUSTOM0.r>max(CUSTOM0.g,CUSTOM0.b)*2.3) VERTEX=vec3(0.);
+  /* a bush's leaves go to their twigs as a tree's do; what has none (fern, heather) keeps its leaves */ float bare=0.; if(dot(CUSTOM2.xyz,CUSTOM2.xyz)>0.){ float o=min(CUSTOM2.w,1.)*.7; bare=smoothstep(o,o+.3,uWinter); VERTEX+=CUSTOM2.xyz*max(bare,uSpring*(.10+.40*min(CUSTOM2.w,1.))); sway*=1.-.6*bare; }
 #endif
   vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 #ifndef MULTI
@@ -59,7 +63,12 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #endif
   vW=q; vWN=normalize(MODEL_NORMAL_MATRIX*NORMAL); vC=turned(lin(CUSTOM0.rgb),MODEL_MATRIX[3].xz);
 #ifdef TWIG
-  vC=mix(vC,vec3(.105,.070,.062)*(.7+.6*CUSTOM1.w),smoothstep(.5,1.,bare));
+  vC=mix(vC,vec3(.105,.070,.062)*(.7+.6*fract(vC.g*91.)),smoothstep(.5,1.,bare));
+#elif defined(SPRING)
+  vC=mix(vC,vec3(.135,.082,.052)*(.7+.6*fract(vC.g*91.)),smoothstep(.5,1.,bare));
+#endif
+#ifdef SPRING
+  vTw=bare*.76;
 #endif
 #ifdef MULTI
   { vec3 c0=lin(CUSTOM0.rgb); vBare=uWinter*smoothstep(.012,.05,c0.g-max(c0.r,c0.b)*1.02)*smoothstep(3.9,4.5,c0.g/max(c0.b,.001)); vC=mix(vC,vec3(.235,.190,.185),vBare); }
@@ -126,7 +135,13 @@ void fragment(){
     float ft=1.-smoothstep(.02,.15+.34*nq,vFoot.w); ft*=1.-.75*smoothstep(.40,.80,wn.y); c=mix(c,vFoot.rgb*.80,ft*.82); wn=normalize(wn+le*.60*(1.-smoothstep(28.,60.,-VERTEX.z))); }
 #endif
 #ifdef LEAF
+#ifdef SPRING
+  vec3 wood=c;
+#endif
   float op=weatherOn(c,vW,wn,.13,.90), sh=.12;
+#ifdef SPRING
+  c=mix(c,wood,vTw);
+#endif
 #else
   float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
 #endif
