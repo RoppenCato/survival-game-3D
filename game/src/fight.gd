@@ -26,16 +26,16 @@ const FEEL := {
 	"slip": 0.20,          ## a dash begun this short a time before the blow is a perfect one
 	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals comes back to him, for so long
 
-## Each stroke: its movement (n: as hero.gd has it now, track: as strokes.js names it), how long it takes, and when in it the blow lands (hit, a part of the time).
-const STROKE := {
-	"cut1": {"n": "cut1", "track": "cut1", "dur": 0.42, "hit": 0.32}, "cut2": {"n": "cut2", "track": "cut2", "dur": 0.42, "hit": 0.33},
-	"last": {"n": "cut3", "track": "cut3", "dur": 0.56, "hit": 0.34}, "heavy": {"n": "heavy", "track": "heavy", "dur": 0.52, "hit": 0.22},
-	"club": {"n": "axeblow", "track": "club", "dur": 0.50, "hit": 0.34}, "chop": {"n": "chop", "track": "chop", "dur": 0.62, "hit": 0.50},
-	"mine": {"n": "chop", "track": "mine", "dur": 0.66, "hit": 0.52}, "knock": {"n": "chop", "track": "knock", "dur": 0.42, "hit": 0.68},
-	"tap": {"n": "chop", "track": "knock", "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
-	"stab": {"n": "punch1", "clip": "attack1", "dur": 0.44, "hit": 0.36}, "stab2": {"n": "punch1", "clip": "attack1", "dur": 0.54, "hit": 0.40}, "stabh": {"n": "punch1", "clip": "attack1", "dur": 0.50, "hit": 0.26},
-	"fist": {"n": "punch1", "clip": "attack1", "dur": 0.38, "hit": 0.34}, "fist2": {"n": "punch2", "clip": "attack1", "dur": 0.38, "hit": 0.34, "left": true},
-	"bash": {"n": "bash", "track": "bash", "dur": 0.36, "hit": 0.30}}
+## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time).
+static var STROKE := {
+	"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
+	"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
+	"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
+	"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
+	"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
+	"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
+	"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
+	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "shoulder": {"track": Stance.TRACK.shoulder, "dur": 0.38, "hit": 0.30}}
 
 ## What each kind of weapon does: d how hard, reach, k how it throws, cost in breath, arc how wide; times ITEM.pw of the thing itself.
 const ARM := {
@@ -61,7 +61,6 @@ static var hammer := 0             ## quick blows in a row: whoever has a shield
 static var back := 0.0             ## health that his own blows may still win back
 static var near: Foe = null        ## the nearest that means him harm: the eye steps aside for it
 static var aware := 0.0            ## something near means him harm
-static var trial := {}             ## what he carries where Play is not: {hand, gear, arrows, flints}
 
 static var _hammer_t := 0.0
 static var _back_t := 0.0
@@ -81,7 +80,6 @@ static var _string := []
 static var _nock: MeshInstance3D
 static var _glass: ColorRect
 static var _red := 0.0
-static var _held_t := 0.0
 static var _slipped := 0.0
 static var _still := 0.0
 
@@ -91,21 +89,8 @@ static var _still := 0.0
 static func ask(module: Variant, f: String, args := []) -> Variant:
 	return module.callv(f, args) if module.has_method(f) else null
 
-static func _tell(who: Variant, what: String, how: Variant) -> void:
-	if who and what in who: who.set(what, how)
-
-## Whether the hero is still the first piece's, who strikes by movements of his own and carries nothing of Play's.
-static func first() -> bool:
-	return not Main.it.hero.has_method("act")
-
-static func S() -> Dictionary:
-	return trial if first() else Play.S
-
-static func _hands() -> Variant:
-	return Main.it.get("hands")
-
 static func in_hand() -> Variant:
-	return trial.get("hand") if first() else Play.in_hand()
+	return Play.in_hand()
 
 static func item(what: Variant) -> Dictionary:
 	return Data.items().ITEM.get(what, {}) if what else {}
@@ -114,51 +99,22 @@ static func hand_kind() -> String:
 	return item(in_hand()).get("hand", "")
 
 static func shielded() -> bool:
-	return S().gear.get("shield") != null
+	return Play.S.gear.get("shield") != null
 
 static func torch_lit() -> bool:
-	var h: Variant = Main.it.hero
-	return hand_kind() == "torch" or bool(h.get("torch_on")) or bool(S().get("torch_on", false))
+	return Main.it.hero.torch_on
 
 static func sneaking() -> bool:
-	var I: Variant = _hands()
-	return I != null and bool(I.get("sneak_on"))
+	return Main.it.hands.sneak_on
 
 static func hp() -> float:
-	return Main.it.hero.get("hp") if first() else float(Play.S.hp)
+	return Play.S.hp
 
-static func _set_hp(n: float) -> void:
-	if first(): Main.it.hero.set("hp", n)
-	else: Play.S.hp = n
+static func heal_to(n: float) -> void:
+	Play.S.hp = n
 
 static func tire(n: float) -> bool:
-	return Main.it.hero.call("tire", n) if first() else bool(Play.tire(n))
-
-## A stroke by its name, once Keith's strokes are there.
-static func _track(n: String) -> Variant:
-	var f := "res://src/strokes.gd"
-	return load(f).get("TRACK").get(n) if ResourceLoader.exists(f) else null
-
-## What carried him is over.
-static func _halt() -> void:
-	Main.it.hero.step = {} if first() else null
-
-## A movement of his whole body, or of his arms while his legs run.
-static func _act(clip: String, o: Dictionary) -> void:
-	var h: Variant = Main.it.hero
-	if not first():
-		if o.get("track") is String: o.track = _track(o.track)
-		if o.get("track") == null: o.erase("track")
-		h.act(clip, o)
-		return
-	# the hero as he was before he had `act`: his strokes have names of their own
-	var n: String = o.get("n", clip)
-	var set_: String = h.SETS[h.kind]
-	n = {"bash": set_ + "_parry", "flinch": set_ + "_flinch", "pickup": "chop", "overhead": "chop", "bow_shoot": set_ + "_idle", "idle": set_ + "_idle"}.get(n, n)
-	var q := {"name": n, "t": 0.0, "dur": 0.4, "hit": 2.0, "slow": 1.0}
-	q.merge(o, true)
-	h.said = true
-	h.one = q
+	return bool(Play.tire(n))
 
 # ---------------------------------------------------------------- time and the eye
 
@@ -194,7 +150,7 @@ static func nudge(what: String) -> void:
 
 ## Something begun that must never keep him from a blow, a guard or a dash: eating, drawing a weapon.
 static func _drop() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var o: Dictionary = h.one
 	if not o.has("soft"): return
 	h.one = {}
@@ -225,13 +181,12 @@ static func let_go() -> void:
 	_want_bash = 0.0
 	draw = 0.0
 	wind = 0.0
-	var I: Variant = _hands()
-	_tell(I, "face", false)
-	_tell(I, "aim", false)
-	if Main.it.hero and not first(): Main.it.hero.facing = false
+	give = {}
+	Main.it.hands.aim = false
+	Main.it.hero.facing = false
 
 static func armed() -> bool:
-	var s := S()
+	var s: Dictionary = Play.S
 	return hand_kind() == "bow" and s.gear.get("quiver") != null and s.arrows + s.flints > 0
 
 static func drawing() -> float:
@@ -244,9 +199,9 @@ static func hunted() -> bool:
 	return false
 
 static func _can() -> bool:
-	var h: Variant = Main.it.hero
-	var I: Variant = _hands()
-	return not (h.down or h.get("fixed") or h.get("heavy") or h.get("swim") or I != null and I.get("build"))
+	var h: Hero = Main.it.hero
+	var I: Hands = Main.it.hands
+	return not (h.down or h.fixed or h.heavy or h.swim or I.build)
 
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:
@@ -256,7 +211,7 @@ static func _free(o: Dictionary) -> bool:
 
 ## The one in reach nearest to the way he looks.
 static func target(reach: float) -> Foe:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var look: float = Main.it.view.yaw
 	var best: Foe = null
 	var m := 1e9
@@ -274,19 +229,18 @@ static func target(reach: float) -> Foe:
 	return best
 
 static func _way_to(x: float, z: float) -> float:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	return atan2(x - h.p.x, z - h.p.z)
 
 static func _face(yaw: Variant) -> void:
-	Main.it.hero.set("at", yaw)
-	_tell(_hands(), "at", yaw)
+	Main.it.hero.at = yaw
 
 ## A step to where the blow finds it, over the time the blow takes: what carries him there is the blow itself. gap: how far to go, less than nought to go back.
 static func _glide(x: float, z: float, gap: float, t: float) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var u := Vector3(x - h.p.x, 0.0, z - h.p.z).normalized()
-	_halt()
-	if absf(gap) > 0.04: h.step = {"v": u * gap / t, "x": u.x * gap / t, "z": u.z * gap / t, "t": t}
+	Main.it.hero.step = null
+	if absf(gap) > 0.04: h.step = {"x": u.x * gap / t, "z": u.z * gap / t, "t": t}
 
 static func _step_in(foe: Foe, reach: float, t: float, most: float) -> void:
 	var far := Vector2(foe.p.x - Main.it.hero.p.x, foe.p.z - Main.it.hero.p.z).length()
@@ -294,27 +248,20 @@ static func _step_in(foe: Foe, reach: float, t: float, most: float) -> void:
 
 ## What the axe or the pick would bite: a tree, a trunk, a stone.
 static func _wood_or_stone(tool: Variant) -> Variant:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	for yaw: float in [Main.it.view.yaw, h.yaw]:
 		var q: Variant = Gather.before(h, yaw, tool)
 		if q: return q
-		if Main.it.get("trees"):
-			var w: Dictionary = Main.it.trees.before(h.p, yaw)
-			if w: return w
 	return null
 
 ## How far its bark or its face is from its middle.
-static func _thick(thing: Variant) -> float:
-	if thing is Dictionary and thing.has("log"): return 0.0
-	for k: String in ["bark", "cut_r", "r"]:
-		var q: Variant = thing.get(k)
-		if q is float: return q if k != "r" or thing is Dictionary else q * 0.8
-	return 0.3
+static func _thick(thing: Dictionary) -> float:
+	return thing.get("bark", Gather.TREE[thing.sp].bark) if thing.k == "tree" else thing.r
 
 # ---------------------------------------------------------------- the blow
 
 static func swing() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var k := hand_kind() if hand_kind() else "fist"
 	if not _can() or k == "bow": return
 	if h.dash or not _free(h.one):
@@ -348,17 +295,18 @@ static func swing() -> void:
 	if not last:
 		hammer += 1
 		_hammer_t = 0.0
-	var o := {"n": s.n, "track": s.get("track"), "dur": s.dur, "hit": s.hit, "face": true, "blow": true, "slow": 0.5, "k": 42.0, "kind": k, "end": last, "foe": foe, "left": s.has("left"),
+	var o := {"face": true, "blow": true, "slow": 0.5, "k": 42.0, "kind": k, "end": last, "foe": foe,
 		"on": func() -> void: chain_t = FEEL.chain,
 		"done": func() -> void:
 			_face(null)
 			if lmb and k != "sword" and k != "spear": swing()
 			elif lmb: wind = 0.001}
-	_act(s.get("clip", "idle"), o)
+	o.merge(s)
+	h.act(n if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": []}
 
 static func _heavy() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var full: bool = wind >= FEEL.wind[1]
 	wind = 0.0
 	if not tire(COST.heavy): return
@@ -370,17 +318,19 @@ static func _heavy() -> void:
 	_spoke = true
 	hammer = 0
 	Snd.say("heavy")
-	_act(s.get("clip", "idle"), {"n": s.n, "track": s.get("track"), "dur": s.dur, "hit": s.hit, "face": true, "blow": true, "slow": 0.3, "k": 44.0, "kind": k, "end": true, "foe": foe,
+	var o := {"face": true, "blow": true, "slow": 0.3, "k": 44.0, "kind": k, "end": true, "foe": foe,
 		"on": func() -> void: pass,
 		"done": func() -> void:
 			_face(null)
 			chain = 2
-			chain_t = 0.3})
+			chain_t = 0.3}
+	o.merge(s)
+	h.act("heavy" if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "m": 2.4 if full else 1.6, "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
 
 ## Whether a blow as wide and as long as this one reaches him.
 static func _within(q: Foe, c: Dictionary) -> bool:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var A: Dictionary = ARM[c.kind]
 	var d := Vector2(q.p.x - h.p.x, q.p.z - h.p.z).length() - float(q.K.r)
 	var a := absf(angle_difference(h.yaw, _way_to(q.p.x, q.p.z)))
@@ -388,7 +338,7 @@ static func _within(q: Foe, c: Dictionary) -> bool:
 
 ## The blade as it is now, from the hand to its point.
 static func _blade() -> Array:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var g: Node3D = h.fig.grip.get("R")
 	if g == null: return [h.p + Vector3(0, 1.2, 0), h.p + Vector3(sin(h.yaw), 1.2, cos(h.yaw))]
 	var far := 0.12
@@ -425,7 +375,7 @@ static func _sweep() -> void:
 
 ## The blade finds one. at: where on the blade.
 static func _bite(q: Foe, at: Vector3) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var A: Dictionary = ARM[_cut.kind]
 	var again: bool = not _cut.met.is_empty()
 	var big: bool = _cut.big
@@ -479,38 +429,35 @@ static func _felled(q: Foe, finish: bool) -> void:
 	elif finish: slow("finish")
 
 static func _strike_thing(thing: Variant, tool: Variant) -> void:
-	var h: Variant = Main.it.hero
-	if thing is Dictionary and (thing.has("tree") or thing.has("log")):   # trees.gd, until gather.gd has them
-		hold(0.055 if Main.it.trees.strike(thing, hand_kind() == "axe") else 0.03)
-		return
+	var h: Hero = Main.it.hero
 	if Gather.strike(thing, tool, h) and h.one.has("blow"): h.one.bite = true   # it bites and is pulled loose, not swung through the wood
 
 static func win_back(dealt: float) -> void:
 	if back <= 0.0 or dealt <= 0.0: return
 	var q := minf(back, dealt * FEEL.back)
 	back -= q
-	_set_hp(minf(Play.max_hp(), hp() + q))
+	heal_to(minf(Play.max_hp(), hp() + q))
 
 ## With the guard up the blow becomes a push: the shield, or the shoulder. It breaks a guard; one with no guard up it only jars.
 static func bash() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	if not _can(): return
 	if h.dash or not _free(h.one) or _bash_cd > 0.0:
 		_want_bash = FEEL.keep
 		return
 	_want_bash = 0.0
 	if not tire(COST.bash): return
-	var s: Dictionary = STROKE.bash
+	var s: Dictionary = STROKE.bash if h.in_hand.has("arm") else STROKE.shoulder
 	var foe := target(BASH.reach + 0.5)
 	_face(_way_to(foe.p.x, foe.p.z) if foe else null)
 	if foe: _step_in(foe, BASH.reach, s.dur * s.hit, FEEL.step.bash)
 	_bash_cd = BASH.cd
 	hammer = 0
 	Snd.say("dash", 0.8, 0.8)
-	_act("idle", {"n": "bash", "track": "bash", "dur": s.dur, "hit": s.hit, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
+	h.act("bash", {"track": s.track, "dur": s.dur, "hit": s.hit, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
 
 static func _bash_lands() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var bare: float = 1.0 if shielded() else BASH.shoulder
 	var fire := torch_lit()
 	var any := false
@@ -551,22 +498,22 @@ static func _bash_lands() -> void:
 
 ## Struck by b with a blow A: thrown back in the instant the guard goes up, dulled behind it, gone by in the dash. "miss", "parry", "block" or "hit".
 static func struck(d: float, b: Foe, A := {}) -> String:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	if h.dash:
 		slipped(b)
 		return "miss"
-	if h.down or h.get("fixed"): return "miss"
+	if h.down or h.fixed: return "miss"
 	var u := Vector3(h.p.x - b.p.x, 0.0, h.p.z - b.p.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(b.yaw), 0, cos(b.yaw))
 	var off := absf(angle_difference(h.yaw, atan2(-u.x, -u.z)))
-	var up: bool = rmb and hand_kind() != "bow" and (h.one.is_empty() or h.one.has("bash")) and not h.get("heavy") and off < 1.35
+	var up: bool = rmb and hand_kind() != "bow" and (h.one.is_empty() or h.one.has("bash")) and not h.heavy and off < 1.35
 	var boss: bool = b.K.has("boss")
 	Play.hurt()
 	if up and raised < (FEEL.parry_boss if boss else FEEL.parry):
 		_parried(b, u)
 		return "parry"
 	var worn := 0.0
-	for g: String in ["hood", "tunic", "trousers", "shoes", "cloak"]: worn += item(S().gear.get(g)).get("wear", 0.0)
+	for g: String in ["hood", "tunic", "trousers", "shoes", "cloak"]: worn += item(Play.S.gear.get(g)).get("wear", 0.0)
 	d *= 1.0 - worn
 	var heavy: bool = A.has("heavy")
 	if up: d = _blocked(d, u, heavy)
@@ -574,24 +521,22 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	stat.taken += d
 	back = minf(back + d * 0.5, 40.0)
 	_back_t = FEEL.back_t
-	_set_hp(hp() - d)
+	heal_to(hp() - d)
 	Fight.ask(UI, "dirty")
 	if hp() <= 0.0:
-		_set_hp(0.0)
+		heal_to(0.0)
 		_die()
 	return "block" if up else "hit"
 
 static func _parried(b: Foe, u: Vector3) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	stat.parry += 1
 	Snd.say("parry")
 	hold(FEEL.stop.parry)
 	slow("parry")
 	nudge("parry")
 	h.shove = u * 1.2
-	give = {"name": "parry", "kind": "parry", "t": 0.0, "dur": 0.42}
-	_tell(h, "give", give)
-	_tell(h, "parried", 1.0)
+	give = {"K": Strokes.PARRY, "t": 0.0, "dur": 0.42}
 	b.open = 1.9
 	b.bal_up(45.0)
 	b.open = maxf(b.open, 1.9)
@@ -608,7 +553,7 @@ static func _parried(b: Foe, u: Vector3) -> void:
 	Fight.ask(UI, "flash", ["parry"])
 
 static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var sh := shielded()
 	d *= (0.2 if sh else 0.5) * (1.6 if heavy else 1.0)
 	tire((COST.block if sh else COST.block_bare) * (1.8 if heavy else 1.0))
@@ -616,15 +561,14 @@ static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	hold(FEEL.stop.block)
 	var hard := heavy or d > 9.0
 	h.shove = u * (3.5 if hard else 1.5)
-	give = {"name": "blockhard" if hard else "block", "kind": "blockhard" if hard else "block", "t": 0.0, "dur": 0.40}
-	_tell(h, "give", give)
+	give = {"K": Strokes.BLOCK, "t": 0.0, "dur": 0.40 if hard else 0.26}
 	_blow_on_body(u, 0.9 if hard else 0.5)
 	Bits.burst("chip" if sh else "spark", h.p - u * 0.5 + Vector3(0, 1.15, 0), 7 if hard else 4)
 	stat.block += 1
 	return d
 
 static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var charge: bool = A.has("charge")
 	var hard: bool = d > 14.0 or A.has("heavy") or A.has("ring") or charge
 	Snd.say("hurt")
@@ -638,30 +582,28 @@ static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 		h.shove = u * 8.5
 		h.v = Vector3(u.x * 6.2, 3.1, u.z * 6.2)
 		h.ground = false
-		h.set("still", false)
-		h.set("air", 0.0)
+		h.still = false
+		h.air = 0.0
 	else: h.shove = u * (6.0 if hard else 2.6)
 	_blow_on_body(u, 2.0 if hard else 1.6)
 	Bits.burst("blood", h.p + Vector3(0, 1.2, 0) - u * 0.15, 8 if hard else 5, 0.0, 0.9, u * 1.8)
-	if hard: _act("hit", {"n": "hit", "from": 0.05, "to": 0.75, "dur": 0.42, "hit": 2.0, "k": 34.0, "slow": 0.4, "hurt": true})
-	else: _act("idle", {"n": "flinch", "track": "flinch", "side": 1.0 if sin(atan2(-u.x, -u.z) - h.yaw) > 0.3 else -1.0, "dur": 0.30, "hit": 2.0, "slow": 0.55, "hurt": true})
+	if hard: h.act("hit", {"from": 0.05, "to": 0.75, "dur": 0.42, "hit": 2.0, "k": 34.0, "slow": 0.4, "hurt": true})
+	else: h.act("idle", {"track": Strokes.TRACK.flinch, "side": 1.0 if sin(atan2(-u.x, -u.z) - h.yaw) > 0.3 else -1.0, "dur": 0.30, "hit": 2.0, "slow": 0.55, "hurt": true})
 	draw = 0.0
 	wind = 0.0
 	_redden(u, clampf(0.35 + d / 28.0, 0.35, 1.0))
 
 ## The blow goes through his body, if his body can feel it (Keith's Body).
 static func _blow_on_body(u: Vector3, k: float) -> void:
-	var h: Variant = Main.it.hero
-	var body: Variant = h.get("body")
-	if body is Object and body.has_method("knock"): body.knock(u.x, u.z, k)
+	var h: Hero = Main.it.hero
+	h.body.knock(u.x, u.z, k)
 
 static func _die() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	let_go()
 	set_down()
 	slow("last")
-	if h.has_method("_die"): h.call("_die")
-	else: Play.die()
+	Play.die()
 
 ## The edge of the picture reddens on the side the blow came from. u: the way it went.
 static func _redden(u: Vector3, k: float) -> void:
@@ -677,7 +619,7 @@ static func _redden(u: Vector3, k: float) -> void:
 
 ## A dash that began in the last instant before the blow: the world slows, his breath comes back, and whoever struck stands open.
 static func slipped(b: Foe) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	if h.dash.is_empty() or h.dash.t > FEEL.slip or _slipped > 0.0: return
 	_slipped = 0.5
 	stat.slip += 1
@@ -686,11 +628,10 @@ static func slipped(b: Foe) -> void:
 	Snd.say("dash", 0.7, 1.5)
 	b.open = maxf(b.open, 1.2)
 	b.bal_up(30.0)
-	if first(): h.st = minf(100.0, h.st + COST.dash)
-	else: Play.S.st = minf(Play.max_st(), Play.S.st + COST.dash)
+	Play.S.st = minf(Play.max_st(), Play.S.st + COST.dash)
 
 static func dash() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	_drop()
 	if h.dash:
 		_want_dash = 0.18
@@ -700,11 +641,8 @@ static func dash() -> void:
 	_want = 0.0
 	_want_bash = 0.0
 	_want_dash = 0.0
-	if h.has_method("dodge"):
-		h.dodge()
-		return
 	if not tire(COST.dash): return
-	_halt()
+	Main.it.hero.step = null
 	h.want_dash = true
 	Snd.say("dash")
 
@@ -739,8 +677,8 @@ static func _sight() -> Vector3:
 	return a
 
 static func _loose() -> void:
-	var h: Variant = Main.it.hero
-	var s := S()
+	var h: Hero = Main.it.hero
+	var s: Dictionary = Play.S
 	if draw < 0.08 or not armed():
 		if s.gear.get("quiver") == null: UI.note("No quiver to draw from")
 		elif s.arrows + s.flints < 1: UI.note("No arrows left")
@@ -761,7 +699,7 @@ static func _loose() -> void:
 	draw = 0.0
 	Fight.ask(UI, "dirty")
 	Snd.say("shoot", 0.55 + 0.4 * k)
-	_act("bow_shoot", {"from": 0.18, "to": 0.52, "dur": 0.32, "hit": 2.0, "face": true, "k": 40.0, "slow": 0.6})
+	Main.it.hero.act("bow_shoot", {"from": 0.18, "to": 0.52, "dur": 0.32, "hit": 2.0, "face": true, "k": 40.0, "slow": 0.6})
 
 static func _send(o: Dictionary) -> void:
 	o.m = _thing(o.it)
@@ -777,7 +715,7 @@ static func _shaft(at: Vector3, along: Vector3) -> Transform3D:
 
 ## An archer's arrow at him: aimed at his chest, a little before him if he runs.
 static func shoot(b: Foe) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var p := b.p + Vector3(sin(b.yaw) * 0.6, 1.45, cos(b.yaw) * 0.6)
 	var speed := 27.0
 	var t := Vector2(h.p.x - p.x, h.p.z - p.z).length() / speed
@@ -787,14 +725,14 @@ static func shoot(b: Foe) -> void:
 	Snd.say("shoot", 0.8)
 
 static func _fly(dt: float) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	for i in range(_arrows.size() - 1, -1, -1):
 		var a: Dictionary = _arrows[i]
 		a.t += dt
 		if a.has("stuck"):
 			if a.t < 0.7:   # it stands shivering a moment
 				a.m.global_basis = Basis(a.ax, 0.13 * exp(-6.5 * a.t) * sin(a.t * 62.0)) * (a.b as Basis)
-			elif a.t > 0.8 and h.p.distance_squared_to(a.p) < 6.0 and Vector2(a.p.x - h.p.x, a.p.z - h.p.z).length() < 1.25 and S().gear.get("quiver") != null:
+			elif a.t > 0.8 and h.p.distance_squared_to(a.p) < 6.0 and Vector2(a.p.x - h.p.x, a.p.z - h.p.z).length() < 1.25 and Play.S.gear.get("quiver") != null:
 				a.m.queue_free()
 				_arrows.remove_at(i)
 				_give(a.it, 1)
@@ -860,7 +798,7 @@ static func _stops(q: Vector3) -> String:
 	return "wood" if Fight.ask(Build, "within", [q.x, q.y, q.z, 0.05]) else ""
 
 static func _at_him(a: Dictionary, was: Vector3) -> bool:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var near := Geometry3D.get_closest_points_between_segments(was, a.p, h.p + Vector3(0, 0.1, 0), h.p + Vector3(0, 1.85, 0))
 	if near[0].distance_to(near[1]) > 0.42: return false
 	var b: Foe = a.foe
@@ -870,7 +808,7 @@ static func _at_him(a: Dictionary, was: Vector3) -> bool:
 	return true
 
 static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d
 	stat.hits += 1
 	stat.dealt += minf(d, b.hp)
@@ -904,14 +842,11 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	b.arrows.append(a.m)
 
 static func _give(what: String, n: int) -> void:
-	if not first(): Play.give(what, n)
-	elif what == "arrow": trial.arrows += n
-	elif what == "flintArrow": trial.flints += n
-	else: trial.bag[what] = trial.bag.get(what, 0) + n
+	Play.give(what, n)
 
 ## The bow's string, and the arrow on it: they follow his hand.
 static func _strung() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var g: Node3D = h.fig.grip.get("L")
 	var bow: Variant = item(in_hand()).get("model") if hand_kind() == "bow" else null
 	var on: bool = bow != null and g != null and g.get_child_count() > 0 and h.fig.visible
@@ -944,7 +879,7 @@ static func on_table() -> Variant:
 
 ## The nearest body he could take up.
 static func body() -> Variant:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var best: Foe = null
 	var m := 2.1
 	for q: Foe in Beasts.list:
@@ -957,7 +892,7 @@ static func body() -> Variant:
 
 static func take_up(b: Foe) -> void:
 	if b == null or carrying(): return
-	_act("pickup", {"from": 0.05, "to": 0.5, "dur": 0.95, "hit": 0.55, "root": true, "k": 14.0, "on": func() -> void:
+	Main.it.hero.act("pickup", {"from": 0.05, "to": 0.5, "dur": 0.95, "hit": 0.55, "root": true, "k": 14.0, "on": func() -> void:
 		if not is_instance_valid(b): return
 		_load = b
 		b.held = true
@@ -967,20 +902,20 @@ static func take_up(b: Foe) -> void:
 			n[m.get_meta("it")] = n.get(m.get_meta("it"), 0) + 1
 			m.queue_free()
 		b.arrows = []
-		if S().gear.get("quiver") != null:
+		if Play.S.gear.get("quiver") != null:
 			for q: String in n: _give(q, n[q])
 		_burden(true)
 		Snd.say("lay", 0.8, 0.8)})
 
 ## Something heavy on him, or not: his weapon goes away, and he walks slowly.
 static func _burden(on: bool) -> void:
-	_tell(Main.it.hero, "heavy", on)
+	Main.it.hero.heavy = on
 	Play.S.away = on
 	Play.wear()
 
 static func set_down() -> void:
 	if carrying() == null: return
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var b := _load
 	_load = null
 	b.held = false
@@ -1007,9 +942,8 @@ static func lay(t: Variant) -> void:
 	Snd.say("lay", 1.2)
 
 static func _turn_to(x: float, z: float) -> void:
-	var h: Variant = Main.it.hero
-	if "turn_to" in h: h.set("turn_to", _way_to(x, z))
-	else: h.yaw = _way_to(x, z)
+	var h: Hero = Main.it.hero
+	h.turn_to = _way_to(x, z)
 
 ## Four cuts, and what the beast gives comes to him.
 static func butcher(t: Variant = null) -> void:
@@ -1020,7 +954,7 @@ static func butcher(t: Variant = null) -> void:
 	_one_cut(t, 1)
 
 static func _one_cut(t: Dictionary, n: int) -> void:
-	_act("overhead", {"n": "chop", "track": "knock", "dur": 0.5, "hit": STROKE.knock.hit, "root": true, "on": func() -> void:
+	Main.it.hero.act("overhead", {"track": STROKE.knock.track, "dur": 0.5, "hit": STROKE.knock.hit, "root": true, "on": func() -> void:
 		Snd.say("cut", 0.8)
 		Bits.burst("blood", Vector3(t.x + (randf() - 0.5) * 0.5, t.y + 1.05, t.z + (randf() - 0.5) * 0.4), 7)
 		if n < 4: _next_cut = [t, n + 1]
@@ -1041,17 +975,16 @@ static func _cut_up(t: Dictionary) -> void:
 			var what := q
 			Bits.it.to_him("meat" if (q.to_lower().contains("eat") or q == "venison") and Main.it.things.shapes.has("meat") else "grassSheaf", Vector3(t.x, t.y + 1.0, t.z), func() -> void: _give(what, 1), i * 0.1)
 			i += 1
-	if S().has("seen"): S().seen[kind] = 1
+	if Play.S.has("seen"): Play.S.seen[kind] = 1
 	Fight.ask(Play, "did", ["butchered:" + kind])
 	Play.save()
 
 ## What he carries goes on his shoulders, what is on the table lies there.
 static func _bodies() -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var b: Variant = carrying()
 	if b:
-		var at := Vector3(h.position.x, h.position.y + 1.42, h.position.z)
-		if h.fig.has_method("bone"): at = (h.fig.bone("LeftShoulder").origin + h.fig.bone("RightShoulder").origin) * 0.5 - Vector3(0, 0.11, 0)
+		var at: Vector3 = (h.fig.bone("LeftShoulder").origin + h.fig.bone("RightShoulder").origin) * 0.5 - Vector3(0, 0.11, 0)
 		b.p = h.p
 		b.d = 0.0
 		var c: Array = LIE[b.k]
@@ -1075,7 +1008,6 @@ static func _bodies() -> void:
 
 static func start(_scene: Variant = null) -> void:
 	stat = {"hits": 0, "dealt": 0.0, "taken": 0.0, "parry": 0, "block": 0, "slip": 0, "bash": 0, "shots": 0, "killed": 0}
-	trial = {"hand": "woodSword", "gear": {"shield": "shield"}, "arrows": 0, "flints": 0, "bag": {}}
 	pause = 0.0
 	_slow = [0.0, 1.0, 1.0]
 	give = {}
@@ -1130,8 +1062,8 @@ static func start(_scene: Variant = null) -> void:
 	glass.add_child(_glass)
 
 static func tick(dt: float, real: float) -> void:
-	var h: Variant = Main.it.hero
-	var I: Variant = _hands()
+	var h: Hero = Main.it.hero
+	var I: Hands = Main.it.hands
 	var k := hand_kind()
 	Foes.clock += dt
 	chain_t -= dt
@@ -1150,7 +1082,7 @@ static func tick(dt: float, real: float) -> void:
 	# the guard comes up as soon as the blow has landed, or takes the place of one only just begun
 	if rmb and k != "bow" and o.has("blow") and (_free(o) or o.t < 0.05):
 		h.one = {}
-		_halt()
+		Main.it.hero.step = null
 		_face(null)
 		if o.t < o.dur * o.hit: _cut = {}
 		raised = 0.0
@@ -1168,47 +1100,50 @@ static func tick(dt: float, real: float) -> void:
 		var q := _next_cut
 		_next_cut = []
 		_one_cut(q[0], q[1])
-	_watch(h, I, k, dt)
-	_stance(h, I, k, dt)
+	_watch(h, k, dt)
+	_hold_ready(h, I, k, dt)
 	_fly(dt)
 
 ## Who means him harm, and how near: the eye steps aside for it, and he stands ready.
-static func _watch(h: Variant, I: Variant, k: String, dt: float) -> void:
-	near = null
+static func _watch(h: Hero, k: String, dt: float) -> void:
+	var foe: Foe = null
 	var m := 14.0
 	for b: Foe in Beasts.list:
 		if b.alive and b.wait <= 0.0 and b.K.has("foe") and not b.calm() and b.d < m:
 			m = b.d
-			near = b
-	aware = 2.0 if near and m < 8.0 else maxf(0.0, aware - dt)
-	_tell(I, "foe", k != "bow" and near != null and not near.K.has("shoots") and m < 12.0)
-	_tell(I, "foe_d", m)
-	_tell(h, "alert", aware > 0.0)
-	_tell(h, "look", near.p + Vector3(0, near.K.tall * 0.75, 0) if near else null)
+			foe = b
+	near = foe if foe and k != "bow" and not foe.K.has("shoots") and m < 12.0 else null
+	aware = 2.0 if foe and m < 8.0 else maxf(0.0, aware - dt)
+	h.alert = aware > 0.0
+	h.look = foe.p + Vector3(0, foe.K.tall * 0.75, 0) if foe and not Main.it.hands.aim else null
+	var arnor: Variant = Main.it.smith
+	if foe == null and not Arena.here and arnor and arnor.d < 4.2: h.look = Vector3(arnor.x, arnor.y + (1.1 if arnor.at == "fire" else 1.6), arnor.z)
 
 ## The guard, the draw and the heavy blow wound up.
-static func _stance(h: Variant, I: Variant, k: String, dt: float) -> void:
+static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 	var free: bool = _can() and h.dash.is_empty()
-	var face := false
-	var aim := false
+	h.facing = false
+	I.aim = false
+	Stance.carried(h, I, k, aware > 0.0)
 	if give:
 		give.t += dt
 		if give.t > give.dur or not rmb: give = {}
 	if rmb and free and k == "bow":
-		aim = true
-		face = true
-		_face(null)
+		I.aim = true
+		h.facing = true
+		h.at = null
 		if armed() and h.one.is_empty():
 			var was := draw
 			draw = minf(1.0, draw + dt / BOW.draw)
 			if was == 0.0: Snd.say("creak", 0.35, 1.5)
-			if was < 1.0 and draw >= 1.0: Fight.ask(UI, "flash", ["full"])
-			_held_t = _held_t + dt if draw >= 1.0 else 0.0
+			if was < 1.0 and draw >= 1.0: UI.flash("full")
+		Stance.drawn(h, draw, dt)
 	elif rmb and free:
-		face = true
+		h.facing = true
 		if h.one.is_empty():   # he turns to whose blow lands soonest, else the nearest before him
 			var b := _threat()
-			_face(_way_to(b.p.x, b.p.z) if b else null)
+			h.at = _way_to(b.p.x, b.p.z) if b else null
+			Stance.guard(h, k, give)
 	elif not rmb: draw = 0.0
 	if wind > 0.0:
 		if not free or rmb or not h.one.is_empty() or k != "sword" and k != "spear": wind = 0.0
@@ -1218,20 +1153,18 @@ static func _stance(h: Variant, I: Variant, k: String, dt: float) -> void:
 		else:
 			var was := wind
 			wind += dt
-			face = true
+			h.facing = true
 			var b := target(2.5)
-			_face(_way_to(b.p.x, b.p.z) if b else null)
-			if was < FEEL.wind[1] and wind >= FEEL.wind[1] and not "wind" in h: Snd.say("tell", 1.0, 1.5)
-	_tell(I, "face", face)
-	if not first():
-		h.facing = face
-		h.guard = rmb and free and k != "bow"
-	_tell(I, "aim", aim)
-	_tell(h, "draw", draw)
-	# the hero of the first piece keeps these himself
-	_tell(h, "rmb", rmb)
-	_tell(h, "lmb", wind > 0.0)
-	_tell(h, "wind", wind)
+			h.at = _way_to(b.p.x, b.p.z) if b else null
+			Stance.wound(h, k)
+			if was < FEEL.wind[1] and wind >= FEEL.wind[1]: Snd.say("tell", 1.0, 1.5)
+	elif h.one.is_empty() and not rmb: h.at = null
+	Stance.bow(h, I.aim, draw)
+	var fist: bool = h.one.get("kind") == "fist" or rmb and free and k == "" and not h.in_hand.has("arm")
+	if h.fist != fist:
+		h.fist = fist
+		h.fists()
+	if h.one.is_empty(): h.turn_to = null
 
 ## Whom his guard turns to.
 static func _threat() -> Foe:
@@ -1248,7 +1181,7 @@ static func _threat() -> Foe:
 
 ## After he has moved: the blade finds what it finds, and what hangs on him goes where he is.
 static func after(dt: float, real: float) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	var o: Dictionary = h.one
 	h.fig.sk.force_update_transform()
 	_sweep()
@@ -1260,7 +1193,7 @@ static func after(dt: float, real: float) -> void:
 	if g:
 		for m in g.get_children():
 			if m is MeshInstance3D and m.mesh: far = maxf(far, m.mesh.get_aabb().end.y)
-		if o.has("blow") and far > 0.0 and o.get("kind") != "fist" and o.get("track") != "chop" and o.get("track") != "mine":
+		if o.has("blow") and far > 0.0 and not o.kind in ["fist", "spear"] and not o.get("name") in ["chop", "mine"]:
 			var T: float = o.dur * o.hit
 			if o.t > T - 0.085 and o.t < T + 0.10: on = o
 		Edge.it.tick(dt, real, on, g, far * 0.42, far * 1.02)

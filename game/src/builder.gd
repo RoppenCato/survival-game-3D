@@ -15,7 +15,8 @@ const GROUPS := [["Floors and stairs", ["floor", "floorS", "found", "floorBig", 
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
 const BELT := ["floor", "wall", "door", "window", "roof", "earth"]
 const BELT_FILE := "user://belt.json"
-const TAP := {"track": "knock", "from": 0.36, "to": 0.98, "dur": 0.26, "hit": 0.42, "k": 60.0, "slow": 0.7}   ## one knock of the mallet
+static func _tap() -> void:   ## one knock of the mallet
+	Main.it.hero.act("overhead", {"track": Strokes.TRACK.knock, "from": 0.36, "to": 0.98, "dur": 0.26, "hit": 0.42, "k": 60.0, "slow": 0.7})
 const KEEP := 0.22          ## pressed a moment before the place is right: kept so long
 const MODEL := {"wood": "firewood", "stone": "looseStone"}   ## what flies to him when a piece breaks; the rest as a sheaf of grass
 
@@ -298,14 +299,13 @@ static func lay() -> void:
 		_down = false
 		return
 	var g := ghost
-	var h: Variant = Main.it.hero
 	if g.gap != null:
 		Play.pay(c)
 		knock("wall", 1.3)
 		_again = 0.3
 		_still = 0.0
 		ghost = null
-		h.act("overhead", TAP.duplicate())
+		_tap()
 		Play.raise(g.gap)
 		_onward()
 		return
@@ -318,7 +318,7 @@ static func lay() -> void:
 	_again = 0.16
 	_still = 0.0
 	if _row == null: _row = p
-	h.act("overhead", TAP.duplicate())
+	_tap()
 	_laid.append(p.id)
 	if _laid.size() > 40: _laid.pop_front()
 	if k == "bench" and not Play.S.seen.has("bench"):

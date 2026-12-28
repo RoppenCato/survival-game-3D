@@ -107,9 +107,6 @@ var _fresh := 0.0
 var _hot := false
 var _both := false
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
-var _walls := []
-var _walls_at := Vector3(1e9, 0, 0)
-var _walls_n := -1
 
 func start(_things: Things, at_: Vector3) -> void:
 	fig = Fig.person({"file": "hero"})
@@ -136,9 +133,6 @@ func start(_things: Things, at_: Vector3) -> void:
 	lamp.top_level = true
 	add_child(lamp)
 	place(at_, atan2(-9.0 - at_.x, 17.0 - at_.z))
-	if Main.TRIAL:
-		trial.start_p = p
-		trial.take("sword")
 
 ## Set down somewhere else, at once.
 func place(to: Vector3, way: float) -> void:
@@ -150,7 +144,6 @@ func place(to: Vector3, way: float) -> void:
 	dash = {}
 	step = null
 	shove = null
-	_walls_n = -1
 	body.foot_l.away = true
 	body.foot_r.away = true
 
@@ -219,6 +212,7 @@ func grasp(s: String, k: String) -> void:
 func act(name_: String, o := {}) -> Dictionary:
 	one = {"name": name_, "from": 0.0, "to": 1.0, "dur": 0.6, "hit": 0.5, "t": 0.0, "k": 22.0}
 	one.merge(o, true)
+	if one.get("track") is String: one.track = Strokes.TRACK[one.track]
 	if one.get("root") and not one.get("track") and TRACK_OF.has(name_):
 		one.track = Strokes.TRACK[TRACK_OF[name_]]
 		one.from = 0.0
@@ -249,7 +243,7 @@ static func _boards(x: float, z: float) -> float:
 func floor_at(x: float, z: float, y := p.y) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
 	if Build.pieces: g = maxf(g, _or(Build.deck(x, z, y), -1e9))
-	return maxf(g, Main.it.trees.over(x, z, y))
+	return g
 
 func _under(x: float, z: float) -> float:
 	return floor_at(x, z, p.y + 0.25)
@@ -259,7 +253,6 @@ func _under(x: float, z: float) -> float:
 func tick(dt: float) -> void:
 	var I: Hands = Main.it.hands
 	real = dt / 0.03 if dt < 0.0016 else dt    # a blow that lands holds his time an instant (src/fight.gd)
-	if Main.TRIAL: trial.before(dt)
 	if shove is Dictionary: shove = Vector3(shove.x, 0, shove.z)
 	if fixed != null:
 		_fixed(dt)
@@ -343,23 +336,13 @@ func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
 	yaw = wrapf(yaw + d, -PI, PI)
 	if dt > 0.0: turned = toward(turned, d / dt, 8.0, dt)
 
-## The walls near him, looked up anew when he has gone a little way or something was built.
-func _near_walls() -> Array:
-	if _walls_n == Things.walls.size() and absf(p.x - _walls_at.x) + absf(p.z - _walls_at.z) < 2.0: return _walls
-	_walls_n = Things.walls.size()
-	_walls_at = p
-	_walls = []
-	for q in Things.walls:
-		if absf(p.x - q[0]) + absf(p.z - q[1]) < (absf(q[2] - q[0]) + absf(q[3] - q[1])) * 1.5 + 5.0: _walls.append(q)
-	return _walls
-
 ## Where he goes, in steps no longer than a hand, sliding along what he meets.
 func _go(dt: float, dry: bool) -> void:
 	var r0: float = MOVE.r
 	var far := Vector2(v.x, v.z).length() * dt
 	if far < 1e-6: far = 0.0
 	var n := maxi(1, ceili(far / 0.12))
-	var walls := _near_walls()
+	var walls := Things.walls_near(p.x, p.z)
 	for i in n:
 		var nx := p.x + v.x * dt / n
 		var nz := p.z + v.z * dt / n
@@ -415,7 +398,7 @@ func _go(dt: float, dry: bool) -> void:
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
 	deck = _or(Build.deck(p.x, p.z, p.y), -1e9) if Build.pieces else -1e9
-	var fl := maxf(maxf(deck, Main.it.trees.over(p.x, p.z, p.y)), g + _boards(p.x, p.z))
+	var fl := maxf(deck, g + _boards(p.x, p.z))
 	if v.y > 0.0 and Build.pieces and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
 	var lv := Sea.level(p.x, p.z) if g < 0.3 else -9.0
 	var rest := lv - 1.18
@@ -691,6 +674,7 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	_pose(dt, o, acts, tracked, hopping, rest, F, I)
 	body.tick(dt)
 	fig.write()
+	fig.pale(real)
 	if not wear.get("hood"): hang.swing_hair(dt)
 	if wear.get("cloak"): hang.swing_cape(dt, swim, _under if down or F and fixed.get("lie") else Callable())
 	_face(dt)
@@ -906,47 +890,3 @@ func _wake() -> MeshInstance3D:
 	m.extra_cull_margin = 2.0
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
-
-# ---------------------------------------------------------------- the trial piece: all of this goes with src/trial.gd, once src/fight.gd carries the fight
-
-var trial := Trial.new(self)
-var view: View
-var trees: Trees:
-	set(t): trial.trees = t
-var foes: Array:
-	set(l): trial.foes = l
-var hp: float:
-	get: return trial.hp
-	set(n): trial.hp = n
-var st: float:
-	get: return trial.st
-	set(n): trial.st = n
-var pause: float:
-	get: return trial.pause
-	set(n): trial.pause = n
-var keys: Dictionary:
-	get: return trial.keys
-	set(d): trial.keys = d
-var kind: String:
-	get: return trial.kind
-var winded: bool:
-	get: return trial.winded
-var flash: float:
-	get: return trial.flash
-var lmb: bool:
-	get: return trial.lmb
-	set(b): trial.lmb = b
-var rmb: bool:
-	get: return trial.rmb
-	set(b): trial.rmb = b
-var walk_on := false
-var want_jump: float:
-	set(_t): Main.it.hands.jump = true
-
-func press(on: bool) -> void: trial.press(on)
-func guard(on: bool) -> void: trial.guard(on)
-func take(k: String) -> void: trial.take(k)
-func dodge() -> void: trial.dodge()
-func rise() -> void: trial.rise()
-func reel() -> void: trial.reel()
-func struck(d: float, b: Variant, big := false) -> String: return trial.struck(d, b, big)
