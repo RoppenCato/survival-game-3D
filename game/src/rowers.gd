@@ -1,7 +1,7 @@
 class_name Rowers
 extends Node3D
 ## Others are out on the water too: a rowing boat with two in it, fishing or on their way between the villages (Angus, GD, 2026-12-28: the long rows need something to meet).
-## They come near enough that he sees their faces, look at him, lift a hand and go on; they want nothing and say nothing. By day and in fair weather only, never on the ice.
+## They come near enough that he sees their faces, look at him, lift a hand, call a word over the water (game/text/, line.rowers) and go on; they want nothing. By day and in fair weather only, never on the ice.
 ## Deep (src/deep.gd) says when; they are on their way long before he meets them, so that they are first a speck, then a boat.
 
 const FAR := 330.0                          ## so far off they begin
@@ -36,6 +36,10 @@ var _hail := -1.0                           ## seconds since the hand began to r
 var _up := 0.0
 var _past := false
 var _near := 1e9                            ## the nearest they have been
+var _call := ""                             ## what the one in the stern calls to him, once a meeting; no sound, nobody speaks aloud here. A man or a woman: no line says which
+var _heard := 0.0                           ## and for how many seconds it has stood there
+var _glass: UiSlate
+var _high := 0.0                            ## where on the glass it stood last, from above
 
 static func start() -> void:
 	it = Rowers.new()
@@ -80,6 +84,8 @@ func _begin(p: Vector2, fish: bool, side: float) -> void:
 	_up = 0.0
 	_past = false
 	_near = 1e9
+	_call = ""
+	_heard = 0.0
 	_ph = randf()
 	_people()
 	b = Hull.new(Boat.it._kind(), p.x, p.y, randf() * TAU if fish else atan2(h.x - p.x, h.z - p.y))
@@ -151,6 +157,7 @@ func _end() -> void:
 	line.visible = false
 	b.lie(false)
 	for f in men: f.visible = false
+	if _glass: _glass.visible = false
 
 static func tick(dt: float) -> void:
 	if on() and dt > 0.0: it._tick(dt)
@@ -176,9 +183,47 @@ func _tick(dt: float) -> void:
 	if _hail >= 0.0: _hail += dt
 	var up := 1.0 if _hail > 0.25 and _hail < 2.9 else 0.0
 	_up = lerpf(_up, up, 1.0 - exp(-6.0 * dt))
+	if _hail >= 0.0: _calls(dt)
 	var sees: Variant = p + Vector3(0, 0.75 if Play.S.aboard else 1.5, 0) if d < 42.0 else null
 	_sits(0, dt, d, sees, pulls)
 	_sits(1, dt, d, sees, false)
+
+## One line by turns. That something old walks at Ulfar's he hears once, the third time somebody calls to him, and only as long as he has not met it himself.
+static func words(fish: bool) -> String:
+	const HINT := "line.rowers.ulfar"
+	var had: Dictionary = Play.S.say
+	var n := int(had.get("line.rowers.hail", -1)) + int(had.get("line.rowers.fishing", -1)) + 2
+	if n >= 2 and not had.has(HINT) and not Play.S.did.has("seen:oldman") and not Play.S.did.has("killed:oldman"): return Play.line(HINT)[0]
+	return Play.line("line.rowers.fishing" if fish else "line.rowers.hail")[0]
+
+## As the hand goes up it stands over the caller's head, long enough to be read.
+func _calls(dt: float) -> void:
+	if _call == "":
+		if _hail < 0.2: return
+		_call = words(fishes)
+		_high = 0.0
+		if _glass == null and Main.it.hud: _glass = UiSlate.on(Main.it.hud.world, _write)
+	_heard += dt
+	if _glass == null: return
+	_glass.visible = _heard < _lasts()
+	if _glass.visible: _glass.queue_redraw()
+
+func _lasts() -> float: return 2.6 + 0.045 * _call.length()
+
+## When they have gone by, it waits at the edge of the glass on the side where they are, as high as they were when they left it.
+func _write(c: Control) -> void:
+	var a := smoothstep(0.0, 1.0, clampf(minf(_heard / 0.25, (_lasts() - _heard) / 0.6), 0.0, 1.0))
+	var cam: Camera3D = Main.it.cam
+	var over := body.transform * AFT + Vector3(0, 1.72, 0)
+	var q := cam.global_transform.affine_inverse() * over
+	var at := Vector2(signf(q.x) * 1e5, 0.0)
+	if q.z < -0.4: at = cam.unproject_position(over)
+	if at.x > 0.0 and at.x < c.size.x: _high = clampf(at.y, 80.0, c.size.y * 0.7)
+	var w := UiLook.wide(_call, 25, UiLook.medium)
+	at.x = clampf(at.x, w / 2.0 + 44.0, c.size.x - w / 2.0 - 44.0)
+	at.y = _high if _high else c.size.y * 0.4
+	c.draw_texture_rect(Main.it.hud._soft, Rect2(at.x - w / 2.0 - 60.0, at.y - 40.0, w + 120.0, 64.0), false, Color(1, 1, 1, a * 0.8))
+	UiLook.write(c, _call, at, 25, Color(UiLook.BRIGHT, a), UiLook.medium, 0.5, 2.6)
 
 ## The stroke: how hard the blades pull now, and what they do to her. Gives back whether he rows.
 func _rows(dt: float, _p: Vector3, d: float) -> bool:

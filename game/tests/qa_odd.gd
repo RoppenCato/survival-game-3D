@@ -476,8 +476,10 @@ func _bear() -> void:
 
 func _hearth() -> void:
 	var n: int = Data.home().v_fires.size()
-	Houses.it.mend_all(true)
-	await secs(0.3)
+	Play.S.seen.steading = 1      # the houses look at this twice a second
+	await secs(1.2)
 	want(Village.fires.size() == n + 1 and Data.home().v_fires.size() == n, "mended there are %d fires, and %d in the island's own list of %d" % [Village.fires.size(), Data.home().v_fires.size(), n])
-	Houses.it.mend_all(false)
+	Play.S.seen.erase("steading")
+	Play.S.seen.erase("landed")
+	await secs(1.2)
 	want(Village.fires.size() == n, "and %d when it is a ruin again" % Village.fires.size())

@@ -67,6 +67,8 @@ hints of "Build a ship" name all three, and 13 and 14 lead there.
 **What a villager says**, in this order: who he is (`line.folk.own`, the three of Torstensdal), a clue, that the Old Man is dead, then one thing of what there is to talk of
 (`Ch1._topics`, the commonest several times over): a greeting, his own work; now and then Ormr, the trolls, the south; winter and spring; the ice in winter; the stars on a clear night;
 the shadows under the boats, once something great has gone under the hero, never named. When a season is at its end some say that the feast is owed, Hallveig and Arnor each once.
+- **Called from a boat that passes** (`Rowers.words`, `line.rowers.hail` and `.fishing`, by turns, under 60 letters): one line as the hand goes up, over the caller's head, no board, no sound, gone by itself after
+  four seconds or so. The caller is a man or a woman, so no line says which. The third one he meets speaks of Ulfar's (`line.rowers.ulfar`), once, never after he has seen the Old Man; it is a whisper and opens no quest.
 - **The ice is taught by hearsay:** the white bears, the dark does not, stand still when it groans, crawl out where it is white. Gamli tells of the hole.
 - **A ship ready in winter lies fast:** Old Aslak says so once, and what opens the sea.
 - **The farm whole again** (`seen.steading`): Arnor says so once, at the boat or at the hero's home; after that he no longer talks as one who only keeps graves.

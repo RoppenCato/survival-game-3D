@@ -1,0 +1,41 @@
+#!/bin/sh
+# The longer tests, those that look for trouble (odd orders, winter, sea, rites, saves, menus), three at a time; a line for each, and every fault:
+#   sh tools/qaall.sh C:/folder [three words of the lines below, to run only those that hold them]
+here=$(cd "$(dirname "$0")" && pwd); out=$1; shift; mkdir -p "$out"; export here out
+one() { set -- $1; b=$1; p=$2; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_'); mkdir -p "$out/$n"
+  [ "$p" = . ] && o= || o="only=$p"; L=2000 T=$(($3 + 20)) sh "$here/run.sh" bot=$b $o out="$out/$n" most=$3 > "$out/$n.txt" 2>&1
+  r=$(grep '^BOT' "$out/$n.txt" | tail -1); echo "$b $p: ${r:-did not come to its end}"; grep '!!\|SCRIPT ERROR' "$out/$n.txt" | cut -c1-260 | head -12; }
+if [ "$1" = --one ]; then one "$2"; exit; fi
+grep -E "${1:-.}" <<'L' | tr '\n' '\0' | xargs -0 -P 3 -n 1 sh "$here/qaall.sh" "$out" --one
+qa_whole . 420
+qa_chain load,hours,fall,order 260
+qa_winter load,under,boat,ship 200
+qa_winter spring,carried,heaps,arrows 200
+qa_winter fall,pier,launch,stranded 200
+qa_sea quit,drift,struck,end 200
+qa_sea fallen,old,aground 200
+qa_rite fall,sleep,away,struck 200
+qa_rite all,poor,year 200
+qa_rite load,load_after 200
+qa_mid panels,types,aboard,bed 200
+qa_mid cave,wolves,swim,lights,close 200
+qa_round cave,cave_heap,cave_fall,cave_load 240
+qa_round village,boat,build,panels 240
+qa_round beasts,heaps,days,fire 240
+qa_round talk,seasons,loads 240
+qa_odd reload,struck,poured,graves,saved,spit,beside 240
+qa_odd supper,held,full,rite,lessons,endkeys 240
+qa_odd cast,make,apart,won,bear,hearth,tables 240
+qa_ch1 load,struck,words,full 200
+qa_build . 200
+playb arnor 160
+playb house 160
+playb row 160
+ui_test hud,bag,chest,shop,wrong 160
+ui_test map,mini,book,menu,title,build 160
+ui_begin . 120
+saved all 120
+world . 200
+fight_test blows,parry,bow,boar,pack 200
+fight_test still,men,bear,points,crash 200
+L

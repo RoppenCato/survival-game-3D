@@ -226,9 +226,9 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | The starter island: coast, ground, hills, wood, steading, graves, knoll | Yes | Built |
 | The wreck and the start; choosing a name | Partly: no choosing of a name found | Built (with the choosing of a name) |
 | Moving: run, sprint, jump, dodge, sneak, swim, wade | Yes | Built |
-| Gathering, felling, quarrying, trees that fall with weight | Yes | Built anew: looting is instant, a tree shows each blow and gives its wood where it falls |
+| Gathering, felling, quarrying, trees that fall with weight | Yes | Built anew: looting is instant, a tree shows each blow, gives its wood where it falls and leaves its own foot as the stump |
 | The bag, making things, the first tools, the wooden sword | Yes | Built |
-| Boar and deer, the bow and the quiver, carrying, butchering, roasting | Yes | Built |
+| Boar and deer, the bow and the quiver, carrying, butchering, roasting | Yes | Built; what he carries hangs and sways with its weight, a lit torch stays in his left hand |
 | Arnor, his talk and his quests, the quests in the book | Yes | Built; the quests fewer and shorter, each with hints |
 | Arnor's house mended, its roof laid piece by piece | Yes | Built |
 | Building freely, about forty pieces, roof pieces, painted paths | Yes | Built, with painted paths, gravel and moss |
@@ -257,7 +257,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | Lakes, rivers, springs, fords | Partly: lakes and rivers, no springs or fords found in the code | As the browser version |
 | Clues as a `?` on the map, marks over people | Yes | Built |
 | Winter as a season, the ice that carries, ice fishing | No (snow as weather only) | Built (`docs/state/ice.md`) |
-| Shadows in the deep, porpoises, things adrift | No | Built |
+| Shadows in the deep, porpoises, things adrift; five skerries with seals and cormorants, a boat that passes and lifts a hand | No | Built: something to meet about every minute on the long rows |
 
 ## Chapter 2 and onwards, and the systems
 
