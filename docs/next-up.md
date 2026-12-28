@@ -17,7 +17,7 @@ tools, bag and making, about forty building pieces and painted ground, boar, dee
 the rowing boat and the karve with her looks, skerries with seals and people who row past, menus, book, map and small map, saves, new sounds and songs beside the old. How each system stands: `docs/state/`. What the testers
 found: `docs/testing/`.
 
-**It has been played by scripts and looked at in pictures only.** Nobody has felt it in the hand or heard a sound. So every item is Built and none is Checked.
+**It has been played by scripts and looked at in pictures only.** The new sounds and songs Robin has heard: "The new music and sounds are great" (2026-12-28), said of the whole, so they stay as what plays. Nobody else has said how it feels in the hand. So every item is Built and none is Checked.
 
 ## Waiting on Robin
 
@@ -29,7 +29,7 @@ found: `docs/testing/`.
 | Who | What | Since |
 | --- | --- | --- |
 | Murray, AD | Nothing open. Small known faults: a deer's lower hind leg can cut through the table's edge; a two-stemmed birch leaves a stump with one stem; a swimming seal has a hard-edged patch by the neck very close up under water | 2026-12-28 |
-| Lorne, LD | To read over what Angus, GD wrote on 2026-12-28: the line for the great footprint in the cave (`line.cave.traces`), and three quest hints that name the new ways on the starter island (`game/text/quests.json`) | 2026-12-28 |
+| Lorne, LD | Nothing open. The words for the larger island and the cave are read over and reworded; not yet read in play | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## Known and small
@@ -38,7 +38,7 @@ found: `docs/testing/`.
 - Brynjasmark has no workbench he can use; at the end of the rite he stands with his weapon or torch in hand again only once the stone is taken.
 - **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/`
   beside the program and change one path.
-- Never felt or heard by anyone: the weight of blows, the pace, all sounds and songs, how bright the nights are.
+- No word from Robin yet on: the weight of blows, the new pace, the cave and its sounds, how bright the nights are; and on single sounds, the ones listed in `docs/state/sound.md`, "What waits for Robin's ear".
 
 ## After this, when Robin has played
 

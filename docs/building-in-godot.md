@@ -74,7 +74,8 @@ scenes, **no screen shake**. Real Viking age. Nothing square on the ground. Rewa
   `chests`, `fire`, the villages (`v_doors, v_fires, v_seats, v_beds, v_places, v_boats, v_wells, v_plots, v_things`), `slabs` (floors to stand on),
   `lamps, shafts, smokes`, `lands`, `pieces` (the rules of the building pieces), `mouth` (the cave's). Read it with `Data.home()`.
 - **`items.json.gz`:** ITEM, RECIPES, CHAIN, SWAPS, LESSONS, KARVE, CUTS as they were. The menus' pictures: `game/ui/icon/<item>.png`, `game/ui/frame/*.png`.
-- To look again into the browser version: `node tools/export/build.js build/x3.html` (4 s), then
+- To look again into the browser version: `sh tools/export/browser.sh` once (5 s; it takes it from the 2D project's branch `3d-island` into `C:/dev/SG 3D/build/browser3d`, where all the scripts
+  here read it; the 2D project's own folder is on `main` since 2026-12-28, and nobody switches it), `node tools/export/build.js build/x3.html` (4 s), then
   `PAGE="C:/dev/SG 3D/build/x3.html" T=60 node tools/export/page.js <out dir> <your script.js> "at=0,0&clock=11"` runs your script in its page with every
   module under `X3.<module>`; `await SAVE(name, data)` writes a file, `await SNAP(name)` a picture. More data for your own module: an exporter of your own beside these.
 

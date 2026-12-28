@@ -1,5 +1,5 @@
-/* Builds the browser version with its inner parts laid open (globalThis.X3), for the export scripts here. Reads the 2D project's 3d/ folder and writes only to the file named: node tools/export/build.js <out.html> */
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), R = 'C:/dev/SG/Game Developer/3d', rq = require('module').createRequire(R + '/tools/build.js');
+/* Builds the browser version with its inner parts laid open (globalThis.X3), for the export scripts here. Reads build/browser3d (sh tools/export/browser.sh lays it there) and writes only to the file named: node tools/export/build.js <out.html> */
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), R = 'C:/dev/SG 3D/build/browser3d/3d', rq = require('module').createRequire(R + '/tools/build.js');
 const { squeeze, loosen } = rq('./squeeze.js'), out = process.argv[2], packs = {};
 const MORE = { 'things.js': '\nexport { kinds as KINDS_, farTree as farTree_, SETS as SETS_, MI as MI_ };', 'ui.js': '\nexport { ico as ICO_, PIC as PIC_ };', 'clouds.js': '\nexport { L as LIST_, N as COUNT_, H as H_, WIDE as WIDE_ };', 'man.js': '', 'hero.js': '\nexport { shore as shore_ };', 'houses.js': '\nexport { roofSide as roofSide_, gables as gables_ };', 'sky.js': '\nexport { HUE as HUE_ };' };
 const NAMES = 'things shade clouds sky land lands world figures foes man detail hero beasts fight gather waves houses body strokes paws bits edge arena play goods ui build pieces paint village folk ch1 cave indoors boat ship fish light fall skylife wild sound'.split(' ');
