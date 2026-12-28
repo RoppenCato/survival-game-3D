@@ -12,12 +12,27 @@ class Thing:
 static var solids := []          ## [x, z, radius, top, bottom]
 static var _cells := {}
 static var walls := []
+static var it: Things
+static var grow: Array = []
+static var benches: Array = []
+static var tables: Array = []
+static var beds: Array = []
+static var chests: Array = []
+static var marks: Array = []
+static var fire: Variant = null
+
+## A thing by its name and number, as home.json knows it.
+static func thing(q: Array) -> Variant:
+	var l = it.all.get(q[0])
+	return l[int(q[1])] if l and int(q[1]) < l.size() else null
+
 
 var shapes := {}                 ## name: {mat, lods: [ArrayMesh], far}
 var all := {}                    ## name: [Thing]
 var mats := {}
 
 func start(info: Dictionary) -> void:
+	it = self
 	Brush.start()
 	var cut := {"thing": [["FADE", "GRAIN .25", "INK 1."], ""], "rock": [["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		"tree": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"], "fir": [["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"], "cull_disabled"],

@@ -54,7 +54,7 @@ static func start() -> void:
 	_save_t = 0.0
 	_spits = {}
 
-static func hero() -> Hero:
+static func hero() -> Variant:
 	return Main.it.hero
 
 ## How far he is past a step of Arnor's chain: under nought before it.
@@ -182,7 +182,7 @@ static func _first(kinds: Array, but: Variant = null) -> Variant:
 ## What is seen on him: in his hands, on his back, at his belt, and his clothes.
 static func wear() -> void:
 	if Main.it == null or Main.it.hero == null: return
-	var h := hero()
+	var h = hero()
 	var it = in_hand()
 	var k := hand_kind_of(it)
 	var busy: bool = Fight.carrying() != null or S.aboard or h.swim
@@ -244,7 +244,7 @@ static func use(i: int) -> void:
 	UI.dirty()
 
 static func _hands_free() -> bool:
-	var h := hero()
+	var h = hero()
 	return not (h.one or h.fixed or h.swim or h.dash or h.down or h.heavy)
 
 ## What he takes in hand is drawn, and what he puts away goes down; it never keeps him from a blow.
@@ -309,7 +309,7 @@ static func _eat(i: int) -> void:
 	UI.dirty()
 	did("ate:" + it)
 	if _hands_free():
-		var h := hero()
+		var h = hero()
 		var full: bool = h.in_hand.get("R") != null
 		if full and (h.in_hand.get("L") != null or h.in_hand.get("arm") != null): return
 		h.act("idle", {"track": "eatL" if full else "eat", "dur": 1.1, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.5, "slow": 1.0})
@@ -320,7 +320,7 @@ static func pieces(k: String) -> Array:
 	return Build.pieces.filter(func(p): return p.k == k)
 
 static func near(list: Array, r: float) -> Variant:
-	var p := hero().p
+	var p: Vector3 = hero().p
 	var best = null
 	var m := r
 	for q in list:
@@ -425,19 +425,21 @@ static func _words() -> Array:
 	match S.q:
 		"shore": return [lines("line.arnor.meet"), func(): _asked("meet", "house")]
 		"house":
-			if mended_all(): return [lines("line.arnor.mended"), func(): _asked("mended", "meat")]
+			if mended_all(): return [[lines("line.arnor.teach")[0], lines("line.arnor.wait.meat")[0]], func(): _asked("mended", "meat")]
 			return [line("line.arnor.wait.no-walls"), Callable()]
 		"meat":
-			if S.seen.has("boar"): return [lines("line.arnor.deer"), func(): _asked("boar", "deer")]
+			if S.seen.has("boar"): return [lines("line.arnor.deer.bow" if S.held.has("bow") else "line.arnor.deer"), func(): _asked("deer", "deer")]
 			return [line("line.arnor.wait.meat"), Callable()]
 		"deer":
 			if count("roastVenison"): return [lines("line.arnor.supper"), _supper]
 			return [line("line.arnor.wait.deer"), Callable()]
 		"sleep": return [line("line.arnor.evening"), Callable()]
-		"boat": return [lines("line.arnor.boat"), func():
+		"boat": return [lines("line.arnor.teach").slice(1), func():
 			S.seen.mine = 1
 			_asked("boat", "east")]
-	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func(): S.seen.graves = 2]
+	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
+		S.seen.graves = 2
+		did("talk:arnor:graves")]
 	return [line("line.arnor.taught"), Callable()]
 
 static func _asked(moment: String, next: String) -> void:
@@ -499,12 +501,12 @@ static func place_arnor(at_once := false) -> void:
 
 static func gap() -> Variant:
 	if S.q != "house": return null
-	var p := hero().p
+	var p: Vector3 = hero().p
 	var best = null
 	var m := 2.6
 	for g in Houses.mends:
 		if g.on: continue
-		var d := Vector2(p.x - g.x, p.z - g.z).length()
+		var d: float = Vector2(p.x - g.x, p.z - g.z).length()
 		if d < m:
 			m = d
 			best = g
@@ -516,7 +518,7 @@ static func gap() -> Variant:
 	var e := 1e9
 	for f in L:
 		if roof and f.k != "roof": continue
-		var d := Vector2(f.x - p.x, f.z - p.z).length() + f.y * 0.2
+		var d: float = Vector2(f.x - p.x, f.z - p.z).length() + f.y * 0.2
 		if d < e:
 			e = d
 			n = f
@@ -591,8 +593,8 @@ static func _cook(dt: float) -> void:
 const ROAST := {"venison": "Roast venison", "boarMeat": "Roast boar", "fish": "Roast the fish", "meat": "Roast bear meat"}
 
 static func what() -> Variant:
-	var h := hero()
-	var p := h.p
+	var h = hero()
+	var p: Vector3 = h.p
 	if h.down or S.aboard == 2: return null
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
@@ -703,7 +705,7 @@ static func new_day(p: Variant) -> void:
 	Ch1.morning()
 
 static func sleep(b: Dictionary) -> void:
-	var h := hero()
+	var h = hero()
 	hush()
 	var a: float = b.get("a", 0.0) + PI / 2.0
 	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + 0.40, "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
@@ -725,7 +727,7 @@ static func sleep(b: Dictionary) -> void:
 		save(), 1.6, "Night")
 
 static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> void:
-	var h := hero()
+	var h = hero()
 	h.fixed = null
 	h.down = false
 	S.away = false
@@ -749,7 +751,7 @@ static func _beside(x: float, z: float) -> Vector2:
 
 ## He falls: he wakes where he last slept, or by the wreck, and has lost nothing.
 static func die() -> void:
-	var h := hero()
+	var h = hero()
 	if h.down: return
 	h.down = true
 	Main.it.building(false)
@@ -788,7 +790,7 @@ static func tick(dt: float) -> void:
 	for l in _later.filter(func(q): return q[0] <= 0.0):
 		_later.erase(l)
 		l[1].call()
-	var h := hero()
+	var h = hero()
 	if h.swim != _swam:
 		_swam = h.swim
 		wear()
@@ -816,7 +818,7 @@ static func tick(dt: float) -> void:
 	if randf() < dt: place_arnor(false)
 	if talk and (talk.q.d if talk.q else Main.it.smith.d if talk.who == "Arnor" else 0.0) > 4.5: hush()
 
-static func _breath(dt: float, h: Hero) -> void:
+static func _breath(dt: float, h: Variant) -> void:
 	if not h.down and S.hp > 0.0 and now - _hurt_at > 8.0:
 		var warm: bool = near(fires(), 4.2) != null
 		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
@@ -832,7 +834,7 @@ static func path(n: int) -> String: return "%s%d.save" % [SAVES, n]
 
 static func save() -> void:
 	if not keep or Main.it == null or Main.it.hero == null: return
-	var h := hero()
+	var h = hero()
 	if h.down: return
 	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
 	S.fog = UI.fog()
@@ -881,7 +883,7 @@ static func settle() -> void:
 	Gather.settle()
 	Boat.start_over()
 	if S.p:
-		var h := hero()
+		var h = hero()
 		h.p = Vector3(S.p[0], S.p[1], S.p[2])
 		h.drawn = h.p.y
 		h.yaw = S.p[3]

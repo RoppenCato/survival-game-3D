@@ -24,3 +24,9 @@ static func spent(b = null):
 
 static func met(a = null, b = null, r = 0):
 	return null
+
+static func make(_kind = null, _x = null, _z = null, _o = {}): return null
+
+static func gone(_b = null): pass
+
+static func lay(_b = null, _at = null, _yaw = 0.0): pass
