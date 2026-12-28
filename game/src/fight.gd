@@ -688,7 +688,7 @@ static func slipped(b: Foe) -> void:
 	# what tells it: dust stands where his feet were, and whoever struck goes on after his own blow and has no other ready
 	var was: Vector3 = h.p - Vector3(h.dash.x, 0.0, h.dash.z) * Hero.MOVE.dash * h.dash.t
 	var u := Vector3(was.x - b.p.x, 0.0, was.z - b.p.z).normalized()
-	Edge.puff(was, 0.40)
+	Bits.cloud(was, -u, 0.9)
 	b.overreach(u)
 
 static func dash() -> void:

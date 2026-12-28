@@ -379,20 +379,17 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 			return [5.2, b.want, 7.0]
 	return []
 
-## Before it runs at him it lowers its head and scrapes the ground, twice, so that he sees it from where he stands: longer the first time.
+## Before it runs at him it lowers its head and scrapes the ground, so that he sees it from where he stands: longer the first time.
 const WARNS_FIRST := 1.25
 const WARNS := 0.90
-const SCRAPES := [0.26, 0.58]      ## when in that time the foot goes back over the ground (paws.gd moves it)
 
+## The sound and the turf of it, each time the forefoot is drawn back over the ground; the foot, the head and the dust are paws.gd's (`_paw_ground`).
 static func _scrape(b: Foe) -> void:
-	if b.scrapes >= SCRAPES.size() or 1.0 - b.t / b.wt < SCRAPES[b.scrapes]: return
+	var gone := b.wt - b.t
+	if gone < (b.scrapes + 0.45) * Paws.SCRAPE or gone > b.wt * 0.94: return
 	b.scrapes += 1
 	var f := Vector3(sin(b.yaw), 0, cos(b.yaw))
-	var at := b.p + f * 0.45 + Vector3(f.z, 0, -f.x) * (0.14 if b.k == "boar" else 0.0) + Vector3(0, 0.08, 0)
-	for i in 2: Edge.puff(at - f * (0.25 + 0.55 * i), 0.42 + 0.14 * i)
-	Bits.burst("dust", at, 8, 0.25, 1.2, -f * 2.0 + Vector3(0, 0.6, 0))
-	Bits.burst("clod", at, 11, 0.15, 1.0, -f * 2.0 + Vector3(0, 0.8, 0))
-	b._rock_v.x += 2.2
+	Bits.burst("clod", b.p + f * 0.5 + Vector3(0, 0.08, 0), 7, 0.15, 1.0, -f * 2.0 + Vector3(0, 0.6, 0))
 	Snd.at("bush", b.p, 0.8, 0.7)
 	if b.scrapes == 2: Snd.at("boar", b.p, 1.0, 0.85)
 

@@ -36,7 +36,7 @@ const SHIELD := {"c": "block", "a": 0.0, "b": 1.0, "at": 0.4}
 const DRAW := {"c": "bow_draw", "a": 0.1, "b": 1.0, "at": 0.5}
 
 ## So far apart, middle to middle, the end of what a man strikes with is at the other's chest; he comes on until it is, and a blow that falls short does not count.
-const MEETS := {"raidSpear": 2.16, "ironSword": 1.60, "raidAxe": 1.36, "cudgel": 1.30, "bash": 1.05}
+const MEETS := {"raidSpear": 2.16, "ironSword": 1.42, "raidAxe": 1.18, "cudgel": 1.30, "bash": 1.05}
 const SHORT := 0.30        ## and this much further off it still finds him
 const LATE := 0.06         ## so long after its time, a part of the blow, he may still be coming on
 

@@ -99,6 +99,13 @@ static func burst(kind: String, at: Vector3, n := 10, wide := 0.0, k := 1.0, pus
 		if on: kind = "rime" if on == "snow" else "drop"
 	it._burst(kind, at, n, wide, k, push)
 
+## A cloud struck out of the ground, whatever the ground is: earth, water or snow.
+static func cloud(at: Vector3, way := Vector3.ZERO, size := 1.0) -> void:
+	match under(at):
+		"water": splash(at.x, at.z, size * 0.5)
+		"snow": burst("rime", at + Vector3(0, 0.05, 0), int(16 * size), 0.35 * size, 1.0, way * 0.4)
+		_: Dust.puff(at, way, size)
+
 ## What a foot or a body strikes up at a place: "water", "snow" (on the ice too), or "" for the bare ground.
 static func under(at: Vector3) -> String:
 	if Cave.inside(): return ""

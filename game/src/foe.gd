@@ -615,7 +615,7 @@ func _crash(what: Array, n: Vector3) -> void:
 		Bits.burst("chip", at, 12, 0.5, 1.1, back)
 		if tree and not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree" and g.sp in ["pine", "oldPine"]):
 			Bits.burst("shaken", Vector3(what[0], p.y + 3.4, what[1]), 14, 3.6)
-	Edge.puff(Vector3(n.x, p.y, n.z), 0.42)
+	Bits.cloud(Vector3(n.x, p.y, n.z), Vector3.ZERO, 1.1)
 	Snd.at("trunkhit" if tree else "thud", p, 1.2, 1.0 if tree else 0.75)
 	Snd.at("boar", p, 0.6, 1.35)
 	if d < 9.0: Fight.hold(0.05)
