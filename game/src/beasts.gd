@@ -142,18 +142,33 @@ static func walls_near(x: float, z: float) -> Array:
 	return _wall_cells.get(Vector2i(floori(x / 8.0), floori(z / 8.0)), [])
 
 ## The yard and the sea turn them: where one that means to go to n goes instead.
+## Whoever hunts him comes after him into the water, as deep as it can stand, and out on the ice; at peace they keep 4 m from the shore.
+const WADES := {"man": 0.8, "wolf": 0.45, "boar": 0.35, "bear": 1.0, "deer": 0.5, "cow": 0.5}
+
+## How deep the still water is at a place; 0 on land and on the ice.
+static func depth(x: float, z: float) -> float:
+	if Frost.top(x, z, 9.0) > -100.0: return 0.0
+	var fr = Land.fresh(x, z)
+	return maxf(0.0, (0.0 if fr == null else fr) - Land.height(x, z))
+
 static func keep_off(b: Foe, n: Vector3) -> Vector3:
-	if b.K.has("man"): return n if Land.height(n.x, n.z) > -0.8 else b.p
+	var man := b.K.has("man")
+	var deep := depth(n.x, n.z)
+	var stands: bool = deep <= WADES.get("man" if man else b.k, 0.2) or deep < depth(b.p.x, b.p.z)
+	b.wade = deep
+	if man: return n if stands else b.p
+	var hunts: bool = b.K.has("foe") and not b.calm() and b.st != "flee"
+	var shore: bool = Land.coast(n.x, n.z) >= 4.0 or hunts or Land.coast(n.x, n.z) > Land.coast(b.p.x, b.p.z)
 	var here := Vector2(b.p.x, b.p.z).distance_to(YARD_AT)
 	var there := Vector2(n.x, n.z).distance_to(YARD_AT)
 	var yard := there < YARD - 5.0 and there < here and not b.K.has("tame")
-	if not yard and Land.coast(n.x, n.z) >= 4.0 or not b.alive and Land.height(n.x, n.z) > -0.6: return n
+	if not yard and shore and stands or not b.alive and Land.height(n.x, n.z) > -0.6: return n
 	if b.st != "flee": b.want = atan2(b.hx - b.p.x, b.hz - b.p.z)
 	if yard and here < YARD - 5.5: n = b.p      # inside already: it turns, and walks out
 	elif yard:
 		var out := (Vector2(n.x, n.z) - YARD_AT).normalized() * (YARD - 5.0) + YARD_AT
 		n = Vector3(out.x, n.y, out.y)
-	if Land.coast(n.x, n.z) < 3.0: n = b.p
+	if not (shore and stands): n = b.p
 	if b.st == "charge":
 		b.st = "rest"
 		b.t = 1.0
@@ -461,7 +476,7 @@ static func _fallen() -> bool: return _down_t > 1.3
 static var _down_t := 0.0
 
 static func _lies(b: Foe) -> bool:
-	return b.st == "dead" and not b.held and b.wait <= 0.0 and b.visible and b.fig != null and b.gone > 1.3 and (b.fig.fall == null or b.fig.fall.asleep)
+	return b.st == "dead" and not b.held and b.wait <= 0.0 and b.visible and b.fig != null and b.gone > 1.3 and (b.fig.fall == null or b.fig.fall.asleep and not b.fig.fall.afloat)
 
 static func _middle(b: Variant) -> Vector3:
 	return b.fig.bone("Hips" if b is Hero or b.K.has("man") else "chest").origin
@@ -513,6 +528,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				b._late = 0.0
 				continue
 		b.tick(dt)
+	Edge.it.foes(dt)
 	_lie_down(dt)
 
 ## A dead one laid somewhere by hand: over a stone at a blot.

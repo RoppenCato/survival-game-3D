@@ -8,6 +8,9 @@ const BROAD := ["netTangle", "brokenDoor", "cart", "beachedBoat", "charredBeam",
 const STONES := ["rock_", "boulder_", "rockFormation"]
 const STEEP := 0.55          # the ground's normal: steeper than this no plant is left
 
+## What stands in something else within doors, and where it goes instead: [what, from x, z, to x, z]. In the smith's longhouse in Saltvik the weaver stood in the bed.
+const SHIFT := [["loom", 34.21, -449.77, 32.10, -449.77], ["quern", 31.92, -449.77, 33.30, -449.77]]
+
 var _solid := {}     # by a thing's number in the row
 var _grows := {}
 var _told := {}
@@ -23,6 +26,7 @@ func play() -> void:
 			if d.get(q): _grows[Things.index(d[q][0], int(d[q][1]))] = d
 	_named = home.benches + home.tables + home.chests
 	_racks(home)
+	for q: Array in SHIFT: _shift(home, q)
 	for n: String in Things.kinds:
 		if NOT.any(func(q): return n.contains(q)) or _built(n): continue
 		var k: Things.Kind = Things.kinds[n]
@@ -41,6 +45,27 @@ func play() -> void:
 	for n in _told: say("%s: %s" % [n, _told[n]])
 	_write("home.json", JSON.stringify(home, "", false).to_utf8_buffer())
 	_write("things.bin", Things.raw.to_byte_array())
+
+func _shift(home: Dictionary, q: Array) -> void:
+	var from := Vector2(q[1], q[2])
+	var by := Vector2(q[3], q[4]) - from
+	var k: Things.Kind = Things.kinds[q[0]]
+	for g in range(k.first, k.first + k.n):
+		if Vector2(Things.raw[g * 16 + 9], Things.raw[g * 16 + 11]).distance_to(from) > 0.1: continue
+		Things.raw[g * 16 + 9] += by.x
+		Things.raw[g * 16 + 11] += by.y
+		_tell(q[0], "moved within doors")
+		for o: Dictionary in home.v_things:
+			if o.n == q[0] and Vector2(o.x, o.z).distance_to(from) < 0.1:
+				o.x += by.x
+				o.z += by.y
+		for s: Array in home.solids:
+			if s.size() > 6 and s[5] == q[0] and Vector2(s[0], s[1]).distance_to(from) < 0.1:
+				s[0] += by.x
+				s[1] += by.y
+		if q[0] == "loom": for w: Array in home.walls:
+			if (Vector2(w[0], w[1]) + Vector2(w[2], w[3])).distance_to(from * 2.0) < 0.1:
+				for i in 4: w[i] += by[i % 2]
 
 func _write(n: String, b: PackedByteArray) -> void:
 	FileAccess.open("res://data/home/%s.gz" % n, FileAccess.WRITE).store_buffer(b.compress(FileAccess.COMPRESSION_GZIP))

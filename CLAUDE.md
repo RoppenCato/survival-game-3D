@@ -40,10 +40,10 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `supper.gd` (the meal with Arnor), `dust.gd`, `lights.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
-  models (`assets/models/shapes/`) over them again: without it the old ones come back.
+  models (`assets/models/shapes/`) over them again: without it the old ones come back. After `pack_home.js` also `sh tools/export/settle.sh`: it sets every thing of home water on its ground.
 - **A new shader of kind `.glsl` or a new `class_name`:** `engine/Godot_v4.8-stable_win64_console.exe --path game --headless --import` once;
   it also names every script error in the project.
 - **Looking and testing** (`game/src/shot.gd`, all through `sh tools/run.sh ...`; tests are silent by themselves):
@@ -51,7 +51,8 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   a played piece at an even pace (the commands are in `act()`; `strip name 10,4` a sheet of pictures); `W=3440 H=1440 ... hands=1` plays with
   the real keyboard and mouse events in real time and tells of every slow frame; `fps=1`; `cost=62,4` what each part costs the card, `prof=62,4` the processor.
 - **The game plays itself through** (`game/tests/`, `docs/state/testing.md`): `sh tools/play.sh play0 shore,house,boar C:/folder` a few parts, `sh tools/playall.sh C:/folder` everything; `sh tools/play.sh saved all C:/folder` what a save keeps.
-  A run by script never touches the player's own saves or settings (`quiet=1`).
+  A run by script never touches the player's own saves or settings (`quiet=1`); an error in a script counts as a fault. The longer ones: `qa_whole`, `qa_winter`, `qa_sea`, `qa_build`, `qa_rite`, `qa_mid`, `qa_round`, `qa_odd`, `qa_chain`.
+  Looking at one person, place or room: `bot=eyes at="a:12:@Gorm/fork:0.9"`; things that hang in the air: `bot=footing`.
   `sh tools/both.sh` the same eye in both versions.
 - **Frame time on Robin's computer at 3440 by 1440 (2026-12-28):** 101 to 146 a second, no frame over 11 ms in play. The card spends it on
   corners, not on pixels: near trees about 4 ms, grass 2.5, shadows 1.3, smoothing 1.5. Trees at full detail reach 28 to 40 m (`things.gd`).
@@ -96,7 +97,7 @@ this chat, each with a brief in its folder; whoever takes a role again reads the
 | **Terry, QA and Wayne, QA** | `docs/testing/` | playing it, looking at it, faults |
 
 - **How several work at once:** each has a git worktree of its own under `.claude/worktrees/` and files nobody else edits; `sh tools/land.sh`
-  brings committed work onto the shared branch `trunk` once every script parses; I bring `trunk` to `main` and push. `docs/building-in-godot.md` has the rules.
+  brings committed work onto the shared branch `trunk` once every script parses; I bring `trunk` to `main` and push with `sh tools/bring.sh` (commit first; nobody ever moves `trunk` by hand). `docs/building-in-godot.md` has the rules.
 - The 2D game's studios (Clive, GD; Colin, AD; Alistair, LD; Derek, SD, under `C:\dev\SG`) stay with the 2D game. What they made is ours to copy;
   nothing in their folders is changed.
 - **Copy a drop as the whole folder.** No session can hear: a new sound starts from a reference Robin likes, measured, and Robin

@@ -211,8 +211,40 @@ func _throw(going: Vector3, blow: Vector3, k: float) -> void:
 	for q: Array in Things.near(p[_low].x, p[_low].z):
 		if q[2] > 0.0 and q[3] > y0 + 0.3 and q[4] < y0 + 1.0 and not Things.movers.any(func(m: Array) -> bool: return is_same(m, q)): _near.append(q)
 
-static func _ground(x: float, z: float) -> float:
-	return Paws.stage.call(x, z) if Paws.stage.is_valid() else Land.height(x, z)
+func _ground(x: float, z: float) -> float:
+	return Paws.stage.call(x, z) if Paws.stage.is_valid() else maxf(Land.height(x, z), _ice)
+
+# ---- the ice bears it; in water too deep to lie in it floats, half under, and goes up and down with the waves
+
+const DRY := -1e9
+const FLOATS := 0.05              ## so far under the water's face the trunk's joints come to rest; arms and legs hang a little lower
+var afloat := false
+var _ice := DRY                   ## the ice's face where it is
+var _sea := DRY                   ## the water's
+var _wet := false                 ## it has gone through the face of the water once
+var _slept := 0.0                 ## how high the water stood when it came to rest
+var _clear := 0.0                 ## and how much lower it could go before it lay on the ground
+
+func _water() -> void:
+	if Paws.stage.is_valid() or Cave.inside(): return
+	var q := p[_low]
+	_ice = Frost.top(q.x, q.z, q.y + 0.6)
+	_sea = Sea.level(q.x, q.z) if _ice == DRY and (Land.height(q.x, q.z) < 0.6 or Land.fresh(q.x, q.z) != null) else DRY
+	if not _wet and p[_top].y < _sea:
+		_wet = true
+		Bits.splash(p[_top].x, p[_top].z, 0.9)
+		Snd.at("splash", p[_top], 0.7)
+
+## At rest on the water: it rises and sinks with it, and rolls a little.
+func _bob(dt: float) -> void:
+	if not f.seen(): return
+	var q := p[_low]
+	var way := maxf((Sea.level(q.x, q.z) - _slept) * 0.85, -_clear)
+	_lift = lerpf(_lift, way, 1.0 - exp(-5.0 * dt))
+	t += dt
+	var roll := Basis(Vector3(sin(home.origin.x * 7.0), 0, cos(home.origin.x * 7.0)), sin(t * 1.15) * 0.045) * Basis(Vector3.UP, sin(t * 0.31) * 0.06)
+	f.global_transform = Transform3D(roll, q + Vector3(0, _lift, 0)) * Transform3D(Basis.IDENTITY, -q) * home
+var _lift := 0.0
 
 func _frame(two: Array) -> Quaternion:
 	var x := (p[two[0]] - p[two[1]]).normalized()
@@ -246,8 +278,11 @@ func end() -> void:
 func tick(dt: float) -> void:
 	f.pale(dt)
 	_fly(dt)
-	if asleep: return
+	if asleep:
+		if afloat: _bob(dt)
+		return
 	t += dt
+	_water()
 	# the movement of dying goes along with the body, and for a moment the body still holds to it
 	f.low.mix("death", 0.0, dt, 16.0)
 	f.low.act("death").set_part(t / (1.05 if kind == "man" else 0.75))
@@ -274,8 +309,40 @@ func tick(dt: float) -> void:
 	var most := 0.0
 	for i in p.size(): most = maxf(most, p[i].distance_squared_to(o[i]))
 	_still = _still + dt if sqrt(most) / STEP < 0.12 and t > 0.8 else 0.0
-	if _still > 0.3 or t > 5.0: asleep = true
+	if _still > 0.3 or t > 5.0: _sleep(_sea)
 	if f.seen() or asleep: _pose()
+
+## It has come to rest, with the water so high.
+func _sleep(sea: float) -> void:
+	asleep = true
+	_clear = 9.0
+	for i in p.size(): _clear = minf(_clear, p[i].y - g[i])
+	afloat = _sea > DRY and _clear > 0.03
+	_slept = sea
+
+## One that lies dead already when the game is opened: as it lay (`joints`, the `p` a save kept), or, when that is not known, fallen where it stands and come to rest, all at once and unseen.
+static func lying(fig: Fig, joints := PackedVector3Array()) -> void:
+	fig.now = "death"
+	fig.low.mix("idle", 0.0, 1.0, 1000.0)
+	fig.sample()
+	fig.fall = Fall.new(fig, Vector3.ZERO, Vector3.ZERO, 0.0)
+	fig.fall._rest(joints)
+
+func _rest(joints: PackedVector3Array) -> void:
+	_wet = true
+	_hit = -1.0
+	var known := joints.size() == p.size()
+	if known: p = joints.duplicate()
+	_water()
+	var n := 0
+	while not known and n < 420:
+		n += 1
+		t += STEP
+		_step(0.0, Vector3.ZERO)
+	for i in p.size(): g[i] = _ground(p[i].x, p[i].z) + r[i]
+	o = p.duplicate()
+	_sleep(p[_low].y + FLOATS if known and _sea > DRY else _sea)
+	_pose()
 
 func _step(tone: float, with: Vector3) -> void:
 	const S2 := STEP * STEP
@@ -293,7 +360,10 @@ func _step(tone: float, with: Vector3) -> void:
 	var down := Vector3(0, -11.5 * S2, 0)
 	for i in n:
 		var a := p[i]
-		var b := a + (a - o[i]) * 0.997 + down
+		var b := a
+		var under := clampf((_sea - (FLOATS if core[i] else FLOATS + 0.07) - a.y) / 0.12 + 1.0, 0.0, 1.5)      # 1 where the water carries it
+		if under > 0.0: b += (a - o[i]) * 0.965 + down * (1.0 - under)
+		else: b += (a - o[i]) * 0.997 + down
 		o[i] = a
 		if tone > 0.001 and bone[i] >= 0:
 			var d := c[i] + with - b
@@ -443,11 +513,14 @@ func drop(where: String, going: Vector3) -> void:
 ## They turn in the air and lie down flat.
 func _fly(dt: float) -> void:
 	for d: Dictionary in _drops:
-		if d.on > 0.6 or not is_instance_valid(d.m): continue
+		if d.on > 0.6 and not d.has("wet") or not is_instance_valid(d.m): continue
 		var m: Node3D = d.m
 		var at := m.global_transform.origin
 		var B := m.global_transform.basis
 		var ground := _ground(at.x, at.z) + (0.05 if d.flat else 0.03)
+		if d.flat and _sea > DRY and Sea.level(at.x, at.z) > ground:      # a shield floats, iron goes to the bottom
+			ground = Sea.level(at.x, at.z) + 0.01
+			d.wet = true
 		if d.on == 0.0:
 			d.v.y -= 11.5 * dt
 			at += d.v * dt

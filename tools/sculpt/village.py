@@ -90,6 +90,25 @@ if want('claimStone_1', 'claimStone_2', 'claimStone_3'):
             for i in range(13): a = i / 13 * 6.283 + R.uniform(-.15, .15); r = R.uniform(.085, .135); lump(L, (math.cos(a) * .47, math.sin(a) * .34, r * .42), (r, r * .85, r * .72), .35)
             for i in range(30): a = R.uniform(0, 6.28); L.append(plant((math.cos(a) * R.uniform(.55, .68), math.sin(a) * R.uniform(.42, .54), 0), R, 4, .13, .012, ['#6f8436', '#7f9140', '#5f7331'], 1.6))
         add('claimStone_%d' % v, L, .03)
+# ================================================================ the rune stones: one for each rune, its sign cut large, painted red; `_off` the same unpainted, for one that sleeps
+SIGNS = {k: v['strokes'] for k, v in __import__('json').load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'runesigns.json'), encoding='utf-8')).items() if 'strokes' in v}
+for ri, rid in enumerate(SIGNS):
+    if not want('rune_' + rid, 'rune_' + rid + '_off'): continue
+    R = np.random.RandomState(700 + ri); H, B = 1.60 + .12 * R.rand(), -.14; hw = .34 + .03 * R.rand(); lean = R.uniform(-1, 1)
+    f = Field((-.52, -.30, B - .08), (.52, .30, H + .06), .0165); f.box((0, 0, (H + B) / 2), (hw, .145, (H - B) / 2), rd=.06); X, Y, Z = f.grid()[1:]
+    for nx, ny, nz, h in ((.95, 0, .28 + .08 * lean, .640), (-.95, .05, .24 - .08 * lean, .600), (.62 + .1 * lean, 0, .80, 1.440), (-.58 + .1 * lean, 0, .84, 1.470), (.1, -.9, .22, .400), (.9, .1, -.4, .38), (.4, .9, .1, .260), (-.5, .9, 0, .235)): v = np.linalg.norm([nx, ny, nz]); f.d = smax(f.d, (nx * X + ny * Y + nz * Z - h) / v, .03).astype(F)
+    f.push(lambda X, Y, Z: .070 * (fbm(X * 3.2 + ri * 3.7, Y * 3.2, Z * 2.4) - .5) * lerp(1, .22, ss(-.04, -.10, Y)) + .022 * (fbm(X * 9 + ri, Y * 9, Z * 9) - .5) * lerp(1, .5, ss(-.04, -.10, Y))); st = f.mesh(5200); sf = Surf(st); D = Y_
+    at = lambda p: V((p[0] - 5) * .046, -.6, .79 - (p[1] - 7) * .060)
+    sign = [([at(p) for p in q], .054) for q in SIGNS[rid]]
+    rim = [([V(x * hw / .34, -.6, z) for x, z in ((-.255, .16), (-.275, .50), (-.262, .92), (-.215, 1.25), (-.10, 1.385), (.02, 1.41), (.13, 1.37), (.225, 1.22), (.262, .92), (.272, .50), (.250, .16))], .013)]
+    import copy
+    for on in (1, 0):
+        s = copy.deepcopy(st); stonepaint(s, f, 53 + ri, .9, .16, .6, vox=.0165); L = [s]; R = np.random.RandomState(720 + ri); dark, edge = ('#b02c20', '#4e1c17') if on else ('#4a443e', '#d2c9b4')
+        for P, w_ in rim + sign: big = w_ > .03; L += [mark(sf, P, w_ * (1.42 if big else 1.8), edge, D, .0016, step=.026, taper=(.9, .9), vary=.10), mark(sf, P, w_, dark, D, .0030, step=.026, taper=(.85, .85), vary=.12)]
+        L.append(ground(.56, .42, .05, 6, '#5a4735', '#6d5a42', 30, 7))
+        for i in range(9): a = i / 9 * 6.283 + R.uniform(-.2, .2); r = R.uniform(.06, .11); lump(L, (math.cos(a) * .43, math.sin(a) * .30, r * .42), (r, r * .85, r * .72), .35)
+        for i in range(20): a = R.uniform(0, 6.28); L.append(plant((math.cos(a) * R.uniform(.50, .60), math.sin(a) * R.uniform(.36, .46), 0), R, 4, .12, .012, ['#6f8436', '#7f9140', '#5f7331'], 1.6))
+        add('rune_' + rid + ('' if on else '_off'), L, .03)
 # ================================================================ the pot over ashes
 if want('cauldron'):
     L, R = [ground(.52, .46, .07, 3, '#4b4643', '#7a7570')], np.random.RandomState(4); top = V(0, 0, 1.20)

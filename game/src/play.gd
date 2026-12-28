@@ -40,7 +40,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": []}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": []}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -905,6 +905,7 @@ static func save() -> void:
 	S.fog = UI.fog()
 	S.built = Build.save()
 	S.painted = Paint.save()
+	S.bodies = Fight.keep()
 	S.when = Time.get_unix_time_from_system()
 	DirAccess.make_dir_recursive_absolute(folder())
 	# written beside and moved over, so that a crash in the middle never hurts the save
@@ -958,6 +959,7 @@ static func settle() -> void:
 		h.yaw = S.p[3]
 		Main.it.view.yaw = h.yaw
 	wear()
+	Fight.put_back(S.bodies)
 	place_arnor(true)
 
 ## Chapter 1 from its start (Robin, 2026-11-14): chapter 0 behind him, his boat beside him on the big island's shore, and what he has by then (the list is mine).

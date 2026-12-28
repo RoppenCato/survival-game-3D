@@ -15,5 +15,7 @@
 - **Arnor speaks at the blót** if he lives within 30 m of it: a word for the season as the blood falls, another when the lightning has written.
   Ár and Bear strength are gifts beside them, always with him.
 - **Winter** gives no berries, grass, flax, angelica or roseroot by hand.
+- **Each rune has a stone with its own sign** (Murray, AD): `rune_<name>` red when it is awake, `rune_<name>_off` bare when it sleeps, at the altar, at Hallveig's blót (`rune_ar`) and where the Old Man
+  fell (`rune_strong`). Pictures and stones read the same file, `tools/sculpt/runesigns.json`. Signs without the canon's word (`LORE?`): the Stone guard ᛦ, the Hunter's stride and Sugar rush as in 2D.
 - **Tested by script** (`play1 altar`): laid too early, laid in time, the storm, a stone taken, winter by morning, another woken. **Not tested:** how each rune feels in play; the runes' numbers are first settings.
 - **Not built:** runes that change a key (the guard-blow, the dash), tiers, marks for combinations. They belong to the rework Robin has put with the pet chapter.

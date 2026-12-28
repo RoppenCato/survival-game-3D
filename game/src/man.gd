@@ -434,6 +434,7 @@ var _was := 0.0
 var _load := ""
 var _bag: Node3D
 var _staff: MeshInstance3D
+var _hay: Node3D                 ## the armful he lifts, at the haystack and the trough
 var _known := false
 
 ## One of them, this frame. q: whoever has fig, x, y, z, yaw and role; o:
@@ -454,6 +455,7 @@ static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var talk: String = o.get("talk") if o.get("talk") else ""
 	m._take(o.get("load") if (v > 0.1 or o.get("held")) and o.get("load") else "")
 	if m._staff: m._staff.visible = not sits
+	if m._hay and work != "fork": m._hay.visible = false
 	# now and then he looks at something else
 	m._glance_t -= dt
 	if m._glance_t < 0.0:
@@ -519,6 +521,20 @@ func _works(work: String, dt: float, t: float, looks: bool, lands: Callable) -> 
 		var a := 0.55 + 0.1 * sin(t * 0.7)
 		look = p + Vector3(sin(yaw) * a, 1.25 if work in ["weave", "hang", "haul"] else 0.75, cos(yaw) * a)
 	puff = 1.8 if work in ["split", "fork", "haul"] else 1.1
+	if work == "fork": _armful(u)
+
+## Between his two palms from where he has scooped it up until he lets it go.
+func _armful(u: float) -> void:
+	if _hay == null:
+		_hay = Fig.thing("grassSheaf")
+		if _hay == null: return
+		f.add_child(_hay)
+	var k := smoothstep(0.14, 0.24, u) * (1.0 - smoothstep(0.58, 0.66, u))
+	_hay.visible = k > 0.02
+	if not _hay.visible: return
+	var a := f.to_local(f.place("R").global_position)
+	var b := f.to_local(f.place("L").global_position)
+	_hay.transform = Transform3D(Basis.from_euler(Vector3(0.2, 0.25, 0.0)).scaled(Vector3(1.25, 1.7, 2.0) * (0.6 + 0.4 * k)), (a + b) * 0.5 + Vector3(0, 0.10, 0.04))
 
 ## He stands about: the weight goes from one leg to the other, and he speaks with his hands, now the one and now both, and lets them fall between.
 func _stands(dt: float, t: float, talk: String) -> void:

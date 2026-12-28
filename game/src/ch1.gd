@@ -452,7 +452,7 @@ static func _raise_stone(a: Variant) -> void:
 	var x: float = a.x + 1.0
 	var z: float = a.z + 1.75
 	var y := Land.height(x, z) - 0.04
-	_stone = {"m": _stand("claimStone_3", 0.95, Vector3(x, y, z), Vector3(0, 0.5, 0)), "x": x, "y": y, "z": z}
+	_stone = {"m": _stand("rune_ar", 0.95, Vector3(x, y, z), Vector3(0, 0.5, 0)), "x": x, "y": y, "z": z}
 
 static func _take_rune() -> void:
 	Play.converse("Hallveig", Text.lines("line.blot.rune"), func():
@@ -668,6 +668,8 @@ static func _old_man_home() -> void:
 		_old.st = "dead"
 		_old.one = {"n": "death", "t": 1.0, "d": 0.75}
 		Beasts.set_down(_old, fell[0], fell[1])
+		_old.position = _old.p
+		Fall.lying(_old.fig, c().get("om_lies", PackedVector3Array()))
 
 static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 	var f: Array = p.focus
@@ -702,7 +704,7 @@ static func _skin() -> void:
 static func _lay_old_stone() -> void:
 	if c().get("oldman", 0) != 1 or _old_stone: return
 	var r: Array = c().om_at
-	_old_stone = _stand("runestone_1", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
+	_old_stone = _stand("rune_strong", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
 
 static func _strong() -> void:
 	Play.converse("", [Text.lines("line.rune.strong-back")[1]], func():
@@ -816,6 +818,7 @@ static func _come_upon() -> void:
 		if PLACES.has(int(v.i)): Play.did("seen:" + PLACES[int(v.i)])
 		Play.save()
 	if _old and not _old.alive and not c().has("om_fell"): c().om_fell = [_old.p.x, _old.p.z]
+	if _old and not _old.alive and not c().has("om_lies") and _old.fig.fall and _old.fig.fall.asleep: c().om_lies = _old.fig.fall.p.duplicate()
 	if _old and _old.alive and _old.d < 40.0 and not _old.calm() and not c().has("omSeen"):
 		c().omSeen = 1
 		UI.card("The Old Man", null)
