@@ -59,24 +59,35 @@ def scree(seed, wide=1.3, deep=1.25, high=.95, n=120, far=False):
 
 
 def slab(seed, r, far):
-    """one block, its edges knocked off, split along its bed"""
-    R = np.random.RandomState(seed); vox = .12 if far else .045
-    m = max(r) * 1.35
-    f = Field((-m, -m, -m), (m, m, m), vox)
-    f.box((0, 0, 0), np.array(r), rot(0, 0, 0), .04)
-    for i in range(7):                              # corners broken away
-        d = unit(R.normal(size=3)); k = (np.abs(d) * np.array(r)).sum() * R.uniform(.60, .82)
-        X, Y, Z = f.ax[0][:, None, None], f.ax[1][None, :, None], f.ax[2][None, None, :]
-        f.d = np.maximum(f.d, (X * d[0] + Y * d[1] + Z * d[2] - k).astype(F))
-    f.push(lambda X, Y, Z: .05 * (noise(X * 2.2 + seed, Y * 2.2, Z * 2.2) - .5) + .035 * (np.abs(((Z * 5.5 + X * .8 + .8 * noise(X * 2 + seed, Y * 2)) % 1) - .5) - .25) + .02 * (noise(X * 9, Y * 9, Z * 9) - .5))
-    s = f.mesh(260 if far else 3600); s.normals()
-    s.move(rot(R.uniform(-.25, .25), R.uniform(-.25, .25), 0)); s.normals()
-    x, y, z = s.p.T
-    bed = noise(z * 6 + x * .9 + seed, 3.3)
-    c = lerp(hx('#55555c'), hx('#837a6c'), ss(.30, .70, bed)[:, None])
-    c = lerp(c, hx('#7d5a3e'), (ss(.60, .75, noise(x * 1.4 + seed, y * 1.4, z * 1.4)) * .6)[:, None]) * (.80 + .38 * noise(x * 11, y * 11, z * 11))[:, None]
-    s.c = np.clip(c * (.84 + .22 * s.n[:, 2:3]), 0, 1)
-    return s
+    """one block fallen out of the roof: a box with its corners broken away, every side flat right out to its edge, the edges a little knocked, split along its bed"""
+    R = np.random.RandomState(seed); r = np.array(r)
+    N = [q * k for q in np.eye(3) for k in (1, -1)]; K = [np.abs(q) @ r for q in N]
+    N = [unit(q + R.normal(size=3) * .07) for q in N]                                  # no two sides quite square to each other
+    for i in range(7): d = unit(R.normal(size=3)); N.append(d); K.append((np.abs(d) * r).sum() * R.uniform(.60, .82))
+    N, K = np.array(N), np.array(K); P = []
+    for i in range(len(N)):                                                           # its corners: where three sides meet and no other cuts them off
+        for j in range(i):
+            for k in range(j):
+                M = N[[i, j, k]]
+                if abs(np.linalg.det(M)) < .05: continue
+                p = np.linalg.solve(M, K[[i, j, k]])
+                if (N @ p < K + 1e-6).all(): P.append(p)
+    bm = bmesh.new()
+    for p in P: bm.verts.new(p)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.012); o = bmesh.ops.convex_hull(bm, input=bm.verts)
+    bmesh.ops.delete(bm, geom=[v for v in o['geom_interior'] if isinstance(v, bmesh.types.BMVert)], context='VERTS')
+    bmesh.ops.dissolve_limit(bm, angle_limit=.03, verts=bm.verts, edges=bm.edges)
+    bmesh.ops.bevel(bm, geom=list(bm.edges) + list(bm.verts), offset=.022, segments=1 if far else 2, profile=.6, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    if not far:
+        for _ in range(2): bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > .16], cuts=1); bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.verts.index_update(); s = Skin.of(np.array([v.co[:] for v in bm.verts]), [tuple(v.index for v in f.verts) for f in bm.faces]); bm.free(); s.normals()
+    n = s.n.copy(); x, y, z = s.p.T
+    s.p = s.p + n * ((.030 * (noise(x * 2.2 + seed, y * 2.2, z * 2.2) - .5) + .016 * (noise(x * 7, y * 7, z * 7) - .5))[:, None]); s.normals(); m = n * .6 + s.n * .4; m /= np.linalg.norm(m, axis=1, keepdims=True)
+    turn = np.asarray(rot(R.uniform(-.25, .25), R.uniform(-.25, .25), 0)); s.move(turn); s.n = m @ turn.T
+    bed = noise(z * 6 + x * .9 + seed, 3.3); c = lerp(hx('#55555c'), hx('#837a6c'), ss(.30, .70, bed)[:, None])
+    c = lerp(c, hx('#7d5a3e'), (ss(.60, .75, noise(x * 1.4 + seed, y * 1.4, z * 1.4)) * .6)[:, None]) * (.84 + .30 * noise(x * 6, y * 6, z * 6))[:, None]
+    s.c = np.clip(c * (.84 + .22 * s.n[:, 2:3]), 0, 1); return s
 
 
 def grit(seed, far, n=70, r=.75):
@@ -121,11 +132,15 @@ def pale(seed, far, n=22):
 
 def moss(seed, far):
     """a low cushion of it, all short shoots standing close: dark between, light at their tips, thinning out at the edge"""
-    R = np.random.RandomState(seed); n = 90 if far else 520; a, d = R.uniform(0, 6.283, n), R.rand(n) ** .62; edge = .30 * (1 + .30 * np.sin(a * 2 + seed) + .18 * np.sin(a * 5 + seed * 2)); r = edge * d
-    lump = .055 * noise(np.cos(a) * r * 9 + seed, np.sin(a) * r * 9) * (1 - d ** 3); P = np.stack([np.cos(a) * r, np.sin(a) * r, lump - .006], 1)
+    R = np.random.RandomState(seed); n = 100 if far else 640; a, d = R.uniform(0, 6.283, n), R.rand(n) ** .54; edge = .30 * (1 + .30 * np.sin(a * 2 + seed) + .18 * np.sin(a * 5 + seed * 2)); r = edge * d
+    lump = .055 * noise(np.cos(a) * r * 9 + seed, np.sin(a) * r * 9) * (1 - d ** 3); P = np.stack([np.cos(a) * r, np.sin(a) * r, lump + .002], 1)
     D = np.stack([np.cos(a) * d * .9 + R.normal(size=n) * .5, np.sin(a) * d * .9 + R.normal(size=n) * .5, np.ones(n)], 1); N = np.stack([np.cos(a) * .4, np.sin(a) * .4, np.ones(n)], 1); k = (2.1 if far else 1.0)
     C = lerp(hx('#3c5220'), hx('#8c9c3c'), np.clip(.15 + 12 * lump + .35 * R.rand(n), 0, 1)[:, None]); s = cards(P, D, N, R.uniform(.010, .017, n) * k, R.uniform(.022, .042, n) * (1.2 if far else 1), C, .15, .4)
-    g = Skin.of(np.concatenate([[(0, 0, .030)], np.array([(math.cos(t) * .27 * (1 + .30 * math.sin(t * 2 + seed) + .18 * math.sin(t * 5 + seed * 2)), math.sin(t) * .27 * (1 + .30 * math.sin(t * 2 + seed) + .18 * math.sin(t * 5 + seed * 2)), -.012) for t in np.linspace(0, 6.283, 20, endpoint=False)])]), [(0, i + 1, (i + 1) % 20 + 1) for i in range(20)]); g.paint(hx('#2c3b17')); g.normals()
+    # under them a low crumbling mat of the same green, its edge torn, so that no side of it is straight
+    t = np.linspace(0, 2 * math.pi, 40, endpoint=False); e = .30 * (1 + .30 * np.sin(t * 2 + seed) + .18 * np.sin(t * 5 + seed * 2)) * .74; tear = 1 + .30 * (R.rand(40) - .5); L = [(0, 0, .012)]; col = [hx('#36471b')]
+    for k, z in ((.5, .009), (.8, .002), (1.0, -.012)): w = e * k * (tear if k == 1 else 1 + .1 * (R.rand(40) - .5)); L += list(np.stack([np.cos(t) * w, np.sin(t) * w, np.full(40, z) + .008 * noise(np.cos(t) * w * 14 + seed, np.sin(t) * w * 14)], 1)); col += [hx('#36471b') * (.80 + .40 * q) for q in R.rand(40)]
+    F_ = [(0, i + 1, (i + 1) % 40 + 1) for i in range(40)] + [f for j in range(2) for i in range(40) for f in ((1 + j * 40 + i, 41 + j * 40 + i, 41 + j * 40 + (i + 1) % 40), (1 + j * 40 + i, 41 + j * 40 + (i + 1) % 40, 1 + j * 40 + (i + 1) % 40))]
+    g = Skin.of(np.array(L), F_); g.c = np.array(col); g.normals()
     s = join([s, _back(s), g]); s.n = lerp(s.n, UP, .6); s.w[:] = 0; return s
 
 

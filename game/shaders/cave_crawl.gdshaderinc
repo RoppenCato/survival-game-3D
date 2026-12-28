@@ -24,7 +24,7 @@ void fragment(){ vec3 c=vC, n=normalize(vN), from; float day=dayUnder(vW,n,from)
   l+=vec3(1.,.74,.46)*smoothstep(.30,.9,pow(max(dot(n,normalize(V+L/d)),0.),40.))*torch.w*SHINE/(1.+d*d*.05);
 #endif
 #ifdef OWN
-  l+=c*vec3(1.,.72,.45)*torch.w*OWN/(1.+d*d*.10);   /* so close to the flame that it lights them through */
+  l+=c*vec3(1.,.72,.45)*torch.w*OWN/(1.+d*d*1.1);   /* so close to the flame that it lights them through */
 #endif
   NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ALBEDO=c; EMISSION=l; ROUGHNESS=INK; FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
-void light(){ if(!LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,vec3(0.)); else { vec3 so; DIFFUSE_LIGHT+=sunIn(vW,ATTENUATION,so)/PI*toon(dot(NORMAL,LIGHT)); } }
+void light(){ if(!LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT+=lampAt(mix(LIGHT_COLOR,vec3(dot(LIGHT_COLOR,vec3(.33,.50,.17))),.30),ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,vec3(0.)); else { vec3 so; DIFFUSE_LIGHT+=sunIn(vW,ATTENUATION,so)/PI*toon(dot(NORMAL,LIGHT)); } }

@@ -28,7 +28,7 @@ class Beetle:
 	var life := -1.0
 	var wait := 0.0
 
-class Fish:
+class Pale:
 	var a := 0.0
 	var r := 0.8
 	var p := Vector3.ZERO
@@ -52,7 +52,7 @@ var _spots := []                          ## where beetles are: [place, seen]
 var _moths := -4.0                        ## how long they have been about the flame; under nought: until they come
 var _moth_at: Array[Vector3] = []
 var _webs := []                           ## [corner, out from the wall, how large, how far up its spider has drawn]
-var _fish: Array[Fish] = []
+var _fish: Array[Pale] = []
 var _frogs: Array[Frog] = []
 var _asleep := []
 var _burst := -1.0
@@ -268,7 +268,7 @@ func _flutter(dt: float, at: Vector3, torch: Vector4) -> void:
 			_away("moth", i)
 			continue
 		any = true
-		_put("moth", i, _moth_at[i], Basis.from_euler(Vector3(-0.5, atan2(d.x, d.z), 0.5 * sin(t * 5.0))), 1.15 * clampf((3.4 - far) * 0.8, 0.0, 1.0), 1.0)
+		_put("moth", i, _moth_at[i], Basis.from_euler(Vector3(-0.5, atan2(d.x, d.z), 0.5 * sin(t * 5.0))), 0.72 * clampf((3.4 - far) * 0.8, 0.0, 1.0), 1.0)
 	if not any: _moths = -(35.0 + _rnd.randf() * 40.0)
 
 static func _flame(torch: Vector4) -> Vector3: return Vector3(torch.x, torch.y + 0.10, torch.z) - Cave.AT
@@ -328,7 +328,7 @@ func _hang(i: int) -> void:
 	var own := fposmod(i * 0.618, 1.0)
 	var at: Vector3 = w[0] + (w[1] * (0.30 + 0.10 * own) + Vector3.DOWN * 0.34) * w[2] * (1.0 - 0.80 * smoothstep(0.0, 1.0, w[3]))
 	var n: Vector3 = w[1].cross(Vector3.UP)
-	var ahead := Vector3.DOWN if w[3] <= 0.0 else (-w[1] + Vector3.UP).normalized()
+	var ahead: Vector3 = Vector3.DOWN if w[3] <= 0.0 else (-w[1] + Vector3.UP).normalized()
 	_put("spider", i, at + n * 0.02, Basis(n.cross(ahead).normalized(), n, ahead), 0.75 + 0.55 * own)
 
 func _webbed(dt: float, at: Vector3) -> void:
@@ -344,12 +344,12 @@ func _webbed(dt: float, at: Vector3) -> void:
 func _swim() -> void:
 	_many("fish", 3)
 	for i in 3:
-		var f := Fish.new()
+		var f := Pale.new()
 		f.a = i * 2.2
-		f.r = 0.62 + 0.10 * i
+		f.r = 1.0 - 0.05 * i
 		_fish.append(f)
 
-## They go slowly round under the shore. A step near by and they are off to where it is deep, and a ring shows where.
+## They go slowly round under the shore, where the water is clear enough to see them. A step near by and they are off to where it is deep, and a ring shows where.
 func _school(dt: float, at: Vector3) -> void:
 	var p: Dictionary = plain.pool
 	if Vector2(p.x - at.x, p.z - at.z).length() > 22.0: return
@@ -363,6 +363,7 @@ func _school(dt: float, at: Vector3) -> void:
 		f.dart -= dt
 		f.a += dt * (0.055 if f.dart <= 0.0 else 0.65 * clampf(f.dart - 2.4, 0.08, 1.0)) * (1.0 if i % 2 else -1.0)
 		var r := f.r * (1.0 if f.dart <= 0.0 else 0.55)
+		while r > 0.4 and _floor(p.x + cos(f.a) * p.rx * r, p.z + sin(f.a) * p.rz * r) > p.y - 0.26: r -= 0.04     # as near the shore as there is water enough
 		var to := Vector3(p.x + cos(f.a) * p.rx * r, p.y - (0.16 if f.dart <= 0.0 else 0.55), p.z + sin(f.a) * p.rz * r)
 		if f.p == Vector3.ZERO: f.p = to
 		var was := f.p
@@ -464,7 +465,7 @@ func _wake(dt: float, at: Vector3) -> void:
 			continue
 		any = true
 		var d := _flight(i, t + 0.05, at) - p
-		_fly.set_instance_transform(i, Transform3D(Basis.looking_at(-d if absf(d.y) < 0.98 * d.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * (0.55 + 0.2 * fposmod(i * 0.37, 1.0))), p))
+		_fly.set_instance_transform(i, Transform3D(Basis.looking_at(-d if d.length() > 0.001 and absf(d.y) < 0.98 * d.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * (0.55 + 0.2 * fposmod(i * 0.37, 1.0))), p))
 	if any: return
 	_burst = -1.0
 	_fly.visible_instance_count = 0

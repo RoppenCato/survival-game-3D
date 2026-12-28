@@ -48,12 +48,12 @@ def drip(seed, far, bend=.05, taper=.85, knots=1.0, fat=.15):
     ring = noise(T * 13 + seed, seed * .7, np.cos(AA) * .5) - .5
     lip = np.abs(((T * 6.5 + noise(T * 3 + seed, 2.2) * 1.6) % 1) - .5) * 2
     rib = noise(np.cos(AA) * 3.4 + seed, np.sin(AA) * 3.4, T * 1.4) - .5
-    r = fat * (1 - u) ** taper * (1 + knots * (.34 * ring + .16 * (lip - .5) * (1 - u)) + .42 * rib) + .006
+    r = fat * (1 - u) ** taper * (1 + knots * (.24 * ring + .07 * (lip - .5) * (1 - u)) + .46 * rib) + .006
     r = r + .09 * np.exp(-np.clip(T + .18, 0, 9) / .10)
     cx = bend * (noise(T * 2.4 + seed, 7.1) - .5) * 2 * u + .012 * np.sin(T * 9 + seed)
     cy = bend * (noise(T * 2.1 + seed, 3.7) - .5) * 2 * u
     P = np.stack([cx + np.cos(AA) * r, cy + np.sin(AA) * r, -T], 2)
-    c = lime(P[..., 0] * 3, P[..., 1] * 3, P[..., 2] * 2, T, seed) * (.72 + .36 * ss(.1, .8, lip) + .22 * rib)[..., None]
+    c = lime(P[..., 0] * 3, P[..., 1] * 3, P[..., 2] * 2, T, seed) * (.92 + .08 * ss(.1, .8, lip) + .30 * rib)[..., None]
     c = c * lerp(.60, 1.0, ss(-.15, .22, T))[..., None]
     wet = .30 + .55 * ss(.55, 1.0, u) + .25 * ss(.52, .70, noise(np.cos(AA) * 2 + seed, np.sin(AA) * 2, 4.4))
     c = c * (1 - .25 * ss(.80, 1, u))[..., None]
@@ -87,7 +87,7 @@ def mite(seed, far, form):
     cy = .05 * (noise(T * 1.6 + seed, 8.8) - .5) * 2 * u
     z = T - .035 * top * (1 if form == 'candle' else .4)
     P = np.stack([cx + np.cos(AA) * r, cy + np.sin(AA) * r, z], 2)
-    c = lime(P[..., 0] * 3, P[..., 1] * 3, P[..., 2] * 2, T, seed) * (.90 + .75 * ring + .30 * rib)[..., None]
+    c = lime(P[..., 0] * 3, P[..., 1] * 3, P[..., 2] * 2, T, seed) * (.92 + .28 * ring + .34 * rib)[..., None]
     c = lerp(c, hx('#6d5a44') * (.75 + .5 * noise(P[..., 0] * 16, P[..., 1] * 16, T * 16))[..., None], (ss(.16, -.02, T + .10 * lump) * .85)[..., None])      # clay splashed about its foot
     wet = .28 + .50 * ss(.72, 1, u) + .28 * ss(.55, .7, noise(np.cos(AA) * 2 + seed, np.sin(AA) * 2, 1.4))
     P[-1] = P[-1].mean(0) - (V(0, 0, .02) if form == 'candle' else 0)
@@ -134,8 +134,8 @@ def curtain(seed, far, long=1.3):
     v = (1 - T) * long * (.9 + .25 * noise(X * 1.1 + seed, 6.6))          # how far up from its lower edge: the stripes run with that edge
     s1, s2 = noise(v * 7 + seed, 4.2), noise(v * 13 + seed, 8.2)
     c = lerp(BONE, CREAM, ss(.2, .6, noise(X * 6 + seed, T * 3))[..., None])
-    c = lerp(c, OCHRE, (ss(.48, .62, s1) * .85)[..., None])
-    c = lerp(c, RUST, (ss(.60, .72, s2) * .75)[..., None])
+    c = lerp(c, OCHRE, (ss(.44, .68, s1) * .34)[..., None])
+    c = lerp(c, RUST, (ss(.56, .76, s2) * .30)[..., None])
     c = c * (.66 + .5 * ss(-.14, .14, fold))[..., None] * lerp(.62, 1, ss(0, .3, T))[..., None]
     s = sheet(P, c, .022)
     s.w[:] = np.clip(.25 + .6 * ss(.6, 1, np.interp(s.p[:, 2], [-1.6, 0], [1, 0])), 0, .95)
@@ -214,43 +214,26 @@ def flow(seed, far, wide=1.0, high=2.6, tiers=5):
 
 
 def rims(seed, far):
-    """basins behind crooked rims, the highest by the wall, each a hand lower than the last; most hold water"""
-    nx, ny = (40, 34) if far else (118, 100)
-    X, Y = np.meshgrid(np.linspace(-1.5, 1.5, nx), np.linspace(.9, -1.5, ny))
-    R = np.random.RandomState(seed)
-    # the basins: the nearest of some points, so that a rim runs where two meet, bent by noise
-    q = np.array([(x, y) for y in (.75, .20, -.35, -.90, -1.35) for x in np.linspace(-1.3, 1.3, 4) + R.uniform(-.2, .2)]) + R.uniform(-.17, .17, (20, 2))
-    wx, wy = X + .22 * (noise(X * 2.6 + seed, Y * 2.6) - .5) * 2, Y + .22 * (noise(X * 2.6, Y * 2.6 + seed) - .5) * 2
-    d = np.sqrt((wx[..., None] - q[:, 0]) ** 2 + ((wy[..., None] - q[:, 1]) * 1.25) ** 2)
-    o = np.sort(d, 2)
-    near = np.argmin(d, 2)
-    level = .085 * np.round((q[:, 1] + 1.4) / .55) + .012 * R.uniform(-1, 1, 20)
-    r_out = np.sqrt((X / 1.5) ** 2 + ((Y - .35) / 1.75) ** 2) + .16 * (noise(X * 2 + seed, Y * 2, 5) - .5)
-    fall = ss(.78, 1.0, r_out)
-    h = level[near]
-    edge = o[..., 1] - o[..., 0]
-    # towards the lower one the rim falls away, towards its own basin it stands up
-    rim = np.exp(-(edge / .062) ** 2)
-    z = h + rim * (.045 + .012 * noise(X * 6, Y * 6))
-    for _ in range(0 if far else 2): z[1:-1, 1:-1] = (z[1:-1, 1:-1] * 2 + z[:-2, 1:-1] + z[2:, 1:-1] + z[1:-1, :-2] + z[1:-1, 2:]) / 6
-    water = (edge > .11) & (r_out < .80) & (R.uniform(0, 1, 20)[near] < .85)
-    z = np.where(water, h + .012, z)
-    z = lerp(z, -.12 + 0 * z, fall)
-    c = lerp(BONE, CREAM, ss(.3, .7, noise(X * 9 + seed, Y * 9))[..., None])
-    c = lerp(c, OCHRE, (ss(.55, .75, noise(X * 2.2 + seed, Y * 2.2, 3)) * .7)[..., None]) * (.70 + .42 * rim)[..., None]
-    c = np.where(water[..., None], hx('#2e3330') * (.8 + .3 * noise(X * 3, Y * 3))[..., None], c)
-    c = lerp(c, hx('#6d5a44') * .8, (ss(.70, .96, r_out) * .8)[..., None])
-    P = np.stack([X, Y, z], 2)
-    i, k = np.meshgrid(np.arange(ny - 1), np.arange(nx - 1), indexing='ij')
-    a = (i * nx + k).ravel()
-    s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, a + nx, a + nx + 1], 1), np.stack([a, a + nx + 1, a + 1], 1)]))
-    s.c = np.clip(c.reshape(-1, 3), 0, 1)
-    s.normals()
+    """small basins the running water has built itself: each behind a thin crooked lip, each a finger's length lower than the last, still water in most of them; the skirt of it goes well down into the ground"""
+    na, nr = (40, 15) if far else (132, 62)
+    R = np.random.RandomState(seed); A = np.arange(na) / na * 2 * math.pi; D = np.linspace(0, 1, nr) ** .85; DD, AA = np.meshgrid(D, A, indexing='ij')
+    out = 1.15 + .30 * (noise(np.cos(AA) * 1.5 + seed, np.sin(AA) * 1.5) - .5) * 2 + .10 * (noise(np.cos(AA) * 4 + seed, np.sin(AA) * 4) - .5)
+    X, Y = np.cos(AA) * out * DD * 1.15, np.sin(AA) * out * DD
+    q = np.array([(x + (.24 if j % 2 else 0), y) for j, y in enumerate(np.arange(-1.15, 1.2, .40)) for x in np.arange(-1.45, 1.5, .52)]); q = q + R.uniform(-.12, .12, q.shape); n = len(q)
+    wx, wy = X + .16 * (noise(X * 3.1 + seed, Y * 3.1) - .5) * 2, Y + .16 * (noise(X * 3.1, Y * 3.1 + seed) - .5) * 2
+    d = np.sqrt((wx[..., None] - q[:, 0]) ** 2 + ((wy[..., None] - q[:, 1]) * 1.2) ** 2); o = np.argsort(d, 2); near, next_ = o[..., 0], o[..., 1]; edge = np.take_along_axis(d, o, 2); edge = edge[..., 1] - edge[..., 0]
+    level = .075 * (q[:, 1] + 1.1) / .40 + .022 * R.uniform(-1, 1, n)
+    lip = ss(.085, .02, edge); top = np.maximum(level[near], level[next_]) + .030 + .014 * noise(X * 9 + seed, Y * 9)
+    wet = (edge > .080) & (DD < .80) & (R.uniform(0, 1, n)[near] < .88)
+    z = lerp(level[near] - .004, top, lip)
+    fall = ss(.80, 1.0, DD); z = lerp(z, -.42, fall ** 1.5) + (1 - fall) * .03
+    flute = noise(np.cos(AA) * 9 + seed, np.sin(AA) * 9, z * 2)
+    c = lerp(BONE, CREAM, ss(.3, .7, noise(X * 5 + seed, Y * 5))[..., None]) * (.62 + .26 * lip)[..., None]; c = lerp(c, OCHRE * .8, (ss(.50, .75, noise(X * 1.8 + seed, Y * 1.8, 3)) * .55)[..., None])
+    c = c * lerp(1, .72 + .5 * flute, fall)[..., None]; c = np.where(wet[..., None], hx('#2b2f2c'), c); c = lerp(c, hx('#6d5a44') * .72, (ss(.88, 1.0, DD) * .85)[..., None])
+    i, k = np.meshgrid(np.arange(nr - 1), np.arange(na), indexing='ij'); a, b = (i * na + k).ravel(), (i * na + (k + 1) % na).ravel()
+    s = Skin(np.stack([X, Y, z], 2).reshape(-1, 3), np.concatenate([np.stack([a, a + na, b + na], 1), np.stack([a, b + na, b], 1)])); s.c = np.clip(c.reshape(-1, 3), 0, 1); s.normals()
     if s.n[:, 2].mean() < 0: s.f = s.f[:, ::-1]; s.normals()
-    s.w = np.where(water, 1.0, .55).reshape(-1)
-    s = trim(s, lambda p: r_out.reshape(-1) < 1.03)
-    s.normals()
-    return s
+    s.w = np.where(wet, 1.0, .40).reshape(-1); return s
 
 
 MAKE = {}

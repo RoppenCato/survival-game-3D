@@ -254,7 +254,7 @@ func _fly(dt: float, p: Vector3) -> void:
 		any = true
 		var at := _where(b, i, t, out)
 		var ahead := _where(b, i, t + 0.06, out) - at
-		bats.set_instance_transform(i, Transform3D(Basis.looking_at(-ahead if absf(ahead.y) < 0.98 * ahead.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * b.size * 1.35), at))
+		bats.set_instance_transform(i, Transform3D(Basis.looking_at(-ahead if ahead.length() > 0.001 and absf(ahead.y) < 0.98 * ahead.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * b.size * 1.35), at))
 	if any: return
 	fly_t = -1.0
 	bats.visible_instance_count = 0
