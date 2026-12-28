@@ -69,6 +69,12 @@
   "line.arnor.loom": [
     "A sail's a winter's weaving. My mother cursed every thread of hers."
   ],
+  "line.altar.seen": [
+    "(arnor) Thorgunna kept one of these behind the byre. I never knelt at it."
+  ],
+  "line.altar.storm": [
+    "(arnor) I've seen lightning take a roof. I never saw it write."
+  ],
   "line.arnor.home": [
     "Smoke from a roof I didn't mend. It's a good sight.",
     "Iron rings different here. It's the sea air.",
@@ -116,6 +122,11 @@
     "Salt fish in the hold. A hungry man turns back at the first island."
   ],
 
+  "line.aslak.winter": [
+    "She's fast in the ice, and she'll stay there. Don't drag her.",
+    "Feed the dísir when the days draw out. Then the sea opens."
+  ],
+
   "line.hogni.found": [
     "An old man against the rock, as if he'd stopped to rest.",
     "An adze by his hand. Scratched in the rock: \"Tell Aslak I found his oak.\""
@@ -151,7 +162,7 @@
   "line.blot.altar": [
     "You'll want stones of your own, where you live.",
     "Pile them under the open sky. No roof. They like to see.",
-    "And give what costs you. A free gift is no gift."
+    "Autumn's end is yours to hold. Give what costs you, or it's no gift."
   ],
   "line.blot.after": [
     "Stones don't keep themselves. Neither do people.",
@@ -194,6 +205,16 @@
     "Bring me what you catch. I'll tell you what it wants.",
     "Sixty years. The fish haven't learnt. Neither have I."
   ],
+  "line.fisherman.ice": [
+    "An axe, a hole, a line down it. The fish never left.",
+    "Cut where it's white. By morning the hole's shut again.",
+    "Winter. Now they can walk here."
+  ],
+  "line.fisherman.shadows": [
+    "Saw one go under you? Then you know why I fish the shallows.",
+    "Sixty years. I've seen the big one twice. I rowed home and sat a while.",
+    "Most of them are whales. Most. Don't stop to see which."
+  ],
   "line.gamli.apart": [
     "Folk talk. Fish don't.",
     "Gulls shout like neighbours. But they don't borrow.",
@@ -204,7 +225,8 @@
     "Copper, from the south. Silver buys it. Pelts don't.",
     "My scales don't know what a wolf pelt is. They know silver.",
     "The jarl's town has walls taller than a mast. And roads.",
-    "Wear a cross down there. Or a hammer. Most wear both."
+    "Wear a cross down there. Or a hammer. Most wear both.",
+    "(winter) My boat's in the ice. I live here till spring, it seems."
   ],
 
   "line.folk.greeting": [
@@ -213,7 +235,7 @@
     "Keep a fire. Keep a roof. The rest comes.",
     "You will find no work here, but no trouble either.",
     "You came in Arnor's boat. He'd not give her to just anyone.",
-    "Good boat, in the sound. Don't take her where the water goes dark.",
+    "(spring summer autumn) Good boat, in the sound. Don't take her where the water goes dark.",
     "Ormr's men came last winter. We paid them in wool.",
     "Pay, and they leave. Fight, and they burn.",
     "My brother went east with the traders. Rivers all the way.",
@@ -224,9 +246,9 @@
   ],
   "line.folk.roles": [
     "(farmer) Mind the goat: she butts.",
-    "(farmer) Hay's down. If it rains now, I'll know who to blame.",
-    "(farmer) Boars in the turnips again. Eat one, if you like. A boar.",
-    "(fisher) The herring run at dawn, out past the skerry.",
+    "(farmer summer) Hay's down. If it rains now, I'll know who to blame.",
+    "(farmer summer autumn) Boars in the turnips again. Eat one, if you like. A boar.",
+    "(fisher spring summer autumn) The herring run at dawn, out past the skerry.",
     "(fisher) That boat has crossed worse water than this.",
     "(fisher) Nets first, breakfast after. That's how you get breakfast.",
     "(weaver) Wool from our own sheep. Feel it.",
@@ -234,8 +256,41 @@
     "(weaver) Madder for red, woad for blue. Brown you get for nothing.",
     "(smith) My bench is yours if you leave it as you found it.",
     "(smith) Everybody wants nails. Nobody wants to pay for nails.",
+    "(farmer winter) The beasts eat more than we do, and thank us less.",
+    "(fisher winter) I mend nets till spring. Every hole has a story. Most are seals.",
+    "(weaver winter) Short days, long threads. This is when cloth gets made.",
+    "(smith winter) Everybody visits the forge in winter. Nobody brings work.",
+    "(merchant winter) No ships, no wares. I count what I have. It doesn't take long.",
     "(merchant) Ormr's men had our wool. Nothing to sell till the traders come.",
     "(merchant) Old Aslak built half the boats round here. His brother, the rest."
+  ],
+  "line.folk.own": [
+    "(Vigdis) Torstein cleared this dale with two oxen. Then he ate the oxen.",
+    "(Vigdis) He was my grandfather. Every spring I find a stone he missed.",
+    "(Mundi) Dagnysnes says the bay is theirs. So I fish it at night.",
+    "(Mundi) Nanna mends my nets. I let her think I can't.",
+    "(Nanna) I came over from Dagnysnes to sell a cloth. I still have the cloth.",
+    "(Nanna) Mundi says he can't mend a net. I've seen him do it in the dark."
+  ],
+  "line.folk.season": [
+    "(winter) You can walk to Tangholm now. Gamli hates it.",
+    "(winter) Snow to the sills. The byre's the warmest room we have.",
+    "(winter) No berries under the snow. I looked.",
+    "(winter) We all said we'd cut more wood this year.",
+    "(spring) The ice went out in the night. Nobody slept. Nobody minded.",
+    "(spring) Mud to the knee. Give me snow. No, don't.",
+    "(spring) The goat's had two. Both of them butt.",
+    "(spring) Geese this morning, going north. They know something."
+  ],
+  "line.folk.ice": [
+    "Grandfather kept to the white and went round the dark. He died in bed.",
+    "When the ice groaned, Father stood still till it was done. So do I.",
+    "My cousin went through last winter. He crawled out where it was white."
+  ],
+  "line.folk.stars": [
+    "The Wain goes round all night and gets nowhere. I've known men like that.",
+    "The leading star stands still. Keep it to the left, and the bow points east.",
+    "(winter) Frigg's distaff is up. She spins all winter too."
   ],
   "line.folk.wolves": [
     "Don't be out after dark. They hunt in threes and fours now.",
@@ -278,6 +333,35 @@
     "(summer) The long days. The sun hardly sets.",
     "(autumn) The leaves turn. The winter nights are coming.",
     "(winter) Snow on the roofs. The sea is shut till spring."
+  ],
+
+  "line.year.due.winter": [
+    "(villager) The nights are long enough. Time for Yule, before the dark eats us.",
+    "(arnor) Longest night's close. The Wild Hunt doesn't knock."
+  ],
+  "line.year.due.spring": [
+    "(villager) The days draw out. Somebody ought to feed the dísir.",
+    "(arnor) Ice is going. The dísir get fed before the boats go out."
+  ],
+  "line.year.due.summer": [
+    "(villager) The cuckoo's been calling a week. High time for the summer feast.",
+    "(arnor) The summer feast used to mean a ship going east next morning."
+  ],
+  "line.year.due.autumn": [
+    "(villager) The hay's in and the birches are turning. The autumn feast is owed.",
+    "(arnor) A good year has to be asked for before it comes."
+  ],
+  "line.year.blot.winter": [
+    "(arnor) Odin's cup, Freyr's, and one for the dead. I'll drink the third twice."
+  ],
+  "line.year.blot.spring": [
+    "(arnor) Thorgunna's words for this were longer. The dísir will forgive me."
+  ],
+  "line.year.blot.summer": [
+    "(arnor) The young ones drank to Odin and rowed east. I went back to my forge."
+  ],
+  "line.year.blot.autumn": [
+    "(arnor) For a good year, and peace. Once, it was even true."
   ],
 
   "rumour.troll-cave.old-man": [
@@ -332,6 +416,12 @@
     "The trolls went north. For the cold, and the long nights.",
     "My father heard them go. All one night, the ground shaking.",
     "Sun's too kind here for trolls."
+  ],
+  "rumour.sea.shadows": [
+    "A shadow went under my boat last summer. Longer than the boat.",
+    "Don't look over the side too long. Sometimes the dark down there moves.",
+    "Under the ice you see them go by in the black patches. Slow. Never stopping.",
+    "Out here we don't name what's under us. A name's how a thing finds you."
   ],
   "rumour.south.town": [
     "The jarl in the south has a town with walls taller than a mast.",
