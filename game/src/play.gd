@@ -4,10 +4,9 @@ extends RefCounted
 ## Carried over from the browser version's play.js; the items and recipes are Data.items() (game/data/home/items.json).
 
 const SLOTS := 24
-const COOK := 14.0                   ## seconds over the fire
 const CHAIN := ["shore", "house", "meat", "deer", "sleep", "boat", "east", "done"]
 const EARLY := ["bench", "hearth", "chest", "table", "bed", "claim"]     ## what may be built before he has a bench of his own; the claim stone is a rite, not joinery, and nothing told him a bench was wanted for it (mine)
-const OF_HIS := ["wall", "roof", "ridge"]                       ## what goes into Arnor's house
+const OF_HIS := ["wall", "roof"]                                ## what goes into Arnor's house
 const FIRE_SEAT := {"x": -9.6, "z": 23.9, "yaw": -1.06}
 const SAVES := "user://saves/"
 const TRIAL := "user://trial_saves/"   ## where a run by script reads and writes: never the player's own
@@ -31,8 +30,6 @@ static var _swam := false
 static var _told := -9.0
 static var _save_t := 0.0
 static var _grave_t := 0.0
-static var _spits := {}
-static var at_spit := 0.0          ## 1 while he stands by a fire with something raw on its spit: the eye goes round, so that his back does not hide it
 
 static func fresh() -> Dictionary:
 	var empty := []
@@ -58,7 +55,7 @@ static func start() -> void:
 	_swam = false
 	_told = -9.0
 	_save_t = 0.0
-	_spits = {}
+	Cooking.start()
 
 static func hero() -> Variant:
 	return Main.it.hero
@@ -370,6 +367,7 @@ static func by_what(r: Dictionary) -> bool:
 	return false
 
 static func make(r: Dictionary) -> bool:
+	if r.get("at") == "fire" and by_what(r): return Cooking.lay(by_fire().id, r) > 0
 	if not by_what(r) or not can(r.c) or not room(r.it, int(r.get("n", 1))): return false
 	pay(r.c)
 	give(r.it, int(r.get("n", 1)))
@@ -540,16 +538,14 @@ static func gap() -> Variant:
 	var L: Array = Build.lacks()
 	if L.is_empty() or absf(p.x) > 7.3 or absf(p.z - 24.0) > 8.3: return null
 	if Houses.roof_over(p.x, p.z) < INF and (absf(p.x) > 3.4 or absf(p.z - 24.0) > 4.4): return null     # under another house's roof
-	var roof := L.any(func(f): return f.k == "roof")
 	var n = null
 	var e := 1e9
 	for f in L:
-		if roof and f.k != "roof": continue
 		var d: float = Vector2(f.x - p.x, f.z - p.z).length() + f.y * 0.2
 		if d < e:
 			e = d
 			n = f
-	return {"k": "roof" if roof else "ridge", "x": (n.x + p.x) / 2.0, "y": p.y + 2.3, "z": (n.z + p.z) / 2.0, "d": 3.0}
+	return {"k": "roof", "x": (n.x + p.x) / 2.0, "y": p.y + 2.3, "z": (n.z + p.z) / 2.0, "d": 3.0}
 
 static func raise(g: Dictionary) -> void:
 	Houses.mended(g.i, true)
@@ -582,48 +578,7 @@ static func fires() -> Array:
 	for p in pieces("hearth"): l.append({"id": "h%.1f%.1f" % [p.x, p.z], "x": p.x, "y": p.y, "z": p.z, "k": 1.0})
 	return l + Village.fires
 
-static func _spit(f: Dictionary, c: Variant) -> Variant:
-	var name: Variant = null if c == null else "spitDone" if c.t >= COOK else "spitRaw"
-	var m = _spits.get(f.id)
-	if m and m.name == name: return m
-	if m:
-		m.g.queue_free()
-		_spits.erase(f.id)
-	if name == null: return null
-	var g := Node3D.new()
-	var roast := Main.it.things.one(name)
-	roast.position.y = 0.62
-	g.add_child(roast)
-	for x in [-0.6, 0.6]:
-		var fork := Main.it.things.one("spitFork")
-		fork.position.x = x
-		g.add_child(fork)
-	Main.it.add_child(g)
-	g.position = Vector3(f.x, f.y, f.z)
-	g.scale = Vector3.ONE * f.get("k", 1.0)
-	_spits[f.id] = {"name": name, "g": g, "r": roast}
-	return _spits[f.id]
-
-static func _cook(dt: float) -> void:
-	at_spit = 0.0
-	if S.cook.is_empty() and _spits.is_empty(): return
-	var all := fires()
-	for id in _spits.keys():
-		if not all.any(func(f): return f.id == id): _spit({"id": id}, null)   # his hearth was taken away
-	for f in all:
-		var c = S.cook.get(f.id)
-		var m = _spit(f, c)
-		if c == null: continue
-		var h: Hero = Main.it.hero
-		if h.speed < 0.4 and h.fixed == null and Vector2(h.p.x - f.x, h.p.z - f.z).length() < 2.6 and absf(h.p.y - f.y) < 1.2: at_spit = 1.0
-		if c.t < COOK:
-			c.t += dt
-			if c.t >= COOK: Snd.at("take", Vector3(f.x, f.y, f.z), 0.8)
-		if m: m.r.rotate_object_local(Vector3.RIGHT, dt * (0.9 if c.t < COOK else 0.15))
-
 # ---- what E would do here ----
-
-const ROAST := {"venison": "Roast venison", "boarMeat": "Roast boar", "fish": "Roast the fish", "meat": "Roast bear meat"}
 
 static func what() -> Variant:
 	var h = hero()
@@ -633,7 +588,7 @@ static func what() -> Variant:
 	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:
 		var to = Ship.ashore() if S.aboard == 3 else Boat.ashore()
-		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave} if to else null
+		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave, "who": h} if to else null
 	if h.swim:      # over the side out of the water, or what floats there; nobody swings himself up with a deer on his back
 		if Fight.carrying() != null: return null
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
@@ -645,7 +600,7 @@ static func what() -> Variant:
 		if o: return o
 		var t = near((Things.tables + pieces("butch")).filter(func(q): return not Fight.lies_on(q)), 2.6)
 		if t: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
-		return {"label": "Set it down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": Fight.set_down, "soft": true}
+		return {"label": "Set it down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": Fight.set_down, "soft": true, "who": h}
 	var all := []
 	var fx := sin(h.yaw)
 	var fz := cos(h.yaw)
@@ -658,21 +613,21 @@ static func what() -> Variant:
 		all.append(o)
 	var far := func(q) -> float: return Vector2(q.x - p.x, q.z - p.z).length()
 	var A = Main.it.smith
-	if A and A.d < 2.7 and absf(A.y - p.y) < 1.5:
-		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak)
+	if A and A.d < (3.3 if Folk.had == A else 2.7) and absf(A.y - p.y) < 1.5:
+		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak, {"who": A})
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, Fight.butcher.bind(laid))
 	var dead = Fight.body()
-	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead))
+	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead})
 	var door = Build.door(p.x, p.y, p.z)
 	if door: add.call("Close" if door.open else "Open", door.x, door.y + 1.3, door.z, 0.6, func():
 		Build.swing(door)
 		Snd.say("creak", 0.7))
-	for f in fires(): _at_fire(f, far.call(f), p, add)
+	for f in fires(): Cooking.at_fire(f, far.call(f), p, add)
 	var g = gap()
 	if g and now - _talked.t > 1.8 and not (A and _before(A, p, g)):
 		var c: Dictionary = Build.KIND[g.k].c
-		add.call({"wall": "Mend the wall", "roof": "Lay the roof", "ridge": "Lay the ridge"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c})
+		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c})
 	for b in Things.beds + pieces("bed") + Village.beds: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
 		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
@@ -699,27 +654,6 @@ static func _before(who: Variant, p: Vector3, g: Dictionary) -> bool:
 	var it_ := Vector2(g.x - p.x, g.z - p.z)
 	if it_.length() < 0.1: return false
 	return [hero().yaw, Main.it.view.yaw].all(func(a: float) -> bool: return Vector2(sin(a), cos(a)).dot(him - it_.normalized()) > 0.0)
-
-static func _at_fire(f: Dictionary, d: float, p: Vector3, add: Callable) -> void:
-	if d > 2.3 or absf(f.y - p.y) > 1.0: return
-	var q = S.cook.get(f.id)
-	var raw := ""
-	for m in (["venison", "boarMeat", "fish", "meat"] if S.q == "deer" else ["boarMeat", "venison", "fish", "meat"]):
-		if raw == "" and count(m): raw = m
-	if q and q.t >= COOK:
-		add.call("Take the roast", f.x, f.y + 1.25, f.z, d - 1.6, func():
-			if not room(q.it): return
-			S.cook.erase(f.id)
-			give(q.it)
-			did("cooked:" + q.it)
-			Snd.say("take", 0.7)
-			save())
-	elif q == null and raw:
-		add.call(ROAST[raw], f.x, f.y + 1.25, f.z, d - 1.4, func():
-			spend(raw, 1)
-			S.cook[f.id] = {"it": ITEM[raw].raw, "t": 0.0}
-			Snd.say("lay", 0.8))
-	if not f.get("big") and known().any(func(r): return r.get("at") == "fire"): add.call("Cook at the fire", f.x, f.y + 1.25, f.z, d + 0.4, func(): UI.open("bag"))
 
 static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	if d > 1.7: return
@@ -768,7 +702,7 @@ static func sleep(b: Dictionary) -> void:
 		S.day.t = 6.1
 		S.hp = max_hp()
 		S.st = max_st()
-		for q in S.cook.values(): q.t = COOK     # the night has gone for what hangs over the fire too, and for the next berry
+		Cooking.done_all()     # the night has gone for what hangs over the fire too, and for the next berry
 		S.wait = {}
 		new_day(null)
 		if S.q == "sleep":
@@ -875,7 +809,7 @@ static func tick(dt: float) -> void:
 			S.buffs.erase(k)
 			UI.dirty()
 	_breath(dt, h)
-	_cook(dt)
+	Cooking.tick(dt)
 	_save_t += dt
 	if _save_t > 10.0:
 		_save_t = 0.0
@@ -942,6 +876,7 @@ static func take_over(d: Dictionary) -> void:
 	if F.c1.has("autumn") and not d.has("season"):   # a save from before the year was kept
 		F.season = "autumn"
 		F.turned = int(F.day.n)
+	Cooking.read(F.cook)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
@@ -957,7 +892,7 @@ static func _dry(x: float, z: float) -> Variant:
 		if Land.coast(q.x, q.y) > 1.5 and Things.near(q.x, q.y).all(func(s): return Vector2(s[0], s[1]).distance_to(q) > s[2] + 0.4): return q
 	return null
 
-const ISLE := 2          ## how the land lies: 2 since the starter island grew and the mountain rose (2026-12-28)
+const ISLE := 3          ## how the land lies: 2 since the starter island grew and the mountain rose, 3 since the starter island is flat (both 2026-12-28)
 
 ## A save from when the land lay otherwise: he, his boat and what lies about stand where there is ground, or water, for them now.
 static func _moved(F: Dictionary) -> void:
@@ -967,6 +902,7 @@ static func _moved(F: Dictionary) -> void:
 		if to == null and F.bed: to = _dry(F.bed.x + 1.2, F.bed.z)
 		F.p = null if to == null else [to.x, Land.height(to.x, to.y), to.y, F.p[3]]      # null: by the wreck
 	if F.boat and Land.coast(F.boat.x, F.boat.z) > -1.5: F.boat = null
+	_let_down(F, other)
 	F.bodies = []
 	for q in F.lying:
 		if not (q is Dictionary and q.has("y")): continue
@@ -974,6 +910,25 @@ static func _moved(F: Dictionary) -> void:
 			q.x = Data.home().mouth.x + randf_range(-2.0, 2.0)
 			q.z = Data.home().mouth.z + randf_range(2.0, 5.0)
 		q.y = maxf(Land.height(q.x, q.z), 0.0)
+
+## What he had built there comes down, or up, with the ground, each house as a whole: the lowest of it onto the ground. Not in Arnor's yard, where the land is as it was, and nothing over water.
+static func _let_down(F: Dictionary, other: Callable) -> void:
+	var rest: Array = F.built.filter(func(q: Array) -> bool: return q.size() > 4 and other.call(q[1], q[3]) and Vector2(q[1] + 8.0, q[3] - 14.0).length() > 33.0)
+	while rest.size():
+		var one: Array = [rest.pop_back()]
+		var i := 0
+		while i < one.size():
+			for j in range(rest.size() - 1, -1, -1):
+				if Vector2(rest[j][1] - one[i][1], rest[j][3] - one[i][3]).length() < 3.2:
+					one.append(rest[j])
+					rest.remove_at(j)
+			i += 1
+		if one.any(func(q: Array) -> bool: return q[0] == "pier" or q[0] == "slip" or Land.coast(q[1], q[3]) > 0.0 and Land.height(q[1], q[3]) < 0.0): continue
+		var over := INF
+		for q: Array in one: over = minf(over, q[2] - Land.height(q[1], q[3]))
+		if over > -0.4 and over < 0.7: continue
+		for q: Array in one: q[2] -= over - 0.15
+		if F.bed is Dictionary and one.any(func(q: Array) -> bool: return Vector2(q[1] - F.bed.x, q[3] - F.bed.z).length() < 1.0) and F.bed.has("y"): F.bed.y -= over - 0.15
 
 ## Set the world as the save has it (after the world stands).
 static func settle() -> void:

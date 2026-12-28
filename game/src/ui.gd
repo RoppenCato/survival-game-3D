@@ -22,7 +22,7 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "quest": true, "size": 1.0, "full": true, "lens": 54.0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
 static var _open := ""
 static var _left_dark := false          ## the world is being set up anew behind a dark picture
@@ -77,7 +77,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p

@@ -32,6 +32,7 @@ func run() -> void:
 	corners(1)
 	corners(0)
 	rafters()
+	fits()
 	many()
 	print("BUILD: %d right, %d wrong" % [good, bad])
 	quit(1 if bad else 0)
@@ -128,7 +129,7 @@ func saves() -> void:
 		if absf(firm.get("%s%.1f%.1f%.1f" % [p.k, p.x, p.y, p.z], -1.0) - p.h) > 0.1: off += 1
 	ok("held as firmly as before", off == 0, "%d otherwise" % off)
 	Build.load_saved(Build.arnors_roof())
-	ok("Arnor's roof whole", Build.lacks().is_empty() and Build.parts.size() == 25 and Build.framed(Build.pieces[4]))
+	ok("Arnor's roof whole", Build.lacks().is_empty() and Build.parts.size() == 20 and Build.framed(Build.pieces[4]))
 
 # ---------------------------------------------------------------- looking
 
@@ -258,11 +259,11 @@ func corners(turf: int) -> void:
 	want("gable", "gable", A.call(-.1, W + .4, -3.5), A.call(0, W, -3.5))
 	want("gable 2", "gable", A.call(1.1, W + .4, -3.5), A.call(1, W, -3.5))
 
-## Arnor's bare rafters: five and twenty places, each found from the yard; and the gaps in his walls.
+## Arnor's bare rafters: twenty places, each found from the yard; and the gaps in his walls.
 func rafters() -> void:
 	Build.clear()
 	was = null
-	ok("his roof lacks 25", Build.lacks().size() == 25, str(Build.lacks().size()))
+	ok("his roof lacks 20", Build.lacks().size() == 20, str(Build.lacks().size()))
 	var i := 0
 	for s in [-1, 1]:
 		var L := Build.lacks().filter(func(f): return f.k == "roof" and f.s == s)
@@ -273,18 +274,93 @@ func rafters() -> void:
 			var g := ghost("roof", Vector3(f.x + s * .2, f.y + 1, f.z))
 			ok("his roof %d %d %.1f" % [s, f.i, f.y], g.held and g.at().distance_to(Vector3(f.x, f.y, f.z)) < 0.1 and cos(g.a - f.a) > 0.98, str(g.at() - Vector3(f.x, f.y, f.z)))
 			Build.place("roof", f.x, f.y, f.z, f.a)
-	for f in Build.lacks():
-		stand(8.5, f.z)
-		var g := ghost("ridge", Vector3(f.x, f.y, f.z))
-		ok("his ridge %d" % f.i, g.held and g.at().distance_to(Vector3(f.x, f.y, f.z)) < 0.1, str(g.at() - Vector3(f.x, f.y, f.z)))
-		Build.place("ridge", f.x, f.y, f.z, f.a)
 	ok("nothing lacks", Build.lacks().is_empty())
 	Build.clear()
-	ok("fill() lays it whole", Build.fill() == 25 and Build.lacks().is_empty())
+	ok("fill() lays it whole", Build.fill() == 20 and Build.lacks().is_empty())
 	for m: Dictionary in Snap.gaps():
 		stand(m.x + m.out[0] * 2, m.z + m.out[1] * 2)
 		var g := ghost("wall", Vector3(m.x, m.y + 1.2, m.z))
 		ok("the gap %d in his wall" % m.i, g.gap != null and g.gap.i == m.i)
+
+## What is laid where there is less room than it needs is cut to fit; a roof closes over the top; a floor on posts stands level on a slope.
+func fits() -> void:
+	Build.clear()
+	was = null
+	var X := -24.0
+	var Z := 36.0
+	var y := House._over(X, Z, 6) + 0.16
+	var put := func(k: String, x: float, h: float, z: float, a := 0.0) -> Build.Piece:
+		var K: Build.Kind = Build.KIND[k]
+		var at_ := Vector3(X + x, y + h, Z + z)
+		var c := Fit.at(K, at_, a, Build.near(at_.x, at_.z, 3.2))
+		return null if c == Fit.NO else Build.place(k, at_.x, at_.y, at_.z, a, 0, c)
+	# a floor five metres wide, walls round it, a roof over it
+	for z in [-1, 1]:
+		for x in [-1.5, 0.5]: put.call("floor", x, 0, z)
+	var f: Build.Piece = put.call("floor", 2.5, 0, 1)
+	ok("a floor in the open is whole", f != null and f.K.cut == null)
+	Build.take(f.d)
+	for z in [-1, 1]: put.call("daub", 2.5, 0, z, H)
+	put.call("found", 4.0, 0, 1)
+	put.call("found", 4.0, 0, -1)
+	f = put.call("floor", 2.5, 0, 1)
+	ok("a floor fills what is left between two", f != null and f.K.cut != null and absf(f.K.dx - 0.75) < 0.01, str(f.K.cut.row() if f and f.K.cut else 0))
+	ok("nothing more fits there", Fit.at(Build.KIND.floor, f.at + Vector3(0.1, 0, 0), 0.0, Build.near(f.x, f.z, 3.2)) == Fit.NO)
+	Build.clear()
+	y = House._over(X, Z, 6) + 0.16
+	for z in [-1, 1]:
+		for x in [-2, 0, 2]: put.call("floor", x, 0, z)
+		for q in [-3, 3]: put.call("daub", q, 0, z, H)
+		put.call("roof", 2, 2.8, z, H)
+		put.call("roof", -2, 2.8, z, -H)
+	var r: Build.Piece = put.call("roof", 0, 4.8, 1, H)
+	ok("a roof between two closes both ways", r != null and r.K.corner == 3 and absf(r.K.up - 1.0) < 0.02 and r.h > 0.0, str(r.K.cut.row() if r and r.K.cut else 0))
+	for x in [-2, 0, 2]:
+		var w: Build.Piece = put.call("daub", x, 2.8, 2)
+		ok("a wall goes up under the roof at %d" % x, w != null and w.K.cut != null, str(w.K.cut.row() if w and w.K.cut else 0))
+		if w == null: continue
+		for u: float in [-0.9, 0.0, 0.9]:
+			var top: float = w.K.cut.high(u) if w.K.cut else 2.8
+			var under := 3.0 - absf(x + u)
+			ok("  as high as the roof at %.1f" % (x + u), absf(top - under) < 0.06, "%.2f, not %.2f" % [top, under])
+	var had := Build.save()
+	Build.load_saved(JSON.parse_string(JSON.stringify(had)))
+	ok("a save keeps the cuts", JSON.stringify(Build.save()) == JSON.stringify(had) and had.any(func(q: Array) -> bool: return q.size() > 6))
+	# a shed two metres wide: the two slopes meet halfway
+	Build.clear()
+	Build.place("post", X + 1, y - 2.6, Z + 1)
+	put.call("floor", 0, 0, 0)
+	for q in [-1, 1]: put.call("daub", q, 0, 0, H)
+	put.call("roof", 0, 2.8, 0, H)
+	var s2: Build.Piece = put.call("roof", 0, 2.8, 0, -H)
+	ok("two slopes over one narrow shed meet halfway", s2 != null and s2.K.cut != null and absf(s2.K.s[2].y - 1.0) < 0.02 and Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "roof" and p.K.cut != null).size() == 2)
+	# down a slope
+	Build.clear()
+	was = null
+	var steep := Vector3.ZERO
+	for i in 4000:
+		var q := Vector2(-20, 20) + Vector2.from_angle(i * 2.4) * sqrt(i) * 2.0
+		var rise := absf(Land.height(q.x + 2, q.y) - Land.height(q.x - 2, q.y))
+		if Land.coast(q.x, q.y) > 5.0 and rise > 1.6 and rise < 3.0:
+			steep = Vector3(q.x, 0, q.y)
+			break
+	ok("there is a slope", steep != Vector3.ZERO)
+	var top := maxf(Land.height(steep.x - 2, steep.z), Land.height(steep.x + 2, steep.z)) + 0.4
+	var L: Array[Build.Piece] = []
+	for x in [-2, 0, 2]:
+		var p := Build.place("floorP", steep.x + x, top, steep.z)
+		ok("a floor on posts stands at %d" % x, p != null and p.h > 99.0)
+		if p: L.append(p)
+	var posts := 0
+	for p in L: for q in p.deep: posts += 1 if q > 0.0 else 0
+	ok("its corners share their posts", posts == 8, str(posts))
+	for p in L: for i in 4:
+		var w := p.X * Build.POSTS[i]
+		ok("  a post reaches the ground", p.deep[i] == 0.0 or absf(w.y - p.deep[i] - Land.height(w.x, w.z)) < 0.14, "%.2f" % p.deep[i])
+	Build.take(L[0].d)
+	posts = 0
+	for p in L.slice(1): for q in p.deep: posts += 1 if q > 0.0 else 0
+	ok("the first gone, the next has its own", posts == 6, str(posts))
 
 ## Hundreds of pieces: how long the ghost takes among them, the laying, a piece taken from under it all.
 func many() -> void:

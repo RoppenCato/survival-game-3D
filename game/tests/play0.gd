@@ -266,7 +266,7 @@ func _roast(it: String) -> void:
 		if dist(f.x, f.z) > 1.9: await go(f.x, f.z, 1.8, 30.0)
 	look(f.x, f.z)
 	await step(4)
-	if not await use(Play.ROAST[it]):
+	if not await cook(Play.ITEM[it].raw):
 		say("!! cannot roast %s: %s" % [it, label()])
 		return
 	await secs(4.0)

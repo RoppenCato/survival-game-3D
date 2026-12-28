@@ -286,7 +286,7 @@ func _full() -> void:
 		var before := Play.count(s.it)
 		Ch1._swap(s)
 		want(Play.count(s.it) == before + int(s.n) or var_to_str(Play.S.slots) == was, "a swap for %d %s with a full bag: %d" % [int(s.n), s.it, Play.count(s.it) - before])
-	Play.S.cook.yard = {"it": "roastVenison", "t": 99.0}
+	Play.S.cook.yard = {"q": [{"it": "roastVenison", "of": 1, "n": 1, "got": 0, "c": {"venison": 1}}], "t": 0.0}
 	Play.S.gear.quiver = "quiver"
 	Play.off("quiver")
 	want(Play.S.gear.quiver == "quiver", "the quiver stays on him")

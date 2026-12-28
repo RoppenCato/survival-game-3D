@@ -10,12 +10,23 @@ Angus, GD, 2026-12-28. Code: `game/src/play.gd` (`Play`), `smith.gd` (Arnor), `q
 - **What E does** where he stands is one list, `Play.what()`: every system puts in its own (`add(label, x, y, z, distance, what_it_does)`), the nearest wins, and a lower
   distance is a stronger claim. Chapter 1's own come from `Ch1.what`, the boats' from `Boat.what` and `Ship.what`.
 - **Things made** come from `Data.items()` (game/data/home/items.json). A recipe is known when its key thing has been held; by hand, at a bench, at a loom.
-- **Falling** costs nothing: he wakes where he last slept, or by the wreck, and his boat, if she lies by another island, has drifted in at the shore there (`boat_to`). **Sleeping** skips the night, and what hangs over
-  the fire is roast by morning and berries can be eaten again. **Shutting the window** saves, as F8 does; from the start screen nothing is saved.
+- **Falling** costs nothing: he wakes where he last slept, or by the wreck, and his boat, if she lies by another island, has drifted in at the shore there (`boat_to`). **Sleeping** skips the night, and what is laid on at a fire
+  is done by morning and berries can be eaten again. **Shutting the window** saves, as F8 does; from the start screen nothing is saved.
 - **The first start** (`Main.set_out`): he gets to his feet by the wreck, three bare keys are shown, and the first quest waits until he stands.
 - **Chapter 1 from its start** (`Play.chapter_one`): what he has by then is mine.
 
 Played by script: every step of chapter 0 but the rowing (see `testing.md`). Not judged by Robin: all of it.
+
+## Cooking
+
+`game/src/cooking.gd` (`Cooking`), 2026-12-28. **Robin:** "Cooking should be the cooking menu from the 2D version. You should be able to cook several things. There can still be something on the fire while its active tho, and
+it can show a small timer of how many are done like 5/10."
+
+- **E at a fire opens the cooking board** (`UI.open("bag", "fire:" + id)`, drawn by `ui/making.gd`): the bag at the left, what he can cook at the right, with 1, 5 or All. Raw meat is a dish like the others.
+- What he lays on gets done one after the other, 5 s each (`EACH`, mine), while he goes about; up to six kinds wait in a row. **Nothing burns** and it waits by the fire till he takes it (E: "Take the roast 3").
+- Meat turns on the spit, what is cooked hangs in a cauldron. **Over the fire** a small plaque shows the dish, a ring that fills and how many are done ("5/10"), seen from some 20 m.
+- What is not done can be taken off again, and all of it comes back. A fire taken down gives back what lay on it. It is in the save (`S.cook`); an old save's roast is read over.
+- Played by `bot=play_cooking`, and by every test that needs a meal.
 
 ## What the bag has no room for
 
@@ -27,4 +38,4 @@ While a foe is at him within 7 m (`Fight.at_him`; one that only watches or warns
 
 `game/src/supper.gd` (`Supper`), 2026-12-28. Robin's own design is that the day runs down to night when the roast is handed over. It is a small scene now (mine): the two sit on their logs by
 the fire and eat for ten seconds while the sun goes down over them, and the eye goes slowly round. The roast is given and the quest moved on before its first frame, so leaving in the
-middle loses nothing. While something raw turns on a spit and he stands by it, the eye goes round so that his back does not hide it (`Play.at_spit`).
+middle loses nothing.

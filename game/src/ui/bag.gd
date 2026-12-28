@@ -19,6 +19,7 @@ const FLAPS := ["Gear", "Stats"]
 const SIDES := {"hood": [0, 0, "head"], "tunic": [0, 1, "chest"], "trousers": [0, 2, "legs"], "shoes": [0, 3, "feet"], "cloak": [1, 0, "cloak"], "shield": [1, 1, "shield"], "quiver": [1, 2, "quiver"]}
 
 var chest := ""             ## the chest's name in the save, or ""
+var hearth := ""            ## the fire he cooks at: the bag and the cooking board alone
 var held := {}              ## {k, i, it, n}: what is on the pointer; it lies in its place until it is laid down
 var _pressed := false       ## the button that took it up is still down
 var _from := Vector2.ZERO
@@ -58,7 +59,10 @@ func build() -> void:
 	_hand.z_index = 10
 
 func enter(id: Variant) -> void:
-	chest = str(id) if id else ""
+	hearth = str(id).trim_prefix("fire:") if id and str(id).begins_with("fire:") else ""
+	chest = str(id) if id and not hearth else ""
+	making.hearth = hearth
+	if hearth: page = "Gear"
 	held = {}
 	over = null
 	turning = 0
@@ -90,8 +94,9 @@ func _lay_out() -> void:
 	var two: bool = chest != "" or not Play.known().is_empty()
 	left = Rect2(EDGE, 36.0, W, GEAR)
 	pack = Rect2(EDGE, left.end.y + 40.0, W, PACK)
-	var wide := W if chest else UiMaking.W
-	var high := CHEST if chest else MAKE
+	if hearth: left = Rect2()
+	var wide := W if chest else 620.0 if hearth else UiMaking.W
+	var high := CHEST if chest else 604.0 if hearth else MAKE
 	right = Rect2(size.x - EDGE - wide, pack.position.y if chest else size.y - EDGE - high, wide, high) if two else Rect2()
 	making.position = right.position
 	making.size = right.size
@@ -108,11 +113,12 @@ func _lay_out() -> void:
 		var f: Button = _flap[FLAPS[i]]
 		f.position = Vector2(left.position.x + 32.0 + i * 104.0, left.end.y - 4.0)
 		f.size = Vector2(96, 36)
+		f.visible = hearth == ""
 		f.add_theme_color_override("font_color", UiLook.GOLD if page == FLAPS[i] else UiLook.DIM)
 	var m := UiLook.measure("arch")
 	man.position = Vector2(left.get_center().x - m.x / 2.0, left.position.y + 32.0)
 	man.size = m
-	man.visible = page == "Gear"
+	man.visible = page == "Gear" and hearth == ""
 
 func turn_to(f: String) -> void:
 	page = f
@@ -126,12 +132,12 @@ func _notification(w: int) -> void:
 
 func cells() -> Array:
 	var o := []
-	var x0 := left.get_center().x - (STEP * 6.0 - (STEP - CELL)) / 2.0
+	var x0 := pack.get_center().x - (STEP * 6.0 - (STEP - CELL)) / 2.0
 	var y0 := pack.position.y + 30.0
 	for i in Play.SLOTS:
 		var row := i / 6
 		o.append({"k": "bag", "i": i, "r": Rect2(x0 + (i % 6) * STEP, y0 + row * STEP + (9.0 if row else 0.0), CELL, CELL)})
-	for g in SIDES if page == "Gear" else {}:
+	for g in SIDES if page == "Gear" and hearth == "" else {}:
 		var q: Array = SIDES[g]
 		var x := left.position.x + (30.0 if q[0] == 0 else W - 30.0 - CELL)
 		o.append({"k": "gear", "i": g, "r": Rect2(x, left.position.y + 62.0 + q[1] * 71.0, CELL, CELL)})
@@ -466,6 +472,9 @@ func _leaves() -> bool:
 	return false
 
 func _look_about() -> void:
+	if hearth and not Play.fires().any(func(f: Dictionary) -> bool: return f.id == hearth and Vector2(f.x - Main.it.hero.p.x, f.z - Main.it.hero.p.z).length() < 3.4):
+		UI.shut()
+		return
 	if chest and _leaves():
 		if held and held.k == "chest": held = {}
 		chest = ""
@@ -499,6 +508,10 @@ func _title(c: Control, r: Rect2, words: String, middle := true) -> void:
 	UiLook.write(c, words, Vector2(x, r.position.y + 10.5), 22, UiLook.GOLD, UiLook.bold, 0.5)
 
 func _paint(c: Control) -> void:
+	if hearth:
+		UiLook.board(c, pack)
+		for q in cells(): _cell(c, q)
+		return
 	for on in [false, true]:      # the flaps hang from under the board: the one in force last
 		for f: String in FLAPS:
 			if (f == page) != on: continue

@@ -385,7 +385,7 @@ static func near(p: Vector3) -> Variant:
 	var d := Vector2(q.x, q.z - along).length()
 	if d > 4.2 or absf(q.y) > 3.0: return null
 	var a := b.beside(0.0, along * 0.8)
-	return {"label": "Go aboard", "x": a.x, "y": b.y + 1.5, "z": a.y, "d": d - 3.0, "go": board}
+	return {"label": "Go aboard", "x": a.x, "y": b.y + 1.5, "z": a.y, "d": d - 3.0, "go": board, "who": b}
 
 static func board() -> void:
 	if b == null: return

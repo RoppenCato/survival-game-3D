@@ -60,11 +60,11 @@ func step(dt: float) -> void:
 
 ## The eye drifts slowly along the shore by the wreck.
 func _eye() -> void:
-	var a := sin(_t * 0.045) * 0.10
-	var at := Vector3(74.0, 0, -9.0)
+	var a := sin(_t * 0.045) * 0.08
+	var at := Vector3(-195.5, 0, 0.0)
 	var c: Camera3D = Main.it.cam
 	var y := maxf(1.0, Land.height(at.x, at.z)) + 1.9
-	c.global_transform = Transform3D(Basis.from_euler(Vector3(0.02, PI + 0.75 + a, 0)), Vector3(at.x, y + sin(_t * 0.21) * 0.05, at.z))
+	c.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, PI - 0.88 + a, 0)), Vector3(at.x, y + sin(_t * 0.21) * 0.05, at.z))
 	RenderingServer.global_shader_parameter_set("uHero", at)
 
 func _turn(p: String) -> void:
@@ -120,6 +120,7 @@ func _fill_first() -> void:
 	if last: l.append(["Go on", _go_on])
 	l.append(["New game", _turn.bind("new")])
 	if _games.any(func(g): return g != null): l.append(["Saved games", _turn.bind("others")])
+	l.append(["The arena", func(): UI.leave_for(func(): Main.it.arena())])
 	l.append(["Settings", _turn.bind("set")])
 	l.append(["Quit", func(): Main.it.get_tree().quit()])
 	for q in l:

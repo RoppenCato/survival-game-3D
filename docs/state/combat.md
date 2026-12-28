@@ -116,7 +116,9 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 ## Trying it and testing it
 
-- **The ring:** `sh tools/run.sh arena=wolf:3 arms=flintAxe,flintSpear,torch wear=leather shield=1 hard=game`. `hard`: still, mild, game, fierce. From a menu: `Arena.start()`, then `Arena.begin({"wolf": 3})` or `Arena.rounds()`; Enter fights again. Nothing in it is saved (`Play.keep` is false there).
+- **For Robin: "The arena" on the start screen** (2026-12-28: "Update the arena so I can try combat with other humans to get a feel"). A board to choose on (`ui/arena.gd`), men first: swordsman, axeman, spearman, archer, farmers and
+  the captain, beasts after them. It begins as one axeman against sword and shield. After a fight Enter fights the same again, Esc chooses another. Nothing in it touches a save.
+- **The ring by script:** `sh tools/run.sh arena=wolf:3 arms=flintAxe,flintSpear,torch wear=leather shield=1 hard=game`. `hard`: still, mild, game, fierce. From a menu: `Arena.start()`, then `Arena.begin({"wolf": 3})` or `Arena.rounds()`; Enter fights again. Nothing in it is saved (`Play.keep` is false there).
 - **In a played piece** (`play="..."`): `ring wolf:2`, `arm flintAxe` or `arm none`, `shield 0`, `wear wolf`, `torch 1`, `at 1.8 wind0` (the first foe so far off, drawing back blow 0), `all charge`, `aim`, `weak 3`, `film name 5,4,900` (moments side by side; `,1` at the end: the foe alone in the middle), `tell name`.
 - **The tables:** `L=200 T=170 sh tools/run.sh bot=fight_test only=pack n=24 most=150 out=C:/folder`; `points` measures every man with a blade and the captain's shield (all come within 0.65 m of the middle of his chest when they count); the parts are blows, hold, throw, parry, points, bow, boar, crash, pack, still, men, bear, four. **The cost:** `bot=cost_test`.
 - **In the game itself:** `sh tools/play.sh play0 boar C:/folder`, `play0 deer`, `play1 pack`, `play1 old`.

@@ -166,7 +166,7 @@ func step(x: float, z: float, yaw: float, side: float, v: float) -> void:
 	var h := Land.height(x, z)
 	var fx := x + cos(yaw) * side * 0.10
 	var fz := z - sin(yaw) * side * 0.10
-	var dp := Sea.level(x, z) - h if h < 0.4 else 0.0
+	var dp := Sea.over(x, z, h) - h
 	var way := Vector3(sin(yaw), 0, cos(yaw))
 	if dp > 0.03:
 		ring(fx, fz, 0.35 + minf(0.7, v * 0.09), 0.75, 0.9)

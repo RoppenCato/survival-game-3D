@@ -418,17 +418,6 @@ func leg_village() -> void:
 	await walk(f.x, f.z, 1.9, 40.0)
 	look(f.x, f.z)
 	await step(5)
-	for i in 2:      # what is raw in his bag comes first, and hides the pot from him
-		if not label().begins_with("Roast"): break
-		say("   by the pot: " + label())
-		await use("Roast")
-		await secs(0.5)
-		if label().begins_with("Taste"):
-			await talk("Taste")
-			UI.shut()
-		await until(func(): return label() == "Take the roast", 20.0)
-		await use("Take the roast")
-		await secs(0.5)
 	if label().begins_with("Taste"):
 		await talk("Taste")
 		await secs(0.6)
@@ -871,17 +860,16 @@ func roast(n: int) -> void:
 	look(f.x, f.z)
 	await step(5)
 	var t := secs_played
-	for i in n:
-		if not await use("Roast"): break
-		await secs(0.6)
-		if label().begins_with("Taste"):
-			await talk("Taste")
-			await secs(0.5)
-			UI.shut()
-		await until(func(): return label() == "Take the roast", 20.0)
-		if not await use("Take the roast"):
-			say("   the roast is not to be had: " + label())
-			break
+	while label().begins_with("Taste"):
+		await talk("Taste")
+		await secs(0.5)
+		UI.shut()
+		await secs(0.7)
+	var L := Cooking.dishes().filter(func(r: Dictionary) -> bool: return Cooking.most(r) > 0 and r.c.size() == 1)
+	if L.is_empty() or not await cook(L[0].it, 0): say("   nothing to roast: " + label())
+	else:
+		await until(func(): return Cooking.now(f.id) == null, Cooking.EACH * 21.0)
+		if not await use("Take the"): say("   the roasts are not to be had: " + label())
 		await secs(0.4)
 	say("   %d roasted in %.0f s; %s" % [n, secs_played - t, label()])
 

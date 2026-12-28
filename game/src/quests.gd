@@ -92,6 +92,7 @@ static func look(quiet := false) -> void:
 static func wait(s: float) -> void: _t = 1.0 - s
 
 static func tick(dt: float) -> void:
+	if Arena.here: return      # nobody has asked him anything there
 	_t += dt
 	if _t > 1.0:
 		_t = 0.0

@@ -276,9 +276,27 @@ func make(it: String) -> bool:
 		var ok: bool = Play.make(r)
 		say("made " + it if ok else "!! cannot make %s: has %s" % [it, bag()])
 		await step(2)
+		if ok and r.get("at") == "fire":
+			await secs(Cooking.EACH + 0.2)
+			ok = Cooking.take(Play.by_fire().id) > 0
 		return ok
 	say("!! no recipe known for " + it)
 	return false
+
+## Lays n of a dish over the fire he stands at, at the board as he would.
+func cook(it: String, n := 1) -> bool:
+	if not await use("Cook at the fire"): return false
+	var m: UiMaking = UI.it.panels.bag.making
+	if Cooking.dishes().all(func(r: Dictionary) -> bool: return r.it != it):
+		say("!! he does not know how to cook " + it)
+		return false
+	m.choose(it)
+	m.many(n)
+	m._make()
+	await step(2)
+	UI.shut()
+	await step(3)
+	return Play.S.cook.values().any(func(c: Dictionary) -> bool: return c.q[-1].it == it)
 
 func hand(it: String) -> void:
 	if Play.in_hand() == it: return

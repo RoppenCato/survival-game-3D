@@ -705,12 +705,13 @@ static func by_name(n: String) -> Variant:
 
 ## The one he stands before, to talk to. Where several stand together it is whom he looks at (yaw), and before the others whoever wants something of him (asks): a hand's breadth
 ## nearer is nothing he can see.
+static var had = null      ## the one the bubble is over: they may go a little further before he loses them, or it came and went as he followed somebody
 static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 	var best: Soul = null
 	var m := INF
 	for q in list:
-		if q.d >= 2.6 or absf(q.y - p.y) >= 1.4 or q.st == "stay" and q.spot != null and q.spot.bed != null: continue
-		var d: float = q.d - (1.2 if q in asks else 0.0)
+		if q.d >= (3.3 if q == had else 2.6) or absf(q.y - p.y) >= 1.4 or q.st == "stay" and q.spot != null and q.spot.bed != null: continue
+		var d: float = q.d - (1.2 if q in asks else 0.0) - (0.5 if q == had else 0.0)
 		if yaw != null: d += (1.0 - cos(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z)))) * 1.4
 		if d < m:
 			m = d

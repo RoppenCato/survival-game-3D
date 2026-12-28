@@ -145,7 +145,7 @@ static func at() -> Hull: return b
 static func near(p: Vector3) -> Variant:
 	if broken or b == null or Play.S.aboard or Frost.holds(b.x, b.z) or Hull.leaping() or Play.S.q == "boat" or not Play.S.seen.has("mine"): return null
 	var d := Vector2(b.x - p.x, b.z - p.z).length()
-	return {"label": "Take the oars", "x": b.x, "y": b.y + 1.1, "z": b.z, "d": d - 1.5, "go": board} if d < 3.1 else null
+	return {"label": "Take the oars", "x": b.x, "y": b.y + 1.1, "z": b.z, "d": d - 1.5, "go": board, "who": b} if d < 3.1 else null
 
 static func board() -> void:
 	var h = Main.it.hero

@@ -7,13 +7,13 @@ extends Node3D
 ## Builder.price(k), Builder.is_open (the board is up), Builder.state ("good", "bad", "dear"), Builder.why (why it will not stand there, in words, "" when it will).
 ## They call: Builder.choose(k), Builder.close_board().
 
-const GROUPS := [["Floors and stairs", ["floor", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
+const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
 	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "butch", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
 	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "loom", "elmTable", "elmBench", "rug", "bearRug"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
-const BELT := ["floor", "wall", "door", "window", "roof", "earth"]
+const BELT := ["floorP", "wall", "door", "window", "roof", "earth"]
 const BELT_FILE := "user://belt.json"
 static func _tap() -> void:   ## one knock of the mallet
 	Main.it.hero.act("overhead", {"track": Strokes.TRACK.knock, "from": 0.36, "to": 0.98, "dur": 0.26, "hit": 0.42, "k": 60.0, "slow": 0.7})
@@ -109,6 +109,7 @@ static func choose(q: String) -> void:
 	_used[i] = _uses
 	if q != k:
 		turned = null
+		Snap.lift = 0.0
 		ghost = null
 	k = q
 	_down = false
@@ -179,9 +180,9 @@ static func _mouse(e: InputEventMouseButton) -> bool:
 		MOUSE_BUTTON_RIGHT:
 			if e.pressed: open_board()
 		MOUSE_BUTTON_WHEEL_UP:
-			if e.pressed: _wheel(-1.0)
+			if e.pressed: _wheel(-1.0, e.alt_pressed)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			if e.pressed: _wheel(1.0)
+			if e.pressed: _wheel(1.0, e.alt_pressed)
 		_: return false
 	return true
 
@@ -210,6 +211,7 @@ static func _key(c: int) -> bool:
 		KEY_Z: undo()
 		KEY_R:
 			turned = null
+			Snap.lift = 0.0
 			ghost = null
 		KEY_J: lay()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
@@ -218,9 +220,13 @@ static func _key(c: int) -> bool:
 		_: return false
 	return true
 
-static func _wheel(s: float) -> void:
+static func _wheel(s: float, alt := false) -> void:
 	if is_brush(k):
 		Paint.wider(-s)
+		return
+	if alt:
+		if Build.KIND[k].fam == "F" and (ghost == null or not ghost.held): Snap.lift = clampf(Snap.lift - s * 0.25, 0.0, 4.0)
+		ghost = null
 		return
 	turned = (ghost.a if ghost else 0.0) + s * (PI / 4.0 if ghost and ghost.held else PI / 8.0)
 	ghost = null
@@ -325,7 +331,7 @@ static func lay() -> void:
 		Play.raise(g.gap)
 		_onward()
 		return
-	var p := Build.place(g.k, g.x, g.y, g.z, g.a)
+	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut)
 	if p == null: return
 	Play.pay(c)
 	knock(k, 1.3)
@@ -353,16 +359,11 @@ static func _dirty() -> void:
 	_save_in = 2.5
 	UI.dirty()
 
-## Arnor's house: when the walls are up the thatch comes to hand, and when the thatch is laid, the ridge.
+## Arnor's house: when the walls are up the thatch comes to hand.
 static func _onward() -> void:
 	if not on or Play.S.q != "house": return
-	var L := Build.lacks()
-	var next := ""
-	if Snap.gaps().any(func(m): return not m.get("on")): return
-	if L.any(func(f): return f.k == "roof"): next = "roof"
-	elif L.size(): next = "ridge"
-	if next == "" or next == k or next == "roof" and k == "roofT": return
-	choose(next)
+	if Snap.gaps().any(func(m): return not m.get("on")) or Build.lacks().is_empty() or k == "roof" or k == "roofT": return
+	choose("roof")
 
 ## The piece he looks at taken away, and all it cost given back.
 static func take_away(p: Build.Piece = null) -> void:
@@ -407,10 +408,7 @@ static func _empty(p: Build.Piece) -> void:
 				if s: Lying.add(s.it, int(s.n), p.at)
 			Play.S.chest.erase(id)
 		"hearth":
-			var c = Play.S.cook.get(Build.fire_id(p))
-			if c:
-				Play.S.cook.erase(Build.fire_id(p))
-				Play.give(c.it if c.t >= Play.COOK else Play.ROAST.keys().filter(func(r): return Play.ITEM[r].raw == c.it)[0])
+			Cooking.empty(Build.fire_id(p))
 		"butch":
 			if _beast_on(p):
 				Beasts.set_down(Fight._table.b, p.at.x, p.at.z)

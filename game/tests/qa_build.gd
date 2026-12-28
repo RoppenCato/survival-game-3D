@@ -101,9 +101,9 @@ func _roast() -> void:
 	for done in [false, true]:
 		Play.give("venison", 1, true)
 		await tp(x, z - 1.4, x, z)
-		if not want(await use("Roast"), "a roast laid on: " + label()): return
+		if not want(await cook("roastVenison"), "a roast laid on: " + label()): return
 		if done:
-			for id in Play.S.cook: Play.S.cook[id].t = 999.0
+			Cooking.done_all()
 		await secs(0.3)
 		for q in Build.pieces.duplicate(): if q.k == "hearth": Builder.take_away(Build.of(q))
 		await secs(0.5)
@@ -269,7 +269,8 @@ func _falls() -> void:
 		var b: Foe = null
 		if k == "hearth":
 			await step(3)
-			Play.S.cook[Build.fires()[0].id] = {"it": "roastVenison", "t": 1.0}
+			Play.give("venison", 1, true)
+			Cooking.lay(Build.fires()[0].id, Cooking.dishes().filter(func(r): return r.it == "roastVenison")[0])
 		else:
 			b = Beasts.make("deer", x, z, {"once": true})
 			b.hurt(999.0, h().p, 0.2)

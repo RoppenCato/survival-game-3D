@@ -14,7 +14,7 @@
 ## Who calls what
 
 - To say something: `UI.toast(item, n)`, `note(words)`, `lack(cost)`, `quest(title, done)`, `keys(rows, s)`, `speech(who, line, more)`, `flash("hurt"|"white")`, `fade(callable, seconds, word)` (its callable is always called).
-- Boards: `UI.open("bag"|"map"|"book"|"menu"|"title"|"end"|"ship", id)`, `UI.shut()`, `UI.is_open()`, `UI.shop(title, sub, rows)`. E shuts all of them but the menu, the start screen and the end; the map and the book also shut on their own key. The world stands still for the menu and the start screen only.
+- Boards: `UI.open("bag"|"map"|"book"|"menu"|"title"|"end"|"ship"|"arena", id)`; `"bag"` with `"fire:" + id` is the cooking board, `UI.shut()`, `UI.is_open()`, `UI.shop(title, sub, rows)`. E shuts all of them but the menu, the start screen and the end; the map and the book also shut on their own key. The world stands still for the menu and the start screen only.
 - The board of pieces belongs to `Builder` (`open_board`, `close_board`, `choose`); `UI` shows it while `Builder.is_open`.
 - `UI.aimed(d)` is a movement of the mouse with his speed and turning set in; `UI.leave_for(deed)` darkens the picture and does a deed that ends this world (another save), after the frame.
 
@@ -24,6 +24,8 @@
   the bow's aim, the fish on the line (`Fish.gauge()`: the line sags while there is give in it, straight and red when it is about to part). No gathering prompt while a foe is after him within 6 m. Red at the edges only under a quarter of his health.
 - **Where the prompt stands** (`Hud._place_for`): at the thing; never on him or on anybody else, but over or beside whoever is in the way, at most 230 units off; else low, over the bar of six. "Set it down" is always there.
   For 0.6 s after a talk, unless he steps away, E does nothing; "Mend the wall" and "Lay the roof" wait 1.8 s and are not offered while he looks at Arnor rather than at the place (`Play.what`).
+- **Over somebody who moves the prompt goes with them, every frame** (Robin, 2026-12-28: "whenever theres an action bubble and the target is moving, the bubble glithches"): what E does is asked for only twelve times a second and the
+  prompt stood still in between. A hint over what moves says whose it is (`who`: a person, a beast, a boat, he himself) and is moved with it. Whoever it stands over may be 3.3 m off before he loses them, not 2.6 (`Folk.had`). `bot=follow` measures it.
 - **News:** what comes at one go (within 0.45 s) is one row of pictures and numbers. Of new things to make at most three are named, first what an open quest waits for; the rest are marked in the bag.
   What somebody calls after him is over when he is 5 m away.
 - **Bag and making** (Tab; `bag.gd`, `making.gd`), laid out as in the 2D game (Robin, 2026-12-28: "more like it was in the 2D version, with menus on the sides. And you should be able to move around while in
@@ -33,6 +35,9 @@
   Q sorts what lies under the bar (or the chest), Z puts into the chest what it holds already, V fills up what he carries (Robin's keys from the 2D game).
   With the mouse: drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar. Recipes by where they are made, what stands at hand first; Make held makes many.
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
+- **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".
+- **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
+  can fall. `combat.md`, "Trying it".
 - **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
   text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
 - **Under the mountain** (`Cave.inside()`): both maps show the cave's own ways as far as he has walked and seen them, the rest dark rock, and no mark but the way out; no marks of his own are set there.
@@ -40,7 +45,8 @@
 - **Small map** (`mini.gd`): the same paint. Turning or north up, the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
 - **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), cut like `arnor.png`; import once and they show in the talk and in the book.
 - **Book** (L, `book.gd`): with no quest open it opens on the newest page; quests with a line and hints a press at a time, done ones folded under their seals; people, places, beasts; **runes** once he has one, the sleeping ones faint.
-- **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys.
+- **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
+  drawn at 0.87, 0.77 or 0.67 of its size and sharpened up again when the card cannot keep 74 a second, taken back when that saves nothing, and finer again when there is room. The boards are always drawn whole.
 - **A rim of light** (`glow.gd`; Robin, 2026-12-28: "a faint glow around the edges of interactable objects when next to them, like berries, work bench"): round bushes, loose stones and all else he gathers by hand, benches,
   chests, beds, looms, the butcher's table, fires, doors, his boat and what lies thrown down; seven at most. Full round the one E would take, half round the rest within reach; warm, thin, outside the thing's own outline only.
   Off in talk, in a fight, while building, swimming or aboard. It is the thing's own shape three times over with a stencil (`thing.gdshaderinc`, `GLOW`).

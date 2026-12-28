@@ -224,7 +224,9 @@ func _carried() -> void:
 		want(Fight.carrying() != null, "on his shoulders")
 		Ice.strain = 0.97
 		key(KEY_W)
-		await until(func(): return h().swim, 6.0)
+		await until(func():      # to and fro where it is thin: straight on he came off it, onto ice that bears
+			if dist(q.x, q.y) > 0.8: look(q.x, q.y)
+			return h().swim, 8.0)
 		key(KEY_W, false)
 		want(h().swim, "through the ice with it")
 		await secs(0.5)

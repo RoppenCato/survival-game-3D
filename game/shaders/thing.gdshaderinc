@@ -20,6 +20,9 @@ instance uniform vec3 heart = vec3(0.); /* where that is measured to, if not to 
 #ifndef SHADOWS
 varying flat vec2 vMelt;
 #endif
+#ifdef CUT
+#include "res://shaders/cut.gdshaderinc"
+#endif
 /* a plant bent aside: xy how far it leans for each metre up, z how far it is parted, w along what way */
 instance uniform vec4 push = vec4(0.);
 global uniform vec2 uDrag;
@@ -48,6 +51,10 @@ varying float vTw; /* a bush's bare twig: how much of the wood shows through the
 void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #if !defined(MULTI) && !defined(SHADOWS)
   vMelt=vec2(0.,1.); if(melt.y+melt.w>0.){ float d=distance(uEye,(MODEL_MATRIX*vec4(heart,1.)).xyz); if(melt.y>0.) vMelt.x=1.-clamp((d-melt.x)/melt.y+.5,0.,1.); if(melt.w>0.) vMelt.y=1.-clamp((d-melt.z)/melt.w+.5,0.,1.); }
+#endif
+#ifdef CUT
+  VERTEX=cutPost(VERTEX,CUSTOM0.a);
+  vO=VERTEX;
 #endif
 #ifdef NEEDLE
   vNd=CUSTOM1.xy;
@@ -110,6 +117,9 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #endif
 }
 void fragment(){
+#ifdef CUT
+  if(cutOff()) discard;
+#endif
 #ifdef GLOW
   ALBEDO=vec3(1.,.70,.25); ALPHA=GLOW_A*glow;
 #elif defined(SHADOWS)

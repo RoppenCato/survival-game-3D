@@ -109,16 +109,16 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 **The lens is 54 degrees up and down, the eye 5.9 m behind him** (62 and 5.2 before): a mountain far off is 1.18 times as large. The slider in the settings goes from 46 to 80 (`UI.choices.lens`).
 
 
-`Main.it.view`: `yaw`, `pitch`, `want` (how far off the player has set it), `look(d)` from the mouse, `tick(dt, hero, foe)` once a frame after he has moved. The mouse always wins: everything it does by
-itself is laid on top of `yaw` and `pitch`, comes softly and goes home again.
+`Main.it.view`: `yaw`, `pitch`, `want` (how far off the player has set it), `look(d)` from the mouse, `tick(dt, hero, foe)` once a frame after he has moved. The mouse always wins.
+**It never turns by itself while he works or fights** (Robin, 2026-12-28: "I also dont like how the camera takes a life on its own when chopping and mining. Its weird and immersion breaking"): at a tree or a rock it does nothing
+at all, and in a fight it only steps aside, its direction untouched. Only a talk, a small scene and something shown to him may turn it, and it goes home again after.
 
 | When | What it does |
 | --- | --- |
 | something in the way | comes in at once, goes out slowly: walls, roofs, hills, the sea, what is built, the cave (`Cave.reach`) |
 | the bow up | over his shoulder, 2.9 m off, a narrower lens |
-| something after him | a step to the side and up, more the nearer it is |
+| something after him within 7 m | a step of 1.15 m to the side and a little up, slowly, till none is within 9 m: a man straight before him stood hidden behind his back. It looks the same way all the while (mine) |
 | a wall or a tree close behind him (`_squeeze`) | beside him by up to 0.8 m, on the side that has room, and a little higher, so that he does not hide whom he meets; it waits 0.3 s before it goes out again, or it would leap at every gap |
-| at a tree or a rock (`Gather.at_work`, or the axe raised) | round to the side and nearer, there as the first blow lands (0.27 s). To his right by 0.46, unless another trunk stands between: then to the left, or further round, or in front of that trunk (`_pick_side`, once as he begins) |
 | steeply up, or the eye within him | to his own eyes; he melts away in 0.16 s and back (`Fig.melt`). What of a figure is nearer to the eye than 0.3 m melts by itself |
 | he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. With a wall at his back it goes further, till they are seen square from the side; posts and barrels before the face count against a place. Settled once, as the talk begins (1.7 ms, that once); numbers in `TALK` |
 
@@ -219,5 +219,5 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 - Men always end on belly or back, never on the side; about one boar in seven ends on its belly. The head of a beast on its side is held a little over the ground. Bodies do not lie on each other.
 - Cow, sheep, goat and hen die by the movement only.
 - Hogni's cloak in the cave stands out behind him: `Cave._dead_man` poses him once and never calls `Hang`. A skirt or an elbow may still show a corner through a cloak for a moment in a sharp turn (6 cm at the most, measured).
-- In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree the eye now goes round it.
+- In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree it stays where Robin has it.
 - Nothing of it is judged in the hand by Robin yet.

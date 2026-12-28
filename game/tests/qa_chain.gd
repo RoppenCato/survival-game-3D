@@ -135,16 +135,17 @@ func _to_roasting() -> void:
 	want(Play.count("boarMeat") == 3 and Play.S.seen.has("boar"), "cut up: " + bag())
 	var f: Dictionary = Things.fire
 	await tp(f.x + 1.5, f.z, f.x, f.z)
-	await use("Roast boar")
-	await secs(5.0)
-	want(Play.S.cook.yard.t > 4.0, "a roast on the fire: %s" % Play.S.cook)
+	Play.give("boarMeat", 2, true)
+	await cook("roastBoar", 0)
+	await secs(Cooking.EACH + 2.0)
+	want(Cooking.rows("yard")[0].n == 1 and Cooking.rows("yard")[0].of == 5, "a roast on the fire: %s" % Play.S.cook)
 
 func _to_home() -> void:
-	want(Play.S.cook.has("yard") and Play.S.cook.yard.t > 4.0, "the roast is on the fire still: %s" % Play.S.cook)
-	await secs(11.0)
+	want(Cooking.rows("yard").size() == 1 and Cooking.rows("yard")[0].n >= 1, "the roast is on the fire still: %s" % Play.S.cook)
+	await secs(Cooking.EACH * 5.0)
 	var f: Dictionary = Things.fire
 	await tp(f.x + 1.5, f.z, f.x, f.z)
-	want(await use("Take the roast"), "it is done")
+	want(await use("Take the roast") and Play.count("roastBoar") == 5 and Play.S.cook.is_empty(), "all five are done: " + bag())
 	Play.S.hp = 60.0
 	Play.use(Play.S.slots.find_custom(func(s): return s != null and s.it == "roastBoar"))
 	say("eaten: %s" % Play.S.buffs)

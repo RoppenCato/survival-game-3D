@@ -131,3 +131,17 @@ Built, looked at in pictures and tested by script; none of it Checked by Robin y
 - [x] I8 Right held and left: a kick, when no shield is on the arm (Angus, GD)
 - [x] I9 The Tab screen with its boards at the sides, and he walks about while it is open (Angus, GD)
 - [x] I10 The arms in the leap, the hero's light, the fire, the wreck, the fallen tree, a face for each villager (Murray, AD)
+
+## J. Robin's second list, 2026-12-28
+
+- [x] J1 The lag: measured beside World of Warcraft, which takes most of the card; the picture gives way by itself (`pace.gd`) (Angus, GD)
+- [x] J2 The shield swings as he runs, hangs on his back at work, snaps up (Murray, AD), with a sound (Doug, SD)
+- [x] J3 The cooking board, several at once, the count over the fire (Angus, GD)
+- [x] J4 The starter island flat (Angus, GD)
+- [x] J5 Roofs that close by themselves, pieces that fit the gap, the floor on posts (Angus, GD)
+- [x] J6 The arena on the start screen, men to fight (Angus, GD)
+- [x] J7 The eye does nothing by itself while he chops and mines (Angus, GD)
+- [x] J8 Lakes deep enough to swim in (Angus, GD)
+- [x] J9 The prompt goes with whoever walks (Angus, GD)
+- [~] J10 Sword swings from the whole body (Murray, AD)
+- [~] J11 Better portraits (Murray, AD)

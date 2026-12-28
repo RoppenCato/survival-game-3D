@@ -1,7 +1,9 @@
 class_name View
 extends RefCounted
 ## The eye behind him: free to look, close to the ground without going into it, out of walls, roofs, hills and the sea, near over his shoulder with the bow up,
-## and a step aside when something means him harm. Called once a frame, after he has moved: `view.tick(dt, hero, foe)`.
+## and a small step aside when something means him harm. Called once a frame, after he has moved: `view.tick(dt, hero, foe)`.
+## Where it looks is the player's alone: it never turns by itself, not at a tree, a rock, a fire or a foe (Robin, 2026-12-28: "I also dont like how the camera takes a life on its own when chopping and
+## mining. Its weird and immersion breaking"). It is turned for him only in a talk and where something is shown to him.
 
 const LOOK := 0.0032        ## how far it turns for a pixel of the mouse
 const EYE := 1.62           ## what it turns round: this high over his feet
@@ -18,14 +20,7 @@ var got := 5.9
 var y := NAN                ## the height it turns round, a little behind his own; NAN: at once where he is
 var rate := 0.0             ## how fast it turns, for his head and shoulders
 var over := 0.0             ## 0 to 1: the bow is up
-var fray := 0.0             ## 0 to 1: something is after him, and how near
-var nigh := 0.0
 var aside := 0.0
-var round_ := 0.0           ## at a tree or a rock it swings round to his right, so that the cut is seen past his back: by so many radians
-var work := 0.0             ## 0 to 1: how far it has come on that way: there as the first blow lands
-var _aside := 0.46          ## that way round, in radians: + to his right
-var _in_front := 4.7        ## so far off it then stands at the most
-var _spit := 0.0
 var tight := 0.0            ## 0 to 1: something at its back keeps it close to him, and it stands beside him and over his shoulder
 var beside := 0.0           ## so far to his right, or left
 var _by := 0.0
@@ -65,27 +60,20 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	if dt > 0.0: rate = ease_.call(rate, _turned / dt, 10.0, dt)
 	_turned = 0.0
 	var busy: bool = I.aim or I.build or foe != null
-	var at_it: bool = Gather.at_work > 0.3 or h.one.has("blow") and h.one.get("name") in ["chop", "mine"]   # from the moment the axe is raised
-	if at_it and work == 0.0 and not busy: _pick_side(h)
-	work = move_toward(work, 1.0 if at_it and not busy else 0.0, dt / (0.27 if at_it else 0.9))
-	_spit = ease_.call(_spit, 0.0 if busy else 0.66 * Play.at_spit, 4.5 if Play.at_spit == 0.0 else 2.2, dt)
-	round_ = lerpf(_aside * smoothstep(0.0, 1.0, work), 0.66, _spit / 0.66)
 	_talk(dt, h, busy)
 	var far_off := want
 	if Cave.inside(): far_off = minf(want, UNDER.bent_off if h.stoops else UNDER.off)
 	rock = ease_.call(rock, 1.0 if Cave.inside() else 0.0, 3.0, dt) if dt > 0.0 else 1.0 if Cave.inside() else 0.0
 	bent = ease_.call(bent, 1.0 if h.stoops else 0.0, 5.0, dt)
-	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else lerpf(lerpf(far_off, minf(far_off, lerpf(4.7, _in_front, work)), minf(1.0, absf(round_) / 0.46)), minf(far_off, TALK.off), talks) * back, 9.0, dt)
+	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else lerpf(far_off, minf(far_off, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = clampf(UI.choices.lens, 45.0, 90.0) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28; 62 until then
 	var eye := h.p.y + EYE - rock * lerpf(UNDER.low, UNDER.bent_low, bent)
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > 2.5 else ease_.call(y, eye, follows, dt)
-	# before a beast it steps out to the side and up, so that his own back is not in the way
-	var on: bool = foe != null and not I.build and not I.aim
-	fray = ease_.call(fray, 1.0 if on else 0.0, 3.0, dt)
-	nigh = ease_.call(nigh, clampf(1.0 - (foe.d - 2.0) / 4.0, 0.0, 1.0) if on else 0.0, 3.0, dt)
-	var up := minf(1.45, pitch + 0.17 * fray + 0.13 * nigh)
-	var way := yaw + round_ + turn
+	# before a foe it steps a little to the side, so that his own back is not in the way
+	var on: bool = foe != null and foe.d < (9.0 if aside > 0.3 else 7.0) and not I.build and not I.aim
+	var up := pitch
+	var way := yaw + turn
 	var from := Vector3(h.p.x, y, h.p.z)
 	if bent > 0.01:       # in a crack it lies level behind him, and where the crack turns it goes round with it
 		up = lerpf(up, minf(up, 0.02), bent)
@@ -99,7 +87,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	elif got > 2.0 or _open > 0.3 or dt == 0.0: got = ease_.call(got, far, 5.0, dt)   # close to him it waits a moment: past a gap in a wall it would leap out and in again
 	var t := minf(got, far + 0.25)
 	var near := I.build or I.aim
-	aside = ease_.call(aside, 0.72 if near else 1.15 + 0.5 * nigh if on else 0.0, 9.0 if near else 3.0, dt)
+	aside = ease_.call(aside, 0.72 if near else 1.15 if on else 0.0, 9.0 if near else 1.8, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
 	_squeeze(dt, h, from + out * minf(t, 0.30), right, far, near or on or h.swim or bent > 0.3)
@@ -110,29 +98,12 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	# steeply up the ground stops it close behind his feet, and all it saw was the seat of his trousers: from there it goes to his own eyes, and he is out of the way
 	own = ease_.call(own, 0.0 if I.aim or h.swim else smoothstep(0.38, 0.55, -up) * (1.0 - smoothstep(1.15, 1.6, t * cos(up))), 14.0, dt)
 	if own > 0.002: at = at.lerp(from + Vector3(sin(way) * 0.12, 0.05, cos(way) * 0.12), own)
-	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh + 0.10 * tight), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_ + mid, 0)), at)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.10 * tight), way + PI + mid, 0)), at)
 	_go_out(dt)
 	Fig.look_from(cam.global_transform)
 	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < 0.55 and at.y < h.p.y + 2.0
 	_hid = move_toward(_hid, 1.0 if (own > 0.35 or within) and _gone <= 0.35 else 0.0, dt / 0.16)
 	h.fig.melt(_hid)
-
-## Which way round it goes as he sets to work: to his right, or where no other trunk stands between. With one on every side it comes in front of the last.
-func _pick_side(h: Hero) -> void:
-	var trunks := Gather.around(h.p.x, h.p.z, 6.5).filter(func(g): return g.k == "tree")
-	var best := -1.0
-	for a: float in [0.46, -0.46, 0.80, -0.80]:
-		var out := Vector2(-sin(yaw + a), -cos(yaw + a))
-		var free := 4.7
-		for g: Dictionary in trunks:
-			var to := Vector2(g.x - h.p.x, g.z - h.p.z)
-			var along := to.dot(out)
-			var r: float = g.get("r", 0.4)
-			if along > 0.4 and along < free + r and absf(to.cross(out)) < r + 0.45: free = maxf(2.0, along - r - 0.35)
-		if free > best + 0.4:
-			best = free
-			_aside = a
-	_in_front = best
 
 ## How far round him it must go to have room behind him in a crack of the rock.
 func _bend(dt: float, from: Vector3, way: float) -> void:
@@ -326,7 +297,7 @@ static func _bed(a: Vector3) -> float:
 
 static func _least(a: Vector3) -> float:
 	var land := _bed(a) + 0.55
-	return maxf(land, Sea.level(a.x, a.z) + 0.38) if a.y < 1.2 else land
+	return maxf(land, Sea.over(a.x, a.z, -1.0 if a.y < 1.2 else 1.0) + 0.38)
 
 ## How far it may step aside without going through a wall there.
 func _beside(at: Vector3, right: Vector3, far: float, _h: Hero) -> float:

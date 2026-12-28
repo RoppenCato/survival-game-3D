@@ -1,6 +1,6 @@
 extends Bot
 ## Building played with the mouse and the keys:   sh tools/run.sh bot=playb only=arnor | house | row | paint | feel   out=C:/folder
-## arnor: the five gaps and the five and twenty places on the rafters; house: one of his own from the first floor to the ridge; row: the button held along walls and fences;
+## arnor: the five gaps and the twenty places on the rafters; house: one of his own from the first floor to the roof; row: the button held along walls and fences;
 ## paint: a trodden path, gravel, moss and grass again, and all of it back from the save; feel: how long everything takes in real time beside six hundred pieces.
 
 func play() -> void:
@@ -148,8 +148,6 @@ func _house() -> void:
 	await put.call("roof", A.call(3, W + .1, 0), A.call(2, W, 0))
 	await pic("roof")
 	await put.call("roof", A.call(2, W + 1, -2), A.call(2, W, -2))
-	await put.call("ridge", A.call(1, W + 2, 0), A.call(1, W + 2, 0))
-	await put.call("ridge", A.call(1, W + 2, -2), A.call(1, W + 2, -2))
 	await stand.call(0, -9)
 	await put.call("gable", A.call(.2, W + .4, -3), A.call(0, W, -3))
 	await put.call("gable", A.call(1.8, W + .4, -3), A.call(2, W, -3))
