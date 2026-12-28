@@ -29,7 +29,7 @@ found: `docs/testing/`.
 ## Waiting on Robin
 
 - **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
-- The choices in `docs/decisions.md`, T2 to T35, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T36, when there is something to say about them.
 
 ## Waiting on a studio
 
