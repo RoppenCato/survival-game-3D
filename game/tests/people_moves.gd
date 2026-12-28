@@ -55,6 +55,7 @@ func play() -> void:
 	eye = [0.0, 7.0, 1.7, 1.0]
 	lens = 21.0
 	Sky3.to(11.0)
+	main.hud.visible = false
 	if on("fight"):
 		for i in 5:
 			var q := One.new()
