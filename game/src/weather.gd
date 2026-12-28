@@ -406,7 +406,7 @@ func _rib(p: PackedVector3Array, ix: PackedInt32Array, from: Vector2, to: Vector
 
 # ---- what falls. The shader finds where each drop is, in a box round the eye (shaders/fall.gdshaderinc)
 
-class Fall:
+class Drops:
 	var mm: MultiMesh
 	var mi: MeshInstance3D
 	var many: MultiMeshInstance3D
@@ -427,7 +427,7 @@ class Fall:
 var _falls := {}
 
 func _fall(name_: String, n: int, defs: Array, box: Vector3, params := {}) -> void:
-	var f := Fall.new()
+	var f := Drops.new()
 	f.n = n
 	f.box = box
 	f.mat = Data.shader("fall", "unshaded, cull_disabled, shadows_disabled" + ("" if "LEAF" in defs else ", depth_draw_never"), defs + ["SEED %du" % (31 + _falls.size() * 7)])

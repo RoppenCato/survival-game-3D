@@ -35,3 +35,6 @@ static func regrow():
 static func path() -> Array: return []
 static func hogni() -> Dictionary: return {}
 static func oak() -> Dictionary: return {}
+
+static func height(_x: float, _z: float) -> float: return 0.0
+static func coast(_x: float, _z: float) -> float: return 50.0
