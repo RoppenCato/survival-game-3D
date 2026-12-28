@@ -165,6 +165,21 @@ func _parts(glass: CanvasLayer) -> void:
 	Ch1.start(self)
 	Play.settle()
 	UI.start(glass)
+	if TRIAL: return
+	if from or args.has("bot"): set_out()
+	elif Play.keep and not args.has("go"): UI.open("title")
+
+## The start screen is gone and the game is his. The first time he comes to himself by the wreck, slowly, and is told three keys and no more.
+func set_out() -> void:
+	UI.shut(true)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if Play.keep else Input.MOUSE_MODE_VISIBLE
+	if Play.S.seen.has("woke"): return
+	Play.S.seen.woke = 1
+	view.yaw = hero.yaw
+	view.pitch = 0.20
+	Play.wake_at(hero.p.x, hero.p.z, null, true)
+	Play.later(4.2, func(): UI.keys([["W A S D", "run"], ["Mouse", "look"], ["E", "pick up and use"]], 11.0))
+	Quests.wait(5.2)
 
 # ---- games: three to go on with ----
 
