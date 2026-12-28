@@ -290,8 +290,8 @@ func hands() -> void:
 		L.append("%-24s %.0f fps, worst frame %.1f ms, over 16 ms: %d;  p %.1f %.1f yaw %.2f st %.0f hp %.0f one %s wood %d | %s" % [name_, n / secs, worst, slow, h.p.x, h.p.z, main.view.yaw, Play.S.st, Play.S.hp, h.one.get("name", "-"), Play.count("wood"), _of_foe()])
 	Play.give("woodSword", 1, true)
 	Play.give("stoneAxe", 1, true)
-	h.one = {}
-	await watch.call("begun", 1.5)
+	print("one ", h.one, " fixed ", h.fixed, " open ", UI.is_open(), " at ", h.p, " did ", Play.S.did)
+	await watch.call("begun", 5.0)
 	_key(KEY_W, true)
 	await watch.call("walks on", 1.5)
 	_key(KEY_SHIFT, true)
