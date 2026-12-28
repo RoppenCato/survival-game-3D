@@ -29,6 +29,9 @@ func play() -> void:
 		else:
 			var e := q[2].split_floats(",")
 			var l := q[3].split_floats(",")
+			if q[2].begins_with("cave,"):   # in the cave: "name:hour:cave,x,z,height:x,z,height", in its own measure; with "torch" at the end he holds one
+				await _in_cave(q)
+				continue
 			await tp(e[0], e[1])
 			var v = Village.place_at(e[0], e[1], 150)
 			if v:
@@ -50,6 +53,7 @@ func play() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out + "/" + q[0] + "_godot.png")
+		if main.args.has("pace"): await _cost(q[0])
 
 func _pause() -> void:
 	await step(1)
@@ -57,3 +61,49 @@ func _pause() -> void:
 
 func _wait(s: float) -> void:
 	for i in int(s * 30.0): await step(1)
+
+## He stands a step aside of the eye, so that the light round him and his torch are there.
+func _in_cave(q: PackedStringArray) -> void:
+	if not Cave.inside():
+		await tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
+		await _wait(2.5)
+		Cave.enter()
+		await _wait(3.0)
+		Cave.it.eye = 1.0
+	var e := q[2].substr(5).split_floats(",")
+	var l := q[3].split_floats(",")
+	var him := q[4].split_floats(",") if q.size() > 4 and q[4].contains(",") else e
+	Play.S.torch_on = q.size() > 5
+	h().p = Vector3(Cave.AT.x + him[0], Cave.height(Cave.AT.x + him[0], Cave.AT.z + him[1]), Cave.AT.z + him[1])
+	h().yaw = atan2(l[0] - him[0], l[1] - him[1])
+	h().visible = him != e
+	Play.wear()
+	await _wait(1.5)
+	var cam: Camera3D = main.cam
+	var y := Cave.height(Cave.AT.x + e[0], Cave.AT.z + e[1])
+	cam.global_position = Vector3(Cave.AT.x + e[0], y + e[2], Cave.AT.z + e[1])
+	cam.look_at(Vector3(Cave.AT.x + l[0], y + l[2], Cave.AT.z + l[1]))
+	RenderingServer.global_shader_parameter_set("uHero", h().p)
+	main.light_up()
+	for i in 4:
+		Cave.tick(0.016)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out + "/" + q[0] + "_godot.png")
+	if main.args.has("pace"): await _cost(q[0])
+
+## With pace=1: three seconds of the game with the clock off its leash, seen from here, and what a frame took.
+func _cost(name_: String) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var L := PackedFloat32Array()
+	var t0 := Time.get_ticks_usec()
+	var t := t0
+	while t - t0 < 3000000:
+		main.step(0.008)
+		await get_tree().process_frame
+		var u := Time.get_ticks_usec()
+		if t - t0 > 500000: L.append((u - t) / 1000.0)
+		t = u
+	L.sort()
+	say("%s: %.0f a second, middle %.1f ms, one in a hundred %.1f, worst %.1f" % [name_, L.size() / 2.5, L[L.size() / 2], L[int(L.size() * 0.99)], L[-1]])
