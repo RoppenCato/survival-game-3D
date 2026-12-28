@@ -7,7 +7,10 @@ extends Node3D
 ## He reads Main.it.hands, never the keyboard. What he strikes and who strikes him is src/fight.gd's, which sets `stance`, `reach`, `hold`, `facing` ... anew each frame before
 ## `tick` (docs/state/figures.md, "The hero").
 
-const MOVE := {"guard": 2.5, "load": 4.2, "dash": 11.5, "run": 6.1, "sprint": 8.4, "walk": 1.75, "back": 3.9, "sneak": 1.85, "swim": 3.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+## The pace is Robin's wish of 2026-12-28 ("i was running way too fast overall"): until then run 6.1, sprint 8.4, load 4.2, back 3.9, swim 3.9. Beasts and men were slowed with him.
+const MOVE := {"guard": 2.2, "load": 3.3, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const RUNS := 3.6                ## from this on he runs, and is heard running
+const SPRINTS := 5.8             ## and from this on he sprints: breath, a long stride, his body forward
 const DASH_T := 0.34
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
 const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
@@ -77,6 +80,7 @@ var air := 0.0
 var jumped := false
 var still := false               ## he sprang from a stand
 var leapt := 0.0
+var _arc := 0.0                  ## how far on its way his leap is: 0.5 at the top, 1 as he meets the ground
 var lead := 1.0
 var gait := 0.0
 var going := false
@@ -318,7 +322,8 @@ func tick(dt: float) -> void:
 		still = sp == 0.0
 		air = 0.0
 		jumped = true
-		leapt = minf(1.0, Vector2(w.x, w.z).length() / 6.0)
+		leapt = minf(1.25, Vector2(w.x, w.z).length() / float(MOVE.run))
+		_arc = 0.0
 		lead = -1.0 if gait > 0.25 and gait < 0.75 else 1.0
 		I.sneak_on = false
 		Snd.say("jump", 0.8)
@@ -427,6 +432,7 @@ func _stand(dt: float, far: float) -> void:
 			ground = false
 			still = false
 			air = 0.0
+			_arc = 0.5
 			v.y = 0.0
 		else: p.y = fl
 	if ground and not deep: return
@@ -440,6 +446,9 @@ func _stand(dt: float, far: float) -> void:
 	land = minf(1.0, hard / 11.0)
 	v.y = 0.0
 	ground = true
+	if jumped and leapt > 0.3:       # he runs on from the foot he reached out with
+		gait = 0.57 if lead > 0.0 else 0.07
+		going = true
 	jumped = false
 	if lv - g > 0.12 and not deck > lv:
 		Bits.splash(p.x, p.z, minf(1.0, hard / 9.0))
@@ -500,7 +509,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	land = toward(land, 0.0, 9.0, dt)
 	sink = toward(sink, (0.17 if sp > 0.0 else 0.27) if swim else 0.0, 6.0, dt)
 	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
-	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > 4.0 and ground and not face else 0.0, 7.0, dt)
+	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
 	var a := yaw + off
 	var y := drawn - land * 0.05 + tilt * 0.77 - sink
@@ -542,7 +551,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		elif speed < 2.6:
 			clip = "walk"
 			r = speed / 1.43 * way * (1.25 if rev else 1.0)
-		elif speed < 4.9:
+		elif speed < RUNS:
 			clip = "jog"
 			r = 24.0 / 30.0 * speed / 2.55 * way
 		else:
@@ -551,15 +560,15 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	elif I.sneak_on:
 		clip = "sneak"
 	stands = speed <= 0.2 and not swim and ground
-	fast = speed > 7.2 and not face
+	fast = speed > SPRINTS and not face
 	backing = rev and clip == "walk"
 	var bow := 0.0
 	if swim or not ground or down: pass
 	elif I.sneak_on: bow = 0.40 - (0.0 if speed > 0.2 else 0.012 * sin(body.t * 2.1))
 	elif not dash.is_empty(): bow = 0.28 if dash.hop else 0.0
 	elif is_("root"): pass
-	elif speed > 7.0 and not face: bow = 0.28
-	elif speed > 4.9 and not face: bow = 0.07
+	elif speed > SPRINTS and not face: bow = 0.26
+	elif speed > RUNS and not face: bow = 0.06
 	_bend = bow
 	_clips(dt, r, k, sp > 0.2, I)
 	trail.visible = swim
@@ -687,6 +696,19 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	if wear.get("cloak"): hang.swing_cape(dt, swim, _under if down or F and fixed.get("lie") else Callable())
 	_face(dt)
 
+## How far on its way his leap is: up by his own speed, down by how soon he will meet what lies under him there, a ledge or a slope.
+func _aloft(dt: float) -> float:
+	if v.y > 0.0: _arc = maxf(_arc, 0.5 - 0.5 * minf(1.0, v.y / float(MOVE.jump)))
+	else:
+		var x := p.x + v.x * 0.2
+		var z := p.z + v.z * 0.2
+		var under := maxf(Land.height(x, z), _or(Build.deck(x, z, p.y), -1e9))
+		if under < 0.3: under = maxf(under, Sea.level(x, z) - 1.18)
+		var deep := maxf(0.0, p.y - under)
+		var soon := (v.y + sqrt(v.y * v.y + 2.0 * float(MOVE.g) * deep)) / float(MOVE.g)
+		_arc = maxf(_arc, minf(1.0, maxf(0.5, 1.0 - 0.5 * soon / 0.40)))
+	return _arc
+
 ## The pose laid over the movements, and all else that is asked of the body this frame.
 func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, F: bool, I: Hands) -> void:
 	var B := body
@@ -723,8 +745,13 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P = _free_pose(Strokes.hop(dash.t / DASH_T, d.x, d.z), 60.0, 60.0)
 		key = "free"
 	elif aloft and not acts:
-		P = _free_pose(Strokes.air(v.y, leapt, lead), 22.0, 20.0)
-		P.chest = 0.0 if stance != null or not hold.is_empty() else 0.7
+		P = _free_pose(Strokes.leap(_aloft(dt), leapt, lead, clampf((-v.y - 7.5) / 4.0, 0.0, 1.0), air), 34.0, 26.0)
+		var free: bool = stance == null and hold.is_empty() and not heavy
+		P.chest = 1.0 if free else 0.0
+		P.kh = 26.0
+		# what lies easy in his hand goes with the arm; a spear, a torch, a shield stay as they are carried
+		P.has_r = free and (reach.R == null or is_same(reach.R, Stance.LOW) or is_same(reach.R, Stance.HIGH))
+		P.has_l = free and reach.L == null and not in_hand.has("L")
 		key = "free"
 	elif rung and climbs and not acts:
 		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU)), 30.0, 18.0)
@@ -758,7 +785,6 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	_glance = toward(_glance, 1.0 if rest and _idle < 0.0 else 0.0, 5.0, dt)
 	var spread := 0.0
 	if hurt and tracked: spread = 1.1 * (1.0 - o.t / o.dur)
-	elif aloft and not acts and stance == null and hold.is_empty(): spread = Strokes.wing(v.y)
 	_wing = toward(_wing, spread, 40.0 if hurt else 14.0, maxf(dt, real) if hurt else dt)
 	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend, 10.0, dt)
 	_long = toward(_long, 1.19 if fast else 0.8 if backing and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
@@ -772,6 +798,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.rigid = F or down or swim or tilt > 0.05
 	if swim: B.nod = -0.62 if speed > 0.2 else -0.16
 	if heavy: B.dy = -0.07
+	elif ground and not stands: B.dy = -0.11 * land      # his knees take it as he runs on
 	B.stride = _long
 	B.glance = _glance
 	B.wing = _wing

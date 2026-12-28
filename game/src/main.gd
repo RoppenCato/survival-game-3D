@@ -77,7 +77,7 @@ func _ready() -> void:
 	we.environment = env
 	we.compositor = comp
 	add_child(we)
-	cam.fov = 62.0
+	cam.fov = View.WIDE
 	cam.near = 0.12
 	cam.far = 2600.0
 	add_child(cam)

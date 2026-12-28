@@ -146,8 +146,8 @@ func _picture() -> Control:
 	var C := UI.choices
 	_slider(v, "Mouse speed", 0.3, 2.5, func(): return C.mouse, func(x): C.mouse = x)
 	UiPanel.chips(_line(v, "The mouse pushed up"), [[false, "Looks up"], [true, "Looks down"]], func(): return C.invert, func(x): C.invert = x)
-	_slider(v, "Field of view", 50.0, 80.0, func(): return C.fov, func(x):
-		C.fov = x
+	_slider(v, "Field of view", 46.0, 80.0, func(): return C.lens, func(x):
+		C.lens = x
 		UI.apply())
 	UiPanel.chips(_line(v, "Picture"), [[true, "Full screen"], [false, "In a window"]], func(): return C.full, func(x):
 		C.full = x

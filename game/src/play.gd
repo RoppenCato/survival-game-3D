@@ -890,7 +890,7 @@ static func _breath(dt: float, h: Variant) -> void:
 	if not h.down and S.hp > 0.0 and now - _hurt_at > 8.0:
 		var warm: bool = near(fires(), 4.2) != null
 		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
-	if h.speed > 7.0 and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
+	if h.speed > Hero.SPRINTS and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
 	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0)
 	if S.st <= 0.0: _winded = true
 	if S.st > 25.0: _winded = false

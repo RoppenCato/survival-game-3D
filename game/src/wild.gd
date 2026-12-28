@@ -593,7 +593,7 @@ func _hares(dt: float) -> void:
 		var h := hares[i]
 		var to := Vector2(h.p.x - p.x, h.p.z - p.z)
 		var d := to.length()
-		var far := 5.0 if sneak else 13.0 if v > 5.0 else 9.5
+		var far := 5.0 if sneak else 13.0 if v > Hero.RUNS else 9.5
 		h.t -= dt
 		if h.st != "run" and (d < far or loud > 0.0 and d < 26.0):
 			h.st = "run"
@@ -618,7 +618,7 @@ func _hares(dt: float) -> void:
 					least = absf(k)
 					best = a
 			h.yaw += clampf(wrapf(best - h.yaw, -PI, PI), -7.5 * dt, 7.5 * dt)
-			want_v = 11.5 if d < 40.0 else 7.0
+			want_v = 10.0 if d < 40.0 else 6.5
 			h.up = lerpf(h.up, 0.0, _ease(12.0, dt))
 			h.ears = lerpf(h.ears, 0.15, _ease(8.0, dt))
 		elif h.st == "look":

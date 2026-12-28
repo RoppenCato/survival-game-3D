@@ -22,7 +22,7 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "quest": true, "size": 1.0, "full": true, "fov": 62.0}
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "quest": true, "size": 1.0, "full": true, "lens": 54.0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
 static var _open := ""
 static var _left_dark := false          ## the world is being set up anew behind a dark picture
@@ -114,7 +114,7 @@ static func aimed(d: Vector2) -> Vector2:
 
 ## What he has set of the picture; the window itself only when asked to.
 static func apply(window := false) -> void:
-	if Main.it and Main.it.cam: Main.it.cam.fov = clampf(choices.fov, 45.0, 90.0)
+	if Main.it and Main.it.cam: Main.it.cam.fov = clampf(choices.lens, 45.0, 90.0)
 	if window and not Main.it.args.has("quiet"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if choices.full else DisplayServer.WINDOW_MODE_WINDOWED)
 

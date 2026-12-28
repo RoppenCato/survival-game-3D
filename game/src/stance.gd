@@ -62,7 +62,7 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	var hopping: bool = dashing and h.dash.hop
 	var arm := h.in_hand.has("arm")
 	var brand: bool = h.in_hand.get("L") == "torch"
-	var fast: bool = h.speed > 4.9 or dashing
+	var fast: bool = h.speed > Hero.RUNS or dashing
 	if own and h.in_hand.has("R") and k != "torch" and not h.is_("root") and not h.is_("hurt"):
 		if hopping: h.reach.R = HOPR
 		elif k == "spear" or k == "rod": h.reach.R = UPRUN if fast else UPR

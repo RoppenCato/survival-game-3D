@@ -45,17 +45,17 @@ static func meets(b: Foe) -> float:
 	return (MEETS.bash if b.a.has("bash") else MEETS.get(b.K.arms.get("R"), 1.5)) + (0.26 if Fight.rmb and Fight.shielded() else 0.0)
 
 static func _man(o: Dictionary) -> Dictionary:
-	return {"foe": true, "man": true, "see": 14.0, "run": 5.6, "trot": 3.0, "r": 0.34, "len": 0.2, "tall": 1.8, "scale": 1.0, "pace": [1.43, 3.77, 2.55],
+	return {"foe": true, "man": true, "see": 14.0, "run": 4.6, "trot": 2.6, "r": 0.34, "len": 0.2, "tall": 1.8, "scale": 1.0, "pace": [1.43, 3.77, 2.55],
 		"ring": 3.6, "wait": [0.5, 1.6], "voice": "man", "arms": {}}.merged(o, true)
 
 ## hp, dmg; see: how far it notices him; run, trot; r: how thick; len: how long; tall; pace: the speeds its walk, run and trot were made for; ring: how near it
 ## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards; spring: how often it leaps back out of reach when it is cut.
 static var FOE := {
-	"wolf": {"n": "Wolf", "foe": true, "hp": 40.0, "dmg": 15.0, "see": 15.0, "run": 9.2, "trot": 5.4, "r": 0.42, "len": 0.7, "tall": 0.85, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
+	"wolf": {"n": "Wolf", "foe": true, "hp": 40.0, "dmg": 15.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.42, "len": 0.7, "tall": 0.85, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
 		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "spring": 0.65, "atk": [
 			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.25, "go": 9.5, "rest": 0.85}),
 			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.15, "go": 3.2, "rest": 0.6, "d": 0.8})]},
-	"bear": {"n": "The Old Man", "foe": true, "boss": true, "hp": 480.0, "dmg": 40.0, "see": 17.0, "run": 7.4, "trot": 4.7, "r": 0.95, "len": 1.1, "tall": 1.5, "scale": 1.0,
+	"bear": {"n": "The Old Man", "foe": true, "boss": true, "hp": 480.0, "dmg": 40.0, "see": 17.0, "run": 6.0, "trot": 3.8, "r": 0.95, "len": 1.1, "tall": 1.5, "scale": 1.0,
 		"pace": [0.8, 5.3, 2.6], "ring": 5.2, "wait": [0.3, 1.0], "voice": "bear", "firm": true, "atk": [
 			_blow({"n": "attack2", "w": "windup2", "at": 0.27, "wind": 0.72, "dur": 0.62, "hit": 0.34, "from": 2.6, "reach": 1.9, "arc": 1.25, "go": 6.5, "rest": 1.1}),
 			_blow({"n": "attack", "w": "windup", "at": 0.42, "wind": 0.98, "dur": 0.66, "hit": 0.32, "from": 3.2, "reach": 2.5, "arc": 1.9, "go": 2.0, "rest": 1.45, "d": 1.25, "ring": 2.6, "heavy": true}),
@@ -74,7 +74,7 @@ static var MEN := {
 	"sword": _man({"n": "A swordsman", "hp": 80.0, "dmg": 14.0, "block": 0.65, "wait": [0.4, 1.2], "arms": {"R": "ironSword", "arm": "roundShield_3"}, "atk": [
 		_blow({"clip": CUT1, "wind": 0.42, "dur": 0.38, "hit": 0.34, "from": 2.2, "reach": 1.45, "go": 2.6, "rest": 0.6, "then": 1}),
 		_blow({"clip": CUT2, "wind": 0.24, "dur": 0.40, "hit": 0.36, "from": 2.6, "reach": 1.45, "go": 2.8, "rest": 0.85, "link": true})]}),
-	"berserk": _man({"n": "A berserker", "hp": 95.0, "dmg": 18.0, "run": 6.6, "ring": 2.8, "wait": [0.1, 0.5], "firm": true, "arms": {"R": "raidAxe", "L": "raidAxe"}, "atk": [
+	"berserk": _man({"n": "A berserker", "hp": 95.0, "dmg": 18.0, "run": 5.4, "ring": 2.8, "wait": [0.1, 0.5], "firm": true, "arms": {"R": "raidAxe", "L": "raidAxe"}, "atk": [
 		_blow({"clip": CUT1, "wind": 0.36, "dur": 0.36, "hit": 0.36, "from": 2.6, "reach": 1.35, "go": 4.4, "rest": 0.4, "then": 1}),
 		_blow({"clip": CUT2, "wind": 0.20, "dur": 0.36, "hit": 0.36, "from": 3.0, "reach": 1.35, "go": 3.6, "rest": 0.4, "link": true, "then": 2}),
 		_blow({"clip": OVER, "wind": 0.34, "dur": 0.50, "hit": 0.36, "from": 3.0, "reach": 1.45, "go": 3.6, "rest": 1.35, "link": true, "d": 1.4, "heavy": true})]}),

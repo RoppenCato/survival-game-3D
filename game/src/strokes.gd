@@ -245,21 +245,81 @@ static func board_at(K: Array, u: float, yaw := 10.0) -> Dictionary:
 	for k in d: d[k] = Body.v3(d[k])
 	return d
 
-## Off the ground: rising, at the top, reaching for the ground; from a stand (run 0) and from a run (1). lead: the foot he sprang from, 1 or -1.
-static func air(vy: float, run: float, lead: float) -> PackedVector4Array:
-	var up := clampf(vy / 7.0, 0.0, 1.0)
-	var dn := clampf(-vy / 6.0, 0.0, 1.0)
-	var top := 1.0 - maxf(up, dn)
-	var m := func(a: float, b: float, c: float) -> float: return a * up + b * top + c * dn
-	var k := run
-	var s := 1.0 - k
-	var a := [0.13 * lead, m.call(0.30, 0.42, 0.34) * k + 0.03 * s, 4.0, m.call(0.0, -8.0, 22.0) * k + m.call(40.0, 24.0, 30.0) * s, m.call(0.30, 0.40, 0.05) * k + m.call(0.0, 0.36, 0.04) * s]
-	var b := [-0.13 * lead, m.call(-0.50, -0.26, -0.10) * k - 0.05 * s, -8.0, m.call(58.0, 50.0, 28.0) * k + m.call(48.0, 28.0, 32.0) * s, m.call(0.0, 0.34, 0.08) * k + m.call(0.0, 0.28, 0.04) * s]
-	return Body.vec({"h": [0, m.call(0.02, 0.02, -0.02), 0], "hr": [-6.0 * k * lead, m.call(8.0, 6.0, 4.0), 0], "c": [6.0 * k * lead, m.call(4.0, 14.0, 14.0), 0], "fL": a if lead > 0.0 else b, "fR": b if lead > 0.0 else a})
+## Off the ground, along the whole way of the leap (u: 0 as he leaves it, 0.5 at the top, 1 as he meets it). From a run he pushes off, drives the knee, changes legs at the top and reaches for the
+## ground with the foot that was behind; from a stand he stretches, draws his legs up and lets them down before him. The arms go against the legs and out to the sides at the top.
+## F: the leg before, B: the one behind; A: the arm on the side of the leg before, O: the other. All as if the left leg were before; for the right one it is turned about (`_other`).
+const LEAP_RUN := [
+	[0.00, {"h": [0, 0.03, 0.05], "hr": [-12, 2, -3], "c": [16, -3, 2], "fL": [0.12, 0.34, 2, -4, 0.36], "fR": [-0.12, -0.50, -8, 66, 0.02],
+		"L": [[0.36, 1.00, -0.28], [0.1, 0.75, 0.6], [0.3, -0.6, -0.7], [0.3, 0.1, -1]], "R": [[-0.22, 1.26, 0.42], [0.25, 1, -0.25], [0.2, 0.25, 0.95], [-0.35, -1, -0.1]]}],
+	[0.20, {"h": [0, 0.05, 0.05], "hr": [-10, 4, -4], "c": [18, -2, 5], "fL": [0.12, 0.48, 0, -10, 0.44], "fR": [-0.13, -0.46, -12, 58, 0.16],
+		"L": [[0.52, 1.08, -0.26], [0.1, 0.8, 0.5], [0.7, -0.5, -0.4], [0.3, -0.4, -0.9]], "R": [[-0.34, 1.34, 0.42], [0.3, 1, -0.3], [-0.1, 0.35, 0.9], [-0.5, -1, -0.1]]}],
+	[0.48, {"h": [0, 0.02, 0.0], "hr": [0, 8, 0], "c": [2, 10, 1], "fL": [0.13, 0.26, 2, 10, 0.30], "fR": [-0.14, -0.20, -8, 46, 0.40],
+		"L": [[0.60, 1.18, -0.02], [-0.1, 0.7, 0.7], [0.95, 0.05, 0.1], [0.3, -0.9, -0.5]], "R": [[-0.58, 1.24, 0.20], [0.1, 0.7, 0.6], [-0.9, 0.1, 0.4], [-0.3, -1, -0.3]]}],
+	[0.74, {"h": [0, -0.01, -0.02], "hr": [9, 6, 3], "c": [-15, 15, -3], "fL": [0.13, -0.10, 6, 34, 0.18], "fR": [-0.12, 0.32, -2, -2, 0.30],
+		"L": [[0.46, 1.22, 0.32], [-0.2, 0.95, 0.1], [0.4, -0.05, 0.9], [0.5, -1, -0.1]], "R": [[-0.56, 1.06, -0.14], [0, 0.75, 0.6], [-0.8, -0.4, -0.2], [-0.3, -0.6, -0.8]]}],
+	[1.00, {"h": [0, -0.05, -0.03], "hr": [10, 5, 2], "c": [-16, 14, -2], "fL": [0.13, -0.32, 8, 46, 0.22], "fR": [-0.12, 0.34, -2, -14, 0.05],
+		"L": [[0.24, 1.18, 0.38], [-0.2, 1, -0.1], [-0.1, 0.1, 1], [0.4, -1, 0.0]], "R": [[-0.38, 1.00, -0.20], [-0.1, 0.75, 0.6], [-0.3, -0.6, -0.7], [-0.3, 0.0, -1]]}]]
+const LEAP_STAND := [
+	[0.00, {"h": [0, 0.04, 0.02], "hr": [0, -2, 0], "c": [0, -6, 0], "fL": [0.11, -0.06, 6, 60, -0.13], "fR": [-0.11, -0.12, -8, 62, -0.12],
+		"L": [[0.30, 1.08, 0.34], [-0.1, 1, -0.2], [0.1, 0.2, 1], [0.4, -1, -0.2]], "R": [[-0.30, 1.05, 0.32], [0.1, 1, -0.2], [-0.1, 0.2, 1], [-0.4, -1, -0.2]]}],
+	[0.20, {"h": [0, 0.05, 0.0], "hr": [0, 0, 0], "c": [4, -4, 0], "fL": [0.12, -0.02, 8, 54, -0.02], "fR": [-0.12, -0.20, -10, 62, 0.00],
+		"L": [[0.46, 1.32, 0.34], [-0.2, 1, 0.0], [0.4, 0.4, 0.8], [0.5, -1, -0.1]], "R": [[-0.44, 1.36, 0.36], [0.2, 1, 0.0], [-0.4, 0.4, 0.8], [-0.5, -1, -0.1]]}],
+	[0.50, {"h": [0, 0.0, -0.01], "hr": [3, 4, 0], "c": [-4, 12, 0], "fL": [0.15, 0.20, 10, 14, 0.28], "fR": [-0.14, -0.22, -12, 50, 0.34],
+		"L": [[0.62, 1.24, 0.10], [-0.1, 0.7, 0.7], [0.95, 0.1, 0.2], [0.3, -1, -0.4]], "R": [[-0.62, 1.20, 0.05], [0.1, 0.7, 0.7], [-0.95, 0.1, 0.2], [-0.3, -1, -0.4]]}],
+	[0.76, {"h": [0, 0.0, -0.02], "hr": [2, 6, 0], "c": [0, 12, 0], "fL": [0.15, 0.16, 8, 6, 0.08], "fR": [-0.15, -0.10, -12, 32, 0.12],
+		"L": [[0.62, 1.30, 0.06], [-0.1, 0.7, 0.7], [0.9, 0.3, 0.2], [0.3, -1, -0.4]], "R": [[-0.63, 1.27, 0.04], [0.1, 0.7, 0.7], [-0.9, 0.3, 0.2], [-0.3, -1, -0.4]]}],
+	[1.00, {"h": [0, -0.04, -0.03], "hr": [0, 8, 0], "c": [0, 17, 0], "fL": [0.15, 0.12, 8, 12, -0.02], "fR": [-0.15, -0.06, -12, 24, 0.00],
+		"L": [[0.48, 1.06, 0.20], [-0.1, 0.8, 0.6], [0.7, -0.3, 0.5], [0.4, -0.8, -0.6]], "R": [[-0.48, 1.04, 0.18], [0.1, 0.8, 0.6], [-0.7, -0.3, 0.5], [-0.4, -0.8, -0.6]]}]]
+static var _leaps := {}
+static var _leapt := [PackedVector4Array(), PackedVector4Array()]
 
-## How far his arms go out in the air.
-static func wing(vy: float) -> float:
-	return 1.0 - minf(1.0, absf(vy) / 5.5)
+## The same pose with left and right changed about.
+static func _other(k: Dictionary) -> Dictionary:
+	var o := {}
+	for n: String in k:
+		var a: Array = k[n]
+		match n:
+			"h": o[n] = [-a[0], a[1], a[2]]
+			"hr", "c": o[n] = [-a[0], a[1], -a[2]]
+			"fL", "fR": o["fR" if n == "fL" else "fL"] = [-a[0], a[1], -a[2], a[3], a[4]]
+			"L", "R": o["R" if n == "L" else "L"] = a.map(func(v: Array) -> Array: return [-v[0], v[1], v[2]])
+	return o
+
+static func _leap_track(name_: String, lead: float) -> Body.Track:
+	var id := name_ + ("L" if lead > 0.0 else "R")
+	if not _leaps.has(id):
+		var keys := []
+		for q: Array in LEAP_RUN if name_ == "run" else LEAP_STAND:
+			var k: Dictionary = (q[1] if lead > 0.0 else _other(q[1])).duplicate()
+			for s in ["L", "R"]: k[s] = {"p": k[s][0], "y": k[s][1], "x": k[s][2], "e": k[s][3]}
+			keys.append([q[0], k])
+		_leaps[id] = Body.track(keys)
+	return _leaps[id]
+
+## run: 0 from a stand, 1 from a run, more from a sprint: the longer his stride in the air. lead: the leg before as he leaves the ground, 1 left, -1 right. fall: how far past a leap's own fall
+## he is (0 to 1): then his arms go round to keep him upright; t: seconds in the air.
+static func leap(u: float, run: float, lead: float, fall := 0.0, t := 0.0) -> PackedVector4Array:
+	var a: PackedVector4Array = _leapt[0]
+	var b: PackedVector4Array = _leapt[1]
+	if a.is_empty():
+		a.resize(Body.N)
+		b.resize(Body.N)
+	Body.at(_leap_track("stand", lead), u, a)
+	Body.at(_leap_track("run", lead), u, b)
+	Body.twin(a, b)
+	var o := PackedVector4Array()
+	o.resize(Body.N)
+	var k := minf(1.0, run)
+	for i in Body.N: o[i] = a[i].lerp(b[i], k)
+	for i in [Body.FL, Body.FR]: o[i].y *= maxf(1.0, run)
+	if fall > 0.0:
+		var w := t * 9.0
+		o[Body.RP] += Vector4(-0.06, 0.16 * sin(w) + 0.10, 0.20 * cos(w), 0.0) * fall
+		o[Body.LP] += Vector4(0.06, 0.16 * sin(w + 2.4) + 0.10, 0.20 * cos(w + 2.4), 0.0) * fall
+		o[Body.FL].y += 0.12 * sin(w * 0.8) * fall
+		o[Body.FR].y -= 0.12 * sin(w * 0.8) * fall
+	for i in [Body.RQ, Body.LQ]: o[i] = o[i].normalized()
+	return o
 
 ## Up a ladder, hand over hand: q from -1 to 1.
 static func climb(q: float) -> PackedVector4Array:

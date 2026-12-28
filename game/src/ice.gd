@@ -11,8 +11,8 @@ extends Node3D
 
 const T := 1.5                                  ## a tile of the 2D game, metres
 const DEF := {"near": 5.0, "far": 38.0, "far_th": 0.30, "vein": 21.0, "vein_w": 0.12, "vein_lift": 0.62, "patch": 45.0, "patch_k": 0.16, "lead": 33.0, "lead_at": 0.80, "lead_from": 0.5,
-	"lake_mid": 0.46, "river": 0.36, "open": 0.1, "safe": 0.6, "rate": 1.0, "pow": 1.5, "ease": 0.15, "ease_thick": 0.6, "still_after": 0.4,
-	"creep": 0.5, "creep_v": 2.2, "run_v": 6.6, "run": 3.0, "heavy": 2.0, "leap_v": 9.6, "leap": 0.28, "weak": 1.5, "creak": [0.3, 0.55, 0.8], "warn": 0.45, "hole": 0.92, "edge": 0.60, "climb": 0.3, "climb_s": 0.45, "cell": 1.5,
+	"lake_mid": 0.46, "river": 0.36, "open": 0.1, "safe": 0.6, "rate": 0.74, "pow": 1.5, "ease": 0.11, "ease_thick": 0.45, "still_after": 0.4,
+	"creep": 0.5, "creep_v": 2.0, "run_v": 5.2, "run": 3.0, "heavy": 2.0, "leap_v": 9.6, "leap": 0.28, "weak": 1.5, "creak": [0.3, 0.55, 0.8], "warn": 0.45, "hole": 0.92, "edge": 0.60, "climb": 0.3, "climb_s": 0.45, "cell": 1.5,
 	"cold": 8.0, "cold_rate": 2.5}              ## cold: the health a fall costs at once, and a second for as long as he is in the winter water (for whoever moves him)
 const LAT := 128                                ## the noise: random numbers on a lattice, the same for the card and for him
 const HOLES := 12
