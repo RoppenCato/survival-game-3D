@@ -204,9 +204,8 @@ func flee(from: Vector3) -> void:
 
 # ---------------------------------------------------------------- struck
 
-## Struck: `from` where the blow came from, hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
-## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Gives back "held", "broke", "hit" or "dead".
-## from: where the blow came from, anything with an x and a z. Tells how it went: "held", "broke", "hit" or "dead".
+## Struck. where: where the blow came from, anything with an x and a z; hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
+## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Tells how it went: "held", "broke", "hit" or "dead".
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
 	var from := Vector3(where.x, p.y, where.z)
@@ -274,30 +273,36 @@ func _answer(hard: float, unaware: bool) -> void:
 		t = 1.0
 	wake()
 	if st == "rest" and open > 0.0 and hard < 1.5:   # it reels from a parry: let it reel
+		_jerk(0.24)
 		return
 	var mid := st == "wind" or st == "strike"
 	# a man struck a moment ago stands the next light blow and answers it: nobody is held helpless by quick cuts
 	if K.has("man") and not mid and hard < 1.5 and pz > 0.0:
 		cd = 0.0
 		Foes.turns.last = -9.0
-		one = {"n": "hit", "t": 0.0, "d": 0.16}
+		_jerk(0.18)
 		return
 	if not mid: pz = Foes.WAYS.poise
 	var boss: bool = K.has("boss")
 	if hard >= 1.5 and not boss or not mid and not boss or hard >= 2.2:
-		if st != "rest" or hard >= 1.5: one = {"n": "hit", "t": 0.0, "d": 0.62 if K.has("man") and hard >= 1.5 else 0.28, "far": hard >= 1.5}
+		_jerk(0.28 if hard < 1.5 else 0.62 if K.has("man") else 0.34, hard >= 1.5)
 		if not mid or not K.has("firm"):
 			a = {}
 			if st != "rest":
 				st = "rest"
 				t = 0.75 if hard >= 1.5 else 0.34
 
+## Its body gives to the blow; far: it reels all the way through.
+func _jerk(secs: float, far := false) -> void:
+	one = {"n": "hit", "t": 0.0, "d": secs}
+	if far: one.far = true
+
 func _answer_boar(hard: float) -> void:
 	if calm() or st == "rest":
 		st = "turn"
 		t = 0.5
 	if st == "charge" or (st == "warn" or st == "gore") and hard < 1.5: return
-	one = {"n": "hit", "t": 0.0, "d": 0.28}
+	_jerk(0.28)
 	if hard >= 1.5:
 		st = "rest"
 		t = 0.9
@@ -534,8 +539,8 @@ func _show_man(dt: float) -> void:
 			_at(legs, "death", one.t / one.d, dt, 16.0)
 			if body != legs: _at(body, "death", one.t / one.d, dt, 16.0)
 		else:
-			_at(body, one.n, one.t / one.d * (0.9 if one.has("far") else 0.45), dt, 24.0)
-			if going < 0.3: _at(legs, one.n, one.t / one.d * (0.9 if one.has("far") else 0.45), dt, 24.0)
+			_at(body, one.n, one.t / one.d * (0.9 if one.has("far") else 0.55), dt, 24.0)
+			if going < 0.3: _at(legs, one.n, one.t / one.d * (0.9 if one.has("far") else 0.55), dt, 24.0)
 			if one.t >= one.d: one = {}
 	elif a and (st == "wind" or st == "strike"):
 		var q := _cut(a.clip, a)

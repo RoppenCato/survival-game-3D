@@ -122,8 +122,8 @@ func act(c: String, x: String, y: String) -> void:
 			if v.size() > 2:
 				h.yaw = float(v[2])
 				main.view.yaw = h.yaw
-		"key": h.keys[x] = 1
-		"up": h.keys.erase(x)
+		"key": main.hands.k[x] = 1.0
+		"up": main.hands.k[x] = 0.0
 		"wait": await wait(int(x))
 		"yaw": main.view.yaw = float(x)
 		"turn": main.view.yaw += float(x)
@@ -140,11 +140,11 @@ func act(c: String, x: String, y: String) -> void:
 		"press": Fight.press(true)
 		"release": Fight.press(false)
 		"guard": Fight.guard(x != "0")
-		"take": Arena.pick(["sword", "axe", "fist"].find(x) if x in ["sword", "axe", "fist"] else int(x))
+		"take": Play.use(int(x))
 		"jump": h.want_jump = 0.12
 		"dash": Fight.dash()
 		"rise": h.rise()
-		"hp": h.hp = float(x)
+		"hp": Play.S.hp = float(x)
 		"clock":
 			Sky3.to(float(x))
 		"day":
@@ -181,10 +181,10 @@ func act(c: String, x: String, y: String) -> void:
 			for i in 60 * 40:
 				if not f.alive or h.down: break
 				main.view.yaw = lerp_angle(main.view.yaw, atan2(f.p.x - h.p.x, f.p.z - h.p.z), 0.2)
-				if f.st == "wind" and f.t < 0.15 and not h.rmb: Fight.guard(true)
-				if f.st == "rest" and h.rmb: Fight.guard(false)
-				if f.d > 2.0 and f.st == "rest": h.keys["w"] = 1
-				else: h.keys.erase("w")
+				if f.st == "wind" and f.t < 0.15 and not Fight.rmb: Fight.guard(true)
+				if f.st == "rest" and Fight.rmb: Fight.guard(false)
+				if f.d > 2.0 and f.st == "rest": main.hands.k["w"] = 1.0
+				else: main.hands.k["w"] = 0.0
 				if f.st == "rest" and f.d < 2.6 and h.one.is_empty():
 					Fight.press(true)
 					Fight.press(false)
@@ -196,7 +196,7 @@ func act(c: String, x: String, y: String) -> void:
 				if (x == "" or o.sp == x) and not o.gone and (b == null or o.at.distance_to(h.p) < b.at.distance_to(h.p)): b = o
 			var u := Vector3(h.p.x - b.at.x, 0, h.p.z - b.at.z).normalized() * 1.3
 			await act("tp", "%f,%f,%f" % [b.at.x + u.x, b.at.z + u.z, atan2(-u.x, -u.z)], "")
-		"say": print("%s p %.2f %.2f %.2f yaw %.2f sp %.2f hp %.0f st %.0f one %s wood %d logs %d | foe %s d %.2f hp %.0f act %s" % [x, h.p.x, h.p.y, h.p.z, h.yaw, h.speed, h.hp, h.st, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), Arena.mark().st, Arena.mark().d, Arena.mark().hp, Arena.mark().act.get("n", "-")])
+		"say": print("%s p %.2f %.2f %.2f yaw %.2f sp %.2f hp %.0f st %.0f one %s wood %d logs %d | foe %s d %.2f hp %.0f act %s" % [x, h.p.x, h.p.y, h.p.z, h.yaw, h.speed, Play.S.hp, Play.S.st, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), Arena.mark().st, Arena.mark().d, Arena.mark().hp, Arena.mark().act.get("n", "-")])
 		"snap":
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [main.args.out, x])
@@ -240,10 +240,10 @@ func measure() -> void:
 	main.hud.first = false
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var h: Hero = main.hero
-	h.keys = {"-": 1}
+	main.hands.drop()
 	await wait(60)
 	for q in [["shore, standing", 0], ["shore to the wood, running", 1], ["in the wood", 1]]:
-		if q[1]: h.keys["w"] = 1
+		if q[1]: main.hands.k["w"] = 1.0
 		var L := PackedFloat32Array()
 		var cpu := 0.0
 		var gpu := 0.0
@@ -278,7 +278,7 @@ func hands() -> void:
 			slow += 1 if ms > 16.0 else 0
 			n += 1
 			t = u
-		L.append("%-24s %.0f fps, worst frame %.1f ms, over 16 ms: %d;  p %.1f %.1f yaw %.2f st %.0f hp %.0f one %s wood %d logs %d foe %.0f %s" % [name_, n / secs, worst, slow, h.p.x, h.p.z, main.view.yaw, h.st, h.hp, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), Arena.mark().hp, Arena.mark().st])
+		L.append("%-24s %.0f fps, worst frame %.1f ms, over 16 ms: %d;  p %.1f %.1f yaw %.2f st %.0f hp %.0f one %s wood %d logs %d foe %.0f %s" % [name_, n / secs, worst, slow, h.p.x, h.p.z, main.view.yaw, Play.S.st, Play.S.hp, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), Arena.mark().hp, Arena.mark().st])
 	await watch.call("menu", 1.5)
 	_click(MOUSE_BUTTON_LEFT, true)
 	_click(MOUSE_BUTTON_LEFT, false)
