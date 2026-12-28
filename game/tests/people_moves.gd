@@ -35,11 +35,12 @@ const ARMS := [["sword", {"R": "ironSword", "arm": "roundShield_1"}], ["spear", 
 
 var row: Array[One] = []
 
+const Y := 60.0
+
 func spot(i: float) -> Vector3:
-	var z := -10.0 + i * 1.9
-	var x := 84.0
-	while Land.coast(x, z) < 3.6: x -= 0.2
-	return Vector3(x, Land.height(x, z), z)
+	return Vector3(150.0, Y, -3.1 + i * 1.55)
+
+func level(_x: float, _z: float) -> float: return Y
 
 func clear() -> void:
 	for q in row: q.fig.queue_free()
@@ -48,9 +49,12 @@ func clear() -> void:
 func play() -> void:
 	var h: Hero = main.hero
 	var mid := spot(2.0)
-	h.place(mid + Vector3(3.4, 0, 3.2), -1.57)
+	stage(mid)
+	h.fixed = {"x": mid.x + 9.0, "y": Y, "z": mid.z, "yaw": -1.57, "clip": "idle"}
 	mark = func(): return [mid, 1.57]
-	eye = [0.0, 7.2, 1.5, 0.95]
+	eye = [0.0, 7.0, 1.7, 1.0]
+	lens = 21.0
+	Sky3.to(11.0)
 	if on("fight"):
 		for i in 5:
 			var q := One.new()
@@ -68,7 +72,7 @@ func play() -> void:
 					if q.one.t >= q.one.d and q.alive: q.one = {}
 				q.gave = maxf(0.0, q.gave - dt)
 				q.p += Vector3(sin(q.yaw), 0, cos(q.yaw)) * q.v * dt
-				Man.fighter(q, dt, h)
+				Man.fighter(q, dt, h, level)
 		await rows("men_calm", 2, 30, show)
 		for q in row: q.st = "close"
 		await rows("men_ready", 2, 30, show)
@@ -109,12 +113,14 @@ func play() -> void:
 		for q in row:
 			q.up = 0.0
 			q.v = 1.4
-			q.yaw = 3.14
+			q.yaw = 0.6
+		for i in 5: row[i].p = spot(i - 0.4)
 		await rows("men_walk", 5, 6, show)
 		for i in 5:
-			row[i].p = spot(i)
+			row[i].p = spot(i) - Vector3(4.6, 0, 0)
+			row[i].yaw = 1.2
 			row[i].v = 5.6
-		for i in 12:
+		for i in 25:
 			show.call(S)
 			ticks(1)
 		await rows("men_run", 6, 4, show)
@@ -131,8 +137,8 @@ func play() -> void:
 		var show := func(dt: float) -> void:
 			for q in row:
 				q.p += Vector3(sin(q.yaw), 0, cos(q.yaw)) * float(q.o.get("v", 0.0)) * dt
-				q.p.y = Land.height(q.p.x, q.p.z)
-				Man.worker(q, dt, h, q.o)
+				q.p.y = Y
+				Man.worker(q, dt, h, q.o.merged({"floor": level}))
 		await rows("folk_stand", 3, 50, show)
 		for q in row: q.o = {"talk": "says"}
 		await rows("folk_says", 4, 24, show)
@@ -142,8 +148,8 @@ func play() -> void:
 		for i in 5: row[i].o = [{"sit": true, "rate": 0.4}, {"clip": "eat"}, {"clip": "tend"}, {"clip": "bless"}, {"clip": "listen"}][i]
 		await rows("folk_clips", 3, 40, show)
 		for i in 5:
-			row[i].yaw = 3.14
-			row[i].p = spot(i + 1)
+			row[i].yaw = 0.7
+			row[i].p = spot(i - 0.3)
 			row[i].o = {"v": 1.2, "load": ["", "firewood", "", "basket", "bucket"][i]}
 		await rows("folk_walk", 6, 8, show)
 		clear()
@@ -159,7 +165,7 @@ func play() -> void:
 			main.add_child(q.fig)
 			row.append(q)
 		for i in 20:
-			for q in row: Man.fighter(q, S, h)
+			for q in row: Man.fighter(q, S, h, level)
 			await get_tree().process_frame
 		for way: String in ["near", "far", "behind"]:
 			for q in row: q.d = 50.0 if way == "far" else 5.0
@@ -168,7 +174,7 @@ func play() -> void:
 			var all := 0
 			for i in 60:
 				var t := Time.get_ticks_usec()
-				for q in row: Man.fighter(q, S, h)
+				for q in row: Man.fighter(q, S, h, level)
 				all += Time.get_ticks_usec() - t
 				await get_tree().process_frame
 			print("COST twelve men %s: %.2f ms a frame" % [way, all / 60000.0])
