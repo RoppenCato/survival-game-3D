@@ -32,12 +32,12 @@ void vertex(){ mat4 m=transpose(MODEL_MATRIX); vec4 A=m[0], B=m[1], C=m[2]; vec3
 #elif defined(HARE)
   /* A where and how big; B yaw, nose down, the bound's clock, how much it runs; C how far it sits up, how far the ears stand, its tint.
      Parts: 0 the body, 1 a hind leg, 2 a fore leg, 3 an ear, 4 the tail, 5 an eye, 6 the head */
-  float g=B.w, s=sin(B.z), c=cos(B.z), y0=p.y; vec3 hip=vec3(0.,.15,-.15), neck=vec3(0.,.235,.165);
-  float back=smoothstep(-.10,.34,p.y+abs(n.y)*0.+n.y*.12); vC=mix(vec3(.60,.54,.44),mix(vec3(.250,.170,.095),vec3(.31,.225,.135),fract(sin(dot(floor(VERTEX.xz*46.),vec2(12.9,78.2)))*437.5)),smoothstep(-.75,-.15,n.y+(part==0.?(p.y-.15)*3.:.3)));
-  if(part>2.5&&part<3.5){ float t=clamp(CUSTOM0.x,0.,1.); vC=mix(vC,vec3(.030,.022,.018),smoothstep(.72,.86,t)); p=swung(p,vec3(p.x,.345,.215),mix(-.95,.12,C.y)*(1.)); } if(part>3.5&&part<4.5) vC=vec3(.80,.78,.72); vC=mix(vC,vec3(.80,.81,.82),uWhite*(part>2.5&&part<3.5?1.-smoothstep(.72,.86,CUSTOM0.x):1.)); if(part>4.5&&part<5.5) vC=vec3(.02,.014,.01);
+  float g=B.w, s=sin(B.z), c=cos(B.z); vec3 hip=vec3(0.,.15,-.15), neck=vec3(0.,.235,.165);
+  vC=mix(vec3(.60,.54,.44),mix(vec3(.250,.170,.095),vec3(.31,.225,.135),fract(sin(dot(floor(VERTEX.xz*46.),vec2(12.9,78.2)))*437.5)),smoothstep(-.75,-.15,n.y+(part==0.?(p.y-.15)*3.:.3)));
+  if(part>2.5&&part<3.5){ float t=clamp(CUSTOM0.x,0.,1.); vC=mix(vC,vec3(.030,.022,.018),smoothstep(.56,.74,t)); p=swung(p,vec3(p.x,.345,.215),mix(-.95,.12,C.y)); } if(part>3.5&&part<4.5) vC=vec3(.80,.78,.72); vC=mix(vC,vec3(.80,.81,.82),uWhite*(part>2.5&&part<3.5?1.-smoothstep(.56,.74,CUSTOM0.x):1.)); if(part>4.5&&part<5.5) vC=vec3(.02,.014,.01);
   /* the bound: the back bends and straightens, the hind legs come through ahead of the fore legs */
-  if(part>.5&&part<1.5){ p=swung(p,hip,g*(s*1.05-.15)); n=nosed(n,g*(s*1.05-.15)); } if(part>1.5&&part<2.5){ vec3 o=vec3(0.,.17,.12); float a=-g*(s*.95+.1)-C.x*.75; p=swung(p,o,a); n=nosed(n,a); }
-  float bend=g*s*.24; p.z*=1.-g*s*.16; p.y+=g*s*.055*(1.-smoothstep(.0,.26,abs(p.z)))*2.-bend*.0;
+  if(part>.5&&part<1.5){ p=swung(p,hip,g*(s*1.05-.15)); n=nosed(n,g*(s*1.05-.15)); } if(part>1.5&&part<2.5){ vec3 o=vec3(0.,.17,.12); float a=-g*(s*.95+.1)+C.x*.70; p=swung(p,o,a); n=nosed(n,a); }
+  p.z*=1.-g*s*.16; p.y+=g*s*.055*(1.-smoothstep(.0,.26,abs(p.z)))*2.;
   /* it sits up on its hind legs, the head level */
   if(part>1.5||part<.5){ bool head=part>2.5&&part!=4.; if(head){ float a=C.x*.62; p=swung(p,neck,a); n=nosed(n,a); } if(part!=4.){ float k=part<.5?smoothstep(-.20,.02,p.z):1., a=-C.x*.85*k; p=swung(p,hip,a); n=nosed(n,a); } }
   p=yawed(nosed(p*A.w,B.y+g*c*.20),B.x); n=yawed(nosed(n,B.y),B.x); vC*=C.z;
@@ -52,7 +52,7 @@ void fragment(){ vec3 c=vC, n=normalize(vWN); if(!FRONT_FACING) n=-n;
 #elif defined(LEAFLET)
   if(abs(vQ.x)>1.-vQ.y*vQ.y) discard; c*=1.-.3*(1.-smoothstep(0.,.12,abs(vQ.x)));
 #elif defined(DRAGON)
-  if(vQ.x>.5&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<.45) discard;
+  if(vQ.x>.5&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<.30) discard;
 #endif
   weatherOn(c,vW,n,.15,0.); NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=roofed(skyLight(c,n),roomAt(vW,n).x); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
 #ifdef FISH

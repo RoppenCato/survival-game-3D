@@ -165,6 +165,21 @@ func act(c: String, x: String, y: String) -> void:
 				l.append(Time.get_ticks_usec() - t0)
 			l.sort()
 			print("the sky's code: ", l[200], " us in the middle, ", l[390], " at worst")
+		"wild":   # finch, tit, catcher, dunlin, hare, fish y metres before him
+			var at: Vector3 = h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * float(y)
+			if x == "hare": Wild.hare(at.x, at.z).yaw = h.yaw + 1.3
+			elif x == "dragon" or x == "fly":   # the eye by one of them, y metres off
+				var L: Array = (Wild.it._dragons if x == "dragon" else Wild.it._flies).filter(func(q: Wild.Fly) -> bool: return q.on)
+				if L:
+					main.free_eye = true
+					main.cam.look_at_from_position(L[0].p + Vector3(0.6, 0.5, 0.6).normalized() * float(y), L[0].p)
+			elif x == "eye":   # the eye by the first of them, y metres off
+				var q: Vector3 = Wild.hares[0].p if Wild.hares else Wild.it._fish[0][0] if Wild.it._fish else Wild.flocks[0].L[0].p if Wild.flocks else Wild.it._dragons[0].p
+				main.free_eye = true
+				main.cam.look_at_from_position(q - Vector3(sin(h.yaw), -0.25, cos(h.yaw)) * float(y), q + Vector3(0, 0.15, 0))
+			elif x == "fish": Wild.it.leap(at.x, at.z, h.yaw + 1.4, 0.5, 2)
+			elif x == "state": print(Wild.state())
+			else: Wild.flock(x, at.x, at.z)
 		"birds":   # geese, crows, eagle, star
 			Skylife.it.callv("call_" + x, [h.p, 0.0].slice(0, 2 if x == "geese" else 1 if x != "star" else 0))
 		"foe":   # the man set before him: how far off

@@ -45,6 +45,7 @@ var sea_mat: ShaderMaterial
 var clouds := Clouds.new()
 var weather := Weather.new()
 var life := Skylife.new()
+var wild := Wild.new()
 var _lit := Vector3.UP
 
 static func ss(a: float, b: float, x: float) -> float:
@@ -105,6 +106,8 @@ func start(_info: Dictionary) -> void:
 	clouds.start(_info)
 	add_child(life)
 	life.start()
+	add_child(wild)
+	wild.start()
 	add_child(weather)
 	weather.start()
 	tick(0.0, true)
@@ -243,4 +246,5 @@ func _shine(dt: float, jump: bool) -> void:
 	sun.basis = Basis.looking_at(-_lit, Vector3.UP if absf(_lit.y) < 0.99 else Vector3.RIGHT)
 	for p in [["uMoonP", "moonP"], ["uMoonF", "moonF"], ["uStar", "star"], ["uGlint", "glint"]]: sky_mat.set_shader_parameter(p[0], now[p[1]])
 	life.tick(dt, jump)
+	if not jump: wild.tick(dt)
 	Clouds.give("uGlint", now.glint)   # the sea, the lakes
