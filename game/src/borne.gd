@@ -225,6 +225,7 @@ func _step(s: float) -> void:
 		else: p[i] = a + (a - o[i]) * late * (stiff if i in _nods else slows) + fall
 		o[i] = a
 	F.right_way_out()
+	if table and u > 0.4: F.legs_out()
 	var ties := F.ta.size()
 	var fars := F.fa.size()
 	var loose := maxf(F.slack, 0.25)
@@ -265,7 +266,7 @@ func _step(s: float) -> void:
 		if not table and u > 0.6: _beside_him(p, i)
 		if table:
 			F._off_the_edge(p, i, table.his)
-			var y := F._board(p[i], i) + F.r[i]
+			var y := F._board(p[i], i, o[i]) + F.r[i]
 			if p[i].y < y:
 				p[i].y = y
 				o[i].y = y

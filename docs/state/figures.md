@@ -153,7 +153,7 @@ A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (
   T puts it away and takes it out. When he sets the beast down it goes back to the hand it was in.
 - **What he wears:** the shield hangs low on his back (`shieldLow`), the quiver at his hip.
 - **Setting it down** (track `shed`): he throws it off behind him and `Fall` takes over. **On a table or an altar's slab** (`Fight.lay_on`, `Borne.board`, `Borne.slab`; track `lay`, 0.8 s) it goes back over his head and lies on its side
-  with legs and head over the edge. E is heard meanwhile: "Butcher it" begins when his hands are free.
+  with legs and head over the edge, the legs on his side (`Fall.legs_out`); a hoof that hangs beside the boards is never lifted onto them (`_board`), or a dead leg would kick. E is heard meanwhile: "Butcher it" begins when his hands are free.
 - **Out of a save** it hangs or lies there at once (`Borne.take(b, true)`, `Borne.on_table`).
 - **A table is taken only by the beast that lies on it.** If he lays another on another table, the forgotten one is set down on the ground beside its own (`Fight.lay`).
 
@@ -185,6 +185,7 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 
 ## Not good yet
 
+- On a table the deer's lower hind leg may cut a little through the edge of the boards: only joints meet the boards, not what is between them. With a torch the boar's forelegs hang free.
 - Men always end on belly or back, never on the side; about one boar in seven ends on its belly. The head of a beast on its side is held a little over the ground. Bodies do not lie on each other.
 - Cow, sheep, goat and hen die by the movement only.
 - Hogni's cloak in the cave stands out behind him: `Cave._dead_man` poses him once and never calls `Hang`. A skirt or an elbow may still show a corner through a cloak for a moment in a sharp turn (6 cm at the most, measured).

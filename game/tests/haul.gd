@@ -189,6 +189,9 @@ func play() -> void:
 			mark = func(): return [Vector3(t.x, t.y, t.z), t.a]
 			eye = [0.6, 2.9, 2.2, 0.8]
 			await strip(kind + "_table", 1, 1)
+			var on_it: Dictionary = b.fig.fall.on
+			var from := Vector2(he.p.x - t.x, he.p.z - t.z).rotated(t.a)
+			print("HAUL %s on the table: he stands %.2f along it and %.2f before it; its back is turned from him by %.2f" % [kind, from.x, from.y, (b.fig.fall.p[b.fig.fall.J.Bf] - b.fig.fall.p[b.fig.fall.J.Kf]).normalized().dot(on_it.back)])
 			eye = [PI + 0.6, 2.9, 2.2, 0.8]
 			await strip(kind + "_table2", 1, 1)
 			mark = func(): return [Vector3(he.p.x, he.drawn, he.p.z), he.yaw]

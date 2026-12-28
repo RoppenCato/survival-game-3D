@@ -116,6 +116,9 @@ var _f1 := Quaternion.IDENTITY
 var _h1 := Quaternion.IDENTITY
 var _soft := 0                           ## from this one on what holds the joints is soft
 var _q0: Array[Quaternion] = []
+var _out := []                           ## its legs' joints: [joint, the one the leg hangs from, how far out from the belly it lies at least on a table]
+var _knee := {}
+var _leg := {}
 var _sides := []                         ## a beast's chest and haunches: [left, right, back, belly, from, forward, how wide]
 var _skull := []                         ## a beast's head, nose and crown
 var _s0 := Quaternion.IDENTITY
@@ -184,6 +187,13 @@ func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
 		_h1 = _own_frame(false).inverse()
 		_mid = P[S.at.body] - (p[_top] + p[_low]) * 0.5
 		_skull = [J.head, J.Nose, J.Top]
+		for l: String in ["fL", "fR", "hL", "hR"]:
+			var knee: float = _gap(l + "_up", l + "_lo")
+			_knee[J[l + "_lo"]] = true
+			_leg[J[l + "_lo"]] = true
+			_leg[J[l + "_ft"]] = true
+			_out.append([J[l + "_lo"], J[l + "_up"], knee * 0.5])
+			_out.append([J[l + "_ft"], J[l + "_up"], (knee + _gap(l + "_lo", l + "_ft")) * 0.55])
 		_sides = [[J.fL_up, J.fR_up, J.Bf, J.Kf, J.chest, J.neck, _gap("fL_up", "fR_up")], [J.hL_up, J.hR_up, J.Bh, J.Kh, J.hips, J.chest, _gap("hL_up", "hR_up")]]
 		_s0 = _face().inverse()
 	_throw(going, blow, k)
@@ -406,20 +416,28 @@ func _rest(joints: PackedVector3Array) -> void:
 	_sleep(p[_low].y + FLOATS if known and _sea > DRY else _sea)
 	_pose()
 
-## The boards of the table under a joint, or the ground. The back is borne a little past the edge: it is broader than its joints.
-func _board(b: Vector3, i: int) -> float:
-	var past := 0.12 if core[i] else 0.0
+## Whether a joint is over the boards of the table. The back is borne a little past the edge: it is broader than its joints; and the knees, or they would tremble on it.
+func _over_board(b: Vector3, i: int) -> bool:
+	var past := _past(i)
 	var q := (b - (on.at as Vector3)).rotated(Vector3.UP, -float(on.a))
-	return on.top if absf(q.x) < on.half.x + past and absf(q.z) < on.half.y + past and b.y > on.top - 0.16 else _ground(b.x, b.z)
+	return absf(q.x) < on.half.x + past and absf(q.z) < on.half.y + past
+
+func _past(i: int) -> float: return 0.12 if core[i] else 0.08 if _knee.has(i) else 0.0
+
+## The boards under a joint, or the ground. from: where it was. What has hung over the edge and swings in under the boards is not lifted onto them, or a dead leg would kick.
+func _board(b: Vector3, i: int, from: Vector3) -> float:
+	var borne: bool = b.y > on.top - 0.16 and _over_board(b, i) and (core[i] or from.y > on.top + r[i] * 0.6 and _over_board(from, i))
+	return on.top if borne else _ground(b.x, b.z)
 
 ## What hangs over the table's edge stays outside it. to: the side it is to hang on, 1 or -1; 0: the nearest edge.
 func _off_the_edge(joints: PackedVector3Array, i: int, to := 0.0) -> void:
-	if core[i]: return
+	if core[i] or joints[i].y > on.top + r[i] * 0.6: return
+	var past := _past(i) + 0.02
 	var q := (joints[i] - (on.at as Vector3)).rotated(Vector3.UP, -float(on.a))
-	var x: float = on.half.x + 0.02 - absf(q.x)
-	var z: float = on.half.y + 0.02 - absf(q.z)
-	if x <= 0.0 or z <= 0.0 or joints[i].y > on.top - 0.16: return
-	if to != 0.0: q.z = (on.half.y + 0.02) * to
+	var x: float = on.half.x + past - absf(q.x)
+	var z: float = on.half.y + past - absf(q.z)
+	if x <= 0.0 or z <= 0.0: return
+	if to != 0.0: q.z = (on.half.y + past) * to
 	elif x < z: q.x += x * signf(q.x)
 	else: q.z += z * signf(q.z)
 	q = q.rotated(Vector3.UP, on.a) + (on.at as Vector3)
@@ -446,15 +464,16 @@ func _step(tone: float, with: Vector3) -> void:
 		var b := a
 		var under := clampf((_sea - (FLOATS if core[i] else FLOATS + 0.07) - a.y) / 0.12 + 1.0, 0.0, 1.5)      # 1 where the water carries it
 		if under > 0.0: b += (a - o[i]) * 0.965 + down * (1.0 - under)
-		else: b += (a - o[i]) * 0.997 + down
+		else: b += (a - o[i]) * (0.97 if on and not core[i] else 0.997) + down      # what hangs from a table swings out once, and hangs
 		o[i] = a
 		if tone > 0.001 and bone[i] >= 0:
 			var d := c[i] + with - b
 			d.y *= 0.8
 			b += d * tone
 		p[i] = b
-		g[i] = (_board(b, i) if on else _ground(b.x, b.z)) + r[i]
+		g[i] = (_board(b, i, a) if on else _ground(b.x, b.z)) + r[i]
 	if kind != "man": right_way_out()
+	if on: legs_out()
 	var ties := ta.size()
 	var fars := fa.size()
 	for k in ROUNDS:
@@ -515,7 +534,7 @@ func _step(tone: float, with: Vector3) -> void:
 			for i in n:
 				if core[i]: p[i] -= all
 	for i in n:
-		if on: _off_the_edge(p, i)
+		if on: _off_the_edge(p, i, on.his if _leg.has(i) else 0.0)
 		if p[i].y <= g[i] + 1e-5:
 			var hold := 0.5 if t < 0.35 and foot[i] else 0.16
 			var b := o[i]
@@ -532,6 +551,14 @@ func _step(tone: float, with: Vector3) -> void:
 			if l < m and p[i].y < q[3]:
 				p[i].x = q[0] + dx / l * m
 				p[i].z = q[1] + dz / l * m
+
+## On a table the legs lie out from the belly, on his side: laid down there with a swing they would go on, over the body or under it, to the far one. And none stands in the air.
+func legs_out() -> void:
+	for q: Array in _out:
+		var leg := p[q[0]] - p[q[1]]
+		var by: Vector3 = on.back * -0.2 * maxf(0.0, leg.dot(on.back) + q[2]) + Vector3(0, -0.12 * maxf(0.0, leg.y), 0)
+		p[q[0]] += by
+		o[q[0]] += by
 
 ## What holds the joints of a chest knows only how far they are from one another, and a hard crash could turn it inside out, left for right: that is stopped halfway.
 func right_way_out() -> void:
