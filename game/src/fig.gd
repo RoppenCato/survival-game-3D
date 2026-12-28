@@ -142,7 +142,7 @@ var low: Layer                        ## his legs' movements, or all of him
 var up: Layer                         ## his body's, when it goes by movements of its own (`split`)
 var body: Body                        ## what is laid over the movements of a person near the eye
 var man: Man                          ## the person this is, when it is not the hero (src/man.gd)
-var paws: RefCounted                  ## and of a beast: Paws
+var paws: Paws                        ## and of a beast (src/paws.gd)
 var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
 var fall: RefCounted                  ## Fall, once it has fallen
 var now := ""
@@ -191,6 +191,11 @@ func flash(much: float) -> void:
 
 func pale(dt: float) -> void:
 	if _flash > 0.0: flash(maxf(0.0, _flash - dt * 1.5))
+
+## A blow goes through him: u the way it was struck, hard 1 for a common one.
+func struck(u: Vector3, hard: float) -> void:
+	if man: man.body.knock(u.x, u.z, minf(2.0, 0.5 + 0.9 * hard))
+	elif paws: paws.knock(u.x, u.z, minf(1.8, 0.5 + 0.7 * hard) * paws.firm)
 
 # ---------------------------------------------------------------- his movements
 
@@ -351,10 +356,23 @@ func sample() -> void:
 func write() -> void:
 	for i in q.size(): sk.set_bone_pose_rotation(i, q[i])
 	sk.set_bone_pose_position(S.root, at)
+	for i in _shift(): sk.set_bone_pose_position(i, _moved[i])
+	hang()
+
+var _moved := {}
+## The bones besides the one that carries the others that are not in their place just now (a grazing neck, a beast that has fallen): their numbers, and in _moved where they are.
+func _shift() -> Array:
+	for i: int in _moved: _moved[i] = S.rest[i].origin
 	for x in low.live:
 		if x.clip.more.is_empty(): continue
-		for i: int in x.clip.more: sk.set_bone_pose_position(i, S.rest[i].origin.lerp(x.clip.more[i][mini(int(x.t * 30.0), x.clip.n - 1)], x.w))
-	hang()
+		var j := mini(int(x.t * 30.0), x.clip.n - 1)
+		for i: int in x.clip.more: _moved[i] = _moved.get(i, S.rest[i].origin) + (x.clip.more[i][j] - S.rest[i].origin) * x.w
+	return _moved.keys()
+
+## The same for one who works out the bones himself (src/paws.gd): each bone's place against its parent, times k.
+func offsets(into: PackedVector3Array, k: float) -> PackedVector3Array:
+	for i: int in _shift(): into[i] = _moved[i] * k
+	return into
 
 ## What hangs on him goes where the bones are.
 func hang() -> void:
