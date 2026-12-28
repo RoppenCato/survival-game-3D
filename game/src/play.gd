@@ -35,7 +35,8 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0}
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -603,6 +604,7 @@ static func what() -> Variant:
 	if h.one.get("root"): return null
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
+		if o == null: o = Runes.carry(p)
 		if o: return o
 		var t = near(Things.tables + pieces("butch"), 2.6)
 		if t and Fight.on_table() == null: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
@@ -642,6 +644,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	if not Cave.inside(): Runes.what(add, p)
 	var litter = Gather.by_hand(h)
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
 	var best = null
@@ -869,6 +872,9 @@ static func take_over(d: Dictionary) -> void:
 		if not (s is Dictionary and ITEM.has(s.get("it")) and s.get("n", 0) > 0): F.slots[i] = null
 	for g in F.gear.keys():
 		if not ITEM.has(F.gear[g]): F.gear.erase(g)
+	if F.c1.has("autumn") and not d.has("season"):   # a save from before the year was kept
+		F.season = "autumn"
+		F.turned = int(F.day.n)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0

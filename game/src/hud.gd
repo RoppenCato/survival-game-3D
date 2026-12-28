@@ -254,6 +254,11 @@ func _prompt(c: Control) -> void:
 	c.draw_style_box(_pill, Rect2(q.x - w / 2.0, q.y - 19.0, w, 38.0))
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
 	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
+	if hint.get("sub"):   # what it does, in small letters under it
+		var sw := UiLook.wide(hint.sub, 18, UiLook.medium) + 30.0
+		var sx := clampf(q.x, sw / 2.0 + 12.0, size.x - sw / 2.0 - 12.0)
+		c.draw_style_box(_pill, Rect2(sx - sw / 2.0, q.y + 24.0, sw, 34.0))
+		UiLook.write(c, hint.sub, Vector2(sx - sw / 2.0 + 15.0, q.y + 47.0), 18, UiLook.DIM, UiLook.medium)
 	if hint.get("c"):
 		var cw := price(c, hint.c, Vector2(q.x, q.y + 44.0), true)
 		c.draw_style_box(_pill, Rect2(q.x - cw / 2.0 - 13.0, q.y + 25.0, cw + 26.0, 38.0))
