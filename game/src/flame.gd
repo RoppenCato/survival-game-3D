@@ -50,7 +50,12 @@ static func _fire_made() -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 5
 	var own: Array[Color] = []
-	for i in 6: own.append(Color(cos(i * 1.05) * 0.16, sin(i * 1.05) * 0.14, i / 6.0 + rnd.randf() * 0.12, 1.12 - i * 0.14 if i < 2 else 0.5 + rnd.randf() * 0.32))
+	own.append(Color(0, 0, 0.3, 4.0))          # the coals, under all of it
+	own.append(Color(0, 0, 0.6, 5.0))          # its light in the air
+	for i in 9:                                # three that stand high in the middle, the low ones round them, among the sticks
+		var a := i * 2.4
+		var r := 0.05 if i < 3 else 0.15 + 0.06 * rnd.randf()
+		own.append(Color(cos(a) * r, sin(a) * r, i / 9.0 + rnd.randf() * 0.08, 1.10 - i * 0.16 if i < 3 else 0.34 + rnd.randf() * 0.30))
 	for i in 12: own.append(Color(0, 0, i / 12.0, 3.0))
 	_fire_mesh = cards(own, -0.5, 0.5, 0.0, 1.0)
 	_fire_mat = _material("flame", 7)

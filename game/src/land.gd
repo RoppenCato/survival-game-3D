@@ -328,6 +328,26 @@ static func floored(x0: float, x1: float, z0: float, z1: float) -> void:
 	l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
 	l.due = true
 
+## Round a fire that has burnt long in one place: trodden earth, and no grass up through its stones.
+static func trodden(x: float, z: float, r: float) -> void:
+	var l := land_at(x, z)
+	for j in range(floori((z - r - l.z0) / l.bit) - 1, ceili((z + r - l.z0) / l.bit) + 1):
+		for i in range(floori((x - r - l.x0) / l.bit) - 1, ceili((x + r - l.x0) / l.bit) + 1):
+			var d := Vector2((i + 0.5) * l.bit + l.x0 - x, (j + 0.5) * l.bit + l.z0 - z)
+			var w := 1.0 - smoothstep(r * 0.35, r * 1.15, d.length() + 0.10 * sin(d.angle() * 3.0))      # it thins out into the grass: the bits are large, and an edge at once is a square
+			for q in 4:
+				var k := (j * l.pw + i) * 4 + q
+				l.paint[k] = roundi(lerpf(l.paint[k], 255.0 if q == 0 else 0.0, w))
+				l.own[k] = l.paint[k]
+	for j in range(floori((z - r - l.z0) * l.res), ceili((z + r - l.z0) * l.res)):
+		for i in range(floori((x - r - l.x0) * l.res), ceili((x + r - l.x0) * l.res)):
+			var d := Vector2((i + 0.5) / l.res + l.x0 - x, (j + 0.5) / l.res + l.z0 - z)
+			if d.length() > r * (0.80 + 0.09 * sin(d.angle() * 3.0 + 1.0) + 0.07 * sin(d.angle() * 7.0)): continue
+			l.shade[(j * l.aw + i) * 4 + 1] = 255
+			l.shade_own[(j * l.aw + i) * 4 + 1] = 255
+	l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
+	l.due = true
+
 ## No grass on what he builds. pieces: with x and z; covers(x, z): whether one of them lies over a place.
 static func trim(pieces: Array, covers: Callable) -> void:
 	var some := {}

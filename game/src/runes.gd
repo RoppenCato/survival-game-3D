@@ -10,11 +10,11 @@ const FIRE := 9.0               ## a fire of his must burn this near
 const YEAR := ["spring", "summer", "autumn", "winter"]
 const BEAST := {"boar": "gentle", "deer": "gentle", "wolf": "strong", "bear": "strong"}
 ## slot: where it sits. how: how strong a beast calls it up. n, x: its name and what folk say it does (Lorne, LD: no numbers in the words); the rest its numbers.
-## The Cat's Hush, the Blood-debt and Sugar rush are Robin's names (2026-10-24), the Raven-feeder and the Keen Eye the canon's.
+## The Cat's Hush and the Blood-debt are Robin's names (2026-10-24); the Raven-feeder and Berry-blood Robin chose from the Lore Director's (2026-12-28); the Keen Eye is the canon's.
 const DEF := {
 	"bloodlust": {"n": "The Raven-feeder", "slot": "hand", "how": "gentle", "x": "Each beast or man you bring down closes your wounds a little.", "heal": 0.05},
 	"catFoot": {"n": "The Cat's Hush", "slot": "foot", "how": "gentle", "x": "You creep nearly as fast as you walk, and ears must be close to hear you.", "pace": 3.6, "hear": 0.34},
-	"sugar": {"n": "Sugar rush", "slot": "eye", "how": "gentle", "x": "Berries you pick quicken your step a while, or until a blow lands on you.", "run": 0.12, "t": 120.0},
+	"sugar": {"n": "Berry-blood", "slot": "eye", "how": "gentle", "x": "Berries you pick quicken your step a while, or until a blow lands on you.", "run": 0.12, "t": 120.0},
 	"bloodDebt": {"n": "The Blood-debt", "slot": "heart", "how": "gentle", "x": "More of what a blow took can be struck back, and you have longer to do it.", "k": 2.0, "t": 1.5},
 	"hunterStride": {"n": "The Hunter's stride", "slot": "foot", "how": "strong", "x": "No wild beast goes for you unless you struck it first. Only the Old Man does."},
 	"keenEye": {"n": "The Keen Eye", "slot": "eye", "how": "strong", "x": "Beasts close by show on the small map before you see them.", "far": 45.0},

@@ -27,6 +27,13 @@ const SET := {
 	"Arnfinn": {"head": "head_m2", "body": "tunicA", "apron": true},
 	"Gorm": {"head": "head_m2"}}
 
+## each villager's own face (Murray, AD: tools/sculpt/people_faces.py, made after the portraits)
+const FACE := {
+	"Gorm": "head_gorm", "Eyvind": "head_eyvind", "Arnfinn": "head_arnfinn", "Ketil": "head_ketil", "Thorir": "head_thorir",
+	"Ingolf": "head_ingolf", "Mundi": "head_mundi", "Hakon": "head_hakon", "Eadric": "head_eadric", "Dagny": "head_dagny",
+	"Bera": "head_bera", "Halla": "head_halla", "Liv": "head_liv", "Sigrun": "head_sigrun", "Vigdis": "head_vigdis",
+	"Gunnhild": "head_gunnhild", "Frida": "head_frida", "Nanna": "head_nanna", "Jorunn": "head_jorunn", "Asa": "head_asa"}
+
 ## where there is something to do: at what, whose craft (any's if none), the work (Ways.DO) or the movement, what he holds
 const AT_THE_LOOM := 0.60
 const WORK := {"loom": ["weaver", "weave"], "quern": ["farmer", "grind"], "workbench": ["smith", "knock", "mallet"], "furnace": ["smith", "knock", "mallet"], "woodenWell": ["", "haul"],
@@ -62,6 +69,7 @@ class Soul:
 	var yaw := 0.0
 	var st := "stay"              ## "walk", "stay"
 	var sits := false
+	var fore := 0.0              ## how far before his place he stands
 	var eats := false             ## he stands by the fire with his bowl
 	var bowl := false             ## and has it in his hands
 	var talk: Variant = 0         ## he speaks with the hero
@@ -151,6 +159,7 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 	var pick := func(L: Array) -> String: return L[rnd.randi() % L.size()]
 	var s: Dictionary = SET.get(q.n, {})
 	var head: String = s.head if s.has("head") else pick.call(["head_f1", "head_f1", "head_f2"] if q.woman else ["head_m1", "head_m2", "head_m1"])
+	if FACE.has(q.n): head = FACE[q.n]      # after the draw, so that everybody keeps the clothes the portraits show
 	var body: String = s.body if s.has("body") else "dress" if q.woman else pick.call(["tunicA", "tunicA", "tunicB"])
 	var long := body == "dress" or body == "robe"
 	var apron: bool = s.get("apron", false) or q.role in ["smith", "fisher", "weaver"] and rnd.randf() < 0.7
@@ -551,6 +560,13 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 			_go(q, _pick(q))
 	if q.st == "walk" or q.spot == null or not q.spot.sit: q.eats = _meal(q) and q.i % 3 != 1
 	q.sits = q.st == "stay" and q.spot != null and q.spot.sit and not (q.eats and _meal(q))
+	# he who eats on his feet stands before the log, not in it
+	if q.st == "stay" and q.spot != null and q.spot.sit:
+		var fore := move_toward(q.fore, 0.0 if q.sits else 0.42, dt * 0.9)
+		q.x = q.spot.x + sin(q.spot.yaw) * fore
+		q.z = q.spot.z + cos(q.spot.yaw) * fore
+		q.fore = fore
+	else: q.fore = 0.0
 	q.yaw += wrapf(want - q.yaw, -PI, PI) * (1.0 - exp(-(7.0 if q.st == "walk" else 4.0) * dt))
 	if goes > 0.0 or q.due == 0.0: q.level = _floor(q)
 	q.y = q.level if absf(q.y - q.level) > 1.5 else q.level + (q.y - q.level) * exp(-12.0 * dt)

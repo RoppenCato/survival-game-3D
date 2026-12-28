@@ -196,6 +196,7 @@ class World:
         s.home = json.loads(read('home.json'))
         R = np.frombuffer(read('things.bin'), np.float32).reshape(-1, 16).astype(float)
         s.rows = {n: [r for r in R[int(f):int(f + k)].copy()] for n, (f, k) in s.home['things'].items()}
+        s.bare()
         s.solid, s.grow, s.after = {}, {}, {}
         for q in s.home['solids']:
             if len(q) > 6: s.solid[q[5], int(q[6])] = q
@@ -203,6 +204,26 @@ class World:
             s.grow[d['q'][0], int(d['q'][1])] = d
             if d.get('alt'): s.after[d['alt'][0], int(d['alt'][1])] = d
         s.next = {}
+
+    def bare(s):
+        """What stands where the berries are picked is the same bush without them (berryBush_n_bare), not a bush of another kind (Robin, 2026-12-28)."""
+        gone = {}
+        for d in s.home['grow']:
+            if d['k'] != 'berry' or not d.get('alt') or d['alt'][0].endswith('_bare'): continue
+            n, i, b = d['alt'][0], int(d['alt'][1]), d['q'][0] + '_bare'
+            r = s.rows[d['q'][0]][int(d['q'][1])].copy()
+            r[15] = s.rows[n][i][15]                             # hidden until it is picked
+            s.rows.setdefault(b, []).append(r)
+            d['alt'] = [b, float(len(s.rows[b]) - 1)]
+            gone.setdefault(n, set()).add(i)
+        for n, g in gone.items():                                # the other bushes close up, and what names them by number follows
+            to = np.cumsum([i not in g for i in range(len(s.rows[n]))]) - 1
+            s.rows[n] = [r for i, r in enumerate(s.rows[n]) if i not in g]
+            for d in s.home['grow']:
+                for k in ('q', 'alt'):
+                    if d.get(k) and d[k][0] == n: d[k][1] = float(to[int(d[k][1])])
+            for q in s.home['solids']:
+                if len(q) > 6 and q[5] == n: q[6] = float(to[int(q[6])])
 
     def inside(s, m):
         """Every thing (name, number) for which m(x, z) holds; stumps and what else stands there after go with their own."""
@@ -318,7 +339,7 @@ MARKS = {'tree': ((0, 1, 2, 3, 4, 5.5), (165, 145, 95, 45, 20, 0), None, (218, 1
 
 
 def mark(A, gx, gz, n, x, z, size=1.):
-    k = 'tree' if n[:-1] in ('pine_', 'oak_', 'birch_', 'elm_', 'oldPine_') else 'formation' if n.startswith('rockF') else 'cliff' if n.startswith('cliff_') else 'bush' if n[:-1] in ('bush_', 'berryBush_') else \
+    k = 'tree' if n[:-1] in ('pine_', 'oak_', 'birch_', 'elm_', 'oldPine_') else 'formation' if n.startswith('rockF') else 'cliff' if n.startswith('cliff_') else 'bush' if n.startswith(('bush_', 'berryBush_')) else \
         'boulder' if n.startswith('boulder') else None
     if k is None: return
     rs, *L = MARKS[k]

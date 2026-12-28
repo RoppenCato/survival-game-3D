@@ -13,7 +13,7 @@ const SWEEPS := 14                ## how many times the light is let run on
 const LAMPS := 9
 const SHADOWS := 2
 
-const FIRE := Color("ffa860")
+const FIRE := Color("ff9c56")      ## redder than it was: on grass it went a sharp yellow
 const HEARTH := Color("ffb878")
 const OIL := Color("ffc994")
 
@@ -105,10 +105,10 @@ static func drop(s: Source) -> void:
 func _sources() -> void:
 	sources = []
 	var y: Dictionary = Things.fire
-	source(Vector3(y.x, y.y + 0.9, y.z), 10.0, 22.0, FIRE, 0.12)
+	source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 22.0, FIRE, 0.12)
 	source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
 	for f: Dictionary in Village.fires:
-		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 10.0, 22.0, FIRE, 0.12)
+		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 22.0, FIRE, 0.12)
 		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5 if f.size > 0.5 else 1.0, 9.5, HEARTH, 0.75)
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at

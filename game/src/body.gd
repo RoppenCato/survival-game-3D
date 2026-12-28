@@ -591,7 +591,10 @@ func tick(dt: float) -> void:
 		o.gy = clampf((floor_at.call(px, pz) - y0) / size, -0.42, 0.42) if ground else 0.0
 		var yc := maxf(ANKLE + o.wlift if wb > 0.0 else o.ank.y, 0.04 if longer else -9.0)
 		var yp := ANKLE + lift + sin(minf(1.2, o.wheel * D)) * 0.115
-		var y1 := o.gy + yc + (yp - yc) * planted
+		# a foot in the air goes as on the flat, and takes to the ground's height only as it comes down to it; else he kneels uphill and kicks his heel up downhill
+		var near := lerpf(1.0 - smoothstep(0.04, 0.28, o.ank.y - ANKLE), 1.0, led)
+		if o.gy > 0.0: near = maxf(near, smoothstep(0.0, 0.25, o.ank.x * sin(going) + o.ank.z * cos(going)))      # but one that goes forward uphill is lifted with the hill
+		var y1 := o.gy * near + yc + (yp - yc) * planted
 		# no toe goes into the ground
 		if ground or earth.is_valid():
 			var gr: float = o.gy if ground else (earth.call(px, pz) - y0) / size
@@ -600,11 +603,11 @@ func tick(dt: float) -> void:
 		pz -= Fp.z
 		o.to = Vector3((px * cs - pz * sn) / (size * size), y1, (px * sn + pz * cs) / (size * size))
 		if feet != Vector3.ZERO: o.to += feet / size
-		low = minf(low, o.gy)
+		low = minf(low, o.gy * near)
 	if planted > 0.0:
 		lag = Vector3((mx * cs - mz * sn) / (size * size), 0, (mx * sn + mz * cs) / (size * size))
 		lagged = true
-	dip = ez(dip, low * (0.55 + 0.45 * planted) if ground else 0.0, 14.0, dt)
+	dip = ez(dip, low * (0.30 + 0.70 * planted) if ground else 0.0, 14.0, dt)
 	hp.y += dip
 	# a leg is no longer than it is: the hips come down to a foot set far out
 	var short := 0.0
@@ -613,7 +616,7 @@ func tick(dt: float) -> void:
 			var j := hp + G[0] * offs[o.thigh]
 			var hz := minf(LEG * 0.96, Vector2(o.to.x - j.x, o.to.z - j.z).length())
 			short = maxf(short, j.y - o.to.y - sqrt(LEG * LEG - hz * hz))
-	sunk = ez(sunk, clampf(short, 0.0, 0.4), 40.0, dt)
+	sunk = ez(sunk, clampf(short, 0.0, lerpf(0.07, 0.4, led)), 40.0, dt)      # on the move hardly: the foot meets the ground a little later instead of him squatting at every step
 	hp.y -= sunk
 	P[0] = hp
 	_fk(1, 9)

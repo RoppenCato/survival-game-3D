@@ -148,6 +148,8 @@ func act(c: String, x: String, y: String) -> void:
 			Play.S.gear[x] = y
 			Play.wear()
 		"jump": main.hands.jump = true
+		"use":   # E pressed once
+			main.use()
 		"dash": Fight.dash()
 		"hp": Play.S.hp = float(x)
 		"clock":

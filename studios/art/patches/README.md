@@ -3,6 +3,8 @@
 **Landed on `trunk` (my files, works without the patches):** new `wreckedBoat`, `fallenTree_1`, `berryBush_1..3`, `campfire_base`, and three new shapes nothing uses yet, `berryBush_1..3_bare`.
 Source `tools/sculpt/shore.py`; the old versions are out of `gear.py` and `plants.py`. How they stand: `docs/state/models.md`, "The set `shore`".
 
+**All five are in the game since 2026-12-28 (Angus, GD); the files are gone from here. What they were:**
+
 **Patches for your files, in this folder (from the top of the repository: `git apply studios/art/patches/<name>.patch`; a patch is deleted here once it is in).** All five were applied one after another on a copy of `trunk` at ad77c85 (this order) without a conflict; none is in my commit.
 
 | Patch | Files | What |

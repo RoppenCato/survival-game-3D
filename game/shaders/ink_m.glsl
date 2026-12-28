@@ -8,6 +8,7 @@ void main(){ ivec2 at=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(a
   float o=0., ow=0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q=v+vec2(float(i),float(j))*pa*1.4; float g=exp(-abs(iz(q)-z)*d*14.); o+=textureLod(tA,q,0.).r*g; ow+=g; } o/=ow; col*=mix(vec3(1.),vec3(.40,.38,.46),clamp(o*1.7,0.,1.)*p.soft*mix(.35,1.,ca));
   vec2 a=px*p.w, b=px*p.w*.75; float e=0.; e=max(e,2.*z-iz(v+vec2(a.x,0.))-iz(v-vec2(a.x,0.))); e=max(e,2.*z-iz(v+vec2(0.,a.y))-iz(v-vec2(0.,a.y))); e=max(e,2.*z-iz(v+b)-iz(v-b)); e=max(e,2.*z-iz(v+vec2(b.x,-b.y))-iz(v-vec2(b.x,-b.y)));
   float k=smoothstep(.018,.075,e/z)*ca*(1.-smoothstep(16.,95.,d))*exp(-max(d-6.,0.)*p.sun.w)*p.ink; if(p.ring.w>0.){ vec2 q=(v-p.ring.xy)*vec2(p.size.x/p.size.y,1.); k*=smoothstep(p.ring.w,p.ring.w*1.8,abs(length(q)-p.ring.z)); } /* none over the bright ring of a parry */
+  k*=1.-smoothstep(.85,1.15,col.r)*smoothstep(1.4,2.2,col.r/max(col.b,.02)); /* nor over a fire: it is see-through, and the lines are those of what stands behind it */
   col=mix(col,col*.16+vec3(.012,.007,.005),k*.86);
   float ry=(textureLod(tR,v,0.).r+textureLod(tR,v+pa*vec2(2.,1.),0.).r+textureLod(tR,v+pa*vec2(-1.,2.),0.).r+textureLod(tR,v+pa*vec2(-2.,-1.),0.).r+textureLod(tR,v+pa*vec2(1.,-2.),0.).r)*.2*p.soft; col=col*(1.-ry*.35)+p.sun.rgb*ry*.62*smoothstep(1.5,16.,d);
   float lum=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(lum),col,1.02); col=col/(1.+max(vec3(0.),col-.82)*.55);

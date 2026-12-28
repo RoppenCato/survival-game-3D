@@ -768,7 +768,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P = _free_pose(Strokes.hop(dash.t / DASH_T, d.x, d.z), 60.0, 60.0)
 		key = "free"
 	elif aloft and not acts:
-		P = _free_pose(Strokes.leap(_aloft(dt), leapt, lead, clampf((-v.y - 7.5) / 4.0, 0.0, 1.0), air), 34.0, 26.0)
+		P = _free_pose(Strokes.leap(_aloft(dt), leapt, lead, clampf((-v.y - 10.0) / 4.0, 0.0, 1.0), air), 34.0, 26.0)
 		var free: bool = stance == null and hold.is_empty() and not heavy
 		P.chest = 1.0 if free else 0.0
 		P.kh = 26.0

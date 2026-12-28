@@ -316,6 +316,7 @@ func _flames(h: Dictionary) -> void:
 	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), 0.13, 60.0)
 	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0)
 	var y := Things.fire as Dictionary          # the steading's: in the yard, and in the forge
+	Land.trodden(y.x, y.z, 1.15)
 	_burn(Vector3(y.x, y.y, y.z), 1.15)
 	_smokes(Vector3(y.x, y.y, y.z), 420.0)
 	_burn(Vector3(0, 3.27, 12), 0.62)

@@ -6,7 +6,7 @@ class_name Glow
 const RIMS := [[1.6, 0.50], [3.8, 0.26], [7.0, 0.13]]      ## how broad (points of the picture at 1440 high), how strong
 const NEXT := 0.9                  ## so much further than his hand reaches they begin to show
 const MOST := 7
-const HOMES := {"bench": ["workbench"], "chest": ["chest"], "bed": ["strawBed", "bedV"], "table": ["butcherTable"], "loom": ["loom"]}
+const HOMES := {"bench": ["workbench"], "chest": ["chest"], "bed": ["strawBed", "bedV"], "table": ["butcherTable"], "loom": ["loom"], "fire": ["campfire_base", "hearth_base"]}
 
 static var _mats := {}
 static var _on := {}               ## what glows: its key -> {a, to, rids, g (its place among the things, or -1)}
@@ -43,6 +43,9 @@ static func tick(dt: float) -> void:
 		else:
 			if o.g >= 0 and not (Things.it.rids.has(o.g) and o.rids[0] in Things.it.rids[o.g]): _on.erase(k)      # it was taken off the card with the thing
 			else:
+				for i in o.of.size():      # what moves of itself: the boat on the water
+					if is_instance_valid(o.of[i]): RenderingServer.instance_set_transform(o.rids[i], o.of[i].global_transform)
+					else: o.a = 0.0
 				for r: RID in o.rids: RenderingServer.instance_geometry_set_shader_parameter(r, "glow", o.a)
 
 static func _drop(k: Variant) -> void:
@@ -55,7 +58,7 @@ static func _drop(k: Variant) -> void:
 static func _choose() -> void:
 	for k in _on: _on[k].to = 0.0
 	var h: Variant = Main.it.hero
-	if h == null or UI.is_open() != "" or UI.fading != null or Main.it.hands.build or h.down or h.swim or Play.S.aboard or Play.talk or Fight.at_him(): return
+	if h == null or UI.is_open() != "" and not Main.it.roams() or UI.fading != null or Main.it.hands.build or h.down or h.swim or Play.S.aboard or Play.talk or Fight.at_him(): return
 	var hint = Main.it.hud.hint if Main.it.hud else null
 	var p: Vector3 = h.p
 	var L := []           # [how far, key, what, brightest]
@@ -67,7 +70,7 @@ static func _choose() -> void:
 			var d: float = far.call(g.x, g.z)
 			if d < Gather.REACH.get(g.k, 1.75) + NEXT: L.append([d, "g%s" % g.id, Things.index(g.q[0], int(g.q[1])), hint is Dictionary and hint.get("g") == g])
 	var said: String = hint.get("label", "") if hint is Dictionary else ""
-	for q in [["table", Things.tables, "butch"]] if laden else [["bench", Things.benches, "bench"], ["chest", Things.chests, "chest"], ["bed", Things.beds + Village.beds, "bed"], ["loom", [], "loom"]]:
+	for q in [["table", Things.tables, "butch"]] if laden else [["bench", Things.benches, "bench"], ["chest", Things.chests, "chest"], ["bed", Things.beds + Village.beds, "bed"], ["fire", Play.fires(), "hearth"], ["loom", [], "loom"]]:
 		for b in q[1]:
 			var d: float = far.call(b.x, b.z)
 			if d < 2.8: L.append([d - 0.6, "%s%.1f,%.1f" % [q[0], b.x, b.z], _find(q[0], b), _is_it(hint, b)])
@@ -77,6 +80,13 @@ static func _choose() -> void:
 	if said in ["Open", "Close"]:
 		for b in Build.near(p.x, p.z, 2.4):
 			if b.K.leaf and b.leaf_rid.is_valid() and Vector2(hint.x - b.at.x, hint.z - b.at.z).length() < 1.2: L.append([0.0, "d%d.%d" % [b.id, b.open], b, true])
+	if not laden:
+		for k in Lying._shown:
+			var n: Node3D = Lying._shown[k].m
+			var d: float = far.call(n.position.x, n.position.z)
+			if d < 2.6 and absf(n.position.y - p.y) < 1.6: L.append([d, "l%s" % k, n, said.begins_with("Pick up") and _is_it(hint, n.position)])
+	var boat = Boat.near(p)
+	if boat: L.append([0.0, "boat", Boat.it.body, said == boat.label])
 	L.sort_custom(func(a, b): return a[0] < b[0])
 	for q in L.slice(0, MOST): _light(q[1], q[2], 1.0 if q[3] else 0.45)
 
@@ -104,7 +114,18 @@ static func _light(k: String, what: Variant, to: float) -> void:
 		return
 	var g := -1
 	var L: Array[RID] = []
-	if what is int:
+	var of := []
+	if what is Node3D:
+		for q: MeshInstance3D in what.find_children("*", "MeshInstance3D", true, false) + ([what] if what is MeshInstance3D else []):
+			if not q.visible or q.mesh == null: continue
+			for m: Material in _by("thing"):
+				var i := RenderingServer.instance_create2(q.mesh.get_rid(), Things.it._scene)
+				RenderingServer.instance_set_transform(i, q.global_transform)
+				RenderingServer.instance_geometry_set_material_override(i, m.get_rid())
+				RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+				L.append(i)
+				of.append(q)
+	elif what is int:
 		g = what
 		if g < 0 or not Things.it.rids.has(g): return
 		L = Things.it.rim(g, _by(Things._list[Things.kind_of[g]].mat))
@@ -118,4 +139,4 @@ static func _light(k: String, what: Variant, to: float) -> void:
 			S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
 			L.append(i)
 	if L.is_empty(): return
-	_on[k] = {"a": 0.0, "to": to, "rids": L, "g": g}
+	_on[k] = {"a": 0.0, "to": to, "rids": L, "g": g, "of": of}
