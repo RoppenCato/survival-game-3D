@@ -54,7 +54,7 @@ func _leave_and_load(leg: String) -> void:
 ## A place on the sea round the big island where f holds, and how it is there.
 func _sea(f: Callable) -> Vector2:
 	for a in 90:
-		for r in range(150, 420, 2):
+		for r in range(150, 640, 2):      # the skerries lie some 500 m out: only beyond them is any place 150 m from land
 			var q := Vector2(378, 107) + Vector2(sin(a * TAU / 90.0), cos(a * TAU / 90.0)) * r
 			if f.call(q): return q
 	say("!! no such place")
