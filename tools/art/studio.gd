@@ -334,7 +334,7 @@ func pieces_job(j: Dictionary) -> void:
 			mi.mesh = piece_of(n)
 			kind = str(j.get("mat", "thing"))
 		else:
-			mi.mesh = Data.mesh(n, j.get("lod", 0))
+			mi.mesh = Data.mesh(n, int(j.get("lod", 0)))   # JSON gives 1.0, and "oak_1.1.0" is no shape: it fell back on the near one without a word
 			kind = Data.shapes().get(n, {}).get("mat", "thing")
 		if mi.mesh == null:
 			print("no piece ", n)

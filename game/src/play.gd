@@ -31,6 +31,7 @@ static var _told := -9.0
 static var _save_t := 0.0
 static var _grave_t := 0.0
 static var _spits := {}
+static var at_spit := 0.0          ## 1 while he stands by a fire with something raw on its spit: the eye goes round, so that his back does not hide it
 
 static func fresh() -> Dictionary:
 	var empty := []
@@ -456,7 +457,9 @@ static func _words() -> Array:
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
-	return [line(WAITS.get(S.q, "line.arnor.taught")), Callable()]
+	if Ch1.unsaid_mended(): return [lines("line.arnor.mended"), did.bind("talk:arnor:steading")]
+	if WAITS.has(S.q): return [line(WAITS[S.q]), Callable()]
+	return [Ch1._of("line.arnor.taught", {"n": "Arnor", "role": "whole" if S.seen.has("steading") else "burnt"}), Callable()]
 
 static func _asked(moment: String, next: String) -> void:
 	did("talk:arnor:" + moment)
@@ -491,14 +494,14 @@ static func hush() -> void:
 	talk = null
 	UI.speech(null, null)
 
-## The roast handed over: the day runs down to dusk, and he sits by the fire.
+## The roast handed over: the day runs down to dusk while they eat by the fire (supper.gd).
 static func _supper() -> void:
 	UI.fade(func():
 		spend("roastVenison", 1)
 		did("gave:roastVenison:arnor")
-		if S.day.t < 19.9 and S.day.t > 4.0: S.day.t = 19.9
 		_asked("supper", "sleep")
-		place_arnor(true), 0.5)
+		place_arnor(true)
+		Supper.begin(), 0.5)
 
 ## Where Arnor is: at his bench, by the fire of an evening, by his boat, at the hero's home. He goes there when nobody sees him go.
 static func place_arnor(at_once := false) -> void:
@@ -595,6 +598,7 @@ static func _spit(f: Dictionary, c: Variant) -> Variant:
 	return _spits[f.id]
 
 static func _cook(dt: float) -> void:
+	at_spit = 0.0
 	if S.cook.is_empty() and _spits.is_empty(): return
 	var all := fires()
 	for id in _spits.keys():
@@ -603,6 +607,8 @@ static func _cook(dt: float) -> void:
 		var c = S.cook.get(f.id)
 		var m = _spit(f, c)
 		if c == null: continue
+		var h: Hero = Main.it.hero
+		if h.speed < 0.4 and h.fixed == null and Vector2(h.p.x - f.x, h.p.z - f.z).length() < 2.6 and absf(h.p.y - f.y) < 1.2: at_spit = 1.0
 		if c.t < COOK:
 			c.t += dt
 			if c.t >= COOK: Snd.at("take", Vector3(f.x, f.y, f.z), 0.8)
@@ -799,13 +805,16 @@ static func die() -> void:
 		Fight.calm(true)
 		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
 		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
-		_boat_drifts_in(h.p)
+		if Ice.grown > 0.5: S.c1.over = 1     # she lies frozen in where she is: he can walk to her, and if he does not, she comes in spring
+		else: boat_to(h.p)
 		UI.dirty()
 		save(), 0.8))
 
-## A fall never leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
-static func _boat_drifts_in(p: Vector3) -> void:
-	if S.boat == null or Land.land_at(p.x, p.z) == Land.land_at(S.boat.x, S.boat.z): return
+## Neither a fall nor the thaw leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
+static func boat_to(p: Vector3) -> void:
+	var here = Land.land_at(p.x, p.z)
+	if S.boat == null or here == Land.land_at(S.boat.x, S.boat.z): return
+	if Ship.at() and here == Land.land_at(Ship.at().x, Ship.at().z): return
 	var b := _landing(Vector2(p.x, p.z), 4, 63)
 	if b.is_empty(): return
 	S.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}

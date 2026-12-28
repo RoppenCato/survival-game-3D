@@ -69,10 +69,28 @@ func play() -> void:
 	Sky3.now.hid = 0.0
 	for q in all: _ask(q, 30)
 	_said("line.folk.stars", "a clear winter night")
+	# Arnor by his boat: the farm burnt, then whole
+	Play.S.q = "done"
+	Play.S.seen.graves = 2
+	for whole in [false, true]:
+		if whole:
+			Play.S.seen.steading = 1
+			var m: Array = Play._words()
+			want(m[0] == Text.lines("line.arnor.mended"), "the farm is whole: %s" % [m[0]])
+			m[1].call()
+		else: Play.S.seen.erase("steading")
+		heard = {}
+		for i in 12: heard[Play._words()[0][0]] = 1
+		var burnt: Array = heard.keys().filter(func(l): return "graves" in l or "Tell them" in l)
+		want(heard.size() == 3 and burnt.size() == (0 if whole else 2), "%s: %s" % ["whole" if whole else "burnt", heard.keys()])
 	# Arnor at his home, and an altar there
+	Play.S.did.erase("talk:arnor:steading")
 	Play.S.c1.arnor = 3
 	Play.S.season = "autumn"
 	Play.S.turned = Play.S.day.n
+	var away: Array = Ch1.arnor_words()
+	want(away[0] == Text.lines("line.arnor.mended.away"), "he had come over already: %s" % [away[0]])
+	away[1].call()
 	want(Ch1.arnor_words()[0][0] in Text.lines("line.arnor.home"), "Arnor at home: " + Ch1.arnor_words()[0][0])
 	var x: float = h().p.x
 	var z: float = h().p.z

@@ -53,6 +53,9 @@ static func holds(x: float, z: float) -> bool:
 ## One frame of him: after he has moved.
 static func tick(dt: float, h: Hero) -> void:
 	_next -= dt
+	if Ice.grown <= 0.0 and Play.S.c1.has("over") and h.ground and not Cave.inside() and Land.coast(h.p.x, h.p.z) > 1.0:
+		Play.S.c1.erase("over")       # he walked here over the ice, and it is gone
+		Play.boat_to(h.p)
 	if Ice.grown <= 0.0 or h.fixed != null or Cave.inside():
 		_was = h.p
 		return
@@ -61,6 +64,7 @@ static func tick(dt: float, h: Hero) -> void:
 	else:
 		_shiver = 0.0
 		var on := h.ground and top(h.p.x, h.p.z, h.p.y + 0.1) > Land.height(h.p.x, h.p.z) and h.p.y < Ice.y(h.p.x, h.p.z) + 0.2
+		if on: Play.S.c1.over = 1
 		for e: Dictionary in Ice.step(dt, h.p, Vector2(h.v.x, h.v.z).length(), h.heavy, on):
 			if e.k == "creak": Snd.say("icecreak" if e.lvl < 3 else "icecrack", 0.75 + 0.25 * e.lvl, [0.88, 1.12, 1.0][e.lvl - 1])      # it rises, and the last is a sharp crack
 			else: _through(h)
