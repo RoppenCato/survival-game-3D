@@ -270,8 +270,9 @@ func tick(dt: float) -> void:
 	var sea := wet > (0.90 if swim else 1.22) and p.y < lv - 0.6
 	if I.sneak_on and (I.k.shift or sea): I.sneak_on = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else MOVE.sneak if I.sneak_on else MOVE.load if heavy and not strong else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not strong else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
+	if not sea: sp *= Runes.quick()
 	if rooted: sp = 0.0
 	# on a ladder he climbs, he does not run
 	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return q.get("rung") and p.x > q.x0 and p.x < q.x1 and p.z > q.z0 and p.z < q.z1 and absf(q.y - p.y) < 0.1)
