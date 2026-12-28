@@ -7,8 +7,14 @@ func play() -> void:
 	Play.chapter_one()
 	await step(5)
 	await idle(8.0)      # he gets to his feet
+	var kit: Array = Play.S.slots.duplicate(true)
 	for p in parts:
 		say("== " + p)
+		# between the parts he has been home and emptied his bag: only what he set out with, and whole
+		Play.S.slots = kit.duplicate(true)
+		Play.S.hand = 0
+		Play.S.hp = Play.max_hp()
+		Play.wear()
 		await call("_" + p)
 
 func _hour(t: float) -> void:

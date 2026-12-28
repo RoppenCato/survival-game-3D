@@ -628,7 +628,10 @@ static func covers(x: float, z: float) -> bool:
 		var l := p.inv * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
 		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
-	return false
+	return Lying.covers(x, z)
+
+## The ground there is looked at again: something was laid on it or taken off it.
+static func look_again(at: Vector3) -> void: _bare.append(at)
 
 ## Whether a point is in a wall, a floor or a roof (fences do not count).
 static func within(x: float, y: float, z: float, r := 0.12) -> bool:
