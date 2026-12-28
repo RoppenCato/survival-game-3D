@@ -36,15 +36,21 @@ func _to(who: String) -> Variant:
 		await get_tree().process_frame
 		await step()
 	await secs(0.5)
-	for a in [0.0, 0.7, -0.7, 1.5, -1.5, 2.3, -2.3, 3.1]:
-		await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)
-		if dist(q.x, q.z) < 2.3 and label() == "Talk": return q
+	for n in 4:      # another may stand by him just then, nearer, and would answer instead
+		for a in [0.0, 0.7, -0.7, 1.5, -1.5, 2.3, -2.3, 3.1]:
+			await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)
+			if dist(q.x, q.z) < 2.3 and label() == "Talk" and Folk.near(h().p) == q: return q
+		await secs(2.0)
 	say("!! cannot reach %s: %.1f m, %s" % [who, dist(q.x, q.z), label()])
 	return q
 
 func _speak(who: String) -> void:
-	await _to(who)
+	var q = await _to(who)
 	await pic(who.replace(" ", ""), {"dist": 3.4, "pitch": 0.12})
+	for i in 5:      # somebody else has come nearer meanwhile, and would answer instead
+		if q == null or Folk.near(h().p) == q: break
+		await secs(2.0)
+		await _to(who)
 	say(who + ":")
 	await talk()
 
