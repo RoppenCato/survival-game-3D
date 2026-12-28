@@ -14,6 +14,9 @@ func play() -> void:
 		var wait := float(q[4]) if q.size() > 4 else 1.0
 		var cam: Camera3D = main.cam
 		if q[2].begins_with("beside,"): q = _beside(q)
+		if q[2].begins_with("his,"):
+			await _his(q)
+			continue
 		if q[2].begins_with("air,"):
 			var from := q[2].substr(4).split_floats(",")
 			var to := q[3].split_floats(",")
@@ -70,6 +73,33 @@ func play() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out + "/" + q[0] + "_godot.png")
 		if main.args.has("pace"): await _cost(q[0])
+
+## "name:hour:his,x,z:look x,look z[:torch]": as the player sees it, he standing there, with his own eye behind him. In the cave "his,cave,x,z", all in its own measure.
+func _his(q: PackedStringArray) -> void:
+	var in_it := q[2].begins_with("his,cave,")
+	var e := q[2].substr(9 if in_it else 4).split_floats(",")
+	var l := q[3].split_floats(",")
+	var by := Cave.AT if in_it else Vector3.ZERO
+	if in_it and not Cave.inside():
+		await tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
+		await _wait(2.5)
+		Cave.enter()
+		await _wait(3.0)
+		Cave.it.eye = 1.0
+	elif not in_it: await tp(e[0], e[1])
+	Play.S.torch_on = q.size() > 4
+	Play.wear()
+	main.free_eye = false
+	h().visible = true
+	h().p = Vector3(by.x + e[0], Cave.height(by.x + e[0], by.z + e[1]) if in_it else Land.height(e[0], e[1]), by.z + e[1])
+	h().yaw = atan2(l[0] - e[0], l[1] - e[1])
+	main.view.yaw = h().yaw
+	main.view.pitch = 0.16
+	await _wait(2.0)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out + "/" + q[0] + "_godot.png")
+	if main.args.has("pace"): await _cost(q[0])
+	main.free_eye = true
 
 func _beside(q: PackedStringArray) -> PackedStringArray:
 	var v := q[2].split(",")
