@@ -3,6 +3,8 @@ render_mode unshaded, cull_disabled, depth_draw_always, shadows_disabled;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/waves.gdshaderinc"
 #include "res://shaders/water.gdshaderinc"
+#include "res://shaders/deep.gdshaderinc"
+#include "res://shaders/frost.gdshaderinc"
 global uniform sampler2D uH : filter_linear, repeat_disable; global uniform vec4 NB; global uniform vec3 NS;
 uniform sampler2D uF : filter_linear, repeat_disable; uniform vec4 FA; uniform float FS;
 /* a boat's hull: into her own measure; whether there is one, how fast, half her length and breadth */
@@ -10,17 +12,17 @@ global uniform mat4 uBoat; global uniform vec4 uBoatV;
 varying vec3 vW; varying float vF;
 /* the ground's height under a place and how far off the shore is (metres, under nought on land) */
 vec2 landc(vec2 p){ vec2 u=(p-NB.xy)/NB.zw; vec2 f=((p-FA.xy)/FS+.5)/FA.zw; vec2 r=vec2(-20.,160.); if(f.x>=0.&&f.y>=0.&&f.x<=1.&&f.y<=1.){ r=textureLod(uF,f,0.).rg; r.y=-r.y; } vec2 b=min(u,1.-u); float k=smoothstep(.005,.10,min(b.x,b.y)); if(k>0.){ vec2 n=textureLod(uH,((p-NB.xy)/NS.x+.5)/NS.yz,0.).rg; r=mix(r,vec2(n.x,-n.y),n.y>-14.?1.:k*smoothstep(-19.5,-14.,n.y)); } return r; }
-float lvl(vec2 p,float t){ vec2 g=landc(p); return level(p,-g.x,g.y,t); }
+float lvl(vec2 p,float t){ vec2 g=landc(p); return level(p,-g.x,g.y,t)*(1.-calmAt(p)); }
 void vertex(){ vec3 q=VERTEX+vec3(uEye.x,0.,uEye.z); vF=1.-smoothstep(130.,300.,length(q.xz-uEye.xz)); q.y=vF>0.?lvl(q.xz,uTime)*vF:0.; vW=q; VERTEX=q; }
 void fragment(){ vec2 p=vW.xz; float t=uTime; vec3 eye=CAMERA_POSITION_WORLD, V=eye-vW; float dist=length(V), px=length(fwidth(p)); V/=dist;
   /* no water inside a boat; a wet line and a little white along her, the bow's own wave, a wake behind */
   float hugs=0., wake=0.; if(uBoatV.x>.5){ vec3 l=(uBoat*vec4(vW,1.)).xyz; float L=uBoatV.z, B=uBoatV.w/.585, az=abs(l.z)/L; if(az<3.4&&abs(l.x)<4.*B){ float hb=B*clamp(.585+(l.y<0.?1.25:.85)*l.y/B,.30,.76)*max(0.,1.-pow(min(az,1.),2.5)), e=abs(l.x)-hb; if(az<1.&&e<-.004+.28*clamp(l.y,0.,.09)) discard; e=az<1.?e:length(vec2(l.x,(az-1.)*L)); float qn=nz(p*.55+t*.05), v=clamp(uBoatV.y*.42,0.,1.); hugs=(1.-smoothstep(.03,.10+.05*qn,e))*step(.44,qn+.12)*.55+(1.-smoothstep(.0,.05,e))*.35; if(l.z>.18*L) hugs=max(hugs,v*(1.-smoothstep(.02,.10+.16*v,e))*smoothstep(.35,.6,qn+.18)); float bk=(-l.z-.58*L)/B, wd=.30+bk*.26, lx=abs(l.x)/B; if(bk>0.) wake=v*(1.-smoothstep(2.2,6.2,bk))*max(1.-smoothstep(.05,.30,abs(lx-wd)),(1.-smoothstep(.1,.5+.1*bk,lx))*.5)*smoothstep(.46,.60,qn*.5+nz(p*1.3-t*.08)*.5-bk*.012); } }
   float w1=nz(p*.021+t*vec2(.006,.003)), w2=nz(p*.057-t*vec2(.008,-.006)), w3=nz(p*.19+t*vec2(.016,.012)), w4=nz(p*.41-t*vec2(.021,.015));
-  vec2 g0=landc(p); float q=g0.y; vec3 sw=swellAt(p,-g0.x,q,t)*vF; float su=surf(p,q,t)*vF, lv=sw.x+su, dp0=lv-g0.x;
+  vec2 g0=landc(p); float q=g0.y; float still=1.-calmAt(p); vec3 sw=swellAt(p,-g0.x,q,t)*vF*still; float su=surf(p,q,t)*vF*still, lv=sw.x+su, dp0=lv-g0.x;
   if(dp0<-.01){ vec2 nu=(p-NB.xy)/NB.zw; if(nu.x>0.&&nu.y>0.&&nu.x<1.&&nu.y<1.) discard; }
   /* its face: the swell, the shore's waves, and the small ones the wind makes, more under a gust (a dark cat's paw goes over the water) and fewer in the lee of the shore */
   vec2 sl=sw.yz, sea2=vec2(0.,1.); if(q<17.&&dist<160.){ float e=.22+dist*.012; vec2 ga=landc(p+vec2(e,0.)), gb=landc(p+vec2(0.,e)); sl+=(vec2(surf(p+vec2(e,0.),ga.y,t),surf(p+vec2(0.,e),gb.y,t))*vF-su)/e; sea2=vec2(ga.y,gb.y)-q; sea2/=max(length(sea2),.001); }
-  float gu=gustAt(p*.72+17.), wi=clamp(length(uWind),.35,2.3), rk=(.44+.40*wi)*(.62+.62*gu)*mix(.62,1.,smoothstep(2.,26.,q)), lost; vec2 rp=ripples(p+(vec2(w2,w3)-.5)*1.6,t,px,rk,lost); float rr=ringsOf(p,t,dist);
+  float gu=gustAt(p*.72+17.), wi=clamp(length(uWind),.35,2.3), rk=(.35+.65*still)*(.44+.40*wi)*(.62+.62*gu)*mix(.62,1.,smoothstep(2.,26.,q)), lost; vec2 rp=ripples(p+(vec2(w2,w3)-.5)*1.6,t,px,rk,lost); float rr=ringsOf(p,t,dist);
   float sf=smoothstep(260.,900.,dist); /* the swell itself is lost to the eye far out */ lost+=dot(sl,sl)*.4*sf; vec3 n=normalize(vec3(-(sl.x*1.25*(1.-sf)+rp.x)+(w3-.5)*.10,1.,-(sl.y*1.25*(1.-sf)+rp.y)+(w4-.5)*.10+rr*.10));
   /* how deep it is, seen through the water: what stands under it is there too, bent by the waves */
   mat4 ip=INV_PROJECTION_MATRIX; float vz=-VERTEX.z; vec2 uv=SCREEN_UV, du=(VIEW_MATRIX*vec4(n.x,0.,n.z,0.)).xy*vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.)*.16*clamp(dp0,0.,1.)/max(1.,dist*.22); float rd=textureLod(uDep,uv+du,0.).r; /* (nothing that stands before it, and not its edge either) */ vec2 o1=1.6/VIEWPORT_SIZE; float r4=max(max(textureLod(uDep,uv+du+o1,0.).r,textureLod(uDep,uv+du-o1,0.).r),max(textureLod(uDep,uv+du+vec2(o1.x,-o1.y),0.).r,textureLod(uDep,uv+du-vec2(o1.x,-o1.y),0.).r)); if(far_z(max(rd,r4),ip)<vz||dist>70.){ du=vec2(0.); rd=textureLod(uDep,uv,0.).r; }
@@ -36,7 +38,7 @@ void fragment(){ vec2 p=vW.xz; float t=uTime; vec3 eye=CAMERA_POSITION_WORLD, V=
   float gl=uGlint*(1.-uNight*.50); if(gl>.01) col+=uSunC*glitter(V,n,p,t,dist,lost+dot(sl,sl)*.25)*gl*mix(.75,1.15,1.-smoothstep(.10,.62,uSunD.y))*smoothstep(.02,.3,dp0);
   /* a wave near the shore: it whitens along its front, falls over, runs up as a sheet with a bright thin edge, and leaves lace that opens and is drawn back with the water */
   float w0=surfW(p,q,t), wn=floor(w0), u=w0-wn, ex=surfE(p,wn), fine=nz(p*2.3-t*vec2(.03,.05)), tx=w4*.52+nz(p*.93+t*vec2(.03,-.02))*.36+fine*.12, depth=max(dp0,0.), foam=0., milk=0.;
-  if(q<9.&&dist<260.){ float r1=nz(p*.045+wn*vec2(.37,.61)), r2=nz(p*.17+wn*vec2(.71,.23)), own=smoothstep(.34,.62,r1*.6+r2*.4)*smoothstep(.45,.85,ex);
+  if(q<9.&&dist<260.&&still>.5){ float r1=nz(p*.045+wn*vec2(.37,.61)), r2=nz(p*.17+wn*vec2(.71,.23)), own=smoothstep(.34,.62,r1*.6+r2*.4)*smoothstep(.45,.85,ex);
     /* it does not break everywhere at once, nor equally much */ float front=smoothstep(.07+.10*r2,.21,u)*(1.-smoothstep(.25,.34+.16*r2,u)), near=smoothstep(7.5,2.6,q)*smoothstep(.02,.12,depth); float D=front*near*(.30+.62*own);
     /* the lace behind it */ D=max(D,smoothstep(.22,.36,u)*(1.-smoothstep(.42+.30*own,1.,u))*smoothstep(6.8,2.2,q)*(.16+.36*own)*(.55+.9*w3));
     float up=smoothstep(0.,.10,u)*(1.-smoothstep(.22,.46,u)), rim=0.; if(q<3.6&&depth<.24){ float ex2=.25; vec2 gs=(vec2(lvl(p+vec2(ex2,0.),t)-landc(p+vec2(ex2,0.)).x,lvl(p+vec2(0.,ex2),t)-landc(p+vec2(0.,ex2)).x)-dp0)/ex2; /* how far behind the edge, in metres */ float far=depth/clamp(length(gs),.030,.32);

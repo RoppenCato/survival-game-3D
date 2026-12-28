@@ -88,8 +88,9 @@ func play() -> void:
 			for n in L: show(n, S)
 		var all := 0
 		for i in 60:
+			Fig.look_from(Transform3D(Basis(Vector3.UP, PI * 0.5), mid + Vector3(9.0, 1.6, 0)))   # each time: the game's own eye takes over between two frames
 			var u := Time.get_ticks_usec()
 			for n in L: show(n, S)
 			all += Time.get_ticks_usec() - u
+			if i == 59: print("COST twelve beasts near: %.2f ms a frame, %d of them seen" % [all / 60000.0, L.filter(func(n): return n.fig.seen()).size()])
 			await get_tree().process_frame
-		print("COST twelve beasts near: %.2f ms a frame" % (all / 60000.0))

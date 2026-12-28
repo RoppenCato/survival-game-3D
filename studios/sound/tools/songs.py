@@ -46,6 +46,7 @@ def pad(s, CH, lift, seats, most=7.5, swell=(0.25, 0.5), slow=False):
             v = lift[b]
             if v <= 0: let_go(i); now[i] = None; continue
             if what == "bass": C_ = [n for n in range(lo, hi + 1) if n % 12 == c["bass"] % 12]
+            elif what == "third": C_ = [n for n in range(lo, hi + 1) if n % 12 == c["notes"][1] % 12]
             elif what == "fifth": C_ = [n for n in range(lo, hi + 1) if (n - c["root"]) % 12 in (0, 7)]
             else: C_ = [n for n in range(lo, hi + 1) if n % 12 in {q % 12 for q in c["notes"]}]
             mid_ = now[i] if now[i] is not None else (lo + hi) / 2
@@ -569,7 +570,7 @@ def fight():
     CH = chords("Dm A  Dm Dm Bb C Dm Dm Gm A  Dm Dm Bb C Dm Dm Gm A  Bb C Dm Dm Gm Bb A A  Dm Dm Gm Gm Bb A  Dm Dm Bb C Dm Dm Gm A  Bb Gm Asus A")
     T = "D4:q D4:e D4:e F4:q E4:q | D4:h. A4:q | Bb4:q A4:e A4:e G4:q F4:q | G4:h. E4:q | D4:q D4:e D4:e F4:q A4:q | D5:h. C5:q | Bb4:q A4:e A4:e G4:q Bb4:q | A4:h. r:q | "
     RUN = "D5:q C5:e Bb4:e F5:q D5:q | E5:q D5:e C5:e G5:q E5:q | F5:q E5:e D5:e A5:q F5:q | D6:h. A5:q | Bb5:q A5:e G5:e D5:q G5:q | F5:q E5:e D5:e F5:q Bb5:q | A5:q G5:e F5:e E5:q C#5:q | E5:h. r:q | "
-    s.part("horn", 0, 0.12, -8); s.part("bone", -5, 0.3, -8); s.part("vl", -3, -0.32, -9); s.part("fiddle", -5, -0.1, -10); s.part("bow", -7.5, 0.05, -10); s.part("bass", -5, 0, -16); s.part("pad", -10, 0, -7)
+    s.part("horn", 0, 0.12, -8); s.part("bone", -5, 0.3, -8); s.part("vl", -3, -0.32, -9); s.part("fiddle", -5, -0.1, -10); s.part("bow", -7.5, 0.05, -10); s.part("bass", -5, 0, -16); s.part("pad", -5.5, 0, -7)
     s.part("war", 5, 0, -10); s.part("tom", 2, -0.25, -10); s.part("tomh", 1, 0.32, -10); s.part("shield", 1.5, 0.2, -11); s.part("frame", -2.5, -0.35, -11); s.part("cym", -10, 0.1, -8)
     s.play("horn", "hornloud", "D4:h. A3:q | E4:h A4:h | ", 1, .86); s.play("bone", "bone", "D3:w | A2:h E3:h | ", 1, .82)
     for b, v in ((3, .84), (11, .86), (33, .88)): s.play("horn", "hornloud", T, b, v, want=8, tj=.005)
@@ -580,7 +581,7 @@ def fight():
     # the low place: only drums, basses and a horn call and its answer; then up again. Mine
     s.play("bone", "bone", "D3:q D3:e D3:e F3:q E3:q | D3:h. r:q | G3:q G3:e G3:e Bb3:q A3:q | G3:h. r:q | ", 27, .84, want=4, tj=.005); s.play("horn", "hornloud", "r:w | A3:q A3:e A3:e D4:h | r:w | D4:q D4:e D4:e G4:h | Bb3:h D4:h | A3:h C#4:q E4:q | ", 27, .84, want=6, tj=.005)
     s.play("horn", "hornloud", "D4:q F4:q Bb4:h | A4:q G4:q D4:h | E4:h D4:h | C#4:h. r:q | ", 41, .86, want=4); s.play("vl", "violinsf", "D5:q F5:q Bb5:h | A5:q G5:q D5:h | E5:h D5:h | C#5:h E5:h | ", 41, .84, want=4); s.play("bone", "bone", "Bb2:w | G2:w | A2:w | A2:h. r:q | ", 41, .84)
-    pad(s, CH, lifts(P, 44, dict(rise=.74, a=0, a2=.76, b=.8, low=0, a3=.82, a4=.82)), [("pad", "violas", 53, 65, "any"), ("pad", "violas", 57, 69, "any")])
+    pad(s, CH, lifts(P, 44, dict(rise=.74, a=.76, a2=.78, b=.8, low=.74, a3=.82, a4=.82)), [("pad", "violas", 52, 63, "third"), ("pad", "violas", 57, 69, "any")])
     for b in range(1, 45):
         c = CH[b - 1]; q = part_of(b, P); t = (b - 1) * 4; r = c["bass"] - 12; r -= 12 if r > 45 else 0; f = c["root"] - 12
         while f > 55: f -= 12
@@ -611,7 +612,7 @@ def fight():
             for j in range(8): s.hit("tomh" if j < 4 else "tom", "tomhi" if j < 4 else "tomlo", t + 2 + j * .25, .74 + .018 * j)
         if b in (3, 11, 19, 33, 41): s.hit("cym", "cymhit", t, .78, cut=3.5)
         if b in (32, 26): s.hit("cym", "cymroll", t + 4 - 2.0 / s.beat, .82, cut=2.5)
-    s.mix(hall=1.8, dark=4200, loud=-16.5, glue=2.6, top=-1.4)
+    s.mix(hall=1.8, dark=4200, loud=-16.5, glue=2.6, top=-2.2)
     return s
 
 

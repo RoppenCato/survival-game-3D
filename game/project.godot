@@ -63,6 +63,22 @@ uDeepK={
 "type": "vec2",
 "value": Vector2(0, 1)
 }
+uIce={
+"type": "float",
+"value": 0.0
+}
+uIceD={
+"type": "sampler2D",
+"value": ""
+}
+uIceA={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+uWinter={
+"type": "float",
+"value": 0.0
+}
 uLeaf={
 "type": "sampler2D",
 "value": ""
@@ -70,6 +86,30 @@ uLeaf={
 uLeafB={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 1)
+}
+uCv={
+"type": "sampler3D",
+"value": ""
+}
+uCvS={
+"type": "sampler3D",
+"value": ""
+}
+uCvA={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uCvB={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+uCvC={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+uCvK={
+"type": "vec2",
+"value": Vector2(0, 1)
 }
 uRoom={
 "type": "sampler2D",

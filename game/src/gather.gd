@@ -15,7 +15,7 @@ const DAYS := {"tree": 4, "rock": 5, "crag": 5}     ## until it has grown again;
 ## By hand: what E says, what it gives, how many, and what is seen coming to him.
 const HAND := {
 	"branch": ["Pick up", "wood", 1, "firewood"], "loose": ["Pick up", "stone", 1, "looseStone"], "grass": ["Pull the grass", "fiber", 3, "grassSheaf"],
-	"bush": ["Strip the bush", "fiber", 3, "grassSheaf"], "berry": ["Pick the berries", "berries", 3, ""], "drift": ["Gather the driftwood", "wood", 2, "firewood"],
+	"bush": ["Strip the bush", "fiber", 3, "grassSheaf"], "berry": ["Pick the berries", "berries", 3, "berries"], "drift": ["Gather the driftwood", "wood", 2, "firewood"],
 	"wreck": ["Pull a plank loose", "wood", 3, "firewood"], "flint": ["Pick up the flint", "flint", 2, "flint_1"], "flax": ["Pull the flax", "flax", 2, "grassSheaf"],
 	"angelica": ["Cut the angelica", "angelica", 1, ""], "roseroot": ["Pick the roseroot", "roseroot", 1, ""], "shroom": ["Pick the mushrooms", "mushroom", 2, ""]}
 const NO_WINTER := ["berry", "grass", "flax", "angelica", "roseroot"]   ## under the snow (Robin, 2026-10-23: no berries and no grass then)
@@ -410,7 +410,7 @@ static func _sweep(f: Dictionary) -> void:
 	for b in Beasts.list:
 		if not b.alive or f.met.has(b) or _under(f, b.x, b.y, b.z, b.K.tall, 0.9) == 0.0: continue
 		f.met.append(b)
-		b.hurt(45.0, {"x": b.x - s, "z": b.z - c}, 1.4)
+		b.hurt(45.0, {"x": b.x - s, "z": b.z - c}, 1.4, {"him": true})     # his tree, his kill
 	for o in around(g.x + s * 3.0, g.z + c * 3.0, 4.5):
 		if o.k != "tree" or o.off or f.met.has(o): continue
 		var dx: float = o.x - g.x
