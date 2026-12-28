@@ -95,6 +95,9 @@ func _shapes() -> void:
 	_row("leaf", _card(), 34, "wild", OWN, ["LEAFLET", "INK 0."])
 	_row("hare", _hare_shape(), 3, "wild", OWN, ["HARE", "INK .55"], true)
 	_row("fish", _fish_shape(), 4, "wild", OWN, ["FISH", "INK .4"])
+	var beams := _row("beams", _card(), 22, "shaft", "cull_disabled, depth_draw_never, skip_vertex_transform, blend_add", ["SEED 83u"])
+	beams.mm.visible_instance_count = 22
+	beams.mat.render_priority = 7
 	for q in [["dust", "DUST", 640, "blend_add"], ["midge", "MIDGE", 96, "blend_mix"]]:
 		var r := _row(q[0], _card(), q[2], "mote", "cull_disabled, depth_draw_never, skip_vertex_transform, " + q[3], [q[1], "SEED %du" % (71 + q[2])])
 		r.mm.visible_instance_count = q[2]
@@ -865,6 +868,12 @@ func _air(dt: float) -> void:
 		_gone = (_gone + Vector3(w.x, -0.02, w.y) * dt).posmodv(Vector3(2200, 800, 2200))
 		D.mat.set_shader_parameter("uK", k)
 		D.mat.set_shader_parameter("uGone", _gone)
+	# beams of light between the trees: most when the sun stands low, and in the morning's mist
+	var R: Row = rows.beams
+	var high: float = (N.sunDir as Vector3).y
+	k = (0.0 if off else 1.0) * (1.0 - Sky3.ss(0.2, 0.6, N.night)) * (1.0 - Sky3.ss(0.05, 0.4, N.rain)) * (1.0 - Sky3.ss(0.35, 0.9, N.cov)) * Sky3.ss(0.06, 0.22, high) * lerpf(0.27, 0.16, Sky3.ss(0.45, 0.85, high)) * (1.0 + 1.2 * N.mist)
+	R.mi.visible = k > 0.004
+	if R.mi.visible: R.mat.set_shader_parameter("uK", k)
 	var warm: float = sunny * Sky3.ss(15.2, 17.0, Sky3.hour) * (1.0 - Sky3.ss(20.4, 21.2, Sky3.hour)) * (1.0 if N.wind < 1.35 else 0.0)
 	var on := 0.0
 	for i in 3:

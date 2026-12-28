@@ -96,7 +96,7 @@ void fragment(){
 }
 #ifndef SHADOWS
 void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); }
-  else { vec3 s=sunAt(vW.xz)*ATTENUATION/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT));
+  else { vec3 so, s=sunIn(vW,ATTENUATION,so)/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))+so/PI;
 #ifdef LEAF
   /* the sun behind a leaf shines through it */ float bk=max(dot(-VIEW,LIGHT),0.); DIFFUSE_LIGHT+=s*vec3(1.15,1.12,.42)*(.10+.75*bk*bk*bk);
 #endif

@@ -46,6 +46,7 @@ var clouds := Clouds.new()
 var weather := Weather.new()
 var life := Skylife.new()
 var wild := Wild.new()
+var _leaf: Land.Isle
 var _lit := Vector3.UP
 
 static func ss(a: float, b: float, x: float) -> float:
@@ -240,6 +241,10 @@ func _shine(dt: float, jump: bool) -> void:
 	_put("uMist", now.mist_)
 	_put("uSea", now.sea)
 	_put("uSeaK", now.seaK)
+	if Land._l and Land._l != _leaf:   # the wood's map of the island he is on
+		_leaf = Land._l
+		_put("uLeaf", _leaf.at)
+		_put("uLeafB", _leaf.nb)
 	_put("uWind", now.blow)
 	_put("uCs", now.drift)
 	if jump or _lit.dot(now.d) < 0.999994: _lit = now.d   # the shadows move in small steps, or their edges would crawl

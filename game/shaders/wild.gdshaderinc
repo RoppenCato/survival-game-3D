@@ -59,8 +59,8 @@ void fragment(){ vec3 c=vC, n=normalize(vWN); if(!FRONT_FACING) n=-n;
   EMISSION+=uHor*.20*pow(1.-abs(dot(VIEW,NORMAL)),2.);
 #endif
 }
-void light(){ vec3 s=sunAt(vW.xz)*ATTENUATION/PI; float l=toon(dot(NORMAL,LIGHT));
+void light(){ vec3 so, s=sunIn(vW,ATTENUATION,so)/PI; float l=toon(dot(NORMAL,LIGHT));
 #if defined(FLY) || defined(LEAFLET) || defined(DRAGON)
   l=max(l,toon(-dot(NORMAL,LIGHT))*.75); l=max(l,.35);
 #endif
-  DIFFUSE_LIGHT+=s*l; }
+  DIFFUSE_LIGHT+=s*l+so/PI; }
