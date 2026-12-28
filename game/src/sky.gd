@@ -179,7 +179,7 @@ static func to(t: float, n := -1) -> void:
 	tick(0.0, true)
 
 ## The game itself has the clock and the season (Play.S); the trial piece leaves them to the sky.
-static func led() -> bool: return not Main.TRIAL and Play.S.has("day")
+static func led() -> bool: return Play.S.has("day")
 
 static func _put(name: String, v: Variant) -> void:
 	RenderingServer.global_shader_parameter_set(name, v)
@@ -243,4 +243,4 @@ func _shine(dt: float, jump: bool) -> void:
 	sun.basis = Basis.looking_at(-_lit, Vector3.UP if absf(_lit.y) < 0.99 else Vector3.RIGHT)
 	for p in [["uMoonP", "moonP"], ["uMoonF", "moonF"], ["uStar", "star"], ["uGlint", "glint"]]: sky_mat.set_shader_parameter(p[0], now[p[1]])
 	life.tick(dt, jump)
-	if sea_mat: sea_mat.set_shader_parameter("uGlint", now.glint)
+	Clouds.give("uGlint", now.glint)   # the sea, the lakes

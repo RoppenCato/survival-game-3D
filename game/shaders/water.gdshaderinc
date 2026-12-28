@@ -1,0 +1,23 @@
+/* What the sea and the lakes share: the bed seen through the water, the sky, the clouds and the shore in its face, the sun's glitter, the net of light on the bottom, the rain's rings */
+uniform sampler2D uScr : hint_screen_texture, filter_linear, repeat_disable; uniform sampler2D uDep : hint_depth_texture, filter_nearest, repeat_disable;
+global uniform vec2 uSeaK;
+uniform float uGlint=1.;
+/* the clouds that stand low, for their pictures in the water: way (x, z), foot, how tall; half their breadth, how much there is, how much lit */
+uniform vec4 uCd[16]; uniform vec4 uCe[16]; uniform int uCn=0; uniform vec3 uLs=vec3(1.); uniform vec3 uLf=vec3(1.); uniform vec3 uBs=vec3(.8); uniform vec3 uBf=vec3(.8);
+float nz(vec2 p){ return texture(uN,p).r; }
+float far_z(float d,mat4 ip){ return -(ip[2][2]*d+ip[3][2])/(ip[2][3]*d+ip[3][3]); }
+/* small waves with the wind, in seven sizes; what is too small to be seen from here goes into `lost`, which makes the picture in the water broader instead */
+const vec4 RIP[7]={vec4(1.571,.924,.075,0.),vec4(2.02,-1.63,.070,1.7),vec4(3.71,2.88,.072,4.1),vec4(6.35,-1.10,.070,2.6),vec4(6.2,8.1,.064,5.2),vec4(13.6,-6.9,.058,.9),vec4(14.9,15.4,.050,3.3)};
+vec2 ripples(vec2 p,float t,float px,float k,out float lost){ vec2 r=vec2(0.); lost=0.; for(int i=0;i<7;i++){ vec4 w=RIP[i]; float m=length(w.xy), a=w.z*k, f=1.-smoothstep(.22,.60,px*m*.159); lost+=a*a*.5*(1.-f); if(f<=0.) continue; float q=dot(p,w.xy)-t*sqrt(9.81*m)+w.w, s=sin(q), c=cos(q); r+=w.xy/m*(a*f*1.7*exp(s-1.)*c); } return r; }
+/* the sky as the water sees it: v goes up */
+vec3 skyIn(vec3 v,float soft){ float h=max(v.y,0.); vec3 c=airCol(v,mix(uHor,uTop,pow(smoothstep(-.02,.72,h),.55)*.95)); vec2 vh=normalize(v.xz+vec2(1e-5)); float a=clamp(dot(vh,normalize(uSunP.xz+vec2(1e-5)))*.5+.5,0.,1.);
+  if(uCn>0){ float e=h/max(length(v.xz),.02), lum=nz(vec2(atan(vh.x,vh.y)*1.9,e*3.1))-.5; vec3 lit=mix(uLf,uLs,a), body=mix(uBf,uBs,a); for(int i=0;i<uCn;i++){ vec4 d=uCd[i], g=uCe[i]; float x=(vh.x*d.y-vh.y*d.x)/g.x; if(abs(x)>1.25||dot(vh,d.xy)<0.) continue; float y=(e-d.z)/d.w, top=sqrt(max(0.,1.-x*x*.72))*(.78+lum*1.1); float k=smoothstep(-.22-soft,.12,y)*(1.-smoothstep(top-.16-soft,top+.10+soft,y))*(1.-smoothstep(.78,1.2,abs(x)))*g.y; c=mix(c,mix(body,lit,smoothstep(.1,.75,y+lum*.6)),k*.9); } }
+  return c; }
+/* the shore, the trees and he himself in the water: a few steps along the way the light came, through the picture that is there already */
+vec4 shoreIn(vec3 p,vec3 r,mat4 view,mat4 pr,mat4 ip){ float s=.8; vec3 o=(view*vec4(p,1.)).xyz, d=(view*vec4(r,0.)).xyz; for(int i=0;i<18;i++){ vec3 q=o+d*s; if(q.z>-.2) break; vec4 c=pr*vec4(q,1.); vec2 u=c.xy/c.w*.5+.5; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) break; float z=far_z(textureLod(uDep,u,0.).r,ip), dz=-q.z-z; if(dz>0.&&dz<s*.60+.8&&z<1500.){ /* half way back, three times */ float a=s/1.36, b=s; for(int j=0;j<3;j++){ float m=(a+b)*.5; vec3 qm=o+d*m; vec4 cm=pr*vec4(qm,1.); vec2 um=cm.xy/cm.w*.5+.5; if(-qm.z>far_z(textureLod(uDep,um,0.).r,ip)){ b=m; u=um; } else a=m; } vec2 e=min(u,1.-u); return vec4(textureLod(uScr,u,0.).rgb,smoothstep(0.,.07,min(e.x,e.y))); } s*=1.36; } return vec4(0.); }
+/* bright threads that wander over the bottom */
+float netOf(vec2 p,float t){ float a=nz(p*.115+t*vec2(.0125,.0085)), b=nz(p*.157-t*vec2(.0105,.0130)+.37); return pow(max(0.,1.-abs(a-b)*7.5),3.); }
+/* rings of the rain on it */
+float ringsOf(vec2 p,float t,float dist){ if(uWx.w<.02||dist>34.) return 0.; float r=0.; for(int k=0;k<3;k++){ vec2 g=p*(1.7+float(k)*1.1)+float(k)*5.7, id=floor(g); float r1=fract(sin(dot(id,vec2(127.1,311.7))+float(k))*43758.5), tt=t*(.9+r1)+r1*9., c=floor(tt), f=tt-c, r2=fract(sin(dot(id+c,vec2(269.5,183.3)))*43758.5); if(r2<uWx.w*1.1){ vec2 o=fract(g)-.5-(vec2(r2,fract(r2*57.))-.5)*.4; r+=(1.-smoothstep(0.,.055,abs(length(o)-f*.42)))*(1.-f); } } return r*(1.-smoothstep(16.,34.,dist)); }
+/* the sun's (or the moon's) glitter: one by one near by, a broad way of light far off. n: the water's face, lost: how rough it is besides */
+float glitter(vec3 V,vec3 n,vec2 p,float t,float dist,float lost){ vec3 h=normalize(V+uSunD); vec2 e=h.xz/h.y-n.xz/n.y; float nr=1.-smoothstep(9.,40.,dist); if(nr>0.){ vec2 a=vec2(nz(p*.83+t*vec2(.061,.043)),nz(p.yx*.91-t*vec2(.052,.067)))-.5, b=vec2(nz(p*2.1-t*vec2(.09,.12)),nz(p.yx*2.3+t*vec2(.11,.08)))-.5; e+=(a*.55+b*.75)*nr; } float s2=lost+.0011*(1.-.55*nr), g=exp(-dot(e,e)/(2.*s2)); float k1=nz(p*vec2(.71,.93)+t*vec2(.05,-.035)), k2=nz(p.yx*.23-t*vec2(.022,.03)), far=smoothstep(40.,260.,dist), k=mix(k1*.6+k2*.4,k2,far); float broken=smoothstep(.80-.52*g,.86-.46*g,k+.10*g); return mix(smoothstep(.30,.75,g),g*broken*1.25+g*g*.30*far,smoothstep(.002,.012,lost)); }

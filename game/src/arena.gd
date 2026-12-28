@@ -83,12 +83,8 @@ static func _place() -> Vector2:
 	return best
 
 static func _to_ring() -> void:
-	var h: Variant = Main.it.hero
-	h.p = Vector3(at.x, 0, at.z + R - 2.5)
-	h.p.y = Land.height(h.p.x, h.p.z)
-	h.drawn = h.p.y
-	h.v = Vector3.ZERO
-	h.yaw = PI
+	var h: Hero = Main.it.hero
+	h.place(Vector3(at.x, Land.height(at.x, at.z + R - 2.5), at.z + R - 2.5), PI)
 	Main.it.view.yaw = PI
 	Main.it.view.pitch = 0.14
 	Main.it.view.y = NAN
@@ -99,56 +95,16 @@ static func gear() -> void:
 	if O.shield: worn.shield = "shield"
 	for q: String in O.arms:
 		if q == "bow" or q == "elmBow": worn.quiver = "quiver"
-	Fight.trial = {"hand": O.arms[0] if O.arms else null, "gear": worn, "arrows": 40, "flints": 0, "bag": {}}
-	if not Fight.first():
-		var S: Dictionary = Play.S
-		S.slots.fill(null)
-		for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
-		S.hand = 0 if O.arms else -1
-		S.away = false
-		S.gear = worn.duplicate()
-		S.arrows = 40
-		S.flints = 0
-		Fight.let_go()
-		Play.wear()
-	else: take(0)
-
-## The number keys, until the bag has them: in the ring what he brought, outside it the first piece's sword, axe and bare hands.
-static func pick(i: int) -> void:
-	if here or i > 2:
-		take(i)
-		return
-	Main.it.hero.take(["sword", "axe", "fist"][i])
-	Fight.trial.hand = ["woodSword", "stoneAxe", null][i]
-	Fight.trial.gear = {"shield": "shield"} if i == 0 else {}
-
-## One of what he brought into his hand, where there is no bag yet.
-static func take(i: int) -> void:
-	if i >= O.arms.size(): return
-	var what: String = O.arms[i]
-	if not Fight.first():
-		Play.use(i)
-		return
+	var S: Dictionary = Play.S
+	S.slots.fill(null)
+	for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
+	S.hand = 0 if O.arms else -1
+	S.away = false
+	S.gear = worn
+	S.arrows = 40
+	S.flints = 0
 	Fight.let_go()
-	Fight.trial.hand = what
-	var h: Variant = Main.it.hero
-	var k := Fight.hand_kind()
-	if h.one and not h.one.has("blow"): h.one = {}
-	h.take("sword" if k == "sword" or k == "spear" or k == "torch" else "axe" if k == "axe" or k == "pick" or k == "club" else "fist")
-	for where: String in ["R", "arm", "shieldBack", "L"]:
-		if h.held.has(where):
-			h.held[where].queue_free()
-			h.held.erase(where)
-	var worn: Dictionary = Fight.trial.gear
-	_put("L" if k == "bow" else "R", Fight.item(what).model)
-	if worn.get("shield"): _put("shieldBack" if k == "bow" else "arm", "shield")
-
-static func _put(where: String, model: String) -> void:
-	var h: Variant = Main.it.hero
-	if not h.fig.grip.has(where): return
-	var m := Fight._thing(model)
-	h.held[where] = m
-	h.fig.grip[where].add_child(m)
+	Play.wear()
 
 static func put(kind: String, x: float, z: float, i := 0) -> Foe:
 	var o := {"once": true, "see": 60.0, "leash": 80.0, "home": 3.0, "den": [[x, z]], "wk": 1.0}
@@ -166,9 +122,8 @@ static func clear() -> void:
 	foes = []
 
 static func heal() -> void:
-	Fight._set_hp(Play.max_hp())
-	if Fight.first(): Main.it.hero.set("st", 100.0)
-	else: Play.S.st = Play.max_st()
+	Fight.heal_to(Play.max_hp())
+	Play.S.st = Play.max_st()
 
 static func begin(who: Dictionary) -> void:
 	clear()
@@ -207,7 +162,7 @@ static func tick(dt: float) -> void:
 	if not here: return
 	if st == "fight":
 		t += dt
-		if O.safe and Fight.hp() < 30.0: Fight._set_hp(30.0)
+		if O.safe and Fight.hp() < 30.0: Fight.heal_to(30.0)
 		if foes and foes.all(func(b: Foe) -> bool: return not is_instance_valid(b) or not b.alive):
 			st = "won"
 			last = "Won. " + count()
@@ -221,7 +176,7 @@ static func tick(dt: float) -> void:
 		round_ += 1
 		var n: int = round_ - ROUNDS.size()
 		var w: Dictionary = ROUNDS[round_ - 1] if n <= 0 else {"captain": 1 + (n >> 2), "sword": 1 + (round_ % 2), "archer": 1, "wolf": round_ % 3}
-		Fight._set_hp(minf(Play.max_hp(), Fight.hp() + 35.0))
+		Fight.heal_to(minf(Play.max_hp(), Fight.hp() + 35.0))
 		begin(w)
 
 # ---------------------------------------------------------------- for the played pieces of shot.gd
@@ -241,7 +196,7 @@ static func mark() -> Foe:
 ## aim                  he looks at the first of them; aim 0.3: so far aside
 ## tell name            one line on each of them
 static func act(c: String, x: String, y: String) -> void:
-	var h: Variant = Main.it.hero
+	var h: Hero = Main.it.hero
 	match c:
 		"ring":
 			O.who = {}
