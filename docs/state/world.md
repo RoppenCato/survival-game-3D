@@ -11,7 +11,7 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
 | `things.gd` (Things) | the 48,000 things of the eleven islands, seven thousand trees among them; what stops a man; floors; what can be gathered |
 | `land.gd` (Land) | the ground of every island: height, shore, lakes, trodden paths, the player's own painting of it |
 | `houses.gd` (Houses) | the steading: Arnor's five gaps, and the other houses whole again (X1); the rooms and roofs of all houses |
-| `indoors.gd` (Indoors) | what the exported insides lacked: the two boathouses, the hangings in the one house of logs |
+| `indoors.gd` (Indoors) | what the exported insides lacked: the smithy, the byres, the stores (`HOLDS`, `SMITHY`), the two boathouses, the hangings in the one house of logs |
 | `village.gd` (Village) | the six places: doors, hearths, smoke, light through the smoke hole, lanterns, boats at the jetties |
 | `flame.gd` | a flame |
 | `folk.gd` (Folk) | the people and their day |
@@ -21,24 +21,37 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
 ## How they work
 
 - **Things.** A thing is `[name, number]`; its row in `raw` is sixteen floats. The world lies in squares; what is near the eye gets instances of its own
-  (near shape, further shape, shadow), made a few a frame, shapes loaded in threads; far trees and rocks are MultiMeshes by square. At the start stones
-  are sunk into steep sides, fallen trees and driftwood laid along the slope (`_lay_down`), three drying racks set beside their jetty.
+  (near shape, further shape, shadow), made a few a frame, shapes loaded in threads; far trees and rocks are MultiMeshes by square. Each instance takes one
+  place in the card's table for values of its own (`global_shader_variables/buffer_size`, sixteen to an instance): a village has some 17,700, and for a moment after a long jump two places are
+  held at once. What finds the table full stays black for the whole session.
+- **Nothing hangs over an edge.** `sh tools/run.sh bot=footing n=25 [kind=juniper]` holds the foot of every thing out of doors against the ground on eight sides and lists what hangs
+  over 5 cm (1117 things, up to 4.3 m, before; 13 after, all of them indoors or on a pile). `sh tools/export/settle.sh` is what sets them, **after every `pack_home.js`**: plants and trees off
+  bare rock, rims and house walls (with their solid, stump and what is gathered), stones sunk, what fell or washed up laid along the slope, a cliff's shelves pushed into their wall. It writes
+  `things.bin.gz` and `home.json.gz` anew and may be run again. The shader does the rest: a foot follows the slope, a shelf is drawn down to the wall as a rib (`ribAt` in `thing.gdshaderinc`).
+- **The insides.** `HOLDS` in `indoors.gd` has a list for each store and byre by its owner, with what is worth a second look last in it: a child's den behind the weaver's bales, an axe behind the
+  thralls' sacks, a mouse in the barley, a dragon's head nobody speaks of, three small ships of Gamli's, a mould in the smithy that casts cross and hammer alike. Metres from the north-west corner; the
+  door is in the south. The pieces Murray, AD's shapes lacked: `tools/sculpt/barn.py`.
+- **Wells** have a shaft and dark water a metre down (`well.gdshader`, `Village._down`): a disc within the ring. The cave's mouth darkens by how deep in it a thing lies (`cave_mouth.gdshader`).
 - **Ground.** The shaders read one island at a time (`Land.now`, changed out at sea by where the eye is). `height`, `coast`, `worn`, `land_at` remember what
   they found last: **not from a worker thread**, there `high_on(isle, ...)`.
 - **The steading mended (Robin, 2026-11-10).** Once `Play.S.seen.landed` is set, he is over 180 m away and not looking (or over 620 m), and he has built nothing in the
   hall's place, `Houses.mend_all(true)`: walls, thatch, fence, a hall with a hearth, beds and hangings; the scorch marks go. Kept as `Play.S.seen.steading`.
 - **People.** Each has spots for each hour (work at the loom, quern, well, rack, stall; the table; the fire; the jetty; bed) out of what stands in his
   village (`WORK`). They come to life within 190 m, walk by a net round walls and things, turn to him when he is near, sit, talk in pairs, go in from
-  rain and at night. `Man.worker` (Keith) moves them. Named: Hallveig, Old Aslak, Jorunn, Gamli, Eadric. Vigdis, Mundi and Nanna at Torstensdal are placeholders (`LORE?`).
+  rain and at night. `Man.worker` (Keith) moves them. Named: Hallveig, Old Aslak, Jorunn, Gamli, Eadric; Vigdis, Mundi and Nanna at Torstensdal (Lorne, LD).
+  They go through the middle of a doorway (`Net._through_the_middle`), and a weaver stands just so far from her loom (`AT_THE_LOOM`).
 - **Light.** Under a roof the shaders read a small map of daylight round the hero (`roomAt`): what runs in through doors, windows and gaps, stopped by
   walls, his own houses too. A `Source` (any fire or lamp) costs nothing; the nearest nine become real lamps, the two nearest throw shadows. `lampAt`
   (`common.gdshaderinc`) gives the warm fall-off, no glow. **A lamp with shadows draws every caster in its reach six times:** keep what stands round a hearth small and in several
   meshes; the mended hall as one mesh cost 25 ms, split and with a plain shape for the shadow 8.
+- **Arnor's house** once mended: a torch on the wall and a lantern on its post from half past five to nine in the morning (`Village._brand`), daylight in at the open door (`Lights._day`, a source that does not
+  flicker), bare earth under its boards (`Land.floored`).
 - **A moored boat has a lid** (`Village._lid`, `boat_lid.gdshader`): it writes only depth, before the sea, so no water stands in her. The player's own is
   kept dry by the sea's shader (`Sea.hull`), which knows one boat.
 - **The loom does not thin out** when the eye is near, as other things do (`STAYS` in `thing.gdshaderinc`): from the front the weavers wove the air.
 - **The cave** lies at `Cave.AT` (2700, 60, 0), carved out of a grid of rock (`tools/export/cave.sh`; holes one to three cells wide are closed there). Its own
-  light in the shaders is `uCv...`; `Cave.shade` dims the sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days), Hogni sitting by the oak's roots with the adze,
+  light in the shaders is `uCv...`; `cave_rock.gdshader`: the painted sheet of stone laid on near the eye, long stretches cool and grey, cracks
+  as wide as they are meant to be in centimetres. `Cave.shade` dims the sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days), Hogni sitting by the oak's roots with the adze,
   a pool, a fall, mushrooms. No minimap of its own.
 
 ## What the game calls
@@ -60,12 +73,13 @@ of the processor at Brynjasmark, half or less elsewhere. Ready to play in 1.2 to
 
 - `sh tools/run.sh bot=world only=things|ground|houses|village|light|folk|steading` checks by numbers; `sh tools/play.sh play1 village|cave|isles <folder>` plays it.
 - `sh tools/run.sh bot=eyes out=<folder> at="name:hour:x,z[,eye]:look x,look z[,height]; name:hour:@Dagny/weave:0.5; name:hour:isle,3,220; name:hour:cave,x,z,height:x,z,height"`
-  takes pictures (`game/tests/eyes.gd`); `mended=1` with the steading whole, `pace=1` with what a frame takes.
+  takes pictures (`game/tests/eyes.gd`); `mended=1` with Arnor's house and the steading whole (`mended=house` only his), `pace=1` with what a frame takes. Further forms: `name:hour:his,x,z:look x,look z[:torch]`
+  as the player sees it (in the cave `his,cave,x,z`), `name:hour:beside,cliff_1,19[,metres]` a thing from below, `name:hour:air,x,y,z:x,y,z` from any point.
+- `sh tools/run.sh bot=footing n=25` what hangs over the ground.
 
 ## Not there yet
 
-- Arnor says nothing of having mended the houses (Lorne, LD). The runes' words in the cave are placeholders (`LORE?`).
-- The minimap in the cave shows the island above (Clark).
-- Plants on the mountain's cliffs and a few stones hang out over the edge.
-- The smithy, the byres and the stores hold little: a forge, a trough, crates.
+- Those who fork hay (at a trough or a haystack) do it with empty hands: there is no hayfork to hold (Murray, AD the fork, Keith its hold).
+- The byres stand empty: no cow comes home to her stall. What lies in the stores cannot be taken or looked into.
+- The bedposts in the halls have living yellow eyes (Murray, AD).
 - Villages have no houses that change, no children, no beasts driven home at night.
