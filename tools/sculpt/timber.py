@@ -81,10 +81,11 @@ def butt(kind):
     """the wood a felled trunk shows from below. It lies deep under the ground within the bole, where nobody sees it while the tree stands (a bark that thins out before the eye would show it higher up);
     as the tree is felled the shader draws all that is low up to the cut, 0.46 m, and this with it. Its radius is gather.gd's: bark * 1.15"""
     f = rounds(kind, np.full(30, 1.15 * {'birch': .17, 'oldPine': .62}.get(kind, .27)), lambda x, y: -.36 + 0 * x if kind != 'oldPine' else -.19 + 0 * x, 7, 0, 9); f.f = f.f[:, ::-1]; f.normals(); return f
-def stump(kind, k, cut=.45, over=None, rough=None, sink=.05):
+def stump(kind, k, cut=.45, over=None, rough=None, sink=.05, skin=None, r=None, seed=None, m=84, few=1000):
     """what is left of a tree of this kind: its own foot with its own bark and roots, cut off where the shader parts the trunk (gather.gd), the pale wood with its rings, stepped by the axe from two sides,
-    and the strip that broke last standing up in splinters. k: how much larger the game lays a stump out than its tree, sink: how much higher; both are taken off here, so that it fits what stood there"""
-    K = KIND[kind]; r = K['r']; R = np.random.RandomState(K['seed'] + 90); sd = K['seed']; s = tree(kind, [V(0, 0, 1.3), V(0, 0, 2.0)], [r, r], top=1.6, over=over, rough=rough)
+    and the strip that broke last standing up in splinters. k: how much larger the game lays a stump out than its tree, sink: how much higher; both are taken off here, so that it fits what stood there.
+    skin, r, seed: for a tree that is not grown here (the old pine), its own skin to a metre up, its radius at the cut and its seed; m: corners round the cut; few: faces of the far one"""
+    K = KIND.get(kind); r = r or K['r']; sd = seed or K['seed']; R = np.random.RandomState(sd + 90); s = skin or tree(kind, [V(0, 0, 1.3), V(0, 0, 2.0)], [r, r], top=1.6, over=over, rough=rough)
     if kind == 'birch': cut -= .02
     hinge = lambda x, y: x - .16 * r - .05 * r * np.sin(y / r * 4)                                  # which side of the strip that broke last
     def top(x, y):
@@ -100,7 +101,7 @@ def stump(kind, k, cut=.45, over=None, rough=None, sink=.05):
         F_.append(np.array([(o[0], o[i], o[i + 1]) for i in range(1, len(o) - 1)]))
     q = Skin(np.concatenate(P), np.concatenate(F_)); q.c, q.n = np.concatenate(C), np.concatenate(N); u = np.unique(q.f); re = np.zeros(len(q.p), int); re[u] = np.arange(len(u)); o = Skin(q.p[u], re[q.f]); o.c, o.n = q.c[u], q.n[u]; o.w = np.zeros(len(u))
     o.c = np.clip(o.c * V(1.17, 1.15, 1.02), 0, 1)        # a tree's bark takes a little more light in the game than a thing's (thing.gdshaderinc, LEAF)
-    m = 84; E = np.array(E); A = np.arctan2(E[:, 1], E[:, 0]); D = np.hypot(E[:, 0], E[:, 1]); a = np.arange(m) / m * 6.2832; w = np.abs(np.angle(np.exp(1j * (a[:, None] - A[None])))); f = rounds(kind, np.array([D[w[i] < .075].max() if (w[i] < .075).any() else D[w[i].argmin()] for i in range(m)]), top, sd, .045)
+    E = np.array(E); A = np.arctan2(E[:, 1], E[:, 0]); D = np.hypot(E[:, 0], E[:, 1]); a = np.arange(m) / m * 6.2832; w = np.abs(np.angle(np.exp(1j * (a[:, None] - A[None])))); f = rounds(kind, np.array([D[w[i] < 6.3 / m].max() if (w[i] < 6.3 / m).any() else D[w[i].argmin()] for i in range(m)]), top, sd, .045)
     f.c = np.clip(f.c * lerp(.80, 1.0, ss(0, .05, np.abs(hinge(f.p[:, 0], f.p[:, 1]))))[:, None], 0, 1); wood, heart = hx(WOOD[kind]), hx(HEART[kind]); L = [o, f]; plain = join(L); fit = lambda s: setattr(s, 'p', (s.p - V(0, 0, sink)) / k) or s
     for v in range(4):                     # what tore: rows of standing fibre along the strip, ragged as a broken stick, low toward its ends
         n = int(26 + 90 * r); y = np.linspace(-.90, .90, n) * r + R.uniform(-.3, .3, n) * r / n; x = .16 * r + .05 * r * np.sin(y / r * 4) + (v - 1.5) * .020 * (.4 + r) + R.normal(size=n) * .003; u = noise(y / r * 5 + v * 7.3, y * 0 + sd); h = (.006 + .115 * ss(.35, .95, u) ** 1.5 * R.uniform(.25, 1, n) * np.where(np.arange(n) % 2, 1, .45)) * (.55 + r) * ss(1.0, .55, np.abs(y) / r) * (1 if v in (1, 2) else .6); z = top(x, y)
@@ -108,4 +109,4 @@ def stump(kind, k, cut=.45, over=None, rough=None, sink=.05):
         for q in (f, f[:, ::-1]): l = Skin(P, q); l.normals(); l.n = l.n * .6 + V(0, 0, .55); l.c = C.copy(); L.append(l)
     s = fit(join(L)); s.w[:] = 0; s.c = np.clip(s.c, 0, 1); print('STUMP', kind, len(s.p), 'corners', len(s.f), 'faces')
     from ch1kit import far_of
-    return s, far_of(fit(plain), 1000)
+    return s, far_of(fit(plain), few)

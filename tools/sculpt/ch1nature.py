@@ -78,9 +78,17 @@ for i, (H, W, n) in enumerate([(12.2, 4.8, 6), (11.2, 4.5, 5), (13.0, 5.1, 7)]):
 def halves(L, k=.25): s = join(L); ao(s, None, .55, 0); return s, far_of(s, max(300, int(len(s.f) * k)))
 add('trunk_elm', lambda: halves(trunk('elm', (-.75, 0, .170), (.75, 0, .170), .175, .163, 341, 60, 30))); add('stump_elm', lambda: TM.stump('elm', 1.10))
 # --- the giant old pine: a bole like a mast, bare to two thirds of its height but for dead stubs, and a flat torn crown over it
-PINEFOOT = flare(7, 351, .55, 1.0, .26, web=.46)      # one foot for them all, and for the stump
+PINEFOOT, PINEBARK = flare(7, 351, .55, 1.0, .26, web=.46), 351      # one foot for them all, and for the stump: roots, bark and outline are the same up to 0.7 m, and by 1.6 m each is its own
+def pinebole(seed, H, T, na):
+    """the giant's bole along its axis, at each of T; gives also the axis, the heights of T and how thick it is at a height"""
+    R = np.random.RandomState(seed); s1, s2 = R.uniform(-1, 1, 2), R.uniform(-1, 1, 2); ax = np.array([V(0, 0, -.2), V(s1[0] * .10, s1[1] * .10, H * .25), V(s1[0] * .35, s1[1] * .35, H * .5), V(s2[0] * .45, s2[1] * .45, H * .74), V(s2[0] * 1.1, s2[1] * 1.0, H * .95)])
+    f0, f1 = plated(20, PINEBARK), plated(20, seed); A = np.arange(na) / na * 6.2832; Z = np.array([spline(ax, t)[2] for t in T]); rz = lambda z: float(np.interp(z, [0, 1.3, H * .25, H * .5, H * .74, H * .95], [.66, .57, .50, .40, .27, .07])); out = lambda s, z: noise(np.cos(A) * 1.2 + s, np.sin(A) * 1.2, z * .5)
+    def f(A, x, r=None): (k0, c0), (k1, c1) = f0(A, x), f1(A, x); w = ss(.9, 1.8, x); return lerp(k0, k1, w), lerp(c0, c1, w[..., None])
+    rad = [rz(z) * PINEFOOT(A, z) * (1 + .05 * (lerp(out(PINEBARK, z), out(seed, z), ss(.7, 1.6, z)) - .5)) for z in Z]
+    return R, ax, Z, rz, rad, lambda: bole(ax, rad, T, na, f, .55)
 def oldpine(seed, H, far=False):
-    R = np.random.RandomState(seed); f = plated(20, seed); g = PINEFOOT; s1, s2 = R.uniform(-1, 1, 2), R.uniform(-1, 1, 2); ax = np.array([V(0, 0, -.2), V(s1[0] * .10, s1[1] * .10, H * .25), V(s1[0] * .35, s1[1] * .35, H * .5), V(s2[0] * .45, s2[1] * .45, H * .74), V(s2[0] * 1.1, s2[1] * 1.0, H * .95)]); T = np.linspace(0, 1, 26) if far else np.concatenate([np.linspace(0, .45, 118), np.linspace(.45, 1, 34)[1:]]); na = 16 if far else 60; A = np.arange(na) / na * 6.2832; Z = np.array([spline(ax, t)[2] for t in T]); rad = [np.interp(z, [0, 1.3, H * .25, H * .5, H * .74, H * .95], [.66, .57, .50, .40, .27, .07]) * g(A, z) * (1 + .05 * (noise(np.cos(A) * 1.2 + seed, np.sin(A) * 1.2, z * .5) - .5)) for z in Z]; rad[-1] = rad[-1] * (1 if far else .25); L = [bole(ax, rad, T, na, f, .55)] + ([] if far else [TM.butt('oldPine')]); at = lambda z: spline(ax, np.clip(np.interp(z, Z, T), 0, 1)); rz = lambda z: float(np.interp(z, [0, 1.3, H * .25, H * .5, H * .74, H * .95], [.66, .57, .50, .40, .27, .07]))
+    T = np.linspace(0, 1, 26) if far else np.concatenate([np.linspace(0, .45, 118), np.linspace(.45, 1, 34)[1:]]); R, ax, Z, rz, rad, skin = pinebole(seed, H, T, 16 if far else 60)
+    rad[-1] = rad[-1] * (1 if far else .25); L = [skin()] + ([] if far else [TM.butt('oldPine')]); at = lambda z: spline(ax, np.clip(np.interp(z, Z, T), 0, 1))
     B = dict(col=lambda t, a, p: lerp(hx('#c67a42'), hx('#8f5a3a'), ss(.35, .75, noise(np.cos(a) * 2 + p[:, 0], np.sin(a) * 2, p[:, 2] * 3))[:, None]) * (.78 + .4 * noise(p[:, 0] * 9, p[:, 1] * 9, p[:, 2] * 9))[:, None], bump=lambda t, a: .12 * (noise(np.cos(a) * 3, np.sin(a) * 3, t * 9) - .5) * 2); GR = dict(col=lambda t, a, p: lerp(hx('#a39a8e'), hx('#6f655c'), noise(np.cos(a) * 3 + seed, np.sin(a) * 3, t * 7)[:, None]))
     pads = []; n = 13
     for i in range(n):       # the living limbs: crooked, out and then up, each with its own flat cloud of needles
@@ -98,16 +106,10 @@ def oldpine(seed, H, far=False):
             for k in range(3): p = spline(Q, R.uniform(.45, .92)); e = p + V(R.uniform(-.4, .4), R.uniform(-.4, .4), R.uniform(-.35, .1)); L.append(tube([p, e], [r0 * .28, .005], 4, 2, **GR))
     return join(L)
 for i, H in enumerate([21.4, 20.2]): add('oldPine_%d' % (i + 1), lambda: (oldpine(351 + i, H), oldpine(351 + i, H, True)))
-def bigstump(r, h, seed):
-    """a stump a man could lie down on: roots like knees, the cut stepped by the axes that met in the middle, a torn ridge between"""
-    f = plated(20, seed, .40, .09); g = PINEFOOT; na = 96; z0 = -.25; T = np.concatenate([np.linspace(0, .94, 30), [.97, .99, 1]]); A = np.arange(na) / na * 6.2832; R = np.random.RandomState(seed); face_ = lambda x, y: h + np.where(x > .06, -.05 - .20 * (x - .06), .13 * (x - .06)) + .016 * np.floor(noise(x * 9 + seed, y * 5) * 5) / 2 + .010 * noise(x * 30, y * 6)
-    P, C = np.zeros((len(T), na, 3)), np.zeros((len(T), na, 3))
-    for i, t in enumerate(T):
-        z = lerp(z0, h, t); k, c = f(A, np.full(na, z - z0)); rr = r * (1 - .14 * z / 1.3) * g(A, z) * k * (.985 if i == len(T) - 1 else 1); x, y = np.cos(A) * rr, np.sin(A) * rr; P[i] = np.stack([x, y, lerp(z, face_(x, y), ss(.72, 1, t))], 1); m = ss(.50, .70, noise(np.cos(A) * 1.6 + seed, np.sin(A) * 1.6, z * 3) + .3 * (.35 - t)); C[i] = lerp(c, hx('#5f6f33') * (.7 + .6 * noise(np.cos(A) * 9, np.sin(A) * 9, z * 9))[:, None], (m * .75)[:, None]) * V(1.17, 1.15, 1.02) * (.90 + .10 * ss(0, .3, z))
-    m = len(T); i, j = np.meshgrid(np.arange(m - 1), np.arange(na), indexing='ij'); a, b = (i * na + j).ravel(), (i * na + (j + 1) % na).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, b, b + na], 1), np.stack([a, b + na, a + na], 1)])); s.c = np.clip(C.reshape(-1, 3), 0, 1); s.normals(); c = face(P[-1], (0, 0, 1), WOOD['oldPine'], seed, 0, 17); c.p[na:, 2] = face_(c.p[na:, 0], c.p[na:, 1]); c.n = None; c.normals(); c.c = np.clip(c.c * (.84 + .30 * noise(c.p[:, 0] * 40, c.p[:, 1] * 9))[:, None], 0, 1); L = [s, c]
-    for i in range(34): y = R.uniform(-.82, .82) * r; x = .06 + R.uniform(-.03, .03); q = R.uniform(.05, .17) * (1.2 - abs(y) / r); L.append(lock([V(x, y, h - .05), V(x + R.uniform(-.01, .01), y, h + q * .5), V(x + R.uniform(-.03, .03), y + R.uniform(-.02, .02), h + q)], [.026, .019, .002], [.012, .010, .002], V(1, 0, 0), 3, 0, 5)); L[-1].c = np.tile(hx('#e3b179') * R.uniform(.74, 1.08), (len(L[-1].p), 1))
-    return halves(L)
-add('stump_oldPine', lambda: bigstump(.66, .55, 361))
+def bigstump():
+    """what is left of the giant: the foot of its own bole (oldPine_1), every column and row of it and one more between each two, cut as the other kinds are. The game lays it out at 1.00 where the tree has 0.98, and 0.08 m higher"""
+    T = np.linspace(0, .45, 235); R, ax, Z, rz, rad, skin = pinebole(351, 21.4, T, 120); n = int((Z < .95).sum()); T = T[:n]; return TM.stump('oldPine', 1.02, sink=.0815, skin=pinebole(351, 21.4, T, 120)[-1](), r=.70, seed=PINEBARK, m=120, few=1700)
+add('stump_oldPine', bigstump)
 def biglog(seed=363):
     """five metres of the old pine, limbed: cut faces with their years, pale ovals where the axe took the limbs"""
     L_, R = 5.0, np.random.RandomState(seed); f = plated(18, seed, .50, .085); T = np.concatenate([[0, .003], np.linspace(.012, .988, 74), [.997, 1]]); sc = [(R.uniform(.10, .92), R.uniform(0, 6.283), R.uniform(.055, .095)) for _ in range(8)]
