@@ -365,13 +365,15 @@ static func dusk() -> void:
 		if Play.S.day.t < 19.7 and Play.S.day.t > 4.0: Play.S.day.t = 19.7
 		var V: Array = Folk.of(0)
 		for i in V.size():
-			var her: bool = V[i].n == "Hallveig"
-			var u: float = PI if her else -1.9 + i / float(V.size()) * 3.8
-			var r := 1.7 if her else 4.2
+			var her: bool = V[i].n == "Hallveig"      # she stands to one side behind the stones: from none of the places the eye goes through does the post hide her
+			var u: float = 2.1 if her else -1.9 + i / float(V.size()) * 3.8
+			var r := 1.95 if her else 4.2
 			Folk.put(V[i].n, a.x + sin(u) * r, a.z + cos(u) * r, u + PI)
 		h.p = Vector3(a.x + 1.2, Land.height(a.x + 1.2, a.z + 5.2), a.z + 5.2)
 		h.drawn = h.p.y
 		h.yaw = PI + 0.2
+		Play.S.away = true      # nobody stands before the stones with a drawn sword; he has it again when he has taken the stone
+		Play.wear()
 		Main.it.view.yaw = h.yaw
 		Main.it.view.pitch = 0.10
 		_rite = {"t": -1.2, "i": -1}, 0.8)
@@ -455,6 +457,8 @@ static func _take_rune() -> void:
 		c().blot = 3
 		c().rite = 0
 		c().due = 1
+		Play.S.away = false
+		Play.wear()
 		if _stone:
 			_stone.m.queue_free()
 			_stone = {}
@@ -529,14 +533,14 @@ static func carry(p: Vector3) -> Variant:
 	if b and a and b.k == "wolf" and c().get("blot", 0) == 1 and _dist(a, p) < 3.4: return {"label": "Lay it on the stones", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": _offer}
 	return null
 
-static func what(add: Callable, p: Vector3, _h: Variant) -> void:
+static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if Cave.inside():
 		Cave.what(add, p)
 		return
-	var q = Folk.near(p)
+	var asks: Array = Quests.marks().map(func(m): return m.q) if Folk.near(p) else []
+	var q = Folk.near(p, h.yaw, asks)
 	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
-		var asks: bool = Quests.marks().any(func(m): return m.q == q)
-		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if asks else q.d * 0.7, talk_to.bind(q))
+		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q))
 	var mouth: Dictionary = Cave.MOUTH
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
 	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)

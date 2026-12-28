@@ -28,6 +28,7 @@ const SET := {
 	"Gorm": {"head": "head_m2"}}
 
 ## where there is something to do: at what, whose craft (any's if none), the work (Ways.DO) or the movement, what he holds
+const AT_THE_LOOM := 0.60
 const WORK := {"loom": ["weaver", "weave"], "quern": ["farmer", "grind"], "workbench": ["smith", "knock", "mallet"], "furnace": ["smith", "knock", "mallet"], "woodenWell": ["", "haul"],
 	"dryingRack": ["fisher", "hang"], "stall": ["merchant", ""], "trough": ["farmer", "fork"], "haystack": ["farmer", "fork"], "choppingBlock": ["farmer", "split", "stoneAxe"]}
 const LIKE := {"fisherman": "fisher", "salt": "merchant", "trader": "merchant"}      ## who does whose work, when there is none of his own
@@ -243,6 +244,10 @@ static func _spots(v: Place) -> void:
 			if s:
 				s.work = WORK[q.n][1]
 				if WORK[q.n].size() > 2: s.tool = WORK[q.n][2]
+				if q.n == "loom":      # the hands go to the cloth itself: not somewhere in the nearest free square
+					s.x = q.x + sin(a) * AT_THE_LOOM
+					s.z = q.z + cos(a) * AT_THE_LOOM
+					s.yaw = a + PI
 			break
 	for o: Dictionary in _lots(p):
 		if o.get("door") and not o.get("ruin"): _spot(v, o.door.x + 1.5, o.door.z + 1.7, o.door.x + 1.5, o.door.z + 6.0)
@@ -645,13 +650,17 @@ static func by_name(n: String) -> Variant:
 	for q in list: if q.n == n: return q
 	return null
 
-## The one he stands before, to talk to.
-static func near(p: Vector3) -> Variant:
+## The one he stands before, to talk to. Where several stand together it is whom he looks at (yaw), and before the others whoever wants something of him (asks): a hand's breadth
+## nearer is nothing he can see.
+static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 	var best: Soul = null
-	var m := 2.6
+	var m := INF
 	for q in list:
-		if q.d < m and absf(q.y - p.y) < 1.4 and not (q.st == "stay" and q.spot != null and q.spot.bed != null):
-			m = q.d
+		if q.d >= 2.6 or absf(q.y - p.y) >= 1.4 or q.st == "stay" and q.spot != null and q.spot.bed != null: continue
+		var d: float = q.d - (1.2 if q in asks else 0.0)
+		if yaw != null: d += (1.0 - cos(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z)))) * 1.4
+		if d < m:
+			m = d
 			best = q
 	return best
 
