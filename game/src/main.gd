@@ -153,6 +153,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Ears.start()
 	Frost.start()
 	Cap.start()
+	Glow.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)

@@ -27,11 +27,34 @@ static func _by(mat: String) -> Array:
 		_mats[mat] = L
 	return _mats[mat]
 
+## Its shaders are made and drawn once while the game loads; the first bush he came to cost 60 ms otherwise, a hitch he would see.
+static func start() -> void:
+	for mat: String in ["thing", "bush", "plant"]:
+		var mesh := Data.mesh("workbench" if mat == "thing" else "berryBush_1")
+		for m: Material in _by(mat):
+			var i := RenderingServer.instance_create2(mesh.get_rid(), Things.it._scene)
+			RenderingServer.instance_set_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.01), Main.it.hero.p))
+			RenderingServer.instance_geometry_set_material_override(i, m.get_rid())
+			RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+			RenderingServer.instance_set_extra_visibility_margin(i, 1000.0)
+			_first.append(i)
+	_wait = 4
+
+static var _first: Array[RID] = []
+static var _wait := 0
+
 static func start_over() -> void:
+	for r in _first: RenderingServer.free_rid(r)
+	_first.clear()
 	for k in _on.keys(): _drop(k)
 	_at.clear()
 
 static func tick(dt: float) -> void:
+	if _first:
+		_wait -= 1
+		if _wait <= 0:
+			for r in _first: RenderingServer.free_rid(r)
+			_first.clear()
 	_t -= dt
 	if _t <= 0.0:
 		_t = 0.08
