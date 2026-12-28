@@ -4,6 +4,8 @@ Robin, 2026-11-10: "the sea freezes and carries you, with danger". Robin, 2026-1
 This page says what is built, what every number is, and what waits. **The first rung is built and is in the dev version; Robin has
 not walked on it.** Every number is mine, a first setting, in `Ice.DEF` (`src/ice.js`).
 
+**The page is the 2D game's.** In 3D the first rung stands too, with these same numbers: `docs/state/ice.md`.
+
 ## To try it
 
 Escape, Admin, the sky board, Winter. Then walk out onto the sea or a lake. Spring takes it away again.
