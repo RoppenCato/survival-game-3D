@@ -1,0 +1,27 @@
+day        new {'sec': 203.39, 'peak': -2.8, 'loud': -19.5, 'quietest': -9.4, 'loudest': 4.0, 'seam': 0.01, 'wide': 0.5, 'bands': [11, 4, 30, 43, 9, 2, 0, 1], 'crest': 16.8}
+           old {'sec': 203.39, 'peak': -5.3, 'loud': -24.4, 'quietest': -19.2, 'loudest': 4.0, 'seam': 0.29, 'wide': 0.11, 'bands': [10, 19, 30, 38, 3, 0, 0, 0], 'crest': 19.1}
+           the same notes beat by beat: 0.89 (against beats elsewhere 0.54), least alike in bars [98, 71, 52, 70, 22]
+day@birch  new {'sec': 115.2, 'peak': -3.3, 'loud': -19.4, 'quietest': -8.4, 'loudest': 3.1, 'seam': 0.12, 'wide': 0.51, 'bands': [19, 8, 22, 33, 8, 7, 1, 0], 'crest': 16.1}
+dusk       new {'sec': 126.32, 'peak': -3.5, 'loud': -21.5, 'quietest': -7.7, 'loudest': 4.5, 'seam': 0.05, 'wide': 0.51, 'bands': [5, 17, 40, 29, 8, 2, 0, 0], 'crest': 18.0}
+night      new {'sec': 160.0, 'peak': -4.1, 'loud': -22.0, 'quietest': -8.5, 'loudest': 6.2, 'seam': 0.73, 'wide': 0.64, 'bands': [7, 12, 50, 23, 7, 2, 0, 0], 'crest': 17.9}
+           old {'sec': 160.0, 'peak': -8.4, 'loud': -24.9, 'quietest': -28.4, 'loudest': 6.4, 'seam': 0.03, 'wide': 0.04, 'bands': [11, 8, 54, 24, 2, 0, 0, 0], 'crest': 16.4}
+           the same notes beat by beat: 0.82 (against beats elsewhere 0.62), least alike in bars [48, 12, 43, 46, 18]
+sea        new {'sec': 137.14, 'peak': -4.4, 'loud': -20.5, 'quietest': -8.8, 'loudest': 4.1, 'seam': 0.14, 'wide': 0.53, 'bands': [7, 6, 41, 36, 6, 3, 1, 0], 'crest': 16.1}
+           old {'sec': 68.57, 'peak': -5.9, 'loud': -20.4, 'quietest': -12.9, 'loudest': 4.4, 'seam': 0.02, 'wide': 0.02, 'bands': [6, 3, 22, 66, 3, 0, 0, 0], 'crest': 14.4}
+           the same notes beat by beat: 0.85 (against beats elsewhere 0.51), least alike in bars [10, 16, 2, 20, 9]
+sea@voyage new {'sec': 94.55, 'peak': -2.7, 'loud': -18.5, 'quietest': -7.9, 'loudest': 3.8, 'seam': 0.08, 'wide': 0.46, 'bands': [20, 10, 25, 32, 6, 5, 1, 0], 'crest': 15.8}
+village    new {'sec': 124.44, 'peak': -3.8, 'loud': -20.0, 'quietest': -8.2, 'loudest': 3.7, 'seam': 0.04, 'wide': 0.47, 'bands': [16, 6, 42, 27, 7, 2, 0, 0], 'crest': 16.2}
+           old {'sec': 124.44, 'peak': -2.8, 'loud': -23.2, 'quietest': -17.8, 'loudest': 4.0, 'seam': 0.09, 'wide': 0.13, 'bands': [9, 27, 41, 20, 2, 0, 0, 0], 'crest': 20.4}
+           the same notes beat by beat: 0.92 (against beats elsewhere 0.71), least alike in bars [48, 37, 20, 35, 40]
+title      new {'sec': 126.32, 'peak': -2.6, 'loud': -20.5, 'quietest': -9.1, 'loudest': 4.3, 'seam': 0.05, 'wide': 0.62, 'bands': [6, 12, 39, 32, 8, 2, 0, 0], 'crest': 17.8}
+           old {'sec': 63.16, 'peak': -9.0, 'loud': -22.4, 'quietest': -21.8, 'loudest': 4.3, 'seam': 0.36, 'wide': 0.01, 'bands': [6, 8, 38, 46, 2, 0, 0, 0], 'crest': 13.4}
+           the same notes beat by beat: 0.81 (against beats elsewhere 0.53), least alike in bars [11, 2, 9, 12, 6]
+mountain   new {'sec': 120.0, 'peak': -4.2, 'loud': -20.4, 'quietest': -8.9, 'loudest': 3.9, 'seam': 0.7, 'wide': 0.56, 'bands': [7, 11, 33, 29, 11, 7, 1, 0], 'crest': 16.2}
+           old {'sec': 60.0, 'peak': -9.3, 'loud': -23.3, 'quietest': -11.4, 'loudest': 4.0, 'seam': 0.35, 'wide': 0.03, 'bands': [9, 15, 14, 42, 19, 1, 0, 0], 'crest': 14.1}
+           the same notes beat by beat: 0.86 (against beats elsewhere 0.57), least alike in bars [13, 16, 7, 1, 6]
+cave       new {'sec': 128.0, 'peak': -5.6, 'loud': -23.5, 'quietest': -6.8, 'loudest': 5.1, 'seam': 0.34, 'wide': 0.55, 'bands': [29, 20, 32, 14, 5, 0, 0, 0], 'crest': 17.9}
+           old {'sec': 64.0, 'peak': -10.5, 'loud': -29.3, 'quietest': -28.6, 'loudest': 8.5, 'seam': 0.01, 'wide': 0.09, 'bands': [23, 53, 10, 8, 4, 1, 0, 0], 'crest': 18.8}
+           the same notes beat by beat: 0.77 (against beats elsewhere 0.74), least alike in bars [10, 6, 1, 2, 5]
+deep       new {'sec': 87.27, 'peak': -2.9, 'loud': -22.0, 'quietest': -7.3, 'loudest': 5.8, 'seam': 0.01, 'wide': 0.55, 'bands': [33, 18, 13, 30, 5, 1, 0, 0], 'crest': 19.1}
+           old {'sec': 58.18, 'peak': -7.1, 'loud': -22.1, 'quietest': -31.3, 'loudest': 5.9, 'seam': 0.01, 'wide': 0.04, 'bands': [9, 2, 9, 78, 3, 0, 0, 0], 'crest': 15.0}
+fight      new {'sec': 85.16, 'peak': -1.8, 'loud': -16.8, 'quietest': -4.1, 'loudest': 1.9, 'seam': 0.17, 'wide': 0.42, 'bands': [30, 10, 24, 27, 4, 3, 1, 0], 'crest': 15.0}

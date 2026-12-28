@@ -169,7 +169,7 @@ static func _aslak() -> Array:
 				_lessons())
 		return o if o else [_one("line.aslak.craft"), _lessons]
 	o = _first("pv", Text.lines("line.aslak.provisions"))
-	return o if o else [_one("line.aslak.craft"), Callable()]
+	return o if o else [_one("line.aslak.craft"), _lessons if Ship.LESSONS.any(func(q): return not Play.S.held.has(q.id)) else Callable()]
 
 static func _hallveig() -> Array:
 	match c().get("blot", 0):
@@ -177,7 +177,9 @@ static func _hallveig() -> Array:
 			c().blot = 1
 			_said("hallveig", "wait")]
 		1: return [_one("line.blot.wait"), Callable()]
-		2: return [[Text.lines("line.blot.wolf")[1]], dusk]
+		2:
+			if c().get("rite"): return [[Text.lines("line.blot.rite")[6]], Callable()]     # it has been, and the stone waits for him
+			return [[Text.lines("line.blot.wolf")[1]], dusk]
 		3: return [Text.lines("line.blot.altar"), func():
 			c().blot = 4
 			_said("hallveig", "altar")]
@@ -263,11 +265,11 @@ static func _swap(s: Dictionary) -> String:
 const HELD_BACK := {"blot": "Not before the village's blót", "land": "Not before a stone of yours stands", "house": "Not before you have a roof, a bed and a fire on your ground"}
 
 static func _lessons() -> void:
-	UI.shop("Old Aslak", "What the two of them knew", func(): return Data.items().LESSONS.map(func(q):
+	UI.shop("Old Aslak", "What the two of them knew", func(): return (Data.items().LESSONS + Ship.LESSONS).map(func(q):
 		var has: bool = Play.S.held.has(q.id)
 		var before: bool = q.has("after") and not Play.S.held.has(q.after)
-		var why: String = "Learnt" if has else "The craft first" if before else HELD_BACK.get(sail_why(), "") if q.id == "l_sail" else ""
-		return {"name": q.n, "text": q.t, "pic": "sailcloth" if q.id == "l_sail" else "rope", "c": q.c, "ok": why == "" and Play.can(q.c), "why": why, "label": "Learn", "go": _learn.bind(q)}))
+		var why: String = "Learnt" if has else ("The craft first" if q.after == "l_ship" else "The sail first") if before else HELD_BACK.get(sail_why(), "") if q.id == "l_sail" else ""
+		return {"name": q.n, "text": q.t, "pic": "sailcloth" if q.id == "l_sail" else q.get("pic", "rope"), "c": q.c, "ok": why == "" and Play.can(q.c), "why": why, "label": "Learn", "go": _learn.bind(q)}))
 
 static func _learn(q: Dictionary) -> String:
 	Play.pay(q.c)
@@ -276,7 +278,11 @@ static func _learn(q: Dictionary) -> String:
 	UI.fresh()
 	Snd.say("chop", 0.5)
 	Play.did("learnt:" + q.id.substr(2))
+	if q.id == "l_sail" and sail_why() == "" and not c().get("so"):     # both crafts at one visit: what he says of the sail is on the board
+		c().so = 1
+		_said("aslak", "sail-open")
 	Play.save()
+	if Ship.LESSONS.has(q): return Text.lines("line.aslak.craft")[2]
 	return Text.lines("line.aslak.craft")[1] if q.id == "l_ship" else Text.lines("line.aslak.provisions")[0]
 
 ## The pot over a village's fire: a dish learnt at each stir, as long as there are any.
@@ -367,8 +373,8 @@ static func _rite_tick(dt: float) -> void:
 	if out < 1.0: return
 	_rite = {}
 	Main.it.storm(0.0)
-	c().rite = 1
-	UI.speech("Hallveig", said[6])
+	if c().get("blot", 0) == 2: c().rite = 1     # he may have the stone in his hand already
+	if Play.talk == null: UI.speech("Hallveig", said[6])
 	Play.later(4.2, func(): if Play.talk == null: UI.speech(null))
 	Folk.release(0)
 	if _wolf:
@@ -468,6 +474,7 @@ static func _knocks(n: int, at: Variant, each: Callable, end: Callable) -> void:
 
 static func _carve(p: Dictionary) -> void:
 	Play.hero().give("R", "mallet")
+	Play.later(3.6, Play.wear)     # out of his hand again, also if something struck him as he worked
 	_knocks(6, p, func():
 		Snd.say("carve", 4.0, 0.9 + randf() * 0.2)
 		Snd.say("chop", 0.4, 1.5)
@@ -478,8 +485,9 @@ static func _carve(p: Dictionary) -> void:
 		Play.save())
 
 static func _pour(p: Dictionary) -> void:
-	Play.spend("wolfBlood", 1)
 	Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 1.1, "hit": 0.5, "root": true, "on": func():
+		if not Play.can({"wolfBlood": 1}): return
+		Play.spend("wolfBlood", 1)
 		c().filled = 1
 		Snd.say("drip", 6.0)
 		Bits.burst("blood", Vector3(p.x, p.y + 0.4, p.z), 14, 0.8)

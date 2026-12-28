@@ -13,6 +13,7 @@
 	"chop": ["Gathering", "Axe into wood"],
 	"creaktree": ["Gathering", "A trunk creaks"],
 	"fall": ["Gathering", "A tree falls"],
+	"crack": ["Gathering", "A trunk cracks through"],
 	"crash": ["Gathering", "The trunk lands"],
 	"thud": ["Gathering", "A log lands"],
 	"break": ["Gathering", "Wood breaks"],
@@ -105,5 +106,11 @@
 	"cricket": ["Weather and place", "Crickets"],
 	"brook": ["Weather and place", "A brook"],
 	"cave": ["Weather and place", "The cave's tone"],
-	"drop": ["Weather and place", "Drops in the cave"]
+	"drop": ["Weather and place", "Drops in the cave"],
+	"drip": ["The rite", "A drop falls"],
+	"gather": ["The rite", "It gathers"],
+	"rise": ["The rite", "It rises"],
+	"bolt": ["The rite", "The lightning"],
+	"carve": ["The rite", "The rune is carved"],
+	"wake": ["The rite", "The stone wakes"]
 }

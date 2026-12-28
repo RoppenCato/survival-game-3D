@@ -243,6 +243,7 @@ static func tick(dt: float, jump := false) -> void:
 	if L.n < 0.2 or jump: _stars = Skylife.SEASON.get(season, 18.6) / 24.0 * TAU
 	now.star = hour / 24.0 * TAU + _stars
 	now.hour = hour
+	if under: Cave.shade(now)
 	it._shine(dt, jump)
 	Ice.tick(dt, jump)
 

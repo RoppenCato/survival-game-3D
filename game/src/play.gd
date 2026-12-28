@@ -38,7 +38,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": ""}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": []}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -94,8 +94,8 @@ static func max_st() -> float: return 100.0 + _buffs("st")
 static func hand_kind_of(it: Variant) -> String:
 	return ITEM[it].get("hand", "") if it else ""
 
-## Put in the bag; gives back how many there was no room for.
-static func give(it: String, n := 1, quiet := false) -> int:
+## Put in the bag, as much as there is room for; gives back how many there was not.
+static func stow(it: String, n: int) -> int:
 	var I: Dictionary = ITEM[it]
 	var left := n
 	if it == "arrow":
@@ -118,11 +118,18 @@ static func give(it: String, n := 1, quiet := false) -> int:
 				var k := mini(left, int(I.max))
 				S.slots[i] = {"it": it, "n": k}
 				left -= k
+	return left
+
+## Given to him. What the bag has no room for lies at his feet (src/lying.gd): nothing he has won is lost.
+static func give(it: String, n := 1, quiet := false) -> int:
+	var left := stow(it, n)
 	var got := n - left
 	var news: bool = got > 0 and not S.held.has(it)
 	if got > 0: S.held[it] = S.held.get(it, 0) + got
 	if not quiet and got: UI.toast(it, got)
-	if left: UI.note("The bag is full")
+	if left and not quiet:
+		Lying.add(it, left)
+		UI.note("The bag is full: the rest lies at your feet")
 	if news: UI.fresh()
 	if got: Quests.look()
 	UI.dirty()
@@ -287,8 +294,10 @@ static func swap(a: int, b: int) -> void:
 	wear()
 	UI.dirty()
 
+## Thrown down: it lies at his feet.
 static func drop(i: int) -> void:
 	if S.slots[i] == null: return
+	Lying.add(S.slots[i].it, int(S.slots[i].n))
 	S.slots[i] = null
 	_hand_right()
 	wear()
@@ -344,8 +353,8 @@ static func known() -> Array:
 	return RECIPES.filter(func(r): return S.held.has(r.key) and (not r.has("need") or S.held.has(r.need)))
 
 static func by_what(r: Dictionary) -> bool:
-	match r.get("at", ""):
-		"": return true
+	if not r.get("at"): return true      # by hand, anywhere
+	match r.at:
 		"bench": return by_bench() != null
 		"loom": return by_loom() != null
 		"fire": return by_fire() != null
@@ -424,6 +433,10 @@ static func line(id: String) -> Array:
 	S.say[id] = (S.say.get(id, -1) + 1) % a.size()
 	return [a[S.say[id]]]
 
+## What he says while he waits for something.
+const WAITS := {"house": "line.arnor.wait.no-walls", "meat": "line.arnor.wait.meat", "deer": "line.arnor.wait.deer", "sleep": "line.arnor.evening"}
+
+## What Arnor says now, and what follows: first what moves the chain on, then the graves he has seen, then the waiting.
 static func _words() -> Array:
 	var a = Ch1.arnor_words()
 	if a: return a
@@ -431,21 +444,17 @@ static func _words() -> Array:
 		"shore": return [lines("line.arnor.meet"), func(): _asked("meet", "house")]
 		"house":
 			if mended_all(): return [[lines("line.arnor.teach")[0], lines("line.arnor.wait.meat")[0]], func(): _asked("mended", "meat")]
-			return [line("line.arnor.wait.no-walls"), Callable()]
 		"meat":
 			if S.seen.has("boar"): return [lines("line.arnor.deer.bow" if S.held.has("bow") else "line.arnor.deer"), func(): _asked("deer", "deer")]
-			return [line("line.arnor.wait.meat"), Callable()]
 		"deer":
 			if count("roastVenison"): return [lines("line.arnor.supper"), _supper]
-			return [line("line.arnor.wait.deer"), Callable()]
-		"sleep": return [line("line.arnor.evening"), Callable()]
 		"boat": return [lines("line.arnor.teach").slice(1), func():
 			S.seen.mine = 1
 			_asked("boat", "east")]
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
-	return [line("line.arnor.taught"), Callable()]
+	return [line(WAITS.get(S.q, "line.arnor.taught")), Callable()]
 
 static func _asked(moment: String, next: String) -> void:
 	did("talk:arnor:" + moment)
@@ -482,9 +491,9 @@ static func hush() -> void:
 
 ## The roast handed over: the day runs down to dusk, and he sits by the fire.
 static func _supper() -> void:
-	spend("roastVenison", 1)
-	did("gave:roastVenison:arnor")
 	UI.fade(func():
+		spend("roastVenison", 1)
+		did("gave:roastVenison:arnor")
 		if S.day.t < 19.9 and S.day.t > 4.0: S.day.t = 19.9
 		_asked("supper", "sleep")
 		place_arnor(true), 0.5)
@@ -584,7 +593,10 @@ static func _spit(f: Dictionary, c: Variant) -> Variant:
 
 static func _cook(dt: float) -> void:
 	if S.cook.is_empty() and _spits.is_empty(): return
-	for f in fires():
+	var all := fires()
+	for id in _spits.keys():
+		if not all.any(func(f): return f.id == id): _spit({"id": id}, null)   # his hearth was taken away
+	for f in all:
 		var c = S.cook.get(f.id)
 		var m = _spit(f, c)
 		if c == null: continue
@@ -648,6 +660,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	Lying.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
 	var litter = Gather.by_hand(h)
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
@@ -740,7 +753,7 @@ static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> voi
 	h.down = false
 	S.away = false
 	var to := Vector2(x, z)
-	if y != null: to = _beside(x, z)
+	if y != null: to = _beside(x, z, y)
 	h.p = Vector3(to.x, y if y != null else Land.height(to.x, to.y), to.y)
 	h.drawn = h.p.y
 	h.v = Vector3.ZERO
@@ -748,13 +761,13 @@ static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> voi
 	h.act("standup", {"from": 0.0 if slow else 0.35, "to": 0.98, "dur": 4.6 if slow else 2.2, "hit": 2.0, "root": true, "k": 200.0})
 	wear()
 
-## Free ground beside a bed.
-static func _beside(x: float, z: float) -> Vector2:
+## Free floor beside a bed, on the bed's own side of the wall.
+static func _beside(x: float, z: float, y: float) -> Vector2:
 	for i in 7:
 		var r := 1.1 + i * 0.2
 		for j in 13:
 			var q := Vector2(x + cos(j * 0.5) * r, z + sin(j * 0.5) * r)
-			if Main.it.clear(q.x, q.y): return q
+			if Main.it.clear(q.x, q.y) and not Houses.between(x, z, q.x, q.y, y): return q
 	return Vector2(x, z)
 
 ## He falls: he wakes where he last slept, or by the wreck, and has lost nothing.
@@ -777,8 +790,18 @@ static func die() -> void:
 		Fight.calm(true)
 		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
 		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
+		_boat_drifts_in(h.p)
 		UI.dirty()
 		save(), 0.8))
+
+## A fall never leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
+static func _boat_drifts_in(p: Vector3) -> void:
+	if S.boat == null or Land.land_at(p.x, p.z) == Land.land_at(S.boat.x, S.boat.z): return
+	var b := _landing(Vector2(p.x, p.z), 4, 63)
+	if b.is_empty(): return
+	S.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
+	Boat.start_over()
+	UI.note("Your boat has drifted in at the shore here")
 
 # ---- the day ----
 
@@ -917,6 +940,8 @@ static func chapter_one() -> void:
 	var b := _landing(Vector2(378, 107.25))
 	s.p = [b.x, Land.height(b.x, b.z), b.z, b.a + PI]
 	s.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
+	var straw: Dictionary = Things.beds[0]
+	s.bed = {"x": straw.x, "y": straw.y, "z": straw.z}     # he has slept in Arnor's house
 	for i in Houses.mends.size(): s.mend.append(i)
 	s.built = Build.arnors_roof()
 	for k in ["woke", "mine", "off", "bench", "boar", "deer", "graves", "whole", "arrows"]: s.seen[k] = 1
@@ -924,13 +949,13 @@ static func chapter_one() -> void:
 	S = s
 	Quests.skip_chapter(0)
 
-## The shore nearest a place, with water deep enough for a boat before it.
-static func _landing(to: Vector2) -> Dictionary:
+## The shore nearest a place, with water deep enough for a boat before it. from: how near it may be; ways: how many tenths round it is looked for.
+static func _landing(to: Vector2, from := 30, ways := 40) -> Dictionary:
 	var best := {}
-	for i in 40:
+	for i in ways:
 		var a := 1.2 + i * 0.1
 		var o := Vector2(sin(a), cos(a))
-		for r in range(30, 220):
+		for r in range(from, 220):
 			var at_ := to + o * r
 			if Land.coast(at_.x, at_.y) > 3.4: continue
 			for q in range(3, 24):

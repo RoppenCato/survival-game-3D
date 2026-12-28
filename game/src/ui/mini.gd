@@ -47,7 +47,7 @@ func tick(dt: float) -> void:
 		var f: Vector3 = -Main.it.cam.global_basis.z
 		if Vector2(f.x, f.z).length() > 0.05: up = Vector2(f.x, f.z).normalized()
 	_up = up
-	var fast: float = 0.55 if Play.S.aboard else 1.0
+	var fast: float = 0.55 if Play.S.aboard else 1.5 if Cave.inside() else 1.0
 	_zoom = lerpf(_zoom, ZOOMS[_near] * fast, 1.0 - exp(-6.0 * dt))
 	paper.aim(UiChart.here(), _zoom, up)
 	_top.queue_redraw()
@@ -62,11 +62,14 @@ func _paint(c: Control) -> void:
 	var here := UiChart.here()
 	UiLook.put(c, "rim_shade", m)
 	var edge := []
-	for p in UiChart.places:
+	var under := Cave.inside()
+	var out := _turn(UiChart.way_out() - here) * _zoom      # in the cave nothing of the world above but the way back to it
+	if under and out.length() < R - 11.0: UiLook.put(c, "sign_cave", m + out, 0.75)
+	for p in [] if under else UiChart.places:
 		if p.pic == "" or not UiChart.seen(p.x, p.z): continue
 		var s := _turn(Vector2(p.x, p.z) - here) * _zoom
 		if s.length() < R - 9.0 and not (p.rank >= 3 and _zoom > 1.35): UiLook.put(c, "sign_" + p.pic, m + s, 0.62)
-	for q in UiChart.living():
+	for q in [] if under else UiChart.living():
 		var s := _turn(Vector2(q.x, q.z) - here) * _zoom
 		var off := s.length() > R - 11.0
 		if off and q.has("w") or off and q.has("pin"):
@@ -87,8 +90,9 @@ func _paint(c: Control) -> void:
 	UiLook.put(c, "hero", m, 0.92, atan2(way.x, -way.y))
 	UiLook.put(c, "rim", m)
 	var n := _turn(Vector2(0, -1)) * (RIM - 9.0)
-	UiLook.write(c, "N", m + n + Vector2(0, 7.5), 22, UiLook.GOLD, UiLook.bold, 0.5, 2.6, Color("20130b"))
-	_vane(c, m)
+	if under and out.length() >= R - 11.0: UiLook.put(c, "sign_cave", m + out.normalized() * (RIM - 9.0), 1.0)
+	if not under: UiLook.write(c, "N", m + n + Vector2(0, 7.5), 22, UiLook.GOLD, UiLook.bold, 0.5, 2.6, Color("20130b"))
+	if not under: _vane(c, m)
 	_year(c, m + Vector2.from_angle(0.80 * PI) * (RIM + 5.0))
 	_hour(c, m + Vector2.from_angle(0.20 * PI) * (RIM + 5.0))
 	for q in edge:

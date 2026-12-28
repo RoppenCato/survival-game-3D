@@ -141,6 +141,7 @@ func _parts(glass: CanvasLayer) -> void:
 	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Ch1.start(self)
 	Runes.start()
+	Lying.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
@@ -206,7 +207,7 @@ func storm(k: float) -> void:
 func clear(x: float, z: float) -> bool:
 	for q in Things.near(x, z):
 		if Vector2(q[0] - x, q[1] - z).length() < q[2] + 0.4: return false
-	for w in Things.walls:
+	for w in Things.walls_near(x, z):     # where he falls may be far from where he wakes
 		var a := Vector2(w[0], w[1])
 		var d := Vector2(w[2], w[3]) - a
 		var u := clampf((Vector2(x, z) - a).dot(d) / maxf(0.01, d.length_squared()), 0.0, 1.0)
@@ -223,12 +224,14 @@ func _notification(w: int) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and not busy():
-		view.look(e.screen_relative)
+		view.look(UI.aimed(e.screen_relative))
 	elif e is InputEventMouseButton: _button(e)
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
-	if busy(): return
+	if busy():
+		if not e.pressed: Fight.let_go()     # let go while the picture is dark is let go
+		return
 	if hands.build and Builder.input(e): return
 	match e.button_index:
 		MOUSE_BUTTON_LEFT:
@@ -268,7 +271,7 @@ func _pressed(e: InputEventKey) -> void:
 	if panel == "title": return
 	if panel:
 		if c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
-		elif OPENS.has(c) and panel != "menu": UI.open(OPENS[c])
+		elif OPENS.has(c) and not panel in ["menu", "end"]: UI.open(OPENS[c])
 		return
 	if UI.fading != null: return
 	if hands.build and Builder.input(e): return
@@ -338,6 +341,7 @@ func _frame(real: float) -> void:
 	Fight.tick(dt, real)
 	Boat.tick(dt)
 	Ch1.tick(dt)
+	Lying.tick(dt)
 	Cave.tick(dt)
 	Ship.tick(dt)
 	Fish.tick(dt)

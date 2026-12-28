@@ -266,7 +266,7 @@ static func dawn() -> void:
 static func leave_for(deed: Callable) -> void:
 	fade(func():
 		_left_dark = true
-		deed.call(), 5.0)
+		deed.call_deferred(), 5.0)      # after this frame, or the rest of Main's step would run in a world that is gone
 
 # ---- the panels ----
 
