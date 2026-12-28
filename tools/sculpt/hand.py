@@ -5,6 +5,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from logs import *
 O = Out(sys.argv[sys.argv.index('--') + 1]); ONLY = os.environ.get('ONLY'); Z_ = V(0, 0, 1); CORD = '#b89a68'
 def add(name, L, vox=None, k=.55, ground=None, far=None):
+    if ONLY and name not in ONLY.split(','): return
     s = join(L) if isinstance(L, list) else L; ao(s, vox, k, ground); O.add(name, s, *([far] if far is not None else []))
 def peg(p, d, r=.012, l=.012, c='#c3a37a'): p, d = np.array(p, float), unit(d); return log(p, p + d * l, r, c=c, sides=6, seg=1, bark=0, end=c)
 def haft(L0, L1, r=.0155, c=PL, seed=3, bend=.012): return [log((0, 0, L0), (0, 0, L1), r * 1.12, r, c, seed, 9, 12, .05, bend=bend, up=(1, 0, 0), knots=2)]
@@ -45,7 +46,7 @@ add('arrow', arrow(-.42, .30))
 q = [lathe([(.001, -.30), (.040, -.30), (.047, -.27), (.056, .05), (.060, .23), (.053, .23), (.048, .05), (.001, .05)], 18, lambda A, z, i: hx('#7a4f32') * (.72 + .55 * noise(np.cos(A) * 2 + 3, np.sin(A) * 2, z * 8))[:, None], bump=lambda A, z: .05 * np.sin(3 * A + z * 6)), lash((0, 0, .195), Z_, .0625, 3, .018, CORD), lash((0, 0, -.265), Z_, .050, 2, .012, CORD), tube([(.058, 0, -.27), (.066, 0, -.05), (.062, 0, .20)], [.0050, .0050], 5, 8, hx('#4b3020'))]
 for i in range(9): a = i * 2.4; r = .011 * math.sqrt(i); s = join(arrow(-.42, .30, i)); s.p = s.p * V(1, 1, -1) + V(math.cos(a) * r, math.sin(a) * r, -.02 + (i % 3) * .012); s.f = s.f[:, ::-1]; s.n = None; s.normals(); s.p[:, 2] = np.maximum(s.p[:, 2], -.27); q.append(s)
 add('quiver', q)
-# --- the shield: its face toward +z, the hand behind the boss at 0
+# --- the painted shield: its face toward +z, the hand behind the boss at 0
 L = []; RD = .43; xs = np.linspace(-RD, RD, 9)      # planks, two quarters painted with red ochre and two with chalk, the paint worn along the grain; a rim of pale rawhide
 for i in range(8):
     a, b = xs[i], xs[i + 1]; m_ = (a + b) / 2; h = math.sqrt(max(.01, RD * RD - min(abs(a), abs(b)) ** 2)); s = board((m_, -h, .028), (m_, h, .028), b - a + .002, .016, (0, 0, 1), ['#b08455', '#9f7147', '#bd9164'], 70 + i, 27); nr = np.abs(s.p[:, 1]) < .026; s.p[nr, 1] = np.sign(s.p[nr, 1]) * .0015; r = np.hypot(s.p[:, 0], s.p[:, 1]); face_ = s.p[:, 2] > .030; X_, Y_ = s.p[:, 0], s.p[:, 1]; w_ = ss(.64, .82, .65 * noise(X_ * 60 + i * 3, Y_ * 6, 2) + .35 * noise(X_ * 14, Y_ * 14, 5) + .25 * ss(.34, .43, r)); pt = np.where(((X_ > 0) ^ (Y_ > 0))[:, None], hx('#77372a'), hx('#b3a07b')) * (.84 + .26 * noise(X_ * 50, Y_ * 9, i))[:, None]; s.c = np.where(face_[:, None], lerp(pt, s.c, w_[:, None]), s.c); k = np.maximum(1, r / RD); s.p[:, 0] /= k; s.p[:, 1] /= k; s.n = None; s.normals(); L.append(s)
@@ -53,7 +54,46 @@ A = np.linspace(0, 6.283, 49); L.append(lock([V(math.cos(a) * RD, math.sin(a) * 
 for i in range(26): a = i / 26 * 6.283; L.append(peg((math.cos(a) * (RD - .022), math.sin(a) * (RD - .022), .030), Z_, .006, .010, '#3d2a1c'))
 L += [lathe([(.098, .034), (.095, .044), (.074, .050), (.066, .078), (.040, .104), (.001, .112)], 20, lambda A, z, i: hx('#8a6a48') * (.72 + .5 * noise(np.cos(A) * 2, np.sin(A) * 2, z * 20))[:, None])] + [peg((math.cos(a) * .086, math.sin(a) * .086, .044), Z_, .006, .007, '#3d2a1c') for a in np.arange(6) * 1.047]
 L += [log((-.105, 0, -.045), (.105, 0, -.045), .0165, .0165, '#8a6846', 6, 9, 5, .02)] + [board((sx * .092, 0, -.056), (sx * .100, 0, .020), .040, .022, (sx, 0, 0), '#7c5a3c', 4, 2) for sx in (-1, 1)] + [board((x_, -RD * .80, .014), (x_, RD * .80, .014), .040, .014, (0, 0, 1), '#7c5a3c', 4 + int(x_ > 0), 5) for x_ in (-.12, .12)]      # behind: two battens, and between them the bar he holds, a fist's room from the boards
-add('shield', L)
+add('shieldPainted', L)      # kept for a better shield later on (Robin, 2026-12-28: "Save that shield for a better version")
+# --- the first shield (Robin, 2026-12-28: "smaller and wooden. Like a basic shield"): five riven planks, bare, their ends cut round with an axe; two battens pegged across behind, a hewn boss, no rim, no paint. 64 cm over
+def plain(RS=.32):
+    zf, L, E = .036, [], [-.305, -.190, -.058, .071, .196, .305]; R = np.random.RandomState(5); ns = 15; ca = (np.arange(ns) + R.uniform(-.22, .22, ns)) / ns * 6.2832; cr = RS + R.uniform(-.005, .005, ns); cp = np.stack([np.cos(ca) * cr, np.sin(ca) * cr], 1); cp = np.concatenate([cp, cp[:1]])
+    def edge_(x, up):      # how far a plank goes at x: a round of fifteen straight cuts, no two quite alike
+        o = np.full(len(x), .02)
+        for (x0, y0), (x1, y1) in zip(cp[:-1], cp[1:]):
+            m = (x >= min(x0, x1)) & (x <= max(x0, x1)) & ((y0 + y1) * up > 0); o[m] = np.maximum(o[m], np.abs(lerp(y0, y1, (x[m] - x0) / (x1 - x0 + 1e-9))))
+        return o * up
+    TONE = ['#8d6b47', '#a5814f', '#95734c', '#ab8857', '#866443']; KNOT = [(-.232, .085), (-.10, 9), (.030, .232), (.158, -.125), (.262, 9)]
+    for i in range(5):
+        a, b = E[i] + .0010, E[i + 1] - .0010; e = .004; u = np.concatenate([[a, a + e * .4, a + e], np.linspace(a + e, b - e, 30)[1:-1], [b - e, b - e * .4, b]]); v = np.concatenate([[0, .006, .016], np.linspace(.016, .984, 58)[1:-1], [.984, .994, 1]]); n, m = len(u), len(v)
+        X = np.tile(u[:, None], (1, m)); lo, hi = edge_(u, -1), edge_(u, 1); Y = lo[:, None] + (hi - lo)[:, None] * v[None]; lift = [.0012, -.0010, .0020, -.0014, .0006][i]; kx, ky = KNOT[i]
+        ks = [.8, 1, .62, 1, 1][i]; d2 = ((X - kx) / (.013 * ks)) ** 2 + ((Y - ky) / (.021 * ks)) ** 2; bend = X + (X - kx) * -.55 * np.exp(-d2 * .5)      # the grain goes round the knot
+        g = .62 * noise(bend * 150 + i * 9, Y * 3.2, i * 2.3) + .38 * noise(bend * 330 + i * 5, Y * 7, i * 4.1); br = noise(X * 9 + i * 7, Y * 5, 3.3 + i)
+        hew = .0013 * np.sin(Y * 88 + 5 * noise(X * 7 + i, Y * 3, 1.7) + i * 1.9) * ss(.2, .6, br)       # the hollows the axe left
+        edge = np.minimum(np.minimum(X - a, b - X), np.minimum(Y - lo[:, None], hi[:, None] - Y)); z = zf + lift + hew - .0022 * ss(.62, .30, g) - .0040 * np.clip(1 - edge / e, 0, 1) ** 1.6
+        crack = ss(.0032, .0008, np.abs(X - (a + b) / 2 - .012 * (i - 2) - .010 * noise(Y * 12, i * 3.1, .5))) * (ss(.17, .24, Y) if i % 2 else ss(-.16, -.22, Y)) * (i in (1, 2, 4)); z = z - .004 * crack
+        base = hx(TONE[i]); c = base * (.66 + .62 * g)[..., None]; c = lerp(c, hx('#8f8573') * (.72 + .5 * g)[..., None], (ss(.52, .78, br) * .42)[..., None])      # greyed by the weather here and there
+        c = lerp(c, hx('#4b3120') * (.8 + .4 * g)[..., None], np.clip(np.exp(-d2 * 1.1) * .95, 0, 1)[..., None]); c = lerp(c, hx('#5d4029'), (np.exp(-(np.sqrt(d2) - 1.75) ** 2 * 9) * .26)[..., None]); c = c * (1 - .72 * crack)[..., None]
+        c = lerp(c, base * 1.28, (ss(.012, .002, edge) * ss(.35, .65, noise(X * 40, Y * 26, i)) * .55)[..., None]); c = c * (1 - .16 * ss(.10, .32, np.hypot(X, Y)) * noise(X * 11, Y * 11, 8))[..., None]
+        ii, k = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing='ij'); q = (ii * m + k).ravel(); F1 = np.concatenate([np.stack([q, q + m, q + m + 1], 1), np.stack([q, q + m + 1, q + 1], 1)])
+        s = Skin(np.stack([X, Y, z], 2).reshape(-1, 3), F1); s.normals(); s.c = np.clip(c.reshape(-1, 3), 0, 1); L.append(s)
+        zb = .020 + lift; J = np.arange(n); K = np.concatenate([np.arange(0, m, 4), [m - 1]]); J, K = np.unique(J), np.unique(K); Xb, Yb = X[np.ix_(J, K)], Y[np.ix_(J, K)]; p_, q_ = Xb.shape; ii, k = np.meshgrid(np.arange(p_ - 1), np.arange(q_ - 1), indexing='ij'); q = (ii * q_ + k).ravel()
+        s = Skin(np.stack([Xb, Yb, np.full(Xb.shape, zb)], 2).reshape(-1, 3), np.concatenate([np.stack([q, q + q_ + 1, q + q_], 1), np.stack([q, q + 1, q + q_ + 1], 1)])); s.normals(); s.c = np.clip((c[np.ix_(J, K)] * .86).reshape(-1, 3), 0, 1); L.append(s)
+        ring_ = [(j, 0) for j in range(n)] + [(n - 1, k) for k in range(1, m)] + [(j, m - 1) for j in range(n - 2, -1, -1)] + [(0, k) for k in range(m - 2, 0, -1)]; R_ = np.array(ring_); T_ = np.stack([X, Y, z], 2)[R_[:, 0], R_[:, 1]]; B_ = T_.copy(); B_[:, 2] = zb; w = len(R_)
+        endw = (R_[:, 1] == 0) | (R_[:, 1] == m - 1); cc = np.where(endw[:, None], hx('#b8945f') * (.60 + .62 * noise(T_[:, 0] * 420, T_[:, 1] * 30, i))[:, None], base * .74); k = np.arange(w); k2 = (k + 1) % w
+        s = Skin(np.concatenate([T_, B_]), np.concatenate([np.stack([k, k + w, k2 + w], 1), np.stack([k, k2 + w, k2], 1)])); s.normals(); s.c = np.clip(np.concatenate([cc, cc * .85]), 0, 1); L.append(s)
+    for y in (-.172, .178):      # the battens, and the pegs that go through: their heads show in front, their ends behind
+        w = math.sqrt(RS * RS - y * y) - .045; L.append(board((-w, y - .004, .012), (w, y + .005, .012), .040, .017, (0, 0, 1), '#7d5c3c', 21 + int(y > 0), 12))
+        for j, x in enumerate((-.205, -.150, -.095, -.020, .038, .108, .160, .206)):
+            if abs(x) < w - .010: yy = y + .006 * math.sin(j * 2.3); L += [peg((x, yy, zf - .004), Z_, .0068, .0085, '#6a4a30'), peg((x, yy, .006), -Z_, .0060, .008, '#6a4a30')]
+    na = 40; prof = [(.079, .0345), (.0785, .0405), (.0750, .0440), (.0690, .0470), (.0630, .0560), (.0560, .0660), (.0470, .0745), (.0350, .0815), (.0200, .0855), (.0070, .0868), (.0010, .0870)]      # the boss: a bowl cut out of one piece with a knife, its flats still to be felt, the grain straight through it
+    cutr = lambda A, z: -.030 * ss(.046, .054, z) * ss(.086, .070, z) * (.5 + .5 * np.cos(A * 9 + .8 * np.sin(A * 2 + 1))) + .012 * np.sin(A * 3 + 1)
+    bo = lathe(prof, na, '#777777', bump=cutr); x, y, z = bo.p.T; q = .6 * noise(x * 150 + z * 60, y * 5, z * 5 + 3) + .4 * noise(x * 330 + z * 90, y * 9, 7.7); bo.c = np.clip(lerp(hx('#573d28'), hx('#96703f'), (q * .95)[:, None]) * (.80 + .34 * ss(.040, .086, z))[:, None], 0, 1); L.append(bo)
+    L += [peg((math.cos(a) * .0725, math.sin(a) * .0725, .0400), V(math.cos(a) * .15, math.sin(a) * .15, 1), .0050, .0085, '#3f2b1c') for a in (.75, 2.35, 3.95, 5.45)]
+    L += [log((-.105, 0, -.045), (.105, 0, -.045), .0165, .0165, '#8a6846', 6, 9, 5, .02)] + [board((sx * .092, 0, -.056), (sx * .100, 0, .020), .040, .022, (sx, 0, 0), '#7c5a3c', 4, 2) for sx in (-1, 1)]      # the bar he holds, where the painted one has it
+    L.append(cord([V(x, math.cos(t) * .0185, -.045 + math.sin(t) * .0185) for t, x in ((k / 8 * 6.2832, lerp(-.052, .052, k / 88)) for k in range(89))], .0040, '#6b4730'))      # a thong of hide wound about it
+    return L
+add('shield', plain())
 # --- what lies about: a branch, a loose stone, a tuft of cut grass, split wood
 add('branch', [log((-.42, 0, .022), (.42, .05, .026), .021, .012, '#7a6146', 5, 7, 8, .14, bend=.03, knots=3), log((.05, .02, .03), (.30, .22, .07), .010, .005, '#7a6146', 6, 5, 4, .1), log((-.18, 0, .03), (-.02, -.17, .05), .009, .005, '#7a6146', 7, 5, 4, .1)], ground=0)
 add('looseStone', [ashlar((0, 0, .052), (.100, .078, .066), 5, ['#a39d92'], 8, .35, 7, 3.2, .16), ashlar((.135, .045, .032), (.056, .048, .040), 9, ['#8f8982'], 6, 0, 6, 3.2, .16)], ground=0)

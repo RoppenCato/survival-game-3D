@@ -9,7 +9,7 @@ Python script, so a change is a number changed and the script run again. Paths b
 | Kind | Made by | Goes to | The game takes it by |
 | --- | --- | --- | --- |
 | **Figures** (people, beasts): one skin or more on bones, with movements | Blender (body), then numpy (movements) | `game/models/<name>.glb` | an import (`sh tools/check.sh`, or the console Godot with `--import`): `game/models/import.gd` brings the changed file in. **`Play.bat` does not import: without it he sees the old figure** |
-| **Pieces** (trees, furniture, tools, goods): meshes only, near and far | Blender | `assets/models/` | `python tools/shapes.py` copies `assets/models/shapes/*.res` to `game/shapes/` and merges the list; run it after every change |
+| **Pieces** (trees, furniture, tools, goods): meshes only, near and far | Blender | `assets/models/` | `python tools/shapes.py` copies `assets/models/shapes/*.res` to `game/shapes/` and merges the list; run it after every change (`shapes.py name,name` for some: a moment, where all with their twigs take minutes) |
 
 ## How a body is sculpted
 
@@ -83,6 +83,11 @@ halts for a moment at each round.
 `ch1gear` `goods` (what is held and carried), `karve` (the ship), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
 
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
+- **The first shield is a plain one** (Robin, 2026-12-28: "the starting shield looks too good. It needs to be smaller and wooden. Like a basic shield"; Built, not Checked; `plain` in `tools/sculpt/hand.py`): five riven
+  planks with their ends cut round by an axe, two battens pegged across behind, a hewn wooden boss; no paint, no rim, no iron. 61 by 64 cm (it was 88), 35,000 faces, the grip where it was, so his hand, his back and the guard fit
+  as before. Only its looks: the rules of the guard and what it is made of are as they were.
+- **The painted one is kept for a better shield** (Robin, the same day: "Save that shield for a better version"): red ochre and chalk, rawhide round the rim, 88 cm. It is the shape `shieldPainted` with its picture `shieldPainted.png`, in
+  the game and worn by nobody; an item of its own with `"model": "shieldPainted"` takes both. When he gets it is open. The guard and the sling were tried with a shield of that size, so it fits.
 - **A tree** is one skin over bole, limbs and roots (`grown` in `timber.py`), its bark ridges of the form itself; the roots run out and down 0.3 to 0.4 m under the ground, and the
   shader bends them to the slope. The colour's alpha is how much the wind takes a corner. An oak is about 117,000 corners near; the far one 20,000 (elm 26,000, birch 11,000 to 21,000, spruce 14,000).
 - **A tree's foot** (2026-12-28; `KIND`, `foot`, `tree` in `timber.py`): all trees of a kind stand on one and the same foot, up to about 0.6 m; above it each is its own. Between the roots the bole widens
@@ -137,6 +142,7 @@ halts for a moment at each round.
 | `python tools/art/sheet.py turn deer.glb out.png` | all round, in the game's light, shader and ink line |
 | `python tools/art/sheet.py time hero.glb run out.png` | moments along a movement, from the side and from the game's eye |
 | `python tools/art/sheet.py pieces out.png oak_1,well` | pieces, each filling its picture; a `.glb` works too |
+| `python tools/art/icon.py <work>/hand shield game/ui/icon/shield.png` | a thing's picture for the bag, drawn from its sculpt; then `python tools/ui/lit.py`, and import once |
 | `python tools/art/measure.py game/models/hero.glb` | for each movement: seam, how far feet go under the ground, the greatest jerk, the ground's pace |
 
 A job in Python can put a thing in a hand (`hold`), choose clothes (`wear`), lay him down (`tip`); the head of `tools/art/studio.gd` lists it all. It opens no window you see and makes no sound.
