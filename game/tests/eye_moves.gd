@@ -55,3 +55,73 @@ func play() -> void:
 				await snap("%s%d" % [kind[0], i])
 			button(MOUSE_BUTTON_LEFT, false)
 			ticks(60)
+	if on("first"):   # the first blow: the eye is round as it lands
+		Play.give("stoneAxe", 1, true)
+		var g = near(func(g): return g.k == "tree")[0]
+		h.place(Vector3(g.x + 1.6, Land.height(g.x + 1.6, g.z), g.z), -1.57)
+		v.pitch = 0.2
+		await hand("stoneAxe")
+		await go(g.x, g.z, g.get("r", 0.4) + 1.0, 6.0)
+		v.yaw = atan2(g.x - h.p.x, g.z - h.p.z)
+		ticks(120)
+		cell = 700
+		button(MOUSE_BUTTON_LEFT)
+		ticks(1)
+		button(MOUSE_BUTTON_LEFT, false)
+		await strip("first", 15, 3)
+	if on("up"):      # steeply up and down again: he melts away and comes back
+		h.place(Vector3(6, Land.height(6, 12), 12), 0.4)
+		v.yaw = 0.4
+		ticks(60)
+		cell = 700
+		for way: float in [-1.0, 1.0]:
+			for i in 15:
+				for j in 3:
+					v.pitch = clampf(v.pitch + way * 0.025, -0.95, 0.16)
+					ticks(1)
+				await snap("up%s%02d" % ["a" if way < 0.0 else "b", i])
+	if on("back"):    # something close behind him, and somebody before him
+		var who := Fig.person({"wear": ["head_m1", "head_m1_hair", "tunicA", "tunicA_trim", "trousers", "boots", "arms"]})
+		main.add_child(who)
+		var R := Houses.HOUSE
+		var cx: float = (R.x0 + R.x1) / 2.0
+		var cz: float = (R.z0 + R.z1) / 2.0
+		for q: Array in [["wall", R.x1 + 0.6, cz, PI / 2.0], ["wall2", R.x0 - 0.6, cz, -PI / 2.0], ["gable", cx - 1.5, R.z0 - 0.6, PI], ["corner", R.x0 + 0.8, R.z0 + 0.8, PI / 4.0], ["inside", R.x1 - 0.7, cz, -PI / 2.0], ["inside2", cx, R.z0 + 0.7, 0.0]]:
+			h.place(Vector3(q[1], Land.height(q[1], q[2]), q[2]), q[3])
+			var at := h.p + Vector3(sin(q[3]), 0, cos(q[3])) * 1.5
+			who.position = at
+			who.rotation.y = q[3] + PI
+			who.play("idle")
+			v.yaw = q[3]
+			v.pitch = 0.16
+			ticks(1)
+			for i in 90:
+				who.tick(S)
+				ticks(1)
+			await snap("back_" + q[0])
+			say("%s: %.2f m off, squeezed %.2f, %.2f beside" % [q[0], v.got, v.tight, v.beside])
+			who.position.y -= 50.0
+			hold("w")
+			for i in 6:
+				ticks(10)
+				await snap("back_%s_go%d" % [q[0], i])
+			hold("w", 0.0)
+		who.queue_free()
+	if on("cost"):    # what the eye costs: in the open, with a wall at its back, in a room, and as it chooses its way round a tree
+		var R := Houses.HOUSE
+		var g = near(func(g): return g.k == "tree")[0]
+		for q: Array in [["open", 6.0, 12.0, 0.4], ["wall", R.x1 + 0.6, (R.z0 + R.z1) / 2.0, PI / 2.0], ["room", R.x1 - 0.7, (R.z0 + R.z1) / 2.0, -PI / 2.0], ["tree", g.x + 1.6, g.z, -PI / 2.0]]:
+			h.place(Vector3(q[1], Land.height(q[1], q[2]), q[2]), q[3])
+			v.yaw = q[3]
+			v.pitch = 0.16
+			ticks(60)
+			var all := 0
+			var worst := 0
+			for i in 240:
+				var t := Time.get_ticks_usec()
+				v.tick(S, h)
+				if q[0] == "tree": v._pick_side(h)
+				t = Time.get_ticks_usec() - t
+				all += t
+				worst = maxi(worst, t)
+			say("COST the eye, %s: %.3f ms a frame, at most %.3f; squeezed %.2f" % [q[0], all / 240000.0, worst / 1000.0, v.tight])
