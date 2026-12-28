@@ -12,6 +12,8 @@ extends Node3D
 const PEOPLE := "people"
 ## The first of a person's bones that belongs to the body and not to the legs.
 const SPLIT := 9
+## How many of a person's bones have movements; what hangs (braids, capes) comes after them.
+const OWN := 22
 
 # ---------------------------------------------------------------- what a file holds
 
@@ -138,8 +140,9 @@ var q: Array[Quaternion] = []         ## the turning of each bone, as shown
 var at := Vector3.ZERO                ## where the bone that carries the others is
 var low: Layer                        ## his legs' movements, or all of him
 var up: Layer                         ## his body's, when it goes by movements of its own (`split`)
-var man: RefCounted                   ## what is laid over the movements of a person near the eye: Man
+var body: Body                        ## what is laid over the movements of a person near the eye
 var paws: RefCounted                  ## and of a beast: Paws
+var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
 var fall: RefCounted                  ## Fall, once it has fallen
 var now := ""
 
@@ -179,11 +182,14 @@ func tint(n: String, c: Color) -> void:
 	if parts.has(n): (parts[n] as MeshInstance3D).set_instance_shader_parameter("tint", c)
 
 var _flash := 0.0
-## The pale blink of one who is struck, 0 to 1 (a common blow: 0.24).
+## The pale blink of one who is struck, 0 to 1 (a common blow: 0.24). It goes over by itself in a sixth of a second.
 func flash(much: float) -> void:
 	if much == _flash: return
 	_flash = much
 	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("flash", much)
+
+func pale(dt: float) -> void:
+	if _flash > 0.0: flash(maxf(0.0, _flash - dt * 1.5))
 
 # ---------------------------------------------------------------- his movements
 
@@ -324,6 +330,7 @@ func play_at(n: String, u: float, fade := 0.15) -> void:
 
 ## One frame of the movements alone. People and beasts near the eye go through Man and Paws instead (docs/state/figures.md).
 func tick(dt: float) -> void:
+	pale(dt)
 	if fall:
 		fall.tick(dt)
 		return
@@ -350,6 +357,12 @@ func write() -> void:
 
 ## What hangs on him goes where the bones are.
 func hang() -> void:
+	if over:
+		for k in grip:
+			var g: Array = S.grips[k]
+			var i: int = g[0]
+			(grip[k] as Node3D).transform = Transform3D(Basis(body.Ki * body.G[i]), body.Ki * body.P[i]) * (g[1] as Transform3D)
+		return
 	for k in grip:
 		var g: Array = S.grips[k]
 		(grip[k] as Node3D).transform = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)
@@ -391,8 +404,12 @@ func hold(where: String, item: Variant) -> Node3D:
 
 ## Something out of the world's models (src/things.gd).
 static func thing(n: String) -> MeshInstance3D:
-	if Main.it == null or not Main.it.things.shapes.has(n): return null
-	return Main.it.things.held(n)
+	var shape := Data.mesh(n)
+	if shape == null: return null
+	var m := MeshInstance3D.new()
+	m.mesh = shape
+	m.material_override = Main.it.things.mats.held if Main.it else null
+	return m
 
 # ---------------------------------------------------------------- who is worth the work
 

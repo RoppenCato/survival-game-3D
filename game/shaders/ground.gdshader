@@ -14,7 +14,7 @@ void fragment(){ vec3 n=normalize(vNo); vec2 p=vW.xz; Ground g; vec3 c=groundCol
     if(g0>.02){ s=shA(0.,p/2.3); lay(c,s,g0,vec3(.16,.30,.07),vec3(.50,.47,.20),.62); gl.xz+=(s.ba*2.-1.)*g0*.5; }
     if(g.E>.02){ vec4 ps=paintAt(p); float ru=ps.r+(g.J.y-.5)*.16, r2=(1.-smoothstep(.0,.10,abs(ru-.80)))*smoothstep(.3,.6,g.J.x+.2); c*=1.-.16*r2*g.E; s=shA(1.,p/2.9); lay(c,s,g.E,vec3(.60,.48,.26),vec3(.40,.375,.335),.95); gl.xz+=(s.ba*2.-1.)*g.E; }
     if(g.G>.02){ s=shA(2.,p/1.7); lay(c,s,g.G,vec3(.30,.32,.36),vec3(.43,.30,.20),.80); gl.xz+=(s.ba*2.-1.)*g.G; }
-    if(g.L>.02){ s=shA(4.,p/2.4); lay(c,s,g.L,vec3(.150,.240,.050),vec3(.350,.215,.095),.95); gl.xz+=(s.ba*2.-1.)*g.L; }
+    if(g.L>.02){ s=shA(4.,p/2.4); lay(c,s,g.L,vec3(.150,.240,.050),mix(vec3(.350,.215,.095),vec3(.50,.24,.05),uAutumn),.95); gl.xz+=(s.ba*2.-1.)*g.L; }
     if(g.R>.02){ s=shA(3.,p/3.1); lay(c,s,g.R,vec3(.34,.30,.27),vec3(.82,.70,.58),.90); gl.xz+=(s.ba*2.-1.)*g.R;
       vec2 rd=vec2(.86,.51); float ph=dot(p,rd)*36.+texture(uN,p*.043).r*60.+texture(uN,p*.19).r*9., fw=1.-smoothstep(.5,1.6,fwidth(ph)), rk=g.R*fw*smoothstep(.46,.60,g.J.x*.55+g.J.z*.45)*smoothstep(-1.4,-.4,vW.y); c*=1.+.10*sin(ph)*rk; gl.xz+=rd*cos(ph)*.22*rk;
       float wh=.47+(g.J.x-.5)*.34, wr=(1.-smoothstep(.05,.13,abs(vW.y-wh)))*smoothstep(.40,.54,g.J.y)*g.R; if(wr>.02){ s=shA(6.,p/2.0); s.g=.5+(s.g-.5)*step(.35,wr+.35*s.r); lay(c,s,smoothstep(.1,.5,wr),vec3(.150,.105,.050),vec3(.62,.50,.28),.9); gl.xz+=(s.ba*2.-1.)*wr*step(.2,abs(s.g-.5)); } }
@@ -22,5 +22,10 @@ void fragment(){ vec3 n=normalize(vNo); vec2 p=vW.xz; Ground g; vec3 c=groundCol
     gl*=1.-smoothstep(24.,54.,dd); }
   /* the sand the waves have just left: dark as far as they reach, and shining while it drains */
   if(vCo<5.&&vW.y<.6){ float ex=surfE(p,uTime), u=surfU(p,0.,uTime), hi=ex*.205+(nz(p*.33)-.5)*.05+(nz(p*1.1)-.5)*.02, wet=1.-smoothstep(hi,hi+.035,vW.y), run=u<.28?mix(.15,1.,u/.28):exp(-(u-.28)*2.6), sh=(1.-smoothstep(hi-.035,hi-.005,vW.y))*run; vec3 vv=normalize(CAMERA_POSITION_WORLD-vW); c*=mix(vec3(1.),vec3(.60,.62,.68),wet); em+=uHor*sh*(.05+.55*pow(1.-max(vv.y,0.),3.)); }
-  vec3 wn=normalize(n+gl*.62); NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=0.; EMISSION=em+skyLight(c,wn); FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
+  vec3 wn=normalize(n+gl*.62); float op=0.;
+  if(uWx.x+uWx.y>.002){ vec4 ps=paintAt(p); op=weatherOn(c,vW,wn,.36,.96*(1.-.55*smoothstep(.35,.8,ps.r+(g.J.y-.5)*.4))*smoothstep(.02,.30,vW.y+(g.J.x-.5)*.2));
+    /* puddles in the paths and the hollows, the sky in them and the rings of the drops going out */
+    if(uWx.x>.25&&vW.y>.55&&vCo>4.&&dd<90.){ float pa=max(ps.r,ps.g), pn=nz(p*.107+.37)*.62+nz(p*.31)*.38, pu=smoothstep(.555,.585,pn+(uWx.x-1.)*.12)*smoothstep(.45,.75,pa)*smoothstep(.975,.992,n.y)*op;
+      if(pu>.01){ vec3 vv=normalize(CAMERA_POSITION_WORLD-vW); float ri=0.; if(uWx.w>.02&&dd<26.){ for(int k=0;k<2;k++){ vec2 gg=p*(3.1+float(k)*1.7)+float(k)*7.3, id=floor(gg); float r1=fract(sin(dot(id,vec2(127.1,311.7))+float(k))*43758.5), tt=uTime*(1.1+r1)+r1*9., cc=floor(tt), f=tt-cc; float r2=fract(sin(dot(id+cc,vec2(269.5,183.3)))*43758.5), r3=fract(r2*57.); if(r2<uWx.w){ float d=length(fract(gg)-.5-(vec2(r2,r3)-.5)*.4); ri+=(1.-smoothstep(.0,.07,abs(d-f*.42)))*(1.-f); } } }
+        float fr=.16+.84*pow(1.-max(vv.y,0.),3.); c=mix(c,c*.42,pu); em+=mix(uTop,uHor,.55+.45*pow(1.-max(vv.y,0.),2.))*pu*(fr*.50+ri*.22); wn=normalize(mix(wn,vec3(0.,1.,0.),pu)); } } } NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=0.; EMISSION=em+roofed(skyLight(c,wn),roomAt(vW,wn).x); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,op*(1.-.85*g.S)); FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
 void light(){ DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION*toon(dot(NORMAL,LIGHT))/PI; }

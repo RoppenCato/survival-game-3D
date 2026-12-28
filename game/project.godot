@@ -51,6 +51,14 @@ uSeaK={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+uRoom={
+"type": "sampler2D",
+"value": ""
+}
+uRoomAt={
+"type": "vec3",
+"value": Vector3(-100000, -100000, 1)
+}
 uAutumn={
 "type": "float",
 "value": 0.0

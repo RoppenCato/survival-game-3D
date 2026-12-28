@@ -15,10 +15,11 @@ vec3 groundCol(vec2 p,float h,float coast,float up,out Ground o){
   vec4 s=paintAt(p); vec4 a4=aoAt(p); float ao=a4.r, j=(b-.5)*.55+(c-.5)*.5+(nz(p*.71+.21)-.5)*.34;
   vec3 g=mix(vec3(.128,.212,.060),vec3(.225,.318,.088),smoothstep(.34,.62,a*.6+b*.4)); g=mix(g,vec3(.345,.392,.138),smoothstep(.56,.74,b*.5+d*.5)*.65); g*=.88+.24*step(.52,d*.6+c*.4);
   g=mix(g,vec3(.096,.176,.062),smoothstep(.25,.62,s.a+j*.4)*.75);
+  /* autumn: the open grass gone to straw and rust, the woods' floor to fallen leaves */ g=mix(g,mix(vec3(.330,.270,.095),mix(vec3(.420,.300,.100),vec3(.330,.150,.050),smoothstep(.5,.75,s.a+j*.6)),smoothstep(.35,.7,b*.55+d*.45))*(.78+1.0*dot(g,vec3(.33))),uAutumn*.72);
   vec3 earth=mix(vec3(.268,.168,.090),vec3(.372,.250,.142),smoothstep(.4,.65,c*.5+d*.5)), grav=mix(vec3(.300,.272,.232),vec3(.455,.420,.360),step(.55,nz(p*.62))), ash=mix(vec3(.050,.042,.040),vec3(.135,.122,.115),smoothstep(.35,.7,c*.6+b*.4));
   float we=smoothstep(.42,.56,s.r+j*.42), wg=smoothstep(.42,.56,s.g+j*.42), wa=smoothstep(.34,.6,s.b+j*.42);
   float tr=max(smoothstep(.10,.42,s.r+j*.30),smoothstep(.10,.42,s.g+j*.30)); g=mix(g,vec3(.330,.330,.150)*(.86+.3*c),tr*.62);
-  float wl=max(smoothstep(.40,.48,a4.b*.50+s.a*.26*step(.02,a4.b)+j*.62),we*smoothstep(.35,.60,a4.b+j*.3)); vec3 lit=mix(vec3(.180,.128,.066),vec3(.262,.188,.092),smoothstep(.4,.62,c*.5+d*.5));
+  float wl=max(smoothstep(.40,.48,a4.b*.50+s.a*.26*step(.02,a4.b)+j*.62),we*smoothstep(.35,.60,a4.b+j*.3)); vec3 lit=mix(vec3(.180,.128,.066),vec3(.262,.188,.092),smoothstep(.4,.62,c*.5+d*.5)); lit=mix(lit,vec3(.390,.200,.066),uAutumn*.55);
   float mid=smoothstep(.72,1.,s.r+j*.25); earth=mix(earth,vec3(.445,.318,.196),mid*.45*(.6+.8*d)); earth*=1.-.20*(1.-smoothstep(.42,.80,s.r+j*.42));
   float p1=nz(p*.83+.5), p2=nz(p.yx*1.37+.13); grav*=.84+.34*smoothstep(.35,.65,p1*.5+p2*.5); grav*=1.-.18*(1.-smoothstep(.45,.85,s.g+j*.42));
   vec3 col=mix(g,earth,we); col=mix(col,grav,wg); col=mix(col,ash,wa); wl*=(1.-wg)*(1.-wa); col=mix(col,lit,wl);

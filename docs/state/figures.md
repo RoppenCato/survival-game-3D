@@ -38,3 +38,27 @@ What a figure out of sight costs is almost nothing: its movements go on, its bon
 `sh tools/figs.sh figs="wolf run; bear attack; man walk" out=C:/folder n=8 views=side,front,eye` gives a sheet for each: moments along the
 movement's time across, views down. `figs=list` names every figure, movement and piece of clothing; `game/src/lookfig.gd` tells the rest
 (`go=1.4` walks him over a striped ground: do the feet slide; `hold=ironSword,roundShield_3`; `man:mail,helm,trousers,boots,fists`).
+
+## The hero (`game/src/hero.gd`)
+
+He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'s. The files round him: `body.gd` (the body laid over the movements), `strokes.gd`
+(stands and strokes as poses), `hang.gd` (braids, capes), `trial.gd` (the trial piece's fight, which goes when `Fight` stands).
+
+**What others set, before `hero.tick(dt)`, anew each frame** (as `fight.js` did; `trial.gd`, `before`, is a small working example):
+
+| Field | What |
+| --- | --- |
+| `facing` | he keeps his face where the player looks (guard, draw, a blow wound up); the browser's `I.face` |
+| `at` | the way he turns to instead (a yaw), or `null`; the browser's `I.at` |
+| `turn_to` | the way he turns while an act goes on, or `null` |
+| `stance` | a pose held: `Strokes.POSE.wall`, `.blade`, `.fists`, `.spear`, `.ready`, `.readyBare`, `.wind`, `.windSpear`, `.crouch`; `Strokes.without(pose, "L")` leaves a hand free; `Strokes.archer(hero.bow_q)`; `null` |
+| `reach` | `{"R": null or hand, "L": ...}`: a hand led somewhere: `{p, y, x, e: Vector3, k, m, w: true (they are the world's), haft, bob, sway, cap, out}`, as in `fight.js` but with `Vector3`. y: where the thing in it points, x: its edge, e: where the elbow points. No `p`: it only turns |
+| `hold` | `{}` or `{name, rate, at, full, k}`: a movement his body stays in (`carry`, `bow_draw`) |
+| `twist`, `pitch` | the chest turned and bent back for a blow, in radians |
+| `look`, `alert` | what he looks at (`Vector3` or `null`); something near means him harm |
+| `heavy`, `strong` | he carries something big; it does not slow him |
+
+**What others call and read:** `act(name, {track: Strokes.TRACK.cut1, dur, hit, on, done, blow, face, slow, root, kin, ...})` (without `track` the movement of that name plays its stretch `from` to
+`to`); `one` (`{}` when he does nothing); `want_dash = true`, `dash` (`{}` when none); `step = {x, z, t}`; `shove = Vector3`; `body.knock(x, z, k)`; `fig.flash(0.24)`; `down`; `fixed = {x, y, z, yaw, clip, tilt,
+roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the node), `dress(wear)`, `fist` + `fists()`, `torch_on`; `place(p, yaw)` sets him down elsewhere; `floor_at(x, z)`;
+`fig.place("R").global_transform` where his fist is; `p, v, yaw, drawn, ground, swim, wet, speed, clip`.

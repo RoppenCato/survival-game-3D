@@ -44,7 +44,7 @@ def spin(ax, a):
 class Figure(Glb):
     """a .glb whose movements can be read, changed and written; meshes and skins stay as they are, byte for byte"""
     def __init__(s, path):
-        super().__init__(path); s.path = path; s.ix = {n: i for i, n in enumerate(s.names)}; s.G0 = s.rest()[0]; s.R0 = {n: s.G0[i, :3, :3] / np.linalg.norm(s.G0[i, :3, :3], axis=0) for n, i in s.ix.items()}; s.P0 = {n: s.G0[i, :3, 3].copy() for n, i in s.ix.items()}; s.clips = {}
+        super().__init__(path); s.path = path; s.ix = {**{n: i for i, n in enumerate(s.names)}, **{s.names[i]: i for k in s.j.get('skins', []) for i in k['joints']}}; s.G0 = s.rest()[0]; s.R0 = {n: s.G0[i, :3, :3] / np.linalg.norm(s.G0[i, :3, :3], axis=0) for n, i in s.ix.items()}; s.P0 = {n: s.G0[i, :3, 3].copy() for n, i in s.ix.items()}; s.clips = {}
         for a in s.j.get('animations', []): s.clips[a['name']] = s._read(a)
     def _read(s, a):
         """{node: (rotations [n, 4] or None, places [n, 3] or None)}, thirty a second from nought"""
@@ -220,3 +220,63 @@ def breath(amount=1.0, every=3.6, hands=1.0):
     def f(t, u, v, secs=None):
         b = math.sin(2 * math.pi * t / every); v[AT['c']][1] -= 1.1 * amount * b; v[AT['sh']][0] += 1.6 * amount * b; v[AT['sh']][2] += 1.6 * amount * b; v[AT['h']][1] += .0015 * amount * b; v[AT['hd']][1] -= .35 * amount * b
     return f
+# ---------------------------------------------------------------- a beast on four legs
+"""A beast's measure: x to its LEFT, y up, z the way it looks. A pose:
+  b   the whole trunk, off its place [x, y, z]              br  turned round the point between its hips [yaw, pitch (nose down), roll (to its right)]
+  c   the shoulders' own turn against the trunk             hp  the hips' own
+  m   where the muzzle is, off its place at rest; ms 1 = it goes with the shoulders, 0 = it is a place over the ground     hd  the head's turn (ms: against the shoulders)
+      The neck finds its way by itself and may stretch a little: a grazing neck does.
+  t   the tail [yaw, up] and its tip's                      e   the ears [left forward (laid back: minus), left out, right forward, right out]      j  the jaw's opening
+  fL fR hL hR a foot: p off its place at rest [x, height, z], r the shank's lean (the hoof's end forward: plus), t the toes' bend back"""
+BK = [('b', 3), ('br', 3), ('c', 3), ('hp', 3), ('m', 3), ('ms', 1), ('hd', 3), ('t', 4), ('e', 4), ('j', 1)]; LEGS = ('fL', 'fR', 'hL', 'hR')
+BB = {**{k: [0] * n for k, n in BK}, 'ms': [1], **{l: {'p': [0, 0, 0], 'r': 0, 't': 0} for l in LEGS}}; BA = {}
+def _lay():
+    n = 0
+    for k, m in BK: BA[k] = slice(n, n + m); n += m
+    for l in LEGS: BA[l] = slice(n, n + 5); n += 5
+    return n
+BSIZE = _lay()
+def bposes(keys, base=None):
+    was = {k: (dict(v) if isinstance(v, dict) else list(v)) for k, v in {**BB, **(base or {})}.items()}; o = []
+    for t, k in keys:
+        for n, v in k.items(): was[n] = {**was[n], **v} if isinstance(v, dict) else (list(v) if isinstance(v, (list, tuple)) else [v])
+        x = np.zeros(BSIZE)
+        for n, _ in BK: x[BA[n]] = was[n]
+        for l in LEGS: x[BA[l]] = [*was[l]['p'], was[l]['r'], was[l]['t']]
+        o.append((t, x))
+    return o
+def least(a, b):
+    """the smallest turn that brings a over b"""
+    a, b = unit(a), unit(b); n = np.cross(a, b); s = np.linalg.norm(n); return np.eye(3) if s < 1e-9 else spin(n / s, math.atan2(s, a @ b) / D)
+class Beast:
+    def __init__(s, fig, muzzle, stretch=1.22):
+        s.f = fig; s.P0 = fig.P0; s.M0 = V(*muzzle); s.st = stretch; s.short = {}; s.has = lambda b: b in fig.ix; s.t = 0
+        s.bones = [b for b in ('body', 'hips', 'chest', 'neck', 'head', 'jaw', 'ear.L', 'ear.R', 'tail', 'tail2') if s.has(b)] + [l + q for l in LEGS for q in ('_up', '_lo', '_ft', '_to') if s.has(l + q)]
+        s.pv = (fig.P0['hL_up'] + fig.P0['hR_up']) / 2; s.end = {l: (fig.P0[l + '_to'] if s.has(l + '_to') else V(fig.P0[l + '_ft'][0], 0, fig.P0[l + '_ft'][2] + .03)) for l in LEGS}
+        s.H = fig.P0['fL_up'][1]
+    def solve(s, v):
+        g = lambda k: v[BA[k]]; P0 = s.P0; T, P = {}, {}; B = ypr(g('br')); T['body'] = B; P['body'] = s.pv + g('b') + B @ (P0['body'] - s.pv)
+        def child(b, p): P[b] = P[p] + T[p] @ (P0[b] - P0[p])
+        child('hips', 'body'); T['hips'] = B @ ypr(g('hp')); child('chest', 'body'); C = T['chest'] = B @ ypr(g('c')); child('neck', 'chest')
+        k = float(np.clip(g('ms')[0], 0, 1)); mz = s.M0 + g('m'); mz = (P['chest'] + C @ (mz - P0['chest'])) * k + mz * (1 - k); h = ypr(g('hd')); H = slerp(h, C @ h, k); T['head'] = H
+        hp = mz - H @ (s.M0 - P0['head']); d = hp - P['neck']; L0 = np.linalg.norm(P0['head'] - P0['neck']); L = np.linalg.norm(d); l = min(max(L, L0 * .92), L0 * s.st); s.miss('muzzle', abs(L - l)); T['neck'] = least(C @ (P0['head'] - P0['neck']), d) @ C; P['head'] = P['neck'] + unit(d) * l
+        for b, t in (('jaw', rx(g('j')[0])), ('ear.L', ypr([g('e')[1], g('e')[0], 0])), ('ear.R', ypr([-g('e')[3], g('e')[2], 0]))):
+            if s.has(b): child(b, 'head'); T[b] = H @ t
+        if s.has('tail'): child('tail', 'hips'); a = g('t'); T['tail'] = T['hips'] @ ry(a[0]) @ rx(a[1])
+        if s.has('tail2'): child('tail2', 'tail'); T['tail2'] = T['tail'] @ ry(a[2]) @ rx(a[3])
+        for l in LEGS:
+            q = v[BA[l]]; u, lo, ft, to = (l + z for z in ('_up', '_lo', '_ft', '_to')); child(u, 'chest' if l[0] == 'f' else 'hips'); E = s.end[l] + q[:3]; run = (E[2] - P[u][2]) - (s.end[l][2] - P0[u][2]); hi = max(.05, P[u][1] - E[1])
+            lean = math.atan2(run, hi) / D * (.95 if l[0] == 'f' else .55) + q[3]; F = rx(-lean); an = E + F @ (P0[ft] - s.end[l]); a0 = V(1, 0, 0); pole = V(0, 0, -1 if l[0] == 'f' else 1)
+            K, W = joint(P[u], an, np.linalg.norm(P0[lo] - P0[u]), np.linalg.norm(P0[ft] - P0[lo]), pole); ax = unit(np.cross(P0[lo] - P0[u], P0[ft] - P0[lo])); a1 = unit(np.cross(K - P[u], W - K)); a1 = a1 if a1 @ ax > 0 else -a1
+            T[u] = frame(K - P[u], a1) @ frame(P0[lo] - P0[u], ax).T; P[lo] = K; T[lo] = frame(W - K, a1) @ frame(P0[ft] - P0[lo], ax).T; P[ft] = W; T[ft] = F; s.miss(l, np.linalg.norm(an - W))
+            if s.has(to): child(to, ft); T[to] = rx(q[4])
+        return T, P
+    def miss(s, n, d): s.short[n] = max(s.short.get(n, (0, 0)), (float(d), s.t))
+    def clip(s, name, secs, keys, loop=True, base=None, more=None, lag=None):
+        K = bposes(keys, base); n = max(1, int(round(secs * 30))) + (0 if loop else 1); fr = []; s.f.now = []; s.short = {}
+        for f in range(n):
+            t = f / 30; v = curve(K, t, secs if loop else None)
+            for k, d in (lag or {}).items(): v[BA[k]] = curve(K, t - d, secs if loop else None)[BA[k]]
+            if more: more(t, t / secs, v)
+            s.t = t; T, P = s.solve(v); fr.append((T, {'body': P['body'], 'head': P['head']})); s.f.now.append(P)
+        s.f.put(name, fr, s.bones); print('  %-8s %3d poses%s' % (name, n, ''.join('   %s %.0f cm short at %.2f' % (k, q[0] * 100, q[1]) for k, q in s.short.items() if q[0] > .012)))
