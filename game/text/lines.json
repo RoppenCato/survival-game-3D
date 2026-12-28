@@ -1,0 +1,340 @@
+{
+  "line.arnor.meet": [
+    "Hello there. Out of the sea, washed upon my beach.",
+    "I am Arnor, the smith. They burned the rest. He always leaves one alive.",
+    "Help me mend the house by the well, and there's a place to sleep."
+  ],
+  "line.arnor.wait.no-walls": [
+    "If you fix that house, we will have somewhere to stay the night.",
+    "Boards in the gaps first. Then the thatch."
+  ],
+  "line.arnor.teach": [
+    "That's a home again. This will be of great help come winter.",
+    "My boat's been broken since the raid. I've mended her. She's yours.",
+    "Sail east. There you will find a village."
+  ],
+  "line.arnor.wait.meat": [
+    "Now find us something to eat. A boar, and save the sinew for a bow.",
+    "Bring a boar to the table in the yard and we will both eat.",
+    "Please see if you can find us something to eat."
+  ],
+  "line.arnor.deer": [
+    "Ah, you found sinew from a boar. You could make a bow at a workbench.",
+    "Catching a deer is hard, attacking from a distance makes it easier.",
+    "Roast me one, and I'll see to my boat."
+  ],
+  "line.arnor.deer.bow": [
+    "A bow already, and strung with boar. Good.",
+    "Now a deer. Roast me one, and I'll see to my boat."
+  ],
+  "line.arnor.wait.deer": [
+    "You'll need a bow to catch those deer.",
+    "Downwind, and slow. They hear you before they see you.",
+    "Please bring me cooked meat of a deer."
+  ],
+  "line.arnor.supper": [
+    "Thank you traveler. Once the night enters, feel free to sleep inside."
+  ],
+  "line.arnor.evening": [
+    "Sit, if you like. The fire doesn't mind company.",
+    "Smoke going straight up. Fair weather tomorrow.",
+    "Two winters I've kept this fire. It's never been this warm."
+  ],
+  "line.arnor.taught": [
+    "She pulls to the left. Lean right and she'll forgive you.",
+    "Tell them in the village you met Arnor. They'll know the rest.",
+    "I'll be here. Somebody has to keep the graves."
+  ],
+  "line.arnor.shore": [
+    "Go on. If you hear his story told, tell them how it ends here."
+  ],
+  "line.arnor.graves": [
+    "Thorgunna. She wouldn't pay. Her boys.",
+    "Grímhild kept the bees. Thorkel built our boats.",
+    "I cut her runes myself. She'd have laughed at them."
+  ],
+  "line.arnor.stone": [
+    "Cut deep. Rain takes a shallow name in ten winters.",
+    "Blood in the cuts. That's how Thorgunna's was done.",
+    "There. Now nobody can say this place is no one's."
+  ],
+  "line.arnor.arrive": [
+    "I couldn't sleep among the graves. Thorgunna wouldn't want me to.",
+    "Have you a smith? You have now."
+  ],
+  "line.arnor.settle": [
+    "First thing I'll make is hinges. A door that shuts is a home."
+  ],
+  "line.arnor.loom": [
+    "A sail's a winter's weaving. My mother cursed every thread of hers."
+  ],
+  "line.arnor.home": [
+    "Smoke from a roof I didn't mend. It's a good sight.",
+    "Iron rings different here. It's the sea air.",
+    "You did all this? Thorgunna would have hired you.",
+    "I left the shed door open at home. Someone else's turn."
+  ],
+
+  "line.aslak.brother": [
+    "Hogni went up the mountain three days back. After a crooked oak.",
+    "He knows every tree up there. He doesn't know the wolves have the old cave.",
+    "These knees won't take me up there. Yours would."
+  ],
+  "line.aslak.wait": [
+    "Anything? … No. Go on, then.",
+    "He's stubborn. He'd have found shelter. He'd have found somewhere.",
+    "The wolves sleep by day. Mostly."
+  ],
+  "line.aslak.found": [
+    "That's his adze. … I put that haft on it, the winter our father died.",
+    "There's no one left to build with. Unless you'd learn.",
+    "Bring me what a ship's made of. I'll show you what the two of us knew."
+  ],
+  "line.aslak.craft": [
+    "Hogni did the keels. I did the rest. Now I do both, slowly.",
+    "A ship's a tree that learned to swim. Bring me trees.",
+    "He'd have argued over every board you brought. I won't. Much."
+  ],
+  "line.aslak.sail-wait": [
+    "The sail? Hogni and I kept that for our own. Not for a stranger.",
+    "Hallveig wants a wolf on her stones. Stand there with us."
+  ],
+  "line.aslak.sail-land": [
+    "A sail takes a man away. I teach it to men with somewhere to come back to.",
+    "Stand a stone with your name cut in it. Ground like that pulls a man home."
+  ],
+  "line.aslak.sail-house": [
+    "A stone says whose ground it is. It doesn't keep the rain off.",
+    "Roof, bed and fire, on that ground. Then we'll talk of sails."
+  ],
+  "line.aslak.sail-open": [
+    "You stood at the stones with us. No stranger now. I'll show you the sail.",
+    "Flax. Steep it, beat it, spin it, weave it. Then swear."
+  ],
+  "line.aslak.provisions": [
+    "Salt fish in the hold. A hungry man turns back at the first island."
+  ],
+
+  "line.hogni.found": [
+    "An old man, sitting against the rock as if he'd stopped to rest.",
+    "An adze by his hand. Scratched in the rock: \"Tell Aslak I found his oak.\""
+  ],
+  "line.cave.traces": [
+    "A bed of heather, pressed flat by something the size of a cart.",
+    "Great bones, split for the marrow. Long ago.",
+    "Claw marks in the rock, higher than a man can reach."
+  ],
+
+  "line.blot.wait": [
+    "No wolf, no blót. The gods don't eat promises.",
+    "Summer's nearly gone, and the table's bare.",
+    "They're in the old cave. You know that."
+  ],
+  "line.blot.wolf": [
+    "A wolf. Good. They like a gift that bit back.",
+    "Dusk, then. Don't be late. They won't wait for you either."
+  ],
+  "line.blot.rite": [
+    "Njörd. Freyr. Here is a wolf of this island.",
+    "For a good year, and peace.",
+    "Blood on the stones. Blood on the posts. Blood on us.",
+    "Now we wait. They don't answer with voices.",
+    "They answer with weather.",
+    "Two stones. Don't look till the thunder's done.",
+    "Now we eat. The blood was theirs. The meat is ours."
+  ],
+  "line.blot.rune": [
+    "Ár. Plenty. We asked for a good year, and they wrote it.",
+    "Keep it. It's not often they answer so plainly."
+  ],
+  "line.blot.altar": [
+    "You'll want stones of your own, where you live.",
+    "Pile them under the open sky. No roof. They like to see.",
+    "And give what costs you. A free gift is no gift."
+  ],
+  "line.blot.after": [
+    "Stones don't keep themselves. Neither do people.",
+    "I've held this blót forty summers. Never the same storm twice.",
+    "Are your stones standing? Then go and stand by them."
+  ],
+
+  "line.jorunn.greet": [
+    "Salt's boiled from the sea here. Slow work. I don't give it away.",
+    "Flint, pelts, leather. That's what buys salt. Not stories.",
+    "You've come a long way to stand there. Trade, or move."
+  ],
+  "line.jorunn.swap": [
+    "Fair. Keep it dry.",
+    "Done. Salt keeps. Meat doesn't, without it.",
+    "I'll not tell you how good that is."
+  ],
+  "line.jorunn.nothing": [
+    "Nothing there I can't pick up off my own beach.",
+    "Come back with pelts. Wolf, not hare.",
+    "Flint I can use. Ours was picked off the beach long ago."
+  ],
+  "line.jorunn.loom": [
+    "My mother's loom. The weights, the beam, the sword.",
+    "The flax you find yourself. It grows wild where it's wet."
+  ],
+
+  "line.fisherman.meet": [
+    "Sit, sit. The sea has fed me for sixty years and not run dry yet.",
+    "You've hands. Have you a rod? No. Thought not."
+  ],
+  "line.fisherman.lesson": [
+    "Hazel. Cut it green. It bends and doesn't break. Like me.",
+    "Line in. Then wait. The sea pays when it pays.",
+    "Feel that? Don't pull. Let him tire first."
+  ],
+  "line.fisherman.after": [
+    "Cod wants salt. Herring wants smoke. Everything wants patience.",
+    "Hang them on the racks. The wind does the work.",
+    "Bring me what you catch. I'll tell you what it wants.",
+    "Sixty years. The fish haven't learnt. Neither have I."
+  ],
+  "line.gamli.apart": [
+    "Folk talk. Fish don't.",
+    "Too many neighbours over there. Here the gulls shout, and they don't borrow.",
+    "My wife's buried on the big island. I can see her from here."
+  ],
+
+  "line.eadric.talk": [
+    "Copper, from the south. Silver buys it. Pelts don't.",
+    "My scales don't know what a wolf pelt is. They know silver.",
+    "You've not seen the jarl's town? Walls taller than a mast, and roads.",
+    "Wear a cross down there. Or a hammer. Most wear both, to be safe."
+  ],
+
+  "line.folk.greeting": [
+    "Fair winds brought you, or foul?",
+    "The well is sweet here. Drink if you like.",
+    "Keep a fire. Keep a roof. The rest comes.",
+    "You will find no work here, but no trouble either.",
+    "You came in Arnor's boat. He'd not give her to just anyone.",
+    "Good boat, in the sound. Where the water goes dark she'd not last a morning.",
+    "Ormr's men came by last winter. We paid them in wool and they left.",
+    "Pay, and they leave. Fight, and they burn.",
+    "My brother went east with the traders. Rivers all the way, he said.",
+    "East is trade. West is nothing but sea.",
+    "Colder north of here than you would think.",
+    "The hall in the south has silver on its walls. And a hundred spears round it.",
+    "Hallveig feeds the gods. The rest of us feed Hallveig."
+  ],
+  "line.folk.roles": [
+    "(farmer) Mind the goat: she butts.",
+    "(farmer) Hay's down. If it rains now, I'll know who to blame.",
+    "(farmer) Boars in the turnips again. Eat one, if you like. A boar.",
+    "(fisher) The herring run at dawn, out past the skerry.",
+    "(fisher) That boat has crossed worse water than this.",
+    "(fisher) Nets first, breakfast after. That's how you get breakfast.",
+    "(weaver) Wool from our own sheep. Feel it.",
+    "(weaver) The loom took a winter to build.",
+    "(weaver) Madder for red, woad for blue. Brown you get for nothing.",
+    "(smith) My bench is yours if you leave it as you found it.",
+    "(smith) Everybody wants nails. Nobody wants to pay for nails.",
+    "(merchant) Ormr's men had our wool. The stalls stay bare till the traders come.",
+    "(merchant) Old Aslak built half the boats round here. His brother, the rest."
+  ],
+  "line.folk.wolves": [
+    "Don't be out after dark. They hunt in threes and fours now.",
+    "One wolf you can shout at. Four, you climb something.",
+    "They've taken the old troll cave. Wolves don't mind the smell.",
+    "In the cave they come at you one at a time. Out here, all at once.",
+    "They won't come near a torch. Hold it up, and hold it steady."
+  ],
+  "line.folk.pot": [
+    "Stir it. Don't stare at it.",
+    "Whatever the woods give. Taste.",
+    "My mother's way. Yours now, I suppose.",
+    "Angelica for the broth. It grows by the stream."
+  ],
+  "line.folk.old-man-dead": [
+    "You killed the Old Man? … Somebody had to, I suppose.",
+    "My grandmother said he'd outlive us all. She was nearly right.",
+    "He was only the old one. Further out, they're not old."
+  ],
+  "line.folk.ruin": [
+    "Ulfar's place. Southern ships, three summers back. They came for thralls.",
+    "Red and white sails. When you see them, get inland."
+  ],
+  "line.folk.ormr": [
+    "Ormr Midgardbane. Say it quietly. They say the sea listens to him.",
+    "They say the Serpent fears him. The Serpent has more sense than we do.",
+    "Every place he burns, he leaves one alive. To tell it."
+  ],
+  "line.ruin.seen": [
+    "A quern by the door, still set for grinding. Nobody to turn it.",
+    "A grave by the threshold, the turf sunk. One stone, no runes."
+  ],
+
+  "line.rune.strong-back": [
+    "Folk say the Old Man was a man once.",
+    "Whoever has his rune carries like a bear, and never feels the load."
+  ],
+  "line.year.opens": [
+    "(spring) The ice goes out. The sea is open again.",
+    "(summer) The long days. The sun hardly sets.",
+    "(autumn) The leaves turn. The winter nights are coming.",
+    "(winter) Snow on the roofs. The sea is shut till spring."
+  ],
+
+  "rumour.troll-cave.old-man": [
+    "Old Aslak's brother went up the mountain and hasn't come down.",
+    "Hogni went up for timber. With the wolves in the old cave, I'd not have gone."
+  ],
+  "rumour.flint.beaches": [
+    "You'll find no flint on this island. The beaches round, though.",
+    "I heard better weapons can be made from flint, if you've the hands for it.",
+    "Flint takes an edge field stone never will. My father shaved with it."
+  ],
+  "rumour.saltvik.trade": [
+    "Jorunn at Saltvik boils salt. She'll swap it for pelts, if they're good ones.",
+    "Saltvik wants flint and leather. Their beach gives them nothing but salt."
+  ],
+  "rumour.aslak.pines": [
+    "There are old pines on {place}. That's mast timber.",
+    "The old pines on {place}? You'd blunt a stone axe on one."
+  ],
+  "rumour.flax.wild": [
+    "There's flax gone wild in Ulfar's old fields. Blue flowers, gone by noon.",
+    "Wild flax grows on {place}, down where the ground's wet."
+  ],
+  "rumour.tangholm.gamli": [
+    "Gamli out on Tangholm knows every fish by its first name. Ask him.",
+    "Want to fish? Row out to Gamli's. He'll teach you, and grumble."
+  ],
+  "rumour.almey.elm": [
+    "The best bow wood grows on Almey. Elm, old and straight.",
+    "There are elms on Almey older than the village. Bend a branch, it won't break.",
+    "The first woman was made from an elm, they say. On Almey you'd believe it."
+  ],
+  "rumour.old-man.age": [
+    "The Old Man's on {place} now. Grey to the ears, and slower.",
+    "Scarred like a shield after a long summer. Not everything that hit him lived.",
+    "He's old for a bear. The old ones are the worst. They've learnt."
+  ],
+  "rumour.old-man.name": [
+    "Don't say his name out there. Call him the Old Man. He might let you go.",
+    "He was a man once, my grandmother said. One who wouldn't stop being angry.",
+    "He's never swum off. Nobody's given him a reason to."
+  ],
+  "rumour.ulfarstad": [
+    "Ulfar's old place is on {place}. Burnt.",
+    "Nobody goes to Ulfar's. The land's unlucky, they say. The fields don't know it."
+  ],
+  "rumour.roseroot": [
+    "High on the mountain there's a root that smells of roses. Closes a wound.",
+    "Roseroot grows where the goats won't go. My mother kept some for the bad cuts."
+  ],
+  "rumour.trolls.north": [
+    "The trolls went north, my grandmother said. For the cold, and the long nights.",
+    "My father heard them go. All one night, the ground shaking.",
+    "Sun's too kind here for trolls."
+  ],
+  "rumour.south.town": [
+    "The jarl in the south has a town with walls taller than a mast.",
+    "Down south there are roads between the towns. You'd never need a boat.",
+    "The southern jarl's hall has glass in it, they say. Glass, to look through."
+  ]
+}
