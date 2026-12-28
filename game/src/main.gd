@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_child(sea)
 	sea.start()
 	sky.sea_mat = sea.material_override
+	Deep.start()
 	ink = Ink.new()
 	ink.noise = noise
 	var comp := Compositor.new()
@@ -132,7 +133,7 @@ func _parts(glass: CanvasLayer) -> void:
 		if from.chapter == 1: Play.chapter_one()
 	else:
 		Play.slot = from.get("slot", _last_slot())
-		var d = Play.read(Play.slot) if Play.keep else null
+		var d = Play.read(Play.slot) if Play.keep or Play.trial else null
 		if d: Play.take_over(d)
 	add_child(smith)
 	smith.start()
@@ -204,7 +205,7 @@ func storm(k: float) -> void:
 func clear(x: float, z: float) -> bool:
 	for q in Things.near(x, z):
 		if Vector2(q[0] - x, q[1] - z).length() < q[2] + 0.4: return false
-	for w in Things.walls:
+	for w in Things.walls_near(x, z):     # where he falls may be far from where he wakes
 		var a := Vector2(w[0], w[1])
 		var d := Vector2(w[2], w[3]) - a
 		var u := clampf((Vector2(x, z) - a).dot(d) / maxf(0.01, d.length_squared()), 0.0, 1.0)
@@ -221,12 +222,14 @@ func _notification(w: int) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and not busy():
-		view.look(e.screen_relative)
+		view.look(UI.aimed(e.screen_relative))
 	elif e is InputEventMouseButton: _button(e)
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
-	if busy(): return
+	if busy():
+		if not e.pressed: Fight.let_go()     # let go while the picture is dark is let go
+		return
 	if hands.build and Builder.input(e): return
 	match e.button_index:
 		MOUSE_BUTTON_LEFT:
@@ -266,7 +269,7 @@ func _pressed(e: InputEventKey) -> void:
 	if panel == "title": return
 	if panel:
 		if c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
-		elif OPENS.has(c) and panel != "menu": UI.open(OPENS[c])
+		elif OPENS.has(c) and not panel in ["menu", "end"]: UI.open(OPENS[c])
 		return
 	if UI.fading != null: return
 	if hands.build and Builder.input(e): return
@@ -340,6 +343,7 @@ func _frame(real: float) -> void:
 	Ship.tick(dt)
 	Fish.tick(dt)
 	hero.tick(dt)
+	Deep.tick(dt)
 	Fight.after(dt, real)
 	if not free_eye:
 		view.tick(real, hero, Fight.near)

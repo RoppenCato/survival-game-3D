@@ -15,3 +15,9 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 - `bot.gd` is what they share: walk there, look at it, press the prompt that begins with these words, chop, make a thing, talk, take a picture, and `want(...)`, which counts a fault.
 - A run stops itself after `MOST` seconds or twelve faults. `play.sh` prints what the bot said and every script error once.
 - A part played by itself gets what a player would have by then (`GIVEN`); the whole run gets nothing.
+
+## A save opened again
+
+`sh tools/play.sh saved all C:/folder` (`game/tests/saved.gd`): he gets things, builds, wakes a rune, takes what grows about him, saves; the game is opened anew from that save and everything is compared.
+**A run by script keeps its saves in `user://trial_saves/`** (`Play.folder()`), so it can never read, write or delete the player's own in `user://saves/`.
+Whatever is to outlive a night at the computer must be a key of `Play.fresh()`: a save keeps no others.

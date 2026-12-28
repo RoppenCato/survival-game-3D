@@ -82,10 +82,10 @@ func tick(dt: float) -> void:
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
 	var playing: bool = panel == ""
-	bars.visible = panel in ["", "bag", "shop"]
+	bars.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
 	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
 	world.visible = playing
-	mini.visible = panel in ["", "bag", "shop"]
+	mini.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
@@ -213,6 +213,8 @@ func _draw_world(c: Control) -> void:
 	for m in UI.marks(): _mark(c, m)
 	_foes(c)
 	if hint and hint.has("x"): _prompt(c)
+	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
+	if line: _reel(c, line.tight, line.near)
 	var bow = Fight.drawing()
 	if Main.it.hands.aim or bow: _aim(c, float(bow) if bow is float or bow is int else 1.0)
 
@@ -258,10 +260,13 @@ func _prompt(c: Control) -> void:
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
 	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
 	if hint.get("sub"):   # what it does, in small letters under it
-		var sw := UiLook.wide(hint.sub, 18, UiLook.medium) + 30.0
+		var lines := UiMini._broken(hint.sub, 340.0, 19)
+		var sw := 0.0
+		for l in lines: sw = maxf(sw, UiLook.wide(l, 19, UiLook.italic))
+		sw += 34.0
 		var sx := clampf(q.x, sw / 2.0 + 12.0, size.x - sw / 2.0 - 12.0)
-		c.draw_style_box(_pill, Rect2(sx - sw / 2.0, q.y + 24.0, sw, 34.0))
-		UiLook.write(c, hint.sub, Vector2(sx - sw / 2.0 + 15.0, q.y + 47.0), 18, UiLook.DIM, UiLook.medium)
+		c.draw_style_box(_pill, Rect2(sx - sw / 2.0, q.y + 25.0, sw, 14.0 + lines.size() * 23.0))
+		for i in lines.size(): UiLook.write(c, lines[i], Vector2(sx, q.y + 48.0 + i * 23.0), 19, UiLook.DIM if dull else UiLook.CREAM, UiLook.italic, 0.5)
 	if hint.get("c"):
 		var cw := price(c, hint.c, Vector2(q.x, q.y + 44.0), true)
 		c.draw_style_box(_pill, Rect2(q.x - cw / 2.0 - 13.0, q.y + 25.0, cw + 26.0, 38.0))
@@ -281,6 +286,28 @@ static func price(c: CanvasItem, cost: Dictionary, at: Vector2, only_measure := 
 		UiLook.write(c, words_[k], Vector2(x + 33.0, at.y + 6.0), 18, UiLook.BRIGHT if Play.count(k) >= cost[k] else UiLook.SHORT, UiLook.bold, 0.0, 2.2)
 		x += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
 	return w
+
+## A fish on the hook: the line from the rod to him, slack while there is give in it, straight and red when it is about to part.
+var _reel_test := []      ## for looking at it: [tight, near]
+
+func _reel(c: Control, tight: float, near: float) -> void:
+	var a := Vector2(size.x / 2.0 - 190.0, size.y - 176.0)
+	c.draw_style_box(_pill, Rect2(a.x - 26.0, a.y - 34.0, 432.0, 68.0))
+	var tip_ := a + Vector2(20, -20)
+	var end := a + Vector2(lerpf(372.0, 62.0, near), 6.0)
+	var shake := sin(UI.clock * 60.0) * 2.4 * smoothstep(0.72, 1.0, tight)
+	var sag := (1.0 - tight) * 30.0
+	var p := PackedVector2Array()
+	for i in 25:
+		var u := i / 24.0
+		p.append(tip_.lerp(end, u) + Vector2(0, sag * 2.8 * u * (1.0 - u) + shake * sin(u * PI)))
+	var own := Color("9fc069").lerp(Color("e8b23c"), smoothstep(0.35, 0.62, tight)).lerp(Color("d8412c"), smoothstep(0.62, 0.88, tight))
+	c.draw_polyline(p, Color("1c110a"), 6.4, true)
+	c.draw_polyline(p, own, 3.4, true)
+	c.draw_line(a + Vector2(-12, 24), tip_, Color("1c110a"), 7.0, true)
+	c.draw_line(a + Vector2(-12, 24), tip_, Color("b98a52"), 3.6, true)
+	c.draw_line(a + Vector2(-12, 24), a + Vector2(-4, 13), Color("e0c08a"), 4.6, true)
+	UiLook.draw_icon(c, "fish", end + Vector2(17, shake), 44.0)
 
 ## The bow's aim: four small strokes that draw together as the string comes back.
 func _aim(c: Control, k: float) -> void:

@@ -25,6 +25,10 @@ func _to(who: String) -> Variant:
 		say("!! nobody is called " + who)
 		return null
 	await tp(q.v.p.focus[0], q.v.p.focus[1])
+	for i in 240:      # the village comes to life beside the game, in the computer's own time
+		if q.v.on: break
+		await get_tree().process_frame
+		await step()
 	await secs(0.5)
 	for a in [0.0, 0.7, -0.7, 1.5, -1.5, 2.3, -2.3, 3.1]:
 		await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)

@@ -216,48 +216,48 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 
 - **Browser** is the browser 3D version (`dist/island3d.html` in the 2D project). **Yes**: there, played through by scripts, not yet judged
   by Robin unless said. **Partly**: what is missing is named. **No**: only in 2D, or nowhere.
-- **Godot (Robin's choice, 2026-12-28): nothing yet**, for every line but the four the first piece covers (marked **trial**, built 2026-12-28, not judged by Robin): the wreck's shore with its wood, the
-  hero's movement, felling a tree, and a fight with one man.
+- **Godot** (Robin's choice, 2026-12-28), as of 2026-12-28. **Built**: in the game and played through by the script (`docs/state/testing.md`), looked at in pictures, **not yet played or judged by Robin**.
+  **Under way**: being written. How each system stands is in `docs/state/`.
 
 ## Chapter 0
 
 | Item | Browser | Godot |
 | --- | --- | --- |
-| The starter island: coast, ground, hills, wood, steading, graves, knoll | Yes | trial (the wreck's shore and the wood behind it) |
-| The wreck and the start; choosing a name | Partly: no choosing of a name found | trial (the shore) |
-| Moving: run, sprint, jump, dodge, sneak, swim, wade | Yes | trial (run and jump) |
-| Gathering, felling, quarrying, trees that fall with weight | Yes | trial (one tree) |
-| The bag, making things, the first tools, the wooden sword | Yes | nothing yet |
-| Boar and deer, the bow and the quiver, carrying, butchering, roasting | Yes | nothing yet |
-| Arnor, his talk and his quests, the quests in the book | Yes | nothing yet |
-| Arnor's house mended, its roof laid piece by piece | Yes | nothing yet |
-| Building freely, about forty pieces, roof pieces, painted paths | Yes | nothing yet |
-| Night, the straw bed, sleep, waking after a fall | Yes | nothing yet |
-| Arnor's boat, rowing, the crossing east | Yes | nothing yet |
-| Save, load, the map, the menu | Yes (kept in the browser) | nothing yet |
-| The ragged outfit, real clothes seen on him | Partly: no taking a made thing apart found | nothing yet |
-| The steading's other houses mended after another island | No: not found in the code | nothing yet |
+| The starter island: coast, ground, hills, wood, steading, graves, knoll | Yes | Built |
+| The wreck and the start; choosing a name | Partly: no choosing of a name found | Built (with the choosing of a name) |
+| Moving: run, sprint, jump, dodge, sneak, swim, wade | Yes | Built |
+| Gathering, felling, quarrying, trees that fall with weight | Yes | Built anew: looting is instant, a tree shows each blow and gives its wood where it falls |
+| The bag, making things, the first tools, the wooden sword | Yes | Built |
+| Boar and deer, the bow and the quiver, carrying, butchering, roasting | Yes | Built |
+| Arnor, his talk and his quests, the quests in the book | Yes | Built; the quests fewer and shorter, each with hints |
+| Arnor's house mended, its roof laid piece by piece | Yes | Built |
+| Building freely, about forty pieces, roof pieces, painted paths | Yes | Built; painted paths under way |
+| Night, the straw bed, sleep, waking after a fall | Yes | Built |
+| Arnor's boat, rowing, the crossing east | Yes | Built; the whole chapter played by script from the first minute to the landing (6.9 minutes, no faults) |
+| Save, load, the map, the menu | Yes (kept in the browser) | Built; the map and the small map after the 2D ones |
+| The ragged outfit, real clothes seen on him | Partly: no taking a made thing apart found | Built, with taking a made thing apart |
+| The steading's other houses mended after another island | No: not found in the code | Under way |
 
 ## Chapter 1
 
 | Item | Browser | Godot |
 | --- | --- | --- |
-| The eleven islands of home water, villages with houses to enter and people with a day | Yes | nothing yet |
-| Fighting men; wolves in packs by night, kept off by a torch | Yes | trial (one man) |
-| The cave with Hogni and the adze | Yes (carved anew) | nothing yet |
-| The village's blót, Hallveig, the first rune, then autumn | Yes | nothing yet |
-| Old Aslak's lessons and the sail; swaps at Saltvik (Jorunn) | Yes | nothing yet |
-| Fishing with Gamli | Yes | nothing yet |
-| Flint, elm, old pines and big logs, flax and the loom | Yes | nothing yet |
-| The claim stone, a home of your own, Arnor coming over | Yes | nothing yet |
-| The Old Man in the flax; his cape and rune | Yes | nothing yet |
-| The karve built in stages, the sail out | Yes | nothing yet |
-| Dishes learnt at a village's pot, mushrooms, angelica | Yes | nothing yet |
-| The mountain: the lookout, roseroot and its drink | Yes | nothing yet |
-| Lakes, rivers, springs, fords | Partly: lakes and rivers, no springs or fords found in the code | nothing yet |
-| Clues as a `?` on the map, marks over people | Yes | nothing yet |
-| Winter as a season, the ice that carries, ice fishing | No (snow as weather only) | nothing yet |
-| Shadows in the deep, porpoises, things adrift | No | nothing yet |
+| The eleven islands of home water, villages with houses to enter and people with a day | Yes | Islands, villages and houses built; the people under way |
+| Fighting men; wolves in packs by night, kept off by a torch | Yes | Built |
+| The cave with Hogni and the adze | Yes (carved anew) | Under way |
+| The village's blót, Hallveig, the first rune, then autumn | Yes | Built |
+| Old Aslak's lessons and the sail; swaps at Saltvik (Jorunn) | Yes | Built; not played by script until the people stand there |
+| Fishing with Gamli | Yes | Built; not played by script until the people stand there |
+| Flint, elm, old pines and big logs, flax and the loom | Yes | Built |
+| The claim stone, a home of your own, Arnor coming over | Yes | Built; Arnor coming over not played |
+| The Old Man in the flax; his cape and rune | Yes | Built (he falls to the script after 34 s) |
+| The karve built in stages, the sail out | Yes | Built (from the keel to past the last island) |
+| Dishes learnt at a village's pot, mushrooms, angelica | Yes | Built; mushrooms wait for the cave |
+| The mountain: the lookout, roseroot and its drink | Yes | Built; not played by script |
+| Lakes, rivers, springs, fords | Partly: lakes and rivers, no springs or fords found in the code | As the browser version |
+| Clues as a `?` on the map, marks over people | Yes | Built; clues wait for the people |
+| Winter as a season, the ice that carries, ice fishing | No (snow as weather only) | The season and its look built; the ice under way |
+| Shadows in the deep, porpoises, things adrift | No | Under way |
 
 ## Chapter 2 and onwards, and the systems
 
@@ -265,14 +265,14 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | --- | --- | --- |
 | Trolls: four kinds to fight, eight to look at | Partly: in the combat arena only | nothing yet |
 | The kraken | Partly: seen from the menu, no fight | nothing yet |
-| A combat arena with ten opponents and parties | Yes | nothing yet |
-| The sun, the moon, eight weathers, the sky | Yes | nothing yet |
+| A combat arena with ten opponents and parties | Yes | Built (the same ten opponents) |
+| The sun, the moon, eight weathers, the sky | Yes | Built |
 | Raiding, its doors, loot, ram, fire and thralls | No | nothing yet |
 | The hird, orders, jobs | No | nothing yet |
 | Destruction and mending | No (a piece with nothing under it falls) | nothing yet |
 | The south's great town | No (a 2D test scene) | nothing yet |
 | The north's cold land and Skuggaby | No (a 2D test scene) | nothing yet |
 | Copper, iron, smithing | No | nothing yet |
-| Later runes, your own altar, the rune rework | No (the first and the Old Man's rune) | nothing yet |
+| Later runes, your own altar, the rune rework | No (the first and the Old Man's rune) | His own altar with seven passive runes built; the rework waits |
 | Pets, reputation, rumours, trading for silver | No (nor in 2D) | nothing yet |
-| The year turned by the player | No (summer, then the blót's autumn) | nothing yet |
+| The year turned by the player | No (summer, then the blót's autumn) | Built: a rite at his own altar turns each season |

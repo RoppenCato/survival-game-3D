@@ -184,6 +184,16 @@ func act(c: String, x: String, y: String) -> void:
 			elif x == "fish": Wild.it.leap(at.x, at.z, h.yaw + 1.4, 0.5, 2)
 			elif x == "state": print(Wild.state())
 			else: Wild.flock(x, at.x, at.z)
+		"boat":   # aboard the rowboat, out at a place: x,z,yaw
+			var w := Array(x.split(","))
+			Play.S.q = "done"
+			Play.S.boat = {"x": float(w[0]), "z": float(w[1]), "yaw": float(w[2])}
+			Boat.start_over()
+			h.place(Vector3(float(w[0]), 0.4, float(w[1])), float(w[2]))
+			Boat.board()
+		"deep": Deep.send(x)   # fish, whale, great, serpent
+		"pod": Deep.call_pod()
+		"drift": Deep.call_drift(int(x), float(y))   # which, how far ahead
 		"birds":   # geese, crows, eagle, star
 			Skylife.it.callv("call_" + x, [h.p, 0.0].slice(0, 2 if x == "geese" else 1 if x != "star" else 0))
 		"foe":   # the man set before him: how far off

@@ -18,7 +18,7 @@ var _sig := ""
 var _held := 0.0
 var _next := 0.0
 var _pop := 0.0
-var _apart := false
+var breaking := ""         ## a made thing he holds over at the bench: laid here it is taken apart
 var _over := -1             ## which of the costs the pointer is on
 
 func _ready() -> void:
@@ -49,22 +49,34 @@ func _lay_out() -> void:
 	button.position = Vector2(LIST + 50.0, size.y - 88.0)
 	button.size = Vector2(size.x - LIST - 78.0, 58.0)
 
+var laid := Callable()
+
+func _gui_input(e: InputEvent) -> void:
+	if breaking and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: laid.call()
+
 func _draw() -> void:
 	UiLook.board(self, Rect2(Vector2.ZERO, size))
 	UiLook.nine(self, "well", Rect2(24, 28, LIST + 14.0, size.y - 56.0))
 
 static func place_of(r: Dictionary) -> String: return str(r.at) if r.get("at") else ""
 
-static func by(r: Dictionary) -> bool:
-	return place_of(r) == "" or Play.by_what(r)
+## What he knows how to make, and which of the places are at hand: asked once for every time the boards are drawn anew.
+static var _known: Array = []
+static var _by_it := {}
+static var _here := {}
 
-static func recipe(it: String) -> Variant:
-	for r in Play.known():
-		if r.it == it: return r
-	return null
+static func look() -> void:
+	_known = Play.known()
+	_by_it = {}
+	for r in _known: if not _by_it.has(r.it): _by_it[r.it] = r
+	for q in PLACES: _here[q[0]] = q[0] == "" or Play.by_what({"at": q[0]})
+
+static func by(r: Dictionary) -> bool: return _here.get(place_of(r), true)
+
+static func recipe(it: String) -> Variant: return _by_it.get(it)
 
 func enter() -> void:
-	_sig = ""
+	look()
 	_held = -1.0
 	refresh()
 	# what is new, or can be made where he stands, comes before what he looked at last time in another place
@@ -74,26 +86,27 @@ func enter() -> void:
 		for q in _in_order():
 			if best == "" and by(q) and Play.can(q.c): best = q.it
 		if best and (r == null or not by(r)): choose(best)
-	if recipe(chosen) == null and Play.known(): choose(_in_order()[0].it)
+	if recipe(chosen) == null and _known: choose(_in_order()[0].it)
 
 func leave() -> void:
 	_held = -1.0
-	for r in Play.known():
+	for r in _known:
 		if Play.S.seen.get("r_" + r.it, 0) == 1: Play.S.seen["r_" + r.it] = 2
 
 func _in_order() -> Array:
 	var o := []
-	for q in _places(): o.append_array(Play.known().filter(func(r): return place_of(r) == q[0]))
+	for q in _places(): o.append_array(_known.filter(func(r): return place_of(r) == q[0]))
 	return o
 
 func _places() -> Array:
-	var near := PLACES.filter(func(q): return q[0] != "" and Play.by_what({"at": q[0]}))
+	var near := PLACES.filter(func(q): return q[0] != "" and _here.get(q[0]))
 	return near + PLACES.filter(func(q): return not q in near)
 
 func refresh() -> void:
+	look()
 	var sig := ""
 	for r in _in_order(): sig += r.it + ","
-	for q in _places(): sig += q[0] + str(Play.by_what({"at": q[0]}) if q[0] else true)
+	for q in _places(): sig += q[0] + str(_here[q[0]])
 	if sig != _sig:
 		_sig = sig
 		_fill()
@@ -123,9 +136,9 @@ func _fill() -> void:
 		c.queue_free()
 	_rows = {}
 	for q in _places():
-		var of: Array = Play.known().filter(func(r): return place_of(r) == q[0])
+		var of: Array = _known.filter(func(r): return place_of(r) == q[0])
 		if of.is_empty(): continue
-		var here: bool = q[0] == "" or Play.by_what({"at": q[0]})
+		var here: bool = _here[q[0]]
 		if list.get_child_count(): UiPanel.gap(list, 0, 8)
 		var l := UiPanel.label(list, "   " + q[1], "Group")
 		if not here: l.modulate = Color(1, 1, 1, 0.55)
@@ -181,16 +194,51 @@ func _socket(i: int, of: int) -> Rect2:
 	var w := of * 74.0 - 12.0
 	return Rect2(card.size.x / 2.0 - w / 2.0 + i * 74.0, card.size.y - 112.0, 62.0, 62.0)
 
+## What a made thing gives back when it is taken apart; nothing if it is not of that kind.
+static func gives_back(it: String) -> Dictionary:
+	var o := {}
+	if Play.ITEM[it].has("food"): return o
+	for r in Play.RECIPES:
+		if r.it != it or r.get("n", 1) > 1: continue
+		for k in r.c:
+			if int(r.c[k] / 2): o[k] = int(r.c[k] / 2)
+		break
+	return o
+
+func hold(it: String) -> void:
+	if it == breaking: return
+	breaking = it
+	button.visible = it == "" and recipe(chosen) != null
+	card.queue_redraw()
+
+func _paint_apart(c: Control) -> void:
+	var S := c.size
+	var mid := S.x / 2.0
+	c.draw_rect(Rect2(Vector2.ZERO, S).grow(-14.0), Color(UiLook.RUBRIC, 0.55), false, 2.0)
+	UiLook.write(c, "Take apart", Vector2(mid, 84.0), 29, UiLook.INK, UiLook.bold, 0.5)
+	UiLook.picture(c, UiLook.icon(breaking), Vector2(mid, 190.0), 118.0, Color(1, 1, 1, 0.55))
+	var got := gives_back(breaking)
+	var i := 0
+	for k in got:
+		var r := _socket(i, got.size())
+		UiLook.nine(c, "slot", r)
+		UiLook.draw_icon(c, k, r.get_center(), 46.0)
+		UiLook.write(c, str(got[k]), r.end - Vector2(5, 6), 18, UiLook.BRIGHT, UiLook.bold, 1.0, 2.0)
+		i += 1
+
 func _paint(c: Control) -> void:
 	var S := c.size
 	UiLook.box_on(c.get_canvas_item(), Rect2(Vector2.ZERO, S), "vellum", "card", false)
+	if breaking:
+		_paint_apart(c)
+		return
 	var r = recipe(chosen)
 	if r == null: return
 	var I: Dictionary = Play.ITEM[r.it]
 	var mid := S.x / 2.0
 	UiLook.nine(c, "plate", Rect2(mid - 70.0, 26.0, 140.0, 140.0))
-	UiLook.draw_icon(c, r.it, Vector2(mid, 98.0), 118.0, Color(0.23, 0.16, 0.10, 0.16))
-	UiLook.draw_icon(c, r.it, Vector2(mid, 96.0), 118.0 * (1.0 + 0.14 * _pop))
+	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 98.0), 118.0, Color(0.23, 0.16, 0.10, 0.16))
+	UiLook.picture(c, UiLook.icon(r.it), Vector2(mid, 96.0), 118.0 * (1.0 + 0.14 * _pop))
 	if r.get("n", 1) > 1: UiLook.write(c, "x %d" % int(r.n), Vector2(mid + 62.0, 158.0), 22, UiLook.INK, UiLook.bold, 1.0, 2.5, Color("efe2c4"))
 	var y := 202.0
 	UiLook.write(c, I.n, Vector2(mid, y), 29, UiLook.INK, UiLook.bold, 0.5)
