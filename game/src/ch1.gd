@@ -641,7 +641,7 @@ static func _old_man_home() -> void:
 	for g in F:
 		if mid.distance_to(Vector2(g.x, g.z)) < mid.distance_to(Vector2(best.x, best.z)): best = g
 	_old = Beasts.make("bear", best.x, best.z, {"once": true, "den": [[best.x, best.z]], "home": 34.0, "leash": 80.0})
-	_old.keep = true
+	if _old: _old.keep = true
 
 static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 	var f: Array = p.focus

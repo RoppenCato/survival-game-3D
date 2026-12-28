@@ -30,7 +30,7 @@ void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, 
   { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
 #endif
 #ifdef SWAY
-  { float ph=uTime*1.5+q.x*.23+q.z*.19, g=.55+.45*sin(uTime*.37+q.x*.02), k=sway*SWAY*g; vec3 t=vec3((sin(ph)+.5*sin(ph*2.3+VERTEX.y*3.)+.6)*k*uWind.x,sin(ph*1.7+VERTEX.x*3.)*k*.35,(cos(ph*.8)+.4*sin(ph*2.9+VERTEX.x*4.))*k*uWind.y);
+  { float gu=gustAt(q.xz), ph=uTime*1.5+q.x*.23+q.z*.19, g=.42+1.15*gu, k=sway*SWAY*g; vec3 t=vec3((sin(ph)+.5*sin(ph*2.3+VERTEX.y*3.)+.6)*k*uWind.x,sin(ph*1.7+VERTEX.x*3.)*k*.35,(cos(ph*.8)+.4*sin(ph*2.9+VERTEX.x*4.))*k*uWind.y);
 #ifdef SPRING
     /* a plant he goes through leans from its foot, and parts to both sides of the way he went: each leaf moves whole, measured at its middle (src/brush.gd) */ if(push.z>.001||dot(push.xy,push.xy)>.00001){ mat3 im=mat3(MODEL_MATRIX); vec3 o=im*LEAF_MID; float h=max(o.y,0.), hk=h*h/(h+.22); vec2 n=vec2(-sin(push.w),cos(push.w)); float sd=dot(o.xz,n); vec2 d=push.xy*hk+n*(sd/(abs(sd)+.14))*push.z*.34*hk*exp(-abs(sd)*1.1); t+=inOwn(vec3(d.x,-.5*dot(d,d)/max(h,.15),d.y),im); }
 #elif !defined(MULTI)
@@ -38,7 +38,7 @@ void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, 
 #endif
     VERTEX+=t; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 #endif
-  vW=q; vWN=normalize(MODEL_NORMAL_MATRIX*NORMAL); vC=lin(CUSTOM0.rgb);
+  vW=q; vWN=normalize(MODEL_NORMAL_MATRIX*NORMAL); vC=turned(lin(CUSTOM0.rgb),MODEL_MATRIX[3].xz);
 #ifdef MULTI
   vC*=INSTANCE_CUSTOM.rgb;
 #else
@@ -86,7 +86,12 @@ void fragment(){
     float mo=smoothstep(.62,.74,wn.y+(nq-.5)*.75+(n2-.5)*.22)*smoothstep(.30,.60,vW.y+nq*.4); vec3 mc=mix(vec3(.110,.165,.045),vec3(.235,.300,.085),smoothstep(.36,.64,n2*.6+nq*.4)); mc*=.86+.28*step(.5,texture(uN,vW.xz*3.7+vW.y).b); c=mix(c,mc,mo*.88); le*=1.-mo*.7;
     float ft=1.-smoothstep(.02,.15+.34*nq,vFoot.w); ft*=1.-.75*smoothstep(.40,.80,wn.y); c=mix(c,vFoot.rgb*.80,ft*.82); wn=normalize(wn+le*.60*(1.-smoothstep(28.,60.,-VERTEX.z))); }
 #endif
-  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=skyLight(c,wn); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+#ifdef LEAF
+  float op=weatherOn(c,vW,wn,.13,.90), sh=.12;
+#else
+  float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
+#endif
+  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=roofed(skyLight(c,wn),roomAt(vW,wn).x); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
 #endif
 }
 #ifndef SHADOWS
