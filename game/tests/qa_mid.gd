@@ -104,6 +104,7 @@ func _same(where: String, a: Variant, b: Variant) -> void:
 		return
 	if a is Dictionary:
 		for k in a:
+			if k == "when" and where == "S": continue      # the hour it was saved at: written anew by each save, only read off the file
 			if not b.has(k): say("!! %s.%s is lost" % [where, k])
 			else: _same("%s.%s" % [where, k], a[k], b[k])
 	elif a is Array:
