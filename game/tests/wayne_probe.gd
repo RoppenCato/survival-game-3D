@@ -28,7 +28,7 @@ func p_here() -> void:
 	for i in 4:
 		var v = main.view
 		var out := Vector3(-sin(v.yaw) * cos(v.pitch), sin(v.pitch), -cos(v.yaw) * cos(v.pitch))
-		say("he %s yaw %.2f pitch %.2f: roof %s dist %.1f got %.1f free %.2f cam %s y %.2f round %.2f busy %s" % [h().p, v.yaw, v.pitch, Houses.roof_over(h().p.x, h().p.z), v.dist, v.got, v._free(Vector3(h().p.x, v.y, h().p.z), out, h()), main.cam.global_position, v.y, v.round_, Gather.at_work])
+		say("he %s yaw %.2f pitch %.2f: roof %s dist %.1f got %.1f free %.2f cam %s y %.2f" % [h().p, v.yaw, v.pitch, Houses.roof_over(h().p.x, h().p.z), v.dist, v.got, v._free(Vector3(h().p.x, v.y, h().p.z), out, h()), main.cam.global_position, v.y])
 		await eye("here")
 		await secs(1.0)
 	for q in Things.walls_near(h().p.x, h().p.z): print("   ", q)

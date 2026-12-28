@@ -31,8 +31,6 @@ static var _off := {}       ## ids of what is gone now
 static var _shakes: Array = []
 static var _falls: Array = []
 static var _breaks: Array = []   ## trunks on the ground, breaking up
-static var at_work := 0.0    ## 0 to 1: how much he is chopping or quarrying; the eye steps aside by it, so that the cut is seen
-static var _work_t := 0.0   ## seconds until he is held to have left off
 static var _skins := {}     ## a tree's shape: its triangles, to find the bark
 
 static func start(into: Node3D) -> void:
@@ -45,8 +43,6 @@ static func start(into: Node3D) -> void:
 	_falls = []
 	_breaks = []
 	_skins = {}
-	at_work = 0.0
-	_work_t = 0.0
 	for g: Dictionary in Things.grow:
 		g.id = int(g.id)
 		_as_new(g)
@@ -202,7 +198,6 @@ static func strike(g: Variant, tool: Variant, h: Variant, k := 1.0) -> Variant:
 	if g == null or g.off: return null
 	if tool:
 		k *= Play.ITEM[tool].get("pw", 1.0)
-		_work_t = 1.1
 	var from := atan2(h.p.x - g.x, h.p.z - g.z)
 	return _chop(g, tool, h, k, from) if g.k == "tree" else _hew(g, tool, h, k, from)
 
@@ -238,7 +233,6 @@ static func _chop(g: Dictionary, tool: Variant, h: Variant, k: float, from: floa
 	Bits.burst(T.leaf, Vector3(g.x, g.y + 4.2, g.z), int(8 + 10 * worn), 2.6)
 	if last:
 		Fight.press(false)      # it goes: he stands and sees it fall, he does not swing on into the air
-		_work_t = 2.0         # and the eye stays aside until it lies: from right behind him his own back hid the fall
 		_fell(g, h)
 	elif not T.has("big"):
 		g.paid = g.get("paid", 0) + 1
@@ -498,10 +492,6 @@ static func _split(b: Dictionary) -> void:
 
 static func tick(dt: float) -> void:
 	if dt <= 0.0 or it == null: return
-	_work_t -= dt
-	var does: Dictionary = Main.it.hero.one
-	if does.get("n") == "chop" and does.has("blow"): _work_t = maxf(_work_t, 0.6)   # it goes as the first blow is raised, not when it lands
-	at_work = lerpf(at_work, 1.0 if _work_t > 0.0 else 0.0, 1.0 - exp(-(14.0 if _work_t > 0.0 else 2.2) * dt))
 	_sway(dt)
 	for i in range(_falls.size() - 1, -1, -1):
 		if _fall(_falls[i], dt): _falls.remove_at(i)

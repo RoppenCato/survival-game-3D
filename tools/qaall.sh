@@ -40,4 +40,14 @@ glow_test . 100
 world . 200
 fight_test blows,parry,bow,boar,pack 200
 fight_test still,men,bear,points,crash 200
+playb paint 160
+playb feel 160
+play_cooking . 160
+play_arena . 160
+pace_test . 100
+follow . 100
+lakes . 100
+eye_moves chop,up,back 160
+shield_moves gaits,work 160
+footing . 200
 L

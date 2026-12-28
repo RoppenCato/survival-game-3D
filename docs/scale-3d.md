@@ -11,7 +11,7 @@ camera and speed. It felt like i was running way too fast overall."** What was b
 | 1. Lens and pace | 62 degrees, the eye 5.2 m behind; run 6.1, sprint 8.4 m a second | 54 degrees, 5.9 m; run **4.4**, sprint **6.8** (slower than I proposed, after Robin's words); beasts and men slowed as much |
 | 2. The mountain | 80 m, 23 s from foot to top | **140 m**, a path of 565 m, **129 s**; bent small trees, heath, bare stone and old snow going up; a cloud round it some mornings |
 | 3. The cave | 131 m through, 21 s | **299 m** through, **103 s**, 41 m of it bent under a roof of down to 1.4 m; halls up to 68 by 39 m and 32 high; an abyss with a rope bridge; the torch reaches 15 m (26 before); two eyes that draw back; claw marks, a footprint, thighbones as long as he |
-| 4. The starter island | 242 by 198 m, 40 s from end to end at a run, 29 sprinting; wreck to farm under 20 s | **365 by 310 m**, wreck to farm **60 s** along a path; ridge, bog, bay, thickets; from the wreck neither the farm nor the other shore |
+| 4. The starter island | 242 by 198 m, 40 s from end to end at a run, 29 sprinting; wreck to farm under 20 s | **365 by 310 m**, wreck to farm **60 s** along a path; bog, bay, thickets (the ridge went the same day: Robin wants it flat); from the wreck neither the farm nor the other shore |
 
 The scripts that make the land: `docs/state/world.md`, "How the land is made". The times are by script; how it feels is Robin's to say.
 

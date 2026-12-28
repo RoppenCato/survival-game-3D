@@ -212,7 +212,7 @@ func _fire() -> void:
 		var z: float = h().p.z
 		Build.place("hearth", x, Land.height(x, z), z, 0.0)
 		await secs(0.5)
-		Play.S.cook[Build.fires()[0].id] = {"it": "roastVenison", "t": 1.0}
+		Play.S.cook[Build.fires()[0].id] = {"q": [{"it": "roastVenison", "of": 2, "n": 0, "got": 0, "c": {"venison": 1}}], "t": 1.0}
 		Play.S.torch_on = true
 		Play.wear()
 		await secs(1.0)
@@ -245,6 +245,17 @@ func _loads() -> void:
 	_round = 0
 	_again()
 
+## How many nodes there are under each parent, by kind.
+static var _who := {}
+static var _nodes := []
+func _tally(q: Node = null, o := {}) -> Dictionary:
+	if q == null: q = get_tree().root
+	for c in q.get_children(true):
+		var k := "%s/%s" % [q.name if not "@" in q.name else q.get_class(), c.get_class()]
+		o[k] = o.get(k, 0) + 1
+		_tally(c, o)
+	return o
+
 func _again() -> void:
 	Play.trial = true
 	Play.slot = 73
@@ -257,7 +268,11 @@ func _loads_after() -> void:
 	_round += 1
 	await secs(3.0)
 	var a := await _count()
-	if _round == 2: _kept = a
+	if _round == 1: _nodes = []
+	_nodes.append(a.nodes)
+	if _round == 2:
+		_kept = a
+		_who = _tally()
 	say("load %d: %s" % [_round, a])
 	if _round < 7:
 		_again()
@@ -265,5 +280,12 @@ func _loads_after() -> void:
 	var grew := {}
 	for k in a: if a[k] - _kept[k]: grew[k] = a[k] - _kept[k]
 	say("   in five loads: %s" % grew)
-	for k in ["nodes", "orphans", "movers", "solids", "walls", "lights", "beasts"]: want(a[k] - _kept[k] <= 3, "%s do not grow with a load: %d" % [k, a[k] - _kept[k]])
+	var now_ := _tally()
+	var more := {}
+	for k in now_: if now_[k] != _who.get(k, 0): more[k] = now_[k] - _who.get(k, 0)
+	for k in _who: if not now_.has(k): more[k] = -_who[k]
+	say("   which nodes: %s" % more)
+	# birds and bits swing the nodes by ten from load to load: the least of the first three against the least of the last three; one lost with every load would show as four
+	want(_nodes.slice(4).min() - _nodes.slice(0, 3).min() <= 3, "nodes do not grow with a load: %s" % [_nodes])
+	for k in ["orphans", "movers", "solids", "walls", "lights", "beasts"]: want(a[k] - _kept[k] <= 3, "%s do not grow with a load: %d" % [k, a[k] - _kept[k]])
 	want(a.MB - _kept.MB < 60 and a.video - _kept.video < 60, "nor memory: %d MB, the card's %d MB" % [a.MB - _kept.MB, a.video - _kept.video])

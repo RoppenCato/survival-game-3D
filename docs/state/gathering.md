@@ -10,7 +10,7 @@ Angus, GD, 2026-12-28. Code: `game/src/gather.gd` (`Gather`), `fish.gd` (`Fish`)
   - A shield on his arm goes on his back with the first blow, of the pick and the hammer too (`figures.md`, "At work the shield is on his back").
   - **Each blow:** a cut opens in the bark where he struck first and grows, with fresh pale wood in it; chips and a little dust fly; the trunk jolts and the crown sways and drops leaves;
     time stops for 0.06 s; a billet springs out of the cut and is his. No camera shake.
-  - **The eye steps 1.25 m to the side** while he works (`Gather.at_work`, read by `view.gd`), so his back does not hide the cut.
+  - **The eye does nothing by itself** (Robin, 2026-12-28: it "takes a life on its own when chopping and mining ... kinda targets stuff afterwards").
   - **The last blow:** he stands and watches. The tree goes over a hinge, slow and then fast, a little with the slope, brushing other trees, sweeping him aside and felling beasts under it.
     A second after it lies the trunk breaks up length by length and the rest of its wood flies to him. There are no logs to strike.
 - **Stone** by the pick the same way: rock 3 blows, crag 8.

@@ -209,10 +209,28 @@ func _ask(dt: float) -> void:
 	_hint_t -= dt
 	if _hint_t <= 0.0:
 		_hint_t = 0.08
+		var was = hint
 		if asked: hint = asked
 		else: hint = null if UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
 		if hint and hint.has("g") and _pressed(): hint = null
+		Folk.had = hint.who if hint and hint.label == "Talk" else null
+		if hint and hint.get("who") != null:      # where over them it hangs; the same one as before keeps its place, and rises or sinks softly as they get up or sit down
+			hint.off = Vector3(hint.x, hint.y, hint.z) - _at(hint.who)
+			if was and was.get("who") == hint.who: _over = was.off
+			else: _over = hint.off
+			_to = hint.off
+	if hint and hint.get("who") != null and hint.has("off"):      # what moves takes it along, every frame (it is asked for only twelve times a second)
+		_over = _over.lerp(_to, 1.0 - exp(-10.0 * dt))
+		hint.off = _over
+		var p := _at(hint.who) + _over
+		hint.x = p.x
+		hint.y = p.y
+		hint.z = p.z
 	_hint_a = move_toward(_hint_a, 1.0 if hint else 0.0, dt * 9.0)
+
+var _over := Vector3.ZERO
+var _to := Vector3.ZERO
+static func _at(q: Variant) -> Vector3: return q.p if q is Hero else Vector3(q.x, q.y, q.z)
 
 ## A foe is at him: what lies in the grass can wait.
 func _pressed() -> bool:
@@ -222,6 +240,7 @@ func _pressed() -> bool:
 
 func _draw_world(c: Control) -> void:
 	for m in UI.marks(): _mark(c, m)
+	if not Play.S.cook.is_empty(): _over_fires(c)
 	_foes(c)
 	if hint and hint.has("x"): _prompt(c)
 	else: _whose = ""
@@ -229,6 +248,29 @@ func _draw_world(c: Control) -> void:
 	if line: _reel(c, line.tight, line.near)
 	var bow = Fight.drawing()
 	if Main.it.hands.aim or bow: _aim(c, float(bow) if bow is float or bow is int else 1.0)
+
+## What is over a fire near him, small: the dish, how many of them are done, and how far the next has come (Robin, 2026-12-28: "a small timer of how many are done like 5/10").
+func _over_fires(c: Control) -> void:
+	for f: Dictionary in Play.fires():
+		var q := Cooking.rows(f.id)
+		if q.is_empty(): continue
+		var far: float = Vector2(f.x - Main.it.hero.p.x, f.z - Main.it.hero.p.z).length()
+		var a := 1.0 - smoothstep(15.0, 20.0, far)
+		var at = seen(Vector3(f.x, f.y + 1.95, f.z)) if a > 0.0 else null
+		if at == null: continue
+		var r: Variant = Cooking.now(f.id)
+		if r == null: r = q[-1]
+		var words_ := "%d/%d" % [int(r.n), int(r.of)]
+		var w := 62.0 + UiLook.wide(words_, 19, UiLook.bold)
+		if hint and Rect2(at.x - w / 2.0, at.y - 19.0, w, 38.0).intersects(stood.grow(4.0)): at.y = stood.position.y - 25.0      # over what E would do, not behind it
+		c.draw_set_transform(at, 0.0, Vector2.ONE * lerpf(1.0, 0.78, smoothstep(5.0, 16.0, far)))
+		_pill.bg_color.a = 0.84 * a
+		c.draw_style_box(_pill, Rect2(-w / 2.0, -19.0, w, 38.0))
+		_pill.bg_color.a = 0.84
+		UiLook.draw_icon(c, r.it, Vector2(-w / 2.0 + 24.0, 0), 31.0, Color(1, 1, 1, a))
+		if r.n < r.of: c.draw_arc(Vector2(-w / 2.0 + 24.0, 0), 17.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(Play.S.cook[f.id].t / Cooking.EACH, 0.0, 1.0), 32, Color(UiLook.GOLD, a), 2.6, true)
+		UiLook.write(c, words_, Vector2(-w / 2.0 + 48.0, 6.6), 19, Color(UiLook.GOLD if r.n == r.of else UiLook.BRIGHT, a), UiLook.bold)
+		c.draw_set_transform(Vector2.ZERO)
 
 ## Where a point of the world is on the glass, or null if it is behind the eye.
 func seen(p: Vector3) -> Variant:
@@ -298,7 +340,8 @@ func _bodies() -> Array:
 func _place_for(q: Vector2, box: Rect2) -> Vector2:
 	var dt := clampf(UI.clock - _asked_at, 0.0, 0.1)
 	_asked_at = UI.clock
-	var new_: bool = _whose != hint.label
+	var it_ := "%s %s" % [hint.label, hint.who.get_instance_id() if hint.get("who") is Object else ""]
+	var new_: bool = _whose != it_
 	var glass := Rect2(12.0, 40.0, size.x - 24.0, size.y - 40.0 - 112.0)
 	var low := Vector2(size.x / 2.0, size.y - LOW - maxf(0.0, box.end.y - 19.0))
 	var in_way := _bodies()
@@ -327,7 +370,7 @@ func _place_for(q: Vector2, box: Rect2) -> Vector2:
 	_down = to == null or _down and not new_ and _free_t < 0.35      # up again only when the place stays free
 	if to != null and not _down: _off = (to - q) if new_ else _off.lerp(to - q, 1.0 - exp(-14.0 * dt))
 	_low = (1.0 if _down else 0.0) if new_ else move_toward(_low, 1.0 if _down else 0.0, dt * 7.0)
-	_whose = hint.label
+	_whose = it_
 	return (q + _off).lerp(low, smoothstep(0.0, 1.0, _low))
 
 func _prompt(c: Control) -> void:

@@ -135,6 +135,8 @@ func _parts(glass: CanvasLayer) -> void:
 	Builder.start(self)
 	var from := pending
 	pending = {}
+	Arena.here = false
+	if from.has("arena"): Play.keep = false      # before any saved game is read
 	if from.has("chapter"):
 		Play.slot = from.slot
 		Play.S.name = from.name
@@ -155,8 +157,14 @@ func _parts(glass: CanvasLayer) -> void:
 	Cap.start()
 	Glow.start()
 	UI.start(glass)
+	if Pace.on(): Pace.start()
 	if args.has("arena"):
 		Arena.from_args(args)
+		return
+	if from.has("arena"):
+		Play.S.day.t = 11.0
+		Arena.start()
+		UI.open("arena")
 		return
 	Beasts.settle()
 	Play.settle()
@@ -200,6 +208,11 @@ func load_game(n: int) -> void:
 func new_game(n: int, name_: String, chapter := 0) -> void:
 	Play.forget(n)
 	pending = {"slot": n, "name": name_, "chapter": chapter}
+	get_tree().reload_current_scene()
+
+## A world of its own for the arena; nothing of it is saved.
+func arena() -> void:
+	pending = {"arena": true}
 	get_tree().reload_current_scene()
 
 # ---- what the parts ask of it ----
@@ -294,8 +307,9 @@ func _pressed(e: InputEventKey) -> void:
 	var panel := UI.is_open()
 	if panel == "title": return
 	if panel:
-		if c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
-		elif OPENS.has(c) and not panel in ["menu", "end"]: UI.open(OPENS[c])
+		if c in [KEY_ENTER, KEY_KP_ENTER] and panel == "arena": UI.it.panels.arena.go_at_it()
+		elif c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
+		elif OPENS.has(c) and not panel in ["menu", "end", "arena"]: UI.open(OPENS[c])
 		elif roams():
 			match c:
 				KEY_SPACE: hands.jump = true
@@ -310,7 +324,7 @@ func _pressed(e: InputEventKey) -> void:
 func _deed(c: int) -> void:
 	match c:
 		KEY_ESCAPE:
-			UI.open("menu")
+			UI.open("arena" if Arena.here and not args.has("arena") else "menu")
 		KEY_SPACE:
 			hands.jump = true
 		KEY_X:
@@ -354,6 +368,7 @@ func _torch() -> void:
 # ---- each frame ----
 
 func _process(dt: float) -> void:
+	if Pace.on(): Pace.tick(dt)
 	if not by_hand: step(minf(dt, 0.05))
 
 func step(real: float) -> void:
@@ -363,7 +378,7 @@ func step(real: float) -> void:
 	things.tick(cam.global_position)
 
 func _frame(real: float) -> void:
-	var still: bool = UI.is_open() in ["menu", "title"]
+	var still: bool = UI.is_open() in ["menu", "title", "arena"]
 	var dt := 0.0 if still else Fight.flow(real)   # a blow that lands holds the breath an instant
 	if busy() and not roams(): hands.drop()
 	_hour(real)

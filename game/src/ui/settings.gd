@@ -152,6 +152,9 @@ func _picture() -> Control:
 	UiPanel.chips(_line(v, "Picture"), [[true, "Full screen"], [false, "In a window"]], func(): return C.full, func(x):
 		C.full = x
 		UI.apply(true))
+	UiPanel.chips(_line(v, "Drawn"), [[0, "By itself"], [1, "Finest"], [2, "Quicker"], [3, "Quickest"]], func(): return C.fine, func(x):
+		C.fine = x
+		Pace.chosen())
 	UiPanel.chips(_line(v, "Letters and boards"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())

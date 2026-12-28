@@ -48,27 +48,21 @@ func play() -> void:
 			await hand(kind[1])
 			await go(g.x, g.z, g.get("r", 0.4) + 1.0, 6.0)
 			v.yaw = atan2(g.x - h.p.x, g.z - h.p.z)
+			ticks(60)
 			button(MOUSE_BUTTON_LEFT)
 			cell = 562
-			for i in 9:
-				ticks(12)
-				await snap("%s%d" % [kind[0], i])
-			button(MOUSE_BUTTON_LEFT, false)
-			ticks(60)
-	if on("first"):   # the first blow: the eye is round as it lands
-		Play.give("stoneAxe", 1, true)
-		var g = near(func(g): return g.k == "tree")[0]
-		h.place(Vector3(g.x + 1.6, Land.height(g.x + 1.6, g.z), g.z), -1.57)
-		v.pitch = 0.2
-		await hand("stoneAxe")
-		await go(g.x, g.z, g.get("r", 0.4) + 1.0, 6.0)
-		v.yaw = atan2(g.x - h.p.x, g.z - h.p.z)
-		ticks(120)
-		cell = 700
-		button(MOUSE_BUTTON_LEFT)
-		ticks(1)
-		button(MOUSE_BUTTON_LEFT, false)
-		await strip("first", 15, 3)
+			# the eye looks where he has it look, from the first stroke until long after the last (Robin, 2026-12-28)
+			var off := 0.0
+			var far := Vector2(1e9, 0)
+			for i in 600:
+				if i == 400: button(MOUSE_BUTTON_LEFT, false)
+				ticks(1)
+				var d := -main.cam.global_basis.z
+				off = maxf(off, absf(angle_difference(atan2(d.x, d.z), v.yaw)))
+				var m := Vector2(main.cam.global_position.x - h.p.x, main.cam.global_position.z - h.p.z).length()
+				far = Vector2(minf(far.x, m), maxf(far.y, m))
+				if i % 40 == 0 and i < 360: await snap("%s%d" % [kind[0], i / 40])
+			say("%sthe eye at a %s: turned %.4f by itself, %.2f to %.2f m off" % ["!! " if off > 0.002 or far.y - far.x > 0.3 else "", kind[0], off, far.x, far.y])
 	if on("up"):      # steeply up and down again: he melts away and comes back
 		h.place(Vector3(6, Land.height(6, 12), 12), 0.4)
 		v.yaw = 0.4
@@ -121,7 +115,6 @@ func play() -> void:
 			for i in 240:
 				var t := Time.get_ticks_usec()
 				v.tick(S, h)
-				if q[0] == "tree": v._pick_side(h)
 				t = Time.get_ticks_usec() - t
 				all += t
 				worst = maxi(worst, t)

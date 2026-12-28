@@ -2,12 +2,12 @@ class_name Arena
 extends Node3D
 ## A place to try fights: a hazelled ring on open ground, as men went to for a duel, and whom he will to fight in it.
 ## From the command line (tools/run.sh): arena=wolf:4,farmer:1 arms=flintAxe,flintSpear,elmBow,torch wear=leather hard=fierce turns=2 [arena_at=x,z]
-## From the menu: Arena.start() once, then Arena.begin({"wolf": 1}). Nothing here is saved.
+## From the start screen: "The arena" sets up a world of its own for it (Main.arena), and its board (src/ui/arena.gd) comes up: whom, with what, how hard. Nothing here is saved.
 
 const R := 11.0
-const KINDS := [["wolf", "Wolf"], ["boar", "Boar"], ["bear", "Bear"], ["farmer", "Farmer"], ["axeman", "Axeman"], ["spearman", "Spearman"], ["sword", "Swordsman"], ["archer", "Archer"], ["berserk", "Berserker"], ["captain", "Captain"]]
-const SETS := [["A wolf", {"wolf": 1}], ["The pack", {"wolf": 4}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
-	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The bear", {"bear": 1}]]
+const KINDS := [["farmer", "Farmer"], ["axeman", "Axeman"], ["spearman", "Spearman"], ["sword", "Swordsman"], ["archer", "Archer"], ["berserk", "Berserker"], ["captain", "Captain"], ["wolf", "Wolf"], ["boar", "Boar"], ["bear", "Bear"]]
+const SETS := [["One man", {"axeman": 1}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
+	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The pack", {"wolf": 4}]]
 const ROUNDS := [{"farmer": 1}, {"wolf": 2}, {"farmer": 2}, {"axeman": 1}, {"wolf": 3}, {"spearman": 1, "farmer": 1}, {"sword": 1}, {"axeman": 1, "archer": 1}, {"berserk": 1}, {"wolf": 4}, {"sword": 1, "spearman": 1, "farmer": 1}, {"bear": 1}, {"captain": 1, "axeman": 1, "archer": 1}]
 const ARMS := ["woodSword", "ironSword", "stoneAxe", "flintAxe", "raidAxe", "stoneSpear", "flintSpear", "raidSpear", "cudgel", "bow", "elmBow", "torch"]
 const WEAR := {"rags": {}, "leather": {"tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}, "wolf": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak"},
@@ -18,7 +18,7 @@ static var here := false
 static var it: Arena
 static var at := Vector3.ZERO
 ## What he picked: against whom, with what, in what, how hard.
-static var O := {"who": {"wolf": 1}, "arms": ["woodSword", "stoneSpear", "stoneAxe", "bow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false}
+static var O := {"who": {"axeman": 1}, "arms": ["ironSword", "flintSpear", "flintAxe", "elmBow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false}
 static var foes: Array[Foe] = []
 static var st := "rest"          ## rest, fight, won
 static var t := 0.0
@@ -57,6 +57,7 @@ static func start(spot: Variant = null) -> void:
 	it.name = "Arena"
 	Main.it.add_child(it)
 	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
+	_clear()
 	it._ring()
 	gear()
 	_to_ring()
@@ -73,21 +74,33 @@ static func _place() -> Vector2:
 		var y := Land.height(p.x, p.y)
 		var q := 0.0
 		for k in 8:
-			for d: float in [5.0, R]:
+			for d: float in [5.0, R, R + 5.0]:
 				var e := p + Vector2(cos(k * TAU / 8.0), sin(k * TAU / 8.0)) * d
 				q += absf(Land.height(e.x, e.y) - y) * 1.4
 				for w: Array in Things.near(e.x, e.y):
-					if Vector2(w[0], w[1]).distance_to(p) < R: q += 1.2
+					if Vector2(w[0], w[1]).distance_to(p) < R + 5.0: q += 0.8      # nor a tree between him and the eye
 		if q < m:
 			m = q
 			best = p
 	return best
 
+## What stands in the ring is taken out of it; the grass and the flowers stay.
+static func _clear() -> void:
+	for g in Things.kind_of.size():
+		var p := Things.xf(g).origin
+		if Vector2(p.x - at.x, p.z - at.z).length() > R + 0.8: continue
+		var n: String = Things._list[Things.kind_of[g]].name
+		if ["grass", "flower", "daisy", "clover", "tuft"].any(func(q: String) -> bool: return n.begins_with(q)): continue
+		if Main.it.args.has("told"): print("out of the ring: ", n)
+		Things.hide(Things.of_index(g))
+	for g: Dictionary in Gather.around(at.x, at.z, R + 1.0):
+		if Vector2(g.x - at.x, g.z - at.z).length() < R + 0.8: g.off = true
+
 static func _to_ring() -> void:
 	var h: Hero = Main.it.hero
 	h.place(Vector3(at.x, Land.height(at.x, at.z + R - 2.5), at.z + R - 2.5), PI)
 	Main.it.view.yaw = PI
-	Main.it.view.pitch = 0.14
+	Main.it.view.pitch = 0.22
 	Main.it.view.y = NAN
 
 ## What he has: the bar filled with what he picked, and what he wears.
@@ -106,6 +119,7 @@ static func gear() -> void:
 	S.flints = 0
 	Fight.let_go()
 	Play.wear()
+	UI.dirty()
 
 static func put(kind: String, x: float, z: float, i := 0) -> Foe:
 	var o := {"once": true, "see": 60.0, "leash": 80.0, "home": 3.0, "den": [[x, z]], "wk": 1.0}
@@ -146,8 +160,13 @@ static func begin(who: Dictionary) -> void:
 	Snd.say("tell", 1.4, 0.7)
 
 static func again() -> void:
-	if st == "fight" or Main.it.hero.down: return
+	if not here or st == "fight" or Main.it.hero.down: return
+	fight()
+
+## As it stands on the board.
+static func fight() -> void:
 	round_ = 0
+	gear()
 	begin(O.who)
 
 ## Round after round, each harder, with a little of his health back between them.
@@ -158,6 +177,10 @@ static func rounds() -> void:
 static func count() -> String:
 	var s := Fight.stat
 	return "%d blows landed, %.0f dealt, %.0f taken, %d parried, %d blocked, %d slipped, %.0f seconds" % [s.hits, s.dealt, s.taken, s.parry, s.block, s.slip, t]
+
+static func _tell(x: String) -> void:
+	Fight.ask(UI, "card", [x, count()])
+	if round_ == 0: UI.keys([["Enter", "fight again"], ["Esc", "another fight"]], 12.0)
 
 static func tick(dt: float) -> void:
 	if not here: return
@@ -178,7 +201,7 @@ static func tick(dt: float) -> void:
 		heal()
 		Play.wake_at(at.x, at.z + R - 2.5)
 		Main.it.hero.yaw = PI
-		Fight.ask(UI, "card", ["You fell", count()])
+		_tell("You fell")
 	elif st == "fight":
 		t += dt
 		if O.safe and Fight.hp() < 30.0: Fight.heal_to(30.0)
@@ -190,7 +213,7 @@ static func tick(dt: float) -> void:
 		_after -= dt
 		if _after > 0.0: return
 		st = "rest"
-		Fight.ask(UI, "card", ["Won", count()])
+		_tell("Won")
 		if round_ == 0: return
 		round_ += 1
 		var n: int = round_ - ROUNDS.size()

@@ -2,7 +2,7 @@ class_name Build
 extends Node3D
 ## Building, piece by piece: what stands, what holds it up, what comes down, what he can walk on and what stops him.
 ## The rules of the pieces are the browser version's (Data.home().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
-## Where a piece goes when he looks somewhere is in snap.gd; the piece in his hand, the keys and the price in builder.gd.
+## Where a piece goes when he looks somewhere is in snap.gd; the piece in his hand, the keys and the price in builder.gd; how a piece is cut to fit where there is less room than it needs, in fit.gd.
 
 const WALL := 2.8
 const CELL := 4.0
@@ -10,15 +10,20 @@ const POP := 0.20          ## seconds a new piece takes to spring into its place
 const TOUCH := 0.16        ## two pieces hold on to each other within this
 ## which pieces may not stand in one place, by family; and how many ways round a family looks the same
 const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "W", "window": "W", "door": "W", "logBig": "W", "elmW": "W",
-	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "floor": "F", "found": "F", "floorS": "f",
+	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "floor": "F", "floorP": "F", "found": "F", "floorS": "f",
 	"roof": "R", "roofT": "R", "roofL": "R", "roofS": "r", "roofO": "H", "roofTO": "H", "roofLO": "H", "roofI": "V", "roofTI": "V", "roofLI": "V",
 	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "stair": "S"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
 const STONE := ["found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
 const STRAW := ["bed", "rug", "bearRug"]
-const ON_GROUND := ["floor", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
-const NO_GRASS := ["floor", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
+## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
+const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"}}
+const DEEP := 5.0          ## the longest its posts can be
+const COURSES := 3         ## the stone footing goes down so many courses more, a metre each
+const POSTS: Array[Vector3] = [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
 
 ## One kind of piece: what it is called, costs, how it holds on, what it stops and what can be walked on.
 class Kind:
@@ -41,7 +46,11 @@ class Kind:
 	var legs := 0.32                 ## how high over the ground it still stands on it
 	var r := 0.0                     ## how far it reaches from its middle
 	var up := 0.0                    ## how high a corner of a roof rises
-	var corner := 0                  ## 1: a hip, 2: a valley
+	var corner := 0                  ## 1: a hip, 2: a valley, 3: both slopes in one, over what was left of a gap (fit.gd)
+	var ox := 0.0                    ## the middle of its deck, aside,
+	var oz := 0.0                    ## and along (corner 3: where its top is),
+	var rz := 1.0                    ## and how far each slope runs
+	var cut: Fit.Cut                 ## how much of it is left, if not all
 	var fam := ""
 	var alike := 1
 	var fine := false
@@ -56,6 +65,7 @@ class Kind:
 
 	## how high a corner piece is at a point over it
 	func roof_at(u: float, v: float) -> float:
+		if corner == 3: return up * (1.0 - clampf(absf(v - oz) / rz, 0.0, 1.0))
 		var a := 1.0 - clampf(v, -1.0, 1.0)
 		var b := 1.0 - clampf(u, -1.0, 1.0)
 		return up / 2.0 * (minf(a, b) if corner == 1 else maxf(a, b))
@@ -86,6 +96,9 @@ class Piece:
 	var slot := -1                   ## which place on Arnor's rafters it fills
 	var tone := 1.0
 	var walls: Array = []            ## what stops a man at it, as Things.walls has them
+	var more: Array[RID] = []        ## its other half (corner 3), the courses under a footing
+	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them
+	var deep := PackedFloat32Array() ## how far down each of its posts goes; 0: another floor's post stands there
 	var d := {}                      ## how the others know it: {id, k, x, y, z, a, open, h}
 
 	func show_as() -> void:
@@ -122,6 +135,12 @@ static func _read_kinds() -> void:
 	for k: String in Data.home().piece_list:
 		LIST.append(k)
 		KIND[k] = _kind(k, src[k], int(vars.get(k, 1)))
+	for k: String in OURS:
+		var q: Dictionary = src[OURS[k].like].duplicate()
+		q.merge(OURS[k], true)
+		LIST.insert(LIST.find(OURS[k].after) + 1, k)
+		KIND[k] = _kind(k, q, int(q.vars))
+	KIND.found.legs = COURSES + 0.32
 
 static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
 	var K := Kind.new()
@@ -186,7 +205,7 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Data.mesh("piece.%s.%d" % [k, v])
+	return Fit.on_posts(v) if k == "floorP" else Data.mesh("piece.%s.%d" % [k, v])
 
 # ---------------------------------------------------------------- where things are
 
@@ -218,10 +237,10 @@ static func _out_of(d: Dictionary, p: Piece) -> void:
 		if d[c].is_empty(): d.erase(c)
 
 ## A piece not yet laid, with its axes worked out: a ghost to be tried, or one about to stand.
-static func make(k: String, x: float, y: float, z: float, a: float) -> Piece:
+static func make(k: String, x: float, y: float, z: float, a: float, cut: Fit.Cut = null) -> Piece:
 	var p := Piece.new()
 	p.k = k
-	p.K = KIND[k]
+	p.K = Fit.kind(k, cut) if cut != null else KIND[k]
 	p.x = x
 	p.y = y
 	p.z = z
@@ -229,8 +248,12 @@ static func make(k: String, x: float, y: float, z: float, a: float) -> Piece:
 	p.at = Vector3(x, y, z)
 	p.X = Transform3D(Basis(Vector3.UP, a), p.at)
 	p.inv = p.X.affine_inverse()
-	for b in p.K.box_inv: p.bi.append(b * p.inv)
+	_fit_boxes(p)
 	return p
+
+static func _fit_boxes(p: Piece) -> void:
+	p.bi.clear()
+	for b in p.K.box_inv: p.bi.append(b * p.inv)
 
 ## Whether a point is within r of a piece's body.
 static func _by(p: Piece, at: Vector3, r: float) -> bool:
@@ -247,7 +270,7 @@ static func dist(p: Piece, at: Vector3) -> float:
 	var K := p.K
 	if K.corner:
 		var l := p.inv * at
-		var q := Vector3(absf(l.x) - 1.0, absf(l.y - 0.05 - K.roof_at(l.x, l.z)) * (0.707 if K.up > 1.0 else 0.894) - 0.12, absf(l.z) - 1.0)
+		var q := Vector3(absf(l.x - K.ox) - K.dx, absf(l.y - 0.05 - K.roof_at(l.x, l.z)) * (0.707 if K.up / K.rz > (1.0 if K.corner < 3 else 0.7) else 0.894) - 0.12, absf(l.z - K.oz) - K.rz)
 		return q.max(Vector3.ZERO).length() + minf(0.0, maxf(q.x, maxf(q.y, q.z)))
 	var best := 1e9
 	for i in p.bi.size():
@@ -356,7 +379,7 @@ static func _bring_down(down: Array[Piece]) -> void:
 
 # ---------------------------------------------------------------- Arnor's bare rafters
 
-## Two rows of thatch up each side of his roof and the ridge along the top: a piece laid there is borne by the house.
+## Two rows of thatch up each side of his roof: a piece laid there is borne by the house. Over the top it closes by itself (Robin, 2026-12-28: "Building roof shouldnt need that top piece").
 static func _make_frame() -> void:
 	frame = []
 	var b: Dictionary = Data.home().bones
@@ -366,19 +389,18 @@ static func _make_frame() -> void:
 		for s: int in [-1, 1]:
 			for r in 2:
 				frame.append({"k": "roof", "x": b.x + s * (3.0 - 2.0 * r), "y": b.y + b.hw - 4.0 + 2.0 * r, "z": z, "a": s * PI / 2.0, "i": i, "s": s, "by": null})
-		frame.append({"k": "ridge", "x": float(b.x), "y": float(b.y + b.hw), "z": z, "a": PI / 2.0, "i": i, "s": 0, "by": null})
 
-static func _of_frame(k: String, f: Dictionary) -> bool:
-	return k == "ridge" if f.k == "ridge" else k == "roof" or k == "roofT"
+static func _of_frame(k: String, _f: Dictionary) -> bool:
+	return k == "roof" or k == "roofT"
 
 ## Which place on his rafters a piece lies in, -1: none.
 static func _slot(p: Piece) -> int:
-	if p.K.fam != "R" and p.K.fam != "I" or frame.is_empty(): return -1
+	if p.K.fam != "R" or frame.is_empty(): return -1
 	if absf(p.x - frame[0].x) > 6.0 or absf(p.z - 24.0) > 6.0: return -1
 	for i in frame.size():
 		var f := frame[i]
 		if absf(f.x - p.x) > 0.1 or absf(f.y - p.y) > 0.1 or absf(f.z - p.z) > 0.1 or not _of_frame(p.k, f): continue
-		if absf(sin(f.a - p.a)) < 0.1 if f.k == "ridge" else cos(f.a - p.a) > 0.98: return i
+		if cos(f.a - p.a) > 0.98: return i
 	return -1
 
 ## A piece of what stands from what the others know it as (or from its number), null when it is gone.
@@ -413,9 +435,9 @@ static func fill(only := Callable()) -> int:
 # ---------------------------------------------------------------- laying and taking
 
 ## Lays a piece; null when nothing would hold it.
-static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0) -> Piece:
+static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, cut: Fit.Cut = null) -> Piece:
 	if not KIND.has(k): return null
-	var p := make(k, x, y, z, a)
+	var p := make(k, x, y, z, a, cut)
 	p.open = open
 	p.h = hold(p)
 	if p.h <= 0.0: return null
@@ -447,9 +469,12 @@ static func _put(p: Piece) -> void:
 	_by_id[p.id] = p
 	_into(_cells, p)
 	if p.K.deck: _into(_decks, p)
+	if p.K.fam == "R" and p.K.cut != null and p.K.corner == 0: _lean(p)
 	Snap.add(p)
+	_down_to_earth(p)
 	_solid(p)
 	_draw(p)
+	_round(p)
 	if p.k in ON_GROUND:
 		_ground_new = true
 		_bare.append(p.at)
@@ -468,6 +493,7 @@ static func _drop(p: Piece) -> void:
 	for q in p.t: q.t.erase(p)
 	_unsolid(p)
 	_undraw(p)
+	_round(p)
 	if p.k in ON_GROUND:
 		_ground_new = true
 		_bare.append(p.at)
@@ -530,7 +556,9 @@ static func door(x: float, y: float, z: float) -> Variant:
 
 static func save() -> Array:
 	var o := []
-	for p in parts: o.append([p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open])
+	for p in parts:
+		o.append([p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open])
+		if p.K.cut != null: o[-1].append(p.K.cut.row())
 	return o
 
 ## Arnor's roof as it is saved once all of it lies.
@@ -543,7 +571,8 @@ static func load_saved(a: Array) -> void:
 	clear()
 	for q: Array in a:
 		if q.size() < 5 or not KIND.has(q[0]): continue
-		var p := make(q[0], q[1], q[2], q[3], q[4])
+		var p := make(q[0], q[1], q[2], q[3], q[4], Fit.read(q[6]) if q.size() > 6 else null)
+		if p.k == "ridge" and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
 		p.open = int(q[5]) if q.size() > 5 else 0
 		_put(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0
@@ -565,6 +594,11 @@ static func _solid(p: Piece) -> void:
 	for w: Array in p.K.w:
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
 	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
+	for i in p.deep.size():
+		if p.k == "found":
+			if p.deep[i] > 1.0:
+				_wall(p, p.X * (POSTS[i] * 0.9), p.X * (POSTS[(i + 1) % 4] * 0.9), 0.12, -p.deep[i], -0.98)
+		elif p.deep[i] > 0.7: _wall(p, p.X * (POSTS[i] * 0.98), p.X * POSTS[i], 0.10, -p.deep[i], -0.12)
 
 static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)
@@ -594,7 +628,7 @@ static func deck(x: float, z: float, y: float) -> float:
 static func _top(p: Piece, at: Vector3, aside: float, along: float) -> float:
 	var K := p.K
 	var l := p.inv * at
-	if absf(l.x) > K.dx + aside: return -1e9
+	if absf(l.x - K.ox) > K.dx + aside: return -1e9
 	var t := (l.z - K.dz0) / (K.dz1 - K.dz0)
 	if t < -along or t > 1.0 + along: return -1e9
 	if K.corner: return p.y + 0.05 + K.roof_at(l.x, l.z)
@@ -641,7 +675,7 @@ static func bars(x: float, z: float, y: float) -> Piece:
 static func covers(x: float, z: float) -> bool:
 	for p in near(x, z, 1.6):
 		if not p.k in NO_GRASS or absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6 or p.y - Land.height(x, z) > 0.7: continue
-		var l := p.inv * Vector3(x, p.y, z)
+		var l := p.bi[0] * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
 		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
 	return Lying.covers(x, z) or Beasts.covers(x, z)
@@ -712,16 +746,21 @@ static var _burning: Array[Piece] = []
 
 # ---------------------------------------------------------------- how it is drawn
 
-static func _instance(m: Mesh) -> RID:
+static var _mat_cut: Material      ## the same for what is cut to fit or stands on posts
+
+static func _instance(m: Mesh, cut := false) -> RID:
 	var i := RenderingServer.instance_create2(m.get_rid(), it.get_world_3d().scenario)
-	RenderingServer.instance_geometry_set_material_override(i, _mat.get_rid())
+	RenderingServer.instance_geometry_set_material_override(i, (_mat_cut if cut else _mat).get_rid())
 	RenderingServer.instance_geometry_set_visibility_range(i, 0.0, 420.0, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 	return i
 
 static func _draw(p: Piece) -> void:
 	if it == null: return
-	p.rid = _instance(shape_of(p.k, p.v))
+	p.rid = _instance(shape_of(p.k, p.v), p.K.cut != null or p.k == "floorP")
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
+	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
+	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars)))
+	_shown_so(p)
 	_pose(p)
 	if p.K.fire > 0.0:
 		p.flame = Flame.make(p.K.fire)
@@ -730,14 +769,111 @@ static func _draw(p: Piece) -> void:
 		_burning.append(p)
 
 static func _undraw(p: Piece) -> void:
-	for r: RID in [p.rid, p.leaf_rid]:
+	for r: RID in [p.rid, p.leaf_rid, p.crest] + p.more:
 		if r.is_valid(): RenderingServer.free_rid(r)
 	p.rid = RID()
 	p.leaf_rid = RID()
+	p.crest = RID()
+	p.more = []
 	if p.flame:
 		p.flame.queue_free()
 		p.flame = null
 		_burning.erase(p)
+
+## What the card must know of a piece that is cut to fit, or that stands on posts.
+static func _shown_so(p: Piece) -> void:
+	if not p.rid.is_valid(): return
+	for r: RID in [p.rid] + (p.more if p.K.corner == 3 else []):
+		if p.K.cut != null: _cut_so(r, p.K.cut)
+	if p.k == "floorP": RenderingServer.instance_geometry_set_shader_parameter(p.rid, "reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]))
+
+static func _cut_so(r: RID, c: Fit.Cut) -> void:
+	RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", c.box())
+	RenderingServer.instance_geometry_set_shader_parameter(r, "cutTop", c.top)
+
+static func _courses(p: Piece) -> int:
+	return clampi(ceili(maxf(maxf(p.deep[0], p.deep[1]), maxf(p.deep[2], p.deep[3])) - 1.0), 0, COURSES)
+
+## How far down it is to what a floor on posts, or a footing, would stand on, under each of its corners.
+static func depths(X: Transform3D, k: String) -> PackedFloat32Array:
+	var o := PackedFloat32Array()
+	for q in POSTS:
+		var w := X * (q if k == "floorP" else q * 0.95)
+		if k == "floorP" and _borne(w):
+			o.append(0.0)
+			continue
+		var g := maxf(Land.height(w.x, w.z), deck(w.x, w.z, X.origin.y - 0.8 if k == "floorP" else -1e9))
+		o.append(clampf(X.origin.y - g + 0.12, 0.0, DEEP + 0.4))
+	return o
+
+## A wall, a post or a beam bears that corner of a floor: no post of its own there.
+static func _borne(w: Vector3) -> bool:
+	for q in near(w.x, w.z, 1.6):
+		if (q.K.fam == "W" or q.K.fam == "P" or q.K.fam == "B") and q.y < w.y - 0.3 and _by(q, w - Vector3(0, 0.12, 0), 0.14): return true
+	return false
+
+static func _down_to_earth(p: Piece) -> void:
+	if p.k != "floorP" and p.k != "found": return
+	p.deep = depths(p.X, p.k)
+	if p.k == "found": return
+	# one post where the corners of several floors meet: the first laid of them has it
+	for i in 4:
+		var w := p.X * POSTS[i]
+		for q in near(w.x, w.z, 1.6):
+			if q.k == "floorP" and q.id < p.id and absf(q.y - p.y) < 0.1 and POSTS.any(func(c: Vector3) -> bool: return (q.X * c).distance_squared_to(w) < 0.01): p.deep[i] = 0.0
+
+## A slope laid against another that went on past where they meet: that one ends there too.
+static func _lean(p: Piece) -> void:
+	for q in near(p.x, p.z, 3.2):
+		if q == p or q.K.fam != "R" or q.K.corner == 3 or cos(q.a - p.a) > -0.98 or q.slot >= 0: continue
+		var all: Array[Piece] = [p]
+		var c := Fit.at(KIND[q.k], q.at, q.a, all)
+		if c == null or c == Fit.NO or is_nan(c.peak) and c.z0 < -8.0: continue
+		if q.K.cut != null:
+			c.x0 = maxf(c.x0, q.K.cut.x0)
+			c.x1 = minf(c.x1, q.K.cut.x1)
+		Snap.remove(q)
+		_unsolid(q)
+		_undraw(q)
+		q.K = Fit.kind(q.k, c)
+		_fit_boxes(q)
+		Snap.add(q)
+		_solid(q)
+		_draw(q)
+
+## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
+static func _round(p: Piece) -> void:
+	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
+		for q in near(p.x, p.z, 3.2):
+			if q.k != "floorP" or q == p: continue
+			var was := q.deep.duplicate()
+			_down_to_earth(q)
+			if was == q.deep: continue
+			_unsolid(q)
+			_solid(q)
+			_shown_so(q)
+	elif p.K.fam == "R" or p.K.fam == "I":
+		for q in near(p.x, p.z, 3.2):
+			if q.K.fam == "R": _close(q)
+
+## Where two slopes meet at the top the thatch closes over them by itself, unless he has laid a ridge there.
+static func _close(p: Piece) -> void:
+	if it == null or not p.rid.is_valid(): return
+	var K := p.K
+	var top := p.X * (Fit.crest(K).origin)
+	var on := K.corner == 3
+	for q in near(top.x, top.z, 1.6):
+		if q.K.fam == "I" and absf(q.y - top.y) < 0.6 and Vector2(q.x - top.x, q.z - top.z).length() < 0.6:
+			on = false
+			break
+		if q.id > p.id and q.K.fam == "R" and q.K.corner == 0 and K.corner == 0 and cos(q.a - p.a) < -0.98 and (q.X * Fit.crest(q.K).origin).distance_squared_to(top) < 0.02: on = true
+	if on == p.crest.is_valid(): return
+	if on:
+		p.crest = _instance(Fit.crest_shape(K, p.id))
+		_pose(p)
+	else:
+		RenderingServer.free_rid(p.crest)
+		p.crest = RID()
 
 ## A piece just laid springs into its place and is brighter while it does.
 static func _pose(p: Piece) -> void:
@@ -746,8 +882,15 @@ static func _pose(p: Piece) -> void:
 	var s := 1.0 if u >= 1.0 else 1.0 - 0.16 * exp(-4.2 * u) * cos(u * 8.5)
 	var t := p.tone * (1.0 + 0.55 * (1.0 - u) * (1.0 - u))
 	var tint := Vector4(t, t * 0.995, t * 0.985, 1.0)
-	RenderingServer.instance_set_transform(p.rid, Transform3D(p.X.basis * Basis.from_scale(Vector3(s, 1.0 + (s - 1.0) * 1.5, s)), p.at))
+	var X := Transform3D(p.X.basis * Basis.from_scale(Vector3(s, 1.0 + (s - 1.0) * 1.5, s)), p.at)
+	RenderingServer.instance_set_transform(p.rid, X * Fit.stretch(p.K))
 	RenderingServer.instance_geometry_set_shader_parameter(p.rid, "tint", tint)
+	for i in p.more.size():
+		RenderingServer.instance_set_transform(p.more[i], X * Fit.other_half(p.K) if p.K.corner == 3 else X.translated(Vector3(0, -1.0 - i, 0)))
+		RenderingServer.instance_geometry_set_shader_parameter(p.more[i], "tint", tint)
+	if p.crest.is_valid():
+		RenderingServer.instance_set_transform(p.crest, X * Fit.crest(p.K))
+		RenderingServer.instance_geometry_set_shader_parameter(p.crest, "tint", tint)
 	if p.leaf_rid.is_valid():
 		RenderingServer.instance_set_transform(p.leaf_rid, Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52) * Basis.from_scale(Vector3(s, s, s)), p.X * Vector3(-0.51, 0, 0.03)))
 		RenderingServer.instance_geometry_set_shader_parameter(p.leaf_rid, "tint", tint)
@@ -794,12 +937,13 @@ static func start(main: Node3D = null) -> void:
 	main.add_child(it)
 	var things: Variant = main.get("things")
 	_mat = things.mats.thing if things != null and things.get("mats") is Dictionary and things.mats.has("thing") else Data.shader("thing", "", ["FADE", "GRAIN .25", "INK 1."])
+	_mat_cut = Data.shader("thing", "cull_disabled", ["CUT", "FADE", "GRAIN .25", "INK 1."])
 	it.ghost = Ghosts.new()
 	it.add_child(it.ghost)
 	_warm = []
 	_coming = ""
 	for k in LIST:
-		for v in KIND[k].vars: _warm.append("piece.%s.%d" % [k, v])
+		if not OURS.has(k): for v in KIND[k].vars: _warm.append("piece.%s.%d" % [k, v])
 	_warm.append("piece.leaf.0")
 
 func _exit_tree() -> void:
@@ -881,8 +1025,9 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 	var p: Piece = f.p
 	if it == null: return true
 	if not f.has("rid"):
-		f.rid = _instance(shape_of(p.k, p.v))
+		f.rid = _instance(shape_of(p.k, p.v), p.K.cut != null or p.k == "floorP")
 		RenderingServer.instance_set_transform(f.rid, p.X)
+		if p.K.cut != null: _cut_so(f.rid, p.K.cut)
 		var q := p.id * 2.4
 		f.w = Vector3(sin(q) * 1.5, sin(q * 1.7) * 0.5, cos(q) * 1.5)
 		f.v = Vector3(sin(q * 3.1) * 0.7, 0, cos(q * 3.1) * 0.7)

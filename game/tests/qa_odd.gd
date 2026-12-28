@@ -223,13 +223,13 @@ func _spit() -> void:
 	Play.give("venison", 1, true)
 	Play.S.q = "deer"
 	await step(3)
-	want(await use("Roast"), "a roast over his own hearth: " + label())
+	want(await cook("roastVenison"), "a roast over his own hearth: " + label())
 	await secs(1.0)
-	var n := Play._spits.size()
+	var n := Cooking._over.size()
 	for q in Build.pieces.duplicate():
 		if q.k == "hearth": Build.take(q)
 	await secs(0.5)
-	want(n == 1 and Play._spits.is_empty(), "the hearth taken away, no spit is left hanging in the air (%d, then %d)" % [n, Play._spits.size()])
+	want(n == 1 and Cooking._over.is_empty(), "the hearth taken away, no spit is left hanging in the air (%d, then %d)" % [n, Cooking._over.size()])
 
 func _beside() -> void:
 	for b in Things.beds + Village.beds:
@@ -357,6 +357,9 @@ func _make() -> void:
 			continue
 		for k in r.c: Play.give(k, int(r.c[k]), true)
 		if not Play.make(r): say("!! %s cannot be made with all it takes, at a bench, a fire and a loom: at is %s" % [r.it, r.get("at", "missing")])
+		elif r.get("at") == "fire":
+			Cooking.done_all()
+			if Cooking.take(Play.by_fire().id) != 1 or Play.count(r.it) != 1: say("!! %s cooked: %d in the bag" % [r.it, Play.count(r.it)])
 		elif Play.count(r.it) != int(r.get("n", 1)) and not Play.S.gear.values().has(r.it): say("!! %s made: %d in the bag" % [r.it, Play.count(r.it)])
 		await step(2)
 	say("%d recipes made" % Play.RECIPES.size())

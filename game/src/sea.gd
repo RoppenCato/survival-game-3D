@@ -60,3 +60,8 @@ static func no_hull() -> void: RenderingServer.global_shader_parameter_set("uBoa
 
 static func surf_u(x: float, z: float, q: float) -> float: return Waves.surf_u(x, z, q)
 static func level(x: float, z: float) -> float: return Waves.level(x, z) if x < Land.UNDER else 0.0      ## the black water under the mountain lies still
+
+## The same, only where there is water over ground of the height g: a lake's or the river's however high up it lies, else the sea's; far below where it is dry.
+static func over(x: float, z: float, g: float) -> float:
+	var f = Land.fresh(x, z)
+	return f if f != null else level(x, z) if g < 0.3 else -9.0

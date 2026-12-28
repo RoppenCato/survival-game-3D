@@ -27,6 +27,7 @@ class Ghost:
 	var e := 0.0
 	var gap: Variant = null
 	var taken := false
+	var cut: Fit.Cut                       ## how much of it there is room for, if not for all (fit.gd)
 
 	func at() -> Vector3:
 		return Vector3(x, y, z)
@@ -56,6 +57,7 @@ class Place:
 	var taken := false
 	var h := 0.0
 	var good := 0.0                        ## what speaks for or against it, whatever he looks at
+	var cut: Fit.Cut
 
 const SIDES := 1.45    ## how far from where he looks (metres) a place beside what stands may lie and still be the one he means
 const CEL := 4.0
@@ -69,6 +71,7 @@ static var _stamp := 0
 static var _look_no := 0
 static var _last := []            ## what was asked last, and the answer: he who stands still costs nothing
 static var _last_ghost: Ghost
+static var lift := 0.0            ## how much higher he has raised a floor in the open (Alt and the wheel)
 
 static func clear() -> void:
 	corners = {}
@@ -307,7 +310,7 @@ static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 ## itself the way that place asks, unless he has turned it with the wheel (a); in the open it lies where he looks, facing him. `was` is the last frame's:
 ## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
 static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
-	var ask := [k, o, d, him, a, free, was != null and was.held, row, Build.version]
+	var ask := [k, o, d, him, a, free, lift, was != null and was.held, row, Build.version]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
 	_last_ghost = _aim(k, at, o, d, him, a, free, was, row)
@@ -318,8 +321,11 @@ static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: 
 	if k == "wall":
 		var g := _in_gap(at, o, d, him)
 		if g != null: return g
-	if (k == "roof" or k == "roofT" or k == "ridge") and not free:
+	if (k == "roof" or k == "roofT") and not free:
 		var g := _on_rafters(K, at, o, d, him)
+		if g != null: return g
+	if K.fam == "I" and not free:
+		var g := _over_gap(K, at, o, d, him)
 		if g != null: return g
 	if K.thing == "" and not free:
 		var g := _beside(K, at, o, d, him, a, was, row)
@@ -458,7 +464,36 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 	var g := _ghost(K.k, best.at, best.a, best.h)
 	g.held = true
 	g.e = best.e
+	g.cut = best.cut
 	return g
+
+## A ridge lies over the gap between two slopes that do not quite meet, as wide as it has to be.
+static func _over_gap(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vector3) -> Ghost:
+	var best: Ghost = null
+	var e := 1.6
+	var low := Fit._pitch(K.k) < 1.0
+	var R := Build.near(at.x, at.z, 4.0)
+	for p in R:
+		if p.K.fam != "R" or p.K.corner == 3 or (Fit._pitch(p.k) < 1.0) != low or p.at.distance_to(him) > 13.0: continue
+		var a := p.X * Fit.crest(p.K).origin
+		for q in R:
+			if q.id <= p.id or q.K.fam != "R" or q.K.corner == 3 or cos(q.a - p.a) > -0.98: continue
+			var b := q.X * Fit.crest(q.K).origin
+			var l := p.inv.basis * (b - a)
+			if absf(l.y) > 0.1 or absf(l.x) > 0.6 or l.z > -0.12 or l.z < -Fit.RIDGE_OVER: continue
+			var c := (a + b) / 2.0 - Vector3(0, l.z / 2.0 * Fit._pitch(K.k), 0)
+			var m := _off(K, o, d, at.t + 3.0, 0.0, _new_place(K, c, p.a))
+			if m > e: continue
+			e = m
+			best = _ghost(K.k, c, p.a, 0.0)
+			best.held = true
+			best.e = m
+			best.cut = Fit.Cut.new()
+			best.cut.wide = -l.z
+	if best != null:
+		best.taken = taken(K, best.at(), best.a, R)
+		best.h = 0.0 if best.taken else Build.hold(Build.make(K.k, best.x, best.y, best.z, best.a, best.cut))
+	return best
 
 ## A row laid with the button held goes on the way it began: level, turned the same, a wall in its own line.
 static func _in_row(K: Build.Kind, p: Place, row: Build.Piece) -> bool:
@@ -472,8 +507,13 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 	p.good = 0.0
 	var R := Build.near(p.at.x, p.at.z, 3.2)
 	p.taken = taken(K, p.at, p.a, R)
+	p.cut = null
 	if p.taken: return
-	var f := Build.make(K.k, p.at.x, p.at.y, p.at.z, p.a)
+	p.cut = Fit.at(K, p.at, p.a, R)
+	if p.cut == Fit.NO:
+		p.taken = true
+		return
+	var f := Build.make(K.k, p.at.x, p.at.y, p.at.z, p.a, p.cut)
 	p.h = Build.hold(f)
 	if p.h <= 0.0: p.good += 0.6
 	var meet := 0
@@ -496,6 +536,12 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 					p.good -= 0.04
 					break
 		"R", "r", "H", "V": _weigh_roof(K, p, f, R)
+		"S":
+			# up to the floor that is there, or down from it into the ground, rather than up into the air
+			var low := Build.ground_at(p.at.x, p.at.z) - p.at.y
+			if low > 2.3: p.good += 1.0
+			elif range(2, 6).any(func(i: int) -> bool: return i != 4 and corner_at(f.X * K.s[i]) != null): p.good -= 0.45
+			if low > -0.4: p.good -= 0.08
 		"G":
 			# its tall side to the ridge of the roof, over a wall that runs the same way
 			var other := f.X * Vector3(-2, 0, 0)
@@ -562,7 +608,7 @@ static func taken(K: Build.Kind, at: Vector3, a: float, R: Array[Build.Piece]) -
 	for q in R:
 		if absf(q.x - at.x) > 0.14 or absf(q.y - at.y) > 0.14 or absf(q.z - at.z) > 0.14: continue
 		if roof:
-			if q.K.fam in ["R", "H", "V"]: return true
+			if q.K.fam in ["R", "H", "V"] and not (K.fam == "R" and q.K.fam == "R" and q.K.corner == 0 and cos(q.a - a) < -0.98): return true      # two that lean against each other in one place meet halfway
 		elif q.K.fam == K.fam and (K.fam == "P" or absf(sin((q.a - a) * K.alike / 2.0)) < 0.1): return true
 	return false
 
@@ -593,7 +639,7 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 			for q in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
 				var w: Vector3 = b * (q * K.s[1].x)
 				top = maxf(top, Build.ground_at(g.x + w.x, g.z + w.z))
-			g.y = maxf(at.y + K.y, minf(at.y + 0.9, top + 0.05))
+			g.y = maxf(at.y + K.y, top + 0.05 if K.k == "floorP" else minf(at.y + 0.9, top + 0.05)) + lift
 		if K.k == "pier": g.y = maxf(g.y, 0.72)
 	elif at.ground and not _bent(K.k): g.y -= 0.04
 	if at.p != null and at.p.K.deck and not K.w.is_empty() and K.thing == "":

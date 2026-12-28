@@ -182,7 +182,7 @@ func _bed() -> void:
 	Build.place("hearth", x + 3.0, Land.height(x + 3.0, z), z, 0.0)
 	await step(3)
 	var f: String = Build.fires()[0].id
-	Play.S.cook[f] = {"it": "roastVenison", "t": 0.0}
+	Play.S.cook[f] = {"q": [{"it": "roastVenison", "of": 3, "n": 0, "got": 0, "c": {"venison": 1}}], "t": 0.0}
 	Play.S.day.t = 22.5
 	Play.S.wait = {"berries": 119.0}
 	await tp(x, z + 1.4, x, z)
@@ -190,7 +190,7 @@ func _bed() -> void:
 	await secs(8.0)
 	say("cook %s, day %d, %.1f o'clock, fixed %s, down %s" % [Play.S.cook, Play.S.day.n, Play.S.day.t, h().fixed != null, h().down])
 	want(h().fixed == null and Play.S.day.t < 10.0, "and is up in the morning")
-	want(Play.S.cook[f].t >= Play.COOK, "the roast over the fire is done after the night")
+	want(Cooking.ready(f) == 3, "the roast over the fire is done after the night")
 	want(Play.S.wait.get("berries", 0.0) <= 0.0, "and he can eat berries again: %s" % Play.S.wait)
 	Play.S.day.t = 22.5
 	var w := Beasts.make("wolf", x + 6.0, z + 6.0, {"once": true})

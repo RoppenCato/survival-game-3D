@@ -317,6 +317,9 @@ func _made() -> void:
 			say("!! %s is not made: has %s, worn %s" % [r.it, bag(), Play.S.gear])
 			continue
 		await step()
+		if r.get("at") == "fire":
+			Cooking.done_all()
+			Cooking.take(Play.by_fire().id)
 		if Play.count(r.it) <= had and not Play.S.gear.values().has(r.it): say("!! %s made, but he has none" % r.it)
 		var kind: String = Play.ITEM[r.it].get("hand", "")
 		if kind and Play.S.slots[0] and Play.S.slots[0].it == r.it:

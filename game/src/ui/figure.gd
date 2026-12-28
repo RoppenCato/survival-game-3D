@@ -5,33 +5,41 @@ extends TextureRect
 
 const LAYER := 1 << 18
 
-var view := SubViewport.new()
-var eye := Camera3D.new()
+var view: SubViewport
+var eye: Camera3D
 var turn := 0.0
 var _spin := 0.0
 var _held := false
 
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_PASS
-	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_4X
-	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	view.positional_shadow_atlas_size = 0
-	add_child(view)
-	eye.fov = 24.0
-	eye.near = 0.3
-	eye.far = 12.0
-	eye.cull_mask = LAYER
+## A window into the world with an eye that sees only what is on this layer: [the window, its eye].
+static func window() -> Array:
+	var v := SubViewport.new()
+	v.transparent_bg = true
+	v.msaa_3d = Viewport.MSAA_4X
+	v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	v.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	v.positional_shadow_atlas_size = 0
+	var e := Camera3D.new()
+	e.fov = 24.0
+	e.near = 0.3
+	e.far = 12.0
+	e.cull_mask = LAYER
 	# nothing behind him, and none of what is laid over the world's own picture
 	var bare := Environment.new()
 	bare.background_mode = Environment.BG_CLEAR_COLOR
 	bare.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	bare.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	eye.environment = bare
-	eye.compositor = Compositor.new()
-	view.add_child(eye)
-	eye.current = true
+	e.environment = bare
+	e.compositor = Compositor.new()
+	v.add_child(e)
+	return [v, e]
+
+func _ready() -> void:
+	var two := window()
+	view = two[0]
+	eye = two[1]
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(view)
 	texture = view.get_texture()
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_SCALE

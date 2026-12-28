@@ -828,7 +828,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 			a.p = was.lerp(a.p, m.t)
 			_arrow_in(a, m.b, u)
 			return true
-	var sea := Sea.level(a.p.x, a.p.z) if a.p.y < 1.0 else -9.0
+	var sea := Sea.over(a.p.x, a.p.z, -1.0 if a.p.y < 1.0 else 1.0)
 	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1 and Ice.at(a.p.x, a.p.z) <= 0.0:
 		Bits.splash(a.p.x, a.p.z, 0.35)
 		Snd.at("splash", a.p, 0.4)

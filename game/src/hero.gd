@@ -323,7 +323,7 @@ func tick(dt: float) -> void:
 	var rooted: bool = is_("root") or down
 	if rooted: I.jump = false
 	var g0 := Land.height(p.x, p.z)
-	var lv := Sea.level(p.x, p.z) if g0 < 0.3 else -9.0
+	var lv := Sea.over(p.x, p.z, g0)
 	var dry := deck > g0 + 0.05 and deck > lv - 0.05
 	wet = 0.0 if dry else maxf(0.0, lv - g0)
 	var sea := wet > (0.90 if swim else 1.22) and p.y < lv - 0.6
@@ -503,7 +503,7 @@ func _stand(dt: float, far: float) -> void:
 	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
 	var fl := maxf(deck, g + _boards(p.x, p.z))
 	if v.y > 0.0 and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
-	var lv := Sea.level(p.x, p.z) if g < 0.3 else -9.0
+	var lv := Sea.over(p.x, p.z, g)
 	var rest := lv - 1.18
 	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
 	var was := swim
@@ -799,7 +799,7 @@ func _aloft(dt: float) -> float:
 		var x := p.x + v.x * 0.2
 		var z := p.z + v.z * 0.2
 		var under := maxf(Land.height(x, z), _or(Build.deck(x, z, p.y), -1e9))
-		if under < 0.3: under = maxf(under, Sea.level(x, z) - 1.18)
+		under = maxf(under, Sea.over(x, z, under) - 1.18)
 		var deep := maxf(0.0, p.y - under)
 		var soon := (v.y + sqrt(v.y * v.y + 2.0 * float(MOVE.g) * deep)) / float(MOVE.g)
 		_arc = maxf(_arc, minf(1.0, maxf(0.5, 1.0 - 0.5 * soon / 0.40)))

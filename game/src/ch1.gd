@@ -332,6 +332,8 @@ static func _learn(q: Dictionary) -> String:
 	return Text.lines("line.aslak.craft")[1] if q.id == "l_ship" else Text.lines("line.aslak.provisions")[0]
 
 ## The pot over a village's fire: a dish learnt at each stir, as long as there are any.
+static func pot_has_more() -> bool: return DISHES.any(func(d): return not Play.S.held.has("d_" + d))
+
 static func _pot() -> void:
 	for d in DISHES:
 		if Play.S.held.has("d_" + d): continue
@@ -341,7 +343,7 @@ static func _pot() -> void:
 		Play.did("learnt:dish")
 		break
 	Snd.say("drip", 1.0)
-	Play.converse("By the pot", _one("line.folk.pot"), func(): UI.open("bag"))
+	Play.converse("By the pot", _one("line.folk.pot"), func(): Cooking.open(Play.by_fire().id) if Play.by_fire() else null)
 	Play.save()
 
 # ---- the blót ----
@@ -551,7 +553,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	var asks: Array = Quests.marks().map(func(m): return m.q) if Folk.near(p) else []
 	var q = Folk.near(p, h.yaw, asks)
 	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
-		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q))
+		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q), {"who": q})
 	var mouth: Dictionary = Cave.MOUTH
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
 	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)
@@ -563,7 +565,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag"))
 	for f in Village.fires:
 		if f.get("big") and int(f.get("l", 0)) != 3 and _dist(f, p) < 2.6:
-			add.call("Taste what is in the pot" if DISHES.any(func(d): return not Play.S.held.has("d_" + d)) else "Cook at the fire", f.x, f.y + 1.4, f.z, 0.9, _pot)
+			if pot_has_more(): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.9, _pot)
 	if _old and not _old.alive and not c().has("oldman") and _dist(_old, p) < 3.2: add.call("Skin the Old Man", _old.x, _old.y + 1.6, _old.z, -1.0, _skin)
 	if _old_stone and _dist(_old_stone.position, p) < 2.6: add.call("Take up the stone", _old_stone.position.x, _old_stone.position.y + 1.05, _old_stone.position.z, -1.1, _strong)
 	Ship.what(add, p)

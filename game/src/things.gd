@@ -254,6 +254,11 @@ static func index(n: String, i: int) -> int:
 	if k == null or i < 0 or i >= k.n + k.more.size(): return -1
 	return k.first + i if i < k.n else k.more[i - k.n]
 
+## The thing itself by its number among them all.
+static func of_index(g: int) -> Thing:
+	var k: Kind = _list[kind_of[g]]
+	return thing([k.name, g - k.first if g >= k.first and g < k.first + k.n else k.n + k.more.find(g)])
+
 static func xf(g: int) -> Transform3D:
 	var a := g * 16
 	return Transform3D(Vector3(raw[a], raw[a + 1], raw[a + 2]), Vector3(raw[a + 3], raw[a + 4], raw[a + 5]), Vector3(raw[a + 6], raw[a + 7], raw[a + 8]), Vector3(raw[a + 9], raw[a + 10], raw[a + 11]))

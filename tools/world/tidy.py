@@ -1,4 +1,5 @@
 """What holds for every island, after start.py and mountain.py (make.py calls it):
+beds: a lake is deep enough to swim in;
 ponds: a hollow that lies under the sea's height but has no way out to it is a pond, with still water, grass to its edge and mud under it (the sea's breakers ran in there before);
 paths: bare earth in the wild only where somebody walks (Robin, 2026-12-28: "There should be purpose to paths"): scraps of it are taken away, and trails that end in nothing;
        those in LAID find their own way round trees and rocks to what they lead to;
@@ -92,6 +93,29 @@ def ponds(l, w, rng):
         l.S[..., 0] = np.maximum(l.S[..., 0], np.round(240 * k))
         l.S[..., 1] = np.round(l.S[..., 1] * (1 - k))
     return W
+
+
+DEEP, SHELF, SLOPE = 2.4, .5, .72        # a lake's bed: how deep in the middle, how broad the shallow edge, how steep it falls from there
+
+
+def beds(l, w):
+    """A lake is deep enough to swim in (Robin, 2026-12-28: "when going into a lake i dont seem to be swimming, i just walk in it"): shallow at its edge, and falling from there."""
+    x, z = l.grid()
+    for q in w.home['lands'][l.i]['water']:
+        if q['k'] != 'lake': continue
+        m = (np.hypot(x - q['x'], z - q['z']) < q['r'] * 1.2 + 1) & (l.H < q['y'] - .02)
+        if not m.any(): continue
+        d = np.minimum(far_from(~m, 8 / l.step), 8 / l.step) * l.step
+        deep = np.minimum(np.maximum(0, d - SHELF) * SLOPE, DEEP) * (1 + .10 * noise(x, z, 3.1, 733))
+        l.H = np.where(m, np.minimum(l.H, q['y'] - deep), l.H)
+        # reeds stand in the shallows: those over the deep go out to the nearest of it
+        near = np.argwhere(m & (q['y'] - l.H < .34) & (q['y'] - l.H > .06))
+        for n in ('reeds_1', 'reeds_2', 'reeds_3') if len(near) else ():
+            for i, r in enumerate(w.rows[n]):
+                if np.hypot(r[9] - q['x'], r[11] - q['z']) > q['r'] * 1.2 or q['y'] - float(l.at(l.H, r[9], r[11])) < .4: continue
+                k = near[np.argsort(np.hypot(x[0, near[:, 1]] - r[9], z[near[:, 0], 0] - r[11]))[i % 5 % len(near)]]
+                w.move(n, i, float(x[0, k[1]]), float(l.H[k[0], k[1]]), float(z[k[0], 0]))
+        print('a lake on island %d at %.0f, %.0f: %.1f m deep, %.0f m2 to swim in' % (l.i, q['x'], q['z'], (q['y'] - l.H[m]).max(), ((q['y'] - l.H[m]) > 1.22).sum() * l.step ** 2))
 
 
 def route(l, w, a, b):
@@ -270,6 +294,7 @@ def all_lands(info, w, made, start):
     for i in range(len(info['lands'])):
         l = made.get(i) or Land(info, i)
         W = ponds(l, w, rng)
+        beds(l, w)
         paths(l, w, [start.WAY] if i == 0 else ())
         if i == 0: stones(l, w, start.WAY, start.WRECK, rng)
         shown(l, w)

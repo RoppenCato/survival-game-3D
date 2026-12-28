@@ -40,7 +40,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `fit.gd` (pieces cut to the room there is), `cooking.gd`, `pace.gd` (drawn coarser when the card is busy), `ui/arena.gd`, `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
   models (`assets/models/shapes/`) over them again: without it the old ones come back.
@@ -62,6 +62,9 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 - **Godot's own traps met so far:** a material that writes no depth is drawn among the see-through ones, in the order of `render_priority`; a mesh
   made anew each frame (`ImmediateMesh`) drew wrong, so the blade's sweep is one fixed strip moved by its shader; `physics_interpolation` is off
   for all but the trunks.
+
+- **When Robin plays World of Warcraft beside it the card is shared** and this game gets 25 to 40 frames a second (measured 2026-12-28; its own code takes 2 to 3 ms, 6 at the most). `pace.gd` then draws the picture somewhat
+  coarser by itself (settings, "Drawn"). Measure frame time only with the card free, and run tests gently meanwhile (`N=2 W=480 H=270 nice -n 10`).
 
 ## Working with Robin
 
@@ -165,6 +168,10 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **No screen shake, ever.** Hit weight comes from short pauses, squash, rings and sound (the "Snappy" preset).
 - **He goes at a run of 4.4 m a second, a sprint of 6.8** (Robin, 2026-12-28: "It felt like i was running way too fast overall"; it was 6.1 and 8.4; the numbers mine), beasts and men slowed as much. **The jump "feels nice, smooth and
   snappy"** and stays as it is; the body lives in the air (Robin, the same day: "he looks a bit stiff in the air"). The lens is 54 degrees, the eye 5.9 m behind him.
+- **The camera is the player's** (Robin, 2026-12-28: "I also dont like how the camera takes a life on its own when chopping and mining. Its weird and immersion breaking"): it never turns by itself while he works or fights. In a
+  fight it only steps a little aside, so that he does not hide his opponent (mine).
+- **Cooking is a board as in the 2D game, several at once** (Robin, 2026-12-28), with what is on the fire and how many are done shown over it ("like 5/10"). Nothing burns (mine).
+- **The arena is on the start screen, with other men to fight** (Robin, 2026-12-28: "so I can try combat with other humans to get a feel").
 - Combat is keyboard first in the 2D game; the ranged weapon has an auto aim too. In 3D the movement has the smoothness people love in World of Warcraft, moving round as in Valheim (Robin, 2026-12-26).
 - Game rules live in plain data plus a few systems: balancing is editing numbers. **Editors first, then the game** (Robin): a thing is
   tried in a test scene that runs the same code.
@@ -189,11 +196,11 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Scale (the canon, 2026-10-09):** the hero is 1.8 m; a 2D unit is 4.6 cm, a tile 1.5 m. **In 3D houses are higher than a man by far, walls 2.9 m**
   (Robin, 2026-12-26: "Normally walls are much taller than the person"). The big island is 400 tiles, about 105 tiles of water between it and the first
   (Robin, 2026-11-14). **In 3D the starter island, the mountain and the cave are made larger** (Robin, 2026-12-28: they "didnt feel big"; "yes, build all four"; `docs/scale-3d.md`): the island 365 by
-  310 m (it was 120 tiles), a ridge, a bog and a bay in it, the wreck on its west shore and the farm not seen from there; the mountain 140 m with a winding path;
+  310 m (it was 120 tiles), **flat** (Robin, the same day: "too many hills ... It needs to be more flat"): one hill to look out from, a bog and a bay in it, the wreck on its west shore and the farm not seen from there for the wood; the mountain 140 m with a winding path;
   the cave 300 m through, tight cracks before great halls, an abyss with a rope bridge, dark beyond the torch, still wolves only.
   Islands feel large through obstacles more than distance.
 - **Worldbuilding is open:** groves with clear ground between, undergrowth near the trees, room to build.
-- **Paths have a purpose** (Robin, 2026-12-28): in the wild only where they lead from village to village or to a spot, a view, a cave. **Lakes have no waves** (the same day). **Loose stones lie about**, enough before the first pickaxe.
+- **Paths have a purpose** (Robin, 2026-12-28): in the wild only where they lead from village to village or to a spot, a view, a cave. **Lakes have no waves**, and one swims in them (the same day). **Loose stones lie about**, enough before the first pickaxe.
 - **Inland water** (Robin, 2026-11-10): lakes and rivers on the big island and some of the islands round, in varying sizes, a river to the sea or
   from lake to lake.
 - **Walking in the forest and on the beach should feel immersive and beautiful** (Robin, 2026-12-27); "It should be entrancing to walk around in the world" (2026-12-28: water, weather, beach, sky).
@@ -305,6 +312,8 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   stones cost stone and berries (and blood); every stone after the first needs a hirdman as keeper; without food they are slow and sad, never leaving. **The hird gets a building of its own** (Robin, 2026-10-25), not beds in the sleeping place.
 - **Building** (Robin, 2026-12-26): easy, smooth and snappy as in Valheim, piece by piece; the pieces have depth and variation; **in
   3D the player builds the roof pieces** (in 2D a roof appears by itself); painting paths on the ground is kept. X snaps to the grid in 2D.
+  **How it should feel: Windrose** (Robin, 2026-12-28: "Windrose feel VERY GOOD to build in. Probably the best"). **Pieces mould to the gap** (as in Enshrouded), **a roof closes at the top by itself**, the ridge being an option where
+  the gap is small, and there is **a floor on posts** for uneven ground (Robin, the same day). `docs/state/building.md`.
 - **Fences and walls in 3D** (Robin, 2026-12-27): ordinary fences can be jumped, big stone walls are too high.
 - **Insides must not look plain, square and empty** (Robin, 2026-12-27).
 - **Piers and the shipyard** (Robin, 2026-10-30): the yard is a small head at a pier's end; piers are built from the beach into the
