@@ -85,6 +85,6 @@ Winter, a storm and the open sea were not measured on a quiet card.
 
 - Berry bushes have ripe berries in spring, as they can be picked then. Lily pads lie white on the ice.
 - Trees far off are ragged grey-brown lumps in winter; from about 165 m on.
-- Fir sprays near the eye are coarse, and the tops of the oak's roots are blunt (the models).
+- Fir sprays near the eye are coarse (the models).
 - Beside the browser version (same eye, noon and evening, shore, wood, hill): its open water halfway out has stronger dark and light. All else is better here.
 - The shadow of the great ones was not looked at from the karve, nor by night.

@@ -26,7 +26,7 @@ var f: Fig
 var hair: Array[Link] = []
 var capes: Array = []             ## three chains of three links
 var _by := {}                     ## bone number: its link
-var _caps: Array = []             ## his limbs, as round posts: [end, other end, thickness]
+var _caps: Array = []             ## his limbs, as round posts: [end, other end, thickness ..], see _post
 var sleeve := 0.0                 ## how much thicker his arms are for what he has on them
 var weight := 0.0                 ## how heavy the cape is: 0 it flies after him, 1 it goes with him and hangs straight down
 var _back := Vector3.ZERO         ## where he was
@@ -110,8 +110,9 @@ func _hold_off(chain: Array, l: Link, behind: Vector3) -> void:
 		for up: float in [0.0, 0.5]:        # at its end, and half way up to the link above
 			var p := m + Vector3(0, up * l.long, 0)
 			for c: Array in _caps:
-				var e: Vector3 = c[1] - c[0]
-				var n: Vector3 = p - c[0] - e * clampf((p - c[0]).dot(e) / maxf(1e-6, e.length_squared()), 0.0, 1.0)
+				if p.y < c[3] or p.y > c[4]: continue
+				var e: Vector3 = c[5]
+				var n: Vector3 = p - c[0] - e * clampf((p - c[0]).dot(e) * c[6], 0.0, 1.0)
 				var far := n.dot(behind)          # only outward: how far behind the limb it is, and how far it should be there
 				var side := (n - behind * far).length()
 				if side < c[2]: l.t += behind * maxf(0.0, sqrt(c[2] * c[2] - side * side) - far) / (1.0 - up)
@@ -135,6 +136,10 @@ func _bend(l: Link, a: Vector3, y: Vector3) -> Vector3:
 
 var _above := Quaternion()
 
+## A limb as a round post, with what is asked of it again and again: the lowest and the highest it reaches, its way, one over its length squared.
+func _post(a: Vector3, b: Vector3, thick: float) -> void:
+	_caps.append([a, b, thick, minf(a.y, b.y) - thick, maxf(a.y, b.y) + thick, b - a, 1.0 / maxf(1e-6, a.distance_squared_to(b))])
+
 func still_capes() -> void:
 	for chain: Array in capes:
 		for l: Link in chain:
@@ -154,17 +159,17 @@ func swing_cape(dt: float, wet: bool, low := Callable()) -> void:
 		var kn: Vector3 = W.call(s[0] + 1)
 		var sh: Vector3 = W.call(s[1])
 		var el: Vector3 = W.call(s[1] + 1)
-		_caps.append([hip, sh.lerp(mid, 0.4), 0.19 if seat.size() else 0.17 if between else 0.145])
-		_caps.append([hip, kn, 0.17 if between else 0.125])
-		_caps.append([kn, W.call(s[0] + 2), 0.085])
-		_caps.append([sh, el, 0.085 + sleeve])
-		_caps.append([el, W.call(s[1] + 2), 0.07 + sleeve])
+		_post(hip, sh.lerp(mid, 0.4), 0.19 if seat.size() else 0.17 if between else 0.145)
+		_post(hip, kn, 0.17 if between else 0.125)
+		_post(kn, W.call(s[0] + 2), 0.085)
+		_post(sh, el, 0.085 + sleeve)
+		_post(el, W.call(s[1] + 2), 0.07 + sleeve)
 	if between:   # what he has under it goes from one leg to the other: a shirt, a robe
 		var l := [W.call(Body.L_THIGH), W.call(Body.L_THIGH + 1), W.call(Body.R_THIGH), W.call(Body.R_THIGH + 1)]
-		_caps.append([l[1], l[3], 0.17])
-		_caps.append([(l[0] as Vector3).lerp(l[1], 0.5), (l[2] as Vector3).lerp(l[3], 0.5), 0.17])
+		_post(l[1], l[3], 0.17)
+		_post((l[0] as Vector3).lerp(l[1], 0.5), (l[2] as Vector3).lerp(l[3], 0.5), 0.17)
 		var low_ := (l[0] as Vector3).lerp(l[2], 0.5)
-		_caps.append([low_, low_.lerp(mid, 0.6), 0.165])
+		_post(low_, low_.lerp(mid, 0.6), 0.165)
 	var behind := f.quaternion * Vector3(0, 0, -1)
 	var along := (mid - _back) * weight if mid.distance_squared_to(_back) < 1.0 else Vector3.ZERO
 	_back = mid
@@ -182,8 +187,9 @@ func swing_cape(dt: float, wet: bool, low := Callable()) -> void:
 			_one(l, a, y, h, 0.15 if wet else lerpf(l.g, 0.9, weight), true)
 			if between: _hold_off(chain, l, behind)
 			for c: Array in _caps:
-				var e: Vector3 = c[1] - c[0]
-				var on: Vector3 = c[0] + e * clampf((l.t - c[0]).dot(e) / maxf(1e-6, e.length_squared()), 0.0, 1.0)
+				if l.t.y < c[3] or l.t.y > c[4]: continue
+				var e: Vector3 = c[5]
+				var on: Vector3 = c[0] + e * clampf((l.t - c[0]).dot(e) * c[6], 0.0, 1.0)
 				var n := l.t - on
 				var d := n.length()
 				if d >= c[2]: continue
