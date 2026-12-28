@@ -174,6 +174,10 @@ The figure is then `top_level`: `Man` sets where it is; the node it hangs on onl
 | `Man.of(fig)` then `ask()`, fields, `tick(dt)` | anything else | the head of the file says how |
 | `Man.way_off(fig.man)` | one put away and brought back | he stands as he should at once |
 
+**His shield has three places, far from each other, for it decides whether he can be struck** (2026-12-28, `Ways`; the rule is Angus, GD's, `combat.md`): **up** (`WALL`, `Foe.up` over 0) it stands before him from his eyes to his thighs and he crouches
+behind it; **hanging** (`_shield`) it is down by his left thigh and his breast is bare; **as he draws back and strikes** (`WIDE`, `AWAY`) it is thrown out to his left, but for the captain's bash, where it is what he strikes with. Until then hanging and up were
+3 to 5 cm apart, and drawing back looked like either. `bot=their_shields` lays them out in one sheet from the player's eye.
+
 A foot's pace and the place in the step are read out of the movements once for each file, so feet do not slide at any speed, and walk, jog and run share one clock.
 Beyond 38 m he goes by his movements alone; out of sight nothing is worked out.
 
@@ -244,6 +248,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only; the numbers are in `ways`): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `wrists` (`W=480 H=270`; `pic=1` for pictures, `eye=side,left,front,back,game,R1,R2,R3,L1,L2,L3`, `cells=8`) | `go`, `blows`, `wind`: the angle between forearm and hand, frame by frame, with every kind in hand; `with=woodSword,stoneAxe,...`, `arm=shield,bare`, `gaits=run,sprint,...`; `<<` marks what no wrist does |
 | `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`, `work` (felling, breaking stone, hammering), `cross` (the crossbow aimed, loosed and loaded; `walk=1` while he goes): pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |
+| `their_shields` (`W=1290 H=720`; `with=axeman,sword,spearman,captain`, `blow=1`) | each man's shield from the player's eye: hanging, up, struck on, drawing back twice, the stroke, the rest |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
