@@ -287,6 +287,23 @@ def hull(w):
         w.home['solids'].append([round(float(r[9] + (r[0] * x + r[6] * z) * .25), 3), round(float(r[11] + (r[2] * x + r[8] * z) * .25), 3), .32, round(float(r[10]) + 2.4, 3), -99.])
 
 
+def boards(l, w):
+    """A butcher's table on the green of every village that has none (Robin, 2026-12-28: "every village should have a slaughter table so you can use it"), standing to its fire as in the others."""
+    first = next(p for p in w.home['v_places'] if p.get('table'))
+    dx, dz, a = first['table']['x'] - first['focus'][0], first['table']['z'] - first['focus'][1], first['table']['a']
+    like = min(range(len(w.rows['butcherTable'])), key=lambda i: abs(w.rows['butcherTable'][i][9] - first['table']['x']))
+    for p in w.home['v_places']:
+        if p.get('table') or p['role'] == 'ruin' or int(p['l']) != l.i: continue
+        x, z = p['focus'][0] + dx, p['focus'][1] + dz
+        y = float(l.at(l.H, x, z))
+        w.move('butcherTable', w.twin('butcherTable', like, l.i), x, y, z)
+        t = {'x': round(x, 3), 'z': round(z, 3), 'y': round(y, 3), 'a': a}
+        p['table'] = t
+        w.home['tables'].append(dict(t))
+        w.home['walls'].append([round(x + .433, 3), round(z - .789, 3), round(x - .433, 3), round(z + .789, 3), .38, round(y + 1, 3), round(y - 1, 3), 0.])
+        print('  a butcher\'s table in %s' % p['name'])
+
+
 def all_lands(info, w, made, start):
     """Every island: those made anew come in `made` (number: Land), the others are read here. Gives [(the land, what of it changed)]."""
     hull(w)
@@ -297,6 +314,7 @@ def all_lands(info, w, made, start):
         beds(l, w)
         paths(l, w, [start.WAY] if i == 0 else ())
         if i == 0: stones(l, w, start.WAY, start.WRECK, rng)
+        boards(l, w)
         shown(l, w)
         out.append((l, {'W': W}))
     return out
