@@ -33,6 +33,7 @@ class Door:
 
 var _wait := 0.0
 var _brand: Node3D
+const LANTERN := Vector3(0.0, 5.25, 23.84)     ## on the post in the middle of Arnor's house, towards his bed and his bench
 
 static func start() -> void:
 	it = Village.new()
@@ -281,7 +282,7 @@ func _swing(real: float, x: float, z: float) -> void:
 	var look := _wait <= 0.0
 	if look:
 		_wait = 0.12
-		_brand.visible = Main.it.sky.now.night > 0.25 and Play.mended_all()
+		_brand.visible = (Play.S.day.t > 17.5 or Play.S.day.t < 9.0) and Play.mended_all()
 	var night: float = Main.it.sky.now.night
 	for d in doors:
 		var far := Vector2(d.x - x, d.z - z).length()
@@ -321,12 +322,18 @@ func _flames(h: Dictionary) -> void:
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
 		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
-	_brand = Node3D.new()                        # and a torch on the wall of Arnor's house, lit of an evening once it is a house again
+	_brand = Node3D.new()                        # and a torch on the wall of Arnor's house and a lantern on its post, lit from evening to morning once it is a house again
 	_brand.add_child(Things.it.one("torch"))
 	_brand.add_child(Flame.make(0.34))
 	_brand.get_child(0).rotation.z = -0.32
 	_brand.get_child(1).position = Vector3(0.14, 0.42, 0)
 	_brand.position = Vector3(-3.30, 4.75, 24.2)
+	var lantern := Things.it.one("lanternWall")
+	lantern.position = LANTERN - _brand.position
+	lantern.rotation.y = PI
+	_brand.add_child(lantern)
+	lantern.add_child(Flame.make(0.11))
+	lantern.get_child(0).position = Vector3(0, -0.33, 0.215)
 	_brand.visible = false
 	add_child(_brand)
 	for f: Dictionary in h.shafts: _daylight(f, self)

@@ -365,13 +365,15 @@ static func dusk() -> void:
 		if Play.S.day.t < 19.7 and Play.S.day.t > 4.0: Play.S.day.t = 19.7
 		var V: Array = Folk.of(0)
 		for i in V.size():
-			var her: bool = V[i].n == "Hallveig"
-			var u: float = PI if her else -1.9 + i / float(V.size()) * 3.8
-			var r := 1.7 if her else 4.2
+			var her: bool = V[i].n == "Hallveig"      # she stands to one side behind the stones: from none of the places the eye goes through does the post hide her
+			var u: float = 2.1 if her else -1.9 + i / float(V.size()) * 3.8
+			var r := 1.95 if her else 4.2
 			Folk.put(V[i].n, a.x + sin(u) * r, a.z + cos(u) * r, u + PI)
 		h.p = Vector3(a.x + 1.2, Land.height(a.x + 1.2, a.z + 5.2), a.z + 5.2)
 		h.drawn = h.p.y
 		h.yaw = PI + 0.2
+		Play.S.away = true      # nobody stands before the stones with a drawn sword; he has it again when he has taken the stone
+		Play.wear()
 		Main.it.view.yaw = h.yaw
 		Main.it.view.pitch = 0.10
 		_rite = {"t": -1.2, "i": -1}, 0.8)
@@ -455,6 +457,8 @@ static func _take_rune() -> void:
 		c().blot = 3
 		c().rite = 0
 		c().due = 1
+		Play.S.away = false
+		Play.wear()
 		if _stone:
 			_stone.m.queue_free()
 			_stone = {}

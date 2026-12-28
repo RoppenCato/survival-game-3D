@@ -3,7 +3,7 @@ extends Bot
 ## he goes aboard, to bed, into the cave with things in his hands; the cave with a full bag.
 ##   sh tools/run.sh bot=qa_mid only=panels,types,... out=C:/folder
 
-const PARTS := ["panels", "types", "aboard", "bed", "cave", "wolves", "swim", "lights"]
+const PARTS := ["panels", "types", "aboard", "bed", "cave", "wolves", "swim", "lights", "close"]
 
 func play() -> void:
 	for p in main.args.get("only", ",".join(PARTS)).split(","):
@@ -184,12 +184,14 @@ func _bed() -> void:
 	var f: String = Build.fires()[0].id
 	Play.S.cook[f] = {"it": "roastVenison", "t": 0.0}
 	Play.S.day.t = 22.5
+	Play.S.wait = {"berries": 119.0}
 	await tp(x, z + 1.4, x, z)
 	want(await use("Sleep"), "he lies down: " + label())
 	await secs(8.0)
 	say("cook %s, day %d, %.1f o'clock, fixed %s, down %s" % [Play.S.cook, Play.S.day.n, Play.S.day.t, h().fixed != null, h().down])
 	want(h().fixed == null and Play.S.day.t < 10.0, "and is up in the morning")
 	want(Play.S.cook[f].t >= Play.COOK, "the roast over the fire is done after the night")
+	want(Play.S.wait.get("berries", 0.0) <= 0.0, "and he can eat berries again: %s" % Play.S.wait)
 	Play.S.day.t = 22.5
 	var w := Beasts.make("wolf", x + 6.0, z + 6.0, {"once": true})
 	await tp(x, z + 1.4, x, z)
@@ -296,3 +298,23 @@ func _lights() -> void:
 		tap(KEY_T)
 		await secs(0.5)
 	want(h().torch_on == on and Lights.sources.size() == n, "a torch lit and put out ten times: %s, %d lights" % [h().torch_on, Lights.sources.size()])
+
+## The window shut with its cross: the last seconds are kept; from the start screen nothing is written.
+func _close() -> void:
+	Play.trial = true
+	Play.slot = 72
+	Play.save()
+	Play.give("antler", 1, true)
+	var had := Play.count("antler")
+	main.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	var d = Play.read(72)
+	var kept := 0
+	for q in d.slots: if q and q.it == "antler": kept += int(q.n)
+	want(kept == had, "what he picked up just before is in the save: %d of %d" % [kept, had])
+	DirAccess.remove_absolute(Play.path(72))
+	UI.open("title")
+	await step(3)
+	main.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	want(UI.is_open() == "title" and Play.read(72) == null, "shut from the start screen no nameless game is made: open '%s'" % UI.is_open())
+	UI.shut(true)
+	Play.trial = false

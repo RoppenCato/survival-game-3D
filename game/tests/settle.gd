@@ -136,9 +136,9 @@ func _plant(k: Things.Kind, g: int, at: Transform3D) -> void:
 ## Within a house, or so near its wall that the leaves come through it.
 func _by_wall(p: Vector3, reach: float) -> bool:
 	var r := minf(reach, 0.6) + 0.12
-	for room: Dictionary in Data.home().rooms:
-		var lot = room.get("lot")
-		if lot and not lot.get("ruin") and p.x > room.x0 - r and p.x < room.x1 + r and p.z > room.z0 - r and p.z < room.z1 + r: return true
+	for room: Dictionary in Data.home().rooms + [Houses.HOUSE]:
+		var lot: Dictionary = room.lot if room.get("lot") else {}
+		if not lot.get("ruin") and p.x > room.x0 - r and p.x < room.x1 + r and p.z > room.z0 - r and p.z < room.z1 + r: return true
 	return false
 
 func _reach(k: Things.Kind, at: Transform3D) -> float: return at.basis.x.length() * (0.8 if k.tree else clampf(float(Things.box(k.name)[1][0]) * 0.8, 0.2, 1.2))

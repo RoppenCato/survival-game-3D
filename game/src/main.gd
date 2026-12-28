@@ -225,7 +225,12 @@ func clear(x: float, z: float) -> bool:
 
 # ---- the keys and the mouse ----
 
+## Nothing is saved from the start screen: the world behind it is the last game's, or nobody's.
+func _save_and_go() -> void:
+	if UI.is_open() != "title": Play.save()
+
 func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_CLOSE_REQUEST and it == self: _save_and_go()      # the window's cross, Alt and F4
 	if w != NOTIFICATION_APPLICATION_FOCUS_OUT or it != self or not Play.keep: return
 	hands.drop()
 	Fight.let_go()
@@ -273,7 +278,7 @@ func _pressed(e: InputEventKey) -> void:
 			hud.fps = not hud.fps
 			return
 		KEY_F8:
-			Play.save()
+			_save_and_go()
 			get_tree().quit()
 			return
 	var panel := UI.is_open()
