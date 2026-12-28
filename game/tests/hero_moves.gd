@@ -147,6 +147,7 @@ func ring() -> void:
 			ticks(90)
 			Fight._load = b
 			b.held = true
+			Borne.take(b)
 			Fight._burden(true)
 			ticks(20)
 			eye = [0.35, 3.2, 1.6]

@@ -38,6 +38,8 @@ class Src:
 	var meshes := {}
 	var clips := {}
 	var at := {}                           ## bone name: number
+	var lap: Array[int] = []               ## the bones a skirt sinks into the lap by, see LAP
+	var thigh: Array[Quaternion] = []      ## how his thighs rest
 	var grips := {}                        ## a hand, a back, a hip: [bone number, where in it]
 
 static var _src := {}
@@ -79,6 +81,9 @@ static func src(file: String) -> Src:
 		s.clips[k] = c
 	root.free()
 	if s.at.has("Hips"): _hands(s)
+	if s.at.has("lapL"):
+		for n: String in ["lapL", "lapR", "tailL", "tailR"]: s.lap.append(s.at[n])
+		for i: int in [1, 5]: s.thigh.append(s.rest[i].basis.get_rotation_quaternion())
 	_src[file] = s
 	return s
 
@@ -376,7 +381,23 @@ func write() -> void:
 	for i in q.size(): sk.set_bone_pose_rotation(i, q[i])
 	sk.set_bone_pose_position(S.root, at)
 	for i in _shift(): sk.set_bone_pose_position(i, _moved[i])
+	_lap()
 	hang()
+
+## The skirt of a coat to the knees: four bones that lie on the thighs and do nothing until both thighs are raised and he sits. Then the cloth between his legs sinks (lap)
+## and what he sits on is drawn up flat under him (tail), or it stood out over his knees like an open bucket. tools/sculpt/mend.py, lap() gives them their cloth.
+## The lesser raised of the two is at most 37 degrees up in a run, 77 and more in a seat.
+const LAP := 0.28                             ## how far the cloth between his legs sinks back toward how it hangs as he stands
+const TAIL := Vector3(0.92, 1.0, 0.6)         ## how close the cloth under him lies to the thigh, across it and through it
+var _sat := 0.0
+func _lap() -> void:
+	if S.lap.is_empty(): return
+	var k := 1.0 - smoothstep(0.21, 0.5, maxf((q[1] * Vector3.UP).dot(S.thigh[0] * Vector3.UP), (q[5] * Vector3.UP).dot(S.thigh[1] * Vector3.UP)))
+	if k == 0.0 and _sat == 0.0: return
+	_sat = k
+	for i in 2:
+		sk.set_bone_pose_rotation(S.lap[i], Quaternion().slerp((q[1 + 4 * i].inverse() * S.thigh[i]).normalized(), k * LAP))
+		sk.set_bone_pose_scale(S.lap[i + 2], Vector3.ONE.lerp(TAIL, k))
 
 var _moved := {}
 var _posed := false

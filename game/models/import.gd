@@ -7,7 +7,8 @@ extends EditorScenePostImport
 ## The order of a person's bones: the hips, the legs, and from SPLIT on the body. What hangs (braids, capes) comes after and has no movement of its own.
 const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase",
 	"Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
-	"braidA", "braidB", "hairA", "hairB", "capeL1", "capeL2", "capeL3", "capeM1", "capeM2", "capeM3", "capeR1", "capeR2", "capeR3"]
+	"braidA", "braidB", "hairA", "hairB", "capeL1", "capeL2", "capeL3", "capeM1", "capeM2", "capeM3", "capeR1", "capeR2", "capeR3",
+	"lapL", "lapR", "tailL", "tailR"]
 const OWN := 22
 ## The movements that go round: the last pose passes into the first.
 const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
