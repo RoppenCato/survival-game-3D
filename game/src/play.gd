@@ -6,7 +6,7 @@ extends RefCounted
 const SLOTS := 24
 const COOK := 14.0                   ## seconds over the fire
 const CHAIN := ["shore", "house", "meat", "deer", "sleep", "boat", "east", "done"]
-const EARLY := ["bench", "hearth", "chest", "table", "bed"]     ## what may be built before he has a bench of his own
+const EARLY := ["bench", "hearth", "chest", "table", "bed", "claim"]     ## what may be built before he has a bench of his own; the claim stone is a rite, not joinery, and nothing told him a bench was wanted for it (mine)
 const OF_HIS := ["wall", "roof", "ridge"]                       ## what goes into Arnor's house
 const FIRE_SEAT := {"x": -9.6, "z": 23.9, "yaw": -1.06}
 const SAVES := "user://saves/"
@@ -726,7 +726,7 @@ static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	if arnors and at("meat") < 0: return
 	var why := ""
 	if not arnors and not guest and Build.ceiling(b.x, b.z, b.y) > 1e8 and Houses.roof_over(b.x, b.z, b.y) > 1e8: why = "It wants a roof over it"
-	elif S.q != "sleep" and S.day.t < 18.6 and S.day.t > 4.4: why = "It is not dark yet"
+	elif S.q != "sleep" and S.day.t < 18.6 and S.day.t > 4.4: why = "It is not dark yet" if S.day.t > 12.0 else "It is morning already"
 	elif Fight.hunted(): why = "Not with that about"
 	add.call(why if why else "Sleep", b.x, b.y + 0.9, b.z, d - 0.3 + (0.9 if why else 0.0), (func(): pass) if why else sleep.bind(b), {"dull": why != ""})
 
