@@ -1,4 +1,4 @@
-"""Wood seen close: trunks with the bark of their kind and rings in the end, stumps with roots and the marks of the axe, riven firewood, and
+"""Wood seen close: trunks with the bark of their kind and rings in the end, riven firewood, and
 burnt timbers (blue-black, cracked into squares, grey along the cracks, brown where the fire did not reach, broken off in splinters)."""
 from wood import *
 def cells(u, v, seed=0):
@@ -51,18 +51,6 @@ def trunk(kind, a, b, r, r2, seed, na=42, nl=56):
     if kind == 'oak' and na == 42: na, nl = 76, 32
     f = bark(kind, seed); L = np.linalg.norm(V(*b) - V(*a)); T = np.concatenate([[0, .006], np.linspace(.02, .98, nl), [.994, 1]]); bulge = lambda A, u: 1 + .05 * (noise(np.cos(A) * 1.4 + seed, np.sin(A) * 1.4, u * L * 1.3) - .5); s = [round_(a, b, lambda A, u: lerp(r, r2, u) * bulge(A, u) * f(A, u * L, r)[0] * (1 - .05 * (np.minimum(u, 1 - u) < .003)), lambda A, u: f(A, u * L, r)[1], na, 0, T=T, ends=(WOOD[kind],) * 2, seed=seed)]
     return s + (marks(a, b, lambda u: lerp(r, r2, u) * 1.012, 120, seed + 2, big=5) if kind == 'birch' else [])
-def stump(kind, r, h, seed, roots=5):
-    """the foot of a tree: roots that run out into the ground, the cut face stepped by the axe, and the torn strip where it broke"""
-    f = bark(kind, seed); R = np.random.RandomState(seed); RA = np.arange(roots) / roots * 6.283 + R.uniform(-.35, .35, roots); W, O = R.uniform(.22, .36, roots), R.uniform(.75, 1.25, roots); z0 = -.12; H = h - z0
-    def rad(A, u):
-        z = z0 + u * H; g = sum(o * np.exp(-(np.angle(np.exp(1j * (A - a))) / w) ** 2) for a, w, o in zip(RA, W, O)); low = np.clip((h * .62 - z) / (h * .62), 0, 1.4); return r * (1 - .10 * ss(0, 1, u) + .16 * low ** 2 + g * (.62 * low ** 2.2 + .07)) * f(A, z, r)[0]
-    face_ = lambda x, y: h + .020 * np.sin(x * 9 + 1) + np.where(x > .02, -.03 - .20 * (x - .02), .10 * x) + .012 * np.floor(noise(x * 14 + seed, y * 9) * 4) / 2
-    def cut(P, u): q = P.copy(); k = ss(.80, 1, u); q[..., 2] = np.where(u > .8, lerp(P[..., 2], np.minimum(face_(P[..., 0], P[..., 1]), 9), k), P[..., 2]); return q
-    T = np.concatenate([np.linspace(0, .94, 24), [.975, 1]]); foot = lambda A, u: lerp(f(A, z0 + u * H, r)[1], bark('oak', seed)(A, z0 + u * H, r)[1], (ss(.72, .40, u + .3 * (noise(np.cos(A) * 4 + seed, np.sin(A) * 4, u * 4) - .5)) * .9)[..., None]) if kind == 'birch' else f(A, z0 + u * H, r)[1]; col_ = lambda A, u: lerp(foot(A, u), hx('#5f6f33') * (.7 + .6 * noise(np.cos(A) * 7, np.sin(A) * 7, u * 9))[..., None], (ss(.52, .70, noise(np.cos(A) * 1.6 + seed, np.sin(A) * 1.6, u * 2) + .25 * (.5 - u)) * (.75 if kind != 'birch' else .5))[..., None]); s = round_((0, 0, z0), (0, 0, h), rad, col_, 60, 0, T=T, cut=cut, ends=(None, None), seed=seed, up=(0, 1, 0)); L = [s]; n = 60; ring = s.p[(len(T) - 1) * n:len(T) * n]
-    c = face(ring, (0, 0, 1), WOOD[kind], seed, 0, 11); c.p[:, 2] = np.where(np.arange(len(c.p)) < n, c.p[:, 2], face_(c.p[:, 0], c.p[:, 1])); c.n = None; c.normals(); c.c *= (.86 + .28 * noise(c.p[:, 0] * 60, c.p[:, 1] * 12))[:, None]; L.append(c)
-    for i in range(26): y = R.uniform(-.8, .8) * r; x = .02 + R.uniform(-.018, .018); q = R.uniform(.025, .085) * (1.2 - abs(y) / r); L.append(lock([V(x, y, h - .02), V(x + R.uniform(-.006, .006), y, h + q * .6), V(x + R.uniform(-.014, .014), y + R.uniform(-.008, .008), h + q)], [.010, .008, .001], [.006, .005, .001], V(1, 0, 0), 3, 0, 4)); L[-1].c = np.tile(hx('#e2bd86') * R.uniform(.78, 1.08), (len(L[-1].p), 1))
-    if kind == 'birch': L += marks((0, 0, .02), (0, 0, h - .03), lambda u: r * (1.10 - .13 * u), 16, seed + 4, (0, 1, 0), 2, keep=lambda x, A: min(abs(np.angle(np.exp(1j * (A - a)))) for a in RA) > .45 or x > h * .5)
-    return L
 def riven(a, b, r, ang, spread, kind, seed, nl=16):
     """a stick riven from a round: bark on its back, two rough split faces with the grain standing up in them"""
     R = np.random.RandomState(seed); a, b = V(*a), V(*b); D, S, U = frame(a, b, (0, 0, 1)); L = np.linalg.norm(b - a); f = bark(kind, seed); nb, ns = 9, 7; t = ang + np.linspace(-spread / 2, spread / 2, nb); arc = np.stack([np.cos(t), np.sin(t)], 1) * r; o = np.array([math.cos(ang), math.sin(ang)]) * r * .06; e = np.linspace(0, 1, ns + 1)[1:, None]; Q = np.concatenate([arc, arc[-1] * (1 - e) + o * e, (o * (1 - e) + arc[0] * e)[:-1]]); n = len(Q); back = np.arange(n) < nb; mid = np.array([math.cos(ang), math.sin(ang)]) * r * .58; T = np.concatenate([[0, .012], np.linspace(.03, .97, nl), [.988, 1]]); P, C = np.zeros((len(T), n, 3)), np.zeros((len(T), n, 3)); g = R.uniform(0, 1, n); tl = R.uniform(-1, 1, n)

@@ -237,12 +237,38 @@ func gather(it: String, n: int, kinds: Array, within := 90.0) -> void:
 		await step(4)
 		var had := Play.count(it)
 		if not await use(Gather.HAND[g.k][0]):
+			if await fend(): continue      # small things on the ground wait until a fight is over
 			g.lost = true
 			say("!! no prompt for %s at %.1f m, but %s (at %.1f, %.1f, up %.2f, his %.2f, hp %s, hunted %s)" % [g.k, dist(g.x, g.z), label(), g.x, g.z, g.y, h().p.y, g.hp, Fight.hunted(12.0)])
 			await pic("noprompt")
 			continue
 		if g.k != "wreck" and Play.count(it) <= had: say("!! taking %s gave nothing" % g.k)
 		await secs(0.2)
+
+## A beast at him while he does something else: he strikes back until it is over. False if there was none.
+func fend() -> bool:
+	if not Fight.at_him(): return false
+	var had = Play.in_hand()
+	for it in ["flintSword", "woodSword", "flintAxe", "stoneAxe"]:
+		if Play.count(it):
+			await hand(it)
+			break
+	var t := secs_played
+	var k := ""
+	while Fight.at_him(9.0) and secs_played - t < 40.0 and not h().down:
+		var b: Foe = null
+		for q: Foe in Beasts.list:
+			if q.alive and q.K.has("foe") and (b == null or q.d < b.d): b = q
+		k = b.k
+		look(b.p.x, b.p.z)
+		key(KEY_W, b.d > 1.9)
+		if b.d < 2.3: click()
+		await secs(0.3)
+	key(KEY_W, false)
+	say("a %s came at him: %.0f s of fighting, health %.0f" % [k, secs_played - t, Play.S.hp])
+	if h().down: say("!! it killed him")
+	if had: await hand(had)
+	return true
 
 func make(it: String) -> bool:
 	for r in Play.known():

@@ -29,7 +29,7 @@ func see(to: Vector3) -> void:
 		var dy := wrapf(atan2(w.x, w.z) - atan2(d.x, d.z), -PI, PI)
 		var dp := asin(w.y) - asin(d.y)
 		main.view.yaw += dy * 0.8
-		main.view.pitch -= dp * 0.8
+		main.view.pitch = clampf(main.view.pitch - dp * 0.8, -1.05, 1.45)      # as far as the mouse lets him, no further
 		if absf(dy) < 0.003 and absf(dp) < 0.003: break
 	await step(3)
 
@@ -188,6 +188,18 @@ func _house() -> void:
 	tap(KEY_Z)
 	await step(2)
 	want(Build.parts.size() == n - 1 and Play.count("wood") > wood, "Z takes back the last")
+	# with a full bag it stays, and is still the last when there is room again
+	var free_: Array = range(Play.S.slots.size()).filter(func(i): return Play.S.slots[i] == null)
+	for i in free_: Play.S.slots[i] = {"it": "stone", "n": 999}
+	n = Build.parts.size()
+	var last: Variant = Build.parts[-1]
+	tap(KEY_Z)
+	await step(2)
+	want(Build.parts.size() == n, "with a full bag it stays where it is")
+	for i in free_: Play.S.slots[i] = null
+	tap(KEY_Z)
+	await step(2)
+	want(Build.parts.size() == n - 1 and not last in Build.parts, "and Z takes that one when there is room")
 	# nothing holds a floor in the air, and he is told so
 	Builder.choose("floor")
 	await stand.call(0, 9)

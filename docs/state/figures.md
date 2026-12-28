@@ -62,7 +62,7 @@ It costs 0.2 ms each time, so above 90 frames a second it is reckoned every othe
 | `hold` | `{}` or `{name, rate, at, full, k}`: a movement his body stays in (`carry`, `bow_draw`) |
 | `twist`, `pitch` | the chest turned and bent back for a blow, in radians |
 | `look`, `alert` | what he looks at (`Vector3` or `null`); something near means him harm |
-| `heavy`, `strong` | he carries something big; it does not slow him |
+| `heavy` | he carries something big and goes at 4.2 m/s; with the Old Man's rune (`Ch1.holds("strong")`) it does not slow him |
 
 **What others call and read:** `act(name, {track: Strokes.TRACK.cut1, dur, hit, on, done, blow, face, slow, root, kin, ...})` (without `track` the movement of that name plays its stretch `from` to
 `to`); `one` (`{}` when he does nothing); `want_dash = true`, `dash` (`{}` when none); `step = {x, z, t}`; `shove = Vector3`; `body.knock(x, z, k)`; `fig.flash(0.24)`; `down`; `fixed = {x, y, z, yaw, clip, tilt,
