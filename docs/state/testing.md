@@ -11,7 +11,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Chapter 1 walked, rowed and fought at a middling hand | `sh tools/play.sh wayne1 village C:/folder`, then `errand cave+wolf+blot salt flint hunt pack stone house sail flax pines fish loom ship out`, each from the save the last one left |
 | Every part of both chapters, three at a time (6 minutes) | `sh tools/playall.sh C:/folder` |
 | The longer tests that look for trouble, three at a time | `sh tools/qaall.sh C:/folder` ; with a word, those lines only: `sh tools/qaall.sh C:/folder qa_sea` |
-| The frame rate, sixteen places in real time (nobody else on the card) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |
+| The frame rate, sixteen places in real time (nobody else on the card, Robin's browser neither: `nvidia-smi` must say a few per cent; else run the old and the new version in turn and compare) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |
 | What jumps into another shape as he runs (pop-ins), along three ways | `sh tools/pops.sh C:/folder` |
 | How long the mountain's path takes and whether he sticks; with `way=1` the way from the wreck to the farm | `T=200 GODOT="--fixed-fps 60" sh tools/run.sh bot=climb most=600 out=C:/folder` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
@@ -22,6 +22,9 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 - A run stops itself after `MOST` seconds or twelve faults. `play.sh` prints what the bot said and every script error once.
 - A beast or a thing made in a test is used the frame after, never in the same one.
 - A part played by itself gets what a player would have by then (`GIVEN`); the whole run gets nothing.
+
+**Where the window is:** out of sight, at -12000 (`game/src/aside.gd`, since 2026-12-28; until then every test window stood in the upper left corner of Robin's screen, for Godot draws one asked for
+beyond the edge back into it). For less than a second after it opens a sliver of 13 by 55 pixels is seen in the lower right corner. `SEE=1` leaves it in sight. A minimized window is not drawn.
 
 ## A save opened again
 
