@@ -44,6 +44,12 @@ movement's time across, views down. `figs=list` names every figure, movement and
 He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'s. The files round him: `body.gd` (the body laid over the movements), `strokes.gd`
 (stands and strokes as poses), `hang.gd` (braids, capes; a hood tucks his hair away).
 
+**A cloak of wool** (`cloak`, `cloak_trim`: Hallveig, Old Aslak, Eadric, a ship's captain) hangs on the same nine bones as the hero's capes, `capeL1` to `capeR3`. `Man._cloak` lets `Hang.swing_cape`
+carry it within `CLOAK`, 25 m of the eye; further off it stands as it was made. What `Man` sets for it: `weight` 0.6 (it goes with him and falls straight, the hero's fur, 0, flies after), `between`
+(also the cloth half way to the next chain, and its edge 6 cm beyond the last, is held off his limbs, and there is a post from knee to knee for the skirt), `sleeve` 0.045 (thicker arms). His arms swing 0.3
+of the usual as he walks (`_quiet_arms`). As he sits, `seat` is the very log he is on (`Village.seats`) and the cloth falls over its back edge. In bed the cloak is taken off (mine).
+It costs 0.2 ms each time, so above 90 frames a second it is reckoned every other frame: about 0.1 ms for each cloaked person near the eye.
+
 **What others set, before `hero.tick(dt)`, anew each frame** (as `fight.js` did; `src/stance.gd` does it now):
 
 | Field | What |
@@ -162,6 +168,6 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 
 - Men always end on belly or back, never on the side; about one boar in seven ends on its belly. The head of a beast on its side is held a little over the ground. Bodies do not lie on each other.
 - Cow, sheep, goat and hen die by the movement only.
-- The villagers' cloaks (`cloak`, `cloak_trim` in `people.glb`) have no bones of their own and do not swing; the hero's capes do. It takes `capeL1` to `capeR3` in the model, as in `wardrobe.glb`.
+- Hogni's cloak in the cave stands out behind him: `Cave._dead_man` poses him once and never calls `Hang`. A skirt or an elbow may still show a corner through a cloak for a moment in a sharp turn (6 cm at the most, measured).
 - In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree the eye now goes round it.
 - Nothing of it is judged in the hand by Robin yet.

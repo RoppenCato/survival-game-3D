@@ -72,7 +72,7 @@ func _init(fig: Fig) -> void:
 	f.body = body
 	hang = Hang.new(f)
 	hang.between = true
-	hang.sleeve = 0.03
+	hang.sleeve = 0.045
 	hang.weight = 0.6
 	pace = _paces(f.S)
 	life = randf() * 100.0
@@ -194,7 +194,7 @@ func tick(dt: float) -> void:
 		_apart = true
 		return
 	f.sample()
-	if f.parts.has("cloak") and stepping: _quiet_arms(0.5)
+	if f.parts.has("cloak") and stepping: _quiet_arms(0.7)
 	if far:
 		_apart = true
 		if _swings: _cloak(dt, false)
@@ -264,6 +264,7 @@ static func _hung(S: Fig.Src) -> Dictionary:
 	return o
 
 var _swings := false
+var _since := 0.0
 
 ## What he sits on, for his cloak: the village's log he is at, or one that lies across his way (Things "logSeat": 1.13 by 0.4).
 func _seat() -> Array[Vector3]:
@@ -283,9 +284,12 @@ func _off_at_night() -> void:
 ## A villager's cloak of wool: near the eye it swings as the hero's does, further off it stands as it was made.
 func _cloak(dt: float, near: bool) -> void:
 	if near:
+		_since += dt        # 0.2 ms each time: at more than 90 frames a second every other one is enough
+		if _since < 0.011 and _swings: return
 		if clip == "sit": hang.seat = _seat()
 		else: hang.seat.clear()
-		hang.swing_cape(dt, false)
+		hang.swing_cape(_since, false)
+		_since = 0.0
 	elif _swings: hang.still_capes()
 	_swings = near
 
@@ -557,10 +561,14 @@ func _meet(q: Variant) -> void:
 		c.bottom_radius = 0.015
 		c.height = 1.52
 		c.radial_segments = 7
-		_staff.mesh = c
-		var g := StandardMaterial3D.new()
-		g.albedo_color = Color("7c6247")
-		_staff.material_override = g
+		var a := c.get_mesh_arrays()      # its colour in its corners, for the game's own light: Godot's plain material was black by day
+		var dye := PackedByteArray()
+		for i in a[Mesh.ARRAY_VERTEX].size(): dye.append_array([138, 109, 78, 0])
+		a[Mesh.ARRAY_CUSTOM0] = dye
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+		_staff.mesh = m
+		_staff.material_override = Main.it.things.mats.held
 		_staff.position.y = -0.36
 		f.place("R").add_child(_staff)
 
