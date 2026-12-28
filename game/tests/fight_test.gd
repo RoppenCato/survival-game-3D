@@ -179,6 +179,50 @@ func _blows() -> void:
 	print("reach of a light blow with the step in it, from middle to middle: ", ", ".join(far))
 
 ## When a guard raised before a blow lands throws it back, takes it, or comes too late; and the same for the dash.
+## What a blow does to the man it strikes: how far it throws him, and how far his head goes over his hips, back and the way the blade went. In centimetres.
+func _throw() -> void:
+	row(["Blow of the wooden sword", "thrown back", "aside", "head back", "head aside", "most of it after (s)", "stands as before after (s)"])
+	for n: String in ["first", "second", "last", "heavy"]:
+		he(["woodSword"])
+		var b := post("sword", 1.7)
+		b.hp = 9999.0
+		for k in 60:
+			b.st = "rest"
+			b.t = 9.0
+			await beat()
+		Fight.chain = {"first": -1, "second": 0, "last": 1, "heavy": 0}[n]
+		Fight.chain_t = 0.5
+		Fight.press(true)
+		if n == "heavy": await beat(45)
+		Fight.press(false)
+		var hp := b.hp
+		while b.hp == hp: await beat()
+		var from := b.p
+		var u := Vector2(b.p.x - main.hero.p.x, b.p.z - main.hero.p.z).normalized()
+		var side := Vector2(-u.y, u.x)
+		var rest := _over(b)
+		var most := Vector2.ZERO
+		var when := 0.0
+		var still := 0.0
+		for k in 60:
+			await beat()
+			b.st = "rest"
+			b.t = 9.0
+			var q := _over(b) - rest
+			var v := Vector2(q.dot(u), q.dot(side))
+			if v.length() > most.length():
+				most = v
+				when = (k + 1) * T
+			if v.length() > 0.08: still = (k + 1) * T
+			if main.args.has("each") and k % 3 == 0: print("  %.2f back %.0f aside %.0f" % [(k + 1) * T, v.x * 100.0, v.y * 100.0])
+		var w := Vector2(b.p.x - from.x, b.p.z - from.z)
+		row([n, "%.0f" % (w.dot(u) * 100.0), "%.0f" % (w.dot(side) * 100.0), "%.0f" % (most.x * 100.0), "%.0f" % (most.y * 100.0), "%.2f" % when, "%.2f" % still])
+
+func _over(b: Foe) -> Vector2:
+	b.fig.sk.force_update_transform()
+	var q := b.fig.bone("Head").origin - b.fig.bone("Hips").origin
+	return Vector2(q.x, q.z)
+
 func _parry() -> void:
 	row(["Pressed before the blow", "guard, shield", "guard, blade", "dash"])
 	for early: float in [0.30, 0.26, 0.24, 0.20, 0.16, 0.12, 0.08, 0.04, 0.0]:

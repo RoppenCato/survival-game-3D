@@ -16,6 +16,7 @@ const FEEL := {
 	# how far the eye goes nearer, once, and glides back
 	"eye": {"light": 0.05, "last": 0.20, "heavy": 0.32, "kill": 0.34, "parry": 0.30, "hurt": 0.12, "hurt_hard": 0.32, "bash": 0.18},
 	"throw": 3.0,          ## how fast a common blow throws the struck one (it comes to rest in half a metre)
+	"throw_least": 1.15, "aside": 0.7,      ## a light cut: at least so much of that, and so much of it the way the blade went
 	"shiver": 0.028,       ## how far the struck one shivers while the breath is held
 	"blink": 0.26,         ## how pale it blinks
 	"keep": 0.32,          ## a press made this long too early is kept, and answered as soon as he can
@@ -415,7 +416,9 @@ static func _bite(q: Foe, at: Vector3) -> void:
 	var finish: bool = opened and big and q.K.has("man")
 	if finish: dmg = maxf(dmg, q.hp + 1.0 if q.hp <= 40.0 and not q.K.has("boss") else q.hp * (0.15 if q.K.has("boss") else 0.33))
 	var was := q.hp
-	var r := q.hurt(dmg, h.p, A.k * (1.8 if big else 0.85), {"sly": true, "him": true})
+	var o := {"sly": true, "him": true}
+	if _cut.kind != "spear" and _cut.kind != "fist": o.along = _along
+	var r := q.hurt(dmg, h.p, A.k * (0.85 if not big else 1.9 if _cut.get("full", true) else 1.7), o)
 	var dealt := maxf(0.0, was - maxf(0.0, q.hp))
 	stat.dealt += dealt
 	if r == "held":

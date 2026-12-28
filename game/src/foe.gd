@@ -252,7 +252,7 @@ func flee(from: Vector3) -> void:
 # ---------------------------------------------------------------- struck
 
 ## Struck. where: where the blow came from, anything with an x and a z; hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
-## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Tells how it went: "held", "broke", "hit" or "dead".
+## o: "sly": it may be taken unawares, or on a shield; "him": by his hand; "along": the way the blade went (it is thrown that way more than back). Tells how it went: "held", "broke", "hit" or "dead".
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
 	Wild.startle()
@@ -284,11 +284,22 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	flash = 0.11
 	sq = 1.0
 	blow = {"x": u.x, "z": u.z, "k": minf(1.8, hard)}
-	push += u * Fight.FEEL.throw * hard
+	# a blade takes head and shoulders with it the way it goes, and he has to step after them; a thrust and a push go straight back
+	var w := u
+	var side := Vector3.ZERO
+	if o.has("along"):
+		side = Vector3(o.along.x, 0.0, o.along.z)
+		side -= u * side.dot(u)
+		if side.length() > 0.2: side = side.normalized()
+		w = (u * 0.55 + side).normalized()
+	push += (u + side * Fight.FEEL.aside).normalized() * Fight.FEEL.throw * maxf(Fight.FEEL.throw_least, hard)
 	# the blow rocks it over the way it goes
-	var q := atan2(u.x, u.z) - yaw
-	_rock_v += Vector2(cos(q) * 1.0, -sin(q) * 1.4) * hard
-	if fig: fig.struck(u, hard)
+	var q := atan2(w.x, w.z) - yaw
+	_rock_v += Vector2(cos(q) * 1.0, -sin(q) * 1.4) * maxf(1.2, hard)
+	if fig: fig.struck(w, hard)
+	if o.has("him"):
+		_thrown = w * (1.0 if hard < 1.5 else 1.35)
+		_thrown_t = THROWN
 	Bits.burst("blood", p + Vector3(0, K.tall * 0.65, 0), int(7 + 6 * minf(2.0, hard)), 0.0, 0.8 + 0.25 * hard, u * (1.2 + 1.3 * hard))
 	if hp <= 0.0:
 		_die(u, hard)
@@ -301,6 +312,20 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		one = {"n": "hit", "t": 0.0, "d": 0.22}
 	else: _answer_boar(hard)
 	return back
+
+const THROWN := 0.30       ## so long head and shoulders are carried off by a blow of his before they come back
+var _thrown := Vector3.ZERO
+var _thrown_t := 0.0
+
+## Head and shoulders go on the way the blade took them, longer than the body's own spring would let them (Body.jolt), and come back.
+func _carried(dt: float) -> void:
+	if _thrown_t <= 0.0: return
+	_thrown_t -= dt
+	if not alive or fig.man == null: return
+	var B: Body = fig.man.body
+	var to := Basis(Vector3.UP, yaw).inverse() * _thrown
+	var k := 260.0 * dt * smoothstep(0.0, 0.5, _thrown_t / THROWN)
+	B.jolt_v += Vector3(to.z * 0.80, -to.x * 0.60, -to.x * 0.85) * k
 
 func _voice(loud: float, rate := 1.0) -> void:
 	Snd.at(K.get("voice", k), p, loud, rate)
@@ -342,7 +367,7 @@ func _answer(hard: float, unaware: bool) -> void:
 		return
 	var boss: bool = K.has("boss")
 	if hard >= 1.5 and not boss or not mid and not boss or hard >= 2.2:
-		_jerk(0.28 if hard < 1.5 else 0.62 if K.has("man") else 0.34, hard >= 1.5)
+		_jerk((0.40 if K.has("man") else 0.28) if hard < 1.5 else 0.62 if K.has("man") else 0.34, hard >= 1.5)
 		if not mid or not K.has("firm"):
 			a = {}
 			if st != "rest":
@@ -623,6 +648,7 @@ func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void
 
 ## A man's body is src/man.gd's: it reads what he is about here.
 func _show_man(dt: float) -> void:
+	_carried(dt)
 	if one:
 		one.t += dt
 		if one.t >= one.d and one.n != "death": one = {}

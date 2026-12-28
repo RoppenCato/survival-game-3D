@@ -3,7 +3,7 @@ extends Node3D
 ## What is seen of a blow: the pale sweep the blade leaves in the air, and the mark where it strikes. Both short.
 
 const N := 40
-const LIFE := 0.13
+const LIFE := 0.16
 static var it: Edge
 var rib := MeshInstance3D.new()
 var mat := ShaderMaterial.new()
@@ -144,3 +144,4 @@ func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: floa
 	mat.set_shader_parameter("uA", A)
 	mat.set_shader_parameter("uB", B)
 	mat.set_shader_parameter("uC", S.size())
+	mat.set_shader_parameter("wide", 0.30 if on != null and on.get("end") else 0.20 if on != null else mat.get_shader_parameter("wide"))
