@@ -106,8 +106,20 @@ func start() -> void:
 		if s.size() > 6: _solid_of[index(s[5], int(s[6]))] = s
 	for w: Array in h.walls: add_wall(w)
 	for s: Dictionary in h.slabs: add_slab(s)
+	_cliffs()
 	_squares()
 	_far()
+
+## A cliff's face stops him from below; from above he walks out on it.
+func _cliffs() -> void:
+	for n in ["cliff_1", "cliff_2", "cliff_3"]:
+		var b := box(n)
+		for i in kinds[n].n:
+			var at := xf(kinds[n].first + i)
+			var s := at.basis.y.length()
+			var a := at * Vector3(b[0][0] * 0.85, 0.0, 0.1)
+			var c := at * Vector3(b[1][0] * 0.85, 0.0, 0.1)
+			add_wall([a.x, a.z, c.x, c.z, 0.75 * s, at.origin.y + b[1][2] * s * 0.85, at.origin.y + b[0][2] * s, 0])
 
 static func _clean() -> void:
 	for d in [kinds, _list, _made, _solid_of, _cells, _near, solids, _wall_cells, _walls_near, walls, _slabs, _grow, movers]: d.clear()
@@ -395,7 +407,9 @@ func _make(g: int) -> void:
 	var L: Array[RID] = _brushed.get(g, [] as Array[RID])
 	var at: Transform3D = _moved.get(g, xf(g))
 	_foot = Vector4.ZERO
-	if k.foot > 0.0: _foot = Vector4(k.foot * (at.basis.y.length() if k.foot_k else 1.0), Land.height(at.origin.x, at.origin.z), k.foot_z, k.foot_w)
+	if k.foot > 0.0:
+		_foot = Vector4(k.foot * (at.basis.y.length() if k.foot_k else 1.0), Land.height(at.origin.x, at.origin.z), k.foot_z, k.foot_w)
+		if k.leafy: _foot.w *= smoothstep(0.35, 0.7, Land.normal(at.origin.x, at.origin.z).y)   # on a cliff it hangs from its ledge; bent all the way it was drawn out like a curtain
 	var tint := Color(raw[g * 16 + 12], raw[g * 16 + 13], raw[g * 16 + 14])
 	var on := S.SHADOW_CASTING_SETTING_ON if k.cast else S.SHADOW_CASTING_SETTING_OFF
 	var m: Material = mats[k.mat]
