@@ -202,7 +202,7 @@ static func met(a: Vector3, b: Vector3, r := 0.0) -> Variant:
 static func at_peace() -> bool:
 	var S: Variant = Play.S
 	if S is Dictionary and S.get("aboard"): return true
-	return Main.it.hero.get("fixed") != null or Main.it.hud.paused
+	return Main.it.hero.get("fixed") != null or UI.is_open() in ["menu", "title"]
 
 ## Whether a boar comes at him: not before he has been sent for one, and not when he carries a beast already.
 static func bold(b: Foe) -> bool:

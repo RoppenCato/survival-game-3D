@@ -3,7 +3,6 @@ extends Node3D
 ## Sets the game up, turns the keys and the mouse into what his hands do, and calls every part in its turn once a frame (`step`).
 ## For pictures and tests: Godot ... --path game -- shot=C:/x.png at=x,z yaw=1 pitch=.15 dist=5.6 clock=11 (see src/shot.gd)
 
-const TRIAL := true       ## the trial piece's own hero, foe and trees, until Keith's and Ross's have landed
 const KEYS := {KEY_W: "w", KEY_UP: "w", KEY_S: "s", KEY_DOWN: "s", KEY_A: "a", KEY_LEFT: "a", KEY_D: "d", KEY_RIGHT: "d", KEY_SHIFT: "shift"}
 
 static var pending := {}  ## the game to go on with after the world is set up anew: {slot, name, chapter}
@@ -20,16 +19,15 @@ var cam := Camera3D.new()
 var keep := []
 var free_eye := false
 var hero := Hero.new()
-var foes: Array[Foe] = []
-var trees := Trees.new()
 var bits := Bits.new()
 var edge := Edge.new()
 var view := View.new()
-var hud := Hud.new()
+var hud: Hud:             ## the interface makes it
+	get: return UI.it.hud if UI.it else null
 var snd := Snd.new()
 var by_hand := false      ## a test moves time itself
 var hands := Hands.new()
-var smith: Variant = null ## Arnor
+var smith := Smith.new()  ## Arnor
 var wake := Vector3.ZERO  ## where he first wakes, by the wreck
 var gale := 0.0           ## the storm of the rite, 0 to 1
 var clock := 0.0          ## seconds since the world was set up
@@ -89,37 +87,18 @@ func _ready() -> void:
 	bits.start(things)
 	add_child(edge)
 	edge.start()
-	add_child(trees)
-	trees.start(info, things)
 	var figs := Data.info("figs.json")
 	add_child(hero)
 	hero.start(things, Vector3(figs.start[0], 0, figs.start[2]))
-	hero.trees = trees
-	hero.view = view
-	trees.him = hero
 	things.ask(hero.p.x, hero.p.z)
 	view.cam = cam
 	view.yaw = hero.yaw
+	wake = hero.p
 	Beasts.start()
-	foes = Beasts.list
-	hero.foes = foes
-	trees.foes = foes
 	Fight.start()
-	hud.him = hero
-	hud.foes = foes
-	hud.trees = trees
-	hud.cam = cam
 	var glass := CanvasLayer.new()
 	add_child(glass)
-	glass.add_child(hud)
-	wake = hero.p
 	_parts(glass)
-	if args.has("arena"): Arena.from_args(args)
-	else:
-		Beasts.settle()
-		if TRIAL:
-			var c := _clearing()
-			Beasts.make("sword", c.x, c.z)
 	if args.has("full"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	print("ready in ", Time.get_ticks_msec() - t0, " ms")
 	var shot: Node = load("res://src/shot.gd").new()
@@ -139,24 +118,6 @@ func light_up() -> void:
 	ink.night = sky.now.night
 	ink.foc = f
 
-## Open ground in the wood, some thirty metres in from the wreck, where the man walks about.
-func _clearing() -> Vector3:
-	var best := Vector3(55, 0, 0)
-	var m := -1e9
-	for i in 4000:
-		var x := 40.0 + (i % 80) * 0.5
-		var z := -22.0 + (i / 80) * 0.9
-		var d := Vector2(x - hero.p.x, z - hero.p.z).length()
-		if d < 27.0 or d > 38.0 or Land.coast(x, z) < 8.0: continue
-		var gap := 6.0
-		for q in Things.near(x, z): gap = minf(gap, Vector2(q[0] - x, q[1] - z).length() - q[2])
-		var steep := 1.0 - Land.normal(x, z).y
-		var k := gap - steep * 20.0 - absf(d - 32.0) * 0.1
-		if k > m:
-			m = k
-			best = Vector3(x, 0, z)
-	return best
-
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
 	Play.keep = not (args.has("play") or args.has("shot") or args.has("looks") or args.has("bot"))
@@ -172,10 +133,16 @@ func _parts(glass: CanvasLayer) -> void:
 		Play.slot = from.get("slot", _last_slot())
 		var d = Play.read(Play.slot) if Play.keep else null
 		if d: Play.take_over(d)
+	add_child(smith)
+	smith.start()
+	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Ch1.start(self)
-	Play.settle()
 	UI.start(glass)
-	if TRIAL: return
+	if args.has("arena"):
+		Arena.from_args(args)
+		return
+	Beasts.settle()
+	Play.settle()
 	if from or args.has("bot"): set_out()
 	elif Play.keep and not args.has("go"): UI.open("title")
 
@@ -244,27 +211,19 @@ func clear(x: float, z: float) -> bool:
 
 # ---- the keys and the mouse ----
 
-func begin(on: bool) -> void:
-	hud.paused = not on
-	if on: hud.first = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
-	if not on:
-		hands.drop()
-		Fight.let_go()
-
 func _notification(w: int) -> void:
-	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and it == self and hud and not hud.first and not args.has("play") and not args.has("bot"): begin(false)
+	if w != NOTIFICATION_APPLICATION_FOCUS_OUT or it != self or not Play.keep: return
+	hands.drop()
+	Fight.let_go()
+	if UI.is_open() == "" and not Builder.board_open(): UI.open("menu")
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseMotion and not hud.paused and not busy():
+	if e is InputEventMouseMotion and not busy():
 		view.look(e.screen_relative)
 	elif e is InputEventMouseButton: _button(e)
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
-	if hud.paused:
-		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT: begin(true)
-		return
 	if busy(): return
 	if hands.build and Builder.input(e): return
 	match e.button_index:
@@ -313,14 +272,11 @@ func _pressed(e: InputEventKey) -> void:
 func _deed(c: int) -> void:
 	match c:
 		KEY_ESCAPE:
-			if TRIAL: begin(false)
-			else: UI.open("menu")
+			UI.open("menu")
 		KEY_SPACE:
 			hands.jump = true
-			hero.want_jump = 0.12
 		KEY_X:
 			hands.walk_on = not hands.walk_on
-			hero.walk_on = hands.walk_on
 		KEY_C: hands.sneak_on = not hands.sneak_on
 	if hero.down: return
 	if OPENS.has(c):
@@ -329,8 +285,7 @@ func _deed(c: int) -> void:
 	match c:
 		KEY_E: use()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-			if TRIAL: Arena.pick(c - KEY_1)
-			else: Play.use(c - KEY_1)
+			Play.use(c - KEY_1)
 		KEY_Q: Fight.dash()
 		KEY_ENTER: Arena.again()
 		KEY_H: Quests.hint(Quests.followed())
@@ -345,9 +300,6 @@ func use() -> void:
 	if a: a.go.call()
 
 func _put_away() -> void:
-	if TRIAL:
-		hero.rise()
-		return
 	Play.S.away = not Play.S.away
 	Fight.let_go()
 	Snd.say("draw", 0.35)
@@ -369,8 +321,7 @@ func _process(dt: float) -> void:
 
 func step(real: float) -> void:
 	clock += real
-	if TRIAL: _trial(real)
-	else: _frame(real)
+	_frame(real)
 	Land.tick(real, cam.global_position.x, cam.global_position.z)
 	things.tick(cam.global_position)
 
@@ -423,23 +374,3 @@ func _hour(real: float) -> void:
 	sky.hour = Play.S.day.t
 	sky.tick(real)
 	Sea.time = sky.time
-
-## The trial piece as it was, one swordsman in the wood.
-func _trial(real: float) -> void:
-	sky.tick(real)
-	Sea.time = sky.time
-	var dt := Fight.flow(real)
-	Fight.tick(dt, real)
-	hero.tick(dt)
-	Fight.after(dt, real)
-	Beasts.tick(dt)
-	Arena.tick(dt)
-	trees.tick(dt)
-	bits.tick(dt, hero.p)
-	Brush.tick(dt, hero.p)
-	if not free_eye:
-		view.tick(real, hero, Fight.near)
-		RenderingServer.global_shader_parameter_set("uHero", hero.p)
-	snd.tick(Land.coast(hero.p.x, hero.p.z), 0.5 + 0.5 * sin(sky.time * 1.366), sky.now.night)
-	UI.tick(real)
-	light_up()

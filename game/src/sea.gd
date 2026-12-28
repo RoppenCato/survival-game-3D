@@ -1,11 +1,14 @@
 class_name Sea
 extends MeshInstance3D
-## The water: rings about the eye, close together near it. level() is the same sum as shaders/waves.gdshaderinc.
+## The water: rings about the eye, close together near it. Its height is Waves.level. And the lakes and rivers.
 
-const SW := [[0.34742, 0.12566, 1.90404, 0.150, 0.0], [0.46076, -0.38297, 2.42280, 0.085, 1.3], [0.29920, 0.94746, 3.12784, 0.040, 4.1], [1.59496, -0.16111, 3.97538, 0.020, 2.2]]
-static var time := 0.0
+static var time: float:
+	get: return Waves.time
+	set(t): Waves.time = t
 
 func start() -> void:
+	Waves.start()
+	no_hull()
 	var rn := 220
 	var sn := 256
 	var p := PackedVector3Array([Vector3.ZERO])
@@ -35,24 +38,25 @@ func start() -> void:
 	mat.set_shader_parameter("FA", Vector4(Land.FX, Land.FZ, Land.FW, Land.FN))
 	mat.set_shader_parameter("FS", Land.FS)
 	mat.render_priority = -50
+	Clouds.mats.append(mat)
 	material_override = mat
 	custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fresh()
 
-static func surf_u(x: float, z: float, q: float) -> float:
-	var u := (maxf(q, 0.0) * 0.8976 + time * 1.3659 + 1.3 * sin(0.061 * x + 0.047 * z) + 0.9 * sin(-0.083 * x + 0.071 * z + 1.7)) / 6.28318
-	return u - floorf(u)
+## The lakes and the rivers are laid by land.gd; their water is this sea's sister (shaders/fresh.gdshader) and is told of the clouds and the glitter as this is.
+func _fresh() -> void:
+	for c in Main.it.get_children():
+		var m := (c as MeshInstance3D).material_override as ShaderMaterial if c is MeshInstance3D else null
+		if m and m.shader.resource_path.ends_with("fresh.gdshader") and not m in Clouds.mats: Clouds.mats.append(m)
 
-static func level(x: float, z: float) -> float:
-	var d := -Land.height(x, z)
-	var q := -Land.coast(x, z)
-	var h := 0.0
-	var k := Sky3.ss(0.15, 3.2, d) * (1.0 + 0.7 * Sky3.ss(25.0, 110.0, q))
-	if k > 0.001:
-		for s in SW: h += k * s[3] * sin(x * s[0] + z * s[1] - time * s[2] + s[4])
-	if q < 17.0:
-		var u := surf_u(x, z, q)
-		var s := Sky3.ss(0.0, 0.28, u) if u < 0.28 else 1.0 - Sky3.ss(0.28, 1.0, u)
-		var a := 0.32 - 0.12 * Sky3.ss(0.0, 4.0, q) if q < 4.0 else 0.20 * (1.0 - Sky3.ss(4.0, 17.0, q))
-		h += (0.76 + 0.24 * sin(time * 0.105 + x * 0.05 - z * 0.04)) * a * (s * sqrt(s) - 0.36) - maxf(0.0, -q - 3.0) * 0.2
-	return h
+## Which boat lies where: no water inside her, a wet line and a little white along her sides, a wake behind. at: where she lies and how she is turned (she looks along her own +z);
+## speed in metres a second; half: half her length and half her breadth at the waterline.
+static func hull(at: Transform3D, speed := 0.0, half := Vector2(2.25, 0.585)) -> void:
+	RenderingServer.global_shader_parameter_set("uBoat", Projection(at.affine_inverse()))
+	RenderingServer.global_shader_parameter_set("uBoatV", Vector4(1.0, maxf(0.0, speed), half.x, half.y))
+
+static func no_hull() -> void: RenderingServer.global_shader_parameter_set("uBoatV", Vector4.ZERO)
+
+static func surf_u(x: float, z: float, q: float) -> float: return Waves.surf_u(x, z, q)
+static func level(x: float, z: float) -> float: return Waves.level(x, z)

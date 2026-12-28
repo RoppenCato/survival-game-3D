@@ -4,12 +4,7 @@ extends Control
 ## small map (src/ui/mini.gd). UI keeps what is to be shown; here it is drawn. Every part is a slate that is drawn anew only when it has changed.
 
 var him: Variant                ## the hero
-var foes: Array = []            ## the trial piece's swordsmen
-var trees: Variant
 var cam: Camera3D
-var paused := true              ## he does not play now: the start or a menu is over the picture
-var first := true               ## nothing has begun yet: the start screen
-var age := 0.0
 var fps := false
 var ms := 0.0
 
@@ -77,25 +72,21 @@ static func _fill(light: Color, deep: Color) -> GradientTexture2D:
 	t.fill_to = Vector2(0, 1)
 	return t
 
-func hp() -> float: return float(him.hp) if UI.trial else float(Play.S.hp)
-func st() -> float: return float(him.st) if UI.trial else float(Play.S.st)
+func hp() -> float: return float(Play.S.hp)
+func st() -> float: return float(Play.S.st)
 
 ## Everything that is only about playing goes while a panel stands over it.
 func tick(dt: float) -> void:
 	if Main.it == null or Play.S.is_empty(): return
 	him = Main.it.hero
 	cam = Main.it.cam
-	if not UI.trial:
-		paused = false
-		first = false
-	if not paused: age += dt
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
-	var playing: bool = panel == "" and not paused
-	bars.visible = panel in ["", "bag", "shop"] and not first
+	var playing: bool = panel == ""
+	bars.visible = panel in ["", "bag", "shop"]
 	belt.visible = playing and UI.said.is_empty()
 	world.visible = playing
-	mini.visible = panel in ["", "bag", "shop"] and not first
+	mini.visible = panel in ["", "bag", "shop"]
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
@@ -122,7 +113,6 @@ func _health(dt: float) -> void:
 	var f: Dictionary = UI.flashes
 	var low := clampf((32.0 - hp()) / 32.0, 0.0, 1.0) * (0.75 + 0.25 * sin(UI.clock * 3.2)) if hp() > 0.0 else 0.0
 	var red := maxf(f.get("hurt", 0.0), low * 0.75)
-	if UI.trial: red = maxf(red, him.flash * 0.8)
 	var mat: ShaderMaterial = edges.material
 	mat.set_shader_parameter("red", red)
 	mat.set_shader_parameter("white", f.get("white", 0.0))
@@ -163,7 +153,6 @@ func belt_at(i: int) -> Vector2:
 	return Vector2(size.x / 2.0 - (BELT * STEP - (STEP - CELL)) / 2.0 + i * STEP + CELL / 2.0, size.y - 18.0 - 9.0 - CELL / 2.0)
 
 func _draw_belt(c: Control) -> void:
-	if UI.trial and Play.S.slots.all(func(s): return s == null): return
 	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
 	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))
 	UiLook.nine(c, "plaque", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)))
@@ -207,14 +196,14 @@ func _ask(dt: float) -> void:
 	if _hint_t <= 0.0:
 		_hint_t = 0.08
 		if asked: hint = asked
-		else: hint = null if UI.trial or UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
+		else: hint = null if UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
 	_hint_a = move_toward(_hint_a, 1.0 if hint else 0.0, dt * 9.0)
 
 func _draw_world(c: Control) -> void:
 	for m in UI.marks(): _mark(c, m)
 	_foes(c)
 	if hint and hint.has("x"): _prompt(c)
-	var bow = Fight.drawing() if not UI.trial else null
+	var bow = Fight.drawing()
 	if Main.it.hands.aim or bow: _aim(c, float(bow) if bow is float or bow is int else 1.0)
 
 ## Where a point of the world is on the glass, or null if it is behind the eye.
@@ -232,16 +221,12 @@ func _mark(c: Control, m: Dictionary) -> void:
 
 func _foes(c: Control) -> void:
 	var l := []
-	if UI.trial:
-		for f in foes:
-			if f.awake() and f.d < 12.0: l.append({"p": f.global_position + Vector3(0, 2.15, 0), "u": f.hp / Foe.HP, "d": f.d, "w": 84.0, "n": ""})
-	else:
-		for b in Beasts.list:
-			var K: Dictionary = Beasts.KIND.get(b.k, {})
-			var most: float = b.get("max") if b.get("max") else K.get("hp", 0.0)
-			if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0: continue
-			var boss: bool = K.get("boss", false) == true
-			l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("name", "") if boss else ""})
+	for b in Beasts.list:
+		var K: Dictionary = Beasts.KIND.get(b.k, {})
+		var most: float = b.get("max") if b.get("max") else K.get("hp", 0.0)
+		if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0: continue
+		var boss: bool = K.get("boss", false) == true
+		l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("name", "") if boss else ""})
 	l.sort_custom(func(a, b): return a.d < b.d)
 	for f in l.slice(0, 6):
 		var q = seen(f.p)

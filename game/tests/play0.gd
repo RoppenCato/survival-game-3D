@@ -33,7 +33,8 @@ func _given(o: Dictionary) -> void:
 	if o.get("whole"):
 		for m in Houses.mends:
 			if not m.on: Play.S.mend.append(m.i)
-		for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
+		for l in Build.lacks() if Build.lacks() else []: Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
+	Quests.skip_chapter(0) if o.q in ["east", "done"] else Quests.look(true)
 	Play.settle()
 	await step(5)
 	await tp(-3, 36, -3, 30)

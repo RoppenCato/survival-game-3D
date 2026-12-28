@@ -10,7 +10,6 @@ const DARK := 0.7               ## seconds a fade takes to close, and to open ag
 const CFG := "user://settings.cfg"
 
 static var it: UI
-static var trial := false             ## the trial piece still runs (until Main lets go of it)
 static var fading: Variant = null       ## the fade while it closes and is held dark: {f, s, word, t}
 static var clock := 0.0
 static var toasts: Array = []           ## {it, n, label, t: since it last grew, age}
@@ -57,7 +56,6 @@ static func start(glass: Variant = null, _r = null) -> void:
 	it = null
 	if not glass is Node: return
 	it = UI.new()
-	trial = (Main as Script).get_script_constant_map().get("TRIAL", false)
 	var h = Main.it.get("hud")
 	if h == null:
 		h = Hud.new()
@@ -217,7 +215,7 @@ static func card(t: Variant, x: Variant = null) -> void:
 	moving = true
 
 static func marks() -> Array:
-	return [] if UI.trial else Quests.marks()
+	return Quests.marks()
 
 # ---- the fade ----
 
@@ -356,7 +354,7 @@ func _news(dt: float) -> void:
 ## The mouse is his eye while he plays and a pointer while anything stands open. Tests leave Robin's own alone.
 func _mouse() -> void:
 	if Main.it.args.has("quiet"): return
-	var free: bool = _open != "" or trial and hud.paused or Builder.board_open() or not get_window().has_focus()
+	var free: bool = _open != "" or Builder.board_open() or not get_window().has_focus()
 	var m := Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
 	if m == _mode and Input.mouse_mode == m: return
 	_mode = m
