@@ -337,6 +337,23 @@
     "Folk say the Old Man was a man once.",
     "Whoever has his rune carries like a bear, and never feels it."
   ],
+
+  "line.rowers.hail": [
+    "Ho there! Good water today!",
+    "Out of Saltvik! He rows, I talk!",
+    "My knee says rain! The sky says no!",
+    "All alone out here? Brave, or late for supper?"
+  ],
+  "line.rowers.fishing": [
+    "Row soft! They're biting!",
+    "One so far! He says it's a whale!",
+    "Seals on the skerry! They ate before us!",
+    "Gamli on Tangholm says sit still. So we sit."
+  ],
+  "line.rowers.ulfar": [
+    "We don't land at Ulfar's. Something old walks there."
+  ],
+
   "line.year.opens": [
     "(spring) The ice goes out. The sea is open again.",
     "(summer) The long days. The sun hardly sets.",
