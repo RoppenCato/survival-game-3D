@@ -80,9 +80,13 @@ halts for a moment at each round.
 
 `tools/sculpt/<set>.py -- <work>/<set>` writes `<set>.bin` and `.json`, near and far (`ONLY=oak_1,spoon` for some); `pieces_glb.py <work>/<set> <work>/glb` makes a `.glb` a piece;
 `tools/art/to_shapes.gd` turns those into the game's packed meshes. The sets: `trees` `plants` `ch1nature` `cliffs` `stones` (nature), `home` `build` `village*` (houses, furniture), `hand`
-`ch1gear` `goods` (what is held and carried), `karve` (the ship), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
+`ch1gear` `goods` `arms` (what is held and carried), `karve` (the ship), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
 
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
+- **The arms to be tried in the arena** (Robin, 2026-12-28; `tools/sculpt/arms.py`; Built, not Checked): `throwAxe` (Robin: "Simple Throwing Axe ... With stone and wood ... a small axe"), a small stone head lashed on a short haft; `daneAxe`, a broad thin
+  blade on a long ash haft; `maul`, an iron head with knobs on a haft for two hands; `longSword`; `morningStar`, a spiked head on a short haft, no chain; `seax` with its broken back; `crossbow`, an elm bow on an ash stock with an antler nut, a long
+  iron under it and a stirrup; `bolt`. Those later than the Viking age (long sword, morning star, crossbow) are in the same wood, iron, hide and red lashing as the rest. The crossbow is without its string: `bowstring` is a metre of it, drawn out in
+  the game to where it goes. `crossbowPic`, with the string, is for the bag's picture alone and not in the game. **`turned` lays the crossbow as a fist holds it**; its tips, nut and string's rest are written in `crossbow.gd` too: change both.
 - **The first shield is a plain one** (Robin, 2026-12-28: "the starting shield looks too good. It needs to be smaller and wooden. Like a basic shield"; Built, not Checked; `plain` in `tools/sculpt/hand.py`): five riven
   planks with their ends cut round by an axe, two battens pegged across behind, a hewn wooden boss; no paint, no rim, no iron. 61 by 64 cm (it was 88), 35,000 faces, the grip where it was, so his hand, his back and the guard fit
   as before. Only its looks: the rules of the guard and what it is made of are as they were.
@@ -145,7 +149,7 @@ halts for a moment at each round.
 | `python tools/art/sheet.py turn deer.glb out.png` | all round, in the game's light, shader and ink line |
 | `python tools/art/sheet.py time hero.glb run out.png` | moments along a movement, from the side and from the game's eye |
 | `python tools/art/sheet.py pieces out.png oak_1,well` | pieces, each filling its picture; a `.glb` works too |
-| `python tools/art/icon.py <work>/hand shield game/ui/icon/shield.png` | a thing's picture for the bag, drawn from its sculpt; then `python tools/ui/lit.py`, and import once |
+| `python tools/art/icon.py <work>/hand shield game/ui/icon/shield.png` | a thing's picture for the bag, drawn from its sculpt (`cut=0.19` takes so much off a long haft, so that the head is large enough to see); then `python tools/ui/lit.py`, and import once |
 | `python tools/art/measure.py game/models/hero.glb` | for each movement: seam, how far feet go under the ground, the greatest jerk, the ground's pace |
 
 A job in Python can put a thing in a hand (`hold`), choose clothes (`wear`), lay him down (`tip`); the head of `tools/art/studio.gd` lists it all. It opens no window you see and makes no sound.

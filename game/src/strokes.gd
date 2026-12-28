@@ -27,6 +27,7 @@ static func _still(p: Dictionary, o: Dictionary) -> Body.Pose:
 	q.kh = o.get("kh", 60.0)
 	q.kin = o.get("kin", 26.0)
 	q.haft = o.get("haft", 0.0)
+	q.askew = o.has("askew")
 	q.sway = o.has("sway")
 	q.chest = o.get("chest", 1.0)
 	q.body = o.get("body", 1.0)
@@ -45,7 +46,7 @@ const BACKF := [-0.17, -0.26, -42, 0]
 ## A blow made by all of him. Each part of him has keys of its own, so that one can lead and the next follow: the hips first, then the chest, the hand, and last the blade.
 ## h, hr, c, hd, fL, fR as in a pose. R: [when, x, y, z of the hand from his chest (the joint between his shoulder blades) and turning with it, the way the blade points in his own measure: degrees to the left
 ## and up (over 90: back over his head), and the elbow's way from the chest]. L: the shield's places. B: where the left hand goes if it is empty, from the chest. The edge goes the way the blade goes, by itself.
-## H: both hands on the haft, the left so far along it from the right (E: its elbow). open: from then on the right hand has let go.
+## H: both hands on the haft, the left so far along it from the right (E: its elbow's way, [when, x, y, z]). open: from then on the right hand has let go.
 static func whole(o: Dictionary) -> Body.Track:
 	var when: Array[float] = []
 	for i in 21: when.append(i * 0.035)
@@ -97,7 +98,7 @@ static func whole(o: Dictionary) -> Body.Track:
 		if o.has("open") and u > o.open: k.R.free = true
 		if o.has("H"):
 			var p: Vector3 = Body.v3(k.R.p) + y * float(_line(o.H, u)[0])
-			k.L = {"p": [p.x, p.y, p.z], "y": k.R.y, "x": k.R.x, "e": o.get("E", [0.6, -0.75, 0.0])}
+			k.L = {"p": [p.x, p.y, p.z], "y": k.R.y, "x": k.R.x, "e": _line(o.E, u) if o.has("E") else [0.6, -0.75, 0.0]}
 		keys.append([u, k])
 		if o.has("B"):
 			var b := _line(o.B, u)
@@ -354,7 +355,7 @@ static var TRACK := {
 		[0.00, {"h": [0, -0.10, -0.10], "hr": [-10, -3, 0], "c": [-14, -14, -8], "fL": [0.15, 0.20, 6, 0], "fR": [-0.17, -0.24, -34, 0], "hd": [10, 14]}],
 		[0.40, {"h": [0, -0.13, -0.09], "hr": [-10, 6, 0], "c": [-10, 18, -5], "hd": [2, 8]}],
 		[1.00, {"h": [0, -0.05, 0], "hr": [-12, 4, 0], "c": [-12, 8, 0], "hd": [0, 0]}]]),
-}.merged(Blows.tracks())
+}.merged(Blows.tracks()).merged(Greats.tracks())
 
 ## He aims a throw: as the throw begins, held there
 static var AIM := {"spear": _aim(TRACK.throwSpear), "throw": _aim(TRACK.throwAxe)}
@@ -373,7 +374,7 @@ static func without(p: Body.Pose, hands: String) -> Body.Pose:
 	var key := [p, hands]
 	if _less.has(key): return _less[key]
 	var q := Body.Pose.new()
-	for k in ["v", "k", "kh", "kin", "chest", "body", "head", "has_r", "has_l", "haft", "sway", "rides"]: q.set(k, p.get(k))
+	for k in ["v", "k", "kh", "kin", "chest", "body", "head", "has_r", "has_l", "haft", "askew", "sway", "rides"]: q.set(k, p.get(k))
 	if hands.contains("R"): q.has_r = false
 	if hands.contains("L"): q.has_l = false
 	_less[key] = q

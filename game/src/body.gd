@@ -35,6 +35,7 @@ class Pose:
 	var has_r := false             ## whether it leads the right hand
 	var has_l := false
 	var haft := 0.0                ## the left hand lies on the shaft, so far before the right
+	var askew := false             ## what they hold lies across the fists and not in them (the crossbow): the left hand is where the pose has it, seen from the right
 	var sway := false
 	var free := false              ## off the ground: it moves hips and feet though he does not stand
 	var cap := false               ## no hand moves faster than a hand does
@@ -46,6 +47,7 @@ class Track:
 	var t: PackedFloat32Array
 	var v: Array[PackedVector4Array] = []
 	var two := false               ## both hands on one haft
+	var askew := false             ## as in Pose
 	var one := false               ## one hand's stroke: the other belongs to the shield, if he has one
 	var has_r := false
 	var has_l := false
@@ -1157,6 +1159,14 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 			A.hs += (1.0 - A.hs) * (1.0 - exp(-22.0 * dt))
 			var rq := right.lq
 			var on_it := right.lp + rq * Vector3(0, haft, 0)
+			if posed and (pose.askew or pose.track and pose.track.askew):
+				var a := cur[RP]
+				var b := cur[LP]
+				var c := cur[RQ]
+				var d := cur[LQ]
+				var ci := Quaternion(c.x, c.y, c.z, c.w).normalized().inverse()
+				on_it = right.lp + rq * (ci * Vector3(b.x - a.x, b.y - a.y, b.z - a.z))
+				rq = (rq * ci * Quaternion(d.x, d.y, d.z, d.w).normalized()).normalized()
 			A.p = A.p.lerp(on_it, A.hs)
 			A.q = A.q.slerp(rq, A.hs).normalized()
 			if A.known and A.hs < 0.97:
@@ -1174,6 +1184,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var Gi := A.gq.inverse()
 	var HQ := (Q * Gi).normalized()
 	var wp := A.w * A.wp
+	var shared := false
 	if wp > 0.004:
 		A.with = A.with.lerp(swung, 1.0 - exp(-24.0 * dt))
 		var p := cp.lerp(A.p + A.with, wp)
@@ -1194,10 +1205,18 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 			A.q = A.q.slerp((G[up + 1] * q[hand] * A.gq).normalized(), minf(1.0, easy)).normalized()
 			Q = cq.normalized().slerp(A.q, minf(1.0, A.w))
 		var n := (P[hand] - P[up + 1]).normalized()
+		shared = A.side > 0.0 and A.hs > 0.0      # his left hand on a haft the right one holds: its fist is closed round it as its own forearm comes, and it lies on it exactly
+		if shared: Q = Q.slerp(aimed(Q * UPY, n), A.hs).normalized()
 		if pw > 0.0: pole = _elbow(A, Q, wrist, pole)
 		HQ = (_wrist(A, Q, n) * Quaternion(ZZ, -A.slip) * Gi).normalized()
 		wrist = p - HQ * A.gp
 		_limb(up, wrist, pole, pw)
+		for i in (5 if shared else 0):
+			n = (P[hand] - P[up + 1]).normalized()
+			Q = Q.slerp(aimed(Q * UPY, n), A.hs).normalized()
+			HQ = HQ.slerp((_wrist(A, Q, n) * Quaternion(ZZ, -A.slip) * Gi).normalized(), 0.55).normalized()
+			wrist = p - HQ * A.gp
+			_limb(up, wrist, pole, pw)
 		if A.out != 0.0 and A.ew <= 0.5:
 			var far := wrist - P[up]
 			if far.length_squared() > 1e-6:
@@ -1209,7 +1228,8 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	# the turning of the wrist shared with the forearm
 	var ax := (P[hand] - P[up + 1]).normalized()
 	var held := _wrist(A, Q, ax)
-	HQ = (held * Quaternion(ZZ, -A.slip) * Gi).normalized()
+	if shared: held = (HQ * A.gq * Quaternion(ZZ, A.slip)).normalized()
+	else: HQ = (held * Quaternion(ZZ, -A.slip) * Gi).normalized()
 	G[hand] = G[up + 1] * q[hand]
 	var d := HQ * G[hand].inverse()
 	if d.w < 0.0: d = -d

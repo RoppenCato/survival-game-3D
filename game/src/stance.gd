@@ -79,7 +79,8 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	var brand: bool = h.in_hand.get("L") == "torch"
 	var fast: bool = h.speed > Hero.RUNS or dashing
 	if own and h.in_hand.has("R") and k != "torch" and not h.is_("root") and not h.is_("hurt"):
-		if hopping: h.reach.R = HOPR
+		if k in Arms.TWO: Greats.carried(h, k, fast or not h.ground, I.sneak_on and h.ground)
+		elif hopping: h.reach.R = HOPR
 		elif k == "spear" or k == "rod": h.reach.R = UPRUN if fast else UPR
 		else: h.reach.R = HIGH if fast else LOW
 	if own and arm and not (h.is_("root") and not o.has("track")):
@@ -88,7 +89,7 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	if f: h.reach = {"R": f.R, "L": f.L}
 	if h.torch_on and own and not (not o.is_empty() and not h.is_("hurt") and k == "torch"): h.reach["L" if brand else "R"] = (BRAND_L_LOW if h.stoops else BRAND_L) if brand else BRAND_R_LOW if h.stoops else BRAND_R
 	if own and not dashing and not I.build and aware and k != "bow" and not I.sneak_on and h.speed <= 0.4:
-		h.stance = Strokes.without(Strokes.POSE.readyBare, "RL") if not h.in_hand.has("R") else Strokes.POSE.ready if arm else Strokes.without(Strokes.POSE.readyBare, "L") if brand else Strokes.POSE.readyBare
+		h.stance = Greats.ready(k) if k in Arms.TWO else Strokes.without(Strokes.POSE.readyBare, "RL") if not h.in_hand.has("R") else Strokes.POSE.ready if arm else Strokes.without(Strokes.POSE.readyBare, "L") if brand else Strokes.POSE.readyBare
 	if o.get("kind") == "spear" and not o.has("track"): _thrust(h, o, not arm and not brand)
 	elif o.get("kind") == "fist": _punch(h, o)
 	elif o.get("bash") and h.torch_on: _shove_brand(h, o, brand)
@@ -115,13 +116,14 @@ static func _by_hip(h: Hero) -> Dictionary:
 	return d
 
 ## He bends into a blow at something low: more into one that comes from below, less into one that comes down by itself.
-const BENDS := {"cut1": 0.45, "cut2": 1.30, "last": 0.35, "club": 0.45, "heavy": 0.80, "leapStab": 0.35, "leapSpear": 0.35, "leapSlam": 0.0, "leapGreat": 0.0}
+const BENDS := {"cut1": 0.45, "cut2": 1.30, "last": 0.35, "club": 0.45, "heavy": 0.80, "leapStab": 0.35, "leapSpear": 0.35, "leapSlam": 0.0, "leapGreat": 0.0,
+	"great1": 0.35, "great2": 1.20, "greatLast": 0.0, "long1": 0.45, "long2": 1.30, "longLast": 0.25}
 static func _low_blow(h: Hero, o: Dictionary) -> void:
 	var b: Variant = o.get("foe")
 	if not (o.has("blow") or o.has("bash")) or not is_instance_valid(b): return
 	var u: float = o.t / o.dur
 	var low: float = maxf(0.0, h.p.y + 1.22 - b.p.y - b.K.tall * 0.62) * float(BENDS.get(o.get("name"), 1.0))
-	var till: float = o.hit if o.get("name") in ["cut1", "last", "club"] else 0.62      # what goes on down needs no more of it past the mark: the point would go into the ground
+	var till: float = o.hit if o.get("name") in ["cut1", "last", "club", "great1", "long1", "longLast"] else 0.62      # what goes on down needs no more of it past the mark: the point would go into the ground
 	h.pitch = -minf(0.62, atan2(low, 1.15)) * (minf(1.0, u / o.hit * 1.3) if u < o.hit else maxf(0.0, 1.0 - maxf(0.0, u - till) / (1.0 - till)))
 
 ## A thrust and a punch are out by this part of the time to their blow.
@@ -176,6 +178,10 @@ static func guard(h: Hero, k: String, give: Dictionary) -> void:
 		h.stance = Strokes.AIM[k]
 		h.pitch = -Main.it.view.pitch * 0.8
 		return
+	if k in Arms.TWO:
+		h.stance = Greats.guard(k)
+		if not give.is_empty(): Greats.give(h, k, Strokes.board_at(give.K, minf(1.0, give.t / give.dur)))
+		return
 	h.stance = Strokes.POSE.wall if arm else Strokes.POSE.spear if k == "spear" else Strokes.POSE.fists if not h.in_hand.has("R") else Strokes.without(Strokes.POSE.blade, "L") if brand else Strokes.POSE.blade
 	if give.is_empty(): return
 	var b := Strokes.board_at(give.K, minf(1.0, give.t / give.dur))
@@ -193,7 +199,7 @@ static func wound(h: Hero, k: String, t := 1.0, full := 0.35) -> void:
 	var arm := h.in_hand.has("arm")
 	var brand: bool = h.in_hand.get("L") == "torch"
 	var p: Body.Pose = Strokes.POSE.windSpear if k == "spear" else Strokes.POSE.wind
-	h.stance = Strokes.without(p, "L") if brand else Strokes.POSE.windSpearArm if arm and k == "spear" else p
+	h.stance = Greats.wind(k) if k in Arms.TWO else Strokes.without(p, "L") if brand else Strokes.POSE.windSpearArm if arm and k == "spear" else p
 	# he winds himself up further till it is full, gives a jerk as it locks, and then he holds it with an effort
 	var past := t - full
 	h.twist = -0.10 * smoothstep(0.0, 1.0, t / full) - (0.12 * exp(-past * 9.0) + 0.011 * sin(past * 47.0) * minf(1.0, past * 3.0) if past > 0.0 else 0.0)
@@ -204,6 +210,11 @@ static func drawn(h: Hero, draw: float, dt: float) -> void:
 	h.stance = Strokes.archer(h.bow_q)
 	if h.one.is_empty():
 		h.hold = {"name": "bow_draw", "at": DRAW[0] + (DRAW[1] - DRAW[0]) * (minf(1.0, draw * 1.15) - (0.010 * (1.0 + sin(_held * 44.0)) if _held > 1.5 else 0.0)), "full": true, "k": 13.0}
+	h.pitch = -Main.it.view.pitch * 0.9
+
+## The crossbow at his shoulder, his eye along it; cocked: how far it is loaded.
+static func crossed(h: Hero, _cocked: float, _dt: float) -> void:
+	h.stance = Greats.aim()
 	h.pitch = -Main.it.view.pitch * 0.9
 
 ## The bow upright, its back to the mark and its belly to the drawing hand, while he aims and as he looses; at his side it hangs along his way.
