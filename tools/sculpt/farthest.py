@@ -76,4 +76,4 @@ if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; os.makedirs(a[0], exist_ok=True)
     for stem in a[1:]:
         for name, l in PG.read(stem).items():
-            if name.split('_')[0] in MAKE and len(l) > 1: s = farthest(name, *l[1]); PG.write(os.path.join(a[0], name + '.far.glb'), name, [(s.p, s.n, s.c, s.w, s.f)], ['far'])
+            if name.split('_')[0] in MAKE and len(l) > 1: s = farthest(name, *l[1][:5]); PG.write(os.path.join(a[0], name + '.far.glb'), name, [(s.p, s.n, s.c, s.w, s.f)], ['far'])
