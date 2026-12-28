@@ -10,7 +10,7 @@ const BEETLES := 9
 const MOTHS := 3
 const LOOK := {
 	"rat": ["", ["HIP .030", "STEP .020", "PACE 30.", "TAIL .022", "WAVE 9.", "INK .45"]], "beetle": ["", ["HIP .009", "STEP .005", "PACE 34.", "INK .3", "SHINE .5"]], "moth": ["", ["WING 11.", "INK .0", "OWN .9"]],
-	"spider": ["", ["SHIVER", "INK .3", "SHINE .25"]], "fish": ["", ["TAIL .030", "WAVE 9.", "INK .0"]], "frog": ["", ["INK .5", "SHINE .35"]], "roost": ["", ["SHIVER", "INK .5"]]}
+	"spider": ["", ["SHIVER", "INK .3", "SHINE .25"]], "fish": ["", ["TAIL .030", "WAVE 9.", "INK .0", "UNDER .5"]], "frog": ["", ["INK .5", "SHINE .35"]], "roost": ["", ["SHIVER", "INK .5"]]}
 
 class Rat:
 	var on := false
@@ -99,11 +99,12 @@ func _many(n: String, count: int, shape := "") -> MultiMesh:
 		M.set_instance_custom_data(i, Color(0, _rnd.randf(), 0, 0))
 	var m := Data.shader("cave_crawl", LOOK[n][0], LOOK[n][1])
 	mats.append(m)
+	if n == "fish": m.render_priority = 2    # after the pool that lies over it (1)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = M
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if n != "fish": mi.layers = Cave.ELSEWHERE
+	mi.layers = Cave.ELSEWHERE
 	_room.add_child(mi)
 	_mm[shape if shape else n] = M
 	return M

@@ -168,7 +168,7 @@ func play() -> void:
 				at = Vector3(f.p.x + d.x, 0, f.p.z + d.y)
 				if s._in(at.x, at.z) > 0.4: break
 			if s._in(at.x, at.z) < 0.4: continue
-			stand(at.x, at.z, f.p.x + mid.y * 1.2, f.p.z - mid.x * 1.2)
+			stand(at.x, at.z, f.p.x - mid.y * 1.6, f.p.z + mid.x * 1.6)
 			await step(20)
 			await pic("fish_shore")
 			var cam := get_viewport().get_camera_3d()
