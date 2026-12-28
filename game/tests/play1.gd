@@ -1,6 +1,6 @@
 extends Bot
 ## Chapter 1 in parts that do not wait for one another; what each has at its start is given it:   sh tools/run.sh bot=play1 only=village out=C:/folder
-## parts: village cave blot home altar isles old pack ship
+## parts: village cave blot home altar arnor made mountain pines isles old pack ship
 
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", "village").split(",")
@@ -279,6 +279,130 @@ func _altar() -> void:
 	await idle()
 	await secs(0.5)
 	want(Runes.on(other[0]), "awake: %s, health %.0f" % [Play.S.bound, Play.S.hp])
+
+## Everything that can be made, made once where it is made, and worn or held if it can be.
+func _made() -> void:
+	await _hour(11.0)
+	var s := _ground()
+	for q in [["bench", -1.6, 0], ["hearth", 1.4, 0.4], ["loom", 0, -1.7]]:
+		if Build.place(q[0], s.x + q[1], Land.height(s.x + q[1], s.y + q[2]), s.y + q[2], 0.0) == null: say("!! %s not placed" % q[0])
+	await tp(s.x, s.y + 0.4, s.x, s.y - 4.0)
+	var made := []
+	for r in Play.RECIPES:
+		Play.S.held[r.key] = 1
+		if r.has("need"): Play.S.held[r.need] = 1
+		Play.S.slots.fill(null)
+		Play.S.gear.erase("quiver" if r.it == "quiver" else "")
+		for k in r.c: Play.give(k, int(r.c[k]), true)
+		if not Play.by_what(r):
+			say("!! %s is made at the %s, and none is near" % [r.it, r.at])
+			continue
+		var had: int = Play.count(r.it)
+		if not Play.make(r):
+			say("!! %s is not made: has %s, worn %s" % [r.it, bag(), Play.S.gear])
+			continue
+		await step()
+		if Play.count(r.it) <= had and not Play.S.gear.values().has(r.it): say("!! %s made, but he has none" % r.it)
+		var kind: String = Play.ITEM[r.it].get("hand", "")
+		if kind and Play.S.slots[0] and Play.S.slots[0].it == r.it:
+			Play.S.hand = 0
+			Play.S.away = false
+			Play.wear()
+			await step(4)
+			if h().in_hand.get("R") == null and h().in_hand.get("L") == null: say("!! %s is not seen in his hand" % r.it)
+		made.append(r.it)
+	say("made %d of %d: %s" % [made.size(), Play.RECIPES.size(), ", ".join(made)])
+	for q in [["wolf", {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak", "shield": "shield"}], ["bear", {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "cloak": "bearCape"}]]:
+		Play.S.gear = q[1].duplicate()
+		Play.S.slots[0] = {"it": "flintSpear", "n": 1}
+		Play.S.hand = 0
+		Play.wear()
+		await secs(1.0)
+		await pic("wear_" + q[0], {"dist": 3.2, "pitch": 0.1, "yaw": 2.7})
+
+## The mountain: the lookout, the roseroot and its drink.
+func _mountain() -> void:
+	await _hour(10.0)
+	var L := Ch1.LOOKOUT
+	await tp(L.x + 1.6, L.y + 1.2, L.x, L.y)
+	want(await use("Look out"), "the lookout: " + label())
+	await secs(1.5)
+	await pic("lookout", {"dist": 6.0, "pitch": 0.12})
+	want(Play.S.c1.has("look"), "he has seen the islands round")
+	await tp(L.x, L.y + 6.0)
+	await step(20)
+	var l := near(func(g): return g.k == "roseroot")
+	want(l.size() > 0, "roseroot on the mountain: %d near" % l.size())
+	for i in mini(3, l.size()):
+		await tp(l[i].x + 0.8, l[i].z + 0.4, l[i].x, l[i].z)
+		await use("Pick the roseroot")
+		await secs(0.4)
+	want(Play.count("roseroot") > 1, "%d roseroot" % Play.count("roseroot"))
+	Play.S.held.roseroot = 1
+	Play.give("berries", 4, true)
+	var at: Vector3 = h().p
+	Build.place("hearth", at.x + 1.4, Land.height(at.x + 1.4, at.z), at.z, 0.0)
+	await step(5)
+	var drink := ""
+	for r in Play.RECIPES:
+		if r.c.has("roseroot"): drink = r.it
+	if drink and await make(drink):
+		Play.S.hp = 15.0
+		for i in Play.SLOTS:
+			if Play.S.slots[i] and Play.S.slots[i].it == drink:
+				Play.use(i)
+				break
+		await secs(2.0)
+		want(Play.S.hp > 80.0, "the drink took him from 15 to %.0f" % Play.S.hp)
+
+## An old pine: the stone axe does not bite, the flint axe does, and it gives timber.
+func _pines() -> void:
+	await _hour(12.0)
+	_give({"flintAxe": 1})
+	var where = null
+	for g in Things.grow:
+		if g.k == "tree" and g.sp == "oldPine" and not g.off: where = g
+	if where == null:
+		say("!! no old pine anywhere")
+		return
+	await tp(where.x + 1.4, where.z + 1.0, where.x, where.z)
+	await step(20)
+	await hand("stoneAxe")
+	var was: float = where.hp
+	click()
+	await secs(1.2)
+	want(where.hp >= was, "a stone axe does not bite an old pine")
+	await wood(1, "timber", "oldPine", 0.0)
+	want(Play.count("timber") > 0, "timber: %d" % Play.count("timber"))
+	await pic("pine", {"dist": 7.0, "pitch": 0.2})
+
+## A house of his own on his own ground, and Arnor comes over the morning after.
+func _arnor() -> void:
+	await _hour(15.0)
+	Play.S.c1.merge({"blot": 4, "autumn": 1}, true)
+	Play.S.q = "done"
+	var s := _ground()
+	var y := Land.height(s.x, s.y)
+	_put("claim3", s.x, s.y)
+	for i in 2:
+		for j in 2:
+			for q in [["post", 0.0], ["floor", 2.4]]: Build.place(q[0], s.x + 5.0 + i * 1.5, y + q[1], s.y + j * 1.5, 0.0)
+	_put("bed", s.x + 5.0, s.y + 0.2)
+	_put("hearth", s.x + 2.4, s.y + 3.0)
+	await step(20)
+	say("home: %s" % [Ch1.home() != null])
+	Play.S.day.n += 1
+	Ch1.morning()
+	await _hour(8.0)
+	want(Play.S.c1.has("arnor"), "Arnor is on his way over: %s" % [Play.S.c1.get("arnor_at")])
+	await secs(1.0)
+	var A = main.smith
+	await tp(A.x + sin(A.yaw) * 1.6, A.z + cos(A.yaw) * 1.6, A.x, A.z)
+	await pic("arnor", {"dist": 4.0, "pitch": 0.15})
+	say("he stands %.0f m from the stone, prompt %s" % [Vector2(A.x - s.x, A.z - s.y).length(), label()])
+	await talk()
+	await talk()
+	want(Play.S.c1.arnor >= 2, "he has said he stays: %s" % [Play.S.c1.arnor])
 
 ## A beast felled and taken up, a few steps from there.
 func _bring(k: String, x: float, z: float) -> void:
