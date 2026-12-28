@@ -126,9 +126,10 @@ func _talk(dt: float, h: Hero, busy: bool) -> void:
 	if Play.talk != null and not busy:
 		who = Play.talk.get("q")
 		if who == null and Play.talk.who == "Arnor": who = Main.it.smith
+	elif not busy: who = Ch1.rite_at()      # at the blót the altar, she who leads it and the offering are to be seen, not his back
 	if who != null and _mate != who:
 		var at := _face_of(who)
-		if Vector2(at.x - h.p.x, at.z - h.p.z).length() < 5.0: _choose(h, at)
+		if Vector2(at.x - h.p.x, at.z - h.p.z).length() < 6.5: _choose(h, at)
 		else: who = null
 	_mate = who
 	h.mate = _face_of(who) if who != null else null
