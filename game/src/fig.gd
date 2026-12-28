@@ -126,6 +126,7 @@ static func person(o := {}) -> Fig:
 static func beast(what: String) -> Fig:
 	var f := Fig.new()
 	f._build(src(what), src(what).meshes.keys())
+	for n in f.parts: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("fur", 1.0)   # by night it takes the moon
 	return f
 
 var S: Src

@@ -245,6 +245,10 @@ static func tick(dt: float, jump := false) -> void:
 	now.sun = L.s * L.si
 	now.hs = L.u * L.hi
 	now.hg = L.g * L.hi
+	var snowy: float = L.n * now.lie   # a night with snow on the ground is a light night: what little there is comes back up from it
+	if snowy > 0.0:
+		now.hs *= Vector3.ONE + Vector3(0.62, 0.66, 0.50) * snowy
+		now.hg = now.hg.lerp(now.hs * 0.80, 0.65 * snowy)
 	if L.n < 0.2 or jump: _stars = Skylife.SEASON.get(season, 18.6) / 24.0 * TAU
 	now.star = hour / 24.0 * TAU + _stars
 	now.hour = hour
