@@ -8,9 +8,8 @@ Last updated: 2026-12-28.
 
 ## Now (Angus, GD), in order
 
-1. **`docs/task-list.md`**: Robin's big list of 2026-12-28 (all of chapters 0 and 1 in Godot, what Robin named, the studios, the tests). Built; the last round of looking, mending
-   and measuring is going on. What is open stands there with `[ ]` and `[~]`.
-2. **Then Robin plays**, and what Robin says comes first.
+1. **Robin plays**, and what Robin says comes first. The big list of 2026-12-28 (`docs/task-list.md`: all of chapters 0 and 1 in Godot, what Robin named, the studios, the tests)
+   is done as far as scripts and pictures can take it.
 
 **What stands today** (2026-12-28; `Play.bat`): chapters 0 and 1 from the wreck to the open sea, with everything in them: the steading and Arnor, eleven islands with villages and people,
 tools, bag and making, about forty building pieces and painted ground, boar, deer, wolves and the Old Man, the cave, the blót, seven runes, four seasons with a sea that freezes, fishing,
@@ -28,8 +27,17 @@ found: `docs/testing/`.
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | The old pine: a gap in its trunk seen from far off, and a stump out of its own foot | 2026-12-28 |
+| Murray, AD | Nothing open. Small known faults: a deer's lower hind leg can cut through the table's edge; a two-stemmed birch leaves a stump with one stem; a swimming seal has a hard-edged patch by the neck very close up under water | 2026-12-28 |
+| Lorne, LD | Nothing open | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
+
+## Known and small
+
+- The byres stand empty: no cow comes home. Nothing in the villages' stores can be taken, and dead men give nothing (raiding's own work, chapter 2).
+- Brynjasmark has no workbench he can use; at the end of the rite he stands with his weapon or torch in hand again only once the stone is taken.
+- **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/`
+  beside the program and change one path.
+- Never felt or heard by anyone: the weight of blows, the pace, all sounds and songs, how bright the nights are.
 
 ## After this, when Robin has played
 

@@ -106,7 +106,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 
 ## G. Looked at and polished
 
-- [~] G1 Murray, AD and QA go through every model and every movement in the game at Robin's screen size
+- [x] G1 Murray, AD and QA go through every model and every movement in the game at Robin's screen size (pictures and sheets along time, not films)
 - [x] G2 The frame rate at 3440 by 1440 on the big island, in a village, in a storm: 83 to 123 a second, no hitch (`bot=frames`, `CLAUDE.md`)
 - [x] G3 Doug, SD goes through every sound in play (`docs/state/sound.md`, "Heard in play"; no one has listened yet)
 - [x] G4 A code review of the whole: Terry, QA's in passing; Gord read the chain and the saves for dead ends (five faults, all mended, the fifth by Keith); Angus, GD the paths, the snapping,
@@ -114,5 +114,5 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 
 ## H. Handed over
 
-- [~] H1 `docs/state/*.md`, the checklists (Built, never Checked), `docs/chapters.md`, `CLAUDE.md`, `docs/next-up.md`, `docs/decisions.md`
+- [x] H1 `docs/state/*.md`, the checklists (Built, never Checked), `docs/chapters.md`, `CLAUDE.md`, `docs/next-up.md`, `docs/decisions.md`
 - [ ] H2 Committed and pushed; a short report to Robin
