@@ -1,0 +1,96 @@
+class_name Crafting
+## The work of his hands: one thing at a time, and it takes a while (as in the 2D game: Robin, 2026-10-21, "as in Valheim"; asked for again 2026-12-28, "crafting time"). A press pays; the thing is his
+## when the time is up; called off, or broken off by a blow, all that went into it comes back. Five at once take half the time five would. By hand he goes about meanwhile, with the bag open or shut;
+## at a bench or a loom he stays by it with the board open. Cooking is Cooking's own.
+##
+## In the save: Play.S.making, what went into the work under way, so that a game left in the middle of it loses nothing.
+
+const TIME := {"": 1.0, "bench": 1.5, "loom": 1.5}      ## seconds for one
+const MANY := 5
+const BATCH := 0.5
+const SOUND := {"": "make_hand", "bench": "make_bench", "loom": "make_loom"}
+
+static var job := {}             ## {r: the recipe, n: how many, t: how long he has been at it, dur, since}; empty when he makes nothing
+static var _struck := 0          ## how many of the lot he has begun: each has its own sound
+
+static func start() -> void:
+	job = {}
+	if Play.S.making:      # the game was left in the middle of it
+		var c: Dictionary = Play.S.making
+		Play.S.making = {}
+		_back(c)
+
+static func _back(c: Dictionary) -> void:
+	for k: String in c:
+		var left := Play.stow(k, int(c[k]))
+		if left: Lying.add(k, left)      # he has filled the bag meanwhile: it lies at his feet
+
+static func place(r: Dictionary) -> String: return str(r.at) if r.get("at") else ""
+
+static func seconds(r: Dictionary, n := 1) -> float:
+	var one: float = TIME.get(place(r), 1.0)
+	return one if n <= 1 else one * n * BATCH
+
+## How many he has what it takes for.
+static func most(r: Dictionary) -> int:
+	var n := 99
+	for k: String in r.c: n = mini(n, Play.count(k) / int(r.c[k]))
+	return n
+
+## How many a press makes: one, or with Shift five, or as many as he has what it takes for.
+static func many(r: Dictionary, shift: bool) -> int:
+	return clampi(most(r), 1, MANY) if shift else 1
+
+static func begin(r: Dictionary, n := 1) -> bool:
+	if job or place(r) == "fire" or not Play.by_what(r) or most(r) < n or Main.it.hero.down: return false
+	var c := {}
+	for k: String in r.c: c[k] = int(r.c[k]) * n
+	Play.pay(c)
+	Play.S.making = c
+	job = {"r": r, "n": n, "t": 0.0, "dur": seconds(r, n), "since": Play.now}
+	_struck = 0
+	UI.dirty()
+	return true
+
+## Called off: what went into it is his again.
+static func stop(word := "") -> void:
+	if job.is_empty(): return
+	var c: Dictionary = Play.S.making
+	job = {}
+	Play.S.making = {}
+	_back(c)
+	if word: UI.note(word)
+	Snd.say("lay", 0.5, 0.9)
+	UI.dirty()
+
+static func far() -> float: return clampf(job.t / job.dur, 0.0, 1.0) if job else 0.0
+
+static func tick(dt: float) -> void:
+	if job.is_empty() or dt <= 0.0: return
+	var h: Variant = Main.it.hero
+	if Play._hurt_at > job.since or h.down or Play.S.hp <= 0.0:
+		stop("The blow broke off your work")
+		return
+	if h.swim:
+		stop("Not in the water")
+		return
+	if place(job.r) != "" and (UI.is_open() != "bag" or not Play.by_what(job.r)):
+		stop("You left your work")
+		return
+	job.t += dt
+	if _struck < job.n and job.t >= job.dur * _struck / float(job.n):
+		_struck += 1
+		_sound(SOUND.get(place(job.r), "make_hand"), "chop", 0.35, 1.3)
+	if job.t < job.dur: return
+	var r: Dictionary = job.r
+	var n: int = job.n
+	job = {}
+	Play.S.making = {}
+	_sound("make_done", "chop", 0.3, 1.4)
+	Play.made(r, n)
+	UI.dirty()
+
+## A sound of its own, or while there is none the one that stood there before.
+static func _sound(n: String, other: String, v: float, rate: float) -> void:
+	if Snd.it and not Snd.it._entry("sounds", n).is_empty(): Snd.say(n)
+	else: Snd.say(other, v, rate)

@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "isle": ISLE}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -367,11 +367,19 @@ static func by_what(r: Dictionary) -> bool:
 		"fire": return by_fire() != null
 	return false
 
+## Made at once, as the tests do it; the time it takes him is Crafting's.
 static func make(r: Dictionary) -> bool:
 	if r.get("at") == "fire" and by_what(r): return Cooking.lay(by_fire().id, r) > 0
 	if not by_what(r) or not can(r.c) or not room(r.it, int(r.get("n", 1))): return false
 	pay(r.c)
-	give(r.it, int(r.get("n", 1)))
+	Snd.say("chop", 0.35, 1.3)
+	later(0.17, func(): Snd.say("chop", 0.3, 1.4))
+	made(r)
+	return true
+
+## n of it are finished: they are his, and the first of its kind he puts on or takes in hand if that place is free.
+static func made(r: Dictionary, n := 1) -> void:
+	give(r.it, int(r.get("n", 1)) * n)
 	var I: Dictionary = ITEM[r.it]
 	var i := -1
 	for j in SLOTS:
@@ -379,11 +387,8 @@ static func make(r: Dictionary) -> bool:
 	if I.has("gear") and not S.gear.get(I.gear):
 		if i >= 0: use(i)
 	elif I.has("hand") and S.hand < 0 and i >= 0 and i < 6: use(i)
-	Snd.say("chop", 0.35, 1.3)
-	later(0.17, func(): Snd.say("chop", 0.3, 1.4))
-	did("made:" + r.it)
+	did("made:" + r.it, n)
 	save()
-	return true
 
 ## A made thing taken apart for half of what went into it (Robin, 2026-11-11).
 static func apart(i: int) -> bool:

@@ -16,7 +16,7 @@ const SONG := ["big", "hamlet"]                          ## which places have th
 const MOUNTAIN := [40.0, 32.0]                           ## metres over the sea
 const SEA := [-28.0, -14.0]                              ## metres from the shore
 const FIGHT := 25.0            ## what hunts him from further off than this is not yet a fight
-const AFTER := 5.0             ## seconds the fight's music stays when nothing hunts him any more
+const AFTER := 5.0             ## seconds the fight still counts when nothing hunts him any more (it has no music of its own: `Snd.FIGHT_MUSIC`)
 const DEEP := ["whale", "great", "serpent"]              ## which of the shadows below have music (the big fish does not)
 
 static var on := {}            ## the music that holds: "village", "mountain", "sea", "fight", "rite", "deep", "title"

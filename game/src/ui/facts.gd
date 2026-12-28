@@ -1,0 +1,141 @@
+class_name UiFacts
+extends RefCounted
+## What a thing is and does, in numbers, for the card by the pointer and the crafting board: {name, sub, rows: [[words, its number, that of what he has now]], now: the name of what he has now, or ""}.
+## The numbers are the game's own, asked for where they are used (Fight, the thing's data): nothing here is written twice.
+
+const ARMS := ["sword", "spear", "club"]                        ## what is only for fighting: these are measured against each other
+
+static func of(it: String) -> Dictionary:
+	var I: Dictionary = Play.ITEM[it]
+	var other := like(it)
+	var mine := numbers(it)
+	var his := numbers(other) if other else {}
+	var rows := []
+	for k: String in mine: rows.append([k, mine[k], his.get(k, "") if other else ""])
+	for k: String in his: if not mine.has(k): rows.append([k, "", his[k]])
+	return {"name": I.n, "sub": words(it), "rows": rows, "now": Play.ITEM[other].n if other else ""}
+
+static func words(it: String) -> String: return Text.file("ui").get("item." + it, Play.ITEM[it].get("t", ""))
+
+static func _kind(it: String) -> String: return Play.ITEM[it].get("hand", "")
+
+## What he has now that does the same: what he wears there, the best tool of the kind, the weapon in his hand or the best he carries. "" when he has none, or it is this very thing.
+static func like(it: String) -> String:
+	var I: Dictionary = Play.ITEM[it]
+	if I.has("gear"):
+		var on: Variant = Play.S.gear.get(I.gear)
+		return on if on and on != it and I.gear != "quiver" else ""
+	var k := _kind(it)
+	if k in ["", "rod", "torch"]: return ""
+	var same: Array = ARMS if k in ARMS else [k]
+	var best := ""
+	for s: Variant in [Play.S.slots[Play.S.hand] if Play.S.hand >= 0 else null] + Play.S.slots:
+		if s == null or not _kind(s.it) in same: continue
+		if s.it == it: return ""
+		if best == "" or worth(s.it) > worth(best): best = s.it
+		if s == Play.S.slots[Play.S.hand] and Play.S.hand >= 0 and k in ARMS: return best      # what he fights with is what he asks about
+	return best
+
+static func worth(it: String) -> float: return float(Play.ITEM[it].get("pw", 1.0)) * float(Fight.ARM.get(_kind(it), {}).get("d", 1.0))
+
+static func _n(x: float) -> String:
+	return "%d" % roundi(x) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
+
+## How many blows of it fall in a second when they follow each other.
+static func pace(k: String) -> float:
+	var s: String = {"spear": "stab", "axe": "club", "pick": "club", "sword": "cut1", "torch": "cut1", "rod": "cut1"}.get(k, k)
+	return 1.0 / float(Fight.STROKE.get(s, Fight.STROKE.cut1).dur)
+
+## {words: number}, in the order they are shown.
+static func numbers(it: String) -> Dictionary:
+	var I: Dictionary = Play.ITEM[it]
+	var k := _kind(it)
+	var pw := float(I.get("pw", 1.0))
+	var o := {}
+	if k == "bow":
+		o["Damage"] = _n(Fight.BOW.d * pw)
+		o["Drawn in"] = "%s s" % _n(Fight.BOW.draw)
+	elif Fight.ARM.has(k):
+		var A: Dictionary = Fight.ARM[k]
+		if k == "axe": o["Felling"] = "x %s" % _n(pw)
+		if k == "axe": o["Fells old pines"] = "yes" if pw > 1.0 else "no"
+		if k == "pick": o["Breaking stone"] = "x %s" % _n(pw)
+		o["Damage"] = _n(A.d * pw)
+		o["Reach"] = "%s m" % _n(A.reach)
+		o["Blows a second"] = "%.1f" % pace(k)
+		if k in ARMS: o["Breath a blow"] = _n(A.cost)
+	if it in ["arrow", "flintArrow"]:
+		var bow := ""
+		for s: Variant in Play.S.slots: if s and _kind(s.it) == "bow" and (bow == "" or worth(s.it) > worth(bow)): bow = s.it
+		o["Damage from your bow" if bow else "Damage from a bow"] = _n(Fight.BOW.d * float(Play.ITEM[bow].get("pw", 1.0) if bow else 1.0) * (Fight.BOW.flint if it == "flintArrow" else 1.0))
+	if I.get("gear") == "shield":
+		o["Stops of a blow"] = "80 in 100"      # Fight._blocked: a fifth goes through, half with bare arms
+		o["Bare arms stop"] = "50 in 100"
+	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
+	if I.has("food"):
+		var F: Dictionary = I.food
+		if F.get("heal"): o["Heals"] = _n(F.heal)
+		if F.get("for"):
+			if F.get("hp"): o["Health"] = "+%s" % _n(F.hp)
+			if F.get("st"): o["Breath"] = "+%s" % _n(F.st)
+			o["Lasts"] = long(F["for"])
+		if Play.S.wait.get(it, 0.0) > 0.0: o["Again in"] = long(Play.S.wait[it])
+		elif F.get("wait"): o["Again after"] = long(F.wait)
+	return o
+
+static func long(s: float) -> String:
+	var n := ceili(s)
+	if n < 60: return "%d s" % n
+	return "%d min" % (n / 60) if n % 60 == 0 or n >= 600 else "%d min %d s" % [n / 60, n % 60]
+
+## What is at work in him: a meal, or a rune's gift that hangs on one.
+static func buff(k: String) -> Dictionary:
+	var b: Dictionary = Play.S.buffs[k]
+	var rows := []
+	if b.get("hp"): rows.append(["Added to your health", "+%s" % _n(b.hp), ""])
+	if b.get("st"): rows.append(["Added to your breath", "+%s" % _n(b.st), ""])
+	if b.get("run"): rows.append(["You run faster by", "%d in 100" % roundi(b.run * 100.0), ""])
+	rows.append(["Left", long(b.t), ""])
+	var name: String = Play.ITEM[k].n if Play.ITEM.has(k) else UiLook.first_up(k)
+	var sub := "Eaten, and still at work in you"
+	if b.get("run"):
+		name = Runes.DEF.sugar.n
+		sub = "Until a blow lands on you"
+	return {"name": name, "sub": sub, "rows": rows, "now": ""}
+
+# ---- drawn: words at the left, its number, and beside it that of what he has now ----
+
+const LINE := 22.0
+
+static func high(f: Dictionary) -> float:
+	return f.rows.size() * LINE + (19.0 if f.now else 0.0)
+
+## How wide it wants to be: [the words, its numbers, those of what he has now].
+static func columns(f: Dictionary) -> Array:
+	var w := [0.0, 0.0, UiLook.wide(f.now, 16, UiLook.italic) if f.now else 0.0]
+	for r: Array in f.rows:
+		w[0] = maxf(w[0], UiLook.wide(r[0], 18))
+		w[1] = maxf(w[1], UiLook.wide(r[1], 18, UiLook.bold))
+		w[2] = maxf(w[2], UiLook.wide(r[2], 18, UiLook.medium))
+	return w
+
+## The rows from y down, between x and x + w.
+static func draw(c: CanvasItem, f: Dictionary, x: float, y: float, w: float) -> void:
+	var C := columns(f)
+	var end := x + w
+	var its: float = end - (C[2] + 18.0 if f.now else 0.0)
+	if f.now:
+		y += 19.0
+		UiLook.write(c, f.now, Vector2(end, y - 3.0), 16, UiLook.SOFT, UiLook.italic, 1.0)
+		c.draw_line(Vector2(end - C[2] - 4.0, y + 3.0), Vector2(end, y + 3.0), Color(UiLook.SOFT, 0.45), 1.0, true)
+	for i in f.rows.size():
+		var r: Array = f.rows[i]
+		y += LINE
+		UiLook.write(c, r[0], Vector2(x, y - 5.0), 18, UiLook.SOFT)
+		var a := x + UiLook.wide(r[0], 18) + 7.0
+		var b: float = its - UiLook.wide(r[1], 18, UiLook.bold) - 7.0
+		while a < b:      # the eye is led over, as in an old book of accounts
+			c.draw_circle(Vector2(a, y - 6.0), 0.8, Color(UiLook.SOFT, 0.5))
+			a += 6.0
+		UiLook.write(c, r[1], Vector2(its, y - 5.0), 18, UiLook.INK, UiLook.bold, 1.0)
+		if r[2]: UiLook.write(c, r[2], Vector2(end, y - 5.0), 18, UiLook.SOFT, UiLook.medium, 1.0)

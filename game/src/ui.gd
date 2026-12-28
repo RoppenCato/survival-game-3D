@@ -22,7 +22,7 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
 static var at := Vector2.ZERO           ## where the pointer is on the glass, in units
 static var shift := false               ## he holds it
@@ -59,6 +59,7 @@ static func start(glass: Variant = null, _r = null) -> void:
 	it = null
 	if not glass is Node: return
 	it = UI.new()
+	Crafting.start()
 	UiChart.start()
 	UiPieces.start()
 	var h = Main.it.get("hud")
@@ -333,8 +334,10 @@ static func pointing() -> bool:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouse: at = e.position
-	if e is InputEventWithModifiers and not (e is InputEventKey and e.physical_keycode == KEY_SHIFT): shift = e.shift_pressed
-	elif e is InputEventKey: shift = e.pressed
+	var was := shift
+	if e is InputEventKey and e.physical_keycode == KEY_SHIFT: shift = e.pressed
+	elif e is InputEventKey or e is InputEventMouseButton and e.pressed: shift = e.shift_pressed
+	if shift != was and _open == "bag": dirty()      # Make x5
 	if hud and hud.mini and hud.mini.take(e): get_viewport().set_input_as_handled()
 
 func _notification(w: int) -> void:
@@ -349,11 +352,14 @@ func _step(dt: float) -> void:
 	clock += dt
 	_fade(dt)
 	_news(dt)
+	if not _open in ["menu", "title", "arena"]: Crafting.tick(dt)      # there the world stands still
 	UiChart.tick()
 	if _dirty: now()
 	hud.tick(dt)
 	if _open: panels[_open].tick(dt)
 	elif panels.build.visible: panels.build.tick(dt)
+	var buff: String = hud.over_buff(at) if pointing() else ""
+	if buff: tip.show_for(UiFacts.buff(buff))
 	tip.tick(dt)
 	_mouse()
 
