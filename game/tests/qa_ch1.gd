@@ -1,6 +1,6 @@
 extends "res://tests/play1.gd"
 ## Chapter 1's odd cases (Terry, QA): left and gone on with in the middle of the rite, the stone, the Old Man and the ship; struck at his work; every word of every state.
-##   sh tools/run.sh bot=qa_ch1 only=load,struck,words,full out=C:/folder
+##   sh tools/run.sh bot=qa_ch1 only=load,struck,words,full,drift,cave_odd out=C:/folder
 
 const STEPS := ["offered", "in_rite", "after_rite", "carved", "filled", "skinned", "keel", "floats", "sails", "gone"]
 
@@ -344,3 +344,74 @@ func _reach_boat(where: String) -> void:
 	look(b.x, b.z)
 	await step(4)
 	want(label() == "Take the oars", "%s: he can take the oars, %.0f m from dry ground: %s" % [where, m, label()])
+
+# ---- in the cave ----
+
+func _into_cave() -> void:
+	var m: Dictionary = Cave.MOUTH
+	await _hour(11.0)
+	Play.S.hp = 100.0
+	await tp(m.out.x, m.out.z + 1.5, m.x, m.z)
+	if not await use("Go in"): await go(m.x, m.z - 0.7, 0.2, 5.0, func(): return Cave.inside() or label() == "Go in")
+	await use("Go in")
+	want(await until(func(): return Cave.inside() and UI.fading == null, 6.0), "in the cave: %s" % label())
+
+func _cave_odd() -> void:
+	Play.S.c1.aslak = 1
+	await _into_cave()
+	var W: Array = Cave.path()
+	# fallen in there
+	await tp(W[4].x, W[4].z)
+	Play.S.hp = 1.0
+	Play.die()
+	await secs(9.0)
+	want(not Cave.inside() and not h().down and Land.height(h().p.x, h().p.z) < h().p.y + 0.5, "fallen in the cave, he wakes in the open: %.0f, %.0f, inside %s" % [h().p.x, h().p.z, Cave.inside()])
+	var at_: Vector3 = h().p
+	key(KEY_W)
+	await secs(1.2)
+	key(KEY_W, false)
+	want(at_.distance_to(h().p) > 1.0, "and walks")
+	# left in there
+	await _into_cave()
+	var at_door: Array = Play.S.p.duplicate() if Play.S.p else []
+	await tp(W[4].x, W[4].z)
+	Play.trial = true
+	Play.slot = 73
+	Play.save()
+	Play.trial = false
+	want(Land.land_at(Play.S.p[0], Play.S.p[2]) != null, "saved in the cave, he stands in the open when he comes back: %s, was %s" % [Play.S.p, at_door])
+	# a wolf carried out, by the way he came
+	for b in Beasts.list:
+		if b.cave: b.hurt(9999.0, h().p, 0.3)
+	await secs(3.0)
+	var l: Array = Beasts.list.filter(func(b): return b.cave and not b.alive and b.wait <= 0.0)
+	if want(l.size() > 0, "wolves to carry: %d" % l.size()):
+		var w = l[0]
+		await tp(w.p.x + 0.8, w.p.z + 0.6, w.p.x, w.p.z)
+		if not await use("Take it up"): say("!! cannot take it up: " + label())
+		await idle()
+		await secs(0.5)
+		await tp(W[0].x, W[0].z)
+		await tp(Cave.AT.x, Cave.AT.z - 1.5, Cave.AT.x, Cave.AT.z)
+		want(await use("Go out"), "out with the wolf: " + label())
+		await until(func(): return not Cave.inside() and UI.fading == null, 6.0)
+		await secs(0.5)
+		var c = Fight.carrying()
+		want(c != null and absf(c.p.x - h().p.x) < 2.0, "it is on his shoulders in the open")
+		Fight.set_down()
+		if c: Beasts.gone(c)
+	# no room for the adze
+	await _into_cave()
+	var H: Dictionary = Cave.hogni()
+	for i in Play.SLOTS:
+		if Play.S.slots[i] == null: Play.S.slots[i] = {"it": "antler", "n": 20}
+	await tp(H.x + sin(H.yaw) * 1.7, H.z + cos(H.yaw) * 1.7, H.x, H.z)
+	await talk("Look closer")
+	want(Play.S.c1.aslak == 1 and not Play.S.c1.has("adze"), "with a full bag the adze stays with Hogni")
+	for i in Play.SLOTS:
+		if Play.S.slots[i] and Play.S.slots[i].it == "antler": Play.S.slots[i] = null
+	await step(3)
+	await talk("Look closer")
+	want(Play.count("adze") == 1 and Play.S.c1.aslak == 2, "and is his when there is room")
+	Play.drop(Play.S.slots.find_custom(func(s): return s != null and s.it == "adze"))
+	want(Ch1._aslak()[0] == Text.lines("line.aslak.found"), "thrown away, Aslak hears of his brother all the same")

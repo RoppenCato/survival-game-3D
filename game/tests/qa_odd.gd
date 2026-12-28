@@ -2,7 +2,7 @@ extends Bot
 ## The odd cases a play-through never meets (Terry, QA): what is left behind when he loads, falls, is struck in the middle of something, or does things in the wrong order.
 ##   sh tools/run.sh bot=qa_odd only=reload,struck,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast"]
+const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast", "make", "apart"]
 
 static var _round := 0           ## how often the world has been set up in this run
 static var _left := {}           ## what the round before found
@@ -234,6 +234,12 @@ func _lessons() -> void:
 	Play.S.q = "done"
 	Quests.skip_chapter(0)
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
+	for g in Houses.mends:
+		if not g.on: Play.raise(g)
+	for l in Build.lacks(): Build.place(l.k, l.x, l.y, l.z, l.get("a", 0.0))
+	Play.whole()
+	for q in [["claim3", -9.0, 17.0], ["hearth", -9.0, 12.0], ["bed", 0.5, 24.0]]: Build.place(q[0], q[1], Land.height(q[1], q[2]) + 0.1, q[2], 0.0)
+	want(Ch1.sail_why() == "", "he has a home: \"%s\"" % Ch1.sail_why())
 	Play.S.did["talk:aslak:brother"] = 2
 	Play.S.did["gave:adze:aslak"] = 1
 	Quests.look(true)
@@ -275,3 +281,49 @@ func _cast() -> void:
 	want(Fish._st.get("s") != "cast", "struck as he casts, he can cast again on the same spot: %s" % [Fish._st.get("s")])
 	for w in Beasts.list.duplicate():
 		if w.k == "wolf" and w.once: Beasts.gone(w)
+
+# ---- every recipe made, every thing taken in hand, worn, eaten and taken apart ----
+
+func _make() -> void:
+	var x: float = h().p.x
+	var z: float = h().p.z
+	for q in [["bench", 1.6, 0.0], ["hearth", -1.6, 0.0], ["loom", 0.0, 1.9]]: Build.place(q[0], x + q[1], Land.height(x + q[1], z + q[2]), z + q[2], 0.0)
+	await step(3)
+	for r in Play.RECIPES:
+		Play.S.slots.fill(null)
+		Play.S.gear = {}
+		Play.S.held = {r.key: 1}
+		if r.has("need"): Play.S.held[r.need] = 1
+		if not Play.known().has(r):
+			say("!! %s is not known by its key %s" % [r.it, r.key])
+			continue
+		for k in r.c: Play.give(k, int(r.c[k]), true)
+		if not Play.make(r): say("!! %s cannot be made with all it takes, at a bench, a fire and a loom: at is %s" % [r.it, r.get("at", "missing")])
+		elif Play.count(r.it) != int(r.get("n", 1)) and not Play.S.gear.values().has(r.it): say("!! %s made: %d in the bag" % [r.it, Play.count(r.it)])
+		await step(2)
+	say("%d recipes made" % Play.RECIPES.size())
+	for it in Play.ITEM:
+		Play.S.slots.fill(null)
+		Play.S.gear = {}
+		Play.S.hp = 50.0
+		Play.S.wait = {}
+		h().one = {}
+		Play.S.hand = -1
+		if Play.give(it, 1, true) or it in ["arrow", "flintArrow"]: continue
+		var i: int = Play.S.slots.find_custom(func(s): return s != null)
+		Play.use(i)
+		await secs(0.5)
+		var I: Dictionary = Play.ITEM[it]
+		if I.has("hand") and Play.in_hand() != it: say("!! %s is not in his hand" % it)
+		elif I.has("food") and not (Play.S.hp > 50.5): say("!! %s eaten gives nothing: %.0f" % [it, Play.S.hp])
+		elif I.has("gear") and Play.S.gear.get(I.gear) != it: say("!! %s is not worn: %s" % [it, Play.S.gear])
+	say("%d things used" % Play.ITEM.size())
+
+## The bag full: what is taken apart, taken off, swapped.
+func _apart() -> void:
+	Build.place("bench", h().p.x + 1.6, Land.height(h().p.x + 1.6, h().p.z), h().p.z, 0.0)
+	for i in Play.SLOTS: Play.S.slots[i] = {"it": "antler", "n": Play.ITEM.antler.max}
+	Play.S.slots[3] = {"it": "flintSpear", "n": 1}     # 4 wood, 2 flint, 2 fibre: two and one and one come back, and one place is free
+	await step(3)
+	var did_it := Play.apart(3)
+	want(not did_it and Play.count("flintSpear") == 1 or Play.count("wood") == 2 and Play.count("flint") == 1 and Play.count("fiber") == 1, "a spear taken apart with a full bag: %s, wood %d flint %d fibre %d" % [did_it, Play.count("wood"), Play.count("flint"), Play.count("fiber")])
