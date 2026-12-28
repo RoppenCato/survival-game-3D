@@ -899,7 +899,8 @@ static func _breath(dt: float, h: Variant) -> void:
 # ---- the save ----
 
 static func folder() -> String: return SAVES if keep else TRIAL
-static func path(n: int) -> String: return "%s%d.save" % [folder(), n]
+## A run by script has its slots for itself: several run at once, and each would find another's game there. From 100 on they are legs that go on from one run to the next (tests/wayne.gd).
+static func path(n: int) -> String: return "%s%s%d.save" % [folder(), "" if keep or n >= 100 else "run%d_" % OS.get_process_id(), n]
 
 static func save() -> void:
 	if not (keep or trial) or Main.it == null or Main.it.hero == null: return
