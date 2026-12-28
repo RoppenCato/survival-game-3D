@@ -1,0 +1,31 @@
+shader_type canvas_item;
+/* Under the mountain: the ways he has walked, pale in dark rock, drawn from the cave's own floor. Where he has not been it is only dark. */
+#include "chart.gdshaderinc"
+uniform sampler2D way : filter_linear, repeat_disable;      /* metres in from the floor's edge, under nought in the rock */
+uniform sampler2D walked : filter_linear, repeat_disable;
+uniform sampler2D paper : filter_linear_mipmap, repeat_enable;
+uniform vec3 way_at;       /* its corner, and the metres between two of its places */
+uniform vec2 way_n = vec2(1.);
+
+void fragment() {
+	vec2 p = (UV - .5) * size;
+	float px = max(1e-4, fwidth(p.x) + fwidth(p.y)) * .72;
+	vec2 right = vec2(-up.y, up.x), w = mid + (p.x * right - p.y * up) / zoom;
+	vec2 at = (w - way_at.xy) / way_at.z, uv = (at + .5) / way_n;
+	bool on = all(greaterThan(uv, vec2(0.))) && all(lessThan(uv, vec2(1.)));
+	float d = on ? texture(way, uv).r + (noise(w * 1.3) - .5) * .30 : -4.;
+	float v = on ? texture(walked, uv).r + (fbm(w * .55) - .5) * .34 : 0.;
+	float vis = smoothstep(.34, .62, v);
+	vec3 rock = vec3(.215, .165, .130) * (.80 + .40 * fbm(w * .30));
+	vec3 P = texture(paper, w * .035).rgb;
+	vec3 ground = P * vec3(.86, .83, .80) * (.90 + .16 * fbm(w * .8)) * (1. - .30 * smoothstep(1.5, 0., d));
+	/* the pen: strokes into the rock along the wall, and the wall's own line */
+	float hatch = smoothstep(.25, .75, sin((w.x * .8 + w.y) * 5.2 + noise(w * .9) * 2.) * .5 + .5) * smoothstep(-1.5, -.15, d) * .30;
+	vec3 col = mix(rock, mix(rock * (1. + hatch * 1.6), ground, clamp(d * zoom / px + .5, 0., 1.)), vis);
+	col = mix(col, vec3(.105, .072, .050), clamp((1.1 - abs(d) * zoom) / px + .5, 0., 1.) * vis * .92);
+	if (ring > 0.) COLOR = vec4(col, clamp((ring - length(p)) / px + .5, 0., 1.));
+	else {
+		vec2 r = size * .5 - abs(p);
+		COLOR = vec4(col * (1. - .45 * smoothstep(110., 0., min(r.x, r.y))), 1.);
+	}
+}
