@@ -21,5 +21,6 @@ Robin's ear. Never play a sound aloud: Robin sits here. No accounts, no keys, no
 Code from the web: into a fresh folder under `studios/sound/work/` (not in git), read before it is run. Every sound's origin and licence in `studios/sound/CREDITS.md`.
 
 **How it stands (2026-12-28).** What Robin asked is built: two sets, old and new, chosen in the menu; what each sound is made of is in `CREDITS.md`, what soundbox was good for in `soundbox.md`, how it plays in `docs/state/sound.md`.
-**Nobody has heard any of it yet**; Robin's ear decides next. Only old: the rite's music and a few names. Sharper effects would need a licence only Robin can accept (Stable Audio). New since then and only measured: the cave's
+**Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28, said to Angus, GD). That is a yes to the set as a whole: no sound or song was named, so none is Checked by itself, and
+what to hear first still stands in `docs/state/sound.md`. Only old: the rite's music and a few names. Sharper effects would need a licence only Robin can accept (Stable Audio). Only measured, and perhaps not heard by Robin yet: the cave's
 echoes, creaks, falling stones and the heavy steps of what draws back (Angus, GD's, in `game/src/cave_deep.gd` and `ears.gd`). The recordings, instruments and models lie in `studios/sound/work/` of the worktree `sound` only (13 GB, not in git: never remove that folder).
