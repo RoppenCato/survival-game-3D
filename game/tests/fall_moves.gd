@@ -1,5 +1,5 @@
 extends "res://tests/beasts_moves.gd"
-## How they die, along time, on a floor of their own: beasts struck from the side, from behind, running; men the same.   W=1600 H=460  only=beasts,men,run,slope,cost
+## How they die, along time, on a floor of their own: beasts struck from the side, from behind, running; men the same.   W=1600 H=460  only=beasts,men,run,boars,deers,rest,cost
 
 func row(kinds: Array, gap: float) -> Array:
 	var L := []
