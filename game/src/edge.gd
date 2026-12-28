@@ -5,18 +5,50 @@ extends Node3D
 const N := 40
 const LIFE := 0.16
 static var it: Edge
-var rib := MeshInstance3D.new()
-var mat := ShaderMaterial.new()
-var S := []            ## [near end, far end, age]
+var mine: Strip
+var others: Array[Strip] = []      ## for the blades of those he fights: two strike at a time, and one may still be fading
 var stars := []
 var marks := []        ## the other marks: {m, mat, t, life, kind}, each kept to be used again
-var was: Variant = null
+
+## The sweep of one blade: a strip of forty steps which the shader lays along where the blade has been.
+class Strip:
+	extends MeshInstance3D
+	var S := []                  ## [near end, far end, age]
+	var life := LIFE
+	var mat := ShaderMaterial.new()
+	var was: Variant = null      ## the blow it belongs to
+	var by: Foe = null
+
+	func _init(over: int) -> void:
+		mat.shader = load("res://shaders/ribbon.gdshader")
+		mat.render_priority = over
+		material_override = mat
+		visible = false
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+
+	## on: the blow whose blade is cutting now, or null; a, b: the blade's two ends.
+	func go(dt: float, on: Variant, a := Vector3.ZERO, b := Vector3.ZERO) -> void:
+		for s in S: s[2] += dt
+		if on != null and dt > 0.0:
+			if not is_same(was, on): S.clear()
+			was = on
+			S.append([a, b, 0.0])
+		while S.size() and S[0][2] > life: S.pop_front()
+		while S.size() > N: S.pop_front()
+		visible = S.size() > 2
+		if not visible: return
+		var A := PackedVector4Array()
+		var B := PackedVector4Array()
+		for q in S:
+			A.append(Vector4(q[0].x, q[0].y, q[0].z, 1.0 - q[2] / life))
+			B.append(Vector4(q[1].x, q[1].y, q[1].z, 0))
+		mat.set_shader_parameter("uA", A)
+		mat.set_shader_parameter("uB", B)
+		mat.set_shader_parameter("uC", S.size())
 
 func start() -> void:
 	it = self
-	mat.shader = load("res://shaders/ribbon.gdshader")
-	mat.render_priority = 10
-	# a strip of forty steps; the shader lays it along where the blade has been
 	var v := PackedVector3Array()
 	var ix := PackedInt32Array()
 	for i in N:
@@ -29,12 +61,18 @@ func start() -> void:
 	a[Mesh.ARRAY_INDEX] = ix
 	var m2 := ArrayMesh.new()
 	m2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	rib.mesh = m2
-	rib.material_override = mat
-	rib.visible = false
-	rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rib.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
-	add_child(rib)
+	mine = Strip.new(10)
+	mine.mesh = m2
+	add_child(mine)
+	others = []
+	for i in 3:
+		var o := Strip.new(9)
+		o.mesh = m2
+		o.life = 0.11
+		o.mat.set_shader_parameter("dull", 1.0)
+		o.mat.set_shader_parameter("wide", 0.10)
+		add_child(o)
+		others.append(o)
 	for i in 4:
 		var m := MeshInstance3D.new()
 		var q := QuadMesh.new()
@@ -130,22 +168,25 @@ func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: floa
 			s.mat.set_shader_parameter("t", s.t / s.life)
 			if s.t > s.life: s.m.visible = false
 	_clear_ink()
-	for s in S: s[2] += dt
-	if on != null and dt > 0.0:
-		var X := g.global_transform
-		if not is_same(was, on): S.clear()
-		was = on
-		S.append([X * Vector3(0, near, 0), X * Vector3(0, far, 0), 0.0])
-	while S.size() and S[0][2] > LIFE: S.pop_front()
-	while S.size() > 40: S.pop_front()
-	rib.visible = S.size() > 2
-	if not rib.visible: return
-	var A := PackedVector4Array()
-	var B := PackedVector4Array()
-	for q in S:
-		A.append(Vector4(q[0].x, q[0].y, q[0].z, 1.0 - q[2] / LIFE))
-		B.append(Vector4(q[1].x, q[1].y, q[1].z, 0))
-	mat.set_shader_parameter("uA", A)
-	mat.set_shader_parameter("uB", B)
-	mat.set_shader_parameter("uC", S.size())
-	mat.set_shader_parameter("wide", 0.30 if on != null and on.get("end") else 0.20 if on != null else mat.get_shader_parameter("wide"))
+	var X := g.global_transform
+	if on != null: mine.mat.set_shader_parameter("wide", 0.30 if on.get("end") else 0.20)
+	mine.go(dt, on, X * Vector3(0, near, 0), X * Vector3(0, far, 0))
+
+## The blades of those he fights, thinner and duller than his own, and only while they can hurt: after they have moved.
+func foes(dt: float) -> void:
+	for o in others:
+		var b := o.by if is_instance_valid(o.by) else null
+		var ends := b.cutting() if b else []
+		if ends: o.go(dt, b.a, ends[0], ends[1])
+		else:
+			o.go(dt, null)
+			if o.S.is_empty(): o.by = null
+
+## One of them has begun to cut.
+static func cut_by(b: Foe) -> void:
+	if it == null: return
+	var free: Strip = null
+	for o in it.others:
+		if o.by == b: return
+		if o.by == null and free == null: free = o
+	if free: free.by = b

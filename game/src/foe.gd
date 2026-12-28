@@ -519,6 +519,21 @@ func tip() -> Vector3:
 		return g.global_transform * Vector3(0, 0.62, 0) if g else fig.bone("LeftHand").origin
 	return fig.bone("head").origin
 
+## The two ends of the blade he strikes with, or nothing when it cannot hurt: from a little before the blow counts until it has gone by. A thrust leaves only the way of its point.
+func cutting() -> Array:
+	if not alive or st != "strike" or caught > 0.0 or a.is_empty() or a.has("shot") or a.has("bash") or not K.has("man"): return []
+	var u: float = 1.0 - t / a.dur
+	if u < a.hit - 0.08 / a.dur or u > a.hit + Foes.LATE + 0.03: return []
+	var g: Node3D = fig.grip.get("R")
+	if g == null: return []
+	if _long <= 0.0:
+		for m in g.get_children():
+			if m is MeshInstance3D and m.mesh: _long = maxf(_long, m.mesh.get_aabb().end.y)
+	var X := g.global_transform
+	return [X * Vector3(0, _long * (0.97 if a.has("thrust") else 0.66), 0), X * Vector3(0, _long, 0)]
+
+var _long := 0.0           ## how long what he holds is
+
 const HOP := 0.55
 
 func _go(dt: float) -> void:
@@ -689,6 +704,7 @@ func _show_man(dt: float) -> void:
 		if one.t >= one.d and one.n != "death": one = {}
 	if fig.fall: fig.fall.tick(dt)
 	else: Man.fighter(self, dt, him)
+	if st == "strike" and cutting(): Edge.cut_by(self)
 
 func _show_beast(dt: float) -> void:
 	var L := fig.low

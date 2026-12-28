@@ -513,6 +513,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				b._late = 0.0
 				continue
 		b.tick(dt)
+	Edge.it.foes(dt)
 	_lie_down(dt)
 
 ## A dead one laid somewhere by hand: over a stone at a blot.
