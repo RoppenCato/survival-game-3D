@@ -1,6 +1,6 @@
 extends Bot
 ## Chapter 1 in parts that do not wait for one another; what each has at its start is given it:   sh tools/run.sh bot=play1 only=village out=C:/folder
-## parts: village cave blot home isles old night ship
+## parts: village cave blot home isles old pack ship
 
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", "village").split(",")
@@ -284,7 +284,7 @@ func _old() -> void:
 		await talk("Take up the stone")
 	want(Play.S.runes.has("strong"), "Bear strength")
 
-func _night() -> void:
+func _pack() -> void:
 	await _hour(22.5)
 	await tp(560, 100, 500, 100)
 	var P := Ch1.pack(560, 100, 3)

@@ -40,6 +40,7 @@ static var _jump := true
 static var _drift := Vector2.ZERO
 static var _bolt_at := 9.0   ## seconds to the next flash
 static var _fl := {}
+static var _gale := 0.0
 
 # ---- which weather a day has (the 2D game's src/weather.js, the same numbers for the same day)
 
@@ -131,6 +132,7 @@ func start() -> void:
 	_drift = Vector2.ZERO
 	_fl = {}
 	_bolt_at = 9.0
+	_falling()
 
 static func _pace(f: float) -> float: return 6.3 / LEAD if f < 0.0 else 0.19
 
@@ -195,7 +197,7 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 		if kind != "clear": on[kind] = 1
 		if LOOK.has(kind): soon = kind
 	else:
-		var lead := LEAD * 24.0 / 1500.0
+		var lead := LEAD * pace
 		for q in _spells:
 			if t > q[1] and t < q[2]: on[q[0]] = 1
 			if LOOK.has(q[0]) and t > q[1] - lead and t < q[2] - lead: soon = q[0]
@@ -212,6 +214,17 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 			if m == "f" or m == "sea": p[m] = p[m] * (1.0 + (q[m] - 1.0) * v) if q[m] < 1.0 else maxf(p[m], 1.0 + (q[m] - 1.0) * v)
 			elif m == "wind" or m == "cov": p[m] = lerpf(p[m], q[m], v) if m == "wind" else maxf(p[m], lerpf(p[m], q[m], v))
 			else: p[m] = maxf(p[m], q[m] * v)
+	# the storm of the rite, whatever the day has: the sky closes everywhere at once, the wind gets up, and then the rain
+	var g: float = clampf(Main.it.gale, 0.0, 1.0) if Main.it and not Sky3.under else 0.0
+	if g > 0.0:
+		p.cov = maxf(p.cov, g)
+		p.dim = maxf(p.dim, 0.80 * g)
+		p.dark = maxf(p.dark, 0.80 * g)
+		p.wind = maxf(p.wind, lerpf(p.wind, 2.2, g))
+		p.sea = maxf(p.sea, lerpf(p.sea, 1.8, g))
+		p.f = maxf(p.f, lerpf(p.f, 2.4, g))
+		p.rain = maxf(p.rain, 0.95 * ss.call(0.30, 1.0, g))
+	_gale = g
 	# the ground: wet through in under a minute of rain, dry again in two or three; snow lies as it falls, and all winter
 	var wet := minf(1.0, p.rain * 1.5)
 	var lie := maxf(0.86 if Sky3.season == "winter" else 0.0, 1.0 if p.snow > 0.05 else 0.0)
@@ -226,11 +239,13 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 			for q in look: look[q] += LOOK[k][q] * _lw[k]
 	if sum > 0.0:
 		for q in look: look[q] /= sum
+	if g > 0.0:
+		for q in look: look[q] = lerpf(look[q], LOOK.storm[q], g) if sum > 0.0 else float(LOOK.storm[q])
 	var slate := Clouds.hue(t, 7)
 	var warm := Vector3.ONE.lerp(Vector3(1.05, 1.0, 0.92), look.warm)
 	if p.dim > 0.0:
 		var d: float = p.dim
-		var m: float = ss.call(0.0, 0.55, d) * (ss.call(-3.0, 2.5, F1) * (1.0 - ss.call(-2.5, 2.5, F2)) if F1 > -6.6 else 1.0)
+		var m: float = ss.call(0.0, 0.55, d) * (ss.call(-3.0, 2.5, F1) * (1.0 - ss.call(-2.5, 2.5, F2)) if F1 > -6.6 and g <= 0.0 else 1.0)
 		var grey: Vector3 = slate * warm * (look.gap if look.gap > 0.0 else 1.7)
 		L.top = L.top.lerp(slate * warm * ((look.ca + look.cb if look.ca > 0.0 else 2.4) * 0.42), m * 0.92)
 		for k in ["hor", "be", "fog"]: L[k] = L[k].lerp(grey, m * 0.90)
@@ -248,6 +263,10 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	if p.mist > 0.0: L.fog = L.fog.lerp(L.hor.lerp(L.gl, 0.25 * L.gk), p.mist * 0.6)
 	var F := _lightning(dt, p.flash)
 	L.hi *= 1.0 + F * 0.9
+	if F > 0.3:   # it throws hard shadows for as long as it stands
+		L.d = Vector3(_fl.x, 0.42, _fl.z).normalized()
+		L.s = Vector3(0.78, 0.88, 1.0)
+		L.si = maxf(L.si, F * 1.5)
 	N.F = F
 	N.flash = Vector4(_fl.get("x", 0.0), _fl.get("z", 1.0), F, 0.0)
 	var W: float = p.wind * (1.0 + 0.18 * sin(Sky3.time * 0.31) + 0.10 * sin(Sky3.time * 0.83))
@@ -265,6 +284,9 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	N.hid = Clouds.closed_at((s.x * Clouds.WD.x + s.z * Clouds.WD.y) * q, (-s.x * Clouds.WD.y + s.z * Clouds.WD.x) * q)
 	# the way of light on the water lasts until the last of the sun is under; no sun, no glitter
 	N.glint = ss.call(-0.052, -0.020, s.y) * (1.0 - N.hid) * (1.0 - ss.call(0.05, 0.5, p.dim)) if s.y > -0.055 else ss.call(0.06, 0.14, -s.y) * ss.call(0.0, 0.10, m.y) * (0.30 + 0.70 * N.moon) * (1.0 - p.dim)
+	if it:
+		it._follow(dt)
+		it._hear(dt)
 	N.seaK = Vector2(0.44 * p.dim + 0.15 * p.dark, 0.20 * p.dim + 0.26 * p.dark)
 
 static func _eye_y() -> float: return Main.it.hero.p.y if Main.it and Main.it.hero else 1.0
@@ -277,12 +299,13 @@ static func _paint(dt: float, L: Dictionary, p: Dictionary, s: Vector3, m: Vecto
 	var nt: float = L.n
 	for k in [["uLs", 1, 0.10], ["uBs", 2, 0.10], ["uUs", 3, 0.10], ["uLf", 4, 0.32], ["uBf", 5, 0.32], ["uUf", 6, 0.32], ["uHs", 1, -0.45], ["uHf", 4, -0.35]]:
 		var j: int = k[1]
-		Clouds.give(k[0], Clouds.hue(t + e * k[2], j).lerp(slate * (1.9 if j == 1 or j == 4 else 1.4 if j == 2 or j == 5 else 0.95), p.dim * 0.55))
+		Clouds.give(k[0], Clouds.hue(t + e * k[2], j).lerp(slate * (1.9 if j == 1 or j == 4 else 1.4 if j == 2 or j == 5 else 0.95), maxf(p.dim * 0.55, _gale * 0.92)))
 	Sky3.now.smoke = Clouds.hue(t + e * 0.6, 5).lerp(Clouds.hue(t + e * 0.6, 4), 0.5).lerp(L.cl, 0.25)
 	var all := 0.0
 	for k in _lw: all += _lw[k]
 	var sh: float = _lw.shower / maxf(1e-3, all)
 	Clouds.fr = Vector4(F1, F2, 2.6 + (1.0 - sh) * 12.0 if sh > 0.02 else 99.0, 1.0 if F1 > -6.6 else 0.0)
+	if _gale > 0.0: Clouds.fr = Vector4(9, -9, 99, _gale) if F1 <= -6.6 else Vector4(lerpf(F1, 9.0, _gale), lerpf(F2, -9.0, _gale), Clouds.fr.z + 60.0 * _gale, 1.0)
 	var w: Vector3 = slate * warm
 	Clouds.give("uFr", Clouds.fr)
 	Clouds.give("uCa", w * look.ca * (1.0 + 0.35 * nt))
@@ -303,6 +326,14 @@ static func _paint(dt: float, L: Dictionary, p: Dictionary, s: Vector3, m: Vecto
 	var want: float = maxf(far.call(3.0), far.call(4.6)) * minf(1.0, look.rain * 1.3) * (1.0 - look.warm) * (1.0 - hid) * ss.call(0.0, 0.06, s.y) * (1.0 - ss.call(0.52, 0.62, s.y))
 	Sky3.now.bow = want if jump else lerpf(Sky3.now.bow, want, minf(1.0, dt * 0.25))
 
+## A stroke of lightning down to a place, seen from wherever he stands; it lights the land for a third of a second. k: 1 the great one, less for one further off. Its sound is the caller's.
+static func strike_at(x: float, z: float, k := 1.0) -> void:
+	if not it or Sky3.under: return
+	var at := Vector3(x, maxf(0.0, Land.height(x, z)), z)
+	var e: Vector3 = Main.it.cam.global_position - at
+	_fl = {"t": 0.0, "d": 99.0, "x": e.x / maxf(1.0, Vector2(e.x, e.z).length()) * -1.0, "z": e.z / maxf(1.0, Vector2(e.x, e.z).length()) * -1.0, "said": true, "k": k}
+	it._bolt_down(at, atan2(e.x, e.z), 95.0, 5.0, 0.13 + 0.05 * k, 16.0)
+
 ## Two flashes, far off, and the thunder after them.
 static func _lightning(dt: float, k: float) -> float:
 	_bolt_at -= dt if k > 0.6 else 0.0
@@ -321,11 +352,173 @@ static func _lightning(dt: float, k: float) -> float:
 	if t > 6.0:
 		_fl = {}
 		return 0.0
-	return 1.0 if t < 0.07 else 0.12 if t < 0.13 else 0.8 * (1.0 - (t - 0.13) / 0.23) if t < 0.36 else 0.0
+	return (1.0 if t < 0.07 else 0.12 if t < 0.13 else 0.8 * (1.0 - (t - 0.13) / 0.23) if t < 0.36 else 0.0) * _fl.get("k", 1.0)
 
 var bolt: MeshInstance3D
 
 ## A far bolt over the sea or the hills.
 func _strike(f: Dictionary) -> void:
+	_bolt_down(Vector3(Main.it.cam.position.x + f.x * 900.0, -5.0, Main.it.cam.position.z + f.z * 900.0), f.a, 435.0, 23.0, 1.9, 160.0)
+
+## A jagged white ribbon with branches, from so high down to a place, turned toward the eye. jag: how far it leaps aside; w: half its width; lean: how far to the side it may begin.
+func _bolt_down(at: Vector3, yaw: float, high: float, jag: float, w: float, lean: float) -> void:
 	if bolt: bolt.queue_free()
-	bolt = null
+	var p := PackedVector3Array()
+	var ix := PackedInt32Array()
+	_rib(p, ix, Vector2((randf() - 0.5) * lean, high), Vector2.ZERO, jag, w, true)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = p
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	bolt = MeshInstance3D.new()
+	bolt.mesh = m
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/bolt.gdshader")
+	mat.render_priority = -95
+	bolt.material_override = mat
+	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bolt.position = at
+	bolt.rotation.y = yaw
+	bolt.visible = false
+	add_child(bolt)
+
+func _rib(p: PackedVector3Array, ix: PackedInt32Array, from: Vector2, to: Vector2, jag: float, w0: float, branches: bool) -> void:
+	var b := p.size()
+	var n := 17
+	for i in n:
+		var u := i / (n - 1.0)
+		var at := from.lerp(to, u)
+		if i > 0 and i < n - 1: at.x += (randf() - 0.5) * 2.0 * jag * (1.0 - 0.6 * u)
+		var w := w0 * (1.0 - 0.65 * u)
+		p.append(Vector3(at.x - w, at.y, 0))
+		p.append(Vector3(at.x + w, at.y, 0))
+		if i:
+			var k := b + i * 2
+			ix.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
+	if not branches: return
+	var tall := from.y - to.y
+	for i in range(3, n - 5):
+		if randf() < 0.32:
+			var at := (p[b + i * 2] + p[b + i * 2 + 1]) / 2.0
+			_rib(p, ix, Vector2(at.x, at.y), Vector2(at.x + (randf() - 0.5) * tall * 0.6, at.y - tall * (0.21 + randf() * 0.25)), jag * 0.6, w0 * 0.45, false)
+
+# ---- what falls. The shader finds where each drop is, in a box round the eye (shaders/fall.gdshaderinc)
+
+class Drops:
+	var mm: MultiMesh
+	var mi: MeshInstance3D
+	var many: MultiMeshInstance3D
+	var mat: ShaderMaterial
+	var n: int
+	var box: Vector3
+	var gone := Vector3.ZERO
+	func show(k: float, a: float) -> void:
+		many.visible = k > 0.01 and not Sky3.under
+		if not many.visible: return
+		mm.visible_instance_count = ceili(n * minf(1.0, k))
+		mat.set_shader_parameter("uK", a)
+	func run(v: Vector3) -> void:   # so far have they come
+		if not many.visible: return
+		gone = (gone + v).posmodv(box * 1000.0)
+		mat.set_shader_parameter("uFall", gone)
+
+var _falls := {}
+
+func _fall(name_: String, n: int, defs: Array, box: Vector3, params := {}) -> void:
+	var f := Drops.new()
+	f.n = n
+	f.box = box
+	f.mat = Data.shader("fall", "unshaded, cull_disabled, shadows_disabled" + ("" if "LEAF" in defs else ", depth_draw_never"), defs + ["SEED %du" % (31 + _falls.size() * 7)])
+	f.mat.render_priority = 9
+	f.mat.set_shader_parameter("uBox", box)
+	for k in params: f.mat.set_shader_parameter(k, params[k])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, -1, 0), Vector3(1, -1, 0), Vector3(1, 1, 0), Vector3(-1, 1, 0)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	f.mm = MultiMesh.new()
+	f.mm.transform_format = MultiMesh.TRANSFORM_3D
+	f.mm.mesh = m
+	f.mm.instance_count = n
+	f.mm.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	f.many = MultiMeshInstance3D.new()
+	f.many.multimesh = f.mm
+	f.many.material_override = f.mat
+	f.many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.many.visible = false
+	add_child(f.many)
+	_falls[name_] = f
+
+func _falling() -> void:
+	_falls = {}
+	_fall("rain", 5200, ["RAIN"], Vector3(34, 22, 34), {"uL": Vector4(0.30, 0.0022, 2.6, 17)})
+	_fall("sheet", 3200, ["RAIN", "VEIL"], Vector3(96, 40, 96), {"uL": Vector4(1.05, 0.0070, 15, 48)})
+	_fall("crown", 1500, ["CROWN"], Vector3.ONE)
+	_fall("drip", 900, ["DRIP"], Vector3.ONE)
+	_fall("flakes", 9000, ["FLAKE"], Vector3(30, 18, 30), {"uS": 0.024})
+	_fall("bank", 9000, ["FLAKE"], Vector3(90, 40, 90), {"uS": 0.060})
+	_fall("leaves", 220, ["LEAF"], Vector3(44, 14, 44), {"uSw": Vector2(1.4, 1.4)})
+
+func _follow(dt: float) -> void:
+	var N := Sky3.now
+	var w: Vector2 = N.blow
+	var r: float = N.rain
+	_falls.rain.show(r, 0.50 + 0.16 * r)
+	_falls.sheet.show(r, 0.26 + 0.14 * r)
+	_falls.crown.show(r, 0.50)
+	_falls.drip.show(1.0 if N.wet > 0.15 and N.lie < 0.3 else 0.0, minf(1.0, N.wet * 0.45 + r * 0.6))
+	var d := Vector3(-w.x * 2.4, 19.0, -w.y * 2.4).normalized()
+	for k in ["rain", "sheet"]:
+		if _falls[k].many.visible:
+			_falls[k].mat.set_shader_parameter("uDir", d)
+			_falls[k].run(Vector3(w.x * 2.4, -19.0, w.y * 2.4) * dt)
+	var bl := maxf(0.0, N.wind - 1.2)
+	_falls.flakes.show(N.snow, 0.95)
+	_falls.bank.show(N.snow, 0.72)
+	for k in ["flakes", "bank"]:
+		if _falls[k].many.visible:
+			_falls[k].mat.set_shader_parameter("uSw", Vector2(0.30, 0.30) * (1.0 - minf(0.8, bl)))
+			_falls[k].mat.set_shader_parameter("uDir", Vector3(w.x, -0.4, w.y) * bl * 1.1)
+			_falls[k].run(Vector3(w.x * (1.0 + bl * 4.2), -1.15 - bl * 1.3, w.y * (1.0 + bl * 4.2)) * dt)
+	# a few leaves let go in any autumn wind, a great many in a hard one
+	_falls.leaves.show(N.autumn * clampf(0.22 + (N.wind - 0.9) * 0.9, 0.0, 1.0), 1.0)
+	_falls.leaves.run(Vector3(w.x * 2.6, -0.62, w.y * 2.6) * dt)
+
+# ---- what is heard: the rain in three strengths laid over each other, on the water beside it, dulled under a roof; gusts in a hard wind
+
+var _gust := 5.0
+var _roof := 0.0
+var _roof_t := 0.0
+
+static func _bed(n: String, v: float, lp: float) -> void:
+	if Snd.it and Snd.it.has_method("bed"): Snd.it.call("bed", n, v, lp)
+
+func _hear(dt: float) -> void:
+	if not Main.it or not Main.it.hero: return
+	var p: Vector3 = Main.it.hero.p
+	_roof_t -= dt
+	if _roof_t < 0.0:
+		_roof_t = 0.4
+		_roof = 1.0 if _over(p) < 1e8 else 0.0
+	var ss := Sky3.ss
+	var r: float = 0.0 if Sky3.under else Sky3.now.rain
+	var k := 1.0 - 0.45 * _roof
+	var lp := 1100.0 if _roof > 0.5 else 12000.0
+	var water := clampf(1.0 - Land.coast(p.x, p.z) / 14.0, 0.0, 1.0)
+	_bed("rainL", ss.call(0.02, 0.35, r) * (1.0 - ss.call(0.55, 0.9, r)) * k, lp)
+	_bed("rainM", ss.call(0.35, 0.72, r) * (1.0 - 0.6 * ss.call(0.8, 1.0, r)) * k, lp)
+	_bed("rainH", ss.call(0.74, 1.0, r) * k, lp)
+	_bed("rainW", r * water * 0.8 * k, lp)
+	if not Sky3.under and Sky3.now.wind > 1.5:
+		_gust -= dt
+		if _gust < 0.0:
+			_gust = 7.0 + randf() * 12.0
+			Snd.say("gust", (0.5 + 0.5 * (Sky3.now.wind - 1.4)) * k, 0.95)
+
+static func _over(p: Vector3) -> float:
+	var y = Houses.roof_over(p.x, p.z, p.y)
+	return INF if y == null else float(y)

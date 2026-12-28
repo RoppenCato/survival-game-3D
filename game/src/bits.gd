@@ -8,6 +8,7 @@ const KINDS := {
 	"needle": {"c": ["3f6a3a", "2f5634", "557a4a"], "s": 0.045, "v": 1.6, "up": 0.9, "g": 2.0, "life": 2.0, "flat": 0.10, "sway": true},
 	"blood": {"c": ["8a1f1a", "a52c22", "6b1512"], "s": 0.022, "v": 2.6, "up": 1.8, "g": 11.0, "life": 0.7, "flat": 0.9},
 	"spark": {"c": ["ffd98a", "ffb04a", "fff0c4"], "s": 0.018, "v": 5.0, "up": 2.5, "g": 9.0, "life": 0.35, "flat": 0.5},
+	"stone": {"c": ["a9a597", "8b877b", "6e6a60"], "s": 0.032, "v": 2.8, "up": 2.2, "g": 12.0, "life": 0.9, "flat": 0.7},
 	"dust": {"c": ["b79f78", "a08a66", "c9b38c"], "s": 0.05, "v": 1.5, "up": 0.8, "g": 1.6, "life": 0.7, "flat": 0.6},
 	"drop": {"c": ["cfe6e6", "a9d0d6"], "s": 0.03, "v": 2.2, "up": 2.6, "g": 11.0, "life": 0.6, "flat": 0.9}}
 const N := 760
@@ -86,7 +87,7 @@ func _add(m: MultiMesh, mat: Material) -> void:
 	add_child(mi)
 
 static func burst(kind: String, at: Vector3, n := 10, wide := 0.0, k := 1.0, push := Vector3.ZERO) -> void:
-	if it: it._burst(kind, at, n, wide, k, push)
+	if it and KINDS.has(kind): it._burst(kind, at, n, wide, k, push)
 
 func _burst(kind: String, at: Vector3, n: int, wide: float, k: float, push: Vector3) -> void:
 	var K: Dictionary = KINDS[kind]

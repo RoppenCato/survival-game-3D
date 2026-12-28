@@ -8,14 +8,14 @@ void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float part=UV.x, ra=seed.w*6.
   if(dist<SPAN*.49&&inView(gp,hc.r,VIEW_MATRIX,PROJECTION_MATRIX)){ vec4 a4=aoAt(gp);
 #ifdef PEBBLES
     vec4 ps=paintAt(gp); float gv=smoothstep(.50,.80,ps.g+(nz(gp*.17)-.5)*.3), ea=smoothstep(.45,.75,ps.r)*step(.86,seed.z), sh=(1.-smoothstep(3.2,4.4,hc.g/1.5))*step(1.-.30*smoothstep(.42,.62,nz(gp*.09+.4)),seed.z)*(1.-max(ps.r,ps.g)); float on=max(max(gv,ea*.9),sh)*(1.-smoothstep(SPAN*.34,SPAN*.49,dist))*step(-.5,hc.r)*(1.-step(.5,a4.g)); float sz=(.016+.022*step(.985,seed.z)*sh+.034*pow(seed.w,3.)+.012*seed.z)*on; if(on>=.15){ vec3 q=pos; q.xz=rot*q.xz*vec2(1.25,.95); t=vec3(gp.x,hc.r,gp.y)+q*sz+vec3(0.,sz*.20,0.);
-      vCol=mix(vec3(.30,.285,.255),vec3(.60,.565,.50),fract(seed.x*37.)); vCol=mix(vCol,vec3(.42,.31,.22),step(.82,fract(seed.y*53.))*.6); vCol=mix(vec3(.27,.20,.145)*(.8+.6*fract(seed.x*37.)),vCol,max(gv,sh)); vCol*=1.-.45*sh*(1.-smoothstep(.05,.30,hc.r)); vCol*=.66+.48*smoothstep(-.3,.9,NORMAL.y-n.x*.35); }
+      vCol=mix(vec3(.30,.285,.255),vec3(.60,.565,.50),fract(seed.x*37.)); vCol=mix(vCol,vec3(.42,.31,.22),step(.82,fract(seed.y*53.))*.6); vCol=mix(vec3(.27,.20,.145)*(.8+.6*fract(seed.x*37.)),vCol,max(gv,sh)); vCol*=1.-.45*sh*(1.-smoothstep(.05,.30,hc.r)); vCol*=.66+.48*smoothstep(-.3,.9,NORMAL.y-n.x*.35); vCol*=1.-.34*uWx.x; vCol=mix(vCol,vec3(.88,.91,.95),uWx.y*.8); }
 #else
     vec2 hx=vec2(hAt(gp+vec2(.5,0.)).r-hc.r,hAt(gp+vec2(0.,.5)).r-hc.r); Ground g; vec3 base=groundCol(gp,hc.r,hc.g,1./sqrt(1.+dot(hx,hx)*4.),g); float gw=g.grass; vec4 s0=fract(seed*vec4(37.,53.,71.,91.)); float on=0., sz=0.; vec3 ca=base, cb=base, cc=base;
 #ifdef FLOWERS
-    float dr=nz(gp*.031+.2)*.6+nz(gp*.083)*.4; on=step(.8,gw)*smoothstep(.53,.61,dr); float kd=nz(gp*.0137+.55)*3.+s0.x*.5; cb=kd<1.35?vec3(.92,.90,.86):kd<1.75?vec3(.93,.70,.06):kd<2.05?vec3(.42,.40,.80):vec3(.80,.42,.56); cc=vec3(.90,.62,.08); ca=base*vec3(.85,1.05,.8); sz=.17+.11*s0.y; cb*=.86+.24*s0.z;
+    float dr=nz(gp*.031+.2)*.6+nz(gp*.083)*.4; on=step(.8,gw)*smoothstep(.53,.61,dr)*(1.-.9*uAutumn)*(1.-smoothstep(.2,.6,uWx.y)); float kd=nz(gp*.0137+.55)*3.+s0.x*.5; cb=kd<1.35?vec3(.92,.90,.86):kd<1.75?vec3(.93,.70,.06):kd<2.05?vec3(.42,.40,.80):vec3(.80,.42,.56); cc=vec3(.90,.62,.08); ca=base*vec3(.85,1.05,.8); sz=.17+.11*s0.y; cb*=.86+.24*s0.z;
 #endif
 #ifdef LEAVES
-    vec4 ps=paintAt(gp); float ed=smoothstep(.10,.30,ps.r)*(1.-smoothstep(.44,.60,ps.r))+smoothstep(.10,.30,ps.g)*(1.-smoothstep(.44,.60,ps.g)); float wd=g.L*smoothstep(.44,.56,nz(gp*.13+.7)); on=max(ed*step(s0.x,.55)*(1.-g.R),wd*step(s0.x,.8)); vec3 lf=mix(vec3(.135,.235,.060),vec3(.215,.330,.080),s0.y); ca=lf*.55; cb=lf*(1.05+.2*s0.z); cc=lf*1.38; sz=.075+.085*s0.w;
+    vec4 ps=paintAt(gp); float ed=smoothstep(.10,.30,ps.r)*(1.-smoothstep(.44,.60,ps.r))+smoothstep(.10,.30,ps.g)*(1.-smoothstep(.44,.60,ps.g)); float wd=g.L*smoothstep(.44,.56,nz(gp*.13+.7)); on=max(ed*step(s0.x,.55)*(1.-g.R),wd*step(s0.x,.8)); vec3 lf=mix(vec3(.135,.235,.060),vec3(.215,.330,.080),s0.y); lf=mix(lf,vec3(.42,.22,.06),uAutumn*.6*step(.4,s0.z)); ca=lf*.55; cb=lf*(1.05+.2*s0.z); cc=lf*1.38; sz=.075+.085*s0.w;
 #endif
 #ifdef TWIGS
     on=max(g.L,step(.93,s0.y)*step(.05,a4.b))*step(s0.x,.6); ca=mix(vec3(.150,.105,.070),vec3(.270,.215,.165),s0.z); sz=.22+.36*s0.w;
@@ -27,7 +27,7 @@ void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float part=UV.x, ra=seed.w*6.
 #ifdef FLOWERS
       t.xz+=uWind*q.y*ss*(.10+.16*sin(uTime*2.6+gp.x*1.3+gp.y*1.7));
 #endif
-      vCol=part<.5?ca:part<1.5?cb:cc; }
+      vCol=part<.5?ca:part<1.5?cb:cc; vCol*=1.-.22*uWx.x; vCol=mix(vCol,vec3(.84,.87,.90),uWx.y*.78); }
 #endif
   }
   VERTEX=t; vW=t; }

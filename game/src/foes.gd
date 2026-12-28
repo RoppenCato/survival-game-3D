@@ -1,17 +1,257 @@
 class_name Foes
 extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/foes.js (tools/export/frames.js). Whoever writes it puts its own words here.
+## How what hunts him fights: wolves, the Old Man of the flax, and men with weapons. What each is and does stands in the tables below; `mind` moves it.
+## One rule for all: near him they wait their turn and only so many strike at once; every blow is told by a drawing back that can be seen and heard,
+## falls where it was aimed, and leaves whoever struck it open.
 
 static var it: Foes
-static var FOE: Variant = {}
-static var MEN: Variant = {}
-static var turns: Variant = null
 
-static func quiet(b = null):
-	return null
+## How many may be striking at once, and how long between the beginnings of two men's blows (so that both can be answered).
+static var turns := {"n": 2, "gap": 0.55, "last": -9.0}
+static var clock := 0.0
 
-static func mind(b = null, dt = null, h = null, list = null, g = null):
-	return null
+## What makes them more than a queue: how a man answers one who only hammers, and how men beside a parry or a finishing blow take it.
+const WAYS := {
+	"poise": 1.7,          ## seconds after a blow in which a man stands the next light one and answers it
+	"learn": 0.13,         ## how much likelier the shield goes up for each quick blow in a row
+	"riposte": 0.55,       ## how often a man whose shield has just held strikes back at once
+	"shock": 3.6, "shock_t": 0.45,     ## a parry makes the other men this near flinch
+	"fear": 6.0, "fear_t": 0.8,        ## a finishing blow makes them stand and stare
+	"no_guard": 1.4}       ## after a bash or a broken guard the shield stays down this long
 
-static func behind(b = null, from = null, k = null):
-	return null
+# ---------------------------------------------------------------- the tables
+
+## A blow. n: its movement; w: its drawing back; at: the part of the movement where it strikes; wind: seconds of drawing back; dur: of the blow; hit: the part of
+## it when it lands; from, least: how near it begins; reach, arc: whom it finds; go: how fast it carries him who strikes; rest: how long he stands open after it;
+## d: how hard, against his common blow; then: the one that may follow; link: only ever follows; heavy; thrust; bash; shot; ring: a slam that shakes the ground round it.
+static func _blow(o: Dictionary) -> Dictionary:
+	return {"arc": 0.95, "k": 1.0, "d": 1.0, "least": 0.0, "n": "attack", "w": "windup", "at": 0.5}.merged(o, true)
+
+## The movements men strike with: a, b where the cut begins and ends in it, at where it strikes.
+const CUT1 := {"c": "attack1", "a": 0.02, "b": 0.50, "at": 0.14}
+const CUT2 := {"c": "attack2", "a": 0.02, "b": 0.50, "at": 0.17}
+const OVER := {"c": "overhead", "a": 0.08, "b": 1.0, "at": 0.46}
+const SHIELD := {"c": "block", "a": 0.0, "b": 1.0, "at": 0.4}
+const DRAW := {"c": "bow_draw", "a": 0.1, "b": 1.0, "at": 0.5}
+
+static func _man(o: Dictionary) -> Dictionary:
+	return {"foe": true, "man": true, "see": 14.0, "run": 5.6, "trot": 3.0, "r": 0.34, "len": 0.2, "tall": 1.8, "scale": 1.0, "pace": [1.43, 3.77, 2.55],
+		"ring": 3.6, "wait": [0.5, 1.6], "voice": "man", "arms": {}}.merged(o, true)
+
+## hp, dmg; see: how far it notices him; run, trot; r: how thick; len: how long; tall; pace: the speeds its walk, run and trot were made for; ring: how near it
+## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards.
+static var FOE := {
+	"wolf": {"n": "Wolf", "foe": true, "hp": 40.0, "dmg": 15.0, "see": 15.0, "run": 9.2, "trot": 5.4, "r": 0.42, "len": 0.7, "tall": 0.85, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
+		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "atk": [
+			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.25, "go": 9.5, "rest": 0.85}),
+			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.15, "go": 3.2, "rest": 0.6, "d": 0.8})]},
+	"bear": {"n": "The Old Man", "foe": true, "boss": true, "hp": 400.0, "dmg": 36.0, "see": 17.0, "run": 7.4, "trot": 4.7, "r": 0.95, "len": 1.1, "tall": 1.5, "scale": 1.0,
+		"pace": [0.8, 5.3, 2.6], "ring": 5.2, "wait": [0.3, 1.0], "voice": "bear", "firm": true, "atk": [
+			_blow({"n": "attack2", "w": "windup2", "at": 0.45, "wind": 0.72, "dur": 0.62, "hit": 0.34, "from": 2.6, "reach": 1.9, "arc": 1.25, "go": 3.4, "rest": 1.1}),
+			_blow({"n": "attack", "w": "windup", "at": 0.42, "wind": 0.98, "dur": 0.66, "hit": 0.32, "from": 3.2, "reach": 2.5, "arc": 1.9, "go": 2.0, "rest": 1.45, "d": 1.25, "ring": 2.6, "heavy": true}),
+			_blow({"n": "attack2", "w": "windup2", "at": 0.45, "wind": 0.55, "dur": 0.95, "hit": 0.72, "from": 9.5, "least": 5.0, "reach": 1.8, "go": 10.5, "gal": 0.76, "rest": 1.5, "d": 1.1})]}}
+
+## Men: what each carries says how he fights.
+static var MEN := {
+	"farmer": _man({"n": "A farmer with a cudgel", "hp": 45.0, "dmg": 9.0, "ring": 4.2, "wait": [1.0, 2.4], "arms": {"R": "cudgel"}, "atk": [
+		_blow({"clip": OVER, "wind": 0.70, "dur": 0.50, "hit": 0.35, "from": 2.0, "reach": 1.25, "go": 1.5, "rest": 1.1})]}),
+	"axeman": _man({"n": "An axeman", "hp": 70.0, "dmg": 16.0, "block": 0.55, "arms": {"R": "raidAxe", "arm": "roundShield_1"}, "atk": [
+		_blow({"clip": CUT1, "wind": 0.50, "dur": 0.42, "hit": 0.34, "from": 2.1, "reach": 1.35, "go": 2.4, "rest": 0.75}),
+		_blow({"clip": OVER, "wind": 0.78, "dur": 0.52, "hit": 0.35, "from": 2.3, "reach": 1.45, "go": 2.8, "rest": 1.0, "d": 1.5, "heavy": true})]}),
+	"spearman": _man({"n": "A spearman", "hp": 62.0, "dmg": 14.0, "ring": 4.4, "block": 0.4, "arms": {"R": "raidSpear", "arm": "roundShield_2"}, "atk": [
+		_blow({"thrust": true, "clip": CUT1, "wind": 0.52, "dur": 0.40, "hit": 0.35, "from": 3.3, "reach": 2.55, "arc": 0.5, "go": 2.2, "rest": 0.8}),
+		_blow({"thrust": true, "clip": CUT1, "wind": 0.40, "dur": 0.60, "hit": 0.55, "from": 5.4, "least": 3.6, "reach": 2.4, "arc": 0.5, "go": 6.0, "rest": 1.1, "d": 1.2})]}),
+	"sword": _man({"n": "A swordsman", "hp": 80.0, "dmg": 14.0, "block": 0.65, "wait": [0.4, 1.2], "arms": {"R": "ironSword", "arm": "roundShield_3"}, "atk": [
+		_blow({"clip": CUT1, "wind": 0.42, "dur": 0.38, "hit": 0.34, "from": 2.2, "reach": 1.45, "go": 2.6, "rest": 0.6, "then": 1}),
+		_blow({"clip": CUT2, "wind": 0.24, "dur": 0.40, "hit": 0.36, "from": 2.6, "reach": 1.45, "go": 2.8, "rest": 0.85, "link": true})]}),
+	"berserk": _man({"n": "A berserker", "hp": 95.0, "dmg": 18.0, "run": 6.6, "ring": 2.8, "wait": [0.1, 0.5], "firm": true, "arms": {"R": "raidAxe", "L": "raidAxe"}, "atk": [
+		_blow({"clip": CUT1, "wind": 0.36, "dur": 0.36, "hit": 0.36, "from": 2.6, "reach": 1.35, "go": 4.4, "rest": 0.4, "then": 1}),
+		_blow({"clip": CUT2, "wind": 0.20, "dur": 0.36, "hit": 0.36, "from": 3.0, "reach": 1.35, "go": 3.6, "rest": 0.4, "link": true, "then": 2}),
+		_blow({"clip": OVER, "wind": 0.34, "dur": 0.50, "hit": 0.36, "from": 3.0, "reach": 1.45, "go": 3.6, "rest": 1.35, "link": true, "d": 1.4, "heavy": true})]}),
+	"captain": _man({"n": "A ship's captain", "boss": true, "hp": 170.0, "dmg": 19.0, "block": 0.7, "firm": true, "wait": [0.3, 1.0], "arms": {"R": "ironSword", "arm": "roundShield_3"}, "atk": [
+		_blow({"clip": CUT1, "wind": 0.46, "dur": 0.38, "hit": 0.34, "from": 2.3, "reach": 1.5, "go": 2.8, "rest": 0.6, "then": 1}),
+		_blow({"clip": CUT2, "wind": 0.24, "dur": 0.38, "hit": 0.36, "from": 3.0, "reach": 1.5, "go": 2.8, "rest": 0.6, "link": true, "then": 2}),
+		_blow({"clip": OVER, "wind": 0.46, "dur": 0.52, "hit": 0.35, "from": 3.0, "reach": 1.6, "go": 3.2, "rest": 1.2, "link": true, "d": 1.5, "heavy": true}),
+		_blow({"bash": true, "clip": SHIELD, "wind": 0.30, "dur": 0.34, "hit": 0.35, "from": 1.5, "reach": 1.0, "go": 4.0, "rest": 0.5, "d": 0.45})]}),
+	"archer": _man({"n": "An archer", "hp": 45.0, "dmg": 13.0, "ring": 13.0, "wait": [0.6, 1.4], "shoots": true, "arms": {"L": "bow"}, "atk": [
+		_blow({"shot": true, "clip": DRAW, "wind": 1.15, "dur": 0.35, "hit": 0.10, "from": 26.0, "reach": 0.0, "go": 0.0, "rest": 0.9})]})}
+
+# ---------------------------------------------------------------- what they do
+
+static func quiet(b: Foe) -> bool:
+	return b.st == "graze" or b.st == "leave"
+
+## How many are striking now.
+static func busy(list: Array) -> int:
+	var n := 0
+	for b: Foe in list:
+		if b.alive and b.K.has("foe") and (b.st == "wind" or b.st == "strike"): n += 1
+	return n
+
+static func _begin(b: Foe, blow: Dictionary, wind: float) -> void:
+	b.a = blow
+	b.st = "wind"
+	b.wt = wind
+	b.t = wind
+	turns.last = clock
+
+## What one of them does now. Gives [how fast, which way it means to face, how quickly it turns there], or an empty list when it is at peace; `b.side` is a step sideways.
+static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
+	var K := b.K
+	var dx: float = h.p.x - b.p.x
+	var dz: float = h.p.z - b.p.z
+	var d := b.d
+	var aw := atan2(dx, dz)
+	var away := absf(angle_difference(b.yaw, aw))
+	var level: bool = absf(h.p.y - b.p.y) < 2.6
+	b.side = 0.0
+	b.cd -= dt
+	b.up -= dt
+	b.no_up -= dt
+	b.pz -= dt
+	var A: Dictionary = b.a
+	var scared: bool = K.has("fears") and Fight.torch_lit() and not b.cave
+	if b.st == "leave":
+		if d > 70.0 or b.t < 0.0: b.off = true
+		return [K.run, aw + PI, 4.0]
+	if b.st != "graze" and b.st != "dead" and (h.down or Beasts.at_peace() or b.p.distance_to(Vector3(b.hx, b.p.y, b.hz)) > b.leash and b.grudge <= 0.0):
+		b.st = "graze"
+		b.t = 1.0
+		b.a = {}
+	if b.st == "graze": return []
+	if b.dummy: return [0.0, aw, 4.0]
+	match b.st:
+		"scared":   # it has been burnt
+			if b.t < 0.0:
+				b.st = "close"
+				b.cd = 1.2 + b.rng.randf()
+			return [K.run * 0.85, aw + PI, 7.0]
+		"rouse":   # it has seen him
+			if b.t < 0.0:
+				b.st = "close"
+				b.cd = b.rng.randf() * 0.6
+			return [0.0, aw, 8.0]
+		"rest":
+			var want := aw if b.t < 0.3 else b.yaw
+			if b.t < 0.0:
+				b.st = "close"
+				b.a = {}
+				b.cd = lerpf(K.wait[0], K.wait[1], b.rng.randf()) * b.wk
+				b.way0 = 1.0 if b.rng.randf() < 0.5 else -1.0
+			return [0.0, want, 5.0]
+		"wind":
+			# the last moment of it no longer follows him: he who steps aside then is safe
+			var tr := (12.0 if A.has("link") else 9.0) if b.t > 0.16 else 0.0
+			if b.t < 0.0:
+				b.st = "strike"
+				b.t = A.dur
+				b.did = false
+				if K.voice == "man": Snd.say("swish", 1.3 if A.has("heavy") else 1.0, 0.85 if A.has("heavy") else 1.1)
+				else: Snd.say(K.voice, 0.9, 1.05)
+				if A.has("shot"):
+					Fight.shoot(b)
+					b.did = true
+			return [K.trot * 0.5 if d > 4.0 and not A.has("shot") else 0.0, aw, tr]
+		"strike": return _strike(b, h, d, away, level)
+	# close: he goes to the ring's edge, round it while others strike, and in when it is his turn
+	var ring: float = maxf(K.ring, 7.5) if scared else K.ring
+	var may: bool = not scared and b.cd < 0.0 and level and busy(list) < turns.n and clock - turns.last > turns.gap
+	if may and away < 0.6:
+		var L: Array = K.atk.filter(func(q): return not q.has("link") and d - K.r < q.from and d > q.least)
+		if L.size():
+			var pick: Dictionary = L[b.rng.randi() % L.size()]
+			_begin(b, pick, pick.wind * b.rng.randf_range(0.92, 1.08))
+			warn(b, pick)
+			return [0.0, aw, 9.0]
+	var go := 0.0
+	if d > ring + 6.0: go = 0.0 if K.has("shoots") and d < 24.0 else K.run
+	elif may and not K.has("shoots"): go = K.trot * 1.25 if d > 2.2 else K.trot * 0.6
+	elif d > ring + 0.7: go = K.trot
+	elif d < ring - 0.9: go = -K.trot * (1.0 if K.has("shoots") else 0.6)
+	else:
+		# those who wait spread out round him, not in a row
+		var me := atan2(-dx, -dz)
+		var gap := 0.75
+		var s := 0.0
+		for q: Foe in list:
+			if q == b or not q.alive or not q.K.has("foe") or q.st == "graze" or q.d > 20.0: continue
+			var e := angle_difference(me, atan2(q.p.x - h.p.x, q.p.z - h.p.z))
+			if absf(e) < gap:
+				gap = absf(e)
+				s = -1.0 if e >= 0.0 else 1.0
+		if s != 0.0: b.way0 = -s
+		b.side = b.way0 * K.trot * 0.5
+		if b.rng.randf() < dt * 0.35: b.way0 = -b.way0
+	if scared and d < 6.4: go = -K.trot
+	# a man with a shield puts it up when he sees the blow begin, and the sooner the more quickly the same blows come
+	if K.has("block") and h.one.has("blow") and not is_same(h.one, b.saw) and d < 3.4:
+		b.saw = h.one
+		if b.no_up <= 0.0 and b.rng.randf() < K.block + WAYS.learn * mini(4, Fight.hammer): b.up = 0.55
+	return [go, aw, 8.0]
+
+## What tells that a blow is coming: a sound, a voice, and on iron a glint.
+static func warn(b: Foe, blow: Dictionary) -> void:
+	var K := b.K
+	Snd.say("tell", 1.8 if K.has("boss") else 1.2, 1.3 if K.has("man") else 0.75 if K.has("boss") else 1.15)
+	if K.voice != "man": Snd.say(K.voice, 0.6, 0.8)
+	b.glint = 0.12
+	if blow.has("heavy"): b.glint = 0.2
+
+static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> Array:
+	var K := b.K
+	var A: Dictionary = b.a
+	var u: float = 1.0 - b.t / A.dur
+	var reach: float = A.reach + K.r + 0.3
+	var go: float = A.go * 0.1
+	if u < A.hit + 0.1: go = A.go * (0.15 if d < reach * 0.55 and not (K.has("boss") and A.least > 0.0) else 1.0)
+	if not b.did and u >= A.hit:
+		var hits: bool = d < reach and away < A.arc and level
+		if not hits and d < reach + 1.7 and away < 1.4: Fight.slipped(b)
+		if hits or u > A.hit + 0.16:
+			b.did = true
+			if A.has("ring"):
+				var at := b.p + Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6 + Vector3(0, 0.1, 0)
+				Snd.say("thud", 1.6, 0.6)
+				Bits.burst("dust", at, 26, 1.6, 1.4)
+				Bits.burst("stone", at, 9, 1.0)
+			if hits:
+				var q: String = Fight.struck(K.dmg * A.d * b.dm, b, A)
+				if q == "parry":
+					b.stagger(1.25 if K.has("boss") else 1.75)
+					return [0.0, b.yaw, 0.0]
+				if q == "block" and not A.has("heavy") and not K.has("firm"):
+					b.rest_more = 0.35
+					b.push -= Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6
+	if b.t < 0.0:
+		if A.has("then") and d < 4.2 and not h.down: _begin(b, K.atk[A.then], K.atk[A.then].wind)
+		else:
+			b.st = "rest"
+			b.t = A.rest + b.rest_more
+			b.rest_more = 0.0
+	return [go, b.yaw, 0.0]
+
+## A blow that finds a raised shield: a light one is stopped ("held"), a heavy one beats it down ("broke").
+static func behind(b: Foe, from: Vector3, k: float) -> String:
+	var a := absf(angle_difference(b.yaw, atan2(from.x - b.p.x, from.z - b.p.z)))
+	if b.up <= 0.0 or a > 1.15 or b.st == "rest" or b.open > 0.0: return ""
+	return "broke" if k >= 1.5 else "held"
+
+## A man whose shield has just held answers at once, now and then: hammering on a shield is a poor plan.
+static func riposte(b: Foe) -> void:
+	if b.st != "close" or b.rng.randf() > WAYS.riposte or busy(Beasts.list) >= turns.n: return
+	for q: Dictionary in b.K.atk:
+		if q.has("link") and q.has("clip") and not q.has("bash") or b.K.atk.size() == 1:
+			_begin(b, q, maxf(0.30, q.wind))
+			warn(b, q)
+			return
+	_begin(b, b.K.atk[0], b.K.atk[0].wind * 0.8)
+	warn(b, b.K.atk[0])
+
+## Those near him who stood beside a parry, or saw a finishing blow, falter.
+static func falter(near: float, secs: float, but: Foe) -> void:
+	var h: Variant = Main.it.hero
+	for b: Foe in Beasts.list:
+		if b == but or not b.alive or not b.K.has("man") or b.K.has("boss") or b.d > near or quiet(b): continue
+		if absf(angle_difference(h.yaw, atan2(b.p.x - h.p.x, b.p.z - h.p.z))) > 1.6 and secs < 0.6: continue
+		b.up = 0.0
+		b.stagger(secs)
