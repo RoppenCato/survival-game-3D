@@ -256,7 +256,7 @@ static func fighter(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> voi
 	m.ask()
 	m.p = b.position if b is Node3D else b.p
 	m.yaw = b.yaw
-	m.floor_at = floor_
+	m.floor_at = floor_ if floor_.is_valid() else Paws.stage
 	m.far = b.d > NEAR and not b.held
 	var o: Dictionary = b.one
 	if not b.alive:
@@ -415,6 +415,10 @@ func _show_string(near: bool) -> void:
 		if s.visible:
 			var d := (G.origin - mid).normalized()
 			s.transform = Transform3D(Basis(Quaternion(Vector3.UP, d)), mid + d * 0.40)
+
+## He has fallen: nothing is drawn any more.
+func rest() -> void:
+	if _string: _string.visible = false
 
 # ---------------------------------------------------------------- the village's people
 
