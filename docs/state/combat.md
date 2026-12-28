@@ -121,8 +121,8 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 - **Seen, in strips of pictures:** light, last and heavy blows of the sword; axe, cudgel, spear, fists; block, parry, a killing blow, being hit; the bash with shield and torch; wolf, bear, boar, farmer, swordsman, spearman, berserker, archer; chopping a birch; a body lying on a slope. At 1600 by 900: boar and deer carried and on the table.
 - **Seen in the second round:** the bash landing on its front foot; light, last and heavy blows on a man, from behind him and from the side; the swordsman's two cuts frame by frame; the blade caught on the shield; the gleam of a full wind-up; the boar's warning from 8 m; its crash into an oak; a wolf and a man on fire; the parry's ring; the dead man, wolf and hero in the grass; fights half a metre deep in the sea and on the ice; the perfect dash; cow, sheep and hens beside a blow.
-- **Seen in the last round:** the captain's four strokes from the side; the foes' sweeps frame by frame; the boar's crash into a stone and a post; wolves and the Old Man biting, clawing and slamming in half a metre of water and on the ice; a man and a wolf dead in the water, a man and a boar on the ice; the kept beasts and the Old Man before and after a load.
-- **Not seen:** a boar or a deer dead in the water; a boar's charge into the water. **No sound was heard:** the snorts, the tick of the wind-up, the splashes and the thud at the tree were chosen by name.
+- **Seen in the last round:** the captain's four strokes from the side; the foes' sweeps frame by frame; the boar's crash into a stone and a post; wolves and the Old Man biting, clawing and slamming in half a metre of water and on the ice; a man, a wolf and a boar dead in the water, a man and a boar on the ice; the kept beasts and the Old Man before and after a load.
+- **Not seen:** a deer dead in the water; a boar's charge into the water. **No sound was heard:** the snorts, the tick of the wind-up, the splashes and the thud at the tree were chosen by name.
 
 ## Not good yet
 
