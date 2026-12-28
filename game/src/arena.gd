@@ -99,56 +99,16 @@ static func gear() -> void:
 	if O.shield: worn.shield = "shield"
 	for q: String in O.arms:
 		if q == "bow" or q == "elmBow": worn.quiver = "quiver"
-	Fight.trial = {"hand": O.arms[0] if O.arms else null, "gear": worn, "arrows": 40, "flints": 0, "bag": {}}
-	if not Main.TRIAL:
-		var S: Dictionary = Play.S
-		S.slots.fill(null)
-		for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
-		S.hand = 0 if O.arms else -1
-		S.away = false
-		S.gear = worn.duplicate()
-		S.arrows = 40
-		S.flints = 0
-		Fight.let_go()
-		Play.wear()
-	else: take(0)
-
-## The number keys, until the bag has them: in the ring what he brought, outside it the first piece's sword, axe and bare hands.
-static func pick(i: int) -> void:
-	if here or i > 2:
-		take(i)
-		return
-	Main.it.hero.take(["sword", "axe", "fist"][i])
-	Fight.trial.hand = ["woodSword", "stoneAxe", null][i]
-	Fight.trial.gear = {"shield": "shield"} if i == 0 else {}
-
-## One of what he brought into his hand, where there is no bag yet.
-static func take(i: int) -> void:
-	if i >= O.arms.size(): return
-	var what: String = O.arms[i]
-	if not Main.TRIAL:
-		Play.use(i)
-		return
+	var S: Dictionary = Play.S
+	S.slots.fill(null)
+	for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
+	S.hand = 0 if O.arms else -1
+	S.away = false
+	S.gear = worn
+	S.arrows = 40
+	S.flints = 0
 	Fight.let_go()
-	Fight.trial.hand = what
-	var h: Variant = Main.it.hero
-	var k := Fight.hand_kind()
-	if h.one and not h.one.has("blow"): h.one = {}
-	h.take("sword" if k == "sword" or k == "spear" or k == "torch" else "axe" if k == "axe" or k == "pick" or k == "club" else "fist")
-	for where: String in ["R", "arm", "shieldBack", "L"]:
-		if h.held.has(where):
-			h.held[where].queue_free()
-			h.held.erase(where)
-	var worn: Dictionary = Fight.trial.gear
-	_put("L" if k == "bow" else "R", Fight.item(what).model)
-	if worn.get("shield"): _put("shieldBack" if k == "bow" else "arm", "shield")
-
-static func _put(where: String, model: String) -> void:
-	var h: Variant = Main.it.hero
-	if not h.fig.grip.has(where): return
-	var m := Fight._thing(model)
-	h.held[where] = m
-	h.fig.grip[where].add_child(m)
+	Play.wear()
 
 static func put(kind: String, x: float, z: float, i := 0) -> Foe:
 	var o := {"once": true, "see": 60.0, "leash": 80.0, "home": 3.0, "den": [[x, z]], "wk": 1.0}
@@ -167,8 +127,7 @@ static func clear() -> void:
 
 static func heal() -> void:
 	Fight._set_hp(Play.max_hp())
-	if Main.TRIAL: Main.it.hero.set("st", 100.0)
-	else: Play.S.st = Play.max_st()
+	Play.S.st = Play.max_st()
 
 static func begin(who: Dictionary) -> void:
 	clear()

@@ -179,7 +179,7 @@ static func to(t: float, n := -1) -> void:
 	tick(0.0, true)
 
 ## The game itself has the clock and the season (Play.S); the trial piece leaves them to the sky.
-static func led() -> bool: return not Main.TRIAL and Play.S.has("day")
+static func led() -> bool: return Play.S.has("day")
 
 static func _put(name: String, v: Variant) -> void:
 	RenderingServer.global_shader_parameter_set(name, v)

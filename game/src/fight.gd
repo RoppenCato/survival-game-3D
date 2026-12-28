@@ -61,7 +61,6 @@ static var hammer := 0             ## quick blows in a row: whoever has a shield
 static var back := 0.0             ## health that his own blows may still win back
 static var near: Foe = null        ## the nearest that means him harm: the eye steps aside for it
 static var aware := 0.0            ## something near means him harm
-static var trial := {}             ## what he carries where Play is not: {hand, gear, arrows, flints}
 
 static var _hammer_t := 0.0
 static var _back_t := 0.0
@@ -95,13 +94,13 @@ static func _tell(who: Variant, what: String, how: Variant) -> void:
 	if who and what in who: who.set(what, how)
 
 static func S() -> Dictionary:
-	return trial if Main.TRIAL else Play.S
+	return Play.S
 
 static func _hands() -> Variant:
 	return Main.it.get("hands")
 
 static func in_hand() -> Variant:
-	return trial.get("hand") if Main.TRIAL else Play.in_hand()
+	return Play.in_hand()
 
 static func item(what: Variant) -> Dictionary:
 	return Data.items().ITEM.get(what, {}) if what else {}
@@ -121,29 +120,17 @@ static func sneaking() -> bool:
 	return I != null and bool(I.get("sneak_on"))
 
 static func hp() -> float:
-	return Main.it.hero.get("hp") if Main.TRIAL else float(Play.S.hp)
+	return float(Play.S.hp)
 
 static func _set_hp(n: float) -> void:
-	if Main.TRIAL: Main.it.hero.set("hp", n)
-	else: Play.S.hp = n
+	Play.S.hp = n
 
 static func tire(n: float) -> bool:
-	return Main.it.hero.call("tire", n) if Main.TRIAL else bool(Play.tire(n))
+	return bool(Play.tire(n))
 
 ## A movement of his whole body, or of his arms while his legs run.
 static func _act(clip: String, o: Dictionary) -> void:
-	var h: Variant = Main.it.hero
-	if h.has_method("act"):
-		h.act(clip, o)
-		return
-	# the hero as he was before he had `act`: his strokes have names of their own
-	var n: String = o.get("n", clip)
-	var set_: String = Hero.SETS[h.kind]
-	n = {"bash": set_ + "_parry", "flinch": set_ + "_flinch", "pickup": "chop", "overhead": "chop", "bow_shoot": set_ + "_idle", "idle": set_ + "_idle"}.get(n, n)
-	var q := {"name": n, "t": 0.0, "dur": 0.4, "hit": 2.0, "slow": 1.0}
-	q.merge(o, true)
-	h.said = true
-	h.one = q
+	Main.it.hero.act(clip, o)
 
 # ---------------------------------------------------------------- time and the eye
 
@@ -281,9 +268,6 @@ static func _wood_or_stone(tool: Variant) -> Variant:
 	for yaw: float in [Main.it.view.yaw, h.yaw]:
 		var q: Variant = Gather.before(h, yaw, tool)
 		if q: return q
-		if Main.it.get("trees"):
-			var w: Dictionary = Main.it.trees.before(h.p, yaw)
-			if w: return w
 	return null
 
 ## How far its bark or its face is from its middle.
@@ -463,9 +447,6 @@ static func _felled(q: Foe, finish: bool) -> void:
 
 static func _strike_thing(thing: Variant, tool: Variant) -> void:
 	var h: Variant = Main.it.hero
-	if thing is Dictionary and (thing.has("tree") or thing.has("log")):   # trees.gd, until gather.gd has them
-		hold(0.055 if Main.it.trees.strike(thing, hand_kind() == "axe") else 0.03)
-		return
 	if Gather.strike(thing, tool, h) and h.one.has("blow"): h.one.bite = true   # it bites and is pulled loose, not swung through the wood
 
 static func win_back(dealt: float) -> void:
@@ -669,8 +650,7 @@ static func slipped(b: Foe) -> void:
 	Snd.say("dash", 0.7, 1.5)
 	b.open = maxf(b.open, 1.2)
 	b.bal_up(30.0)
-	if Main.TRIAL: h.st = minf(100.0, h.st + COST.dash)
-	else: Play.S.st = minf(Play.max_st(), Play.S.st + COST.dash)
+	Play.S.st = minf(Play.max_st(), Play.S.st + COST.dash)
 
 static func dash() -> void:
 	var h: Variant = Main.it.hero
@@ -683,9 +663,6 @@ static func dash() -> void:
 	_want = 0.0
 	_want_bash = 0.0
 	_want_dash = 0.0
-	if h.has_method("dodge"):
-		h.dodge()
-		return
 	if not tire(COST.dash): return
 	h.step = {}
 	_tell(_hands(), "dash", true)
@@ -887,10 +864,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	b.arrows.append(a.m)
 
 static func _give(what: String, n: int) -> void:
-	if not Main.TRIAL: Play.give(what, n)
-	elif what == "arrow": trial.arrows += n
-	elif what == "flintArrow": trial.flints += n
-	else: trial.bag[what] = trial.bag.get(what, 0) + n
+	Play.give(what, n)
 
 ## The bow's string, and the arrow on it: they follow his hand.
 static func _strung() -> void:
@@ -1058,7 +1032,6 @@ static func _bodies() -> void:
 
 static func start(_scene: Variant = null) -> void:
 	stat = {"hits": 0, "dealt": 0.0, "taken": 0.0, "parry": 0, "block": 0, "slip": 0, "bash": 0, "shots": 0, "killed": 0}
-	trial = {"hand": "woodSword", "gear": {"shield": "shield"}, "arrows": 0, "flints": 0, "bag": {}}
 	pause = 0.0
 	_slow = [0.0, 1.0, 1.0]
 	give = {}
