@@ -3,7 +3,7 @@ extends Node3D
 ## Small things that fly: chips, leaves, blood, sparks, dust, drops; what he has won on its way to him; rings on the water and feet in the sand.
 
 const KINDS := {
-	"chip": {"c": ["e2c08c", "c99b63", "8a6545"], "s": 0.030, "v": 3.2, "up": 2.4, "g": 11.0, "life": 0.9, "flat": 0.35},
+	"chip": {"c": ["f0d6a4", "e2c08c", "e2c08c", "c99b63", "8a6545"], "s": 0.042, "v": 3.2, "up": 2.4, "g": 11.0, "life": 0.95, "flat": 0.35},
 	"leaf": {"c": ["6f8f35", "8aa844", "557a30"], "s": 0.055, "v": 1.6, "up": 0.9, "g": 1.5, "life": 2.6, "flat": 0.12, "sway": true},
 	"needle": {"c": ["3f6a3a", "2f5634", "557a4a"], "s": 0.045, "v": 1.6, "up": 0.9, "g": 2.0, "life": 2.0, "flat": 0.10, "sway": true},
 	"blood": {"c": ["8a1f1a", "a52c22", "6b1512"], "s": 0.022, "v": 2.6, "up": 1.8, "g": 11.0, "life": 0.7, "flat": 0.9},
