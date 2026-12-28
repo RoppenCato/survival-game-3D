@@ -246,9 +246,10 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 					b.rest_more = 0.35
 					b.push -= Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6
 	if b.t < 0.0:
-		if A.has("then") and d < 4.2 and not h.down: _begin(b, K.atk[A.then], K.atk[A.then].wind)
+		if A.has("then") and d < 4.2 and not h.down and not b.lost: _begin(b, K.atk[A.then], K.atk[A.then].wind)
 		else:
 			b.st = "rest"
+			b.lost = false
 			b.t = A.rest + b.rest_more
 			b.rest_more = 0.0
 	return [go, b.yaw, 0.0]

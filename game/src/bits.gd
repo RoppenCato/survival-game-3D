@@ -12,6 +12,7 @@ const KINDS := {
 	"clod": {"c": ["5d4a33", "6f5a3e", "4a3a28"], "s": 0.062, "v": 1.3, "up": 2.0, "g": 8.0, "life": 0.9, "flat": 0.7},      # earth and turf thrown up by a hoof
 	"stone": {"c": ["a9a597", "8b877b", "6e6a60"], "s": 0.032, "v": 2.8, "up": 2.2, "g": 12.0, "life": 0.9, "flat": 0.7},
 	"dust": {"c": ["b79f78", "a08a66", "c9b38c"], "s": 0.05, "v": 1.5, "up": 0.8, "g": 1.6, "life": 0.7, "flat": 0.6},
+	"rime": {"c": ["f4f7f8", "e3ecf1", "d3e0e8"], "s": 0.042, "v": 1.5, "up": 1.1, "g": 3.2, "life": 0.8, "flat": 0.6},      # snow off the ground or the ice
 	"drop": {"c": ["cfe6e6", "a9d0d6"], "s": 0.03, "v": 2.2, "up": 2.6, "g": 11.0, "life": 0.6, "flat": 0.9}}
 const N := 760
 
@@ -89,7 +90,22 @@ func _add(m: MultiMesh, mat: Material) -> void:
 	add_child(mi)
 
 static func burst(kind: String, at: Vector3, n := 10, wide := 0.0, k := 1.0, push := Vector3.ZERO) -> void:
-	if it and KINDS.has(kind): it._burst(kind, at, n, wide, k, push)
+	if not it or not KINDS.has(kind): return
+	if kind in ["dust", "clod"]:
+		var on := under(at)
+		if on == "water":
+			at.y = Sea.level(at.x, at.z) + 0.04
+			it.ring(at.x, at.z, 0.4 + 0.05 * n, 0.8, 1.0)
+		if on: kind = "rime" if on == "snow" else "drop"
+	it._burst(kind, at, n, wide, k, push)
+
+## What a foot or a body strikes up at a place: "water", "snow" (on the ice too), or "" for the bare ground.
+static func under(at: Vector3) -> String:
+	if Cave.inside(): return ""
+	if Frost.top(at.x, at.z, at.y + 0.3) > -100.0: return "snow"
+	var g := Land.height(at.x, at.z)
+	if Sea.level(at.x, at.z) - g > 0.05 and at.y < g + 1.2: return "water"
+	return "snow" if Sky3.now.get("lie", 0.0) > 0.4 and at.y < g + 0.6 else ""
 
 func _burst(kind: String, at: Vector3, n: int, wide: float, k: float, push: Vector3) -> void:
 	var K: Dictionary = KINDS[kind]

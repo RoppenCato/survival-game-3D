@@ -93,7 +93,11 @@ static func gleam(at: Vector3) -> void:
 
 ## Dust off the ground, to be seen from ten steps off.
 static func puff(at: Vector3, size := 0.5) -> void:
-	_mark("puff", at, 0.8, {"s": randf() * TAU, "size": size})
+	var on := Bits.under(at)
+	if on == "water":
+		Bits.splash(at.x, at.z, size)
+		return
+	_mark("puff", at, 0.8, {"s": randf() * TAU, "size": size, "white": 1.0 if on == "snow" else 0.0})
 
 static func strike(at: Vector3, big := 0.0) -> void:
 	var b: Dictionary = it.stars[0]

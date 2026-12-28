@@ -306,6 +306,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		_thrown = w * (1.0 if hard < 1.5 else 1.35)
 		_thrown_t = THROWN
 	Bits.burst("blood", p + Vector3(0, K.tall * 0.65, 0), int(7 + 6 * minf(2.0, hard)), 0.0, 0.8 + 0.25 * hard, u * (1.2 + 1.3 * hard))
+	if Bits.under(p) == "water": Bits.splash(p.x, p.z, 0.22 * hard)      # his legs plough it up
 	if hp <= 0.0:
 		_die(u, hard)
 		return "dead"
@@ -317,6 +318,17 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		one = {"n": "hit", "t": 0.0, "d": 0.22}
 	else: _answer_boar(hard)
 	return back
+
+## His blow met nothing: it draws him a step after it, head first.
+var lost := false          ## the blow that was to follow does not come
+func overreach(u: Vector3) -> void:
+	if not alive: return
+	lost = true
+	push += u * 2.6
+	_rock_v += Vector2(1.6, 0.0)
+	if K.has("man"):
+		_thrown = u * 1.2
+		_thrown_t = THROWN
 
 const THROWN := 0.30       ## so long head and shoulders are carried off by a blow of his before they come back
 var _thrown := Vector3.ZERO

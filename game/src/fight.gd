@@ -388,7 +388,10 @@ static func _sweep() -> void:
 	if o.t < T - 0.03: return
 	var over: bool = o.t > T + 0.07 or not is_same(Main.it.hero.one, o)
 	for q: Foe in Beasts.list.duplicate():
-		if q in _cut.met or not q.alive or q.wait > 0.0 or q.K.has("tame") or q.d > 5.0 or not _within(q, _cut): continue
+		if q in _cut.met or not q.alive or q.wait > 0.0 or q.d > 5.0 or not _within(q, _cut): continue
+		if q.K.has("tame"):      # the farm's beasts are never hurt: they shy from the blade and run
+			if q.st != "flee": q.flee(Main.it.hero.p)
+			continue
 		var near := Geometry3D.get_closest_points_between_segments(b[0], b[1], q.p + Vector3(0, 0.2, 0), q.p + Vector3(0, q.K.tall, 0))
 		var there: bool = near[0].distance_to(near[1]) < q.K.r + 0.20
 		if there or over or q == _cut.foe and o.t >= T: _bite(q, near[0])
@@ -682,6 +685,11 @@ static func slipped(b: Foe) -> void:
 	b.open = maxf(b.open, 1.2)
 	b.bal_up(30.0)
 	Play.S.st = minf(Play.max_st(), Play.S.st + COST.dash)
+	# what tells it: dust stands where his feet were, and whoever struck goes on after his own blow and has no other ready
+	var was: Vector3 = h.p - Vector3(h.dash.x, 0.0, h.dash.z) * Hero.MOVE.dash * h.dash.t
+	var u := Vector3(was.x - b.p.x, 0.0, was.z - b.p.z).normalized()
+	Edge.puff(was, 0.40)
+	b.overreach(u)
 
 static func dash() -> void:
 	var h: Hero = Main.it.hero
