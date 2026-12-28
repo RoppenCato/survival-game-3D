@@ -991,6 +991,7 @@ static func set_down(at: Variant = null) -> void:
 	b.yaw = h.yaw + PI / 2.0
 	b.fig.fall.on_him.let_go(at)
 	_burden(false)
+	if not at is Vector2 and h.fixed == null and not h.down and not h.swim: h.act("pickup", {"track": "shed", "dur": 0.55, "hit": 0.2, "k": 14.0})
 	Snd.say("lay", 0.7, 0.8)
 
 ## What he carries, given out of his hands.
@@ -1001,9 +1002,21 @@ static func hand_over() -> Variant:
 	_burden(false)
 	return b
 
+## Whether a beast lies on this table.
+static func lies_on(t: Variant) -> bool:
+	return _table and Vector2(_table.x - t.x, _table.z - t.z).length() < 0.3
+
+## One forgotten on another table is set down on the ground beside that one, on the side its legs hang over.
 static func lay(t: Variant) -> void:
 	var b: Variant = hand_over()
 	if b == null: return
+	if _table:
+		if is_instance_valid(_table.b):
+			var o: Vector3 = _table.b.fig.fall.on.back * -0.95
+			Beasts.set_down(_table.b, _table.x + o.x, _table.z + o.z)
+		_table = {}
+		_cutting = false
+		_next_cut = []
 	_table = {"x": t.x, "y": t.y, "z": t.z, "a": t.a if "a" in t else 0.0, "b": b}
 	b.fig.fall.on_him.over(Borne.board(_table))
 	Main.it.hero.act("pickup", {"track": "lay", "dur": 0.95, "hit": 0.75, "root": true, "k": 14.0, "grab": b})
@@ -1120,6 +1133,7 @@ static func _bodies() -> void:
 		if _laying and not h.one.has("grab"):
 			_laying = false
 			Play.wear()
+		if b.fig and (b.fig.fall == null or b.fig.fall.on.is_empty()): Borne.on_table(b, Borne.board(_table))
 		b.p = Vector3(_table.x, _table.y, _table.z)
 		b.position = b.p
 		b.d = 0.0

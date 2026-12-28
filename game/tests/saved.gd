@@ -54,6 +54,9 @@ func _live() -> void:
 	Lying.add("leather", 2)
 	await _hunt()
 	await _old_man()
+	Play.give("torch", 1, true)
+	Play.S.torch_on = true
+	Play.wear()
 	await tp(x, z + 5.0, x, z)
 	await secs(1.0)
 	Play.save()
@@ -162,6 +165,7 @@ func _sum() -> Dictionary:
 	var o := {"name": S.name, "day": S.day.n, "hour": roundi(S.day.t), "season": S.season, "turned": S.turned, "health": roundi(S.hp), "library": S.lib, "awake": S.bound, "gifts": S.runes.keys(), "gear": S.gear, "bag": bag(),
 		"quests": S.quests, "in the book": Quests.open_list().map(func(q): return q.title), "follows": Quests.followed(), "step": S.q, "chapter": S.c1, "gone": S.gone.size(), "mended": S.mend.size(), "wears": str(h().wear)}
 	o.at = "%.0f %.0f" % [h().p.x, h().p.z]
+	o.torch = "%s, in his left hand: %s, light: %s" % [S.torch_on, h().in_hand.get("L"), h().torch_on]
 	o.built = Build.pieces.map(func(p): return "%s %.1f %.1f" % [p.k, p.x, p.z])
 	o.chests = S.chest.values().map(func(c): return c.filter(func(q): return q != null))
 	o.boat = str(S.boat) if S.boat is String or S.boat == null else "%.0f %.0f" % [S.boat.x, S.boat.z] if S.boat is Dictionary and S.boat.has("x") else str(S.boat)

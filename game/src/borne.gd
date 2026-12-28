@@ -14,11 +14,12 @@ extends RefCounted
 
 const STEP := Fall.STEP
 ## up: how far its back is turned up from straight behind him, in radians; deep: how far its spine is from his nape; arch, sag: how much chest and haunches bend round him and down;
+## aft: how much nearer one end of a table its middle lies, so that its head has room.
 ## fist: where his left hand is best, from between his shoulders to his left, up and forward; one: his right hand with all four.
 const HOW := {
-	"deer": {"up": 0.45, "deep": 0.27, "arch": 0.22, "sag": 0.34, "fist": Vector3(0.30, -0.15, 0.20), "one": Vector3(-0.08, -0.16, 0.27)},
-	"boar": {"up": 0.45, "deep": 0.24, "arch": 0.20, "sag": 0.26, "fist": Vector3(0.29, -0.08, 0.15), "one": Vector3(-0.08, -0.12, 0.24)},
-	"wolf": {"up": 0.45, "deep": 0.18, "arch": 0.40, "sag": 0.40, "fist": Vector3(0.25, -0.16, 0.18), "one": Vector3(-0.08, -0.16, 0.25)}}
+	"deer": {"up": 0.45, "deep": 0.27, "arch": 0.22, "sag": 0.34, "aft": 0.10, "fist": Vector3(0.30, -0.15, 0.20), "one": Vector3(-0.08, -0.16, 0.27)},
+	"boar": {"up": 0.45, "deep": 0.24, "arch": 0.20, "sag": 0.26, "aft": 0.24, "fist": Vector3(0.29, -0.08, 0.15), "one": Vector3(-0.08, -0.12, 0.24)},
+	"wolf": {"up": 0.45, "deep": 0.18, "arch": 0.40, "sag": 0.40, "aft": 0.10, "fist": Vector3(0.25, -0.16, 0.18), "one": Vector3(-0.08, -0.16, 0.25)}}
 const NAPE := Vector3(0, 0.09, -0.07)
 const RISE := 0.72                ## seconds from the ground to his shoulders
 const ACROSS := 0.70              ## and from there to a table
@@ -126,7 +127,7 @@ func _goals(Y: Transform3D, round_him := PI - 0.45, off := 0.0) -> Array:
 ## And over the table.
 func _there_on() -> Array:
 	var back: Vector3 = table.back
-	return _bent((table.at as Vector3) * Vector3(1, 0, 1) + Vector3(0, table.top + 0.30, 0) + back * 0.12, back, table.fore, Vector3.DOWN, 0.10, 0.10)
+	return _bent((table.at as Vector3) * Vector3(1, 0, 1) + Vector3(0, table.top + 0.30, 0) + back * 0.05 - (table.fore as Vector3) * float(how.aft), back, table.fore, Vector3.DOWN, 0.10, 0.10)
 
 ## From one bent back to another: the whole turns as one, and the bend with it.
 static func _between(a: Array, b: Array, k: float) -> Array:
@@ -180,7 +181,7 @@ func tick(dt: float) -> void:
 	else: to = _between(_from, _goals(Y, _round(), 1.0 - smoothstep(0.74, 1.0, u)), k)
 	for i: int in _core: _goal[i] = (to[0 if _core[i][0] else 1] as Transform3D) * (_core[i][1] as Vector3)
 	F.bent = 1.0 if u >= 1.0 else maxf(F.bent, k)
-	F.slack = minf(F.slack, 1.0 - k)
+	F.slack = smoothstep(0.6, 1.0, u) if table else minf(F.slack, 1.0 - k)
 	_hold(dt, Y)
 	var n := clampi(ceili(dt / STEP - 0.01), 1, 6)
 	for i in n: _step(dt / n)
@@ -211,6 +212,7 @@ func _step(s: float) -> void:
 		if _core.has(i): p[i] = (a + (a - o[i]) * late * slow).lerp(_goal[i], pull)
 		else: p[i] = a + (a - o[i]) * late * slows + fall
 		o[i] = a
+	F.right_way_out()
 	var ties := F.ta.size()
 	var fars := F.fa.size()
 	var loose := maxf(F.slack, 0.25)
@@ -253,8 +255,8 @@ func _step(s: float) -> void:
 		if _core.has(i): continue
 		if not table and u > 0.6: _beside_him(p, i)
 		if table:
-			F._off_the_edge(p, i)
-			var y := F._board(p[i]) + F.r[i]
+			F._off_the_edge(p, i, table.his)
+			var y := F._board(p[i], i) + F.r[i]
 			if p[i].y < y:
 				p[i].y = y
 				o[i].y = y
@@ -460,7 +462,8 @@ func let_go(at: Variant = null) -> void:
 func over(t: Dictionary) -> void:
 	table = t
 	var out := Vector3(sin(t.a), 0, cos(t.a))
-	table.back = -out if (h.p - (t.at as Vector3)).dot(out) >= 0.0 else out
+	table.his = 1.0 if (h.p - (t.at as Vector3)).dot(out) >= 0.0 else -1.0
+	table.back = out * -float(table.his)
 	var long := Vector3(cos(t.a), 0, -sin(t.a))
 	var way: Vector3 = (table.back as Vector3).cross(Vector3.DOWN) * side      # his left, when he stands to the table
 	table.fore = long if long.dot(way) >= 0.0 else -long
@@ -473,6 +476,23 @@ func _lie_there() -> void:
 	var y := F.p[F._front[0]].y - F.p[F._front[1]].y
 	F._over = 1.0 if y >= 0.0 else -1.0
 	_free()
+
+## The table is gone from under one, or wanted for another: it falls to the ground at a place, and lies there at once when nobody is near to see it.
+static func off(b: Foe, x: float, z: float) -> void:
+	if b.fig == null or b.fig.fall == null or b.fig.fall.on.is_empty(): return
+	var F := b.fig.fall
+	if F.on_him: F.on_him._free()
+	F.on = {}
+	F.asleep = false
+	F.t = 0.6
+	F._still = 0.0
+	F._hit = 0.0
+	var go := Vector3(x, 0, z) - (F.p[F._top] + F.p[F._low]) * Vector3(0.5, 0, 0.5)
+	for i in F.p.size():
+		F.p[i] += go
+		F.o[i] = F.p[i]
+	b.p = Vector3(x, Land.height(x, z), z)
+	if b.p.distance_to(Main.it.hero.p) > 25.0: F.settle()
 
 ## One that lay on a table when the game was saved.
 static func on_table(b: Foe, t: Dictionary) -> void:

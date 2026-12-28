@@ -212,11 +212,12 @@ static func wear() -> void:
 	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not busy and not tool
 	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
-	var on_back: bool = S.gear.get("shield") != null and not on_arm and Fight.carrying() == null
+	var on_back: bool = S.gear.get("shield") != null and not on_arm
 	var quiver: Variant = "quiver" if S.gear.get("quiver") else null
-	h.give("shieldBack", ITEM[S.gear.shield].model if on_back else null)
-	h.give("quiverHip", quiver if on_back else null)
-	h.give("back", null if on_back else quiver)
+	h.give("shieldBack", ITEM[S.gear.shield].model if on_back and not loaded else null)
+	h.give("shieldLow", ITEM[S.gear.shield].model if on_back and loaded else null)      # and lower, when he has a beast across his shoulders
+	h.give("quiverHip", quiver if on_back or loaded else null)
+	h.give("back", null if on_back or loaded else quiver)
 	if not _last_arm or not count(_last_arm): _last_arm = _first(["sword", "axe"])
 	var belt = _last_arm
 	if belt and it == belt and not busy and not tool: belt = _first(["sword", "axe"], _last_arm)
@@ -642,8 +643,8 @@ static func what() -> Variant:
 		var o = Ch1.carry(p)
 		if o == null: o = Runes.carry(p)
 		if o: return o
-		var t = near(Things.tables + pieces("butch"), 2.6)
-		if t and Fight.on_table() == null: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
+		var t = near((Things.tables + pieces("butch")).filter(func(q): return not Fight.lies_on(q)), 2.6)
+		if t: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
 		return {"label": "Set it down", "x": p.x, "y": p.y + 1.9, "z": p.z, "go": Fight.set_down, "soft": true}
 	var all := []
 	var fx := sin(h.yaw)

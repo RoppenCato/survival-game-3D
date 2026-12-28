@@ -86,6 +86,43 @@ func play() -> void:
 			eye = null
 			main.free_eye = false
 			away()
+		if on("gear"):      # with shield, quiver, sword and cloak on him
+			var gear: Dictionary = Play.S.gear.duplicate()
+			Play.S.gear.merge({"shield": "shield", "quiver": "quiver"}, true)
+			Play.give("woodSword", 1, true)
+			Play.wear()
+			up(kind)
+			await three(kind + "_gear")
+			hold("w")
+			ticks(50)
+			for v in VIEWS:
+				eye = v[1]
+				await strip("%s_gear%s" % [kind, v[0]], 10, 4)
+			eye = null
+			main.free_eye = false
+			away()
+			Play.S.gear = gear
+			Play.wear()
+		if on("run"):      # with the Old Man's rune: at a run, and sprinting
+			Play.S.runes.strong = 1
+			up(kind)
+			hold("w")
+			ticks(50)
+			for v in VIEWS:
+				eye = v[1]
+				await strip("%s_run%s" % [kind, v[0]], 10, 3)
+			print("HAUL %s runs %.1f m/s" % [kind, he.speed])
+			hold("shift")
+			ticks(40)
+			for v in VIEWS:
+				eye = v[1]
+				await strip("%s_sprint%s" % [kind, v[0]], 10, 3)
+			print("HAUL %s sprints %.1f m/s" % [kind, he.speed])
+			hold("shift", 0.0)
+			eye = null
+			main.free_eye = false
+			Play.S.runes.erase("strong")
+			away()
 		if on("stop"):
 			up(kind)
 			hold("w")

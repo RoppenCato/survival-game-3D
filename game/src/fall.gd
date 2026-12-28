@@ -116,6 +116,7 @@ var _f1 := Quaternion.IDENTITY
 var _h1 := Quaternion.IDENTITY
 var _soft := 0                           ## from this one on what holds the joints is soft
 var _q0: Array[Quaternion] = []
+var _sides := []                         ## a beast's chest and haunches: [left, right, back, belly, from, forward, how wide]
 var _skull := []                         ## a beast's head, nose and crown
 var _s0 := Quaternion.IDENTITY
 var _turns := []                         ## [bone, joint, joint, the bone it goes with, the way it pointed]
@@ -183,6 +184,7 @@ func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
 		_h1 = _own_frame(false).inverse()
 		_mid = P[S.at.body] - (p[_top] + p[_low]) * 0.5
 		_skull = [J.head, J.Nose, J.Top]
+		_sides = [[J.fL_up, J.fR_up, J.Bf, J.Kf, J.chest, J.neck, _gap("fL_up", "fR_up")], [J.hL_up, J.hR_up, J.Bh, J.Kh, J.hips, J.chest, _gap("hL_up", "hR_up")]]
 		_s0 = _face().inverse()
 	_throw(going, blow, k)
 
@@ -404,18 +406,21 @@ func _rest(joints: PackedVector3Array) -> void:
 	_sleep(p[_low].y + FLOATS if known and _sea > DRY else _sea)
 	_pose()
 
-## The boards of the table under a joint, or the ground.
-func _board(b: Vector3) -> float:
+## The boards of the table under a joint, or the ground. The back is borne a little past the edge: it is broader than its joints.
+func _board(b: Vector3, i: int) -> float:
+	var past := 0.12 if core[i] else 0.0
 	var q := (b - (on.at as Vector3)).rotated(Vector3.UP, -float(on.a))
-	return on.top if absf(q.x) < on.half.x and absf(q.z) < on.half.y and b.y > on.top - 0.16 else _ground(b.x, b.z)
+	return on.top if absf(q.x) < on.half.x + past and absf(q.z) < on.half.y + past and b.y > on.top - 0.16 else _ground(b.x, b.z)
 
-## What hangs over the table's edge stays outside it.
-func _off_the_edge(joints: PackedVector3Array, i: int) -> void:
+## What hangs over the table's edge stays outside it. to: the side it is to hang on, 1 or -1; 0: the nearest edge.
+func _off_the_edge(joints: PackedVector3Array, i: int, to := 0.0) -> void:
+	if core[i]: return
 	var q := (joints[i] - (on.at as Vector3)).rotated(Vector3.UP, -float(on.a))
 	var x: float = on.half.x + 0.02 - absf(q.x)
 	var z: float = on.half.y + 0.02 - absf(q.z)
 	if x <= 0.0 or z <= 0.0 or joints[i].y > on.top - 0.16: return
-	if x < z: q.x += x * signf(q.x)
+	if to != 0.0: q.z = (on.half.y + 0.02) * to
+	elif x < z: q.x += x * signf(q.x)
 	else: q.z += z * signf(q.z)
 	q = q.rotated(Vector3.UP, on.a) + (on.at as Vector3)
 	joints[i].x = q.x
@@ -448,7 +453,8 @@ func _step(tone: float, with: Vector3) -> void:
 			d.y *= 0.8
 			b += d * tone
 		p[i] = b
-		g[i] = (_board(b) if on else _ground(b.x, b.z)) + r[i]
+		g[i] = (_board(b, i) if on else _ground(b.x, b.z)) + r[i]
+	if kind != "man": right_way_out()
 	var ties := ta.size()
 	var fars := fa.size()
 	for k in ROUNDS:
@@ -471,7 +477,7 @@ func _step(tone: float, with: Vector3) -> void:
 			var l := d.length()
 			if l < 1e-6: continue
 			d *= (l - td[m]) / l
-			if m >= _soft: d *= slack
+			if m >= _soft: d *= slack * 0.2 if on and m > _soft + 4 else slack      # on a table its head hangs over the edge, or lies on the boards
 			p[i] = a + d * tu[m]
 			p[j] = b - d * tw[m]
 		for m in fars:
@@ -497,14 +503,22 @@ func _step(tone: float, with: Vector3) -> void:
 			if l < m and p[i].y < _him[2]:
 				p[i].x = _him[0] + d.x / l * m
 				p[i].z = _him[1] + d.y / l * m
+	if on:      # the legs that hang over a table's edge do not draw it off: the back as a whole stays where it lies
+		var all := Vector3.ZERO
+		var m := 0
+		for i in n:
+			if not core[i]: continue
+			all += p[i] - o[i]
+			m += 1
+		all = Vector3(all.x, 0, all.z) / m
+		if all.length() < 0.006:
+			for i in n:
+				if core[i]: p[i] -= all
 	for i in n:
 		if on: _off_the_edge(p, i)
 		if p[i].y <= g[i] + 1e-5:
 			var hold := 0.5 if t < 0.35 and foot[i] else 0.16
 			var b := o[i]
-			if on and core[i] and absf(p[i].x - b.x) + absf(p[i].z - b.z) < 0.006:      # legs that hang over a table's edge do not draw it off
-				p[i].x = b.x
-				p[i].z = b.z
 			b.x += (p[i].x - b.x) * hold
 			b.z += (p[i].z - b.z) * hold
 			if on: b.y = p[i].y
@@ -518,6 +532,18 @@ func _step(tone: float, with: Vector3) -> void:
 			if l < m and p[i].y < q[3]:
 				p[i].x = q[0] + dx / l * m
 				p[i].z = q[1] + dz / l * m
+
+## What holds the joints of a chest knows only how far they are from one another, and a hard crash could turn it inside out, left for right: that is stopped halfway.
+func right_way_out() -> void:
+	for q: Array in _sides:
+		var n := (p[q[2]] - p[q[3]]).cross(p[q[5]] - p[q[4]]).normalized()
+		var short: float = q[6] * 0.5 - (p[q[0]] - p[q[1]]).dot(n)
+		if short <= 0.0: continue
+		n *= short * 0.5
+		p[q[0]] += n
+		o[q[0]] += n
+		p[q[1]] -= n
+		o[q[1]] -= n
 
 ## A knee bends one way.
 func _bend() -> void:
