@@ -329,3 +329,44 @@ func see_book() -> void:
 	want(UI.is_open() == "", "L shuts it")
 	await secs(0.4)
 	await snap("book6")
+
+func see_build() -> void:
+	Play.S.slots[7] = {"it": "stone", "n": 3}
+	Play.S.seen["bench"] = 1
+	await secs(0.3)
+	Main.it.building(true)
+	await secs(0.6)
+	want(Builder.on, "he builds")
+	await snap("build1")
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build2")
+	var t: Button = UI.it.panels.build.find_child("piece_daub", true, false)
+	want(t != null, "the daub wall is on the board")
+	if t:
+		await click_at(t.global_position + t.size / 2.0)
+		await secs(0.2)
+		want(Builder.k == "daub", "a press takes it in hand")
+		want(not Builder.board_open(), "and the board is shut")
+	await secs(0.3)
+	await snap("build3")
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(Builder.board_open(), "Tab opens the board")
+	tap(KEY_ESCAPE)
+	await secs(0.2)
+	want(not Builder.board_open() and Builder.on, "Escape shuts it and he goes on building")
+	tap(KEY_B)
+	await secs(0.3)
+	want(not Builder.on, "B ends it")
+	for q in ["l_ship", "timber", "elmWood", "bearPelt", "wolfPelt", "wolfBlood"]: Play.S.held[q] = 1
+	Ch1.c()["loom"] = 1
+	Ch1.c()["blot"] = 4
+	Main.it.building(true)
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build4")
+	press(Vector2(20, 300), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(not Builder.board_open(), "the right button shuts it")
+	Main.it.building(false)
