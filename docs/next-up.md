@@ -9,7 +9,7 @@ Last updated: 2026-12-28.
 ## Now (Angus, GD), in order
 
 1. **What Robin found on 2026-12-28, first time in it: built, waiting for Robin's eye.** Still lakes, calmer grass, paths only where they lead somewhere, a faint glow round what can be used, the same berry bush after picking, loose stones,
-   hills he gets up, the kick, the Tab screen at the sides with him walking about; from Murray, AD: arms in the leap, legs on slopes, the hero's light, the fire, the wreck, the fallen tree, a face for each villager.
+   hills he gets up, the kick, the Tab screen at the sides with him walking about; from Murray, AD: arms in the leap, legs on slopes, the hero's light, the fire, the wreck (which stops him now), the fallen tree, a face for each villager, a new stag; from Doug, SD: music that comes and goes, new parries (nobody has heard them yet).
 1. **Robin plays the larger world** (2026-12-28, "yes, build all four"; `docs/scale-3d.md`): slower pace, narrower lens, the living leap, the mountain of 140 m, the cave of 300 m, the starter island of 365 by 310 m. What
    Robin says comes first: above all whether the pace is right now, and whether the cave is frightening or only dark. The big list of 2026-12-28 (`docs/task-list.md`: all of chapters 0 and 1 in Godot, what Robin named, the studios, the tests)
    is done as far as scripts and pictures can take it.

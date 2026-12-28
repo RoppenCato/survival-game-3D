@@ -65,6 +65,7 @@ func play() -> void:
 			var late := []
 			var wild := 0
 			var steep := []      # how far up on end the back came on the way down, in degrees
+			var off := []        # how far from where it stood it comes to lie, of those that stood still
 			var under := []      # and how deep a leg went into the ground
 			for i in 60:
 				var F := Fall.new(n.fig, Vector3(randf() - 0.5, 0, randf() - 0.5) * 10.0 * (i % 2), Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU), 0.6 + randf() * 1.2)
@@ -84,6 +85,7 @@ func play() -> void:
 						for j in F.p.size(): most = maxf(most, F.p[j].distance_to(F.o[j]) / Fall.STEP)
 				late.append(F.t)
 				steep.append(rad_to_deg(asin(end)))
+				if i % 2 == 0: off.append(Vector2(F.place().x - mid.x, F.place().z - mid.z).length())
 				under.append(deep)
 				if absf(F.p[F._front[0]].y - F.p[F._front[1]].y) / F.p[F._front[0]].distance_to(F.p[F._front[1]]) < 0.6: flat += 1
 				var tip: int = F.J.get("Nose", F.J.get("Crown", 0))
@@ -95,8 +97,9 @@ func play() -> void:
 				for j in 50: shown(n, S)
 			late.sort()
 			steep.sort()
+			off.sort()
 			under.sort()
-			print("DOWN %s: the back %d degrees on end in the middle, %d in one of ten, %d at the most; a leg %.2f m into the ground in the middle, %.2f at the most" % [kind, steep[30], steep[54], steep[59], under[30], under[59]])
+			print("DOWN %s: the back %d degrees on end in the middle, %d in one of ten, %d at the most; a leg %.2f m into the ground in the middle, %.2f at the most; it lies %.2f m from where it was struck, %.2f at the most" % [kind, steep[30], steep[54], steep[59], under[30], under[59], off[15], off[29]])
 			print("REST %s: still after %.1f s in the middle, %.1f at the latest; %d of 60 moved again after 1.6 s, %d lie on belly or back, %d with the head up" % [kind, late[30], late[59], wild, flat, up])
 			n.queue_free()
 	if on("cost"):

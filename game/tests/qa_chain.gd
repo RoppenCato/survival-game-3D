@@ -110,6 +110,7 @@ func _to_carrying() -> void:
 	var b := Beasts.make("boar", h().p.x, h().p.z + 1.4, {"once": true})
 	b.hurt(999.0, h().p, 0.2)
 	await secs(3.0)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)      # he steps up to it: it falls as it falls
 	if not await use("Take it up"): say("!! no body to take up but " + label())
 	await secs(1.5)
 	want(Fight.carrying() != null, "a boar on his shoulders as he leaves")
@@ -122,6 +123,7 @@ func _to_roasting() -> void:
 	var b := Beasts.make("boar", h().p.x, h().p.z + 1.4, {"once": true})
 	b.hurt(999.0, h().p, 0.2)
 	await secs(3.0)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
 	await use("Take it up")
 	await secs(1.5)
 	var t: Dictionary = Things.tables[0]
@@ -271,6 +273,7 @@ func _fall() -> void:
 	var b := Beasts.make("boar", h().p.x, h().p.z + 1.4, {"once": true})
 	b.hurt(999.0, h().p, 0.2)
 	await secs(3.0)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
 	await use("Take it up")
 	await secs(1.5)
 	want(Fight.carrying() != null, "a boar on his shoulders")
