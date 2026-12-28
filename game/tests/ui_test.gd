@@ -360,9 +360,15 @@ func see_menu() -> void:
 	await snap("menu1")
 	await press_on("Picture")
 	await snap("menu2")
-	await press_on("North up")
-	want(UI.choices.turning == false, "north up is chosen by one press")
-	await press_on("Turns with him")
+	await press_on("Minimap")
+	await press_on("Stands still")
+	want(UI.choices.turning == false, "the minimap that stands still is chosen by one press")
+	await snap("menu4")
+	await press_on("Turns with you")
+	want(UI.choices.turning == true, "and the one that turns")
+	await press_on("Farthest")
+	want(UI.choices.near == 0, "how much it shows, too")
+	await press_on("Near")
 	await press_on("Keys")
 	await snap("menu3")
 	await press_on("Sound")
@@ -420,12 +426,60 @@ func see_map() -> void:
 	want(UI.is_open() == "", "M shuts it")
 
 func see_mini() -> void:
+	var m: UiMini = main.hud.mini
+	UI.choices.near = 3
 	await secs(0.5)
 	await snap("mini1")
+	# it turns with him, or stands still with north up
+	main.view.yaw = 1.2
+	await secs(0.5)
+	want(absf(m._up.angle_to(Vector2(0, -1))) > 0.5, "the minimap turns with him")
 	UI.choices.turning = false
 	await secs(0.5)
+	want(m._up == Vector2(0, -1), "or stands still, north up")
 	await snap("mini2")
 	UI.choices.turning = true
+	# the keys, as his keyboard names them: on a Swedish one + and - sit where an English one has - and /
+	for q: Array in [[KEY_PLUS, KEY_MINUS, 4], [KEY_PLUS, KEY_MINUS, 4], [KEY_MINUS, KEY_SLASH, 3], [KEY_EQUAL, KEY_EQUAL, 4], [KEY_KP_SUBTRACT, KEY_KP_SUBTRACT, 3], [KEY_KP_ADD, KEY_KP_ADD, 4]]:
+		var e := InputEventKey.new()
+		e.keycode = q[0]
+		e.physical_keycode = q[1]
+		e.pressed = true
+		get_viewport().push_input(e, true)
+		want(UI.choices.near == q[2], "%s: %d" % [OS.get_keycode_string(q[0]), UI.choices.near])
+	await secs(1.2)
+	want(absf(m._zoom - 4.6) < 0.1, "and the land comes nearer: %.1f" % m._zoom)
+	await snap("mini3")
+	var eye: float = main.view.want
+	wheel(Vector2(900, 400), -1, true)
+	want(UI.choices.near == 3 and main.view.want == eye, "Alt and the wheel, and the eye stays where it is")
+	wheel(Vector2(900, 400), -1)
+	want(UI.choices.near == 3 and main.view.want > eye, "the wheel alone is the eye's")
+	tap(KEY_TAB)
+	await tick()
+	eye = main.view.want
+	wheel(m._middle(), -1)
+	want(UI.choices.near == 2 and main.view.want == eye, "with the bag open the wheel over it is the map's")
+	click_at(m._stud(0))
+	want(UI.choices.near == 1, "a press on its -")
+	click_at(m._stud(1))
+	want(UI.choices.near == 2, "and on its +")
+	for i in 6: click_at(m._stud(0))
+	want(UI.choices.near == 0, "no farther than the farthest")
+	await secs(1.2)
+	await snap("mini4")
+	tap(KEY_TAB)
+	UI.choices.near = 3
+
+func wheel(at: Vector2, by: int, alt := false) -> void:
+	mouse(at)
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP if by > 0 else MOUSE_BUTTON_WHEEL_DOWN
+	e.pressed = true
+	e.position = at
+	e.global_position = at
+	e.alt_pressed = alt
+	get_viewport().push_input(e, true)
 
 func see_book() -> void:
 	for q in ["quest.shore", "quest.arnor.house", "quest.arnor.meat"]: Play.S.quests[q] = {"s": "done", "shown": []}

@@ -48,7 +48,7 @@ func build() -> void:
 	rim.show_behind_parent = false
 	making = UiMaking.new()
 	add_child(making)
-	making.laid = func(): if held: _lay(get_local_mouse_position())
+	making.laid = func(): if held: _lay(UI.at)
 	_all = button(self, "Take all", take_all, "Chip")
 	_into = button(self, "Stack in  Z", stack_in, "Chip")
 	_full = button(self, "Fill up  V", fill_up, "Chip")
@@ -602,7 +602,7 @@ func _cell(c: Control, q: Dictionary) -> void:
 
 func _paint_held(c: Control) -> void:
 	if held.is_empty(): return
-	var p := get_local_mouse_position()
+	var p := UI.at
 	UiLook.draw_icon(c, held.it, p + Vector2(2, 3), 56.0, Color(0, 0, 0, 0.35))
 	UiLook.draw_icon(c, held.it, p, 56.0)
 	if held.n > 1: UiLook.write(c, str(held.n), p + Vector2(27, 25), 19, UiLook.BRIGHT, UiLook.bold, 1.0, 2.2)

@@ -32,7 +32,7 @@ func tick(dt: float) -> void:
 	_t += dt
 	visible = _t > 0.10
 	var s := _size()
-	var m := get_parent_control().get_local_mouse_position()
+	var m := UI.at
 	var room := get_parent_control().size
 	position = Vector2(minf(m.x + 20.0, room.x - s.x - 8.0), clampf(m.y + 18.0, 8.0, room.y - s.y - 8.0))
 	if m.x + 20.0 + s.x > room.x - 8.0: position.x = m.x - s.x - 14.0

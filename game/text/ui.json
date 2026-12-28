@@ -101,5 +101,13 @@
   "item.wolfTunic": "Leather outside, wolf inside.",
   "item.wolfCloak": "The wind goes round it.",
   "item.bearCape": "The Old Man's own.",
-  "item.flintArrow": "They bite deeper than wood."
+  "item.flintArrow": "They bite deeper than wood.",
+  "item.throwAxe": "Stone and wood, and light enough to leave the hand.",
+  "item.daneAxe": "Both hands, a broad edge and a long swing.",
+  "item.maul": "For driving posts. It drives other things too.",
+  "item.longSword": "Long in the blade, and worth more than a farm.",
+  "item.morningStar": "A heavy head full of spikes. No smith here made it.",
+  "item.seax": "The knife at every belt, grown long.",
+  "item.crossbow": "From the south. Slow to draw, hard to stop.",
+  "item.bolt": "Short and heavy. For the crossbow, not the bow."
 }
