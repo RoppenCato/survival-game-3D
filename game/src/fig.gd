@@ -371,12 +371,14 @@ func sample() -> void:
 
 ## The pose given to the skin, and what he holds put where his hands are.
 func write() -> void:
+	_posed = true
 	for i in q.size(): sk.set_bone_pose_rotation(i, q[i])
 	sk.set_bone_pose_position(S.root, at)
 	for i in _shift(): sk.set_bone_pose_position(i, _moved[i])
 	hang()
 
 var _moved := {}
+var _posed := false
 ## The bones besides the one that carries the others that are not in their place just now (a grazing neck, a beast that has fallen): their numbers, and in _moved where they are.
 func _shift() -> Array:
 	for i: int in _moved: _moved[i] = S.rest[i].origin
@@ -457,9 +459,11 @@ static func look_from(c: Transform3D) -> void:
 	eye = c.origin
 	ahead = -c.basis.z
 
-## Whether he can be in the picture: before the eye, or so near it that his shadow may be.
+## Whether he can be in the picture: before the eye, or so near it that his shadow may be. He who has never been posed counts as seen: else the first picture
+## of him, after a quick turn of the head, has him with his arms straight out, as he was made.
 func seen() -> bool:
 	if not is_visible_in_tree(): return false
+	if not _posed: return true
 	var d := global_position - eye
 	var l := d.length_squared()
 	return l < 64.0 or l < 32400.0 and d.dot(ahead) > 0.15 * sqrt(l) - 2.0
