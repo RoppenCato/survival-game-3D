@@ -10,7 +10,7 @@ const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "Rig
 	"braidA", "braidB", "hairA", "hairB", "capeL1", "capeL2", "capeL3", "capeM1", "capeM2", "capeM3", "capeR1", "capeR2", "capeR3"]
 const OWN := 22
 ## The movements that go round: the last pose passes into the first.
-const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
+const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
 	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "tend", "sleep", "bless", "pickup", "interact"]
 const FPS := 30.0
 

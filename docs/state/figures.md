@@ -42,9 +42,9 @@ movement's time across, views down. `figs=list` names every figure, movement and
 ## The hero (`game/src/hero.gd`)
 
 He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'s. The files round him: `body.gd` (the body laid over the movements), `strokes.gd`
-(stands and strokes as poses), `hang.gd` (braids, capes), `trial.gd` (the trial piece's fight, which goes when `Fight` stands).
+(stands and strokes as poses), `hang.gd` (braids, capes).
 
-**What others set, before `hero.tick(dt)`, anew each frame** (as `fight.js` did; `trial.gd`, `before`, is a small working example):
+**What others set, before `hero.tick(dt)`, anew each frame** (as `fight.js` did; `src/stance.gd` does it now):
 
 | Field | What |
 | --- | --- |
@@ -62,3 +62,20 @@ He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'
 `to`); `one` (`{}` when he does nothing); `want_dash = true`, `dash` (`{}` when none); `step = {x, z, t}`; `shove = Vector3`; `body.knock(x, z, k)`; `fig.flash(0.24)`; `down`; `fixed = {x, y, z, yaw, clip, tilt,
 roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the node), `dress(wear)`, `fist` + `fists()`, `torch_on`; `place(p, yaw)` sets him down elsewhere; `floor_at(x, z)`;
 `fig.place("R").global_transform` where his fist is; `p, v, yaw, drawn, ground, swim, wet, speed, clip`.
+
+## The other people (`game/src/man.gd`, tables in `game/src/ways.gd`)
+
+Every person but the hero moves through `Man`: feet that stand and step, a chest that turns, a head that looks, hands led to a place, strokes along the hero's own kind of tracks.
+The figure is then `top_level`: `Man` sets where it is; the node it hangs on only decides whether it is seen.
+
+| Call | For | What it needs |
+| --- | --- | --- |
+| `Man.fighter(b, dt, hero, floor)` | `foe.gd`: a man with a weapon | `b.fig, p (or position), yaw, v, sv, d, alive, held, K {arms, shoots}, a, st, t, wt, up, gave, one, calm()`; it picks stand, wind-up, stroke, guard, reel, rest, death, the drawn bow with its string |
+| `Man.worker(q, dt, hero, o)` | `folk.gd`, `smith.gd`: one of the village | `q.fig, x, y, z, yaw, role`; `o`: `v`; `work` (`Ways.DO`: weave, haul, hang, fork, weed, mend, grind, cut, split, knock) and `hit` (called as the stroke lands); `hammer`; `sit` with `rate`; `talk` "says" or "hears"; `who` (a place he looks at); `load` "basket", "firewood", "bucket" while he goes, `held` though he stands; `clip` (a movement: "eat", "bless", "tend", "greet") with `rate`; `floor` (a `Callable`, x and z to height); `far` |
+| `Man.of(fig)` then `ask()`, fields, `tick(dt)` | anything else | the head of the file says how |
+| `Man.way_off(fig.man)` | one put away and brought back | he stands as he should at once |
+
+A foot's pace and the place in the step are read out of the movements once for each file, so feet do not slide at any speed, and walk, jog and run share one clock.
+Beyond 38 m he goes by his movements alone; out of sight nothing is worked out. Twelve men near him: 1.5 ms a frame; far off 0.3; out of sight 0.2 (2026-12-28).
+
+Sheets of it: `W=1600 H=460 sh tools/run.sh bot=people_moves out=C:/folder only=fight` (or `folk`, `cost`).

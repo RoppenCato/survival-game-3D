@@ -87,6 +87,7 @@ func _ready() -> void:
 	bits.start(things)
 	add_child(edge)
 	edge.start()
+	Build.start(self)
 	var figs := Data.info("figs.json")
 	add_child(hero)
 	hero.start(things, Vector3(figs.start[0], 0, figs.start[2]))
@@ -120,7 +121,7 @@ func light_up() -> void:
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
-	Play.keep = not (args.has("play") or args.has("shot") or args.has("looks") or args.has("bot"))
+	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
 	Gather.start(self)
 	Builder.start(self)
 	var from := pending

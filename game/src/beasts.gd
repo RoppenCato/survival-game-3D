@@ -235,8 +235,9 @@ static func think(b: Foe, dt: float) -> Array:
 ## At peace: it wanders about where it lives.
 static func _graze(b: Foe, h: Variant, dx: float, dz: float, out: bool) -> Array:
 	if b.t < 0.0:
-		b.go = 0.0 if b.rng.randf() < 0.55 else 1.0
-		b.t = 2.5 + b.rng.randf() * 6.0
+		b.go = 0.0 if b.rng.randf() < 0.55 or not b.eats else 1.0
+		b.eats = b.go > 0.0 or b.eats and b.rng.randf() < 0.6 or not b.eats   # it lifts its head now and then, and goes on eating
+		b.t = 2.5 + b.rng.randf() * 6.0 if b.eats else 1.2 + b.rng.randf() * 2.0
 		b.want = atan2(b.hx - b.p.x, b.hz - b.p.z) if Vector2(b.p.x - b.hx, b.p.z - b.hz).length() > b.roam else b.rng.randf() * TAU
 	if b.night and out and not h.down:   # a pack out hunting follows him at a trot, each a little to its own side
 		return [b.K.run * 0.5, atan2(-dx, -dz) + sin(b.p.x * 0.3 + b.p.z * 0.2) * 0.35, 2.2]
@@ -275,7 +276,18 @@ static func _deer(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 	# with the wind in his face she hears him later, with it at his back sooner
 	var ear: float = heard() * (1.0 + 0.3 * wind_to(b))
 	if out and b.d < ear and b.st != "flee": b.flee(h.p)
-	if b.st != "flee": return []
+	if b.st != "flee":
+		# a little further off she only pricks up her ears: she stands and listens his way, and goes on eating if he keeps still
+		if out and b.d < ear * 1.35 + 3.0 and heard() > HEAR.sneak:
+			if b.wary <= 0.0: b.want = atan2(-dx, -dz)
+			b.wary = maxf(b.wary, 1.8)
+		if b.wary <= 0.0: return []
+		b.wary -= dt
+		if b.wary <= 0.0:
+			b.go = 0.0
+			b.eats = true
+			b.t = 2.0
+		return [0.0, b.want, 2.6]
 	b.wit -= dt
 	if b.wit < 0.0:
 		b.wit = 0.2

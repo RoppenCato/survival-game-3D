@@ -21,6 +21,7 @@ var over := 0.0             ## 0 to 1: the bow is up
 var fray := 0.0             ## 0 to 1: something is after him, and how near
 var nigh := 0.0
 var aside := 0.0
+var round_ := 0.0           ## at a tree or a rock it swings round to his right, so that the cut is seen past his back: by so many radians
 var _turned := 0.0
 
 func look(d: Vector2, k := LOOK) -> void:
@@ -35,7 +36,8 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	over = ease_.call(over, 1.0 if I.aim else 0.0, 10.0, dt)
 	if dt > 0.0: rate = ease_.call(rate, _turned / dt, 10.0, dt)
 	_turned = 0.0
-	dist = ease_.call(dist, minf(want, 2.9) if I.aim else want, 9.0, dt)
+	round_ = ease_.call(round_, 0.0 if I.aim or I.build or foe != null else 0.46 * Gather.at_work, 4.5, dt)
+	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(want, minf(want, 4.7), round_ / 0.46), 9.0, dt)
 	cam.fov = WIDE - AIM * over
 	var eye := h.p.y + EYE
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
@@ -45,19 +47,19 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	fray = ease_.call(fray, 1.0 if on else 0.0, 3.0, dt)
 	nigh = ease_.call(nigh, clampf(1.0 - (foe.d - 2.0) / 4.0, 0.0, 1.0) if on else 0.0, 3.0, dt)
 	var up := minf(1.45, pitch + 0.17 * fray + 0.13 * nigh)
-	var out := Vector3(-sin(yaw) * cos(up), sin(up), -cos(yaw) * cos(up))
+	var way := yaw + round_
+	var out := Vector3(-sin(way) * cos(up), sin(up), -cos(way) * cos(up))
 	var from := Vector3(h.p.x, y, h.p.z)
 	var far := _free(from, out, h)
 	got = ease_.call(got, far, 26.0 if far < got else 5.0, dt)
 	var t := minf(got, far + 0.25)
 	var near := I.build or I.aim
-	var work := 0.0 if on or near else Gather.at_work   # at a tree or a rock it steps aside too: the cut is seen past his back
-	aside = ease_.call(aside, 0.72 if near else 1.15 + 0.5 * nigh if on else 1.25 * work, 9.0 if near else 3.0 if on else 6.0, dt)
+	aside = ease_.call(aside, 0.72 if near else 1.15 + 0.5 * nigh if on else 0.0, 9.0 if near else 3.0, dt)
 	var at := from + out * t
-	var right := Vector3(-cos(yaw), 0, sin(yaw))
+	var right := Vector3(-cos(way), 0, sin(way))
 	at += right * _beside(at, right, aside * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2, _least(at))
-	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), yaw + PI + 0.13 * fray + 0.07 * nigh + 0.16 * work, 0)), at)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_, 0)), at)
 	Fig.look_from(cam.global_transform)
 	h.fig.visible = t > 0.75
 

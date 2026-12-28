@@ -1,0 +1,6 @@
+#!/bin/sh
+# One of the rule tests in game/tests, without a window or a sound:  sh tools/test.sh build_test [arguments]
+cd "$(dirname "$0")/.." || exit 1
+G=engine/Godot_v4.8-stable_win64_console.exe; [ -f "$G" ] || G="C:/dev/SG 3D/$G"
+N=$1; shift
+timeout ${T:-110} "$G" --path game --headless --audio-driver Dummy --script "res://tests/$N.gd" -- "$@" 2>&1 | grep -v '^$\|RIDs of type\|_free_rids\|ObjectDB\|resources still' | awk '!s[$0]++' | head -${L:-120}
