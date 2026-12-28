@@ -23,7 +23,7 @@ func _ready() -> void:
 	main.free_eye = true
 	main.hud.visible = false
 	main.hero.visible = false
-	for f in main.foes: f.visible = false
+	for f in Beasts.list: f.visible = false
 	for n in [main.sea, main.things, main.trees]: n.visible = false
 	for n in main.get_children():
 		if n is Small: n.visible = false

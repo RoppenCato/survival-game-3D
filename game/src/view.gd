@@ -27,6 +27,7 @@ var turn := 0.0             ## so many radians round for that, and where it is o
 var _turn_to := 0.0
 var _mate: Variant = null   ## with whom
 var _side := 1.0
+var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
 
 const TALK := {"off": 3.5, "least": 0.50, "most": 0.95, "at": 0.66, "round": 1.5}   ## how far off; the one he talks with stands between so and so many radians to the side of the way it looks; brought there; never further round than this
@@ -45,7 +46,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	_turned = 0.0
 	round_ = ease_.call(round_, 0.0 if I.aim or I.build or foe != null else 0.46 * Gather.at_work, 4.5, dt)
 	_talk(dt, h, foe != null or I.aim or I.build)
-	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(lerpf(want, minf(want, 4.7), round_ / 0.46), minf(want, TALK.off), talks), 9.0, dt)
+	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(lerpf(want, minf(want, 4.7), round_ / 0.46), minf(want, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = WIDE - AIM * over
 	var eye := h.p.y + EYE
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
@@ -58,7 +59,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var way := yaw + round_ + turn
 	var out := Vector3(-sin(way) * cos(up), sin(up), -cos(way) * cos(up))
 	var from := Vector3(h.p.x, y, h.p.z)
-	var far := _free(from, out, h)
+	var far := Cave.reach(from, out, dist) if Cave.inside() else _free(from, out, h)
 	got = ease_.call(got, far, 26.0 if far < got else 5.0, dt)
 	var t := minf(got, far + 0.25)
 	var near := I.build or I.aim
@@ -167,5 +168,5 @@ func _beside(at: Vector3, right: Vector3, far: float, _h: Hero) -> float:
 	var walls := Things.walls_near(at.x, at.z)
 	for i in range(1, 7):
 		var a := at + right * far * i / 6.0
-		if _in_wall(walls, a) or a.y < Land.height(a.x, a.z) + 0.3: return far * (i - 1) / 6.0
+		if _in_wall(walls, a) or a.y < Land.height(a.x, a.z) + 0.3 or Cave.inside() and Cave.rock(a.x + right.x * 0.3, a.y, a.z + right.z * 0.3): return far * (i - 1) / 6.0
 	return far

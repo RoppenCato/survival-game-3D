@@ -79,16 +79,18 @@ static func small(name: String) -> ImageTexture:
 	return t
 
 ## The picture of a thing he carries (game/ui/icon); a thing without one of its own shows what its data names, or wood.
-static func icon(it: String) -> Texture2D:
-	var t = _icons.get(it)
+static func icon(it: String) -> Texture2D: return _of("icon", it)
+static func lit(it: String) -> Texture2D: return _of("icon_lit", it)
+
+static func _of(kind: String, it: String) -> Texture2D:
+	var t = _icons.get(kind + it)
 	if t: return t
-	var path := "res://ui/icon/%s.png" % it
-	if not ResourceLoader.exists(path):
-		var I: Dictionary = Play.ITEM.get(it, {})
-		path = "res://ui/icon/%s.png" % I.get("icon", "wood")
-		if not ResourceLoader.exists(path): path = "res://ui/icon/wood.png"
-	_icons[it] = load(path)
-	return _icons[it]
+	for k in [it, Play.ITEM.get(it, {}).get("icon", "wood"), "wood"]:
+		var path := "res://ui/%s/%s.png" % [kind, k]
+		if not ResourceLoader.exists(path): continue
+		_icons[kind + it] = load(path)
+		break
+	return _icons[kind + it]
 
 # ---- laying them down, from any _draw ----
 
@@ -105,8 +107,9 @@ static func put(c: CanvasItem, name: String, at: Vector2, k := 1.0, turn := 0.0,
 	lay(c, name, Rect2(-s / 2.0, s), tint)
 	c.draw_set_transform(Vector2.ZERO)
 
+## A thing's picture on dark oak (on vellum: picture(c, icon(it), ...)). The two sets are made by tools/ui/lit.py.
 static func draw_icon(c: CanvasItem, it: String, at: Vector2, w: float, tint := Color.WHITE) -> void:
-	picture(c, icon(it), at, w, tint)
+	picture(c, lit(it), at, w, tint)
 
 ## Any picture about its middle, w across at its longest.
 static func picture(c: CanvasItem, t: Texture2D, at: Vector2, w: float, tint := Color.WHITE) -> void:

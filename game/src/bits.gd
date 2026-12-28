@@ -107,6 +107,13 @@ func _burst(kind: String, at: Vector3, n: int, wide: float, k: float, push: Vect
 		live.append(b)
 
 ## Something won: it hops up and comes to his chest, then `then` is called.
+## The shape a thing flies to him as: its own where it has one.
+const FLIES := {"wood": "firewood", "stone": "looseStone", "flint": "flint_1", "timber": "firewood"}
+static func shape_of(what: String) -> String:
+	var n: String = FLIES.get(what, what)
+	if Things.has(n): return n
+	return "meat" if what.to_lower().contains("eat") and Things.has("meat") else "grassSheaf"
+
 func to_him(n: String, at: Vector3, then: Callable, wait := 0.0) -> void:
 	var m := things.one(n, 1)
 	add_child(m)
