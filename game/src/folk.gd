@@ -5,7 +5,7 @@ extends Node3D
 ## of work to the next, and two now and then stop to talk; a meal at noon; of an evening they sit round the fire; then home, and to bed. When it rains they go in.
 ## How they move is Man.worker's (src/man.gd), how they find their way Net's (src/net.gd).
 
-## who lives where: name, calling, woman. (LORE?: the three of Torstensdal are placeholders out of the game's own pool of names)
+## who lives where: name, calling, woman. The names are the canon's for home water; who the three of Torstensdal are is Lorne, LD's (line.folk.own): Vigdis on her grandfather Torstein's land, Mundi, and Nanna who came over from Dagnysnes
 const WHO := {
 	0: [["Hallveig", "godi", true], ["Old Aslak", "elder", false], ["Gorm", "farmer", false], ["Eyvind", "weaver", false], ["Gunnhild", "farmer", true], ["Arnfinn", "smith", false],
 		["Dagny", "weaver", true], ["Ketil", "fisher", false], ["Bera", "weaver", true]],
@@ -214,6 +214,10 @@ func _exit_tree() -> void:
 	for v in _places:
 		if v.task >= 0: WorkerThreadPool.wait_for_task_completion(v.task)
 		v.task = -1
+		for q in v.who:          # they hold on to one another: let go, or every load leaves a village behind in the memory
+			q.v = null
+			q.mate = null
+		v.who = []
 
 static func _spot(v: Place, x: float, z: float, fx: float, fz: float, role := "") -> Spot:
 	var k := v.net.near(x, z, 1.6)
@@ -518,7 +522,7 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 		if q.talk:
 			if not q.sits: want = atan2(dx, dz)
 			if q.d > 5.0: q.talk = 0
-		elif q.d < 3.4 and s and not s.sit and s.bed == null and s.work == "" and s.clip == "" and not (q.mate and q.mate.d < 6.0): want = atan2(dx, dz)
+		elif q.d < 3.4 and not Ch1.riting() and s and not s.sit and s.bed == null and s.work == "" and s.clip == "" and not (q.mate and q.mate.d < 6.0): want = atan2(dx, dz)
 		if q.t < 0.0 and s and (s.bed != null and _phase() == "night" or s.sit and _wet()): q.t = 12.0
 		if q.t < 0.0 and not q.talk and not _turned:
 			_turned = true

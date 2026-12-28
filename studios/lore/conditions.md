@@ -46,6 +46,10 @@ code. `node studios/lore/check.js` fails when a condition is used that is not on
 | `sailed` | past the last island with the ship | |
 | `start` | always: a new game | |
 
+`seen:shadow` belongs to no quest: something great has gone under him (`deep.gd`; not the fish), and folk may speak of it (`Ch1._topics`).
+
+`talk:arnor:steading` neither: he has told that the farm's other houses stand whole (`seen.steading`).
+
 Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 
 ## Every one in use

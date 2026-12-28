@@ -456,7 +456,9 @@ static func _words() -> Array:
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
-	return [line(WAITS.get(S.q, "line.arnor.taught")), Callable()]
+	if Ch1.unsaid_mended(): return [lines("line.arnor.mended"), did.bind("talk:arnor:steading")]
+	if WAITS.has(S.q): return [line(WAITS[S.q]), Callable()]
+	return [Ch1._of("line.arnor.taught", {"n": "Arnor", "role": "whole" if S.seen.has("steading") else "burnt"}), Callable()]
 
 static func _asked(moment: String, next: String) -> void:
 	did("talk:arnor:" + moment)
@@ -529,6 +531,7 @@ static func gap() -> Variant:
 	if best: return {"k": "wall", "x": best.x, "y": best.y + 1.5, "z": best.z, "d": m}
 	var L: Array = Build.lacks()
 	if L.is_empty() or absf(p.x) > 7.3 or absf(p.z - 24.0) > 8.3: return null
+	if Houses.roof_over(p.x, p.z) < INF and (absf(p.x) > 3.4 or absf(p.z - 24.0) > 4.4): return null     # under another house's roof
 	var roof := L.any(func(f): return f.k == "roof")
 	var n = null
 	var e := 1e9
@@ -604,7 +607,7 @@ static func _cook(dt: float) -> void:
 		if c == null: continue
 		if c.t < COOK:
 			c.t += dt
-			if c.t >= COOK: Snd.say("take", 0.5)
+			if c.t >= COOK: Snd.at("take", Vector3(f.x, f.y, f.z), 0.8)
 		if m: m.r.rotate_object_local(Vector3.RIGHT, dt * (0.9 if c.t < COOK else 0.15))
 
 # ---- what E would do here ----
@@ -616,8 +619,9 @@ static func what() -> Variant:
 	var p: Vector3 = h.p
 	if h.down or S.aboard == 2: return null
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
-	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
-	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
+	if S.aboard:
+		var to = Ship.ashore() if S.aboard == 3 else Boat.ashore()
+		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave} if to else null
 	if h.swim:      # over the side out of the water, or what floats there
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
@@ -664,7 +668,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
-	var fights := Fight.hunted(12.0)      # small things on the ground wait until it is over
+	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
@@ -793,16 +797,20 @@ static func die() -> void:
 		S.hp = roundf(max_hp() * 0.6)
 		S.st = max_st()
 		if Cave.inside(): Cave.leave(true)
+		Hull.bereft()
 		Fight.calm(true)
 		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
 		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
-		_boat_drifts_in(h.p)
+		if Ice.grown > 0.5: S.c1.over = 1     # she lies frozen in where she is: he can walk to her, and if he does not, she comes in spring
+		else: boat_to(h.p)
 		UI.dirty()
 		save(), 0.8))
 
-## A fall never leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
-static func _boat_drifts_in(p: Vector3) -> void:
-	if S.boat == null or Land.land_at(p.x, p.z) == Land.land_at(S.boat.x, S.boat.z): return
+## Neither a fall nor the thaw leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
+static func boat_to(p: Vector3) -> void:
+	var here = Land.land_at(p.x, p.z)
+	if S.boat == null or here == Land.land_at(S.boat.x, S.boat.z): return
+	if Ship.at() and here == Land.land_at(Ship.at().x, Ship.at().z): return
 	var b := _landing(Vector2(p.x, p.z), 4, 63)
 	if b.is_empty(): return
 	S.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
@@ -923,6 +931,7 @@ static func settle() -> void:
 	Houses.roofed(mended_all())
 	Gather.settle()
 	Boat.start_over()
+	Ice.settle()
 	if S.p:
 		var h = hero()
 		h.p = Vector3(S.p[0], S.p[1], S.p[2])

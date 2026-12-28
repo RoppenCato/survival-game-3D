@@ -9,6 +9,7 @@ const HOLE := 5.6            ## so far a line is let down into a hole
 const PIECE := 0.42          ## s between the pieces of thin ice he breaks as he swims
 const TIRES := 3.0           ## what each takes of his stamina
 const WAY := 165.0           ## how far from land the ice is walked
+const CARRIES := 2.4         ## m/s the water carries one who is too far out
 
 static var _next := 0.0
 static var _shiver := 0.0
@@ -30,6 +31,18 @@ static func bed(x: float, z: float) -> float: return maxf(Land.height(x, z), top
 ## Whether he may be so far out: the ice reaches further than a swimmer does.
 static func far(x: float, z: float) -> bool: return Ice.grown > 0.5 and Ice.off(x, z) < WAY
 
+## The way to the nearest land, from however far out.
+static func landward(x: float, z: float) -> Vector2:
+	const E := 5.0
+	return Vector2(Ice.off(x - E, z) - Ice.off(x + E, z), Ice.off(x, z - E) - Ice.off(x, z + E)).normalized()
+
+## A step he would take further out than a swimmer goes (or, in winter, than the ice is walked): what of it leads outward comes to nothing, and the water carries him
+## in. So he comes home from wherever spring finds him, by himself or faster if he swims.
+static func homeward(from: Vector2, to: Vector2, dt: float) -> Vector2:
+	var home := landward(from.x, from.y)
+	var go := to - from
+	return from + go - home * minf(0.0, go.dot(home)) + home * CARRIES * dt
+
 ## Whether a boat that lies there is frozen in.
 static func holds(x: float, z: float) -> bool:
 	if Ice.grown < 0.5: return false
@@ -40,6 +53,9 @@ static func holds(x: float, z: float) -> bool:
 ## One frame of him: after he has moved.
 static func tick(dt: float, h: Hero) -> void:
 	_next -= dt
+	if Ice.grown <= 0.0 and Play.S.c1.has("over") and h.ground and not Cave.inside() and Land.coast(h.p.x, h.p.z) > 1.0:
+		Play.S.c1.erase("over")       # he walked here over the ice, and it is gone
+		Play.boat_to(h.p)
 	if Ice.grown <= 0.0 or h.fixed != null or Cave.inside():
 		_was = h.p
 		return
@@ -48,6 +64,7 @@ static func tick(dt: float, h: Hero) -> void:
 	else:
 		_shiver = 0.0
 		var on := h.ground and top(h.p.x, h.p.z, h.p.y + 0.1) > Land.height(h.p.x, h.p.z) and h.p.y < Ice.y(h.p.x, h.p.z) + 0.2
+		if on: Play.S.c1.over = 1
 		for e: Dictionary in Ice.step(dt, h.p, Vector2(h.v.x, h.v.z).length(), h.heavy, on):
 			if e.k == "creak": Snd.say("creak" if e.lvl < 3 else "crack", 0.7 + 0.3 * e.lvl, 0.62 + 0.08 * e.lvl)
 			else: _through(h)

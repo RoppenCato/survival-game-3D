@@ -54,7 +54,9 @@ static func tick(dt: float, him: Vector3) -> void:
 	for w in walkers: _touch(w[0], w[1], touched)
 	walkers.clear()
 	for p: Plant in touched:
-		if not p in moving: moving.append(p)
+		if not p in moving:
+			moving.append(p)
+			Ears.brushed(p, him, v)
 	for i in range(moving.size() - 1, -1, -1):
 		var p := moving[i]
 		var to: Vector2 = touched.get(p, Vector2.ZERO)
