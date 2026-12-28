@@ -41,7 +41,7 @@ func _leave_and_load() -> void:
 
 func _same(step_: String) -> void:
 	for k in _was.c1:
-		if JSON.stringify(Play.S.c1.get(k), "", true) != JSON.stringify(_was.c1[k], "", true): say("!! %s: c1.%s was %s and is %s" % [step_, k, _was.c1[k], Play.S.c1.get(k)])
+		if JSON.stringify(Play.S.c1.get(k), "", true) != JSON.stringify(str_to_var(var_to_str(_was.c1[k])), "", true): say("!! %s: c1.%s was %s and is %s" % [step_, k, _was.c1[k], Play.S.c1.get(k)])
 	if bag() != _was.bag: say("!! %s: the bag was %s and is %s" % [step_, _was.bag, bag()])
 	if Build.pieces.size() != _was.built: say("!! %s: %d pieces, were %d" % [step_, Build.pieces.size(), _was.built])
 	if h().fixed or h().heavy or h().down: say("!! %s: fixed %s heavy %s down %s" % [step_, h().fixed, h().heavy, h().down])

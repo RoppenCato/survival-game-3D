@@ -8,6 +8,8 @@ Glenn for Angus, GD, 2026-12-28. Code: `game/src/hull.gd` (`Hull`: how a hull fl
 - **Building the karve:** a slip on a beach of his own turns its foot to the sea. Three stages with E, each with its things: the keel, the ribs and strakes, then rigged and launched. The last needs Old Aslak's sail.
 - **Sailing her:** he stands on the after bench, the tiller in his right hand. W more sail, S less (none, half, all), A and D steer. The wind is out of the west: with it behind or abeam about 8 m/s, into it 5.
   The yard and its braces swing round with the wind, the sail fills, she heels. 230 m from any land is deeper water and the chapter's end; then she turns home.
+- **On the sand:** she stops and the sail comes down. Towards the deep she comes off again, poled astern with S (ten seconds at most, `qa_sea aground`) or under sail; up the beach she is held fast.
+- **Never lost:** her place is written before she slides in; frozen in she comes to land in spring (`docs/state/ice.md`).
 - **Aboard and ashore:** E by her side; he goes over it and along the thwarts. Ashore wherever there is ground within reach.
 
 ## Her looks
