@@ -456,7 +456,9 @@ static func _words() -> Array:
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
-	return [line(WAITS.get(S.q, "line.arnor.taught")), Callable()]
+	if Ch1.unsaid_mended(): return [lines("line.arnor.mended"), did.bind("talk:arnor:steading")]
+	if WAITS.has(S.q): return [line(WAITS[S.q]), Callable()]
+	return [Ch1._of("line.arnor.taught", {"n": "Arnor", "role": "whole" if S.seen.has("steading") else "burnt"}), Callable()]
 
 static func _asked(moment: String, next: String) -> void:
 	did("talk:arnor:" + moment)
