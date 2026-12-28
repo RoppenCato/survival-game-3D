@@ -622,7 +622,8 @@ static func what() -> Variant:
 	if S.aboard:
 		var to = Ship.ashore() if S.aboard == 3 else Boat.ashore()
 		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave} if to else null
-	if h.swim:      # over the side out of the water, or what floats there
+	if h.swim:      # over the side out of the water, or what floats there; nobody swings himself up with a deer on his back
+		if Fight.carrying() != null: return null
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
 	if h.one.get("root"): return null
@@ -747,6 +748,8 @@ static func sleep(b: Dictionary) -> void:
 		S.day.t = 6.1
 		S.hp = max_hp()
 		S.st = max_st()
+		for q in S.cook.values(): q.t = COOK     # the night has gone for what hangs over the fire too, and for the next berry
+		S.wait = {}
 		new_day(null)
 		if S.q == "sleep":
 			set_q("boat")
