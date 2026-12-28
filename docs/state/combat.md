@@ -20,7 +20,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **The blow lands where the blade is:** the edge is followed through its sweep, and the mark is put where it met them. He steps in up to 1.05 m by himself, so a light blow finds a foe 2.9 m off.
 - **The held breath** (`FEEL.stop`): 0.055 s for a light blow, 0.095 the last of three, 0.12 a heavy, 0.13 a killing one. It begins 0.018 s after the blow (0.040 when he is struck), so what is held is a body already giving.
 - **Along with it:** the struck one blinks pale, shivers and is thrown the way the blade went: back and to the side, head and shoulders first, with a step to catch it (table below); a thrust or a push sends him straight back; blood or splinters; a sound; the eye goes 5 to 34 cm nearer, once, and glides back.
-- **The sweep** is never narrower than 20 cm on the picture's ground (30 for the strong ones), with a dark rim, so that it shows on grass; on snow it is blue-grey.
+- **The sweep** is never narrower than 20 cm as he sees it (30 for the strong ones), with a dark rim, so that it shows on grass; on snow it is blue-grey.
 - **The chain:** sword and spear have three blows, the third stronger. Held left is the heavy blow (sword and spear). Axe and pick chop on what is in front (`Gather.strike`).
 - **The guard:** raised 0.24 s or less before a blow it throws the blow back (0.19 against the Old Man): a ring, slow time, the foe opened. Earlier it is taken on the shield, or on the blade for more: the foe's blade stops at the board and springs back.
 - **The dash:** no blow finds him while it lasts; begun 0.20 s or less before one it is a perfect one: time goes slow, dust stands where he was, and whoever struck stumbles on after his own blow, stands open for 1.2 s and has no second blow ready.
@@ -38,7 +38,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **The boar** says that it means to run at him: head down and thrown from side to side, a forefoot tearing up earth, two snorts. It takes 1.25 s the first time a boar does it, 0.90 s after that; then it comes straight. Stepping aside leaves it open for 1.15 s, a parry for 1.9. **If a tree, a stone or a post stands in its way it runs its head into it** and stands swaying, open for 1.5 s; the tree shivers and drops leaves, bark or splinters fly. Nothing in the game says so: it is there to be found.
 - **The deer** hears him at 4 m standing, 5 sneaking, 9 walking, 16 running, 20 sprinting; the wind counts for a third.
 - **The farm's beasts** are never hurt: they shy from a blade and run.
-- **Where they fight:** in the shallows blows, falls and dashes throw up water, on snow and ice they throw up snow (`Bits.under`, `Bits.cloud`). Grass is pressed flat under a dead body, and under him when he has fallen, and rises when it is gone.
+- **Where they fight:** in the shallows a blow, a fall and a perfect dash throw up water, on snow and ice they throw up snow (`Bits.under`, `Bits.cloud`). Grass is pressed flat under a dead body, and under him when he has fallen, and rises when it is gone.
 - **The hunt's end:** take up, carry, lay on the table with E, butcher with a second E.
 
 ## Measured
@@ -123,7 +123,7 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 - By night, away from a fire, he, the wolves and the ground are nearly one black. Asked of Norm: a rim of moonlight on figures within about 15 m, no glow.
 - A foe's blade leaves no sweep of its own; only the glint before the blow tells where it comes from.
-- Three men at once are the easier for the farther throw: with some skill about a third less health lost than before it.
+- Three men at once are the easier for the farther throw: at skill .35 and .70 about 25 to 35% less health lost than before it.
 - A man who falls in half a metre of water lies under it and can hardly be seen.
 
 **Two things the first version of this page had wrong:** it called the boar's crash into a tree "an idea, not built" (it was in the code, copied from the browser version and never tried); and it said a spearman's point stopped a hand short, when it stopped up to 0.8 m short.
