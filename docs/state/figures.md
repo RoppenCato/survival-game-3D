@@ -75,6 +75,14 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 - **The torch** burns in the hand that has it: the right by itself, the shield's hand beside a weapon, with the shield on his back (Robin, 2026-10-29). On guard with bare hands it is held out from
   his face, and the bash is a thrust of the torch (`Strokes.TRACK.brand`; `act()` puts it in place of the shoulder). Its light on a body has a soft ceiling and goes further round than on
   a wall (`light()` in `figure.gdshader`), or he would burn white on one side and be black on the other.
+- **The shield goes with him** (Robin, 2026-12-28: "The shield looks weird when you run, cause its completely still while the character moves"). A `reach` with `swing` in it is only where the shield hangs; `Body._weigh`
+  adds his chest's way, half of the swing the movement has a free arm do (`SHARE`), and a little lag as he starts, stops, springs and lands, all through a soft spring; it tips and turns after that. `laden` says how
+  much: 1 as he goes about, 1.15 in the sprint, 0.55 on guard or with a foe near; 0.7 for the other men before a foe. How far the shield goes forth and back: 0.28 m as he walks, 0.30 as he runs, 0.39 in the
+  sprint (the free hand 0.45 to 0.53). The numbers are mine.
+- **At work the shield is on his back** (Robin, 2026-12-28: "The shield looks weird when chopping wood"): the first blow of the axe, the pick or the hammer takes it over his left shoulder in 0.24 s (`Sling`,
+  `Hero._stow`), and both hands have the haft. It comes home in 0.13 s when he guards or a foe is near, in 0.30 by itself ten seconds after the last blow, or when he puts the tool away. The quiver goes to his
+  hip meanwhile. The rules do not know of it: `in_hand.arm` stays, a blow is caught as ever; `bears()` asks whether it is on his arm to look at. Under it his braids lie still, a cloak only swings below the rim, and
+  his elbows swing less. What is in `SLUNG` is a child of the figure, moved by the sling, and not in `held`.
 - **He looks at the one he talks with** (`mate`, set by the eye), turns to them if they stand well to his side, and does not look about him meanwhile.
 - **Pushed while he looks about him** he steps after once his feet are 0.22 m behind.
 
@@ -192,6 +200,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `bot=` | `only=` |
 | --- | --- |
 | `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
+| `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `work` (the pick and the hammer, pictures only): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |

@@ -1,0 +1,191 @@
+extends Sheet
+## The shield on his arm as he goes, and on its way to his back when he works: how far it swings beside the free hand, whether anything of him goes through it, and whether it ever jumps.
+##   GODOT="--fixed-fps 60" sh tools/run.sh bot=shield_moves out=C:/folder [only=gaits,ways,work] [pic=1]
+
+const GOES := [["stands", "", 0.0], ["sneaks", "w", 0.0], ["walks", "w", 0.0], ["runs", "w", 0.0], ["sprints", "w", 1.0], ["on guard", "w", 0.0], ["on guard aside", "a", 0.0], ["backs", "s", 0.0]]
+const YARD := Vector3(60.0, 4.0, -1.4)
+
+var worst := 0.0                 ## the longest way the shield went in a sixtieth, seen from him, in metres; and how far it turned
+var turned := 0.0
+var _was := Transform3D.IDENTITY
+var _known := false
+
+func shield() -> Transform3D: return main.hero.sling.shield.node.transform
+
+func bone(i: int) -> Vector3: return main.hero.body.Ki * main.hero.body.P[i]
+
+func arm(it: String, on_arm := true) -> void:
+	Play.S.gear.shield = "shield" if on_arm else null
+	if it and not Play.count(it): Play.give(it, 1, true)
+	Play.S.hand = Play.S.slots.find_custom(func(s: Variant) -> bool: return s != null and s.it == it) if it else -1
+	Play.wear()
+	ticks(40)
+
+## n sixtieths, each looked at.
+func watch(n: int, each := Callable()) -> void:
+	for i in n:
+		ticks(1)
+		var t := shield()
+		if _known:
+			worst = maxf(worst, t.origin.distance_to(_was.origin))
+			turned = maxf(turned, rad_to_deg(t.basis.get_rotation_quaternion().angle_to(_was.basis.get_rotation_quaternion())))
+		_was = t
+		_known = true
+		if each.is_valid(): each.call(t)
+
+func said(what: String) -> void:
+	say("%-34s at most %.3f m and %.0f degrees in a sixtieth" % [what, worst, turned])
+	worst = 0.0
+	turned = 0.0
+
+func play() -> void:
+	var h: Hero = main.hero
+	h.one = {}
+	h.fixed = null
+	main.hud.visible = false
+	Play.S.gear.merge({"tunic": "tunic", "trousers": "trousers", "shoes": "shoes", "quiver": "quiver"}, true)
+	set_at(YARD.x, YARD.y, YARD.z)
+	arm("woodSword")
+	if on("gaits"):
+		for g: Array in GOES:
+			set_at(YARD.x, YARD.y, YARD.z)
+			main.hands.sneak_on = g[0] == "sneaks"
+			main.hands.walk_on = g[0] == "walks"
+			if (g[0] as String).begins_with("on guard"): Fight.guard(true)
+			if g[1]: hold(g[1])
+			hold("shift", g[2])
+			ticks(50)
+			_known = false
+			var a := [Vector3.INF, -Vector3.INF, Vector3.INF, -Vector3.INF, 1e9, -1e9, 1e9, -1e9]
+			var through := {}
+			watch(90, func(t: Transform3D) -> void:
+				var s := t.origin - bone(Body.SPINE2)
+				var r := bone(Body.R_ARM + 2) - bone(Body.R_ARM)
+				a[0] = (a[0] as Vector3).min(s)
+				a[1] = (a[1] as Vector3).max(s)
+				a[2] = (a[2] as Vector3).min(r)
+				a[3] = (a[3] as Vector3).max(r)
+				var n := t.basis.y      # its face; z is the forearm's way, turned about
+				a[4] = minf(a[4], rad_to_deg(atan2(n.x, n.z)))
+				a[5] = maxf(a[5], rad_to_deg(atan2(n.x, n.z)))
+				var x := t.basis.z
+				a[6] = minf(a[6], rad_to_deg(asin(clampf(x.y, -1, 1))))
+				a[7] = maxf(a[7], rad_to_deg(asin(clampf(x.y, -1, 1))))
+				for q: Array in [["his head", bone(Body.HEAD) + Vector3(0, 0.08, 0), 0.10], ["his left thigh", bone(Body.L_THIGH).lerp(bone(Body.L_THIGH + 1), 0.6), 0.075], ["his left knee", bone(Body.L_THIGH + 1), 0.06], ["his right knee", bone(Body.R_THIGH + 1), 0.06], ["his left shoulder", bone(Body.L_ARM), 0.05]]:
+					var l := t.affine_inverse() * (q[1] as Vector3)
+					if Vector2(l.x, l.z).length() < 0.42 and l.y > -float(q[2]): through[q[0]] = snappedf(maxf(through.get(q[0], 0.0), float(q[2]) + l.y), 0.01))
+			var s: Vector3 = a[1] - a[0]
+			var r: Vector3 = a[3] - a[2]
+			say("%-15s the shield %.2f forth and back, %.2f up and down, %.2f aside; faces %.0f to %.0f, rolls %.0f; the right hand %.2f, %.2f, %.2f%s" % [g[0], s.z, s.y, s.x, a[4], a[5], a[7] - a[6], r.z, r.y, r.x, "; through it: %s" % through if through else ""])
+			if main.args.has("pic"):
+				for e: Array in [["back", PI, 2.8, 1.5], ["side", 1.57, 2.8, 1.2], ["front", 0.5, 2.8, 1.2]]:
+					eye = e.slice(1)
+					await strip("%s_%s" % [(g[0] as String).replace(" ", "_"), e[0]], 10, 4)
+			Fight.guard(false)
+			hold("shift", 0.0)
+			if g[1]: hold(g[1], 0.0)
+			main.hands.sneak_on = false
+			main.hands.walk_on = false
+			ticks(30)
+	if on("ways"):
+		set_at(YARD.x, YARD.y, YARD.z)
+		_known = false
+		worst = 0.0
+		turned = 0.0
+		hold("w")
+		watch(40)
+		said("sets off")
+		hold("shift")
+		watch(40)
+		said("and sprints")
+		main.view.yaw += PI
+		watch(40)
+		said("turns about")
+		main.hands.jump = true
+		watch(60)
+		said("leaps and lands")
+		hold("w", 0.0)
+		hold("shift", 0.0)
+		watch(40)
+		said("stops")
+		main.hero.want_dash = true
+		watch(50)
+		said("dodges")
+		Fight.guard(true)
+		watch(30)
+		said("guards")
+		Fight.guard(false)
+		watch(40)
+		said("lowers it")
+		for i in 3:
+			Fight.press(true)
+			Fight.press(false)
+			watch(30)
+		said("three blows of the sword")
+		watch(60)
+		for it in ["stoneAxe", "stonePick"]:
+			arm(it)
+			_known = false
+			ticks(40)
+			h.act("chop" if it == "stoneAxe" else "mine", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE["chop" if it == "stoneAxe" else "mine"]))
+			watch(1)
+			watch(16)
+			want(h.sling.shield.u >= 1.0, "%s: the shield is on his back 17 sixtieths into the first blow (%.2f)" % [it, h.sling.shield.u])
+			want(h.in_hand.has("arm"), "and the rules still know of it")
+			watch(60)
+			said("%s, to his back" % it)
+			for i in 3:      # a foe about while he fells on: it stays there between the blows
+				Fight.aware = 2.0
+				h.act("chop", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE.chop))
+				watch(44)
+				want(h.sling.shield.u >= 1.0, "with a foe about it does not go to and fro between two blows (%.2f)" % h.sling.shield.u)
+			Fight.aware = 0.0
+			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE.chop))
+			said("three more")
+			watch(120)
+			want(h.slung, "two seconds later it hangs there still")
+			Fight.guard(true)
+			watch(9)
+			want(h.sling.shield.u <= 0.0, "nine sixtieths after he guards it is on his arm (%.2f)" % h.sling.shield.u)
+			watch(20)
+			said("home to his arm for the guard")
+			Fight.guard(false)
+			watch(20)
+			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE.chop))
+			watch(int(Hero.WORK * 60.0) + 70)
+			want(not h.slung and h.sling.shield.u <= 0.0, "%.0f seconds after the last blow it is on his arm again" % Hero.WORK)
+			said("and home by itself")
+		arm("woodSword")
+		_known = false
+		Play.S.torch_on = true
+		if not Play.count("torch"): Play.give("torch", 1, true)
+		Play.wear()
+		watch(40)
+		want(h.sling.shield.u >= 1.0, "a torch in his left hand: the shield on his back")
+		said("the torch lit")
+		Play.S.torch_on = false
+		Play.wear()
+		watch(40)
+		want(h.sling.shield.u <= 0.0, "and home when it is out")
+		said("the torch out")
+	if on("work") and main.args.has("pic"):      # the pick and the hammer, from behind and from his left
+		set_at(YARD.x, YARD.y, YARD.z)
+		for g: Array in [["pick", "stonePick", "mine"], ["hammer", "woodSword", "knock"]]:
+			for e: Array in [["back", PI - 0.5, 3.0, 1.5], ["left", 1.57, 3.0, 1.2]]:
+				arm(g[1])
+				if g[2] == "knock": h.give("R", "mallet")
+				Fight.guard(true)      # it comes home first
+				ticks(30)
+				Fight.guard(false)
+				ticks(30)
+				eye = e.slice(1)
+				h.act("overhead" if g[2] == "knock" else g[2], {"blow": true, "k": 42.0, "kind": "axe"}.merged(Fight.STROKE[g[2]]))
+				await strip("%s_%s" % [g[0], e[0]], 10, 4)
+				ticks(60)
+		arm("woodSword")
+		for n: String in ["pickup", "interact"]:
+			for e: Array in [["back", PI - 0.5, 3.0, 1.5], ["left", 1.57, 3.0, 1.2]]:
+				ticks(60)
+				eye = e.slice(1)
+				h.act(n, {})
+				await strip("%s_%s" % [n, e[0]], 10, 5)

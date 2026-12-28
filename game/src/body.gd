@@ -191,6 +191,8 @@ var gait := 0.0                  ## where in his step he is, for hands that bob
 var one_hand := false            ## no shield: a one-handed stroke leaves the left hand alone
 var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap}
 var reach_l := {}
+var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
+var busy_l := false              ## his left hand is about something else than the pose says: it goes where reach_l has it
 
 func clear() -> void:
 	pose = null
@@ -220,6 +222,8 @@ func clear() -> void:
 	look = null
 	floor_at = Callable()
 	earth = Callable()
+	laden = 0.0
+	busy_l = false
 
 func take(p: Pose) -> void:
 	pose = p
@@ -250,6 +254,20 @@ class Hand:
 	var known := false           ## where the grip was last, as shown
 	var lp := Vector3.ZERO
 	var lq := Quaternion()
+
+## The shield on his arm: a weight that is carried along by his chest and his arm's swing, comes a little after them and tips as it goes (_weigh).
+class Weight:
+	var known := false
+	var hand := Vector3.ZERO     ## the middle of the free arm's swing, from the shoulder; of the chest's way; and of its turning
+	var mid := Vector3.ZERO
+	var yaw := 0.0
+	var at := Vector3.ZERO       ## where he was,
+	var v := Vector3.ZERO        ## and how fast he has gone of late
+	var p := Vector3.ZERO        ## how far it is from where it would hang, and how fast that goes
+	var pv := Vector3.ZERO
+	var r := Vector3.ZERO        ## how far it is tipped: in its own plane as the arm goes, toward the front, out at the foot
+	var rv := Vector3.ZERO
+	var k := 0.0                 ## how much of it is seen
 
 class Foot:
 	var thigh := 0               ## his thigh's bone; shin, foot and toes after it
@@ -295,6 +313,7 @@ var wh := 0.0
 var right := Hand.new()
 var left := Hand.new()
 var swings := 0.0                    ## the side whose foot the pose swings through the air (1 left, -1 right): it is not planted, and takes no step of its own
+var weight := Weight.new()
 var foot_l := Foot.new()
 var foot_r := Foot.new()
 var planted := 0.0
@@ -701,7 +720,7 @@ func tick(dt: float) -> void:
 	# 7. the arms
 	_fk(L_SHOULDER, Fig.OWN)
 	_arm(right, reach_r, on and (pose.track.has_r if pose.track else pose.has_r), RP, dt)
-	_arm(left, reach_l, on and (pose.track.has_l and not (pose.track.one and one_hand) if pose.track else pose.has_l), LP, dt)
+	_arm(left, reach_l, on and not busy_l and (pose.track.has_l and not (pose.track.one and one_hand) if pose.track else pose.has_l), LP, dt)
 	q[0] = (Ki * G[0]).normalized()
 	f.at = Ki * P[0]
 
@@ -788,6 +807,49 @@ func _leg(o: Foot, led: float, going: float, fyaw: float, y0: float, ground: boo
 		if o.wheel > 1.0: toe = G[i + 2].inverse() * Quaternion(Vector3(c, 0, -s), -o.wheel * D * 0.8 * led) * G[i + 2] * toe
 		q[i + 3] = toe.normalized()
 
+const SHARE := 0.50              ## how much of the free arm's swing is left to the arm with the shield on it
+const GIVES := 0.028             ## how far it stays behind for each metre a second he gains
+const PLACE := Vector2(260.0, 17.6)     ## its spring and its damping: they put it a tenth of a step behind him,
+const TIP := Vector2(140.0, 9.5)        ## and its tipping a little more
+
+## The shield goes with him: with his chest wholly, with the arm by a share of what the movement has a free arm do, so that every gait gives it its own swing. It is let go of a little as he
+## starts, stops, springs and lands. Robin, 2026-12-28: "The shield looks weird when you run, cause its completely still while the character moves".
+## much: how much of it is seen now. hand: where the movements have the hand.
+func _weigh(A: Hand, hand: Vector3, much: float, dt: float) -> void:
+	var W := weight
+	if dt < 1e-4: return
+	var c := P[SPINE2]
+	var h := hand - P[A.up]
+	var e := (G[SPINE2] * back[SPINE2]) * ZZ
+	var cy := atan2(e.x, e.z)
+	var v := (Fp - W.at) / dt
+	W.at = Fp
+	if not W.known or v.length_squared() > 400.0:      # new on his arm, or he was set down somewhere else
+		W.known = v.length_squared() <= 400.0
+		W.hand = h
+		W.mid = c
+		W.yaw = cy
+		W.v = v if W.known else Vector3.ZERO
+		W.p = Vector3.ZERO
+		W.pv = Vector3.ZERO
+		W.r = Vector3.ZERO
+		W.rv = Vector3.ZERO
+		return
+	var u := 1.0 - exp(-2.5 * dt)
+	W.hand = W.hand.lerp(h, u)
+	W.mid = W.mid.lerp(c, u)
+	W.yaw = lerp_angle(W.yaw, cy, u)
+	W.v = W.v.lerp(v, 1.0 - exp(-8.0 * dt))
+	W.k = ez(W.k, much, 9.0 if much > W.k else 24.0, dt)
+	var arm := h - W.hand
+	var to := ((c - W.mid) * 0.9 + arm * SHARE + (Fq.inverse() * (W.v - v) * GIVES).limit_length(0.10)).limit_length(0.24)
+	var s := minf(dt, 1.0 / 30.0)
+	W.pv += ((to - W.p) * PLACE.x - W.pv * PLACE.y) * s
+	W.p += W.pv * s
+	var tip := Vector3(-0.95 * arm.z, wrapf(cy - W.yaw, -PI, PI) - 0.45 * arm.z, -0.25 * W.pv.y).clampf(-0.5, 0.5)
+	W.rv += ((tip - W.r) * TIP.x - W.rv * TIP.y) * s
+	W.r += W.rv * s
+
 func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float) -> void:
 	var up := A.up
 	var hand := up + 2
@@ -798,6 +860,11 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float) -> void:
 	var cq := G[hand] * A.gq
 	var cp := P[hand] + G[hand] * A.gp
 	var led := posed or not r.is_empty()
+	var heavy := A.side > 0.0 and laden > 0.0
+	if heavy: _weigh(A, cp, laden * (0.75 if posed and pose.sway and not pose.track else 1.0 if not posed and r.has("swing") else 0.0), dt)
+	elif A.side > 0.0:
+		weight.known = false
+		weight.k = 0.0
 	if not led and A.w * exp(-13.0 * dt) < 0.012:
 		A.w = 0.0
 		A.wp = 0.0
@@ -893,9 +960,11 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float) -> void:
 	A.ew = ez(A.ew, 1.0 if led and by_e else 0.0, 24.0, dt)
 	var q := f.q
 	var HQ := (cq.normalized().slerp(A.q, minf(1.0, A.w)) * A.gq.inverse()).normalized()
+	if heavy: HQ = (Quaternion(UPY, weight.r.y * weight.k) * Quaternion(XX, weight.r.x * weight.k) * Quaternion(ZZ, weight.r.z * weight.k) * HQ).normalized()
 	var wp := A.w * A.wp
 	if wp > 0.004:
 		var p := cp.lerp(A.p, wp)
+		if heavy: p += weight.p * weight.k
 		var wrist := p - HQ * A.gp
 		if wp > 0.3:   # the shoulder goes a little with the hand
 			var a := P[up] - P[up - 1]

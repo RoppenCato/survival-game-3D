@@ -59,7 +59,9 @@ var fig: Fig
 var body: Body
 var wear := {}
 var in_hand := {}                ## what is where: "R", "L", "arm", "back", "shieldBack", "hip", "quiverHip"
-var held := {}                   ## and the thing itself
+var held := {}                   ## and the thing itself, for what a hand or the belt has; the shield and the quiver are the sling's
+var sling: Sling                 ## the shield on its way between his arm and his back
+var slung := false               ## it is on his arm by the rules (in_hand), but he has put it on his back to have both hands for his work
 var fist := false                ## his hands are closed though they hold nothing
 var palm := {"R": "open", "L": "open"}
 var torch_on := false
@@ -112,6 +114,9 @@ var _key0: Variant = null
 var _fresh := 0.0
 var _hot := false
 var _both := false
+var _under_it := false           ## the shield hangs over his hair and his cloak
+var _loose := {}                 ## how far each of their links may bend when it does not
+var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the axe
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
 func start(_things: Things, at_: Vector3) -> void:
@@ -126,7 +131,10 @@ func start(_things: Things, at_: Vector3) -> void:
 	body = Body.new(fig)
 	fig.body = body
 	fig.over = true
+	sling = Sling.new(fig)
 	hang = Hang.new(fig)
+	for l in hang.hair: _loose[l] = l.most
+	for chain: Array in hang.capes: for l: Hang.Link in chain: _loose[l] = l.most
 	_calm_hit()
 	_archer()
 	dress({})
@@ -184,26 +192,68 @@ func dress(w: Dictionary) -> void:
 	hang.tuck(true if w.get("hood") else false)
 	fists()
 
+const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
+const WORK := 10.0               ## seconds the shield stays on his back after the last blow of the axe or the pick: from one tree to the next
+
+## Whether the shield is on his arm, and the hand under it not free.
+func bears() -> bool:
+	return in_hand.has("arm") and not slung
+
+## The shield goes on his back while he fells, breaks stone or hammers, and home to his arm when he guards, when a foe is near, or when he has done
+## (Robin, 2026-12-28: "The shield looks weird when chopping wood"). The rules do not know of it: a blow is caught as ever, and the shield is there by then.
+func _stow(dt: float, o: Dictionary) -> void:
+	var T := Strokes.TRACK
+	var work: bool = o.get("track") != null and (is_same(o.track, T.chop) or is_same(o.track, T.mine) or is_same(o.track, T.knock))
+	var r: String = in_hand.get("R", "")
+	if work: _work = WORK
+	elif guarding or o.has("blow") or o.has("bash") or o.get("hurt") or down: _work = 0.0
+	else: _work = (_work if not alert and (r.containsn("axe") or r.containsn("pick")) else minf(_work, 0.5)) - dt      # half a second: it does not go to and fro between two blows
+	var on := in_hand.has("arm") and _work > 0.0 and not guarding
+	if on != slung:
+		slung = on
+		fists()
+	var back: bool = slung or in_hand.has("shieldBack") or in_hand.has("shieldLow")
+	var S := sling
+	S.want(S.shield, in_hand.get("arm", in_hand.get("shieldBack", in_hand.get("shieldLow", ""))), back, dt, Sling.TO_BACK if back else Sling.AT_ONCE if guarding or alert else Sling.TO_ARM)
+	var q: String = in_hand.get("back", in_hand.get("quiverHip", ""))
+	S.want(S.quiver, q, in_hand.has("quiverHip") or slung, dt, Sling.TO_BACK)
+	fig.parts.baldric.visible = q != "" and S.quiver.u < 0.5
+	var under: bool = S.shield.node != null and S.shield.u > 0.3
+	if under != _under_it:      # his braids lie between it and his neck, and do not fly out through the boards
+		_under_it = under
+		_press(under)
+	S.pad = Vector2(0.065, -0.09) if wear.get("cloak") else Vector2.ZERO
+
+## What hangs down his back lies under the shield when it is there: his braids do not fly out through the boards, and of a cloak only the end below its rim swings freely.
+func _press(on: bool) -> void:
+	for l in hang.hair: l.most = 0.12 if on else _loose.get(l, l.most)
+	for chain: Array in hang.capes:
+		for l: Hang.Link in chain: l.most = [0.10, 0.12, 0.55][l.i] if on else _loose.get(l, l.most)
+	hang.weight = 1.0 if on else 0.0
+
 ## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or stowed on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" (what has a haft or a blade). null empties it.
 func give(where: String, model: Variant) -> void:
 	var n: String = model if model else ""
 	if in_hand.get(where, "") == n: return
 	if n: in_hand[where] = n
 	else: in_hand.erase(where)
+	if where in SLUNG:       # hung on him by the sling, that carries them from one place to the other
+		if where == "back": fig.parts.baldric.visible = n != ""
+		fists()
+		return
 	var m := fig.hold(where, n)
 	if m: held[where] = m
 	else: held.erase(where)
 	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze")):   # what is heavy at its end hangs by its head, the haft down
 		m.rotation.x = PI
 		m.position.y = (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03
-	if where == "back": fig.parts.baldric.visible = n != ""
 	if where == "hip": fig.parts.loop.visible = n != ""
 	fists()
 
 ## Each hand has three shapes, one shown: round what it holds, or as `palm` says ("open", "loose", "fist").
 func fists() -> void:
 	for s in ["R", "L"]:
-		var full: bool = fist or in_hand.has(s) or s == "L" and (in_hand.has("arm") or _both)
+		var full: bool = fist or in_hand.has(s) or s == "L" and (bears() or _both or sling.busy())
 		var k: String = "fist" if full else palm[s]
 		fig.parts["arm" + s].visible = k == "open"
 		fig.parts["loose" + s].visible = k == "loose"
@@ -730,9 +780,12 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	L.advance(dt)
 	U.advance(dt)
 	fig.sample()
+	if _under_it and gc and not tracked: Man.quiet(fig, 0.42)      # his elbows would go through the shield on his back
 	_pose(dt, o, acts, tracked, hopping, rest, F, I)
 	body.tick(dt)
 	fig.write()
+	sling.hang(sling.shield, "arm", "shieldLow" if in_hand.has("shieldLow") else "shieldBack", Sling.ROUND.shield)
+	sling.hang(sling.quiver, "back", "quiverHip", Sling.ROUND.quiver)
 	fig.pale(real)
 	if not wear.get("hood"): hang.swing_hair(dt)
 	if wear.get("cloak"): hang.swing_cape(dt, swim, _under if down or F and fixed.get("lie") else Callable())
@@ -754,10 +807,11 @@ func _aloft(dt: float) -> float:
 ## The pose laid over the movements, and all else that is asked of the body this frame.
 func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, F: bool, I: Hands) -> void:
 	var B := body
+	_stow(dt, o)
 	var blow: bool = acts and o.get("blow")
 	var hurt: bool = acts and o.get("hurt")
 	var spear: bool = o.get("kind") == "spear" or stance == Strokes.POSE.spear or stance == Strokes.POSE.windSpear
-	var two: bool = in_hand.has("R") and not in_hand.has("L") and not in_hand.has("arm") and (tracked and o.track.two or spear)
+	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (tracked and o.track.two or spear)
 	if two != _both:
 		_both = two
 		fists()
@@ -859,10 +913,14 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.out = 4.0 + _dashed * 80.0 if _hopped and _dashed < 0.10 else 14.0 if acts else 10.0
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
-	B.one_hand = not in_hand.has("arm")
+	B.one_hand = not bears()
 	if (heavy or one.has("grab")) and not F: _by_the_legs()
 	B.reach_r = reach.R if reach.R != null else {}
 	B.reach_l = reach.L if reach.L != null else {}
+	if bears() and not (F or down or swim): B.laden = 0.55 if alert or guarding else 1.15 if fast else 1.0
+	if sling.busy() and not guarding and not in_hand.has("L"):      # his hand goes up over the shoulder with it, or up to fetch it
+		B.busy_l = true
+		B.reach_l = Stance.over_shoulder(sling.shield.u, sling.shield.way)
 	if not (F or swim or down or rung):
 		B.earth = _under
 		if not (aloft or hopping or tilt > 0.05): B.floor_at = _under

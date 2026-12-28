@@ -5,10 +5,10 @@ extends RefCounted
 
 const DRAW := [0.60, 1.0]          ## the part of the movement `bow_draw` in which the string comes back
 
-## The shield by his side: hanging at rest, up before the ribs as he walks, higher and further out as he runs.
-static var SIDE := _slab(Vector3(0.96, 0.10, 0.26), Vector3(-0.22, -0.55, 0.80), Vector3(0.36, 0.95, 0.20), {"k": 16.0, "sway": 1.0})
-static var SIDEW := _slab(Vector3(0.92, 0.06, 0.38), Vector3(-0.34, -0.30, 0.89), Vector3(0.34, 1.02, 0.26), {"k": 16.0, "bob": 0.5})
-static var SIDERUN := _slab(Vector3(0.86, 0.10, 0.50), Vector3(-0.50, 0.02, 0.86), Vector3(0.29, 1.12, 0.32), {"k": 18.0, "bob": 1.0})
+## The shield by his side: hanging at rest, up before the ribs as he walks, higher and further out as he runs. swing: it goes with him (Body._weigh).
+static var SIDE := _slab(Vector3(0.96, 0.10, 0.26), Vector3(-0.22, -0.55, 0.80), Vector3(0.36, 0.95, 0.20), {"k": 16.0, "sway": 1.0, "swing": 1.0})
+static var SIDEW := _slab(Vector3(0.92, 0.06, 0.38), Vector3(-0.34, -0.30, 0.89), Vector3(0.34, 1.02, 0.26), {"k": 16.0, "swing": 1.0})
+static var SIDERUN := _slab(Vector3(0.86, 0.10, 0.50), Vector3(-0.50, 0.02, 0.86), Vector3(0.29, 1.12, 0.32), {"k": 18.0, "swing": 1.0})
 ## What he holds is carried, not waved about: low as he stands or walks, forward as he runs. No p: the hand stays where the movements have it, and only turns.
 const LOW := {"y": Vector3(-0.12, -0.42, 0.90), "x": Vector3(0, -0.90, -0.42), "k": 14.0, "m": 0.85}
 const HIGH := {"y": Vector3(-0.16, 0.06, 0.98), "x": Vector3(0, -0.98, 0.06), "k": 14.0, "m": 0.85}
@@ -73,7 +73,7 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	var own: bool = h.fixed == null and not h.down and not h.heavy and not h.swim
 	var dashing := not h.dash.is_empty()
 	var hopping: bool = dashing and h.dash.hop
-	var arm := h.in_hand.has("arm")
+	var arm := h.bears()
 	var brand: bool = h.in_hand.get("L") == "torch"
 	var fast: bool = h.speed > Hero.RUNS or dashing
 	if own and h.in_hand.has("R") and k != "torch" and not h.is_("root") and not h.is_("hurt"):
@@ -97,12 +97,18 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	if h.heavy: h.hold = {"name": "carry", "rate": maxf(0.3, h.speed / 3.0), "k": 9.0}
 	if o.get("name") == "bow_shoot": h.stance = Strokes.archer(h.bow_q, 40.0)
 
+## His left hand with the shield on its way: up from his side to over the shoulder, where it is let go; or up there for it, and home with it. u: how far toward his back it is (Sling).
+static func over_shoulder(u: float, way: float) -> Dictionary:
+	var e := smoothstep(0.0, 1.0, u) if way > 0.0 else sin(PI * minf(1.0, u))
+	return {"p": Vector3(0.40, 1.06, 0.22).lerp(Vector3(0.36, 1.50, -0.02), e), "y": Vector3(0.10, 0.45, 0.88).lerp(Vector3(-0.35, 0.80, -0.48), e), "x": Vector3(0.2, -0.88, 0.45).lerp(Vector3(0.90, 0.40, 0.10), e),
+		"k": 40.0, "e": Vector3(0.85, -0.25, -0.35)}
+
 ## In a dash the shield goes down with his hips.
 static func _by_hip(h: Hero) -> Dictionary:
 	var d := SIDEW.duplicate()
 	d.p = Vector3(0.44, 1.10 - 0.85 * maxf(0.0, 0.96 - (h.fig.bone("Hips").origin.y - h.drawn)), 0.30)
 	d.k = 30.0
-	d.bob = 0.0
+	d.erase("swing")
 	return d
 
 ## He bends into a blow at something low.

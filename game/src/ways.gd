@@ -135,7 +135,7 @@ const _ELBOW_R := Vector3(-0.7, -0.6, -0.4)
 const _ELBOW_L := Vector3(0.7, -0.6, -0.4)
 ## Running: the shield up by his ribs, the weapon forward
 static var RUN := {
-	"arm": _slab(Vector3(0.80, 0.10, 0.60), Vector3(-0.60, 0.02, 0.80), Vector3(0.26, 1.14, 0.34), 14.0, {"bob": 1.0}),
+	"arm": _slab(Vector3(0.80, 0.10, 0.60), Vector3(-0.60, 0.02, 0.80), Vector3(0.26, 1.14, 0.34), 14.0, {"swing": 1.0}),
 	"sword": {"y": Vector3(-0.16, 0.30, 0.94), "x": Vector3(0, -0.94, 0.3), "k": 12.0, "m": 0.85},
 	"axe": {"y": Vector3(-0.16, 0.50, 0.86), "x": Vector3(0, -0.86, 0.5), "k": 12.0, "m": 0.85},
 	"axeL": {"y": Vector3(0.16, 0.50, 0.86), "x": Vector3(0, -0.86, 0.5), "k": 12.0, "m": 0.85},
@@ -145,7 +145,7 @@ static var RUN := {
 }
 ## At ease with it
 static var EASY_WITH := {
-	"arm": _slab(Vector3(0.96, 0.10, 0.26), Vector3(-0.22, -0.55, 0.80), Vector3(0.36, 0.95, 0.20), 12.0, {"sway": 1.0}),
+	"arm": _slab(Vector3(0.96, 0.10, 0.26), Vector3(-0.22, -0.55, 0.80), Vector3(0.36, 0.95, 0.20), 12.0, {"sway": 1.0, "swing": 1.0}),
 	"sword": {"y": Vector3(-0.12, -0.42, 0.90), "x": Vector3(0, -0.90, -0.42), "k": 10.0, "m": 0.85},
 	"axe": {"y": Vector3(-0.12, -0.30, 0.95), "x": Vector3(0, -0.95, -0.3), "k": 10.0, "m": 0.85},
 	"club": {"y": Vector3(-0.12, -0.42, 0.90), "x": Vector3(0, -0.90, -0.42), "k": 10.0, "m": 0.85},

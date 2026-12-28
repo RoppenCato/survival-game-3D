@@ -47,6 +47,7 @@ var puff := 1.0                  ## how hard he breathes
 var dy := 0.0
 var feet := Vector3.ZERO         ## his feet set further out and up than his movement has them (src/body.gd): a seat lower than a bench
 var far := false                 ## his movements alone will do
+var laden := 1.0                 ## how freely the shield on his arm goes with him (Body.laden)
 
 # ---- what goes on in him
 var gait := 0.0
@@ -139,6 +140,7 @@ func ask() -> void:
 	dy = 0.0
 	feet = Vector3.ZERO
 	far = false
+	laden = 1.0
 
 ## A stroke at u of it, as the pose asked for.
 func track(T: Body.Track, u: float, kb: float, kh: float, kin: float, head := -1.0) -> void:
@@ -235,6 +237,7 @@ func tick(dt: float) -> void:
 	B.feet = feet
 	B.gait = gait
 	B.one_hand = not f.held.has("arm")
+	B.laden = 0.0 if B.one_hand else laden
 	B.reach_r = reach_r
 	B.reach_l = reach_l
 	if not rigid: B.floor_at = floor_at if floor_at.is_valid() else ground
@@ -245,9 +248,11 @@ func tick(dt: float) -> void:
 	if f.parts.has("cloak"): _cloak(dt, eye < CLOAK * CLOAK)
 
 ## Under a cloak the arms swing less as he goes: k of the way to where they hang in the middle of a step.
-func _quiet_arms(k_: float) -> void:
+func _quiet_arms(k_: float) -> void: quiet(f, k_)
+
+static func quiet(fig: Fig, k_: float) -> void:
 	for i: int in [Body.L_ARM, Body.L_FORE, Body.R_ARM, Body.R_FORE]:
-		f.q[i] = f.q[i].slerp(_hung(f.S)[i], k_)
+		fig.q[i] = fig.q[i].slerp(_hung(fig.S)[i], k_)
 
 static var _hangs := {}
 static func _hung(S: Fig.Src) -> Dictionary:
@@ -340,6 +345,7 @@ static func fighter(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> voi
 	var moving := Vector2(m.go, m.side).length()
 	var fast := moving > 3.4
 	if not calm and not h.down: m.look = h.p + Vector3(0, 1.45, 0)
+	if not calm: m.laden = 0.7
 	m.puff = 1.0 if calm else 2.6 if w == "twin" else 1.7
 	if struck: m._struck(o)
 	elif (wind or hit) and A.get("shot"): m._shoot(b, h, wind)
@@ -424,7 +430,7 @@ func _carry(w: String, shield: bool, easy: bool, moving: float) -> void:
 	pose = null
 	var W: Dictionary = Ways.EASY_WITH if easy else Ways.RUN
 	var s := 1.0 if moving > 0.3 else 0.0
-	if shield: reach_l = _bobbing(W.arm, s)
+	if shield: reach_l = W.arm
 	if w == "bow": reach_l = _bobbing(W.bow, s)
 	elif w == "twin":
 		reach_r = Ways.RUN.axe
