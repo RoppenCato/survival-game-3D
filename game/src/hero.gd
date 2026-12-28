@@ -40,7 +40,7 @@ var alert := false               ## something near means him harm
 var guarding := false            ## the guard is up
 var shove: Variant = null        ## what pushes him, metres a second
 var step: Variant = null         ## he is carried so for a moment: {x, z, t}
-var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}; arms: he may use the bow where he stands
+var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}; arms: he may use the bow where he stands; feet: Body.feet
 var down := false                ## he has fallen
 var heavy := false               ## he carries something big
 var strong := false              ## and it does not slow him
@@ -760,6 +760,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.leg = 0.0 if F else leg
 	B.stand = stands and not F and not down and dash.is_empty() and not rung and not (acts and not tracked and o.get("root")) and not (I.sneak_on and P == null) and clip != "carry"
 	B.rigid2 = not dash.is_empty() and not hopping
+	if F: B.feet = fixed.get("feet", Vector3.ZERO)
 	B.rigid = F or down or swim or tilt > 0.05
 	if swim: B.nod = -0.62 if speed > 0.2 else -0.16
 	if heavy: B.dy = -0.07

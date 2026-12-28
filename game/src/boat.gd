@@ -4,7 +4,8 @@ extends Node3D
 ## mine). A stroke is a pull and a glide; she carries her way, drifts to the outside of a turn, slides down a wave's back, climbs its front and rides up on the sand.
 ## How she floats and what stops her is src/hull.gd's.
 
-const SEAT := Vector3(0, 0.13, -0.22)       ## where he sits, his back to the bow, as a man rows
+const SEAT := Vector3(0, 0.13, 0.10)        ## on the middle thwart, his back to the bow, as a man rows; his heels on the boards before him
+const HEELS := Vector3(0, 0.27, 0.22)
 const FEET := Vector3(0, -0.13, -0.15)      ## where he stands with the bow
 const PULL := [0.08, 0.55]                  ## the part of a stroke when the blades are in the water
 const STROKE := 1.85                        ## seconds; with Shift
@@ -28,6 +29,8 @@ var _sw := 0.0
 var _lift := 0.0
 var _spray := 0.0
 var _told := 0.0
+var _push := 0.0                            ## he has shoved her off the sand: seconds of it left, and which way of hers the sea is
+var _seaward := 1.0
 
 static func _kind() -> Hull.Kind:
 	var k := Hull.Kind.new()
@@ -163,6 +166,8 @@ func _seated() -> void:
 	b.load = 0.045
 	_on = false
 	_swing = 0.0
+	_push = 1.3 if Land.coast(b.x, b.z) > -4.5 else 0.0
+	_seaward = -1.0 if _uphill().dot(Vector2(sin(b.yaw), cos(b.yaw))) > 0.0 else 1.0
 	Main.it.bits.ring(b.x, b.z, 2.4, 0.8, 1.8)
 	if not Play.S.seen.has("off"):
 		Play.S.seen.off = 1
@@ -174,7 +179,14 @@ func _seated() -> void:
 
 func _sit() -> void:
 	var q := b.at() * SEAT
-	Main.it.hero.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": b.yaw + PI, "tilt": b.p, "roll": -b.r, "clip": "row", "rate": 0.0001, "at": _ph, "k": 30.0}
+	Main.it.hero.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": b.yaw + PI, "tilt": b.p, "roll": -b.r, "clip": "row", "rate": 0.0001, "at": _ph, "k": 30.0, "feet": HEELS}
+
+## His hands closed about the looms, or his own again.
+static func _grasp(on: bool) -> void:
+	var h = Main.it.hero
+	if h.fist == on: return
+	h.fist = on
+	h.fists()
 
 ## Land under her keel close by, and the place to step out on: [x, z], or null.
 static func ashore() -> Variant:
@@ -192,6 +204,7 @@ static func leave() -> void:
 	b.u = 0.0
 	S.boat = {"x": b.x, "z": b.z, "yaw": b.yaw}
 	it._shipped()
+	_grasp(false)
 	Hull.over(func(): return Vector3(q[0], maxf(Land.height(q[0], q[1]), Build.deck(q[0], q[1], 1.6)), q[1]), atan2(q[0] - b.x, q[1] - b.z), _landed, 0.4)
 
 static func _landed() -> void:
@@ -246,6 +259,7 @@ func _tick(dt: float) -> void:
 	body.transform = b.at()
 	b.shown(0.0 if mine else far)
 	if not rows: return
+	_grasp(not Hull.up)
 	if Hull.up:
 		b.stand_at(FEET)
 		return
@@ -253,7 +267,7 @@ func _tick(dt: float) -> void:
 	# his hands are on the looms wherever they go
 	for i in 2:
 		var o := body.transform * oars[i].transform
-		h.reach["R" if i == 0 else "L"] = {"w": true, "p": o * Vector3(0, 0, -0.50), "y": (o.basis * Vector3(0, 0, -1.0 if i == 0 else 1.0)).normalized(), "k": 16.0}
+		h.reach["R" if i == 0 else "L"] = {"w": true, "p": o * Vector3(0, 0, -0.50), "y": (o.basis * Vector3(0, 0, -1.0)).normalized(), "k": 60.0}
 
 func _row(dt: float) -> void:
 	var I: Hands = Main.it.hands
@@ -278,8 +292,11 @@ func _row(dt: float) -> void:
 	a -= b.v * (0.10 + 0.105 * absf(b.v))
 	a -= 9.8 * (maxf(0.0, slope) * 0.5 if grip else b.p * 0.20)
 	if ahead < 0.0 and b.v > 0.0: a -= 1.0
+	if _push > 0.0:
+		_push -= dt
+		a += _seaward * 2.4
 	b.v += a * dt
-	if grip:
+	if grip and _push <= 0.0:
 		var f := minf(1.9, 1.1 + 26.0 * b.on) * dt
 		b.v = 0.0 if absf(b.v) < f else b.v - signf(b.v) * f
 		b.w *= exp(-3.0 * dt)
@@ -350,8 +367,7 @@ func _oars(dt: float, on: bool, _pulls: bool) -> void:
 	if Hull.up: return
 	var under: bool = _ph > PULL[0] and _ph < PULL[1]
 	var q: float = (_ph - PULL[0]) / (PULL[1] - PULL[0]) if under else fposmod(_ph - PULL[1], 1.0) / (1.0 - PULL[1] + PULL[0])
-	var sweep := -0.62 + 1.24 * smoothstep(0.0, 1.0, q)
-	if not under: sweep = -sweep
+	var sweep := lerpf(-0.60, 0.72, smoothstep(0.0, 1.0, q if under else 1.0 - q))
 	_sw = lerpf(sweep, _sw, exp(-18.0 * dt))
 	_lift = lerpf(0.21 if under and on else -0.02, _lift, exp(-14.0 * dt))
 	for i in 2:
