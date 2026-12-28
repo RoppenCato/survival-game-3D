@@ -180,6 +180,10 @@ S["step_wetsand"] = S["mud"]
 for n in list(S):
     if n.startswith("step_"): S[n] = dict(S[n], bus="Effects")
 
+# ---- what stood in for a sound that was wanted: the longest shadow was a low thunder, thin ice a slow door
+S["passes"] = {"g": round(S["thunder"]["g"] * 0.5, 4), "f": S["thunder"]["f"], "bus": "World", "pitch": 0.42}
+S["icecreak"] = {"g": S["creak"]["g"], "f": S["creak"]["f"], "pitch": 0.75}
+
 # ---- the music: what played there, untouched; and the 2D studio's liked pieces for the places that had none
 M = {}
 for n, title in (("day", "The meadow (2D)"), ("night", "The meadow by night (2D)")):

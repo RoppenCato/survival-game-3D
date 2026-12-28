@@ -377,7 +377,7 @@
    "spread": 0.09
   },
   "step_snow": {
-   "g": 0.1584,
+   "g": 0.1121,
    "f": [
     "step_snow_0.mp3",
     "step_snow_1.mp3",

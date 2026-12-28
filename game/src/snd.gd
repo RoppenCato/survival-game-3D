@@ -21,7 +21,7 @@ const VOICES := 24     ## how many from places in the world
 const SAME := 4        ## how many of one name at once
 ## How far off, in metres, a thing is still heard as if beside him; from there it sinks by half for each doubling. All others: 7.
 const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall": 14.0, "crash": 14.0, "creaktree": 10.0, "bear": 13.0, "wolf": 12.0, "boar": 10.0, "deer": 14.0, "tell": 14.0, "crow": 45.0,
-	"splash": 8.0, "arrow": 20.0, "hit": 14.0, "tumble": 10.0}
+	"splash": 8.0, "arrow": 20.0, "hit": 14.0, "tumble": 10.0, "trunkhit": 14.0, "cow": 12.0, "sheep": 9.0, "goat": 9.0, "hen": 4.0}
 ## Within so many seconds a name is not heard again: a pack that starts up together, a shoal that leaps, an armful of logs. All others: 0.018.
 const GAP := {"wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
 
@@ -246,6 +246,7 @@ func _play(e: Dictionary, v: float, rate: float, bus := "") -> void:
 
 func _at(n: String, where: Vector3, v: float, rate: float) -> void:
 	var far: float = FAR.get(n, 7.0)
+	if far < 40.0: far *= 1.0 - 0.35 * env.snow      # snow swallows sound: what is off a little is soon gone
 	var d := ear.position.distance_to(where)
 	if d > far * 14.0 or v <= 0.0: return
 	var e := _entry("sounds", n)
@@ -282,7 +283,7 @@ func _dress(a: Node, e: Dictionary, v: float, rate: float) -> void:
 	var wide := float(e.get("spread", 0.05))
 	a.stream = _take(e)
 	a.bus = e.get("bus", "Effects")
-	a.pitch_scale = maxf(0.05, rate * randf_range(1.0 - wide, 1.0 + wide))
+	a.pitch_scale = maxf(0.05, rate * float(e.get("pitch", 1.0)) * randf_range(1.0 - wide, 1.0 + wide))
 	a.volume_db = _db(minf(1.4, v * float(e.g))) + randf_range(-1.0, 0.6)
 	a.set_meta("key", e.key)
 
@@ -361,7 +362,7 @@ func _own_bus(n: String, b: Dictionary) -> void:
 # ------------------------------------------------------------------ the sound of the place he stands in (the browser version's ambient.js)
 
 ## What is round him, as often as the game likes: trees, shore 0..1; night, dusk 0..1; fire 0..1 how near; torch; wind 0..1; brook, lake 0..1;
-## aboard, sail 0..1; fells 0..3 how high up; cave "" or "troll", "mine", "sea"; leafy 0..1 how many of the trees have leaves; rain 0..1 (or snow);
+## snow 0..1 how much of it lies; ice 0..1 how near a frozen water that sings; aboard, sail 0..1; fells 0..3 how high up; cave "" or "troll", "mine", "sea"; leafy 0..1 how many of the trees have leaves; rain 0..1 (or snow);
 ## season; inside 0..1 how far walls and a roof shut the world out. And where: fire_at, brook_at, lake_at, sea_at (a place or null), trees_at (tops of trees).
 static func around(e: Dictionary) -> void:
 	if not it: return
@@ -369,9 +370,9 @@ static func around(e: Dictionary) -> void:
 	for k: String in e: it.env[k] = e[k]
 
 var env := {"trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
-	"leafy": 1.0, "lake": 0.0, "rain": 0.0, "season": "summer", "inside": 0.0, "fire_at": null, "brook_at": null, "lake_at": null, "sea_at": null, "trees_at": []}
+	"leafy": 1.0, "lake": 0.0, "rain": 0.0, "season": "summer", "snow": 0.0, "ice": 0.0, "inside": 0.0, "fire_at": null, "brook_at": null, "lake_at": null, "sea_at": null, "trees_at": []}
 var told := -9.0
-var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0, "cricket": 1.0, "crackle": 0.3, "drop": 2.0, "creak": 12.0, "boom": 3.0, "lap": 1.0, "slap": 1.0}
+var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0, "cricket": 1.0, "crackle": 0.3, "drop": 2.0, "creak": 12.0, "boom": 3.0, "lap": 1.0, "slap": 1.0, "icesing": 25.0}
 var gust := 0.0
 var gust_to := 0.0
 
@@ -389,6 +390,12 @@ func _single(n: String, v: float, where: Variant = null, out := true) -> void:
 func _round(least: float, most: float, high: float) -> Vector3:
 	var a := randf() * TAU
 	return ear.position + Vector3(sin(a), 0, cos(a)) * randf_range(least, most) + Vector3.UP * high
+
+## Out on the ice, toward the sea if he stands ashore.
+func _far_ice() -> Vector3:
+	if env.sea_at == null: return _round(120.0, 200.0, 0.0)
+	var to: Vector3 = env.sea_at - ear.position
+	return ear.position + Vector3(to.x, 0, to.z).normalized().rotated(Vector3.UP, randf_range(-0.7, 0.7)) * 160.0
 
 func _treetop() -> Vector3:
 	return env.trees_at.pick_random() if env.trees_at.size() else _round(12.0, 30.0, 8.0)
@@ -416,9 +423,10 @@ func _ambience(dt: float) -> void:
 		gust_to = 0.5 + randf() * 0.5 if randf() < 0.6 else randf() * 0.25
 		next.gust = 2.5 + randf() * 6.0
 	gust += (gust_to - gust) * minf(1.0, dt * 0.55)
-	_bed("wind", (0.014 + 0.05 * env.wind + 0.07 * maxf(0.0, env.wind - 0.6)) * (1.0 + 1.3 * gust) * (1.0 + 0.45 * env.fells) * (1.35 if aboard else 1.0) * (1.0 - 0.3 * env.trees) * (1.0 - 0.25 * env.night) * out)
+	var hush := clampf(1.6 - 2.0 * env.wind, 0.0, 1.0)      # a hard wind is as loud in the snow
+	_bed("wind", (0.014 + 0.05 * env.wind + 0.07 * maxf(0.0, env.wind - 0.6)) * (1.0 + 1.3 * gust) * (1.0 + 0.45 * env.fells) * (1.35 if aboard else 1.0) * (1.0 - 0.3 * env.trees) * (1.0 - 0.25 * env.night) * (1.0 - 0.35 * env.snow * hush) * out)
 	_bed("whistle", (0.006 + 0.014 * gust if env.fells >= 2.0 else 0.0) * out, 12000.0, 0.7)
-	_bed("leaves", 0.03 * env.trees * (0.25 + 0.75 * env.leafy) * (0.2 + gust) * (0.7 + env.wind) * out)      # needles only sough
+	_bed("leaves", 0.03 * env.trees * (0.25 + 0.75 * env.leafy) * (0.2 + gust) * (0.7 + env.wind) * (1.0 - 0.5 * env.snow * hush) * out)      # needles only sough, and less with snow on them
 	# the sea: a wave, and its wash low between them
 	var shore: float = 0.5 if aboard else env.shore
 	_bed("wash", 0.012 * shore * out, 12000.0, 0.8)
@@ -454,6 +462,10 @@ func _ambience(dt: float) -> void:
 		if many > 0.15 and not aboard:
 			next.cricket = (0.9 + randf() * 1.5) / minf(1.0, many + 0.2)
 			_single("cricket", 1.0, _round(5.0, 14.0, -1.4))
+	# a frozen lake, or the frozen sea: now and then it sings, far out, oftener in the cold of the night
+	if next.icesing <= 0.0:
+		next.icesing = randf_range(50.0, 150.0) * (1.0 - 0.4 * env.night)
+		if out and env.ice > 0.2: _single("icesing", env.ice * randf_range(0.5, 1.0), _far_ice())
 	# fire: its low roar, the crackle, a pop
 	var fire: float = maxf(env.fire, 0.3 if env.torch else 0.0)
 	var hearth: Variant = env.fire_at if env.fire > 0.0 else null

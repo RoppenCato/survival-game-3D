@@ -201,7 +201,8 @@ func _burning(dt: float) -> void:
 	if hp <= 0.0: _die(Vector3(sin(yaw), 0, cos(yaw)), 0.5)
 
 func flee(from: Vector3) -> void:
-	if st != "flee": Snd.at(k, p, 0.35, 1.15)
+	if st != "flee" and K.has("tame"): Ears.startled(self)
+	elif st != "flee": Snd.at(k, p, 0.35, 1.15)
 	st = "flee"
 	t = 4.0 + rng.randf() * 2.0
 	want = atan2(p.x - from.x, p.z - from.z) + (rng.randf() - 0.5) * 0.5
@@ -475,10 +476,10 @@ func _ran_into(what: Array, n: Vector3, dt: float) -> void:
 		if moved > 0.55: return
 		stagger(2.0)
 		open = 1.8
-		Gather.bump(what, yaw)
+		var tree := Gather.bump(what, yaw)
 		push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
 		_rock_v.x += 2.2
-		Snd.at("thud", p, 1.0)
+		Snd.at("trunkhit" if tree else "thud", p, 1.0)
 		Bits.burst("chip", Vector3(n.x, p.y + 0.5, n.z), 8)
 	elif st == "flee": want = yaw + (0.9 if rng.randf() < 0.5 else -0.9)
 

@@ -319,12 +319,14 @@ static func _shake(g: Dictionary, k: float, a: float) -> void:
 			return
 	_shakes.append({"g": g, "t": 0.0, "k": k, "a": a})
 
-## A charging boar runs into a tree: `solid` is what he struck.
-static func bump(solid: Array, yaw: float) -> void:
+## A charging boar runs into a tree: `solid` is what he struck. Tells whether it was one.
+static func bump(solid: Array, yaw: float) -> bool:
 	for g in around(solid[0], solid[1], 1.0):
 		if g.k == "tree" and not g.off and Vector2(g.x - solid[0], g.z - solid[1]).length() < 0.3:
 			_shake(g, 2.0, yaw)
 			Bits.burst(TREE[g.sp].leaf, Vector3(g.x, g.y + 4.0, g.z), 18, 2.8)
+			return true
+	return false
 
 static func _sway(dt: float) -> void:
 	for i in range(_shakes.size() - 1, -1, -1):

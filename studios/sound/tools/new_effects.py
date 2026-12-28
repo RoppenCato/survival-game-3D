@@ -541,7 +541,7 @@ SNOW = S + "weather/ref/bsb_steps/bsb_3363.flac"
 def snowsteps(): return [q for q in events(SNOW, -18, 0.16, 0.15, 150)]
 
 
-@sound("step_snow", kind="step", bus="Effects", spread=0.08)
+@sound("step_snow", kind="step", up=-3, bus="Effects", spread=0.08)
 def step_snow():
     """Snow: it packs under the shoe."""
     def one(i):
