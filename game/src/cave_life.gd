@@ -238,7 +238,7 @@ func _fly(dt: float, p: Vector3) -> void:
 		fly_t = 0.0
 		flown = true
 		bats.visible_instance_count = BATS
-		for i in 5: Play.later(i * 0.17, func(): Snd.say("sflap", 0.35, 2.2 + randf()))
+		Snd.at("bats_burst", Cave.AT + ROOST)
 	fly_t += dt
 	var h: Dictionary = plain.holes[2]
 	var u: float = (h.top - h.y) / Cave.SUN.y

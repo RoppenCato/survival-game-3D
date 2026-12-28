@@ -20,6 +20,8 @@ qa_rite all,poor,year 200
 qa_rite load,load_after 200
 qa_mid panels,types,aboard,bed 200
 qa_mid cave,wolves,swim,lights,close 200
+cave_beasts . 160
+heard cavern,critters 200
 qa_round cave,cave_heap,cave_fall,cave_load 240
 qa_round village,boat,build,panels 240
 qa_round beasts,heaps,days,fire 240
