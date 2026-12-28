@@ -131,6 +131,7 @@ func start() -> void:
 	_drift = Vector2.ZERO
 	_fl = {}
 	_bolt_at = 9.0
+	_falling()
 
 static func _pace(f: float) -> float: return 6.3 / LEAD if f < 0.0 else 0.19
 
@@ -248,6 +249,10 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	if p.mist > 0.0: L.fog = L.fog.lerp(L.hor.lerp(L.gl, 0.25 * L.gk), p.mist * 0.6)
 	var F := _lightning(dt, p.flash)
 	L.hi *= 1.0 + F * 0.9
+	if F > 0.3:   # it throws hard shadows for as long as it stands
+		L.d = Vector3(_fl.x, 0.42, _fl.z).normalized()
+		L.s = Vector3(0.78, 0.88, 1.0)
+		L.si = maxf(L.si, F * 1.5)
 	N.F = F
 	N.flash = Vector4(_fl.get("x", 0.0), _fl.get("z", 1.0), F, 0.0)
 	var W: float = p.wind * (1.0 + 0.18 * sin(Sky3.time * 0.31) + 0.10 * sin(Sky3.time * 0.83))
@@ -265,6 +270,9 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	N.hid = Clouds.closed_at((s.x * Clouds.WD.x + s.z * Clouds.WD.y) * q, (-s.x * Clouds.WD.y + s.z * Clouds.WD.x) * q)
 	# the way of light on the water lasts until the last of the sun is under; no sun, no glitter
 	N.glint = ss.call(-0.052, -0.020, s.y) * (1.0 - N.hid) * (1.0 - ss.call(0.05, 0.5, p.dim)) if s.y > -0.055 else ss.call(0.06, 0.14, -s.y) * ss.call(0.0, 0.10, m.y) * (0.30 + 0.70 * N.moon) * (1.0 - p.dim)
+	if it:
+		it._follow(dt)
+		it._hear(dt)
 	N.seaK = Vector2(0.44 * p.dim + 0.15 * p.dark, 0.20 * p.dim + 0.26 * p.dark)
 
 static func _eye_y() -> float: return Main.it.hero.p.y if Main.it and Main.it.hero else 1.0
@@ -328,4 +336,160 @@ var bolt: MeshInstance3D
 ## A far bolt over the sea or the hills.
 func _strike(f: Dictionary) -> void:
 	if bolt: bolt.queue_free()
-	bolt = null
+	var p := PackedVector3Array()
+	var ix := PackedInt32Array()
+	_rib(p, ix, Vector2(0, 430), Vector2((randf() - 0.5) * 160.0, -5.0), 1.9)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = p
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	bolt = MeshInstance3D.new()
+	bolt.mesh = m
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/bolt.gdshader")
+	mat.render_priority = -95
+	bolt.material_override = mat
+	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bolt.position = Vector3(Main.it.cam.position.x + f.x * 900.0, 0, Main.it.cam.position.z + f.z * 900.0)
+	bolt.rotation.y = f.a
+	bolt.visible = false
+	add_child(bolt)
+
+func _rib(p: PackedVector3Array, ix: PackedInt32Array, from: Vector2, to: Vector2, w0: float) -> void:
+	var b := p.size()
+	for i in 13:
+		var u := i / 12.0
+		var at := from.lerp(to, u)
+		if i > 0 and i < 12: at.x += (randf() - 0.5) * 46.0
+		var w := w0 * (1.0 - 0.65 * u)
+		p.append(Vector3(at.x - w, at.y, 0))
+		p.append(Vector3(at.x + w, at.y, 0))
+		if i:
+			var k := b + i * 2
+			ix.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
+	if w0 < 1.4: return
+	for i in range(3, 9):
+		if randf() < 0.38:
+			var at := (p[b + i * 2] + p[b + i * 2 + 1]) / 2.0
+			_rib(p, ix, Vector2(at.x, at.y), Vector2(at.x + (randf() - 0.5) * 260.0, at.y - 90.0 - randf() * 110.0), 0.9)
+
+# ---- what falls. The shader finds where each drop is, in a box round the eye (shaders/fall.gdshaderinc)
+
+class Fall:
+	var mm: MultiMesh
+	var mi: MeshInstance3D
+	var many: MultiMeshInstance3D
+	var mat: ShaderMaterial
+	var n: int
+	var box: Vector3
+	var gone := Vector3.ZERO
+	func show(k: float, a: float) -> void:
+		many.visible = k > 0.01 and not Sky3.under
+		if not many.visible: return
+		mm.visible_instance_count = ceili(n * minf(1.0, k))
+		mat.set_shader_parameter("uK", a)
+	func run(v: Vector3) -> void:   # so far have they come
+		if not many.visible: return
+		gone = (gone + v).posmodv(box * 1000.0)
+		mat.set_shader_parameter("uFall", gone)
+
+var _falls := {}
+
+func _fall(name_: String, n: int, defs: Array, box: Vector3, params := {}) -> void:
+	var f := Fall.new()
+	f.n = n
+	f.box = box
+	f.mat = Data.shader("fall", "unshaded, cull_disabled, shadows_disabled" + ("" if "LEAF" in defs else ", depth_draw_never"), defs + ["SEED %du" % (31 + _falls.size() * 7)])
+	f.mat.render_priority = 9
+	f.mat.set_shader_parameter("uBox", box)
+	for k in params: f.mat.set_shader_parameter(k, params[k])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, -1, 0), Vector3(1, -1, 0), Vector3(1, 1, 0), Vector3(-1, 1, 0)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	f.mm = MultiMesh.new()
+	f.mm.transform_format = MultiMesh.TRANSFORM_3D
+	f.mm.mesh = m
+	f.mm.instance_count = n
+	f.mm.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	f.many = MultiMeshInstance3D.new()
+	f.many.multimesh = f.mm
+	f.many.material_override = f.mat
+	f.many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.many.visible = false
+	add_child(f.many)
+	_falls[name_] = f
+
+func _falling() -> void:
+	_falls = {}
+	_fall("rain", 5200, ["RAIN"], Vector3(34, 22, 34), {"uL": Vector4(0.30, 0.0022, 2.6, 17)})
+	_fall("sheet", 3200, ["RAIN", "VEIL"], Vector3(96, 40, 96), {"uL": Vector4(1.05, 0.0070, 15, 48)})
+	_fall("crown", 1500, ["CROWN"], Vector3.ONE)
+	_fall("drip", 900, ["DRIP"], Vector3.ONE)
+	_fall("flakes", 9000, ["FLAKE"], Vector3(30, 18, 30), {"uS": 0.024})
+	_fall("bank", 9000, ["FLAKE"], Vector3(90, 40, 90), {"uS": 0.060})
+	_fall("leaves", 220, ["LEAF"], Vector3(44, 14, 44), {"uSw": Vector2(1.4, 1.4)})
+
+func _follow(dt: float) -> void:
+	var N := Sky3.now
+	var w: Vector2 = N.blow
+	var r: float = N.rain
+	_falls.rain.show(r, 0.50 + 0.16 * r)
+	_falls.sheet.show(r, 0.26 + 0.14 * r)
+	_falls.crown.show(r, 0.50)
+	_falls.drip.show(1.0 if N.wet > 0.15 and N.lie < 0.3 else 0.0, minf(1.0, N.wet * 0.45 + r * 0.6))
+	var d := Vector3(-w.x * 2.4, 19.0, -w.y * 2.4).normalized()
+	for k in ["rain", "sheet"]:
+		if _falls[k].many.visible:
+			_falls[k].mat.set_shader_parameter("uDir", d)
+			_falls[k].run(Vector3(w.x * 2.4, -19.0, w.y * 2.4) * dt)
+	var bl := maxf(0.0, N.wind - 1.2)
+	_falls.flakes.show(N.snow, 0.95)
+	_falls.bank.show(N.snow, 0.72)
+	for k in ["flakes", "bank"]:
+		if _falls[k].many.visible:
+			_falls[k].mat.set_shader_parameter("uSw", Vector2(0.30, 0.30) * (1.0 - minf(0.8, bl)))
+			_falls[k].mat.set_shader_parameter("uDir", Vector3(w.x, -0.4, w.y) * bl * 1.1)
+			_falls[k].run(Vector3(w.x * (1.0 + bl * 4.2), -1.15 - bl * 1.3, w.y * (1.0 + bl * 4.2)) * dt)
+	# a few leaves let go in any autumn wind, a great many in a hard one
+	_falls.leaves.show(N.autumn * clampf(0.22 + (N.wind - 0.9) * 0.9, 0.0, 1.0), 1.0)
+	_falls.leaves.run(Vector3(w.x * 2.6, -0.62, w.y * 2.6) * dt)
+
+# ---- what is heard: the rain in three strengths laid over each other, on the water beside it, dulled under a roof; gusts in a hard wind
+
+var _gust := 5.0
+var _roof := 0.0
+var _roof_t := 0.0
+
+static func _bed(n: String, v: float, lp: float) -> void:
+	if Snd.it and Snd.it.has_method("bed"): Snd.it.call("bed", n, v, lp)
+
+func _hear(dt: float) -> void:
+	if not Main.it or not Main.it.hero: return
+	var p: Vector3 = Main.it.hero.p
+	_roof_t -= dt
+	if _roof_t < 0.0:
+		_roof_t = 0.4
+		_roof = 1.0 if _over(p) < 1e8 else 0.0
+	var ss := Sky3.ss
+	var r: float = 0.0 if Sky3.under else Sky3.now.rain
+	var k := 1.0 - 0.45 * _roof
+	var lp := 1100.0 if _roof > 0.5 else 12000.0
+	var water := clampf(1.0 - Land.coast(p.x, p.z) / 14.0, 0.0, 1.0)
+	_bed("rainL", ss.call(0.02, 0.35, r) * (1.0 - ss.call(0.55, 0.9, r)) * k, lp)
+	_bed("rainM", ss.call(0.35, 0.72, r) * (1.0 - 0.6 * ss.call(0.8, 1.0, r)) * k, lp)
+	_bed("rainH", ss.call(0.74, 1.0, r) * k, lp)
+	_bed("rainW", r * water * 0.8 * k, lp)
+	if not Sky3.under and Sky3.now.wind > 1.5:
+		_gust -= dt
+		if _gust < 0.0:
+			_gust = 7.0 + randf() * 12.0
+			Snd.say("gust", (0.5 + 0.5 * (Sky3.now.wind - 1.4)) * k, 0.95)
+
+static func _over(p: Vector3) -> float:
+	var y = Houses.roof_over(p.x, p.z, p.y)
+	return INF if y == null else float(y)
