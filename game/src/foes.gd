@@ -35,6 +35,15 @@ const OVER := {"c": "overhead", "a": 0.08, "b": 1.0, "at": 0.46}
 const SHIELD := {"c": "block", "a": 0.0, "b": 1.0, "at": 0.4}
 const DRAW := {"c": "bow_draw", "a": 0.1, "b": 1.0, "at": 0.5}
 
+## So far apart, middle to middle, the end of what a man strikes with is at the other's chest; he comes on until it is, and a blow that falls short does not count.
+const MEETS := {"raidSpear": 2.16, "ironSword": 1.42, "raidAxe": 1.18, "cudgel": 1.30, "bash": 1.05}
+const SHORT := 0.30        ## and this much further off it still finds him
+const LATE := 0.06         ## so long after its time, a part of the blow, he may still be coming on
+
+## Where he has to stand for it: his breast, or the shield held out before it.
+static func meets(b: Foe) -> float:
+	return (MEETS.bash if b.a.has("bash") else MEETS.get(b.K.arms.get("R"), 1.5)) + (0.26 if Fight.rmb and Fight.shielded() else 0.0)
+
 static func _man(o: Dictionary) -> Dictionary:
 	return {"foe": true, "man": true, "see": 14.0, "run": 5.6, "trot": 3.0, "r": 0.34, "len": 0.2, "tall": 1.8, "scale": 1.0, "pace": [1.43, 3.77, 2.55],
 		"ring": 3.6, "wait": [0.5, 1.6], "voice": "man", "arms": {}}.merged(o, true)
@@ -61,7 +70,7 @@ static var MEN := {
 		_blow({"clip": OVER, "wind": 0.78, "dur": 0.52, "hit": 0.35, "from": 2.3, "reach": 1.45, "go": 2.8, "rest": 1.0, "d": 1.5, "heavy": true})]}),
 	"spearman": _man({"n": "A spearman", "hp": 62.0, "dmg": 14.0, "ring": 4.4, "block": 0.4, "arms": {"R": "raidSpear", "arm": "roundShield_2"}, "atk": [
 		_blow({"thrust": true, "clip": CUT1, "wind": 0.52, "dur": 0.40, "hit": 0.35, "from": 3.3, "reach": 2.55, "arc": 0.5, "go": 2.2, "rest": 0.8}),
-		_blow({"thrust": true, "clip": CUT1, "wind": 0.40, "dur": 0.60, "hit": 0.55, "from": 5.4, "least": 3.6, "reach": 2.4, "arc": 0.5, "go": 6.0, "rest": 1.1, "d": 1.2})]}),
+		_blow({"thrust": true, "clip": CUT1, "wind": 0.40, "dur": 0.60, "hit": 0.55, "from": 5.4, "least": 3.6, "reach": 2.4, "arc": 0.5, "go": 9.5, "rest": 1.1, "d": 1.2})]}),
 	"sword": _man({"n": "A swordsman", "hp": 80.0, "dmg": 14.0, "block": 0.65, "wait": [0.4, 1.2], "arms": {"R": "ironSword", "arm": "roundShield_3"}, "atk": [
 		_blow({"clip": CUT1, "wind": 0.42, "dur": 0.38, "hit": 0.34, "from": 2.2, "reach": 1.45, "go": 2.6, "rest": 0.6, "then": 1}),
 		_blow({"clip": CUT2, "wind": 0.24, "dur": 0.40, "hit": 0.36, "from": 2.6, "reach": 1.45, "go": 2.8, "rest": 0.85, "link": true})]}),
@@ -152,6 +161,8 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 				if A.has("shot"):
 					Fight.shoot(b)
 					b.did = true
+			if K.has("man") and not A.has("shot") and d > K.r + 0.8:   # he creeps in as he draws back
+				return [clampf((d - meets(b) - 0.40) * 4.0, 0.0, K.trot * (1.4 if A.has("link") else 0.8)), aw, tr]
 			return [K.trot * 0.5 if d > 4.0 and not A.has("shot") else 0.0, aw, tr]
 		"strike": return _strike(b, h, d, away, level)
 	# close: he goes to the ring's edge, round it while others strike, and in when it is his turn
@@ -203,12 +214,18 @@ static func warn(b: Foe, blow: Dictionary) -> void:
 static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> Array:
 	var K := b.K
 	var A: Dictionary = b.a
+	if b.caught > 0.0: return [0.0, b.yaw, 0.0]
 	var u: float = 1.0 - b.t / A.dur
 	var reach: float = A.reach + K.r + 0.3
 	var go: float = A.go * 0.1
 	if u < A.hit + 0.1: go = A.go * (0.15 if d < reach * 0.55 and not (K.has("boss") and A.least > 0.0) else 1.0)
+	if K.has("man"):   # just so far that what he holds is there when it counts
+		var meet := meets(b)
+		reach = meet + SHORT
+		if u < A.hit + 0.13 and not b.did: go = clampf((d - meet) / maxf(0.045, (A.hit - u) * A.dur - 0.02), 0.0, maxf(A.go, 7.0))
+		if not b.did and u >= A.hit and u < A.hit + LATE and d > meet + 0.10 and d < reach + 0.35: return [go, b.yaw, 0.0]
 	if not b.did and u >= A.hit:
-		var hits: bool = d < reach and away < A.arc and level
+		var hits: bool = d < reach and away < A.arc and level and not (K.has("man") and u > A.hit + LATE + 0.03)   # by then the blade has gone by
 		# a beast strikes with its own body: it comes on until its jaws or its paw are there
 		if hits and not K.has("man") and not A.has("ring") and d > K.len + 0.45 and u < A.hit + 0.13: return [A.go, b.yaw, 0.0]
 		if not hits and d < reach + 1.7 and away < 1.4: Fight.slipped(b)
@@ -224,13 +241,15 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 				if q == "parry":
 					b.stagger(1.25 if K.has("boss") else 1.75)
 					return [0.0, b.yaw, 0.0]
+				if q == "block" and K.has("man"): b.catch_blow()
 				if q == "block" and not A.has("heavy") and not K.has("firm"):
 					b.rest_more = 0.35
 					b.push -= Vector3(sin(b.yaw), 0.0, cos(b.yaw)) * 1.6
 	if b.t < 0.0:
-		if A.has("then") and d < 4.2 and not h.down: _begin(b, K.atk[A.then], K.atk[A.then].wind)
+		if A.has("then") and d < 4.2 and not h.down and not b.lost: _begin(b, K.atk[A.then], K.atk[A.then].wind)
 		else:
 			b.st = "rest"
+			b.lost = false
 			b.t = A.rest + b.rest_more
 			b.rest_more = 0.0
 	return [go, b.yaw, 0.0]

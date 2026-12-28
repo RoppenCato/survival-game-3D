@@ -63,6 +63,8 @@ He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'
 roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the node), `dress(wear)`, `fist` + `fists()`, `torch_on`; `place(p, yaw)` sets him down elsewhere; `floor_at(x, z)`;
 `fig.place("R").global_transform` where his fist is; `p, v, yaw, drawn, ground, swim, wet, speed, clip`.
 
+- **The three light blows** (`TRACK.cut1` to `cut3`) are shaped for the eye behind him: each ends wide and out to a side (far left, far right, low right) and is held there a breath, shoulders and
+  hips turned through, the weight on the front foot. They land when they did, at 0.12 s. The shield goes edge on to the eye meanwhile (`Strokes.CLEAR`), or it hid the blade. The other men strike with them too.
 - **What he carries over his shoulders** he holds by the legs: each hand is led to the leg of the beast that hangs nearest to it (`_by_the_legs`, from `Fight.carrying()`).
 - **The torch** burns in the hand that has it: the right by itself, the shield's hand beside a weapon, with the shield on his back (Robin, 2026-10-29). On guard with bare hands it is held out from
   his face, and the bash is a thrust of the torch (`Strokes.TRACK.brand`; `act()` puts it in place of the shoulder). Its light on a body has a soft ceiling and goes further round than on
@@ -80,10 +82,14 @@ itself is laid on top of `yaw` and `pitch`, comes softly and goes home again.
 | something in the way | comes in at once, goes out slowly: walls, roofs, hills, the sea, what is built, the cave (`Cave.reach`) |
 | the bow up | over his shoulder, 2.9 m off, a narrower lens |
 | something after him | a step to the side and up, more the nearer it is |
-| at a tree or a rock (`Gather.at_work`) | round to his right by 0.46 and nearer, so that the cut is seen |
+| a wall or a tree close behind him (`_squeeze`) | beside him by up to 0.8 m, on the side that has room, and a little higher, so that he does not hide whom he meets; it waits 0.3 s before it goes out again, or it would leap at every gap |
+| at a tree or a rock (`Gather.at_work`, or the axe raised) | round to the side and nearer, there as the first blow lands (0.27 s). To his right by 0.46, unless another trunk stands between: then to the left, or further round, or in front of that trunk (`_pick_side`, once as he begins) |
+| steeply up, or the eye within him | to his own eyes; he melts away in 0.16 s and back (`Fig.melt`). What of a figure is nearer to the eye than 0.3 m melts by itself |
 | he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. With a wall at his back it goes further, till they are seen square from the side; posts and barrels before the face count against a place. Settled once, as the talk begins (1.7 ms, that once); numbers in `TALK` |
 
-Leaves and needles between the eye and him open as wide as he is. At most 0.32 ms a frame.
+Leaves and needles between the eye and him open as wide as he is. 0.08 to 0.22 ms a frame, at most 0.44.
+
+A picture taken with `pic(name, {"pitch": ...})` right after a jump shows none of this: it steps a thousandth of a second. Set `view.pitch` and `view.want`, let half a second pass, then take it.
 
 ## The other people (`game/src/man.gd`, tables in `game/src/ways.gd`)
 
@@ -112,6 +118,12 @@ its starts and stops, a blow goes through chest and neck, and tail, ears and bre
 | `Paws.of(fig)`, then `ask()`, its fields, `after(dt)` | anything else |
 | `knock(x, z, k)`; `loose()` | a blow felt; brought back after it was put away |
 
+**The boar before it runs at him** (`st` "warn", 0.75 s, the time is `beasts.gd`'s): head low and thrown from side to side, its fore end down, the right forefoot tearing the ground twice with a cloud of
+dust to either side, the bristles up; at the last it stands still and aims. The fields are `swing`, `bow`, `scrape`, `hackles`. The bristles: `models/import.gd` writes into the boar's colours (the fourth
+part) how far out on its tuft each corner is, and `figure.gdshader` raises it by `bristle`. A new boar from the studio gets it by itself as long as its coat is loose tufts.
+
+**`Dust.puff(at, way, size)`** (`src/dust.gd`): a soft cloud of earth for anybody; it needs no looking after.
+
 Beyond 42 m a beast goes by its movements alone. **`foe.gd` calls `Man` and `Paws` itself** (`_show_man`, `_show_beast`, `_gait`, `_pose`, `struck`, `_fall`): whoever makes a new foe has it all by itself.
 
 ## How they die (`game/src/fall.gd`)
@@ -138,11 +150,11 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 
 | `bot=` | `only=` |
 | --- | --- |
-| `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost` |
+| `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
-| `beasts_moves` (`W=1600 H=460`) | the name of a beast, `cost` |
+| `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
-| `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye at work; in a talk (a villager's name, or `inside`) |
+| `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye: `spruce`, `chop`, `first` (the first blow), `back` (a wall behind him), `up`, `cost`; in a talk (a villager's name, or `inside`) |
 
 A cost is only worth something if the figures are seen: the tests set the eye anew before each frame and tell how many it saw.
 
@@ -151,4 +163,5 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 - Men always end on belly or back, never on the side; about one boar in seven ends on its belly. The head of a beast on its side is held a little over the ground. Bodies do not lie on each other.
 - Cow, sheep, goat and hen die by the movement only.
 - The villagers' cloaks (`cloak`, `cloak_trim` in `people.glb`) have no bones of their own and do not swing; the hero's capes do. It takes `capeL1` to `capeR3` in the model, as in `wardrobe.glb`.
+- In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree the eye now goes round it.
 - Nothing of it is judged in the hand by Robin yet.

@@ -3,7 +3,7 @@ extends Node3D
 ## What is seen of a blow: the pale sweep the blade leaves in the air, and the mark where it strikes. Both short.
 
 const N := 40
-const LIFE := 0.13
+const LIFE := 0.16
 static var it: Edge
 var rib := MeshInstance3D.new()
 var mat := ShaderMaterial.new()
@@ -48,7 +48,7 @@ func start() -> void:
 		m.extra_cull_margin = 2.0
 		add_child(m)
 		stars.append({"m": m, "t": 9.0, "life": 0.12, "mat": t})
-	for q in [["gash", 5], ["clash", 2], ["star", 3]]:
+	for q in [["gash", 5], ["clash", 2], ["star", 3], ["gleam", 1]]:
 		for i: int in q[1]:
 			var m := MeshInstance3D.new()
 			m.mesh = QuadMesh.new()
@@ -87,6 +87,10 @@ static func clash(at: Vector3, size := 0.78) -> void:
 static func glint(at: Vector3, heavy := false) -> void:
 	_mark("star", at, 0.24 if heavy else 0.17, {"s": 0.4, "big": 1.0 if heavy else 0.0})
 
+## His own blade, wound up all the way: a small gleam at its point.
+static func gleam(at: Vector3) -> void:
+	_mark("gleam", at, 0.26, {"size": 0.26})
+
 static func strike(at: Vector3, big := 0.0) -> void:
 	var b: Dictionary = it.stars[0]
 	for s in it.stars:
@@ -98,6 +102,20 @@ static func strike(at: Vector3, big := 0.0) -> void:
 	b.mat.set_shader_parameter("big", big)
 	b.mat.set_shader_parameter("t", 0.0)
 	b.m.visible = true
+
+## Where the parry's ring is on the screen, as clash.gdshader opens it, so that the ink draws no line over it.
+func _clear_ink() -> void:
+	var ink: Ink = Main.it.ink
+	ink.ring = Vector4.ZERO
+	var cam := Main.it.cam
+	for s in marks:
+		if s.kind != "clash" or not s.m.visible or cam.is_position_behind(s.m.position): continue
+		var o := 1.0 - pow(1.0 - minf(1.0, s.t / s.life * 1.15), 3.0)
+		var wide := it.get_viewport().get_visible_rect().size
+		var at := cam.unproject_position(s.m.position) / wide
+		var far := maxf(0.6, -(cam.global_transform.affine_inverse() * (s.m.position as Vector3)).z - 0.5)
+		var m: float = s.mat.get_shader_parameter("size") * ink.foc * 0.5 / far
+		ink.ring = Vector4(at.x, at.y, lerpf(0.10, 0.82, o) * m, lerpf(0.13, 0.045, o) * m)
 
 ## on: the blow whose blade is cutting now, or null; g: the hand; near, far: the blade's two ends along it.
 func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: float) -> void:
@@ -111,6 +129,7 @@ func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: floa
 			s.t += real
 			s.mat.set_shader_parameter("t", s.t / s.life)
 			if s.t > s.life: s.m.visible = false
+	_clear_ink()
 	for s in S: s[2] += dt
 	if on != null and dt > 0.0:
 		var X := g.global_transform
@@ -129,3 +148,4 @@ func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: floa
 	mat.set_shader_parameter("uA", A)
 	mat.set_shader_parameter("uB", B)
 	mat.set_shader_parameter("uC", S.size())
+	mat.set_shader_parameter("wide", 0.30 if on != null and on.get("end") else 0.20 if on != null else mat.get_shader_parameter("wide"))

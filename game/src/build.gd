@@ -628,7 +628,7 @@ static func covers(x: float, z: float) -> bool:
 		var l := p.inv * Vector3(x, p.y, z)
 		var b := p.K.box_half[0]
 		if absf(l.x) < b.x + 0.12 and absf(l.z) < b.z + 0.12: return true
-	return Lying.covers(x, z)
+	return Lying.covers(x, z) or Beasts.covers(x, z)
 
 ## The ground there is looked at again: something was laid on it or taken off it.
 static func look_again(at: Vector3) -> void: _bare.append(at)
@@ -827,6 +827,7 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_ground_new = false
 		_cover_next = true
 		_trim()
+	elif _bare: _trim()      # a heap or a body laid down or taken up
 	for i in range(_pops.size() - 1, -1, -1):
 		var p := _pops[i]
 		p.pop += dt

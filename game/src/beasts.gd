@@ -344,14 +344,16 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				Snd.at("boar", b.p, 0.5, 0.9)
 			elif b.t < 0.0 and b.d < 9.0 and off < 0.4:
 				b.st = "warn"
-				b.wt = 0.75
+				b.wt = WARNS if b.warned else WARNS_FIRST
 				b.t = b.wt
+				b.scrapes = 0
 				Snd.at("tell", b.p, 1.6)
-				Snd.at("boar", b.p, 0.55, 0.7)
-				Bits.burst("dust", b.p + Vector3(0, 0.08, 0), 5, 0.4, 0.8, Vector3(-sin(b.yaw), 0, -cos(b.yaw)) * 1.5)   # it paws the ground
+				Snd.at("boar", b.p, 0.9, 0.7)
 			return [2.6 if b.d > 7.0 else 0.0, aw, 9.0]
 		"warn":
+			_scrape(b)
 			if b.t < 0.0:
+				b.warned = true
 				b.st = "charge"
 				b.t = 1.15
 				b.did = false
@@ -376,6 +378,20 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				b.t = 0.2
 			return [5.2, b.want, 7.0]
 	return []
+
+## Before it runs at him it lowers its head and scrapes the ground, so that he sees it from where he stands: longer the first time.
+const WARNS_FIRST := 1.25
+const WARNS := 0.90
+
+## The sound and the turf of it, each time the forefoot is drawn back over the ground; the foot, the head and the dust are paws.gd's (`_paw_ground`).
+static func _scrape(b: Foe) -> void:
+	var gone := b.wt - b.t
+	if gone < (b.scrapes + 0.45) * Paws.SCRAPE or gone > b.wt * 0.94: return
+	b.scrapes += 1
+	var f := Vector3(sin(b.yaw), 0, cos(b.yaw))
+	Bits.burst("clod", b.p + f * 0.5 + Vector3(0, 0.08, 0), 7, 0.15, 1.0, -f * 2.0 + Vector3(0, 0.6, 0))
+	Snd.at("bush", b.p, 0.8, 0.7)
+	if b.scrapes == 2: Snd.at("boar", b.p, 1.0, 0.85)
 
 static func _gore(b: Foe, aw: float, off: float) -> Array:
 	if b.t > 0.0: return [0.0, aw, 8.0 if b.t > 0.16 else 0.0]
@@ -411,8 +427,56 @@ static func _charge(b: Foe, dt: float, off: float) -> Array:
 
 # ---------------------------------------------------------------- one frame
 
+# ---- the grass under the dead ----
+
+const BED := {"beast": ["hips", "chest", "neck", "head"], "man": ["LeftFoot", "LeftLeg", "Hips", "Spine2", "Head", "Spine2", "Hips", "RightLeg", "RightFoot"]}
+const BED_WIDE := {"wolf": 0.24, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21}
+static var _beds := {}              ## the bodies that press the grass flat: [the body, where it lay, its points on the ground, how wide]
+
+## The grass is pressed flat under a body for as long as it lies there. Called every tick; a body is given its bed when it has come to rest.
+static func _lie_down(dt: float) -> void:
+	for id: int in _beds.keys():
+		var q: Array = _beds[id]
+		if is_instance_valid(q[0]) and (_fallen() if q[0] is Hero else _lies(q[0])) and _middle(q[0]).distance_to(q[1]) < 0.35: continue
+		_beds.erase(id)
+		Build.look_again(q[1])
+	for b in list:
+		if b.alive or _beds.has(b.get_instance_id()) or not _lies(b): continue
+		_press(b, "man" if b.K.has("man") else b.k)
+	var h: Hero = Main.it.hero
+	_down_t = _down_t + dt if h.down else 0.0
+	if _fallen() and not _beds.has(h.get_instance_id()): _press(h, "man")
+
+static func _press(b: Variant, kind: String) -> void:
+	var points := PackedVector2Array()
+	for n: String in BED.man if kind == "man" else BED.beast:
+		var o: Vector3 = b.fig.bone(n).origin
+		points.append(Vector2(o.x, o.z))
+	var at := _middle(b)
+	_beds[b.get_instance_id()] = [b, at, points, BED_WIDE.get(kind, 0.25)]
+	Build.look_again(at)
+
+## The hero himself has fallen and lies still.
+static func _fallen() -> bool: return _down_t > 1.3
+static var _down_t := 0.0
+
+static func _lies(b: Foe) -> bool:
+	return b.st == "dead" and not b.held and b.wait <= 0.0 and b.visible and b.fig != null and b.gone > 1.3 and (b.fig.fall == null or b.fig.fall.asleep)
+
+static func _middle(b: Variant) -> Vector3:
+	return b.fig.bone("Hips" if b is Hero or b.K.has("man") else "chest").origin
+
+static func covers(x: float, z: float) -> bool:
+	var at := Vector2(x, z)
+	for q: Array in _beds.values():
+		if absf(q[1].x - x) > 1.7 or absf(q[1].z - z) > 1.7: continue
+		for i in q[2].size() - 1:
+			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, q[2][i], q[2][i + 1])) < q[3]: return true
+	return false
+
 static func start(_scene: Variant = null, _deer: Variant = null, _boar_: Variant = null, _game: Variant = null) -> void:
 	list = []
+	_beds = {}
 	_walls_n = -1
 	_rng.seed = 41
 	it = Beasts.new()
@@ -449,6 +513,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				b._late = 0.0
 				continue
 		b.tick(dt)
+	_lie_down(dt)
 
 ## A dead one laid somewhere by hand: over a stone at a blot.
 static func lay(b: Foe, where: Vector3, yaw := 0.0) -> void:

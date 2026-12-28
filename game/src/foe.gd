@@ -51,6 +51,14 @@ var dust := 0.0
 var wary := 0.0           ## it has heard something, and stands listening
 var eats := true          ## its head is down in the grass while it stands
 var fire := 0.0           ## it burns this long yet
+var _flames: Array[MeshInstance3D] = []
+var _glow: Variant = null      ## its light among the fires (Lights.Source; said so, the scripts would load in a ring)
+var _lit := 0.0
+var caught := 0.0         ## its blade has met his shield and is stopped there: so long until the blow is over
+var _caught_t := 0.0
+var warned := false        ## a boar that has shown once how it means to run at him: the next time it is quicker about it
+var scrapes := 0
+var dazed := 0.0          ## it has run its head into something, and sways where it stands
 var hop := 0.0            ## it is in the air over a fence, or springing back
 var hop_up := 1.05        ## and how high that takes it
 var gone := 0.0           ## how long it has lain
@@ -196,9 +204,48 @@ func burn(secs: float) -> void:
 
 func _burning(dt: float) -> void:
 	fire -= dt
-	if rng.randf() < dt * 26.0: Bits.burst("spark", p + Vector3(0, K.tall * 0.7, 0), 3, 0.5, 0.5, Vector3(0, 1.2, 0))
+	if rng.randf() < dt * 7.0: Bits.burst("spark", p + Vector3(0, K.tall * 0.8, 0), 3, 0.5, 0.5, Vector3(0, 1.2, 0))
 	hp -= 4.0 * dt
 	if hp <= 0.0: _die(Vector3(sin(yaw), 0, cos(yaw)), 0.5)
+
+## Which bones the flames ride on, and how high each burns.
+const ALIGHT := [["chest", 0.36], ["body", 0.27], ["hips", 0.32]]
+const ALIGHT_MAN := [["Spine2", 0.26], ["Spine", 0.18]]
+
+## A few small flames along its back, leaning from the way it runs; they come in a moment and sink as the fire goes out.
+func _show_fire(dt: float) -> void:
+	if fire <= 0.0:
+		if _flames: _put_out()
+		return
+	var on: Array = ALIGHT_MAN if K.has("man") else ALIGHT
+	if _flames.is_empty():
+		for q: Array in on:
+			var m := Flame.make(0.01)
+			m.top_level = true
+			add_child(m)
+			_flames.append(m)
+		_glow = Lights.source(p, 0.9, 6.5, Lights.FIRE, 0.0)
+	_lit = minf(1.0, _lit + dt * 6.0)
+	var much := _lit * clampf(fire / 1.1, 0.0, 1.0) * lerpf(0.55, 1.0, minf(1.0, K.tall))
+	var lean := Vector3(-sin(yaw), 0, -cos(yaw)) * v * 0.30
+	var up := (Vector3.UP * 0.5 + lean).normalized()
+	for i in _flames.size():
+		var at := fig.bone(on[i][0]).origin
+		if alive and not K.has("man"): at.y += (K.tall - (at.y - position.y)) * 0.36      # its foot in the fur
+		else: at.y += 0.12
+		_flames[i].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), at)
+		_flames[i].set_instance_shader_parameter("size", on[i][1] * much)
+	_glow.at = p + Vector3(0, K.tall + 0.35, 0)
+	_glow.e = 0.9 * much
+
+func _put_out() -> void:
+	for m in _flames: m.queue_free()
+	_flames = []
+	_lit = 0.0
+	if _glow: Lights.drop(_glow)
+	_glow = null
+
+func _exit_tree() -> void: _put_out()
 
 func flee(from: Vector3) -> void:
 	if st != "flee" and K.has("tame"): Ears.startled(self)
@@ -210,7 +257,7 @@ func flee(from: Vector3) -> void:
 # ---------------------------------------------------------------- struck
 
 ## Struck. where: where the blow came from, anything with an x and a z; hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
-## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Tells how it went: "held", "broke", "hit" or "dead".
+## o: "sly": it may be taken unawares, or on a shield; "him": by his hand; "along": the way the blade went (it is thrown that way more than back). Tells how it went: "held", "broke", "hit" or "dead".
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
 	Wild.startle()
@@ -242,12 +289,24 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	flash = 0.11
 	sq = 1.0
 	blow = {"x": u.x, "z": u.z, "k": minf(1.8, hard)}
-	push += u * Fight.FEEL.throw * hard
+	# a blade takes head and shoulders with it the way it goes, and he has to step after them; a thrust and a push go straight back
+	var w := u
+	var side := Vector3.ZERO
+	if o.has("along"):
+		side = Vector3(o.along.x, 0.0, o.along.z)
+		side -= u * side.dot(u)
+		if side.length() > 0.2: side = side.normalized()
+		w = (u * 0.55 + side).normalized()
+	push += (u + side * Fight.FEEL.aside).normalized() * Fight.FEEL.throw * maxf(Fight.FEEL.throw_least, hard)
 	# the blow rocks it over the way it goes
-	var q := atan2(u.x, u.z) - yaw
-	_rock_v += Vector2(cos(q) * 1.0, -sin(q) * 1.4) * hard
-	if fig: fig.struck(u, hard)
+	var q := atan2(w.x, w.z) - yaw
+	_rock_v += Vector2(cos(q) * 1.0, -sin(q) * 1.4) * maxf(1.2, hard)
+	if fig: fig.struck(w, hard)
+	if o.has("him"):
+		_thrown = w * (1.0 if hard < 1.5 else 1.35)
+		_thrown_t = THROWN
 	Bits.burst("blood", p + Vector3(0, K.tall * 0.65, 0), int(7 + 6 * minf(2.0, hard)), 0.0, 0.8 + 0.25 * hard, u * (1.2 + 1.3 * hard))
+	if Bits.under(p) == "water": Bits.splash(p.x, p.z, 0.22 * hard)      # his legs plough it up
 	if hp <= 0.0:
 		_die(u, hard)
 		return "dead"
@@ -259,6 +318,31 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		one = {"n": "hit", "t": 0.0, "d": 0.22}
 	else: _answer_boar(hard)
 	return back
+
+## His blow met nothing: it draws him a step after it, head first.
+var lost := false          ## the blow that was to follow does not come
+func overreach(u: Vector3) -> void:
+	if not alive: return
+	lost = true
+	push += u * 2.6
+	_rock_v += Vector2(1.6, 0.0)
+	if K.has("man"):
+		_thrown = u * 1.2
+		_thrown_t = THROWN
+
+const THROWN := 0.30       ## so long head and shoulders are carried off by a blow of his before they come back
+var _thrown := Vector3.ZERO
+var _thrown_t := 0.0
+
+## Head and shoulders go on the way the blade took them, longer than the body's own spring would let them (Body.jolt), and come back.
+func _carried(dt: float) -> void:
+	if _thrown_t <= 0.0: return
+	_thrown_t -= dt
+	if not alive or fig.man == null: return
+	var B: Body = fig.man.body
+	var to := Basis(Vector3.UP, yaw).inverse() * _thrown
+	var k := 260.0 * dt * smoothstep(0.0, 0.5, _thrown_t / THROWN)
+	B.jolt_v += Vector3(to.z * 0.80, -to.x * 0.60, -to.x * 0.85) * k
 
 func _voice(loud: float, rate := 1.0) -> void:
 	Snd.at(K.get("voice", k), p, loud, rate)
@@ -300,12 +384,27 @@ func _answer(hard: float, unaware: bool) -> void:
 		return
 	var boss: bool = K.has("boss")
 	if hard >= 1.5 and not boss or not mid and not boss or hard >= 2.2:
-		_jerk(0.28 if hard < 1.5 else 0.62 if K.has("man") else 0.34, hard >= 1.5)
+		_jerk((0.40 if K.has("man") else 0.28) if hard < 1.5 else 0.62 if K.has("man") else 0.34, hard >= 1.5)
 		if not mid or not K.has("firm"):
 			a = {}
 			if st != "rest":
 				st = "rest"
 				t = 0.75 if hard >= 1.5 else 0.34
+
+## What it struck with is stopped by his shield: it stays there an instant and springs back a little, and does not go on through. The blow takes as long as it would have.
+func catch_blow() -> void:
+	caught = maxf(0.12, t)
+	_caught_t = 0.0
+
+func _stay(dt: float) -> void:
+	if caught <= 0.0: return
+	if st != "strike" or a.is_empty():
+		caught = 0.0
+		return
+	caught -= dt
+	_caught_t += dt
+	var back := 0.34 * smoothstep(0.02, 0.16, _caught_t)       # this part of its way it springs back
+	t = a.dur * (1.0 - a.hit * (1.0 - back)) if caught > 0.0 else -0.001
 
 ## Its body gives to the blow; far: it reels all the way through.
 func _jerk(secs: float, far := false) -> void:
@@ -392,11 +491,13 @@ func tick(dt: float) -> void:
 			_show(dt)
 			return
 		gone += dt
+		fire = minf(fire, 1.8) - dt      # it burns out on the one it has killed
 		if not keep and gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
 			Beasts.bury(self)
 			return
 	else:
 		if fire > 0.0: _burning(dt)
+		_stay(dt)
 		var m: Array = Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
 		if off:
 			Beasts.gone(self)
@@ -431,6 +532,11 @@ func _go(dt: float) -> void:
 	hop = maxf(0.0, hop - dt)
 	if absf(s.x) + absf(s.z) > 0.02:
 		var n := p + s * dt
+		if st == "charge" and alive:   # head down: the snout is what meets it
+			var front: Variant = _before_snout(n, f)
+			if front != null:
+				_crash(front, n)
+				return
 		var hit: Variant = null
 		for q: Array in Things.near(n.x, n.z):
 			var e := Vector2(n.x - q[0], n.z - q[1])
@@ -469,19 +575,50 @@ func _go(dt: float) -> void:
 			_paces = 0.0
 			Bits.it.step(p.x, p.z, yaw, 1.0, q)
 
-## Running, it meets a tree or a wall.
+const DAZED := 1.5         ## a boar that has run its head into a tree or a stone stands so long, not knowing where it is
+
+## Running, it meets a tree, a stone or a wall.
 func _ran_into(what: Array, n: Vector3, dt: float) -> void:
 	if st == "charge":
-		var moved := Vector2(n.x - p.x, n.z - p.z).length() / (v * dt + 1e-6)
-		if moved > 0.55: return
-		stagger(2.0)
-		open = 1.8
-		var tree := Gather.bump(what, yaw)
-		push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
-		_rock_v.x += 2.2
-		Snd.at("trunkhit" if tree else "thud", p, 1.0)
-		Bits.burst("chip", Vector3(n.x, p.y + 0.5, n.z), 8)
+		if Vector2(n.x - p.x, n.z - p.z).length() / (v * dt + 1e-6) < 0.55: _crash(what, n)
 	elif st == "flee": want = yaw + (0.9 if rng.randf() < 0.5 else -0.9)
+
+const SNOUT := 0.92        ## so far before a boar's middle its snout is
+
+## The trunk, the stone or the wall its snout is at, or null.
+func _before_snout(n: Vector3, f: Vector3) -> Variant:
+	var tip_ := Vector2(n.x, n.z) + Vector2(f.x, f.z) * SNOUT
+	for q: Array in Things.near(tip_.x, tip_.y):
+		if p.y < q[3] - 0.4 and p.y + 0.6 > q[4] and tip_.distance_to(Vector2(q[0], q[1])) < q[2] + 0.14: return q
+	for q: Array in Beasts.walls_near(tip_.x, tip_.y):
+		if p.y > q[5] - 0.4 or p.y + 0.6 < q[6]: continue
+		if tip_.distance_to(Geometry2D.get_closest_point_to_segment(tip_, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 0.16: return q
+	return null
+
+func _crash(what: Array, n: Vector3) -> void:
+	stagger(DAZED)
+	one = {"n": "hit", "t": 0.0, "d": 0.75}
+	open = DAZED
+	dazed = DAZED
+	push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
+	_rock_v += Vector2(2.6, 3.2 * (1.0 if rng.randf() < 0.5 else -1.0))
+	sq = 1.0
+	var at := Vector3(n.x + sin(yaw) * SNOUT, p.y + 0.5, n.z + cos(yaw) * SNOUT)
+	var back := -Vector3(sin(yaw), 0, cos(yaw))
+	var tree := Gather.bump(what, yaw)      # the trunk shivers, and a few leaves come down
+	var name_ := String(what[5]).to_lower() if what.size() > 5 and what[5] is String else ""      # a post or a wall of a house has no name
+	if not tree and ["rock", "stone", "boulder", "crag", "cliff"].any(func(w: String) -> bool: return name_.contains(w)):
+		Bits.burst("stone", at, 11, 0.5, 1.1, back)
+		Bits.burst("dust", at, 8, 0.6)
+		Snd.at("rock", p, 0.8, 0.7)
+	else:
+		Bits.burst("chip", at, 12, 0.5, 1.1, back)
+		if tree and not Gather.around(what[0], what[1], 0.4).any(func(g: Dictionary) -> bool: return g.k == "tree" and g.sp in ["pine", "oldPine"]):
+			Bits.burst("shaken", Vector3(what[0], p.y + 3.4, what[1]), 14, 3.6)
+	Bits.cloud(Vector3(n.x, p.y, n.z), Vector3.ZERO, 1.1)
+	Snd.at("trunkhit" if tree else "thud", p, 1.2, 1.0 if tree else 0.75)
+	Snd.at("boar", p, 0.6, 1.35)
+	if d < 9.0: Fight.hold(0.05)
 
 ## He and a beast do not stand in one another.
 func _apart() -> void:
@@ -508,7 +645,9 @@ func _show(dt: float) -> void:
 	if fig and fig.fall: p = Vector3(fig.fall.place().x, Frost.bed(fig.fall.place().x, fig.fall.place().z), fig.fall.place().z)
 	var far := 110.0 if K.has("tame") else 170.0
 	visible = d < far
-	if not visible or fig == null: return
+	if not visible or fig == null:
+		if _flames: _put_out()
+		return
 	var n := Land.normal(p.x, p.z)
 	if alive: _pit = Hero.toward(_pit, asin(clampf(n.x * sin(yaw) + n.z * cos(yaw), -0.5, 0.5)) if not K.has("man") else 0.0, 6.0, dt)
 	# struck, it rocks and comes to rest
@@ -520,6 +659,10 @@ func _show(dt: float) -> void:
 	if not alive and fig.fall == null:   # it comes to lie as the ground slopes
 		_flat = minf(1.0, _flat + dt * 1.6)
 		basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), smoothstep(0.3, 1.0, _flat))) * Basis(Vector3.UP, yaw)
+	if dazed > 0.0:
+		dazed = dazed - dt if alive else 0.0
+		var u := minf(1.0, dazed / 0.5)
+		basis *= Basis.from_euler(Vector3(0.05 * sin(dazed * 9.0), 0.16 * sin(dazed * 5.5), 0.11 * sin(dazed * 7.0)) * u)
 	# held in a blow's grip an instant it shivers along the way it was struck: the body, never the picture
 	if Fight.pause > 0.0 and flash > 0.0 and blow: position += Vector3(blow.x, 0, blow.z) * Fight.FEEL.shiver * (1.0 if Engine.get_process_frames() % 4 < 2 else -1.0)
 	if sq > 0.0:
@@ -530,6 +673,7 @@ func _show(dt: float) -> void:
 	if not alive and push.length() > 1.2 and rng.randf() < dt * 22.0: Bits.burst("dust", p + Vector3(0, 0.08, 0), 2)
 	if K.has("man"): _show_man(dt)
 	else: _show_beast(dt)
+	_show_fire(dt)
 
 ## A movement of the whole body put at a place in it.
 func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void:
@@ -539,6 +683,7 @@ func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void
 
 ## A man's body is src/man.gd's: it reads what he is about here.
 func _show_man(dt: float) -> void:
+	_carried(dt)
 	if one:
 		one.t += dt
 		if one.t >= one.d and one.n != "death": one = {}

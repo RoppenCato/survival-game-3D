@@ -25,3 +25,6 @@ The odd cases (struck, fallen, left and loaded in the middle of something, a ful
 
 **A run by script keeps its saves in `user://trial_saves/`** (`Play.folder()`), so it can never read, write or delete the player's own in `user://saves/`.
 Whatever is to outlive a night at the computer must be a key of `Play.fresh()`: a save keeps no others.
+
+**Script errors count** (2026-12-28): the bot hears every script error itself, in the game or in the play-through, and counts each place as a fault. Before that a play-through whose own
+script died halfway ended with "no faults"; only the log showed it.
