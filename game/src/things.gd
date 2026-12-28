@@ -142,7 +142,7 @@ func _materials() -> void:
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf, "cull_disabled"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
-		["held", ["GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
+		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
 		mats[q[0]] = Data.shader("thing", q[2], q[1])
 
@@ -158,6 +158,7 @@ static func _sort(n: String) -> Kind:
 	var s: Dictionary = Data.shapes().get(n, {})
 	k.mat = s.get("mat", "thing")
 	if _is(n, ["elmTable", "elmBench", "elmBow"]): k.mat = "thing"
+	if n == "loom": k.mat = "stays"   # seen from before the weaver the eye is close by it; without it her hands wove the air
 	k.lods = int(s.get("n", 1))
 	k.tree = s.has("far")
 	var second := n.unicode_at(1) if n.length() > 1 else 0
@@ -191,7 +192,7 @@ static func _sort(n: String) -> Kind:
 	if k.cls == 3: k.far_name = n
 	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
 	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
-	k.cast = k.tree or k.mat == "rock" or k.mat == "thing"
+	k.cast = k.tree or k.mat in ["rock", "thing", "stays"]
 	_foot_of(k)
 	return k
 

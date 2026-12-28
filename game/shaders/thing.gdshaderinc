@@ -81,6 +81,8 @@ void fragment(){
   if(vLf>.5){ if(vLf>1.01&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<vLf-1.) discard; } else { vec3 fp=vW-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
     float keep=clamp((length(fp)-3.0)/.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
+#elif defined(STAYS)
+    float keep=1.; /* it goes only where it hides him */
 #else
     float keep=clamp((length(fp)-1.1)/1.5,0.,1.);
 #endif
