@@ -148,7 +148,7 @@ placement in chapter' ... so we have a list"). A system leaves this list when a 
 | **The year in play** | Seasons and weather drawn; what a season gives (winter takes berries and grass); not built: the ice shutting the sea, bolder wolves, the events after winter | P |
 | **The rune kinds beyond the body** | Gathering, sailing, raiding and cooking runes (45 in all, 41 built) and which come where | B |
 | **Metals and their stations** | Copper (chapter 2), the furnace and bars, charcoal and the clamp, iron and bog iron, the bloomery, the mason's bench and stone walls, timber frame. **Arnor, the old smith, brings in the blacksmith once the player has found copper ore or a bar** (Robin, 2026-10-26) | B |
-| **Armour and shields** | The wooden shield and the bash, the leather cap and coat, mail, the nine helms; the painted shield | B |
+| **Armour and shields** | The wooden shield and the bash, the leather cap and coat, mail, the nine helms; the painted shield (3D: its model is ready, `shieldPainted`; when he gets it is open) | B |
 | **Weapons after the spear** | The flint sword, the axe as a weapon, the seax, the Dane axe, the maul, the sling, the javelin, the throwing axe | B |
 | **The fight's depth** | The parry and its chain, the finishing blow, the perfect dodge, the shield bash, fighting two or three, the shield wall: where each is first needed | B |
 | **Sneaking** | C, half pace, seen from half as far | B |
