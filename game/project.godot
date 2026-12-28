@@ -59,6 +59,14 @@ uRoomAt={
 "type": "vec3",
 "value": Vector3(-100000, -100000, 1)
 }
+uBoat={
+"type": "mat4",
+"value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+}
+uBoatV={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
 uAutumn={
 "type": "float",
 "value": 0.0
