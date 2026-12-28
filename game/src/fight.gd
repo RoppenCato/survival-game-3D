@@ -954,7 +954,16 @@ static func body() -> Variant:
 static func take_up(b: Foe) -> void:
 	if b == null or carrying(): return
 	if Main.it.hero.torch_on: Play.S.torch_on = true      # the torch in his right hand goes over into his left (Wayne, QA: the way out of the cave was dark)
-	Main.it.hero.act("pickup", {"track": "heave", "dur": 1.15, "hit": 0.36, "root": true, "k": 14.0, "grab": b, "on": func() -> void:
+	# he steps in to it while he bends
+	var h: Hero = Main.it.hero
+	var lies: Vector3 = b.fig.bone("chest").origin.lerp(b.fig.bone("hips").origin, 0.5) if b.fig else b.p
+	var way := Vector2(lies.x - h.p.x, lies.z - h.p.z)
+	var gap := clampf(way.length() - 0.75, 0.0, 1.3)
+	h.turn_to = _way_to(lies.x, lies.z)
+	if gap > 0.05:
+		way = way.normalized() * gap / 0.36
+		h.step = {"x": way.x, "z": way.y, "t": 0.36}
+	h.act("pickup", {"track": "heave", "dur": 1.15, "hit": 0.36, "root": true, "k": 14.0, "grab": b, "on": func() -> void:
 		if not is_instance_valid(b): return
 		_load = b
 		b.held = true

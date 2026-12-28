@@ -42,7 +42,8 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **Where they fight:** in the shallows a blow, a fall, the Old Man's slam and a perfect dash throw up water, on snow and ice a cloud of snow (`Bits.under`, `Bits.cloud`).
 - **Whoever hunts him comes after him** onto the beach, into the water as deep as it can stand (`Beasts.WADES`: a boar 0.35 m, a wolf 0.45, a man 0.8, the Old Man 1.0) and out on the ice. At peace the beasts keep 4 m from the shore. In water a beast carries its head high.
 - **The dead** lie where they fall: on the ice, or, where the water is too deep to lie in, half under at the surface, going up and down with the waves (`fall.gd`). A shield floats, iron sinks. Grass is pressed flat under a dead body, and under him when he has fallen, and rises when it is gone.
-- **The hunt's end:** take up, carry, lay on the table with E, butcher with a second E; broken off, it is gone on with where he was. From the water too.
+- **The hunt's end:** take up, carry, lay on the table with E, butcher with a second E; broken off, it is gone on with where he was. From the water too. A lit torch stays lit while he carries. A beast forgotten on one
+  table is no bar to another (`docs/state/figures.md`, "The beast on his shoulders").
 - **A save keeps the hunt** (`S.bodies`, `Fight.keep`, `Fight.put_back`): the wolf, boar or deer on his back, on the table with the cuts made, or lying as it fell, each joint in its place; the Old Man too (`c1.om_lies`). A beast that others come after takes the place of the one that lives where it did, so that their number stays. Dead men are not kept: they are gone after 14 s, and nothing can be taken from them (not built).
 
 ## Measured
