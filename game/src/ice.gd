@@ -39,6 +39,7 @@ static func start() -> void:
 	it = Ice.new()
 	Main.it.add_child(it)
 	grown = 0.0
+	_marks = []          # those of a world set up before this one went with it
 	morning()
 	var r := RandomNumberGenerator.new()
 	r.seed = 1027
@@ -51,6 +52,19 @@ static func start() -> void:
 func _exit_tree() -> void:
 	if _job >= 0: WorkerThreadPool.wait_for_task_completion(_job)
 	_job = -1
+
+## A game gone on with in winter: the ice bears him from the first moment, so the way to land has to be known by then.
+static func settle() -> void:
+	if Play.S.season != "winter": return
+	grown = 1.0
+	if _job >= 0: _measured()
+
+static func _measured() -> void:
+	WorkerThreadPool.wait_for_task_completion(_job)
+	_job = -1
+	_tex = ImageTexture.create_from_image(Image.create_from_data(Land.FW, Land.FN, false, Image.FORMAT_RF, _D.to_byte_array()))
+	RenderingServer.global_shader_parameter_set("uIceD", _tex)
+	RenderingServer.global_shader_parameter_set("uIceA", Vector4(Land.FX, Land.FZ, Land.FW * Land.FS, Land.FN * Land.FS))
 
 ## Every place's way to the nearest land: what the coast's map knows close by, and from there on step by step over the grid, there and back.
 static func _measure() -> void:
@@ -236,12 +250,7 @@ static func morning() -> void:
 static func tick(dt: float, jump := false) -> void:
 	if it == null: return
 	grown = move_toward(grown, 1.0 if Sky3.season == "winter" else 0.0, 1.0 if jump else dt / 12.0)
-	if _job >= 0 and WorkerThreadPool.is_task_completed(_job):
-		WorkerThreadPool.wait_for_task_completion(_job)
-		_job = -1
-		_tex = ImageTexture.create_from_image(Image.create_from_data(Land.FW, Land.FN, false, Image.FORMAT_RF, _D.to_byte_array()))
-		RenderingServer.global_shader_parameter_set("uIceD", _tex)
-		RenderingServer.global_shader_parameter_set("uIceA", Vector4(Land.FX, Land.FZ, Land.FW * Land.FS, Land.FN * Land.FS))
+	if _job >= 0 and WorkerThreadPool.is_task_completed(_job): _measured()
 	var ready := grown if _job < 0 else 0.0
 	RenderingServer.global_shader_parameter_set("uIce", ready)
 	it.visible = ready > 0.0 and not Sky3.under

@@ -394,11 +394,9 @@ func _go(dt: float, dry: bool) -> void:
 					nx = p.x
 					nz = p.z
 		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
-			var a := Land.coast(nx + 1.0, nz) - Land.coast(nx - 1.0, nz)
-			var b := Land.coast(nx, nz + 1.0) - Land.coast(nx, nz - 1.0)
-			var k := Vector2(a, b).length()
-			nx = p.x + (a / k * 0.08 if k > 0.01 else 0.0)
-			nz = p.z + (b / k * 0.08 if k > 0.01 else 0.0)
+			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
+			nx = q.x
+			nz = q.y
 		p.x = nx
 		p.z = nz
 

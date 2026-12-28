@@ -8,10 +8,12 @@ const MOST := 40         ## heaps kept; the oldest goes first
 const FAR := 45.0        ## shown within this
 
 static var _shown := {}  ## heap (its place in words) -> the node that shows it
+static var _look := 0.0  ## seconds until it is looked at what they lie on
 
 static func start() -> void:
 	for k in _shown: if is_instance_valid(_shown[k].m): _shown[k].m.queue_free()
 	_shown = {}
+	_look = 0.0
 
 static func _list() -> Array:
 	if not Play.S.has("lying"): Play.S.lying = []
@@ -37,6 +39,28 @@ static func _ground(p: Vector3) -> float:
 	if Cave.inside(): return p.y
 	var y := Build.floor_at(p.x, p.z, p.y + 0.6)
 	return maxf(maxf(y, Frost.bed(p.x, p.z)), Sea.level(p.x, p.z) - 0.04)
+
+## What bore a heap may be gone since: the floor under it, the winter's ice. It falls to what is there now; and what floats further out than a swimmer goes is
+## washed in where he can come to it.
+static func _settle(q: Dictionary) -> void:
+	if q.x > Land.UNDER or Cave.inside(): return
+	var p := Vector3(q.x, q.y, q.z)
+	if Ice.grown <= 0.0 and Land.coast(p.x, p.z) < -9.0 and Build.deck(p.x, p.z, p.y + 0.6) < p.y - 1.0:
+		for i in 400:
+			var to := Frost.landward(p.x, p.z)
+			if Land.coast(p.x, p.z) > -3.0 or to == Vector2.ZERO: break
+			p += Vector3(to.x, 0, to.y)
+	p.y = _ground(p)
+	var s = _shown.get(_key(q))
+	if s: s.floats = p.y > maxf(Build.floor_at(p.x, p.z, p.y + 0.6), Frost.bed(p.x, p.z)) + 0.02
+	if absf(p.y - q.y) < (0.5 if s and s.floats else 0.12) and p.x == q.x and p.z == q.z: return
+	if s and is_instance_valid(s.m): s.m.queue_free()
+	_shown.erase(_key(q))
+	Build.look_again(Vector3(q.x, q.y, q.z))
+	q.x = p.x
+	q.y = p.y
+	q.z = p.z
+	Build.look_again(p)
 
 ## The grass is pressed flat under a heap, or it could not be found again.
 static func covers(x: float, z: float) -> bool:
@@ -73,10 +97,14 @@ static func _show(q: Dictionary) -> Node3D:
 	Main.it.things.add_child(g)
 	return g
 
-static func tick(_dt: float) -> void:
+static func tick(dt: float) -> void:
 	var l: Array = Play.S.get("lying", [])
 	if l.is_empty() and _shown.is_empty(): return
 	var p: Vector3 = Main.it.hero.p
+	_look -= dt
+	if _look < 0.0:
+		_look = 1.0
+		for q in l: _settle(q)
 	for q in l:
 		var k := _key(q)
 		var near: bool = Vector2(q.x - p.x, q.z - p.z).length() < FAR and absf(q.y - p.y) < 30.0
@@ -85,7 +113,8 @@ static func tick(_dt: float) -> void:
 			s.m.queue_free()
 			_shown.erase(k)
 			s = null
-		if near and s == null: _shown[k] = {"m": _show(q), "n": q.its.size()}
+		if near and s == null: _shown[k] = {"m": _show(q), "n": q.its.size(), "floats": false}
+		elif near and s.floats: s.m.position.y = Sea.level(q.x, q.z) - 0.02
 
 ## What a swimmer can reach: the nearest heap that floats by him, or null.
 static func afloat(p: Vector3) -> Variant:
@@ -101,11 +130,14 @@ static func what(add_: Callable, p: Vector3) -> void:
 
 static func take(q: Dictionary) -> void:
 	var got := 0
+	var news := false
 	for it: String in q.its.keys():
 		var had := int(q.its[it])
 		var left := Play.stow(it, had)
 		got += had - left
 		if had - left:
+			news = news or not Play.S.held.has(it)
+			Play.S.held[it] = int(Play.S.held.get(it, 0)) + had - left
 			UI.toast(it, had - left)
 			Bits.it.to_him(Bits.shape_of(it), Vector3(q.x, q.y + 0.2, q.z), func(): pass)
 		if left: q.its[it] = left
@@ -116,6 +148,8 @@ static func take(q: Dictionary) -> void:
 		Snd.say("block", 0.25)
 	if q.its.is_empty(): _gone(q)
 	else: _wake(q)
+	if news: UI.fresh()        # held for the first time: what it is good for, as with anything given
+	if got: Quests.look()
 	UI.dirty()
 	Play.wear()
 	Play.save()

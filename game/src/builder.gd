@@ -266,7 +266,14 @@ static func _judge() -> void:
 		if ghost.taken: why = "Something stands there already"
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
 		else: why = "Nothing would hold it there"
+	if why == "" and _drowned(): why = "Not through the ice" if Ice.at(ghost.x, ghost.z) > 0.0 else "Not under water"
 	state = "bad" if why else "good" if Play.can(price(k)) else "dear"
+
+## Things stand on the dry, or in no more than a hand of water; posts and planks may go down in it, but not when the ice lies over it.
+static func _drowned() -> bool:
+	var level = Land.fresh(ghost.x, ghost.z)
+	if ghost.y > (level if level != null else 0.0) - 0.25: return false
+	return Build.KIND[k].thing != "" or Ice.at(ghost.x, ghost.z) > 0.0
 
 static func as_dict(g: Snap.Ghost) -> Dictionary:
 	var o := {"k": g.k, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "h": g.h, "held": g.held}
@@ -284,7 +291,7 @@ static func _will_not() -> void:
 # ---------------------------------------------------------------- laying and taking away
 
 static func lay() -> void:
-	if ghost == null: return
+	if ghost == null or not may(k): return
 	if state == "bad":
 		if ghost.h > 0.0 or ghost.taken: _will_not()   # no waiting for what no turn of his head will mend
 		elif _kept < 0.0: _kept = KEEP
@@ -327,6 +334,7 @@ static func lay() -> void:
 	if Build.framed(p):
 		Play.whole()
 		_onward()
+	if not may(k): choose("bench")      # there is only one of these, and it stands: it does not stay in his hand
 	ghost = null
 	_dirty()
 
@@ -358,15 +366,15 @@ static func take_away(p: Build.Piece = null) -> void:
 		Snd.say("block", 0.25)
 		UI.note("She stands on it")
 		return
+	if p.k == "altarO" and (Play.S.c1.has("own") or Runes.riting()) or p.k == "butch" and _beast_on(p):
+		Snd.say("block", 0.25)
+		UI.note("The beast lies on it")
+		return
 	var c: Dictionary = p.K.c
 	for q in c:
 		if not Play.room(q): return
 	var his := p.slot >= 0
-	if p.k == "chest":      # what lay in it lies there now
-		var id := Play.chest_id(p.d)
-		for s in Play.S.chest.get(id, []):
-			if s: Lying.add(s.it, int(s.n), p.at)
-		Play.S.chest.erase(id)
+	_empty(p)
 	Build.take(p)
 	if his: Play.whole()
 	for q in c: Play.give(q, c[q])
@@ -375,6 +383,28 @@ static func take_away(p: Build.Piece = null) -> void:
 	_puff(p, "dust", 3)
 	ghost = null
 	_dirty()
+
+static func _beast_on(p: Build.Piece) -> bool:
+	return Fight._table and Vector2(Fight._table.x - p.x, Fight._table.z - p.z).length() < 0.3
+
+## A thing goes, taken away or fallen: what lay in it, on it or over it is still his.
+static func _empty(p: Build.Piece) -> void:
+	match p.k:
+		"chest":
+			var id := Play.chest_id(p.d)
+			for s in Play.S.chest.get(id, []):
+				if s: Lying.add(s.it, int(s.n), p.at)
+			Play.S.chest.erase(id)
+		"hearth":
+			var c = Play.S.cook.get(Build.fire_id(p))
+			if c:
+				Play.S.cook.erase(Build.fire_id(p))
+				Play.give(c.it if c.t >= Play.COOK else Play.ROAST.keys().filter(func(r): return Play.ITEM[r].raw == c.it)[0])
+		"butch":
+			if _beast_on(p):
+				Beasts.set_down(Fight._table.b, p.at.x, p.at.z)
+				Fight._table = {}
+		"altarO": Runes.let_go()
 
 static func undo() -> void:
 	while _laid.size():
@@ -423,6 +453,7 @@ static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 		return
 	Bits.burst("stone" if p.K.stuff == "stone" else "chip", p.at + Vector3(0, 0.15, 0), 14, 1.4)
 	Bits.burst("dust", p.at + Vector3(0, 0.1, 0), 6, 1.4)
+	if not Play.S.is_empty(): _empty(p)
 	var i := 0
 	for q: String in p.K.c:
 		for n in int(p.K.c[q]):
