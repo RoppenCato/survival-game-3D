@@ -1,7 +1,9 @@
+class_name Main
 extends Node3D
 ## Sets the piece up: the starter island as the exporter took it out of the browser version, the hero on the wreck's shore, one swordsman in the wood.
 ## For pictures and tests: Godot ... --path game -- shot=C:/x.png at=x,z yaw=1 pitch=.15 dist=5.6 clock=11 (see src/shot.gd)
 
+static var it: Main
 var info: Dictionary
 var args := {}
 var sky := Sky3.new()
@@ -22,6 +24,7 @@ var snd := Snd.new()
 var by_hand := false      ## a test moves time itself
 
 func _ready() -> void:
+	it = self
 	var t0 := Time.get_ticks_msec()
 	for a in OS.get_cmdline_user_args():
 		var i := a.find("=")
