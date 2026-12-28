@@ -117,7 +117,7 @@ var _both := false
 var _under_it := false           ## the shield hangs over his hair and his cloak
 var _loose := {}                 ## how far each of their links may bend when it does not
 var _up := 0.0                   ## how long the shield has been up
-var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the axe
+var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the hammer
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
 func start(_things: Things, at_: Vector3) -> void:
@@ -194,21 +194,20 @@ func dress(w: Dictionary) -> void:
 	fists()
 
 const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
-const WORK := 10.0               ## seconds the shield stays on his back after the last blow of the axe or the pick: from one tree to the next
+const WORK := 0.5                ## seconds the shield stays on his back after the last blow of the hammer
 
 ## Whether the shield is on his arm, and the hand under it not free.
 func bears() -> bool:
 	return in_hand.has("arm") and not slung
 
-## The shield goes on his back while he fells, breaks stone or hammers, and home to his arm when he guards, when a foe is near, or when he has done
-## (Robin, 2026-12-28: "The shield looks weird when chopping wood"). The rules do not know of it: a blow is caught as ever, and the shield is there by then.
+## The shield goes on his back while he hammers, for then he needs both hands, and home to his arm when he guards, when a foe is near, or when he has done. The rules do not know of it: a blow is caught as
+## ever, and the shield is there by then. The axe and the pick are one hand's when he has it (Strokes.CHOP_ONE; Robin, 2026-12-28: "When wielding axe with shield it should be in one hand").
 func _stow(dt: float, o: Dictionary) -> void:
 	var T := Strokes.TRACK
-	var work: bool = o.get("track") != null and (is_same(o.track, T.chop) or is_same(o.track, T.mine) or is_same(o.track, T.knock))
-	var r: String = in_hand.get("R", "")
+	var work: bool = o.get("track") != null and is_same(o.track, T.knock)
 	if work: _work = WORK
 	elif guarding or o.has("blow") or o.has("bash") or o.get("hurt") or down: _work = 0.0
-	else: _work = (_work if not alert and (r.containsn("axe") or r.containsn("pick")) else minf(_work, 0.5)) - dt      # half a second: it does not go to and fro between two blows
+	else: _work = minf(_work, 0.5) - dt      # half a second: it does not go to and fro between two blows
 	var on := in_hand.has("arm") and _work > 0.0 and not guarding
 	if on != slung:
 		slung = on
@@ -272,6 +271,7 @@ func act(name_: String, o := {}) -> Dictionary:
 	one.merge(o, true)
 	if one.get("track") is String: one.track = Strokes.TRACK[one.track]
 	if one.has("bash") and in_hand.get("L") == "torch": one.track = Strokes.TRACK.brand
+	if in_hand.has("arm") and name_ in ["chop", "mine"]: one.track = Strokes.TRACK[name_ + "_one"]
 	if one.get("root") and not one.get("track") and TRACK_OF.has(name_):
 		one.track = Strokes.TRACK[TRACK_OF[name_]]
 		one.from = 0.0
@@ -373,7 +373,7 @@ func tick(dt: float) -> void:
 		shove *= exp(-7.0 * dt)
 		if shove.length() < 0.2: shove = null
 	_turn(dt, face, w, sp, eye)
-	if ground or swim:
+	if ground or swim or step != null:      # (a blow struck in the air carries him to whom it is meant for)
 		v.x = w.x
 		v.z = w.z
 	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged

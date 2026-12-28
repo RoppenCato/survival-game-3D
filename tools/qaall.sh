@@ -40,6 +40,10 @@ glow_test . 100
 world . 200
 fight_test blows,parry,bow,boar,pack 200
 fight_test still,men,bear,points,crash 200
+arms_test shields,throws,leaps 200
+arms_test ripe,cross,all 200
+spin . 90
+tasks_test deal,whole,altar,arnor 120
 playb paint 160
 playb feel 160
 play_cooking . 160

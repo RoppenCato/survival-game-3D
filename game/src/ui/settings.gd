@@ -5,8 +5,9 @@ extends Control
 
 const KEYS := [
 	["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
-	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right + Left mouse", "kick, or push with the shield"], ["1 to 6", "what he holds"], ["R", "weapon drawn or away"], ["T", "torch"]]],
+	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, or push with the shield"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"]]],
 	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["H", "a hint for the quest"], ["Esc", "menu"]]],
+	["Minimap", [["+   -", "nearer and farther"], ["Alt + Wheel", "the same"]]],
 	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Mouse beside the boards", "look round"]]],
 ]
 
@@ -15,19 +16,21 @@ var _pages := {}
 var _now := "Sound"
 var _list: VBoxContainer
 var _filled := false
+var _near: Control               ## the chips of the minimap's nearness: its keys may have moved it since
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
 	add_child(_tabs)
-	for q in ["Sound", "Picture", "Keys"]:
+	for q in ["Sound", "Picture", "Minimap", "Keys"]:
 		var b := UiPanel.button(_tabs, q, show_page.bind(q), "Chip")
 		b.toggle_mode = true
 		b.custom_minimum_size.x = 120.0
 		b.add_theme_font_size_override("font_size", 21)
 	_pages["Sound"] = _sound()
 	_pages["Picture"] = _picture()
+	_pages["Minimap"] = _minimap()
 	_pages["Keys"] = _keys()
 	for q in _pages: add_child(_pages[q])
 	resized.connect(_lay_out)
@@ -46,6 +49,7 @@ func show_page(q: String) -> void:
 func come() -> void:
 	if not _filled: _fill_sounds()
 	_filled = true
+	_near.get_meta("show").call()
 	for q in get_tree().get_nodes_in_group("ui_value"):
 		if is_ancestor_of(q): q.set_value_no_signal(q.get_meta("read").call())
 
@@ -158,7 +162,32 @@ func _picture() -> Control:
 	UiPanel.chips(_line(v, "Letters and boards"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())
-	UiPanel.chips(_line(v, "The small map"), [[true, "Turns with him"], [false, "North up"]], func(): return C.turning, func(x): C.turning = x)
+	return v
+
+# ---- the minimap: a page of its own, for Robin looked for it and did not find it among the picture's rows (2026-12-28) ----
+
+func _minimap() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 16)
+	var C := UI.choices
+	UiPanel.chips(_line(v, "The minimap"), [[true, "Turns with you"], [false, "Stands still, north up"]], func(): return C.turning, func(x): C.turning = x)
+	_near = UiPanel.chips(_line(v, "It shows"), [[0, "Farthest"], [1, "Far"], [2, "Middle"], [3, "Near"], [4, "Nearest"]], func(): return C.near, func(x): UiMini.set_near(x))
+	var h := _line(v, "While you play")
+	var keys := UiSlate.new()
+	keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	keys.custom_minimum_size = Vector2(520, 34)
+	keys.paint = func(c: Control):
+		var x := 0.0
+		for q: String in ["+", "-", "or", "Alt", "Wheel"]:
+			if q == "or":
+				UiLook.write(c, q, Vector2(x + 5.0, 23.0), 19, UiLook.DIM, UiLook.italic)
+				x += 32.0
+				continue
+			var w := UiLook.key(c, q, Vector2.ZERO, 0.0, true)
+			UiLook.key(c, q, Vector2(x + w / 2.0, 17.0))
+			x += w + 6.0
+		UiLook.write(c, "nearer and farther", Vector2(x + 6.0, 23.0), 19, UiLook.CREAM)
+	h.add_child(keys)
 	UiPanel.chips(_line(v, "The quest under it"), [[true, "Shown"], [false, "Hidden"]], func(): return C.quest, func(x): C.quest = x)
 	return v
 
@@ -175,7 +204,7 @@ func _keys() -> Control:
 				x = c.size.x / 2.0 + 10.0
 				y = 20.0
 			UiLook.write(c, KEYS[i][0], Vector2(x, y), 18, UiLook.OCHRE, UiLook.bold)
-			y += 30.0
+			y += 27.0
 			for q in KEYS[i][1]:
 				var at := x
 				for k in str(q[0]).split(" + "):
@@ -183,6 +212,6 @@ func _keys() -> Control:
 					UiLook.key(c, k, Vector2(at + w / 2.0, y), 1.0)
 					at += w + 5.0
 				UiLook.write(c, q[1], Vector2(maxf(x + 92.0, at + 7.0), y + 6.0), 19, UiLook.CREAM)
-				y += 36.0
-			y += 14.0
+				y += 30.5
+			y += 11.0
 	return s

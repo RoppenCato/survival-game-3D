@@ -5,18 +5,16 @@ extends Control
 
 const R := 92.0              ## of the picture
 const RIM := 110.0
-const ZOOMS := [1.4, 2.2, 3.2, 4.6]
+const ZOOMS := [0.9, 1.4, 2.2, 3.2, 4.6]      ## how many units a metre is; which of them is his own choice, kept (UI.choices.near)
 
 var paper: UiChart.Paper
-var _near := 2
 var _zoom := 3.2
 var _top: UiSlate
 var _under: UiSlate
 var _quest := ["", ""]
 var _new := 0.0
 var _up := Vector2(0, -1)
-var _less: Button
-var _more: Button
+var _pressed := [0.0, 0.0]        ## the studs - and + light up for a moment when their key is pressed
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -26,11 +24,54 @@ func _ready() -> void:
 	add_child(paper)
 	_top = UiSlate.on(self, _paint)
 	_under = UiSlate.on(self, _paint_quest)
-	_less = UiPanel.button(self, "", func(): _near = maxi(0, _near - 1), "Bare")
-	_more = UiPanel.button(self, "", func(): _near = mini(ZOOMS.size() - 1, _near + 1), "Bare")
-	for b in [_less, _more]: b.size = Vector2(28, 28)
+	_zoom = ZOOMS[_near()]
 
 func _middle() -> Vector2: return Vector2(size.x - 18.0 - 125.0, 18.0 + 125.0 - 8.0)
+
+# ---- nearer and farther: the keys + and -, the wheel with Alt held, and with the pointer free the wheel over it and the two studs on its rim ----
+
+static func _near() -> int: return clampi(UI.choices.near, 0, ZOOMS.size() - 1)
+
+static func set_near(n: int) -> void:
+	UI.choices.near = clampi(n, 0, ZOOMS.size() - 1)
+	UI.save_settings()
+
+func zoom(by: int) -> void:
+	_pressed[0 if by < 0 else 1] = 1.0
+	if _near() + by != clampi(_near() + by, 0, ZOOMS.size() - 1): return
+	set_near(_near() + by)
+	Snd.say("tap", 0.3, 1.0 + 0.12 * by)
+
+func _stud(i: int) -> Vector2: return _middle() + Vector2.from_angle((0.62 if i == 0 else 0.38) * PI) * (RIM - 1.0)
+
+## Which of the studs the pointer is on: 0 is -, 1 is +, -1 none.
+func _on_stud(at: Vector2) -> int:
+	for i in 2: if at.distance_to(_stud(i)) < 16.0: return i
+	return -1
+
+## What of his keys and his mouse is the small map's; true if it was.
+func take(e: InputEvent) -> bool:
+	if not visible or not e.is_pressed(): return false
+	if e is InputEventKey:
+		var by := _sign_of(e)
+		if by: zoom(by)
+		return by != 0
+	if not e is InputEventMouseButton: return false
+	var over: bool = UI.pointing() and e.position.distance_to(_middle()) < RIM + 14.0
+	if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and (over or e.alt_pressed and not Builder.on):
+		zoom(1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		return true
+	if e.button_index == MOUSE_BUTTON_LEFT and over and _on_stud(e.position) >= 0:
+		zoom(-1 if _on_stud(e.position) == 0 else 1)
+		return true
+	return false
+
+## + and - as they are printed on his own keyboard, wherever they sit there (on a Swedish one they are not where an English one has them), and on the number pad.
+static func _sign_of(e: InputEventKey) -> int:
+	if e.ctrl_pressed or e.alt_pressed: return 0
+	if e.keycode in [KEY_PLUS, KEY_EQUAL] or e.physical_keycode == KEY_KP_ADD: return 1
+	if e.keycode == KEY_MINUS or e.physical_keycode == KEY_KP_SUBTRACT: return -1
+	return 0
 
 func tick(dt: float) -> void:
 	var panel := UI.is_open()
@@ -38,18 +79,15 @@ func tick(dt: float) -> void:
 	if not visible: return
 	var m := _middle()
 	paper.position = m - paper.size / 2.0
-	_less.position = m + Vector2.from_angle(0.62 * PI) * (RIM - 1.0) - Vector2(14, 14)
-	_more.position = m + Vector2.from_angle(0.38 * PI) * (RIM - 1.0) - Vector2(14, 14)
 	_under.visible = panel != "bag"      # the making stands there
-	_less.visible = panel != ""
-	_more.visible = panel != ""
+	for i in 2: _pressed[i] = maxf(0.0, _pressed[i] - dt * 3.0)
 	var up := Vector2(0, -1)
 	if UI.choices.turning:
 		var f: Vector3 = -Main.it.cam.global_basis.z
 		if Vector2(f.x, f.z).length() > 0.05: up = Vector2(f.x, f.z).normalized()
 	_up = up
 	var fast: float = 0.55 if Play.S.aboard else 1.5 if Cave.inside() else 1.0
-	_zoom = lerpf(_zoom, ZOOMS[_near] * fast, 1.0 - exp(-6.0 * dt))
+	_zoom = lerpf(_zoom, ZOOMS[_near()] * fast, 1.0 - exp(-6.0 * dt))
 	paper.aim(UiChart.here(), _zoom, up)
 	_top.queue_redraw()
 	_followed(dt)
@@ -99,9 +137,10 @@ func _paint(c: Control) -> void:
 	for q in edge:
 		if q[0].has("w"): _sign(c, q[0], m + q[1] * (RIM - 10.0), 27)
 		else: UiLook.put(c, "mark_" + q[0].pin, m + q[1] * (RIM - 10.0), 0.55)
-	if _less.visible:
-		UiLook.put(c, "stud_minus_over" if _less.is_hovered() else "stud_minus", _less.position + Vector2(14, 14))
-		UiLook.put(c, "stud_plus_over" if _more.is_hovered() else "stud_plus", _more.position + Vector2(14, 14))
+	var over := _on_stud(UI.at) if UI.pointing() else -1
+	for i in 2:
+		var end: bool = _near() == (0 if i == 0 else ZOOMS.size() - 1)      # no farther, no nearer: it stands faint
+		UiLook.put(c, ["stud_minus", "stud_plus"][i] + ("_over" if over == i or _pressed[i] > 0.0 else ""), _stud(i), 1.0, 0.0, Color(1, 1, 1, 0.55 if end else 1.0))
 
 func _sign(c: Control, q: Dictionary, at: Vector2, big: int) -> void:
 	if q.get("clue"): UiLook.write(c, q.w, at + Vector2(0, big * 0.32), big, Color("c04a34"), UiLook.bold, 0.5, 3.0, Color("fbf0d2"))
@@ -146,7 +185,10 @@ func _followed(dt: float) -> void:
 	if UI.choices.quest:
 		var id = Quests.followed()
 		for q in Quests.open_list():
-			if q.id == id: now = [q.title, q.hints.back() if q.hints else ""]
+			if q.id != id: continue
+			var p := UiLog.page(id)
+			var left: Array = p.goals.filter(func(g: Dictionary) -> bool: return g.has("need") and not UiLog.met(g))
+			now = [q.title, "Tell %s" % p.giver if UiLog.ready(p) and p.giver else "%s %d/%d" % [left[0].t, int(left[0].have), int(left[0].need)] if left else q.hints.back() if q.get("hints") else ""]
 	if now != _quest:
 		_quest = now
 		_new = 1.0
@@ -184,11 +226,11 @@ static func _shade() -> GradientTexture2D:
 	_dark.fill_to = Vector2(1.0, 0.5)
 	return _dark
 
-static func _broken(words: String, w: float, big: int) -> Array:
+static func _broken(words: String, w: float, big: int, f: Font = UiLook.bold_italic) -> Array:
 	var o := []
 	var l := ""
 	for q in words.split(" "):
-		if l and UiLook.wide(l + " " + q, big, UiLook.bold_italic) > w:
+		if l and UiLook.wide(l + " " + q, big, f) > w:
 			o.append(l)
 			l = q
 		else: l = q if l == "" else l + " " + q

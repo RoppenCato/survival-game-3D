@@ -14,6 +14,7 @@ var belt: UiSlate
 var world: UiSlate
 var words: UiSlate
 var news: UiSlate
+var slips: UiSlate
 var edges: ColorRect
 var hint: Variant = null        ## what E would do
 var asked: Variant = null       ## a test's own prompt
@@ -66,6 +67,7 @@ func _ready() -> void:
 	world = UiSlate.on(self, _draw_world)
 	mini = UiMini.new()
 	add_child(mini)
+	slips = UiSlate.on(self, UiSlips.paint)
 	bars = UiSlate.on(self, _draw_bars)
 	belt = UiSlate.on(self, _draw_belt)
 	words = UiSlate.on(self, _draw_words)
@@ -103,10 +105,15 @@ func tick(dt: float) -> void:
 	_ask(dt)
 	mini.tick(dt)
 	if world.visible: world.queue_redraw()
-	if UI.moving or fps: news.queue_redraw()
+	if UI.moving or fps or Crafting.job or _worked: news.queue_redraw()
+	_worked = not Crafting.job.is_empty()
+	slips.visible = UiSlips.shown()
 	if not UI.said.is_empty() or not UI.told_keys.is_empty() or _words_on: words.queue_redraw()
 
+var _worked := false
+
 func fresh() -> void:
+	slips.queue_redraw()
 	bars.queue_redraw()
 	belt.queue_redraw()
 	words.queue_redraw()
@@ -134,7 +141,7 @@ func _health(dt: float) -> void:
 
 func _draw_bars(c: Control) -> void:
 	var grow := clampf((Play.max_hp() - 100.0) * 1.3, 0.0, 170.0)
-	var at := Vector2(18 if UI.is_open() != "bag" else UiBag.EDGE + UiBag.W + 22.0, 16)      # beside the boards while they stand there
+	var at := _bars_at()
 	var w := 300.0 + grow
 	UiLook.nine(c, "bars", Rect2(at, Vector2(w, 84)))
 	var track := w - 104.0
@@ -142,16 +149,37 @@ func _draw_bars(c: Control) -> void:
 	_track(c, Rect2(at.x + 80, at.y + 46, track, 17), _st / Play.max_st(), _fills.low if st() < 22.0 else _fills.st, 0.0)
 	UiLook.write(c, str(ceili(maxf(0.0, hp()))), at + Vector2(w - 32, 32.5), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 1.6)
 	UiLook.write(c, str(roundi(maxf(0.0, st()))), at + Vector2(w - 32, 60.5), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 1.6)
-	var x := at.x + 26.0
-	for k in Play.S.buffs:
+	var on := over_buff(UI.at) if UI.pointing() else ""
+	for q: Array in buffs_at():
+		var k: String = q[0]
+		var p: Vector2 = q[1]
 		var b: Dictionary = Play.S.buffs[k]
-		var p := Vector2(x, at.y + 112.0)
+		if k == on: c.draw_arc(p, 25.0, 0.0, TAU, 48, UiLook.BRIGHT, 1.6, true)
 		UiLook.put(c, "ring", p, 1.08)
 		if Play.ITEM.has(k): UiLook.draw_icon(c, k, p, 30.0)
 		var long: float = Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
 		c.draw_arc(p, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.4, true)
 		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 35), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
-		x += 50.0
+
+func _bars_at() -> Vector2:
+	return Vector2(18 if UI.is_open() != "bag" else UiBag.EDGE + UiBag.W + 22.0, 16)      # beside the boards while they stand there
+
+## What is at work in him, and where each stands under his health: [its name, its middle]. What has nothing left to give is not shown.
+func buffs_at() -> Array:
+	var o := []
+	var p := _bars_at() + Vector2(26.0, 112.0)
+	for k: String in Play.S.buffs:
+		var b: Dictionary = Play.S.buffs[k]
+		if not (b.get("hp") or b.get("st") or b.get("run")): continue
+		o.append([k, p])
+		p.x += 50.0
+	return o
+
+## The one the pointer is on, or "". Its card: UiFacts.buff.
+func over_buff(at: Vector2) -> String:
+	if bars.visible:
+		for q: Array in buffs_at(): if at.distance_to(q[1] + Vector2(0, 6)) < 28.0: return q[0]
+	return ""
 
 func _track(c: Control, r: Rect2, u: float, fill: Texture2D, was: float) -> void:
 	r = r.grow(-2.2)
@@ -246,8 +274,8 @@ func _draw_world(c: Control) -> void:
 	else: _whose = ""
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
 	if line: _reel(c, line.tight, line.near)
-	var bow = Fight.drawing()
-	if Main.it.hands.aim or bow: _aim(c, float(bow) if bow is float or bow is int else 1.0)
+	var bow = 0.7 if Fight.aiming() else Fight.drawing()
+	if Main.it.hands.aim or bow or Fight.aiming(): _aim(c, float(bow) if bow is float or bow is int else 1.0)
 
 ## What is over a fire near him, small: the dish, how many of them are done, and how far the next has come (Robin, 2026-12-28: "a small timer of how many are done like 5/10").
 func _over_fires(c: Control) -> void:
@@ -514,6 +542,7 @@ func _keys(c: Control) -> void:
 func _draw_news(c: Control) -> void:
 	_toasts(c)
 	_note(c)
+	UiSlips.work(c)
 	if UI.is_open() == "":
 		_plaques(c)
 		_place(c)
@@ -533,11 +562,12 @@ func _toasts(c: Control) -> void:
 		end = from
 		var alone := row.size() == 1
 		var words_ := row.map(func(t): return t.label if alone else "+%d" % t.n)
+		var asked_ := row.map(func(t: Dictionary) -> String: return "  " + Tasks.asked(t.it) if t.n > 0 and Tasks.asked(t.it) else "")      # somebody waits for so many of it
 		var w := 16.0
 		var young := 9.0
 		var age := 0.0
 		for i in row.size():
-			w += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
+			w += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium) + UiLook.wide(asked_[i], 18, UiLook.bold)
 			young = minf(young, row[i].t)
 			age = maxf(age, row[i].age)
 		var a := clampf(minf(age * 9.0, (3.2 - young) * 2.0), 0.0, 1.0)
@@ -551,6 +581,8 @@ func _toasts(c: Control) -> void:
 			UiLook.draw_icon(c, t.it, Vector2(x + 24.0, p.y), 34.0 * (1.0 + 0.22 * maxf(0.0, 1.0 - t.t * 7.0)), Color(1, 1, 1, a))
 			UiLook.write(c, words_[i], Vector2(x + 46.0, p.y + 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium)
 			x += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
+			UiLook.write(c, asked_[i], Vector2(x, p.y + 6.5), 18, Color(UiLook.GOLD, a), UiLook.bold)
+			x += UiLook.wide(asked_[i], 18, UiLook.bold)
 		p.y -= 41.0
 	_pill.bg_color.a = 0.84
 	_pill.border_color.a = 0.45

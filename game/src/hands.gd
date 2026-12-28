@@ -11,6 +11,7 @@ var auto := false
 var walk_on := false
 var sneak_on := false
 var aim := false         ## the bow is up
+var sights := false      ## he aims what he will throw: the eye comes over his shoulder, though not as near as for the bow
 var face := false        ## he turns to what he looks at: guard, bow, a blow wound up
 var foe := false         ## something near means him harm
 var foe_d := 99.0        ## and how near
@@ -29,3 +30,4 @@ func let_go() -> void:
 	use = false
 	face = false
 	aim = false
+	sights = false

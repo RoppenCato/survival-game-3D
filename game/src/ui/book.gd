@@ -1,7 +1,7 @@
 class_name UiBook
 extends UiPanel
-## L: the book. An oak codex lying open: on the left what there is, on the right the one he looks at. Quests in short, their hints one at a time by a press,
-## what is done folded away under its seals; people, places and beasts as he has come to know them.
+## L: the book. An oak codex lying open: on the left what there is, on the right the one he looks at. First the quest log (src/ui/log.gd: its list, its page), its hints one at a time by a press;
+## then people, places and beasts as he has come to know them, and his runes.
 
 const W := 1176.0
 const H := 768.0
@@ -14,12 +14,13 @@ const DOWN := 106.0
 
 var _tab := "quests"
 var _on := {"quests": "", "people": "", "places": "", "beasts": "", "runes": ""}
-var _done_open := false
 var _thumbs: Array[Button] = []
 var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _hint: Button
 var _follow: Button
+var _drop: Button
+var _sure := false            ## asked once whether he means to give it up
 var _show: UiSlate
 var _above: UiSlate
 var _turning := 0.0
@@ -43,9 +44,10 @@ func build() -> void:
 	_hint = button(self, "A hint", func():
 		if Quests.hint(_on.quests): Snd.say("page", 0.5, 1.2)
 		refresh())
-	_follow = button(self, "Follow", func():
+	_follow = button(self, "Follow on the map", func():
 		Quests.follow(_on.quests)
 		refresh(), "Chip")
+	_drop = button(self, "Give up", _give_up, "Chip")
 	_above = UiSlate.on(self, _paint_leaf)
 	resized.connect(_lay_out)
 	_lay_out()
@@ -53,6 +55,7 @@ func build() -> void:
 func enter(_id: Variant) -> void:
 	_lay_out()
 	_turning = 0.0
+	_sure = false
 	if _id is String and _on.has(_id): _tab = _id
 	_thumbs[4].visible = Runes.list().size() > 0
 	if _tab == "runes" and not _thumbs[4].visible: _tab = "quests"
@@ -131,7 +134,19 @@ static func unread(tab: String) -> bool:
 	if tab == "runes": return Runes.list().any(func(r): return not Play.S.seen.has("b_rune." + r.n))
 	return Quests.pages().any(func(p): return p.tab == tab and not Play.S.seen.has("b_" + p.id))
 
+## A second press means it: what he had done of it is lost.
+func _give_up() -> void:
+	if not _sure:
+		_sure = true
+		refresh()
+		return
+	_sure = false
+	Quests.give_up(_on.quests)
+	_on.quests = ""
+	refresh()
+
 func _look_at(id: String) -> void:
+	_sure = false
 	_on[_tab] = id
 	Play.S.seen["b_" + id] = 1
 	refresh()
@@ -146,70 +161,69 @@ func refresh() -> void:
 		for r in Runes.list(): Play.S.seen["b_rune." + r.n] = 1
 	if not _entry(_tab): _on[_tab] = "" if L.is_empty() else L[-1].id if _tab == "quests" and Quests.open_list().is_empty() else L[0].id
 	if _on[_tab]: Play.S.seen["b_" + _on[_tab]] = 1
-	var done := Quests.done_list().map(func(q): return q.id) if _tab == "quests" else []
-	for q in L:
-		if done.has(q.id): continue
-		_row(q, false)
-	if done:
-		gap(_list, 0, 10)
-		var fold := UiRow.make(_list, "Done", "", "RowInk")
-		fold.toggle_mode = false
-		fold.add_theme_font_override("font", UiLook.italic)
-		fold.add_theme_color_override("font_color", UiLook.SOFT)
-		fold.pressed.connect(func():
-			_done_open = not _done_open
-			Snd.say("tap", 0.5)
-			refresh())
-		fold.draw.connect(func():
-			var y := fold.size.y / 2.0
-			var x := 74.0
-			var tip_ := PackedVector2Array([Vector2(x - 5, y - 2), Vector2(x + 5, y - 2), Vector2(x, y + 5)]) if _done_open else PackedVector2Array([Vector2(x - 3, y - 5), Vector2(x - 3, y + 6), Vector2(x + 4, y)])
-			fold.draw_colored_polygon(tip_, UiLook.SOFT)
-			fold.draw_line(Vector2(94, y + 1), Vector2(fold.size.x - 12, y + 1), Color(UiLook.SOFT, 0.4), 1.2))
-		if _done_open:
-			for q in L:
-				if done.has(q.id): _row(q, true)
+	if _tab == "quests":
+		for g: Array in UiLog.groups():
+			if _list.get_child_count(): gap(_list, 0, 8)
+			var f := UiFold.make(_list, g[0], not g[2], g[1].size(), _fold.bind(g[0]), true)
+			f.fresh = g[0] != UiLog.DONE and g[1].any(func(id: String) -> bool: return not Play.S.seen.has("b_" + id))
+			if not g[2]: for id: String in g[1]: _quest_row(id)
+	else:
+		for q in L: _row(q)
 	var q = _entry(_tab)
-	var open: bool = _tab == "quests" and q != null and not done.has(q.id)
-	_hint.visible = open and q.more_hints
+	var p: Dictionary = UiLog.page(q.id) if _tab == "quests" and q != null else {}
+	var open: bool = not p.is_empty() and not p.done
+	_hint.visible = open and q.get("more_hints", false)
 	_follow.visible = open
+	_drop.visible = open and p.small
+	_drop.text = "Give it up for good" if _sure else "Give up"
 	_follow.toggle_mode = true
 	if open: _follow.set_pressed_no_signal(Quests.followed() == q.id)
 	_place_buttons()
 	for s in [_show, _above]: s.queue_redraw()
 
-func _row(q: Dictionary, done: bool) -> void:
-	var r := UiRow.make(_list, q.title, "", "RowInk")
-	r.button_pressed = q.id == _on[_tab]
-	r.fresh = not done and not Play.S.seen.has("b_" + q.id)
-	r.add_theme_font_size_override("font_size", 23)
-	r.custom_minimum_size.y = 42.0
-	if done:
+func _fold(h: String) -> void:
+	UiLog.fold(h)
+	refresh()
+
+## A line of the list by its words, or null: for the tests.
+func _find_row(words: String) -> Control:
+	for c: Node in _list.get_children(): if c is UiRow and c.text == words: return c
+	return null
+
+func _quest_row(id: String) -> void:
+	var p := UiLog.page(id)
+	var r := UiRow.make(_list, p.title, "", "RowInk")
+	r.button_pressed = id == _on.quests
+	r.fresh = not p.done and not Play.S.seen.has("b_" + id)
+	r.add_theme_font_size_override("font_size", 21)
+	for s: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var b: StyleBox = r.get_theme_stylebox(s).duplicate()
+		b.content_margin_left = 27.0
+		b.content_margin_right = 78.0
+		r.add_theme_stylebox_override(s, b)
+	if p.done:
 		r.add_theme_font_override("font", UiLook.italic)
 		r.add_theme_color_override("font_color", UiLook.SOFT)
-		r.draw.connect(func(): UiLook.put(r, "seal", Vector2(r.size.x - 24.0, r.size.y / 2.0), 0.86))
-	elif _tab == "quests" and Quests.followed() == q.id:
-		r.draw.connect(func(): UiLook.put(r, "mark_flag", Vector2(r.size.x - 22.0, r.size.y / 2.0), 0.80))
+		r.draw.connect(func(): UiLook.put(r, "seal", Vector2(r.size.x - 22.0, r.size.y / 2.0), 0.72))
+	else:
+		var far := UiLog.how_far(p)
+		if far: r.draw.connect(func(): UiLook.write(r, far, Vector2(r.size.x - 34.0, r.size.y / 2.0 + 6.5), 19, UiLook.RUBRIC if far == "ready" else UiLook.SOFT, UiLook.bold_italic if far == "ready" else UiLook.bold, 1.0))
+		if Quests.followed() == id: r.draw.connect(func(): UiLook.put(r, "mark_flag", Vector2(r.size.x - 14.0, r.size.y / 2.0), 0.74))
+	r.pressed.connect(func():
+		Snd.say("tap", 0.6)
+		_look_at(id))
+
+func _row(q: Dictionary) -> void:
+	var r := UiRow.make(_list, q.title, "", "RowInk")
+	r.button_pressed = q.id == _on[_tab]
+	r.fresh = not Play.S.seen.has("b_" + q.id)
+	r.add_theme_font_size_override("font_size", 23)
+	r.custom_minimum_size.y = 42.0
 	r.pressed.connect(func():
 		Snd.say("tap", 0.6)
 		_look_at(q.id))
 
 # ---- the page on the right ----
-
-func _writing() -> Array:
-	var q = _entry(_tab)
-	if q == null: return []
-	var o := []
-	if _tab != "quests":
-		o.append([q.text, UiLook.font, 24, UiLook.INK, false])
-		return o
-	var done: bool = Quests.done_list().any(func(d): return d.id == q.id)
-	o.append([q.line, UiLook.italic, 24, UiLook.SOFT if done else UiLook.INK, false])
-	if done:
-		if q.more: o.append([q.more, UiLook.font, 22, UiLook.INK, true])
-	else:
-		for h in q.hints: o.append([h, UiLook.font, 22, UiLook.INK, true])
-	return o
 
 func _para(words: String, f: Font, big: int, w: float) -> TextParagraph:
 	var p := TextParagraph.new()
@@ -217,8 +231,6 @@ func _para(words: String, f: Font, big: int, w: float) -> TextParagraph:
 	p.add_string(words, f, big)
 	p.line_spacing = 3.0
 	return p
-
-func _text_top() -> float: return _right().position.y + (330.0 if _face(_on[_tab]) else 128.0)
 
 func _place_buttons() -> void:
 	var r := _right()
@@ -228,7 +240,9 @@ func _place_buttons() -> void:
 	_hint.size = Vector2(120, 46)
 	if _hint.visible: x += 134.0
 	_follow.position = Vector2(x, y + 2.0)
-	_follow.size = Vector2(104, 42)
+	_follow.size = Vector2(178, 42)
+	_drop.size = Vector2(174 if _sure else 100, 42)
+	_drop.position = Vector2(r.end.x - 42.0 - _drop.size.x, y + 2.0)
 
 func _face(id: String) -> Texture2D:
 	if not id.begins_with("person."): return null
@@ -291,6 +305,9 @@ func _paint_left(c: Control, l: Rect2) -> void:
 func _paint_right(c: Control, r: Rect2) -> void:
 	var q = _entry(_tab)
 	if q == null: return
+	if _tab == "quests":
+		UiLog.paint(c, r, q.id)
+		return
 	var x := r.position.x + 48.0
 	var top := r.position.y + 78.0
 	var f := _face(q.id)
@@ -307,13 +324,7 @@ func _paint_right(c: Control, r: Rect2) -> void:
 	UiLook.write(c, q.title[0], Vector2(x, top), int(big * 1.34), UiLook.RUBRIC, UiLook.bold)
 	UiLook.write(c, q.title.substr(1), Vector2(x + UiLook.wide(q.title[0], int(big * 1.34), UiLook.bold) + 1.0, top), big, UiLook.INK, UiLook.bold)
 	var y := top + 28.0
-	for p in _writing():
-		var gem: bool = p[4]
-		var t := _para(p[0], p[1], p[2], PAGE.x - 104.0 - (24.0 if gem else 0.0))
-		if gem: c.draw_colored_polygon([Vector2(x + 6, y + 8), Vector2(x + 12, y + 15), Vector2(x + 6, y + 22), Vector2(x, y + 15)], UiLook.RUBRIC)
-		t.draw(c.get_canvas_item(), Vector2(x + (24.0 if gem else 0.0), y), p[3])
-		y += t.get_size().y + 18.0
-	if _tab == "quests" and Quests.done_list().any(func(d): return d.id == q.id): UiLook.put(c, "seal", Vector2(r.end.x - 74.0, r.end.y - 66.0), 1.7, -0.12)
+	_para(q.text, UiLook.font, 24, PAGE.x - 104.0).draw(c.get_canvas_item(), Vector2(x, y), UiLook.INK)
 
 ## His runes, all of them over the two pages: the stone, its name, what it does and where in him it sits. Those that sleep are faint and not red.
 func _paint_runes(c: Control, l: Rect2) -> void:
