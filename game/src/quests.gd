@@ -88,6 +88,9 @@ static func look(quiet := false) -> void:
 	_busy = false
 	UI.dirty()
 
+## Nothing is said of quests for so long: he is only just waking.
+static func wait(s: float) -> void: _t = 1.0 - s
+
 static func tick(dt: float) -> void:
 	_t += dt
 	if _t > 1.0:

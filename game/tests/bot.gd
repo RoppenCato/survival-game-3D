@@ -21,11 +21,20 @@ func _ready() -> void:
 	if UI.is_open(): UI.shut()
 	main.hud.paused = false
 	main.hud.first = false
+	_guard()
 	await play()
 	print("BOT: %s, %.1f minutes of play" % ["%d faults" % faults if faults else "no faults", secs_played / 60.0])
 	get_tree().quit(1 if faults else 0)
 
 func play() -> void: pass
+
+## No run hangs: after most=90 seconds of real time (or with twelve faults) it says where he was and ends.
+func _guard() -> void:
+	var end := Time.get_ticks_msec() + int(float(main.args.get("most", "90")) * 1000.0)
+	while Time.get_ticks_msec() < end and faults < 12: await get_tree().process_frame
+	print("!! stopped %s at %.0f, %.0f, prompt %s, quest step %s" % ["by its faults" if faults >= 12 else "by the clock", h().p.x, h().p.z, label(), Play.S.get("q")])
+	print("BOT: %d faults, %.1f minutes of play, not finished" % [faults + 1, secs_played / 60.0])
+	get_tree().quit(1)
 
 func say(t: String) -> void:
 	if t.begins_with("!!"): faults += 1
@@ -170,6 +179,7 @@ func near(f: Callable) -> Array:
 ## Gathers by hand until he has so many.
 func gather(it: String, n: int, kinds: Array, within := 90.0) -> void:
 	var tried := 0
+	var lost := 0
 	while Play.count(it) < n and tried < 80:
 		tried += 1
 		var l := near(func(g): return g.k in kinds and Vector2(g.x + 9.0, g.z - 17.0).length() < within + 40.0 and not g.has("lost") and (g.k != "wreck" or g.hp > 0))
@@ -179,8 +189,10 @@ func gather(it: String, n: int, kinds: Array, within := 90.0) -> void:
 		var g: Dictionary = l[0]
 		if not await go(g.x, g.z, 3.2 if g.k == "wreck" else 1.0, 25.0):
 			g.lost = true
-			say("   could not come to %s at %.0f, %.0f" % [g.k, g.x, g.z])
+			lost += 1
+			say(("!!" if lost > 3 else "  ") + " could not come to %s at %.0f, %.0f" % [g.k, g.x, g.z])
 			continue
+		lost = 0
 		look(g.x, g.z)
 		await step(4)
 		var had := Play.count(it)

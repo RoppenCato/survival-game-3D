@@ -1,20 +1,67 @@
 class_name Land
-## The ground: its height and how far off the shore is, anywhere; and the squares it is drawn in.
+## The ground of the eleven islands: its height and how far off the shore is, anywhere; the squares it is drawn in; lakes and the river; paths, trodden or painted.
+## What the living shaders read (grass, stones' feet, the sea's edge) is the island he is at: tick() changes it out at sea.
 
-static var H := PackedFloat32Array()   # height and coast by turns, the starter island
+const UNDER := 2500.0                  ## further east than this is the cave, with a floor of its own (cave.gd)
+const KIND := {"earth": 0, "gravel": 1, "moss": 3, "grass": -1}
+
+class Isle:
+	var id := 0
+	var name := ""
+	var role := ""
+	var h: PackedFloat32Array          ## height and coast by turns
+	var W := 0
+	var N := 0
+	var step := 1.0
+	var x0 := 0.0
+	var z0 := 0.0
+	var x1 := 0.0
+	var z1 := 0.0
+	var alone := true                  ## no other island's square lies over this one's
+	var paint: PackedByteArray         ## the painted ground, four weights to a bit: earth, gravel, ash, moss
+	var own: PackedByteArray           ## as it was before he painted
+	var pw := 0
+	var ph := 0
+	var bit := 0.75                    ## metres to a bit
+	var shade: PackedByteArray         ## what darkens the ground, bare spots, leaves under the trees
+	var shade_own: PackedByteArray
+	var aw := 0
+	var ah := 0
+	var res := 1.0                     ## bits to a metre
+	var ht: ImageTexture
+	var st: ImageTexture
+	var at: ImageTexture
+	var nb: Vector4
+	var ns: Vector3
+	var changed := {}                  ## the bits he has painted
+	var due := false
+	var bare := {}                     ## the bits bare under what he has built
+	var info := {}                     ## from home.json: cx, cz, r, water, fences, fields, plots, vill, ramps
+
+static var isles: Array[Isle] = []
+static var now: Isle                   ## the one the shaders read
+static var _l: Isle                    ## the one last asked about; its numbers lie ready here
+static var H := PackedFloat32Array()
 static var W := 0
 static var N := 0
 static var X0 := 0.0
 static var Z0 := 0.0
+static var X1 := 0.0
+static var Z1 := 0.0
 static var STEP := 0.5
-static var FH := PackedFloat32Array()  # the same, coarse, for everything
+static var LOW := 0.0                  ## how far out it still counts as this island's
+static var FH := PackedFloat32Array()  ## all of home water, coarse
 static var FW := 0
 static var FN := 0
 static var FX := 0.0
 static var FZ := 0.0
 static var FS := 5.0
 static var far: ImageTexture
-static var _keep := []
+static var _water := []
+static var _fn: FastNoiseLite
+static var _wait := 0.0
+
+# ---------------------------------------------------------------- how high, how far from the shore
 
 static func _bil(a: PackedFloat32Array, w: int, h: int, u: float, v: float, c: int) -> float:
 	u = clampf(u, 0.0, w - 1.001)
@@ -27,75 +74,351 @@ static func _bil(a: PackedFloat32Array, w: int, h: int, u: float, v: float, c: i
 	var d := w * 2
 	return (a[k] * (1.0 - u) + a[k + 2] * u) * (1.0 - v) + (a[k + d] * (1.0 - u) + a[k + d + 2] * u) * v
 
+static func _take(l: Isle) -> void:
+	_l = l
+	H = l.h
+	W = l.W
+	N = l.N
+	X0 = l.x0
+	Z0 = l.z0
+	X1 = l.x1
+	Z1 = l.z1
+	STEP = l.step
+	LOW = -19.5 if l.alone else 0.0
+
+## Whether an island's square is under this place; it is then the one whose numbers lie ready. Of two that lie over each other, the one whose shore is nearer.
 static func _on(x: float, z: float) -> bool:
-	return x > X0 and z > Z0 and x < X0 + (W - 1) * STEP and z < Z0 + (N - 1) * STEP
+	if x > X0 + 1.0 and z > Z0 + 1.0 and x < X1 - 1.0 and z < Z1 - 1.0 and _bil(H, W, N, (x - X0) / STEP, (z - Z0) / STEP, 1) > LOW: return true
+	var best: Isle = null
+	var m := -19.5
+	for l in isles:
+		if x > l.x0 + 1.0 and z > l.z0 + 1.0 and x < l.x1 - 1.0 and z < l.z1 - 1.0:
+			var c := _bil(l.h, l.W, l.N, (x - l.x0) / l.step, (z - l.z0) / l.step, 1)
+			if c > m:
+				m = c
+				best = l
+	if best == null: return false
+	_take(best)
+	return true
 
 static func height(x: float, z: float) -> float:
-	if _on(x, z):
-		return _bil(H, W, N, (x - X0) / STEP, (z - Z0) / STEP, 0)
+	if x > UNDER: return Cave.height(x, z)
+	if _on(x, z): return _bil(H, W, N, (x - X0) / STEP, (z - Z0) / STEP, 0)
 	return _bil(FH, FW, FN, (x - FX) / FS, (z - FZ) / FS, 0)
 
 ## Metres to the shore; under nought in the water.
 static func coast(x: float, z: float) -> float:
-	if _on(x, z):
-		return _bil(H, W, N, (x - X0) / STEP, (z - Z0) / STEP, 1)
+	if x > UNDER: return Cave.coast(x, z)
+	if _on(x, z): return _bil(H, W, N, (x - X0) / STEP, (z - Z0) / STEP, 1)
 	return _bil(FH, FW, FN, (x - FX) / FS, (z - FZ) / FS, 1)
 
 static func normal(x: float, z: float) -> Vector3:
 	return Vector3(height(x - 0.4, z) - height(x + 0.4, z), 0.8, height(x, z - 0.4) - height(x, z + 0.4)).normalized()
 
+## The island under a place, its shallows with it; null out at sea and in the cave.
+static func land_at(x: float, z: float) -> Isle:
+	return _l if x < UNDER and _on(x, z) else null
+
+# ---------------------------------------------------------------- lakes and the river
+
+## How high the fresh water stands at a place, or null.
+static func fresh(x: float, z: float) -> Variant:
+	for q: Dictionary in _water:
+		if x < q.x0 or x > q.x1 or z < q.z0 or z > q.z1: continue
+		if q.k == "lake":
+			if Vector2(x - q.x, z - q.z).length() < q.r * 1.14 + 1.0: return q.y
+			continue
+		var m: float = q.w * 1.6
+		var y := -INF
+		var P: Array = q.pts
+		for i in P.size() - 1:
+			var a := Vector2(P[i][0], P[i][1])
+			var e := Vector2(P[i + 1][0], P[i + 1][1]) - a
+			var u := clampf((Vector2(x, z) - a).dot(e) / maxf(1e-4, e.length_squared()), 0.0, 1.0)
+			var d := (a + e * u).distance_to(Vector2(x, z))
+			if d < m:
+				m = d
+				y = lerpf(P[i][2], P[i + 1][2], u)
+		if y > 0.12: return y
+	return null
+
+static func _waters(into: Node3D) -> void:
+	_water = []
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/fresh.gdshader")
+	mat.render_priority = -49
+	for l in isles:
+		for q: Dictionary in l.info.get("water", []):
+			var P := PackedVector3Array()
+			var F := PackedVector2Array()
+			var D := PackedVector2Array()
+			var I := PackedInt32Array()
+			var deep := func(x: float, z: float) -> float: return l.h[(clampi(int(z - l.z0), 0, l.N - 2) * l.W + clampi(int(x - l.x0), 0, l.W - 2)) * 2]
+			if q.k == "lake":
+				_water.append(q.merged({"x0": q.x - q.r - 3, "x1": q.x + q.r + 3, "z0": q.z - q.r - 3, "z1": q.z + q.r + 3}))
+				P.append(Vector3(q.x, q.y, q.z))
+				F.append(Vector2.ZERO)
+				D.append(Vector2(maxf(0.05, q.y - deep.call(q.x, q.z)), 0))
+				var A := 48
+				for r in range(1, 9):
+					for a in A:
+						var d: float = q.r * 1.16 * r / 8.0
+						var p := Vector3(q.x + cos(TAU * a / A) * d, q.y, q.z + sin(TAU * a / A) * d)
+						P.append(p)
+						F.append(Vector2.ZERO)
+						D.append(Vector2(maxf(0.0, q.y - deep.call(p.x, p.z)), 0))
+						var n := 1 + (r - 1) * A
+						var b := (a + 1) % A
+						if r == 1: I.append_array([0, 1 + b, 1 + a])
+						else: I.append_array([n - A + a, n - A + b, n + a, n - A + b, n + b, n + a])
+			else:
+				var pts := PackedVector3Array()   # x, z, height
+				for i in q.pts.size() - 1:
+					for k in 4:
+						pts.append(Vector3(q.pts[i][0], q.pts[i][1], q.pts[i][2]).lerp(Vector3(q.pts[i + 1][0], q.pts[i + 1][1], q.pts[i + 1][2]), k / 4.0))
+				pts.append(Vector3(q.pts[-1][0], q.pts[-1][1], q.pts[-1][2]))
+				var box := Rect2(pts[0].x, pts[0].y, 0, 0)
+				for i in pts.size():
+					box = box.expand(Vector2(pts[i].x, pts[i].y))
+					var a := pts[maxi(0, i - 2)]
+					var b := pts[mini(pts.size() - 1, i + 2)]
+					var long := maxf(1e-4, Vector2(b.x - a.x, b.y - a.y).length())
+					var e := Vector2(b.x - a.x, b.y - a.y) / long
+					var quick := 0.5 + clampf((a.z - b.z) / long * 14.0, 0.0, 1.2)
+					for c in 5:
+						var o: float = (c / 4.0 - 0.5) * 2.0 * q.w * 1.55
+						var p := Vector3(pts[i].x - e.y * o, pts[i].z, pts[i].y + e.x * o)
+						P.append(p)
+						F.append(e * quick)
+						D.append(Vector2(maxf(0.0, p.y - deep.call(p.x, p.z)), 0))
+						if i and c < 4:
+							var v := i * 5 + c
+							I.append_array([v - 5, v - 4, v, v - 4, v + 1, v])
+				_water.append(q.merged({"x0": box.position.x - 4, "x1": box.end.x + 4, "z0": box.position.y - 4, "z1": box.end.y + 4}))
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = P
+			arr[Mesh.ARRAY_TEX_UV] = F
+			arr[Mesh.ARRAY_TEX_UV2] = D
+			arr[Mesh.ARRAY_INDEX] = I
+			var m := ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var mi := MeshInstance3D.new()
+			mi.mesh = m
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 700.0
+			into.add_child(mi)
+
+# ---------------------------------------------------------------- paths, trodden and painted
+
+static func _bit(l: Isle, x: float, z: float) -> int:
+	var i := floori((x - l.x0) / l.bit)
+	var j := floori((z - l.z0) / l.bit)
+	return -1 if i < 0 or j < 0 or i >= l.pw or j >= l.ph else (j * l.pw + i) * 4
+
+## How trodden the ground is at a place, 0 to 1.
+static func worn(x: float, z: float) -> float:
+	var l := land_at(x, z)
+	if l == null: return 0.0
+	var k := _bit(l, x, z)
+	return 0.0 if k < 0 else maxi(l.paint[k], l.paint[k + 1]) / 255.0
+
+## What is painted or trodden there: "gravel", "earth" or "".
+static func kind_at(x: float, z: float) -> String:
+	var l := land_at(x, z)
+	var k := _bit(l, x, z) if l else -1
+	return "" if k < 0 else "gravel" if l.paint[k + 1] > 128 else "earth" if l.paint[k] > 128 else ""
+
+## One touch of the brush, r metres wide each way, ragged at its edge: "earth", "gravel", "moss", or "grass" to have it as grass again. Gives how much it changed.
+static func paint(x: float, z: float, r: float, kind: String) -> int:
+	var l := land_at(x, z)
+	if l == null: return 0
+	var to: int = KIND[kind]
+	var n := 0
+	var S := l.bit
+	for j in range(maxi(0, floori((z - r * 1.2 - l.z0) / S)), mini(l.ph, ceili((z + r * 1.2 - l.z0) / S))):
+		for i in range(maxi(0, floori((x - r * 1.2 - l.x0) / S)), mini(l.pw, ceili((x + r * 1.2 - l.x0) / S))):
+			var px := l.x0 + (i + 0.5) * S
+			var pz := l.z0 + (j + 0.5) * S
+			var e := Vector2(px - x, pz - z).length() + _fn.get_noise_2d(px * 1.7, pz * 1.7) * 0.175 * minf(1.0, r)
+			var w := smoothstep(0.0, 1.0, (r * 1.06 - e) / maxf(0.35, r * 0.42))
+			if w <= 0.0: continue
+			var q := (j * l.pw + i) * 4
+			for c in 4:
+				var was := l.paint[q + c]
+				var v := maxi(was, roundi(255 * w)) if c == to else mini(was, roundi(255 * (1.0 - w)))
+				if v != was:
+					l.paint[q + c] = v
+					l.changed[q] = true
+					n += 1
+	if n: l.due = true
+	return n
+
+## A way trodden from a to b.
+static func tread(ax: float, az: float, bx: float, bz: float, w := 0.6, v := 0.9) -> void:
+	var l := land_at(ax, az)
+	if l == null: return
+	var a := Vector2(ax, az)
+	var e := Vector2(bx - ax, bz - az)
+	var long := maxf(0.01, e.length())
+	for j in range(maxi(0, floori((minf(az, bz) - 3 - l.z0) / l.bit)), mini(l.ph, ceili((maxf(az, bz) + 3 - l.z0) / l.bit))):
+		for i in range(maxi(0, floori((minf(ax, bx) - 3 - l.x0) / l.bit)), mini(l.pw, ceili((maxf(ax, bx) + 3 - l.x0) / l.bit))):
+			var p := Vector2(l.x0 + (i + 0.5) * l.bit, l.z0 + (j + 0.5) * l.bit)
+			var t := clampf((p - a).dot(e) / (long * long), 0.0, 1.0)
+			var bow := sin(t * PI) * _fn.get_noise_2d(ax * 0.3, az * 0.3) * 0.5 * sqrt(long) * 0.25
+			var d := (p - a - e * t + Vector2(e.y, -e.x) / long * bow).length() + _fn.get_noise_2d(p.x / 3.0, p.y / 3.0) * 0.3
+			var q := (j * l.pw + i) * 4
+			var g := int(255 * v * (1.0 - smoothstep(w * 0.7, w * 0.7 + 1.0, d)))
+			if g > l.paint[q]: l.paint[q] = g
+	l.due = true
+
+## What he has painted, for the save: [[the island, its bits]].
+static func painted() -> Array:
+	var L := []
+	for l in isles:
+		var a := PackedInt32Array()
+		for q: int in l.changed:
+			if l.paint.slice(q, q + 4) == l.own.slice(q, q + 4): continue
+			a.append(q / 4)
+			a.append(l.paint.decode_s32(q))
+		if a.size(): L.append([l.id, Marshalls.raw_to_base64(a.to_byte_array())])
+	return L
+
+## The ground as a save has it; [] gives it back as it was.
+static func paint_back(L: Array) -> void:
+	for l in isles:
+		if l.changed.is_empty(): continue
+		l.paint = l.own.duplicate()
+		l.changed = {}
+		l.due = true
+	for e: Array in L:
+		var l: Isle = isles[int(e[0])]
+		var a := Marshalls.base64_to_raw(e[1]).to_int32_array()
+		for i in range(0, a.size(), 2):
+			l.paint.encode_s32(a[i] * 4, a[i + 1])
+			l.changed[a[i] * 4] = true
+		l.due = true
+
+## No grass on what he builds. pieces: with x and z; covers(x, z): whether one of them lies over a place.
+static func trim(pieces: Array, covers: Callable) -> void:
+	var some := {}
+	for l in isles:
+		if l.bare.is_empty(): continue
+		for k: int in l.bare: l.shade[k] = l.shade_own[k]
+		l.bare = {}
+		some[l] = true
+	for p in pieces:
+		var l := land_at(p.x, p.z)
+		if l == null: continue
+		for j in range(maxi(0, floori((p.z - 1.7 - l.z0) * l.res)), mini(l.ah, ceili((p.z + 1.7 - l.z0) * l.res))):
+			for i in range(maxi(0, floori((p.x - 1.7 - l.x0) * l.res)), mini(l.aw, ceili((p.x + 1.7 - l.x0) * l.res))):
+				var k := (j * l.aw + i) * 4 + 1
+				if l.shade[k] < 255 and covers.call((i + 0.5) / l.res + l.x0, (j + 0.5) / l.res + l.z0):
+					l.shade[k] = 255
+					l.bare[k] = true
+					some[l] = true
+	for l: Isle in some: l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
+
+# ---------------------------------------------------------------- each frame
+
+## Which island the living shaders read; what has been painted goes to the card, some thirty times a second.
+static func tick(dt: float, x: float, z: float) -> void:
+	if x < UNDER:
+		var l := land_at(x, z)
+		if l == null:
+			var m := INF
+			for o in isles:
+				var d := Vector2(maxf(0.0, maxf(o.x0 - x, x - o.x1)), maxf(0.0, maxf(o.z0 - z, z - o.z1))).length()
+				if d < m:
+					m = d
+					l = o
+		at(l)
+	_wait -= dt
+	if _wait > 0.0: return
+	_wait = 0.03
+	for l in isles:
+		if l.due:
+			l.due = false
+			l.st.update(Image.create_from_data(l.pw, l.ph, false, Image.FORMAT_RGBA8, l.paint))
+
+static func at(l: Isle) -> void:
+	if now == l: return
+	now = l
+	for q in [["uH", l.ht], ["uS", l.st], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: RenderingServer.global_shader_parameter_set(q[0], q[1])
+
+# ---------------------------------------------------------------- the start
+
 static func start(info: Dictionary, into: Node3D) -> void:
+	_fn = FastNoiseLite.new()
+	_fn.noise_type = FastNoiseLite.TYPE_VALUE
+	_fn.fractal_type = FastNoiseLite.FRACTAL_NONE
+	_fn.frequency = 1.0
 	var f: Dictionary = info.far
-	FH = Data.bytes("far.bin").to_float32_array()
+	var fb := Data.bytes("far.bin")
+	FH = fb.to_float32_array()
 	FW = int(f.w); FN = int(f.h); FX = f.x0; FZ = f.z0; FS = f.s
-	far = ImageTexture.create_from_image(Image.create_from_data(FW, FN, false, Image.FORMAT_RGF, Data.bytes("far.bin")))
+	far = ImageTexture.create_from_image(Image.create_from_data(FW, FN, false, Image.FORMAT_RGF, fb))
 	var sh: Shader = load("res://shaders/ground.gdshader")
-	var grids := {}
 	var mats := {}
-	for l: Dictionary in info.lands:
-		var id := int(l.id)
-		var hb := Data.bytes("land%d_h.bin" % id)
-		var ht := ImageTexture.create_from_image(Image.create_from_data(int(l.W), int(l.H), false, Image.FORMAT_RGF, hb))
-		var st := Data.picture("land%d_s.bin" % id, int(l.pw), int(l.ph), Image.FORMAT_RGBA8, false)
-		var at := Data.picture("land%d_a.bin" % id, int(l.aw), int(l.ah), Image.FORMAT_RGBA8, false)
-		var nb := Vector4(l.NB[0], l.NB[1], l.NB[2], l.NB[3])
-		var ns := Vector3(l.NS[0], l.NS[1], l.NS[2])
-		if id == 0:
-			H = hb.to_float32_array()
-			W = int(l.W); N = int(l.H); X0 = l.x0; Z0 = l.z0; STEP = l.step
-			for q in [["uH", ht], ["uS", st], ["uA", at]]:
-				RenderingServer.global_shader_parameter_set(q[0], q[1])
-			RenderingServer.global_shader_parameter_set("NB", nb)
-			RenderingServer.global_shader_parameter_set("NS", ns)
+	isles = []
+	now = null
+	for q: Dictionary in info.lands:
+		var l := Isle.new()
+		l.id = int(q.id)
+		l.info = Data.home().lands[l.id]
+		l.name = l.info.name
+		l.role = l.info.role
+		l.W = int(q.W); l.N = int(q.H); l.step = q.step
+		l.x0 = q.x0; l.z0 = q.z0
+		l.x1 = l.x0 + (l.W - 1) * l.step
+		l.z1 = l.z0 + (l.N - 1) * l.step
+		l.nb = Vector4(q.NB[0], q.NB[1], q.NB[2], q.NB[3])
+		l.ns = Vector3(q.NS[0], q.NS[1], q.NS[2])
+		l.pw = int(q.pw); l.ph = int(q.ph); l.aw = int(q.aw); l.ah = int(q.ah)
+		l.bit = l.nb.z / l.pw
+		l.res = l.aw / ((l.W - 1) * l.step)
+		var hb := Data.bytes("land%d_h.bin" % l.id)
+		l.h = hb.to_float32_array()
+		l.paint = Data.bytes("land%d_s.bin" % l.id)
+		l.own = l.paint.duplicate()
+		l.shade = Data.bytes("land%d_a.bin" % l.id)
+		l.shade_own = l.shade.duplicate()
+		l.ht = ImageTexture.create_from_image(Image.create_from_data(l.W, l.N, false, Image.FORMAT_RGF, hb))
+		l.st = ImageTexture.create_from_image(Image.create_from_data(l.pw, l.ph, false, Image.FORMAT_RGBA8, l.paint))
+		l.at = ImageTexture.create_from_image(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
 		var m := ShaderMaterial.new()
 		m.shader = sh
-		for q in [["uH", ht], ["uS", st], ["uA", at], ["NB", nb], ["NS", ns]]:
-			m.set_shader_parameter(q[0], q[1])
-		mats[id] = m
-		_keep.append([ht, st, at])
+		for p in [["uH", l.ht], ["uS", l.st], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: m.set_shader_parameter(p[0], p[1])
+		mats[l.id] = m
+		isles.append(l)
+	for a in isles:
+		for b in isles:
+			if a != b and a.x0 < b.x1 and b.x0 < a.x1 and a.z0 < b.z1 and b.z0 < a.z1: a.alone = false
+	_take(isles[0])
+	at(isles[0])
+	_squares(mats, into)
+	_waters(into)
+
+## Squares of 64 cells, each fine near the eye and coarser further off.
+static func _squares(mats: Dictionary, into: Node3D) -> void:
+	var grids := {}
 	for q: Array in Data.json("squares.json"):
-		var l: Dictionary = info.lands[int(q[0])]
-		var s: float = l.step
-		var x: float = l.x0 + q[1] * s
-		var z: float = l.z0 + q[2] * s
+		var l := isles[int(q[0])]
+		var s := l.step
 		var size := 64.0 * s
-		var lods := [[1, 0.0, 120.0], [4, 120.0, 330.0], [16, 330.0, 0.0]]
-		if int(q[0]) > 0:
-			var d := Vector2(x + size / 2 - 3.0, z + size / 2 - 1.5).length()
-			lods = [[4 if d < 460.0 else 8, 0.0, 0.0]]
+		var lods := [[1, 0.0, 120.0], [4, 120.0, 330.0], [16, 330.0, 0.0]] if l.id == 0 else [[1, 0.0, 145.0], [4, 145.0, 360.0], [8, 360.0, 0.0]]
 		for o in lods:
 			var key := "%s %s" % [s, o[0]]
-			if not grids.has(key):
-				grids[key] = _grid(s, o[0])
+			if not grids.has(key): grids[key] = _grid(s, o[0])
 			var mi := MeshInstance3D.new()
 			mi.mesh = grids[key]
-			mi.material_override = mats[int(q[0])]
-			mi.position = Vector3(x, 0, z)
+			mi.material_override = mats[l.id]
+			mi.position = Vector3(l.x0 + q[1] * s, 0, l.z0 + q[2] * s)
 			mi.custom_aabb = AABB(Vector3(0, q[3] - 1.0, 0), Vector3(size, q[4] - q[3] + 2.0, size))
 			mi.visibility_range_begin = o[1]
 			mi.visibility_range_end = o[2]
-			if int(q[0]) > 0 or o[0] > 4:
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if o[0] > (4 if l.id == 0 else 1): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			into.add_child(mi)
 
 ## A flat square of 64 cells; the shader lifts it to the ground. UV.x: 1 on the skirt that hides the seams, UV.y how far apart the points are.

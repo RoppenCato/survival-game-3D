@@ -12,6 +12,8 @@ extends Node3D
 const PEOPLE := "people"
 ## The first of a person's bones that belongs to the body and not to the legs.
 const SPLIT := 9
+## How many of a person's bones have movements; what hangs (braids, capes) comes after them.
+const OWN := 22
 
 # ---------------------------------------------------------------- what a file holds
 
@@ -138,8 +140,9 @@ var q: Array[Quaternion] = []         ## the turning of each bone, as shown
 var at := Vector3.ZERO                ## where the bone that carries the others is
 var low: Layer                        ## his legs' movements, or all of him
 var up: Layer                         ## his body's, when it goes by movements of its own (`split`)
-var man: RefCounted                   ## what is laid over the movements of a person near the eye: Man
+var body: Body                        ## what is laid over the movements of a person near the eye
 var paws: RefCounted                  ## and of a beast: Paws
+var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
 var fall: RefCounted                  ## Fall, once it has fallen
 var now := ""
 
@@ -350,6 +353,12 @@ func write() -> void:
 
 ## What hangs on him goes where the bones are.
 func hang() -> void:
+	if over:
+		for k in grip:
+			var g: Array = S.grips[k]
+			var i: int = g[0]
+			(grip[k] as Node3D).transform = Transform3D(Basis(body.Ki * body.G[i]), body.Ki * body.P[i]) * (g[1] as Transform3D)
+		return
 	for k in grip:
 		var g: Array = S.grips[k]
 		(grip[k] as Node3D).transform = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)

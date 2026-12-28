@@ -1,0 +1,340 @@
+class_name Arena
+extends Node3D
+## A place to try fights: a hazelled ring on open ground, as men went to for a duel, and whom he will to fight in it.
+## From the command line (tools/run.sh): arena=wolf:4,farmer:1 arms=flintAxe,flintSpear,elmBow,torch wear=leather hard=fierce turns=2 [arena_at=x,z]
+## From the menu: Arena.start() once, then Arena.begin({"wolf": 1}). Nothing here is saved.
+
+const R := 11.0
+const KINDS := [["wolf", "Wolf"], ["boar", "Boar"], ["bear", "Bear"], ["farmer", "Farmer"], ["axeman", "Axeman"], ["spearman", "Spearman"], ["sword", "Swordsman"], ["archer", "Archer"], ["berserk", "Berserker"], ["captain", "Captain"]]
+const SETS := [["A wolf", {"wolf": 1}], ["The pack", {"wolf": 4}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
+	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The bear", {"bear": 1}]]
+const ROUNDS := [{"farmer": 1}, {"wolf": 2}, {"farmer": 2}, {"axeman": 1}, {"wolf": 3}, {"spearman": 1, "farmer": 1}, {"sword": 1}, {"axeman": 1, "archer": 1}, {"berserk": 1}, {"wolf": 4}, {"sword": 1, "spearman": 1, "farmer": 1}, {"bear": 1}, {"captain": 1, "axeman": 1, "archer": 1}]
+const ARMS := ["woodSword", "ironSword", "stoneAxe", "flintAxe", "raidAxe", "stoneSpear", "flintSpear", "raidSpear", "cudgel", "bow", "elmBow", "torch"]
+const WEAR := {"rags": {}, "leather": {"tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}, "wolf": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak"},
+	"bear": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "bearCape"}}
+const HARD := {"still": {"dummy": true}, "mild": {"dm": 0.6, "wk": 1.7}, "game": {}, "fierce": {"dm": 1.35, "wk": 0.55}}
+
+static var here := false
+static var it: Arena
+static var at := Vector3.ZERO
+## What he picked: against whom, with what, in what, how hard.
+static var O := {"who": {"wolf": 1}, "arms": ["woodSword", "stoneSpear", "stoneAxe", "bow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false}
+static var foes: Array[Foe] = []
+static var st := "rest"          ## rest, fight, won
+static var t := 0.0
+static var round_ := 0
+static var last := ""
+static var _after := 0.0
+
+## The arguments of the command line: arena=wolf:2,boar arms=... wear=... hard=... turns=...
+static func from_args(a: Dictionary) -> void:
+	O.who = {}
+	for q: String in String(a.arena).split(",", false):
+		var v := q.split(":")
+		if Beasts.KIND.has(v[0]): O.who[v[0]] = int(v[1]) if v.size() > 1 else 1
+	if a.has("arms"): O.arms = Array(String(a.arms).split(",", false))
+	if a.has("wear"): O.wear = a.wear
+	if a.has("hard"): O.hard = a.hard
+	if a.has("turns"): O.turns = int(a.turns)
+	if a.has("shield"): O.shield = a.shield != "0"
+	if a.has("safe"): O.safe = true
+	var spot: Variant = null
+	if a.has("arena_at"):
+		var v := String(a.arena_at).split(",")
+		spot = Vector2(float(v[0]), float(v[1]))
+	start(spot)
+	if O.who: begin(O.who)
+
+static func start(spot: Variant = null) -> void:
+	here = true
+	st = "rest"
+	round_ = 0
+	foes = []
+	var q: Vector2 = spot if spot is Vector2 else _place()
+	at = Vector3(q.x, Land.height(q.x, q.y), q.y)
+	it = Arena.new()
+	it.name = "Arena"
+	Main.it.add_child(it)
+	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
+	it._ring()
+	gear()
+	_to_ring()
+
+## The clearest and flattest round place of the starter island, away from the yard.
+static func _place() -> Vector2:
+	var best := Vector2(40, 0)
+	var m := 1e9
+	for i in 900:
+		var a := i * 2.39996
+		var r := 84.0 * sqrt((i + 0.5) / 900.0)
+		var p := Vector2(cos(a), sin(a)) * r
+		if Land.coast(p.x, p.y) < 14.0 or p.distance_to(Beasts.YARD_AT) < Beasts.YARD + 6.0: continue
+		var y := Land.height(p.x, p.y)
+		var q := 0.0
+		for k in 8:
+			for d: float in [5.0, R]:
+				var e := p + Vector2(cos(k * TAU / 8.0), sin(k * TAU / 8.0)) * d
+				q += absf(Land.height(e.x, e.y) - y) * 1.4
+				for w: Array in Things.near(e.x, e.y):
+					if Vector2(w[0], w[1]).distance_to(p) < R: q += 1.2
+		if q < m:
+			m = q
+			best = p
+	return best
+
+static func _to_ring() -> void:
+	var h: Variant = Main.it.hero
+	h.p = Vector3(at.x, 0, at.z + R - 2.5)
+	h.p.y = Land.height(h.p.x, h.p.z)
+	h.drawn = h.p.y
+	h.v = Vector3.ZERO
+	h.yaw = PI
+	Main.it.view.yaw = PI
+	Main.it.view.pitch = 0.14
+	Main.it.view.y = NAN
+
+## What he has: the bar filled with what he picked, and what he wears.
+static func gear() -> void:
+	var worn: Dictionary = WEAR[O.wear].duplicate()
+	if O.shield: worn.shield = "shield"
+	for q: String in O.arms:
+		if q == "bow" or q == "elmBow": worn.quiver = "quiver"
+	Fight.trial = {"hand": O.arms[0] if O.arms else null, "gear": worn, "arrows": 40, "flints": 0, "bag": {}}
+	if not Fight.first():
+		var S: Dictionary = Play.S
+		S.slots.fill(null)
+		for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
+		S.hand = 0 if O.arms else -1
+		S.away = false
+		S.gear = worn.duplicate()
+		S.arrows = 40
+		S.flints = 0
+		Fight.let_go()
+		Play.wear()
+	else: take(0)
+
+## The number keys, until the bag has them: in the ring what he brought, outside it the first piece's sword, axe and bare hands.
+static func pick(i: int) -> void:
+	if here or i > 2:
+		take(i)
+		return
+	Main.it.hero.take(["sword", "axe", "fist"][i])
+	Fight.trial.hand = ["woodSword", "stoneAxe", null][i]
+	Fight.trial.gear = {"shield": "shield"} if i == 0 else {}
+
+## One of what he brought into his hand, where there is no bag yet.
+static func take(i: int) -> void:
+	if i >= O.arms.size(): return
+	var what: String = O.arms[i]
+	if not Fight.first():
+		Play.use(i)
+		return
+	Fight.let_go()
+	Fight.trial.hand = what
+	var h: Variant = Main.it.hero
+	var k := Fight.hand_kind()
+	if h.one and not h.one.has("blow"): h.one = {}
+	h.take("sword" if k == "sword" or k == "spear" or k == "torch" else "axe" if k == "axe" or k == "pick" or k == "club" else "fist")
+	for where: String in ["R", "arm", "shieldBack", "L"]:
+		if h.held.has(where):
+			h.held[where].queue_free()
+			h.held.erase(where)
+	var worn: Dictionary = Fight.trial.gear
+	_put("L" if k == "bow" else "R", Fight.item(what).model)
+	if worn.get("shield"): _put("shieldBack" if k == "bow" else "arm", "shield")
+
+static func _put(where: String, model: String) -> void:
+	var h: Variant = Main.it.hero
+	if not h.fig.grip.has(where): return
+	var m := Fight._thing(model)
+	h.held[where] = m
+	h.fig.grip[where].add_child(m)
+
+static func put(kind: String, x: float, z: float, i := 0) -> Foe:
+	var o := {"once": true, "see": 60.0, "leash": 80.0, "home": 3.0, "den": [[x, z]], "wk": 1.0}
+	o.merge(HARD[O.hard], true)
+	if Foes.MEN.has(kind): o.look = Beasts.clothes(kind, i)
+	var b := Beasts.make(kind, x, z, o)
+	b.yaw = atan2(Main.it.hero.p.x - x, Main.it.hero.p.z - z)
+	b.st = "graze" if kind == "boar" else "rouse"
+	b.t = 0.9
+	return b
+
+static func clear() -> void:
+	for b: Foe in foes:
+		if is_instance_valid(b) and b in Beasts.list: Beasts.gone(b)
+	foes = []
+
+static func heal() -> void:
+	Fight._set_hp(Play.max_hp())
+	if Fight.first(): Main.it.hero.set("st", 100.0)
+	else: Play.S.st = Play.max_st()
+
+static func begin(who: Dictionary) -> void:
+	clear()
+	if round_ < 2: heal()
+	_to_ring()
+	var L := []
+	for k: String in who:
+		for i in who[k]: L.append(k)
+	L.sort_custom(func(a: String, b: String) -> bool: return a != "archer" and b == "archer")
+	for i in L.size():
+		var u: float = (i - (L.size() - 1) / 2.0) * minf(0.5, 2.2 / L.size())
+		var r: float = R - 1.0 if L[i] == "archer" else R - 5.0
+		foes.append(put(L[i], at.x - sin(u) * r, at.z - cos(u) * r, i))
+	Foes.turns.n = O.turns
+	for b in foes: b.pack = foes
+	st = "fight"
+	t = 0.0
+	for k: String in Fight.stat: Fight.stat[k] = 0
+	Snd.say("tell", 1.4, 0.7)
+
+static func again() -> void:
+	if st == "fight" or Main.it.hero.down: return
+	round_ = 0
+	begin(O.who)
+
+## Round after round, each harder, with a little of his health back between them.
+static func rounds() -> void:
+	round_ = 1
+	begin(ROUNDS[0])
+
+static func count() -> String:
+	var s := Fight.stat
+	return "%d blows landed, %.0f dealt, %.0f taken, %d parried, %d blocked, %d slipped, %.0f seconds" % [s.hits, s.dealt, s.taken, s.parry, s.block, s.slip, t]
+
+static func tick(dt: float) -> void:
+	if not here: return
+	if st == "fight":
+		t += dt
+		if O.safe and Fight.hp() < 30.0: Fight._set_hp(30.0)
+		if foes and foes.all(func(b: Foe) -> bool: return not is_instance_valid(b) or not b.alive):
+			st = "won"
+			last = "Won. " + count()
+			_after = 1.6
+	elif st == "won":
+		_after -= dt
+		if _after > 0.0: return
+		st = "rest"
+		Fight.ask(UI, "card", ["Won", count()])
+		if round_ == 0: return
+		round_ += 1
+		var n: int = round_ - ROUNDS.size()
+		var w: Dictionary = ROUNDS[round_ - 1] if n <= 0 else {"captain": 1 + (n >> 2), "sword": 1 + (round_ % 2), "archer": 1, "wolf": round_ % 3}
+		Fight._set_hp(minf(Play.max_hp(), Fight.hp() + 35.0))
+		begin(w)
+
+# ---------------------------------------------------------------- for the played pieces of shot.gd
+
+## Whom the test commands mean: the first in the ring, else the swordsman in the wood.
+static func mark() -> Foe:
+	for b in foes:
+		if is_instance_valid(b) and b in Beasts.list: return b
+	for b: Foe in Beasts.list:
+		if b.k == "sword": return b
+	return Beasts.list[0]
+
+## ring wolf:2,farmer   the ring with these in it (where it stands already, or made now)
+## arm flintAxe,bow     what he has; wear leather; hard still
+## at 1.4 wind 0        the first of them so far before him, doing this, his blow number so-and-so
+## all rest             every one of them does this
+## aim                  he looks at the first of them; aim 0.3: so far aside
+## tell name            one line on each of them
+static func act(c: String, x: String, y: String) -> void:
+	var h: Variant = Main.it.hero
+	match c:
+		"ring":
+			O.who = {}
+			for q in x.split(",", false):
+				var v := q.split(":")
+				O.who[v[0]] = int(v[1]) if v.size() > 1 else 1
+			if not here: start()
+			begin(O.who)
+		"arm":
+			O.arms = Array(x.split(",", false))
+			gear()
+		"shield":
+			O.shield = x != "0"
+			gear()
+		"wear":
+			O.wear = x
+			gear()
+		"hard": O.hard = x
+		"at":
+			var b := mark()
+			var u := Vector3(sin(h.yaw), 0, cos(h.yaw))
+			b.p = h.p + u * float(x)
+			b.p.y = Land.height(b.p.x, b.p.z)
+			b.yaw = atan2(h.p.x - b.p.x, h.p.z - b.p.z)
+			b.d = float(x)
+			b.v = 0.0
+			b.sv = 0.0
+			if y == "": return
+			b.st = "close" if y != "rest" else "rest"
+			b.t = 3.0 if y == "rest" else 0.0
+			b.cd = 0.0
+			b.see = 0.0
+			if y.begins_with("wind"):
+				var q: Dictionary = b.K.atk[int(y.substr(4)) if y.length() > 4 else 0]
+				Foes._begin(b, q, q.wind)
+		"all":
+			for b in foes:
+				b.st = x
+				b.t = 3.0
+		"aim":
+			var b := mark()
+			Main.it.view.yaw = atan2(b.p.x - h.p.x, b.p.z - h.p.z) + float(x)
+		"tell":
+			for b in foes:
+				if is_instance_valid(b): print("%s %s: %s t %.2f d %.2f hp %.0f open %.1f bal %.0f up %.1f v %.1f" % [x, b.k, b.st if b.alive else "dead", b.t, b.d, b.hp, b.open, b.bal, b.up, b.v])
+			print("%s he: hp %.0f, %s" % [x, Fight.hp(), count()])
+
+# ---------------------------------------------------------------- the ring itself
+
+## A round stick between two places, in the game's own colours.
+func _stick(a: Vector3, b: Vector3, r0: float, r1: float, c: Color) -> void:
+	var u := (b - a).normalized()
+	var s := u.cross(Vector3.UP if absf(u.y) < 0.9 else Vector3.RIGHT).normalized()
+	var w := u.cross(s)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var col := PackedByteArray()
+	var ix := PackedInt32Array()
+	for i in 7:
+		var e := s * cos(i * TAU / 6.0) + w * sin(i * TAU / 6.0)
+		v.append_array([a + e * r0, b + e * r1])
+		n.append_array([e, e])
+		for j in 2: col.append_array([c.r8, c.g8, c.b8, 0])
+		if i: ix.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1])
+	var o := []
+	o.resize(Mesh.ARRAY_MAX)
+	o[Mesh.ARRAY_VERTEX] = v
+	o[Mesh.ARRAY_NORMAL] = n
+	o[Mesh.ARRAY_CUSTOM0] = col
+	o[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, Data.COLOUR)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = Main.it.things.mats.held
+	add_child(mi)
+
+func _ring() -> void:
+	var wood := Color("7a5636")
+	var cord := Color("b79f74")
+	var top := []
+	for i in 20:
+		var a := (i + 0.5) / 20.0 * TAU
+		var p := at + Vector3(sin(a), 0, cos(a)) * R
+		p.y = Land.height(p.x, p.z)
+		var up := p + Vector3(sin(a) * 0.07, 1.28, cos(a) * 0.07)
+		_stick(p - Vector3(0, 0.2, 0), up, 0.042, 0.028, wood)
+		top.append(up - Vector3(0, 0.16, 0))
+	for i in range(1, 20):   # open toward the south, where he comes in
+		var was: Vector3 = top[i - 1]
+		for j in range(1, 6):
+			var u := j / 5.0
+			var q: Vector3 = (top[i - 1] as Vector3).lerp(top[i], u)
+			q.y -= 0.80 * u * (1.0 - u)
+			_stick(was, q, 0.014, 0.014, cord)
+			was = q
