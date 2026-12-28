@@ -21,8 +21,9 @@ def worn(p): return arms_w(p, skirt(p))
 def coat(s, n, ln, wid, cols, R, D, w, where=None, lift=.35, stripe=None):
     """fur on a skin, every tuft going as its root goes"""
     q, i = furred(s, n, ln, wid, cols, R, D, where, lift, stripe); return q, rooted(i, {k: v[i] for k, v in wt_of(w, s.p).items()})
-def skirt(p):       # the cloth under the belt goes with the thigh in it (hero.py's)
-    n1, W1 = weights(p); n2, W2 = weights(p * V(.62, .60, 1) + V(0, 0, .015), only=('Hips', 'UpLeg', 'Leg')); u = ss(1.02, .95, p[:, 2]); W2 = np.array(W2); hp = [i for i, k in enumerate(n1) if k.endswith('Hips')]; fr = .75 * ss(.98, .88, p[:, 2]) * ss(.03, -.05, p[:, 1]); mv = W2[hp].sum(0) * fr; W2[hp] *= 1 - fr; L_, R_ = n1.index('mixamorig:LeftUpLeg'), n1.index('mixamorig:RightUpLeg'); sd = ss(-.05, .05, p[:, 0]); W2[L_] += mv * sd; W2[R_] += mv * (1 - sd); return {k: W1[i] * (1 - u) + W2[i] * u for i, k in enumerate(n1)}
+def skirt(p):       # below the belt the cloth goes with the thighs under it: by where a point sits (height, side, front or back) and nothing else, so that the cloth, its band and what is sewn on it go as one
+    n1, W1 = weights(p); x, y, z = p.T; u = ss(1.02, .93, z); a = np.arctan2(x, -(y - .014)); fr = .5 + .5 * np.cos(a); k = ss(1.00, .87, z) * lerp(.62, .97, ss(.10, .62, fr)) * (1 - .42 * np.exp(-(x / .055) ** 2) * (y < 0)); sd = ss(-.085, .085, x); T_ = {'mixamorig:Hips': 1 - k, 'mixamorig:LeftUpLeg': k * sd, 'mixamorig:RightUpLeg': k * (1 - sd)}
+    return {b: W1[i] * (1 - u) + T_.get(b, 0) * u for i, b in enumerate(n1)}
 @mesh
 def wolfTunic():
     """leather to the thigh, laced at the breast, the fur turned out at collar, cuff and hem; a broad belt"""
