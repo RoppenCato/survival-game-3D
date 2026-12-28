@@ -63,6 +63,7 @@ class Soul:
 	var st := "stay"              ## "walk", "stay"
 	var sits := false
 	var eats := false             ## he stands by the fire with his bowl
+	var bowl := false             ## and has it in his hands
 	var talk: Variant = 0         ## he speaks with the hero
 	var d := 1e9                  ## how far the hero is
 	var spot: Spot = null
@@ -368,7 +369,8 @@ static func _wet() -> bool: return Weather.sheltered()
 
 static func _any(q: Soul, L: Array) -> Spot:
 	var F := L.filter(func(s): return not q.v.who.any(func(w): return w != q and w.spot == s) and _room(q, s.x, s.z, null, 0.45))
-	return F.pick_random() if F else null
+	var wide := F.filter(func(s): return _room(q, s.x, s.z, null, 0.7))      # not close up to another while there is room elsewhere
+	return wide.pick_random() if wide else F.pick_random() if F else null
 
 static func _hearth(q: Soul) -> Spot:
 	var s := _any(q, q.v.home.filter(func(o): return o.home != null and q.home != null and is_same(o.home, q.home)))
@@ -633,6 +635,10 @@ static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
 	var o := {"v": q.speed, "far": not near, "sit": q.sits, "rate": 0.35, "load": q.load, "held": q.held > 0.0}
 	var level := q.level
 	if absf(level - Land.height(q.x, q.z)) > 0.03: o.floor = func(_x: float, _z: float) -> float: return level
+	var bowl: bool = s != null and s.sit and not q.sits and q.d < 60.0
+	if bowl != q.bowl:
+		q.bowl = bowl
+		Supper.bowl(q.fig, bowl)
 	if s and not q.talk:
 		o.work = s.work
 		if s.clip: o.clip = s.clip

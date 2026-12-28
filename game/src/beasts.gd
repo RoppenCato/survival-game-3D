@@ -435,6 +435,9 @@ static func _charge(b: Foe, dt: float, off: float) -> Array:
 			_:
 				b.one = {"n": "attack", "t": 0.0, "d": 0.35}
 				b.t = minf(b.t, 0.3)
+	elif b.did and b.d < 1.7:      # it has bowled him over: it goes by beside him, not on through his legs
+		var h: Vector3 = Main.it.hero.p
+		b.yaw -= signf(wrapf(atan2(h.x - b.p.x, h.z - b.p.z) - b.yaw, -PI, PI) + 0.001) * 4.5 * dt
 	if b.t < 0.0 and b.st == "charge":
 		b.st = "rest"
 		b.t = 1.15

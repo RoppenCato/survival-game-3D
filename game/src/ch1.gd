@@ -449,7 +449,7 @@ static func _raise_stone(a: Variant) -> void:
 	var x: float = a.x + 1.0
 	var z: float = a.z + 1.75
 	var y := Land.height(x, z) - 0.04
-	_stone = {"m": _stand("claimStone_3", 0.95, Vector3(x, y, z), Vector3(0, 0.5, 0)), "x": x, "y": y, "z": z}
+	_stone = {"m": _stand("rune_ar", 0.95, Vector3(x, y, z), Vector3(0, 0.5, 0)), "x": x, "y": y, "z": z}
 
 static func _take_rune() -> void:
 	Play.converse("Hallveig", Text.lines("line.blot.rune"), func():
@@ -697,7 +697,7 @@ static func _skin() -> void:
 static func _lay_old_stone() -> void:
 	if c().get("oldman", 0) != 1 or _old_stone: return
 	var r: Array = c().om_at
-	_old_stone = _stand("runestone_1", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
+	_old_stone = _stand("rune_strong", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
 
 static func _strong() -> void:
 	Play.converse("", [Text.lines("line.rune.strong-back")[1]], func():
