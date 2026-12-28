@@ -72,7 +72,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
   if(sway>.12){ vLf=1.; vec3 fp=q-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
-    float keep=clamp((length(fp)-2.7)/1.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
+    /* (a spray of needles is large and flat seen from near: those by the eye go early) */ float keep=clamp((length(fp)-3.6)/2.4,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
 #else
     float keep=clamp((length(fp)-.8)/.9,0.,1.);
 #endif

@@ -13,7 +13,7 @@ const SEASON := {"spring": 13.0, "summer": 18.6, "autumn": 0.8, "winter": 6.2}
 const FIG := [[0, 90, 1.6], [11.06, 61.75, 1.8], [11.03, 56.38, 2.3], [11.9, 53.69, 2.4], [12.26, 57.03, 3.0], [12.9, 55.96, 1.8], [13.4, 54.93, 2.1], [13.79, 49.31, 1.9], [14.85, 74.16, 2.1], [15.35, 71.83, 3], [16.29, 75.76, 4.4], [15.73, 77.79, 4.2], [16.77, 82.04, 4.2], [17.54, 86.59, 4.3], [0.15, 59.15, 2.3], [0.68, 56.54, 2.2], [0.95, 60.72, 2.2], [1.43, 60.24, 2.7], [1.91, 63.67, 3.3], [5.92, 7.41, 0.5, 1], [5.24, -8.2, 0.1], [5.42, 6.35, 1.6], [5.53, -0.3, 2.1], [5.6, -1.2, 1.7], [5.68, -1.94, 1.8], [5.8, -9.67, 2.1], [20.69, 45.28, 1.2], [20.37, 40.26, 2.2], [20.77, 33.97, 2.5], [19.75, 45.13, 2.9], [19.51, 27.96, 3], [18.62, 38.78, 0], [18.83, 33.36, 3.5], [18.98, 32.69, 3.2], [19.85, 8.87, 0.8], [19.77, 10.61, 2.7], [19.92, 6.41, 3.7], [14.26, 19.18, 0, 1], [14.75, 27.07, 2.4], [15.26, 33.31, 3.5], [15.03, 40.39, 3.5], [14.53, 38.31, 3], [13.91, 18.4, 2.7], [15.58, 26.71, 2.2], [15.46, 29.11, 3.7], [15.71, 26.3, 3.8], [15.83, 26.07, 4.3], [13.42, -11.16, 1], [10.14, 11.97, 1.4], [10.33, 19.84, 2], [11.82, 14.57, 2.1], [11.24, 20.52, 2.6], [7.58, 31.89, 1.6], [7.76, 28.03, 1.1, 1], [5.28, 46, 0.1], [5.99, 44.95, 1.9], [5.99, 37.21, 2.6], [4.95, 33.17, 2.7], [4.6, 16.51, 0.85, 1], [5.44, 28.61, 1.65], [3.79, 24.11, 2.9], [3.763, 24.3, 3.7], [3.76, 23.7, 3.8], [3.82, 23.95, 3.6], [3.74, 24.1, 4], [6.75, -16.72, -1], [7.65, 5.22, 0.4], [23.08, 15.21, 2.5], [23.06, 28.08, 2.4], [0.22, 15.18, 2.8], [0.14, 29.09, 2.1], [1.16, 35.62, 2.1], [2.07, 42.33, 2.1], [3.41, 49.86, 1.8], [3.14, 40.96, 2.1], [2.12, 23.46, 2], [16.49, -26.43, 1, 1], [17.58, 12.56, 2.1], [16.5, 21.49, 2.8], [17.25, 24.84, 3.1], [17.0, 30.93, 3.5]]
 const FLOCK := 40
 ## The kinds, in the order the shader has their colours: size, neck, breadth of the wing, beats, how far they beat.
-const KIND := {"goose": [0, 1.25, 0.42, 0.85, 5.2, 0.34], "crow": [1, 0.80, 0.04, 1.15, 7.4, 0.42], "eagle": [2, 1.9, 0.10, 1.55, 2.6, 0.10], "gull": [3, 0.98, 0.10, 0.82, 5.6, 0.42], "swallow": [4, 0.30, 0.02, 0.62, 14.0, 0.55]}
+const KIND := {"goose": [0, 1.25, 0.42, 0.85, 5.2, 0.34], "crow": [1, 0.80, 0.04, 1.15, 7.4, 0.42], "eagle": [2, 1.9, 0.10, 1.55, 2.6, 0.10], "gull": [3, 0.98, 0.10, 0.82, 5.6, 0.42], "swallow": [4, 0.20, 0.02, 0.62, 14.0, 0.55]}
 const COLOURS := [["#5d5046", "#26211f"], ["#1b1b22", "#101015"], ["#51392a", "#241a15"], ["#e4e6e6", "#23252a"], ["#1d2740", "#12141f"]]
 
 static var it: Skylife
@@ -29,6 +29,10 @@ var eagle := {}
 var star := {}
 var gulls := []
 var swallows := []
+var _sw_c := Vector3.ZERO
+var _sw_to := Vector3.ZERO
+var _sw_t := 0.0
+var _sw_on := false
 var next := {"geese": 70.0, "star": 40.0, "eagle": 25.0}
 var _crow_day := -1
 var _gull_t := 0.0
@@ -224,6 +228,13 @@ func call_eagle(p: Vector3) -> void:
 			b = Vector3(p.x + sin(a) * r, 0, p.z + cos(a) * r)
 	if top > 5.0: eagle = {"t": 0.0, "at": b + Vector3.UP * (top + 48.0 + randf() * 20.0), "a": randf() * TAU, "r": 26.0 + randf() * 16.0, "live": 100.0 + randf() * 60.0}
 
+## Tells whether they are out, and has them all here at once.
+func call_swallows(p: Vector3) -> void:
+	print("swallows: ", "out" if _sw_on else "none", ", %.0f m off, a meadow here: %s" % [_sw_c.distance_to(p), _meadow(p)])
+	for q in swallows: q.g = 1.0
+	_sw_c = p
+	_sw_to = p
+
 func call_star() -> void:
 	var a := randf() * TAU
 	var A := Vector3(cos(a), 0.45 + randf() * 0.45, sin(a)).normalized()
@@ -270,6 +281,7 @@ func tick(dt: float, _jump: bool) -> void:
 	if crows: _fly_crows(dt, T)
 	if eagle: _fly_eagle(dt, T)
 	_fly_gulls(dt, T, p)
+	_fly_swallows(dt, T, p)
 	if star: _fall_star(dt)
 	birds.visible_instance_count = _n
 	if _n: birds.buffer = _buf
@@ -358,3 +370,59 @@ func _fall_star(dt: float) -> void:
 	m.set_shader_parameter("uK", Sky3.ss(0.0, 0.12, u) * (1.0 - Sky3.ss(0.62, 1.0, u)))
 	fall.visible = u < 1.0
 	if u >= 1.0: star = {}
+
+## Swallows: five or so, low over the open meadow he is in, from late spring to early autumn, by day and in fair weather. Each hunts along a loop of its
+## own that never comes back quite the same, tips far over in the turns, beats a few times and glides; now and then one goes up high. Before rain they fly lower.
+func _fly_swallows(dt: float, T: float, p: Vector3) -> void:
+	var N := Sky3.now
+	if swallows.is_empty():
+		for i in 5: swallows.append({"o": randf() * 400.0, "w": 0.52 + randf() * 0.16, "r": 13.0 + randf() * 9.0, "h": 1.3 + randf() * 1.6, "g": 0.0, "at": Vector3.ZERO, "d": Vector3.FORWARD, "b": 0.0, "f": 0.0})
+	_sw_t -= dt
+	if _sw_t < 0.0:
+		_sw_t = 2.0
+		_sw_on = false
+		if N.night < 0.35 and N.rain < 0.12 and N.snow < 0.1 and N.wind < 1.7 and Sky3.season in ["summer", "spring"] and not Sky3.under and Deep.dread() < 0.05:
+			if _sw_c == Vector3.ZERO or Vector2(_sw_c.x - p.x, _sw_c.z - p.z).length() > 46.0 or not _meadow(_sw_c):   # another meadow
+				for i in 10:
+					var a := randf() * TAU
+					var q := p + Vector3(sin(a), 0, cos(a)) * (6.0 + randf() * 30.0)
+					if _meadow(q):
+						_sw_to = q
+						_sw_on = true
+						break
+			else: _sw_on = true
+	if _sw_c == Vector3.ZERO or _sw_c.distance_to(_sw_to) > 140.0:   # he has come far: they are others
+		_sw_c = _sw_to
+		for q in swallows: q.g = 0.0
+	_sw_c = _sw_c.move_toward(_sw_to, 6.0 * dt)
+	for q in swallows:
+		q.g = move_toward(q.g, 1.0 if _sw_on else 0.0, dt / 7.0)
+		if q.g < 0.01: continue
+		var u: float = T * q.w + q.o
+		var far: float = q.r * (1.0 + (1.0 - q.g) * 7.0)
+		var c := _sw_c + Vector3(sin(q.o) * 7.0, 0, cos(q.o * 1.7) * 7.0)
+		var at := c + Vector3(sin(u) + 0.42 * sin(u * 1.93 + q.o), 0, cos(u * 0.87 + q.o) + 0.38 * sin(u * 2.21)) * far
+		for o: Vector3 in [p, Main.it.cam.global_position]:   # they keep clear of him and of the eye
+			var gap := Vector2(at.x - o.x, at.z - o.z)
+			var l := maxf(gap.length(), 0.01)
+			if l < 5.0:
+				gap *= (3.0 + l * 0.4) / l - 1.0
+				at += Vector3(gap.x, 0, gap.y)
+		var up: float = q.h + 1.5 * maxf(0.0, sin(u * 0.61 + q.o)) + 6.5 * pow(maxf(0.0, sin(u * 0.23 + q.o * 2.0)), 6.0) + (1.0 - q.g) * 16.0
+		at.y = lerpf(q.at.y, maxf(Land.height(at.x, at.z), 0.0) + up, minf(1.0, dt * 2.6)) if q.at != Vector3.ZERO else Land.height(at.x, at.z) + up
+		var v: Vector3 = at - q.at
+		if q.at != Vector3.ZERO and v.length() > 0.001 and dt > 0.0:
+			var d: Vector3 = v.normalized()
+			var turn: float = (q.d.x * d.z - q.d.z * d.x) / dt
+			q.b = lerpf(q.b, clampf(-turn * 0.42, -1.15, 1.15), minf(1.0, dt * 7.0))
+			q.d = d
+		q.at = at
+		q.f = lerpf(q.f, 0.0 if sin(u * 2.7 + q.o) > 0.1 else 1.0, minf(1.0, dt * 6.0))
+		_put("swallow", at, q.d, q.b, lerpf(-0.10, sin(T * 38.0 + q.o) * 0.55, q.f))
+
+## Open grass, room to hunt: no wood over it nor round it, no shore.
+static func _meadow(q: Vector3) -> bool:
+	if Land.coast(q.x, q.z) < 9.0 or Land.height(q.x, q.z) > 30.0: return false
+	var many := 0
+	for o in [Vector2.ZERO, Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10)]: many += Things.near(q.x + o.x, q.z + o.y).size()
+	return many < 5
