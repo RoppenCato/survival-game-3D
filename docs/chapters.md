@@ -236,7 +236,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | Arnor's boat, rowing, the crossing east | Yes | Built; the whole chapter played by script from the first minute to the landing (6.9 minutes, no faults) |
 | Save, load, the map, the menu | Yes (kept in the browser) | Built; the map and the small map after the 2D ones |
 | The ragged outfit, real clothes seen on him | Partly: no taking a made thing apart found | Built, with taking a made thing apart |
-| The steading's other houses mended after another island | No: not found in the code | Under way |
+| The steading's other houses mended after another island | No: not found in the code | Built (Arnor says so when you come back) |
 
 ## Chapter 1
 
