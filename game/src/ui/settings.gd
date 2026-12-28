@@ -5,8 +5,8 @@ extends Control
 
 const KEYS := [
 	["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
-	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, or push with the shield"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"]]],
-	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["H", "a hint for the quest"], ["Esc", "menu"]]],
+	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"]]],
+	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["Ctrl + Wheel", "a floor on posts higher, lower"], ["H", "a hint for the quest"], ["Esc", "menu"]]],
 	["Minimap", [["+   -", "nearer and farther"], ["Alt + Wheel", "the same"]]],
 	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Mouse beside the boards", "look round"]]],
 ]
@@ -153,6 +153,7 @@ func _picture() -> Control:
 	_slider(v, "Field of view", 46.0, 80.0, func(): return C.lens, func(x):
 		C.lens = x
 		UI.apply())
+	_slider(v, "Nights, dark to light", 0.0, 1.0, func(): return C.nights, func(x): C.nights = x)
 	UiPanel.chips(_line(v, "Picture"), [[true, "Full screen"], [false, "In a window"]], func(): return C.full, func(x):
 		C.full = x
 		UI.apply(true))
