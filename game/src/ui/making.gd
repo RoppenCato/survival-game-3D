@@ -18,7 +18,7 @@ var _sig := ""
 var _held := 0.0
 var _next := 0.0
 var _pop := 0.0
-var _apart := false
+var breaking := ""         ## a made thing he holds over at the bench: laid here it is taken apart
 var _over := -1             ## which of the costs the pointer is on
 
 func _ready() -> void:
@@ -48,6 +48,11 @@ func _lay_out() -> void:
 	card.size = Vector2(size.x - LIST - 78.0, size.y - 130.0)
 	button.position = Vector2(LIST + 50.0, size.y - 88.0)
 	button.size = Vector2(size.x - LIST - 78.0, 58.0)
+
+var laid := Callable()
+
+func _gui_input(e: InputEvent) -> void:
+	if breaking and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: laid.call()
 
 func _draw() -> void:
 	UiLook.board(self, Rect2(Vector2.ZERO, size))
@@ -181,9 +186,44 @@ func _socket(i: int, of: int) -> Rect2:
 	var w := of * 74.0 - 12.0
 	return Rect2(card.size.x / 2.0 - w / 2.0 + i * 74.0, card.size.y - 112.0, 62.0, 62.0)
 
+## What a made thing gives back when it is taken apart; nothing if it is not of that kind.
+static func gives_back(it: String) -> Dictionary:
+	var o := {}
+	if Play.ITEM[it].has("food"): return o
+	for r in Play.RECIPES:
+		if r.it != it or r.get("n", 1) > 1: continue
+		for k in r.c:
+			if int(r.c[k] / 2): o[k] = int(r.c[k] / 2)
+		break
+	return o
+
+func hold(it: String) -> void:
+	if it == breaking: return
+	breaking = it
+	button.visible = it == "" and recipe(chosen) != null
+	card.queue_redraw()
+
+func _paint_apart(c: Control) -> void:
+	var S := c.size
+	var mid := S.x / 2.0
+	c.draw_rect(Rect2(Vector2.ZERO, S).grow(-14.0), Color(UiLook.RUBRIC, 0.55), false, 2.0)
+	UiLook.write(c, "Take apart", Vector2(mid, 84.0), 29, UiLook.INK, UiLook.bold, 0.5)
+	UiLook.draw_icon(c, breaking, Vector2(mid, 190.0), 118.0, Color(1, 1, 1, 0.55))
+	var got := gives_back(breaking)
+	var i := 0
+	for k in got:
+		var r := _socket(i, got.size())
+		UiLook.nine(c, "slot", r)
+		UiLook.draw_icon(c, k, r.get_center(), 46.0)
+		UiLook.write(c, str(got[k]), r.end - Vector2(5, 6), 18, UiLook.BRIGHT, UiLook.bold, 1.0, 2.0)
+		i += 1
+
 func _paint(c: Control) -> void:
 	var S := c.size
 	UiLook.box_on(c.get_canvas_item(), Rect2(Vector2.ZERO, S), "vellum", "card", false)
+	if breaking:
+		_paint_apart(c)
+		return
 	var r = recipe(chosen)
 	if r == null: return
 	var I: Dictionary = Play.ITEM[r.it]

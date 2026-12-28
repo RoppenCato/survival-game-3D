@@ -221,7 +221,7 @@ func _notification(w: int) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and not busy():
-		view.look(e.screen_relative)
+		view.look(UI.aimed(e.screen_relative))
 	elif e is InputEventMouseButton: _button(e)
 	elif e is InputEventKey: _pressed(e)
 

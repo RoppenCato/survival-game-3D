@@ -399,3 +399,38 @@ func see_keen() -> void:
 	await secs(0.5)
 	await snap("keen")
 	main.hud.asked = {}
+
+func see_apart() -> void:
+	var h: Vector3 = main.hero.p
+	Build.place("bench", h.x + 1.4, h.y, h.z, 0.0)
+	Play.S.slots[3] = {"it": "tunic", "n": 1}
+	var gets := UiMaking.gives_back(Play.S.slots[3].it)
+	want(gets.size() > 0, "a made thing gives something back: %s" % gets)
+	UI.open("bag")
+	await secs(0.4)
+	want(Play.by_what({"at": "bench"}), "he stands at a bench")
+	var p: UiBag = UI.it.panels.bag
+	var from := cell("bag", 3)
+	press(from)
+	await tick()
+	mouse(from + Vector2(60, 20))
+	await secs(0.2)
+	mouse(p.right.get_center() + Vector2(100, 0))
+	await secs(0.3)
+	await snap("apart")
+	press(p.right.get_center() + Vector2(100, 0), MOUSE_BUTTON_LEFT, false)
+	await secs(0.3)
+	want(Play.S.slots[3] == null, "it is taken apart")
+	await snap("apart2")
+	UI.shut()
+
+func see_reel() -> void:
+	Play.S.slots[0] = {"it": "rod", "n": 1}
+	await secs(0.3)
+	Main.it.hud._reel_test = [0.25, 0.3]
+	await secs(0.1)
+	await snap("reel1")
+	Main.it.hud._reel_test = [0.93, 0.75]
+	await secs(0.1)
+	await snap("reel2")
+	Main.it.hud._reel_test = []

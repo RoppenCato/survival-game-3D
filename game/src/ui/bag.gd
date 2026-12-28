@@ -31,6 +31,7 @@ func build() -> void:
 	rim.show_behind_parent = false
 	making = UiMaking.new()
 	add_child(making)
+	making.laid = func(): if held: _lay(get_local_mouse_position())
 	_all = button(self, "Take all", take_all)
 	_hand = UiSlate.on(self, _paint_held)
 	_hand.z_index = 10
@@ -156,6 +157,10 @@ func _lay(p: Vector2, let_go := false) -> void:
 	if over:
 		put(held.k, held.i, over.k, over.i, held.n)
 		held = {}
+	elif making.breaking and right.has_point(p):
+		Play.apart(held.i)
+		held = {}
+		UI.dirty()
 	elif left.has_point(p) or right.has_point(p): held = {}
 	elif not let_go: _throw()
 
@@ -307,7 +312,9 @@ func take_all() -> void:
 
 func step(dt: float) -> void:
 	man.tick(dt)
-	if making.visible: making.tick(dt)
+	if making.visible:
+		making.hold(held.it if held and held.k == "bag" and Play.by_what({"at": "bench"}) and UiMaking.gives_back(held.it) else "")
+		making.tick(dt)
 	if over and held.is_empty():
 		var s = _at(over.k, over.i)
 		if s: UI.it.tip.show_for(about(s.it))
