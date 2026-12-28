@@ -24,7 +24,7 @@ const VOICES := 24     ## how many from places in the world
 const SAME := 4        ## how many of one name at once
 ## How far off, in metres, a thing is still heard as if beside him; from there it sinks by half for each doubling. All others: 7.
 const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall": 14.0, "crash": 14.0, "creaktree": 10.0, "bear": 13.0, "wolf": 12.0, "boar": 10.0, "deer": 14.0, "tell": 5.0, "tell_man": 5.0, "tell_wolf": 5.0, "tell_boar": 6.0, "tell_bear": 7.0, "crow": 45.0,
-	"splash": 8.0, "arrow": 20.0, "stick_wood": 18.0, "stick_ground": 14.0, "stick_flesh": 18.0, "stick_shield": 18.0, "shield_stop": 14.0, "shield_break": 14.0, "leap_slam": 14.0, "cross_loose": 18.0, "bat": 10.0, "hit": 14.0, "tumble": 10.0, "trunkhit": 14.0, "cow": 12.0, "sheep": 9.0, "goat": 9.0, "hen": 4.0}
+	"splash": 8.0, "arrow": 20.0, "stick_wood": 18.0, "stick_ground": 14.0, "stick_flesh": 18.0, "stick_shield": 18.0, "shield_stop": 14.0, "shield_break": 14.0, "leap_slam": 14.0, "cross_loose": 18.0, "bat": 10.0, "bats_burst": 12.0, "hit": 14.0, "tumble": 10.0, "trunkhit": 14.0, "cow": 12.0, "sheep": 9.0, "goat": 9.0, "hen": 4.0}
 ## Within so many seconds a name is not heard again: a pack that starts up together, a shoal that leaps, an armful of logs. All others: 0.018.
 const GAP := {"wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
 

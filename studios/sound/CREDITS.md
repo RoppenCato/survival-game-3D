@@ -89,7 +89,10 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `make_loom` | Made at the loom | B, K, R |
 | `make_done` | It is done | K, R |
 | `bat` | A bat | K, R |
-| `rat` | A rat | K, R |
+| `rat` | A rat sits up | K, R |
+| `rat_run` | A rat runs | K, W |
+| `bats_burst` | The bats burst out | K, Q, R |
+| `frog` | A frog into the water | B |
 | `drip_near` | A drop close by | B |
 | `man` | A man struck | H |
 | `cry` | A war cry | H |

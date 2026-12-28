@@ -20,6 +20,7 @@ class Rat:
 	var wait := 0.0                       ## it sits, and looks up
 	var dash := 0.0                       ## and until its next halt
 	var far := 0.0                        ## how far it has run
+	var claws := 0.0                      ## until its feet are heard again
 	var size := 1.0
 
 class Beetle:
@@ -163,10 +164,15 @@ func _run(dt: float, at: Vector3, ahead: Vector2) -> void:
 			r.p.z += cos(r.yaw) * speed * dt
 			r.far += speed * dt
 			go = 1.0
+			r.claws -= dt
+			if r.claws <= 0.0:                # heard anew from where it has come to, as long as it runs
+				r.claws = 0.75
+				Snd.at("rat_run", Cave.AT + r.p, 1.0, 1.1 - 0.12 * r.size)
 			r.dash -= dt
 			if r.dash <= 0.0 and d.length() > 4.0 and r.far < 9.0:
 				r.wait = 0.25 + _rnd.randf() * 0.7
-				if _rnd.randf() < 0.3: Snd.at("rat", Cave.AT + r.p, 0.35, 1.0 + _rnd.randf() * 0.2)
+				r.claws = 0.0
+				if _rnd.randf() < 0.3: Snd.at("rat", Cave.AT + r.p, 0.7, 1.0 + _rnd.randf() * 0.2)
 			elif r.dash <= 0.0: r.dash = 0.5
 			# at an end of the floor, or where the light does not reach it, it has found its hole
 			if _in(r.p.x, r.p.z) < -0.25 or r.far > 7.0 and d.length() > LIGHT or r.far > 22.0: r.on = false
@@ -203,6 +209,7 @@ func _place(r: Rat, at: Vector3, ahead: Vector2) -> bool:
 		r.yaw = atan2(-n0.x, -n0.y) + (_rnd.randf() - 0.5)
 		r.wait = 0.7 + _rnd.randf() * 1.2
 		r.far = 0.0
+		r.claws = 0.0
 		r.size = 0.95 + _rnd.randf() * 0.35
 		return true
 	return false
@@ -407,7 +414,7 @@ func _croak(dt: float, at: Vector3) -> void:
 		if f.t >= 1.0:
 			_away("frog_leap", i)
 			ring(Cave.AT.x + f.water.x, Cave.AT.z + f.water.z, 1.6)
-			Snd.at("splash", Cave.AT + f.water, 0.22, 1.5)
+			Snd.at("frog", Cave.AT + f.water)
 			Bits.burst("drop", Cave.AT + f.water + Vector3.UP * 0.03, 6, 0.0, 0.5)
 			continue
 		var p := f.home.lerp(f.water, f.t) + Vector3.UP * 0.34 * 4.0 * f.t * (1.0 - f.t)
@@ -448,9 +455,7 @@ func _wake(dt: float, at: Vector3) -> void:
 		_burst = 0.0
 		_gone = true
 		_fly.visible_instance_count = _asleep.size()
-		var where := Cave.AT + Vector3(_asleep[0][0], _asleep[0][1], _asleep[0][2])
-		Snd.at("bat", where, 1.0)
-		for i in 6: Play.later(i * 0.13, func(): Snd.at("sflap", where, 0.5, 2.1 + randf()))
+		Snd.at("bats_burst", Cave.AT + Vector3(_asleep[0][0], _asleep[0][1], _asleep[0][2]))
 	_burst += dt
 	var any := false
 	for i in _asleep.size():
@@ -511,8 +516,7 @@ func _tread(dt: float, h: Hero) -> void:
 		_ring_t = 0.25
 		return
 	_ring_t = 0.9
-	ring(h.p.x, h.p.z, 1.3)
-	Snd.say("splash", 0.10, 1.6)
+	ring(h.p.x, h.p.z, 1.3)               # his feet are heard as in shallow water: Ears.ground
 	Bits.burst("drop", Vector3(h.p.x, y + 0.03, h.p.z), 3, 0.0, 0.45)
 
 # ---------------------------------------------------------------- each frame
