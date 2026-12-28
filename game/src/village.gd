@@ -32,9 +32,19 @@ class Door:
 	var hold := 0.0               ## how long it still stands open after the last one went through
 
 var _wait := 0.0
+var _brand: Node3D
 
-func start() -> void:
-	it = self
+static func start() -> void:
+	it = Village.new()
+	Main.it.add_child(it)
+	it._begin()
+
+static func tick(real: float, x: float, z: float) -> void:
+	Flame.tick()
+	it._swing(real, x, z)
+	for b: Dictionary in _boats: it._ride(b, x, z)
+
+func _begin() -> void:
 	var h := Data.home()
 	places = h.v_places
 	fires = h.v_fires
@@ -46,13 +56,9 @@ func start() -> void:
 	_floors()
 	_fields(h.lands)
 	_doors(h.v_doors)
+	_clear_doors()
 	_flames(h)
 	_moor(h.v_boats)
-
-func tick(real: float, x: float, z: float) -> void:
-	Flame.tick()
-	_swing(real, x, z)
-	for b: Dictionary in _boats: _ride(b, x, z)
 
 # ---- what the others ask for ----
 
@@ -123,7 +129,7 @@ func _fields(lands: Array) -> void:
 			for k in n:
 				var w: float = f[2] / n - (0.5 if n > 1 else 0.0)
 				var strip := Rect2(f[0] - f[2] / 2.0 + (k + 0.5) * f[2] / n - w / 2.0, f[1] - f[3] / 2.0, w, f[3])
-				var kind := (i + k) % 3
+				var kind: int = (i + k) % 3
 				_show(_ridges(strip, i * 7 + k), soil, 560.0)
 				if kind < 2: _sow(strip, i * 7 + k, corn[kind], leaf)
 
@@ -255,6 +261,14 @@ func _doors(list: Array) -> void:
 		doors.append(d)
 		_hang(d)
 
+## Nothing stands before a door (a drying rack did, at Brynjasmark).
+func _clear_doors() -> void:
+	for d in doors:
+		for q: Array in Things.near(d.x, d.z + 0.6).duplicate():
+			if q.size() < 7 or Vector2(q[0] - d.x, q[1] - d.z - 0.5).length() > q[2] + 0.75: continue
+			var s = free_spot(q[0], q[1], q[2], 1.6, 9.0)
+			if s: Things.shift([q[5], int(q[6])], s.x, s.z)
+
 func _hang(d: Door) -> void:
 	var k := d.open * d.open * (3.0 - 2.0 * d.open)
 	Things.it.move_thing(["bLeaf_1", d.n], Transform3D(d.shut.basis.rotated(Vector3.UP, SWING * k), d.shut.origin))
@@ -263,11 +277,13 @@ func _hang(d: Door) -> void:
 func _swing(real: float, x: float, z: float) -> void:
 	_wait -= real
 	var look := _wait <= 0.0
-	if look: _wait = 0.12
+	if look:
+		_wait = 0.12
+		_brand.visible = Main.it.sky.now.night > 0.25 and Play.mended_all()
 	var night: float = Main.it.sky.now.night
 	for d in doors:
 		var far := Vector2(d.x - x, d.z - z).length()
-		if far > 90.0: 
+		if far > 90.0:
 			if look and d.open != float(d.home and night < 0.35):
 				d.open = float(d.home and night < 0.35)
 				_hang(d)
@@ -300,6 +316,17 @@ func _flames(h: Dictionary) -> void:
 	_burn(Vector3(y.x, y.y, y.z), 1.15)
 	_smokes(Vector3(y.x, y.y, y.z), 420.0)
 	_burn(Vector3(0, 3.27, 12), 0.62)
+	for i in Things.count("lanternWall"):
+		var l: Transform3D = Things.thing("lanternWall", i).at
+		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
+	_brand = Node3D.new()                        # and a torch on the wall of Arnor's house, lit of an evening once it is a house again
+	_brand.add_child(Things.it.one("torch"))
+	_brand.add_child(Flame.make(0.34))
+	_brand.get_child(0).rotation.z = -0.32
+	_brand.get_child(1).position = Vector3(0.14, 0.42, 0)
+	_brand.position = Vector3(-3.30, 4.75, 24.2)
+	_brand.visible = false
+	add_child(_brand)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.36
 	cone.bottom_radius = 1.0
@@ -331,7 +358,8 @@ func _burn(at: Vector3, size: float, far := 130.0) -> void:
 	add_child(m)
 
 func _smokes(at: Vector3, far: float) -> void:
-	var m := Flame.smoke()
+	var fire := far > 400.0
+	var m := Flame.smoke(0.85 if fire else 0.6, fire)
 	m.position = at + Vector3(0, 0.5, 0)
 	m.visibility_range_end = far
 	add_child(m)

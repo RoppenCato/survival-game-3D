@@ -5,6 +5,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform vec3 smoke_col = vec3(.6);
 instance uniform float turn = 0.;
 instance uniform float much = 1.;
+instance uniform float over_fire = 0.; /* a fire under it lights its foot by night */
 varying vec2 v; varying float k; varying float nr; varying flat float q;
 void vertex(){
   vec4 a=CUSTOM0; float t=fract(a.x+uTime*.021+turn), h=t*26.; k=t; q=a.y; v=VERTEX.xy;
@@ -15,5 +16,5 @@ void vertex(){
 void fragment(){
   float n=texture(uN,v*.12+q).r, n2=texture(uN,v*.31+q*3.).g, r=length(v)+(n-.5)*.55+(n2-.5)*.35; if(r>.92) discard;
   vec3 c=mix(smoke_col*vec3(.62,.64,.70),smoke_col*.95,smoothstep(-.35,.45,v.y+v.x*-.4+(n-.5)*.9));
-  ALBEDO=mix(c,uFogC,k*.4); ALPHA=smoothstep(0.,.05,k)*(1.-smoothstep(.45,1.,k))*.34*nr*much*(1.-smoothstep(.18,.92,r));
+  c*=1.-.50*uNight; c+=vec3(.62,.25,.07)*over_fire*uNight*exp(-k*26.*.55)*(.5+n); ALBEDO=mix(c,uFogC,k*.4); ALPHA=smoothstep(0.,.05,k)*(1.-smoothstep(.45,1.,k))*.34*nr*much*(1.-smoothstep(.18,.92,r));
 }

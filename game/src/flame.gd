@@ -19,10 +19,11 @@ static func make(size := 1.0) -> MeshInstance3D:
 	return m
 
 ## The smoke that goes up from a fire or out of a roof; much: how thick.
-static func smoke(much := 1.0) -> MeshInstance3D:
+static func smoke(much := 1.0, over_fire := false) -> MeshInstance3D:
 	if _smoke_mesh == null: _smoke_made()
 	var m := _instance(_smoke_mesh, _smoke_mat)
 	m.set_instance_shader_parameter("much", much)
+	m.set_instance_shader_parameter("over_fire", 1.0 if over_fire else 0.0)
 	m.set_instance_shader_parameter("turn", randf())
 	m.custom_aabb = AABB(Vector3(-16, -1, -16), Vector3(32, 32, 32))
 	return m

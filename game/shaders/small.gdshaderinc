@@ -38,4 +38,4 @@ void fragment(){
   vec3 n=normalize(vWN);
 #endif
   NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ALBEDO=vCol; ROUGHNESS=INK; EMISSION=skyLight(vCol,n); FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
-void light(){ DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION*toon(dot(NORMAL,LIGHT))/PI; }
+void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); } else DIFFUSE_LIGHT+=sunAt(vW.xz)*ATTENUATION*toon(dot(NORMAL,LIGHT))/PI; }
