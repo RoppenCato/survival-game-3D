@@ -5,7 +5,7 @@ extends Node3D
 ## One piece of rock, carved and lit beforehand (assets/world/cave.json says how, tools/world/cave.sh makes it): the way in, a crack where he goes bent, a hall under a hole in the roof, a second
 ## crack, a great hall of pillars about a still pool with the old bed off it, the deep with its fall and an old rope bridge over an abyss, a last long crack, and the hall where the crooked oak
 ## grows in the light. It lies by itself far to the east (Land.UNDER) and is entered through a dark moment. The lay-out and every number are mine. What moves in it (water, mist, bats) is
-## src/cave_life.gd; the bridge, the black water and what draws back before his light are src/cave_deep.gd.
+## src/cave_life.gd; the bridge, the black water and what draws back before his light are src/cave_deep.gd; what lies, hangs and grows in it src/cave_dress.gd; its small beasts src/cave_small.gd.
 
 const AT := Vector3(2700, 42, 0)          ## where the place one comes in lies in the world: so high that the black water at the bottom of the abyss (42 m down) lies as the sea does, and he swims in it
 const FAR := 170.0                        ## how far the eye sees in it: what is above ground is drawn no more
@@ -50,6 +50,9 @@ static var _stooped := false
 var room: Node3D                          ## all of it that is seen
 var life: CaveLife
 var deep: CaveDeep
+var dress: CaveDress
+var small: CaveSmall
+var dressed: Node3D                       ## all that src/cave_dress.gd has laid
 var rock_mat: ShaderMaterial
 var marks: Array[ShaderMaterial] = []
 var view: SubViewport                     ## the day outside, as it is seen back out of the mouth
@@ -312,6 +315,7 @@ func _go(on: bool) -> void:
 		else: Things.drop_wall(w)
 	if on: Things.solid(oak_solid)
 	else: Things.drop_solid(oak_solid)
+	dress.stop(on)
 	_lamp(main.hero, on)
 	if on:
 		eye = 0.0 if day > 0.5 else 0.6
@@ -319,6 +323,7 @@ func _go(on: bool) -> void:
 	else:
 		life.quiet()
 		deep.quiet()
+		small.quiet()
 		RenderingServer.global_shader_parameter_set("uCvK", Vector2(0, 1))
 		Snd.around({"cave": ""})
 		for q: Dictionary in wolves:
@@ -384,6 +389,9 @@ func _make() -> void:
 	rock_mat.shader = load("res://shaders/cave_rock.gdshader")
 	var p: Dictionary = _plain.pool
 	rock_mat.set_shader_parameter("pool", Vector4(AT.x + p.x, AT.y + p.y, AT.z + p.z, (p.rx + p.rz) / 2.0))
+	for k in ["kinds", "lies"]: rock_mat.set_shader_parameter(k, ImageTexture.create_from_image(_res.get_meta(k)))
+	rock_mat.set_shader_parameter("plan", Vector4(AT.x + _corner.x, AT.z + _corner.z, _n.x * _cell, _n.z * _cell))
+	rock_mat.set_shader_parameter("under", AT.y)
 	var by := AABB(Vector3(_plain.pool.x - 21.0, _plain.pool.y - 1.0, _plain.pool.z - 21.0), Vector3(42, 30, 38))
 	for m: ArrayMesh in _res.get_meta("rock"):
 		var mi := _part(m, rock_mat, true)
@@ -392,7 +400,7 @@ func _make() -> void:
 	_part(_res.get_meta("hard"), stone, true)
 	_part(_res.get_meta("small"), stone, false).layers = ELSEWHERE
 	_part(_res.get_meta("thin"), Data.shader("thing", "cull_disabled", ["SWAY .10", "GRAIN .15", "INK .7"]), true)
-	for k in ["claw", "runes", "print"]:
+	for k in ["claw", "runes", "print", "hand", "drawn", "scratch", "soot"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://shaders/cave_mark.gdshader")
 		mat.set_shader_parameter("mark", ImageTexture.create_from_image(_res.get_meta(k + "_picture")))
@@ -405,8 +413,12 @@ func _make() -> void:
 	_mushrooms()
 	_bones()
 	_edge()
+	dress = CaveDress.new()
+	dressed = dress.make(room, _res)
 	life.make(room, _plain)
 	deep.make(room, _plain)
+	small = CaveSmall.new()
+	small.make(room, _plain, _res, life)
 
 func _part(m: Mesh, mat: Material, casts: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -600,6 +612,7 @@ func _tick(dt: float) -> void:
 	var torch := Vector4(h.lamp.global_position.x, h.lamp.global_position.y, h.lamp.global_position.z, 1.0 if h.torch_on else 0.0)
 	rock_mat.set_shader_parameter("torch", torch)
 	for m in marks: m.set_shader_parameter("torch", torch)
+	for m in dress.mats: m.set_shader_parameter("torch", torch)
 	Snd.around({"cave": "troll", "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": h.torch_on, "wind": 0.0, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0})
 	_ways.clear()
 	_look_him -= dt
@@ -608,6 +621,7 @@ func _tick(dt: float) -> void:
 		_his_own(h, true)
 	life.tick(dt, h, torch, day)
 	deep.tick(dt, h, torch)
+	small.tick(dt, h, torch)
 	for q: Dictionary in wolves:
 		if not q.told and not q.b.alive:
 			q.told = true

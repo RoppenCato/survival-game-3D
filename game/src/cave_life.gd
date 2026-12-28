@@ -254,7 +254,7 @@ func _fly(dt: float, p: Vector3) -> void:
 		any = true
 		var at := _where(b, i, t, out)
 		var ahead := _where(b, i, t + 0.06, out) - at
-		bats.set_instance_transform(i, Transform3D(Basis.looking_at(-ahead if absf(ahead.y) < 0.98 * ahead.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * b.size * 1.35), at))
+		bats.set_instance_transform(i, Transform3D(Basis.looking_at(-ahead if ahead.length() > 0.001 and absf(ahead.y) < 0.98 * ahead.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * b.size * 1.35), at))
 	if any: return
 	fly_t = -1.0
 	bats.visible_instance_count = 0
@@ -297,16 +297,21 @@ func _drops(dt: float, p: Vector3) -> void:
 		var at: Vector3 = d[0]
 		var wet := _in_pool(at.x, at.z)
 		var g: float = Cave.AT.y + plain.pool.y if wet else Cave.height(at.x, at.z)
+		var lies := NAN if wet else Cave.it.small.puddle(at.x, at.z)
+		if not is_nan(lies): g = lies
 		if at.y > g:
 			if randf() < 0.6: Bits.burst("drop", at, 1, 0.0, 0.02)
 			continue
 		_falling.erase(d)
 		if g < Cave.AT.y - 30.0: continue   # into the abyss, unheard
 		var rate := (0.7 if wet else 0.95) + randf() * 0.3
-		Snd.at("drip", at, 1.1, rate)
+		# one that falls right by him is sharper than one across the hall
+		var close := Vector2(at.x - p.x, at.z - p.z).length() < 4.5 and Snd.it and not Snd.it._entry("sounds", "drip_near").is_empty()
+		Snd.at("drip_near" if close else "drip", at, 1.1, rate)
 		if Cave.great(p):         # a great hall answers
-			Snd.echo("drip", at + Vector3(0, 6, 0), 0.5, 0.34, 2)
+			Snd.echo("drip_near" if close else "drip", at + Vector3(0, 6, 0), 0.5, 0.34, 2)
 		if wet: _ripple(at.x, at.z)
+		elif not is_nan(lies): Cave.it.small.ring(at.x, at.z)
 		else: Bits.burst("drop", Vector3(at.x, g + 0.03, at.z), 4, 0.0, 0.45)
 
 ## He is out again.

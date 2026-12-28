@@ -40,12 +40,14 @@ function open(x, y, z, C) { let d = 9; for (const r of C.rooms) { const dx = x -
   for (const h of C.holes) { const [ax, az] = beamAt(h, y), r = h.r + Math.max(0, y - h.top + 3) * 0.55; if (y > h.y + 2) { const q = Math.hypot(x - ax, z - az) - r + (n3(x * 0.8, y * 0.5, z * 0.8, 71) - 0.5) * 1.3; d = smin(d, Math.max(q, h.y + 3 - y), 0.8); } }
   return d; }
 /* the floor's height, everywhere: run together out of the halls and the ways near the spot (the bed of the abyss is by itself) */
-function ground(x, z) { let S = 0, Y = 0; const put = (d, y) => { const w = Math.exp(-1.5 * Math.max(-1.2, d)); S += w; Y += w * y; };
+function rough(x, z) { let S = 0, Y = 0; const put = (d, y) => { const w = Math.exp(-1.5 * Math.max(-1.2, d)); S += w; Y += w * y; };
   for (const r of ROOMS) { const c = Math.cos(r.a), s = Math.sin(r.a), dx = x - r.x, dz = z - r.z; put((Math.hypot((dx * c + dz * s) / r.rx, (dz * c - dx * s) / r.rz) - 1) * Math.min(r.rx, r.rz), r.y); }
   for (const l of LEGS) { const u = along(l, x, z); put(legOff(l, x, z, u) - mix(l.a[3], l.b[3], u), mix(l.a[2], l.b[2], u)); }
   let y = Y / S; const w = st(0.6, 2.6, off(x, z)) * (1 - tight(x, z)); y += (n3(x * 0.45, 1, z * 0.45, 31) - 0.5) * (0.22 + 0.6 * w) + (n3(x * 1.3, 2, z * 1.3, 32) - 0.5) * (0.07 + 0.14 * w); { /* the floor breaks in low steps away from where feet go */ const q = 0.24, f = y / q, i = Math.floor(f); y = mix(y, (i + st(0.62, 1, f - i)) * q, 0.75 * w); }
   /* earth and stones that came down through the holes */ { const a = HOLES[0], d = Math.hypot(x - a.x - 0.6, z - a.z - 0.8); y += 1.25 * st(4.2, 0.4, d) * (0.8 + 0.4 * n3(x, 3, z, 33)) * st(0.4, 2.2, off(x, z)); } { const a = HOLES[3], d = Math.hypot((x - a.x) * 0.9, z - a.z); y += 1.35 * st(5.6, 0.8, d); }
   { const q = poolAt(x, z); if (q < 0.35) y = mix(y, POOL.y - 1.15 * st(0.02, -0.55, q) - 0.05, st(0.35, 0.02, q)); } return y; }
+/* and hollows where water stands; where the floor falls away beside one, a low rim of what the water has laid down holds it */
+let HOLLOW = null; function ground(x, z) { HOLLOW ??= J.puddles.map(([a, b, r, deep]) => [a, b, r, deep, Array.from({ length: 32 }, (_, i) => rough(a + Math.cos(i / 32 * 6.283) * r * 1.25, b + Math.sin(i / 32 * 6.283) * r * 1.25)).sort((p, q) => p - q)[12]]); let y = rough(x, z); for (const [a, b, r, deep, low] of HOLLOW) { const d = Math.hypot(x - a, z - b) / r + (n3(x * 1.1, 6, z * 1.1, 34) - 0.5) * 0.50; if (d > 2.4) continue; if (y < low + 0.02) y = mix(y, low + 0.02, st(2.1, 1.35, d)); y = mix(y, low - deep, st(1.25, 0.60, d)); } return y; }
 /* the joints: the nearest two of the points strewn through the rock */
 const V2 = [0, 0]; function joint(x, y, z, s) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let a = 9, b = 9, h = 0; for (let c = -1; c <= 1; c++) for (let e = -1; e <= 1; e++) for (let f = -1; f <= 1; f++) { const p = i + c, q = j + e, r = k + f, dx = p + hs(p, q, r, s) - x, dy = q + hs(p, q, r, s + 1) - y, dz = r + hs(p, q, r, s + 2) - z, d = dx * dx + dy * dy + dz * dz; if (d < a) { b = a; a = d; h = hs(p, q, r, s + 3); } else if (d < b) b = d; } V2[0] = h; V2[1] = Math.sqrt(b) - Math.sqrt(a); return V2; }
 const beds = new Float32Array(400); { const R = rng(12); for (let i = 0; i < 400; i++) beds[i] = R(); }
@@ -86,4 +88,4 @@ function shut(b) { for (let v = b * 2000; v < Math.min(AOUT.length, b * 2000 + 2
 const JOB = { carve, sun, rays, shut };
 if (!isMainThread && workerData && workerData.cave) parentPort.on('message', m => { use(m.S); const next = new Int32Array(m.next); let k; while ((k = Atomics.add(next, 0, 1)) < m.n) JOB[m.job](k); parentPort.postMessage(1); });
 
-module.exports = { J, rng, n3, hs, mix, cl, st, smin, smax, ROOMS, HOLES, SUN, LEGS, off, tight, POOL, poolAt, GAP, SPAN, gapX, gap, bed, H, X0, Y0, Z0, NX, NY, NZ, W, WW, N, beamAt, ground, val, inHole, ray, HIT, SS, SW, SH, SD, LS, LW, LH, LD, LN, DIRS, ND, cellAt, use, file: __filename, seg, DEEP };
+module.exports = { J, rng, n3, hs, mix, cl, st, smin, smax, ROOMS, HOLES, SUN, LEGS, along, legOff, off, tight, POOL, poolAt, GAP, SPAN, gapX, gap, bed, H, X0, Y0, Z0, NX, NY, NZ, W, WW, N, beamAt, ground, val, inHole, ray, HIT, SS, SW, SH, SD, LS, LW, LH, LD, LN, DIRS, ND, cellAt, use, file: __filename, seg, DEEP };
