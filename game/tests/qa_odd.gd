@@ -1,0 +1,274 @@
+extends Bot
+## The odd cases a play-through never meets (Terry, QA): what is left behind when he loads, falls, is struck in the middle of something, or does things in the wrong order.
+##   sh tools/run.sh bot=qa_odd only=reload,struck,... out=C:/folder      every part sets up what it needs by itself
+
+const PARTS := ["reload", "struck", "poured", "graves", "saved", "spit", "beside", "supper", "held", "full", "rite", "lessons", "endkeys", "cast"]
+
+static var _round := 0           ## how often the world has been set up in this run
+static var _left := {}           ## what the round before found
+
+func play() -> void:
+	_round += 1
+	var parts: PackedStringArray = main.args.get("only", ",".join(PARTS)).split(",")
+	if parts.has("reload"):
+		say("== reload, round %d" % _round)
+		if _round == 1:
+			await _before_reload()
+			return
+		await _after_reload()
+	for p in parts:
+		if p == "reload": continue
+		say("== " + p)
+		await _afresh()
+		await call("_" + p)
+
+## The same world, another game: the save as it is at the beginning of a step.
+func _afresh(q := "meat") -> void:
+	UI.shut()
+	Play.hush()
+	if Fight.carrying(): Fight.set_down()
+	Play.S = Play.fresh()
+	Play.S.seen.woke = 1
+	Play.S.q = q
+	h().down = false
+	h().fixed = null
+	h().one = {}
+	Play.wear()
+	await tp(-3, 36, -3, 30)
+	await secs(0.5)
+
+## Through a file and back, as a load does it.
+func _through_file() -> void:
+	var at_: String = out + "/qa.save"
+	var f := FileAccess.open(at_, FileAccess.WRITE)
+	f.store_string(var_to_str(Play.S))
+	f.close()
+	Play.take_over(str_to_var(FileAccess.get_file_as_string(at_)))
+
+func _top(g: Dictionary) -> float:
+	for q in Things.near(g.x, g.z):
+		if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3: return q[3]
+	return NAN
+
+# ---- a tree half cut, a tree felled and a stone broken, and then another game begun ----
+
+func _before_reload() -> void:
+	await _afresh()
+	var pines := near(func(g): return g.k == "tree" and g.sp == "pine")
+	var rock: Dictionary = near(func(g): return g.k == "rock")[0]
+	_left = {"half": pines[0].id, "whole": pines[1].id, "rock": rock.id, "tops": [_top(pines[0]), _top(pines[1]), _top(rock)]}
+	for i in 2: Gather.strike(pines[0], "stoneAxe", h())
+	for i in 9: Gather.strike(pines[1], "stoneAxe", h())
+	for i in 9: Gather.strike(rock, "stonePick", h())
+	await secs(6.0)
+	want(pines[1].off and rock.off, "one pine down and a stone broken; the first pine has paid %d" % pines[0].get("paid", 0))
+	Main.pending = {"slot": 1, "name": "qa", "chapter": 0}
+	get_tree().reload_current_scene()
+	await get_tree().create_timer(20.0).timeout
+	say("!! the world was not set up again")
+
+func _after_reload() -> void:
+	var half: Dictionary = Gather.by_id[_left.half]
+	var whole: Dictionary = Gather.by_id[_left.whole]
+	var rock: Dictionary = Gather.by_id[_left.rock]
+	want(not half.has("cut") or is_instance_valid(half.cut), "no notch of the last game's tree is left over")
+	want(half.get("paid", 0) == 0, "the half cut pine owes all its wood again: %d paid" % half.get("paid", 0))
+	want(absf(_top(whole) - _left.tops[1]) < 0.01, "the felled pine stands and stops him to its top: %.1f, was %.1f" % [_top(whole), _left.tops[1]])
+	want(absf(_top(rock) - _left.tops[2]) < 0.01, "the broken stone stands and stops him: %.1f, was %.1f" % [_top(rock), _left.tops[2]])
+	Play.S.seen.woke = 1
+	await secs(6.0)
+	var had := Play.count("wood")
+	for i in 9: Gather.strike(half, "stoneAxe", h())
+	await secs(8.0)
+	want(Play.count("wood") - had == 11, "the half cut pine gives 11 wood in the new game: %d" % (Play.count("wood") - had))
+
+# ---- struck in the middle of something ----
+
+func _dead(kind: String, x: float, z: float) -> Foe:
+	var b := Beasts.make(kind, x, z, {"once": true})
+	b.hurt(999.0, h().p, 0.2)
+	await secs(3.0)
+	return b
+
+func _wolf_near() -> Foe:
+	var b := Beasts.make("wolf", h().p.x + 1.0, h().p.z + 1.0, {"once": true})
+	b.dummy = true
+	return b
+
+func _struck() -> void:
+	var t: Dictionary = Things.tables[0]
+	var b := await _dead("boar", t.x + 2.4, t.z + 0.4)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
+	if not await use("Take it up"): say("!! no body to take up but " + label())
+	await idle()
+	await tp(t.x, t.z + 1.5, t.x, t.z)
+	if not await use("Lay it"): say("!! nowhere to lay it but " + label())
+	await secs(0.3)
+	want(label() == "Butcher it", "on the table: " + label())
+	tap(KEY_E)
+	await secs(0.12)
+	Fight.struck(3.0, _wolf_near(), {})
+	await secs(3.0)
+	say("struck in the first cut; now the prompt says " + label())
+	await tp(t.x, t.z + 1.5, t.x, t.z)
+	if want(label() == "Butcher it", "he can cut it up after all: " + label()):
+		tap(KEY_E)
+		await secs(5.0)
+		want(Play.count("boarMeat") > 0, "and has the meat: " + bag())
+	for w in Beasts.list.duplicate():
+		if w.k == "wolf" and w.once: Beasts.gone(w)
+
+func _poured() -> void:
+	var p := Vector3(h().p.x + 1.4, 0, h().p.z)
+	p.y = Land.height(p.x, p.z)
+	Build.place("claim2", p.x, p.y, p.z, 0.0)
+	Play.give("wolfBlood", 1, true)
+	await step(3)
+	want(await use("Pour blood"), "the stone asks for blood")
+	await secs(0.1)
+	Fight.struck(3.0, _wolf_near(), {})
+	await secs(2.5)
+	want(Play.count("wolfBlood") == 1 or Play.S.c1.get("filled"), "struck as he pours: the blood is still his (%d) or in the runes (%s)" % [Play.count("wolfBlood"), Play.S.c1.get("filled")])
+	for w in Beasts.list.duplicate():
+		if w.k == "wolf" and w.once: Beasts.gone(w)
+
+# ---- what is said, and what is kept ----
+
+func _graves() -> void:
+	Play.S.seen.graves = 1
+	for q in ["house", "meat", "deer", "sleep"]:
+		Play.S.q = q
+		Play.S.seen.graves = 1
+		want(Play._words()[0] == Text.lines("line.arnor.graves"), "at %s he answers about the graves: \"%s\"" % [q, Play._words()[0][0]])
+	Play.S.q = "meat"
+	Play.S.seen.boar = 1
+	want(Play._words()[0] != Text.lines("line.arnor.graves"), "but what he waited for comes first")
+
+func _saved() -> void:
+	Quests.look(true)
+	var open := Quests.open_list().map(func(q): return q.id)
+	say("open: %s, followed %s" % [open, Quests.followed()])
+	Play.S.follow = open.back()
+	Play.S.torch_on = true
+	Play.S.when = 1.0
+	var was: Dictionary = Play.S.duplicate(true)
+	_through_file()
+	for k in was:
+		if not k in ["when", "aboard", "away"]: want(var_to_str(Play.S.get(k)) == var_to_str(was[k]), "kept over a load: " + k)
+
+# ---- fires and beds ----
+
+func _spit() -> void:
+	var x: float = h().p.x + 1.5
+	var z: float = h().p.z
+	Build.place("hearth", x, Land.height(x, z), z, 0.0)
+	Play.give("venison", 1, true)
+	Play.S.q = "deer"
+	await step(3)
+	want(await use("Roast"), "a roast over his own hearth: " + label())
+	await secs(1.0)
+	var n := Play._spits.size()
+	for q in Build.pieces.duplicate():
+		if q.k == "hearth": Build.take(q)
+	await secs(0.5)
+	want(n == 1 and Play._spits.is_empty(), "the hearth taken away, no spit is left hanging in the air (%d, then %d)" % [n, Play._spits.size()])
+
+func _beside() -> void:
+	for b in Things.beds + Village.beds:
+		var y: float = b.get("y") if b.get("y") != null else Land.height(b.x, b.z)
+		var q := Play._beside(b.x, b.z)
+		var inside := Houses.roof_over(b.x, b.z, y) < 1e9
+		want((Houses.roof_over(q.x, q.y, y) < 1e9) == inside and not Houses.between(b.x, b.z, q.x, q.y, y), "the bed at %.0f, %.0f: he gets up in the same room, %.1f m off" % [b.x, b.z, Vector2(b.x, b.z).distance_to(q)])
+
+func _supper() -> void:
+	Play.S.q = "deer"
+	Play.give("roastVenison", 1, true)
+	Play._supper()
+	await step(1)
+	want(Play.S.q == "sleep" or Play.count("roastVenison") == 1, "left in the middle of the supper he has the roast still, or has given it: q %s, roast %d" % [Play.S.q, Play.count("roastVenison")])
+	await secs(3.0)
+	want(Play.S.q == "sleep" and Play.count("roastVenison") == 0 and Play.S.did.has("gave:roastVenison:arnor"), "and afterwards it is evening and the roast is given")
+
+## The button held when the picture goes dark.
+func _held() -> void:
+	Play.S.q = "meat"
+	Play.give("stoneAxe", 1, true)
+	await hand("stoneAxe")
+	button(MOUSE_BUTTON_LEFT)
+	await step(3)
+	UI.fade(func(): pass, 0.4)
+	await secs(0.3)
+	button(MOUSE_BUTTON_LEFT, false)
+	await secs(3.0)
+	want(not Fight.lmb, "let go while it is dark, he does not go on striking")
+	button(MOUSE_BUTTON_LEFT, false)
+
+func _full() -> void:
+	for i in Play.SLOTS: Play.S.slots[i] = {"it": "antler", "n": Play.ITEM.antler.max}
+	Play.S.slots[23] = {"it": "torch", "n": 1}
+	for k in ["wood", "torch"]: Play.S.held[k] = 1
+	say("a bag full of antler")
+	var pine: Dictionary = near(func(g): return g.k == "tree" and g.sp == "pine")[0]
+	for i in 9: Gather.strike(pine, "stoneAxe", h())
+	await secs(8.0)
+	say("   a pine felled with a full bag: %d wood in it, %d given up" % [Play.count("wood"), 11 - Play.count("wood")])
+	Play.S.gear.tunic = "tunic"
+	Play.off("tunic")
+	want(Play.S.gear.get("tunic") == "tunic", "no room: he keeps his tunic on")
+	Play.S.slots[0] = {"it": "bow", "n": 1}
+
+# ---- chapter 1 ----
+
+func _rite() -> void:
+	Play.S.q = "done"
+	Play.S.c1 = {"blot": 2, "rite": 1}
+	var w := Ch1._hallveig()
+	want(w[1] != Ch1.dusk, "the rite is done and the stone lies there: a word with Hallveig does not begin it anew")
+	Play.S.c1 = {"blot": 2}
+	want(Ch1._hallveig()[1] == Ch1.dusk, "before it, it does")
+
+func _lessons() -> void:
+	Play.S.q = "done"
+	Quests.skip_chapter(0)
+	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
+	Play.S.did["talk:aslak:brother"] = 2
+	Play.S.did["gave:adze:aslak"] = 1
+	Quests.look(true)
+	for k in ["wood", "fiber", "leather", "flint", "salt", "wolfPelt", "elmWood", "rope"]: Play.give(k, 20, true)
+	for q in Data.items().LESSONS: Ch1._learn(q)
+	Quests.look(true)
+	say("quests %s, did %s" % [Play.S.quests.keys(), Play.S.did.keys().filter(func(k): return k.contains("aslak") or k.contains("learnt"))])
+	want(Play.S.did.has("talk:aslak:sail-open"), "both lessons at one board: the sail is spoken of")
+
+func _endkeys() -> void:
+	if not UI.it.panels.has("end"): return
+	UI.open("end")
+	await step(2)
+	tap(KEY_TAB)
+	await step(2)
+	want(UI.is_open() == "end", "Tab does not take him from the end's page to the bag: " + UI.is_open())
+	UI.shut()
+
+func _cast() -> void:
+	Play.give("rod", 1, true)
+	await hand("rod")
+	var far := 0.0
+	for a in 64:
+		for r in range(20, 120, 2):
+			var x := -9.0 + sin(a * TAU / 64.0) * r
+			var z := 17.0 + cos(a * TAU / 64.0) * r
+			if Land.coast(x, z) < 2.6 and Land.coast(x, z) > 1.6 and Land.height(x + sin(a * TAU / 64.0) * 10.0, z + cos(a * TAU / 64.0) * 10.0) < -0.9:
+				far = r
+				await tp(x, z, x + sin(a * TAU / 64.0), z + cos(a * TAU / 64.0))
+				break
+		if far: break
+	click()
+	await step(3)
+	say("cast: %s" % [Fish._st.get("s")])
+	Fight.struck(3.0, _wolf_near(), {})
+	await secs(3.0)
+	click()
+	await secs(3.0)
+	want(Fish._st.get("s") != "cast", "struck as he casts, he can cast again on the same spot: %s" % [Fish._st.get("s")])
+	for w in Beasts.list.duplicate():
+		if w.k == "wolf" and w.once: Beasts.gone(w)
