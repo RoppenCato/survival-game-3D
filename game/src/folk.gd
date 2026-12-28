@@ -645,13 +645,17 @@ static func by_name(n: String) -> Variant:
 	for q in list: if q.n == n: return q
 	return null
 
-## The one he stands before, to talk to.
-static func near(p: Vector3) -> Variant:
+## The one he stands before, to talk to. Where several stand together it is whom he looks at (yaw), and before the others whoever wants something of him (asks): a hand's breadth
+## nearer is nothing he can see.
+static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 	var best: Soul = null
-	var m := 2.6
+	var m := INF
 	for q in list:
-		if q.d < m and absf(q.y - p.y) < 1.4 and not (q.st == "stay" and q.spot != null and q.spot.bed != null):
-			m = q.d
+		if q.d >= 2.6 or absf(q.y - p.y) >= 1.4 or q.st == "stay" and q.spot != null and q.spot.bed != null: continue
+		var d: float = q.d - (1.2 if q in asks else 0.0)
+		if yaw != null: d += (1.0 - cos(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z)))) * 1.4
+		if d < m:
+			m = d
 			best = q
 	return best
 

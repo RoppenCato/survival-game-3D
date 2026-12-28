@@ -529,14 +529,14 @@ static func carry(p: Vector3) -> Variant:
 	if b and a and b.k == "wolf" and c().get("blot", 0) == 1 and _dist(a, p) < 3.4: return {"label": "Lay it on the stones", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": _offer}
 	return null
 
-static func what(add: Callable, p: Vector3, _h: Variant) -> void:
+static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if Cave.inside():
 		Cave.what(add, p)
 		return
-	var q = Folk.near(p)
+	var asks: Array = Quests.marks().map(func(m): return m.q) if Folk.near(p) else []
+	var q = Folk.near(p, h.yaw, asks)
 	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
-		var asks: bool = Quests.marks().any(func(m): return m.q == q)
-		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if asks else q.d * 0.7, talk_to.bind(q))
+		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q))
 	var mouth: Dictionary = Cave.MOUTH
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
 	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)
