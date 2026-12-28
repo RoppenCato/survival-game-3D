@@ -29,4 +29,6 @@ vec3 wetShine(vec3 view,vec3 vn,float up,float k){ float fw=pow(1.-clamp(dot(vie
 vec3 turned(vec3 c,vec2 p){ if(uAutumn<.001) return c; float gr=smoothstep(.012,.05,c.g-max(c.r,c.b)*1.02)*smoothstep(3.9,4.5,c.g/max(c.b,.001)), t=fract(sin(dot(floor(p*.16),vec2(12.99,78.23)))*43758.5); vec3 a=mix(vec3(.62,.36,.06),mix(vec3(.55,.20,.05),vec3(.66,.46,.10),step(.66,t)),step(.33,t))*(c.g*2.6+.10); return mix(c,a,gr*uAutumn*.82); }
 /* the light that is not the sun's: the sky over it, the ground under it, and the warmth the sunlit ground throws back up */
 vec3 roofed(vec3 l,float sk){ return l*mix(mix(vec3(.70,.575,.455),vec3(.62,.60,.62),uNight),vec3(1.),smoothstep(0.,.65,sk)); }
+/* the light of a fire or a torch: soft, warm, round the corners a little. where: 0 the lamp stands under a roof and lights only what is under one, .5 in the open, 1 it throws shadows, which see to that (src/lights.gd) */
+vec3 lampAt(vec3 c,float att,float l,float where,vec3 p,vec3 n){ float k=smoothstep(-.35,.90,l); if(where<.75){ float r=roomAt(p,n).y; k*=where<.25?r:1.-.85*r; } return c*att*k/PI; }
 vec3 skyLight(vec3 a,vec3 n){ float up=n.y*.5+.5; return a*(mix(uHemG,uHemS,up)+uBounce*(1.-up))/PI; }

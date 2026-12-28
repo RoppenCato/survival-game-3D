@@ -30,6 +30,8 @@ static var _off := {}       ## ids of what is gone now
 static var _shakes: Array = []
 static var _falls: Array = []
 static var _breaks: Array = []   ## trunks on the ground, breaking up
+static var at_work := 0.0    ## 0 to 1: how much he is chopping or quarrying; the eye steps aside by it, so that the cut is seen
+static var _work_t := 0.0   ## seconds until he is held to have left off
 static var _skins := {}     ## a tree's shape: its triangles, to find the bark
 
 static func start(into: Node3D) -> void:
@@ -42,6 +44,8 @@ static func start(into: Node3D) -> void:
 	_falls = []
 	_breaks = []
 	_skins = {}
+	at_work = 0.0
+	_work_t = 0.0
 	for g: Dictionary in Things.grow:
 		g.id = int(g.id)
 		g.hp = TREE[g.sp].hp if g.k == "tree" else HP.get(g.k, 1.0)
@@ -183,7 +187,9 @@ static func before(h: Variant, yaw: float, tool: Variant = null) -> Variant:
 ## A blow lands on it. Gives what was struck ("wood", "stone"), "dull" if the tool does not bite, null if there was nothing.
 static func strike(g: Variant, tool: Variant, h: Variant, k := 1.0) -> Variant:
 	if g == null or g.off: return null
-	if tool: k *= Play.ITEM[tool].get("pw", 1.0)
+	if tool:
+		k *= Play.ITEM[tool].get("pw", 1.0)
+		_work_t = 1.1
 	var from := atan2(h.p.x - g.x, h.p.z - g.z)
 	return _chop(g, tool, h, k, from) if g.k == "tree" else _hew(g, tool, h, k, from)
 
@@ -208,6 +214,7 @@ static func _chop(g: Dictionary, tool: Variant, h: Variant, k: float, from: floa
 		g.bark = _bark(g, from, T.bark * g.thing.at.basis.get_scale().x)
 		g.cut = Things.it.one("notch")
 		it.add_child(g.cut)
+		g.cut.set_instance_shader_parameter("tint", Vector4(1.55, 1.5, 1.4, 1))   # fresh wood, light in the shade too
 	_open(g, worn)
 	Snd.say("chop", 1.0, 0.94 + worn * 0.16)
 	if worn > 0.55 and not last: Snd.say("creak", 0.5, 0.8)
@@ -216,7 +223,10 @@ static func _chop(g: Dictionary, tool: Variant, h: Variant, k: float, from: floa
 	Bits.burst("chip", bite, 20 if last else 16, 0.05, 1.15, s * 2.2 + Vector3(0, 0.8, 0))
 	Bits.burst("dust", bite, 3, 0.2, 0.5, s)
 	Bits.burst(T.leaf, Vector3(g.x, g.y + 4.2, g.z), int(8 + 10 * worn), 2.6)
-	if last: _fell(g, h)
+	if last:
+		Fight.press(false)      # it goes: he stands and sees it fall, he does not swing on into the air
+		_work_t = 0.35
+		_fell(g, h)
 	elif not T.has("big"):
 		g.paid = g.get("paid", 0) + 1
 		_pay(g.sp, bite + s * 0.1, 0.0)
@@ -433,7 +443,7 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 	if f.an > 0.35 and not f.hits and randf() < dt * 30.0 * f.w:
 		var d := 2.0 + randf() * 4.0
 		Bits.burst(T.leaf, Vector3(g.x + s * d * sin(f.an), f.by + d * cos(f.an), g.z + c * d * sin(f.an)), 3, 2.0)
-	if f.rest < 0.75: return false
+	if f.rest < 1.05: return false
 	_part(f, now, Vector3(s * sin(f.an), cos(f.an), c * sin(f.an)))
 	return true
 
@@ -461,7 +471,7 @@ static func _part(f: Dictionary, butt: Vector3, way: Vector3) -> void:
 		var fat := (0.8 if g.sp == "oldPine" else 1.0)
 		m.transform = Transform3D(turn * Basis.from_scale(Vector3(T.len / box.size.x, fat, fat)), at)
 		m.position -= m.basis * box.get_center()
-		_breaks.append({"m": m, "at": at, "way": way, "t": 0.22 + k * 0.17, "n": left / 3 + (1 if k < left % 3 else 0), "sp": g.sp, "len": T.len})
+		_breaks.append({"m": m, "at": at, "way": way, "t": 0.30 + k * 0.22, "n": left / 3 + (1 if k < left % 3 else 0), "sp": g.sp, "len": T.len})
 
 static func _split(b: Dictionary) -> void:
 	b.m.queue_free()
@@ -472,6 +482,10 @@ static func _split(b: Dictionary) -> void:
 
 static func tick(dt: float) -> void:
 	if dt <= 0.0 or it == null: return
+	_work_t -= dt
+	var does: Dictionary = Main.it.hero.one
+	if does.get("n") == "chop" and does.has("blow"): _work_t = maxf(_work_t, 0.6)   # it goes as the first blow is raised, not when it lands
+	at_work = lerpf(at_work, 1.0 if _work_t > 0.0 else 0.0, 1.0 - exp(-(4.5 if _work_t > 0.0 else 2.2) * dt))
 	_sway(dt)
 	for i in range(_falls.size() - 1, -1, -1):
 		if _fall(_falls[i], dt): _falls.remove_at(i)

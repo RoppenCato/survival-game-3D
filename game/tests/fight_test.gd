@@ -1,0 +1,346 @@
+extends Bot
+## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,men,bear] [n=12] most=300
+## Only the fight's own parts are stepped, sixty to the second, so that many fights are fought in a minute. The tables go into docs/state/combat.md.
+## A player here is one number, his skill: how often he sees a blow coming and does something about it (0: never, he only hammers; 1: always).
+
+const T := 1.0 / 60.0
+const PARTS := ["blows", "parry", "bow", "boar", "pack", "men", "bear"]
+
+var N := 12
+var rng := RandomNumberGenerator.new()
+
+func play() -> void:
+	N = int(main.args.get("n", "12"))
+	rng.seed = 5
+	Fight.start()
+	Beasts.tick(0.0)
+	Arena.O.wear = "rags"
+	Arena.O.arms = ["woodSword"]
+	Arena.start()
+	Main.it.sky.hour = 12.0
+	for p: String in String(main.args.get("only", ",".join(PARTS))).split(","):
+		say("== " + p)
+		await call("_" + p)
+
+# ---------------------------------------------------------------- time
+
+func beat(n := 1) -> void:
+	for i in n:
+		var dt := Fight.flow(T)
+		main.clock += T
+		Fight.tick(dt, T)
+		main.hero.tick(dt)
+		Fight.after(dt, T)
+		Beasts.tick(dt)
+		Play.tick(dt)
+		secs_played += T
+		_n += 1
+		if _n % 600 == 0: await get_tree().process_frame
+
+func he(arms: Array, wear := "rags", shield := false) -> void:
+	Arena.O.arms = arms
+	Arena.O.wear = wear
+	Arena.O.shield = shield
+	Arena.gear()
+	Fight.let_go()
+	Fight.chain_t = 0.0
+	var a: Hero = main.hero
+	a.down = false
+	a.fixed = null
+	a.one = {}
+	a.dash = {}
+	a.shove = null
+	a.step = null
+	Play.S.hp = 100.0
+	Play.S.st = 100.0
+
+## One before him, so far off, that does nothing of its own.
+func post(kind: String, d: float) -> Foe:
+	Arena.clear()
+	main.hero.place(Arena.at, PI)
+	main.view.yaw = PI
+	var b := Arena.put(kind, Arena.at.x, Arena.at.z - d)
+	b.dummy = true
+	b.st = "rest"
+	b.t = 99.0
+	b.see = 0.0
+	b.yaw = 0.0
+	b.hp = 9999.0
+	b.most = 9999.0
+	Arena.foes = [b]
+	return b
+
+func row(a: Array) -> void: print("| " + " | ".join(a.map(func(q: Variant) -> String: return "%.0f" % q if q is float else str(q))) + " |")
+
+# ---------------------------------------------------------------- one blow at a time
+
+## What each weapon does: when it lands after the press, how hard, how many it takes.
+func _blows() -> void:
+	row(["Weapon", "lands after (s)", "light", "last of three", "heavy", "blows for a farmer (45)", "a wolf", "a boar (58)"])
+	for w: String in ["", "stoneAxe", "woodSword", "cudgel", "torch", "stoneSpear", "flintAxe", "flintSpear", "ironSword", "raidAxe", "raidSpear"]:
+		he([w] if w else [])
+		var b := post("farmer", 1.7)
+		await beat(30)
+		var hits := []
+		var when := 0.0
+		for i in 3:
+			var hp := b.hp
+			b.open = 0.0
+			b.bal = 0.0
+			b.st = "rest"
+			b.t = 99.0
+			Fight.press(true)
+			Fight.press(false)
+			for k in 60:
+				await beat()
+				if b.hp < hp - 0.1:
+					if i == 0: when = (k + 1) * T
+					break
+			hits.append(hp - b.hp)
+			for k in 60:
+				if Fight._free(main.hero.one): break
+				await beat()
+		var heavy := 0.0
+		if Fight.hand_kind() in ["sword", "spear"]:
+			b = post("farmer", 1.7)
+			Play.S.st = 100.0
+			await beat(60)
+			Fight.press(true)
+			await beat(50)
+			b.open = 0.0
+			b.bal = 0.0
+			b.hp = 9999.0
+			Fight.press(false)
+			await beat(40)
+			heavy = 9999.0 - b.hp
+		var one: float = hits[0]
+		var of := func(hp: float) -> int: return ceili(hp / maxf(0.1, one))
+		row([w if w else "bare hands", "%.2f" % when, "%.1f" % one, "%.1f" % hits[2], "%.1f" % heavy if heavy else "-", of.call(45.0), of.call(Beasts.KIND.wolf.hp), of.call(58.0)])
+	# early presses, and what lets go of a blow
+	he(["woodSword"])
+	var b := post("farmer", 1.6)
+	await beat(30)
+	var L := []
+	var hp := b.hp
+	var t := 0.0
+	for k in 180:
+		if k % 8 == 0:
+			Fight.press(true)
+			Fight.press(false)
+		b.st = "rest"
+		b.t = 99.0
+		b.open = 0.0
+		await beat()
+		t += T
+		if b.hp < hp - 0.1:
+			L.append("%.2f" % t)
+			hp = b.hp
+	print("hammering eight times a second, blows land at: ", ", ".join(L), "; breath left %.0f" % Play.S.st)
+	for early in [2, 6, 12]:
+		he(["woodSword"])
+		b = post("farmer", 1.6)
+		await beat(30)
+		Fight.press(true)
+		Fight.press(false)
+		await beat(early)
+		Fight.dash()
+		var k := 0
+		while main.hero.dash.is_empty() and k < 60:
+			await beat()
+			k += 1
+		print("dash pressed %d ms into a blow: he dashes %d ms after the press" % [early * 1000 / 60, k * 1000 / 60])
+	for early in [2, 12]:
+		he(["woodSword"], "rags", true)
+		b = post("farmer", 1.6)
+		await beat(30)
+		Fight.press(true)
+		Fight.press(false)
+		await beat(early)
+		Fight.guard(true)
+		var k := 0
+		while not main.hero.guarding and k < 60:
+			await beat()
+			k += 1
+		print("guard pressed %d ms into a blow: it is up %d ms after the press" % [early * 1000 / 60, k * 1000 / 60])
+	var far := []
+	for i in range(8, 36, 3):
+		he(["woodSword"])
+		b = post("farmer", i / 10.0)
+		await beat(20)
+		Fight.press(true)
+		Fight.press(false)
+		await beat(30)
+		far.append("%.1f %s" % [i / 10.0, "hits" if b.hp < 9999.0 else "misses"])
+	print("reach of a light blow with the step in it, from middle to middle: ", ", ".join(far))
+
+## When a guard raised before a blow lands throws it back, takes it, or comes too late; and the same for the dash.
+func _parry() -> void:
+	row(["Pressed before the blow", "guard, shield", "guard, blade", "dash"])
+	for early: float in [0.30, 0.26, 0.24, 0.20, 0.16, 0.12, 0.08, 0.04, 0.0]:
+		var out_ := ["%.2f s" % early]
+		for how in 3:
+			he(["woodSword"], "rags", how == 0)
+			var b := post("farmer", 1.5)
+			await beat(20)
+			b.dummy = false
+			var A: Dictionary = b.K.atk[0]
+			Foes._begin(b, A, A.wind)
+			var at: float = A.wind + A.dur * A.hit - early
+			await beat(roundi(at / T))
+			for k: String in Fight.stat: Fight.stat[k] = 0
+			if how == 2: Fight.dash()
+			else: Fight.guard(true)
+			await beat(roundi(early / T) + 24)
+			var s := Fight.stat
+			out_.append("thrown back" if s.parry else "taken on it (%.0f)" % s.taken if s.block else "slipped" if s.slip else "struck (%.0f)" % s.taken if s.taken > 0.0 else "passed by")
+			Fight.guard(false)
+		row(out_)
+
+func _bow() -> void:
+	row(["Drawn", "speed", "drop at 10 m", "at 20 m", "at 30 m", "at 40 m", "harm (bow, wood)", "harm (elm bow, flint)"])
+	for k: float in [0.25, 0.5, 0.75, 1.0]:
+		var speed: float = Fight.BOW.speed * (0.55 + 0.45 * k)
+		var out_ := ["%.0f%%" % (k * 100.0), "%.0f" % speed]
+		for far in [10.0, 20.0, 30.0, 40.0]: out_.append("%.2f m" % (Fight.BOW.drop * pow(far / speed, 2.0) / 2.0))
+		var d: float = Fight.BOW.d * (0.22 + 0.78 * k * k)
+		out_.append("%.0f" % d)
+		out_.append("%.0f" % (d * 1.35 * Fight.BOW.flint))
+		row(out_)
+	for far: float in [6.0, 12.0, 18.0, 25.0]:
+		he(["bow"])
+		var hit := 0
+		for i in 6:
+			var b := post("farmer", far)
+			await beat(10)
+			var aim := func() -> void:
+				var c := main.cam.global_position
+				main.view.yaw = atan2(b.p.x - c.x, b.p.z - c.z)
+				main.view.pitch = atan2(c.y - b.p.y - 1.1, Vector2(b.p.x - c.x, b.p.z - c.z).length())
+			Fight.guard(true)
+			for j in 110:
+				main.view.tick(T, main.hero, Fight.near)
+				aim.call()
+				await beat()
+			Fight.press(true)
+			Fight.press(false)
+			await beat(80)
+			Fight.guard(false)
+			if b.hp < 9999.0: hit += 1
+		print("the bow drawn right out at a man standing %.0f m off, the middle of the picture on his chest: %d of 6 arrows hit" % [far, hit])
+
+# ---------------------------------------------------------------- whole fights
+
+class Duel:
+	var skill := 0.5
+	var seen := {}         ## the blows he has made up his mind about: foe -> which way
+	var click := 0.0
+	var hold := 0.0
+	var side := 0.0
+
+## Fights until one side lies still. Gives {won, t, lost, blows, parry, slip}.
+func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float, most := 90.0) -> Dictionary:
+	he(arms, wear, shield)
+	Arena.O.hard = "game"
+	Arena.begin(who)
+	Play.S.hp = 100.0
+	Play.S.st = 100.0
+	var q := Duel.new()
+	q.skill = skill
+	var I: Hands = main.hands
+	I.drop()
+	var a: Hero = main.hero
+	var t := 0.0
+	var reach: float = Fight.ARM[Fight.hand_kind() if Fight.hand_kind() else "fist"].reach
+	while t < most and Play.S.hp > 0.0 and not a.down:
+		var live := Arena.foes.filter(func(b: Foe) -> bool: return b.alive)
+		if live.is_empty(): break
+		live.sort_custom(func(x: Foe, y: Foe) -> bool: return x.d < y.d)
+		var b: Foe = live[0]
+		var way := atan2(b.p.x - a.p.x, b.p.z - a.p.z)
+		main.view.yaw += angle_difference(main.view.yaw, way) * 0.14
+		q.click -= T
+		_mind_blows(q, live, shield)
+		I.k.w = 1.0 if b.d > reach + b.K.r + 0.5 and not b.st in ["charge", "warn"] and not Fight.rmb else 0.0
+		if q.hold > 0.0:
+			q.hold -= T
+			if q.hold <= 0.0: Fight.guard(false)
+		elif q.click <= 0.0 and b.d < reach + b.K.r + 0.8 and b.st != "charge" and Play.S.st > (8.0 if skill < 0.3 else 22.0):
+			if skill > 0.55 and b.open > 0.55 and Fight.hand_kind() in ["sword", "spear"] and Fight.wind <= 0.0 and a.one.is_empty():
+				Fight.press(true)
+				Fight.wind = maxf(Fight.wind, 0.001)
+				for i in 23: await beat()
+				t += 23 * T
+				Fight.press(false)
+				q.click = 0.35
+			else:
+				Fight.press(true)
+				Fight.press(false)
+				# one who has learnt strikes two or three times and looks again; one who has not only hammers
+				q.click = 0.14 + rng.randf() * 0.1 if skill < 0.3 or rng.randf() < 0.62 else 0.55 + rng.randf() * 0.3
+		await beat()
+		t += T
+	I.drop()
+	Fight.let_go()
+	var won := Arena.foes.all(func(b: Foe) -> bool: return not b.alive)
+	return {"won": won, "t": t, "lost": Fight.stat.taken, "hits": Fight.stat.hits, "parry": Fight.stat.parry, "slip": Fight.stat.slip, "block": Fight.stat.block}
+
+## He sees a blow coming, or he does not; and guards against it, or springs aside.
+func _mind_blows(q: Duel, live: Array, shield: bool) -> void:
+	for b: Foe in live:
+		var soon := 9.0
+		if b.st == "wind": soon = b.t + float(b.a.get("dur", 0.4)) * float(b.a.get("hit", 0.4))
+		elif b.st == "gore": soon = maxf(0.0, b.t)
+		elif b.st == "charge": soon = maxf(0.0, b.d - 1.3) / b.K.run
+		else:
+			q.seen.erase(b)
+			continue
+		if q.seen.has(b): continue
+		if soon > 0.24 or b.d > 6.0: continue
+		q.seen[b] = true
+		if rng.randf() > q.skill: continue
+		var turn := absf(angle_difference(main.hero.yaw, atan2(b.p.x - main.hero.p.x, b.p.z - main.hero.p.z)))
+		if (shield or b.st != "charge" and not b.a.has("heavy")) and turn < 1.1 and rng.randf() < (0.75 if shield else 0.45):
+			Fight.guard(true)
+			q.hold = soon + 0.22
+		else:
+			main.hands.k.a = 1.0 if rng.randf() < 0.5 else 0.0
+			main.hands.k.d = 1.0 - main.hands.k.a
+			Fight.dash()
+			await_side = 2
+	if await_side > 0:
+		await_side -= 1
+		if await_side == 0:
+			main.hands.k.a = 0.0
+			main.hands.k.d = 0.0
+
+var await_side := 0
+
+func table(head: String, who: Dictionary, sets: Array, skills := [0.0, 0.35, 0.7, 1.0], most := 90.0) -> void:
+	print(head)
+	row(["With", "Skill", "won", "seconds", "health lost", "blows landed", "parried", "blocked", "slipped"])
+	for s: Array in sets:
+		for k: float in skills:
+			var w := 0
+			var sum := {"t": 0.0, "lost": 0.0, "hits": 0.0, "parry": 0.0, "slip": 0.0, "block": 0.0}
+			for i in N:
+				var r := await duel(who, s[1], s[2], s[3], k, most)
+				w += int(r.won)
+				for q: String in sum: sum[q] += float(r[q]) / N
+			row([s[0], "%.2f" % k, "%d of %d" % [w, N], sum.t, sum.lost, "%.1f" % sum.hits, "%.1f" % sum.parry, "%.1f" % sum.block, "%.1f" % sum.slip])
+			await get_tree().process_frame
+
+func _boar() -> void:
+	await table("One boar", {"boar": 1}, [["wooden sword, rags", ["woodSword"], "rags", false], ["wooden sword and shield, rags", ["woodSword"], "rags", true]])
+
+func _pack() -> void:
+	await table("Three wolves", {"wolf": 3}, [["flint sword's like (axe), leather, shield", ["flintAxe"], "leather", true], ["flint spear, leather, shield", ["flintSpear"], "leather", true]])
+	await table("Four wolves", {"wolf": 4}, [["flint spear, leather, shield", ["flintSpear"], "leather", true]])
+
+func _men() -> void:
+	await table("A farmer", {"farmer": 1}, [["flint axe, leather, shield", ["flintAxe"], "leather", true]])
+	await table("A swordsman", {"sword": 1}, [["flint axe, leather, shield", ["flintAxe"], "leather", true]])
+	await table("An axeman and a spearman", {"axeman": 1, "spearman": 1}, [["flint spear, wolf, shield", ["flintSpear"], "wolf", true]])
+	await table("A swordsman, an axeman and an archer", {"sword": 1, "axeman": 1, "archer": 1}, [["flint spear, wolf, shield", ["flintSpear"], "wolf", true]])
+
+func _bear() -> void:
+	await table("The Old Man", {"bear": 1}, [["flint spear, wolf, shield", ["flintSpear"], "wolf", true], ["flint axe, wolf, shield", ["flintAxe"], "wolf", true]], [0.0, 0.35, 0.7, 0.9, 1.0], 150.0)
