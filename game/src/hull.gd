@@ -164,58 +164,90 @@ func shown(far: float) -> void:
 
 # ---------------------------------------------------------------- over her side
 
-## Land close by where he can step out, the nearest and driest: [x, z], or null. Looked for only now and then.
+## Land close by where he can step out, the nearest and driest: [x, z], or null. far: how far from her side; least: how deep he may land; off: how far off the shore.
+## Looked for only now and then.
 var _out: Variant = null
 var _out_t := 0
 var _out_at := Vector2(INF, 0)
-func shore(far: float, least: float) -> Variant:
+func shore(far: float, least: float, off := 1.8) -> Variant:
 	var now := Time.get_ticks_msec()
 	var here := Vector2(x, z)
 	if _out_at.distance_to(here) < 0.25 and now - _out_t < 1000: return _out
 	_out_t = now
 	_out_at = here
 	_out = null
-	if Land.coast(x, z) < -far - 3.0: return null
+	if Land.coast(x, z) < -far - off - 1.2: return null
 	var ring := K.half.y + 0.9
 	while ring < far and _out == null:
 		var best := -1e9
 		for i in 20:
 			var a := i * TAU / 20.0
 			var to := here + Vector2(sin(a), cos(a)) * ring
+			var mine := at().affine_inverse() * Vector3(to.x, y, to.y)
+			if absf(mine.x) < K.half.y + 0.5 and absf(mine.z) < K.half.x + 0.5: continue
 			var g := Land.height(to.x, to.y)
 			var c := Land.coast(to.x, to.y)
 			var jetty := Build.deck(to.x, to.y, 1.6)
 			if jetty > 0.1 and jetty < 1.6: g = jetty
-			elif g < least or c < -1.8 or c > 6.0: continue
+			elif g < least or c < -off or c > 6.0: continue
 			if g <= best or Things.near(to.x, to.y).any(func(q): return Vector2(q[0], q[1]).distance_to(to) < q[2] + 0.35 and not _blocks.has(q)): continue
 			best = g
 			_out = [to.x, to.y]
 		ring += 0.5
 	return _out
 
-static var _leap: Variant = null       ## {from, to, t ...}: he is on his way over her side
+static var _way: Variant = null        ## he is on his way over her side ({from, to ...}) or along her boards ({along ...})
 static var last := Vector3.ZERO        ## where he came down
+
+static func leaping() -> bool: return _way != null
 
 ## He swings himself over: from where he is to a place, in a third of a second, then `then` is called.
 static func over(to: Callable, yaw_: float, then: Callable, high := 0.55) -> void:
-	_leap = {"from": Main.it.hero.p, "to": to, "yaw": yaw_, "was": Main.it.hero.yaw, "t": 0.0, "high": high, "then": then}
+	var h = Main.it.hero
+	_way = {"from": h.p, "to": to, "yaw": yaw_, "was": h.yaw, "t": 0.0, "high": high, "then": then}
 	Snd.say("jump", 0.7)
 
-static func leaping() -> bool: return _leap != null
+## He goes along her boards; along: where he is at each part of the way, 0 to 1.
+static func walk(along: Callable, far: float, then: Callable) -> void:
+	if far < 0.3:
+		then.call()
+		return
+	_way = {"along": along, "far": far, "t": 0.0, "then": then}
 
 static func tick(dt: float) -> void:
-	if _leap == null or dt <= 0.0: return
-	var L: Dictionary = _leap
+	if _way == null or dt <= 0.0: return
+	var L: Dictionary = _way
 	var h = Main.it.hero
-	var b: Vector3 = L.to.call()
-	L.t += dt / clampf(0.24 + L.from.distance_to(b) * 0.05, 0.3, 0.55)
-	if L.t >= 1.0:
-		_leap = null
+	if L.has("along"):
+		const PACE := 3.4
+		L.t = minf(1.0, L.t + dt * PACE / L.far)
+		var q: Vector3 = L.along.call(L.t)
+		var on_: Vector3 = L.along.call(1.0) - L.along.call(0.0)
+		h.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": lerp_angle(h.yaw, atan2(on_.x, on_.z), 1.0 - exp(-14.0 * dt)), "clip": "jog", "rate": 0.8 * PACE / 2.55, "k": 14.0}
+	else:
+		var b: Vector3 = L.to.call()
+		L.t = minf(1.0, L.t + dt / clampf(0.24 + L.from.distance_to(b) * 0.05, 0.3, 0.6))
+		var a: Vector3 = L.from.lerp(b, L.t)
+		h.fixed = {"x": a.x, "y": lerpf(L.from.y, b.y, L.t) + sin(L.t * PI) * L.high, "z": a.z, "yaw": lerp_angle(L.was, L.yaw, smoothstep(0.0, 0.7, L.t)), "clip": "leap", "rate": 0.0001, "at": 0.2 + 0.5 * L.t, "k": 30.0}
 		last = b
+	if L.t >= 1.0:
+		_way = null
 		L.then.call()
-		return
-	var a: Vector3 = L.from.lerp(b, L.t)
-	h.fixed = {"x": a.x, "y": lerpf(L.from.y, b.y, L.t) + sin(L.t * PI) * L.high, "z": a.z, "yaw": lerp_angle(L.was, L.yaw, smoothstep(0.0, 0.7, L.t)), "clip": "leap", "rate": 0.0001, "at": 0.2 + 0.5 * L.t, "k": 30.0}
+
+## Ashore where he came down, on his own feet.
+static func set_down() -> void:
+	var h = Main.it.hero
+	Play.S.aboard = 0
+	Play.S.away = false
+	h.fixed = null
+	h.p = last
+	h.drawn = last.y
+	h.v = Vector3.ZERO
+	h.ground = true
+	Play.wear()
+	Snd.say("land", 0.9)
+	if Land.height(last.x, last.z) < 0.0 and last.y < 0.1: Bits.splash(last.x, last.z, 0.5)
+	Play.save()
 
 # ---------------------------------------------------------------- the bow, only while she lies still (Robin, 2026-11-13)
 

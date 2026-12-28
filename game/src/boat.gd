@@ -81,7 +81,7 @@ static func start() -> void:
 	it = Boat.new()
 	Main.it.add_child(it)
 	Hull.up = false
-	Hull._leap = null
+	Hull._way = null
 	start_over()
 
 ## She stands as the save has her: broken on the beach, or where he left her.
@@ -174,7 +174,7 @@ func _seated() -> void:
 		var line: Array = Text.lines("line.arnor.shore")
 		if line:
 			UI.speech("Arnor", line[0])
-			it.get_tree().create_timer(6.5).timeout.connect(func(): if Play.talk == null: UI.speech(null, null))
+			Play.later(6.5, func(): if Play.talk == null: UI.speech(null, null))
 	_sit()
 
 func _sit() -> void:
@@ -208,20 +208,8 @@ static func leave() -> void:
 	Hull.over(func(): return Vector3(q[0], maxf(Land.height(q[0], q[1]), Build.deck(q[0], q[1], 1.6)), q[1]), atan2(q[0] - b.x, q[1] - b.z), _landed, 0.4)
 
 static func _landed() -> void:
-	var h = Main.it.hero
-	var to: Vector3 = Hull.last
-	Play.S.aboard = 0
-	Play.S.away = false
-	h.fixed = null
-	h.p = to
-	h.drawn = to.y
-	h.v = Vector3.ZERO
-	h.ground = true
 	b.lie(true)
-	Play.wear()
-	Snd.say("land", 0.9)
-	if Land.height(to.x, to.z) < 0.0: Bits.splash(to.x, to.z, 0.5)
-	Play.save()
+	Hull.set_down()
 
 ## Home again after the end, to go on with the island.
 static func home() -> void:
