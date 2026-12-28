@@ -1,0 +1,384 @@
+extends Bot
+## Chapter 1 in parts that do not wait for one another; what each has at its start is given it:   sh tools/run.sh bot=play1 only=village out=C:/folder
+## parts: village cave blot home isles old night ship
+
+func play() -> void:
+	var parts: PackedStringArray = main.args.get("only", "village").split(",")
+	Play.chapter_one()
+	await step(5)
+	for p in parts:
+		say("== " + p)
+		await call("_" + p)
+
+func _hour(t: float) -> void:
+	Play.S.day.t = t
+	await step(2)
+
+func _give(o: Dictionary) -> void:
+	for k in o: Play.give(k, o[k], true)
+
+## Set before somebody, near enough to talk.
+func _to(who: String) -> Variant:
+	var q = Folk.by_name(who)
+	if q == null:
+		say("!! nobody is called " + who)
+		return null
+	await tp(q.v.p.focus[0], q.v.p.focus[1])
+	await secs(0.5)
+	for a in [0.0, 0.7, -0.7, 1.5, -1.5, 2.3, -2.3, 3.1]:
+		await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)
+		if dist(q.x, q.z) < 2.3 and label() == "Talk": return q
+	say("!! cannot reach %s: %.1f m, %s" % [who, dist(q.x, q.z), label()])
+	return q
+
+func _speak(who: String) -> void:
+	await _to(who)
+	await pic(who.replace(" ", ""), {"dist": 3.4, "pitch": 0.12})
+	say(who + ":")
+	await talk()
+
+func _folk() -> String:
+	return ", ".join(Folk.list.filter(func(q): return int(q.v.p.i) == 0).map(func(q): return "%s %s" % [q.n, q.st]))
+
+func _village() -> void:
+	await _hour(9.5)
+	await tp(378, 122, 378, 107)
+	await secs(3.0)
+	say("folk: " + _folk())
+	await pic("v1", {"dist": 9.0, "pitch": 0.3})
+	for n in ["Old Aslak", "Hallveig", "Gorm", "Dagny", "Ketil", "Eyvind"]: await _speak(n)
+	say("clues %s; over their heads %s; quests %s" % [Play.S.c1.get("clues"), Quests.marks().map(func(m): return m.id + m.w), Quests.open_list().map(func(q): return q.title)])
+	want(Play.S.quests.has("quest.aslak.brother") and Play.S.quests.has("quest.village.blot"), "both quests opened")
+	var fires: Array = Village.fires.filter(func(f): return f.get("big"))
+	if fires:
+		var f: Dictionary = fires[0]
+		await tp(f.x + 1.9, f.z + 0.6, f.x, f.z)
+		say("by the pot: " + label())
+		await talk("Taste")
+		UI.shut()
+		want(Play.S.did.has("learnt:dish"), "a dish learnt")
+	Play.S.c1.aslak = 3
+	_give({"wood": 30, "stone": 20, "rope": 4, "leather": 8, "wolfPelt": 4, "fiber": 30, "sinew": 2})
+	await _speak("Old Aslak")
+	await pic("shop")
+	want(UI.is_open() == "shop", "his board is open")
+	await press_on("Learn")
+	want(Play.S.held.has("l_ship"), "the shipwright's craft learnt")
+	UI.shut()
+	for p in ["map", "bag", "book"]:
+		UI.open(p)
+		await step(20)
+		await pic(p)
+		UI.shut()
+	await _hour(20.4)
+	await secs(18.0)
+	await tp(378 + 5, 107 + 6, 378, 107)
+	await pic("evening", {"dist": 8.0, "pitch": 0.28})
+	say("in the evening: " + _folk())
+
+func _cave() -> void:
+	await _hour(11.0)
+	Play.S.c1.aslak = 1
+	Play.S.slots[0] = {"it": "flintSpear", "n": 1}
+	Play.wear()
+	var m: Dictionary = Cave.MOUTH
+	await tp(m.out.x, m.out.z + 2.5, m.x, m.z)
+	await pic("mouth", {"dist": 8.0, "pitch": 0.2})
+	say("at the mouth: " + label())
+	if not await use("Go in"): await go(m.x, m.z - 0.7, 0.2, 5.0, func(): return Cave.inside())
+	if not want(await until(func(): return Cave.inside() and UI.fading == null, 6.0), "he is in"): return
+	tap(KEY_T)
+	await pic("in", {"dist": 5.0})
+	var W: Array = Cave.path()
+	var lost := 0
+	for i in W.size():
+		var ok := false
+		for k in 4:
+			ok = await go(W[i].x, W[i].z, 1.2, 14.0, _foe_near)
+			if ok: break
+			if _foe_near(): await _fight()
+		if not ok:
+			lost += 1
+			say("!! point %d of the way not reached: at %.1f, %.1f" % [i, h().p.x, h().p.z])
+			await tp(W[i].x, W[i].z)
+		if i % 3 == 1: await pic("way%d" % i, {"dist": 5.2, "pitch": 0.1})
+	say("the way: %d points not reached, hp %.0f, wolves left %d" % [lost, Play.S.hp, Beasts.list.filter(func(b): return b.get("cave") and b.alive).size()])
+	var H: Dictionary = Cave.hogni()
+	await go(H.x + sin(H.yaw) * 1.7, H.z + cos(H.yaw) * 1.7, 0.6, 15.0)
+	look(H.x, H.z)
+	await step(5)
+	await pic("hogni", {"dist": 3.4, "pitch": 0.2})
+	await talk("Look closer")
+	want(Play.count("adze") == 1 and Play.S.c1.aslak == 2, "Hogni's adze is his")
+	var O: Dictionary = Cave.oak()
+	await go(O.x, O.z, 2.0, 15.0)
+	await use("Climb")
+	want(await until(func(): return not Cave.inside() and UI.fading == null, 6.0), "out again at %.0f, %.0f" % [h().p.x, h().p.z])
+	await pic("out", {"dist": 6.0})
+	await _speak("Old Aslak")
+	want(Play.S.did.has("gave:adze:aslak"), "the adze given")
+	UI.shut()
+
+func _foe_near() -> bool:
+	return Beasts.list.any(func(b): return b.alive and not b.calm() and b.d < 7.0)
+
+func _fight() -> void:
+	var t := 0
+	while t < 1100:
+		var l: Array = Beasts.list.filter(func(b): return b.alive and not b.calm() and b.d < 10.0)
+		if l.is_empty(): break
+		l.sort_custom(func(a, b): return a.d < b.d)
+		look(l[0].x, l[0].z)
+		if l[0].d < 3.0 and t % 11 == 0: click()
+		if Play.S.hp < 40.0: Play.S.hp = 100.0
+		await step()
+		t += 1
+
+func _blot() -> void:
+	Play.S.c1.blot = 1
+	Play.did("talk:hallveig:wait")
+	await _hour(15.0)
+	var a: Dictionary = Ch1.altar()
+	await tp(a.x + 12.0, a.z + 14.0, a.x, a.z)
+	var b = Ch1.pack(a.x + 12.0, a.z + 14.0, 1)[0]
+	b.x = a.x + 10.0
+	b.z = a.z + 12.0
+	b.hurt(999.0, h().p, 1.0)
+	await secs(2.0)
+	await tp(b.x + 0.8, b.z + 0.6, b.x, b.z)
+	if not await use("Take it up"): say("!! cannot take the wolf up: " + label())
+	await idle()
+	await secs(0.5)
+	await tp(a.x, a.z + 2.6, a.x, a.z)
+	want(await use("Lay it on the stones"), "the wolf on the stones: " + label())
+	while Play.talk:
+		tap(KEY_E)
+		await step(8)
+	await pic("laid", {"dist": 5.0, "pitch": 0.25})
+	if not want(await use("Wait for dusk"), "he waits for dusk"): return
+	await until(func(): return Ch1.riting(), 5.0)
+	for i in 44:
+		if not Ch1.riting(): break
+		await secs(1.0)
+		if i in [3, 10, 19, 23, 24, 26]: await pic("rite%d" % i, {"dist": 6.5, "pitch": 0.12})
+	await secs(2.0)
+	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
+	await talk("Take up the stone")
+	want(Play.S.runes.has("ar") and Play.S.did.has("rite"), "the first rune: %s" % [Play.S.runes])
+	Ch1.morning()
+	await _hour(9.0)
+	await secs(4.0)
+	await pic("autumn", {"dist": 9.0, "pitch": 0.25})
+
+func _home() -> void:
+	await _hour(11.0)
+	Play.S.c1.blot = 4
+	Play.S.c1.aslak = 3
+	Play.S.c1.loom = 1
+	Play.S.held.l_ship = 1
+	_give({"wood": 50, "stone": 40, "fiber": 40, "wolfBlood": 1, "timber": 20, "elmWood": 20, "flax": 12, "leather": 5})
+	var X := 330.0
+	var Z := 150.0
+	await tp(X, Z + 4.0, X, Z)
+	say("may be built: " + ", ".join(["claim", "altarO", "loom", "butch", "slip", "logBig", "elmW"].filter(Play.may_build)))
+	_put("claim", X, Z)
+	await tp(X, Z + 1.6, X, Z)
+	await use("Carve your name")
+	await secs(6.0)
+	await use("Pour blood")
+	await idle()
+	await secs(0.5)
+	await use("Raise it")
+	await idle()
+	await secs(1.0)
+	await pic("claim", {"dist": 5.0, "pitch": 0.2})
+	want(Ch1.land() != null and Play.S.did.has("claimed"), "his stone stands")
+	want(Play.may_build("butch"), "a butcher's table may be built on his ground")
+	for q in [["altarO", -5, 1], ["loom", 4, -3], ["butch", 7, 0]]: _put(q[0], X + q[1], Z + q[2], 0.2)
+	await step(10)
+	await tp(X + 4.0, Z - 1.6, X + 4.0, Z - 3.0)
+	want(label() == "Weave", "at the loom: " + label())
+	await make("sailcloth")
+	await tp(X - 1.0, Z + 9.0, X - 3.0, Z)
+	await pic("home", {"dist": 9.0, "pitch": 0.3})
+
+func _put(k: String, x: float, z: float, a := 0.0) -> void:
+	var g := {"k": k, "x": x, "y": Land.height(x, z), "z": z, "a": a}
+	var no := Ch1.refuse(g)
+	if no: say("!! %s refused: %s" % [k, no])
+	elif Build.place(k, x, g.y, z, a) == null: say("!! %s could not be placed" % k)
+
+func _isles() -> void:
+	await _hour(10.0)
+	_give({"flint": 20, "wolfPelt": 6, "leather": 12, "wood": 10, "fiber": 10})
+	await _speak("Jorunn")
+	await pic("swap")
+	await press_on("Swap")
+	want(Play.count("salt") > 0, "salt for flint: %d" % Play.count("salt"))
+	UI.shut()
+	await _speak("Gamli")
+	await make("rod")
+	await _speak("Gamli")
+	want(Play.S.c1.get("gamli") == 2, "Gamli's lesson")
+	await hand("rod")
+	var e: Dictionary = Village.places.filter(func(p): return int(p.i) == 5)[0].pier
+	await tp(e.x - e.dx, e.z - e.dz, e.x + e.dx * 10.0, e.z + e.dz * 10.0)
+	click()
+	await secs(2.0)
+	await pic("cast", {"dist": 5.0, "pitch": 0.2})
+	var st := func(): return Fish.state()
+	if not await until(func(): return st.call() == null or st.call().bite > 0, 40.0) or st.call() == null: say("!! no bite")
+	button(MOUSE_BUTTON_LEFT)
+	for t in 1500:
+		var f = st.call()
+		if f == null: break
+		if f.run and f.pull: button(MOUSE_BUTTON_LEFT, false)
+		elif not f.run and not f.pull and f.ten < 0.5: button(MOUSE_BUTTON_LEFT)
+		await step()
+	button(MOUSE_BUTTON_LEFT, false)
+	await secs(1.5)
+	want(Play.count("fish") > 0, "a fish")
+
+func _old() -> void:
+	await _hour(10.0)
+	await tp(711, -565, 711, -579)
+	await secs(2.0)
+	await pic("ruin", {"dist": 10.0, "pitch": 0.25})
+	var o = Ch1.old_man()
+	if not want(o != null, "the Old Man is on his island"): return
+	Play.S.slots[0] = {"it": "flintSpear", "n": 1}
+	Play.S.hand = 0
+	Play.wear()
+	await tp(o.x + 14.0, o.z + 6.0, o.x, o.z)
+	await secs(1.5)
+	await pic("bear", {"dist": 6.0, "pitch": 0.12})
+	var lost := 0.0
+	var saved := 0
+	var hp: float = Play.S.hp
+	var t := 0
+	while o.alive and t < 3600:
+		t += 1
+		look(o.x, o.z)
+		key(KEY_W, o.d > 2.6 and o.st != "wind")
+		if o.st == "wind" and o.d < 5.0 and o.t > 0.16 and o.t < 0.2: button(MOUSE_BUTTON_RIGHT)
+		if o.st == "rest": button(MOUSE_BUTTON_RIGHT, false)
+		if t % 14 == 0 and o.st in ["rest", "close"] and o.d < 3.6: click()
+		lost += maxf(0.0, hp - Play.S.hp)
+		if Play.S.hp < 45.0:
+			Play.S.hp = 100.0
+			saved += 1
+		hp = Play.S.hp
+		if t in [120, 260]: await pic("bear%d" % t, {"dist": 6.0, "pitch": 0.12})
+		await step()
+	key(KEY_W, false)
+	button(MOUSE_BUTTON_RIGHT, false)
+	want(not o.alive, "the Old Man is down after %.0f s; he struck for %.0f, healed %d times" % [t * F, lost, saved])
+	await secs(2.0)
+	await tp(o.x + 1.8, o.z + 1.4, o.x, o.z)
+	await use("Skin the Old Man")
+	await secs(6.0)
+	want(Play.count("bearPelt") > 0, "his hide: " + bag())
+	var r = Play.S.c1.get("om_at")
+	if r:
+		await tp(r[0] + 1.0, r[1] + 1.0, r[0], r[1])
+		await talk("Take up the stone")
+	want(Play.S.runes.has("strong"), "Bear strength")
+
+func _night() -> void:
+	await _hour(22.5)
+	await tp(560, 100, 500, 100)
+	var P := Ch1.pack(560, 100, 3)
+	want(P.size() == 3, "a pack of three")
+	await secs(8.0)
+	await pic("pack", {"dist": 6.0, "pitch": 0.15})
+	say("they are " + ", ".join(P.map(func(b): return "%s at %.0f" % [b.st, b.d])))
+	Play.S.torch_on = true
+	Play.wear()
+	var nearest := 99.0
+	for i in 300:
+		await step()
+		for b in P: nearest = minf(nearest, b.d)
+	say("with the torch held none came nearer than %.1f m" % nearest)
+	Play.S.torch_on = false
+	Play.wear()
+	Play.S.slots[0] = {"it": "flintSpear", "n": 1}
+	Play.S.hand = 0
+	Play.wear()
+	var hp: float = Play.S.hp
+	await _fight()
+	say("the fight: %d dead, hp %.0f to %.0f" % [P.filter(func(b): return not b.alive).size(), hp, Play.S.hp])
+	await _hour(5.0)
+	await secs(4.0)
+
+func _ship() -> void:
+	await _hour(11.0)
+	Play.S.c1.blot = 4
+	Play.S.c1.aslak = 4
+	Play.S.held.l_ship = 1
+	Play.S.held.l_sail = 1
+	var best := {}
+	for i in 113:
+		var a := 1.6 + i * 0.03
+		for r in range(60, 260, 2):
+			var x := 378.0 + sin(a) * r
+			var z := 107.0 + cos(a) * r
+			var c := Land.coast(x, z)
+			if c < 4.5 or c > 10.0 or best and r >= best.r: continue
+			if not Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}): best = {"r": r, "x": x, "z": z}
+	if not want(not best.is_empty(), "a beach for the slip"): return
+	var g := {"k": "slip", "x": best.x, "z": best.z, "y": 0.0, "a": 0.0}
+	Ship.settle(g)
+	Build.place("slip", g.x, g.y, g.z, g.a)
+	_give({"timber": 30, "wood": 50, "rope": 10, "salt": 12, "sailcloth": 8, "fish": 10, "leather": 8})
+	await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
+	for i in 3:
+		say("stage %d: %s" % [i, label()])
+		await pic("slip%d" % i, {"dist": 11.0, "pitch": 0.3})
+		await use(label())
+		await until(func(): return Ship.stage() > i, 10.0)
+		await secs(1.0)
+	want(Ship.stage() == 3, "she is built")
+	var b = Ship.at()
+	if b == null:
+		say("!! she does not lie in the water")
+		return
+	await secs(2.0)
+	await pic("afloat", {"dist": 14.0, "pitch": 0.25})
+	Ship.board()
+	await secs(1.0)
+	want(Play.S.aboard > 0, "aboard")
+	for i in 2:
+		tap(KEY_W)
+		await secs(4.0)
+		await pic("sail%d" % i, {"dist": 12.0, "pitch": 0.2, "yaw": 0.7 - i * 1.5})
+	say("speed %.1f at %.0f, %.0f" % [b.v, b.x, b.z])
+	var goal: float = b.yaw
+	for t in 6000:
+		if Play.S.c1.get("sailed"): break
+		if t % 15 == 0:
+			goal = _open_way(b)
+			if not b.sail: tap(KEY_W)
+		var d := wrapf(goal - b.yaw, -PI, PI)
+		key(KEY_A, d > 0.15)
+		key(KEY_D, d < -0.15)
+		await step()
+		if t % 900 == 899: say("   she is at %.0f, %.0f, speed %.1f, %.0f m from land" % [b.x, b.z, b.v, -Land.coast(b.x, b.z)])
+	want(Play.S.did.has("sailed"), "past the last island")
+	await secs(3.0)
+	await pic("end")
+
+## The way over the most open water.
+func _open_way(b: Variant) -> float:
+	var best: float = b.yaw
+	var m := -1e9
+	for i in 24:
+		var q := i * PI / 12.0
+		var open := 60.0
+		var far := -1e9
+		for r in [20.0, 45.0, 80.0, 130.0]: open = minf(open, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
+		for r in [90.0, 180.0, 260.0]: far = maxf(far, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
+		var v: float = minf(open, 25.0) * 2.0 + far * 0.5 + cos(q - b.yaw) * 14.0
+		if v > m:
+			m = v
+			best = q
+	return best

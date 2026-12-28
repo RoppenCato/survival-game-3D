@@ -269,7 +269,9 @@ func one_job(j: Dictionary) -> void:
 				for mi: MeshInstance3D in o.node.find_children("*", "MeshInstance3D", true, false):
 					var i := mi.find_blend_shape_by_name(b)
 					if i >= 0: mi.set_blend_shape_value(i, float(j.shapes[b]))
-			o.node.position = Vector3.ZERO
+			var tip: Array = j.get("tip", [0, 0, 0])      # laid down: turned round x and z in degrees, and lifted
+			o.node.rotation_degrees = Vector3(tip[0], 0, tip[1])
+			o.node.position = Vector3(0, tip[2], 0) - o.node.basis * Vector3(0, 0.9 if j.has("tip") else 0.0, 0) * Vector3(1, 0, 1)
 			ground.material_override.set_shader_parameter("slip", float(j.get("go", 0.0)) * times[ti])
 			aim(views[vi], j, H)
 			tag.text = ("%s %s" % [j.get("label", j.glb.get_file().get_basename()), views[vi]] if ti == 0 else "") + (" %s %.2f" % [cn, times[ti]] if cn != "" else "")
