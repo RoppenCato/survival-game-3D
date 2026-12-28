@@ -7,7 +7,7 @@ world. Start with `CLAUDE.md` (all of "The look"), `docs/building-in-godot.md`, 
 
 **Yours:** `studios/art/`, `assets/models/`, `tools/sculpt/`, `tools/art/`. The game's code is not; a finding in code goes in your report with file and line.
 
-**What exists.** The browser version's models: `C:/dev/SG/Game Developer/3d/models/*.glb` and `3d/data/models.*` (set pieces), made by the Blender
+**What exists.** The browser version's models: `C:/dev/SG 3D/build/browser3d/3d/models/*.glb` and `3d/data/` beside it (set pieces; not in git, `sh tools/export/browser.sh` lays them ready), made by the Blender
 scripts in `reference/browser3d/tools/sculpt/` (Blender 5.2 at `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`, run with
 `--background --python`). To change a model: copy its script to `tools/sculpt/`, change it there, build into `assets/models/`. The old model stays.
 
