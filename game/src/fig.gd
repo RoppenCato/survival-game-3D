@@ -90,8 +90,8 @@ static func src(file: String) -> Src:
 ## Where a thing lies in the fist, on the arm and on the body, set as he stands with his arms out: the thing's own length is y, its edge x.
 static func _hands(s: Src) -> void:
 	var L := {
-		"R": ["RightHand", Vector3(-0.836, 1.386, -0.008), Vector3(-0.940, 0, -0.340), Vector3(-0.340, 0, 0.940)],
-		"L": ["LeftHand", Vector3(0.836, 1.386, -0.008), Vector3(1, 0, 0), Vector3(0, 0, 1)],
+		"R": ["RightHand", Vector3(-0.820, 1.384, -0.003), Vector3(-0.940, 0, -0.340), Vector3(-0.340, 0, 0.940)],      # in the hollow of the fist, along it (until 2026-12-28 it lay 1.6 cm out, at the fingers' ends)
+		"L": ["LeftHand", Vector3(0.820, 1.384, -0.003), Vector3(0.940, 0, -0.340), Vector3(0.340, 0, 0.940)],
 		"arm": ["LeftHand", Vector3(0.836, 1.431, -0.008), Vector3(0, 0, 1), Vector3(0, 1, 0)],
 		"back": ["Spine2", Vector3(-0.075, 1.215, -0.192), Vector3(0.90, 0.43, 0), Vector3(-0.43, 0.90, 0)],
 		"shieldBack": ["Spine2", Vector3(0.01, 1.165, -0.222), Vector3(-1, 0, 0), Vector3(0, -0.03, -1.0)],      # its rim at the nape, clear of his head and his braids
@@ -421,7 +421,9 @@ func hang() -> void:
 		for k in grip:
 			var g: Array = S.grips[k]
 			var i: int = g[0]
-			(grip[k] as Node3D).transform = Transform3D(Basis(body.Ki * body.G[i]), body.Ki * body.P[i]) * (g[1] as Transform3D)
+			var T := Transform3D(Basis(body.Ki * body.G[i]), body.Ki * body.P[i]) * (g[1] as Transform3D)
+			var slip: float = body.right.slip if k == "R" else body.left.slip if k == "L" else 0.0      # a haft turns a little in the fist (Body._wrist)
+			(grip[k] as Node3D).transform = T * Transform3D(Basis(Vector3(0, 0, 1), slip), Vector3.ZERO) if slip else T
 		return
 	for k in grip:
 		var g: Array = S.grips[k]

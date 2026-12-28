@@ -91,10 +91,22 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   once, but two thirds of the way are kept for the last 0.05 s; home after 0.15 s (`LOCK`) it stops dead, goes 5 cm on past its place the way it came and is still after 0.17 more (`RINGS`), and his knees feel it.
   By the rules it is up from the button on, and a blow that comes meanwhile is met where it is met. Before this it was there in three frames and eased to a stop. As it locks `Snd.say("shieldup")` is asked for (Robin, the same day: "Yes, a sound"), not on a
   tap too short for it and not when a blow is caught on the way; the sound is Doug, SD's (`sound.md`). The numbers are mine.
-- **At work the shield is on his back** (Robin, 2026-12-28: "The shield looks weird when chopping wood"): the first blow of the axe, the pick or the hammer takes it over his left shoulder in 0.24 s (`Sling`,
-  `Hero._stow`), and both hands have the haft. It comes home in 0.13 s when he guards or a foe is near, in 0.30 by itself ten seconds after the last blow, or when he puts the tool away. The quiver goes to his
-  hip meanwhile. The rules do not know of it: `in_hand.arm` stays, a blow is caught as ever; `bears()` asks whether it is on his arm to look at. Under it his braids lie still, a cloak only swings below the rim, and
+- **The hand sits on the end of the forearm as a hand can** (Robin, 2026-12-28: "it looks weird with his hand when holding a weapon/tool. It bends weird"). Until then the thing he held was turned as asked and the hand with it:
+  87 degrees askew at a run, right round (178) in a cut. Now `Body._arm` asks `_elbow` for the elbow at which the hand sits best (thirteen places round the line from shoulder to wrist, weighed together, so it never jumps),
+  and `_wrist` bends the hand no further than 50 degrees over or under, 28 to the thumb, 40 to the little finger; the forearm turns 80. A haft keeps the way it points and may roll in the hand, a shield keeps its face and may turn in its
+  own plane, and up to 18 degrees a haft slips in the fist (`slip`, laid on by `Fig.hang`). **An empty hand with nothing said of how it is turned lies as its forearm does**: leave `y` and `x` out of the pose.
+- **What he holds lies in the hollow of the fist** (`Fig._hands`), and slants across the palm: with a straight wrist it stands 70 degrees to the forearm. It lay 1.6 cm out at the finger ends, and the left hand's 20 degrees off.
+- **Carried at a run** (`Stance.HIGH`, `Ways.RUN`): the hand is by the hip with the thing forward and has 0.45 of the arm's swing (`with` in a reach). Walking (`LOW`) the arm swings and only the wrist is told. Sneaking, the shield
+  is low before him (`SIDELOW`).
+- **The blow gathered while the button is held** (Robin, 2026-12-28: "It looks weird when charging an attack with a sword"): the hand far back and wide of him with the blade up behind it, the chest wound up, deep in the knees,
+  the shield (or the empty hand) out toward the foe. The spear the same with its butt drawn back beside the ribs, the left hand round the shaft, or the shield before him (`windSpearArm`). The blow itself is as it was.
+- **With the shield on his arm the axe and the pick are one hand's** (Robin, 2026-12-28: "When wielding axe with shield it should be in one hand. Now it seems like its twohanded until you attack in combat"): `chop_one`, `mine_one`,
+  put in by `Hero.act`; they land when the two-handed ones do, and the shield swings back as a counterweight. **This replaces the shield on his back while he fells** (the same day, earlier). Without a shield he fells with both hands and
+  fights with one (mine: a tree is work, a foe is not).
+- **While he hammers the shield is on his back**, for he needs both hands: over his left shoulder in 0.24 s (`Sling`, `Hero._stow`), home in 0.13 s when he guards or a foe is near, else 0.30, half a second after the last blow. The quiver
+  goes to his hip meanwhile. The rules do not know of it: `in_hand.arm` stays, a blow is caught as ever; `bears()` asks whether it is on his arm to look at. Under it his braids lie still, a cloak only swings below the rim, and
   his elbows swing less. What is in `SLUNG` is a child of the figure, moved by the sling, and not in `held`.
+- **The club's blow takes the shield aside** (Robin, 2026-12-28: "The shield is buggy when attacking with a cudgel"): it stood before him while he bent over it, and went into his face and arm.
 - **He looks at the one he talks with** (`mate`, set by the eye), turns to them if they stand well to his side, and does not look about him meanwhile.
 - **Pushed while he looks about him** he steps after once his feet are 0.22 m behind.
 
@@ -213,7 +225,8 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | --- | --- |
 | `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
 | `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `bare=1` no shield, `at=wolf` one to strike at |
-| `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
+| `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only; the numbers are in `ways`): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
+| `wrists` (`W=480 H=270`; `pic=1` for pictures, `eye=side,left,front,back,game,R1,R2,R3,L1,L2,L3`, `cells=8`) | `go`, `blows`, `wind`: the angle between forearm and hand, frame by frame, with every kind in hand; `with=woodSword,stoneAxe,...`, `arm=shield,bare`, `gaits=run,sprint,...`; `<<` marks what no wrist does |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
