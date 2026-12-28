@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drl8ypolfkd8m"
-path="res://.godot/imported/arch_mask.png-2f241c6b62171203af98b23306b22edc.ctex"
+uid="uid://ci0gblhqvfs7i"
+path="res://.godot/imported/window_mask.png-4e784b02bc359c96647f04969242e8ab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/arch_mask.png"
-dest_files=["res://.godot/imported/arch_mask.png-2f241c6b62171203af98b23306b22edc.ctex"]
+source_file="res://ui/art/window_mask.png"
+dest_files=["res://.godot/imported/window_mask.png-4e784b02bc359c96647f04969242e8ab.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

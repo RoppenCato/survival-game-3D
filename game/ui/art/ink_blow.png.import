@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8tw0cad5tfxu"
-path="res://.godot/imported/arch.png-4187b59d0f0589e21f3bec2f2dceb4fc.ctex"
+uid="uid://dsi4spcc1em4y"
+path="res://.godot/imported/ink_blow.png-74628af4d99a89d6c0d31fc647b5d77b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/arch.png"
-dest_files=["res://.godot/imported/arch.png-4187b59d0f0589e21f3bec2f2dceb4fc.ctex"]
+source_file="res://ui/art/ink_blow.png"
+dest_files=["res://.godot/imported/ink_blow.png-74628af4d99a89d6c0d31fc647b5d77b.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

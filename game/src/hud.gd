@@ -221,7 +221,7 @@ func _draw_arrows(c: Control) -> void:
 
 ## A slot with what lies in it; the bag, the chest and the shop draw theirs with it too.
 static func slot(c: CanvasItem, at: Vector2, s: Variant, w: float, frame := "slot", tint := Color.WHITE) -> void:
-	UiLook.nine(c, frame, Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), tint)
+	if frame: UiLook.nine(c, frame, Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), tint)
 	if s == null: return
 	UiLook.draw_icon(c, s.it, at, w * 0.80, tint)
 	var wait: float = Play.S.wait.get(s.it, 0.0)

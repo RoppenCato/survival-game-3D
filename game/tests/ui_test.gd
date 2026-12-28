@@ -229,6 +229,11 @@ func see_bag() -> void:
 	await secs(0.2)
 	await snap("bag_stats")
 	await press_on("Gear")
+	for i in 3:
+		mouse(UI.it.panels.bag.left.position + UiBag.SHELF.position + Vector2(UiBag.SHELF.size.x * (i + 0.5) / 3.0, 12.0))
+		await secs(0.2)
+		want(UI.it.tip.visible and UI.it.tip.showing.name == UiBag.short()[i][2].name, "the shelf under him tells: %s" % UI.it.tip.showing.get("name"))
+	mouse(Vector2(1000, 420))
 	# he goes about with it open, and the mouse held beside the boards turns the eye
 	var from: Vector3 = main.hero.p
 	main.view.yaw = 1.9      # away from the wreck, which stops him
