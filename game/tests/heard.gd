@@ -73,6 +73,7 @@ func heard(must: Array, never := [], beds := [], music := "") -> void:
 	for k: String in by:
 		var L: Array = by[k]
 		var most: int = MOST.get(k.get_slice("_", 0), MOST[""])
+		if k == "drip": L = L.filter(_a_drop)
 		for i in L.size() - most:
 			if L[i + most][0] - L[i][0] < 5.0:
 				say("!! %s: too often: %s, more than %d in five seconds" % [scene, k, most])
@@ -324,10 +325,27 @@ func _sailing() -> void:
 	want(songs.size() > 0 and Snd.log.any(func(e): return e[1] == "deep"), "the deep's song came")
 	await heard(["sfill", "sflap", "creak", "slap"], ["oar"], ["hull", "wind"], "sea")
 
+## A drop itself, not one of the two answers a great hall gives it (cave_life.gd: they are less than half as loud, wherever they are heard from).
+func _a_drop(e: Array) -> bool: return e[3] * maxf(1.0, e[4] / Snd.FAR.get("drip", 7.0)) > 0.8 * float(Snd.it._entry("sounds", "drip").g)
+
+## From the hillside in, through and out again, and home to Old Aslak: birds may sing before he goes in and after he is out, not between.
 func _cavern() -> void:
 	await begin()
 	await _cave()
-	await heard(["drip", "step_rock", "drop"], ["blackbird", "cuckoo"], [], "cave")
+	var from_ := INF
+	var to := INF
+	for e: Array in Snd.log.filter(func(q): return q[2] == "music"):
+		if e[1] == "cave":
+			from_ = minf(from_, e[0])
+			to = INF
+		elif e[1] != "fight" and from_ < INF and to == INF: to = e[0]
+	var under: Array = Snd.log.filter(func(q): return q[0] > from_ and q[0] < to)
+	var open := {}
+	for e: Array in under: if e[1] in ["blackbird", "tit", "warbler", "finch", "sparrow", "pecker", "crow", "gull", "raven", "cuckoo", "owl", "cricket", "wave"]: open[e[1]] = true
+	say("   under the ground %.0f s of %.0f; %d drops, each with its answers" % [to - from_, Snd.it.now - from, Snd.log.filter(func(q): return q[1] == "drip" and _a_drop(q)).size()])
+	want(to < INF and to - from_ > 60.0, "he was under the ground and came out")
+	want(open.is_empty(), "nothing of the open is heard in there: %s" % [open.keys()])
+	await heard(["drip", "step_rock", "drop"], [], [], "cave")
 
 func _storm() -> void:
 	await _hour(13.0)
