@@ -7,6 +7,7 @@ extends Node3D
 const GROUND := 32.0                              ## how far a claim stone reaches
 const LOOKOUT := Vector2(545.4, -15.9)
 const DISHES := ["boarStew", "venisonBerries", "angelicaBroth", "smokedFish"]
+const REST := 120.0                               ## seconds of peace after a pack is beaten; a night is five minutes long
 const BEAT := 3.7                                 ## seconds between the lines of the rite
 const PLACES := {0: "brynjasmark", 3: "saltvik", 4: "ulfarstad", 5: "tangholm"}
 const ISLANDS := {4: "almey"}
@@ -25,6 +26,7 @@ static var _stone := {}         ## the rune stone the storm raised
 static var _old: Variant = null ## the Old Man
 static var _old_stone: Node3D = null
 static var _pack_t := 6.0
+static var _pack := []          ## the last that came
 static var _seen_t := 0.0
 
 static func c() -> Dictionary: return Play.S.c1
@@ -44,6 +46,7 @@ static func start(into: Node3D) -> void:
 	_old = null
 	_old_stone = null
 	_pack_t = 6.0
+	_pack = []
 	_stock()
 	_lay_old_stone()
 	if c().get("blot", 0) == 2:
@@ -586,6 +589,9 @@ static func _packs(dt: float) -> void:
 				b.t = 25.0
 		return
 	var h = Main.it.hero
+	if _pack and _pack.all(func(b): return not is_instance_valid(b) or not b.alive):      # one pack is beaten: time to get a wolf home on his back before the next is on his track (mine)
+		_pack = []
+		_pack_t = REST
 	_pack_t -= dt
 	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or Runes.riting() or out.any(func(b): return b.alive): return
 	_pack_t = 9.0
@@ -611,6 +617,7 @@ static func pack(x: float, z: float, n: int) -> Array:
 			b.home = 1e9
 			P.append(b)
 		for b in P: b.pack = P
+		_pack = P
 		Snd.at("howl", Vector3(X, Land.height(X, Z) + 1.0, Z), 2.0)
 		return P
 	return []
