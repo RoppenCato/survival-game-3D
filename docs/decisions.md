@@ -33,6 +33,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T19 | **Two runes have new names** out of the canon: the Raven-feeder (was Bloodlust) and the Keen Eye. | Keep. |
 | T20 | **By the hand, in a fight** (Ross): the weight of the light blow; the press that turns heavy when held 0.20 s; the first boar's warning of 1.25 s (0.90 s after that). | Keep, and say what feels wrong. |
 | T21 | **One arrow kills a deer** at 15 m, as in the browser version. | Keep: the hunt is in getting near it. |
+| T22 | **Hunters follow you into the shallows** and onto the ice (boar to 0.35 m, wolf 0.45, the Old Man 1.0). Before, no beast came within 4 m of the shore, so the beach was a safe place. Swimming, or the boat, still shakes them off. | Keep. |
 | T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
 | T16 | **A slower sunset**, yes or no. | Yes, a little. |
 | T17 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |

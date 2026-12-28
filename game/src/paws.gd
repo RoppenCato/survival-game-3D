@@ -556,4 +556,8 @@ static func beast(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
 	if b.one and b.one.n == "hit":
 		m.ears = -1.0
 		m.look = null
+	if b.get("wade") and b.wade > 0.15:      # in the water it carries its head high
+		m.stalk = 0.0
+		m.bow = 0.0
+		m.raised = maxf(m.raised, 0.3)
 	m.after(dt)

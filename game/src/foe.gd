@@ -519,6 +519,23 @@ func tip() -> Vector3:
 		return g.global_transform * Vector3(0, 0.62, 0) if g else fig.bone("LeftHand").origin
 	return fig.bone("head").origin
 
+## The two ends of the blade he strikes with, or nothing when it cannot hurt: from a little before the blow counts until it has gone by. A thrust leaves only the way of its point.
+func cutting() -> Array:
+	if not alive or st != "strike" or caught > 0.0 or a.is_empty() or a.has("shot") or a.has("bash") or not K.has("man"): return []
+	var u: float = 1.0 - t / a.dur
+	if u < a.hit - 0.08 / a.dur or u > a.hit + Foes.LATE + 0.03: return []
+	var g: Node3D = fig.grip.get("R")
+	if g == null: return []
+	if _long <= 0.0:
+		for m in g.get_children():
+			if m is MeshInstance3D and m.mesh: _long = maxf(_long, m.mesh.get_aabb().end.y)
+	var X := g.global_transform
+	return [X * Vector3(0, _long * (0.97 if a.has("thrust") else 0.66), 0), X * Vector3(0, _long, 0)]
+
+var _long := 0.0           ## how long what he holds is
+
+var wade := 0.0            ## how deep the water is where it goes
+
 const HOP := 0.55
 
 func _go(dt: float) -> void:
@@ -608,8 +625,7 @@ func _crash(what: Array, n: Vector3) -> void:
 	var tree := Gather.bump(what, yaw)      # the trunk shivers, and a few leaves come down
 	var name_ := String(what[5]).to_lower() if what.size() > 5 and what[5] is String else ""      # a post or a wall of a house has no name
 	if not tree and ["rock", "stone", "boulder", "crag", "cliff"].any(func(w: String) -> bool: return name_.contains(w)):
-		Bits.burst("stone", at, 11, 0.5, 1.1, back)
-		Bits.burst("dust", at, 8, 0.6)
+		Bits.burst("stone", at, 16, 0.5, 1.1, back)
 		Snd.at("rock", p, 0.8, 0.7)
 	else:
 		Bits.burst("chip", at, 12, 0.5, 1.1, back)
@@ -688,7 +704,8 @@ func _show_man(dt: float) -> void:
 		one.t += dt
 		if one.t >= one.d and one.n != "death": one = {}
 	if fig.fall: fig.fall.tick(dt)
-	else: Man.fighter(self, dt, him)
+	else: Man.fighter(self, dt, him, _floor())
+	if st == "strike" and cutting(): Edge.cut_by(self)
 
 func _show_beast(dt: float) -> void:
 	var L := fig.low
@@ -732,6 +749,9 @@ func _show_blow(L: Fig.Layer, dt: float) -> void:
 		var m: float = a.at
 		_at(L, a.n if fig.has_clip(a.n) else "attack", m * (u - run) / (a.hit - run) if u < a.hit else m + (1.0 - m) * (u - a.hit) / (1.0 - a.hit), dt, 26.0)
 
+## What its feet stand on: the ice where it is on it, else the ground, which they find themselves.
+func _floor() -> Callable: return Frost.bed if p.y > Land.height(p.x, p.z) + 0.05 else Callable()
+
 func _pose() -> void:
 	if fig.fall:
 		fig.fall.tick(_dt)
@@ -740,5 +760,5 @@ func _pose() -> void:
 		if fig.paws: fig.paws.loose()
 		return
 	fig.sample()
-	Paws.beast(self, _dt, him)
+	Paws.beast(self, _dt, him, _floor())
 	fig.write()

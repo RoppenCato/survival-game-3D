@@ -367,7 +367,7 @@ static func _phase() -> String:
 static func _wet() -> bool: return Weather.sheltered()
 
 static func _any(q: Soul, L: Array) -> Spot:
-	var F := L.filter(func(s): return not q.v.who.any(func(w): return w != q and w.spot == s))
+	var F := L.filter(func(s): return not q.v.who.any(func(w): return w != q and w.spot == s) and _room(q, s.x, s.z, null, 0.45))
 	return F.pick_random() if F else null
 
 static func _hearth(q: Soul) -> Spot:
@@ -487,7 +487,7 @@ static func _meet(v: Place) -> void:
 		var u := i * 0.7
 		var x := a.x + sin(u) * 1.35
 		var z := a.z + cos(u) * 1.35
-		if not v.net.is_free(x, z) or not v.net.clear(Vector2(a.x, a.z), Vector2(x, z)): continue
+		if not v.net.is_free(x, z) or not v.net.clear(Vector2(a.x, a.z), Vector2(x, z)) or not _room(b, x, z, a): continue
 		a.t = 40.0
 		a.spot = _here(a.x, a.z, u)
 		_take(a, "")
@@ -496,6 +496,14 @@ static func _meet(v: Place) -> void:
 		a.mate = b
 		b.mate = null
 		return
+
+## Whether nobody else stands there, or is on his way there.
+static func _room(q: Soul, x: float, z: float, but: Soul = null, near := 0.65) -> bool:
+	for o in q.v.who:
+		if o == q or o == but: continue
+		if o.st == "stay" and Vector2(o.x - x, o.z - z).length() < near: return false
+		if o.spot and Vector2(o.spot.x - x, o.spot.z - z).length() < near: return false
+	return true
 
 static func _here(x: float, z: float, yaw: float) -> Spot:
 	var s := Spot.new()
@@ -567,6 +575,7 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 	if l > 1e-4:
 		q.x += to.x / l * m
 		q.z += to.y / l * m
+	if q.d < 40.0: _give_way(q, dt)
 	if l - m < 0.08:
 		q.pi += 1
 		if q.pi >= q.path.size():
@@ -575,6 +584,22 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 			q.load = ""
 			_take(q, q.spot.tool if q.spot else "")
 	return m / maxf(dt, 1e-4)
+
+## Somebody is in his way: he goes by on the right of him.
+static func _give_way(q: Soul, dt: float) -> void:
+	for o in q.v.who:
+		if o == q or absf(o.x - q.x) > 0.8 or absf(o.z - q.z) > 0.8 or absf(o.y - q.y) > 1.0: continue
+		var by := Vector2(q.x - o.x, q.z - o.z)
+		var d := by.length()
+		if d > 0.75: continue
+		var a := _way(q) if q.pi < q.path.size() else q.yaw
+		var right := Vector2(-cos(a), sin(a))
+		if o.st == "walk" and q.i < o.i and absf(wrapf(o.yaw - a, -PI, PI)) < 1.2: right = -right      # the same way both: one to each side
+		var to := (right + (by / d if d > 0.05 else right) * 0.6).normalized() * minf(1.1, (0.75 - d) * 4.0) * dt
+		if q.v.net.is_free(q.x + to.x, q.z + to.y):
+			q.x += to.x
+			q.z += to.y
+		return
 
 ## His figure: near the hero every frame, further off now and then.
 static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:

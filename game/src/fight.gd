@@ -1012,12 +1012,13 @@ static func butcher(t: Variant = null) -> void:
 	if not t or _cutting: return
 	_cutting = true
 	_turn_to(t.x, t.z)
-	_one_cut(t, 1)
+	_one_cut(t, t.get("cut", 0) + 1)      # broken off, it is gone on with where he was
 
 static func _one_cut(t: Dictionary, n: int) -> void:
 	Main.it.hero.act("overhead", {"track": STROKE.knock.track, "dur": 0.5, "hit": STROKE.knock.hit, "root": true, "on": func() -> void:
 		Snd.say("cut", 0.8)
 		Bits.burst("blood", Vector3(t.x + (randf() - 0.5) * 0.5, t.y + 1.05, t.z + (randf() - 0.5) * 0.4), 7)
+		t.cut = n
 		if n < 4: _next_cut = [t, n + 1]
 		else: _cut_up(t)})
 
@@ -1039,6 +1040,56 @@ static func _cut_up(t: Dictionary) -> void:
 	if Play.S.has("seen"): Play.S.seen[kind] = 1
 	Fight.ask(Play, "did", ["butchered:" + kind])
 	Play.save()
+
+## The dead beasts he could still use, for the save: on his back, on a table with so many cuts made, or lying where they fell, each joint where it is.
+static func keep() -> Array:
+	var l := []
+	for b: Foe in Beasts.list:
+		if b.alive or not LIE.has(b.k): continue
+		var q := {"k": b.k, "on": "ground", "at": [b.p.x, b.p.z, b.yaw], "home": [b.hx, b.hz], "once": b.once, "gone": b.gone}
+		if b == carrying(): q.on = "back"
+		elif _table and b == _table.b: q.merge({"on": "table", "table": [_table.x, _table.y, _table.z, _table.a], "cut": _table.get("cut", 0)}, true)
+		elif b.held or b.wait > 0.0: continue
+		elif b.fig and b.fig.fall and b.fig.fall.asleep: q.lies = b.fig.fall.p      # one still falling comes to rest when the game is opened
+		l.append(q)
+	return l
+
+## And put back as they were. One that others come after takes the place of the one that lives where it did, so that there are not more of them after each time.
+static func put_back(l: Array) -> void:
+	for q: Variant in l:
+		if not (q is Dictionary and LIE.has(q.get("k")) and q.get("at") is Array and q.at.size() == 3 and q.get("home") is Array and q.home.size() == 2): continue
+		var on: String = q.get("on", "ground")
+		if on == "back" and carrying() or on == "table" and (_table or not q.get("table") is Array or q.table.size() != 4): on = "ground"
+		var b: Foe = null
+		if not q.get("once", true): b = _living(q.k, Vector2(q.home[0], q.home[1]))
+		if b == null: b = Beasts.make(q.k, q.home[0], q.home[1], {"once": true})
+		b.hp = 0.0
+		b.st = "dead"
+		b.one = {"n": "death", "t": 1.0, "d": 0.75}
+		b.gone = maxf(2.0, q.get("gone", 2.0))
+		b.yaw = q.at[2]
+		b.p = Vector3(q.at[0], Frost.bed(q.at[0], q.at[1]), q.at[1])
+		b.transform = Transform3D(Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * b.size), b.p)
+		if on == "ground":
+			var how: Variant = q.get("lies")
+			Fall.lying(b.fig, how if how is PackedVector3Array else PackedVector3Array())
+			continue
+		b.held = true
+		b.fig.fall = Fall.new(b.fig, Vector3.ZERO, Vector3.ZERO, 0.0)
+		b.fig.fall.end()
+		if on == "table":
+			_table = {"x": q.table[0], "y": q.table[1], "z": q.table[2], "a": q.table[3], "b": b, "cut": clampi(q.get("cut", 0), 0, 3)}
+		else:
+			_load = b
+			_burden(true)
+
+## The one of its kind alive that lives nearest a place, and that others come after.
+static func _living(kind: String, home: Vector2) -> Foe:
+	var best: Foe = null
+	for b: Foe in Beasts.list:
+		if b.k != kind or b.once or not b.alive: continue
+		if best == null or home.distance_to(Vector2(b.hx, b.hz)) < home.distance_to(Vector2(best.hx, best.hz)): best = b
+	return best
 
 ## What he carries goes on his shoulders, what is on the table lies there.
 static func _bodies() -> void:

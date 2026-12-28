@@ -22,13 +22,13 @@ found: `docs/testing/`.
 ## Waiting on Robin
 
 - **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
-- The choices in `docs/decisions.md`, T2 to T21, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T22, when there is something to say about them.
 
 ## Waiting on a studio
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | Portraits for the villagers who have none (they show in the talk by themselves once made), bedposts, the runes' own signs | 2026-12-28 |
+| Murray, AD | Bedposts, twig ends in the oak's crown, the runes' own signs | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## After this, when Robin has played
