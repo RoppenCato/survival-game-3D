@@ -292,3 +292,60 @@ func _ice() -> void:
 
 func _stop_all() -> void:
 	for k in [KEY_W, KEY_A, KEY_D, KEY_SHIFT]: key(k, false)
+
+## Whether a skerry lies in the way: straight from every island and jetty to every other, where nothing but water lies between.   only=ways
+func _ways() -> void:
+	var lands: Array = Data.home().lands
+	var L := [Vector2(288, 90)]                         # the big island's beach, where he first lands
+	for v: Dictionary in Village.places: if v.get("pier"): L.append(Vector2(v.pier.x, v.pier.z))
+	var W := []
+	for a in lands.size():
+		for b in range(a + 1, lands.size()): W.append([_side(lands[a], lands[b]), _side(lands[b], lands[a])])
+		for q: Vector2 in L: if Vector2(lands[a].cx, lands[a].cz).distance_to(q) > lands[a].r + 30.0: W.append([_side(lands[a], {"cx": q.x, "cz": q.y}), q])
+	for a in L.size():
+		for b in range(a + 1, L.size()): W.append([L[a], L[b]])
+	W = W.filter(func(w): return _water(w[0], w[1]))
+	want(W.size() > 15, "%d straight ways over open water" % W.size())
+	for s: Dictionary in Skerry.list:
+		var c := Vector2(s.x, s.z)
+		var near := INF
+		for w in W: near = minf(near, c.distance_to(Geometry2D.get_closest_point_to_segment(c, w[0], w[1])) - float(s.r))
+		want(near > 18.0, "skerry %d lies %.0f m clear of the nearest" % [s.i, near])
+
+## The shore of one island on the side of another.
+func _side(a: Dictionary, b: Dictionary) -> Vector2:
+	var p := Vector2(a.cx, a.cz)
+	var way := (Vector2(b.cx, b.cz) - p).normalized()
+	for i in range(300, 0, -2):
+		var q := p + way * i
+		if i < float(a.r) + 60.0 and Land.height(q.x, q.y) > 0.0: return p + way * (i + 6)
+	return p
+
+func _water(p: Vector2, q: Vector2) -> bool:
+	var n := int(p.distance_to(q) / 4.0)
+	for i in range(1, n):
+		var e := p.lerp(q, float(i) / n)
+		if Land.height(e.x, e.y) > -0.3 and not Skerry.under(e.x, e.y): return false
+	return true
+
+## What all of it adds to the loading (the last thing in a run: the islands are there twice after it).   only=load
+func _load() -> void:
+	var t := Time.get_ticks_usec()
+	Skerry.raise()
+	var u := Time.get_ticks_usec()
+	Skerry.start()
+	var v := Time.get_ticks_usec()
+	Rowers.start()
+	say("loading: the rocks raised %.0f ms, set out with their beasts %.0f, the boat and its people %.0f" % [(u - t) / 1000.0, (v - u) / 1000.0, (Time.get_ticks_usec() - v) / 1000.0])
+
+## The map before he has seen a skerry and after he has lain by it.   only=chart
+func _chart() -> void:
+	var s := _the()
+	want(not UiChart.seen(s.x, s.z), "not on the map before he has been there")
+	await _afloat(s.x + 80.0, s.z + 55.0, atan2(-1.0, 1.0))      # as far off as the row goes by
+	await secs(4.0)
+	want(UiChart.seen(s.x, s.z), "on the map when he has seen it")
+	UI.open("map")
+	await secs(1.5)
+	await _snap("chart")
+	UI.open(null)

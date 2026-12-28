@@ -1,13 +1,13 @@
 class_name Skerry
 extends Node3D
 ## Skerries on the long rows, where the sea was empty (Angus, GD, 2026-12-28, after Wayne, QA had rowed them; where they lie, how they look and every number are mine): low rocks the ice once planed
-## and the sea has washed smooth since. Each lies some 65 to 100 m beside the way a man rows, in sight of it and never in it, 45 m or more from the straight line between any two landing places.
+## and the sea has washed smooth since. Each lies some 65 to 100 m beside the way a man rows, in sight of it and never in it: 20 m of water or more between its rock and the straight way from any island or jetty to any other (tests/sealife.gd, `ways`).
 ## An island like the others to all that asks (Land.isles): he runs aground on it, may land there, and it comes on the map when he has seen it. It bears no grass; what washes ashore lies on it.
 ## Seals lie by the water: they lift their heads, watch him, slide in when he comes near, and look at him from the water. Cormorants dry their wings on the top and fly off low over the sea.
 ## `raise` is called by Land.start, before anything reads the map; `start` and `tick` by deep.gd. The shapes of the seal and the bird are moved in shaders/wild.gdshaderinc (SEAL, SHAG).
 
 ## where, what it is drawn from by chance, how large, and which way it lies: the ice went the same way over them all, a little west of north
-const AT := [[24.0, -228.0, 11, 1.0, 0.30], [1108.0, -57.0, 23, 1.12, 0.12], [366.0, -419.0, 37, 0.9, 0.42], [668.0, 522.0, 58, 0.95, 0.05], [1104.0, 492.0, 71, 1.05, 0.22]]
+const AT := [[-16.0, -258.0, 11, 1.0, 0.30], [1108.0, -57.0, 23, 1.12, 0.12], [366.0, -419.0, 37, 0.9, 0.42], [668.0, 522.0, 58, 0.95, 0.05], [1124.0, 492.0, 71, 1.05, 0.22]]
 const FIRST := 11                ## their numbers among the islands come after the eleven
 const HALF := 30.0               ## half the square each is drawn in, and how far apart its points are
 const STEP := 0.5
@@ -15,6 +15,7 @@ const N := 121
 const BED := -5.4                ## the bottom round it: as deep as the sea is drawn at the edge of the other islands' squares, or that edge is seen
 const FALL := 0.52               ## how much deeper for each metre from the rock
 const IDS := 2000000             ## the numbers of what can be gathered there
+const MARK := 110.0              ## so near he has made out what it is, and it stands on his map
 const FAR := 230.0               ## nearer than this the beasts are there
 
 const SEAL := {"see": 75.0, "go": [17.0, 30.0], "v": 1.5}
@@ -395,6 +396,7 @@ static func tick(dt: float) -> void:
 				s.shags = []
 			continue
 		if not s.on: _fill(s)
+		if d < MARK and not UiChart.seen(s.x, s.z): UiChart.find(Vector2(s.x, s.z), 34.0 / UiChart.SQUARE)
 		for q: Seal in s.seals: _lives(q, dt, p)
 		for b: Shag in s.shags: _sits(b, dt, p)
 	for i in range(loose.size() - 1, -1, -1):

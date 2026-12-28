@@ -19,7 +19,7 @@ const MEET := Vector2(235, 300)
 const FROZEN := Vector2(170, 260)       ## and so many on foot over the ice, from one thing frozen in to the next
 const SAIL := 4.1                        ## the ship is twice as fast and her way twice as long: under sail a second counts as so many metres, whatever she does
 ## How often of a hundred each comes, as far as it can come at all; never the same twice running. Skerries (src/skerry.gd) stand where they stand, and passing one counts as well.
-const COMES := {"adrift": 34.0, "pod": 24.0, "boat": 24.0, "seal": 14.0, "shadow": 52.0}
+const COMES := {"adrift": 34.0, "pod": 24.0, "boat": 42.0, "seal": 14.0, "shadow": 52.0}
 const POD := {"life": Vector2(22, 40), "v": 1.6}
 const DRIFT := {"ahead": Vector2(30, 42), "side": 12.0, "take": 1.9, "live": 300.0,
 	"kinds": [{"n": "driftwood", "w": 38, "give": [["wood", 2, 4]]}, {"n": "bBeam_2", "w": 16, "give": [["wood", 3, 5], ["rope", 1, 1]]}, {"n": "barrel", "w": 16, "give": [["salt", 1, 3], ["smokedFish", 1, 2]]},
@@ -102,13 +102,21 @@ static func _meet(dt: float, b: Hull) -> void:
 	if _what == "" and _gone > 25.0: _what = _choose()
 	# the boat has a way to go before they meet: it sets out early
 	if _what == "boat" and not Rowers.on() and _gone > _next - (170.0 if Play.S.aboard != 3 else 105.0):
-		if not Rowers.send(randf() < 0.35, Rowers.FAR if Play.S.aboard != 3 else 390.0): _what = _choose("boat")
+		if not Rowers.send(randf() < 0.35, Rowers.FAR if Play.S.aboard != 3 else 390.0): _what = _choose(["boat"])
 	if _gone < _next: return
 	if _what == "boat" and Rowers.on():
-		if _gone < _next + 45.0 and not Rowers.gone_by(): return
-		_what = _choose("boat")      # they have missed each other
-	if not _comes(_what, b): _what = _choose(_what)
-	_next = _gone + 12.0      # no water for it here: something else, a little further on
+		if _gone < _next + 30.0 and not Rowers.gone_by(): return
+		_what = _choose(["boat"])      # they have missed each other
+	var no := ["boat"]
+	while no.size() < COMES.size():
+		if _comes(_what, b):
+			_next = _gone + 60.0      # it is on its way to him
+			return
+		no.append(_what)
+		_what = _choose(no)
+		if no.has(_what): break
+	_what = ""      # no water here for any of them: again a little further on
+	_next = _gone + 12.0
 
 ## On the winter's ice something lies frozen in now and then, a little off his way: what would have drifted.
 static func _frozen() -> void:
@@ -141,10 +149,10 @@ static func _here(b: Hull) -> String:
 	if s != null and Vector2(s.x - b.x, s.z - b.z).dot(Vector2(sin(b.yaw), cos(b.yaw))) > 0.0: return "skerry"
 	return ""
 
-static func _choose(but := "") -> String:
+static func _choose(but := []) -> String:
 	var L := COMES.duplicate()
 	L.erase(_last)
-	L.erase(but)
+	for k: String in but: L.erase(k)
 	if _in > 0.0: L.erase("shadow")
 	if Sky3.now.night > 0.5 or Sky3.season == "winter": L.erase("pod")
 	if Rowers.on() or not Rowers.fair(): L.erase("boat")

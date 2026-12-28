@@ -122,14 +122,16 @@ func _sailed(leg: String, a: Vector2) -> int:
 	_rows = true
 	var way := _plan(a, to, true)
 	way.append(to)
+	var still := 0.0
 	for q: Vector2 in way:
-		while secs_played - t0 < 300.0 and Vector2(b.x - q.x, b.z - q.y).length() > (18.0 if q != to else 60.0):
+		while secs_played - t0 < 300.0 and still < 4.0 and Vector2(b.x - q.x, b.z - q.y).length() > (18.0 if q != to else 60.0):
 			var d := wrapf(atan2(q.x - b.x, q.y - b.z) - b.yaw, -PI, PI)
 			key(KEY_A, d > 0.10)
 			key(KEY_D, d < -0.10)
 			if b.sail < 2: Ship.trim(2)
 			rowed += absf(b.v) / 30.0
 			await step()
+			still = still + F if absf(b.v) < 0.3 and secs_played - t0 > 15.0 else 0.0      # she has come to a beach: the way is at its end
 	key(KEY_A, false)
 	key(KEY_D, false)
 	return _told(leg, t0)
