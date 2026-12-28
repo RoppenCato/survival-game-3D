@@ -12,7 +12,7 @@ Glenn for Angus, GD, 2026-12-28. Code: `game/src/build.gd` (`Build`: the pieces,
 - **What falls or is taken away gives back what was in or on it:** a chest its things, a hearth its roast, a table or an altar the beast. One claim stone at a time. Nothing is laid through the ice, and only posts and
   planks under water. Building ends when he goes aboard, to bed, into the cave or takes up a beast.
 - **Arnor's house** is a frame with empty places: the five gaps, then the roof from below. When it is whole, building ends by itself.
-- **He walks on it:** floors, stairs and roofs carry him (`Build.deck`), ceilings stop him, doors swing, walls stop the eye and beasts (`sight`, `within`).
+- **He walks on it:** floors, stairs and roofs carry him (`Build.deck`), ceilings stop his leap, what is between his knees and his head stops him as he walks (`Build.bars`: a stair from under it, a floor's edge on a slope, which he leaps up on; he slides along it, and is not held fast by what is built over him), doors swing, walls stop the eye and beasts (`sight`, `within`).
 - **The shapes are read beside the game** once he may build, so the first piece of a kind does not stop a frame.
 - **The brush** (Trodden path, Gravel path, Moss, Grass again) is a ring on the ground; the wheel makes it wider (0.6 to 3.2 m), held it paints a line however fast he looks round. Bare ground only, not under water. Free.
   Its edge is ragged, the grass goes and comes back, and it is in the save.

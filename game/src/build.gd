@@ -621,6 +621,22 @@ static func ceiling(x: float, z: float, y: float) -> float:
 				if h > y + 0.9 and h < m: m = h
 	return m
 
+## What he would walk into there with his feet at y, too high to step up on and too low to go under: a stair from below, a floor's edge on a slope. null: nothing.
+static func bars(x: float, z: float, y: float) -> Piece:
+	if _decks.is_empty(): return null
+	var a := _cell(x - 1.6, z - 1.6)
+	var b := _cell(x + 1.6, z + 1.6)
+	var at := Vector3(x, 0, z)
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			var c = _decks.get(Vector2i(i, j))
+			if c == null: continue
+			for p: Piece in c:
+				if absf(p.x - x) > 1.6 or absf(p.z - z) > 1.6: continue
+				var h := _top(p, at, 0.0, 0.0)
+				if h > y + 0.5 and h - 0.15 < y + 1.6: return p
+	return null
+
 ## Whether no grass stands there: a floor, a hearth or a rug lies on the ground.
 static func covers(x: float, z: float) -> bool:
 	for p in near(x, z, 1.6):

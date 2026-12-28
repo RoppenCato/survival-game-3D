@@ -3,7 +3,7 @@ extends Bot
 ## and building begun where it cannot go on.
 ##   sh tools/run.sh bot=qa_build only=twice,chest,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["twice", "chest", "roast", "table", "altar", "heap", "undo", "leaves", "bed", "falls"]
+const PARTS := ["twice", "chest", "roast", "table", "altar", "heap", "undo", "leaves", "bed", "falls", "stair"]
 
 func play() -> void:
 	for p in main.args.get("only", ",".join(PARTS)).split(","):
@@ -288,3 +288,64 @@ func _falls() -> void:
 			await _free_of(b, k)
 			want(not Play.S.c1.has("own"), "nothing lies on an altar that is gone")
 			Beasts.gone(b)
+
+## He runs at a place from another for so long; gives how high over the ground he is then.
+func _runs(from: Vector3, to: Vector3, secs_ := 1.6, jumps := false) -> float:
+	await tp(from.x, from.z, to.x, to.z)
+	h().yaw = atan2(to.x - from.x, to.z - from.z)
+	main.view.yaw = h().yaw
+	await secs(0.2)
+	key(KEY_W)
+	if jumps:
+		await secs(0.12)
+		await tap(KEY_SPACE)
+	await secs(secs_)
+	key(KEY_W, false)
+	await secs(0.3)
+	return h().p.y - Land.height(h().p.x, h().p.z)
+
+## A stair carries him up from its foot and stops him from under it and from its sides; so does the edge of a floor that is too high to step up on.
+func _stair() -> void:
+	for turned: float in [0.0, 0.6]:
+		var at := Vector3(-3, Build.ground_at(-3, 44), 44)
+		var p := Build.place("stair", at.x, at.y, at.z, turned)
+		await secs(0.3)
+		var of := func(x: float, z: float) -> Vector3: return p.X * Vector3(x, 0, z)
+		var y: float = await _runs(of.call(0, 3.0), of.call(0, 0), 0.75)
+		want(y > 1.2, "up the stair from its foot: he is %.2f up" % y)
+		y = await _runs(of.call(0, -2.6), of.call(0, 3.0))
+		var l: Vector3 = p.inv * h().p
+		want(y < 0.3 and l.z < 0.6, "from under its high end he is stopped: %.2f up, %.2f along it" % [y, l.z])
+		for z: float in [-0.2, 0.4]:
+			y = await _runs(of.call(2.4, z), of.call(-2.4, z))
+			l = p.inv * h().p
+			want(y < 0.3 and l.x > 0.0, "from the side at %.1f he is stopped: %.2f up, %.2f across" % [z, y, l.x])
+		await _runs(of.call(2.4, 0.4), of.call(-2.4, -2.6), 2.0)      # slantwise he goes along it and out behind
+		l = p.inv * h().p
+		want(l.z < -0.9 or l.x < -0.7, "slantwise he slides along it: %.2f across, %.2f along" % [l.x, l.z])
+		await tp(at.x, at.z)      # set down in the midst of it he is not held fast
+		var was: Vector3 = h().p
+		key(KEY_W)
+		await secs(1.0)
+		key(KEY_W, false)
+		want(was.distance_to(h().p) > 1.0, "in the midst of it he can walk out: %.1f m" % was.distance_to(h().p))
+		Build.take(p)
+		for post: String in ["postS", "post"]:
+			var legs: Array[Build.Piece] = []
+			var up := 0.0
+			for q: Array in [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]:
+				var foot: Vector3 = of.call(q[0], q[1])
+				legs.append(Build.place(post, foot.x, at.y, foot.z, turned))
+				up = legs[0].K.w[0][3]
+			var f := Build.place("floor", at.x, at.y + up, at.z, turned)
+			await secs(0.6)
+			if not want(f in Build.parts, "a floor stands on its posts, %.1f up" % up): continue
+			y = await _runs(of.call(0, 3.0), of.call(0, -0.2), 0.62)
+			l = p.inv * h().p
+			if up > 2.0: want(y < 0.3 and l.z < 1.2, "under a loft he walks: %.2f up, %.2f along" % [y, l.z])
+			else:
+				want(y < 0.3 and l.z > 0.5, "the edge of a floor %.1f up stops him: %.2f up, %.2f along" % [up, y, l.z])
+				y = await _runs(of.call(0, 2.2), of.call(0, 0), 0.4, true)
+				want(y > 0.6, "and he can jump up on it: %.2f up" % y)
+			Build.take(f)
+			for q in legs: Build.take(q)

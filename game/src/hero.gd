@@ -409,12 +409,31 @@ func _go(dt: float, dry: bool) -> void:
 				if _too_steep(nx, nz, h0, run):
 					nx = p.x
 					nz = p.z
+		var on := maxf(p.y, _or(Build.deck(p.x, p.z, p.y), -1e9))
+		var bar := Build.bars(p.x, p.z, on)
+		if bar == null:      # (what is built over him where he stands does not hold him fast)
+			bar = _barred(nx, nz, on)
+			if bar:      # along it, one way or the other
+				var go := Vector3(nx - p.x, 0, nz - p.z)
+				nx = p.x
+				nz = p.z
+				for way: Vector3 in [bar.X.basis.x, bar.X.basis.z]:
+					var s := way.normalized() * go.dot(way.normalized())
+					if s.length() > 1e-5 and _barred(p.x + s.x, p.z + s.z, on) == null:
+						nx += s.x
+						nz += s.z
+						break
 		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
 			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
 			nx = q.x
 			nz = q.y
 		p.x = nx
 		p.z = nz
+
+## What he has built that is in his way there, a little before his chest meets it.
+func _barred(nx: float, nz: float, y: float) -> Build.Piece:
+	var way := Vector2(nx - p.x, nz - p.z).normalized() * 0.2
+	return Build.bars(nx + way.x, nz + way.y, y)
 
 ## What stops him is a slope over his whole next pace; a ledge or a hump within it he steps up on (Robin, 2026-12-28: "The hero has troubles walking up/down hill
 ## sometimes": it was asked of every hand's breadth, and one uneven bit stopped him dead; tests/hills.gd).
