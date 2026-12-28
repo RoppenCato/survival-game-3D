@@ -13,7 +13,7 @@ var rng := RandomNumberGenerator.new()
 func play() -> void:
 	N = int(main.args.get("n", "12"))
 	early = float(main.args.get("early", "0.15"))
-	rng.seed = 5
+	rng.seed = int(main.args.get("seed", "5"))
 	Fight.start()
 	Beasts.tick(0.0)
 	Arena.O.wear = "rags"
