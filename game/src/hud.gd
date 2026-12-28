@@ -1,76 +1,417 @@
 class_name Hud
 extends Control
-## What stands on the glass: his health and strength, the foe's over his head, the wood he has, a few bare keys at the start.
+## What stands on the glass while he plays: health and breath, what he has at hand, the prompt at the thing itself, talk, marks, news, the hour and the
+## small map (src/ui/mini.gd). UI keeps what is to be shown; here it is drawn. Every part is a slate that is drawn anew only when it has changed.
 
-var him: Hero
-var foes: Array
-var trees: Trees
+var him: Variant                ## the hero
+var foes: Array = []            ## the trial piece's swordsmen
+var trees: Variant
 var cam: Camera3D
-var font := FontFile.new()
-var italic := FontFile.new()
+var paused := true              ## he does not play now: the start or a menu is over the picture
+var first := true               ## nothing has begun yet: the start screen
 var age := 0.0
-var shown_hp := 100.0
-var shown_st := 100.0
-var paused := true
 var fps := false
-var first := true
 var ms := 0.0
-const INK := Color(0.13, 0.09, 0.07, 0.86)
-const BONE := Color("f1e6cf")
+
+var mini: UiMini
+var bars: UiSlate
+var belt: UiSlate
+var world: UiSlate
+var words: UiSlate
+var news: UiSlate
+var edges: ColorRect
+var hint: Variant = null        ## what E would do
+var _hint_a := 0.0
+var _hint_t := 0.0
+var _hp := 100.0
+var _st := 100.0
+var _lost := 100.0              ## what was his before the blow, running after
+var _drawn := Vector4()
+var _fills := {}
+var _pill: StyleBoxFlat
+
+const BELT := 6
+const CELL := 58.0
+const STEP := 64.0
 
 func _ready() -> void:
+	UiLook.start()
+	theme = UiLook.theme
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	font.data = FileAccess.get_file_as_bytes(Data.DIR + "alegreya-latin.woff2")
-	italic.data = FileAccess.get_file_as_bytes(Data.DIR + "alegreya-italic-latin.woff2")
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for q in [["hp", "d5735b", "a8382e"], ["st", "94bb60", "5e8a3c"], ["low", "d8ba5c", "a8862e"], ["lost", "f0c894", "d89a5c"], ["foe", "cf5a45", "9c2f27"]]:
+		_fills[q[0]] = _fill(Color(q[1]), Color(q[2]))
+	_pill = StyleBoxFlat.new()
+	_pill.bg_color = Color(0.13, 0.08, 0.05, 0.84)
+	_pill.border_color = Color(UiLook.GOLD, 0.45)
+	_pill.set_border_width_all(1)
+	_pill.set_corner_radius_all(18)
+	_pill.shadow_color = Color(0, 0, 0, 0.28)
+	_pill.shadow_size = 5
+	edges = ColorRect.new()
+	edges.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	edges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://ui/shader/edges.gdshader")
+	edges.material = m
+	add_child(edges)
+	world = UiSlate.on(self, _draw_world)
+	mini = UiMini.new()
+	add_child(mini)
+	bars = UiSlate.on(self, _draw_bars)
+	belt = UiSlate.on(self, _draw_belt)
+	words = UiSlate.on(self, _draw_words)
+	news = UiSlate.on(self, _draw_news)
 
-func _process(dt: float) -> void:
+static func _fill(light: Color, deep: Color) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, light)
+	g.set_color(1, deep.darkened(0.12))
+	g.add_point(0.5, deep)
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 4
+	t.height = 32
+	t.fill_to = Vector2(0, 1)
+	return t
+
+func hp() -> float: return float(him.hp) if Main.TRIAL else float(Play.S.hp)
+func st() -> float: return float(him.st) if Main.TRIAL else float(Play.S.st)
+
+## Everything that is only about playing goes while a panel stands over it.
+func tick(dt: float) -> void:
+	if not him or Play.S.is_empty(): return
 	if not paused: age += dt
-	shown_hp = lerpf(shown_hp, him.hp, 1.0 - exp(-10.0 * dt))
-	shown_st = lerpf(shown_st, him.st, 1.0 - exp(-16.0 * dt))
 	ms = lerpf(ms, dt * 1000.0, 0.05)
-	queue_redraw()
+	var panel := UI.is_open()
+	var playing: bool = panel == "" and not paused
+	bars.visible = panel in ["", "bag", "shop"] and not first
+	belt.visible = playing and UI.said.is_empty()
+	world.visible = playing
+	mini.visible = panel in ["", "bag", "shop"] and not first
+	words.visible = panel in ["", "shop"]
+	_health(dt)
+	_ask(dt)
+	mini.tick(dt)
+	if world.visible: world.queue_redraw()
+	if UI.moving or fps: news.queue_redraw()
+	if not UI.said.is_empty() or not UI.told_keys.is_empty() or _words_on: words.queue_redraw()
 
-func _text(s: String, at: Vector2, size_: int, a := 1.0, f: Font = null, mid := false) -> void:
-	if f == null: f = font
-	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
-	if mid: at.x -= w / 2
-	draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, int(size_ * 0.22), Color(INK, a * 0.75))
-	draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, Color(BONE, a))
+func fresh() -> void:
+	bars.queue_redraw()
+	belt.queue_redraw()
+	words.queue_redraw()
+	news.queue_redraw()
 
-func _bar(r: Rect2, u: float, c: Color, a := 1.0) -> void:
-	draw_rect(r.grow(2.5), Color(INK, 0.80 * a))
-	draw_rect(r, Color(0.05, 0.04, 0.035, 0.45 * a))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(u, 0.0, 1.0), r.size.y)), Color(c, a))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(u, 0.0, 1.0), r.size.y * 0.35)), Color(1, 1, 1, 0.14 * a))
+func _health(dt: float) -> void:
+	_hp = lerpf(_hp, hp(), 1.0 - exp(-14.0 * dt))
+	_st = lerpf(_st, st(), 1.0 - exp(-18.0 * dt))
+	_lost = maxf(_hp, _lost - dt * 26.0) if _lost > _hp + 0.2 else _hp
+	var now := Vector4(roundf(_hp * 4.0), roundf(_st * 4.0), roundf(_lost * 4.0), Play.max_hp() + Play.max_st())
+	if now != _drawn or not Play.S.buffs.is_empty():
+		_drawn = now
+		bars.queue_redraw()
+	var f: Dictionary = UI.flashes
+	var low := clampf((32.0 - hp()) / 32.0, 0.0, 1.0) * (0.75 + 0.25 * sin(UI.clock * 3.2)) if hp() > 0.0 else 0.0
+	var red := maxf(f.get("hurt", 0.0), low * 0.75)
+	if Main.TRIAL: red = maxf(red, him.flash * 0.8)
+	var mat: ShaderMaterial = edges.material
+	mat.set_shader_parameter("red", red)
+	mat.set_shader_parameter("white", f.get("white", 0.0))
+	mat.set_shader_parameter("gold", f.get("mark", 0.0))
+	edges.visible = red > 0.004 or f.get("white", 0.0) > 0.004 or f.get("mark", 0.0) > 0.004
 
-func _draw() -> void:
-	var S := size
-	var k := clampf(S.y / 1080.0, 0.7, 2.0)
-	if him.flash > 0.0:   # hurt: the edges darken red, nothing shakes
-		for i in 14:
-			var g := i * 9.0 * k
-			draw_rect(Rect2(Vector2(g, g), S - Vector2(g, g) * 2.0), Color(0.55, 0.08, 0.05, him.flash * 0.10 * (1.0 - i / 14.0)), false, 9.0 * k)
-	var w := 300.0 * k
-	var x := S.x / 2 - w / 2
-	var y := S.y - 62.0 * k
-	_bar(Rect2(x, y, w, 13.0 * k), shown_hp / 100.0, Color("a8332a"))
-	_bar(Rect2(x + w * 0.1, y + 20.0 * k, w * 0.8, 7.0 * k), shown_st / 100.0, Color("cfa445") if not him.winded else Color("7d6b4a"))
-	if trees.wood > 0: _text("Wood  %d" % trees.wood, Vector2(S.x - 150.0 * k, S.y - 46.0 * k), int(26 * k))
-	for f: Foe in foes:
-		if f.awake() and f.d < 30.0 and f.hp < Foe.HP or f.awake() and f.d < 12.0:
-			var at: Vector3 = f.global_position + Vector3(0, 2.15, 0)
-			if not cam.is_position_behind(at):
-				var q := cam.unproject_position(at)
-				_bar(Rect2(q.x - 42.0 * k, q.y, 84.0 * k, 7.0 * k), f.hp / Foe.HP, Color("a8332a"))
-	if him.down and him.one.get("name", "") == "death" and him.one.t > 1.8: _text("R  rise", Vector2(S.x / 2, S.y * 0.62), int(34 * k), 1.0, null, true)
-	var a := clampf(26.0 - age, 0.0, 1.0)
-	if not paused and a > 0.0:
-		var L := ["W A S D  walk", "Shift  sprint", "Space  jump", "Q  dodge", "Left mouse  strike", "Right mouse  guard", "1  sword and shield    2  axe    3  bare hands"]
-		for i in L.size(): _text(L[i], Vector2(34.0 * k, S.y - (L.size() - i) * 32.0 * k - 16.0 * k), int(24 * k), a)
-	if paused:
-		draw_rect(Rect2(Vector2.ZERO, S), Color(0.06, 0.05, 0.05, 0.28))
-		_text("Skargard", Vector2(S.x / 2, S.y * 0.40), int(110 * k), 1.0, null, true)
-		_text("Click to begin" if first else "Click to go on", Vector2(S.x / 2, S.y * 0.40 + 70.0 * k), int(34 * k), 1.0, italic, true)
-		_text("F11  full screen      M  sound      F8  quit", Vector2(S.x / 2, S.y - 110.0 * k), int(24 * k), 0.9, null, true)
-	if fps: _text("%d fps   %.1f ms" % [Engine.get_frames_per_second(), ms], Vector2(20, 36), 24)
+# ---- health and breath, and what a meal gave him ----
+
+func _draw_bars(c: Control) -> void:
+	var grow := clampf((Play.max_hp() - 100.0) * 1.3, 0.0, 170.0)
+	var at := Vector2(18, 16)
+	var w := 300.0 + grow
+	UiLook.nine(c, "bars", Rect2(at, Vector2(w, 84)))
+	var track := w - 104.0
+	_track(c, Rect2(at.x + 80, at.y + 18, track, 17), _hp / Play.max_hp(), _fills.hp, _lost / Play.max_hp())
+	_track(c, Rect2(at.x + 80, at.y + 46, track, 17), _st / Play.max_st(), _fills.low if st() < 22.0 else _fills.st, 0.0)
+	UiLook.write(c, str(ceili(maxf(0.0, hp()))), at + Vector2(w - 32, 32.5), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 1.6)
+	UiLook.write(c, str(roundi(maxf(0.0, st()))), at + Vector2(w - 32, 60.5), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 1.6)
+	var x := at.x + 26.0
+	for k in Play.S.buffs:
+		var b: Dictionary = Play.S.buffs[k]
+		var p := Vector2(x, at.y + 112.0)
+		UiLook.put(c, "ring", p, 1.08)
+		if Play.ITEM.has(k): UiLook.draw_icon(c, k, p, 30.0)
+		var long: float = Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
+		c.draw_arc(p, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.4, true)
+		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 35), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
+		x += 50.0
+
+func _track(c: Control, r: Rect2, u: float, fill: Texture2D, was: float) -> void:
+	r = r.grow(-2.2)
+	if was > u: c.draw_texture_rect(_fills.lost, Rect2(r.position, Vector2(r.size.x * clampf(was, 0.0, 1.0), r.size.y)), false)
+	c.draw_texture_rect(fill, Rect2(r.position, Vector2(r.size.x * clampf(u, 0.0, 1.0), r.size.y)), false)
+
+# ---- the bar of six ----
+
+func belt_at(i: int) -> Vector2:
+	return Vector2(size.x / 2.0 - (BELT * STEP - (STEP - CELL)) / 2.0 + i * STEP + CELL / 2.0, size.y - 18.0 - 9.0 - CELL / 2.0)
+
+func _draw_belt(c: Control) -> void:
+	if Main.TRIAL and Play.S.slots.all(func(s): return s == null): return
+	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
+	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))
+	UiLook.nine(c, "plaque", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)))
+	for i in BELT:
+		var on: bool = Play.S.hand == i and not Play.S.away
+		slot(c, belt_at(i), Play.S.slots[i], CELL, "slot")
+		if on: UiLook.put(c, "slot_now", belt_at(i), CELL / 58.0)
+		UiLook.write(c, str(i + 1), belt_at(i) + Vector2(-CELL / 2.0 + 5.5, -CELL / 2.0 + 15.0), 14, Color(UiLook.GOLD if on else UiLook.DIM, 0.95), UiLook.bold, 0.0, 1.5)
+	_draw_arrows(c)
+
+func _draw_arrows(c: Control) -> void:
+	var it = Play.in_hand()
+	if Play.hand_kind_of(it) != "bow" and Play.S.arrows + Play.S.flints == 0: return
+	if Play.hand_kind_of(it) != "bow": return
+	var p := belt_at(BELT - 1) + Vector2(STEP + 14.0, 0)
+	var has: bool = Play.S.gear.get("quiver") != null
+	for k in ["flintArrow", "arrow"]:
+		var n := Play.count(k)
+		if n == 0 and (k == "flintArrow" or Play.S.flints > 0): continue
+		UiLook.nine(c, "slot_gear", Rect2(p - Vector2(25, 25), Vector2(50, 50)))
+		UiLook.draw_icon(c, k, p, 38.0, Color.WHITE if n and has else Color(0.6, 0.55, 0.5, 0.55))
+		UiLook.write(c, str(n), p + Vector2(20, 20), 18, UiLook.BRIGHT if n else UiLook.SHORT, UiLook.bold, 1.0, 2.0)
+		p.x += 56.0
+
+## A slot with what lies in it; the bag, the chest and the shop draw theirs with it too.
+static func slot(c: CanvasItem, at: Vector2, s: Variant, w: float, frame := "slot", tint := Color.WHITE) -> void:
+	UiLook.nine(c, frame, Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), tint)
+	if s == null: return
+	UiLook.draw_icon(c, s.it, at, w * 0.80, tint)
+	var wait: float = Play.S.wait.get(s.it, 0.0)
+	if wait > 0.0:
+		var long: float = maxf(1.0, float(Play.ITEM[s.it].get("food", {}).get("wait", 120.0)))
+		var h := (w - 8.0) * clampf(wait / long, 0.0, 1.0)
+		c.draw_rect(Rect2(at.x - w / 2.0 + 4.0, at.y + w / 2.0 - 4.0 - h, w - 8.0, h), Color(0.05, 0.03, 0.02, 0.62))
+	if s.n > 1: UiLook.write(c, str(int(s.n)), at + Vector2(w / 2.0 - 5.0, w / 2.0 - 6.0), int(w * 0.31), Color(UiLook.BRIGHT, tint.a), UiLook.bold, 1.0, 2.0)
+
+# ---- what stands in the world: the prompt, marks over heads, a beast's health, the bow's aim ----
+
+func _ask(dt: float) -> void:
+	_hint_t -= dt
+	if _hint_t <= 0.0:
+		_hint_t = 0.08
+		hint = null if Main.TRIAL or UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
+	_hint_a = move_toward(_hint_a, 1.0 if hint else 0.0, dt * 9.0)
+
+func _draw_world(c: Control) -> void:
+	for m in UI.marks(): _mark(c, m)
+	_foes(c)
+	if hint and hint.has("x"): _prompt(c)
+	var bow = Fight.drawing() if not Main.TRIAL else null
+	if Main.it.hands.aim or bow: _aim(c, float(bow) if bow is float or bow is int else 1.0)
+
+## Where a point of the world is on the glass, or null if it is behind the eye.
+func seen(p: Vector3) -> Variant:
+	return null if cam.is_position_behind(p) else cam.unproject_position(p)
+
+func _mark(c: Control, m: Dictionary) -> void:
+	var p := Vector3(m.x, m.y + 0.22, m.z)
+	var d := cam.global_position.distance_to(p)
+	var q = seen(p)
+	if d > 80.0 or q == null: return
+	var k := clampf(9.0 / d, 0.42, 1.0)
+	var a := clampf((80.0 - d) / 15.0, 0.0, 1.0)
+	UiLook.write(c, m.w, q + Vector2(0, sin(UI.clock * 2.6) * 3.0 * k), int(56 * k), Color("f4c94e", a), UiLook.bold, 0.5, 3.6 * k, Color("2a180c"))
+
+func _foes(c: Control) -> void:
+	var l := []
+	if Main.TRIAL:
+		for f in foes:
+			if f.awake() and f.d < 12.0: l.append({"p": f.global_position + Vector3(0, 2.15, 0), "u": f.hp / Foe.HP, "d": f.d, "w": 84.0, "n": ""})
+	else:
+		for b in Beasts.list:
+			var K: Dictionary = Beasts.KIND.get(b.k, {})
+			var most: float = b.get("max") if b.get("max") else K.get("hp", 0.0)
+			if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0: continue
+			var boss: bool = K.get("boss", false) == true
+			l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("name", "") if boss else ""})
+	l.sort_custom(func(a, b): return a.d < b.d)
+	for f in l.slice(0, 6):
+		var q = seen(f.p)
+		if q == null: continue
+		var r := Rect2(q.x - f.w / 2.0, q.y - 6.0, f.w, 12.0)
+		UiLook.nine(c, "thin", r)
+		c.draw_texture_rect(_fills.foe, Rect2(r.position + Vector2(3, 3), Vector2((f.w - 6.0) * clampf(f.u, 0.0, 1.0), 6.0)), false)
+		if f.n: UiLook.write(c, f.n, q + Vector2(0, -14), 21, UiLook.BRIGHT, UiLook.bold, 0.5, 2.4)
+
+func _prompt(c: Control) -> void:
+	var q = seen(Vector3(hint.x, hint.y, hint.z))
+	if q == null: return
+	var dull: bool = hint.get("dull", false)
+	var w := UiLook.wide(hint.label, 21, UiLook.medium) + (30.0 if dull else 64.0)
+	q.x = clampf(q.x, w / 2.0 + 12.0, size.x - w / 2.0 - 12.0)
+	q.y = clampf(q.y, 60.0, size.y - 170.0)
+	c.modulate.a = 1.0
+	c.draw_style_box(_pill, Rect2(q.x - w / 2.0, q.y - 19.0, w, 38.0))
+	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
+	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
+	if hint.get("c"): price(c, hint.c, Vector2(q.x, q.y + 42.0))
+
+## What a thing costs, in a row about a point: each with what he has of it over what it takes, red where he is short.
+static func price(c: CanvasItem, cost: Dictionary, at: Vector2) -> void:
+	var words_ := {}
+	var w := -14.0
+	for k in cost:
+		words_[k] = "%d/%d" % [mini(Play.count(k), 999), int(cost[k])]
+		w += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
+	var x := at.x - w / 2.0
+	for k in cost:
+		UiLook.draw_icon(c, k, Vector2(x + 15.0, at.y), 30.0)
+		UiLook.write(c, words_[k], Vector2(x + 33.0, at.y + 6.0), 18, UiLook.BRIGHT if Play.count(k) >= cost[k] else UiLook.SHORT, UiLook.bold, 0.0, 2.2)
+		x += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
+
+## The bow's aim: four small strokes that draw together as the string comes back.
+func _aim(c: Control, k: float) -> void:
+	var m := size / 2.0
+	var r := lerpf(17.0, 6.0, clampf(k, 0.0, 1.0))
+	for pass_ in [[4.0, Color(0.1, 0.06, 0.04, 0.55)], [1.8, Color(UiLook.BRIGHT, 0.95)]]:
+		for i in 4:
+			var d := Vector2.from_angle(i * PI / 2.0 + PI / 4.0)
+			c.draw_line(m + d * r, m + d * (r + 8.0), pass_[1], pass_[0], true)
+	c.draw_circle(m, 2.6, Color(0.1, 0.06, 0.04, 0.6))
+	c.draw_circle(m, 1.5, UiLook.BRIGHT)
+
+# ---- talk, and the bare keys ----
+
+var _words_on := false
+
+func _draw_words(c: Control) -> void:
+	_words_on = not UI.said.is_empty() or not UI.told_keys.is_empty()
+	if not UI.said.is_empty() and UI.is_open() == "": _speech(c)
+	if not UI.told_keys.is_empty() and UI.is_open() == "": _keys(c)
+
+func _speech(c: Control) -> void:
+	var s: Dictionary = UI.said
+	var a := smoothstep(0.0, 1.0, clampf(s.age / 0.16, 0.0, 1.0))
+	var W := 860.0
+	var face: Texture2D = UI.face(s.who)
+	var lines := UiLook.font.get_multiline_string_size(s.x, HORIZONTAL_ALIGNMENT_LEFT, W - 88.0 - (170.0 if face else 0.0), 25)
+	var H := maxf(128.0, lines.y + 74.0)
+	var r := Rect2((size.x - W) / 2.0, size.y - 26.0 - H + (1.0 - a) * 10.0, W, H)
+	c.modulate.a = a
+	UiLook.board(c, r)
+	var x := r.position.x + 24.0
+	if face:
+		var fr := Rect2(r.position.x + 20.0, r.end.y - 18.0 - 236.0, 142.0, 236.0)
+		c.draw_texture_rect_region(face, fr, Rect2(Vector2(face.get_width() * 0.08, 0), Vector2(face.get_height() * 142.0 / 236.0, face.get_height())))
+		UiLook.nine(c, "card", fr.grow(2.0), Color.WHITE)
+		c.draw_rect(fr.grow(-3.0), Color(UiLook.OCHRE, 0.8), false, 1.6)
+		x = fr.end.x + 14.0
+	UiLook.nine(c, "well", Rect2(x, r.position.y + 24.0, r.end.x - 24.0 - x, H - 46.0))
+	if s.who:
+		var nw := UiLook.wide(s.who, 21, UiLook.bold) + 40.0
+		UiLook.nine(c, "plaque", Rect2(x + 6.0, r.position.y - 16.0, nw, 38.0))
+		UiLook.write(c, s.who, Vector2(x + 26.0, r.position.y + 10.0), 21, UiLook.GOLD, UiLook.bold)
+	c.draw_multiline_string(UiLook.font if s.who else UiLook.italic, Vector2(x + 20.0, r.position.y + 24.0 + 32.0), s.x, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 64.0 - x, 25, -1, UiLook.BRIGHT)
+	if Play.talk:
+		var label := "Go on" if s.more else "Leave"
+		var lw := UiLook.wide(label, 19, UiLook.medium)
+		var y := r.end.y - 27.0 + (sin(UI.clock * 4.0) * 1.5 if s.more else 0.0)
+		UiLook.nine(c, "plaque", Rect2(r.end.x - lw - 88.0, r.end.y - 21.0, lw + 66.0, 38.0))
+		UiLook.key(c, "E", Vector2(r.end.x - lw - 64.0, r.end.y - 2.0))
+		UiLook.write(c, label, Vector2(r.end.x - lw - 42.0, y + 31.0), 19, UiLook.CREAM, UiLook.medium)
+
+## The bare keys, at the very start only and when something new needs one.
+func _keys(c: Control) -> void:
+	var l: Array = UI.told_keys.l
+	var a: float = clampf(minf(UI.told_keys.t, UI.told_keys.age * 3.0), 0.0, 1.0)
+	var y := size.y - 40.0 - (l.size() - 1) * 38.0
+	for q in l:
+		var x := 26.0
+		for k in str(q[0]).split(" + "):
+			var w := UiLook.key(c, k, Vector2.ZERO, 0.0, true)
+			UiLook.key(c, k, Vector2(x + w / 2.0, y), a)
+			x += w + 5.0
+		UiLook.write(c, q[1], Vector2(x + 8.0, y + 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium, 0.0, 2.4)
+		y += 38.0
+
+# ---- news: things taken, a word, a quest, something new to make, a place ----
+
+func _draw_news(c: Control) -> void:
+	_toasts(c)
+	_note(c)
+	_plaques(c)
+	_place(c)
+	if fps: UiLook.write(c, "%d fps   %.1f ms" % [Engine.get_frames_per_second(), ms], Vector2(24, size.y - 14.0), 18, UiLook.CREAM, null, 0.0, 2.0)
+
+func _toasts(c: Control) -> void:
+	var p := Vector2(size.x / 2.0 + 236.0, size.y - 46.0)
+	if UI.is_open() != "": p = Vector2(size.x - 280.0, size.y - 46.0)
+	for i in range(UI.toasts.size() - 1, -1, -1):
+		var t: Dictionary = UI.toasts[i]
+		var a := clampf(minf(t.age * 9.0, (3.2 - t.t) * 2.0), 0.0, 1.0)
+		var pop := 1.0 + 0.22 * maxf(0.0, 1.0 - t.t * 7.0)
+		var s: String = t.label
+		var w := UiLook.wide(s, 20, UiLook.medium) + 62.0
+		_pill.bg_color.a = 0.74 * a
+		_pill.border_color.a = 0.32 * a
+		_pill.shadow_color.a = 0.2 * a
+		c.draw_style_box(_pill, Rect2(p.x, p.y - 18.0, w, 36.0))
+		UiLook.draw_icon(c, t.it, p + Vector2(24, 0), 34.0 * pop, Color(1, 1, 1, a))
+		UiLook.write(c, s, p + Vector2(46, 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium)
+		p.y -= 41.0
+	_pill.bg_color.a = 0.84
+	_pill.border_color.a = 0.45
+	_pill.shadow_color.a = 0.28
+
+func _note(c: Control) -> void:
+	if UI.noted.is_empty(): return
+	var a := clampf(minf(UI.noted.age * 10.0, (UI.noted.long - UI.noted.age) * 3.0), 0.0, 1.0)
+	var y := size.y - (128.0 if UI.is_open() == "" and UI.said.is_empty() else 60.0 if UI.said.is_empty() else 236.0)
+	if UI.noted.get("c"):
+		price(c, UI.noted.c, Vector2(size.x / 2.0, y - 8.0))
+		return
+	var w := UiLook.wide(UI.noted.x, 23, UiLook.medium) + 44.0
+	_pill.bg_color.a = 0.80 * a
+	_pill.border_color.a = 0.40 * a
+	c.draw_style_box(_pill, Rect2((size.x - w) / 2.0, y - 27.0, w, 40.0))
+	_pill.bg_color.a = 0.84
+	_pill.border_color.a = 0.45
+	UiLook.write(c, UI.noted.x, Vector2(size.x / 2.0, y), 23, Color(UiLook.BRIGHT, a), UiLook.medium, 0.5)
+
+func _plaques(c: Control) -> void:
+	if not UI.quest_news.is_empty():
+		var q: Dictionary = UI.quest_news[0]
+		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
+	if not UI.made_news.is_empty() and UI.is_open() == "":
+		var m: Dictionary = UI.made_news[0]
+		_ribbon(c, m, Vector2(24.0, size.y - 60.0), false, "NEW TO MAKE", m.title)
+
+func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, title: String) -> void:
+	var a := smoothstep(0.0, 1.0, clampf(minf(q.age / 0.28, (q.long - q.age) / 0.6), 0.0, 1.0))
+	var w := maxf(UiLook.wide(title, 23, UiLook.medium), UiLook.wide(over, 14, UiLook.bold) + 20.0) + 96.0
+	var r := Rect2(at.x - (w / 2.0 if mid else 0.0), at.y - 31.0 + (1.0 - a) * (-12.0 if mid else 12.0), w, 62.0)
+	UiLook.nine(c, "ribbon", r, Color(1, 1, 1, a))
+	var m := Vector2(r.position.x + 36.0, r.position.y + 29.0)
+	UiLook.put(c, "ring", m, 1.0, 0.0, Color(1, 1, 1, a))
+	if q.has("it"): UiLook.draw_icon(c, q.it, m, 31.0, Color(1, 1, 1, a))
+	elif q.done: UiLook.put(c, "seal", m, 0.92 * (1.0 + 0.5 * maxf(0.0, 1.0 - q.age * 4.0)), 0.0, Color(1, 1, 1, a))
+	else: UiLook.write(c, "!", m + Vector2(0, 10.0), 30, Color("f4c94e", a), UiLook.bold, 0.5)
+	UiLook.spaced(c, over, Vector2(r.position.x + 64.0 + UiLook.spaced_width(over, 13, 1.4) / 2.0, r.position.y + 23.0), 13, 1.4, Color("e8c060", a))
+	UiLook.write(c, title, Vector2(r.position.x + 64.0, r.position.y + 44.0), 23, Color(UiLook.BRIGHT, a), UiLook.medium)
+
+## A place come to, in the map's lettering.
+func _place(c: Control) -> void:
+	if UI.cards.is_empty(): return
+	var q: Dictionary = UI.cards[0]
+	var a := smoothstep(0.0, 1.0, clampf(minf(q.age / 0.7, (q.long - q.age) / 1.1), 0.0, 1.0))
+	var size_ := 50 if q.t.length() <= 12 else 42
+	var y := 214.0
+	var glow := Color(0.97, 0.92, 0.78, 0.55)
+	var w := UiLook.spaced(c, q.t, Vector2(size.x / 2.0, y), size_, 9.0, Color("33241a", a), UiLook.bold, 3.6, glow)
+	var x := size.x / 2.0
+	var half := clampf(w * 0.31, 90.0, 260.0)
+	for l in [[4.0, Color(glow, 0.35 * a)], [1.4, Color(UiLook.INK, 0.75 * a)]]:
+		c.draw_line(Vector2(x - half, y + 24), Vector2(x - 12, y + 24), l[1], l[0], true)
+		c.draw_line(Vector2(x + 12, y + 24), Vector2(x + half, y + 24), l[1], l[0], true)
+	c.draw_colored_polygon([Vector2(x, y + 17), Vector2(x + 7, y + 24), Vector2(x, y + 31), Vector2(x - 7, y + 24)], Color(UiLook.RUBRIC, a))
+	if q.x: UiLook.write(c, q.x, Vector2(x, y + 60), 25, Color("33241a", a), UiLook.italic, 0.5, 3.0, glow)
