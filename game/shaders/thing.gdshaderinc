@@ -68,7 +68,7 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
     float keep=clamp((length(fp)-.8)/.9,0.,1.);
 #endif
 #ifndef SPRING
-    /* an opening as large as he is, from the eye to just past him, so that no spray hides him */ vec3 hw=uHero+vec3(0.,1.05,0.)-uEye; float hl=length(hw), ha=dot(fp,hw)/hl; vec3 hd=fp-hw*(ha/hl); hd.y*=.80; keep=min(keep,max(clamp((length(hd)-.95)/.95,0.,1.),smoothstep(hl-.05,hl+.65,ha)));
+    /* an opening as large as he is, from the eye to just past him, so that no spray hides him */ vec3 hw=uHero+vec3(0.,1.05,0.)-uEye; float hl=length(hw), ha=dot(fp,hw)/hl; vec3 hd=fp-hw*(ha/hl); hd.y*=.80; keep=min(keep,max(clamp((length(hd)-.95)/.95,0.,1.),max(smoothstep(hl-.05,hl+.65,ha),1.-smoothstep(-.5,0.,ha))));
 #endif
     /* one spray after another melts away, none at a blow */ vLf=2.-clamp((keep*1.16-fract(sin(dot(floor(VERTEX*1.7),vec3(12.99,78.23,37.71)))*43758.5))/.16,0.,1.); } }
 #endif
@@ -93,7 +93,7 @@ void fragment(){
     float keep=clamp((length(fp)-.42)/.55,0.,1.);     // no more than this: indoors the eye stands by a wall, and a wider hole showed the meadow through it
 #endif
 #endif
-    if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
+    if(al>0.&&al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
 #endif
 #ifdef MULTI
   if(vBare>.01){ float tw=texture(uN,vec2(vW.x+vW.z,vW.y*.55)*.37).r*.55+texture(uN,vec2(vW.x-vW.z,vW.y*.6)*1.3).r*.45; if(tw<vBare*.52) discard; }

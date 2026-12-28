@@ -77,12 +77,13 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2, _least(at))
 	# steeply up the ground stops it close behind his feet, and all it saw was the seat of his trousers: from there it goes to his own eyes, and he is out of the way
-	own = ease_.call(own, 0.0 if I.aim or h.swim else smoothstep(0.42, 0.62, -up) * (1.0 - smoothstep(1.5, 2.1, t)), 14.0, dt)
+	own = ease_.call(own, 0.0 if I.aim or h.swim else smoothstep(0.38, 0.55, -up) * (1.0 - smoothstep(1.15, 1.6, t * cos(up))), 14.0, dt)
 	if own > 0.002: at = at.lerp(from + Vector3(sin(way) * 0.12, 0.05, cos(way) * 0.12), own)
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_ + mid, 0)), at)
 	_go_out(dt)
 	Fig.look_from(cam.global_transform)
-	h.fig.visible = t > 0.75 and own < 0.35
+	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < 0.55 and at.y < h.p.y + 2.0
+	h.fig.visible = t > 0.75 and own < 0.35 and not within
 
 ## Out to what is shown to him and home again: round it, never through it.
 func _go_out(dt: float) -> void:
