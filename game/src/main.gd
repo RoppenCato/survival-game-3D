@@ -63,6 +63,7 @@ func _ready() -> void:
 	sea.start()
 	sky.sea_mat = sea.material_override
 	Deep.start()
+	Ice.start()
 	ink = Ink.new()
 	ink.noise = noise
 	var comp := Compositor.new()
