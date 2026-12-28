@@ -345,6 +345,7 @@ static func _on_logs(v: Place, f: Dictionary) -> void:
 			s.x = l.x + cos(l.a) * side - sin(s.yaw) * 0.02
 			s.z = l.z - sin(l.a) * side - cos(s.yaw) * 0.02
 			s.sit = true
+			if _beside(s.x, s.z): continue
 			v.fire.append(s)
 			if to.length() < 1.6: break
 	var more := 0
@@ -354,6 +355,13 @@ static func _on_logs(v: Place, f: Dictionary) -> void:
 		if more > 5: break
 		Things.put("logSeat", s.x, s.z, {"ry": s.yaw, "sink": 0.02})
 		v.fire.append(s)
+
+## Whether a stall or a wall is so near a seat that who sits there would be in it.
+static func _beside(x: float, z: float) -> bool:
+	var y := Land.height(x, z)
+	for w in Things.walls_near(x, z):
+		if w[5] > y + 0.6 and w[6] < y + 1.2 and Geometry2D.get_closest_point_to_segment(Vector2(x, z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(x, z)) < w[4] + 0.25: return true
+	return false
 
 static func _ring(v: Place, f: Dictionary, n: int, r: float, turn: float) -> Array[Spot]:
 	var o: Array[Spot] = []

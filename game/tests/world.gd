@@ -153,7 +153,7 @@ func folk() -> void:
 				var k: String = q.st if q.st == "walk" else "bed" if q.spot and q.spot.bed != null else "sit" if q.sits else "talk" if q.mate else q.spot.work if q.spot and q.spot.work else "stand"
 				doing[k] = doing.get(k, 0) + 1
 				if a.distance_to(b) > 0.9 and not through.has(q.n): through.append(q.n + " jumped at %.1f" % Play.S.day.t)
-				if n % 15 == 0 and a != b and _in_something(q) and through.size() < 9: through.append("%s stands in something at %.1f, %.1f" % [q.n, b.x, b.y])
+				if n % 15 == 0 and a != b and _in_something(q) and through.size() < 9: through.append("%s, %s, %.1f, at %.1f, %.1f in %s" % [q.n, k, Play.S.day.t, b.x, b.y, _what])
 		var all := 0
 		for k in doing: all += doing[k]
 		want(through.is_empty(), "nobody goes through anything %s" % [through])
@@ -162,11 +162,18 @@ func folk() -> void:
 		say("their day: %s; %.2f ms a frame" % [", ".join(words), cost / 1000.0 / n])
 		want(v.who.all(func(q): return q.spot and q.spot.bed != null), "and all are in bed at night %s" % [v.who.filter(func(q): return not (q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)])
 
+var _what := ""       ## the last thing somebody stood in
+
 func _in_something(q: Folk.Soul) -> bool:
 	for o in Things.near(q.x, q.z):
-		if o.size() > 5 and o[5] != "folk" and o[3] > q.y + 0.4 and o[4] < q.y + 1.2 and Vector2(o[0] - q.x, o[1] - q.z).length() < o[2] + 0.05: return true
+		if o.size() > 5 and o[5] != "folk" and o[3] > q.y + 0.4 and o[4] < q.y + 1.2 and Vector2(o[0] - q.x, o[1] - q.z).length() < o[2] + 0.05:
+			_what = "%s of %.2f at %.1f, %.1f, %.2f away" % [o[5], o[2], o[0], o[1], Vector2(o[0] - q.x, o[1] - q.z).length()]
+			return true
 	for w in Things.walls_near(q.x, q.z):
-		if w[5] > q.y + 0.4 and w[6] < q.y + 1.2 and Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(q.x, q.z)) < w[4] + 0.05: return true
+		var far: float = Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(q.x, q.z))
+		if w[5] > q.y + 0.4 and w[6] < q.y + 1.2 and far < w[4] + 0.05:
+			_what = "a wall from %.1f, %.1f to %.1f, %.1f, %.2f thick, %.2f away, spot %s" % [w[0], w[1], w[2], w[3], w[4], far, [q.spot.x, q.spot.z, q.spot.work] if q.spot else null]
+			return true
 	return false
 
 ## The steading's other houses, whole once he has been ashore elsewhere and does not see it.
