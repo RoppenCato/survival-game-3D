@@ -80,7 +80,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 ## What the new set holds
 
-**108 names of effects (three with other candidates) in 525 files, 21 quiet pieces, 14 songs** (`game/sounds/` is 66 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**132 names of effects (three with other candidates) in 634 files, 21 quiet pieces, 14 songs** (`game/sounds/` is 66 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
@@ -93,6 +93,11 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 - **The shield locks into place** (`shieldup`, asked for in `hero.gd _pose`; Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place", and yes to a sound). The measure is Robin's own pick for the shield going up in the 2D game
   (H: a light knock of the boards and handled leather together); that one is in the old set as it was played there. New: *boards and straps* (plays: the same two, the knock with an edge to it), *a firm snap* (wood shut on wood, dry), *straps pulled tight* (mostly leather).
   The knock is the file's first moment, all is over within 0.17 s, and it is 10 dB under a blow caught and the parry.
+- **Thrown things, great weapons, the crossbow** (Angus, GD calls them): `throw_spear`, `throw_axe` (four turns in the air, each farther off), `stick_wood`, `stick_ground`, `stick_flesh`, `stick_shield` (the haft shivers after), `pull_loose`; `shield_stop` (his blow
+  stops dead: a flat knock of 40 ms and the blade's small spring back at 75; no flesh, no crack, no ring), `shield_break` (beaten aside, straps and all); `leap_slam` (on the landing Robin picked in the 2D game), `leap_stab`; `swish_great` (Robin's two swings slowed,
+  loudest at 0.21 s), `hit_great`, `hit_maul`, `hit_spikes`; `cross_loose`, `cross_load` (2.0 s: the string hauled from 0.24, the nut takes it at 1.36, the bolt laid at 1.66 and 1.86). The crossbow is a recorded one.
+- **His hands at work:** `make_hand` (0.9 s), `make_bench` and `make_loom` (1.3 s), as long as one thing takes, asked for once for each; many small sounds with air between, so `Snd.cut("make_bench", 0.1)` may end it anywhere. `make_done`: set down, no jingle.
+- **Small lives under the ground:** `bat` (wings, two or three squeaks, far off), `rat` (claws in quick runs, sometimes a squeak), `drip_near`. The squeaks are a recorded creature's voice played four to eight times as fast; no real bat or rat was at hand.
 - **Names that are new:** `creaktree`, `crack`, `crash` (a tree), `bush`, `pickbush`, `hitshield`, `hithelm`, `bowdraw`, `arrow`, `swim`, `unlay`, `tumble`, `tap`, `howl`, `geese`, `oars`, `questnew`, `questdone`, and those of the three parts below; `hurt@b` is the blow with his own grunt.
 
 - **The winter ice:** `icecreak` (it rises; the second warning higher and louder than the first), `icecrack` (the third, a whip), `icebreak` (through it, with the water), `icecut` (an axe in a hole),
@@ -143,19 +148,21 @@ crows through the rite; the howl would have carried 14 m.
 ## What waits for Robin's ear
 
 **Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28). That is a yes to the whole; no sound or song was named, and the cave's newest sounds may not have been heard.
-**Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries, the shield as it locks, the echo in the cave's great halls.**
+**Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries, the shield as it locks, the warnings before a blow, the thrown things and great weapons, his hands at work, bat, rat and the near drop, the echo in the cave's great halls.**
 In the menu: old or new for effects, for music, and for each by itself. What is still open, one by one, in this order:
 
 1. **Which parry?** Settings, Sound, "Parried": clear, singing, iron and oak, dry.
 2. **The warning before a blow:** a breath and a foot instead of the old signal. Too soft with music on, or right?
-3. **The shield going up:** "The shield goes up": boards and straps, a firm snap, straps pulled tight, or the 2D game's? Loud enough in a fight, and not tiresome?
-4. **The theme:** with the model's choir, with our players alone, or the first?
-5. **The pieces that come and go:** quiet enough, often enough, long enough? In the menu "Comes and goes" on a place's row plays them one after another.
-6. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`): the new hurt has far less rumble and more crack.
-7. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
-8. **The meadow and the night**, the whole songs, against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
-9. **A quest given and done:** a harp and a far horn; too much, or right?
-10. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
+3. **His blow stopped on a shield, and the shield beaten aside:** does the ear know at once that the first did nothing? Then the thrown axe, the maul and the crossbow, each on its row under "Fighting" and "The bow".
+4. **His hands at work** ("Making"): pleasant after the twentieth arrow?
+5. **The shield going up:** "The shield goes up": boards and straps, a firm snap, straps pulled tight, or the 2D game's? Loud enough in a fight, and not tiresome?
+6. **The theme:** with the model's choir, with our players alone, or the first?
+7. **The pieces that come and go:** quiet enough, often enough, long enough? In the menu "Comes and goes" on a place's row plays them one after another.
+8. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`): the new hurt has far less rumble and more crack.
+9. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
+10. **The meadow and the night**, the whole songs, against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
+11. **A quest given and done:** a harp and a far horn; too much, or right?
+12. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
 
 Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). The season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
 
@@ -164,13 +171,13 @@ Open for him: accepting Stability AI's licence would give sharper made effects (
 There is no `game/export_presets.cfg` yet. `game/sounds/.gdignore` keeps the folder out of Godot's own list of files, and an export packs only what is in that list, so **an exported game
 would be silent**: `Snd` would find neither `index.json` nor any file. One of two:
 
-1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (66 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
+1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (67 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
-2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 900 files, and it must be seen that the raw
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 1009 files, and it must be seen that the raw
    `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
 
-Then start the exported game once and look in its log: `Snd` must find 114 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
+Then start the exported game once and look in its log: `Snd` must find 138 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
 
 ## How it works
 

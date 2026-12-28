@@ -1498,5 +1498,280 @@ def make(names):
         json.dump(idx, open(ip, "w", encoding="utf8"), ensure_ascii=False, indent=1)
 
 
+# ================================================================ thrown things, great weapons, the crossbow (Angus, GD's list, 2026-12-28)
+
+R2 = "C:/dev/SG/Game Developer/assets/sfx/runes/"          # what the 2D game's studio cut for the runes, from the same free recordings
+RC = S + "runes/ref/cut/"
+XB = S + "bow/ref/oga_medieval/files/"
+
+
+def shaken(sec, hz, tail, lo=250, hi=1700, i=0):
+    """A shaft or a haft that shivers after it has struck."""
+    n = int(sec * SR); t = np.arange(n) / SR
+    q = band(ref(D + "wood_misc_0%d.ogg" % (3, 7)[i % 2])[:n], lo, hi); q = norm(np.pad(q, (0, n - len(q))), 0)
+    return q * (0.5 + 0.5 * np.sin(2 * np.pi * hz * t)) * np.exp(-t / tail)
+
+
+def earth(i, r=1.0, lo=70): return strike(band(rate(ref("impactSoft_heavy_00%d.ogg" % (i % 5), -14), r), lo, 1500), 0.08)
+def grass(i, r=1.0, tail=0.09): return strike(rate(ref("footstep_grass_00%d.ogg" % (i % 5)), r), tail)
+
+
+@sound("throw_spear", like="swish", kind="air", spread=0.04)
+def throw_spear():
+    """A spear leaves the hand: a foot down, the sleeve, and the shaft gone in one long breath of air."""
+    def one(i):
+        w = whoosh(SWING[0], (1.2, 1.28, 1.13, 1.24)[i], 0.34, 230, 3800, 0.28); a = whoosh(SWING[1], (1.75, 1.85, 1.65, 1.8)[i], 0.3, 900, 6500, 0.3)
+        return lay(0.4, (w, 0, 0), (a, 0.03, -8), (norm(highpass(ref(U_cloth(i)), 300)[:int(0.2 * SR)], 0), 0, -9), (grass(i, 1.0, 0.05), 0, -9))
+    return many(4, one)
+
+
+@sound("throw_axe", like="swish", up=1, kind="air", spread=0.04)
+def throw_axe():
+    """An axe leaves the hand and turns in the air: its swing, then the same air cut again at each turn, farther off each time."""
+    def one(i):
+        first = norm(fade(highpass(ref(R2 + "axe_throw_a_%d.wav" % (1, 3, 1, 3)[i], -20), 180)[:int(0.16 * SR)], 0.002, 0.07), 0); every = (0.115, 0.108, 0.122, 0.112)[i]
+        L = [(first, 0, 0), (norm(highpass(ref(U_cloth(i + 1)), 300)[:int(0.16 * SR)], 0), 0, -10)]
+        for k in range(1, 5): L.append((lowpass(whoosh(SWING[k % 2], (1.75, 2.1)[k % 2] - 0.04 * k, 0.11, 350, 5200, 0.45), 5200 - 700 * k), 0.05 + every * k, -6.5 - 3.5 * k))
+        return fade(lay(0.62, *L), 0.001, 0.08)
+    return many(4, one)
+
+
+@sound("stick_wood", like="hit", kind="blow", spread=0.05)
+def stick_wood():
+    """A thrown edge bites into a trunk and stays; the haft shivers."""
+    A = ["ax_hit_log_02.wav", "hatchet_chop_tree_01.wav", "ax_hit_log_04.wav", "hatchet_chop_tree_03.wav", "ax_hit_log_06.wav"]
+    return many(5, lambda i: lay(0.42, (strike(highpass(ref(W + A[i], -14), 170), 0.09), 0, 0), (strike(band(ref(D + "wood_hit_0%d.ogg" % (5, 8, 5, 8, 5)[i], -16), 130, 1300), 0.07), 0, -4), (shaken(0.34, 23 + 3 * i, 0.1, i=i), 0.02, -11)))
+
+
+@sound("stick_ground", like="thud", kind="blow", spread=0.06)
+def stick_ground():
+    """It goes into the turf and stands there."""
+    return many(5, lambda i: lay(0.34, (norm(earth(i, 1.35, 190), 0), 0, -3), (norm(strike(highpass(grass(i, 1.1), 300), 0.06), 0), 0, 0), (strike(highpass(ref("footstep_snow_00%d.ogg" % i), 300), 0.03), 0.004, -5), (shaken(0.28, 26 + 3 * i, 0.06, 250, 1200, i), 0.02, -15)))
+
+
+@sound("stick_flesh", like="hit", up=0.5, kind="hit", spread=0.05)
+def stick_flesh():
+    """It strikes a body and stays in it: short, deep, no slap."""
+    def one(i):
+        L = flesh(i + 1, -3, 0.12); L[0] = (L[0][0], 0, -8)
+        p = strike(highpass(ref(W + "ax_hit_log_0%d.wav" % (2, 4, 5, 6, 3)[i], -16), 900), 0.02)
+        return lay(0.3, *L, (p, 0, -7), (shaken(0.22, 25 + 3 * i, 0.06, 250, 1100, i), 0.02, -18))
+    return many(5, one)
+
+
+@sound("stick_shield", like="block", up=-3, kind="blow", spread=0.05)
+def stick_shield():
+    """It sits in the boards of a shield: a split knock, the board ringing hollow, the haft wagging."""
+    A = ["wood_hit_04.ogg", "wood_misc_03.ogg", "wood_hit_06.ogg", "wood_slam_01.ogg", "wood_hit_04.ogg"]
+    def one(i):
+        c = strike(highpass(ref(W + "ax_hit_wood_0%d.wav" % (1, 4, 5, 2, 3)[i], -18), 250), 0.07); a = strike(highpass(rate(ref(D + A[i], -16), (1, 1, 1.05, 1, .92)[i]), 170), 0.11)
+        return lay(0.42, (c, 0, 0), (a, 0, -1), (strike(ref(D + "wood_cracking_0%d.ogg" % (1 + i % 4), -14), 0.05), 0.006, -10), (shaken(0.3, 21 + 2 * i, 0.09, 300, 1500, i), 0.02, -10))
+    return many(5, one)
+
+
+@sound("pull_loose", like="lay", up=1, kind="soft", spread=0.05)
+def pull_loose():
+    """Worked loose and taken up again: the wood gives it back with a small creak, then it is in the hand."""
+    def one(i):
+        c = norm(band(rate(ref(D + "wood_squeak_0%d.ogg" % (1 + i % 2)), (1.0, 0.9, 1.15, 1.05)[i]), 350, 4500), 0); n = int(0.17 * SR); c = c[:n] * np.linspace(0.25, 1, len(c[:n])) ** 1.5
+        p = strike(highpass(ref(D + "wood_misc_0%d.ogg" % (8, 3, 8, 3)[i], -16), 250), 0.03)
+        return lay(0.42, (fade(c, 0.01, 0.012), 0, -4), (p, 0.165, 0), (norm(highpass(ref(STRAPS[i % 2]), 250)[:int(0.16 * SR)], 0), 0.19, -8))
+    return many(4, one)
+
+
+@sound("shield_stop", like="block", up=-1, kind="blow", spread=0.04)
+def shield_stop():
+    """His own blow stops dead on a raised shield: a flat, dull knock with nothing after it but the blade springing back. No flesh, no crack, no ring: nothing came of it."""
+    A = ["wood_hit_09.ogg", "wood_hit_08.ogg", "wood_hammer_02.ogg", "wood_hit_09.ogg", "wood_close_02.ogg"]
+    def one(i):
+        a = norm(strike(lowpass(highpass(rate(ref(D + A[i], -14), (1.6, 1.3, 1, 1.75, 1)[i]), 260), 1900), 0.035), 0)
+        b = norm(strike(band(rate(ref("impactWood_heavy_00%d.ogg" % i, -14), 1.3), 240, 1700), 0.04), 0); t = strike(band(ref(D + "metal_hit_0%d.ogg" % (1, 3, 1, 3, 1)[i], -14), 1400, 4200), 0.012)
+        return lay(0.17, (a, 0, 0), (b, 0, -1), (t, 0, -10), (strike(lowpass(a, 900), 0.02), 0.075, -15))
+    return many(5, one)
+
+
+@sound("shield_break", like="block", kind="heavy", spread=0.04)
+def shield_break():
+    """A bash beats the shield aside: boards against boards, the rim jarred, the straps wrenched and the shield flung wide."""
+    def one(i):
+        a = strike(highpass(ref(D + "wood_slam_0%d.ogg" % (3, 4, 2, 1)[i], -16), 110), 0.16); b = strike(highpass(ref("impactPlank_medium_00%d.ogg" % i, -14), 200), 0.09)
+        m = strike(band(ref(D + "metal_hit_0%d.ogg" % (2, 4, 5, 3)[i], -14), 700, 5000), 0.1); s = norm(highpass(ref(STRAPS[i % 2]), 250), 0)
+        return lay(0.5, (a, 0, 0), (b, 0.003, -3), (m, 0.004, -9), (earth(i, 0.9), 0, -5), (s, 0.05, -10), (whoosh(SWING[1], 1.2, 0.26, 200, 2600, 0.35), 0.07, -13))
+    return many(4, one)
+
+
+@sound("leap_slam", like="big", up=1, kind="heavy", spread=0.04)
+def leap_slam():
+    """Down out of a leap with the weapon before him: both feet, as Robin picked it for the long leap in the 2D game, and the blow going into the ground under them."""
+    def one(i):
+        f = ref(R2 + "leap_land_a_%d.wav" % (1 + i % 3), -20); n, t = (("fall_2", 0.43), ("fall_1", 0.18), ("fall_1", 0.81), ("fall_2", 0.24))[i]      # (not fall_4 or bsb_2455: the man in them grunts)
+        b = strike(band(ref_onset(_raw(RC + n + ".wav")[int((t - 0.03) * SR):int((t + 0.24) * SR)], -14), 60, 1600), 0.16)
+        k = strike(ref("impactMining_00%d.ogg" % i, -14), 0.05)
+        return lay(0.6, (norm(earth(i, 0.85, 90), 0), 0, -3), (norm(highpass(b, 130), 0), 0, -1), (f, 0, 0), (highpass(k, 250), 0, -8), (rustle(i, 0.32, 900, 6500, 0.1), 0.02, -12))
+    return many(4, one)
+
+
+@sound("leap_stab", like="heavy", up=2, kind="heavy", spread=0.04)
+def leap_stab():
+    """Out of a leap with the point first: the thrust, then his feet."""
+    def one(i):
+        f = ref(R2 + "leap_land_a_%d.wav" % (1 + i % 3), -20)
+        return lay(0.4, (whoosh(SWING[0], (1.3, 1.4, 1.24, 1.35)[i], 0.22, 240, 4200, 0.3), 0, 0), (whoosh(SWING[1], 1.9, 0.16, 900, 7000, 0.3), 0.01, -8), (f, 0.075, -1), (earth(i, 1.1), 0.075, -8), (norm(highpass(ref(U_cloth(i)), 300)[:int(0.22 * SR)], 0), 0.02, -12))
+    return many(4, one)
+
+
+@sound("swish_great", like="heavy", up=1.5, kind="air", spread=0.04)
+def swish_great():
+    """A long two-handed weapon comes round: the 2D game's swing for the Dane axe, Robin's own two swings slowed, loudest a quarter of a second in, when the blow lands."""
+    def at(x, t): return (x, max(0, t - int(frames(x, 0.03, 0.002).argmax()) * 0.002))
+    return many(4, lambda i: lay(0.62, (*at(whoosh(SWING[1], (0.86, 0.8, 0.92, 0.83)[i], 0.5, 150, 2200, 0.44), 0.21), 0), (whoosh(SWING[0], (0.6, 0.56, 0.64, 0.58)[i], 0.5, 110, 700, 0.4), 0, -8), (*at(whoosh(SWING[1], (1.4, 1.32, 1.48, 1.36)[i], 0.3, 700, 5200, 0.5), 0.23), -7)))
+
+
+@sound("hit_great", like="big", up=1.5, kind="hit", spread=0.04)
+def hit_great():
+    """A two-handed edge goes through: the cut wide and wet, the whole weight, bone under it."""
+    def one(i):
+        c = strike(highpass(ref(D + "wood_cracking_0%d.ogg" % (1 + (i + 1) % 4), -14), 900), 0.05); w = strike(highpass(rate(ref(F + "splat_%d.wav" % (1, 6, 3, 4, 5)[i], -18), 0.85), 350), 0.14)
+        e = strike(band(ref(W + "ax_split_log_0%d.wav" % (1 + i), -16), 250, 5000), 0.05)
+        return lay(0.5, *[(x, a, g) for x, a, g in flesh(i + 4, -3, 0.3)], (strike(lowpass(ref("impactPunch_heavy_00%d.ogg" % i, -14), 500), 0.16), 0, -5), (rate(lowpass(c, 5000), (0.6, 0.7, 0.55, 0.8, 0.65)[i]), 0.01, -4), (w, 0.02, -8), (e, 0, -7))
+    return many(5, one)
+
+
+@sound("hit_maul", like="big", up=1.5, kind="hit", spread=0.04)
+def hit_maul():
+    """A maul: all weight and no edge. A deep dull blow, ribs giving, the breath out of him."""
+    def one(i):
+        p = strike(band(rate(ref("impactPunch_heavy_00%d.ogg" % i, -14), 0.9), 85, 1100), 0.16); k = norm(strike(band(rate(ref(D + "wood_hit_0%d.ogg" % (5, 8, 7, 5, 8)[i], -16), 0.9), 220, 1800), 0.07), 0)
+        c = strike(highpass(ref(D + "wood_cracking_0%d.ogg" % (1 + i % 4), -14), 700), 0.06); m = strike(highpass(ref(F + "meat_%d.wav" % (1 + i), -14), 100), 0.2)
+        return lay(0.46, (p, 0, -5), (k, 0, 0), (norm(highpass(m, 160), 0), 0.002, -3), (rate(lowpass(c, 3500), (0.55, 0.62, 0.5, 0.7, 0.58)[i]), 0.012, -4), (norm(strike(highpass(ref(F + "lowpunch_%d.wav" % (4, 6, 2, 8, 9)[i], -16), 200), 0.08), 0), 0, -1))
+    return many(5, one)
+
+
+@sound("hit_spikes", like="big", kind="hit", spread=0.04)
+def hit_spikes():
+    """A spiked head: a club's blow and the spikes going in, one just after the other."""
+    def one(i):
+        k = strike(highpass(ref(D + "wood_hit_0%d.ogg" % (5, 7, 5, 7, 5)[i], -16), 200), 0.05); g = np.random.default_rng(40 + i)
+        s = [(strike(band(rate(ref(F + "splat_%d.wav" % (3 + (i + j) % 6), -16), 1.35 + 0.12 * j), 700, 6500), 0.022), 0.001 + 0.013 * j + g.uniform(0, 0.004), -4 - 2 * j) for j in range(4)]
+        m = strike(band(ref(D + "metal_hit_0%d.ogg" % (1, 3, 1, 3, 1)[i], -14), 1500, 5500), 0.03)
+        return lay(0.36, *flesh(i + 3, -3, 0.16), (k, 0, -6), (m, 0, -14), *s)
+    return many(5, one)
+
+
+@sound("cross_loose", like="shoot", up=2, kind="blow", spread=0.03)
+def cross_loose():
+    """A crossbow let go: the real one's snap, and the stock's knock against his shoulder."""
+    e = events(XB + "Crossbow Shoot.wav", -22, 0.12, 0.02, 300)
+    def one(i):
+        a, b, _ = e[(4, 0, 2, 5, 1)[i]]; x = highpass(piece(XB + "Crossbow Shoot.wav", a - 0.002, a + 0.3, 0.0005, 0.12), 140)
+        return lay(0.34, (x, 0, 0), (strike(band(ref(D + "wood_hit_0%d.ogg" % (5, 8, 5, 8, 9)[i], -16), 110, 1100), 0.06), 0, -4), (shaken(0.2, 48, 0.04, 200, 900, i), 0.01, -14))
+    return many(5, one)
+
+
+@sound("cross_load", like="draw", up=-1, kind="long", spread=0.02)
+def cross_load():
+    """The crossbow spanned: a foot in the stirrup, the string hauled back while the bow creaks, the nut takes it, the bolt laid in the groove. Two seconds, done when he is."""
+    P, N_, Q = XB + "Scythian Recurve Draw.wav", XB + "Crossbow Set Nut Against Sear.wav", XB + "Crossbow Place Bolt.wav"
+    d = [q for q in sorted(events(P, -22, 0.35, 0.35, 250), key=lambda q: -q[2])][:3]; n = [q for q in events(N_, -22, 0.12, 0.02, 300) if q[2] > -31]; b = [q for q in events(Q, -22, 0.12, 0.02, 300) if 0.05 < q[1] - q[0] < 0.2]
+    def one(i):
+        x = _raw(P)[int(d[i][0] * SR):int(min(d[i][1], d[i][0] + 1.0) * SR)]; x = norm(fade(band(rate(x, 0.86), 200, 6000), 0.15, 0.1), 0); x = x * np.linspace(0.45, 1, len(x))
+        k = strike(highpass(piece(N_, n[i][0] - 0.003, n[i][1] + 0.08, 0.001, 0.05), 250), 0.05); l = highpass(piece(Q, b[2 * i][0] - 0.005, b[2 * i][1] + 0.06, 0.002, 0.05), 250); r = b[2 * i + 1]
+        return fade(lay(2.05, (grass(i, 0.9, 0.06), 0, -9), (norm(highpass(ref(STRAPS[i % 2]), 250)[:int(0.2 * SR)], 0), 0.1, -12), (x, 0.24, -4), (k, 1.36, 0), (strike(band(ref(D + "wood_close_0%d.ogg" % (1 + i % 2), -16), 150, 2500), 0.04), 1.36, -5),
+            (l, 1.66, -5), (highpass(piece(Q, r[0] - 0.005, r[1] + 0.06, 0.002, 0.05), 250), 1.86, -8)), 0.001, 0.05)
+    return many(3, one)
+
+
+# ================================================================ his hands at work: as long as the making takes (a second by hand, a second and a half at bench and loom), many small sounds
+# with air between, so that it may be broken off anywhere (`Snd.cut`) and may overlap itself when five are made at once
+
+def tap_wood(i, r=1.0, lo=250, tail=0.045):
+    A = ("wood_hammer_01.ogg", "wood_hit_05.ogg", "wood_hammer_02.ogg", "wood_misc_08.ogg", "wood_hit_08.ogg")
+    return norm(strike(lowpass(highpass(rate(ref(D + A[i % 5], -16), r), lo), 4500), tail), 0)
+
+
+def shave(i, sec, r=1.25):
+    """A blade drawn through wood: one stroke of a real saw, thinner."""
+    e = ((0.96, 0.25), (1.69, 0.27), (2.41, 0.26), (3.54, 0.21), (0.63, 0.24))[i % 5]; x = rate(_raw(W + "handsaw_2x4_loop_8_seconds.wav")[int(e[0] * SR):int((e[0] + 0.36) * SR)], r)[:int(sec * SR)]
+    return norm(band(x, 650, 6500) * swell(len(x) / SR, 0.55, 1.0)[:len(x)], 0)
+
+
+def hide(i, sec, lo=300): return norm(fade(highpass(ref(U_cloth(i)), lo)[:int(sec * SR)], 0.015, 0.08), 0)
+def strap(i, r=1.0): return norm(fade(highpass(rate(ref(STRAPS[i % 2]), r), 250), 0.004, 0.05), 0)
+
+
+@sound("make_hand", like="lay", up=-5, kind="soft", spread=0.05)
+def make_hand():
+    """Something made with the hands alone: stuff turned over, a strap pulled tight, a small knock as it fits."""
+    return many(5, lambda i: lay(0.95, (hide(i, 0.24), 0, -5), (strap(i, 1.0), (0.24, 0.28, 0.22, 0.26, 0.3)[i], -2), (hide(i + 2, 0.18), (0.44, 0.46, 0.4, 0.45, 0.47)[i], -7), (strap(i + 1, 1.15), (0.58, 0.6, 0.62, 0.56, 0.63)[i], 0), (tap_wood(i, 1.35, 400, 0.025), (0.78, 0.8, 0.76, 0.79, 0.8)[i], -3)))
+
+
+@sound("make_bench", like="lay", up=-3, kind="soft", spread=0.05)
+def make_bench():
+    """At the workbench: a blade drawn through wood once or twice, then a mallet, light."""
+    def one(i):
+        k = tap_wood(i, 1.1)
+        if i % 2: return lay(1.42, (shave(i, 0.24), 0, -4), (shave(i + 1, 0.22), 0.33, -5), (k, 0.74, 0), (k, 0.96, -2), (tap_wood(i + 1, 1.2), 1.2, -4))
+        return lay(1.42, (k, 0, -1), (k, 0.23, 0), (shave(i, 0.26), 0.5, -4), (shave(i + 2, 0.24), 0.84, -4), (tap_wood(i, 1.2), 1.22, -3))
+    return many(4, one)
+
+
+@sound("make_loom", like="lay", up=-4, kind="soft", spread=0.04)
+def make_loom():
+    """At the upright loom: the heddle rod knocks into its rest, the thread is drawn through, the weights of clay tick, and the weft is beaten up twice."""
+    def one(i):
+        t = norm(fade(highpass(lowpass(hide(i, 0.36, 900), 7000), 900), 0.05, 0.15), 0); g = np.random.default_rng(70 + i)
+        c = [(norm(strike(band(rate(ref(RC + "click_%d.wav" % (1 + (i + j) % 5), -18), 0.8), 500, 4500), 0.02), 0), 0.1 + 0.05 * j + g.uniform(0, 0.03), -12 - 1.5 * j) for j in range(4)]
+        b = norm(strike(band(ref("impactWood_medium_00%d.ogg" % i, -16), 170, 1900), 0.05), 0)
+        return lay(1.42, (tap_wood(i, 0.95), 0, -2), *c, (t, 0.36, -1), (b, 0.86, -2), (hide(i + 1, 0.12), 0.86, -9), (b, 1.1, -4), (hide(i + 2, 0.12), 1.1, -11))
+    return many(4, one)
+
+
+@sound("make_done", like="lay", up=-2, kind="soft", spread=0.04)
+def make_done():
+    """Finished: it is turned once in the hand and set down. No jingle."""
+    B = ["bookPlace1.ogg", "bookPlace2.ogg", "bookPlace3.ogg", "bookPlace1.ogg"]
+    return many(4, lambda i: lay(0.36, (strap(i, 1.1), 0, -9), (norm(strike(band(ref(S + "ui/ref/kenney/" + B[i], -16), 150, 3500), 0.07), 0), 0.02, 0), (tap_wood(i, 0.9, 200, 0.05), 0.02, -4)))
+
+
+# ================================================================ under the ground: small lives
+
+def flap(k): return norm(band(rate(ref(U_cloth(k)), 1.7), 350, 4200)[int(0.03 * SR):][:int(0.055 * SR)] * swell(0.055, 0.35)[:int(0.055 * SR)], 0)
+def squeak(i, r): return norm(fade(highpass(rate(ref(F + "cr_cute_0%d.wav" % (1 + i % 9)), r), 1500), 0.004, 0.02), 0)
+
+
+@sound("bat", like="drop", up=1, kind="call", bus="World", spread=0.06)
+def bat():
+    """A bat passes, a good way off: leather wings beating quickly, nearer and gone, and two or three thin squeaks. The rock answers."""
+    def one(i):
+        g = np.random.default_rng(90 + i); sec = (1.0, 1.2, 0.9, 1.1, 1.0)[i]; hz = (13, 12, 14.5, 12.5, 13.5)[i]; L = []
+        for k in range(int(sec * hz)):
+            u = k / (sec * hz); f = flap(i + k)
+            L.append((f, k / hz + g.uniform(0, 0.008), -11 - 16 * abs(u - 0.42)))
+        for k in range(2 + i % 2): L.append((squeak(i + 2 * k, g.uniform(6.5, 8.5)), 0.18 + 0.2 * k + g.uniform(0, 0.09), -1 - 2 * k))
+        return fade(far(lowpass(lay(sec + 0.15, *L), 8500), 1.2, -11, 3500, i), 0.002, 0.4)
+    return many(5, one)
+
+
+@sound("rat", like="drop", up=1, kind="soft", bus="World", spread=0.07)
+def rat():
+    """A rat makes off over the stones: small claws in two or three quick runs, sometimes a squeak."""
+    def one(i):
+        g = np.random.default_rng(120 + i); L = []; t = 0.0
+        for run in ((9, 12), (14,), (7, 6, 9), (11, 8), (8, 13))[i]:
+            for k in range(run):
+                s = norm(strike(band(rate(ref("footstep_concrete_00%d.ogg" % g.integers(0, 5), -18), g.uniform(2.1, 2.8)), 900, 9000), 0.007), 0)
+                L.append((s, t, g.uniform(-9, -3) - 5 * abs(k / run - 0.4))); t += g.uniform(0.032, 0.05)
+            t += g.uniform(0.09, 0.2)
+        if i % 2 == 0: L.append((squeak(i + 3, 4.6), 0.12, -7))
+        return fade(far(lay(t + 0.1, *L), 0.8, -13, 4000, i), 0.0005, 0.3)
+    return many(5, one)
+
+
+@sound("drip_near", like="drip", up=-1, kind="soft", bus="World", spread=0.09)
+def drip_near():
+    """A drop falls close by: real ones, clear, with the small second drop they throw up, and only a little of the cave."""
+    return many(6, lambda i: fade(far(highpass(rate(ref(RC + "drop_%d.wav" % (1 + i), -20), (1.0, 0.9, 1.1, 0.95, 1.16, 0.86)[i]), 300), 1.3, -13, 4500, i), 0.0005, 0.4))
+
+
 if __name__ == "__main__":
     make(sys.argv[1:] or list(RECIPES))

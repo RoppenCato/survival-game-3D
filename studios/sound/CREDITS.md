@@ -67,6 +67,30 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `tell_wolf` | A blow coming, a wolf | B, M, K |
 | `tell_boar` | A blow coming, a boar | M, K |
 | `tell_bear` | A blow coming, a bear | M, K |
+| `throw_spear` | A spear thrown | K, Q |
+| `throw_axe` | An axe thrown | K, N, Q |
+| `stick_wood` | A thrown thing in wood | R, W |
+| `stick_ground` | A thrown thing in the ground | K, R |
+| `stick_flesh` | A thrown thing in a body | B, I, P, R, W |
+| `stick_shield` | A thrown thing in a shield | R, W |
+| `pull_loose` | Pulled loose again | K, R |
+| `shield_stop` | Your blow stops on a shield | K, R |
+| `shield_break` | A shield beaten aside | K, Q, R |
+| `leap_slam` | A leap, the blow into the ground | B, K, W |
+| `leap_stab` | A leap, the point first | K, Q |
+| `swish_great` | A two-handed swing | Q |
+| `hit_great` | A two-handed blow lands | B, I, K, P, R, W |
+| `hit_maul` | A maul lands | B, I, K, P, R |
+| `hit_spikes` | A morning star lands | B, I, P, R |
+| `cross_loose` | The crossbow loosed | N, R |
+| `cross_load` | The crossbow spanned | K, N, R |
+| `make_hand` | Made by hand | K, R |
+| `make_bench` | Made at the workbench | R, W |
+| `make_loom` | Made at the loom | B, K, R |
+| `make_done` | It is done | K, R |
+| `bat` | A bat | K, R |
+| `rat` | A rat | K, R |
+| `drip_near` | A drop close by | B |
 | `man` | A man struck | H |
 | `cry` | A war cry | H |
 | `die` | Falling dead | B, K, P |
