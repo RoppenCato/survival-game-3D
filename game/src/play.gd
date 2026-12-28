@@ -10,10 +10,12 @@ const EARLY := ["bench", "hearth", "chest", "table", "bed"]     ## what may be b
 const OF_HIS := ["wall", "roof", "ridge"]                       ## what goes into Arnor's house
 const FIRE_SEAT := {"x": -9.6, "z": 23.9, "yaw": -1.06}
 const SAVES := "user://saves/"
+const TRIAL := "user://trial_saves/"   ## where a run by script reads and writes: never the player's own
 
 static var S := {}                   ## everything that is saved
 static var ITEM := {}
 static var RECIPES: Array = []
+static var trial := false             ## a run by script that tries saving (tests/saved.gd)
 static var slot := 1                 ## which of the saves
 static var keep := true              ## tests play without saving
 static var tool: Variant = null      ## the mallet, while he builds
@@ -36,7 +38,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": ""}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -189,8 +191,10 @@ static func wear() -> void:
 	var busy: bool = Fight.carrying() != null or S.aboard and not Hull.up or h.swim
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
-	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if S.torch_on and k != "torch" and not S.gear.get("shield") else null)
-	var on_arm: bool = S.gear.get("shield") != null and k != "bow" and k != "rod" and not busy and not tool
+	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
+	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod"
+	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
+	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not busy and not tool
 	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
 	var on_back: bool = S.gear.get("shield") != null and not on_arm and Fight.carrying() == null
@@ -834,10 +838,11 @@ static func _breath(dt: float, h: Variant) -> void:
 
 # ---- the save ----
 
-static func path(n: int) -> String: return "%s%d.save" % [SAVES, n]
+static func folder() -> String: return SAVES if keep else TRIAL
+static func path(n: int) -> String: return "%s%d.save" % [folder(), n]
 
 static func save() -> void:
-	if not keep or Main.it == null or Main.it.hero == null: return
+	if not (keep or trial) or Main.it == null or Main.it.hero == null: return
 	var h = hero()
 	if h.down: return
 	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
@@ -845,7 +850,7 @@ static func save() -> void:
 	S.built = Build.save()
 	S.painted = Paint.save()
 	S.when = Time.get_unix_time_from_system()
-	DirAccess.make_dir_recursive_absolute(SAVES)
+	DirAccess.make_dir_recursive_absolute(folder())
 	# written beside and moved over, so that a crash in the middle never hurts the save
 	var f := FileAccess.open(path(slot) + ".new", FileAccess.WRITE)
 	if f == null: return

@@ -133,7 +133,7 @@ func _parts(glass: CanvasLayer) -> void:
 		if from.chapter == 1: Play.chapter_one()
 	else:
 		Play.slot = from.get("slot", _last_slot())
-		var d = Play.read(Play.slot) if Play.keep else null
+		var d = Play.read(Play.slot) if Play.keep or Play.trial else null
 		if d: Play.take_over(d)
 	add_child(smith)
 	smith.start()
@@ -315,7 +315,6 @@ func _torch() -> void:
 	if Play.S.torch_on: Play.S.torch_on = false
 	elif Play.count("torch"):
 		Play.S.torch_on = true
-		if Play.S.gear.get("shield"): UI.note("Both hands are full")
 	else: UI.note("No torch")
 	Play.wear()
 

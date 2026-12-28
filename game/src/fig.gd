@@ -144,7 +144,7 @@ var body: Body                        ## what is laid over the movements of a pe
 var man: Man                          ## the person this is, when it is not the hero (src/man.gd)
 var paws: Paws                        ## and of a beast (src/paws.gd)
 var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
-var fall: RefCounted                  ## Fall, once it has fallen
+var fall: Fall                        ## once it has fallen (src/fall.gd)
 var now := ""
 
 func _build(s: Src, wear: Array) -> void:
@@ -449,6 +449,16 @@ func seen() -> bool:
 
 # ---------------------------------------------------------------- death
 
-## He falls: from where the blow came, and how hard it was (1 a common one).
-func die(_from := Vector3.ZERO, _force := 1.0) -> void:
-	play("death", 1.0, 0.1)
+## He falls: from where the blow came, how hard it was (1 a common one) and how fast he went over the ground. Near the eye he falls with weight (src/fall.gd: `fall.tick(dt)` once a
+## frame, `fall.end()` when the body is taken up); far off, and the small ones, by the movement of dying.
+func die(from := Vector3.ZERO, force := 1.0, going := Vector3.ZERO) -> void:
+	now = "death"
+	_rate = 1.0
+	_k = 30.0
+	if fall or Fall.kind_of(self) == "" or not seen() or global_position.distance_to(eye) > Fall.FAR: return
+	var u := global_position - from
+	u.y = 0.0
+	fall = Fall.new(self, going, u.normalized(), minf(1.8, force))
+	if man:
+		man.rest()
+		for k in ["R", "L", "arm"]: fall.drop(k, going)

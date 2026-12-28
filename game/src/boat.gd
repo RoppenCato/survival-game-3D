@@ -181,13 +181,6 @@ func _sit() -> void:
 	var q := b.at() * SEAT
 	Main.it.hero.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": b.yaw + PI, "tilt": b.p, "roll": -b.r, "clip": "row", "rate": 0.0001, "at": _ph, "k": 30.0, "feet": HEELS}
 
-## His hands closed about the looms, or his own again.
-static func _grasp(on: bool) -> void:
-	var h = Main.it.hero
-	if h.fist == on: return
-	h.fist = on
-	h.fists()
-
 ## Land under her keel close by, and the place to step out on: [x, z], or null.
 static func ashore() -> Variant:
 	if b == null or absf(b.v) > 2.2 or Hull.leaping(): return null
@@ -204,7 +197,7 @@ static func leave() -> void:
 	b.u = 0.0
 	S.boat = {"x": b.x, "z": b.z, "yaw": b.yaw}
 	it._shipped()
-	_grasp(false)
+	Hull.grasp(false)
 	Hull.over(func(): return Vector3(q[0], maxf(Land.height(q[0], q[1]), Build.deck(q[0], q[1], 1.6)), q[1]), atan2(q[0] - b.x, q[1] - b.z), _landed, 0.4)
 
 static func _landed() -> void:
@@ -247,7 +240,7 @@ func _tick(dt: float) -> void:
 	body.transform = b.at()
 	b.shown(0.0 if mine else far)
 	if not rows: return
-	_grasp(not Hull.up)
+	Hull.grasp(not Hull.up)
 	if Hull.up:
 		b.stand_at(FEET)
 		return

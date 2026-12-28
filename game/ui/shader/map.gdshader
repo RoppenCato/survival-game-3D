@@ -44,6 +44,11 @@ void fragment() {
 		float streak = fbm(vec2(w.x * .018, w.y * .10) + 3.);
 		vec3 sea = P * mix(vec3(1.), vec3(.285, .625, .795), clamp(.66 + .34 * (streak - .5), 0., 1.));
 		sea = mix(sea, P * mix(vec3(1.), vec3(.77, .894, .855), .75), smoothstep(-46., -1., o) * .66);
+		if (snow > .5) {   /* ice: paler, whiter by the shore, with a crack here and there */
+			vec3 ice = mix(vec3(.70, .815, .845), vec3(.875, .925, .925), clamp(smoothstep(-60., -2., o) * .8 + (streak - .5) * .7, 0., 1.));
+			float crack = abs(fbm(w * .017 + 60.) - .5) / max(1e-4, .017 * 1.4) * zoom;
+			sea = mix(ice, vec3(.47, .62, .68), clamp(.9 - crack / px, 0., 1.) * .38 * smoothstep(.45, .62, noise(w * .02 + 5.)));
+		}
 		float d1 = max(7., 7. / zoom), d2 = max(19., 17. / zoom);
 		sea = mix(sea, vec3(.204, .384, .439), (line((o + d1) * zoom, 1.3, px) * smoothstep(.34, .5, noise(w * .05)) + line((o + d2) * zoom, 1.1, px) * smoothstep(.42, .6, noise(w * .04 + 9.)) * .8) * .42);
 		/* the land */
@@ -55,6 +60,8 @@ void fragment() {
 			L = sp < .5 ? mix(vec3(.275, .439, .227), vec3(.471, .620, .275), smoothstep(.2, .5, sp)) : mix(vec3(.471, .620, .275), vec3(.753, .769, .376), smoothstep(.5, .85, sp));
 			L = mix(L, mix(vec3(.69, .588, .29), vec3(.808, .714, .384), sp), smoothstep(.5, .72, fbm(w * .021 + 40.)) * .62 * (1. - wood * .8));
 			L *= 1. - vec3(.42, .27, .36) * smoothstep(.08, .75, wood) * (.75 + .5 * (across(w, .12) - .3));
+			L = mix(L, L * vec3(1.30, 1.0, .74), gold * (.45 + .55 * wood));
+			if (snow > .5) L = mix(mix(vec3(.80, .855, .885), vec3(.955, .962, .955), sp), mix(vec3(.50, .60, .61), vec3(.66, .73, .72), sp), smoothstep(.10, .8, wood) * .82);
 			/* how the land rises */
 			vec2 e = vec2(1.6, 0.), G = vec2(look(w + e.xy).g - look(w - e.xy).g, look(w + e.yx).g - look(w - e.yx).g) / (2. * e.x);
 			float steep = max(1e-3, length(G)), lit = dot(G, vec2(.7071));
@@ -67,24 +74,26 @@ void fragment() {
 				F *= 1. - pool * vec3(.38, .44, .52) - cool * vec3(.30, .31, .28);
 			}
 			F = mix(F, vec3(.935, .92, .885), smoothstep(58., 64., h + (noise(w * .3) - .5) * 5.));
+			if (snow > .5) F = mix(F, vec3(.93, .945, .95) * (.55 + .5 * dot(F, vec3(.35, .5, .15)) / .7), .72);
 			L = mix(L, F, smoothstep(.3, .62, fell));
 			L = mix(L, vec3(.463, .361, .243), (1. - smoothstep(0., .22, abs(fell - .5))) * .30);
-			L = mix(L, vec3(.878, .792, .580), beach * .92);
+			L = mix(L, mix(vec3(.878, .792, .580), vec3(.905, .885, .83), snow), beach * .92);
 			L *= 1. + clamp(lit * .9, -.30, .17);
 			/* the lines of its height */
 			float I = zoom > 1.5 ? 4. : 8., k = h / I, near = abs(fract(k - .5) - .5) * I / steep * zoom, fat = mod(floor(k + .5), 3.) < .5 ? 1.25 : .8;
 			L = mix(L, vec3(.28, .20, .13), clamp((fat * .5 - near) / px + .5, 0., 1.) * smoothstep(.03, .09, steep) * step(.5, k) * (fat > 1. ? .46 : .30) * smoothstep(.35, .8, zoom));
 			/* fields, tracks */
 			float field = g.b, rows = sin((field > .75 ? w.y : w.x + w.y * .3) * 3.8);
-			L = mix(L, field > .75 ? vec3(.62, .47, .29) : vec3(.83, .74, .39), smoothstep(.2, .45, field) * .85 * (1. - .22 * step(0., rows) * smoothstep(1.6, 3., zoom)));
+			L = mix(L, mix(field > .75 ? vec3(.62, .47, .29) : vec3(.83, .74, .39), vec3(.89, .895, .88), snow * .82), smoothstep(.2, .45, field) * .85 * (1. - .22 * step(0., rows) * smoothstep(1.6, 3., zoom)));
 			g.g *= 1. - .62 * wood;
 			L = mix(L, vec3(.25, .17, .10), smoothstep(.16, .28, g.g) * (1. - smoothstep(.34, .50, g.g)) * .34 * (1. - beach));
-			L = mix(L, vec3(.88, .80, .62), smoothstep(.30, .50, g.g) * .80 * (1. - beach * .8));
+			L = mix(L, mix(vec3(.88, .80, .62), vec3(.80, .755, .68), snow), smoothstep(.30, .50, g.g) * .80 * (1. - beach * .8));
 			/* lakes and the river */
 			vec3 W = mix(P * vec3(.42, .69, .78), P * vec3(.66, .83, .84), .5 + .5 * streak);
+			W = mix(W, vec3(.80, .875, .885) * (.95 + .1 * streak), snow);
 			L = mix(L, W, clamp(fr * zoom / px + .5, 0., 1.));
 			L = mix(L, vec3(.19, .24, .26), line(fr * zoom, 1.3, px) * .75 * smoothstep(.3, 1.6, zoom));
-			L *= .87 + .13 * P / vec3(.90, .82, .62);
+			L *= mix(vec3(1.), .87 + .13 * P / vec3(.90, .82, .62), 1. - .6 * snow);
 		}
 		vec3 all = mix(sea, L, land);
 		/* paint gathers along the shore, and over it goes the pen, heavier to the south and east */

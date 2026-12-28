@@ -1,0 +1,156 @@
+class_name Net
+extends RefCounted
+## The ground of a village as its people know it: squares of half a metre, free or not, trodden or not, and the way from one to another. Laid out by a worker
+## when he first comes near (Net.new(...) reads only what does not change), so that it costs no frame.
+
+const C := 0.5
+const OFF_THE_WAY := 2.4          ## how much sooner they go round by a trodden way than straight over the grass
+
+var x0 := 0.0
+var z0 := 0.0
+var w := 0
+var h := 0
+var free := PackedByteArray()
+var way := PackedByteArray()      ## trodden, or a floor
+var grid := AStarGrid2D.new()
+
+## l: the island; box: the ground it covers; walls and solids as Things has them; slabs: floors to walk on; doors: always kept open; middle: where they come together
+func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, doors: Array, middle: Vector2) -> void:
+	x0 = box.position.x
+	z0 = box.position.y
+	w = ceili(box.size.x / C)
+	h = ceili(box.size.y / C)
+	var y := PackedFloat32Array()
+	y.resize(w * h)
+	free.resize(w * h)
+	way.resize(w * h)
+	for j in h:
+		for i in w:
+			var k := j * w + i
+			var x := x0 + (i + 0.5) * C
+			var z := z0 + (j + 0.5) * C
+			y[k] = Land.high_on(l, x, z)
+			free[k] = 1 if Land.shore_on(l, x, z) > 2.2 and Land.fresh(x, z) == null else 0
+			way[k] = 1 if Land.worn_on(l, x, z) > 0.5 else 0
+	for s: Dictionary in slabs:
+		if s.get("high") or s.get("bench"): continue
+		for j in range(maxi(0, floori((s.z0 - z0) / C)), mini(h, ceili((s.z1 - z0) / C))):
+			for i in range(maxi(0, floori((s.x0 - x0) / C)), mini(w, ceili((s.x1 - x0) / C))):
+				var x := x0 + (i + 0.5) * C
+				if x < s.x0 + 0.25 or x > s.x1 - 0.25: continue
+				var k := j * w + i
+				y[k] = maxf(y[k], s.y)
+				free[k] = 1
+				way[k] = 1
+	for j in range(1, h - 1):
+		for i in range(1, w - 1):
+			var k := j * w + i
+			if maxf(absf(y[k + 1] - y[k - 1]), absf(y[k + w] - y[k - w])) > 1.0: free[k] = 0
+	for q: Array in walls:
+		if q[6] < Land.high_on(l, q[0], q[1]) + 1.6: _bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30)
+	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
+	for s: Dictionary in slabs:
+		if s.get("bench"): _bar(Vector2(s.x0, (s.z0 + s.z1) / 2.0), Vector2(s.x1, (s.z0 + s.z1) / 2.0), (s.z1 - s.z0) / 2.0 + 0.05) if s.x1 - s.x0 > s.z1 - s.z0 else _bar(Vector2((s.x0 + s.x1) / 2.0, s.z0), Vector2((s.x0 + s.x1) / 2.0, s.z1), (s.x1 - s.x0) / 2.0 + 0.05)
+	for d: Vector2 in doors:
+		for n in 14:
+			for side: float in [-0.12, 0.12]:
+				var k := at(d.x + side, d.y - 1.3 + n * 0.2)
+				if k >= 0: free[k] = 1
+	_shut_in(near(middle.x, middle.y, 8.0))
+	grid.region = Rect2i(0, 0, w, h)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.update()
+	for j in h:
+		for i in w:
+			var k := j * w + i
+			if free[k] == 0: grid.set_point_solid(Vector2i(i, j))
+			elif way[k] == 0: grid.set_point_weight_scale(Vector2i(i, j), OFF_THE_WAY)
+
+## What cannot be walked to from the middle of the village is no place to be: the gap between a bed and the wall.
+func _shut_in(from: int) -> void:
+	if from < 0: return
+	var there := PackedByteArray()
+	there.resize(w * h)
+	there[from] = 1
+	var todo := PackedInt32Array([from])
+	while todo.size():
+		var k := todo[todo.size() - 1]
+		todo.remove_at(todo.size() - 1)
+		var i := k % w
+		if i == 0 or i == w - 1 or k < w or k >= w * (h - 1): continue
+		for q: int in [k - 1, k + 1, k - w, k + w]:
+			if free[q] and there[q] == 0:
+				there[q] = 1
+				todo.append(q)
+	free = there
+
+func _bar(a: Vector2, b: Vector2, r: float) -> void:
+	for j in range(maxi(0, floori((minf(a.y, b.y) - r - z0) / C)), mini(h, ceili((maxf(a.y, b.y) + r - z0) / C) + 1)):
+		for i in range(maxi(0, floori((minf(a.x, b.x) - r - x0) / C)), mini(w, ceili((maxf(a.x, b.x) + r - x0) / C) + 1)):
+			var p := Vector2(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C)
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < r: free[j * w + i] = 0
+
+## The number of the square at a place; -1 outside.
+func at(x: float, z: float) -> int:
+	var i := floori((x - x0) / C)
+	var j := floori((z - z0) / C)
+	return -1 if i < 0 or j < 0 or i >= w or j >= h else j * w + i
+
+func is_free(x: float, z: float) -> bool:
+	var k := at(x, z)
+	return k >= 0 and free[k] == 1
+
+func place(k: int) -> Vector2: return Vector2(x0 + (k % w + 0.5) * C, z0 + (k / w + 0.5) * C)
+
+## The nearest free square within r metres, or -1.
+func near(x: float, z: float, r := 3.0) -> int:
+	var best := -1
+	var m := 1e9
+	var n := ceili(r / C)
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var d := Vector2(i, j).length() * C
+			if d >= m: continue
+			var k := at(x + i * C, z + j * C)
+			if k >= 0 and free[k]:
+				m = d
+				best = k
+	return best
+
+## Whether one may go straight from one place to another; along a way, only if it is trodden all along.
+func clear(a: Vector2, b: Vector2) -> bool:
+	var ka := at(a.x, a.y)
+	var kb := at(b.x, b.y)
+	if ka < 0 or kb < 0: return false
+	var keeps := way[ka] == 1 and way[kb] == 1
+	var n := maxi(1, ceili(a.distance_to(b) / 0.25))
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		var k := at(p.x, p.y)
+		if k < 0 or free[k] == 0 or keeps and way[k] == 0: return false
+	return true
+
+## The way from one place to another, with its needless corners taken away; empty if there is none.
+func path(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var s := near(a.x, a.y)
+	var e := near(b.x, b.y)
+	var o := PackedVector2Array()
+	if s < 0 or e < 0: return o
+	var l := grid.get_id_path(Vector2i(s % w, s / w), Vector2i(e % w, e / w))
+	if l.is_empty(): return o
+	var i := 0
+	o.append(place(s))
+	while i < l.size() - 1:
+		var to := i + 1
+		var from := Vector2(x0 + (l[i].x + 0.5) * C, z0 + (l[i].y + 0.5) * C)
+		for step: int in [48, 34, 24, 17, 12, 8, 5, 3, 2]:
+			var j := mini(i + step, l.size() - 1)
+			if j <= to: break
+			if clear(from, Vector2(x0 + (l[j].x + 0.5) * C, z0 + (l[j].y + 0.5) * C)):
+				to = j
+				break
+		i = to
+		o.append(Vector2(x0 + (l[i].x + 0.5) * C, z0 + (l[i].y + 0.5) * C))
+	return o

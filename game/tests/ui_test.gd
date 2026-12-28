@@ -323,9 +323,79 @@ func see_book() -> void:
 	await snap("book4")
 	UI.it.panels.book._go("beasts")
 	await secs(0.5)
+	want(not UI.it.panels.book._thumbs[4].visible, "no page of runes while he has none")
 	await snap("book5")
 	tap(KEY_L)
 	await tick()
 	want(UI.is_open() == "", "L shuts it")
 	await secs(0.4)
 	await snap("book6")
+	Play.S.runes = {"ar": 1, "strong": 1} if Play.S.runes is Dictionary else ["ar", "strong"]
+	for k in Runes.DEF: Play.S.lib[k] = 1
+	Play.S.bound = {"hand": "bloodlust", "foot": "hunterStride", "eye": "keenEye"}
+	for s in ["winter", "autumn"]:
+		Play.S.season = s
+		UiChart.see_all()
+		tap(KEY_M)
+		await secs(0.8)
+		await snap("map_" + s)
+		tap(KEY_M)
+		await secs(0.4)
+		await snap("mini_" + s)
+	tap(KEY_L)
+	await secs(0.3)
+	UI.it.panels.book._go("runes")
+	await secs(0.5)
+	await snap("book7")
+	tap(KEY_L)
+
+func see_build() -> void:
+	Play.S.slots[7] = {"it": "stone", "n": 3}
+	Play.S.seen["bench"] = 1
+	await secs(0.3)
+	Main.it.building(true)
+	await secs(0.6)
+	want(Builder.on, "he builds")
+	await snap("build1")
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build2")
+	var t: Button = UI.it.panels.build.find_child("piece_daub", true, false)
+	want(t != null, "the daub wall is on the board")
+	if t:
+		await click_at(t.global_position + t.size / 2.0)
+		await secs(0.2)
+		want(Builder.k == "daub", "a press takes it in hand")
+		want(not Builder.board_open(), "and the board is shut")
+	await secs(0.3)
+	await snap("build3")
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(Builder.board_open(), "Tab opens the board")
+	tap(KEY_ESCAPE)
+	await secs(0.2)
+	want(not Builder.board_open() and Builder.on, "Escape shuts it and he goes on building")
+	tap(KEY_B)
+	await secs(0.3)
+	want(not Builder.on, "B ends it")
+	for q in ["l_ship", "timber", "elmWood", "bearPelt", "wolfPelt", "wolfBlood"]: Play.S.held[q] = 1
+	Ch1.c()["loom"] = 1
+	Ch1.c()["blot"] = 4
+	Main.it.building(true)
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build4")
+	press(Vector2(20, 300), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(not Builder.board_open(), "the right button shuts it")
+	Main.it.building(false)
+
+func see_keen() -> void:
+	Play.S.lib["keenEye"] = 1
+	Play.S.bound = {"eye": "keenEye"}
+	var h: Vector3 = main.hero.p
+	for q in [["deer", 14.0, -9.0], ["boar", 20.0, 6.0], ["wolf", 30.0, -20.0]]: Beasts.make(q[0], h.x - q[1], h.z + q[2])
+	main.hud.asked = {"label": "Take the Cat's Hush", "x": h.x + 1.0, "y": h.y + 1.6, "z": h.z + 1.0, "sub": Runes.DEF.catFoot.x}
+	await secs(0.5)
+	await snap("keen")
+	main.hud.asked = {}

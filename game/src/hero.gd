@@ -175,6 +175,7 @@ func dress(w: Dictionary) -> void:
 		"baldric": in_hand.get("back"), "loop": in_hand.get("hip")}
 	for n: String in on: fig.parts[n].visible = true if on[n] else false
 	if not w.get("cloak"): hang.still_capes()
+	hang.tuck(true if w.get("hood") else false)
 	fists()
 
 ## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or stowed on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" (what has a haft or a blade). null empties it.
@@ -783,11 +784,32 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
 	B.one_hand = not in_hand.has("arm")
+	if heavy and not F: _by_the_legs()
 	B.reach_r = reach.R if reach.R != null else {}
 	B.reach_l = reach.L if reach.L != null else {}
 	if not (F or swim or down or rung):
 		B.earth = _under
 		if not (aloft or hopping or tilt > 0.05): B.floor_at = _under
+
+## A beast over his shoulders is held by a foreleg and a hind leg: each hand takes the one that hangs nearest to it (as it lay the frame before, which hangs on the same shoulders).
+func _by_the_legs() -> void:
+	var b: Variant = Fight.carrying()
+	if b == null or b.fig == null or not b.fig.S.at.has("fL_lo"): return
+	var R := Basis(Vector3.UP, -(b.rotation.y - PI / 2.0))
+	for s: String in ["R", "L"]:
+		var x := -0.36 if s == "R" else 0.36
+		var best := {}
+		var m := 1e9
+		for l: String in ["fL", "fR", "hL", "hR"]:
+			var a: Vector3 = R * (b.fig.bone(l + "_lo").origin - b.p)
+			var e: Vector3 = R * (b.fig.bone(l + "_ft").origin - b.p)
+			var p_ := a.lerp(e, 0.7)
+			var far := p_.distance_to(Vector3(x, 1.36, 0.24))
+			if far < m:
+				m = far
+				var way := (e - a).normalized()
+				best = {"p": p_, "y": way if way.y > 0.0 else -way, "k": 16.0, "e": Vector3(signf(x) * 0.6, -0.9, 0.1)}
+		reach[s] = best
 
 func _free_pose(v_: PackedVector4Array, k: float, kin: float) -> Body.Pose:
 	var P := _shown
@@ -859,7 +881,7 @@ func _face(dt: float) -> void:
 	m.set_blend_shape_value(2, _grit)
 	var t: Variant = one.get("track")
 	var T := Strokes.TRACK
-	var k := "fist" if rung and climbs else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
+	var k := "fist" if rung and climbs or heavy else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
 	grasp("R", k)
 	grasp("L", k)
 
