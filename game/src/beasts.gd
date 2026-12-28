@@ -437,27 +437,37 @@ const BED_WIDE := {"wolf": 0.24, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man"
 static var _beds := {}              ## the bodies that press the grass flat: [the body, where it lay, its points on the ground, how wide]
 
 ## The grass is pressed flat under a body for as long as it lies there. Called every tick; a body is given its bed when it has come to rest.
-static func _lie_down() -> void:
+static func _lie_down(dt: float) -> void:
 	for id: int in _beds.keys():
 		var q: Array = _beds[id]
-		if is_instance_valid(q[0]) and _lies(q[0]) and _middle(q[0]).distance_to(q[1]) < 0.35: continue
+		if is_instance_valid(q[0]) and (_fallen() if q[0] is Hero else _lies(q[0])) and _middle(q[0]).distance_to(q[1]) < 0.35: continue
 		_beds.erase(id)
 		Build.look_again(q[1])
 	for b in list:
 		if b.alive or _beds.has(b.get_instance_id()) or not _lies(b): continue
-		var points := PackedVector2Array()
-		for n: String in BED.man if b.K.has("man") else BED.beast:
-			var o := b.fig.bone(n).origin
-			points.append(Vector2(o.x, o.z))
-		var at := _middle(b)
-		_beds[b.get_instance_id()] = [b, at, points, BED_WIDE.get("man" if b.K.has("man") else b.k, 0.25)]
-		Build.look_again(at)
+		_press(b, "man" if b.K.has("man") else b.k)
+	var h: Hero = Main.it.hero
+	_down_t = _down_t + dt if h.down else 0.0
+	if _fallen() and not _beds.has(h.get_instance_id()): _press(h, "man")
+
+static func _press(b: Variant, kind: String) -> void:
+	var points := PackedVector2Array()
+	for n: String in BED.man if kind == "man" else BED.beast:
+		var o: Vector3 = b.fig.bone(n).origin
+		points.append(Vector2(o.x, o.z))
+	var at := _middle(b)
+	_beds[b.get_instance_id()] = [b, at, points, BED_WIDE.get(kind, 0.25)]
+	Build.look_again(at)
+
+## The hero himself has fallen and lies still.
+static func _fallen() -> bool: return _down_t > 1.3
+static var _down_t := 0.0
 
 static func _lies(b: Foe) -> bool:
 	return b.st == "dead" and not b.held and b.wait <= 0.0 and b.visible and b.fig != null and b.gone > 1.3 and (b.fig.fall == null or b.fig.fall.asleep)
 
-static func _middle(b: Foe) -> Vector3:
-	return b.fig.bone("Hips" if b.K.has("man") else "chest").origin
+static func _middle(b: Variant) -> Vector3:
+	return b.fig.bone("Hips" if b is Hero or b.K.has("man") else "chest").origin
 
 static func covers(x: float, z: float) -> bool:
 	var at := Vector2(x, z)
@@ -506,7 +516,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				b._late = 0.0
 				continue
 		b.tick(dt)
-	_lie_down()
+	_lie_down(dt)
 
 ## A dead one laid somewhere by hand: over a stone at a blot.
 static func lay(b: Foe, where: Vector3, yaw := 0.0) -> void:
