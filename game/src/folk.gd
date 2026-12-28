@@ -28,6 +28,7 @@ const SET := {
 	"Gorm": {"head": "head_m2"}}
 
 ## where there is something to do: at what, whose craft (any's if none), the work (Ways.DO) or the movement, what he holds
+const AT_THE_LOOM := 0.60
 const WORK := {"loom": ["weaver", "weave"], "quern": ["farmer", "grind"], "workbench": ["smith", "knock", "mallet"], "furnace": ["smith", "knock", "mallet"], "woodenWell": ["", "haul"],
 	"dryingRack": ["fisher", "hang"], "stall": ["merchant", ""], "trough": ["farmer", "fork"], "haystack": ["farmer", "fork"], "choppingBlock": ["farmer", "split", "stoneAxe"]}
 const LIKE := {"fisherman": "fisher", "salt": "merchant", "trader": "merchant"}      ## who does whose work, when there is none of his own
@@ -243,6 +244,10 @@ static func _spots(v: Place) -> void:
 			if s:
 				s.work = WORK[q.n][1]
 				if WORK[q.n].size() > 2: s.tool = WORK[q.n][2]
+				if q.n == "loom":      # the hands go to the cloth itself: not somewhere in the nearest free square
+					s.x = q.x + sin(a) * AT_THE_LOOM
+					s.z = q.z + cos(a) * AT_THE_LOOM
+					s.yaw = a + PI
 			break
 	for o: Dictionary in _lots(p):
 		if o.get("door") and not o.get("ruin"): _spot(v, o.door.x + 1.5, o.door.z + 1.7, o.door.x + 1.5, o.door.z + 6.0)
