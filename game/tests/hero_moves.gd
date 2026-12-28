@@ -6,6 +6,10 @@ func play() -> void:
 	var I: Hands = main.hands
 	eye = [1.57, 3.0, 1.1]
 	var yard := [60.0, 4.0, -1.4]
+	ticks(5)
+	h.one = {}   # not the waking at the wreck
+	h.fixed = null
+	main.hud.visible = false
 	if on("sneak"):
 		set_at(yard[0], yard[1], yard[2])
 		I.sneak_on = true
@@ -33,6 +37,8 @@ func play() -> void:
 		set_at(x, -1.7, 1.77)
 		eye = [1.57, 3.4, 1.3]
 		await strip("tread", 5, 12)
+		eye = [2.4, 3.6, 2.6]
+		await strip("tread_over", 5, 12)
 		hold("w")
 		ticks(40)
 		await strip("swim", 10, 8)
@@ -89,13 +95,15 @@ func play() -> void:
 	if on("rest"):
 		set_at(yard[0], yard[1], yard[2])
 		eye = [0.9, 2.8, 1.2]
-		for c in ["sit", "sit_ground", "sleep", "row"]:
-			h.fixed = {"x": h.p.x, "y": h.p.y, "z": h.p.z, "yaw": h.yaw, "clip": c, "lie": c == "sleep"}
+		for c in ["sit", "sit_ground", "sleep", "lie", "row"]:
+			var abed: bool = c == "sleep" or c == "lie"
+			eye = [0.9, 2.4, 1.5] if abed else [0.9, 2.8, 1.2]
+			h.fixed = {"x": h.p.x, "y": h.p.y + (0.4 if abed else 0.0), "z": h.p.z, "yaw": h.yaw, "clip": c, "lie": abed, "tilt": -PI / 2.0 if abed else 0.0}
 			ticks(50)
 			await strip("fixed_" + c, 2, 40, 2)
 			h.fixed = null
 			ticks(20)
-	if on("fight") or on("moves") or on("load") or on("eye"): await ring()
+	if on("fight") or on("moves") or on("load") or on("eye") or on("guarded") or on("torch"): await ring()
 
 ## In the ring, armed as in the game.
 func ring() -> void:
@@ -191,6 +199,31 @@ func ring() -> void:
 			await snap(n + "_run")
 			hold("w", 0.0)
 			Arena.clear()
+	if on("guarded"):   # on guard, and with the bow drawn, back, to the sides and on
+		for set_: Array in [["woodSword", true], ["bow", false]]:
+			_armed([set_[0]], set_[1])
+			Play.S.arrows = 20
+			_post("boar", 6.0)
+			Fight.guard(true)
+			ticks(30)
+			eye = [2.3, 3.6, 1.5]
+			for k: String in ["s", "a", "d", "w"]:
+				main.hero.place(Arena.at, PI)
+				hold(k)
+				ticks(25)
+				await strip("guarded_%s_%s" % [set_[0], k], 5, 7)
+				hold(k, 0.0)
+				ticks(20)
+			Fight.guard(false)
+	if on("torch"):
+		for t: float in [12.0, 20.5, 23.5]:
+			Sky3.to(t)
+			_armed(["torch"])
+			main.hero.torch_on = true
+			eye = [0.5, 3.0, 1.3]
+			ticks(30)
+			await strip("torch_%d" % int(t), 1, 5)
+		Sky3.to(11.0)
 	if on("fight"):
 		eye = [1.2, 3.4, 1.4]
 		for set_: Array in [["woodSword", true], ["ironSword", false], ["flintSpear", true], ["stoneAxe", false], ["cudgel", false], [null, false]]:
