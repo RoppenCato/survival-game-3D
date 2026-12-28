@@ -29,7 +29,7 @@ found: `docs/testing/`.
 | Who | What | Since |
 | --- | --- | --- |
 | Doug, SD | The rite's music (hummed) and some small sounds are still only the old ones; sharper effects need a licence that only Robin can accept (Stable Audio) | 2026-12-28 |
-| Lorne, LD | The words on Thorgunna's stone and on the claim stone; the old names of the stars (`LORE?`) | 2026-12-28 |
+| Lorne, LD | The three people of Torstensdal and the old names of the stars (`LORE?`), words for winter and the ice (under way) | 2026-12-28 |
 
 ## After this, when Robin has played
 
