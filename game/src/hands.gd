@@ -19,9 +19,13 @@ var wind := true         ## he has breath to run
 
 func drop() -> void:
 	for q in k: k[q] = 0.0
+	auto = false
+	let_go()
+
+## What his hands do, but not where he goes.
+func let_go() -> void:
 	lmb = false
 	rmb = false
 	use = false
-	auto = false
 	face = false
 	aim = false

@@ -134,7 +134,7 @@ func _health(dt: float) -> void:
 
 func _draw_bars(c: Control) -> void:
 	var grow := clampf((Play.max_hp() - 100.0) * 1.3, 0.0, 170.0)
-	var at := Vector2(18, 16)
+	var at := Vector2(18 if UI.is_open() != "bag" else UiBag.EDGE + UiBag.W + 22.0, 16)      # beside the boards while they stand there
 	var w := 300.0 + grow
 	UiLook.nine(c, "bars", Rect2(at, Vector2(w, 84)))
 	var track := w - 104.0
@@ -478,7 +478,7 @@ func _draw_news(c: Control) -> void:
 
 func _toasts(c: Control) -> void:
 	var p := Vector2(size.x / 2.0 + 236.0, size.y - 46.0)
-	if UI.is_open() != "": p = Vector2(size.x - 280.0, size.y - 46.0)
+	if UI.is_open() != "": p = Vector2(size.x - 280.0 if UI.is_open() != "bag" else size.x / 2.0, size.y - 46.0)
 	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
 	elif Builder.on: p.x = size.x / 2.0 + 480.0      # past the building keys
 	elif Play.hand_kind_of(Play.in_hand()) == "bow": p.x += 70.0 + (56.0 if Play.S.arrows and Play.S.flints else 0.0)      # beside the arrows, not over them

@@ -290,7 +290,8 @@ static func open(p: Variant, id: Variant = null) -> void:
 	shut(true)
 	Play.hush()
 	Fight.let_go()
-	Main.it.hands.drop()
+	if p == "bag": Main.it.hands.let_go()      # his legs go on
+	else: Main.it.hands.drop()
 	_open = p
 	var q: UiPanel = it.panels[p]
 	q.come(id)
@@ -380,11 +381,17 @@ func _pieces() -> void:
 	if up: p.come()
 	else: p.go()
 
+var _held_at := Vector2.ZERO
+
 ## The mouse is his eye while he plays and a pointer while anything stands open. Tests leave Robin's own alone.
 func _mouse() -> void:
 	if Main.it.args.has("quiet"): return
-	var free: bool = _open != "" or Builder.board_open() or not get_window().has_focus()
+	var free: bool = _open != "" and not (_open == "bag" and panels.bag.turning) or Builder.board_open() or not get_window().has_focus()
 	var m := Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
 	if m == _mode and Input.mouse_mode == m: return
+	var back: bool = _open == "bag" and _mode != m      # the pointer comes back to where he took hold of the world
+	if back and not free: _held_at = get_window().get_mouse_position()
 	_mode = m
 	Input.mouse_mode = m
+	if back and free and _held_at != Vector2.ZERO: get_viewport().warp_mouse(_held_at)
+	if free: _held_at = Vector2.ZERO

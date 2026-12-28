@@ -207,6 +207,13 @@ func new_game(n: int, name_: String, chapter := 0) -> void:
 func busy() -> bool:
 	return UI.is_open() != "" or Builder.board_open() or UI.fading != null or view.shows != null
 
+## The bag stands open and he goes about all the same (Robin, 2026-12-28); his hands are busy with it.
+func roams() -> bool:
+	return UI.is_open() == "bag" and UI.fading == null and view.shows == null and not Builder.board_open()
+
+func nearer(yes: bool) -> void:
+	view.want = clampf(view.want * (0.88 if yes else 1.13), 1.2, 17.0)
+
 func building(on: bool, kind := "") -> void:
 	if on != hands.build or on and kind: Builder.open(on, kind)
 
@@ -256,8 +263,8 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_RIGHT:
 			hands.rmb = e.pressed
 			Fight.guard(e.pressed)
-		MOUSE_BUTTON_WHEEL_UP: view.want = clampf(view.want * 0.88, 1.2, 17.0)
-		MOUSE_BUTTON_WHEEL_DOWN: view.want = clampf(view.want * 1.13, 1.2, 17.0)
+		MOUSE_BUTTON_WHEEL_UP: nearer(true)
+		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
 const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
@@ -265,7 +272,7 @@ const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
 	if KEYS.has(c):
-		hands.k[KEYS[c]] = 1.0 if e.pressed and not busy() else 0.0
+		hands.k[KEYS[c]] = 1.0 if e.pressed and (not busy() or roams()) else 0.0
 		if e.pressed and KEYS[c] in ["w", "s"]:
 			hands.auto = false
 			if not e.echo and not busy() and Play.S.aboard == 3: Ship.trim(1 if KEYS[c] == "w" else -1)
@@ -288,6 +295,11 @@ func _pressed(e: InputEventKey) -> void:
 	if panel:
 		if c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
 		elif OPENS.has(c) and not panel in ["menu", "end"]: UI.open(OPENS[c])
+		elif roams():
+			match c:
+				KEY_SPACE: hands.jump = true
+				KEY_X: hands.walk_on = not hands.walk_on
+				KEY_C: hands.sneak_on = not hands.sneak_on
 		return
 	if UI.fading != null: return
 	if hands.build and Builder.input(e): return
@@ -352,7 +364,7 @@ func step(real: float) -> void:
 func _frame(real: float) -> void:
 	var still: bool = UI.is_open() in ["menu", "title"]
 	var dt := 0.0 if still else Fight.flow(real)   # a blow that lands holds the breath an instant
-	if busy(): hands.drop()
+	if busy() and not roams(): hands.drop()
 	_hour(real)
 	Fight.tick(dt, real)
 	Boat.tick(dt)

@@ -210,11 +210,49 @@ func see_bag() -> void:
 	press(make.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, false)
 	want(Play.count("torch") > was + 6, "held it goes on making: %d" % Play.count("torch"))
 	await secs(0.5)
+	# Q lays the rows under the bar in order; the bar stays
+	var had := {}
+	for q in Play.S.slots: if q: had[q.it] = int(had.get(q.it, 0)) + int(q.n)
+	var bar: Array = Play.S.slots.slice(0, 6).map(func(q): return q.it if q else "")
+	tap(KEY_Q)
+	await tick()
+	var now := {}
+	for q in Play.S.slots: if q: now[q.it] = int(now.get(q.it, 0)) + int(q.n)
+	want(had == now and bar == Play.S.slots.slice(0, 6).map(func(q): return q.it if q else ""), "Q sorts the bag, loses nothing and leaves the bar")
+	await press_on("Stats")
+	await secs(0.2)
+	await snap("bag_stats")
+	await press_on("Gear")
+	# he goes about with it open, and the mouse held beside the boards turns the eye
+	var from: Vector3 = main.hero.p
+	key(KEY_W)
+	await secs(1.0)
+	want(main.hero.p.distance_to(from) > 2.5 and UI.is_open() == "bag", "he runs with the bag open: %.1f m in a second" % main.hero.p.distance_to(from))
+	await snap("bag_walk")
+	key(KEY_W, false)
+	await secs(0.3)
+	var yaw: float = main.view.yaw
+	var mid := Vector2(UI.it.size.x / 2.0 if UI.it is Control else 1075.0, 400.0)
+	press(mid)
+	var e := InputEventMouseMotion.new()
+	e.position = mid + Vector2(60, 0)
+	e.screen_relative = Vector2(60, 0)
+	e.relative = Vector2(60, 0)
+	get_viewport().push_input(e, true)
+	press(mid, MOUSE_BUTTON_LEFT, false)
+	await tick()
+	want(absf(main.view.yaw - yaw) > 0.05 and UI.it.panels.bag.turning == 0, "held beside the boards the mouse turns the eye")
+	yaw = main.view.yaw
+	mouse(mid + Vector2(90, 0))
+	want(main.view.yaw == yaw, "and let go it does not")
+	want(not main.hands.lmb and main.hero.one.is_empty(), "a press beside the boards is no blow")
 	tap(KEY_TAB)
 	await tick()
 	want(UI.is_open() == "", "Tab shuts it")
 
 func see_chest() -> void:
+	for i in range(6, Play.S.slots.size()): Play.S.slots[i] = null
+	Play.S.slots[9] = {"it": "leather", "n": 4}
 	Play.S.chest["t"] = [{"it": "wood", "n": 30}, null, {"it": "berries", "n": 4}, null, {"it": "leather", "n": 5}, null, null, null, null, null, null, null]
 	UI.open("bag", "t")
 	await secs(0.3)
@@ -226,6 +264,16 @@ func see_chest() -> void:
 	click_at(cell("bag", 9), MOUSE_BUTTON_LEFT, true)
 	await tick()
 	want(Play.S.chest.t[4].n == 5 + l and it(9) == "", "Shift sends the leather onto the leather")
+	Play.S.slots[12] = {"it": "berries", "n": 6}
+	Play.S.slots[13] = {"it": "rope", "n": 2}
+	tap(KEY_Z)
+	await tick()
+	want(Play.S.chest.t[2].n == 10 and it(12) == "" and it(13) == "rope", "Z puts in what the chest holds already")
+	Play.S.slots[12] = {"it": "berries", "n": 1}
+	var few := Play.count("berries")
+	tap(KEY_V)
+	await tick()
+	want(Play.count("berries") == few + 10 and Play.S.chest.t[2] == null, "V fills up what he carries: %d" % Play.count("berries"))
 	drag(cell("bag", 0), cell("chest", 7))
 	await tick()
 	want(Play.S.chest.t[7] and Play.S.chest.t[7].it == "stoneAxe" and Play.S.hand == -1, "his axe laid in the chest leaves his hand")

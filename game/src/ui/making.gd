@@ -3,8 +3,8 @@ extends Control
 ## What can be made, beside the bag: the list by where it is made (what stands at hand comes first), and a card for the one chosen: its picture, what it is
 ## and does, what it takes. Make: a press for one, held for many.
 
-const W := 620.0
-const LIST := 226.0
+const W := 560.0
+const LIST := 218.0
 const PLACES := [["", "By hand", ""], ["bench", "At a workbench", "Needs a workbench"], ["fire", "Over a fire", "Needs a fire"], ["loom", "On the loom", "Needs a loom"]]
 
 static var chosen := ""

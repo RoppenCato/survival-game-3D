@@ -40,6 +40,7 @@ func tick(dt: float) -> void:
 	paper.position = m - paper.size / 2.0
 	_less.position = m + Vector2.from_angle(0.62 * PI) * (RIM - 1.0) - Vector2(14, 14)
 	_more.position = m + Vector2.from_angle(0.38 * PI) * (RIM - 1.0) - Vector2(14, 14)
+	_under.visible = panel != "bag"      # the making stands there
 	_less.visible = panel != ""
 	_more.visible = panel != ""
 	var up := Vector2(0, -1)
