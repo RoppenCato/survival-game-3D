@@ -29,7 +29,7 @@ found: `docs/testing/`.
 | Who | What | Since |
 | --- | --- | --- |
 | Murray, AD | Nothing open. Small known faults: a deer's lower hind leg can cut through the table's edge; a two-stemmed birch leaves a stump with one stem; a swimming seal has a hard-edged patch by the neck very close up under water | 2026-12-28 |
-| Lorne, LD | To read over what Angus, GD wrote on 2026-12-28: the line for the great footprint in the cave (`line.cave.traces`), and three quest hints that name the new ways on the starter island (`game/text/quests.json`) | 2026-12-28 |
+| Lorne, LD | Nothing open. The words for the larger island and the cave are read over and reworded; not yet read in play | 2026-12-28 |
 | Doug, SD | Nothing open. The rite's music and a few names have only the old sound; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-28 |
 
 ## Known and small
