@@ -77,9 +77,9 @@ def big(L): # the piece on the spit is a whole haunch, the stick through the mid
     return L
 stick = rod((-.62, 0, 0), (.62, 0, 0), .0115, .0095, 4, 3, 9, 26, .07); turned = lambda L: [s.move(rot(0, 0, 0)) for s in L]; add('meat', meat(False)); add('spitRaw', [stick] + big(meat(False, False))); add('spitDone', [stick] + big(meat(True, False)))
 add('spitFork', [rod((0, 0, -.12), (.004, 0, .50), .0185, .0145, 5, 2, 10, 16), rod((.004, 0, .47), (.002, .062, .625), .0125, .0095, 6, 1, 8, 7), rod((.004, 0, .47), (0, -.058, .610), .0130, .0095, 7, 1, 8, 7), rod((0, 0, .22), (.030, .022, .262), .0085, .0075, 8, 0, 7, 3)], ground=0)
-# --- the trunk in lengths, and what is left of the tree
+# --- the trunk in lengths (what is left of the tree, stump_*, is the tree's own foot: trees.py, timber.py)
 for k, sd in (('pine', 21), ('birch', 22), ('oak', 24)):
-    add('trunk_' + k, trunk(k, (-.75, 0, .165), (.75, 0, .165), .170, .158, sd), ground=0); add('stump_' + k, stump(k, .185 if k != 'birch' else .165, .30, sd + 2), ground=0)
+    add('trunk_' + k, trunk(k, (-.75, 0, .165), (.75, 0, .165), .170, .158, sd), ground=0)
 # the cut in a standing tree: its upper face falls away into the dark, its lower one catches the light, chips stand along the lips (x is out of the tree; the light is painted in, for the tree is not opened)
 n, w = 15, .125; t = np.linspace(-1, 1, n); R = np.random.RandomState(8); lip = np.sqrt(np.clip(1 - t ** 2, 0, 1)); P, C, N = [], [], []
 for s, k in ((1.0, 0), (.90, 1), (.5, 2), (.04, 3), (-.04, 4), (-.42, 5), (-.90, 6), (-1.0, 7)):
