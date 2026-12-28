@@ -396,6 +396,9 @@ static func tick(dt: float) -> void:
 				s.shags = []
 			continue
 		if not s.on: _fill(s)
+		if Ice.grown > 0.3 and s.seals.size() + s.shags.size():      # the sea has frozen round it: they are off to open water
+			s.seals = []
+			s.shags = []
 		if d < MARK and not UiChart.seen(s.x, s.z): UiChart.find(Vector2(s.x, s.z), 34.0 / UiChart.SQUARE)
 		for q: Seal in s.seals: _lives(q, dt, p)
 		for b: Shag in s.shags: _sits(b, dt, p)
@@ -483,7 +486,7 @@ static func _lives(q: Seal, dt: float, p: Vector3) -> void:
 			q.x += sin(q.yaw) * 1.6 * dt
 			q.z += cos(q.yaw) * 1.6 * dt
 			if q.t < 0.0:
-				if q.home == null and q.stay < 0.0: q.st = "gone"
+				if q.home == null and (q.stay < 0.0 or d > 110.0): q.st = "gone"      # further than it would swim after him: under sail he is away from it
 				elif not _rises(q, false): q.t = 2.0
 			if q.t < 0.0 or q.y < -3.0:
 				q.pitch = 0.0

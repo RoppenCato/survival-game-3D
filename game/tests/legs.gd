@@ -29,9 +29,9 @@ func _leg(leg: String) -> int:
 	Play.S.seen.landed = 1
 	Play.settle()
 	var a: Vector2 = WATER[leg][0]
-	for i in 400:      # open water nearest that place
+	for i in 700:      # open water nearest that place, deep enough for what he goes in
 		var q: Vector2 = a + Vector2(sin(i * 2.4), cos(i * 2.4)) * sqrt(i) * 3.0
-		if Land.coast(q.x, q.y) < -9.0:
+		if Land.coast(q.x, q.y) < (-24.0 if main.args.has("sail") else -9.0):
 			a = q
 			break
 	h().fixed = null

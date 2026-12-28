@@ -151,8 +151,9 @@ func _rower() -> void:
 		await _afloat(OPEN.x, OPEN.y, OPEN.z)
 		var n := "fish" if fish else "row"
 		var t0 := Time.get_ticks_usec()
-		if not want(Rowers.send(fish, 150.0), "there is water for them"): continue
-		say("made in %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+		var there := Rowers.send(fish, 150.0)
+		t0 = Time.get_ticks_usec() - t0
+		if not want(there, "there is water for them, set out in %.1f ms" % (t0 / 1000.0)): continue
 		var R := Rowers.it
 		key(KEY_W)
 		var least := 1e9
@@ -259,6 +260,8 @@ func _times(what: String) -> void:
 ## Winter: what lies frozen in, met on foot; and a skerry in the ice.   only=ice season=winter
 func _ice() -> void:
 	var s := _the()
+	Play.S.aboard = 0      # out of the boat the part before left him in
+	h().fixed = null
 	Play.S.season = "winter"
 	Sky3.own_season = ""
 	Sky3.set_season("winter", true)
@@ -341,11 +344,12 @@ func _load() -> void:
 ## The map before he has seen a skerry and after he has lain by it.   only=chart
 func _chart() -> void:
 	var s := _the()
-	want(not UiChart.seen(s.x, s.z), "not on the map before he has been there")
+	if main.args.only == "chart": want(not UiChart.seen(s.x, s.z), "not on the map before he has been there")
 	await _afloat(s.x + 80.0, s.z + 55.0, atan2(-1.0, 1.0))      # as far off as the row goes by
 	await secs(4.0)
 	want(UiChart.seen(s.x, s.z), "on the map when he has seen it")
 	UI.open("map")
 	await secs(1.5)
 	await _snap("chart")
-	UI.open(null)
+	UI.shut()
+	await secs(0.5)

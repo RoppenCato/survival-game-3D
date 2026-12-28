@@ -69,33 +69,34 @@ Five, over open grass near him in spring and summer, by day, in fair weather. Th
 
 ## The deep: what he meets at sea
 
-**By the metre, not by the clock** (Angus, GD, 2026-12-28; the numbers are mine). `Deep._meet` counts the open water since there was last anything to look at; after 235 to 300 m (`MEET`) the next comes, one at a time, never the
-same twice running. Under sail a second counts as 4.1 m (`SAIL`), so that a minute or so lies between. What is near stops the count, a skerry too (100 m, before him). Where there is no water for what was chosen, another is tried 12 m on.
+**By the metre, not by the clock** (Angus, GD, 2026-12-28; the numbers are mine). `Deep._meet` counts the open water since there was last anything to look at; after 200 to 255 m (`MEET`) the next sets out, one at a time, never the
+same twice running, and it takes some more metres until it is met: 270 m from one to the next in the middle. Under sail a second counts as 4.1 m (`SAIL`), so that a minute or so lies between. What is near stops the count, a skerry too (100 m, before him).
+Where there is no water for what was chosen, the others are tried at once, and again 12 m on.
 How often each comes is in `COMES`; what cannot be (porpoises by night, the boat in rain) is left out of the draw.
 
-- **The great shadows** (Robin, 2026-11-24): a fish, a whale, a great whale, the longest (115 m). Not more often than before: at least 130 to 380 s apart (`EVERY`), five in 39 minutes of rowing before and after. For the largest the gulls leave,
+- **The great shadows** (Robin, 2026-11-24): a fish, a whale, a great whale, the longest (115 m). Not more often than before: at least 130 to 380 s apart (`EVERY`); five in 29 minutes of rowing before, five in 39 now. For the largest the gulls leave,
   the music sinks and the eye draws back (`View.back`). Never named, never an attack. On the ice they go by the clock.
 - **Porpoises** run beside her bow for half a minute.
-- **A boat with two in it** (`rowers.gd`): on their way (three of five times), or lying still with a line out. They set out 330 m off, so they are a speck first; go by at 7 to 13 m, look at him, one lifts a hand, and on they go. They steer clear of land and
+- **A boat with two in it** (`rowers.gd`): on their way (two times of three), or lying still with a line out; about one in five minutes of rowing. They set out 330 m off, so they are a speck first; go by at 7 to 13 m, look at him, one lifts a hand, and on they go. They steer clear of land and
   of him, and are as solid as his boat. By day and in fair weather only. They say nothing. The four people are made while the game loads and dyed anew each time.
 - **A seal** comes up before the boat two or three times, looks and is gone (`Skerry.visitor`).
 - **Adrift** (`DRIFT`): driftwood, a beam, a barrel, a net on its floats with two fish in it, a chest with a little of something. His when he rows over it.
 - **In winter** the same things lie frozen into the ice, one for each 170 to 260 m he walks (`_frozen`); his when he walks over them.
 
-**The skerries** (`Skerry.AT`: x, z, seed, size, the way the ice went): 0 off Saltvik, 1 east of the big island on the way from Ulfar's to the old pines, 2 between Saltvik and Ulfar's, 3 between the big island and Tangholm, 4 between Tangholm and the old pines. At least 45 m beside every straight line between two landing places. Each is an island of its own to
-the game (`Land.isles` 11 to 15, made in `Skerry.raise` before the land is laid out), so height, shore, waves, map and landing work by themselves. It is seen on the map when he has seen it. Two seals to five and as many cormorants, there while he is within 230 m. A
+**The skerries** (`Skerry.AT`: x, z, seed, size, which way it lies): 0 off Saltvik, 1 east of the big island on the way from Ulfar's to the old pines, 2 between Saltvik and Ulfar's, 3 between the big island and Tangholm, 4 between Tangholm and the old pines. Between the rock and any straight way over open water from one island or jetty to another lie 24 m or more (`bot=sealife only=ways` holds to it: run it when one is moved). Each is an island of its own to
+the game (`Land.isles` 11 to 15, made in `Skerry.raise` before the land is laid out), so height, shore, waves, map and landing work by themselves. It is on the map once he has been within 110 m. Two seals to five and as many cormorants, there while he is within 230 m, gone when the sea has frozen. A
 seal lifts its head at 75 m, slides in at 17 to 30 and looks at him from the water. Driftwood and flint ashore (ids from 2,000,000), nothing he needs. A ring of solids that only a hull feels (`_rim`: they begin at nine metres, over his head) keeps her bow off the rock.
 
 **Measured** with `sh tools/run.sh bot=legs only=saltvik,pines,ulfar seed=7` (rows them as a man with a map would; prints the longest time with nothing; `sail=1` in the ship). Three seeds each, seconds:
 
 | Stretch | before | now | under sail |
 | --- | --- | --- | --- |
-| Tangholm to Saltvik, 1522 m | 94, 106, 72 | 67, 72, 58 | 70 to 76 |
-| Ulfar's to the old pines, 1393 m | 108, 164, 77 | 56, 64, 63 | 56 to 73 |
-| to Ulfar's, 985 m | 100, 56, 121 | 58, 45, 55 | not measured to its end |
+| Tangholm to Saltvik, 1521 m | 94, 106, 72 | 56, 58, 57 | SAIL1 |
+| Ulfar's to the old pines, 1393 m | 108, 164, 77 | 54, 58, 54 | SAIL2 |
+| the big island to Ulfar's, 985 m | 53, 100, 56, 121 | 45, 49, 49 | SAIL3 |
 
-`sh tools/run.sh bot=sealife only=rock,beasts,rower,adrift,ice,card out=<folder> [i=0..4] [clock=20.6]` lands on a skerry, looks at every beast, meets the boats, gathers what drifts and measures it.
-**Cost** at 3440 by 1440: nothing near 0.01 ms of the card, a skerry 34 m off 0.10, the boat 22 m off 0.04; the processor 0.07, 0.04 and 0.25 ms. Loading takes 0.2 s more.
+`sh tools/run.sh bot=sealife only=ways,rock,beasts,rower,adrift,chart,ice,card,load out=<folder> [i=0..4] [clock=20.6]` lands on a skerry, looks at every beast, meets the boats, gathers what drifts and measures it.
+**Cost** at 3440 by 1440: nothing near 0.01 ms of the card, a skerry 34 m off 0.10, the boat 23 m off 0.02; the processor 0.04, 0.04 and 0.17 ms. Loading takes a quarter of a second more.
 
 ## Looking at it
 

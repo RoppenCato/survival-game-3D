@@ -15,7 +15,7 @@ const WITH := 0.8                        ## while it is still coming it goes wit
 const FIRST := Vector2(60, 200)          ## seconds out there before the first may come, and between two
 const EVERY := Vector2(130, 380)
 ## What he meets at sea comes by the metre and not by the clock, one thing at a time (Angus, GD, 2026-12-28): so many metres of open water from the last, whatever it was, to the next.
-const MEET := Vector2(235, 300)
+const MEET := Vector2(200, 255)
 const FROZEN := Vector2(170, 260)       ## and so many on foot over the ice, from one thing frozen in to the next
 const SAIL := 4.1                        ## the ship is twice as fast and her way twice as long: under sail a second counts as so many metres, whatever she does
 ## How often of a hundred each comes, as far as it can come at all; never the same twice running. Skerries (src/skerry.gd) stand where they stand, and passing one counts as well.
