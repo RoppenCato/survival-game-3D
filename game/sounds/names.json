@@ -13,6 +13,7 @@
 	"chop": ["Gathering", "Axe into wood"],
 	"creaktree": ["Gathering", "A trunk creaks"],
 	"fall": ["Gathering", "A tree falls"],
+	"crack": ["Gathering", "A trunk cracks through"],
 	"crash": ["Gathering", "The trunk lands"],
 	"thud": ["Gathering", "A log lands"],
 	"break": ["Gathering", "Wood breaks"],
