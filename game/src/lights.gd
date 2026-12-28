@@ -107,10 +107,10 @@ static func drop(s: Source) -> void:
 func _sources() -> void:
 	sources = []
 	var y: Dictionary = Things.fire
-	source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 32.0, FIRE, 0.12).fall = 1.08
+	source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 29.0, FIRE, 0.12).fall = 1.08
 	source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
 	for f: Dictionary in Village.fires:
-		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 32.0, FIRE, 0.12).fall = 1.08
+		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 29.0, FIRE, 0.12).fall = 1.08
 		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5 if f.size > 0.5 else 1.0, 9.5, HEARTH, 0.75)
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
@@ -192,6 +192,7 @@ func _light(real: float) -> void:
 		var a := t * 6.0 + s.beat
 		var beat := 1.0 if s.still else 0.90 + 0.10 * sin(a * 1.7) * sin(a * 0.93 + 1.0) + 0.05 * sin(a * 3.1)
 		l.o.light_energy = s.e * lerpf(s.day, 1.0, night) * beat * l.k
+		l.o.visible = l.o.light_energy > 0.002      # a lantern by day costs the card nothing
 		l.o.position = s.at + Vector3(sin(a * 0.71) * 0.02, sin(a * 1.13) * 0.025, cos(a * 0.83) * 0.02)
 
 ## By day the light falls in at the door, warm on the floor and the walls about it. It goes to the next house when it has gone out at the last.
@@ -216,11 +217,11 @@ func _pick(eye: Vector3) -> void:
 	var near: Array[Source] = []
 	for s in sources:
 		s.far = 1e9 if not s.on else maxf(0.0, s.at.distance_to(eye) - (6.0 if s.e > 2.0 else 0.0))
-		if s.far < 75.0: near.append(s)
+		if s.far < (45.0 if s.pane else 75.0): near.append(s)
 	near.sort_custom(func(a: Source, b: Source) -> bool: return a.far < b.far)
 	for i in range(LAMPS, near.size()): near[i].far = 1e9
 	for s in sources:
-		if s.far >= 75.0: s.far = 1e9
+		if s.far >= (45.0 if s.pane else 75.0): s.far = 1e9
 	near.resize(mini(near.size(), LAMPS))
 	var has := {}
 	for l in _lamps:

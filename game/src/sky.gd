@@ -300,7 +300,7 @@ func _turn_sun(jump: bool) -> void:
 				x = x2
 				_grain *= clampf(is_.length() / was.length(), 1.0 - most, 1.0 + most)
 		sun.basis = Basis(x, y, z)
-	if absf(_grain - 1.0) > (0.02 if _moves() else 0.10): _grain = 1.0      # once in a while they go back to their size, while he walks or looks round if it can be
+	if absf(_grain - 1.0) > (0.02 if _moves() else 0.22): _grain = 1.0      # they go back to their size while he walks or looks round, when nobody can see it; if he stands quite still, after a minute or more
 	sun.directional_shadow_max_distance = SHADE * _grain
 
 static func _moves() -> bool:

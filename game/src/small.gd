@@ -6,8 +6,8 @@ extends Node3D
 static var spring: Node3D      ## the wood's spring flowers: Sky3 shows them
 
 func start() -> void:
-	_lay("grass", ["SPAN 54.", "THINS 11.", "GONE 26.4", "WAY 6.", "SEED 1u"], _tuft(1), 80000)
-	_lay("grass", ["SPAN 104.", "THINS 33.", "GONE 51.", "WAY 8.", "SEED 2u"], _tuft(2), 52000)
+	_lay("grass", ["SPAN 54.", "THINS 11.", "GONE 26.4", "WAY 6.", "SEED 1u"], _tuft(1), 72000)
+	_lay("grass", ["SPAN 104.", "THINS 33.", "GONE 51.", "WAY 8.", "SEED 2u"], _tuft(2), 46000)
 	_lay("small", ["PEBBLES", "SPAN 38.", "INK .12", "SEED 9u"], _pebble(), 32000)
 	_lay("small", ["FLOWERS", "FLAT", "SPAN 56.", "INK 0.", "SEED 21u"], _flower(), 13000)
 	_lay("small", ["FLOWERS", "WOODS", "FLAT", "SPAN 42.", "INK 0.", "SEED 25u"], _flower(), 21000)
