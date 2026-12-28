@@ -28,6 +28,8 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
   over 5 cm (1117 things, up to 4.3 m, before; 13 after, all of them indoors or on a pile). `sh tools/export/settle.sh` is what sets them, **after every `pack_home.js`**: plants and trees off
   bare rock, rims and house walls (with their solid, stump and what is gathered), stones sunk, what fell or washed up laid along the slope, a cliff's shelves pushed into their wall. It writes
   `things.bin.gz` and `home.json.gz` anew and may be run again. The shader does the rest: a foot follows the slope, a shelf is drawn down to the wall as a rib (`ribAt` in `thing.gdshaderinc`).
+- **Daylight at the door** (`lights.gd` `_at_door`): stores, byres and smithies have no window; by day one warm lamp stands inside the door of the one nearest him (within 8 m) and goes out with
+  the day. It takes one of the nine lamps.
 - **The insides.** `HOLDS` in `indoors.gd` has a list for each store and byre by its owner, with what is worth a second look last in it: a child's den behind the weaver's bales, an axe behind the
   thralls' sacks, a mouse in the barley, a dragon's head nobody speaks of, three small ships of Gamli's, a mould in the smithy that casts cross and hammer alike. Metres from the north-west corner; the
   door is in the south. The pieces Murray, AD's shapes lacked: `tools/sculpt/barn.py`.
