@@ -392,6 +392,7 @@ func _moor(list: Array) -> void:
 		b = b.duplicate()
 		b.g = Node3D.new()
 		for n: String in ["karve", "karveMast", "karveSailFurled"] if b.big else ["rowboat"]: b.g.add_child(Things.it.one(n))
+		b.g.add_child(_lid(Vector2(1.05, 4.15), 0.2) if b.big else _lid(Vector2(0.585, 2.25), 0.12))
 		add_child(b.g)
 		b.solids = []
 		for k: float in [-2.6, -0.9, 0.9, 2.6] if b.big else [-1.1, 0.0, 1.1]:
@@ -400,6 +401,34 @@ func _moor(list: Array) -> void:
 			Things.solid(q)
 		b.set = false
 		_boats.append(b)
+
+## What keeps the sea out of a moored boat (the sea itself knows only the player's): her outline a hand above the water, higher towards the stems.
+## half: half her breadth and length at the waterline, as in shaders/sea.gdshader.
+static func _lid(half: Vector2, up: float) -> MeshInstance3D:
+	var points := PackedVector3Array()
+	for i in 24:
+		for part in [i, i + 1]:
+			var along: float = part / 12.0 - 1.0
+			var y := up + 0.3 * along * along
+			var out := half.x / 0.585 * clampf(0.585 + 0.85 * y * 0.585 / half.x, 0.3, 0.76) * (1.0 - pow(absf(along), 2.5)) - 0.03
+			points.append(Vector3(-maxf(out, 0.0), y, along * half.y))
+			points.append(Vector3(maxf(out, 0.0), y, along * half.y))
+	var corners := PackedInt32Array()
+	for i in 24: corners.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_INDEX] = corners
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var g := MeshInstance3D.new()
+	g.mesh = m
+	g.material_override = ShaderMaterial.new()
+	g.material_override.shader = preload("res://shaders/boat_lid.gdshader")
+	g.material_override.render_priority = -60      # after the sky, before the sea (-50)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.visibility_range_end = 220.0
+	return g
 
 ## She rides on the swell: its height fore and aft and on both sides.
 func _ride(b: Dictionary, x: float, z: float) -> void:

@@ -108,13 +108,19 @@ func start() -> void:
 	for s: Dictionary in h.slabs: add_slab(s)
 	_cliffs()
 	_set_in()
+	_lay_down()
+	_beside_the_jetty()
+	Indoors.furnish()
 	_squares()
 	_far()
 
-## Stones on a steep side lie in it, not on it.
+## Stones on a steep side lie in it, not on it; and no heather grows out of a wall of rock.
 func _set_in() -> void:
 	for n: String in kinds:
-		if not n.begins_with("rock_") and not n.begins_with("looseStone"): continue
+		if n.begins_with("heather"):
+			for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
+				if Land.normal(raw[g * 16 + 9], raw[g * 16 + 11]).y < 0.5: off[g] = 1
+		if not _is(n, ["rock_", "looseStone", "boulder_"]): continue
 		var r: float = float(box(n)[1][2]) * 0.8
 		for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
 			var a := g * 16
@@ -122,6 +128,51 @@ func _set_in() -> void:
 			if up.y > 0.78: continue
 			var by := up * (-r * raw[a + 4] * smoothstep(0.78, 0.55, up.y))
 			for i in 3: raw[a + 9 + i] += by[i]
+
+## What has fallen or washed up lies along the slope, end to end; level it stood out from the hillside in the air.
+func _lay_down() -> void:
+	for n: String in kinds:
+		if not _is(n, ["fallenTree", "driftwood", "kelpHeap"]): continue
+		var b := box(n)
+		for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
+			var at := xf(g)
+			var size := at.basis.get_scale()
+			var left := _ground_under(at * Vector3(b[0][0] * 0.85, 0, 0))
+			var right := _ground_under(at * Vector3(b[1][0] * 0.85, 0, 0))
+			var back := _ground_under(at * Vector3(0, 0, -maxf(0.4, b[1][1])))
+			var front := _ground_under(at * Vector3(0, 0, maxf(0.4, -b[0][1])))
+			var along := (right - left).normalized()
+			var up := (front - back).cross(along).normalized()
+			if up.y < 0.5: continue      # over an edge: as it was
+			var middle := left.lerp(right, inverse_lerp(b[0][0], b[1][0], 0.0))
+			var lies := Basis(along * size.x, up * size.y, along.cross(up) * size.z)
+			for i in 3:
+				raw[g * 16 + i] = lies.x[i]
+				raw[g * 16 + 3 + i] = lies.y[i]
+				raw[g * 16 + 6 + i] = lies.z[i]
+			raw[g * 16 + 10] += middle.y - Land.height(at.origin.x, at.origin.z)
+
+## Three drying racks were laid out across a jetty, their legs through its boards: they stand beside it, on the beach where it begins.
+func _beside_the_jetty() -> void:
+	var k: Kind = kinds.dryingRack
+	for i in k.n:
+		var a := (k.first + i) * 16 + 9
+		for s: Dictionary in _slabs.get(_key(raw[a], raw[a + 2]), []):
+			if raw[a] < s.x0 or raw[a] > s.x1 or raw[a + 2] < s.z0 or raw[a + 2] > s.z1 or s.y > 1.0: continue
+			var q: Array = _solid_of.get(k.first + i, [])
+			if q: drop_solid(q)
+			var moored := func(x: float) -> bool: return Data.home().v_boats.any(func(b): return Vector2(b.x - x, b.z - s.z0).length() < 7.0)
+			raw[a] = s.x0 - 1.7 if not moored.call(s.x0 - 1.7) else s.x1 + 1.7
+			raw[a + 2] = s.z0 + 0.3
+			raw[a + 1] = Land.height(raw[a], raw[a + 2])
+			if q:
+				q[0] = raw[a]
+				q[1] = raw[a + 2]
+				q[3] = raw[a + 1] + 1.63
+				solid(q)
+			break
+
+static func _ground_under(p: Vector3) -> Vector3: return Vector3(p.x, Land.height(p.x, p.z), p.z)
 
 ## A cliff's face stops him from below; from above he walks out on it.
 func _cliffs() -> void:
@@ -142,7 +193,7 @@ func _materials() -> void:
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf, "cull_disabled"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
-		["held", ["GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
+		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
 		mats[q[0]] = Data.shader("thing", q[2], q[1])
 
@@ -158,6 +209,7 @@ static func _sort(n: String) -> Kind:
 	var s: Dictionary = Data.shapes().get(n, {})
 	k.mat = s.get("mat", "thing")
 	if _is(n, ["elmTable", "elmBench", "elmBow"]): k.mat = "thing"
+	if n == "loom": k.mat = "stays"   # seen from before the weaver the eye is close by it; without it her hands wove the air
 	k.lods = int(s.get("n", 1))
 	k.tree = s.has("far")
 	var second := n.unicode_at(1) if n.length() > 1 else 0
@@ -191,7 +243,7 @@ static func _sort(n: String) -> Kind:
 	if k.cls == 3: k.far_name = n
 	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
 	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
-	k.cast = k.tree or k.mat == "rock" or k.mat == "thing"
+	k.cast = k.tree or k.mat in ["rock", "thing", "stays"]
 	_foot_of(k)
 	return k
 

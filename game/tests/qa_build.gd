@@ -1,0 +1,269 @@
+extends Bot
+## Building, and what is bound to what he has built (Terry, QA): the same thing laid twice, what lies in, on and over a thing that is taken away or falls,
+## and building begun where it cannot go on.
+##   sh tools/run.sh bot=qa_build only=twice,chest,... out=C:/folder      every part sets up what it needs by itself
+
+const PARTS := ["twice", "chest", "roast", "table", "altar", "heap", "undo", "leaves", "bed", "falls"]
+
+func play() -> void:
+	for p in main.args.get("only", ",".join(PARTS)).split(","):
+		say("== " + p)
+		await _afresh()
+		await call("_" + p)
+
+## At home on open ground by the steading, with a bench, planks enough and the lessons learnt.
+func _afresh() -> void:
+	main.building(false)
+	UI.shut()
+	Play.hush()
+	if Fight.carrying(): Fight.set_down()
+	Fight.calm(true)
+	Fight._table = {}
+	for b in Beasts.list.duplicate(): if b.once: Beasts.gone(b)
+	Build.clear()
+	Play.S = Play.fresh()
+	Play.S.q = "done"
+	Quests.skip_chapter(0)
+	Play.S.seen.woke = 1
+	Play.S.seen.bench = 1
+	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
+	for k in ["wolfBlood", "l_ship", "timber", "stoneTold", "elmWood", "wolfPelt"]: Play.S.held[k] = 1
+	for k in ["wood", "stone", "berries", "straw", "fiber", "timber"]:
+		if Play.ITEM.has(k): Play.give(k, 60, true)
+	Lying.start()
+	h().down = false
+	h().fixed = null
+	h().one = {}
+	Play.wear()
+	await tp(-3, 36, -3, 44)
+	await secs(0.5)
+
+## The kind taken in hand and laid where he looks: true if it stands.
+func _lay(k: String) -> bool:
+	var n := Build.pieces.size()
+	main.building(true, k)
+	main.view.pitch = 0.42
+	await secs(0.5)
+	tap(KEY_J)
+	await secs(0.5)
+	return Build.pieces.size() > n
+
+## A floor on four posts, and how high it is.
+func _loft(x: float, z: float) -> float:
+	var y := Land.height(x, z)
+	for i in [-1, 1]:
+		for j in [-1, 1]: Build.place("post", x + i, y, z + j, 0.0)
+	Build.place("floor", x, y + 2.8, z, 0.0)
+	return Build.deck(x, z, y + 4.0)
+
+func _count(k: String) -> int: return Build.pieces.filter(func(q): return q.k == k).size()
+
+func _all(it: String) -> int:
+	var n := Play.count(it)
+	for q in Play.S.lying: n += int(q.its.get(it, 0))
+	return n
+
+# ---- the first claim stone, and one slip ----
+
+func _twice() -> void:
+	want(await _lay("claim"), "a claim stone laid: %s" % Builder.why)
+	look(h().p.x + 10.0, h().p.z)
+	await secs(0.6)
+	var had := Play.count("stone")
+	tap(KEY_J)
+	await secs(0.6)
+	want(_count("claim") == 1, "a second is not laid with the same in hand: %d stones laid; in hand %s" % [_count("claim"), Builder.k])
+
+# ---- a chest whose floor is taken away ----
+
+func _chest() -> void:
+	var x: float = h().p.x
+	var z: float = h().p.z + 3.0
+	var top := _loft(x, z)
+	Build.place("chest", x, top, z, 0.0)
+	var c: Dictionary = Build.pieces.filter(func(q): return q.k == "chest")[0]
+	Play.chest(Play.chest_id(c))[0] = {"it": "antler", "n": 5}
+	await secs(0.5)
+	for q in Build.pieces.duplicate():
+		if q.k == "floor": Builder.take_away(Build.of(q))
+	await secs(4.0)
+	want(_count("chest") == 0, "the chest has come down with its floor")
+	want(_all("antler") == 5, "and what lay in it is his: %d antlers of 5" % _all("antler"))
+	want(not Play.S.chest.has(Play.chest_id(c)), "nothing is kept in a chest that is gone")
+
+# ---- a hearth taken away with a roast on it ----
+
+func _roast() -> void:
+	var x: float = h().p.x
+	var z: float = h().p.z + 2.0
+	Build.place("hearth", x, Land.height(x, z), z, 0.0)
+	await step(3)
+	for done in [false, true]:
+		Play.give("venison", 1, true)
+		await tp(x, z - 1.4, x, z)
+		if not want(await use("Roast"), "a roast laid on: " + label()): return
+		if done:
+			for id in Play.S.cook: Play.S.cook[id].t = 999.0
+		await secs(0.3)
+		for q in Build.pieces.duplicate(): if q.k == "hearth": Builder.take_away(Build.of(q))
+		await secs(0.5)
+		want(Play.S.cook.is_empty() and _all("venison") + _all("roastVenison") == 1, "the hearth taken away %s: venison %d, roast %d, kept on no fire %s" % ["when it is done" if done else "at once", _all("venison"), _all("roastVenison"), Play.S.cook])
+		for i in Play.SLOTS: if Play.S.slots[i] and Play.S.slots[i].it in ["venison", "roastVenison"]: Play.S.slots[i] = null
+		Play.S.lying = []
+		Play.S.cook = {}
+		Build.place("hearth", x, Land.height(x, z), z, 0.0)
+		await step(3)
+
+# ---- a table and an altar taken away with a beast on them ----
+
+func _beast_up(kind := "deer") -> Foe:
+	var b := Beasts.make(kind, h().p.x + 1.4, h().p.z, {"once": true})
+	b.hurt(999.0, h().p, 0.2)
+	await secs(3.0)
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
+	await use("Take it up")
+	await idle()
+	want(Fight.carrying() != null, "a %s on his shoulders" % kind)
+	return b
+
+func _free_of(b: Foe, on_what: String) -> void:
+	await secs(1.0)
+	if not want(is_instance_valid(b), "the beast is still there"): return
+	want(b.p.y < Land.height(b.p.x, b.p.z) + 0.4, "it lies on the ground, not in the air where the %s was: %.2f over it" % [on_what, b.p.y - Land.height(b.p.x, b.p.z)])
+	await tp(b.p.x, b.p.z + 1.2, b.p.x, b.p.z)
+	want(label() == "Take it up", "and he can take it up again: " + label())
+
+func _table() -> void:
+	var t := Vector3(h().p.x, 0, h().p.z + 6.0)
+	t.y = Land.height(t.x, t.z)
+	Build.place("butch", t.x, t.y, t.z, 0.0)
+	var b := await _beast_up()
+	await tp(t.x, t.z - 1.6, t.x, t.z)
+	if not want(await use("Lay it on the table"), "laid on the table: " + label()): return
+	await secs(0.6)
+	for q in Build.pieces.duplicate(): if q.k == "butch": Builder.take_away(Build.of(q))
+	if _count("butch"): say("the table is not taken away while a beast lies on it")
+	else: await _free_of(b, "table")
+
+func _altar() -> void:
+	Play.S.day.n = 20
+	var a := Vector3(h().p.x, 0, h().p.z + 6.0)
+	a.y = Land.height(a.x, a.z)
+	Build.place("altarO", a.x, a.y, a.z, 0.0)
+	Build.place("hearth", a.x + 3.0, Land.height(a.x + 3.0, a.z), a.z, 0.0)
+	var b := await _beast_up()
+	await tp(a.x, a.z - 2.0, a.x, a.z)
+	if not want(await use("Lay it on the stones"), "laid on the stones: " + label()): return
+	await secs(0.6)
+	want(Play.S.c1.has("own"), "it lies there")
+	for q in Build.pieces.duplicate(): if q.k == "altarO": Builder.take_away(Build.of(q))
+	if _count("altarO"):
+		say("the altar is not taken away while a beast lies on it")
+		want(label() == "Hold the blót", "and the blót can be held: " + label())
+	else:
+		await _free_of(b, "altar")
+		want(not Play.S.c1.has("own"), "no beast is kept for an altar that is gone")
+
+# ---- a heap on a floor that is taken away ----
+
+func _heap() -> void:
+	var x: float = h().p.x
+	var z: float = h().p.z + 3.0
+	Build.place("found", x, Land.height(x, z) + 0.4, z, 0.0)
+	var top := Build.deck(x, z, 9.0)
+	Lying.add("antler", 3, Vector3(x, top, z))
+	await step(3)
+	want(absf(Play.S.lying[0].y - top) < 0.05, "a heap on a floor %.2f over the ground" % (top - Land.height(x, z)))
+	for q in Build.pieces.duplicate(): if q.k == "found": Build.take(q)
+	await secs(2.0)
+	want(Play.S.lying[0].y < Land.height(x, z) + 0.1, "the floor gone it lies on the ground: %.2f over it" % (Play.S.lying[0].y - Land.height(x, z)))
+	Play.S.held.erase("antler")
+	await tp(x, z - 1.0, x, z)
+	want(await use("Pick up"), "picked up: " + label())
+	await step(2)
+	want(Play.S.held.has("antler"), "and what he picks up for the first time counts as held")
+
+# ---- Z after what he laid has become another thing ----
+
+func _undo() -> void:
+	want(await _lay("claim"), "a claim stone laid: %s" % Builder.why)
+	var p: Dictionary = Build.pieces.filter(func(q): return q.k == "claim")[0]
+	Build.turn_into(p, "claim2")
+	Play.S.c1.filled = 1
+	tap(KEY_Z)
+	await secs(0.4)
+	want(_count("claim2") == 1, "Z does not take the carved stone away")
+
+# ---- building begun, and then away ----
+
+func _leaves() -> void:
+	Boat.start_over()
+	Play.S.seen.mine = 1
+	await tp(Boat.b.x + 1.2, Boat.b.z)
+	main.building(true, "fence")
+	await secs(0.3)
+	if want(label() == "Take the oars", "E is the boat's while he builds: " + label()):
+		tap(KEY_E)
+		await secs(1.5)
+		want(Play.S.aboard == 1 and not main.hands.build, "aboard he does not build on: building %s, tool %s" % [main.hands.build, Play.tool])
+		Boat.home()
+	main.building(false)
+	var b: Dictionary = Things.beds[0]
+	Play.S.day.t = 22.0
+	await tp(b.x, b.z + 1.0, b.x, b.z)
+	main.building(true, "fence")
+	await secs(0.3)
+	if want(label() == "Sleep", "E is the bed's: " + label()):
+		tap(KEY_E)
+		await secs(1.0)
+		want(not main.hands.build, "asleep he does not build")
+		await secs(5.0)
+		want(not main.hands.build and Play.tool == null, "nor when he wakes: building %s, tool %s" % [main.hands.build, Play.tool])
+	main.building(false)
+
+# ---- the bed he last slept in taken away ----
+
+func _bed() -> void:
+	var x: float = h().p.x
+	var z: float = h().p.z + 3.0
+	Build.place("bed", x, Land.height(x, z), z, 0.0)
+	Play.S.bed = {"x": x, "y": Land.height(x, z), "z": z}
+	for q in Build.pieces.duplicate(): if q.k == "bed": Builder.take_away(Build.of(q))
+	await tp(20, 40)
+	Play.S.hp = 0.0
+	Play.die()
+	await secs(6.0)
+	want(dist(x, z) < 3.0 and not h().down, "he wakes where the bed stood, on the ground: %.1f m from it, y %.2f of %.2f" % [dist(x, z), h().p.y, Land.height(h().p.x, h().p.z)])
+
+# ---- a table, an altar and a hearth whose floor goes ----
+
+func _falls() -> void:
+	Play.S.day.n = 20
+	var x: float = h().p.x
+	var z: float = h().p.z + 5.0
+	for k in ["butch", "hearth", "altarO"]:
+		Build.clear()
+		var top := _loft(x, z)
+		Build.place(k, x, top, z, 0.0)
+		var b: Foe = null
+		if k == "hearth":
+			await step(3)
+			Play.S.cook[Build.fires()[0].id] = {"it": "roastVenison", "t": 1.0}
+		else:
+			b = Beasts.make("deer", x, z, {"once": true})
+			b.hurt(999.0, h().p, 0.2)
+			await secs(3.0)
+			if k == "butch": Fight._table = {"x": x, "y": top, "z": z, "a": 0.0, "b": b}
+			else:
+				Play.S.c1.own = {"k": "deer", "x": x, "y": top, "z": z, "a": 0.0}
+				Runes._lay(b, Play.S.c1.own)
+		await secs(0.5)
+		var had := _all("venison")
+		for q in Build.pieces.duplicate(): if q.k == "floor": Build.take(q)
+		await secs(4.0)
+		want(_count(k) == 0, "%s has come down with its floor" % k)
+		if k == "hearth": want(_all("venison") == had + 1 and Play.S.cook.is_empty(), "the meat on it is his: %d" % (_all("venison") - had))
+		else:
+			await _free_of(b, k)
+			want(not Play.S.c1.has("own"), "nothing lies on an altar that is gone")
+			Beasts.gone(b)

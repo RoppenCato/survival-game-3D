@@ -376,12 +376,25 @@ static func dusk() -> void:
 		Main.it.view.pitch = 0.10
 		_rite = {"t": -1.2, "i": -1}, 0.8)
 
+## The eye goes slowly round the stones while the rite is said, over the heads of those who stand there: nobody's back hides it (mine). First what lies on the stones,
+## then lower and further off as the storm comes. front: where he stands, as a direction from the stones; until: when he has his own eye again.
+static func watch(a: Dictionary, t: float, front: float, until: float) -> void:
+	var v: View = Main.it.view
+	if t >= until:
+		v.shows = null
+		return
+	var u := clampf((t + 1.2) / (until + 1.2), 0.0, 1.0)
+	var storm_ := smoothstep(0.5, 0.82, u)
+	v.shows = {"at": Vector3(a.x, a.y + lerpf(0.45, 1.9, storm_), a.z), "yaw": front + lerpf(0.95, -0.55, smoothstep(0.0, 1.0, u)), "pitch": lerpf(0.36, 0.15, storm_),
+		"far": lerpf(lerpf(10.0, 8.4, smoothstep(0.0, 0.42, u)), 11.0, storm_), "aside": 0.0, "cut": true}
+
 ## Six lines, the storm, then the last.
 static func _rite_tick(dt: float) -> void:
 	var a = altar()
 	var said := Text.lines("line.blot.rite")
 	var q := _rite
 	q.t += dt
+	if not q.has("last"): watch(a, q.t, 0.0, BEAT * 7.7)
 	var i := floori(q.t / BEAT)
 	if i != q.i and i >= 0:
 		q.i = i
@@ -406,6 +419,7 @@ static func _rite_tick(dt: float) -> void:
 		_raise_stone(a)
 	if q.t > BEAT * 7.7 and not q.has("last"):
 		q.last = true
+		Main.it.view.shows = null
 		UI.speech(null)
 	if out < 1.0: return
 	_rite = {}
