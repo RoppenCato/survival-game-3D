@@ -22,6 +22,7 @@ var fray := 0.0             ## 0 to 1: something is after him, and how near
 var nigh := 0.0
 var aside := 0.0
 var round_ := 0.0           ## at a tree or a rock it swings round to his right, so that the cut is seen past his back: by so many radians
+var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
 
 func look(d: Vector2, k := LOOK) -> void:
@@ -37,7 +38,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	if dt > 0.0: rate = ease_.call(rate, _turned / dt, 10.0, dt)
 	_turned = 0.0
 	round_ = ease_.call(round_, 0.0 if I.aim or I.build or foe != null else 0.46 * Gather.at_work, 4.5, dt)
-	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(want, minf(want, 4.7), round_ / 0.46), 9.0, dt)
+	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(want, minf(want, 4.7), round_ / 0.46) * back, 9.0, dt)
 	cam.fov = WIDE - AIM * over
 	var eye := h.p.y + EYE
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0

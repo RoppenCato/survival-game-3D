@@ -328,7 +328,7 @@ func _fly_gulls(dt: float, T: float, p: Vector3) -> void:
 					q.to = Vector3(x, 0, z)
 					q.on = true
 					break
-	var up := (1.0 - Sky3.ss(0.35, 0.7, N.night)) * (1.0 - Sky3.ss(0.8, 1.0, N.rain)) * (1.0 - Sky3.ss(0.7, 0.9, N.snow))
+	var up := (1.0 - Sky3.ss(0.35, 0.7, N.night)) * (1.0 - Sky3.ss(0.8, 1.0, N.rain)) * (1.0 - Sky3.ss(0.7, 0.9, N.snow)) * (1.0 if Deep.dread() < 0.05 else 0.0)
 	for q in gulls:
 		q.g = move_toward(q.g, 1.0 if q.on and up > 0.5 else 0.0, dt / 9.0)
 		if q.g < 0.01:
