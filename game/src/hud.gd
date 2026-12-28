@@ -83,7 +83,7 @@ func tick(dt: float) -> void:
 	var panel := UI.is_open()
 	var playing: bool = panel == ""
 	bars.visible = panel in ["", "bag", "shop"]
-	belt.visible = playing and UI.said.is_empty()
+	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
 	world.visible = playing
 	mini.visible = panel in ["", "bag", "shop"]
 	words.visible = panel in ["", "shop"]
@@ -153,6 +153,9 @@ func belt_at(i: int) -> Vector2:
 	return Vector2(size.x / 2.0 - (BELT * STEP - (STEP - CELL)) / 2.0 + i * STEP + CELL / 2.0, size.y - 18.0 - 9.0 - CELL / 2.0)
 
 func _draw_belt(c: Control) -> void:
+	if Builder.on:
+		UiPieces.belt(c, size, Build.parts.size() < 16)
+		return
 	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
 	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))
 	UiLook.nine(c, "plaque", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)))
@@ -254,6 +257,11 @@ func _prompt(c: Control) -> void:
 	c.draw_style_box(_pill, Rect2(q.x - w / 2.0, q.y - 19.0, w, 38.0))
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
 	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
+	if hint.get("sub"):   # what it does, in small letters under it
+		var sw := UiLook.wide(hint.sub, 18, UiLook.medium) + 30.0
+		var sx := clampf(q.x, sw / 2.0 + 12.0, size.x - sw / 2.0 - 12.0)
+		c.draw_style_box(_pill, Rect2(sx - sw / 2.0, q.y + 24.0, sw, 34.0))
+		UiLook.write(c, hint.sub, Vector2(sx - sw / 2.0 + 15.0, q.y + 47.0), 18, UiLook.DIM, UiLook.medium)
 	if hint.get("c"):
 		var cw := price(c, hint.c, Vector2(q.x, q.y + 44.0), true)
 		c.draw_style_box(_pill, Rect2(q.x - cw / 2.0 - 13.0, q.y + 25.0, cw + 26.0, 38.0))

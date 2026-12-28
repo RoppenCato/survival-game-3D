@@ -27,11 +27,10 @@ static var _old: Variant = null ## the Old Man
 static var _old_stone: Node3D = null
 static var _pack_t := 6.0
 static var _seen_t := 0.0
-static var _autumn := 0.0
 
 static func c() -> Dictionary: return Play.S.c1
 static func holds(r: String) -> bool: return Play.S.runes.has(r)
-static func riting() -> bool: return not _rite.is_empty()
+static func riting() -> bool: return not _rite.is_empty() or Runes.riting()
 static func old_man() -> Variant: return _old
 
 static func _dist(q: Variant, p: Variant) -> float:
@@ -47,7 +46,6 @@ static func start(into: Node3D) -> void:
 	_old = null
 	_old_stone = null
 	_pack_t = 6.0
-	_autumn = 1.0 if c().has("autumn") else 0.0
 	_stock()
 	_lay_old_stone()
 	if c().get("blot", 0) == 2:
@@ -573,7 +571,7 @@ static func _packs(dt: float) -> void:
 		return
 	var h = Main.it.hero
 	_pack_t -= dt
-	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or out.any(func(b): return b.alive): return
+	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or Runes.riting() or out.any(func(b): return b.alive): return
 	_pack_t = 9.0
 	var l := _land(1)
 	var p: Vector3 = h.p
@@ -694,8 +692,8 @@ static func _strong() -> void:
 static func morning() -> void:
 	if c().get("due"):
 		c().due = 0
-		c().autumn = 1
-		UI.card("Autumn", _bare(Text.lines("line.year.opens")[2]))
+		c().autumn = 1       # the village's blót has been: the first summer is over
+		Runes.turn()
 	if Play.S.q == "done" and not c().has("arnor") and home() != null:
 		c().arnor = 1
 		var s = land()
@@ -748,10 +746,9 @@ static func refuse(g: Dictionary) -> String:
 
 static func tick(dt: float) -> void:
 	if it == null: return
-	if riting(): _rite_tick(dt)
+	if _rite: _rite_tick(dt)
+	Runes.tick(dt)
 	_flicker(dt)
-	_autumn = move_toward(_autumn, 1.0 if c().has("autumn") else 0.0, dt * 0.4)
-	RenderingServer.global_shader_parameter_set("uAutumn", _autumn)
 	if Cave.inside(): return
 	_packs(dt)
 	_seen_t -= dt

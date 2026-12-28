@@ -138,6 +138,7 @@ func _parts(glass: CanvasLayer) -> void:
 	smith.start()
 	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Ch1.start(self)
+	Runes.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
