@@ -589,6 +589,7 @@ static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	give = {"K": Strokes.BLOCK, "t": 0.0, "dur": 0.40 if hard else 0.26}
 	_blow_on_body(u, 0.9 if hard else 0.5)
 	Bits.burst("chip" if sh else "spark", h.p - u * 0.5 + Vector3(0, 1.15, 0), 7 if hard else 4)
+	Edge.strike(h.p - u * 0.5 + Vector3(-u.z * 0.3, 1.5, u.x * 0.3), 0.7 if hard else 0.0)      # at the shield's upper rim, to the left of his head: seen from behind him, lower down it lay hidden by the shield, and a blow caught showed nothing at all
 	stat.block += 1
 	return d
 
@@ -604,8 +605,12 @@ static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	if not h.one.has("root"): h.one = {}
 	_cut = {}
 	if (charge or A.get("go", 0.0) > 8.0 and b.K.has("boss") or A.has("ring")) and h.ground:   # it takes him off his feet
-		h.shove = u * 8.5
-		h.v = Vector3(u.x * 6.2, 3.1, u.z * 6.2)
+		var w := u
+		if charge:   # to the side of its way that he stands on: thrown straight ahead he rode in the middle of the beast that came on after him
+			var l := cos(b.yaw) * (h.p.x - b.p.x) - sin(b.yaw) * (h.p.z - b.p.z)
+			w = (u * 0.5 + Vector3(cos(b.yaw), 0, -sin(b.yaw)) * (1.0 if l >= 0.0 else -1.0)).normalized()
+		h.shove = w * 8.5
+		h.v = Vector3(w.x * 6.2, 3.1, w.z * 6.2)
 		h.ground = false
 		h.still = false
 		h.air = 0.0

@@ -13,8 +13,9 @@ func build() -> void:
 func enter(_id: Variant) -> void: _show.queue_redraw()
 
 func _paint(c: Control) -> void:
-	var q: Dictionary = Quests._quest("quest.aslak.boat") if Quests.all().any(func(x): return x.id == "quest.aslak.boat") else {}
-	var words: String = Text.file("ui").get("card.karve.line", "She floats. The west wind is waiting.") if q.is_empty() else q.line
+	var words: String = Text.file("ui").get("card.karve.line", "She floats. The west wind is waiting.")
+	for q in Quests.all():      # what the book says when it is done, not what it said before the ship was begun
+		if q.id == "quest.sail-out": words = q.get("more", q.line)
 	var r := Rect2(((size - Vector2(680, 380)) / 2.0).round(), Vector2(680, 380))
 	UiLook.board(c, r)
 	UiLook.box_on(c.get_canvas_item(), r.grow(-28.0), "vellum", "card", false)
