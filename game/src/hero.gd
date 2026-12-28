@@ -175,6 +175,7 @@ func dress(w: Dictionary) -> void:
 		"baldric": in_hand.get("back"), "loop": in_hand.get("hip")}
 	for n: String in on: fig.parts[n].visible = true if on[n] else false
 	if not w.get("cloak"): hang.still_capes()
+	hang.tuck(true if w.get("hood") else false)
 	fists()
 
 ## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or stowed on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" (what has a haft or a blade). null empties it.
