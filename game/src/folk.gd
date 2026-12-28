@@ -214,6 +214,10 @@ func _exit_tree() -> void:
 	for v in _places:
 		if v.task >= 0: WorkerThreadPool.wait_for_task_completion(v.task)
 		v.task = -1
+		for q in v.who:          # they hold on to one another: let go, or every load leaves a village behind in the memory
+			q.v = null
+			q.mate = null
+		v.who = []
 
 static func _spot(v: Place, x: float, z: float, fx: float, fz: float, role := "") -> Spot:
 	var k := v.net.near(x, z, 1.6)
