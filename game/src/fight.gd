@@ -99,7 +99,7 @@ static func hand_kind() -> String:
 	return item(in_hand()).get("hand", "")
 
 static func shielded() -> bool:
-	return Play.S.gear.get("shield") != null
+	return Main.it.hero.in_hand.get("arm") != null
 
 static func torch_lit() -> bool:
 	return Main.it.hero.torch_on

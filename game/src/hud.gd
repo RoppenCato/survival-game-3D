@@ -82,10 +82,10 @@ func tick(dt: float) -> void:
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
 	var playing: bool = panel == ""
-	bars.visible = panel in ["", "bag", "shop"]
+	bars.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
 	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
 	world.visible = playing
-	mini.visible = panel in ["", "bag", "shop"]
+	mini.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
@@ -258,10 +258,13 @@ func _prompt(c: Control) -> void:
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
 	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
 	if hint.get("sub"):   # what it does, in small letters under it
-		var sw := UiLook.wide(hint.sub, 18, UiLook.medium) + 30.0
+		var lines := UiMini._broken(hint.sub, 340.0, 19)
+		var sw := 0.0
+		for l in lines: sw = maxf(sw, UiLook.wide(l, 19, UiLook.italic))
+		sw += 34.0
 		var sx := clampf(q.x, sw / 2.0 + 12.0, size.x - sw / 2.0 - 12.0)
-		c.draw_style_box(_pill, Rect2(sx - sw / 2.0, q.y + 24.0, sw, 34.0))
-		UiLook.write(c, hint.sub, Vector2(sx - sw / 2.0 + 15.0, q.y + 47.0), 18, UiLook.DIM, UiLook.medium)
+		c.draw_style_box(_pill, Rect2(sx - sw / 2.0, q.y + 25.0, sw, 14.0 + lines.size() * 23.0))
+		for i in lines.size(): UiLook.write(c, lines[i], Vector2(sx, q.y + 48.0 + i * 23.0), 19, UiLook.DIM if dull else UiLook.CREAM, UiLook.italic, 0.5)
 	if hint.get("c"):
 		var cw := price(c, hint.c, Vector2(q.x, q.y + 44.0), true)
 		c.draw_style_box(_pill, Rect2(q.x - cw / 2.0 - 13.0, q.y + 25.0, cw + 26.0, 38.0))

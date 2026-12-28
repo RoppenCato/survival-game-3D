@@ -264,10 +264,10 @@ const LOOK := {"sail_a": "red", "pattern": "stripes", "sail_b": "bone", "rail": 
 
 ## Old Aslak's lessons for them, as Data.items().LESSONS has the others; the costs are the flat game's.
 const LESSONS := [
-	{"id": "l_dyes", "n": "Dyes for the sail", "t": "Every colour, from berries and the cave's mushrooms", "c": {"berries": 8, "mushroom": 2}, "after": "l_sail"},
-	{"id": "l_patterns", "n": "The sail's patterns", "t": "Checks, a border, and lozenges", "c": {"fiber": 6, "angelica": 2}, "after": "l_sail"},
-	{"id": "l_paints", "n": "Shield paints", "t": "Every colour for the shields on the rail", "c": {"berries": 4, "wolfPelt": 1}, "after": "l_sail"},
-	{"id": "l_heads", "n": "Carved stem heads", "t": "A dragon, a snake or a bear", "c": {"wood": 6, "antler": 2}, "after": "l_sail"}]
+	{"id": "l_dyes", "n": "Dyes for the sail", "t": "Every colour, from berries and the cave's mushrooms", "c": {"berries": 8, "mushroom": 2}, "after": "l_sail", "pic": "berries"},
+	{"id": "l_patterns", "n": "The sail's patterns", "t": "Checks, a border, and lozenges", "c": {"fiber": 6, "angelica": 2}, "after": "l_sail", "pic": "sailcloth"},
+	{"id": "l_paints", "n": "Shield paints", "t": "Every colour for the shields on the rail", "c": {"berries": 4, "wolfPelt": 1}, "after": "l_sail", "pic": "berries"},
+	{"id": "l_heads", "n": "Carved stem heads", "t": "A dragon, a snake or a bear", "c": {"wood": 6, "antler": 2}, "after": "l_sail", "pic": "antler"}]
 
 ## What she wears, a word a row.
 static func look() -> Dictionary:
@@ -363,6 +363,8 @@ static func what(add: Callable, p: Vector3) -> void:
 		if absf(across) < 3.4 and absf(along) < 6.0:
 			var side := 1.4 * signf(across)
 			add.call(q.n, s.x + cos(s.a) * side, s.y + 1.5, s.z - sin(s.a) * side, 0.5, _build, {"c": q.c})
+	if s and b and UI.it and UI.it.panels.has("ship"):   # at the slip she is dressed anew
+		if Vector2(p.x - s.x, p.z - s.z).length() < 4.5: add.call("Her looks", s.x, s.y + 1.2, s.z, 0.6, UI.open.bind("ship"))
 	var o = near(p)
 	if o: add.call(o.label, o.x, o.y, o.z, o.d, o.go)
 

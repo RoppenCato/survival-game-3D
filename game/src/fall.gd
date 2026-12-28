@@ -1,0 +1,472 @@
+class_name Fall
+extends RefCounted
+## How they fall. From the moment of the death blow the body is a set of joints with weight, held together by its bones: it goes on the way it ran and the way the blow threw it,
+## the legs give, it meets the ground where the ground is, rolls, and comes to rest however it comes to rest, so no two fall alike. For the first half second the muscles still hold
+## a little toward the movement of dying, and then let go. What a man held falls out of his hands.
+##
+## Made by `fig.die(from, force, going)`; whoever owns the figure calls `fig.fall.tick(dt)` once a frame until `asleep`, and `fig.fall.end()` before the body is carried off.
+## The figure stands loose from its owner meanwhile (top_level); `place()` is where it lies.
+
+const STEP := 1.0 / 120.0
+const ROUNDS := 7                 ## how often in a step the bones pull the joints together
+const ROLL := {"wolf": 26.0, "deer": 26.0, "boar": 48.0, "bear": 26.0}   ## how hard a beast rolls over onto its side: a boar is broad and its legs short
+const FAR := 60.0
+
+## joints: [name, how thick there, weight, the bone when it has another name, a point off it (in the body's own directions)]
+static var HOW := {"man": _man(), "wolf": _beast(0.07, 0.16, 1.0, [0.20, 0.17, 0.12, 0.26], 0.12), "deer": _beast(0.075, 0.2, 1.05, [0.23, 0.33, 0.15, 0.24], 0.52),
+	"boar": _beast(0.07, 0.3, 0.9, [0.25, 0.28, 0.20, 0.27], 0.14), "bear": _beast(0.10, 0.38, 1.5, [0.36, 0.32, 0.25, 0.28], 0.18)}
+
+static func _man() -> Dictionary:
+	return {"trunk": ["Spine2", "LeftArm", "RightArm", "Neck"], "hind": ["Hips", "LeftUpLeg", "RightUpLeg"],
+		"P": [["Hips", 0.105, 3.0], ["Spine2", 0.115, 3.0], ["Neck", 0.07, 1.2], ["LeftArm", 0.075, 1.2], ["RightArm", 0.075, 1.2], ["LeftUpLeg", 0.085, 1.6], ["RightUpLeg", 0.085, 1.6],
+			["LeftForeArm", 0.045, 0.7], ["RightForeArm", 0.045, 0.7], ["LeftHand", 0.04, 0.5], ["RightHand", 0.04, 0.5], ["LeftLeg", 0.06, 1.0], ["RightLeg", 0.06, 1.0],
+			["LeftFoot", 0.05, 0.8], ["RightFoot", 0.05, 0.8], ["Crown", 0.095, 1.2, "Head"]],
+		"bone": [["LeftArm", "LeftForeArm"], ["LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm"], ["RightForeArm", "RightHand"], ["LeftUpLeg", "LeftLeg"], ["LeftLeg", "LeftFoot"],
+			["RightUpLeg", "RightLeg"], ["RightLeg", "RightFoot"], ["Neck", "Crown"]],
+		"soft": [["Hips", "Neck", 0.5], ["LeftUpLeg", "LeftArm", 0.10], ["RightUpLeg", "RightArm", 0.10], ["LeftUpLeg", "RightArm", 0.06], ["RightUpLeg", "LeftArm", 0.06],
+			["Crown", "LeftArm", 0.10], ["Crown", "RightArm", 0.10], ["Crown", "Spine2", 0.12]],
+		# no nearer than this part of the full reach
+		"least": [["LeftArm", "LeftForeArm", "LeftHand", 0.42], ["RightArm", "RightForeArm", "RightHand", 0.42], ["LeftUpLeg", "LeftLeg", "LeftFoot", 0.42], ["RightUpLeg", "RightLeg", "RightFoot", 0.42]],
+		"apart": [["LeftLeg", "RightLeg", 0.15], ["LeftFoot", "RightFoot", 0.15], ["LeftHand", "Spine2", 0.22], ["RightHand", "Spine2", 0.22], ["LeftHand", "Hips", 0.20], ["RightHand", "Hips", 0.20],
+			["LeftForeArm", "Spine2", 0.24], ["RightForeArm", "Spine2", 0.24], ["LeftLeg", "Spine2", 0.42], ["RightLeg", "Spine2", 0.42], ["Crown", "Spine2", 0.24]],
+		"legs": [["LeftUpLeg", "LeftFoot"], ["RightUpLeg", "RightFoot"]], "knees": [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg", "RightFoot"]],
+		# each bone turned from where its two joints were to where they are: [bone, from joint, to joint, the bone it goes with]
+		"turn": [["LeftArm", "LeftArm", "LeftForeArm", "Spine2"], ["LeftForeArm", "LeftForeArm", "LeftHand", "LeftArm"], ["RightArm", "RightArm", "RightForeArm", "Spine2"],
+			["RightForeArm", "RightForeArm", "RightHand", "RightArm"], ["LeftUpLeg", "LeftUpLeg", "LeftLeg", "Hips"], ["LeftLeg", "LeftLeg", "LeftFoot", "LeftUpLeg"],
+			["RightUpLeg", "RightUpLeg", "RightLeg", "Hips"], ["RightLeg", "RightLeg", "RightFoot", "RightUpLeg"], ["Head", "Neck", "Crown", "Spine2"]]}
+
+## thick: how far the hide is from the shoulder's and the haunch's joints; deep: the back above and the belly under the chest and the hips (measured on the models): deeper than it is wide,
+## so that it comes to lie on its side. top: how far over the head its crown is (a deer's antlers), so that the head too lies on its side.
+static func _beast(thick: float, wide: float, k: float, deep: Array, top: float) -> Dictionary:
+	var o := {"trunk": ["chest", "fL_up", "fR_up", "neck", "Bf", "Kf"], "hind": ["hips", "hL_up", "hR_up", "Bh", "Kh"], "knees": [], "body": "body",
+		"P": [["hips", 0.05, 3.0], ["chest", 0.05, 3.0], ["neck", thick * 0.9, 1.4], ["Bf", 0.03, 1.0, "chest", Vector3(0, deep[0], 0)], ["Kf", 0.03, 1.0, "chest", Vector3(0, -deep[1], 0)],
+			["Bh", 0.03, 1.0, "hips", Vector3(0, deep[2], 0)], ["Kh", 0.03, 1.0, "hips", Vector3(0, -deep[3], 0)], ["head", 0.09 * k, 1.0], ["Nose", 0.05 * k, 0.8, "head", Vector3(0, -0.03 * k, 0.24 * k)],
+			["Top", 0.03 * k, 0.5, "head", Vector3(0, top, 0)]],
+		"bone": [["neck", "head"], ["head", "Nose"], ["head", "Top"], ["Nose", "Top"]],
+		"soft": [["fL_up", "hL_up", 0.6], ["fR_up", "hR_up", 0.6], ["fL_up", "hR_up", 0.5], ["fR_up", "hL_up", 0.5], ["neck", "hips", 0.3], ["head", "chest", 0.08], ["Nose", "neck", 0.14],
+			["head", "fL_up", 0.05], ["head", "fR_up", 0.05], ["Nose", "fL_up", 0.03], ["Nose", "fR_up", 0.03], ["Top", "Bf", 0.10]],
+		"least": [], "legs": [], "turn": [], "apart": [["fL_lo", "fR_lo", wide * 0.8], ["fL_ft", "fR_ft", wide * 0.6], ["hL_lo", "hR_lo", wide * 0.8], ["hL_ft", "hR_ft", wide * 0.6]]}
+	for l: String in ["fL", "fR", "hL", "hR"]:
+		var mid := "chest" if l[0] == "f" else "hips"
+		o.P.append_array([[l + "_up", thick, 1.8], [l + "_lo", 0.055 * k, 0.8], [l + "_ft", 0.045 * k, 0.6]])
+		o.bone.append_array([[l + "_up", l + "_lo"], [l + "_lo", l + "_ft"]])
+		o.least.append([l + "_up", l + "_lo", l + "_ft", 0.5])
+		o.legs.append([l + "_up", l + "_ft"])
+		o.apart.append([l + "_ft", mid, 0.30 * k])
+		o.turn.append_array([[l + "_up", l + "_up", l + "_lo", mid], [l + "_lo", l + "_lo", l + "_ft", l + "_up"]])
+	o.turn.append_array([["neck", "neck", "head", "chest"]])
+	return o
+
+static func kind_of(f: Fig) -> String:
+	return "man" if f.S.at.has("Hips") else f.kind if HOW.has(f.kind) else ""
+
+var f: Fig
+var kind := ""
+var W: Dictionary
+var size := 1.0
+var t := 0.0
+var asleep := false
+var home: Transform3D                    ## where the figure stood when it was struck; it is held there, and its bones go where the joints are
+var _loose := false                      ## whether it stood loose from its owner before that
+var _still := 0.0
+var _acc := 0.0
+var _hit := 0.0                          ## how hard the trunk met the ground: over 0 the moment it does, -1 afterwards
+var _over := 1.0                         ## the side it goes down on
+# the joints
+var J := {}                              ## name: number
+var p := PackedVector3Array()
+var o := PackedVector3Array()            ## where each was a step ago
+var c := PackedVector3Array()            ## where the movement of dying has it
+var r := PackedFloat32Array()
+var w := PackedFloat32Array()            ## one over its weight
+var g := PackedFloat32Array()
+var bone := PackedInt32Array()           ## the bone it sits in, -1 for one off the bone
+var foot := PackedByteArray()
+var core := PackedByteArray()
+# what holds them: from, to, how long, how much of the fault each takes
+var ta := PackedInt32Array()
+var tb := PackedInt32Array()
+var td := PackedFloat32Array()
+var tu := PackedFloat32Array()
+var tw := PackedFloat32Array()
+var fa := PackedInt32Array()             ## and what keeps them from one another
+var fb := PackedInt32Array()
+var fd := PackedFloat32Array()
+var fu := PackedFloat32Array()
+var fw := PackedFloat32Array()
+var _prop := []                          ## the legs hold a moment longer than he does: [from, to, how long, until when]
+var _knees := []
+var _near := []
+var _drops := []
+# the bones
+var _top := 0
+var _low := 0
+var _front := []                         ## the two joints across the shoulders, and across the hips
+var _hind := []
+var _f0 := Quaternion.IDENTITY
+var _h0 := Quaternion.IDENTITY
+var _q0: Array[Quaternion] = []
+var _skull := []                         ## a beast's head, nose and crown
+var _s0 := Quaternion.IDENTITY
+var _turns := []                         ## [bone, joint, joint, the bone it goes with, the way it pointed]
+var _mid := Vector3.ZERO                 ## where a beast's middle bone is from between its shoulders and hips
+var G: Array[Quaternion] = []
+var P := PackedVector3Array()
+var off := PackedVector3Array()
+var _to := {}                            ## bone: how it is turned in the world
+
+## going: how fast he goes over the ground; blow: the way he was struck; k: how hard
+func _init(fig: Fig, going: Vector3, blow: Vector3, k: float) -> void:
+	f = fig
+	kind = kind_of(f)
+	W = HOW[kind]
+	var S := f.S
+	var all := f.global_transform
+	size = absf(all.basis.determinant()) ** (1.0 / 3.0)
+	home = Transform3D(all.basis.orthonormalized().scaled(Vector3.ONE * size), all.origin)
+	_loose = f.top_level
+	f.top_level = true
+	f.global_transform = home
+	G.resize(S.own)
+	P.resize(S.own)
+	off.resize(S.own)
+	for i in S.own: off[i] = S.rest[i].origin * size
+	_bones()
+	for i in S.own: _q0.append(G[i])
+	var turned := home.basis.orthonormalized().get_rotation_quaternion()
+	for e: Array in W.P:
+		var on: String = e[3] if e.size() > 3 else e[0]
+		if not S.at.has(on): continue
+		var at := P[S.at[on]]
+		if e[0] == "Crown": at += (at - P[S.at.Neck]).normalized() * 0.14 * size
+		elif e.size() > 4: at += turned * (e[4] as Vector3) * size
+		J[e[0]] = p.size()
+		p.append(at)
+		r.append(e[1] * size)
+		w.append(1.0 / e[2])
+		bone.append(S.at[on] if e.size() < 4 else -1)
+		foot.append(1 if (e[0] as String).ends_with("Foot") or (e[0] as String).ends_with("_ft") else 0)
+		core.append(1 if e[0] in W.trunk or e[0] in W.hind else 0)
+	o = p.duplicate()
+	c = p.duplicate()
+	g.resize(p.size())
+	for L: Array in [W.trunk, W.hind]:
+		for i in L.size():
+			for j in range(i + 1, L.size()): _tie(L[i], L[j])
+	_tie(W.trunk[0], W.hind[0])
+	for e: Array in W.bone: _tie(e[0], e[1])
+	for e: Array in W.soft: _tie(e[0], e[1], e[2])
+	for e: Array in W.least: _keep(e[0], e[2], (_gap(e[0], e[1]) + _gap(e[1], e[2])) * e[3])
+	for e: Array in W.apart: _keep(e[0], e[1], minf(e[2] * size, _gap(e[0], e[1])))
+	for e: Array in W.legs: _prop.append([J[e[0]], J[e[1]], _gap(e[0], e[1]), 0.16 + 0.34 * randf()])
+	for e: Array in W.knees: _knees.append([J[e[0]], J[e[1]], J[e[2]]])
+	_top = J[W.trunk[0]]
+	_low = J[W.hind[0]]
+	_front = [J[W.trunk[1]], J[W.trunk[2]]]
+	_hind = [J[W.hind[1]], J[W.hind[2]]]
+	_f0 = _frame(_front).inverse()
+	_h0 = _frame(_hind).inverse()
+	for e: Array in W.turn: _turns.append([S.at[e[0]], J[e[1]], J[e[2]], S.at[e[3]], (p[J[e[2]]] - p[J[e[1]]]).normalized()])
+	if W.has("body"):
+		_mid = P[S.at.body] - (p[_top] + p[_low]) * 0.5
+		_skull = [J.head, J.Nose, J.Top]
+		_s0 = _face().inverse()
+	_throw(going, blow, k)
+
+func _gap(a: String, b: String) -> float:
+	return p[J[a]].distance_to(p[J[b]])
+
+func _tie(a: String, b: String, s := 1.0) -> void:
+	var i: int = J[a]
+	var j: int = J[b]
+	ta.append(i)
+	tb.append(j)
+	td.append(p[i].distance_to(p[j]))
+	tu.append(s * w[i] / (w[i] + w[j]))
+	tw.append(s * w[j] / (w[i] + w[j]))
+
+func _keep(a: String, b: String, d: float) -> void:
+	var i: int = J[a]
+	var j: int = J[b]
+	fa.append(i)
+	fb.append(j)
+	fd.append(d)
+	fu.append(0.6 * w[i] / (w[i] + w[j]))
+	fw.append(0.6 * w[j] / (w[i] + w[j]))
+
+## It goes on as it went, and the blow throws the part of it that is high more than what stands on the ground.
+func _throw(going: Vector3, blow: Vector3, k: float) -> void:
+	# the side the blow drives it to goes down
+	var across := p[_front[0]] - p[_front[1]]
+	var a := (across.x * blow.x + across.z * blow.z) / maxf(0.001, across.length())
+	_over = (-1.0 if a > 0.0 else 1.0) if absf(a) > 0.2 else 1.0 if randf() < 0.5 else -1.0
+	var y0 := _ground(p[_low].x, p[_low].z)
+	var h := 0.01
+	for q in p: h = maxf(h, q.y - y0)
+	var side := (randf() - 0.5) * 1.6
+	for i in p.size():
+		var u := clampf((p[i].y - y0) / h, 0.0, 1.0)
+		var j := (0.35 + 0.9 * u) * k * 2.2
+		o[i] -= Vector3(going.x * (0.55 + 0.45 * u) + blow.x * j - blow.z * side * (u - 0.4), 0.35 * k * u, going.z * (0.55 + 0.45 * u) + blow.z * j + blow.x * side * (u - 0.4)) * STEP
+	for q: Array in Things.near(p[_low].x, p[_low].z):
+		if q[2] > 0.0 and q[3] > y0 + 0.3 and q[4] < y0 + 1.0 and not Things.movers.any(func(m: Array) -> bool: return is_same(m, q)): _near.append(q)
+
+static func _ground(x: float, z: float) -> float:
+	return Paws.stage.call(x, z) if Paws.stage.is_valid() else Land.height(x, z)
+
+func _frame(two: Array) -> Quaternion:
+	var x := (p[two[0]] - p[two[1]]).normalized()
+	var u := p[_top] - p[_low]
+	var y := (u - x * u.dot(x)).normalized()
+	return Basis(x, y, x.cross(y)).orthonormalized().get_rotation_quaternion()
+
+## How a beast's head is turned.
+func _face() -> Quaternion:
+	var z := (p[_skull[1]] - p[_skull[0]]).normalized()
+	var u := p[_skull[2]] - p[_skull[0]]
+	var x := u.cross(z).normalized()
+	return Basis(x, z.cross(x), z).orthonormalized().get_rotation_quaternion()
+
+# ---------------------------------------------------------------- one frame
+
+func place() -> Vector3:
+	return p[_low]
+
+## The body is taken up: from here on it lies in its owner's hands, as the movement of dying ends.
+func end() -> void:
+	f.top_level = _loose
+	if not _loose: f.transform = Transform3D(Basis.from_scale(Vector3.ONE * f.size), Vector3.ZERO)
+	f.fall = null
+	f.low.mix("death", 0.0, 1.0, 1000.0)
+	f.low.act("death").set_part(1.0)
+	f.sample()
+	f.over = false
+	f.write()
+
+func tick(dt: float) -> void:
+	f.pale(dt)
+	_fly(dt)
+	if asleep: return
+	t += dt
+	# the movement of dying goes along with the body, and for a moment the body still holds to it
+	f.low.mix("death", 0.0, dt, 16.0)
+	f.low.act("death").set_part(t / (1.05 if kind == "man" else 0.75))
+	f.low.advance(dt)
+	f.sample()
+	var tone := 0.018 * maxf(0.0, 1.0 - t / 0.55)
+	var with := Vector3.ZERO
+	if tone > 0.0:
+		_bones()
+		for i in p.size():
+			if bone[i] >= 0: c[i] = P[bone[i]]
+		with = Vector3(p[_low].x - c[_low].x, 0.0, p[_low].z - c[_low].z)
+	_acc = minf(_acc + dt, 0.05)
+	var n := 0
+	while _acc >= STEP and n < 6:
+		_acc -= STEP
+		n += 1
+		_step(tone, with)
+	if _hit > 0.0:
+		if _hit > 0.8:
+			Snd.say("thud", clampf(_hit * 0.28, 0.25, 1.0), 0.6 if kind == "bear" else 0.85)
+			Bits.burst("dust", p[_low], 7, 0.7)
+		_hit = -1.0
+	var most := 0.0
+	for i in p.size(): most = maxf(most, p[i].distance_squared_to(o[i]))
+	_still = _still + dt if sqrt(most) / STEP < 0.12 and t > 0.8 else 0.0
+	if _still > 0.3 or t > 5.0: asleep = true
+	if f.seen() or asleep: _pose()
+
+func _step(tone: float, with: Vector3) -> void:
+	const S2 := STEP * STEP
+	# it comes to lie on its side, not on its back or its knees
+	if t > 0.2:
+		var y := (p[_front[0]].y - p[_front[1]].y) / maxf(0.01, p[_front[0]].distance_to(p[_front[1]]))
+		var e := 0.0
+		if kind == "man": e = maxf(0.0, 0.85 - absf(y)) * (1.0 if y >= 0.0 else -1.0) * 3.0 * S2
+		else: e = clampf(0.93 - y * _over, 0.0, 1.0) * _over * ROLL[kind] * minf(1.0, (t - 0.2) / 0.25) * clampf((3.0 - t) / 0.6, 0.0, 1.0) * S2
+		p[_front[0]].y += e
+		p[_hind[0]].y += e
+		p[_front[1]].y -= e
+		p[_hind[1]].y -= e
+	var n := p.size()
+	var down := Vector3(0, -11.5 * S2, 0)
+	for i in n:
+		var a := p[i]
+		var b := a + (a - o[i]) * 0.997 + down
+		o[i] = a
+		if tone > 0.001 and bone[i] >= 0:
+			var d := c[i] + with - b
+			d.y *= 0.8
+			b += d * tone
+		p[i] = b
+		g[i] = _ground(b.x, b.z) + r[i]
+	var ties := ta.size()
+	var fars := fa.size()
+	for k in ROUNDS:
+		for q: Array in _prop:
+			var much := 0.5 * clampf((q[3] - t) / 0.12, 0.0, 1.0)
+			if much <= 0.01: continue
+			var i: int = q[0]
+			var j: int = q[1]
+			var d := p[j] - p[i]
+			var l := maxf(1e-6, d.length())
+			d *= (l - q[2]) / l * much / (w[i] + w[j])
+			p[i] += d * w[i]
+			p[j] -= d * w[j]
+		for m in ties:
+			var i := ta[m]
+			var j := tb[m]
+			var a := p[i]
+			var b := p[j]
+			var d := b - a
+			var l := d.length()
+			if l < 1e-6: continue
+			d *= (l - td[m]) / l
+			p[i] = a + d * tu[m]
+			p[j] = b - d * tw[m]
+		for m in fars:
+			var i := fa[m]
+			var j := fb[m]
+			var d := p[j] - p[i]
+			var l := d.length()
+			if l >= fd[m] or l < 1e-6: continue
+			d *= (l - fd[m]) / l
+			p[i] += d * fu[m]
+			p[j] -= d * fw[m]
+		if k % 3 == 0 and _knees: _bend()
+		for i in n:
+			if p[i].y < g[i]:
+				if k == 0 and _hit == 0.0 and core[i]: _hit = maxf(0.01, (o[i].y - p[i].y) / STEP)
+				p[i].y = g[i]
+	# what lies on the ground drags along it, and what is hard stays outside what is hard
+	for i in n:
+		if p[i].y <= g[i] + 1e-5:
+			var hold := 0.5 if t < 0.35 and foot[i] else 0.16
+			var b := o[i]
+			b.x += (p[i].x - b.x) * hold
+			b.z += (p[i].z - b.z) * hold
+			if b.y > p[i].y: b.y = p[i].y + (b.y - p[i].y) * 0.15
+			o[i] = b
+		for q: Array in _near:
+			var dx: float = p[i].x - q[0]
+			var dz: float = p[i].z - q[1]
+			var m: float = q[2] + r[i] * 0.8
+			var l := maxf(0.01, sqrt(dx * dx + dz * dz))
+			if l < m and p[i].y < q[3]:
+				p[i].x = q[0] + dx / l * m
+				p[i].z = q[1] + dz / l * m
+
+## A knee bends one way.
+func _bend() -> void:
+	var z := _frame(_hind) * Vector3.BACK
+	for q: Array in _knees:
+		var e := p[q[1]] - (p[q[0]] + p[q[2]]) * 0.5
+		var s := e.dot(z)
+		if s >= 0.015: continue
+		var j := (0.015 - s) * 0.35
+		p[q[1]] += z * j
+		p[q[0]] -= z * j * 0.4
+		p[q[2]] -= z * j * 0.6
+
+# ---------------------------------------------------------------- the bones where the joints are
+
+## The bones as the figure has them now, in the world.
+func _bones() -> void:
+	var S := f.S
+	off = f.offsets(off, size)
+	off[S.root] = f.at * size
+	var R := home.basis.orthonormalized().get_rotation_quaternion()
+	P[0] = home.origin + R * off[0]
+	G[0] = R * f.q[0]
+	for i in range(1, S.own):
+		var j := S.par[i]
+		P[i] = P[j] + G[j] * off[i]
+		G[i] = G[j] * f.q[i]
+
+func _pose() -> void:
+	var S := f.S
+	var top := _frame(_front) * _f0
+	var low := _frame(_hind) * _h0
+	var D := {S.at[W.trunk[0]]: top, S.at[W.hind[0]]: low}
+	_to.clear()
+	var at := p[_low]
+	if W.has("body"):
+		var m := top.slerp(low, 0.5)
+		_to[S.root] = m
+		at = (p[_top] + p[_low]) * 0.5 + m * _mid
+	else:
+		_to[S.at.Spine] = low.slerp(top, 0.33)
+		_to[S.at.Spine1] = low.slerp(top, 0.67)
+	_to[S.at[W.trunk[0]]] = top
+	_to[S.at[W.hind[0]]] = low
+	for e: Array in _turns:
+		var by: Quaternion = D[e[3]]
+		var d := (Quaternion(by * (e[4] as Vector3), (p[e[2]] - p[e[1]]).normalized()) * by).normalized()
+		D[e[0]] = d
+		_to[e[0]] = d
+	if kind == "man": _to[S.at.Neck] = top.slerp(_to[S.at.Head], 0.5)
+	else:
+		var head := _face() * _s0
+		_to[S.at.head] = head
+		_to[S.at.neck] = (_to[S.at.neck] as Quaternion).slerp(head, 0.3)
+	var R := home.basis.orthonormalized().get_rotation_quaternion()
+	var q := f.q
+	G[0] = R * q[0]
+	var root := S.root
+	if root > 0: f.at = G[0].inverse() * (at - home.origin - R * f.offsets(off, size)[0]) / size
+	else: f.at = R.inverse() * (at - home.origin) / size
+	for i in S.own:
+		var by: Quaternion = G[S.par[i]] if S.par[i] >= 0 else R
+		if _to.has(i):
+			G[i] = (_to[i] * _q0[i]).normalized()
+			q[i] = (by.inverse() * G[i]).normalized()
+		elif i > 0: G[i] = by * q[i]
+	f.over = false
+	f.write()
+
+# ---------------------------------------------------------------- what was in his hands goes its own way
+
+func drop(where: String, going: Vector3) -> void:
+	var m: Variant = f.held.get(where)
+	if not m is MeshInstance3D: return
+	var box: Vector3 = m.mesh.get_aabb().size
+	var flat := int(box.x > 0.5) + int(box.y > 0.5) + int(box.z > 0.5) > 1
+	var axis := box.min_axis_index() if flat else box.max_axis_index()
+	var at: Transform3D = m.global_transform
+	m.top_level = true
+	m.global_transform = at
+	_drops.append({"m": m, "v": Vector3(going.x * 0.8 + (randf() - 0.5) * 1.4, 1.2 + randf() * 1.1, going.z * 0.8 + (randf() - 0.5) * 1.4),
+		"w": Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * (5.0 if flat else 9.0), "flat": flat, "axis": Vector3(int(axis == 0), int(axis == 1), int(axis == 2)),
+		"half": box[box.max_axis_index()] / 2.0, "n": 0, "on": 0.0})
+
+## They turn in the air and lie down flat.
+func _fly(dt: float) -> void:
+	for d: Dictionary in _drops:
+		if d.on > 0.6 or not is_instance_valid(d.m): continue
+		var m: Node3D = d.m
+		var at := m.global_transform.origin
+		var B := m.global_transform.basis
+		var ground := _ground(at.x, at.z) + (0.05 if d.flat else 0.03)
+		if d.on == 0.0:
+			d.v.y -= 11.5 * dt
+			at += d.v * dt
+			var turn: float = d.w.length()
+			if turn > 0.01: B = Basis(d.w / turn, turn * dt) * B
+			var u := (B * (d.axis as Vector3)).normalized()
+			var low: float = d.half * (0.9 * sqrt(maxf(0.0, 1.0 - u.y * u.y)) if d.flat else 0.7 * absf(u.y))   # its lowest end
+			if at.y - low < ground and d.v.y < 0.0:
+				d.n += 1
+				if d.n == 1: Snd.say("block" if d.flat else "thud", 0.35, 0.8 if d.flat else 1.6)
+				d.v = Vector3(d.v.x * 0.5, d.v.y * -0.25, d.v.z * 0.5)
+				d.w *= 0.45
+				at.y = ground + low
+				if d.n > 2: d.on = 0.001
+		else:
+			d.on += dt
+			var e := 1.0 - exp(-14.0 * dt)
+			var u := (B * (d.axis as Vector3)).normalized()
+			var to := Vector3(0, -1.0 if u.y < 0.0 else 1.0, 0) if d.flat else Vector3(u.x, 0, u.z).normalized()
+			if to.length_squared() > 0.5: B = Basis(Quaternion.IDENTITY.slerp(Quaternion(u, to), e)) * B
+			at.y += (ground - at.y) * e
+		m.global_transform = Transform3D(B, at)

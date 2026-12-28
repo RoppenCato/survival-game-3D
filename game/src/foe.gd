@@ -339,8 +339,13 @@ func _die(u: Vector3, hard: float) -> void:
 	push += Vector3(sin(yaw), 0, cos(yaw)) * v * 0.8 + u * 1.2 * hard
 	one = {"n": "death", "t": 0.0, "d": 1.05 if K.has("man") else 0.75}
 	_voice(1.2 if K.has("man") else 1.1, 0.8 if K.has("man") else 0.85)
-	if fig: fig.die(Vector3(p.x - u.x, p.y, p.z - u.z), hard)
+	_fall(Vector3(p.x - u.x, p.y, p.z - u.z), hard)
 	Fight.killed(self)
+
+func _fall(from: Vector3, hard: float) -> void:
+	if fig == null: return
+	fig.die(from, hard, push * 0.55)
+	if fig.fall: push = Vector3.ZERO
 
 ## Laid out by the cudgel.
 func lay(from: Vector3) -> void:
@@ -355,7 +360,7 @@ func lay(from: Vector3) -> void:
 	a = {}
 	one = {"n": "death", "t": 0.0, "d": 0.75}
 	Bits.burst("dust", p + Vector3(0, 0.3, 0), 6)
-	if fig: fig.die(from, 0.5)
+	_fall(from, 0.5)
 	Fight.killed(self)
 
 # ---------------------------------------------------------------- one frame
@@ -492,7 +497,10 @@ func _apart() -> void:
 
 func _show(dt: float) -> void:
 	_drawn = Hero.toward(_drawn, p.y, 16.0, dt)
-	if held: return
+	if held:
+		if fig and fig.fall: fig.fall.end()
+		return
+	if fig and fig.fall: p = Vector3(fig.fall.place().x, Land.height(fig.fall.place().x, fig.fall.place().z), fig.fall.place().z)
 	var far := 110.0 if K.has("tame") else 170.0
 	visible = d < far
 	if not visible or fig == null: return
