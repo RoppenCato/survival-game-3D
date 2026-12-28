@@ -15,4 +15,4 @@ be slightly guided by quests, but more that you get overarching quests, like cra
 names. The lore says what people believe, the game decides what is true. No line says the hero's name or past.
 
 **How it stands (2026-12-28).** The quests, their hints, the lines and the book are written and in the game (`docs/state/quests.md`, `studios/lore/HANDOFF-1.md`; `node studios/lore/check.js` after every change). Nobody has read them in play.
-To read over: what Angus, GD wrote the same day when the starter island and the cave grew, the line for the great footprint (`line.cave.traces` in `game/text/lines.json`) and three hints that name the new ways (`game/text/quests.json`).
+What Angus, GD wrote the same day for the larger island and cave is read over and in my voice; a hint names only what can be seen from where it is asked for (no smoke shows from the wreck).
