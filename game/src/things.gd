@@ -110,6 +110,7 @@ func start() -> void:
 	_set_in()
 	_lay_down()
 	_beside_the_jetty()
+	Indoors.furnish()
 	_squares()
 	_far()
 
