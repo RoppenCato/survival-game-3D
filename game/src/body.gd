@@ -88,10 +88,11 @@ static func vec(k: Dictionary) -> PackedVector4Array:
 	o[UP] = Vector4(part.call("fL")[4], part.call("fR")[4], 0, 0)
 	for s in [["R", RP], ["L", LP]]:
 		var d: Dictionary = BASE[s[0]].merged(k.get(s[0], {}), true)
+		if k.has(s[0]) and not k[s[0]].has("y"): d.erase("y")
 		var p := v3(d.p)
-		var q := aimed(v3(d.y), v3(d.x))
+		var q := aimed(v3(d.get("y", [0, 0, 1])), v3(d.x))
 		var e := v3(d.e)
-		o[s[1]] = Vector4(p.x, p.y, p.z, 0)
+		o[s[1]] = Vector4(p.x, p.y, p.z, 0.0 if d.has("y") else 1.0)      # w: nothing said of how it is turned: an empty hand lies as its forearm does
 		o[s[1] + 1] = Vector4(q.x, q.y, q.z, q.w)
 		o[s[1] + 2] = Vector4(e.x, e.y, e.z, 0)
 	return o
@@ -194,7 +195,7 @@ var earth := Callable()          ## and when they are only to stay above it
 var gait := 0.0                  ## where in his step he is, for hands that bob
 var one_hand := false            ## no shield: a one-handed stroke leaves the left hand alone
 var empty_l := false             ## and there is nothing in it: it goes back as the right goes forth
-var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap}
+var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap; with: so much of the free arm's swing it has}
 var reach_l := {}
 var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
 var snap := -1.0                 ## seconds since he raised the shield; it snaps into its place (_snap). -1: it has long been there, or is not up
@@ -264,6 +265,10 @@ class Hand:
 	var p0 := Vector3.ZERO      ## where it set out from as the shield went up (Body._snap)
 	var q0 := Quaternion()
 	var off := false
+	var holds := 0               ## what is in it, for how a wrist may go: EMPTY, HAFT or BOARD
+	var with := Vector3.ZERO
+	var slip := 0.0              ## how far a haft is turned in the fist (Fig.hang turns the thing itself so)
+	var strays := 0.0            ## how far the thing points from where it was wanted, because no wrist goes there (for the tests)
 
 ## The shield on his arm: a weight that is carried along by his chest and his arm's swing, comes a little after them and tips as it goes (_weigh).
 class Weight:
@@ -744,6 +749,8 @@ func tick(dt: float) -> void:
 	# 7. the arms
 	_fk(L_SHOULDER, Fig.OWN)
 	var T := _which() if on else null
+	right.holds = HAFT if f.held.has("R") else EMPTY
+	left.holds = BOARD if laden > 0.0 else HAFT if f.held.has("L") or left.hs > 0.5 else EMPTY
 	_arm(right, reach_r, on and (T.has_r if T else pose.has_r), RP, dt, T.rides_r if T else on and pose.rides)
 	_arm(left, reach_l, on and not busy_l and (T.has_l and not (T.one and one_hand) if T else pose.has_l), LP, dt, T != null and T.rides_l)
 	q[0] = (Ki * G[0]).normalized()
@@ -904,6 +911,135 @@ func _snap(A: Hand, tp: Vector3, tq: Quaternion) -> void:
 		var an := minf(by.get_angle(), 1.5)
 		if an > 0.05: A.q = (Quaternion(by.get_axis().normalized(), an * 0.16 * j) * A.q).normalized()
 
+enum {EMPTY, HAFT, BOARD}
+const BENT := 50.0 * D           ## as far as a wrist bends to the palm or the back of the hand,
+const TO_THUMB := 28.0 * D       ## to the thumb,
+const TO_LITTLE := -40.0 * D     ## to the little finger,
+const SLIPS := 18.0 * D          ## and a haft turns in the fist besides
+const TURNS := 80.0 * D          ## so far the forearm turns either way
+
+## How a hand can be at the end of a forearm that points along n, when what it holds is to be turned as Q: gives back the turning the thing gets, and sets A.slip. (Robin, 2026-12-28, of his hand: "It bends weird".)
+## A haft is to point as it is told, but may be turned about itself; a shield is to face as it is told, but may be turned in its own plane; so the hand always lies along the forearm as near as it can.
+func _wrist(A: Hand, Q: Quaternion, n: Vector3) -> Quaternion:
+	A.slip = 0.0
+	A.strays = 0.0
+	if A.holds == HAFT:
+		var y := Q * UPY
+		var x := Q * XX
+		var th := y.angle_to(n)
+		var easy := 70.0 * D      # the haft across the palm, the hand straight (Fig._hands)
+		var over := th - easy
+		A.slip = clampf(over * 0.32, -SLIPS, SLIPS)
+		var to := _soften(over - A.slip, TO_LITTLE, TO_THUMB) + A.slip + easy
+		var m := y - n * y.dot(n)
+		if m.length_squared() < 1e-6: m = x - n * x.dot(n)
+		m = m.normalized()
+		if absf(to - th) > 0.001:
+			y = (n * cos(to) + m * sin(to)).normalized()
+			A.strays = absf(to - th)
+		var flat := n - y * n.dot(y)      # the edge along the forearm: the hand not bent
+		var much := flat.length()
+		if much < 0.02: return aimed(y, x)
+		flat /= much
+		x = (x - y * x.dot(y)).normalized()
+		var a := flat.signed_angle_to(x, y)
+		var b := BENT * sin(a)      # turned the wrong way about it comes round of itself, and never jumps
+		return aimed(y, flat.rotated(y, lerpf(a, b, smoothstep(0.05, 0.35, much))))
+	if A.holds == BOARD:
+		var z := Q * ZZ
+		var lie := n.dot(z)
+		var a := asin(clampf(lie, -1.0, 1.0))
+		var b := _soften(a, -34.0 * D, 34.0 * D)
+		var flat := n - z * lie
+		if flat.length_squared() < 1e-6: return Q
+		flat = flat.normalized()
+		var x := Q * XX
+		if absf(a - b) > 0.001:
+			z = (n * sin(b) + (z - n * lie).normalized() * cos(b)).normalized()
+			flat = (n - z * n.dot(z)).normalized()
+			A.strays = absf(a - b)
+			x = (x - z * x.dot(z)).normalized()
+		x = flat.rotated(z, 0.35 * sin(flat.signed_angle_to(x, z)))
+		return Basis(x, z.cross(x), z).get_rotation_quaternion()
+	var h := Q * Vector3(0.940, 0.342, 0)
+	var a := h.angle_to(n)
+	if a < 0.02: return Q
+	var ax := h.cross(n)
+	if ax.length_squared() < 1e-8: ax = Q * UPY
+	Q = (Quaternion(ax.normalized(), a - BENT * sin(a)) * Q).normalized()
+	# and the forearm is turned no further round than it goes: the thumb lies to the side the elbow bends to, or so far from it
+	var to := P[A.up] - P[A.up + 1]
+	to -= n * to.dot(n)
+	var th := Q * Vector3(-0.342, 0.940, 0)
+	th -= n * th.dot(n)
+	if to.length() < 0.03 or th.length() < 0.2: return Q
+	var ro := to.normalized().signed_angle_to(th.normalized(), n)
+	if absf(ro) < TURNS: return Q
+	var no := signf(ro) * TURNS * (PI - absf(ro)) / (PI - TURNS)
+	return (Quaternion(n, (no - ro) * smoothstep(0.03, 0.10, to.length())) * Q).normalized()
+
+## Kept between two bounds, and slowed as it comes near them.
+static func _soften(a: float, lo: float, hi: float) -> float:
+	const NEAR := 10.0 * D
+	if a > hi - NEAR: return hi - NEAR * exp(-(a - hi + NEAR) / NEAR)
+	if a < lo + NEAR: return lo + NEAR * exp((a - lo - NEAR) / NEAR)
+	return a
+
+## How ill a hand sits that holds the thing turned as Q, with the elbow at e and the wrist at w; 0: as it likes.
+func _ill(A: Hand, Q: Quaternion, a: Vector3, e: Vector3, w: Vector3) -> float:
+	var n := (w - e).normalized()
+	var o := 0.0
+	var thumb: Vector3
+	if A.holds == HAFT:
+		var y := Q * UPY
+		var s := y.angle_to(n) - 70.0 * D
+		s = maxf(0.0, maxf(s - 26.0 * D, -44.0 * D - s)) / (16.0 * D)
+		o = s * s
+		thumb = y - n * y.dot(n)
+	else:
+		var z := Q * ZZ
+		var s := maxf(0.0, absf(asin(clampf(n.dot(z), -1.0, 1.0))) - 14.0 * D) / (16.0 * D)
+		o = s * s
+		thumb = z.cross(n)
+	var to := a - e
+	to -= n * to.dot(n)
+	var k := to.length()
+	var b := thumb.length()
+	if k > 0.02 and b > 0.1:
+		var r := maxf(0.0, acos(clampf(to.dot(thumb) / (k * b), -1.0, 1.0)) - TURNS * 0.85) / (24.0 * D)
+		o += r * r * smoothstep(0.02, 0.12, k) * smoothstep(0.1, 0.45, b)
+	return o
+
+## The elbow's way, `pole`, turned round the line from shoulder to wrist to where the hand sits well, if it does not: a mean of all it could have, each weighed by how well the hand would sit and how near
+## it is to the way that was asked for; so it never jumps.
+func _elbow(A: Hand, Q: Quaternion, w: Vector3, pole: Vector3) -> Vector3:
+	if A.holds == EMPTY: return pole
+	var a := P[A.up]
+	var l1 := offs[A.up + 1].length()
+	var l2 := offs[A.up + 2].length()
+	var n := w - a
+	var d := clampf(n.length(), 0.10, l1 + l2 - 0.003)
+	n = n.normalized()
+	var x := pole - n * pole.dot(n)
+	if x.length_squared() < 1e-4: return pole
+	x = x.normalized()
+	var c := (l1 * l1 + d * d - l2 * l2) / (2.0 * d)
+	var h := sqrt(maxf(0.0, l1 * l1 - c * c))
+	var m := a + n * c
+	var ill := _ill(A, Q, a, m + x * h, w)
+	if ill < 0.004: return x
+	var z := n.cross(x)
+	var sum := Vector3.ZERO
+	for j in range(-6, 7):
+		var f := j * 18.0 * D
+		var to := x * cos(f) + z * sin(f)
+		var e := m + to * h
+		# never up past his ear, nor into his ribs
+		var no := maxf(0.0, e.y - a.y - 0.06) * 14.0 + maxf(0.0, 0.10 - A.side * (e.x - P[SPINE2].x)) * (1.0 - smoothstep(0.10, 0.22, e.z - P[SPINE2].z)) * 14.0
+		sum += to * exp(-(minf(_ill(A, Q, a, e, w), 30.0) + 1.3 * (1.0 - cos(f)) + no) * 1.6)
+	if sum.length_squared() < 1e-12: return x
+	return x.lerp(sum.normalized(), smoothstep(0.0, 0.35, ill))
+
 func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := false) -> void:
 	var up := A.up
 	var hand := up + 2
@@ -924,6 +1060,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		A.wp = 0.0
 		A.ew = 0.0
 		A.sh = 0.0
+		A.slip = 0.0
 		A.known = true
 		A.lp = cp
 		A.lq = cq
@@ -938,11 +1075,14 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var haft := 0.0
 	var slow := false
 	var outward := 0.0
+	var easy := 0.0
+	var swung := Vector3.ZERO      # and what it has of the free arm's own swing
 	if posed:
 		kk = kh
 		slow = cap
 		var v := cur[at_]
 		tp = Vector3(v.x, v.y, v.z)
+		if A.holds == EMPTY: easy = v.w
 		v = cur[at_ + 1]
 		tq = Quaternion(v.x, v.y, v.z, v.w)
 		v = cur[at_ + 2]
@@ -968,10 +1108,12 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		m = r.get("m", 1.0)
 		slow = r.has("cap")
 		outward = r.get("out", 0.0)
+		if A.holds == EMPTY and not r.has("y"): easy = 1.0
 		if A.side > 0.0: haft = r.get("haft", 0.0)
 		# no edge given: the least turning from how the hand is
-		tq = aimed(r.y, r.x) if r.has("x") else aimed(r.y, (Fq if worldly else Quaternion()) * cq * XX)
-		if worldly: tq = Fi * tq
+		if easy > 0.0: tq = cq
+		else: tq = aimed(r.y, r.x) if r.has("x") else aimed(r.y, (Fq if worldly else Quaternion()) * cq * XX)
+		if worldly and easy == 0.0: tq = Fi * tq
 		if r.has("p"):
 			by_p = true
 			tp = from_world(r.p) if worldly else r.p
@@ -980,6 +1122,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 				tp.z -= cos(g) * 0.055 * r.bob * A.side
 				tp.y += cos(g * 2.0) * 0.016 * r.bob
 			if r.has("sway"): tp.y += sin(breath * 2.2) * 0.008
+			swung = (cp - tp) * float(r.get("with", 0.0))
 		if r.has("e"):
 			by_e = true
 			te = Fi * (r.e as Vector3) if worldly else r.e
@@ -1006,8 +1149,8 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		elif A.side > 0.0: A.off = false
 		if haft != 0.0 and by_p:   # the left hand lies on the shaft, wherever the right has it
 			A.hs += (1.0 - A.hs) * (1.0 - exp(-22.0 * dt))
-			var rq := G[R_HAND] * right.gq
-			var on_it := P[R_HAND] + G[R_HAND] * right.gp + rq * Vector3(0, haft, 0)
+			var rq := right.lq
+			var on_it := right.lp + rq * Vector3(0, haft, 0)
 			A.p = A.p.lerp(on_it, A.hs)
 			A.q = A.q.slerp(rq, A.hs).normalized()
 			if A.known and A.hs < 0.97:
@@ -1020,11 +1163,14 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	A.sh = ez(A.sh, 1.0 if led and by_p else 0.0, 20.0, dt)
 	A.ew = ez(A.ew, 1.0 if led and by_e else 0.0, 24.0, dt)
 	var q := f.q
-	var HQ := (cq.normalized().slerp(A.q, minf(1.0, A.w)) * A.gq.inverse()).normalized()
-	if heavy: HQ = (Quaternion(UPY, weight.r.y * weight.k) * Quaternion(XX, weight.r.x * weight.k) * Quaternion(ZZ, weight.r.z * weight.k) * HQ).normalized()
+	var Q := cq.normalized().slerp(A.q, minf(1.0, A.w))      # how what he holds is to be turned
+	if heavy: Q = (Quaternion(UPY, weight.r.y * weight.k) * Quaternion(XX, weight.r.x * weight.k) * Quaternion(ZZ, weight.r.z * weight.k) * Q).normalized()
+	var Gi := A.gq.inverse()
+	var HQ := (Q * Gi).normalized()
 	var wp := A.w * A.wp
 	if wp > 0.004:
-		var p := cp.lerp(A.p, wp)
+		A.with = A.with.lerp(swung, 1.0 - exp(-24.0 * dt))
+		var p := cp.lerp(A.p + A.with, wp)
 		if heavy: p += weight.p * weight.k
 		var wrist := p - HQ * A.gp
 		if wp > 0.3:   # the shoulder goes a little with the hand
@@ -1035,17 +1181,29 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 			if much > 0.001 and ax.length_squared() > 1e-9:
 				_turn(up - 1, Quaternion(ax.normalized(), much))
 				_fk(up, hand + 1)
-		_limb(up, wrist, A.e if A.ew > 0.01 else UPY, A.ew * wp if A.ew > 0.01 else 0.0)
+		var pole := A.e if A.ew > 0.01 else UPY
+		var pw := A.ew * wp if A.ew > 0.01 else 0.0
+		_limb(up, wrist, pole, pw)
+		if easy > 0.0:
+			A.q = A.q.slerp((G[up + 1] * q[hand] * A.gq).normalized(), minf(1.0, easy)).normalized()
+			Q = cq.normalized().slerp(A.q, minf(1.0, A.w))
+		var n := (P[hand] - P[up + 1]).normalized()
+		if pw > 0.0: pole = _elbow(A, Q, wrist, pole)
+		HQ = (_wrist(A, Q, n) * Quaternion(ZZ, -A.slip) * Gi).normalized()
+		wrist = p - HQ * A.gp
+		_limb(up, wrist, pole, pw)
 		if A.out != 0.0 and A.ew <= 0.5:
-			var n := wrist - P[up]
-			if n.length_squared() > 1e-6:
-				var b := Quaternion(n.normalized(), A.out * wp)
+			var far := wrist - P[up]
+			if far.length_squared() > 1e-6:
+				var b := Quaternion(far.normalized(), A.out * wp)
 				G[up] = b * G[up]
 				G[up + 1] = b * G[up + 1]
 				P[up + 1] = P[up] + b * (P[up + 1] - P[up])
 		q[up] = (G[up - 1].inverse() * G[up]).normalized()
 	# the turning of the wrist shared with the forearm
 	var ax := (P[hand] - P[up + 1]).normalized()
+	var held := _wrist(A, Q, ax)
+	HQ = (held * Quaternion(ZZ, -A.slip) * Gi).normalized()
 	G[hand] = G[up + 1] * q[hand]
 	var d := HQ * G[hand].inverse()
 	if d.w < 0.0: d = -d
@@ -1056,4 +1214,4 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	q[hand] = (G[up + 1].inverse() * HQ).normalized()
 	A.known = true
 	A.lp = P[hand] + HQ * A.gp
-	A.lq = HQ * A.gq
+	A.lq = held

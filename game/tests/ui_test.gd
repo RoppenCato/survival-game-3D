@@ -6,7 +6,7 @@ var shots := false
 
 func play() -> void:
 	shots = main.args.has("pic")
-	var which: PackedStringArray = main.args.get("only", "hud,bag,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
+	var which: PackedStringArray = main.args.get("only", "hud,bag,craft,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
 	main.sky.hour = float(main.args.get("clock", "11"))
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
@@ -156,6 +156,17 @@ func see_bag() -> void:
 	mouse(cell("bag", 0))
 	await secs(0.3)
 	await snap("bag1")
+	want(UI.it.tip.showing.get("name") == "Stone axe" and UI.it.tip.showing.rows.any(func(r: Array) -> bool: return r[0] == "Damage"), "the card of what the pointer is on tells its numbers")
+	# what is at work in him says what it gives, and for how long
+	for q: Array in main.hud.buffs_at():
+		mouse(q[1])
+		await secs(0.3)
+		var card: Dictionary = UI.it.tip.showing
+		want(card.get("name") == Play.ITEM[q[0]].n and UI.it.tip.visible, "the pointer on the %s: %s" % [q[0], card.get("rows")])
+	await snap("buff")
+	mouse(Vector2(1000, 500))
+	await secs(0.2)
+	want(not UI.it.tip.visible, "and beside it no card")
 	drag(cell("bag", 7), cell("bag", 5))
 	await tick()
 	want(it(5) == "stone" and n(5) == 18 and it(7) == "", "a thing dragged goes to the empty place")
@@ -199,17 +210,12 @@ func see_bag() -> void:
 	await tick()
 	was = Play.count("torch")
 	await press_on("Make")
-	await tick()
-	want(Play.count("torch") == was + 2, "Make gives two torches")
+	want(Play.count("torch") == was and Crafting.job, "it takes a while")
+	await secs(1.1)
+	want(Play.count("torch") == was + 2 and Crafting.job.is_empty(), "and Make gives two torches")
 	mouse(Vector2(20, 20))
 	await secs(0.4)
 	await snap("bag2")
-	var make: Button = UI.it.panels.bag.making.button
-	press(make.get_global_rect().get_center())
-	await secs(1.4)
-	press(make.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, false)
-	want(Play.count("torch") > was + 6, "held it goes on making: %d" % Play.count("torch"))
-	await secs(0.5)
 	# Q lays the rows under the bar in order; the bar stays
 	var had := {}
 	for q in Play.S.slots: if q: had[q.it] = int(had.get(q.it, 0)) + int(q.n)
@@ -250,6 +256,124 @@ func see_bag() -> void:
 	tap(KEY_TAB)
 	await tick()
 	want(UI.is_open() == "", "Tab shuts it")
+
+## The crafting board: time, cancel, five at once, a blow, the bench left, the box to tick, the slips.
+func see_craft() -> void:
+	var M: UiMaking = UI.it.panels.bag.making
+	for q: String in ["wood", "fiber", "stone", "leather", "flint", "quiver"]: Play.S.held[q] = 1
+	Play.S.slots[6] = {"it": "wood", "n": 50}
+	Play.S.slots[7] = {"it": "fiber", "n": 50}
+	Play.S.slots[8] = {"it": "stone", "n": 20}
+	Play.S.slots[9] = {"it": "leather", "n": 1}
+	for i in range(10, 24): Play.S.slots[i] = null
+	UI.choices.only_now = false
+	tap(KEY_TAB)
+	await tick()
+	# what belongs to a bench is not among what he makes by hand, but folded away under its own heading
+	want(M._rows.has("torch") and not M._rows.has("bow") and not M._rows.has("tunic"), "the bench's things are folded away: %d rows" % M._rows.size())
+	mouse(Vector2(1000, 420))
+	await secs(0.3)
+	M.choose("flintAxe")
+	await secs(0.3)
+	await snap("craft1")
+	M.scroll.scroll_vertical = 9999
+	await press_on("At a workbench")
+	want(M._rows.has("tunic"), "a press unfolds them")
+	M.choose("tunic")
+	await secs(0.3)
+	await snap("craft2")
+	want(M.button.disabled and M.button.text == "Needs a workbench", "and there is no making them here")
+	for i in 2: await get_tree().process_frame
+	M.scroll.scroll_vertical = 300
+	await press_on("At a workbench")
+	want(not M._rows.has("tunic"), "and folds them again")
+	await press_on("Only what I can make now")
+	want(UI.choices.only_now and M._rows.keys().all(func(k: String) -> bool: return Play.can(UiMaking.recipe(k).c) and not UiMaking.recipe(k).get("at")), "ticked, only what he has enough for and can make here: %s" % [M._rows.keys()])
+	want(not M._rows.has("flintAxe"), "no flint, no flint axe")
+	await secs(0.3)
+	await snap("craft3")
+	# five at once, in half the time; the button fills
+	M.choose("torch")
+	var w := Play.count("wood")
+	var t := Play.count("torch")
+	key(KEY_SHIFT)
+	await tick()
+	want(M.button.text == "Make x5", "with Shift: %s" % M.button.text)
+	var b := M.button.get_global_rect().get_center()
+	press(b, MOUSE_BUTTON_LEFT, true, true)
+	press(b, MOUSE_BUTTON_LEFT, false, true)
+	key(KEY_SHIFT, false)
+	await secs(1.2)
+	want(Play.count("wood") == w - 5 and M.button.text == "Cancel" and absf(Crafting.far() - 0.5) < 0.1, "five are paid for and half made: %.2f" % Crafting.far())
+	await snap("craft4")
+	await secs(1.5)
+	want(Play.count("torch") == mini(t + 10, 99) and Crafting.job.is_empty(), "ten torches in two and a half seconds: %d" % (Play.count("torch") - t))
+	# called off, all comes back
+	w = Play.count("wood")
+	await press_on("Make")
+	await secs(0.4)
+	want(Play.count("wood") == w - 1, "a press pays")
+	await press_on("Cancel")
+	want(Play.count("wood") == w and Crafting.job.is_empty() and M.button.text == "Make", "Cancel gives it back")
+	# a blow breaks it off
+	await press_on("Make")
+	await secs(0.3)
+	Play.hurt()
+	await secs(0.2)
+	want(Play.count("wood") == w and Crafting.job.is_empty(), "a blow breaks it off, and gives it back")
+	# by hand he goes about meanwhile, with the bag open or shut
+	Play.later(0.0, func() -> void: Play._hurt_at = -99.0)
+	await secs(0.1)
+	t = Play.count("torch")
+	await press_on("Make")
+	key(KEY_W)
+	await secs(0.3)
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(UI.is_open() == "" and not Crafting.job.is_empty() and main.hero.speed > 2.0, "by hand it goes on as he runs, the bag shut")
+	await snap("craft5")
+	key(KEY_W, false)
+	await secs(0.8)
+	want(Play.count("torch") == t + 2, "and is done")
+	# at a bench he stays by it
+	var h: Vector3 = main.hero.p
+	Play.S.slots[9] = {"it": "leather", "n": 9}
+	Build.place("bench", h.x + 1.4, h.y, h.z, 0.0)
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(M._rows.keys()[0] == "bow" or M._rows.has("tunic"), "at the bench its things stand first: %s" % [M._rows.keys().slice(0, 4)])
+	M.choose("tunic")
+	await secs(0.3)
+	await snap("craft6")
+	var l := Play.count("leather")
+	await press_on("Make")
+	await secs(1.2)
+	want(not Crafting.job.is_empty() and Play.count("leather") == l - 3, "a tunic takes a second and a half")
+	tap(KEY_TAB)
+	await secs(0.2)
+	want(Crafting.job.is_empty() and Play.count("leather") == l, "the board shut, the work is off and the leather his")
+	tap(KEY_TAB)
+	await secs(0.2)
+	M.choose("tunic")
+	await press_on("Make")
+	await secs(0.3)
+	await tp(h.x - 8.0, h.z)
+	await secs(0.2)
+	want(Crafting.job.is_empty() and Play.count("leather") == l, "and so when he leaves the bench")
+	await tp(h.x, h.z)
+	await secs(0.3)
+	# pinned up: slips on the glass
+	for q: String in ["shield", "elmBow", "flintAxe", "tunic"]:
+		M.choose(q)
+		await tick()
+		click_at(M.pin.get_global_rect().get_center())
+		await tick()
+	want(Play.S.slips.size() <= 3 and Play.S.slips[-1] == "tunic", "three slips at most: %s" % [Play.S.slips])
+	tap(KEY_TAB)
+	await secs(0.4)
+	await snap("craft7")
+	Play.S.slips = []
+	UI.choices.only_now = false
 
 func see_chest() -> void:
 	for i in range(6, Play.S.slots.size()): Play.S.slots[i] = null
@@ -360,9 +484,15 @@ func see_menu() -> void:
 	await snap("menu1")
 	await press_on("Picture")
 	await snap("menu2")
-	await press_on("North up")
-	want(UI.choices.turning == false, "north up is chosen by one press")
-	await press_on("Turns with him")
+	await press_on("Minimap")
+	await press_on("Stands still")
+	want(UI.choices.turning == false, "the minimap that stands still is chosen by one press")
+	await snap("menu4")
+	await press_on("Turns with you")
+	want(UI.choices.turning == true, "and the one that turns")
+	await press_on("Farthest")
+	want(UI.choices.near == 0, "how much it shows, too")
+	await press_on("Near")
 	await press_on("Keys")
 	await snap("menu3")
 	await press_on("Sound")
@@ -420,12 +550,60 @@ func see_map() -> void:
 	want(UI.is_open() == "", "M shuts it")
 
 func see_mini() -> void:
+	var m: UiMini = main.hud.mini
+	UI.choices.near = 3
 	await secs(0.5)
 	await snap("mini1")
+	# it turns with him, or stands still with north up
+	main.view.yaw = 1.2
+	await secs(0.5)
+	want(absf(m._up.angle_to(Vector2(0, -1))) > 0.5, "the minimap turns with him")
 	UI.choices.turning = false
 	await secs(0.5)
+	want(m._up == Vector2(0, -1), "or stands still, north up")
 	await snap("mini2")
 	UI.choices.turning = true
+	# the keys, as his keyboard names them: on a Swedish one + and - sit where an English one has - and /
+	for q: Array in [[KEY_PLUS, KEY_MINUS, 4], [KEY_PLUS, KEY_MINUS, 4], [KEY_MINUS, KEY_SLASH, 3], [KEY_EQUAL, KEY_EQUAL, 4], [KEY_KP_SUBTRACT, KEY_KP_SUBTRACT, 3], [KEY_KP_ADD, KEY_KP_ADD, 4]]:
+		var e := InputEventKey.new()
+		e.keycode = q[0]
+		e.physical_keycode = q[1]
+		e.pressed = true
+		get_viewport().push_input(e, true)
+		want(UI.choices.near == q[2], "%s: %d" % [OS.get_keycode_string(q[0]), UI.choices.near])
+	await secs(1.2)
+	want(absf(m._zoom - 4.6) < 0.1, "and the land comes nearer: %.1f" % m._zoom)
+	await snap("mini3")
+	var eye: float = main.view.want
+	wheel(Vector2(900, 400), -1, true)
+	want(UI.choices.near == 3 and main.view.want == eye, "Alt and the wheel, and the eye stays where it is")
+	wheel(Vector2(900, 400), -1)
+	want(UI.choices.near == 3 and main.view.want > eye, "the wheel alone is the eye's")
+	tap(KEY_TAB)
+	await tick()
+	eye = main.view.want
+	wheel(m._middle(), -1)
+	want(UI.choices.near == 2 and main.view.want == eye, "with the bag open the wheel over it is the map's")
+	click_at(m._stud(0))
+	want(UI.choices.near == 1, "a press on its -")
+	click_at(m._stud(1))
+	want(UI.choices.near == 2, "and on its +")
+	for i in 6: click_at(m._stud(0))
+	want(UI.choices.near == 0, "no farther than the farthest")
+	await secs(1.2)
+	await snap("mini4")
+	tap(KEY_TAB)
+	UI.choices.near = 3
+
+func wheel(at: Vector2, by: int, alt := false) -> void:
+	mouse(at)
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP if by > 0 else MOUSE_BUTTON_WHEEL_DOWN
+	e.pressed = true
+	e.position = at
+	e.global_position = at
+	e.alt_pressed = alt
+	get_viewport().push_input(e, true)
 
 func see_book() -> void:
 	for q in ["quest.shore", "quest.arnor.house", "quest.arnor.meat"]: Play.S.quests[q] = {"s": "done", "shown": []}
@@ -440,6 +618,51 @@ func see_book() -> void:
 	await press_on("Done")
 	await press_on("Who lives here")
 	await snap("book2")
+	var L: UiBook = UI.it.panels.book
+	want(L._on.quests == "quest.shore" and not L._follow.visible and not L._drop.visible, "what is done is only read")
+	await press_on("Done")
+	want(L._find_row("Who lives here") == null, "and folded away again")
+	await press_on("Make a bow")
+	var p := UiLog.page("quest.bow")
+	want(p.goals.size() == 2 and p.goals.all(func(g: Dictionary) -> bool: return not g.has("need")), "a story's quest says what is asked in words, no numbers: %s" % [p.goals.map(func(g: Dictionary) -> String: return g.t)])
+	want(p.giver == "Arnor" and p.place == "Thorgunnastad", "and who asked it, and where")
+	await press_on("Thorgunnastad")
+	want(L._find_row("Make a bow") == null, "a heading folds what is under it")
+	await press_on("Thorgunnastad")
+	want(L._find_row("Make a bow") != null, "and opens it")
+	# small quests: with a count, what they give, and a way to give them up
+	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["flintArrows10", "Gorm"]]: Tasks._take(q[0], q[1])
+	Play.did("killed:boar")
+	Play.give("fish", 5)
+	Play.give("wood", 3)
+	await secs(0.3)
+	L.refresh()
+	await press_on("Boars in the field")
+	want(L._drop.visible and UiLog.how_far(UiLog.page("task.boars3")) == "1/3" and UiLog.how_far(UiLog.page("task.fish5")) == "ready", "a small one counts, and says when it is ready")
+	await secs(0.2)
+	await snap("book8")
+	await press_on("Follow on the map")
+	want(Quests.followed() == "task.boars3", "followed")
+	await press_on("Empty racks")
+	await secs(0.2)
+	await snap("book9")
+	await press_on("Boars in the field")
+	await press_on("Give up")
+	want(L._sure and L._drop.text == "Give it up for good" and Tasks.state("boars3") == "open", "it asks once more")
+	await press_on("Give it up for good")
+	want(Tasks.state("boars3") == "" and L._find_row("Boars in the field") == null, "and then it is gone")
+	Tasks._take("boars3", "Gorm")
+	Play.did("killed:boar")
+	Quests.follow("task.boars3")
+	tap(KEY_L)
+	await secs(4.0)
+	Play.give("wood", 2)
+	await secs(0.4)
+	want(Tasks.asked("wood") != "", "what he picks up tells how many are asked for: %s" % Tasks.asked("wood"))
+	await snap("task_wood")
+	tap(KEY_L)
+	await secs(0.4)
+	for q: String in ["boars3", "fish5", "wood0", "flintArrows10"]: Quests.give_up("task." + q)
 	UI.it.panels.book._go("people")
 	await secs(0.12)
 	await snap("book3")

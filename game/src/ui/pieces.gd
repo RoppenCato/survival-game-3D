@@ -166,7 +166,7 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	if cost: Hud.price(c, cost, Vector2(x + nw + 20.0 + (pw - 20.0) / 2.0, y))
 	if not keys: return
 	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if Builder.is_brush(Builder.k) else "Turn"], ["X", "Free"], ["Z", "Undo"], ["Del", "Take away"], ["B", "Done"]]
-	if Build.KIND.has(Builder.k) and Build.KIND[Builder.k].fam == "F": rows.append(["Alt + wheel", "Raise"])
+	if Build.KIND.has(Builder.k) and Build.KIND[Builder.k].fam == "F": rows.append(["Ctrl + wheel", "Higher, lower"])
 	for i in rows.size():
 		var at := Vector2(plate.end.x + 34.0 + (i / 3) * 104.0, plate.position.y + 14.0 + (i % 3) * 29.0)
 		c.draw_set_transform(at, 0.0, Vector2(0.80, 0.80))

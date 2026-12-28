@@ -77,7 +77,7 @@ static func _flip(v: PackedVector4Array) -> PackedVector4Array:
 		var y := q * Vector3.UP
 		var x := q * Vector3.RIGHT
 		var r := Body.aimed(Vector3(-y.x, y.y, y.z), Vector3(-x.x, x.y, x.z))
-		o[e[0]] = Vector4(-p.x, p.y, p.z, 0)
+		o[e[0]] = Vector4(-p.x, p.y, p.z, p.w)
 		o[e[0] + 1] = Vector4(r.x, r.y, r.z, r.w)
 		o[e[0] + 2] = Vector4(-el.x, el.y, el.z, 0)
 	return o
@@ -144,10 +144,10 @@ const _ELBOW_L := Vector3(0.7, -0.6, -0.4)
 ## Running: the shield up by his ribs, the weapon forward
 static var RUN := {
 	"arm": _slab(Vector3(0.80, 0.10, 0.60), Vector3(-0.60, 0.02, 0.80), Vector3(0.26, 1.14, 0.34), 14.0, {"swing": 1.0}),
-	"sword": {"y": Vector3(-0.16, 0.30, 0.94), "x": Vector3(0, -0.94, 0.3), "k": 12.0, "m": 0.85},
-	"axe": {"y": Vector3(-0.16, 0.50, 0.86), "x": Vector3(0, -0.86, 0.5), "k": 12.0, "m": 0.85},
-	"axeL": {"y": Vector3(0.16, 0.50, 0.86), "x": Vector3(0, -0.86, 0.5), "k": 12.0, "m": 0.85},
-	"club": {"y": Vector3(-0.16, 0.50, 0.86), "x": Vector3(0, -0.86, 0.5), "k": 12.0, "m": 0.85},
+	"sword": {"p": Vector3(-0.33, 1.02, 0.17), "y": Vector3(-0.14, 0.26, 0.96), "x": Vector3(0, -0.96, 0.26), "k": 12.0, "m": 0.80, "e": Vector3(-0.55, -0.45, -0.8), "with": 0.45},      # by the hip, with a share of the arm's swing, as the hero's (Stance.HIGH)
+	"axe": {"p": Vector3(-0.33, 1.04, 0.17), "y": Vector3(-0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 12.0, "m": 0.80, "e": Vector3(-0.55, -0.45, -0.8), "with": 0.45},
+	"axeL": {"p": Vector3(0.33, 1.04, 0.17), "y": Vector3(0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 12.0, "m": 0.80, "e": Vector3(0.55, -0.45, -0.8), "with": 0.45},
+	"club": {"p": Vector3(-0.33, 1.04, 0.17), "y": Vector3(-0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 12.0, "m": 0.80, "e": Vector3(-0.55, -0.45, -0.8), "with": 0.45},
 	"spear": {"p": Vector3(-0.33, 1.04, 0.08), "y": Vector3(0.04, 0.16, 0.98), "x": Vector3(0, -0.98, 0.16), "k": 12.0, "e": Vector3(-0.6, -0.2, -0.8), "bob": 1.0},
 	"bow": {"p": Vector3(0.32, 0.98, 0.16), "y": Vector3(-0.1, 0.45, 0.88), "x": Vector3(0.1, -0.88, 0.45), "k": 12.0, "e": _ELBOW_L, "bob": 1.0},
 }

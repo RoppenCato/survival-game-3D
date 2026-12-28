@@ -14,11 +14,14 @@ static var clock := 0.0
 const WAYS := {
 	"poise": 1.7,          ## seconds after a blow in which a man stands the next light one and answers it
 	"learn": 0.13,         ## how much likelier the shield goes up for each quick blow in a row
+	"arc": 1.0,            ## a raised shield covers this much to either side of him: from beyond it he is struck (Robin, 2026-12-28)
+	"turn": 2.4,           ## behind it he turns no quicker than this, so that one can get round him
+	"up": [1.3, 2.5], "down": [0.9, 1.9],      ## so long he holds it up when his man is near, and so long he then lets it hang
 	"press": 3, "press_gap": 0.5,      ## after this many quick blows in a row the others no longer wait so long for their turn, and one more of them comes
 	"riposte": 0.55,       ## how often a man whose shield has just held strikes back at once
 	"shock": 3.6, "shock_t": 0.45,     ## a parry makes the other men this near flinch
 	"fear": 6.0, "fear_t": 0.8,        ## a finishing blow makes them stand and stare
-	"no_guard": 1.4}       ## after a bash or a broken guard the shield stays down this long
+	"no_guard": 2.4}       ## after a bash or a broken guard the shield stays down this long
 
 # ---------------------------------------------------------------- the tables
 
@@ -51,7 +54,7 @@ static func _man(o: Dictionary) -> Dictionary:
 ## hp, dmg; see: how far it notices him; run, trot; r: how thick; len: how long; tall; pace: the speeds its walk, run and trot were made for; ring: how near it
 ## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards; spring: how often it leaps back out of reach when it is cut.
 static var FOE := {
-	"wolf": {"n": "Wolf", "foe": true, "hp": 40.0, "dmg": 15.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.42, "len": 0.7, "tall": 0.85, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
+	"wolf": {"n": "Wolf", "foe": true, "hp": 64.0, "dmg": 21.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.42, "len": 0.7, "tall": 0.85, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
 		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "spring": 0.65, "atk": [
 			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.25, "go": 9.5, "rest": 0.85}),
 			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.15, "go": 3.2, "rest": 0.6, "d": 0.8})]},
@@ -100,6 +103,7 @@ static func busy(list: Array) -> int:
 
 static func _begin(b: Foe, blow: Dictionary, wind: float) -> void:
 	b.a = blow
+	b.up = minf(b.up, 0.0)      # nobody strikes from behind his board: this is when he can be struck
 	b.st = "wind"
 	b.wt = wind
 	b.t = wind
@@ -197,10 +201,17 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 		b.side = b.way0 * K.trot * 0.5
 		if b.rng.randf() < dt * 0.35: b.way0 = -b.way0
 	if scared and d < 6.4: go = -K.trot
-	# a man with a shield puts it up when he sees the blow begin, and the sooner the more quickly the same blows come
-	if K.has("block") and h.one.has("blow") and not is_same(h.one, b.saw) and d < 3.4:
-		b.saw = h.one
-		if b.no_up <= 0.0 and b.rng.randf() < K.block + WAYS.learn * mini(4, Fight.hammer): b.up = 0.55
+	# a man with a shield holds it up a while when his man is near and then lets it hang; and he puts it up when he sees a blow begin, the sooner the more quickly the same blows come
+	if K.has("block") and b.no_up <= 0.0:
+		if h.one.has("blow") and not is_same(h.one, b.saw) and d < 3.4:
+			b.saw = h.one
+			if b.rng.randf() < K.block + WAYS.learn * mini(4, Fight.hammer): b.up = maxf(b.up, 0.8)
+		elif b.up < -b.hangs and d < 4.6:
+			b.up = b.rng.randf_range(WAYS.up[0], WAYS.up[1])
+			b.hangs = b.rng.randf_range(WAYS.down[0], WAYS.down[1])
+	if b.up > 0.0:
+		b.side *= 0.6
+		return [go * 0.6, aw, WAYS.turn]
 	return [go, aw, 8.0]
 
 ## What tells that a blow is coming: a sound, a voice, and on iron a glint.
@@ -258,11 +269,10 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 			b.rest_more = 0.0
 	return [go, b.yaw, 0.0]
 
-## A blow that finds a raised shield: a light one is stopped ("held"), a heavy one beats it down ("broke").
-static func behind(b: Foe, from: Vector3, k: float) -> String:
-	var a := absf(angle_difference(b.yaw, atan2(from.x - b.p.x, from.z - b.p.z)))
-	if b.up <= 0.0 or a > 1.15 or b.st == "rest" or b.open > 0.0: return ""
-	return "broke" if k >= 1.5 else "held"
+## Whether a blow from there finds a raised shield. It stops everything, the hardest blow too, and takes no harm (Robin, 2026-12-28): it is beaten aside by a bash or a kick
+## (Fight.bash), gone round, or waited out.
+static func behind(b: Foe, from: Vector3) -> bool:
+	return b.up > 0.0 and b.st != "rest" and b.open <= 0.0 and absf(angle_difference(b.yaw, atan2(from.x - b.p.x, from.z - b.p.z))) < WAYS.arc
 
 ## A man whose shield has just held answers at once, now and then: hammering on a shield is a poor plan.
 static func riposte(b: Foe) -> void:

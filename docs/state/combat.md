@@ -18,7 +18,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 
 - **The same frame, and one press is one blow:** a press starts the stroke in the frame it comes. Let go within 0.07 s, sword and spear strike a light cut 0.12 s after the press. Held longer, the blade waits drawn back (`FEEL.gather`), and by 0.20 s it has become the heavy blow, half strong; full at 0.36 s, when the blade catches the light at its point with a tick of sound. Never a light cut first and then the heavy one. A press up to 0.32 s too early is kept and answered. A dash breaks out of any blow after one frame; the guard after 0.1 s once the blow has landed.
 - **The blow lands where the blade is:** the edge is followed through its sweep, and the mark is put where it met them. He steps in up to 1.05 m by himself, so a light blow finds a foe 2.9 m off.
-- **The held breath** (`FEEL.stop`): 0.055 s for a light blow, 0.095 the last of three, 0.12 a heavy, 0.13 a killing one. It begins 0.018 s after the blow (0.040 when he is struck), so what is held is a body already giving.
+- **The held breath** (`FEEL.stop`): 0.055 s for a light blow, 0.095 the last of three, 0.12 a heavy, 0.065 a killing one (Robin, 2026-12-28: half as long as it was; the slow time after the last one falls is halved too). It begins 0.018 s after the blow (0.040 when he is struck), so what is held is a body already giving.
 - **Along with it:** the struck one blinks pale, shivers and is thrown the way the blade went: back and to the side, head and shoulders first, with a step to catch it (table below); a thrust or a push sends him straight back; blood or splinters; a sound; the eye goes 5 to 34 cm nearer, once, and glides back.
 - **The sweep** is never narrower than 20 cm as he sees it (30 for the strong ones), with a dark rim, so that it shows on grass; on snow it is blue-grey.
 - **The chain:** sword and spear have three blows, the third stronger. Held left is the heavy blow (sword and spear). Axe and pick chop on what is in front (`Gather.strike`).
@@ -28,16 +28,29 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **The kick** (left while guarding, no shield on the arm; Robin, 2026-12-28): the sole into a man's belly, a low one at anything no taller than 1.25 m. 4 of damage, throws as hard as the bash, 0.85 s before the next. With the bow in hand
   right and left stay draw and loose. `STROKE.kick`, `kick_low`; pictures: `bot=hero_moves only=kick`.
 - **The bash** (left while guarding) with the shield, sprung with both feet and landed on the front one; **with a torch lit the fire is thrust at them** and a beast burns and runs, with small flames on its back and their light round it.
-- **The bow:** right draws (1.5 s), left looses.
+- **The bow:** right draws (1.5 s), left looses. An arrow in the air is drawn 1.35 times its size with a pale streak behind it, his and theirs (`trail.gdshader`; Robin, 2026-12-28: "Its hard to see you are shooting anything").
+- **Thrown** (Robin, 2026-12-28; `Fight.THROW`, `throw_it`): the **spear** with the right button held and then left, with or without a shield; the **throwing axe** (2 wood, 1 stone, `Arms.RECIPES`) with left alone. The eye comes over his
+  shoulder once the button has been held 0.28 s. A spear does 2.6 times a common blow, the axe 16. It finds whoever stands within 6 degrees of the mark (18 without aiming). What has struck somebody falls down by them; what
+  has missed stands in the ground or the wood (`Lying.stuck`, in the save). It is back in the hand that threw it as he walks by it. With a spear in hand there is therefore no bash.
+- **A blow out of a leap** (Robin, 2026-12-28; `Fight.LEAP`, `_from_above`): left in the air. Three times the breath, 2.5 times as hard, and it lands as his feet do; it carries him up to 2.6 m to whom he means. Axe, club, pick and what
+  takes both hands slam: whoever stands by is put off his feet for 0.45 s. Sword and spear are driven in point first. Less than 0.17 s above the ground it is a common blow.
+- **The other weapons** (`arms.gd`; Robin, 2026-12-28: "so I can try them in the Arena"): Dane axe, great mace, two-handed sword (both hands: no shield, no torch), morning star, seax, crossbow (loads itself in 2.2 s after each shot, he
+  goes slowly meanwhile). They are in the arena only. The numbers are mine.
 
 ## Those he fights
+
+- **A raised shield stops everything from the front** (Robin, 2026-12-28: "shouldnt take damage from attacks. You need to shieldbash to break his shield or circle round to hit from the side/back or wait til his shield is down";
+  `Foes.behind`): the hardest blow, a leap, an arrow, a thrown spear. It covers 57 degrees to either side. Beaten aside by a bash or a kick it stays down 2.4 s. A man holds it up 1.3 to 2.5 s when his man is near, lets it hang 0.9 to
+  1.9 s, puts it up when he sees a blow begin (as often as his `block` says), turns only 2.4 radians a second behind it, and never strikes from behind it. The first time a blow is stopped so, one line says what to do.
+- **What strikes glows softly when a guard put up now would parry it** (Robin, 2026-12-28; `Foe.ripe`, `Edge.ripe`, `ripe.gdshader`): it swells for 0.2 s and is full through the parry's own time. Hidden behind his back only a trace is left.
+  Counted by script: a guard put up as it is full parries men, wolves, the Old Man and the boar (`bot=arms_test only=ripe`).
 
 - **Their blades leave a sweep too** (`Edge.cut_by`): the same strip as his, thinner and dull, and only from 0.08 s before the blow counts until it can no longer hurt. Where it shows is where to guard.
 - **What a man strikes with is at the body when it counts** (`MEETS` in `foes.gd`, one distance for each weapon): he comes on until it is, and a blow that falls short does not count. A changed stroke of Keith's can move it: test part `points`, and a look from the side.
 - **Every blow is told:** a drawing back of 0.34 to 0.98 s, seen and heard; it falls where it was aimed, and leaves them open after. (Second blows of a chain come after 0.20 to 0.24 s.)
 - **They wait their turn:** two at once, men's blows at least 0.55 s apart, the others circle.
 - **A player who only hammers is answered:** after three quick blows one more of them comes, sooner; a man stands the next light blow and answers it; shields go up more often; a cut wolf leaps back out of reach.
-- **Wolves** keep 7.5 m from a held torch. **The Old Man:** a paw, a slam that shakes the ground round him, a rush from 5 to 9.5 m; a light blow does not stop him.
+- **Wolves** have 64 health and bite for 21 (Robin, 2026-12-28: "need to do more damage and have more health"; until then 40 and 15). They keep 7.5 m from a held torch. **The Old Man:** a paw, a slam that shakes the ground round him, a rush from 5 to 9.5 m; a light blow does not stop him.
 - **The boar** says that it means to run at him: head down and thrown from side to side, a forefoot tearing up earth, two snorts. It takes 1.25 s the first time a boar does it, 0.90 s after that; then it comes straight. Stepping aside leaves it open for 1.15 s, a parry for 1.9. **If a tree, a stone or a post stands in its way it runs its head into it** and stands swaying, open for 1.5 s; the tree shivers and drops leaves, bark or splinters fly. Nothing in the game says so: it is there to be found.
 - **The deer** hears him at 4 m standing, 5 sneaking, 9 walking, 16 running, 20 sprinting; the wind counts for a third.
 - **The farm's beasts** are never hurt: they shy from a blade and run.

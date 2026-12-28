@@ -12,7 +12,7 @@ const STEP := 63.0
 const W := 444.0
 const GEAR := 392.0          ## how high the board with himself is, the bag, the making and the chest
 const PACK := 344.0
-const MAKE := 566.0
+const MAKE := 596.0
 const CHEST := 268.0
 const EDGE := 24.0           ## from the edge of the glass
 const FLAPS := ["Gear", "Stats"]
@@ -48,7 +48,7 @@ func build() -> void:
 	rim.show_behind_parent = false
 	making = UiMaking.new()
 	add_child(making)
-	making.laid = func(): if held: _lay(get_local_mouse_position())
+	making.laid = func(): if held: _lay(UI.at)
 	_all = button(self, "Take all", take_all, "Chip")
 	_into = button(self, "Stack in  Z", stack_in, "Chip")
 	_full = button(self, "Fill up  V", fill_up, "Chip")
@@ -534,14 +534,14 @@ func _paint(c: Control) -> void:
 static func numbers_of_him() -> Array:
 	var k: String = Play.hand_kind() if Play.hand_kind() else "fist"
 	var it = Play.in_hand()
-	var arm: Dictionary = Fight.ARM.get(k, Fight.ARM.fist)
+	var arm: Dictionary = Fight.arm(it)
 	var pw: float = Play.ITEM[it].get("pw", 1.0) if it else 1.0
 	var bow := 0.0
 	var best := {"axe": 0.0, "pick": 0.0}
 	for s in Play.S.slots:
 		if s == null: continue
 		var h: String = Play.ITEM[s.it].get("hand", "")
-		if h == "bow": bow = maxf(bow, Fight.BOW.d * Play.ITEM[s.it].get("pw", 1.0))
+		if h in Arms.SHOOTS: bow = maxf(bow, (Fight.CROSS if h == "cross" else Fight.BOW).d * Play.ITEM[s.it].get("pw", 1.0))
 		if best.has(h): best[h] = maxf(best[h], Play.ITEM[s.it].get("pw", 1.0))
 	var worn := 0.0
 	for g in SIDES: worn += Play.ITEM[Play.S.gear[g]].get("wear", 0.0) if Play.S.gear.get(g) else 0.0
@@ -551,7 +551,7 @@ static func numbers_of_him() -> Array:
 		["sketch_heart", "Health", "%d of %d" % [ceili(Play.S.hp), roundi(Play.max_hp())], Color("b8443a"), Play.S.hp / Play.max_hp()],
 		["sketch_wind", "Breath", "%d of %d" % [roundi(Play.S.st), roundi(Play.max_st())], Color("8fa04a"), Play.S.st / Play.max_st()],
 		["Fighting"],
-		[it if it and k != "bow" else "woodSword", "A blow with " + ("your fists" if it == null or k in ["bow", "fist"] else "the " + str(Play.ITEM[it].n).to_lower()), "%.0f" % (Fight.ARM.fist.d if it == null or k == "bow" else arm.d * pw)],
+		[it if it and not k in Arms.SHOOTS else "woodSword", "A blow with " + ("your fists" if it == null or k == "fist" or k in Arms.SHOOTS else "the " + str(Play.ITEM[it].n).to_lower()), "%.0f" % (Fight.ARM.fist.d if it == null or k in Arms.SHOOTS else arm.d * pw)],
 		["bow", "An arrow", "%.0f" % bow if bow else "no bow"],
 		["tunic", "Off every blow you take", "%d in 100" % roundi(worn * 100.0)],
 		["sketch_shield", "On guard", "a shield" if Fight.shielded() else "your bare arms" if it == null else "what you hold"],
@@ -602,30 +602,13 @@ func _cell(c: Control, q: Dictionary) -> void:
 
 func _paint_held(c: Control) -> void:
 	if held.is_empty(): return
-	var p := get_local_mouse_position()
+	var p := UI.at
 	UiLook.draw_icon(c, held.it, p + Vector2(2, 3), 56.0, Color(0, 0, 0, 0.35))
 	UiLook.draw_icon(c, held.it, p, 56.0)
 	if held.n > 1: UiLook.write(c, str(held.n), p + Vector2(27, 25), 19, UiLook.BRIGHT, UiLook.bold, 1.0, 2.2)
 	if not on_board(p) and not _pressed:
 		UiLook.write(c, "Throw away", p + Vector2(0, 50), 19, UiLook.SHORT, UiLook.medium, 0.5, 2.2)
 
-# ---- what a thing is and does ----
+# ---- what a thing is and does (src/ui/facts.gd) ----
 
-static func about(it: String) -> Dictionary:
-	var I: Dictionary = Play.ITEM[it]
-	var words: String = Text.file("ui").get("item." + it, I.get("t", ""))
-	return {"name": I.n, "sub": words, "lines": numbers(it)}
-
-static func numbers(it: String) -> Array:
-	var I: Dictionary = Play.ITEM[it]
-	var o := []
-	if I.has("food"):
-		var F: Dictionary = I.food
-		if F.get("heal"): o.append(["Heals %d" % int(F.heal), UiLook.INK])
-		if F.get("for"):
-			o.append(["Health +%d and breath +%d" % [int(F.get("hp", 0)), int(F.get("st", 0))], UiLook.INK])
-			o.append(["for %d minutes" % roundi(F["for"] / 60.0), UiLook.SOFT])
-		if Play.S.wait.get(it, 0.0) > 0.0: o.append(["Again in %d s" % ceili(Play.S.wait[it]), UiLook.RUBRIC])
-	if I.has("wear"): o.append(["Takes %d of a hundred off a blow" % roundi(I.wear * 100.0), UiLook.INK])
-	if I.get("pw", 1.0) > 1.0: o.append(["Bites %d in a hundred deeper than stone" % roundi((I.pw - 1.0) * 100.0), UiLook.INK])
-	return o
+static func about(it: String) -> Dictionary: return UiFacts.of(it)

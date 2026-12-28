@@ -33,18 +33,37 @@
   the middle is clear and never dimmed. **He goes about with it open** (`Main.roams`): WASD, Shift, Space, C and X, no blows. The mouse, held and drawn beside the boards, turns the eye; the wheel brings it nearer.
   What stands at hand is looked at five times a second, so a bench he walks up to opens its recipes; a chest shuts when he is 2.6 m from it. Beasts leave him alone only while he stands still with it (mine).
   Q sorts what lies under the bar (or the chest), Z puts into the chest what it holds already, V fills up what he carries (Robin's keys from the 2D game).
-  With the mouse: drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar. Recipes by where they are made, what stands at hand first; Make held makes many.
+  With the mouse: drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar.
+- **The crafting board** (`making.gd`, `src/crafting.gd`; Robin, 2026-12-28: "The crafting needs to be updated also, from the 2D version ... like crafting time, info about the items"): the list at the left, the thing chosen on vellum at the right: its
+  picture, where and how long it is made, its line (`item.<it>`), **its numbers with those of what he has now of its kind beside them** (`facts.gd`; the 2D game's rule, no green +3), what it takes as have/need. **It takes time:** 1 s by hand,
+  1.5 at a bench or loom; a press pays, the button turns into Cancel and fills; called off, or broken off by a blow, all of it comes back. **Shift makes five** in half the time (or as many as he has what it takes for: mine). By hand he goes about
+  meanwhile, with the bag open or shut (then a ring by the bar of six shows it); at a bench it is off when he leaves its reach or shuts the board. What went in is in the save (`S.making`), so a game left in the middle loses nothing.
+  **"Only what I can make now"** (Robin, the same day: "a filter to tick to only show what can be crafted ... so you dont see the workbench stuff"), kept in the settings. What belongs to a bench he does not stand at is never among what he makes by hand:
+  it has its own heading, folded away. **The nail** in the card's corner pins a thing up: a slip under his health while he goes about, with what it takes and what he has of it (`slips.gd`; three at most, `S.slips`).
+  `Play.make` still makes at once, for the tests.
+- **Cards by the pointer** (`tip.gd`, `facts.gd`): a thing's line and numbers, asked for where the game uses them. **What is at work in him** (the meals under his health) says what it gives and how long is left when the pointer is on it (Robin, 2026-12-28).
+- **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".
 - **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
   can fall. `combat.md`, "Trying it".
+  The weapons lie in heaps by kind (`UiArena.HEAPS`; a new one goes there too, else it lies in a heap of its own behind the rest); the pointer on one tells its numbers. One without a picture of its own shows that of the shape that stands in for it, with its name over it.
 - **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
   text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
 - **Under the mountain** (`Cave.inside()`): both maps show the cave's own ways as far as he has walked and seen them, the rest dark rock, and no mark but the way out; no marks of his own are set there.
   Kept in the save behind the map's own text (`Play.S.fog`, after a `|`). The floor comes from `Cave.chart()`.
-- **Small map** (`mini.gd`): the same paint. Turning or north up, the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
+- **Minimap** (`mini.gd`): the same paint. It turns with him or stands still with north up (Robin, 2026-12-28: "an options in Options to choose if the minimap turns or is static"): the settings have a page of their own for it, **Minimap**
+  (as one row among the picture's he did not find it). **Nearer and farther** in five steps, kept in the settings (`UI.choices.near`): the keys + and - as his keyboard prints them (on a Swedish one they are not where an English one has them) and those of the
+  number pad, Alt with the wheel (not while he builds: there it is the piece's), and with the pointer free the wheel over the map and the two studs on its rim. The keys and studs are mine; what was there before could not be pressed, for the open board lay over it.
+  Round it the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
+- **The pointer:** `UI.at` (where, in units), `UI.pointing()` (it is a pointer, not his eye), `UI.shift`. Read these and never the mouse itself, so that a test can point.
 - **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), made by `tools/art/portraits/make.py` (`models.md`, Portraits); import once and they show in the talk and in the book.
-- **Book** (L, `book.gd`): with no quest open it opens on the newest page; quests with a line and hints a press at a time, done ones folded under their seals; people, places, beasts; **runes** once he has one, the sleeping ones faint.
+- **Book** (L, `book.gd`): with no quest open it opens on the newest page; people, places, beasts; **runes** once he has one, the sleeping ones faint.
+- **The quest log**, its first part (`log.gd`; Robin, 2026-12-28: "The questlog needs to lock better. Maybe something similar to classic world of warcraft"): at the left the quests under the place each belongs to, what nobody asked of him under "My own", the done ones under
+  "Done"; each heading folds at a press; a small quest shows its count or "ready" at the end of its line, the one followed a flag. At the right the page: title, who and where, his face if there is one, what was said, **What is asked** (a small quest with a count, "Boars hunted 1/3";
+  the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, Follow on the map, Give up (small ones only; it asks once more).
+  A small quest's page comes from `Quests.page(id)` (`tasks.gd`), the story's is made in the log out of `quests.json`. The one followed shows its count under the small map too; what somebody waits for tells how far it has come beside what he picks up
+  ("+2 Wood 7 of 20", `Tasks.asked`), so that only a hunt's steps and the last of a gathering are told in a line of their own (mine).
 - **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
   drawn at 0.87, 0.77 or 0.67 of its size and sharpened up again when the card cannot keep 74 a second, taken back when that saves nothing, and finer again when there is room. The boards are always drawn whole.
 - **A rim of light** (`glow.gd`; Robin, 2026-12-28: "a faint glow around the edges of interactable objects when next to them, like berries, work bench"): round bushes, loose stones and all else he gathers by hand, benches,
@@ -57,6 +76,6 @@
 
 ## Trying it
 
-- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag chest shop menu title map mini book build ship keen apart reel cave fog time prompt after`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
+- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag craft chest shop menu title map mini book build ship keen apart reel cave fog time prompt after`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
 - A run by script never reads or writes his saves or settings (`quiet`): `UI.save_settings`, `Snd.save_settings`, `Play.keep`, the belt.
 - **Not tested:** the pointer being caught and let go with a real mouse and Alt+Tab (a test must not take Robin's mouse), full screen, a controller (there is none). The sounds were chosen by name, not heard.

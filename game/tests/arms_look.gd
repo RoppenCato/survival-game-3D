@@ -1,0 +1,109 @@
+extends "res://tests/arms_test.gd"
+## Pictures of the new fighting, from the player's own eye:   W=1720 H=720 sh tools/run.sh bot=arms_look out=C:/folder [only=fly,shield,ripe,leap,rest,arms]
+
+func play() -> void:
+	Fight.start()
+	Beasts.tick(0.0)
+	Arena.O.wear = "leather"
+	Arena.O.arms = ["ironSword"]
+	Arena.start()
+	UI.shut()
+	Main.it.sky.hour = 11.0
+	for p: String in String(main.args.get("only", "fly,shield,ripe,leap,rest,arms")).split(","): await call("_" + p + "_")
+
+## The whole game goes on for so many frames; nothing but the fight is stepped by hand elsewhere.
+func on_(n: int) -> void:
+	for i in n: main.step(T)
+	secs_played += n * T
+
+func shot(n: String) -> void:
+	main.step(0.0001)
+	for i in 2: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, n], 0.9)
+
+func _fly_() -> void:
+	for arms: String in ["bow", "raidSpear", "throwAxe", "crossbow"]:
+		he([arms], "leather", true)
+		var b := post("farmer", 12.0)
+		_look_at(b)
+		Fight.guard(true)
+		on_(110)
+		await shot("aim_" + arms)
+		Fight.press(true)
+		Fight.press(false)
+		var n := 0
+		while Fight._arrows.is_empty() and n < 40:
+			on_(1)
+			n += 1
+		on_(3 if arms in ["bow", "crossbow"] else 9)
+		await shot("fly_" + arms)
+		on_(60)
+		Fight.guard(false)
+		await shot("after_" + arms)
+
+func _shield_() -> void:
+	he(["ironSword"], "leather", true)
+	var b := post("axeman", 1.6)
+	up(b)
+	on_(30)
+	await shot("shield_up")
+	Fight.press(true)
+	on_(1)
+	Fight.press(false)
+	for i in 4:
+		on_(3)
+		await shot("shield_struck%d" % i)
+
+func _ripe_() -> void:
+	for kind: String in ["axeman", "spearman", "wolf", "bear"]:
+		he(["ironSword"], "leather", true)
+		var b := post(kind, 2.4)
+		on_(20)
+		b.dummy = false
+		Foes._begin(b, b.K.atk[0], b.K.atk[0].wind)
+		var n := 0
+		var at := [0.05, 0.5, 0.98]
+		while n < 3 and b.alive and b.st in ["wind", "strike"]:
+			on_(1)
+			if b.ripe() >= at[n]:
+				await shot("ripe_%s%d" % [kind, n])
+				n += 1
+
+func _leap_() -> void:
+	for arms: String in ["ironSword", "raidAxe", "raidSpear", "maul"]:
+		he([arms], "leather", false)
+		var b := post("farmer", 3.0)
+		_look_at(b)
+		main.hands.jump = true
+		on_(8)
+		Fight.press(true)
+		Fight.press(false)
+		for i in 5:
+			on_(8 if i < 4 else 5)
+			await shot("leap_%s%d" % [arms, i])
+
+func _rest_() -> void:
+	for q: Array in [["raidSpear", 0.30], ["throwAxe", 0.30]]:
+		he([q[0]], "leather", false)
+		Arena.clear()
+		main.hero.place(Arena.at, PI)
+		main.view.yaw = PI
+		main.view.pitch = q[1]
+		on_(30)
+		Fight.guard(true)
+		on_(15)
+		Fight.press(true)
+		Fight.press(false)
+		on_(120)
+		Fight.guard(false)
+		on_(30)
+		await shot("rest_" + q[0])
+		say(str(Play.S.lying))
+
+func _arms_() -> void:
+	for arms: String in ["daneAxe", "maul", "longSword", "morningStar", "seax", "throwAxe", "crossbow"]:
+		he([arms], "leather", true)
+		var b := post("farmer", 1.8)
+		_look_at(b)
+		on_(40)
+		await shot("hold_" + arms)

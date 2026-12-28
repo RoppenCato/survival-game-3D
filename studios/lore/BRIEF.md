@@ -19,3 +19,6 @@ What Angus, GD wrote the same day for the larger island and cave is read over an
 
 **Names and titles (Robin, 2026-12-28), settled:** the sixteen quest titles stand as they are in `game/text/quests.json`, the changed ones too. The small islands are **Furuholm** (the old pines;
 it was Torsey, too like Torstensdal), Hvalsey, Ravnsey, Selsholm and Svanesey. Two runes: **Berry-blood** (it was Sugar rush) and **the Raven-feeder** (it was Bloodlust).
+
+**The small everyday quests (Robin, 2026-12-28: "some basic quests like 'hunt 3 boars'"):** twenty in `game/text/tasks.json`, three of them Arnor's. Rewards, who gives which and when are Angus, GD's.
+No line names a season or a gift; `{n}` never begins a sentence. **The wolf is laid on the altar** (Robin could not find where, 2026-12-28): always "the altar", the stone with the carved post, never "her stones" or "the table".

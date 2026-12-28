@@ -24,7 +24,15 @@ var aside := 0.0
 var tight := 0.0            ## 0 to 1: something at its back keeps it close to him, and it stands beside him and over his shoulder
 var beside := 0.0           ## so far to his right, or left
 var _by := 0.0
-var _open := 0.0            ## so long the way out has been free
+const ROUND := 48            ## so many ways round him it is felt how far off it can be,
+const WIDTH := 9             ## and so many to either side count
+const SLOPE := 5.0           ## so many metres further off for every radian away from what stands in the way
+const QUICK := 22.0          ## and it never goes in or out faster than so many metres a second
+var _ring := PackedFloat32Array()
+var _ring_at := Vector3.INF
+var _ring_under := false
+var _next := 3
+var _new := true
 var _hid := 0.0             ## 0 to 1: he melts away, for the eye is in him
 var talks := 0.0            ## 0 to 1: he talks with somebody, and it stands nearer and to one side of the two
 var turn := 0.0             ## so many radians round for that, and where it is on its way to
@@ -56,22 +64,22 @@ func look(d: Vector2, k := LOOK) -> void:
 func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var ease_ := Hero.toward
 	var I: Hands = Main.it.hands
-	over = ease_.call(over, 1.0 if I.aim else 0.0, 10.0, dt)
+	over = ease_.call(over, 1.0 if I.aim else 0.5 if I.sights else 0.0, 10.0, dt)
 	if dt > 0.0: rate = ease_.call(rate, _turned / dt, 10.0, dt)
 	_turned = 0.0
-	var busy: bool = I.aim or I.build or foe != null
+	var busy: bool = I.aim or I.sights or I.build or foe != null
 	_talk(dt, h, busy)
 	var far_off := want
 	if Cave.inside(): far_off = minf(want, UNDER.bent_off if h.stoops else UNDER.off)
 	rock = ease_.call(rock, 1.0 if Cave.inside() else 0.0, 3.0, dt) if dt > 0.0 else 1.0 if Cave.inside() else 0.0
 	bent = ease_.call(bent, 1.0 if h.stoops else 0.0, 5.0, dt)
-	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else lerpf(far_off, minf(far_off, TALK.off), talks) * back, 9.0, dt)
+	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else minf(far_off, 3.9) if I.sights else lerpf(far_off, minf(far_off, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = clampf(UI.choices.lens, 45.0, 90.0) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28; 62 until then
 	var eye := h.p.y + EYE - rock * lerpf(UNDER.low, UNDER.bent_low, bent)
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > 2.5 else ease_.call(y, eye, follows, dt)
 	# before a foe it steps a little to the side, so that his own back is not in the way
-	var on: bool = foe != null and foe.d < (9.0 if aside > 0.3 else 7.0) and not I.build and not I.aim
+	var on: bool = foe != null and foe.d < (9.0 if aside > 0.3 else 7.0) and not I.build and not I.aim and not I.sights
 	var up := pitch
 	var way := yaw + turn
 	var from := Vector3(h.p.x, y, h.p.z)
@@ -81,12 +89,13 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	else: _turned_off = 0.0
 	way += _turned_off * bent
 	var out := Vector3(-sin(way) * cos(up), sin(up), -cos(way) * cos(up))
-	var far := Cave.reach(from, out, dist, lerpf(0.40, 0.20, bent)) if Cave.inside() else _free(from, out, h)
-	_open = _open + dt if far > got + 0.1 else 0.0
-	if far < got: got = ease_.call(got, far, 26.0, dt)
-	elif got > 2.0 or _open > 0.3 or dt == 0.0: got = ease_.call(got, far, 5.0, dt)   # close to him it waits a moment: past a gap in a wall it would leap out and in again
-	var t := minf(got, far + 0.25)
-	var near := I.build or I.aim
+	var far := _room(dt, from, way, up, h)
+	var was := got
+	got = far if dt == 0.0 or _new else ease_.call(got, far, 18.0 if far < got else 9.0, dt)
+	if dt > 0.0 and not _new: got = clampf(got, was - QUICK * dt, was + QUICK * dt)
+	_new = false
+	var t := got
+	var near := I.build or I.aim or I.sights
 	aside = ease_.call(aside, 0.72 if near else 1.15 if on else 0.0, 9.0 if near else 1.8, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
@@ -104,6 +113,100 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < 0.55 and at.y < h.p.y + 2.0
 	_hid = move_toward(_hid, 1.0 if (own > 0.35 or within) and _gone <= 0.35 else 0.0, dt / 0.16)
 	h.fig.melt(_hid)
+
+## How far off it can be, looking that way. Not only what stands right behind him counts: what stands to either side of that draws it nearer already before it gets there, so that it goes softly in and
+## out as he turns by a house's corner or runs past one. (Until 2026-12-28 it leapt up to 4.5 m in one frame there. Robin: "it like "lags" but its not laggy".) A thin post alone does not draw it in.
+func _room(dt: float, from: Vector3, way: float, up: float, h: Hero) -> float:
+	var under := Cave.inside()
+	if under != _ring_under or _ring.size() != ROUND or dt == 0.0 or from.distance_to(_ring_at) > 1.5:
+		_ring.resize(ROUND)
+		_ring_under = under
+		_new = true
+	_ring_at = from
+	var mid_ := roundi(way / TAU * ROUND)
+	var ask := range(-WIDTH - 1, WIDTH + 2) if _new else [0, -1, 1]
+	if not _new:
+		_next = 2 + (_next - 1) % WIDTH
+		ask.append_array([_next, -_next])
+	if not under: _gather(from)
+	for i: int in ask:
+		var a := (mid_ + i) * TAU / ROUND
+		var out := Vector3(-sin(a) * cos(up), sin(up), -cos(a) * cos(up))
+		_ring[posmod(mid_ + i, ROUND)] = Cave.reach(from, out, dist, lerpf(0.40, 0.20, bent)) if under else _feel(from, out)
+	var best := dist
+	for i in range(-WIDTH, WIDTH + 1):
+		var k := posmod(mid_ + i, ROUND)
+		var far := maxf(_ring[k], minf(_ring[posmod(k - 1, ROUND)], _ring[(k + 1) % ROUND]))      # one alone between two that are free: a post
+		best = minf(best, far + SLOPE * maxf(0.0, absf(way - (mid_ + i) * TAU / ROUND) - TAU / ROUND))
+	return best
+
+var _walls := []             ## the walls and the rooms so near that they may stand in the eye's way, and whether anything he has built does
+var _rooms := []
+var _built := false
+var _at := Vector3.INF
+
+func _gather(from: Vector3) -> void:
+	if from.distance_squared_to(_at) < 0.16 and not _new: return
+	_at = from
+	var far := dist + 1.0
+	var got_ := {}
+	_rooms.clear()
+	var x := from.x - far
+	while x < from.x + far + 4.0:
+		var z := from.z - far
+		while z < from.z + far + 4.0:
+			for w: Array in Things.walls_at(x, z): got_[w] = true
+			var rm: Variant = Houses.room_at(x, z)
+			if rm != null and not rm in _rooms: _rooms.append(rm)
+			z += 4.0
+		x += 4.0
+	var in_: Variant = Houses.room_at(from.x, from.z)
+	if in_ != null and not in_ in _rooms: _rooms.append(in_)
+	_walls.clear()
+	var c := Vector2(from.x, from.z)
+	for w: Array in got_:
+		if w.size() > 7 and w[7]: continue
+		var a := Vector2(w[0], w[1])
+		var b := Vector2(w[2], w[3])
+		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < far: _walls.append([a, b, w[5], w[6] if w.size() > 6 else -INF, (b - a).normalized()])
+	_built = Build.pieces is Array and not Build.pieces.is_empty() and not Build.near(from.x, from.z, far + 1.0).is_empty()
+
+## As _free, for the many ways of _room: worked out from the walls themselves and not felt step by step.
+func _feel(from: Vector3, out: Vector3) -> float:
+	var far := dist
+	var flat := Vector2(out.x, out.z)
+	var c := Vector2(from.x, from.z)
+	var e := c + flat * dist
+	for w: Array in _walls:
+		var hit: Variant = Geometry2D.segment_intersects_segment(c, e, w[0] - w[4] * 0.24, w[1] + w[4] * 0.24)
+		if hit == null: continue
+		var t: float = (hit - c).length() / maxf(0.05, flat.length())
+		var y_ := from.y + out.y * t
+		if y_ > w[2] or y_ < w[3]: continue
+		far = minf(far, t - 0.24 / maxf(0.35, absf(flat.normalized().cross(w[4]))))
+	var inside := Houses.roof_over(from.x, from.z)
+	var ground := Land.height(from.x, from.z)
+	if not _rooms.is_empty():
+		var n := ceili(far / 0.35)
+		for i in range(1, n + 1):
+			var u := far * i / n
+			var a := from + out * u
+			var r := Houses.roof_over(a.x, a.z, from.y)
+			if r < INF:
+				if inside < INF and a.y > r - 0.25 or inside == INF and a.y < r + 0.45:
+					far = u - 0.35
+					break
+			elif inside < INF and (a.y > ground + 2.7 or u > 1.6):
+				far = u - 0.35
+				break
+	for i in range(1, 9):
+		var u := far * i / 8.0
+		var a := from + out * u
+		if a.y < _bed(a) + 0.5:
+			far = u - far / 8.0
+			break
+	if _built: far = minf(far, Build.sight(from, out, far) - 0.24)
+	return maxf(0.45, far)
 
 ## How far round him it must go to have room behind him in a crack of the rock.
 func _bend(dt: float, from: Vector3, way: float) -> void:

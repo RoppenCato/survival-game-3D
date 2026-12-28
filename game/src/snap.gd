@@ -71,7 +71,8 @@ static var _stamp := 0
 static var _look_no := 0
 static var _last := []            ## what was asked last, and the answer: he who stands still costs nothing
 static var _last_ghost: Ghost
-static var lift := 0.0            ## how much higher he has raised a floor in the open (Alt and the wheel)
+static var lift := 0.0            ## how much higher he has raised a floor in the open (Ctrl or Alt and the wheel)
+static var level: Variant = null  ## the height he has chosen for a floor on posts (the same): it stays until he turns to something else, so that a whole floor comes out level
 
 static func clear() -> void:
 	corners = {}
@@ -310,11 +311,32 @@ static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 ## itself the way that place asks, unless he has turned it with the wheel (a); in the open it lies where he looks, facing him. `was` is the last frame's:
 ## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
 static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
-	var ask := [k, o, d, him, a, free, lift, was != null and was.held, row, Build.version]
+	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
 	_last_ghost = _aim(k, at, o, d, him, a, free, was, row)
+	if k == "floorP" and level != null: _to_level(_last_ghost)
 	return _last_ghost
+
+## The heights a floor on posts can have here: just over the ground under all of it, and as high as its posts reach.
+static func heights(g: Ghost) -> Vector2:
+	var lo := 1e9
+	var hi := -1e9
+	var b := Basis(Vector3.UP, g.a)
+	for q in Build.POSTS:
+		var w := b * q
+		var y := Build.ground_at(g.x + w.x, g.z + w.z)
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	return Vector2(hi + 0.05, maxf(hi + 0.05, lo + Build.DEEP - 0.3))
+
+static func _to_level(g: Ghost) -> void:
+	var h := heights(g)
+	var y := clampf(level, h.x, h.y)
+	if absf(y - g.y) < 0.02: return
+	g.y = y
+	g.taken = taken(Build.KIND[g.k], g.at(), g.a, Build.near(g.x, g.z, 1.0))
+	g.h = 0.0 if g.taken else Build.hold(Build.make(g.k, g.x, g.y, g.z, g.a))
 
 static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
 	var K: Build.Kind = Build.KIND[k]

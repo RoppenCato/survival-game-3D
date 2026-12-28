@@ -735,6 +735,7 @@ static func drop_wall(w: Array) -> void:
 			break
 
 ## The walls and fences within a few metres of a place. (Read it only.)
+static func walls_at(x: float, z: float) -> Array: return _wall_cells.get(_key(x, z), [])
 static func walls_near(x: float, z: float) -> Array:
 	var k := _key(x, z)
 	var L = _walls_near.get(k)

@@ -3,7 +3,7 @@ extends Bot
 ## and building begun where it cannot go on.
 ##   sh tools/run.sh bot=qa_build only=twice,chest,... out=C:/folder      every part sets up what it needs by itself
 
-const PARTS := ["twice", "chest", "roast", "table", "altar", "heap", "undo", "leaves", "bed", "falls", "stair"]
+const PARTS := ["twice", "chest", "roast", "table", "altar", "heap", "undo", "leaves", "bed", "falls", "stair", "posts", "theirs"]
 
 func play() -> void:
 	for p in main.args.get("only", ",".join(PARTS)).split(","):
@@ -47,6 +47,73 @@ func _lay(k: String) -> bool:
 	tap(KEY_J)
 	await secs(0.5)
 	return Build.pieces.size() > n
+
+## A notch of the wheel with Ctrl held.
+func _notch(up: bool, n := 1) -> void:
+	for i in n:
+		for on in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
+			e.pressed = on
+			e.ctrl_pressed = true
+			get_viewport().push_input(e)
+		await step(2)
+
+## A floor on posts raised and lowered with Ctrl and the wheel, within reason; the next one lies level with it.
+func _posts() -> void:
+	main.building(true, "floorP")
+	main.view.pitch = 0.42
+	await secs(0.5)
+	var low: float = Builder.ghost.y
+	await _notch(true, 5)
+	want(absf(Builder.ghost.y - low - 1.0) < 0.02, "five notches up are a metre: %.2f" % (Builder.ghost.y - low))
+	want(Builder.state == "good", "and it may stand there: " + Builder.why)
+	await _notch(false, 2)
+	want(absf(Builder.ghost.y - low - 0.6) < 0.02, "two down again: %.2f" % (Builder.ghost.y - low))
+	await pic("posts_ghost")
+	tap(KEY_J)
+	await secs(0.5)
+	var F := Build.pieces.filter(func(q): return q.k == "floorP")
+	if not want(F.size() == 1 and absf(F[0].y - low - 0.6) < 0.02, "it is laid at that height"): return
+	main.view.yaw += 0.30
+	await secs(0.4)
+	if Builder.state == "good": tap(KEY_J)
+	await secs(0.5)
+	F = Build.pieces.filter(func(q): return q.k == "floorP")
+	want(F.size() == 2 and absf(F[1].y - F[0].y) < 0.02, "the next lies level with it: %d of them" % F.size())
+	await _notch(true, 60)
+	var h := Snap.heights(Builder.ghost)
+	want(Builder.ghost.y <= h.y + 0.01 and Builder.ghost.y > low + 3.0, "sixty notches up stop where its posts end: %.1f m" % (Builder.ghost.y - low))
+	want(Builder.state == "good", "and there it still stands: " + Builder.why)
+	await _notch(false, 90)
+	want(absf(Builder.ghost.y - Snap.heights(Builder.ghost).x) < 0.01, "ninety down stop at the ground")
+	tap(KEY_R)
+	await secs(0.3)
+	want(Snap.level == null, "R lets it find its own height again")
+	await _notch(true, 14)
+	main.view.yaw -= 1.2
+	await secs(0.4)
+	tap(KEY_J)
+	await secs(0.6)
+	main.building(false)
+	await pic("posts")
+
+## Nobody builds in a village that is not his.
+func _theirs() -> void:
+	for p in Village.places:
+		if p.role == "ruin":
+			want(Ch1.theirs(p.x, p.z) == "", "in the ruin of %s he may" % p.name)
+			continue
+		want(Ch1.theirs(p.focus[0], p.focus[1]) != "", "not on the green of " + p.name)
+		want(not Ch1.theirs(p.box[0] - 20.0, p.z).contains(p.name), "but twenty metres outside " + p.name)
+	var v: Dictionary = Village.places[0]
+	await tp(v.focus[0] - 9.0, v.focus[1] + 7.0, v.focus[0] - 14.0, v.focus[1] + 12.0)
+	await secs(0.6)
+	var n := Build.pieces.size()
+	want(not await _lay("floorP"), "no floor there")
+	want(Builder.why.contains(v.name), "and he is told why: " + Builder.why)
+	await pic("theirs")
+	want(Build.pieces.size() == n, "nothing stands")
 
 ## A floor on four posts, and how high it is.
 func _loft(x: float, z: float) -> float:

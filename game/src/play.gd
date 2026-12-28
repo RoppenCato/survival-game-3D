@@ -36,8 +36,8 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "isle": ISLE}
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -204,9 +204,10 @@ static func wear() -> void:
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
 	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
-	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod"
+	var both: bool = k in Arms.TWO      # what takes both hands leaves none for a torch or a shield
+	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod" and not both
 	h.give("L", null if wet or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
-	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not busy and not tool
+	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not both and not busy and not tool
 	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
 	var on_back: bool = S.gear.get("shield") != null and not on_arm
@@ -366,11 +367,19 @@ static func by_what(r: Dictionary) -> bool:
 		"fire": return by_fire() != null
 	return false
 
+## Made at once, as the tests do it; the time it takes him is Crafting's.
 static func make(r: Dictionary) -> bool:
 	if r.get("at") == "fire" and by_what(r): return Cooking.lay(by_fire().id, r) > 0
 	if not by_what(r) or not can(r.c) or not room(r.it, int(r.get("n", 1))): return false
 	pay(r.c)
-	give(r.it, int(r.get("n", 1)))
+	Snd.say("chop", 0.35, 1.3)
+	later(0.17, func(): Snd.say("chop", 0.3, 1.4))
+	made(r)
+	return true
+
+## n of it are finished: they are his, and the first of its kind he puts on or takes in hand if that place is free.
+static func made(r: Dictionary, n := 1) -> void:
+	give(r.it, int(r.get("n", 1)) * n)
 	var I: Dictionary = ITEM[r.it]
 	var i := -1
 	for j in SLOTS:
@@ -378,11 +387,8 @@ static func make(r: Dictionary) -> bool:
 	if I.has("gear") and not S.gear.get(I.gear):
 		if i >= 0: use(i)
 	elif I.has("hand") and S.hand < 0 and i >= 0 and i < 6: use(i)
-	Snd.say("chop", 0.35, 1.3)
-	later(0.17, func(): Snd.say("chop", 0.3, 1.4))
-	did("made:" + r.it)
+	did("made:" + r.it, n)
 	save()
-	return true
 
 ## A made thing taken apart for half of what went into it (Robin, 2026-11-11).
 static func apart(i: int) -> bool:
@@ -458,6 +464,8 @@ static func _words() -> Array:
 		"boat": return [lines("line.arnor.teach").slice(1), func():
 			S.seen.mine = 1
 			_asked("boat", "east")]
+	var small := Tasks.words("Arnor", WAITS.has(S.q) and S.q != "deer")
+	if small: return small
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
@@ -616,7 +624,7 @@ static func what() -> Variant:
 	if A and A.d < (3.3 if Folk.had == A else 2.7) and absf(A.y - p.y) < 1.5:
 		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak, {"who": A})
 	var laid = Fight.on_table()
-	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -0.5, Fight.butcher.bind(laid))
+	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()
 	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead})
 	var door = Build.door(p.x, p.y, p.z)
@@ -825,6 +833,7 @@ static func _breath(dt: float, h: Variant) -> void:
 		var warm: bool = near(fires(), 4.2) != null
 		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
 	if h.speed > Hero.SPRINTS and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
+	elif h.hauls(): S.st = maxf(0.0, S.st - dt * 14.0)      # he runs with a beast on his shoulders, at twice the breath (Robin, 2026-12-28)
 	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0)
 	if S.st <= 0.0: _winded = true
 	if S.st > 25.0: _winded = false

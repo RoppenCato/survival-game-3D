@@ -123,38 +123,39 @@ func play() -> void:
 			watch(30)
 		said("three blows of the sword")
 		watch(60)
-		for it in ["stoneAxe", "stonePick"]:
+		for it in ["stoneAxe", "stonePick"]:      # one hand's, at a tree as in a fight; the other keeps the shield (Robin, 2026-12-28)
 			arm(it)
 			_known = false
 			ticks(40)
-			h.act("chop" if it == "stoneAxe" else "mine", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE["chop" if it == "stoneAxe" else "mine"]))
-			watch(1)
-			watch(16)
-			want(h.sling.shield.u >= 1.0, "%s: the shield is on his back 17 sixtieths into the first blow (%.2f)" % [it, h.sling.shield.u])
-			want(h.in_hand.has("arm"), "and the rules still know of it")
+			var n := "chop" if it == "stoneAxe" else "mine"
+			for i in 3:
+				h.act(n, {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE[n]))
+				var far := [9.0]
+				watch(44, func(_t: Transform3D) -> void:
+					far[0] = minf(far[0], (h.body.Ki * h.body.P[h.body.left.up + 2]).distance_to(h.fig.place("R").transform.origin)))
+				want(h.sling.shield.u <= 0.0 and not h.slung, "%s: the shield stays on his arm (%.2f)" % [it, h.sling.shield.u])
+				want(far[0] > 0.22, "and that hand never comes to the haft (%.2f m)" % far[0])
+			said("%s, three blows" % it)
 			watch(60)
-			said("%s, to his back" % it)
-			for i in 3:      # a foe about while he fells on: it stays there between the blows
-				Fight.aware = 2.0
-				h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
-				watch(44)
-				want(h.sling.shield.u >= 1.0, "with a foe about it does not go to and fro between two blows (%.2f)" % h.sling.shield.u)
-			Fight.aware = 0.0
-			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
-			said("three more")
-			watch(120)
-			want(h.slung, "two seconds later it hangs there still")
-			Fight.guard(true)
-			watch(9)
-			want(h.sling.shield.u <= 0.0, "nine sixtieths after he guards it is on his arm (%.2f)" % h.sling.shield.u)
-			watch(20)
-			said("home to his arm for the guard")
-			Fight.guard(false)
-			watch(20)
-			h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
-			watch(int(Hero.WORK * 60.0) + 70)
-			want(not h.slung and h.sling.shield.u <= 0.0, "%.0f seconds after the last blow it is on his arm again" % Hero.WORK)
-			said("and home by itself")
+		arm("woodSword")      # the hammer wants both
+		ticks(40)
+		_known = false
+		for i in 3:
+			h.act("overhead", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.knock))
+			watch(26)
+			if i: want(h.sling.shield.u >= 1.0 and h.in_hand.has("arm"), "he hammers: the shield is on his back, and the rules still know of it (%.2f)" % h.sling.shield.u)
+		said("hammering, to his back")
+		Fight.guard(true)
+		watch(9)
+		want(h.sling.shield.u <= 0.0, "nine sixtieths after he guards it is on his arm (%.2f)" % h.sling.shield.u)
+		watch(20)
+		said("home to his arm for the guard")
+		Fight.guard(false)
+		watch(20)
+		h.act("overhead", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.knock))
+		watch(int(Hero.WORK * 60.0) + 70)
+		want(not h.slung and h.sling.shield.u <= 0.0, "%.1f seconds after the last blow it is on his arm again" % Hero.WORK)
+		said("and home by itself")
 		arm("woodSword")
 		_known = false
 		Play.S.torch_on = true
@@ -192,14 +193,14 @@ func play() -> void:
 	if on("snap"):      # right mouse pressed: how far the shield is from its place, each sixtieth; as he stands, before a foe, as he runs, off his back
 		for g: String in ["stands", "foe", "runs", "back"]:
 			set_at(YARD.x, YARD.y, YARD.z)
-			arm("woodSword" if g != "back" else "stoneAxe")
+			arm("woodSword")
 			if g == "runs": hold("w")
 			ticks(60)
 			for e: Array in [[], ["behind", PI - 0.45, 3.0, 1.5], ["left", 1.57, 3.0, 1.2]] if main.args.has("pic") else [[]]:
 				if g == "foe": Fight.aware = 2.0
 				if g == "back":
-					h.act("chop", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.chop))
-					ticks(60)
+					h.act("overhead", {"blow": true, "k": 42.0, "kind": "axe", "end": false}.merged(Fight.STROKE.knock))
+					ticks(30)
 				ticks(20)
 				if e:
 					eye = e.slice(1)

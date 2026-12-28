@@ -8,7 +8,7 @@ extends Node3D
 ## `tick` (docs/state/figures.md, "The hero").
 
 ## The pace is Robin's wish of 2026-12-28 ("i was running way too fast overall"): until then run 6.1, sprint 8.4, load 4.2, back 3.9, swim 3.9. Beasts and men were slowed with him.
-const MOVE := {"guard": 2.2, "load": 3.3, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "stoop": 1.7, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const MOVE := {"guard": 2.2, "load": 3.3, "haul": 5.2, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "stoop": 1.7, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
 const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 5.8             ## and from this on he sprints: breath, a long stride, his body forward
 const DASH_T := 0.34
@@ -117,7 +117,7 @@ var _both := false
 var _under_it := false           ## the shield hangs over his hair and his cloak
 var _loose := {}                 ## how far each of their links may bend when it does not
 var _up := 0.0                   ## how long the shield has been up
-var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the axe
+var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the hammer
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
 func start(_things: Things, at_: Vector3) -> void:
@@ -194,21 +194,20 @@ func dress(w: Dictionary) -> void:
 	fists()
 
 const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
-const WORK := 10.0               ## seconds the shield stays on his back after the last blow of the axe or the pick: from one tree to the next
+const WORK := 0.5                ## seconds the shield stays on his back after the last blow of the hammer
 
 ## Whether the shield is on his arm, and the hand under it not free.
 func bears() -> bool:
 	return in_hand.has("arm") and not slung
 
-## The shield goes on his back while he fells, breaks stone or hammers, and home to his arm when he guards, when a foe is near, or when he has done
-## (Robin, 2026-12-28: "The shield looks weird when chopping wood"). The rules do not know of it: a blow is caught as ever, and the shield is there by then.
+## The shield goes on his back while he hammers, for then he needs both hands, and home to his arm when he guards, when a foe is near, or when he has done. The rules do not know of it: a blow is caught as
+## ever, and the shield is there by then. The axe and the pick are one hand's when he has it (Strokes.CHOP_ONE; Robin, 2026-12-28: "When wielding axe with shield it should be in one hand").
 func _stow(dt: float, o: Dictionary) -> void:
 	var T := Strokes.TRACK
-	var work: bool = o.get("track") != null and (is_same(o.track, T.chop) or is_same(o.track, T.mine) or is_same(o.track, T.knock))
-	var r: String = in_hand.get("R", "")
+	var work: bool = o.get("track") != null and is_same(o.track, T.knock)
 	if work: _work = WORK
 	elif guarding or o.has("blow") or o.has("bash") or o.get("hurt") or down: _work = 0.0
-	else: _work = (_work if not alert and (r.containsn("axe") or r.containsn("pick")) else minf(_work, 0.5)) - dt      # half a second: it does not go to and fro between two blows
+	else: _work = minf(_work, 0.5) - dt      # half a second: it does not go to and fro between two blows
 	var on := in_hand.has("arm") and _work > 0.0 and not guarding
 	if on != slung:
 		slung = on
@@ -272,6 +271,7 @@ func act(name_: String, o := {}) -> Dictionary:
 	one.merge(o, true)
 	if one.get("track") is String: one.track = Strokes.TRACK[one.track]
 	if one.has("bash") and in_hand.get("L") == "torch": one.track = Strokes.TRACK.brand
+	if in_hand.has("arm") and name_ in ["chop", "mine"]: one.track = Strokes.TRACK[name_ + "_one"]
 	if one.get("root") and not one.get("track") and TRACK_OF.has(name_):
 		one.track = Strokes.TRACK[TRACK_OF[name_]]
 		one.from = 0.0
@@ -279,6 +279,9 @@ func act(name_: String, o := {}) -> Dictionary:
 	return one
 
 ## Whether the act under way has this mark.
+## He runs with something big on his shoulders: slower than his sprint, and it costs twice the breath.
+func hauls() -> bool: return heavy and ground and not swim and speed > MOVE.load + 0.5 and not Ch1.holds("strong")
+
 func is_(n: String) -> bool:
 	return one.has(n) and one[n]
 
@@ -333,7 +336,7 @@ func tick(dt: float) -> void:
 		I.jump = false
 		want_dash = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else (MOVE.haul if I.k.shift and I.wind else MOVE.load) if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
 	if not sea: sp *= Runes.quick()
 	if stoops: sp = minf(sp, MOVE.stoop)
@@ -373,7 +376,7 @@ func tick(dt: float) -> void:
 		shove *= exp(-7.0 * dt)
 		if shove.length() < 0.2: shove = null
 	_turn(dt, face, w, sp, eye)
-	if ground or swim:
+	if ground or swim or step != null:      # (a blow struck in the air carries him to whom it is meant for)
 		v.x = w.x
 		v.z = w.z
 	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged
@@ -661,6 +664,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	elif not dash.is_empty(): bow = 0.28 if dash.hop else 0.0
 	elif is_("root"): pass
 	elif speed > SPRINTS and not face: bow = 0.26
+	elif hauls(): bow = 0.12
 	elif speed > RUNS and not face: bow = 0.06
 	_bend = bow
 	_clips(dt, r, k, sp > 0.2, I)

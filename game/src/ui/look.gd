@@ -85,9 +85,9 @@ static func lit(it: String) -> Texture2D: return _of("icon_lit", it)
 static func _of(kind: String, it: String) -> Texture2D:
 	var t = _icons.get(kind + it)
 	if t: return t
-	for k in [it, Play.ITEM.get(it, {}).get("icon", "wood"), "wood"]:
+	for k in [it, Play.ITEM.get(it, {}).get("icon", ""), Play.ITEM.get(it, {}).get("model", ""), "wood"]:      # one without a picture yet has that of the shape that stands in for it
 		var path := "res://ui/%s/%s.png" % [kind, k]
-		if not ResourceLoader.exists(path): continue
+		if not k or not ResourceLoader.exists(path): continue
 		_icons[kind + it] = load(path)
 		break
 	return _icons[kind + it]
@@ -156,6 +156,20 @@ static func write(c: CanvasItem, s: String, at: Vector2, size: int, colour := CR
 	if edge > 0.0: c.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(edge * 2.0), Color(rim, rim.a * colour.a))
 	c.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 
+## Words broken into lines no wider than w, and as even as they come: never one word left alone on the last.
+static func evenly(s: String, w: float, size: int, f: Font = null) -> Array:
+	if s == "": return []
+	if f == null: f = font
+	var l: Array = UiMini._broken(s, w, size, f)
+	if l.size() < 2: return l
+	var most := l.size()
+	var k := wide(s, size, f) / most
+	while k < w:
+		var o: Array = UiMini._broken(s, k, size, f)
+		if o.size() <= most: return o
+		k += 6.0
+	return l
+
 ## Letters set apart, as on the map; gives how wide they are. soft: only their dark rim, that faint.
 static func spaced(c: CanvasItem, s: String, at: Vector2, size: int, gap: float, colour: Color, f: Font = null, edge := 0.0, rim := EDGE, soft := -1.0) -> float:
 	if f == null: f = bold
@@ -219,14 +233,14 @@ static func _make_theme() -> void:
 	t.set_type_variation("Bare", "Button")
 	for s in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: t.set_stylebox(s, "Bare", StyleBoxEmpty.new())
 	# a line of a list, on oak and on vellum
-	for q in [["Row", "row_over", "row_on", CREAM, BRIGHT, 47.0], ["RowInk", "row_ink", "row_ink", INK, RUBRIC, 12.0]]:
+	for q in [["Row", "row_over", "row_on", CREAM, BRIGHT, 47.0, 4.0], ["RowInk", "row_ink", "row_ink", INK, RUBRIC, 12.0, 6.0]]:
 		t.set_type_variation(q[0], "Button")
 		var none := StyleBoxEmpty.new()
 		none.content_margin_left = q[5]
 		none.content_margin_right = 26.0
-		none.content_margin_top = 6.0
-		none.content_margin_bottom = 7.0
-		var pad := Vector4(q[5], 6, 26, 7)
+		none.content_margin_top = q[6]
+		none.content_margin_bottom = q[6] + 1.0
+		var pad := Vector4(q[5], q[6], 26, q[6] + 1.0)
 		t.set_stylebox("normal", q[0], none)
 		t.set_stylebox("disabled", q[0], none)
 		t.set_stylebox("focus", q[0], StyleBoxEmpty.new())
