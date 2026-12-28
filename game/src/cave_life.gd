@@ -3,9 +3,11 @@ extends RefCounted
 ## What moves in the cave: the still pool with the hall standing on its head in it, the fall and its mist, the drops from the roof, the bats, the light and the dust under the holes.
 ## Made by src/cave.gd when he first goes in. After src/cave.js of the browser version.
 
-const BATS := 38
+var _bat: ShaderMaterial
+const BATS := 56
+const ROOST := Vector3(46.0, -4.0, 97.0)  ## where they wheel: over the near end of the bridge
 const NEAR_POOL := 30.0                   ## how near the eye must be for the pool to be a mirror
-const MIRROR := 1280                      ## how wide its picture is
+const MIRROR := 1024                      ## how wide its picture is
 
 class Bat:
 	var a: float
@@ -71,8 +73,9 @@ func _pool(room: Node3D) -> void:
 	mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	eye_in = Camera3D.new()
 	eye_in.near = 0.12
-	eye_in.far = 90.0
+	eye_in.far = 45.0
 	eye_in.compositor = Compositor.new()   # without the drawn line
+	eye_in.cull_mask = 0xFFFFF & ~Cave.ELSEWHERE
 	mirror.add_child(eye_in)
 	room.add_child(mirror)
 	pool_mat.set_shader_parameter("mirror", mirror.get_texture())
@@ -104,7 +107,7 @@ func _ripple(x: float, z: float, k := 1.0) -> void:
 
 # ---------------------------------------------------------------- the deep
 
-## Water out of a crack in the wall, falling past the bridge into the dark: two strips, the one behind the other.
+## Water out of a crack in the wall, falling past the bridge into the dark: two strips, the one behind the other. What it falls into is cave_deep.gd's.
 func _fall(room: Node3D) -> void:
 	var f: Dictionary = plain.fall
 	var high: float = f.top - f.y + 0.6
@@ -115,12 +118,6 @@ func _fall(room: Node3D) -> void:
 		m.render_priority = 4
 		falls.append(m)
 		_put(room, _strip(q[0], high, q[1]), m, Vector3(f.x, f.top + 0.3 - high / 2.0, f.z))
-	var deep: Array = plain.rooms[3]
-	var w := PlaneMesh.new()
-	w.size = Vector2(26, 36)
-	var black := _mat("cave_black")
-	black.set_shader_parameter("at", Vector2(Cave.AT.x + f.x, Cave.AT.z + f.z + 1.2))
-	_put(room, w, black, Vector3(deep[1], f.y + 0.2, deep[2]))
 
 func _strip(wide: float, high: float, out: float) -> ArrayMesh:
 	const NX := 10
@@ -159,7 +156,7 @@ func _mist(room: Node3D) -> void:
 	for i in 34:
 		M.set_instance_transform(i, Transform3D.IDENTITY)
 		M.set_instance_custom_data(i, Color(_rnd.randf(), _rnd.randf(), _rnd.randf(), _rnd.randf()))
-	M.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 40, 40))
+	M.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 60, 60))
 	var mat := _mat("cave_mist")
 	mat.render_priority = 5
 	mat.set_shader_parameter("at", Cave.AT + Vector3(f.x, f.y, f.z + 1.4))
@@ -187,7 +184,8 @@ func _beams(room: Node3D) -> void:
 		a[Mesh.ARRAY_VERTEX] = V
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		var mat := _mat("shaft")
+		var mat := _mat("cave_beam")
+		mat.set_shader_parameter("high", h.top - h.y)
 		mat.render_priority = 3
 		var up := Cave.SUN
 		var side := up.cross(Vector3.FORWARD).normalized()
@@ -209,10 +207,11 @@ func _wings(room: Node3D) -> void:
 	bats.mesh = m
 	bats.instance_count = BATS
 	bats.visible_instance_count = 0
-	bats.custom_aabb = AABB(Vector3(-40, -40, -20), Vector3(100, 80, 120))
+	bats.custom_aabb = AABB(Vector3(-60, -50, -20), Vector3(150, 80, 170))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = bats
-	mi.material_override = _mat("cave_bat")
+	_bat = _mat("cave_bat")
+	mi.material_override = _bat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	room.add_child(mi)
 	for i in BATS:
@@ -230,12 +229,12 @@ func _leaving(b: Bat, t: float) -> float:
 
 func _where(b: Bat, i: int, t: float, out: Vector3) -> Vector3:
 	var a := b.a + b.turn * t
-	var at := Vector3(25.0 + cos(a) * b.r + sin(t * 3.1 + i) * 0.5, 7.5 - 6.5 * exp(-pow(t - 1.3, 2.0) * 0.9) - 2.0 * b.high + sin(t * 2.3 + i) * 0.7, 65.0 + sin(a) * b.r * 0.8)
+	var at := Vector3(ROOST.x + cos(a) * b.r * 1.3 + sin(t * 3.1 + i) * 0.5, ROOST.y - 7.5 * exp(-pow(t - 1.3, 2.0) * 0.9) - 2.5 * b.high + sin(t * 2.3 + i) * 0.7, ROOST.z + sin(a) * b.r)
 	return at.lerp(out, smoothstep(0.0, 1.0, _leaving(b, t)))
 
 func _fly(dt: float, p: Vector3) -> void:
 	if fly_t < 0.0:
-		if flown or Vector2(p.x - Cave.AT.x - 31.0, p.z - Cave.AT.z - 66.0).length() > 6.0: return
+		if flown or Vector2(p.x - Cave.AT.x - ROOST.x, p.z - Cave.AT.z - ROOST.z).length() > 9.0: return
 		fly_t = 0.0
 		flown = true
 		bats.visible_instance_count = BATS
@@ -255,7 +254,7 @@ func _fly(dt: float, p: Vector3) -> void:
 		any = true
 		var at := _where(b, i, t, out)
 		var ahead := _where(b, i, t + 0.06, out) - at
-		bats.set_instance_transform(i, Transform3D(Basis.looking_at(-ahead, Vector3.UP).scaled(Vector3.ONE * b.size * 1.35), at))
+		bats.set_instance_transform(i, Transform3D(Basis.looking_at(-ahead if absf(ahead.y) < 0.98 * ahead.length() else Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * b.size * 1.35), at))
 	if any: return
 	fly_t = -1.0
 	bats.visible_instance_count = 0
@@ -266,6 +265,7 @@ func tick(dt: float, h: Hero, torch: Vector4, day: float) -> void:
 	var p := h.p
 	_mirror()
 	for m in falls: m.set_shader_parameter("torch", torch)
+	_bat.set_shader_parameter("torch", torch)
 	var f: Dictionary = plain.fall
 	Snd.water(pow(maxf(0.0, 1.0 - Vector2(p.x - Cave.AT.x - f.x, p.z - Cave.AT.z - f.z).length() / 34.0), 1.6))
 	_fly(dt, p)
@@ -301,8 +301,11 @@ func _drops(dt: float, p: Vector3) -> void:
 			if randf() < 0.6: Bits.burst("drop", at, 1, 0.0, 0.02)
 			continue
 		_falling.erase(d)
-		if g < Cave.AT.y - 15.0: continue   # into the deep, unheard
-		Snd.at("drip", at, 1.1, (0.7 if wet else 0.95) + randf() * 0.3)
+		if g < Cave.AT.y - 30.0: continue   # into the abyss, unheard
+		var rate := (0.7 if wet else 0.95) + randf() * 0.3
+		Snd.at("drip", at, 1.1, rate)
+		if Cave.great(p):         # a great hall answers
+			for k in 2: Play.later(0.34 * (k + 1), func(): Snd.at("drip", at + Vector3(0, 6, 0), 0.5 / (k + 1), rate * 0.94))
 		if wet: _ripple(at.x, at.z)
 		else: Bits.burst("drop", Vector3(at.x, g + 0.03, at.z), 4, 0.0, 0.45)
 

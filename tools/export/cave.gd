@@ -1,5 +1,5 @@
 extends SceneTree
-## Packs what tools/export/cave.js laid open into one file the game reads in a thread: game/data/cave.res (its parts are kept as metadata; src/cave.gd says which).
+## Packs what tools/world/cave.js made into one file the game reads in a thread: game/data/cave.res (its parts are kept as metadata; src/cave.gd says which). tools/world/cave.sh calls both.
 ##   engine/Godot_v4.8-stable_win64_console.exe --path game --headless --script "<repo>/tools/export/cave.gd" -- "<repo>/build/raw/cave"
 
 const COLOUR := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
@@ -13,7 +13,7 @@ func _init() -> void:
 	var out := Resource.new()
 	out.set_meta("rock", J.rock.map(_mesh))
 	for k in ["hard", "small", "thin"]: out.set_meta(k, _mesh(J[k]))
-	for k in ["claw", "runes"]:
+	for k in ["claw", "runes", "print"]:
 		var p: Dictionary = J[k].picture
 		var im := Image.create_from_data(int(p.w), int(p.h), false, Image.FORMAT_RGBA8, _part(p.at))
 		im.generate_mipmaps()
@@ -23,10 +23,11 @@ func _init() -> void:
 	out.set_meta("sunlit", _deep(J.sunlit, 1))
 	out.set_meta("height", _part(J.height).to_float32_array())
 	out.set_meta("way", _part(J.way).to_float32_array())
+	out.set_meta("clear", _part(J.clear))
 	out.set_meta("bits", _part(J.bits))
 	out.set_meta("edge", _part(J.edge).to_float32_array())
 	var plain := {}
-	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "mushroom", "oak", "hogni", "bed", "fall"]: plain[k] = J[k]
+	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "mushroom", "oak", "hogni", "bed", "fall", "bridge", "water", "watch"]: plain[k] = J[k]
 	plain.light = {"n": J.light.n, "s": J.light.s}
 	plain.sunlit = {"n": J.sunlit.n, "s": J.sunlit.s}
 	out.set_meta("plain", plain)

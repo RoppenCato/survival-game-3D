@@ -154,6 +154,7 @@ static func depth(x: float, z: float) -> float:
 	return maxf(0.0, (0.0 if fr == null else fr) - Land.height(x, z))
 
 static func keep_off(b: Foe, n: Vector3) -> Vector3:
+	if b.cave and n.x > Land.UNDER: return b.p if Cave.stands(n.x, n.z) < b.p.y - 1.2 else n      # not over the edge of the abyss, by itself or by a blow
 	var man := b.K.has("man")
 	var deep := depth(n.x, n.z)
 	var stands: bool = deep <= WADES.get("man" if man else b.k, 0.2) or deep < depth(b.p.x, b.p.z)

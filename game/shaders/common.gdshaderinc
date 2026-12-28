@@ -50,7 +50,7 @@ vec3 lampAt(vec3 c,float att,float l,float where,vec3 p,vec3 n){ float k=smooths
 vec3 skyLight(vec3 a,vec3 n){ float up=n.y*.5+.5, lo=uGk*(1.-smoothstep(.10,.34,abs(uSunP.y))); vec3 l=mix(uHemG,uHemS,up)+uBounce*(1.-up); if(lo>.01){ vec2 s=normalize(uSunP.xz+vec2(.00001)); float w=clamp(.32+dot(n.xz,s)*1.9,0.,1.); l+=mix(vec3(dot(uGlow,vec3(.30,.50,.20))),uGlow,.45)*vec3(1.,.96,.80)*lo*w*w*.85; } return a*l/PI; }
 /* that light on a thing of the colour a, and the little a man's eye makes out round himself; ao: how open the spot is */
 vec3 underLight(vec3 a,vec3 p,vec3 n,float day,float ao){ vec3 toH=uHero+vec3(0.,1.5,0.)-p; float hd=length(toH), own=exp(-hd*hd*.022)*(.62+.38*dot(n,toH/max(hd,.1)));
-  vec3 d=mix(vec3(.60,.86,1.26),vec3(1.12,1.02,.80),smoothstep(.015,.30,day))*pow(day,.70)*8.8*uCvK.x, dim=vec3(.128,.162,.240)*(.78+.22*n.y)+vec3(.22,.24,.28)*own; return a*(d*ao+dim*mix(ao,1.,.25))*uCvK.y/PI; }
+  vec3 d=mix(vec3(.60,.86,1.26),vec3(1.12,1.02,.80),smoothstep(.015,.30,day))*pow(day,.70)*8.8*uCvK.x, dim=vec3(.026,.034,.054)*(.78+.22*n.y)+vec3(.21,.235,.28)*own; return a*(d*ao+dim*mix(ao,1.,.25))*uCvK.y/PI; }
 /* the sun on what stands clear of the leaves' shade: people */
 vec3 sunOn(vec3 p){ return uCvK.x>0.?uSunI*sunUnder(p):sunAt(p.xz); }
 /* the light that is not the sun's, out of doors or under the ground */

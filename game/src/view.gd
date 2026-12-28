@@ -39,6 +39,9 @@ var _side := 1.0
 var mid := 0.0              ## it looks between the two of them: so many radians beside him
 var _mid_to := 0.0
 var own := 0.0              ## 0 to 1: it is at his own eyes, for he looks steeply up
+var rock := 0.0             ## 0 to 1: he is under the ground, where the eye is lower and nearer to him (UNDER)
+var bent := 0.0             ## 0 to 1: he goes bent under a low roof, and it goes with him
+var _turned_off := 0.0
 var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
 var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}; null: home again
@@ -46,6 +49,7 @@ var _gone := 0.0            ## 0 to 1: so far the eye has gone out to it
 var _shown := {}
 var _round := 0.0           ## which way round it goes there: 0 the short way, or a whole turn more or less
 
+const UNDER := {"off": 4.3, "low": 0.24, "bent_off": 2.1, "bent_low": 0.62}      ## Robin, 2026-12-28: the cave should feel big and scary
 const TALK := {"off": 3.5, "least": 0.50, "most": 0.95, "at": [0.66, 0.85, 1.05, 1.25, 1.4, 1.55, 1.7, 1.85]}   ## how far off; the one he talks with stands between so and so many radians to the side of the way it looks and is left there; else brought to the first of these with room behind him
 
 func look(d: Vector2, k := LOOK) -> void:
@@ -67,9 +71,13 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	_spit = ease_.call(_spit, 0.0 if busy else 0.66 * Play.at_spit, 4.5 if Play.at_spit == 0.0 else 2.2, dt)
 	round_ = lerpf(_aside * smoothstep(0.0, 1.0, work), 0.66, _spit / 0.66)
 	_talk(dt, h, busy)
-	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(lerpf(want, minf(want, lerpf(4.7, _in_front, work)), minf(1.0, absf(round_) / 0.46)), minf(want, TALK.off), talks) * back, 9.0, dt)
+	var far_off := want
+	if Cave.inside(): far_off = minf(want, UNDER.bent_off if h.stoops else UNDER.off)
+	rock = ease_.call(rock, 1.0 if Cave.inside() else 0.0, 3.0, dt) if dt > 0.0 else 1.0 if Cave.inside() else 0.0
+	bent = ease_.call(bent, 1.0 if h.stoops else 0.0, 5.0, dt)
+	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else lerpf(lerpf(far_off, minf(far_off, lerpf(4.7, _in_front, work)), minf(1.0, absf(round_) / 0.46)), minf(far_off, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = clampf(UI.choices.lens, 45.0, 90.0) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28; 62 until then
-	var eye := h.p.y + EYE
+	var eye := h.p.y + EYE - rock * lerpf(UNDER.low, UNDER.bent_low, bent)
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > 2.5 else ease_.call(y, eye, follows, dt)
 	# before a beast it steps out to the side and up, so that his own back is not in the way
@@ -78,9 +86,14 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	nigh = ease_.call(nigh, clampf(1.0 - (foe.d - 2.0) / 4.0, 0.0, 1.0) if on else 0.0, 3.0, dt)
 	var up := minf(1.45, pitch + 0.17 * fray + 0.13 * nigh)
 	var way := yaw + round_ + turn
-	var out := Vector3(-sin(way) * cos(up), sin(up), -cos(way) * cos(up))
 	var from := Vector3(h.p.x, y, h.p.z)
-	var far := Cave.reach(from, out, dist) if Cave.inside() else _free(from, out, h)
+	if bent > 0.01:       # in a crack it lies level behind him, and where the crack turns it goes round with it
+		up = lerpf(up, minf(up, 0.02), bent)
+		_bend(dt, from, way)
+	else: _turned_off = 0.0
+	way += _turned_off * bent
+	var out := Vector3(-sin(way) * cos(up), sin(up), -cos(way) * cos(up))
+	var far := Cave.reach(from, out, dist, lerpf(0.40, 0.20, bent)) if Cave.inside() else _free(from, out, h)
 	_open = _open + dt if far > got + 0.1 else 0.0
 	if far < got: got = ease_.call(got, far, 26.0, dt)
 	elif got > 2.0 or _open > 0.3 or dt == 0.0: got = ease_.call(got, far, 5.0, dt)   # close to him it waits a moment: past a gap in a wall it would leap out and in again
@@ -89,7 +102,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	aside = ease_.call(aside, 0.72 if near else 1.15 + 0.5 * nigh if on else 0.0, 9.0 if near else 3.0, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
-	_squeeze(dt, h, from + out * minf(t, 0.30), right, far, near or on or h.swim)
+	_squeeze(dt, h, from + out * minf(t, 0.30), right, far, near or on or h.swim or bent > 0.3)
 	at = at.lerp(from + out * minf(t, 0.30), tight * (1.0 - smoothstep(0.45, 0.9, t)))   # out of the wall it leans on
 	at += right * (_beside(at, right, aside * minf(1.0, t / 2.4), h) + beside)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
@@ -121,6 +134,17 @@ func _pick_side(h: Hero) -> void:
 			_aside = a
 	_in_front = best
 
+## How far round him it must go to have room behind him in a crack of the rock.
+func _bend(dt: float, from: Vector3, way: float) -> void:
+	var best := -INF
+	var to := 0.0
+	for a: float in [0.0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.9, -0.9]:
+		var free := Cave.reach(from, Vector3(-sin(way + a), 0.0, -cos(way + a)), UNDER.bent_off, 0.20) - absf(a) * 0.55 - absf(a - _turned_off) * 0.25
+		if free > best:
+			best = free
+			to = a
+	_turned_off = Hero.toward(_turned_off, to, 4.0, dt)
+
 ## With a wall or a tree close behind him the eye would sit in his neck and hide whom he meets. It keeps the way it looks, but stands beside him, on the side that has room, and a little higher.
 func _squeeze(dt: float, h: Hero, at: Vector3, right: Vector3, far: float, off: bool) -> void:
 	var on := 0.0 if off else 1.0 - smoothstep(1.2, 2.6, far)
@@ -139,6 +163,9 @@ func _squeeze(dt: float, h: Hero, at: Vector3, right: Vector3, far: float, off: 
 
 ## So far it may go up there under a roof.
 static func _over(at: Vector3, h: Hero, up: float) -> float:
+	if Cave.inside():
+		while up > 0.05 and Cave.rock(at.x, at.y + up + 0.35, at.z): up *= 0.6
+		return up if up > 0.05 else 0.0
 	var roof := Houses.roof_over(at.x, at.z, h.p.y + 1.0)
 	if roof < INF: up = minf(up, maxf(0.0, roof - 0.3 - at.y))
 	if Build.pieces is Array and not Build.pieces.is_empty():

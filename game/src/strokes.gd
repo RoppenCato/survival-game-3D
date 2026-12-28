@@ -59,6 +59,9 @@ static var POSE := {
 	## Low in the grass, still
 	"crouch": _still({"h": [0, -0.30, -0.06], "hr": [-10, 20, 0], "c": [-6, 34, 0], "fL": [0.14, 0.24, 4, 0], "fR": [-0.15, -0.24, -22, 34]},
 		{"k": 14, "kin": 14, "body": 1, "chest": 0.9, "sway": 1, "head": 0}),
+	## Under a roof lower than he is: bent at the hips and the knees, his face up to see where he goes
+	"stoop": _still({"h": [0, -0.24, -0.16], "hr": [-6, 30, 0], "c": [-4, 62, 0], "fL": [0.14, 0.26, 4, 0], "fR": [-0.15, -0.22, -20, 30]},
+		{"k": 12, "kin": 12, "body": 1, "chest": 1.0, "sway": 1, "head": 0}),
 	## The great blow gathered: turned from the hips, the blade far behind his right shoulder, the weight on the back leg
 	"wind": _still({"h": [-0.03, -0.12, -0.10], "hr": [-46, 2, 0], "c": [-68, 4, -6], "fL": [0.13, 0.30, 0, 0], "fR": [-0.18, -0.30, -62, 0], "R": {"p": [-0.43, 1.36, -0.16], "y": [-0.30, 0.46, -0.84], "x": [-0.5, 0.65, 0.55], "e": [-0.6, -0.4, -0.6]}, "L": board(0.10, 1.18, 0.34, -6)},
 		{"k": 20, "kh": 30, "kin": 30}),

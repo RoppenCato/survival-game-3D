@@ -1,19 +1,25 @@
 class_name Cave
 extends Node3D
 ## The old cave under the mountain, the wolves' now (Robin, 2026-10-26 and 29: no trolls in chapter 1, but their traces; the wolves one or two at a time; Hogni and his adze deep in).
-## One piece of rock, carved and lit beforehand (tools/export/cave.js): the way in, a hall under a hole in the roof, a squeeze, a still pool among pillars with the old bed off it,
-## a deep with a fall of water and a bridge of living rock, and last the hall where the crooked oak grows in the light. It lies by itself far to the east (Land.UNDER) and is entered
-## through a dark moment. The lay-out and every number are mine. What moves in it (water, mist, bats) is src/cave_life.gd.
+## Big and scary is the aim (Robin, 2026-12-28: "the cave didnt feel big and scary"): some 300 m of it, tight before it is great, and darker than his torch can fill.
+## One piece of rock, carved and lit beforehand (assets/world/cave.json says how, tools/world/cave.sh makes it): the way in, a crack where he goes bent, a hall under a hole in the roof, a second
+## crack, a great hall of pillars about a still pool with the old bed off it, the deep with its fall and an old rope bridge over an abyss, a last long crack, and the hall where the crooked oak
+## grows in the light. It lies by itself far to the east (Land.UNDER) and is entered through a dark moment. The lay-out and every number are mine. What moves in it (water, mist, bats) is
+## src/cave_life.gd; the bridge, the black water and what draws back before his light are src/cave_deep.gd.
 
-const AT := Vector3(2700, 60, 0)          ## where the place one comes in lies in the world
+const AT := Vector3(2700, 42, 0)          ## where the place one comes in lies in the world: so high that the black water at the bottom of the abyss (42 m down) lies as the sea does, and he swims in it
 const FAR := 170.0                        ## how far the eye sees in it: what is above ground is drawn no more
 const ROCK_EDGE := -3.9                   ## the mouth, seen from within: the eye goes no further
 ## Who holds it: one in the first hall, two by the pool, one on the old bed, two over the bridge; in the oak's hall it is still.
-const HOLD := [[10.5, 21.5], [35.5, 33.0], [30.5, 34.5], [42.8, 20.8], [10.5, 66.5], [12.5, 73.0]]
+const HOLD := [[10.0, 51.5], [70.0, 46.0], [63.5, 49.5], [63.5, 24.5], [8.5, 92.5], [5.5, 100.0]]
+const ELSEWHERE := 1 << 17                ## and of the rock that is nowhere near the pool: its mirror does without
 const HIS := 2                            ## the layer of what is on him
 const PACKS := [[1, 2], [4, 5]]
 const BACK := 4                           ## days until another wolf has taken a dead one's place
 const REGROW := 2                         ## and until the mushrooms have come again
+const PACE := 0.78                        ## of what he runs in the open: the stone is wet
+const BENT := 1.9                         ## where the roof is lower than this he goes bent
+const ABYSS := -20.0                      ## under this it is the bottom of the abyss and the way up from it
 
 static var it: Cave
 static var MOUTH: Dictionary = {}
@@ -27,6 +33,7 @@ static var _asked := false
 static var _plain := {}
 static var _high := PackedFloat32Array()  ## the floor
 static var _wide := PackedFloat32Array()  ## how far a place lies from the floor's edge
+static var _clear := PackedByteArray()    ## how high the roof is over the floor, 0 to 5 m
 static var _bits := PackedByteArray()     ## which cells are rock
 static var _n := Vector3i.ZERO
 static var _cell := 1.0
@@ -36,9 +43,13 @@ static var _fz := 0.0
 static var _fs := 1.0
 static var _fw := 0
 static var _fh := 0
+static var _bridge := {}                  ## the rope bridge: {x0, x1, z, w, y0, y1, sag}
+static var _under_it := false             ## he is under the bridge, down in the abyss: it is no floor of his
+static var _stooped := false
 
 var room: Node3D                          ## all of it that is seen
 var life: CaveLife
+var deep: CaveDeep
 var rock_mat: ShaderMaterial
 var marks: Array[ShaderMaterial] = []
 var view: SubViewport                     ## the day outside, as it is seen back out of the mouth
@@ -69,7 +80,38 @@ static func start() -> void:
 static func inside() -> bool: return _on
 
 static func height(x: float, z: float) -> float:
-	return AT.y + _read(_high, x, z) if _fw else AT.y
+	return (AT.y + _read(_high, x, z) if _under_it else stands(x, z)) if _fw else AT.y
+
+## The same for one who is not where he is: a wolf on the bridge stays on it when he has gone over the edge.
+static func stands(x: float, z: float) -> float:
+	return maxf(AT.y + _read(_high, x, z), deck(x, z))
+
+## How high the boards of the bridge lie there; -INF beside it.
+static func deck(x: float, z: float) -> float:
+	if _bridge.is_empty(): return -INF
+	var t: float = (x - AT.x - _bridge.x0) / (_bridge.x1 - _bridge.x0)
+	if t < 0.0 or t > 1.0 or absf(z - AT.z - _bridge.z) > _bridge.w: return -INF
+	return AT.y + lerpf(_bridge.y0, _bridge.y1, t) - _bridge.sag * 4.0 * t * (1.0 - t)
+
+static func on_bridge(p: Vector3) -> bool: return _on and absf(p.y - deck(p.x, p.z)) < 0.4
+
+## Whether he is in one of the halls: so high over him the roof is out of reach of any measure kept.
+static func great(p: Vector3) -> bool:
+	if not _on or _clear.is_empty(): return false
+	return _clear[clampi(roundi((p.z - AT.z - _fz) / _fs), 0, _fh - 1) * _fw + clampi(roundi((p.x - AT.x - _fx) / _fs), 0, _fw - 1)] > 250
+
+## Whether he must go bent there: under a low roof, or a step before one.
+static func low(p: Vector3, yaw: float) -> bool:
+	if not _on or _clear.is_empty():
+		_stooped = false
+		return false
+	var least := 5.0
+	for t: float in [0.0, 0.45, -0.3]:
+		var i := clampi(roundi((p.x + sin(yaw) * t - AT.x - _fx) / _fs), 0, _fw - 1)
+		var j := clampi(roundi((p.z + cos(yaw) * t - AT.z - _fz) / _fs), 0, _fh - 1)
+		if _wide[j * _fw + i] > 0.0: least = minf(least, _clear[j * _fw + i] / 51.0)
+	_stooped = least < BENT + (0.15 if _stooped else 0.0)
+	return _stooped
 
 ## Metres of dry floor round him, as the land's: enough for all that asks whether he stands in water.
 static func coast(x: float, z: float) -> float:
@@ -98,13 +140,12 @@ static func rock(x: float, y: float, z: float) -> bool:
 	return (_bits[o >> 3] >> (o & 7)) & 1 == 1
 
 ## How far from a place the eye gets that way with a hand's breadth to spare.
-static func reach(from: Vector3, out: Vector3, far: float) -> float:
-	const HAND := 0.40
+static func reach(from: Vector3, out: Vector3, far: float, hand := 0.40) -> float:
 	var side := Vector3(-out.z, 0, out.x).normalized()
 	var t := 0.25
 	while t < far:
 		var a := from + out * t
-		var k := minf(HAND, t * 0.5)
+		var k := minf(hand, t * 0.5)
 		for q: Vector3 in [Vector3.ZERO, Vector3(0, k, 0), Vector3(0, -k, 0), side * k, side * -k, out * k * 0.6]:
 			if rock(a.x + q.x, a.y + q.y, a.z + q.z): return maxf(0.45, t - 0.22)
 		t += 0.10
@@ -113,7 +154,7 @@ static func reach(from: Vector3, out: Vector3, far: float) -> float:
 ## The way through it, from just within the mouth to the oak.
 static func path() -> Array:
 	_have()
-	return _plain.path.filter(func(q): return q[1] > 0.0).map(func(q): return {"x": AT.x + q[0], "z": AT.z + q[1]})
+	return _plain.path.filter(func(q): return q[1] > 0.5).map(func(q): return {"x": AT.x + q[0], "z": AT.z + q[1]})
 
 static func hogni() -> Dictionary:
 	_have()
@@ -132,10 +173,14 @@ static func way(x: float, z: float) -> Variant:
 	var t := 0.6
 	var open := true
 	while t < far and open:
-		if _wide_at(x + d.x * t / far, z + d.y * t / far) < 0.25: open = false
+		if not _firm(x + d.x * t / far, z + d.y * t / far): open = false
 		t += 0.5
 	if open: return null
 	return it._way(x, z, p)
+
+## Floor a wolf goes on: not the bottom of the abyss.
+static func _firm(x: float, z: float) -> bool:
+	return deck(x, z) > -INF or _wide_at(x, z) > 0.25 and _read(_high, x, z) > ABYSS
 
 func _way(x: float, z: float, p: Vector3) -> Variant:
 	var a := _square(x, z)
@@ -157,6 +202,7 @@ func _square(x: float, z: float) -> Vector2i:
 
 func _begin() -> void:
 	life = CaveLife.new()
+	deep = CaveDeep.new()
 	var dark := MeshInstance3D.new()
 	var q := BoxMesh.new()
 	q.size = Vector3(4.4, 8.0, 3.4)      # it reaches over all that its shader darkens (3.75 up): lower, the dark ended in a straight edge under the lintel
@@ -182,7 +228,9 @@ static func _have() -> void:
 	_plain = _res.get_meta("plain")
 	_high = _res.get_meta("height")
 	_wide = _res.get_meta("way")
+	_clear = _res.get_meta("clear")
 	_bits = _res.get_meta("bits")
+	_bridge = _plain.bridge
 	var F: Dictionary = _plain.floor
 	_fx = F.x
 	_fz = F.z
@@ -270,19 +318,21 @@ func _go(on: bool) -> void:
 		_settle()
 	else:
 		life.quiet()
+		deep.quiet()
 		RenderingServer.global_shader_parameter_set("uCvK", Vector2(0, 1))
 		Snd.around({"cave": ""})
 		for q: Dictionary in wolves:
 			if Beasts.list.has(q.b) and not q.b.held: Beasts.gone(q.b)
 		wolves = []
 
-## The torch reaches further in the dark and throws shadows there; not his own, which would lie over half of what he looks at.
+## The torch throws shadows in the dark; not his own, which would lie over half of what he looks at. It reaches the walls of a passage and not those of a hall: there it ends in the black (Robin,
+## 2026-12-28: big and scary). 26 m until then.
 func _lamp(h: Hero, on: bool) -> void:
 	var l := h.lamp
 	if on:
 		_was = {"c": l.light_color, "r": l.omni_range, "a": l.omni_attenuation, "s": l.shadow_enabled, "k": l.light_specular}
 		l.light_color = Color("ffb87c")
-		l.omni_range = 26.0
+		l.omni_range = 15.0
 		l.omni_attenuation = 1.25
 		l.shadow_enabled = true
 		l.light_specular = 0.5
@@ -312,9 +362,9 @@ static func shade(now: Dictionary) -> void:
 	now.sun = Vector3(c.r, c.g, c.b) * 7.0 * maxf(0.03, 1.0 - n)
 	var up := Color("a9b6c4").srgb_to_linear()
 	var down := Color("8a8078").srgb_to_linear()
-	now.hs = Vector3(up.r, up.g, up.b) * 0.05
-	now.hg = Vector3(down.r, down.g, down.b) * 0.05
-	var air := Color("10151c").srgb_to_linear()
+	now.hs = Vector3(up.r, up.g, up.b) * 0.03
+	now.hg = Vector3(down.r, down.g, down.b) * 0.03
+	var air := Color("070a0e").srgb_to_linear()
 	now.fogC = Vector3(air.r, air.g, air.b)
 	now.fogD = 0.011
 	now.bounce = Vector3.ZERO
@@ -334,12 +384,15 @@ func _make() -> void:
 	rock_mat.shader = load("res://shaders/cave_rock.gdshader")
 	var p: Dictionary = _plain.pool
 	rock_mat.set_shader_parameter("pool", Vector4(AT.x + p.x, AT.y + p.y, AT.z + p.z, (p.rx + p.rz) / 2.0))
-	for m: ArrayMesh in _res.get_meta("rock"): _part(m, rock_mat, true)
+	var by := AABB(Vector3(_plain.pool.x - 21.0, _plain.pool.y - 1.0, _plain.pool.z - 21.0), Vector3(42, 30, 38))
+	for m: ArrayMesh in _res.get_meta("rock"):
+		var mi := _part(m, rock_mat, true)
+		if not m.get_aabb().intersects(by): mi.layers = ELSEWHERE
 	var stone := Data.shader("thing", "", ["GRAIN .25", "INK .8"])
 	_part(_res.get_meta("hard"), stone, true)
-	_part(_res.get_meta("small"), stone, false)
+	_part(_res.get_meta("small"), stone, false).layers = ELSEWHERE
 	_part(_res.get_meta("thin"), Data.shader("thing", "cull_disabled", ["SWAY .10", "GRAIN .15", "INK .7"]), true)
-	for k in ["claw", "runes"]:
+	for k in ["claw", "runes", "print"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://shaders/cave_mark.gdshader")
 		mat.set_shader_parameter("mark", ImageTexture.create_from_image(_res.get_meta(k + "_picture")))
@@ -353,6 +406,7 @@ func _make() -> void:
 	_bones()
 	_edge()
 	life.make(room, _plain)
+	deep.make(room, _plain)
 
 func _part(m: Mesh, mat: Material, casts: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -411,10 +465,10 @@ func _green() -> void:
 ## The great bones by the old bed and along the way.
 func _bones() -> void:
 	var b: Dictionary = _plain.bed
-	for q: Array in [["bones_1", b.x - 3.4, b.z + 1.8, 1.7], ["bones_2", b.x - 2.6, b.z + 3.0, 1.9], ["bones_2", b.x + 2.4, b.z + 2.9, 1.4], ["bones_2", 38.9, 47.2, 1.8],
-			["bones_1", 37.8, 51.3, 1.6], ["bones_1", 8.2, 62.2, 1.3], ["bones_2", 11.5, 18.5, 1.1]]:
+	for q: Array in [["bones_1", b.x - 4.4, b.z + 2.4, 1.7], ["bones_2", b.x - 3.0, b.z + 4.4, 1.9], ["bones_2", b.x + 3.4, b.z + 4.0, 1.4], ["bones_2", 68.4, 76.6, 1.8],
+			["bones_1", 68.2, 81.4, 1.6], ["bones_1", 4.2, 95.6, 1.3], ["bones_2", 12.5, 58.5, 1.1]]:
 		_one(q[0], q[1], q[2], q[3], q[1] * 3.0)
-	traces = [[b.x, b.z, 4.6], [38.4, 48.6, 2.8], [b.x, b.z, 4.4]]
+	traces = [[b.x, b.z, 5.0], [69.1, 78.6, 3.2], [b.x, b.z, 4.8], [67.6, 63.4, 2.4]]
 
 ## An oak of the woods bent twice, as it felt its way up to the hole.
 func _bent_oak() -> void:
@@ -492,14 +546,24 @@ func _mushrooms() -> void:
 ## What stops him: the line where the floor ends. And the squares a wolf can go over.
 func _edge() -> void:
 	var E: PackedFloat32Array = _res.get_meta("edge")
-	for i in range(0, E.size(), 4): walls.append([AT.x + E[i], AT.z + E[i + 1], AT.x + E[i + 2], AT.z + E[i + 3], 0.05, AT.y + 30.0, AT.y - 30.0, false])
+	for i in range(0, E.size(), 5): walls.append([AT.x + E[i], AT.z + E[i + 1], AT.x + E[i + 2], AT.z + E[i + 3], 0.05, AT.y + 99.0, AT.y + E[i + 4], false])
+	# the hand ropes of the bridge: they hold him, unless he leaps over
+	const PARTS := 10
+	for i in PARTS:
+		var a := lerpf(_bridge.x0, _bridge.x1, float(i) / PARTS)
+		var b := lerpf(_bridge.x0, _bridge.x1, float(i + 1) / PARTS)
+		var y := deck(AT.x + (a + b) / 2.0, AT.z + _bridge.z)
+		for side: float in [-1.0, 1.0]:
+			var z: float = AT.z + _bridge.z + side * (_bridge.w + 0.22)
+			walls.append([AT.x + a, z, AT.x + b, z, 0.05, y + 1.25, y - 0.5, false])
 	_grid = AStarGrid2D.new()
 	_grid.region = Rect2i(0, 0, _fw / 2, _fh / 2)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()
 	for j in _fh / 2:
 		for i in _fw / 2:
-			if _wide[j * 2 * _fw + i * 2] <= 0.35: _grid.set_point_solid(Vector2i(i, j))
+			var k := j * 2 * _fw + i * 2
+			if (_wide[k] <= 0.35 or _high[k] < ABYSS) and deck(AT.x + _fx + (i + 0.5) * 2.0 * _fs, AT.z + _fz + (j + 0.5) * 2.0 * _fs) == -INF: _grid.set_point_solid(Vector2i(i, j))
 
 # ---------------------------------------------------------------- the wolves
 
@@ -530,6 +594,8 @@ func _tick(dt: float) -> void:
 		elif _armed and d < 1.0 and p.z < MOUTH.z - 0.25 and not Play.S.aboard: enter()
 		return
 	eye = minf(1.0, eye + dt / 3.2)
+	if _under_it: _under_it = p.y < AT.y + minf(_bridge.y0, _bridge.y1) - _bridge.sag - 0.6
+	else: _under_it = p.y < maxf(deck(p.x, p.z), AT.y + minf(_bridge.y0, _bridge.y1) - _bridge.sag) - 1.0
 	RenderingServer.global_shader_parameter_set("uCvK", Vector2(day, 0.30 + 0.70 * eye * eye * (3.0 - 2.0 * eye)))
 	var torch := Vector4(h.lamp.global_position.x, h.lamp.global_position.y, h.lamp.global_position.z, 1.0 if h.torch_on else 0.0)
 	rock_mat.set_shader_parameter("torch", torch)
@@ -541,6 +607,7 @@ func _tick(dt: float) -> void:
 		_look_him = 0.5
 		_his_own(h, true)
 	life.tick(dt, h, torch, day)
+	deep.tick(dt, h, torch)
 	for q: Dictionary in wolves:
 		if not q.told and not q.b.alive:
 			q.told = true
@@ -560,7 +627,7 @@ func _traces(dt: float, p: Vector3) -> void:
 		if seen.has(str(i)) or i == 2 and not seen.has("0") or Play.talk != null or not UI.said.is_empty(): continue
 		if Vector2(p.x - AT.x - t[0], p.z - AT.z - t[1]).length() > t[2]: continue
 		seen[str(i)] = 1
-		UI.speech("", Data.home().lore["line.cave.traces"][i])
+		UI.speech("", Text.lines("line.cave.traces")[i])
 		tell = 5.2
 		return
 
@@ -606,5 +673,21 @@ static func regrow() -> void:
 
 ## Its floor as a sheet: way holds n.x by n.y places, step metres apart from corner (x, z on), each how far in from the floor's edge it lies, under nought in the rock.
 ## null until the cave has been read.
+## The abyss is no floor on them, but the bridge over it is.
 static func chart() -> Variant:
-	return {"corner": Vector2(AT.x + _fx, AT.z + _fz), "step": _fs, "n": Vector2i(_fw, _fh), "way": _wide} if _fw else null
+	if _fw == 0: return null
+	var W := _wide.duplicate()
+	for k in W.size():
+		if _high[k] < ABYSS: W[k] = 0.4 if deck(AT.x + _fx + k % _fw * _fs, AT.z + _fz + k / _fw * _fs) > -INF else -0.6
+	# no more of the rock round it than a sheet needs
+	var a := Vector2i(_fw, _fh)
+	var b := Vector2i.ZERO
+	for k in W.size():
+		if W[k] <= 0.0: continue
+		a = a.min(Vector2i(k % _fw, k / _fw))
+		b = b.max(Vector2i(k % _fw, k / _fw))
+	a = (a - Vector2i(12, 12)).max(Vector2i.ZERO)
+	b = (b + Vector2i(13, 13)).min(Vector2i(_fw, _fh))
+	var cut := PackedFloat32Array()
+	for j in range(a.y, b.y): cut.append_array(W.slice(j * _fw + a.x, j * _fw + b.x))
+	return {"corner": Vector2(AT.x + _fx + a.x * _fs, AT.z + _fz + a.y * _fs), "step": _fs, "n": b - a, "way": cut}
