@@ -6,6 +6,8 @@
 
 - **Units:** the picture is 900 units high whatever the window; everything is laid out in them and scaled, so letters are cut at the screen's own size. "Size" in the settings goes from 0.7 to 1.3.
 - **Pictures:** `node tools/ui/art.js` draws the oak, vellum, iron, signs, book and rune stones into `game/ui/art/` at twice their size (`pieces.json`: how wide, how far the corners reach).
+  **The boards of the Tab screen are cut, not drawn:** `python tools/ui/carve.py` makes a height for every point (plaits over and under, sockets, seams, nails), lights it from the upper left and lays oak, leather or iron on it (`carved.json`; `carve.py game/ui/art window,pack` only those).
+  Each is a whole picture of its board, with the places cut in, so its measures stand both there and in `bag.gd`: change both. Import once after either.
   `python tools/ui/lit.py` makes `game/ui/icon_lit/`, the item pictures as they lie on dark oak: lifted, thin things stouter, a fine pale edge. On vellum the ones in `game/ui/icon/` are used. After either: import once.
 - **`UiLook`** draws them and holds the one Theme (`Button`, `Chip`, `Row`, `RowInk`, `Vellum`, `Well`, `Ink`, `Head`, `Small`).
 - **`UiPanel`** is what every board extends: `build`, `enter(id)`, `leave`, `refresh` (something he carries changed), `step(dt)`. Buttons are real Controls with their words as `text`, so a test can press them.
@@ -42,6 +44,10 @@
   it has its own heading, folded away. **The nail** in the card's corner pins a thing up: a slip under his health while he goes about, with what it takes and what he has of it (`slips.gd`; three at most, `S.slips`).
   `Play.make` still makes at once, for the tests.
 - **Cards by the pointer** (`tip.gd`, `facts.gd`): a thing's line and numbers, asked for where the game uses them. **What is at work in him** (the meals under his health) says what it gives and how long is left when the pointer is on it (Robin, 2026-12-28).
+- **How the Tab screen looks** (Robin, 2026-12-28: "The Bag and Character Panel needs updating so it looks better. It looks to plain and "AI" right now"; how, is mine): **he stands in a doorway of carved oak**, posts and arch one plait, behind him a fjord painted as in an old print;
+  what he wears lies in sockets round him, an empty one has the outline of what goes there; on a shelf under his feet three numbers with signs (blow, off every blow, at a run; the pointer tells which). **Stats** is a vellum sheet nailed to the same board. **The bag is a sewn satchel**, across it a belt with
+  brass rivets for the six at hand. **A chest** is seen from above, rooms with walls between and iron at the corners. The crafting and cooking boards are of the same oak with a rope cut along the rim. The other way tried, a woven red hanging and an open chest, was too loud beside the world.
+  The arena, the map, the shop, the menu and the glass still have the older, plainer oak.
 - **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".

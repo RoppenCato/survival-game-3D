@@ -17,7 +17,7 @@ const WHEN := {
 	"salt4": {"any": ["talk:jorunn:greet", "heard:salt"]}, "elm4": {"any": ["landed:almey", "heard:elm", "held:elmWood"]}, "timber3": "held:flintAxe", "stew1": "held:d_boarStew",
 	"flintArrows10": "held:flint", "flintAxe1": "held:flint", "fish5": "talk:gamli:meet", "skerry": {"any": ["talk:gamli:meet", "claimed"]}}
 ## and what makes it too late to ask
-const PAST := {"flintAxe1": "held:flintAxe", "lookout": "look", "skerry": "seen:skerry"}
+const PAST := {"wood0": "whole", "flintAxe1": "held:flintAxe", "lookout": "look", "skerry": "seen:skerry"}
 
 ## What it pays: something to use, never what the ship is made of in any number
 const PAYS := {
@@ -108,6 +108,7 @@ static func _is(c: Variant) -> bool:
 	if c == null: return true
 	if c is Dictionary: return c["all"].all(_is) if c.has("all") else c["any"].any(_is)
 	if c == "look": return Play.S.c1.has("look")
+	if c == "whole": return Play.S.seen.has("steading")       # the steading's roofs are mended without him
 	if str(c).begins_with("task:"): return state(str(c).substr(5)) == "done"
 	return Quests.met(c)
 
@@ -115,6 +116,7 @@ static func _is(c: Variant) -> bool:
 static func _open_to(id: String) -> bool:
 	if state(id) != "" or PAST.has(id) and _is(PAST[id]): return false
 	if int(text(id).chapter) == 1 and _home(_deal().get(id, "")) == 0 and not (Play.S.did.has("talk:aslak:brother") or Play.S.did.has("talk:hallveig:wait")): return false      # the story first, in the first village
+	if Play.S.season == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then
 	return not WHEN.has(id) or _is(WHEN[id])
 
 static func open_ids() -> Array: return _ids().filter(func(id): return state(id) == "open")

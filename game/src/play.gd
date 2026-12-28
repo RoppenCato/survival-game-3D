@@ -464,12 +464,12 @@ static func _words() -> Array:
 		"boat": return [lines("line.arnor.teach").slice(1), func():
 			S.seen.mine = 1
 			_asked("boat", "east")]
-	var small := Tasks.words("Arnor", WAITS.has(S.q) and S.q != "deer")
-	if small: return small
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
 	if Ch1.unsaid_mended(): return [lines("line.arnor.mended"), did.bind("talk:arnor:steading")]
+	var small := Tasks.words("Arnor", WAITS.has(S.q) and S.q != "deer")      # what the story has to say comes before his small quests
+	if small: return small
 	if WAITS.has(S.q): return [line(WAITS[S.q]), Callable()]
 	return [Ch1._of("line.arnor.taught", {"n": "Arnor", "role": "whole" if S.seen.has("steading") else "burnt"}), Callable()]
 

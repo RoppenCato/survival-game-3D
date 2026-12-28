@@ -8,6 +8,8 @@ Last updated: 2026-12-28.
 
 ## Now (Angus, GD), in order
 
+1. **Robin's third list, the evening of 2026-12-28** (`docs/task-list.md`, K): the camera by houses, raised shields that hold, throwing, leap blows, seven new weapons in the arena, small quests, the log, crafting, bag and character board, minimap, cave, nights, shadows,
+   grass, building rules. What is `[~]` there is still being worked on.
 1. **Robin's second list of 2026-12-28: built, waiting for Robin's eye.** The starter island flat; roofs that close by themselves, pieces that fit the gap, the floor on posts (measure for the feel: Windrose); the eye left alone at work; the shield
    that swings and hangs on his back at work (Murray, AD) and its sound (Doug, SD); the cooking board; the arena on the start screen; swimming in lakes; the prompt that goes with whoever walks. The lag was World of Warcraft's share of the card.
    From Murray, AD also: sword swings from the whole body ("Now it kinda looks like he is waving a wand"; judged best in the arena), and all 24 portraits made anew from the people themselves.
@@ -27,7 +29,7 @@ found: `docs/testing/`.
 ## Waiting on Robin
 
 - **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
-- The choices in `docs/decisions.md`, T2 to T32, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T35, when there is something to say about them.
 
 ## Waiting on a studio
 

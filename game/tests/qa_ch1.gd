@@ -54,7 +54,7 @@ func _to_offered() -> void:
 	await _hour(15.0)
 	var a: Dictionary = Ch1.altar()
 	await _bring("wolf", a.x, a.z)
-	want(await use("Lay it on the stones"), "the wolf on the stones: " + label())
+	want(await use("Lay it on the altar"), "the wolf on the stones: " + label())
 
 func _to_in_rite() -> void:
 	var a: Dictionary = Ch1.altar()
@@ -229,7 +229,7 @@ func _struck() -> void:
 	_put("hearth", 382.0, 185.0)
 	await _hour(16.0)
 	await _bring("deer", 378.0, 186.0)
-	await use("Lay it on the stones")
+	await use("Lay it on the altar")
 	await idle()
 	await use("Hold the blót")
 	await until(func(): return Runes.riting(), 5.0)

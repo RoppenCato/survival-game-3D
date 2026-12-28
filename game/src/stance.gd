@@ -89,13 +89,14 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	if h.torch_on and own and not (not o.is_empty() and not h.is_("hurt") and k == "torch"): h.reach["L" if brand else "R"] = (BRAND_L_LOW if h.stoops else BRAND_L) if brand else BRAND_R_LOW if h.stoops else BRAND_R
 	if own and not dashing and not I.build and aware and k != "bow" and not I.sneak_on and h.speed <= 0.4:
 		h.stance = Strokes.without(Strokes.POSE.readyBare, "RL") if not h.in_hand.has("R") else Strokes.POSE.ready if arm else Strokes.without(Strokes.POSE.readyBare, "L") if brand else Strokes.POSE.readyBare
-	if o.get("kind") == "spear": _thrust(h, o, not arm and not brand)
+	if o.get("kind") == "spear" and not o.has("track"): _thrust(h, o, not arm and not brand)
 	elif o.get("kind") == "fist": _punch(h, o)
 	elif o.get("bash") and h.torch_on: _shove_brand(h, o, brand)
 	if h.is_("hurt") and o.has("track"):   # the shoulder it came at gives, the free hand flies out
 		h.twist = (0.50 if o.get("side", 1.0) > 0.0 else -0.10) * maxf(0.0, 1.0 - o.t / o.dur)
 		if not arm and not brand: h.reach.L = OUT
 	if o.has("blow") and o.has("track") and (o.track as Body.Track).one and not (o.track as Body.Track).bare and not arm and not brand: h.reach.L = OPEN
+	if o.has("throws"): h.pitch = -Main.it.view.pitch * 0.8 * (1.0 - smoothstep(0.45, 0.9, o.t / o.dur))
 	if h.heavy: h.hold = {"name": "carry", "rate": maxf(0.3, h.speed / 3.0), "k": 9.0}
 	if o.get("name") == "bow_shoot": h.stance = Strokes.archer(h.bow_q, 40.0)
 
@@ -114,7 +115,7 @@ static func _by_hip(h: Hero) -> Dictionary:
 	return d
 
 ## He bends into a blow at something low: more into one that comes from below, less into one that comes down by itself.
-const BENDS := {"cut1": 0.45, "cut2": 1.30, "last": 0.35, "club": 0.45, "heavy": 0.80}
+const BENDS := {"cut1": 0.45, "cut2": 1.30, "last": 0.35, "club": 0.45, "heavy": 0.80, "leapStab": 0.35, "leapSpear": 0.35, "leapSlam": 0.0, "leapGreat": 0.0}
 static func _low_blow(h: Hero, o: Dictionary) -> void:
 	var b: Variant = o.get("foe")
 	if not (o.has("blow") or o.has("bash")) or not is_instance_valid(b): return
@@ -171,6 +172,10 @@ static func guard(h: Hero, k: String, give: Dictionary) -> void:
 	var arm := h.in_hand.has("arm")
 	var brand: bool = h.in_hand.get("L") == "torch"
 	h.guarding = true
+	if Strokes.AIM.has(k) and give.is_empty() and not brand:      # with a spear and a throwing axe the right button aims; the shield stays before him
+		h.stance = Strokes.AIM[k]
+		h.pitch = -Main.it.view.pitch * 0.8
+		return
 	h.stance = Strokes.POSE.wall if arm else Strokes.POSE.spear if k == "spear" else Strokes.POSE.fists if not h.in_hand.has("R") else Strokes.without(Strokes.POSE.blade, "L") if brand else Strokes.POSE.blade
 	if give.is_empty(): return
 	var b := Strokes.board_at(give.K, minf(1.0, give.t / give.dur))

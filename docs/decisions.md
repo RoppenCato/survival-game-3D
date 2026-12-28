@@ -14,7 +14,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T2 | **How the fights feel in the hand.** The held breath at a blow (0.055 to 0.13 s), the parry's window (0.24 s), whether the heavy blow is worth its wait. All in `FEEL`, at the top of `game/src/fight.gd`. | As it is until you have fought a boar, the pack and the Old Man. |
 | T3 | **Chopping.** Every blow shows, the wood comes from the felled tree to your bag by itself. Number of blows: `docs/state/gathering.md`. | Keep. |
 | T5 | **The quests' words:** few, short, with hints one press at a time (L). Arnor's lines were cut down (the sixteen titles stand: Robin, 2026-12-28). | Keep. |
-| T6 | **How hard:** three wolves with a flint axe, leather and shield cost a good player about a fifth of his health; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
+| T6 | **How hard:** since the wolves were made harder (you, 2026-12-28) three of them with a flint axe, leather and shield cost a good player about a third of his health, and a beginner loses to them nearly every time; with a flint spear he mostly wins; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
 | T7 | **How much life:** birds, hares, great shadows under the boat, weather's changes. | As they are until you have walked there. |
 | T8 | **The winter ice:** do the creaks come early enough, is the cold too harsh? | Try it first. |
 | T9 | **The houses inside**: lived in, or now crowded? | Decide after walking in. |
@@ -40,6 +40,9 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T30 | **Off the rope bridge in the cave** he falls 25 m into black water unhurt, loses only the torch's flame, and climbs back in half a minute. | Keep: reward, don't punish. |
 | T31 | **Something draws back in the cave:** three times two eyes at the edge of the light, high over the floor, which go with heavy steps when he comes near. Never an attack, nothing ever says what it is. A glimpse of chapter 2's trolls. | Keep. |
 | T32 | **The wreck lies in the west now, the farm behind a wood**, a minute's run along a path. He wakes with the sea behind him and meets the farm's smoke only as he comes out of the trees (it was a ridge until the island was made flat). | Keep. |
+| T33 | **The small quests' rewards and where they are asked** (`docs/state/quests.md`): leather, arrows, a dish, salt, a rope; three throwing axes for a flint axe shown to the smith. At most two villagers call at once in a village, five open at a time. | As it is until you have done a few. |
+| T34 | **A spear in hand has no shield bash**: right and left throw it, with or without a shield. So a man behind his shield is got at with a spear by going round him, waiting, or a throw when it is down. | Keep; else the bash needs a key of its own. |
+| T35 | **The new weapons stand in the arena only.** The throwing axe can be made from the start; the others (Dane axe, great mace, long sword, morning star, seax, crossbow) are iron and belong to chapter 2 and later. | Try them first, then we say which ones come, and where. |
 | T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
 | T16 | **A slower sunset**, yes or no. | Yes, a little. |
 | T17 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |

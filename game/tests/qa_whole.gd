@@ -264,7 +264,7 @@ func _wolves() -> void:
 		else:
 			var a: Dictionary = Ch1.altar()
 			await tp(a.x, a.z + 2.6, a.x, a.z)
-			want(await use("Lay it on the stones"), "the fifth on the village's stones: " + label())
+			want(await use("Lay it on the altar"), "the fifth on the village's stones: " + label())
 			await _through()
 	want(Play.count("wolfPelt") >= 4 and Play.count("wolfBlood") >= 1, "pelts %d, blood %d" % [Play.count("wolfPelt"), Play.count("wolfBlood")])
 

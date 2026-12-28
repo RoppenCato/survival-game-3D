@@ -220,7 +220,7 @@ func _altar() -> void:
 	Build.place("hearth", a.x + 3.0, Land.height(a.x + 3.0, a.z), a.z, 0.0)
 	var b := await _beast_up()
 	await tp(a.x, a.z - 2.0, a.x, a.z)
-	if not want(await use("Lay it on the stones"), "laid on the stones: " + label()): return
+	if not want(await use("Lay it on the altar"), "laid on the stones: " + label()): return
 	await secs(0.6)
 	want(Play.S.c1.has("own"), "it lies there")
 	for q in Build.pieces.duplicate(): if q.k == "altarO": Builder.take_away(Build.of(q))
