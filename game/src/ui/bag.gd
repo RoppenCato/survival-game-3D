@@ -51,7 +51,7 @@ func build() -> void:
 	_all = button(self, "Take all", take_all, "Chip")
 	_into = button(self, "Stack in  Z", stack_in, "Chip")
 	_full = button(self, "Fill up  V", fill_up, "Chip")
-	_tidy = button(self, "Sort  Q", tidy, "Chip")
+	_tidy = button(self, "Sort  Q", tidy.bind(true), "Chip")
 	for f: String in FLAPS:
 		_flap[f] = button(self, f, turn_to.bind(f), "Bare")
 	_hand = UiSlate.on(self, _paint_held)
@@ -97,6 +97,7 @@ func _lay_out() -> void:
 	making.size = right.size
 	_tidy.position = Vector2(pack.end.x - 130.0, pack.end.y - 56.0)
 	_tidy.size = Vector2(102, 34)
+	_tidy.text = "Sort" if chest else "Sort  Q"
 	var x := right.position.x + 36.0
 	for q in [[_into, 126.0], [_full, 116.0], [_all, 112.0]]:
 		q[0].visible = chest != ""
@@ -119,6 +120,7 @@ func turn_to(f: String) -> void:
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_RESIZED and visible and making: refresh()
+	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT: turning = 0      # the button may be let go where the game does not hear it
 
 # ---- where things lie ----
 
@@ -376,11 +378,12 @@ func send(k: String, i: Variant) -> void:
 	Snd.say("take", 0.4, 1.1)
 	_done()
 
-## The same things laid together and in their order, the bar left as it is; with a chest open the chest.
-func tidy() -> void:
+## The same things laid together and in their order, the bar left as it is; Q with a chest open sorts the chest (Robin, 2026-10-26), the button on the bag always the bag.
+func tidy(bag := false) -> void:
 	held = {}
-	var L := _list("chest" if chest else "bag")
-	var from := 0 if chest else 6
+	var it := chest != "" and not bag
+	var L := _list("chest" if it else "bag")
+	var from := 0 if it else 6
 	var pool := {}
 	for i in range(from, L.size()):
 		if L[i]: pool[L[i].it] = int(pool.get(L[i].it, 0)) + int(L[i].n)
