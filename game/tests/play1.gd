@@ -307,20 +307,25 @@ func _isles() -> void:
 	await hand("rod")
 	var e: Dictionary = Village.places.filter(func(p): return int(p.i) == 5)[0].pier
 	await tp(e.x - e.dx, e.z - e.dz, e.x + e.dx * 10.0, e.z + e.dz * 10.0)
-	click()
-	await secs(2.0)
-	await pic("cast", {"dist": 5.0, "pitch": 0.2})
-	var st := func(): return Fish.state()
-	if not await until(func(): return st.call() == null or st.call().bite > 0, 40.0) or st.call() == null: say("!! no bite")
-	button(MOUSE_BUTTON_LEFT)
-	for t in 1500:
-		var f = st.call()
-		if f == null: break
-		if f.run and f.pull: button(MOUSE_BUTTON_LEFT, false)
-		elif not f.run and not f.pull and f.ten < 0.5: button(MOUSE_BUTTON_LEFT)
-		await step()
-	button(MOUSE_BUTTON_LEFT, false)
-	await secs(1.5)
+	for go in 3:      # a fish may get away
+		click()
+		await secs(2.0)
+		if go == 0: await pic("cast", {"dist": 5.0, "pitch": 0.2})
+		var st := func(): return Fish.state()
+		if not await until(func(): return st.call() == null or st.call().bite > 0, 40.0) or st.call() == null:
+			say("no bite")
+			continue
+		button(MOUSE_BUTTON_LEFT)
+		for t in 1500:
+			var f = st.call()
+			if f == null: break
+			if f.run and f.pull: button(MOUSE_BUTTON_LEFT, false)
+			elif not f.run and not f.pull and f.ten < 0.5: button(MOUSE_BUTTON_LEFT)
+			await step()
+		button(MOUSE_BUTTON_LEFT, false)
+		await secs(1.5)
+		if Play.count("fish"): break
+		say("it got away")
 	want(Play.count("fish") > 0, "a fish")
 
 func _old() -> void:
