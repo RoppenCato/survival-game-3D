@@ -345,6 +345,7 @@ class Paper extends Control:
 	var stands := UiSlate.new()
 	var mid := Vector2.ZERO
 	var zoom := 3.0
+	var season := ""
 	var up := Vector2(0, -1)
 
 	func _init(ring := 0.0) -> void:
@@ -377,6 +378,11 @@ class Paper extends Control:
 		zoom = z
 		up = u
 		for q in [["mid", m], ["zoom", z], ["up", u], ["size", size]]: set_both(q[0], q[1])
+		var s := str(Play.S.get("season", "summer"))
+		if s == season: return
+		season = s
+		set_both("snow", 1.0 if s == "winter" else 0.0)
+		set_both("gold", 1.0 if s == "autumn" else 0.0)
 
 	## Where a place of the world (x, z) is on the paper, and the other way about.
 	func spot(w: Vector2) -> Vector2:

@@ -5,6 +5,8 @@ uniform vec2 size = vec2(100.);    /* of the paper, in units */
 uniform vec2 up = vec2(0., -1.);   /* what way is up on it: north, or where he looks */
 uniform float fade = 1.;           /* how far what was found since the map was last open has come out */
 uniform float known = 0.;          /* 1: all of it is shown, as on the small map */
+uniform float snow = 0.;           /* 1: the year stands at winter, */
+uniform float gold = 0.;           /* or at autumn */
 uniform float ring = 0.;           /* the radius, if it is round */
 uniform sampler2D seen : filter_linear, repeat_disable;
 const vec2 SEEN0 = vec2(-520., -920.);   /* chart.gd has the same */
