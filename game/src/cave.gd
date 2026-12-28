@@ -572,3 +572,10 @@ static func regrow() -> void:
 		gone.erase(k)
 		for q: Dictionary in it.mushrooms:
 			if str(q.i) == k: q.m.visible = true
+
+# ---------------------------------------------------------------- for the maps
+
+## Its floor as a sheet: way holds n.x by n.y places, step metres apart from corner (x, z on), each how far in from the floor's edge it lies, under nought in the rock.
+## null until the cave has been read.
+static func chart() -> Variant:
+	return {"corner": Vector2(AT.x + _fx, AT.z + _fz), "step": _fs, "n": Vector2i(_fw, _fh), "way": _wide} if _fw else null

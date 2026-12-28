@@ -246,11 +246,11 @@ static func talk_to(q: Variant) -> void:
 
 static func _swaps() -> void:
 	UI.shop("Jorunn", "Salt for what her beach does not give", func(): return Data.items().SWAPS.map(func(s):
-		var had: bool = s.has("once") and c().has("loom")
+		var had: bool = s.has("once") and (Play.count(s.it) > 0 or not Play.pieces("loom").is_empty())     # lost, they can be had again: there is no ship without them
 		return {"it": s.it, "n": int(s.n), "c": s.c, "ok": not had and Play.can(s.c), "why": "You have it" if had else "", "label": "Swap", "go": _swap.bind(s)}))
 
 static func _swap(s: Dictionary) -> String:
-	if not Play.room(s.it): return ""
+	if not Play.room(s.it, int(s.n)): return ""
 	Play.pay(s.c)
 	Play.give(s.it, int(s.n))
 	Snd.say("lay", 0.7)

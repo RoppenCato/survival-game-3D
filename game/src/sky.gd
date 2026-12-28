@@ -8,7 +8,7 @@ const RISE := 5.6
 const SET := 21.0
 const BOUNCE := Vector3(0.80, 0.86, 0.46)
 const GLOBALS := {"sunDir": "uSunD", "sunCol": "uSunC", "sunP": "uSunP", "skyTop": "uTop", "skyHor": "uHor", "fogC": "uFogC", "glow": "uGlow", "belt": "uBelt", "bounce": "uBounce", "sun": "uSunI", "hs": "uHemS", "hg": "uHemG",
-	"night": "uNight", "gk": "uGk", "fogD": "uFogD", "autumn": "uAutumn", "flash": "uFlash"}
+	"night": "uNight", "gk": "uGk", "fogD": "uFogD", "autumn": "uAutumn", "winter": "uWinter", "flash": "uFlash"}
 ## The looks of the day. s, si: the sun's (or the moon's) light; u, g, hi: the light from the sky and the ground; ry: shafts; bo: what sunlit ground throws back; top, hor: the sky; f: how thick the air is;
 ## cl: the clouds; n: how much it is night; wh: the light on the water; gl, gk: the glow on the sun's side; be: the sky across from it.
 const KEYS := ["s", "si", "u", "g", "hi", "ry", "bo", "top", "hor", "fog", "f", "cl", "n", "wh", "gl", "gk", "be"]
@@ -34,9 +34,10 @@ static var season := "summer"    ## spring, summer, autumn, winter. In the game 
 static var own_season := ""      ## held at this one, for pictures and tests
 static var pace := 24.0 / 1500.0 ## hours a second: in the trial piece a day is twenty-five minutes; in the game Play has the clock
 static var under := false        ## he is under the ground (the cave has a light of its own)
-static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "autumn": 0.0, "mistY": 0.5, "F": 0.0}
+static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "autumn": 0.0, "winter": 0.0, "mistY": 0.5, "F": 0.0}
 static var time := 0.0
 static var _rows := []
+static var _young := true      ## not a moment has gone by since the game began
 static var _stars := 0.0        ## which part of the heavens stands in the south: goes with the season, but never while the stars are out
 var sun: DirectionalLight3D
 var dome: MeshInstance3D
@@ -70,6 +71,8 @@ func start(_info: Dictionary) -> void:
 	under = false
 	pace = 24.0 / 1500.0
 	now.autumn = 0.0
+	now.winter = 0.0
+	_young = true
 	_rows = []
 	for r in DAY:
 		var o := {"h": r[0]}
@@ -173,7 +176,14 @@ static func set_kind(k := "") -> void: Weather.set_kind(k)
 static func set_season(s: String, at_once := false) -> void:
 	own_season = s
 	season = s
-	if at_once: now.autumn = 1.0 if s == "autumn" else 0.0
+	if at_once: _turned()
+
+## The season is wholly there.
+static func _turned() -> void:
+	now.autumn = 1.0 if season == "autumn" else 0.0
+	now.winter = 1.0 if season == "winter" else 0.0
+	now.lie = 0.86 * now.winter
+	Ice.grown = now.winter
 
 ## Slept through: the next morning, and the weather is where it would be.
 static func to(t: float, n := -1) -> void:
@@ -196,10 +206,13 @@ static func tick(dt: float, jump := false) -> void:
 		day = int(Play.S.day.n)
 		pace = 1.0 / 45.0 if hour > 21.8 or hour < 4.4 else 1.0 / 95.0
 		if not own_season: season = Play.S.season
+		if _young: _turned()
+		_young = false
 	else:
 		hour = fposmod(hour + dt * pace, 24.0)
 		if dt > 0.0 and was < 6.1 and hour >= 6.1: day += 1
 	now.autumn = move_toward(now.autumn, 1.0 if season == "autumn" else 0.0, dt / 8.0)
+	now.winter = move_toward(now.winter, 1.0 if season == "winter" else 0.0, dt / 8.0)
 	var L := at(hour)
 	var s := sun_at(hour)
 	var m := moon_at(hour, day)
@@ -232,6 +245,7 @@ static func tick(dt: float, jump := false) -> void:
 	now.hour = hour
 	if under: Cave.shade(now)
 	it._shine(dt, jump)
+	Ice.tick(dt, jump)
 
 func _shine(dt: float, jump: bool) -> void:
 	for k in GLOBALS: _put(GLOBALS[k], now[k])
