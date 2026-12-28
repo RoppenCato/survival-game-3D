@@ -1,5 +1,5 @@
 extends Sheet
-## A dead beast on his shoulders, on the table and set down again:   W=1600 H=900 sh tools/run.sh bot=haul out=C:/folder [only=stand,jog,turn,slope,wade,take,down,table,torch,cost] [kinds=deer,boar,wolf]
+## A dead beast on his shoulders, on the table and set down again:   W=1600 H=900 sh tools/run.sh bot=haul out=C:/folder [only=stand,jog,gear,run,stop,slope,wade,take,down,table,altar,torch,cost,cave] [kinds=deer,boar,wolf]
 ## Each sheet is one beast; the rows are his own eye from behind, the side and the front.
 
 const VIEWS := [["behind", null], ["side", [1.57, 3.2, 1.35, 1.05]], ["front", [0.35, 3.2, 1.45, 1.05]]]
@@ -64,6 +64,9 @@ func _tell(name_: String) -> void:
 func play() -> void:
 	he = main.hero
 	main.hud.visible = false
+	if main.args.has("only") and on("cave"):
+		await _in_cave()
+		return
 	Sky3.to(11.0)
 	cell = 640
 	ticks(5)
@@ -232,6 +235,57 @@ func play() -> void:
 				most = maxi(most, t1)
 			print("HAUL %s cost %.3f ms, most %.3f" % [kind, all / 300000.0, most / 1000.0])
 			away()
+
+## A wolf taken up in the cave with the torch lit in his hand; T puts it away and takes it out; he goes some way, and sets the beast down.
+func _in_cave() -> void:
+	var m: Dictionary = Cave.MOUTH
+	he.place(Vector3(m.out.x, Land.height(m.out.x, m.out.z), m.out.z), 0.0)
+	ticks(10)
+	Cave.enter()
+	for i in 400:
+		if Cave.inside() and UI.fading == null: break
+		ticks(1)
+		await get_tree().process_frame
+	Cave.it.wolves = []      # its own are not what is looked at here
+	for w: Foe in Beasts.list.duplicate():
+		if w.alive and w.k == "wolf": Beasts.gone(w)
+	Play.S.hp = 100.0
+	Play.give("torch", 1, true)
+	for i in 6:      # in his right hand, as the thing he has chosen
+		if Play.S.slots[i] and Play.S.slots[i].it == "torch": Play.S.hand = i
+	Play.wear()
+	var W: Array = Cave.path()
+	beast("wolf", W[2].x, W[2].z, atan2(W[3].x - W[2].x, W[3].z - W[2].z))
+	main.view.want = 4.2
+	print("HAUL cave before: lit %s, right %s, left %s" % [he.torch_on, he.in_hand.get("R"), he.in_hand.get("L")])
+	await snap("cave_before")
+	Fight.take_up(b)
+	ticks(30)
+	await snap("cave_taking")
+	ticks(120)
+	print("HAUL cave carrying: lit %s, right %s, left %s" % [he.torch_on, he.in_hand.get("R"), he.in_hand.get("L")])
+	await snap("cave_carrying")
+	hold("w")
+	ticks(40)
+	await snap("cave_going")
+	hold("w", 0.0)
+	ticks(30)
+	eye = [0.35, 2.6, 1.45, 1.05]
+	await snap("cave_front")
+	eye = null
+	main.free_eye = false
+	main._torch()
+	ticks(40)
+	print("HAUL cave T: lit %s, left %s" % [he.torch_on, he.in_hand.get("L")])
+	await snap("cave_dark")
+	main._torch()
+	ticks(40)
+	print("HAUL cave T again: lit %s, left %s" % [he.torch_on, he.in_hand.get("L")])
+	Fight.set_down()
+	ticks(120)
+	print("HAUL cave set down: lit %s, right %s, left %s" % [he.torch_on, he.in_hand.get("R"), he.in_hand.get("L")])
+	await snap("cave_after")
+	Cave.leave(true)
 
 ## The steepest ground he can stand on near the landing: its place, and the way up.
 func _steep() -> Vector4:

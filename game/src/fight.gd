@@ -1032,9 +1032,7 @@ static func lay_on(b: Foe, board: Dictionary) -> void:
 
 static var _laying := false      ## while he lays it there his hands are not free for his weapon
 
-## The table he is laying a beast on just now.
-static func laying() -> Variant:
-	return on_table() if _laying and _table and Main.it.hero.one.get("grab") == _table.b else null
+static func laying() -> bool: return _laying and Main.it.hero.one.has("grab")
 
 static func _turn_to(x: float, z: float) -> void:
 	var h: Hero = Main.it.hero
@@ -1047,7 +1045,7 @@ static func butcher(t: Variant = null) -> void:
 	_cutting = true
 	_turn_to(t.x, t.z)
 	var n: int = t.get("cut", 0) + 1      # broken off, it is gone on with where he was
-	if _laying: _next_cut = [t, n]
+	if laying(): _next_cut = [t, n]
 	else: _one_cut(t, n)
 
 static func _one_cut(t: Dictionary, n: int) -> void:
@@ -1136,7 +1134,7 @@ static func _bodies() -> void:
 		b.position = h.p
 		b.d = 0.0
 		b.visible = true
-	if _laying and not h.one.has("grab"):
+	if _laying and not laying():
 		_laying = false
 		Play.wear()
 	if _table:
