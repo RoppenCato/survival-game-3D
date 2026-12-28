@@ -201,7 +201,7 @@ static func hunted() -> bool:
 static func _can() -> bool:
 	var h: Hero = Main.it.hero
 	var I: Hands = Main.it.hands
-	return not (h.down or h.fixed or h.heavy or h.swim or I.build)
+	return not (h.down or h.fixed and not h.fixed.get("arms") or h.heavy or h.swim or I.build)
 
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:

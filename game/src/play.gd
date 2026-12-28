@@ -185,7 +185,7 @@ static func wear() -> void:
 	var h = hero()
 	var it = in_hand()
 	var k := hand_kind_of(it)
-	var busy: bool = Fight.carrying() != null or S.aboard or h.swim
+	var busy: bool = Fight.carrying() != null or S.aboard and not Hull.up or h.swim
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
 	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if S.torch_on and k != "torch" and not S.gear.get("shield") else null)
