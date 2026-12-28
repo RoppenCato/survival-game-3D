@@ -9,7 +9,8 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Several in a row | `sh tools/play.sh play0 shore,house,boar C:/folder` |
 | A part of chapter 1 | `sh tools/play.sh play1 home C:/folder` : `village back cave blot home altar arnor ice made mountain pines isles old pack ship` |
 | Chapter 1 walked, rowed and fought at a middling hand | `sh tools/play.sh wayne1 village C:/folder`, then `errand cave+wolf+blot salt flint hunt pack stone house sail flax pines fish loom ship out`, each from the save the last one left |
-| Everything, three at a time | `sh tools/playall.sh C:/folder` |
+| Every part of both chapters, three at a time (6 minutes) | `sh tools/playall.sh C:/folder` |
+| The longer tests that look for trouble, three at a time | `sh tools/qaall.sh C:/folder` ; with a word, those lines only: `sh tools/qaall.sh C:/folder qa_sea` |
 | The frame rate, sixteen places in real time (nobody else on the card) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |

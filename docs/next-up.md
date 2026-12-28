@@ -14,7 +14,7 @@ Last updated: 2026-12-28.
 
 **What stands today** (2026-12-28; `Play.bat`): chapters 0 and 1 from the wreck to the open sea, with everything in them: the steading and Arnor, eleven islands with villages and people,
 tools, bag and making, about forty building pieces and painted ground, boar, deer, wolves and the Old Man, the cave, the blót, seven runes, four seasons with a sea that freezes, fishing,
-the rowing boat and the karve with her looks, menus, book, map and small map, saves, new sounds and songs beside the old. How each system stands: `docs/state/`. What the testers
+the rowing boat and the karve with her looks, skerries with seals and people who row past, menus, book, map and small map, saves, new sounds and songs beside the old. How each system stands: `docs/state/`. What the testers
 found: `docs/testing/`.
 
 **It has been played by scripts and looked at in pictures only.** Nobody has felt it in the hand or heard a sound. So every item is Built and none is Checked.
