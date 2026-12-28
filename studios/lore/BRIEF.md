@@ -22,3 +22,7 @@ it was Torsey, too like Torstensdal), Hvalsey, Ravnsey, Selsholm and Svanesey. T
 
 **The small everyday quests (Robin, 2026-12-28: "some basic quests like 'hunt 3 boars'"):** twenty in `game/text/tasks.json`, three of them Arnor's. Rewards, who gives which and when are Angus, GD's.
 No line names a season or a gift; `{n}` never begins a sentence. **The wolf is laid on the altar** (Robin could not find where, 2026-12-28): always "the altar", the stone with the carved post, never "her stones" or "the table".
+
+**The red figures in the old cave (Duncan drew them, the lore is mine, 2026-12-28; Robin has not judged it):** people drew them before there were sails, so the ship has a crew and no mast; nobody knows who they were.
+The tall one is a troll, folk would say; no line says so, and the game never does. The hand in the clay and the heap of bones are the trolls', from before they went north, and get no words: they say it themselves.
+The fire and the pack in the first hall are Hogni's, a few days old when the quest is given. The rusted knife and the broken pot by the figures are nobody's we know.

@@ -34,6 +34,7 @@ var pose_k := 0.0                ## its own easing, when it is another than the 
 var look: Variant = null         ## what he looks at (a Vector3), or nothing
 var reach_r := {}                ## hands led (src/body.gd)
 var reach_l := {}
+var aside := false               ## his left hand goes there though his stroke has a place for it
 var rigid := false               ## he sits, lies or falls: the figure as the movement has it
 var lunge := false               ## his feet go with the blow
 var tilt := 0.0
@@ -127,6 +128,7 @@ func ask() -> void:
 	look = null
 	reach_r = {}
 	reach_l = {}
+	aside = false
 	rigid = false
 	lunge = false
 	tilt = 0.0
@@ -240,6 +242,7 @@ func tick(dt: float) -> void:
 	B.laden = 0.0 if B.one_hand else laden
 	B.reach_r = reach_r
 	B.reach_l = reach_l
+	B.busy_l = aside
 	if not rigid: B.floor_at = floor_at if floor_at.is_valid() else ground
 	B.tick(dt)
 	f.write()
@@ -353,7 +356,8 @@ static func fighter(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> voi
 	elif b.up > 0.0:
 		m.pose = Ways.WALL if shield else Ways.STAND[w]
 		if shield and b.gave > 0.0:
-			m.reach_l = Strokes.board_at(Strokes.BLOCK, 1.0 - b.gave / 0.30)
+			m.reach_l = Strokes.board_at(Strokes.BLOCK, 1.0 - b.gave / 0.30, 6.0)
+			m.reach_l.p.y += Ways.LIFT
 			m.reach_l.k = 80.0
 			m.pose = Strokes.without(Ways.WALL, "L")
 	elif b.st == "rest" and not calm:
@@ -383,6 +387,9 @@ func _strike(b: Variant, h: Hero, wind: bool) -> void:
 	var T := Ways.stroke(A, _arms)
 	var link: bool = true if A.get("link") else false
 	var heavy: bool = true if A.get("heavy") else false
+	if f.held.has("arm") and not A.get("bash"):      # the shield is out of the way from the moment he draws back: this is when he can be struck, and it is seen
+		aside = true
+		reach_l = Ways.WIDE if wind else Ways.AWAY
 	if wind:
 		var u := clampf(1.0 - b.t / b.wt, 0.0, 1.0)
 		track(T, 0.02 * u, 24.0 if link else 12.0, 26.0 if link else 13.0, 26.0 if link else 13.0)
