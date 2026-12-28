@@ -12,18 +12,29 @@ const KIND := {
 	"great": {"w": 16, "L": 27.0, "W": 3.0, "v": 2.2, "a": 0.78, "clear": 14.5, "deep": 4.4, "d": 2.8, "far": 34.0, "k": 1},
 	"serpent": {"w": 8, "L": 115.0, "W": 2.1, "v": 3.8, "a": 0.86, "clear": 38.0, "deep": 4.6, "d": 3.2, "far": 44.0, "k": 2}}
 const WITH := 0.8                        ## while it is still coming it goes with the boat, so much of her way
-const FIRST := Vector2(60, 200)          ## seconds out there before the first, and between two
-const EVERY := Vector2(150, 420)
-const POD := {"every": Vector2(140, 320), "life": Vector2(22, 40), "v": 1.6}
-const DRIFT := {"every": Vector2(100, 240), "ahead": Vector2(24, 40), "side": 12.0, "take": 1.9, "live": 300.0,
-	"kinds": [{"n": "driftwood", "w": 55, "give": [["wood", 2, 4]]}, {"n": "bBeam_2", "w": 20, "give": [["wood", 3, 5], ["rope", 1, 1]]}, {"n": "barrel", "w": 25, "give": [["salt", 1, 3], ["smokedFish", 1, 2]]}]}
+const FIRST := Vector2(60, 200)          ## seconds out there before the first may come, and between two
+const EVERY := Vector2(130, 380)
+## What he meets at sea comes by the metre and not by the clock, one thing at a time (Angus, GD, 2026-12-28): so many metres of open water from the last, whatever it was, to the next.
+const MEET := Vector2(200, 255)
+const FROZEN := Vector2(170, 260)       ## and so many on foot over the ice, from one thing frozen in to the next
+const SAIL := 4.1                        ## the ship is twice as fast and her way twice as long: under sail a second counts as so many metres, whatever she does
+## How often of a hundred each comes, as far as it can come at all; never the same twice running. Skerries (src/skerry.gd) stand where they stand, and passing one counts as well.
+const COMES := {"adrift": 34.0, "pod": 24.0, "boat": 42.0, "seal": 14.0, "shadow": 52.0}
+const POD := {"life": Vector2(22, 40), "v": 1.6}
+const DRIFT := {"ahead": Vector2(30, 42), "side": 12.0, "take": 1.9, "live": 300.0,
+	"kinds": [{"n": "driftwood", "w": 38, "give": [["wood", 2, 4]]}, {"n": "bBeam_2", "w": 16, "give": [["wood", 3, 5], ["rope", 1, 1]]}, {"n": "barrel", "w": 16, "give": [["salt", 1, 3], ["smokedFish", 1, 2]]},
+		{"n": "netTangle", "w": 16, "give": [["fish", 1, 2], ["fiber", 1, 2]], "of": [["netTangle", Vector3.ZERO, 0.75, 0.0], ["bigFish", Vector3(0.12, 0.10, 0.06), 0.95, 0.6], ["bigFish", Vector3(-0.30, 0.09, -0.18), 0.8, 2.5], ["barrel", Vector3(0.86, 0.06, 0.10), 0.36, 0.4, 1.5], ["barrel", Vector3(-0.72, 0.05, -0.40), 0.36, 1.9, 1.5]]},
+		{"n": "chest", "w": 14, "luck": [[["rope", 1, 1], ["salt", 1, 2]], [["leather", 1, 2]], [["flint", 2, 3], ["fiber", 1, 2]]]}]}
 
 static var it: Deep
 static var one := {}            ## what passes now: {kind, x, z (its head), h (where it goes), s (how far it has come), run, L, ...}
 static var seen := {}           ## which he has had under him; people may talk of it
-static var _in := 0.0           ## seconds until the next shadow, pod, thing adrift
-static var _pod_in := 0.0
-static var _drift_in := 0.0
+static var _in := 0.0           ## seconds until a shadow may come again
+static var _gone := 0.0         ## metres since he last had anything to meet, and at how many the next comes
+static var _next := 0.0
+static var _on_ice := Vector2.ZERO
+static var _what := ""          ## which it is to be, and which it was
+static var _last := ""
 static var _pod := {}
 static var _drift: Array = []
 static var _row: Wild.Row
@@ -38,10 +49,14 @@ static func start() -> void:
 	_drift = []
 	_hush = 1.0
 	_in = _of(FIRST)
-	_pod_in = 50.0 + randf() * 110.0
-	_drift_in = 45.0
+	_gone = 0.0
+	_next = 130.0 + randf() * 90.0
+	_what = ""
+	_last = ""
 	_row = Wild.it._row("porpoise", _porpoise(), 4, "wild", "cull_disabled, skip_vertex_transform", ["FISH", "PORPOISE", "INK .45"], true)
 	_shade(0.0)
+	Skerry.start()
+	Rowers.start()
 
 static func _of(v: Vector2) -> float: return v.x + randf() * (v.y - v.x)
 
@@ -58,21 +73,120 @@ static func dread() -> float:
 static func tick(dt: float) -> void:
 	if it == null: return
 	var over := out() and not Sky3.under
-	if not one.is_empty(): _pass(dt)
-	elif over:
-		_in -= dt
-		if _in < 0.0:
-			var r := randf() * 100.0
-			for k: String in KIND:
-				r -= KIND[k].w
-				if r <= 0.0:
-					send(k, false)
-					break
-			_in = 15.0 if one.is_empty() else _of(EVERY)
 	var sails: bool = over and Play.S.aboard
-	_porpoises(dt, _boat() if sails else null)
-	_adrift(dt, _boat() if sails else null)
+	var b := _boat() if sails else null
+	if over: _in -= dt
+	if not one.is_empty(): _pass(dt)
+	elif over and b == null and _in < 0.0: _in = _of(EVERY) if _shadow() else 15.0      # on the ice they go by the clock
+	if b and dt > 0.0: _meet(dt, b)
+	elif over and dt > 0.0: _frozen()
+	_porpoises(dt, b)
+	_adrift(dt, b)
 	_quiet(dt)
+	Skerry.tick(dt)
+	Rowers.tick(dt)
+
+# ---------------------------------------------------------------- what he meets
+
+## The way is counted from the last thing there was to look at, and when it has been long enough the next one comes.
+static func _meet(dt: float, b: Hull) -> void:
+	var here := _here(b)
+	if here != "":
+		if _gone > 0.0 or _last != here:
+			_next = _of(MEET)
+			_what = ""
+		_gone = 0.0
+		_last = here
+		return
+	_gone += (SAIL if Play.S.aboard == 3 else absf(b.v)) * dt if absf(b.v) > 1.0 else 0.0
+	if _what == "" and _gone > 25.0: _what = _choose()
+	# the boat has a way to go before they meet: it sets out early
+	if _what == "boat" and not Rowers.on() and _gone > _next - (170.0 if Play.S.aboard != 3 else 105.0):
+		if not Rowers.send(randf() < 0.35, Rowers.FAR if Play.S.aboard != 3 else 390.0): _what = _choose(["boat"])
+	if _gone < _next: return
+	if _what == "boat" and Rowers.on():
+		if _gone < _next + 30.0 and not Rowers.gone_by(): return
+		_what = _choose(["boat"])      # they have missed each other
+	var no := ["boat"]
+	while no.size() < COMES.size():
+		if _comes(_what, b):
+			_next = _gone + 60.0      # it is on its way to him
+			return
+		no.append(_what)
+		_what = _choose(no)
+		if no.has(_what): break
+	_what = ""      # no water here for any of them: again a little further on
+	_next = _gone + 12.0
+
+## On the winter's ice something lies frozen in now and then, a little off his way: what would have drifted.
+static func _frozen() -> void:
+	var p: Vector3 = Main.it.hero.p
+	var on := Vector2(p.x, p.z)
+	var step := on.distance_to(_on_ice)
+	_on_ice = on
+	if step > 3.0 or _drift.size() > 1: return
+	_gone += step
+	if _gone < _next: return
+	for go in 8:
+		var a: float = Main.it.hero.yaw + (randf() - 0.5) * (0.4 + go * 0.12)
+		var q := on + Vector2(sin(a), cos(a)) * randf_range(105.0, 130.0)
+		if Ice.at(q.x, q.y) < 0.4 or Land.coast(q.x, q.y) > -8.0: continue      # not where the ice would give way under him
+		_lay(_kind(), q)
+		_gone = 0.0
+		_next = _of(FROZEN)
+		return
+	_next = _gone + 12.0
+
+## What there is now, near him: "" for nothing.
+static func _here(b: Hull) -> String:
+	if not one.is_empty(): return "shadow"
+	if not _pod.is_empty(): return "pod"
+	if Rowers.on() and Rowers.far() < 80.0: return "boat"
+	for f: Dictionary in _drift:
+		var l := Vector2(f.x - b.x, f.z - b.z)
+		if l.length() < 45.0 and l.dot(Vector2(sin(b.yaw), cos(b.yaw))) > -6.0: return "adrift"
+	if Skerry.loose.any(func(q): return Vector2(q.x - b.x, q.z - b.z).length() < 40.0): return "seal"
+	var s: Variant = Skerry.near_him(100.0)
+	if s != null and Vector2(s.x - b.x, s.z - b.z).dot(Vector2(sin(b.yaw), cos(b.yaw))) > 0.0: return "skerry"
+	return ""
+
+static func _choose(but := []) -> String:
+	var L := COMES.duplicate()
+	L.erase(_last)
+	for k: String in but: L.erase(k)
+	if _in > 0.0: L.erase("shadow")
+	if Sky3.now.night > 0.5 or Sky3.season == "winter": L.erase("pod")
+	if Rowers.on() or not Rowers.fair(): L.erase("boat")
+	if _last == "skerry" or Sky3.now.night > 0.8: L.erase("seal")
+	if _drift.size() > 2: L.erase("adrift")
+	var all := 0.0
+	for k: String in L: all += L[k]
+	var r := randf() * all
+	for k: String in L:
+		r -= L[k]
+		if r <= 0.0: return k
+	return "adrift"
+
+static func _comes(what: String, b: Hull) -> bool:
+	match what:
+		"shadow":
+			if not _shadow(): return false
+			_in = _of(EVERY)
+			return true
+		"pod":
+			if b.v < POD.v or not _clear(Vector2(b.x, b.z), 12.0, 1.8): return false
+			call_pod()
+			return true
+		"seal": return Skerry.visitor()
+		"adrift": return call_drift()
+	return false
+
+static func _shadow() -> bool:
+	var r := randf() * 100.0
+	for k: String in KIND:
+		r -= KIND[k].w
+		if r <= 0.0: return send(k, false)
+	return false
 
 static func _boat() -> Hull: return Ship.at() if Play.S.aboard == 3 else Boat.at()
 
@@ -168,12 +282,6 @@ static func call_pod() -> void:
 
 static func _porpoises(dt: float, b: Hull) -> void:
 	if _pod.is_empty():
-		if b and b.v > POD.v and Sky3.now.night < 0.6 and one.is_empty() and Sky3.season != "winter":
-			_pod_in -= dt
-			if _pod_in < 0.0:
-				_pod_in = _of(POD.every)
-				if _clear(Vector2(b.x, b.z), 12.0, 1.8): call_pod()
-				else: _pod_in = 15.0
 		_row.send()
 		return
 	var P := _pod
@@ -207,57 +315,77 @@ static func _porpoises(dt: float, b: Hull) -> void:
 ## Something floats ahead of her and off to a side; he comes over it and it is his, with no key and no stop.
 static func call_drift(which := -1, ahead := 0.0) -> bool:
 	var b := _boat()
-	var r := randf() * 100.0
-	if which < 0:
-		for i in 3:
-			which = i
-			r -= DRIFT.kinds[i].w
-			if r <= 0.0: break
+	if which < 0: which = _kind()
 	for i in 10:
 		var q := b.beside((randf() - 0.5) * 2.0 * DRIFT.side if ahead == 0.0 else 0.0, ahead if ahead > 0.0 else _of(DRIFT.ahead))
 		if ahead == 0.0 and not _clear(q, 6.0, 1.2): continue
-		var o := MeshInstance3D.new()
-		o.mesh = Data.mesh(DRIFT.kinds[which].n)
-		o.material_override = Things.it.mats.thing
-		it.add_child(o)
-		var box := o.mesh.get_aabb()
-		_drift.append({"o": o, "x": q.x, "z": q.y, "k": which, "t": 0.0, "yaw": randf() * TAU, "ph": randf() * 9.0, "mid": box.get_center(), "h": box.size.y, "full": false})
+		_lay(which, q)
 		return true
 	return false
 
+static func _kind() -> int:
+	var r := randf() * 100.0
+	for i in DRIFT.kinds.size():
+		r -= DRIFT.kinds[i].w
+		if r <= 0.0: return i
+	return 0
+
+static func _lay(which: int, q: Vector2) -> void:
+	var o := _floats(which)
+	it.add_child(o)
+	var box := Data.mesh(DRIFT.kinds[which].n).get_aabb()
+	_drift.append({"o": o, "x": q.x, "z": q.y, "k": which, "t": 0.0, "yaw": randf() * TAU, "ph": randf() * 9.0, "mid": box.get_center(), "h": box.size.y, "full": false})
+
+## What it is made of: one thing, or a net with its floats and the fish in it.
+static func _floats(which: int) -> Node3D:
+	var K: Dictionary = DRIFT.kinds[which]
+	var g := Node3D.new()
+	for e: Array in K.get("of", [[K.n, Vector3.ZERO, 1.0, 0.0]]):
+		var m := MeshInstance3D.new()
+		m.mesh = Data.mesh(e[0])
+		m.material_override = Things.it.mats.thing
+		var B := Basis(Vector3.UP, e[3])
+		if e.size() > 4: B = B * Basis(Vector3.RIGHT, e[4])
+		m.transform = Transform3D(B.scaled(Vector3.ONE * e[2]), e[1] - B * Vector3(0, m.mesh.get_aabb().get_center().y * e[2] if e.size() > 4 else 0.0, 0))
+		g.add_child(m)
+	return g
+
 static func _adrift(dt: float, b: Hull) -> void:
-	if b and b.v > POD.v and _drift.size() < 2:
-		_drift_in -= dt
-		if _drift_in < 0.0: _drift_in = _of(DRIFT.every) if call_drift() else 10.0
 	for i in range(_drift.size() - 1, -1, -1):
 		var f: Dictionary = _drift[i]
 		var h: Vector3 = Main.it.hero.p
 		f.t += dt
-		var wind: Vector2 = Sky3.now.blow
+		var ice := Ice.at(f.x, f.z) > 0.0
+		if ice: f.t = minf(f.t, 1.0)      # it is there until he has been
+		var wind: Vector2 = Sky3.now.blow * (0.0 if ice else 1.0)
 		f.x += wind.x * 0.05 * dt
 		f.z += wind.y * 0.05 * dt
 		var d := Vector2(f.x - h.x, f.z - h.z).length()
-		var y := Waves.level(f.x, f.z)
+		var y := Waves.level(f.x, f.z) if not ice else Ice.y(f.x, f.z) + float(f.h) * 0.12
 		var e := 0.5
 		var sx := (Waves.level(f.x + e, f.z) - Waves.level(f.x - e, f.z)) / (2.0 * e)
 		var sz := (Waves.level(f.x, f.z + e) - Waves.level(f.x, f.z - e)) / (2.0 * e)
-		var up := Vector3(-sx, 1.0, -sz).normalized()
-		var B := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, f.yaw + sin(f.t * 0.13 + f.ph) * 0.4)
-		if f.k == 2: B = B * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, sin(f.t * 0.7 + f.ph) * 0.5)   # a barrel lies on its side and rolls
-		f.o.transform = Transform3D(B, Vector3(f.x, y - 0.06 + sin(f.t * 1.4 + f.ph) * 0.03, f.z) - B * (f.mid as Vector3))
+		var up := Vector3(-sx, 1.0, -sz).normalized() if not ice else Vector3(sin(f.ph) * 0.12, 1.0, cos(f.ph) * 0.12).normalized()
+		var B := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, f.yaw + sin((0.0 if ice else f.t * 0.13) + f.ph) * 0.4)
+		if f.k == 2: B = B * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, sin((0.0 if ice else f.t * 0.7) + f.ph) * 0.5)   # a barrel lies on its side and rolls
+		f.o.transform = Transform3D(B, Vector3(f.x, y - 0.06 + sin(f.t * 1.4 + f.ph) * (0.0 if ice else 0.03), f.z) - B * (f.mid as Vector3))
 		var wide: float = b.K.half.y if b else 0.0
 		if b:
 			var l := Vector2(f.x - b.x, f.z - b.z)
 			var along := l.dot(Vector2(sin(b.yaw), cos(b.yaw)))
 			d = (l - Vector2(sin(b.yaw), cos(b.yaw)) * clampf(along, -b.K.half.x, b.K.half.x)).length() - wide
 		if d > 6.0: f.full = false
-		if d < (DRIFT.take if b else 1.1) and not f.full and (b or Main.it.hero.swim):
+		if d < (DRIFT.take if b else 1.1) and not f.full and (b or Main.it.hero.swim or ice):
 			f.full = true
-			if not Play.room(DRIFT.kinds[f.k].give[0][0]): continue
-			for g: Array in DRIFT.kinds[f.k].give: Play.give(g[0], randi_range(g[1], g[2]))
-			Snd.say("splash", 0.5, 1.2)
-			Bits.splash(f.x, f.z, 0.5)
+			var K: Dictionary = DRIFT.kinds[f.k]
+			var gives: Array = K.luck.pick_random() if K.has("luck") else K.give
+			if not Play.room(gives[0][0]): continue
+			for g: Array in gives: Play.give(g[0], randi_range(g[1], g[2]))
+			if ice: Snd.say("lay", 0.7)
+			else:
+				Snd.say("splash", 0.5, 1.2)
+				Bits.splash(f.x, f.z, 0.5)
 			f.t = 1e9
-		if f.t > DRIFT.live or Vector2(f.x - h.x, f.z - h.z).length() > 140.0:
+		if f.t > DRIFT.live or Vector2(f.x - h.x, f.z - h.z).length() > (170.0 if ice else 140.0):
 			f.o.queue_free()
 			_drift.remove_at(i)

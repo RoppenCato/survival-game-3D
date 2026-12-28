@@ -36,6 +36,7 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
 - **Wells** have a shaft and dark water a metre down (`well.gdshader`, `Village._down`): a disc within the ring. The cave's mouth darkens by how deep in it a thing lies (`cave_mouth.gdshader`).
 - **Ground.** The shaders read one island at a time (`Land.now`, changed out at sea by where the eye is). `height`, `coast`, `worn`, `land_at` remember what
   they found last: **not from a worker thread**, there `high_on(isle, ...)`.
+- **Five skerries** stand in `Land.isles` after the eleven islands (11 to 15): made by `Skerry.raise()` as the land is read, not in `game/data/` (`docs/state/sky-and-sea.md`, "The deep"). They have no `home.lands`, so they are no landing.
 - **The steading mended (Robin, 2026-11-10).** Once `Play.S.seen.landed` is set, he is over 180 m away and not looking (or over 620 m), and he has built nothing in the
   hall's place, `Houses.mend_all(true)`: walls, thatch, fence, a hall with a hearth, beds and hangings; the scorch marks go. Kept as `Play.S.seen.steading`.
 - **People.** Each has spots for each hour (work at the loom, quern, well, rack, stall; the table; the fire; the jetty; bed) out of what stands in his

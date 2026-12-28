@@ -12,7 +12,9 @@ yet. Every number is a first setting.
 | `weather.gd` | which weather a day has, what falls, puddles, drips, lightning | `fall`, `bolt` |
 | `waves.gd` (Waves), `sea.gd` | the water's height as one sum, and how it is drawn; lakes and rivers | `waves`, `water`, `sea`, `fresh` |
 | `ice.gd` (Ice) | the frozen sea and lakes | `ice`, `frost`, `crack` |
-| `deep.gd` (Deep) | great shadows under the boat, porpoises, driftwood | `deep` |
+| `deep.gd` (Deep) | what he meets at sea and when: great shadows, porpoises, things adrift | `deep` |
+| `skerry.gd` (Skerry), `skerry.gdshader` | five bare rocks out in the empty water, their seals and cormorants | none: new here |
+| `rowers.gd` (Rowers) | another boat with two in it, who go by | none: new here |
 | `small.gd` | grass, flowers, leaves, twigs, cones, pebbles | `grass`, `small` |
 | `brush.gd` | plants part before him | `thing` ("push") |
 | `wild.gd` | finches, waders, hares, fish, butterflies, dragonflies, midges, falling leaves, dust in the light, beams in the wood | `wild`, `mote`, `shaft` |
@@ -65,9 +67,36 @@ The world turns over 8 seconds when `Play.S.season` changes; the snow lies down 
 
 Five, over open grass near him in spring and summer, by day, in fair weather. They skim the ground, tip over in the turns, and keep 3 m clear of him and of the eye. None in the wood.
 
-## The deep
+## The deep: what he meets at sea
 
-A fish, a whale, a great whale and the longest (115 m) pass only under a boat that is out, at rare times. For the largest the gulls leave, the music sinks and the eye draws back (`View.back`). Never named, never an attack.
+**By the metre, not by the clock** (Angus, GD, 2026-12-28; the numbers are mine). `Deep._meet` counts the open water since there was last anything to look at; after 200 to 255 m (`MEET`) the next sets out, one at a time, never the
+same twice running, and it takes some more metres until it is met: 250 to 270 m from one to the next in the middle. Under sail a second counts as 4.1 m (`SAIL`), so that a minute or so lies between. What is near stops the count, a skerry too (100 m, before him).
+Where there is no water for what was chosen, the others are tried at once, and again 12 m on.
+How often each comes is in `COMES`; what cannot be (porpoises by night, the boat in rain) is left out of the draw.
+
+- **The great shadows** (Robin, 2026-11-24): a fish, a whale, a great whale, the longest (115 m). Not more often than before: at least 130 to 380 s apart (`EVERY`); five in 29 minutes of rowing before, four or five in 39 now. For the largest the gulls leave,
+  the music sinks and the eye draws back (`View.back`). Never named, never an attack. On the ice they go by the clock.
+- **Porpoises** run beside her bow for half a minute.
+- **A boat with two in it** (`rowers.gd`): on their way (two times of three), or lying still with a line out; four to seven in 39 minutes of rowing. They set out 330 m off, so they are a speck first; go by at 7 to 13 m, look at him, one lifts a hand, and on they go. They steer clear of land and
+  of him, and are as solid as his boat. By day and in fair weather only. They say nothing. The four people are made while the game loads and dyed anew each time.
+- **A seal** comes up before the boat two or three times, looks and is gone (`Skerry.visitor`).
+- **Adrift** (`DRIFT`): driftwood, a beam, a barrel, a net on its floats with two fish in it, a chest with a little of something. His when he rows over it.
+- **In winter** the same things lie frozen into the ice, one for each 170 to 260 m he walks (`_frozen`), only on ice of 0.4 or more, so not far out where it is thin; his when he walks over them.
+
+**The skerries** (`Skerry.AT`: x, z, seed, size, which way it lies): 0 off Saltvik, 1 east of the big island on the way from Ulfar's to the old pines, 2 between Saltvik and Ulfar's, 3 between the big island and Tangholm, 4 between Tangholm and the old pines. Between the rock and any straight way over open water from one island or jetty to another lie 24 m or more (`bot=sealife only=ways` holds to it: run it when one is moved). Each is an island of its own to
+the game (`Land.isles` 11 to 15, made in `Skerry.raise` before the land is laid out), so height, shore, waves, map and landing work by themselves. It is on the map once he has been within 110 m. Two seals to five and as many cormorants, there while he is within 230 m, gone when the sea has frozen. A
+seal lifts its head at 75 m, slides in at 17 to 30 and looks at him from the water. Driftwood and flint ashore (ids from 2,000,000), nothing he needs. A ring of solids that only a hull feels (`_rim`: they begin at nine metres, over his head) keeps her bow off the rock.
+
+**Measured** with `sh tools/run.sh bot=legs only=saltvik,pines,ulfar seed=7` (rows them as a man with a map would; prints the longest time with nothing; `sail=1` in the ship). Three seeds each, seconds:
+
+| Stretch | before | now | under sail |
+| --- | --- | --- | --- |
+| Tangholm to Saltvik, 1521 m | 94, 106, 72 | 61, 55, 72 | 58, 59, 69 |
+| Ulfar's to the old pines, 1393 m | 108, 164, 77 | 53, 52, 52 | 56, 62, 64 |
+| the big island to Ulfar's, 985 m | 53, 100, 56, 121 | 43, 68, 41 | 56, 51, 49 |
+
+`sh tools/run.sh bot=sealife only=ways,rock,beasts,rower,adrift,chart,ice,card,load out=<folder> [i=0..4] [clock=20.6]` lands on a skerry, looks at every beast, meets the boats, gathers what drifts and measures it.
+**Cost** at 3440 by 1440: nothing near no more than can be measured (6.62 ms with and without), a skerry 34 m off 0.10, the boat 23 m off 0.02; the processor 0.04, 0.04 and 0.17 ms. Loading takes a quarter of a second more.
 
 ## Looking at it
 
@@ -87,4 +116,6 @@ Winter, a storm and the open sea were not measured on a quiet card.
 - Trees far off are ragged grey-brown lumps in winter; from about 165 m on.
 - Fir sprays near the eye are coarse (the models).
 - Beside the browser version (same eye, noon and evening, shore, wood, hill): its open water halfway out has stronger dark and light. All else is better here.
+- The two in the other boat say nothing: no line in `lines.json` fits a greeting at sea. A seal's body under water has a hard-edged patch by the neck when the eye is within a metre or two.
+- From about 170 m on some of the old pines' trunks have a gap in the middle, seen against the sky (the far shapes, `oldPine_*.far.res`).
 - The shadow of the great ones was not looked at from the karve, nor by night.

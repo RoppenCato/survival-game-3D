@@ -188,6 +188,7 @@ static func ground(h: Hero, deck: bool) -> String:
 	if deck or Hero._boards(p.x, p.z) > 0.0: return "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"
+	if Skerry.under(p.x, p.z): return "rock"
 	var c := Land.coast(p.x, p.z)
 	if c < 1.6: return "wetsand"
 	if c < 5.6: return "sand"

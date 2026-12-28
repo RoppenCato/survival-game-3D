@@ -52,9 +52,9 @@ func _leave_and_load(leg: String) -> void:
 	get_tree().reload_current_scene()
 
 ## A place on the sea round the big island where f holds, and how it is there.
-func _sea(f: Callable) -> Vector2:
+func _sea(f: Callable, most := 420) -> Vector2:
 	for a in 90:
-		for r in range(150, 420, 2):
+		for r in range(150, most, 2):
 			var q := Vector2(378, 107) + Vector2(sin(a * TAU / 90.0), cos(a * TAU / 90.0)) * r
 			if f.call(q): return q
 	say("!! no such place")
@@ -188,7 +188,7 @@ func _spring() -> void:
 	for far in [30.0, 90.0, 150.0]:
 		_afresh()
 		await _season("winter")
-		var q := _sea(func(q): return absf(Ice.off(q.x, q.y) - far) < 3.0 and Ice.at(q.x, q.y) > 0.3)
+		var q := _sea(func(q): return absf(Ice.off(q.x, q.y) - far) < 3.0 and Ice.at(q.x, q.y) > 0.3, 640)      # beyond the skerries: nearer there is no place 150 m from land
 		await tp(q.x, q.y)
 		await secs(1.0)
 		say("he stands %.0f m from land on ice of %.2f, coast %.1f" % [Ice.off(q.x, q.y), Ice.at(q.x, q.y), Land.coast(q.x, q.y)])
