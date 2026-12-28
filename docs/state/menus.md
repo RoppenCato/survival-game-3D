@@ -26,6 +26,8 @@
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
   text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
+- **Under the mountain** (`Cave.inside()`): both maps show the cave's own ways as far as he has walked and seen them, the rest dark rock, and no mark but the way out; no marks of his own are set there.
+  Kept in the save behind the map's own text (`Play.S.fog`, after a `|`).
 - **Small map** (`mini.gd`): the same paint. Turning or north up, the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
 - **Book** (L, `book.gd`): quests with a line and hints a press at a time, done ones folded under their seals; people, places, beasts; **runes** once he has one, the sleeping ones faint.
 - **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys.
@@ -33,6 +35,6 @@
 
 ## Trying it
 
-- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag chest shop menu title map mini book build keen apart reel fog time`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
+- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag chest shop menu title map mini book build keen apart reel cave fog time`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
 - A run by script never reads or writes his saves or settings (`quiet`): `UI.save_settings`, `Snd.save_settings`, `Play.keep`, the belt.
 - **Not tested:** the pointer being caught and let go with a real mouse and Alt+Tab (a test must not take Robin's mouse), full screen, a controller (there is none). The sounds were chosen by name, not heard.
