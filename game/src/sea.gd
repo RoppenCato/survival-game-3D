@@ -59,4 +59,4 @@ static func hull(at: Transform3D, speed := 0.0, half := Vector2(2.25, 0.585)) ->
 static func no_hull() -> void: RenderingServer.global_shader_parameter_set("uBoatV", Vector4.ZERO)
 
 static func surf_u(x: float, z: float, q: float) -> float: return Waves.surf_u(x, z, q)
-static func level(x: float, z: float) -> float: return Waves.level(x, z)
+static func level(x: float, z: float) -> float: return Waves.level(x, z) if x < Land.UNDER else 0.0      ## the black water under the mountain lies still

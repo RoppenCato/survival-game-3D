@@ -1,4 +1,4 @@
-/* What is cut into the rock: a picture laid on it (tools/export/cave.js) */
+/* What is cut into the rock: a picture laid on it (tools/world/cave_dress.js) */
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://shaders/common.gdshaderinc"

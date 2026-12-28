@@ -8,7 +8,7 @@ extends Node3D
 ## `tick` (docs/state/figures.md, "The hero").
 
 ## The pace is Robin's wish of 2026-12-28 ("i was running way too fast overall"): until then run 6.1, sprint 8.4, load 4.2, back 3.9, swim 3.9. Beasts and men were slowed with him.
-const MOVE := {"guard": 2.2, "load": 3.3, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const MOVE := {"guard": 2.2, "load": 3.3, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "stoop": 1.7, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
 const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 5.8             ## and from this on he sprints: breath, a long stride, his body forward
 const DASH_T := 0.34
@@ -24,6 +24,7 @@ var yaw := 0.0                   ## the way he faces: he looks along (sin, cos)
 var drawn := 0.0                 ## the height he is shown at: his feet's, smoothed over steps
 var ground := true
 var swim := false
+var stoops := false        ## a low roof over him, in the cave's cracks: he goes bent, slowly
 var wet := 0.0                   ## how deep he stands
 var speed := 0.0                 ## how fast he means to go
 var clip := "idle"               ## what his legs do
@@ -275,10 +276,16 @@ func tick(dt: float) -> void:
 	wet = 0.0 if dry else maxf(0.0, lv - g0)
 	var sea := wet > (0.90 if swim else 1.22) and p.y < lv - 0.6
 	if I.sneak_on and (I.k.shift or sea): I.sneak_on = false
+	stoops = Cave.low(p, yaw) and not sea
+	if stoops:
+		I.jump = false
+		want_dash = false
 	var back := fwd < 0.0 and face
 	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else MOVE.load if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
 	if not sea: sp *= Runes.quick()
+	if stoops: sp = minf(sp, MOVE.stoop)
+	elif Cave.inside() and not sea: sp *= Cave.PACE
 	if rooted: sp = 0.0
 	# on a ladder he climbs, he does not run
 	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return q.get("rung") and p.x > q.x0 and p.x < q.x1 and p.z > q.z0 and p.z < q.z1 and absf(q.y - p.y) < 0.1)
@@ -545,7 +552,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		clip = "leap"
 		k = 18.0
 	elif speed > 0.2:
-		if I.sneak_on:
+		if I.sneak_on or stoops:
 			clip = "sneak_walk"
 			r = speed / 1.43 * way
 		elif speed < 2.6:
@@ -557,14 +564,14 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		else:
 			clip = "run"
 			r = 22.0 / 30.0 * speed / 3.77 * way
-	elif I.sneak_on:
+	elif I.sneak_on or stoops:
 		clip = "sneak"
 	stands = speed <= 0.2 and not swim and ground
 	fast = speed > SPRINTS and not face
 	backing = rev and clip == "walk"
 	var bow := 0.0
 	if swim or not ground or down: pass
-	elif I.sneak_on: bow = 0.40 - (0.0 if speed > 0.2 else 0.012 * sin(body.t * 2.1))
+	elif I.sneak_on or stoops: bow = (0.62 if stoops else 0.40) - (0.0 if speed > 0.2 else 0.012 * sin(body.t * 2.1))
 	elif not dash.is_empty(): bow = 0.28 if dash.hop else 0.0
 	elif is_("root"): pass
 	elif speed > SPRINTS and not face: bow = 0.26
@@ -761,6 +768,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		key = "free"
 	elif acts and not blow and o.name != "bow_shoot": P = null
 	elif stance != null: P = Strokes.without(stance, "L") if stance == Strokes.POSE.fists and in_hand.get("L") == "torch" else stance   # a burning torch is no fist before his face
+	elif stoops and stands and not F: P = Strokes.POSE.stoop
 	elif I.sneak_on and stands and not F: P = Strokes.POSE.crouch
 	elif land > 0.12 and stands and not F and not acts:
 		P = _free_pose(Strokes.POSE.crouch.v, 20.0, 20.0 * land + 6.0)
@@ -792,7 +800,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.yaw = yaw
 	B.off = off
 	B.leg = 0.0 if F else leg
-	B.stand = stands and not F and not down and dash.is_empty() and not rung and not (acts and not tracked and o.get("root")) and not (I.sneak_on and P == null) and clip != "carry"
+	B.stand = stands and not F and not down and dash.is_empty() and not rung and not (acts and not tracked and o.get("root")) and not ((I.sneak_on or stoops) and P == null) and clip != "carry"
 	B.rigid2 = not dash.is_empty() and not hopping
 	if F: B.feet = fixed.get("feet", Vector3.ZERO)
 	B.rigid = F or down or swim or tilt > 0.05
@@ -919,7 +927,7 @@ func _light() -> void:
 	var a := g.global_transform * Vector3(0, 0.40, 0)
 	if flame: flame.global_position = a
 	lamp.global_position = a + Vector3(0, 0.35, 0)
-	lamp.light_energy = (0.5 + 6.0 * (1.0 if Cave.inside() else float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+	lamp.light_energy = (0.5 + 6.0 * (lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
 
 ## Rings about a swimmer, and a wake behind him when he goes.
 func _wake() -> MeshInstance3D:

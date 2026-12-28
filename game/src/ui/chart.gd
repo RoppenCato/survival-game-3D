@@ -333,7 +333,7 @@ static func _sea_text() -> String:
 
 static func take_fog(whole: String) -> void:
 	var text := whole.get_slice("|", 0)
-	_kept = whole.get_slice("|", 1) if whole.contains("|") else ""
+	_kept = whole.get_slice("|", 1) if whole.contains("|" + CARVED) else ""
 	_walked = PackedByteArray()
 	_floor = null
 	_seen.fill(0)
@@ -354,6 +354,7 @@ static func take_fog(whole: String) -> void:
 
 # ---------------------------------------------------------------- under the mountain
 
+const CARVED := "2:"          ## which lay-out of the cave the squares are of: those of an older one are let go
 const PACE := 2.0             ## the squares his way in the cave is kept in
 const SIGHT := 9.0            ## metres about him that he learns, as far as no rock stands between
 
@@ -385,7 +386,7 @@ static func _lay_cave() -> void:
 	_walked = PackedByteArray()
 	_walked.resize(_wn.x * _wn.y)
 	if _kept:
-		var bits := Marshalls.base64_to_raw(_kept).decompress((_walked.size() + 7) / 8, FileAccess.COMPRESSION_DEFLATE)
+		var bits := Marshalls.base64_to_raw(_kept.trim_prefix(CARVED)).decompress((_walked.size() + 7) / 8, FileAccess.COMPRESSION_DEFLATE)
 		for k in _walked.size():
 			if bits.size() > k >> 3 and (bits[k >> 3] >> (k & 7)) & 1: _walked[k] = 255
 	_steps = ImageTexture.create_from_image(Image.create_from_data(_wn.x, _wn.y, false, Image.FORMAT_R8, _walked))
@@ -397,7 +398,7 @@ static func _cave_text() -> String:
 	bits.resize((_walked.size() + 7) / 8)
 	for k in _walked.size():
 		if _walked[k] > 118: bits[k >> 3] |= 1 << (k & 7)
-	return Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE))
+	return CARVED + Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE))
 
 static func _walk(p: Vector2) -> void:
 	_lay_cave()

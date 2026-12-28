@@ -16,7 +16,7 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
 | `flame.gd` | a flame |
 | `folk.gd` (Folk) | the people and their day |
 | `lights.gd` (Lights) | which few fires and lamps are real lights just now |
-| `cave.gd` (Cave), `cave_life.gd` | the cave under the mountain; its water, mist, bats, drops |
+| `cave.gd` (Cave), `cave_life.gd`, `cave_deep.gd` | the cave under the mountain; its water, mist, bats, drops; the rope bridge, the black water, what draws back |
 
 ## How they work
 
@@ -52,10 +52,22 @@ what draws it and what lives. Robin has not judged any of it yet; every number i
 - **A moored boat has a lid** (`Village._lid`, `boat_lid.gdshader`): it writes only depth, before the sea, so no water stands in her. The player's own is
   kept dry by the sea's shader (`Sea.hull`), which knows one boat.
 - **The loom does not thin out** when the eye is near, as other things do (`STAYS` in `thing.gdshaderinc`): from the front the weavers wove the air.
-- **The cave** lies at `Cave.AT` (2700, 60, 0), carved out of a grid of rock (`tools/export/cave.sh`; holes one to three cells wide are closed there). Its own
-  light in the shaders is `uCv...`; `cave_rock.gdshader`: the painted sheet of stone laid on near the eye, long stretches cool and grey, cracks
-  as wide as they are meant to be in centimetres. `Cave.shade` dims the sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days), Hogni sitting by the oak's roots with the adze,
-  a pool, a fall, mushrooms. No minimap of its own.
+- **The cave** (made anew 2026-12-28, for Robin: "the cave didnt feel big and scary"; the lay-out and the numbers are mine) lies at `Cave.AT` (2700, 42, 0). It is a list of halls, ways, holes and
+  things in `assets/world/cave.json`; **`sh tools/world/cave.sh`** carves, lights and packs it into `game/data/cave.res` in half a minute (`cave.js` with `cave_rock.js` and `cave_dress.js`, then
+  `tools/export/cave.gd`; it says how long, narrow and high all came out, and a `!` for a point of the way with no floor).
+  - **The way:** 299 m, 103 s at a run (131 m before): the way in, a crack, a hall under a hole in the roof (one wolf), a second crack, the great hall of pillars about the pool (two) with the old bed off
+    it (one), a low way, **the deep** (68 by 39 m, 32 high) with the fall and the rope bridge over the abyss (two beyond), a last long crack, and the oak's hall in full day with Hogni against its wall.
+    41 m of it he goes bent (`Cave.low`: a roof under 1.9 m; at the least 1.4 high, 1.16 wide): 1.7 m/s, no leap, no dash. Elsewhere he runs at 0.78 of his pace (`Cave.PACE`).
+  - **The bridge** (`cave_deep.gd`): 22 m, old, holds always; its boards are a floor in `Cave.height` (`deck`), its ropes are walls he can only leap over. **Over the edge** he falls 25 m into black water
+    unhurt (mine: no punishment), the torch goes out, and from the shore under the shaft of day a way of 66 m winds up to the ledge he came from (32 s). The black water lies at the sea's own height, so he swims in
+    it as anywhere (`Sea.level` is 0 there). While he is down there the bridge is no floor of his (`_under_it`); others ask `Cave.stands`. Wolves do not go over the lip (`Beasts.keep_off`).
+  - **Dark:** the torch reaches 15 m (26 before), what the rock gives back without it is a fifth of what it was (`underLight`), but about his feet he always sees. The eye is nearer and lower (`View.UNDER`), and in a crack
+    level behind him, swinging round where it turns.
+  - **Something draws back:** three times on the way two eyes, 2.6 to 2.9 m over the floor, give his torch back from the edge of the dark, and go when he is within 13 m or after five seconds, with heavy steps.
+    They do nothing else (mine, for Robin to judge). Claw marks over his reach, a naked footprint longer than an arm, thighbones as long as he is; a line each for the bed, the bones, the claws and the foot.
+  - Its light in the shaders is `uCv...`; `cave_rock.gdshader`: the painted sheet of stone laid on near the eye, long stretches cool and grey, cracks as wide as they are meant to be in centimetres. `Cave.shade` dims the
+    sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116 (its mirror: 2.2 ms;
+    rock far from it is left out by its layer, `Cave.ELSEWHERE`). Both maps show it as he walks it (`Cave.chart`), the abyss as nothing.
 
 ## What the game calls
 

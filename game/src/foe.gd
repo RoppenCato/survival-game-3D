@@ -584,7 +584,7 @@ func _go(dt: float) -> void:
 		if hit != null and alive: _ran_into(hit, n, dt)
 		p.x = n.x
 		p.z = n.z
-	p.y = Frost.bed(p.x, p.z)
+	p.y = Cave.stands(p.x, p.z) if cave and p.x > Land.UNDER else Frost.bed(p.x, p.z)
 	_apart()
 	var q := absf(v) + absf(sv)
 	if alive and q > 0.3 and d < 40.0:

@@ -16,6 +16,9 @@ const UPR := {"p": Vector3(-0.36, 1.06, 0.20), "y": Vector3(-0.04, 0.98, 0.18), 
 const UPRUN := {"p": Vector3(-0.36, 0.98, 0.12), "y": Vector3(0.02, 0.30, 0.95), "x": Vector3(0, -0.95, 0.30), "k": 14.0, "e": Vector3(-0.6, -0.2, -0.8), "bob": 1.0}
 const BRAND_R := {"p": Vector3(-0.33, 1.20, 0.34), "y": Vector3(-0.08, 1, 0.22), "k": 14.0, "e": Vector3(-0.7, -0.6, -0.4), "bob": 0.4}
 const BRAND_L := {"p": Vector3(0.33, 1.20, 0.34), "y": Vector3(0.08, 1, 0.22), "k": 14.0, "e": Vector3(0.7, -0.6, -0.4), "bob": 0.4}
+## Under a low roof, held out before him: over his head it would go into the rock.
+const BRAND_R_LOW := {"p": Vector3(-0.36, 0.78, 0.62), "y": Vector3(-0.10, 0.62, 0.78), "k": 12.0, "e": Vector3(-0.8, -0.5, -0.3), "bob": 0.3}
+const BRAND_L_LOW := {"p": Vector3(0.36, 0.78, 0.62), "y": Vector3(0.10, 0.62, 0.78), "k": 12.0, "e": Vector3(0.8, -0.5, -0.3), "bob": 0.3}
 const HOPR := {"p": Vector3(-0.36, 1.00, 0.22), "y": Vector3(-0.25, 0.45, 0.86), "x": Vector3(0, -0.88, 0.46), "k": 30.0, "e": Vector3(-0.7, -0.6, -0.4)}
 const OPEN := {"p": Vector3(0.23, 1.10, 0.40), "y": Vector3(-0.35, 0.60, 0.70), "x": Vector3(-0.2, 0.7, -0.7), "k": 30.0, "e": Vector3(0.40, -0.9, -0.2)}
 const OUT := {"p": Vector3(0.50, 1.12, 0.22), "y": Vector3(0.55, 0.35, 0.75), "x": Vector3(0, 0.8, -0.5), "k": 34.0, "e": Vector3(0.6, -0.8, -0.2)}
@@ -71,7 +74,7 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 		h.reach.L = SIDEW if hopping else _by_hip(h) if dashing else SIDERUN if fast or not h.ground else SIDEW if h.speed > 0.4 else SIDE
 	var f: Variant = Fish.hands()
 	if f: h.reach = {"R": f.R, "L": f.L}
-	if h.torch_on and own and not (not o.is_empty() and not h.is_("hurt") and k == "torch"): h.reach["L" if brand else "R"] = BRAND_L if brand else BRAND_R
+	if h.torch_on and own and not (not o.is_empty() and not h.is_("hurt") and k == "torch"): h.reach["L" if brand else "R"] = (BRAND_L_LOW if h.stoops else BRAND_L) if brand else BRAND_R_LOW if h.stoops else BRAND_R
 	if own and not dashing and not I.build and aware and k != "bow" and not I.sneak_on and h.speed <= 0.4:
 		h.stance = Strokes.without(Strokes.POSE.readyBare, "RL") if not h.in_hand.has("R") else Strokes.POSE.ready if arm else Strokes.without(Strokes.POSE.readyBare, "L") if brand else Strokes.POSE.readyBare
 	if o.get("kind") == "spear": _thrust(h, o, not arm and not brand)
