@@ -99,6 +99,13 @@ static func _hands(s: Src) -> void:
 		var b: int = s.at[g[0]]
 		s.grips[k] = [b, s.whole[b].affine_inverse() * Transform3D(Basis(x, y, x.cross(y)), g[1])]
 
+## What one has been taught another can do, if they are made of the same bones.
+static func lend(to: String, from: String, n: String) -> void:
+	var a := src(to)
+	var b := src(from)
+	if a.clips.has(n) or not b.clips.has(n) or a.own != b.own or a.bones.slice(0, a.own) != b.bones.slice(0, b.own): return
+	a.clips[n] = b.clips[n]
+
 static func has(file: String) -> bool:
 	return ResourceLoader.exists("res://models/%s.glb" % file)
 

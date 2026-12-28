@@ -83,7 +83,7 @@ func _slider(where: Node, words: String, from: float, to: float, read: Callable,
 func _sound() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	for q in [["What is done", "effects"], ["Wind, sea and birds", "world"], ["Music", "music"]]:
+	for q in [["Effects", "effects"], ["Wind, sea and birds", "world"], ["Music", "music"]]:
 		_slider(v, q[0], 0.0, 1.0, func(): return Snd.vol[q[1]], func(x): Snd.volume(q[1], x))
 	for q in [["All sounds", "effects"], ["All songs", "music"]]:
 		UiPanel.chips(_line(v, q[0]), [["new", "New"], ["old", "From the 2D game"]], func(): return Snd.pick[q[1]], func(x):
@@ -152,7 +152,7 @@ func _picture() -> Control:
 	UiPanel.chips(_line(v, "Picture"), [[true, "Full screen"], [false, "In a window"]], func(): return C.full, func(x):
 		C.full = x
 		UI.apply(true))
-	UiPanel.chips(_line(v, "Letters and boards"), [[0.85, "Small"], [1.0, "Middling"], [1.15, "Large"]], func(): return C.size, func(x):
+	UiPanel.chips(_line(v, "Letters and boards"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())
 	UiPanel.chips(_line(v, "The small map"), [[true, "Turns with him"], [false, "North up"]], func(): return C.turning, func(x): C.turning = x)

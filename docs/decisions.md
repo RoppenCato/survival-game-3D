@@ -13,7 +13,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | --- | --- | --- |
 | T2 | **How the fights feel in the hand.** The held breath at a blow (0.055 to 0.13 s), the parry's window (0.24 s), whether the heavy blow is worth its wait. All in `FEEL`, at the top of `game/src/fight.gd`. | As it is until you have fought a boar, the pack and the Old Man. |
 | T3 | **Chopping.** Every blow shows, the wood comes from the felled tree to your bag by itself. Number of blows: `docs/state/gathering.md`. | Keep. |
-| T4 | **Old or new sounds and music.** The new ones play; in the menu under Sound each one, or all of them, can be set back to the old. Nobody here can hear: they are measured only. | The new, one by one as you like them. |
+| T4 | **Old or new sounds and music.** The new ones play; in the menu under Sound each one, or all of them, can be set back to the old. Nobody here can hear: they are measured only. First by ear: the ice singing far out in winter, the longest shadow under the boat, the sheep and goats. | The new, one by one as you like them. |
 | T5 | **The quests' words:** few, short, with hints one press at a time (L). Titles and Arnor's lines were cut down. | Keep. |
 | T6 | **How hard:** three wolves with a flint axe, leather and shield cost a good player about a fifth of his health; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
 | T7 | **How much life:** birds, hares, great shadows under the boat, weather's changes. | As they are until you have walked there. |
@@ -29,6 +29,8 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T12 | **A season lasts at least 6 days** before a blót may turn it. | 6. |
 | T13 | **What does not fit in the bag lies on the ground** at your feet and stays there; so does what you throw out. | Keep. |
 | T14 | **Five islands without a name** got one from Lorne, LD: Torsey, Hvalsey, Ravnsey, Selsholm, Svanesey (`game/text/`). | Keep. |
+| T18 | **"Sugar rush"** is your own name for a rune (2026-10-24), but nobody in that time knew sugar. | "Berry-blood" (Lorne, LD); yours stands until you say. |
+| T19 | **Two runes have new names** out of the canon: the Raven-feeder (was Bloodlust) and the Keen Eye. | Keep. |
 | T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
 | T16 | **A slower sunset**, yes or no. | Yes, a little. |
 | T17 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |

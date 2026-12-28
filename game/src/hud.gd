@@ -25,6 +25,7 @@ var _lost := 100.0              ## what was his before the blow, running after
 var _drawn := Vector4()
 var _fills := {}
 var _pill: StyleBoxFlat
+var _soft: GradientTexture2D    ## a dark breath behind small letters over the world
 
 const BELT := 6
 const CELL := 58.0
@@ -45,6 +46,16 @@ func _ready() -> void:
 	_pill.set_corner_radius_all(18)
 	_pill.shadow_color = Color(0, 0, 0, 0.28)
 	_pill.shadow_size = 5
+	_soft = GradientTexture2D.new()
+	_soft.gradient = Gradient.new()
+	_soft.gradient.set_color(0, Color(0.09, 0.055, 0.03, 0.52))
+	_soft.gradient.set_color(1, Color(0.09, 0.055, 0.03, 0.0))
+	_soft.gradient.add_point(0.45, Color(0.09, 0.055, 0.03, 0.40))
+	_soft.width = 128
+	_soft.height = 64
+	_soft.fill = GradientTexture2D.FILL_RADIAL
+	_soft.fill_from = Vector2(0.5, 0.5)
+	_soft.fill_to = Vector2(1.0, 0.5)
 	edges = ColorRect.new()
 	edges.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	edges.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -213,6 +224,7 @@ func _draw_world(c: Control) -> void:
 	for m in UI.marks(): _mark(c, m)
 	_foes(c)
 	if hint and hint.has("x"): _prompt(c)
+	else: _whose = ""
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
 	if line: _reel(c, line.tight, line.near)
 	var bow = Fight.drawing()
@@ -248,13 +260,92 @@ func _foes(c: Control) -> void:
 		c.draw_texture_rect(_fills.foe, Rect2(r.position + Vector2(3, 3), Vector2((f.w - 6.0) * clampf(f.u, 0.0, 1.0), 6.0)), false)
 		if f.n: UiLook.write(c, f.n, q + Vector2(0, -14), 21, UiLook.BRIGHT, UiLook.bold, 0.5, 2.4)
 
+# Where the prompt stands: at the thing itself, but never on him or on anybody else. It goes to the free place nearest the thing, over or beside who is in the way;
+# with none near enough, and for what he does with what he carries, it stands low under the middle of the picture.
+const LOW := 122.0             ## how high over the lower edge that is
+const STRAY := 230.0           ## so far from the thing it still belongs to it
+var stood := Rect2()           ## where it stands, for the tests
+var _whose := ""               ## the prompt that stands there now, how far from the thing, 0 to 1 how much it stands low, how long a nearer place has been free
+var _off := Vector2.ZERO
+var _low := 0.0
+var _down := false
+var _free_t := 0.0
+var _asked_at := 0.0
+
+## What of the picture somebody takes up, or null.
+func _taken(p: Vector3, tall: float) -> Variant:
+	var a = seen(p)
+	var b = seen(p + Vector3.UP * tall)
+	if a == null or b == null: return null
+	var deep := -(cam.global_transform.affine_inverse() * (p + Vector3.UP * tall * 0.5)).z
+	var one := size.y / 2.0 / tan(deg_to_rad(cam.fov / 2.0)) / maxf(0.3, deep)      # a metre there
+	var top := minf(a.y, b.y) - 0.06 * one
+	return Rect2(minf(a.x, b.x) - 0.33 * one, top, absf(a.x - b.x) + 0.66 * one, maxf(a.y, b.y) - top)
+
+func _bodies() -> Array:
+	var o := []
+	var h = Main.it.hero
+	if h.fig.visible: o.append(_taken(h.p, 1.85))
+	var who: Array = []
+	who.append_array(Folk.list.filter(func(q): return q.d < 16.0))
+	if Main.it.smith and Main.it.smith.d < 16.0: who.append(Main.it.smith)
+	for q in who:
+		var sits: bool = q.sits if q is Folk.Soul else q.at == "fire"
+		o.append(_taken(Vector3(q.x, q.y, q.z), 1.4 if sits else 1.85))
+	return o.filter(func(r): return r != null and r.size.y > 60.0)
+
+## The middle of the first line for a prompt that would stand at q and takes up box about that point.
+func _place_for(q: Vector2, box: Rect2) -> Vector2:
+	var dt := clampf(UI.clock - _asked_at, 0.0, 0.1)
+	_asked_at = UI.clock
+	var new_: bool = _whose != hint.label
+	var glass := Rect2(12.0, 40.0, size.x - 24.0, size.y - 40.0 - 112.0)
+	var low := Vector2(size.x / 2.0, size.y - LOW - maxf(0.0, box.end.y - 19.0))
+	var in_way := _bodies()
+	var to = null
+	var h = Main.it.hero
+	if not hint.get("soft", false) and Vector2(hint.x - h.p.x, hint.z - h.p.z).length() > 0.3:
+		var across := [q.x]
+		var up := [q.y]
+		for r: Rect2 in in_way:
+			across.append_array([r.position.x + box.position.x - 8.0, r.end.x + box.end.x + 8.0])
+			up.append(r.position.y - box.end.y - 8.0)
+		var tries: Array[Vector2] = []
+		for x in across: for y in up: if Vector2(x, y).distance_to(q) < STRAY: tries.append(Vector2(x, y).clamp(glass.position - box.position, glass.end - box.end))
+		var best := STRAY
+		for t in tries:
+			var far := t.distance_to(q) + (0.0 if new_ or _down else 0.4 * t.distance_to(q + _off))
+			if far < best and t.distance_to(q) < STRAY and not in_way.any(func(r): return r.intersects(Rect2(t + box.position, box.size))):
+				best = far
+				to = t
+		# low, but beside whoever fills the picture there
+		for r: Rect2 in in_way:
+			if not r.intersects(Rect2(low + box.position, box.size)): continue
+			var sides := [r.position.x + box.position.x - 8.0, r.end.x + box.end.x + 8.0].filter(func(x): return x > size.x * 0.25 and x < size.x * 0.75 and not in_way.any(func(q_): return q_.intersects(Rect2(Vector2(x, low.y) + box.position, box.size))))
+			if sides: low.x = sides[0] if sides.size() == 1 or absf(sides[0] - q.x) < absf(sides[1] - q.x) else sides[1]
+	_free_t = 0.0 if to == null or new_ else _free_t + dt
+	_down = to == null or _down and not new_ and _free_t < 0.35      # up again only when the place stays free
+	if to != null and not _down: _off = (to - q) if new_ else _off.lerp(to - q, 1.0 - exp(-14.0 * dt))
+	_low = (1.0 if _down else 0.0) if new_ else move_toward(_low, 1.0 if _down else 0.0, dt * 7.0)
+	_whose = hint.label
+	return (q + _off).lerp(low, smoothstep(0.0, 1.0, _low))
+
 func _prompt(c: Control) -> void:
 	var q = seen(Vector3(hint.x, hint.y, hint.z))
-	if q == null: return
+	if q == null:
+		if not hint.get("soft", false): return
+		q = size / 2.0
 	var dull: bool = hint.get("dull", false)
 	var w := UiLook.wide(hint.label, 21, UiLook.medium) + (30.0 if dull else 64.0)
-	q.x = clampf(q.x, w / 2.0 + 12.0, size.x - w / 2.0 - 12.0)
-	q.y = clampf(q.y, 60.0, size.y - 170.0)
+	var box := Rect2(-w / 2.0, -19.0, w, 38.0)
+	if hint.get("sub"):
+		var l := UiMini._broken(hint.sub, 340.0, 19)
+		box = box.merge(Rect2(-187.0, 25.0, 374.0, 14.0 + l.size() * 23.0) if l.size() > 1 else Rect2(-UiLook.wide(l[0], 19, UiLook.italic) / 2.0 - 17.0, 25.0, UiLook.wide(l[0], 19, UiLook.italic) + 34.0, 37.0))
+	if hint.get("c"):
+		var pw := price(c, hint.c, Vector2.ZERO, true) + 26.0
+		box = box.merge(Rect2(-pw / 2.0, 25.0, pw, 38.0))
+	q = _place_for(q, box)
+	stood = Rect2(q + box.position, box.size)
 	c.modulate.a = 1.0
 	c.draw_style_box(_pill, Rect2(q.x - w / 2.0, q.y - 19.0, w, 38.0))
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
@@ -331,7 +422,7 @@ func _draw_words(c: Control) -> void:
 
 func _speech(c: Control) -> void:
 	var s: Dictionary = UI.said
-	var a := smoothstep(0.0, 1.0, clampf(s.age / 0.16, 0.0, 1.0))
+	var a := smoothstep(0.0, 1.0, clampf(minf(s.age / 0.16, 1.0 - s.out / 0.3), 0.0, 1.0))
 	var W := 860.0
 	var face: Texture2D = UI.face(s.who)
 	var lines := UiLook.font.get_multiline_string_size(s.x, HORIZONTAL_ALIGNMENT_LEFT, W - 88.0 - (170.0 if face else 0.0), 25)
@@ -390,18 +481,32 @@ func _toasts(c: Control) -> void:
 	if UI.is_open() != "": p = Vector2(size.x - 280.0, size.y - 46.0)
 	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
 	elif Play.hand_kind_of(Play.in_hand()) == "bow": p.x += 70.0 + (56.0 if Play.S.arrows and Play.S.flints else 0.0)      # beside the arrows, not over them
-	for i in range(UI.toasts.size() - 1, -1, -1):
-		var t: Dictionary = UI.toasts[i]
-		var a := clampf(minf(t.age * 9.0, (3.2 - t.t) * 2.0), 0.0, 1.0)
-		var pop := 1.0 + 0.22 * maxf(0.0, 1.0 - t.t * 7.0)
-		var s: String = t.label
-		var w := UiLook.wide(s, 20, UiLook.medium) + 62.0
+	var end := UI.toasts.size()
+	while end > 0:      # what came at one go stands in one row: one thing with its name, several with their numbers only
+		var from := end - 1
+		while from > 0 and UI.toasts[from - 1].row == UI.toasts[end - 1].row: from -= 1
+		var row: Array = UI.toasts.slice(from, end)
+		end = from
+		var alone := row.size() == 1
+		var words_ := row.map(func(t): return t.label if alone else "+%d" % t.n)
+		var w := 16.0
+		var young := 9.0
+		var age := 0.0
+		for i in row.size():
+			w += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
+			young = minf(young, row[i].t)
+			age = maxf(age, row[i].age)
+		var a := clampf(minf(age * 9.0, (3.2 - young) * 2.0), 0.0, 1.0)
 		_pill.bg_color.a = 0.74 * a
 		_pill.border_color.a = 0.32 * a
 		_pill.shadow_color.a = 0.2 * a
-		c.draw_style_box(_pill, Rect2(p.x, p.y - 18.0, w, 36.0))
-		UiLook.draw_icon(c, t.it, p + Vector2(24, 0), 34.0 * pop, Color(1, 1, 1, a))
-		UiLook.write(c, s, p + Vector2(46, 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium)
+		var x := minf(p.x, size.x - 20.0 - w)
+		c.draw_style_box(_pill, Rect2(x, p.y - 18.0, w, 36.0))
+		for i in row.size():
+			var t: Dictionary = row[i]
+			UiLook.draw_icon(c, t.it, Vector2(x + 24.0, p.y), 34.0 * (1.0 + 0.22 * maxf(0.0, 1.0 - t.t * 7.0)), Color(1, 1, 1, a))
+			UiLook.write(c, words_[i], Vector2(x + 46.0, p.y + 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium)
+			x += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
 		p.y -= 41.0
 	_pill.bg_color.a = 0.84
 	_pill.border_color.a = 0.45
@@ -411,6 +516,7 @@ func _note(c: Control) -> void:
 	if UI.noted.is_empty(): return
 	var a := clampf(minf(UI.noted.age * 10.0, (UI.noted.long - UI.noted.age) * 3.0), 0.0, 1.0)
 	var y := size.y - (128.0 if UI.is_open() == "" and UI.said.is_empty() else 60.0 if UI.said.is_empty() else 236.0)
+	if world.visible and _low > 0.0 and _whose: y = minf(y, stood.position.y - 26.0)      # over a prompt that stands low
 	if UI.noted.get("c"):
 		price(c, UI.noted.c, Vector2(size.x / 2.0, y - 8.0))
 		return
@@ -432,16 +538,19 @@ func _plaques(c: Control) -> void:
 
 func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, title: String) -> void:
 	var a := smoothstep(0.0, 1.0, clampf(minf(q.age / 0.28, (q.long - q.age) / 0.6), 0.0, 1.0))
-	var w := maxf(UiLook.wide(title, 23, UiLook.medium), UiLook.wide(over, 14, UiLook.bold) + 20.0) + 96.0
+	var its: Array = q.get("its", [])
+	var left := 64.0 + 45.0 * maxi(0, its.size() - 1)      # a ring for each thing, then the words
+	var w := maxf(UiLook.wide(title, 23, UiLook.medium), UiLook.wide(over, 14, UiLook.bold) + 20.0) + left + 32.0
 	var r := Rect2(at.x - (w / 2.0 if mid else 0.0), at.y - 31.0 + (1.0 - a) * (-12.0 if mid else 12.0), w, 62.0)
 	UiLook.nine(c, "ribbon", r, Color(1, 1, 1, a))
 	var m := Vector2(r.position.x + 36.0, r.position.y + 29.0)
-	UiLook.put(c, "ring", m, 1.0, 0.0, Color(1, 1, 1, a))
-	if q.has("it"): UiLook.draw_icon(c, q.it, m, 31.0, Color(1, 1, 1, a))
+	for i in maxi(1, its.size()): UiLook.put(c, "ring", m + Vector2(45.0 * i, 0), 1.0, 0.0, Color(1, 1, 1, a))
+	for i in its.size(): UiLook.draw_icon(c, its[i], m + Vector2(45.0 * i, 0), 31.0, Color(1, 1, 1, a))
+	if its: pass
 	elif q.done: UiLook.put(c, "seal", m, 0.92 * (1.0 + 0.5 * maxf(0.0, 1.0 - q.age * 4.0)), 0.0, Color(1, 1, 1, a))
 	else: UiLook.write(c, "!", m + Vector2(0, 10.0), 30, Color("f4c94e", a), UiLook.bold, 0.5)
-	UiLook.spaced(c, over, Vector2(r.position.x + 64.0 + UiLook.spaced_width(over, 13, 1.4) / 2.0, r.position.y + 23.0), 13, 1.4, Color("e8c060", a))
-	UiLook.write(c, title, Vector2(r.position.x + 64.0, r.position.y + 44.0), 23, Color(UiLook.BRIGHT, a), UiLook.medium)
+	UiLook.spaced(c, over, Vector2(r.position.x + left + UiLook.spaced_width(over, 13, 1.4) / 2.0, r.position.y + 23.0), 13, 1.4, Color("e8c060", a))
+	UiLook.write(c, title, Vector2(r.position.x + left, r.position.y + 44.0), 23, Color(UiLook.BRIGHT, a), UiLook.medium)
 
 ## A place come to, in the map's lettering.
 func _place(c: Control) -> void:
@@ -460,5 +569,7 @@ func _place(c: Control) -> void:
 		c.draw_line(Vector2(x + 13, y + 24), Vector2(x + half, y + 24), l[1], l[0], true)
 	c.draw_colored_polygon([Vector2(x, y + 15.5), Vector2(x + 8.5, y + 24), Vector2(x, y + 32.5), Vector2(x - 8.5, y + 24)], Color(ink, 0.8 * a))
 	c.draw_colored_polygon([Vector2(x, y + 17.5), Vector2(x + 6.5, y + 24), Vector2(x, y + 30.5), Vector2(x - 6.5, y + 24)], Color("c84a34", a))
-	if q.x:
-		UiLook.write(c, q.x, Vector2(x, y + 61), 26, Color("fbeecb", a), UiLook.italic, 0.5, 2.4, Color("2a180c", 0.85))
+	if q.x:      # small letters on leaves need more than a rim: a soft shade as wide as they are
+		var under := UiLook.wide(q.x, 28, UiLook.bold_italic)
+		c.draw_texture_rect(_soft, Rect2(x - under / 2.0 - 70.0, y + 14.0, under + 140.0, 82.0), false, Color(1, 1, 1, a))
+		UiLook.write(c, q.x, Vector2(x, y + 64), 28, Color("fff4d8", a), UiLook.bold_italic, 0.5, 2.8, Color("2a180c", 0.95))
