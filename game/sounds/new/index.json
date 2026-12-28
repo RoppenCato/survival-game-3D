@@ -1115,6 +1115,42 @@
     "parry@d_3.mp3"
    ],
    "as": "dry, the first"
+  },
+  "shieldup": {
+   "g": 0.5839,
+   "f": [
+    "shieldup_0.mp3",
+    "shieldup_1.mp3",
+    "shieldup_2.mp3",
+    "shieldup_3.mp3",
+    "shieldup_4.mp3"
+   ],
+   "spread": 0.02,
+   "as": "boards and straps"
+  },
+  "shieldup@b": {
+   "g": 0.5325,
+   "f": [
+    "shieldup@b_0.mp3",
+    "shieldup@b_1.mp3",
+    "shieldup@b_2.mp3",
+    "shieldup@b_3.mp3",
+    "shieldup@b_4.mp3"
+   ],
+   "spread": 0.02,
+   "as": "a firm snap"
+  },
+  "shieldup@c": {
+   "g": 0.592,
+   "f": [
+    "shieldup@c_0.mp3",
+    "shieldup@c_1.mp3",
+    "shieldup@c_2.mp3",
+    "shieldup@c_3.mp3",
+    "shieldup@c_4.mp3"
+   ],
+   "spread": 0.02,
+   "as": "straps pulled tight"
   }
  },
  "music": {

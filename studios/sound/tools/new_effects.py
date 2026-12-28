@@ -330,6 +330,43 @@ def block():
     return many(5, one)
 
 
+# the shield as it locks (Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place"): from the two recordings of the pick Robin made for it in the 2D game, the boards'
+# light knock and handled leather. The knock is the file's first moment; all is over when the shield stands still, 0.17 s after. 9 dB under a blow caught, and higher and shorter than it.
+BOARDS = ["C:/dev/SG/Game Developer/assets/sfx/free/raise_e_%d.ogg" % i for i in range(1, 6)]
+STRAPS = [S + "ui/ref/kenney/handleSmallLeather.ogg", S + "ui/ref/kenney/handleSmallLeather2.ogg"]
+
+
+def edge(i, lo=900, hi=5000, tail=0.012): return strike(band(rate(ref(D + "wood_hit_01.ogg", -24), (1, 1.12, .92, 1.06, .97)[i]), lo, hi), tail)
+
+
+@sound("shieldup", kind="blow", spread=0.02, **{"as": "boards and straps"})
+def shieldup():
+    """The shield locks: a light knock of the boards with an edge to it, and the straps taking the weight as it settles."""
+    def one(i):
+        a = strike(rate(ref(BOARDS[i]), 1.25), 0.05); s = fade(rate(ref(STRAPS[i % 2]), (1.1, 1.0, 1.0, 1.08, 1.18)[i]), 0.004, 0.05)[:int(0.16 * SR)]
+        return lay(0.2, (a, 0, 0), (edge(i), 0, -7), (fade(s, 0.002, 0.04), 0.004, -7))
+    return many(5, one)
+
+
+@sound("shieldup@b", like="shieldup", kind="blow", spread=0.02, **{"as": "a firm snap"})
+def shieldup_b():
+    """The same, drier: wood shut on wood, nothing after it."""
+    A = ["wood_close_02.ogg", "wood_close_01.ogg", "wood_close_02.ogg", "wood_hit_08.ogg", "wood_close_01.ogg"]
+    def one(i):
+        a = strike(highpass(rate(ref(D + A[i], -24), (1.35, 1.3, 1.5, 1.4, 1.45)[i]), 180), 0.028)
+        return lay(0.11, (a, 0, 0), (edge(i, 1100, 6000, 0.01), 0, -4))
+    return many(5, one)
+
+
+@sound("shieldup@c", like="shieldup", kind="blow", spread=0.02, **{"as": "straps pulled tight"})
+def shieldup_c():
+    """Mostly leather: the straps jerk taut on the arm, the boards only felt under them."""
+    def one(i):
+        x = rate(ref(STRAPS[i % 2]), (1.0, 1.0, 1.12, 0.92, 1.2)[i]); e = frames(x, 0.006, 0.001); j = max(0, int(e.argmax() * 0.001 * SR) - int(0.002 * SR))
+        return lay(0.2, (strike(x[j:], 0.09, 0.02), 0, 0), (strike(rate(ref(BOARDS[i]), 1.1), 0.04), 0, -8), (edge(i, 900, 4000, 0.01), 0, -12))
+    return many(5, one)
+
+
 @sound("hithelm", like="parry", kind="blow")
 def hithelm():
     """Iron over a skull: a dull clank, not a bell."""

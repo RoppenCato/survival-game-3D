@@ -32,6 +32,7 @@
 	"hithelm": ["Fighting", "A blow on a helmet"],
 	"hurt": ["Fighting", "Being hit"],
 	"block": ["Fighting", "Blocked"],
+	"shieldup": ["Fighting", "The shield goes up"],
 	"parry": ["Fighting", "Parried"],
 	"gbreak": ["Fighting", "Guard broken"],
 	"tell": ["Fighting", "A heavy blow coming"],

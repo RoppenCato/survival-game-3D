@@ -933,6 +933,17 @@
 				"creak_3.mp3"
 			],
 			"pitch": 0.75
+		},
+		"shieldup": {
+			"g": 0.4901,
+			"f": [
+				"shieldup_0.ogg",
+				"shieldup_1.ogg",
+				"shieldup_2.ogg",
+				"shieldup_3.ogg",
+				"shieldup_4.ogg"
+			],
+			"spread": 0.02
 		}
 	},
 	"music": {

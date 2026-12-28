@@ -52,6 +52,9 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `hitshield` | A blow on a shield | R, W |
 | `block` | Blocked | P, R, W |
 | `hithelm` | A blow on a helmet | B, K, R |
+| `shieldup` | The shield goes up: boards and straps | K, R |
+| `shieldup@b` | The shield goes up: a firm snap | R |
+| `shieldup@c` | The shield goes up: straps pulled tight | K, R |
 | `parry` | Parried, clear | K |
 | `parry@b` | Parried, singing | B, K |
 | `parry@c` | Parried, iron and oak | K, R |
@@ -139,7 +142,7 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 ## The old set (`game/sounds/old/`)
 
 What the browser version and the 2D game played. Its recordings are the same sources as above, chosen by Robin in the 2D game
-(`C:/dev/SG/Game Developer/assets/sfx/free/CREDITS.md` names them file by file), with EZduzziteh's squishes (opengameart.org, CC0) among them; the rest was made
+(`C:/dev/SG/Game Developer/assets/sfx/free/CREDITS.md` names them file by file), with EZduzziteh's squishes (opengameart.org, CC0) among them, and the shield going up (K) as the 2D game played it; the rest was made
 in code by the browser version (wind, birds, crickets, waves, steps), and its music by the 2D studio in Sonic Pi, without recordings except the rite's gong (B).
 
 ## Not used, and why

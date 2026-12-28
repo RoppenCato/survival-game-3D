@@ -14,7 +14,9 @@ SRC = "C:/dev/SG 3D/build/browser3d/3d/data/"
 SET = os.path.join(GAME, "old")
 SONGS = (("sea", "sea-crossing", "The crossing (2D)"), ("village", "village-day", "The village (2D)"), ("cave", "cave-troll-v2", "The troll's cave (2D)"), ("title", "title-calm-v2", "The title, calm (2D)"),
          ("deep", "sea-serpent", "The serpent passes (2D)"), ("mountain", "mountain-view-v2", "The mountains (2D)"), ("rite", "rite_b", "The rite (2D)"))
-gone = [f for f in [SRC + n for n in ("sounds.json", "sounds.bin", "day.mp3", "night.mp3")] + ["%s/out/music/%s/full.wav" % (SG, d) for _, d, _ in SONGS] if not os.path.isfile(f)]
+FREE = "C:/dev/SG/Game Developer/assets/sfx/free/"      # the free recordings the 2D game plays, Robin's picks
+BOARDS, STRAPS = ["raise_e_%d.ogg" % i for i in range(1, 6)], ["raise_f_1.ogg", "raise_f_2.ogg"]
+gone = [f for f in [SRC + n for n in ("sounds.json", "sounds.bin", "day.mp3", "night.mp3")] + [FREE + n for n in BOARDS + STRAPS] + ["%s/out/music/%s/full.wav" % (SG, d) for _, d, _ in SONGS] if not os.path.isfile(f)]
 if gone: sys.exit("nothing done, these are not there (the browser version: sh tools/export/browser.sh):\n  " + "\n  ".join(gone))
 OUT = sys.argv[1] if len(sys.argv) > 1 else SET + "_making"
 if len(sys.argv) > 1 and os.path.exists(OUT): sys.exit("nothing done, there is something at %s already" % OUT)
@@ -191,6 +193,14 @@ for n in list(S):
 # ---- what stood in for a sound that was wanted: the longest shadow was a low thunder, thin ice a slow door
 S["passes"] = {"g": round(S["thunder"]["g"] * 0.5, 4), "f": S["thunder"]["f"], "bus": "World", "pitch": 0.42}
 S["icecreak"] = {"g": S["creak"]["g"], "f": S["creak"]["f"], "pitch": 0.75}
+
+# ---- the shield going up, which the browser version never sounded: as the 2D game played what Robin picked there (H: the boards and the straps together, 2026-10-20), its own levels and trims
+L = []
+for i, n in enumerate(BOARDS):
+    a = read(FREE + n) * 0.44 * 0.7; b = read(FREE + STRAPS[i % 2])[int((0.035, 0.055)[i % 2] * SR):] * 2.0 * 0.7; x = np.zeros(max(len(a), len(b))); x[:len(a)] += a; x[:len(b)] += b; L.append(trim(x, -60, 0.0005, 0.01))
+top = max(np.abs(x).max() for x in L)
+for i, x in enumerate(L): write(os.path.join(OUT, "shieldup_%d.ogg" % i), x * (0.8 / top))
+S["shieldup"] = {"g": round(float(top / 0.8), 4), "f": ["shieldup_%d.ogg" % i for i in range(len(L))], "spread": 0.02}
 
 # ---- the music: what played there, untouched; and the 2D studio's liked pieces for the places that had none
 M = {}
