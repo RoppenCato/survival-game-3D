@@ -26,7 +26,12 @@
   For 0.6 s after a talk, unless he steps away, E does nothing; "Mend the wall" and "Lay the roof" wait 1.8 s and are not offered while he looks at Arnor rather than at the place (`Play.what`).
 - **News:** what comes at one go (within 0.45 s) is one row of pictures and numbers. Of new things to make at most three are named, first what an open quest waits for; the rest are marked in the bag.
   What somebody calls after him is over when he is 5 m away.
-- **Bag and making** (Tab): drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar. Recipes by where they are made, what stands at hand first; Make held makes many.
+- **Bag and making** (Tab; `bag.gd`, `making.gd`), laid out as in the 2D game (Robin, 2026-12-28: "more like it was in the 2D version, with menus on the sides. And you should be able to move around while in
+  the menu"): at the left he himself with what he wears, or his numbers (the flaps **Gear** and **Stats** under the board), and the bag below; at the right, under the small map, what can be made, or the chest he stands at;
+  the middle is clear and never dimmed. **He goes about with it open** (`Main.roams`): WASD, Shift, Space, C and X, no blows. The mouse, held and drawn beside the boards, turns the eye; the wheel brings it nearer.
+  What stands at hand is looked at five times a second, so a bench he walks up to opens its recipes; a chest shuts when he is 2.6 m from it. Beasts leave him alone only while he stands still with it (mine).
+  Q sorts what lies under the bar (or the chest), Z puts into the chest what it holds already, V fills up what he carries (Robin's keys from the 2D game).
+  With the mouse: drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar. Recipes by where they are made, what stands at hand first; Make held makes many.
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
   text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
@@ -36,6 +41,9 @@
 - **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), cut like `arnor.png`; import once and they show in the talk and in the book.
 - **Book** (L, `book.gd`): with no quest open it opens on the newest page; quests with a line and hints a press at a time, done ones folded under their seals; people, places, beasts; **runes** once he has one, the sleeping ones faint.
 - **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys.
+- **A rim of light** (`glow.gd`; Robin, 2026-12-28: "a faint glow around the edges of interactable objects when next to them, like berries, work bench"): round bushes, loose stones and all else he gathers by hand, benches,
+  chests, beds, looms, the butcher's table, fires, doors, his boat and what lies thrown down; seven at most. Full round the one E would take, half round the rest within reach; warm, thin, outside the thing's own outline only.
+  Off in talk, in a fight, while building, swimming or aboard. It is the thing's own shape three times over with a stencil (`thing.gdshaderinc`, `GLOW`).
 - **Board of pieces** (`build.gd`, `pieces.gd`): all he can build at once, in groups; the pictures are the pieces' own shapes, set up before an eye of their own once and inked (`UiPieces.sheet` and `stand`, for any shape).
 - **The karve's looks** (E at the slip, `ship.gd`): all of `Ship.looks()` at once on a board at the right: cloth, patterns in her own colours, shields, stem heads. The pointer over a tile shows it on her, a press keeps it.
   What Old Aslak has not taught is faint, can be seen on her but not kept. A row with no say is gone and those under it move up. The eye goes out to her over the water (`View.shows`), her sail comes down and is braced towards it;

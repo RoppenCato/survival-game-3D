@@ -40,11 +40,11 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
   models (`assets/models/shapes/`) over them again: without it the old ones come back.
-- **The land is ours to shape since 2026-12-28:** `sh tools/world/world.sh` (half a minute) makes home water out of `assets/world/` (the lands as exported) with the starter island (`tools/world/start.py`)
+- **The land is ours to shape since 2026-12-28:** `sh tools/world/world.sh` (half a minute) makes home water out of `assets/world/` (the source of every island) with the starter island (`tools/world/start.py`), ponds, paths and loose stones (`tidy.py`)
   and the mountain (`mountain.py`) made anew, and sets every thing on its ground; always run it after `pack.js` or `pack_home.js`. `sh tools/world/cave.sh` carves the cave out of `assets/world/cave.json`. How: `docs/state/world.md`.
 - **A new shader of kind `.glsl` or a new `class_name`:** `engine/Godot_v4.8-stable_win64_console.exe --path game --headless --import` once;
   it also names every script error in the project.
@@ -86,6 +86,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   sign in, accept terms or change account settings.
 - **References are for how a thing feels or works** (Valheim, World of Warcraft): the art, names and look are our own.
 - **The menus, the map and the minimap follow the 2D game's**, which Robin likes (2026-12-28: "those are good", "are great"), and are made better.
+- **The Tab screen has its boards at the sides, as in the 2D game, and he walks about while it is open** (Robin, 2026-12-28).
 - Editor and test menus show their choices at once, as chips and tiles in sections, never rows to step through (Robin, 2026-11-15).
 
 ### Who does what (Robin, 2026-12-28: "Split up your work in different agents ... Give them classic Canadian male names")
@@ -157,6 +158,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **No announcing boards** (Robin, 2026-10-26): the big turns (a season, an island, a village) come in the map's lettering; the
   "Building" board is kept until a better way is found. A quest given or done shows the oak plaque.
 - **No gates, keys or locks:** you struggle in a biome until you have done things in earlier ones. Harder never means punishment.
+- **A faint glow round the edges of what he can use when he stands by it** (Robin, 2026-12-28: "like berries, work bench"), brightest round the one E takes.
 - **Looting is instant** (Robin, 2026-12-28): a bush, a branch, a stone, with no time of its own. **Chopping has impact and you see that you hit
   the tree; the wood comes from the tree itself**, no hunting for logs with the axe, unless something more immersive is found (2026-12-28).
 - **Hitting and being hit must be felt** (Robin, 2026-12-28: "snappy and thrilling ... you should feel the impact").
@@ -191,6 +193,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   the cave 300 m through, tight cracks before great halls, an abyss with a rope bridge, dark beyond the torch, still wolves only.
   Islands feel large through obstacles more than distance.
 - **Worldbuilding is open:** groves with clear ground between, undergrowth near the trees, room to build.
+- **Paths have a purpose** (Robin, 2026-12-28): in the wild only where they lead from village to village or to a spot, a view, a cave. **Lakes have no waves** (the same day). **Loose stones lie about**, enough before the first pickaxe.
 - **Inland water** (Robin, 2026-11-10): lakes and rivers on the big island and some of the islands round, in varying sizes, a river to the sea or
   from lake to lake.
 - **Walking in the forest and on the beach should feel immersive and beautiful** (Robin, 2026-12-27); "It should be entrancing to walk around in the world" (2026-12-28: water, weather, beach, sky).
@@ -346,7 +349,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 The 2D game's keys are in `docs/state-2d/claude-2d.md`, "Controls (the game)", with the rules behind them (the bow drawn with the right button and loosed with the left,
 the parry, C the sneak on and off, X the weapon drawn or away, G the men's orders). The browser 3D version's: WASD run, Shift sprint,
 Space jump, Q dodge, C sneak, E use, left mouse strike (held: heavy), right mouse guard or draw, 1 to 6 in hand, T torch, X walk, Tab
-bag, B build, M map, L book, Esc menu. The Godot piece starts from these.
+bag, B build, M map, L book, Esc menu. The Godot version starts from these; and **right held, then left, is a kick when no shield is on the arm** (Robin, 2026-12-28; with a lit torch it is still the fire, with the bow the shot). With the bag open he goes about; Q sorts, Z and V move things at a chest.
 
 ## Before changing a system
 

@@ -28,7 +28,6 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T12 | **A season lasts at least 6 days** before a blót may turn it. | 6. |
 | T13 | **What does not fit in the bag lies on the ground** at your feet and stays there; so does what you throw out. | Keep. |
 | T14 | **Five islands without a name** got one from Lorne, LD: Torsey, Hvalsey, Ravnsey, Selsholm, Svanesey (`game/text/`). | Keep. |
-| T18 | **"Sugar rush"** is your own name for a rune (2026-10-24), but nobody in that time knew sugar. | "Berry-blood" (Lorne, LD); yours stands until you say. |
 | T19 | **Two runes have new names** out of the canon: the Raven-feeder (was Bloodlust) and the Keen Eye. | Keep. |
 | T20 | **By the hand, in a fight** (Ross): the weight of the light blow; the press that turns heavy when held 0.20 s; the first boar's warning of 1.25 s (0.90 s after that). | Keep, and say what feels wrong. |
 | T21 | **One arrow kills a deer** at 15 m, as in the browser version. | Keep: the hunt is in getting near it. |

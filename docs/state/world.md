@@ -22,7 +22,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 
 ## How the land is made (2026-12-28)
 
-`sh tools/world/world.sh` (half a minute) makes the whole of home water anew out of `assets/world/` (the lands as the browser version had them, never changed) and lays it in `game/data/`; its last step is `settle.sh`.
+`sh tools/world/world.sh` (half a minute) makes the whole of home water anew out of `assets/world/` (the lands as they were taken over; since 2026-12-28 the source of every island, changed only by these scripts) and lays it in `game/data/`; its last step is `settle.sh`.
 **To change a land, change its script and run that;** nothing of the land in `game/data/` is edited, and what `pack.js` and `pack_home.js` write there is no longer what the game has.
 
 | Script | What |
@@ -30,10 +30,22 @@ mountain and the starter island, which are shaped here ("How the land is made");
 | `tools/world/base.py` | reading and writing; `Land` (heights, metres to the shore, paint, shade), noise, `coast`, `along` (a smooth line through points), `Spread` (gives things places by how well they like them, with room round each), `World` (every thing with what stops a man and what is gathered; `twin` makes one more of a kind) |
 | `tools/world/mountain.py` | the big island's mountain: 140 m high on a foot of some 270 by 420 m, sheer towards home, on the other side in ledges with a path of 565 m; what stands on it; the cairns |
 | `tools/world/start.py` | the starter island: 365 by 310 m. **Within `CORE` (the steading's ground, the knoll) all stays to the inch**; the wreck and what lies round it turned half round on the west shore; the ridge, the bog with its four pools, the bay; paths `WAY` (wreck to farm) and `WAYS` |
+| `tools/world/tidy.py` | what holds for every island (below): still ponds, paths with a purpose, loose stones |
 | `tools/world/make.py` | runs them and writes all, the coarse map of the sea with it |
 
 `home.lands[1].climb` is the mountain's path, `.look` its top (`Ch1.LOOKOUT`); `home.lands[0].way` the way from the wreck, `.wake` where he wakes. `Play.ISLE` counts up when land under a save moves:
 `Play._moved` then stands him, his boat and what lies about where there is ground or water. Pieces he had built on ground that is another now are left where they were.
+
+**Lakes lie still** (Robin, 2026-12-28: "That wouldnt happen in a lake"). A hollow that went under the sea's level had the sea's own water in it, waves and foam and all. `ponds()` finds every such hollow
+that is cut off from the sea, fills its floor up and gives it a pond of its own (`land.water`, kind `lake`; `fresh.gdshader`: small ripples with the wind, no swell, no foam).
+
+**A path has a purpose** (Robin, 2026-12-28: "They should only be in the wild if they lead a village to another village, some spot, some scenic place, a cave"). `paths()` wipes the trodden ground that
+led nowhere and lays only these (`LAID`; which ones is mine): the wreck to the farm, the farm to the boat's bay, to the pond and to the top of the knoll; Dagnysnes to the foot of the mountain's path, that path
+to the top, and off it to the cave's mouth; and within the villages. A new path goes into `LAID` with its two ends, never as decoration.
+
+**Loose stones** (Robin, 2026-12-28: "so you can pick them before making a pickaxe"): `stones()` lays 76 more by paths, shores and the steading; they are 1.6 times as large as they were, with bare ground round them.
+
+**A picked berry bush** is the very same bush without its berries (`berryBush_1..3_bare`, Murray, AD): `World.bare()` in `base.py`.
 
 **How large it feels, by script at a plain run (4.4 m a second):** from the wreck to the farm 60 s; from the mountain's foot to its top 129 s, never stuck (`bot=climb`, `way=1` for the first).
 

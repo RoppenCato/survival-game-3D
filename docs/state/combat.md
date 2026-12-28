@@ -25,7 +25,9 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **The guard:** raised 0.24 s or less before a blow it throws the blow back (0.19 against the Old Man): a ring, slow time, the foe opened. Earlier it is taken on the shield, or on the blade for more: the foe's blade stops at the board and springs back.
 - **The dash:** no blow finds him while it lasts; begun 0.20 s or less before one it is a perfect one: time goes slow, dust stands where he was, and whoever struck stumbles on after his own blow, stands open for 1.2 s and has no second blow ready.
 - **Being hit:** he is knocked the way the blow went, blinks, and the edge of the picture on that side goes red for a moment. For 5 s after it he wins health back by striking one who stands open: 35% of what he deals, up to half of what he lost.
-- **The bash** (left while guarding), sprung with both feet and landed on the front one: the shield; without one the shoulder; **with a torch lit the fire is thrust at them** and a beast burns and runs, with small flames on its back and their light round it.
+- **The kick** (left while guarding, no shield on the arm; Robin, 2026-12-28): the sole into a man's belly, a low one at anything no taller than 1.25 m. 4 of damage, throws as hard as the bash, 0.85 s before the next. With the bow in hand
+  right and left stay draw and loose. `STROKE.kick`, `kick_low`; pictures: `bot=hero_moves only=kick`.
+- **The bash** (left while guarding) with the shield, sprung with both feet and landed on the front one; **with a torch lit the fire is thrust at them** and a beast burns and runs, with small flames on its back and their light round it.
 - **The bow:** right draws (1.5 s), left looses.
 
 ## Those he fights

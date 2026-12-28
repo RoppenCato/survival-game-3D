@@ -82,8 +82,15 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 
 - **Pace** (`Hero.MOVE`): walk 1.6, run 4.4, sprint 6.8, back 3.0, sneak 1.6, with a load 3.3, swimming 2.9 m a second; the dodge as it was. "It felt like i was running way too fast overall": it was 6.1 and 8.4.
   Beasts and men are slowed by as much, so no chase changed. What asks whether he runs or sprints asks `Hero.RUNS` (3.6) and `Hero.SPRINTS` (5.8), not a number of its own.
-- **The leap** (`Strokes.leap`, `LEAP_RUN`, `LEAP_STAND`): arc, height and time are untouched (Robin likes them); the body is what lives now. Out of a run the push leg trails, the other knee comes up, the arms go out
-  against the legs, he gathers at the top, reaches down with the feet and gives in the knees as he lands; from standing he goes up long and comes down gathered.
+- **The leap** (`Strokes.leap`, `LEAP_RUN`, `LEAP_STAND`): arc, height and time are untouched (Robin likes them); the body is what lives now. Out of a run the push leg trails, the other knee comes up, the arms go
+  against the legs, bent as in his run, each hand by its own side (Robin, the same day: they "move around spiraling in an odd way"), he gathers at the top, reaches down with the feet and gives in the knees as he lands; from standing he goes up long and comes down gathered.
+
+### Up and down hills (Robin, 2026-12-28: "The hero has troubles walking up/down hill sometimes")
+
+- **What stopped him** was a look at 15 cm ahead: any ledge or dent there was a wall. Now a ledge up to 45 cm is stepped over and the slope is judged over the next 80 cm of his way (`Hero._too_steep`, `STEEP` 1.45: 55 degrees).
+  Between 40 and 55 degrees he goes up to 38% slower uphill instead of stopping at once.
+- **Measured** (`bot=hills n=60 isle=0`): 60 slopes drawn by lot, up, down and across. No stop on the starter island, one on the big one, at a real cliff.
+- **Legs** (Murray, AD): a foot in the air goes as on the flat and takes to the ground's height as it comes down; uphill it is lifted with the hill.
 
 ## The eye (`game/src/view.gd`)
 

@@ -116,3 +116,18 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 
 - [x] H1 `docs/state/*.md`, the checklists (Built, never Checked), `docs/chapters.md`, `CLAUDE.md`, `docs/next-up.md`, `docs/decisions.md`
 - [x] H2 Committed and pushed; a short report to Robin
+
+## I. What Robin found playing it, 2026-12-28 (Robin's words are in the commits and in `docs/state/`)
+
+Built, looked at in pictures and tested by script; none of it Checked by Robin yet.
+
+- [x] I1 No waves in the lakes: every hollow under the sea's level is a pond of its own (Angus, GD)
+- [x] I2 Calmer grass: half the change from one picture to the next (Angus, GD)
+- [x] I3 Paths in the wild only where they lead somewhere (Angus, GD)
+- [x] I4 A faint glow round what can be used, when he stands by it (Angus, GD)
+- [x] I5 The same berry bush after picking, without its berries (Murray, AD; Angus, GD)
+- [x] I6 Hills and ledges he gets up and down (Angus, GD); legs on slopes (Murray, AD)
+- [x] I7 Loose stones about, before the first pickaxe (Angus, GD)
+- [x] I8 Right held and left: a kick, when no shield is on the arm (Angus, GD)
+- [x] I9 The Tab screen with its boards at the sides, and he walks about while it is open (Angus, GD)
+- [x] I10 The arms in the leap, the hero's light, the fire, the wreck, the fallen tree, a face for each villager (Murray, AD)
