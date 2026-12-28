@@ -26,6 +26,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var i := a.find("=")
 		args[a.substr(0, i) if i > 0 else a] = a.substr(i + 1) if i > 0 else "1"
+	# the window is made so that a test does not take the keyboard from what else is going on (project.godot, no_focus); played, it does
+	if not args.has("quiet"):
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, false)
+		DisplayServer.window_move_to_foreground()
 	info = Data.info("info.json")
 	var noise := Data.picture("tex_noise.bin", 256, 256, Image.FORMAT_RGBA8)
 	var sheets := Data.sheets("tex_sheets.bin", 1024, 7)

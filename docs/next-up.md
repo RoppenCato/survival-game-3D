@@ -1,14 +1,14 @@
 # Next up
 
-The one page to open for "what's next" in the 3D game: what Clive, GD does now, what waits on Robin, what waits on a studio. Detail is
+The one page to open for "what's next" in the 3D game: what Angus, GD does now, what waits on Robin, what waits on a studio. Detail is
 in the chapter checklists, `docs/decisions.md`, `docs/chapters.md` and `docs/idea-bank.md`. Update this page whenever something moves.
 The 2D game's own page, as it stood when this project began, is `docs/state-2d/next-up-2d.md`.
 
 Last updated: 2026-12-28.
 
-## Now (Clive, GD), in order
+## Now (Angus, GD), in order
 
-1. **Robin's list of what needs fixing in 3D**, when it comes: built right from the start in Godot, nothing fixed in the browser version.
+1. **Robin's list of what needs fixing in 3D** has come (2026-12-28): `docs/task-list.md` is the whole of it, in order, and what is worked on now.
 2. **Chapter 0 in Godot from its start** (Robin, 2026-12-28: "Lets continue with Godot"), in the order of `docs/chapters.md`, "Where each
    item stands in 3D"; then chapter 1; each with its checklist. The checklists here are the 2D game's: every item is **Not built** for 3D
    until it is gone through again.

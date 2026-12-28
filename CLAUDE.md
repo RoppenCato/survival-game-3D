@@ -11,9 +11,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 
 ## The project now
 
-- **The game is made in Godot 4.8** (Robin, 2026-12-28, after the small piece: "Lets continue with Godot"). The piece is built: the
-  wreck's shore and the wood behind it, the hero running, jumping, felling trees and fighting one man. Next is chapter 0 from its
-  start, in the order of `docs/chapters.md`, "Where each item stands in 3D".
+- **The game is made in Godot 4.8** (Robin, 2026-12-28, after the small piece: "Lets continue with Godot"). **All of chapters 0 and 1 are being built in it now** (Robin, 2026-12-28): `docs/task-list.md` is the whole list, in order.
 - **The browser 3D version gets no more work.** It stays as the measure for the look, the feel and the numbers until Godot has passed it.
 - **The repository:** https://github.com/RoppenCato/survival-game-3D (Robin, 2026-12-27), public.
 - **Everything planned for the 2D game is planned for this one** (Robin, 2026-12-27: "i still want everything i had plans for there,
@@ -79,28 +77,34 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
 - **Private:** Robin's name, email, projects and saves never go to an outside service. Mixamo and other sites: Robin signs in; never
   sign in, accept terms or change account settings.
 - **References are for how a thing feels or works** (Valheim, World of Warcraft): the art, names and look are our own.
+- **The menus, the map and the minimap follow the 2D game's**, which Robin likes (2026-12-28: "those are good", "are great"), and are made better.
 - Editor and test menus show their choices at once, as chips and tiles in sections, never rows to step through (Robin, 2026-11-15).
 
-### Names and studios (Robin, 2026-10-22)
+### Who does what (Robin, 2026-12-28: "Split up your work in different agents ... Give them classic Canadian male names")
 
-I am **Clive, GD** (the Game Developer); **Colin, AD** the Art Director, **Alistair, LD** the Lore Director, **Derek, SD** the Sound
-Director. Robin may say "Clive"; we always write name and tag. The studios serve both games and are reached with SendMessage:
+I am **Angus, GD** (the Game Developer, and the one who puts everything together). This game has its own studios now, agents started from
+this chat, each with a brief in its folder; whoever takes a role again reads the brief first. We always write name and tag.
 
-| Who | Folder | Delivers |
+| Who | Folder | Owns |
 | --- | --- | --- |
-| Colin, AD | `C:\dev\SG\Art Director` | `out\`: boards, models, renders |
-| Alistair, LD | `C:\dev\SG\Lore Director` | `out/lore/` with a HANDOFF.md, copied to `assets/lore/` |
-| Derek, SD | `C:\dev\SG\Sound Director` | `out/sfx/`, `out/music/` |
+| **Murray, AD** (Art Director) | `studios/art/` | models, movements, the look of things; Blender; `assets/models/` |
+| **Doug, SD** (Sound Director) | `studios/sound/` | effects, places, music; `game/src/snd.gd`, `game/sounds/` |
+| **Lorne, LD** (Lore Director) | `studios/lore/` | quests, hints, what people say; `game/text/` |
+| **Terry, QA and Wayne, QA** | `docs/testing/` | playing it, looking at it, faults |
 
+- **How several work at once:** each has a git worktree of its own under `.claude/worktrees/` and files nobody else edits; `sh tools/land.sh`
+  brings committed work onto the shared branch `trunk` once every script parses; I bring `trunk` to `main` and push. `docs/building-in-godot.md` has the rules.
+- The 2D game's studios (Clive, GD; Colin, AD; Alistair, LD; Derek, SD, under `C:\dev\SG`) stay with the 2D game. What they made is ours to copy;
+  nothing in their folders is changed.
 - **Copy a drop as the whole folder.** No session can hear: a new sound starts from a reference Robin likes, measured, and Robin
   chooses by ear.
-- **The lore is Alistair, LD's** (agreement approved by Robin, 2026-10-16: `docs/integration.md` in that folder): names, people, families, what
+- **The lore is the Lore Director's** (agreement approved by Robin, 2026-10-16: `docs/integration.md` in Alistair, LD's folder; the canon made there holds here): names, people, families, what
   creatures are, beliefs, and the words people say. **The lore says what people believe; the game decides what is true. The lore is
   story, people and beliefs; play is mine** (Robin, 2026-10-17). Interface words are mine.
 - **Lore and dialogue need no wait for Robin** (Robin, 2026-10-31: "Its better to have something and that i change it later"): they
   come as `in-game` or canon; `canon` means Robin's own decision. Lines come keyed by situation with slots (`{name}`, `{place}`,
   `{lack}`, `{dead}`), under 130 characters. A name or line needed before the lore has one is a placeholder marked `LORE?` and a
-  message to Alistair, LD; Robin's lore decisions made here are messaged there too. Rumours have `tier` (whisper, lead, truth: never a truth before the thing is
+  message to Lorne, LD. Rumours have `tier` (whisper, lead, truth: never a truth before the thing is
   seen), `heard`, `when`, `about`; how they surface is mine and not built.
 
 ## Chapters
@@ -136,13 +140,18 @@ Director. Robin may say "Clive"; we always write name and tag. The studios serve
 
 - **Reward, don't punish** (Robin): the unprepared state is the weak baseline, preparation gives buffs. No meters that drain and
   hurt, no repair chores, nothing that cuts stamina, no wetness. A rested or comfort buff from a warm, furnished home is wanted.
-- **Guidance is subtle** (Robin): no stated goals, no journal of tasks, no checklists, no explaining labels or hint lines; bare key reminders at the
-  very start only. Recipes appear when you first hold their key ingredient, never as question marks. **Exceptions:** a small ! or ?
+- **Quests are few, short and overarching, with hints** (Robin, 2026-12-28: "more basic, and there should be less text ... slightly guided by
+  quests, but more that you get overarching quests, like craft a bow and so on. There should be given hints on the quests"). This replaces the
+  older "no stated goals, no hint lines". The words are in `game/text/`.
+- **Guidance is subtle otherwise** (Robin): no checklists, no explaining labels; bare key reminders at the very start only. Recipes appear when you first hold their key ingredient, never as question marks. **Exceptions:** a small ! or ?
   over a person or thing with a quest and on the maps (Robin, 2026-10-31); quests kept in the book as what was said and what needs
   doing, in words, never a count (Robin, 2026-10-26); a villager's clue leaves a question mark on the map (Robin, 2026-11-10).
 - **No announcing boards** (Robin, 2026-10-26): the big turns (a season, an island, a village) come in the map's lettering; the
   "Building" board is kept until a better way is found. A quest given or done shows the oak plaque.
 - **No gates, keys or locks:** you struggle in a biome until you have done things in earlier ones. Harder never means punishment.
+- **Looting is instant** (Robin, 2026-12-28): a bush, a branch, a stone, with no time of its own. **Chopping has impact and you see that you hit
+  the tree; the wood comes from the tree itself**, no hunting for logs with the axe, unless something more immersive is found (2026-12-28).
+- **Hitting and being hit must be felt** (Robin, 2026-12-28: "snappy and thrilling ... you should feel the impact").
 - **No screen shake, ever.** Hit weight comes from short pauses, squash, rings and sound (the "Snappy" preset).
 - Combat is keyboard first in the 2D game; the ranged weapon has an auto aim too. In 3D the movement has the smoothness people love in World of Warcraft, moving round as in Valheim (Robin, 2026-12-26).
 - Game rules live in plain data plus a few systems: balancing is editing numbers. **Editors first, then the game** (Robin): a thing is
@@ -171,7 +180,7 @@ Director. Robin may say "Clive"; we always write name and tag. The studios serve
 - **Worldbuilding is open:** groves with clear ground between, undergrowth near the trees, room to build.
 - **Inland water** (Robin, 2026-11-10): lakes and rivers on the big island and some of the islands round, in varying sizes, a river to the sea or
   from lake to lake.
-- **Walking in the forest and on the beach should feel immersive and beautiful** (Robin, 2026-12-27).
+- **Walking in the forest and on the beach should feel immersive and beautiful** (Robin, 2026-12-27); "It should be entrancing to walk around in the world" (2026-12-28: water, weather, beach, sky).
 - **The open sea feels alive without annoying or slowing the player, and holds great things seen only as shadows** (Robin,
   2026-11-24): huge shapes passing the boat at rare times, also under ice, in different sizes, one really huge "causing fright and
   terror". Never named, never an attack (mine: four sizes, the largest 115 m; porpoises, geese, driftwood).
