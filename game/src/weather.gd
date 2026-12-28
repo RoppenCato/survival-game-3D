@@ -253,7 +253,9 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 		var m: float = ss.call(0.0, 0.55, d) * (ss.call(-3.0, 2.5, F1) * (1.0 - ss.call(-2.5, 2.5, F2)) if F1 > -6.6 and g <= 0.0 else 1.0)
 		var grey: Vector3 = slate * warm * (look.gap if look.gap > 0.0 else 1.7)
 		L.top = L.top.lerp(slate * warm * ((look.ca + look.cb if look.ca > 0.0 else 2.4) * 0.42), m * 0.92)
-		for k in ["hor", "be", "fog"]: L[k] = L[k].lerp(grey, m * 0.90)
+		for k in ["hor", "be"]: L[k] = L[k].lerp(grey, m * 0.90)
+		# under dark clouds the air is darker than the gap at the sky's foot, or far mountains stand white before them
+		L.fog = L.fog.lerp(grey * lerpf(1.0, 0.45, p.dark / 0.55), m * 0.90)
 		L.gl = L.gl.lerp(grey, d * 0.8)
 		L.cl = L.cl.lerp(grey, d * 0.55)
 		L.gk *= 1.0 - m * 0.88

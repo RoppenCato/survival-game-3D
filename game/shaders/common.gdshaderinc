@@ -43,7 +43,8 @@ vec3 turned(vec3 c,vec2 p){ if(uAutumn+uWinter+uSpring<.001) return c; float gr=
 vec3 roofed(vec3 l,float sk){ return l*mix(mix(vec3(.70,.575,.455),vec3(.62,.60,.62),uNight),vec3(1.),smoothstep(0.,.65,sk)); }
 /* the light of a fire or a torch: soft, warm, round the corners a little. where: 0 the lamp stands under a roof and lights only what is under one, .5 in the open, 1 it throws shadows, which see to that (src/lights.gd) */
 vec3 lampAt(vec3 c,float att,float l,float where,vec3 p,vec3 n){ float k=smoothstep(-.35,.90,l); if(where<.75){ float r=roomAt(p,n).y; k*=where<.25?r:1.-.85*r; } return c*att*k/PI; }
-vec3 skyLight(vec3 a,vec3 n){ float up=n.y*.5+.5; return a*(mix(uHemG,uHemS,up)+uBounce*(1.-up))/PI; }
+/* (while the sun is low the glow round him lights what leans his way, so that the ground has its forms under a bright evening sky and is not one flat dark green) */
+vec3 skyLight(vec3 a,vec3 n){ float up=n.y*.5+.5, lo=uGk*(1.-smoothstep(.10,.34,abs(uSunP.y))); vec3 l=mix(uHemG,uHemS,up)+uBounce*(1.-up); if(lo>.01){ vec2 s=normalize(uSunP.xz+vec2(.00001)); float w=clamp(.32+dot(n.xz,s)*1.9,0.,1.); l+=mix(vec3(dot(uGlow,vec3(.30,.50,.20))),uGlow,.45)*vec3(1.,.96,.80)*lo*w*w*.85; } return a*l/PI; }
 /* that light on a thing of the colour a, and the little a man's eye makes out round himself; ao: how open the spot is */
 vec3 underLight(vec3 a,vec3 p,vec3 n,float day,float ao){ vec3 toH=uHero+vec3(0.,1.5,0.)-p; float hd=length(toH), own=exp(-hd*hd*.022)*(.62+.38*dot(n,toH/max(hd,.1)));
   vec3 d=mix(vec3(.60,.86,1.26),vec3(1.12,1.02,.80),smoothstep(.015,.30,day))*pow(day,.70)*8.8*uCvK.x, dim=vec3(.128,.162,.240)*(.78+.22*n.y)+vec3(.22,.24,.28)*own; return a*(d*ao+dim*mix(ao,1.,.25))*uCvK.y/PI; }
