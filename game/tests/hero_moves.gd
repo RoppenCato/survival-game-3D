@@ -19,6 +19,24 @@ func play() -> void:
 		await strip("sneak", 10, 6)
 		hold("w", 0.0)
 		I.sneak_on = false
+	if on("carry"):      # a deer on his shoulders, at the pace he goes with it
+		set_at(yard[0], yard[1], yard[2])
+		var b := Beasts.make("deer", h.p.x + 1.0, h.p.z, {"once": true})
+		ticks(5)
+		b.hurt(999.0, h.p, 0.5)      # felled as he fells it: it lies as a body does
+		ticks(200)
+		Fight.take_up(b)
+		ticks(60)
+		hold("w")
+		ticks(40)
+		var was := h.p
+		await strip("carry", 10, 5)
+		print("carried at %.2f m/s" % (Vector2(h.p.x - was.x, h.p.z - was.z).length() / (50.0 / 60.0)))
+		hold("w", 0.0)
+		ticks(30)
+		if Fight.carrying(): Fight.set_down()
+		Beasts.gone(b)
+		ticks(30)
 	if on("back"):
 		set_at(yard[0], yard[1], yard[2])
 		I.rmb = true

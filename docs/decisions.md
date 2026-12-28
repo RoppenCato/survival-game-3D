@@ -37,7 +37,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T23 | **A small sail for the rowing boat?** Of an hour's play in chapter 1 almost half is rowing (27 of 67 minutes by Wayne, QA's walk through it). More to meet on the way is being made. A sail, woven from the first flax, would also make it shorter. | Yes, from the first flax: a sail of 2 cloth, half again as fast with the wind, oars as now without. |
 | T24 | **The great works take no time.** The sail is six presses at the loom, the ship three presses of three seconds. | A few seconds at the loom for each cloth, and a night between the ship's three stages, so that she is seen growing. |
 | T25 | **How small may a home be?** A box two metres square with a bed, a lid and a fire beside it counts as "Ground of my own". | Leave it: reward, don't punish. |
-| T26 | **Carrying a beast** is a walk of 3.3 m a second, up to a minute and a half to the nearest table. | 4.2 m a second, still slower than a run. |
+| T26 | **Carrying a beast** goes at 4.2 m a second now, a heavy trot (it was 3.3, and up to a minute and a half to the nearest table). A run is 6.1. | Keep. |
 | T27 | **The Old Man comes when flax is pulled** (your words of 2026-11-15), and flax grows only in Ulfar's old fields now; before, he had enough beside his boat and never met him. He takes 25 to 75 seconds to get there, so a quick hand can be away before him. | Keep. |
 | T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
 | T16 | **A slower sunset**, yes or no. | Yes, a little. |
