@@ -17,11 +17,13 @@ const CFG := "user://settings.cfg"
 const SETS := ["new", "old"]
 ## Where two places hold at once, the one further on is heard.
 const PLACES := ["day", "dusk", "night", "mountain", "sea", "village", "cave", "deep", "rite", "fight", "title"]
+## Music when something is after him: off (Robin, 2026-12-28: "Skip combat music during combat"). What plays goes on, and where it is quiet it stays quiet. The songs are kept; `true` brings them back, in the menu too.
+const FIGHT_MUSIC := false
 const HANDS := 24      ## how many of his own sounds at once
 const VOICES := 24     ## how many from places in the world
 const SAME := 4        ## how many of one name at once
 ## How far off, in metres, a thing is still heard as if beside him; from there it sinks by half for each doubling. All others: 7.
-const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall": 14.0, "crash": 14.0, "creaktree": 10.0, "bear": 13.0, "wolf": 12.0, "boar": 10.0, "deer": 14.0, "tell": 14.0, "crow": 45.0,
+const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall": 14.0, "crash": 14.0, "creaktree": 10.0, "bear": 13.0, "wolf": 12.0, "boar": 10.0, "deer": 14.0, "tell": 5.0, "tell_man": 5.0, "tell_wolf": 5.0, "tell_boar": 6.0, "tell_bear": 7.0, "crow": 45.0,
 	"splash": 8.0, "arrow": 20.0, "hit": 14.0, "tumble": 10.0, "trunkhit": 14.0, "cow": 12.0, "sheep": 9.0, "goat": 9.0, "hen": 4.0}
 ## Within so many seconds a name is not heard again: a pack that starts up together, a shoal that leaps, an armful of logs. All others: 0.018.
 const GAP := {"wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
@@ -556,6 +558,10 @@ var again := {}            ## place -> which of its songs is next
 ## The music of a place from now on; with `false` when he leaves it. "" or "day" leaves them all: the hour decides again.
 static func place(n: String, on := true) -> void:
 	if not it: return
+	if n == "fight" and not FIGHT_MUSIC:
+		if it.hunted and not on: it.rest_to = maxf(it.rest_to, it.now + randf_range(10.0, 25.0))      # no piece the moment it is over, as if it were a sign
+		it.hunted = on
+		return
 	if n == "" or n in ["day", "dusk", "night"]: it.held.clear()
 	elif on: it.held[n] = true
 	else: it.held.erase(n)
@@ -590,6 +596,7 @@ func songs(p: String) -> Array:
 
 # The quiet pieces: one is played once and lets itself out, then for a good while there is only the wind, the sea and the birds.
 var rest_to := 0.0         ## until then no piece begins
+var hunted := false        ## something is after him, and there is no music for it: no piece begins
 var over_at := -99.0       ## when the last one ended
 var coming := {}           ## the one that is being read
 var been := {}             ## place -> when he was last there
@@ -609,10 +616,10 @@ func _piece(e: Dictionary, p: String) -> Dictionary:
 	for q: Dictionary in players:
 		if q.has("once") and q.want > 0.0 and q.a.playing and q.why == str(taste) and q.once.cave == (p == "cave"): return q.once
 	if coming.get("of", "") != e.key:
-		if taste.is_empty() and now < rest_to: return {}
+		if taste.is_empty() and (now < rest_to or hunted): return {}
 		var i := _which(e)
 		coming = {"f": e.f[i], "g": e.g, "set": e.set, "key": "%s#%d" % [e.key, i], "of": e.key, "rest": e.rest, "cave": p == "cave"}
-	elif taste.is_empty() and now < rest_to: return {}
+	elif taste.is_empty() and (now < rest_to or hunted): return {}
 	return coming
 
 var _was := ""
@@ -762,6 +769,7 @@ static func choices() -> Dictionary:
 	var c := {"effects": {"now": pick.effects, "of": SETS}, "music": {"now": pick.music, "of": ["new", "whole", "old"]}, "songs": [], "sounds": []}
 	if not it: return c
 	for p: String in PLACES:
+		if p == "fight" and not FIGHT_MUSIC: continue
 		var of := []
 		for s: String in SETS:
 			for k: String in it.index[s].music:

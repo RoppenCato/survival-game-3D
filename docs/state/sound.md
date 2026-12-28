@@ -50,9 +50,10 @@ village and cave, a short quiet piece is played once and lets itself out; then t
 | cave | 3 | 60 to 160 s | a drone, glints and a clarinet; a far drum, glass and cello; harp and recorder |
 
 - Each is 43 to 60 seconds, a few notes of that place's own tune with air between them. `python studios/sound/tools/calm.py` makes them (`calm.py day 0` one, `calm.py index` the list), `calm_check.py` reads their notes for rubs.
-- A place he has not been in for four minutes may bring one in 5 to 14 s; a fight, the rite and the shadow below leave it quiet for 30 to 70. A piece that has begun is played to its end wherever he
+- **There is no music for a fight** (Robin, 2026-12-28: "Skip combat music during combat"): what plays goes on, where it is quiet it stays quiet, and no piece begins until 10 to 25 s after. The songs are kept; `Snd.FIGHT_MUSIC` in `snd.gd` brings them back, in the menu too.
+- A place he has not been in for four minutes may bring one in 5 to 14 s; the rite and the shadow below leave it quiet for 30 to 70. A piece that has begun is played to its end wherever he
   walks, but not in or out of a cave. Never the same twice running.
-- **Fight, rite, the shadow below and the start screen are whole songs as before.** The other whole songs are kept: in the menu each stands beside "Comes and goes" on its place's row.
+- **The rite, the shadow below and the start screen are whole songs as before.** The other whole songs are kept: in the menu each stands beside "Comes and goes" on its place's row.
   `Snd.choose("music", "whole")` sets all of them at once ("Whole songs" beside "All songs" in the menu). "From the 2D game" plays as it always did, end to end.
 - Moving the music's bar brings a piece within a second, so there is something to set it by.
 
@@ -63,7 +64,7 @@ the torch, a boat and its sail, and whether walls and a roof shut him in. Fire, 
 through a dull bus of their own (Outside). A frozen sea and lake are still; birds hold their peace in rain. **With snow lying the wood is quieter:** what is off a little dies away a third sooner, the wind and the needles are a third and a half lower (not in a hard
 wind), brushed bushes half as loud, and only tits, sparrows, crows and ravens are left, less than half as often. His own steps in the snow stand out. The cave tells its own (`cave.gd`).
 
-It also says which music holds: `title` on the start screen; `rite`; `fight` while something that means to kill him is within 25 m, and 5 s after; `deep` for the whale, the great one and
+It also says which music holds: `title` on the start screen; `rite`; `fight` while something that means to kill him is within 25 m, and 5 s after (which has no music, see above); `deep` for the whale, the great one and
 the serpent; `sea` aboard and 28 m from land, until 14; `mountain` above 30 m, until 24; `village` 3 m outside its ground, until 16. **Mine:** at night village and mountain give way to
 the night's song; the ruin and the lone fisherman's Tangholm have no village song; the lesser shadows under the boat bring no `deep`.
 
@@ -79,14 +80,16 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 ## What the new set holds
 
-**103 names of effects (three with other candidates) in 499 files, 21 quiet pieces, 14 songs** (`game/sounds/` is 66 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**108 names of effects (three with other candidates) in 525 files, 21 quiet pieces, 14 songs** (`game/sounds/` is 66 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
   least as well. **Five did worse and are not used, the old ones stay: `big` (a heavy blow), `sfill` and `sflap` (the sail), `fcast` (the cast), `crackle` (the fire's sparks).** Never made new, so
-  the old plays: `tell`, `talk`, `bolt`, `gather`, `rise`, `carve`, `wake`, `drip`, `bite`, `reel`, `fsnap`, `gust`, `cave`, `cricket`, `cuckoo`, `owl`, `tit`, `finch`, `sparrow`, `pecker`, `snow`, `mud` and a few more.
+  the old plays: `talk`, `bolt`, `gather`, `rise`, `carve`, `wake`, `drip`, `bite`, `reel`, `fsnap`, `gust`, `cave`, `cricket`, `cuckoo`, `owl`, `tit`, `finch`, `sparrow`, `pecker`, `snow`, `mud` and a few more.
 - **The parry is made anew** (Robin, 2026-12-28: "There also needs to be a nicer sound for the parry"), four to choose from: *clear* (plays: a light strike on iron whose own three tones ring on), *singing* (with a struck bowl), *iron and oak*
   (deeper, with wood), *dry* (the new set's first). `tools/ring.py` measures them: they ring about twice as long as the dry one, and the first three have 0 to 15 parts in 100 of their strength in the sharp tones where the 2D game's has 40.
+- **What comes before a blow** (Robin, 2026-12-28: "the sound effect should be more subtle"): `tell_man`, `tell_wolf`, `tell_boar`, `tell_bear`, and `tell` for anyone: a breath drawn, cloth, a foot or a paw set, no signal and no
+  growl, over in a quarter of a second (the bear's 0.36). 5 to 7 dB under the old signal: 6 dB under the middle of the meadow's music, 7 dB over his own footsteps. Full loudness within 5 m (it was 14), then it sinks. The old signal is in the menu as "old".
 - **The shield locks into place** (`shieldup`, asked for in `hero.gd _pose`; Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place", and yes to a sound). The measure is Robin's own pick for the shield going up in the 2D game
   (H: a light knock of the boards and handled leather together); that one is in the old set as it was played there. New: *boards and straps* (plays: the same two, the knock with an edge to it), *a firm snap* (wood shut on wood, dry), *straps pulled tight* (mostly leather).
   The knock is the file's first moment, all is over within 0.17 s, and it is 10 dB under a blow caught and the parry.
@@ -116,7 +119,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 | `mountain` | The high fells | the mountain view, fiddle, whistle, horn | 2:00 |
 | `cave` | The troll's cave | the troll's cave, twice as long | 2:08 |
 | `deep` | Something passes below | the serpent, half as long again | 1:27 |
-| `fight` | Shield wall | the chant he liked, on a war horn; two bars rising, then drums all the way; no plucked string, no major | 1:25 |
+| `fight` | Shield wall (kept, not played: `Snd.FIGHT_MUSIC`) | the chant he liked, on a war horn; two bars rising, then drums all the way; no plucked string, no major | 1:25 |
 
 `rite` stays the old one: it is hummed, and there is no recorded voice to hum it better.
 
@@ -144,13 +147,13 @@ crows through the rite; the howl would have carried 14 m.
 In the menu: old or new for effects, for music, and for each by itself. What is still open, one by one, in this order:
 
 1. **Which parry?** Settings, Sound, "Parried": clear, singing, iron and oak, dry.
-2. **The shield going up:** "The shield goes up": boards and straps, a firm snap, straps pulled tight, or the 2D game's? Loud enough in a fight, and not tiresome?
-3. **The theme:** with the model's choir, with our players alone, or the first?
-4. **The pieces that come and go:** quiet enough, often enough, long enough? In the menu "Comes and goes" on a place's row plays them one after another.
-5. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`): the new hurt has far less rumble and more crack.
-6. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
-7. **The meadow and the night**, the whole songs, against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
-8. **Shield wall:** enough drums, thrilling, not happy? His last word on fight music was no to six of them.
+2. **The warning before a blow:** a breath and a foot instead of the old signal. Too soft with music on, or right?
+3. **The shield going up:** "The shield goes up": boards and straps, a firm snap, straps pulled tight, or the 2D game's? Loud enough in a fight, and not tiresome?
+4. **The theme:** with the model's choir, with our players alone, or the first?
+5. **The pieces that come and go:** quiet enough, often enough, long enough? In the menu "Comes and goes" on a place's row plays them one after another.
+6. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`): the new hurt has far less rumble and more crack.
+7. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
+8. **The meadow and the night**, the whole songs, against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
 9. **A quest given and done:** a harp and a far horn; too much, or right?
 10. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
 
@@ -164,10 +167,10 @@ would be silent**: `Snd` would find neither `index.json` nor any file. One of tw
 1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (66 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
-2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 874 files, and it must be seen that the raw
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 900 files, and it must be seen that the raw
    `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
 
-Then start the exported game once and look in its log: `Snd` must find 109 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
+Then start the exported game once and look in its log: `Snd` must find 114 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
 
 ## How it works
 

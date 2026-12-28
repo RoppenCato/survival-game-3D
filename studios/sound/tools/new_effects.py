@@ -480,6 +480,57 @@ def man():
     return many(6, lambda i: fade(highpass(voice(G[i]), 110)[:int(0.45 * SR)], 0.002, 0.15))
 
 
+# What comes before a blow (Robin, 2026-12-28: "the sound effect should be more subtle"): a breath drawn, cloth, a foot set; no signal, no growl. 7 dB under the old one,
+# under the middle of the music and over the footsteps. All is over in a quarter of a second.
+def breath(i, sec, r=1.0, lo=500, hi=5200, up=0.55):
+    """A man drawing breath through his teeth."""
+    x = _raw(S + "runes/ref/cut/breath_%d.wav" % (1 + i % 4)); n = int(sec * SR); a = int((0.08 + 0.05 * (i % 3)) * SR)
+    return norm(band(rate(x[a:], r), lo, hi)[:n] * swell(sec, up, 1.5)[:n], 0)
+
+
+def snort(i, r, lo, hi):
+    """A beast's breath out through its nose."""
+    n, a, b = (("cowsnort_4", 0.9, 1.2), ("cowsnort_2", 0.68, 0.98), ("cowsnort_5", 1.2, 1.46), ("cowsnort_4", 2.25, 2.55), ("cowsnort_1", 0.33, 0.56))[i % 5]
+    x = band(rate(_raw(GEN + n + ".wav")[int(a * SR):int(b * SR)], r), lo, hi)
+    return norm(fade(trim(x, -20, 0.004, 0.01), 0.012, 0.07), 0)
+
+
+def set_foot(i, r=0.9): return strike(lowpass(rate(ref("footstep_grass_00%d.ogg" % (i % 5)), r), 2600), 0.05)
+
+
+@sound("tell", up=-7, kind="soft", spread=0.05)
+def tell():
+    """Someone gathers himself for a blow: cloth, a foot set, a breath drawn."""
+    return many(5, lambda i: fade(lay(0.24, (norm(highpass(ref(U_cloth(i)), 300)[:int(0.2 * SR)], 0), 0, -5), (breath(i, 0.2, (1, 1.08, .94, 1.04, .98)[i]), 0.01, -2), (set_foot(i), 0.015, -4)), 0.003, 0.05))
+
+
+@sound("tell_man", like="tell", up=-7, kind="soft", spread=0.05)
+def tell_man():
+    """A man before his blow: his foot, his sleeve, a short breath in through the teeth."""
+    return many(6, lambda i: fade(lay(0.24, (set_foot(i, 1.0), 0, -4), (norm(highpass(ref(U_cloth(i + 1)), 350)[:int(0.18 * SR)], 0), 0.01, -4), (breath(i, 0.19, (1.12, 1.2, 1.05, 1.16, 1.1, 1.24)[i], 700, 6000, 0.6), 0.02, -1)), 0.003, 0.05))
+
+
+@sound("tell_wolf", like="tell", up=-7, kind="soft", spread=0.05)
+def tell_wolf():
+    """A wolf before it springs: a quick breath, its paws taking hold, hardly a growl under it."""
+    def one(i):
+        g = fade(band(_raw(GEN + "growl_1.wav")[int((0.3 + 0.17 * i) * SR):][:int(0.2 * SR)], 150, 1400), 0.03, 0.09)
+        return fade(lay(0.24, (norm(breath(i, 0.13, 1.45, 600, 7000, 0.35), 0), 0, -1), (norm(g, 0), 0, -9), (set_foot(i, 1.5), 0.0, -7), (set_foot(i + 2, 1.6), 0.075, -9)), 0.003, 0.05)
+    return many(5, one)
+
+
+@sound("tell_boar", like="tell", up=-6, kind="soft", spread=0.05)
+def tell_boar():
+    """A boar before it runs or hooks: air blown through the snout, a hoof in the turf."""
+    return many(5, lambda i: fade(lay(0.26, (snort(i, 1.12, 260, 4200), 0, 0), (set_foot(i, 1.15), 0.03, -5)), 0.003, 0.06))
+
+
+@sound("tell_bear", like="tell", up=-5, kind="soft", spread=0.05)
+def tell_bear():
+    """A bear before it strikes: a heavy breath, and the weight shifting onto one paw."""
+    return many(5, lambda i: fade(lay(0.36, (snort(i, 0.66, 130, 3000), 0, 0), (set_foot(i, 0.6), 0.04, -3)), 0.004, 0.09))
+
+
 @sound("cry", kind="voice", spread=0.05)
 def cry():
     """A war cry."""
