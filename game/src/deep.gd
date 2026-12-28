@@ -16,6 +16,7 @@ const FIRST := Vector2(60, 200)          ## seconds out there before the first m
 const EVERY := Vector2(130, 380)
 ## What he meets at sea comes by the metre and not by the clock, one thing at a time (Angus, GD, 2026-12-28): so many metres of open water from the last, whatever it was, to the next.
 const MEET := Vector2(235, 300)
+const FROZEN := Vector2(170, 260)       ## and so many on foot over the ice, from one thing frozen in to the next
 const SAIL := 4.1                        ## the ship is twice as fast and her way twice as long: under sail a second counts as so many metres, whatever she does
 ## How often of a hundred each comes, as far as it can come at all; never the same twice running. Skerries (src/skerry.gd) stand where they stand, and passing one counts as well.
 const COMES := {"adrift": 34.0, "pod": 24.0, "boat": 24.0, "seal": 14.0, "shadow": 52.0}
@@ -31,6 +32,7 @@ static var seen := {}           ## which he has had under him; people may talk o
 static var _in := 0.0           ## seconds until a shadow may come again
 static var _gone := 0.0         ## metres since he last had anything to meet, and at how many the next comes
 static var _next := 0.0
+static var _on_ice := Vector2.ZERO
 static var _what := ""          ## which it is to be, and which it was
 static var _last := ""
 static var _pod := {}
@@ -77,6 +79,7 @@ static func tick(dt: float) -> void:
 	if not one.is_empty(): _pass(dt)
 	elif over and b == null and _in < 0.0: _in = _of(EVERY) if _shadow() else 15.0      # on the ice they go by the clock
 	if b and dt > 0.0: _meet(dt, b)
+	elif over and dt > 0.0: _frozen()
 	_porpoises(dt, b)
 	_adrift(dt, b)
 	_quiet(dt)
@@ -106,6 +109,24 @@ static func _meet(dt: float, b: Hull) -> void:
 		_what = _choose("boat")      # they have missed each other
 	if not _comes(_what, b): _what = _choose(_what)
 	_next = _gone + 12.0      # no water for it here: something else, a little further on
+
+## On the winter's ice something lies frozen in now and then, a little off his way: what would have drifted.
+static func _frozen() -> void:
+	var p: Vector3 = Main.it.hero.p
+	var on := Vector2(p.x, p.z)
+	var step := on.distance_to(_on_ice)
+	_on_ice = on
+	if step > 3.0 or _drift.size() > 1: return
+	_gone += step
+	if _gone < _next: return
+	var a: float = Main.it.hero.yaw + (randf() - 0.5) * 0.4
+	var q := on + Vector2(sin(a), cos(a)) * 125.0
+	if Ice.at(q.x, q.y) < 0.5 or Land.coast(q.x, q.y) > -8.0:
+		_next = _gone + 12.0
+		return
+	_lay(_kind(), q)
+	_gone = 0.0
+	_next = _of(FROZEN)
 
 ## What there is now, near him: "" for nothing.
 static func _here(b: Hull) -> String:
@@ -285,21 +306,26 @@ static func _porpoises(dt: float, b: Hull) -> void:
 ## Something floats ahead of her and off to a side; he comes over it and it is his, with no key and no stop.
 static func call_drift(which := -1, ahead := 0.0) -> bool:
 	var b := _boat()
-	var r := randf() * 100.0
-	if which < 0:
-		for i in DRIFT.kinds.size():
-			which = i
-			r -= DRIFT.kinds[i].w
-			if r <= 0.0: break
+	if which < 0: which = _kind()
 	for i in 10:
 		var q := b.beside((randf() - 0.5) * 2.0 * DRIFT.side if ahead == 0.0 else 0.0, ahead if ahead > 0.0 else _of(DRIFT.ahead))
 		if ahead == 0.0 and not _clear(q, 6.0, 1.2): continue
-		var o := _floats(which)
-		it.add_child(o)
-		var box := Data.mesh(DRIFT.kinds[which].n).get_aabb()
-		_drift.append({"o": o, "x": q.x, "z": q.y, "k": which, "t": 0.0, "yaw": randf() * TAU, "ph": randf() * 9.0, "mid": box.get_center(), "h": box.size.y, "full": false})
+		_lay(which, q)
 		return true
 	return false
+
+static func _kind() -> int:
+	var r := randf() * 100.0
+	for i in DRIFT.kinds.size():
+		r -= DRIFT.kinds[i].w
+		if r <= 0.0: return i
+	return 0
+
+static func _lay(which: int, q: Vector2) -> void:
+	var o := _floats(which)
+	it.add_child(o)
+	var box := Data.mesh(DRIFT.kinds[which].n).get_aabb()
+	_drift.append({"o": o, "x": q.x, "z": q.y, "k": which, "t": 0.0, "yaw": randf() * TAU, "ph": randf() * 9.0, "mid": box.get_center(), "h": box.size.y, "full": false})
 
 ## What it is made of: one thing, or a net with its floats and the fish in it.
 static func _floats(which: int) -> Node3D:
@@ -320,33 +346,37 @@ static func _adrift(dt: float, b: Hull) -> void:
 		var f: Dictionary = _drift[i]
 		var h: Vector3 = Main.it.hero.p
 		f.t += dt
-		var wind: Vector2 = Sky3.now.blow
+		var ice := Ice.at(f.x, f.z) > 0.0
+		if ice: f.t = minf(f.t, 1.0)      # it is there until he has been
+		var wind: Vector2 = Sky3.now.blow * (0.0 if ice else 1.0)
 		f.x += wind.x * 0.05 * dt
 		f.z += wind.y * 0.05 * dt
 		var d := Vector2(f.x - h.x, f.z - h.z).length()
-		var y := Waves.level(f.x, f.z)
+		var y := Waves.level(f.x, f.z) if not ice else Ice.y(f.x, f.z) + float(f.h) * 0.12
 		var e := 0.5
 		var sx := (Waves.level(f.x + e, f.z) - Waves.level(f.x - e, f.z)) / (2.0 * e)
 		var sz := (Waves.level(f.x, f.z + e) - Waves.level(f.x, f.z - e)) / (2.0 * e)
-		var up := Vector3(-sx, 1.0, -sz).normalized()
-		var B := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, f.yaw + sin(f.t * 0.13 + f.ph) * 0.4)
-		if f.k == 2: B = B * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, sin(f.t * 0.7 + f.ph) * 0.5)   # a barrel lies on its side and rolls
-		f.o.transform = Transform3D(B, Vector3(f.x, y - 0.06 + sin(f.t * 1.4 + f.ph) * 0.03, f.z) - B * (f.mid as Vector3))
+		var up := Vector3(-sx, 1.0, -sz).normalized() if not ice else Vector3(sin(f.ph) * 0.12, 1.0, cos(f.ph) * 0.12).normalized()
+		var B := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, f.yaw + sin((0.0 if ice else f.t * 0.13) + f.ph) * 0.4)
+		if f.k == 2: B = B * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, sin((0.0 if ice else f.t * 0.7) + f.ph) * 0.5)   # a barrel lies on its side and rolls
+		f.o.transform = Transform3D(B, Vector3(f.x, y - 0.06 + sin(f.t * 1.4 + f.ph) * (0.0 if ice else 0.03), f.z) - B * (f.mid as Vector3))
 		var wide: float = b.K.half.y if b else 0.0
 		if b:
 			var l := Vector2(f.x - b.x, f.z - b.z)
 			var along := l.dot(Vector2(sin(b.yaw), cos(b.yaw)))
 			d = (l - Vector2(sin(b.yaw), cos(b.yaw)) * clampf(along, -b.K.half.x, b.K.half.x)).length() - wide
 		if d > 6.0: f.full = false
-		if d < (DRIFT.take if b else 1.1) and not f.full and (b or Main.it.hero.swim):
+		if d < (DRIFT.take if b else 1.1) and not f.full and (b or Main.it.hero.swim or ice):
 			f.full = true
 			var K: Dictionary = DRIFT.kinds[f.k]
 			var gives: Array = K.luck.pick_random() if K.has("luck") else K.give
 			if not Play.room(gives[0][0]): continue
 			for g: Array in gives: Play.give(g[0], randi_range(g[1], g[2]))
-			Snd.say("splash", 0.5, 1.2)
-			Bits.splash(f.x, f.z, 0.5)
+			if ice: Snd.say("lay", 0.7)
+			else:
+				Snd.say("splash", 0.5, 1.2)
+				Bits.splash(f.x, f.z, 0.5)
 			f.t = 1e9
-		if f.t > DRIFT.live or Vector2(f.x - h.x, f.z - h.z).length() > 140.0:
+		if f.t > DRIFT.live or Vector2(f.x - h.x, f.z - h.z).length() > (170.0 if ice else 140.0):
 			f.o.queue_free()
 			_drift.remove_at(i)

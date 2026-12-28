@@ -208,3 +208,87 @@ func _adrift() -> void:
 		for s in Play.S.slots:
 			if s != null and int(s.n) != had.get(s.it, 0): got.append("%s %d" % [s.it, int(s.n) - had.get(s.it, 0)])
 		want(got.size() > 0, "%s gives %s" % [Deep.DRIFT.kinds[k].n, got])
+
+## What it takes of the card and the processor, with it and without by turns:   only=card (never while others run)
+func _card() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	var s := _the()
+	await _afloat(OPEN.x, OPEN.y, OPEN.z)
+	await _turns("nothing near", func(on): Skerry.it.visible = on)
+	_times("nothing near")
+	await _afloat(s.x + 30.0, s.z + 16.0, atan2(-30.0, -16.0))
+	look(s.x, s.z)
+	await secs(1.0)
+	await _turns("a skerry 34 m off, before him", func(on):
+		Skerry.it.visible = on
+		Skerry._seals.mi.layers = 1 if on else 0
+		Skerry._shags.mi.layers = 1 if on else 0)
+	_times("a skerry")
+	await _afloat(OPEN.x, OPEN.y, OPEN.z)
+	if Rowers.send(false, 60.0):
+		for t in 600:
+			await step()
+			if Rowers.far() < 16.0: break
+		look(Rowers.x(), Rowers.z())
+		await step(4)
+		await _turns("a boat with two in it %.0f m off" % Rowers.far(), func(on): Rowers.it.visible = on)
+		_times("the boat")
+
+func _turns(what: String, set_: Callable) -> void:
+	var vp := get_viewport().get_viewport_rid()
+	var got := {true: [], false: []}
+	for r in 24:
+		var on := r % 2 == 0
+		set_.call(on)
+		for i in 5: await get_tree().process_frame
+		for i in 12:
+			await get_tree().process_frame
+			got[on].append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+	set_.call(true)
+	for k in got: got[k].sort()
+	var n: int = got[true].size()
+	say("%s: the card %.2f ms with, %.2f without (the middle one of %d); the quickest tenth %.2f and %.2f" % [what, got[true][n / 2], got[false][n / 2], n, got[true][n / 10], got[false][n / 10]])
+
+func _times(what: String) -> void:
+	for q in [["Skerry", func(): Skerry.tick(0.0001)], ["Rowers", func(): Rowers.tick(0.0001)], ["Deep, all of it", func(): Deep.tick(0.0001)]]:
+		var t := Time.get_ticks_usec()
+		for i in 100: q[1].call()
+		say("   %s: %s takes %.3f ms of the processor" % [what, q[0], (Time.get_ticks_usec() - t) / 100000.0])
+
+## Winter: what lies frozen in, met on foot; and a skerry in the ice.   only=ice season=winter
+func _ice() -> void:
+	var s := _the()
+	Play.S.season = "winter"
+	Sky3.own_season = ""
+	Sky3.set_season("winter", true)
+	await secs(1.0)
+	Ice.settle()
+	await tp(s.x + 34.0, s.z + 30.0, s.x, s.z)
+	await secs(2.0)
+	want(Ice.over(), "he stands on the ice, %.2f thick" % Ice.at(h().p.x, h().p.z))
+	want(s.seals.is_empty(), "and nobody lies on the rock")
+	await _snap("ice_rock")
+	Deep._gone = 0.0
+	Deep._next = 30.0
+	var from: Vector3 = h().p
+	look(h().p.x + 90.0, h().p.z + 20.0)
+	key(KEY_W)
+	key(KEY_SHIFT)
+	await until(func(): return Deep._drift.size() > 0, 30.0)
+	if want(Deep._drift.size() > 0, "something lies ahead after %.0f m" % from.distance_to(h().p)):
+		var f: Dictionary = Deep._drift[0]
+		say("%s, %.0f m off" % [Deep.DRIFT.kinds[f.k].n, dist(f.x, f.z)])
+		_stop_all()
+		await tp(f.x + 5.0, f.z + 2.0, f.x, f.z)
+		await secs(0.5)
+		_eye(Vector3(f.x + 2.4, 1.9, f.z + 2.8), Vector3(f.x, 0.1, f.z))
+		await _snap("ice_lies")
+		main.free_eye = false
+		key(KEY_W)
+		await until(func(): return Deep._drift.is_empty(), 6.0)
+		want(Deep._drift.is_empty(), "he has it: %s" % [Play.S.slots.filter(func(q): return q != null).map(func(q): return "%s %d" % [q.it, int(q.n)])])
+	_stop_all()
+
+func _stop_all() -> void:
+	for k in [KEY_W, KEY_A, KEY_D, KEY_SHIFT]: key(k, false)
