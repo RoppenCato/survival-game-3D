@@ -1,605 +1,953 @@
 class_name Hero
 extends Node3D
-## He whom the player moves: how he goes, turns, jumps and dodges, what he strikes and how he is struck. The numbers are the browser version's, which Robin has played.
+## He whom the player moves: how he goes, turns, jumps, dodges, swims and sits, and how all of it looks. The numbers are the browser version's, which Robin has played.
+##   - the keys answer in the same frame: full speed at once, a dead stop at once; only the body's turning and the movements are eased, never where he is;
+##   - he runs the way the keys point from where the player looks and turns that way; when `facing` he keeps his face to what he looks at and his legs go any way;
+##   - a jump is a clean arc that keeps the way it began, and he lands running; he keeps to the ground going downhill and slides along what he meets.
+## He reads Main.it.hands, never the keyboard. What he strikes and who strikes him is src/fight.gd's, which sets `stance`, `reach`, `hold`, `facing` ... anew each frame before
+## `tick` (docs/state/figures.md, "The hero").
 
-const GUARD := 2.5
-const WALK := 1.75
-const RUN := 6.1
-const SPRINT := 8.4
-const BACK := 3.9
-const DASH := 11.5
-const G := 17.6
-const JUMP := 7.0
-const R := 0.32
-## how long each stroke takes, and the part of it when the blow lands
-const STROKE := {"cut1": [0.42, 0.32], "cut2": [0.42, 0.33], "cut3": [0.56, 0.34], "heavy": [0.52, 0.22], "axeblow": [0.50, 0.34], "chop": [0.62, 0.50], "punch1": [0.38, 0.34], "punch2": [0.38, 0.34]}
-const ARM := {"sword": {"d": 9.0, "reach": 1.5, "k": 1.0, "cost": 5.0}, "axe": {"d": 7.0, "reach": 1.4, "k": 1.1, "cost": 5.0}, "fist": {"d": 3.0, "reach": 1.1, "k": 0.7, "cost": 3.0}}
-const SETS := {"sword": "swsh", "axe": "axe", "fist": "none"}
+const MOVE := {"guard": 2.5, "load": 3.3, "dash": 11.5, "run": 6.1, "sprint": 8.4, "walk": 1.75, "back": 3.9, "sneak": 1.85, "swim": 3.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const DASH_T := 0.34
+## Where in its round each of these begins, so that one passes into the other on the same foot.
+const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
+const TRACK_OF := {"pickup": "pick", "interact": "pull", "overhead": "knock"}
+const LIE := {"R": {"p": Vector3(-0.33, 0.86, 0.02), "y": Vector3(0.10, 0, 1), "x": Vector3(-0.12, -1, 0), "k": 8.0, "out": 0.2}, "L": {"p": Vector3(0.05, 1.03, 0.155), "y": Vector3(0.15, 1, 0), "x": Vector3(-1, 0.15, -0.12), "k": 8.0}}
 
-var fig: FigOld
-var things: Things
-var trees: Trees
-var foes: Array = []
-var view: View
-var p := Vector3.ZERO
+# ---- where he is
+var p := Vector3.ZERO            ## his feet
 var v := Vector3.ZERO
-var yaw := 0.0
-var off := 0.0            ## his hips aside of the way he faces
-var lean := 0.0
-var turned := 0.0
-var drawn := 0.0
-var land := 0.0
-var landed := 9.0
+var yaw := 0.0                   ## the way he faces: he looks along (sin, cos)
+var drawn := 0.0                 ## the height he is shown at: his feet's, smoothed over steps
 var ground := true
-var still := false
-var jumped := false
-var air := 0.0
-var speed := 0.0
-var got := 1.0
-var stuck := 0.0
-var idle_t := 0.0
-var paces := 0.0
-var side := 1.0
-var one := {}             ## the stroke under way
-var give := {}            ## a blow taken on the guard
+var swim := false
+var wet := 0.0                   ## how deep he stands
+var speed := 0.0                 ## how fast he means to go
+var clip := "idle"               ## what his legs do
+var deck := -1e9                 ## the floor or the stair under him, if there is one
+
+# ---- what others set
+var facing := false              ## he keeps his face where the player looks, or to `at`
+var at: Variant = null           ## the way he turns for a blow or a guard
+var turn_to: Variant = null      ## the way he turns while an act goes on
+var stance: Body.Pose = null     ## a pose held: Strokes.POSE.wall ...
+var reach := {"R": null, "L": null}   ## a hand led somewhere (Body.reach_r)
+var hold := {}                   ## a movement held by the body: {name, rate, at (a place in it), full (the legs too, when he stands), k}
+var twist := 0.0
+var pitch := 0.0
+var look: Variant = null         ## what he looks at, in the world
+var alert := false               ## something near means him harm
+var guard := false               ## the guard is up
+var shove: Variant = null        ## what pushes him, metres a second
+var step: Variant = null         ## he is carried so for a moment: {x, z, t}
+var fixed: Variant = null        ## he sits, lies or rows: {x, y, z, yaw, tilt, roll, clip, rate, at, lie, k}
+var down := false                ## he has fallen
+var heavy := false               ## he carries something big
+var strong := false              ## and it does not slow him
+var one := {}                    ## the act under way
 var dash := {}
-var step := {}
-var shove := Vector3.ZERO
-var down := false
-var kind := "sword"
-var hp := 100.0
-var st := 100.0
-var hurt_at := 99.0
-var spent := 99.0
-var lmb := false
-var rmb := false
-var raised := 9.0
-var want := 0.0
-var want_dash := 0.0
-var want_jump := 0.0
-var chain := 0
-var chain_t := 0.0
-var wind := 0.0
-var at: Variant = null    ## the way he turns to for a blow
-var walk_on := false
-var next := ""
-var pause := 0.0
-var held := {}
-var keys := {}            ## the keys as tests press them; nothing in it: the keyboard's own
-var start_p := Vector3.ZERO
-var winded := false
-var flash := 0.0
-var parried := 0.0
-var said := false
+var want_dash := false           ## set by the key, cleared here
+var aloud := true                ## his feet are heard
 
-func start(t: Things, at_: Vector3) -> void:
-	things = t
-	fig = FigOld.make("hero")
+# ---- his gear
+var fig: Fig
+var body: Body
+var wear := {}
+var in_hand := {}                ## what is where: "R", "L", "arm", "back", "shieldBack", "hip", "quiverHip"
+var held := {}                   ## and the thing itself
+var fist := false                ## his hands are closed though they hold nothing
+var palm := {"R": "open", "L": "open"}
+var torch_on := false
+var lamp := OmniLight3D.new()
+var flame: Node3D
+var hang: Hang
+var trail: MeshInstance3D
+var bow_q := Quaternion()        ## how the archer's chest stands to his mark
+
+# ---- how he is shown
+var real := 0.0
+var off := 0.0                   ## his hips aside of the way he faces, and his legs aside of his hips
+var leg := 0.0
+var lean := 0.0
+var tilt := 0.0
+var sink := 0.0
+var turned := 0.0
+var land := 0.0
+var air := 0.0
+var jumped := false
+var still := false               ## he sprang from a stand
+var leapt := 0.0
+var lead := 1.0
+var gait := 0.0
+var going := false
+var stands := true
+var fast := false
+var backing := false
+var stuck := 0.0
+var got := 1.0
+var rung := false                ## he is on a ladder
+var climbs := false
+var _was_y := 0.0
+var _bow := 0.0
+var _long := 1.0
+var _glance := 0.0
+var _wing := 0.0
+var _bend := 0.0
+var _dashed := 9.0
+var _hopped := false
+var _idle := 7.0
+var _wink := 3.0
+var _lids := 0.0
+var _brow := 0.0
+var _grit := 0.0
+var _paces := 0.0
+var _side := 1.0
+var _key0: Variant = null
+var _fresh := 0.0
+var _hot := false
+var _both := false
+var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
+var _walls := []
+var _walls_at := Vector3(1e9, 0, 0)
+var _walls_n := -1
+
+func start(_things: Things, at_: Vector3) -> void:
+	fig = Fig.person({"file": "hero"})
+	fig.split()
 	add_child(fig)
-	start_p = at_
-	p = Vector3(at_.x, Land.height(at_.x, at_.z), at_.z)
-	drawn = p.y
-	yaw = atan2(-9.0 - p.x, 17.0 - p.z)
-	take("sword")
+	fig.top_level = true
+	var cloth := Fig.src("wardrobe")
+	for n: String in fig.S.meshes: fig.put_on(n)
+	for n: String in cloth.meshes: fig.put_on(n, cloth)
+	for n: String in ["R", "L", "arm"]: fig.place(n)
+	body = Body.new(fig)
+	fig.body = body
+	fig.over = true
+	hang = Hang.new(fig)
+	_calm_hit()
+	_archer()
+	dress({})
+	trail = _wake()
+	add_child(trail)
+	lamp.light_color = Color("ff9a4a")
+	lamp.omni_range = 17.0
+	lamp.omni_attenuation = 1.5
+	lamp.light_energy = 0.0
+	lamp.top_level = true
+	add_child(lamp)
+	place(at_, atan2(-9.0 - at_.x, 17.0 - at_.z))
+	if Main.TRIAL:
+		trial.start_p = p
+		trial.take("sword")
 
-func take(k: String) -> void:
-	if down: return
-	next = k if not one.is_empty() else ""   # in the middle of a stroke: as soon as it is done
-	if next != "": return
-	kind = k
-	for h in held: held[h].queue_free()
-	held.clear()
-	match k:
-		"sword":
-			_hold("R", "woodSword")
-			_hold("arm", "shield")
-		"axe":
-			_hold("R", "stoneAxe")
-			_hold("shieldBack", "shield")
-	idle_t = 0.0
-
-func _hold(where: String, n: String) -> void:
-	held[where] = things.held(n)
-	fig.grip[where].add_child(held[where])
-
-static func toward(a: float, b: float, r: float, dt: float) -> float:
-	return b + (a - b) * exp(-r * dt)
-
-func hold(s: float) -> void:
-	pause = maxf(pause, s)
-
-func tire(n: float) -> bool:
-	if st < 4.0: return false
-	st = maxf(0.0, st - n)
-	spent = 0.0
-	return true
-
-# ---------------------------------------------------------------- what he strikes
-
-func target(reach: float) -> Variant:
-	var b = null
-	var m := 1e9
-	for q in foes:
-		if not q.alive: continue
-		var dx: float = q.p.x - p.x
-		var dz: float = q.p.z - p.z
-		var d := Vector2(dx, dz).length() - Foe.R
-		if d > reach + 0.9 or absf(q.p.y - p.y) > 1.8: continue
-		var a := absf(angle_difference(view.yaw, atan2(dx, dz)))
-		if a > 1.25 and d > 0.7: continue
-		if d + a < m:
-			m = d + a
-			b = q
-	return b
-
-func _free() -> bool:   # he may strike again as soon as the last blow has done its work
-	return one.is_empty() or one.has("blow") and one.t > one.dur * one.hit + 0.10
-
-func _step_in(foe: Variant, reach: float, t: float, most: float) -> void:
-	var d := Vector2(foe.p.x - p.x, foe.p.z - p.z)
-	var g := minf(most, d.length() - Foe.R - reach * 0.62)
-	step = {"v": Vector3(d.x, 0, d.y).normalized() * g / t, "t": t} if g > 0.05 else {}
-
-func press(on: bool) -> void:
-	lmb = on
-	if on: swing()
-
-func guard(on: bool) -> void:
-	if on and not rmb: raised = 0.0
-	rmb = on
-
-func swing() -> void:
-	if down: return
-	if not dash.is_empty() or not _free():
-		want = 0.32
-		return
-	want = 0.0
-	var A: Dictionary = ARM[kind]
-	var foe = target(A.reach + 0.75)
-	var thing := {}
-	if foe == null:
-		thing = trees.before(p, view.yaw)
-		if thing.is_empty(): thing = trees.before(p, yaw)
-	if (kind != "axe" or foe != null) and not tire(A.cost): return
-	if foe != null: at = atan2(foe.p.x - p.x, foe.p.z - p.z)
-	elif thing: at = atan2(thing.x - p.x, thing.z - p.z)
-	else: at = null
-	chain = (chain + 1) % (3 if kind == "sword" else 2) if chain_t > 0.0 else 0
-	var end := chain == 2
-	var n: String = ["cut1", "cut2", "cut3"][chain] if kind == "sword" else ["punch1", "punch2"][chain] if kind == "fist" else "axeblow" if foe != null else "chop"
-	var S: Array = STROKE[n]
-	if foe != null: _step_in(foe, A.reach, S[0] * S[1], 1.35 if end else 1.05)
-	elif thing and kind == "axe" and speed < 0.3:
-		var d := Vector2(thing.x - p.x, thing.z - p.z)
-		var g := clampf(d.length() - thing.r - 0.96, -0.4, 0.6)
-		if absf(g) > 0.04: step = {"v": Vector3(d.x, 0, d.y).normalized() * g / (S[0] * S[1]), "t": S[0] * S[1]}
-	said = false
-	one = {"name": n, "t": 0.0, "dur": S[0], "hit": S[1], "blow": true, "slow": 0.5, "face": true, "end": end,
-		"on": func():
-			chain_t = 0.62
-			_land(thing, 1.5 if end else 1.0, end),
-		"done": func():
-			at = null
-			if lmb and kind != "sword": swing()
-			elif lmb: wind = 0.001}
-
-func _heavy() -> void:
-	if not tire(12.0):
-		wind = 0.0
-		return
-	var A: Dictionary = ARM.sword
-	var foe = target(A.reach + 1.4)
-	var full := wind >= 0.35
-	at = atan2(foe.p.x - p.x, foe.p.z - p.z) if foe != null else null
-	var S: Array = STROKE.heavy
-	if foe != null: _step_in(foe, A.reach, S[0] * S[1], 1.7)
-	wind = 0.0
-	said = true
-	Snd.say("heavy")
-	one = {"name": "heavy", "t": 0.0, "dur": S[0], "hit": S[1], "blow": true, "slow": 0.3, "face": true, "end": true,
-		"on": func(): _land({}, 2.4 if full else 1.6, true),
-		"done": func():
-			at = null
-			chain = 2
-			chain_t = 0.3}
-
-func _land(thing: Dictionary, m: float, big: bool) -> void:
-	var A: Dictionary = ARM[kind]
-	var hit := 0
-	var stopped := 0
-	for q in foes:
-		if not q.alive: continue
-		var d := Vector2(q.p.x - p.x, q.p.z - p.z)
-		var D := maxf(0.01, d.length())
-		var e := D - Foe.R
-		var a := absf(angle_difference(yaw, atan2(d.x, d.y)))
-		if e > A.reach + (0.35 if big else 0.1) or a > (1.7 if e < 0.4 else 1.05): continue
-		hit += 1
-		var open: bool = q.open > 0.0
-		var u := Vector3(d.x / D, 0, d.y / D)
-		if q.hurt(A.d * m * (1.5 if open else 1.0) * randf_range(0.9, 1.1), p, A.k * (1.8 if big else 0.85)) == "held":
-			stopped += 1
-			Edge.strike(q.p - u * 0.4 + Vector3(0, 1.15, 0))
-		else: Edge.strike(q.p - u * 0.25 + Vector3(0, 1.22, 0), 1.0 if big or open else 0.0)
-	if hit:
-		if hit > stopped: Snd.say("big" if big else "hit")
-		hold(0.10 if big else 0.055)
-	elif thing:
-		hold(0.055 if trees.strike(thing, kind == "axe") else 0.03)
-
-# ---------------------------------------------------------------- how he is struck
-
-func struck(d: float, b: Variant, heavy := false) -> String:
-	if not dash.is_empty() or down: return "miss"
-	var u := Vector3(p.x - b.p.x, 0, p.z - b.p.z).normalized()
-	var a := absf(angle_difference(yaw, atan2(-u.x, -u.z)))
-	var up := rmb and one.is_empty() and a < 1.35
-	hurt_at = 0.0
-	if up and raised < 0.24:
-		Snd.say("parry")
-		hold(0.13)
-		shove = u * 1.2
-		give = {"name": "parry", "t": 0.0, "dur": 0.42}
-		chain = 0
-		parried = 1.0
-		Edge.strike(p - u * 0.62 + Vector3(0, 1.15, 0), 1.0)
-		Bits.burst("spark", p - u * 0.6 + Vector3(0, 1.1, 0), 14)
-		return "parry"
-	if up:
-		var sh := kind == "sword"
-		d *= (0.2 if sh else 0.5) * (1.6 if heavy else 1.0)
-		tire((10.0 if sh else 18.0) * (1.8 if heavy else 1.0))
-		Snd.say("block")
-		hold(0.06)
-		shove = u * (3.5 if heavy else 1.5)
-		give = {"name": "blockhard" if heavy else "block", "t": 0.0, "dur": 0.40}
-	else:
-		Snd.say("hurt")
-		Snd.say("big", 0.6)
-		hold(0.08)
-		shove = u * (6.0 if heavy or d > 14.5 else 2.4)
-		flash = clampf(d / 25.0, 0.3, 1.0)
-		wind = 0.0
-		if heavy or d > 14.5: reel()
-		else: one = {"name": SETS[kind] + "_flinch", "t": 0.0, "dur": 0.32, "hit": 2.0, "slow": 0.55, "hurt": true}
-	hp -= d
-	if hp <= 0.0:
-		hp = 0.0
-		_die()
-	return "block" if up else "hit"
-
-func reel() -> void:
-	one = {"name": "hit", "t": 0.0, "dur": 0.42, "hit": 2.0, "slow": 0.4, "hurt": true}
-
-func _die() -> void:
-	down = true
-	lmb = false
-	rmb = false
-	step = {}
-	Snd.say("die", 1.4)
-	one = {"name": "death", "t": 0.0, "dur": 99.0, "hit": 2.0, "root": true}
-
-## He wakes on the shore where he came to land. Nothing is lost.
-func rise() -> void:
-	if not down or one.name != "death" or one.t < 1.8: return
-	p = Vector3(start_p.x, Land.height(start_p.x, start_p.z), start_p.z)
+## Set down somewhere else, at once.
+func place(to: Vector3, way: float) -> void:
+	p = Vector3(to.x, maxf(to.y, floor_at(to.x, to.z, to.y + 0.3)), to.z)
 	drawn = p.y
 	v = Vector3.ZERO
+	yaw = way
 	ground = true
-	yaw = atan2(-9.0 - p.x, 17.0 - p.z)
-	view.yaw = yaw
-	view.y = NAN
-	hp = 100.0
-	st = 100.0
-	one = {"name": "rise", "t": 0.0, "dur": fig.span("rise") - 0.05, "hit": 2.0, "root": true, "up": true}
+	dash = {}
+	step = null
+	shove = null
+	_walls_n = -1
+	body.foot_l.away = true
+	body.foot_r.away = true
 
-func dodge() -> void:
-	if not dash.is_empty():
-		want_dash = 0.18
-		return
-	if down or not ground or one.has("root") or not tire(14.0): return
-	wind = 0.0
-	want = 0.0
-	want_dash = 0.0
-	step = {}
-	Snd.say("dash")
-	var w := _way()
-	var some := w.length() > 0.1
-	var a := atan2(w.x, w.z) if some else yaw + PI
-	var facing := rmb or one.has("face")
-	var turn := angle_difference(yaw, a)
-	dash = {"t": 0.0, "v": Vector3(sin(a), 0, cos(a)), "back": not some, "hop": not some or facing and cos(turn) < 0.4, "clip": "dash"}
-	if dash.hop: dash.clip = "hopB" if cos(turn) < -0.5 or not some else "hopL" if turn > 0.0 else "hopR"
-	one = {}
+## The movement of being struck staggers off two metres on its own: the shove carries him, not the movement.
+func _calm_hit() -> void:
+	var c: Fig.Clip = fig.S.clips.hit
+	if c.has_meta("calm"): return
+	c.set_meta("calm", true)
+	for i in c.p.size(): c.p[i] = c.p[0].lerp(c.p[i], 0.12)
 
-# ---------------------------------------------------------------- how he goes
+## How the archer's chest stands to his mark, out of the movement: it is held there whatever his legs do.
+func _archer() -> void:
+	var c: Fig.Clip = fig.S.clips.bow_draw
+	var o := int((c.n - 1) * 0.97) * fig.S.own
+	var q := Quaternion()
+	for i in [Body.HIPS, Body.SPINE, Body.SPINE1, Body.SPINE2]:
+		var w := c.q[o + i]
+		q *= Quaternion(w.x, w.y, w.z, w.w)
+	bow_q = (q * body.back[Body.SPINE2]).normalized()
 
-func _key(k: int, n: String) -> float:
-	return 1.0 if keys.has(n) or keys.is_empty() and Input.is_physical_key_pressed(k) else 0.0
+# ---------------------------------------------------------------- what he wears and holds
 
-func _way() -> Vector3:
-	var f := _key(KEY_W, "w") - _key(KEY_S, "s")
-	var s := _key(KEY_D, "d") - _key(KEY_A, "a")
-	if f == 0.0 and s == 0.0: return Vector3.ZERO
-	return (Vector3(sin(view.yaw), 0, cos(view.yaw)) * f + Vector3(-cos(view.yaw), 0, sin(view.yaw)) * s).normalized()
+## w: {tunic, trousers, shoes, hood, cloak}: the names of the items he has on. Nothing: the ragged shirt and shorts he woke in.
+func dress(w: Dictionary) -> void:
+	wear = w
+	var wolf: bool = w.get("tunic") == "wolfTunic"
+	var on := {"shirt": not w.get("tunic"), "bare": not w.get("tunic"), "tunic": w.get("tunic") and not wolf, "wolfTunic": wolf, "wrap": not wolf, "shorts": not w.get("trousers"), "legs": not w.get("trousers"),
+		"trousers": w.get("trousers"), "shoes": w.get("shoes"), "feet": not w.get("shoes"), "wolfHood": w.get("hood") == "wolfHood", "wolfCloak": w.get("cloak") == "wolfCloak", "bearCape": w.get("cloak") == "bearCape",
+		"baldric": in_hand.get("back"), "loop": in_hand.get("hip")}
+	for n: String in on: fig.parts[n].visible = true if on[n] else false
+	if not w.get("cloak"): hang.still_capes()
+	fists()
 
-func floor_at(x: float, z: float) -> float:
-	return maxf(Land.height(x, z), trees.over(x, z, p.y))
+## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or stowed on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" (what has a haft or a blade). null empties it.
+func give(where: String, model: Variant) -> void:
+	var n: String = model if model else ""
+	if in_hand.get(where, "") == n: return
+	if n: in_hand[where] = n
+	else: in_hand.erase(where)
+	var m := fig.hold(where, n)
+	if m: held[where] = m
+	else: held.erase(where)
+	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze")):   # what is heavy at its end hangs by its head, the haft down
+		m.rotation.x = PI
+		m.position.y = (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03
+	if where == "back": fig.parts.baldric.visible = n != ""
+	if where == "hip": fig.parts.loop.visible = n != ""
+	fists()
+
+## Each hand has three shapes, one shown: round what it holds, or as `palm` says ("open", "loose", "fist").
+func fists() -> void:
+	for s in ["R", "L"]:
+		var full: bool = fist or in_hand.has(s) or s == "L" and (in_hand.has("arm") or _both)
+		var k: String = "fist" if full else palm[s]
+		fig.parts["arm" + s].visible = k == "open"
+		fig.parts["loose" + s].visible = k == "loose"
+		fig.parts["fist" + s].visible = k == "fist"
+
+func grasp(s: String, k: String) -> void:
+	if palm[s] == k: return
+	palm[s] = k
+	fists()
+
+## One act: the movement's stretch `from` to `to` (parts of its length) in `dur` seconds, `on` called at `hit` (a part of the act), `done` at its end. More: track (a stroke out of
+## Strokes.TRACK over his movements), root (he stands still for it), slow (his speed meanwhile), k, body, chest, kin, soft, stay, face, blow, up, ease.
+func act(name_: String, o := {}) -> Dictionary:
+	one = {"name": name_, "from": 0.0, "to": 1.0, "dur": 0.6, "hit": 0.5, "t": 0.0, "k": 22.0}
+	one.merge(o, true)
+	if one.get("root") and not one.get("track") and TRACK_OF.has(name_):
+		one.track = Strokes.TRACK[TRACK_OF[name_]]
+		one.from = 0.0
+		one.to = 1.0
+	return one
+
+## Whether the act under way has this mark.
+func is_(n: String) -> bool:
+	return one.has(n) and one[n]
+
+# ---------------------------------------------------------------- the ground under him
+
+static func toward(a: float, b: float, k: float, dt: float) -> float:
+	return b + (a - b) * exp(-k * dt)
+
+static func _or(q: Variant, else_: float) -> float:
+	return float(q) if q != null else else_
+
+## The floor of a house over the ground there.
+static func _boards(x: float, z: float) -> float:
+	if absf(x) < 4.5 and z > 19.5 and z < 28.5: return 0.1
+	if Houses.rooms:
+		for r in Houses.rooms:
+			if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1: return 0.09
+	return 0.0
+
+## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
+func floor_at(x: float, z: float, y := p.y) -> float:
+	var g := Land.height(x, z) + _boards(x, z)
+	if Build.pieces: g = maxf(g, _or(Build.deck(x, z, y), -1e9))
+	return maxf(g, Main.it.trees.over(x, z, y))
+
+func _under(x: float, z: float) -> float:
+	return floor_at(x, z, p.y + 0.25)
+
+# ---------------------------------------------------------------- one frame
 
 func tick(dt: float) -> void:
-	hurt_at += dt
-	spent += dt
-	raised += dt
-	chain_t -= dt
-	flash = maxf(0.0, flash - dt * 2.5)
-	parried = maxf(0.0, parried - dt * 3.0)
-	if want > 0.0:
-		want -= dt
-		if want > 0.0 and dash.is_empty() and _free(): swing()
-	if want_dash > 0.0:
-		want_dash -= dt
-		if dash.is_empty(): dodge()
-	# a stroke goes on
-	if not one.is_empty():
-		var o := one
-		o.t += dt
-		if o.has("blow") and not said and o.t > o.dur * o.hit - 0.075:
-			said = true
-			Snd.say("swish", 1.2 if o.end else 1.0, 0.85 if kind == "axe" else 1.0)
-		if not o.has("did") and o.t >= o.dur * o.hit:
-			o.did = true
-			if o.has("on"): o.on.call()
-		if is_same(one, o) and o.t >= o.dur:
-			one = {}
-			if o.has("up"): down = false
-			if o.has("done"): o.done.call()
-	if next != "" and one.is_empty(): take(next)
-	# the heavy blow, wound up while the button is held
-	var hot := rmb and one.is_empty()
-	if wind > 0.0:
-		if not one.is_empty() or not dash.is_empty() or rmb or kind != "sword": wind = 0.0
-		elif not lmb:
-			if wind > 0.18: _heavy()
-			else: wind = 0.0
-		else:
-			var w0 := wind
-			wind += dt
-			var b = target(2.5)
-			at = atan2(b.p.x - p.x, b.p.z - p.z) if b != null else null
-			if w0 < 0.35 and wind >= 0.35: Snd.say("tell", 1.0, 1.5)
-	if hot:
-		var b = target(4.0)
-		at = atan2(b.p.x - p.x, b.p.z - p.z) if b != null else null
-	var facing: bool = hot or wind > 0.0 or one.has("face") or one.has("hurt")
-	if one.has("hurt"): at = yaw
-	var lv := Sea.level(p.x, p.z) if p.y < 1.0 else -9.0
+	var I: Hands = Main.it.hands
+	real = dt / 0.03 if dt < 0.0016 else dt    # a blow that lands holds his time an instant (src/fight.gd)
+	if Main.TRIAL: trial.before(dt)
+	if shove is Dictionary: shove = Vector3(shove.x, 0, shove.z)
+	if fixed != null:
+		_fixed(dt)
+		return
+	var fwd := (1.0 if I.k.w or I.auto else 0.0) - (1.0 if I.k.s else 0.0)
+	var side := (1.0 if I.k.d else 0.0) - (1.0 if I.k.a else 0.0)
+	var eye: float = Main.it.view.yaw
+	var face: bool = facing or is_("face") or turn_to != null and not one.is_empty()
+	var rooted: bool = is_("root") or down
+	if rooted: I.jump = false
 	var g0 := Land.height(p.x, p.z)
-	var wet := maxf(0.0, lv - g0)
-	var w := _way()
-	var run := _key(KEY_SHIFT, "shift") > 0.0
-	if st <= 0.0: winded = true
-	elif st > 25.0 or not run: winded = false
-	var sp := 0.0
-	if w != Vector3.ZERO:
-		sp = GUARD if hot or wind > 0.0 else WALK if walk_on and not run else SPRINT if run and not winded and not facing else RUN
-		sp *= one.get("slow", 1.0)
-	if one.has("root"): sp = 0.0
-	if wet > 0.35: sp *= 1.0 - 0.45 * minf(1.0, (wet - 0.35) / 0.8)
-	var x := w * sp
+	var lv := Sea.level(p.x, p.z) if g0 < 0.3 else -9.0
+	var dry := deck > g0 + 0.05 and deck > lv - 0.05
+	wet = 0.0 if dry else maxf(0.0, lv - g0)
+	var sea := wet > (0.90 if swim else 1.22) and p.y < lv - 0.6
+	if I.sneak_on and (I.k.shift or sea): I.sneak_on = false
+	var back := fwd < 0.0 and face
+	var base: float = MOVE.swim if sea else MOVE.sneak if I.sneak_on else MOVE.load if heavy and not strong else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
+	if rooted: sp = 0.0
+	# on a ladder he climbs, he does not run
+	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return q.get("rung") and p.x > q.x0 and p.x < q.x1 and p.z > q.z0 and p.z < q.z1 and absf(q.y - p.y) < 0.1)
+	if rung:
+		sp = minf(sp, 0.8)
+		if dt > 0.0: climbs = p.y > _was_y + 0.0005 or p.y > _was_y - 0.0005 and climbs
+	_was_y = p.y
+	if not sea and wet > 0.35: sp *= 1.0 - 0.45 * minf(1.0, (wet - 0.35) / 0.8)
+	var w := Vector3.ZERO
+	if sp > 0.0: w = (Vector3(sin(eye), 0, cos(eye)) * fwd + Vector3(-cos(eye), 0, sin(eye)) * side).normalized() * sp
+	var meant := w
+	# the dash: a third of a second the way the keys point, or back from what he faces
+	if want_dash and ground and not sea and dash.is_empty() and not heavy and not rooted:
+		var a := atan2(w.x, w.z) if sp > 0.0 else yaw + PI
+		dash = {"t": 0.0, "x": sin(a), "z": cos(a), "back": sp == 0.0, "hop": sp == 0.0 or face and cos(a - yaw) < 0.4}
+		one = {}
+		I.sneak_on = false
+	want_dash = false
 	if not dash.is_empty():
 		dash.t += dt
-		if dash.t > 0.34: dash = {}
-		else: x = dash.v * DASH * (1.0 - 0.62 * dash.t / 0.34)
-	if not step.is_empty():
+		if dash.t > DASH_T: dash = {}
+		else: w = Vector3(dash.x, 0, dash.z) * MOVE.dash * (1.0 - 0.62 * dash.t / DASH_T)
+	if step != null:
 		step.t -= dt
-		if not dash.is_empty() or step.t < -dt: step = {}
-		else: x = step.v
-	if shove != Vector3.ZERO:
-		x += shove
+		if not dash.is_empty() or step.t < -dt: step = null
+		else: w = Vector3(step.x, 0, step.z)
+	if shove != null:
+		w += Vector3(shove.x, 0, shove.z)
 		shove *= exp(-7.0 * dt)
-		if shove.length() < 0.2: shove = Vector3.ZERO
-	if ground:
-		v.x = x.x
-		v.z = x.z
-	elif still:
-		v.x = x.x * 0.45
-		v.z = x.z * 0.45
-	# he turns
-	var to := yaw
-	if facing: to = at if at != null else view.yaw
-	elif not dash.is_empty(): to = yaw if dash.back else atan2(dash.v.x, dash.v.z)
-	elif sp > 0.0: to = atan2(w.x, w.z)
-	if one.has("root"): to = yaw
-	var y0 := yaw
-	yaw += angle_difference(yaw, to) * (1.0 - exp(-(34.0 if one.has("blow") else 22.0 if facing else 15.0) * dt))
-	if dt > 0.0: turned = toward(turned, angle_difference(y0, yaw) / dt, 8.0, dt)
-	# he jumps
-	want_jump -= dt
-	if want_jump > 0.0 and ground and not one.has("root") and not down:
-		want_jump = 0.0
-		v.y = JUMP
+		if shove.length() < 0.2: shove = null
+	_turn(dt, face, w, sp, eye)
+	if ground or swim:
+		v.x = w.x
+		v.z = w.z
+	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged
+		v.x = w.x * 0.45
+		v.z = w.z * 0.45
+	if I.jump and (ground or swim):
+		v.y = 4.2 if swim else float(MOVE.jump)
 		ground = false
 		still = sp == 0.0
 		air = 0.0
 		jumped = true
+		leapt = minf(1.0, Vector2(w.x, w.z).length() / 6.0)
+		lead = -1.0 if gait > 0.25 and gait < 0.75 else 1.0
+		I.sneak_on = false
 		Snd.say("jump", 0.8)
-	_move(dt)
-	speed = sp
-	var moved := Vector2(p.x - _was.x, p.z - _was.z).length() / maxf(dt, 1e-4)
-	if dt > 0.002: got = toward(got, moved, 14.0, dt)
-	stuck = stuck + dt if sp > 0.2 and ground and dash.is_empty() and got < sp * 0.25 else 0.0
-	# strength comes back
-	if hurt_at > 8.0 and not down: hp = minf(100.0, hp + dt * 1.5)
-	if run and sp > 7.0 and ground: st = maxf(0.0, st - 7.0 * dt)
-	elif spent > 0.7: st = minf(100.0, st + (12.0 if hot else 24.0) * dt)
-	_show(dt, facing, w, sp)
+	I.jump = false
+	var was := p
+	_go(dt, dry)
+	_stand(dt, Vector2(v.x, v.z).length() * dt)
+	_steps(dt, sp)
+	_show(dt, I, face, back, fwd, side, sp, was, meant)
 
-var _was := Vector3.ZERO
+func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
+	var to := yaw
+	if turn_to != null and not one.is_empty(): to = turn_to
+	elif face: to = at if at != null else eye
+	elif not dash.is_empty(): to = yaw if dash.back else atan2(w.x, w.z)
+	elif sp > 0.0: to = atan2(w.x, w.z)
+	var d := angle_difference(yaw, to) * (1.0 - exp(-(34.0 if is_("blow") else 22.0 if face else 15.0) * dt))
+	yaw = wrapf(yaw + d, -PI, PI)
+	if dt > 0.0: turned = toward(turned, d / dt, 8.0, dt)
 
-func _move(dt: float) -> void:
-	_was = p
-	var D := Vector2(v.x, v.z).length() * dt
-	var n := maxi(1, ceili(D / 0.12))
+## The walls near him, looked up anew when he has gone a little way or something was built.
+func _near_walls() -> Array:
+	if _walls_n == Things.walls.size() and absf(p.x - _walls_at.x) + absf(p.z - _walls_at.z) < 2.0: return _walls
+	_walls_n = Things.walls.size()
+	_walls_at = p
+	_walls = []
+	for q in Things.walls:
+		if absf(p.x - q[0]) + absf(p.z - q[1]) < (absf(q[2] - q[0]) + absf(q[3] - q[1])) * 1.5 + 5.0: _walls.append(q)
+	return _walls
+
+## Where he goes, in steps no longer than a hand, sliding along what he meets.
+func _go(dt: float, dry: bool) -> void:
+	var r0: float = MOVE.r
+	var far := Vector2(v.x, v.z).length() * dt
+	if far < 1e-6: far = 0.0
+	var n := maxi(1, ceili(far / 0.12))
+	var walls := _near_walls()
 	for i in n:
 		var nx := p.x + v.x * dt / n
 		var nz := p.z + v.z * dt / n
 		for k in 3:
 			var hit := false
 			for q in Things.near(nx, nz):
-				var r: float = q[2] + R
-				var d := Vector2(nx - q[0], nz - q[1])
-				if d.length_squared() < r * r and p.y < q[3] - 0.35 and not p.y + 1.7 < q[4]:
-					d = d.normalized() if d.length() > 0.001 else Vector2(1, 0)
-					nx = q[0] + d.x * r
-					nz = q[1] + d.y * r
+				var r: float = q[2] + r0
+				var dx: float = nx - q[0]
+				var dz: float = nz - q[1]
+				var d2 := dx * dx + dz * dz
+				if d2 < r * r and p.y < q[3] - 0.35 and not p.y + 1.7 < q[4]:
+					var d := maxf(0.01, sqrt(d2))
+					nx = q[0] + dx / d * r
+					nz = q[1] + dz / d * r
 					hit = true
-			for q in Things.walls:
-				if absf(nx - q[0]) + absf(nz - q[1]) > 12.0 or p.y > q[5] - 0.3 or p.y + 1.7 < q[6]: continue
-				var e := Vector2(q[2] - q[0], q[3] - q[1])
-				var t := clampf(Vector2(nx - q[0], nz - q[1]).dot(e) / maxf(0.001, e.length_squared()), 0.0, 1.0)
-				var c := Vector2(q[0], q[1]) + e * t
-				var d := Vector2(nx, nz) - c
-				if d.length() < q[4] + R:
-					d = c + d.normalized() * (q[4] + R)
-					nx = d.x
-					nz = d.y
+			for q in walls:
+				if p.y > q[5] - 0.3 or p.y + 1.7 < q[6]: continue
+				var ex: float = q[2] - q[0]
+				var ez: float = q[3] - q[1]
+				var t := clampf(((nx - q[0]) * ex + (nz - q[1]) * ez) / maxf(0.001, ex * ex + ez * ez), 0.0, 1.0)
+				var dx: float = nx - q[0] - ex * t
+				var dz: float = nz - q[1] - ez * t
+				var r: float = q[4] + r0
+				var d2 := dx * dx + dz * dz
+				if d2 < r * r:
+					var d := maxf(0.01, sqrt(d2))
+					nx = q[0] + ex * t + dx / d * r
+					nz = q[1] + ez * t + dz / d * r
 					hit = true
 			if not hit: break
-		var g1 := Land.height(p.x, p.z)
-		var g2 := Land.height(nx, nz)
 		var run := Vector2(nx - p.x, nz - p.z).length()
-		if ground and run > 1e-5 and (g2 - g1) / run > 1.25:
-			var q := Land.normal(nx, nz)
-			var m := maxf(0.001, Vector2(q.x, q.z).length())
-			var out := ((nx - p.x) * q.x + (nz - p.z) * q.z) / m
-			nx -= q.x / m * out
-			nz -= q.z / m * out
-			if Land.height(nx, nz) - g1 > run * 1.25:
-				nx = p.x
-				nz = p.z
-		# no swimming in this piece: where it would reach his chest he goes no deeper
-		if g2 < -1.0 and g2 < g1:
-			var q := Land.normal(nx, nz)
-			var m := Vector2(q.x, q.z)
-			if m.length() > 0.001:
-				m = m.normalized()
-				var out := (nx - p.x) * m.x + (nz - p.z) * m.y
-				if out > 0.0:
-					nx -= m.x * out
-					nz -= m.y * out
-			if Land.height(nx, nz) < minf(g1, -1.0) - 0.001:
-				nx = p.x
-				nz = p.z
+		if ground and not dry and run > 1e-5:   # too steep to walk up: along it
+			var h0 := Land.height(p.x, p.z)
+			if (Land.height(nx, nz) - h0) / run > 1.25:
+				var q := Land.normal(nx, nz)
+				var m := maxf(0.001, Vector2(q.x, q.z).length())
+				var out := ((nx - p.x) * q.x + (nz - p.z) * q.z) / m
+				nx -= q.x / m * out
+				nz -= q.z / m * out
+				if Land.height(nx, nz) - h0 > run * 1.25:
+					nx = p.x
+					nz = p.z
+		if Land.coast(nx, nz) < -11.0:          # no further out than a swimmer goes
+			var a := Land.coast(nx + 1.0, nz) - Land.coast(nx - 1.0, nz)
+			var b := Land.coast(nx, nz + 1.0) - Land.coast(nx, nz - 1.0)
+			var k := Vector2(a, b).length()
+			nx = p.x + (a / k * 0.08 if k > 0.01 else 0.0)
+			nz = p.z + (b / k * 0.08 if k > 0.01 else 0.0)
 		p.x = nx
 		p.z = nz
-	var fl := floor_at(p.x, p.z)
-	if ground:
-		if p.y - fl > 0.55 + D * 1.2:
+
+## On the ground, in the water or in the air.
+func _stand(dt: float, far: float) -> void:
+	var g := Land.height(p.x, p.z)
+	deck = _or(Build.deck(p.x, p.z, p.y), -1e9) if Build.pieces else -1e9
+	var fl := maxf(maxf(deck, Main.it.trees.over(p.x, p.z, p.y)), g + _boards(p.x, p.z))
+	if v.y > 0.0 and Build.pieces and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
+	var lv := Sea.level(p.x, p.z) if g < 0.3 else -9.0
+	var rest := lv - 1.18
+	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
+	var was := swim
+	if deep and (was and ground or p.y <= rest + 0.06 and (v.y <= 0.0 or ground)):   # the water carries him: he goes under by the speed he came with, and rides the swell
+		if not was:
+			if v.y < -2.4:
+				Bits.splash(p.x, p.z, minf(1.6, -v.y / 5.0))
+				Snd.say("splash", minf(1.0, -v.y / 7.0))
+			jumped = false
+		v.y += ((rest - p.y) * 44.0 - v.y * 7.5) * dt
+		p.y = maxf(g, p.y + v.y * dt)
+		ground = true
+		swim = true
+		return
+	swim = false
+	if was and not deep: v.y = 0.0
+	if ground and not deep:
+		if p.y - fl > 0.55 + far * 1.2:
 			ground = false
 			still = false
-			jumped = false
 			air = 0.0
 			v.y = 0.0
 		else: p.y = fl
-	if not ground:
-		v.y -= G * dt
-		p.y += v.y * dt
-		air += dt
-		if p.y <= fl and v.y <= 0.0:
-			p.y = fl
-			var hard := -v.y
-			land = minf(1.0, hard / 11.0)
-			v.y = 0.0
-			ground = true
-			landed = 0.0
-			var lv := Sea.level(p.x, p.z) if fl < 0.4 else -9.0
-			if lv - fl > 0.12:
-				Bits.splash(p.x, p.z, minf(1.0, hard / 9.0))
-				Snd.say("splash", minf(0.8, hard / 10.0))
-			elif hard > 4.5:
-				Bits.burst("dust", p + Vector3(0, 0.04, 0), 5, 0.5)
-				Snd.say("land", minf(1.0, hard / 9.0))
-	landed += dt
-	# his feet
-	if ground and dash.is_empty():
-		var q := Vector2(v.x, v.z).length()
-		paces += q * dt
-		if paces > (1.75 if q > 7.0 else 1.5 if q > 5.0 else 1.15 if q > 2.6 else 0.72):
-			paces = 0.0
-			side = -side
-			Bits.it.step(p.x, p.z, yaw + off, side, q)
+	if ground and not deep: return
+	ground = false
+	v.y -= MOVE.g * dt
+	p.y += v.y * dt
+	air += dt
+	if p.y > fl or v.y > 0.0: return
+	var hard := -v.y
+	p.y = fl
+	land = minf(1.0, hard / 11.0)
+	v.y = 0.0
+	ground = true
+	jumped = false
+	if lv - g > 0.12 and not deck > lv:
+		Bits.splash(p.x, p.z, minf(1.0, hard / 9.0))
+		Snd.say("splash", minf(0.8, hard / 10.0))
+	elif hard > 4.5:
+		if not deck > g + 0.05: Bits.burst("dust", p + Vector3(0, 0.04, 0), 5, 0.5)
+		Snd.say("land", minf(1.0, hard / 9.0))
 
-func _show(dt: float, facing: bool, w: Vector3, sp: float) -> void:
-	drawn = toward(drawn, p.y, 28.0, dt) if ground else p.y
+## His feet leave their marks; a swimmer leaves rings.
+func _steps(dt: float, sp: float) -> void:
+	if swim:
+		_paces += dt
+		if sp > 0.0 and _paces > 0.62:
+			_paces = 0.0
+			Bits.it.ring(p.x + sin(yaw) * 0.5, p.z + cos(yaw) * 0.5, 0.7, 0.6, 1.2)
+		return
+	if not ground or not dash.is_empty(): return
+	var q := Vector2(v.x, v.z).length()
+	_paces += q * dt
+	if _paces < (1.75 if q > 7.0 else 1.5 if q > 5.0 else 1.15 if q > 2.6 else 0.72): return
+	_paces = 0.0
+	_side = -_side
+	var g := Land.height(p.x, p.z)
+	var up := deck > g + 0.05
+	if not up: Bits.it.step(p.x, p.z, yaw + off + leg, _side, q)
+	if not aloud: return
+	var soft := 0.35 if Main.it.hands.sneak_on else 0.9
+	Snd.step("rock" if Cave.inside() else "wood" if up or _boards(p.x, p.z) > 0.0 else "water" if wet > 0.04 else "sand" if Land.coast(p.x, p.z) < 5.6 else "grass", soft)
+
+# ---------------------------------------------------------------- how it looks
+
+func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float, sp: float, was: Vector3, meant: Vector3) -> void:
+	# his feet at once, his body turned toward the way he goes
+	var o := 0.0
+	var l := 0.0
+	var rev := back
+	var moves := fwd != 0.0 or side != 0.0
+	if face and moves:
+		var a := -atan2(side, fwd)
+		if I.aim:      # the archer's hips stand half aside to his mark, and his legs go every way from there
+			l = wrapf(a + PI / 4.0, -PI, PI)
+			rev = absf(l) > 1.6
+			if rev: l = wrapf(l + PI, -PI, PI)
+			o = -PI / 4.0
+		else:
+			if at != null and sp > 0.0: a = angle_difference(yaw, atan2(meant.x, meant.z))    # he faces his foe, not where the player looks
+			rev = absf(a) > 1.6
+			if rev: a = wrapf(a + PI, -PI, PI)
+			o = clampf(a, -PI / 4.0, PI / 4.0)
+			l = a - o
+	if ground or not jumped:
+		off = toward(off, o, 11.0, dt)
+		leg = toward(leg, l, 11.0, dt)
+	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
 	drawn = clampf(drawn, p.y - 0.35, p.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
-	var hop := 0.0
-	if not dash.is_empty() and dash.hop: hop = sin(PI * minf(1.0, dash.t / 0.34)) * 0.15
-	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > 4.0 and ground and not facing else 0.0, 7.0, dt)
-	position = Vector3(p.x, drawn - land * 0.05 + hop, p.z)
-	rotation = Vector3(0, yaw, lean)
-	var set_: String = SETS[kind]
-	var going := sp > 0.2 and stuck < 0.12 and ground and dash.is_empty()
-	var legs := []
-	var body: Variant = null
-	var quick := 0.13
-	idle_t += dt
-	if going:
-		if facing:   # his face to the foe, his legs any way
-			var a := angle_difference(yaw, atan2(w.x, w.z))
-			var f := cos(a)
-			var s := sin(a)
-			var c1 := set_ + ("_guardF" if f >= 0.0 else "_guardB")
-			var c2 := set_ + ("_guardL" if s > 0.0 else "_guardR")
-			var c: Dictionary = fig.clips[c1]
-			fig.phase = fposmod(fig.phase + dt * sp / lerpf(c.speed * c.cyc, fig.clips[c2].speed * fig.clips[c2].cyc, absf(s)), 1.0)
-			var u := absf(s) / (absf(s) + absf(f))
-			legs = [c1, fig.phase, c2, u] if u < 0.5 else [c2, fig.phase, c1, 1.0 - u]
-		else:
-			var n := set_ + ("_walk" if sp < 2.6 else "_run" if sp < 7.2 else "_sprint")
-			var c: Dictionary = fig.clips[n]
-			fig.phase = fposmod(fig.phase + dt * sp / c.speed / c.cyc, 1.0)
-			legs = [n, fig.phase]
-			quick = 0.18
+	sink = toward(sink, (0.17 if sp > 0.0 else 0.27) if swim else 0.0, 6.0, dt)
+	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
+	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > 4.0 and ground and not face else 0.0, 7.0, dt)
+	var hopping: bool = not dash.is_empty() and dash.hop
+	var a := yaw + off
+	var y := drawn - land * 0.05 + tilt * 0.77 - sink
+	if hopping: y += sin(PI * minf(1.0, dash.t / DASH_T)) * 0.15
+	var turn := Vector3(tilt, a, lean)
+	if down:           # fallen: he comes to lie along the ground, whichever way it slopes
+		var sx := sin(a)
+		var sz := cos(a)
+		var u := minf(1.0, one.get("t", 9.0))
+		var e := u * u * (3.0 - 2.0 * u)
+		var hd := _under(p.x - sx * 1.35, p.z - sz * 1.35)
+		var ft := _under(p.x + sx * 0.35, p.z + sz * 0.35)
+		var lf := _under(p.x - sx * 0.5 + sz * 0.3, p.z - sz * 0.5 - sx * 0.3)
+		var rt := _under(p.x - sx * 0.5 - sz * 0.3, p.z - sz * 0.5 + sx * 0.3)
+		turn = Vector3(clampf(atan2(hd - ft, 1.7), -0.5, 0.5) * e, a, clampf(atan2(lf - rt, 0.6), -0.5, 0.5) * e)
+		y += clampf(ft + (hd - ft) * 0.35 / 1.7 - p.y - 0.05, -0.5, 0.5) * e
+	fig.position = Vector3(p.x - sin(a) * tilt * 0.7, y, p.z - cos(a) * tilt * 0.7)
+	fig.rotation = turn
+	position = p
+	# what his legs do is what he means to do, not what shoves him; and where a wall holds him he stands
+	if dt > 0.004: got = toward(got, Vector2(p.x - was.x, p.z - was.z).length() / dt, 14.0, dt)
+	if sp <= 0.2: stuck = 0.0
+	elif ground and not swim and dash.is_empty(): stuck = stuck + dt if got < sp * 0.25 else 0.0
+	speed = 0.0 if stuck > 0.12 else Vector2(v.x, v.z).length() if not ground or swim or not dash.is_empty() else sp if sp > 0.2 else 0.0
+	var way := -1.0 if rev else 1.0
+	var r := 1.0
+	var k := 13.0
+	clip = "idle"
+	if swim:
+		clip = "swim" if sp > 0.0 else "tread"
+		r = 1.05 if sp > 0.0 else 0.8
 	elif not ground and (jumped or air > 0.12):
-		var n := set_ + ("_jump" if still else "_jumprun")
-		legs = [n, minf(air if jumped else 0.38 + air, 0.80)]
-		quick = 0.08
-	elif landed < 0.32 and jumped:
-		legs = [set_ + "_jump", 0.80 + landed]
-		quick = 0.06
-	if not ground: fig.phase = 0.2
-	if down or one.has("root"):
-		legs = [one.name, one.t]
-	elif not dash.is_empty():
-		legs = [set_ + "_" + dash.clip, dash.t]
-		quick = 0.05
-		fig.phase = 0.05
-	elif not one.is_empty():
-		body = [one.name, one.t]
-		quick = 0.05
-		if legs.is_empty():
-			legs = [one.name, one.t]
-			body = null
-	elif wind > 0.0:
-		body = ["heavyhold", wind]
-		if legs.is_empty(): legs = body
-	elif not give.is_empty() and rmb:
-		give.t += dt
-		body = [set_ + "_" + give.name, give.t]
-		quick = 0.03
-		if legs.is_empty(): legs = body
-		if give.t > give.dur: give = {}
-	elif rmb and legs.is_empty():
-		legs = [set_ + "_guard", idle_t]
-		quick = 0.09
-	elif legs.is_empty(): legs = [set_ + "_idle", idle_t]
-	if not rmb: give = {}
-	if body != null and body[0] == legs[0]: body = null
-	var n2: String = body[0] if body != null else legs[0]
-	var h: Array = fig.clips[n2].hands.split(",") if fig.clips[n2].has("hands") else ["loose", "loose"]
-	fig.hands("fist" if held.has("R") else h[0], "fist" if held.has("arm") else h[1])
-	fig.show_pose(dt, legs, body, quick)
-	# he bends into a sprint and out of a steep turn by himself; his feet stand on the ground as it lies
-	fig.plant(dt, floor_at, 0.0 if down or not ground else 1.0)
-	fig.done(dt, 1.0 if one.has("blow") and one.end else 0.9 if facing else 0.0, one.has("hurt"), down and not one.has("up") and one.t > 0.9)
+		clip = "leap"
+		k = 18.0
+	elif speed > 0.2:
+		if I.sneak_on:
+			clip = "sneak_walk"
+			r = 12.63 / 30.0 * speed / 1.83 * way
+		elif speed < 2.6:
+			clip = "walk"
+			r = speed / 1.43 * way * (1.25 if rev else 1.0)
+		elif speed < 4.9:
+			clip = "jog"
+			r = 24.0 / 30.0 * speed / 2.55 * way
+		else:
+			clip = "run"
+			r = 22.0 / 30.0 * speed / 3.77 * way
+	elif I.sneak_on:
+		clip = "sneak_walk"
+		r = 0.0001
+	stands = speed <= 0.2 and not swim and ground
+	fast = speed > 7.2 and not face
+	backing = rev and clip == "walk"
+	var bow := 0.0
+	if swim or not ground or down: pass
+	elif I.sneak_on: bow = 0.40 - (0.0 if speed > 0.2 else 0.012 * sin(body.t * 2.1))
+	elif not dash.is_empty(): bow = 0.28 if dash.hop else 0.0
+	elif is_("root"): pass
+	elif speed > 7.0 and not face: bow = 0.28
+	elif speed > 4.9 and not face: bow = 0.07
+	_bend = bow
+	_clips(dt, r, k, sp > 0.2, I)
+	trail.visible = swim
+	if swim:
+		trail.global_position = Vector3(p.x, 0.05, p.z)
+		trail.rotation.y = a
+		_go_w = toward(_go_w, 1.0 if sp > 0.0 else 0.0, 3.0, dt)
+	_on_w = toward(_on_w, 1.0 if swim else 0.0, 4.0, dt)
+	if swim: (trail.material_override as ShaderMaterial).set_shader_parameter("state", Vector2(_go_w, _on_w))
+	_light()
+
+var _go_w := 0.0
+var _on_w := 0.0
+
+## What his legs do and what his arms do: an act over all, else what he holds himself at, else as the legs go; then his body over the movements (src/body.gd).
+func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
+	var lo := clip
+	var up := clip
+	var rl := r
+	var ru := r
+	var kl := k
+	var ku := k
+	var hopping: bool = not dash.is_empty() and dash.hop
+	var h := hold
+	var F: bool = fixed != null
+	if not dash.is_empty():
+		_dashed = 0.0
+		_hopped = hopping
+	else: _dashed += dt
+	if _dashed < 0.10:       # he comes out of a dash as he went in, not in one frame
+		kl = 4.0 + _dashed * 110.0
+		ku = kl
+	if not dash.is_empty() and one.is_empty():
+		lo = "sneak" if hopping else "dodge"
+		up = lo
+		kl = 10.0 + minf(20.0, dash.t * 260.0)
+		ku = kl
+	if not h.is_empty():
+		up = h.name
+		ru = h.get("rate", 1.0)
+		ku = h.get("k", 14.0)
+		if h.get("full") and not moving:
+			lo = up
+			rl = ru
+			kl = ku
+	# at rest he looks about him now and then
+	var rest := clip == "idle" and stands and one.is_empty() and h.is_empty() and stance == null and dash.is_empty() and not F
+	if rest:
+		_idle -= dt
+		if _idle < 0.0:
+			lo = "idle_look"
+			up = lo
+			rl = 1.0
+			ru = 1.0
+			kl = 5.0
+			ku = 5.0
+			if _idle < -6.2: _idle = 8.0 + randf() * 7.0
+	else: _idle = maxf(_idle, 5.0)
+	var o := one
+	var acts := not o.is_empty()
+	var tracked: bool = acts and o.get("track") != null
+	if acts:
+		var hurt := is_("hurt")
+		o.t += maxf(dt, real) if hurt and o.t < 0.05 else dt
+		var u := minf(1.0, o.t / o.dur)
+		var e := u
+		if o.get("bite") and u > o.hit:      # the blade stays in what it struck a moment, and is drawn back
+			var c := smoothstep(0.30, 1.0, (u - o.hit) / (1.0 - o.hit))
+			e = o.hit * (1.0 - 0.42 * c) if tracked else o.at - 0.17 * c
+		elif o.has("ease"): e = o.ease.call(u)
+		if not o.get("did") and u >= o.hit:
+			o.did = true
+			if o.get("on"): o.on.call()
+		if not tracked:
+			up = o.get("up", o.name)
+			if o.has("up"): ru = 1.0
+			ku = o.k
+			if o.get("full", true) and not moving and ground and not swim or o.get("root"):
+				lo = o.name
+				kl = o.k
+		o.q = o.from + (o.to - o.from) * e
+		if u >= 1.0 and not o.get("stay"):
+			if is_same(one, o): one = {}
+			if o.get("done"): o.done.call()
+	var L := fig.low
+	var U := fig.up
+	# one clock for the steps of walk, jog and run, so that one passes into the other on the same foot; from a stand it begins with a push
+	var gc := GO.has(lo)
+	if gc:
+		if not going: gait = 0.45 if r < 0.0 else gait if not dash.is_empty() else 0.30
+		gait = fposmod(gait + rl * dt / fig.span(lo), 1.0)
+		going = true
+	elif dash.is_empty(): going = false
+	L.mix(lo, rl, dt, kl)
+	U.mix(up, ru, dt, ku)
+	for n: String in GO:
+		var q := fposmod(gait + GO[n], 1.0)
+		L.act(n).set_part(q)
+		U.act(n).set_part(q)
+	if acts and not tracked:
+		if not o.has("up"): U.act(o.name).set_part(o.q)
+		if lo == o.name: L.act(o.name).set_part(o.q)
+	elif not acts and h.has("at") and h.at != null:
+		U.act(h.name).set_part(h.at)
+		if lo == h.name: L.act(h.name).set_part(h.at)
+	if not dash.is_empty() and not acts and not hopping:
+		var q: float = dash.t / DASH_T * 0.56
+		L.act("dodge").set_part(q)
+		U.act("dodge").set_part(q)
+		if dash.t > 0.17: gait = 0.80
+	if lo == "leap":
+		var q := 0.98 * (minf(1.0, air / 0.8) if jumped else 0.6)
+		L.act("leap").set_part(q)
+		if up == "leap": U.act("leap").set_part(q)
+	elif lo == up and not gc and not (acts and not tracked) and not h.has("at") and dash.is_empty(): U.act(up).t = L.act(lo).t
+	L.advance(dt)
+	U.advance(dt)
+	fig.sample()
+	_pose(dt, o, acts, tracked, hopping, rest, F, I)
+	body.tick(dt)
+	fig.write()
+	if not wear.get("hood"): hang.swing_hair(dt)
+	if wear.get("cloak"): hang.swing_cape(dt, swim, _under if down or F and fixed.get("lie") else Callable())
+	_face(dt)
+
+## The pose laid over the movements, and all else that is asked of the body this frame.
+func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, F: bool, I: Hands) -> void:
+	var B := body
+	var blow: bool = acts and o.get("blow")
+	var hurt: bool = acts and o.get("hurt")
+	var spear: bool = o.get("kind") == "spear" or stance == Strokes.POSE.spear or stance == Strokes.POSE.windSpear
+	var two := in_hand.has("R") and not in_hand.has("L") and not in_hand.has("arm") and (tracked and o.track.two or spear)
+	if two != _both:
+		_both = two
+		fists()
+		B.left.known = false
+	var P: Body.Pose = null
+	var key: Variant = null
+	var aloft := not ground and not swim and not F and not down and (jumped or air > 0.12)
+	var by_kh := -1.0
+	if tracked:
+		var q := pow(o.t / 0.07, 2.0) * 160.0
+		var sl := minf(1.0, 0.40 + o.t / 0.03 * 0.60) if blow else 1.0
+		P = _shown
+		P.track = o.track
+		P.u = o.q
+		P.k = 42.0 + q
+		P.kh = (50.0 + q) * sl
+		P.kin = o.get("kin", 48.0) * sl
+		P.cap = blow and o.q < o.hit * 0.6
+		P.body = o.get("body", 1.0)
+		P.chest = o.get("chest", 1.0)
+		P.head = 1.0 if o.track.has_hd else -1.0
+		P.free = false
+		P.sway = false
+		key = o
+	elif hopping and not acts:
+		var d := Vector3(dash.x, 0, dash.z).rotated(Vector3.UP, -yaw)
+		P = _free_pose(Strokes.hop(dash.t / DASH_T, d.x, d.z), 60.0, 60.0)
+		key = "free"
+	elif aloft and not acts:
+		P = _free_pose(Strokes.air(v.y, leapt, lead), 22.0, 20.0)
+		P.chest = 0.0 if stance != null or not hold.is_empty() else 0.7
+		key = "free"
+	elif rung and climbs and not acts:
+		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU)), 30.0, 18.0)
+		P.has_r = true
+		P.has_l = true
+		P.kh = 40.0
+		key = "free"
+	elif acts and not blow and o.name != "bow_shoot": P = null
+	elif stance != null: P = stance
+	elif I.sneak_on and stands and not F: P = Strokes.POSE.crouch
+	elif land > 0.12 and stands and not F and not acts:
+		P = _free_pose(Strokes.POSE.crouch.v, 20.0, 20.0 * land + 6.0)
+		P.free = false
+		P.body = minf(0.8, land * 1.4)
+		P.chest = minf(0.6, land)
+		P.head = 0.0
+		key = "land"
+	if key == null and P != null: key = P
+	B.clear()
+	B.take(P)
+	# a stance taken up is reached for, not put on: slower out of a stroke
+	if not is_same(key, _key0) and not (key is String and _key0 is String and key == _key0):
+		_fresh = 0.0
+		_hot = _key0 is Dictionary
+		_key0 = key
+	else: _fresh += dt
+	if P != null and not tracked and _fresh < (0.10 if _hot else 0.034):
+		B.kh = minf(B.kh, 28.0 if _hot else 45.0)
+		B.kin = minf(B.kin, 26.0 if _hot else 32.0)
+		B.cap = true
+	_glance = toward(_glance, 1.0 if rest and _idle < 0.0 else 0.0, 5.0, dt)
+	var spread := 0.0
+	if hurt and tracked: spread = 1.1 * (1.0 - o.t / o.dur)
+	elif aloft and not acts and stance == null and hold.is_empty(): spread = Strokes.wing(v.y)
+	_wing = toward(_wing, spread, 40.0 if hurt else 14.0, maxf(dt, real) if hurt else dt)
+	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend, 10.0, dt)
+	_long = toward(_long, 1.19 if fast else 0.8 if backing and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
+	B.real = real
+	B.yaw = yaw
+	B.off = off
+	B.leg = 0.0 if F else leg
+	B.stand = stands and not F and not down and dash.is_empty() and not rung and not (acts and not tracked and o.get("root")) and not (I.sneak_on and P == null) and clip != "carry"
+	B.rigid2 = not dash.is_empty() and not hopping
+	B.rigid = F or down or swim or tilt > 0.05
+	if swim: B.nod = -0.62 if speed > 0.2 else -0.16
+	if heavy: B.dy = -0.07
+	B.stride = _long
+	B.glance = _glance
+	B.wing = _wing
+	if stands and P != null and (P.sway or P.by_q): B.poise = 1.0
+	if (not dash.is_empty() or _dashed < 0.4) and not _hopped: B.least = 0.56
+	B.numb = hurt and o.t < 0.05
+	B.calm = rest
+	B.still = stands
+	B.quick = 1.0 if blow else 0.0
+	B.lean = _bow * (0.4 if P != null else 1.0) + (0.16 if heavy else 0.0)
+	B.pelvis = 8.0 if fast else 0.0
+	B.twist = twist
+	B.pitch = pitch
+	B.look = null if F or down or swim else look
+	B.out = 4.0 + _dashed * 80.0 if _hopped and _dashed < 0.10 else 14.0 if acts else 10.0
+	B.puff = 1.8 if fast else 1.0
+	B.gait = gait
+	B.one_hand = not in_hand.has("arm")
+	B.reach_r = reach.R if reach.R != null else {}
+	B.reach_l = reach.L if reach.L != null else {}
+	if not (F or swim or down or rung):
+		B.earth = _under
+		if not (aloft or hopping or tilt > 0.05): B.floor_at = _under
+
+func _free_pose(v_: PackedVector4Array, k: float, kin: float) -> Body.Pose:
+	var P := _shown
+	P.track = null
+	P.v = v_
+	P.k = k
+	P.kin = kin
+	P.kh = 60.0
+	P.has_r = false
+	P.has_l = false
+	P.free = true
+	P.body = 1.0
+	P.chest = 1.0
+	P.head = -1.0
+	P.cap = false
+	P.sway = false
+	return P
+
+## Sitting, lying or rowing: he is where he is put, and only his body moves.
+func _fixed(dt: float) -> void:
+	var F: Dictionary = fixed
+	var I: Hands = Main.it.hands
+	I.jump = false
+	want_dash = false
+	v = Vector3.ZERO
+	speed = 0.0
+	p = Vector3(F.x, F.y, F.z)
+	drawn = p.y
+	yaw = F.yaw
+	off = 0.0
+	leg = 0.0
+	ground = true
+	swim = false
+	stands = true
+	dash = {}
+	one = {}
+	stance = null
+	position = p
+	fig.position = p
+	fig.rotation = Vector3(F.get("tilt", 0.0), yaw, F.get("roll", 0.0))
+	trail.visible = false
+	hold = {"name": F.clip, "rate": F.get("rate", 1.0), "full": true, "k": F.get("k", 9.0)}
+	if F.has("at"): hold.at = F.at
+	if F.get("lie"): reach = LIE.duplicate()
+	clip = F.clip
+	_clips(dt, hold.rate, hold.k, false, I)
+	_light()
+
+# ---------------------------------------------------------------- his face, the torch, the water
+
+## He blinks, his brows go down in a fight, his teeth show in a heavy blow and when he is hurt.
+func _face(dt: float) -> void:
+	var hurt: bool = not one.is_empty() and (one.name == "hit" or one.get("hurt", false))
+	var hard: bool = is_("blow") and (is_("end") or is_("heavy"))
+	var shut: bool = fixed != null and fixed.get("lie", false) or down and one.get("t", 9.0) > 0.9
+	_wink -= dt
+	if _wink < -0.16: _wink = 2.4 + randf() * 3.6
+	_lids = toward(_lids, 1.0, 8.0, dt) if shut else sin(PI * minf(1.0, -_wink / 0.16)) if _wink < 0.0 else 0.6 if hurt else 0.0
+	_brow = toward(_brow, 0.0 if shut else 1.0 if hurt else 0.9 if stance != null or is_("blow") or alert else 0.3 if fast else 0.0, 9.0, dt)
+	_grit = toward(_grit, 1.0 if not shut and (hurt or hard) else 0.0, 16.0, dt)
+	var m: MeshInstance3D = fig.parts.face
+	m.set_blend_shape_value(0, _lids)
+	m.set_blend_shape_value(1, _brow)
+	m.set_blend_shape_value(2, _grit)
+	var t: Variant = one.get("track")
+	var T := Strokes.TRACK
+	var k := "fist" if rung and climbs else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
+	grasp("R", k)
+	grasp("L", k)
+
+## The torch burns in the hand that has it, and lights what is round him.
+func _light() -> void:
+	if flame == null and torch_on and ResourceLoader.exists("res://src/flame.gd"):
+		flame = load("res://src/flame.gd").make(0.42)
+		flame.top_level = true
+		add_child(flame)
+	if flame: flame.visible = torch_on
+	if not torch_on:
+		lamp.light_energy = 0.0
+		return
+	var g: Node3D = fig.place("L" if in_hand.get("L") == "torch" else "R")
+	var a := g.global_transform * Vector3(0, 0.40, 0)
+	if flame: flame.global_position = a
+	lamp.global_position = a + Vector3(0, 0.35, 0)
+	lamp.light_energy = (1.4 + 5.1 * float(Main.it.sky.now.get("night", 1.0))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+
+## Rings about a swimmer, and a wake behind him when he goes.
+func _wake() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var g := PlaneMesh.new()
+	g.size = Vector2(7, 9)
+	g.subdivide_width = 14
+	g.subdivide_depth = 18
+	g.center_offset = Vector3(0, 0, -2.6)
+	m.mesh = g
+	var s := ShaderMaterial.new()
+	s.shader = load("res://shaders/wake.gdshader")
+	s.render_priority = 1
+	m.material_override = s
+	m.top_level = true
+	m.visible = false
+	m.extra_cull_margin = 2.0
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+# ---------------------------------------------------------------- the trial piece: all of this goes with src/trial.gd, once src/fight.gd carries the fight
+
+var trial := Trial.new(self)
+var view: View
+var trees: Trees:
+	set(t): trial.trees = t
+var foes: Array:
+	set(l): trial.foes = l
+var hp: float:
+	get: return trial.hp
+	set(n): trial.hp = n
+var st: float:
+	get: return trial.st
+	set(n): trial.st = n
+var pause: float:
+	get: return trial.pause
+	set(n): trial.pause = n
+var keys: Dictionary:
+	get: return trial.keys
+	set(d): trial.keys = d
+var kind: String:
+	get: return trial.kind
+var winded: bool:
+	get: return trial.winded
+var flash: float:
+	get: return trial.flash
+var lmb: bool:
+	get: return trial.lmb
+	set(b): trial.lmb = b
+var rmb: bool:
+	get: return trial.rmb
+	set(b): trial.rmb = b
+var walk_on := false
+var want_jump: float:
+	set(_t): Main.it.hands.jump = true
+
+func press(on: bool) -> void: trial.press(on)
+func guard_up(on: bool) -> void: trial.guard(on)
+func take(k: String) -> void: trial.take(k)
+func dodge() -> void: trial.dodge()
+func rise() -> void: trial.rise()
+func reel() -> void: trial.reel()
+func struck(d: float, b: Variant, big := false) -> String: return trial.struck(d, b, big)

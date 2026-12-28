@@ -174,6 +174,30 @@ static func _one_handed() -> bool:
 	for n in ["cut1", "cut2", "cut3", "heavy", "club"]: (TRACK[n] as Body.Track).one = true
 	return true
 
+static var _less := {}
+## The same stand without a hand's part in it: "L", "R" or "RL". That hand is led by itself, or goes with his movements.
+static func without(p: Body.Pose, hands: String) -> Body.Pose:
+	var key := [p, hands]
+	if _less.has(key): return _less[key]
+	var q := Body.Pose.new()
+	for k in ["v", "k", "kh", "kin", "chest", "body", "head", "has_r", "has_l", "haft", "sway"]: q.set(k, p.get(k))
+	if hands.contains("R"): q.has_r = false
+	if hands.contains("L"): q.has_l = false
+	_less[key] = q
+	return q
+
+## The archer's stand: the chest turned as he draws, his hands the movement's own (Hero.bow_q).
+static func archer(chest: Quaternion, kin := 13.0) -> Body.Pose:
+	var q := Body.Pose.new()
+	q.v = POSE.ready.v
+	q.q = chest
+	q.by_q = true
+	q.body = 0.0
+	q.head = 0.0
+	q.kin = kin
+	q.k = 30.0
+	return q
+
 ## A blow taken on the shield: it gives a hand's breadth and tips, and comes back; the parry drives it out. [when, how far before him, tip]
 const BLOCK := [[0.0, 0.42, 0.0], [0.16, 0.30, -15.0], [0.45, 0.34, -7.0], [1.0, 0.42, 0.0]]
 const PARRY := [[0.0, 0.42, 0.0], [0.12, 0.64, 8.0], [0.45, 0.60, 6.0], [1.0, 0.42, 0.0]]
