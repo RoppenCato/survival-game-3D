@@ -310,9 +310,9 @@ func _fall() -> void:
 
 # ---- in the wrong order ----
 
-## After `load` only in a game of its own: here he begins anew in the world as it stands, with the last game's house mended.
 func _order() -> void:
 	await _set_out("shore", 9.0)
+	for g in Houses.mends: Houses.mended(g.i, false)      # after `load` the last game's walls stand, and the new save knows nothing of them
 	for it in ["wood", "fiber", "sinew", "leather", "stone"]: Play.give(it, 20, true)
 	var w: Dictionary = Things.benches[0]
 	await tp(w.x + 1.5, w.z, w.x, w.z)
