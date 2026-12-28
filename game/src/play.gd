@@ -950,15 +950,22 @@ static func take_over(d: Dictionary) -> void:
 	F.isle = ISLE
 	S = F
 
+## The nearest place to stand, within ten metres of one: dry, and nothing solid on it.
+static func _dry(x: float, z: float) -> Variant:
+	for i in 160:
+		var q := Vector2(x, z) + Vector2.from_angle(i * 2.4) * sqrt(i) * 0.8
+		if Land.coast(q.x, q.y) > 1.5 and Things.near(q.x, q.y).all(func(s): return Vector2(s[0], s[1]).distance_to(q) > s[2] + 0.4): return q
+	return null
+
 const ISLE := 2          ## how the land lies: 2 since the starter island grew and the mountain rose (2026-12-28)
 
 ## A save from when the land lay otherwise: he, his boat and what lies about stand where there is ground, or water, for them now.
 static func _moved(F: Dictionary) -> void:
-	var dry := func(x: float, z: float) -> bool: return Land.coast(x, z) > 1.5 and Things.near(x, z).all(func(q): return Vector2(q[0] - x, q[1] - z).length() > q[2] + 0.5)
-	if F.p is Array and F.p[0] < Land.UNDER:
-		if dry.call(F.p[0], F.p[2]): F.p[1] = Land.height(F.p[0], F.p[2])
-		elif F.bed: F.p = [F.bed.x + 1.2, Land.height(F.bed.x + 1.2, F.bed.z), F.bed.z, 0.0]
-		else: F.p = null
+	var other := func(x: float, z: float) -> bool: return x > -250.0 and x < 150.0 and absf(z) < 190.0 or x > 425.0 and x < 705.0 and z > -325.0 and z < 100.0      # the starter island, the mountain
+	if F.p is Array and other.call(F.p[0], F.p[2]):
+		var to: Variant = _dry(F.p[0], F.p[2])
+		if to == null and F.bed: to = _dry(F.bed.x + 1.2, F.bed.z)
+		F.p = null if to == null else [to.x, Land.height(to.x, to.y), to.y, F.p[3]]      # null: by the wreck
 	if F.boat and Land.coast(F.boat.x, F.boat.z) > -1.5: F.boat = null
 	F.bodies = []
 	for q in F.lying:
