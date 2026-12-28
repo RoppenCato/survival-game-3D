@@ -3,7 +3,7 @@ extends Bot
 
 func play() -> void:
 	var only: String = main.args.get("only", "")
-	for part in ["things", "ground", "houses"]:
+	for part in ["things", "ground", "houses", "village", "light"]:
 		if only == "" or only == part: await call(part)
 
 func things() -> void:
@@ -74,3 +74,46 @@ func houses() -> void:
 	want(Houses.between(0, 24, 8, 24, 3.1) != Houses.between(0, 24, 1, 24, 3.1), "walls stand between")
 	var d: Dictionary = Data.home().v_doors[5]
 	want(Things.slab_at(d.lot.x, d.lot.z, d.y + 0.5) > Land.height(d.lot.x, d.lot.z), "a house's floor lies over the ground")
+
+func village() -> void:
+	say("village")
+	var V: Node3D = Village.it
+	want(Village.places.size() == 6 and Village.place_at(380, 110).name == "Brynjasmark" and Village.place_at(0, 0) == null, "six places, and which one he is in")
+	want(Village.places[0].has("altar") and Village.fires.size() == 30 and Village.beds.size() == 38, "an altar at Brynjasmark, thirty fires, beds")
+	var s = Village.free_spot(378, 107, 1.4, 3, 30)
+	want(s != null and Things.near(s.x, s.z).all(func(q): return Vector2(q[0] - s.x, q[1] - s.z).length() > q[2] + 1.39), "a free spot by the fire: %s" % s)
+	var d: Village.Door
+	for q in Village.doors: if not q.home and Vector2(q.x - 380, q.z - 90).length() < 40.0: d = q
+	for i in 60: V._swing(0.05, d.x + 9.0, d.z + 9.0)
+	want(d.open == 0.0, "the door of a %s is shut while nobody comes" % d.lot.id)
+	for i in 60: V._swing(0.05, d.x, d.z + 1.5)
+	want(d.open == 1.0, "and opens for whoever does")
+	var blocked := []
+	for q in Village.doors:
+		for k in 9:
+			var z: float = q.z + 1.6 - k * 0.4
+			for o in Things.near(q.x, z):
+				if Vector2(o[0] - q.x, o[1] - z).length() < o[2] + 0.28 and o[3] > q.y + 0.5 and o[4] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(z - q.z, 0.1), o])
+			for w in Things.walls_near(q.x, z):
+				var c := Geometry2D.get_closest_point_to_segment(Vector2(q.x, z), Vector2(w[0], w[1]), Vector2(w[2], w[3]))
+				if c.distance_to(Vector2(q.x, z)) < w[4] + 0.25 and w[5] > q.y + 0.5 and w[6] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(z - q.z, 0.1), w])
+	want(blocked.is_empty(), "every door can be walked through %s" % [blocked])
+
+func light() -> void:
+	say("light")
+	Main.it.free_eye = false
+	var d: Village.Door
+	for q in Village.doors: if q.lot.id == "longhouse": d = q; break
+	d.open = 1.0
+	Main.it.hero.p = Vector3(d.x, d.y, d.z - 2.0)
+	Things.it.tick(Main.it.hero.p, true)
+	for i in 200:
+		Lights.tick(0.1)
+		await get_tree().process_frame
+		if Lights.it._task < 0 and i > 20: break
+	var out := Lights.at(d.x, d.z + 2.5)
+	var by := Lights.at(d.x, d.z - 1.0)
+	var deep := Lights.at(d.lot.x - d.lot.w / 2.0 + 1.0, d.z - d.lot.d + 1.0)
+	want(out == 1.0 and by < 1.0 and by > 0.3 and deep < by * 0.6, "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
+	var n := Lights.it._lamps.filter(func(l): return l.s != null).size()
+	want(n > 2, "%d fires near him have a lamp" % n)
