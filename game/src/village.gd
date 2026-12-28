@@ -4,6 +4,9 @@ extends Node3D
 
 static var it: Village
 static var things: Variant = []
+static var fires: Array = []
+static var beds: Array = []
+static var places: Array = []
 static var LOW: Variant = {}
 static var DECK: Variant = {}
 

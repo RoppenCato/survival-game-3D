@@ -26,3 +26,7 @@ static func kind_at(x = null, z = null):
 
 static func icon(k = null, n = 128):
 	return null
+
+static func save(): return []
+
+static func load_saved(_l = null): pass
