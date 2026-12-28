@@ -107,8 +107,21 @@ func start() -> void:
 	for w: Array in h.walls: add_wall(w)
 	for s: Dictionary in h.slabs: add_slab(s)
 	_cliffs()
+	_set_in()
 	_squares()
 	_far()
+
+## Stones on a steep side lie in it, not on it.
+func _set_in() -> void:
+	for n: String in kinds:
+		if not n.begins_with("rock_") and not n.begins_with("looseStone"): continue
+		var r: float = float(box(n)[1][2]) * 0.8
+		for g in range(kinds[n].first, kinds[n].first + kinds[n].n):
+			var a := g * 16
+			var up := Land.normal(raw[a + 9], raw[a + 11])
+			if up.y > 0.78: continue
+			var by := up * (-r * raw[a + 4] * smoothstep(0.78, 0.55, up.y))
+			for i in 3: raw[a + 9 + i] += by[i]
 
 ## A cliff's face stops him from below; from above he walks out on it.
 func _cliffs() -> void:
@@ -251,6 +264,8 @@ static func _g(q: Variant) -> int:
 	return -1
 
 ## The thing itself: thing(["pine_2", 14]) or thing("pine_2", 14); null if there is none.
+static func count(n: String) -> int: return kinds[n].n + kinds[n].more.size() if kinds.has(n) else 0
+
 static func thing(q: Variant, i := -1) -> Thing:
 	if q is Thing: return q
 	var g := index(q, i) if q is String else _g(q)
@@ -308,6 +323,21 @@ func move_thing(q: Variant, to: Transform3D, keep := false) -> void:
 			raw[a + 6 + i] = to.basis.z[i]
 			raw[a + 9 + i] = to.origin[i]
 		if _made.has(g): _made[g].at = to
+
+## Something that stands in the way, moved for good to another place on the ground, and what stops a man with it.
+static func shift(q: Variant, x: float, z: float) -> void:
+	var t := thing(q)
+	if t == null: return
+	var to := t.at
+	var by := Vector3(x - to.origin.x, Land.height(x, z) - Land.height(to.origin.x, to.origin.z), z - to.origin.z)
+	to.origin += by
+	it.move_thing(q, to, true)
+	if t.solid.size():
+		drop_solid(t.solid)
+		t.solid[0] += by.x
+		t.solid[1] += by.z
+		t.solid[3] += by.y
+		solid(t.solid)
 
 ## A new thing set down in play. o: s, sx, sy, sz (size), rx, ry, rz (turned), y (else on the ground), sink, r and top (what stops a man), c (its tint), off.
 static func put(n: String, x: float, z: float, o := {}) -> Thing:
@@ -673,6 +703,14 @@ static func walls_near(x: float, z: float) -> Array:
 		L = got.keys()
 		_walls_near[k] = L
 	return L
+
+## Every wall and fence that touches a stretch of ground.
+static func walls_in(box: Rect2) -> Array:
+	var got := {}
+	for i in range(floori(box.position.x / 4.0), floori(box.end.x / 4.0) + 1):
+		for j in range(floori(box.position.y / 4.0), floori(box.end.y / 4.0) + 1):
+			for w in _wall_cells.get(i * 65536 + j, []): got[w] = true
+	return got.keys()
 
 static func _walls_here(x: float, z: float) -> void:
 	var got := {}

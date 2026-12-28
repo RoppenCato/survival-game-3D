@@ -22,9 +22,9 @@ static func stream(x: float, z: float) -> Vector2:
 				return d.normalized() * (0.5 + clampf((q.pts[i][2] - q.pts[i + 1][2]) / d.length() * 14.0, 0.0, 1.2))
 	return Vector2.ZERO
 
-static func surf_u(x: float, z: float, q: float, t := time) -> float:
-	var u := (maxf(q, 0.0) * 0.8976 + t * 1.3659 + 1.3 * sin(0.061 * x + 0.047 * z) + 0.9 * sin(-0.083 * x + 0.071 * z + 1.7)) / 6.28318
-	return u - floorf(u)
+static func _surf_w(x: float, z: float, q: float, t: float) -> float: return (maxf(q, 0.0) * 0.8976 + t * 1.3659 + 1.3 * sin(0.061 * x + 0.047 * z) + 0.9 * sin(-0.083 * x + 0.071 * z + 1.7)) / 6.28318
+
+static func surf_u(x: float, z: float, q: float, t := time) -> float: return fposmod(_surf_w(x, z, q, t), 1.0)
 
 static func level(x: float, z: float, t := time) -> float:
 	var fr = Land.fresh(x, z)
@@ -39,10 +39,13 @@ static func level(x: float, z: float, t := time) -> float:
 			var s := sin(x * w[0] + z * w[1] - t * w[2] + w[4])
 			h += k * w[3] * (s + SH * (2.0 * s * s - 1.0))
 	if q < 17.0:
-		var u := surf_u(x, z, q, t)
+		var w := _surf_w(x, z, q, t)
+		var n := floorf(w)
+		var u := w - n
 		var s := Sky3.ss(0.0, 0.28, u) if u < 0.28 else 1.0 - Sky3.ss(0.28, 1.0, u)
 		var a := 0.32 - 0.12 * Sky3.ss(0.0, 4.0, q) if q < 4.0 else 0.20 * (1.0 - Sky3.ss(4.0, 17.0, q))
-		h += (0.76 + 0.24 * sin(t * 0.105 + x * 0.05 - z * 0.04)) * a * (s * sqrt(s) - 0.36) - maxf(0.0, -q - 3.0) * 0.2
+		var e := 0.74 + 0.17 * sin(x * 0.05 - z * 0.04 + n * 2.4) + 0.10 * sin(x * -0.31 + z * 0.37 + n * 4.1) + 0.055 * sin(x * 0.83 + z * 0.71 + n * 1.3) + 0.035 * sin(x * 1.9 - z * 1.6 + n * 3.3)
+		h += a * (e * s * sqrt(s) - 0.27) - maxf(0.0, -q - 3.0) * 0.2
 	return h
 
 ## How deep the water is there now; under nought, dry.

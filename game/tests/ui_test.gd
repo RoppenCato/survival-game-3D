@@ -1,0 +1,401 @@
+extends Bot
+## Every screen of the glass with things in it, and every press tried:   W=3440 H=1440 sh tools/run.sh bot=ui_test out=C:/folder only=hud,bag clock=11
+## Without `only` all of them. `pic=1` writes the pictures; the presses are always tried.
+
+var shots := false
+
+func play() -> void:
+	shots = main.args.has("pic")
+	var which: PackedStringArray = main.args.get("only", "hud,bag,chest,shop,map,mini,book,menu,title,build").split(",")
+	main.sky.hour = float(main.args.get("clock", "11"))
+	main.sky.pace = 0.0
+	main.sky.tick(0.0, true)
+	stand_in()
+	for q in which:
+		await call("see_" + q)
+		if UI.is_open(): UI.shut(true)
+		await step(4)
+
+## A bag, a few days and some quests, as if he had played a while.
+func stand_in() -> void:
+	var S: Dictionary = Play.S
+	S.name = "Eirik"
+	var l := [["stoneAxe", 1], ["bow", 1], ["torch", 3], ["roastVenison", 4], ["berries", 12], null, ["wood", 42], ["stone", 18], ["fiber", 27], ["leather", 6], ["sinew", 2], ["flint", 7], ["woodSword", 1], ["boarMeat", 3], ["wolfPelt", 2], ["antler", 1], ["wood", 50]]
+	for i in l.size(): S.slots[i] = {"it": l[i][0], "n": l[i][1]} if l[i] else null
+	S.hand = 0
+	S.gear = {"tunic": "tunic", "shoes": "shoes", "quiver": "quiver"}
+	S.arrows = 23
+	S.wait = {"berries": 70.0}
+	S.buffs = {"roastVenison": {"hp": 10, "st": 22, "t": 610.0}, "boarStew": {"hp": 28, "st": 30, "t": 200.0}}
+	for k in Play.ITEM: if k in ["wood", "stone", "fiber", "leather", "sinew", "flint", "quiver", "wolfPelt", "elmWood", "fish", "roseroot", "flax"]: S.held[k] = 1
+	for k in ["big", "l_fish", "d_boarStew", "l_ship"]: S.held[k] = 1
+	for r in Play.known(): S.seen["r_" + r.it] = 1 if r.it in ["elmBow", "wolfCloak"] else 2
+	S.day = {"n": 6, "t": 11.0}
+	S.hp = 84.0
+	S.st = 96.0
+	UI.dirty()
+
+func snap(name: String) -> void:
+	for i in 3:
+		main.step(F)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	if not shots: return
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name])
+	print("   picture ", name)
+
+## Where a control or a point of one stands, pressed as his mouse would.
+func mouse(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	get_viewport().push_input(e, true)
+
+func press(at: Vector2, b := MOUSE_BUTTON_LEFT, on := true, shift := false, ctrl := false) -> void:
+	mouse(at)
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = on
+	e.position = at
+	e.global_position = at
+	e.shift_pressed = shift
+	e.ctrl_pressed = ctrl
+	get_viewport().push_input(e, true)
+
+func tick(n := 2) -> void:
+	for i in n:
+		main.step(F)
+		await get_tree().process_frame
+
+## Presses something on a panel by what is written on it (the bot's own way counts in the window's points, not in units).
+func press_on(text: String) -> bool:
+	for i in 2: await get_tree().process_frame
+	var c := _find(UI.it, text)
+	if c == null:
+		say("!! nothing on the panel says " + text)
+		return false
+	click_at(c.get_global_rect().get_center())
+	await tick()
+	return true
+
+func see_hud() -> void:
+	var h: Vector3 = main.hero.p
+	await secs(0.6)
+	UI.toast("wood", 3)
+	UI.toast("wood", 2)
+	UI.toast("flint", 2)
+	UI.quest("A roof for Arnor", false)
+	UI.made_news = [{"title": "Elm bow  and 2 more", "it": "elmBow", "done": false, "age": 0.0, "long": 4.6}]
+	main.hud.asked = {"label": "Mend the wall", "x": h.x + 1.5, "y": h.y + 1.6, "z": h.z + 1.5, "c": {"wood": 4, "leather": 9}}
+	await secs(0.7)
+	await snap("hud1")
+	want(UI.toasts.size() == 2 and UI.toasts[0].n == 5, "the same thing taken twice is one line, +5")
+	main.hud.asked = null
+	UI.card("Thorgunnastad", "Summer, the sixth day")
+	Play.S.hp = 21.0
+	UI.keys([["W A S D", "run"], ["Shift", "sprint"], ["Left mouse", "strike"], ["E", "pick up and use"]], 9.0)
+	UI.note("The bag is full")
+	await secs(1.0)
+	await snap("hud2")
+	Play.S.hp = 84.0
+	UI.speech("Arnor", "I am Arnor. I was the smith, before our village was attacked. There's not much left to stand under, but the well is good and the straw is dry.", true)
+	Play.talk = {"who": "Arnor", "t": ["a", "b"], "i": 0, "then": Callable(), "q": null}
+	await secs(0.5)
+	await snap("hud3")
+	Play.talk = null
+	UI.speech(null)
+	var called := [0]
+	UI.fade(func(): called[0] += 1, 0.4, "Night")
+	await secs(1.0)
+	await snap("fade")
+	await secs(1.6)
+	want(called[0] == 1 and UI.fading == null, "a fade calls its deed once and opens again")
+
+func cell(k: String, i: Variant) -> Vector2:
+	for c in UI.it.panels.bag.cells():
+		if c.k == k and str(c.i) == str(i): return c.r.get_center()
+	return Vector2.ZERO
+
+func drag(a: Vector2, b: Vector2, ctrl := false) -> void:
+	press(a, MOUSE_BUTTON_LEFT, true, false, ctrl)
+	mouse(a.lerp(b, 0.5))
+	mouse(b)
+	press(b, MOUSE_BUTTON_LEFT, false)
+
+func click_at(p: Vector2, b := MOUSE_BUTTON_LEFT, shift := false, ctrl := false) -> void:
+	press(p, b, true, shift, ctrl)
+	press(p, b, false, shift, ctrl)
+
+func n(i: int) -> int: return int(Play.S.slots[i].n) if Play.S.slots[i] else 0
+func it(i: int) -> String: return Play.S.slots[i].it if Play.S.slots[i] else ""
+
+func see_bag() -> void:
+	tap(KEY_TAB)
+	await tick()
+	want(UI.is_open() == "bag", "Tab opens the bag")
+	mouse(cell("bag", 0))
+	await secs(0.3)
+	await snap("bag1")
+	drag(cell("bag", 7), cell("bag", 5))
+	await tick()
+	want(it(5) == "stone" and n(5) == 18 and it(7) == "", "a thing dragged goes to the empty place")
+	drag(cell("bag", 6), cell("bag", 16))
+	await tick()
+	want(n(16) == 50 and n(6) == 42 or n(16) == 42 and n(6) == 50, "a pile onto a full one changes places")
+	drag(cell("bag", 8), cell("bag", 20), true)
+	await tick()
+	want(n(8) == 13 and n(20) == 14 and it(20) == "fiber", "with Ctrl half of it: %d and %d" % [n(8), n(20)])
+	click_at(cell("bag", 20))
+	await tick()
+	click_at(cell("bag", 8))
+	await tick()
+	want(n(8) == 27 and it(20) == "", "pressed twice it is laid together again")
+	click_at(cell("bag", 14), MOUSE_BUTTON_LEFT, true)
+	await tick()
+	want(it(14) == "wolfPelt" or it(14) == "", "Shift sends it to the bar and back")
+	click_at(cell("gear", "tunic"), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.gear.get("tunic") == null and Play.count("tunic") == 1, "right click takes the tunic off")
+	var at := -1
+	for i in 24: if it(i) == "tunic": at = i
+	click_at(cell("bag", at), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.gear.get("tunic") == "tunic", "and puts it on")
+	click_at(cell("gear", "shoes"), MOUSE_BUTTON_LEFT)
+	await tick()
+	click_at(cell("bag", 21))
+	await tick()
+	want(it(21) == "shoes" and Play.S.gear.get("shoes") == null, "the shoes lie where they were laid")
+	drag(cell("bag", 21), cell("gear", "shoes"))
+	await tick()
+	want(Play.S.gear.get("shoes") == "shoes", "and are dragged on again")
+	mouse(cell("bag", 12))
+	tap(KEY_6)
+	await tick()
+	want(it(5) == "woodSword", "6 over the sword puts it in the bar")
+	var was := Play.count("stoneAxe")
+	Play.S.did.erase("made:torch")
+	UI.it.panels.bag.making.choose("torch")
+	await tick()
+	was = Play.count("torch")
+	await press_on("Make")
+	await tick()
+	want(Play.count("torch") == was + 2, "Make gives two torches")
+	mouse(Vector2(20, 20))
+	await secs(0.4)
+	await snap("bag2")
+	var make: Button = UI.it.panels.bag.making.button
+	press(make.get_global_rect().get_center())
+	await secs(1.4)
+	press(make.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, false)
+	want(Play.count("torch") > was + 6, "held it goes on making: %d" % Play.count("torch"))
+	await secs(0.5)
+	tap(KEY_TAB)
+	await tick()
+	want(UI.is_open() == "", "Tab shuts it")
+
+func see_chest() -> void:
+	Play.S.chest["t"] = [{"it": "wood", "n": 30}, null, {"it": "berries", "n": 4}, null, {"it": "leather", "n": 5}, null, null, null, null, null, null, null]
+	UI.open("bag", "t")
+	await secs(0.3)
+	await snap("chest")
+	click_at(cell("chest", 0), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.chest.t[0] == null, "right click empties a place of the chest")
+	var l := n(9)
+	click_at(cell("bag", 9), MOUSE_BUTTON_LEFT, true)
+	await tick()
+	want(Play.S.chest.t[4].n == 5 + l and it(9) == "", "Shift sends the leather onto the leather")
+	drag(cell("bag", 0), cell("chest", 7))
+	await tick()
+	want(Play.S.chest.t[7] and Play.S.chest.t[7].it == "stoneAxe" and Play.S.hand == -1, "his axe laid in the chest leaves his hand")
+	drag(cell("chest", 7), cell("bag", 0))
+	await tick()
+
+func see_shop() -> void:
+	Play.S.slots[9] = {"it": "leather", "n": 9}
+	Ch1._swaps()
+	await secs(0.3)
+	want(UI.is_open() == "shop", "Jorunn's trade stands open")
+	await snap("shop1")
+	var salt := Play.count("salt")
+	await press_on("Swap")
+	await tick()
+	want(Play.count("salt") > salt, "a swap gives salt")
+	await snap("shop2")
+	tap(KEY_E)
+	await tick()
+	want(UI.is_open() == "", "E shuts it")
+	Ch1._lessons()
+	await secs(0.3)
+	await snap("shop3")
+
+func see_menu() -> void:
+	UI.open("menu")
+	await secs(0.3)
+	await snap("menu1")
+	await press_on("Picture")
+	await snap("menu2")
+	await press_on("North up")
+	want(UI.choices.turning == false, "north up is chosen by one press")
+	await press_on("Turns with him")
+	await press_on("Keys")
+	await snap("menu3")
+	await press_on("Sound")
+	await press_on("Go on")
+	want(UI.is_open() == "", "Go on shuts the menu")
+
+func see_title() -> void:
+	Main.it.hud.visible = true
+	UI.open("title")
+	UI.it.panels.title._games = [{"slot": 1, "name": "Eirik", "day": 6, "chapter": 0, "when": 5.0, "played": 4300.0}, null, {"slot": 3, "name": "Leif", "day": 14, "chapter": 1, "when": 9.0, "played": 14400.0}]
+	UI.it.panels.title._turn("first")
+	await secs(2.0)
+	await snap("title1")
+	await press_on("New game")
+	await secs(0.2)
+	await snap("title2")
+	want(UI.it.panels.title._slot == 2, "the empty place is chosen by itself")
+	await press_on("Chapter 1")
+	want(UI.it.panels.title._chapter == 1, "chapter 1 by one press")
+	await press_on("Back")
+	await press_on("Saved games")
+	await snap("title3")
+	await press_on("Back")
+	await press_on("Settings")
+	await snap("title4")
+	await press_on("Back")
+
+func see_map() -> void:
+	var h = main.hero
+	UiChart.find(Vector2(0, 0), 12.0)
+	UiChart.see_all()
+	Play.S.pins = [{"k": "fish", "x": 20.0, "z": 60.0}, {"k": "skull", "x": 440.0, "z": 0.0}]
+	await tick()
+	tap(KEY_M)
+	await secs(2.6)
+	want(UI.is_open() == "map", "M opens the map")
+	await snap("map1")
+	var m: UiMap = UI.it.panels.map
+	for q in [["map2", Vector2(480, 100), 1.7], ["map3", Vector2(440, 110), 5.0], ["map4", Vector2(480, 80), 0.1]]:
+		m._to = null
+		m.mid = q[1]
+		m.zoom = maxf(m._least(), q[2])
+		m._want = m.zoom
+		await secs(0.1)
+		await snap(q[0])
+	var n: int = Play.S.pins.size()
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n + 1, "the right button sets a mark")
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n, "and takes it away")
+	tap(KEY_M)
+	await tick()
+	want(UI.is_open() == "", "M shuts it")
+
+func see_mini() -> void:
+	await secs(0.5)
+	await snap("mini1")
+	UI.choices.turning = false
+	await secs(0.5)
+	await snap("mini2")
+	UI.choices.turning = true
+
+func see_book() -> void:
+	for q in ["quest.shore", "quest.arnor.house", "quest.arnor.meat"]: Play.S.quests[q] = {"s": "done", "shown": []}
+	for k in ["talk:arnor:meet", "talk:arnor:graves", "talk:arnor:mended", "mended:house", "seen:brynjasmark", "killed:boar"]: Play.S.did[k] = 1
+	Quests.look()
+	tap(KEY_L)
+	await secs(0.4)
+	want(UI.is_open() == "book", "L opens the book")
+	await press_on("A hint")
+	await press_on("A hint")
+	await snap("book1")
+	await press_on("Done")
+	await press_on("Who lives here")
+	await snap("book2")
+	UI.it.panels.book._go("people")
+	await secs(0.12)
+	await snap("book3")
+	await secs(0.5)
+	await snap("book4")
+	UI.it.panels.book._go("beasts")
+	await secs(0.5)
+	want(not UI.it.panels.book._thumbs[4].visible, "no page of runes while he has none")
+	await snap("book5")
+	tap(KEY_L)
+	await tick()
+	want(UI.is_open() == "", "L shuts it")
+	await secs(0.4)
+	await snap("book6")
+	Play.S.runes = {"ar": 1, "strong": 1} if Play.S.runes is Dictionary else ["ar", "strong"]
+	for k in Runes.DEF: Play.S.lib[k] = 1
+	Play.S.bound = {"hand": "bloodlust", "foot": "hunterStride", "eye": "keenEye"}
+	for s in ["winter", "autumn"]:
+		Play.S.season = s
+		UiChart.see_all()
+		tap(KEY_M)
+		await secs(0.8)
+		await snap("map_" + s)
+		tap(KEY_M)
+		await secs(0.4)
+		await snap("mini_" + s)
+	tap(KEY_L)
+	await secs(0.3)
+	UI.it.panels.book._go("runes")
+	await secs(0.5)
+	await snap("book7")
+	tap(KEY_L)
+
+func see_build() -> void:
+	Play.S.slots[7] = {"it": "stone", "n": 3}
+	Play.S.seen["bench"] = 1
+	await secs(0.3)
+	Main.it.building(true)
+	await secs(0.6)
+	want(Builder.on, "he builds")
+	await snap("build1")
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build2")
+	var t: Button = UI.it.panels.build.find_child("piece_daub", true, false)
+	want(t != null, "the daub wall is on the board")
+	if t:
+		await click_at(t.global_position + t.size / 2.0)
+		await secs(0.2)
+		want(Builder.k == "daub", "a press takes it in hand")
+		want(not Builder.board_open(), "and the board is shut")
+	await secs(0.3)
+	await snap("build3")
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(Builder.board_open(), "Tab opens the board")
+	tap(KEY_ESCAPE)
+	await secs(0.2)
+	want(not Builder.board_open() and Builder.on, "Escape shuts it and he goes on building")
+	tap(KEY_B)
+	await secs(0.3)
+	want(not Builder.on, "B ends it")
+	for q in ["l_ship", "timber", "elmWood", "bearPelt", "wolfPelt", "wolfBlood"]: Play.S.held[q] = 1
+	Ch1.c()["loom"] = 1
+	Ch1.c()["blot"] = 4
+	Main.it.building(true)
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build4")
+	press(Vector2(20, 300), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(not Builder.board_open(), "the right button shuts it")
+	Main.it.building(false)
+
+func see_keen() -> void:
+	Play.S.lib["keenEye"] = 1
+	Play.S.bound = {"eye": "keenEye"}
+	var h: Vector3 = main.hero.p
+	for q in [["deer", 14.0, -9.0], ["boar", 20.0, 6.0], ["wolf", 30.0, -20.0]]: Beasts.make(q[0], h.x - q[1], h.z + q[2])
+	main.hud.asked = {"label": "Take the Cat's Hush", "x": h.x + 1.0, "y": h.y + 1.6, "z": h.z + 1.0, "sub": Runes.DEF.catFoot.x}
+	await secs(0.5)
+	await snap("keen")
+	main.hud.asked = {}

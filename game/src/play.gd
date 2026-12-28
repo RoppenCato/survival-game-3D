@@ -10,10 +10,12 @@ const EARLY := ["bench", "hearth", "chest", "table", "bed"]     ## what may be b
 const OF_HIS := ["wall", "roof", "ridge"]                       ## what goes into Arnor's house
 const FIRE_SEAT := {"x": -9.6, "z": 23.9, "yaw": -1.06}
 const SAVES := "user://saves/"
+const TRIAL := "user://trial_saves/"   ## where a run by script reads and writes: never the player's own
 
 static var S := {}                   ## everything that is saved
 static var ITEM := {}
 static var RECIPES: Array = []
+static var trial := false             ## a run by script that tries saving (tests/saved.gd)
 static var slot := 1                 ## which of the saves
 static var keep := true              ## tests play without saving
 static var tool: Variant = null      ## the mallet, while he builds
@@ -35,7 +37,8 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0}
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": ""}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -181,15 +184,17 @@ static func _first(kinds: Array, but: Variant = null) -> Variant:
 
 ## What is seen on him: in his hands, on his back, at his belt, and his clothes.
 static func wear() -> void:
-	if Main.it == null or Main.it.hero == null or Main.TRIAL: return
+	if Main.it == null or Main.it.hero == null: return
 	var h = hero()
 	var it = in_hand()
 	var k := hand_kind_of(it)
-	var busy: bool = Fight.carrying() != null or S.aboard or h.swim
+	var busy: bool = Fight.carrying() != null or S.aboard and not Hull.up or h.swim
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
-	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if S.torch_on and k != "torch" and not S.gear.get("shield") else null)
-	var on_arm: bool = S.gear.get("shield") != null and k != "bow" and k != "rod" and not busy and not tool
+	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
+	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod"
+	h.give("L", null if busy or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
+	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not busy and not tool
 	h.give("arm", ITEM[S.gear.shield].model if on_arm else null)
 	# what is not in his hands hangs on him: the shield on his back, the quiver at his hip under it, the sword or the axe in a ring at his belt
 	var on_back: bool = S.gear.get("shield") != null and not on_arm and Fight.carrying() == null
@@ -419,6 +424,10 @@ static func line(id: String) -> Array:
 	S.say[id] = (S.say.get(id, -1) + 1) % a.size()
 	return [a[S.say[id]]]
 
+## What he says while he waits for something.
+const WAITS := {"house": "line.arnor.wait.no-walls", "meat": "line.arnor.wait.meat", "deer": "line.arnor.wait.deer", "sleep": "line.arnor.evening"}
+
+## What Arnor says now, and what follows: first what moves the chain on, then the graves he has seen, then the waiting.
 static func _words() -> Array:
 	var a = Ch1.arnor_words()
 	if a: return a
@@ -426,21 +435,17 @@ static func _words() -> Array:
 		"shore": return [lines("line.arnor.meet"), func(): _asked("meet", "house")]
 		"house":
 			if mended_all(): return [[lines("line.arnor.teach")[0], lines("line.arnor.wait.meat")[0]], func(): _asked("mended", "meat")]
-			return [line("line.arnor.wait.no-walls"), Callable()]
 		"meat":
 			if S.seen.has("boar"): return [lines("line.arnor.deer.bow" if S.held.has("bow") else "line.arnor.deer"), func(): _asked("deer", "deer")]
-			return [line("line.arnor.wait.meat"), Callable()]
 		"deer":
 			if count("roastVenison"): return [lines("line.arnor.supper"), _supper]
-			return [line("line.arnor.wait.deer"), Callable()]
-		"sleep": return [line("line.arnor.evening"), Callable()]
 		"boat": return [lines("line.arnor.teach").slice(1), func():
 			S.seen.mine = 1
 			_asked("boat", "east")]
 	if S.seen.get("graves", 0) == 1: return [lines("line.arnor.graves"), func():
 		S.seen.graves = 2
 		did("talk:arnor:graves")]
-	return [line("line.arnor.taught"), Callable()]
+	return [line(WAITS.get(S.q, "line.arnor.taught")), Callable()]
 
 static func _asked(moment: String, next: String) -> void:
 	did("talk:arnor:" + moment)
@@ -477,9 +482,9 @@ static func hush() -> void:
 
 ## The roast handed over: the day runs down to dusk, and he sits by the fire.
 static func _supper() -> void:
-	spend("roastVenison", 1)
-	did("gave:roastVenison:arnor")
 	UI.fade(func():
+		spend("roastVenison", 1)
+		did("gave:roastVenison:arnor")
 		if S.day.t < 19.9 and S.day.t > 4.0: S.day.t = 19.9
 		_asked("supper", "sleep")
 		place_arnor(true), 0.5)
@@ -503,7 +508,7 @@ static func gap() -> Variant:
 	if S.q != "house": return null
 	var p: Vector3 = hero().p
 	var best = null
-	var m := 2.6
+	var m := 3.0
 	for g in Houses.mends:
 		if g.on: continue
 		var d: float = Vector2(p.x - g.x, p.z - g.z).length()
@@ -579,7 +584,10 @@ static func _spit(f: Dictionary, c: Variant) -> Variant:
 
 static func _cook(dt: float) -> void:
 	if S.cook.is_empty() and _spits.is_empty(): return
-	for f in fires():
+	var all := fires()
+	for id in _spits.keys():
+		if not all.any(func(f): return f.id == id): _spit({"id": id}, null)   # his hearth was taken away
+	for f in all:
 		var c = S.cook.get(f.id)
 		var m = _spit(f, c)
 		if c == null: continue
@@ -599,9 +607,11 @@ static func what() -> Variant:
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
 	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
-	if h.swim or h.one.get("root"): return null
+	if h.swim: return Boat.near(p) if Boat.near(p) else Ship.near(p)   # over the side out of the water
+	if h.one.get("root"): return null
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
+		if o == null: o = Runes.carry(p)
 		if o: return o
 		var t = near(Things.tables + pieces("butch"), 2.6)
 		if t and Fight.on_table() == null: return {"label": "Lay it on the table", "x": t.x, "y": t.y + 1.2, "z": t.z, "go": Fight.lay.bind(t)}
@@ -641,6 +651,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	if not Cave.inside(): Runes.what(add, p)
 	var litter = Gather.by_hand(h)
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
 	var best = null
@@ -732,7 +743,7 @@ static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> voi
 	h.down = false
 	S.away = false
 	var to := Vector2(x, z)
-	if y != null: to = _beside(x, z)
+	if y != null: to = _beside(x, z, y)
 	h.p = Vector3(to.x, y if y != null else Land.height(to.x, to.y), to.y)
 	h.drawn = h.p.y
 	h.v = Vector3.ZERO
@@ -740,13 +751,13 @@ static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> voi
 	h.act("standup", {"from": 0.0 if slow else 0.35, "to": 0.98, "dur": 4.6 if slow else 2.2, "hit": 2.0, "root": true, "k": 200.0})
 	wear()
 
-## Free ground beside a bed.
-static func _beside(x: float, z: float) -> Vector2:
+## Free floor beside a bed, on the bed's own side of the wall.
+static func _beside(x: float, z: float, y: float) -> Vector2:
 	for i in 7:
 		var r := 1.1 + i * 0.2
 		for j in 13:
 			var q := Vector2(x + cos(j * 0.5) * r, z + sin(j * 0.5) * r)
-			if Main.it.clear(q.x, q.y): return q
+			if Main.it.clear(q.x, q.y) and not Houses.between(x, z, q.x, q.y, y): return q
 	return Vector2(x, z)
 
 ## He falls: he wakes where he last slept, or by the wreck, and has lost nothing.
@@ -830,10 +841,11 @@ static func _breath(dt: float, h: Variant) -> void:
 
 # ---- the save ----
 
-static func path(n: int) -> String: return "%s%d.save" % [SAVES, n]
+static func folder() -> String: return SAVES if keep else TRIAL
+static func path(n: int) -> String: return "%s%d.save" % [folder(), n]
 
 static func save() -> void:
-	if not keep or Main.it == null or Main.it.hero == null: return
+	if not (keep or trial) or Main.it == null or Main.it.hero == null: return
 	var h = hero()
 	if h.down: return
 	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
@@ -841,7 +853,7 @@ static func save() -> void:
 	S.built = Build.save()
 	S.painted = Paint.save()
 	S.when = Time.get_unix_time_from_system()
-	DirAccess.make_dir_recursive_absolute(SAVES)
+	DirAccess.make_dir_recursive_absolute(folder())
 	# written beside and moved over, so that a crash in the middle never hurts the save
 	var f := FileAccess.open(path(slot) + ".new", FileAccess.WRITE)
 	if f == null: return
@@ -868,6 +880,9 @@ static func take_over(d: Dictionary) -> void:
 		if not (s is Dictionary and ITEM.has(s.get("it")) and s.get("n", 0) > 0): F.slots[i] = null
 	for g in F.gear.keys():
 		if not ITEM.has(F.gear[g]): F.gear.erase(g)
+	if F.c1.has("autumn") and not d.has("season"):   # a save from before the year was kept
+		F.season = "autumn"
+		F.turned = int(F.day.n)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0

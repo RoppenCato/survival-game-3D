@@ -1,79 +1,375 @@
 class_name UI
-extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/ui.js (tools/export/frames.js). Whoever writes it puts its own words here.
+extends Control
+## Everything on the glass: what is told to him (taken things, a word, talk, quests, places), the panels (bag, shop, map, book, menu, start), the fade.
+## The other parts call the static functions here; Hud draws what is told while he plays, and each panel is a file of its own in src/ui/.
+## All sizes are units: the picture is 900 of them high, whatever the window. Every timer runs in tick, so that a test may step time by hand.
+
+const HIGH := 900
+const WIDE := 1600
+const DARK := 0.7               ## seconds a fade takes to close, and to open again
+const CFG := "user://settings.cfg"
 
 static var it: UI
-static var fading: Variant = null
-static var Z: Variant = {}
+static var fading: Variant = null       ## the fade while it closes and is held dark: {f, s, word, t}
+static var clock := 0.0
+static var toasts: Array = []           ## {it, n, label, t: since it last grew, age}
+static var noted := {}                  ## {x or c, age, long}
+static var said := {}                   ## {who, x, more, age}
+static var told_keys := {}              ## {l: [[key, what it does]], t: seconds left, age}
+static var quest_news: Array = []       ## {title, done, age, long}
+static var made_news: Array = []
+static var cards: Array = []
+static var flashes := {}
+static var moving := false              ## something among the news is on its way in or out
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "quest": true, "size": 1.0, "full": true, "fov": 62.0}
 
-static func dirty():
-	return null
+static var _open := ""
+static var _left_dark := false          ## the world is being set up anew behind a dark picture
+static var _dirty := true
+static var _faces := {}
 
-static func start(ctx = null, r = null):
-	return null
+var hud: Hud
+var panels := {}                        ## name: UiPanel
+var tip: UiTip
+var cover: ColorRect
+var _opening := 0.0                     ## the fade opening again
+var _word: Label
+var _mode := -1
 
-static func icon(k = null):
-	return null
+# ---- setting up ----
 
-static func toast(it = null, n = null, label = null):
-	return null
+static func start(glass: Variant = null, _r = null) -> void:
+	fading = null
+	clock = 0.0
+	toasts = []
+	noted = {}
+	said = {}
+	told_keys = {}
+	quest_news = []
+	made_news = []
+	cards = []
+	flashes = {}
+	_open = ""
+	_dirty = true
+	for r in Play.known():
+		if not Play.S.seen.has("r_" + r.it): Play.S.seen["r_" + r.it] = 2
+	it = null
+	if not glass is Node: return
+	it = UI.new()
+	UiChart.start()
+	UiPieces.start()
+	var h = Main.it.get("hud")
+	if h == null:
+		h = Hud.new()
+		glass.add_child(h)
+	it.hud = h
+	glass.add_child(it)
+	if _left_dark: dawn()
+	_left_dark = false
 
-static func note(x = null):
-	return null
+func _ready() -> void:
+	UiLook.start()
+	theme = UiLook.theme
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not Main.it.args.has("quiet"): load_settings()
+	fit()
+	apply()
+	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild]]:
+		var p: UiPanel = q[1].new()
+		p.visible = false
+		panels[q[0]] = p
+		add_child(p)
+	tip = UiTip.new()
+	add_child(tip)
+	cover = ColorRect.new()
+	cover.color = Color(0.035, 0.028, 0.024, 0.0)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cover)
+	_word = Label.new()
+	_word.add_theme_font_override("font", UiLook.italic)
+	_word.add_theme_font_size_override("font_size", 40)
+	_word.add_theme_color_override("font_color", UiLook.CREAM)
+	_word.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cover.add_child(_word)
+	cover.visible = false
 
-static func lack(c = null):
-	return null
+## The window's size is the picture's, and the letters are cut anew for it, so that everything is as sharp as the screen.
+static func fit() -> void:
+	if it == null: return
+	var w := it.get_window()
+	w.content_scale_size = Vector2i(WIDE, HIGH)
+	w.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	w.content_scale_factor = clampf(choices.size, 0.7, 1.3)
 
-static func quest(title = null, done = null):
-	return null
+## How the eye turns for a movement of the mouse, as he has set it.
+static func aimed(d: Vector2) -> Vector2:
+	return Vector2(d.x, -d.y if choices.invert else d.y) * float(choices.mouse)
 
-static func fresh():
-	return null
+## What he has set of the picture; the window itself only when asked to.
+static func apply(window := false) -> void:
+	if Main.it and Main.it.cam: Main.it.cam.fov = clampf(choices.fov, 45.0, 90.0)
+	if window and not Main.it.args.has("quiet"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if choices.full else DisplayServer.WINDOW_MODE_WINDOWED)
 
-static func keys(l = null, s = 9):
-	return null
+static func load_settings() -> void:
+	var c := ConfigFile.new()
+	if c.load(CFG) != OK: return
+	for k in choices:
+		var v = c.get_value("game", k, choices[k])
+		if typeof(v) == typeof(choices[k]): choices[k] = v
 
-static func speech(who = null, x = null, more = null):
-	return null
+static func save_settings() -> void:
+	if Main.it.args.has("quiet"): return
+	var c := ConfigFile.new()
+	c.load(CFG)
+	for k in choices: c.set_value("game", k, choices[k])
+	c.save(CFG)
 
-static func flash(k = null, a = 1):
-	return null
+# ---- what is told ----
 
-static func fade(f = null, s = 0.6, word = null):
-	if f: f.call()
-	return null
+## Something he carries has changed: everything that shows it is drawn anew before the next picture.
+static func dirty() -> void: _dirty = true
 
-static func now():
-	return null
+static func now() -> void:
+	_dirty = false
+	if it == null: return
+	it.hud.fresh()
+	if _open: it.panels[_open].refresh()
+	elif it.panels.build.visible: it.panels.build.refresh()
 
-static func fit():
-	return null
+static func icon(k: Variant = null) -> Texture2D:
+	return UiLook.icon(str(k))
 
-static func tick(dt = null):
-	return null
+## A thing taken: +3 Wood. The same thing again within a moment grows the first. With a label it says that instead (eaten, learnt).
+static func toast(k: Variant, n: Variant = 1, label: Variant = null) -> void:
+	var name: String = Play.ITEM[k].n
+	for t in toasts:
+		if label == null and t.n > 0 and t.it == k and t.t < 2.2:
+			t.n += int(n)
+			t.t = 0.0
+			t.label = "+%d  %s" % [t.n, name]
+			moving = true
+			return
+	toasts.append({"it": k, "n": 0 if label else int(n), "t": 0.0, "age": 0.0, "label": "%s  %s" % [name, str(label).to_lower()] if label else "+%d  %s" % [int(n), name]})
+	if toasts.size() > 6: toasts.pop_front()
+	moving = true
 
-static func open(p = null, id = null):
-	return null
+static func note(x: Variant = null) -> void:
+	noted = {"x": str(x), "age": 0.0, "long": 1.9 + str(x).length() * 0.02}
+	moving = true
 
-static func shut(quiet = null):
-	return null
+## What it takes and he is short of.
+static func lack(c: Variant = null) -> void:
+	noted = {"c": c, "age": 0.0, "long": 2.4}
+	moving = true
+	Snd.say("block", 0.25)
 
-static func fog():
-	return ""
+static func quest(title: Variant, done: Variant = false) -> void:
+	quest_news.append({"title": str(title), "done": bool(done), "age": 0.0, "long": 3.6})
+	moving = true
 
-static func reach():
-	return null
+## Recipes known since the last look: told once, together, and marked in the bag until he has looked at them.
+static func fresh() -> void:
+	var l := []
+	for r in Play.known():
+		if Play.S.seen.has("r_" + r.it): continue
+		Play.S.seen["r_" + r.it] = 1
+		l.append(r.it)
+	if l.is_empty(): return
+	var title: String = Play.ITEM[l[0]].n + ("  and %d more" % (l.size() - 1) if l.size() > 1 else "")
+	made_news.append({"title": title, "it": l[0], "done": false, "age": 0.0, "long": 4.6})
+	moving = true
+	if not Play.S.seen.has("keyTab"):
+		Play.S.seen.keyTab = 1
+		keys([["Tab", "your bag, and what you can make"]])
+	dirty()
 
-static func map_tick():
-	return null
+## Bare keys, bottom left, for so many seconds: [["Tab", "your bag"], ...].
+static func keys(l: Variant, s: float = 9.0) -> void:
+	told_keys = {} if l == null or l.is_empty() else {"l": l, "t": s, "age": 0.0}
 
-static func shop(title = null, sub = null, rows = null):
-	return null
+## Somebody says something (null: he is done). With no name it is told, not said.
+static func speech(who: Variant = null, x: Variant = null, more: Variant = false) -> void:
+	if x == null: said = {}
+	else: said = {"who": str(who) if who else "", "x": str(x), "more": more == true, "age": 0.0}
+	if it: it.hud.words.queue_redraw()
 
-static func card(t = null, x = null):
-	return null
+## A painted face for the talk board, where there is one.
+static func face(who: String) -> Texture2D:
+	var k := who.to_lower().replace(" ", "_")
+	if not _faces.has(k):
+		var path := "res://ui/portrait/%s.png" % k
+		_faces[k] = load(path) if k and ResourceLoader.exists(path) else null
+	return _faces[k]
 
-static func ending():
-	return null
+## The whole picture for a moment: "hurt", "white" (lightning), "mark" (a thing is his).
+static func flash(k: Variant, a: float = 1.0) -> void:
+	flashes[k] = maxf(flashes.get(k, 0.0), a)
 
-static func is_open() -> String: return ""
+## A place, in the map's lettering.
+static func card(t: Variant, x: Variant = null) -> void:
+	cards.append({"t": str(t), "x": str(x) if x else "", "age": 0.0, "long": 5.8 if x else 4.4})
+	moving = true
+
+static func marks() -> Array:
+	return Quests.marks()
+
+# ---- the fade ----
+
+## Dark, then f is done, then s seconds with a word, then light again. Whatever happens f is called, once.
+static func fade(f: Variant, s: float = 0.6, word: Variant = null) -> void:
+	if it == null:
+		if f is Callable and f.is_valid(): f.call()
+		return
+	if fading != null:       # one while another still closes: that one's deed first
+		var was: Dictionary = fading
+		fading = null
+		if not was.done: was.f.call()
+	fading = {"f": f if f is Callable else Callable(), "s": s, "word": str(word) if word else "", "t": 0.0, "done": false}
+
+func _fade(dt: float) -> void:
+	if fading != null:
+		fading.t += dt
+		cover.visible = true
+		cover.color.a = maxf(cover.color.a, smoothstep(0.0, 1.0, clampf(fading.t / DARK, 0.0, 1.0)))
+		_word.text = fading.word
+		_word.modulate.a = clampf((fading.t - DARK) * 3.0, 0.0, 1.0)
+		if fading.t >= DARK and not fading.done:
+			fading.done = true
+			var q: Dictionary = fading
+			if q.f.is_valid(): q.f.call()
+			if fading != q: return
+		if fading != null and fading.t >= DARK + fading.s:
+			fading = null
+			_opening = 1.0
+	elif _opening > 0.0:
+		_opening = maxf(0.0, _opening - dt / DARK)
+		cover.color.a = smoothstep(0.0, 1.0, _opening)
+		_word.modulate.a = cover.color.a
+		cover.visible = _opening > 0.0
+
+## The picture comes up out of the dark: a game begun or gone on with.
+static func dawn() -> void:
+	if it == null: return
+	it._opening = 1.0
+	it.cover.color.a = 1.0
+	it.cover.visible = true
+	it._word.text = ""
+
+## The world is to be set up anew (another game, the start screen): behind the dark, and light again when it stands.
+static func leave_for(deed: Callable) -> void:
+	fade(func():
+		_left_dark = true
+		deed.call(), 5.0)
+
+# ---- the panels ----
+
+static func is_open() -> String: return _open
+
+## "bag" (id: a chest), "map", "book", "menu", "title", "end". The same key shuts what it opened.
+static func open(p: Variant, id: Variant = null) -> void:
+	if it == null or not it.panels.has(p): return
+	if _open == p:
+		shut()
+		return
+	shut(true)
+	Play.hush()
+	Fight.let_go()
+	Main.it.hands.drop()
+	_open = p
+	var q: UiPanel = it.panels[p]
+	q.come(id)
+	Snd.say({"map": "page", "book": "open"}.get(p, "tap"), 0.7)
+	dirty()
+
+static func shut(quiet: Variant = false) -> void:
+	if it == null or _open == "": return
+	var was := _open
+	_open = ""
+	it.panels[was].go()
+	it.tip.hide_now()
+	if not quiet: Snd.say("close" if was == "book" else "tap", 0.5)
+	dirty()
+
+## Somebody's trade: rows is a Callable that gives them anew, see Ch1._swaps.
+static func shop(title: Variant, sub: Variant, rows: Variant) -> void:
+	if it == null: return
+	it.panels.shop.deal(str(title), str(sub) if sub else "", rows)
+	if _open != "shop": open("shop")
+
+## The end of what there is.
+static func ending() -> void:
+	if _open != "end": open("end")
+
+# ---- what of the world he has seen (src/ui/chart.gd) ----
+
+static func fog() -> String: return UiChart.fog_text()
+static func reach() -> void: UiChart.see_all()
+static func map_tick() -> void: UiChart.tick()
+
+# ---- each frame ----
+
+static func tick(dt: float = 0.0) -> void:
+	if it: it._step(dt)
+
+func _step(dt: float) -> void:
+	clock += dt
+	_fade(dt)
+	_news(dt)
+	UiChart.tick()
+	if _dirty: now()
+	hud.tick(dt)
+	if _open: panels[_open].tick(dt)
+	elif panels.build.visible: panels.build.tick(dt)
+	tip.tick(dt)
+	_mouse()
+
+func _news(dt: float) -> void:
+	if not _open in ["", "bag", "shop"]: return          # told when he is back
+	for l in [toasts, cards.slice(0, 1), quest_news.slice(0, 1), made_news.slice(0, 1)]:
+		for q in l:
+			q.age += dt
+			if q.has("t") and q.t is float: q.t += dt
+	if quest_news and quest_news[0].age - dt <= 0.0: Snd.say("questdone" if quest_news[0].done else "questnew", 0.8)
+	toasts = toasts.filter(func(t): return t.t < 3.2)
+	for l in [cards, quest_news, made_news]:
+		if l and l[0].age > l[0].long: l.pop_front()
+	if noted:
+		noted.age += dt
+		if noted.age > noted.long: noted = {}
+	_pieces()
+	if said: said.age += dt
+	if told_keys:
+		told_keys.age += dt
+		if _open == "": told_keys.t -= dt
+		if told_keys.t <= 0.0: told_keys = {}
+	for k in flashes.keys():
+		flashes[k] -= dt * {"hurt": 2.9, "white": 2.6, "mark": 1.4}.get(k, 2.0)
+		if flashes[k] <= 0.0: flashes.erase(k)
+	var was := moving
+	moving = not (toasts.is_empty() and cards.is_empty() and quest_news.is_empty() and made_news.is_empty() and noted.is_empty())
+	if was and not moving: hud.news.queue_redraw()
+
+## The board of pieces is the builder's to open and shut; its pictures are made as soon as he begins to build.
+func _pieces() -> void:
+	if Builder.on and not UiPieces.ready(): UiPieces.bake()
+	var up: bool = Builder.on and Builder.board_open() and _open == ""
+	var p: UiPanel = panels.build
+	if up == p.visible: return
+	if up: p.come()
+	else: p.go()
+
+## The mouse is his eye while he plays and a pointer while anything stands open. Tests leave Robin's own alone.
+func _mouse() -> void:
+	if Main.it.args.has("quiet"): return
+	var free: bool = _open != "" or Builder.board_open() or not get_window().has_focus()
+	var m := Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
+	if m == _mode and Input.mouse_mode == m: return
+	_mode = m
+	Input.mouse_mode = m

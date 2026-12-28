@@ -48,8 +48,11 @@ var want := 0.0
 var go := 0.0             ## whether it wanders
 var hooked := false
 var dust := 0.0
+var wary := 0.0           ## it has heard something, and stands listening
+var eats := true          ## its head is down in the grass while it stands
 var fire := 0.0           ## it burns this long yet
-var hop := 0.0            ## it is in the air over a fence
+var hop := 0.0            ## it is in the air over a fence, or springing back
+var hop_up := 1.05        ## and how high that takes it
 var gone := 0.0           ## how long it has lain
 var held := false         ## carried, or on a table
 var wait := 0.0           ## another of its kind comes after this long
@@ -98,8 +101,6 @@ var _drawn := 0.0
 var _pit := 0.0
 var _rock := Vector2.ZERO    ## how a blow has set it rocking: forward, aside
 var _rock_v := Vector2.ZERO
-var _phase := 0.0
-var _idle := 0.0
 var _paces := 0.0
 var _flat := 0.0
 var _late := 0.0
@@ -149,6 +150,7 @@ func put(at_x: float, at_z: float) -> void:
 	grudge = 0.0
 	flash = 0.0
 	fire = 0.0
+	wary = 0.0
 	one = {}
 	laid_out = false
 	by_him = false
@@ -204,9 +206,8 @@ func flee(from: Vector3) -> void:
 
 # ---------------------------------------------------------------- struck
 
-## Struck: `from` where the blow came from, hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
-## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Gives back "held", "broke", "hit" or "dead".
-## from: where the blow came from, anything with an x and a z. Tells how it went: "held", "broke", "hit" or "dead".
+## Struck. where: where the blow came from, anything with an x and a z; hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
+## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Tells how it went: "held", "broke", "hit" or "dead".
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
 	var from := Vector3(where.x, p.y, where.z)
@@ -234,14 +235,14 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg
 	grudge = 12.0
-	flash = 0.09
+	flash = 0.11
 	sq = 1.0
 	blow = {"x": u.x, "z": u.z, "k": minf(1.8, hard)}
 	push += u * Fight.FEEL.throw * hard
 	# the blow rocks it over the way it goes
 	var q := atan2(u.x, u.z) - yaw
 	_rock_v += Vector2(cos(q) * 1.0, -sin(q) * 1.4) * hard
-	if fig and fig.has_method("struck"): fig.call("struck", u, hard)
+	if fig: fig.struck(u, hard)
 	Bits.burst("blood", p + Vector3(0, K.tall * 0.65, 0), int(7 + 6 * minf(2.0, hard)), 0.0, 0.8 + 0.25 * hard, u * (1.2 + 1.3 * hard))
 	if hp <= 0.0:
 		_die(u, hard)
@@ -274,30 +275,44 @@ func _answer(hard: float, unaware: bool) -> void:
 		t = 1.0
 	wake()
 	if st == "rest" and open > 0.0 and hard < 1.5:   # it reels from a parry: let it reel
+		_jerk(0.24)
 		return
 	var mid := st == "wind" or st == "strike"
-	# a man struck a moment ago stands the next light blow and answers it: nobody is held helpless by quick cuts
-	if K.has("man") and not mid and hard < 1.5 and pz > 0.0:
+	# one struck a moment ago stands the next light blow and answers it: nobody is held helpless by quick cuts
+	if not mid and hard < 1.5 and pz > 0.0:
 		cd = 0.0
 		Foes.turns.last = -9.0
-		one = {"n": "hit", "t": 0.0, "d": 0.16}
+		_jerk(0.18)
 		return
 	if not mid: pz = Foes.WAYS.poise
+	if not mid and hard < 1.5 and rng.randf() < K.get("spring", 0.0):   # it leaps back out of reach, and is soon in again
+		push += Vector3(p.x - him.p.x, 0.0, p.z - him.p.z).normalized() * 6.5
+		hop = HOP
+		hop_up = 0.28
+		_jerk(0.24)
+		st = "close"
+		cd = 0.35 + rng.randf() * 0.5
+		return
 	var boss: bool = K.has("boss")
 	if hard >= 1.5 and not boss or not mid and not boss or hard >= 2.2:
-		if st != "rest" or hard >= 1.5: one = {"n": "hit", "t": 0.0, "d": 0.62 if K.has("man") and hard >= 1.5 else 0.28, "far": hard >= 1.5}
+		_jerk(0.28 if hard < 1.5 else 0.62 if K.has("man") else 0.34, hard >= 1.5)
 		if not mid or not K.has("firm"):
 			a = {}
 			if st != "rest":
 				st = "rest"
 				t = 0.75 if hard >= 1.5 else 0.34
 
+## Its body gives to the blow; far: it reels all the way through.
+func _jerk(secs: float, far := false) -> void:
+	one = {"n": "hit", "t": 0.0, "d": secs}
+	if far: one.far = true
+
 func _answer_boar(hard: float) -> void:
 	if calm() or st == "rest":
 		st = "turn"
 		t = 0.5
 	if st == "charge" or (st == "warn" or st == "gore") and hard < 1.5: return
-	one = {"n": "hit", "t": 0.0, "d": 0.28}
+	_jerk(0.28)
 	if hard >= 1.5:
 		st = "rest"
 		t = 0.9
@@ -324,8 +339,13 @@ func _die(u: Vector3, hard: float) -> void:
 	push += Vector3(sin(yaw), 0, cos(yaw)) * v * 0.8 + u * 1.2 * hard
 	one = {"n": "death", "t": 0.0, "d": 1.05 if K.has("man") else 0.75}
 	_voice(1.2 if K.has("man") else 1.1, 0.8 if K.has("man") else 0.85)
-	if fig: fig.die(Vector3(p.x - u.x, p.y, p.z - u.z), hard)
+	_fall(Vector3(p.x - u.x, p.y, p.z - u.z), hard)
 	Fight.killed(self)
+
+func _fall(from: Vector3, hard: float) -> void:
+	if fig == null: return
+	fig.die(from, hard, push * 0.55)
+	if fig.fall: push = Vector3.ZERO
 
 ## Laid out by the cudgel.
 func lay(from: Vector3) -> void:
@@ -340,7 +360,7 @@ func lay(from: Vector3) -> void:
 	a = {}
 	one = {"n": "death", "t": 0.0, "d": 0.75}
 	Bits.burst("dust", p + Vector3(0, 0.3, 0), 6)
-	if fig: fig.die(from, 0.5)
+	_fall(from, 0.5)
 	Fight.killed(self)
 
 # ---------------------------------------------------------------- one frame
@@ -354,7 +374,7 @@ func tick(dt: float) -> void:
 	t -= dt
 	open -= dt
 	gave -= dt
-	flash -= dt
+	flash -= Fight.real   # the blink goes over also while the blow holds the time still
 	grudge -= dt
 	bal_t += dt
 	if bal_t > 1.5: bal = maxf(0.0, bal - 12.0 * dt)
@@ -422,7 +442,9 @@ func _go(dt: float) -> void:
 			var e := Vector2(n.x, n.z) - c
 			var l := e.length()
 			if leaps and l < 1.5 and q[5] - Land.height(c.x, c.y) < 1.25:
-				if hop <= 0.0 and (c.x - p.x) * s.x + (c.y - p.z) * s.z > 0.0: hop = HOP
+				if hop <= 0.0 and (c.x - p.x) * s.x + (c.y - p.z) * s.z > 0.0:
+					hop = HOP
+					hop_up = 1.05
 				continue
 			if l < 0.5:
 				e = e / l if l > 0.001 else Vector2(1, 0)
@@ -475,7 +497,10 @@ func _apart() -> void:
 
 func _show(dt: float) -> void:
 	_drawn = Hero.toward(_drawn, p.y, 16.0, dt)
-	if held: return
+	if held:
+		if fig and fig.fall: fig.fall.end()
+		return
+	if fig and fig.fall: p = Vector3(fig.fall.place().x, Land.height(fig.fall.place().x, fig.fall.place().z), fig.fall.place().z)
 	var far := 110.0 if K.has("tame") else 170.0
 	visible = d < far
 	if not visible or fig == null: return
@@ -485,7 +510,7 @@ func _show(dt: float) -> void:
 	var h := minf(dt, 0.02)
 	_rock_v += (-_rock * 210.0 - _rock_v * 13.0) * h
 	_rock += _rock_v * h
-	position = Vector3(p.x, _drawn + (sin(PI * hop / HOP) * 1.05 if hop > 0.0 else 0.0), p.z)
+	position = Vector3(p.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z)
 	if alive or K.has("man") and not fig.fall: basis = Basis.from_euler(Vector3(_pit + _rock.x * (0.6 if K.has("man") else 1.0), yaw, _rock.y * (0.6 if K.has("man") else 1.0)))
 	if not alive and fig.fall == null:   # it comes to lie as the ground slopes
 		_flat = minf(1.0, _flat + dt * 1.6)
@@ -496,7 +521,7 @@ func _show(dt: float) -> void:
 		sq = sq * exp(-13.0 * dt) if sq > 0.01 else 0.0
 		scale = Vector3(1.0 + 0.07 * sq, 1.0 - 0.11 * sq, 1.0 + 0.07 * sq) * size
 	else: scale = Vector3.ONE * size
-	fig.flash(Fight.FEEL.blink if flash > 0.0 else 0.0)
+	fig.flash(Fight.FEEL.blink * clampf(flash / 0.05, 0.0, 1.0))
 	if not alive and push.length() > 1.2 and rng.randf() < dt * 22.0: Bits.burst("dust", p + Vector3(0, 0.08, 0), 2)
 	if K.has("man"): _show_man(dt)
 	else: _show_beast(dt)
@@ -507,46 +532,13 @@ func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void
 	var x2 := layer.act(n)
 	if x2: x2.set_part(clampf(u, 0.0, 0.999))
 
-## Where in its cut a blow stands: slowly back, fast through, and out of it.
-func _cut(C: Dictionary, A: Dictionary) -> float:
-	var low: float = C.a + (C.at - C.a) * 0.45
-	if st == "wind": return C.a + (low - C.a) * minf(1.0, 1.0 - t / wt)
-	var u: float = minf(1.0, 1.0 - t / A.dur)
-	if u < A.hit: return low + (C.at - low) * pow(u / A.hit, 1.5)
-	return C.at + (C.b - C.at) * (1.0 - pow(1.0 - (u - A.hit) / (1.0 - A.hit), 1.8))
-
+## A man's body is src/man.gd's: it reads what he is about here.
 func _show_man(dt: float) -> void:
-	_idle += dt
-	var legs := fig.low
-	var body := fig.up if fig.up else fig.low
-	var going := absf(v) + absf(sv)
-	var gait := "idle"
-	if going > 0.25 and alive:
-		gait = "run" if v > K.trot * 1.15 else "jog" if going > 2.0 else "walk"
-		var pace: float = K.pace[1] if gait == "run" else K.pace[2] if gait == "jog" else K.pace[0]
-		var c: Fig.Clip = fig.S.clips[gait]
-		_phase = fposmod(_phase + dt * (going if v > -0.1 else -going) / pace / c.t, 1.0)
-		_at(legs, gait, _phase, dt, 9.0)
-	elif alive: legs.mix("idle", 1.0, dt, 9.0)
 	if one:
 		one.t += dt
-		if one.n == "death":
-			_at(legs, "death", one.t / one.d, dt, 16.0)
-			if body != legs: _at(body, "death", one.t / one.d, dt, 16.0)
-		else:
-			_at(body, one.n, one.t / one.d * (0.9 if one.has("far") else 0.45), dt, 24.0)
-			if going < 0.3: _at(legs, one.n, one.t / one.d * (0.9 if one.has("far") else 0.45), dt, 24.0)
-			if one.t >= one.d: one = {}
-	elif a and (st == "wind" or st == "strike"):
-		var q := _cut(a.clip, a)
-		_at(body, a.clip.c, q, dt, 13.0 if st == "wind" else 30.0)
-		if going < 0.3: _at(legs, a.clip.c, q, dt, 13.0 if st == "wind" else 30.0)
-	elif (up > 0.0 or gave > 0.0) and fig.has_clip("block"): _at(body, "block", 0.5 if gave <= 0.0 else 0.35 + 0.5 * (0.30 - gave), dt, 22.0)
-	elif gait == "idle": body.mix("idle", 1.0, dt, 9.0)
-	else: _at(body, gait, _phase, dt, 9.0)
-	legs.advance(dt)
-	if body != legs: body.advance(dt)
-	_pose()
+		if one.t >= one.d and one.n != "death": one = {}
+	if fig.fall: fig.fall.tick(dt)
+	else: Man.fighter(self, dt, him)
 
 func _show_beast(dt: float) -> void:
 	var L := fig.low
@@ -563,18 +555,17 @@ func _show_beast(dt: float) -> void:
 		elif S > 2.0 and fig.has_clip("trot"): n = "trot"
 		elif S > 0.12: n = "walk"
 		if n == "idle":
-			if K.has("tame") and st == "graze": n = "peck" if fig.has_clip("peck") else "graze"
-			elif k == "deer" and st == "graze" and fig.has_clip("graze"): n = "graze"
+			if wary > 0.0 and fig.has_clip("alert"): n = "alert"
+			elif st == "graze" and eats: n = "peck" if fig.has_clip("peck") else "graze" if fig.has_clip("graze") else n
 			L.mix(n, 0.9, dt, 8.0)
 		else: _gait(L, n, -S if v < -0.1 else S, dt)
 	L.advance(dt)
 	_pose()
 
-## Its steps share one clock, so that it changes pace on the same foot, and keep up with the ground.
+## Its steps share one clock, so that it changes pace on the same foot, and keep up with the ground (src/paws.gd).
 func _gait(L: Fig.Layer, n: String, speed: float, dt: float) -> void:
-	var pace: float = {"walk": K.pace[0], "run": K.pace[1], "trot": K.pace[2] if K.pace.size() > 2 else K.pace[0] * 2.4}[n]
-	_phase = fposmod(_phase + dt * clampf(speed / pace / size, -2.4, 2.4) / fig.S.clips[n].t, 1.0)
-	_at(L, n, _phase, dt, 9.0)
+	L.mix(n, 0.0, dt, 9.0)
+	Paws.of(fig).gait(n, speed, dt)
 
 func _show_blow(L: Fig.Layer, dt: float) -> void:
 	var wind := st == "wind"
@@ -595,6 +586,9 @@ func _pose() -> void:
 	if fig.fall:
 		fig.fall.tick(_dt)
 		return
-	if not fig.seen(): return
+	if not fig.seen():
+		if fig.paws: fig.paws.loose()
+		return
 	fig.sample()
+	Paws.beast(self, _dt, him)
 	fig.write()

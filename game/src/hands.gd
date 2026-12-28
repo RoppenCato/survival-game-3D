@@ -11,6 +11,9 @@ var auto := false
 var walk_on := false
 var sneak_on := false
 var aim := false         ## the bow is up
+var face := false        ## he turns to what he looks at: guard, bow, a blow wound up
+var foe := false         ## something near means him harm
+var foe_d := 99.0        ## and how near
 var build := false       ## he builds
 var wind := true         ## he has breath to run
 
@@ -20,3 +23,5 @@ func drop() -> void:
 	rmb = false
 	use = false
 	auto = false
+	face = false
+	aim = false

@@ -27,11 +27,10 @@ static var _old: Variant = null ## the Old Man
 static var _old_stone: Node3D = null
 static var _pack_t := 6.0
 static var _seen_t := 0.0
-static var _autumn := 0.0
 
 static func c() -> Dictionary: return Play.S.c1
 static func holds(r: String) -> bool: return Play.S.runes.has(r)
-static func riting() -> bool: return not _rite.is_empty()
+static func riting() -> bool: return not _rite.is_empty() or Runes.riting()
 static func old_man() -> Variant: return _old
 
 static func _dist(q: Variant, p: Variant) -> float:
@@ -47,7 +46,6 @@ static func start(into: Node3D) -> void:
 	_old = null
 	_old_stone = null
 	_pack_t = 6.0
-	_autumn = 1.0 if c().has("autumn") else 0.0
 	_stock()
 	_lay_old_stone()
 	if c().get("blot", 0) == 2:
@@ -179,7 +177,9 @@ static func _hallveig() -> Array:
 			c().blot = 1
 			_said("hallveig", "wait")]
 		1: return [_one("line.blot.wait"), Callable()]
-		2: return [[Text.lines("line.blot.wolf")[1]], dusk]
+		2:
+			if c().get("rite"): return [[Text.lines("line.blot.rite")[6]], Callable()]     # it has been, and the stone waits for him
+			return [[Text.lines("line.blot.wolf")[1]], dusk]
 		3: return [Text.lines("line.blot.altar"), func():
 			c().blot = 4
 			_said("hallveig", "altar")]
@@ -278,6 +278,9 @@ static func _learn(q: Dictionary) -> String:
 	UI.fresh()
 	Snd.say("chop", 0.5)
 	Play.did("learnt:" + q.id.substr(2))
+	if q.id == "l_sail" and sail_why() == "" and not c().get("so"):     # both crafts at one visit: what he says of the sail is on the board
+		c().so = 1
+		_said("aslak", "sail-open")
 	Play.save()
 	return Text.lines("line.aslak.craft")[1] if q.id == "l_ship" else Text.lines("line.aslak.provisions")[0]
 
@@ -369,8 +372,8 @@ static func _rite_tick(dt: float) -> void:
 	if out < 1.0: return
 	_rite = {}
 	Main.it.storm(0.0)
-	c().rite = 1
-	UI.speech("Hallveig", said[6])
+	if c().get("blot", 0) == 2: c().rite = 1     # he may have the stone in his hand already
+	if Play.talk == null: UI.speech("Hallveig", said[6])
 	Play.later(4.2, func(): if Play.talk == null: UI.speech(null))
 	Folk.release(0)
 	if _wolf:
@@ -480,8 +483,9 @@ static func _carve(p: Dictionary) -> void:
 		Play.save())
 
 static func _pour(p: Dictionary) -> void:
-	Play.spend("wolfBlood", 1)
 	Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 1.1, "hit": 0.5, "root": true, "on": func():
+		if not Play.can({"wolfBlood": 1}): return
+		Play.spend("wolfBlood", 1)
 		c().filled = 1
 		Snd.say("drip", 6.0)
 		Bits.burst("blood", Vector3(p.x, p.y + 0.4, p.z), 14, 0.8)
@@ -573,7 +577,7 @@ static func _packs(dt: float) -> void:
 		return
 	var h = Main.it.hero
 	_pack_t -= dt
-	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or out.any(func(b): return b.alive): return
+	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or Runes.riting() or out.any(func(b): return b.alive): return
 	_pack_t = 9.0
 	var l := _land(1)
 	var p: Vector3 = h.p
@@ -677,7 +681,7 @@ static func _skin() -> void:
 static func _lay_old_stone() -> void:
 	if c().get("oldman", 0) != 1 or _old_stone: return
 	var r: Array = c().om_at
-	_old_stone = _stand("runestone", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
+	_old_stone = _stand("runestone_1", 0.7, Vector3(r[0], Land.height(r[0], r[1]) - 0.05, r[1]), Vector3(0.25, 0.7, 0.2))
 
 static func _strong() -> void:
 	Play.converse("", [Text.lines("line.rune.strong-back")[1]], func():
@@ -694,8 +698,8 @@ static func _strong() -> void:
 static func morning() -> void:
 	if c().get("due"):
 		c().due = 0
-		c().autumn = 1
-		UI.card("Autumn", _bare(Text.lines("line.year.opens")[2]))
+		c().autumn = 1       # the village's blót has been: the first summer is over
+		Runes.turn()
 	if Play.S.q == "done" and not c().has("arnor") and home() != null:
 		c().arnor = 1
 		var s = land()
@@ -748,10 +752,9 @@ static func refuse(g: Dictionary) -> String:
 
 static func tick(dt: float) -> void:
 	if it == null: return
-	if riting(): _rite_tick(dt)
+	if _rite: _rite_tick(dt)
+	Runes.tick(dt)
 	_flicker(dt)
-	_autumn = move_toward(_autumn, 1.0 if c().has("autumn") else 0.0, dt * 0.4)
-	RenderingServer.global_shader_parameter_set("uAutumn", _autumn)
 	if Cave.inside(): return
 	_packs(dt)
 	_seen_t -= dt

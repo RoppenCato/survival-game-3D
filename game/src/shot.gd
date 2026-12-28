@@ -14,6 +14,10 @@ var main: Node3D
 
 func _ready() -> void:
 	var a: Dictionary = main.args
+	if a.has("prof"):
+		await prof()
+		get_tree().quit()
+		return
 	if a.has("hands"):
 		await hands()
 		get_tree().quit()
@@ -37,10 +41,6 @@ func _ready() -> void:
 		Sky3.hour = float(a.get("clock", "11"))
 		Sky3.pace = 0.0
 		weather(a)
-		main.hud.paused = false
-		main.hud.first = false
-		main.hud.age = 99.0
-		main.hero.keys = {"-": 1}
 		for i in 4: await get_tree().process_frame
 		for q in a.play.split(";", false):
 			var w: PackedStringArray = q.strip_edges().split(" ", false)
@@ -48,7 +48,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if not a.has("shot") and not a.has("looks") and not a.has("steep"): return
-	main.hud.visible = false
+	if main.hud: main.hud.visible = false
 	if a.has("clock"): Sky3.hour = float(a.clock)
 	Sky3.pace = 0.0
 	weather(a)
@@ -122,8 +122,8 @@ func act(c: String, x: String, y: String) -> void:
 			if v.size() > 2:
 				h.yaw = float(v[2])
 				main.view.yaw = h.yaw
-		"key": h.keys[x] = 1
-		"up": h.keys.erase(x)
+		"key": main.hands.k[x] = 1.0
+		"up": main.hands.k[x] = 0.0
 		"wait": await wait(int(x))
 		"yaw": main.view.yaw = float(x)
 		"turn": main.view.yaw += float(x)
@@ -137,14 +137,19 @@ func act(c: String, x: String, y: String) -> void:
 				main.free_eye = false
 				aside = ""
 			else: aside = x
+		"do": await load("res://tests/play_%s.gd" % x).new().run(self, y)   # a played piece of its own: do build house
 		"press": Fight.press(true)
 		"release": Fight.press(false)
 		"guard": Fight.guard(x != "0")
-		"take": Arena.pick(["sword", "axe", "fist"].find(x) if x in ["sword", "axe", "fist"] else int(x))
-		"jump": h.want_jump = 0.12
+		"take":   # by the item's name, given him if he has it not
+			if not Play.count(x): Play.give(x, 1, true)
+			for i in 6: if Play.S.slots[i] and Play.S.slots[i].it == x and Play.in_hand() != x: Play.use(i)
+		"wear":   # wear shield shield; wear tunic wolfTunic
+			Play.S.gear[x] = y
+			Play.wear()
+		"jump": main.hands.jump = true
 		"dash": Fight.dash()
-		"rise": h.rise()
-		"hp": h.hp = float(x)
+		"hp": Play.S.hp = float(x)
 		"clock":
 			Sky3.to(float(x))
 		"day":
@@ -164,39 +169,60 @@ func act(c: String, x: String, y: String) -> void:
 				l.append(Time.get_ticks_usec() - t0)
 			l.sort()
 			print("the sky's code: ", l[200], " us in the middle, ", l[390], " at worst")
+		"wild":   # finch, tit, catcher, dunlin, hare, fish y metres before him
+			var at: Vector3 = h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * float(y)
+			if x == "hare": Wild.hare(at.x, at.z).yaw = h.yaw + 1.3
+			elif x == "dragon" or x == "fly":   # the eye by one of them, y metres off
+				var L: Array = (Wild.it._dragons if x == "dragon" else Wild.it._flies).filter(func(q: Wild.Fly) -> bool: return q.on)
+				if L:
+					main.free_eye = true
+					main.cam.look_at_from_position(L[0].p + Vector3(0.6, 0.5, 0.6).normalized() * float(y), L[0].p)
+			elif x == "eye":   # the eye by the first of them, y metres off
+				var q: Vector3 = Wild.hares[0].p if Wild.hares else Wild.it._fish[0][0] if Wild.it._fish else Wild.flocks[0].L[0].p if Wild.flocks else Wild.it._dragons[0].p
+				main.free_eye = true
+				main.cam.look_at_from_position(q - Vector3(sin(h.yaw), -0.25, cos(h.yaw)) * float(y), q + Vector3(0, 0.15, 0))
+			elif x == "fish": Wild.it.leap(at.x, at.z, h.yaw + 1.4, 0.5, 2)
+			elif x == "state": print(Wild.state())
+			else: Wild.flock(x, at.x, at.z)
+		"boat":   # aboard the rowboat, out at a place: x,z,yaw
+			var w := Array(x.split(","))
+			Play.S.q = "done"
+			Play.S.boat = {"x": float(w[0]), "z": float(w[1]), "yaw": float(w[2])}
+			Boat.start_over()
+			h.place(Vector3(float(w[0]), 0.4, float(w[1])), float(w[2]))
+			Boat.board()
+		"deep": Deep.send(x)   # fish, whale, great, serpent
+		"pod": Deep.call_pod()
+		"drift": Deep.call_drift(int(x), float(y))   # which, how far ahead
 		"birds":   # geese, crows, eagle, star
 			Skylife.it.callv("call_" + x, [h.p, 0.0].slice(0, 2 if x == "geese" else 1 if x != "star" else 0))
 		"foe":   # the man set before him: how far off
-			var f: Foe = Arena.mark()
+			var f := _foe()
 			f.home = h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * float(x)
 			f.reset()
 			f.yaw = h.yaw + PI
 			if y != "": f.st = y
-		"log":   # beside the nearest trunk that lies
-			var l: RigidBody3D = main.trees.logs[int(x)]
-			var u := l.global_basis.y.cross(Vector3.UP).normalized() * 1.0
-			await act("tp", "%f,%f,%f" % [l.global_position.x + u.x, l.global_position.z + u.z, atan2(-u.x, -u.z)], "")
 		"win":   # fights him as a player might: guards what he sees coming, strikes when he rests
-			var f: Foe = Arena.mark()
+			var f := _foe()
 			for i in 60 * 40:
 				if not f.alive or h.down: break
 				main.view.yaw = lerp_angle(main.view.yaw, atan2(f.p.x - h.p.x, f.p.z - h.p.z), 0.2)
-				if f.st == "wind" and f.t < 0.15 and not h.rmb: Fight.guard(true)
-				if f.st == "rest" and h.rmb: Fight.guard(false)
-				if f.d > 2.0 and f.st == "rest": h.keys["w"] = 1
-				else: h.keys.erase("w")
+				if f.st == "wind" and f.t < 0.15 and not Fight.rmb: Fight.guard(true)
+				if f.st == "rest" and Fight.rmb: Fight.guard(false)
+				if f.d > 2.0 and f.st == "rest": main.hands.k.w = 1.0
+				else: main.hands.k.w = 0.0
 				if f.st == "rest" and f.d < 2.6 and h.one.is_empty():
 					Fight.press(true)
 					Fight.press(false)
 				await get_tree().process_frame
-		"foeat": print(Arena.mark().home)
+		"foeat": print(_foe().p)
 		"tree":   # before the nearest tree of a kind
-			var b: Trees.Stem
-			for o in main.trees.list:
-				if (x == "" or o.sp == x) and not o.gone and (b == null or o.at.distance_to(h.p) < b.at.distance_to(h.p)): b = o
-			var u := Vector3(h.p.x - b.at.x, 0, h.p.z - b.at.z).normalized() * 1.3
-			await act("tp", "%f,%f,%f" % [b.at.x + u.x, b.at.z + u.z, atan2(-u.x, -u.z)], "")
-		"say": print("%s p %.2f %.2f %.2f yaw %.2f sp %.2f hp %.0f st %.0f one %s wood %d logs %d | foe %s d %.2f hp %.0f act %s" % [x, h.p.x, h.p.y, h.p.z, h.yaw, h.speed, h.hp, h.st, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), Arena.mark().st, Arena.mark().d, Arena.mark().hp, Arena.mark().act.get("n", "-")])
+			var b = null
+			for g in Things.grow:
+				if g.k == "tree" and not g.off and (x == "" or g.sp == x) and (b == null or Vector2(g.x - h.p.x, g.z - h.p.z).length() < Vector2(b.x - h.p.x, b.z - h.p.z).length()): b = g
+			var u := Vector3(h.p.x - b.x, 0, h.p.z - b.z).normalized() * 1.3
+			await act("tp", "%f,%f,%f" % [b.x + u.x, b.z + u.z, atan2(-u.x, -u.z)], "")
+		"say": print("%s p %.2f %.2f %.2f yaw %.2f sp %.2f hp %.0f st %.0f one %s wood %d | %s" % [x, h.p.x, h.p.y, h.p.z, h.yaw, h.speed, Play.S.hp, Play.S.st, h.one.get("name", "-"), Play.count("wood"), _of_foe()])
 		"snap":
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [main.args.out, x])
@@ -215,7 +241,18 @@ func act(c: String, x: String, y: String) -> void:
 				sheet.blit_rect(m, Rect2i(0, 0, W, W), Vector2i(i % 5 * W, i / 5 * W))
 				await wait(int(v[1]))
 			sheet.save_png("%s/%s.png" % [main.args.out, x])
-		_: Arena.act(c, x, y)
+		_: await Arena.act(c, x, y)
+
+## The man to try a fight with: the nearest there is, or one made for it.
+func _foe() -> Foe:
+	for b: Foe in Beasts.list:
+		if b.k == "sword" and b.alive: return b
+	return Beasts.make("sword", main.hero.p.x + 6.0, main.hero.p.z)
+
+func _of_foe() -> String:
+	for b: Foe in Beasts.list:
+		if b.k == "sword": return "foe %s d %.2f hp %.0f act %s" % [b.st, b.d, b.hp, b.a.get("n", "-") if b.a else "-"]
+	return "no foe"
 
 var aside := ""
 
@@ -236,14 +273,11 @@ func measure() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	main.sky.hour = 11.0
-	main.hud.paused = false
-	main.hud.first = false
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var h: Hero = main.hero
-	h.keys = {"-": 1}
 	await wait(60)
 	for q in [["shore, standing", 0], ["shore to the wood, running", 1], ["in the wood", 1]]:
-		if q[1]: h.keys["w"] = 1
+		if q[1]: main.hands.k.w = 1.0
 		var L := PackedFloat32Array()
 		var cpu := 0.0
 		var gpu := 0.0
@@ -278,11 +312,11 @@ func hands() -> void:
 			slow += 1 if ms > 16.0 else 0
 			n += 1
 			t = u
-		L.append("%-24s %.0f fps, worst frame %.1f ms, over 16 ms: %d;  p %.1f %.1f yaw %.2f st %.0f hp %.0f one %s wood %d logs %d foe %.0f %s" % [name_, n / secs, worst, slow, h.p.x, h.p.z, main.view.yaw, h.st, h.hp, h.one.get("name", "-"), main.trees.wood, main.trees.logs.size(), Arena.mark().hp, Arena.mark().st])
-	await watch.call("menu", 1.5)
-	_click(MOUSE_BUTTON_LEFT, true)
-	_click(MOUSE_BUTTON_LEFT, false)
-	await watch.call("begun", 1.0)
+		L.append("%-24s %.0f fps, worst frame %.1f ms, over 16 ms: %d;  p %.1f %.1f yaw %.2f st %.0f hp %.0f one %s wood %d | %s" % [name_, n / secs, worst, slow, h.p.x, h.p.z, main.view.yaw, Play.S.st, Play.S.hp, h.one.get("name", "-"), Play.count("wood"), _of_foe()])
+	Play.give("woodSword", 1, true)
+	Play.give("stoneAxe", 1, true)
+	print("one ", h.one, " fixed ", h.fixed, " open ", UI.is_open(), " at ", h.p, " did ", Play.S.did)
+	await watch.call("begun", 5.0)
 	_key(KEY_W, true)
 	await watch.call("walks on", 1.5)
 	_key(KEY_SHIFT, true)
@@ -299,16 +333,16 @@ func hands() -> void:
 	_key(KEY_Q, true)
 	_key(KEY_Q, false)
 	await watch.call("dodges", 0.7)
-	_key(KEY_2, true)
-	_key(KEY_2, false)
+	Play.S.hand = Play.S.slots.find_custom(func(s): return s and s.it == "stoneAxe")
+	Play.wear()
 	await act("tree", "birch", "")
 	await act("foe", "60", "")
 	await watch.call("stands at a tree", 0.5)
 	_click(MOUSE_BUTTON_LEFT, true)
 	await watch.call("chops and it falls", 6.5)
 	_click(MOUSE_BUTTON_LEFT, false)
-	_key(KEY_1, true)
-	_key(KEY_1, false)
+	Play.S.hand = Play.S.slots.find_custom(func(s): return s and s.it == "woodSword")
+	Play.wear()
 	await act("tp", "60,4,-1.4", "")
 	await act("foe", "3", "close")
 	_click(MOUSE_BUTTON_RIGHT, true)
@@ -320,7 +354,7 @@ func hands() -> void:
 		await watch.call("strikes", 0.4)
 	_key(KEY_ESCAPE, true)
 	await watch.call("stops", 0.5)
-	print("\n".join(L), "\nstopped: ", main.hud.paused, "  mouse ", Input.mouse_mode)
+	print("\n".join(L), "  mouse ", Input.mouse_mode)
 
 func _click(b: MouseButton, on: bool) -> void:
 	var e := InputEventMouseButton.new()
@@ -335,15 +369,38 @@ func _key(k: Key, on: bool) -> void:
 	e.pressed = on
 	Input.parse_input_event(e)
 
+## What each part of a frame costs the processor there:   prof=62,4 (or prof=372,116 ...)
+func prof() -> void:
+	await act("tp", main.args.prof, "")
+	await wait(60)
+	var h: Hero = main.hero
+	var parts := {
+		"Fight": func(): Fight.tick(0.016, 0.016), "Boat": func(): Boat.tick(0.016), "Ch1": func(): Ch1.tick(0.016), "Cave": func(): Cave.tick(0.016), "Ship": func(): Ship.tick(0.016),
+		"Fish": func(): Fish.tick(0.016), "Hero": func(): h.tick(0.016), "Fight.after": func(): Fight.after(0.016, 0.016), "View": func(): main.view.tick(0.016, h, Fight.near),
+		"Paint": func(): Paint.tick(0.016), "Build": func(): Build.tick(0.016, h.p.x, h.p.y, h.p.z), "Lights": func(): Lights.tick(0.016), "Smith": func(): main.smith.tick(0.016),
+		"Village": func(): Village.tick(0.016, h.p.x, h.p.z), "Folk": func(): Folk.tick(0.016, h), "Beasts": func(): Beasts.tick(0.016), "Gather": func(): Gather.tick(0.016),
+		"Bits": func(): main.bits.tick(0.016, h.p), "Brush": func(): Brush.tick(0.016, h.p), "Play": func(): Play.tick(0.016), "Play.what": func(): Play.what(), "Quests": func(): Quests.tick(0.016),
+		"UI": func(): UI.tick(0.016), "Sky3": func(): Sky3.tick(0.016), "Things": func(): main.things.tick(main.cam.global_position), "Land": func(): Land.tick(0.016, main.cam.global_position.x, main.cam.global_position.z),
+		"light_up": func(): main.light_up(), "Snd": func(): main.snd.tick(3.0, 0.5, 0.0), "the whole step": func(): main.step(0.016)}
+	var L := []
+	for k in parts:
+		var sum := 0
+		for i in 50:
+			var t := Time.get_ticks_usec()
+			parts[k].call()
+			sum += Time.get_ticks_usec() - t
+			if i % 10 == 9: await get_tree().process_frame
+		L.append([sum / 50000.0, k])
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	for q in L:
+		if q[0] >= 0.02: print("%-16s %.2f ms" % [q[1], q[0]])
+
 func cost() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	main.sky.hour = 11.0
 	main.sky.pace = 0.0
-	main.hud.paused = false
-	main.hud.first = false
 	var vp := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
-	main.hero.keys = {"-": 1}
 	await act("tp", main.args.cost, "")
 	var small: Node3D
 	for c in main.get_children():

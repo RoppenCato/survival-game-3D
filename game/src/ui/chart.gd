@@ -1,0 +1,394 @@
+class_name UiChart
+extends RefCounted
+## What the big map and the small one are drawn from: the land laid on one sheet, the trees and houses as marks, where he has been, and the places with their names.
+## The sheets are painted once by the graphics card (two pictures of 2048 bits, one to the metre), so that nothing is worked out while he plays.
+
+const CORNER := Vector2(-550, -960)       ## of the sheet
+const WIDE := 2048
+const SEEN0 := Vector2(-520, -920)        ## of what he has seen: 208 squares of 10 m; chart.gdshaderinc has the same
+const SQUARES := 208
+const SQUARE := 10.0
+const ON_FOOT := 4.4                      ## how far round him it is found, in squares
+const AT_SEA := 9.5
+const NAMES := {4: "place.almey", 5: "place.torsey", 6: "place.hvalsey", 7: "place.ravnsey", 8: "place.selsholm", 9: "place.svanesey"}
+const TREES := {"pine": [0, 1, 2], "oldPine": [3], "birch": [4, 5], "oak": [6, 7], "elm": [8, 9]}
+
+static var sheet: SubViewport
+static var ground: SubViewport
+static var offing: SubViewport
+static var marks: MultiMesh               ## x, z, picture, size: every tree, crag and house that stands for the others
+static var isles := []                    ## {id, name, x, z, r}
+static var places := []                   ## {pic, x, z, name, rank, from}: what stands there for good
+static var _woods: MultiMesh
+static var _seen := PackedByteArray()     ## two bytes to a square: now, and when the map was last looked at
+static var _tex: ImageTexture
+static var _due := false
+static var _at := Vector2(INF, INF)
+
+# ---------------------------------------------------------------- the sheets
+
+static func start() -> void:
+	_seen = PackedByteArray()
+	_seen.resize(SQUARES * SQUARES * 2)
+	_tex = ImageTexture.create_from_image(_picture())
+	_at = Vector2(INF, INF)
+	if Play.S.fog: take_fog(Play.S.fog)
+	_places()
+	_marks()
+	sheet = _view(true)
+	ground = _view(false)
+	offing = _view(true, 512)
+	_lay_heights()
+	_lay_ground()
+
+static func _view(fine: bool, wide := WIDE) -> SubViewport:
+	var v := SubViewport.new()
+	v.size = Vector2i(wide, wide)
+	v.disable_3d = true
+	v.use_hdr_2d = fine
+	v.transparent_bg = false
+	v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	v.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+	UI.it.add_child(v)
+	return v
+
+static func _quad(where: Node, r: Rect2, shader: String) -> ColorRect:
+	var q := ColorRect.new()
+	q.position = r.position
+	q.size = r.size
+	q.color = Color.BLACK
+	if shader:
+		q.material = ShaderMaterial.new()
+		q.material.shader = load("res://ui/shader/%s.gdshader" % shader)
+	where.add_child(q)
+	return q
+
+static func _lay_heights() -> void:
+	var o: ShaderMaterial = _quad(offing, Rect2(0, 0, 512, 512), "offing").material
+	o.set_shader_parameter("far", Land.far)
+	o.set_shader_parameter("far_at", Vector4(Land.FX, Land.FZ, Land.FS, 0))
+	o.set_shader_parameter("far_n", Vector2(Land.FW, Land.FN))
+	o.set_shader_parameter("sheet_at", Vector4(CORNER.x, CORNER.y, WIDE, WIDE))
+	for l in [null] + Land.isles:
+		var r := Rect2(0, 0, WIDE, WIDE) if l == null else Rect2(l.x0 - CORNER.x, l.z0 - CORNER.y, l.x1 - l.x0, l.z1 - l.z0)
+		var m: ShaderMaterial = _quad(sheet, r, "sheet").material
+		m.set_shader_parameter("corner", r.position + CORNER)
+		m.set_shader_parameter("far", Land.far)
+		m.set_shader_parameter("far_at", Vector4(Land.FX, Land.FZ, Land.FS, 0))
+		m.set_shader_parameter("far_n", Vector2(Land.FW, Land.FN))
+		if l == null: continue
+		m.set_shader_parameter("fine", l.ht)
+		m.set_shader_parameter("fine_at", Vector4(l.x0, l.z0, l.step, 1))
+		m.set_shader_parameter("fine_n", Vector2(l.W, l.N))
+		var a := PackedVector4Array()
+		var w := PackedFloat32Array()
+		for q in l.info.water:
+			if q.k == "lake":
+				a.append(Vector4(q.x, q.z, q.x, q.z))
+				w.append(q.r)
+				continue
+			for i in q.pts.size() - 1:
+				if a.size() >= 96: break
+				a.append(Vector4(q.pts[i][0], q.pts[i][1], q.pts[i + 1][0], q.pts[i + 1][1]))
+				w.append(q.w)
+		m.set_shader_parameter("waters", a.size())
+		a.resize(96)
+		w.resize(96)
+		m.set_shader_parameter("water", a)
+		m.set_shader_parameter("wide", w)
+
+static func _lay_ground() -> void:
+	_quad(ground, Rect2(0, 0, WIDE, WIDE), "")
+	for l in Land.isles:
+		var t := TextureRect.new()
+		t.texture = l.st
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.position = Vector2(l.nb.x, l.nb.y) - CORNER
+		t.size = Vector2(l.nb.z, l.nb.w)
+		t.material = ShaderMaterial.new()
+		t.material.shader = load("res://ui/shader/tread.gdshader")
+		ground.add_child(t)
+		for q in l.info.fields + l.info.plots:
+			var c := _quad(ground, Rect2(q[0] - q[2] / 2.0 - CORNER.x, q[1] - q[3] / 2.0 - CORNER.y, q[2], q[3]), "")
+			c.color = Color(0, 0, 0.6 if q.size() > 4 and q[4] == "hay" else 1.0)
+			c.material = CanvasItemMaterial.new()
+			c.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var w := MultiMeshInstance2D.new()
+	w.multimesh = _woods
+	w.material = ShaderMaterial.new()
+	w.material.shader = load("res://ui/shader/wood.gdshader")
+	w.material.set_shader_parameter("corner", CORNER)
+	ground.add_child(w)
+
+## He has painted a path, or built: the ground is laid anew.
+static func anew() -> void:
+	if ground: ground.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+# ---------------------------------------------------------------- trees and houses
+
+static func _mesh(rows: Array) -> MultiMesh:
+	var q := ArrayMesh.new()
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	a[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_VERTEX]
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_2D
+	m.use_custom_data = true
+	m.mesh = q
+	m.instance_count = rows.size()
+	var b := PackedFloat32Array()
+	b.resize(rows.size() * 12)
+	var i := 0
+	for r in rows:
+		b[i] = 1.0
+		b[i + 5] = 1.0
+		b[i + 8] = r[0]
+		b[i + 9] = r[1]
+		b[i + 10] = r[2]
+		b[i + 11] = r[3]
+		i += 12
+	m.buffer = b
+	return m
+
+static func _marks() -> void:
+	var all := []
+	var rows := []
+	var taken := [{}, {}, {}, {}]
+	var from := RandomNumberGenerator.new()
+	from.seed = 7
+	var clear := {}        ## no tree over a house
+	for h in _houses():
+		rows.append([h.x, h.z, h.pic + 32 * 6, h.size])
+		for a in range(-2, 3):
+			for b in range(-2, 3): clear[Vector2i(floori(h.x / 4.0) + a, floori(h.z / 4.0) + b)] = true
+	var L: Array = Things.grow.duplicate()
+	for i in range(L.size() - 1, 0, -1):
+		var j := from.randi_range(0, i)
+		var t = L[i]
+		L[i] = L[j]
+		L[j] = t
+	for g in L:
+		var tree: bool = g.k == "tree"
+		if tree: all.append([g.x, g.z, 0.0, 1.0])
+		elif g.k != "crag": continue
+		if clear.has(Vector2i(floori(g.x / 4.0), floori(g.z / 4.0))): continue
+		for few in 4:
+			var d := 56.0 / pow(2.0, few)
+			var k := Vector2i(floori(g.x / d), floori(g.z / d))
+			if taken[few].has(k): continue
+			var free := true
+			for a in [-1, 0, 1]:
+				for b in [-1, 0, 1]:
+					for o in taken[few].get(k + Vector2i(a, b), []):
+						if o.distance_squared_to(Vector2(g.x, g.z)) < d * d * 0.72: free = false
+			if not free: continue
+			for f in range(few, 4):
+				var e := 56.0 / pow(2.0, f)
+				taken[f].get_or_add(Vector2i(floori(g.x / e), floori(g.z / e)), []).append(Vector2(g.x, g.z))
+			var pic: int = TREES.get(g.get("sp", ""), [0]).pick_random() if tree else 11 + (int(g.id) % 2)
+			var turned := -1.0 if from.randf() < 0.5 and pic != 0 else 1.0
+			rows.append([g.x, g.z, pic + 32 * few, from.randf_range(0.84, 1.12) * turned])
+			break
+	rows.sort_custom(func(a, b): return a[1] < b[1])
+	marks = _mesh(rows)
+	_woods = _mesh(all)
+
+## The houses of every village: under a roof one stands, walls with none are a ruin.
+static func _houses() -> Array:
+	var o := []
+	for r in Data.home().roofs: o.append({"x": r[0], "z": r[1] + minf(r[2], r[3]) * 0.25, "pic": 14 if maxf(r[2], r[3]) > 12.0 else 13, "size": clampf(maxf(r[2], r[3]) / 14.0, 0.74, 1.3)})
+	var groups := []
+	var ruin: Array = Data.home().lands[3].vill[0].box
+	var L: Array = Data.info("info.json").walls + Data.home().walls.filter(func(w): return w[0] > ruin[0] and w[0] < ruin[2] and w[1] > ruin[1] and w[1] < ruin[3])
+	for w in L:
+		var r := Rect2(minf(w[0], w[2]), minf(w[1], w[3]), absf(w[0] - w[2]), absf(w[1] - w[3])).grow(0.9)
+		var into := groups.filter(func(g): return g.intersects(r))
+		for g in into:
+			r = r.merge(g)
+			groups.erase(g)
+		groups.append(r)
+	for g: Rect2 in groups:
+		var m := g.get_center()
+		if g.size.x < 4.5 or g.size.y < 4.5 or o.any(func(h): return absf(h.x - m.x) < 8.0 and absf(h.z - m.y) < 8.0): continue
+		o.append({"x": m.x, "z": m.y + 2.0, "pic": 15, "size": clampf(maxf(g.size.x, g.size.y) / 13.0, 0.6, 1.05)})
+	return o
+
+# ---------------------------------------------------------------- places
+
+static func _places() -> void:
+	var words: Dictionary = Text.file("ui")
+	var home: Dictionary = Data.home()
+	isles = []
+	for l in home.lands: isles.append({"id": int(l.id), "x": l.cx, "z": l.cz, "r": l.r, "name": words.get(NAMES[int(l.id)], "") if NAMES.has(int(l.id)) else l.name})
+	places = []
+	var wreck: Array = Data.info("info.json").wreck
+	places.append({"pic": "wreck", "x": wreck[0], "z": wreck[1], "name": "The wreck", "rank": 0, "from": 0.5})
+	places.append({"pic": "ruin", "x": -4.0, "z": 20.0, "name": words.get("place.thorgunnastad", ""), "rank": 1, "from": 0.0})
+	for v in home.v_places: places.append({"pic": "ruin" if v.role == "ruin" else "hall" if v.role == "big" else "house", "x": v.x, "z": v.z, "name": v.name, "rank": 5 if v.role == "big" else 3, "from": 0.0})
+	places.append({"pic": "cave", "x": home.mouth.x, "z": home.mouth.z, "name": words.get("place.cave", ""), "rank": 2, "from": 0.45, "small": true})
+	for m in home.marks:
+		if m.k == "varde": places.append({"pic": "cairn", "x": m.x, "z": m.z, "name": "The lookout", "rank": 1, "from": 0.7, "small": true})
+		if m.k == "shelter": places.append({"pic": "", "x": m.x, "z": m.z, "name": "The rock shelter", "rank": 0, "from": 1.6, "small": true})
+		if m.k == "runestone": places.append({"pic": "stone", "x": m.x, "z": m.z, "name": "", "rank": 0, "from": 1.8, "small": true})
+
+## The island over whose ground or shallows a place is, or null.
+static func isle_at(x: float, z: float, far := 70.0) -> Variant:
+	var best = null
+	for q in isles:
+		var d: float = Vector2(x - q.x, z - q.z).length() - q.r
+		if d < far:
+			far = d
+			best = q
+	return best
+
+## Where he is, for a map: in the cave he is at its mouth.
+static func here() -> Vector2:
+	var p: Vector3 = Play.hero().p
+	if p.x > Land.UNDER:
+		var m: Dictionary = Data.home().mouth
+		return Vector2(m.x, m.z)
+	return Vector2(p.x, p.z)
+
+static func heading() -> Vector2:
+	var y: float = Play.hero().yaw
+	return Vector2(sin(y), cos(y))
+
+## What moves or is his own: {pic or w, x, z, name, over}. over: shown though the place has not been seen.
+static func living() -> Array:
+	var o := []
+	for q in [["boat", Boat.at()], ["ship", Ship.at()]]:
+		if q[1]: o.append({"pic": q[0], "x": q[1].x, "z": q[1].z, "name": "", "over": true})
+	var land = Ch1.land()
+	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
+	for q in Ch1.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
+	for q in Quests.marks():
+		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true})
+	for q in Play.S.pins: o.append({"pin": q.k, "x": q.x, "z": q.z, "name": "", "over": true, "of": q})
+	return o
+
+# ---------------------------------------------------------------- where he has been
+
+static func seen(x: float, z: float) -> bool: return _value(x, z) > 118
+
+static func _value(x: float, z: float) -> int:
+	var i := int((x - SEEN0.x) / SQUARE)
+	var j := int((z - SEEN0.y) / SQUARE)
+	return _seen[(j * SQUARES + i) * 2] if i >= 0 and j >= 0 and i < SQUARES and j < SQUARES else 0
+
+static func texture() -> ImageTexture: return _tex
+
+static func _picture() -> Image: return Image.create_from_data(SQUARES, SQUARES, false, Image.FORMAT_RG8, _seen)
+
+static func tick() -> void:
+	if _tex == null: return
+	var p := here()
+	if p.distance_to(_at) > 3.0:
+		_at = p
+		find(p, AT_SEA if Play.S.aboard else ON_FOOT)
+	if _due:
+		_due = false
+		_tex.update(_picture())
+
+## Everything within so many squares of a place is known from now on.
+static func find(p: Vector2, r: float) -> void:
+	var c := (p - SEEN0) / SQUARE - Vector2(0.5, 0.5)
+	for j in range(maxi(0, floori(c.y - r)), mini(SQUARES - 1, ceili(c.y + r)) + 1):
+		for i in range(maxi(0, floori(c.x - r)), mini(SQUARES - 1, ceili(c.x + r)) + 1):
+			var v := int(255.0 * smoothstep(r, r * 0.62, c.distance_to(Vector2(i, j))))
+			var k := (j * SQUARES + i) * 2
+			if v > _seen[k]:
+				_seen[k] = v
+				_due = true
+
+## The map has been looked at: what is found after this comes out the next time.
+static func looked() -> void:
+	for k in range(0, _seen.size(), 2): _seen[k + 1] = _seen[k]
+	_due = true
+
+## From the lookout all of home water is seen.
+static func see_all() -> void:
+	for j in SQUARES:
+		for i in SQUARES:
+			var d := ((Vector2(i, j) + Vector2(0.5, 0.5)) * SQUARE + SEEN0 - Vector2(470, 90)) / Vector2(910, 975)
+			var k := (j * SQUARES + i) * 2
+			_seen[k] = maxi(_seen[k], int(255.0 * smoothstep(1.0, 0.86, d.length())))
+	_due = true
+
+static func fog_text() -> String:
+	var bits := PackedByteArray()
+	bits.resize(SQUARES * SQUARES / 8)
+	for k in SQUARES * SQUARES:
+		if _seen[k * 2] > 118: bits[k >> 3] |= 1 << (k & 7)
+	return Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE))
+
+static func take_fog(text: String) -> void:
+	var bits := Marshalls.base64_to_raw(text).decompress(SQUARES * SQUARES / 8, FileAccess.COMPRESSION_DEFLATE)
+	if bits.size() != SQUARES * SQUARES / 8: return
+	var on := PackedByteArray()
+	on.resize(SQUARES * SQUARES)
+	for k in on.size(): on[k] = (bits[k >> 3] >> (k & 7)) & 1
+	for j in range(1, SQUARES - 1):
+		for i in range(1, SQUARES - 1):
+			var k := j * SQUARES + i
+			var s: int = on[k] * 4 + (on[k - 1] + on[k + 1] + on[k - SQUARES] + on[k + SQUARES]) * 2 + on[k - 1 - SQUARES] + on[k + 1 - SQUARES] + on[k - 1 + SQUARES] + on[k + 1 + SQUARES]
+			if s: _seen[k * 2] = maxi(_seen[k * 2], 255 if s == 16 else 119 + s * 5 if on[k] else s * 9)
+	looked()
+
+# ---------------------------------------------------------------- a sheet of paper with the map on it
+
+## A map in a control: the painted land and the marks on it. aim() says what of the world is on it.
+class Paper extends Control:
+	var land := ColorRect.new()
+	var stands := UiSlate.new()
+	var mid := Vector2.ZERO
+	var zoom := 3.0
+	var season := ""
+	var up := Vector2(0, -1)
+
+	func _init(ring := 0.0) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip_contents = ring == 0.0
+		for q in [[land, "map"], [stands, "glyphs"]]:
+			q[0].mouse_filter = Control.MOUSE_FILTER_IGNORE
+			q[0].material = ShaderMaterial.new()
+			q[0].material.shader = load("res://ui/shader/%s.gdshader" % q[1])
+			add_child(q[0])
+			q[0].set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		stands.paint = func(c: Control): c.draw_multimesh(UiChart.marks, UiLook.small("glyphs"))
+		RenderingServer.canvas_item_set_custom_rect(stands.get_canvas_item(), true, Rect2(-100, -100, 5000, 3000))
+		set_both("seen", UiChart.texture())
+		set_both("ring", ring)
+		set_both("known", 1.0 if ring else 0.0)
+		var m: ShaderMaterial = land.material
+		m.set_shader_parameter("sheet", UiChart.sheet.get_texture())
+		m.set_shader_parameter("offing", UiChart.offing.get_texture())
+		m.set_shader_parameter("ground", UiChart.ground.get_texture())
+		m.set_shader_parameter("paper", UiLook.pic("vellum"))
+		m.set_shader_parameter("sheet_at", Vector4(UiChart.CORNER.x, UiChart.CORNER.y, UiChart.WIDE, UiChart.WIDE))
+
+	func set_both(what: String, v: Variant) -> void:
+		land.material.set_shader_parameter(what, v)
+		stands.material.set_shader_parameter(what, v)
+
+	func aim(m: Vector2, z: float, u := Vector2(0, -1)) -> void:
+		mid = m
+		zoom = z
+		up = u
+		for q in [["mid", m], ["zoom", z], ["up", u], ["size", size]]: set_both(q[0], q[1])
+		var s := str(Play.S.get("season", "summer"))
+		if s == season: return
+		season = s
+		set_both("snow", 1.0 if s == "winter" else 0.0)
+		set_both("gold", 1.0 if s == "autumn" else 0.0)
+
+	## Where a place of the world (x, z) is on the paper, and the other way about.
+	func spot(w: Vector2) -> Vector2:
+		var d := w - mid
+		return Vector2(d.dot(Vector2(-up.y, up.x)), -d.dot(up)) * zoom + size / 2.0
+
+	func world(s: Vector2) -> Vector2:
+		var p := (s - size / 2.0) / zoom
+		return mid + p.x * Vector2(-up.y, up.x) - p.y * up

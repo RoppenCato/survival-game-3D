@@ -2,11 +2,14 @@ extends SceneTree
 ## Murray, AD's studio: any .glb figure (or thing) in the game's own light, shaders and ink line, as sheets of pictures. Run through tools/art/sheet.py.
 ##   godot --path game --script C:/.../tools/art/studio.gd -- jobs=C:/jobs.json
 ## A job: {glb, out, views: ["side", "eye", ...], cell: [w, h], clip: "run", n: 10 (pictures along its time) or at: [seconds, ...],
-##   wear: [mesh names; all when left out], tint: {mesh: "#rrggbb"}, hold: {"RightHand": ["axe", x, y, z, rx, ry, rz]}, hour: 11, high: metres the picture holds,
+##   wear: [mesh names; all when left out], tint: {mesh: "#rrggbb"}, hold: {"R" or "L": [a piece's name or its .glb, x, y, z, rx, ry, rz in degrees]} (in the fist as fig.gd holds it), hour: 11, high: metres the picture holds,
 ##   mid: height it looks at, label: text, lines: 1 (a mark on the ground each half metre), rest: 1 (the pose it is bound in), go: metres a second it walks over the ground}
 ## Views: front, side, back, left, three (from before, aside), eye (the game's: behind and above, 5.6 m), and "yaw,pitch,distance,fov" by hand.
 
 const VIEWS := {"front": [0.0, 0.05], "side": [-PI / 2, 0.05], "left": [PI / 2, 0.05], "back": [PI, 0.05], "three": [-0.75, 0.12], "threeback": [2.4, 0.18], "top": [0.0, 1.35], "low": [-0.9, -0.05]}
+
+## Where a thing lies in the fist: the numbers of game/src/fig.gd, _hands.
+const GRIP := {"R": ["RightHand", Vector3(-0.836, 1.386, -0.008), Vector3(-0.940, 0, -0.340), Vector3(-0.340, 0, 0.940)], "L": ["LeftHand", Vector3(0.836, 1.386, -0.008), Vector3(1, 0, 0), Vector3(0, 0, 1)]}
 
 var vp := SubViewport.new()
 var cam := Camera3D.new()
@@ -133,7 +136,7 @@ func recolour(mi: MeshInstance3D, tint: Color) -> void:
 	mi.material_override = paint(tint)
 
 func figure(j: Dictionary) -> Dictionary:
-	var key: String = j.glb + JSON.stringify(j.get("wear", [])) + JSON.stringify(j.get("tint", {})) + JSON.stringify(j.get("also", ""))
+	var key: String = j.glb + JSON.stringify(j.get("wear", [])) + JSON.stringify(j.get("tint", {})) + JSON.stringify(j.get("also", "")) + JSON.stringify(j.get("hold", {}))
 	if figs.has(key): return figs[key]
 	var o := {}
 	var scenes := [j.glb]
@@ -178,20 +181,36 @@ func figure(j: Dictionary) -> Dictionary:
 	o.sk = sk
 	for h: String in j.get("hold", {}):
 		var v: Array = j.hold[h]
+		var g: Array = GRIP[h]
+		var y: Vector3 = g[3].normalized()
+		var x: Vector3 = (g[2] - y * y.dot(g[2])).normalized()
 		var at := BoneAttachment3D.new()
 		sk.add_child(at)
-		at.bone_name = sk.get_bone_name(bone(sk, h))
+		at.bone_name = sk.get_bone_name(bone(sk, g[0]))
+		var hand := Node3D.new()
+		hand.transform = (node.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_rest(bone(sk, g[0]))).affine_inverse() * Transform3D(Basis(x, y, x.cross(y)), g[1])
+		at.add_child(hand)
 		var mi := MeshInstance3D.new()
-		mi.mesh = shape(v[0])
+		mi.mesh = piece_of(v[0]) if str(v[0]).ends_with(".glb") else Data.mesh(v[0], 0)
 		mi.material_override = Data.shader("thing", "", ["GRAIN .25", "INK 1."])
-		if v.size() == 17: mi.transform = Transform3D(Vector3(v[1], v[2], v[3]), Vector3(v[5], v[6], v[7]), Vector3(v[9], v[10], v[11]), Vector3(v[13], v[14], v[15]))
-		at.add_child(mi)
+		if v.size() > 1: mi.position = Vector3(v[1], v[2], v[3])
+		if v.size() > 4: mi.rotation_degrees = Vector3(v[4], v[5], v[6])
+		hand.add_child(mi)
 	figs[key] = o
 	return o
 
-func shape(n: String) -> ArrayMesh:
-	if not shapes.has(n): shapes[n] = Data.shape(Data.bytes("models.bin"), info.models[n].lods[0])
-	return shapes[n]
+## The near mesh of a piece's .glb, painted as the game's shader wants it.
+func piece_of(path: String) -> ArrayMesh:
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	d.append_from_file(path, st)
+	var sc := d.generate_scene(st)
+	var q: MeshInstance3D = sc.find_children("*", "MeshInstance3D", true, false)[0]
+	recolour(q, Color.WHITE)
+	var m: ArrayMesh = q.mesh
+	m.custom_aabb = AABB()
+	sc.free()
+	return m
 
 static func bone(sk: Skeleton3D, n: String) -> int:
 	for i in sk.get_bone_count():
@@ -312,16 +331,8 @@ func pieces_job(j: Dictionary) -> void:
 		var n: String = list[i]
 		var kind := "thing"
 		if n.ends_with(".glb"):
-			var d := GLTFDocument.new()
-			var st := GLTFState.new()
-			d.append_from_file(n, st)
-			var sc := d.generate_scene(st)
-			var q: MeshInstance3D = sc.find_children("*", "MeshInstance3D", true, false)[0]
-			recolour(q, Color.WHITE)
-			mi.mesh = q.mesh
+			mi.mesh = piece_of(n)
 			kind = str(j.get("mat", "thing"))
-			(mi.mesh as ArrayMesh).custom_aabb = AABB()
-			sc.queue_free()
 		else:
 			mi.mesh = Data.mesh(n, j.get("lod", 0))
 			kind = Data.shapes().get(n, {}).get("mat", "thing")

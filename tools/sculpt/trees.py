@@ -2,6 +2,7 @@
 their true size (spruce to 13 m, oak 10, birch 12). A trunk that grew, limbs that carry, and leaves laid as leaves."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from out import *
+import timber as TM
 O = Out(sys.argv[sys.argv.index('--') + 1])
 def bark(base, dark, light, ridges=9, amp=.10, seed=0, mossy=.0):
     def bump(t, a): return amp * (noise(np.cos(a) * ridges / 3 + seed, np.sin(a) * ridges / 3, t * 5) - .5) * 2
@@ -19,7 +20,8 @@ def roots(R, r, B, n=6, reach=1.0):
 # --- spruce
 def spruce(seed, H, W, lean, far=False):
     R = np.random.RandomState(seed); L = []; B = bark(hx('#7d6653'), hx('#554539'), hx('#a28d78'), 11, .12, seed, .5); top = V(lean[0], lean[1], H - .25); ax = [V(0, 0, -.15), V(lean[0] * .05, 0, H * .3), V(lean[0] * .4, lean[1] * .5, H * .65), top]; rb = .021 * H
-    L.append(tube(ax, [rb * (1.75 if far else 1.30), rb * .74, rb * .42, .012], 7 if far else 18, 9 if far else 56, **B)); L += [] if far else roots(R, rb * 1.12, B, 6, .8)
+    if far: L.append(tube(ax, [rb * 1.75, rb * .74, rb * .42, .012], 7, 9, **B))
+    else: L.append(tube(ax, [rb * 1.20, rb * .72, rb * .42, .012], 12, 40, **B)); L.append(TM.grown([([ax[0] - V(0, 0, .25)] + ax, [rb * 1.34, rb * 1.28, rb * .80, rb * .46, .02])] + TM.feet(np.random.RandomState(seed + 7), rb * 1.16, 6, .8), ('#3b2d26', '#7d6553', '#6e6052', '#a28d78'), seed, .11, .026, top=3.3, moss=.55, row=.11))
     z0 = .19 * H; z = z0; G0, G1, G2 = hx('#24492f'), hx('#3d6e3a'), hx('#7d9d4d'); k = 0; P, D, Nn, Wd, Ln, C = [], [], [], [], [], []
     while z < H - .32:
         t = (z - z0) / (H - z0); LL = min(W * (1 - t) ** .82 * (.62 + .38 * min(1, t * 6 + .4)) + .10, .04 + .25 * (H - z)); n = max(4, int(round(lerp(8.4, 5, t)))) - (1 if far else 0); c0 = spline(np.array(ax), min(1, max(0, z / (H - .25))))
@@ -50,13 +52,14 @@ def grow(R, p, d, l, r, depth, ends, tubes, B, bend, spread, kids, far):
         a = i / kids * 6.283 + R.uniform(-.5, .5); u = np.cross(e, V(.3, .5, .81)); u /= np.linalg.norm(u); w = np.cross(e, u); dd = e + (u * math.cos(a) + w * math.sin(a)) * spread * R.uniform(.75, 1.25); dd /= np.linalg.norm(dd); grow(R, q2, dd, l * R.uniform(.62, .84), r * .60, depth - 1, ends, tubes, B, bend, spread, kids, far)
 def oak(seed, H, W, far=False):
     """a broad dome, wider than it is tall, of leaf masses each carried by its own limb"""
-    R = np.random.RandomState(seed); B = bark(hx('#83735c'), hx('#574d41'), hx('#a89880'), 13, .18, seed, .75); r = .042 * H; fork = H * R.uniform(.22, .26); tw = np.array([V(0, 0, -.15), V(R.uniform(-.1, .1), R.uniform(-.1, .1), fork * .55), V(R.uniform(-.2, .2), R.uniform(-.2, .2), fork * 1.15), V(R.uniform(-.5, .5), R.uniform(-.5, .5), H * .46), V(R.uniform(-.7, .7), R.uniform(-.7, .7), H * .66)]); T = [tube(tw, [r * 1.34, r * .92, r * .86, r * .46, .012], 9 if far else 18, 7 if far else 26, **B)] + roots(R, r * 1.1, B, 5 if far else 7, 1.0); crown = V(0, 0, H * .50); C, main = [], []; n = 15
+    R = np.random.RandomState(seed); B = bark(hx('#83735c'), hx('#574d41'), hx('#a89880'), 13, .18, seed, .75); r = .042 * H; fork = H * R.uniform(.22, .26); tw = np.array([V(0, 0, -.15), V(R.uniform(-.1, .1), R.uniform(-.1, .1), fork * .55), V(R.uniform(-.2, .2), R.uniform(-.2, .2), fork * 1.15), V(R.uniform(-.5, .5), R.uniform(-.5, .5), H * .46), V(R.uniform(-.7, .7), R.uniform(-.7, .7), H * .66)]); T = [tube(tw, [r * 1.34, r * .92, r * .86, r * .46, .012], 9, 7, **B)] + roots(R, r * 1.1, B, 5, 1.0) if far else []; ST = [([tw[0] - V(0, 0, .25)] + list(tw), [r * 1.42, r * 1.30, r * .96, r * .90, r * .50, .03])] + TM.feet(np.random.RandomState(seed + 7), r * 1.12, 6); T += [] if far else [tube(tw[2:], [r * .66, r * .36, .012], 8, 8, **B)]; crown = V(0, 0, H * .50); C, main = [], []; n = 15
     for i in range(n):
         q = (i + .55) / n; rho = W * .80 * math.sqrt(q) * R.uniform(.90, 1.08); a = i * 2.39996 + R.uniform(-.2, .2); cr = lerp(1.62, 1.22, q) * W / 5.2 * R.uniform(.88, 1.14); z = H * .40 + (H * .60 - cr * .82) * (1 - (rho / (W * .92)) ** 2.3) + R.uniform(-.4, .4); C.append((V(math.cos(a) * rho, math.sin(a) * rho, z), cr))
     for i in range(4): a = i / 4 * 6.283 + R.uniform(-.4, .4); C.append((V(math.cos(a) * W * .46, math.sin(a) * W * .46, H * .50), 1.3 * W / 5.2))
     for i, (c, cr) in enumerate(C):
-        big = 8 <= i < 15; h0 = lerp(.42, .72, R.uniform()) if big else lerp(.60, .95, R.uniform()); st = spline(tw, h0) - V(0, 0, .1); o = c - st; h = V(o[0], o[1], 0); mid = st + h * .48 + V(0, 0, max(.25, o[2] * (.30 if big else .6))) + rnd(R, 1)[0] * V(.16, .16, .08); r0 = r * (.44 if big else .24); E = c + V(0, 0, -.10 * cr); T.append(tube([st, lerp(st, mid, .5) + V(0, 0, .16 if big else .05), mid, lerp(mid, E, .5) + rnd(R, 1)[0] * .12, E], [r0 * 1.25, r0 * .84, r0 * .62, r0 * .40, .03], 4 if far else 8, 4 if far else 11, sway=0, **B))
+        big = 8 <= i < 15; h0 = lerp(.42, .72, R.uniform()) if big else lerp(.60, .95, R.uniform()); st = spline(tw, h0) - V(0, 0, .1); o = c - st; h = V(o[0], o[1], 0); mid = st + h * .48 + V(0, 0, max(.25, o[2] * (.30 if big else .6))) + rnd(R, 1)[0] * V(.16, .16, .08); r0 = r * (.44 if big else .24); E = c + V(0, 0, -.10 * cr); Q = [st, lerp(st, mid, .5) + V(0, 0, .16 if big else .05), mid, lerp(mid, E, .5) + rnd(R, 1)[0] * .12, E]; q = np.array([r0 * 1.25, r0 * .84, r0 * .62, r0 * .40, .03]); T.append(tube(Q, q * (1 if far else .74), 4 if far else 7, 4 if far else 9, sway=0, **B)); ST.append((Q, q))
         for k in range(0 if far else 4): d = rnd(R, 1)[0] * V(1, 1, .7); T.append(tube([lerp(mid, E, .6), E + d * cr * .35, E + d * cr * .85], [.045, .028, .008], 4, 3, col=hx('#5d5244'), sway=.2))
+    if not far: T.append(TM.grown(ST, ('#3a2f27', '#84745d', '#6f6c5a', '#ab9b83'), seed))
     col = (hx('#2c4a2a'), hx('#55802f'), hx('#9ab146')); L = T
     for c, cr in C: q = R.uniform(.93, 1.07, 3); L += clump(R, c, (cr * 1.12, cr * 1.12, cr * .84), 250 if far else 560, [m * q[i] for i, m in enumerate(col)], .27 if far else .20, crown, core=.62 if far else 0, far=far, lob=not far); L += [] if far else clump(R, c + V(0, 0, .01), (cr * .72, cr * .72, cr * .55), 130, [col[0] * .92, col[0] * 1.15, col[1]], .40, crown, core=0, lob=True)
     return join(L)
@@ -65,7 +68,10 @@ def birch(seed, H, W, two=False, far=False):
     for st in range(2 if two else 1):
         lean = V(R.uniform(-.5, .5), R.uniform(-.4, .4), 0) + (V(.8, .3, 0) * (1 if st else -1) if two else 0); h = H * (1 if not st else .84); r = .0135 * h; b0 = V(.22 * (1 if st else -1), 0, 0) if two else V(0, 0, 0); ax = np.array([b0 + V(0, 0, -.15), b0 + lean * .16 + V(0, 0, h * .3), b0 + lean * .55 + V(R.uniform(-.2, .2), R.uniform(-.2, .2), h * .65), b0 + lean + V(0, 0, h * .97)])
         def col(t, a, p): c = lerp(np.broadcast_to(hx('#e8e4d8'), p.shape), hx('#a9b4bd'), (ss(.50, .66, noise(np.cos(a) * 2, np.sin(a) * 2, p[:, 2] * 1.4 + seed)) * .8)[:, None]); foot = ss(.62, .48, p[:, 2] * .55 + .75 * (noise(np.cos(a) * 3, np.sin(a) * 3, p[:, 2] * 3) - .5) + .12); c = lerp(c, lerp(hx('#332c27'), hx('#7a6a5b'), ss(.35, .7, noise(np.cos(a) * 4 + seed, np.sin(a) * 4, p[:, 2] * 5))[:, None]), foot[:, None] * .92); return lerp(c, hx('#8a7360'), ss(.72, .95, t)[:, None])
-        L.append(tube(ax, [r * 1.30, r * .86, r * .52, .014], 8 if far else 12, 9 if far else 34, col=col, bump=(lambda t, a: .30 * ss(.045, 0, t) + .16 * ss(.10, 0, t) * np.sin(a * 5 + seed)) if not far else None))
+        if far: L.append(tube(ax, [r * 1.30, r * .86, r * .52, .014], 8, 9, col=col))
+        else:       # white above, and a dark cracked foot that climbs it in tongues
+            rough = lambda z: ss(1.15, .45, z); white = lambda p, c: lerp(c, lerp(lerp(np.broadcast_to(hx('#e8e4d8'), p.shape), hx('#a9b4bd'), (ss(.50, .66, noise(p[:, 0] * 14, p[:, 1] * 14, p[:, 2] * 1.4 + seed)) * .8)[:, None]), hx('#8a7360'), ss(.72 * h, .95 * h, p[:, 2])[:, None]), ss(.42, .58, p[:, 2] * .62 + .62 * (noise(p[:, 0] * 17 + seed, p[:, 1] * 17, p[:, 2] * 1.7) - .5) + .10)[:, None])
+            L.append(TM.grown([([ax[0] - V(0, 0, .25)] + list(ax[1:]), [r * 1.32, r * .86, r * .52, .014])] + TM.feet(np.random.RandomState(seed + st), r * 1.20, 5 if not two else 4, .55, 2.9), ('#2c2521', '#6d5d50', '#5c5148', '#93816f'), seed + st, .105, .022, vox=.03, top=99, k=.07, moss=.5, thin=.012, row=.15, rough=rough, over=white))
         M = np.random.RandomState(seed + st)
         for i in range(12 if far else 64):       # the dark marks across the bark
             t = M.uniform(.08, .80) ** 1.15; c = spline(ax, t); rr = np.interp(t, [0, 1 / 3, 2 / 3, 1], [r * 1.25, r * .86, r * .52, .014]) * 1.045 + .004; a0 = M.uniform(0, 6.28); w = M.uniform(.35, 1.25); hh = (M.uniform(.05, .10) if i % 7 == 0 else M.uniform(.008, .022)); m = 3 if far else 5; p, f = [], []

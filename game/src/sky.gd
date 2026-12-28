@@ -30,7 +30,7 @@ const DAY := [[0.0, NIGHT], [3.9, NIGHT],
 static var it: Sky3
 static var hour := 9.0
 static var day := 1              ## counted on at 6.1 of a morning
-static var season := "summer"    ## spring, summer, autumn, winter. In the game it is what the blót called (Play.S.c1.autumn)
+static var season := "summer"    ## spring, summer, autumn, winter. In the game it is what the blót called (Play.S.season)
 static var own_season := ""      ## held at this one, for pictures and tests
 static var pace := 24.0 / 1500.0 ## hours a second: in the trial piece a day is twenty-five minutes; in the game Play has the clock
 static var under := false        ## he is under the ground (the cave has a light of its own)
@@ -45,6 +45,8 @@ var sea_mat: ShaderMaterial
 var clouds := Clouds.new()
 var weather := Weather.new()
 var life := Skylife.new()
+var wild := Wild.new()
+var _leaf: Land.Isle
 var _lit := Vector3.UP
 
 static func ss(a: float, b: float, x: float) -> float:
@@ -105,6 +107,8 @@ func start(_info: Dictionary) -> void:
 	clouds.start(_info)
 	add_child(life)
 	life.start()
+	add_child(wild)
+	wild.start()
 	add_child(weather)
 	weather.start()
 	tick(0.0, true)
@@ -179,7 +183,7 @@ static func to(t: float, n := -1) -> void:
 	tick(0.0, true)
 
 ## The game itself has the clock and the season (Play.S); the trial piece leaves them to the sky.
-static func led() -> bool: return not Main.TRIAL and Play.S.has("day")
+static func led() -> bool: return Play.S.has("day")
 
 static func _put(name: String, v: Variant) -> void:
 	RenderingServer.global_shader_parameter_set(name, v)
@@ -191,7 +195,7 @@ static func tick(dt: float, jump := false) -> void:
 		hour = Play.S.day.t
 		day = int(Play.S.day.n)
 		pace = 1.0 / 45.0 if hour > 21.8 or hour < 4.4 else 1.0 / 95.0
-		if not own_season: season = "autumn" if Play.S.c1.has("autumn") else "summer"
+		if not own_season: season = Play.S.season
 	else:
 		hour = fposmod(hour + dt * pace, 24.0)
 		if dt > 0.0 and was < 6.1 and hour >= 6.1: day += 1
@@ -237,10 +241,15 @@ func _shine(dt: float, jump: bool) -> void:
 	_put("uMist", now.mist_)
 	_put("uSea", now.sea)
 	_put("uSeaK", now.seaK)
+	if Land._l and Land._l != _leaf:   # the wood's map of the island he is on
+		_leaf = Land._l
+		_put("uLeaf", _leaf.at)
+		_put("uLeafB", _leaf.nb)
 	_put("uWind", now.blow)
 	_put("uCs", now.drift)
 	if jump or _lit.dot(now.d) < 0.999994: _lit = now.d   # the shadows move in small steps, or their edges would crawl
 	sun.basis = Basis.looking_at(-_lit, Vector3.UP if absf(_lit.y) < 0.99 else Vector3.RIGHT)
 	for p in [["uMoonP", "moonP"], ["uMoonF", "moonF"], ["uStar", "star"], ["uGlint", "glint"]]: sky_mat.set_shader_parameter(p[0], now[p[1]])
 	life.tick(dt, jump)
+	if not jump: wild.tick(dt)
 	Clouds.give("uGlint", now.glint)   # the sea, the lakes

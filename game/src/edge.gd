@@ -77,10 +77,10 @@ static func _mark(kind: String, at: Vector3, life: float, o: Dictionary) -> void
 ## The way the blade went through what it struck: `along` its way in the world, drawn across the place.
 static func gash(at: Vector3, along: Vector3, big := 0.0) -> void:
 	var B := Main.it.cam.global_basis
-	_mark("gash", at, 0.17 if big > 0.0 else 0.12, {"turn": atan2(along.dot(B.y), along.dot(B.x)), "size": 0.95 if big > 0.0 else 0.62})
+	_mark("gash", at, 0.17 if big > 0.0 else 0.12, {"turn": atan2(along.dot(B.y), along.dot(B.x)), "size": 0.72 if big > 0.0 else 0.44})
 
 ## Iron on iron: a parry.
-static func clash(at: Vector3, size := 0.95) -> void:
+static func clash(at: Vector3, size := 0.78) -> void:
 	_mark("clash", at, 0.30, {"s": randf() * TAU, "size": size})
 
 ## The sun caught an instant in a blade drawn back: a blow is coming.

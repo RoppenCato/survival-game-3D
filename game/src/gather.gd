@@ -18,6 +18,7 @@ const HAND := {
 	"bush": ["Strip the bush", "fiber", 3, "grassSheaf"], "berry": ["Pick the berries", "berries", 3, ""], "drift": ["Gather the driftwood", "wood", 2, "firewood"],
 	"wreck": ["Pull a plank loose", "wood", 3, "firewood"], "flint": ["Pick up the flint", "flint", 2, "flint_1"], "flax": ["Pull the flax", "flax", 2, "grassSheaf"],
 	"angelica": ["Cut the angelica", "angelica", 1, ""], "roseroot": ["Pick the roseroot", "roseroot", 1, ""], "shroom": ["Pick the mushrooms", "mushroom", 2, ""]}
+const NO_WINTER := ["berry", "grass", "flax", "angelica", "roseroot"]   ## under the snow (Robin, 2026-10-23: no berries and no grass then)
 const REACH := {"wreck": 4.4, "bush": 1.9, "berry": 1.9, "drift": 2.0}
 const LABEL_Y := {"wreck": 1.3, "berry": 0.9, "bush": 0.9, "grass": 0.8}
 const LONG := 6.4      ## how far out a falling tree's weight strikes
@@ -30,6 +31,8 @@ static var _off := {}       ## ids of what is gone now
 static var _shakes: Array = []
 static var _falls: Array = []
 static var _breaks: Array = []   ## trunks on the ground, breaking up
+static var at_work := 0.0    ## 0 to 1: how much he is chopping or quarrying; the eye steps aside by it, so that the cut is seen
+static var _work_t := 0.0   ## seconds until he is held to have left off
 static var _skins := {}     ## a tree's shape: its triangles, to find the bark
 
 static func start(into: Node3D) -> void:
@@ -42,8 +45,11 @@ static func start(into: Node3D) -> void:
 	_falls = []
 	_breaks = []
 	_skins = {}
+	at_work = 0.0
+	_work_t = 0.0
 	for g: Dictionary in Things.grow:
 		g.id = int(g.id)
+		_as_new(g)
 		g.hp = TREE[g.sp].hp if g.k == "tree" else HP.get(g.k, 1.0)
 		g.max = g.hp
 		g.r = g.get("r", 0.4)
@@ -54,6 +60,13 @@ static func start(into: Node3D) -> void:
 		var c := Vector2i(floori(g.x / CELL), floori(g.z / CELL))
 		if not _cells.has(c): _cells[c] = []
 		_cells[c].append(g)
+
+## The list of what grows is read once and outlives a load: what the game before did to it is undone.
+static func _as_new(g: Dictionary) -> void:
+	if g.has("top"):
+		for q in Things.near(g.x, g.z):
+			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3: q[3] = g.top
+	for k in ["top", "cut", "cut_a", "cut_at", "bark", "paid"]: g.erase(k)
 
 static func around(x: float, z: float, r: float) -> Array:
 	var o := []
@@ -120,6 +133,7 @@ static func by_hand(h: Variant) -> Variant:
 	var f := Vector2(sin(h.yaw), cos(h.yaw))
 	for g in around(h.p.x, h.p.z, 4.5):
 		if g.off or not HAND.has(g.k) or g.k == "wreck" and g.hp <= 0.0: continue
+		if Play.S.season == "winter" and g.k in NO_WINTER: continue
 		var to := Vector2(g.x - h.p.x, g.z - h.p.z)
 		var d := to.length()
 		if d > REACH.get(g.k, 1.75) or absf(g.y - h.p.y) > 2.0: continue
@@ -153,6 +167,7 @@ static func take(g: Dictionary, h: Variant) -> void:
 	if H[3]: Bits.it.to_him(H[3], w, func(): pass)
 	Play.give(H[1], n)
 	Play.did("took:" + g.k)
+	Runes.picked(g.k)
 	# his hand goes out as he walks on; it never holds him
 	if h.one.is_empty() and not h.heavy: h.act("interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0})
 
@@ -183,7 +198,9 @@ static func before(h: Variant, yaw: float, tool: Variant = null) -> Variant:
 ## A blow lands on it. Gives what was struck ("wood", "stone"), "dull" if the tool does not bite, null if there was nothing.
 static func strike(g: Variant, tool: Variant, h: Variant, k := 1.0) -> Variant:
 	if g == null or g.off: return null
-	if tool: k *= Play.ITEM[tool].get("pw", 1.0)
+	if tool:
+		k *= Play.ITEM[tool].get("pw", 1.0)
+		_work_t = 1.1
 	var from := atan2(h.p.x - g.x, h.p.z - g.z)
 	return _chop(g, tool, h, k, from) if g.k == "tree" else _hew(g, tool, h, k, from)
 
@@ -208,6 +225,7 @@ static func _chop(g: Dictionary, tool: Variant, h: Variant, k: float, from: floa
 		g.bark = _bark(g, from, T.bark * g.thing.at.basis.get_scale().x)
 		g.cut = Things.it.one("notch")
 		it.add_child(g.cut)
+		g.cut.set_instance_shader_parameter("tint", Vector4(1.55, 1.5, 1.4, 1))   # fresh wood, light in the shade too
 	_open(g, worn)
 	Snd.say("chop", 1.0, 0.94 + worn * 0.16)
 	if worn > 0.55 and not last: Snd.say("creak", 0.5, 0.8)
@@ -216,7 +234,10 @@ static func _chop(g: Dictionary, tool: Variant, h: Variant, k: float, from: floa
 	Bits.burst("chip", bite, 20 if last else 16, 0.05, 1.15, s * 2.2 + Vector3(0, 0.8, 0))
 	Bits.burst("dust", bite, 3, 0.2, 0.5, s)
 	Bits.burst(T.leaf, Vector3(g.x, g.y + 4.2, g.z), int(8 + 10 * worn), 2.6)
-	if last: _fell(g, h)
+	if last:
+		Fight.press(false)      # it goes: he stands and sees it fall, he does not swing on into the air
+		_work_t = 0.35
+		_fell(g, h)
 	elif not T.has("big"):
 		g.paid = g.get("paid", 0) + 1
 		_pay(g.sp, bite + s * 0.1, 0.0)
@@ -433,7 +454,7 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 	if f.an > 0.35 and not f.hits and randf() < dt * 30.0 * f.w:
 		var d := 2.0 + randf() * 4.0
 		Bits.burst(T.leaf, Vector3(g.x + s * d * sin(f.an), f.by + d * cos(f.an), g.z + c * d * sin(f.an)), 3, 2.0)
-	if f.rest < 0.75: return false
+	if f.rest < 1.05: return false
 	_part(f, now, Vector3(s * sin(f.an), cos(f.an), c * sin(f.an)))
 	return true
 
@@ -461,7 +482,7 @@ static func _part(f: Dictionary, butt: Vector3, way: Vector3) -> void:
 		var fat := (0.8 if g.sp == "oldPine" else 1.0)
 		m.transform = Transform3D(turn * Basis.from_scale(Vector3(T.len / box.size.x, fat, fat)), at)
 		m.position -= m.basis * box.get_center()
-		_breaks.append({"m": m, "at": at, "way": way, "t": 0.22 + k * 0.17, "n": left / 3 + (1 if k < left % 3 else 0), "sp": g.sp, "len": T.len})
+		_breaks.append({"m": m, "at": at, "way": way, "t": 0.30 + k * 0.22, "n": left / 3 + (1 if k < left % 3 else 0), "sp": g.sp, "len": T.len})
 
 static func _split(b: Dictionary) -> void:
 	b.m.queue_free()
@@ -472,6 +493,10 @@ static func _split(b: Dictionary) -> void:
 
 static func tick(dt: float) -> void:
 	if dt <= 0.0 or it == null: return
+	_work_t -= dt
+	var does: Dictionary = Main.it.hero.one
+	if does.get("n") == "chop" and does.has("blow"): _work_t = maxf(_work_t, 0.6)   # it goes as the first blow is raised, not when it lands
+	at_work = lerpf(at_work, 1.0 if _work_t > 0.0 else 0.0, 1.0 - exp(-(4.5 if _work_t > 0.0 else 2.2) * dt))
 	_sway(dt)
 	for i in range(_falls.size() - 1, -1, -1):
 		if _fall(_falls[i], dt): _falls.remove_at(i)

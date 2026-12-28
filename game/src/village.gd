@@ -1,29 +1,397 @@
 class_name Village
 extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/village.js (tools/export/frames.js). Whoever writes it puts its own words here.
+## What lives of the places people have made: fires and smoke, trodden floors, tilled fields, doors that open for whoever comes, boats riding at their ropes.
+## The houses themselves are Things (src/things.gd), piece by piece; the people are src/folk.gd's.
+
+const DECK := 0.78                ## how high a jetty lies over the water
+const LOW := 1.0                  ## how high a fence stands against him: he jumps it
+const HOUSE_DOORS := ["longhouse", "house", "smithy", "byre"]   ## their doors stand open by day
+const SWING := 1.75               ## how far a door opens
 
 static var it: Village
-static var things: Variant = []
-static var fires: Array = []
-static var beds: Array = []
-static var places: Array = []
-static var LOW: Variant = {}
-static var DECK: Variant = {}
+static var places := []           ## i, name, role, x, z, focus [x, z], green, box, jetty, l (the island), table, altar, pier
+static var fires := []            ## id, x, y, z, k (how big a spit goes over it), size, high, big (a fire outdoors), forge, l
+static var beds := []             ## x, y, z, a, l
+static var seats := []            ## x, z, a, l
+static var wells := []
+static var plots := []
+static var lamps := []            ## little oil lamps on the walls: x, y, z
+static var doors: Array[Door] = []
+static var _boats := []           ## those that ride at the jetties: x, z, yaw, big, g, solids
 
-static func roofs():
+class Door:
+	var n: int                    ## its number among bLeaf_1
+	var x: float
+	var y: float
+	var z: float
+	var lot: Dictionary
+	var home: bool                ## people go in and out of it: it stands open by day
+	var shut: Transform3D
+	var open := 0.0               ## 0 shut, 1 open
+	var want := false
+	var hold := 0.0               ## how long it still stands open after the last one went through
+
+var _wait := 0.0
+var _brand: Node3D
+
+static func start() -> void:
+	it = Village.new()
+	Main.it.add_child(it)
+	it._begin()
+
+static func tick(real: float, x: float, z: float) -> void:
+	Flame.tick()
+	it._swing(real, x, z)
+	for b: Dictionary in _boats: it._ride(b, x, z)
+
+func _begin() -> void:
+	var h := Data.home()
+	places = h.v_places
+	fires = h.v_fires
+	beds = h.v_beds
+	seats = h.v_seats
+	wells = h.v_wells
+	plots = h.v_plots
+	lamps = h.lamps
+	_floors()
+	_fields(h.lands)
+	_doors(h.v_doors)
+	_clear_doors()
+	_flames(h)
+	_moor(h.v_boats)
+
+# ---- what the others ask for ----
+
+## The village a place lies in, within m metres of its middle; null for none.
+static func place_at(x: float, z: float, m := 70.0) -> Variant:
+	var best = null
+	for p: Dictionary in places:
+		var d := Vector2(p.x - x, p.z - z).length()
+		if d < m:
+			m = d
+			best = p
+	return best
+
+## A spot near (x, z) where a thing r metres wide can stand: open and even ground, off the doors, clear of what stands there. {x, z, y} or null.
+static func free_spot(x: float, z: float, r := 1.4, from := 3.0, to := 30.0) -> Variant:
+	var d := from
+	while d < to:
+		for i in 16:
+			var a := i / 16.0 * TAU + d
+			var q := x + cos(a) * d
+			var w := z + sin(a) * d
+			if is_free(q, w, r): return {"x": q, "z": w, "y": Land.height(q, w)}
+		d += 0.8
 	return null
 
-static func free_spot(x = null, z = null, r = 1.4, from = 3, to = 30):
-	return null
+static func is_free(x: float, z: float, r: float) -> bool:
+	if Land.coast(x, z) < 6.0 or Land.fresh(x, z) != null: return false
+	if absf(Land.height(x + r, z) - Land.height(x - r, z)) > r * 0.5: return false
+	if absf(Land.height(x, z + r) - Land.height(x, z - r)) > r * 0.5: return false
+	for o: Dictionary in Houses.rooms:
+		if x > o.x0 - r - 0.8 and x < o.x1 + r + 0.8 and z > o.z0 - r - 0.8 and z < o.z1 + r + 2.2: return false
+	for q: Array in Things.near(x, z):
+		if Vector2(q[0] - x, q[1] - z).length() < q[2] + r: return false
+	for w: Array in Things.walls_near(x, z):
+		var c := Geometry2D.get_closest_point_to_segment(Vector2(x, z), Vector2(w[0], w[1]), Vector2(w[2], w[3]))
+		if c.distance_to(Vector2(x, z)) < r + 0.3: return false
+	for w: Dictionary in wells:
+		if Vector2(w.x - x, w.z - z).length() < r + 2.5: return false
+	return true
 
-static func place():
-	return null
+# ---- floors ----
 
-static func start(scene = null):
-	return null
+## The trodden earth of the houses, one shape for each island.
+func _floors() -> void:
+	var mat := Data.shader("thing", "", ["GRAIN .4", "INK .3"])
+	for n: String in Data.shapes():
+		if not n.begins_with("floor."): continue
+		var m := MeshInstance3D.new()
+		m.mesh = Data.mesh(n)
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visibility_range_end = 520.0
+		add_child(m)
 
-static func tick(dt = null, x = null, z = null):
-	return null
+# ---- tilled fields: ridges of dark soil, barley ripe and green on two of three ----
 
-static func place_at(x = null, z = null, m = 70):
-	return null
+const ROW := 0.56
+
+func _fields(lands: Array) -> void:
+	var soil := Data.shader("thing", "", ["GRAIN .3", "INK .35"])
+	var leaf := Data.shader("thing", "cull_disabled", ["LEAF", "SWAY .11", "MULTI", "GRAIN .1", "INK .12"])
+	var corn := [_barley(true), _barley(false)]
+	for l: Dictionary in lands:
+		for i in l.fields.size():
+			var f: Array = l.fields[i]
+			if f[4] != "plough": continue
+			var n := maxi(1, roundi(f[2] / 4.5))
+			for k in n:
+				var w: float = f[2] / n - (0.5 if n > 1 else 0.0)
+				var strip := Rect2(f[0] - f[2] / 2.0 + (k + 0.5) * f[2] / n - w / 2.0, f[1] - f[3] / 2.0, w, f[3])
+				var kind: int = (i + k) % 3
+				_show(_ridges(strip, i * 7 + k), soil, 560.0)
+				if kind < 2: _sow(strip, i * 7 + k, corn[kind], leaf)
+
+func _show(mesh: Mesh, mat: Material, far: float) -> void:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = far
+	add_child(m)
+
+static func _rows(strip: Rect2) -> int: return maxi(3, roundi((strip.size.x - 0.4) / ROW))
+
+## A row does not run quite straight.
+static func _bend(z: float, own: int) -> float: return (_chance(roundi(z / 3.0), own) - 0.5) * 0.1
+
+static func _chance(a: int, b: int) -> float: return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5453, 1.0)
+
+static func _ridges(strip: Rect2, own: int) -> ArrayMesh:
+	var rows := _rows(strip)
+	var nx := rows * 4
+	var nz := ceili(strip.size.y / 0.8)
+	var top := Color("5e4430")
+	var low := Color("3b2a1e")
+	var dry := Color("7a5c40")
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	s.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	for j in nz + 1:
+		for i in nx + 1:
+			var u := float(i) / nx
+			var x := strip.position.x + u * strip.size.x
+			var z := strip.position.y + float(j) / nz * strip.size.y
+			var edge := minf(minf(x - strip.position.x, strip.end.x - x), minf(z - strip.position.y, strip.end.y - z))
+			var ridge := 0.5 + 0.5 * cos((u * rows - 0.5) * TAU)
+			var n := _chance(roundi(x * 3.0), roundi(z * 2.0) + own)
+			var c := low.lerp(dry if n > 0.7 else top, ridge * (0.6 + 0.4 * n))
+			s.set_custom(0, Color(c.r, c.g, c.b, 0.0))
+			s.add_vertex(Vector3(x + _bend(z, own), Land.height(x, z) - 0.05 + smoothstep(0.0, 0.45, edge) * (0.06 + 0.13 * ridge + 0.03 * n), z))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			for q in [a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1]: s.add_index(q)
+	s.generate_normals()
+	return s.commit()
+
+func _sow(strip: Rect2, own: int, mesh: Mesh, mat: Material) -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = own + 900
+	var rows := _rows(strip)
+	var at: Array[Transform3D] = []
+	for i in rows:
+		var z := 0.45
+		while z < strip.size.y - 0.35:
+			if rnd.randf() > 0.05:
+				var pz := strip.position.y + z
+				var px := strip.position.x + (i + 0.5) / rows * strip.size.x + _bend(pz, own) + (rnd.randf() - 0.5) * 0.12
+				pz += (rnd.randf() - 0.5) * 0.14
+				var k := 0.85 + rnd.randf() * 0.3
+				var b := Basis.from_euler(Vector3((rnd.randf() - 0.5) * 0.16, rnd.randf() * TAU, (rnd.randf() - 0.5) * 0.16)).scaled_local(Vector3(k, k * (0.9 + rnd.randf() * 0.2), k))
+				at.append(Transform3D(b, Vector3(px, Land.height(px, pz) + 0.08, pz)))
+			z += 0.36
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_custom_data = true
+	m.mesh = mesh
+	m.instance_count = at.size()
+	for i in at.size():
+		m.set_instance_transform(i, at[i])
+		var t := 0.88 + rnd.randf() * 0.24
+		m.set_instance_custom_data(i, Color(t, t * (0.96 + rnd.randf() * 0.06), t * 0.95))
+	var g := MultiMeshInstance3D.new()
+	g.multimesh = m
+	g.material_override = mat
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.visibility_range_end = 210.0
+	add_child(g)
+
+## A tuft of nine stalks, each with an ear that hangs over.
+static func _barley(ripe: bool) -> ArrayMesh:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 41 if ripe else 43
+	var stalk := Color("a9914a") if ripe else Color("6f8f38")
+	var up := Color("c9a54e") if ripe else Color("93ab4a")
+	var ear := Color("d8b155") if ripe else Color("b3bd62")
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	s.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var corner := func(at: Vector3, c: Color, sway: float) -> void:
+		s.set_normal(Vector3.UP)
+		s.set_custom(0, Color(c.r, c.g, c.b, sway))
+		s.add_vertex(at)
+	for k in 9:
+		var a := rnd.randf() * TAU
+		var foot := Vector3(cos(a), 0, sin(a)) * (0.05 + rnd.randf() * 0.17)
+		var h := (0.92 if ripe else 0.7) * (0.78 + rnd.randf() * 0.3)
+		var b := rnd.randf() * TAU
+		var lean := Vector3(cos(b), 0, sin(b)) * 0.10
+		var t := rnd.randf() * TAU
+		var wide := Vector3(cos(t), 0, sin(t)) * 0.011
+		var tip := foot + lean + Vector3(0, h, 0)
+		for q in [[foot - wide, stalk, 0.0], [foot + wide, stalk, 0.0], [tip + wide, up, h], [foot - wide, stalk, 0.0], [tip + wide, up, h], [tip - wide, up, h]]: corner.call(q[0], q[1], q[2])
+		var e0 := foot + lean * 0.95 + Vector3(0, h - 0.02, 0)
+		var e1 := foot + lean * 1.35 + Vector3(0, h + 0.055, 0)
+		var e2 := foot + lean * 2.3 + Vector3(0, h + 0.15, 0)
+		for q in [[e0, ear], [e1 + wide * 2.6, ear], [e1 - wide * 2.6, ear], [e1 - wide * 2.6, ear], [e1 + wide * 2.6, ear], [e2, up]]: corner.call(q[0], q[1], h)
+		if k % 2 == 1:
+			var m := h * (0.4 + rnd.randf() * 0.2)
+			var side := Vector3(wide.z, 0, -wide.x)
+			corner.call(foot + lean * 0.4 + Vector3(0, m, 0), stalk, m)
+			corner.call(foot + lean * 0.4 + side * 12.0 + Vector3(0, m + 0.14, 0), up, m)
+			corner.call(foot + lean * 0.4 + side * 22.0 + Vector3(0, m + 0.02, 0), stalk, m)
+	return s.commit()
+
+# ---- doors ----
+
+func _doors(list: Array) -> void:
+	doors.clear()
+	for i in list.size():
+		var d := Door.new()
+		d.n = i
+		d.x = list[i].x
+		d.y = list[i].y
+		d.z = list[i].z
+		d.lot = list[i].lot
+		d.home = d.lot.id in HOUSE_DOORS
+		d.shut = Things.thing("bLeaf_1", i).at
+		d.shut.basis = d.shut.basis.rotated(Vector3.UP, -SWING)
+		doors.append(d)
+		_hang(d)
+
+## Nothing stands before a door (a drying rack did, at Brynjasmark).
+func _clear_doors() -> void:
+	for d in doors:
+		for q: Array in Things.near(d.x, d.z + 0.6).duplicate():
+			if q.size() < 7 or Vector2(q[0] - d.x, q[1] - d.z - 0.5).length() > q[2] + 0.75: continue
+			var s = free_spot(q[0], q[1], q[2], 1.6, 9.0)
+			if s: Things.shift([q[5], int(q[6])], s.x, s.z)
+
+func _hang(d: Door) -> void:
+	var k := d.open * d.open * (3.0 - 2.0 * d.open)
+	Things.it.move_thing(["bLeaf_1", d.n], Transform3D(d.shut.basis.rotated(Vector3.UP, SWING * k), d.shut.origin))
+
+## A door opens before whoever comes to it, and falls to again behind him; by day those of the houses stand open.
+func _swing(real: float, x: float, z: float) -> void:
+	_wait -= real
+	var look := _wait <= 0.0
+	if look:
+		_wait = 0.12
+		_brand.visible = Main.it.sky.now.night > 0.25 and Play.mended_all()
+	var night: float = Main.it.sky.now.night
+	for d in doors:
+		var far := Vector2(d.x - x, d.z - z).length()
+		if far > 90.0:
+			if look and d.open != float(d.home and night < 0.35):
+				d.open = float(d.home and night < 0.35)
+				_hang(d)
+			continue
+		if look:
+			var comes := far < 2.4 or Folk.is_near(d.x, d.z, 1.9)
+			if comes: d.hold = 1.4
+			else: d.hold -= 0.12
+			var want := d.hold > 0.0 or d.home and night < 0.35
+			if want != d.want:
+				d.want = want
+				if far < 25.0: Snd.at("creak", Vector3(d.x, d.y + 1.0, d.z), 0.5 if want else 0.35, 1.0 if want else 0.92)
+		var to := 1.0 if d.want else 0.0
+		if d.open != to:
+			d.open = move_toward(d.open, to, real * (2.6 if d.want else 1.7))
+			_hang(d)
+
+## Whether the way in is open to the light, for src/lights.gd.
+static func lets_in(d: Door) -> bool: return d.open > 0.4
+
+# ---- fires, smoke, daylight through the smoke holes ----
+
+func _flames(h: Dictionary) -> void:
+	for f: Dictionary in fires:
+		_burn(Vector3(f.x, f.y + f.high, f.z), f.size * (0.95 if f.high > 0.2 else 1.0))
+		if f.get("big") or Houses.room_at(f.x, f.z) == null: _smokes(Vector3(f.x, f.y, f.z), 420.0)
+	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), 0.13, 60.0)
+	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0)
+	var y := Things.fire as Dictionary          # the steading's: in the yard, and in the forge
+	_burn(Vector3(y.x, y.y, y.z), 1.15)
+	_smokes(Vector3(y.x, y.y, y.z), 420.0)
+	_burn(Vector3(0, 3.27, 12), 0.62)
+	for i in Things.count("lanternWall"):
+		var l: Transform3D = Things.thing("lanternWall", i).at
+		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
+	_brand = Node3D.new()                        # and a torch on the wall of Arnor's house, lit of an evening once it is a house again
+	_brand.add_child(Things.it.one("torch"))
+	_brand.add_child(Flame.make(0.34))
+	_brand.get_child(0).rotation.z = -0.32
+	_brand.get_child(1).position = Vector3(0.14, 0.42, 0)
+	_brand.position = Vector3(-3.30, 4.75, 24.2)
+	_brand.visible = false
+	add_child(_brand)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.36
+	cone.bottom_radius = 1.0
+	cone.height = 1.0
+	cone.radial_segments = 28
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var beam := ArrayMesh.new()
+	var a := cone.get_mesh_arrays()
+	for i in a[Mesh.ARRAY_VERTEX].size(): a[Mesh.ARRAY_VERTEX][i].y += 0.5
+	beam.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/shaft.gdshader")
+	mat.render_priority = 5
+	for f: Dictionary in h.shafts:
+		var m := MeshInstance3D.new()
+		m.mesh = beam
+		m.material_override = mat
+		m.position = Vector3(f.x, f.y, f.z)
+		m.scale = Vector3(1, f.top - f.y, 1)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visibility_range_end = 60.0
+		add_child(m)
+
+func _burn(at: Vector3, size: float, far := 130.0) -> void:
+	var m := Flame.make(size)
+	m.position = at
+	m.visibility_range_end = far
+	add_child(m)
+
+func _smokes(at: Vector3, far: float) -> void:
+	var fire := far > 400.0
+	var m := Flame.smoke(0.85 if fire else 0.6, fire)
+	m.position = at + Vector3(0, 0.5, 0)
+	m.visibility_range_end = far
+	add_child(m)
+
+# ---- boats at the jetties ----
+
+func _moor(list: Array) -> void:
+	_boats.clear()
+	for b: Dictionary in list:
+		b = b.duplicate()
+		b.g = Node3D.new()
+		for n: String in ["karve", "karveMast", "karveSailFurled"] if b.big else ["rowboat"]: b.g.add_child(Things.it.one(n))
+		add_child(b.g)
+		b.solids = []
+		for k: float in [-2.6, -0.9, 0.9, 2.6] if b.big else [-1.1, 0.0, 1.1]:
+			var q := [b.x + sin(b.yaw) * k, b.z + cos(b.yaw) * k, 0.95 if b.big else 0.62, 0.9, -1.0]
+			b.solids.append(q)
+			Things.solid(q)
+		b.set = false
+		_boats.append(b)
+
+## She rides on the swell: its height fore and aft and on both sides.
+func _ride(b: Dictionary, x: float, z: float) -> void:
+	var d := Vector2(b.x - x, b.z - z).length()
+	b.g.visible = d < 700.0
+	if d > 160.0 and b.set: return
+	b.set = true
+	var s := sin(b.yaw)
+	var c := cos(b.yaw)
+	var fore := Sea.level(b.x + s * 1.6, b.z + c * 1.6)
+	var aft := Sea.level(b.x - s * 1.6, b.z - c * 1.6)
+	var right := Sea.level(b.x + c * 0.7, b.z - s * 0.7)
+	var left := Sea.level(b.x - c * 0.7, b.z + s * 0.7)
+	b.g.position = Vector3(b.x, (fore + aft) / 2.0 + 0.02, b.z)
+	b.g.rotation = Vector3((aft - fore) / 3.2 * 0.6, b.yaw, (right - left) / 1.4 * 0.35)

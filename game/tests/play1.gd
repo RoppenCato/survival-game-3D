@@ -1,11 +1,12 @@
 extends Bot
 ## Chapter 1 in parts that do not wait for one another; what each has at its start is given it:   sh tools/run.sh bot=play1 only=village out=C:/folder
-## parts: village cave blot home isles old pack ship
+## parts: village cave blot home altar isles old pack ship
 
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", "village").split(",")
 	Play.chapter_one()
 	await step(5)
+	await idle(8.0)      # he gets to his feet
 	for p in parts:
 		say("== " + p)
 		await call("_" + p)
@@ -24,6 +25,10 @@ func _to(who: String) -> Variant:
 		say("!! nobody is called " + who)
 		return null
 	await tp(q.v.p.focus[0], q.v.p.focus[1])
+	for i in 240:      # the village comes to life beside the game, in the computer's own time
+		if q.v.on: break
+		await get_tree().process_frame
+		await step()
 	await secs(0.5)
 	for a in [0.0, 0.7, -0.7, 1.5, -1.5, 2.3, -2.3, 3.1]:
 		await tp(q.x + sin(q.yaw + a) * 1.4, q.z + cos(q.yaw + a) * 1.4, q.x, q.z)
@@ -177,8 +182,9 @@ func _home() -> void:
 	Play.S.c1.loom = 1
 	Play.S.held.l_ship = 1
 	_give({"wood": 50, "stone": 40, "fiber": 40, "wolfBlood": 1, "timber": 20, "elmWood": 20, "flax": 12, "leather": 5})
-	var X := 330.0
-	var Z := 150.0
+	var s := _ground()
+	var X := s.x
+	var Z := s.y
 	await tp(X, Z + 4.0, X, Z)
 	say("may be built: " + ", ".join(["claim", "altarO", "loom", "butch", "slip", "logBig", "elmW"].filter(Play.may_build)))
 	_put("claim", X, Z)
@@ -202,11 +208,89 @@ func _home() -> void:
 	await tp(X - 1.0, Z + 9.0, X - 3.0, Z)
 	await pic("home", {"dist": 9.0, "pitch": 0.3})
 
+## Level open ground on the big island, off anybody's land.
+func _ground() -> Vector2:
+	for r in range(76, 200, 6):
+		for i in 24:
+			var x := 378.0 + sin(i * 0.262) * r
+			var z := 110.0 + cos(i * 0.262) * r
+			if Land.coast(x, z) < 25.0 or Ch1.refuse({"k": "claim", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}): continue
+			var y := Land.height(x, z)
+			var flat := true
+			for q in [[7, 0], [-7, 0], [0, 7], [0, -7]]:
+				if absf(Land.height(x + q[0], z + q[1]) - y) > 0.9 or not main.clear(x + q[0], z + q[1]): flat = false
+			if flat and main.clear(x, z):
+				say("ground at %.0f, %.0f" % [x, z])
+				return Vector2(x, z)
+	say("!! no level ground")
+	return Vector2(330, 150)
+
 func _put(k: String, x: float, z: float, a := 0.0) -> void:
 	var g := {"k": k, "x": x, "y": Land.height(x, z), "z": z, "a": a}
 	var no := Ch1.refuse(g)
 	if no: say("!! %s refused: %s" % [k, no])
 	elif Build.place(k, x, g.y, z, a) == null: say("!! %s could not be placed" % k)
+
+## The altar of his own: a beast on it, the storm, a stone taken, the season turned; then another rune woken.
+func _altar() -> void:
+	Play.S.c1.merge({"blot": 4, "autumn": 1}, true)
+	Play.S.season = "autumn"
+	Play.S.turned = 1
+	var s := _ground()
+	var X := s.x
+	var Z := s.y
+	_put("altarO", X, Z)
+	_put("hearth", X + 4.0, Z - 1.0)
+	await _hour(16.0)
+	await _bring("deer", X, Z)
+	want(label() == "Lay it on the stones", "at his stones with a deer: " + label())
+	await use("Lay it on the stones")
+	want(not Play.S.c1.has("own"), "too early in the season, nothing is laid")
+	Play.S.day.n = 8
+	await use("Lay it on the stones")
+	want(Play.S.c1.has("own"), "the deer lies on the stones")
+	await idle()
+	if not want(await use("Hold the blót"), "he holds the blót: " + label()): return
+	await until(func(): return Runes.riting(), 5.0)
+	await secs(4.0)
+	await pic("own1", {"dist": 6.0, "pitch": 0.12})
+	await secs(5.0)
+	var up: Array = Runes._rite.up
+	want(up.size() == 3, "three stones: %s" % [up.map(func(e): return e[0])])
+	await tp(up[1][2].x + 0.3, up[1][2].z + 1.1, up[1][2].x, up[1][2].z)
+	await pic("own2", {"dist": 4.6, "pitch": 0.16})
+	var id: String = up[1][0]
+	want(await use("Take"), "he takes " + id)
+	await secs(1.0)
+	await pic("own3", {"dist": 6.0, "pitch": 0.12})
+	await until(func(): return not Runes.riting(), 12.0)
+	want(Runes.on(id), "it is his and awake: %s" % [Play.S.bound])
+	Ch1.morning()
+	want(Play.S.season == "winter", "winter by morning")
+	await _hour(10.0)
+	for q in Runes.DEF: Play.S.lib[q] = 1
+	await secs(3.0)
+	await tp(X + 2.0, Z - 6.0, X, Z)
+	await pic("own4", {"dist": 5.0, "pitch": 0.25})
+	var other: Array = Runes._shelf.filter(func(q): return not Runes.on(q[0]))[0]
+	await tp(other[2].x + 0.4, other[2].z - 0.9, other[2].x, other[2].z)
+	await pic("own5", {"dist": 3.5, "pitch": 0.2})
+	want(await use("Wake"), "he wakes %s: %s" % [other[0], label()])
+	await idle()
+	await secs(0.5)
+	want(Runes.on(other[0]), "awake: %s, health %.0f" % [Play.S.bound, Play.S.hp])
+
+## A beast felled and taken up, a few steps from there.
+func _bring(k: String, x: float, z: float) -> void:
+	await tp(x + 8.0, z + 9.0, x, z)
+	var b = Beasts.make(k, x + 9.0, z + 8.0, {"once": true})
+	b.hurt(999.0, h().p, 1.0)
+	await secs(2.0)
+	await tp(b.x + 0.8, b.z + 0.6, b.x, b.z)
+	if not await use("Take it up"): say("!! cannot take the %s up: %s" % [k, label()])
+	await idle()
+	await secs(0.5)
+	await tp(x, z + 2.6, x, z)
 
 func _isles() -> void:
 	await _hour(10.0)
@@ -292,13 +376,19 @@ func _pack() -> void:
 	await secs(8.0)
 	await pic("pack", {"dist": 6.0, "pitch": 0.15})
 	say("they are " + ", ".join(P.map(func(b): return "%s at %.0f" % [b.st, b.d])))
+	say("health after eight seconds of standing there: %.0f" % Play.S.hp)
+	Play.S.hp = 100.0
 	Play.S.torch_on = true
 	Play.wear()
+	await secs(2.5)      # they draw off
+	await pic("torch", {"dist": 5.0, "pitch": 0.15})
+	var lit: float = Play.S.hp
 	var nearest := 99.0
 	for i in 300:
 		await step()
 		for b in P: nearest = minf(nearest, b.d)
-	say("with the torch held none came nearer than %.1f m" % nearest)
+	want(nearest > 2.2 and Play.S.hp >= lit, "with the torch held none came nearer than %.1f m, health %.0f to %.0f" % [nearest, lit, Play.S.hp])
+	Play.S.hp = 100.0
 	Play.S.torch_on = false
 	Play.wear()
 	Play.S.slots[0] = {"it": "flintSpear", "n": 1}

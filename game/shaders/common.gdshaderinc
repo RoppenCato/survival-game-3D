@@ -16,6 +16,12 @@ vec4 fogAt(vec3 p,vec3 eye){ vec3 rd=p-eye; float d=length(rd); vec3 ac=airCol(r
 /* the shadows of the clouds, going over the land */
 float cloudSh(vec2 p){ vec2 q=p+uCs; float a=textureLod(uN,q*.0037,0.).r*.68+textureLod(uN,q*.0113+.3,0.).r*.32; return smoothstep(.50,.60,a); }
 vec3 sunAt(vec2 p){ return uSunI*(1.-uShade*cloudSh(p)); }
+/* in the wood: how much leaf stands over a place (land.gd's map; src/sky.gd hands it on). The crowns let the sun through in flecks that lie the same way on all they fall on, and the light between them is green and soft */
+global uniform sampler2D uLeaf : filter_linear, repeat_disable; global uniform vec4 uLeafB;
+float leafAt(vec2 p){ vec2 u=(p-uLeafB.xy)/uLeafB.zw; return u.x<.002||u.y<.002||u.x>.998||u.y>.998?0.:textureLod(uLeaf,u,0.).r; }
+float fleck(vec3 p){ vec2 q=p.xz-uSunD.xz/max(uSunD.y,.14)*p.y; q+=sin(uTime*vec2(.83,.71)+q.yx*.45)*.09*clamp(length(uWind),0.,2.); return smoothstep(.555,.635,textureLod(uN,q*.21,0.).r*.60+textureLod(uN,q*.67+.4,0.).r*.40); }
+/* the sun at a place in the trees' shade or out of it (att), and the green light under them */
+vec3 sunIn(vec3 p,float att,out vec3 soft){ vec3 s=sunAt(p.xz); soft=vec3(0.); if(uNight>.6) return s*att; float lf=smoothstep(.05,.36,leafAt(p.xz)); if(lf<=0.) return s*att; soft=s*vec3(.52,.68,.26)*.20*lf*(1.-att*.6)*(1.-uNight*1.6); float d=length(p-uEye); if(att<.96&&d<70.) att=max(att,fleck(p)*lf*.80*(1.-smoothstep(40.,70.,d))); return s*att; }
 /* a gust goes over the land with the wind: 0 between them, 1 in the middle of one. The grass lies down under it, then the bushes, then the trees */
 float gustAt(vec2 p){ vec2 q=p+uCs*1.8; float a=.5+.5*sin(dot(q,vec2(.046,.020))+1.5*sin(dot(q,vec2(-.013,.037)))), b=.5+.5*sin(dot(q,vec2(.017,.009))+1.1*sin(dot(q,vec2(.007,-.019)))+.8); return a*a*(.30+.70*b); }
 /* under a roof (src/lights.gd lays the map): x how much of the sky the place sees, y whether a roof is over it */
@@ -29,4 +35,6 @@ vec3 wetShine(vec3 view,vec3 vn,float up,float k){ float fw=pow(1.-clamp(dot(vie
 vec3 turned(vec3 c,vec2 p){ if(uAutumn<.001) return c; float gr=smoothstep(.012,.05,c.g-max(c.r,c.b)*1.02)*smoothstep(3.9,4.5,c.g/max(c.b,.001)), t=fract(sin(dot(floor(p*.16),vec2(12.99,78.23)))*43758.5); vec3 a=mix(vec3(.62,.36,.06),mix(vec3(.55,.20,.05),vec3(.66,.46,.10),step(.66,t)),step(.33,t))*(c.g*2.6+.10); return mix(c,a,gr*uAutumn*.82); }
 /* the light that is not the sun's: the sky over it, the ground under it, and the warmth the sunlit ground throws back up */
 vec3 roofed(vec3 l,float sk){ return l*mix(mix(vec3(.70,.575,.455),vec3(.62,.60,.62),uNight),vec3(1.),smoothstep(0.,.65,sk)); }
+/* the light of a fire or a torch: soft, warm, round the corners a little. where: 0 the lamp stands under a roof and lights only what is under one, .5 in the open, 1 it throws shadows, which see to that (src/lights.gd) */
+vec3 lampAt(vec3 c,float att,float l,float where,vec3 p,vec3 n){ float k=smoothstep(-.35,.90,l); if(where<.75){ float r=roomAt(p,n).y; k*=where<.25?r:1.-.85*r; } return c*att*k/PI; }
 vec3 skyLight(vec3 a,vec3 n){ float up=n.y*.5+.5; return a*(mix(uHemG,uHemS,up)+uBounce*(1.-up))/PI; }
