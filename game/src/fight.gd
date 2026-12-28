@@ -36,7 +36,8 @@ static var STROKE := {
 	"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
 	"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
 	"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
-	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "shoulder": {"track": Stance.TRACK.shoulder, "dur": 0.38, "hit": 0.30}}
+	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "shoulder": {"track": Stance.TRACK.shoulder, "dur": 0.38, "hit": 0.30},
+	"brand": {"up": "idle", "dur": 0.42, "hit": 0.34}}
 
 ## What each kind of weapon does: d how hard, reach, k how it throws, cost in breath, arc how wide; times ITEM.pw of the thing itself.
 const ARM := {
@@ -463,14 +464,14 @@ static func bash() -> void:
 		return
 	_want_bash = 0.0
 	if not tire(COST.bash): return
-	var s: Dictionary = STROKE.bash if h.in_hand.has("arm") else STROKE.shoulder
+	var s: Dictionary = STROKE.brand if torch_lit() else STROKE.bash if shielded() else STROKE.shoulder
 	var foe := target(BASH.reach + 0.5)
 	_face(_way_to(foe.p.x, foe.p.z) if foe else null)
-	if foe: _step_in(foe, BASH.reach, s.dur * s.hit, FEEL.step.bash, 0.48 if shielded() else 0.36)
+	if foe: _step_in(foe, BASH.reach, s.dur * s.hit, FEEL.step.bash, 0.50 if torch_lit() else 0.48 if shielded() else 0.36)
 	_bash_cd = BASH.cd
 	hammer = 0
 	Snd.say("dash", 0.8, 0.8)
-	h.act("bash", {"track": s.track, "dur": s.dur, "hit": s.hit, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
+	h.act("bash" if s.has("track") else "idle", {"track": s.get("track"), "foe": foe, "dur": s.dur, "hit": s.hit, "face": true, "bash": true, "slow": 0.35, "k": 50.0, "on": _bash_lands, "done": func() -> void: _face(null)})
 
 static func _bash_lands() -> void:
 	var h: Hero = Main.it.hero
