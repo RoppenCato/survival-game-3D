@@ -708,7 +708,7 @@ func _open_way(b: Variant) -> float:
 		var far := -1e9
 		for r in [20.0, 45.0, 80.0, 130.0]: open = minf(open, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
 		for r in [90.0, 180.0, 260.0]: far = maxf(far, -Land.coast(b.x + sin(q) * r, b.z + cos(q) * r))
-		var v: float = minf(open, 25.0) * 2.0 + far * 0.5 + cos(q - b.yaw) * 14.0
+		var v: float = minf(open, 25.0) * 2.0 + far * 0.5 + cos(q - b.yaw) * 14.0 + cos(q - atan2(b.x - 480.0, b.z - 150.0)) * 24.0      # and rather out than round and round
 		if v > m:
 			m = v
 			best = q

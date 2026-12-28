@@ -10,7 +10,16 @@ varying vec3 vW; varying float vCo; varying vec3 vNo;
 /* the flat square lifted to the ground: each corner is a point of the height's own grid; the skirt hangs a little under it */
 vec2 hx(ivec2 i){ return texelFetch(uH,clamp(i,ivec2(0),ivec2(NS.yz)-1),0).rg; }
 void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; ivec2 i=min(ivec2(round((q.xz-NB.xy)/NS.x)),ivec2(NS.yz)-1); int m=int(UV.y+.5); vec2 h=hx(i); q.xz=NB.xy+vec2(i)*NS.x; q.y=h.r-UV.x*(.35*UV.y*NS.x+.2); vNo=normalize(vec3(hx(i-ivec2(m,0)).r-hx(i+ivec2(m,0)).r,2.*NS.x*UV.y,hx(i-ivec2(0,m)).r-hx(i+ivec2(0,m)).r)); vW=q; vCo=h.g; VERTEX=q-MODEL_MATRIX[3].xyz; NORMAL=vNo; }
+/* a great wall seen from some way off: buttresses that catch the light, ledges with the shadow under them, cracks running down, and smaller ones between. u: along the wall. x: how light, y: how much is shadow */
+vec2 crag(float u,float h){ float v=nz(vec2(u*.019,h*.0060)+.13)*.65+nz(vec2(u*.055,h*.020))*.35, m=nz(vec2(u*.013,h*.009)+.41);
+  float s=h/9.+(m-.5)*5.+(nz(vec2(u*.07,h*.03))-.5)*.7, f=fract(s), on=smoothstep(.42,.56,nz(vec2(u*.021,floor(s)*.173)+.27)), s2=h/3.1+(m-.5)*9.+(nz(vec2(u*.13,h*.05)+.6)-.5)*.9, f2=fract(s2), on2=smoothstep(.46,.60,nz(vec2(u*.047,floor(s2)*.231)+.71));
+  float under=smoothstep(.62,.90,f)*(1.-smoothstep(.90,.93,f))*on, lip=smoothstep(.93,.95,f)*on+(1.-smoothstep(.0,.10,f))*on, under2=smoothstep(.60,.88,f2)*(1.-smoothstep(.88,.93,f2))*on2;
+  float q=abs(nz(vec2(u*.037+(m-.5)*.25,h*.0085)+.2)-.5), q2=abs(nz(vec2(u*.105+(m-.5)*.4,h*.030)+.55)-.5), crack=1.-smoothstep(.004,.020,q), crack2=1.-smoothstep(.004,.026,q2);
+  return vec2(clamp(smoothstep(.36,.64,v)+lip*.30,0.,1.),max(max(under*.75,crack*.85),max(under2,crack2)*.42)); }
 void fragment(){ vec3 n=normalize(vNo); vec2 p=vW.xz; Ground g; vec3 c=groundCol(p,vW.y,vCo,n.y,g); vec3 gl=vec3(0.); float dd=-VERTEX.z; vec3 em=vec3(0.);
+  float wall=g.S*(1.-smoothstep(.62,.84,n.y))*mix(.40,1.,smoothstep(16.,60.,dd));
+  if(wall>.02){ float ax=smoothstep(.38,.62,abs(n.x)/(abs(n.x)+abs(n.z)+.0001)); vec2 k=ax<.02?crag(p.x,vW.y):ax>.98?crag(p.y,vW.y):mix(crag(p.x,vW.y),crag(p.y,vW.y),ax);
+    vec3 st=mix(vec3(.222,.222,.232),vec3(.392,.374,.344),k.x)*(.90+.20*g.J.z); st=mix(st,vec3(.190,.240,.085),smoothstep(.52,.70,g.J.x)*.50*(1.-k.y)); st*=mix(vec3(1.),vec3(.40,.42,.50),k.y); c=mix(c,st*mix(vec3(1.),vec3(.44,.50,.66),aoAt(p).r*.8),wall); }
   float g0=(1.-g.E)*(1.-g.G)*(1.-g.R)*(1.-g.S)*(1.-g.L); if(dd<55.){ vec4 s;
     if(g0>.02){ s=shA(0.,p/2.3); lay(c,s,g0,vec3(.16,.30,.07),vec3(.50,.47,.20),.62); gl.xz+=(s.ba*2.-1.)*g0*.5; }
     if(g.E>.02){ vec4 ps=paintAt(p); float ru=ps.r+(g.J.y-.5)*.16, r2=(1.-smoothstep(.0,.10,abs(ru-.80)))*smoothstep(.3,.6,g.J.x+.2); c*=1.-.16*r2*g.E; s=shA(1.,p/2.9); lay(c,s,g.E,vec3(.60,.48,.26),vec3(.40,.375,.335),.95); gl.xz+=(s.ba*2.-1.)*g.E; }

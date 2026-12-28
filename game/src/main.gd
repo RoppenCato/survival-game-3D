@@ -152,6 +152,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Lying.start()
 	Ears.start()
 	Frost.start()
+	Cap.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
@@ -373,6 +374,7 @@ func _frame(real: float) -> void:
 	Paint.tick(real)
 	Build.tick(real, hero.p.x, hero.p.y, hero.p.z)
 	Lights.tick(real)
+	Cap.tick(dt)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)
