@@ -827,6 +827,7 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_ground_new = false
 		_cover_next = true
 		_trim()
+	elif _bare: _trim()      # a heap or a body laid down or taken up
 	for i in range(_pops.size() - 1, -1, -1):
 		var p := _pops[i]
 		p.pop += dt

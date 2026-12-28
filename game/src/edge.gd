@@ -48,7 +48,7 @@ func start() -> void:
 		m.extra_cull_margin = 2.0
 		add_child(m)
 		stars.append({"m": m, "t": 9.0, "life": 0.12, "mat": t})
-	for q in [["gash", 5], ["clash", 2], ["star", 3], ["gleam", 1], ["puff", 6]]:
+	for q in [["gash", 5], ["clash", 2], ["star", 3], ["gleam", 1]]:
 		for i: int in q[1]:
 			var m := MeshInstance3D.new()
 			m.mesh = QuadMesh.new()
@@ -90,10 +90,6 @@ static func glint(at: Vector3, heavy := false) -> void:
 ## His own blade, wound up all the way: a small gleam at its point.
 static func gleam(at: Vector3) -> void:
 	_mark("gleam", at, 0.26, {"size": 0.26})
-
-## Dust off the ground, to be seen from ten steps off.
-static func puff(at: Vector3, size := 0.5) -> void:
-	_mark("puff", at, 0.8, {"s": randf() * TAU, "size": size})
 
 static func strike(at: Vector3, big := 0.0) -> void:
 	var b: Dictionary = it.stars[0]
