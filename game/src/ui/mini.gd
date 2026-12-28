@@ -223,11 +223,11 @@ static func _shade() -> GradientTexture2D:
 	_dark.fill_to = Vector2(1.0, 0.5)
 	return _dark
 
-static func _broken(words: String, w: float, big: int) -> Array:
+static func _broken(words: String, w: float, big: int, f: Font = UiLook.bold_italic) -> Array:
 	var o := []
 	var l := ""
 	for q in words.split(" "):
-		if l and UiLook.wide(l + " " + q, big, UiLook.bold_italic) > w:
+		if l and UiLook.wide(l + " " + q, big, f) > w:
 			o.append(l)
 			l = q
 		else: l = q if l == "" else l + " " + q

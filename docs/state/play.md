@@ -9,7 +9,7 @@ Angus, GD, 2026-12-28. Code: `game/src/play.gd` (`Play`), `smith.gd` (Arnor), `q
   `game/text/lines.json`. The quests in the book read `Play.did(...)` moments and conditions, not the chain.
 - **What E does** where he stands is one list, `Play.what()`: every system puts in its own (`add(label, x, y, z, distance, what_it_does)`), the nearest wins, and a lower
   distance is a stronger claim. Chapter 1's own come from `Ch1.what`, the boats' from `Boat.what` and `Ship.what`.
-- **Things made** come from `Data.items()` (game/data/home/items.json). A recipe is known when its key thing has been held; by hand, at a bench, at a loom.
+- **Things made** come from `Data.items()` (game/data/home/items.json). A recipe is known when its key thing has been held; by hand, at a bench, at a loom. The time it takes him is `src/crafting.gd`'s (`menus.md`, "The crafting board").
 - **Falling** costs nothing: he wakes where he last slept, or by the wreck, and his boat, if she lies by another island, has drifted in at the shore there (`boat_to`). **Sleeping** skips the night, and what is laid on at a fire
   is done by morning and berries can be eaten again. **Shutting the window** saves, as F8 does; from the start screen nothing is saved.
 - **The first start** (`Main.set_out`): he gets to his feet by the wreck, three bare keys are shown, and the first quest waits until he stands.

@@ -33,7 +33,16 @@
   the middle is clear and never dimmed. **He goes about with it open** (`Main.roams`): WASD, Shift, Space, C and X, no blows. The mouse, held and drawn beside the boards, turns the eye; the wheel brings it nearer.
   What stands at hand is looked at five times a second, so a bench he walks up to opens its recipes; a chest shuts when he is 2.6 m from it. Beasts leave him alone only while he stands still with it (mine).
   Q sorts what lies under the bar (or the chest), Z puts into the chest what it holds already, V fills up what he carries (Robin's keys from the 2D game).
-  With the mouse: drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar. Recipes by where they are made, what stands at hand first; Make held makes many.
+  With the mouse: drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar.
+- **The crafting board** (`making.gd`, `src/crafting.gd`; Robin, 2026-12-28: "The crafting needs to be updated also, from the 2D version ... like crafting time, info about the items"): the list at the left, the thing chosen on vellum at the right: its
+  picture, where and how long it is made, its line (`item.<it>`), **its numbers with those of what he has now of its kind beside them** (`facts.gd`; the 2D game's rule, no green +3), what it takes as have/need. **It takes time:** 1 s by hand,
+  1.5 at a bench or loom; a press pays, the button turns into Cancel and fills; called off, or broken off by a blow, all of it comes back. **Shift makes five** in half the time (or as many as he has what it takes for: mine). By hand he goes about
+  meanwhile, with the bag open or shut (then a ring by the bar of six shows it); at a bench it is off when he leaves its reach or shuts the board. What went in is in the save (`S.making`), so a game left in the middle loses nothing.
+  **"Only what I can make now"** (Robin, the same day: "a filter to tick to only show what can be crafted ... so you dont see the workbench stuff"), kept in the settings. What belongs to a bench he does not stand at is never among what he makes by hand:
+  it has its own heading, folded away. **The nail** in the card's corner pins a thing up: a slip under his health while he goes about, with what it takes and what he has of it (`slips.gd`; three at most, `S.slips`).
+  `Play.make` still makes at once, for the tests.
+- **Cards by the pointer** (`tip.gd`, `facts.gd`): a thing's line and numbers, asked for where the game uses them. **What is at work in him** (the meals under his health) says what it gives and how long is left when the pointer is on it (Robin, 2026-12-28).
+- **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".
 - **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
@@ -61,6 +70,6 @@
 
 ## Trying it
 
-- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag chest shop menu title map mini book build ship keen apart reel cave fog time prompt after`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
+- `L=900 W=3440 H=1440 sh tools/run.sh bot=ui_test pic=1 only=bag,map out=C:/folder` presses and looks (`hud bag craft chest shop menu title map mini book build ship keen apart reel cave fog time prompt after`); `time` measures. `bot=ui_begin` goes from the start screen into a new game and back.
 - A run by script never reads or writes his saves or settings (`quiet`): `UI.save_settings`, `Snd.save_settings`, `Play.keep`, the belt.
 - **Not tested:** the pointer being caught and let go with a real mouse and Alt+Tab (a test must not take Robin's mouse), full screen, a controller (there is none). The sounds were chosen by name, not heard.
