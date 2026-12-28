@@ -46,6 +46,18 @@ func strip(name_: String, n: int, gap: int, across := 5) -> void:
 		sheet.blit_rect(m, Rect2i(0, 0, cell, cell), Vector2i(i % across * cell, i / across * cell))
 	sheet.save_png("%s/%s.png" % [out, name_])
 
+## The same with the whole picture, one under another: for a row of people. each: called before every sixtieth.
+func rows(name_: String, n: int, gap: int, each := Callable()) -> void:
+	var sheet: Image
+	for i in n:
+		for j in gap:
+			if each.is_valid(): each.call(S)
+			ticks(1)
+		var m := await picture()
+		if sheet == null: sheet = Image.create_empty(m.get_width(), m.get_height() * n, false, m.get_format())
+		sheet.blit_rect(m, Rect2i(0, 0, m.get_width(), m.get_height()), Vector2i(0, m.get_height() * i))
+	sheet.save_png("%s/%s.png" % [out, name_])
+
 func snap(name_: String) -> void:
 	(await picture()).save_png("%s/%s.png" % [out, name_])
 
