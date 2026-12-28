@@ -1,17 +1,19 @@
 extends Bot
-## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,men,bear] [n=12] most=300
+## The fight measured by script, in the ring:   sh tools/run.sh bot=fight_test out=C:/folder [only=blows,parry,bow,boar,pack,still,men,bear] [n=12] most=300
 ## Only the fight's own parts are stepped, sixty to the second, so that many fights are fought in a minute. The tables go into docs/state/combat.md.
 ## A player here is one number, his skill: how often he sees a blow coming and does something about it (0: never, he only hammers; 1: always).
 
 const T := 1.0 / 60.0
-const PARTS := ["blows", "parry", "bow", "boar", "pack", "men", "bear"]
+const PARTS := ["blows", "parry", "bow", "boar", "pack", "still", "men", "bear"]
 
 var N := 12
+var early := 0.15          ## he means to answer a blow this long before it lands, give or take a twentieth of a second
 var rng := RandomNumberGenerator.new()
 
 func play() -> void:
 	N = int(main.args.get("n", "12"))
-	rng.seed = 5
+	early = float(main.args.get("early", "0.15"))
+	rng.seed = int(main.args.get("seed", "5"))
 	Fight.start()
 	Beasts.tick(0.0)
 	Arena.O.wear = "rags"
@@ -32,6 +34,7 @@ func beat(n := 1) -> void:
 		main.hero.tick(dt)
 		Fight.after(dt, T)
 		Beasts.tick(dt)
+		Arena.tick(dt)
 		Play.tick(dt)
 		secs_played += T
 		_n += 1
@@ -44,6 +47,8 @@ func he(arms: Array, wear := "rags", shield := false) -> void:
 	Arena.gear()
 	Fight.let_go()
 	Fight.chain_t = 0.0
+	Play._later.clear()      # a death leaves his waking at home waiting: it must not go off in the next fight
+	UI.fading = null
 	var a: Hero = main.hero
 	a.down = false
 	a.fixed = null
@@ -233,6 +238,7 @@ func _bow() -> void:
 class Duel:
 	var skill := 0.5
 	var seen := {}         ## the blows he has made up his mind about: foe -> which way
+	var when := {}         ## how long before each he means to answer it
 	var click := 0.0
 	var hold := 0.0
 	var side := 0.0
@@ -282,6 +288,7 @@ func duel(who: Dictionary, arms: Array, wear: String, shield: bool, skill: float
 	I.drop()
 	Fight.let_go()
 	var won := Arena.foes.all(func(b: Foe) -> bool: return not b.alive)
+	if not won and Play.S.hp > 0.0: say("!! nobody fell in %.0f s: skill %.2f, busy %s, he stands %.0f m from the ring's middle, they are %s" % [t, skill, main.busy(), a.p.distance_to(Arena.at), Arena.foes.map(func(b: Foe) -> String: return b.st)])
 	return {"won": won, "t": t, "lost": Fight.stat.taken, "hits": Fight.stat.hits, "parry": Fight.stat.parry, "slip": Fight.stat.slip, "block": Fight.stat.block}
 
 ## He sees a blow coming, or he does not; and guards against it, or springs aside.
@@ -289,13 +296,16 @@ func _mind_blows(q: Duel, live: Array, shield: bool) -> void:
 	for b: Foe in live:
 		var soon := 9.0
 		if b.st == "wind": soon = b.t + float(b.a.get("dur", 0.4)) * float(b.a.get("hit", 0.4))
+		elif b.st == "strike" and not b.did: soon = b.t - float(b.a.dur) * (1.0 - float(b.a.hit))
 		elif b.st == "gore": soon = maxf(0.0, b.t)
 		elif b.st == "charge": soon = maxf(0.0, b.d - 1.3) / b.K.run
 		else:
 			q.seen.erase(b)
 			continue
 		if q.seen.has(b): continue
-		if soon > 0.24 or b.d > 6.0: continue
+		if not q.when.has(b): q.when[b] = early + rng.randfn(0.0, 0.05)
+		if soon > q.when[b] or b.d > 6.0: continue
+		q.when.erase(b)
 		q.seen[b] = true
 		if rng.randf() > q.skill: continue
 		var turn := absf(angle_difference(main.hero.yaw, atan2(b.p.x - main.hero.p.x, b.p.z - main.hero.p.z)))
@@ -333,7 +343,7 @@ func _boar() -> void:
 	await table("One boar", {"boar": 1}, [["wooden sword, rags", ["woodSword"], "rags", false], ["wooden sword and shield, rags", ["woodSword"], "rags", true]])
 
 func _pack() -> void:
-	await table("Three wolves", {"wolf": 3}, [["flint sword's like (axe), leather, shield", ["flintAxe"], "leather", true], ["flint spear, leather, shield", ["flintSpear"], "leather", true]])
+	await table("Three wolves", {"wolf": 3}, [["flint axe, leather, shield", ["flintAxe"], "leather", true], ["flint spear, leather, shield", ["flintSpear"], "leather", true]])
 	await table("Four wolves", {"wolf": 4}, [["flint spear, leather, shield", ["flintSpear"], "leather", true]])
 
 func _men() -> void:
@@ -344,3 +354,32 @@ func _men() -> void:
 
 func _bear() -> void:
 	await table("The Old Man", {"bear": 1}, [["flint spear, wolf, shield", ["flintSpear"], "wolf", true], ["flint axe, wolf, shield", ["flintAxe"], "wolf", true]], [0.0, 0.35, 0.7, 0.9, 1.0], 150.0)
+
+## One who only stands there: how long he lives among three wolves, and what a held torch does for him.
+func _still() -> void:
+	for wear: String in ["rags", "leather", "wolf"]:
+		for torch in [false, true]:
+			he(["woodSword"], wear)
+			Arena.O.hard = "game"
+			Arena.begin({"wolf": 3})
+			Play.S.hp = 100.0
+			Play.S.torch_on = torch
+			Play.wear()
+			var near := 99.0
+			var t := 0.0
+			var bites := 0
+			var hp := 100.0
+			while t < 20.0 and Play.S.hp > 0.0:
+				await beat()
+				t += T
+				if t > 3.0:
+					for b: Foe in Arena.foes: near = minf(near, b.d)
+				if Play.S.hp < hp - 0.5: bites += 1
+				hp = Play.S.hp
+			print("standing still among three wolves in %s%s: %.0f health left after %.0f s, %d bites, the nearest %.1f m off" % [wear, ", a torch held" if torch else "", Play.S.hp, t, bites, near])
+			Play.S.torch_on = false
+			Play.wear()
+
+## Only the four wolves, to weigh one thing against another:  only=four early=0.24
+func _four() -> void:
+	await table("Four wolves, answered %.2f s before" % early, {"wolf": 4}, [["flint spear, leather, shield", ["flintSpear"], "leather", true]])
