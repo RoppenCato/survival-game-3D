@@ -59,6 +59,30 @@ uLeafB={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 1)
 }
+uCv={
+"type": "sampler3D",
+"value": ""
+}
+uCvS={
+"type": "sampler3D",
+"value": ""
+}
+uCvA={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uCvB={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+uCvC={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+uCvK={
+"type": "vec2",
+"value": Vector2(0, 1)
+}
 uRoom={
 "type": "sampler2D",
 "value": ""

@@ -1,40 +1,574 @@
 class_name Cave
 extends Node3D
-## Not written yet: the empty frame of reference/browser3d/src/cave.js (tools/export/frames.js). Whoever writes it puts its own words here.
+## The old cave under the mountain, the wolves' now (Robin, 2026-10-26 and 29: no trolls in chapter 1, but their traces; the wolves one or two at a time; Hogni and his adze deep in).
+## One piece of rock, carved and lit beforehand (tools/export/cave.js): the way in, a hall under a hole in the roof, a squeeze, a still pool among pillars with the old bed off it,
+## a deep with a fall of water and a bridge of living rock, and last the hall where the crooked oak grows in the light. It lies by itself far to the east (Land.UNDER) and is entered
+## through a dark moment. The lay-out and every number are mine. What moves in it (water, mist, bats) is src/cave_life.gd.
+
+const AT := Vector3(2700, 60, 0)          ## where the place one comes in lies in the world
+const FAR := 170.0                        ## how far the eye sees in it: what is above ground is drawn no more
+const ROCK_EDGE := -3.9                   ## the mouth, seen from within: the eye goes no further
+## Who holds it: one in the first hall, two by the pool, one on the old bed, two over the bridge; in the oak's hall it is still.
+const HOLD := [[10.5, 21.5], [35.5, 33.0], [30.5, 34.5], [42.8, 20.8], [10.5, 66.5], [12.5, 73.0]]
+const PACKS := [[1, 2], [4, 5]]
+const BACK := 4                           ## days until another wolf has taken a dead one's place
+const REGROW := 2                         ## and until the mushrooms have come again
 
 static var it: Cave
-static var MOUTH: Variant = {}
-static var SUN: Variant = {}
-static var at0: Variant = null
+static var MOUTH: Dictionary = {}
+static var SUN := Vector3.UP              ## the sun falls in at a slant that suits the holes
+static var day := 1.0                     ## how bright the day outside is, 0.1 to 1
 
-static func inside():
-	return null
+static var _on := false
+static var _file := "res://data/cave.res"
+static var _res: Resource                 ## what the exporter made of it, once it is read
+static var _asked := false
+static var _plain := {}
+static var _high := PackedFloat32Array()  ## the floor
+static var _wide := PackedFloat32Array()  ## how far a place lies from the floor's edge
+static var _bits := PackedByteArray()     ## which cells are rock
+static var _n := Vector3i.ZERO
+static var _cell := 1.0
+static var _corner := Vector3.ZERO
+static var _fx := 0.0
+static var _fz := 0.0
+static var _fs := 1.0
+static var _fw := 0
+static var _fh := 0
 
-static func start():
-	return null
+var room: Node3D                          ## all of it that is seen
+var life: CaveLife
+var rock_mat: ShaderMaterial
+var marks: Array[ShaderMaterial] = []
+var view: SubViewport                     ## the day outside, as it is seen back out of the mouth
+var mushrooms := []                       ## {i, x, z, m}
+var wolves := []                          ## {b, i, told}
+var walls := []
+var oak_solid := []
+var man: Fig                              ## Hogni
+var adze: MeshInstance3D
+var traces := []                          ## [x, z, how near]
+var eye := 1.0                            ## how far his eyes have got used to the dark
+var tell := 0.0
+var _armed := true
+var _grid: AStarGrid2D
+var _ways := {}
+var _was := {}
 
-static func enter():
-	return null
+# ---------------------------------------------------------------- set up, and what the others ask
 
-static func leave(now = null):
-	return null
+static func start() -> void:
+	MOUTH = Data.home().mouth
+	_on = false
+	it = Cave.new()
+	Main.it.add_child(it)
+	it._begin()
 
-static func lit(k = null):
-	return null
+static func inside() -> bool: return _on
 
-static func tick(dt = null):
-	return null
+static func height(x: float, z: float) -> float:
+	return AT.y + _read(_high, x, z) if _fw else AT.y
 
-static func what(add = null, p = null):
-	return null
+## Metres of dry floor round him, as the land's: enough for all that asks whether he stands in water.
+static func coast(x: float, z: float) -> float:
+	return 12.0 if _wide_at(x, z) > 0.3 else 2.9
 
-static func regrow():
-	return null
+static func _wide_at(x: float, z: float) -> float:
+	return _read(_wide, x, z) if _fw else -1.0
 
-## For the tests: the way through it, point by point, and where Hogni and his oak are.
-static func path() -> Array: return []
-static func hogni() -> Dictionary: return {}
-static func oak() -> Dictionary: return {}
+static func _read(A: PackedFloat32Array, x: float, z: float) -> float:
+	var u := clampf((x - AT.x - _fx) / _fs, 0.0, _fw - 1.001)
+	var v := clampf((z - AT.z - _fz) / _fs, 0.0, _fh - 1.001)
+	var i := int(u)
+	var j := int(v)
+	var a := u - i
+	var b := v - j
+	var k := j * _fw + i
+	return (A[k] * (1.0 - a) + A[k + 1] * a) * (1.0 - b) + (A[k + _fw] * (1.0 - a) + A[k + _fw + 1] * a) * b
 
-static func height(_x: float, _z: float) -> float: return 0.0
-static func coast(_x: float, _z: float) -> float: return 50.0
+static func rock(x: float, y: float, z: float) -> bool:
+	if z - AT.z < ROCK_EDGE: return true
+	var i := roundi((x - AT.x - _corner.x) / _cell)
+	var j := roundi((y - AT.y - _corner.y) / _cell)
+	var k := roundi((z - AT.z - _corner.z) / _cell)
+	if i < 0 or j < 0 or k < 0 or i >= _n.x or j >= _n.y or k >= _n.z: return true
+	var o := i + j * _n.x + k * _n.x * _n.y
+	return (_bits[o >> 3] >> (o & 7)) & 1 == 1
+
+## How far from a place the eye gets that way with a hand's breadth to spare.
+static func reach(from: Vector3, out: Vector3, far: float) -> float:
+	const HAND := 0.40
+	var side := Vector3(-out.z, 0, out.x).normalized()
+	var t := 0.25
+	while t < far:
+		var a := from + out * t
+		var k := minf(HAND, t * 0.5)
+		for q: Vector3 in [Vector3.ZERO, Vector3(0, k, 0), Vector3(0, -k, 0), side * k, side * -k, out * k * 0.6]:
+			if rock(a.x + q.x, a.y + q.y, a.z + q.z): return maxf(0.45, t - 0.22)
+		t += 0.10
+	return far
+
+## The way through it, from just within the mouth to the oak.
+static func path() -> Array:
+	_have()
+	return _plain.path.filter(func(q): return q[1] > 0.0).map(func(q): return {"x": AT.x + q[0], "z": AT.z + q[1]})
+
+static func hogni() -> Dictionary:
+	_have()
+	return {"x": AT.x + _plain.hogni.x, "z": AT.z + _plain.hogni.z, "yaw": _plain.hogni.yaw}
+
+static func oak() -> Dictionary:
+	_have()
+	return {"x": AT.x + _plain.oak.x, "z": AT.z + _plain.oak.z}
+
+## Which way a wolf goes to him that cannot go straight: a yaw, or null if the way is open.
+static func way(x: float, z: float) -> Variant:
+	if not _on: return null
+	var p: Vector3 = Main.it.hero.p
+	var d := Vector2(p.x - x, p.z - z)
+	var far := d.length()
+	var t := 0.6
+	var open := true
+	while t < far and open:
+		if _wide_at(x + d.x * t / far, z + d.y * t / far) < 0.25: open = false
+		t += 0.5
+	if open: return null
+	return it._way(x, z, p)
+
+func _way(x: float, z: float, p: Vector3) -> Variant:
+	var a := _square(x, z)
+	var b := _square(p.x, p.z)
+	var k := a.y * 100000 + a.x
+	var now: Array = _ways.get(k, [])
+	if now.is_empty() or now[1] != b:
+		var L := _grid.get_id_path(a, b, true)
+		now = [L[mini(5, L.size() - 1)] if L.size() > 1 else a, b]
+		_ways[k] = now
+	if now[0] == a: return null
+	var to: Vector2i = now[0]
+	return atan2(AT.x + _fx + (to.x + 0.5) * 2.0 * _fs - x, AT.z + _fz + (to.y + 0.5) * 2.0 * _fs - z)
+
+func _square(x: float, z: float) -> Vector2i:
+	return Vector2i(clampi(int((x - AT.x - _fx) / _fs / 2.0), 0, _fw / 2 - 1), clampi(int((z - AT.z - _fz) / _fs / 2.0), 0, _fh / 2 - 1))
+
+# ---------------------------------------------------------------- above the ground: its mouth
+
+func _begin() -> void:
+	life = CaveLife.new()
+	var dark := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(4.6, 4.4)
+	dark.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/cave_mouth.gdshader")
+	dark.material_override = m
+	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dark.position = Vector3(MOUTH.x + 0.35, Land.height(MOUTH.x, MOUTH.z + 0.2) + 1.7, MOUTH.z - 1.1)
+	dark.visibility_range_end = 400.0
+	add_child(dark)
+
+## Read from the disk in a thread when he comes near its mouth.
+static func _ask() -> void:
+	if _asked or _res: return
+	_asked = true
+	ResourceLoader.load_threaded_request(_file)
+
+static func _have() -> void:
+	if _res: return
+	_ask()
+	_res = ResourceLoader.load_threaded_get(_file)
+	_plain = _res.get_meta("plain")
+	_high = _res.get_meta("height")
+	_wide = _res.get_meta("way")
+	_bits = _res.get_meta("bits")
+	var F: Dictionary = _plain.floor
+	_fx = F.x
+	_fz = F.z
+	_fs = F.s
+	_fw = int(F.w)
+	_fh = int(F.h)
+	var C: Dictionary = _plain.cells
+	_n = Vector3i(int(C.n[0]), int(C.n[1]), int(C.n[2]))
+	_cell = C.h
+	_corner = Vector3(C.o[0], C.o[1], C.o[2])
+	SUN = Vector3(_plain.sun[0], _plain.sun[1], _plain.sun[2]).normalized()
+
+# ---------------------------------------------------------------- in and out
+
+static func enter() -> void:
+	if _on or UI.fading != null: return
+	it._armed = false
+	it._look_out()
+	UI.fade(func() -> void:
+		it._make()
+		it._go(true)
+		it._stand(AT.x + 0.2, AT.z + 1.2, 0.0)
+		Main.it.view.pitch = 0.10
+		Snd.say("drip", 2.0)
+		Play.did("seen:cave"), 0.9)
+
+static func leave(now := false) -> void:
+	if not _on: return
+	if now:
+		it._go(false)
+		return
+	if UI.fading != null: return
+	UI.fade(func() -> void:
+		it._go(false)
+		var o: Dictionary = MOUTH.out
+		it._stand(o.x, o.z, o.yaw)
+		Play.save(), 0.6)
+
+func _stand(x: float, z: float, yaw: float) -> void:
+	var h: Hero = Main.it.hero
+	h.p = Vector3(x, Land.height(x, z), z)
+	h.drawn = h.p.y
+	h.v = Vector3.ZERO
+	h.yaw = yaw
+	Main.it.view.yaw = yaw
+	Main.it.view.y = NAN
+
+## The day outside, taken while it still is round him.
+func _look_out() -> void:
+	if view == null:
+		view = SubViewport.new()
+		view.size = Vector2i(768, 640)
+		view.msaa_3d = Viewport.MSAA_4X
+		var c := Camera3D.new()
+		c.fov = 74.0
+		c.near = 0.3
+		c.far = 2600.0
+		c.compositor = Compositor.new()       # the picture is taken without the drawn line: that comes when it is seen
+		view.add_child(c)
+		add_child(view)
+	var o: Dictionary = MOUTH.out
+	(view.get_child(0) as Camera3D).global_transform = Transform3D(Basis.from_euler(Vector3(-0.02, float(o.yaw) + PI, 0)), Vector3(o.x, Land.height(o.x, o.z) + 1.9, o.z + 0.6))
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+## What of the world above is put away while he is under it, and what of the cave is there only then.
+func _go(on: bool) -> void:
+	if _on == on: return
+	_on = on
+	var main := Main.it
+	room.visible = on
+	Sky3.under = on
+	main.things.show_all(not on)
+	main.sea.visible = not on
+	main.cam.far = FAR if on else 2600.0
+	main.ink.far = main.cam.far
+	Snd.place("cave", on)
+	for w: Array in walls:
+		if on: Things.add_wall(w)
+		else: Things.drop_wall(w)
+	if on: Things.solid(oak_solid)
+	else: Things.drop_solid(oak_solid)
+	_lamp(main.hero, on)
+	if on:
+		eye = 0.0 if day > 0.5 else 0.6
+		_settle()
+	else:
+		life.quiet()
+		RenderingServer.global_shader_parameter_set("uCvK", Vector2(0, 1))
+		Snd.around({"cave": ""})
+		for q: Dictionary in wolves:
+			if Beasts.list.has(q.b) and not q.b.held: Beasts.gone(q.b)
+		wolves = []
+
+## The torch reaches further in the dark and throws shadows there; not his own, which would lie over half of what he looks at.
+func _lamp(h: Hero, on: bool) -> void:
+	var l := h.lamp
+	if on:
+		_was = {"c": l.light_color, "r": l.omni_range, "a": l.omni_attenuation, "s": l.shadow_enabled, "k": l.light_specular}
+		l.light_color = Color("ffac6a")
+		l.omni_range = 26.0
+		l.omni_attenuation = 1.25
+		l.shadow_enabled = true
+		l.light_specular = 0.5
+		l.shadow_bias = 0.06
+		l.shadow_normal_bias = 1.5
+	else:
+		l.light_color = _was.c
+		l.omni_range = _was.r
+		l.omni_attenuation = _was.a
+		l.shadow_enabled = _was.s
+		l.light_specular = _was.k
+
+## The light of the hour as it is under the rock (src/sky.gd asks for it before it hands it on): the sun only where it falls in at the holes, all else out of the picture worked out beforehand.
+static func shade(now: Dictionary) -> void:
+	var n: float = now.night
+	day = 0.10 + 0.90 * (1.0 - n)
+	var c := Color("b4c8ff" if n > 0.6 else "fff0cf").srgb_to_linear()
+	now.d = SUN
+	now.sunDir = SUN
+	now.sun = Vector3(c.r, c.g, c.b) * 7.0 * maxf(0.03, 1.0 - n)
+	var up := Color("a9b6c4").srgb_to_linear()
+	var down := Color("8a8078").srgb_to_linear()
+	now.hs = Vector3(up.r, up.g, up.b) * 0.05
+	now.hg = Vector3(down.r, down.g, down.b) * 0.05
+	var air := Color("10151c").srgb_to_linear()
+	now.fogC = Vector3(air.r, air.g, air.b)
+	now.fogD = 0.011
+	now.bounce = Vector3.ZERO
+	now.rays = 0.0
+
+# ---------------------------------------------------------------- made when he first goes in
+
+func _make() -> void:
+	if room: return
+	_have()
+	room = Node3D.new()
+	room.visible = false
+	room.position = AT
+	add_child(room)
+	_light_map()
+	rock_mat = ShaderMaterial.new()
+	rock_mat.shader = load("res://shaders/cave_rock.gdshader")
+	var p: Dictionary = _plain.pool
+	rock_mat.set_shader_parameter("pool", Vector4(AT.x + p.x, AT.y + p.y, AT.z + p.z, (p.rx + p.rz) / 2.0))
+	for m: ArrayMesh in _res.get_meta("rock"): _part(m, rock_mat, true)
+	var stone := Data.shader("thing", "", ["GRAIN .25", "INK .8"])
+	_part(_res.get_meta("hard"), stone, true)
+	_part(_res.get_meta("small"), stone, false)
+	_part(_res.get_meta("thin"), Data.shader("thing", "cull_disabled", ["SWAY .10", "GRAIN .15", "INK .7"]), true)
+	for k in ["claw", "runes"]:
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/cave_mark.gdshader")
+		mat.set_shader_parameter("mark", ImageTexture.create_from_image(_res.get_meta(k + "_picture")))
+		_part(_res.get_meta(k), mat, false)
+		marks.append(mat)
+	_mouth_within()
+	_green()
+	_bent_oak()
+	_dead_man()
+	_mushrooms()
+	_bones()
+	_edge()
+	life.make(room, _plain)
+
+func _part(m: Mesh, mat: Material, casts: bool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = mat
+	if not casts: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(mi)
+	return mi
+
+## The daylight worked out beforehand, as two pictures in depth.
+func _light_map() -> void:
+	var L: Dictionary = _plain.light
+	var S: Dictionary = _plain.sunlit
+	var put := func(k: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(k, v)
+	var a := ImageTexture3D.new()
+	var ims: Array[Image] = []
+	ims.assign(_res.get_meta("light"))
+	a.create(Image.FORMAT_RGBA8, int(L.n[0]), int(L.n[1]), int(L.n[2]), false, ims)
+	var b := ImageTexture3D.new()
+	var ims2: Array[Image] = []
+	ims2.assign(_res.get_meta("sunlit"))
+	b.create(Image.FORMAT_R8, int(S.n[0]), int(S.n[1]), int(S.n[2]), false, ims2)
+	Main.it.keep.append_array([a, b])
+	put.call("uCv", a)
+	put.call("uCvS", b)
+	put.call("uCvA", AT + _corner)
+	put.call("uCvB", Vector3(L.n[0], L.n[1], L.n[2]) * float(L.s))
+	put.call("uCvC", Vector3(S.n[0], S.n[1], S.n[2]) * float(S.s))
+
+func _mouth_within() -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(9.0, 7.5)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/cave_day.gdshader")
+	mat.set_shader_parameter("view", view.get_texture() if view else null)
+	_part(q, mat, false).position = Vector3(0, 2.6, -4.5)
+
+## A thing that stands in it: its foot at the floor, or at y.
+func _one(n: String, x: float, z: float, size := 1.0, yaw := 0.0, y := NAN) -> MeshInstance3D:
+	if not Things.has(n): return null
+	var m := Main.it.things.one(n)
+	m.position = Vector3(x, height(AT.x + x, AT.z + z) - AT.y if is_nan(y) else y, z)
+	m.rotation.y = yaw
+	m.scale = Vector3.ONE * size
+	room.add_child(m)
+	return m
+
+## Ferns and small green things where the day reaches.
+func _green() -> void:
+	var L: Array = _plain.fern
+	for i in L.size():
+		var q: Array = L[i]
+		var n := "flower_%d" % (i % 3) if i % 7 == 3 else "tallGrass_%d" % (1 + i % 3) if i % 5 == 1 else "fern_%d" % (1 + i % 3)
+		_one(n, q[0], q[2], q[3] * (1.05 if n.begins_with("fern") else 0.9), i * 2.4, q[1] - 0.05)
+
+## The great bones by the old bed and along the way.
+func _bones() -> void:
+	var b: Dictionary = _plain.bed
+	for q: Array in [["bones_1", b.x - 3.4, b.z + 1.8, 1.7], ["bones_2", b.x - 2.6, b.z + 3.0, 1.9], ["bones_2", b.x + 2.4, b.z + 2.9, 1.4], ["bones_2", 38.9, 47.2, 1.8],
+			["bones_1", 37.8, 51.3, 1.6], ["bones_1", 8.2, 62.2, 1.3], ["bones_2", 11.5, 18.5, 1.1]]:
+		_one(q[0], q[1], q[2], q[3], q[1] * 3.0)
+	traces = [[b.x, b.z, 4.6], [38.4, 48.6, 2.8], [b.x, b.z, 4.4]]
+
+## An oak of the woods bent twice, as it felt its way up to the hole.
+func _bent_oak() -> void:
+	const TALL := 10.6
+	var o: Dictionary = _plain.oak
+	var a := Data.mesh("oak_2").surface_get_arrays(0)
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var top := 0.0
+	for v in V: top = maxf(top, v.y)
+	var k := TALL / top
+	var bent := func(v: Vector3) -> Vector3:
+		var h := maxf(0.0, v.y * k)
+		var t := h / TALL
+		var out := Vector3(2.5 * sin(minf(1.0, t * 1.7) * 3.14) * (1.0 - t * 0.55) + 2.9 * t * t, v.y * k, -1.5 * sin(minf(1.0, t * 1.25) * 3.14) - 2.0 * t * t)
+		return out + Vector3(v.x, 0, v.z) * 0.92 * k
+	for i in V.size(): V[i] = bent.call(V[i])
+	a[Mesh.ARRAY_VERTEX] = V
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.mesh("oak_2").surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	_part(m, Main.it.things.mats.tree, true).position = Vector3(o.x, o.y - 0.35, o.z)
+	oak_solid = [AT.x + o.x, AT.z + o.z, 0.62, AT.y + o.y + 6.0, -99.0, "cave", 0]
+
+## Hogni, sitting with his back to the rock, his face to what he had come for.
+func _dead_man() -> void:
+	var q: Dictionary = _plain.hogni
+	man = Fig.person({"wear": ["head_m2", "head_m2_hair", "tunicB", "tunicB_trim", "trousers", "boots", "arms", "cloak", "cloak_trim"],
+		"tint": {"head_m2": Color("8f8a7c"), "arms": Color("89847a"), "head_m2_hair": Color("8c857a"), "tunicB": Color("6a6152"), "cloak": Color("57504a"), "trousers": Color("5f584c")}})
+	room.add_child(man)
+	man.position = Vector3(q.x, q.y - 0.42, q.z)
+	man.rotation.y = q.yaw
+	man.play_at("sit", 0.01, 0.0)
+	man.tick(0.001)
+	var head := man.sk.find_bone("Head")
+	if head >= 0: man.sk.set_bone_pose_rotation(head, man.sk.get_bone_pose_rotation(head) * Quaternion(Vector3.RIGHT, 0.5))
+	if Play.S.c1.get("adze"): return
+	var s := sin(float(q.yaw))
+	var c := cos(float(q.yaw))
+	adze = _one("adze", q.x + c * 0.62 + s * 0.35, q.z - s * 0.62 + c * 0.35, 1.0, q.yaw + 1.2)
+	if adze:
+		adze.position.y += 0.05
+		adze.rotation.z = 1.5
+
+func _mushrooms() -> void:
+	var gone: Dictionary = Play.S.c1.get("shr", {})
+	var L: Array = _plain.mushroom
+	for i in L.size():
+		var q: Array = L[i]
+		var g := Node3D.new()
+		room.add_child(g)
+		var parts := [_one("caveMush_%d" % (1 + i % 2), q[0], q[2], 1.35, i * 1.7, q[1] - 0.02)]
+		for k in 2:
+			var a := i * 2.4 + k * 2.6
+			parts.append(_one("caveMush_%d" % (1 + (i + k) % 2), q[0] + cos(a) * 0.5, q[2] + sin(a) * 0.5, 0.55 + 0.12 * (i % 3), a))
+		for m: Node in parts:
+			if m: m.reparent(g, false)
+		g.visible = not gone.has(str(i))
+		mushrooms.append({"i": i, "x": AT.x + q[0], "z": AT.z + q[2], "m": g})
+
+## What stops him: the line where the floor ends. And the squares a wolf can go over.
+func _edge() -> void:
+	var E: PackedFloat32Array = _res.get_meta("edge")
+	for i in range(0, E.size(), 4): walls.append([AT.x + E[i], AT.z + E[i + 1], AT.x + E[i + 2], AT.z + E[i + 3], 0.05, AT.y + 30.0, AT.y - 30.0, false])
+	_grid = AStarGrid2D.new()
+	_grid.region = Rect2i(0, 0, _fw / 2, _fh / 2)
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.update()
+	for j in _fh / 2:
+		for i in _fw / 2:
+			if _wide[j * 2 * _fw + i * 2] <= 0.35: _grid.set_point_solid(Vector2i(i, j))
+
+# ---------------------------------------------------------------- the wolves
+
+func _settle() -> void:
+	var dead: Dictionary = Play.S.c1.get_or_add("wolves", {})
+	for i in HOLD.size():
+		if dead.has(str(i)) and int(Play.S.day.n) - int(dead[str(i)]) < BACK: continue
+		var x: float = AT.x + HOLD[i][0]
+		var z: float = AT.z + HOLD[i][1]
+		var b := Beasts.make("wolf", x, z, {"once": true, "home": 2.5, "leash": 30.0, "see": 9.0, "cave": true, "den": [[x, z]]})
+		wolves.append({"b": b, "i": i, "told": false})
+	for P: Array in PACKS:
+		var L := wolves.filter(func(q): return P.has(q.i)).map(func(q): return q.b)
+		for b: Foe in L: b.pack = L
+
+# ---------------------------------------------------------------- each frame
+
+static func tick(dt: float) -> void:
+	if it: it._tick(dt)
+
+func _tick(dt: float) -> void:
+	var h: Hero = Main.it.hero
+	var p := h.p
+	if not _on:
+		var d := Vector2(p.x - MOUTH.x, p.z - MOUTH.z).length()
+		if d < 90.0: _ask()
+		if d > 4.0: _armed = true
+		elif _armed and d < 1.0 and p.z < MOUTH.z - 0.25 and not Play.S.aboard: enter()
+		return
+	eye = minf(1.0, eye + dt / 3.2)
+	RenderingServer.global_shader_parameter_set("uCvK", Vector2(day, 0.30 + 0.70 * eye * eye * (3.0 - 2.0 * eye)))
+	var torch := Vector4(h.lamp.global_position.x, h.lamp.global_position.y, h.lamp.global_position.z, 1.0 if h.torch_on else 0.0)
+	rock_mat.set_shader_parameter("torch", torch)
+	for m in marks: m.set_shader_parameter("torch", torch)
+	Snd.around({"cave": "troll", "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": h.torch_on, "wind": 0.0, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0})
+	_ways.clear()
+	life.tick(dt, h, torch, day)
+	for q: Dictionary in wolves:
+		if not q.told and not q.b.alive:
+			q.told = true
+			Play.S.c1.wolves[str(q.i)] = int(Play.S.day.n)
+	_traces(dt, p)
+	if p.z < AT.z - 1.6: leave()
+
+## Each trace says its own line, once.
+func _traces(dt: float, p: Vector3) -> void:
+	if tell > 0.0:
+		tell -= dt
+		if tell <= 0.0 and Play.talk == null: UI.speech(null)
+		return
+	var seen: Dictionary = Play.S.c1.get_or_add("tr", {})
+	for i in traces.size():
+		var t: Array = traces[i]
+		if seen.has(str(i)) or i == 2 and not seen.has("0") or Play.talk != null or not UI.said.is_empty(): continue
+		if Vector2(p.x - AT.x - t[0], p.z - AT.z - t[1]).length() > t[2]: continue
+		seen[str(i)] = 1
+		UI.speech("", Data.home().lore["line.cave.traces"][i])
+		tell = 5.2
+		return
+
+# ---------------------------------------------------------------- what E does in it
+
+static func what(add: Callable, p: Vector3) -> void:
+	if not _on: return
+	var near := func(x: float, z: float) -> float: return Vector2(p.x - x, p.z - z).length()
+	if near.call(AT.x, AT.z - 1.5) < 3.2: add.call("Go out", AT.x, AT.y + 1.6, AT.z - 2.0, 0.4, func(): leave())
+	for q: Dictionary in it.mushrooms:
+		if q.m.visible and near.call(q.x, q.z) < 1.7: add.call("Pick the mushrooms", q.x, height(q.x, q.z) + 0.6, q.z, 0.3, it._pick.bind(q))
+	var H := hogni()
+	if not Play.S.c1.get("adze") and near.call(H.x, H.z) < 2.6: add.call("Look closer", H.x, height(H.x, H.z) + 1.3, H.z, -0.6, it._found)
+	var O := oak()
+	if Play.S.c1.get("adze") and near.call(O.x, O.z) < 2.6: add.call("Climb out by the oak", O.x, height(O.x, O.z) + 1.7, O.z, 0.2, func(): leave())
+
+func _pick(q: Dictionary) -> void:
+	if not Play.room("mushroom"): return
+	Play.S.c1.get_or_add("shr", {})[str(q.i)] = int(Play.S.day.n)
+	q.m.visible = false
+	Snd.say("cut", 0.4)
+	Bits.it.to_him("caveMush_1", Vector3(q.x, height(q.x, q.z) + 0.2, q.z), func(): Play.give("mushroom", 2))
+
+func _found() -> void:
+	Play.converse("", Data.home().lore["line.hogni.found"], func() -> void:
+		if not Play.room("adze"): return
+		Play.give("adze", 1)
+		Play.S.c1.adze = 1
+		Play.S.c1.aslak = 2
+		if adze: adze.visible = false
+		Play.save()
+		UI.dirty())
+
+static func regrow() -> void:
+	var gone: Dictionary = Play.S.c1.get("shr", {})
+	for k: String in gone.keys():
+		if int(Play.S.day.n) - int(gone[k]) < REGROW: continue
+		gone.erase(k)
+		for q: Dictionary in it.mushrooms:
+			if str(q.i) == k: q.m.visible = true

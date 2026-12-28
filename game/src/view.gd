@@ -50,7 +50,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var way := yaw + round_
 	var out := Vector3(-sin(way) * cos(up), sin(up), -cos(way) * cos(up))
 	var from := Vector3(h.p.x, y, h.p.z)
-	var far := _free(from, out, h)
+	var far := Cave.reach(from, out, dist) if Cave.inside() else _free(from, out, h)
 	got = ease_.call(got, far, 26.0 if far < got else 5.0, dt)
 	var t := minf(got, far + 0.25)
 	var near := I.build or I.aim
@@ -110,5 +110,5 @@ func _beside(at: Vector3, right: Vector3, far: float, _h: Hero) -> float:
 	var walls := Things.walls_near(at.x, at.z)
 	for i in range(1, 7):
 		var a := at + right * far * i / 6.0
-		if _in_wall(walls, a) or a.y < Land.height(a.x, a.z) + 0.3: return far * (i - 1) / 6.0
+		if _in_wall(walls, a) or a.y < Land.height(a.x, a.z) + 0.3 or Cave.inside() and Cave.rock(a.x + right.x * 0.3, a.y, a.z + right.z * 0.3): return far * (i - 1) / 6.0
 	return far

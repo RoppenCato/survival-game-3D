@@ -91,7 +91,7 @@ void fragment(){
 #else
   float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
 #endif
-  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=roofed(skyLight(c,wn),roomAt(vW,wn).x); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=roofed(skyAt(c,vW,wn),roomAt(vW,wn).x); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
 #endif
 }
 #ifndef SHADOWS

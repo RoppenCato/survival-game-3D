@@ -877,7 +877,7 @@ func _light() -> void:
 	var a := g.global_transform * Vector3(0, 0.40, 0)
 	if flame: flame.global_position = a
 	lamp.global_position = a + Vector3(0, 0.35, 0)
-	lamp.light_energy = (1.4 + 5.1 * float(Main.it.sky.now.get("night", 1.0))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+	lamp.light_energy = (1.4 + 5.1 * (1.0 if Cave.inside() else float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
 
 ## Rings about a swimmer, and a wake behind him when he goes.
 func _wake() -> MeshInstance3D:
