@@ -96,10 +96,10 @@ static func _begin(b: Foe, blow: Dictionary, wind: float) -> void:
 	turns.last = clock
 
 ## What one of them does now. Gives [how fast, which way it means to face, how quickly it turns there], or an empty list when it is at peace; `b.side` is a step sideways.
-static func mind(b: Foe, dt: float, h: Hero, list: Array) -> Array:
+static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 	var K := b.K
-	var dx := h.p.x - b.p.x
-	var dz := h.p.z - b.p.z
+	var dx: float = h.p.x - b.p.x
+	var dz: float = h.p.z - b.p.z
 	var d := b.d
 	var aw := atan2(dx, dz)
 	var away := absf(angle_difference(b.yaw, aw))
@@ -197,7 +197,7 @@ static func warn(b: Foe, blow: Dictionary) -> void:
 	b.glint = 0.12
 	if blow.has("heavy"): b.glint = 0.2
 
-static func _strike(b: Foe, h: Hero, d: float, away: float, level: bool) -> Array:
+static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> Array:
 	var K := b.K
 	var A: Dictionary = b.a
 	var u: float = 1.0 - b.t / A.dur
@@ -249,7 +249,7 @@ static func riposte(b: Foe) -> void:
 
 ## Those near him who stood beside a parry, or saw a finishing blow, falter.
 static func falter(near: float, secs: float, but: Foe) -> void:
-	var h: Hero = Main.it.hero
+	var h: Variant = Main.it.hero
 	for b: Foe in Beasts.list:
 		if b == but or not b.alive or not b.K.has("man") or b.K.has("boss") or b.d > near or quiet(b): continue
 		if absf(angle_difference(h.yaw, atan2(b.p.x - h.p.x, b.p.z - h.p.z))) > 1.6 and secs < 0.6: continue

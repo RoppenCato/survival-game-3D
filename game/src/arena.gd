@@ -83,7 +83,7 @@ static func _place() -> Vector2:
 	return best
 
 static func _to_ring() -> void:
-	var h: Hero = Main.it.hero
+	var h: Variant = Main.it.hero
 	h.p = Vector3(at.x, 0, at.z + R - 2.5)
 	h.p.y = Land.height(h.p.x, h.p.z)
 	h.drawn = h.p.y
@@ -100,7 +100,7 @@ static func gear() -> void:
 	for q: String in O.arms:
 		if q == "bow" or q == "elmBow": worn.quiver = "quiver"
 	Fight.trial = {"hand": O.arms[0] if O.arms else null, "gear": worn, "arrows": 40, "flints": 0, "bag": {}}
-	if Play.S is Dictionary and Play.S.has("slots"):
+	if not Main.TRIAL:
 		var S: Dictionary = Play.S
 		S.slots.fill(null)
 		for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 1}
@@ -126,12 +126,12 @@ static func pick(i: int) -> void:
 static func take(i: int) -> void:
 	if i >= O.arms.size(): return
 	var what: String = O.arms[i]
-	if Play.S is Dictionary and Play.S.has("slots"):
+	if not Main.TRIAL:
 		Play.use(i)
 		return
 	Fight.let_go()
 	Fight.trial.hand = what
-	var h: Hero = Main.it.hero
+	var h: Variant = Main.it.hero
 	var k := Fight.hand_kind()
 	if h.one and not h.one.has("blow"): h.one = {}
 	h.take("sword" if k == "sword" or k == "spear" or k == "torch" else "axe" if k == "axe" or k == "pick" or k == "club" else "fist")
@@ -144,7 +144,7 @@ static func take(i: int) -> void:
 	if worn.get("shield"): _put("shieldBack" if k == "bow" else "arm", "shield")
 
 static func _put(where: String, model: String) -> void:
-	var h: Hero = Main.it.hero
+	var h: Variant = Main.it.hero
 	if not h.fig.grip.has(where): return
 	var m := Fight._thing(model)
 	h.held[where] = m
@@ -167,8 +167,8 @@ static func clear() -> void:
 
 static func heal() -> void:
 	Fight._set_hp(Play.max_hp())
-	if "st" in Main.it.hero: Main.it.hero.st = 100.0
-	elif Play.S.has("st"): Play.S.st = 100.0
+	if Main.TRIAL: Main.it.hero.set("st", 100.0)
+	else: Play.S.st = Play.max_st()
 
 static func begin(who: Dictionary) -> void:
 	clear()

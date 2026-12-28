@@ -8,7 +8,7 @@ const HP := 80.0
 
 var k := "sword"          ## its kind
 var K: Dictionary         ## what its kind is
-var him: Hero
+var him: Variant
 var p := Vector3.ZERO     ## its feet
 var yaw := 0.0
 var v := 0.0              ## how fast it goes, the way it faces
@@ -116,7 +116,7 @@ func _init(kind := "sword", at_x := 0.0, at_z := 0.0, o := {}) -> void:
 	put(at_x, at_z)
 
 ## The old way of making one, as main.gd did: a swordsman at a place.
-func start(_things: Things, h: Hero, at: Vector3) -> void:
+func start(_things: Things, h: Variant, at: Vector3) -> void:
 	him = h
 	put(at.x, at.z)
 
@@ -206,8 +206,10 @@ func flee(from: Vector3) -> void:
 
 ## Struck: `from` where the blow came from, hard: how it throws it (1 a common blow, 1.5 and over a heavy one).
 ## o: "sly": it may be taken unawares, or on a shield; "him": by his hand. Gives back "held", "broke", "hit" or "dead".
-func hurt(dmg: float, from: Vector3, hard := 1.0, o := {}) -> String:
+## from: where the blow came from, anything with an x and a z. Tells how it went: "held", "broke", "hit" or "dead".
+func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if not alive: return ""
+	var from := Vector3(where.x, p.y, where.z)
 	if K.has("tame"):
 		flee(from)
 		return ""
@@ -447,7 +449,7 @@ func _ran_into(what: Array, n: Vector3, dt: float) -> void:
 		if moved > 0.55: return
 		stagger(2.0)
 		open = 1.8
-		Gather.bump(what, self)
+		Gather.bump(what, yaw)
 		push = Vector3(-sin(yaw), 0, -cos(yaw)) * 2.6
 		_rock_v.x += 2.2
 		Snd.say("thud", 1.0)

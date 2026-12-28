@@ -78,6 +78,8 @@ scenes, **no screen shake**. Real Viking age. Nothing square on the ground. Rewa
 
 ## Who calls whom (settled 2026-12-28, mine; keep to these names)
 
+- **The start screen:** `Main` opens it with `UI.open("title")`; "go on" calls `Main.it.set_out()`, another place `load_game(slot)`, a new one `new_game(slot, name, chapter)`.
+  The last two set the scene up anew and go straight into play. `set_out()` also does the first waking by the wreck and calls `UI.keys` once.
 - **`Main.it`** (`main.gd`, Angus, GD): `hero, view, cam, things, sky, sea, bits, edge, snd, smith` (Arnor), **`hands`**: what the player's hands do, the
   browser version's `I`: `hands.k` (`{"w","s","a","d","shift"}`: 0.0 or 1.0), `lmb`, `rmb`, `jump` (set by the key, cleared by the hero), `sneak_on`,
   `walk_on`, `auto`, `aim` (the bow is up), `build` (building is on), `wind` (he has breath to run). **The hero and the fight read `hands`, never the

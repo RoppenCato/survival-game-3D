@@ -1,0 +1,176 @@
+class_name Quests
+extends RefCounted
+## The quests (game/text/quests.json, Lorne, LD): few and overarching, each with hints he asks for. When one opens and when it is done is said there in short
+## strings ("made:bow"); studios/lore/conditions.md says what makes each true. What happened is in Play.S.did; what is, is asked now.
+
+const WITH := ["talk", "gave", "offered", "rite", "learnt", "swapped"]     ## what is done with somebody, and gives a mark over his head
+const NAMES := {"aslak": "Old Aslak", "hallveig": "Hallveig", "gamli": "Gamli", "jorunn": "Jorunn", "eadric": "Eadric"}
+const BEFORE_CH1 := ["talk:arnor:meet", "mended:house", "talk:arnor:mended", "killed:boar", "butchered:boar", "talk:arnor:deer", "made:bow", "made:quiver", "killed:deer",
+	"gave:roastVenison:arnor", "mended:boat", "talk:arnor:boat"]
+
+static var _t := 0.0
+static var _busy := false
+
+static func all() -> Array:
+	return Text.file("quests").get("quests", [])
+
+static func _quest(id: String) -> Dictionary:
+	for q in all():
+		if q.id == id: return q
+	return {}
+
+# ---- what is true ----
+
+## A condition: a string, {"all": [...]}, {"any": [...]}, or null (never).
+static func met(c: Variant) -> bool:
+	if c == null: return false
+	if c is Dictionary:
+		if c.has("all"): return c["all"].all(met)
+		return c["any"].any(met)
+	var p: PackedStringArray = str(c).split(":")
+	match p[0]:
+		"start": return true
+		"held": return Play.S.held.has(p[1])
+		"has": return Play.count(p[1]) >= int(p[2])
+		"claimed": return Ch1.land() != null
+		"home": return Ch1.home() != null
+		"stage": return Ship.stage() >= int(p[2])
+	return Play.S.did.has(c)
+
+## Whether what is left of a condition can be done here and now with somebody.
+static func _ready(c: Variant) -> bool:
+	if c == null: return false
+	if c is Dictionary:
+		if c.has("any"): return c["any"].any(func(q): return not met(q) and _ready(q))
+		for q in c["all"]:
+			if not met(q): return _ready(q)
+		return false
+	var p: PackedStringArray = str(c).split(":")
+	if not p[0] in WITH: return false
+	match p[0]:
+		"gave": return Play.count(p[1]) > 0
+		"offered":
+			var b = Fight.carrying()
+			return b != null and b.k == p[1]
+		"rite": return Play.S.c1.get("blot", 0) == 2
+		"learnt":
+			if p[1] == "ship": return Play.S.c1.get("aslak", 0) == 3 and Play.can(Data.items().LESSONS[0].c)
+			if p[1] == "sail": return Ch1.sail_why() == "" and Play.can(Data.items().LESSONS[1].c)
+			return true
+		"swapped": return Data.items().SWAPS.any(func(s): return s.it == p[1] and Play.can(s.c))
+	return true
+
+# ---- opening and ending ----
+
+static func _state(id: String) -> String:
+	return Play.S.quests[id].s if Play.S.quests.has(id) else ""
+
+## Looked at whenever something has happened, until nothing moves: first what is done, then what opens.
+static func look(quiet := false) -> void:
+	if _busy or Play.S.is_empty(): return
+	_busy = true
+	var again := true
+	while again:
+		again = false
+		for q in all():
+			if _state(q.id) != "open" or not met(q.done): continue
+			Play.S.quests[q.id].s = "done"
+			again = true
+			if not quiet: UI.quest(q.title, true)
+		for q in all():
+			if _state(q.id) != "" or not q.needs.all(func(n): return _state(n) == "done") or not met(q.opens): continue
+			var over := met(q.done)     # done before it was ever asked: passed over without a word
+			Play.S.quests[q.id] = {"s": "done" if over else "open", "shown": [], "day": Play.S.day.n}
+			again = true
+			if over: continue
+			if q.main or _state(Play.S.get("follow", "")) != "open": Play.S.follow = q.id
+			if not quiet: UI.quest(q.title, false)
+	_busy = false
+	UI.dirty()
+
+## Nothing is said of quests for so long: he is only just waking.
+static func wait(s: float) -> void: _t = 1.0 - s
+
+static func tick(dt: float) -> void:
+	_t += dt
+	if _t > 1.0:
+		_t = 0.0
+		look()
+
+## A game begun at a later chapter: what came before is done, without the plaques.
+static func skip_chapter(n: int) -> void:
+	if n == 0:
+		for c in BEFORE_CH1: Play.S.did[c] = 1
+	look(true)
+
+# ---- for the book and the corner of the picture ----
+
+static func _shown(q: Dictionary) -> Dictionary:
+	var s: Dictionary = Play.S.quests[q.id]
+	return {"id": q.id, "title": q.title, "line": q.line, "hints": s.shown.map(func(i): return q.hints[i]), "more_hints": _next(q) >= 0, "chapter": int(q.chapter), "main": q.main, "more": q.more}
+
+static func open_list() -> Array:
+	return all().filter(func(q): return _state(q.id) == "open").map(_shown)
+
+static func done_list() -> Array:
+	return all().filter(func(q): return _state(q.id) == "done").map(_shown)
+
+## The next hint not yet shown and not behind him; -1 if there is none.
+static func _next(q: Dictionary) -> int:
+	var shown: Array = Play.S.quests[q.id].shown
+	var past: Array = q.get("past", [])
+	var last := -1
+	for i in q.hints.size():
+		if shown.has(i): continue
+		last = i
+		if i >= past.size() or not met(past[i]): return i
+	return last
+
+## One hint more, when he asks. Gives it, or "" when there are no more.
+static func hint(id: String) -> String:
+	var q := _quest(id)
+	if q.is_empty() or _state(id) != "open": return ""
+	var i := _next(q)
+	if i < 0: return ""
+	Play.S.quests[id].shown.append(i)
+	UI.dirty()
+	return q.hints[i]
+
+## The one shown under the small map.
+static func followed() -> String:
+	if _state(Play.S.get("follow", "")) == "open": return Play.S.follow
+	for main in [true, false]:
+		for q in all():
+			if _state(q.id) == "open" and q.main == main: return q.id
+	return ""
+
+static func follow(id: String) -> void:
+	Play.S.follow = id
+	UI.dirty()
+
+## The pages of the book he has come upon: people, places, beasts.
+static func pages() -> Array:
+	return Text.file("book").get("pages", []).filter(func(p): return met(p.opens))
+
+# ---- what stands over their heads: ! something to ask, ? something to give ----
+
+static func marks() -> Array:
+	var over := {}
+	for q in all():
+		var who = q.get("mark")
+		if not NAMES.has(who): continue
+		var s := _state(q.id)
+		if s == "open":
+			if _ready(q.done): over[who] = "?" if _spoken(who) else "!"
+		elif s == "" and q.needs.all(func(n): return _state(n) == "done") and _ready(q.opens) and not over.has(who): over[who] = "!"
+	if Play.S.c1.get("blot", 0) == 3: over.hallveig = "!"
+	var o := []
+	for who in over:
+		var p = Folk.by_name(NAMES[who])
+		if p: o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": over[who], "id": NAMES[who], "q": p})
+	var a = Main.it.smith
+	if a and Play.mark(): o.append({"x": a.x, "y": a.y + 2.15, "z": a.z, "w": Play.mark(), "id": "Arnor", "q": a})
+	return o
+
+static func _spoken(who: String) -> bool:
+	return Play.S.did.keys().any(func(k): return k.begins_with("talk:" + who))

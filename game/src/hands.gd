@@ -1,0 +1,22 @@
+class_name Hands
+extends RefCounted
+## What the player's hands do, as the hero, the fight and the building read it. Main fills it from the keyboard and the mouse; tests fill it as they like.
+
+var k := {"w": 0.0, "s": 0.0, "a": 0.0, "d": 0.0, "shift": 0.0}
+var lmb := false
+var rmb := false
+var use := false         ## E is held: what lies by his feet is taken as he goes
+var jump := false        ## set by the key, cleared by the hero
+var auto := false
+var walk_on := false
+var sneak_on := false
+var aim := false         ## the bow is up
+var build := false       ## he builds
+var wind := true         ## he has breath to run
+
+func drop() -> void:
+	for q in k: k[q] = 0.0
+	lmb = false
+	rmb = false
+	use = false
+	auto = false

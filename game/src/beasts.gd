@@ -212,7 +212,7 @@ static func bold(b: Foe) -> bool:
 	return Play.at("meat") == 0 and Fight.carrying() == null
 
 static func heard() -> float:
-	var h: Hero = Main.it.hero
+	var h: Variant = Main.it.hero
 	if h.one.has("blow"): return HEAR.run
 	if h.speed < 0.3: return HEAR.still
 	if Fight.sneaking(): return HEAR.sneak
@@ -220,9 +220,9 @@ static func heard() -> float:
 
 ## What it does now: [how fast, which way it means to face, how quickly it turns there].
 static func think(b: Foe, dt: float) -> Array:
-	var h: Hero = Main.it.hero
-	var dx := b.p.x - h.p.x
-	var dz := b.p.z - h.p.z
+	var h: Variant = Main.it.hero
+	var dx: float = b.p.x - h.p.x
+	var dz: float = b.p.z - h.p.z
 	var out := not at_peace()
 	var m := []
 	if b.K.has("atk"): m = _hunter(b, dt, h, out)
@@ -233,7 +233,7 @@ static func think(b: Foe, dt: float) -> Array:
 	return m if m else _graze(b, h, dx, dz, out)
 
 ## At peace: it wanders about where it lives.
-static func _graze(b: Foe, h: Hero, dx: float, dz: float, out: bool) -> Array:
+static func _graze(b: Foe, h: Variant, dx: float, dz: float, out: bool) -> Array:
 	if b.t < 0.0:
 		b.go = 0.0 if b.rng.randf() < 0.55 else 1.0
 		b.t = 2.5 + b.rng.randf() * 6.0
@@ -242,7 +242,7 @@ static func _graze(b: Foe, h: Hero, dx: float, dz: float, out: bool) -> Array:
 		return [b.K.run * 0.5, atan2(-dx, -dz) + sin(b.p.x * 0.3 + b.p.z * 0.2) * 0.35, 2.2]
 	return [b.go * (b.K.pace[0] * (0.9 if b.K.has("atk") else 1.0) if b.K.has("atk") or b.K.has("tame") else 1.0), b.want, 2.2]
 
-static func _hunter(b: Foe, dt: float, h: Hero, out: bool) -> Array:
+static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 	b.side = 0.0
 	if b.st == "graze" and out and not h.down and absf(h.p.y - b.p.y) < 4.0:
 		var far: float = minf(b.see if b.see > 0.0 else b.K.see, (9.0 if Fight.sneaking() else 24.0) if b.night else heard() * 1.1 + 2.0)
@@ -260,7 +260,7 @@ static func _hunter(b: Foe, dt: float, h: Hero, out: bool) -> Array:
 			return [maxf(m[0], b.K.trot), a, m[2]]
 	return m
 
-static func _tame(b: Foe, h: Hero, dx: float, dz: float) -> Array:
+static func _tame(b: Foe, h: Variant, dx: float, dz: float) -> Array:
 	if b.d < 1.6 and h.speed > 3.0 and b.st != "flee":
 		b.st = "flee"
 		b.t = 0.9
@@ -271,7 +271,7 @@ static func _tame(b: Foe, h: Hero, dx: float, dz: float) -> Array:
 		b.t = 2.0
 	return [b.K.run * 0.7, b.want, 5.0]
 
-static func _deer(b: Foe, dt: float, h: Hero, dx: float, dz: float, out: bool) -> Array:
+static func _deer(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool) -> Array:
 	# with the wind in his face she hears him later, with it at his back sooner
 	var ear: float = heard() * (1.0 + 0.3 * wind_to(b))
 	if out and b.d < ear and b.st != "flee": b.flee(h.p)
@@ -296,7 +296,7 @@ static func wind_to(b: Foe) -> float:
 	if not w is Vector2 or w.length() < 0.01: return 0.0
 	return w.normalized().dot(Vector2(b.p.x - b.him.p.x, b.p.z - b.him.p.z).normalized())
 
-static func _boar(b: Foe, dt: float, h: Hero, dx: float, dz: float, out: bool) -> Array:
+static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool) -> Array:
 	var aw := atan2(-dx, -dz)
 	var off := absf(angle_difference(b.yaw, aw))
 	var yard := Vector2(h.p.x, h.p.z).distance_to(YARD_AT)
@@ -407,7 +407,7 @@ static func settle() -> void:
 			make(kind, at.x, at.y)
 
 static func tick(dt: float, _h: Variant = null) -> void:
-	var h: Hero = Main.it.hero
+	var h: Variant = Main.it.hero
 	var n := Engine.get_process_frames()
 	for i in range(list.size() - 1, -1, -1):
 		var b := list[i]
@@ -429,3 +429,12 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				b._late = 0.0
 				continue
 		b.tick(dt)
+
+## A dead one laid somewhere by hand: over a stone at a blot.
+static func lay(b: Foe, where: Vector3, yaw := 0.0) -> void:
+	b.held = true
+	b.p = where
+	b.yaw = yaw
+	b.d = 0.0
+	b.visible = true
+	b.transform = Transform3D(Basis(Vector3.UP, yaw), where)
