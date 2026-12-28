@@ -345,10 +345,12 @@ func _cross() -> void:
 	await secs(1.0)
 	key(KEY_W)
 	var t := 0
-	while Play.S.aboard == 1 and t < 5000:
+	var out_ := [Vector2(20, 104), Vector2(56, 140), Vector2(122, 134)]      # out of the bay and round its point, then east
+	while Play.S.aboard == 1 and t < 9000:
 		t += 1
 		if absf(bo.v) < 1.2 and t > 400 and bo.x > 200.0 and await use("Step ashore"): break
-		var to: float = atan2(150.0 - bo.x, 150.0 - bo.z) if Vector2(bo.x, bo.z).length() < 128.0 and bo.x < 90.0 else PI / 2.0
+		while not out_.is_empty() and Vector2(bo.x, bo.z).distance_to(out_[0]) < 9.0: out_.pop_front()
+		var to: float = PI / 2.0 if out_.is_empty() else atan2(out_[0].x - bo.x, out_[0].y - bo.z)
 		var d := wrapf(to - bo.yaw, -PI, PI)
 		key(KEY_A, d > 0.12)
 		key(KEY_D, d < -0.12)

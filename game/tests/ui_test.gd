@@ -345,7 +345,7 @@ func see_map() -> void:
 	want(UI.is_open() == "map", "M opens the map")
 	await snap("map1")
 	var m: UiMap = UI.it.panels.map
-	for q in [["map2", Vector2(480, 100), 1.7], ["map3", Vector2(440, 110), 5.0], ["map4", Vector2(480, 80), 0.1]]:
+	for q in [["map2", Vector2(480, 100), 1.7], ["map3", Vector2(440, 110), 5.0], ["map4", Vector2(480, 80), 0.1], ["map5", Vector2(-50, -14), 3.0]]:
 		m._to = null
 		m.mid = q[1]
 		m.zoom = maxf(m._least(), q[2])

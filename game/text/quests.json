@@ -8,8 +8,8 @@
       "title": "Who lives here",
       "line": "I can't be the only one on this island.",
       "hints": [
-        "Smoke means people. There's some behind the wood.",
-        "It rises inland, west of the wreck. A burnt farm, and a man.",
+        "Smoke means people. There's some over the ridge.",
+        "A path goes inland from the wreck, toward the morning. A burnt farm, and a man.",
         "Go up and speak to him."
       ],
       "from": null,
@@ -85,7 +85,7 @@
       "hints": [
         "Sleep first. The straw in his house is yours.",
         "He's down at his boat, on the beach below the farm.",
-        "Take the oars, toward the morning sun. Then up from the beach, where the smoke is."
+        "Row out of the bay, then toward the morning sun. Go ashore where the smoke is."
       ],
       "from": "arnor",
       "needs": ["quest.arnor.deer"],

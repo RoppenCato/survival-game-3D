@@ -156,6 +156,7 @@ func _shelf(k: Things.Kind, g: int, at: Transform3D) -> void:
 		if over(k, at) <= 0.03: break
 		var up := Land.normal(at.origin.x, at.origin.z)
 		at.origin -= Vector3(up.x, 0, up.z).normalized() * 0.08
+	if over(k, at) > 0.5: return _gone(k, g)      # no wall behind it that would bear it
 	if at.origin.is_equal_approx(was): return
 	_put(g, at)
 	_tell(k.name, "pushed into the wall")

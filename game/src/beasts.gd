@@ -14,7 +14,8 @@ const HEAR := {"still": 4.0, "sneak": 5.0, "walk": 9.0, "run": 16.0, "sprint": 2
 const YARD := 30.0
 const YARD_AT := Vector2(-9, 17)
 ## Where they live on the starter island: the woods and the meadows, never the yard.
-const HOMES := {"boar": [[-52, 8], [-36, -34], [26, 44], [30, -30], [-30, 52], [52, 22]], "deer": [[-50, -8], [34, -22], [8, -46], [44, 36], [-44, 38], [2, 58]]}
+const HOMES := {"boar": [[-20, -52], [26, 40], [32, -34], [-62, 68], [64, 52], [-150, 58], [-72, -96], [62, -92]],
+	"deer": [[36, -20], [8, -50], [46, 34], [-84, 92], [-46, -104], [-134, -100], [-176, 58], [84, 82], [-6, -96]]}      ## none on the way from the wreck to the farm: he comes there with nothing in his hands
 
 static var list: Array[Foe] = []
 static var _rng := RandomNumberGenerator.new()

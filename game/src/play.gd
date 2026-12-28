@@ -40,7 +40,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": []}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "isle": ISLE}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -946,7 +946,27 @@ static func take_over(d: Dictionary) -> void:
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
 	F.away = false
+	if d.get("isle", 1) != ISLE: _moved(F)
+	F.isle = ISLE
 	S = F
+
+const ISLE := 2          ## how the land lies: 2 since the starter island grew and the mountain rose (2026-12-28)
+
+## A save from when the land lay otherwise: he, his boat and what lies about stand where there is ground, or water, for them now.
+static func _moved(F: Dictionary) -> void:
+	var dry := func(x: float, z: float) -> bool: return Land.coast(x, z) > 1.5 and Things.near(x, z).all(func(q): return Vector2(q[0] - x, q[1] - z).length() > q[2] + 0.5)
+	if F.p is Array and F.p[0] < Land.UNDER:
+		if dry.call(F.p[0], F.p[2]): F.p[1] = Land.height(F.p[0], F.p[2])
+		elif F.bed: F.p = [F.bed.x + 1.2, Land.height(F.bed.x + 1.2, F.bed.z), F.bed.z, 0.0]
+		else: F.p = null
+	if F.boat and Land.coast(F.boat.x, F.boat.z) > -1.5: F.boat = null
+	F.bodies = []
+	for q in F.lying:
+		if not (q is Dictionary and q.has("y")): continue
+		if q.x > Land.UNDER:      # the cave is another: what lay in it lies before its mouth
+			q.x = Data.home().mouth.x + randf_range(-2.0, 2.0)
+			q.z = Data.home().mouth.z + randf_range(2.0, 5.0)
+		q.y = maxf(Land.height(q.x, q.z), 0.0)
 
 ## Set the world as the save has it (after the world stands).
 static func settle() -> void:

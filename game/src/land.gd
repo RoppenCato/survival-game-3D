@@ -160,7 +160,7 @@ static func _waters(into: Node3D) -> void:
 			var F := PackedVector2Array()
 			var D := PackedVector2Array()
 			var I := PackedInt32Array()
-			var deep := func(x: float, z: float) -> float: return l.h[(clampi(int(z - l.z0), 0, l.N - 2) * l.W + clampi(int(x - l.x0), 0, l.W - 2)) * 2]
+			var deep := func(x: float, z: float) -> float: return high_on(l, x, z)
 			if q.k == "lake":
 				_water.append(q.merged({"x0": q.x - q.r - 3, "x1": q.x + q.r + 3, "z0": q.z - q.r - 3, "z1": q.z + q.r + 3}))
 				P.append(Vector3(q.x, q.y, q.z))

@@ -90,9 +90,10 @@ func _ready() -> void:
 	add_child(edge)
 	edge.start()
 	Build.start(self)
-	var figs := Data.info("figs.json")
+	var woke: Array = Data.home().lands[0].wake      # by the wreck: x, z and which way he faces
 	add_child(hero)
-	hero.start(things, Vector3(figs.start[0], 0, figs.start[2]))
+	hero.start(things, Vector3(woke[0], 0, woke[1]))
+	hero.yaw = woke[2]
 	things.ask(hero.p.x, hero.p.z)
 	view.cam = cam
 	view.yaw = hero.yaw
