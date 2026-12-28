@@ -8,34 +8,30 @@ Last updated: 2026-12-28.
 
 ## Now (Angus, GD), in order
 
-1. **Robin's list of what needs fixing in 3D** has come (2026-12-28): `docs/task-list.md` is the whole of it, in order, and what is worked on now.
-2. **Chapter 0 in Godot from its start** (Robin, 2026-12-28: "Lets continue with Godot"), in the order of `docs/chapters.md`, "Where each
-   item stands in 3D"; then chapter 1; each with its checklist. The checklists here are the 2D game's: every item is **Not built** for 3D
-   until it is gone through again.
+1. **`docs/task-list.md`**: Robin's big list of 2026-12-28 (all of chapters 0 and 1 in Godot, what Robin named, the studios, the tests). Built; the last round of looking, mending
+   and measuring is going on. What is open stands there with `[ ]` and `[~]`.
+2. **Then Robin plays**, and what Robin says comes first.
 
-**What stands today** (the piece, 2026-12-28; `Play.bat`): the starter island to look at; the hero runs, jumps, dodges, fells trees, cuts
-up the trunks and fights one swordsman; sounds, the day's music, two bars. **Not there yet:** swimming (he wades to the chest), weather,
-animals, people, building, crafting, a bag, the bow, saving. His movements are finished pictures taken from the browser version: they are to
-be replaced by movements that blend as he goes.
+**What stands today** (2026-12-28; `Play.bat`): chapters 0 and 1 from the wreck to the open sea, with everything in them: the steading and Arnor, eleven islands with villages and people,
+tools, bag and making, about forty building pieces and painted ground, boar, deer, wolves and the Old Man, the cave, the blót, seven runes, four seasons with a sea that freezes, fishing,
+the rowing boat and the karve with her looks, menus, book, map and small map, saves, new sounds and songs beside the old. How each system stands: `docs/state/`. What the testers
+found: `docs/testing/`.
+
+**It has been played by scripts and looked at in pictures only.** Nobody has felt it in the hand or heard a sound. So every item is Built and none is Checked.
 
 ## Waiting on Robin
 
-- **What needs fixing in 3D.** Robin, 2026-12-27: "I think this 3D thing is amazing. But a lot needs fixing." The list has not come yet.
-- **To play and judge in the browser version** (`C:\dev\SG\Game Developer\dist\island3d.html`, a double click; if the start screen says the
-  graphics card is not used, `chrome://restart`): T2 to T10 in `docs/decisions.md`.
+- **To play chapter 0, then chapter 1** ("Begin" on the start screen; the chapter is chosen there), and say what is wrong. Nothing else is needed.
+- The choices in `docs/decisions.md`, T2 to T17, when there is something to say about them.
 
 ## Waiting on a studio
 
-Nothing here holds up the Godot piece.
-
 | Who | What | Since |
 | --- | --- | --- |
-| Alistair, LD | The words on Thorgunna's stone, on the claim stone and beside Hogni; the old names of the stars (`LORE?` in the browser version's code) | 2026-12-27 |
-| Derek, SD | Calls for geese, crows and waders; small birds' wings; a bush brushed past. Each needs a reference Robin likes first | 2026-12-27 |
-| Colin, AD | How other games announce a new thing to do (D1); the blót's ritual clips and props, asked for the 2D game | 2026-10-26 |
-| All three | To be told that the 3D game lives in `C:\dev\SG 3D` | not sent yet |
+| Doug, SD | The rite's music (hummed) and some small sounds are still only the old ones; sharper effects need a licence that only Robin can accept (Stable Audio) | 2026-12-28 |
+| Lorne, LD | The three people of Torstensdal and the old names of the stars (`LORE?`), words for winter and the ice (under way) | 2026-12-28 |
 
-## Known small faults of the browser version (to build right, not to fix there)
+## After this, when Robin has played
 
-Braids do not swing; the livestock, the hen and the deer have not had a second look; sitting poses by the fire neither; the wolf's leap is high;
-the tunic's hem zigzags in a pick-up; trousers look slightly blue in shade; oak trunks are smooth beside the new ground.
+Mine, in this order: what Robin found; wolves on the ice, tracks in the snow and the thaw (`docs/ice.md`); the ship's name, tar and fittings (2D has them); the clouds and light of autumn
+gone through once more; then chapter 2's first piece (`docs/chapters.md`).
