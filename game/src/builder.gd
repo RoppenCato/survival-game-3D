@@ -423,7 +423,7 @@ static func fell(p: Build.Piece, v: float, first: bool, end: bool) -> void:
 		for n in int(p.K.c[q]):
 			var from := p.at + Vector3(randf() - 0.5, 0.2, randf() - 0.5)
 			if Bits.it: Bits.it.to_him(Bits.shape_of(q), from, func(): Play.give(q, 1), i * 0.05)
-			else: Play.give(q, 1)
+			elif not Play.S.is_empty(): Play.give(q, 1)
 			i += 1
 	_dirty()
 

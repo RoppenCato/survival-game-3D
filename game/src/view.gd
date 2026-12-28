@@ -22,8 +22,15 @@ var fray := 0.0             ## 0 to 1: something is after him, and how near
 var nigh := 0.0
 var aside := 0.0
 var round_ := 0.0           ## at a tree or a rock it swings round to his right, so that the cut is seen past his back: by so many radians
+var talks := 0.0            ## 0 to 1: he talks with somebody, and it stands nearer and to one side of the two
+var turn := 0.0             ## so many radians round for that, and where it is on its way to
+var _turn_to := 0.0
+var _mate: Variant = null   ## with whom
+var _side := 1.0
 var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
+
+const TALK := {"off": 3.5, "least": 0.50, "most": 0.95, "at": 0.66, "round": 1.5}   ## how far off; the one he talks with stands between so and so many radians to the side of the way it looks; brought there; never further round than this
 
 func look(d: Vector2, k := LOOK) -> void:
 	yaw -= d.x * k
@@ -38,7 +45,8 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	if dt > 0.0: rate = ease_.call(rate, _turned / dt, 10.0, dt)
 	_turned = 0.0
 	round_ = ease_.call(round_, 0.0 if I.aim or I.build or foe != null else 0.46 * Gather.at_work, 4.5, dt)
-	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(want, minf(want, 4.7), round_ / 0.46) * back, 9.0, dt)
+	_talk(dt, h, foe != null or I.aim or I.build)
+	dist = ease_.call(dist, minf(want, 2.9) if I.aim else lerpf(lerpf(want, minf(want, 4.7), round_ / 0.46), minf(want, TALK.off), talks) * back, 9.0, dt)
 	cam.fov = WIDE - AIM * over
 	var eye := h.p.y + EYE
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
@@ -48,7 +56,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	fray = ease_.call(fray, 1.0 if on else 0.0, 3.0, dt)
 	nigh = ease_.call(nigh, clampf(1.0 - (foe.d - 2.0) / 4.0, 0.0, 1.0) if on else 0.0, 3.0, dt)
 	var up := minf(1.45, pitch + 0.17 * fray + 0.13 * nigh)
-	var way := yaw + round_
+	var way := yaw + round_ + turn
 	var out := Vector3(-sin(way) * cos(up), sin(up), -cos(way) * cos(up))
 	var from := Vector3(h.p.x, y, h.p.z)
 	var far := Cave.reach(from, out, dist) if Cave.inside() else _free(from, out, h)
@@ -59,10 +67,59 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
 	at += right * _beside(at, right, aside * minf(1.0, t / 2.4), h)
+	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2, _least(at))
-	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_, 0)), at)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.12 * fray + 0.10 * nigh), way + PI + 0.13 * fray + 0.07 * nigh - 0.10 * round_ - 0.10 * _side * talks, 0)), at)
 	Fig.look_from(cam.global_transform)
 	h.fig.visible = t > 0.75
+
+## When he talks with somebody his own back would hide them: the eye goes softly round to the side that has room, and nearer, so that he is seen from behind his shoulder
+## and the other's face is free. Where it goes is settled as the talk begins and laid on top of the mouse, which turns it as ever; it goes home when the talk is over.
+func _talk(dt: float, h: Hero, busy: bool) -> void:
+	var who: Variant = null
+	if Play.talk != null and not busy:
+		who = Play.talk.get("q")
+		if who == null and Play.talk.who == "Arnor": who = Main.it.smith
+	if who != null and _mate != who:
+		var at := _face_of(who)
+		if Vector2(at.x - h.p.x, at.z - h.p.z).length() < 5.0: _choose(h, at)
+		else: who = null
+	_mate = who
+	h.mate = _face_of(who) if who != null else null
+	var on := _mate != null
+	var k := 2.6 if on or h.speed < 0.4 else 6.0
+	talks = Hero.toward(talks, 1.0 if on else 0.0, k, dt)
+	turn = Hero.toward(turn, _turn_to if on else 0.0, k, dt)
+
+static func _face_of(who: Variant) -> Vector3:
+	var y_: Variant = who.get("y")
+	var low: bool = who.get("sits") == true or who is Smith and who.at == "fire"
+	return Vector3(who.x, (y_ if y_ is float else Land.height(who.x, who.z)) + (1.12 if low else 1.60), who.z)
+
+func _choose(h: Hero, face: Vector3) -> void:
+	var from := Vector3(h.p.x, h.p.y + EYE, h.p.z)
+	var to := atan2(face.x - h.p.x, face.z - h.p.z)
+	var off := angle_difference(yaw, to)   # over 0: they stand to his left of the way it looks
+	var was := dist
+	dist = minf(want, TALK.off)
+	var best := -1e9
+	for side: float in [1.0, -1.0]:        # 1: the eye goes to the right of the two, they stand to the left in the picture
+		var r := 0.0
+		if off * side < TALK.least or off * side > TALK.most: r = wrapf(off - side * TALK.at, -PI, PI)
+		if absf(r) > TALK.round: r = signf(r) * TALK.round
+		var way := yaw + r
+		var out := Vector3(-sin(way) * cos(pitch), sin(pitch), -cos(way) * cos(pitch))
+		var free := _free(from, out, h)
+		var good := free * 1.6 - absf(r)
+		var at := from + out * free
+		for i in range(1, 8):
+			var a := at.lerp(face, i / 8.0)
+			if _in_wall(Things.walls_near(a.x, a.z), a): good -= 0.6
+		if good > best:
+			best = good
+			_turn_to = r
+			_side = side
+	dist = was
 
 ## How far out it can go before something is in the way.
 func _free(from: Vector3, out: Vector3, h: Hero) -> float:

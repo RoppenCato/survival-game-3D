@@ -44,6 +44,8 @@ func _arnor() -> void:
 	Play.S.q = "house"
 	Play.S.seen.erase("bench")
 	var wood := Play.count("wood")
+	await secs(0.5)
+	await idle()   # he gets to his feet first
 	for m: Dictionary in Houses.mends:
 		if m.on: continue
 		await tp(m.x + m.out[0] * 2.0, m.z + m.out[1] * 2.0, m.x, m.z)
