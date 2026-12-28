@@ -85,24 +85,24 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 
 ## F. Chapter 1, played through
 
-- [ ] F1 The village, Old Aslak, Hallveig; wolves by night, the torch
+- [x] F1 The village, Old Aslak, Hallveig; wolves by night, the torch
 - [ ] F2 The mountain, the wolves' cave, Hogni and the adze
-- [~] F3 The blót, the first rune, autumn
-- [ ] F4 Flint, elm, Saltvik's swaps, Gamli and the rod, flax and the loom, old pines, salt fish
-- [~] F5 The claim stone, a home, Arnor coming over
+- [x] F3 The blót, the first rune, autumn
+- [x] F4 Flint, elm, Saltvik's swaps, Gamli and the rod, flax and the loom, old pines, salt fish
+- [x] F5 The claim stone, a home, Arnor coming over
 - [x] F6 The Old Man
-- [ ] F7 The karve in its stages, the sail out
-- [ ] F8 The dishes, roseroot, the lookout, the rumours and the `?` on the map
+- [x] F7 The karve in its stages, the sail out
+- [x] F8 The dishes, roseroot, the lookout, the rumours and the `?` on the map
 - [~] F9 A script plays all of it to the open sea
 - [ ] F10 QA plays it, reports; faults fixed; played again
 
 ## F2. What the 2D game has in these chapters and the browser version never had
 
 - [ ] X1 The steading's other houses stand mended once he has landed on another island ("Arnor fixed them") (Bruce)
-- [ ] X2 The deep: great shadows passing under the boat, porpoises at the bow, skeins of geese, things adrift (Norm)
+- [~] X2 The deep: great shadows passing under the boat, porpoises at the bow, skeins of geese, things adrift (Norm)
 - [ ] X3 The karve's looks: sail colours and patterns, shields, stems, chosen at Old Aslak's or the slip (Glenn)
-- [ ] X4 An altar of his own: a beast laid, the rite, a stone chosen, the season turned (Angus, GD)
-- [ ] X5 Winter: snow, the sea frozen and carrying, thin ice that gives way, a hole cut to fish through; then spring (Norm, Angus, GD)
+- [x] X4 An altar of his own: a beast laid, the rite, a stone chosen, the season turned (Angus, GD)
+- [~] X5 Winter: snow, the sea frozen and carrying, thin ice that gives way, a hole cut to fish through; then spring (Norm, Angus, GD)
 
 ## G. Looked at and polished
 

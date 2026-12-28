@@ -8,7 +8,7 @@ Glenn for Angus, GD, 2026-12-28. Code: `game/src/build.gd` (`Build`: the pieces,
 - **Keys:** B takes the mallet up and lays it down. Left lays, held it goes on along the row (a fence, a wall, a floor). Right or Tab opens the board. Wheel turns; Q the same piece as the one he looks at.
   X or Shift held: freely, without snapping. Del or the middle button takes away and gives everything back. Z undoes. 1 to 6 the belt.
 - **Where a piece goes** is weighed from where he looks: corners first, then on in the row he is laying, then on walls and rafters, then the open ground. The piece stays put until another place is clearly better.
-- **What holds it up:** every piece knows how far it is from the ground through its neighbours. What loses its hold tips, drops, hops and breaks, and half of it comes back.
+- **What holds it up:** every piece knows how far it is from the ground through its neighbours. What loses its hold tips, drops, hops and breaks, and what it was made of flies back to him.
 - **Arnor's house** is a frame with empty places: the five gaps, then the roof from below. When it is whole, building ends by itself.
 - **He walks on it:** floors, stairs and roofs carry him (`Build.deck`), ceilings stop him, doors swing, walls stop the eye and beasts (`sight`, `within`).
 - **The shapes are read beside the game** once he may build, so the first piece of a kind does not stop a frame.

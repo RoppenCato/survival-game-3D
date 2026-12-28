@@ -344,8 +344,8 @@ static func known() -> Array:
 	return RECIPES.filter(func(r): return S.held.has(r.key) and (not r.has("need") or S.held.has(r.need)))
 
 static func by_what(r: Dictionary) -> bool:
-	match r.get("at", ""):
-		"": return true
+	if not r.get("at"): return true      # by hand, anywhere
+	match r.at:
 		"bench": return by_bench() != null
 		"loom": return by_loom() != null
 		"fire": return by_fire() != null
@@ -780,8 +780,18 @@ static func die() -> void:
 		Fight.calm(true)
 		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
 		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
+		_boat_drifts_in(h.p)
 		UI.dirty()
 		save(), 0.8))
+
+## A fall never leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
+static func _boat_drifts_in(p: Vector3) -> void:
+	if S.boat == null or Land.land_at(p.x, p.z) == Land.land_at(S.boat.x, S.boat.z): return
+	var b := _landing(Vector2(p.x, p.z), 4, 63)
+	if b.is_empty(): return
+	S.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
+	Boat.start_over()
+	UI.note("Your boat has drifted in at the shore here")
 
 # ---- the day ----
 
@@ -920,6 +930,8 @@ static func chapter_one() -> void:
 	var b := _landing(Vector2(378, 107.25))
 	s.p = [b.x, Land.height(b.x, b.z), b.z, b.a + PI]
 	s.boat = {"x": b.bx, "z": b.bz, "yaw": b.a}
+	var straw: Dictionary = Things.beds[0]
+	s.bed = {"x": straw.x, "y": straw.y, "z": straw.z}     # he has slept in Arnor's house
 	for i in Houses.mends.size(): s.mend.append(i)
 	s.built = Build.arnors_roof()
 	for k in ["woke", "mine", "off", "bench", "boar", "deer", "graves", "whole", "arrows"]: s.seen[k] = 1
@@ -927,13 +939,13 @@ static func chapter_one() -> void:
 	S = s
 	Quests.skip_chapter(0)
 
-## The shore nearest a place, with water deep enough for a boat before it.
-static func _landing(to: Vector2) -> Dictionary:
+## The shore nearest a place, with water deep enough for a boat before it. from: how near it may be; ways: how many tenths round it is looked for.
+static func _landing(to: Vector2, from := 30, ways := 40) -> Dictionary:
 	var best := {}
-	for i in 40:
+	for i in ways:
 		var a := 1.2 + i * 0.1
 		var o := Vector2(sin(a), cos(a))
-		for r in range(30, 220):
+		for r in range(from, 220):
 			var at_ := to + o * r
 			if Land.coast(at_.x, at_.y) > 3.4: continue
 			for q in range(3, 24):
