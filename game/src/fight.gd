@@ -434,7 +434,9 @@ static func _felled(q: Foe, finish: bool) -> void:
 
 static func _strike_thing(thing: Variant, tool: Variant) -> void:
 	var h: Hero = Main.it.hero
-	if Gather.strike(thing, tool, h) and h.one.has("blow"): h.one.bite = true   # it bites and is pulled loose, not swung through the wood
+	var q: Variant = Gather.strike(thing, tool, h)
+	# an axe or a pick bites and is pulled loose, not swung through the wood; a spear and a fist have no swing to stop
+	if q and h.one.has("blow") and h.one.get("track"): h.one.bite = true
 
 static func win_back(dealt: float) -> void:
 	if back <= 0.0 or dealt <= 0.0: return
