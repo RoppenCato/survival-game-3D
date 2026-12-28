@@ -107,6 +107,13 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   goes to his hip meanwhile. The rules do not know of it: `in_hand.arm` stays, a blow is caught as ever; `bears()` asks whether it is on his arm to look at. Under it his braids lie still, a cloak only swings below the rim, and
   his elbows swing less. What is in `SLUNG` is a child of the figure, moved by the sling, and not in `held`.
 - **The club's blow takes the shield aside** (Robin, 2026-12-28: "The shield is buggy when attacking with a cudgel"): it stood before him while he bent over it, and went into his face and arm.
+- **The blows out of a leap** (`game/src/blows.gd`; Robin, 2026-12-28: "Axe and club should do some slam. Sword should do a cool stabbing from the air animation (like in Troy with Brad Pitt)"): `leapStab`, `leapSpear`, `leapSlam`, `leapGreat`,
+  taken by name in `Fight._from_above`. Each is up in its pose at 0.35 of its length and held there while he falls, however long that is; it lands at 0.50, with his feet; then he stands up out of a deep lunge. The sword goes up beside his
+  head with the point at whom he comes down on, elbow high, and is driven in with the arm straight. The axe, club and pick hang behind his neck, his back arched, and the head comes down on the ground 1.15 m before him, where the dust is.
+  While he is in the air, and until 0.72, his legs are the blow's (`P.free`), running too.
+- **The throws** (`throwSpear`, `throwAxe`): the same stroke is the aim (`Strokes.AIM` holds its first moment while the right button is down, the shield before him or the empty hand out toward the mark) and the throw. The spear lies beside his ear and leaves
+  over the shoulder; the axe he throws squarer to the mark, the elbow pointing at it. The hand opens at 0.42 (`open` in `whole`) and is empty (`Hero._empty`) until 0.86, when he has the next one from his belt. He tilts up and down with the eye.
+- **A stroke in words** (`Strokes.whole`): `H` is the left hand on the same haft, so far along it from the right; `open` is when the right hand has let go.
 - **He looks at the one he talks with** (`mate`, set by the eye), turns to them if they stand well to his side, and does not look about him meanwhile.
 - **Pushed while he looks about him** he steps after once his feet are 0.22 m behind.
 
@@ -215,7 +222,7 @@ A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (
 | twelve beasts near him | 0.8 to 0.9 |
 | one body falling | 0.12, at most 0.26 |
 | the beast on his shoulders | 0.34, at most 0.58 |
-| the hero, all of him | 0.14 to 0.21, at most 0.42 |
+| the hero, all of him | 0.19 to 0.27 since his hands sit as hands do (it was 0.14 to 0.21) |
 
 ## The tests that look at it
 
@@ -227,6 +234,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `bare=1` no shield, `at=wolf` one to strike at |
 | `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only; the numbers are in `ways`): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `wrists` (`W=480 H=270`; `pic=1` for pictures, `eye=side,left,front,back,game,R1,R2,R3,L1,L2,L3`, `cells=8`) | `go`, `blows`, `wind`: the angle between forearm and hand, frame by frame, with every kind in hand; `with=woodSword,stoneAxe,...`, `arm=shield,bare`, `gaits=run,sprint,...`; `<<` marks what no wrist does |
+| `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`: pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |

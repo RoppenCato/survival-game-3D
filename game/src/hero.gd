@@ -117,6 +117,7 @@ var _both := false
 var _under_it := false           ## the shield hangs over his hair and his cloak
 var _loose := {}                 ## how far each of their links may bend when it does not
 var _up := 0.0                   ## how long the shield has been up
+var _empty := false              ## what he threw has left his hand, and he has no other in it yet
 var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the hammer
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
@@ -253,7 +254,7 @@ func give(where: String, model: Variant) -> void:
 ## Each hand has three shapes, one shown: round what it holds, or as `palm` says ("open", "loose", "fist").
 func fists() -> void:
 	for s in ["R", "L"]:
-		var full: bool = fist or in_hand.has(s) or s == "L" and (bears() or _both or sling.busy())
+		var full: bool = fist or in_hand.has(s) and not (_empty and s == "R") or s == "L" and (bears() or _both or sling.busy())
 		var k: String = "fist" if full else palm[s]
 		fig.parts["arm" + s].visible = k == "open"
 		fig.parts["loose" + s].visible = k == "loose"
@@ -809,10 +810,15 @@ func _aloft(dt: float) -> float:
 func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, F: bool, I: Hands) -> void:
 	var B := body
 	_stow(dt, o)
+	var gone: bool = o.has("throws") and o.q > o.hit and o.q < 0.86      # he has thrown it: the next one he takes from his belt
+	if gone != _empty:
+		_empty = gone
+		if fig.grip.get("R"): fig.grip.R.visible = not gone
+		fists()
 	var blow: bool = acts and o.get("blow")
 	var hurt: bool = acts and o.get("hurt")
 	var spear: bool = o.get("kind") == "spear" or stance == Strokes.POSE.spear or stance == Strokes.POSE.windSpear
-	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (tracked and o.track.two or spear)
+	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (o.track.two if tracked else spear)
 	if two != _both:
 		_both = two
 		fists()
@@ -834,7 +840,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.body = o.get("body", 1.0)
 		P.chest = o.get("chest", 1.0)
 		P.head = 1.0 if o.track.has_hd else -1.0
-		P.free = o.has("kick")      # running too he gets his leg up
+		P.free = o.has("kick") or o.has("leap") and (not ground or o.q < 0.72)      # running too he gets his leg up; and in the air there is no ground to run on
 		P.sway = false
 		key = o
 	elif hopping and not acts:
