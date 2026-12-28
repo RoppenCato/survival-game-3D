@@ -36,7 +36,7 @@ static func add(it: String, n: int, at: Variant = null) -> void:
 static func _ground(p: Vector3) -> float:
 	if Cave.inside(): return p.y
 	var y := Build.floor_at(p.x, p.z, p.y + 0.6)
-	return maxf(maxf(y, Land.height(p.x, p.z)), Sea.level(p.x, p.z) - 0.04)
+	return maxf(maxf(y, Frost.bed(p.x, p.z)), Sea.level(p.x, p.z) - 0.04)
 
 ## The grass is pressed flat under a heap, or it could not be found again.
 static func covers(x: float, z: float) -> bool:

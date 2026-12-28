@@ -369,7 +369,7 @@ static func what(add: Callable, p: Vector3) -> void:
 	if o: add.call(o.label, o.x, o.y, o.z, o.d, o.go)
 
 static func near(p: Vector3) -> Variant:
-	if b == null or Play.S.aboard or Hull.leaping(): return null
+	if b == null or Play.S.aboard or Frost.holds(b.x, b.z) or Hull.leaping(): return null
 	var q := b.at().affine_inverse() * p
 	var along := clampf(q.z, -4.0, 4.0)
 	var d := Vector2(q.x, q.z - along).length()

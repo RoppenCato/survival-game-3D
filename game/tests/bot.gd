@@ -118,7 +118,7 @@ func dist(x: float, z: float) -> float: return Vector2(h().p.x - x, h().p.z - z)
 func look(x: float, z: float) -> void: main.view.yaw = atan2(x - h().p.x, z - h().p.z)
 
 func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
-	h().p = Vector3(x, Build.floor_at(x, z, maxf(Land.height(x, z), 0.0) + 1.2), z)
+	h().p = Vector3(x, maxf(Build.floor_at(x, z, maxf(Land.height(x, z), 0.0) + 1.2), Frost.top(x, z, 1.2)), z)
 	h().drawn = h().p.y
 	h().v = Vector3.ZERO
 	main.view.y = NAN
