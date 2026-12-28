@@ -235,9 +235,11 @@ func call_swallows(p: Vector3) -> void:
 	_sw_c = p
 	_sw_to = p
 
+## A falling star, somewhere before the eye: one behind him is seen by nobody.
 func call_star() -> void:
-	var a := randf() * TAU
-	var A := Vector3(cos(a), 0.45 + randf() * 0.45, sin(a)).normalized()
+	var e: Vector3 = -Main.it.cam.global_basis.z
+	var a := atan2(e.z, e.x) + (randf() - 0.5) * 1.5
+	var A := Vector3(cos(a), 0.34 + randf() * 0.4, sin(a)).normalized()
 	var s := Vector3(-sin(a), 0, cos(a)) * (1.0 if randf() < 0.5 else -1.0)
 	star = {"t": 0.0, "A": A, "B": (A + s * (0.30 + 0.25 * randf()) + Vector3(0, -0.22 - 0.15 * randf(), 0)).normalized()}
 
