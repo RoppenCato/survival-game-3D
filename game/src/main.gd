@@ -80,7 +80,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play")
+	snd.mute = args.has("mute") or args.has("shot") or args.has("looks") or args.has("play") or args.has("bot")
 	add_child(snd)
 	add_child(bits)
 	bits.start(things)
@@ -116,6 +116,7 @@ func _ready() -> void:
 	var shot: Node = load("res://src/shot.gd").new()
 	shot.main = self
 	add_child(shot)
+	if args.has("bot"): add_child(load("res://tests/%s.gd" % args.bot).new())
 
 func light_up() -> void:
 	RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
