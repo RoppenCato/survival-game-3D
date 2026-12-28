@@ -1,6 +1,7 @@
 """Sheets of pictures of a figure in the game's light (tools/art/studio.gd does the drawing).
   python tools/art/sheet.py jobs.json                       jobs written by hand, see studio.gd
   python tools/art/sheet.py turn  hero.glb out.png [key=value ...]            all round it
+  python tools/art/sheet.py pieces out.png oak_1,oak_2,well [cols=6 ...]     set pieces out of game/shapes, or a .glb of one
   python tools/art/sheet.py time  hero.glb run out.png [n=10 views=side,eye wear=.. ...]   a movement along its time
 wear= a name of WEAR below, or mesh names with commas. Files are looked for in game/models when no folder is given."""
 import json, os, subprocess, sys, tempfile
@@ -13,6 +14,7 @@ WEAR = {'rags': BODY + ['bare', 'legs', 'feet', 'shirt', 'shorts', 'wrap'], 'tun
 def model(p): return p if ':' in p or p.startswith('/') else ROOT + '/game/models/' + p
 def run(jobs, secs=110):
     for j in jobs:
+        if 'pieces' in j: continue
         j['glb'] = model(j['glb'])
         if 'also' in j: j['also'] = model(j['also'])
         if isinstance(j.get('wear'), str): j['wear'] = WEAR.get(j['wear']) or j['wear'].split(',')
@@ -30,5 +32,6 @@ if __name__ == '__main__':
     else:
         kv = dict((a.split('=', 1)[0], val(a.split('=', 1)[1])) for a in A[1:] if '=' in a); P = [a for a in A[1:] if '=' not in a]
         if isinstance(kv.get('views'), str): kv['views'] = kv['views'].split(':') if ':' in kv['views'] else kv['views'].split(',')
-        if A[0] == 'turn': run([{'glb': P[0], 'out': os.path.abspath(P[1]).replace('\\', '/'), 'views': ['front', 'three', 'side', 'back', 'threeback', 'eye'], 'cell': [560, 760], **kv}])
+        if A[0] == 'pieces': run([{'out': os.path.abspath(P[0]).replace('\\', '/'), 'pieces': P[1].split(','), **kv}])
+        elif A[0] == 'turn': run([{'glb': P[0], 'out': os.path.abspath(P[1]).replace('\\', '/'), 'views': ['front', 'three', 'side', 'back', 'threeback', 'eye'], 'cell': [560, 760], **kv}])
         else: run([{'glb': P[0], 'clip': P[1], 'out': os.path.abspath(P[2]).replace('\\', '/'), 'views': ['side', 'eye'], **kv}])

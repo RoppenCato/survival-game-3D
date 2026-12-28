@@ -70,7 +70,8 @@ func go() -> void:
 	vp.add_child(tag)
 	var jobs: Array = JSON.parse_string(FileAccess.get_file_as_string(arg("jobs")))
 	for j: Dictionary in jobs:
-		await one_job(j)
+		if j.has("pieces"): await pieces_job(j)
+		else: await one_job(j)
 	quit()
 
 ## Flat ground in the meadow's colour, with a mark each half metre so that a foot that slides is seen.
@@ -290,3 +291,76 @@ func one_job(j: Dictionary) -> void:
 	if j.out.ends_with(".jpg"): sheet.save_jpg(j.out, 0.9)
 	else: sheet.save_png(j.out)
 	print("SHEET ", j.out, " ", sheet.get_width(), "x", sheet.get_height())
+
+## Set pieces out of game/shapes (or a .glb of one), each framed by its own size: {"pieces": [names], "out", "cell", "cols", "view": [yaw, pitch], "lod", "near": 1}
+func pieces_job(j: Dictionary) -> void:
+	for f in figs.values(): f.node.visible = false
+	var mats := piece_mats()
+	sky.hour = float(j.get("hour", 11))
+	sky.tick(0.0, true)
+	var cell: Array = j.get("cell", [420, 420])
+	vp.size = Vector2i(cell[0], cell[1])
+	ground.material_override.set_shader_parameter("lines", float(j.get("lines", 1)))
+	var list: Array = j.pieces
+	var cols := int(j.get("cols", 6))
+	var sheet := Image.create_empty(int(cell[0]) * cols, int(cell[1]) * ceili(list.size() / float(cols)), false, Image.FORMAT_RGBA8)
+	var mi := MeshInstance3D.new()
+	stand.add_child(mi)
+	for i in list.size():
+		var n: String = list[i]
+		var kind := "thing"
+		if n.ends_with(".glb"):
+			var d := GLTFDocument.new()
+			var st := GLTFState.new()
+			d.append_from_file(n, st)
+			var sc := d.generate_scene(st)
+			var q: MeshInstance3D = sc.find_children("*", "MeshInstance3D", true, false)[0]
+			recolour(q, Color.WHITE)
+			mi.mesh = q.mesh
+			kind = str(j.get("mat", "thing"))
+			(mi.mesh as ArrayMesh).custom_aabb = AABB()
+			sc.queue_free()
+		else:
+			mi.mesh = Data.mesh(n, j.get("lod", 0))
+			kind = Data.shapes().get(n, {}).get("mat", "thing")
+		if mi.mesh == null:
+			print("no piece ", n)
+			continue
+		mi.material_override = mats.get(kind, mats.thing)
+		var b := mi.mesh.get_aabb()
+		var c := b.get_center()
+		var r := maxf(0.05, b.size.length() / 2.0) / float(j.get("near", 1.0))
+		mi.position = Vector3(-c.x, 0.0, -c.z)
+		ground.position.y = float(j.get("floor", 0.0)) if j.has("floor") else minf(0.0, b.position.y) if b.position.y < -0.3 and kind == "thing" and not j.has("sunk") else 0.0
+		var v: Array = j.get("view", [0.6, 0.35])
+		var mid := Vector3(0, c.y + float(j.get("up", 0.0)) * r, 0)
+		cam.fov = 26.0
+		cam.near = clampf(r * 0.2, 0.01, 0.12)
+		cam.look_at_from_position(mid + Vector3(sin(v[0]) * cos(v[1]), sin(v[1]), cos(v[0]) * cos(v[1])) * r / sin(deg_to_rad(13.0)), mid)
+		tag.text = "%s  %.2f x %.2f x %.2f" % [n.get_file(), b.size.x, b.size.z, b.size.y]
+		RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
+		RenderingServer.global_shader_parameter_set("uHero", Vector3(0, -50, 0))
+		ink.foc = 1.0 / tan(deg_to_rad(cam.fov) / 2.0)
+		ink.sun_col = sky.now.sunCol
+		ink.night = sky.now.night
+		ink.sun = Vector3.ZERO
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var im := vp.get_texture().get_image()
+		im.convert(Image.FORMAT_RGBA8)
+		sheet.blit_rect(im, Rect2i(0, 0, int(cell[0]), int(cell[1])), Vector2i(i % cols * int(cell[0]), i / cols * int(cell[1])))
+	mi.queue_free()
+	ground.position.y = 0.0
+	cam.near = 0.12
+	DirAccess.make_dir_recursive_absolute(j.out.get_base_dir())
+	sheet.convert(Image.FORMAT_RGB8)
+	sheet.save_png(j.out)
+	print("SHEET ", j.out, " ", sheet.get_width(), "x", sheet.get_height())
+
+var _mats := {}
+func piece_mats() -> Dictionary:
+	if _mats.is_empty():
+		var cut := {"thing": [["GRAIN .25", "INK 1."], ""], "rock": [["ROCK", "GRAIN .12", "INK 1."], ""], "tree": [["LEAF", "SWAY .0", "GRAIN .20", "INK .5"], "cull_disabled"],
+			"fir": [["LEAF", "SWAY .0", "GRAIN .20", "INK .5"], "cull_disabled"], "plant": [["LEAF", "SWAY .0", "GRAIN .12", "INK .3"], "cull_disabled"]}
+		for k in cut: _mats[k] = Data.shader("thing", cut[k][1], cut[k][0])
+	return _mats
