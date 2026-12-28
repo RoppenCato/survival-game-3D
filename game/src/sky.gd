@@ -116,6 +116,7 @@ func start(_info: Dictionary) -> void:
 	add_child(weather)
 	weather.start()
 	tick(0.0, true)
+	_young = true      # Play.S was still the last game's here: the season of the one being opened is there at once, not over eight seconds
 
 # ---- where they stand. East is +x, south is +z
 
