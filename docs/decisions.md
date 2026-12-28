@@ -5,17 +5,33 @@ Every open choice in one numbered list, with my recommendation (marked "mine"). 
 
 ## The 3D game (these come first)
 
+All of these are about the Godot version now (`Play.bat`). None of them stops the work: my choice stands in the game until you say otherwise.
+
+**To feel, hear or see, by playing**
+
 | # | The choice | Mine |
 | --- | --- | --- |
-| T2 | **How the fights feel in the hand** in the browser 3D version, and whether a light blow shows enough. Only scripts have played them. | Your answer sets the measure for Godot. |
-| T3 | **The camera stepping further aside in a fight**: a switch in the browser version's menu, off. | Try it once in each. |
-| T4 | **Northern lights**, yes or no. | Skuggaby only, faint. |
-| T5 | **A slower sunset**, yes or no. | Yes, a little. |
-| T6 | **How many birds** in the wood and on the shore. | As they are until you have walked there. |
-| T7 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |
-| T8 | **The arena's men one at a time**: too easy? **The Old Man at 400 health**: hard enough? **The karve**: does she sail well? | Decide after playing. |
-| T9 | **Rain's thickness and the weather's sounds**, by ear. | Decide after hearing them. |
-| T10 | **The houses inside**: lived in, or now crowded? | Decide after walking in. |
+| T2 | **How the fights feel in the hand.** The held breath at a blow (0.055 to 0.13 s), the parry's window (0.24 s), whether the heavy blow is worth its wait. All in `FEEL`, at the top of `game/src/fight.gd`. | As it is until you have fought a boar, the pack and the Old Man. |
+| T3 | **Chopping.** Every blow shows, the wood comes from the felled tree to your bag by itself. Number of blows: `docs/state/gathering.md`. | Keep. |
+| T4 | **Old or new sounds and music.** The new ones play; in the menu under Sound each one, or all of them, can be set back to the old. Nobody here can hear: they are measured only. | The new, one by one as you like them. |
+| T5 | **The quests' words:** few, short, with hints one press at a time (L). Titles and Arnor's lines were cut down. | Keep. |
+| T6 | **How hard:** three wolves with a flint axe, leather and shield cost a good player about a fifth of his health; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
+| T7 | **How much life:** birds, hares, great shadows under the boat, weather's changes. | As they are until you have walked there. |
+| T8 | **The winter ice:** do the creaks come early enough, is the cold too harsh? | Try it first. |
+| T9 | **The houses inside**: lived in, or now crowded? | Decide after walking in. |
+| T10 | **The karve:** does she sail well? Which stem should she be launched with: the curl (now), or the dragon as in the 2D game? | The curl; the dragon is learnt. |
+
+**To decide**
+
+| # | The choice | Mine |
+| --- | --- | --- |
+| T11 | **Seven runes in chapter 1** at an altar of your own (`docs/state/runes.md`): hand, foot, eye and heart hold one each. The first rune (Ár) and Bear strength are gifts beside the four places. The 2D game's rework waited for the chapter with the pets. | Keep these seven, gentle and strong only, and wait with the rest. |
+| T12 | **A season lasts at least 6 days** before a blót may turn it. | 6. |
+| T13 | **What does not fit in the bag lies on the ground** at your feet and stays there; so does what you throw out. | Keep. |
+| T14 | **Five islands without a name** got one from Lorne, LD: Torsey, Hvalsey, Ravnsey, Selsholm, Svanesey (`game/text/`). | Keep. |
+| T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
+| T16 | **A slower sunset**, yes or no. | Yes, a little. |
+| T17 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |
 
 ## From the 2D game: chapter 0
 

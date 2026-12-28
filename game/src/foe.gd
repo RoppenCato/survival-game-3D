@@ -131,6 +131,8 @@ func put(at_x: float, at_z: float) -> void:
 	hz = at_z
 	p = Vector3(at_x, Land.height(at_x, at_z), at_z)
 	yaw = rng.randf() * TAU
+	position = p
+	rotation.y = yaw
 	want = yaw
 	most = K.hp
 	hp = most
@@ -456,7 +458,7 @@ func _go(dt: float) -> void:
 		if hit != null and alive: _ran_into(hit, n, dt)
 		p.x = n.x
 		p.z = n.z
-	p.y = Land.height(p.x, p.z)
+	p.y = Frost.bed(p.x, p.z)
 	_apart()
 	var q := absf(v) + absf(sv)
 	if alive and q > 0.3 and d < 40.0:
@@ -501,7 +503,7 @@ func _show(dt: float) -> void:
 	if held:
 		if fig and fig.fall: fig.fall.end()
 		return
-	if fig and fig.fall: p = Vector3(fig.fall.place().x, Land.height(fig.fall.place().x, fig.fall.place().z), fig.fall.place().z)
+	if fig and fig.fall: p = Vector3(fig.fall.place().x, Frost.bed(fig.fall.place().x, fig.fall.place().z), fig.fall.place().z)
 	var far := 110.0 if K.has("tame") else 170.0
 	visible = d < far
 	if not visible or fig == null: return

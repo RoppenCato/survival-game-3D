@@ -206,9 +206,9 @@ static func drawing() -> float:
 	return draw
 
 ## Whether something near is after him.
-static func hunted() -> bool:
+static func hunted(near := 25.0) -> bool:
 	for b: Foe in Beasts.list:
-		if b.alive and b.K.has("foe") and not b.calm() and b.d < 25.0: return true
+		if b.alive and b.K.has("foe") and not b.calm() and b.d < near: return true
 	return false
 
 static func _can() -> bool:
@@ -935,15 +935,15 @@ static func _burden(on: bool) -> void:
 	Play.S.away = on
 	Play.wear()
 
-static func set_down() -> void:
+static func set_down(at: Variant = null) -> void:
 	if carrying() == null: return
 	var h: Hero = Main.it.hero
 	var b := _load
 	_load = null
 	b.held = false
 	b.gone = 0.0
-	b.p = h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.7
-	b.p.y = Land.height(b.p.x, b.p.z)
+	b.p = Vector3(at.x, 0, at.y) if at is Vector2 else h.p + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.7
+	b.p.y = Frost.bed(b.p.x, b.p.z)
 	b.yaw = h.yaw + PI / 2.0
 	_burden(false)
 	Snd.say("thud", 0.6)
@@ -1122,6 +1122,7 @@ static func tick(dt: float, real: float) -> void:
 		var q := _next_cut
 		_next_cut = []
 		_one_cut(q[0], q[1])
+	elif _cutting and h.one.is_empty(): _cutting = false     # struck in the middle of it: the beast lies there still
 	_watch(h, k, dt)
 	_hold_ready(h, I, k, dt)
 	_fly(dt)

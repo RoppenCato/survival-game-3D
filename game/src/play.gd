@@ -618,7 +618,9 @@ static func what() -> Variant:
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if S.aboard == 3: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave} if Ship.ashore() else null
 	if S.aboard: return {"label": "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Boat.leave} if Boat.ashore() else null
-	if h.swim: return Boat.near(p) if Boat.near(p) else Ship.near(p)   # over the side out of the water
+	if h.swim:      # over the side out of the water, or what floats there
+		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
+		return null
 	if h.one.get("root"): return null
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
@@ -662,9 +664,11 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
-	Lying.what(add, p)
+	var fights := Fight.hunted(12.0)      # small things on the ground wait until it is over
+	if not fights: Lying.what(add, p)
+	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
-	var litter = Gather.by_hand(h)
+	var litter = null if fights else Gather.by_hand(h)
 	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
 	var best = null
 	for o in all:

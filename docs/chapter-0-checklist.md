@@ -1,7 +1,8 @@
 # Chapter 0, the starter island: the checklist
 
 **The states below are the 2D game's (to 2026-12-27).** For the 3D game no item is Checked; where each stands is in
-`docs/chapters.md`, "Where each item stands in 3D". This list is gone through again when 3D reaches the chapter.
+`docs/chapters.md`, "Where each item stands in 3D". **In 3D the whole chapter is Built (2026-12-28)**: played by script and looked at in
+pictures, never by Robin. When Robin plays it, this list is gone through item by item and gets the 3D game's own states.
 
 **The chapter: Not done again since the evening of 2026-11-14, by Robin's rule (a Done chapter that changes): two items went back to Built, 1.1 and 3.6, and 3.7 waits for his look in the alpha.** It was Done that morning (Robin's last check: the boat, 1.13), and **the first alpha, `alpha 0.1`, is made from that state** (commit `c10c4dc1`) and keeps it. Two notes, mine: 3.4 (the work computer's frame rate) Robin left for now, so it is not counted; 3.7 (the alpha's cap) was changed when the alpha was made and can only be seen in the alpha itself, so it is Built and Robin checks it there. Started on 2026-10-30.
 

@@ -57,7 +57,7 @@ static func _round(h: Hero) -> Dictionary:
 		"night": N.night, "dusk": N.dusk, "season": Sky3.season, "rain": 1.0 if on.get("rite") else maxf(N.rain, N.snow),      # at the rite too birds and crickets are still
 		"wind": clampf((N.wind - 0.3) / 1.8, 0.0, 1.0),
 		"fells": clampf((p.y - 22.0) / 14.0, 0.0, 3.0),
-		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0), "sea_at": _water_at(p, coast),
+		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0) * (1.0 - Ice.calm(p.x, p.z)), "sea_at": _water_at(p, coast),
 		"trees": Wild.wood, "leafy": 1.0, "trees_at": [],
 		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "inside": _shut_in(p), "cave": ""}
 	if aboard:
@@ -118,7 +118,7 @@ static func _fresh(e: Dictionary, p: Vector3) -> void:
 			var d := maxf(0.0, o.distance_to(c) - q.r)
 			if d < LAKE:
 				var to: Vector2 = o if d == 0.0 else c + (o - c).normalized() * q.r
-				e.lake = maxf(e.lake, 1.0 - d / LAKE)
+				e.lake = maxf(e.lake, (1.0 - d / LAKE) * (1.0 - Ice.grown))
 				e.lake_at = Vector3(to.x, q.y, to.y)
 			continue
 		var P: Array = q.pts
@@ -153,6 +153,7 @@ static func _shut_in(p: Vector3) -> float:
 static func ground(h: Hero, deck: bool) -> String:
 	var p := h.p
 	if Cave.inside(): return "rock"
+	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
 	if deck or Hero._boards(p.x, p.z) > 0.0: return "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"

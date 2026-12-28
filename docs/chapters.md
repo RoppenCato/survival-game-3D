@@ -231,7 +231,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 | Boar and deer, the bow and the quiver, carrying, butchering, roasting | Yes | Built |
 | Arnor, his talk and his quests, the quests in the book | Yes | Built; the quests fewer and shorter, each with hints |
 | Arnor's house mended, its roof laid piece by piece | Yes | Built |
-| Building freely, about forty pieces, roof pieces, painted paths | Yes | Built; painted paths under way |
+| Building freely, about forty pieces, roof pieces, painted paths | Yes | Built, with painted paths, gravel and moss |
 | Night, the straw bed, sleep, waking after a fall | Yes | Built |
 | Arnor's boat, rowing, the crossing east | Yes | Built; the whole chapter played by script from the first minute to the landing (6.9 minutes, no faults) |
 | Save, load, the map, the menu | Yes (kept in the browser) | Built; the map and the small map after the 2D ones |
@@ -242,22 +242,22 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 
 | Item | Browser | Godot |
 | --- | --- | --- |
-| The eleven islands of home water, villages with houses to enter and people with a day | Yes | Islands, villages and houses built; the people under way |
+| The eleven islands of home water, villages with houses to enter and people with a day | Yes | Built; every villager played through his talk by script |
 | Fighting men; wolves in packs by night, kept off by a torch | Yes | Built |
-| The cave with Hogni and the adze | Yes (carved anew) | Under way |
+| The cave with Hogni and the adze | Yes (carved anew) | Built; played from the mouth to the adze and out again |
 | The village's blót, Hallveig, the first rune, then autumn | Yes | Built |
-| Old Aslak's lessons and the sail; swaps at Saltvik (Jorunn) | Yes | Built; not played by script until the people stand there |
-| Fishing with Gamli | Yes | Built; not played by script until the people stand there |
+| Old Aslak's lessons and the sail; swaps at Saltvik (Jorunn) | Yes | Built |
+| Fishing with Gamli | Yes | Built; in the sea, the lakes, the rivers and through the ice |
 | Flint, elm, old pines and big logs, flax and the loom | Yes | Built |
-| The claim stone, a home of your own, Arnor coming over | Yes | Built; Arnor coming over not played |
-| The Old Man in the flax; his cape and rune | Yes | Built (he falls to the script after 34 s) |
+| The claim stone, a home of your own, Arnor coming over | Yes | Built |
+| The Old Man in the flax; his cape and rune | Yes | Built, and made tougher (480 health) |
 | The karve built in stages, the sail out | Yes | Built (from the keel to past the last island) |
-| Dishes learnt at a village's pot, mushrooms, angelica | Yes | Built; mushrooms wait for the cave |
-| The mountain: the lookout, roseroot and its drink | Yes | Built; not played by script |
+| Dishes learnt at a village's pot, mushrooms, angelica | Yes | Built |
+| The mountain: the lookout, roseroot and its drink | Yes | Built |
 | Lakes, rivers, springs, fords | Partly: lakes and rivers, no springs or fords found in the code | As the browser version |
-| Clues as a `?` on the map, marks over people | Yes | Built; clues wait for the people |
-| Winter as a season, the ice that carries, ice fishing | No (snow as weather only) | The season and its look built; the ice under way |
-| Shadows in the deep, porpoises, things adrift | No | Under way |
+| Clues as a `?` on the map, marks over people | Yes | Built |
+| Winter as a season, the ice that carries, ice fishing | No (snow as weather only) | Built (`docs/state/ice.md`) |
+| Shadows in the deep, porpoises, things adrift | No | Built |
 
 ## Chapter 2 and onwards, and the systems
 

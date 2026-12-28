@@ -23,8 +23,16 @@ float footAt(vec3 q,vec3 at){ float h=q.y-at.y; if(foot.x<=0.||h>foot.x) return 
 /* a move in the world, turned back into the thing's own measure */
 vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/dot(m[1],m[1]),dot(m[2],d)/dot(m[2],m[2])); }
 #endif
+/* TWIG: CUSTOM1 is a leaf's way to the twig it hangs on (tools/export/twigs.gd): in winter it is off, in spring it unfolds */
 varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
-void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, cutf=0.;
+#ifdef MULTI
+varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
+#endif
+void vertex(){ float sway=CUSTOM0.a, cutf=0.;
+#ifdef TWIG
+  float bare=0.; if(CUSTOM1.w>0.){ float o=CUSTOM1.w>1.?0.:CUSTOM1.w*.7; bare=smoothstep(o,o+.3,uWinter); VERTEX+=CUSTOM1.xyz*max(bare,uSpring*(CUSTOM1.w>1.?1.:.15+.45*CUSTOM1.w)); sway*=1.-.65*bare; }
+#endif
+  vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 #ifndef MULTI
   if(foot.x<0.&&VERTEX.y<-foot.x&&length(VERTEX.xz)<foot.y*4.5){ /* the roots, not the tips of low branches */ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
   { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
@@ -39,7 +47,11 @@ void vertex(){ vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; float sway=CUSTOM0.a, 
     VERTEX+=t; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 #endif
   vW=q; vWN=normalize(MODEL_NORMAL_MATRIX*NORMAL); vC=turned(lin(CUSTOM0.rgb),MODEL_MATRIX[3].xz);
+#ifdef TWIG
+  vC=mix(vC,vec3(.105,.070,.062)*(.7+.6*CUSTOM1.w),smoothstep(.5,1.,bare));
+#endif
 #ifdef MULTI
+  { vec3 c0=lin(CUSTOM0.rgb); vBare=uWinter*smoothstep(.012,.05,c0.g-max(c0.r,c0.b)*1.02)*smoothstep(3.9,4.5,c0.g/max(c0.b,.001)); vC=mix(vC,vec3(.235,.190,.185),vBare); }
   vC*=INSTANCE_CUSTOM.rgb;
 #else
   vC*=tint.rgb; vC=mix(vC,vec3(.60,.42,.24),cutf);
@@ -73,6 +85,9 @@ void fragment(){
     float keep=clamp((length(fp)-1.1)/1.5,0.,1.);
 #endif
     if(al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
+#endif
+#ifdef MULTI
+  if(vBare>.01){ float tw=texture(uN,vec2(vW.x+vW.z,vW.y*.55)*.37).r*.55+texture(uN,vec2(vW.x-vW.z,vW.y*.6)*1.3).r*.45; if(tw<vBare*.52) discard; }
 #endif
   vec3 c=vC, wn=normalize(vWN);
 #ifndef LEAF

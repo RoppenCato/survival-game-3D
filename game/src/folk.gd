@@ -504,7 +504,10 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 	q.d = Vector2(dx, dz).length()
 	var goes := 0.0
 	var want := q.yaw
-	if q.st == "walk":
+	if q.st == "walk" and q.talk:      # spoken to on the way: he stands and turns to him, and goes on afterwards
+		want = atan2(dx, dz)
+		if q.d > 5.0: q.talk = 0
+	elif q.st == "walk":
 		goes = _walk(q, dt, atan2(dx, dz))
 		if q.st == "walk": want = _way(q)
 		if q.held > 0.0 and q.held < 2.2: want = atan2(dx, dz)

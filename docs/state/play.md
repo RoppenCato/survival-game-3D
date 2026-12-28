@@ -15,3 +15,9 @@ Angus, GD, 2026-12-28. Code: `game/src/play.gd` (`Play`), `smith.gd` (Arnor), `q
 - **Chapter 1 from its start** (`Play.chapter_one`): what he has by then is mine.
 
 Played by script: every step of chapter 0 but the rowing (see `testing.md`). Not judged by Robin: all of it.
+
+## What the bag has no room for
+
+`game/src/lying.gd` (`Lying`), 2026-12-28, mine. Nothing he has won is lost: what does not fit lies in a heap at his feet, and so does what he throws out of the bag and what was in a
+chest he takes down. A heap is taken up with E, as much of it as there is room for; it floats if it fell in water and lies on the ice in winter. Heaps are kept in the save (`S.lying`).
+While a foe is within 12 m no small thing on the ground asks for E, and news of quests waits until none is within 15 m.

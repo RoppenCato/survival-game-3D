@@ -5,6 +5,8 @@ extends Bot
 func play() -> void:
 	main.hud.visible = false
 	main.free_eye = true
+	if main.args.has("mended"): Houses.it.mend_all(true)   # with mended=1 the steading as Arnor has put it right
+	if main.args.has("mended"): Play.S.seen.steading = 1
 	for one in main.args.at.split(";"):
 		var q: PackedStringArray = one.strip_edges().split(":")
 		Play.S.day.t = float(q[1])
@@ -106,4 +108,4 @@ func _cost(name_: String) -> void:
 		if t - t0 > 500000: L.append((u - t) / 1000.0)
 		t = u
 	L.sort()
-	say("%s: %.0f a second, middle %.1f ms, one in a hundred %.1f, worst %.1f" % [name_, L.size() / 2.5, L[L.size() / 2], L[int(L.size() * 0.99)], L[-1]])
+	say("%s: %.0f a second, the quickest tenth %.1f ms (its own cost while others share the card), middle %.1f, one in a hundred %.1f, worst %.1f" % [name_, L.size() / 2.5, L[L.size() / 10], L[L.size() / 2], L[int(L.size() * 0.99)], L[-1]])

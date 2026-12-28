@@ -81,7 +81,7 @@ itself is laid on top of `yaw` and `pitch`, comes softly and goes home again.
 | the bow up | over his shoulder, 2.9 m off, a narrower lens |
 | something after him | a step to the side and up, more the nearer it is |
 | at a tree or a rock (`Gather.at_work`) | round to his right by 0.46 and nearer, so that the cut is seen |
-| he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. Settled once, as the talk begins; numbers in `TALK` |
+| he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. With a wall at his back it goes further, till they are seen square from the side; posts and barrels before the face count against a place. Settled once, as the talk begins (1.7 ms, that once); numbers in `TALK` |
 
 Leaves and needles between the eye and him open as wide as he is. At most 0.32 ms a frame.
 
@@ -142,7 +142,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
-| `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye at work; in a talk (a villager's name) |
+| `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye at work; in a talk (a villager's name, or `inside`) |
 
 A cost is only worth something if the figures are seen: the tests set the eye anew before each frame and tell how many it saw.
 
