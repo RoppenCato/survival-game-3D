@@ -46,8 +46,8 @@
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".
 - **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
-  The weapons lie in heaps by kind (`UiArena.HEAPS`; a new one goes there too, else it lies in a heap of its own behind the rest); the pointer on one tells its numbers. One without a picture of its own shows that of the shape that stands in for it, with its name over it.
   can fall. `combat.md`, "Trying it".
+  The weapons lie in heaps by kind (`UiArena.HEAPS`; a new one goes there too, else it lies in a heap of its own behind the rest); the pointer on one tells its numbers. One without a picture of its own shows that of the shape that stands in for it, with its name over it.
 - **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
   text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
 - **Under the mountain** (`Cave.inside()`): both maps show the cave's own ways as far as he has walked and seen them, the rest dark rock, and no mark but the way out; no marks of his own are set there.
@@ -62,7 +62,8 @@
 - **The quest log**, its first part (`log.gd`; Robin, 2026-12-28: "The questlog needs to lock better. Maybe something similar to classic world of warcraft"): at the left the quests under the place each belongs to, what nobody asked of him under "My own", the done ones under
   "Done"; each heading folds at a press; a small quest shows its count or "ready" at the end of its line, the one followed a flag. At the right the page: title, who and where, his face if there is one, what was said, **What is asked** (a small quest with a count, "Boars hunted 1/3";
   the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, Follow on the map, Give up (small ones only; it asks once more).
-  It reads `Quests.page(id)` -> `{title, text, goals: [{t, have, need}], gifts: [{it, n}], giver, place, small, done}` and `Quests.give_up(id)` as soon as they are there, and until then makes the page itself out of `quests.json`. The one followed shows its count under the small map too.
+  A small quest's page comes from `Quests.page(id)` (`tasks.gd`), the story's is made in the log out of `quests.json`. The one followed shows its count under the small map too; what somebody waits for tells how far it has come beside what he picks up
+  ("+2 Wood 7 of 20", `Tasks.asked`), so that only a hunt's steps and the last of a gathering are told in a line of their own (mine).
 - **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
   drawn at 0.87, 0.77 or 0.67 of its size and sharpened up again when the card cannot keep 74 a second, taken back when that saves nothing, and finer again when there is room. The boards are always drawn whole.
 - **A rim of light** (`glow.gd`; Robin, 2026-12-28: "a faint glow around the edges of interactable objects when next to them, like berries, work bench"): round bushes, loose stones and all else he gathers by hand, benches,

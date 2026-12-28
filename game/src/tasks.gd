@@ -206,15 +206,21 @@ static func give_up(key: String) -> void:
 	UI.dirty()
 	Play.save()
 
-## Each step of it is told in a line, as it is made.
+## How many of a thing he has of those somebody waits for ("7 of 20"), or "": it stands beside what he picks up (Hud._toasts).
+static func asked(it: String) -> String:
+	for id: String in open_ids():
+		if text(id).kind == "bring" and text(id).what == it: return "%d of %d" % [mini(have(id), need(id)), need(id)]
+	return ""
+
+## Each step of it is told in a line, as it is made; of what he is to bring only when he has it all, the rest is told as he picks it up.
 static func look() -> void:
 	_over_at = -1000
 	for id: String in open_ids():
 		var k := _kept(id)
 		var n := mini(have(id), need(id))
-		if n > int(k.get("seen", 0)):
+		if n > int(k.get("seen", 0)) and (n >= need(id) or text(id).kind != "bring"):
 			UI.note("%s: %d of %d" % [text(id).goal, n, need(id)] if n < need(id) else "%s: %d of %d. Go and tell %s" % [text(id).goal, n, n, k.who] if need(id) > 1 else "%s. Go and tell %s" % [text(id).goal, k.who])
-			UI.dirty()
+		if n != int(k.get("seen", 0)): UI.dirty()
 		k.seen = n
 
 # ---- for the book ----

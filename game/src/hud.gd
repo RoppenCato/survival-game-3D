@@ -562,11 +562,12 @@ func _toasts(c: Control) -> void:
 		end = from
 		var alone := row.size() == 1
 		var words_ := row.map(func(t): return t.label if alone else "+%d" % t.n)
+		var asked_ := row.map(func(t: Dictionary) -> String: return "  " + Tasks.asked(t.it) if t.n > 0 and Tasks.asked(t.it) else "")      # somebody waits for so many of it
 		var w := 16.0
 		var young := 9.0
 		var age := 0.0
 		for i in row.size():
-			w += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
+			w += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium) + UiLook.wide(asked_[i], 18, UiLook.bold)
 			young = minf(young, row[i].t)
 			age = maxf(age, row[i].age)
 		var a := clampf(minf(age * 9.0, (3.2 - young) * 2.0), 0.0, 1.0)
@@ -580,6 +581,8 @@ func _toasts(c: Control) -> void:
 			UiLook.draw_icon(c, t.it, Vector2(x + 24.0, p.y), 34.0 * (1.0 + 0.22 * maxf(0.0, 1.0 - t.t * 7.0)), Color(1, 1, 1, a))
 			UiLook.write(c, words_[i], Vector2(x + 46.0, p.y + 6.5), 20, Color(UiLook.BRIGHT, a), UiLook.medium)
 			x += 46.0 + UiLook.wide(words_[i], 20, UiLook.medium)
+			UiLook.write(c, asked_[i], Vector2(x, p.y + 6.5), 18, Color(UiLook.GOLD, a), UiLook.bold)
+			x += UiLook.wide(asked_[i], 18, UiLook.bold)
 		p.y -= 41.0
 	_pill.bg_color.a = 0.84
 	_pill.border_color.a = 0.45
