@@ -199,7 +199,7 @@ at the pace the first run measured (the rowboat 92 units a second, the karve 146
 | --- | --- | --- |
 | 1 | 17:02 | Aslak's story; the cave, six wolves, Hogni's adze; a wolf to the village's altar; Aslak's craft open, Hallveig's quest; a boar and a deer hunted and butchered; the shipwright's craft; the hut, the pier and the shipyard; six ropes |
 | 2 | 21:27 | Three wolves from the cave, one a trip, butchered at the village's table; flint on the elm island; the flint axe; Saltvik for the loom's parts and nine salt |
-| 3 | 21:41 | 36 flax on Ulfar's island; three old pines on Torsey; the loom and six bolts; the blót at dusk; the sail learnt the same evening; the karve built; out past the swell |
+| 3 | 21:41 | 36 flax on Ulfar's island; three old pines on Furuholm; the loom and six bolts; the blót at dusk; the sail learnt the same evening; the karve built; out past the swell |
 
 ### Why it did not double
 
@@ -224,7 +224,7 @@ at the pace the first run measured (the rowboat 92 units a second, the karve 146
 
 A wolf pelt is still three and a half minutes with its walking: 9 min 13 s for the three.
 Rowing and walking are 36 of the 60 minutes. The ship now takes four islands round (the elm island for flint, Saltvik,
-Ulfar's for flax, Torsey for pines), and that is where the new rowing went: 829 tiles home from Torsey alone.
+Ulfar's for flax, Furuholm for pines), and that is where the new rowing went: 829 tiles home from Furuholm alone.
 
 ### What the run showed
 

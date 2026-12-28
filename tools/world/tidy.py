@@ -251,8 +251,21 @@ def shown(l, w):
             dab(l.A[..., 1], x, z, r[9], r[11], [0, .3 + .3 * c, .6 + .3 * c, .8 + .6 * c], (255, 235, 120, 0))
 
 
+# where the wreck's hull stands at the height of a man's legs, in quarters of a metre of her own shape (wreckedBoat, tools/sculpt/shore.py); a new shape needs new numbers
+HULL = [(5, -6), (7, -6), (9, -6), (11, -5), (13, -5), (-11, -4), (2, -4), (4, -4), (6, -4), (8, -4), (-3, -3), (-1, -3), (10, -3), (-13, -2), (1, -2), (4, -2), (-11, -1), (-7, -1), (-3, -1), (6, -1), (-9, 0), (-5, 0),
+        (-1, 0), (3, 0), (8, 0), (-7, 1), (-3, 1), (1, 1), (5, 1), (-9, 2), (-5, 2), (-1, 2), (3, 2), (7, 2), (9, 2), (14, 2), (-3, 3), (1, 3), (5, 3), (-1, 4), (3, 4), (1, 5), (5, 5), (3, 6)]
+
+
+def hull(w):
+    """The wreck stops him: he went straight through her."""
+    r = w.rows['wreckedBoat'][0]
+    for x, z in HULL:
+        w.home['solids'].append([round(float(r[9] + (r[0] * x + r[6] * z) * .25), 3), round(float(r[11] + (r[2] * x + r[8] * z) * .25), 3), .32, round(float(r[10]) + 2.4, 3), -99.])
+
+
 def all_lands(info, w, made, start):
     """Every island: those made anew come in `made` (number: Land), the others are read here. Gives [(the land, what of it changed)]."""
+    hull(w)
     out, rng = [], np.random.default_rng(1228)
     for i in range(len(info['lands'])):
         l = made.get(i) or Land(info, i)

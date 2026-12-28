@@ -85,8 +85,8 @@ func _sound() -> Control:
 	v.add_theme_constant_override("separation", 10)
 	for q in [["Effects", "effects"], ["Wind, sea and birds", "world"], ["Music", "music"]]:
 		_slider(v, q[0], 0.0, 1.0, func(): return Snd.vol[q[1]], func(x): Snd.volume(q[1], x))
-	for q in [["All sounds", "effects"], ["All songs", "music"]]:
-		UiPanel.chips(_line(v, q[0]), [["new", "New"], ["old", "From the 2D game"]], func(): return Snd.pick[q[1]], func(x):
+	for q in [["All sounds", "effects", [["new", "New"], ["old", "From the 2D game"]]], ["All songs", "music", [["new", "Comes and goes"], ["whole", "Whole songs"], ["old", "From the 2D game"]]]]:
+		UiPanel.chips(_line(v, q[0]), q[2], func(): return Snd.pick[q[1]], func(x):
 			Snd.choose(q[1], x)
 			_fill_sounds())
 	var well := PanelContainer.new()

@@ -13,7 +13,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | --- | --- | --- |
 | T2 | **How the fights feel in the hand.** The held breath at a blow (0.055 to 0.13 s), the parry's window (0.24 s), whether the heavy blow is worth its wait. All in `FEEL`, at the top of `game/src/fight.gd`. | As it is until you have fought a boar, the pack and the Old Man. |
 | T3 | **Chopping.** Every blow shows, the wood comes from the felled tree to your bag by itself. Number of blows: `docs/state/gathering.md`. | Keep. |
-| T5 | **The quests' words:** few, short, with hints one press at a time (L). Titles and Arnor's lines were cut down. | Keep. |
+| T5 | **The quests' words:** few, short, with hints one press at a time (L). Arnor's lines were cut down (the sixteen titles stand: Robin, 2026-12-28). | Keep. |
 | T6 | **How hard:** three wolves with a flint axe, leather and shield cost a good player about a fifth of his health; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
 | T7 | **How much life:** birds, hares, great shadows under the boat, weather's changes. | As they are until you have walked there. |
 | T8 | **The winter ice:** do the creaks come early enough, is the cold too harsh? | Try it first. |
@@ -27,8 +27,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T11 | **Seven runes in chapter 1** at an altar of your own (`docs/state/runes.md`): hand, foot, eye and heart hold one each. The first rune (Ár) and Bear strength are gifts beside the four places. The 2D game's rework waited for the chapter with the pets. | Keep these seven, gentle and strong only, and wait with the rest. |
 | T12 | **A season lasts at least 6 days** before a blót may turn it. | 6. |
 | T13 | **What does not fit in the bag lies on the ground** at your feet and stays there; so does what you throw out. | Keep. |
-| T14 | **Five islands without a name** got one from Lorne, LD: Torsey, Hvalsey, Ravnsey, Selsholm, Svanesey (`game/text/`). | Keep. |
-| T19 | **Two runes have new names** out of the canon: the Raven-feeder (was Bloodlust) and the Keen Eye. | Keep. |
+| T19 | **A rune has a new name** out of the canon: the Keen Eye. (The Raven-feeder and Berry-blood are answered: Robin, 2026-12-28.) | Keep. |
 | T20 | **By the hand, in a fight** (Ross): the weight of the light blow; the press that turns heavy when held 0.20 s; the first boar's warning of 1.25 s (0.90 s after that). | Keep, and say what feels wrong. |
 | T21 | **One arrow kills a deer** at 15 m, as in the browser version. | Keep: the hunt is in getting near it. |
 | T22 | **Hunters follow you into the shallows** and onto the ice (boar to 0.35 m, wolf 0.45, the Old Man 1.0). Before, no beast came within 4 m of the shore, so the beach was a safe place. Swimming, or the boat, still shakes them off. | Keep. |

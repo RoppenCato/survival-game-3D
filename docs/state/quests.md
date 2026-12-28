@@ -94,11 +94,9 @@ together went from 2990 words to 2040.
 
 ## For Robin to judge
 
-1. **Titles he approved on 2026-10-29 to 31 are changed:** "The shore", "Arnor's house", "A boar for Arnor", "A roast for Arnor",
-   "Arnor's boat", "East", "A wolf for the table"; "Find my brother" stays. The book's paragraphs he approved are one line each now.
-2. **Names I gave the five nameless islands:** Torsey (the old pines), Hvalsey, Ravnsey, Selsholm, Svanesey.
-3. The humour of the things' lines ("A sword, if you ask nobody who owns one.").
-4. **Sugar rush** is his own name (2026-10-24), but no Viking knew sugar. Mine to offer: "Berry-blood". **The Raven-feeder** was Bloodlust: the skalds called a fighter the ravens' feeder.
-5. Vigdis, Mundi and Nanna of Torstensdal: she clears her grandfather's stones, he fishes a bay that is not his, and Nanna sees more than she says.
-6. Hints give directions (south-west, far out east) that are true of the home water as it is now. If the islands are ever rolled anew, they
+**Answered (Robin, 2026-12-28):** the sixteen titles stay as they are; the pine island is Furuholm (it was Torsey), the other four islands keep their names; the runes are Berry-blood (it was Sugar rush) and the Raven-feeder.
+
+1. The humour of the things' lines ("A sword, if you ask nobody who owns one.").
+2. Vigdis, Mundi and Nanna of Torstensdal: she clears her grandfather's stones, he fishes a bay that is not his, and Nanna sees more than she says.
+3. Hints give directions (south-west, far out east) that are true of the home water as it is now. If the islands are ever rolled anew, they
    must follow.

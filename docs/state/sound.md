@@ -52,7 +52,7 @@ village and cave, a short quiet piece is played once and lets itself out; then t
 - A place he has not been in for four minutes may bring one in 5 to 14 s; a fight, the rite and the shadow below leave it quiet for 30 to 70. A piece that has begun is played to its end wherever he
   walks, but not in or out of a cave. Never the same twice running.
 - **Fight, rite, the shadow below and the start screen are whole songs as before.** The other whole songs are kept: in the menu each stands beside "Comes and goes" on its place's row.
-  `Snd.choose("music", "whole")` sets all of them at once (the menu has no chip for that yet; it is Angus, GD's file). "From the 2D game" plays as it always did, end to end.
+  `Snd.choose("music", "whole")` sets all of them at once ("Whole songs" beside "All songs" in the menu). "From the 2D game" plays as it always did, end to end.
 - Moving the music's bar brings a piece within a second, so there is something to set it by.
 
 ## What is round him (`game/src/ears.gd`)

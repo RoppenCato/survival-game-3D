@@ -45,6 +45,8 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
 
 **Loose stones** (Robin, 2026-12-28: "so you can pick them before making a pickaxe"): `stones()` lays 76 more by paths, shores and the steading; they are 1.6 times as large as they were, with bare ground round them.
 
+**The wreck stops him** (`hull()`): 44 rounds under her outline at the height of his legs (`HULL`); a new shape of her needs new numbers.
+
 **A picked berry bush** is the very same bush without its berries (`berryBush_1..3_bare`, Murray, AD): `World.bare()` in `base.py`.
 
 **How large it feels, by script at a plain run (4.4 m a second):** from the wreck to the farm 60 s; from the mountain's foot to its top 129 s, never stuck (`bot=climb`, `way=1` for the first).
