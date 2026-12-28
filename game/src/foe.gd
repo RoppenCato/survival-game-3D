@@ -534,6 +534,8 @@ func cutting() -> Array:
 
 var _long := 0.0           ## how long what he holds is
 
+var wade := 0.0            ## how deep the water is where it goes
+
 const HOP := 0.55
 
 func _go(dt: float) -> void:
@@ -703,7 +705,7 @@ func _show_man(dt: float) -> void:
 		one.t += dt
 		if one.t >= one.d and one.n != "death": one = {}
 	if fig.fall: fig.fall.tick(dt)
-	else: Man.fighter(self, dt, him)
+	else: Man.fighter(self, dt, him, _floor())
 	if st == "strike" and cutting(): Edge.cut_by(self)
 
 func _show_beast(dt: float) -> void:
@@ -748,6 +750,9 @@ func _show_blow(L: Fig.Layer, dt: float) -> void:
 		var m: float = a.at
 		_at(L, a.n if fig.has_clip(a.n) else "attack", m * (u - run) / (a.hit - run) if u < a.hit else m + (1.0 - m) * (u - a.hit) / (1.0 - a.hit), dt, 26.0)
 
+## What its feet stand on: the ice where it is on it, else the ground, which they find themselves.
+func _floor() -> Callable: return Frost.bed if p.y > Land.height(p.x, p.z) + 0.05 else Callable()
+
 func _pose() -> void:
 	if fig.fall:
 		fig.fall.tick(_dt)
@@ -756,5 +761,5 @@ func _pose() -> void:
 		if fig.paws: fig.paws.loose()
 		return
 	fig.sample()
-	Paws.beast(self, _dt, him)
+	Paws.beast(self, _dt, him, _floor())
 	fig.write()
