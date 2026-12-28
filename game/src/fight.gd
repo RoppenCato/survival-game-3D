@@ -581,6 +581,7 @@ static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	give = {"K": Strokes.BLOCK, "t": 0.0, "dur": 0.40 if hard else 0.26}
 	_blow_on_body(u, 0.9 if hard else 0.5)
 	Bits.burst("chip" if sh else "spark", h.p - u * 0.5 + Vector3(0, 1.15, 0), 7 if hard else 4)
+	Edge.strike(h.p - u * 0.5 + Vector3(-u.z * 0.3, 1.5, u.x * 0.3), 0.7 if hard else 0.0)      # at the shield's upper rim, to the left of his head: seen from behind him, lower down it lay hidden by the shield, and a blow caught showed nothing at all
 	stat.block += 1
 	return d
 
