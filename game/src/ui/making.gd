@@ -263,7 +263,7 @@ func tick(dt: float) -> void:
 	_over = -1
 	var r = recipe(chosen)
 	if r and visible:
-		var m := card.get_local_mouse_position()
+		var m := UI.at - card.global_position
 		var i := 0
 		for k in r.c:
 			if _socket(i, r.c.size()).has_point(m):

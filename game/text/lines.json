@@ -113,7 +113,7 @@
   ],
   "line.aslak.sail-wait": [
     "The sail? Hogni and I kept that for our own. Not for a stranger.",
-    "Hallveig wants a wolf on her stones. Stand there with us."
+    "Hallveig wants a wolf on her altar. Stand there with us."
   ],
   "line.aslak.sail-land": [
     "I teach the sail to men with somewhere to come back to.",
@@ -148,9 +148,12 @@
   ],
 
   "line.blot.wait": [
-    "No wolf, no blót. The gods don't eat promises.",
-    "Summer's nearly gone, and the table's bare.",
-    "They're in the old cave. You know that."
+    "No wolf, no blót. Carry one here, whole, and lay it on the altar.",
+    "The altar is the stone with the carved post, down the path from the fire.",
+    "By day they sleep in the old cave. The altar's bare till you bring one."
+  ],
+  "line.blot.carry": [
+    "Not to me! On the altar, by the carved post!"
   ],
   "line.blot.wolf": [
     "A wolf. Good. They like a gift that bit back.",
@@ -170,14 +173,14 @@
     "Keep it. It's not often they answer so plainly."
   ],
   "line.blot.altar": [
-    "You'll want stones of your own, where you live.",
-    "Pile them under the open sky. No roof. They like to see.",
+    "You'll want an altar of your own, where you live.",
+    "Pile the stones under the open sky. No roof. They like to see.",
     "Autumn's end is yours to hold. Give what costs you, or it's no gift."
   ],
   "line.blot.after": [
     "Stones don't keep themselves. Neither do people.",
     "I've held this blót forty summers. Never the same storm twice.",
-    "Are your stones standing? Then go and stand by them."
+    "Is your altar standing? Then go and stand by it."
   ],
 
   "line.jorunn.greet": [
