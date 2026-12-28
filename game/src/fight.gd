@@ -1018,13 +1018,23 @@ static func lay(t: Variant) -> void:
 		_cutting = false
 		_next_cut = []
 	_table = {"x": t.x, "y": t.y, "z": t.z, "a": t.a if "a" in t else 0.0, "b": b}
-	b.fig.fall.on_him.over(Borne.board(_table))
-	Main.it.hero.act("pickup", {"track": "lay", "dur": 0.95, "hit": 0.75, "root": true, "k": 14.0, "grab": b})
-	_laying = true
-	_turn_to(t.x, t.z)
+	lay_on(b, Borne.board(_table))
 	Snd.say("lay", 1.2)
 
+## A dead beast laid on a table or on an altar's slab (src/borne.gd): out of his hands, or, when he did not carry it, there at once.
+static func lay_on(b: Foe, board: Dictionary) -> void:
+	var his: bool = b.fig.fall != null and b.fig.fall.on_him != null
+	Borne.lay(b, board)
+	if not his: return
+	Main.it.hero.act("pickup", {"track": "lay", "dur": 0.80, "hit": 0.75, "root": true, "k": 14.0, "grab": b})
+	_laying = true
+	_turn_to(board.at.x, board.at.z)
+
 static var _laying := false      ## while he lays it there his hands are not free for his weapon
+
+## The table he is laying a beast on just now.
+static func laying() -> Variant:
+	return on_table() if _laying and _table and Main.it.hero.one.get("grab") == _table.b else null
 
 static func _turn_to(x: float, z: float) -> void:
 	var h: Hero = Main.it.hero
@@ -1036,7 +1046,9 @@ static func butcher(t: Variant = null) -> void:
 	if not t or _cutting: return
 	_cutting = true
 	_turn_to(t.x, t.z)
-	_one_cut(t, t.get("cut", 0) + 1)      # broken off, it is gone on with where he was
+	var n: int = t.get("cut", 0) + 1      # broken off, it is gone on with where he was
+	if _laying: _next_cut = [t, n]
+	else: _one_cut(t, n)
 
 static func _one_cut(t: Dictionary, n: int) -> void:
 	Main.it.hero.act("overhead", {"track": STROKE.knock.track, "dur": 0.5, "hit": STROKE.knock.hit, "root": true, "on": func() -> void:
@@ -1101,7 +1113,7 @@ static func put_back(l: Array) -> void:
 		b.held = true
 		if on == "table":
 			_table = {"x": q.table[0], "y": q.table[1], "z": q.table[2], "a": q.table[3], "b": b, "cut": clampi(q.get("cut", 0), 0, 3)}
-			Borne.on_table(b, Borne.board(_table))
+			Borne.lay(b, Borne.board(_table))
 		else:
 			_load = b
 			Borne.take(b, true)
@@ -1124,16 +1136,16 @@ static func _bodies() -> void:
 		b.position = h.p
 		b.d = 0.0
 		b.visible = true
+	if _laying and not h.one.has("grab"):
+		_laying = false
+		Play.wear()
 	if _table:
 		b = _table.b
 		if not is_instance_valid(b):
 			_table = {}
 			return
 		b.held = true
-		if _laying and not h.one.has("grab"):
-			_laying = false
-			Play.wear()
-		if b.fig and (b.fig.fall == null or b.fig.fall.on.is_empty()): Borne.on_table(b, Borne.board(_table))
+		if b.fig and (b.fig.fall == null or b.fig.fall.on.is_empty()): Borne.lay(b, Borne.board(_table))
 		b.p = Vector3(_table.x, _table.y, _table.z)
 		b.position = b.p
 		b.d = 0.0

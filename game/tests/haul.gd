@@ -183,6 +183,27 @@ func play() -> void:
 			await strip(kind + "_table2", 1, 1)
 			mark = func(): return [Vector3(he.p.x, he.drawn, he.p.z), he.yaw]
 			away()
+		if on("altar"):      # his own stones, and the village's
+			var a := {"x": 60.0, "z": 0.0, "a": 0.4}
+			a.y = Land.height(a.x, a.z)
+			Build.place("altarO", a.x, a.y, a.z, a.a)
+			for q: Dictionary in [a, Ch1.altar()]:
+				var turned: float = q.get("a", 0.0)
+				up(kind, q.x + 1.7 * sin(turned), q.z + 1.7 * cos(turned), turned + PI)
+				Beasts.lay(b, Vector3(q.x, q.y, q.z), turned)
+				eye = [1.2, 4.6, 1.9, 0.9]
+				var board := Borne.slab(q)
+				Fight.lay_on(Fight.hand_over(), board)
+				var where := "" if q == a else "_village"
+				await strip(kind + "_altar_lay" + where, 15, 5)
+				ticks(120)
+				mark = func(): return [Vector3(q.x, q.y, q.z), turned]
+				eye = [0.6, 2.9, 2.2, 0.8]
+				await strip(kind + "_altar" + where, 1, 1)
+				eye = [PI + 0.6, 2.9, 2.2, 0.8]
+				await strip(kind + "_altar2" + where, 1, 1)
+				mark = func(): return [Vector3(he.p.x, he.drawn, he.p.z), he.yaw]
+				away()
 		if on("torch"):
 			up(kind)
 			Play.S.torch_on = true

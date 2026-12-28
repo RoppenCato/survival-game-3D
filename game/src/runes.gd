@@ -138,6 +138,7 @@ static func carry(p: Vector3) -> Variant:
 static func _lay(b: Foe, o: Dictionary) -> void:
 	_beast = b
 	Beasts.lay(b, Vector3(o.x, o.y + 1.02, o.z), o.a + PI / 2.0)
+	Fight.lay_on(b, Borne.slab(o))
 
 ## The stones are gone from under it: the beast lies on the ground there, and he may lay it on others.
 static func let_go() -> void:

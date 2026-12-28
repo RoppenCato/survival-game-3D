@@ -8,22 +8,23 @@ extends RefCounted
 ##   Borne.grab(b, hero)        where his hands are while he bends for it, for hero.gd: {R, L}, as hero.reach
 ##   fall.on_him.hands()        and from then on
 ##   fall.on_him.let_go(at)     it falls from him; at: where to, or null
-##   fall.on_him.over(table)    it goes from his shoulders onto a table: {at, a, half, top}
+##   Borne.lay(b, board(t))     it goes from his shoulders onto a table, or slab(o) an altar; one that he does not carry lies there at once
 ##
 ## Ticked by the beast it is (foe.gd), after he has moved.
 
 const STEP := Fall.STEP
-## up: how far its back is turned up from straight behind him, in radians; deep: how far its spine is from his nape; arch, sag: how much chest and haunches bend round him and down;
+## deep: how far its spine is from his nape; arch, sag: how much chest and haunches bend round him and down;
 ## aft: how much nearer one end of a table its middle lies, so that its head has room.
 ## fist: where his left hand is best, from between his shoulders to his left, up and forward; one: his right hand with all four.
 const HOW := {
-	"deer": {"up": 0.45, "deep": 0.27, "arch": 0.22, "sag": 0.34, "aft": 0.10, "fist": Vector3(0.30, -0.15, 0.20), "one": Vector3(-0.08, -0.16, 0.27)},
-	"boar": {"up": 0.45, "deep": 0.24, "arch": 0.20, "sag": 0.26, "aft": 0.24, "fist": Vector3(0.29, -0.08, 0.15), "one": Vector3(-0.08, -0.12, 0.24)},
-	"wolf": {"up": 0.45, "deep": 0.18, "arch": 0.40, "sag": 0.40, "aft": 0.10, "fist": Vector3(0.25, -0.16, 0.18), "one": Vector3(-0.08, -0.16, 0.25)}}
+	"deer": {"deep": 0.27, "arch": 0.22, "sag": 0.34, "aft": 0.10, "fist": Vector3(0.30, -0.15, 0.20), "one": Vector3(-0.08, -0.16, 0.27)},
+	"boar": {"deep": 0.24, "arch": 0.20, "sag": 0.26, "aft": 0.24, "fist": Vector3(0.29, -0.08, 0.15), "one": Vector3(-0.08, -0.12, 0.24)},
+	"wolf": {"deep": 0.18, "arch": 0.40, "sag": 0.40, "aft": 0.10, "fist": Vector3(0.25, -0.16, 0.18), "one": Vector3(-0.08, -0.16, 0.25)}}
 const NAPE := Vector3(0, 0.09, -0.07)
 const RISE := 0.72                ## seconds from the ground to his shoulders
-const ACROSS := 0.70              ## and from there to a table
+const ACROSS := 0.60              ## and from there to a table
 const BEFORE := -0.45             ## the way round him, in radians: where it is before his breast (0 is straight before him, half a turn straight behind),
+const NAPED := PI - 0.45          ## where it lies on his nape,
 const CLEAR := 0.60               ## and how far from his nape its spine goes over his head
 const FIRM := 0.88                ## how much of his going the back takes with it at once, and how much the rest: what is left it lags and swings by
 const LOOSE := 0.66
@@ -102,6 +103,14 @@ static func _turned(z: Vector3, y: Vector3) -> Quaternion:
 ## The boards of the table at a place (Fight's: {x, y, z, a}), as Fall wants it. The beast lies a little to the side of the block at its end.
 static func board(t: Dictionary) -> Dictionary: return {"at": Vector3(t.x, t.y, t.z), "a": t.a, "half": Vector2(0.88, 0.38), "top": t.y + 0.90}
 
+## And the slab before an altar's carved stone.
+static func slab(o: Dictionary) -> Dictionary: return {"at": Vector3(o.x, o.y, o.z), "a": o.get("a", 0.0), "half": Vector2(0.76, 0.40), "top": o.y + 0.95}
+
+## Laid on something: from his shoulders, or as one that lies there already.
+static func lay(b: Foe, t: Dictionary) -> void:
+	if b.fig.fall and b.fig.fall.on_him: b.fig.fall.on_him.over(t)
+	else: on_table(b, t)
+
 ## His shoulders: between them, turned as he is and as they are, but upright.
 func yoke() -> Transform3D:
 	var l := h.fig.bone("LeftArm").origin
@@ -120,7 +129,7 @@ func _bent(mid: Vector3, back: Vector3, fore: Vector3, down: Vector3, arch: floa
 	return [Transform3D(Basis(_turned(fore - back * arch + down * sag, back)), mid + B * _to_chest), Transform3D(Basis(_turned(fore + back * arch - down * sag, back)), mid + B * _to_hips)]
 
 ## Where the back is to be, so far round him: over his nape, when no other place is asked for.
-func _goals(Y: Transform3D, round_him := PI - 0.45, off := 0.0) -> Array:
+func _goals(Y: Transform3D, round_him := NAPED, off := 0.0) -> Array:
 	var back := Vector3(0, sin(round_him), cos(round_him))
 	return _bent(Y * (NAPE + back * lerpf(how.deep, CLEAR, off)), Y.basis * back, Y.basis * Vector3(side, 0, 0), Y.basis * Vector3.DOWN, how.arch, how.sag)
 
@@ -150,9 +159,8 @@ static func _between(a: Array, b: Array, k: float) -> Array:
 
 ## How far round him it is now.
 func _round() -> float:
-	var last := PI - 0.45
-	if table: return lerpf(last, 0.0, smoothstep(0.0, 0.72, u))
-	return lerpf(BEFORE, last, smoothstep(0.18, 1.0, u))
+	if table: return lerpf(NAPED, 0.0, smoothstep(0.0, 0.72, u))
+	return lerpf(BEFORE, NAPED, smoothstep(0.18, 1.0, u))
 
 # ---------------------------------------------------------------- one frame
 
@@ -477,7 +485,7 @@ func _lie_there() -> void:
 	F._over = 1.0 if y >= 0.0 else -1.0
 	_free()
 
-## The table is gone from under one, or wanted for another: it falls to the ground at a place, and lies there at once when nobody is near to see it.
+## What it lies on is gone from under one, or wanted for another: it falls to the ground at a place, and lies there at once when nobody is near to see it.
 static func off(b: Foe, x: float, z: float) -> void:
 	if b.fig == null or b.fig.fall == null or b.fig.fall.on.is_empty(): return
 	var F := b.fig.fall

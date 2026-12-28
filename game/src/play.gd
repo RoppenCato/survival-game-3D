@@ -638,7 +638,9 @@ static func what() -> Variant:
 		if Fight.carrying() != null: return null
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
-	if h.one.get("root"): return null
+	if h.one.get("root"):
+		var t = Fight.laying()      # E is heard while he lays it there, and he cuts as soon as his hands are free
+		return {"label": "Butcher it", "x": t.x, "y": t.y + 1.3, "z": t.z, "go": Fight.butcher.bind(t)} if t else null
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
 		if o == null: o = Runes.carry(p)

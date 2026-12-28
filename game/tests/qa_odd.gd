@@ -102,7 +102,7 @@ func _struck() -> void:
 	await idle()
 	await tp(t.x, t.z + 1.5, t.x, t.z)
 	if not await use("Lay it"): say("!! nowhere to lay it but " + label())
-	await secs(0.3)
+	await secs(1.0)
 	want(label() == "Butcher it", "on the table: " + label())
 	tap(KEY_E)
 	await secs(0.12)
