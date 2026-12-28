@@ -62,3 +62,15 @@ func p_sits() -> void:
 	await secs(2.0)
 	say("one %s fixed %s ground %s p %s" % [h().one, h().fixed, h().ground, h().p])
 	await eye("walked back")
+
+## He looks up: from the meadow, bit by bit.
+func p_up() -> void:
+	Play.S.day.t = 14.0
+	await tp(-20.0, 34.0)
+	main.view.yaw = 1.2
+	h().yaw = 1.2
+	for q in [0.16, 0.0, -0.1, -0.2, -0.3, -0.45, -0.6, -0.8, -1.05]:
+		main.view.pitch = q
+		await secs(0.8)
+		await eye("p%d" % roundi(q * 100))
+		say("pitch %.2f: eye %.2f m off, %.2f over the ground" % [q, main.cam.global_position.distance_to(h().p + Vector3(0, 1.6, 0)), main.cam.global_position.y - Land.height(main.cam.global_position.x, main.cam.global_position.z)])
