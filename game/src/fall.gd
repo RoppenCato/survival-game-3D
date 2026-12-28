@@ -309,13 +309,40 @@ func tick(dt: float) -> void:
 	var most := 0.0
 	for i in p.size(): most = maxf(most, p[i].distance_squared_to(o[i]))
 	_still = _still + dt if sqrt(most) / STEP < 0.12 and t > 0.8 else 0.0
-	if _still > 0.3 or t > 5.0:
-		asleep = true
-		_clear = 9.0
-		for i in p.size(): _clear = minf(_clear, p[i].y - g[i])
-		afloat = _sea > DRY and _clear > 0.03
-		_slept = _sea
+	if _still > 0.3 or t > 5.0: _sleep(_sea)
 	if f.seen() or asleep: _pose()
+
+## It has come to rest, with the water so high.
+func _sleep(sea: float) -> void:
+	asleep = true
+	_clear = 9.0
+	for i in p.size(): _clear = minf(_clear, p[i].y - g[i])
+	afloat = _sea > DRY and _clear > 0.03
+	_slept = sea
+
+## One that lies dead already when the game is opened: as it lay (`joints`, the `p` a save kept), or, when that is not known, fallen where it stands and come to rest, all at once and unseen.
+static func lying(fig: Fig, joints := PackedVector3Array()) -> void:
+	fig.now = "death"
+	fig.low.mix("idle", 0.0, 1.0, 1000.0)
+	fig.sample()
+	fig.fall = Fall.new(fig, Vector3.ZERO, Vector3.ZERO, 0.0)
+	fig.fall._rest(joints)
+
+func _rest(joints: PackedVector3Array) -> void:
+	_wet = true
+	_hit = -1.0
+	var known := joints.size() == p.size()
+	if known: p = joints.duplicate()
+	_water()
+	var n := 0
+	while not known and n < 420:
+		n += 1
+		t += STEP
+		_step(0.0, Vector3.ZERO)
+	for i in p.size(): g[i] = _ground(p[i].x, p[i].z) + r[i]
+	o = p.duplicate()
+	_sleep(p[_low].y + FLOATS if known and _sea > DRY else _sea)
+	_pose()
 
 func _step(tone: float, with: Vector3) -> void:
 	const S2 := STEP * STEP

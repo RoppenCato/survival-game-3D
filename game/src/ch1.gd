@@ -657,6 +657,8 @@ static func _old_man_home() -> void:
 		_old.st = "dead"
 		_old.one = {"n": "death", "t": 1.0, "d": 0.75}
 		Beasts.set_down(_old, fell[0], fell[1])
+		_old.position = _old.p
+		Fall.lying(_old.fig, c().get("om_lies", PackedVector3Array()))
 
 static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 	var f: Array = p.focus
@@ -805,6 +807,7 @@ static func _come_upon() -> void:
 		if PLACES.has(int(v.i)): Play.did("seen:" + PLACES[int(v.i)])
 		Play.save()
 	if _old and not _old.alive and not c().has("om_fell"): c().om_fell = [_old.p.x, _old.p.z]
+	if _old and not _old.alive and not c().has("om_lies") and _old.fig.fall and _old.fig.fall.asleep: c().om_lies = _old.fig.fall.p.duplicate()
 	if _old and _old.alive and _old.d < 40.0 and not _old.calm() and not c().has("omSeen"):
 		c().omSeen = 1
 		UI.card("The Old Man", null)

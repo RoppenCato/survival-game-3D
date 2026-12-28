@@ -12,7 +12,6 @@ const KINDS := {
 	"clod": {"c": ["5d4a33", "6f5a3e", "4a3a28"], "s": 0.062, "v": 1.3, "up": 2.0, "g": 8.0, "life": 0.9, "flat": 0.7},      # earth and turf thrown up by a hoof
 	"stone": {"c": ["a9a597", "8b877b", "6e6a60"], "s": 0.032, "v": 2.8, "up": 2.2, "g": 12.0, "life": 0.9, "flat": 0.7},
 	"dust": {"c": ["b79f78", "a08a66", "c9b38c"], "s": 0.05, "v": 1.5, "up": 0.8, "g": 1.6, "life": 0.7, "flat": 0.6},
-	"rime": {"c": ["f4f7f8", "e3ecf1", "d3e0e8"], "s": 0.042, "v": 1.5, "up": 1.1, "g": 3.2, "life": 0.8, "flat": 0.6},      # snow off the ground or the ice
 	"drop": {"c": ["cfe6e6", "a9d0d6"], "s": 0.03, "v": 2.2, "up": 2.6, "g": 11.0, "life": 0.6, "flat": 0.9}}
 const N := 760
 
@@ -96,14 +95,18 @@ static func burst(kind: String, at: Vector3, n := 10, wide := 0.0, k := 1.0, pus
 		if on == "water":
 			at.y = Sea.level(at.x, at.z) + 0.04
 			it.ring(at.x, at.z, 0.4 + 0.05 * n, 0.8, 1.0)
-		if on: kind = "rime" if on == "snow" else "drop"
+			kind = "drop"
+		elif on == "snow":
+			at.y = Frost.bed(at.x, at.z)
+			Dust.puff(at, push * 0.4, clampf(0.35 + 0.05 * n, 0.4, 2.0) * maxf(1.0, wide), true)
+			return
 	it._burst(kind, at, n, wide, k, push)
 
 ## A cloud struck out of the ground, whatever the ground is: earth, water or snow.
 static func cloud(at: Vector3, way := Vector3.ZERO, size := 1.0) -> void:
 	match under(at):
 		"water": splash(at.x, at.z, size * 0.5)
-		"snow": burst("rime", at + Vector3(0, 0.05, 0), int(16 * size), 0.35 * size, 1.0, way * 0.4)
+		"snow": Dust.puff(at, way, size, true)
 		_: Dust.puff(at, way, size)
 
 ## What a foot or a body strikes up at a place: "water", "snow" (on the ice too), or "" for the bare ground.

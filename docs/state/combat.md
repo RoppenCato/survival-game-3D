@@ -30,6 +30,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 
 ## Those he fights
 
+- **Their blades leave a sweep too** (`Edge.cut_by`): the same strip as his, thinner and dull, and only from 0.08 s before the blow counts until it can no longer hurt. Where it shows is where to guard.
 - **What a man strikes with is at the body when it counts** (`MEETS` in `foes.gd`, one distance for each weapon): he comes on until it is, and a blow that falls short does not count. A changed stroke of Keith's can move it: test part `points`, and a look from the side.
 - **Every blow is told:** a drawing back of 0.34 to 0.98 s, seen and heard; it falls where it was aimed, and leaves them open after. (Second blows of a chain come after 0.20 to 0.24 s.)
 - **They wait their turn:** two at once, men's blows at least 0.55 s apart, the others circle.
@@ -38,8 +39,11 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **The boar** says that it means to run at him: head down and thrown from side to side, a forefoot tearing up earth, two snorts. It takes 1.25 s the first time a boar does it, 0.90 s after that; then it comes straight. Stepping aside leaves it open for 1.15 s, a parry for 1.9. **If a tree, a stone or a post stands in its way it runs its head into it** and stands swaying, open for 1.5 s; the tree shivers and drops leaves, bark or splinters fly. Nothing in the game says so: it is there to be found.
 - **The deer** hears him at 4 m standing, 5 sneaking, 9 walking, 16 running, 20 sprinting; the wind counts for a third.
 - **The farm's beasts** are never hurt: they shy from a blade and run.
-- **Where they fight:** in the shallows a blow, a fall and a perfect dash throw up water, on snow and ice they throw up snow (`Bits.under`, `Bits.cloud`). Grass is pressed flat under a dead body, and under him when he has fallen, and rises when it is gone.
-- **The hunt's end:** take up, carry, lay on the table with E, butcher with a second E.
+- **Where they fight:** in the shallows a blow, a fall, the Old Man's slam and a perfect dash throw up water, on snow and ice a cloud of snow (`Bits.under`, `Bits.cloud`).
+- **Whoever hunts him comes after him** onto the beach, into the water as deep as it can stand (`Beasts.WADES`: a boar 0.35 m, a wolf 0.45, a man 0.8, the Old Man 1.0) and out on the ice. At peace the beasts keep 4 m from the shore. In water a beast carries its head high.
+- **The dead** lie where they fall: on the ice, or, where the water is too deep to lie in, half under at the surface, going up and down with the waves (`fall.gd`). A shield floats, iron sinks. Grass is pressed flat under a dead body, and under him when he has fallen, and rises when it is gone.
+- **The hunt's end:** take up, carry, lay on the table with E, butcher with a second E; broken off, it is gone on with where he was. From the water too.
+- **A save keeps the hunt** (`S.bodies`, `Fight.keep`, `Fight.put_back`): the wolf, boar or deer on his back, on the table with the cuts made, or lying as it fell, each joint in its place; the Old Man too (`c1.om_lies`). A beast that others come after takes the place of the one that lives where it did, so that their number stays. Dead men are not kept: they are gone after 14 s, and nothing can be taken from them (not built).
 
 ## Measured
 
@@ -109,7 +113,7 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 - **The ring:** `sh tools/run.sh arena=wolf:3 arms=flintAxe,flintSpear,torch wear=leather shield=1 hard=game`. `hard`: still, mild, game, fierce. From a menu: `Arena.start()`, then `Arena.begin({"wolf": 3})` or `Arena.rounds()`; Enter fights again. Nothing in it is saved (`Play.keep` is false there).
 - **In a played piece** (`play="..."`): `ring wolf:2`, `arm flintAxe` or `arm none`, `shield 0`, `wear wolf`, `torch 1`, `at 1.8 wind0` (the first foe so far off, drawing back blow 0), `all charge`, `aim`, `weak 3`, `film name 5,4,900` (moments side by side; `,1` at the end: the foe alone in the middle), `tell name`.
-- **The tables:** `L=200 T=170 sh tools/run.sh bot=fight_test only=pack n=24 most=150 out=C:/folder`; the parts are blows, hold, throw, parry, points, bow, boar, crash, pack, still, men, bear, four. **The cost:** `bot=cost_test`.
+- **The tables:** `L=200 T=170 sh tools/run.sh bot=fight_test only=pack n=24 most=150 out=C:/folder`; `points` measures every man with a blade and the captain's shield (all come within 0.65 m of the middle of his chest when they count); the parts are blows, hold, throw, parry, points, bow, boar, crash, pack, still, men, bear, four. **The cost:** `bot=cost_test`.
 - **In the game itself:** `sh tools/play.sh play0 boar C:/folder`, `play0 deer`, `play1 pack`, `play1 old`.
 - **Faults of the measuring, found and mended:** the script player saw a blow only while it was drawn back, not on its way, so his skill meant nothing; and a death left "wake at home" waiting, which went off in the next fight. All tables from before that were thrown away.
 
@@ -117,13 +121,13 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 - **Seen, in strips of pictures:** light, last and heavy blows of the sword; axe, cudgel, spear, fists; block, parry, a killing blow, being hit; the bash with shield and torch; wolf, bear, boar, farmer, swordsman, spearman, berserker, archer; chopping a birch; a body lying on a slope. At 1600 by 900: boar and deer carried and on the table.
 - **Seen in the second round:** the bash landing on its front foot; light, last and heavy blows on a man, from behind him and from the side; the swordsman's two cuts frame by frame; the blade caught on the shield; the gleam of a full wind-up; the boar's warning from 8 m; its crash into an oak; a wolf and a man on fire; the parry's ring; the dead man, wolf and hero in the grass; fights half a metre deep in the sea and on the ice; the perfect dash; cow, sheep and hens beside a blow.
-- **Not seen:** the captain; the boar's crash into a stone or a post (tested, not looked at); wolves and the Old Man in water or on ice. **No sound was heard:** the snorts, the tick of the wind-up and the thud at the tree were chosen by name.
+- **Seen in the last round:** the captain's four strokes from the side; the foes' sweeps frame by frame; the boar's crash into a stone and a post; wolves and the Old Man biting, clawing and slamming in half a metre of water and on the ice; a man and a wolf dead in the water, a man and a boar on the ice; the kept beasts and the Old Man before and after a load.
+- **Not seen:** a boar or a deer dead in the water; a boar's charge into the water. **No sound was heard:** the snorts, the tick of the wind-up, the splashes and the thud at the tree were chosen by name.
 
 ## Not good yet
 
 - By night, away from a fire, he, the wolves and the ground are nearly one black. Asked of Norm: a rim of moonlight on figures within about 15 m, no glow.
-- A foe's blade leaves no sweep of its own; only the glint before the blow tells where it comes from.
 - Three men at once are the easier for the farther throw: at skill .35 and .70 about 25 to 35% less health lost than before it.
-- A man who falls in half a metre of water lies under it and can hardly be seen.
+- The tables above were measured on dry land, before beasts followed him to the shore: a beach is no longer a safe place to stand.
 
 **Two things the first version of this page had wrong:** it called the boar's crash into a tree "an idea, not built" (it was in the code, copied from the browser version and never tried); and it said a spearman's point stopped a hand short, when it stopped up to 0.8 m short.
