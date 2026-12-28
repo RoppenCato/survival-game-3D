@@ -41,6 +41,8 @@ class Lamp:
 var _brand: Source
 var _lantern: Source
 var _day: Source                 ## what comes in through Arnor's open door
+var _sill: Source                ## and at the door of the store, byre or smithy nearest him: they have no windows
+var _sill_of: Variant = null
 var _built := -1
 var _lamps: Array[Lamp] = []
 var _wait := 0.0
@@ -114,8 +116,10 @@ func _sources() -> void:
 	_brand = source(Vector3(-2.75, 5.35, 24.2), 2.2, 13.0, HEARTH, 0.8)
 	_lantern = source(Village.LANTERN + Vector3(0, -0.2, -0.5), 1.2, 9.0, OIL, 0.8)
 	_day = source(Vector3(0.6, 4.9, 27.7), 1.5, 10.0, Color("fff0d8"), 1.0)
-	_day.still = true
-	for s: Source in [_brand, _lantern, _day]:
+	_sill = source(Vector3.ZERO, 1.3, 6.5, Color("fff0d8"), 1.0)
+	_sill_of = null
+	for s: Source in [_day, _sill]: s.still = true
+	for s: Source in [_brand, _lantern, _day, _sill]:
 		s.under = true
 		s.on = false
 	for f: Dictionary in Village.lamps: source(Vector3(f.x, f.y + 0.10, f.z), 0.55, 6.0, OIL, 0.7)
@@ -141,6 +145,7 @@ func _light(real: float) -> void:
 		_lantern.on = _brand.on
 		_day.on = Houses.rooms.has(Houses.arnors) and Main.it.sky.now.night < 0.9
 		_day.e = 1.5 * (1.0 - Main.it.sky.now.night)
+		_at_door(eye)
 		_pick(eye)
 	var night: float = Main.it.sky.now.night
 	var t: float = Main.it.clock
@@ -156,6 +161,23 @@ func _light(real: float) -> void:
 		var beat := 1.0 if s.still else 0.90 + 0.10 * sin(a * 1.7) * sin(a * 0.93 + 1.0) + 0.05 * sin(a * 3.1)
 		l.o.light_energy = s.e * lerpf(s.day, 1.0, night) * beat * l.k
 		l.o.position = s.at + Vector3(sin(a * 0.71) * 0.02, sin(a * 1.13) * 0.025, cos(a * 0.83) * 0.02)
+
+## By day the light falls in at the door, warm on the floor and the walls about it. It goes to the next house when it has gone out at the last.
+func _at_door(eye: Vector3) -> void:
+	var best: Variant = null
+	var least := 8.0
+	for r: Dictionary in Houses.rooms:
+		if absf(r.x0 - eye.x) > 24.0 or absf(r.z0 - eye.z) > 24.0 or r.get("lot") == null or r.lot.get("win") or not r.lot.get("door"): continue
+		var d := Vector2(r.lot.door.x - eye.x, r.lot.door.z - eye.z).length()
+		if d < least:
+			least = d
+			best = r
+	if best != null and best != _sill_of and _lamps.all(func(l): return l.s != _sill):
+		_sill_of = best
+		var o: Dictionary = best.lot.door
+		_sill.at = Vector3(lerpf(o.x, (best.x0 + best.x1) / 2.0, 0.25), o.y + 1.75, o.z - 0.75)
+	_sill.on = best != null and best == _sill_of and Main.it.sky.now.night < 0.9
+	_sill.e = 1.9 * (1.0 - Main.it.sky.now.night)
 
 ## The nearest fires get the lamps; one that has a lamp keeps it while it is among them.
 func _pick(eye: Vector3) -> void:

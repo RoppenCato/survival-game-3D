@@ -159,7 +159,7 @@ func _begin() -> void:
 	life = CaveLife.new()
 	var dark := MeshInstance3D.new()
 	var q := BoxMesh.new()
-	q.size = Vector3(4.4, 5.0, 3.4)
+	q.size = Vector3(4.4, 8.0, 3.4)      # it reaches over all that its shader darkens (3.75 up): lower, the dark ended in a straight edge under the lintel
 	dark.mesh = q
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/cave_mouth.gdshader")

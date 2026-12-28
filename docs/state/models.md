@@ -80,6 +80,13 @@ halts for a moment at each round.
   colours kept, and of the leaves those that are seen, fewer and larger. A changed near tree brings its far one with it; both come from the same run.
 - **From 165 m on** (and on every island over the water) a tree is `<name>.far`, 300 to 650 faces, made from the far one by `tools/sculpt/farthest.py`: the leaves gathered into lumps where they lie, the
   limbs as tubes along the wood's own skeleton, a spruce as ragged skirts, and on the outside of both some 75 to 125 of the leaves themselves, grown large, so that nothing changes at the switch. `to_shapes.gd` gives each lump the wide twig it closes on in winter. Only the first of each kind is used so far off (`far_name` in `things.gd`).
+- **Portraits** (2026-12-28): everyone with a name in the villages has one, `game/ui/portrait/<name>.png`, 480 by 576, in the style Robin approved for Arnor (his is the 2D studio's own). They are drawn in code:
+  `node tools/art/portraits/people.js <folder> [name ..]`; the shared head, body, eyes and light are in `people.js`, each person's own measures, hair and beard in `faces.js`. Clothes and colours follow what
+  `folk.gd` (`SET`, and the chance it draws for the rest) puts on the figure: if that is changed, the portrait must follow. The figures share four heads; the portraits' faces, years and moods are each one's own.
+- **Every branch ends in nothing** (2026-12-28; `tail` and `twigged` in `tools/sculpt/out.py`): a limb tapers to 3 mm from where its bark leaves off, and its last joints fork twice into thin twigs; an oak
+  has a leaf on each tip. Measured by `python tools/art/branch_ends.py <folder of .glb>`: free ends of oak, elm, birch and old pine are at most 0.4 cm wide (they were 1.6 to 14). What it still counts over the
+  limit are rims of the bark's own net at 5.8 m (oak) and 6.6 m (elm), beside which the limb goes on. The elm's stem goes on above that height (it stopped there as an open pipe). The old pine's dead stubs
+  are snapped off on purpose; a spruce's very top is 2.4 cm wide, inside its needles. The near shapes cost 4 to 10 % more faces for it; the far ones are as they were.
 - **A spruce's needles are cut by the shader** (2026-12-28; part `NEEDLE` in `thing.gdshaderinc`): a twig is a narrow card of 6 corners (`sprigs` in `tools/sculpt/out.py`), 24 to 37 cm long on the lower boughs,
   which carries in CUSTOM1 how far along and across it a point lies; the far shape's twigs too. Close by it is thirteen needles a side, further off they close and only the tufts and the point are left. The edges
   are smoothed by the MSAA (`alpha_to_coverage` in the material's modes; without it they twinkle as he walks past).

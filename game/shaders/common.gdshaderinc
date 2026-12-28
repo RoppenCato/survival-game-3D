@@ -19,14 +19,17 @@ vec3 sunAt(vec2 p){ return uSunI*(1.-uShade*cloudSh(p)); }
 /* in the wood: how much leaf stands over a place (land.gd's map; src/sky.gd hands it on). The crowns let the sun through in flecks that lie the same way on all they fall on, and the light between them is green and soft */
 global uniform sampler2D uLeaf : filter_linear, repeat_disable; global uniform vec4 uLeafB;
 float leafAt(vec2 p){ vec2 u=(p-uLeafB.xy)/uLeafB.zw; return u.x<.002||u.y<.002||u.x>.998||u.y>.998?0.:textureLod(uLeaf,u,0.).r; }
-float fleck(vec3 p){ vec2 q=p.xz-uSunD.xz/max(uSunD.y,.14)*p.y; q+=sin(uTime*vec2(.83,.71)+q.yx*.45)*.09*clamp(length(uWind),0.,2.); return smoothstep(.555,.635,textureLod(uN,q*.21,0.).r*.60+textureLod(uN,q*.67+.4,0.).r*.40); }
+/* k: how far they slide along for each metre up. In the air (shaft.gdshaderinc) that is the sun's own way. On a trunk it may not be: with the sun level one metre up is seven along, and round flecks are pressed into level stripes, a barcode on every tree; so there it stops where they are still about as high as they are wide */
+float fleckAt(vec3 p,vec2 k){ vec2 q=p.xz-k*p.y; q+=sin(uTime*vec2(.83,.71)+q.yx*.45)*.09*clamp(length(uWind),0.,2.); return smoothstep(.555,.635,textureLod(uN,q*.21,0.).r*.60+textureLod(uN,q*.67+.4,0.).r*.40); }
+float fleck(vec3 p){ return fleckAt(p,uSunD.xz/max(uSunD.y,.14)); }
+float fleckOn(vec3 p){ vec2 k=uSunD.xz/max(uSunD.y,.14); return fleckAt(p,k*min(1.,1.1/max(length(k),.001))); }
 /* under the ground (src/cave.gd): the daylight worked out there beforehand (uCv: whence it comes, and how much of it), where the sun itself reaches (uCvS); uCvK.x how bright the day is outside, 0 when he is not in the cave, .y how far his eyes have got used to the dark */
 global uniform sampler3D uCv : filter_linear, repeat_disable; global uniform sampler3D uCvS : filter_linear, repeat_disable; global uniform vec3 uCvA; global uniform vec3 uCvB; global uniform vec3 uCvC; global uniform vec2 uCvK;
 float dayUnder(vec3 p,vec3 n,out vec3 from){ vec4 l=textureLod(uCv,(p+n*.42-uCvA)/uCvB,0.); from=l.rgb*2.-1.; return l.a*l.a*.9*max(.10,1.+1.75*dot(n,from)); }
 /* how much of the sun comes through a hole to a place, the leaves over it moving in it */
 float sunUnder(vec3 p){ vec2 q=p.xz-vec2(.300,-.240)*p.y; float a=textureLod(uN,q*.105+uTime*.0012,0.).r, b=textureLod(uN,q.yx*.21-uTime*.0016,0.).b, d=textureLod(uN,q*.62+uTime*vec2(.006,-.004),0.).r; return smoothstep(.10,.50,textureLod(uCvS,(p+uSunD*.40-uCvA)/uCvC,0.).r)*(.25+1.05*smoothstep(.40,.62,a*.55+b*.45)+.55*smoothstep(.46,.60,d))*uCvK.y; }
 /* the sun at a place in the trees' shade or out of it (att), and the green light under them */
-vec3 sunIn(vec3 p,float att,out vec3 soft){ soft=vec3(0.); if(uCvK.x>0.) return uSunI*att*sunUnder(p); vec3 s=sunAt(p.xz); if(uNight>.6) return s*att; float lf=smoothstep(.05,.36,leafAt(p.xz)); if(lf<=0.) return s*att; soft=s*vec3(.52,.68,.26)*.20*lf*(1.-att*.6)*(1.-uNight*1.6); float d=length(p-uEye); if(att<.96&&d<70.) att=max(att,fleck(p)*lf*.80*(1.-smoothstep(40.,70.,d))); return s*att; }
+vec3 sunIn(vec3 p,float att,out vec3 soft){ soft=vec3(0.); if(uCvK.x>0.) return uSunI*att*sunUnder(p); vec3 s=sunAt(p.xz); if(uNight>.6) return s*att; float lf=smoothstep(.05,.36,leafAt(p.xz)); if(lf<=0.) return s*att; soft=s*vec3(.52,.68,.26)*.20*lf*(1.-att*.6)*(1.-uNight*1.6); float d=length(p-uEye); if(att<.96&&d<70.) att=max(att,fleckOn(p)*lf*.80*(1.-smoothstep(40.,70.,d))); return s*att; }
 /* a gust goes over the land with the wind: 0 between them, 1 in the middle of one. The grass lies down under it, then the bushes, then the trees */
 float gustAt(vec2 p){ vec2 q=p+uCs*1.8; float a=.5+.5*sin(dot(q,vec2(.046,.020))+1.5*sin(dot(q,vec2(-.013,.037)))), b=.5+.5*sin(dot(q,vec2(.017,.009))+1.1*sin(dot(q,vec2(.007,-.019)))+.8); return a*a*(.30+.70*b); }
 /* under a roof (src/lights.gd lays the map): x how much of the sky the place sees, y whether a roof is over it */
