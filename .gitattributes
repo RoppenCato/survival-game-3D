@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.gz binary
+*.glb binary
+*.png binary
+*.jpg binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.woff2 binary
+*.bat text eol=crlf
