@@ -1,0 +1,162 @@
+diff --git a/game/shaders/flame.gdshader b/game/shaders/flame.gdshader
+index 837a15a..fb34739 100644
+--- a/game/shaders/flame.gdshader
++++ b/game/shaders/flame.gdshader
+@@ -1,31 +1,41 @@
+-/* Fire: a handful of cards turned to the eye, each a tongue that licks upwards, in three flat colours; and sparks that rise out of it. After world.js flame.
+-   CUSTOM0: where the card stands (x, z), its own number 0..1, how high it is; over 2: a spark */
++/* Fire (Murray, AD, 2026-12-28; Robin: "The fire needs updating to look better. Now it looks out of place"): tongues that stand among the sticks and are eaten away by the air that rises through
++   them, no edge drawn round any of them: white-hot at the foot, yellow, orange, a thin red where they let go. Under them a bed of coals, round them by night a little of their own light in the air; sparks.
++   CUSTOM0: where the card stands (x, z), its own number 0..1, and how high it is; 3 a spark, 4 the coals, 5 the light in the air (src/flame.gd) */
+ shader_type spatial;
+-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
++render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
+ #include "res://shaders/common.gdshaderinc"
+ instance uniform float size = 1.;
+ instance uniform float turn = 0.;
+-varying vec2 v; varying flat float k; varying flat float spark;
++varying vec2 v; varying flat float k; varying flat float spark; varying flat float sort;
+ void vertex(){
+-  vec4 a=CUSTOM0; v=vec2(VERTEX.x+.5,VERTEX.y); k=fract(a.z+turn); spark=0.;
++  vec4 a=CUSTOM0; v=vec2(VERTEX.x+.5,VERTEX.y); k=fract(a.z+turn); spark=0.; sort=0.;
+   vec3 at=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz; mat3 vm=mat3(VIEW_MATRIX); vec3 up=normalize(MODEL_MATRIX[1].xyz); up=normalize(mix(up,vec3(0.,1.,0.),.75));
+   if(a.w<2.){ vec3 c=at+(MODEL_MATRIX*vec4(a.x*size,0.,a.y*size,0.)).xyz; vec3 r=vec3(VIEW_MATRIX[0].x,VIEW_MATRIX[1].x,VIEW_MATRIX[2].x);
+-    c+=r*VERTEX.x*.78*a.w*size+up*VERTEX.y*1.12*a.w*size; VERTEX=(VIEW_MATRIX*vec4(c,1.)).xyz; }
+-  else { /* a spark: born in the fire, drawn up and aside, gone after a second or two */
+-    float t=uTime*(.34+.22*k)+k*7., n=floor(t), f=t-n, s1=fract(sin(n*12.9+k*78.2)*43758.5), s2=fract(s1*57.31), s3=fract(s2*91.7);
++    c+=r*VERTEX.x*.74*(.45+.55*a.w)*size+up*(VERTEX.y*1.18-.05)*a.w*size; VERTEX=(VIEW_MATRIX*vec4(c,1.)).xyz; }
++  else if(a.w<3.5){ /* a spark: born in the fire, drawn up and aside, gone after a second or two */
++    sort=1.; float t=uTime*(.34+.22*k)+k*7., n=floor(t), f=t-n, s1=fract(sin(n*12.9+k*78.2)*43758.5), s2=fract(s1*57.31), s3=fract(s2*91.7);
+     spark=1.-smoothstep(.55,1.,f); spark*=step(s3,.55); float h=f*(1.1+1.5*s2)*size*1.25;
+     vec3 c=at+vec3((s1-.5)*.34*size+sin(f*7.+s1*6.)*.10*size*f*2.+uWind.x*h*h*.10,.35*size+h,(s2-.5)*.34*size+cos(f*6.+s2*6.)*.10*size*f*2.+uWind.y*h*h*.10);
+-    float w=(.010+.012*s3)*(.6+.4*size)*(1.-.5*f); VERTEX=(VIEW_MATRIX*vec4(c,1.)).xyz+vec3(VERTEX.x,VERTEX.y-.5,0.)*w*vec3(1.,1.7,1.); }
++    float w=(.007+.009*s3)*(.6+.4*size)*(1.-.5*f); VERTEX=(VIEW_MATRIX*vec4(c,1.)).xyz+vec3(VERTEX.x,VERTEX.y-.5,0.)*w*vec3(1.,1.9,1.); }
++  else if(a.w<4.5){ /* only where there is a bed for them: not on a torch, nor on a beast that burns */ sort=2.; float r=step(.5,size)*size*.74; VERTEX=(VIEW_MATRIX*vec4(at+vec3(VERTEX.x*r,.012,(VERTEX.y-.5)*r),1.)).xyz; }
++  else { sort=3.; VERTEX=(VIEW_MATRIX*vec4(at+vec3(0.,.42*size,0.),1.)).xyz+vec3(VERTEX.x,VERTEX.y-.5,0.)*size*3.4*step(.004,uNight); }
+ }
++/* what glows, from the red that is nearly out to the white in its heart: four flat washes that run into one another */
++vec3 glow(float h){ vec3 c=mix(vec3(.62,.085,.012),vec3(1.18,.36,.045),smoothstep(.10,.30,h)); c=mix(c,vec3(1.50,.80,.17),smoothstep(.36,.56,h)); return mix(c,vec3(1.72,1.42,.78),smoothstep(.70,.95,h)); }
+ void fragment(){
+-  if(spark>0.){ float r=length((v-.5)*2.); if(r>1.) discard; ALBEDO=mix(vec3(1.35,.62,.14),vec3(.95,.24,.05),1.-spark); ALPHA=spark*(1.-r*r); }
++  PREMUL_ALPHA_FACTOR=1.;
++  if(sort>2.5){ float r=length((v-.5)*2.), g=max(1.-r,0.); ALBEDO=vec3(1.,.40,.10)*g*g*g*.20*uNight*(.92+.08*sin(uTime*7.3+k*6.)); ALPHA=0.; }
++  else if(sort>1.5){ vec2 p=(v-.5)*2.; float r=length(p); if(r>1.) discard; float b=texture(uN,v*.62+k).r, c=texture(uN,v*1.9+k*2.).g, w=texture(uN,v*.35+vec2(uTime*.021,-uTime*.034)).b, h=(smoothstep(.40,.66,b*.45+c*.55)*.75+.35*w)*(1.-smoothstep(.45,1.,r+(b-.5)*.5)); float al=smoothstep(.08,.34,h); ALBEDO=glow(h*.78)*al*.95; ALPHA=al*.80; }
++  else if(sort>.5){ float r=length((v-.5)*2.); if(r>1.) discard; float al=spark*(1.-r*r); ALBEDO=mix(vec3(1.6,.78,.20),vec3(1.0,.26,.05),1.-spark)*al; ALPHA=al*.6; }
+   else {
+-    float y=v.y, t=uTime*(.42+k*.16);
+-    float w1=texture(uN,vec2(k*3.1+.1,y*.10-t*.55)).r-.5, w2=texture(uN,vec2(v.x*.22+k*1.7,y*.16-t)).g-.5, w3=texture(uN,vec2(v.x*.5+k,y*.30-t*1.5)).b-.5;
+-    float lean=(w1*2.2+w2*.8)*y*y+w1*.35*y; lean/=1.+.85*abs(lean);      // however it leans it stays on its card, which would cut it off straight
+-    float x=(v.x-.5)*2.+lean, hw=.62*pow(max(1.-y,0.),.62)*smoothstep(-.10,.24,y), s=(hw-abs(x))/.62+w2*1.15*smoothstep(.12,.8,y)+w3*.35*y-.80*y*y*y-.9*smoothstep(.76,1.,abs(v.x-.5)*2.), e=fwidth(s)*.9+.012;
+-    if(s<.02-e) discard;
+-    vec3 c=mix(vec3(1.02,.30,.05),vec3(1.38,.66,.14),smoothstep(.20-e*2.,.24+e*2.,s)); c=mix(c,vec3(1.55,1.20,.58),smoothstep(.50+y*.30-e*2.,.55+y*.30+e*2.,s)); c=mix(c,vec3(.80,.20,.06),smoothstep(.55,1.,y)*.5);
+-    ALBEDO=c; ALPHA=.92*smoothstep(.02-e,.02+e,s);
++    float y=v.y, t=uTime*(.55+k*.22)+k*9.;
++    float n1=texture(uN,vec2(k*3.1+.1,y*.11-t*.42)).r-.5, n2=texture(uN,vec2(v.x*.17+k*1.7,y*.19-t*.86)).g-.5, n3=texture(uN,vec2(v.x*.46+k*2.3,y*.40-t*1.55)).b-.5, n4=texture(uN,vec2(v.x*.95+k*5.1,y*.80-t*2.3)).r-.5;
++    float lean=n1*1.9*y+n2*1.1*y*y; lean/=1.+.8*abs(lean);
++    float x=(v.x-.5)*2.+lean, w=.60*pow(max(1.-y,0.),.72)*smoothstep(-.16,.20,y)+.02, d=1.-abs(x)/w;
++    /* the air bites into it more the higher it is, until only licks are left that have let go of it */
++    float h=d*(1.-.30*y)+(n2*1.9+n3*1.5)*smoothstep(.02,.65,y)+n4*.75*y-.62*y*y; h*=1.-smoothstep(.72,1.,abs(v.x-.5)*2.); h=min(h,(1.-y)*3.2);
++    if(h<.015) discard;
++    float ft=smoothstep(.04,.34,y+n2*.12), al=smoothstep(.015,.26,h)*mix(.10,1.,ft)*smoothstep(0.,.10,y)*mix(.96,.62,y); /* thin and red among the sticks, where it takes its breath */
++    ALBEDO=glow(h*mix(1.20,.52,smoothstep(.12,.85,y))*mix(.42,1.,ft))*al; ALPHA=al*mix(.90,.72,uNight);
+   }
+ }
+diff --git a/game/shaders/ink_m.glsl b/game/shaders/ink_m.glsl
+index b0cc91b..ccdcdac 100644
+--- a/game/shaders/ink_m.glsl
++++ b/game/shaders/ink_m.glsl
+@@ -8,6 +8,7 @@ void main(){ ivec2 at=ivec2(gl_GlobalInvocationID.xy); if(any(greaterThanEqual(a
+   float o=0., ow=0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q=v+vec2(float(i),float(j))*pa*1.4; float g=exp(-abs(iz(q)-z)*d*14.); o+=textureLod(tA,q,0.).r*g; ow+=g; } o/=ow; col*=mix(vec3(1.),vec3(.40,.38,.46),clamp(o*1.7,0.,1.)*p.soft*mix(.35,1.,ca));
+   vec2 a=px*p.w, b=px*p.w*.75; float e=0.; e=max(e,2.*z-iz(v+vec2(a.x,0.))-iz(v-vec2(a.x,0.))); e=max(e,2.*z-iz(v+vec2(0.,a.y))-iz(v-vec2(0.,a.y))); e=max(e,2.*z-iz(v+b)-iz(v-b)); e=max(e,2.*z-iz(v+vec2(b.x,-b.y))-iz(v-vec2(b.x,-b.y)));
+   float k=smoothstep(.018,.075,e/z)*ca*(1.-smoothstep(16.,95.,d))*exp(-max(d-6.,0.)*p.sun.w)*p.ink; if(p.ring.w>0.){ vec2 q=(v-p.ring.xy)*vec2(p.size.x/p.size.y,1.); k*=smoothstep(p.ring.w,p.ring.w*1.8,abs(length(q)-p.ring.z)); } /* none over the bright ring of a parry */
++  k*=1.-smoothstep(.85,1.15,col.r)*smoothstep(1.4,2.2,col.r/max(col.b,.02)); /* nor over a fire: it is see-through, and the lines are those of what stands behind it */
+   col=mix(col,col*.16+vec3(.012,.007,.005),k*.86);
+   float ry=(textureLod(tR,v,0.).r+textureLod(tR,v+pa*vec2(2.,1.),0.).r+textureLod(tR,v+pa*vec2(-1.,2.),0.).r+textureLod(tR,v+pa*vec2(-2.,-1.),0.).r+textureLod(tR,v+pa*vec2(1.,-2.),0.).r)*.2*p.soft; col=col*(1.-ry*.35)+p.sun.rgb*ry*.62*smoothstep(1.5,16.,d);
+   float lum=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(lum),col,1.02); col=col/(1.+max(vec3(0.),col-.82)*.55);
+diff --git a/game/src/flame.gd b/game/src/flame.gd
+index ee6fb01..ce1ebd7 100644
+--- a/game/src/flame.gd
++++ b/game/src/flame.gd
+@@ -50,7 +50,12 @@ static func _fire_made() -> void:
+ 	var rnd := RandomNumberGenerator.new()
+ 	rnd.seed = 5
+ 	var own: Array[Color] = []
+-	for i in 6: own.append(Color(cos(i * 1.05) * 0.16, sin(i * 1.05) * 0.14, i / 6.0 + rnd.randf() * 0.12, 1.12 - i * 0.14 if i < 2 else 0.5 + rnd.randf() * 0.32))
++	own.append(Color(0, 0, 0.3, 4.0))          # the coals, under all of it
++	own.append(Color(0, 0, 0.6, 5.0))          # its light in the air
++	for i in 9:                                # three that stand high in the middle, the low ones round them, among the sticks
++		var a := i * 2.4
++		var r := 0.05 if i < 3 else 0.15 + 0.06 * rnd.randf()
++		own.append(Color(cos(a) * r, sin(a) * r, i / 9.0 + rnd.randf() * 0.08, 1.10 - i * 0.16 if i < 3 else 0.34 + rnd.randf() * 0.30))
+ 	for i in 12: own.append(Color(0, 0, i / 12.0, 3.0))
+ 	_fire_mesh = cards(own, -0.5, 0.5, 0.0, 1.0)
+ 	_fire_mat = _material("flame", 7)
+diff --git a/game/src/land.gd b/game/src/land.gd
+index eb2346a..7db0b17 100644
+--- a/game/src/land.gd
++++ b/game/src/land.gd
+@@ -321,6 +321,26 @@ static func floored(x0: float, x1: float, z0: float, z1: float) -> void:
+ 	l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
+ 	l.due = true
+ 
++## Round a fire that has burnt long in one place: trodden earth, and no grass up through its stones.
++static func trodden(x: float, z: float, r: float) -> void:
++	var l := land_at(x, z)
++	for j in range(floori((z - r - l.z0) / l.bit) - 1, ceili((z + r - l.z0) / l.bit) + 1):
++		for i in range(floori((x - r - l.x0) / l.bit) - 1, ceili((x + r - l.x0) / l.bit) + 1):
++			var d := Vector2((i + 0.5) * l.bit + l.x0 - x, (j + 0.5) * l.bit + l.z0 - z)
++			var w := 1.0 - smoothstep(r * 0.35, r * 1.15, d.length() + 0.10 * sin(d.angle() * 3.0))      # it thins out into the grass: the bits are large, and an edge at once is a square
++			for q in 4:
++				var k := (j * l.pw + i) * 4 + q
++				l.paint[k] = roundi(lerpf(l.paint[k], 255.0 if q == 0 else 0.0, w))
++				l.own[k] = l.paint[k]
++	for j in range(floori((z - r - l.z0) * l.res), ceili((z + r - l.z0) * l.res)):
++		for i in range(floori((x - r - l.x0) * l.res), ceili((x + r - l.x0) * l.res)):
++			var d := Vector2((i + 0.5) / l.res + l.x0 - x, (j + 0.5) / l.res + l.z0 - z)
++			if d.length() > r * (0.80 + 0.09 * sin(d.angle() * 3.0 + 1.0) + 0.07 * sin(d.angle() * 7.0)): continue
++			l.shade[(j * l.aw + i) * 4 + 1] = 255
++			l.shade_own[(j * l.aw + i) * 4 + 1] = 255
++	l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
++	l.due = true
++
+ ## No grass on what he builds. pieces: with x and z; covers(x, z): whether one of them lies over a place.
+ static func trim(pieces: Array, covers: Callable) -> void:
+ 	var some := {}
+diff --git a/game/src/lights.gd b/game/src/lights.gd
+index d4414b1..542524b 100644
+--- a/game/src/lights.gd
++++ b/game/src/lights.gd
+@@ -13,7 +13,7 @@ const SWEEPS := 14                ## how many times the light is let run on
+ const LAMPS := 9
+ const SHADOWS := 2
+ 
+-const FIRE := Color("ffa860")
++const FIRE := Color("ff9c56")      ## redder than it was: on grass it went a sharp yellow
+ const HEARTH := Color("ffb878")
+ const OIL := Color("ffc994")
+ 
+@@ -105,10 +105,10 @@ static func drop(s: Source) -> void:
+ func _sources() -> void:
+ 	sources = []
+ 	var y: Dictionary = Things.fire
+-	source(Vector3(y.x, y.y + 0.9, y.z), 10.0, 22.0, FIRE, 0.12)
++	source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 22.0, FIRE, 0.12)
+ 	source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
+ 	for f: Dictionary in Village.fires:
+-		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 10.0, 22.0, FIRE, 0.12)
++		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 22.0, FIRE, 0.12)
+ 		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5 if f.size > 0.5 else 1.0, 9.5, HEARTH, 0.75)
+ 	for i in Things.count("lanternWall"):
+ 		var l: Transform3D = Things.thing("lanternWall", i).at
+diff --git a/game/src/village.gd b/game/src/village.gd
+index 142508b..7b3f267 100644
+--- a/game/src/village.gd
++++ b/game/src/village.gd
+@@ -316,6 +316,7 @@ func _flames(h: Dictionary) -> void:
+ 	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), 0.13, 60.0)
+ 	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0)
+ 	var y := Things.fire as Dictionary          # the steading's: in the yard, and in the forge
++	Land.trodden(y.x, y.z, 1.15)
+ 	_burn(Vector3(y.x, y.y, y.z), 1.15)
+ 	_smokes(Vector3(y.x, y.y, y.z), 420.0)
+ 	_burn(Vector3(0, 3.27, 12), 0.62)
