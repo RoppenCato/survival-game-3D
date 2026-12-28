@@ -158,14 +158,14 @@ func _square(x: float, z: float) -> Vector2i:
 func _begin() -> void:
 	life = CaveLife.new()
 	var dark := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(4.6, 4.4)
+	var q := BoxMesh.new()
+	q.size = Vector3(4.4, 5.0, 3.4)
 	dark.mesh = q
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/cave_mouth.gdshader")
 	dark.material_override = m
 	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dark.position = Vector3(MOUTH.x + 0.35, Land.height(MOUTH.x, MOUTH.z + 0.2) + 1.7, MOUTH.z - 1.1)
+	dark.position = Things.thing("caveMouth", 0).at.origin
 	dark.visibility_range_end = 400.0
 	add_child(dark)
 

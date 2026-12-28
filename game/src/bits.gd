@@ -8,6 +8,8 @@ const KINDS := {
 	"needle": {"c": ["3f6a3a", "2f5634", "557a4a"], "s": 0.045, "v": 1.6, "up": 0.9, "g": 2.0, "life": 2.0, "flat": 0.10, "sway": true},
 	"blood": {"c": ["8a1f1a", "a52c22", "6b1512"], "s": 0.022, "v": 2.6, "up": 1.8, "g": 11.0, "life": 0.7, "flat": 0.9},
 	"spark": {"c": ["ffd98a", "ffb04a", "fff0c4"], "s": 0.018, "v": 5.0, "up": 2.5, "g": 9.0, "life": 0.35, "flat": 0.5},
+	"shaken": {"c": ["c3cf62", "a9c04e", "8aa844", "d6c45c"], "s": 0.085, "v": 0.9, "up": 0.3, "g": 0.95, "life": 3.4, "flat": 0.12, "sway": true},   # leaves out of a tree something ran into
+	"clod": {"c": ["5d4a33", "6f5a3e", "4a3a28"], "s": 0.062, "v": 1.3, "up": 2.0, "g": 8.0, "life": 0.9, "flat": 0.7},      # earth and turf thrown up by a hoof
 	"stone": {"c": ["a9a597", "8b877b", "6e6a60"], "s": 0.032, "v": 2.8, "up": 2.2, "g": 12.0, "life": 0.9, "flat": 0.7},
 	"dust": {"c": ["b79f78", "a08a66", "c9b38c"], "s": 0.05, "v": 1.5, "up": 0.8, "g": 1.6, "life": 0.7, "flat": 0.6},
 	"drop": {"c": ["cfe6e6", "a9d0d6"], "s": 0.03, "v": 2.2, "up": 2.6, "g": 11.0, "life": 0.6, "flat": 0.9}}

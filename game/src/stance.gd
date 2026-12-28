@@ -26,14 +26,14 @@ static var TRACK := {
 	## The shield gathered to his chest and thrust out with the whole left side behind it
 	"bash": Body.track([
 		[0.00, {"h": [0, -0.09, -0.04], "hr": [-24, 6, 0], "c": [-30, 12, 0], "fL": _WIDE, "fR": _BACK, "R": {"p": [-0.36, 1.10, 0.02], "y": [0.06, 0.70, 0.60], "x": [0.1, -0.6, 0.7], "e": [-0.7, -0.5, -0.5]}, "L": Strokes.board(0.06, 1.16, 0.28, 6, -8)}],
-		[0.30, {"h": [0.02, -0.13, 0.17], "hr": [-34, 10, 0], "c": [-52, 18, -4], "fL": [0.13, 0.50, 2, 0], "fR": [-0.17, -0.34, -40, 26], "R": {"p": [-0.44, 1.02, -0.12], "y": [-0.10, 0.60, 0.70]}, "L": Strokes.board(0.00, 1.24, 0.70, 2, 6)}],
-		[0.52, {"h": [0.02, -0.13, 0.16], "hr": [-32, 9, 0], "c": [-48, 16, -4], "L": Strokes.board(0.01, 1.22, 0.64, 4, 2)}],
+		[0.30, {"h": [0.02, -0.08, 0.13], "hr": [-34, 10, 0], "c": [-52, 18, -4], "fL": [0.13, 0.46, 2, 0], "fR": [-0.17, -0.24, -40, 28], "R": {"p": [-0.44, 1.02, -0.12], "y": [-0.10, 0.60, 0.70]}, "L": Strokes.board(0.00, 1.24, 0.70, 2, 6)}],
+		[0.52, {"h": [0.02, -0.08, 0.12], "hr": [-32, 9, 0], "c": [-48, 16, -4], "L": Strokes.board(0.01, 1.22, 0.64, 4, 2)}],
 		[1.00, {"h": [0, -0.08, 0.04], "hr": [-22, 5, 0], "c": [-22, 10, 0], "fL": _WIDE, "fR": _BACK, "R": {"p": [-0.33, 1.12, 0.16], "y": [0.10, 0.88, 0.46], "x": [0.1, -0.46, 0.88]}, "L": Strokes.board(0.03, 1.15, 0.42, 10)}]]),
 	## No shield: his shoulder into it, the weapon kept back
 	"shoulder": Body.track([
 		[0.00, {"h": [0, -0.10, -0.05], "hr": [-30, 8, 0], "c": [-40, 14, 0], "fL": _WIDE, "fR": _BACK, "R": {"p": [-0.36, 1.06, 0.00], "y": [0.06, 0.70, 0.60], "x": [0.1, -0.6, 0.7], "e": [-0.7, -0.5, -0.5]}, "L": {"p": [0.10, 1.10, 0.26], "y": [-0.8, 0.5, 0.2], "x": [0, 0.4, -0.9], "e": [0.6, -0.5, 0.5]}}],
-		[0.30, {"h": [0.03, -0.17, 0.22], "hr": [-52, 14, -4], "c": [-76, 26, -8], "fL": [0.10, 0.56, 0, 0], "fR": [-0.17, -0.36, -50, 28], "R": {"p": [-0.44, 1.00, -0.14]}, "L": {"p": [0.02, 1.16, 0.30], "e": [0.3, -0.2, 1.0]}}],
-		[0.52, {"h": [0.03, -0.16, 0.20], "hr": [-48, 12, -4], "c": [-70, 22, -6]}],
+		[0.30, {"h": [0.03, -0.10, 0.16], "hr": [-52, 14, -4], "c": [-76, 26, -8], "fL": [0.10, 0.50, 0, 0], "fR": [-0.17, -0.24, -50, 30], "R": {"p": [-0.44, 1.00, -0.14]}, "L": {"p": [0.02, 1.16, 0.30], "e": [0.3, -0.2, 1.0]}}],
+		[0.52, {"h": [0.03, -0.10, 0.15], "hr": [-48, 12, -4], "c": [-70, 22, -6]}],
 		[1.00, {"h": [0, -0.08, 0.04], "hr": [-24, 5, 0], "c": [-24, 10, 0], "fL": _WIDE, "fR": _BACK, "R": {"p": [-0.24, 1.08, 0.34], "y": [0.40, 0.84, 0.32]}, "L": {"p": [0.17, 1.12, 0.34], "y": [-0.45, 0.80, 0.35], "x": [-0.2, 0.4, -0.9], "e": [0.40, -0.9, -0.1]}}]]),
 }
 
@@ -160,12 +160,15 @@ static func guard(h: Hero, k: String, give: Dictionary) -> void:
 		h.stance = Strokes.without(h.stance, "R")
 		h.reach.R = {"p": Vector3(-0.16, 1.08, 0.44 + z * 0.8), "y": Vector3(0.50, 0.84, 0.22 - z), "x": Vector3(0.1, -0.3, 1), "k": 140.0, "e": Vector3(-0.7, -0.6, -0.4)}
 
-## The great blow gathered.
-static func wound(h: Hero, k: String) -> void:
+## The great blow gathered. t: how long it has been wound up; full: when it is as hard as it gets.
+static func wound(h: Hero, k: String, t := 1.0, full := 0.35) -> void:
 	var arm := h.in_hand.has("arm")
 	var brand: bool = h.in_hand.get("L") == "torch"
 	var p: Body.Pose = Strokes.POSE.windSpear if k == "spear" else Strokes.POSE.wind
 	h.stance = Strokes.without(p, "L") if brand or arm and k == "spear" else p
+	# he winds himself up further till it is full, gives a jerk as it locks, and then he holds it with an effort
+	var past := t - full
+	h.twist = -0.10 * smoothstep(0.0, 1.0, t / full) - (0.12 * exp(-past * 9.0) + 0.011 * sin(past * 47.0) * minf(1.0, past * 3.0) if past > 0.0 else 0.0)
 
 ## The bow drawn: how far, 0 to 1; held long, the string hand trembles.
 static func drawn(h: Hero, draw: float, dt: float) -> void:
