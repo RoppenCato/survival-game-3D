@@ -711,7 +711,7 @@ func _ship() -> void:
 var _sea := {}      # Vector2i, cells of 25 m of open water: how many cells from there to where home water ends
 
 ## As a man with a map in his head steers: from every open water he knows the shortest way out between the islands (greedily "where it is widest" went round and round north of home).
-func _open_way(b: Variant, held: float) -> float:
+func _open_way(b: Variant, held := NAN) -> float:
 	const C := 25.0
 	if _sea.is_empty():
 		var open := {}
@@ -728,6 +728,7 @@ func _open_way(b: Variant, held: float) -> float:
 						_sea[q + s] = _sea[q] + 1.0
 						next.append(q + s)
 			ring = next
+	if is_nan(held): held = b.yaw
 	var best: float = held
 	var m := -INF
 	for i in 32:
