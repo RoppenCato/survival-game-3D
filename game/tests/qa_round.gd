@@ -238,7 +238,7 @@ func _seasons() -> void:
 			Play.S.season = s
 			await secs(10.0)
 			if s == "winter":
-				for i in 3: Ice.mark(h().p.x + i, h().p.z, 1.0, 4), {"objects": 400})
+				for i in 3: Ice.mark(h().p.x + i, h().p.z, 1.0, 4), {"objects": 400, "nodes": 45})      # the days go by, and the villagers take up their tools and lay them down: up to forty either way (-40 after 24 rounds)
 
 ## The game opened anew six times: what the last world left behind.
 func _loads() -> void:
