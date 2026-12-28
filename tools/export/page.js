@@ -1,9 +1,9 @@
-/* Runs a script inside the browser version of the game (dist/island3d.html of the 2D project) in a Chrome of its own, and writes what it hands over.
+/* Runs a script inside the browser version of the game (build/browser3d/dist/island3d.html: sh tools/export/browser.sh lays it there) in a Chrome of its own, and writes what it hands over.
    node tools/export/page.js <out dir> <script.js> ["at=0,0&clock=11"]     W, H, T (seconds) from the environment
    In the script: await SAVE(name, ArrayBuffer | typed array | string | object) writes a file, await SNAP(name) a picture. */
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
-const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', out = path.resolve(process.argv[2]), page = 'file:///' + (process.env.PAGE || 'C:/dev/SG/Game Developer/dist/island3d.html').replace(/ /g, '%20');
-const W = +(process.env.W || 1600), H = +(process.env.H || 900), wait = ms => new Promise(r => setTimeout(r, ms)); fs.mkdirSync(out, { recursive: true });
+const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', out = path.resolve(process.argv[2]), page = 'file:///' + (process.env.PAGE || 'C:/dev/SG 3D/build/browser3d/dist/island3d.html').replace(/ /g, '%20');
+const W = +(process.env.W || 1600), H = +(process.env.H || 900), wait = ms => new Promise(r => setTimeout(r, ms)); if (!fs.existsSync(decodeURI(page.slice(8)))) { console.error('PAGE: ' + decodeURI(page.slice(8)) + ' is not there: sh tools/export/browser.sh'); process.exit(1); } fs.mkdirSync(out, { recursive: true });
 const LIB = `window.SNAP = n => new Promise(r => { window.__snapped = r; __snap(n); });
 window.SAVE = async (name, d) => { let b; if (typeof d === 'string') b = new TextEncoder().encode(d); else if (d instanceof ArrayBuffer) b = new Uint8Array(d); else if (ArrayBuffer.isView(d)) b = new Uint8Array(d.buffer, d.byteOffset, d.byteLength); else b = new TextEncoder().encode(JSON.stringify(d));
   const S = 3 * 262144; for (let i = 0; i < b.length || i === 0; i += S) { const q = b.subarray(i, i + S); let s = ''; for (let j = 0; j < q.length; j += 32768) s += String.fromCharCode.apply(null, q.subarray(j, j + 32768)); await new Promise(r => { window.__took = r; __save(name + '|' + (i ? 1 : 0) + '|' + btoa(s)); }); } return b.length; };`;

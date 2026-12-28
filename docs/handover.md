@@ -30,7 +30,7 @@ Written 2026-12-27, brought up to date 2026-12-28 by Clive, GD, from the chat in
 | What | Where |
 | --- | --- |
 | The 2D game | `C:\dev\SG\Game Developer`, branch `main` |
-| The browser 3D game, whole, with models and data | the same folder, branch `3d-island`, in `3d/` |
+| The browser 3D game, whole, with models and data | the branch `3d-island` of the same project, no longer in the folder itself (since 2026-12-28); `sh tools/export/browser.sh` lays it ready in `build/browser3d` here |
 | Colin, AD | `C:\dev\SG\Art Director` (the Blender sources of the people and beasts are in its `work\`) |
 | Alistair, LD | `C:\dev\SG\Lore Director` |
 | Derek, SD | `C:\dev\SG\Sound Director` |
