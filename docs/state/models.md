@@ -76,8 +76,12 @@ halts for a moment at each round.
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
 - **A tree** is one skin over bole, limbs and roots (`grown` in `timber.py`), its bark ridges of the form itself; the roots run out and down 0.3 to 0.4 m under the ground, and the
   shader bends them to the slope. The colour's alpha is how much the wind takes a corner. An oak is about 117,000 corners near; the far one 20,000 (elm 26,000, birch 11,000 to 21,000, spruce 14,000).
-- **An oak's roots** (`feet(.., reach=1.38)`) grow thin along the ground and are under it at 1.3 m. None may go beyond 1.40 m from the middle: `gather.gd` (`foot`) leaves with the stump only what lies nearer,
-  the rest goes with the felled trunk. Spruce, birch, elm and old pine still have the older, blunter roots.
+- **A tree's foot** (2026-12-28; `KIND`, `foot`, `tree` in `timber.py`): all trees of a kind stand on one and the same foot, up to about 0.6 m; above it each is its own. Between the roots the bole widens
+  into the ground as a web (`WEB`; an oak's outline at the ground is 0.70 m out between its roots, not 0.52), and goes on 0.4 m under it, so that no tree stands on its roots as on legs down a slope. The roots grow thin
+  along the ground and are under it before they end. None may go beyond `bark` * 1.15 * 4.5 of `gather.gd` (oak, elm, spruce 1.40 m, birch 0.88): the felling shader leaves with the stump only what lies nearer.
+- **A stump is that foot, cut** (`stump` in `timber.py`; `stump_oak`, `_elm`, `_pine`, `_birch`): same width, roots, bark and turn as what stood there. The game lays a stump out 1.10 times as large as its tree (birch 0.85) and
+  0.05 m higher; both are taken off in the model, so whoever changes them in the layout changes the 1.10 and 0.85 at the end of `trees.py` too. The old pine has the same roots as its stump (`PINEFOOT`). A birch of two stems leaves the
+  one stump of a single birch. In every near tree a cut face lies under the ground (`butt`): the felling shader lifts it to the cut, and the trunk shows pale wood from below.
 - **A tree's far shape (shown from 28 to 40 m on) is made from its near one** (`tools/sculpt/far.py`), so nothing jumps at the switch: the same limbs with the thin twigs left out and the bark's
   colours kept, and of the leaves those that are seen, fewer and larger. A changed near tree brings its far one with it; both come from the same run.
 - **From 165 m on** (and on every island over the water) a tree is `<name>.far`, 300 to 650 faces, made from the far one by `tools/sculpt/farthest.py`: the leaves gathered into lumps where they lie, the

@@ -38,10 +38,10 @@ def bole(ax, rad, T, na, f, moss=0.0, foot=True, a0=.0):
     if moss: g = ss(2.4, .1, P[..., 2]) * ss(-.4, .8, np.sin(AA + 1)) * (.2 + 1.1 * noise(P[..., 0] * 5, P[..., 1] * 5, P[..., 2] * 3)); C = lerp(C, hx('#6d7a35') * (.7 + .5 * noise(P[..., 0] * 9, P[..., 1] * 9, P[..., 2] * 9))[..., None], np.clip(g * moss, 0, .9)[..., None])
     if foot: C = C * (.74 + .26 * ss(0, .9, P[..., 2]))[..., None]
     m = len(T); i, j = np.meshgrid(np.arange(m - 1), np.arange(na), indexing='ij'); a, b = (i * na + j).ravel(), (i * na + (j + 1) % na).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, b, b + na], 1), np.stack([a, b + na, a + na], 1)])); s.c = np.clip(C.reshape(-1, 3), 0, 1); s.normals(); return s
-def flare(n, seed, r, lift_=1.0, wide=.30, bulge_=.85):
-    """how a trunk swells into its roots near the ground"""
+def flare(n, seed, r, lift_=1.0, wide=.30, bulge_=.85, web=.12):
+    """how a trunk swells into its roots near the ground; web: and between them"""
     R = np.random.RandomState(seed); a0 = np.arange(n) / n * 6.283 + R.uniform(-.3, .3, n); o = R.uniform(.7, 1.25, n)
-    def g(A, z): low = np.clip((1.05 * lift_ - z) / (1.05 * lift_), 0, 1.25); return 1 + .12 * low ** 2 + low ** 2.6 * bulge_ * sum(q * np.exp(-(np.angle(np.exp(1j * (A - a))) / wide) ** 2) for a, q in zip(a0, o))
+    def g(A, z): low = np.clip((1.05 * lift_ - z) / (1.05 * lift_), 0, 1.25); return 1 + web * low ** 2 + low ** 2.6 * bulge_ * sum(q * np.exp(-(np.angle(np.exp(1j * (A - a))) / wide) ** 2) for a, q in zip(a0, o))
     return g
 # --- wych elm: a short bole parts into limbs that rise steeply and arch out, a vase that ends in a broad dome of drooping sprays
 def sprigs(P, D, N, ln, col, m=4, sway=1.0, wd=.46):
@@ -57,7 +57,7 @@ def spray(R, c, r, n, col, size, crown):
 w_len = np.linalg.norm
 def elm(seed, H, W, n):
     REC.clear()
-    R = np.random.RandomState(seed); f = furrowed(17, seed); r = .037 * H; fork = H * R.uniform(.20, .25); lean = V(R.uniform(-.25, .25), R.uniform(-.25, .25), 0); ax = [V(0, 0, -.15), lean * .2 + V(0, 0, fork * .5), lean * .6 + V(0, 0, fork), lean * 1.6 + V(0, 0, H * .50), lean * 2.2 + V(R.uniform(-.4, .4), R.uniform(-.4, .4), H * .80)]; L, W_ = [], []; crown = V(0, 0, H * .52); C = []; ax = np.array(ax); ST = [([ax[0] - V(0, 0, .25)] + list(ax), [r * 1.30, r * 1.20, r * 1.0, r * .98, r * .56, .04])] + TM.feet(np.random.RandomState(seed + 7), r * 1.10, 6); B = TR.bark(hx('#7d7061'), hx('#4a4038'), hx('#a19482'), 11, .12, seed, .2)
+    R = np.random.RandomState(seed); f = furrowed(17, seed); r = .037 * H; fork = H * R.uniform(.20, .25); lean = V(R.uniform(-.25, .25), R.uniform(-.25, .25), 0); ax = [V(0, 0, -.15), lean * .2 + V(0, 0, fork * .5), lean * .6 + V(0, 0, fork), lean * 1.6 + V(0, 0, H * .50), lean * 2.2 + V(R.uniform(-.4, .4), R.uniform(-.4, .4), H * .80)]; L, W_ = [], []; crown = V(0, 0, H * .52); C = []; ax = np.array(ax); ST = []; B = TR.bark(hx('#7d7061'), hx('#4a4038'), hx('#a19482'), 11, .12, seed, .2)
     for i in range(n):
         a = i / n * 6.283 + R.uniform(-.22, .22); d = V(math.cos(a), math.sin(a), 0); w = W * R.uniform(.84, 1.06); top = H * R.uniform(.70, .80); st = spline(ax, R.uniform(.40, .56)); Q = np.array([st, st + d * w * .16 + V(0, 0, (top - st[2]) * .36), d * w * .42 + V(0, 0, lerp(st[2], top, .74)), d * w * .72 + V(0, 0, top), d * w * 1.0 + V(0, 0, top - H * R.uniform(.13, .22))]) + rnd(R, 5) * V(.18, .18, .10) * np.array([0, 1, 1, 1, 1])[:, None]; q = np.array([r * .62, r * .40, r * .27, r * .13, .015]); qt = tail(q, .05, P=Q, top=6.6); L.append(tube(Q, qt, 7, 18, **B)); W_.append(above(tube(Q, q * .74, 5, 5, **B), 6.0)); ST.append((Q, q)); K = np.random.RandomState(seed * 100 + i); TW = hx('#6a5d50')
         for k, u in enumerate((.70, .82, .93)): b = spline(Q, u); L += twigged(K, b, d * .8 + np.cross(d, Z_) * (1 if k % 2 else -1) * .7 + V(0, 0, .15) + rnd(K, 1)[0] * .3, W * K.uniform(.16, .22), min(.024, np.interp(u, np.linspace(0, 1, 25), qt) * .75), TW)
@@ -68,7 +68,7 @@ def elm(seed, H, W, n):
     for j, v in enumerate((.50, .60, .69, .77, .84, .90, .95)): g = j * 2.4 + seed; o = V(math.cos(g), math.sin(g), 0); p0 = spline(ax[1:], v); m = lerp(1.9, .9, (v - .5) / .45); r1 = min(.05, np.interp(v, np.linspace(0, 1, 25), at_) * .6); bq = np.array([p0, p0 + o * m * .45 + V(0, 0, m * .55), p0 + o * m + V(0, 0, m * .85)]); L.append(tube(bq, [r1, r1 * .55, .0015], 5, 6, **B)); L += [w for u in (.45, .72) for w in twigged(K, spline(bq, u), bq[2] - bq[1] + rnd(K, 1)[0] * m * .5, m * .5, r1 * .42, hx('#6a5d50'))]      # the stem goes on above the bark's own net
     for i in range(7): a = i * 2.4; q = math.sqrt(i / 7) * W * .42; C.append((V(math.cos(a) * q, math.sin(a) * q, H * (.925 - .09 * (q / W / .42) ** 2)) - V(0, 0, .6), 1.45 * W / 5.3))
     for i in range(3): a = i * 2.1 + seed; C.append((V(math.cos(a) * W * .22, math.sin(a) * W * .22, H * .64), 1.3 * W / 5.3))
-    L.append(TM.grown(ST, ('#3d342e', '#8a7b6a', '#75755f', '#a89b88'), seed, .125, .034, top=6.6)); W_.append((L[-1], 3400))
+    L.append(TM.tree('elm', ax[1:], [min(r, .46), r * .98, r * .56, .04], ST, top=6.6)); W_.append((L[-1], 3400)); L.append(TM.butt('elm'))
     col = (hx('#294728'), hx('#4c7731'), hx('#92a945'))
     for c, cr in C:
         Rq = np.random.RandomState(int(abs(c[0] * 911 + c[1] * 577 + c[2] * 131) * 10) % 99991); q = Rq.uniform(.92, 1.07, 3); k = [m * q[i] for i, m in enumerate(col)]; rr = V(cr * 1.1, cr * 1.1, cr * .80)
@@ -76,10 +76,11 @@ def elm(seed, H, W, n):
     return join(L), far(W_, 26000, four=True, blunt=.92)
 for i, (H, W, n) in enumerate([(12.2, 4.8, 6), (11.2, 4.5, 5), (13.0, 5.1, 7)]): add('elm_%d' % (i + 1), lambda: elm(311 + i, H, W, n))
 def halves(L, k=.25): s = join(L); ao(s, None, .55, 0); return s, far_of(s, max(300, int(len(s.f) * k)))
-add('trunk_elm', lambda: halves(trunk('elm', (-.75, 0, .170), (.75, 0, .170), .175, .163, 341, 60, 30))); add('stump_elm', lambda: halves(stump('elm', .195, .30, 343)))
+add('trunk_elm', lambda: halves(trunk('elm', (-.75, 0, .170), (.75, 0, .170), .175, .163, 341, 60, 30))); add('stump_elm', lambda: TM.stump('elm', 1.10))
 # --- the giant old pine: a bole like a mast, bare to two thirds of its height but for dead stubs, and a flat torn crown over it
+PINEFOOT = flare(7, 351, .55, 1.0, .26, web=.46)      # one foot for them all, and for the stump
 def oldpine(seed, H, far=False):
-    R = np.random.RandomState(seed); f = plated(20, seed); g = flare(7, seed, .55, 1.0, .26); s1, s2 = R.uniform(-1, 1, 2), R.uniform(-1, 1, 2); ax = np.array([V(0, 0, -.2), V(s1[0] * .10, s1[1] * .10, H * .25), V(s1[0] * .35, s1[1] * .35, H * .5), V(s2[0] * .45, s2[1] * .45, H * .74), V(s2[0] * 1.1, s2[1] * 1.0, H * .95)]); T = np.linspace(0, 1, 26) if far else np.concatenate([np.linspace(0, .45, 118), np.linspace(.45, 1, 34)[1:]]); na = 16 if far else 60; A = np.arange(na) / na * 6.2832; Z = np.array([spline(ax, t)[2] for t in T]); rad = [np.interp(z, [0, 1.3, H * .25, H * .5, H * .74, H * .95], [.66, .57, .50, .40, .27, .07]) * g(A, z) * (1 + .05 * (noise(np.cos(A) * 1.2 + seed, np.sin(A) * 1.2, z * .5) - .5)) for z in Z]; rad[-1] = rad[-1] * (1 if far else .25); L = [bole(ax, rad, T, na, f, .55)]; at = lambda z: spline(ax, np.clip(np.interp(z, Z, T), 0, 1)); rz = lambda z: float(np.interp(z, [0, 1.3, H * .25, H * .5, H * .74, H * .95], [.66, .57, .50, .40, .27, .07]))
+    R = np.random.RandomState(seed); f = plated(20, seed); g = PINEFOOT; s1, s2 = R.uniform(-1, 1, 2), R.uniform(-1, 1, 2); ax = np.array([V(0, 0, -.2), V(s1[0] * .10, s1[1] * .10, H * .25), V(s1[0] * .35, s1[1] * .35, H * .5), V(s2[0] * .45, s2[1] * .45, H * .74), V(s2[0] * 1.1, s2[1] * 1.0, H * .95)]); T = np.linspace(0, 1, 26) if far else np.concatenate([np.linspace(0, .45, 118), np.linspace(.45, 1, 34)[1:]]); na = 16 if far else 60; A = np.arange(na) / na * 6.2832; Z = np.array([spline(ax, t)[2] for t in T]); rad = [np.interp(z, [0, 1.3, H * .25, H * .5, H * .74, H * .95], [.66, .57, .50, .40, .27, .07]) * g(A, z) * (1 + .05 * (noise(np.cos(A) * 1.2 + seed, np.sin(A) * 1.2, z * .5) - .5)) for z in Z]; rad[-1] = rad[-1] * (1 if far else .25); L = [bole(ax, rad, T, na, f, .55)] + ([] if far else [TM.butt('oldPine')]); at = lambda z: spline(ax, np.clip(np.interp(z, Z, T), 0, 1)); rz = lambda z: float(np.interp(z, [0, 1.3, H * .25, H * .5, H * .74, H * .95], [.66, .57, .50, .40, .27, .07]))
     B = dict(col=lambda t, a, p: lerp(hx('#c67a42'), hx('#8f5a3a'), ss(.35, .75, noise(np.cos(a) * 2 + p[:, 0], np.sin(a) * 2, p[:, 2] * 3))[:, None]) * (.78 + .4 * noise(p[:, 0] * 9, p[:, 1] * 9, p[:, 2] * 9))[:, None], bump=lambda t, a: .12 * (noise(np.cos(a) * 3, np.sin(a) * 3, t * 9) - .5) * 2); GR = dict(col=lambda t, a, p: lerp(hx('#a39a8e'), hx('#6f655c'), noise(np.cos(a) * 3 + seed, np.sin(a) * 3, t * 7)[:, None]))
     pads = []; n = 13
     for i in range(n):       # the living limbs: crooked, out and then up, each with its own flat cloud of needles
@@ -99,14 +100,14 @@ def oldpine(seed, H, far=False):
 for i, H in enumerate([21.4, 20.2]): add('oldPine_%d' % (i + 1), lambda: (oldpine(351 + i, H), oldpine(351 + i, H, True)))
 def bigstump(r, h, seed):
     """a stump a man could lie down on: roots like knees, the cut stepped by the axes that met in the middle, a torn ridge between"""
-    f = plated(20, seed, .40, .09); g = flare(7, seed, r, .52, .30, .46); na = 96; z0 = -.25; T = np.concatenate([np.linspace(0, .94, 30), [.97, .99, 1]]); A = np.arange(na) / na * 6.2832; R = np.random.RandomState(seed); face_ = lambda x, y: h + np.where(x > .06, -.05 - .20 * (x - .06), .13 * (x - .06)) + .016 * np.floor(noise(x * 9 + seed, y * 5) * 5) / 2 + .010 * noise(x * 30, y * 6)
+    f = plated(20, seed, .40, .09); g = PINEFOOT; na = 96; z0 = -.25; T = np.concatenate([np.linspace(0, .94, 30), [.97, .99, 1]]); A = np.arange(na) / na * 6.2832; R = np.random.RandomState(seed); face_ = lambda x, y: h + np.where(x > .06, -.05 - .20 * (x - .06), .13 * (x - .06)) + .016 * np.floor(noise(x * 9 + seed, y * 5) * 5) / 2 + .010 * noise(x * 30, y * 6)
     P, C = np.zeros((len(T), na, 3)), np.zeros((len(T), na, 3))
     for i, t in enumerate(T):
-        z = lerp(z0, h, t); k, c = f(A, np.full(na, z - z0)); rr = r * (1.06 - .06 * t) * g(A, z) * k * (.985 if i == len(T) - 1 else 1); x, y = np.cos(A) * rr, np.sin(A) * rr; P[i] = np.stack([x, y, lerp(z, face_(x, y), ss(.72, 1, t))], 1); m = ss(.50, .70, noise(np.cos(A) * 1.6 + seed, np.sin(A) * 1.6, z * 3) + .3 * (.35 - t)); C[i] = lerp(c, hx('#5f6f33') * (.7 + .6 * noise(np.cos(A) * 9, np.sin(A) * 9, z * 9))[:, None], (m * .75)[:, None]) * (.72 + .28 * ss(0, .3, z))
+        z = lerp(z0, h, t); k, c = f(A, np.full(na, z - z0)); rr = r * (1 - .14 * z / 1.3) * g(A, z) * k * (.985 if i == len(T) - 1 else 1); x, y = np.cos(A) * rr, np.sin(A) * rr; P[i] = np.stack([x, y, lerp(z, face_(x, y), ss(.72, 1, t))], 1); m = ss(.50, .70, noise(np.cos(A) * 1.6 + seed, np.sin(A) * 1.6, z * 3) + .3 * (.35 - t)); C[i] = lerp(c, hx('#5f6f33') * (.7 + .6 * noise(np.cos(A) * 9, np.sin(A) * 9, z * 9))[:, None], (m * .75)[:, None]) * V(1.17, 1.15, 1.02) * (.90 + .10 * ss(0, .3, z))
     m = len(T); i, j = np.meshgrid(np.arange(m - 1), np.arange(na), indexing='ij'); a, b = (i * na + j).ravel(), (i * na + (j + 1) % na).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, b, b + na], 1), np.stack([a, b + na, a + na], 1)])); s.c = np.clip(C.reshape(-1, 3), 0, 1); s.normals(); c = face(P[-1], (0, 0, 1), WOOD['oldPine'], seed, 0, 17); c.p[na:, 2] = face_(c.p[na:, 0], c.p[na:, 1]); c.n = None; c.normals(); c.c = np.clip(c.c * (.84 + .30 * noise(c.p[:, 0] * 40, c.p[:, 1] * 9))[:, None], 0, 1); L = [s, c]
     for i in range(34): y = R.uniform(-.82, .82) * r; x = .06 + R.uniform(-.03, .03); q = R.uniform(.05, .17) * (1.2 - abs(y) / r); L.append(lock([V(x, y, h - .05), V(x + R.uniform(-.01, .01), y, h + q * .5), V(x + R.uniform(-.03, .03), y + R.uniform(-.02, .02), h + q)], [.026, .019, .002], [.012, .010, .002], V(1, 0, 0), 3, 0, 5)); L[-1].c = np.tile(hx('#e3b179') * R.uniform(.74, 1.08), (len(L[-1].p), 1))
     return halves(L)
-add('stump_oldPine', lambda: bigstump(.60, .55, 361))
+add('stump_oldPine', lambda: bigstump(.66, .55, 361))
 def biglog(seed=363):
     """five metres of the old pine, limbed: cut faces with their years, pale ovals where the axe took the limbs"""
     L_, R = 5.0, np.random.RandomState(seed); f = plated(18, seed, .50, .085); T = np.concatenate([[0, .003], np.linspace(.012, .988, 74), [.997, 1]]); sc = [(R.uniform(.10, .92), R.uniform(0, 6.283), R.uniform(.055, .095)) for _ in range(8)]
