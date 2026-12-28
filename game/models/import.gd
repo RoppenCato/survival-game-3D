@@ -92,8 +92,21 @@ func _local(d: Dictionary) -> Transform3D:
 
 func _bytes(i: int) -> PackedByteArray:
 	var a: Dictionary = j.accessors[i]
-	var v: Dictionary = j.bufferViews[int(a.bufferView)]
 	var n: int = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a.type] * {5121: 1, 5123: 2, 5125: 4, 5126: 4}[int(a.componentType)]
+	if a.has("sparse"):   # nought all over but for a few (a face whose lids close)
+		var few: Dictionary = a.sparse
+		var all := PackedByteArray()
+		all.resize(n * int(a.count))
+		var iv: Dictionary = j.bufferViews[int(few.indices.bufferView)]
+		var vv: Dictionary = j.bufferViews[int(few.values.bufferView)]
+		var io := int(iv.get("byteOffset", 0)) + int(few.indices.get("byteOffset", 0))
+		var vo := int(vv.get("byteOffset", 0)) + int(few.values.get("byteOffset", 0))
+		var wide: int = {5121: 1, 5123: 2, 5125: 4}[int(few.indices.componentType)]
+		for k in int(few.count):
+			var at: int = bin.decode_u32(io + k * 4) if wide == 4 else (bin.decode_u16(io + k * 2) if wide == 2 else bin[io + k])
+			for b in n: all[at * n + b] = bin[vo + k * n + b]
+		return all
+	var v: Dictionary = j.bufferViews[int(a.bufferView)]
 	assert(int(v.get("byteStride", n)) == n)
 	var o := int(v.get("byteOffset", 0)) + int(a.get("byteOffset", 0))
 	return bin.slice(o, o + n * int(a.count))
