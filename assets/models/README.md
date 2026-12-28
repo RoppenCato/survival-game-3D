@@ -30,6 +30,9 @@ far: oak 20,000 (20,000), elm 25,000 to 26,000 (23,000 to 30,000), birch 10,800 
 and `B`: `tools/sculpt/karve_looks.py`, then `pieces_glb.py` and `to_shapes.gd` as above. What ends in A or B is white: the game gives it its colour. `karveHull`, `stemDragon`, `karveKeel`, `karveRibs`, `karvePole`,
 `karveYard`, `karveBrace1` and `-1` are cut out of the browser version's `karve`, `karve_keel`, `karve_ribs` and `karveMast` by `tools/art/karve_parts.gd`, and have no `.glb`.
 
+**For the smithy, the byres and the stores (`tools/sculpt/barn.py`, Bruce, with the same kit and steps as `goods.py`):** `toolRail`, `ironBars`, `mould`, `grindstone`, `stallSide`, `hayHeap`, `swallowNest`, `eggs`, `cheeses`, `grainBin`,
+`mouse`, `hideFrame`, `ivory`, `toyShip`. Where they stand: `HOLDS` and `SMITHY` in `game/src/indoors.gd`.
+
 **New pieces (2026-12-28, `tools/sculpt/goods.py`), named after the thing in the bag**, so whatever shows a thing can ask for the shape of its own name first and fall back on `grassSheaf`:
 `leather sinew antler berries venison roastVenison boarMeat roastBoar elmWood loomParts wolfBlood` lie on the ground, their middle over 0. For eating: `spoon` and `cup` go in the right fist as they
 are (`fig.hold("R", "spoon")`); `bowl`, full of stew, stands on the open left palm: held in "L", moved 0.025 along z and turned 90 degrees about x. Movements for them: `eat`, `drink`, and `sit_eat`,
