@@ -30,7 +30,7 @@ func start() -> void:
 func go(where: String, p: Variant = null) -> void:
 	if at == where and p == null: return
 	at = where
-	if p == null: p = {"x": -2.38 - Houses.HW, "z": 24.35, "yaw": 1.5}
+	if p == null: p = {"x": -5.98, "z": 24.35, "yaw": 1.5}
 	x = p.x
 	z = p.z
 	home = p.get("yaw", 0.0)
