@@ -21,6 +21,7 @@ static var keep := true              ## tests play without saving
 static var tool: Variant = null      ## the mallet, while he builds
 static var talk: Variant = null      ## {who, t: lines, i, then: Callable, q: who stands there}
 static var now := 0.0
+static var _talked := {"t": -9.0, "p": Vector3.ZERO}   ## when and where the last talk ended
 static var _later: Array = []
 static var _hurt_at := -99.0
 static var _spent_at := -9.0
@@ -46,6 +47,7 @@ static func start() -> void:
 	S = fresh()
 	tool = null
 	talk = null
+	_talked.t = -9.0
 	now = 0.0
 	_later = []
 	_hurt_at = -99.0
@@ -491,6 +493,7 @@ static func hush() -> void:
 	if talk == null: return
 	if talk.q: talk.q.talk = 0
 	talk = null
+	_talked = {"t": now, "p": hero().p}
 	UI.speech(null, null)
 
 ## The roast handed over: the day runs down to dusk, and he sits by the fire.
@@ -619,6 +622,7 @@ static func what() -> Variant:
 	var p: Vector3 = h.p
 	if h.down or S.aboard == 2: return null
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
+	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:
 		var to = Ship.ashore() if S.aboard == 3 else Boat.ashore()
 		return {"label": "Step out on the ice" if to[2] else "Step ashore", "x": p.x, "y": p.y + 1.6, "z": p.z, "go": Ship.leave if S.aboard == 3 else Boat.leave} if to else null
@@ -657,7 +661,7 @@ static func what() -> Variant:
 		Snd.say("creak", 0.7))
 	for f in fires(): _at_fire(f, far.call(f), p, add)
 	var g = gap()
-	if g:
+	if g and now - _talked.t > 1.8 and not (A and _before(A, p, g)):
 		var c: Dictionary = Build.KIND[g.k].c
 		add.call({"wall": "Mend the wall", "roof": "Lay the roof", "ridge": "Lay the ridge"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c})
 	for b in Things.beds + pieces("bed") + Village.beds: _at_bed(b, far.call(b), p, add)
@@ -678,6 +682,14 @@ static func what() -> Variant:
 	for o in all:
 		if best == null or o.d < best.d: best = o
 	return best
+
+## Somebody close by is whom he looks at, rather than a place: both he and the eye are turned more to him.
+static func _before(who: Variant, p: Vector3, g: Dictionary) -> bool:
+	if who.d > 2.7: return false
+	var him := Vector2(who.x - p.x, who.z - p.z).normalized()
+	var it_ := Vector2(g.x - p.x, g.z - p.z)
+	if it_.length() < 0.1: return false
+	return [hero().yaw, Main.it.view.yaw].all(func(a: float) -> bool: return Vector2(sin(a), cos(a)).dot(him - it_.normalized()) > 0.0)
 
 static func _at_fire(f: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	if d > 2.3 or absf(f.y - p.y) > 1.0: return

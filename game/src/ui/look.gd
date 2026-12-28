@@ -38,7 +38,7 @@ static func start() -> void:
 	medium = _weight(up, 600)
 	bold = _weight(up, 760)
 	italic = _weight(slant, 480)
-	bold_italic = _weight(slant, 700)
+	bold_italic = _weight(slant, 660)
 	var g := Gradient.new()
 	g.set_color(0, Color(1.0, 0.90, 0.72, 0.10))
 	g.set_color(1, Color(0, 0, 0, 0.24))
