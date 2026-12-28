@@ -4,7 +4,7 @@ extends "res://tests/play1.gd"
 ## says what must be heard, what must not, and which music; then no sound may come so often that it tires him (MOST).
 ## The whole list goes to C:/folder/heard_<scene>.json; studios/sound/tools/heard.py makes a table of it, with how loud each is at his ear.
 
-const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "storm", "rite", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
+const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "critters", "storm", "rite", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
 
 ## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
 const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8}      # a blow is several at once, and each of three wolves gives its warning
@@ -349,6 +349,43 @@ func _cavern() -> void:
 	want(to < INF and to - from_ > 60.0, "he was under the ground and came out")
 	want(open.is_empty(), "nothing of the open is heard in there: %s" % [open.keys()])
 	await heard(["drip", "step_rock", "drop"], [], [], "cave")
+
+## The small beasts of the cave, one after another, and his feet in a puddle.
+func _critters() -> void:
+	await tp(Cave.MOUTH.out.x, Cave.MOUTH.out.z)
+	await secs(1.0)
+	Cave.enter()
+	await secs(2.0)
+	Play.S.torch_on = true
+	Play.wear()
+	for b: Foe in Beasts.list: b.held = true
+	var s: CaveSmall = Cave.it.small
+	var stand := func(x: float, z: float, yaw: float) -> void:
+		h().p = Vector3(Cave.AT.x + x, Cave.height(Cave.AT.x + x, Cave.AT.z + z), Cave.AT.z + z)
+		h().v = Vector3.ZERO
+		h().yaw = yaw
+		main.view.yaw = yaw
+	s._rat_next = 999.0
+	await begin()
+	var f: CaveSmall.Frog = s._frogs[0]
+	stand.call(f.home.x + 0.6, f.home.z + 0.6, 0.0)
+	await secs(1.5)
+	stand.call(69.0, 77.0, 0.0)
+	await step(2)
+	s._rat_next = 0.0
+	await secs(6.0)
+	stand.call(s._asleep[0][0] - 4.2, s._asleep[0][2] - 0.6, PI / 2.0)
+	await secs(1.0)      # the eye comes after
+	stand.call(s._asleep[0][0] - 2.2, s._asleep[0][2] - 0.3, PI / 2.0)
+	await secs(6.0)
+	var q: Array = s.plain.puddles.reduce(func(a, b): return a if a[3] > b[3] else b)      # the widest of them
+	for i in 3:
+		stand.call(q[0] - q[3] * 0.6, q[2], PI / 2.0)
+		key(KEY_W)
+		await secs(0.5)
+		key(KEY_W, false)
+		await secs(0.2)
+	await heard(["frog", "rat_run", "bats_burst", "step_water"], ["splash"], [], "cave")
 
 func _storm() -> void:
 	await _hour(13.0)

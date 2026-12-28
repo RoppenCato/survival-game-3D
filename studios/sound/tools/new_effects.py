@@ -1752,19 +1752,58 @@ def bat():
     return many(5, one)
 
 
+def claw(g, tail=0.007): return norm(strike(band(rate(ref("footstep_concrete_00%d.ogg" % g.integers(0, 5), -18), g.uniform(2.4, 3.2)), 1900, 11000), tail), 0)
+
+
 @sound("rat", like="drop", up=1, kind="soft", bus="World", spread=0.07)
 def rat():
-    """A rat makes off over the stones: small claws in two or three quick runs, sometimes a squeak."""
+    """A rat sits up and looks at him: a thin squeak or two, and its claws set down."""
     def one(i):
-        g = np.random.default_rng(120 + i); L = []; t = 0.0
-        for run in ((9, 12), (14,), (7, 6, 9), (11, 8), (8, 13))[i]:
-            for k in range(run):
-                s = norm(strike(band(rate(ref("footstep_concrete_00%d.ogg" % g.integers(0, 5), -18), g.uniform(2.1, 2.8)), 900, 9000), 0.007), 0)
-                L.append((s, t, g.uniform(-9, -3) - 5 * abs(k / run - 0.4))); t += g.uniform(0.032, 0.05)
-            t += g.uniform(0.09, 0.2)
-        if i % 2 == 0: L.append((squeak(i + 3, 4.6), 0.12, -7))
-        return fade(far(lay(t + 0.1, *L), 0.8, -13, 4000, i), 0.0005, 0.3)
+        g = np.random.default_rng(120 + i); L = [(squeak(i + 3, (4.6, 5.2, 4.9, 5.6, 5.0)[i]), 0.02, 0)]
+        if i % 2: L.append((squeak(i + 5, 5.8), 0.2, -4))
+        for k in range(3): L.append((claw(g), 0.3 + 0.05 * k + g.uniform(0, 0.02), -9 - 2 * k))
+        return fade(far(lay(0.5, *L), 0.7, -14, 4000, i), 0.0005, 0.25)
     return many(5, one)
+
+
+@sound("rat_run", like="drop", up=2, kind="soft", bus="World", spread=0.07)
+def rat_run():
+    """It scurries along the wall: claws on stone, four and four, as quick as its feet go; the voice stays where the rat is, so one follows the other as it runs."""
+    def one(i):
+        g = np.random.default_rng(140 + i); L = []; t = 0.0; k = 0
+        while t < 0.72:
+            L.append((claw(g, 0.006), t, (0, -4, -2, -6)[k % 4] + g.uniform(-2.5, 0) - 3 * abs(t / 0.72 - 0.45)))
+            t += (0.026, 0.034, 0.026, 0.044)[k % 4] * g.uniform(0.9, 1.12); k += 1
+        L.append((norm(band(rustle(i, 0.6, 1500, 7000, 0.4), 1500, 7000), 0), 0.05, -21))
+        return fade(far(lay(0.8, *L), 0.4, -16, 4500, i), 0.0005, 0.2)[:int(0.95 * SR)]
+    return [fade(x, 0.0005, 0.12) for x in many(6, one)]
+
+
+@sound("bats_burst", like="swish", up=-3, kind="long", bus="World", spread=0.03)
+def bats_burst():
+    """Six and twenty of them let go of the roof within a second, wheel about his head and are gone the way he came: wings thick as rain, squeaks, a rush of air, and the dark again."""
+    def one(i):
+        g = np.random.default_rng(160 + i); W_ = [flap(k) for k in range(8)]; Q = [squeak(k, r) for k, r in enumerate((6.4, 7.2, 8.0, 6.8, 7.6, 8.4, 7.0, 6.6, 7.8))]; L = []
+        for b in range(26):
+            t0 = 1.05 * ((b * 0.618) % 1.0); on = g.uniform(1.0, 1.5); hz = g.uniform(11.5, 15); near = g.uniform(0.35, 0.6); own = g.uniform(-6, 0)      # each its own way past his ear
+            for k in range(int(on * hz)):
+                u = k / (on * hz); L.append((W_[(b + k) % 8], t0 + k / hz + g.uniform(0, 0.01), own - 22 * abs(u - near) - 5))
+            if b % 2 == 0: L.append((Q[b % 9], t0 + g.uniform(0, 0.5), g.uniform(-11, -3)))
+            if b % 5 == 0: L.append((Q[(b + 4) % 9], t0 + g.uniform(0.5, 1.0), g.uniform(-14, -7)))
+        n = lay(2.6, *L); air = norm(band(whoosh(SWING[1], 0.42, 1.9, 140, 1500, 0.5), 140, 1500), 0)
+        x = lay(2.6, (norm(n, 0), 0, 0), (air, 0.25, -11)); m = len(x); t = np.arange(m) / SR
+        away = np.clip((t - 1.45) / 0.95, 0, 1); x = x * (1 - away) + lowpass(x, 1500) * away * 0.45      # they go: softer and duller
+        return fade(far(x, 1.1, -13, 3000, i), 0.004, 0.6)[:int(3.1 * SR)]
+    return [fade(x, 0.004, 0.4) for x in many(3, one)]
+
+
+@sound("frog", like="drip", up=-3, kind="soft", bus="World", spread=0.06)
+def frog():
+    """A frog goes into the puddle: a small round plop, a few drops, and a push of water."""
+    def one(i):
+        d = rate(ref(RC + "drop_%d.wav" % (1 + (i * 2) % 6), -20), (0.62, 0.7, 0.57, 0.66)[i]); s = fade(band(ref(SP[(0, 5, 2, 3)[i]], -16), 600, 6000)[:int(0.16 * SR)], 0.0008, 0.12)
+        return fade(far(lay(0.4, (highpass(d, 200), 0, 0), (norm(s, 0), 0.002, -7), (rate(d, 1.7), 0.15, -15)), 0.8, -15, 3500, i), 0.0005, 0.3)
+    return many(4, one)
 
 
 @sound("drip_near", like="drip", up=-1, kind="soft", bus="World", spread=0.09)

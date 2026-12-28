@@ -183,7 +183,11 @@ static func startled(b: Foe) -> void:
 ## For `Snd.step`. deck: he stands on boards laid over the ground.
 static func ground(h: Hero, deck: bool) -> String:
 	var p := h.p
-	if Cave.inside(): return "wood" if Cave.on_bridge(p) else "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
+	if Cave.inside():
+		if Cave.on_bridge(p): return "wood"
+		var lies: float = Cave.it.small.puddle(p.x, p.z)
+		if not is_nan(lies) and p.y < lies + 0.2: return "water"
+		return "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
 	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
 	if deck or Hero._boards(p.x, p.z) > 0.0: return "wood"
 	if h.wet > 0.04: return "water"
