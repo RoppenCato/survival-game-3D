@@ -20,7 +20,7 @@ static var ear: Ear
 
 var main: Main
 var out := ""
-var faults := 0
+static var faults := 0      ## static: a test that loads a save starts the scene anew, and its faults from before were forgotten (until 2026-12-28)
 var secs_played := 0.0
 var _n := 0
 
