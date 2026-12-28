@@ -302,7 +302,7 @@ func _drops(dt: float, p: Vector3) -> void:
 			continue
 		_falling.erase(d)
 		if g < Cave.AT.y - 15.0: continue   # into the deep, unheard
-		Snd.say("drip", maxf(0.1, 1.1 - Vector2(at.x - p.x, at.z - p.z).length() / 13.0), (0.7 if wet else 0.95) + randf() * 0.3)
+		Snd.at("drip", at, 1.1, (0.7 if wet else 0.95) + randf() * 0.3)
 		if wet: _ripple(at.x, at.z)
 		else: Bits.burst("drop", Vector3(at.x, g + 0.03, at.z), 4, 0.0, 0.45)
 

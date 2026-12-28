@@ -32,6 +32,9 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
 #ifdef TWIG
   float bare=0.; if(CUSTOM1.w>0.){ float o=CUSTOM1.w>1.?0.:CUSTOM1.w*.7; bare=smoothstep(o,o+.3,uWinter); VERTEX+=CUSTOM1.xyz*max(bare,uSpring*(CUSTOM1.w>1.?1.:.15+.45*CUSTOM1.w)); sway*=1.-.65*bare; }
 #endif
+#ifdef SPRING
+  /* no berries in winter (gather.gd, NO_WINTER) */ if(uWinter>.5&&CUSTOM0.r>.2&&CUSTOM0.r>max(CUSTOM0.g,CUSTOM0.b)*2.3) VERTEX=vec3(0.);
+#endif
   vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 #ifndef MULTI
   if(foot.x<0.&&VERTEX.y<-foot.x&&length(VERTEX.xz)<foot.y*4.5){ /* the roots, not the tips of low branches */ float r=length(VERTEX.xz); cutf=1.; VERTEX.xz*=min(1.,foot.y/max(r,.001)); VERTEX.y=-foot.x; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
@@ -81,6 +84,8 @@ void fragment(){
   if(vLf>.5){ if(vLf>1.01&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<vLf-1.) discard; } else { vec3 fp=vW-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
     float keep=clamp((length(fp)-3.0)/.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
+#elif defined(STAYS)
+    float keep=1.; /* it goes only where it hides him */
 #else
     float keep=clamp((length(fp)-1.1)/1.5,0.,1.);
 #endif

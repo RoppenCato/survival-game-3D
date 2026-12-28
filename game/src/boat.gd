@@ -325,7 +325,7 @@ func _stroke(dt: float, I: Hands) -> float:
 	var was := _ph
 	_ph = fposmod(_ph + dt / (HASTE if I.k.shift else STROKE), 1.0)
 	if was < PULL[0] and _ph >= PULL[0]:
-		Snd.say("oar", 1.6)
+		Snd.say("oar", 0.9)
 		_drip(2.2, 0.0, 7, 1.0, 0.8, 0.9, 1.5)
 	if was < PULL[1] and _ph >= PULL[1]: _drip(2.1, -0.9, 4, 0.7, 1.0, 0.7, 1.6)
 	if _ph <= PULL[0] or _ph >= PULL[1]: return 0.0

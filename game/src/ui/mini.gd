@@ -34,7 +34,7 @@ func _middle() -> Vector2: return Vector2(size.x - 18.0 - 125.0, 18.0 + 125.0 - 
 
 func tick(dt: float) -> void:
 	var panel := UI.is_open()
-	visible = panel in ["", "bag", "shop"] and Main.it.hud.visible
+	visible = panel in ["", "bag", "shop"] and Main.it.hud.visible and Main.it.view.shows == null
 	if not visible: return
 	var m := _middle()
 	paper.position = m - paper.size / 2.0

@@ -142,6 +142,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Ch1.start(self)
 	Runes.start()
 	Lying.start()
+	Ears.start()
 	Frost.start()
 	UI.start(glass)
 	if args.has("arena"):
@@ -195,7 +196,7 @@ func new_game(n: int, name_: String, chapter := 0) -> void:
 
 ## A panel, the board of pieces or a fade is over the picture: he stands idle.
 func busy() -> bool:
-	return UI.is_open() != "" or Builder.board_open() or UI.fading != null
+	return UI.is_open() != "" or Builder.board_open() or UI.fading != null or view.shows != null
 
 func building(on: bool, kind := "") -> void:
 	if on != hands.build or on and kind: Builder.open(on, kind)
@@ -343,6 +344,7 @@ func _frame(real: float) -> void:
 	Boat.tick(dt)
 	Ch1.tick(dt)
 	Lying.tick(dt)
+	Ears.tick(dt)
 	Cave.tick(dt)
 	Ship.tick(dt)
 	Fish.tick(dt)

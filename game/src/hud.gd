@@ -81,11 +81,11 @@ func tick(dt: float) -> void:
 	cam = Main.it.cam
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
-	var playing: bool = panel == ""
-	bars.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
+	var playing: bool = panel == "" and Main.it.view.shows == null      # while something is shown to him the glass is clear
+	bars.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
 	world.visible = playing
-	mini.visible = panel in ["", "bag", "shop"] and not Builder.board_open()
+	mini.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
@@ -327,7 +327,7 @@ var _words_on := false
 func _draw_words(c: Control) -> void:
 	_words_on = not UI.said.is_empty() or not UI.told_keys.is_empty()
 	if not UI.said.is_empty() and UI.is_open() == "": _speech(c)
-	if not UI.told_keys.is_empty() and UI.is_open() == "": _keys(c)
+	if not UI.told_keys.is_empty() and UI.is_open() == "" and Main.it.view.shows == null: _keys(c)
 
 func _speech(c: Control) -> void:
 	var s: Dictionary = UI.said

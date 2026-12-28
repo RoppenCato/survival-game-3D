@@ -216,6 +216,12 @@ static func _can() -> bool:
 	var I: Hands = Main.it.hands
 	return not (h.down or h.fixed and not h.fixed.get("arms") or h.heavy or h.swim or I.build)
 
+## Whether he is in the middle of it: a foe is at him, not one that only stands off and watches or warns.
+static func at_him(near := 7.0) -> bool:
+	for b: Foe in Beasts.list:
+		if b.alive and b.K.has("foe") and b.d < near and not b.calm() and b.st not in ["warn", "rouse", "flee", "scared"]: return true
+	return false
+
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:
 	return o.is_empty() or o.has("blow") and o.t > o.dur * o.hit + FEEL.free
@@ -515,6 +521,7 @@ static func _bash_lands() -> void:
 
 ## Struck by b with a blow A: thrown back in the instant the guard goes up, dulled behind it, gone by in the dash. "miss", "parry", "block" or "hit".
 static func struck(d: float, b: Foe, A := {}) -> String:
+	Wild.startle()
 	var h: Hero = Main.it.hero
 	if h.dash:
 		slipped(b)
@@ -745,7 +752,7 @@ static func shoot(b: Foe) -> void:
 	var v: Vector3 = (h.p + Vector3(h.v.x, 0, h.v.z) * t * 0.75 + Vector3(0, 1.15, 0) - p).normalized() * speed
 	v += Vector3((randf() - 0.5) * 0.9, 6.0 * t / 2.0, (randf() - 0.5) * 0.9)
 	_send({"p": p, "v": v, "g": 6.0, "from": null, "d": b.K.dmg * b.dm, "foe": b, "it": "arrow"})
-	Snd.say("shoot", 0.8)
+	Snd.at("shoot", p, 0.8)
 
 static func _fly(dt: float) -> void:
 	var h: Hero = Main.it.hero
@@ -787,7 +794,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 	var sea := Sea.level(a.p.x, a.p.z) if a.p.y < 1.0 else -9.0
 	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1 and Ice.at(a.p.x, a.p.z) <= 0.0:
 		Bits.splash(a.p.x, a.p.z, 0.35)
-		Snd.say("splash", 0.4)
+		Snd.at("splash", a.p, 0.4)
 		return true
 	# the whole way it flew is looked at, from his own chest on: an arrow never skips a wall
 	var s0: Vector3 = a.from if a.from else was
@@ -805,7 +812,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 		a.ax = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
 		a.m.global_position = q - u * (0.12 if what == "wood" else 0.18)
 		a.b = a.m.global_basis
-		Snd.say("chop", 0.35 if what == "wood" else 0.15, 1.6)
+		Snd.at("arrow", q, 0.8 if what == "wood" else 0.4, 1.0 if what == "wood" else 0.8)
 		Bits.burst("chip" if what == "wood" else "dust", q, 4)
 		return true
 	return false
@@ -836,8 +843,8 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	stat.hits += 1
 	stat.dealt += minf(d, b.hp)
 	b.hurt(d, a.p - u * 3.0, 0.7, {"sly": true, "him": true})
-	Snd.say("hit")
-	Snd.say("cut", 0.4, 1.3)
+	Snd.at("hit", a.p, 0.8)
+	Snd.at("arrow", a.p, 0.7)
 	hold(FEEL.stop.arrow)
 	Edge.strike(a.p, 0.0)
 	Fight.ask(UI, "flash", ["mark"])
@@ -1100,7 +1107,7 @@ static func tick(dt: float, real: float) -> void:
 	# the blade is heard as it whips, not when he is pressed to it
 	if o.has("blow") and not _spoke and o.t > o.dur * o.hit - 0.075:
 		_spoke = true
-		Snd.say("swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else 0.95 if o.end or o.kind != "sword" else 1.15)
+		Snd.say("spear" if o.kind == "spear" else "swish", 1.6 if o.end else 1.4, 1.4 if o.kind == "fist" else 0.95 if o.end or o.kind != "sword" else 1.15)
 	# the guard comes up as soon as the blow has landed, or takes the place of one only just begun
 	if rmb and k != "bow" and o.has("blow") and (_free(o) or o.t < 0.05):
 		h.one = {}
@@ -1158,7 +1165,7 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 		if armed() and h.one.is_empty():
 			var was := draw
 			draw = minf(1.0, draw + dt / BOW.draw)
-			if was == 0.0: Snd.say("creak", 0.35, 1.5)
+			if was == 0.0: Snd.say("bowdraw", 0.8, 0.85)
 			if was < 1.0 and draw >= 1.0: UI.flash("full")
 		Stance.drawn(h, draw, dt)
 	elif rmb and free:

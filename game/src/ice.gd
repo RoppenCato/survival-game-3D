@@ -12,7 +12,7 @@ extends Node3D
 const T := 1.5                                  ## a tile of the 2D game, metres
 const DEF := {"near": 5.0, "far": 38.0, "far_th": 0.30, "vein": 21.0, "vein_w": 0.12, "vein_lift": 0.62, "patch": 45.0, "patch_k": 0.16, "lead": 33.0, "lead_at": 0.80, "lead_from": 0.5,
 	"lake_mid": 0.46, "river": 0.36, "open": 0.1, "safe": 0.6, "rate": 1.0, "pow": 1.5, "ease": 0.15, "ease_thick": 0.6, "still_after": 0.4,
-	"creep": 0.5, "creep_v": 2.2, "run_v": 6.6, "run": 3.0, "heavy": 2.0, "leap_v": 9.6, "leap": 0.28, "weak": 1.5, "creak": [0.3, 0.55, 0.8], "hole": 0.92, "edge": 0.60, "climb": 0.3, "climb_s": 0.45, "cell": 1.5,
+	"creep": 0.5, "creep_v": 2.2, "run_v": 6.6, "run": 3.0, "heavy": 2.0, "leap_v": 9.6, "leap": 0.28, "weak": 1.5, "creak": [0.3, 0.55, 0.8], "warn": 0.45, "hole": 0.92, "edge": 0.60, "climb": 0.3, "climb_s": 0.45, "cell": 1.5,
 	"cold": 8.0, "cold_rate": 2.5}              ## cold: the health a fall costs at once, and a second for as long as he is in the winter water (for whoever moves him)
 const LAT := 128                                ## the noise: random numbers on a lattice, the same for the card and for him
 const HOLES := 12
@@ -22,6 +22,7 @@ static var grown := 0.0                         ## how much of winter's ice ther
 static var holes: Array = []                    ## [x, z, radius, age]
 static var strain := 0.0
 static var _lvl := 0
+static var _since := 9.0                       ## seconds since it last creaked: whoever runs is warned three times before it goes, each `warn` seconds after the last
 static var _still := 0.0
 static var _fast := false
 static var _weak := {}                          ## where it has cracked: cell -> how much
@@ -174,12 +175,22 @@ static func over() -> bool:
 
 static func _cell(x: float, z: float) -> Vector2i: return Vector2i(floori(x / DEF.cell), floori(z / DEF.cell))
 
+## Nobody goes through unwarned: from the first creak to the breaking there are three, each `warn` seconds after the last, however fast he runs.
+static func _warned(dt: float) -> void:
+	_since += dt
+	var no_more := 1.0
+	if _lvl == 0: no_more = DEF.creak[1]
+	elif _since >= DEF.warn: no_more = [0.0, DEF.creak[2], 1.0, 2.0][_lvl]
+	else: no_more = DEF.creak[_lvl] if _lvl < 3 else 1.0
+	strain = clampf(strain, 0.0, no_more - 0.001)
+
+
 ## A step of him who walks on it: how fast, whether he carries something heavy, whether he stands on it now.
 static func step(dt: float, p: Vector3, v: float, heavy := false, on := true) -> Array:
 	var ev := []
 	if not on:
 		strain = maxf(0.0, strain - DEF.ease_thick * dt)
-		_lvl = 0
+		if strain < 0.05: _lvl = 0      # what it has said still counts while it is strained: a leap does not begin the warnings anew
 		_still = 0.0
 		_fast = false
 		return ev
@@ -195,13 +206,16 @@ static func step(dt: float, p: Vector3, v: float, heavy := false, on := true) ->
 		var c := _cell(p.x, p.z)
 		var w: float = _weak.get(c, 0.0)
 		strain += (DEF.rate * thin * k * (1.0 + DEF.weak * w) - DEF.ease) * dt
+		_warned(dt)
 		if strain > w: _weak[c] = minf(1.0, strain)
-	else: strain -= DEF.ease_thick * dt
-	strain = maxf(0.0, strain)
+	else:
+		strain -= DEF.ease_thick * dt
+		_warned(dt)
 	var lvl := 0
 	for i in 3:
 		if strain >= DEF.creak[i]: lvl = i + 1
 	if lvl > _lvl:
+		_since = 0.0
 		ev.append({"k": "creak", "lvl": lvl, "x": p.x, "z": p.z})
 		mark(p.x + (randf() - 0.5) * 0.5, p.z + (randf() - 0.5) * 0.4, 0.95 + lvl * 0.75, 2 + lvl)
 	_lvl = lvl if lvl < _lvl - 1 or strain < 0.05 else maxi(_lvl, lvl)

@@ -10,7 +10,9 @@
 - **How strong the offer is** goes by the beast: boar and deer call up the gentle ones, a wolf the strong ones first.
 - **Four places in him:** hand, foot, eye, heart, one rune in each (Robin). A taken stone goes into an empty place by itself. **The library stands round the altar as small stones**
   (Robin), the woken ones red; E at another wakes it there for 5 health, and nowhere else.
-- **The seven runes** (names from the 2D game): Bloodlust (hand), the Cat's Hush and the Hunter's stride (foot), Sugar rush and Keen eye (eye), the Blood-debt and the Stone guard (heart).
+- **The seven runes:** the Raven-feeder (hand, `bloodlust`), the Cat's Hush and the Hunter's stride (foot), Sugar rush and the Keen Eye (eye), the Blood-debt and the Stone guard (heart). The Cat's Hush,
+  the Blood-debt and Sugar rush are Robin's names (2026-10-24); the Raven-feeder and the Keen Eye are the canon's, not yet seen by him. What they do is said without numbers (Lorne, LD).
+- **Arnor speaks at the blót** if he lives within 30 m of it: a word for the season as the blood falls, another when the lightning has written.
   Ár and Bear strength are gifts beside them, always with him.
 - **Winter** gives no berries, grass, flax, angelica or roseroot by hand.
 - **Tested by script** (`play1 altar`): laid too early, laid in time, the storm, a stone taken, winter by morning, another woken. **Not tested:** how each rune feels in play; the runes' numbers are first settings.

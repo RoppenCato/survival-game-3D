@@ -604,7 +604,7 @@ static func _cook(dt: float) -> void:
 		if c == null: continue
 		if c.t < COOK:
 			c.t += dt
-			if c.t >= COOK: Snd.say("take", 0.5)
+			if c.t >= COOK: Snd.at("take", Vector3(f.x, f.y, f.z), 0.8)
 		if m: m.r.rotate_object_local(Vector3.RIGHT, dt * (0.9 if c.t < COOK else 0.15))
 
 # ---- what E would do here ----
@@ -665,7 +665,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
-	var fights := Fight.hunted(12.0)      # small things on the ground wait until it is over
+	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)

@@ -129,8 +129,8 @@ static func _hook() -> void:
 	var p: Vector3 = Main.it.hero.p
 	var d := 7.0 if _st.hole else Vector2(_st.x - p.x, _st.z - p.z).length()     # down in the dark under the ice, or out where it was cast
 	_st.merge({"s": "play", "t": 0.0, "ten": 0.25, "d": d, "d0": d, "pull": true, "run": 0, "next": 1.2, "big": randf_range(0.8, 1.3), "clack": 0.0}, true)
-	Snd.say("bite", 1.6)
-	Snd.say("splash", 0.7)
+	Snd.at("bite", Vector3(_st.x, 0, _st.z), 1.6)
+	Snd.at("splash", Vector3(_st.x, 0, _st.z), 0.7)
 	Bits.splash(_st.x, _st.z, 0.6)
 
 static func tick(dt: float) -> void:
@@ -165,7 +165,7 @@ static func _fly() -> Vector3:
 		_st.s = "wait"
 		_st.t = 0.0
 		_st.at = randf_range(3.0, 9.0) if good else randf_range(5.0, 15.0)
-		Snd.say("plop", 1.4)
+		Snd.at("plop", at, 1.4)
 		Bits.it.ring(_st.x, _st.z, 0.7, 0.9, 1.4)
 		Bits.burst("drop", at, 5, 0.0, 0.5)
 	return at
@@ -175,7 +175,7 @@ static func _wait(dt: float) -> Vector3:
 	if _st.t > _st.at - 1.6 and _st.t < _st.at and randf() < dt * 2.4:   # he noses at it before he takes it
 		_st.nudge = 0.2
 		Bits.it.ring(_st.x, _st.z, 0.35, 0.7, 0.9)
-		Snd.say("drip", 0.7)
+		Snd.at("drip", Vector3(_st.x, 0, _st.z), 0.7)
 	_st.nudge = maxf(0.0, _st.nudge - dt)
 	y -= _st.nudge * 0.25
 	if _st.bite > 0.0:
@@ -186,7 +186,7 @@ static func _wait(dt: float) -> Vector3:
 			_st.at = randf_range(3.0, 9.0)
 	elif _st.t > _st.at:
 		_st.bite = 1.15
-		Snd.say("plop", 2.0, 0.8)
+		Snd.at("plop", Vector3(_st.x, 0, _st.z), 2.0, 0.8)
 		Bits.splash(_st.x, _st.z, 0.3)
 	return Vector3(_st.x, y, _st.z)
 
@@ -197,7 +197,7 @@ static func _play(dt: float, h: Variant) -> Vector3:
 		_st.run = 0 if _st.run else 1
 		_st.next = randf_range(0.7, 0.7 + 0.8 * _st.big) if _st.run else randf_range(1.1, 2.7)
 		if _st.run:
-			Snd.say("splash", 0.6)
+			Snd.at("splash", Vector3(_st.x, 0, _st.z), 0.6)
 			Bits.splash(_st.x, _st.z, 0.5)
 	var runs: bool = _st.run == 1
 	if _st.pull:

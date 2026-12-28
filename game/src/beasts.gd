@@ -257,8 +257,8 @@ static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 		if b.d < far or b.grudge > 0.0 and b.d < 60.0:
 			b.st = "rouse"
 			b.t = 0.65
-			Snd.say("tell", 1.1, 0.7 if b.K.has("boss") else 1.1)
-			Snd.say(b.K.voice, 1.4 if b.K.has("boss") else 0.8, 0.62 if b.K.voice == "wolf" else 0.8)
+			Snd.at("tell", b.p, 1.1, 0.7 if b.K.has("boss") else 1.1)
+			Snd.at(b.K.voice, b.p, 1.4 if b.K.has("boss") else 0.8, 0.62 if b.K.voice == "wolf" else 0.8)
 			b.wake()
 	var m := Foes.mind(b, dt, h, list)
 	if b.cave and m and m[0] > 0.0 and b.st == "close":   # under the rock it goes round the corners and over the bridge
@@ -325,7 +325,7 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 		if out and not h.down and b.d < near and (yard > YARD or Arena.here) and absf(h.p.y - b.p.y) < 3.0:
 			b.st = "turn"
 			b.t = 0.55
-			Snd.say("boar", 0.4, 0.8)
+			Snd.at("boar", b.p, 0.4, 0.8)
 		else: return []
 	elif h.down or not out or b.d > (24.0 if b.grudge <= 0.0 else 60.0) or yard < YARD - 4.0 and not Arena.here or Vector2(b.p.x - b.hx, b.p.z - b.hz).length() > 42.0 and b.grudge <= 0.0:
 		b.st = "graze"
@@ -339,14 +339,14 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				b.wt = 0.46
 				b.t = b.wt
 				b.did = false
-				Snd.say("tell", 1.2, 1.25)
-				Snd.say("boar", 0.5, 0.9)
+				Snd.at("tell", b.p, 1.2, 1.25)
+				Snd.at("boar", b.p, 0.5, 0.9)
 			elif b.t < 0.0 and b.d < 9.0 and off < 0.4:
 				b.st = "warn"
 				b.wt = 0.75
 				b.t = b.wt
-				Snd.say("tell", 1.6)
-				Snd.say("boar", 0.55, 0.7)
+				Snd.at("tell", b.p, 1.6)
+				Snd.at("boar", b.p, 0.55, 0.7)
 				Bits.burst("dust", b.p + Vector3(0, 0.08, 0), 5, 0.4, 0.8, Vector3(-sin(b.yaw), 0, -cos(b.yaw)) * 1.5)   # it paws the ground
 			return [2.6 if b.d > 7.0 else 0.0, aw, 9.0]
 		"warn":

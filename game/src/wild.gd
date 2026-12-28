@@ -407,7 +407,7 @@ static func _scare(F: Flock) -> void:
 		for b in F.L:
 			var g := tree + _any(2.0) if tree != Vector3.INF else Vector3(c.x + d.x * 60.0, Land.height(c.x, c.z) + 19.0, c.z + d.y * 60.0) + _any(14.0) * Vector3(1, 0.4, 1)
 			b.fly(g, F.K.v, 1.4 + randf(), randf() * randf() * 0.45)
-	Snd.say("sflap", clampf(1.0 - far / 22.0, 0.0, 1.0) * (0.22 if F.sea else 0.34), 1.7 if F.sea else 2.3)
+	Snd.at("sflap", c, 0.22 if F.sea else 0.34, 1.7 if F.sea else 2.3)
 
 static func _feed(F: Flock, b: Bird, dt: float) -> void:
 	b.t -= dt
