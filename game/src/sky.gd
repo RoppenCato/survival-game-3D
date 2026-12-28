@@ -30,8 +30,9 @@ const DAY := [[0.0, NIGHT], [3.9, NIGHT],
 static var it: Sky3
 static var hour := 9.0
 static var day := 1              ## counted on at 6.1 of a morning
-static var season := "summer"    ## spring, summer, autumn, winter
-static var pace := 24.0 / 1500.0 ## hours a second: a day is twenty-five minutes
+static var season := "summer"    ## spring, summer, autumn, winter. In the game it is what the blót called (Play.S.c1.autumn)
+static var own_season := ""      ## held at this one, for pictures and tests
+static var pace := 24.0 / 1500.0 ## hours a second: in the trial piece a day is twenty-five minutes; in the game Play has the clock
 static var under := false        ## he is under the ground (the cave has a light of its own)
 static var now := {"rain": 0.0, "snow": 0.0, "mist": 0.0, "wet": 0.0, "lie": 0.0, "wind": 1.0, "moon": 1.0, "dusk": 0.0, "bow": 0.0, "hid": 0.0, "cov": 0.0, "autumn": 0.0, "mistY": 0.5, "F": 0.0}
 static var time := 0.0
@@ -63,6 +64,7 @@ func start(_info: Dictionary) -> void:
 	hour = 9.0
 	day = 1
 	season = "summer"
+	own_season = ""
 	under = false
 	pace = 24.0 / 1500.0
 	now.autumn = 0.0
@@ -165,6 +167,7 @@ static func set_kind(k := "") -> void: Weather.set_kind(k)
 
 ## "spring", "summer", "autumn", "winter". The leaves turn over some seconds, or at once.
 static func set_season(s: String, at_once := false) -> void:
+	own_season = s
 	season = s
 	if at_once: now.autumn = 1.0 if s == "autumn" else 0.0
 
@@ -172,7 +175,11 @@ static func set_season(s: String, at_once := false) -> void:
 static func to(t: float, n := -1) -> void:
 	hour = fposmod(t, 24.0)
 	if n >= 0: day = n
+	if led(): Play.S.day = {"n": day, "t": hour}
 	tick(0.0, true)
+
+## The game itself has the clock and the season (Play.S); the trial piece leaves them to the sky.
+static func led() -> bool: return not Main.TRIAL and Play.S.has("day")
 
 static func _put(name: String, v: Variant) -> void:
 	RenderingServer.global_shader_parameter_set(name, v)
@@ -180,8 +187,14 @@ static func _put(name: String, v: Variant) -> void:
 static func tick(dt: float, jump := false) -> void:
 	time += dt
 	var was := hour
-	hour = fposmod(hour + dt * pace, 24.0)
-	if dt > 0.0 and was < 6.1 and hour >= 6.1: day += 1
+	if led():
+		hour = Play.S.day.t
+		day = int(Play.S.day.n)
+		pace = 1.0 / 45.0 if hour > 21.8 or hour < 4.4 else 1.0 / 95.0
+		if not own_season: season = "autumn" if Play.S.c1.has("autumn") else "summer"
+	else:
+		hour = fposmod(hour + dt * pace, 24.0)
+		if dt > 0.0 and was < 6.1 and hour >= 6.1: day += 1
 	now.autumn = move_toward(now.autumn, 1.0 if season == "autumn" else 0.0, dt / 8.0)
 	var L := at(hour)
 	var s := sun_at(hour)
