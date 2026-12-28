@@ -233,6 +233,7 @@ func _row() -> void:
 	want(walls.size() >= 4 and walls.all(func(q): return absf(q.z - Z + 1) < 0.1), "a row of walls by one press: %d" % walls.size())
 	await pic("row")
 	Builder.choose("fence")
+	Z = 22.0
 	await tp(X + 4, Z + 14, X, Z + 8)
 	n = Build.parts.size()
 	await see(Vector3(X, Land.height(X, Z + 8) + 0.3, Z + 8))

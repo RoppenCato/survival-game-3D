@@ -88,7 +88,6 @@ func _ready() -> void:
 	add_child(edge)
 	edge.start()
 	Build.start(self)
-	Paint.start(self)
 	var figs := Data.info("figs.json")
 	add_child(hero)
 	hero.start(things, Vector3(figs.start[0], 0, figs.start[2]))

@@ -9,10 +9,10 @@ static var size := {"r": 1.1, "min": 0.6, "max": 3.2}
 var ring: MeshInstance3D
 var mat: ShaderMaterial
 
-static func start(scene: Node3D) -> void:
+static func start(scene: Node3D = null) -> void:
 	size.r = 1.1
 	it = Paint.new()
-	scene.add_child(it)
+	(scene if scene else Main.it).add_child(it)
 
 ## A circle of short strokes that lies on the ground (the shader lifts it there).
 func _ready() -> void:
