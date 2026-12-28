@@ -419,10 +419,12 @@ static func _empty(p: Build.Piece) -> void:
 
 static func undo() -> void:
 	while _laid.size():
-		var p := Build.of({"id": _laid.pop_back()})
-		if p != null:
-			take_away(p)
-			return
+		var last := {"id": _laid[-1]}
+		var p := Build.of(last)
+		if p != null: take_away(p)
+		if p != null and Build.of(last) != null: return      # it stands yet (his bag is full): it is still the last
+		_laid.pop_back()
+		if p != null: return
 
 ## The same as that: the piece he looks at comes to hand.
 static func same() -> void:

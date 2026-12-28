@@ -124,7 +124,7 @@ func _see(x: float, y: float, z: float) -> void:
 		var dy := wrapf(atan2(to.x, to.z) - atan2(d.x, d.z), -PI, PI)
 		var dp := asin(to.normalized().y) - asin(d.y)
 		main.view.yaw += dy * 0.8
-		main.view.pitch -= dp * 0.8
+		main.view.pitch = clampf(main.view.pitch - dp * 0.8, -1.05, 1.45)      # as far as the mouse lets him, no further
 		if absf(dy) < 0.004 and absf(dp) < 0.004: break
 	await step(2)
 

@@ -92,7 +92,7 @@ static func _turn(g: Dictionary, off: bool) -> void:
 		for q in Things.near(g.x, g.z):
 			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3:
 				if not g.has("top"): g.top = q[3]
-				q[3] = g.y + 0.3 if off else g.top
+				q[3] = g.y + 0.42 if off else g.top
 	elif g.k in ["rock", "crag"]:
 		for q in Things.near(g.x, g.z):
 			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3:

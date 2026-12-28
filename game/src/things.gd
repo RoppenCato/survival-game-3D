@@ -188,7 +188,7 @@ static func _sort(n: String) -> Kind:
 static func _foot_of(k: Kind) -> void:
 	var n := k.name
 	if k.tree: k.foot = 1.5 if _is(n, ["oak", "elm"]) else 1.1
-	elif n.begins_with("stump"): k.foot = 1.5 if n == "stump_oak" else 1.1
+	elif n.begins_with("stump"): k.foot = 1.5 if n in ["stump_oak", "stump_elm"] else 1.1
 	elif k.leafy:            # a low plant leans whole with the ground, nothing in it is pressed together; a fern's fronds hang in the air anyway
 		k.foot = 9.0
 		k.foot_k = false

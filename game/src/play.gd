@@ -146,7 +146,7 @@ static func room(it: Variant, n := 1) -> bool:
 	var left := n
 	for s in S.slots:
 		if s == null: left -= most
-		elif s.it == it: left -= most - int(s.n)
+		elif s.it == it: left -= maxi(0, most - int(s.n))
 	if left <= 0: return true
 	UI.note("The bag is full")
 	Snd.say("block", 0.25)
