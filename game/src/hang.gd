@@ -3,6 +3,8 @@ extends RefCounted
 ## What hangs on a figure and swings after it: braids and loose hair, and a cape's three chains down his back. Each bone's end is a weight on a spring
 ## that hangs toward the ground; a cape is held off his back, his legs and his arms. It works on the world's places, so that a turn, a stop and a jump are felt.
 
+const EDGE := 0.06                 ## how far a wide cloak goes on beyond its outer chains
+
 class Link:
 	var bone := 0
 	var from := 0                 ## the bone it hangs on
@@ -97,18 +99,21 @@ func _one(l: Link, a: Vector3, y: Vector3, h: float, g: float, cape: bool) -> vo
 	l.t += l.v * h
 	l.t += (x - l.t) * (1.0 - exp(-(15.0 - 3.0 * l.i if cape else 14.0) * h))
 
-## Where the cloth half way to the next chain, or at its edge beyond the last, would lie in a limb, this one goes out as far as it takes.
+## Where the cloth half way to the next chain, or its edge a hand beyond the last one, would lie in a limb, this chain goes out behind him as far as it takes.
 func _hold_off(chain: Array, l: Link, behind: Vector3) -> void:
+	var at: Array[Vector3] = []
 	for other: Array in capes:
-		if other == chain or absi(capes.find(other) - capes.find(chain)) > 1 or not (other[l.i] as Link).on: continue
-		for k: float in [0.5, -0.45] if chain != capes[1] else [0.5]:
-			var m := l.t.lerp((other[l.i] as Link).t, k)
+		if other != chain and (chain == capes[1] or other == capes[1]) and (other[l.i] as Link).on: at.append(l.t.lerp((other[l.i] as Link).t, 0.5))
+	if chain != capes[1]: at.append(l.t + f.quaternion * Vector3(EDGE if chain == capes[0] else -EDGE, 0, 0) - behind * 0.025)
+	for m in at:
+		for up: float in [0.0, 0.5]:        # at its end, and half way up to the link above
+			var p := m + Vector3(0, up * l.long, 0)
 			for c: Array in _caps:
 				var e: Vector3 = c[1] - c[0]
-				var n: Vector3 = m - c[0] - e * clampf((m - c[0]).dot(e) / maxf(1e-6, e.length_squared()), 0.0, 1.0)
+				var n: Vector3 = p - c[0] - e * clampf((p - c[0]).dot(e) / maxf(1e-6, e.length_squared()), 0.0, 1.0)
 				var far := n.dot(behind)          # only outward: how far behind the limb it is, and how far it should be there
 				var side := (n - behind * far).length()
-				if side < c[2]: l.t += behind * maxf(0.0, sqrt(c[2] * c[2] - side * side) - far) * (1.4 if k > 0.0 else 0.7)
+				if side < c[2]: l.t += behind * maxf(0.0, sqrt(c[2] * c[2] - side * side) - far) / (1.0 - up)
 
 ## No further round than it may bend, and as long as it is.
 func _bend(l: Link, a: Vector3, y: Vector3) -> Vector3:
@@ -140,14 +145,14 @@ func swing_cape(dt: float, wet: bool, low := Callable()) -> void:
 		var sh: Vector3 = W.call(s[1])
 		var el: Vector3 = W.call(s[1] + 1)
 		_caps.append([hip, sh.lerp(mid, 0.4), 0.145])
-		_caps.append([hip, kn, 0.125])
+		_caps.append([hip, kn, 0.17 if between else 0.125])
 		_caps.append([kn, W.call(s[0] + 2), 0.085])
 		_caps.append([sh, el, 0.085 + sleeve])
 		_caps.append([el, W.call(s[1] + 2), 0.07 + sleeve])
 	if between:   # what he has under it goes from one leg to the other: a shirt, a robe
 		var l := [W.call(Body.L_THIGH), W.call(Body.L_THIGH + 1), W.call(Body.R_THIGH), W.call(Body.R_THIGH + 1)]
-		_caps.append([l[1], l[3], 0.125])
-		_caps.append([(l[0] as Vector3).lerp(l[1], 0.5), (l[2] as Vector3).lerp(l[3], 0.5), 0.15])
+		_caps.append([l[1], l[3], 0.17])
+		_caps.append([(l[0] as Vector3).lerp(l[1], 0.5), (l[2] as Vector3).lerp(l[3], 0.5), 0.17])
 	var behind := f.quaternion * Vector3(0, 0, -1)
 	var along := (mid - _back) * weight if mid.distance_squared_to(_back) < 1.0 else Vector3.ZERO
 	_back = mid
