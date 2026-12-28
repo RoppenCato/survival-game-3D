@@ -66,6 +66,6 @@ of the processor at Brynjasmark, half or less elsewhere. Ready to play in 1.2 to
 
 - Arnor says nothing of having mended the houses (Lorne, LD). The runes' words in the cave are placeholders (`LORE?`).
 - The minimap in the cave shows the island above (Clark).
-- Plants on the mountain's cliffs and a few stones hang out over the edge; one stone stands out by the cave's mouth.
+- Plants on the mountain's cliffs and a few stones hang out over the edge.
 - The smithy, the byres and the stores hold little: a forge, a trough, crates.
 - Villages have no houses that change, no children, no beasts driven home at night.
