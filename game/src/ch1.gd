@@ -31,7 +31,7 @@ static var _seen_t := 0.0
 
 static func c() -> Dictionary: return Play.S.c1
 static func holds(r: String) -> bool: return Play.S.runes.has(r)
-static func riting() -> bool: return not _rite.is_empty() or Runes.riting()
+static func riting() -> bool: return not _rite.is_empty() or Runes.at_rite()
 static func old_man() -> Variant: return _old
 
 static func _dist(q: Variant, p: Variant) -> float:
@@ -599,7 +599,7 @@ static func _packs(dt: float) -> void:
 		_pack = []
 		_pack_t = REST
 	_pack_t -= dt
-	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or Runes.riting() or out.any(func(b): return b.alive): return
+	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or Runes.at_rite() or out.any(func(b): return b.alive): return
 	_pack_t = 9.0
 	var l := _land(1)
 	var p: Vector3 = h.p

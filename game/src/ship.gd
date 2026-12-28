@@ -442,6 +442,7 @@ static func leave() -> void:
 	b.sail = 0
 	Hull.up = false
 	_st().merge({"x": b.x, "z": b.z, "yaw": b.yaw}, true)
+	Play.S.p = [to[0], Hull.ground(to), to[1], atan2(to[0] - b.x, to[1] - b.z)]      # saved on his way over the side, he is on the same shore as she
 	if it._wants: Main.it.view.want = it._wants
 	var land := func() -> Vector3: return Vector3(to[0], Hull.ground(to), to[1])
 	var q: Vector3 = b.at().affine_inverse() * land.call()

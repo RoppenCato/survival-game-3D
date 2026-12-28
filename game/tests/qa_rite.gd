@@ -118,6 +118,14 @@ func _away() -> void:
 	await tp(60, 4)
 	await secs(20.0)
 	want(Runes.riting(), "the stones wait for him")
+	want(main.gale < 0.01 and not Ch1.riting(), "but the storm and its hush stay there: storm %.2f" % main.gale)
+	var q = Folk.by_name("Hallveig")
+	Play.S.day.t = 11.0
+	await tp(q.x + 1.0, q.z + 1.0, q.x, q.z)
+	await secs(3.0)
+	await tp(q.x + sin(q.yaw) * 1.4, q.z + cos(q.yaw) * 1.4, q.x, q.z)
+	await secs(0.4)
+	want(label() == "Talk", "and in the village they speak with him: " + label())
 	await tp(_a.x, _a.z + 4.0, _a.x, _a.z)
 	await _whole()
 

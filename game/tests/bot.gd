@@ -39,7 +39,13 @@ func _ready() -> void:
 	if not is_inside_tree(): return      # the game was opened anew: the bot of the new one goes on
 	_errors()
 	print("BOT: %s, %.1f minutes of play" % ["%d faults" % faults if faults else "no faults", secs_played / 60.0])
-	get_tree().quit(1 if faults else 0)
+	_leave_off(1 if faults else 0)
+
+## This run's own trial saves go with it (Play.path); the legs of tests/wayne.gd stay.
+func _leave_off(code: int) -> void:
+	for f in DirAccess.get_files_at(Play.TRIAL):
+		if f.begins_with("run%d_" % OS.get_process_id()): DirAccess.remove_absolute(Play.TRIAL + f)
+	get_tree().quit(code)
 
 func play() -> void: pass
 
@@ -52,7 +58,7 @@ func _guard() -> void:
 	_errors()
 	print("!! stopped %s at %.0f, %.0f, prompt %s, quest step %s" % ["by its faults" if faults >= 12 else "by the clock", h().p.x, h().p.z, label(), Play.S.get("q")])
 	print("BOT: %d faults, %.1f minutes of play, not finished" % [faults + 1, secs_played / 60.0])
-	get_tree().quit(1)
+	_leave_off(1)
 
 func _errors() -> void:
 	for k in ear.heard: say("!! script error at %s: %s" % [k, ear.heard[k]])

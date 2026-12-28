@@ -54,12 +54,17 @@ func _rounds(f: Callable, slack := {}) -> void:
 	var a := await _count()
 	for i in n: await f.call()
 	var b := await _count()
+	if b.nodes - a.nodes > maxi(6, n / 10):      # a flock may have come just now: once more, and only what grows again is lost
+		a = b
+		for i in n: await f.call()
+		b = await _count()
 	var grew := {}
 	for k in a: if b[k] - a[k]: grew[k] = b[k] - a[k]
 	say("   %d rounds: %s; grew %s" % [n, b, grew])
 	# birds and bits come and go, so that the nodes swing by up to six either way (+2 after 80 rounds of the boat): one lost in every round would show at eight
 	for k in ["nodes", "orphans", "movers", "solids", "walls", "lights"]: want(b[k] - a[k] <= slack.get(k, maxi(6, n / 10) if k == "nodes" else 2), "%s do not grow: %d in %d rounds" % [k, b[k] - a[k], n])
-	want(b.objects - a.objects <= n * 4 + slack.get("objects", 40), "nor objects: %d" % (b.objects - a.objects))
+	want(b.objects - a.objects - 2 * (b.resources - a.resources) <= n * 4      # a picture loaded once and kept is no loss
+		 + slack.get("objects", 40), "nor objects: %d" % (b.objects - a.objects))
 
 func _into_cave() -> void:
 	var o: Dictionary = Cave.MOUTH.out

@@ -52,7 +52,7 @@ func _plain(q: Variant) -> String:
 func _look_after(step_: String) -> void:
 	var S: Dictionary = Play.S
 	for k in _was:
-		if S.has(k) and not k in NOT_KEPT and _plain(S[k]) != _plain(_was[k]): say("!! %s: %s was %s and is %s" % [step_, k, str(_was[k]).left(120), str(S[k]).left(120)])
+		if S.has(k) and k != "bodies" and not k in NOT_KEPT and _plain(S[k]) != _plain(_was[k]): say("!! %s: %s was %s and is %s" % [step_, k, str(_was[k]).left(120), str(S[k]).left(120)])
 	if _was.p: want(dist(_was.p[0], _was.p[2]) < 0.3, "%s: he stands where he stood" % step_)
 	if Build.lacks().size() != _was.lacks or Build.pieces.size() != _was.pieces: say("!! %s: pieces %d, were %d; the house lacks %d, lacked %d" % [step_, Build.pieces.size(), _was.pieces, Build.lacks().size(), _was.lacks])
 	if _open() != _was.open: say("!! %s: quests %s, were %s" % [step_, _open(), _was.open])
@@ -60,7 +60,14 @@ func _look_after(step_: String) -> void:
 	if absf(S.day.t - _was.day.t) > 0.1 or absf(S.hp - _was.hp) > 2.0: say("!! %s: hour %.1f, was %.1f; hp %.0f, was %.0f" % [step_, S.day.t, _was.day.t, S.hp, _was.hp])
 	for id in S.gone:
 		if int(id) in Gather.by_id and not Gather.by_id[int(id)].off and Gather.by_id[int(id)].k != "wreck": say("!! %s: what he took at %s stands there again" % [step_, id])
-	if h().down or h().fixed or h().heavy: say("!! %s: down %s, fixed %s, heavy %s" % [step_, h().down, h().fixed, h().heavy])
+	# the dead beasts, each where it was: on the ground, on a table, on his back (how long they have lain goes on)
+	var dead := func(L: Variant) -> Array:
+		var o: Array = (L if L is Array else []).map(func(b): return "%s %s %.0f %.0f" % [b.k, b.on, b.at[0], b.at[1]] if b.on == "ground" else "%s %s" % [b.k, b.on])
+		o.sort()
+		return o
+	if dead.call(S.bodies) != dead.call(_was.bodies): say("!! %s: the dead were %s and are %s" % [step_, dead.call(_was.bodies), dead.call(S.bodies)])
+	var back: bool = "back" in _was.bodies.map(func(b): return b.on)
+	if h().down or h().fixed or h().heavy != back: say("!! %s: down %s, fixed %s, heavy %s, a beast on his back %s" % [step_, h().down, h().fixed, h().heavy, back])
 	await step(3)
 
 # ---- the steps, each going on from the last ----
@@ -109,7 +116,9 @@ func _to_carrying() -> void:
 
 func _to_roasting() -> void:
 	await secs(1.0)
-	want(h().speed < 1.0 and Fight.carrying() == null, "his shoulders are free")
+	want(Fight.carrying() != null, "he still has the boar on his back after the load")
+	await use("Set it down")
+	await secs(1.0)
 	var b := Beasts.make("boar", h().p.x, h().p.z + 1.4, {"once": true})
 	b.hurt(999.0, h().p, 0.2)
 	await secs(3.0)
