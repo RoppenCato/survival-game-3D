@@ -98,7 +98,7 @@ chapters playable: its `src/*.js` is carried over module by module, with Robin's
 
 ## F2. What the 2D game has in these chapters and the browser version never had
 
-- [~] X1 The steading's other houses stand mended once he has landed on another island ("Arnor fixed them") (Bruce)
+- [x] X1 The steading's other houses stand mended once he has landed on another island ("Arnor fixed them") (Bruce)
 - [x] X2 The deep: great shadows passing under the boat, porpoises at the bow, skeins of geese, things adrift (Norm)
 - [~] X3 The karve's looks: sail colours and patterns, shields, stems, chosen at Old Aslak's or the slip (Glenn)
 - [x] X4 An altar of his own: a beast laid, the rite, a stone chosen, the season turned (Angus, GD)

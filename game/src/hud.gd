@@ -238,7 +238,7 @@ func _foes(c: Control) -> void:
 		var most: float = b.get("max") if b.get("max") else K.get("hp", 0.0)
 		if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0: continue
 		var boss: bool = K.get("boss", false) == true
-		l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("name", "") if boss else ""})
+		l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("n", "") if boss else ""})
 	l.sort_custom(func(a, b): return a.d < b.d)
 	for f in l.slice(0, 6):
 		var q = seen(f.p)
@@ -380,14 +380,16 @@ func _keys(c: Control) -> void:
 func _draw_news(c: Control) -> void:
 	_toasts(c)
 	_note(c)
-	_plaques(c)
-	_place(c)
+	if UI.is_open() == "":
+		_plaques(c)
+		_place(c)
 	if fps: UiLook.write(c, "%d fps   %.1f ms" % [Engine.get_frames_per_second(), ms], Vector2(24, size.y - 14.0), 18, UiLook.CREAM, null, 0.0, 2.0)
 
 func _toasts(c: Control) -> void:
 	var p := Vector2(size.x / 2.0 + 236.0, size.y - 46.0)
 	if UI.is_open() != "": p = Vector2(size.x - 280.0, size.y - 46.0)
 	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
+	elif Play.hand_kind_of(Play.in_hand()) == "bow": p.x += 70.0 + (56.0 if Play.S.arrows and Play.S.flints else 0.0)      # beside the arrows, not over them
 	for i in range(UI.toasts.size() - 1, -1, -1):
 		var t: Dictionary = UI.toasts[i]
 		var a := clampf(minf(t.age * 9.0, (3.2 - t.t) * 2.0), 0.0, 1.0)
@@ -424,7 +426,7 @@ func _plaques(c: Control) -> void:
 	if not UI.quest_news.is_empty():
 		var q: Dictionary = UI.quest_news[0]
 		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
-	if not UI.made_news.is_empty() and UI.is_open() == "":
+	if not UI.made_news.is_empty():
 		var m: Dictionary = UI.made_news[0]
 		_ribbon(c, m, Vector2(24.0, size.y - 60.0), false, "NEW TO MAKE", m.title)
 

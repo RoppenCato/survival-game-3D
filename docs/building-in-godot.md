@@ -64,7 +64,7 @@ scenes, **no screen shake**. Real Viking age. Nothing square on the ground. Rewa
 - **Shapes:** `game/shapes/<name>.0.res` (near), `.1.res` (further off, where there is one), `.far.res` (a tree far away): Godot's own packed meshes,
   loaded when first wanted. The list is `game/data/home/shapes.json`: `{name: {mat, n, far, box}}`; `mat` is `thing`, `rock`, `tree`, `fir`, `plant` or
   `floor`; `box` is `[[x0, -z1, y0], [x1, -z0, y1]]` (the browser version's order: wide, deep, high). Building pieces are `piece.<kind>.<variant>`, the
-  steading's walls `steading.<n>`, Arnor's five gaps `mend.<i>.new` and `.old`, the villages' trodden floors `floor.<land>.<n>`. Colour and sway are in `CUSTOM0`.
+  steading as the raid left it `steading.burnt.{hall,hut,home,yard}` and whole `steading.{hall,hut,home,yard}`, Arnor's five gaps `mend.<i>.new` and `.old`, the villages' trodden floors `floor.<land>.<n>`. Colour and sway are in `CUSTOM0`.
 - **`game/data/home/things.bin.gz`:** sixteen floats for each standing thing: the three axes, the place, its tint (3), and 1 if hidden from the start (a
   stump under its tree). `home.json.gz`, `things: {name: [first, how many]}` says which are whose; a thing is known as `[name, number]`.
 - **`home.json.gz`:** `grow` (what can be gathered: `id, l` land, `k` kind, place, `q` the thing, `alt` what stands there after, `sp`, `r`, `hp`), `solids`

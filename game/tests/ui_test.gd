@@ -6,7 +6,7 @@ var shots := false
 
 func play() -> void:
 	shots = main.args.has("pic")
-	var which: PackedStringArray = main.args.get("only", "hud,bag,chest,shop,map,mini,book,menu,title,build").split(",")
+	var which: PackedStringArray = main.args.get("only", "hud,bag,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
 	main.sky.hour = float(main.args.get("clock", "11"))
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
@@ -229,6 +229,38 @@ func see_shop() -> void:
 	Ch1._lessons()
 	await secs(0.3)
 	await snap("shop3")
+	UI.quest_news = []
+	UI.quest("A roof for Arnor", false)
+	UI.made_news = [{"title": "Elm bow", "it": "elmBow", "done": false, "age": 0.0, "long": 4.6}]
+	Snd.heard.clear()
+	await secs(1.0)
+	want(UI.made_news and UI.made_news[0].age == 0.0 and UI.quest_news[0].age == 0.0 and not "questnew" in Snd.heard, "news waits behind an open board")
+	tap(KEY_E)
+	await secs(1.0)
+	want(UI.made_news and UI.made_news[0].age > 0.5 and Snd.heard.count("questnew") == 1, "and comes when it is shut, its sound once")
+
+## What nobody means to do: presses beside the boards, one board's key while another is up.
+func see_wrong() -> void:
+	for k in [KEY_TAB, KEY_M, KEY_L, KEY_ESCAPE]:
+		tap(k)
+		await secs(0.4)
+		var was: String = UI.is_open()
+		var had := str(Play.S.slots)
+		for p in [Vector2(6, 700), Vector2(main.get_window().size.x - 6, 700), Vector2(main.get_window().size.x / 2.0, 6)]:
+			click_at(p)
+			await tick()
+		want(UI.is_open() == was and str(Play.S.slots) == had, "presses beside the %s do nothing" % was)
+		for j in [KEY_TAB, KEY_M, KEY_L, KEY_B, KEY_1, KEY_R, KEY_T, KEY_E, KEY_SPACE]:
+			tap(j)
+			await secs(0.1)
+			want(not main.hands.build and str(Play.S.slots) == had, "%s in the %s does no harm" % [OS.get_keycode_string(j), was])
+			if UI.is_open() != was:
+				if UI.is_open(): UI.shut(true)
+				await secs(0.2)
+				tap(k)
+				await secs(0.4)
+		if UI.is_open(): UI.shut(true)
+		await secs(0.2)
 
 func see_menu() -> void:
 	UI.open("menu")

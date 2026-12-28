@@ -392,7 +392,7 @@ func tick(dt: float) -> void:
 			_show(dt)
 			return
 		gone += dt
-		if gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
+		if not keep and gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
 			Beasts.bury(self)
 			return
 	else:

@@ -354,6 +354,7 @@ func _frame(real: float) -> void:
 	if not free_eye:
 		view.tick(real, hero, Fight.near)
 		RenderingServer.global_shader_parameter_set("uHero", hero.p)
+	if hands.build and (hero.fixed != null or hero.heavy or Cave.inside()): building(false)     # aboard, abed, under the ground or with a beast on his back
 	if hands.build and not Builder.board_open(): Builder.aim(real)
 	Paint.tick(real)
 	Build.tick(real, hero.p.x, hero.p.y, hero.p.z)
