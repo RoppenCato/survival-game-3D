@@ -61,6 +61,7 @@ static func button(where: Node, text: String, pressed: Callable, kind := "") -> 
 ## A row of chips of which one is in force: of is [[value, words], ...].
 static func chips(where: Node, of: Array, now: Callable, choose: Callable) -> HFlowContainer:
 	var row := HFlowContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("h_separation", 6)
 	row.add_theme_constant_override("v_separation", 6)
 	where.add_child(row)

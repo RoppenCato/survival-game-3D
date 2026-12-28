@@ -150,15 +150,15 @@ static func write(c: CanvasItem, s: String, at: Vector2, size: int, colour := CR
 	if edge > 0.0: c.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(edge * 2.0), Color(rim, rim.a * colour.a))
 	c.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 
-## Letters set apart, as on the map; gives how wide they are.
-static func spaced(c: CanvasItem, s: String, at: Vector2, size: int, gap: float, colour: Color, f: Font = null, edge := 0.0, rim := EDGE) -> float:
+## Letters set apart, as on the map; gives how wide they are. soft: only their dark rim, that faint.
+static func spaced(c: CanvasItem, s: String, at: Vector2, size: int, gap: float, colour: Color, f: Font = null, edge := 0.0, rim := EDGE, soft := -1.0) -> float:
 	if f == null: f = bold
 	var w := spaced_width(s, size, gap, f)
 	var x := at.x - w / 2.0
-	for pass_ in [0, 1] if edge > 0.0 else [1]:
+	for pass_ in [0] if soft >= 0.0 else [0, 1] if edge > 0.0 else [1]:
 		x = at.x - w / 2.0
 		for ch in s:
-			if pass_ == 0: c.draw_string_outline(f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(edge * 2.0), Color(rim, rim.a * colour.a))
+			if pass_ == 0: c.draw_string_outline(f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(edge * 2.0), Color(rim, soft if soft >= 0.0 else rim.a * colour.a))
 			else: c.draw_string(f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 			x += wide(ch, size, f) + gap
 	return w
@@ -212,6 +212,30 @@ static func _make_theme() -> void:
 	t.set_font("font", "Chip", medium)
 	t.set_type_variation("Bare", "Button")
 	for s in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: t.set_stylebox(s, "Bare", StyleBoxEmpty.new())
+	# a line of a list, on oak and on vellum
+	for q in [["Row", "row_over", "row_on", CREAM, BRIGHT, 47.0], ["RowInk", "row_ink", "row_ink", INK, RUBRIC, 12.0]]:
+		t.set_type_variation(q[0], "Button")
+		var none := StyleBoxEmpty.new()
+		none.content_margin_left = q[5]
+		none.content_margin_right = 26.0
+		none.content_margin_top = 6.0
+		none.content_margin_bottom = 7.0
+		var pad := Vector4(q[5], 6, 26, 7)
+		t.set_stylebox("normal", q[0], none)
+		t.set_stylebox("disabled", q[0], none)
+		t.set_stylebox("focus", q[0], StyleBoxEmpty.new())
+		t.set_stylebox("hover", q[0], box("", q[1], pad))
+		for s in ["pressed", "hover_pressed"]: t.set_stylebox(s, q[0], box("", q[2], pad))
+		t.set_font("font", q[0], medium)
+		t.set_font_size("font_size", q[0], 20)
+		t.set_color("font_color", q[0], q[3])
+		t.set_color("font_hover_color", q[0], q[4])
+		t.set_color("font_pressed_color", q[0], q[4])
+		t.set_color("font_hover_pressed_color", q[0], q[4])
+	t.set_type_variation("Group", "Label")
+	t.set_color("font_color", "Group", OCHRE)
+	t.set_font("font", "Group", bold)
+	t.set_font_size("font_size", "Group", 16)
 	t.set_stylebox("panel", "PanelContainer", box("wood", "board", Vector4(26, 24, 26, 24), true))
 	t.set_type_variation("Vellum", "PanelContainer")
 	t.set_stylebox("panel", "Vellum", box("vellum", "card", Vector4(20, 16, 20, 16)))
@@ -232,6 +256,7 @@ static func _make_theme() -> void:
 	t.set_stylebox("normal", "LineEdit", box("", "field", Vector4(12, 5, 12, 6)))
 	t.set_stylebox("focus", "LineEdit", StyleBoxEmpty.new())
 	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_selected_color", "LineEdit", INK)
 	t.set_color("caret_color", "LineEdit", RUBRIC)
 	t.set_color("font_placeholder_color", "LineEdit", Color(SOFT, 0.6))
 	t.set_color("selection_color", "LineEdit", Color(OCHRE, 0.45))

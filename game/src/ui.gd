@@ -10,6 +10,7 @@ const DARK := 0.7               ## seconds a fade takes to close, and to open ag
 const CFG := "user://settings.cfg"
 
 static var it: UI
+static var trial := false             ## the trial piece still runs (until Main lets go of it)
 static var fading: Variant = null       ## the fade while it closes and is held dark: {f, s, word, t}
 static var clock := 0.0
 static var toasts: Array = []           ## {it, n, label, t: since it last grew, age}
@@ -24,6 +25,7 @@ static var moving := false              ## something among the news is on its wa
 static var choices := {"mouse": 1.0, "invert": false, "turning": true, "quest": true, "size": 1.0, "full": true, "fov": 62.0}
 
 static var _open := ""
+static var _left_dark := false          ## the world is being set up anew behind a dark picture
 static var _dirty := true
 static var _faces := {}
 
@@ -55,8 +57,15 @@ static func start(glass: Variant = null, _r = null) -> void:
 	it = null
 	if not glass is Node: return
 	it = UI.new()
-	it.hud = Main.it.hud
+	trial = (Main as Script).get_script_constant_map().get("TRIAL", false)
+	var h = Main.it.get("hud")
+	if h == null:
+		h = Hud.new()
+		glass.add_child(h)
+	it.hud = h
 	glass.add_child(it)
+	if _left_dark: dawn()
+	_left_dark = false
 
 func _ready() -> void:
 	UiLook.start()
@@ -64,8 +73,9 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	load_settings()
+	if not Main.it.args.has("quiet"): load_settings()
 	fit()
+	apply()
 	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
@@ -97,6 +107,16 @@ static func fit() -> void:
 	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	w.content_scale_factor = clampf(choices.size, 0.7, 1.3)
 
+## How the eye turns for a movement of the mouse, as he has set it.
+static func aimed(d: Vector2) -> Vector2:
+	return Vector2(d.x, -d.y if choices.invert else d.y) * float(choices.mouse)
+
+## What he has set of the picture; the window itself only when asked to.
+static func apply(window := false) -> void:
+	if Main.it and Main.it.cam: Main.it.cam.fov = clampf(choices.fov, 45.0, 90.0)
+	if window and not Main.it.args.has("quiet"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if choices.full else DisplayServer.WINDOW_MODE_WINDOWED)
+
 static func load_settings() -> void:
 	var c := ConfigFile.new()
 	if c.load(CFG) != OK: return
@@ -105,6 +125,7 @@ static func load_settings() -> void:
 		if typeof(v) == typeof(choices[k]): choices[k] = v
 
 static func save_settings() -> void:
+	if Main.it.args.has("quiet"): return
 	var c := ConfigFile.new()
 	c.load(CFG)
 	for k in choices: c.set_value("game", k, choices[k])
@@ -196,7 +217,7 @@ static func card(t: Variant, x: Variant = null) -> void:
 	moving = true
 
 static func marks() -> Array:
-	return [] if Main.TRIAL else Quests.marks()
+	return [] if UI.trial else Quests.marks()
 
 # ---- the fade ----
 
@@ -239,6 +260,12 @@ static func dawn() -> void:
 	it.cover.color.a = 1.0
 	it.cover.visible = true
 	it._word.text = ""
+
+## The world is to be set up anew (another game, the start screen): behind the dark, and light again when it stands.
+static func leave_for(deed: Callable) -> void:
+	fade(func():
+		_left_dark = true
+		deed.call(), 5.0)
 
 # ---- the panels ----
 
@@ -302,6 +329,7 @@ func _step(dt: float) -> void:
 	_mouse()
 
 func _news(dt: float) -> void:
+	if not _open in ["", "bag", "shop"]: return          # told when he is back
 	for l in [toasts, cards.slice(0, 1), quest_news.slice(0, 1), made_news.slice(0, 1)]:
 		for q in l:
 			q.age += dt
@@ -328,7 +356,7 @@ func _news(dt: float) -> void:
 ## The mouse is his eye while he plays and a pointer while anything stands open. Tests leave Robin's own alone.
 func _mouse() -> void:
 	if Main.it.args.has("quiet"): return
-	var free: bool = _open != "" or hud.paused or Builder.board_open() or not get_window().has_focus()
+	var free: bool = _open != "" or trial and hud.paused or Builder.board_open() or not get_window().has_focus()
 	var m := Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
 	if m == _mode and Input.mouse_mode == m: return
 	_mode = m

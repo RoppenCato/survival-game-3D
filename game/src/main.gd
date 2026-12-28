@@ -449,4 +449,5 @@ func _trial(real: float) -> void:
 		view.tick(real, hero, foe)
 		RenderingServer.global_shader_parameter_set("uHero", hero.p)
 	snd.tick(Land.coast(hero.p.x, hero.p.z), 0.5 + 0.5 * sin(sky.time * 1.366), sky.now.night)
+	UI.tick(real)
 	light_up()

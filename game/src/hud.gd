@@ -21,6 +21,7 @@ var words: UiSlate
 var news: UiSlate
 var edges: ColorRect
 var hint: Variant = null        ## what E would do
+var asked: Variant = null       ## a test's own prompt
 var _hint_a := 0.0
 var _hint_t := 0.0
 var _hp := 100.0
@@ -76,12 +77,17 @@ static func _fill(light: Color, deep: Color) -> GradientTexture2D:
 	t.fill_to = Vector2(0, 1)
 	return t
 
-func hp() -> float: return float(him.hp) if Main.TRIAL else float(Play.S.hp)
-func st() -> float: return float(him.st) if Main.TRIAL else float(Play.S.st)
+func hp() -> float: return float(him.hp) if UI.trial else float(Play.S.hp)
+func st() -> float: return float(him.st) if UI.trial else float(Play.S.st)
 
 ## Everything that is only about playing goes while a panel stands over it.
 func tick(dt: float) -> void:
-	if not him or Play.S.is_empty(): return
+	if Main.it == null or Play.S.is_empty(): return
+	him = Main.it.hero
+	cam = Main.it.cam
+	if not UI.trial:
+		paused = false
+		first = false
 	if not paused: age += dt
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
@@ -91,6 +97,7 @@ func tick(dt: float) -> void:
 	world.visible = playing
 	mini.visible = panel in ["", "bag", "shop"] and not first
 	words.visible = panel in ["", "shop"]
+	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
 	_ask(dt)
 	mini.tick(dt)
@@ -115,7 +122,7 @@ func _health(dt: float) -> void:
 	var f: Dictionary = UI.flashes
 	var low := clampf((32.0 - hp()) / 32.0, 0.0, 1.0) * (0.75 + 0.25 * sin(UI.clock * 3.2)) if hp() > 0.0 else 0.0
 	var red := maxf(f.get("hurt", 0.0), low * 0.75)
-	if Main.TRIAL: red = maxf(red, him.flash * 0.8)
+	if UI.trial: red = maxf(red, him.flash * 0.8)
 	var mat: ShaderMaterial = edges.material
 	mat.set_shader_parameter("red", red)
 	mat.set_shader_parameter("white", f.get("white", 0.0))
@@ -156,7 +163,7 @@ func belt_at(i: int) -> Vector2:
 	return Vector2(size.x / 2.0 - (BELT * STEP - (STEP - CELL)) / 2.0 + i * STEP + CELL / 2.0, size.y - 18.0 - 9.0 - CELL / 2.0)
 
 func _draw_belt(c: Control) -> void:
-	if Main.TRIAL and Play.S.slots.all(func(s): return s == null): return
+	if UI.trial and Play.S.slots.all(func(s): return s == null): return
 	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
 	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))
 	UiLook.nine(c, "plaque", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)))
@@ -199,14 +206,15 @@ func _ask(dt: float) -> void:
 	_hint_t -= dt
 	if _hint_t <= 0.0:
 		_hint_t = 0.08
-		hint = null if Main.TRIAL or UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
+		if asked: hint = asked
+		else: hint = null if UI.trial or UI.is_open() != "" or UI.fading != null or Main.it.hands.build else Play.what()
 	_hint_a = move_toward(_hint_a, 1.0 if hint else 0.0, dt * 9.0)
 
 func _draw_world(c: Control) -> void:
 	for m in UI.marks(): _mark(c, m)
 	_foes(c)
 	if hint and hint.has("x"): _prompt(c)
-	var bow = Fight.drawing() if not Main.TRIAL else null
+	var bow = Fight.drawing() if not UI.trial else null
 	if Main.it.hands.aim or bow: _aim(c, float(bow) if bow is float or bow is int else 1.0)
 
 ## Where a point of the world is on the glass, or null if it is behind the eye.
@@ -224,7 +232,7 @@ func _mark(c: Control, m: Dictionary) -> void:
 
 func _foes(c: Control) -> void:
 	var l := []
-	if Main.TRIAL:
+	if UI.trial:
 		for f in foes:
 			if f.awake() and f.d < 12.0: l.append({"p": f.global_position + Vector3(0, 2.15, 0), "u": f.hp / Foe.HP, "d": f.d, "w": 84.0, "n": ""})
 	else:
@@ -254,20 +262,25 @@ func _prompt(c: Control) -> void:
 	c.draw_style_box(_pill, Rect2(q.x - w / 2.0, q.y - 19.0, w, 38.0))
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
 	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
-	if hint.get("c"): price(c, hint.c, Vector2(q.x, q.y + 42.0))
+	if hint.get("c"):
+		var cw := price(c, hint.c, Vector2(q.x, q.y + 44.0), true)
+		c.draw_style_box(_pill, Rect2(q.x - cw / 2.0 - 13.0, q.y + 25.0, cw + 26.0, 38.0))
+		price(c, hint.c, Vector2(q.x, q.y + 44.0))
 
 ## What a thing costs, in a row about a point: each with what he has of it over what it takes, red where he is short.
-static func price(c: CanvasItem, cost: Dictionary, at: Vector2) -> void:
+static func price(c: CanvasItem, cost: Dictionary, at: Vector2, only_measure := false) -> float:
 	var words_ := {}
 	var w := -14.0
 	for k in cost:
 		words_[k] = "%d/%d" % [mini(Play.count(k), 999), int(cost[k])]
 		w += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
+	if only_measure: return w
 	var x := at.x - w / 2.0
 	for k in cost:
 		UiLook.draw_icon(c, k, Vector2(x + 15.0, at.y), 30.0)
 		UiLook.write(c, words_[k], Vector2(x + 33.0, at.y + 6.0), 18, UiLook.BRIGHT if Play.count(k) >= cost[k] else UiLook.SHORT, UiLook.bold, 0.0, 2.2)
 		x += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
+	return w
 
 ## The bow's aim: four small strokes that draw together as the string comes back.
 func _aim(c: Control, k: float) -> void:
@@ -302,6 +315,7 @@ func _speech(c: Control) -> void:
 	var x := r.position.x + 24.0
 	if face:
 		var fr := Rect2(r.position.x + 20.0, r.end.y - 18.0 - 236.0, 142.0, 236.0)
+		UiLook.tile_on(c.get_canvas_item(), "vellum", fr, Color(0.86, 0.90, 0.84))
 		c.draw_texture_rect_region(face, fr, Rect2(Vector2(face.get_width() * 0.08, 0), Vector2(face.get_height() * 142.0 / 236.0, face.get_height())))
 		UiLook.nine(c, "card", fr.grow(2.0), Color.WHITE)
 		c.draw_rect(fr.grow(-3.0), Color(UiLook.OCHRE, 0.8), false, 1.6)
@@ -324,7 +338,7 @@ func _speech(c: Control) -> void:
 func _keys(c: Control) -> void:
 	var l: Array = UI.told_keys.l
 	var a: float = clampf(minf(UI.told_keys.t, UI.told_keys.age * 3.0), 0.0, 1.0)
-	var y := size.y - 40.0 - (l.size() - 1) * 38.0
+	var y := size.y - (40.0 if UI.made_news.is_empty() else 114.0) - (l.size() - 1) * 38.0
 	for q in l:
 		var x := 26.0
 		for k in str(q[0]).split(" + "):
@@ -346,6 +360,7 @@ func _draw_news(c: Control) -> void:
 func _toasts(c: Control) -> void:
 	var p := Vector2(size.x / 2.0 + 236.0, size.y - 46.0)
 	if UI.is_open() != "": p = Vector2(size.x - 280.0, size.y - 46.0)
+	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
 	for i in range(UI.toasts.size() - 1, -1, -1):
 		var t: Dictionary = UI.toasts[i]
 		var a := clampf(minf(t.age * 9.0, (3.2 - t.t) * 2.0), 0.0, 1.0)
@@ -406,12 +421,15 @@ func _place(c: Control) -> void:
 	var a := smoothstep(0.0, 1.0, clampf(minf(q.age / 0.7, (q.long - q.age) / 1.1), 0.0, 1.0))
 	var size_ := 50 if q.t.length() <= 12 else 42
 	var y := 214.0
-	var glow := Color(0.97, 0.92, 0.78, 0.55)
-	var w := UiLook.spaced(c, q.t, Vector2(size.x / 2.0, y), size_, 9.0, Color("33241a", a), UiLook.bold, 3.6, glow)
+	var ink := Color(0.10, 0.06, 0.035, 0.5 * a)
+	for e in [13.0, 10.0, 7.5, 5.0]: UiLook.spaced(c, q.t, Vector2(size.x / 2.0, y + 1.5), size_, 9.0, Color(1, 1, 1, 0), UiLook.bold, e, Color(ink, 1.0), 0.075 * a)
+	var w := UiLook.spaced(c, q.t, Vector2(size.x / 2.0, y), size_, 9.0, Color("fbeecb", a), UiLook.bold, 2.6, Color("2a180c", 0.9))
 	var x := size.x / 2.0
 	var half := clampf(w * 0.31, 90.0, 260.0)
-	for l in [[4.0, Color(glow, 0.35 * a)], [1.4, Color(UiLook.INK, 0.75 * a)]]:
-		c.draw_line(Vector2(x - half, y + 24), Vector2(x - 12, y + 24), l[1], l[0], true)
-		c.draw_line(Vector2(x + 12, y + 24), Vector2(x + half, y + 24), l[1], l[0], true)
-	c.draw_colored_polygon([Vector2(x, y + 17), Vector2(x + 7, y + 24), Vector2(x, y + 31), Vector2(x - 7, y + 24)], Color(UiLook.RUBRIC, a))
-	if q.x: UiLook.write(c, q.x, Vector2(x, y + 60), 25, Color("33241a", a), UiLook.italic, 0.5, 3.0, glow)
+	for l in [[4.4, ink], [1.6, Color("fbeecb", 0.9 * a)]]:
+		c.draw_line(Vector2(x - half, y + 24), Vector2(x - 13, y + 24), l[1], l[0], true)
+		c.draw_line(Vector2(x + 13, y + 24), Vector2(x + half, y + 24), l[1], l[0], true)
+	c.draw_colored_polygon([Vector2(x, y + 15.5), Vector2(x + 8.5, y + 24), Vector2(x, y + 32.5), Vector2(x - 8.5, y + 24)], Color(ink, 0.8 * a))
+	c.draw_colored_polygon([Vector2(x, y + 17.5), Vector2(x + 6.5, y + 24), Vector2(x, y + 30.5), Vector2(x - 6.5, y + 24)], Color("c84a34", a))
+	if q.x:
+		UiLook.write(c, q.x, Vector2(x, y + 61), 26, Color("fbeecb", a), UiLook.italic, 0.5, 2.4, Color("2a180c", 0.85))
