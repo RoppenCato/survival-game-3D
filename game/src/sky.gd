@@ -12,20 +12,20 @@ const GLOBALS := {"sunDir": "uSunD", "sunCol": "uSunC", "sunP": "uSunP", "skyTop
 ## The looks of the day. s, si: the sun's (or the moon's) light; u, g, hi: the light from the sky and the ground; ry: shafts; bo: what sunlit ground throws back; top, hor: the sky; f: how thick the air is;
 ## cl: the clouds; n: how much it is night; wh: the light on the water; gl, gk: the glow on the sun's side; be: the sky across from it.
 const KEYS := ["s", "si", "u", "g", "hi", "ry", "bo", "top", "hor", "fog", "f", "cl", "n", "wh", "gl", "gk", "be"]
-const NIGHT := ["#9fbcf0", 0.80, "#5b78b8", "#2f3b52", 0.74, 0.10, 0.05, "#0a1836", "#2c4a72", "#223a5c", 0.0026, "#7188b4", 1.0, "#b8ccf4", "#2c4a72", 0.0, "#2c4a72"]
+const NIGHT := ["#a6c0ee", 1.45, "#6480b8", "#3a4a5c", 1.28, 0.10, 0.05, "#0a1836", "#2c4a72", "#223a5c", 0.0026, "#7188b4", 1.0, "#b8ccf4", "#2c4a72", 0.0, "#2c4a72"]
 const NOON := ["#fff3d8", 2.45, "#a4c6ee", "#93a368", 1.72, 0.22, 0.42, "#3f8fc8", "#cfe6ea", "#c3dde3", 0.0015, "#ffffff", 0.0, "#fff2d6", "#fff4dc", 0.25, "#c6e0ea"]
 const DAY := [[0.0, NIGHT], [3.9, NIGHT],
-	[4.7, ["#9fbcf0", 0.60, "#6b82bc", "#3f4660", 0.90, 0.1, 0.05, "#1b2f5c", "#6b7ca6", "#56688e", 0.0026, "#8f93b8", 0.74, "#b8ccf4", "#d8806c", 0.75, "#46568a"]],
-	[5.4, ["#ff9a62", 1.6, "#8b9bd0", "#6d6470", 1.18, 0.5, 0.15, "#3a5c9c", "#ab9bb2", "#918eae", 0.0025, "#ee9f8c", 0.36, "#ff9a6a", "#ff8d58", 1.0, "#6f74ac"]],
+	[4.7, ["#a6c0ee", 0.95, "#7a92bc", "#4e5a62", 1.42, 0.1, 0.05, "#1b2f5c", "#6b7ca6", "#56688e", 0.0026, "#8f93b8", 0.74, "#b8ccf4", "#d8806c", 0.75, "#46568a"]],
+	[5.4, ["#ffae7e", 1.7, "#93a8cc", "#70706a", 1.72, 0.5, 0.15, "#3a5c9c", "#ab9bb2", "#918eae", 0.0025, "#ee9f8c", 0.36, "#ff9a6a", "#ff8d58", 1.0, "#6f74ac"]],
 	[6.1, ["#ffac70", 2.2, "#9db4e0", "#8d8468", 1.42, 0.85, 0.28, "#5688c2", "#f0c8b0", "#d8beb2", 0.0024, "#ffcaa4", 0.08, "#ffba80", "#ffa65c", 1.0, "#b3a4c4"]],
 	[7.9, ["#ffd9a8", 2.38, "#a6c2e4", "#8a8f6c", 1.62, 0.44, 0.36, "#4c97cc", "#e4dfd2", "#d8d6cc", 0.0019, "#fff6ea", 0.0, "#ffe8c8", "#ffe2b4", 0.45, "#c2d6e4"]],
 	[10.5, NOON], [15.0, NOON],
 	[17.6, ["#ffe4b4", 2.5, "#a2c0ea", "#95a068", 1.66, 0.42, 0.40, "#3f8bc6", "#d6e4e2", "#cadbdb", 0.0017, "#fff7e8", 0.0, "#ffe9c0", "#ffe2ac", 0.38, "#bcd4e2"]],
 	[18.5, ["#ffd498", 2.5, "#9db8e6", "#968f64", 1.62, 0.60, 0.38, "#4a8ac4", "#e2ddc8", "#d3d2c4", 0.0019, "#ffefd2", 0.0, "#ffdaa2", "#ffcc80", 0.70, "#b2c4d8"]],
 	[19.4, ["#ffb868", 2.5, "#98abdc", "#97805f", 1.55, 0.80, 0.36, "#4f80ba", "#e6ccb0", "#d2bba8", 0.0021, "#ffdcb2", 0.03, "#ffc480", "#ffb256", 0.98, "#a5a9c8"]],
-	[20.4, ["#ff8f50", 2.1, "#8d9ad2", "#7f6c62", 1.40, 0.70, 0.26, "#3d64a8", "#c4a8ac", "#b09ba6", 0.0023, "#ffa27c", 0.12, "#ff9c5c", "#ff7c3a", 1.0, "#7f84b4"]],
-	[21.1, ["#ff7048", 1.0, "#7f8acb", "#5c5566", 1.18, 0.5, 0.12, "#2c4886", "#8583a6", "#6d7499", 0.0024, "#dc7a80", 0.36, "#ff8a60", "#ff653c", 1.0, "#525c98"]],
-	[21.8, ["#9fbcf0", 0.55, "#6a80c0", "#3c4560", 0.95, 0.1, 0.05, "#1b2f66", "#56659a", "#475884", 0.0025, "#7a7dac", 0.72, "#b8ccf4", "#b0626c", 0.6, "#38487e"]], [22.7, NIGHT], [24.0, NIGHT]]
+	[20.4, ["#ffa96c", 2.1, "#93a9cc", "#7c7a66", 1.78, 0.70, 0.26, "#3d64a8", "#c4a8ac", "#b09ba6", 0.0023, "#ffa27c", 0.12, "#ff9c5c", "#ff7c3a", 1.0, "#7f84b4"]],
+	[21.1, ["#ffa070", 1.0, "#879ec4", "#66695f", 1.74, 0.5, 0.12, "#2c4886", "#8583a6", "#6d7499", 0.0024, "#dc7a80", 0.36, "#ff8a60", "#ff653c", 1.0, "#525c98"]],
+	[21.8, ["#a6c0ee", 0.95, "#768ebc", "#4a5860", 1.45, 0.1, 0.05, "#1b2f66", "#56659a", "#475884", 0.0025, "#7a7dac", 0.72, "#b8ccf4", "#b0626c", 0.6, "#38487e"]], [22.7, NIGHT], [24.0, NIGHT]]
 
 static var it: Sky3
 static var hour := 9.0
@@ -245,6 +245,10 @@ static func tick(dt: float, jump := false) -> void:
 	now.sun = L.s * L.si
 	now.hs = L.u * L.hi
 	now.hg = L.g * L.hi
+	var snowy: float = L.n * now.lie   # a night with snow on the ground is a light night: what little there is comes back up from it
+	if snowy > 0.0:
+		now.hs *= Vector3.ONE + Vector3(0.62, 0.66, 0.50) * snowy
+		now.hg = now.hg.lerp(now.hs * 0.80, 0.65 * snowy)
 	if L.n < 0.2 or jump: _stars = Skylife.SEASON.get(season, 18.6) / 24.0 * TAU
 	now.star = hour / 24.0 * TAU + _stars
 	now.hour = hour

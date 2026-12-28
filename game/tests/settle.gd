@@ -29,6 +29,9 @@ func play() -> void:
 		for g in range(k.first, k.first + k.n):
 			var at := Things.xf(g)
 			if at.origin.x > Land.UNDER or Things.raw[g * 16 + 15] > 0.5 and not _grows.has(g): continue
+			if (k.leafy or k.tree) and _by_wall(at.origin, _reach(k, at)):
+				_move(k, g, at, 0.7)
+				continue
 			if Houses.lift(at.origin.x, at.origin.z) > 0.0 or _afloat(n, at.origin): continue
 			if n.begins_with("cliff_"): _shelf(k, g, at)
 			elif LIES.any(func(q): return n.begins_with(q)): _lie(k, g, at)
@@ -130,6 +133,14 @@ func _plant(k: Things.Kind, g: int, at: Transform3D) -> void:
 	_move(k, g, at, 0.80 if k.tree else 0.75)
 
 ## How far out it stands on the ground, and how steeply that falls or rises from its middle to there: a plant on a rim hung down over it like a curtain.
+## Within a house, or so near its wall that the leaves come through it.
+func _by_wall(p: Vector3, reach: float) -> bool:
+	var r := minf(reach, 0.6) + 0.12
+	for room: Dictionary in Data.home().rooms + [Houses.HOUSE]:
+		var lot: Dictionary = room.lot if room.get("lot") else {}
+		if not lot.get("ruin") and p.x > room.x0 - r and p.x < room.x1 + r and p.z > room.z0 - r and p.z < room.z1 + r: return true
+	return false
+
 func _reach(k: Things.Kind, at: Transform3D) -> float: return at.basis.x.length() * (0.8 if k.tree else clampf(float(Things.box(k.name)[1][0]) * 0.8, 0.2, 1.2))
 
 static func _fall(p: Vector3, r: float) -> float:
@@ -175,7 +186,7 @@ func _move(k: Things.Kind, g: int, at: Transform3D, flat: float) -> void:
 
 func _good(p: Vector3, flat: float, r: float) -> bool:
 	if Land.normal(p.x, p.z).y < flat or Land.coast(p.x, p.z) < 2.0 or Land.fresh(p.x, p.z) != null or Land.worn(p.x, p.z) > 0.25: return false
-	if Things.slab_at(p.x, p.z, p.y + 2.0) > -INF or Houses.roof_over(p.x, p.z) < INF: return false
+	if Things.slab_at(p.x, p.z, p.y + 2.0) > -INF or Houses.roof_over(p.x, p.z) < INF or _by_wall(p, 0.4): return false
 	for q: Array in Things.near(p.x, p.z):
 		if Vector2(q[0] - p.x, q[1] - p.z).length() < q[2] + maxf(r, 0.2) + 0.15: return false
 	return true

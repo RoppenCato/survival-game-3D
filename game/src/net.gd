@@ -13,6 +13,7 @@ var h := 0
 var free := PackedByteArray()
 var way := PackedByteArray()      ## trodden, or a floor
 var grid := AStarGrid2D.new()
+var _doors: Array = []            ## where they are, each in a wall that runs along x
 
 ## l: the island; box: the ground it covers; walls and solids as Things has them; slabs: floors to walk on; doors: always kept open; middle: where they come together
 func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, doors: Array, middle: Vector2) -> void:
@@ -51,6 +52,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
 	for s: Dictionary in slabs:
 		if s.get("bench"): _bar(Vector2(s.x0, (s.z0 + s.z1) / 2.0), Vector2(s.x1, (s.z0 + s.z1) / 2.0), (s.z1 - s.z0) / 2.0 + 0.05) if s.x1 - s.x0 > s.z1 - s.z0 else _bar(Vector2((s.x0 + s.x1) / 2.0, s.z0), Vector2((s.x0 + s.x1) / 2.0, s.z1), (s.x1 - s.x0) / 2.0 + 0.05)
+	_doors = doors
 	for d: Vector2 in doors:
 		for n in 14:
 			for side: float in [-0.12, 0.12]:
@@ -152,5 +154,18 @@ func path(a: Vector2, b: Vector2) -> PackedVector2Array:
 				to = j
 				break
 		i = to
-		o.append(Vector2(x0 + (l[i].x + 0.5) * C, z0 + (l[i].y + 0.5) * C))
+		var next := Vector2(x0 + (l[i].x + 0.5) * C, z0 + (l[i].y + 0.5) * C)
+		_through_the_middle(o, next)
+		o.append(next)
 	return o
+
+## Who goes through a door goes through the middle of it, not along its post.
+func _through_the_middle(way_: PackedVector2Array, b: Vector2) -> void:
+	var a := way_[way_.size() - 1]
+	for d: Vector2 in _doors:
+		if (a.y - d.y) * (b.y - d.y) >= 0.0: continue
+		if absf(lerpf(a.x, b.x, (d.y - a.y) / (b.y - a.y)) - d.x) > 0.7: continue
+		var side := signf(a.y - d.y)
+		if absf(a.y - d.y) > 0.5: way_.append(Vector2(d.x, d.y + side * 0.35))
+		if absf(b.y - d.y) > 0.5: way_.append(Vector2(d.x, d.y - side * 0.35))
+		return

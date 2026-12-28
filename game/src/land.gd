@@ -307,6 +307,20 @@ static func paint_back(L: Array) -> void:
 			l.changed[a[i] * 4] = true
 		l.due = true
 
+## Under a floor of boards the ground is bare earth, whatever was painted there before, and no grass grows up through it.
+static func floored(x0: float, x1: float, z0: float, z1: float) -> void:
+	var l := land_at((x0 + x1) / 2.0, (z0 + z1) / 2.0)
+	for j in range(ceili((z0 - l.z0) / l.bit - 0.5), floori((z1 - l.z0) / l.bit - 0.5) + 1):
+		for i in range(ceili((x0 - l.x0) / l.bit - 0.5), floori((x1 - l.x0) / l.bit - 0.5) + 1):
+			l.paint.encode_u32((j * l.pw + i) * 4, 255)          # earth is the first of the four
+			l.own.encode_u32((j * l.pw + i) * 4, 255)
+	for j in range(floori((z0 - l.z0) * l.res), ceili((z1 - l.z0) * l.res)):
+		for i in range(floori((x0 - l.x0) * l.res), ceili((x1 - l.x0) * l.res)):
+			l.shade[(j * l.aw + i) * 4 + 1] = 255
+			l.shade_own[(j * l.aw + i) * 4 + 1] = 255
+	l.at.update(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
+	l.due = true
+
 ## No grass on what he builds. pieces: with x and z; covers(x, z): whether one of them lies over a place.
 static func trim(pieces: Array, covers: Callable) -> void:
 	var some := {}
