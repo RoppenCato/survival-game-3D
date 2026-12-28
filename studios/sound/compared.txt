@@ -166,5 +166,8 @@ rainW         bed   old 4/5  late 1360 att 1462.0 to-20  6510 mid  6479 low   0 
                     new 5/5  late 1150 att 8344.0 to-20 12198 mid  5521 low   0 1-4k  26 air 24 differ  0.0 takes 1  seam 0.08 lump 0.8 tone 2 20s  | misses -
 thunder       long  old 3/4  late  533 att 815.5 to-20  6236 mid   243 low  24 1-4k   0 air  0 differ  3.2 takes 4  | misses mid
                     new 3/4  late  828 att 1013.5 to-20  5046 mid   228 low  31 1-4k   0 air  0 differ  3.2 takes 7  | misses mid
+questnew      long  new 4/4  late   95 att 332.8 to-20  1608 mid   459 low   3 1-4k   2 air  0 differ  8.6 takes 4  | misses -   (nothing old to replace)
+questdone     long  new 4/4  late   18 att 338.5 to-20  3000 mid   511 low  11 1-4k   4 air  0 differ  5.5 takes 4  | misses -   (nothing old to replace)
+crack         heavy new 6/6  late    1 att  12.0 to-20   514 mid  1825 low   1 1-4k  38 air  3 differ  4.8 takes 4  | misses -   (nothing old to replace)
 
 Worse than the old, so not used: big, sfill, sflap, fcast, crackle
