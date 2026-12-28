@@ -119,11 +119,11 @@
       "id": "quest.village.blot",
       "chapter": 1,
       "title": "A wolf for Hallveig",
-      "line": "The feast that ends summer wants a wolf on the stones.",
+      "line": "Hallveig wants a wolf laid on the village's stone altar.",
       "hints": [
         "The packs hunt after dark. In the old cave they come one or two at a time.",
-        "Carry it whole on your shoulders to the stones in the village.",
-        "Wait by the stones for dusk. Take up what the storm leaves."
+        "Carry it whole to the stone with the carved post, below the fire, and lay it there.",
+        "Wait by the altar for dusk. Take up what the storm leaves."
       ],
       "from": "hallveig",
       "needs": ["quest.sail-east"],
