@@ -158,7 +158,7 @@ Built, looked at in pictures and tested by script; none of it Checked by Robin y
 - [x] K6 32 boar and 40 deer on the big island (it had 9 and 12) (Angus, GD)
 - [x] K7 Wolves: 64 health, a bite of 21 (Angus, GD)
 - [x] K8 Crafting: time, numbers of a thing beside those of what he has now, a tick for what can be made now (Gordon, UI)
-- [~] K9 More in the cave, and small life (Duncan)
+- [x] K9 More in the cave: 3200 things laid by rule, each hall its own, and small life: rats, bats, moths, spiders, a frog, pale fish (Duncan)
 - [x] K10 The quest log as in classic World of Warcraft (Gordon, UI)
 - [x] K11 Twenty small quests with rewards, dealt out anew in each game (Angus, GD; words Lorne, LD)
 - [x] K12 He runs with a beast on his shoulders, at twice the breath (Angus, GD)

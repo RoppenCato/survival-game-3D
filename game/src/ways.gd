@@ -5,7 +5,11 @@ extends RefCounted
 
 const FL := [0.15, 0.27, 6, 0]
 const FR := [-0.17, -0.24, -38, 0]
-static var _shield := Strokes.board(0.12, 1.10, 0.37, 20)
+## Three places for his shield, so far from each other that he who fights him sees at once which it is (Robin, 2026-12-28: he "wait til his shield is down"): it hangs by his thigh and leaves his breast bare,
+static var _shield := Strokes._with(Strokes.board(0.38, 0.86, 0.13, 64), [0.75, -0.3, -0.6])
+## it is thrown wide as he draws back and strikes, for then he can be struck,
+static var WIDE := led(Strokes._with(Strokes.board(0.54, 1.10, -0.02, 84, 8), [0.6, -0.7, -0.4]), 15.0)
+static var AWAY := led(Strokes._with(Strokes.board(0.52, 1.00, -0.16, 104), [0.6, -0.5, -0.7]), 26.0)
 
 static func _stand(p: Dictionary, k := 13.0, kh := 16.0) -> Body.Pose:
 	return Strokes._still(p, {"k": k, "kh": kh, "kin": 11.0, "sway": 1})
@@ -21,11 +25,13 @@ static var STAND := {
 	## Spent: what comes after a blow that has not ended it: the weapon low, the shield fallen away, the mouth open. This is when to strike
 	"spent": _stand({"h": [0, -0.12, 0.05], "hr": [8, 8, 0], "c": [14, 24, 2], "hd": [0, -8], "fL": [0.15, 0.34, 6, 0], "fR": [-0.17, -0.24, -36, 10], "R": {"p": [-0.02, 0.82, 0.44], "y": [0.12, -0.62, 0.77], "x": [0, -0.77, -0.62], "e": [-0.7, -0.6, 0]}, "L": Strokes._with(Strokes.board(0.42, 0.96, 0.10, 66), [0.6, -0.2, -0.8])}, 9.0, 9.0),
 }
-## His shield up, quicker than the hero's own.
+## and it is up: before him from his eyes to his thighs, he crouched behind it with his chin down. Quicker than the hero's own.
+const LIFT := 0.05      ## so much higher than the hero's (Strokes.board_at)
 static var WALL := _wall()
 
 static func _wall() -> Body.Pose:
-	var p := Strokes.without(Strokes.POSE.wall, "")
+	var p := Strokes._still({"h": [0, -0.14, 0.03], "hr": [-24, 6, 0], "c": [-24, 15, 0], "hd": [0, 2], "fL": [0.16, 0.32, 4, 0], "fR": [-0.18, -0.28, -42, 0],
+		"R": {"p": [-0.38, 1.10, 0.02], "y": [-0.05, 0.86, 0.40], "x": [0.1, -0.42, 0.88], "e": [-0.75, -0.6, -0.4]}, "L": Strokes.board(0.02, 1.15 + LIFT, 0.42, 6)}, {})
 	p.k = 30.0
 	p.kh = 60.0
 	return p
