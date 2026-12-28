@@ -76,8 +76,9 @@ A fish, a whale, a great whale and the longest (115 m) pass only under a boat th
 
 ## What it costs
 
-At 3440 by 1440 with the card otherwise quiet, one run in summer: 98 a second running from the shore to the wood, 96 in the wood (card about 10 ms). The sky's own code takes 0.25 to 0.3 ms, 0.65 at worst. Winter was not measured
-on a quiet card; at the shore it cost no more than summer in the same noisy run.
+3440 by 1440, summer, 11 in the morning, 2026-12-28 (`cost=62,4`, the card quiet when it began): the wood's edge takes 10.7 ms of the card, 91 a second. Of it: grass and small plants 2.3, sky and clouds 2.2, the ink pass 1.1, the sea 0.2 there.
+The sky's own code takes 0.3 ms of the processor's 1.5. At the shore (`cost=-50,-93`) others ran on the card at the same time: the lowest figures were 7.5 ms in all and 0.7 for the sea, and the sea as it was before the bent sight came no lower.
+Winter, a storm and the open sea were not measured on a quiet card.
 
 ## Not good yet
 
