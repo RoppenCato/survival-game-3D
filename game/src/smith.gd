@@ -54,8 +54,18 @@ func tick(dt: float) -> void:
 	fig.parts.hammer.visible = not sits
 	_stand(dt, near, sits)
 
+## His supper: a spoon in the right fist, the bowl on the open left palm.
+func _bowl(on: bool) -> void:
+	if fig.held.has("L") == on: return
+	fig.hold("R", "spoon" if on else null)
+	var m := fig.hold("L", "bowl" if on else null)
+	if m:
+		m.position.z += 0.025
+		m.rotate_x(PI / 2.0)
+
 ## His feet, his hands and his eyes are src/man.gd's; what he is at is said here.
 func _stand(dt: float, near: bool, sits: bool) -> void:
+	_bowl(sits and Play.S.q == "sleep" and not near)
 	var h: Hero = Main.it.hero
 	var speaks: bool = Play.talk != null and Play.talk.who == "Arnor"
 	var o := {"far": d > Man.NEAR, "sit": sits}
@@ -66,7 +76,7 @@ func _stand(dt: float, near: bool, sits: bool) -> void:
 		_nod = fig.span("greet")
 	elif d > 16.0: _greeted = false
 	if sits:
-		o.clip = "eat" if Play.S.q == "sleep" and not near else "sit"
+		o.clip = "sit_eat" if Play.S.q == "sleep" and not near else "sit"
 		o.rate = 0.35 if not near else 0.6
 	elif speaks: o.talk = "says"
 	elif near and _nod > 0.0: o.clip = "greet"

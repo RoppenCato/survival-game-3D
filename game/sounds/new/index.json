@@ -889,7 +889,95 @@
     "thunder_6.ogg"
    ],
    "bus": "World"
+  },
+  "crack": {
+   "g": 1.0138,
+   "f": [
+    "crack_0.mp3",
+    "crack_1.mp3",
+    "crack_2.mp3",
+    "crack_3.mp3"
+   ]
+  },
+  "questnew": {
+   "g": 0.1636,
+   "f": [
+    "questnew_0.ogg",
+    "questnew_1.ogg",
+    "questnew_2.ogg",
+    "questnew_3.ogg"
+   ]
+  },
+  "questdone": {
+   "g": 0.2279,
+   "f": [
+    "questdone_0.ogg",
+    "questdone_1.ogg",
+    "questdone_2.ogg",
+    "questdone_3.ogg"
+   ]
   }
  },
- "music": {}
+ "music": {
+  "day": {
+   "f": "song_day.ogg",
+   "name": "The meadow",
+   "g": 0.571
+  },
+  "day@birch": {
+   "f": "song_day_birch.ogg",
+   "name": "The birch path",
+   "g": 0.561
+  },
+  "dusk": {
+   "f": "song_dusk.ogg",
+   "name": "The long evening",
+   "g": 0.666
+  },
+  "night": {
+   "f": "song_night.ogg",
+   "name": "The meadow by night",
+   "g": 0.667
+  },
+  "sea": {
+   "f": "song_sea.ogg",
+   "name": "The crossing",
+   "g": 0.746
+  },
+  "sea@voyage": {
+   "f": "song_sea_voyage.ogg",
+   "name": "Fair wind",
+   "g": 0.631
+  },
+  "village": {
+   "f": "song_village.ogg",
+   "name": "The village",
+   "g": 0.631
+  },
+  "title": {
+   "f": "song_title.ogg",
+   "name": "Skargard",
+   "g": 0.793
+  },
+  "mountain": {
+   "f": "song_mountain.ogg",
+   "name": "The high fells",
+   "g": 0.698
+  },
+  "cave": {
+   "f": "song_cave.ogg",
+   "name": "The troll's cave",
+   "g": 0.595
+  },
+  "deep": {
+   "f": "song_deep.ogg",
+   "name": "Something passes below",
+   "g": 0.889
+  },
+  "fight": {
+   "f": "song_fight.ogg",
+   "name": "Shield wall",
+   "g": 0.694
+  }
+ }
 }
