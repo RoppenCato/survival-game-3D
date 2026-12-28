@@ -265,3 +265,50 @@ func see_title() -> void:
 	await press_on("Settings")
 	await snap("title4")
 	await press_on("Back")
+
+func see_map() -> void:
+	var h = main.hero
+	UiChart.find(Vector2(0, 0), 12.0)
+	UiChart.see_all()
+	Play.S.pins = [{"k": "fish", "x": 20.0, "z": 60.0}, {"k": "skull", "x": 440.0, "z": 0.0}]
+	await tick()
+	tap(KEY_M)
+	await secs(2.6)
+	want(UI.is_open() == "map", "M opens the map")
+	await snap("map1")
+	var m: UiMap = UI.it.panels.map
+	for q in [["map2", Vector2(480, 100), 1.7], ["map3", Vector2(440, 110), 5.0], ["map4", Vector2(480, 80), 0.1]]:
+		m._to = null
+		m.mid = q[1]
+		m.zoom = maxf(m._least(), q[2])
+		m._want = m.zoom
+		await secs(0.1)
+		await snap(q[0])
+	var n: int = Play.S.pins.size()
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n + 1, "the right button sets a mark")
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n, "and takes it away")
+	tap(KEY_M)
+	await tick()
+	want(UI.is_open() == "", "M shuts it")
+
+func see_mini() -> void:
+	await secs(0.5)
+	await snap("mini1")
+	UI.choices.turning = false
+	await secs(0.5)
+	await snap("mini2")
+	UI.choices.turning = true
+
+func see_sheet() -> void:
+	await secs(0.3)
+	var im: Image = UiChart.sheet.get_texture().get_image()
+	print("sheet ", im.get_format(), " ", im.get_size())
+	for q in [Vector2(0, 0), Vector2(20, 40), Vector2(60, 5), Vector2(80, 0), Vector2(90, 0), Vector2(100, 0), Vector2(120, 0), Vector2(136, 0), Vector2(142, 0), Vector2(170, 0), Vector2(500, 0), Vector2(612, 55)]:
+		var p := Vector2i(q - UiChart.CORNER)
+		print(q, " ", im.get_pixelv(p), "  land c ", snappedf(Land.coast(q.x, q.y), 0.01), " h ", snappedf(Land.height(q.x, q.y), 0.01))
+	var g: Image = UiChart.ground.get_texture().get_image()
+	print(g.get_format(), g.get_pixelv(Vector2i(Vector2(0, 20) - UiChart.CORNER)))
