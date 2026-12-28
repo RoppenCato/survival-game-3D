@@ -3,9 +3,17 @@ with the furrows of its bark running up the bole and out along the limbs.
   grown(stems, bark, seed) -> Skin     stems: [(points, radii)], the bole first; roots(..) gives the feet of it as stems of their own
 The thin ends in the leaves stay plain tubes (out.tube), begun inside the skin where it stops."""
 from out import *
-def feet(R, r, n, H0=1.0, out_=3.1, deep=.42):
-    """a bole's roots: low ridges down the foot of it that run out over the ground and into it, every other one forked; they end well under the ground, for a tree on a slope"""
+def feet(R, r, n, H0=1.0, out_=3.1, deep=.42, reach=None):
+    """a bole's roots: low ridges down the foot of it that run out over the ground and into it, every other one forked; they end well under the ground, for a tree on a slope.
+    With reach (metres): they lie down along the ground, grow thin on the way and are under it before they are that far from the middle, each with a side root. An oak's
+    may not go beyond 1.40: as it is felled the shader keeps with the stump what lies within that (gather.gd "foot")"""
     L = []; a0 = R.uniform(0, 6.28)
+    for i in range(n if reach else 0):
+        a = a0 + i / n * 6.283 + R.uniform(-.24, .24); e = reach * R.uniform(.82, 1); bend = R.uniform(-.34, .34); w = R.uniform(.85, 1.15); s = 1 if R.rand() < .5 else -1; h = R.uniform(.85, 1.2)
+        def on(d, z, turn=0.0): t = a + bend * max(0, d - r) / reach + .10 * math.sin(d * 9 + i) * ss(r, r * 1.8, d) + turn * s; return V(math.cos(t) * d, math.sin(t) * d, z)
+        L.append(([on(r * .50, .92 * H0 * h), on(r * .74, .44 * H0 * h), on(r * 1.05, .15 * H0), on(e * .62, .030), on(e * .79, -.008), on(e * .91, -.050), on(e, -.30)], [r * .20, r * .34 * w, r * .34 * w, r * .215 * w, r * .118, r * .070, r * .04]))
+        L.append(([on(e * .50, .055), on(e * .68, .005, .22), on(e * .84, -.040, .36), on(e * .96, -.28, .42)], [r * .17 * w, r * .125, r * .070, r * .04]))
+    if reach: return L
     for i in range(n):
         a = a0 + i / n * 6.283 + R.uniform(-.28, .28); q = R.uniform(.80, 1.22); bend = R.uniform(-.5, .5); w = R.uniform(.85, 1.15)
         def at(u, z, turn=0.0): t = a + bend * max(0, u - 1) * .22 + turn; return V(math.cos(t) * r * u, math.sin(t) * r * u, z)
