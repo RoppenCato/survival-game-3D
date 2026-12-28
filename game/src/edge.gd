@@ -9,6 +9,7 @@ var rib := MeshInstance3D.new()
 var mat := ShaderMaterial.new()
 var S := []            ## [near end, far end, age]
 var stars := []
+var marks := []        ## the other marks: {m, mat, t, life, kind}, each kept to be used again
 var was: Variant = null
 
 func start() -> void:
@@ -47,6 +48,44 @@ func start() -> void:
 		m.extra_cull_margin = 2.0
 		add_child(m)
 		stars.append({"m": m, "t": 9.0, "life": 0.12, "mat": t})
+	for q in [["gash", 5], ["clash", 2], ["star", 3]]:
+		for i: int in q[1]:
+			var m := MeshInstance3D.new()
+			m.mesh = QuadMesh.new()
+			var t := ShaderMaterial.new()
+			t.shader = load("res://shaders/%s.gdshader" % q[0])
+			t.render_priority = 12
+			m.material_override = t
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.visible = false
+			m.extra_cull_margin = 3.0
+			add_child(m)
+			marks.append({"m": m, "mat": t, "t": 9.0, "life": 0.1, "kind": q[0]})
+
+static func _mark(kind: String, at: Vector3, life: float, o: Dictionary) -> void:
+	if it == null: return
+	var b: Dictionary = {}
+	for s: Dictionary in it.marks:
+		if s.kind == kind and (b.is_empty() or s.t > b.t): b = s
+	b.t = 0.0
+	b.life = life
+	b.m.position = at
+	b.mat.set_shader_parameter("t", 0.0)
+	for k: String in o: b.mat.set_shader_parameter(k, o[k])
+	b.m.visible = true
+
+## The way the blade went through what it struck: `along` its way in the world, drawn across the place.
+static func gash(at: Vector3, along: Vector3, big := 0.0) -> void:
+	var B := Main.it.cam.global_basis
+	_mark("gash", at, 0.17 if big > 0.0 else 0.12, {"turn": atan2(along.dot(B.y), along.dot(B.x)), "size": 0.95 if big > 0.0 else 0.62})
+
+## Iron on iron: a parry.
+static func clash(at: Vector3, size := 0.95) -> void:
+	_mark("clash", at, 0.30, {"s": randf() * TAU, "size": size})
+
+## The sun caught an instant in a blade drawn back: a blow is coming.
+static func glint(at: Vector3, heavy := false) -> void:
+	_mark("star", at, 0.24 if heavy else 0.17, {"s": 0.4, "big": 1.0 if heavy else 0.0})
 
 static func strike(at: Vector3, big := 0.0) -> void:
 	var b: Dictionary = it.stars[0]
@@ -63,6 +102,11 @@ static func strike(at: Vector3, big := 0.0) -> void:
 ## on: the blow whose blade is cutting now, or null; g: the hand; near, far: the blade's two ends along it.
 func tick(dt: float, real: float, on: Variant, g: Node3D, near: float, far: float) -> void:
 	for s in stars:
+		if s.m.visible:
+			s.t += real
+			s.mat.set_shader_parameter("t", s.t / s.life)
+			if s.t > s.life: s.m.visible = false
+	for s in marks:
 		if s.m.visible:
 			s.t += real
 			s.mat.set_shader_parameter("t", s.t / s.life)

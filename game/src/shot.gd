@@ -137,12 +137,12 @@ func act(c: String, x: String, y: String) -> void:
 				main.free_eye = false
 				aside = ""
 			else: aside = x
-		"press": h.press(true)
-		"release": h.press(false)
-		"guard": h.guard(x != "0")
-		"take": h.take(x)
+		"press": Fight.press(true)
+		"release": Fight.press(false)
+		"guard": Fight.guard(x != "0")
+		"take": Arena.pick(["sword", "axe", "fist"].find(x) if x in ["sword", "axe", "fist"] else int(x))
 		"jump": h.want_jump = 0.12
-		"dash": h.dodge()
+		"dash": Fight.dash()
 		"rise": h.rise()
 		"hp": h.hp = float(x)
 		"clock":
@@ -181,13 +181,13 @@ func act(c: String, x: String, y: String) -> void:
 			for i in 60 * 40:
 				if not f.alive or h.down: break
 				main.view.yaw = lerp_angle(main.view.yaw, atan2(f.p.x - h.p.x, f.p.z - h.p.z), 0.2)
-				if f.st == "wind" and f.t < 0.15 and not h.rmb: h.guard(true)
-				if f.st == "rest" and h.rmb: h.guard(false)
+				if f.st == "wind" and f.t < 0.15 and not h.rmb: Fight.guard(true)
+				if f.st == "rest" and h.rmb: Fight.guard(false)
 				if f.d > 2.0 and f.st == "rest": h.keys["w"] = 1
 				else: h.keys.erase("w")
 				if f.st == "rest" and f.d < 2.6 and h.one.is_empty():
-					h.press(true)
-					h.press(false)
+					Fight.press(true)
+					Fight.press(false)
 				await get_tree().process_frame
 		"foeat": print(main.foes[0].home)
 		"tree":   # before the nearest tree of a kind
