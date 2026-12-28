@@ -265,3 +265,108 @@ func see_title() -> void:
 	await press_on("Settings")
 	await snap("title4")
 	await press_on("Back")
+
+func see_map() -> void:
+	var h = main.hero
+	UiChart.find(Vector2(0, 0), 12.0)
+	UiChart.see_all()
+	Play.S.pins = [{"k": "fish", "x": 20.0, "z": 60.0}, {"k": "skull", "x": 440.0, "z": 0.0}]
+	await tick()
+	tap(KEY_M)
+	await secs(2.6)
+	want(UI.is_open() == "map", "M opens the map")
+	await snap("map1")
+	var m: UiMap = UI.it.panels.map
+	for q in [["map2", Vector2(480, 100), 1.7], ["map3", Vector2(440, 110), 5.0], ["map4", Vector2(480, 80), 0.1]]:
+		m._to = null
+		m.mid = q[1]
+		m.zoom = maxf(m._least(), q[2])
+		m._want = m.zoom
+		await secs(0.1)
+		await snap(q[0])
+	var n: int = Play.S.pins.size()
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n + 1, "the right button sets a mark")
+	await click_at(m.paper.global_position + m.paper.size * Vector2(0.3, 0.6), MOUSE_BUTTON_RIGHT)
+	await tick()
+	want(Play.S.pins.size() == n, "and takes it away")
+	tap(KEY_M)
+	await tick()
+	want(UI.is_open() == "", "M shuts it")
+
+func see_mini() -> void:
+	await secs(0.5)
+	await snap("mini1")
+	UI.choices.turning = false
+	await secs(0.5)
+	await snap("mini2")
+	UI.choices.turning = true
+
+func see_book() -> void:
+	for q in ["quest.shore", "quest.arnor.house", "quest.arnor.meat"]: Play.S.quests[q] = {"s": "done", "shown": []}
+	for k in ["talk:arnor:meet", "talk:arnor:graves", "talk:arnor:mended", "mended:house", "seen:brynjasmark", "killed:boar"]: Play.S.did[k] = 1
+	Quests.look()
+	tap(KEY_L)
+	await secs(0.4)
+	want(UI.is_open() == "book", "L opens the book")
+	await press_on("A hint")
+	await press_on("A hint")
+	await snap("book1")
+	await press_on("Done")
+	await press_on("Who lives here")
+	await snap("book2")
+	UI.it.panels.book._go("people")
+	await secs(0.12)
+	await snap("book3")
+	await secs(0.5)
+	await snap("book4")
+	UI.it.panels.book._go("beasts")
+	await secs(0.5)
+	await snap("book5")
+	tap(KEY_L)
+	await tick()
+	want(UI.is_open() == "", "L shuts it")
+	await secs(0.4)
+	await snap("book6")
+
+func see_build() -> void:
+	Play.S.slots[7] = {"it": "stone", "n": 3}
+	Play.S.seen["bench"] = 1
+	await secs(0.3)
+	Main.it.building(true)
+	await secs(0.6)
+	want(Builder.on, "he builds")
+	await snap("build1")
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build2")
+	var t: Button = UI.it.panels.build.find_child("piece_daub", true, false)
+	want(t != null, "the daub wall is on the board")
+	if t:
+		await click_at(t.global_position + t.size / 2.0)
+		await secs(0.2)
+		want(Builder.k == "daub", "a press takes it in hand")
+		want(not Builder.board_open(), "and the board is shut")
+	await secs(0.3)
+	await snap("build3")
+	tap(KEY_TAB)
+	await secs(0.3)
+	want(Builder.board_open(), "Tab opens the board")
+	tap(KEY_ESCAPE)
+	await secs(0.2)
+	want(not Builder.board_open() and Builder.on, "Escape shuts it and he goes on building")
+	tap(KEY_B)
+	await secs(0.3)
+	want(not Builder.on, "B ends it")
+	for q in ["l_ship", "timber", "elmWood", "bearPelt", "wolfPelt", "wolfBlood"]: Play.S.held[q] = 1
+	Ch1.c()["loom"] = 1
+	Ch1.c()["blot"] = 4
+	Main.it.building(true)
+	Builder.open_board()
+	await secs(0.4)
+	await snap("build4")
+	press(Vector2(20, 300), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(not Builder.board_open(), "the right button shuts it")
+	Main.it.building(false)

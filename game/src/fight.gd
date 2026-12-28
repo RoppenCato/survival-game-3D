@@ -24,7 +24,7 @@ const FEEL := {
 	"wind": [0.18, 0.35],  ## held this long a blow is heavy, and this long full
 	"parry": 0.24, "parry_boss": 0.19,      ## how long after the guard goes up it throws a blow back
 	"slip": 0.20,          ## a dash begun this short a time before the blow is a perfect one
-	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals comes back to him, for so long
+	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals one who stands open comes back to him, for so long
 
 ## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time).
 static var STROKE := {
@@ -99,7 +99,7 @@ static func hand_kind() -> String:
 	return item(in_hand()).get("hand", "")
 
 static func shielded() -> bool:
-	return Play.S.gear.get("shield") != null
+	return Main.it.hero.in_hand.get("arm") != null
 
 static func torch_lit() -> bool:
 	return Main.it.hero.torch_on
@@ -119,19 +119,23 @@ static func tire(n: float) -> bool:
 # ---------------------------------------------------------------- time and the eye
 
 ## How much of the time that goes by goes by in the world: a blow that lands holds its breath, a parry and a last blow slow it.
-static func flow(real: float) -> float:
+static var real := 0.0      ## the seconds of this frame, whatever the blows do to time
+
+static func flow(secs: float) -> float:
+	real = secs
+	var left := secs
 	var dt := 0.0
 	if pause > 0.0:
-		var q := minf(pause, real)
+		var q := minf(pause, left)
 		pause -= q
-		real -= q
+		left -= q
 		dt = q * 0.03
-	if real > 0.0:
+	if left > 0.0:
 		var k := 1.0
 		if _slow[0] > 0.0:
-			_slow[0] -= real
+			_slow[0] -= left
 			k = lerpf(_slow[2], 1.0, smoothstep(0.35, 1.0, 1.0 - maxf(0.0, _slow[0]) / _slow[1]))
-		dt += real * k
+		dt += left * k
 	return dt
 
 static func hold(s := 0.05) -> void:
@@ -201,7 +205,7 @@ static func hunted() -> bool:
 static func _can() -> bool:
 	var h: Hero = Main.it.hero
 	var I: Hands = Main.it.hands
-	return not (h.down or h.fixed or h.heavy or h.swim or I.build)
+	return not (h.down or h.fixed and not h.fixed.get("arms") or h.heavy or h.swim or I.build)
 
 ## A blow that has done its work no longer holds him.
 static func _free(o: Dictionary) -> bool:
@@ -402,7 +406,7 @@ static func _bite(q: Foe, at: Vector3) -> void:
 		Bits.burst("spark", at - u * 0.3, 5, 0.0, 0.8, -u * 1.5)
 		hold(FEEL.stop.held)
 		return
-	win_back(dealt)
+	if opened: win_back(dealt)
 	if hammer > 1 and not big: hammer = maxi(1, hammer)
 	var fell := r == "dead"
 	if not fell and q.bal_up(26.0 if big else 11.0): slow("break")
@@ -519,8 +523,9 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if up: d = _blocked(d, u, heavy)
 	else: _hit(d, b, u, A)
 	stat.taken += d
-	back = minf(back + d * 0.5, 40.0)
-	_back_t = FEEL.back_t
+	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
+	_back_t = Runes.owed_for(FEEL.back_t)
+	if not up: Runes.struck()
 	heal_to(hp() - d)
 	Fight.ask(UI, "dirty")
 	if hp() <= 0.0:
@@ -555,7 +560,7 @@ static func _parried(b: Foe, u: Vector3) -> void:
 static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	var h: Hero = Main.it.hero
 	var sh := shielded()
-	d *= (0.2 if sh else 0.5) * (1.6 if heavy else 1.0)
+	d *= (Runes.guard(0.2) if sh else 0.5) * (1.6 if heavy else 1.0)
 	tire((COST.block if sh else COST.block_bare) * (1.8 if heavy else 1.0))
 	Snd.say("block", 1.1 if heavy else 1.0, 0.85 if heavy else 1.0)
 	hold(FEEL.stop.block)
@@ -615,7 +620,6 @@ static func _redden(u: Vector3, k: float) -> void:
 	_red = maxf(_red, k)
 	var m: ShaderMaterial = _glass.material
 	m.set_shader_parameter("from", Vector2(right, -ahead).normalized())
-	m.set_shader_parameter("wide", _glass.size.x / maxf(1.0, _glass.size.y))
 
 ## A dash that began in the last instant before the blow: the world slows, his breath comes back, and whoever struck stands open.
 static func slipped(b: Foe) -> void:
@@ -651,6 +655,7 @@ static func killed(b: Foe) -> void:
 	Play.hurt()
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
+	if b.by_him: Runes.fell()
 
 # ---------------------------------------------------------------- the bow: let go, the arrow flies and drops, and stays where it strikes
 
@@ -812,7 +817,6 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d
 	stat.hits += 1
 	stat.dealt += minf(d, b.hp)
-	win_back(minf(d, b.hp))
 	b.hurt(d, a.p - u * 3.0, 0.7, {"sly": true, "him": true})
 	Snd.say("hit")
 	Snd.say("cut", 0.4, 1.3)
@@ -1203,7 +1207,7 @@ static func after(dt: float, real: float) -> void:
 		_eye -= q
 		var v: Variant = Main.it.view
 		if "got" in v: v.got = maxf(0.8, v.got - q)
-	_red = maxf(0.0, _red - real * 2.6)
+	_red = maxf(0.0, _red - real * 2.9)
 	_glass.visible = _red > 0.01
 	if _glass.visible: (_glass.material as ShaderMaterial).set_shader_parameter("k", _red)
 

@@ -121,7 +121,7 @@ func light_up() -> void:
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
-	Play.keep = not (args.has("play") or args.has("shot") or args.has("looks") or args.has("bot"))
+	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
 	Gather.start(self)
 	Builder.start(self)
 	var from := pending
@@ -138,6 +138,7 @@ func _parts(glass: CanvasLayer) -> void:
 	smith.start()
 	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Ch1.start(self)
+	Runes.start()
 	UI.start(glass)
 	if args.has("arena"):
 		Arena.from_args(args)
@@ -244,7 +245,9 @@ func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and not busy() else 0.0
-		if e.pressed and KEYS[c] in ["w", "s"]: hands.auto = false
+		if e.pressed and KEYS[c] in ["w", "s"]:
+			hands.auto = false
+			if not e.echo and not busy() and Play.S.aboard == 3: Ship.trim(1 if KEYS[c] == "w" else -1)
 		return
 	if c == KEY_E: hands.use = e.pressed and not busy()
 	if not e.pressed or e.echo: return
@@ -311,7 +314,6 @@ func _torch() -> void:
 	if Play.S.torch_on: Play.S.torch_on = false
 	elif Play.count("torch"):
 		Play.S.torch_on = true
-		if Play.S.gear.get("shield"): UI.note("Both hands are full")
 	else: UI.note("No torch")
 	Play.wear()
 
