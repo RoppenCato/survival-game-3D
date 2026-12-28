@@ -98,7 +98,14 @@ func _rest_() -> void:
 		Fight.guard(false)
 		on_(30)
 		await shot("rest_" + q[0])
-		say(str(Play.S.lying))
+		var o: Dictionary = Lying.thrown()[0]
+		var d := Vector2(o.x - main.hero.p.x, o.z - main.hero.p.z)
+		var to := Vector2(main.hero.p.x, main.hero.p.z) + d.normalized() * (d.length() - 2.6)
+		main.hero.place(Vector3(to.x, Land.height(to.x, to.y), to.y), atan2(d.x, d.y))
+		main.view.yaw = atan2(d.x, d.y) + 0.35
+		main.view.pitch = 0.32
+		on_(30)
+		await shot("near_" + q[0])
 
 func _arms_() -> void:
 	for arms: String in ["daneAxe", "maul", "longSword", "morningStar", "seax", "throwAxe", "crossbow"]:

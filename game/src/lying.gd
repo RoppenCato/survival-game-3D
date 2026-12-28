@@ -48,6 +48,9 @@ static func stuck(it: String, at: Vector3, stands: Variant = null) -> void:
 	_list().append(q)
 	while _list().size() > MOST: _gone(_list()[0])
 
+## What he has thrown and not yet taken back.
+static func thrown() -> Array: return _list().filter(func(q): return q.has("own"))
+
 static func _ground(p: Vector3) -> float:
 	if Cave.inside(): return p.y
 	var y := Build.floor_at(p.x, p.z, p.y + 0.6)
