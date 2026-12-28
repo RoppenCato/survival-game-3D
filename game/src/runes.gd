@@ -96,6 +96,12 @@ static func turn() -> void:
 
 static func riting() -> bool: return not _rite.is_empty()
 
+## His own rite waits for him as long as he likes (the stones stand until he takes one), but the storm, its music and its hush are only there, not on the next island.
+static func at_rite() -> bool: return _here() > 0.0
+static func _here() -> float:
+	if _rite.is_empty(): return 0.0
+	return 1.0 - smoothstep(35.0, 70.0, _far(_rite.a, Main.it.hero.p))
+
 static func _far(a: Variant, p: Vector3) -> float: return Vector2(a.x - p.x, a.z - p.z).length()
 
 static func altar(p: Vector3, near := 3.4) -> Variant:
@@ -225,7 +231,7 @@ static func _rite_tick(dt: float) -> void:
 				Snd.at("break", e[2], 1.4, 0.8)
 				e[1].visible = false
 		out = clampf((q.u - 2.4) / 5.0, 0.0, 1.0)
-	Main.it.storm(clampf((q.t - 1.2) / 4.4, 0.0, 1.0) * (1.0 - out))
+	Main.it.storm(clampf((q.t - 1.2) / 4.4, 0.0, 1.0) * (1.0 - out) * _here())
 	if out < 1.0: return
 	Main.it.storm(0.0)
 	for e in q.up: e[1].queue_free()
