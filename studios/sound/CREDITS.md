@@ -21,11 +21,12 @@ exact pages), the instruments and the made clips in `studios/sound/work/` (not i
 | **U** | USC Cinema, SSE Library: Weapons, and Still North Media's arrows passing (archive.org, opengameart.org) | CC0 |
 | **Q** | remaxim and qubodup, 3 melee sounds (opengameart.org) | free for any use (public domain, CC0 or WTFPL) |
 | **M** | made here by the model MiDashengLM-Gen run in soundbox (`soundbox.md`) | the model: Apache 2.0, with its makers' ban on military use; what it makes is ours |
+| **E** | made here by the model ACE-Step 1.5 Turbo run in soundbox (`soundbox.md`), from our own recording of our own notes | the model: MIT; what it makes is ours |
 | **S** | Versilian Studios (Sam Gossner), VSCO 2 Community Edition and Versilian Community Sample Library (github.com/sgossner/VSCO-2-CE, github.com/sgossner/VCSL): every instrument in the new songs | CC0 |
 
-## The new songs (`game/sounds/new/song_*.ogg`), and a quest given and done (`questnew`, `questdone`)
+## The new songs (`game/sounds/new/song_*.ogg`), the quiet pieces (`calm_*.ogg`), and a quest given and done (`questnew`, `questdone`)
 
-Played by `tools/songs.py` and `tools/band.py` on **S**, nothing else. The tunes of day, night, crossing, voyage ("Fair wind"), village, title, mountains, the
+Played by `tools/songs.py`, `tools/calm.py`, `tools/theme.py` and `tools/band.py` on **S**, nothing else but this: in `song_title_hall.ogg` the strings, the choir and the nyckelharpa are **E**. The quiet pieces are Doug, SD's, on motifs of the songs. The tunes of day, night, crossing, voyage ("Fair wind"), village, title, mountains, the
 troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); the long evening, the birch path, the second lines and the middles are Doug, SD's.
 
 ## The new effects (`game/sounds/new/`), each by what it is cut and layered from
@@ -51,7 +52,10 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `hitshield` | A blow on a shield | R, W |
 | `block` | Blocked | P, R, W |
 | `hithelm` | A blow on a helmet | B, K, R |
-| `parry` | Parried | K, R |
+| `parry` | Parried, clear | K |
+| `parry@b` | Parried, singing | B, K |
+| `parry@c` | Parried, iron and oak | K, R |
+| `parry@d` | Parried, dry | K, R |
 | `gbreak` | Guard broken | R, W |
 | `hurt` | Being hit | B, I, K, P |
 | `hurt@b` | Being hit | B, H, I, K, P |
@@ -142,4 +146,4 @@ in code by the browser version (wind, birds, crickets, waves, steps), and its mu
 
 - **Stable Audio 3.0** (Stability AI Community License: free under a million dollars a year, with conditions): a licence to accept is Robin's to accept.
 - **ControlFoley** (non-commercial only), **MiniMax Music 3** (conditions on commercial use).
-- **ACE-Step 1.5** (MIT): tried twice, heard by nobody, not in the game (`soundbox.md`).
+- **ACE-Step 1.5**'s two songs of its own (MIT): tried, heard by nobody, not in the game (`soundbox.md`). Its playing of our theme is: **E**.

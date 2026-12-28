@@ -194,13 +194,14 @@
    ]
   },
   "parry": {
-   "g": 1.0542,
+   "g": 1.0565,
    "f": [
     "parry_0.mp3",
     "parry_1.mp3",
     "parry_2.mp3",
     "parry_3.mp3"
-   ]
+   ],
+   "as": "clear"
   },
   "gbreak": {
    "g": 0.3852,
@@ -1084,10 +1085,142 @@
    ],
    "bus": "World",
    "spread": 0.04
+  },
+  "parry@b": {
+   "g": 0.9258,
+   "f": [
+    "parry@b_0.mp3",
+    "parry@b_1.mp3",
+    "parry@b_2.mp3",
+    "parry@b_3.mp3"
+   ],
+   "as": "singing"
+  },
+  "parry@c": {
+   "g": 0.9892,
+   "f": [
+    "parry@c_0.mp3",
+    "parry@c_1.mp3",
+    "parry@c_2.mp3",
+    "parry@c_3.mp3"
+   ],
+   "as": "iron and oak"
+  },
+  "parry@d": {
+   "g": 1.0542,
+   "f": [
+    "parry@d_0.mp3",
+    "parry@d_1.mp3",
+    "parry@d_2.mp3",
+    "parry@d_3.mp3"
+   ],
+   "as": "dry, the first"
   }
  },
  "music": {
   "day": {
+   "f": [
+    "calm_day_0.ogg",
+    "calm_day_1.ogg",
+    "calm_day_2.ogg",
+    "calm_day_3.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.891,
+   "rest": [
+    80,
+    200
+   ]
+  },
+  "dusk": {
+   "f": [
+    "calm_dusk_0.ogg",
+    "calm_dusk_1.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.841,
+   "rest": [
+    60,
+    150
+   ]
+  },
+  "night": {
+   "f": [
+    "calm_night_0.ogg",
+    "calm_night_1.ogg",
+    "calm_night_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.708,
+   "rest": [
+    110,
+    260
+   ]
+  },
+  "mountain": {
+   "f": [
+    "calm_mountain_0.ogg",
+    "calm_mountain_1.ogg",
+    "calm_mountain_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.891,
+   "rest": [
+    70,
+    180
+   ]
+  },
+  "sea": {
+   "f": [
+    "calm_sea_0.ogg",
+    "calm_sea_1.ogg",
+    "calm_sea_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.944,
+   "rest": [
+    70,
+    180
+   ]
+  },
+  "village": {
+   "f": [
+    "calm_village_0.ogg",
+    "calm_village_1.ogg",
+    "calm_village_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.841,
+   "rest": [
+    45,
+    110
+   ]
+  },
+  "cave": {
+   "f": [
+    "calm_cave_0.ogg",
+    "calm_cave_1.ogg",
+    "calm_cave_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.562,
+   "rest": [
+    60,
+    160
+   ]
+  },
+  "title": {
+   "f": "song_title_hall.ogg",
+   "name": "Skargard, calmer, with a choir",
+   "g": 0.709
+  },
+  "title@band": {
+   "f": "song_title_band.ogg",
+   "name": "Skargard, calmer, our players alone",
+   "g": 0.704,
+   "apart": 1
+  },
+  "day@whole": {
    "f": "song_day.ogg",
    "name": "The meadow",
    "g": 0.571
@@ -1097,17 +1230,17 @@
    "name": "The birch path",
    "g": 0.561
   },
-  "dusk": {
+  "dusk@whole": {
    "f": "song_dusk.ogg",
    "name": "The long evening",
    "g": 0.666
   },
-  "night": {
+  "night@whole": {
    "f": "song_night.ogg",
    "name": "The meadow by night",
    "g": 0.667
   },
-  "sea": {
+  "sea@whole": {
    "f": "song_sea.ogg",
    "name": "The crossing",
    "g": 0.746
@@ -1117,22 +1250,17 @@
    "name": "Fair wind",
    "g": 0.631
   },
-  "village": {
+  "village@whole": {
    "f": "song_village.ogg",
    "name": "The village",
    "g": 0.631
   },
-  "title": {
-   "f": "song_title.ogg",
-   "name": "Skargard",
-   "g": 0.793
-  },
-  "mountain": {
+  "mountain@whole": {
    "f": "song_mountain.ogg",
    "name": "The high fells",
    "g": 0.698
   },
-  "cave": {
+  "cave@whole": {
    "f": "song_cave.ogg",
    "name": "The troll's cave",
    "g": 0.595
@@ -1146,6 +1274,12 @@
    "f": "song_fight.ogg",
    "name": "Shield wall",
    "g": 0.694
+  },
+  "title@first": {
+   "f": "song_title.ogg",
+   "name": "Skargard, the first",
+   "g": 0.793,
+   "apart": 1
   }
  }
 }

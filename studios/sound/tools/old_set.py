@@ -3,14 +3,22 @@
    - its rain, turned into the seamless loops its `bed` made of it as it ran;
    - what src/ambient.js made in code (wind, leaves, sea, birds, crickets, fire, cave, footsteps), made here with the same numbers;
    - for the places it had no music for, the 2D studio's pieces that Robin liked.
-   python studios/sound/tools/old_set.py"""
-import json, os, shutil
+   python studios/sound/tools/old_set.py              made beside the set, which is changed for it only when all of it is there
+   python studios/sound/tools/old_set.py C:/folder    into a new folder of its own; the game's set is left alone
+   It reads the browser version laid out by `sh tools/export/browser.sh`, and the 2D studio's songs; if one of them is not there it says so and touches nothing."""
+import json, os, shutil, sys
 import numpy as np
 from lab import *
 
-SRC = "C:/dev/SG/Game Developer/3d/data/"
-OUT = os.path.join(GAME, "old")
-shutil.rmtree(OUT, ignore_errors=True)
+SRC = "C:/dev/SG 3D/build/browser3d/3d/data/"
+SET = os.path.join(GAME, "old")
+SONGS = (("sea", "sea-crossing", "The crossing (2D)"), ("village", "village-day", "The village (2D)"), ("cave", "cave-troll-v2", "The troll's cave (2D)"), ("title", "title-calm-v2", "The title, calm (2D)"),
+         ("deep", "sea-serpent", "The serpent passes (2D)"), ("mountain", "mountain-view-v2", "The mountains (2D)"), ("rite", "rite_b", "The rite (2D)"))
+gone = [f for f in [SRC + n for n in ("sounds.json", "sounds.bin", "day.mp3", "night.mp3")] + ["%s/out/music/%s/full.wav" % (SG, d) for _, d, _ in SONGS] if not os.path.isfile(f)]
+if gone: sys.exit("nothing done, these are not there (the browser version: sh tools/export/browser.sh):\n  " + "\n  ".join(gone))
+OUT = sys.argv[1] if len(sys.argv) > 1 else SET + "_making"
+if len(sys.argv) > 1 and os.path.exists(OUT): sys.exit("nothing done, there is something at %s already" % OUT)
+if len(sys.argv) == 1: shutil.rmtree(OUT, ignore_errors=True)      # what a run that was broken off left
 os.makedirs(OUT)
 R = np.random.default_rng(1003)
 S = {}
@@ -189,10 +197,12 @@ M = {}
 for n, title in (("day", "The meadow (2D)"), ("night", "The meadow by night (2D)")):
     shutil.copyfile(SRC + n + ".mp3", os.path.join(OUT, "song_%s.mp3" % n))
     M[n] = {"f": "song_%s.mp3" % n, "name": title, "g": 1.0}
-for n, d, title in (("sea", "sea-crossing", "The crossing (2D)"), ("village", "village-day", "The village (2D)"), ("cave", "cave-troll-v2", "The troll's cave (2D)"), ("title", "title-calm-v2", "The title, calm (2D)"),
-                    ("deep", "sea-serpent", "The serpent passes (2D)"), ("mountain", "mountain-view-v2", "The mountains (2D)"), ("rite", "rite_b", "The rite (2D)")):
+for n, d, title in SONGS:
     x = read("%s/out/music/%s/full.wav" % (SG, d), mono=False)
     write(os.path.join(OUT, "song_%s.ogg" % n), x, q=4)
     M[n] = {"f": "song_%s.ogg" % n, "name": title, "g": 1.0}
 json.dump({"name": "As it was", "sounds": S, "music": M}, open(os.path.join(OUT, "index.json"), "w", newline="\n"), indent="\t")
 print(len(S), "sounds,", len(M), "songs,", sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1000, "kB")
+if len(sys.argv) == 1:      # all of it is there: now it takes the old one's place
+    shutil.rmtree(SET, ignore_errors=True)
+    os.replace(OUT, SET)

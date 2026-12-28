@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tries every named sound and the crossfades with no sound driver at all (nothing can be heard):
-##   sh studios/sound/tools/test_snd.sh
+##   sh studios/sound/tools/test_snd.sh            all four parts at once: names (every file and name), places (beds and crossfades), quiet (the pieces that come and go), menu (whole songs, old ones, hearing one)
 var s: Node
 var bad := 0
 
@@ -23,6 +23,15 @@ func run() -> void:
 	Snd.pick = {"effects": "new", "music": "new", "one": {}}
 	Snd.vol = {"effects": 0.8, "world": 0.7, "music": 0.32}
 	Snd._volumes()
+	var part := OS.get_environment("PART")
+	if part in ["", "names"]: await names()
+	if part in ["", "places"]: await places()
+	if part in ["", "quiet"]: await quiet()
+	if part in ["", "menu"]: await menu()
+	print("TEST ", part, ": ", "faults " + str(bad) if bad else "all well")
+	quit(1 if bad else 0)
+
+func names() -> void:
 	var n := 0
 	var secs := 0.0
 	for set_: String in Snd.SETS:
@@ -83,6 +92,8 @@ func run() -> void:
 	if s.pool3.filter(func(a): return a.playing).size() != 1: no("at() does not sound")
 	Snd.at("hit", Vector3(4000, 0, 0))
 	if s.pool3.filter(func(a): return a.playing).size() != 1: no("at() sounds from four kilometres off")
+
+func places() -> void:
 	# beds rise and fall, with a roof over them
 	Snd.bed("rainM", 0.8, 900.0)
 	await wait(1.2)
@@ -95,22 +106,66 @@ func run() -> void:
 	for p: String in ["day", "night"] + Snd.PLACES.slice(3):
 		if p == "night": s.hour = "night"
 		if not p in ["day", "night"]: Snd.place(p)
+		for q: Dictionary in s.players: if q.has("once"): q.a.stop()      # the piece before has ended, and it has been quiet long enough
+		await process_frame
+		await process_frame
+		s.rest_to = 0.0
 		await fade(p)
 		if not p in ["day", "night"]: Snd.place(p, false)
 	Snd.place("village"); Snd.place("fight")
 	if s.where() != "fight": no("the fight is not above the village")
 	Snd.place("fight", false)
 	if s.where() != "village": no("the village does not come back")
-	Snd.place("")
-	s.hour = "day"
+
+func menu() -> void:
+	Snd.choose("music", "whole")
+	await wait(6.0)
+	if s.players.size() != 1 or s.players[0].key != "new/day@whole": no("the whole songs do not come: %s" % [s.players.map(func(q): return q.key)])
+	if s.songs("day").size() < 2 or s.songs("day").any(func(q): return q.has("rest")): no("the whole songs do not take turns")
+	for c: Dictionary in Snd.choices().songs: if c.id == "song:day" and c.now != "new@whole": no("the menu does not show the whole song as chosen")
 	Snd.choose("music", "old")
 	await fade("day")
 	Snd.choose("music", "new")
+	s.rest_to = s.now + 500.0
+	Snd.hear("song:night", "new")
+	await wait(2.5)
+	if s.players.filter(func(q): return q.key.begins_with("new/night#") and q.v > 0.5).size() != 1: no("the menu does not let him hear a quiet piece at once")
 	Snd.hear("song:sea", "old")
 	await fade("sea")
 	Snd.hear("")
-	print("TEST: ", "faults " + str(bad) if bad else "all well")
-	quit(1 if bad else 0)
+
+## The pieces that come and go: one is played to its end wherever he walks, then it is quiet for as long as the list says; a fight comes in at once and leaves it quiet.
+func quiet() -> void:
+	var on := func() -> Array: return s.players.filter(func(q): return q.has("once") and q.want > 0.0)
+	Snd.place("fight"); await wait(4.0); Snd.place("fight", false); await wait(0.3)
+	if s.rest_to - s.now < 25.0: no("no quiet after a fight")
+	await wait(5.4)
+	if s.players.size(): no("something plays on after the fight")
+	var seen := {}
+	for i in 7:
+		s.rest_to = 0.0
+		await wait(1.6)
+		var L: Array = on.call()
+		if L.size() != 1: no("no piece comes (%d)" % L.size()); continue
+		var key: String = L[0].key
+		seen[key] = true
+		if i == 0:
+			Snd.place("mountain"); await wait(1.5)
+			if on.call().size() != 1 or on.call()[0].key != key: no("the piece is cut off when he walks on")
+			Snd.place("mountain", false); await wait(0.2)
+		if i == 1:
+			Snd.place("cave"); await wait(1.5)
+			if on.call().any(func(q): return q.key == key): no("the meadow plays on in the cave")
+			Snd.place("cave", false); await wait(5.4); continue
+		L = on.call()
+		if L.is_empty(): continue
+		L[0].a.seek(L[0].a.stream.get_length() - 0.25); await wait(1.2)
+		if s.players.size(): no("it does not end by itself")
+		var e: Dictionary = s.index.new.music.day
+		if s.rest_to - s.now < e.rest[0] - 2.0 or s.rest_to - s.now > e.rest[1]: no("quiet for %.0f s, not %s" % [s.rest_to - s.now, e.rest])
+	print("  day's pieces heard: ", seen.keys())
+	if seen.size() < s.index.new.music.day.f.size(): no("not all of the day's pieces come")
+	s.rest_to = s.now + 300.0
 
 func wait(sec: float) -> void: await create_timer(sec).timeout
 
