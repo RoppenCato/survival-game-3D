@@ -364,14 +364,23 @@ static var _wn := Vector2i.ZERO
 static var _kept := ""                          ## from the save, until the cave is there to lay it over
 static var _stood := Vector2.INF
 
-static func cave_corner() -> Vector2: return Vector2(Cave.AT.x + Cave._fx, Cave.AT.z + Cave._fz)
-static func cave_size() -> Vector2: return Vector2(Cave._fw, Cave._fh) * Cave._fs
+static var _cave := {}                          ## Cave.chart()
+
+static func cave_corner() -> Vector2: return _cave.corner
+static func cave_size() -> Vector2: return Vector2(_cave.n) * float(_cave.step)
+## How far in from the floor's edge a place of the cave lies.
+static func _in(x: float, z: float) -> float:
+	var i := Vector2i(((Vector2(x, z) - _cave.corner) / _cave.step).round()).clamp(Vector2i.ZERO, _cave.n - Vector2i.ONE)
+	return _cave.way[i.y * _cave.n.x + i.x]
 static func way_out() -> Vector2: return Vector2(Cave.AT.x, Cave.AT.z)
 
 ## The cave has been read by now: its floor becomes a picture, and what he walked before is laid over it.
 static func _lay_cave() -> void:
-	if _floor or Cave._fw == 0: return
-	_floor = ImageTexture.create_from_image(Image.create_from_data(Cave._fw, Cave._fh, false, Image.FORMAT_RF, Cave._wide.to_byte_array()))
+	if _floor: return
+	var c = Cave.chart()
+	if c == null: return
+	_cave = c
+	_floor = ImageTexture.create_from_image(Image.create_from_data(c.n.x, c.n.y, false, Image.FORMAT_RF, c.way.to_byte_array()))
 	_wn = Vector2i((cave_size() / PACE).ceil())
 	_walked = PackedByteArray()
 	_walked.resize(_wn.x * _wn.y)
@@ -405,7 +414,7 @@ static func _walk(p: Vector2) -> void:
 			var k := j * _wn.x + i
 			if v <= _walked[k]: continue
 			var t := 1.2
-			while t < far - 1.4 and Cave._wide_at(p.x + off.x * t / far, p.y + off.y * t / far) > -0.35: t += 1.2
+			while t < far - 1.4 and _in(p.x + off.x * t / far, p.y + off.y * t / far) > -0.35: t += 1.2
 			if t < far - 1.4: continue
 			_walked[k] = v
 			fresh = true
@@ -465,8 +474,8 @@ class Paper extends Control:
 		var c := UiChart.cave_corner()
 		m.set_shader_parameter("way", UiChart._floor)
 		m.set_shader_parameter("walked", UiChart._steps)
-		m.set_shader_parameter("way_at", Vector3(c.x, c.y, Cave._fs))
-		m.set_shader_parameter("way_n", Vector2(Cave._fw, Cave._fh))
+		m.set_shader_parameter("way_at", Vector3(c.x, c.y, UiChart._cave.step))
+		m.set_shader_parameter("way_n", Vector2(UiChart._cave.n))
 		for q in [["mid", mid], ["zoom", zoom], ["up", up], ["size", size]]: m.set_shader_parameter(q[0], q[1])
 
 	func set_both(what: String, v: Variant) -> void:
