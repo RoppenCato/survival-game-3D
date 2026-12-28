@@ -40,7 +40,7 @@ words until 2026-10-16) and `docs/state-2d/claude-2d.md` (this file as it stood 
   is in `docs/building-in-godot.md`, and how each system stands in `docs/state/`. The main ones: `play.gd` (the bag, making, the chain, the save, what E does), `ch1.gd`,
   `quests.gd`, `gather.gd` (trees, stones, looting), `fight.gd` with `foe.gd`, `foes.gd`, `beasts.gd`, `hero.gd` with `fig.gd`, `body.gd`, `strokes.gd`, `man.gd`, `paws.gd`,
   `build.gd` with `builder.gd`, `village.gd`, `folk.gd`, `cave.gd`, `boat.gd`, `ship.gd`, `ui.gd` with `src/ui/`, `things.gd`, `land.gd`, `sea.gd`, `sky.gd`, `weather.gd`, `snd.gd`,
-  `view.gd` the eye, `ink.gd` the drawn line; newer: `arms.gd` (the weapons of our own and their numbers), `tasks.gd` (the small quests), `fit.gd` (pieces cut to the room there is), `cooking.gd`, `pace.gd` (drawn coarser when the card is busy), `ui/arena.gd`, `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `view.gd` the eye, `ink.gd` the drawn line; newer: `arms.gd` (the weapons of our own and their numbers), `tasks.gd` (the small quests), `crafting.gd`, `blows.gd` (leaps and throws), `cave_dress.gd` and `cave_small.gd` (what lies and lives in the cave), `fit.gd` (pieces cut to the room there is), `cooking.gd`, `pace.gd` (drawn coarser when the card is busy), `ui/arena.gd`, `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use). The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
   models (`assets/models/shapes/`) over them again: without it the old ones come back.
@@ -163,6 +163,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   "Building" board is kept until a better way is found. A quest given or done shows the oak plaque.
 - **No gates, keys or locks:** you struggle in a biome until you have done things in earlier ones. Harder never means punishment.
 - **A faint glow round the edges of what he can use when he stands by it** (Robin, 2026-12-28: "like berries, work bench"), brightest round the one E takes.
+- **Making takes a moment and the board tells about the thing, as in the 2D game; a tick shows only what can be made now** (Robin, 2026-12-28).
 - **Looting is instant** (Robin, 2026-12-28): a bush, a branch, a stone, with no time of its own. **Chopping has impact and you see that you hit
   the tree; the wood comes from the tree itself**, no hunting for logs with the axe, unless something more immersive is found (2026-12-28).
 - **Hitting and being hit must be felt** (Robin, 2026-12-28: "snappy and thrilling ... you should feel the impact").
@@ -356,6 +357,8 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **The ground never looks square:** kinds of ground meet along smooth ragged curves, coasts curve, sand is warm, beaches wide; no grass or green on sand.
 - **Things stand in the ground, not on it like stickers** (Robin, 2026-10-21): a thinner green-brown line on set pieces, cast shadows, grass over the foot.
 - **Light is warm light, cozy, never a filter over things** (Robin, 2026-10-12). **The lighting should look amazing in 3D** (Robin, 2026-12-26), immersive in the cave.
+- **Dark at night, "to encourage using light sources"** (Robin, 2026-12-28), never black: moonlight, shapes against the sky, lit windows; how dark is a slider in the settings (mine). **Shadows glide, nothing in the picture ticks** (the same day).
+- **The cave must not look empty and "stoney"** (Robin, the same day): each hall has its own things, and small harmless life.
 - **The hero needs to look good** (Robin, 2026-12-26). People and beasts move as well as the hero, and **die with weight, never stiff** (Robin, 2026-12-27).
 - A redraw changes the construction, not only the colours (Robin, 2026-10-07).
 
