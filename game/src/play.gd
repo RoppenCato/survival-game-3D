@@ -681,9 +681,9 @@ static func what() -> Variant:
 		o.merge(more)
 		all.append(o)
 	var far := func(q) -> float: return Vector2(q.x - p.x, q.z - p.z).length()
-	var A = Main.it.smith
+	var A = Main.it.smith      # what he has of the story comes before all else; something small he wants does not: he stood by the boat he had given, and she could not be boarded
 	if A and A.d < (3.3 if Folk.had == A else 2.7) and absf(A.y - p.y) < 1.5:
-		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if Quests.over_arnor() else A.d * 0.7 + (1.6 if gap() else 0.0), speak, {"who": A})
+		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() or Ch2.arnor_waits() else A.d * 0.7 + (1.6 if gap() else 0.0), speak, {"who": A})
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()

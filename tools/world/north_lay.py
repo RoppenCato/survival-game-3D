@@ -190,7 +190,7 @@ p.folk('kvist', troll='kvist', beat=[U(5.6, 35.4, 3.9), U(3.4, 36.6, 3.4), U(-4.
 for name, calling, woman in (('Torgrim', 'fisher', False), ('Alfhild', 'weaver', True), ('Ketil', 'woodcutter', False), ('Yrsa', 'fisher', True), ('Hallbjorn', 'elder', False), ('Signy', 'weaver', True), ('Orm the Quiet', 'farmer', False), ('Dagny', 'farmer', True)): p.folk(name, calling, woman)
 
 for L in ([(54, -67), (62, -71.5), (72, -71), (82, -67), (88, -57), (91.5, -45), (88, -30)], [(-36, -66.5), (-46, -64), (-55, -52), (-59, -41), (-56, -33)]): k.path(L, 2.)       # along the houses up on the slopes
-for x, z, s_ in ((-15, -72, 1.), (34.5, -75, 1.1), (42, -83, .9), (-24, -79, 1.15), (-31, -10, .8), (25, -12.5, .75), (66, -88, 1.), (92, -70, 1.1), (-57, -66, 1.), (-66, -24, .9), (60, -30, .8), (99, -22, 1.)): k.put(f'pine_{w.rng.integers(1, 4)}', x, z, float(w.rng.uniform(0, 360)), s_)
+for x, z, s_ in ((-14.5, -76, 1.), (34.5, -75, 1.1), (42, -83, .9), (-24, -79, 1.15), (-31, -10, .8), (25, -12.5, .75), (66, -88, 1.), (92, -70, 1.1), (-57, -66, 1.), (-66, -24, .9), (60, -30, .8), (99, -22, 1.)): k.put(f'pine_{w.rng.integers(1, 4)}', x, z, float(w.rng.uniform(0, 360)), s_)
 p.put('campfire_base', -27, 8.5).put('logSeat', -28.8, 9.6, 60).put('logSeat', -25.4, 9.9, 300).put('logSeat', -27, 6.4, 0)       # where those sit who mend nets
 
 # ---- the ways out of it
@@ -198,7 +198,7 @@ for n, L in K['ways'].items(): k.roads.append((L, 2.4, 'earth', .8)); k.busy |= 
 for n, x, z, near in (('hetta', *north.TOP[:2], 40.), ('rimfonn', 262, -120, 95.), ('skuggafjord', 40, 190, 70.)): w.mark(n, x, z, near)
 
 
-def cairns(L, gap, side=1.7):
+def cairns(L, gap, side=2.3):
     """Small cairns beside a way, so that it is found in snow (Colin, AD's board: a way up, cairn by cairn)."""
     P = np.array(run([tuple(q[:2]) for q in L], False, gap))
     fine = np.array(run([tuple(q[:2]) for q in L], False, .5))
@@ -226,7 +226,7 @@ def pole(isle, x, z, a, high=2.4):
         w.row(f'hRag_{1 + int(w.rng.integers(3))}', [-1.3 * np.cos(a + t), 0, 1.3 * np.sin(a + t), .10, -l, .04, .35 * np.sin(a + t), 0, .35 * np.cos(a + t)], (x + u * np.cos(a) + .03 * k_, y + high - .15, z - u * np.sin(a) + .02 * k_ + t * .2), [2.3, .46, .38])
 for x, z in run(north.POLES, False, 11.): pole(k, x, z, w.rng.uniform(0, 6.28))
 hx, hz = north.HUT
-h = k.place('The fell hut', 'post', hx, hz, r=22, trod=.4)          # LORE? it has no name; the map showed 'hut'
+h = k.place('hut', 'post', hx, hz, r=22, trod=.4)          # Snaefrid's Hut: she sets the poles that lead there (Lorne, LD)
 h.house('cold_rockhouse', hx, hz, 215, edge=5, name='hut')
 h.put('woodpile', hx - 6, hz - 1, 120).put('cairn_1', hx + 6, hz + 5)
 lamp(hx - 3.5, hz + 6.5, 215)
