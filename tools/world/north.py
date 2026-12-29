@@ -126,8 +126,10 @@ def kaldey(x, z):
     strip = 3.5 + noise(x, z, 34, 136) * 2.6 + 6 * low                                          # shingle under the walls
     cap = lambda q, at0: at0 + np.interp(q, (0, 3, 6, 10), (.12, .55, 1.15, 1.9)) * np.minimum(1, q / 3) + np.maximum(0, q - strip + push * ss(strip, strip + 22, q)) * s
     T, Tm = town.ground(x, z)                                                                   # the town's terraces
+    away = town.polar(x, z)[0]
+    T2 = T + (np.interp(away, (52, 134), (17.6, 1.2)) - T) * ss(1, 14, val)                     # past the town's own ground its terraces are forgotten, or they went on as creases up the mountain
     H = np.minimum(M, cap(sea, 0.))
-    H = np.where(val < 149, np.minimum(H, np.maximum(cap(sea, 0.) * 0, T) + np.maximum(0, val - 2 - noise(x, z, 21, 137) * 2 + push * ss(4, 26, val)) * (s * .92 + .1)), H)
+    H = np.where(val < 149, np.minimum(H, np.maximum(0, T2) + np.maximum(0, val - 2 - noise(x, z, 21, 137) * 2 + push * ss(4, 26, val)) * (s * .92 + .1)), H)
     H = ledges(H, x, z, 11., 141, ss(-.3, .3, noise(x, z, 40, 142)) * ss(8, 18, H) * ss(80, 60, H) * ss(.7, 1.2, s) * (1 - east) * .6)
     H = np.where(V, T, H)
     # the lakes lie in hollows of the heath

@@ -6,7 +6,7 @@ extends RefCounted
 
 const HOME := "home"
 const DIR := "res://data/"
-const OWN := ["info.json", "far.bin", "squares.json", "home.json", "things.bin", "cave.res", "water.json"]      ## and land<n>_*.bin
+const OWN := ["fell.bin", "info.json", "far.bin", "squares.json", "home.json", "things.bin", "cave.res", "water.json"]      ## and land<n>_*.bin
 const AT_HOME := ["home.json", "things.bin"]                                                                    ## these of home water's lie in data/home/
 
 ## What home water is, in the same words as the others' water.json; and what holds for a water that does not say.
@@ -71,7 +71,7 @@ static func season(of_year: String) -> String: return it.season if it.season els
 static func year(of_year: String, kinds: Dictionary) -> Array: return it.weather.get(of_year, kinds.get(of_year, kinds.summer))
 
 ## The blue of a day without a sun over the hills: soft light from a great cold sky, warm only low down where the sun is. In the order of Sky3.KEYS.
-const BLUE := ["#ffc9a0", 1.15, "#7f9fd2", "#5f7288", 1.62, 0.30, 0.12, "#2c4f92", "#8ea2c8", "#6f88b4", 0.0021, "#9fb0d6", 0.10, "#ffc79c", "#ffa878", 0.80, "#5a70a8"]
+const BLUE := ["#ffbf92", 1.75, "#86a6ea", "#5a70a4", 1.42, 0.30, 0.10, "#26437f", "#8397c6", "#5f78ae", 0.0021, "#93a6d6", 0.10, "#ffc79c", "#ffa878", 0.70, "#5a70a8"]
 const GOLD := Vector3(1.07, 1.0, 0.86)
 static var _blue := {}
 

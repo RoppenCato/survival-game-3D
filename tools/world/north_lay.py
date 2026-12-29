@@ -1,53 +1,33 @@
 """Lays the north in the game out of its plan (north.py the land, north_town.py the town), with the maker of waters (water.py): python tools/world/north_lay.py [C:/folder/picture from above]
-What the town is made of is in assets/models/cold_buildings.json (Clarence's pieces); STAND_IN says what stands for a piece that is not there: a house of home water's."""
-import json, os, sys
+What the town is made of is in assets/models/cold_buildings.json (Clarence's pieces)."""
+import gzip, os, sys
 from water import *
 import north, north_town as town
 from north_town import at, LANES, EDGE, WAYS, MARKET
 
-STAND_IN = {'boathouse': 'boathouse'}
-COLD = json.load(open(os.path.join(FROM, '../models/cold_buildings.json'), encoding='utf8'))
-CALLED = {'cold_longhouse': 'longhouse', 'cold_hall': 'longhouse', 'cold_smithy': 'smithy', 'cold_store': 'store'}      # what kind of house the game takes each for; else a house
-CRAFT = {'cold_smithy': 'smith', 'cold_weaver': 'weaver', 'cold_store': 'merchant'}
-_kept = {}
 
 
-def kept(n, long=1.):
-    """A piece of the cold set as water.py keeps a house. long: a lane's roof made so much longer."""
-    if (n, long) in _kept: return _kept[n, long]
-    q = COLD[n]
-    y0 = q.get('floor', 0.)
-    o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use')}
-    w, d = q.get('size', (1., 1.))
-    house = bool(q.get('doors'))
-    o.update(w=float(w), d=float(d), m=1., big=float(w * d > 120), what=CRAFT.get(n, ''), win=[[p['at'][0], p['at'][2]] for p in q.get('panes', [])], floor=y0 > 0, doors=[], id=CALLED.get(n, 'house' if house else 'lane'), n=0,
-             roofs=[[0., 0., w + .8, d + .8, 0.]] if house else [], door=dict(x=0., z=0., y=y0), leaf=-1)
-    for s in q['shapes']: o['things'].append([s, 1, 0, 0, 0, 1, 0, 0, 0, long, 0, 0, 0, 1, 1, 1, 0.])
-    for p in q.get('things', []):
-        a, k = p[4] if len(p) > 4 else 0., p[5] if len(p) > 5 else 1.
-        o['things'].append([p[0], np.cos(a) * k, 0, -np.sin(a) * k, 0, k, 0, np.sin(a) * k, 0, np.cos(a) * k, p[1], p[2], p[3], 1, 1, 1, 0.])
-    for p in q.get('doors', []):
-        a = p['yaw']
-        s = p['w'] / 1.46                                             # the leaf is hung at its hinge and stands open, as the game wants to find it
-        b = a + buildings.SWING
-        o['doors'].append(dict(x=p['at'][0], z=p['at'][2], y=p['at'][1], a=a, leaf=len(o['things'])))
-        o['things'].append([p['leaf'], np.cos(b) * s, 0, -np.sin(b) * s, 0, (p['h'] - .03) / 2.71, 0, np.sin(b), 0, np.cos(b), *p['hinge'], 1, 1, 1, 0.])
-    o['walls'] = [[*p[:4], p[4], p[5], p[6], 0.] for p in q.get('walls', [])]
-    o['solids'] = [[p[0], p[1], p[2], p[3], p[4] if len(p) > 4 else -99., -1] for p in q.get('solids', [])]
-    o['rooms'] = [{'loft': None, **r, 'along': float(r['along'])} for r in q.get('rooms', [])]
-    o['slabs'] = [dict(p) for p in q.get('slabs', [])]
-    if house and y0 > 0: o['slabs'].append(dict(x0=-w / 2, x1=w / 2, z0=-d / 2, z1=d / 2, y=y0))
-    o['seats'] = [dict(x=p['at'][0], z=p['at'][2], a=p['yaw']) for p in q.get('seats', [])]
-    o['beds'] = [dict(x=p['at'][0], y=p['at'][1], z=p['at'][2], a=p['yaw']) for p in q.get('beds', [])]
-    o['lamps'] = [dict(x=p['at'][0], y=p['at'][1], z=p['at'][2]) for p in q.get('lamps', [])]
-    o['shafts'] = [dict(x=p[0], y=p[1], z=p[2], top=p[3]) for p in q.get('shafts', [])]
-    o['smokes'] = [dict(x=p[0], y=p[1], z=p[2]) for p in q.get('smokes', [])]
-    o['fires'] = [dict(x=p['at'][0], y=p['at'][1], z=p['at'][2], k=1., size=p['size'], big=False, high=.2) for p in q.get('fires', [])]
-    _kept[n, long] = o
-    return o
+G = lambda n: [(('rock_1', 'rock_2', 'rock_3', 'rock_4', 'rock_5', 'rock_6'), 'stone', 1.0, 26 * n), (('boulder_1', 'boulder_2', 'boulder_3', 'boulder_4', 'boulder_5', 'boulder_6'), 'stone', 1.6, 14 * n), (('looseStone',), 'near', .6, 12),
+               (tuple(f'rockFormation_{i}' for i in range(1, 7)), 'big', 3.0, 5 * n), (('driftwood',), 'beach', 1.6, 1.5), (('kelpHeap',), 'beach', 1.6, 1.)]
+buildings.MIX.update({                                                # what grows up here: spruce and nearly nothing else in the woods; crooked dwarf birch, juniper and a lone spruce on the high ground
+    'spruce': [(('pine_1', 'pine_2', 'pine_3'), 'tree', 2.6, 165), (('birch_1', 'birch_2', 'birch_3'), 'edge', 2.1, 3), (('fallenTree_1',), 'tree', 2.6, 1.2), (('branch',), 'tree', .6, 22), (('juniper_1', 'juniper_2', 'juniper_3'), 'edge', 1.3, 10)] + G(1),
+    'cold': [(('pine_1', 'pine_2', 'pine_3'), 'needle', 3.2, 15), (('dwarfBirch_1', 'dwarfBirch_2'), 'heath', 1.2, 60), (('juniper_1', 'juniper_2', 'juniper_3'), 'heath', 1.3, 16), (('branch',), 'tree', .6, 8)] + G(1.2),
+    'bare': [(('dwarfBirch_1', 'dwarfBirch_2'), 'heath', 1.2, 10)] + G(1.5)})
 
 
-w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.12, sun_turn=35., deep=[.62, .80], blue=.9, warm=0., snow=1., sea_ice=True, wind=.55, fells=40., region='north',
+def lane(n, long):
+    """A piece of the roof over a lane, made so much longer than it is."""
+    B = w.building(n)
+    if abs(long - 1) < .02: return B
+    q = {**B, 'things': [[r[0], *r[1:7], *(np.array(r[7:10]) * (long if i == 0 else 1.)), *r[10:12], r[12] * long, *r[13:]] for i, r in enumerate(B['things'])]}
+    q['walls'] = [[r[0], r[1] * long, r[2], r[3] * long, *r[4:]] for r in B['walls']]
+    q['solids'] = [[r[0], r[1] * long, *r[2:]] for r in B['solids']]
+    for key in ('lamps', 'seats', 'panes'): q[key] = [{**r, 'z': r['z'] * long} for r in B[key]]
+    q['rooms'] = [{**r, 'z0': r['z0'] * long, 'z1': r['z1'] * long} for r in B['rooms']]
+    return q
+
+
+w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.12, sun_turn=35., deep=[.62, .80], fair=0., blue=.9, warm=0., snow=1., sea_ice=False, wind=.55, fells=40., region='north',
           weather={'winter': [['clear', .30], ['fair', .22], ['grey', .10], ['snow', .38]]}, packs=[])
 k = w.island('kaldey', 'big', north.OUT, ragged=0., rough=0.)
 K = north.kaldey(k.x, k.z)
@@ -60,18 +40,9 @@ p = k.place('skuggaby', 'town', 10., -40., r=100., trod=.9)
 p.focus = at(LANES['B'][0], MARKET[1])
 
 # ---- the houses, each on ground that is there already
-for n, x, z, a, y, name in town.houses():
-    if n in STAND_IN or n not in COLD:
-        p.house(STAND_IN.get(n, 'house'), x, z, float(np.degrees(a)), **({'name': name} if name else {}))
-        continue
-    B = kept(n)
-    if y is None: p.lots, y = p.lots, k.level(Box(x, z, B['w'] + 1.4, B['d'] + 1.4, float(np.degrees(a))), edge=3.)
-    q = (B, x, z, round(y, 3), a, p, {'name': name} if name else {})
-    k.lots.append(q)
-    p.lots.append(q)
-    k.busy |= deep_in(k.x, k.z, Box(x, z, B['w'], B['d'], float(np.degrees(a))), 6.) > -.4
+for n, x, z, a, y, name in town.houses(): p.house(n, float(x), float(z), float(np.degrees(a)), y=y, edge=.6 if y else 3., **({'name': name} if name else {}))
 # ---- the roofs over the lanes, the boards under them
-for n, x, z, a, y, long in town.lanes(): k.lots.append((kept(n, round(float(long), 3)), float(x), float(z), round(float(y), 3), float(a), None, {}))
+for n, x, z, a, y, long in town.lanes(): k.lots.append((lane(n, float(long)), float(x), float(z), round(float(y), 3), float(a), None, {}))
 T, Tm = K['town'], K['town'] > 0
 k.busy |= Tm
 
@@ -82,7 +53,7 @@ def board(n, x, z, a, y, long=1.):
     w.slabs.append({'x0': x - 2.6, 'x1': x + 2.6, 'z0': z - 2. * long, 'z1': z + 2. * long, 'y': round(y + .10, 3), 'a': float(a)})
 
 
-for n, x, z, a, y, long in town.lanes():
+for n, x, z, a, y, long in town.lanes(bare=True):
     if n == 'cold_market': w.row('cold_way_market', yaw_row(a), (x, y - .01, z)); continue
     if n[-1] in '123' and not any(abs((np.degrees(a) - t + 180) % 360 - 180) < .5 for _, _, t in WAYS): board(f'cold_way_{1 + int(w.rng.integers(2))}', x, z, a, y, long)
     elif n[-1] not in '123' and 'mouth' not in n: board('cold_way_1', x, z, float(a), y, 2.)
@@ -151,31 +122,119 @@ for n, under in (('C', 'L'), ('B', 'C'), ('A', 'B')):
     down_th = [t for a, b, t in WAYS if b == n]
     face(edge(n), under, LANES[n][1], down_th)
     R, y = LANES[n]
-for n, x, z, a, y, long in town.lanes():                              # the rail, or here and there a wall against the wind, on the lane's open side
+for n, x, z, a, y, long in town.lanes(bare=True):                     # the rail, or here and there a wall against the wind, on the lane's open side
     if n[-1] not in '123' or any(abs((np.degrees(a) - t + 180) % 360 - 180) < .5 for _, _, t in WAYS): continue
     o = np.array([np.sin(a - np.pi / 2), np.cos(a - np.pi / 2)]) * 2.45
-    B = kept('cold_lane_side' if w.rng.random() < .16 else 'cold_lane_rail', long)
-    k.lots.append(({**B, 'walls': [[q[0], q[1] * long, q[2], q[3] * long, *q[4:]] for q in B['walls']]}, x + o[0], z + o[1], y, float(a), None, {}))
+    B = lane('cold_lane_side' if w.rng.random() < .16 else 'cold_lane_rail', long)
+    k.lots.append((B, x + o[0], z + o[1], y, float(a), None, {}))
 
-# ---- the shore
+# ---- the landing: jetties, boats, what lies about where people fish and mend and burn wood all winter
 p.jetty(12, -3, 0, 17, boats=[('small', 1, 9), ('big', -1, 11)])
 p.jetty(44, 14, 335, 13, boats=[('small', -1, 8)])
 p.jetty(-33, 17, 40, 13, boats=[('small', 1, 8)])
 w.wake(11, -8, 180)
+for x, z, a in town.NAUSTS:                                           # a boat drawn up under each, its stem to the water
+    y, r = k.level(Box(x, z, 7, 15, a), edge=3), np.radians(a)
+    for j, n in enumerate(('cold_lane_mouth', 'cold_lane_2', 'cold_lane_1', 'cold_lane_3')):
+        d = 6.6 if j == 0 else 4. - 4 * (j - 1)
+        k.lots.append((lane(n, 1.), x + np.sin(r) * d, z + np.cos(r) * d, round(y, 3), float(r), None, {}))
+        for side in (-1, 1) if j else ():
+            q = lane('cold_lane_side', 1.)
+            k.lots.append((q, x + np.sin(r) * d + side * 2.45 * np.cos(r), z + np.cos(r) * d - side * 2.45 * np.sin(r), round(y, 3), float(r), None, {}))
+    p.put('beachedBoat', x + np.sin(r) * 1.2, z + np.cos(r) * 1.2, a + 90).put('barrel', x - 1.7, z - 4.6).put('netTangle', x + 1.5, z - 4.4).put('oar', x + 1.9, z + 2, a, y=y + .1)
+    k.busy |= deep_in(k.x, k.z, Box(x, z, 8, 17, a), 4.) > 0
+
+
+def lamp(x, z, turn=0.):
+    """A lantern on a post: where a way comes in, at the jetty, by the hall's door (Colin, AD: every light has a source)."""
+    y = k.y(x, z)
+    w.row('bPost_1', yaw_row(np.radians(turn), .55), (x, y - .10, z), [.72, .62, .55])
+    a = np.radians(turn)
+    q = (x + .30 * np.sin(a), y + 1.52, z + .30 * np.cos(a))
+    w.row('lantern', yaw_row(a, 1.), q)
+    w.v['lamps'].append(dict(x=round(q[0], 3), y=round(q[1] + .1, 3), z=round(q[2], 3), e=1.0, reach=8.5, under=False))
+    k.busy |= np.hypot(k.x - x, k.z - z) < 1.2
+
+
+LAND = [('fishRack', -20, 2, 95), ('fishRack', -23.6, 4.6, 100), ('dryingRack', 27, 3, 70), ('netRack', 4.6, -4.6, 10), ('woodshed', 63, -19, 300), ('woodpile', -56, -18, 70), ('woodpile', 72, 12, 300), ('butcherTable', 34, -5, 20),
+        ('hideFrame', 82.6, 13, 290), ('hideFrame', 81, 17, 280), ('workbench', -23, -9.6, 0), ('barrel', 16.2, -4.6, 0), ('barrel2', 17.3, -4.1, 40), ('crate', 15.4, -6.1, 15), ('sackPile', 17.6, -6.0, 80), ('beachedBoat', -46, 11, 30), ('choppingBlock', 62, -14.6, 0),
+        ('firewood', 60.4, -13.4, 70), ('cart', 74, -26, 250), ('copperOre', 87.4, -29.6, 0), ('barrel', 93.6, -30, 0), ('brineTub', -19, 7.4, 0), ('basket', -21.5, 7.6, 30)]
+for n, x, z, t in LAND: p.put(n, x, z, t)
+for x, z, t in ((9.7, -5.0, 180), (-55.5, -29.5, 60), (81.5, -27, 300), (4.2, -58.5, 0), (15.8, -58.5, 0), (42, 10.5, 150), (-31, 13.5, 220), (-70, 0, 90)): lamp(x, z, t)
+mx, mz = at(LANES['B'][0], MARKET[1])
+p.put('campfire_base', mx, mz, size=1.05, y=LANES['B'][1] + .06)
+p.sound('harbour', 12, 2, 34).sound('skuggaby', mx, mz, 40).sound('smithy', 90, -36, 22).sound('fjord', 20, 70, 60).sound('snowfield', 262, -110, 90)
+
+# ---- who lives here: those the lore names, each in his house, and some more so that the lanes are not empty (LORE? their names)
+for who, home in (('grima', 'hall'), ('olvir', 'olvir'), ('snaefrid', 'snaefrid'), ('skeggi', 'skeggi'), ('bard', 'bard'), ('ulfhild', 'ulfhild'), ('bergljot', 'cookhouse'), ('asgerd', 'asgerd'), ('eilif', 'eilif'), ('oddny', 'oddny')): p.folk(who, home=home)
+for name, calling, woman in (('Torgrim', 'fisher', False), ('Alfhild', 'weaver', True), ('Ketil', 'woodcutter', False), ('Yrsa', 'fisher', True), ('Hallbjorn', 'elder', False), ('Signy', 'weaver', True), ('Orm the Quiet', 'farmer', False), ('Dagny', 'farmer', True)): p.folk(name, calling, woman)
+
+for L in ([(54, -67), (62, -71.5), (72, -71), (82, -67), (88, -57), (91.5, -45), (88, -30)], [(-36, -66.5), (-46, -64), (-55, -52), (-59, -41), (-56, -33)]): k.path(L, 2.)       # along the houses up on the slopes
+for x, z, s_ in ((-15, -72, 1.), (34.5, -75, 1.1), (42, -83, .9), (-24, -79, 1.15), (-31, -10, .8), (25, -12.5, .75), (66, -88, 1.), (92, -70, 1.1), (-57, -66, 1.), (-66, -24, .9), (60, -30, .8), (99, -22, 1.)): k.put(f'pine_{w.rng.integers(1, 4)}', x, z, float(w.rng.uniform(0, 360)), s_)
+p.put('campfire_base', -27, 8.5).put('logSeat', -28.8, 9.6, 60).put('logSeat', -25.4, 9.9, 300).put('logSeat', -27, 6.4, 0)       # where those sit who mend nets
 
 # ---- the ways out of it
 for n, L in K['ways'].items(): k.roads.append((L, 2.4, 'earth', .8)); k.busy |= near_line(k.x, k.z, L, 4.)[0] < 1.6
-for n, x, z, near in (('hetta', *north.TOP[:2], 40.), ('rimfonn', *north.FIELD[0], 60.)): w.mark(n, x, z, near)
+for n, x, z, near in (('hetta', *north.TOP[:2], 40.), ('rimfonn', 262, -120, 95.), ('skuggafjord', 40, 190, 70.)): w.mark(n, x, z, near)
 
-# ---- what grows
+
+def cairns(L, gap, side=1.7):
+    """Small cairns beside a way, so that it is found in snow (Colin, AD's board: a way up, cairn by cairn)."""
+    P = np.array(run([tuple(q[:2]) for q in L], False, gap))
+    for i, q in enumerate(P[1:-1]):
+        u = P[i + 2] - P[i]
+        u = u / np.linalg.norm(u)
+        s = side if i % 2 else -side
+        x, z = q[0] - u[1] * s, q[1] + u[0] * s
+        k.put(f'cairn_{1 + i % 2}', float(x), float(z), float(w.rng.uniform(0, 360)), float(w.rng.uniform(.55, .8)))
+
+
+for L in K['ways'].values(): cairns(L, 15.)
+
+# ---- Rimfonn: poles over the snow to the hut, a red rag on each; the hut; bare rock standing out of it; the place where the hill lies is left alone
+k.snow(70)
+for i, (x, z) in enumerate(run(north.POLES, False, 11.)):
+    y, a = k.y(x, z), w.rng.uniform(0, 6.28)
+    w.row('hPost_1', [.55 * np.cos(a), 0, -.55 * np.sin(a), .03, 1.05, .02, .55 * np.sin(a), 0, .55 * np.cos(a)], (x, y - .5, z), [.52, .42, .36])
+    w.row(f'hRag_{1 + i % 3}', yaw_row(a, .34), (x, y + 2.0, z), [1.5, .42, .34])
+hx, hz = north.HUT
+h = k.place('hut', 'post', hx, hz, r=22, trod=.4)
+h.house('cold_rockhouse', hx, hz, 215, edge=5, name='hut')
+h.put('woodpile', hx - 6, hz - 1, 120).put('cairn_1', hx + 6, hz + 5)
+lamp(hx - 3.5, hz + 6.5, 215)
+for x, z, s in ((196, -186, 1.2), (330, -210, 1.5), (356, -110, 1.3), (214, -58, 1.1), (308, -50, 1.4), (240, -196, .9)):
+    if np.hypot(x - hx, z - hz) > 16: k.put(f'rockFormation_{w.rng.integers(1, 7)}', x, z, float(w.rng.uniform(0, 360)), s)
+
+# ---- what grows: dark spruce along the fjord and round the lakes, dwarf birch and heath on the high ground, nothing on Rimfonn
 k.paint('heath', lambda x, z: ss(20, 34, k._at(k.H, x, z)) * .8)
-k.wood([(-70, 40), (-44, 70), (-52, 130), (-20, 180), (0, 260), (-60, 280), (-150, 230), (-190, 170), (-110, 110), (-96, 50)], 'north', 1.5)
-k.wood([(80, 60), (60, 110), (90, 170), (130, 220), (190, 210), (230, 150), (180, 60), (130, 30)], 'north', 1.4)
-k.wood([(-240, -90), (-160, -110), (-110, -60), (-130, 10), (-230, 0)], 'north', .9)
-k.wild('north', .28)
+k.wood([(-70, 40), (-44, 70), (-52, 130), (-20, 180), (0, 260), (-60, 280), (-150, 230), (-190, 170), (-110, 110), (-96, 50)], 'spruce', 1.5)
+k.wood([(80, 60), (60, 110), (90, 170), (130, 220), (190, 210), (230, 150), (180, 60), (130, 30)], 'spruce', 1.4)
+k.wood([(-240, -90), (-160, -110), (-110, -60), (-130, 10), (-230, 0)], 'spruce', .9)
+k.wild('cold', .5)
 k.clear(north.FIELD, True)
 k.clear((0, -20, 60))
 
+# ---- the small islands
+o = w.island('kobbey', 'small', [(-392, 470), (-352, 446), (-300, 452), (-268, 484), (-282, 520), (-330, 536), (-380, 518)], rough=1.2, ragged=7, rise=((0, 9, 24, 60), (0, 1.2, 2.2, 3.)))
+o.hill(-326, 488, 7, 46)
+o.snow(1.2, 2)
+o.wild('bare', .5)
+w.mark('kobbey', -330, 490, 60)
+
+v = w.island('vrakey', 'small', [(380, 440), (440, 420), (500, 440), (524, 490), (498, 540), (440, 556), (420, 520), (446, 494), (424, 474), (384, 486)], rough=1., ragged=6, rise=((0, 8, 24, 60), (0, 1.3, 3., 5.)))
+v.hill(486, 470, 15, 48).hill(470, 534, 7, 30)
+v.snow(1.4, 2)
+v.wild('cold', .4)
+w.mark('vrakey', 436, 498, 30)
+
+r = w.island('vardey', 'small', [(640, 80), (690, 58), (742, 78), (752, 128), (712, 166), (656, 152), (626, 118)], rough=1.4, ragged=8, rise=((0, 6, 24, 60), (0, 1.5, 4.5, 7.)))
+r.hill(692, 112, 19, 58, 6)
+r.snow(5, 3)
+r.wild('bare', .35)
+r.clear((692, 112, 13), True)
+r.put('varde', 692, 112, 0, 1.5)
+w.mark('vardey', 692, 112, 24)
+w.about['skerries'] = [[-250., 566., 15, 1.05, .35], [-432., 418., 23, .95, .10], [-316., 596., 37, 1.1, .22], [262., 478., 58, 1., .4]]      # x, z, what it is drawn from by chance, how large, which way it lies: washed rock, with seals on it (skerry.gd)
 
 
 # ---- the great shade: over every place, how high the sun begins, for each of forty hours of the day (game/src/cold.gd, inSun in the shaders). The engine's own shadows end 120 metres from the eye

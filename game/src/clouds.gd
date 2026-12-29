@@ -247,7 +247,7 @@ func _tick(dt: float, s: Dictionary) -> void:
 	# small in the morning, tallest at three, flat again towards evening
 	var t: float = s.t
 	var tall: float = 0.62 + 0.55 * ss.call(7.5, 14.5, t) * (1.0 - ss.call(16.5, 20.5, t))
-	var many: float = (0.55 + 0.45 * ss.call(7.0, 12.0, t)) * (1.0 - 0.45 * ss.call(18.5, 21.5, t))
+	var many: float = (0.55 + 0.45 * ss.call(7.0, 12.0, t)) * (1.0 - 0.45 * ss.call(18.5, 21.5, t)) * Waters.it.get("fair", 1.0)
 	var step: Vector2 = WD * s.wind * dt
 	var shut := fr.w > 0.0
 	var out := []

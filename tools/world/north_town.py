@@ -8,11 +8,11 @@ from base import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 C0 = (10., -132.)
-LANES = {'A': (79., 16.4), 'B': (96.5, 10.9), 'C': (114., 5.4)}          # how far out each lane lies, how high
+LANES = {'A': (79., 18.8), 'B': (96.5, 12.1), 'C': (114., 5.4)}          # how far out each lane lies, how high
 ENDS = {'A': (-35.6, 32.6), 'B': (-35.2, 32.2), 'C': (-34.9, 31.9)}     # and from where to where
 WEST, MID, EAST = -33., (9.5, 4.75, 0.), 30.                             # the flank ways run straight up, the one in the middle in a slow bend
 EDGE = (3.4, 4.6)                                                       # outside its middle a terrace falls to the next between these
-HALL = (66., 18.2)                                                      # where the hall's front stands, how high its floor
+HALL = (66., 20.9)                                                      # where the hall's front stands, how high its floor
 SHORE = 1.5
 WAYS = [(a, b, t) for t in (WEST, EAST) for a, b in (('L', 'C'), ('C', 'B'), ('B', 'A'))] + [('L', 'C', MID[0]), ('C', 'B', MID[1]), ('B', 'A', MID[2])]      # from lane, to lane, th: the steps
 MARKET = ('B', -13.8)                                                   # the market's great roof stands on lane B
@@ -28,9 +28,13 @@ ROWS = {'A': [[RO, TR + ':trolls', HO + ':skeggi'], [TR + ':olvir', R3 + ':snaef
         'C': [[R3, R1], [R2 + ':oddny', R3], [R1, WE, HO, R3, HO]]}
 GAPS = {'A': [(-29.4, -8.2), (8.2, 26.4)], 'B': [(-30.0, -20.7), (-7.1, -2.8), (2.8, 27.1)], 'C': [(-30.3, -21.0), (-6.9, 2.2), (7.3, 27.4)]}
 # by themselves: x, z, how they look out (0 south), what
-LOOSE = [('cold_longhouse:cookhouse', -44., 3., -10.), ('boathouse', -17., -6., 0.), ('boathouse', -8.5, -6.6, 0.), (ST + ':store', 40., -8.5, 14.), ('cold_bath', 53., 2., 24.), (HO + ':eilif', -62., 6., -16.), (R1, -72., 13., -24.), (ST, -56., 22., -20.),
+LOOSE = [('cold_longhouse:cookhouse', -44., 3., -10.), (ST + ':store', 40., -8.5, 14.), ('cold_bath', 53., 2., 24.), (HO + ':eilif', -62., 6., -16.), (R1, -72., 13., -24.), (ST, -56., 22., -20.),
          (R3, 70., -8., 18.), (HO, 80., 3., 26.), (WE, 84., 17., 20.),
-         ('cold_smithy:smithy', 90., -36., -20.), (HO + ':ulfhild', 92., -50., -28.), (ST, 86., -20., -30.)]
+         ('cold_smithy:smithy', 90., -36., -20.), (HO + ':ulfhild', 92., -50., -28.), (ST, 86., -20., -30.),
+         (HO, 62., -78.5, -8.), (R1, 72., -80., -14.), (HO, 82.5, -77., -24.), (RO, 69., -59., -10.), (HO, 79.5, -58., -20.),                         # up on the slope east of the lanes
+         (HO, -51., -57., 22.), (RO, -49.5, -69.5, 18.), (HO, -41.5, -77., 12.), (HO, -61.5, -47., 26.)]                                              # and west of them
+NAUSTS = [(-17.5, -8.2, 4.), (-8.4, -8.8, 0.)]                           # the boats' roofs by the water: a lane's roof with walls (mine)
+OPEN = {'C': [(-20.6, -7.6)], 'A': [(-7.6, -2.9), (2.9, 7.6)]}           # where a lane lies open: before the market and before the hall, so that both are seen from the fjord
 
 
 def sizes():
@@ -122,7 +126,7 @@ def houses():
     return out
 
 
-def lanes():
+def lanes(bare=False):
     """What stands over the lanes: [(piece, x, z, yaw, y, how much longer than it is made)]. A straight piece runs along its own z; a crossing's arms are south, north, east as it is made (tee: no west)."""
     out = []
     mx, mz = at(LANES['B'][0], MARKET[1])
@@ -144,6 +148,7 @@ def lanes():
             k = max(1, int(round(long / 4.)))
             for i in range(k):
                 th = a + (b - a) * (i + .5) / k
+                if not bare and any(p < th < q for p, q in OPEN.get(n, [])): continue
                 x, z = at(R, th)
                 out.append((f'cold_lane_{1 + (i * 2 + len(out)) % 3}' if long / k > 2.5 else 'cold_lane_1', x, z, np.radians(th) + np.pi / 2, y, long / k / 4. * 1.045))
     for a, b, th in WAYS:

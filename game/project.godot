@@ -91,6 +91,18 @@ uLeaf={
 "type": "sampler2D",
 "value": ""
 }
+uFell={
+"type": "sampler3D",
+"value": ""
+}
+uFellB={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+uFellT={
+"type": "float",
+"value": -1.0
+}
 uLeafB={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 1)
