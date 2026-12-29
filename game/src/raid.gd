@@ -176,6 +176,7 @@ static func raided(id: String) -> void:
 	var q: Dictionary = Play.S.get_or_add("raids", {}).get_or_add(id, {})
 	q.n = int(q.get("n", 0)) + 1
 	q.day = int(Play.S.day.n)
+	Ch2.c().last = id
 	Play.did("raided:" + id)
 	Play.did("raided:any")
 

@@ -89,7 +89,7 @@ static func _choose() -> void:
 	var laden: bool = Fight.carrying() != null
 	if not laden:
 		for g in Gather.around(p.x, p.z, 4.5):
-			if g.off or not Gather.HAND.has(g.k) or g.k == "wreck" or Play.S.season == "winter" and g.k in Gather.NO_WINTER or absf(g.y - p.y) > 2.0: continue
+			if g.off or not Gather.HAND.has(g.k) or g.k == "wreck" or Waters.season(Play.S.season) == "winter" and g.k in Gather.NO_WINTER or absf(g.y - p.y) > 2.0: continue
 			var d: float = far.call(g.x, g.z)
 			if d < Gather.REACH.get(g.k, 1.75) + NEXT: L.append([d, "g%s" % g.id, Things.index(g.q[0], int(g.q[1])), hint is Dictionary and hint.get("g") == g])
 	var said: String = hint.get("label", "") if hint is Dictionary else ""

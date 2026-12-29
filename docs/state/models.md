@@ -130,7 +130,7 @@ halts for a moment at each round.
   The first ones, drawn in code from one shared head, are in git before this change. **Each villager has a head of their own since 2026-12-28** (Robin: "Start with faces"): `head_<name>` and `head_<name>_hair`, one row a person in `tools/sculpt/people_faces.py`; a changed head needs its portrait made again. `python tools/art/faces.py <file.glb> <out.png> gorm,dagny` lays head and portrait side by side. `folk.gd` picks them by a table (`FACE`) after its draw, so the clothes stay as drawn. Hallveig, Old Aslak and Gamli keep `head_f3`, `head_m3`, `head_m4`; `head_m1`, `m2`, `f1`, `f2` are for raiders, Hogni and strangers.
 - **The runes' signs** (2026-12-28) are in one file, `tools/sculpt/runesigns.json`, read by both `tools/ui/art.js` (the book's pictures) and `tools/sculpt/village.py` (the stones `rune_<id>`, painted red, and
   `rune_<id>_off`, bare, for a rune that sleeps). The five of the canon's table are followed. **Mine:** Ár was drawn mirrored, as nauðr, and is turned right; the Stone guard looked just like Bear strength's new
-  sign and has ᛦ until the lore gives it one (`LORE?`). The stones of the rite and of the library (`runes.gd`) show their own sign; those Hallveig's blót and the Old Man leave (`ch1.gd`) are still the old ones.
+  sign and has ᛦ until the lore gives it one (`LORE?`). The small stones of his library and the one the Old Man leaves are these. **The great stones of a rite** (`blotStone_1..5`, by `tools/sculpt/rite.py`, 2026-12-29) are blank slabs with a band; the sign is cut into them by their shader from `Runes.strokes(id)`. What else that script makes, both altars, the ring, the fire bowls, the poles, drum and lur: `rite.md`.
 - **Every branch ends in nothing** (2026-12-28; `tail` and `twigged` in `tools/sculpt/out.py`): a limb tapers to 3 mm from where its bark leaves off, and its last joints fork twice into thin twigs; an oak
   has a leaf on each tip. Measured by `python tools/art/branch_ends.py <folder of .glb>`: free ends of oak, elm, birch and old pine are at most 0.4 cm wide (they were 1.6 to 14). What it still counts over the
   limit are rims of the bark's own net at 5.8 m (oak) and 6.6 m (elm), beside which the limb goes on. The elm's stem goes on above that height (it stopped there as an open pipe). The old pine's dead stubs
@@ -146,6 +146,61 @@ halts for a moment at each round.
 - **What lies over the shoulders is shaped with the arms down** (`tools/sculpt/drape.py`): the bodies are built with their arms out, and a cloak cut over them stood up in ears when they fell. `cloak()` lets its
   net hang over a body with the arms down until it is still, then puts each point back to where its bones expect it. The chains of the people's cloak are `WOOL` in `man.py`, those of the hero's capes `CAPE`.
 
+## The town of stone and timber (`city_*`)
+
+For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, looked at in the studio at 3440 by 1440 and walked by script; **nothing Checked, not yet seen or measured in the game itself.** Robin's words on the
+2D castle were the measure: "Still too square. But maybe the walls look better if they are much larger, thicker and has more texture."
+
+- **Made by** `tools/sculpt/city_walls.py` (walls, towers, gates) and `city_houses.py` (houses, doors) on `city.py` (stones, arches, windows, shingles, tiles, thatch, ivy) and `city_house.py` (frame, planks, logs, roofs, data). As every set: `.bin`, then
+  `pieces_glb.py`, `to_shapes.gd`, `python tools/shapes.py <names>`. The same run writes each building's row in **`assets/models/city_buildings.json`**: shape and data never part, so never change that file by hand.
+- **The look (mine):** the houses are after Hedeby, Novgorod and the Norwegian loft houses: standing planks, logs, daub between plain posts, raking posts, galleries, carved gable heads. Not black and white half-timber, which is Tudor.
+- **`python tools/art/city_walk.py [name ..] [out=<folder>]`** walks a man by script over every building's data and tells the floors he cannot reach; `out` draws it from above. Run it after every change.
+
+### The pieces so far
+
+| Names | What |
+| --- | --- |
+| `city_wall_1` to `_5` | 6 m of wall, 3 m thick, walk at 7.0 m, breastwork to 8.9; 2 has ivy, 3 buttresses, the others worn and patched each in its own way |
+| `city_wallOut15_1` `_2`, `Out30_1`, `In15_1` `_2`, `In30_1` | the same, bending out of or into the city by so many degrees |
+| `city_wallStepR_1`, `city_wallStepL_1` | the walk rises 1.5 m to the right, to the left (seen from without): for slopes. `rise` in the row |
+| `city_wallEnd_1` | 3 m that stop in a finished end |
+| `city_wallStairs_1` | stairs to the walk, set against the inner side |
+| `city_towerDrum_1` `_2` | round, open and with a shingled cone; five floors, stairs, doors to the walk on both sides and to the ground within |
+| `city_towerHalf_1` `_2` | round to without, open at the back above the walk; 2 has a saddle roof |
+| `city_gateGreat_1` | 18 m: two towers, a passage 4.2 m wide, rooms over it. Hung in it: `city_gateLeafL`, `R` (whole, `_cracked`, `_broken`), `city_gateGrate_1`, `city_banner_1` |
+| `city_gateSmall_1` `_2` | a postern 2 m wide; a way 3 m wide under a tower with a tiled roof |
+| `city_gateWater_1` | 12 m with an arch of 5 m over water, its feet at -4 m; `city_gateWaterGrate_1` |
+| `city_narrow_1` to `_4` | gable to the street, one storey; all can be entered |
+| `city_tall_1` to `_3` | two storeys; 1 has a gallery and can be entered |
+| `city_broad_1` `_2` | the long side to the street; both can be entered |
+| `city_merchant_1` `_2` | stone below, jutting out above, red tiles; 1 has a shop front and can be entered |
+| `city_poor_1` `_2` | small, clay, thatch or turf; both can be entered |
+| `city_door_red` `_blue` `_green` `_ochre` `_bare` `city_doorRound_1` | leaves, 1.10 by 2.05 m and 1.25 by 2.37, hinge at x 0: **stretched to the opening (`w`, `h`) by whoever hangs them** |
+
+**How the wall is put together.** The middle of a length lies at 0,0, its outside toward +z, its two ends at x -3 and 3 (a bend's along its curve: `bend` in the row, in degrees, plus is outward). Lay them end to end; each laps the next by 12 mm.
+A tower stands **over the joint** of two lengths, not in place of one. The great gate takes the place of three lengths, the water gate of two. All feet go 3 m under the ground.
+
+### What a row holds
+
+In metres and degrees, in the game's axes about the piece's middle: x to the right, z toward the street (or out of the city), y up; `yaw` as everywhere, 0 looks along +z. What a building does not have is left out.
+
+| Field | What |
+| --- | --- |
+| `kind`, `cover`, `foot`, `over`, `eave`, `ridge`, `floor` | what it is; what its roof is laid with; its outline on the ground; what juts over it; heights |
+| `enter` | whether one can go in. If not, its doors are shut for good |
+| `doors` | `x,y,z,yaw,w,h`, `open` (it can be), `round`, `leaf` (which shape), `hinge` (which side) |
+| `rooms` | `x0,x1,z0,z1,y`, `ceil`, `top`: for the light within and for "he is under a roof" |
+| `windows` | `x,y,z,yaw,w,h`, `open`, `shop`: warm of an evening |
+| `hearth`, `smoke`, `lamps`, `beds`, `seats`, `things` | where they are; `things` are shapes of the game to be set there (`n,x,y,z,yaw`) |
+| `walls` | what stops a man: `[x0, z0, x1, z1, half its thickness, bottom, top]` |
+| `stands` | what he can stand on: `q` its corners `[x, z]`, `y` the height at each corner (a ramp has two) |
+| `len`, `bend`, `walk`, `rise`, `radius`, `top` | walls and towers: length, bend, the walk's height, how much it rises, how wide, the uppermost floor |
+| `gates`, `grate`, `pass` | gates: the leaves with where they hang, how far they `open` and their `broken` shapes; the grate `down` and `up`; the way through |
+
+### Faces
+
+A length of wall 28,000 to 72,000 near and 2,500 to 4,800 far; a drum tower 160,000 and 10,000; the great gate 347,000 and 24,000; a house 32,000 to 158,000 and 2,300 to 9,400. `things.gd` shows the near one up to 22 to 46 m by its size.
+
 ## Looking and measuring
 
 | Command | What it gives |
@@ -153,6 +208,7 @@ halts for a moment at each round.
 | `python tools/art/sheet.py turn deer.glb out.png` | all round, in the game's light, shader and ink line |
 | `python tools/art/sheet.py time hero.glb run out.png` | moments along a movement, from the side and from the game's eye |
 | `python tools/art/sheet.py pieces out.png oak_1,well` | pieces, each filling its picture; a `.glb` works too |
+| `sheet.py` with a job `scene` (from Python) | many pieces set out as in the world, with men among them, from any eye; what `tools/art/studio.gd` `scene_job` reads |
 | `python tools/art/icon.py <work>/hand shield game/ui/icon/shield.png` | a thing's picture for the bag, drawn from its sculpt (`cut=0.19` takes so much off a long haft, so that the head is large enough to see); then `python tools/ui/lit.py`, and import once |
 | `python tools/art/measure.py game/models/hero.glb` | for each movement: seam, how far feet go under the ground, the greatest jerk, the ground's pace |
 

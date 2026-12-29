@@ -24,6 +24,8 @@ class Door:
 	var x: float
 	var y: float
 	var z: float
+	var a := 0.0                  ## which way it looks out: 0 is south
+	var q: Array                  ## the thing itself, [name, number]
 	var lot: Dictionary
 	var home: bool                ## people go in and out of it: it stands open by day
 	var shut: Transform3D
@@ -93,6 +95,9 @@ static func is_free(x: float, z: float, r: float) -> bool:
 	if absf(Land.height(x + r, z) - Land.height(x - r, z)) > r * 0.5: return false
 	if absf(Land.height(x, z + r) - Land.height(x, z - r)) > r * 0.5: return false
 	for o: Dictionary in Houses.rooms:
+		if o.has("a"):
+			if Houses.box(o).grow(r + 1.0).has_point(Vector2(x, z)): return false
+			continue
 		if x > o.x0 - r - 0.8 and x < o.x1 + r + 0.8 and z > o.z0 - r - 0.8 and z < o.z1 + r + 2.2: return false
 	for q: Array in Things.near(x, z):
 		if Vector2(q[0] - x, q[1] - z).length() < q[2] + r: return false
@@ -105,17 +110,46 @@ static func is_free(x: float, z: float, r: float) -> bool:
 
 # ---- floors ----
 
-## The trodden earth of the houses, one shape for each island.
+## The trodden earth of the houses: home water's one shape for each island, the others' made here for each room that has no floor of its own (lot.floor).
 func _floors() -> void:
 	var mat := Data.shader("thing", "", ["GRAIN .4", "INK .3"])
+	if not Waters.at_home():
+		for r: Dictionary in Houses.rooms:
+			if r.get("lot") and not r.lot.get("floor"): _show(_earth(r), mat, 260.0)
+		return
 	for n: String in Data.shapes():
-		if not n.begins_with("floor."): continue
+		if not n.begins_with("floor.") or not Waters.at_home(): continue
 		var m := MeshInstance3D.new()
 		m.mesh = Data.mesh(n)
 		m.material_override = mat
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visibility_range_end = 520.0
 		add_child(m)
+
+## Trodden earth with a paler way through the middle of it, and straw here and there.
+static func _earth(r: Dictionary) -> ArrayMesh:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	s.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var nx := ceili((r.x1 - r.x0) / 0.5)
+	var nz := ceili((r.z1 - r.z0) / 0.5)
+	var dark := Color("4a3a2c")
+	var pale := Color("6f5a44")
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := lerpf(r.x0, r.x1, float(i) / nx)
+			var z := lerpf(r.z0, r.z1, float(j) / nz)
+			var rim := minf(minf(x - r.x0, r.x1 - x), minf(z - r.z0, r.z1 - z))
+			var c := dark.lerp(pale, clampf(rim / 1.6, 0.0, 1.0) * (0.55 + 0.45 * _chance(roundi(x * 2.0), roundi(z * 2.0))))
+			var at := Houses.out_of(r, x, z)
+			s.set_custom(0, Color(c.r, c.g, c.b, 0.0))
+			s.set_normal(Vector3.UP)
+			s.add_vertex(Vector3(at.x, r.y + 0.085 + 0.012 * _chance(roundi(x * 2.0), roundi(z * 2.0) + 7), at.y))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			for q in [a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1]: s.add_index(q)
+	return s.commit()
 
 # ---- tilled fields: ridges of dark soil, barley ripe and green on two of three ----
 
@@ -132,6 +166,8 @@ func _fields(lands: Array) -> void:
 			var n := maxi(1, roundi(f[2] / 4.5))
 			for k in n:
 				var w: float = f[2] / n - (0.5 if n > 1 else 0.0)
+				_turn = f[5] if f.size() > 5 else 0.0
+				_mid = Vector2(f[0], f[1])
 				var strip := Rect2(f[0] - f[2] / 2.0 + (k + 0.5) * f[2] / n - w / 2.0, f[1] - f[3] / 2.0, w, f[3])
 				var kind: int = (i + k) % 3
 				_show(_ridges(strip, i * 7 + k), soil, 560.0)
@@ -146,6 +182,10 @@ func _show(mesh: Mesh, mat: Material, far: float) -> void:
 	add_child(m)
 
 static func _rows(strip: Rect2) -> int: return maxi(3, roundi((strip.size.x - 0.4) / ROW))
+
+static var _turn := 0.0          ## how the field at hand lies turned round its middle, as a thing's yaw
+static var _mid := Vector2.ZERO
+static func _turned(x: float, z: float) -> Vector2: return Vector2(x, z) if _turn == 0.0 else _mid + (Vector2(x, z) - _mid).rotated(-_turn)
 
 ## A row does not run quite straight.
 static func _bend(z: float, own: int) -> float: return (_chance(roundi(z / 3.0), own) - 0.5) * 0.1
@@ -172,7 +212,8 @@ static func _ridges(strip: Rect2, own: int) -> ArrayMesh:
 			var n := _chance(roundi(x * 3.0), roundi(z * 2.0) + own)
 			var c := low.lerp(dry if n > 0.7 else top, ridge * (0.6 + 0.4 * n))
 			s.set_custom(0, Color(c.r, c.g, c.b, 0.0))
-			s.add_vertex(Vector3(x + _bend(z, own), Land.height(x, z) - 0.05 + smoothstep(0.0, 0.45, edge) * (0.06 + 0.13 * ridge + 0.03 * n), z))
+			var at := _turned(x + _bend(z, own), z)
+			s.add_vertex(Vector3(at.x, (Land.height(x, z) if _turn == 0.0 else Land.height(at.x, at.y)) - 0.05 + smoothstep(0.0, 0.45, edge) * (0.06 + 0.13 * ridge + 0.03 * n), at.y))
 	for j in nz:
 		for i in nx:
 			var a := j * (nx + 1) + i
@@ -194,7 +235,8 @@ func _sow(strip: Rect2, own: int, mesh: Mesh, mat: Material) -> void:
 				pz += (rnd.randf() - 0.5) * 0.14
 				var k := 0.85 + rnd.randf() * 0.3
 				var b := Basis.from_euler(Vector3((rnd.randf() - 0.5) * 0.16, rnd.randf() * TAU, (rnd.randf() - 0.5) * 0.16)).scaled_local(Vector3(k, k * (0.9 + rnd.randf() * 0.2), k))
-				at.append(Transform3D(b, Vector3(px, Land.height(px, pz) + 0.08, pz)))
+				var to := _turned(px, pz)
+				at.append(Transform3D(b, Vector3(to.x, Land.height(to.x, to.y) + 0.08, to.y)))
 			z += 0.36
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
@@ -258,9 +300,11 @@ func _doors(list: Array) -> void:
 		d.x = list[i].x
 		d.y = list[i].y
 		d.z = list[i].z
+		d.a = list[i].get("a", 0.0)
+		d.q = list[i].get("q", ["bLeaf_1", i])
 		d.lot = list[i].lot
-		d.home = d.lot.id in HOUSE_DOORS
-		d.shut = Things.thing("bLeaf_1", i).at
+		d.home = d.lot.id in HOUSE_DOORS if not d.lot.has("open") else d.lot.open
+		d.shut = Things.thing(d.q).at
 		d.shut.basis = d.shut.basis.rotated(Vector3.UP, -SWING)
 		doors.append(d)
 		_hang(d)
@@ -268,14 +312,15 @@ func _doors(list: Array) -> void:
 ## Nothing stands before a door (a drying rack did, at Brynjasmark).
 func _clear_doors() -> void:
 	for d in doors:
-		for q: Array in Things.near(d.x, d.z + 0.6).duplicate():
-			if q.size() < 7 or Vector2(q[0] - d.x, q[1] - d.z - 0.5).length() > q[2] + 0.75: continue
+		var out := Vector2(sin(d.a), cos(d.a))
+		for q: Array in Things.near(d.x + out.x * 0.6, d.z + out.y * 0.6).duplicate():
+			if q.size() < 7 or Vector2(q[0] - d.x - out.x * 0.5, q[1] - d.z - out.y * 0.5).length() > q[2] + 0.75: continue
 			var s = free_spot(q[0], q[1], q[2], 1.6, 9.0)
 			if s: Things.shift([q[5], int(q[6])], s.x, s.z)
 
 func _hang(d: Door) -> void:
 	var k := d.open * d.open * (3.0 - 2.0 * d.open)
-	Things.it.move_thing(["bLeaf_1", d.n], Transform3D(d.shut.basis.rotated(Vector3.UP, SWING * k), d.shut.origin))
+	Things.it.move_thing(d.q, Transform3D(d.shut.basis.rotated(Vector3.UP, SWING * k), d.shut.origin))
 
 ## A door opens before whoever comes to it, and falls to again behind him; by day those of the houses stand open.
 func _swing(real: float, x: float, z: float) -> void:
@@ -283,7 +328,7 @@ func _swing(real: float, x: float, z: float) -> void:
 	var look := _wait <= 0.0
 	if look:
 		_wait = 0.12
-		_brand.visible = (Play.S.day.t > 17.5 or Play.S.day.t < 9.0) and Play.mended_all()
+		if _brand: _brand.visible = (Play.S.day.t > 17.5 or Play.S.day.t < 9.0) and Play.mended_all()
 	var night: float = Main.it.sky.now.night
 	for d in doors:
 		if d.held: continue
@@ -317,14 +362,18 @@ func _flames(h: Dictionary) -> void:
 		if f.get("big") or Houses.room_at(f.x, f.z) == null: _smokes(Vector3(f.x, f.y, f.z), 420.0)
 	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), 0.13, 60.0)
 	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0)
-	var y := Things.fire as Dictionary          # the steading's: in the yard, and in the forge
+	for i in Things.count("lanternWall"):
+		var l: Transform3D = Things.thing("lanternWall", i).at
+		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
+	for f: Dictionary in h.shafts: _daylight(f, self)
+	if Waters.at_home(): _steading_burns()
+
+func _steading_burns() -> void:
+	var y := Things.fire as Dictionary          # in the yard, and in the forge
 	Land.trodden(y.x, y.z, 1.15)
 	_burn(Vector3(y.x, y.y, y.z), 1.15)
 	_smokes(Vector3(y.x, y.y, y.z), 420.0)
 	_burn(Vector3(0, 3.27, 12), 0.62)
-	for i in Things.count("lanternWall"):
-		var l: Transform3D = Things.thing("lanternWall", i).at
-		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
 	_brand = Node3D.new()                        # and a torch on the wall of Arnor's house and a lantern on its post, lit from evening to morning once it is a house again
 	_brand.add_child(Things.it.one("torch"))
 	_brand.add_child(Flame.make(0.34))
@@ -339,7 +388,6 @@ func _flames(h: Dictionary) -> void:
 	lantern.get_child(0).position = Vector3(0, -0.33, 0.215)
 	_brand.visible = false
 	add_child(_brand)
-	for f: Dictionary in h.shafts: _daylight(f, self)
 
 ## The hearth and the lamps of a house that comes to stand later (the steading's hall): all that burns there, under one node to show or hide.
 static func hearth(h: Dictionary) -> Node3D:

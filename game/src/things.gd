@@ -96,10 +96,10 @@ func start() -> void:
 	_clean()
 	_materials()
 	shapes = Data.shapes()
-	raw = Data.squeezed("home/things.bin").to_float32_array()
+	raw = Data.bytes("things.bin").to_float32_array()
 	_kinds(h.things)
 	for q in ["grow", "benches", "tables", "beds", "chests", "marks"]: set(q, h[q])
-	fire = h.fire
+	fire = h.get("fire")
 	for d in benches + tables + beds + chests:
 		if not d.has("a"): d.a = 0.0
 	for g in grow.size(): _grow_in(grow[g])
@@ -109,7 +109,7 @@ func start() -> void:
 	for w: Array in h.walls: add_wall(w)
 	for s: Dictionary in h.slabs: add_slab(s)
 	_cliffs()
-	Indoors.furnish()
+	if Waters.at_home(): Indoors.furnish()
 	_squares()
 	_far()
 	Tops.start()
@@ -117,6 +117,7 @@ func start() -> void:
 ## A cliff's face stops him from below; from above he walks out on it.
 func _cliffs() -> void:
 	for n in ["cliff_1", "cliff_2", "cliff_3"]:
+		if not kinds.has(n): continue
 		var b := box(n)
 		for i in kinds[n].n:
 			var at := xf(kinds[n].first + i)
@@ -133,6 +134,7 @@ func _materials() -> void:
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
+		["cloth", ["SWAY .17", "GRAIN .25", "INK 1."], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
@@ -783,19 +785,30 @@ static func _walls_here(x: float, z: float) -> void:
 			for w in _wall_cells.get(k + a * 65536 + b, []): got[w] = true
 	walls = got.keys()
 
-## A floor to stand on: {x0, x1, z0, z1, y}; jetties, lofts, rungs, benches.
+## A floor to stand on: {x0, x1, z0, z1, y}; jetties, lofts, rungs, benches. It may lie turned (a, as a room does: Houses.into) and slope (to: how high it is at z1; y then at z0).
 static func add_slab(s: Dictionary) -> void:
-	for i in range(floori(s.x0 / 4.0), floori(s.x1 / 4.0) + 1):
-		for j in range(floori(s.z0 / 4.0), floori(s.z1 / 4.0) + 1):
+	var b := Houses.box(s)
+	for i in range(floori(b.position.x / 4.0), floori(b.end.x / 4.0) + 1):
+		for j in range(floori(b.position.y / 4.0), floori(b.end.y / 4.0) + 1):
 			var k := i * 65536 + j
 			if not _slabs.has(k): _slabs[k] = []
 			_slabs[k].append(s)
+
+## How high a floor is at a place; INF beside it.
+static func on_slab(s: Dictionary, x: float, z: float) -> float:
+	if s.has("a"):
+		var q := Houses.into(s, x, z)
+		x = q.x
+		z = q.y
+	if x <= s.x0 or x >= s.x1 or z <= s.z0 or z >= s.z1: return INF
+	return s.y if not s.has("to") else lerpf(s.y, s.to, (z - s.z0) / (s.z1 - s.z0))
 
 ## How high the highest floor stands that a man at height y can step on there, a house's own floor with it; -INF where there is none.
 static func slab_at(x: float, z: float, y: float) -> float:
 	var m := -INF
 	for s: Dictionary in _slabs.get(_key(x, z), []):
-		if x > s.x0 and x < s.x1 and z > s.z0 and z < s.z1 and s.y <= y + 0.5 and s.y > m: m = s.y
+		var h := on_slab(s, x, z)
+		if h <= y + 0.5 and h > m: m = h
 	var up := Houses.lift(x, z)
 	return maxf(m, Land.height(x, z) + up) if up > 0.0 else m
 

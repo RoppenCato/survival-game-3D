@@ -20,8 +20,8 @@ var _told := {}
 var _named := []     # the benches and tables of the data, each with its own height
 
 func play() -> void:
-	var home: Dictionary = JSON.parse_string(Data.squeezed("home/home.json").get_string_from_utf8())
-	Things.raw = Data.squeezed("home/things.bin").to_float32_array()     # as exported, not as the game has it after its start
+	var home: Dictionary = JSON.parse_string(Data.bytes("home.json").get_string_from_utf8())
+	Things.raw = Data.bytes("things.bin").to_float32_array()     # as exported, not as the game has it after its start
 	for s: Array in home.solids:
 		if s.size() > 6: _solid[Things.index(s[5], int(s[6]))] = s
 	for d: Dictionary in home.grow:

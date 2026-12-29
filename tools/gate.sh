@@ -11,7 +11,8 @@ gate() {
   _t=0
   while [ $_t -lt ${GATE_WAIT:-900} ]; do
     set -- "$1" $(_mem)
-    if [ "${2:-0}" -gt 2000 ] && [ "${3:-0}" -gt 7000 ] || [ $_t -gt 780 ]; then
+    # Windows makes its page file larger when it must, as long as there is disk for it: with memory free it need not have promised it yet
+    if [ "${2:-0}" -gt 2000 ] && [ "${3:-0}" -gt 7000 ] || [ "${2:-0}" -gt 6000 ] && [ "${3:-0}" -gt 2500 ] && [ "$(df -m /c | awk 'END { print $4 }')" -gt 15000 ] || [ $_t -gt 780 ]; then
       i=1
       while [ $i -le "$1" ]; do
         q="$GATE_AT/$i"

@@ -157,7 +157,7 @@ func _wind() -> Vector2:
 	return w if w is Vector2 else Vector2.ZERO
 
 func _year(c: Control, at: Vector2) -> void:
-	var s := str(Play.S.get("season", "summer"))
+	var s := Waters.season(Play.S.get("season", "summer"))
 	UiLook.put(c, "year", at)
 	UiLook.put(c, "year_" + s, at)
 	var i := maxi(0, ["spring", "summer", "autumn", "winter"].find(s))
