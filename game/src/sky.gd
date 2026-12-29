@@ -304,6 +304,7 @@ func _turn_sun(jump: bool) -> void:
 		sun.basis = Basis(x, y, z)
 	if absf(_grain - 1.0) > (0.02 if _moves() else 0.22): _grain = 1.0      # they go back to their size while he walks or looks round, when nobody can see it; if he stands quite still, after a minute or more
 	sun.directional_shadow_max_distance = SHADE * _grain
+	sun.shadow_blur = 0.25 if now.F > 0.12 else 1.0      # lightning throws them sharp
 
 static func _moves() -> bool:
 	return Main.it != null and (Main.it.hero != null and Main.it.hero.speed > 1.0 or absf(Main.it.view.rate) > 0.4)

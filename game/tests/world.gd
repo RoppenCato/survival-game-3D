@@ -115,7 +115,8 @@ func village() -> void:
 	var s = Village.free_spot(p.focus[0], p.focus[1], 1.4, 3, 30)
 	want(s != null and Things.near(s.x, s.z).all(func(q): return Vector2(q[0] - s.x, q[1] - s.z).length() > q[2] + 1.39), "a free spot by the fire: %s" % s)
 	var d: Village.Door
-	for q in Village.doors: if not q.home and Vector2(q.x - p.x, q.z - p.z).length() < 60.0: d = q
+	for q in Village.doors: if not q.home and (d == null or Vector2(q.x - p.x, q.z - p.z).length() < Vector2(d.x - p.x, d.z - p.z).length()): d = q
+	if not want(d != null, "there is a door near %s" % p.name): return
 	for i in 60: V._swing(0.05, d.x + 9.0, d.z + 9.0)
 	want(d.open == 0.0, "the door of a %s is shut while nobody comes" % d.lot.id)
 	for i in 60: V._swing(0.05, d.x, d.z + 1.5)
@@ -172,7 +173,7 @@ func folk() -> void:
 			await step(1)
 			await get_tree().process_frame
 		say("%s: its ground laid out in %d ms, %d places to be, %d by the fire, %d by the hearths" % [v.p.name, Time.get_ticks_msec() - t0, v.spots.size(), v.fire.size(), v.home.size()])
-		want(v.who.all(func(q): return q.bed != null and q.home != null), "everybody has a house and a bed %s" % [v.who.filter(func(q): return q.bed == null or q.home == null).map(func(q): return [q.n, q.home != null])])
+		want(v.who.all(func(q): return _wakes(q) or q.bed != null and q.home != null), "everybody has a house and a bed %s" % [v.who.filter(func(q): return not _wakes(q) and (q.bed == null or q.home == null)).map(func(q): return [q.n, q.home != null])])
 		var lost := []
 		var c := Vector2(v.fire[0].x, v.fire[0].z) if v.fire else Vector2(v.spots[0].x, v.spots[0].z)
 		for s in v.spots + v.home + v.fire + v.who.map(func(q): return q.bed): if s and v.net.path(c, Vector2(s.x, s.z)).is_empty(): lost.append([snappedf(s.x, 0.1), snappedf(s.z, 0.1), s.role, s.sit, s.bed != null])
@@ -202,7 +203,7 @@ func folk() -> void:
 		var words := []
 		for k in doing: words.append("%s %d%%" % [k, roundi(100.0 * doing[k] / all)])
 		say("their day: %s; %.2f ms a frame" % [", ".join(words), cost / 1000.0 / n])
-		want(v.who.all(func(q): return q.spot and q.spot.bed != null), "and all are in bed at night %s" % [v.who.filter(func(q): return not (q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)])
+		want(v.who.all(func(q): return _wakes(q) or q.spot and q.spot.bed != null), "and all are in bed at night %s" % [v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)])
 
 var _what := ""       ## the last thing somebody stood in
 
@@ -250,3 +251,6 @@ func steading() -> void:
 	want(Houses.room_at(hall.x, hall.y) == null and Things.walls_in(Rect2(-28, 4, 36, 30)).size() != n and not Houses.between(-17.25, 19.0, -17.25, 15.0, 3.2), "another save, and it is burnt again")
 	H.mend_all(true)
 	want(Things.walls_in(Rect2(-28, 4, 36, 30)).size() == n, "and whole again, wall for wall (%d)" % n)
+
+## The guard at a gate and on a wall stands there by night too.
+func _wakes(q: Folk.Soul) -> bool: return q.more.has("post") or q.more.has("beat")

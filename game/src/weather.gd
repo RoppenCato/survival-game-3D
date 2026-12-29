@@ -275,12 +275,12 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	L.f *= p.f
 	if p.mist > 0.0: L.fog = L.fog.lerp(L.hor.lerp(L.gl, 0.25 * L.gk), p.mist * 0.6)
 	var F := _lightning(dt, p.flash)
-	L.hi *= (1.0 + F * 0.9) * (1.0 - 0.30 * Bolt.dim)      # and for a moment after a near one everything looks darker than it was
-	L.si *= 1.0 - 0.30 * Bolt.dim
-	if F > 0.25:   # it throws hard shadows for as long as it stands
+	L.hi *= (1.0 + F * 0.9) * (1.0 - 0.45 * Bolt.dim)      # and for a moment after a near one everything looks darker than it was
+	L.si *= 1.0 - 0.45 * Bolt.dim
+	if F > 0.12:   # it throws hard shadows for as long as it stands
 		L.d = Vector3(Bolt.way.x, 0.42, Bolt.way.y).normalized()
 		L.s = Vector3(0.78, 0.88, 1.0)
-		L.si = maxf(L.si, F * 1.5)
+		L.si = maxf(L.si, F * 2.9)
 	N.F = F
 	N.flash = Vector4(Bolt.way.x, Bolt.way.y, F, 0.0)
 	var W: float = p.wind * (1.0 + 0.18 * sin(Sky3.time * 0.31) + 0.10 * sin(Sky3.time * 0.83))
