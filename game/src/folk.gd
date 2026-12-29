@@ -581,6 +581,9 @@ static func _go(q: Soul, s: Spot) -> void:
 		var last := q.path.size() - 1
 		if s.sit and last > 0: q.path.append(Vector2(s.x, s.z))
 		else: q.path[last] = Vector2(s.x, s.z)
+	if q.path.size() == 1 and from.distance_to(Vector2(s.x, s.z)) > 0.3:      # a step or two to the bench beside him is walked as well
+		q.path = PackedVector2Array([from, Vector2(s.x, s.z)])
+		q.pi = 1
 	q.st = "walk" if q.path.size() > 1 else "stay"
 	_take(q, "")
 	# every third time or so with something in his arms
