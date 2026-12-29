@@ -167,7 +167,7 @@ func _rules() -> void:
 	G.rune_on = ["seal", "x", "seal", "pin"]
 	G.rune_wait = {"height": 4.0, "seal": 3.0, "pin": "long", "cry": 900.0}
 	Runes.take_over(G, {"rune_on": G.rune_on})
-	ok("a crooked one of today is set right", G.rune_on == ["seal"] and G.rune_wait == {"height": 4.0, "cry": 30.0}, "%s %s" % [G.rune_on, G.rune_wait])
+	ok("a crooked one of today is set right", G.rune_on == ["seal"] and G.rune_wait == {"height": 4.0, "cry": Runes.num("cry", "wait")}, "%s %s" % [G.rune_on, G.rune_wait])
 
 func _bare() -> void:
 	Play.S.runes = {}
@@ -552,6 +552,10 @@ func _places() -> void:
 ## Fights to the end by one who is middling good (0.5: he answers every second blow), who opens as the rune wants it when it is there, and opens the same without it.
 func _gain() -> void:
 	var n := int(main.args.get("n", "20"))
+	if not main.args.has("shots"): await _fights(n)
+	await _shots(maxi(6, n / 2))
+
+func _fights(n: int) -> void:
 	row(["Rune", "Against", "won without", "with", "seconds without", "with", "health lost without", "with"])
 	for q: Array in [["height", {"axeman": 1}, "leap"], ["height", {"boar": 1}, "leap"], ["height", {"axeman": 2, "spearman": 1}, "leap"], ["stoneBiter", {"axeman": 1}, "heavy"], ["stoneBiter", {"sword": 2}, "heavy"], ["stoneGuard", {"axeman": 3}, ""], ["stoneGuard", {"wolf": 3}, ""],
 		["cry", {"axeman": 3}, "push"], ["cry", {"wolf": 3}, "push"], ["bloodlust", {"axeman": 3}, ""], ["bloodlust", {"wolf": 3}, ""], ["seal", {"axeman": 2}, ""]]:
@@ -571,13 +575,15 @@ func _gain() -> void:
 				l += r.lost / n
 			got.append([w, t, l])
 		row([Runes.called(q[0]), " and ".join(q[1].keys().map(func(k: String) -> String: return "%d %s" % [q[1][k], k])), "%d of %d" % [got[0][0], n], "%d" % got[1][0], got[0][1], got[1][1], got[0][2], got[1][2]])
-	# the shot
+
+## The shot at one who comes at him.
+func _shots(n: int) -> void:
 	for q: Array in [["wolf", 14.0], ["boar", 14.0], ["axeman", 14.0]]:
 		var got := []
 		for id: String in ["", "pin"]:
 			var shots := 0.0
 			var hurt := 0.0
-			for i in 6:
+			for i in n:
 				with(id, ["bow"], false)
 				var b := post(q[0], q[1])
 				b.hp = b.K.hp
@@ -587,8 +593,8 @@ func _gain() -> void:
 					await let_go_at(b, "bow", 20)
 					if k == 0: _awake(b)
 					k += 1
-				shots += k / 6.0
-				hurt += (100.0 - Play.S.hp) / 6.0
+				shots += k / float(n)
+				hurt += (100.0 - Play.S.hp) / float(n)
 			got.append([shots, hurt])
 		row(["The Nail", "%s at %.0f m, by the bow" % q, "%.1f arrows" % got[0][0], "%.1f" % got[1][0], "", "", got[0][1], got[1][1]])
 

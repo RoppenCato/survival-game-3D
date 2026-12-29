@@ -240,10 +240,11 @@ func _forge() -> void:
 		var p := h.p + Vector3(q[1], 0, q[2])
 		ok("%s stands" % q[0], Build.place(q[0], p.x, Land.height(p.x, p.z), p.z, q[3]) != null)
 	for q: Array in [["ironBar", 12], ["copperBar", 6], ["charcoal", 12], ["wood", 40], ["leather", 9], ["sailcloth", 9], ["flax", 9], ["ironAxe", 0]]: if q[1]: Play.give(q[0], q[1], true)
-	UI.open("bag")
-	await beat(10)
 	var B: UiBag = UI.it.panels.bag
-	for it: String in ["beardedAxe", "mailShirt", "paintShield", "paddedCoat"]:
+	for it: String in ["beardedAxe", "mailShirt", "paintShield", "paddedCoat"]:      # each on the board of the place it is made at
+		UI.shut(true)
+		UI.open("bag", "at:" + UiMaking.place_of(Play.RECIPES.filter(func(q: Dictionary) -> bool: return q.it == it)[0]))
+		await beat(10)
 		B.making.choose(it, true)
 		B.making.refresh()
 		await snap("card_" + it)

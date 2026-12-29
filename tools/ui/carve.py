@@ -427,6 +427,21 @@ def board(name, w, h, seed):
     H += rough * 0.8
     write(name, finish(c, H, line, 0.55, 0.66, 0.42), 1 - step(-0.6, 0.6, rect(x, y, 0, 0, w, h, 5.0)))
 
+MENU = (1250, 716)                          # src/ui/settings.gd
+def menu():
+    """The menu and all that can be set: a post with a plait down it between the ways out and the rest."""
+    w, h = MENU
+    x, y = grid(w, h); shape = x.shape
+    c, rough = oak(shape, 37, '#835a35', '#50331d')
+    H = np.zeros(shape, np.float32); line = np.zeros(shape, np.float32)
+    moulding(x, y, H, line, w, h)
+    d = rect(x, y, 258, 22, 20, h - 44, 3.0)
+    H += -2.4 * (1 - step(-2.6, 0.3, d)) + 0.9 * np.exp(-((d - 2.2) / 1.0) ** 2); np.maximum(line, 0.9 * np.exp(-((d + 0.1) / 0.6) ** 2), out=line)
+    p, n = along(268, 27, 268, h - 27)
+    H = H.astype(np.float32); line = line.astype(np.float32)
+    carve(H, line, np.full(shape, 1.0, np.float32), [q for a, z in plait(p, n, 4.6, 46.0) for q in strand(H, line, a, z, 2.6, 0.9, 2.4, 0.35)])
+    write('menu', finish(c, (H + rough * 0.8).astype(np.float32), line, 0.55, 0.66, 0.42), 1 - step(-0.6, 0.6, rect(x, y, 0, 0, w, h, 5.0)))
+
 def chest():
     """A chest with its lid up, seen from above: rooms with walls between, iron at the corners."""
     w, h = W, CHEST
@@ -603,7 +618,7 @@ if __name__ == '__main__':
     board('gear_bare', W, GEAR, 5)
     staves(); belt6(); belt6('belt_build', 66, 74); pocket(); badge()
     enamel('fill_hp', '#c8523d', '#8e2418', 3); enamel('fill_st', '#a9b552', '#5f7a2c', 4); enamel('fill_lost', '#e6bd84', '#b98048', 5); enamel('fill_low', '#dcb04a', '#94701f', 6)
-    board('make', *MAKE, 23)
+    board('make', *MAKE, 23); board('start', 860, 500, 41); menu()
     old = os.path.join(OUT, 'carved.json')
     if ONLY and os.path.exists(old): SPEC = {**json.load(open(old)), **SPEC}
     json.dump(SPEC, open(old, 'w'), indent=1)

@@ -186,9 +186,18 @@ func _draw_bars(c: Control) -> void:
 static func _cut(c: CanvasItem, name: String, r: Rect2, x: float, tint := Color.WHITE) -> void:
 	RenderingServer.canvas_item_add_texture_rect_region(c.get_canvas_item(), r, UiLook.pic(name).get_rid(), Rect2(Vector2(x, 0), r.size), tint)
 
+## At the upper left; where a board of his bag lies there, at the first place beside one that is clear of them all and of the small map. If there is none (large letters, a small glass, four great bags) it is put away until he shuts them.
 func _bars_at() -> Vector2:
-	if UI.is_open() != "bag" or UiBag.beside() and (not UI.it.panels.bag.left.has_area() or UI.it.panels.bag.left.position.y >= UiBag.HIGH): return Vector2(18, 16)
-	return Vector2(UiBag.EDGE + (UiBag.BIG.x if UiBag.beside() else UiBag.W + 10.0 + UiBag.STRIP.x) + 22.0, 16)      # beside the boards while they stand there
+	var usual := Vector2(18, 16)
+	if UI.is_open() != "bag": return usual
+	var B: UiBag = UI.it.panels.bag
+	var need := Vector2(_long() + 6.0, 98.0 if Play.S.buffs.is_empty() else 150.0)
+	var lie: Array = B.boards().map(func(r: Rect2) -> Rect2: return Rect2(r.position * B.scale, r.size * B.scale))
+	var at := [usual] + lie.map(func(r: Rect2) -> Vector2: return Vector2(r.end.x + 22.0, 16.0))
+	at.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	for p: Vector2 in at:
+		if p.x + need.x < size.x - (0.0 if B.covers else 280.0) and not lie.any(func(r: Rect2) -> bool: return r.intersects(Rect2(p, need))): return p
+	return Vector2(-4000, 16)
 
 ## What is at work in him, and where each stands under his health: [its name, its middle]. What has nothing left to give is not shown.
 func buffs_at() -> Array:

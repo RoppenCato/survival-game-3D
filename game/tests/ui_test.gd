@@ -155,6 +155,8 @@ func see_glass() -> void:
 	for k in ["arrow", "flintArrow"]: Play.S.held[k] = 1
 	Crafting.begin(Play.known().filter(func(r: Dictionary) -> bool: return r.it == "torch")[0], 3)
 	want(not Crafting.job.is_empty(), "his hands are at work with the bag shut")
+	Play.S.rune_on = ["height", "stoneGuard", "slide"].filter(func(id: String) -> bool: return Runes.DEF.has(id))
+	Play.S.rune_wait = {"height": 6.4}
 	for q: Array in [["day", 11.0, "summer", 84.0], ["night", 0.5, "summer", 22.0], ["snow", 12.0, "winter", 52.0]]:
 		Play.S.day.t = q[1]
 		main.sky.hour = q[1]
@@ -184,10 +186,20 @@ func see_glass() -> void:
 	await snap("glass_build")
 	Builder.open(false)
 	Play.S.slips = []
+	Play.S.rune_on = []
+	Play.S.rune_wait = {}
 	Sky3.set_season("summer", true)
 	main.sky.hour = float(main.args.get("clock", "11"))
 	main.sky.tick(0.0, true)
 	stand_in()
+
+## A point beside his boards, where the world is, and nothing of the glass's own.
+func bare() -> Vector2:
+	var B: UiBag = UI.it.panels.bag
+	for y in range(300, int(main.hud.size.y) - 20, 14):
+		for x in range(int(main.hud.size.x / 2.0), int(main.hud.size.x) - 80, 14):
+			if not B.on_board(Vector2(x, y) / B.scale) and not B.on_board(Vector2(x + 70, y) / B.scale): return Vector2(x, y)
+	return Vector2(6, main.hud.size.y - 6.0)
 
 func cell(k: String, i: Variant) -> Vector2:
 	for c in UI.it.panels.bag.cells():
@@ -223,7 +235,7 @@ func see_bag() -> void:
 		var card: Dictionary = UI.it.tip.showing
 		want(card.get("name") == Play.ITEM[q[0]].n and UI.it.tip.visible, "the pointer on the %s: %s" % [q[0], card.get("rows")])
 	await snap("buff")
-	mouse(Vector2(1000, 500))
+	mouse(bare())
 	await secs(0.2)
 	want(not UI.it.tip.visible, "and beside it no card")
 	drag(cell("bag", 7), cell("bag", 5))
@@ -305,7 +317,7 @@ func see_bag() -> void:
 	key(KEY_W, false)
 	await secs(0.3)
 	var yaw: float = main.view.yaw
-	var mid := Vector2(UI.it.size.x / 2.0 if UI.it is Control else 1075.0, 400.0)
+	var mid := bare()
 	press(mid)
 	var e := InputEventMouseMotion.new()
 	e.position = mid + Vector2(60, 0)
@@ -501,7 +513,7 @@ func see_chest() -> void:
 		var had: int = lay.call()
 		click_at(cell(q[0], q[1]))
 		await tick()
-		click_at(Vector2(6, 700))
+		click_at(bare())
 		await tick()
 		want(lay.call() == had + q[3], "%s thrown out of the %s lies at his feet: %d" % [q[2], q[0], lay.call() - had])
 
@@ -563,22 +575,39 @@ func see_menu() -> void:
 	await snap("menu1")
 	await press_on("Picture")
 	await snap("menu2")
-	await press_on("Building")
-	await snap("menu_build")
-	await press_on("Keys")
+	await press_on("Mouse and keys")
 	await snap("menu_keys")
+	await press_on("Looks down")
+	want(UI.choices.invert == true, "the mouse is turned by one press")
+	await press_on("Looks up")
 	await press_on("Minimap")
-	await press_on("Stands still")
+	await press_on("It stands still")
 	want(UI.choices.turning == false, "the minimap that stands still is chosen by one press")
 	await snap("menu4")
-	await press_on("Turns with you")
+	await press_on("It turns with you")
 	want(UI.choices.turning == true, "and the one that turns")
 	await press_on("Farthest")
 	want(UI.choices.near == 0, "how much it shows, too")
 	await press_on("Near")
-	await press_on("Keys")
+	await press_on("Reports")
 	await snap("menu3")
 	await press_on("Sound")
+	want(UI.choices.music == 0, "music comes now and then, as it was")
+	for q: Array in [["More often", 1], ["Always", 2], ["Now and then", 0]]:
+		await press_on(q[0])
+		want(UI.choices.music == q[1], "music: %s by one press" % q[0])
+	var S: UiSettings = UI.it.panels.menu.settings
+	want(not S._before.visible, "who chose no old songs is not asked about them")
+	want(_find(S, "From the 2D game") == null and _find(S, "All songs") == null, "the list of old songs is gone")
+	Snd.choose_one("song:day", "old")
+	S.come()
+	await tick()
+	want(S._before.visible, "who did is asked once")
+	await snap("menu_before")
+	await press_on("Take the game's own")
+	want(Snd.pick.one.is_empty() and Snd.pick.music == "new", "and lets them go by one press")
+	var all := Rect2(Vector2.ZERO, UI.it.panels.menu.size)
+	want(all.encloses(S.get_global_rect()), "the whole menu is on the glass (%s in %s)" % [S.get_global_rect(), all.size])
 	await press_on("Go on")
 	want(UI.is_open() == "", "Go on shuts the menu")
 
@@ -823,7 +852,7 @@ func see_build() -> void:
 	Builder.open_board()
 	await secs(0.4)
 	await snap("build4")
-	press(Vector2(20, 300), MOUSE_BUTTON_RIGHT)
+	press(Vector2(3, 3), MOUSE_BUTTON_RIGHT)
 	await secs(0.2)
 	want(not Builder.board_open(), "the right button shuts it")
 	Main.it.building(false)
@@ -843,7 +872,7 @@ func see_apart() -> void:
 	Play.S.slots[3] = {"it": "tunic", "n": 1}
 	var gets := UiMaking.gives_back(Play.S.slots[3].it)
 	want(gets.size() > 0, "a made thing gives something back: %s" % gets)
-	UI.open("bag")
+	UI.open("bag", "at:bench")
 	await secs(0.4)
 	want(Play.by_what({"at": "bench"}), "he stands at a bench")
 	var p: UiBag = UI.it.panels.bag
