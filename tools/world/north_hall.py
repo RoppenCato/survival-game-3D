@@ -38,7 +38,8 @@ THINGS = [
     # by the way in: carved posts, and where wet things are hung
     ('dragonPost', -4.3, 15.4, 0, 1.25), ('dragonPost', 5.2, 15.6, 0, 1.25), ('barrel2', -3.0, 9.2, 0, MANS), ('fishRack', 2.9, 9.6, 90, MANS), ('oar', -3.4, 7.4, 0, MANS),
 ]
-LAMPS = [(-3.4, 11.4, 90, 1.), (3.5, 12.0, 270, TROLLS), (-9.4, 30.0, 90, TROLLS), (9.8, 36.8, 240, TROLLS), (-5.8, 41.6, 160, 1.), (11.4, 21.6, 230, TROLLS), (-7.4, 18.0, 40, 1.), (13.2, 40.6, 215, 1.), (-14.6, 29.4, 90, 1.)]
+LAMPS = [(-3.4, 11.4, 90, 1.), (3.5, 12.0, 270, TROLLS), (-9.4, 30.0, 90, TROLLS), (15.0, 30.7, 270, TROLLS), (-5.8, 41.6, 160, 1.), (11.4, 21.6, 230, TROLLS), (-7.4, 18.0, 40, 1.), (5.7, 17.0, 340, 1.), (-14.6, 29.4, 90, 1.)]      # two by the way out into the snow, none by the way down
+UP = [(24.7, 53.6, 60, TROLLS), (55.0, 76.3, 43, TROLLS), (50.6, 107.9, 302, TROLLS)]      # and below, in the Red Hall, the Ice Hall and the lodger's: the tussar have hung one by every way that goes up, so that they find home; the ways down lie dark (Wayne, QA: he took the wrong one)
 FIRE = (1.6, 29.8)
 # what lies on the tables: about a table's middle, along and across, how high its board is at size one
 BOARD = [('bowlStew', -.5, .1, 2.0), ('bowl', .35, -.12, 2.1), ('spoon', .1, .2, 2.0), ('cup', .6, .16, 2.1), ('cheeses', -.05, -.2, .9)]
@@ -65,7 +66,7 @@ def furnish(w):
     w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': x, 'y': round(y + .1, 3), 'z': z, 'k': big, 'size': 1.5, 'big': True, 'l': 0., 'high': .1})
     x_, y_, z_ = X(-1.7, 34.6)                                                  # the pot's own fire
     w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': x_, 'y': round(y_ + .15, 3), 'z': z_, 'k': 1.2, 'size': .8, 'big': False, 'l': 0., 'high': .15, 'e': 2.2, 'reach': 13.})
-    for x, z, a, size in LAMPS:
+    for x, z, a, size in LAMPS + UP:
         a = np.radians(a)
         x_, y, z_ = X(x, z)
         w.row('bPost_1', yaw_row(a, .55 * (1 if size == 1 else 1.5), .92 if size == 1 else 1.45, .55 * (1 if size == 1 else 1.5)), (x_, y - .1, z_), [.72, .62, .55])

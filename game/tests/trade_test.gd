@@ -1,5 +1,5 @@
 extends "res://tests/fight_test.gd"
-## Buying and selling, and the metals (chapter 2):   sh tools/run.sh bot=trade_test [only=deal,odd,shelf,smithy,quiver,look] [out=C:/folder]
+## Buying and selling, and the metals (chapter 2):   sh tools/run.sh bot=trade_test [only=deal,dear,odd,shelf,smithy,quiver,look] [out=C:/folder]
 
 func play() -> void:
 	Fight.start()
@@ -8,7 +8,7 @@ func play() -> void:
 	Arena.O.arms = ["ironSword"]
 	Arena.start()
 	Main.it.sky.hour = 12.0
-	for p: String in String(main.args.get("only", "deal,back,odd,shelf,smithy,quiver")).split(","):
+	for p: String in String(main.args.get("only", "deal,back,dear,odd,shelf,smithy,quiver")).split(","):
 		say("== " + p)
 		await call("_" + p)
 
@@ -47,6 +47,20 @@ func _deal() -> void:
 	Trade.open("bodil")
 	m.press({"side": "mine", "it": "berries"})
 	ok("the food woman takes them by the handful", Play.count("berries") == 0 and Play.count("silver") == had + 1, "%d berries, %d silver" % [Play.count("berries"), Play.count("silver")])
+	UI.shut()
+
+## Oddny in the north has two apples at a dear price, and takes none back at it.
+func _dear() -> void:
+	empty()
+	Play.give("silver", 20, true)
+	Trade.open("oddny")
+	await beat(3)
+	var m: UiMarket = UI.it.panels.market
+	ok("two apples lie there at eight silver", Trade.left("oddny", "apple") == 2 and Trade.price_of("oddny", "apple") == 8, "%d at %d" % [Trade.left("oddny", "apple"), Trade.price_of("oddny", "apple")])
+	for i in 3: m.press({"side": "his", "it": "apple"})
+	ok("he gets the two and no third", Play.count("apple") == 2 and Play.count("silver") == 4, "%d apples, %d silver" % [Play.count("apple"), Play.count("silver")])
+	m.press({"side": "mine", "it": "apple"})
+	ok("she takes none of them back", Play.count("apple") == 2 and Play.count("silver") == 4)
 	UI.shut()
 
 ## What was sold by mistake is bought again for the same silver, today; not twice, and not tomorrow.

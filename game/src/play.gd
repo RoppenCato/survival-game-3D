@@ -733,7 +733,10 @@ static func chest(id: String) -> Array:
 	if not S.chest.has(id):
 		var c := []
 		c.resize(12)
-		if not Things.chests.is_empty() and id == chest_id(Things.chests[0]):
+		var laid: Array = Things.chests.filter(func(b: Dictionary) -> bool: return b.has("in") and chest_id(b) == id)      # one that was left somewhere with something in it: tools/world, "chests"
+		if laid:
+			for it: String in laid[0].in: c[c.find(null)] = {"it": it, "n": int(laid[0].in[it])}
+		elif Waters.at_home() and not Things.chests.is_empty() and id == chest_id(Things.chests[0]):
 			c[0] = {"it": "torch", "n": 2}
 			c[1] = {"it": "berries", "n": 4}
 			c[2] = {"it": "fiber", "n": 4}

@@ -333,7 +333,7 @@ static func aside(n: String, t: String, long := 4.2) -> void:
 
 # ---------------------------------------------------------------- where he comes
 
-const THOUGHTS := {"vrakey": "line.vrakey.seen", "vardey": "line.vardey.seen"}
+const THOUGHTS := {"vrakey": "line.vrakey.seen", "vardey": "line.vardey.seen", "kobbey": "line.kobbey.seen"}      # LORE? line.kobbey.seen is mine (Roy)
 static var _t := 0.0
 
 static func tick(dt: float) -> void:
@@ -347,9 +347,9 @@ static func tick(dt: float) -> void:
 	if not Cave.inside():
 		if Waters.now == "south" and not _did("seen:wall") and p.y > Land.height(p.x, p.z) + 5.0 and Things.on_stone(p.x, p.z, p.y): Play.did("seen:wall")      # up on the city's wall (the gateman's small quest)
 		if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0:
-			for l: Dictionary in Data.home().lands:
-				var key := str(l.get("key", ""))
-				if key and not _did("landed:" + key) and Vector2(p.x - l.cx, p.z - l.cz).length() < l.r + 30.0: _come(key, "landed:")
+			var l: Variant = Land.land_at(p.x, p.z)      # the island he stands on, not every one whose round reaches here: on Vrakey he read "Kaldey"
+			var key := str(l.info.get("key", "")) if l else ""
+			if key and not _did("landed:" + key): _come(key, "landed:")
 		var v = Village.place_at(p.x, p.z, 60)
 		if v and v.has("key") and not _did("seen:" + v.key): _come(v.key, "seen:")
 	for key: String in Waters.it.get("marks", {}):
@@ -372,7 +372,7 @@ static func _home_again() -> void:
 ## He comes upon a place: its name in the map's lettering, and what he thinks.
 static func _come(key: String, how: String) -> void:
 	var q := place(key)
-	if q and (how == "seen:" or q.get("kind") == "island"): UI.card(q.name, null)
+	if q and (how == "seen:" or q.get("kind") == "island") and not (_did("landed:" + key) or _did("seen:" + key)): UI.card(q.name, null)      # once: he has read it on the beach, and at what stands there he only thinks
 	if THOUGHTS.has(key) and how == "seen:":
 		var l := Text.lines(THOUGHTS[key])
 		for i in l.size(): Play.later(1.5 + 5.6 * i, aside.bind("", l[i], 5.2))

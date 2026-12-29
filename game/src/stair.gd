@@ -8,9 +8,10 @@ extends Cave
 const BATS: Array[Vector3] = [Vector3(-13, -17, 74), Vector3(-9, -20, 84), Vector3(-3, -21, 93), Vector3(5, -19.5, 101), Vector3(12, -20.4, 105)]
 const ICE := Vector3(66, 88, 21)                  ## the hall of ice: x, z, how wide; and the one with copper in its walls
 const ORE := Vector3(37, 62, 18)
-## Who holds it: kind, x, z, what is kept of it when it is dead, how many days until another has come (-1: never), more.
-const HELD := [["brute", 41.5, 116.0, "brute", -1, {"home": 3.0, "leash": 26.0, "see": 15.0}], ["crawler", 1.0, 103.0, "c0", 4, {"roof": true, "home": 3.0, "leash": 34.0, "see": 12.0}], ["crawler", 8.0, 98.5, "c1", 4, {"roof": true, "home": 3.0, "leash": 34.0, "see": 9.0}],
-	["crawler", -6.0, 88.0, "c2", 4, {"roof": true, "home": 2.0, "leash": 30.0, "see": 8.0}], ["jutul", -13.0, 78.0, "jutul", -1, {"home": 1.0, "leash": 40.0, "see": 14.0}]]
+## Who holds it. The crawlers one at a time, each out of the hearing of the next (Wayne, QA: three at once had him in 24 seconds): in the lair, at the way out of it, and beyond the gallery.
+## Kind, x, z, what is kept of it when it is dead, how many days until another has come (-1: never), more.
+const HELD := [["brute", 41.5, 116.0, "brute", -1, {"home": 3.0, "leash": 26.0, "see": 15.0}], ["crawler", 3.0, 101.5, "c0", 4, {"roof": true, "home": 3.0, "leash": 34.0, "see": 10.0}], ["crawler", -7.0, 88.0, "c1", 4, {"roof": true, "home": 2.0, "leash": 26.0, "see": 8.0}],
+	["crawler", -20.0, 60.0, "c2", 4, {"roof": true, "home": 2.0, "leash": 20.0, "see": 8.0}], ["jutul", -13.0, 78.0, "jutul", -1, {"home": 1.0, "leash": 40.0, "see": 14.0}]]
 ## What is shut up in the ice: figure, movement, how far on in it, x, z, how it looks out, how large, how high its foot is over the floor there.
 const SHUT := [["bear", "rear", 0.55, 78.6, 80.4, 4.1, 1.0, 0.5], ["wolf", "run", 0.3, 55.2, 79.6, 1.3, 1.05, 1.1], ["man", "reel", 0.45, 62.0, 100.6, 3.3, 1.0, 0.35]]
 const LAMPS := [Vector3(-26.9, -24.6, 47.0), Vector3(-26.7, -25.4, 28.0), Vector3(-26.6, -26.0, 12.0)]      ## hung on the wall along the ledge by somebody, at some time
