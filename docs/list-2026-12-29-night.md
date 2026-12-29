@@ -6,20 +6,20 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | Robin's words | State |
 | --- | --- | --- |
-| 1 | "His arms are moving a little behind his body when running, it looks a bit weird." | [ ] |
-| 2 | "His left arm is just hanging dead when attacking. That also looks weird." | [ ] |
-| 3 | "The wool hood you get should be more discreet and basic. And be down so you can see his head/hair" | [ ] |
+| 1 | "His arms are moving a little behind his body when running, it looks a bit weird." | [x] |
+| 2 | "His left arm is just hanging dead when attacking. That also looks weird." | [x] |
+| 3 | "The wool hood you get should be more discreet and basic. And be down so you can see his head/hair" | [x] |
 
 ## Bags, crafting, the glass (Keith)
 
 | # | Robin's words | State |
 | --- | --- | --- |
-| 4 | ""Making" should be "Craft". And it should always only show by hand, not the other menus from other crafting sources. So it doesnt need the "By hand" filter." | [ ] |
-| 5 | "Opening a chest should show it next to the bags" | [ ] |
-| 6 | "Upddate the Health/stamina panel. It looks outdated compared to the bag. The bag lookss much nicer." | [ ] |
-| 7 | "The belt pouches are a good idea, but it looks a bit messy UI wise.I kinda like it being different windows, but it needs to be more compact. Im thinking have the extra bags on the left, but skip the name "Belt Pouch" to save space. Also, the first pouch can be 4 slots. Try different things to see what works and looks good." | [ ] |
-| 8 | "the belt pouches should have the option of filtering after different things, like you mouse1 the puch when it is equipped and you get a select menu where you can choose different kinds of items, like "Wood and stone", "Food", "Animal", "Weapons and armor" etc so you can make the sort button automatically sort to the pouches." | [ ] |
-| 9 | "Clean up the Esc menu. We dont need the old songs etc there. Add an options for music always on, or frequenzy. I like how it is now, but it would be nice to have the option to have music more often, or always also" | [ ] |
+| 4 | ""Making" should be "Craft". And it should always only show by hand, not the other menus from other crafting sources. So it doesnt need the "By hand" filter." | [x] |
+| 5 | "Opening a chest should show it next to the bags" | [x] |
+| 6 | "Upddate the Health/stamina panel. It looks outdated compared to the bag. The bag lookss much nicer." | [x] |
+| 7 | "The belt pouches are a good idea, but it looks a bit messy UI wise.I kinda like it being different windows, but it needs to be more compact. Im thinking have the extra bags on the left, but skip the name "Belt Pouch" to save space. Also, the first pouch can be 4 slots. Try different things to see what works and looks good." | [x] |
+| 8 | "the belt pouches should have the option of filtering after different things, like you mouse1 the puch when it is equipped and you get a select menu where you can choose different kinds of items, like "Wood and stone", "Food", "Animal", "Weapons and armor" etc so you can make the sort button automatically sort to the pouches." | [x] |
+| 9 | "Clean up the Esc menu. We dont need the old songs etc there. Add an options for music always on, or frequenzy. I like how it is now, but it would be nice to have the option to have music more often, or always also" | [x] |
 
 ## Building (Russ)
 
@@ -48,10 +48,10 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | Robin's words | State |
 | --- | --- | --- |
-| 23 | "We need to rework the runes so that they are more straightforward and clear to use/see in game." | [ ] |
-| 24 | "It can be its own tab as it is on Tab, but it should be the same kind of interface as Gear and Craft." | [ ] |
-| 25 | "Order the Runes by combat, utility, gathering etc instead. And we only limit it by that you can use up to three runes at a time for now. So you activate them there in the menu. We'll expand on that system later." | [ ] |
-| 26 | "Choose some basic runes that work well in 3D and implement them. They shouldnt be overpowered and shouldnt affect increased gathering." Examples: "Butchering an animal at the spot now awards full return instead of half"; "You slide twice as long and twice as fast (Q)"; "Your jump overhead attack now stuns the target for 1 secondd, but has a cooldown of 10 sec (this 10 sec needs to show somewhere as a small icon fading like a clock." | [ ] |
+| 23 | "We need to rework the runes so that they are more straightforward and clear to use/see in game." | [x] |
+| 24 | "It can be its own tab as it is on Tab, but it should be the same kind of interface as Gear and Craft." | [x] |
+| 25 | "Order the Runes by combat, utility, gathering etc instead. And we only limit it by that you can use up to three runes at a time for now. So you activate them there in the menu. We'll expand on that system later." | [x] |
+| 26 | "Choose some basic runes that work well in 3D and implement them. They shouldnt be overpowered and shouldnt affect increased gathering." Examples: "Butchering an animal at the spot now awards full return instead of half"; "You slide twice as long and twice as fast (Q)"; "Your jump overhead attack now stuns the target for 1 secondd, but has a cooldown of 10 sec (this 10 sec needs to show somewhere as a small icon fading like a clock." | [x] |
 
 ## The rite (Ken)
 
