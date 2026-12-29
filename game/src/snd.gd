@@ -36,7 +36,7 @@ const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall"
 	"splash": 8.0, "arrow": 20.0, "stick_wood": 18.0, "stick_ground": 14.0, "stick_flesh": 18.0, "stick_shield": 18.0, "shield_stop": 14.0, "shield_break": 14.0, "leap_slam": 14.0, "cross_loose": 18.0, "bat": 10.0, "bats_burst": 12.0, "hit": 14.0, "tumble": 10.0, "trunkhit": 14.0, "cow": 12.0, "sheep": 9.0, "goat": 9.0, "hen": 4.0}
 ## The same sound under the name a builder gave it.
 const ALSO := {"ship.beach": "ship_ground", "ship.creak": "ship_creak", "ship.furl": "sail_down", "ship.knock": "ship_bump", "ship.luff": "sail_flap", "ship.stroke": "oars_great", "ship_run": "hull_mid",
-	"arms.helm": "hithelm", "arms.mail": "mail_step"}
+	"arms.helm": "hithelm", "arms.mail": "mail_step", "axe_caught": "axe_catch"}
 ## And by the size of the ship he is aboard (small, mid, great; "": as ALSO has it), so that a faering's sail is not a longship's; the oars by how many pull.
 const SIZED := {"ship.sail": ["ship.sail.small", "", "ship.sail.great"], "ship.furl": ["ship.furl.small", "", "ship.furl.great"], "ship.luff": ["ship.luff.small", "", "ship.luff.great"],
 	"ship.crack": ["", "", "ship.crack.great"], "ship.creak": ["", "", "ship.creak.great"], "ship.beach": ["", "", "ship.beach.great"]}
@@ -126,7 +126,11 @@ func _buses() -> void:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, "World" if n == "Outside" else "Master")
-		if n == "Outside": AudioServer.add_bus_effect(AudioServer.bus_count - 1, AudioEffectLowPassFilter.new())
+		if n == "Outside":      # both always stand there, open: a filter that is switched on in the middle of a sound ticks, and so does a bus's own loudness when it moves
+			var walls := AudioEffectLowPassFilter.new()
+			walls.cutoff_hz = OPEN
+			AudioServer.add_bus_effect(AudioServer.bus_count - 1, walls)
+			AudioServer.add_bus_effect(AudioServer.bus_count - 1, AudioEffectAmplify.new())
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var top := AudioEffectHardLimiter.new()      # many blows at once never crackle
 		top.ceiling_db = -0.5
@@ -137,7 +141,7 @@ func _buses() -> void:
 		var hall := AudioEffectReverb.new()          # the rock answers in a cave
 		hall.room_size = 0.62
 		hall.damping = 0.55
-		hall.wet = 0.16
+		hall.wet = 0.0
 		hall.dry = 1.0
 		hall.hipass = 0.12
 		hall.predelay_msec = 45.0
@@ -387,7 +391,10 @@ static func water(v: float) -> void: bed("fallwater", v * 0.34)
 const OPEN_AIR := ["wind", "whistle", "leaves", "wash", "brook", "fallwater"]      ## dulled by the walls round him
 const PLACED := ["fire", "brook", "city_harbour", "harbour_night", "city_market", "city_street", "city_night", "inn", "church", "castle", "skuggaby", "warmhouse", "fjord_ice", "troll_deep", "bees", "frogs", "blaze", "town_awake", "skuggaby_market"]      ## heard from where they are
 
-## where: the place it comes from; so near or far as it is, how loud is said by v, and the place only which side it is heard on.
+const OFF := 4.0          ## a bed's player stands so many metres from his ear, always: only on which side is heard, never how far (a thing at his very ear is as loud as Godot allows, whatever was asked: 13 to 50 dB too much until 2026-12-29)
+const SIDE := 0.7         ## how much of it one ear has more than the other when it lies all to one side
+
+## where: the place it comes from; how near or far that is, is said by v alone, and the place only tells which side it is heard on. null: all round him; asked for at 0 it dies away where it was.
 func _bed(n: String, v: float, lp := 12000.0, tc := 0.5, where: Variant = null) -> void:
 	if logging: on_now[n] = v * float(_entry("sounds", n).get("g", 0.0)) if v >= 0.002 else 0.0
 	if mute: return
@@ -398,16 +405,16 @@ func _bed(n: String, v: float, lp := 12000.0, tc := 0.5, where: Variant = null) 
 		var a: Node = AudioStreamPlayer3D.new() if n in PLACED else AudioStreamPlayer.new()
 		if a is AudioStreamPlayer3D:
 			a.attenuation_filter_cutoff_hz = 20500.0
-			a.panning_strength = 0.7
+			a.unit_size = OFF
 		a.stream = _stream(e)
 		a.bus = "Outside" if n in OPEN_AIR else "World"
 		a.volume_db = -80.0
 		add_child(a)
-		beds[n] = {"a": a, "e": e, "v": 0.0, "want": v, "lp": lp, "lp_now": lp, "tc": tc}
+		beds[n] = {"a": a, "e": e, "v": 0.0, "want": v, "lp": lp, "lp_now": lp, "tc": tc, "side": Vector3.ZERO, "at": null}
 	beds[n].want = v
 	beds[n].lp = lp
 	beds[n].tc = tc
-	beds[n].at = where
+	if v > 0.0 or where != null: beds[n].at = where
 
 var on_now := {}      ## with `logging`: how loud each of them is asked to be
 
@@ -416,14 +423,17 @@ func _beds(dt: float) -> void:
 		var b: Dictionary = beds[n]
 		var a: Node = b.a
 		if a is AudioStreamPlayer3D:
-			a.position = b.at if b.at != null else ear.position
-			a.unit_size = maxf(0.5, ear.position.distance_to(a.position))
+			var to := (b.at as Vector3 - ear.position).limit_length(1.0) if b.at != null else Vector3.ZERO
+			b.side = b.side.lerp(to, 1.0 - exp(-dt / 0.25)) if a.playing else to      # from one fire to the next it glides over, and nothing leaps to the other ear
+			a.panning_strength = SIDE * b.side.length()
+			a.position = ear.position + (b.side.normalized() if b.side.length() > 0.001 else -ear.basis.z) * OFF
 		b.v += (b.want - b.v) * (1.0 - exp(-dt / b.tc))
 		if b.v < 0.0008 and b.want < 0.0008:
 			if a.playing: a.stop()
 			continue
 		if not a.playing: a.play(randf() * a.stream.get_length() * 0.98)
 		a.volume_db = _db(b.v * float(b.e.g))
+		if a is AudioStreamPlayer3D: a.max_db = a.volume_db      # when he is moved in one leap it may be nearer for a moment
 		if b.lp < 11000.0 and not b.has("bus"): _own_bus(n, b)
 		if b.has("bus"):
 			b.lp_now += (b.lp - b.lp_now) * (1.0 - exp(-dt / 0.15))
@@ -462,6 +472,7 @@ var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0,
 var gust := 0.0
 var gust_to := 0.0
 
+const OPEN := 16000.0     ## above this nothing is dulled: no walls (at 20000 the filter itself ticks as it begins to close)
 var within := 0.0        ## how shut in he is now: eased
 
 ## One sound of the place, on the side it comes from. How far off it seems is said by v; out: walls dull it.
@@ -491,9 +502,19 @@ func _walls(dt: float) -> void:
 	if within == to: return
 	within = move_toward(within, to, dt * 2.0)
 	var b := AudioServer.get_bus_index("Outside")
-	AudioServer.set_bus_effect_enabled(b, 0, within > 0.0)
-	AudioServer.get_bus_effect(b, 0).cutoff_hz = 16000.0 * pow(0.05, within)      # 800 with all shut
-	AudioServer.set_bus_volume_db(b, -5.0 * within)
+	AudioServer.get_bus_effect(b, 0).cutoff_hz = OPEN * pow(800.0 / OPEN, within)      # 800 with all shut
+	AudioServer.get_bus_effect(b, 1).volume_db = -5.0 * within
+
+const ROCK := 0.16        ## how much of a sound the rock gives back in a cave
+
+## The rock answers on that bus, or no longer: it comes and goes within a third of a second.
+func _rock(bus: String, on: bool, dt: float) -> void:
+	var b := AudioServer.get_bus_index(bus)
+	var hall: AudioEffectReverb = AudioServer.get_bus_effect(b, 0)
+	var to := ROCK if on else 0.0
+	if hall.wet == to and AudioServer.is_bus_effect_enabled(b, 0) == on: return
+	hall.wet = move_toward(hall.wet, to, ROCK * dt * 3.0)
+	AudioServer.set_bus_effect_enabled(b, 0, on or hall.wet > 0.0)
 
 func _ambience(dt: float) -> void:
 	for k: String in next: next[k] -= dt
@@ -503,7 +524,7 @@ func _ambience(dt: float) -> void:
 	var out := 0.0 if cave else 1.0
 	var day: float = 1.0 - env.night
 	var aboard := bool(env.aboard)
-	for b: String in ["Effects", "World"]: AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(b), 0, cave != "")
+	for b: String in ["Effects", "World"]: _rock(b, cave != "", dt)
 	# the wind: gusts come and go; leaves with it where trees are
 	if next.gust <= 0.0:
 		gust_to = 0.5 + randf() * 0.5 if randf() < 0.6 else randf() * 0.25

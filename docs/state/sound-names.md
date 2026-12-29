@@ -136,6 +136,19 @@ Older: `church_bell` (12 s), `chant`, `gate_open`, `gate_shut` (a raid's gates t
 
 Also `horse_call` (a horse calls to another), `pig_squeal`. All made; `dog_alarm` stands with the raid.
 
+## Small things out of Robin's reports (Angus, GD)
+
+| Name | What | How to call it |
+| --- | --- | --- |
+| `bag_open`, `bag_shut` | leather: a strap out of its loop, the flap thrown back (0.4 s); the flap falls to, the strap goes through (0.3 s, lower) | `Snd.say`, in the place of `open` and `take` |
+| `bag_hang` | the strap takes the weight, the belly of the bag falls against him (0.55 s, the fall at 0.2) | `Snd.say` as it lands in its slot |
+| `axe_back` | the axe through the air to him: six turns, each nearer (0.7 s, 14 dB louder at the end) | `Snd.say` 0.7 s before he has it |
+| `axe_caught` | the haft smacks into the palm (0.18 s); the same sound as `axe_catch` | `Snd.say` as he has it |
+| `skin_field` | a knife through hide in the grass: the point goes in, two pulls, something wet under it (0.65 s) | `Snd.say` at each cut; the table keeps `cut`, or takes this too |
+| `vista` | the land lies open below him: one harp, five tones from low to high, no third in them, so that it stands in any music (4.4 s) | `Snd.say` once a height |
+
+**Blood on an arrow's hit needs nothing new:** `stick_flesh` plays already and has a wet strike in it under the thud.
+
 ## Weapons and armour (Earl)
 
 `hit_iron` (blade on blade), `hit_mail`, `hit_lamellar`, `hit_padded`, `hithelm` (there already), `hit_painted` (a painted shield), `hit_bound` (one bound with iron), `axe_back` (the thrown axe comes through the air to him, 0.8 s), `axe_catch`; `mail_step` (soft, with each step in mail), `armour_on`, `helm_on`;

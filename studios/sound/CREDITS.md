@@ -507,6 +507,11 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `skitter` | Thin legs in the dark | K |
 | `bat_flit` | One bat past his head | reckoned |
 | `pick_ring` | The pick rings on hard rock | B, K, R |
+| `bag_open` | The leather bag is opened | K, R |
+| `bag_shut` | The leather bag is shut | K, R |
+| `bag_hang` | A bag is hung in its place | K |
+| `skin_field` | A beast is skinned in the field | B, K, P |
+| `vista` | The land lies open below him | S |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 
