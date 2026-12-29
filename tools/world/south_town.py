@@ -57,7 +57,7 @@ def harbour(w, ak, p):
     for x in (-118, -96, -80, -58, -52, -36, -22, 14, 24, 38, 52, 62, 80, 96): p.put(any_('city_bollard_1', 'city_bollard_2'), x + 1.5, 394.2, float(rng.uniform(0, 360)), solid=(.24, .7))
     later(w, 'city_crane_1', 61.5, 391.6, y, 0., p)
     ak.kept = np.maximum(ak.kept, (deep_in(ak.x, ak.z, q, 4.) > -.15) * 1.)
-    ak.dig(Box(0, 413.4, 219.4, 40), -3.2, .8).dig(Box(0, 416, 260, 32), -3.2, 2.).dig(Box(0, 466, 300, 56), -3.2, 40.)      # and out to where the sea is as deep by itself: it ended in a sill two metres under the water, drawn as a hard line right across it
+    ak.dig(Box(0, 413.4, 219.4, 40), -3.2, .8).dig(Box(0, 416, 260, 32), -3.2, 2.)
     ak.paint('cobble', Box(0, 389.2, 222, 10.4), 1.)
     for k, (x, n, what, name) in enumerate(SHEDS):
         kit.building(w, n)
