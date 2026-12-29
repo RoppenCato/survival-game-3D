@@ -129,6 +129,10 @@ static func tick(_dt: float) -> void:
 
 # ---- the place ----
 
+## Which ship he sails, by its name in Keels.KIND: how the water sounds along her.
+static var ship := "karve"
+const SIZE := {"faering": "small", "karve": "mid", "karve2": "mid", "snekke": "great", "skeid": "great", "knarr": "great"}
+
 static func _round(h: Hero) -> Dictionary:
 	var N := Sky3.now
 	var p := h.p
@@ -141,7 +145,7 @@ static func _round(h: Hero) -> Dictionary:
 		"fells": clampf((p.y - Waters.it.fells) / 14.0, 0.0, 3.0),
 		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0) * (1.0 - Ice.calm(p.x, p.z)), "sea_at": _water_at(p, coast),
 		"snow": N.lie, "ice": Ice.grown * clampf(1.0 - coast / 80.0, 0.0, 1.0), "trees": Wild.wood, "leafy": 1.0, "trees_at": [],
-		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "inside": _shut_in(p), "cave": ""}
+		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "hull": SIZE.get(ship, "mid") if S.aboard == 3 else "small", "inside": _shut_in(p), "cave": ""}
 	if aboard:
 		var b: Hull = Ship.at() if S.aboard == 3 else Boat.at()
 		if b: e.sail = clampf(absf(b.v) / (9.6 if S.aboard == 3 else 5.0), 0.0, 1.0) * (1.0 if S.aboard == 3 else 0.6)

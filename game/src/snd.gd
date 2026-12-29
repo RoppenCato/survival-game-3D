@@ -31,9 +31,12 @@ const FIGHT_MUSIC := false
 const HANDS := 24      ## how many of his own sounds at once
 const VOICES := 24     ## how many from places in the world
 const SAME := 4        ## how many of one name at once
-## How far off, in metres, a thing is still heard as if beside him; from there it sinks by half for each doubling. All others: 7.
+## How far off, in metres, a thing is still heard as if beside him; from there it sinks by half for each doubling. All others: 7. The newer sounds carry their own (`far` in the index).
 const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall": 14.0, "crash": 14.0, "creaktree": 10.0, "bear": 13.0, "wolf": 12.0, "boar": 10.0, "deer": 14.0, "tell": 5.0, "tell_man": 5.0, "tell_wolf": 5.0, "tell_boar": 6.0, "tell_bear": 7.0, "crow": 45.0,
 	"splash": 8.0, "arrow": 20.0, "stick_wood": 18.0, "stick_ground": 14.0, "stick_flesh": 18.0, "stick_shield": 18.0, "shield_stop": 14.0, "shield_break": 14.0, "leap_slam": 14.0, "cross_loose": 18.0, "bat": 10.0, "bats_burst": 12.0, "hit": 14.0, "tumble": 10.0, "trunkhit": 14.0, "cow": 12.0, "sheep": 9.0, "goat": 9.0, "hen": 4.0}
+## The same sound under the name a builder gave it.
+const ALSO := {"ship.beach": "ship_ground", "ship.creak": "ship_creak", "ship.furl": "sail_down", "ship.knock": "ship_bump", "ship.luff": "sail_flap", "ship.stroke": "oars_great", "ship_run": "hull_mid",
+	"arms.helm": "hithelm", "arms.mail": "mail_step"}
 ## Within so many seconds a name is not heard again: a pack that starts up together, a shoal that leaps, an armful of logs. All others: 0.018.
 const GAP := {"wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
 
@@ -131,6 +134,7 @@ func _entry(kind: String, name_: String) -> Dictionary:
 	return _look(kind, name_, want)
 
 func _look(kind: String, name_: String, want: String) -> Dictionary:
+	if kind == "sounds": name_ = ALSO.get(name_, name_)
 	var parts := want.split("@")
 	var key := name_ + ("@" + parts[1] if parts.size() > 1 else "")
 	for s: String in [parts[0]] + SETS:
@@ -265,9 +269,9 @@ func _play(e: Dictionary, v: float, rate: float, bus := "") -> void:
 	if bus: a.bus = bus
 	a.play()
 
-## How many metres a name keeps its full loudness.
+## How many metres a name keeps its full loudness: what its own entry says, else FAR.
 func _reach(n: String) -> float:
-	var far: float = FAR.get(n, 7.0)
+	var far := float(_entry("sounds", n).get("far", FAR.get(n, 7.0)))
 	return far * (1.0 - 0.35 * env.snow) if far < 40.0 else far      # snow swallows sound: what is off a little is soon gone
 
 var lately := {}           ## name -> [recording, pitch] of the last one heard from a place, for its echo
@@ -428,7 +432,8 @@ static func around(e: Dictionary) -> void:
 	it.told = it.now
 	for k: String in e: it.env[k] = e[k]
 
-var env := {"trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
+const HULLS := ["small", "mid", "great"]
+var env := {"hull": "small", "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
 	"leafy": 1.0, "lake": 0.0, "rain": 0.0, "season": "summer", "snow": 0.0, "ice": 0.0, "inside": 0.0, "fire_at": null, "brook_at": null, "lake_at": null, "sea_at": null, "trees_at": []}
 var told := -9.0
 var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0, "cricket": 1.0, "crackle": 0.3, "drop": 2.0, "creak": 12.0, "boom": 3.0, "lap": 1.0, "slap": 1.0, "icesing": 25.0}
@@ -496,7 +501,7 @@ func _ambience(dt: float) -> void:
 		next.lap = 0.7 + randf() * 1.3
 		if cave == "sea": _single("lap", 1.0)
 		elif env.lake > 0.05 and out: _single("lap", 2.0 * env.lake, env.lake_at)
-	_bed("hull", 0.012 + 0.06 * env.sail if aboard else 0.0)
+	for n: String in HULLS: _bed("hull_" + n, 0.16 + 0.84 * env.sail if aboard and n == env.hull else 0.0)
 	if next.slap <= 0.0:
 		next.slap = 1.5 - 0.9 * env.sail + randf() * 0.7
 		if aboard: _single("slap", 0.5 + 0.7 * env.sail, null, false)

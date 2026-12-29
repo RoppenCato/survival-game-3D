@@ -296,7 +296,7 @@ func _rowing() -> void:
 	key(KEY_D, false)
 	await secs(3.0)
 	say("   %.0f m from land" % -Land.coast(b.x, b.z))
-	await heard(["jump", "shove", "oar", "slap", "wave"], ["step_sand"], ["hull", "wind"], "sea")
+	await heard(["jump", "shove", "oar", "slap", "wave"], ["step_sand"], ["hull_small", "wind"], "sea")
 
 func _sailing() -> void:
 	await _hour(11.0)
@@ -328,7 +328,7 @@ func _sailing() -> void:
 	await secs(6.0)
 	say("   %.0f m from land" % -Land.coast(b.x, b.z))
 	want(songs.size() > 0 and Snd.log.any(func(e): return e[1] == "deep"), "the deep's song came")
-	await heard(["sfill", "sflap", "creak", "slap"], ["oar"], ["hull", "wind"], "sea")
+	await heard(["sfill", "sflap", "creak", "slap"], ["oar"], ["hull_mid", "wind"], "sea")
 
 ## From the hillside in, through and out again, and home to Old Aslak: birds may sing before he goes in and after he is out, not between.
 func _cavern() -> void:
@@ -469,6 +469,13 @@ func _places() -> void:
 	for n: String in names:
 		if not n.contains(":") and Snd.it._entry("sounds", n).is_empty(): none.append(n)
 	if not none.is_empty(): say("!! places: written down and not there: %s" % str(none))
+	for n: String in Snd.ALSO:
+		if Snd.it._entry("sounds", n).is_empty(): say("!! places: %s stands for nothing" % n)
+	var deaf := []
+	for n: String in Snd.it.index.new.sounds:
+		var e: Dictionary = Snd.it.index.new.sounds[n]
+		if e.has("far") and not n.contains("@") and Snd.it._reach(n) < e.far * 0.64: deaf.append(n)
+	if not deaf.is_empty(): say("!! places: these do not carry as far as they say: %s" % str(deaf))
 	for p: String in Snd.ELSEWHERE:
 		if not Snd.it.index.new.music.has(p): say("!! places: no music for " + p)
 	await heard([])
@@ -567,7 +574,7 @@ func _shadow() -> void:
 	for i in 90:
 		if not Deep.out(): break
 		await secs(1.0)
-	await heard(["passes"], ["thunder"], ["hull"], "deep")
+	await heard(["passes"], ["thunder"], ["hull_small"], "deep")
 
 func _start() -> void:
 	await _hour(12.0)

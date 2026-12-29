@@ -26,7 +26,7 @@ exact pages), the instruments and the made clips in `studios/sound/work/` (not i
 
 ## The new songs (`game/sounds/new/song_*.ogg`), the quiet pieces (`calm_*.ogg`), and a quest given and done (`questnew`, `questdone`)
 
-Played by `tools/songs.py`, `tools/calm.py`, `tools/theme.py` and `tools/band.py` on **S**, nothing else but this: in `song_title_hall.ogg` the strings, the choir and the nyckelharpa are **E**. The quiet pieces are Doug, SD's, on motifs of the songs. The tunes of day, night, crossing, voyage ("Fair wind"), village, title, mountains, the
+Played by `tools/songs.py`, `tools/calm.py`, `tools/theme.py` and `tools/band.py` on **S**, nothing else but this: in `song_title_hall.ogg` the strings, the choir and the nyckelharpa are **E**. The quiet pieces are Doug, SD's, on motifs of the songs; those of the south, the north, Skuggaby and the caves are new tunes of the same hand (`tools/regions.py`). Their singers, and the rite's, are reckoned (`tools/choir.py`): no voice was recorded, no model used. The tunes of day, night, crossing, voyage ("Fair wind"), village, title, mountains, the
 troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); the long evening, the birch path, the second lines and the middles are Doug, SD's.
 
 ## The new effects (`game/sounds/new/`), each by what it is cut and layered from
@@ -272,7 +272,7 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `warmhouse` | A warm room in the snow | B, I, K |
 | `snowfield` | The open snow | B, M |
 | `fjord_ice` | The frozen fjord | B, I |
-| `troll_deep` | The trolls' cave | ?C:/dev/SG 3D/.claude/worktrees/sound/game/sounds/new/drip_0.mp3, ?C:/dev/SG 3D/.claude/worktrees/sound/game/sounds/new/drip_1.mp3, ?C:/dev/SG 3D/.claude/worktrees/sound/game/sounds/new/drip_2.mp3, M |
+| `troll_deep` | The trolls' cave | B, K, M |
 | `bees` | Bees in an orchard | reckoned |
 | `frogs` | Frogs in a pond | M |
 | `church_bell` | The great bell | K |
@@ -345,7 +345,7 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `sail_flap` | The great sail flaps | B, K |
 | `sail_fill` | The great sail fills | A, B, K |
 | `ship_creak` | A ship creaks | B |
-| `ship_launch` | She is launched | ?sfx/world/ref/beach_waves/wave_01_cc0-18363__jasinski__alkaibeach.flac, ?sfx/world/ref/beach_waves/wave_02_cc0-18363__jasinski__alkaibeach.flac, ?sfx/world/ref/beach_waves/wave_03_cc0-18363__jasinski__alkaibeach.flac, B, H, K, M |
+| `ship_launch` | She is launched | B, H, J, K, M |
 | `ship_ground` | She takes the ground | B, K, M |
 | `ship_bump` | Hull against pier | B, K |
 | `crew_heave` | All together | B, H, R |
@@ -364,6 +364,28 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `rune_climb` | Hands find holds | B, K |
 | `rune_grow` | A step stronger | B |
 | `rune_board` | A stone set in place | B |
+| `ship.keel` | A great timber on the blocks | B, K |
+| `ship.adze` | An adze takes a chip | K, W |
+| `ship.rivet` | A rivet knocked home | K |
+| `ship.plank` | A strake clapped in place | K, R |
+| `ship.mast` | The mast finds its foot | B, K |
+| `ship.brush` | Tar brushed on | I |
+| `ship.ready` | A step of her stands | B, K |
+| `ship.slide` | Down the rollers | B, K, M |
+| `ship.launch` | Her stem strikes the water | B, J, K |
+| `ship.sail` | The sail falls and fills | B, K |
+| `ship.crack` | A hard gust in the sail | B, I, K |
+| `ship.shipoars` | Oars drawn in | B, K |
+| `ship.spray` | Water over the stem | B, K |
+| `ship.shove` | Shoved off | B, J, K |
+| `ship.call` | She has heard your call | S |
+| `arms.mace` | A mace strikes | B, I, K |
+| `arms.axe` | A bearded axe bites | B, I, K, P, W |
+| `arms.knife` | A seax goes in | B, I, N, P |
+| `trade.silver` | Silver weighed | R |
+| `smith.strike` | At the anvil | K, R |
+| `smith.furnace` | At the furnace | B, I, R |
+| `smith.clamp` | The charcoal clamp | B, I, K |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 

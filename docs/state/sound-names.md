@@ -93,7 +93,7 @@ Also `horse_call` (a horse calls to another), `pig_squeal`. All made; `dog_alarm
 `hit_iron` (blade on blade), `hit_mail`, `hit_lamellar`, `hit_padded`, `hithelm` (there already), `hit_painted` (a painted shield), `hit_bound` (one bound with iron), `axe_back` (the thrown axe comes through the air to him, 0.8 s), `axe_catch`; `mail_step` (soft, with each step in mail), `armour_on`, `helm_on`;
 `ore`, `furnace` (bed), `pour`, `anvil`, `quench`.
 
-Also `armour_on` (1.4 s), `helm_on`. All made. `hit_*` go in the place of `hit`, not beside it.
+Also `armour_on` (1.4 s), `helm_on`. All made. Your own names (`docs/state/arms.md`) too: `arms.mace`, `arms.axe`, `arms.knife`, `trade.silver`, `smith.strike`, `smith.furnace`, `smith.clamp` (each about 4.4 s); `arms.helm` is `hithelm`, `arms.mail` is `mail_step`. `hit_*` go in the place of `hit`, not beside it.
 
 ## Ships (Glen)
 
@@ -101,6 +101,9 @@ By size `small` (rowing boat, faering), `mid` (the karves), `great` (longships, 
 `crew_heave` (one haul together), `yard_build` (a stage done).
 
 All made. The oars' catch lies 0.06 s in, the blades within a tenth of a second of each other.
+
+**Your own names (`docs/state/boats.md`) all sound now**, `Vessel.say` finds them: `ship.keel`, `.adze`, `.rivet`, `.plank`, `.mast` (the foot is found 1.15 s in), `.brush`, `.ready`, `.slide` (3 s), `.launch`, `.sail` (it fills at 1.35), `.crack`, `.shipoars`, `.spray`, `.shove`, `.call` are recordings of their own;
+`.beach`, `.creak`, `.furl`, `.knock`, `.luff`, `.stroke` and `ship_run` are other words for those above (`ALSO` in `snd.gd`). The water along her side goes by itself: set `Ears.ship = "snekke"` (her name in `Keels.KIND`) when he goes aboard another than the small karve, and it is a longship's.
 
 ## Runes (Norm)
 

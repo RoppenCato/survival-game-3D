@@ -32,7 +32,7 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
 
 Names of sounds: `game/sounds/names.json`, with what each is.
 
-**What sounds away from him is `Snd.at`.** `FAR` in `snd.gd` says how many metres a name keeps its full loudness (7 unless named: a howl 45, thunder 90); beyond it sinks by half for
+**What sounds away from him is `Snd.at`.** A name keeps its full loudness for as many metres as its entry says (`far`: the great bell 90, the ram 30), else as `FAR` in `snd.gd` does (a howl 45, thunder 90), else 7; beyond it sinks by half for
 each doubling. `GAP` is the least pause of a name, so that a pack or an armful of logs does not sound at once. He hears from his own head, a quarter of the way toward the eye.
 
 ## The music comes and goes
@@ -81,7 +81,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 ## What the new set holds
 
-**135 names of effects (three with other candidates) in 647 files, 21 quiet pieces, 14 songs** (`game/sounds/` is 66 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**353 names of effects (three with other candidates) in 1491 files, 46 quiet pieces, 15 songs** (`game/sounds/` is 114 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
@@ -128,7 +128,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 | `deep` | Something passes below | the serpent, half as long again | 1:27 |
 | `fight` | Shield wall (kept, not played: `Snd.FIGHT_MUSIC`) | the chant he liked, on a war horn; two bars rising, then drums all the way; no plucked string, no major | 1:25 |
 
-`rite` stays the old one: it is hummed, and there is no recorded voice to hum it better.
+`rite` is made of the layers told of below (`song_rite.ogg` is all of them, for the menu); the old one, hummed, is still there to choose.
 
 **Measured** (`studios/sound/compared_songs.txt`): peaks 1.8 to 5.6 dB under full; no second thinner than 10 dB under the whole (the old had holes of 11 to 31 dB); in Godot the step over
 each loop's join lies within the steps the music itself takes; the notes sounding beat by beat are the old song's (0.77 to 0.92 alike, against 0.51 to 0.74 for beats elsewhere; the cave, all one chord,
@@ -160,26 +160,28 @@ Every name with what it is, for the builders: **`docs/state/sound-names.md`**. A
 
 `tools/regions.py` holds the notes, `calm.py` plays them (`python calm.py skuggaby 0` one, `calm.py index` the list), `calm_check.py` reads them for rubs.
 
-**Recipes** beside `new_effects.py`: `chapter2.py` (rite, trolls), `raid.py`, `places.py`, `beasts.py`, `gear.py` (weapons, armour, smithy, ships, runes); each `python raid.py door_hit` makes one anew. `credits.py raid` writes where its recordings come from.
+**Recipes** beside `new_effects.py`: `chapter2.py` (rite, trolls), `raid.py`, `places.py`, `beasts.py`, `gear.py` (weapons, armour, smithy, ships, runes), `named.py` (the shipyard and the smithy under the builders' own names; those that are only another word for one there already: `ALSO` in `snd.gd`); each `python raid.py door_hit` makes one anew. `credits.py raid` writes where its recordings come from.
+**Aboard**, the water along her side is one of three by her size (`Ears.ship`, her name in `Keels.KIND`; `Ears.SIZE`).
 **Reckoned, for want of a recording** (listen to these first, they are the likeliest to be wrong): the great bell, bees, the mouse, swallows, the tern, the ptarmigan's rattle, a cat's purr and hiss, a horse's call, the saw, mail. **Made by the model and cleaned:** most other beasts, crowds, the trolls' roars.
 
 ## Heard in play (G3, 2026-12-28)
 
-`sh studios/sound/tools/heard.sh C:/folder` (nine minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays twenty-two scenes with `game/tests/heard.gd`: shore, wood, a
+`sh studios/sound/tools/heard.sh C:/folder` (nine minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays twenty-five scenes with `game/tests/heard.gd`: shore, wood, a
 felled tree, a boar, the bow, swimming, building, an evening by the fire, a house in the rain, the village, rowing, sailing with a whale below, the cave, a storm, the rite, wolves, the
-start screen, a boar against a tree, the farm's beasts, the wood in snow, the ice, the longest shadow. Each scene says what must be heard, what must not and which music; nothing may be doubled or come oftener in five seconds than `MOST` allows. `heard.txt` is the table: how
+start screen, a boar against a tree, the farm's beasts, the wood in snow, the ice, the longest shadow, the rite's layers, and chapter 2's places by day and night with the bell. Each scene says what must be heard, what must not and which music; nothing may be doubled or come oftener in five seconds than `MOST` allows. `heard.txt` is the table: how
 often, how far off, how loud against his own blow. It measures; it cannot say whether a thing is good to hear.
 
 Put right by it: the oar was nearly as loud as a blow at every stroke (now half); a wolf pack cried in one voice at once, logs and leaping fish came in a heap; the falling tree's own
 recorded landing came after the tree lay (now cut when it strikes, and `crash` plays there); the storm's wind was hardly more than a breeze's; birds sang in the storm and crickets and
 crows through the rite; the howl would have carried 14 m.
 
-**Not heard anywhere yet:** `oars` (a crew's many oars: there is no crew), `hithelm` (nobody wears a helmet; `foe.gd` calls it when one does).
+**Not called by the game yet (2026-12-29):** most of chapter 2's names wait for their builders. Called today: the raid's `shout_alarm`, `shout_warn`, `silver`, `loot_small`, `loot_heavy`; the bites of the mace, the bearded and copper axe and the seax; the anvil, furnace and clamp; weighed silver; the water along a boat; and what a place
+brings by itself once it is told of (`Ears.spot`). The shipyard's strokes are ready, but nothing on `trunk` asks for them yet.
 
 ## What waits for Robin's ear
 
 **Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28). That is a yes to the whole; no sound or song was named, and the cave's newest sounds may not have been heard.
-**Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries, the shield as it locks, the warnings before a blow, the thrown things and great weapons, his hands at work, the small beasts of the cave and the near drop, the echo in the cave's great halls.**
+**Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries, the shield as it locks, the warnings before a blow, the thrown things and great weapons, his hands at work, the small beasts of the cave and the near drop, the echo in the cave's great halls, and all of chapter 2.**
 In the menu: old or new for effects, for music, and for each by itself. What is still open, one by one, in this order:
 
 1. **Which parry?** Settings, Sound, "Parried": clear, singing, iron and oak, dry.
@@ -203,13 +205,13 @@ Open for him: accepting Stability AI's licence would give sharper made effects (
 There is no `game/export_presets.cfg` yet. `game/sounds/.gdignore` keeps the folder out of Godot's own list of files, and an export packs only what is in that list, so **an exported game
 would be silent**: `Snd` would find neither `index.json` nor any file. One of two:
 
-1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (67 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
+1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (114 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
-2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 1022 files, and it must be seen that the raw
+2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 1892 files, and it must be seen that the raw
    `.ogg` and `.mp3` are packed beside the imported ones; if only the imported ones are, `_read` has to use `load()`.
 
-Then start the exported game once and look in its log: `Snd` must find 141 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
+Then start the exported game once and look in its log: `Snd` must find 359 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
 
 ## How it works
 
