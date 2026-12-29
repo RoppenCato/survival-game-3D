@@ -172,7 +172,9 @@ static func heavy() -> void:
 	match id:
 		"stoneBiter": soon(t, _bites_stone, o, back)
 		"reaper": soon(t, _reaps, o, back)
-		"thor": soon(t, _thunders, o, back)
+		"thor":
+			soon(maxf(0.0, t - Bolt.LEAD), _calls_down, o)      # (the light feels its way down first)
+			soon(t, _thunders, o, back)
 		"whirl": _whirls()
 		"hawk": _stoops()
 
@@ -275,22 +277,32 @@ static func _thick_at(at: Vector3) -> bool:
 	return true
 
 ## Thor's blow: lightning on the one he struck, and from him to those beside him. Under a roof or in the rock it comes off his own blade.
+static func _thor_at() -> Foe:
+	var foe: Variant = him().one.get("foe")
+	return looked(5.0, 0.8) if foe == null or not is_instance_valid(foe) or not foe.alive or foe.d > 5.0 else foe
+
+static func _covered(p: Vector3) -> bool: return Cave.inside() or Houses.room_at(p.x, p.z) != null
+
+static func _calls_down() -> void:
+	var h := him()
+	if _covered(h.p): return
+	var foe := _thor_at()
+	var at := _on_ground(h.p + _dir(h.yaw) * 2.0) if foe == null else foe.p + Vector3(0, foe.K.tall * 0.8, 0)
+	Bolt.strike(at + Vector3(randf_range(-4.0, 4.0), 38.0, randf_range(-4.0, 4.0)), at, 0.62, {"burn": foe == null, "flash": 0.45, "ground": false, "wide": 0.34})
+
 static func _thunders() -> void:
 	var h := him()
-	var foe: Variant = h.one.get("foe")
-	if foe == null or not is_instance_valid(foe) or not foe.alive or foe.d > 5.0: foe = looked(5.0, 0.8)
+	var foe := _thor_at()
 	var at := _on_ground(h.p + _dir(h.yaw) * 2.0)
 	if foe != null: at = foe.p
-	var covered: bool = Cave.inside() or Houses.room_at(h.p.x, h.p.z) != null
-	var blade: Vector3 = Fight._blade()[1]
-	RuneFx.bolt(blade + Vector3(0, 0.3, 0) if covered else at + Vector3(randf_range(-6, 6), 58, randf_range(-6, 6)), at + Vector3(0, 0.05 if foe == null else foe.K.tall * 0.8, 0), 1.0)
+	if _covered(h.p): RuneFx.spark(Fight._blade()[1] + Vector3(0, 0.3, 0), at + Vector3(0, 0.05 if foe == null else foe.K.tall * 0.8, 0))      # (under a roof it leaps off the blade)
 	RuneFx.sound("thor", at, [["bolt", 1.0, 1.25], ["thud", 1.4, 0.6]])
 	RuneFx.quake(at, 2.0)
 	Bits.burst("spark", at + Vector3(0, 1.0, 0), 22, 0.3, 1.6)
 	Fight.hold(0.14)
 	Fight.nudge("heavy")
 	if foe == null: return
-	var met := [foe]
+	var met: Array[Foe] = [foe]
 	_shocked(foe, 1.0)
 	var from: Foe = foe
 	for i in int(Runes.num("thor", "on")):
@@ -302,7 +314,7 @@ static func _thunders() -> void:
 		var W := {"a": from, "b": next}      # (never the foe itself in a function that is called later: he may be gone by then)
 		soon(0.07 * (i + 1), func() -> void:
 			if not is_instance_valid(W.a) or not is_instance_valid(W.b): return
-			RuneFx.bolt(_chest(W.a), _chest(W.b), 0.5)
+			RuneFx.spark(_chest(W.a), _chest(W.b))
 			Snd.at(Fight._either("spark", "stick_metal"), W.b.p, 0.8, 1.3)
 			_shocked(W.b, 0.6))
 		from = next
@@ -1015,27 +1027,24 @@ static func _raven_wings() -> MeshInstance3D:
 				var side := out.cross(Vector3.UP).normalized() * 0.115
 				var tip := root + out * long
 				var mid := root + out * long * 0.72
-				var c := Color(0.075, 0.075, 0.095).lerp(Color(0.13, 0.14, 0.19), 0.5 * (i % 2))
-				for q: Vector3 in [root - side, mid - side * 1.1, root + side, root + side, mid - side * 1.1, mid + side * 1.1, mid - side * 1.1, tip, mid + side * 1.1]:
-					st.set_color(c)
+				var sheen := randf_range(0.5, 1.0)
+				for q: Array in [[root - side, -1, 0], [mid - side * 1.1, -1, 0.72], [root + side, 1, 0], [root + side, 1, 0], [mid - side * 1.1, -1, 0.72], [mid + side * 1.1, 1, 0.72], [mid - side * 1.1, -1, 0.72], [tip, 0, 1], [mid + side * 1.1, 1, 0.72]]:
+					st.set_color(Color(sheen, 0, 0))
+					st.set_uv(Vector2(q[1], q[2]))
 					st.set_normal(Vector3.UP)
-					st.add_vertex(q)
+					st.add_vertex(q[0])
 			var a := Vector3(s * 0.14, 1.44, -0.10)      # the arm of the wing, over their roots
 			var b := Vector3(s * 0.62, 1.60, -0.02)
 			var e := Vector3(s * 1.10, 1.44, 0.02)
 			for q: Vector3 in [a, b, a + Vector3(0, -0.02, -0.30), b, b + Vector3(0, -0.02, -0.34), a + Vector3(0, -0.02, -0.30), b, e, b + Vector3(0, -0.02, -0.34), e, e + Vector3(0, -0.02, -0.26), b + Vector3(0, -0.02, -0.34)]:
-				st.set_color(Color(0.10, 0.10, 0.135))
+				st.set_color(Color(0.9, 0, 0))
+				st.set_uv(Vector2(0.45, 0.5))
 				st.set_normal(Vector3.UP)
 				st.add_vertex(q)
 		_wing_mesh = st.commit()
 	var m := MeshInstance3D.new()
 	m.mesh = _wing_mesh
-	var w := StandardMaterial3D.new()
-	w.vertex_color_use_as_albedo = true
-	w.vertex_color_is_srgb = true
-	w.cull_mode = BaseMaterial3D.CULL_DISABLED
-	w.roughness = 0.7
-	m.material_override = w
+	m.material_override = RuneFx.mat("rune_wing", 0)
 	return m
 
 # ---------------------------------------------------------------- the shot and the throw
@@ -1112,14 +1121,16 @@ static func _rains(at: Vector3, k: float) -> void:
 	l.sort_custom(func(a: Foe, b: Foe) -> bool: return int(RuneMarks.has(a, "bleeding")) > int(RuneMarks.has(b, "bleeding")))
 	RuneFx.sound("rain", at, [["shoot", 1.0, 0.7], ["gust", 0.7, 1.4]])
 	var covered: bool = Cave.inside() or Houses.room_at(at.x, at.z) != null
-	var high := 5.0 if covered else 30.0
+	var high := 5.0 if covered else 24.0
 	for i in n:
 		var foe: Foe = l[i % l.size()] if l.size() and i % 3 != 2 else null
-		var S := {"foe": foe, "to": at + Vector3(randf_range(-2.3, 2.3), 0, randf_range(-2.3, 2.3)), "down": false, "t": -0.28 - i * (0.06 if n > 8 else 0.09)}
+		var S := {"foe": foe, "to": at + Vector3(randf_range(-2.3, 2.3), 0, randf_range(-2.3, 2.3)), "down": false, "tail": RuneFx.rope(1.0), "t": -0.10 - i * (0.05 if n > 8 else 0.08)}
 		var m := Fight._thing(Fight.item("arrow").get("model", "arrow"))
 		m.scale = Vector3.ONE * 1.5
 		RuneFx.it.add_child(m)
 		m.visible = false
+		S.tail.visible = false
+		RuneFx.add(S.tail, 4.4)
 		var lean := Vector3(randf_range(-0.12, 0.12), -1, randf_range(-0.12, 0.12)).normalized()
 		RuneFx.add(m, 4.2, func(q: Node3D, _u: float, dt: float) -> void:
 			S.t += dt
@@ -1127,13 +1138,16 @@ static func _rains(at: Vector3, k: float) -> void:
 			if S.foe != null and is_instance_valid(S.foe) and S.foe.alive: S.to = S.foe.p
 			var g := _on_ground(S.to)
 			g.y = maxf(g.y, Sea.over(g.x, g.z, g.y) - 0.2)
-			var fly := 0.40 if not covered else 0.12
+			var fly := 0.46 if not covered else 0.12
 			var left: float = 1.0 - S.t / fly
 			q.visible = true
 			q.global_basis = Fight._shaft(g, lean).basis.scaled(Vector3.ONE * 1.5)
 			q.global_position = g - lean * (high * maxf(0.0, left) + 0.55)
+			S.tail.visible = true
+			RuneFx.stretch(S.tail, g - lean * (high * maxf(0.0, left + 0.35) + 1.0), q.global_position)
 			if left > 0.0: return
 			S.down = true
+			S.tail.visible = false
 			Snd.at(Fight._either("stick_ground", "arrow"), g, 0.7, randf_range(0.9, 1.15))
 			Bits.burst("dust", g + Vector3(0, 0.05, 0), 3)
 			for b in foes(g, 0.55):

@@ -141,7 +141,8 @@ static func ring(at: Vector3, r: float, life := 0.45, y := 0.35) -> void:
 # ---------------------------------------------------------------- lines, lightning, fire
 
 static var _strip: ArrayMesh
-static func rope() -> MeshInstance3D:
+## air 1: not a rope but the stroke that something fast leaves behind it.
+static func rope(air := 0.0) -> MeshInstance3D:
 	if _strip == null:
 		var p := PackedVector3Array()
 		var uv := PackedVector2Array()
@@ -153,6 +154,7 @@ static func rope() -> MeshInstance3D:
 			if i: ix.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2])
 		_strip = _made(p, uv, ix)
 	var m := _bare(_strip, mat("rune_rope", 0))
+	(m.material_override as ShaderMaterial).set_shader_parameter("air", air)
 	m.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
 	it.add_child(m)
 	return m
@@ -164,35 +166,42 @@ static func stretch(m: MeshInstance3D, a: Vector3, b: Vector3, sag := 0.0) -> vo
 	q.set_shader_parameter("sag", sag)
 	q.set_shader_parameter("long", a.distance_to(b))
 
-## Lightning from one place to another: Walter's (src/bolt.gd) where it is, else the weather's for one out of the sky.
-static func bolt(from: Vector3, to: Vector3, k := 1.0) -> void:
-	var own: Variant = load("res://src/bolt.gd") if ResourceLoader.exists("res://src/bolt.gd") else null
-	if own and own.has_method("strike"):
-		own.call("strike", from, to, k)
-		return
-	if from.y - to.y > 12.0: Weather.strike_at(to.x, to.z, 0.8 * k)
-	add(_bare(_jag(from, to), _spark()), 0.20, func(n: Node3D, u: float, _dt: float) -> void: n.visible = u < 0.4 or u > 0.55)
+## Lightning that leaps a short way, from a blade or from one man to the next. (Out of the sky it is bolt.gd's.)
+static func spark(from: Vector3, to: Vector3) -> void:
+	for i in 2:      # twice, a little beside the first: white in a violet edge
+		var a := _jag(from, to, i)
+		for j in 2: add(_bare(a[j], _spark(j)), 0.26, func(n: Node3D, u: float, _dt: float) -> void: n.visible = u < 0.45 if i == 0 else u > 0.5 and u < 0.95)
 
-static var _spark_mat: StandardMaterial3D
-static func _spark() -> StandardMaterial3D:
-	if _spark_mat == null:
-		_spark_mat = StandardMaterial3D.new()
-		_spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_spark_mat.albedo_color = Color(0.93, 0.96, 1.0)
-		_spark_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _spark_mat
+static var _spark_mats := []
+static func _spark(edge: int) -> StandardMaterial3D:
+	if _spark_mats.is_empty():
+		for c: Color in [Color(1.0, 1.0, 1.0), Color(0.50, 0.48, 0.95)]:
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.albedo_color = c
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_spark_mats.append(m)
+	return _spark_mats[edge]
 
-## A jagged line of light, thickest where it comes from, with a twig or two off it.
-static func _jag(a: Vector3, b: Vector3) -> ArrayMesh:
-	var p := PackedVector3Array()
-	var ix := PackedInt32Array()
+## A jagged line of light with a twig or two off it: [its core, its edge], the edge a little further from the eye.
+static func _jag(a: Vector3, b: Vector3, seed_: int) -> Array:
+	var o := []
 	var far := a.distance_to(b)
-	var on := _branch(p, ix, a, b, clampf(far * 0.0011, 0.016, 0.055), clampi(int(far * 1.1), 5, 46), minf(0.75, far * 0.09))
-	for i in clampi(int(far / 9.0), 1, 5):
-		var q: Vector3 = on[randi_range(on.size() / 5, on.size() * 4 / 5)]
-		var way := (b - a).normalized() + Vector3(randf_range(-0.9, 0.9), randf_range(-0.2, 0.3), randf_range(-0.9, 0.9))
-		_branch(p, ix, q, q + way.normalized() * far * randf_range(0.10, 0.22), clampf(far * 0.0005, 0.007, 0.022), 7, minf(0.5, far * 0.03))
-	return _made(p, PackedVector2Array(), ix)
+	var back: Vector3 = -Main.it.cam.global_basis.z * 0.03
+	var r := randi()
+	for edge in 2:
+		seed(r + seed_)      # (the same way both times)
+		var p := PackedVector3Array()
+		var ix := PackedInt32Array()
+		var w := 1.0 + 1.5 * edge
+		var on := _branch(p, ix, a + back * edge, b + back * edge, 0.016 * w, clampi(int(far * 2.2), 6, 24), minf(0.45, far * 0.08))
+		for i in clampi(int(far / 1.5), 1, 4):
+			var q: Vector3 = on[randi_range(on.size() / 5, on.size() * 4 / 5)]
+			var way := (b - a).normalized() + Vector3(randf_range(-0.9, 0.9), randf_range(-0.6, 0.6), randf_range(-0.9, 0.9))
+			_branch(p, ix, q, q + way.normalized() * far * randf_range(0.15, 0.32), 0.008 * w, 6, minf(0.3, far * 0.04))
+		o.append(_made(p, PackedVector2Array(), ix))
+	randomize()
+	return o
 
 static func _branch(p: PackedVector3Array, ix: PackedInt32Array, a: Vector3, b: Vector3, w: float, n: int, off: float) -> Array:
 	var u := (b - a).normalized()
