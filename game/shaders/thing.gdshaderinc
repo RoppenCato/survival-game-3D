@@ -162,6 +162,9 @@ void fragment(){
     float keep=clamp((length(fp)-1.1)/1.5,0.,1.);
 #else
     float keep=clamp((length(fp)-.42)/.55,0.,1.);     // no more than this: indoors the eye stands by a wall, and a wider hole showed the meadow through it
+#ifndef LEAF
+    { float fl=length(fp); if(fl<1.) keep=max(keep,1.-smoothstep(.60,.88,abs(dot(normalize(vWN),fp))/max(fl,.001))); }     // and what runs along beside the eye stays whole: a log wall there was a hole out to the street
+#endif
 #endif
 #endif
     if(al>0.&&al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
@@ -169,7 +172,7 @@ void fragment(){
 #ifdef MULTI
   if(vBare>.01){ float tw=texture(uN,vec2(vW.x+vW.z,vW.y*.55)*.37).r*.55+texture(uN,vec2(vW.x-vW.z,vW.y*.6)*1.3).r*.45; if(tw<vBare*.6) discard; }
 #endif
-  vec3 c=vC, wn=normalize(vWN); /* no moss in the north's cave: the great stones there are bare (home water's has an oak in it) */ if(uFellT>-.5&&vW.x>2500.&&vW.x<4000.) c=mix(c,dot(c,vec3(.33,.45,.22))*vec3(1.20,.98,.84),smoothstep(-.01,.03,c.g-c.r*.94)*smoothstep(.02,.07,min(c.r,c.g)-c.b));
+  vec3 c=vC, wn=normalize(vWN); /* no moss in the north's cave: the great stones there are bare (home water's has an oak in it) */ if(uFellT>-.5&&vW.x<4000.) c=mix(c,dot(c,vec3(.33,.45,.22))*vec3(1.20,.98,.84),smoothstep(-.01,.03,c.g-c.r*.94)*smoothstep(.02,.07,min(c.r,c.g)-c.b));
 #ifndef LEAF
   if(!FRONT_FACING) wn=-wn;
 #endif

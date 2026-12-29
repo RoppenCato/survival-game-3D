@@ -54,10 +54,11 @@ func _then(n: String) -> String:
 func _word(n: String) -> String:
 	if n == "ship.stroke":
 		for k: int in CREWS: if env.crew >= k: return CREWS[k]
+	if n == "lur" and env.raid: return "lur.war"
 	var q: String = SIZED[n][HULLS.find(env.hull)] if SIZED.has(n) and env.aboard else ""
 	return q if q else ALSO.get(n, n)
 ## Within so many seconds a name is not heard again: a pack that starts up together, a shoal that leaps, an armful of logs. All others: 0.018.
-const GAP := {"ship.luff": 2.2, "ship.creak": 3.4, "ship.crack": 1.6, "ship.spray": 1.7, "wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
+const GAP := {"bar_door": 0.5, "shout_alarm": 0.25, "ship.luff": 2.2, "ship.creak": 3.4, "ship.crack": 1.6, "ship.spray": 1.7, "wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
 
 static var it: Snd
 static var pick := {"effects": "new", "music": "new", "one": {}}
@@ -384,7 +385,7 @@ static func bed(n: String, v: float, lp := 12000.0) -> void:
 static func water(v: float) -> void: bed("fallwater", v * 0.34)
 
 const OPEN_AIR := ["wind", "whistle", "leaves", "wash", "brook", "fallwater"]      ## dulled by the walls round him
-const PLACED := ["fire", "brook", "city_harbour", "harbour_night", "city_market", "city_street", "city_night", "inn", "church", "castle", "skuggaby", "warmhouse", "fjord_ice", "troll_deep", "bees", "frogs", "blaze"]      ## heard from where they are
+const PLACED := ["fire", "brook", "city_harbour", "harbour_night", "city_market", "city_street", "city_night", "inn", "church", "castle", "skuggaby", "warmhouse", "fjord_ice", "troll_deep", "bees", "frogs", "blaze", "town_awake", "skuggaby_market"]      ## heard from where they are
 
 ## where: the place it comes from; so near or far as it is, how loud is said by v, and the place only which side it is heard on.
 func _bed(n: String, v: float, lp := 12000.0, tc := 0.5, where: Variant = null) -> void:
@@ -454,7 +455,7 @@ static func around(e: Dictionary) -> void:
 	for k: String in e: it.env[k] = e[k]
 
 const HULLS := ["small", "mid", "great"]
-var env := {"hull": "small", "crew": 0, "swims": false, "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
+var env := {"hull": "small", "crew": 0, "swims": false, "raid": false, "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
 	"leafy": 1.0, "lake": 0.0, "rain": 0.0, "season": "summer", "snow": 0.0, "ice": 0.0, "inside": 0.0, "fire_at": null, "brook_at": null, "lake_at": null, "sea_at": null, "trees_at": []}
 var told := -9.0
 var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0, "cricket": 1.0, "crackle": 0.3, "drop": 2.0, "creak": 12.0, "boom": 3.0, "lap": 1.0, "slap": 1.0, "icesing": 25.0}

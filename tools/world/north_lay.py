@@ -34,7 +34,7 @@ def lane(n, long, tall=1., wide=1.):
 
 
 w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.12, sun_turn=35., deep=[.62, .80], fair=0., smoke=.42, blue=.9, warm=0., snow=1., sea_ice=False, wind=.55, fells=40., region='north',
-          weather={'winter': [['clear', .30], ['fair', .22], ['grey', .10], ['snow', .38]]}, packs=[])
+          weather={'winter': [['clear', .30], ['fair', .22], ['grey', .10], ['snow', .38]]}, packs=[0], beasts={'deer': [[0, 16]]})      # reindeer on the heath and the snow; wolves hunt by night on Kaldey, and nowhere near the town (ch1.gd)
 k = w.island('kaldey', 'big', north.OUT, ragged=0., rough=0.)
 K = north.kaldey(k.x, k.z)
 k.H, k.C = K['H'], K['C']
@@ -200,11 +200,15 @@ for n, x, z, near in (('hetta', *north.TOP[:2], 40.), ('rimfonn', 262, -120, 95.
 def cairns(L, gap, side=1.7):
     """Small cairns beside a way, so that it is found in snow (Colin, AD's board: a way up, cairn by cairn)."""
     P = np.array(run([tuple(q[:2]) for q in L], False, gap))
+    fine = np.array(run([tuple(q[:2]) for q in L], False, .5))
     for i, q in enumerate(P[1:-1]):
         u = P[i + 2] - P[i]
         u = u / np.linalg.norm(u)
         s = side if i % 2 else -side
-        x, z = q[0] - u[1] * s, q[1] + u[0] * s
+        spot = [(q[0] - u[1] * t, q[1] + u[0] * t) for t in (s, -s)]
+        spot = [p for p in spot if min(np.hypot(p[0] - v[0], p[1] - v[1]) for v in fine) > side * .85]
+        if not spot: continue                                                # inside a bend it would stand in the way itself
+        x, z = spot[0]
         if np.hypot(x - 10, z + 45) < 105: continue                          # not in the town: nobody looks for the way there, and folk walked into them
         k.put(f'cairn_{1 + i % 2}', float(x), float(z), float(w.rng.uniform(0, 360)), float(w.rng.uniform(.55, .8)))
 
@@ -262,7 +266,7 @@ for t in np.arange(-6., 6.1, 1.5): w.solids.append([round(wx + s_ * t, 3), round
 for x, z, t, n in ((468, 509, 20, 'crate'), (469.5, 510, 60, 'barrel2'), (455, 510.6, 10, 'oar')): v.put(n, x, z, t)
 v.put('campfire_base', 476, 511).put('logSeat', 477.7, 512.4, 128).put('firewood', 474.2, 512.6, 30).put('hideFrame', 480.4, 510.2, 300).put('hideFrame', 481, 512.0, 285).put('fishRack', 474, 516, 70).put('bucket', 477.9, 510.2).put('rug', 479.2, 511.4, 300)
 w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': 476., 'y': round(float(v.y(476, 511)) + .1, 3), 'z': 511., 'k': 1., 'size': .9, 'big': True, 'l': float(v.i), 'high': .1})      # where Hrafn sits: a fire, a log, two skins against the wind
-w.about['hrafn'] = [477.6, 512.2, 308.]                                      # x, z, which way he looks (game/src/cold.gd)
+# w.about['hrafn'] = [477.6, 512.2, 308.]                                      # x, z, which way he looks (game/src/cold.gd)
 w.about['wreck'] = [wx, wz, ICE]
 
 r = w.island('vardey', 'small', [(640, 80), (690, 58), (742, 78), (752, 128), (712, 166), (656, 152), (626, 118)], rough=2.4, ragged=9, rise=((0, 3, 10, 24, 60), (0, 1.6, 6.5, 8.5, 10.)))      # steep out of the sea all round, one way up in the south-west
@@ -290,7 +294,12 @@ w.about['lamps'] = .85                                                    # how 
 north_hall.furnish(w)
 for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', -1.2, 27.6, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9), ('tussar', -2.6, 30.4, 5)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)      # warmhall: before a man's log by the great fire; tussar: among Mosa's family
 
-w.v['shafts'] = []                                                      # the sun does not reach in at the smoke holes here
+def thin(w):
+    """Not every hearth smokes at the same time: they stood like a row of pillars."""
+    w.v['smokes'] = [q for i, q in enumerate(w.v['smokes']) if (i * 7) % 20 < 9 or np.hypot(q['x'] - 10, q['z'] + 40) > 130]
+
+
+w.last = [thin]
 
 
 def shade(cell=4, n=40, rise=5.6, sets=21.):
@@ -323,3 +332,5 @@ def shade(cell=4, n=40, rise=5.6, sets=21.):
 if __name__ == '__main__':
     shade()
     w.save(show=sys.argv[1] if len(sys.argv) > 1 else None)
+    ways = [['path ' + n, [[round(float(v), 1) for v in q[:2]] for q in run([tuple(q[:2]) for q in L], False, 3.)]] for n, L in K['ways'].items()]
+    json.dump(ways, open(os.path.join(TO, 'north', 'ways.json'), 'w'), separators=(',', ':'))      # for him who walks them all (game/tests/qa_north.gd)

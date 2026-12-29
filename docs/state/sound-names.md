@@ -78,25 +78,57 @@ All made. A crawler near him in the dark: `Snd.quiet(0.35, 3.0)` makes the cave 
 
 All made. How far each carries (metres at full loudness): a shout 11 to 22, `shout_crew` 24, an axe on a door 14, the ram 30, the gate 40. Several men may shout at once: each call takes another voice.
 
+**What nobody needs to ask for:** `Ears._raid` listens to the raid itself (`game/tests/heard_raid.gd` tries it).
+
+| Name | How it was made | When |
+| --- | --- | --- |
+| bed `town_awake` | thirteen men's calls near and far, feet of eleven, a door, iron taken down, a dog; no word | from the first cry, by how many are up and how near he is |
+| bed `blaze` | flames in their own wind, straw that spits, timbers | the nearest roof that burns, by how much of it does; heard 90 m |
+| `lur.war` | the lur's players, but short, short, long, and overblown | `lur` in a raid; the rite keeps its long call |
+| `lur.answer` | the same horn from beyond a valley | once, 6 s after the first cry, where there is help over the hill (mine: he is warned that they come) |
+| `gate_crack`, `door_crack` | oak tearing slowly, splinters | a gate or door has lost a third of what it stands, and again at two |
+| `gate_open`, `gate_shut` | as made before | a gate's leaves swing |
+| `shields_close`, `shields_beat`, `line_breaks` | twelve shields; hafts against boards; they knock apart and one goes down | the line holds; every 10 to 17 s while he is not at it; it breaks |
+| `torch_throw` | a flame that flaps as it turns | the torch leaves his hand |
+
+Waiting for a line: `pry` in place of `creak` at `ways_in.gd` 210 (a blade works the bar up).
+
 No music of its own in a fight (Robin).
 
 ## Places (Vern, Roy, Bruce, Keith)
 
-**`Ears.spot(what, where, wide)`** once for each when the place is made (or `p.sound(what, x, z, wide)` in the maker of waters, which needs nothing more); day, night, distance and all that is heard now and then in it follow by themselves. `Ears.forget()` when another water is loaded. What: `harbour`, `market`, `street`, `inn`, `church`, `castle`, `smithy`, `field`,
-`orchard`, `pond` in the south; `skuggaby`, `warm` (a warm room in the snow), `snowfield`, `fjord`, `trollcave` in the north. `wide` is the radius in metres within which he is in it (a market 18, a street every 40 m with 25, the snowfield 150).
+**Nobody needs to do anything:** `Ears` lays what a water names (`p.sound(what, x, z, wide)` in its maker) and finds the rest in its houses (`Ears._more`): a church, a tavern, smiths and weavers, the streets along the shops, the lanes of Skuggaby, three stalls or more, a jetty, Skuggaby's two great houses, every village and farm by day.
+`Ears.spot(what, where, wide)` lays one more by hand. In a raid, from the first cry, nobody trades, weaves or plays. `game/tests/heard_waters.gd` stands in each of them by day and by night.
 
-**`Snd.region = "south"`** (or `"north"`, `"home"`) when a water is loaded: its land, sea, villages, nights and caves have music of their own. A place whose `role` is `"city"` in `Village.places` has the city's; `town`, `village`, `farm`, `post` the village's.
+| Kind | By day | Now and then | By night |
+| --- | --- | --- | --- |
+| `harbour` | bed `city_harbour` | a hull, gulls, `quay_load`, `quay_call` | bed `harbour_night` |
+| `market`, `street` | beds `city_market`, `city_street` | `market_cry`, a cart, hens, a dog, jackdaws, pigeons, children | bed `city_night`, `night_watch`, a cat |
+| `church`; `kirk` on an island | bed `church` within | monks; the bell at six (3 strokes), noon (5), eighteen (3); a kirk's is `bell_small`, three each time | |
+| `castle`, `inn` | their own beds | `night_watch` round the castle | |
+| `village`, `weaver`, `smithy` | no bed | `neighbours`, children, a saw, an axe, hens, a dog; `loom_far`; `anvil` | a dog, seldom |
+| `jetty` | bed `harbour_night` | a hull, a gull; Skuggaby's harbour is one | |
+| `skuggaby`, `trade` | beds `skuggaby`, `skuggaby_market` | `sleigh`, `lyre`, `snow_steps`, `door_warm` | the lanes' |
+| `warm`; `hearth` | bed `warmhouse` | the Warm Hall: `tussar_talk`, `tussar_laugh`; Skuggaby's hall and cookhouse: a lyre | the same |
+| `snowfield` | bed `snowfield`, by how hard it blows | `snow_gust`; by a pole `pole_rag` | `thurs_far` from where the hill walks, 130 to 900 m off |
+| `fjord`, `trollcave`, `orchard`, `field`, `pond` | their own beds | `icesing`; `troll_far`, `troll_drag`; pigeons; larks; ducks | frogs |
 
-| Names | What |
+**How they were made** (2026-12-29, those that are new):
+
+| Name | From |
 | --- | --- |
-| `church_bell` (12 s), `bell_small` | The great bell, one stroke; a handbell |
-| `anvil`, `cart`, `saw`, `children`, `chant` | A smith's blow or three; a cart goes by; a plank sawn; children at play; monks |
-| `sleigh`, `lyre` | Bells on harness; a lyre far off |
-| `gate_open`, `gate_shut` | The city's gates |
+| `market_cry` | three short calls of the four recorded men, bent into a tune; three of a made woman's voice, sung |
+| `quay_load`, `quay_call` | a pawl of wood, a rope's creak, a load on planks; two recorded men, one of them far |
+| `night_watch` | a staff on stone three times, a man's call a fourth lower, two seconds of street round it |
+| `loom_far`, `neighbours` | wood on wood behind a wall; made voices cut in syllables, laid in another order |
+| `skuggaby_market` (bed, 28 s), `door_warm`, `snow_steps` | low talk under a roof, furs, a scale, coins, embers, nobody calls; two breaths of a warm room; recorded steps on snow |
+| `snow_gust`, `pole_rag` | made wind that comes, passes and is gone, dry snow hissing over it; a recorded flag, a pole that knocks |
+| `bee`, `wagtail`, `bat_flit` | reckoned: listen to these with doubt |
+| `hopper`, `crab`, `skitter`, `robin`, `pick_ring` | noise and a tick; claws; claws; a made robin; a pick and an iron head that rings |
 
-Steps: `step_cobble`, `step_ice` beside the old ones; `Ears.ground` chooses (it does not know a paved street or bare ice yet: say `Snd.step("cobble")` through it, or tell Doug, SD how to know one).
+**`Snd.region = "south"`** (or `"north"`, `"home"`) when a water is loaded: its land, sea, villages, nights and caves have music of their own. The great city's quarters (`Ears.CITY`) have the city's.
 
-All made. The `church` rings by itself at six (3 strokes), noon (5) and eighteen (3).
+Older: `church_bell` (12 s), `chant`, `gate_open`, `gate_shut` (a raid's gates too). A step on cobbles or flagstones is `step_cobble`; `step_ice` waits for a ground that is bare ice.
 
 ## Beasts (Bruce)
 

@@ -169,6 +169,7 @@ def paving(w, ak):
                 for i in range(6, len(P) - 6, 4):
                     u, dy, m = tilted(P, i, 2)
                     e = m[:2] + np.array([-u[1], u[0]]) * (half - .15)
+                    if min(ak.y(*(e + np.array([-u[1], u[0]]) * .7 + np.array(u[:2]) * t)) for t in (-1.6, 0., 1.6)) < m[2] - .5: continue      # no gutter out over the rock
                     if clear((*e, 0), k) and rng.random() < .8: w.row(any_('city_drain_1', 'city_drain_1', 'city_drain_2'), (u[1], 0, -u[0], 0, 1, 0, u[0], dy, u[1]), (e[0], m[2] + .01, e[1]), (.95, .95, .95))
     for q in city.SQUARES.values():
         for _ in range(int(q[2] * q[3] / 22)):

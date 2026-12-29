@@ -33,15 +33,30 @@ Who holds it stands in `HELD`: one brute, the lodger, in his hall (he comes only
 from the mouth are safe, and the first dangers are heard long before (mine).
 
 **The tussar live in the Warm Hall** (`Trolls.person`): Grastein in the old one's seat, Stokk on his log, Mosa at her pot, Kvist to and fro. They are rows in the place's people like anybody (`p.folk('stokk', troll='stokk', at=..., sits=True)` in
-`north_lay.py`). Whoever's `at` or `beat` lies under the rock is made a place of his own in `folk.gd` (`_hall`): there is no net of ways there, so he keeps to his place, or walks straight between the places of his `beat`, which must have nothing between them.
+`north_lay.py`). Whoever's `at` or `beat` lies under the rock, or whose row says `apart: true`, is made a place of his own in `folk.gd` (`_alone`): there is no net of ways there, so he keeps to his place, or walks straight between the places of his `beat`, which must have nothing between them. **Hrafn** sits so by the wreck on Vrakey until he joins (`Hird.STANDS`). Skuli and Hervor live in the town; Skuli asks what noon is like before he asks to come along (`ch2.gd`).
 
 ## The hill of Rimfonn
 
 `thurs` in `water.json`: first where he lies by day, then his round by night over open snow (`Cold._thurs`). Dead, he does not come back.
 
+## The cold, and the light of its nights
+
+- **Seen, never a loss** (`game/src/rime.gd`, only where `snow` in `water.json` is over a half; every number mine): breath out of every mouth near him, his, the folk's and the beasts', quicker when he runs, none in a house or by the tussar's
+  fire; tracks of whoever goes in the snow, the thurs's longer than an arm, that lie four minutes and fill four times as fast while it snows; out on the open snow, where nobody has trodden (`Rime.deep`), he sinks to the ankle and the marks
+  become a furrow, and it slows him not at all; snow on head and shoulders and in his beard after half a minute out in falling snow, gone soon indoors. A mark or a breath is set down once and its shader does the rest.
+- **The gift for warm clothes is the gear's** (`Garb.eased`): dressed for it he gets his breath back up to a quarter sooner. Nothing is taken from him who is not. Hot food gives there what it gives everywhere.
+- **At night the snow gives light back** (`SNOWLIT` in `sky.gd`; Angus, GD: by about a third): the ground is half as light again as it was, so that he and the thurs stand as shapes against it; the sky keeps its dark. Only in the north.
+- **The northern lights** (`aurora.gd`) hang behind the fells, not before them, and colour the snow faintly. Not every hearth smokes at the same time (`thin` in `north_lay.py`). No moss there: snow lies on the ledges of the rock instead.
+
+## What lives there
+
+Sixteen reindeer (home's deer, lower and greyer, called Reindeer: until they have a body of their own); wolves in packs by night on Kaldey, not near the town, as on home water's big island (`packs`); white hares; grouse in small coveys and
+ravens two by two instead of finches and waders (`KIND` in `wild.gd`); seals and cormorants on five skerries, three of them by Kobbey.
+
 ## Tests
 
-`water=north` with `bot=qa_stair` (`in`: mouth to the Red Hall unhurt; `who`: the tussar spoken with, those below have room; `down`: the whole way on foot), `bot=thurs_look`, `bot=stair_look` (pictures of every hall), `bot=door_look all=1` (daylight inside every door), `bot=world`, `bot=footing`, `bot=lakes`.
+`water=north` with `bot=qa_north` (`town`: in and out of every house by the ways the folk use; `ways`: the paths up to Rimfonn and to the west; `fellows`, `hrafn`), `bot=qa_stair` (`in`: mouth to the Red Hall unhurt; `who`: the tussar spoken with, those below have room; `down`: the whole way on foot), `bot=play2 only=north|hill|cairn` (the story),
+`bot=north_sail only=fjord` (from home over the sea and up the fjord), `bot=north_beasts`, `bot=north_look` (`noon,night,thurs,lights,tracks,snow`: pictures), `bot=thurs_look`, `bot=stair_look` (pictures of every hall), `bot=door_look all=1` (daylight inside every door), `bot=north_frames`, `bot=world`, `bot=footing`, `bot=lakes`.
 
 ## Not there yet
 

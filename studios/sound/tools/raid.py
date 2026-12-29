@@ -314,5 +314,80 @@ def quiet_kill():
     return many(3, one)
 
 
+# ================================================================ asked for on 2026-12-29, once the raids stood in the game
+@sound("lur.war", kind="long", bus="World", spread=0.02, far=70, **at(-16))
+def lur_war():
+    """The alarm on the horn: not the rite's long call, but short, short, long, hard blown, by a man who has just run."""
+    def one(i):
+        def f(q):
+            q.part("a", 0, 0, -6); q.part("b", -9, 0, -4); q.part("c", 7, 0, -9)
+            n = ("D3:e r:s D3:e r:s A3:h. r:w", "D3:e r:s D3:e r:s D3:q A3:h r:w", "A2:e r:s A2:e r:s E3:h. r:w")[i]
+            q.play("a", "hornloud", n, 1, .98, shape=(.5, .2)); q.play("b", "bone", n, 1, .85, shape=(.5, .3)); q.play("c", "hornloud", n, 1.012, .8, shape=(.5, .2))
+        x = played(5.0, 170 + i, f, 1.6).mean(1); x = norm(np.tanh(norm(x, 0) * 2.0), 0); return fade(outdoors(x, -10, 2.2, i), .006, 1.0)
+    return many(3, one)
+
+
+@sound("lur.answer", kind="long", bus="World", spread=0.03, far=260, **at(-25))
+def lur_answer():
+    """And from over the hill another answers: they have heard it, and they are coming."""
+    def one(i):
+        def f(q): q.part("a", 0, 0, -6); q.part("b", -9, 0, -4); n = ("A2:q D3:h. r:w", "D3:q A2:h. r:w")[i]; q.play("a", "hornloud", n, 1, .8, shape=(.35, .4)); q.play("b", "bone", n, 1, .7, shape=(.35, .4))
+        x = lowpass(played(5.0, 180 + i, f, 2.4).mean(1), 900); return fade(valley(x, 4.0, -1, 60, 900, i), .05, 1.8)
+    return many(2, one)
+
+
+@sound("town_awake", kind="bed", bus="World", loop=1, far=40, **at(-29))
+def town_awake():
+    """The place is up: men call from yard to yard, feet between the houses, a door, iron that is taken down, a dog that will not stop. No word in it."""
+    n = 18; r = np.random.default_rng(12); L = [(lowpass(run_(3, 8.5, 5), 2600), 0, -11), (lowpass(run_(5, 8.5, 6), 2600), 8.6, -9)]
+    Y = ("1yell4", "3yell2", "1yell8", "3yell14", "2yell9", "1yell2", "3yell5", "yell13", "3yell8", "1yell12")
+    for j in range(13): d = r.uniform(0, 12); L.append((lowpass(outdoors(man_(Y[int(r.integers(0, len(Y)))], r.uniform(.82, 1.02), body=2, b=.2), -9 + d * .5, 1.8, j), 5200 - 260 * d), .5 + 1.28 * j + r.uniform(0, .6), -3 - d))
+    for j in range(5): L.append((lowpass(outdoors(iron("metal_hit_0%d.ogg" % (1 + j), .8, .06), -10, 1.4, j), 4000), 1.5 + 3.3 * j + r.uniform(0, 1), -17))
+    for j in range(3): L.append((lowpass(outdoors(bar_door()[j], -8, 1.4, j), 2400), 2.4 + 5.4 * j, -13))
+    for j in range(2): L.append((lowpass(outdoors(dog_alarm()[j], -5, 1.8, j), 1900), 3.0 + 8.0 * j, -14))
+    return [bed(highpass(lay(n + 2, *L), 110)[:int((n + 1.5) * SR)], 1.5)]
+
+
+@sound("door_crack", kind="hit", bus="World", spread=0.05, far=16, **at(-19))
+def door_crack():
+    """It holds, but a board has split from top to bottom."""
+    return many(4, lambda i: fade(outdoors(lay(1.0, (cracked(i, .75, .3), 0, 0), (cracked(i + 2, .95, .2), .07, -5), (splinters(20 + i, .5), .04, -6), (oak(i, .6, .2), 0, -7)), -15, 1.3, i), .001, .3))
+
+
+@sound("gate_crack", kind="hit", bus="World", spread=0.04, far=32, **at(-15.5))
+def gate_crack():
+    """The gate holds, but the beam behind it has begun to go: a long tearing groan in oak."""
+    def one(i):
+        g = hill(norm(band(rate(_raw(S + "ships/ref/cut/" + ("kcreak_1.wav", "kcreak_2.wav", "kcreak_3.wav")[i]), .42), 60, 1800), 0)[:int(1.3 * SR)], .25, 1.2)
+        return fade(outdoors(lay(2.2, (cracked(i, .45, .6), 0, 0), (cracked(i + 1, .6, .4), .16, -5), (g, .1, -4), (splinters(60 + i, .9), .1, -9), (oak(i, .35, .3), 0, -5), *[(plank(i + j, .5, .12), .7 + .14 * j, -13 - j) for j in range(3)]), -13, 1.8, i), .001, .5)
+    return many(3, one)
+
+
+@sound("line_breaks", kind="hit", bus="World", spread=0.04, far=24, **at(-18.5))
+def line_breaks():
+    """The wall of shields is no wall any more: they knock apart, one goes down, feet everywhere."""
+    def one(i):
+        r = np.random.default_rng(90 + i); L = [(shield_knock(j + i, r.uniform(.7, 1.15)), .9 * r.random() ** 1.4, -abs(r.normal(0, 5))) for j in range(12)]
+        return fade(outdoors(lay(2.2, *L, (crowd(("3grunt1", "3grunt3", "1yell9", "3grunt5"), 1.0, i, .3, .85, 1.0, 6), .05, -5), (run_(40 + i, 1.8, 6), .3, -9), (iron("metal_falling_0%d.ogg" % (1 + i % 2), .8, .3), .5, -12)), -14, 1.6, i), .001, .5)
+    return many(3, one)
+
+
+@sound("pry", kind="soft", bus="World", spread=0.06, far=5, **at(-31))
+def pry():
+    """A blade between two boards, and the bar comes up a finger's breadth."""
+    K = [norm(band(rate(_raw(S + "ships/ref/cut/kcreak_%d.wav" % k), 1.3), 300, 5000), 0) for k in (1, 2, 3)]
+    def one(i):
+        x = K[i % 3]; n = int(.38 * SR); h = int(.02 * SR); e = np.convolve(x ** 2, np.ones(n), "valid")[::h]; o = np.argsort(-e); a = int(o[0]); b = next((int(q) for q in o if abs(int(q) - a) * h > n), a); s = x[(a if i < 3 else b) * h:][:n]
+        return fade(lay(.6, (hill(norm(s, 0), .5, 1.0), 0, 0), (strike(highpass(rate(ref(D + "metal_hit_0%d.ogg" % (1 + i)), 1.5), 1200), .015), .02, -11), (plank(i, 1.4, .03), .34, -8)), .004, .1)
+    return many(4, one)
+
+
+@sound("torch_throw", kind="air", bus="World", spread=0.05, far=12, **at(-25))
+def torch_throw():
+    """A lit torch through the air, end over end: the flame flaps and lies down, flaps and lies down."""
+    def one(i): n = int(.9 * SR); t = np.arange(n) / SR; f = norm(steady(flames(1.2, 80, 4200, 1.0, 0, .2 * i), .12), 0)[:n]; return fade(f * (.25 + .75 * np.maximum(0, np.sin(2 * np.pi * (4.6 + .4 * i) * t)) ** .7) * np.interp(t, [0, .1, .6, .9], [.3, 1, .7, .1]), .01, .2)
+    return many(3, one)
+
+
 if __name__ == "__main__":
     make(sys.argv[1:] or [n for n in RECIPES if RECIPES[n].__module__ == "__main__"])

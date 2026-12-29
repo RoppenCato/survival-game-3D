@@ -263,6 +263,7 @@ class Water:
         for f in ('_finish', '_stand', '_paint'):
             for l in s.isles: getattr(l, f)()
         for p in s.places: p._people()
+        for f in getattr(s, 'last', []): f(s)      # what a water changes when all of it stands
         F, far = s._far()
         lands = [l._write() for l in s.isles]
         out = lambda n, b: write(f'{s.id}/{n}', b)

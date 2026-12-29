@@ -8,6 +8,7 @@ static var _afar: ShaderMaterial
 
 static func start() -> void:
 	_is = false
+	Rime.start(Main.it)
 	_put("uFellT", -1.0)
 	var f: Dictionary = Waters.it.get("fell", {})
 	if f.is_empty(): return
@@ -41,6 +42,7 @@ static func tick(real: float) -> void:
 	var k := clampf((Sky3.hour - _hours[0]) / (_hours[1] - _hours[0]), 0.0, 1.0)
 	_put("uFellT", (k * (n - 1.0) + 0.5) / n if Sky3.now.sunP.y > -0.03 else -0.25)      # at night there is none: the moon stands high (-0.25: the north all the same, for what asks only that)
 	Aurora.tick(real)
+	Rime.tick(real)
 	_afar.set_shader_parameter("uOn", 0.0 if Sky3.under else lerpf(0.34, 1.0, Sky3.now.night))
 
 ## The town from the fjord: every lamp and window with its soft round of light and its pool on the snow, all of them one drawing (shaders/afar.gdshader).

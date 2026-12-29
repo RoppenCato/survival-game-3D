@@ -35,29 +35,35 @@ static func start() -> void:
 	for f: Dictionary in Village.fires: _fire(Vector3(f.x, f.y, f.z), 1.0 if f.get("big") else 0.7)
 	if Things.fire: _fire(Vector3(Things.fire.x, Things.fire.y, Things.fire.z), 1.0)
 	if Waters.at_home(): _fire(Vector3(0, 3.27, 12), 0.6)      # the steading's forge
-	for q: Array in Data.home().get("spots", []): spot(q[0], Vector3(q[1], q[2], q[3]), q[4], q[5] if q.size() > 5 else 1.0)      # what sounds by itself in this water: [what, x, y, z, how wide, how loud]
 
 # ---- places that sound by themselves ----
 
 ## What a place sounds of by day and by night (beds of `Snd`), and what is heard in it now and then: [name, least and most seconds between, how loud, by day only].
 ## Whoever builds a place lays it: `Ears.spot("market", where, 18.0)`. The list is long on purpose; a name that has no sound yet is silent.
 const SPOTS := {
-	"harbour": {"day": "city_harbour", "night": "harbour_night", "now": [["ship_creak", 9.0, 26.0, 0.5, false], ["gull", 6.0, 20.0, 0.8, true]]},
-	"market": {"day": "city_market", "night": "city_night", "now": [["cart", 25.0, 60.0, 0.7, true], ["hen", 20.0, 50.0, 0.5, true], ["dog", 30.0, 80.0, 0.5, true]]},
-	"street": {"day": "city_street", "night": "city_night", "now": [["cart", 35.0, 90.0, 0.7, true], ["jackdaw", 12.0, 40.0, 0.7, true], ["pigeon", 15.0, 45.0, 0.6, true], ["cat", 60.0, 160.0, 0.5, false], ["dog", 50.0, 140.0, 0.4, false]]},
+	"harbour": {"day": "city_harbour", "night": "harbour_night", "now": [["ship_creak", 9.0, 26.0, 0.5, false], ["gull", 6.0, 20.0, 0.8, true], ["quay_load", 18.0, 55.0, 0.8, true], ["quay_call", 25.0, 80.0, 0.8, true]]},
+	"jetty": {"day": "harbour_night", "night": "harbour_night", "now": [["ship_creak", 14.0, 40.0, 0.4, false], ["gull", 14.0, 45.0, 0.7, true]]},
+	"market": {"day": "city_market", "night": "city_night", "now": [["market_cry", 7.0, 24.0, 0.8, true], ["cart", 25.0, 60.0, 0.7, true], ["hen", 20.0, 50.0, 0.5, true], ["dog", 30.0, 80.0, 0.5, true], ["night_watch", 90.0, 240.0, 0.8, "night"]]},
+	"street": {"day": "city_street", "night": "city_night", "now": [["cart", 35.0, 90.0, 0.7, true], ["jackdaw", 12.0, 40.0, 0.7, true], ["pigeon", 15.0, 45.0, 0.6, true], ["children", 60.0, 180.0, 0.6, true], ["cat", 60.0, 160.0, 0.5, false], ["dog", 50.0, 140.0, 0.4, false], ["night_watch", 120.0, 300.0, 0.8, "night"]]},
+	"village": {"day": "", "night": "", "now": [["neighbours", 16.0, 50.0, 0.9, true], ["children", 45.0, 140.0, 0.7, true], ["saw", 50.0, 150.0, 0.6, true], ["chop", 30.0, 90.0, 0.35, true], ["hen", 25.0, 70.0, 0.5, true], ["dog", 60.0, 160.0, 0.4, false]]},
 	"inn": {"day": "inn", "night": "inn", "now": []},
 	"church": {"day": "church", "night": "church", "now": [["chant", 40.0, 90.0, 0.8, true]], "bell": [[6.0, 3], [12.0, 5], [18.0, 3]]},      # rung at those hours, so many strokes
-	"castle": {"day": "castle", "night": "castle", "now": []},
+	"kirk": {"day": "church", "night": "church", "now": [], "rings": "bell_small", "bell": [[6.0, 3], [12.0, 3], [18.0, 3]]},      # a small one on an island, a small bell
+	"castle": {"day": "castle", "night": "castle", "now": [["night_watch", 100.0, 260.0, 0.7, "night"]]},
 	"smithy": {"day": "", "night": "", "now": [["anvil", 5.0, 14.0, 0.8, true]]},
-	"skuggaby": {"day": "skuggaby", "night": "skuggaby", "now": [["sleigh", 30.0, 80.0, 0.6, false], ["lyre", 50.0, 120.0, 0.7, false], ["creak", 25.0, 70.0, 0.25, false]]},
+	"weaver": {"day": "", "night": "", "now": [["loom_far", 9.0, 30.0, 0.9, true]]},
+	"skuggaby": {"day": "skuggaby", "night": "skuggaby", "now": [["sleigh", 30.0, 80.0, 0.6, false], ["lyre", 50.0, 120.0, 0.7, false], ["creak", 25.0, 70.0, 0.25, false], ["snow_steps", 14.0, 45.0, 0.8, false], ["door_warm", 22.0, 70.0, 0.8, false], ["children", 80.0, 220.0, 0.4, true]]},
+	"trade": {"day": "skuggaby_market", "night": "skuggaby", "now": [["snow_steps", 9.0, 26.0, 0.8, true]]},
 	"warm": {"day": "warmhouse", "night": "warmhouse", "now": [["tussar_talk", 14.0, 45.0, 0.7, true], ["tussar_laugh", 60.0, 170.0, 0.6, true]]},
-	"snowfield": {"day": "snowfield", "night": "snowfield", "now": []},
+	"hearth": {"day": "warmhouse", "night": "warmhouse", "now": [["lyre", 45.0, 130.0, 0.6, false]]},      # a great house of Skuggaby, within
+	"snowfield": {"day": "snowfield", "night": "snowfield", "now": [["snow_gust", 12.0, 38.0, 1.0, false]]},
 	"fjord": {"day": "fjord_ice", "night": "fjord_ice", "now": [["icesing", 40.0, 120.0, 0.7, false]]},
 	"trollcave": {"day": "troll_deep", "night": "troll_deep", "now": [["troll_far", 40.0, 130.0, 0.8, false], ["troll_drag", 55.0, 170.0, 0.7, false]]},
 	"orchard": {"day": "bees", "night": "", "now": [["pigeon", 14.0, 40.0, 0.6, true]]},
 	"field": {"day": "", "night": "", "now": [["skylark", 14.0, 40.0, 0.7, true], ["swallow", 12.0, 40.0, 0.6, true]]},
 	"pond": {"day": "", "night": "frogs", "now": [["duck", 14.0, 45.0, 0.6, true]]},
 }
+const FOLK := ["market", "street", "village", "weaver", "smithy", "inn", "trade"]      ## where people go about their day: in a raid nobody does
 static var spots := []          ## {what, at, wide, loud, next: when each of its sounds comes again}
 static var _sounding := {}      ## the beds they hold
 
@@ -77,7 +83,45 @@ static func forget() -> void:
 static var _laid := false
 static func _own() -> void:
 	_laid = true
-	for q: Array in Data.home().get("spots", []): spot(q[0], Vector3(q[1], q[2], q[3]), q[4])
+	for q: Array in Data.home().get("spots", []): spot("jetty" if q[0] == "harbour" and Waters.now == "north" else q[0], Vector3(q[1], q[2], q[3]), q[4], q[5] if q.size() > 5 else 1.0)      # no city lies in the north
+	if Waters.now != Waters.HOME: _more()
+
+const CITY := ["quay", "undergate", "overgate", "silverhall"]      ## the great city's quarters: it has music of its own
+const TOWNS := ["quay", "undergate", "overgate", "vesterborg"]     ## with streets of stone and shops along them
+
+## What a water does not name and its houses tell: churches, taverns, smiths and weavers, the streets between the shops, the lanes of Skuggaby, a stall or three, a jetty, a village by day.
+static func _more() -> void:
+	var lots := {}
+	for r: Dictionary in Houses.rooms:
+		if r.get("lot") is Dictionary: lots[Vector2(r.lot.x, r.lot.z)] = r.lot
+	var up := func(x: float, z: float) -> Vector3: return Vector3(x, Land.height(x, z) + 1.0, z)
+	for o: Vector2 in lots:
+		var L: Dictionary = lots[o]
+		var a: Vector3 = up.call(o.x, o.y)
+		if L.id == "church" and _clear(["church", "kirk"], a, 60.0): spot("kirk", a, 8.0)
+		elif L.id == "inn": spot("inn", a, 7.0)
+		elif L.id == "longhouse" and Waters.now == "north" and _clear(["warm", "hearth"], a, 12.0): spot("hearth", a, 8.0)
+		elif (L.id == "smithy" or L.get("what") == "smith" and L.id in ["house", "shop"]) and _clear(["smithy"], a, 24.0): spot("smithy", a, 9.0)
+		elif L.get("what") == "weaver" and L.id == "house" and _clear(["weaver"], a, 18.0): spot("weaver", a, 7.0)
+	for v: Dictionary in Village.places:
+		var key: String = v.get("key", "")
+		var mid: Vector3 = up.call((v.box[0] + v.box[2]) / 2.0, (v.box[1] + v.box[3]) / 2.0)
+		if v.get("jetty") and _clear(["harbour", "jetty"], up.call(v.jetty.root[0], v.jetty.root[1]), 70.0): spot("jetty", up.call(v.jetty.root[0], v.jetty.root[1]), 16.0)
+		if key in TOWNS or key == "skuggaby":
+			var stalls: Array = Data.home().v_things.filter(func(q: Dictionary) -> bool: return q.n == "stall" and _within(v, q.x, q.z))
+			if key == "skuggaby":
+				if stalls.size(): spot("trade", up.call(stalls[0].x, stalls[0].z), 11.0)
+			elif stalls.size() >= 3 and _clear(["market"], up.call(stalls[0].x, stalls[0].z), 60.0): spot("market", up.call(stalls[0].x, stalls[0].z), 15.0, 0.7)
+			var kind := "skuggaby" if key == "skuggaby" else "street"
+			for shops: bool in [true, false]:      # along the shops first, then where only houses are
+				for o: Vector2 in lots:
+					if (lots[o].id == "shop") != shops or not lots[o].id in ["shop", "house"] or not _within(v, o.x, o.y): continue
+					if _clear([kind, "market"], up.call(o.x, o.y), 42.0) and _clear(["harbour"], up.call(o.x, o.y), 50.0): spot(kind, up.call(o.x, o.y), 22.0)
+		elif key != "silverhall" and v.role in ["village", "hamlet", "farm", "post"]: spot("village", mid, maxf(12.0, maxf(v.box[2] - v.box[0], v.box[3] - v.box[1]) / 2.0))
+
+static func _within(v: Dictionary, x: float, z: float) -> bool: return x > v.box[0] - 4.0 and x < v.box[2] + 4.0 and z > v.box[1] - 4.0 and z < v.box[3] + 4.0
+## Whether none of these is so near.
+static func _clear(kinds: Array, a: Vector3, r: float) -> bool: return not spots.any(func(s: Dictionary) -> bool: return s.what in kinds and Vector2(s.at.x - a.x, s.at.z - a.z).length() < r)
 
 static func _spots(p: Vector3) -> void:
 	if not _laid: _own()
@@ -93,6 +137,8 @@ static func _spots(p: Vector3) -> void:
 		var k: float = s.loud * (1.0 if d < s.wide else pow(1.0 - (d - s.wide) / (s.wide * 2.0), 2.0))
 		var side: Variant = null if d < s.wide else p + to.normalized() * (d - s.wide * 0.8)
 		var S: Dictionary = SPOTS[s.what]
+		if s.what in FOLK and Raid.here != "" and Raid.roused >= 0.0: continue      # they have other things to do
+		if s.what == "snowfield": k *= 0.45 + 0.55 * clampf(Sky3.now.wind / 1.4, 0.0, 1.0)
 		for h: Array in [[S.day, 1.0 - dark], [S.night, dark]]:
 			if h[0] == "" or k * h[1] <= want.get(h[0], 0.0): continue
 			if S.day == S.night: h[1] = 1.0
@@ -102,7 +148,7 @@ static func _spots(p: Vector3) -> void:
 			if not s.next.has(q[0]): s.next[q[0]] = now + randf() * q[2]
 			if now < s.next[q[0]]: continue
 			s.next[q[0]] = now + randf_range(q[1], q[2])
-			if q[4] and dark > 0.5: continue
+			if dark < 0.5 if q[4] is String else q[4] and dark > 0.5: continue
 			var a := randf() * TAU
 			Snd.at(q[0], s.at + Vector3(cos(a), 0, sin(a)) * s.wide * sqrt(randf()) + Vector3.UP * (9.0 if q[0] in ["gull", "jackdaw", "pigeon", "skylark", "swallow"] else 0.5), q[3] * minf(1.0, k + 0.3))
 	for n: String in _sounding:
@@ -120,7 +166,7 @@ static func _bell(s: Dictionary, d: float, now: float) -> void:
 	if s.get("strokes", 0) <= 0 or now < s.stroke_at: return
 	s.strokes -= 1
 	s.stroke_at = now + 3.4
-	if d < 700.0: Snd.at("church_bell", s.at + Vector3.UP * 16.0, 1.0)
+	if d < 700.0: Snd.at(SPOTS[s.what].get("rings", "church_bell"), s.at + Vector3.UP * (9.0 if SPOTS[s.what].has("rings") else 16.0), 1.0)
 
 static func _fire(at: Vector3, loud: float) -> void: _fires.append([at, loud, Houses.room_at(at.x, at.z)])
 
@@ -160,6 +206,8 @@ static func _round(h: Hero) -> Dictionary:
 	_trees(e)
 	_flames(e, p)
 	_fresh(e, p)
+	_raid(p, e)
+	if Waters.now == "north": _north(p)
 	return e
 
 ## The ship he sails: her size, her crew; how she comes down off a sea, the oftener the harder it blows and the faster she goes; her lantern, as it is lit and as it swings.
@@ -213,6 +261,94 @@ static func _flames(e: Dictionary, p: Vector3) -> void:
 			at = q
 	e.fire = best
 	e.fire_at = at
+
+## On Rimfonn: the red rag on the pole he passes, and by night a step a kilometre off, from where the hill walks.
+const POLES := [Vector2(182, -88), Vector2(214, -96), Vector2(246, -104), Vector2(276, -120), Vector2(306, -140), Vector2(330, -160)]      ## tools/world/north.py
+const POLE := 11.0             ## from one to the next
+static var _rag := 0.0
+static var _far_step := 0.0
+static func _north(p: Vector3) -> void:
+	var now: float = Main.it.clock
+	if now > _rag:
+		var o := Vector2(p.x, p.z)
+		for i in POLES.size() - 1:
+			var a: Vector2 = POLES[i]
+			var to: Vector2 = POLES[i + 1] - a
+			var q := a + to.normalized() * clampf(roundf((o - a).dot(to.normalized()) / POLE) * POLE, 0.0, to.length())
+			if q.distance_to(o) > 14.0: continue
+			_rag = now + randf_range(3.0, 9.0) / (0.5 + Sky3.now.wind)
+			Snd.at("pole_rag", Vector3(q.x, p.y + 1.8, q.y), clampf(0.3 + 0.5 * Sky3.now.wind, 0.0, 1.0))
+			break
+	if now < _far_step or Sky3.now.night < 0.5: return
+	_far_step = now + randf_range(2.2, 3.4)
+	for b: Foe in Beasts.list:
+		if b.k != "thurs" or not b.alive or b.v < 0.4: continue
+		var d := b.p.distance_to(p)
+		if d > 130.0 and d < 900.0: Snd.at("thurs_far", b.p, 1.0)
+		if randf() < 0.35: _far_step = now + randf_range(14.0, 40.0)      # he stands a while
+
+## What nobody asks for in a raid: the place is up, roofs burn, a door or a gate begins to give, the wall of shields, a horn that answers from over the hill.
+const BLAZE := 90.0            ## so far off a burning house is heard; its own reach falls away before that
+static var _was := {"line": "", "help": 0, "bars": {}, "gates": {}, "torch": true, "beat": 0.0, "at": ""}
+static var _raids := [false, false]      ## whether the two beds sounded a moment ago
+static func _raid(p: Vector3, e: Dictionary) -> void:
+	e.raid = Raid.here != ""
+	var up := 0.0
+	var fire := 0.0
+	var fire_at: Variant = null
+	if e.raid:
+		if _was.at != Raid.here: _was = {"line": "", "help": 0, "bars": {}, "gates": {}, "torch": true, "beat": 0.0, "at": Raid.here}
+		var mid := Vector3(RaidSite.at.x, p.y + 1.5, RaidSite.at.y)
+		if Raid.roused >= 0.0:
+			var L := Raid.fighters().filter(func(m: RaidMen) -> bool: return m.mood == "roused")
+			up = clampf(L.size() / 9.0, 0.0, 1.0) ** 0.5 * clampf(1.4 - p.distance_to(mid) / 130.0, 0.0, 1.0)
+			_shields()
+			if Raid.help.is_empty(): _was.help = 2
+			elif _was.help == 0 and Raid.clock - Raid.roused > 6.0 and Raid.help.after - (Raid.clock - Raid.roused) > 3.0:
+				_was.help = 1
+				Snd.at("lur.answer", Vector3(Raid.help.from.x, p.y + 6.0, Raid.help.from.y))
+		for r: Dictionary in RaidFire.burning():
+			var many: int = r.pieces.filter(func(k: Dictionary) -> bool: return k.t >= 0.0).size()
+			var k := clampf(1.0 - p.distance_to(r.at) / BLAZE, 0.0, 1.0) ** 2 * clampf(0.3 + many / 12.0, 0.0, 1.0)
+			if k > fire:
+				fire = k
+				fire_at = r.at
+		_gives_way()
+		var thrown := not RaidFire._torch.is_empty()
+		if thrown and not _was.torch: Snd.at("torch_throw", RaidFire._torch.a)
+		_was.torch = thrown
+		if up > 0.0 or _raids[0]: Snd.it._bed("town_awake", up, 12000.0, 2.5, mid)
+	elif _raids[0]: Snd.bed("town_awake", 0.0)
+	if fire > 0.0 or _raids[1]: Snd.it._bed("blaze", fire, 12000.0, 0.8, fire_at)
+	_raids = [up > 0.0, fire > 0.0]
+
+## The line shuts, they beat on the boards while they wait for him, and it breaks.
+static func _shields() -> void:
+	if Raid.line.is_empty(): return
+	var s := Raid.line_state
+	var a: Vector2 = (Raid.line[0].at + Raid.line[-1].at) / 2.0
+	var at := Vector3(a.x, Main.it.hero.p.y + 1.2, a.y)
+	if s != _was.line:
+		if s == "holds":
+			Snd.at("shields_close", at)
+			_was.beat = Main.it.clock + 11.0
+		if s == "broken" and _was.line == "holds": Snd.at("line_breaks", at)
+		_was.line = s
+	if s == "holds" and Main.it.clock > _was.beat:
+		_was.beat = Main.it.clock + randf_range(10.0, 17.0)
+		if Main.it.hero.p.distance_to(at) > 8.0: Snd.at("shields_beat", at, 0.8)
+
+## A door or a gate that has lost another third of what it stands; and a gate's leaves as they swing.
+static func _gives_way() -> void:
+	for b: Dictionary in WaysIn.bars:
+		var key := Vector3(b.x, b.y, b.z)
+		var left := ceili(b.hp / b.max * 3.0)
+		if left < _was.bars.get(key, 3) and left > 0 and not b.off: Snd.at("gate_crack" if b.kind == "gate" else "door_crack", key + Vector3.UP * 1.4)
+		_was.bars[key] = left
+	for g: Dictionary in RaidWall.gates:
+		var key := Vector3(g.x, g.y, g.z)
+		if _was.gates.has(key) and _was.gates[key] != g.to and not (g.to > 0.5 and _was.bars.get(key, 3) <= 0): Snd.at("gate_open" if g.to > 0.5 else "gate_shut", key + Vector3.UP * 1.4)
+		_was.gates[key] = g.to
 
 ## Rivers and lakes.
 static func _fresh(e: Dictionary, p: Vector3) -> void:
@@ -301,14 +437,16 @@ static func ground(h: Hero, deck: bool) -> String:
 		if not is_nan(lies) and p.y < lies + 0.2: return "water"
 		return "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
 	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
-	if h.on: return Tops.feels(h.on)
+	if h.on:
+		var top := Tops.feels(h.on)
+		return "snow" if top == "grass" and Sky3.now.lie > 0.4 else top
 	if RuneRoad.on(): return "snow"      # the northern lights under his feet
 	if deck or Hero._boards(p.x, p.z) > 0.0: return "rock" if Things.on_stone(p.x, p.z, p.y) else "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"
 	if Skerry.under(p.x, p.z): return "rock"
 	var k := Land.kind_at(p.x, p.z)
-	if k in ["cobble", "flags"]: return "rock"
+	if k in ["cobble", "flags"]: return "cobble"
 	if k == "snow": return "snow"
 	var c := Land.coast(p.x, p.z)
 	if c < 1.6: return "wetsand"
@@ -341,7 +479,7 @@ static func _music(h: Hero) -> void:
 	_hold("sea", out and S.aboard > 0 and Land.coast(p.x, p.z) < SEA[1 if on.get("sea") else 0])
 	_hold("mountain", out and not late and p.y > Waters.it.fells + MOUNTAIN[1 if on.get("mountain") else 0])
 	_hold("village", out and not late and in_village(p, VILLAGE[1 if on.get("village") else 0]))
-	_hold("city", out and not late and in_village(p, VILLAGE[1 if on.get("city") else 0], ["city"]))
+	_hold("city", out and not late and in_city(p, VILLAGE[1 if on.get("city") else 0]))
 
 static func _hold(n: String, now: bool) -> void:
 	if on.get(n, false) == now: return
@@ -354,6 +492,9 @@ static func hunted() -> bool:
 	for b: Foe in Beasts.list:
 		if b.alive and not b.held and not b.dummy and b.K.has("foe") and not b.calm() and b.d < FIGHT: return true
 	return false
+
+static func in_city(p: Vector3, slack: float) -> bool:
+	return Waters.now == "south" and Village.places.any(func(v: Dictionary) -> bool: return v.get("key", "") in CITY and p.x > v.box[0] - slack and p.x < v.box[2] + slack and p.z > v.box[1] - slack and p.z < v.box[3] + slack)
 
 static func in_village(p: Vector3, slack: float, roles: Array = SONG) -> bool:
 	for v: Dictionary in Village.places:

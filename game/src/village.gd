@@ -452,7 +452,7 @@ func _burn(at: Vector3, size: float, far := 130.0, to: Node3D = self) -> void:
 
 func _smokes(at: Vector3, far: float, to: Node3D = self) -> void:
 	var fire := far > 400.0
-	var m := Flame.smoke(0.85 if fire else 0.6, fire)
+	var m := Flame.smoke((0.85 if fire else 0.6) * (0.65 if float(Waters.it.snow) > 0.5 else 1.0), fire)      # thinner in the still cold air of the north, where so many stand side by side
 	m.position = at + Vector3(0, 0.5, 0)
 	m.visibility_range_end = far
 	to.add_child(m)
