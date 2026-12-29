@@ -159,6 +159,7 @@ static func _clue(q: Variant) -> Array:
 		if known.has(id): continue
 		if Waters.now == "south" and not _did("talk:onund:terms"): return []      # before that nobody has a reason to speak of such things
 		if id == "vesterborg" and not _did("talk:onund:hemming"): continue
+		if raids().has(id) or id == "hill" and _did("killed:thurs"): continue      # he has been there: nobody tells him where the spoon is hidden (Lorne, LD)
 		known[id] = 1
 		said[q.n] = int(said.get(q.n, 0)) + 1
 		Play.did("heard:" + {"vardey.cairn": "cairn"}.get(id, id))
@@ -202,7 +203,8 @@ static func _folk(q: Variant) -> Array:
 		if Sky3.now.night > 0.7: return [_one("line.south.night"), Callable()]
 		if raids() and randf() < 0.30: return [_one_of(["line.south.raids", "line.south.known"], {"place": _last()}), Callable()]
 	if randf() < 0.07: return [_one((WHISPERS.north if north else WHISPERS.south).pick_random()), Callable()]
-	var l := _turn(("line.skuggaby." if north else "line.south.") + o.pick_random(), w)
+	var kind: String = o.pick_random()
+	var l := _turn(("line.skuggaby." if north else "line.south.") + kind, w if kind == "roles" else [])      # greetings by turns through the whole town, or each one's first would be the same
 	return [l if l else _one("line.skuggaby.greeting" if north else "line.south.greeting"), Callable()]
 
 static func _one_of(ids: Array, slots: Dictionary) -> Array: return _turn(ids.pick_random(), [], slots)
@@ -214,8 +216,10 @@ static func _mark(n: String, what_: String) -> Callable: return func(): c().get_
 static func _fellow(q: Dictionary) -> Array:
 	if q.id == "skuli":
 		if not _did("talk:skuli:noon") and Waters.now == "north": return [Text.lines("line.skuli.noon"), _said.bind("skuli", "noon")]
+		if _did("showed:skuli:noon") and randf() < 0.4: return [_one("line.skuli.after"), Callable()]
 	var own := Text.lines("line.fellow." + q.id)
-	return [_one("line.fellow." + q.id) if own and randf() < 0.45 else _one("line.hird.home"), Callable()]
+	var there: bool = Waters.at_home() and Ch1.mine(Main.it.hero.p)      # of the roof and who snores under it they speak only there
+	return [_one("line.fellow." + q.id) if own and (not there or randf() < 0.45) else _one("line.hird.home"), Callable()]
 
 ## The sun at noon, for one who never saw it: between eleven and one, the sky clear, he beside him in the south or at home.
 static func _noon() -> void:
@@ -270,7 +274,10 @@ static func words(q: Variant) -> Array:
 		"osric": return _osric()
 		"grima": return _grima()
 		"mosa": return _mosa()
-		"stokk", "kvist", "grastein": return [_one("line.%s.talk" % id), Callable()]
+		"grastein": return [_one("line.grastein.talk" if _did("gave:apple:mosa") else "line.grastein.hungry"), Callable()]
+		"stokk", "kvist": return [_one("line.%s.talk" % id), Callable()]
+		"gyda": return [_gyda(), Callable()]
+		"eadgyth": return [_one("line.eadgyth.talk"), Callable()]
 		"alfric", "rane":
 			var o: Array = _alfric() if id == "alfric" else _rane()
 			if o: return o
@@ -285,6 +292,15 @@ static func words(q: Variant) -> Array:
 		var apples := _apples()
 		if apples: return apples
 	return _folk(q)
+
+## Behind her counter: a greeting the first time each day, then what she thinks. Sven is under the table only as long as he has not gone with him.
+static func _gyda() -> Array:
+	var new_: bool = int(c().get("gyda", -1)) != int(Play.S.day.n)
+	c().gyda = int(Play.S.day.n)
+	var a := Text.lines("line.gyda.greet" if new_ else "line.gyda.talk")
+	if Hird.has("sven"): a = a.filter(func(s: String) -> bool: return not "Sven" in s)
+	c().gyda_n = int(c().get("gyda_n", -1)) + 1
+	return [a[int(c().gyda_n) % a.size()]]
 
 ## What the man in the gate sees: a drawn blade first, then the hour, then whom he has with him.
 static func _gate() -> Array:
