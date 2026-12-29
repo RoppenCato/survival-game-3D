@@ -1,14 +1,14 @@
 class_name UiArena
 extends UiPanel
 ## The arena's board (Robin, 2026-12-28: "Update the arena so I can try combat with other humans to get a feel"): whom he meets, what he has and wears, how hard they are, all seen at once.
-## Three leaves (since 2026-12-29, when chapter 2's arms came): whom he meets, the weapons, the clothes; everything lies there as a tile, in heaps by its kind.
+## Four leaves (since 2026-12-29, when chapter 2's arms came): whom he meets, the trolls (who come by night: src/arena.gd), the weapons, the clothes; everything lies there as a tile, in heaps by its kind.
 ## A press on a man brings one more of him, the right button takes one away. It comes up when the arena is chosen on the start screen, and on Esc in the ring; Enter begins, and fights again.
 
 const FOE := Vector2(104, 128)
 const ARM := Vector2(74, 74)
 const W := 1180.0
 const H := 812.0
-const LEAVES := [["foes", "The others"], ["arms", "Weapons"], ["wear", "Clothes"]]
+const LEAVES := [["foes", "The others"], ["trolls", "Trolls"], ["arms", "Weapons"], ["wear", "Clothes"]]
 ## What lies there by its kind: [its name, the things, the row, how far in].
 const HEAPS := [["Blades", ["woodSword", "ironSword", "plainSword", "waveSword", "jarlSword", "longSword", "shortSeax", "seax"], 0, 0.0], ["Clubs", ["cudgel", "ironMace", "morningStar", "maul"], 0, 700.0],
 	["Axes", ["stoneAxe", "flintAxe", "copperAxe", "raidAxe", "beardedAxe", "daneAxe", "throwAxe"], 1, 0.0], ["Bows", ["bow", "elmBow", "hornBow", "crossbow"], 1, 700.0],
@@ -42,9 +42,9 @@ var man: UiFigure
 func build() -> void:
 	dim = 0.34
 	_show = UiSlate.on(self, _paint)
-	for i in Arena.KINDS.size():
-		var k: String = Arena.KINDS[i][0]
-		_tile(k, FOE, _paint_foe, _more.bind(k), _less.bind(k))
+	for q: Array in Arena.KINDS + Arena.TROLLS:
+		var k: String = q[0]
+		_tile(k, FOE, _paint_foe, _more.bind(k), _less.bind(k), "trolls" if q in Arena.TROLLS else "foes")
 	for s: Array in Arena.SETS:
 		var b := button(self, s[0], func() -> void:
 			Arena.O.who = s[1].duplicate()
@@ -100,11 +100,12 @@ static var _faces := {}
 
 func _bake() -> void:
 	if not _faces.is_empty():
-		for b in _tiles: if b.get_meta("leaf") == "foes" and _faces.has(b.get_meta("k")): b.get_child(0).texture = _faces[b.get_meta("k")]
+		for b in _tiles: if b.size.x == FOE.x and _faces.has(b.get_meta("k")): b.get_child(0).texture = _faces[b.get_meta("k")]
 		return
 	var stand := []
-	for i in Arena.KINDS.size():
-		var k: String = Arena.KINDS[i][0]
+	var all := Arena.KINDS + Arena.TROLLS
+	for i in all.size():
+		var k: String = all[i][0]
 		var b := Arena.put(k, Arena.at.x - 8.0 + (i % 5) * 4.0, Arena.at.z - 7.0 + (i / 5) * 8.0, i)
 		b.dummy = true
 		b.st = "rest"
@@ -115,8 +116,8 @@ func _bake() -> void:
 		var v: SubViewport = two[0]
 		v.size = Vector2i(SEEN * UiPieces.cell(100.0) / 100.0)
 		add_child(v)
-		var far: float = {"bear": 5.7, "boar": 3.9, "wolf": 4.0}.get(k, 3.4)
-		var at_ := b.p + Vector3(0, {"bear": 0.85, "boar": 0.42, "wolf": 0.5}.get(k, 1.32), 0)
+		var far: float = {"bear": 5.7, "boar": 3.9, "wolf": 4.0}.get(k, b.K.tall * 2.3 if b is Troll else 3.4)
+		var at_ := b.p + Vector3(0, {"bear": 0.85, "boar": 0.42, "wolf": 0.5}.get(k, b.K.tall * 0.54 if b is Troll else 1.32), 0)
 		var a: float = b.yaw + (0.75 if far > 3.5 else 0.42)
 		two[1].far = far + 2.5
 		two[1].look_at_from_position(at_ + Vector3(sin(a), 0.10, cos(a)) * far, at_)
@@ -161,20 +162,23 @@ func _at() -> Vector2: return ((size - Vector2(W, H)) / 2.0).round()
 
 func _lay_out() -> void:
 	var o := _at()
-	var foes := leaf == "foes"
+	var foes := leaf in ["foes", "trolls"]
 	_heads = [["Against", o + Vector2(L, 98)], ["They wear", o + Vector2(L, 322)], ["They are", o + Vector2(L, 404)], ["So many strike at once", o + Vector2(L, 486)], ["And", o + Vector2(L + 560, 486)], ["You have", o + Vector2(L, 578)]] if foes else []
+	if leaf == "trolls":
+		_heads[0][0] = "Against, by night"
+		_heads.remove_at(1)
 	if leaf == "wear": _heads = [["All of it", o + Vector2(L, 574)]]
 	_leaves.position = o + Vector2(L, 34)
 	_leaves.size = Vector2(700, 40)
 	var x := o.x + L
 	for b in _tiles:
 		b.visible = b.get_meta("leaf") == leaf
-		if b.get_meta("leaf") != "foes": continue
+		if not foes or b.get_meta("leaf") != leaf: continue
 		b.position = Vector2(x, o.y + 110)
 		x += FOE.x + (W - 2.0 * L - FOE.x * Arena.KINDS.size()) / (Arena.KINDS.size() - 1.0)
 	x = o.x + L
 	for b in _sets:
-		b.visible = foes
+		b.visible = leaf == "foes"
 		b.reset_size()
 		b.position = Vector2(x, o.y + 246)
 		x += b.size.x + 8.0
@@ -184,7 +188,7 @@ func _lay_out() -> void:
 		_words.append([q[0], from + Vector2(0, 14)])
 		for b in _tiles: if b.get_meta("leaf") == leaf and b.get_meta("k") in q[1]: b.position = from + Vector2(q[1].find(b.get_meta("k")) * (ARM.x + 6.0), 20)
 	for i in _chips.size():
-		_chips[i].visible = foes == (i < 4)
+		_chips[i].visible = foes == (i < 4) and not (leaf == "trolls" and i == 0)
 		_chips[i].position = o + [Vector2(L, 334), Vector2(L, 416), Vector2(L, 498), Vector2(L + 560, 498), Vector2(L, 586)][i]
 		_chips[i].size = Vector2(1100 if i < 2 else 540 if i < 4 else 730, 40)
 	if leaf == "arms": _chips[4].visible = false
@@ -270,7 +274,7 @@ func _paint_dye(b: Button, i: int) -> void:
 func step(dt: float) -> void:
 	if leaf == "wear": man.tick(dt)
 	for b in _tiles:
-		if not b.visible or b.get_meta("leaf") == "foes" or not b.is_hovered(): continue
+		if not b.visible or b.size.x == FOE.x or not b.is_hovered(): continue
 		var k: String = b.get_meta("k")
 		UI.it.tip.show_for({"name": Goods.PAINTS[k.trim_prefix("paint_")]} if k.begins_with("paint_") else UiFacts.of(k, false))
 
@@ -298,11 +302,11 @@ func _paint(c: Control) -> void:
 	var on := UiRunes.places().filter(func(p: String) -> bool: return Arena.O.runes.on.has(p))      # those he tries (src/ui/runes.gd), beside their button
 	for i in on.size(): UiRunes.stone(c, Arena.O.runes.on[on[i]], o + Vector2(L + 452.0 + i * minf(26.0, 140.0 / on.size()), H - 67.0), 46.0, 1.0)
 	for q: Array in _words: UiLook.write(c, q[0], q[1], 16, UiLook.DIM, UiLook.italic)
-	for y: float in ([297.0, 552.0, 684.0] if leaf == "foes" else [684.0]): c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
+	for y: float in ([297.0, 552.0, 684.0] if leaf in ["foes", "trolls"] else [684.0]): c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
 	if leaf == "wear":
 		UiLook.lay(c, "window", Rect2(o + SEES.position, SEES.size))
 		for i in DYED.size(): UiLook.write(c, DYED[i][1], o + Vector2(L + 402.0, 88.0 + 3 * ROW + 12.0 + i * 28.0), 15, UiLook.DIM if Garb.can_dye(Arena.worn().get(DYED[i][0])) else Color(UiLook.DIM, 0.35), UiLook.italic, 1.0)
-	if leaf == "foes": _mine(c, o + Vector2(L, 590.0))
+	if leaf in ["foes", "trolls"]: _mine(c, o + Vector2(L, 590.0))
 	if Arena.last: UiLook.write(c, Arena.last, Vector2(o.x + W / 2.0, o.y + 704.0), 17, UiLook.DIM, UiLook.italic, 0.5)
 
 ## What he takes into the ring, as it was picked on the other leaves.
@@ -324,7 +328,7 @@ func _paint_foe(b: Button, k: String) -> void:
 	UiLook.nine(b, "slot", Rect2(Vector2.ZERO, FOE), Color(1.35, 1.28, 1.15) if over else Color.WHITE)
 	var a := Color.WHITE if n or over else Color(1, 1, 1, 0.8)
 	b.get_child(0).modulate = a
-	UiLook.write(b, Arena.KINDS.filter(func(q: Array) -> bool: return q[0] == k)[0][1], Vector2(FOE.x / 2.0, FOE.y - 13.0), 17, UiLook.BRIGHT if n else UiLook.CREAM if over else UiLook.DIM, UiLook.medium, 0.5)
+	UiLook.write(b, (Arena.KINDS + Arena.TROLLS).filter(func(q: Array) -> bool: return q[0] == k)[0][1], Vector2(FOE.x / 2.0, FOE.y - 13.0), 17, UiLook.BRIGHT if n else UiLook.CREAM if over else UiLook.DIM, UiLook.medium, 0.5)
 	if n:
 		b.draw_rect(Rect2(Vector2.ZERO, FOE).grow(-1.5), UiLook.GOLD, false, 2.4)
 		UiLook.write(b, str(n), Vector2(FOE.x - 10.0, 28.0), 26, UiLook.GOLD, UiLook.bold, 1.0, 2.4)

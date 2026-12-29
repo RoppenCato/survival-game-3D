@@ -78,11 +78,11 @@ def snap(X, at_):
     for v in at_:
         if X[0] + 1e-6 < v < X[-1] - 1e-6 and np.abs(X - v).min() > 1e-6: X = np.sort(np.append(X, v))
     return X
-def net(at, u0, u1, z0, z1, step, holes=(), c=None, h=0.0, ua=None, rows=()):
+def net(at, u0, u1, z0, z1, step, holes=(), c=None, h=0.0, ua=None, rows=(), fine=False):
     """a plain skin over a face, its holes left open; ua: its ends by height, for a toothed one"""
     nu, nz = max(1, int(round((u1 - u0) / step))), max(1, int(round((z1 - z0) / step))); X, Y = np.linspace(u0, u1, nu + 1), np.linspace(z0, z1, nz + 1)
     for o in holes:          # a line of the net on every edge of an opening, so that nothing slants across its corners
-        X = snap(X, (o.u - o.r, o.u + o.r)); Y = snap(Y, (o.z0, o.zs))
+        X = snap(X, (o.u - o.r, o.u + o.r)); Y = snap(Y, (o.z0, o.zs)); X, Y = (snap(X, [o.u + o.r * k for k in (-.87, -.5, 0, .5, .87)]), snap(Y, [o.zs + o.r * k for k in (.5, .87, 1)])) if fine and o.arch else (X, Y)          # fine: an arch cut round through a plain skin
     Y = snap(Y, rows); nu, nz = len(X) - 1, len(Y) - 1; a, b = np.meshgrid(X, Y, indexing='ij'); a, b = a.ravel(), b.ravel(); ins = np.zeros(len(a), bool)
     for o in holes: ins |= o.deep(a, b) > -1e-6
     i, k = np.meshgrid(np.arange(nu), np.arange(nz), indexing='ij'); p = (i * (nz + 1) + k).ravel(); f = np.stack([p, p + nz + 1, p + nz + 2, p + 1], 1); f = f[~ins[f].all(1)]
@@ -99,9 +99,17 @@ def flat(at, A, B, s, sink=-9e9):
     n = len(A); k = (A.min(1) + .012, A.max(1) - .012, B.min(1) + .012, B.max(1) - .012); a = np.stack([k[0], k[1], k[1], k[0]], 1); b = np.stack([k[2], k[2], k[3], k[3]], 1); P = at(a, b, a * 0 + .035); keep = P[..., 2].max(1) > sink; c = s.c.reshape(n, 17, 3)[:, 8:].mean(1) if len(s.c) == n * 17 else None
     if c is None: t = KDTree(len(s.p) // 17); [t.insert(s.p[i * 17 + 16], i) for i in range(len(s.p) // 17)]; t.balance(); M = s.c.reshape(-1, 17, 3)[:, 8:].mean(1); c = M[[t.find(q)[1] for q in at(A.mean(1), B.mean(1), A[:, 0] * 0 + .04)]]
     a, b, P, c = a[keep], b[keep], P[keep], c[keep]; q = Skin(P.reshape(-1, 3), (np.arange(len(P))[:, None, None] * 4 + np.array([(0, 1, 2), (0, 2, 3)])[None]).reshape(-1, 3)); q.n = frame_at(at, a, b)[2].reshape(-1, 3); q.c = np.repeat(c, 4, 0); return q
-def mason(at, u0, u1, z0, z1, seed, holes=(), pal=LIME, big=1.0, tooth=False, cut=.22, step=None, warp=.045, weather=None, keep=None, pals=None, farstep=1.5, long=(1.15, 2.7), back=True, split=.10, plain=False, sink=-.9, **kw):
+def cutto(q, keep):          # the ground under a pavement ends where its stones do
+    i = keep(q.a[q.f].mean(1), q.b[q.f].mean(1)); q.f = q.f[i]; return q
+def parted(S, holes):
+    """a stone too big to give way before an opening is cut where the opening stands: left of it, right of it, under and over it"""
+    for o in holes:
+        l, h, b, t = o.u - o.r, o.u + o.r, o.z0, o.zs + (o.r if o.arch else 0); a0, a1, b0, b1 = S.T; j = (np.minimum(a1, h) - np.maximum(a0, l) > .02) & (b0 < t - .02) & (b1 > b + .02) & ((a1 - a0 > .9 * o.r) | ((a0 < l) & (a1 > h)))
+        if j.any(): a0, a1, b0, b1 = S[j].T; q = np.concatenate([np.stack(x, 1) for x in ((a0, np.minimum(a1, l), b0, b1), (np.maximum(a0, h), a1, b0, b1), (np.maximum(a0, l), np.minimum(a1, h), b0, np.minimum(b1, b)), (np.maximum(a0, l), np.minimum(a1, h), np.maximum(b0, t), b1))]); S = np.concatenate([S[~j], q[(q[:, 1] - q[:, 0] > .07) & (q[:, 3] - q[:, 2] > .07)]])
+    return S
+def mason(at, u0, u1, z0, z1, seed, holes=(), pal=LIME, big=1.0, tooth=False, cut=.22, step=None, warp=.045, weather=None, keep=None, pals=None, farstep=1.5, long=(1.15, 2.7), back=True, trim=False, split=.10, plain=False, sink=-.9, **kw):
     """a face laid with stones. holes: ways through it; pals: [(palette, where(a, b) -> bool)] over the common one; weather(s): what the years did to it"""
-    S = laid(u0, u1, z0, z1, seed, big, long, tooth, split); m = (S[:, :2].mean(1), S[:, 2:].mean(1)); k = np.ones(len(S), bool)
+    S = parted(laid(u0, u1, z0, z1, seed, big, long, tooth, split), holes); m = (S[:, :2].mean(1), S[:, 2:].mean(1)); k = np.ones(len(S), bool)
     for o in holes: k &= o.deep(*m) < .02
     if keep is not None: k &= keep(*m)
     S = S[k]; A, B = outline(S, seed, cut)
@@ -114,10 +122,10 @@ def mason(at, u0, u1, z0, z1, seed, holes=(), pal=LIME, big=1.0, tooth=False, cu
         if j.any(): L.append(stones(at, A[j], B[j], seed + i * 31, pal if i == 0 else pals[i - 1][0], **{'nick': .6, **kw}))
     nk = [q.nick for q in L if hasattr(q, 'nick')]; s = join(L) if L else None
     if far_():
-        q = net(at, u0 - .012, u1 + .012, z0, z1, farstep, holes, h=.0, rows=np.arange(-.6, 2.7, .55) if z0 < 0 else ()); q.c = mean_of(s, q.p, dim=.80); t = s; s = q          # each stone one flat face, before a darker ground
+        q = net(at, u0 - .012, u1 + .012, z0, z1, farstep, holes, h=.0, rows=np.arange(-.6, 2.7, .55) if z0 < 0 else ()); q = cutto(q, keep) if trim else q; q.c = mean_of(s, q.p, dim=.80); t = s; s = q          # each stone one flat face, before a darker ground
         if t is not None and plain is False: s = join([q, flat(at, A, B, t, sink)])
     elif back:
-        q = net(at, u0 - .012, u1 + .012, z0, z1, step or .42, holes); q.c = q.c * (.80 + .4 * noise(q.p[:, 0] * 3, q.p[:, 1] * 3, q.p[:, 2] * 3))[:, None]; s = join([s, q]) if s is not None else q
+        q = net(at, u0 - .012, u1 + .012, z0, z1, step or .42, holes); q = cutto(q, keep) if trim else q; q.c = q.c * (.80 + .4 * noise(q.p[:, 0] * 3, q.p[:, 1] * 3, q.p[:, 2] * 3))[:, None]; s = join([s, q]) if s is not None else q
     if weather is not None: weather(s)
     return join([s] + nk) if nk else s
 def both_ways(q): z = Skin(q.p.copy(), q.f[:, ::-1].copy()); z.c, z.w, z.n = q.c.copy(), q.w.copy(), -q.n; return join([q, z])          # a thin skin that shades whichever side the sun is on
@@ -228,7 +236,7 @@ def bars(A, B, w, t, up=(0, 0, 1), c=OAKG, seed=0, rings=3, ch=.012, wob=.006, g
         ec = hx(end) if end else None
         for e_, sg in ((0, -1), (K, 1)):
             q = P[:, e_]; cc = np.repeat((base * 1.05 if ec is None else np.tile(ec, (n, 1)) * R.uniform(.85, 1.08, (n, 1)))[:, None], m, 1) * R.uniform(.82, 1.08, (n, m, 1)); r = Skin(q.reshape(-1, 3), (np.arange(n)[:, None, None] * m + np.array([(0, i, i + 1) for i in range(1, m - 1)])[None]).reshape(-1, 3)); r.n = np.repeat(D * sg, m, 0); r.c = np.clip(cc.reshape(-1, 3), 0, 1)
-            if (np.cross(r.p[1] - r.p[0], r.p[2] - r.p[0]) @ r.n[0]) < 0: r.f = r.f[:, ::-1]
+            if (np.cross(r.p[3] - r.p[0], r.p[6] - r.p[0]) @ r.n[0]) < 0: r.f = r.f[:, ::-1]          # not by its first three points: they lie on one line
             O_.append(r)
     if grain:          # the ink of the grain: thin dark slivers along the broad sides
         cnt = np.maximum(0, np.round(L * grain * np.clip(w / .2, .4, 1.4) + R.uniform(-.5, .5, n))).astype(int); j = np.repeat(np.arange(n), cnt)

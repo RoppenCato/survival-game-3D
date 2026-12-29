@@ -26,6 +26,7 @@ var _ink := PackedVector3Array()
 var _near := true
 var _beat := 0.0
 var _shapes := {}
+var busy := false                 ## an oar is on its way out or in
 var _pulled: Array[float] = []    ## each oar: 0 laid in along her, 1 out in its hole
 
 static func of(kind_: String, look := {}) -> Vessel:
@@ -187,6 +188,15 @@ func wear(l: Dictionary) -> void:
 	parts.roll.set_instance_shader_parameter("tint", Vector4(q.r, q.g, q.b, 1))
 	lay(laid)
 
+## What she is fitted out with (Keels.FIT): it stands on her deck, and is seen as soon as it is chosen.
+func fit(k: String) -> void:
+	if parts.has("fit"):
+		parts.fit.queue_free()
+		parts.erase("fit")
+	if not ResourceLoader.exists("res://shapes/ship_%sFit_%s.0.res" % [kind, k]): return
+	_part("fit", "ship_%sFit_%s" % [kind, k])
+	parts.fit.visible = laid >= 6.4
+
 ## Until she is tarred she stands in the pale of fresh wood.
 func _inks() -> void:
 	var q := _ink.duplicate()
@@ -206,6 +216,7 @@ func lay(n: float) -> void:
 	parts.tail.visible = n >= 0.8
 	parts.shields.visible = n >= 6.4 and parts.shields.get_meta("worn", true)
 	parts.lid.visible = n >= 7.0
+	if parts.has("fit"): parts.fit.visible = n >= 6.4
 	_inks()
 	for o in oars: o.visible = n >= 6.8 and _near
 
@@ -251,8 +262,10 @@ func _line(m: MeshInstance3D, a: Vector3, b: Vector3, r: float) -> void:
 ## Her oars: ph where in the stroke they are, 0 to 1 (under 0: laid in along her); hand: how many are pulled, from midships out; dt so that they come out and go in softly.
 ## Gives nothing; where each one's loom is a rower asks `grip`.
 func oars_at(ph: float, dt: float, pulled := PackedInt32Array(), rows := 1.0) -> void:
+	busy = false
 	for i in oars.size():
 		var on := ph >= 0.0 and i in pulled
+		busy = busy or _pulled[i] > 0.0
 		_pulled[i] = move_toward(_pulled[i], 1.0 if on else 0.0, dt / 0.9) if dt > 0.0 else (1.0 if on else 0.0)
 		var k := smoothstep(0.0, 1.0, _pulled[i])
 		var T := _laid_in(i) if k < 1.0 else Transform3D()

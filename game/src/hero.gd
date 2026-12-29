@@ -106,6 +106,7 @@ var _bow := 0.0
 var _long := 1.0
 var _sidles := 0.0               ## he goes with the bow drawn: sideways, 0 to 1
 var _tips := Vector3.ZERO
+var _ducks := 0.0                ## so far down he stands to his work or on guard under a low roof
 var _glance := 0.0
 var _wing := 0.0
 var _bend := 0.0
@@ -127,6 +128,8 @@ var _loose := {}                 ## how far each of their links may bend when it
 var _up := 0.0                   ## how long the shield has been up
 var _empty := false              ## what he threw has left his hand, and he has no other in it yet
 var _work := 0.0                 ## so long yet he keeps the shield on his back after a blow of the hammer
+var _lies := 0.0
+var _low := 0.0                  ## and so long he has gone bent under a low roof
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
 func start(_things: Things, at_: Vector3) -> void:
@@ -228,19 +231,22 @@ var _garb: Array[String] = []      ## the meshes of the newer clothes that he ha
 
 const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
 const WORK := 0.5                ## seconds the shield stays on his back after the last blow of the hammer
+const CREEPS := 0.18             ## and so long he has gone bent under a low roof before it goes there
 
 ## Whether the shield is on his arm, and the hand under it not free.
 func bears() -> bool:
 	return in_hand.has("arm") and not slung
 
-## The shield goes on his back while he hammers, for then he needs both hands, and home to his arm when he guards, when a foe is near, or when he has done. The rules do not know of it: a blow is caught as
+## The shield goes on his back while he hammers, for then he needs both hands, and as he goes bent under the cave's low roofs (Robin, 2026-12-29: "The left arm/shield acts weird in caves when crawling"), and home to his arm when he guards, when a foe is near, or when he has done. The rules do not know of it: a blow is caught as
 ## ever, and the shield is there by then. The axe and the pick are one hand's when he has it (Strokes.CHOP_ONE; Robin, 2026-12-28: "When wielding axe with shield it should be in one hand").
 func _stow(dt: float, o: Dictionary) -> void:
 	var T := Strokes.TRACK
 	var work: bool = o.get("track") != null and is_same(o.track, T.knock)
 	if work: _work = WORK
-	elif guarding or o.has("blow") or o.has("bash") or o.get("hurt") or down: _work = 0.0
+	elif guarding or o.has("blow") or o.has("bash") or o.get("hurt") or down or alert: _work = 0.0
 	else: _work = minf(_work, 0.5) - dt      # half a second: it does not go to and fro between two blows
+	_low = minf(_low + dt, CREEPS) if stoops else 0.0
+	if _low >= CREEPS and not (guarding or alert or Fight.wind > 0.0 or o.has("blow") or o.has("bash") or o.get("hurt") or down): _work = WORK
 	var on := in_hand.has("arm") and _work > 0.0 and not guarding
 	if on != slung:
 		slung = on
@@ -256,6 +262,8 @@ func _stow(dt: float, o: Dictionary) -> void:
 		_under_it = under
 		_press(under)
 	S.pad = Vector2(0.065, -0.09) if wear.get("cloak") else Vector2.ZERO
+	_lies = toward(_lies, 1.0 if stoops else 0.0, 6.0, dt)
+	S.pad.x -= 0.045 * _lies      # it lies on his back as he goes bent, and hangs there no longer
 
 ## What hangs down his back lies under the shield when it is there: his braids do not fly out through the boards, and of a cloak only the end below its rim swings freely.
 func _press(on: bool) -> void:
@@ -335,7 +343,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
+	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
@@ -518,7 +526,11 @@ func _go(dt: float, dry: bool) -> void:
 						nx += s.x
 						nz += s.z
 						break
-		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
+		if Ship.deck_of:      # on his ship's deck her sides hold him in, however far out she lies
+			var q := Ship.held_in(nx, nz, p.y)
+			nx = q.x
+			nz = q.y
+		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz) and not Ship.by(nx, nz):          # no further out than a swimmer goes, but about his own ship
 			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
 			nx = q.x
 			nz = q.y
@@ -544,7 +556,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -556,7 +568,7 @@ func _stand(dt: float, far: float) -> void:
 	if v.y > 0.0 and p.y + 1.82 > minf(_or(Build.ceiling(p.x, p.z, p.y), 1e9), Tops.ceiling(p.x, p.z, p.y)): v.y = 0.0
 	var lv := Sea.over(p.x, p.z, g)
 	var rest := lv - 1.18
-	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
+	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1 and (swim or not Ship.on_deck())      # (no swell reaches him in her hold)
 	var was := swim
 	if deep and (was and ground or p.y <= rest + 0.06 and (v.y <= 0.0 or ground)):   # the water carries him: he goes under by the speed he came with, and rides the swell
 		if not was:
@@ -969,6 +981,9 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		B.level = 0.9 * _sidles
 		B.dy -= 0.045 * _sidles      # his knees a little bent take up the steps: the bow glides
 	if _tips.length() > 0.001: B.tip = _tips
+	_ducks = toward(_ducks, 0.24 if stoops and P != null and P.track == null and not is_same(P, Strokes.POSE.stoop) or stoops and tracked else 0.0, 11.0, dt)
+	B.kneels = _ducks
+	if _ducks > 0.002: B.dy -= _ducks      # a blow and a guard are made standing; under the cave's low roofs he makes them from his knees
 	B.glance = _glance
 	B.wing = _wing
 	if stands and P != null and (P.sway or P.by_q): B.poise = 1.0

@@ -30,25 +30,30 @@ const FEEL := {
 	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals one who stands open comes back to him, for so long
 
 ## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time).
-static var STROKE := {
-	"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
-	"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
-	"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
-	"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
-	"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
-	"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
-	"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
-	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
-	"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
-	"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
-	"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
-	"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
-	"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
-	# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
-	"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
-	# the hand opens at `hit`
-	"throwSpear": {"track": _tr("throwSpear", "cut1"), "dur": 0.48, "hit": 0.42}, "throwAxe": {"track": _tr("throwAxe", "cut1"), "dur": 0.44, "hit": 0.42},
-	"looseCross": {"track": _tr("looseCross", ""), "up": "idle", "dur": 0.30, "hit": 0.9}, "loadCross": {"track": _tr("loadCross", ""), "up": "idle", "dur": 2.2, "hit": 0.92}}
+static var STROKE := {}
+
+## Made as the game begins and not as the script is read: the strokes are another script's, and which of two that know each other is read first is anybody's guess.
+static func table() -> void:
+	if STROKE: return
+	STROKE = {
+		"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
+		"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
+		"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
+		"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
+		"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
+		"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
+		"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
+		"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
+		"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
+		"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
+		"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
+		"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
+		"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
+		# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
+		"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
+		# the hand opens at `hit`
+		"throwSpear": {"track": _tr("throwSpear", "cut1"), "dur": 0.48, "hit": 0.42}, "throwAxe": {"track": _tr("throwAxe", "cut1"), "dur": 0.44, "hit": 0.42},
+		"looseCross": {"track": _tr("looseCross", ""), "up": "idle", "dur": 0.30, "hit": 0.9}, "loadCross": {"track": _tr("loadCross", ""), "up": "idle", "dur": 2.2, "hit": 0.92}}
 
 ## A movement by its name where the Art Director has made it (src/strokes.gd, src/stance.gd), else the older one that stands in for it.
 static func _tr(n: String, else_: String) -> Variant:
@@ -525,6 +530,7 @@ static func _sweep() -> void:
 			continue
 		var near := Geometry3D.get_closest_points_between_segments(b[0], b[1], q.p + Vector3(0, 0.2, 0), q.p + Vector3(0, q.K.tall, 0))
 		var there: bool = near[0].distance_to(near[1]) < q.K.r + 0.20
+		if q is Troll: there = q.finds(b[0], b[1]) < 0.06
 		if there or over or q == _cut.foe and o.t >= T: _bite(q, near[0])
 	if _cut.is_empty(): return
 	if o.t >= T and _cut.met.is_empty() and _cut.thing and not _cut.has("bit"):
@@ -545,6 +551,10 @@ static func _bite(q: Foe, at: Vector3) -> void:
 	var u := Vector3(q.p.x - h.p.x, 0.0, q.p.z - h.p.z).normalized()
 	if _cut.kind != "spear" and _cut.kind != "fist": at += _along * 0.20      # where the blade will be when the breath is held
 	at = Vector3(q.p.x, clampf(at.y, q.p.y + q.K.tall * 0.35, q.p.y + q.K.tall * 0.86), q.p.z) - u * q.K.r * 0.75
+	if q is Troll:      # what is within the blade's reach of him: a leg, a hand, his head when he is down
+		var e := _blade()
+		q.finds(e[0], e[1])
+		at = q._struck_at
 	stat.hits += 1
 	if _cut.tool == "cudgel" and Data.items().CUTS.has(q.k) and not q.K.has("boss") and q.hp < q.K.hp * 0.4:
 		q.lay(h.p)   # the cudgel lays a tired beast out, and does not kill it
@@ -709,7 +719,7 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	var u := Vector3(h.p.x - b.p.x, 0.0, h.p.z - b.p.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(b.yaw), 0, cos(b.yaw))
 	var off := absf(angle_difference(h.yaw, atan2(-u.x, -u.z)))
-	var up: bool = rmb and not shoots() and (h.one.is_empty() or h.one.has("bash")) and not h.heavy and off < 1.35
+	var up: bool = not A.has("crush") and rmb and not shoots() and (h.one.is_empty() or h.one.has("bash")) and not h.heavy and off < 1.35
 	var boss: bool = b.K.has("boss")
 	Play.hurt()
 	if up and raised < (FEEL.parry_boss if boss else FEEL.parry):
@@ -1313,7 +1323,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var sk: Skeleton3D = b.fig.sk
 	for i in sk.get_bone_count():
 		var n := sk.get_bone_name(i)
-		if n in ["body", "root"] or n.contains("ear") and not n.contains("Fore") or n.contains("eye") or n.contains("jaw") or n.contains("tail") or n.contains("Toe") or n.contains("Hand") or n.contains("Foot") or n.ends_with("_to"): continue
+		if n in ["body", "root", "prop"] or n.contains("ear") and not n.contains("Fore") or n.contains("eye") or n.contains("jaw") or n.contains("tail") or n.contains("Toe") or n.contains("Hand") or n.contains("Foot") or n.ends_with("_to"): continue
 		var q := (sk.global_transform * sk.get_bone_global_pose(i).origin).distance_squared_to(a.p)
 		if q < m:
 			m = q
