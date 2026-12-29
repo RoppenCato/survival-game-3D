@@ -161,7 +161,6 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   quests, but more that you get overarching quests, like craft a bow and so on. There should be given hints on the quests"). This replaces the
   older "no stated goals, no hint lines". The words are in `game/text/`. **Beside them small ones that are counted** (Robin, 2026-12-28: "basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in
   the systems", spread over the islands at random "within reason"; what the player should meet in a chapter decides which): `tasks.gd`. **The quest log is like classic World of Warcraft's** (the same day).
-- **Every quest gives something** (Robin, 2026-12-29: "It could be as simple as moving the story forward, but could also be opening up new recipes, giving items etc. But there should always be some sort of reward").
 - **Guidance is subtle otherwise** (Robin): no checklists, no explaining labels; bare key reminders at the very start only. Recipes appear when you first hold their key ingredient, never as question marks. **Exceptions:** a small ! or ?
   over a person or thing with a quest and on the maps (Robin, 2026-10-31); quests kept in the book as what was said and what needs
   doing, in words, without a count for the story's own (Robin, 2026-10-26); a villager's clue leaves a question mark on the map (Robin, 2026-11-10).
@@ -180,7 +179,6 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Spear and throwing axe are thrown and picked up again; a blow out of a leap comes from above and costs three times the breath** (sword: a stab down, as in Troy; axe and club: a slam); **the pause at a killing blow is short** (Robin, the same day). `docs/state/combat.md`.
 - **Bow and thrown axe** (Robin, 2026-12-29): shooting "feels pretty nice", the arrow goes straighter; the drawn bow looks the same standing and moving, "just leaning slightly"; aim is worse on the move. **The shield arm hangs steady** when he
   walks and runs, never "like jelly", and is out of the way when he crawls.
-- **An arrow flies nearly straight; the drawn bow is held the same standing and walking, and the aim is worse on the move** (Robin, 2026-12-29).
 - **What looks solid can be stood on** (rocks, boats, carts; Robin, 2026-12-29: "Like theres an invicible wall"), and **big rocks can be broken**.
 - **Two hands for the great weapons**, an axe beside a shield in one (Robin, the same day). The great and strange weapons are tried in the arena first; those of chapter 2 are forged, bought or taken (`docs/state/arms.md`).
 - **No music of its own in a fight** (Robin, the same day: "Skip combat music during combat").
@@ -302,7 +300,6 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   general, "but maybe we'll have some that found a way"; house trolls can be friendly; **the biggest are chapter 3's**, though chapter 2 may have huge wandering
   ones in the cold. As in the old illustrations: hairy, heavy, long-armed, evil and careless, never goofy or smiling. `docs/beasts.md`.
   **Made anew from nothing in 3D** (Robin, 2026-12-29: "Dont be afraid to redo the whole model", "some really big trolls, this is perfect in 3D", "scary and creepy as crazy in the caves"): `docs/state/trolls.md`.
-  **In 3D they are made anew, not after the 2D ones** (Robin, 2026-12-29: "Trolls work much better in 3D ... Dont be afraid to redo the whole model"): some really big, "this is perfect in 3D", and in the caves "scary and creepy as crazy". `docs/state/trolls.md`.
 - **Big towns have high, thick stone walls** (Robin, 2026-12-29).
 - **Concepts asked of the studios** (Robin, 2026-11-24; Colin, AD's picks accepted 2026-11-25, `docs/chapters.md`): **Slavic or Baltic
   raiders** (the Wends; nothing of the Caribbean pirate: no tricorns, flintlocks, cannons, Jolly Rogers) and **tropic islands** (the Warm Isles: threats, an ancient
@@ -316,7 +313,6 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - Villages, castles and churches are raided for loot and for people. Churches have only friendly priests who cannot defend
   themselves: lucky strikes, though an army may turn up. Some villages are for trading; one big central hub, heavily guarded, is
   unwise to attack. **Nothing is off limits; reputation is the only brake.**
-- **The raids can be tried from the main menu** (Robin, 2026-12-29: a "raiding simulator ... where I can try out different raids"); how they go in 3D: `docs/raid-3d.md`.
 - **The raid (2026-10-07 and 13):** about twenty minutes of loot spread behind doors to break (storehouse, church silver, the hall's
   chest, a cellar, every house), each thing taken waking more of the place; heavy loot carried to the ship a piece at a time with men
   helping, the walk to the shore the gamble; the defenders gather to the noise (no bell, no waves; fighting is not the biggest part).
@@ -336,9 +332,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
   3D the player builds the roof pieces** (in 2D a roof appears by itself); painting paths on the ground is kept. X snaps to the grid in 2D.
   **How it should feel: Windrose** (Robin, 2026-12-28: "Windrose feel VERY GOOD to build in. Probably the best"). **Pieces mould to the gap** (as in Enshrouded), **a roof closes at the top by itself**, the ridge being an option where
   the gap is small, and there is **a floor on posts** for uneven ground (Robin, the same day), its height set with Ctrl and the wheel. **Nobody builds in a village he has not claimed** (Robin, 2026-12-28).
-  **On rocks, not in them, with some leeway; snapping points shifted with Q; an empty flat island to try building on in the main menu** (Robin, 2026-12-29). `docs/state/building.md`.
-  **Pieces stand on rocks and the like, never inside them**, with some leeway (Ctrl and the wheel); **they have snapping points "like in valheim, shifting with Q"**; **an empty flat island for test building** is on the start screen (Robin, 2026-12-29).
-- **What looks as if one could stand on it can be stood on** (big rocks, boats), and **every big rock can be broken** (Robin, 2026-12-29).
+  **Pieces stand on rocks and the like, never inside them**, with some leeway (Ctrl and the wheel); **they have snapping points "like in valheim, shifting with Q"**; **an empty flat island for test building** is on the start screen (Robin, 2026-12-29). `docs/state/building.md`.
 - **Fences and walls in 3D** (Robin, 2026-12-27): ordinary fences can be jumped, big stone walls are too high.
 - **Insides must not look plain, square and empty** (Robin, 2026-12-27).
 - **Piers and the shipyard** (Robin, 2026-10-30): the yard is a small head at a pier's end; piers are built from the beach into the
@@ -349,13 +343,13 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 ### Runes
 
 - **The rite must be epic in 3D** (Robin, 2026-12-29: "The lightning looked horrible. The stones that got raised looked bad, the scene doesnt look very epic"): made anew, in chapter 1 as well. `docs/state/rite.md`.
-- **Runes are reworked for 3D, with a menu that is "easy to understand and looks nice"** (Robin, the same day): changed or added where others suit 3D better. `docs/state/runes.md`.
+- **Runes are reworked for 3D, with a menu that is "easy to understand and looks nice"** (Robin, the same day): changed or added where others suit 3D better. **What stands now: 37 runes in eight places**, four moves (heavy blow, guard's blow, dash, shot and throw), charged by blood he draws, and four gifts (hand, foot, eye, heart); each grows by use (all mine). `docs/state/runes.md`. The older decisions it was built from:
 - **Active augments and fixed passives (Robin, 2026-10-23, "This rune system sounds great!"; `docs/runes-rework.md`):** actives
   augment specific attacks and keys and charge on blood drawn; four fixed passives: hand, foot, eye, heart. A stone altar you build,
   where at a season's end an animal is sacrificed to choose a rune, the animal setting the tier; two kinds, the sacrifice pools' and
   the world's; a library of your own as stones round the altar, bound there by your blood and nowhere else, the board showing only
   the runes that fit the slot. No cards: stones laid by the animal, a storm, lightning breaking the rest and carving the chosen. No
-  plain-number runes; marks for the combinations; a man may be sacrificed. The rework waits for the chapter that opens with pets.
+  plain-number runes; marks for the combinations; a man may be sacrificed.
 - **Upgrading runes is switched off** (Robin, 2026-11-10); whether to have it is thought about later.
 - **Bash and Dash are base abilities; runes from deeds stop; buckets by strength** (gentle, strong, wild, the legendary few), the animal
   deciding, capped by the chapter (Robin, 2026-10-26). **The first pick is scripted**: the Stone-biter or the Strong back. "Blót" is the rite at the altar and nothing else.
@@ -378,11 +372,8 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Things stand in the ground, not on it like stickers** (Robin, 2026-10-21): a thinner green-brown line on set pieces, cast shadows, grass over the foot.
 - **Light is warm light, cozy, never a filter over things** (Robin, 2026-10-12). **The lighting should look amazing in 3D** (Robin, 2026-12-26), immersive in the cave.
 - **Dark at night, "to encourage using light sources"** (Robin, 2026-12-28), never black: moonlight, shapes against the sky, lit windows; how dark is a slider in the settings (mine). **Shadows glide, nothing in the picture ticks** (the same day).
-- **Tunnels in the caves are short, one long at most, and small things live there** (spiders and more; Robin, 2026-12-29). **Small wildlife in the open too, that plainly cannot be hunted**: mice, rats by houses (rare), crabs, fish, small birds; cats and dogs that people own.
-- **The rite must be epic** (Robin, 2026-12-29: "it needs A LOT OF UPDATES"): the lightning, the stones that rise, the whole scene; the village's blót too. `docs/state/rite.md`.
+- **Tunnels in the caves are short, one long at most, and small things live there** (spiders and more; Robin, 2026-12-29). **Small wildlife in the open too, that plainly cannot be hunted**: mice, insects, rats by houses (rare), crabs and fish by the sea, small birds in trees and by houses; cats and dogs that people own.
 - **The cave must not look empty and "stoney"** (Robin, the same day): each hall has its own things, and small harmless life.
-- **Caves: short tunnels, one long at most** (Robin, 2026-12-29), and small spiders. **More wildlife in the open that plainly cannot be killed** (the same day): mice and insects, now and then a rat by the houses, crabs and fish by the sea, small birds
-  in trees and by houses, cats and dogs that people own.
 - **The hero needs to look good** (Robin, 2026-12-26). People and beasts move as well as the hero, and **die with weight, never stiff** (Robin, 2026-12-27).
 - A redraw changes the construction, not only the colours (Robin, 2026-10-07).
 

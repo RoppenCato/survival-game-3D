@@ -21,7 +21,7 @@ func run(s: Node, what: String) -> void:
 		Ship.it._afloat()
 		Shipyard.it.show_all()
 		await s.wait(5)
-	var y: Build.Piece = place(kind, pier)
+	var y: Build.Piece = place(kind, pier, a[2].to_float() if a[0] == "build" and a.size() > 2 and a[2].is_valid_float() else 1.6)      # do yard build:skeid:0.6: another shore
 	if y == null:
 		print("NO PLACE for ", what)
 		return

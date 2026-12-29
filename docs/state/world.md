@@ -96,7 +96,7 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
 - **A moored boat has a lid** (`Village._lid`, `boat_lid.gdshader`): it writes only depth, before the sea, so no water stands in her. The player's own is
   kept dry by the sea's shader (`Sea.hull`), which knows one boat.
 - **He stands on what looks as if one could stand on it** (`tops.gd`; Robin, 2026-12-29: "A lot of things dont seem to be able to jump upon, like big rocks, boats etc. Like theres an invicible wall."): rocks, stumps, tables,
-  barrels, boats at the jetties, stone walls, fences, roofs. Each shape has a map of its own height at every hand's breadth (`data/home/tops.bin`), so his feet are on its real top and what stops him is its real
+  barrels, boats at the jetties, stone walls, fences, roofs. On a boat he steps in from her rail to her boards when he stands still (`Tops.RAIL`), and gets off over the side at a run or a walk, with a leap where a ship's side is higher than a step. Each shape has a map of its own height at every hand's breadth (`data/home/tops.bin`), so his feet are on its real top and what stops him is its real
   outline; steeper than 55 degrees he slides off. **Beasts and other people go by the round solids as before**, so a man up on a boulder or a roof is out of a wolf's reach (mine: leave it so until it is abused).
   Others ask `Tops.floor_at(x, z, y)` and `Tops.bar(...)`. **After a new or changed shape: `sh tools/world/tops.sh`.** Trees, bushes and what bends have none.
 - **The life of the open land** (Robin, 2026-12-29: "some more wildlife to the open world. It needs to be obvious that they cant be killed tho, but like small rats around houses (rare) or mice/insects in the wild. Crabs by

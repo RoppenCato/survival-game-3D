@@ -19,17 +19,16 @@ class Row(dict):
         """a floor, a walk or a ramp: its corners (Blender's x, y) and its height, one for all or one for each"""
         P = list(P); z = [z] * len(P) if np.isscalar(z) else list(z); s['stands'].append(dict(q=[[rd(x), rd(-y)] for x, y in P], y=[rd(v) for v in z]))
     def box(s, x0, x1, y0, y1, z): s.stand([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z)
-    def turn(s):          # a quarter turn, as `turned` gives the shape: what looked along +x looks to the street
-        T = lambda x, z: (-z, x) if False else (z * 1.0, -x * 1.0)
+    def turn(s):          # a quarter turn, as `turned` gives the shape: what lay toward +x lies toward the street, x, z -> -z, x (tools/art/city_holds.py holds the two together)
         def go(o):
-            if 'q' in o: o['q'] = [[rd(z), rd(-x)] for x, z in o['q']]
-            if 'x' in o: o['x'], o['z'] = map(rd, (o['z'], -o['x'])); o['yaw'] = rd((o.get('yaw', 0) - 90 + 180) % 360 - 180)
-            if 'x0' in o: a, b, c, d = o['x0'], o['x1'], o['z0'], o['z1']; o['x0'], o['x1'], o['z0'], o['z1'] = map(rd, (c, d, -b, -a))
+            if 'q' in o: o['q'] = [[rd(-z), rd(x)] for x, z in o['q']]
+            if 'x' in o: o['x'], o['z'] = map(rd, (-o['z'], o['x'])); o['yaw'] = rd((o.get('yaw', 0) - 90 + 180) % 360 - 180)
+            if 'x0' in o: a, b, c, d = o['x0'], o['x1'], o['z0'], o['z1']; o['x0'], o['x1'], o['z0'], o['z1'] = map(rd, (-d, -c, a, b))
         for k, v in s.items():
             if isinstance(v, dict): go(v)
             if isinstance(v, list):
                 for o in v: go(o) if isinstance(o, dict) else None
-        s['walls'] = [[rd(v) for v in (w[1], -w[0], w[3], -w[2], *w[4:])] for w in s['walls']]
+        s['walls'] = [[rd(v) for v in (-w[1], w[0], -w[3], w[2], *w[4:])] for w in s['walls']]
 rd = lambda v: round(float(v), 3) + 0.0
 ROWS = os.path.join(HERE, '..', '..', 'assets', 'models', 'city_buildings.json')
 def keep(row):
@@ -84,16 +83,23 @@ def cracks(at, u0, u1, z0, ops, top, seed, c):
         if any((o.deep(P[:, 0], P[:, 1]) > -.12).any() for o in ops) or (P[:, 1] > top(P[:, 0]) - .1).any() or P[:, 0].min() < u0 or P[:, 0].max() > u1 or P[:, 1].min() < z0: continue
         L.append(ribbon(at(P[:, 0], P[:, 1], P[:, 0] * 0 + .014), .003, np.array([.0004, .0016, .0026, .0030, .0026, .0020, .0012, .0004]), hexed(hx(c) * R.uniform(.62, .78)), nrm(at)))
     return join(L) if L else None
-def bald(at, u, z, r, seed, wash):
-    """a place where the clay has come off and the woven rods show"""
+def walllamp(p, n, d):
+    """an iron dish of oil on an arm from the wall: p is where its flame burns, n the way to the wall, d how far off that is"""
     if far_(): return None
-    R = rs(seed); n = 13; t = np.arange(n) / n * 6.2832; k = r * R.uniform(.72, 1.15, n); a, b = u + np.cos(t) * k * 1.25, z + np.sin(t) * k; L = []
-    for s_, h, c in ((1.10, .016, hx(WASH[wash][1]) * .74), (1.0, .018, hx('#6e5a42'))): P = np.concatenate([at(u + (a - u) * s_, z + (b - z) * s_, a * 0 + h), at(np.array([u]), np.array([z]), np.array([h]))]); s = Skin(P, [(n, i, (i + 1) % n) for i in range(n)]); s.n = np.tile(nrm(at), (n + 1, 1)); s.c = np.tile(c, (n + 1, 1)); L.append(s)
-    zz = np.arange(z - r, z + r, .048); A, B = [], []
-    for i, y in enumerate(zz):
-        w = np.interp(0, [0], [0]) + 1.18 * r * math.sqrt(max(0, 1 - ((y - z) / r) ** 2)) * .82
-        if w > .05: A.append(at(u - w, y, .026 + .008 * (i % 2))); B.append(at(u + w, y, .034 - .008 * (i % 2)))
-    L.append(bars(A, B, .040, .022, nrm(at), HAZEL, seed, 4, wob=.010, grain=0)); return join(L)
+    p, n = np.array(p, float), np.array(n, float); c = '#4b4744'; s = lathe([(.010, -.064), (.050, -.058), (.080, -.030), (.088, -.002), (.078, -.002), (.066, -.022), (.002, -.026)], 12, hx(c)); s.c[len(s.c) * 4 // 7:] *= .62; s.p = s.p + p; k = V(0, 0, -.074)
+    return join([s, bar(p + k - n * .03, p + k + n * d, .026, .020, Z_, [c], 3, 2, grain=0), bar(p + k + n * d * .97 + V(0, 0, -.20), p + k + n * d * .30, .020, .018, Z_, [c], 4, 2, grain=0), bar(p + n * (d - .008) + V(0, 0, -.32), p + n * (d - .008) + V(0, 0, .02), .050, .016, n, [c], 5, 2, grain=0), bar(p + V(0, 0, -.03), p + V(.004, .006, -.002), .012, .012, V(0, 1, 0), ['#2b2420'], 6, 1, grain=0)])
+def bald(at, u, z, r, seed, wash):
+    """a place where the clay has come off and the woven rods show: a ragged rim of thick clay, the rods in a dark hollow"""
+    if far_(): return None
+    R = rs(seed); n = 22; t = np.arange(n) / n * 6.2832; k = r * (1 + .20 * np.sin(t * 2 + seed) + .10 * np.sin(t * 5 + seed * 3) + R.uniform(-.07, .07, n)); a, b = np.cos(t) * k * 1.2, np.sin(t) * k; L = []; W0 = hx(WASH[wash][1])
+    def ring(s0, h0, s1, h1, c0, c1): P = np.concatenate([at(u + a * s_, z + b * s_, a * 0 + h) for s_, h in ((s0, h0), (s1, h1))]); i = np.arange(n); j = (i + 1) % n; s = Skin(P, np.concatenate([np.stack([i, j, n + j], 1), np.stack([i, n + j, n + i], 1)])); s.n = np.tile(nrm(at), (2 * n, 1)); s.c = np.clip(np.concatenate([np.tile(c0, (n, 1)), np.tile(c1, (n, 1))]) * R.uniform(.94, 1.06, (2 * n, 1)), 0, 1); return s
+    L += [ring(1.22, .012, 1.05, .030, W0 * .98, W0 * .90), ring(1.05, .030, .97, .010, hx('#8d7858'), hx('#4b3d2d'))]; P = np.concatenate([at(u + a, z + b, a * 0 + .008), at(np.array([u]), np.array([z]), np.array([.008]))]); s = Skin(P, [(n, i, (i + 1) % n) for i in range(n)]); s.n = np.tile(nrm(at), (n + 1, 1)); s.c = np.tile(hx('#4b3d2d'), (n + 1, 1)); L.append(s)
+    A, B = [], []
+    for i, y in enumerate(np.arange(-r * 1.3, r * 1.3, .045)):          # each rod from rim to rim
+        x = [a[j] + (a[(j + 1) % n] - a[j]) * (y - b[j]) / (b[(j + 1) % n] - b[j]) for j in range(n) if (b[j] > y) != (b[(j + 1) % n] > y)]
+        if len(x) > 1 and max(x) - min(x) > .06: A.append(at(u + min(x) * .98, z + y, .014 + .008 * (i % 2))); B.append(at(u + max(x) * .98, z + y, .022 - .008 * (i % 2)))
+    if A: L.append(bars(A, B, .036, .020, nrm(at), HAZEL, seed, 4, wob=.008, grain=0))
+    return join(L)
 def spans(lo, hi, ops, u, pad=0.0):
     """what is left of an upright line at u from lo to hi when the openings are taken out"""
     S = [(lo, hi)]
@@ -250,7 +256,7 @@ def head(p, s, size, kind, c, seed, C, K):
         if kind == 'horse': L.append(stud(at(.28, .68), (0, -1, 0), .030 * size, .015, '#c9b27a'))
     return join(L)
 def gable_edge(at, t, ln, th, seed):          # the cut end of the reed at a gable
-    n = 12 if not far_() else 2; b = np.linspace(0, ln, n + 1); e = t; ln = ln + .28; b = np.linspace(0, ln, n + 1); P = np.concatenate([at(b * 0 + e, b, b * 0 - .03), at(b * 0 + e, b, b * 0 + th)]); m = n + 1; i = np.arange(n); f = np.concatenate([np.stack([i, i + 1, i + 1 + m], 1), np.stack([i, i + 1 + m, i + m], 1)]); s = Skin(P, f); return both_ways(paintd(s, '#8a7448', '#a68e5a', m))
+    n = 12 if not far_() else 2; e = t; b = np.concatenate([[0, .07, .15, .22], np.linspace(.30, ln + .28, n + 1)]) if not far_() else np.concatenate([[0, .15], np.linspace(.30, ln + .28, n + 1)]); n = len(b) - 1; P = np.concatenate([at(b * 0 + e, b, b * 0 - .03), at(b * 0 + e, b, th - .10 * ss(.30, 0, b))]); m = n + 1; i = np.arange(n); f = np.concatenate([np.stack([i, i + 1, i + 1 + m], 1), np.stack([i, i + 1 + m, i + m], 1)]); s = Skin(P, f); return both_ways(paintd(s, '#8a7448', '#a68e5a', m))
 def paintd(s, a, b, m): s.normals(); s.c = np.concatenate([np.tile(hx(a), (m, 1)), np.tile(hx(b), (m, 1))]); return s
 def ridgetiles(y0, y1, z, seed, pal):
     n = max(1, int((y1 - y0) / .36)); L = []; R = rs(seed); t = np.linspace(-1.25, 1.25, 6 if not far_() else 4)
@@ -271,7 +277,7 @@ def turf(at, ln, W, seed):
     nu, nb = (int(W / .22), int(ln / .22)) if not far_() else (max(2, int(W / 1.6)), 3); t, b = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(-.02, ln + .06, nb + 1), indexing='ij'); u = t * W; g, q = noise(u * .9 + seed, b * .9), noise(u * 3 + seed, b * 3); h = .18 + .05 * (q - .5) + .06 * (g - .5); P = at(t, b, h); c = lerp(hx(TURF[2])[None, None] * (.85 + .3 * q)[..., None], hx(TURF[1]), ss(.4, .7, g)[..., None]); i, k = np.meshgrid(np.arange(nu), np.arange(nb), indexing='ij'); a = (i * (nb + 1) + k).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, a + nb + 1, a + nb + 2], 1), np.stack([a, a + nb + 2, a + 1], 1)])); s.normals(); s.c = np.clip(c.reshape(-1, 3), 0, 1); L = [s]
     for bb, tt in ((np.zeros(nu + 1) - .02, np.linspace(0, 1, nu + 1)),): Q = np.concatenate([at(tt, bb, bb * 0 - .02), at(tt, bb, bb * 0 + .18)]); m = nu + 1; i = np.arange(nu); z = Skin(Q, np.concatenate([np.stack([i, i + 1, i + 1 + m], 1), np.stack([i, i + 1 + m, i + m], 1)])); z.normals(); z.c = np.concatenate([np.tile(hx('#5a452f'), (m, 1)), np.tile(hx('#6d7a3a'), (m, 1))]); L.append(z)
     for e in (0, 1): b1 = np.linspace(0, ln, 8); Q = np.concatenate([at(b1 * 0 + e, b1, b1 * 0 - .03), at(b1 * 0 + e, b1, b1 * 0 + .18)]); i = np.arange(7); z = Skin(Q, np.concatenate([np.stack([i, i + 1, i + 9], 1), np.stack([i, i + 9, i + 8], 1)])); L.append(both_ways(paintd(z, '#5a452f', '#6d7a3a', 8)))
-    if not far_(): R = rs(seed); n = int(W * ln * 26); tt, bb = R.uniform(0, 1, n), R.uniform(0, ln, n); p = at(tt, bb, tt * 0 + .17); o = at(tt, bb, tt * 0 + 1) - at(tt, bb, tt * 0); L.append(straws(p, o + V(0, 0, .5) + R.normal(0, .35, (n, 3)), R.normal(0, 1, (n, 3)), R.uniform(.10, .24, n), .022, seed, TURF, (.8, 1.2)))
+    if not far_(): R = rs(seed); n = int(W * ln * 34); tt, bb = R.uniform(0, 1, n), R.uniform(0, ln, n); p = at(tt, bb, tt * 0 + .17); o = at(tt, bb, tt * 0 + 1) - at(tt, bb, tt * 0); q = straws(p, o + V(0, 0, .5) + R.normal(0, .35, (n, 3)), R.normal(0, 1, (n, 3)), R.uniform(.07, .18, n), .017, seed, TURF, (.98, 1.28)); q.n = np.tile(unit(o.mean(0)), (len(q.p), 1)); L.append(q)          # lit as the roof they stand on, or half of them are dark slivers
     return L
 def louver(y, z, seed, wood='tar'):
     """a little roof over the hole the smoke goes out by"""
@@ -362,7 +368,7 @@ def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=No
                 at, u0, u1 = F[k]; ops = op.get(k, []); g = last and k in ('front', 'back'); top = tent(half, z1, rise, .0) if g else flat_top(z1); zt = z1 + rise if g else z1; w = s.get('wall_' + k, s['wall']); sd = seed + i * 40 + SIDES.index(k) * 9
                 if w == 'daub':
                     L.append(panel(at, u0, u1, z0, zt, ops, top, 0, wash=s.get('wash_' + k, s.get('wash', 'cream')), seed=sd, inner=IN if en or (last and enter and len(st) == 1) else None, foul=1 if i == 0 else .35)); L.append(frame(at, u0, u1, z0, z1, ops, top, sd, wd_, rails=s.get('rails', ()), gable=(half, z1, rise) if g else None, step=s.get('step', 1.1), braces=s.get('braces', False)))
-                    for q in range(s.get('bald', 1) if k != 'back' else 0): u, z = R.uniform(u0 + .8, u1 - .8), z0 + R.uniform(.5, 2.0); L.append(bald(at, u, z, R.uniform(.16, .30), sd + q, s.get('wash', 'cream'))) if not any(abs(u - o.u) < o.r + .5 for o in ops) else None
+                    for q in range(s.get('bald', 1) if k != 'back' else 0): m = max(1, int(round((u1 - u0) / s.get('step', 1.1)))); u, z = u0 + (R.randint(m) + .5) * (u1 - u0) / m, z0 + R.uniform(.45, 1.5); L.append(bald(at, u, z, min(R.uniform(.17, .30), (u1 - u0) / m * .27), sd + q, s.get('wash', 'cream'))) if not any(abs(u - o.u) < o.r + .5 for o in ops) else None
                 elif w == 'arcade': L.append(arcade(at, u0, u1, z0, z1, s.get('bays', 4), sd, s.get('plank', 'brown'))); L.append(planks(at, u0, u1, z1, top, [o for o in ops if o.z0 > z1], sd + 1, s.get('plank', 'brown'))) if g else None
                 elif w == 'open': L.append(openwall(at, u0, u1, z0, z1, s.get('bays', 3), s.get('counter', ()), sd, wd_, PAINT[s.get('flap', 'bare')], top if g else None))
                 elif w == 'plank': L.append(planks(at, u0, u1, z0, top, ops, sd, s.get('plank', 'grey'), batten=s.get('batten', False))); L.append(frame(at, u0, u1, z0, z1, ops, flat_top(z1), sd, wd_, posts=(u0 + .1, u1 - .1), rails=(), braces=False, gable=None))
@@ -406,6 +412,7 @@ def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=No
             for y, u, w, zz in walls_in:
                 o = [Op('door', u, w, base, base + 2.0)]; tz = tent(half, z1, rise, .3) if zz == 'gable' else flat_top(zz); s_ = net(PL_(y + .022), x0, x1, base, float(tz(np.array([0.]))[0]), .5 if not far else 2, o); s_.p[:, 2] = np.minimum(s_.p[:, 2], tz(s_.p[:, 0])); s_.c = np.tile(hx('#4c3f31'), (len(s_.p), 1)); L.append(both_ways(s_)); L += [upright(PL_(y), x0, x1, base, tent(half, z1, rise, .3) if zz == 'gable' else flat_top(zz), o, seed + 105, OAKG, th=.05), bars([(u + q * (w / 2 + .05), y + .025, base) for q in (1, -1)], [(u + q * (w / 2 + .05), y + .025, base + 2.06) for q in (1, -1)], .10, .12, (0, 1, 0), TIMB[wood], seed + 106, 3), bar((u - w / 2 - .12, y + .025, base + 2.10), (u + w / 2 + .12, y + .025, base + 2.10), .13, .13, (0, 1, 0), TIMB[wood], seed + 107)]
             if stair: L += flight_(*stair, seed + 110)
+            for x, y, z in lamps: d, n = min(((half - abs(x), V(math.copysign(1, x), 0, 0)), (y - y0, V(0, -1, 0)), (y1 - y, V(0, 1, 0))), key=lambda q: q[0]); L.append(walllamp((x, y, base + z), n, max(.08, d - (.42 if st[0]['wall'] == 'stone' else IN))))
         if extra: L += extra(L)
         L = [q for q in L if q is not None]
         if bow:          # the long walls bulge a little and the ridge with them, like a ship turned over
@@ -436,6 +443,9 @@ def house(name, kind, half, y0, y1, st, cover, rise, seed, enter=True, hearth=No
         ops = s0.get('ops', {}).get('front', []); zh = min(2.92, s0['z1'] + .02) if len(st) > 1 else min(2.75, s0['z1'] - .10); fy = float(faces(y0)['front'][0](0., 1., .0)[1]); free = lambda u, r_: abs(u) < half - r_ and all(abs(u - o.u) > o.r + r_ for o in ops if (o.z1 if isinstance(o, Op) else o.top) > zh - .85)
         door = next((o.u for o in ops if getattr(o, 'k', 'door') == 'door'), 0.); u = [v for v in sorted(np.arange(-half + .15, half - .1, .05), key=lambda v: abs(v - door)) if free(v, .10)]
         if s0.get('wall_front', s0['wall']) == 'open': u = [-half + .12]
+        if turn and len(st) > 1:          # its long side is the street's: the sign goes there
+            R_ = s0.get('ops', {}).get('right', []); door = next((o.u for o in R_ if getattr(o, 'k', 'door') == 'door'), 0.); u = [v for v in sorted(np.arange(y0 + .3, y1 - .2, .05), key=lambda v: abs(v - door)) if all(abs(v - o.u) > o.r + .10 for o in R_ if (o.z1 if isinstance(o, Op) else o.top) > zh - .85)]
+            if u: row.put('signs', half, u[0], zh, 90); u = []
         if u: row.put('signs', u[0], fy, zh, 0)
         w = [o for o in ops if getattr(o, 'k', '') == 'shop'] or [o for o in ops if getattr(o, 'k', '') == 'win' and o.r > .28]
         if w and s0.get('wall_front', s0['wall']) != 'open': row.put('awnings', w[0].u, fy - .02, 2.72, 0)
