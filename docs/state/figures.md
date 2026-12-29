@@ -172,7 +172,7 @@ at all, and in a fight it only steps aside, its direction untouched. Only a talk
 | he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. With a wall at his back it goes further, till they are seen square from the side; posts and barrels before the face count against a place. Settled once, as the talk begins (1.7 ms, that once); numbers in `TALK` |
 
 **How near a wall** (`_clear`): 0.14 m from its face, however thick it is, also from one it only comes near; and where it steps beside him it asks for room where it stands as well as by his neck (`_both`). Until 2026-12-29 every wall
-was held for a thin one, and in the log houses and the city's towers he saw out through it. **What melts before the eye** (`FADE` in `thing.gdshaderinc`): whatever is within half a metre, and what stands between the eye and him,
+was held for a thin one, and in the log houses and the city's towers he saw out through it. **What melts before the eye** (`FADE` in `thing.gdshaderinc`; what is slender, a post, a lantern, a roofed lane, goes whole and early: `SLIM`, the kinds `slim` and `slender` in `things.gd`): whatever is within half a metre, and what stands between the eye and him,
 but of the latter only faces he stands behind, reckoned level: a wall that runs beside them both stays whole. In a tower room 3 m wide he is close before the eye, and with his back to the wall seen by the shoulder only.
 
 Leaves and needles between the eye and him open as wide as he is. 0.08 to 0.22 ms a frame, at most 0.44.
@@ -196,7 +196,10 @@ behind it; **hanging** (`_shield`) it is down by his left thigh and his breast i
 3 to 5 cm apart, and drawing back looked like either. `bot=their_shields` lays them out in one sheet from the player's eye.
 
 A foot's pace and the place in the step are read out of the movements once for each file, so feet do not slide at any speed, and walk, jog and run share one clock.
-Beyond 38 m he goes by his movements alone; out of sight nothing is worked out.
+Beyond 38 m he goes by his movements alone; out of sight nothing is worked out. A spear or a staff then stands upright beside him by itself (`_plants`): it pointed at the ground, for no hand is led there.
+
+**Where the hands lie when folk stand about** (`Ways.STANDS`, by calling in `HANDS`): on the hips, one at the belt, folded, clasped, hanging. The places are measured on the clothes, the palms flat on the hips and going with them; a woman's waist is narrower and has places of her own (`beltF`, `thumbF`).
+**The south's watch** wear an iron cap or a hood while they stand or walk their post (`Folk._on_watch`), the jarl's men off duty go bare-headed.
 
 ## The beasts (`game/src/paws.gd`)
 
@@ -267,9 +270,13 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`, `work` (felling, breaking stone, hammering), `cross` (the crossbow aimed, loosed and loaded; `walk=1` while he goes): pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |
 | `their_shields` (`W=1290 H=720`; `with=axeman,sword,spearman,captain`, `blow=1`) | each man's shield from the player's eye: hanging, up, struck on, drawing back twice, the stroke, the rest |
 | `people_moves` (`W=1600 H=460`) | `fight`, `folk`, `cost` |
+| `hands` (`W=1900 H=700`) | `easy`, `fold`, `belt`, `clasp`, `thumb`: five people standing about, from before and from the side |
+| `scabbards` (`W=1300 H=1300`) | `worn`, `drawn`, `wear`, `run`, `two`, `rules`; `arms=plainSword,seax`, `in=jarl` |
+| `herd` (`water=north W=2580 H=1080`; `at=240,-100`) | the reindeer near one another; each has the antlers of its kind |
+| `lamp_eye` (`water=north W=1720 H=720`; `n=5`) | lanterns and posts right before the eye |
 | `beasts_moves` (`W=1600 H=460`) | the name of a beast, `warn` (the boar's), `cost` |
 | `fall_moves` (`W=1600 H=460`) | `beasts`, `men`, `run`, `boars`, `deers`, `rest`, `cost` |
-| `haul` (`W=1200 H=900`; `kinds=deer,boar,wolf`) | the beast on his shoulders: `stand`, `jog`, `gear`, `run` (with the Old Man's rune), `stop`, `slope`, `wade`, `take`, `down`, `table`, `altar`, `torch`, `cave`, `cost` |
+| `haul` (`W=1200 H=900`; `kinds=deer,boar,wolf`; `at=x,z` another place, `water=north` the reindeer) | the beast on his shoulders: `stand`, `jog`, `gear`, `run` (with the Old Man's rune), `stop`, `slope`, `wade`, `take`, `down`, `table`, `altar`, `torch`, `cave`, `cost` |
 | `eye_moves`, `talk_eye` (`W=3440 H=1440`) | the eye: `spruce`, `chop`, `first` (the first blow), `back` (a wall behind him), `up`, `cost`; in a talk (a villager's name, or `inside`) |
 
 A cost is only worth something if the figures are seen: the tests set the eye anew before each frame and tell how many it saw.

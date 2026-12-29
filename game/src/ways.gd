@@ -265,15 +265,22 @@ static func _stands() -> Dictionary:
 	var legs := [{"h": [0.040, -0.010, 0], "hr": [6, 0, -3], "c": [2, 1, 2], "fL": [0.11, 0.00, 14, 0], "fR": [-0.17, 0.07, -28, 0]},
 		{"h": [-0.040, -0.010, 0], "hr": [-6, 0, 3], "c": [-2, 1, -2], "fL": [0.17, 0.07, 28, 0], "fR": [-0.11, 0.00, -14, 0]}]
 	var hands := {"easy": {},
-		"fold": {"R": _to("R", 0.13, 1.19, 0.20, {"y": [0.1, 1, 0.1], "x": [1, 0, 0.15]}, [-0.8, -0.6, 0.1]), "L": _to("L", -0.13, 1.23, 0.24, {"y": [-0.1, 1, 0.1], "x": [-1, 0, 0.15]}, [0.8, -0.6, 0.1])},
-		"belt": {"R": _to("R", -0.17, 1.00, 0.13, {"y": [0.3, 0.8, 0.4], "x": [0.75, -0.5, 0.4]}, [-1, -0.1, -0.5]), "L": _to("L", 0.17, 1.00, 0.13, {"y": [-0.3, 0.8, 0.4], "x": [-0.75, -0.5, 0.4]}, [1, -0.1, -0.5])},
+		"fold": {"R": _to("R", 0.15, 1.17, 0.135, {"y": [0.1, 1, 0.1], "x": [1, 0, -0.10]}, [-0.8, -0.6, 0.1]), "L": _to("L", -0.13, 1.23, 0.24, {"y": [-0.1, 1, 0.1], "x": [-1, 0, 0.15]}, [0.8, -0.6, 0.1])},
+		# the palms on the hips, the fingers forward along them; a woman's waist is narrower (measured on the clothes: test `hands`)
+		"belt": _hips(0.214, 1.02, 0.050), "beltF": _hips(0.158, 1.03, 0.045),
 		"clasp": {"R": _to("R", -0.02, 0.97, 0.20, {"y": [0.3, 0.9, 0.3], "x": [0.9, -0.4, 0.2]}), "L": _to("L", 0.03, 0.99, 0.23, {"y": [-0.3, 0.9, 0.3], "x": [-0.9, -0.4, 0.2]})},
-		"thumb": {"R": _to("R", -0.15, 0.99, 0.15, {"y": [0.4, 0.7, 0.5], "x": [0.6, -0.7, 0.3]}, [-1, -0.2, -0.4])}}
+		"thumb": {"R": _to("R", -0.190, 1.005, 0.085, {"y": [0.2, 0.8, 0.5], "x": [0.62, -0.55, 0.56]}, [-1, -0.2, -0.4])}, "thumbF": {"R": _to("R", -0.140, 1.015, 0.075, {"y": [0.2, 0.8, 0.5], "x": [0.62, -0.55, 0.56]}, [-1, -0.2, -0.4])}}
 	var o := {}
 	for n: String in hands:
 		o[n] = []
-		for l: Dictionary in legs: o[n].append(Strokes._still(l.merged(hands[n]), {"k": 3.2, "kh": 7.0, "kin": 5.0, "head": 0.0}))
+		for l: Dictionary in legs:
+			var w: Dictionary = hands[n].duplicate(true)
+			if n.begins_with("belt") or n.begins_with("thumb"): for s: String in w: w[s].p[0] += l.h[0] * 0.9      # the hands go with the hips they lie on
+			o[n].append(Strokes._still(l.merged(w), {"k": 3.2, "kh": 7.0, "kin": 5.0, "head": 0.0}))
 	return o
+
+static func _hips(x: float, y: float, z: float) -> Dictionary:
+	return {"R": _to("R", -x, y, z, {"y": [0.12, 0.88, 0.45], "x": [0.42, -0.45, 0.79]}, [-1, -0.05, -0.55]), "L": _to("L", x, y, z, {"y": [-0.12, 0.88, 0.45], "x": [-0.42, -0.45, 0.79]}, [1, -0.05, -0.55])}
 
 ## Which of them each calling has.
 const HANDS := {"merchant": ["belt", "fold", "clasp"], "smith": ["fold", "belt", "thumb"], "elder": ["easy", "thumb"], "godi": ["clasp", "clasp", "easy"],

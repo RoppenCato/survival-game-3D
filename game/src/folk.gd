@@ -224,7 +224,16 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 	if apron: tint["apronF" if long else "apron"] = Color("e4dccb") if long else Color("b08a5c")
 	if s.has("cloak"): tint.cloak = Color(s.cloak)
 	if float(Waters.it.get("snow", 0.0)) > 0.5: _warm(q, wear, tint, body, head)
-	return {"wear": wear, "tint": tint, "tall": s.tall if s.has("tall") else (0.94 if q.woman else 1.0) * (0.97 + rnd.randf() * 0.05)}
+	elif q.role in ["guard", "gateman"] and (q.more.has("post") or q.more.has("beat")): _on_watch(q, wear, tint, head)
+	return {"wear": wear, "tint": tint, "helm": wear.has("ironCap"), "tall": s.tall if s.has("tall") else (0.94 if q.woman else 1.0) * (0.97 + rnd.randf() * 0.05)}
+
+## Those who stand watch or walk the wall have an iron cap or a hood on, by turns; the jarl's men off duty go bare-headed (Murray, AD).
+static func _on_watch(q: Soul, wear: Array, tint: Dictionary, head: String) -> void:
+	if q.role == "guard" and q.i % 3: return wear.append("ironCap")
+	wear.erase(head + "_hair")
+	wear.append_array(Garb.PIECE.woolHood.on)
+	wear.erase("cloak_trim")      # its band came through the hood's cape
+	tint.woolHood = Garb.colour("soot" if q.role == "guard" else "walnut").darkened(0.12)      # never red over a red coat: with his white beard he was Father Christmas
 
 ## In the north they are dressed for it (the choice of who wears what is mine): coats of reindeer or a cloak of heavy wool over home's own cut, hoods, bound legs, boots with the fur inside.
 ## Those who stand by a fire all day are bare-headed, and every third besides, so that there are faces and hair to see in a lane.
