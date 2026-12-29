@@ -23,8 +23,6 @@ var ore := []                                      ## [{g, L}]: the lumps that s
 var hung := []                                     ## the lamps of the ledge: {n, light, a, v}
 var gate: Node3D
 var gate_wall := []
-var old := {}                                      ## the very old one while he walks: {t, ...}
-var _old_wait := 0.0
 var _told := {}
 var _call := []                                    ## [[when, name, where, how loud, how high]]: what the ice still owes him
 var _clock := 0.0
@@ -223,8 +221,6 @@ func _settle() -> void:
 		var o: Dictionary = q[5].duplicate()
 		o.merge({"once": true, "cave": true, "den": [[AT.x + q[1], AT.z + q[2]]]})
 		wolves.append({"b": Beasts.make(q[0], AT.x + q[1], AT.z + q[2], o), "i": q[3], "told": false})
-	old = {}
-	_old_wait = 6.0
 	_told = {}
 	_call = []
 
@@ -259,6 +255,8 @@ func _traces(dt: float, p: Vector3) -> void:
 	if Vector2(x - 36.0, z - 61.0).length() < 8.0: _think("red", L[0])
 	elif Vector2(x - 13.5, z - 106.5).length() < 2.6: _think("hands", L[1])
 	elif Vector2(x + 24.0, z - 60.0).length() < 3.5: _think("third", L[2])
+	elif Neighbour.he != null and is_instance_valid(Neighbour.he) and Neighbour.he.mode != "ledge" and hung.any(func(q): return absf(q.v) > 0.1): _think("sways", Text.lines("line.cave.neighbour")[0])      # somebody goes by far below
+	elif mem().get("tr", {}).has("sways") and Neighbour.he != null and is_instance_valid(Neighbour.he) and Neighbour.he.mode != "ledge": _think("below", Text.lines("line.cave.neighbour")[1])
 
 ## A thought of his, once in a game.
 func _think(key: String, line: String) -> void:
