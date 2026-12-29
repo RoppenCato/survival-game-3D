@@ -85,7 +85,7 @@ halts for a moment at each round.
 
 `tools/sculpt/<set>.py -- <work>/<set>` writes `<set>.bin` and `.json`, near and far (`ONLY=oak_1,spoon` for some); `pieces_glb.py <work>/<set> <work>/glb` makes a `.glb` a piece;
 `tools/art/to_shapes.gd` turns those into the game's packed meshes. The sets: `trees` `plants` `ch1nature` `cliffs` `stones` (nature), `home` `build` `village*` (houses, furniture), `hand`
-`ch1gear` `goods` `arms` (what is held and carried), `karve` (the ship), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
+`ch1gear` `goods` `arms` (what is held and carried), `ships` (the six ships, near and far, their fittings; writes `game/data/ships.json` too, the measures the game steers and walks by), `shipyard` (the slip, the pier's yard, blocks, shores, tar and rivets), `karve` (the ship before 2026-12-29), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
 
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
 - **The arms to be tried in the arena** (Robin, 2026-12-28; `tools/sculpt/arms.py`; Built, not Checked): `throwAxe` (Robin: "Simple Throwing Axe ... With stone and wood ... a small axe"), a small stone head lashed on a short haft; `daneAxe`, a broad thin

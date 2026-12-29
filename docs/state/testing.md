@@ -31,6 +31,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Over to another water and home again: the start of chapter 2, the mist, a chest and a bed there, saved, fallen, home, over once more | `T=400 sh tools/play.sh waters all C:/folder [to=trial]` |
 | Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |
 | The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
+| The ships and the yard | `T=560 sh tools/run.sh bot=ships most=1500 quick=1` ; pictures: `do yard ...` (`docs/state/boats.md`) |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |

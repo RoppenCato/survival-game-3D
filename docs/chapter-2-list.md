@@ -147,12 +147,12 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| J1 | The shipyard as a building piece on a shore of his: shed, slip, a ship in it that grows as it is built, stage by stage, by his own hands | Glen | [~] |
-| J2 | Models: rowing boat, faering, the karve in two sizes, the longship in two sizes, the broad knarr for cargo; all fine to look at and to walk on | Glen | [~] |
-| J3 | The panel by the water: model, size, colours, sail, shields, stem, name, fittings, with the ship changing before his eyes | Glen | [~] |
-| J4 | Several ships; each lies where he left her; called to any yard of his; never lost | Glen | [~] |
-| J5 | A crew that rows and sits in its places; more hands, more speed | Glen | [ ] |
-| J6 | Sailing that feels right for each size: weight, turn, wind, heel, wake, spray | Glen | [ ] |
+| J1 | The shipyard as a building piece on a shore of his: shed, slip, a ship in it that grows as it is built, stage by stage, by his own hands | Glen | [x] |
+| J2 | Models: rowing boat, faering, the karve in two sizes, the longship in two sizes, the broad knarr for cargo; all fine to look at and to walk on | Glen | [x] |
+| J3 | The panel by the water: model, size, colours, sail, shields, stem, name, fittings, with the ship changing before his eyes | Glen | [x] |
+| J4 | Several ships; each lies where he left her; called to any yard of his; never lost | Glen | [x] |
+| J5 | A crew that rows and sits in its places; more hands, more speed | Glen | [x] |
+| J6 | Sailing that feels right for each size: weight, turn, wind, heel, wake, spray | Glen | [x] |
 
 ## K. Chapter 2's thread
 
