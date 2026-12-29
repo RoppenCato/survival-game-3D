@@ -210,6 +210,7 @@ static func before(h: Variant, yaw: float, tool: Variant = null) -> Variant:
 static func strike(g: Variant, tool: Variant, h: Variant, k := 1.0) -> Variant:
 	if g == null or g.off: return null
 	if g.k == "hard": return Quarry.ring(g, h)
+	if g.k == "door": return WaysIn.struck(g, tool, h)
 	if tool:
 		k *= Play.ITEM[tool].get("pw", 1.0)
 	var from := atan2(h.p.x - g.x, h.p.z - g.z)

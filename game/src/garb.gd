@@ -85,7 +85,7 @@ const MEN := {
 static func look(name: String, i := 0, head := "") -> Dictionary:
 	i = absi(i)
 	var ways: Array = MEN.get(name, MEN.raider)
-	return dressed(ways[i % ways.size()], i / ways.size() + i, head if head else HEADS[(i * 5 + 1) % HEADS.size()])
+	return dressed(ways[i % ways.size()], i / ways.size(), head if head else HEADS[(i * 5 + 1) % HEADS.size()])
 
 ## How the fighting men of a water are dressed, by their kind (Foes.MEN), and the shields of the place; home water's are as they were (Beasts.clothes).
 const BY := {"south": {"axeman": "guard", "spearman": "spearguard", "sword": "housecarl", "captain": "captain", "archer": "bowman"},
