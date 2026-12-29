@@ -164,7 +164,11 @@ void fragment(){
     float keep=clamp((length(fp)-.42)/.55,0.,1.);     // no more than this: indoors the eye stands by a wall, and a wider hole showed the meadow through it
 #endif
 #endif
-    if(al>0.&&al<cl-.35) keep=min(keep,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
+    float hid=0.;     // what hides him goes; but a face hides him only if he stands behind it: a wall that runs beside them both stood open to the street
+#ifndef LEAF
+    { vec3 no=normalize(vWN), hd=uHero+vec3(0.,clamp(vW.y-uHero.y,.2,1.7),0.)-vW; float h=dot(no,hd); if(abs(hd.y)<.01) h/=max(length(no.xz),.25); hid=smoothstep(.10,.28,h); }
+#endif
+    if(al>0.&&al<cl-.35) keep=min(keep,max(hid,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10)); float dt=fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715)))); if(dt>keep) discard; } }
 #endif
 #ifdef MULTI
   if(vBare>.01){ float tw=texture(uN,vec2(vW.x+vW.z,vW.y*.55)*.37).r*.55+texture(uN,vec2(vW.x-vW.z,vW.y*.6)*1.3).r*.45; if(tw<vBare*.6) discard; }

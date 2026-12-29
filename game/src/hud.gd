@@ -102,7 +102,6 @@ func tick(dt: float) -> void:
 	stones.visible = belt.visible
 	if stones.visible: UiCharge.tick(dt, stones)
 	world.visible = playing
-	mini.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)

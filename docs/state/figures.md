@@ -171,6 +171,10 @@ at all, and in a fight it only steps aside, its direction untouched. Only a talk
 | steeply up, or the eye within him | to his own eyes; he melts away in 0.16 s and back (`Fig.melt`). What of a figure is nearer to the eye than 0.3 m melts by itself |
 | he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. With a wall at his back it goes further, till they are seen square from the side; posts and barrels before the face count against a place. Settled once, as the talk begins (1.7 ms, that once); numbers in `TALK` |
 
+**How near a wall** (`_clear`): 0.14 m from its face, however thick it is, also from one it only comes near; and where it steps beside him it asks for room where it stands as well as by his neck (`_both`). Until 2026-12-29 every wall
+was held for a thin one, and in the log houses and the city's towers he saw out through it. **What melts before the eye** (`FADE` in `thing.gdshaderinc`): whatever is within half a metre, and what stands between the eye and him,
+but of the latter only faces he stands behind: a wall that runs beside them both stays whole. In a tower room 3 m wide he is close before the eye, and with his back to the wall seen by the shoulder only.
+
 Leaves and needles between the eye and him open as wide as he is. 0.08 to 0.22 ms a frame, at most 0.44.
 
 A picture taken with `pic(name, {"pitch": ...})` right after a jump shows none of this: it steps a thousandth of a second. Set `view.pitch` and `view.want`, let half a second pass, then take it.

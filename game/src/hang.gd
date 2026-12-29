@@ -28,6 +28,7 @@ var capes: Array = []             ## three chains of three links
 var _by := {}                     ## bone number: its link
 var _caps: Array = []             ## his limbs, as round posts: [end, other end, thickness ..], see _post
 var sleeve := 0.0                 ## how much thicker his arms are for what he has on them
+var coat := 0.0                   ## how much thicker his body and thighs are
 var weight := 0.0                 ## how heavy the cape is: 0 it flies after him, 1 it goes with him and hangs straight down
 var _back := Vector3.ZERO         ## where he was
 var seat: Array[Vector3] = []     ## the log or bench he sits on: the middle of its top, half its length, half its depth toward his back. The cloak falls over its back edge
@@ -159,8 +160,8 @@ func swing_cape(dt: float, wet: bool, low := Callable()) -> void:
 		var kn: Vector3 = W.call(s[0] + 1)
 		var sh: Vector3 = W.call(s[1])
 		var el: Vector3 = W.call(s[1] + 1)
-		_post(hip, sh.lerp(mid, 0.4), 0.19 if seat.size() else 0.17 if between else 0.145)
-		_post(hip, kn, 0.17 if between else 0.125)
+		_post(hip, sh.lerp(mid, 0.4), (0.19 if seat.size() else 0.17 if between else 0.145) + coat)
+		_post(hip, kn, (0.17 if between else 0.125) + coat)
 		_post(kn, W.call(s[0] + 2), 0.085)
 		_post(sh, el, 0.085 + sleeve)
 		_post(el, W.call(s[1] + 2), 0.07 + sleeve)

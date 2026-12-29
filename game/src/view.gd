@@ -99,7 +99,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	aside = ease_.call(aside, 0.72 if near else 1.15 if on else 0.0, 9.0 if near else 1.8, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
-	_squeeze(dt, h, from + out * minf(t, 0.30), right, far, near or on or h.swim or bent > 0.3)
+	_squeeze(dt, h, from + out * minf(t, 0.30), at, right, far, near or on or h.swim or bent > 0.3)
 	at = at.lerp(from + out * minf(t, 0.30), tight * (1.0 - smoothstep(0.45, 0.9, t)))   # out of the wall it leans on
 	at += right * (_beside(at, right, aside * minf(1.0, t / 2.4), h) + beside)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
@@ -168,7 +168,7 @@ func _gather(from: Vector3) -> void:
 		if w.size() > 7 and w[7]: continue
 		var a := Vector2(w[0], w[1])
 		var b := Vector2(w[2], w[3])
-		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < far: _walls.append([a, b, w[5], w[6] if w.size() > 6 else -INF, (b - a).normalized()])
+		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < far: _walls.append([a, b, w[5], w[6] if w.size() > 6 else -INF, (b - a).normalized(), _clear(w)])
 	_built = Build.pieces is Array and not Build.pieces.is_empty() and not Build.near(from.x, from.z, far + 1.0).is_empty()
 
 ## The roof over his head; INF in the open, and for one who has climbed up on it.
@@ -183,12 +183,13 @@ func _feel(from: Vector3, out: Vector3) -> float:
 	var c := Vector2(from.x, from.z)
 	var e := c + flat * dist
 	for w: Array in _walls:
-		var hit: Variant = Geometry2D.segment_intersects_segment(c, e, w[0] - w[4] * 0.24, w[1] + w[4] * 0.24)
+		var off: float = w[5] / maxf(0.35, absf(flat.normalized().cross(w[4])))      # so far before the wall's middle it stops, along its way; it looks that much further, for a wall it only comes near stood round it as well
+		var hit: Variant = Geometry2D.segment_intersects_segment(c, e + flat.normalized() * off, w[0] - w[4] * w[5], w[1] + w[4] * w[5])
 		if hit == null: continue
 		var t: float = (hit - c).length() / maxf(0.05, flat.length())
 		var y_ := from.y + out.y * t
 		if y_ > w[2] or y_ < w[3]: continue
-		far = minf(far, t - 0.24 / maxf(0.35, absf(flat.normalized().cross(w[4]))))
+		far = minf(far, t - off / maxf(0.5, flat.length()))
 	var inside := _roof_over(from)
 	var ground := Land.height(from.x, from.z)
 	if not _rooms.is_empty():
@@ -225,20 +226,23 @@ func _bend(dt: float, from: Vector3, way: float) -> void:
 	_turned_off = Hero.toward(_turned_off, to, 4.0, dt)
 
 ## With a wall or a tree close behind him the eye would sit in his neck and hide whom he meets. It keeps the way it looks, but stands beside him, on the side that has room, and a little higher.
-func _squeeze(dt: float, h: Hero, at: Vector3, right: Vector3, far: float, off: bool) -> void:
+func _squeeze(dt: float, h: Hero, at: Vector3, back_: Vector3, right: Vector3, far: float, off: bool) -> void:
 	var on := 0.0 if off else 1.0 - smoothstep(1.2, 2.6, far)
 	tight = Hero.toward(tight, on, 7.0 if on > tight else 3.0, dt)
 	if tight < 0.01:
 		beside = 0.0
 		_by = 0.0
 		return
-	var room := _beside(at, right * _by, 0.8, h) if _by != 0.0 else 0.0
+	var room := _both(at, back_, right * _by, h) if _by != 0.0 else 0.0
 	if room < 0.5:
-		var r := _beside(at, right, 0.8, h)
-		var l := _beside(at, -right, 0.8, h)
+		var r := _both(at, back_, right, h)
+		var l := _both(at, back_, -right, h)
 		if _by == 0.0 or maxf(r, l) > room + 0.25: _by = 1.0 if r >= l - 0.1 else -1.0
 		room = r if _by > 0.0 else l
 	beside = Hero.toward(beside, _by * room * tight, 7.0, dt)
+
+## Room to that side, by his neck and also where the eye stands behind him: along a wall that runs askew there was room beside him and none back there, and it stood between the logs.
+func _both(at: Vector3, back_: Vector3, right: Vector3, h: Hero) -> float: return minf(_beside(at, right, 0.8, h), _beside(back_, right, 0.8, h))
 
 ## So far it may go up there under a roof.
 static func _over(at: Vector3, h: Hero, up: float) -> float:
@@ -366,6 +370,9 @@ static func _posts(eye: Vector3, face: Vector3) -> int:
 		if (d - e * minf(u, 1.0)).length() < q[2] + 0.12: n += 1
 	return n
 
+## How far it keeps from a wall's middle line. A board wall is thin, a log wall is not, and a city's wall or a tower's is up to a metre and a half through: 0.24 m from its middle the eye stood in the wall and saw out through it, or the stones' edges from within.
+static func _clear(w: Array) -> float: return maxf(0.24, w[4] + 0.14)
+
 ## How far out it can go before something is in the way.
 func _free(from: Vector3, out: Vector3, h: Hero) -> float:
 	var inside := _roof_over(from) < INF
@@ -395,7 +402,7 @@ static func _in_wall(walls: Array, a: Vector3) -> bool:
 		if a.y > q[5] or q.size() > 7 and q[7] or q.size() > 6 and a.y < q[6]: continue
 		var e := Vector2(q[2] - q[0], q[3] - q[1])
 		var d := Vector2(a.x - q[0], a.z - q[1])
-		if (e * clampf(d.dot(e) / maxf(0.001, e.length_squared()), 0.0, 1.0)).distance_squared_to(d) < 0.0576: return true
+		if (e * clampf(d.dot(e) / maxf(0.001, e.length_squared()), 0.0, 1.0)).distance_squared_to(d) < pow(_clear(q), 2.0): return true
 	return false
 
 ## What it cannot go under: the land, or in the cave its floor. Water does not stop it, it is lifted over the waves (`_least`).
