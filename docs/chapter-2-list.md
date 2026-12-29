@@ -20,8 +20,8 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | # | What | Who | State |
 | --- | --- | --- | --- |
 | A1 | Every quest gives something: the story, a recipe, a thing (R) | Angus, Lorne | [x] |
-| A2 | The shield arm steady, in a fight and at a run (R) | Ross | [~] |
-| A3 | Arm and shield while going bent in a cave (R) | Ross | [~] |
+| A2 | The shield arm steady, in a fight and at a run (R) | Ross | [x] |
+| A3 | Arm and shield while going bent in a cave (R) | Ross | [x] |
 | A4 | Shorter tunnels, one long at most (R) | Bruce | [x] |
 | A5 | Small spiders and life in the caves (R) | Bruce | [~] |
 | A6 | Small wildlife that plainly cannot be hunted; cats and dogs with owners (R) | Bruce | [~] |
@@ -34,14 +34,14 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | A13 | One can stand on rocks and boats (R) | Bruce | [x] |
 | A14 | Snapping points, Q for the next (R) | Gordon | [x] |
 | A15 | A flat island to build on, on the start screen (R) | Gordon | [x] |
-| A16 | The charged sword blow (R) | Ross | [~] |
+| A16 | The charged sword blow (R) | Ross | [x] |
 | A17 | Beefier wolves (R) | Murray, AD | [x] |
 
 ## B. The rite (Robin: "it needs A LOT OF UPDATES. The lightning looked horrible. The stones that got raised looked bad, the scene doesnt look very epic")
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [~] |
+| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [x] |
 | B2 | The sky of the rite: dusk drawn in, clouds turning round over the altar, wind in grass, cloaks and trees, leaves and embers in the air, first rain | Walter | [x] |
 | B3 | The altar as a place: a great flat stone with a channel for the blood, a ring of standing stones, fire bowls, poles with skulls and cloth | Walter | [x] |
 | B4 | The blood: runs along the channel and out into the ground to where the stones will come | Walter | [x] |
@@ -158,7 +158,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| K1 | The story in quests, few and overarching, each with a gift: the crossing, the jarl, the first raid, copper and the blacksmith, Skuggaby, the troll family's need, the brute in the cave, the thurs | Lorne, Angus | [~] |
+| K1 | The story in quests, few and overarching, each with a gift: the crossing, the jarl, the first raid, copper and the blacksmith, Skuggaby, the troll family's need, the brute in the cave, the thurs | Lorne, Angus | [x] |
 | K2 | Small quests for the south and the north | Lorne, Angus | [x] |
 | K3 | Names: waters, islands, towns, villages, people, what they say | Lorne, LD | [x] |
 | K4 | Arnor brings in the blacksmith (R) once there is copper: with it he opens the smithy's pieces, and stands at the hero's own anvil by day | Angus | [x] |
