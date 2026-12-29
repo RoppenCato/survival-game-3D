@@ -549,6 +549,8 @@ func tick(dt: float) -> void:
 			_show(dt)
 			return
 		gone += dt
+		_turn_ += 1
+		if brain and gone > 4.0 and gone < 13.0 and fig.fall and fig.fall.asleep and not fig.fall.afloat and push == Vector3.ZERO and (_turn_ + get_instance_id()) % 12: return      # he lies where he fell
 		fire = minf(fire, 1.8) - dt      # it burns out on the one it has killed
 		if not keep and gone > (14.0 if K.has("man") else 420.0 if d < 60.0 else 240.0):
 			Beasts.bury(self)
@@ -682,7 +684,12 @@ func _go(dt: float) -> void:
 		if hit != null and alive: _ran_into(hit, n, dt)
 		p.x = n.x
 		p.z = n.z
-	p.y = brain.floor_at(p) if brain else Cave.stands(p.x, p.z) if cave and p.x > Land.UNDER else Frost.bed(p.x, p.z)
+	if brain and p.x == _stood.x and p.z == _stood.z and _stood_n < 20: _stood_n += 1      # he stands where he stood
+	elif brain:
+		_stood_n = get_instance_id() % 7
+		_stood = p
+		_stood.y = brain.floor_at(p)
+	p.y = _stood.y if brain else Cave.stands(p.x, p.z) if cave and p.x > Land.UNDER else Frost.bed(p.x, p.z)
 	_apart()
 	var q := absf(v) + absf(sv)
 	if alive and q > 0.3 and d < 40.0:
@@ -766,12 +773,20 @@ func _show(dt: float) -> void:
 	if not visible or fig == null:
 		if _flames: _put_out()
 		return
-	var n := Land.normal(p.x, p.z)
+	var n := Land.normal(p.x, p.z) if not K.has("man") or not alive else Vector3.UP
 	if alive: _pit = Hero.toward(_pit, asin(clampf(n.x * sin(yaw) + n.z * cos(yaw), -0.5, 0.5)) if not K.has("man") else 0.0, 6.0, dt)
 	# struck, it rocks and comes to rest
 	var h := minf(dt, 0.02)
 	_rock_v += (-_rock * 210.0 - _rock_v * 13.0) * h
 	_rock += _rock_v * h
+	if brain and alive and dazed <= 0.0 and sq <= 0.0 and (Fight.pause <= 0.0 or flash <= 0.0):      # a man upright: laid down at once, and only when he has moved; fifty of them were told four times a frame where they are
+		var T := Transform3D(Basis.from_euler(Vector3((_pit + _rock.x) * 0.6, yaw, _rock.y * 0.6)) * size, Vector3(p.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z))
+		if not transform.is_equal_approx(T): transform = T
+		fig.flash(Fight.FEEL.blink * clampf(flash / 0.05, 0.0, 1.0))
+		_show_man(dt)
+		_show_ripe()
+		_show_fire(dt)
+		return
 	position = Vector3(p.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z)
 	if alive or K.has("man") and not fig.fall: basis = Basis.from_euler(Vector3(_pit + _rock.x * (0.6 if K.has("man") else 1.0), yaw, _rock.y * (0.6 if K.has("man") else 1.0)))
 	if not alive and fig.fall == null:   # it comes to lie as the ground slopes
@@ -805,6 +820,9 @@ func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void
 var _turn_ := 0
 var _unthought := 0.0
 var _unshown := 0.0
+var _due := -1.0
+var _stood := Vector3.INF          ## where he stood when his ground was last asked for
+var _stood_n := 0
 var _meant: Array = [0.0, 0.0, 0.0]
 
 func _thinks(dt: float) -> Array:
@@ -816,10 +834,16 @@ func _thinks(dt: float) -> Array:
 	return _meant
 
 ## A man's body is src/man.gd's: it reads what he is about here.
+## How often he moves his limbs goes by the clock, not by the frame: a card that draws two hundred pictures a second does not need two hundred poses of a man at thirty metres.
 func _show_man(dt: float) -> void:
 	if brain and alive and d > (6.0 if Beasts.list.size() > 24 else 11.0) and not (td < 6.0 and him is Hero and st != "close"):
 		_unshown += dt
-		if (_turn_ + (get_instance_id() >> 1) % 6) % (3 if d > 26.0 else 2) and not fig.fall: return
+		var every := (0.022 if st == "strike" or st == "wind" else 0.032) if d < 14.0 else 0.040 if d < 26.0 else 0.055 if d < 45.0 else 0.08
+		if not fig.seen() and d > 9.0: every = 0.16
+		if _due < 0.0: _due = every * (get_instance_id() % 97) / 97.0      # each in his turn
+		_due -= dt
+		if _due > 0.0 and not fig.fall: return
+		_due = maxf(0.0001, _due + every)
 		dt = _unshown
 	_unshown = 0.0
 	_carried(dt)

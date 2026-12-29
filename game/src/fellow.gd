@@ -84,11 +84,16 @@ static func kind_of(q: Dictionary, kit: String, n: int) -> String:
 
 const HEAD := {"sven": "m4", "eskil": "m2", "dunstan": "m1", "vagn": "m3", "signe": "f1", "gro": "f2", "wilfred": "m1", "tola": "f2", "stig": "m3", "hrafn": "m2", "hervor": "f1", "skuli": "m1"}
 
-## In his own clothes (Garb, Earl), better ones the more raids he has come home from.
+## They bear the shield he has chosen for his own (Robin, 2026-12-29: "It needs to be easier to see which hirdmen are with you").
+static func board() -> String: return "paint_" + str(Play.S.get("paint", "whirl"))
+
+## In his own clothes (Garb, Earl), all of one colour, better ones the more raids he has come home from.
 static func looks(q: Dictionary, kind: String, n: int) -> Dictionary:
 	var been: int = int(Play.S.get("hird", {}).get(q.get("id", ""), {}).get("raids", 0))
 	var L := Garb.look("fellow" if been < 2 else "fellow2" if been < 5 else "fellow3", n, "head_" + HEAD[q.id] if HEAD.has(q.get("id", "")) else "")
-	L.arms = Foes.MEN[kind].arms
+	L.arms = Foes.MEN[kind].arms.duplicate()
+	if L.arms.has("arm"): L.arms.arm = board()
+	for k: String in L.tint: if L.tint[k] == Garb.colour("weld"): L.tint[k] = Color(L.tint[k]).lightened(0.10) if n % 3 == 0 else Color(L.tint[k]).darkened(0.07 * (n % 3 - 1))      # one colour, not one vat
 	if q.get("woman", false):
 		var head: String = "head_" + HEAD.get(q.get("id", ""), "f1")
 		var hair: bool = L.wear.any(func(w: String) -> bool: return w.begins_with("head_") and w.ends_with("_hair"))

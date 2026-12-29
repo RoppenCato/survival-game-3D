@@ -332,7 +332,7 @@ static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> 
 	m.p = b.position if b is Node3D else b.p
 	m.yaw = b.yaw
 	m.floor_at = floor_ if floor_.is_valid() else Paws.stage
-	m.far = b.d > (20.0 if b.brain and Beasts.list.size() > 24 else NEAR) and not b.held      # in a raid with fifty men sooner
+	m.far = b.d > ((14.0 if b.td > 4.0 or not b.him is Hero else 20.0) if b.brain and Beasts.list.size() > 24 else NEAR) and not b.held      # in a raid with fifty men sooner
 	var o: Dictionary = b.one
 	if not b.alive:
 		if m._string: m._string.visible = false

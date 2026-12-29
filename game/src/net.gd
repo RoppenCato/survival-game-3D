@@ -299,6 +299,7 @@ func _in_a_thing(L: Array[Tops.Stone], p: Vector2) -> bool:
 ## A square is shut (a door is barred) or free again.
 func solid(k: int, on: bool) -> void:
 	free[k] = 0 if on else 1
+	_hold()
 	grid.set_point_solid(Vector2i(k % w, k / w), on)
 	_stale = true
 
@@ -376,9 +377,49 @@ func short_of(a: Vector2, b: Vector2) -> Vector2:
 func path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var s := beside(a.x, a.y)
 	var e := beside(b.x, b.y)
+	if s < 0 or e < 0 or part(s) != part(e): return PackedVector2Array()
+	_hold()
+	return _drawn(s, grid.get_id_path(Vector2i(s % w, s / w), Vector2i(e % w, e / w)))
+
+# In a raid many ask at once, and one way across Vesterborg takes ten to thirty milliseconds to find: that is a frame one sees. So whoever walks asks for his way and has it a frame or two later; it is looked for
+# beside the picture, one at a time, and nobody else touches the grid meanwhile (_hold).
+var _jobs: Array = []
+var _task := -1
+var _now := {}
+
+## A way is asked for: `had` says when it is there, and what it is then.
+func ask(a: Vector2, b: Vector2) -> Dictionary:
+	var q := {"s": beside(a.x, a.y), "e": beside(b.x, b.y), "ready": false, "l": []}
+	if q.s < 0 or q.e < 0 or part(q.s) != part(q.e): q.ready = true
+	else:
+		_jobs.append(q)
+		_begin()
+	return q
+
+func had(q: Dictionary) -> bool:
+	if not q.ready and _task >= 0 and WorkerThreadPool.is_task_completed(_task): _hold()
+	_begin()
+	return q.ready
+
+func drawn(q: Dictionary) -> PackedVector2Array: return _drawn(q.s, q.l)
+
+func _begin() -> void:
+	if _task >= 0 or _jobs.is_empty(): return
+	_now = _jobs.pop_front()
+	var q := _now
+	var from := Vector2i(q.s % w, q.s / w)
+	var to := Vector2i(q.e % w, q.e / w)
+	_task = WorkerThreadPool.add_task(func() -> void: q.l = grid.get_id_path(from, to))
+
+func _hold() -> void:
+	if _task < 0: return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	_now.ready = true
+
+## The squares of a way as he walks it: straight where he can.
+func _drawn(s: int, l: Array) -> PackedVector2Array:
 	var o := PackedVector2Array()
-	if s < 0 or e < 0 or part(s) != part(e): return o
-	var l := grid.get_id_path(Vector2i(s % w, s / w), Vector2i(e % w, e / w))
 	if l.is_empty(): return o
 	var i := 0
 	o.append(place(s))

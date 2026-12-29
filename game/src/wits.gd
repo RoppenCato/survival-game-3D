@@ -24,6 +24,7 @@ var _long := 0.0
 var _still := 0.0
 var _at := Vector2.INF
 var _anew := 0.0
+var _seeks := {}                  ## the way he waits for (Net.ask)
 
 func _init(who: Foe) -> void:
 	b = who
@@ -184,13 +185,20 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 		_still = 0.0
 		return [0.0, b.yaw, 0.0]
 	_anew -= dt
-	if to.distance_to(_to) > 1.0 or _way.is_empty() and _anew <= 0.0:
+	if _seeks.is_empty() and (_to == Vector2.INF or _anew < 0.6 and to.distance_to(_to) > maxf(1.0, 0.12 * at.distance_to(to)) or _way.is_empty() and _anew <= 0.0):      # who runs after somebody far off does not ask anew at each of his steps
 		_to = to
 		_anew = 1.0
-		_way = net.path(at, to) if net != null else PackedVector2Array([at, to])
-		_short = _way.is_empty() and net != null and net.at(at.x, at.y) >= 0 and net.at(to.x, to.y) >= 0
+		if net == null:
+			_way = PackedVector2Array([at, to])
+			_i = 1
+		else: _seeks = net.ask(at, to)
+	if not _seeks.is_empty() and net.had(_seeks):
+		_way = net.drawn(_seeks)
+		_seeks = {}
+		_short = _way.is_empty() and net.at(at.x, at.y) >= 0 and net.at(to.x, to.y) >= 0
 		if _short: _way = net.path(at, net.short_of(at, to))      # as near as he can come
-		_i = net.begins(_way, at) if net != null else 1
+		_i = net.begins(_way, at)
+	elif not _seeks.is_empty() and _i >= _way.size(): return [0.0, atan2(to.x - at.x, to.y - at.y), 5.0]      # a frame or two
 	# he does not get on: another way, a step aside first
 	if _at == Vector2.INF or at.distance_to(_at) > 0.35:
 		_at = at
