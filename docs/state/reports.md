@@ -35,4 +35,6 @@ The key is **N** (Robin). Everything stays on this computer: `reports/` in the m
 
 ## Tested
 
-`bot=report_test voice=<wav>` (a computer's voice through the whole of it; `cost=1` what it costs in frames), `bot=report_odd` (on the start screen, with the menu open, in the cave, dead, over a save that is opened; throwing away). Not tested: Robin's own voice and microphone, Swedish.
+**What it costs** (3440 by 1440, the card free, by the steading, 2026-12-29): 72 frames a second with nothing of it, 74 while it remembers the last seconds, 71 while he speaks; the worst single frame 16, 17 and 23 ms.
+
+`bot=report_test voice=<wav>` (a computer's voice through the whole of it; `price=1` what it costs in frames), `bot=report_odd` (on the start screen, with the menu open, in the cave, dead, over a save that is opened; throwing away). Not tested: Robin's own voice and microphone, Swedish.

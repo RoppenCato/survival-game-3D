@@ -1,9 +1,9 @@
 extends "res://tests/frames.gd"
 ## N pressed, a voice spoken into it (a file: never the microphone), N again: what is in the folder, and the words (src/report.gd). In real time, with a picture.
-##   T=120 W=1720 H=720 sh tools/run.sh bot=report_test voice=C:/a.wav reports=C:/folder out=C:/folder [cost=1: what it costs in frames] [nowords=1]
+##   T=120 W=1720 H=720 sh tools/run.sh bot=report_test voice=C:/a.wav reports=C:/folder out=C:/folder [price=1: what it costs in frames] [nowords=1]
 func play() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0 if main.args.has("cost") else 30
+	Engine.max_fps = 0 if main.args.has("price") else 30
 	UI.shut(true)
 	Report.feeds = true
 	Report._next = 0.0
@@ -51,7 +51,7 @@ func play() -> void:
 	await _live(1.0)
 	await _shot("page")
 	UI.shut()
-	if main.args.has("cost"):
+	if main.args.has("price"):
 		for q: Array in [["with nothing of it", 0], ["remembering the last seconds", 1], ["speaking", 2]]: await _cost(q)
 	Report.feeds = false
 
