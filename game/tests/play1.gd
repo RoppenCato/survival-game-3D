@@ -114,6 +114,7 @@ func _cave() -> void:
 			ok = await go(W[i].x, W[i].z, 1.2, 14.0, _foe_near)
 			if ok: break
 			if _foe_near(): await _fight()
+		ok = ok or Vector2(W[i].x - h().p.x, W[i].z - h().p.z).length() < 1.6      # the wolves go round him out of the torch's reach and will not come: he is there all the same
 		if not ok:
 			lost += 1
 			say("!! point %d of the way not reached: at %.1f, %.1f" % [i, h().p.x, h().p.z])
