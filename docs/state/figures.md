@@ -107,6 +107,9 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   back); the chest is turned from the mark, the weight on the back foot, the shield or the empty hand toward the foe. It reads from behind whether he looks up or down, and is held so whichever way he goes (the hand 2 cm up and
   down). The great weapons the same with both hands (`Greats._great_heavy`). The blow flows out of it, the elbow first. The spear is drawn back beside the ribs, the left hand round the shaft, or the shield before him
   (`windSpearArm`).
+- **Bent under the cave's low roofs** (Robin, 2026-12-29: "The left arm/shield acts weird in caves when crawling"): the shield goes on his back once he has gone bent for 0.18 s (`Hero.CREEPS`) and lies along it, so both hands are free;
+  the torch is held forth in the left. With a foe near or the right button down it comes to his arm at once, tight by his side with the forearm level (`Stance.SIDESTOOP`). Spear and great weapons are carried level and low. What he
+  does standing elsewhere (guard, wind up, strike, aim) he does from his knees there, 0.24 m lower (`_ducks`), so his head stays under the rock. `bot=postures only=stoop` finds such a place and looks.
 - **With the shield on his arm the axe and the pick are one hand's** (Robin, 2026-12-28: "When wielding axe with shield it should be in one hand. Now it seems like its twohanded until you attack in combat"): `chop_one`, `mine_one`,
   put in by `Hero.act`; they land when the two-handed ones do, and the shield stays by his side. **This replaces the shield on his back while he fells** (the same day, earlier). Without a shield he fells with both hands and
   fights with one (mine: a tree is work, a foe is not).

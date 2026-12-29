@@ -951,6 +951,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		B.dy -= 0.045 * _sidles      # his knees a little bent take up the steps: the bow glides
 	if _tips.length() > 0.001: B.tip = _tips
 	_ducks = toward(_ducks, 0.24 if stoops and P != null and P.track == null and not is_same(P, Strokes.POSE.stoop) or stoops and tracked else 0.0, 11.0, dt)
+	B.kneels = _ducks
 	if _ducks > 0.002: B.dy -= _ducks      # a blow and a guard are made standing; under the cave's low roofs he makes them from his knees
 	B.glance = _glance
 	B.wing = _wing

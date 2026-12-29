@@ -348,7 +348,7 @@ func _arm() -> void:
 					if n == "bash": ticks(25)
 					var go_ := func(i: int) -> void:
 						match n:
-							"cuts": if i % 24 == 0 and i < 70:
+							"cuts": if i % int(main.args.get("gap", 24)) == 0 and i < 90:
 								Fight.press(true)
 								Fight.press(false)
 							"heavy": if i == 0: Fight.press(false)
@@ -366,6 +366,7 @@ func _arm() -> void:
 						if how == "shield":
 							want(A.lo > 60.0 and A.hi < 125.0, "%s, %s: the shield's arm bent all the way (%.0f to %.0f)" % [it, n, A.lo, A.hi])
 							want(A.clash <= 0.06, "%s, %s: the blade beside the shield, not through it (%.2f)" % [it, n, A.clash])
+						Fight.guard(false)
 						continue
 					eye = e.slice(1)
 					var l := []

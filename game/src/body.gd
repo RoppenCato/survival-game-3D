@@ -203,6 +203,7 @@ var one_hand := false            ## no shield: a one-handed stroke leaves the le
 var empty_l := false             ## and there is nothing in it: it goes back as the right goes forth
 var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap; with: so much of the free arm's swing it has}
 var reach_l := {}
+var kneels := 0.0                  ## so far down on his knees he does what he does standing elsewhere (a low roof): his hands are that much lower too
 var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
 var snap := -1.0                 ## seconds since he raised the shield; it snaps into its place (_snap). -1: it has long been there, or is not up
 var busy_l := false              ## his left hand is about something else than the pose says: it goes where reach_l has it
@@ -1093,12 +1094,12 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		if on_chest and A.rode and heavy:      # it has gone with his chest since the last picture; what is left to do is seen from there
 			var by := chest * A.chest.affine_inverse()
 			var turn := by.basis.get_rotation_quaternion()
-			var all := minf(1.0, 0.17 * dt * 60.0 / maxf(1e-4, turn.get_angle()))      # as he throws himself into a blow it is not flung round in one picture
+			var all := minf(1.0, 0.24 * dt * 60.0 / maxf(1e-4, turn.get_angle()))      # as he throws himself into a blow it is not flung round in one picture
 			turn = Quaternion().slerp(turn, all)
 			A.p = A.p.lerp(by * A.p, all)
 			A.e = turn * A.e
 			A.q = (turn * A.q).normalized()
-		A.rode = on_chest
+		A.rode = on_chest or posed and pose.sway      # on guard it stands still before him, and goes with his chest from the blow's first moment
 		A.chest = chest
 	if heavy: _weigh(A, cp, laden * (0.75 if posed and pose.sway and not pose.track else 1.0 if not posed and r.has("swing") else 0.0), dt, on_chest)
 	elif A.side > 0.0:
@@ -1184,7 +1185,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 			tp = chest * tp
 			tq = (chest.basis.get_rotation_quaternion() * tq).normalized()
 			te = chest.basis * te
-	if by_p and not on_chest and not r.has("w"): tp.y += minf(0.0, dy + 0.12)      # so far down on his knees the hands go down with him
+	if by_p and not on_chest and not r.has("w"): tp.y -= kneels
 	if led and A.w < 0.02:   # it starts from where the hand is, and is led from there
 		A.q = A.lq if A.known else cq
 		A.p = A.lp if A.known else cp
