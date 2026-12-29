@@ -22,7 +22,7 @@ class House:
         x = w / 2; h.sides = [[(-x, h.y0), (x, h.y0)], bowed((x, h.y0), (x, h.y1), bow), [(x, h.y1), (-x, h.y1)], bowed((-x, h.y1), (-x, h.y0), bow)]          # front, right, back, left: the room on the left hand
         h.d = note(name, shapes=[name, name + '_in'], size=[round(w + 2 * r + 2 * bow, 2), round(l + 2 * r, 2)], floor=.10, doors=[], fires=[], smokes=[], shafts=[], panes=[], lamps=[], beds=[], seats=[], walls=[], solids=[], slabs=[], things=[])
         h.d['rooms'] = [dict(x0=round(-w / 2, 2), x1=round(w / 2, 2), z0=round(-l / 2, 2), z1=round(l / 2, 2), y=.10, eave=round(float(h.roof.z(w / 2, 0)), 2), ridge=round(ridge - .05, 2), along=0)]
-        h.d['roof'] = dict(half=round(h.roof.half, 2), z0=round(h.y0 - over, 2), z1=round(h.y1 + over, 2), eave=round(float(h.roof.z(h.roof.half, 0)), 2), ridge=round(ridge, 2), snow=.42)
+        h.d['roof'] = dict(half=round(h.roof.half, 2), z0=round(h.y0 - h.roof.o0, 2), z1=round(h.y1 + h.roof.o1, 2), eave=round(float(h.roof.z(h.roof.half, 0)), 2), ridge=round(ridge, 2), snow=.42)
 
     def place(h, side, s):
         """a point s metres along a side, and the way that side looks out"""
@@ -43,7 +43,7 @@ class House:
         b.white(paintsnow(turn(join([snowsheet(lambda u, v: np.stack([u, v, u * 0], -1), (-w / 2 - .30, w / 2 + .30), (-.20, .13), .20, seed, (.03, .06), .04, .12, .04, step=.2, corner=.10)]), math.atan2(D[1], D[0]), tuple(q + N * (r + .10) + V(0, 0, .15))), seed)) if not far() else 0
         if not far(): h.d['doors'].append(dict(at=g3(p + V(0, 0, z)), yaw=yaw_of(N), w=w, h=hh, leaf=leaf, hinge=g3(p - D * (w / 2 - .01) + V(0, 0, z))))
 
-    def window(h, b, side, s, z, w=.8, hh=.62, nx=3, ny=2, seed=0, shutters=True, warm=True, sill=True):
+    def window(h, b, side, s, z, w=.8, hh=.62, nx=3, ny=2, seed=0, shutters=True, warm=True, sill=True, paint=None):
         p, D, N, _ = h.place(side, s); r = h.r; c = p + V(0, 0, z + hh / 2); h.holes[side].append((s - w / 2 - .07, s + w / 2 + .07, z - .07, z + hh + .07)); a, l = panes(c + N * (r * .55), w, hh, N, nx, ny, seed); b += a; b.shine(l); th = math.atan2(D[1], D[0])
         for sg in (-1, 1): b += beam(c + D * sg * (w / 2 + .035) - V(0, 0, hh / 2 + .05), c + D * sg * (w / 2 + .035) + V(0, 0, hh / 2 + .05), .07, r * 2 + .04, PALE, N)          # through the wall
         for sg in (-1, 1): b += beam(c + V(0, 0, sg * (hh / 2 + .035)) - D * (w / 2 + .07), c + V(0, 0, sg * (hh / 2 + .035)) + D * (w / 2 + .07), .07, r * 2 + .04, PALE, N)
@@ -52,7 +52,7 @@ class House:
             b.white(turn(snowsheet(lambda u, v: np.stack([u, v, u * 0], -1), (-w / 2 - .14, w / 2 + .14), (-.07, .07), .11, seed, (.02, .03), .02, .07, .05, step=.2, corner=.05), th, tuple(q + V(0, 0, .03))))
         if shutters:
             for sg in (-1, 1):
-                q = c + D * sg * (w / 2 + .10 + w * .26) + N * (r + .09); b += beam(q - V(0, 0, hh / 2 + .06), q + V(0, 0, hh / 2 + .06), w * .50, .035, SMOKED if seed % 2 else PALE, N, 95 + seed + sg)
+                q = c + D * sg * (w / 2 + .10 + w * .26) + N * (r + .09); b += beam(q - V(0, 0, hh / 2 + .06), q + V(0, 0, hh / 2 + .06), w * .50, .035, paint or (SMOKED if seed % 2 else PALE), N, 95 + seed + sg)
                 if not far():
                     for dz in (-.30, .30): b += beam(q + N * .025 + V(0, 0, dz * hh) - D * w * .23, q + N * .025 + V(0, 0, dz * hh) + D * w * .23, .06, .025, PALE, N, 3)
                     b += moon(q + N * .02, w * .11, N, .32, h=.014, side=sg)
@@ -91,6 +91,21 @@ class House:
                 yy = y + sg * (jut * .6 + (.030 if i % 2 else 0)); cc = vary(c[R.randint(4)], R, .10); ci = vary(SMOKED[R.randint(4)], R, .10); g = R.uniform(.86, 1.08); zs = np.linspace(a, d, pick(4, 2)); P = lambda o, ins: np.array([[(x0 - .015 + ins, yy + o * .8, min(z_, t0)), (x0 + .012 + ins, yy + o, min(z_, t0)), (x1 - .012 - ins, yy + o, min(z_, t1)), (x1 + .015 - ins, yy + o * .8, min(z_, t1))] for z_ in zs]); k = np.array([.62, 1, 1, .62]) * (g * (.86 + .28 * noise(zs * 1.3 + i * 3.3, seed)))[:, None]
                 for o, cq in ((sg * t / 2, cc), (-sg * t / 2, ci)): w_ = DRY if o * sg < 0 else 0; s = net(P(o, 0), cq * k[..., None], w=w_); b += s if s.n[0][1] * o > 0 else net(P(o, 0), cq * k[..., None], flip=True, w=w_)
 
+    def lantern(h, b, side, s, z=2.35, seed=0, e=1.1):
+        p, D, N, _ = h.place(side, s); c = bracket(b, p + N * (h.r + .02) + V(0, 0, z + .36), N, seed)
+        if not far(): h.d['lamps'].append(dict(at=g3(c), warm=True, under=False, e=e, reach=8))
+
+    def wood(h, b, side, s0, s1, top, seed=0):
+        p, D, N, _ = h.place(side, s0); q = h.place(side, s1)[0]; o = N * (h.r + .02); stack(b, p + o, q + o, top, seed=seed)
+        if not far():
+            for u in np.arange(s0 + .25, s1, .45): c = h.place(side, u)[0] + N * (h.r + .24); h.d['solids'].append([round(float(c[0]), 2), round(float(-c[1]), 2), .28, round(top, 2)])
+
+    def drifts(h, b, side, s0, s1, w=.7, hh=.55, seed=0):
+        """snow blown up against a wall"""
+        P = []
+        for u in np.linspace(s0, s1, 7): p, D, N, _ = h.place(side, u); P.append(tuple((p + N * (h.r + .16))[:2]))
+        b.white(drift(P, w, hh, seed, -.55, .4))
+
     def collide(h, th=.17):
         """what stops a man: each side cut where the doors are"""
         if far(): return
@@ -109,6 +124,7 @@ def house(name, out_, in_=None, **q):
     keep = []
     def make(b): keep.append(out_(b))
     piece(name, make, **q)
+    if not keep: return
     if in_: piece(name + '_in', lambda b: in_(b, keep[0]), far_=False, indoors=True)
     else: DATA[name]['shapes'] = [name]
 

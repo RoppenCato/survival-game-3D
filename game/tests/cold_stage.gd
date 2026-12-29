@@ -9,8 +9,6 @@ const MID := Vector3(-900, 60, 300)
 const LIGHT := {"dusk": {"sun": Vector3(.20, .27, .46), "d": Vector3(-.55, .52, .62), "hs": Vector3(.235, .315, .60), "hg": Vector3(.14, .18, .33), "skyTop": "16264f", "skyHor": "56699f", "fogC": "3d5088", "cloud": "7f8fbe", "belt": "8a7fa8", "glow": "b98f9c", "gk": .25, "night": .45, "fogD": .0042, "hour": 21.0},
 	"night": {"sun": Vector3(.08, .11, .20), "d": Vector3(-.4, .75, .5), "hs": Vector3(.09, .125, .26), "hg": Vector3(.05, .07, .14), "skyTop": "0a1330", "skyHor": "22345f", "fogC": "182748", "cloud": "3d4c78", "belt": "22345f", "glow": "22345f", "gk": .0, "night": 1.0, "fogD": .0036, "hour": 23.5}}
 
-const PLANS := {}
-
 var data := {}
 var fires: Array[Node3D] = []
 var folk: Array = []
@@ -62,7 +60,17 @@ func play() -> void:
 				if l.s: print("LAMP %.1f %.1f %.1f  e %.2f reach %.1f shade %s under %s k %.2f" % [l.s.at.x - MID.x, l.s.at.y - MID.y, l.s.at.z - MID.z, l.o.light_energy, l.o.omni_range, l.o.shadow_enabled, l.s.under, l.k])
 	if main.args.has("walk"): await _through()
 
-func _plan(_n: String) -> Array: return []
+## [name, x, z, turned (degrees), height, more]. A street of Skuggaby: from the mouth at the fjord up through the round to the market and the hall in the mountain.
+func _plan(n: String) -> Array:
+	var L := [["cold_lane_mouth", 0, 22, 0]]
+	for i in 4: L.append_array([["cold_lane_%d" % [1, 3, 2, 1][i], 0, 19 - i * 4, 180 * (i % 2)], ["cold_way_%d" % (1 + i % 2), 0, 19 - i * 4, 0]])
+	L.append_array([["cold_way_1", 0, 23, 0], ["cold_lane_join", 0, 5, 0], ["cold_lane_round", 0, 0.4, 0], ["cold_way_round", 0, 0.4, 0],
+		["cold_rowhouse_2", -8.1, 18.4, 90], ["cold_home", -6.25, 12.9, 90], ["cold_rowhouse_1", -7.85, 7.1, 90], ["cold_weaver", 7.75, 17.6, -90], ["cold_rowhouse_3", 7.5, 10.6, -90], ["cold_longhouse", 14.9, 0.4, -90],
+		["cold_lane_side", 2.95, 6.0, 180, 0.0], ["cold_lane_join", -4.6, 0.4, -90], ["cold_lane_1", -6.6, 0.4, 90], ["cold_way_2", -6.6, 0.4, 90], ["cold_lane_2", -10.6, 0.4, 90], ["cold_way_1", -10.6, 0.4, 90], ["cold_store", -10.0, -6.2, 0],
+		["cold_lane_join", 0, -4.2, 180], ["cold_lane_1", 0, -6.2, 0], ["cold_way_1", 0, -6.2, 0], ["cold_lane_3", 0, -10.2, 0], ["cold_way_2", 0, -10.2, 0], ["cold_lane_join", 0, -12.2, 0],
+		["cold_market", 0, -21.7, 0], ["cold_way_market", 0, -21.7, 0], ["cold_hall", 0, -43.2, 0], ["cold_trollhome", -15.4, -21.7, 90], ["cold_smithy", 14.8, -21.7, -90], ["cold_bath", 8.6, -9.3, -90]])
+	if n == "market": return L.filter(func(q): return q[2] < 2.0)
+	return L
 
 func _wait(s: float) -> void:
 	for i in int(s * 30.0):
