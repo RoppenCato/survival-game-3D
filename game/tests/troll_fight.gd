@@ -1,5 +1,5 @@
 extends "res://tests/fight_test.gd"
-## The trolls fought by script, in their ring:   sh tools/run.sh bot=troll_fight out=C:/folder who=brute [only=arms,men,knees,stone,rock,held] [n=12]
+## The trolls fought by script, in their ring:   sh tools/run.sh bot=troll_fight out=C:/folder who=brute [only=arms,men,gear,knees,stone,rock,held] [n=12]
 ## A player here is one number, his skill: how often he sees a blow coming and does something about it.
 
 var who := "brute"
@@ -120,6 +120,24 @@ func _feet(b: Troll, o: Dictionary) -> void:
 			o["in"] = maxf(o["in"], -high)
 			_soles[q.k] = at
 		else: _soles.erase(q.k)
+
+## The same man, who sees seven blows of ten coming, in what chapter 1 gives him and in what chapter 2 gives him. row=0 or 1: only the one. Rounds of several runs (seed=) are added up from the lines that begin with GEAR.
+func _gear() -> void:
+	var skill := float(main.args.get("skill", "0.7"))
+	for q: Array in [["flintAxe", "wolf"], ["ironSword", "mail"]].slice(int(main.args.get("row", "0")), int(main.args.get("row", "1")) + 1):
+		var won := 0
+		var by := {}
+		var L := []
+		var left := 0.0
+		for i in N:
+			var o: Dictionary = await one(skill, [q[0]], q[1])
+			won += int(o.won)
+			if o.fell: by[them().last_n if them() else "?"] = by.get(them().last_n if them() else "?", 0) + 1
+			elif not o.won: by["time"] = by.get("time", 0) + 1
+			L.append(roundi(o.secs))
+			left += (o.hp if o.won else o.his) / N
+			await get_tree().process_frame
+		say("GEAR %s %s %s %.2f won %d of %d secs %s left %.0f by %s" % [who, q[0], q[1], skill, won, N, L, left, JSON.stringify(by)])
 
 func _men() -> void:
 	for q: Array in [["flintSpear", "leather", 0.3], ["flintSpear", "leather", 0.7], ["flintAxe", "wolf", 0.7], ["ironSword", "wolf", 0.85], ["ironSword", "wolf", 1.0]].slice(int(main.args.get("row", "0"))):

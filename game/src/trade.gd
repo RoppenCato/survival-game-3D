@@ -27,8 +27,8 @@ const TURN := 3               ## and other rare things lie out
 const WHO := {
 	"skjalm": {"sub": "Arms", "sells": {"ironArrow": 60, "javelin": 9, "shortSeax": 2, "seax": 2, "raidAxe": 2, "raidSpear": 2, "ironSword": 2, "paintShield": 2, "ironCap": 2}, "out": 3,
 		"rare": ["crestedHelm", "nasalHelm", "mailShirt", "longSword", "crossbow", "morningStar", "waveSword", "bodkinArrow", "daneAxe"],
-		"wants": ["arms", "shields", "wolfPelt", "bearPelt"]},
-	"estrid": {"sub": "Cloth", "sells": {"cloth": 24, "sailcloth": 6, "leather": 20, "flax": 40, "woolHood": 2, "boundLegs": 1, "woolCloak": 1}, "out": 1, "rare": ["paddedCoat", "highBoots", "wolfCloak"], "wants": ["worn", "leather", "wolfPelt", "bearPelt", "flax", "sailcloth"]},
+		"wants": ["arms", "shields", "wolfPelt", "bearPelt", "trollHide", "trollTooth"]},
+	"estrid": {"sub": "Cloth", "sells": {"cloth": 24, "sailcloth": 6, "leather": 20, "flax": 40, "woolHood": 2, "boundLegs": 1, "woolCloak": 1}, "out": 1, "rare": ["paddedCoat", "highBoots", "wolfCloak"], "wants": ["worn", "leather", "wolfPelt", "bearPelt", "trollHide", "flax", "sailcloth"]},
 	"bodil": {"sub": "Food", "sells": {"apple": 24, "smokedFish": 8, "salt": 20, "boarStew": 4, "mushroom": 12}, "out": 1, "rare": ["healingDrink", "venisonBerries", "angelicaBroth"], "wants": ["food", "raw", "salt"]},
 	"eadric": {"sub": "Smith's gear", "sells": {"ironBar": 16, "copperBar": 12, "charcoal": 40, "copperAxe": 1, "copperPick": 1}, "out": 1, "rare": ["ironPick", "beardedAxe", "ironMace"],
 		"wants": ["copperOre", "copperBar", "ironBar", "charcoal", "arms", "antler"]},
