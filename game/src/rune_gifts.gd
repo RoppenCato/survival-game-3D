@@ -1,0 +1,402 @@
+class_name RuneGifts
+extends RefCounted
+## The gifts of the body: what the runes of hand, foot, eye and heart do, always on (the list and the numbers: Runes.DEF). Hush, creep, guard, owed and berries are asked of runes.gd as before;
+## here are those that have to see what happens: a blow that lands, a landing, tracks on the ground, what stands behind a wall, where an arrow will fall, the blow that should have felled him.
+
+static var _ran := 9.0           ## seconds since he sprinted
+static var _top := 0.0           ## the highest he has been since his feet left the ground
+static var fell_by := 0.0        ## and so far below it he is, or was as he landed
+static var _hits := {}           ## the Wolf's tooth: {foe's own number: [how many, when]}
+static var _still := 0.0
+static var _sees := 0.0          ## how much the Raven's sight sees now, 0 to 1
+static var _seen := {}           ## {foe: true} those who have its overlay
+static var _seen_mat: ShaderMaterial
+static var finds := []           ## what lies hidden near him: [{p, k}], for the HUD
+static var _look_t := 0.0
+static var free_blow := false    ## his next blow costs no breath (the Raven-feeder, twice grown)
+static var _prints: MultiMeshInstance3D
+static var _track_t := 0.0
+static var _beads: MultiMeshInstance3D
+static var _mark: MeshInstance3D
+static var _aimed := 0.0
+static var _met := {}
+
+static func start() -> void:
+	_ran = 9.0
+	_hits = {}
+	_seen = {}
+	_met = {}
+	finds = []
+	free_blow = false
+	_sees = 0.0
+	_prints = null
+	_beads = null
+	_mark = null
+
+static func _on(id: String) -> bool: return Runes.on(id)
+static func _step(id: String) -> int: return Runes.step(id)
+
+# ---------------------------------------------------------------- the hand
+
+## A blow of his is about to land on b with dmg: how hard it lands. o: what Foe.hurt was told. held: a shield is in its way.
+static func strikes(b: Foe, dmg: float, o: Dictionary) -> float:
+	if o.has("rune") or Fight._cut.is_empty(): return dmg      # a rune's own harm, or an arrow
+	var h: Hero = Main.it.hero
+	var u := Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized()
+	var boss: bool = b.K.has("boss")
+	if _on("running") and _ran < 0.55:
+		dmg *= Runes.num("running", "k")
+		b.push += u * (2.0 if boss else 6.5)
+		if _step("running") > 0: RuneMarks.lay(b, "bleeding", 5.0)
+		if _step("running") > 1: b.open = maxf(b.open, 0.8)
+		Bits.cloud(h.p, u * 2.0, 0.9)
+		RuneFx.sound("running", b.p, [["thud", 0.9, 1.2]])
+		Runes.used("running")
+	if _on("height"):
+		var over := maxf(h.p.y - b.p.y, fell_by if not h.ground or h.one.has("leap") else 0.0)
+		if over > 0.55:
+			var grown := _step("height")
+			dmg *= Runes.num("height", "k") + (minf(1.2, (over - 0.55) * 0.22) if grown > 0 else 0.0)
+			var down := not boss and (b.K.r < 0.6 or RuneMarks.has(b, "dazed"))
+			var long := 2.4 if grown > 1 and RuneMarks.has(b, "dazed") else 1.3
+			if down: RuneMoves.soon(0.0, func() -> void:
+				if not is_instance_valid(b) or not b.alive: return
+				b.stagger(long)
+				b.open = maxf(b.open, long)
+				b.hop = 0.0
+				b._rock_v += Vector2(5.0, 0.0))
+			RuneFx.quake(b.p, 1.2)
+			RuneFx.sound("height", b.p, [["thud", 1.2, 0.7]])
+			Runes.used("height")
+	if _on("tooth"):
+		var k := b.get_instance_id()
+		var q: Array = _hits.get(k, [0, -9.0])
+		q = [q[0] + 1 if Foes.clock - q[1] < 6.0 else 1, Foes.clock]
+		if q[0] >= int(Runes.num("tooth", "n_")):
+			q[0] = 0
+			RuneMarks.lay(b, "bleeding", 13.0 if _step("tooth") > 1 else 8.0)
+			Bits.burst("blood", b.p + Vector3(0, b.K.tall * 0.65, 0), 14, 0.1, 1.2, u * 2.0)
+			RuneFx.sound("tooth", b.p, [["cut", 1.0, 1.2]])
+			Runes.used("tooth")
+		if _hits.size() > 40: _hits.clear()
+		_hits[k] = q
+	return dmg
+
+## A foe has fallen by his hand.
+static func fell(b: Foe = null) -> void:
+	if not _on("bloodlust"): return
+	var more := b != null and _step("bloodlust") > 0 and b.marks.has("bleeding")
+	Fight.heal_to(minf(Play.max_hp(), Fight.hp() + Play.max_hp() * Runes.DEF.bloodlust.heal * (2.0 if more else 1.0)))
+	if _step("bloodlust") > 1: free_blow = true
+	Runes.used("bloodlust")
+
+# ---------------------------------------------------------------- the heart
+
+## A blow has landed on him; caught: on his shield.
+static func struck(caught := false) -> void:
+	if not _on("grudge") or caught and _step("grudge") < 2: return
+	for place: String in Runes.MOVES: RuneMoves.fill(place, 2 if _step("grudge") > 0 and not caught else 1)
+	Runes.used("grudge")
+
+## Who strikes the Stone guard is thrown back, once it has grown.
+static func caught(b: Foe) -> void:
+	struck(true)
+	if _on("stoneGuard") and _step("stoneGuard") > 1 and is_instance_valid(b) and not b.K.has("boss"):
+		b.push -= Vector3(sin(b.yaw), 0, cos(b.yaw)) * 6.0
+		b.bal_up(30.0)
+
+## He should have fallen of this blow. True: he does not, once a day.
+static func unfallen() -> bool:
+	if not _on("einherjar") or int(Play.S.blood.get("stood", 0)) == int(Play.S.day.n): return false
+	Play.S.blood.stood = int(Play.S.day.n)
+	var h: Hero = Main.it.hero
+	Fight.heal_to(Play.max_hp() * Runes.num("einherjar", "heal"))
+	Play.S.st = Play.max_st()
+	Fight.hold(0.16)
+	Fight.slow("last")
+	RuneFx.quake(h.p, 3.0)
+	RuneFx.ring(h.p, 6.5, 0.6, 0.6)
+	RuneFx.sound("einherjar", h.p, [["bigpain", 1.0, 0.8], ["parry", 1.0, 0.7], ["thud", 1.4, 0.6]])
+	for b: Foe in Beasts.list:
+		if not b.alive or b.d > 6.5 or b.K.has("tame"): continue
+		b.push += Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized() * (3.0 if b.K.has("boss") else 11.0)
+		RuneMarks.lay(b, "afraid", 6.0)
+	if _step("einherjar") > 1: for place: String in Runes.MOVES: RuneMoves.fill(place, 99)
+	UI.flash("parry")
+	Runes.used("einherjar")
+	return true
+
+# ---------------------------------------------------------------- the foot
+
+## How much faster (or less slowed) the ground lets him go.
+static func pace() -> float:
+	if not _on("ull"): return 1.0
+	var h: Hero = Main.it.hero
+	var k := 1.0
+	if h.hill > 0.0: k /= 1.0 - 0.38 * smoothstep(0.85, Hero.STEEP, h.hill)
+	elif h.hill < -0.12: k *= 1.0 + 0.42 * smoothstep(0.12, 0.7, -h.hill)
+	if _slides(h): k *= 1.24 if _step("ull") > 0 else 1.12
+	return k
+
+static func _slides(h: Hero) -> bool: return h.ground and not h.swim and Bits.under(h.p) == "snow"
+
+## His feet have come down; hard: how fast he fell.
+static func landed(hard: float) -> void:
+	var h: Hero = Main.it.hero
+	fell_by = maxf(0.0, _top - h.p.y)
+	if not _on("landing") or hard < 7.7 or fell_by < 1.75: return      # a leap on the flat is 1.4 m
+	var grown := _step("landing")
+	var r := minf(5.5, 1.9 + (fell_by - 1.7) * (0.45 if grown > 1 else 0.25))
+	RuneFx.quake(h.p, r)
+	RuneFx.ring(h.p, r, 0.35, 0.2)
+	RuneFx.sound("landing", h.p, [["thud", 1.5, 0.65], ["rock", 0.6, 0.8]])
+	var any := false
+	for b: Foe in Beasts.list.duplicate():
+		if not b.alive or b.d > r + b.K.r or b.K.has("tame") or absf(b.p.y - h.p.y) > 1.6: continue
+		any = true
+		RuneMoves.hurt(b, Runes.DEF.landing.d * (1.0 + minf(1.5, fell_by * 0.2)), h.p, 1.8, "landing")
+		if not b.alive: continue
+		b.push += Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized() * (2.0 if b.K.has("boss") else 8.0)
+		if not b.K.has("boss"): b.stagger(0.8)
+		if grown > 0: RuneMarks.lay(b, "dazed")
+	if any:
+		Fight.hold(0.09)
+		Fight.nudge("last")
+		Runes.used("landing")
+
+# ---------------------------------------------------------------- once a frame
+
+static func tick(dt: float) -> void:
+	var h: Hero = Main.it.hero
+	_ran = 0.0 if h.speed > Hero.SPRINTS and h.ground and h.one.is_empty() else _ran + dt
+	if h.ground or h.swim:
+		if h.ground and _top - h.p.y > 0.05 and not h.one.has("leap"): fell_by = maxf(0.0, fell_by - dt * 6.0)
+		_top = h.p.y
+	else:
+		_top = maxf(_top, h.p.y)
+		fell_by = maxf(0.0, _top - h.p.y)
+	if _on("ull"):
+		var hot := _slides(h) and h.speed > 1.0 or absf(h.hill) > 0.3 and h.speed > 1.0
+		if hot: Runes.used("ull", h.speed * dt)
+		if _step("ull") > 1 and h.hill < -0.12 and h.speed > Hero.SPRINTS: Play.S.st = minf(Play.max_st(), Play.S.st + 14.0 * dt)
+		if h.hill < -0.2 and h.speed > Hero.SPRINTS and randf() < dt * 9.0: Bits.cloud(h.p, -Vector3(h.v.x, 0, h.v.z) * 0.15, 0.45)
+	_sight(h, dt)
+	_tracks(h, dt)
+	_arc_of(h, dt)
+
+# ---------------------------------------------------------------- the eye: through walls
+
+static func _sight(h: Hero, dt: float) -> void:
+	var on := _on("sight")
+	_still = _still + dt if h.speed < 0.3 and h.ground else 0.0
+	var to := 1.0 if on and (_still > 0.9 or _step("sight") > 1 and _sees > 0.0 and h.speed < Hero.RUNS) else 0.0
+	var was := _sees
+	_sees = move_toward(_sees, to, dt / (0.6 if to > 0.0 else 1.6))
+	if was <= 0.0 and _sees <= 0.0:
+		finds = []
+		return
+	if was <= 0.0:
+		Runes.used("sight")
+		RuneFx.sound("sight", h.p, [["rise", 0.25, 1.6]])
+	if _seen_mat == null: _seen_mat = RuneFx.mat("rune_seen", 9)
+	_seen_mat.set_shader_parameter("k", _sees)
+	_look_t -= dt
+	if _look_t > 0.0 and _sees > 0.0: return
+	_look_t = 0.4
+	var far := Runes.num("sight", "far")
+	for b: Foe in Beasts.list:
+		var near := b.alive and b.d < far and _sees > 0.0 and b.fig != null
+		if near == _seen.has(b): continue
+		if near: _seen[b] = true
+		else: _seen.erase(b)
+		_over(b, _seen_mat if near else null)
+	for b: Variant in _seen.keys(): if not is_instance_valid(b): _seen.erase(b)
+	finds = []
+	if _sees <= 0.0: return
+	for q: Dictionary in Play.S.get("lying", []):
+		if q.has("x") and Vector2(q.x - h.p.x, q.z - h.p.z).length() < far: finds.append({"p": Vector3(q.x, q.y + 0.3, q.z), "k": "thing"})
+	for b: Variant in Things.chests if "chests" in Things else []:
+		if Vector2(b.x - h.p.x, b.z - h.p.z).length() < far: finds.append({"p": Vector3(b.x, b.y + 0.5, b.z), "k": "chest"})
+	for g: Dictionary in Gather.around(h.p.x, h.p.z, far * 0.7):
+		if g.get("off", false) or not g.k in ["flint", "stone", "berry", "herb", "mushroom", "root"]: continue
+		if finds.size() < 24: finds.append({"p": Vector3(g.x, Land.height(g.x, g.z) + 0.3, g.z), "k": "small"})
+
+static func _over(b: Foe, m: Material) -> void:
+	for q: Node in b.fig.find_children("*", "MeshInstance3D", true, false):
+		var i := q as MeshInstance3D
+		if m == null and i.material_overlay == _seen_mat or m != null and i.material_overlay == null: i.material_overlay = m
+
+## What the sight has found, on the glass: a small ring in ink where each thing lies.
+static func draw(c: CanvasItem, seen: Callable) -> void:
+	if _sees <= 0.0: return
+	for q: Dictionary in finds:
+		var at: Variant = seen.call(q.p)
+		if at == null: continue
+		var r := 9.0 if q.k == "chest" else 6.5 if q.k == "thing" else 3.5
+		c.draw_arc(at, r, 0, TAU, 24, Color(RuneMarks.INK, 0.8 * _sees), 4.5, true)
+		c.draw_arc(at, r, 0, TAU, 24, Color(UiLook.CREAM, 0.95 * _sees), 2.0, true)
+
+# ---------------------------------------------------------------- the eye: tracks
+
+const PRINTS := 26
+
+static func _tracks(h: Hero, dt: float) -> void:
+	_track_t -= dt
+	if _track_t > 0.0: return
+	_track_t = 0.25
+	var on := _on("tracker") and h.ground and not h.swim and not Cave.inside() and not Arena.here
+	if not on:
+		if _prints: _prints.visible = false
+		return
+	if _prints == null or not is_instance_valid(_prints): _prints = _many(PRINTS, _hoof(), Color(0.13, 0.085, 0.05, 0.85))
+	var best: Foe = null
+	var m := Runes.num("tracker", "far")
+	for b: Foe in Beasts.list:
+		if not b.alive or b.K.has("man") or b.K.has("tame") or not b.calm(): continue
+		if _step("tracker") < 2 and not b.k in ["deer", "boar"]: continue
+		var d := Vector2(b.p.x - h.p.x, b.p.z - h.p.z).length()      # (far off, a beast's own count of it stands still)
+		if d < m:
+			m = d
+			best = b
+	_prints.visible = best != null
+	if best == null: return
+	if m < 9.0:
+		if not _met.has(best.get_instance_id()):
+			_met[best.get_instance_id()] = 1
+			Runes.used("tracker")
+		_prints.visible = false
+		return
+	var way := Vector2(best.p.x - h.p.x, best.p.z - h.p.z)
+	var u := way / m
+	var side := Vector2(u.y, -u.x)
+	var mm := _prints.multimesh
+	# laid at fixed places along the way, so that they lie still as he comes on; and never straight: a beast wanders
+	var from := Vector2(best.p.x, best.p.z)
+	var last := int(m / 0.62)
+	for i in PRINTS:
+		var n := last - 3 - i                                    # counted from the beast
+		if n < 2:
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+			continue
+		var back := n * 0.62
+		var bend := sin(back * 0.21 + best.hx) * 1.5 * smoothstep(3.0, 9.0, back) * smoothstep(0.0, 4.0, m - back)
+		var q := from - u * back + side * (bend + (0.13 if n % 2 else -0.13))
+		var y := Land.height(q.x, q.y)
+		if y < 0.05: mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		else:
+			var up := Land.normal(q.x, q.y)
+			var f := Vector3(u.x, 0, u.y)
+			f = (f - up * f.dot(up)).normalized()
+			var k := 1.0 - 0.35 * smoothstep(0.6, 1.0, i / float(PRINTS))
+			mm.set_instance_transform(i, Transform3D(Basis(f.cross(up) * -k, up, f * k), Vector3(q.x, y + 0.025, q.y)))
+
+## A cloven foot's mark, 14 cm long: two halves.
+static func _hoof() -> ArrayMesh:
+	var p := PackedVector3Array()
+	var ix := PackedInt32Array()
+	for s: float in [-1.0, 1.0]:
+		var n := p.size()
+		var l := [Vector2(0.012, 0.085), Vector2(0.040, 0.050), Vector2(0.050, 0.0), Vector2(0.040, -0.050), Vector2(0.014, -0.060)]
+		for q: Vector2 in l: p.append(Vector3(q.x * s * 1.5, 0, q.y * 1.5))
+		for i in range(1, l.size() - 1): ix.append_array([n, n + i, n + i + 1] if s > 0.0 else [n, n + i + 1, n + i])
+	return RuneFx._made(p, PackedVector2Array(), ix)
+
+static func _many(n: int, mesh: Mesh, col: Color, on_top := false) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = n
+	var m := MultiMeshInstance3D.new()
+	m.multimesh = mm
+	var w := StandardMaterial3D.new()
+	w.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	w.albedo_color = col
+	w.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	w.cull_mode = BaseMaterial3D.CULL_DISABLED
+	w.no_depth_test = on_top
+	w.render_priority = 9
+	m.material_override = w
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+	RuneFx.it.add_child(m)
+	return m
+
+# ---------------------------------------------------------------- the eye: where it will fall
+
+const BEADS := 18
+
+## While he aims: a row of small beads along the way it would go, and a ring where it comes down.
+static func _arc_of(h: Hero, dt: float) -> void:
+	var k := Fight.hand_kind()
+	var on: bool = _on("archer") and h.fixed == null and (Fight.rmb and k == "bow" and Fight.draw > 0.15 and Fight.armed() or Fight.rmb and k == "cross" and Fight.cocked >= 1.0 or Fight.aiming())
+	_aimed = move_toward(_aimed, 1.0 if on else 0.0, dt * 7.0)
+	if _aimed <= 0.0:
+		if _beads:
+			_beads.visible = false
+			_mark.visible = false
+		return
+	if _beads == null or not is_instance_valid(_beads):
+		var s := SphereMesh.new()
+		s.radius = 0.028
+		s.height = 0.056
+		s.radial_segments = 8
+		s.rings = 4
+		_beads = _many(BEADS, s, Color(1.0, 0.95, 0.80, 0.9), true)
+		_mark = RuneFx._bare(RuneFx.arc(0.80, 1.0, TAU, 28), (_beads.material_override as StandardMaterial3D).duplicate())
+		RuneFx.it.add_child(_mark)
+	if not on: return
+	var way := would_fly(h, k)
+	var line: PackedVector3Array = way.line
+	_beads.visible = line.size() > 2
+	_mark.visible = _beads.visible
+	if not _beads.visible: return
+	var long := 0.0
+	for i in range(1, line.size()): long += line[i].distance_to(line[i - 1])
+	var gap := maxf(0.8, long / (BEADS + 1.0))
+	var next := maxf(2.2, gap)
+	var gone := 0.0
+	var n := 0
+	for i in range(1, line.size()):
+		var l := line[i].distance_to(line[i - 1])
+		while next <= gone + l and n < BEADS:
+			var at := line[i - 1].lerp(line[i], (next - gone) / maxf(1e-4, l))
+			var size := clampf(at.distance_to(Main.it.cam.global_position) * 0.055, 0.5, 2.2) * _aimed
+			_beads.multimesh.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3.ONE * size), at))
+			n += 1
+			next += gap
+		gone += l
+	for i in range(n, BEADS): _beads.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	var end := line[line.size() - 1]
+	var up: Vector3 = way.up
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	var r := clampf(end.distance_to(Main.it.cam.global_position) * 0.022, 0.12, 0.6)
+	_mark.global_transform = Transform3D(Basis(side, up, side.cross(up)).scaled(Vector3.ONE * r), end + up * 0.04)
+
+## The way it would go if he let it go now: {line, up: how what it strikes looks}. The same sums as in fight.gd.
+static func would_fly(h: Hero, k: String) -> Dictionary:
+	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
+	var p := h.p + f * 0.75 + Vector3(-f.z, 0, f.x) * 0.10 + Vector3(0, 1.45, 0)
+	var Q: Dictionary = Fight.BOW if k == "bow" else Fight.CROSS if k == "cross" else Fight.THROW.get(k, Fight.BOW)
+	var speed: float = Q.speed * ((0.55 + 0.45 * Fight.draw) if k == "bow" else 1.0)
+	var v: Vector3 = RuneMoves.toward(p, Q, speed, k)
+	var line := PackedVector3Array([p])
+	var up := Vector3.UP
+	for i in 90:
+		var q := p + v * 0.035
+		v.y -= Q.drop * 0.035
+		var m: Variant = Beasts.met(p, q, 0.05)
+		if m:
+			line.append(p.lerp(q, m.t))
+			up = -v.normalized()
+			break
+		var s := RuneMoves.stops(p, q)
+		if not s.is_empty():
+			line.append(s.at)
+			up = s.n
+			break
+		if q.y < Sea.over(q.x, q.z, -1.0) and Land.height(q.x, q.z) < -0.1:
+			line.append(q)
+			break
+		line.append(q)
+		p = q
+	return {"line": line, "up": up}

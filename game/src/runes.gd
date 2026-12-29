@@ -1,24 +1,97 @@
 class_name Runes
 extends RefCounted
-## His runes and the altar of his own (docs/runes-rework.md, Robin, 2026-10-23; what of it stands in chapter 1 is mine): at a season's end a beast is laid on his stones,
-## a storm comes up, three stones rise and he takes one; lightning breaks the others, and by morning the season has turned. The beast decides how strong the offer is.
-## There are four places in him, hand, foot, eye and heart, one rune in each. Every rune he owns stands as a small stone round the altar, and only there is another woken, with his own blood.
+## His runes and the altar of his own (docs/runes-rework.md, Robin, 2026-10-23; the rework for three dimensions and what stands of it is mine, 2026-12-29).
+## There are eight places in him and one rune in each. Four are moves: the heavy blow, the guard's blow, the dash, the shot and the throw; their runes drink the blood he draws, and full, the next such
+## move is the rune's (src/rune_moves.gd). Four are gifts of the body: hand, foot, eye and heart; theirs are always with him (src/rune_gifts.gd). What runes lay on a foe is in src/rune_marks.gd.
+## At a season's end a beast is laid on his stones, a storm comes up, three stones rise and he takes one; lightning breaks the others, and by morning the season has turned. The beast decides how strong
+## the offer is. Every rune he owns stands as a small stone round the altar, and only there is another woken, with his own blood. A rune grows as it is used, twice.
 ## Ár and Bear strength (Play.S.runes) are gifts and are always with him.
 
 const LONG := 6                 ## days a season lasts at the least; after that it waits for him (Robin, 2026-10-23)
 const FIRE := 9.0               ## a fire of his must burn this near
 const YEAR := ["spring", "summer", "autumn", "winter"]
-const BEAST := {"boar": "gentle", "deer": "gentle", "wolf": "strong", "bear": "strong"}
-## slot: where it sits. how: how strong a beast calls it up. n, x: its name and what folk say it does (Lorne, LD: no numbers in the words); the rest its numbers.
+const STRENGTH := ["gentle", "strong", "wild"]
+const BEAST := {"boar": "gentle", "deer": "gentle", "wolf": "strong", "bear": "wild"}      ## a troll of any kind: wild (how_strong). A man's blood comes later.
+const MOVES := ["heavy", "guard", "dash", "shot"]
+const GIFTS := ["hand", "foot", "eye", "heart"]
+const PLACE := {"heavy": "Heavy blow", "guard": "Guard's blow", "dash": "Dash", "shot": "Shot and throw", "hand": "Hand", "foot": "Foot", "eye": "Eye", "heart": "Heart"}
+## What he does to use a place, said with the key; and for a gift what it is about.
+const HOW := {"heavy": ["Left mouse", "held"], "guard": ["Right mouse", "Left mouse"], "dash": ["Q"], "shot": ["Right mouse", "Left mouse"], "hand": "how you strike", "foot": "how you move", "eye": "what you see and find", "heart": "what you can bear"}
+const AGE := ["Newly cut", "Blooded", "Deep"]      ## a rune's three steps, in words
+## slot: its place. how: how strong a beast calls it up. n: its name; x: what it does; up: what more it does when it has grown once, and twice (no numbers in the words; Lorne, LD: LORE? for those of
+## 2026-12-29). fill: so many landed blows until a move is ready. grow: so many uses until it has grown. lays, bites: the marks it leaves and those it does more to. The rest its numbers, by step.
 ## The Cat's Hush and the Blood-debt are Robin's names (2026-10-24); the Raven-feeder and Berry-blood Robin chose from the Lore Director's (2026-12-28); the Keen Eye is the canon's.
 const DEF := {
-	"bloodlust": {"n": "The Raven-feeder", "slot": "hand", "how": "gentle", "x": "Each beast or man you bring down closes your wounds a little.", "heal": 0.05},
-	"catFoot": {"n": "The Cat's Hush", "slot": "foot", "how": "gentle", "x": "You creep nearly as fast as you walk, and ears must be close to hear you.", "pace": 3.6, "hear": 0.34},
-	"sugar": {"n": "Berry-blood", "slot": "eye", "how": "gentle", "x": "Berries you pick quicken your step a while, or until a blow lands on you.", "run": 0.12, "t": 120.0},
-	"bloodDebt": {"n": "The Blood-debt", "slot": "heart", "how": "gentle", "x": "More of what a blow took can be struck back, and you have longer to do it.", "k": 2.0, "t": 1.5},
-	"hunterStride": {"n": "The Hunter's stride", "slot": "foot", "how": "strong", "x": "No wild beast goes for you unless you struck it first. Only the Old Man does."},
-	"keenEye": {"n": "The Keen Eye", "slot": "eye", "how": "strong", "x": "Beasts close by show on the small map before you see them.", "far": 45.0},
-	"stoneGuard": {"n": "The Stone guard", "slot": "heart", "how": "strong", "x": "Your shield stops more of every blow.", "through": 0.5}}
+	# the heavy blow
+	"stoneBiter": {"n": "The Stone-biter", "slot": "heavy", "how": "gentle", "x": "The ground breaks up in a line of rock before you.", "up": ["The rock runs further.", "And it throws the dazed into the air."],
+		"fill": 5, "grow": [10, 35], "bites": ["dazed"], "long": [8.0, 11.0, 14.0], "d": 16.0},
+	"whirl": {"n": "The Whirl", "slot": "heavy", "how": "gentle", "x": "You turn a full turn and throw back all who stand round you.", "up": ["You reach further.", "And you turn twice."],
+		"fill": 5, "grow": [10, 35], "bites": ["burning"], "reach": [2.9, 3.5, 3.5], "d": 1.5},
+	"reaper": {"n": "The Reaper's wind", "slot": "heavy", "how": "strong", "x": "The blow leaves your blade and goes on through all in its way.", "up": ["It goes further.", "And it comes back."],
+		"fill": 6, "grow": [10, 35], "lays": ["bleeding"], "bites": ["burning"], "long": [13.0, 19.0, 19.0], "d": 15.0},
+	"thor": {"n": "Thor's blow", "slot": "heavy", "how": "wild", "x": "Lightning falls on the one you strike.", "up": ["It leaps on to one beside him and sets them alight.", "It leaps to three."],
+		"fill": 7, "grow": [10, 35], "lays": ["dazed", "burning"], "d": 34.0, "on": [0, 1, 3]},
+	"hawk": {"n": "The Hawk's stoop", "slot": "heavy", "how": "wild", "x": "You spring high and come down on the one you look at.", "up": ["You spring further.", "And all round him are thrown down."],
+		"fill": 6, "grow": [10, 35], "lays": ["afraid"], "far": [9.0, 13.0, 13.0], "up_by": [9.6, 11.2, 11.2], "ring": [2.6, 2.8, 4.2], "d": 16.0},
+	# the guard's blow
+	"ram": {"n": "The Ram", "slot": "guard", "how": "gentle", "x": "You rush behind your shield and carry a man with you into whatever stands behind him.", "up": ["You take two.", "And you rush further."],
+		"fill": 4, "grow": [10, 35], "lays": ["dazed"], "bites": ["afraid"], "long": [0.55, 0.55, 0.85], "most": [1, 2, 3], "d": 18.0},
+	"hook": {"n": "The Hook", "slot": "guard", "how": "gentle", "x": "A line drags the one you look at to your feet, and his shield is torn aside.", "up": ["It reaches further.", "It takes two."],
+		"fill": 4, "grow": [10, 35], "bites": ["dazed"], "far": [9.0, 15.0, 15.0], "most": [1, 1, 2]},
+	"cast": {"n": "The Shield-cast", "slot": "guard", "how": "strong", "x": "Your shield flies, bounds off two and comes back to your arm.", "up": ["It bounds off three.", "It bounds off five."],
+		"fill": 5, "grow": [10, 35], "bites": ["afraid"], "most": [2, 3, 5], "d": 13.0},
+	"cry": {"n": "The War-cry", "slot": "guard", "how": "wild", "x": "All who hear you are afraid, and their shields sink.", "up": ["It is heard further off.", "And your breath comes back."],
+		"fill": 6, "grow": [10, 35], "lays": ["afraid"], "far": [9.0, 15.0, 15.0]},
+	# the dash
+	"hare": {"n": "The Hare's leap", "slot": "dash", "how": "gentle", "x": "Your dash is a leap, from the ground or in the air.", "up": ["Higher.", "And you may leap once more before you land."],
+		"fill": 4, "grow": [15, 50], "up_by": [8.6, 10.0, 10.0]},
+	"goat": {"n": "The Goat's foot", "slot": "dash", "how": "gentle", "x": "You run straight up rock too steep to climb.", "up": ["Higher.", "Higher still."],
+		"fill": 3, "grow": [12, 40], "high": [6.0, 10.0, 16.0]},
+	"seal": {"n": "The Seal's way", "slot": "dash", "how": "strong", "x": "In water you shoot forward, and out of it. On land you slide and take their legs.", "up": ["Further.", "And they lie dazed."],
+		"fill": 4, "grow": [15, 50], "lays": ["dazed"], "long": [0.75, 1.0, 1.0]},
+	"shadow": {"n": "The Shadow", "slot": "dash", "how": "strong", "x": "You are gone from their eyes a moment. Your first blow then strikes as from behind.", "up": ["For longer.", "And it kills the one who bleeds."],
+		"fill": 5, "grow": [15, 50], "bites": ["bleeding", "afraid"], "t": [3.0, 5.0, 5.0]},
+	"raven": {"n": "The Raven's cloak", "slot": "dash", "how": "wild", "x": "You spring up and glide on your cloak, wherever you look.", "up": ["Further.", "As far as the wind holds."],
+		"fill": 5, "grow": [15, 50], "t": [5.0, 9.0, 20.0]},
+	# the shot and the throw
+	"pin": {"n": "The Pin", "slot": "shot", "how": "gentle", "x": "Your shot nails him to the ground, or to the tree behind him.", "up": ["He stays longer.", "Longer still."],
+		"fill": 3, "grow": [10, 35], "lays": ["bleeding"], "t": [4.0, 6.0, 9.0]},
+	"rain": {"n": "The Rain", "slot": "shot", "how": "strong", "x": "Where your shot falls, arrows fall after it from the sky.", "up": ["More of them.", "As thick as hail."],
+		"fill": 4, "grow": [10, 35], "bites": ["bleeding"], "n_": [4, 7, 12], "d": 13.0},
+	"homing": {"n": "The Homecoming", "slot": "shot", "how": "strong", "x": "What you throw comes back to your hand through whoever stands between. An arrow turns and finds one more.", "up": ["Two more.", "All who bleed."],
+		"fill": 3, "grow": [10, 35], "bites": ["bleeding"], "most": [1, 2, 6]},
+	"fire": {"n": "The Fire-bringer", "slot": "shot", "how": "strong", "x": "Your shot bursts into flame where it strikes.", "up": ["Wider.", "And the ground burns on."],
+		"fill": 4, "grow": [10, 35], "lays": ["burning"], "wide": [2.2, 3.2, 3.6], "d": 10.0},
+	"line": {"n": "The Spider's line", "slot": "shot", "how": "wild", "x": "Your shot draws you after it to where it strikes.", "up": ["From further off.", "And you land on him like a stone."],
+		"fill": 3, "grow": [10, 35], "far": [22.0, 38.0, 38.0], "d": 20.0},
+	# the hand
+	"bloodlust": {"n": "The Raven-feeder", "slot": "hand", "how": "gentle", "x": "Each beast or man you bring down closes your wounds a little.", "up": ["More, if he bled.", "And your breath comes back."],
+		"grow": [12, 40], "bites": ["bleeding"], "heal": 0.05},
+	"running": {"n": "The Running blade", "slot": "hand", "how": "gentle", "x": "A blow struck out of a sprint bites deeper and throws him back.", "up": ["He bleeds.", "And it opens his guard."],
+		"grow": [15, 50], "lays": ["bleeding"], "k": 1.5},
+	"height": {"n": "The High hand", "slot": "hand", "how": "strong", "x": "Struck from above, from a height or out of a leap, they go down.", "up": ["Harder, the higher you came from.", "And the dazed do not get up."],
+		"grow": [12, 40], "bites": ["dazed"], "k": 1.4},
+	"tooth": {"n": "The Wolf's tooth", "slot": "hand", "how": "strong", "x": "Your third blow on the same one leaves him bleeding.", "up": ["Your second does.", "And he bleeds for longer."],
+		"grow": [15, 50], "lays": ["bleeding"], "n_": [3, 2, 2]},
+	# the foot
+	"catFoot": {"n": "The Cat's Hush", "slot": "foot", "how": "gentle", "x": "You creep nearly as fast as you walk, and ears must be close to hear you.", "up": ["Closer still.", "And you creep as fast as you run."],
+		"grow": [200, 700], "pace": [3.6, 3.6, 4.4], "hear": [0.34, 0.22, 0.22]},
+	"landing": {"n": "The Heavy landing", "slot": "foot", "how": "gentle", "x": "Leap from a height, and the ground throws back whoever stands where you land.", "up": ["They lie dazed.", "And from higher, further."],
+		"grow": [8, 30], "lays": ["dazed"], "d": 9.0},
+	"hunterStride": {"n": "The Hunter's stride", "slot": "foot", "how": "strong", "x": "No wild beast goes for you unless you struck it first. Only the Old Man does.", "up": ["Deer do not run from you until you strike.", "And the Old Man lets you be."], "grow": [6, 20]},
+	"ull": {"n": "Ull's shoes", "slot": "foot", "how": "strong", "x": "Snow, ice and steep ground do not slow you. Downhill you fly.", "up": ["On snow you are quicker than on grass.", "And you run on without breath, downhill."],
+		"grow": [400, 1400]},
+	# the eye
+	"sugar": {"n": "Berry-blood", "slot": "eye", "how": "gentle", "x": "Berries you pick quicken your step a while, or until a blow lands on you.", "up": ["For longer.", "And no blow ends it."], "grow": [25, 80], "run": 0.12, "t": [120.0, 240.0, 240.0]},
+	"tracker": {"n": "The Tracker", "slot": "eye", "how": "gentle", "x": "You see the tracks of beasts, and where they lead.", "up": ["From further off.", "Of wolves and bears too."], "grow": [8, 25], "far": [70.0, 130.0, 130.0]},
+	"archer": {"n": "The Archer's eye", "slot": "eye", "how": "gentle", "x": "As you aim, you see where it will fall.", "up": ["Your hand is steadier.", "And you draw quicker."], "grow": [30, 100]},
+	"keenEye": {"n": "The Keen Eye", "slot": "eye", "how": "strong", "x": "Beasts close by show on the small map before you see them.", "up": ["From further off.", "Men too."], "grow": [15, 50], "far": [45.0, 70.0, 70.0]},
+	"sight": {"n": "The Raven's sight", "slot": "eye", "how": "strong", "x": "Stand still, and you see who is there and what lies there, through wall and rock.", "up": ["Further.", "And it stays with you as you walk."], "grow": [20, 70], "far": [22.0, 36.0, 36.0]},
+	# the heart
+	"bloodDebt": {"n": "The Blood-debt", "slot": "heart", "how": "gentle", "x": "More of what a blow took can be struck back, and you have longer to do it.", "up": ["Longer.", "All of it."], "grow": [25, 90], "k": [2.0, 2.0, 3.0], "t": [1.5, 2.2, 2.2]},
+	"grudge": {"n": "The Grudge", "slot": "heart", "how": "gentle", "x": "A blow that lands on you fills your moves with blood, as your own blows do.", "up": ["Twice as much.", "Even one you caught on the shield."], "grow": [15, 50]},
+	"stoneGuard": {"n": "The Stone guard", "slot": "heart", "how": "strong", "x": "Your shield stops more of every blow.", "up": ["And costs you less breath.", "And who strikes it is thrown back."], "grow": [25, 90], "through": [0.5, 0.5, 0.35]},
+	"einherjar": {"n": "The Unfallen", "slot": "heart", "how": "wild", "x": "Once a day the blow that should have felled you does not, and those round you give way.", "up": ["You rise with more of your health.", "And your moves are full."], "grow": [1, 4], "lays": ["afraid"], "heal": [0.25, 0.5, 0.5]}}
 const COST := 5.0               ## the blood a rune is woken with
 
 static var _rite := {}          ## {t, a: the altar, offer: [ids], up: [[id, MeshInstance3D, place]], took: null or id, u: since he took it}
@@ -70,40 +143,87 @@ static func sign(id: String) -> ImageTexture:
 
 static func has(id: String) -> bool: return Play.S.lib.has(id)
 static func on(id: String) -> bool: return Play.S.bound.get(DEF[id].slot) == id
+static func in_place(slot: String) -> String: return Play.S.bound.get(slot, "")
+static func of(slot: String) -> Array: return DEF.keys().filter(func(id: String) -> bool: return DEF[id].slot == slot)
 
-## For the book: [{n, x, slot, on}], the gifts first.
+## How far it has grown: 0, 1 or 2.
+static func step(id: String) -> int:
+	var n := float(Play.S.used.get(id, 0.0))
+	return 0 if n < DEF[id].grow[0] else 1 if n < DEF[id].grow[1] else 2
+
+## A number of its, as it is now that it has grown so far.
+static func num(id: String, what_: String) -> float:
+	var v: Variant = DEF[id][what_]
+	return float(v[step(id)] if v is Array else v)
+
+## How far on its way to the next step, 0 to 1; 1 when there is none.
+static func grown(id: String) -> float:
+	var n := float(Play.S.used.get(id, 0.0))
+	var g: Array = DEF[id].grow
+	return 1.0 if n >= g[1] else (n - g[0]) / (g[1] - g[0]) if n >= g[0] else n / float(g[0])
+
+## It has been of use to him; now and then it grows by that, and he is told.
+static func used(id: String, n := 1.0) -> void:
+	if not DEF.has(id): return
+	var was := step(id)
+	Play.S.used[id] = float(Play.S.used.get(id, 0.0)) + n
+	if step(id) == was: return
+	Snd.say("wake", 3.0)
+	UI.card(DEF[id].n, DEF[id].up[was])
+	Play.did("rune:grown")
+
+## His: from the altar, from a stone in the world, or by whoever gives it.
+static func give(id: String) -> void:
+	Play.S.lib[id] = 1
+	if not Play.S.bound.has(DEF[id].slot): bind(id)
+
+static func bind(id: String) -> void:
+	if DEF[id].slot in MOVES and Play.S.bound.get(DEF[id].slot) != id: Play.S.blood[DEF[id].slot] = 0.0
+	Play.S.bound[DEF[id].slot] = id
+
+## For the book: [{id, n, x, slot, on}], the gifts first.
 static func list() -> Array:
 	var o := []
-	if Play.S.runes.has("ar"): o.append({"n": "Ár", "x": Text.file("ui")["rune.ar.gives"], "slot": "", "on": true})
-	if Play.S.runes.has("strong"): o.append({"n": Text.file("ui")["rune.strong"], "x": Text.file("ui")["rune.strong.gives"], "slot": "", "on": true})
-	for id: String in Play.S.lib: o.append({"n": DEF[id].n, "x": DEF[id].x, "slot": DEF[id].slot, "on": on(id)})
+	if Play.S.runes.has("ar"): o.append({"id": "ar", "n": "Ár", "x": Text.file("ui")["rune.ar.gives"], "slot": "", "on": true})
+	if Play.S.runes.has("strong"): o.append({"id": "strong", "n": Text.file("ui")["rune.strong"], "x": Text.file("ui")["rune.strong.gives"], "slot": "", "on": true})
+	for id: String in Play.S.lib:
+		if DEF.has(id): o.append({"id": id, "n": DEF[id].n, "x": DEF[id].x, "slot": DEF[id].slot, "on": on(id)})
 	return o
 
 # ---- what they do, asked by the systems they change ----
 
-static func creep(pace: float) -> float: return DEF.catFoot.pace if on("catFoot") else pace
-static func hush(far: float) -> float: return far * DEF.catFoot.hear if on("catFoot") else far
-static func owed(d: float) -> float: return d * (DEF.bloodDebt.k if on("bloodDebt") else 1.0)
-static func owed_for(t: float) -> float: return t * (DEF.bloodDebt.t if on("bloodDebt") else 1.0)
-static func guard(k: float) -> float: return k * (DEF.stoneGuard.through if on("stoneGuard") else 1.0)
+static func creep(pace: float) -> float:
+	if not on("catFoot"): return pace
+	used("catFoot", Fight.real * 1.0 if Main.it.hero.speed > 0.5 else 0.0)
+	return num("catFoot", "pace")
+static func hush(far: float) -> float: return far * num("catFoot", "hear") if on("catFoot") else far
+static func owed(d: float) -> float: return d * (num("bloodDebt", "k") if on("bloodDebt") else 1.0)
+static func owed_for(t: float) -> float: return t * (num("bloodDebt", "t") if on("bloodDebt") else 1.0)
+static func guard(k: float) -> float:
+	if not on("stoneGuard"): return k
+	used("stoneGuard")
+	if step("stoneGuard") > 0: Play.S.st = minf(Play.max_st(), Play.S.st + Fight.COST.block * 0.6)
+	return k * num("stoneGuard", "through")
 ## Whether the wild lets him be: not one he has struck, nor a man, nor the Old Man.
 static func spared(b: Foe) -> bool: return b.grudge <= 0.0 and on("hunterStride") and not b.K.has("man") and not b.K.has("boss")
-
-static func fell() -> void:
-	if on("bloodlust"): Fight.heal_to(minf(Play.max_hp(), Fight.hp() + Play.max_hp() * DEF.bloodlust.heal))
 
 static func picked(k: String) -> void:
 	if k != "berry" or not on("sugar"): return
 	var b: Dictionary = Play.S.buffs.get("berries", {"hp": 0, "st": 0, "t": 0.0})
 	b.run = DEF.sugar.run
-	b.t = maxf(b.t, DEF.sugar.t)
+	b.t = maxf(b.t, num("sugar", "t"))
 	Play.S.buffs.berries = b
+	used("sugar")
 
+## A blow has landed on him.
 static func struck() -> void:
-	if Play.S.buffs.has("berries"): Play.S.buffs.berries.erase("run")
+	if Play.S.buffs.has("berries") and not (on("sugar") and step("sugar") > 1): Play.S.buffs.berries.erase("run")
+	RuneGifts.struck()
 
 static func quick() -> float:
-	return 1.0 + float(Play.S.buffs.get("berries", {}).get("run", 0.0))
+	return (1.0 + float(Play.S.buffs.get("berries", {}).get("run", 0.0))) * RuneGifts.pace()
+
+static func fell() -> void: RuneGifts.fell()
 
 # ---- the year ----
 
@@ -152,7 +272,7 @@ static func _by(a: Variant, side: float, out: float) -> Vector3:
 static func carry(p: Vector3) -> Variant:
 	var b = Fight.carrying()
 	var a = altar(p)
-	if b == null or a == null or riting() or Play.S.c1.has("own") or not BEAST.has(b.k): return null
+	if b == null or a == null or riting() or Play.S.c1.has("own") or how_strong(b.k) == "": return null
 	return {"label": "Lay it on the altar", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": func():
 		if not due(): UI.note("The season has days left in it")
 		elif not _fire_by(a): UI.note("A fire must burn by the stones")
@@ -191,18 +311,24 @@ static func what(add: Callable, p: Vector3) -> void:
 
 # ---- the rite ----
 
-## What the storm offers for such a beast: three he has not, the strong ones first for a strong beast.
+## How strong a rune the blood of one calls up; "" for one that is no offering.
+static func how_strong(kind: String) -> String: return "wild" if kind.begins_with("troll") else BEAST.get(kind, "")
+
+## What the storm offers for such a beast: three he has not, those as strong as it is first and then the weaker; and of those, first what sits where he has nothing yet.
 static func offer(kind: String) -> Array:
-	var how: String = BEAST.get(kind, "gentle")
-	var mine := []
-	var rest := []
-	for id: String in DEF:
-		if has(id): continue
-		if DEF[id].how == how: mine.append(id)
-		elif how == "strong": rest.append(id)
-	mine.shuffle()
-	rest.shuffle()
-	return (mine + rest).slice(0, 3)
+	var o := []
+	var most := maxi(0, STRENGTH.find(how_strong(kind)))
+	for i in range(most, -1, -1):
+		var l := DEF.keys().filter(func(id: String) -> bool: return DEF[id].how == STRENGTH[i] and not has(id))
+		l.shuffle()
+		var places := {}
+		for id: String in Play.S.lib: if DEF.has(id): places[DEF[id].slot] = 1
+		for pass_ in 2:      # one for each place first, or three of a kind would be no choice
+			for id: String in l:
+				if id in o or pass_ == 0 and places.has(DEF[id].slot): continue
+				o.append(id)
+				places[DEF[id].slot] = 1
+	return o.slice(0, 3)
 
 static func hold(a: Variant) -> void:
 	UI.fade(func():
@@ -275,8 +401,7 @@ static func _take(id: String) -> void:
 	if _beast: Beasts.gone(_beast)
 	_beast = null
 	if id:
-		Play.S.lib[id] = 1
-		if not Play.S.bound.has(DEF[id].slot): Play.S.bound[DEF[id].slot] = id
+		give(id)
 		Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 0.8, "hit": 0.5, "root": true})
 		Snd.say("wake", 5.0)
 		Play.later(1.7, func(): UI.card(DEF[id].n, DEF[id].x))
@@ -289,7 +414,7 @@ static func _wake(q: Array) -> void:
 	if Fight.hp() <= COST + 1.0: return UI.note("You have no blood to spare")
 	Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 1.1, "hit": 0.5, "root": true, "on": func():
 		Fight.heal_to(Fight.hp() - COST)
-		Play.S.bound[DEF[q[0]].slot] = q[0]
+		bind(q[0])
 		Snd.say("drip", 6.0)
 		Bits.burst("blood", q[2] + Vector3(0, 0.6, 0), 10, 0.3)
 		_sig = ""
