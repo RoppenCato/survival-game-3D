@@ -169,6 +169,7 @@ def paving(w, ak):
                 for i in range(6, len(P) - 6, 4):
                     u, dy, m = tilted(P, i, 2)
                     e = m[:2] + np.array([-u[1], u[0]]) * (half - .15)
+                    if min(ak.y(*(e + np.array([-u[1], u[0]]) * .7 + np.array(u[:2]) * t)) for t in (-1.6, 0., 1.6)) < m[2] - .5: continue      # no gutter out over the rock
                     if clear((*e, 0), k) and rng.random() < .8: w.row(any_('city_drain_1', 'city_drain_1', 'city_drain_2'), (u[1], 0, -u[0], 0, 1, 0, u[0], dy, u[1]), (e[0], m[2] + .01, e[1]), (.95, .95, .95))
     for q in city.SQUARES.values():
         for _ in range(int(q[2] * q[3] / 22)):
@@ -277,7 +278,7 @@ def small(w, ak, lower, upper):
     """The cloth market in the upper town, the mint's corner, the square under the castle."""
     C = CLOTH
     for n, (x, z, t) in zip((3, 7, 5, 8), C): stall(w, ak, upper, n, x, z, t)
-    for n, x, z, t in (('city_lampPost_1', 5.4, 153.2, 0), ('city_lampPost_1', 27.6, 169.6, 250), ('city_lampPost_1', -20.2, 180.6, 300), ('city_lampPost_1', -64.4, 178.6, 90), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
+    for n, x, z, t in (('city_lampPost_1', 5.4, 153.2, 0), ('city_lampPost_1', 27.6, 169.6, 250), ('city_lampPost_1', -22, 184.2, 167), ('city_lampPost_1', -64.4, 178.6, 90), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
     upper.market = before(C, ((14.8, 165.4, 220), (11.6, 162.8, 60)))
     upper.put('well', 13, 164, 80).put('bench', 27, 166, 250).put('runestone_1', -1, 160.5, 60)
     upper.focus = (15, 160)

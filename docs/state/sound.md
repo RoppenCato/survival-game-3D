@@ -81,7 +81,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 
 ## What the new set holds
 
-**353 names of effects (three with other candidates) in 1491 files, 46 quiet pieces, 15 songs** (`game/sounds/` is 114 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**480 names of effects (three with other candidates) in 1929 files, 46 quiet pieces, 15 songs** (`game/sounds/` is 125 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
@@ -143,6 +143,8 @@ Every name with what it is, for the builders: **`docs/state/sound-names.md`**. A
 - **Trolls**: each kind has a voice, a step, a breath before a blow and an end of its own; one hears that a crawler is near before one sees it. **The raid**: men shout, but never a word; an alarm, dogs, doors, the ram, fire, shields. No music (Robin).
 - **Places**: `Ears.spot("market", where, 18.0)` once when a place is made, or `p.sound("market", x, z, 18)` in the maker of waters (`spots` in its `home.json`, laid by themselves); its bed by day and by night, what is heard now and then in it, near and far, follow by themselves; `Ears.forget()` when another water is loaded. A crowd is several made ones over
   each other, one of them backwards, so that nobody in it says a word. The bell of a `church` rings by itself at six (3 strokes), noon (5) and eighteen (3).
+- **Every rune, every size of ship** (`rune.<id>`, `ship.stroke.4` to `.30`): one name asked for twice in a move is its two moments (`THEN` in `snd.gd`), one name aboard is the ship's own size (`SIZED`, `CREWS`).
+- **A raid** is listened to by `Ears._raid`: the place that is up (`town_awake`), roofs on fire (`blaze`), gates and doors that begin to give, the wall of shields, the horn that answers. **The houses tell `Ears` what they are** (`Ears._more`): churches, taverns, looms, lanes, jetties.
 - **The waters have music of their own**: `Snd.region = "south"`, `"north"` or `"home"`; the places in it (day, dusk, night, sea, village, cave) take the region's pieces, and home's where it has none. They come and go as at home.
 
 | Place | Pieces | Quiet after one | |
@@ -160,12 +162,13 @@ Every name with what it is, for the builders: **`docs/state/sound-names.md`**. A
 
 `tools/regions.py` holds the notes, `calm.py` plays them (`python calm.py skuggaby 0` one, `calm.py index` the list), `calm_check.py` reads them for rubs.
 
-**Recipes** beside `new_effects.py`: `chapter2.py` (rite, trolls), `raid.py`, `places.py`, `beasts.py`, `gear.py` (weapons, armour, smithy, ships, runes), `named.py` (the shipyard and the smithy under the builders' own names; those that are only another word for one there already: `ALSO` in `snd.gd`); each `python raid.py door_hit` makes one anew. `credits.py raid` writes where its recordings come from.
+**Recipes** beside `new_effects.py`: `chapter2.py` (rite, trolls), `raid.py`, `places.py`, `beasts.py`, `gear.py` (weapons, armour, smithy, ships, runes), `ships.py`, `runes.py`, `trolls.py`, `streets.py` (made last, on 2026-12-29: ships by size, the runes, the trolls' own, what happens in the places), `named.py` (the shipyard and the smithy under the builders' own names; those that are only another word for one there already: `ALSO` in `snd.gd`); each `python raid.py door_hit` makes one anew. `credits.py raid` writes where its recordings come from.
 **Aboard**, the water along her side is one of three by her size (`Ears.ship`, her name in `Keels.KIND`; `Ears.SIZE`).
-**Reckoned, for want of a recording** (listen to these first, they are the likeliest to be wrong): the great bell, bees, the mouse, swallows, the tern, the ptarmigan's rattle, a cat's purr and hiss, a horse's call, the saw, mail. **Made by the model and cleaned:** most other beasts, crowds, the trolls' roars.
+**Reckoned, for want of a recording** (listen to these first, they are the likeliest to be wrong): the great bell, bees, the bumblebee, the wagtail, the single bat, the mouse, swallows, the tern, the ptarmigan's rattle, a cat's purr and hiss, a horse's call, the saw, mail. **Made by the model and cleaned:** most other beasts, crowds, the trolls' roars.
 
 ## Heard in play (G3, 2026-12-28)
 
+`sh tools/play.sh heard_waters all C:/folder water=south` (or `north`) stands in every kind of place of a water by day and by night and tells what is heard there; `heard_raid` a raid, `heard_runes` the runes.
 `sh studios/sound/tools/heard.sh C:/folder` (about eleven minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays twenty-five scenes with `game/tests/heard.gd`: shore, wood, a
 felled tree, a boar, the bow, swimming, building, an evening by the fire, a house in the rain, the village, rowing, sailing with a whale below, the cave, a storm, the rite, wolves, the
 start screen, a boar against a tree, the farm's beasts, the wood in snow, the ice, the longest shadow, the rite's layers, and chapter 2's places by day and night with the bell. Each scene says what must be heard, what must not and which music; nothing may be doubled or come oftener in five seconds than `MOST` allows. `heard.txt` is the table: how
@@ -175,8 +178,8 @@ Put right by it: the oar was nearly as loud as a blow at every stroke (now half)
 recorded landing came after the tree lay (now cut when it strikes, and `crash` plays there); the storm's wind was hardly more than a breeze's; birds sang in the storm and crickets and
 crows through the rite; the howl would have carried 14 m.
 
-**Not called by the game yet (2026-12-29):** most of chapter 2's names wait for their builders. Called today: the raid's `shout_alarm`, `shout_warn`, `silver`, `loot_small`, `loot_heavy`; the bites of the mace, the bearded and copper axe and the seax; the anvil, furnace and clamp; weighed silver; the water along a boat; and what a place
-brings by itself once it is told of (`Ears.spot`). The shipyard's strokes are ready, but nothing on `trunk` asks for them yet.
+**Made, and waiting for a line in the game (2026-12-29):** eleven runes that only are, and have no moment of their own (`sound-names.md`, "Runes"); the lean one's, the thurs's, the very old one's and the tussar's own sounds, which `Trolls.VOICE` and `SAYS` do not name yet ("The trolls"); `pry` at a barred door; `ship.caulk` in the shipyard; the older ship and armour names that the size of the ship and the kind of coat now stand for.
+`python studios/sound/tools/asked.py` lists what the game asks for and lacks, and what is made and named nowhere.
 
 ## What waits for Robin's ear
 
@@ -197,6 +200,7 @@ In the menu: old or new for effects, for music, and for each by itself. What is 
 11. **A quest given and done:** a harp and a far horn; too much, or right?
 12. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
 13. **Chapter 2, in this order** (Settings, Sound; every row is there): the rite as a whole ("The offering"), the great bell and the market, Skuggaby's music and its warm room, the raid's alarm and a door that gives, the crawler in the dark, the brute's roar, the south's and the north's pieces, a longship's oars; then the beasts.
+14. **Made last:** under "Runes" Thor's Blow, the Stone-biter, the Hook, the Shield-cast and the Road of Lights; the horn of alarm and the one that answers; "The hill gets up"; the tussar's talk (does it sound like talk, or like cut tape?); a seller's call, the watchman, a door that opens on the snow; thirty oars against four.
 
 Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). The season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
 

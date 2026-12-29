@@ -7,6 +7,8 @@ global uniform vec2 uCs; global uniform float uShade;
 /* the weather: uWx wet, snow lying, how hard the clouds' shadows are, rain; uMist how much and how high it lies; uFlash the lightning: which way (x, z) and how bright; uAutumn, uWinter, uSpring 0..1 (none: summer) */
 global uniform vec4 uWx; global uniform vec2 uMist; global uniform vec4 uFlash; global uniform float uAutumn; global uniform float uWinter; global uniform float uSpring;
 float toon(float l){ return smoothstep(-.02,.1,l)*.62+smoothstep(.38,.54,l)*.38; }
+/* two numbers by lot, 0 to 1, for a square of a grid, always the same ones. By whole numbers: with fract(sin(..)) a square some hundred metres out was given another number by each of its neighbours (what is rounded there differs), and every stone of a street was torn at the grid's lines */
+vec2 lots(vec2 i){ uvec2 u=uvec2(ivec2(i))*1664525u+1013904223u; u.x+=u.y*1664525u; u.y+=u.x*1664525u; u^=u>>uvec2(16u); u.x+=u.y*1664525u; u.y+=u.x*1664525u; u^=u>>uvec2(16u); return vec2(u&uvec2(65535u))/65535.; }
 vec3 lin(vec3 c){ return mix(pow((c+.055)/1.055,vec3(2.4)),c/12.92,step(c,vec3(.04045))); }
 /* the air far off takes the sun's glow on his side of the sky and the blue across from it */
 vec3 airCol(vec3 v,vec3 c){ float a=clamp(dot(normalize(v.xz+vec2(.00001)),normalize(uSunP.xz+vec2(.00001)))*.5+.5,0.,1.), l=1.-smoothstep(.05,.55,abs(v.y)); c=mix(c,uBelt,(1.-a)*(1.-a)*.55*uGk*l); return mix(c,uGlow,pow(a,5.)*.62*uGk*l); }

@@ -116,6 +116,8 @@ class Place:
 static var it: Folk
 static var list: Array[Soul] = []
 static var _places: Array[Place] = []
+static var _throng := 0      ## how many stood within 18 m of him in the last frame, and how many are counted in this one
+static var _near := 0
 static var _was := ""
 static var _turned := false       ## one a frame finds his way, no more
 static var _clock := 0.0
@@ -141,33 +143,39 @@ static func start() -> void:
 		v.p = p
 		v.i = int(p.i)
 		_places.append(v)
-		for i in L.size(): if not _in_rock(L[i]): _born(v, v.who.size(), L[i])
+		for i in L.size(): if not _apart(L[i]): _born(v, v.who.size(), L[i])
 		_houses(v)
-		_hall(p, L)
+		_alone(p, L)
 	Pets.start(_places)
 
-## Those of a place who live under its mountain are a place of their own: no net of ways lies there, so each keeps to where he is (`at`), or goes to and fro between the places of his `beat`.
-static func _in_rock(who: Array) -> bool:
+## Those of a place who live under its mountain, or alone somewhere (`apart`), are places of their own: no net of ways lies there, so each keeps to where he is (`at`), or goes to and fro between the places of his `beat`.
+static func _apart(who: Array) -> bool:
 	if who.size() < 4: return false
-	var at: Array = who[3].get("at", who[3].get("beat", [[0.0]])[0])
-	return at[0] > Land.UNDER
+	return who[3].get("apart", false) or _stead(who)[0] > Land.UNDER
 
-static func _hall(p: Dictionary, L: Array) -> void:
-	var v := Place.new()
-	v.i = 50 + int(p.i)
-	v.laid = true
-	for i in L.size():
-		if not _in_rock(L[i]): continue
-		var at: Array = L[i][3].get("at", L[i][3].get("beat", [[0.0]])[0])
-		if v.p.is_empty(): v.p = {"name": p.name, "i": v.i, "focus": [at[0], at[1]]}
-		_born(v, v.who.size(), L[i])
+static func _stead(who: Array) -> Array: return who[3].get("at", who[3].get("beat", [[0.0, 0.0]])[0])
+
+static func _alone(p: Dictionary, L: Array) -> void:
+	var made: Array[Place] = []
+	for who: Array in L:
+		if not _apart(who): continue
+		var at := _stead(who)
+		var v: Place = null
+		for o in made: if Vector2(o.p.focus[0] - at[0], o.p.focus[1] - at[1]).length() < 60.0: v = o
+		if v == null:
+			v = Place.new()
+			v.i = 50 + 10 * int(p.i) + made.size()
+			v.laid = true
+			v.p = {"name": p.name, "i": v.i, "focus": [at[0], at[1]]}
+			made.append(v)
+		_born(v, v.who.size(), who)
 		v.who[-1].stale = true
-		if L[i][3].has("at"): v.who[-1].post = v.who[-1].at
-	if v.who: _places.append(v)
+		if who[3].has("at"): v.who[-1].post = v.who[-1].at
+	_places.append_array(made)
 
 ## Those who live at a place of the water that stands, as WHO has home water's; a fourth thing in a row (data/<water>/water.json) may say more of one: {home: the name of a lot, look: as SET has it, face,
 ## post: [x, z, yaw] where he stands day and night (a guard at a gate), at: [x, z, yaw] where he is by day most of the time (a merchant by his stall), beat: [[x, z, yaw], ...] a stretch of wall he walks to and fro on,
-## at the height y; sits, does: that he sits there, what he works at; troll: one of the tussar (Trolls.person); pace; holds: what he has with him, by its place on him}.
+## at the height y; sits, does: that he sits there, what he works at; apart: he lives there alone, far from the rest; troll: one of the tussar (Trolls.person); pace; holds: what he has with him, by its place on him}.
 static func of_place(i: int) -> Array: return WHO.get(i, []) if Waters.at_home() else Waters.people(i)
 
 static func _born(v: Place, i: int, who: Array) -> void:
@@ -322,6 +330,7 @@ static func _spots(v: Place) -> void:
 		var d: float = q.r + 0.55
 		for a: float in [q.a] if q.n == "stall" else [q.a, q.a + 1.57, q.a - 1.57, q.a + 3.14]:
 			if not v.net.is_free(q.x + sin(a) * d, q.z + cos(a) * d): continue
+			if a != q.a and not is_same(Houses.room_at(q.x + sin(a) * d, q.z + cos(a) * d), Houses.room_at(q.x, q.z)): continue      # not through the wall it stands against
 			var s := _spot(v, q.x + sin(a) * d, q.z + cos(a) * d, q.x, q.z, WORK[q.n][0])
 			if s:
 				s.work = WORK[q.n][1]
@@ -580,11 +589,18 @@ static func _go(q: Soul, s: Spot) -> void:
 		var last := q.path.size() - 1
 		if s.sit and last > 0: q.path.append(Vector2(s.x, s.z))
 		else: q.path[last] = Vector2(s.x, s.z)
+	if q.path.size() == 1 and from.distance_to(Vector2(s.x, s.z)) > 0.3:      # a step or two to the bench beside him is walked as well
+		q.path = PackedVector2Array([from, Vector2(s.x, s.z)])
+		q.pi = 1
 	q.st = "walk" if q.path.size() > 1 else "stay"
 	_take(q, "")
 	# every third time or so with something in his arms
 	q.load = ["basket", "bucket", "firewood"].pick_random() if q.st == "walk" and q.post == null and not s.sit and s.bed == null and q.role in ["farmer", "fisher", "weaver", "salt", "fisherman"] and from.distance_to(Vector2(s.x, s.z)) > 9.0 and randf() < 0.42 else ""
-	if q.path.is_empty(): _stand_at(q, s)
+	if q.path.is_empty():
+		if q.d < 90.0 and s.bed == null:      # no way there: he does not leap to it before his eyes, but thinks of something else
+			q.spot = _here(q.x, q.z, q.yaw)
+			q.t = 1.0 + randf() * 3.0
+		else: _stand_at(q, s)
 
 ## Where he stands before he sits down there, and when he has got up: the nearest free square to a bench against a wall may lie beyond the wall.
 static func _before(v: Place, s: Spot) -> Vector2:
@@ -599,10 +615,17 @@ static func _take(q: Soul, tool: String) -> void:
 
 # ---------------------------------------------------------------- each frame
 
+static var _eye := Vector3.ZERO
+static var _ahead := Vector3.FORWARD
+
 static func tick(dt: float, h: Hero) -> void:
 	if it == null or dt <= 0.0: return
 	Watch.tick()
+	_eye = Main.it.cam.global_position
+	_ahead = -Main.it.cam.global_basis.z
 	_turned = false
+	_throng = _near
+	_near = 0
 	_clock += dt
 	var ph := _phase() + (" wet" if _wet() else "")
 	var change := ph != _was and _was != ""
@@ -720,7 +743,7 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 		q.fore = fore
 	else: q.fore = 0.0
 	q.yaw += wrapf(want - q.yaw, -PI, PI) * (1.0 - exp(-(7.0 if q.st == "walk" else 4.0) * dt))
-	if goes > 0.0 or q.due == 0.0: q.level = _floor(q)
+	if q.due == 0.0 or goes > 0.0 and q.d < 18.0: q.level = _floor(q)      # further off as often as he is drawn
 	q.y = q.level if absf(q.y - q.level) > 1.5 else q.level + (q.y - q.level) * exp(-12.0 * dt)
 	q.speed = goes + (q.speed - goes) * exp(-10.0 * dt)
 	var lies := q.st == "stay" and q.spot != null and q.spot.bed != null
@@ -777,13 +800,21 @@ static func _give_way(q: Soul, dt: float) -> void:
 			q.z += to.y
 		return
 
-## His figure: near the hero every frame, further off now and then.
+## Behind the eye, or well aside of what it sees: only his shadow may show.
+static func _unseen(q: Soul) -> bool:
+	if q.d < 5.0: return false
+	var to := Vector3(q.x, q.y + 1.0, q.z) - _eye
+	return to.dot(_ahead) < 0.40 * to.length() - 1.0
+
+## His figure: near the hero every frame, further off or behind the eye now and then.
 static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	q.fig.visible = q.d < SEEN
 	if not q.fig.visible: return
 	q.due += dt
 	var near := q.d < Man.NEAR
-	if q.due < (0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
+	if q.d < 18.0: _near += 1
+	# in a throng (Skuggaby's market with everybody out) those some way off are moved every other time
+	if q.due < (0.12 if _unseen(q) else 0.015 if _throng > 8 and q.d > 6.0 and q.d < 18.0 else 0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
 	if lies: _in_bed(q)
 	else: Man.worker(q, q.due, h, _asked(q, h, near))
 	q.due = 0.0
@@ -881,6 +912,20 @@ static func asleep(p: Vector3) -> Variant:
 static func is_near(x: float, z: float, r: float) -> bool:
 	for q in list:
 		if q.d < 95.0 and absf(q.x - x) < r and absf(q.z - z) < r: return true
+	return false
+
+## Who is about, by squares of four metres, for whoever asks it of hundreds of places at once (a city's doors).
+static func about() -> Dictionary:
+	var C := {}
+	for q in list:
+		if q.d < 95.0: C.get_or_add(Vector2i(floori(q.x / 4.0), floori(q.z / 4.0)), []).append(q)
+	return C
+
+static func is_near_in(C: Dictionary, x: float, z: float, r: float) -> bool:
+	for i in range(floori((x - r) / 4.0), floori((x + r) / 4.0) + 1):
+		for j in range(floori((z - r) / 4.0), floori((z + r) / 4.0) + 1):
+			for q: Soul in C.get(Vector2i(i, j), []):
+				if absf(q.x - x) < r and absf(q.z - z) < r: return true
 	return false
 
 static func of(place := 0) -> Array:

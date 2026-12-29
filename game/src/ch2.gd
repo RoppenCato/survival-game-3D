@@ -244,6 +244,7 @@ static func words(q: Variant) -> Array:
 	if p.is_empty() and Waters.at_home(): return []
 	var id: String = p.get("id", "")
 	if p.get("of") == "fellows" and Hird.has(id): return _fellow(p)
+	if id == "skuli" and not _did("talk:skuli:noon") and Waters.now == "north": return _fellow(p)      # what noon is like he asks of whoever comes from where there is one, before he asks to come along
 	if p.get("of") == "fellows": return Hird.words(id)
 	match id:
 		"onund": return _onund()

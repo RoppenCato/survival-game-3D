@@ -36,6 +36,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Dogs and cats: a stranger barked at, patted, with their owners, by the fire at night, a swing beside one | `T=600 sh tools/run.sh bot=pets_test most=600 out=C:/folder [place=0] [only=stranger,follow,cats,night,cost]` |
 | The cave's spiders, centipedes and bats; the way through from point to point | `sh tools/run.sh bot=cave_vermin_test out=C:/folder` ; `sh tools/run.sh bot=cave_walk wolves=1 out=C:/folder` |
 | Over to another water and home again: the start of chapter 2, the mist, a chest and a bed there, saved, fallen, home, over once more | `T=400 sh tools/play.sh waters all C:/folder [to=trial]` |
+| Any place of any water from behind him, in one run | `sh tools/run.sh water=south play="tp x,z,yaw[,height]; wait 40; snap name; ..." out=C:/folder` : the height puts him on a floor, a deck or a wall's walk; `sneak 1` bends him, `from x,h,z,yaw,pitch` is an eye of its own until `eye off` |
 | Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |
 | The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
 | The ships and the yard | `T=560 sh tools/run.sh bot=ships most=1500 quick=1` ; pictures: `do yard ...` (`docs/state/boats.md`) |

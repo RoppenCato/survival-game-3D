@@ -254,7 +254,7 @@ def yard_build():
 
 
 # ---------------------------------------------------------------- runes: earth, blood, iron, weather; nothing that glitters
-def low_(f0, f1, sec, i=0, soft=1.0): t = np.arange(int(sec * SR)) / SR; u = t / sec; f = f0 * (f1 / f0) ** u; p = 2 * np.pi * np.cumsum(f) / SR; return norm((np.sin(p) + .35 * np.sin(2 * p + .5) + .15 * np.sin(3 * p)) * np.sin(np.pi * np.clip(u, 0, 1)) ** soft, 0)
+def low_(f0, f1, sec, i=0, soft=1.0): n = int(sec * SR); u = np.arange(n) / n; p = 2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-u * 4.5)) / SR; return norm((np.sin(p) + .22 * np.sin(2 * p + .7)) * np.minimum(1, u * n / (.004 * SR)) * np.exp(-u * 4.2 / soft ** .35) * (1 - u ** 3), 0)      # a deep blow's own tone: it falls at once and dies away, never a glide that stops
 def bowl(r, sec, lo=120, hi=4000): return fade(norm(band(rate(ref(RC + "bowl_%d.wav" % 1), r), lo, hi), 0)[:int(sec * SR)], 0, sec * .5)
 
 

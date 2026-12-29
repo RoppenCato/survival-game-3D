@@ -33,9 +33,10 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 ## Rules worth knowing
 
 - **Heights belong to the streets.** `city.lay` gives each street, square and plot its height first and stretches the ground between them; what comes after leaves that ground alone (`kept`). To move the ground there, change the street's points or the square, not the land.
+- **Under a house only the strip from door to door has its height given**; along its sides the ground runs as it does round it (never over the floor), or it stood up in teeth against the walls wherever a street falls beside them. Where it falls away under the foot of stone, `water.py` `_underpin` lays dry stone down to it.
 - **`isle.slope()` has round ends as wide as it is**: made broad for a quay it raises a hill in the sea.
 - **Doors:** nothing is set down in a doorway (`town.in_door`), and a door that comes to look at a neighbour's wall is shut for good (`town.shut`), about one in twenty.
-- **A house's plot is its row's `foot`.** Eight of Murray, AD's rows have their places half a turn off their shapes (inn, barracks, stable, sheds, broad houses: `turn` in `tools/sculpt/city_house.py`); `south_kit.about` turns them right and leaves a mended row alone.
+- **A house's plot is its row's `foot`.** Things of a row that stand in the way in the game (a sack in the back door) are left out by `skip` in `INSIDE`.
 - **Light:** `warm` .55, `haze` .55 (clear air, so that the castle stands out from the sea), `wind` .8, no ice on its sea; mostly clear, winter with more rain than snow. Every ground-floor window that is open is lit by night, upstairs every other (mine).
 - **Night** (Angus, GD: "Few enough that dark lanes remain between them"): two iron fire baskets by the south gate and two by the hall's steps (`tools/sculpt/city_fire.py`), a lamp by every other jetty, by the inn, the church and the market's corners; four of the watch go round with a torch, on the great street below and above and on the walls. The lanes are dark.
 - **The market** (`STALLS`, `CLOTH` in `south_town.py`): each seller has a stall of his own trade (`keeps`) and stands behind it from morning to evening. A stall stands 3 m or more from the middle of a street.
@@ -44,6 +45,21 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 
 ## Looking and testing
 
-- `GODOT="--fixed-fps 60" W=480 H=270 T=590 sh tools/play.sh qa_south all C:/folder water=south "ways=ashore|castle"` walks the ways whose names hold one of these words (`street`, `road`, `castle`, `ashore`; `ways.json`), `back=1` the other way. All the streets at once take longer than ten minutes: a few at a time.
-- `sh tools/play.sh play2 over C:/folder` sails over from home, lands, walks in and speaks with Ubbe and Onund.
-- `water=south bot=world` doors, beds, a whole day of everybody.
+- `GODOT="--fixed-fps 60" MOST=560 W=480 H=270 T=595 sh tools/play.sh qa_south all C:/folder water=south "ways=ashore|castle"` walks the ways whose names hold one of these words (`street`, `road`, `castle`, `ashore`; `ways.json`), `back=1` the other way. All of them at once take longer than ten minutes: a few at a time.
+- `sh tools/play.sh play2 over C:/folder` sails over from home, lands, walks in and speaks with Ubbe and Onund; `market`, `inn`, `errands` the rest of the town's business.
+- `MOST=400 T=500 sh tools/play.sh waters all C:/folder to=south` over by ship, a chest and a bed there, saved and opened, fallen, home and over again.
+- `water=south bot=world` doors, beds, a whole day of everybody. `water=south bot=footing n=25` what hangs in the air.
+- `W=3440 H=1440 ... water=south bot=frames hour=10 "spots=market:4,306,0,280|..."` the frame rate at places of one's own, `slow=1` tells of each slow frame.
+- **By night a picture needs the lamps to have come over** (`looks=` waits 1.6 s for it since 2026-12-29): before that the streets looked blacker in pictures than in the game.
+
+**Frame rate, 2026-12-29, 3440 by 1440, by day with everybody out, four to six other games running beside it** (home's steading, 95 on a free card, gave 83 in the same minutes): wood 123, castle yard 110, quay 106, wall-walk 91, church 86, gate 68, market 66, great street 65. The card takes 7 to 10 ms, our own code 4 to 7 (people 3 to 4 of it).
+**To be measured again with the card free**; single frames of 30 ms came in the crowd, neither from our code nor from the drawing calls.
+
+Pictures: `docs/pictures/2026-12-29/south-*.jpg`.
+
+## Not done, or doubtful
+
+- No children (whoever draws a blade in the town could strike them: Robin's to decide).
+- The watchmen are all called "Watchman" (`LORE?`): names for them and more townspeople are Lorne, LD's; the lore's list has six left.
+- What `bot=world` still tells of: the font 1.6 m inside Kirkholm's side door (he steps round it), Gudrod's longhouse dim by day, one or two who brush a stall in the crowd.
+- A handful of the 87 are still on their way home at half past eleven, those who live farthest from where they work.

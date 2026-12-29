@@ -34,7 +34,7 @@ FIELD_Y = 88.
 LOW = [(-262, 262, 74), (404, 66, 62), (-392, 40, 46), (300, 196, 54), (-60, 292, 40), (128, 226, 40)]     # where the coast is low and one can land: elsewhere it is cliffs
 LAKES = [(-206, 34, 30, 31.), (-316, -34, 21, 34.), (-262, 128, 24, 25.), (246, 96, 26, 40.), (-156, 176, 18, 28.), (330, 60, 17, 34.)]      # x, z, how wide from the middle, how high it lies
 # the ways: each is trodden for a purpose (Robin's rule). x, z
-UP = [(86, -34), (96, -50), (106, -70), (114, -92), (121, -100), (128, -93), (127, -66), (125, -36), (127, -10), (133, -1), (140, -9), (144, -38), (151, -66), (163, -82), (182, -88)]      # from the copper works to Rimfonn
+UP = [(85, -26), (96, -26.5), (103, -41), (106, -56), (109, -72), (114, -92), (121, -100), (128, -93), (127, -66), (125, -36), (127, -10), (133, -1), (140, -9), (144, -38), (151, -66), (163, -82), (182, -88)]      # from the copper works to Rimfonn
 UP_H = (5.2, 88.)
 WEST = [(-58, -30), (-82, -14), (-102, 10), (-122, 26), (-148, 34), (-174, 34)]           # to the lake where Eilif fishes
 WEST_H = (6.0, 31.8)
@@ -153,7 +153,7 @@ def kaldey(x, z):
     return dict(x=x, z=z, H=H, C=coast(H, 1., 19.5, 60), m=m, V=V, ways=ways, lakes=lakes, town=Tm, field=field, low=low)
 
 
-def carve(H, x, z, P, hp, wide=1.5, soft=3.4):
+def carve(H, x, z, P, hp, wide=2.2, soft=4.2):
     """A level way along P, hp high: cut into the slope above it, banked up below."""
     n = 9
     hp = np.convolve(np.pad(hp, n, mode='edge'), np.ones(2 * n + 1) / (2 * n + 1), 'valid')
