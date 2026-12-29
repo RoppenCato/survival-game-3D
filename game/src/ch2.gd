@@ -256,6 +256,9 @@ static func arnor() -> Variant:
 
 # ---------------------------------------------------------------- whoever he speaks with
 
+## What of the story each of these has to ask first; before that they want nothing small of him.
+const OWN := {"osric": "talk:osric:bell", "alfric": "talk:alfric:ships", "rane": "talk:rane:yard"}
+
 ## What one of chapter 2's people says: [lines, what follows]; [] for somebody of home water.
 static func words(q: Variant) -> Array:
 	var p := who(q.n)
@@ -267,7 +270,7 @@ static func words(q: Variant) -> Array:
 	# what somebody small wants: at once when it is done; else after what the story has him say, or his greeting over the counter
 	var asks := Tasks.words(q.n, true)
 	var first: bool = p.has("sells") or id in ["osric", "ubbe", "alfric", "rane", "oddny"]
-	if asks and (Tasks.busy(q.n) or not first or _did("spoke:" + id)): return asks
+	if asks and (Tasks.busy(q.n) or not first or _did("spoke:" + id) and (id not in OWN or _did(OWN[id]))): return asks
 	if first: Play.did("spoke:" + id)
 	match id:
 		"onund": return _onund()
