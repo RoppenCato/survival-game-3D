@@ -70,11 +70,11 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| D1 | `Waters`: which one stands, its files, start and crossing, the save by water, death and waking in another water | Keith | [ ] |
-| D2 | The maker: a new water from nothing in Python (land from shapes, coast, hills, terraces, roads, woods, fields, villages with doors, fires, beds, seats and people), with home water untouched | Keith | [ ] |
-| D3 | The map: the water he is in; the chart of all waters he has seen, zoomed out | Keith | [ ] |
-| D4 | The way there: mist, lettering, the hours that pass, the ship and who is aboard come along | Keith | [ ] |
-| D5 | "Chapter 2" on the start screen: the ship, a home, the runes, tools and clothes of chapter 1's end | Keith | [ ] |
+| D1 | `Waters`: which one stands, its files, start and crossing, the save by water, death and waking in another water | Keith | [x] |
+| D2 | The maker: a new water from nothing in Python (land from shapes, coast, hills, terraces, roads, woods, fields, villages with doors, fires, beds, seats and people), with home water untouched | Keith | [x] |
+| D3 | The map: the water he is in; the chart of all waters he has seen, zoomed out | Keith | [x] |
+| D4 | The way there: mist, lettering, the hours that pass, the ship and who is aboard come along | Keith | [x] |
+| D5 | "Chapter 2" on the start screen: the ship, a home, the runes, tools and clothes of chapter 1's end | Keith | [x] |
 
 ## E. The south (Robin: "Make the southern islands with roads and the massive city. Surrounding islands and cities, villages. Remember you need high thick stone walls for big cities")
 
