@@ -34,12 +34,15 @@ static func _still(p: Dictionary, o: Dictionary) -> Body.Pose:
 	q.head = o.get("head", -1.0)
 	return q
 
-## Out of the sword's way, while it passes before him; and half back.
-static var ASIDE := _with(board(0.46, 0.89, -0.24, 88), [0.5, -0.5, -0.9])      ## down by his side and a little behind: the arm all but straight, for the shoulder comes down over it
-static var CLEAR := _with(board(0.46, 0.96, -0.12, 104), [0.6, -0.2, -0.9])   ## its edge to the eye behind his right shoulder
-static var BEHIND := _with(board(0.45, 1.03, -0.27, 108), [0.6, -0.2, -0.9])   ## and drawn back behind him, as his left shoulder goes back and the blade comes round before it
-static var HALF := board(0.26, 1.10, 0.24, 45)
-static var COVER := board(0.10, 1.13, 0.36, 24)
+## While he strikes the shield is his shoulder's: one place from his chest, the elbow well bent and behind it, and it goes round as he does (Robin, 2026-12-29: "The left arm is acting weird when fighting with
+## a shield"). Turned from the mark it is before him; turned past it, it has gone by itself out of the sword's way.
+static func _kept(b: Dictionary) -> Dictionary:
+	b["kept"] = true
+	return b
+static var HELD := _kept(_with(board(0.34, -0.13, 0.10, 82), [0.75, -0.35, -0.75]))
+static var DRAWN := _kept(_with(board(0.34, -0.12, 0.03, 79), [0.70, -0.30, -0.85]))    ## and closer, as the blade comes round before it
+static var BYHIM := _kept(_with(board(0.37, -0.12, -0.05, 86), [0.70, -0.30, -0.85]))    ## quite by his side: the second cut begins low on the left, where it hung
+static var RAISED := _kept(_with(board(0.33, -0.04, 0.15, 80), [0.75, -0.40, -0.65]))   ## in the air
 const WIDE := [0.15, 0.30, 4, 0]
 const BACKF := [-0.17, -0.26, -42, 0]
 
@@ -48,6 +51,25 @@ const BACKF := [-0.17, -0.26, -42, 0]
 ## and up (over 90: back over his head), and the elbow's way from the chest]. L: the shield's places. B: where the left hand goes if it is empty, from the chest. The edge goes the way the blade goes, by itself.
 ## H: both hands on the haft, the left so far along it from the right (E: its elbow's way, [when, x, y, z]). open: from then on the right hand has let go.
 static func whole(o: Dictionary) -> Body.Track:
+	if not o.has("B"): return _made(o)
+	var T := _made(_armed(o))
+	var free: Dictionary = o.duplicate()
+	free.erase("L")
+	T.bare = _made(free)
+	return T
+
+## With a shield on his arm he does not throw himself as far round after the blow: the chest stops sooner, and the blade with it.
+static func _armed(o: Dictionary) -> Dictionary:
+	var q := o.duplicate()
+	for e: Array in [["c", 1, 0.62], ["hr", 1, 0.75], ["R", 4, 0.80]]:
+		q[e[0]] = o[e[0]].map(func(k: Array) -> Array:
+			var n := k.duplicate()
+			if n[e[1]] > 0.0: n[e[1]] *= e[2]
+			return n)
+	q.erase("B")
+	return q
+
+static func _made(o: Dictionary) -> Body.Track:
 	var when: Array[float] = []
 	for i in 21: when.append(i * 0.035)
 	when.append_array([0.78, 0.88, 1.0])
@@ -55,6 +77,8 @@ static func whole(o: Dictionary) -> Body.Track:
 	var tips: Array[Vector3] = []
 	var ways: Array[Vector3] = []
 	var chest: Array[Quaternion] = []
+	var held: Array = []
+	for l: Array in o.get("L", []): held.append([l[0], _by_chest(o, l[0], l[1])])
 	for u: float in when:
 		var k := {}
 		for n: String in ["h", "hr", "c", "hd", "fL", "fR"]: if o.has(n): k[n] = _line(o[n], u)
@@ -87,34 +111,42 @@ static func whole(o: Dictionary) -> Body.Track:
 	for i: int in range(fast[0] - 1, -1, -1): edge[i] = _with_it(edge[i + 1], ways[i + 1], ways[i])
 	for i in range(1, n): if edge[i] == Vector3.ZERO: edge[i] = _with_it(edge[i - 1], ways[i - 1], ways[i])
 	var keys := []
-	var bare := []
 	for i in n:
 		var u := when[i]
 		var y := chest[i].inverse() * ways[i]
 		var x := chest[i].inverse() * edge[i]
 		rows[i].R.merge({"y": [y.x, y.y, y.z], "x": [x.x, x.y, x.z]})
 		var k: Dictionary = rows[i].duplicate()
-		if o.has("L"): k.L = _shield(o.L, u)
+		if held: k.L = _shield(held, u)
 		if o.has("open") and u > o.open: k.R.free = true
 		if o.has("H"):
 			var p: Vector3 = Body.v3(k.R.p) + y * float(_line(o.H, u)[0])
 			k.L = {"p": [p.x, p.y, p.z], "y": k.R.y, "x": k.R.x, "e": _line(o.E, u) if o.has("E") else [0.6, -0.75, 0.0]}
-		keys.append([u, k])
-		if o.has("B"):
+		elif o.has("B"):
 			var b := _line(o.B, u)
-			k = rows[i].duplicate()
 			k.L = {"p": [b[0], b[1], b[2]], "e": [0.55, -0.7, -0.45]}
-			bare.append([u, k])
+		keys.append([u, k])
 	var T := Body.track(keys)
 	T.rides_r = true
 	T.one = not o.has("H")
 	T.two = o.has("H")
-	T.rides_l = T.two
-	if bare:
-		T.bare = Body.track(bare)
-		T.bare.rides_r = true
-		T.bare.rides_l = true
+	T.rides_l = T.two or not held.is_empty() or o.has("B")
 	return T
+
+## A place of the shield's said from the ground under him, as it is seen from his chest at that moment of the blow.
+static func _by_chest(o: Dictionary, u: float, b: Dictionary) -> Dictionary:
+	if b.has("kept"): return b
+	var c := _line(o.c, u)
+	var hr := _line(o.hr, u)
+	var h := _line(o.h, u)
+	var C := Body.ypr(c[0], c[1], c[2])
+	var at := Vector3(h[0], 0.945 + h[1], h[2]) + Body.ypr(hr[0], hr[1], hr[2]).slerp(C, 0.5) * Vector3(0, 0.345, 0)
+	C = C.inverse()
+	var q := {}
+	for n: String in ["p", "y", "x", "e"]:
+		var v: Vector3 = C * (Body.v3(b[n]) - (at if n == "p" else Vector3.ZERO))
+		q[n] = [v.x, v.y, v.z]
+	return q
 
 ## The edge kept as the blade turns from a to b.
 static func _with_it(x: Vector3, a: Vector3, b: Vector3) -> Vector3:
@@ -151,19 +183,20 @@ static func _shield(keys: Array, u: float) -> Dictionary:
 	return {"p": r.slice(0, 3), "y": r.slice(3, 6), "x": r.slice(6, 9), "e": r.slice(9, 12)}
 
 static var HEAVY := {
-	"h": [[0, -0.05, -0.17, -0.13], [0.05, -0.03, -0.17, -0.07], [0.13, 0.0, -0.14, 0.08], [0.20, 0.03, -0.16, 0.18], [0.30, 0.05, -0.18, 0.22], [0.50, 0.05, -0.17, 0.20], [1, 0.02, -0.10, 0.10]],
-	"hr": [[0, -48, 2, 0], [0.03, -44, 3, 0], [0.085, -16, 6, 0], [0.145, 16, 8, 2], [0.23, 36, 9, 4], [0.40, 44, 9, 5], [0.60, 42, 8, 4], [1, 24, 5, 2]],
-	"c": [[0, -72, 4, -8], [0.04, -73, 5, -8], [0.10, -50, 9, -5], [0.155, -10, 14, 0], [0.215, 26, 18, 4], [0.32, 62, 20, 9], [0.46, 83, 18, 10], [0.62, 85, 15, 9], [1, 52, 10, 5]],
+	"h": [[0, -0.05, -0.15, -0.12], [0.05, -0.03, -0.15, -0.07], [0.13, 0.0, -0.13, 0.08], [0.20, 0.03, -0.16, 0.18], [0.30, 0.05, -0.20, 0.23], [0.50, 0.05, -0.21, 0.22], [1, 0.02, -0.11, 0.10]],
+	"hr": [[0, -46, 0, 0], [0.03, -42, 1, 0], [0.085, -16, 5, 0], [0.145, 14, 8, 2], [0.23, 32, 11, 4], [0.40, 38, 13, 5], [0.60, 36, 12, 4], [1, 22, 6, 2]],
+	"c": [[0, -64, -5, -8], [0.05, -66, -6, -9], [0.11, -46, 1, -6], [0.165, -10, 13, 0], [0.23, 22, 23, 4], [0.33, 52, 30, 9], [0.46, 68, 31, 11], [0.62, 68, 28, 10], [1, 42, 14, 5]],
 	"fL": [[0, 0.13, 0.33, 0, 0, 0], [0.07, 0.13, 0.43, 0, 0, 0.05], [0.14, 0.13, 0.56, 4, 0, 0], [1, 0.13, 0.52, 4, 0, 0]],
 	"fR": [[0, -0.18, -0.34, -62, 0], [0.08, -0.18, -0.33, -56, 6], [0.20, -0.16, -0.32, -28, 30], [0.36, -0.14, -0.28, -6, 50], [0.60, -0.14, -0.28, -4, 50], [1, -0.16, -0.28, -22, 16]],
-	"R": [[0, -0.50, 0.15, 0.02, -128, 38, -0.4, -0.9, -0.1], [0.045, -0.51, 0.11, 0.04, -146, 24, -0.5, -0.8, 0.0], [0.13, -0.41, 0.06, 0.22, -146, 8, -0.6, -0.6, 0.4], [0.19, -0.31, 0.0, 0.42, -98, 4, -0.6, -0.7, 0.2], [0.26, -0.18, -0.04, 0.52, -10, 2, -0.5, -0.8, 0.0],
-		[0.325, 0.03, -0.02, 0.49, 48, 7, -0.5, -0.8, 0.0], [0.41, 0.17, 0.04, 0.42, 86, 15, -0.4, -0.8, 0.3], [0.53, 0.23, 0.09, 0.36, 108, 24, -0.3, -0.8, 0.4], [0.66, 0.24, 0.10, 0.33, 114, 27, -0.3, -0.8, 0.4], [1, 0.12, -0.08, 0.36, 88, 22, -0.4, -0.8, 0.2]],
-	"L": [[0, _with(board(0.10, 1.14, 0.44, -2), [0.5, -0.85, -0.1])], [0.10, CLEAR], [0.30, BEHIND], [1, BEHIND]],
-	"B": [[0, 0.50, -0.02, 0.20], [0.08, 0.44, -0.04, 0.30], [0.24, 0.37, -0.24, 0.10], [0.40, 0.40, -0.32, -0.16], [0.70, 0.40, -0.33, -0.14], [1, 0.31, -0.24, 0.14]]}
+	"R": [[0, -0.11, 0.45, 0.27, -194, 47, -0.7, 0.35, 0.40], [0.045, -0.13, 0.46, 0.25, -180, 33, -0.7, 0.35, 0.5], [0.12, -0.22, 0.36, 0.30, -152, 32, -0.6, -0.4, 0.6], [0.18, -0.24, 0.22, 0.42, -98, 36, -0.6, -0.7, 0.3], [0.25, -0.13, 0.03, 0.53, -12, 11, -0.5, -0.8, 0.0],
+		[0.325, 0.05, -0.10, 0.47, 48, -8, -0.5, -0.8, 0.0], [0.41, 0.15, -0.19, 0.37, 84, -18, -0.4, -0.8, 0.3], [0.53, 0.20, -0.23, 0.31, 102, -21, -0.35, -0.8, 0.4], [0.66, 0.20, -0.23, 0.30, 106, -20, -0.35, -0.8, 0.4], [1, 0.10, -0.20, 0.34, 88, -4, -0.4, -0.8, 0.3]],
+	"L": [[0, HELD], [0.10, HELD], [0.30, DRAWN], [0.70, DRAWN], [1, HELD]],
+	"B": [[0, 0.44, 0.02, 0.26], [0.08, 0.42, -0.02, 0.28], [0.24, 0.36, -0.16, 0.18], [0.40, 0.34, -0.23, 0.02], [0.70, 0.34, -0.24, 0.02], [1, 0.30, -0.20, 0.18]]}
 
-static func _gathered() -> Body.Pose:
+static func _gathered(bare := false) -> Body.Pose:
 	var q := _still({"R": {}, "L": {}}, {"k": 20, "kh": 30, "kin": 30})
-	q.v = whole(HEAVY).v[0]
+	var T := whole(HEAVY)
+	q.v = (T.bare if bare else T).v[0]
 	q.rides = true
 	return q
 
@@ -188,8 +221,9 @@ static var POSE := {
 	## Under a roof lower than he is: bent at the hips and the knees, his face up to see where he goes
 	"stoop": _still({"h": [0, -0.24, -0.16], "hr": [-6, 30, 0], "c": [-4, 62, 0], "fL": [0.14, 0.26, 4, 0], "fR": [-0.15, -0.22, -20, 30]},
 		{"k": 12, "kin": 12, "body": 1, "chest": 1.0, "sway": 1, "head": 0}),
-	## The great blow gathered: turned from the hips, the blade far behind his right shoulder, the weight on the back leg
+	## The great blow gathered: turned from the hips, his hand beside his brow and the elbow out from the shoulder, the blade back over it, the weight on the back leg
 	"wind": _gathered(),
+	"windBare": _gathered(true),
 	"windSpear": _still({"h": [-0.02, -0.12, -0.10], "hr": [-50, 2, 0], "c": [-60, 4, 0], "fL": [0.13, 0.32, 0, 0], "fR": [-0.18, -0.30, -62, 0], "R": {"p": [-0.31, 1.10, -0.34], "y": [0.10, 0.07, 1], "x": [0, -1, 0.07], "e": [-0.4, -0.1, -1]}, "L": {"p": [-0.25, 1.14, 0.27], "y": [0.10, 0.07, 1], "x": [0, -1, 0], "e": [0.7, -0.7, 0]}},
 		{"haft": 0.60, "k": 20, "kh": 30, "kin": 30}),
 	"windSpearArm": _still({"h": [-0.02, -0.14, -0.11], "hr": [-46, 3, 0], "c": [-54, 6, 0], "fL": [0.13, 0.34, 0, 0], "fR": [-0.18, -0.32, -62, 0], "R": {"p": [-0.31, 1.10, -0.34], "y": [0.10, 0.07, 1], "x": [0, -1, 0.07], "e": [-0.4, -0.1, -1]}, "L": _with(board(0.12, 1.12, 0.42, 2), [0.5, -0.85, -0.1])},
@@ -216,7 +250,7 @@ static var CUT1 := {
 	"fR": [[0, -0.17, -0.26, -46, 0], [0.12, -0.17, -0.27, -44, 4], [0.28, -0.16, -0.30, -26, 30], [0.44, -0.15, -0.28, -10, 48], [1, -0.15, -0.28, -14, 38]],
 	"R": [[0, -0.40, 0.31, -0.02, -160, 52, -0.8, -0.5, 0.0], [0.09, -0.42, 0.30, -0.03, -164, 38, -0.8, -0.5, 0.0], [0.17, -0.40, 0.25, 0.14, -136, 32, -0.6, -0.6, 0.5], [0.24, -0.29, 0.18, 0.35, -86, 27, -0.6, -0.7, 0.3], [0.33, -0.14, 0.03, 0.52, -10, 12, -0.6, -0.75, 0.0],
 		[0.41, 0.05, -0.11, 0.47, 48, -5, -0.5, -0.8, 0.0], [0.49, 0.15, -0.19, 0.36, 82, -15, -0.4, -0.8, 0.3], [0.62, 0.19, -0.23, 0.30, 98, -19, -0.35, -0.8, 0.4], [1, 0.17, -0.20, 0.31, 92, -12, -0.4, -0.8, 0.3]],
-	"L": [[0, COVER], [0.17, CLEAR], [0.36, BEHIND], [1, BEHIND]],
+	"L": [[0, HELD], [0.17, HELD], [0.36, DRAWN], [1, DRAWN]],
 	"B": [[0, 0.16, 0.02, 0.44], [0.14, 0.20, 0.0, 0.42], [0.36, 0.37, -0.24, 0.10], [0.54, 0.40, -0.33, -0.12], [1, 0.36, -0.30, 0.00]]}      # behind him and low, all but straight: a counterweight, no wing (2026-12-28)
 static var CUT2 := {
 	"h": [[0, 0.05, -0.17, 0.22], [0.09, 0.05, -0.20, 0.17], [0.19, 0.02, -0.17, 0.16], [0.28, -0.01, -0.11, 0.20], [0.38, -0.03, -0.06, 0.24], [0.52, -0.04, -0.05, 0.24], [1, -0.03, -0.06, 0.18]],
@@ -226,7 +260,7 @@ static var CUT2 := {
 	"fR": [[0, -0.15, -0.28, -12, 44], [0.12, -0.15, -0.26, -16, 34], [0.30, -0.16, -0.20, -34, 8], [0.46, -0.17, -0.20, -48, 0], [1, -0.17, -0.20, -48, 0]],
 	"R": [[0, 0.18, -0.21, 0.32, 96, -16, -0.4, -0.8, 0.3], [0.09, 0.20, -0.25, 0.30, 120, -30, -0.4, -0.8, 0.3], [0.17, 0.18, -0.22, 0.36, 116, -34, -0.5, -0.8, 0.1], [0.24, 0.17, -0.09, 0.45, 78, -16, -0.6, -0.8, 0.0], [0.33, 0.10, 0.07, 0.47, 8, 12, -0.7, -0.7, 0.0],
 		[0.41, -0.10, 0.20, 0.50, -48, 30, -0.7, -0.7, -0.1], [0.50, -0.29, 0.29, 0.42, -88, 41, -0.7, -0.7, -0.2], [0.64, -0.40, 0.33, 0.30, -112, 46, -0.7, -0.7, -0.2], [1, -0.37, 0.28, 0.32, -104, 50, -0.7, -0.7, -0.2]],
-	"L": [[0, BEHIND], [0.14, BEHIND], [0.28, CLEAR], [0.50, HALF], [1, HALF]],
+	"L": [[0, BYHIM], [0.16, BYHIM], [0.40, HELD], [1, HELD]],
 	"B": [[0, 0.37, -0.30, -0.02], [0.18, 0.36, -0.24, 0.06], [0.40, 0.20, 0.0, 0.40], [0.56, 0.12, 0.02, 0.44], [1, 0.16, 0.0, 0.42]]}
 static var CUT3 := {
 	"h": [[0, -0.02, -0.03, -0.06], [0.10, -0.02, 0.0, -0.08], [0.20, 0.0, -0.06, 0.06], [0.28, 0.01, -0.14, 0.19], [0.36, 0.01, -0.22, 0.28], [0.50, 0.0, -0.28, 0.32], [0.70, 0.0, -0.28, 0.31], [1, 0.0, -0.20, 0.23]],
@@ -236,7 +270,7 @@ static var CUT3 := {
 	"fR": [[0, -0.17, -0.26, -42, 6], [0.12, -0.17, -0.27, -42, 14], [0.30, -0.16, -0.34, -28, 30], [0.46, -0.15, -0.34, -26, 46], [1, -0.16, -0.32, -34, 28]],
 	"R": [[0, -0.18, 0.54, 0.0, -14, 138, -0.8, 0.1, 0.5], [0.11, -0.18, 0.55, -0.05, -10, 180, -0.8, 0.2, 0.6], [0.19, -0.16, 0.56, 0.12, -6, 160, -0.7, 0.0, 0.7], [0.26, -0.12, 0.45, 0.38, -2, 92, -0.7, -0.4, 0.4], [0.335, -0.08, 0.20, 0.54, 0, 20, -0.7, -0.7, 0.0],
 		[0.41, -0.15, -0.02, 0.54, -14, -20, -0.7, -0.6, 0.0], [0.51, -0.32, -0.12, 0.44, -50, -32, -0.8, -0.5, -0.2], [0.65, -0.42, -0.13, 0.30, -84, -28, -0.8, -0.4, -0.3], [1, -0.38, -0.12, 0.28, -76, -18, -0.8, -0.5, -0.3]],
-	"L": [[0, COVER], [0.17, CLEAR], [0.62, CLEAR], [1, _with(board(0.38, 1.02, 0.02, 74), [0.7, -0.3, -0.8])]],
+	"L": [[0, HELD], [1, HELD]],
 	"B": [[0, 0.16, 0.10, 0.44], [0.14, 0.16, 0.08, 0.46], [0.36, 0.38, -0.22, 0.12], [0.54, 0.42, -0.27, -0.18], [0.75, 0.41, -0.29, -0.14], [1, 0.31, -0.24, 0.14]]}
 static var CLUB := {
 	"h": [[0, -0.04, -0.05, -0.06], [0.10, -0.04, -0.06, -0.08], [0.20, 0.0, -0.08, 0.04], [0.29, 0.02, -0.13, 0.14], [0.40, 0.03, -0.18, 0.19], [0.60, 0.03, -0.19, 0.19], [1, 0.01, -0.10, 0.08]],
@@ -246,7 +280,7 @@ static var CLUB := {
 	"fR": [[0, -0.17, -0.26, -44, 0], [0.14, -0.17, -0.27, -42, 5], [0.32, -0.16, -0.30, -26, 28], [0.50, -0.16, -0.29, -20, 38], [1, -0.17, -0.26, -34, 10]],
 	"R": [[0, -0.36, 0.36, 0.03, -150, 62, -0.85, -0.3, 0.1], [0.12, -0.38, 0.36, 0.0, -162, 34, -0.85, -0.3, 0.2], [0.21, -0.35, 0.35, 0.16, -150, 44, -0.6, -0.4, 0.6], [0.28, -0.24, 0.27, 0.38, -80, 66, -0.6, -0.6, 0.3], [0.355, -0.10, 0.08, 0.54, -6, 16, -0.7, -0.7, 0.0],
 		[0.43, 0.02, -0.08, 0.50, 20, -24, -0.6, -0.7, 0.0], [0.55, 0.05, -0.17, 0.42, 37, -37, -0.5, -0.7, 0.1], [0.69, 0.05, -0.19, 0.39, 40, -37, -0.5, -0.7, 0.1], [1, -0.04, -0.18, 0.39, 26, -4, -0.6, -0.7, 0.0]],
-	"L": [[0, COVER], [0.14, COVER], [0.32, ASIDE], [0.66, ASIDE], [1, HALF]],      # out of his face as he bends over it (Robin, 2026-12-28: "The shield is buggy when attacking with a cudgel")
+	"L": [[0, HELD], [1, HELD]],      # by his chest it is out of his face as he bends over it (Robin, 2026-12-28: "The shield is buggy when attacking with a cudgel")
 	"B": [[0, 0.16, 0.04, 0.44], [0.16, 0.18, 0.02, 0.44], [0.38, 0.37, -0.24, 0.12], [0.56, 0.40, -0.30, -0.08], [0.75, 0.39, -0.30, -0.04], [1, 0.30, -0.22, 0.18]]}
 
 ## With the shield on his arm the axe and the pick are one hand's, at a tree and a stone as in a fight (Robin, 2026-12-28: "When wielding axe with shield it should be in one hand"). They land when
@@ -258,7 +292,7 @@ static var CHOP_ONE := {
 	"fL": [[0, 0.17, 0.18, 8, 0, 0], [1, 0.17, 0.18, 8, 0, 0]], "fR": [[0, -0.20, -0.18, -44, 0], [0.36, -0.20, -0.18, -42, 2], [0.56, -0.19, -0.18, -30, 18], [0.8, -0.19, -0.18, -32, 14], [1, -0.20, -0.18, -44, 0]],
 	"R": [[0, -0.36, 0.26, 0.04, -140, 60, -0.8, -0.5, 0.0], [0.18, -0.42, 0.28, -0.02, -160, 40, -0.8, -0.5, 0.0], [0.33, -0.42, 0.22, 0.13, -140, 28, -0.6, -0.6, 0.5], [0.42, -0.33, 0.08, 0.35, -82, 16, -0.6, -0.7, 0.3], [0.50, -0.15, -0.13, 0.50, -8, -4, -0.6, -0.75, 0.0],
 		[0.57, -0.06, -0.18, 0.47, 12, -9, -0.5, -0.8, 0.0], [0.72, -0.03, -0.18, 0.44, 18, -8, -0.5, -0.8, 0.1], [1, -0.20, -0.15, 0.34, -10, 30, -0.6, -0.7, 0.0]],
-	"L": [[0, HALF], [0.20, HALF], [0.44, ASIDE], [0.74, ASIDE], [1, HALF]]}
+	"L": [[0, HELD], [1, HELD]]}
 static var MINE_ONE := {
 	"h": [[0, -0.03, -0.05, -0.04], [0.20, -0.03, -0.03, -0.08], [0.36, 0.0, -0.06, 0.02], [0.46, 0.01, -0.15, 0.05], [0.54, 0.02, -0.20, 0.05], [0.72, 0.02, -0.20, 0.04], [1, 0, -0.07, 0.0]],
 	"hr": [[0, -18, 0, 0], [0.20, -24, -4, 0], [0.36, -12, 4, 0], [0.46, 0, 16, 1], [0.56, 8, 24, 2], [0.75, 8, 23, 2], [1, -6, 6, 0]],
@@ -266,7 +300,7 @@ static var MINE_ONE := {
 	"fL": [[0, 0.17, 0.20, 8, 0, 0], [1, 0.17, 0.20, 8, 0, 0]], "fR": [[0, -0.19, -0.16, -34, 0], [0.40, -0.19, -0.16, -34, 2], [0.56, -0.19, -0.16, -28, 16], [0.8, -0.19, -0.16, -30, 12], [1, -0.19, -0.16, -34, 0]],
 	"R": [[0, -0.34, 0.30, 0.06, -150, 66, -0.85, -0.3, 0.1], [0.22, -0.34, 0.42, 0.0, -168, 40, -0.85, -0.2, 0.2], [0.35, -0.32, 0.40, 0.17, -155, 56, -0.6, -0.3, 0.6], [0.43, -0.22, 0.30, 0.38, -60, 72, -0.6, -0.6, 0.3], [0.52, -0.08, 0.12, 0.49, -2, -8, -0.7, -0.7, 0.0],
 		[0.60, -0.04, 0.05, 0.47, 6, -24, -0.6, -0.7, 0.0], [0.74, -0.04, 0.05, 0.45, 6, -22, -0.6, -0.7, 0.0], [1, -0.16, -0.06, 0.34, -6, 30, -0.6, -0.7, 0.0]],
-	"L": [[0, HALF], [0.22, HALF], [0.46, ASIDE], [0.76, ASIDE], [1, HALF]]}
+	"L": [[0, HELD], [1, HELD]]}
 
 static var TRACK := {
 	## The blows are made for the eye behind his right shoulder. In each the front foot and the hips go first, the chest is wound up against them and let go, the elbow comes before the hand and the blade hangs
@@ -277,8 +311,8 @@ static var TRACK := {
 	"cut2": whole(CUT2),
 	## 3, up over his head, a long step, down with the whole back in it, and out low on the right
 	"cut3": whole(CUT3),
-	## The great blow: round from behind the right shoulder, level through the mark, and far round on the left
 	"chop_one": whole(CHOP_ONE), "mine_one": whole(MINE_ONE),
+	## The great blow: from back over his right shoulder, the elbow first, down through the mark and out low on the left (Robin, 2026-12-29, of the blade gathered low behind him: "Looks really weird")
 	"heavy": whole(HEAVY),
 	## The cudgel, and an axe at a man or a beast: short, from beside the ear
 	"club": whole(CLUB),

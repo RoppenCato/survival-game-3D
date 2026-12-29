@@ -44,7 +44,10 @@ told a tune: Robin's hooks would be lost. So the songs were played on recorded i
 
 ## Using it again
 
-`sh studios/sound/work/mirli.sh --port 17555 --no-ui` starts it (left stopped). `python studios/sound/tools/ask_soundbox.py LIST.txt` asks for clips, one a line
+**One model at a time, in its turn, and gone when it has answered:** they take 10 GB (the server) and 12.6 GB (songs), and two at once filled the computer on 2026-12-29. So never start one by hand: `studios/sound/tools/soundbox.sh` takes one of the places the games wait for
+(`tools/gate.sh`), starts only with 15 GB of memory and 25 GB of disk free, and ends its own server after the batch, also when it fails.
+
+`sh studios/sound/tools/soundbox.sh ask LIST.txt` asks for clips, one a line
 (`name | seconds | how many | what is heard`), into `studios/sound/work/gen/`, and measures each; `MODEL=audiocpp-ace-step` for songs. `tools/survey.py` and `tools/see.py`
 measure and draw what came. Say what is heard, not what it is for; ask for four and throw away three.
-`python studios/sound/tools/cover.py make SONG LIST.txt` has a song played again, many answers in one loading (`name | which recording | seed | near | stay | what is heard`), `cover.py look SONG` measures them.
+`sh studios/sound/tools/soundbox.sh cover SONG LIST.txt` has a song played again, many answers in one loading (`name | which recording | seed | near | stay | what is heard`), `cover.py look SONG` measures them.

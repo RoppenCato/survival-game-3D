@@ -30,25 +30,30 @@ const FEEL := {
 	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals one who stands open comes back to him, for so long
 
 ## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time).
-static var STROKE := {
-	"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
-	"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
-	"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
-	"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
-	"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
-	"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
-	"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
-	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
-	"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
-	"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
-	"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
-	"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
-	"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
-	# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
-	"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
-	# the hand opens at `hit`
-	"throwSpear": {"track": _tr("throwSpear", "cut1"), "dur": 0.48, "hit": 0.42}, "throwAxe": {"track": _tr("throwAxe", "cut1"), "dur": 0.44, "hit": 0.42},
-	"looseCross": {"track": _tr("looseCross", ""), "up": "idle", "dur": 0.30, "hit": 0.9}, "loadCross": {"track": _tr("loadCross", ""), "up": "idle", "dur": 2.2, "hit": 0.92}}
+static var STROKE := {}
+
+## Made as the game begins and not as the script is read: the strokes are another script's, and which of two that know each other is read first is anybody's guess.
+static func table() -> void:
+	if STROKE: return
+	STROKE = {
+		"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
+		"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
+		"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
+		"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
+		"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
+		"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
+		"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
+		"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
+		"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
+		"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
+		"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
+		"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
+		"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
+		# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
+		"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
+		# the hand opens at `hit`
+		"throwSpear": {"track": _tr("throwSpear", "cut1"), "dur": 0.48, "hit": 0.42}, "throwAxe": {"track": _tr("throwAxe", "cut1"), "dur": 0.44, "hit": 0.42},
+		"looseCross": {"track": _tr("looseCross", ""), "up": "idle", "dur": 0.30, "hit": 0.9}, "loadCross": {"track": _tr("loadCross", ""), "up": "idle", "dur": 2.2, "hit": 0.92}}
 
 ## A movement by its name where the Art Director has made it (src/strokes.gd, src/stance.gd), else the older one that stands in for it.
 static func _tr(n: String, else_: String) -> Variant:
@@ -720,11 +725,12 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if up and raised < (FEEL.parry_boss if boss else FEEL.parry):
 		_parried(b, u)
 		return "parry"
-	var worn := 0.0
-	for g: String in ["hood", "tunic", "trousers", "shoes", "cloak"]: worn += item(Play.S.gear.get(g)).get("wear", 0.0)
-	d *= 1.0 - worn
+	d *= 1.0 - Garb.worn()
 	var heavy: bool = A.has("heavy")
+	var glance: bool = not up and Garb.helm_on() and randf() < Garb.TURNS
 	if up: d = _blocked(d, u, heavy)
+	elif glance: d = _glanced(d, u)
+	elif d < item(Play.S.gear.get("tunic")).get("firm", 0.0) and not heavy and not A.has("ring") and not A.has("charge"): _shrugged(b, u)
 	else: _hit(d, b, u, A)
 	stat.taken += d
 	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
@@ -778,6 +784,27 @@ static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	Edge.strike(h.p - u * 0.5 + Vector3(-u.z * 0.3, 1.5, u.x * 0.3), 0.7 if hard else 0.0)      # at the shield's upper rim, to the left of his head: seen from behind him, lower down it lay hidden by the shield, and a blow caught showed nothing at all
 	stat.block += 1
 	return d
+
+## A blow in ten slides off his helm: it rings, and little of it is felt.
+static func _glanced(d: float, u: Vector3) -> float:
+	var h: Hero = Main.it.hero
+	Snd.say(_either("arms.helm", "shield_stop"))
+	Snd.say("parry", 0.5, 0.8)
+	h.shove = u * 1.2
+	_blow_on_body(u, 0.6)
+	var at: Vector3 = h.p - u * 0.14 + Vector3(0, 1.72, 0)
+	Edge.clash(at)
+	Bits.burst("spark", at, 10, 0.0, 0.9, -u)
+	return d * Garb.GLANCE
+
+## Troll hide: a light blow does not stop him in what he is doing.
+static func _shrugged(b: Foe, u: Vector3) -> void:
+	var h: Hero = Main.it.hero
+	Snd.say("thud", 0.9, 1.1)
+	h.shove = u * 0.8
+	_blow_on_body(u, 0.5)
+	Edge.strike(h.p + Vector3(0, 1.25 if b == null or b.K.has("man") else clampf(b.K.tall * 0.85, 0.6, 1.3), 0) - u * 0.08, 0.0)
+	h.fig.flash(0.16)
 
 static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	var h: Hero = Main.it.hero

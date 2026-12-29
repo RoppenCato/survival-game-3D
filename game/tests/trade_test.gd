@@ -183,3 +183,52 @@ func snap(name_: String) -> void:
 	for i in 40: main.step(1.0 / 60.0)
 	for i in 2: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [str(main.args.get("out", ".")), name_], 0.92)
+
+## Pictures of his smithy at work and of the boards by it (only=forge out=C:/folder).
+func _forge() -> void:
+	empty()
+	Arena.clear()
+	Arena.O.wear = "padded"
+	Arena.O.shield = false
+	Arena.gear()
+	empty()
+	Play.S.did["talk:arnor:copper"] = 1
+	var h: Hero = main.hero
+	h.place(Arena.at, PI)
+	h.one = {}      # he was getting up
+	for q: Array in [["charClamp", -3.4, -1.2, 0.0], ["furnace", -1.9, -3.0, 0.2], ["anvil", 0.0, -1.35, 0.0], ["smithHearth", 1.9, -2.6, 0.0]]:
+		var p := h.p + Vector3(q[1], 0, q[2])
+		ok("%s stands" % q[0], Build.place(q[0], p.x, Land.height(p.x, p.z), p.z, q[3]) != null)
+	for q: Array in [["ironBar", 12], ["copperBar", 6], ["charcoal", 12], ["wood", 40], ["leather", 9], ["sailcloth", 9], ["flax", 9], ["ironAxe", 0]]: if q[1]: Play.give(q[0], q[1], true)
+	UI.open("bag")
+	await beat(10)
+	var B: UiBag = UI.it.panels.bag
+	for it: String in ["beardedAxe", "mailShirt", "paintShield", "paddedCoat"]:
+		B.making.choose(it, true)
+		B.making.refresh()
+		await snap("card_" + it)
+	var r: Dictionary = Play.RECIPES.filter(func(q: Dictionary) -> bool: return q.it == "beardedAxe")[0]
+	ok("begun", Crafting.begin(r))
+	main.free_eye = true
+	for i in 9:
+		for j in 9: main.step(1.0 / 60.0)
+		var c := h.p + Vector3(0, 0.95, -0.7)
+		say("%.2f of %.2f, blow %d, %.90s" % [Crafting.job.get("t", -1.0), Crafting.job.get("dur", 0.0), Smithy._blow, h.one])
+		main.cam.fov = 40.0
+		main.cam.global_position = c + Vector3(3.0, 0.7, -1.7)
+		main.cam.look_at(c)
+		UI.it.visible = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/forge%d.jpg" % [str(main.args.get("out", ".")), i], 0.92)
+	UI.it.visible = true
+	ok("he holds the hammer", Play.tool == "smithHammer")
+	for i in 60 * 12:
+		if Crafting.job.is_empty(): break
+		main.step(1.0 / 60.0)
+	ok("made, and the hammer laid down", Play.count("beardedAxe") == 1 and Play.tool == null)
+	ok("begun again", Crafting.begin(r) or not Play.can(r.c))
+	for i in 30: main.step(1.0 / 60.0)
+	Crafting.stop()
+	ok("called off: the hammer laid down", Play.tool == null)
+	main.free_eye = false

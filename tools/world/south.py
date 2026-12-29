@@ -1,0 +1,122 @@
+"""Makes the southern water: Akkerey with the walled city Steinborg, its villages and roads, and the smaller islands round it (Vern, for Angus, GD, 2026-12-29; what Robin asked for and how it hangs together: docs/state/south.md).
+    python tools/world/south.py [C:/folder/seen from above]
+south_land.py: the land; south_city.py: streets, squares, plots; south_wall.py: walls; south_kit.py: which house is which; water.py lays it out for the game."""
+import sys, time, hashlib
+import water
+from water import *
+import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
+
+w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, region='south')
+
+
+def island(k, role, step=1.):
+    """An island of south_land's, its heights and all (kept in build/ until south_land.py changes: they take a while)."""
+    P = np.array([p for S in land.ISLES[k]['strokes'] for p in S])
+    a, b = (P[:, :2] - P[:, 2:]).min(0) - 8, (P[:, :2] + P[:, 2:]).max(0) + 8
+    was = water.within, water.fbm, water.noise, water.coast            # its land is not made here: that would be a minute for nothing
+    water.within = lambda x, z, P: np.zeros(x.shape, bool)
+    water.fbm = water.noise = lambda x, z, *o: np.zeros(x.shape)
+    water.coast = lambda H, *o: H
+    i = w.island(k, role, [(a[0], a[1]), (b[0], a[1]), (b[0], b[1]), (a[0], b[1])], ragged=0., step=step)
+    water.within, water.fbm, water.noise, water.coast = was
+    at = os.path.join(ROOT, 'build', f"south_{k}_{step}_{hashlib.md5(open(land.__file__, 'rb').read()).hexdigest()[:10]}.npz")
+    if os.path.exists(at): i.H, i.C = (v.astype(float) for v in np.load(at).values())
+    else:
+        i.H, d = land.bare(k, i.x, i.z)
+        i.C = np.clip(d, -60, None)
+        os.makedirs(os.path.dirname(at), exist_ok=True)
+        np.savez_compressed(at, H=i.H.astype(np.float32), C=i.C.astype(np.float32))
+    return i
+
+
+ak = island('akkerey', 'big')
+
+# ---------------------------------------------------------------- the city
+g = lambda x, z: float(bil(ak.H, np.array([(x - ak.x0) / ak.step]), np.array([(z - ak.z0) / ak.step]))[0])
+G0 = ak.H.copy()
+low = blur(G0, 5)
+west, east, castle = city.walls(lambda x, z: float(bil(low, np.array([(x - ak.x0) / ak.step]), np.array([(z - ak.z0) / ak.step]))[0]))
+kinds = {n: (*np.add(kit.size(n), (.15, .1)), *s) for n, s in city.KINDS.items()}
+houses, yards, free, _ = city.lots(west, east, castle, kinds)
+ak.H, pave, firm = city.lay(ak.x, ak.z, ak.H, houses, west, east, castle)
+ak.kept = np.maximum(ak.kept, firm * 1.)
+masks = {k: (lambda x, z, m=blur(m, .6): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)) for k, m in pave.items()}
+# where so many people go there is trodden earth beside the paving and round the houses, and grass only where it is steep or out of the way
+tread = blur(np.maximum.reduce([pave[k] for k in pave] + [firm * (city.rock_d(ak.x, ak.z) < -14) * 1.]), 2.6)
+steep = np.hypot(*np.gradient(ak.H))
+masks['tread'] = lambda x, z, m=np.clip(tread * 2.1, 0, 1) * ss(.75, .45, blur(steep, 1)) * city.poly(ak.x, ak.z, city.town(west, east)): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)
+ak.paint('earth', masks['tread'], 3., .82)
+for k in ('earth', 'gravel', 'flags', 'cobble'): ak.paint(k, masks[k], 1.2)
+ak.busy |= np.maximum.reduce(list(pave.values())) > .3
+for q in west + east: ak.busy |= np.hypot(ak.x - q['x'], ak.z - q['z']) < 6
+ak.busy |= land.rock_d(ak.x, ak.z) > -9
+inside = city.poly(ak.x, ak.z, city.town(west, east))
+ak.clear(lambda x, z: bil(blur(inside * 1., 2), (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step))
+print(f'city: {len(houses)} houses, {len(yards)} yards, {len(west) + len(east)} pieces of wall, {len(castle)} round the castle, its ring closes within', castle[0]['miss'], f'{time.time() - w.t:.0f} s')
+
+quay = ak.place('quay', 'town', 0, 378, r=60, people=False)
+lower = ak.place('undergate', 'town', 6, 293, r=70, people=False)
+upper = ak.place('overgate', 'town', 14, 163, r=70, people=False)
+top = ak.place('silverhall', 'town', 4, 42, r=45, people=False)
+for q in houses:
+    n = kit.house(w, q['k'])
+    p = lower if q['low'] else upper
+    lot = (w.building(n), q['x'], q['z'], round(q['y'] + .02, 3), q['a'], p, {})
+    ak.lots.append(lot)
+    p.lots.append(lot)
+
+town.church(w, ak, upper)
+town.castle(w, ak, top)
+town.harbour(w, ak, quay)
+town.market(w, ak, lower)
+town.small(w, ak, lower, upper)
+town.edges(w, ak)
+
+# ---------------------------------------------------------------- the country
+def way(P):
+    """Where the way out of a side gate begins: its place and height, and which way it goes."""
+    q = next(q for q in P if q['k'] == 'saddle')
+    o = float(np.sin(rampart.yaw(q))), float(np.cos(rampart.yaw(q)))
+    return (q['x'] + o[0] * 7, q['z'] + o[1] * 7, q['y']), o
+
+
+R = country.roads(ak, way(west), way(east))
+country.villages(w, ak, R)
+raids.torgnes(w, ak)
+country.signs(ak)
+country.growth(ak)
+isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
+later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
+
+grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
+room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}
+gone = lambda x, z, r: not bil(room[r], np.array([(x - city.BOX[0]) / .5]), np.array([(z - city.BOX[1]) / .5]))[0] > .93
+town.yards(w, ak, yards, lower, upper, gone)
+town.by_doors(ak, lower.lots + upper.lots)
+for q in ak.todo:                                                      # what stands there now has no tree over it
+    if q[0] == 'set':
+        i, j = int((q[2] - city.BOX[0]) / .5), int((q[3] - city.BOX[1]) / .5)
+        if 3 < j < free.shape[0] - 3 and 3 < i < free.shape[1] - 3: free[j - 3:j + 4, i - 3:i + 4] = False
+town.trees(lower, free, *grid, ak.H)
+
+if __name__ == '__main__':
+    w.wake(4, 386, 180)
+    town.people(w, quay, lower, upper, top, west, east, castle)
+    stand = ak._stand
+    def _stand():
+        stand()
+        rampart.build(w, ak, west, lower, up=[(-22, 353), (-124, 246)])
+        rampart.build(w, ak, east, lower, up=[(22, 353), (128, 242)])
+        rampart.build(w, ak, castle, top)
+        for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
+        smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
+        w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.3 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
+    ak._stand = _stand
+    sunk = {'vestrey': raids.wreck(w, isles['vestrey'], -1236, -262, 172, 62, 1.2, 16, 'alfric2'), 'lammey': raids.wreck(w, isles['lammey'], -738, 330, 90, 205, 1.05, -22, 'alfric3', True)}
+    for k, f in [*sunk.items(), *(('vestrey', f) for f in later)]:
+        isles[k]._stand = lambda f=f, was=isles[k]._stand: (was(), f())
+    show = [a for a in sys.argv[1:] if not a.startswith('--')]
+    w.save(show[0] if show else None)
+    # every way there is, for him who walks them all (game/tests/qa_south.gd)
+    ways = [['street ' + k, [[round(float(v), 1) for v in q[:2]] for q in city.street(k)[::3]]] for k in city.STREETS] + [['road ' + k, [[round(float(v), 1) for v in q] for q in water.along(np.array(P, float), 3.)[:, :2]]] for k, P in R.items()]
+    json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

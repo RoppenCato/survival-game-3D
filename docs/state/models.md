@@ -27,6 +27,7 @@ Python script, so a change is a number changed and the script run again. Paths b
 | --- | --- | --- |
 | hero | `hero.py -- <work>/hero.glb` | `moves_people.py hero` |
 | his better clothes | `wardrobe.py` (its own `PEOPLE_CACHE`: `rig` once, `part`, `join`; the head of the file says how) | nothing, it has no movements |
+| armour, helms and what else came with chapter 2, for him and for all men | `armoury.py` (the same way; `docs/state/arms.md`) | nothing |
 | people | `people.py` with `PEOPLE_CACHE=<work>/parts`: `rig` once, `part <mesh ..>` (several Blenders at once), `join <out.glb> [mesh ..]` | graft, below |
 | Arnor | `arnor.py -- <work>/arnor.glb` | `moves_people.py arnor` (after `people`: his gaits are theirs) |
 | deer, boar (`beasts.py -- deer ..`), wolf, bear (`beasts1.py -- wolf ..`) | starts from the 2D studio's `.blend` for deer and boar: `C:/dev/SG/Art Director/work/`, only read | `moves_beasts.py <beast> from=<work> out=game/models` |
@@ -200,6 +201,52 @@ In metres and degrees, in the game's axes about the piece's middle: x to the rig
 ### Faces
 
 A length of wall 28,000 to 72,000 near and 2,500 to 4,800 far; a drum tower 160,000 and 10,000; the great gate 347,000 and 24,000; a house 32,000 to 158,000 and 2,300 to 9,400. `things.gd` shows the near one up to 22 to 46 m by its size.
+
+## The cold land: Skuggaby and its nature (`cold_*`, `pine_snow*`, `birch_snow*`)
+
+For the north of chapter 2 (`docs/chapter-2-list.md`, F1 and F2). Built, looked at in the game itself by dusk at 3440 by 1440, walked by script and lived in by villagers in a made water; **nothing Checked.** Robin's words were the
+measure: a "cozy romantic winter village", every lane roofed over, "practical to walk around also, and work as a city". The look of it (moons, roots, knotwork, kind troll faces, warm horn panes) is mine.
+
+- **Made by** `sh tools/sculpt/cold.sh <town | nature> <work> [name,name ..]`, all the way from Blender to `assets/models/shapes`, `game/shapes`, both lists and **`assets/models/cold_buildings.json`** (never change that file by hand).
+  `cold_kit.py` the tools (logs, stone, snow, icicles, panes, plaits), `cold_town.py` a house, `cold_houses.py` with `cold_inside.py`, `cold_lanes.py` the roofs over the lanes, `cold_things.py` what stands about, `cold_nature.py` with `cold_ground.py`.
+  How far each is seen: `cold_kinds.json`. `COUNT=1` tells which parts are dear.
+- **Two materials of its own** (`things.gd`, `thing.gdshaderinc`): `lit`, where the colour's alpha says pane (over .12 it shines), indoors (about .034: the season lays no snow there) or out of doors; `laden`, needles that carry their snow in the shape
+  itself, so the season adds little.
+- **`python tools/sculpt/cold_walk.py`** goes through every house by its data, as a man (.30 m) and as a troll (.50 m), to every hearth, bed and seat. No faults; a troll does not get into the bath house and the store.
+- **Looking:** `sh tools/run.sh bot=cold_stage plan=street folk=1 at="name:x,y,z:x,y,z" out=<folder>`; `plan=hall`, or `one=name,name@height`; its `LIGHT.dusk` holds the blue dusk these were judged in.
+
+### How the lanes go together
+
+A length is 4 m along z, its middle at 0; it is 4.1 m clear between the posts (x -2.45 and 2.45, **in the middle of each length: a door in the row lies between two lengths, not at a middle**) and 4 m high under the beams. Under each lies a `cold_way`.
+
+| Names | What |
+| --- | --- |
+| `cold_lane_1` `_2` `_3`, `_bend` | 4 m; 2 has a hole for the smoke, 3 a light the blue day falls through; the bend turns 22.5 degrees |
+| `cold_lane_cross`, `_tee`, `_corner` | 8 by 8 m; a length begins 4 m from their middle |
+| `cold_lane_join` | closes the gap where a roof runs in under another, 3.3 m from the other's middle line; for the round and the market `joins_at` in their row says how far out |
+| `cold_lane_round`, `cold_market` | eight sides, 11 and 21 m across, each side open to a lane; the market has its fire and four benches with it |
+| `cold_lane_mouth`, `_side`, `_rail` | the way in from outside; a wall, and a rail, for a side with no house |
+| `cold_way_1` `_2` `_bend` `_round` `_market` | what one treads on |
+| `cold_stairs`, `cold_ramp` | up 1.08 m over 2.4 and over 4.0 m; they stand one on the next |
+
+### The houses and the rest
+
+`cold_rowhouse_1` to `_3`, `cold_home`, `cold_weaver`, `cold_rockhouse` (its chamber goes 7 m back: `takes` in the row says what ground it needs), `cold_longhouse`, `cold_trollhome` (its door 2.1 by 3.5 m), `cold_smithy`, `cold_bath`, `cold_store`, `cold_boathouse`,
+`cold_hall` with `cold_hall_rock` (the same middle and turn; the way goes on in behind the hall, to z -26). Each house has its inside in a shape of its own, `<name>_in`, drawn to 46 m only.
+Things: `cold_well`, `_quay_1` `_2`, `_bridge`, `_stall_1` to `_3`, `_kettle`, `_firebowl`, `_lamppost`, `_snowlamp`, `_garland_1` to `_3` (hung 4 m wide, the ends at 0), `_fishrack`, `_hiderack`, `_sledge_1` to `_3`, `_skis_1` `_2`, `_woodstack`, `_fence` (3 m), `_hay`, `_boat`,
+`_bench`, `_trolltable`, `_trollchair`, `_toys`, `_snowtroll`. What burns, shines, stops a man or can be sat on is in their rows too, so they are laid as houses are (`p.house(..)` in `tools/world/water.py`), not as loose things.
+
+The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: `yaw` is the way his feet point.
+
+**Nature:** `pine_snow1` to `4` (12.7, 10.7, 14.5, 8.5 m) and `birch_snow1` to `3` (3 bent into an arch by its snow) are named as trees so that they are felled, heard and drawn on the map as trees. `cold_sapling_1` `_2`, `cold_boulder_1` to `4`, `cold_rock_1` to `3`, `cold_drift_1` to `3`,
+`cold_edge_1` `_2` (4 m of a snow edge over a drop), `cold_ice_1` to `3`, `cold_floe_1` to `3` (0 is the water), `cold_hummock_1` `_2`, `cold_icicles_1` to `3` (0 is their upper edge), `cold_icefall_1` (9.7 m) `_2`, `cold_dwarfBirch`, `cold_heather`, `cold_lingon` (1, 2 of each),
+`cold_fallen_1` `_2`, `cold_cairn_1` `_2`, `cold_runestone_1` `_2`, `cold_whale_1`, `cold_whale_gate`, `cold_antlers_1` `_2`, `cold_skull_post`, `cold_wreck`.
+
+### Faces and cost
+
+A lane's length 22,000 to 26,000 near and about 3,100 far; crossings 60,000 and 3,600; the market 142,000 and 8,800; a house 69,000 to 107,000 and 7,300 to 10,700; the longhouse 159,000 and 16,200; the hall 218,000 and 17,900 with 156,000 within; an inside 4,000 to 34,000 besides.
+A spruce 49,000 to 60,000 corners near, 8,100 to 11,300 faces in the middle, 300 to 370 far; a birch 27,000 to 54,000, 2,700 to 5,600, 480. **The whole street with 130 trees, eleven people, lamps and fires costs the card 7.6 to 9.0 ms at 3440 by 1440** (the empty stage 3.4 at half that size),
+40 to 55 million corners and 900 to 1,500 draws in a frame. Measured on the stage with other work on the machine, not in the finished town.
 
 ## Looking and measuring
 

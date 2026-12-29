@@ -65,11 +65,17 @@ P = {
   (50, [("harp", 1, "D3:h A3:h"), ("rec", 2, "r:h F4:h | E4:h D4:h"), ("harp", 4, "Bb2:h F3:h"), ("harp", 6, "G2:h D3:h"), ("rec", 6, "r:h A4:q Bb4:q | A4:h. r:q"), ("harp", 8, "D3:h A3:h"), ("low", 1, "D2:h. r:q"), ("low", 8, "D2:h. r:q"), ("kal", 9, "r:h D5:h")])]),
 }
 
+import regions                                                          # the pieces of chapter 2, written the same way
+P.update(regions.P); CHAIR.update(regions.CHAIR); VOICE.update(regions.VOICE)
+
 
 def make(place, i):
     rest, _, L = P[place]; bpm, score = L[i]; last = max(b + (0 if who in ("hand",) or who.endswith("+") else int(np.ceil(beats(t) / 4)) - 1) for who, b, t in score); s = Song("%s %d" % (place, i), bpm, last + 3, seed=700 + 10 * len(place) + i)
     for who, bar, t in score:
         w = who.rstrip("+"); d, pan, hall = CHAIR[w]; s.part(w, d, pan, hall); at = (bar - 1) * 4 + .5
+        if who in regions.SING:
+            import choir; g, many, vowel = regions.SING[who]; L_ = [((bar - 1) * 4 + .5 + a, d_, n) for a, d_, n in line(t) if n is not None]
+            y = choir.sing(s.n, bpm, L_, who=g, many=many, vowel=vowel, seed=900 + bar + i, straight=.75, air=-20, slide=.22, wide=.7); e = frames(y.mean(1), .2, .05); y *= .1 / np.sqrt((e[e > e.max() * .1] ** 2).mean()); s.parts[w] += y; continue
         if who == "hand": s.hit("hand", "warhandp", at, .74); continue
         if who == "piano+":
             nx = min([b for q, b, _ in score if q == who and b > bar] or [bar + 2]); hold = min(7.5, (nx - bar) * 4 - .1)      # the pedal is lifted where the chord changes
@@ -81,7 +87,7 @@ def make(place, i):
             for a, d_, n in line(t):
                 beside = any(m is not None and a < b < a + 5 and 0 < abs(m - n) <= 2 for b, _, m in line(t)) if n is not None else False      # a step away: the finger leaves the one before
                 if n is not None: s.note(w, VOICE[w], at + a, min([b - a + .1 for b, _, m in line(t) if b > a and m is not None and 0 < abs(m - n) <= 2]) if ring and beside else max(d_, 5) if ring else min(d_ * .97, 5.2 / s.beat), n, (.76 if w == "piano" else .74) + (.03 if d_ >= 2 else 0), .022, None if ring else (.35, .42), .06)
-    s.mix(hall=3.8, dark=3300, loud=-26, top=-3, glue=1.5, report=False, pre=.03, air=1.0); x = s.out
+    s.mix(hall=3.8, dark=3300, loud=-26, top=-3, glue=1.5, report="-v" in sys.argv, pre=.03, air=1.0); x = s.out
     e = frames(x.mean(1), .1, .02); on = np.nonzero(e > e.max() * lin(-58))[0]; x = fade(x[:min(len(x), int((on[-1] * .02 + .3) * SR))], .01, 2.0)
     W = frames(weighted(x.mean(1)), 1.0, .1); x = x * lin(-20 - float(db(W.max()))); p = float(db(np.abs(x).max()))
     if p > -1.5: x = tops(x, -1.5)
@@ -91,7 +97,7 @@ def make(place, i):
 
 def index():
     """The new set's music: for each place its quiet pieces under its own name, and its songs from end to end as @whole (and what else they are called)."""
-    import songs; songs.index(); p = os.path.join(OUT, "index.json"); I = json.load(open(p, encoding="utf-8")); M = I["music"]; N = {}
+    import songs; p = os.path.join(OUT, "index.json"); kept = {k: e for k, e in json.load(open(p, encoding="utf-8"))["music"].items() if k == "rite"}; songs.index(); I = json.load(open(p, encoding="utf-8")); M = I["music"]; N = {}
     for place, (rest, loud, L) in P.items():
         f = [n for n in ("calm_%s_%d.ogg" % (place, i) for i in range(len(L))) if os.path.exists(os.path.join(OUT, n))]
         if f: N[place] = {"f": f, "name": "Comes and goes", "g": round(float(lin(loud + 20)), 3), "rest": list(rest)}
@@ -100,15 +106,15 @@ def index():
         if k == "title": M["title@first"] = dict(M.pop("title"), name="Skargard, the first", apart=1)
         W = weighted(sf.read(os.path.join(OUT, f), always_2d=True)[0].mean(1)); N[k] = {"f": f, "name": words, "g": round(float(lin(-23.5 - db(np.sqrt((W ** 2).mean())))), 3), **more}
     for k, e in M.items(): N[k + "@whole" if k in N and "rest" in N[k] else k] = e
-    I["music"] = N; json.dump(I, open(p, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1); print(list(N))
+    N.update(kept); I["music"] = N; json.dump(I, open(p, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1); print(list(N))
 
 
 if __name__ == "__main__":
-    A = sys.argv[1:]
+    A = [a for a in sys.argv[1:] if a != "-v"]
     if A == ["index"]: index()
-    elif A: make(A[0], int(A[1]))
+    elif len(A) == 2 and A[1].isdigit(): make(A[0], int(A[1]))
     else:
-        T = [(p, str(i)) for p in P for i in range(len(P[p][2]))]; R = []
+        T = [(p, str(i)) for p in P if (not A or p in A) for i in range(len(P[p][2]))]; R = []
         while T or R:
             while T and len(R) < 4: R.append(subprocess.Popen([sys.executable, __file__, *T.pop(0)]))
             R[0].wait(); R = [q for q in R if q.poll() is None]

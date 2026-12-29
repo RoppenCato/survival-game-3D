@@ -125,6 +125,7 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 	if names.size():
 		im.set_blend_shape_mode(Mesh.BLEND_SHAPE_MODE_RELATIVE)
 		for n: String in names: im.add_blend_shape(n)
+	var stuff := get_source_file().get_file() == "armoury.glb"      # what is of metal says so in its colour's fourth part, and where a corner lies at rest is kept: mail's rings are drawn by it
 	for p: Dictionary in d.primitives:
 		var a: Dictionary = p.attributes
 		var pos := _bytes(int(a.POSITION)).to_vector3_array()
@@ -141,6 +142,7 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			var wide: int = {"VEC3": 3, "VEC4": 4}[j.accessors[int(a.COLOR_0)].type]
 			for i in n * wide:
 				if i % wide < 3: col[i / wide * 4 + i % wide] = _srgb(c.decode_u16(i * 2) / 65535.0)
+				elif stuff: col[i / wide * 4 + 3] = roundi(c.decode_u16(i * 2) / 257.0)
 		var ib := _bytes(int(p.indices))
 		var ix := PackedInt32Array()
 		if int(j.accessors[int(p.indices)].componentType) == 5125: ix = ib.to_int32_array()
@@ -180,7 +182,13 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			none.resize(n)
 			e[Mesh.ARRAY_NORMAL] = none
 			shapes.append(e)
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, s, shapes, {}, null, "", Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var form := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		if stuff:
+			var at := PackedFloat32Array()
+			for v in pos: at.append_array([v.x, v.y, v.z])
+			s[Mesh.ARRAY_CUSTOM1] = at
+			form |= Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, s, shapes, {}, null, "", form)
 	im.generate_lods(25.0, 60.0, [])
 	return im.get_mesh()
 
