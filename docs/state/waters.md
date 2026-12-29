@@ -105,7 +105,7 @@ A `kind` is looked for in three places, in this order:
 
 ## The map
 
-- M shows the water he is in (`Waters.it.chart, seen, heart, reach`), its villages, its cave and the spots of `marks` that have a name in `game/text/waters.json`.
+- M shows the water he is in (`Waters.it.chart, seen, heart, reach`), its villages, its cave and the spots of `marks` that have a name in `game/text/waters.json`. The island it names is the one whose shore is nearest (`UiChart.isle_at`), and the lettering names the one whose ground he stands on.
 - **Drawn out once more than it goes, it shows all the waters he knows of** (`src/ui/realm.gd`, `ui/shader/realm.gdshader`): those he has been in as far as he has seen them, from their `far.bin` and the fog laid by in the save;
   those he has only heard of as a name where folk point. `Waters.known()`: heard of are south and north once the ship is built, or by `Waters.hear("south")`. Drawn in again, or a press, and it is his own water. `bot=charts out=C:/folder [all=1]` takes its pictures.
 

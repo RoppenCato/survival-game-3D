@@ -380,6 +380,7 @@ func _flames(h: Dictionary) -> void:
 		var l: Transform3D = Things.thing("lanternWall", i).at
 		_burn(l * Vector3(0, -0.33, 0.215), 0.11, 60.0)
 	for f: Dictionary in h.shafts: _daylight(f, self)
+	if _beam_mat: _beam_mat.set_shader_parameter("uDim", 0.5 if Waters.now == "north" else 1.0)
 	if Waters.at_home(): _steading_burns()
 
 func _steading_burns() -> void:

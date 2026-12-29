@@ -49,6 +49,7 @@ class House:
         p, D, N, _ = h.place(side, s); r = h.r; c = p + V(0, 0, z + hh / 2); h.holes[side].append((s - w / 2 - .07, s + w / 2 + .07, z - .07, z + hh + .07)); a, l = panes(c + N * (r * .55), w, hh, N, nx, ny, seed); b += a; b.shine(l); th = math.atan2(D[1], D[0])
         for sg in (-1, 1): b += beam(c + D * sg * (w / 2 + .035) - V(0, 0, hh / 2 + .05), c + D * sg * (w / 2 + .035) + V(0, 0, hh / 2 + .05), .07, r * 2 + .04, PALE, N)          # through the wall
         for sg in (-1, 1): b += beam(c + V(0, 0, sg * (hh / 2 + .035)) - D * (w / 2 + .07), c + V(0, 0, sg * (hh / 2 + .035)) + D * (w / 2 + .07), .07, r * 2 + .04, PALE, N)
+        if not far() and z + hh < h.eave - .2: h.chink(b, side, s, z, w, hh, seed)
         if sill:
             q = c + N * (r + .12) - V(0, 0, hh / 2 + .10); b += beam(q - D * (w / 2 + .16), q + D * (w / 2 + .16), .06, .24, PALE, V(0, 0, 1) if False else N, 90 + seed)
             b.white(turn(snowsheet(lambda u, v: np.stack([u, v, u * 0], -1), (-w / 2 - .14, w / 2 + .14), (-.07, .07), .11, seed, (.02, .03), .02, .07, .05, step=.2, corner=.05), th, tuple(q + V(0, 0, .03))))
@@ -59,6 +60,14 @@ class House:
                     for dz in (-.30, .30): b += beam(q + N * .025 + V(0, 0, dz * hh) - D * w * .23, q + N * .025 + V(0, 0, dz * hh) + D * w * .23, .06, .025, PALE, N, 3)
                     b += moon(q + N * .02, w * .11, N, .32, h=.014, side=sg)
         if not far() and warm: h.d['panes'].append(dict(at=g3(c + N * r), yaw=yaw_of(N), w=w, h=hh))
+
+    def chink(h, b, side, s, z, w, hh, seed=0):
+        """split logs over and under a window, where the rows of the wall (logwall) leave daylight between its frame and the next whole log: up to a hand and a half of it"""
+        p, D, N, _ = h.place(side, s); r = h.r; row = h.foot - .03 + r * (1.86 if side in (0, 2) else 1.) + np.arange(60) * 2 * r * .93; lo, hi = z - .07, z + hh + .07
+        for a, c in ((hi, row[row - r * .35 >= hi][0] - r), (row[row + r * .35 <= lo][-1] + r, lo)):
+            if c - a < .012: continue
+            a, c = (a - .02, c + r * .42) if a == hi else (a - r * .42, c + .02)
+            q = p + V(0, 0, (a + c) / 2); t = beam(q - D * (w / 2 + .09), q + D * (w / 2 + .09), c - a, r * 1.5, SMOKED, N, 97 + seed); t.w[(t.p - q) @ N < 0] = DRY; b += t          # its inner half indoors
 
     def walls(h, b, gable='boards', moss=True, ends=(True, True), wall_c=TARRED, front=True, back=True):
         """the four walls, the footing under them, the gables up to the roof"""

@@ -23,6 +23,7 @@ const SHARE := 0.5            ## what he pays of a thing's worth
 const DAYS := 2.0             ## a shelf is full again after so many days
 const TURN := 3               ## and other rare things lie out
 
+## dear: {thing: what he asks for one}, where it is not what the thing is worth: Oddny's two apples have come all the way from the south (Wayne, QA: twenty minutes of sailing for Mosa's one); what is dear there is not bought there.
 ## sells: {thing: how many when the shelf is full}; rare: of these `out` lie there at a time; wants: what he buys.
 const WHO := {
 	"skjalm": {"sub": "Arms", "sells": {"ironArrow": 60, "javelin": 9, "shortSeax": 2, "seax": 2, "raidAxe": 2, "raidSpear": 2, "ironSword": 2, "paintShield": 2, "ironCap": 2}, "out": 3,
@@ -33,7 +34,7 @@ const WHO := {
 	"eadric": {"sub": "Smith's gear", "sells": {"ironBar": 16, "copperBar": 12, "charcoal": 40, "copperAxe": 1, "copperPick": 1}, "out": 1, "rare": ["ironPick", "beardedAxe", "ironMace"],
 		"wants": ["copperOre", "copperBar", "ironBar", "charcoal", "arms", "antler"]},
 	"palne": {"sub": "Ship's fittings", "sells": {"rope": 12, "sailcloth": 12, "timber": 24, "salt": 20, "ironBar": 4, "rivet": 40, "tar": 16}, "out": 1, "rare": ["elmWood"], "wants": ["rope", "sailcloth", "timber", "salt", "elmWood", "smokedFish"]},
-	"oddny": {"sub": "For the trolls", "sells": {"reindeerHide": 12, "copperOre": 30, "hideShield": 1, "furGloves": 1, "furBoots": 1, "mushroom": 20, "wolfPelt": 6}, "out": 1, "rare": ["reindeerCoat", "bearPelt", "roseroot", "reindeerHood"], "wants": ["food", "raw", "antler", "salt", "flax"]}}
+	"oddny": {"sub": "For the trolls", "sells": {"reindeerHide": 12, "copperOre": 30, "hideShield": 1, "furGloves": 1, "furBoots": 1, "mushroom": 20, "wolfPelt": 6, "apple": 2}, "dear": {"apple": 8}, "out": 1, "rare": ["reindeerCoat", "bearPelt", "roseroot", "reindeerHood"], "wants": ["food", "raw", "antler", "salt", "flax"]}}
 
 static var last := ""         ## who was last open
 
@@ -103,7 +104,7 @@ static func price(it: String) -> int: return maxi(1, roundi(worth(it) * lot(it))
 
 ## The same for one merchant's board: what he was sold today goes back as it came.
 static func lot_of(id: String, it: String) -> int: return int(offer(it).n) if _back(id).has(it) else lot(it)
-static func price_of(id: String, it: String) -> int: return int(offer(it).s) if _back(id).has(it) else price(it)
+static func price_of(id: String, it: String) -> int: return int(offer(it).s) if _back(id).has(it) else int(who(id).get("dear", {}).get(it, price(it)))
 
 static func _is(it: String, kind: String) -> bool:
 	var I: Dictionary = Play.ITEM[it]
@@ -116,7 +117,7 @@ static func _is(it: String, kind: String) -> bool:
 	return it == kind
 
 static func wants(id: String, it: String) -> bool:
-	return it != "silver" and worth(it) > 0.0 and not Play.ITEM[it].get("keep", false) and who(id).wants.any(func(k: String) -> bool: return _is(it, k))
+	return it != "silver" and worth(it) > 0.0 and not Play.ITEM[it].get("keep", false) and not who(id).get("dear", {}).has(it) and who(id).wants.any(func(k: String) -> bool: return _is(it, k))
 
 ## What he gives for how many: {n, s}. Nothing under one piece of silver is weighed: then more of them are asked for at a time.
 static func offer(it: String) -> Dictionary:

@@ -263,14 +263,17 @@ static func _places() -> void:
 		if m.k == "shelter": places.append({"pic": "", "x": m.x, "z": m.z, "name": "The rock shelter", "rank": 0, "from": 1.6, "small": true})
 		if m.k == "runestone": places.append({"pic": "stone", "x": m.x, "z": m.z, "name": "", "rank": 0, "from": 1.8, "small": true})
 
-## The island over whose ground or shallows a place is, or null.
-static func isle_at(x: float, z: float, far := 70.0) -> Variant:
+## The island over whose ground or shallows a place is, or null: the one whose shore is nearest, by the measure each has of its own water. (A round about each took the small ones that lie by a big one
+## for the big one: by Vrakey it said Kaldey.)
+static func isle_at(x: float, z: float, far := 44.0) -> Variant:
 	var best = null
-	for q in isles:
-		var d: float = Vector2(x - q.x, z - q.z).length() - q.r
-		if d < far:
-			far = d
-			best = q
+	far = -far
+	for l: Land.Isle in Land.isles:
+		if l.id >= isles.size() or x < l.x0 + 1.0 or z < l.z0 + 1.0 or x > l.x1 - 1.0 or z > l.z1 - 1.0: continue
+		var c := Land.shore_on(l, x, z)
+		if c > far:
+			far = c
+			best = isles[l.id]
 	return best
 
 ## Where he is, for a map. In the cave that is a place of the cave's own, far from the islands.
