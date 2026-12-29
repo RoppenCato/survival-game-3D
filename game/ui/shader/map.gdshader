@@ -88,6 +88,10 @@ void fragment() {
 			g.g *= 1. - .62 * wood;
 			L = mix(L, vec3(.25, .17, .10), smoothstep(.16, .28, g.g) * (1. - smoothstep(.34, .50, g.g)) * .34 * (1. - beach));
 			L = mix(L, mix(vec3(.88, .80, .62), vec3(.80, .755, .68), snow), smoothstep(.30, .50, g.g) * .80 * (1. - beach * .8));
+			/* streets and squares of stone, with a pen line at either side */
+			float street = g.b > .17 ? 0. : smoothstep(.02, .11, g.b) * (1. - .7 * beach);
+			L = mix(L, vec3(.25, .17, .10), smoothstep(.10, .40, street) * (1. - smoothstep(.50, .80, street)) * .50);
+			L = mix(L, mix(vec3(.735, .690, .600), vec3(.70, .69, .68), snow) * (.95 + .10 * across(w, .3)), smoothstep(.45, .85, street) * .92);
 			/* lakes and the river */
 			vec3 W = mix(P * vec3(.42, .69, .78), P * vec3(.66, .83, .84), .5 + .5 * streak);
 			W = mix(W, vec3(.80, .875, .885) * (.95 + .1 * streak), snow);

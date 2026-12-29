@@ -58,6 +58,7 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
   seconds, behind one man on watch. The main gate is opened from within for the others. **The loud ways:** the ram, the axe, and a lit torch laid at the foot of a gate (E): it stands 42 seconds, heard and seen all the while.
 - **Fire:** a lit torch thrown on thatch. It climbs from piece to piece; a hall falls in in about two minutes and what is in it is lost; the place's people leave him to put it out, and four of them cannot when it has caught well. Not in rain; turf and boards do not burn.
 - **Loot:** small things go into the bag at once. Great things are carried in the arms, weapon away, shield on his back, at 3.3 m a second. The hall's chest and the bell take two: alone he drags them at 1.8, and the nearest of his men takes the other end by himself.
+- **What is under deck is brought ashore** at home and by the quays of Steinborg and Skuggaby (`RaidLoot.QUAYS`, 150 m), never by a beach he has robbed.
 - **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes three steps up the beach from the ship, they about him, and what he had in his arms is lost; alone they push his ship off with him in her: he wakes in his bed if he has one in this water, else at the helm 110 m out, and the place keeps its things (`RaidSite.adrift`).
 - **The place remembers** (`Play.S.guarded`): its dead, its empty chests, its broken doors; on its guard for 4 days, whole again after 12; word goes 900 m and lasts 2 days there. `Play.S.raids` is what the quests and the talk ask.
 
@@ -68,6 +69,8 @@ Twelve persons of Lorne, LD's (`waters.json`, "fellows"). They stand where the s
 **They never hold him** (Angus, GD, 2026-12-29: "the hero is never stopped by a fellow"): who is before him as he goes steps aside at 4.6 m a second, or goes on before him out of a doorway; when they touch, only the fellow is moved. None stands in a doorway or
 before his eye. Into a house under 34 square metres nobody follows: they wait two paces off its door, their backs to it.
 One who falls lies until somebody helps him up (E, or one of them when it is quiet). Who lies there when the ship goes is lost for good.
+**They speak at sea**, by turns, every 50 to 85 seconds (`Hird._talk`): Lorne, LD's lines for the sea, the storm, the cold, land in sight, and each one's own.
+If he falls on a raid and wakes in a bed on another island, his ship comes after him.
 At home they are about on the ground of his claim stone, by the fire at meals; they come aboard when he sails and sit at the oars.
 
 ## The trial on the start screen

@@ -36,7 +36,7 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}}      # which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
@@ -664,7 +664,7 @@ static func what() -> Variant:
 	var far := func(q) -> float: return Vector2(q.x - p.x, q.z - p.z).length()
 	var A = Main.it.smith
 	if A and A.d < (3.3 if Folk.had == A else 2.7) and absf(A.y - p.y) < 1.5:
-		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if mark() else A.d * 0.7 + (1.6 if gap() else 0.0), speak, {"who": A})
+		add.call("Talk", A.x, A.y + (1.5 if A.at == "fire" else 2.05), A.z, -1.0 if Quests.over_arnor() else A.d * 0.7 + (1.6 if gap() else 0.0), speak, {"who": A})
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()
@@ -719,6 +719,7 @@ static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	var arnors: bool = Things.beds.has(b)
 	if arnors and at("meat") < 0: return
 	if Raid.here != "": return      # nobody lies down in a house he is raiding
+	if guest and Houses.between(p.x, p.z, b.x, b.z, p.y): return      # he stands outside, against the wall it is by
 	var why := ""
 	if not arnors and not guest and Build.ceiling(b.x, b.z, b.y) > 1e8 and Houses.roof_over(b.x, b.z, b.y) > 1e8: why = "It wants a roof over it"
 	elif S.q != "sleep" and S.day.t < 18.6 and S.day.t > 4.4: why = "It is not dark yet" if S.day.t > 12.0 else "It is morning already"
@@ -920,6 +921,7 @@ static func save() -> void:
 static func pack() -> void:
 	var h = hero()
 	if not S.aboard and not h.fixed and not Cave.inside() and not Ship.on_deck(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
+	S.helm = [Ship.at().x, Ship.at().z, Ship.at().yaw] if S.aboard == 3 and Ship.at() else null      # saved under way he is at her helm again, not back on the quay he left from
 	S.fog = UI.fog()
 	S.built = Build.save()
 	S.painted = Paint.save()
@@ -1011,7 +1013,10 @@ static func settle() -> void:
 	Gather.settle()
 	Boat.start_over()
 	Ice.settle()
-	if S.p:
+	if S.helm and Ship.stage() > 2 and Ship.at():
+		Ship.put(S.helm[0], S.helm[1], S.helm[2])
+		Ship.helm()
+	elif S.p:
 		var h = hero()
 		h.p = Vector3(S.p[0], S.p[1], S.p[2])
 		h.drawn = h.p.y

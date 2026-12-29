@@ -5,6 +5,7 @@ extends RefCounted
 ## What makes the work go quicker, nothing that is demanded: a roof over it, and a smith at hand (mine; "reward, don't punish").
 
 const KIND := {"clamp": "charClamp", "furnace": "furnace", "anvil": "anvil"}
+const WORK := {"charClamp": "Burn charcoal", "furnace": "Smelt", "anvil": "Work at the anvil"}      ## what the prompt says there, as at the bench and the loom (Wayne, QA: it said nothing, and E did nothing)
 const REACH := 2.9
 const HEARTH := 6.0           ## the anvil wants a hearth so near
 const ROOFED := 0.75

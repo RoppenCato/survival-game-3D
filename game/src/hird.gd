@@ -133,6 +133,10 @@ static func tick(dt: float) -> void:
 	var h: Hero = Main.it.hero
 	var far := Vector2(c.x - h.p.x, c.z - h.p.z).length()
 	var aboard: bool = Play.S.get("aboard", 0) == 3
+	if not Play.S.seen.has("keyG") and can_call():      # the first time: nothing else in the picture tells him that they wait for a word (Wayne, QA)
+		Play.S.seen.keyG = 1
+		UI.keys([["G", "your fellows: call them, and what they do"], ["1 to 6", "which"], ["C", "sneak"]], 16.0)
+	_talk(aboard)
 	if HirdHome.on():
 		if aboard and HirdHome.by(c.x, c.z): _all_aboard(L, c)
 		return
@@ -143,6 +147,46 @@ static func tick(dt: float) -> void:
 	if not aboard and not _landing and not Hull.leaping() and HirdHome.by(c.x, c.z): return HirdHome.come(c)
 	if far < 230.0: _fill(L, c)
 	elif far > 280.0: _empty()
+
+## Under way one of them says a word now and then, in Lorne, LD's lines, which nothing had spoken (Wayne, QA: four minutes at the helm with three men aboard, and not a sound from them): as she puts out, when
+## it blows, when land comes up, in the cold; between those the things of the sea and his own by turns. At the beginning of a voyage sooner than later on.
+const TALKS := [50.0, 85.0]
+static var _still := 0.0       ## seconds since one spoke
+static var _wait := 3.0
+static var _turns := 0
+static var _out := false       ## they have been where no land is near
+static var _was_out := ""      ## "", "in" the ship, "cold": what has been said on this voyage
+
+static func _talk(aboard: bool) -> void:
+	if not aboard or figs.is_empty() or not is_instance_valid(figs.values()[0]):
+		if not aboard:
+			_was_out = ""
+			_out = false
+			_still = 0.0
+			_wait = 3.0
+		return
+	_still += 0.4
+	var off := -Land.coast(Ship.at().x, Ship.at().z)
+	if off > 90.0: _out = true
+	var near_: bool = _out and off < 25.0 and absf(Ship.at().v) < 4.0      # not at every islet he runs past
+	if _still < (12.0 if near_ else _wait) or Play.talk != null or UI.is_open(): return
+	var k := "sea"
+	if _was_out == "":
+		k = "aboard" if off < 60.0 else "sea"      # out of the mist from another water they have sat there for hours
+		_was_out = "in"
+	elif near_:
+		k = "land"
+		_out = false
+	elif Sky3.now.wind > 1.7: k = "storm"
+	elif Waters.now == "north" and _was_out == "in":
+		k = "cold"
+		_was_out = "cold"
+	var id: String = figs.keys().pick_random()
+	_turns += 1
+	var l := Ch2._turn("line.fellow." + id, []) if k == "sea" and _turns % 2 == 0 else Ch2._turn("line.hird." + k, [])
+	if l: Ch2.aside(about(id).name, l[0])
+	_still = 0.0
+	_wait = randf_range(TALKS[0], TALKS[1])
 
 ## Those who are his and have no body sit in her.
 static func _fill(L: Array, c: Variant) -> void:

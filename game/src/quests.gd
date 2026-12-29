@@ -228,9 +228,15 @@ static func marks() -> Array:
 		var p = Folk.by_name(NAMES[who])
 		if p: o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": over[who], "id": NAMES[who], "q": p})
 	var a = Main.it.smith
-	var his: String = Play.mark() if Play.mark() else small.get("Arnor", "")
+	var his := over_arnor()
 	if a and his: o.append({"x": a.x, "y": a.y + 2.15, "z": a.z, "w": his, "id": "Arnor", "q": a})
 	return o
+
+## What stands over Arnor's head: the first chapters', what he waits for in chapter 2, or a small one of his. Then he goes before the grass at his feet when E is pressed (Wayne, QA).
+static func over_arnor() -> String:
+	if Play.mark(): return Play.mark()
+	if Ch2.arnor_waits(): return "?"
+	return Tasks.marks().get("Arnor", "")
 
 ## He has been where they live: nobody he has never heard of calls to him from another island.
 static func _been(who: String) -> bool:

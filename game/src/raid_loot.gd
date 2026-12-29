@@ -174,7 +174,13 @@ static func _unload(add: Callable, p: Vector3) -> void:
 	var c: Variant = Ship.at()
 	if Grounds.on() or c == null or Raid.here != "" or c.rec.get("loot", []).is_empty() or Vector2(c.x - p.x, c.z - p.z).length() > c.M.L * 0.5 + 4.0: return
 	var q: Vector2 = c.beside(0.0, 0.0)
-	if Waters.at_home(): add.call("Bring the loot ashore", q.x, c.y + 1.4, q.y, -3.5, _ashore.bind(c))      # before he goes aboard again
+	if Waters.at_home() or _by_market(c): add.call("Bring the loot ashore", q.x, c.y + 1.4, q.y, -3.5, _ashore.bind(c))      # before he goes aboard again
+
+## By a quay where somebody buys and sells (Wayne, QA: Onund wants to hear how it went, the market lies on the way to him, and the silver could not be had out of the chest before he had sailed home). Never on a beach he has robbed.
+const QUAYS := {"south": "inn", "north": "oddny.floor"}
+static func _by_market(c: Variant) -> bool:
+	var m: Array = Waters.it.marks.get(QUAYS.get(Waters.now, ""), [])
+	return not m.is_empty() and Vector2(c.x - m[0], c.z - m[1]).length() < 150.0
 
 static func _ashore(c: Variant) -> void:
 	var all := {}

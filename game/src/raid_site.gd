@@ -149,7 +149,9 @@ static func adrift() -> void:
 	Play.S.hp = roundf(Play.max_hp() * 0.6)
 	Play.S.st = Play.max_st()
 	var c: Variant = Ship.at()
-	if Play.S.bed: Play.wake_at(Play.S.bed.x, Play.S.bed.z, Play.S.bed.y)
+	if Play.S.bed:
+		Play.wake_at(Play.S.bed.x, Play.S.bed.z, Play.S.bed.y)
+		Play.boat_to(h.p)      # and she with him: his bed may stand on another island than the one he fell on
 	elif c == null: Play.wake_at(Crossing.shore().x, Crossing.shore().z, null, true)
 	else:
 		h.down = false

@@ -13,6 +13,7 @@ Data: `game/src/goods.gd` (`Goods`: things, recipes, paints), laid over the brow
 | A merchant's board | `Trade.open(id)`: skjalm arms, estrid cloth, bodil food, eadric smith, palne ship, oddny in Skuggaby. The greeting is said before it by whoever opens it; `line.trade.buy/sell/poor/full` are said on it (`bye` is for whoever opened it). Told to the quests: `bought:<thing>`, `sold:<thing>`, and `traded:<id>` when he leaves having dealt |
 | Silver | `Play.give("silver", n)`, `Play.count("silver")`, `Play.spend("silver", n)` |
 | What a thing is worth | `Trade.WORTH` (in silver); a merchant gives half for what he wants |
+| What he was sold today | lies at the end of his board for what he gave, until the day turns: the last four kinds of what he does not deal in himself (`Trade._back`, `price_of`, `lot_of`), so that a slip of the finger does not cost a man his axe |
 | Forged | `Play.did("forged")` each time something is finished at an anvil |
 | A shield with the paint he chose | `Goods.shape("paintShield")`; on others by name: `paint_whirl`, `paint_spokes`, `paint_halves`, `paint_waves`, `paint_cross`, `paint_star`, `paint_raven`, `paint_knot`, `paint_serpents`, `paint_rays`; with iron round it `paint_raven+shieldIron`; the north's `hideShield` |
 | In the hand of a man | `arms: {"R": "beardedAxe", "arm": "paint_cross"}` as before: any model below |
