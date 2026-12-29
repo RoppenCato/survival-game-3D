@@ -29,6 +29,8 @@ var _safe := 0.0
 # what a talk asks of whoever he talks with (Play.converse, src/view.gd)
 var n := ""
 var talk := 0
+var d: float:                     ## from him, for whoever talks with him (Play.talk)
+	get: return b.d if b and is_instance_valid(b) else 99.0
 var sits := false
 var x: float:
 	get: return b.p.x if is_instance_valid(b) else 0.0
@@ -77,13 +79,15 @@ static func kind_of(q: Dictionary, kit: String, n: int) -> String:
 		"bows": return "archer"
 	return KIND.get(q.get("good", ""), "axeman")
 
+const HEAD := {"sven": "m4", "eskil": "m2", "dunstan": "m1", "vagn": "m3", "signe": "f1", "gro": "f2", "wilfred": "m1", "tola": "f2", "stig": "m3", "hrafn": "m2", "hervor": "f1", "skuli": "m1"}
+
 ## In his own clothes (Garb, Earl), better ones the more raids he has come home from.
 static func looks(q: Dictionary, kind: String, n: int) -> Dictionary:
 	var been: int = int(Play.S.get("hird", {}).get(q.get("id", ""), {}).get("raids", 0))
-	var L := Garb.look("fellow" if been < 2 else "fellow2" if been < 5 else "fellow3", n)
+	var L := Garb.look("fellow" if been < 2 else "fellow2" if been < 5 else "fellow3", n, "head_" + HEAD[q.id] if HEAD.has(q.get("id", "")) else "")
 	L.arms = Foes.MEN[kind].arms
 	if q.get("woman", false):
-		var head: String = ["head_f1", "head_f2"][n % 2]
+		var head: String = "head_" + HEAD.get(q.get("id", ""), "f1")
 		var hair: bool = L.wear.any(func(w: String) -> bool: return w.begins_with("head_") and w.ends_with("_hair"))
 		L.wear = L.wear.filter(func(w: String) -> bool: return not w.begins_with("head_") and w != "arms") + [head, "armsF"] + ([head + "_hair"] if hair else [])
 		L.tall = 0.95

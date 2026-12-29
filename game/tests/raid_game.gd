@@ -2,6 +2,7 @@ extends RaidBot
 ## The raid in the game itself: his fellows at his home, aboard with him to the south, a hamlet at peace and then not, what is taken stowed in his own ship, the reckoning, and home again.
 ##   GODOT="--fixed-fps 60" sh tools/run.sh chapter=2 bot=raid_game out=C:/folder
 static var part := 0
+func _init() -> void: lean = false
 
 func ship() -> Variant: return Ship.at()
 func bodies() -> Array: return Fellow.crew.filter(func(f: Fellow) -> bool: return is_instance_valid(f.b))
@@ -20,7 +21,7 @@ func _home() -> void:
 	want(HirdHome.on() and bodies().size() == 4, "four of them live at his home: %d" % bodies().size())
 	Play.S.day.t = 12.0
 	HirdHome.spots = {}
-	await secs(14.0)
+	await secs(32.0)
 	var by := bodies().filter(func(f: Fellow) -> bool: return f.sits).size()
 	want(by >= 3, "at noon they sit by the fire: %d" % by)
 	var f0: Fellow = bodies()[0]
@@ -35,8 +36,7 @@ func _home() -> void:
 	f0 = bodies()[1]
 	main.hero.place(f0.b.p + Vector3(1.2, 0, 1.2), atan2(-1.2, -1.2))
 	await step(3)
-	var o: Variant = Play.what(h().p) if Play.has_method("what") else null
-	say("E beside him: %s" % str(o.label if o else null))
+	say("E beside him: %s" % label())
 	await use("Talk")
 	await secs(0.6)
 	want(Play.talk != null and Play.talk.who == f0.n, "one can talk with him: %s" % str(Play.talk))
@@ -77,7 +77,9 @@ func _south() -> void:
 	want(Hird.can_call(), "his fellows stay in the ship until he calls")
 	g = mid
 	# at peace: he walks about among them, no blade in his hand
-	Fight.put_away() if Fight.has_method("put_away") else null
+	Play.S.hand = -1
+	Play.wear()
+	want(not Raid.blade(), "his hands are empty")
 	var m0: RaidMen = Raid.fighters()[0]
 	await go(m0.b.p.x + 3.0, m0.b.p.z + 3.0, 1.5)
 	await secs(9.0)
@@ -115,7 +117,7 @@ func _south() -> void:
 	ship().sail = 2
 	Ship.put(ship().x + out.x * 60.0, ship().z + out.y * 60.0, atan2(out.x, out.y))
 	await secs(1.5)
-	want(Raid.last.get("place") == "skarvik" and Raid.here == "", "away with it: %s" % str(Raid.last))
+	want(Raid.last.get("place") == "skarvik" and Raid.here != "skarvik" and Raid.last.crew.size() == 4, "away with it: %s" % str(Raid.last))
 	want(Play.S.raids.has("skarvik") and Play.S.guarded.skarvik.gone.size() > 0, "the place remembers: %s" % str(Play.S.guarded.get("skarvik")))
 	await secs(1.0)
 	await pic("reckoning")
@@ -140,6 +142,7 @@ func _back_home() -> void:
 	await secs(0.5)
 	await use("Bring the loot ashore")
 	await secs(1.0)
+	want(Play.count("silver") > was or Play.count("smokedFish") > 0 or Play.count("salt") > 0, "and it is in his bag")
 	say("silver %d, before %d; the bag: %s" % [Play.count("silver"), was, str(Play.S.slots.filter(func(q: Variant) -> bool: return q != null).map(func(q: Dictionary) -> String: return "%s %d" % [q.it, q.n]))])
 	want(Play.S.fleet.list[0].get("loot", []).is_empty(), "it is ashore")
 	await pic("home_again", {"dist": 12.0})

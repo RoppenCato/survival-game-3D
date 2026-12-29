@@ -3,13 +3,14 @@ extends RaidBot
 class Walker extends Wits:
 	var from := Vector2.ZERO
 	var t := 0.0
+	var long := 0.0
 	var legs := 0
 	var lost: Array = []
 	var spots: Array = []
 	func plan(dt: float) -> Array:
 		if goal == Vector2.INF or here().distance_to(goal) < 0.8: _next(true)
 		t += dt
-		if t > 6.0 + from.distance_to(goal) * 2.2 / 1.5:
+		if t > 8.0 + long * 1.6 / 3.4:
 			lost.append([from, goal, here()])
 			_next(false)
 		return walk(goal, 3.4, dt, 0.7)
@@ -18,6 +19,11 @@ class Walker extends Wits:
 		from = here()
 		t = 0.0
 		goal = spots[b.rng.randi() % spots.size()]
+		long = from.distance_to(goal)
+		var way: PackedVector2Array = net.path(from, goal)      # round the fence it may be five times as far as straight on
+		if way.size() > 1:
+			long = 0.0
+			for i in way.size() - 1: long += way[i].distance_to(way[i + 1])
 
 func play() -> void:
 	seed(int(main.args.get("seed", "7")))

@@ -33,6 +33,7 @@ static var burnt: Array = []      ## the rooms that are ashes
 static var beasts: Array = []     ## the sheep and the like that are there only while it is
 static var gates: Array = []      ## its gates (RaidWall.gates)
 static var wary := false          ## it was raided a few days ago: they know him on sight, and are quick to it
+static var came := {}             ## his fellows of the game who came ashore, and how they are: {id: whole, hurt}
 static var lost: Array = []       ## the names of those of his who did not come home from this one
 
 ## The world is new: nobody is anywhere.
@@ -67,6 +68,7 @@ static func open() -> void:
 	help = {}
 	lost = []
 	refuge = []
+	came = {}
 	line = []
 	line_state = ""
 	_said = {}
@@ -109,7 +111,13 @@ static func folk(x: float, z: float, o := {}) -> RaidFolk:
 ## Whether he comes as an enemy, to whoever sees him: always in a trial and where they know him or are awake; else with a blade in his hand, with something of theirs in his arms, or with armed men ashore. Else he is a
 ## stranger on the path, and a town at peace lets him walk in.
 static func threat() -> bool:
-	return Grounds.on() or wary or roused >= 0.0 or Fight.armed() or RaidLoot.held() != null or Fellow.order.k != "ship" and Fellow.standing().size() > 0
+	return Grounds.on() or wary or roused >= 0.0 or blade() or RaidLoot.held() != null or Fellow.order.k != "ship" and Fellow.standing().size() > 0
+
+## Something to strike with in his hand: a torch, a rod or a pick is none.
+static func blade() -> bool:
+	var i: int = int(Play.S.get("hand", -1))
+	if i < 0 or Play.S.get("away", false) or Play.S.slots[i] == null: return false
+	return not Play.ITEM[Play.S.slots[i].it].get("hand", "") in ["", "torch", "rod", "pick"]
 
 ## Those of them who bear arms.
 static func fighters() -> Array: return men.filter(func(m: RaidMen) -> bool: return not m is RaidFolk)
@@ -245,7 +253,7 @@ static func sailable() -> bool: return here != "" and not Main.it.hero.down
 static func away() -> void:
 	if not sailable(): return
 	RaidLoot.all_aboard()
-	for f: Fellow in Fellow.crew: if f.id != "" and Hird.has(f.id): Hird._kept()[f.id].raids = int(Hird._kept()[f.id].get("raids", 0)) + 1
+	for id: String in came: if Hird.has(id): Hird._kept()[id].raids = int(Hird._kept()[id].get("raids", 0)) + 1
 	for f: Fellow in Fellow.left_behind():
 		lost.append(f.name_)
 		if f.id != "": Hird.lose(f.id)
@@ -253,11 +261,15 @@ static func away() -> void:
 	RaidSite.remember()
 	_close("away")
 
+static func how_he_is(b: Foe, mood: String) -> String: return "hurt" if mood == "down" or b.hp < b.most * 0.5 else "whole"
+
 static func _close(how: String) -> void:
 	var home := how == "away"
 	last = {"place": here, "how": how, "home": RaidLoot.home() if home else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - fighters().size(), "men": _men, "roused": roused >= 0.0, "with": Fellow.crew.size(), "lost": lost.duplicate(),
 		"small": RaidLoot.small() if home else {}, "great": RaidLoot.great.map(func(g: Dictionary) -> Array: return [g.k, home and g.stowed]),
-		"crew": Fellow.crew.map(func(f: Fellow) -> Array: return [f.name_ if f.name_ else str(f.b.K.n), "lost" if lost.has(f.name_) else "hurt" if f.mood == "down" or f.b.hp < f.b.most * 0.5 else "whole"])}
+		"crew": Fellow.crew.map(func(f: Fellow) -> Array: return [f.name_ if f.name_ else str(f.b.K.n), "lost" if lost.has(f.name_) else how_he_is(f.b, f.mood)])}
+	for id: String in came: if not Fellow.crew.any(func(f: Fellow) -> bool: return f.id == id): last.crew.append([Hird.about(id).name, came[id]])      # who sits in the ship already
+	last["with"] = last.crew.size()
 	here = ""
 	if Grounds.on(): RaidGround.closed()
 	elif how == "away": UiRaidHud.reckon()

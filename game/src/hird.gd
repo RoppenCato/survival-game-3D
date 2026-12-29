@@ -182,6 +182,7 @@ static func _sits(id: String, b: Foe, seen: bool) -> void:
 	f.rotation.y = b.yaw
 	f.visible = seen
 	figs[id] = f
+	if Raid.came.has(id): Raid.came[id] = Raid.how_he_is(b, "")
 	bodies.erase(id)
 	Beasts.gone(b)
 
@@ -248,6 +249,7 @@ static func _step_ashore() -> void:
 		var m := Fellow.come(id, p.x, p.z)
 		m.b.p.y = p.y
 		m.b.yaw = f.global_rotation.y
+		if Raid.here != "": Raid.came[id] = "whole"
 		f.queue_free()
 		figs.erase(id)
 	if figs.is_empty():

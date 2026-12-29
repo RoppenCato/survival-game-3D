@@ -187,9 +187,13 @@ static func what(add: Callable, p: Vector3) -> void:
 	if not _pry.is_empty(): return
 	for b: Dictionary in bars:
 		var e := Vector2(b.x - p.x, b.z - p.z).length()
+		if b.kind == "gate" and e < 2.6 and absf(p.y - b.y) < 1.5 and out_of(b, p.x, p.z) < 0.0: add.call("Open the gate", b.x, b.y + 1.4, b.z, e - 1.5, _throw_open.bind(b))      # from within: whoever got over the wall lets the others in
 		if e > 1.7 or absf(p.y - b.y) > 1.5: continue
 		if is_same(Houses.room_at(p.x, p.z), b.room) and b.room != null: add.call("Lift the bar", b.x, b.y + 1.3, b.z, e - 0.5, unbar.bind(b))
 		elif b.kind == "bar" and Fight.hand_kind() in ["sword", "axe"]: add.call("Work the bar up", b.x, b.y + 1.3, b.z, e - 0.5, _pries.bind(b))
+
+static func _throw_open(b: Dictionary) -> void:
+	for g: Dictionary in RaidWall.gates: if g.bar != null and is_same(g.bar, b): return RaidWall.throw_open(g)
 
 static func _pries(b: Dictionary) -> void:
 	var h: Hero = Main.it.hero

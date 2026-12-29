@@ -49,8 +49,8 @@ func build() -> void:
 		b.add_child(t)
 		_mates.append(b)
 	for k: String in HANDS: _arms.append(_tile(ARM, _paint_arm.bind(k), _hold.bind(k)))
-	for q: Array in [["The hour", HOURS, "hour", 0.0, 236.0, 400.0], ["The weather", SKIES, "sky", 396.0, 236.0, 500.0], ["He comes", WAYS, "by", 900.0, 236.0, 300.0], ["Armed", KITS, "kit", 600.0, 318.0, 560.0],
-			["On him", WEARS, "wear", 772.0, 510.0, 420.0], ["They are", HARDS, "hard", 772.0, 586.0, 420.0]]:
+	for q: Array in [["The hour", HOURS, "hour", 0.0, 236.0, 400.0], ["The weather", SKIES, "sky", 396.0, 236.0, 500.0], ["He comes", WAYS, "by", 900.0, 236.0, 300.0], ["Armed", KITS, "kit", 654.0, 312.0, 520.0],
+			["On him", WEARS, "wear", 722.0, 510.0, 446.0], ["They are", HARDS, "hard", 722.0, 586.0, 446.0]]:
 		var k: String = q[2]
 		_rows.append([q[0], chips(self, q[1], func() -> Variant: return RaidGround.O[k], func(v: Variant) -> void:
 			RaidGround.O[k] = v
@@ -94,7 +94,7 @@ func _lay_out() -> void:
 	var o := _at()
 	_spread(_places, 58.0, W - 2.0 * L)
 	_spread(_mates, 368.0, W - 2.0 * L)
-	_spread(_arms, 520.0, 9.0 * (ARM.x + 7.0) - 7.0)
+	_spread(_arms, 520.0, 9.0 * (ARM.x + 4.0) - 4.0)
 	for r: Array in _rows:
 		r[1].position = o + Vector2(L + r[2], r[3] + 10.0)
 		r[1].size = Vector2(r[4], 40)
@@ -179,7 +179,7 @@ func _bake() -> void:
 		var id: String = _mates[i].get_meta("id")
 		var q := Hird.about(id)
 		var kind := Fellow.kind_of(q, kit, i)
-		var b := Beasts.make(kind, h.x + (i % 4) * 3.0 - 4.0, h.z + (i / 4) * 3.0 - 3.0, {"once": true, "keep": true, "look": Fellow.looks(q, kind, i)})
+		var b := Beasts.make(kind, h.x + (i % 4) * 7.0 - 10.0, h.z + (i / 4) * 7.0 - 7.0, {"once": true, "keep": true, "look": Fellow.looks(q, kind, i)})
 		b.dummy = true
 		b.st = "rest"
 		b.t = 9.0
@@ -189,9 +189,10 @@ func _bake() -> void:
 		var v: SubViewport = two[0]
 		v.size = Vector2i(SEEN * UiPieces.cell(100.0) / 100.0)
 		add_child(v)
-		var at_ := b.p + Vector3(0, 1.42, 0)
+		var at_ := b.p + Vector3(0, 1.47, 0)
 		var a: float = b.yaw + 0.42
-		two[1].look_at_from_position(at_ + Vector3(sin(a), 0.06, cos(a)) * 2.75, at_)
+		two[1].far = 4.0
+		two[1].look_at_from_position(at_ + Vector3(sin(a), 0.05, cos(a)) * 1.95, at_)
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		stand.append([id, b, v])
 	for i in 3: await RenderingServer.frame_post_draw
@@ -233,7 +234,7 @@ func _paint(c: Control) -> void:
 	UiLook.write(c, "The place", o + Vector2(L, 46), 18, UiLook.OCHRE, UiLook.bold)
 	UiLook.write(c, "His fellows", o + Vector2(L, 348), 18, UiLook.OCHRE, UiLook.bold)
 	UiLook.write(c, "In his hand, and what he has with him", o + Vector2(L, 510), 18, UiLook.OCHRE, UiLook.bold)
-	for r: Array in _rows: UiLook.write(c, r[0], o + Vector2(L + r[2], r[3]), 18, UiLook.OCHRE, UiLook.bold)
+	for r: Array in _rows: UiLook.write(c, r[0], o + (Vector2(L + r[2] - 62.0, 348) if r[0] == "Armed" else Vector2(L + r[2], r[3])), 18, UiLook.OCHRE, UiLook.bold)
 	for y: float in [312.0, 488.0]: c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
 
 func _edge(b: Button, s: Vector2, on: bool) -> void:

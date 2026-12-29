@@ -101,6 +101,9 @@ static func watch(dt: float) -> void:
 			if q != null: RaidLoot.ship = q
 			_shore = Vector2(Ship.at().x, Ship.at().z)
 		if p.distance_to(at) > SLEEPS: Raid.gone_from()
+		elif Raid.roused < 0.0 and not RaidLoot.taken() and Raid.fallen.is_empty() and Fellow.crew.is_empty():      # he only came by, and lands at their neighbours'
+			var next := _nearest(p)
+			if next != "" and next != Raid.here and p.distance_to(RaidPlaces.middle(next)) < p.distance_to(at) - 20.0: Raid.gone_from()
 		return
 	if _shun != "" and p.distance_to(RaidPlaces.middle(_shun)) > SLEEPS: _shun = ""
 	if _task >= 0:
@@ -109,14 +112,19 @@ static func watch(dt: float) -> void:
 			_task = -1
 			_open(_for, _net)
 		return
-	for id: String in RaidPlaces.ids():
-		if id == _shun or p.distance_to(RaidPlaces.middle(id)) > WAKES: continue
-		_for = id
-		P = RaidPlaces.of(id)
-		at = RaidPlaces.middle(id)
-		var q := _ground()
-		_task = WorkerThreadPool.add_task(func() -> void: _net = Net.new.callv(q), false, "the ground of " + id)
-		return
+	var id := _nearest(p)
+	if id == "": return
+	_for = id
+	P = RaidPlaces.of(id)
+	at = RaidPlaces.middle(id)
+	var g := _ground()
+	_task = WorkerThreadPool.add_task(func() -> void: _net = Net.new.callv(g), false, "the ground of " + id)
+
+## The guarded place he is nearest to, if one is awake to him; "" for none.
+static func _nearest(p: Vector2) -> String:
+	var L := RaidPlaces.ids().filter(func(id: String) -> bool: return id != _shun and p.distance_to(RaidPlaces.middle(id)) < WAKES)
+	L.sort_custom(func(a: String, b: String) -> bool: return p.distance_to(RaidPlaces.middle(a)) < p.distance_to(RaidPlaces.middle(b)))
+	return L[0] if L else ""
 
 ## At once, for the raids from the start screen.
 static func open(id: String) -> void:
@@ -132,11 +140,13 @@ static func _ground() -> Array:
 		box = box.expand(at + Vector2(q.x, q.z))
 		for r: Array in q.get("round", []): box = box.expand(at + Vector2(r[0], r[1]))
 	if P.has("hill"): box = box.expand(at + Vector2(P.hill.at[0], P.hill.at[1]))
+	for q: Dictionary in RaidWall.gates: if Vector2(q.x, q.z).distance_to(at) < 110.0: box = box.expand(Vector2(q.x, q.z))
 	box = box.grow(14.0)
 	var doors := Village.doors.filter(func(d: Village.Door) -> bool: return box.has_point(Vector2(d.x, d.z))).map(func(d: Village.Door) -> Vector3: return Vector3(d.x, d.z, d.a))
 	for g: Dictionary in RaidWall.gates:
 		if box.has_point(Vector2(g.x, g.z)):
-			for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]: doors.append(Vector3(g.x + cos(g.a) * x, g.z - sin(g.a) * x, g.a))
+			for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+				for z: float in [-1.2, 0.0, 1.2]: doors.append(Vector3(g.x + cos(g.a) * x + sin(g.a) * z, g.z - sin(g.a) * x + cos(g.a) * z, g.a))
 	return [Land.land_at(at.x, at.y), box, Things.walls_in(box), Things.solids.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[0], q[1])) and q[4] < Land.height(q[0], q[1]) + 1.6),
 		Data.home().slabs.filter(func(s: Dictionary) -> bool: return box.intersects(Houses.box(s))), doors, _w(P.land)]
 
@@ -176,20 +186,22 @@ static func _open(id: String, net: Net) -> void:
 			continue
 		var o := m.duplicate(true)
 		o.i = i
-		o.round = o.get("round", []).map(func(q: Array) -> Array: return [at.x + q[0], at.y + q[1]])
+		o.round = o.get("round", []).map(_step)
 		if P.has("towers") and P.towers.any(func(t: Array) -> bool: return Vector2(t[0] - m.x, t[1] - m.z).length() < 1.0): o.tower = true
 		if horns.has(m.k) and not o.get("asleep", false):
 			horns.erase(m.k)
 			o.horn = true
 		if m.k == "captain" and P.has("chief") and (Grounds.on() or not _named().any(func(q: Folk.Soul) -> bool: return q.v.who.has(q) and q.more.get("id", "") == P.chief)): o.name = P.chief
-		Raid.man(m.k, at.x + m.x, at.y + m.z, o)
+		var p := _w([m.x, m.z]) if o.has("tower") or o.get("asleep", false) else _free(_w([m.x, m.z]), 3.0)
+		Raid.man(m.k, p.x, p.y, o)
 	for m: Dictionary in P.folk_night if night and P.folk_night.size() else P.folk:
 		var o := m.duplicate(true)
 		i += 1
 		o.i = i
 		if m.temper == "pray" or id == "kirkholm" and m.temper == "home": o.priest = true
-		o.round = o.get("round", []).map(func(q: Array) -> Array: return [at.x + q[0], at.y + q[1]])
-		Raid.folk(at.x + m.x, at.y + m.z, o)
+		o.round = o.get("round", []).map(_step)
+		var p := _w([m.x, m.z]) if o.get("asleep", false) else _free(_w([m.x, m.z]), 3.0)
+		Raid.folk(p.x, p.y, o)
 	for q: Array in P.get("dogs", []):
 		var p := _free(_w(q), 4.0)
 		RaidDog.make(p.x, p.y, q[2])
@@ -217,7 +229,11 @@ static func _open(id: String, net: Net) -> void:
 		RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3]).id = "g%d" % k
 	if since > MENDS and P.has("hoard"): _hide(int(P.hoard[0]), int(P.hoard[1]))
 	_souls = []
-	if Grounds.on(): for q: Folk.Soul in _named(): _away(q)      # nobody to talk with stands about in a trial
+	if Grounds.on(): for q: Folk.Soul in Folk.list.duplicate(): if Vector2(q.x, q.z).distance_to(at) < 170.0: _away(q)      # nobody to talk with stands about in a trial
+
+static func _step(q: Array) -> Array:
+	var p := _free(_w(q), 3.0)
+	return [p.x, p.y]
 
 static func _put_in(i: int, what: Dictionary) -> void:
 	for c: Dictionary in RaidLoot.chests: if c.get("id", "") == "c%d" % (i + 1): c.in.merge(what)

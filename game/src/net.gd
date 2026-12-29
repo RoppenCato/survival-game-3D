@@ -34,7 +34,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			free[k] = 1 if Land.shore_on(l, x, z) > 2.2 and Land.fresh(x, z) == null else 0
 			way[k] = 1 if Land.worn_on(l, x, z) > 0.5 else 0
 	for s: Dictionary in slabs:
-		if s.get("high") or s.get("bench"): continue
+		if s.get("high") or s.get("bench") or _aloft(l, s): continue
 		if s.has("a") or s.has("to"):
 			_floor_on(s, y)
 			continue
@@ -74,6 +74,12 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			var k := j * w + i
 			if free[k] == 0: grid.set_point_solid(Vector2i(i, j))
 			elif way[k] == 0: grid.set_point_weight_scale(Vector2i(i, j), OFF_THE_WAY)
+
+## A walk along a wall's top, high over the street that goes through its gate: nobody's ground.
+func _aloft(l: Land.Isle, s: Dictionary) -> bool:
+	var m := Vector2(s.x0 + s.x1, s.z0 + s.z1) / 2.0
+	if s.has("a"): m = Houses.out_of(s, m.x, m.y)
+	return minf(s.y, s.get("to", s.y)) > Land.high_on(l, m.x, m.y) + 2.6
 
 ## A floor that lies turned, or slopes.
 func _floor_on(s: Dictionary, y: PackedFloat32Array) -> void:

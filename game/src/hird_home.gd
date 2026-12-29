@@ -74,6 +74,7 @@ static func tick(dt: float) -> void:
 	if _net == null: return
 	Wits.net = _net
 	if Hird._landing or far > SEEN: return
+	if Fellow.crew.is_empty(): Fellow.order = {"k": "home"}
 	for id: String in Hird.all():
 		if Hird.body(id) != null or Hird.figs.has(id): continue
 		var o := _spot(id)
