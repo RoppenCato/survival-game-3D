@@ -307,9 +307,5 @@ static func hunted() -> bool:
 
 static func in_village(p: Vector3, slack: float, roles: Array = SONG) -> bool:
 	for v: Dictionary in Village.places:
-<<<<<<< HEAD
-		if (v.role in SONG or v.get("song")) and p.x > v.box[0] - slack and p.x < v.box[2] + slack and p.z > v.box[1] - slack and p.z < v.box[3] + slack: return true
-=======
 		if v.role in roles and p.x > v.box[0] - slack and p.x < v.box[2] + slack and p.z > v.box[1] - slack and p.z < v.box[3] + slack: return true
->>>>>>> trunk
 	return false
