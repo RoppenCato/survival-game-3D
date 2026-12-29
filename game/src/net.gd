@@ -51,7 +51,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			var k := j * w + i
 			if maxf(absf(y[k + 1] - y[k - 1]), absf(y[k + w] - y[k - w])) > 1.0: free[k] = 0
 	for q: Array in walls:
-		if q[6] < Land.high_on(l, q[0], q[1]) + 1.6: _bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0)
+		if q[6] < _stood(q, y, Land.high_on(l, q[0], q[1])) + 1.6: _bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0)
 	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
 	for s: Dictionary in slabs:
 		if s.get("bench") and s.has("a"): _bench(s)
@@ -68,6 +68,8 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 					# a wattle screen a step inside the door is not walked through (tests/raid_room.gd, Vesterborg)
 					if n and by.any(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m, p + (p - m).normalized() * 0.3, Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null): break
 					var k := at(p.x, p.y)
+					# a door close by a corner: the square he steps on may have its middle on the other side of the wall that runs from there, and all then went through that wall (the city, 2026-12-29)
+					if k >= 0 and n and by.any(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m, place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null): continue
 					if k >= 0: free[k] = 1
 	_shut_in(near(middle.x, middle.y, 8.0))
 	grid.region = Rect2i(0, 0, w, h)
@@ -80,6 +82,18 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			var k := j * w + i
 			if free[k] == 0: grid.set_point_solid(Vector2i(i, j))
 			elif way[k] == 0: grid.set_point_weight_scale(Vector2i(i, j), OFF_THE_WAY)
+
+## The highest one stands beside a wall: the ground at its foot, or the floor it goes round. On a steep street the ground at its end may lie two metres under the floor, and the wall was then taken for one overhead.
+func _stood(q: Array, y: PackedFloat32Array, foot: float) -> float:
+	var a := Vector2(q[0], q[1])
+	var b := Vector2(q[2], q[3])
+	var off := (b - a).normalized().orthogonal() * 0.7
+	for u: float in [0.05, 0.5, 0.95]:
+		for side: float in [-1.0, 1.0]:
+			var p := a.lerp(b, u) + off * side
+			var k := at(p.x, p.y)
+			if k >= 0 and y[k] < q[6] + 0.6: foot = maxf(foot, y[k])
+	return foot
 
 ## The openings inside the houses: between two pieces of a wattle screen, or between its end and the wall across. They are a pace wide, and between squares of half a metre one was as good as shut: the back room was
 ## nobody's ground, and who slept in it did not come out (Kirkholm, tests/net_at.gd, 2026-12-29).
