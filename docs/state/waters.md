@@ -31,6 +31,7 @@ Metres; x east, z south, y up, the sea at 0. **A turn is in degrees and says whi
 | `snow`, `sea_ice`, `wind`, `fells` | snow that always lies, 0 to 1; whether its sea freezes in winter; how hard it blows; so high it sounds like the fells |
 | `region` | whose music it has (its id if not said) |
 | `beasts`, `packs` | `{'deer': [[island, how many]]}`; the islands where wolves hunt by night |
+| `haze`, `smoke` | how thick the air is far off, 0 to 1 (the south .55, so that the castle stands out from the sea); how bright the smoke is by night |
 | `skerries` | low rocks at sea, as `skerry.gd` has them |
 | `chart`, `seen`, `heart`, `reach`, `eye` | the map's sheet, its middle and reach, where the start screen looks from: reckoned from the islands if not said |
 
@@ -66,6 +67,8 @@ Where people live round a fire of their own: a village, a farm, **a quarter of a
 - `p.house(kind, x, z, turn, y, edge, like, what, name, open)`: its plot is levelled, trodden and kept; gives its height. `what`: whose craft (`smith, weaver, fisher, farmer, merchant`); `name`: so that somebody can have it as his `home`; `y`: to stand a row of houses on one level.
 - `p.street(points, [kinds], wide, ground)`: a street with houses along both sides, their doors to it, wherever there is room; gives how many. `p.free(kind, x, z, turn)`: whether there is room for one.
 - `p.folk(name, calling, woman, home, look)`: who lives there.
+- In `p.folk`: `at` where he keeps by day (a seller behind his stall), `post` where he stands day and night, `beat` a round he goes, `holds` what he has on him, `torch=1` a torch he lights on his round after dark (`src/watch.gd`).
+- `p.market`: the spots before the stalls; who has nothing else to do goes there by day, and a place that has them does not go home at noon.
 - `p.sound('market', x, z, wide)`: a sound of its own (`Ears.SPOTS`: harbour, market, street, inn, church, castle, smithy, field, orchard, pond, skuggaby, warm, snowfield, fjord, trollcave).
 
 ### The buildings
@@ -85,6 +88,8 @@ A `kind` is looked for in three places, in this order:
 - `Waters.stand(w)` is called before anything of the world is made (`Main._choose`). `Waters.now`, `Waters.it` (the plain data), `Waters.at_home()`. **Whoever has to do with one place asks: its data, or it keeps still** (Arnor, the cloud round the mountain, chapter 1's thread, home's skerries).
 - A house may stand turned to any side: rooms, slabs, lots and doors carry `a`; `Houses.into` and `Houses.box` reckon with it. `Village._is_of`: what carries `p` belongs to that place.
 - A slab (`slabs`) may carry `high`: only he goes there, those who live there do not; and `stone`: his feet sound on it as on stone, not boards (a wall's walk, a stair).
+- **Lamps** (`lamps`): `e` how strong, `reach`, `warm`; `night` 1 for what burns from dusk to morning only (it goes before the windows when the fourteen real lights are given out, and takes none by day), `size` over .4 makes it a fire (an iron basket), `seen` from how far its flame shows.
+- A bridge is ground to those who live there when it lies less than 2.6 m over the bottom **or over the water** (`Net._aloft`): over a deep river a bridge was nothing to walk on, and whole houses beyond it stood empty.
 - Loading a water takes 1.5 to 3 s on Robin's computer; the south, with its city (625 rooms, 499 beds, 87 people), about a tenth longer than home. Whatever goes through all rooms for each of many places shows there at once: `Houses.around(x, z, r)` gives those near by.
 
 ## Sailing over, and the save

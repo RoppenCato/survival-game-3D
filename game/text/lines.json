@@ -628,11 +628,11 @@
     "(estrid) Turn round. … Yes. We can save the shoes.",
     "(bodil) Try this. No, a small bit. That was not a small bit.",
     "(bodil) It's all fresh. That one's a cheese, it's meant to.",
-    "(eadric) You again! With silver this time?",
+    "(eadric) Ah, silver! … No? You had the walk of it.",
     "(eadric) Tongs, bellows, a good anvil. All you need now is a smith.",
     "(palne) Rope? You'll want it long. They all go down in the end.",
     "(palne) Rivets. A man can never have too many, and afterwards it's too late.",
-    "(oddny) I sell for the trolls. The price is the price. They don't know the other thing.",
+    "(oddny) I sell for the trolls. The price is the price. They know no other kind.",
     "(oddny) They'd like something from the sun side. Have you anything that grew?"
   ],
   "line.trade.buy": [
@@ -660,7 +660,7 @@
     "Come again. Bring the purse."
   ],
   "line.alfric.ships": [
-    "Three ships I had. The first lies off Skarvey. The second lies on the first.",
+    "Three ships I had. Two of them lie where I put them. On the rocks.",
     "The third went north, with twenty men and my wife's brother.",
     "I don't miss him. But I'd like to know."
   ],
@@ -746,7 +746,7 @@
   ],
   "line.grima.bell": [
     "A bell. Here. … He means well, that priest. That's what frightens me.",
-    "Did it ring on the way? No? Then we've all been lucky. Give it to Ulfhild."
+    "Did it ring on the way? No? Then we're lucky. I'll take it to Ulfhild. Gently."
   ],
   "line.grima.talk": [
     "I was nine. It was small and cold, and the sun was coming. What would you do?",
@@ -778,7 +778,7 @@
     "Take fire. He does not like to see himself."
   ],
   "line.mosa.paid": [
-    "No sound below. We listened. One night, two nights, three nights.",
+    "No sound below. We put our ears to the floor. It is only water now.",
     "One. Two. Three. Many. That is the copper. Count it with us.",
     "You eat here now. When you are hungry. When you are old."
   ],

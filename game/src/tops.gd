@@ -10,6 +10,7 @@ const STEP := 0.5            ## knee high: so much he steps up as he goes
 const HOP := 0.40            ## and so much over his feet he still gets onto as he comes down from a leap
 const TALL := 1.7            ## what hangs higher than this over his feet he goes under
 const STEEP := 1.45          ## steeper than this he slides off
+const RAIL := 0.17           ## so near a boat's outer edge he has no footing
 const R := 0.32              ## his girth, as Hero.MOVE.r
 const NONE := -1e9
 const CELL := 4.0
@@ -300,7 +301,6 @@ static func ceiling(x: float, z: float, y: float) -> float:
 
 const ROUND := 16
 static var _ways := PackedVector2Array()
-const SUNK := 1.1             ## no deeper can he have come into something from above between one step and the next
 static var jam := NONE        ## he fell in between two things too close for him: so high is the lower of them, and he comes to stand on it
 
 ## Where he comes to stand who would go to a place with his feet at y: beside what is in his way, never in it. from: where he is now, free of everything.
@@ -354,6 +354,7 @@ static func _rim(L: Array[Stone], c: Vector2, y: float, up: float, r: float) -> 
 	for d in _ways: if bar(L, c.x + d.x * r, c.y + d.y * r, y, up) > NONE: return false
 	return true
 
+const SINKS := 1.0           ## no deeper than this has he sunk into anything; what reaches higher (the roof over him by a house's wall, which set him on its ridge) he goes out from under
 ## He stays where he is; and if that is no place for him either, he sank into it from above: the lowest of what holds him is what he stands on.
 static func _free(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector2:
 	if not _rim(L, from, y, up, R - 0.07):
@@ -361,7 +362,8 @@ static func _free(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector
 		for d in _ways:
 			var h := bar(L, from.x + d.x * (R - 0.07), from.y + d.y * (R - 0.07), y, up)
 			if h > NONE: m = minf(m, h)
-		if m < y + SUNK: jam = m      # the roof over his head is not what he sank into: squeezed between a wall and a table he stood on the ridge (tests/raid_room.gd, 2026-12-29)
+		if m > y + SINKS: return _out(L, from, y, up)
+		jam = m
 	return from
 
 ## He stands in the middle of something that was not there a moment ago: out of it by the nearest way.
@@ -379,6 +381,12 @@ static func slip(s: Stone, x: float, z: float, y: float) -> Vector2:
 	if s.name == "well":      # over the shaft there is nothing to stand on: out to its rim
 		var off := Vector2(x - s.x, z - s.z)
 		if off.length() < 0.5: return off if off.length() > 0.01 else Vector2(1, 0)
+	if s.node != null:        # a boat's rail is no wider than his hand: he does not stay on it, nor hang on her side, but steps in to her boards
+		var inward := Vector2.ZERO
+		for k in 8:
+			var d := Vector2(sin(k * TAU / 8.0), cos(k * TAU / 8.0))
+			if s.high(x + d.x * RAIL, z + d.y * RAIL, s.map.top) == NONE: inward -= d
+		if inward.length() > 0.3: return inward.normalized() * (STEEP + 1.0)
 	const E := 0.07
 	var h := y
 	var way := Vector2.ZERO

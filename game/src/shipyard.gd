@@ -444,8 +444,10 @@ func _prop(s: Stand) -> void:
 	for i in n:
 		var z := lerpf(-L * 0.36, L * 0.36, i / (n - 1.0))
 		var at: Vector3 = s.T * Vector3(0, Keels.side(M, z)[4] - 0.01, z)
-		if not pier and Vector2(at.x - s.y.x, at.z - s.y.z).length() < WAYS + 0.2: continue      # there she lies on the rollers
 		var g := maxf(Land.height(at.x, at.z), -4.0)
+		if not pier and Vector2(at.x - s.y.x, at.z - s.y.z).length() < WAYS + 0.2:
+			g = _bed(ways(s.y), at.x, at.z, 0.0)
+			if at.y - g < 0.14: continue      # there she lies on the rollers; a long one on a steep shore is held clear of them, on blocks
 		var m := Main.it.things.one("yardPile" if pier else "yardBlock") as MeshInstance3D
 		if pier: m.transform = Transform3D(Basis(Vector3.UP, s.y.a + PI / 2.0).scaled_local(Vector3(M.B / 2.9, 1, 1)), at)
 		else:

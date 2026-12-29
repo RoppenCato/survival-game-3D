@@ -21,7 +21,7 @@ const DOG := {"walk": 0.95, "trot": 2.3, "run": 5.2,
 	"smells": 13.0, "stands": 4.2, "barks": 6.5,     ## how near a stranger is before it comes at him, how far from him it stops, for how many seconds it barks
 	"meets": 11.0, "with": 8.0, "again": 75.0}      ## how near one it knows is, how long it stays by him, how long until it comes again
 const CAT := {"walk": 0.60, "run": 3.7, "naps": [45.0, 150.0], "sits": [14.0, 40.0], "bears": [2, 4]}   ## how many strokes it bears before it goes
-const HIGH := ["crate", "barrel", "bench", "haystack", "foodTable"]      ## what a cat lies on
+const HIGH := ["crate", "barrel", "bench", "haystack"]      ## what a cat lies on
 const SINK := {"dog": 0.030, "cat": 0.045}     ## how far its hind end would sit in the ground
 
 class Pet:
