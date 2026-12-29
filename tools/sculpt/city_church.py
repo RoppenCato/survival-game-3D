@@ -73,7 +73,7 @@ def church(name, seed, half, y0, y1, wall, rise, choir, apse, tower=None, cover=
         FF = S.flights(TA, KF)
         for i, z in enumerate(KF):
             if far: continue
-            if i: a, b, y, w, h = FF[i]; L += S.moved(S.flight(a, b, y, KF[i - 1] + .02, z, w, sd + i * 9) + S.disc(TA + .03, z, sd + 60 + i, h, wide=lambda y: TA + .03), 0, mid)
+            if i: a, b, y, w, h = FF[i]; L += S.moved(S.flight(a, b, y, KF[i - 1] + .02, z, w, sd + i * 9) + S.disc(TA + .03, z, sd + 60 + i, h, wide=lambda y: TA + .03), 0, mid, 0, math.pi / 2)      # along the sides: the first flight went slantwise across both doors
             else: L.append(mason(UP_(FL), -TA, TA, ty + TW - .02, ty + 2 * th - TW + .02, sd + 70, pal=FLAG, big=1.9, warp=0, proud=(.004, .016), tilt=.02, plain=True)); L += [mason(UP_(FL), -.75, .75, a, b, sd + 71, pal=FLAG, big=1.9, warp=0, proud=(.004, .016), tilt=.02, plain=True) for a, b in ((ty - .02, ty + TW), (ty + 2 * th - TW, y0 + .02))]
         L += [bar((-TA, mid, bf + 2.75), (TA, mid, bf + 2.75), .26, .28, Z_, TIMB['dark'], sd + 80, 3)]; L += [shift_(q, V(0, mid, bf + 1.55)) for q in bell_(1.0)]
         for i in range(2): L.append(block(lambda u, z, h, i=i: np.stack(np.broadcast_arrays(np.asarray(u, float), ty - .0 - i * .4 - np.asarray(h, float), np.asarray(z, float)), -1), -1.35, 1.35, 0, .42, -.4, FL - .15 - i * .13, sd + 90 + i, 'flrt', pal=FLAG, big=2, warp=0, nick=.2))
@@ -92,8 +92,8 @@ def church(name, seed, half, y0, y1, wall, rise, choir, apse, tower=None, cover=
         for s in (1, -1): r.wall(s * (th - m), ty, s * (th - m), ty + 2 * th, m, -2, tz)
         FF = S.flights(TA, KF)
         for i, z in enumerate(KF):
-            if i: a, b, y, w, h = FF[i]; r.stand([(a, mid + y - w / 2), (a, mid + y + w / 2), (b, mid + y + w / 2), (b, mid + y - w / 2)], [KF[i - 1], KF[i - 1], z, z])
-            S.floor_row(r, lambda y: TA + .02, -TA - .02, TA + .02, FF[i][4] if i else None, z, 0, mid)
+            if i: a, b, y, w, h = FF[i]; r.stand([(-y + w / 2, mid + a), (-y - w / 2, mid + a), (-y - w / 2, mid + b), (-y + w / 2, mid + b)], [KF[i - 1], KF[i - 1], z, z])
+            h = FF[i][4] if i else None; S.floor_row(r, lambda y: TA + .02, -TA - .02, TA + .02, (-h[3], -h[2], h[0], h[1]) if h else None, z, 0, mid)
         r.box(-.75, .75, ty, y0 + .2, FL); [r.box(-1.35, 1.35, ty - .42 - i * .4, ty - i * .4, FL - .15 - i * .13) for i in range(2)]; r.put('doors', 0, ty, FL, 0, w=1.5, h=rd(DR.top - FL), open=True, round=True, leaf='city_doorRound_1', hinge=-1); r['bell'] = dict(x=0.0, y=rd(tower[1] + 1.6), z=rd(-mid)); r['top'] = tower[1]
         r.put('lamps', 0, y0 + TW + .28, FL + 2.9, 180)
     else: r.put('doors', 0, y0, FL, 0, w=1.25, h=rd(DR.top - FL), open=True, round=True, leaf='city_doorRound_1', hinge=-1); r.box(-.85, .85, y0 - .42, y0, FL - .14); r['bell'] = dict(x=0.0, y=rd(top + .4), z=rd(-y0 - .3))
