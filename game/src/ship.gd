@@ -278,7 +278,7 @@ func _decks(was: Dictionary) -> void:
 			if absf(c.x - h.p.x) > c.M.L * 0.5 or absf(c.z - h.p.z) > c.M.L * 0.5: continue
 			var before: Transform3D = was[c]
 			var q: Vector3 = before.affine_inverse() * (h.p as Vector3)
-			if absf(q.z) < c.M.L * 0.46 and absf(q.x) < Keels.side(c.M, q.z)[1] and q.y > boards(c, q.x, q.z) - 0.45 and q.y < 6.0:
+			if absf(q.z) < c.M.L * 0.46 and absf(q.x) < Keels.side(c.M, q.z)[1] and q.y > boards(c, q.x, q.z) - (1.3 if deck_of == c else 0.45) and q.y < 6.0:
 				now = c
 				var to := c.at() * q
 				h.p.x = to.x

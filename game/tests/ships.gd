@@ -392,16 +392,18 @@ func _ice() -> void:
 	var c := await _out("karve2", 4)
 	Ship.crew([])
 	_down()
-	var home := Vector2.ZERO
-	for r in range(90, 400, 2): if home == Vector2.ZERO and Land.coast(378.0 + r, 107.0) < -9.0: home = Vector2(378.0 + r, 107.0)
-	Ship.set_at(c, home.x, home.y, 0.4)
 	Play.S.season = "winter"
 	Play.S.turned = 3
 	Ice.settle()
+	var home := Vector2.ZERO
+	for i in 40: for r in range(90, 420, 6):
+		var q := Vector2(378.0 + sin(i * 0.157) * r, 107.0 + cos(i * 0.157) * r)
+		if home == Vector2.ZERO and Land.coast(q.x, q.y) < -12.0 and Land.height(q.x, q.y) < -2.0 and Frost.holds(q.x, q.y): home = q
+	Ship.set_at(c, home.x, home.y, 0.4)
 	await secs(3.0)
 	var p := Vector2(c.x, c.z)
 	say("   ice where she lies: %s, iced %s" % [Frost.holds(c.x, c.z), c.iced()])
-	if not c.iced(): return
+	if not want(c.iced(), "she is frozen in"): return
 	await tp(c.x + 4.0, c.z)
 	await secs(5.0)
 	want(p.distance_to(Vector2(c.x, c.z)) < 0.3 and absf(c.r) < 0.03, "she lies still in the ice: %.2f m, roll %.3f" % [p.distance_to(Vector2(c.x, c.z)), c.r])

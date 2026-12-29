@@ -16,6 +16,7 @@ func run(s: Node, what: String) -> void:
 	match a[0]:
 		"build": await build(s, m, y, kind)
 		"board": await board(s, m, y, kind)
+		"cost", "night", "fits": await still(s, m, y, kind, int(a[2]) if a.size() > 2 and a[2].is_valid_int() else 0, a[0])
 		"sail", "deck": await sail(s, m, y, kind, int(a[2]) if a.size() > 2 and a[2].is_valid_int() else 0, a[0] == "deck")
 
 ## A shore with room for such a ship, a slip on it, or a pier out from it with the yard on its end.
@@ -114,6 +115,55 @@ func board(s: Node, m: Main, y: Build.Piece, kind: String) -> void:
 	await s.wait(20)
 	await s.act("snap", "board_%s_1" % kind, "")
 	UI.shut()
+
+## She lies off his shore with so many in her: what she costs the card and the processor, how she looks of a night, or in each of her fittings.
+func still(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, what: String) -> void:
+	var r := Fleet.add(kind)
+	r.laid = Keels.DONE
+	r.merge(Shipyard.berth(y, kind), true)
+	var c := Ship.it._out(r)
+	Ship.hand(c)
+	var F: Array = Crew.folk(crew, Ship.it) if crew else []
+	for f: Fig in F: f.visible = false
+	Ship.crew(F)
+	var L: float = c.M.L
+	stand(m, Vector3(y.x, 0, y.z), Vector3(c.x, 0, c.z))
+	if what == "night": Play.S.day.t = 22.6
+	await s.wait(20)
+	var out := Vector3(sin(c.yaw + 0.8), 0, cos(c.yaw + 0.8))
+	if what == "night":
+		Ship.board(c)
+		await s.wait(200)
+		await s.act("snap", "night_%s_0" % kind, "")
+		eye(Vector3(c.x, 2.6, c.z) - Vector3(sin(c.yaw - 0.7), 0, cos(c.yaw - 0.7)) * L * 0.95, Vector3(c.x, 1.0, c.z))
+		await s.wait(30)
+		await s.act("snap", "night_%s_1" % kind, "")
+		return
+	if what == "fits":
+		for k: String in ["raider", "cargo", "voyager"]:
+			r.fit = k
+			Ship.fitted(c)
+			if k == "cargo": Ship.hold(["barrel", "crate", "sack", "barrel", "sack"])
+			eye(Vector3(c.x, 5.5, c.z) + out * L * 0.62, Vector3(c.x, 0.6, c.z))
+			await s.wait(30)
+			await s.act("snap", "fit_%s_%s" % [kind, k], "")
+		return
+	eye(Vector3(c.x, 3.2, c.z) + out * L * 0.9, Vector3(c.x, 1.0, c.z))
+	var id := s.get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(id, true)
+	var got := []
+	for round_ in 6:
+		var shown := round_ % 2 == 0
+		Ship.it.visible = shown
+		var g := 0.0
+		for i in 70:
+			await s.get_tree().process_frame
+			if i >= 20: g += RenderingServer.viewport_get_measured_render_time_gpu(id)
+		got.append(g / 50.0)
+	var t0 := Time.get_ticks_usec()
+	for i in 60: Ship.tick(0.016)
+	var t := (Time.get_ticks_usec() - t0) / 60.0
+	print("COST %s, %d aboard: %.2f ms with her, %.2f without: %.2f ms of the card; %.2f ms of the processor" % [kind, c.hands.men.size(), (got[2] + got[4]) / 2.0, (got[3] + got[5]) / 2.0, (got[2] + got[4] - got[3] - got[5]) / 2.0, t / 1000.0])
 
 func sail(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, walks: bool) -> void:
 	var r := Fleet.add(kind)
