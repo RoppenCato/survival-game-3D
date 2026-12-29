@@ -281,7 +281,7 @@ static func dist(p: Piece, at: Vector3) -> float:
 ## The ground, and the floors of Arnor's house and of the storehouse.
 static func ground_at(x: float, z: float) -> float:
 	var h := Land.height(x, z)
-	if absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
+	if Waters.at_home() and absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
 	return h
 
 # ---------------------------------------------------------------- what holds it up
@@ -382,6 +382,7 @@ static func _bring_down(down: Array[Piece]) -> void:
 ## Two rows of thatch up each side of his roof: a piece laid there is borne by the house. Over the top it closes by itself (Robin, 2026-12-28: "Building roof shouldnt need that top piece").
 static func _make_frame() -> void:
 	frame = []
+	if not Waters.at_home(): return
 	var b: Dictionary = Data.rules().bones
 	var mid: float = (b.z0 + b.z1) / 2.0
 	for i in 5:
@@ -572,7 +573,7 @@ static func load_saved(a: Array) -> void:
 	for q: Array in a:
 		if q.size() < 5 or not KIND.has(q[0]): continue
 		var p := make(q[0], q[1], q[2], q[3], q[4], Fit.read(q[6]) if q.size() > 6 else null)
-		if p.k == "ridge" and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
+		if p.k == "ridge" and frame and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
 		p.open = int(q[5]) if q.size() > 5 else 0
 		_put(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0

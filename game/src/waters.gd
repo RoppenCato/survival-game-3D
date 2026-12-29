@@ -14,6 +14,7 @@ const IS := {
 	"id": HOME, "way": [0, 0],                                  ## which way it lies from home water: x east, z south
 	"next": {"south": "south", "north": "north"},               ## what one comes to past its edge, by the way one sails: north, south, east, west
 	"heart": [470, -45], "reach": [980, 1110],                  ## the middle of its map and how far it goes each way
+	"chart": [-550, -960, 2048], "seen": [-520, -920, 2080],    ## the map's sheet and what of it he can come to see: a corner and how wide (ui/chart.gd)
 	"eye": [-195.5, 0.0],                                       ## where the start screen looks on from
 	"season": "",                                               ## the one season it always has; "": the year goes round as he turns it
 	"weather": {},                                              ## {season: [[kind, share], ...]} where it has other weather than home water (weather.gd, YEAR)
@@ -53,7 +54,9 @@ static func about(w: String) -> Dictionary:
 	if w == HOME: return o
 	for k in ["people", "beasts", "next"]: o[k] = {}
 	o.region = w
+	o.erase("seen")
 	o.merge(JSON.parse_string(FileAccess.get_file_as_string(path("water.json", w))), true)
+	if not o.has("seen"): o.seen = o.chart
 	return o
 
 ## Its name on the map, and the smaller line under it.

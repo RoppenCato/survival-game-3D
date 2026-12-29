@@ -388,7 +388,7 @@ static func _in_gap(at: Sight, o: Vector3, d: Vector3, him: Vector3) -> Ghost:
 
 ## The five gaps in the walls of Arnor's house: the houses' own list once they stand, else as they were taken out of the browser version.
 static func gaps() -> Array:
-	return Houses.mends if Houses.mends is Array and not Houses.mends.is_empty() else Data.home().mends
+	return Houses.mends if Houses.mends is Array and not Houses.mends.is_empty() else Data.home().get("mends", [])
 
 ## Arnor's bare rafters: the place still open that is nearest his look, with a wide catch.
 static func _on_rafters(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vector3) -> Ghost:
