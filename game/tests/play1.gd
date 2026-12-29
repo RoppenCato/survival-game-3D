@@ -110,13 +110,13 @@ func _cave() -> void:
 	var lost := 0
 	for i in W.size():
 		var ok := false
-		for k in 8:      # wolves may keep him more than once
-			ok = await go(W[i].x, W[i].z, 1.2, 14.0, _foe_near)
+		for k in 8:      # wolves may keep him more than once; what only goes round him outside the torch's light holds nobody up: after five of them he walks on, as a player would
+			ok = await go(W[i].x, W[i].z, 1.2, 14.0, _foe_near if k < 5 else Callable())
 			if ok: break
-			if _foe_near(): await _fight()
+			if k < 5 and _foe_near(): await _fight()
 		if not ok:
 			lost += 1
-			say("!! point %d of the way not reached: at %.1f, %.1f" % [i, h().p.x, h().p.z])
+			say("!! point %d of the way not reached: at %.1f, %.1f, %.1f m from it; %s" % [i, h().p.x, h().p.z, Vector2(W[i].x - h().p.x, W[i].z - h().p.z).length(), Beasts.list.filter(func(f): return f.d < 12.0).map(func(f): return "%s %s %.1f" % [f.k, f.st, f.d])])
 			await tp(W[i].x, W[i].z)
 		if i % 3 == 1: await pic("way%d" % i, {"dist": 5.2, "pitch": 0.1})
 	say("the way: %d points not reached, hp %.0f, wolves left %d" % [lost, Play.S.hp, Beasts.list.filter(func(b): return b.get("cave") and b.alive).size()])

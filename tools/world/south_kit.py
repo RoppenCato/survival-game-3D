@@ -13,6 +13,23 @@ for p in AT:
         ROWS = json.load(open(p, encoding='utf-8'))
         break
 
+
+def about(q):
+    """A house whose windows and doors all look into it: tools/sculpt/city_house.py turns the shape of inn, barracks, stable, sheds and broad houses a quarter round one way and the places in their rows the other. Its yaws are right, its places half a turn on
+    (seen 2026-12-29: the inn's arch on the left, the door in the wall on the right). One that is right is left as it is, so this does nothing any more when the rows are mended."""
+    k = [np.sign(r['x'] * np.sin(np.radians(r['yaw'])) + r['z'] * np.cos(np.radians(r['yaw']))) for n in ('doors', 'windows') for r in q.get(n, [])]
+    if sum(k) >= 0: return
+    for n, v in q.items():
+        if n == 'walls': q[n] = [[-w[0], -w[1], -w[2], -w[3], *w[4:]] for w in v]
+        for r in (v if isinstance(v, list) else [v]):
+            if not isinstance(r, dict): continue
+            if 'q' in r: r['q'] = [[-x, -z] for x, z in r['q']]
+            if 'x' in r: r['x'], r['z'] = -r['x'], -r['z']
+            if 'x0' in r: r['x0'], r['x1'], r['z0'], r['z1'] = -r['x1'], -r['x0'], -r['z1'], -r['z0']
+
+
+for q in ROWS.values(): about(q)
+
 # Until Murray, AD has made a kind, one of home water's stands in its place: (kind, its breadth, its depth). One table, so that it is easily changed.
 INSTEAD = {'narrow': ('house', 8., 10.), 'tall': ('house', 8., 10.), 'broad': ('house', 10., 10.), 'merchant': ('house', 10., 10.), 'poor': ('store', 4., 4.)}
 SHOP = {'chair', 'stool', 'bench'}
@@ -70,10 +87,18 @@ def floors(L):
 
 def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
     """One of the city's pieces with its floors and what stops him: a length of wall, a tower, a gate with its leaves. a: its yaw."""
-    q = ROWS[n]
+    q = ROWS.get(n, {})
     if y is None: y = isle.y(x, z)
+    if not q:                                                          # a cart, a kiln, a heap of bales: what stops him is as long as it is, and as broad
+        b = w.stock.box(n)
+        u, v, half = (b[1] - b[0]) / 2, (b[3] - b[2]) / 2, min(b[1] - b[0], b[3] - b[2]) / 2 * .85
+        c = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2
+        e = (max(.01, u - half), 0.) if u > v else (0., max(.01, v - half))
+        q = {'walls': [[c[0] - e[0], c[1] - e[1], c[0] + e[0], c[1] + e[1], half, 0., b[5]]]} if b[5] > .35 else {}
     at = lambda u, v: (round(float(x + spun(u, v, a)[0]), 3), round(float(z + spun(u, v, a)[1]), 3))
     w.row(n, yaw_row(a), (x, y, z), tint)
+    u = w.stock.use.get((n, 'use'))
+    if u: w.v['v_things'].append({'n': u['n'], 'r': u['r'], 'x': round(float(x), 3), 'z': round(float(z), 3), 'a': round(float(a + (np.pi if u['n'] == 'stall' else 0.)), 3), 'l': float(isle.i) if isle else 0., **({'p': place.i} if place else {})})
     for e in q.get('walls', []): w.walls.append([*at(e[0], e[1]), *at(e[2], e[3]), max(.06, e[4]), round(y + e[6], 3), round(y + e[5], 3), 0.])
     for r in floors(q.get('stands', [])):
         c, t = at((r['x0'] + r['x1']) / 2, (r['z0'] + r['z1']) / 2), a + r.get('a', 0.)
@@ -83,8 +108,18 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
         if t['n'] in w.stock.shapes: w.row(t['n'], yaw_row(a + np.radians(t.get('yaw', 0.))), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
     for t in q.get('gates', []):                                       # its leaves, laid open
         w.row(t['shape'], yaw_row(a + np.radians(t['open'])), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
+    for t in q.get('lamps', []): w.v['lamps'].append({'x': at(t['x'], t['z'])[0], 'y': round(y + t['y'], 3), 'z': at(t['x'], t['z'])[1], **({'l': float(isle.i)} if isle else {}), **({'e': 1.1, 'reach': 10.} if q.get('kind') == 'lamp' else {})})
+    for t in q.get('lamps', []) if q.get('kind') == 'lamp' else []:      # a street's lantern: its horn panes shine after dusk, on all four sides
+        for k in range(4):
+            c, b = at(t['x'] + np.sin(k * np.pi / 2) * .125, t['z'] + np.cos(k * np.pi / 2) * .125), a + k * np.pi / 2
+            w.v['lit'].append({'x': c[0], 'y': round(y + t['y'] + .02, 3), 'z': c[1], 'a': round(float(b), 3), 'w': .17, 'h': .22})
     t = q.get('grate')
     if t: w.row(t['shape'], yaw_row(a), (at(t['x'], t['z'])[0], y + t['up'], at(t['x'], t['z'])[1]))
+
+
+# What is ours to add inside Murray, AD's houses: beds [shape, x, y of the floor, z, turn] for whoever sleeps there, and other things [shape, x, y, z, turn].
+# In the hall the jarl's household sleeps on the raised floors along its walls, as was done; Onund on the dais behind his high seat (mine).
+INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]}}
 
 
 def building(w, n):
@@ -120,13 +155,15 @@ def building(w, n):
     for r in q.get('seats', []): o['seats'].append(dict(x=r['x'], z=r['z'], a=float(np.radians(r['yaw']))))
     for r in q.get('lamps', []): o['lamps'].append(dict(x=r['x'], y=r['y'], z=r['z']))
     for r in q.get('windows', []):                                     # a skin hung in it of an evening, the hearth behind it (lights.gd, _panes); on the street's side its light falls on the ground
-        if not r.get('open'): continue
+        if not r.get('open') and q.get('kind') != 'hall' and (r['x'] * 7.3 + r['y'] * 3.1 + r['z'] * 5.7 + len(n)) % 1. > .5: continue      # upstairs somebody is awake behind every other
         a = float(np.radians(r['yaw']))
+        if not r.get('open'):                                          # that one is no hole but a dark recess: its skin hangs in front of the dark
+            o['lit'].append(dict(x=r['x'] - np.sin(a) * .03, y=r['y'], z=r['z'] - np.cos(a) * .03, a=a, w=r['w'], h=r['h']))
+            continue
         o['lit'].append(dict(x=r['x'] - np.sin(a) * .10, y=r['y'], z=r['z'] - np.cos(a) * .10, a=a, w=r['w'], h=r['h']))
     front = [r for r in q.get('windows', []) if r.get('open') and r['yaw'] == 0 and r['y'] < 3.2]
     if front: o['panes'].append(dict(x=front[0]['x'], y=front[0]['y'], z=front[0]['z'], a=0.))
-    h = q.get('hearth')
-    if h:
+    for h in q.get('hearths') or ([q['hearth']] if q.get('hearth') else []):
         o['things'].append(row('hearth_base', h['x'], h['y'], h['z'], 0., h.get('size', .6) / .6))
         o['solids'].append([h['x'], h['z'], .42, h['y'] + .45, -99., len(o['things']) - 1])
         o['fires'].append(dict(x=h['x'], y=h['y'] + .1, z=h['z'], k=1., size=h.get('size', .62), big=False, high=.34))
@@ -146,6 +183,12 @@ def building(w, n):
         if e:
             u, z = buildings._spun(e['dx'], e['dz'], a)
             o['use'].append({**{k: v for k, v in e.items() if k not in ('dx', 'dz', 'da')}, 'x': t['x'] + u, 'z': t['z'] + z, 'a': a + e['da']})
+    more = INSIDE.get(n, {})
+    for k, x, y, z, turn in more.get('beds', []):
+        o['things'].append(row(k, x, y, z, float(np.radians(turn))))
+        o['solids'].append([x, z, .62, y + .58, -99., len(o['things']) - 1])
+        o['beds'].append(dict(x=x, y=y + .1, z=z, a=float(np.radians(turn + (90 if k == 'strawBed' else 0)))))
+    for k, x, y, z, turn in more.get('things', []): o['things'].append(row(k, x, y, z, float(np.radians(turn))))
     if not o['doors']:
         d = (q.get('doors') or [dict(x=0., z=f['z1'])])[0]
         o['door'], o['leaf'] = dict(x=d['x'], z=d['z'], y=y0), -1

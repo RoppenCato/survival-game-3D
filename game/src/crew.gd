@@ -96,6 +96,11 @@ func ashore(to: Vector2, then := Callable()) -> void:
 		_off(q, to + Vector2(sin(a), cos(a)) * sqrt(randf()) * 2.2, late)
 		late += randf_range(0.2, 0.5)
 
+## She is no more: nobody is left sitting where she lay. Whoever owns them sets them somewhere else.
+func gone() -> void:
+	for q in men: if is_instance_valid(q.f): q.f.visible = false
+	men.clear()
+
 func _off(q: Man_, to := Vector2(INF, 0), late := 0.0) -> void:
 	if is_inf(to.x):
 		var s = c.shore(c.K.half.x + 4.0, -1.0, 7.0)
