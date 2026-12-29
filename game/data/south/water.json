@@ -58,9 +58,9 @@
     {
      "id": "gyda",
      "at": [
-      -21.98,
-      369.95,
-      0.055
+      -22.45,
+      369.79,
+      -0.063
      ],
      "home": "inn",
      "look": {
@@ -78,9 +78,9 @@
     {
      "id": "palne",
      "at": [
-      20.45,
-      370.06,
-      0.036
+      20.13,
+      370.44,
+      -0.042
      ],
      "home": "palne",
      "look": {
@@ -306,7 +306,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_3"
      },
      "post": [
       -3.6,
@@ -405,7 +405,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -449,7 +449,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "beat": [
       [
@@ -488,7 +488,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -527,7 +527,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -620,8 +620,8 @@
     {
      "id": "osric",
      "at": [
-      -46.0,
-      192.0,
+      -50.5,
+      192.5,
       0.0
      ],
      "home": "church",
@@ -748,7 +748,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_3"
+      "shieldBack": "roundShield_1"
      },
      "post": [
       49.22,
@@ -768,7 +768,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "post": [
       2.6,
@@ -788,7 +788,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -827,7 +827,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "beat": [
       [
@@ -2710,8 +2710,8 @@
      "hidden": true
     },
     {
-     "x": 9.51,
-     "z": 43.37,
+     "x": 9.63,
+     "z": 43.31,
      "label": "Open the chest",
      "in": {
       "silver": 12,
@@ -2719,8 +2719,8 @@
      }
     },
     {
-     "x": 9.27,
-     "z": 34.48,
+     "x": 9.22,
+     "z": 34.59,
      "label": "Open the chest",
      "in": {
       "silver": 9,
@@ -2728,8 +2728,8 @@
      }
     },
     {
-     "x": 8.73,
-     "z": 24.66,
+     "x": 8.43,
+     "z": 24.42,
      "label": "Open the chest",
      "in": {
       "silver": 8,
@@ -2737,8 +2737,8 @@
      }
     },
     {
-     "x": -7.91,
-     "z": 47.47,
+     "x": -7.62,
+     "z": 47.41,
      "label": "Open the chest",
      "in": {
       "silver": 7,
@@ -2746,8 +2746,8 @@
      }
     },
     {
-     "x": -11.13,
-     "z": 37.13,
+     "x": -11.6,
+     "z": 38.3,
      "label": "Open the chest",
      "in": {
       "silver": 6,
@@ -2755,8 +2755,8 @@
      }
     },
     {
-     "x": 10.62,
-     "z": 9.12,
+     "x": 10.43,
+     "z": 9.0,
      "label": "Open the chest",
      "in": {
       "silver": 5,
@@ -2785,32 +2785,32 @@
     ],
     [
      "crate",
-     7.22,
-     43.63,
+     7.35,
+     43.61,
      0.0
     ],
     [
      "barrel",
-     6.5,
-     34.28,
+     6.45,
+     34.4,
      0.0
     ],
     [
      "sack",
-     6.03,
-     25.2,
+     5.78,
+     25.14,
      0.0
     ],
     [
      "sack",
-     -7.8,
-     46.23,
+     -7.5,
+     46.16,
      0.0
     ],
     [
-     "barrel",
-     -9.05,
-     38.63,
+     "crate",
+     -9.57,
+     39.89,
      0.0
     ]
    ],
@@ -3309,54 +3309,54 @@
      "temper": "home"
     },
     {
-     "x": 9.89,
-     "z": 42.4,
+     "x": 10.0,
+     "z": 42.34,
      "asleep": true,
      "temper": "home",
      "woman": true
     },
     {
-     "x": 10.51,
-     "z": 46.05,
+     "x": 10.67,
+     "z": 45.98,
      "asleep": true,
      "temper": "away"
     },
     {
-     "x": 10.35,
-     "z": 36.12,
+     "x": 10.31,
+     "z": 36.22,
      "asleep": true,
      "temper": "fork",
      "woman": true
     },
     {
-     "x": -7.51,
-     "z": 48.82,
+     "x": -7.24,
+     "z": 48.76,
      "asleep": true,
      "temper": "home"
     },
     {
-     "x": -11.3,
-     "z": 39.99,
+     "x": -11.88,
+     "z": 41.15,
      "asleep": true,
      "temper": "home",
      "woman": true
     },
     {
-     "x": -11.73,
-     "z": 36.32,
+     "x": -12.16,
+     "z": 37.47,
      "asleep": true,
      "temper": "away"
     },
     {
-     "x": 4.86,
-     "z": 5.5,
+     "x": 5.0,
+     "z": 4.89,
      "asleep": true,
      "temper": "fork",
      "woman": true
     },
     {
-     "x": 5.56,
-     "z": 10.15,
+     "x": 5.3,
+     "z": 9.58,
      "asleep": true,
      "temper": "home"
     }

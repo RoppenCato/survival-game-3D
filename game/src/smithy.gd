@@ -25,7 +25,25 @@ static func hearth(of: Variant) -> Variant:
 ## A smith who lives where he lives stands by him.
 static func helped() -> bool:
 	var A: Variant = Main.it.smith if Main.it else null
-	return A != null and A.get("at") == "home" and Vector2(A.x - Main.it.hero.p.x, A.z - Main.it.hero.p.z).length() < 40.0
+	return A != null and A.get("at") in ["home", "forge"] and Vector2(A.x - Main.it.hero.p.x, A.z - Main.it.hero.p.z).length() < 40.0
+
+## Where Arnor stands of a day once there is copper (Robin, 2026-10-26: he "brings in the blacksmith once copper ore or a bar is found"): at an anvil on the hero's ground, across it from the hearth,
+## the way the hero comes left free. null: there is none, or it is evening.
+static func place_of_smith() -> Variant:
+	if not Play.S.did.has("talk:arnor:copper") or Play.S.day.t < 7.0 or Play.S.day.t > 18.5: return null
+	for q: Variant in Play.pieces("anvil"):
+		var h: Variant = hearth(q)
+		if h == null or not Ch1.mine(q): continue
+		var from := atan2(q.x - h.x, q.z - h.z)
+		for a: float in [0.0, 0.8, -0.8, 1.6, -1.6]:
+			var x: float = q.x + sin(from + a) * SMITH
+			var z: float = q.z + cos(from + a) * SMITH
+			if Build.bars(x, z, q.y + 0.5) != null: continue
+			if Things.near(x, z).any(func(s: Array) -> bool: return str(s[5]) != "arnor" and Vector2(s[0] - x, s[1] - z).length() < s[2] + 0.25 and s[3] > q.y + 0.4 and s[4] < q.y + 1.5): continue
+			return {"x": x, "z": z, "y": maxf(Build.floor_at(x, z, q.y + 0.3), Land.height(x, z)), "yaw": atan2(q.x - x, q.z - z)}
+	return null
+
+const SMITH := 0.86           ## so far from the middle of the anvil he stands
 
 static func quick(place: String) -> float:
 	if not KIND.has(place) or Main.it == null: return 1.0

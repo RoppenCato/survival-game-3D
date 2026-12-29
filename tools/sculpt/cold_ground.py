@@ -142,18 +142,41 @@ def peeping(kind, seed, rx, ry, n):
 piece('cold_dwarfBirch_1', peeping('dwarf', 901, .55, .45, 13)); piece('cold_dwarfBirch_2', peeping('dwarf', 902, .8, .5, 18)); piece('cold_heather_1', peeping('heather', 903, .50, .42, 22)); piece('cold_heather_2', peeping('heather', 904, .75, .48, 32)); piece('cold_lingon_1', peeping('lingon', 905, .45, .38, 26)); piece('cold_lingon_2', peeping('lingon', 906, .62, .40, 34))
 
 
+def loaf(Q, rr, seed, high, wide=1.15):
+    """snow lying round and soft along a thick trunk, thinner here and there, gone where it has slid"""
+    Q = np.array(Q, float); ln = np.linalg.norm(np.diff(Q, axis=0), axis=1).sum(); n = pick(max(8, int(ln / .13)), max(5, int(ln / .5))); T = np.linspace(0, 1, n + 1); P = np.array([spline(Q, u) for u in T]); D = np.gradient(P, axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True); S = np.cross(D, V(0, 0, 1)); S /= np.linalg.norm(S, axis=1, keepdims=True); N = np.cross(S, D); r = np.interp(T, np.linspace(0, 1, len(rr)), rr)
+    ends = np.sqrt(np.clip(np.minimum(T, 1 - T) * ln / .35, 0, 1)); lie = ends * lerp(.45, 1.0, noise(T * ln * .55 + seed, 1.3)) * ss(.16, .40, noise(T * ln * .42 + seed, 8.8)); rows = []
+    for a in np.linspace(-wide, wide, pick(11, 5)):
+        k = max(0.0, 1 - (abs(a) / wide) ** 2.6); w = wide * (1 + .22 * (noise(T * ln * 1.1 + seed, 4 + np.sign(a)) - .5) * 2) * (a / wide); h = lie * high * k * (.8 + .4 * noise(T * ln * 1.3 + seed, a + 5)) + (.012 if k > .1 else -.02) * ss(.02, .25, lie) - .10 * r * ss(.12, .0, lie)
+        rows.append(P + S * (np.sin(w) * r)[:, None] + N * (np.cos(w) * r)[:, None] + (S * np.sin(w)[:, None] * .35 + V(0, 0, 1)) * h[:, None])
+    return paintsnow(up_net(np.stack(rows, 1), V(1, 1, 1)), seed)
+
+
+def rootplate(b, seed, at_, r, k=1.0):
+    """the plate of earth and roots a wind has torn up with the tree: flat, on edge, the great roots flowing out of the trunk and over its rim"""
+    R = np.random.RandomState(seed); c = V(at_[0] - .16, at_[1], at_[2] + .16 * k); lo, hi = c - V(.62, 1.35, 1.0) * k, c + V(.95, 1.35, 1.35) * k; vox = pick(.030, .055); earth, wood_ = Field(lo, hi, vox), Field(lo, hi, vox)
+    earth.ell(c, V(.15, .74, .70) * k); [earth.ell(c + V(R.uniform(-.10, .04), math.cos(a) * .50, math.sin(a) * .48) * k, V(.15, R.uniform(.22, .34), R.uniform(.20, .32)) * k, .10) for a in R.uniform(0, PI2, 7)]
+    earth.push(lambda X, Y, Z: .16 * (fbm(X * 2.4 + seed, Y * 2.4, Z * 2.4) - .5) + .07 * (noise(X * 9, Y * 9 + seed, Z * 9) - .5)); tips = []; n = 10
+    for i in range(n):
+        a = (i + R.uniform(-.28, .28)) / n * PI2; long_ = R.uniform(.82, 1.12) * k; out = lambda q, t, x: at_ + V(x, math.cos(a + t) * q, math.sin(a + t) * q + .16 * k * min(1, q / .5)); t1, t2 = R.uniform(-.16, .16, 2)
+        P = [out(r * .55, 0, .85 * k), out(r * .98, 0, .34 * k), out(r * 1.35, t1 * .4, .06 * k), out(long_ * .62, t1, -.06 * k), out(long_ * .85, t1 + t2, -.12 * k), out(long_, t1 + t2 * 2, R.uniform(-.24, .02) * k)]; g = R.uniform(.8, 1.25); rr = [r * .22, r * .34 * g, r * .33 * g, r * .22 * g, r * .13 * g, r * .07]
+        wood_.chain(P, rr, .05); tips.append((P[-1], unit(P[-1] - P[-2]), r * .075))
+        if i % 2 == 0: a2 = R.choice([-1, 1]) * .5; Q2 = [P[3], out(long_ * .80, t1 + a2 * .5, -.02 * k), out(long_ * .98, t1 + a2, -.10 * k)]; wood_.chain(Q2, [r * .15, r * .10, r * .055], .03); tips.append((Q2[-1], unit(Q2[-1] - Q2[-2]), r * .06))
+    wood_.push(lambda X, Y, Z: .022 * (noise(X * 11 + seed, Y * 11, Z * 11) - .5) * 2); earth.d = smin(earth.d, wood_.d, .04); s = earth.mesh(pick(5200, 700)); s.normals(); d = wood_.at(s.p); g = fbm(s.p[:, 0] * 3, s.p[:, 1] * 3 + seed, s.p[:, 2] * 3); f = noise(s.p[:, 0] * 14, s.p[:, 1] * 14, s.p[:, 2] * 14)
+    soil = lerp(hx('#3b2c22'), hx('#6a5140'), g[:, None]) * (.80 + .4 * f)[:, None]; root = lerp(hx('#6e5443'), hx('#a08468'), g[:, None]) * (.78 + .36 * f)[:, None]; s.c = np.clip(lerp(root, soil, ss(.006, .045, d)[:, None]), 0, 1); s.w[:] = 0; b += s; rocksnow(b, s, .13, seed, .60)
+    for p, D, t_ in tips:          # and the fine ends, that hang
+        for m in range(pick(2, 0)): e = unit(D + V(*R.uniform(-.5, .5, 3))); l = R.uniform(.22, .50) * k; b += tube([p - D * .05, p + e * l * .35, p + e * l * .7 + V(*R.uniform(-.06, .06, 3)) - V(0, 0, l * .14), p + e * l * .9 - V(0, 0, l * .42)], [t_ * .8, t_ * .55, t_ * .32, .003], 5, 6, col=hx('#6b5040') * R.uniform(.8, 1.2))
+
+
 def fallen_(seed, birch=False):
     """a trunk that came down some winters ago, the snow deep along it, its root plate standing"""
     def make(b):
-        R = np.random.RandomState(seed); r = .19 if birch else .27; Q = [V(-3.2, 0, r * 1.9), V(-1.4, .10, r * 1.35), V(.8, -.05, r * .95), V(3.0, .12, r * .7)]; rr = [r * 1.12, r, r * .78, r * .42]; B = {} if birch else bark(hx('#6d594a'), hx('#483b33'), hx('#93806f'), 9, .12, seed, .3); s = tube(Q, rr, pick(16, 7), pick(34, 8), cap=True, **({'col': lambda t, a, p: white(np.c_[p[:, 1], p[:, 2], p[:, 0] + 3.4], np.broadcast_to(hx('#5b4c42'), p.shape), seed, 14.0)} if birch else B)); b += s; b.white(snowline(Q, [q * 1.0 for q in rr], seed, .20, 0, .16))
-        n = pick(34, 12)               # the root plate, torn up with its earth
-        for i in range(n):
-            a = i * 2.39996; k = R.uniform(.25, 1); d = V(R.uniform(-.55, .25), math.cos(a), math.sin(a)); l = R.uniform(.45, 1.0) * (1.25 - .5 * k) * (1 if d[2] > -.3 else .5); o = Q[0] + V(-.08, math.cos(a) * .42 * k, math.sin(a) * .40 * k + .12); g = V(*R.uniform(-.5, .5, 3)); q = [o - d * .15, o + d * l * .5 + g * .10, o + d * l * .8 + g * .30, o + d * l + g * .55]; t_ = R.uniform(.022, .075); b += tube(q, [t_, t_ * .72, t_ * .4, .006], pick(7, 4), pick(8, 3), col=hx('#5a4335') * R.uniform(.75, 1.2))
-            if i % 2 and d[2] < .8: b.white(snowline(q, [t_, t_ * .72, t_ * .4, .006], seed + i, .07, 0, .12))
-        for i in range(pick(7, 3)): a = i * .9; b += turn(ashlar((0, 0, 0), (.17, R.uniform(.26, .42), R.uniform(.24, .38)), seed + i, ['#4d3d31', '#5f4e40', '#6b5949'], pick(4, 1), .25, 4, 2.6, .4), 0, tuple(Q[0] + V(-.12, math.cos(a) * .36, .14 + math.sin(a) * .34)))
-        b.white(cushion(Q[0] + V(-.10, .05, .62), .26, .46, .22, seed, sag=.2))
-        for i in range(pick(11, 5)): u = R.uniform(.32, .98); c = spline(np.array(Q), u); d = unit(V(R.uniform(.1, .7), R.choice([-1, 1]) * R.uniform(.5, 1), R.uniform(-.1, 1))); l = R.uniform(.3, 1.2); q = [c, c + d * l * .5, c + d * l + V(0, 0, -.08 * l)]; q = [V(p[0], p[1], max(.06, p[2])) for p in q]; b += tube(q, [.045, .028, .009], pick(6, 3), pick(4, 2), col=hx('#7d7466') if not birch else hx('#6f5a4c')); b.white(snowline(q, [.045, .028, .009], seed + 40 + i, .06, 0, .10))
-        b.white(drift([(-3.3, .55), (-1, .62), (1.5, .45), (3.2, .35)], .72, r * 1.9, seed, lean=-.35)); b.white(drift([(-3.0, -.5), (0, -.52), (2.6, -.30)], .5, r * 1.0, seed + 1, lean=.3))
+        R = np.random.RandomState(seed); r = .19 if birch else .27; Q = [V(-3.2, 0, r * 1.9), V(-1.4, .10, r * 1.35), V(.8, -.05, r * .95), V(3.0, .12, r * .7)]; rr = [r * 1.12, r, r * .78, r * .42]; B = {} if birch else bark(hx('#6d594a'), hx('#483b33'), hx('#93806f'), 9, .12, seed, .3); s = tube(Q, rr, pick(16, 7), pick(34, 8), cap=True, **({'col': lambda t, a, p: white(np.c_[p[:, 1], p[:, 2], p[:, 0] + 3.4], np.broadcast_to(hx('#5b4c42'), p.shape), seed, 14.0)} if birch else B)); b += s; b.white(loaf(Q, rr, seed, .19 if birch else .24)); rootplate(b, seed, Q[0], r, .78 if birch else 1.0)
+        for i in range(pick(12, 5)):          # what is left of its branches: broken short below, longer to the sides, bent by the snow
+            u = .30 + .66 * (i + R.uniform(.1, .9)) / 12; c = spline(np.array(Q), u); w = np.interp(u, np.linspace(0, 1, 4), rr); sg = 1 if i % 2 else -1; d = unit(V(R.uniform(.25, .8), sg * R.uniform(.7, 1), R.uniform(-.15, .55))); l = R.uniform(.14, .34) if i % 3 else R.uniform(.7, 1.25); t_ = R.uniform(.022, .036) * (1.25 if l < .4 else 1)
+            q = [c + d * w * .5, c + d * (w + l * .5), c + d * (w + l) + V(0, 0, -.18 * l)]; q = [V(p[0], p[1], max(.05, p[2])) for p in q]; b += tube(q, [t_ * 1.25, t_ * .85, t_ * .62 if l < .4 else .006], pick(7, 3), pick(5, 2), col=(hx('#85796b') if not birch else hx('#6f5a4c')) * R.uniform(.85, 1.1), cap=l < .4)
+            if l > .4: [b.__iadd__(tube([spline(np.array(q), v), spline(np.array(q), v) + unit(d + V(*R.uniform(-.8, .8, 3))) * l * .3], [t_ * .4, .003], 4, 2, col=hx('#7a6d60'))) for v in (.55, .75, .9)] if not far() else 0
+        b.white(cushion((3.0, .12, -.04), .62, .46, .34, seed, sag=0)); b.white(drift([(-2.9, .62), (-1, .66), (1.5, .45), (3.2, .35)], .72, r * 1.7, seed, lean=-.35)); b.white(drift([(-2.8, -.5), (0, -.52), (2.6, -.30)], .5, r * 1.0, seed + 1, lean=.3)); b.white(drift([(-3.75, -.8), (-3.7, 0), (-3.75, .8)], .5, .26, seed + 2, lean=.2))
     return make
 piece('cold_fallen_1', fallen_(911)); piece('cold_fallen_2', fallen_(912, True))
 
