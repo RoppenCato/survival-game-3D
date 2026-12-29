@@ -45,6 +45,7 @@ beyond the edge back into it). For less than a second after it opens a sliver of
 
 `sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
 does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
+`bot=runes_look only=all` tries each on living foes and lays four moments of it on a sheet; `bot=runes_cairn` the cairn on Vardey and its rune; `bot=runes_saves` old saves.
 `bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
 
 ## A save opened again

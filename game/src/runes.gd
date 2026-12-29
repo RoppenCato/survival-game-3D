@@ -54,6 +54,8 @@ const DEF := {
 		"fill": 5, "grow": [15, 50], "bites": ["bleeding", "afraid"], "t": [3.0, 5.0, 5.0]},
 	"raven": {"n": "The Raven's cloak", "slot": "dash", "how": "wild", "x": "You spring up and glide on your cloak, wherever you look.", "up": ["Further.", "As far as the wind holds."],
 		"fill": 5, "grow": [15, 50], "t": [6.0, 12.0, 30.0], "sink": [1.15, 0.75, 0.42]},
+	"north": {"n": "The North Road", "slot": "dash", "how": "wild", "world": true, "x": "The northern lights lie down under your feet, and you run on them wherever you look.", "up": ["They bear you longer.", "And you leap twice as high from them."],
+		"fill": 6, "grow": [15, 50], "t": [4.0, 7.0, 10.0]},      # LORE? the cairn's on Vardey, and nobody else has it: never offered at an altar (src/rune_road.gd, src/rune_cairn.gd)
 	# the shot and the throw
 	"pin": {"n": "The Pin", "slot": "shot", "how": "gentle", "x": "Your shot nails him to the ground, or to the tree behind him.", "up": ["He stays longer.", "Longer still."],
 		"fill": 3, "grow": [10, 35], "lays": ["bleeding"], "t": [4.0, 6.0, 9.0]},
@@ -101,6 +103,7 @@ static var _shelf := []         ## the stones of his library: [id, MeshInstance3
 static var _sig := ""
 
 static func start() -> void:
+	RuneCairn.start()
 	_beast = null
 	_laid = null
 	_shelf = []
@@ -240,7 +243,7 @@ static func struck() -> void:
 	RuneGifts.struck()
 
 static func quick() -> float:
-	return (1.0 + float(Play.S.buffs.get("berries", {}).get("run", 0.0))) * RuneGifts.pace()
+	return (1.0 + float(Play.S.buffs.get("berries", {}).get("run", 0.0))) * RuneGifts.pace() * (1.15 if RuneRoad.on() else 1.0)
 
 # ---- the year ----
 
@@ -341,6 +344,7 @@ static func let_go() -> void:
 static func what(add: Callable, p: Vector3) -> void:
 	Rite.what(add, p)
 	if riting(): return
+	RuneCairn.what(add, p)
 	var a = altar(p, 3.2)
 	if a and Play.S.c1.has("own"): add.call("Hold the blót", a.x, a.y + 2.0, a.z, -0.4, hold.bind(a))
 	elif a and Fight.carrying() == null and due():
@@ -363,7 +367,7 @@ static func offer(kind: String) -> Array:
 	var o := []
 	var most := maxi(0, STRENGTH.find(how_strong(kind)))
 	for i in range(most, -1, -1):
-		var l := DEF.keys().filter(func(id: String) -> bool: return DEF[id].how == STRENGTH[i] and not has(id))
+		var l := DEF.keys().filter(func(id: String) -> bool: return DEF[id].how == STRENGTH[i] and not has(id) and not DEF[id].has("world"))
 		l.shuffle()
 		var places := {}
 		for id: String in Play.S.lib: if DEF.has(id): places[DEF[id].slot] = 1
@@ -464,6 +468,7 @@ static func _tell(dt: float) -> void:
 static var _t := 0.0
 static func tick(dt: float) -> void:
 	if _grown.size(): _tell(dt)
+	RuneCairn.tick(dt)
 	_t -= dt
 	if _t < 0.0:
 		_t = 0.6

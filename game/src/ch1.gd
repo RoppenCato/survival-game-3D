@@ -700,6 +700,7 @@ static func _skin() -> void:
 		Bits.burst("blood", Vector3(_old.x, _old.y + 0.6, _old.z), 10, 1.2), func():
 		var got: Dictionary = Data.items().CUTS.bear
 		for k in got: Play.give(k, int(got[k]))
+		Play.give("bearHeart")      # for an altar: he is too heavy to be carried there (Runes.HEART)
 		c().oldman = 1
 		c().om_at = [_old.x + 1.8, _old.z + 0.8]
 		Beasts.gone(_old)

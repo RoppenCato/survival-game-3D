@@ -26,6 +26,7 @@ static func start() -> void:
 	_shade = null
 	_shaded = []
 	_wings = null
+	RuneRoad.start()
 	_away = false
 
 static func him() -> Hero: return Main.it.hero
@@ -134,7 +135,7 @@ static func tick(dt: float) -> void:
 			q.f.call()
 	if not _run.is_empty() and dt > 0.0:
 		_run.t += dt
-		if h.down or h.fixed != null or h.heavy or h.is_("hurt") and _run.id != "raven" or not _run.step.call(h, dt): stop()
+		if h.down or h.fixed != null or h.heavy or h.is_("hurt") and not _run.id in ["raven", "north"] or not _run.step.call(h, dt): stop()
 	if unseen > 0.0:
 		unseen -= dt
 		if unseen <= 0.0 or h.down: seen()
@@ -151,7 +152,7 @@ static func tick(dt: float) -> void:
 		q.b.hop = 0.0
 		if randf() < dt * 2.0: q.b._rock_v += Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5))
 	if h.ground or h.swim: _again = false
-	if h.ground and h.speed > Hero.RUNS and h.dash.is_empty(): fill("dash", h.speed * dt / RUNS_FULL * float(Runes.DEF[Runes.in_place("dash")].fill) if Runes.in_place("dash") else 0.0)
+	if h.ground and h.speed > Hero.RUNS and h.dash.is_empty() and not RuneRoad.on(): fill("dash", h.speed * dt / RUNS_FULL * float(Runes.DEF[Runes.in_place("dash")].fill) if Runes.in_place("dash") else 0.0)
 	RuneFx.tick(dt)
 	RuneGifts.tick(dt)
 
@@ -765,7 +766,7 @@ static func _cries() -> bool:
 static func dash() -> bool:
 	var h := him()
 	if h.down or h.fixed != null or h.heavy or h.stoops or h.is_("root"): return false
-	if running("raven"):      # he lets go of the wind
+	if running("raven") or running("north"):      # he lets go of the wind
 		stop()
 		return true
 	if running(): return true
@@ -776,6 +777,7 @@ static func dash() -> bool:
 		"seal": return _dives(h) if h.swim else _slides(h)
 		"shadow": return _fades(h)
 		"raven": return _glides(h)
+		"north": return _treads(h)
 	return false
 
 ## The way the keys point; none: the way he faces.
@@ -1016,6 +1018,16 @@ static func _glides(h: Hero) -> bool:
 			if is_same(h.one, S.act): h.one = {})
 	return true
 
+## The North Road: under his feet from here on, from the ground, out of the water or in the midst of a fall. Q lets it go.
+static func _treads(h: Hero) -> bool:
+	if not _dash_goes(): return true
+	RuneRoad.lay(h, _meant(h))
+	RuneFx.sound("north", h.p, [["gust", 0.9, 1.35], ["wake", 1.0, 1.4]])
+	RuneFx.ring(Vector3(h.p.x, RuneRoad.top(), h.p.z), 2.2, 0.5, 0.1)
+	var long: float = Runes.num("north", "t")
+	_begin("north", func(h_: Hero, dt: float) -> bool: return _run.t < long and RuneRoad.tread(h_, dt, long - _run.t), RuneRoad.let_go)
+	return true
+
 ## The way nearest to the one he means that does not take him out over the open sea: no further out than a swimmer goes (Hero), and without a wall of air there.
 static func _landward(p: Vector3, yaw: float) -> float:
 	for i in 32:
@@ -1139,9 +1151,15 @@ static func _rains(at: Vector3, k: float) -> void:
 	RuneFx.sound("rain", at, [["shoot", 1.0, 0.7], ["gust", 0.7, 1.4]])
 	var covered: bool = Cave.inside() or Houses.room_at(at.x, at.z) != null
 	var high := 5.0 if covered else 24.0
-	for i in n:
-		var foe: Foe = l[i % l.size()] if l.size() and i % 3 != 2 else null
+	var beside := 6 + n      # as many more fall about them that strike nobody, so that it is a rain
+	for i in n + beside:
+		var foe: Foe = l[i % l.size()] if i < n and l.size() and i % 3 != 2 else null
 		var S := {"foe": foe, "to": at + Vector3(randf_range(-2.3, 2.3), 0, randf_range(-2.3, 2.3)), "down": false, "tail": RuneFx.rope(1.0), "t": -0.10 - i * (0.05 if n > 8 else 0.08)}
+		if i >= n:
+			var a := randf() * TAU
+			S.to = at + Vector3(sin(a), 0, cos(a)) * randf_range(1.0, 3.6)
+			S.t = -0.10 - randf() * n * 0.08
+		(S.tail.material_override as ShaderMaterial).set_shader_parameter("wide", 0.035)
 		var m := Fight._thing(Fight.item("arrow").get("model", "arrow"))
 		m.scale = Vector3.ONE * 1.5
 		RuneFx.it.add_child(m)
@@ -1165,8 +1183,9 @@ static func _rains(at: Vector3, k: float) -> void:
 			if left > 0.0: return
 			S.down = true
 			S.tail.visible = false
-			Snd.at(Fight._either("stick_ground", "arrow"), g, 0.7, randf_range(0.9, 1.15))
+			Snd.at(Fight._either("stick_ground", "arrow"), g, 0.7 if i < n else 0.35, randf_range(0.9, 1.15))
 			Bits.burst("dust", g + Vector3(0, 0.05, 0), 3)
+			if i >= n: return
 			for b in foes(g, 0.55):
 				hurt(b, Runes.num("rain", "d") * k, g - Vector3(lean.x, 0, lean.z) * 9.0 + Vector3(0.05, 0, 0), 0.9, "rain")
 				Edge.strike(_chest(b), 0.2)
