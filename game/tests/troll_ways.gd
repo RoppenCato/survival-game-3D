@@ -1,6 +1,7 @@
 extends "res://tests/troll_fight.gd"
 ## What the bigger trolls do of their own, outside a fight (Stan, 2026-12-29):   sh tools/run.sh bot=troll_ways out=C:/folder only=hill,dawn,still,snuff,folk
 ## hill: the rime-thurs is a hill by day, rises at dusk, is seen, and lies down again. dawn: held in a fight until the sun comes he is a stone. still: the lean one stands as long as he is looked at and comes nearer when he is not.
+## old: the very old one comes up, strikes with each blow he has and goes, seen from the player's eye (out=); afoot: he walks by in the distance, and looks. row: every blow of `who` in pictures (out=).
 ## snuff: he puts the torch out, goes off, and stands there as a stone again. folk: the tussar go, sit, tend and speak as Folk asks them to.
 
 func play() -> void:
@@ -174,3 +175,106 @@ func _folk() -> void:
 		want(seen == ["idle", "walk", "sit", "talk", "sit_talk", "tend", "run"], "%s: %s" % [who_, seen])
 		want(worst < 0.05, "his feet stand on the ground: %.2f" % worst)
 		q.fig.queue_free()
+
+## The very old one's whole visit, in pictures from the player's eye.
+func _old() -> void:
+	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
+	Arena.O.who = {"old": 1}
+	Arena._room_for({"old": 1})
+	he(["ironSword"], "wolf")
+	Play.S.torch_on = main.args.get("torch", "1") != "0"
+	Play.wear()
+	Arena.begin({"old": 1})
+	var b := them() as TrollOld
+	b.dm = 0.0
+	b.cd = 99.0
+	main.hero.place(Arena.at + Vector3(0, 0, 3.0), PI)
+	main.view.yaw = PI
+	var shot := func(name_: String, secs_: float) -> void:
+		var s := 0.0
+		while s < secs_:
+			await beat()
+			s += T
+			b.cd = 99.0
+		await pic(name_, {"pitch": 0.02})
+	await _until(b, ["up"], 5.0)
+	await shot.call("old_1_hand", 1.9)
+	await shot.call("old_2_hands", 2.6)
+	await shot.call("old_3_brow", 3.0)
+	await shot.call("old_4_up", 4.4)
+	await _until(b, ["roar"], 9.0)
+	await shot.call("old_5_roar", 1.7)
+	await _until(b, ["hold"], 9.0)
+	await shot.call("old_6_hold", 3.0)
+	for q: Array in [["slam", [1.7, 0.5, 0.8]], ["sweep", [1.6, 0.6, 0.4]], ["breath", [2.0, 1.2]]]:
+		for e: Dictionary in b.K.atk: b.ready_at[e.n] = 0.0 if e.n == q[0] else 1e9
+		b._strikes_at((main.hero.p - b.base).dot(b._l()), main.hero)
+		var i := 0
+		for w: float in q[1]:
+			await shot.call("old_7_%s%d" % [q[0], i], w)
+			i += 1
+		var w := b.fig.bone("hand" + b._side).origin
+		say("%s: hand %s at %s, he at %s, d %.1f" % [q[0], b._side, w, main.hero.p, b.d])
+		await _until(b, ["hold"], 9.0)
+		b.cd = 99.0
+	b._takes_back("R")
+	await shot.call("old_8_snatch", 1.6)
+	await _until(b, ["hold"], 9.0)
+	b.hurt(99999.0, main.hero.p)
+	await shot.call("old_9_looks", 3.0)
+	await shot.call("old_9_sinks", 7.0)
+	await shot.call("old_9_last", 2.4)
+	want(await _until(b, ["gone"], 6.0) >= 0.0, "he is gone")
+
+## He goes by.
+func _afoot() -> void:
+	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
+	Arena.foes = []
+	Arena.st = "rest"
+	Sky3.to(float(main.args.get("hour", "20.6")))
+	var far := float(main.args.get("far", "70"))
+	var a := Arena.at + Vector3(-34, 0, -far)
+	var b := TrollOld.goes(Vector3(a.x, Land.height(a.x, a.z), a.z), Vector3(a.x + 90.0, 0, a.z))
+	main.hero.place(Arena.at, PI)
+	main.view.yaw = PI
+	var was := b.p
+	for i in 5:
+		await secs(6.0)
+		await pic("afoot_%d" % i, {"pitch": -0.05})
+		say("%s, went %.1f m in 6 s, feet %s" % [b.st, b.p.distance_to(was), b.body.soles.map(func(q: TrollBody.Sole) -> String: return "%.1f" % q.high)])
+		was = b.p
+
+## What each costs the card, near (he fills the picture) and a little off: with him and without him, turn by turn, so that whatever else runs on the computer falls on both.     W=3440 H=1440
+func _cost() -> void:
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	Sky3.pace = 0.0
+	for kind: String in ["brute", "crawler", "jutul", "thurs", "old", "stokk"]:
+		for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
+		var f := Trolls.dress(Fig.beast("troll_" + kind))
+		main.add_child(f)
+		var high: float = {"brute": 3.6, "crawler": 1.6, "jutul": 4.4, "thurs": 10.5, "old": 32.0, "stokk": 2.3}[kind]
+		var line := []
+		for off: float in [1.1, 3.5]:
+			f.position = Arena.at + Vector3(0, 0, -high * off - 1.0)
+			main.hero.place(Arena.at + Vector3(0, 0, 1.0), PI)
+			main.view.yaw = PI
+			await step(20)
+			var sum := [0.0, 0.0]
+			var L := [[], []]
+			for turn in 24:
+				var on := turn % 2 == 0
+				f.visible = on
+				for i in 6:
+					f.tick(0.016)
+					await step()
+					await RenderingServer.frame_post_draw
+					if i >= 3: L[0 if on else 1].append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+			for i in 2:
+				L[i].sort()
+				sum[i] = L[i][L[i].size() / 2]
+			line.append("%.2f ms (%.2f without him)" % [sum[0] - sum[1], sum[1]])
+		var tris := 0
+		for m: MeshInstance3D in f.parts.values(): for k in m.mesh.get_surface_count(): tris += m.mesh.surface_get_array_index_len(k) / 3
+		say("%s: %d triangles; near %s, further off %s" % [kind, tris, line[0], line[1]])
+		f.queue_free()

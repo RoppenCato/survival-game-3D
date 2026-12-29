@@ -155,6 +155,9 @@ func _men() -> void:
 
 ## What he leaves: E on the body, and on the stone (with a pick in the bag).
 func _loot() -> void:
+	if who == "old":
+		await _drives()
+		return
 	for how: String in ["dead", "stone"]:
 		he(["ironSword"], "leather")
 		Arena.begin({who: 1})
@@ -192,6 +195,40 @@ func _loot() -> void:
 		await beat(2)
 		o = Play.what()
 		want(not (o is Dictionary and o.label in ["Take the hide", "Break the stone"]), "and once only")
+
+## The very old one: he comes up, strikes, and when his hands have had enough he goes and leaves what was in them.
+func _drives() -> void:
+	he(["ironSword"], "wolf")
+	Arena.begin({who: 1})
+	var b := them() as TrollOld
+	var seen := {}
+	var t := 0.0
+	while t < 24.0 and b.st != "hold":
+		await beat()
+		t += T
+		seen[b.st] = true
+	want(b.st == "hold", "he is up after %.0f s" % t)
+	for n: String in ["L", "R"]:
+		var w := b.fig.bone("hand" + n).origin
+		var f := b.fig.bone("f11" + n).origin
+		want(absf(w.y - b._level - 1.6) < 0.5 and f.y - b._level > 0.1 and f.y - b._level < 1.8, "his hand %s lies on the edge: wrist %.1f, finger %.1f over it" % [n, w.y - b._level, f.y - b._level])
+	var had := Lying._list().size()
+	var hit := 0
+	t = 0.0
+	while t < 60.0 and b.alive:
+		await beat()
+		t += T
+		if b.d < 3.4 and absf(b.p.y - h().p.y) < 1.5 and int(t / T) % 30 == 0:
+			hit += 1
+			b.hurt(40.0, h().p, 1.0, {"him": true})
+		else: keys(1.0 if b.d > 3.0 else 0.0)
+		main.view.yaw += angle_difference(main.view.yaw, atan2(b.p.x - h().p.x, b.p.z - h().p.z)) * 0.14
+		seen[b.st] = true
+		Play.S.hp = Play.max_hp()
+	want(b.drove and seen.has("snatch"), "he has had enough, and took his hand back on the way: %s" % [seen.keys()])
+	want(Lying._list().size() - had == Trolls.GIVES.old.size(), "he leaves %d things" % (Lying._list().size() - had))
+	for i in 60 * 15: await beat()
+	want(not is_instance_valid(b) or b.off, "and is gone")
 
 ## His legs hurt enough, he goes down; the head is worth more; he gets up again.
 func _knees() -> void:

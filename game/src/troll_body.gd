@@ -40,6 +40,8 @@ var shine := -1.0
 var lag := Vector3.ZERO
 var stepped: Callable             ## called with the sole and the place each time one is set down
 var frozen := false
+var led := {}                      ## how far a hand is carried from where the movement has it, metres in the world, by its bone
+var let_go := {}                   ## and which of them stand on nothing now
 var slow := 1.0                   ## bigger ones take their own steps slower
 var _ly := 0.0
 var _lp := 0.0
@@ -154,7 +156,13 @@ func lay(dt: float) -> void:
 	_was = X.origin
 	if under.is_valid():
 		for o in soles:
-			var w := X * P[o.k]
+			var w: Vector3 = X * P[o.k] + led.get(o.k, Vector3.ZERO)
+			if let_go.has(o.k):
+				o.down = false
+				o.slip *= exp(-9.0 * dt / slow)
+				o.high = 1.0
+				ends.append(w + o.slip)
+				continue
 			var g: float = under.call(w.x, w.z)
 			var lift := maxf(0.0, (P[o.k].y - o.low) * size)
 			var L := o.reach * size
