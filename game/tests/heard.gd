@@ -399,7 +399,7 @@ func _storm() -> void:
 func _rite() -> void:
 	await begin()
 	await _blot()
-	await heard(["talk", "gather", "rise", "bolt", "wake", "cut"], [], [], "rite")
+	await heard(["talk", "torch_on", "drum", "lur", "drip|blood_run", "stone_rise", "rune_fill", "rite_rise", "bolt", "stone_shatter", "crowd_breath", "rite_voice"], [], [])
 
 ## The rite's music as the game holds it: it grows with k, one after another; it is gone at once at the stillness, with the wind and the birds; no song comes into it; left alone it goes by itself.
 func _layers() -> void:
