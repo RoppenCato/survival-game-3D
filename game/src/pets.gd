@@ -318,7 +318,8 @@ static func _dog(q: Pet, dt: float, h: Hero) -> void:
 				q.met = DOG.again * _rnd.randf_range(0.7, 1.4)
 				_home(q)
 				return
-			if q.d > 1.7: _off(q, him + (q.at() - him).normalized() * 1.1, DOG.run if q.d > 4.0 else maxf(DOG.walk, minf(h.speed + 0.4, DOG.run)))
+			var side := _beside(q, h)
+			if q.at().distance_to(side) > (0.35 if q.d > 1.7 else 1.0): _off(q, side, DOG.run if q.d > 4.0 else maxf(DOG.trot if h.speed > 0.4 else DOG.walk, minf(h.speed + 0.4, DOG.run)))
 			elif _there(q):
 				_turn_to(q, to_him, dt)
 				q.does = "sit" if h.speed < 0.3 and q.t < DOG.with - 2.5 else "idle"
@@ -380,6 +381,13 @@ static func _dog(q: Pet, dt: float, h: Hero) -> void:
 		else: q.does = "sit" if k < 0.62 else "sleep" if k < 0.85 else "idle"
 	elif q.does == "idle" and q.d < 4.0: _turn_to(q, to_him, dt)
 
+## Before him and to the side it comes from, where the eye behind him sees it.
+static func _beside(q: Pet, h: Hero) -> Vector2:
+	var a := wrapf(atan2(q.x - h.p.x, q.z - h.p.z) - h.yaw, -PI, PI)
+	var s := h.yaw + (1.0 if a >= 0.0 else -1.0) * 1.05
+	var to := Vector2(h.p.x + sin(s) * 1.05, h.p.z + cos(s) * 1.05)
+	return to if q.v.net.is_free(to.x, to.y) else Vector2(h.p.x, h.p.z) + (q.at() - Vector2(h.p.x, h.p.z)).normalized() * 1.1
+
 static func _turn_to(q: Pet, a: float, dt: float) -> void:
 	if _there(q): _turn(q, a, 5.0, dt)
 
@@ -422,11 +430,16 @@ static func _places_of(q: Pet) -> void:
 	if home != null: c = Vector2(home.x, home.z)
 	var L: Array = Data.home().v_things.filter(func(o: Dictionary) -> bool: return o.n in HIGH and Vector2(o.x, o.z).distance_to(c) < 26.0 and q.v.net.near(o.x, o.z, o.r + 1.0) >= 0)
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.z).distance_to(c) < Vector2(b.x, b.z).distance_to(c))
+	var seats := 0
 	for o: Dictionary in L:
 		if q.spots.size() >= 4: break
+		if o.n == "bench":      # not one drawn up to a table, and two at the most
+			if seats > 1 or Data.home().v_things.any(func(p: Dictionary) -> bool: return p.n in ["table", "foodTable"] and Vector2(p.x, p.z).distance_to(Vector2(o.x, o.z)) < 1.4): continue
+			seats += 1
 		if list.any(func(p: Pet) -> bool: return p != q and p.spots.any(func(s: Array) -> bool: return Vector2(s[0], s[1]).distance_to(Vector2(o.x, o.z)) < 0.5)): continue
 		var g := maxf(Land.height(o.x, o.z), Things.slab_at(o.x, o.z, Land.height(o.x, o.z) + 0.8))
-		var top := g + _top(o.n)
+		var top := _top(o.n, o.x, o.z)
+		if top < g + 0.25 or top > g + 1.9: continue
 		if L.any(func(p: Dictionary) -> bool: return p != o and Vector2(p.x, p.z).distance_to(Vector2(o.x, o.z)) < 0.35): continue      # something stands on it
 		q.spots.append([o.x, o.z, top - g, o.a])
 	for f: Dictionary in Village.fires:
@@ -441,10 +454,20 @@ static func _places_of(q: Pet) -> void:
 		var s := _by(q, Vector2(q.who.x, q.who.z), 1.0, 3.0)
 		q.spots.append([s.x, s.y, 0.0, 0.0])
 
-## How high it lies on a thing: the top as it is drawn (src/tops.gd), where that is known.
-static func _top(n: String) -> float:
-	var b := Things.box(n)
-	return minf(float(b[1][1]), {"bench": 0.5, "haystack": 1.7}.get(n, 9.0))
+## How high the top of that thing is there, as it is drawn (src/tops.gd).
+static func _top(n: String, x: float, z: float) -> float:
+	var k: Things.Kind = Things.kinds.get(n)
+	if k == null: return -INF
+	for i in k.n:
+		var at := Things.xf(k.first + i)
+		if Vector2(at.origin.x - x, at.origin.z - z).length() > 0.3: continue
+		if not Tops.has(n): return at.origin.y + float(Things.box(n)[1][1]) * at.basis.get_scale().y
+		var s := Tops.Stone.new()
+		s.map = Tops.map_of(n)
+		s.stand(at)
+		var y := s.high(x, z, s.map.top)
+		return y if y > Tops.NONE else -INF
+	return -INF
 
 static func _lie_at(q: Pet, i: int) -> void:
 	q.spot = i
@@ -541,7 +564,7 @@ static func _head_for(q: Pet) -> void:
 ## Play asks what E would do: the one before him, if there is one.
 static func what(add: Callable, p: Vector3) -> void:
 	for q in list:
-		if q.d > 1.9 or q.leap >= 0.0 or q.st == "aside" or absf(q.y - p.y) > 1.3: continue
+		if q.d > 1.9 or q.leap >= 0.0 or q.st in ["aside", "pat"] or absf(q.y - p.y) > 1.3: continue
 		var whose := q.who.n + ("'" if q.who.n.ends_with("s") else "'s")
 		add.call(("Pat %s dog" if q.kind == "dog" else "Stroke %s cat") % whose, q.x, q.y + (0.85 if q.kind == "dog" else 0.55), q.z, q.d * 0.8 + 0.5, pat.bind(q), {"who": q})
 
