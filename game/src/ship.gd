@@ -71,9 +71,29 @@ func _afloat() -> void:
 	for r: Dictionary in Fleet.list():
 		if int(r.laid) < Keels.DONE or not Fleet.here(r): continue
 		if not r.has("x"): r.merge(Shipyard.berth(null, r.kind), true)
+		_clear(r)
 		_out(r)
 	for c in all: if int(c.rec.id) == int(Fleet._s().at): b = c
 	if b == null and all.size(): b = all[-1]
+
+## A jetty has been laid where she lay when the game was saved (the land is still being shaped): she is moved to the nearest water clear of it, or no oar would ever bring her out (Wayne, QA).
+func _clear(r: Dictionary) -> void:
+	var M := Keels.marks(r.kind)
+	var o := Vector2(sin(r.yaw), cos(r.yaw))
+	var on := func(q: Vector2, side: float) -> bool:
+		for u: float in [-0.46, -0.23, 0.0, 0.23, 0.46]:
+			for s: float in [-side, side]:
+				var e: Vector2 = q + o * float(M.L) * u + Vector2(o.y, -o.x) * s
+				if Things.slab_at(e.x, e.y, 1.6) > 0.1: return true
+		return false
+	var at := Vector2(r.x, r.z)
+	if not on.call(at, 0.0): return
+	for far in range(2, 60, 2):
+		for i in 16:
+			var q := at + Vector2.from_angle(i * TAU / 16.0) * far
+			if on.call(q, M.B * 0.5 + 0.6) or not Shipyard.bears(q, o, M): continue
+			r.merge({"x": q.x, "z": q.y}, true)
+			return
 
 func _away(c: Craft) -> void:
 	c.lie(false)

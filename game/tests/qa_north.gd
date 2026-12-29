@@ -82,6 +82,15 @@ func _berth() -> void:
 		Ship.set_at(c, 200.0, 300.0, 0.0)
 		await secs(0.5)
 
+	# a jetty laid where a ship of his lay in an older save: she comes out beside it
+	var old := Fleet.add("karve")
+	old.merge({"x": 41.9, "z": 17.0, "yaw": 0.28, "water": "north", "laid": Keels.DONE}, true)
+	want(Things.slab_at(41.9, 17.0, 1.6) > 0.1, "a jetty stands at 41.9, 17.0")
+	Ship.it._afloat()
+	var c: Ship.Craft = Ship.craft(int(old.id))
+	await secs(2.0)
+	want(Things.slab_at(c.x, c.z, 1.6) < 0.1 and c.on < 0.004, "the ship under it lies free of it, %.1f m from there (%.2f of her aground)" % [Vector2(c.x - 41.9, c.z - 17.0).length(), c.on])
+
 func _isles() -> void:
 	for q: Array in JSON.parse_string(main.args.get("isles", '[["Vrakey", 475, 490], ["Kobbey", -300, 490], ["Vardey", 690, 112]]')):
 		var l: Variant = Land.land_at(q[1], q[2])
