@@ -66,10 +66,11 @@ beyond the edge back into it). For less than a second after it opens a sliver of
 
 ## The runes
 
-`sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
-does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
-`bot=runes_look only=all` tries each on living foes and lays four moments of it on a sheet; `bot=runes_cairn` the cairn on Vardey and its rune; `bot=runes_saves` old saves.
-`bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
+`T=300 W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=runes_test only=rules,combat,utility,gathering`: three at a time, waits, saves, and each rune with and without it, in numbers. `only=odd,places` (`T=500`): each out of a leap, in
+water, twice, dying, with its mark gone, with every weapon, in the cave. `only=gain n=24` (`T=500`; `shots=1` only the bow): fights to the end with and without, as the table in `runes.md`; run it when a number changes.
+`sh tools/run.sh ground=raid place=skarvik hour=12 crew=3 bot=runes_afield`: in a raid among his own men, and struck down there; `bot=runes_afield only=boat`: aboard.
+`W=3440 H=1440 ... bot=runes_look out=C:/folder [only=height,...,bar]`: a strip of each rune, and of the signs beside the bar. `bot=runes_board out=C:/folder`: the menu with none, few and all, by presses, and the arena's. `bot=runes_cairn`:
+the cairn on Vardey (`T=300`). `bot=runes_saves`: five old saves.
 
 ## A save opened again
 

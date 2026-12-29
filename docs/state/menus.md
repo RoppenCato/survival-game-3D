@@ -5,10 +5,10 @@
 ## How it is built
 
 - **Units:** the picture is 900 units high whatever the window; everything is laid out in them and scaled, so letters are cut at the screen's own size. "Size" in the settings is 0.85, 1 or 1.15; all of it is tried from 0.7 to 1.3 (`letters=` in `ui_test` and `bags`).
-- **Pictures:** `node tools/ui/art.js` draws the oak, vellum, iron, signs, book and rune stones into `game/ui/art/` at twice their size (`pieces.json`: how wide, how far the corners reach).
+- **Pictures:** `node tools/ui/art.js` draws the oak, vellum, iron, signs and book into `game/ui/art/` at twice their size (`pieces.json`: how wide, how far the corners reach).
   **The boards of the Tab screen are cut, not drawn:** `python tools/ui/carve.py` makes a height for every point (plaits over and under, sockets, seams, nails), lights it from the upper left and lays oak, leather or iron on it (`carved.json`; `carve.py game/ui/art window,pack` only those).
   Each is a whole picture of its board, with the places cut in, so its measures stand both there and in `bag.gd`: change both. Import once after either.
-  Of `art.js` too a part can be made alone: `node tools/ui/art.js game/ui/art for_` (what begins so); whole it also writes rune stones that nothing uses.
+  Of `art.js` too a part can be made alone: `node tools/ui/art.js game/ui/art for_` (what begins so).
   `python tools/ui/lit.py` makes `game/ui/icon_lit/`, the item pictures as they lie on dark oak: lifted, thin things stouter, a fine pale edge. On vellum the ones in `game/ui/icon/` are used. After either: import once.
 - **`UiLook`** draws them and holds the one Theme (`Button`, `Chip`, `Row`, `RowInk`, `Vellum`, `Well`, `Ink`, `Head`, `Small`).
 - **`UiPanel`** is what every board extends: `build`, `enter(id)`, `leave`, `refresh` (something he carries changed), `step(dt)`. Buttons are real Controls with their words as `text`, so a test can press them.
@@ -60,7 +60,8 @@
 - **A flap of the Tab screen** (`flap.gd`, `UiFlap`): what stands on the great board beside Gear and Craft and fills itself. **How to fill one:** a class that extends `UiFlap`, its name in `UiBag.FLAPS`, a line in `UiBag.leaf` (`leaf = {"Runes": UiRuneFlap.new()}`). The bag lays it in place, 640 by 596 units,
   and draws its oak; the flap says whether it is there at all (`there()`), makes its controls once in `build()`, and hears `enter()`, `leave()`, `refresh()` (something he has changed), `step(dt)` each frame while it stands there, `key(code)` for a key (true: nobody else hears it). The base draws the sunk well at the left and the vellum card at the right
   as Craft has them (`LIST`, `ROWS` for a `ScrollContainer` with `UiRow.make` lines in it, `CARD`, `FOOT` for the one large button; `well` and `card` false: the oak alone), so that the boards look like one. `UI.open("bag", "runes")` opens on it. In the old way of the bag it stands at the right, where the crafting does.
-  The first is **Runes** (`rune_flap.gd`, Ron's to fill): until its `FILLED` is true a press on the flap opens the older board.
+  The first is **Runes** (`rune_flap.gd`, once he has one): the list under Combat, Utility and Gathering with a sign and a box to tick on each line; on the vellum the chosen one's stone, its sentence, its wait, its keys and what folk tell of it; over
+  the button the three active ones. A press on a line shows, on its box puts on or away; up, down and Enter do the same.
 - **The crafting board** (`making.gd`, `src/crafting.gd`; Robin, 2026-12-28: "The crafting needs to be updated also, from the 2D version ... like crafting time, info about the items"): the list at the left, the thing chosen on vellum at the right: its
   picture, where and how long it is made, its line (`item.<it>`), **its numbers with those of what he has now of its kind beside them** (`facts.gd`; the 2D game's rule, no green +3), what it takes as have/need. **It takes time:** 1 s by hand,
   1.5 at a bench or loom; a press pays, the button turns into Cancel and fills; called off, or broken off by a blow, all of it comes back. **Shift makes five** in half the time (or as many as he has what it takes for: mine). By hand he goes about
@@ -109,9 +110,8 @@
 - **The pointer:** `UI.at` (where, in units), `UI.pointing()` (it is a pointer, not his eye), `UI.shift`. Read these and never the mouse itself, so that a test can point.
 - **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), made by `tools/art/portraits/make.py` (`models.md`, Portraits); import once and they show in the talk and in the book.
 - **Book** (L, `book.gd`): with no quest open it opens on the newest page; people, places, beasts. Its thumb **Runes** (once he has one) opens the runes' board.
-- **The runes' board** (`runes.gd`, 2026-12-29; what is on it: `docs/state/runes.md`): from his altar, from the third flap of the Tab screen, from the book, and from the arena to try any of them. A picture stone with himself in its
-  doorway and his eight places round him, a sheet of vellum beside it. Its art is made by `python tools/ui/runeart.py` (`bildstone`, `stone_1..3`, `runes.json`) and `tools/ui/signs.py` (the signs); the small moving drawings are
-  drawn in code (`rune_tales.gd`, one function for each). **The stones beside the toolbar** (`charge.gd`) fill with the blood he draws. The book's old pictures `rune_<id>.png` are used by nothing any more.
+- **The signs of his active runes** (`charge.gd`) stand in pockets left of the belt: those with a wait in full size, uncovered like a clock's hand going round, the others small and still. What runes do: `runes.md`. **In the arena** the button "Runes" opens the same leaf with every rune there is
+  (`rune_try.gd`). The blank stones are made by `python tools/ui/runeart.py`, the signs by `tools/ui/signs.py`.
 - **The quest log**, its first part (`log.gd`; Robin, 2026-12-28: "The questlog needs to lock better. Maybe something similar to classic world of warcraft"): at the left the quests under the place each belongs to, what nobody asked of him under "My own", the done ones under
   "Done"; each heading folds at a press; a small quest shows its count or "ready" at the end of its line, a tracked one its number. At the right the page: title, who and where, his face if there is one, what was said, **What is asked** (a small quest with a count, "Boars hunted 1/3";
   the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, **Track** (or Shift and a press on its line), Show on the map (opens the map with him and the place both in the picture, tracked or not), Give up (small ones only; it asks once more).
