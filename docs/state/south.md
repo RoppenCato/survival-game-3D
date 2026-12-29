@@ -77,6 +77,6 @@ Pictures: `docs/pictures/2026-12-29/south-*.jpg`.
 
 - No children (whoever draws a blade in the town could strike them: Robin's to decide).
 - The watchmen are all called "Watchman" (`LORE?`): names for them and more townspeople are Lorne, LD's; the lore's list has six left.
-- What `bot=world` still tells of: one or two who brush a stall or a wall in the crowd.
+- What `bot=world` still tells of: now and then one in the crowd who steps on a stool or a sack, never twice the same.
 - The shops are open to look into at all hours, but trade goes on at the stalls, by day.
 - A handful of the 87 are still on their way home at half past eleven, those who live farthest from where they work.

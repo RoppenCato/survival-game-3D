@@ -477,6 +477,7 @@ def by_doors(ak, lots, much=.55):
             if in_door(ak, (q[1] + m[0], q[2] + m[1]), (q[1] + m[0], q[2] + m[1]), 1.25): continue
         room = min(np.hypot(city.street(e)[:, 0] - q[1] - m[0], city.street(e)[:, 1] - q[2] - m[1]).min() - city.STREETS[e][0] / 2 for e in city.STREETS)
         if room < (-.25 if k in ('barrel', 'barrel2', 'bench', 'flowerBed_1') else .35): continue      # one walks there
+        if k == 'sackPile' and room < 1.6: k = 'sack'                  # a whole pile fills the corner, and folk come round it close to the wall
         beside(q[5], q, k, u, B['d'] / 2 + .42, 0 if k != 'barrel' else 90)
 
 
