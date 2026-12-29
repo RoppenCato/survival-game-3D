@@ -17,6 +17,8 @@ def yaw_of(N): return round(math.atan2(N[0], -N[1]), 4)      # the way a thing l
 
 class House:
     """a house with its ridge along y, its gable and as a rule its door toward -y; w and l are measured from the middle of one wall to the middle of the other"""
+    open_back = False          # its back gives on something else: a chamber in the rock, the cave
+
     def __init__(h, name, w, l, eave, ridge, r=.15, bow=0.0, foot=.34, out=.60, over=.60, flare=1.18, sag=.0, seed=1, base=-.5, soft=.22):
         h.name, h.w, h.l, h.eave, h.top, h.r, h.bow, h.foot, h.seed, h.base = name, w, l, eave, ridge, r, bow, foot, seed, base; h.y0, h.y1 = -l / 2, l / 2; hw = lambda y: w / 2 + bow * (1 - (2 * np.asarray(y, float) / l) ** 2); h.hw = hw; h.roof = Roof(hw, eave + .34, ridge, h.y0, h.y1, out, over, flare, soft, sag); h.holes = {0: [], 1: [], 2: [], 3: []}
         x = w / 2; h.sides = [[(-x, h.y0), (x, h.y0)], bowed((x, h.y0), (x, h.y1), bow), [(x, h.y1), (-x, h.y1)], bowed((-x, h.y1), (-x, h.y0), bow)]          # front, right, back, left: the room on the left hand
@@ -60,6 +62,7 @@ class House:
 
     def walls(h, b, gable='boards', moss=True, ends=(True, True), wall_c=TARRED, front=True, back=True):
         """the four walls, the footing under them, the gables up to the roof"""
+        h.open_back = not back
         w, r, z0 = h.w, h.r, h.foot; under = lambda x, y: float(h.roof.z(x, y, .02)) - .32
         for i, S in enumerate(h.sides):
             at, way, L = line(S); cut = [q for q in h.holes[i] if q[2] < 0]; gaps = sorted((q[0], q[1]) for q in cut); s = 0.0
@@ -111,6 +114,7 @@ class House:
         if far(): return
         W = []
         for i, S in enumerate(h.sides):
+            if i == 2 and h.open_back: continue
             at, way, L = line(S); gaps = sorted((q[0] + .04, q[1] - .04) for q in h.holes[i] if q[2] < 0); s = 0.0
             for a, c in gaps + [(L, L)]:
                 n = 1 if h.bow == 0 or i in (0, 2) else 5; T = np.linspace(s, a, n + 1); Q = at(T)
@@ -122,7 +126,10 @@ def house(name, out_, in_=None, **q):
     """a house and what is within it, two shapes: the inside is only drawn near by"""
     if not want(name): return
     keep = []
-    def make(b): keep.append(out_(b))
+    def make(b):
+        h = out_(b); keep.append(h)
+        for s in b.wood:                 # no snow on what stands within its walls: the inner side of the footing, of posts and door frames
+            s.w[(np.abs(s.p[:, 0]) < h.w / 2 - .01) & (s.p[:, 1] > h.y0 + .01) & (s.p[:, 1] < h.y1 - .01) & (s.p[:, 2] < 3.4)] = DRY
     piece(name, make, **q)
     if not keep: return
     if in_: piece(name + '_in', lambda b: in_(b, keep[0]), far_=False, indoors=True)
