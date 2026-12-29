@@ -119,7 +119,16 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
 
 # What is ours to add inside Murray, AD's houses: beds [shape, x, y of the floor, z, turn] for whoever sleeps there, and other things [shape, x, y, z, turn].
 # In the hall the jarl's household sleeps on the raised floors along its walls, as was done; Onund on the dais behind his high seat (mine).
-INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]}}
+INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]},
+          # the keep: the guard's room, the jarl's own chamber, the look-out's
+          'city_keep_1': {'skip': ('wallHanging_1', 'wallHanging_2'), 'beds': [('strawBed', -3.1, 4.5, 3.75, 0), ('strawBed', 3.3, 14.5, 3.6, 0)],
+                          'things': [('bearRug', 0, 4.51, .2, 90), ('barrel', -3.5, 4.5, -3.6, 0), ('barrel2', -2.7, 4.5, -4.2, 30), ('grainBin', 3.3, 4.5, -3.8, 40), ('chest', 4.5, 4.5, 1.1, 270), ('stool', 1.9, 4.5, -.9, 0), ('roundShield_2', -4.6, 4.5, 1.2, 90),
+                                     ('bearRug', 0, 9.53, .3, 0), ('shelf', -4.9, 9.5, 1.0, 90), ('cradle', 1.5, 9.5, -3.9, 90), ('stool', 1.2, 9.5, .3, 0), ('chair', -3.4, 9.5, 3.5, 135), ('stool', -2.4, 9.5, 3.9, 0),
+                                     ('table', -.2, 14.5, 0, 0), ('stool', .9, 14.5, .7, 0), ('stool', -1.1, 14.5, -.6, 0), ('barrel', -3.6, 14.5, 3.5, 0), ('shelf', 4.9, 14.5, 1.0, 270), ('sackPile', -3.4, 14.5, -3.5, 40)]},
+          # the soup Osric has for whoever comes, by the door; hangings on the long walls, a cloth before the altar
+          'city_church_1': {'things': [('rug', 0, .32, -8.6, 90), ('rug', 0, .32, -5.6, 90), ('table', 2.9, .3, 5.2, 0), ('bench', 2.9, .3, 4.1, 0), ('basket', 3.7, .3, 3.4, 20), ('barrel', -3.6, .3, 5.9, 0), ('chest', -3.7, .3, 4.4, 90),
+                                       ('wallHanging_1', -4.1, 1.7, .2, 90), ('wallHanging_2', 4.1, 1.7, .2, 270), ('wallHanging_3', -4.1, 1.7, -4.4, 90), ('wallHanging_3', 4.1, 1.7, -4.4, 270)]},
+          'city_chapel_1': {'things': [('rug', 0, .32, -4.4, 0), ('chest', -1.3, .3, -7.2, 90), ('wallHanging_2', -2.4, 1.6, .4, 90)]}}
 
 
 def jambs(e, half, doors):
@@ -188,8 +197,11 @@ def building(w, n):
     s = q.get('smoke')
     if s: o['smokes'].append(dict(x=s['x'], y=s['y'], z=s['z']))
     for t in q.get('things', []):
-        if t['n'] not in stock.shapes: continue
+        if t['n'] not in stock.shapes or t['n'] in INSIDE.get(n, {}).get('skip', ()): continue
         a = float(np.radians(t.get('yaw', 0.)))
+        if t['n'].startswith('wallHanging'):                           # its face is to the room (in the rows of inn and keep it is to the wall)
+            r = min(q['rooms'], key=lambda r: abs((r['x0'] + r['x1']) / 2 - t['x']) + abs((r['z0'] + r['z1']) / 2 - t['z']))
+            if ((r['x0'] + r['x1']) / 2 - t['x']) * np.sin(a) + ((r['z0'] + r['z1']) / 2 - t['z']) * np.cos(a) < 0: a += np.pi
         o['things'].append(row(t['n'], t['x'], t['y'], t['z'], a, t.get('size', 1.)))
         src = stock.kinds.get(t['n'])
         if src and 'solid' in src[0] and t['y'] < y0 + .5:

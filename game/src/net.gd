@@ -79,7 +79,10 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 func _aloft(l: Land.Isle, s: Dictionary) -> bool:
 	var m := Vector2(s.x0 + s.x1, s.z0 + s.z1) / 2.0
 	if s.has("a"): m = Houses.out_of(s, m.x, m.y)
-	return minf(s.y, s.get("to", s.y)) > Land.high_on(l, m.x, m.y) + 2.6
+	var under := Land.high_on(l, m.x, m.y)
+	var wet: Variant = Land.fresh(m.x, m.y)
+	if wet != null: under = maxf(under, wet)      # a bridge is as high as it is over the water, however deep that is
+	return minf(s.y, s.get("to", s.y)) > under + 2.6
 
 ## A floor that lies turned, or slopes.
 func _floor_on(s: Dictionary, y: PackedFloat32Array) -> void:

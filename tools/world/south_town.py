@@ -217,7 +217,7 @@ def bank(w, ak, P, Y, N, K):
 
 # ---------------------------------------------------------------- squares, yards, trees
 
-STALLS = [(-9, 288, 240), (-10.5, 294, 275), (-6.5, 299.5, 320), (1.6, 283.2, 190), (8.6, 283.9, 170), (15.5, 287.4, 130), (18.5, 300, 60), (12.5, 302.4, 15), (4, 292.6, 0), (4.2, 296, 180), (10.5, 292.2, -5), (10.8, 295.6, 175)]
+STALLS = [(-9, 288, 240), (-10.5, 294, 275), (-6.5, 299.5, 320), (1.6, 283.2, 190), (8.6, 283.9, 170), (15.5, 287.4, 130), (18.5, 300, 60), (12.5, 302.4, 15), (2.2, 292.4, 0), (2.4, 295.8, 180), (11.2, 292.2, -5), (11.5, 295.6, 175)]
 
 
 def stall(w, ak, p, n, x, z, t):
@@ -283,7 +283,7 @@ def in_door(ak, a, b, r=.55):
     return bool(np.min(np.hypot(*(a + t[:, None] * e - D).T)) < r)
 
 
-def shut(w):
+def shut(w, ak):
     """Where houses stand wall to wall a door may look at the neighbour's wall: that one is shut for good, as in old towns, and he goes in by another."""
     W = np.array([q[:7] for q in w.walls], float)
     A, B = W[:, :2], W[:, 2:4]
@@ -296,6 +296,10 @@ def shut(w):
             p = np.array([d['x'], d['z']]) + out * t
             k = np.clip(((p - A) * e).sum(1) / np.maximum(1e-9, (e * e).sum(1)), 0, 1)[:, None]
             hit |= bool(((np.hypot(*(A + e * k - p).T) < W[:, 4] + .25) & (W[:, 5] > d['y'] + .5) & (W[:, 6] < d['y'] + 1.2)).any())
+        p = np.array([d['x'], d['z']]) + out * 1.3
+        if abs(p[0]) < 135 and -40 < p[1] < 372:                       # in the city, on its slope: a door that looks at a bank higher than his hip, or over a drop
+            g = ak.y(*p) - d['y']
+            hit |= bool(g > .8 or g < -1.3) and not any(q['x0'] - .3 < p[0] < q['x1'] + .3 and q['z0'] - .3 < p[1] < q['z1'] + .3 and abs(q['y'] - d['y']) < .8 for q in w.slabs)
         if not hit:
             keep.append(d)
             continue
@@ -539,7 +543,7 @@ def castle(w, ak, p):
     put('city_barracks_1', 14, 64.4, 180, 'guards', 'farmer')
     put('city_stable_1', -13, 66.2, 180, 'stable', '')
     put('city_smithy_1', -28.5, 53, 90, 'castlesmith', 'smith')
-    put('city_chapel_1', 33.5, 27, 0, 'chapel', '')
+    put('city_chapel_1', 27, 33, 0, 'chapel', '')
     put('city_shed_1', -27.4, 37.4, 90, 'kitchen', '')
     later(w, 'city_streetStairs_1', -14, 51.9, y + 1., 0., p)
     later(w, 'city_well_1', 5, 45, y, .3, p)
@@ -552,12 +556,12 @@ def castle(w, ak, p):
     ak.paint('ash', (-24.6, 54, 2.6), 1.6, .7)
     ak.paint('ash', (-25.2, 32, 1.8), 1.4, .7)
     g = next(q for q in w._castle if q['k'] in ('saddle', 'cgate'))
-    for way in ([(g['x'], g['z']), (g['x'] * .62, g['z'] * .7 + 14), (16, 50), (4, 51), (-5, 55), (-14, 56.2)], [(12, 50.4), (14, 40), (14, 32.6)], [(18, 49), (27, 41), (33.5, 33.6)]): ak.paint('flags', along_(way, 1.5), .8)
+    for way in ([(g['x'], g['z']), (g['x'] * .62, g['z'] * .7 + 14), (16, 50), (4, 51), (-5, 55), (-14, 56.2)], [(12, 50.4), (14, 40), (14, 32.6)], [(17, 49.4), (24, 44), (27, 39.4)]): ak.paint('flags', along_(way, 1.5), .8)
     ak.paint('flags', (5, 45.6, 3.2), .7)
     ak.paint('flags', Box(-14, 50.2, 13, 3.), .6)
     P = [('city_plot_1', 27.6, 53.6, 0), ('city_plot_2', 31.8, 50.4, 90), ('city_henhouse_1', -30.6, 44.4, 90), ('city_oven_1', -25.4, 31.6, 90), ('city_tub_1', -23.8, 41.6, 0), ('city_cages_1', -28.2, 61.4, 200), ('city_trough_1', -8, 59.6, 0),
-         ('city_wagon_1', -21.4, 59.8, 25), ('city_handcart_1', 23.6, 58.2, 200), ('city_benchStone_1', 27.4, 34.4, 0), ('city_benchStone_1', 9.4, 47.6, 250), ('city_lampPost_1', 33, 46.8, 180), ('city_lampPost_1', 33, 37.4, 0), ('city_lampPost_1', -6.2, 53.6, 180),
-         ('city_lampPost_1', 17.6, 53.4, 180), ('city_casks_1', -23.4, 35.4, 0), ('city_crates_1', 25.4, 21, 90), ('city_woodStack_1', 6.2, 28.4, 90), ('city_woodStack_1', -24, 28.6, 0), ('city_bales_1', 24, 60.6, 10)]
+         ('city_wagon_1', -21.4, 59.8, 25), ('city_handcart_1', 23.6, 58.2, 200), ('city_benchStone_1', 21.6, 37.4, 90), ('city_benchStone_1', 9.4, 47.6, 250), ('city_lampPost_1', 33, 46.8, 180), ('city_lampPost_1', 31.4, 41, 0), ('city_lampPost_1', -6.2, 53.6, 180),
+         ('city_lampPost_1', 17.6, 53.4, 180), ('city_casks_1', -23.4, 35.4, 0), ('city_crates_1', 27.6, 19.4, 60), ('city_woodStack_1', 6.2, 28.4, 90), ('city_woodStack_1', -24, 28.6, 0), ('city_bales_1', 24, 60.6, 10)]
     for n, x, z, t in P: later(w, n, x, z, None, np.radians(t), p)
     for x in (12.2, 15.8): w.row('city_banner_1', yaw_row(0.), (x, y + 12.6, 27.24))                      # the jarl's colours on the keep, to each side of its window
     for x, z, t in ((-2.6, 57.6, 200), (.4, 58.2, 175), (3.2, 57.4, 150)): p.put('scarecrow', x, z, t)      # men of straw for the guard to strike at
@@ -565,7 +569,7 @@ def castle(w, ak, p):
     p.put('dragonPost', -17.9, 54.4, 0).put('dragonPost', -10.1, 54.4, 0)
     p.put('haystack_1', -23.6, 65, 40, .8).put('hayRack', -4.4, 64.6, 90).put('sackPile', -5.6, 62, 30).put('woodpile', -21.2, 56.4, 90).put('grindstone', -22.4, 49.8, 60).put('barrel', -24.6, 38.6, 0).put('barrel2', 22.8, 61.6, 0)
     heap(p, 24.6, 14.5, GOODS, 1.4, 4)
-    p.put('elm_1', -29.4, 22, 40, .7).put('elm_2', 27, 43, 100, .55)
+    p.put('elm_1', -29.4, 22, 40, .7).put('elm_2', 34.4, 33.6, 100, .55)
     p.focus = (4, 50)
     p.sound('castle', 4, 42, 48)
 

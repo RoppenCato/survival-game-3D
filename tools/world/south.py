@@ -123,7 +123,7 @@ if __name__ == '__main__':
         town.fronts(w, ak.lots)
         for q in town.CROSSES: town.cross(w, *q)
         for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
-        town.shut(w)
+        town.shut(w, ak)
         town.clear(w, ak)
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
         w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.2 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
@@ -141,6 +141,6 @@ if __name__ == '__main__':
     g = next(q for q in castle if q['k'] in ('saddle', 'cgate'))
     ways.append(['castle hall', [[g['x'] + 6, g['z'] + 2], [g['x'], g['z']], [16, 50], [4, 51], [-5, 57], [-14, 58], [-14, 51], [-14, 46], [-14, 42.6], [-10.9, 40.6], [-10.9, 21], [-14, 18.4]]])
     ways.append(['castle keep', [[4, 51], [2, 36], [2, 29], [5, 28.6], [7.2, 28.6], [12.4, 28.6], [14, 28.6], [14, 26], [14, 22.4]]])
-    ways.append(['castle chapel', [[18, 49], [27, 41], [33.5, 34], [33.5, 32.4], [33.5, 30], [33.5, 25]]])
+    ways.append(['castle chapel', [[17, 49.4], [24, 44], [27, 40], [27, 38.4], [27, 36], [27, 31]]])
     for x, z, to in town.LANDINGS: ways.append([f'ashore steps {x:.0f}', [[x + 9, z + 2.5], [x + 5.4, z - .3], [x + 4, z - .75], [x - .6, z - .75], [x - 1.4, z - 3], [x - 1.4, z - 8]]])
     json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

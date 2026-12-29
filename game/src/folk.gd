@@ -387,17 +387,31 @@ static func _spots(v: Place) -> void:
 	for q in v.who:
 		if q.post or q.more.has("beat"): continue      # he stands there by night too: the bed is somebody else's
 		for b: Dictionary in Village.beds:
-			if q.home == null or not _in(q.home, b) or v.who.any(func(w): return w.bed != null and is_same(w.bed.bed, b)): continue
-			var k := v.net.near(b.x + sin(b.a) * 1.0, b.z + cos(b.a) * 1.0, 2.0)
-			if k < 0: continue
-			var at := v.net.place(k)
-			q.bed = Spot.new()
-			q.bed.x = at.x
-			q.bed.z = at.y
-			q.bed.yaw = b.a
-			q.bed.bed = b
-			break
+			if q.home != null and _in(q.home, b): q.bed = _lie_in(v, b)
+			if q.bed: break
 		if q.bed == null: q.bed = _hide_down(v, q)
+		if q.bed == null and q.home != null:      # his house cannot be walked into (its doors look at a bank, in a town on a hill): he moves to another
+			for o: Dictionary in _lots(p):
+				if v.who.any(func(w): return w != q and is_same(w.home, o)): continue
+				for b: Dictionary in Village.beds:
+					if _in(o, b): q.bed = _lie_in(v, b)
+					if q.bed: break
+				if q.bed:
+					q.home = o
+					break
+
+## His place by a bed, if it is nobody's yet and he can come to it.
+static func _lie_in(v: Place, b: Dictionary) -> Spot:
+	if v.who.any(func(w): return w.bed != null and is_same(w.bed.bed, b)): return null
+	var k := v.net.near(b.x + sin(b.a) * 1.0, b.z + cos(b.a) * 1.0, 2.0)
+	if k < 0: return null
+	var at := v.net.place(k)
+	var s := Spot.new()
+	s.x = at.x
+	s.z = at.y
+	s.yaw = b.a
+	s.bed = b
+	return s
 
 ## Where there are more people than beds, one sleeps on a hide by the hearth.
 static func _hide_down(v: Place, q: Soul) -> Spot:
