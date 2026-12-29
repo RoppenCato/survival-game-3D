@@ -7,7 +7,7 @@ HANG = LE - .52            # the under side of the tie beam
 
 def ld(name, ln=LL, **q):
     """what the game needs to know of a piece of lane: the room under it, its posts"""
-    d = note(name, shapes=[name], size=[6.6, ln], floor=0.0, rooms=[dict(x0=-3.0, x1=3.0, z0=-ln / 2, z1=ln / 2, y=0.0, eave=4.1, ridge=6.35, along=0)], roof=dict(half=3.3, z0=-ln / 2, z1=ln / 2, eave=3.8, ridge=6.35, snow=.46), solids=[], lamps=[], seats=[], shafts=[], smokes=[], fires=[], things=[]); return d
+    d = note(name, shapes=[name], size=[6.6, ln], floor=0.0, rooms=[dict(x0=-3.7, x1=3.7, z0=-ln / 2, z1=ln / 2, y=0.0, eave=4.1, ridge=6.35, along=0)], roof=dict(half=3.3, z0=-ln / 2, z1=ln / 2, eave=3.8, ridge=6.35, snow=.46), solids=[], lamps=[], seats=[], shafts=[], smokes=[], fires=[], things=[]); return d
 
 
 def laneroof(y0=-LL / 2, y1=LL / 2, out=.85): return Roof(LW, LE, LR, y0, y1, out, 0.0, 1.12, .30)
@@ -51,7 +51,7 @@ def lane_2(b):
     """under a hole in the ridge: a curb of boards round it, the blue day falls in and lies on a heap of snow"""
     d = ld('cold_lane_2'); lane(b, d, 2, holes=((1.0, .62),)); R = .66
     for i in range(8): a, c = i / 8 * PI2, (i + 1) / 8 * PI2; p = lambda t: V(math.cos(t) * R, 1.0 + math.sin(t) * R, 0); m = (p(a) + p(c)) / 2; z = LR - abs(m[0]) * .85; b += dry(beam(p(a) + V(0, 0, z), p(c) + V(0, 0, z), .06, .62, SMOKED, unit(m - V(0, 1.0, 0)), 3 + i))
-    b.white(cushion((0, 1.0, -.03), 1.05, .95, .30, 4, sag=.0)); b.white(cushion((.45, .55, -.03), .6, .5, .20, 6, sag=0))
+    b.white(cushion((.1, 1.05, .0), .82, .60, .17, 4, sag=.0)); b.white(cushion((.55, .60, .0), .42, .34, .11, 6, sag=0)); b.white(cushion((-.5, .75, .0), .30, .26, .09, 8, sag=0))
     if not far(): d['shafts'].append(g3((0, 1.0, .2)) + [round(LR + .2, 2)]); d['lamps'].append(dict(at=g3((0, 1.0, 3.9)), warm=False, under=True, e=1.1, reach=8))
 def lane_3(b):
     """with a bench on either side, hides on one, and a place where the snow has slid from the turf"""
@@ -81,8 +81,64 @@ def pediment(b, y, sg, seed=0, face=True):
 
 
 def lane_join(b):
-    """a lane's roof run on into another's flank, or into the round's: 2.7 m of turf and snow that go under the other's own, with a carved gable at y 0 to look up at from the lane (which comes from -y)"""
-    d = note('cold_lane_join', shapes=['cold_lane_join']); r = Roof(LW, LE, LR, 0, 2.7, .85, 0.0, 1.12, .30); r.build(b, 7, .50, None, 9, front=False, back=False, purlins=False, ice=0, tuft=0); pediment(b, .02, -1, 3)
+    """a lane's roof run on into the round's or the market's: turf and snow cut off along the line where they go in under the great roof's own, and a carved gable at y 0 to look up at from the lane (which comes from -y and ends there)"""
+    note('cold_lane_join', shapes=['cold_lane_join'], solids=[]); r = Roof(LW, LE, LR, 0, 2.6, .85, 0.0, 1.12, .30); o = Bag(); r.build(o, 7, .50, None, 9, front=False, back=False, purlins=False, ice=0, tuft=0)
+    for L, to in ((o.wood, b.wood), (o.snow, b.snow)):
+        for s in L:
+            if s.n is None: s.normals()
+            if L is o.wood and s.n[:, 2].mean() < .2: continue          # boards and rafters: nobody sees them here
+            k = s.p[:, 2] > 4.30 + .84 * s.p[:, 1]; s.f = s.f[k[s.f].any(1)]
+            if len(s.f): to.append(s)
+    pediment(b, .02, -1, 3)
+
+
+def across(name, arms, seed=0, snow=.50, lamp=True):
+    """where lanes meet at right angles: eight metres square, one roof growing out of the other with valleys between. arms: which sides are open, of 'n' (+y), 's', 'e' (+x), 'w'"""
+    def make(b):
+        A = LL; d = note(name, shapes=[name], size=[8.0, 8.0], floor=0.0, rooms=[], solids=[], lamps=[], seats=[], shafts=[], smokes=[], fires=[], things=[], arms=arms, roof=dict(half=3.3, eave=3.8, ridge=6.35, snow=.46)); H = LW + .85; base = Roof(LW, LE, LR, -1, 1, .85, 0.0, 1.12, .30); cs = 'n' in arms and 's' in arms or 'n' in arms or 's' in arms
+        X0, X1 = -A if 'w' in arms else -H, A if 'e' in arms else H; Y0, Y1 = -A if 's' in arms else -H, A if 'n' in arms else H
+        # each arm's own roof runs to the middle and as far beyond as there is one across from it; a corner's end is hipped
+        def z(x, y, soft=.30):
+            ns = np.where(y >= 0, 1.0 if 'n' in arms else 0.0, 1.0 if 's' in arms else 0.0); ew = np.where(x >= 0, 1.0 if 'e' in arms else 0.0, 1.0 if 'w' in arms else 0.0); a = base.z(np.where(ns > 0, x, np.sign(x) * np.maximum(np.abs(x), np.abs(y))), 0, soft); c = base.z(np.where(ew > 0, y, np.sign(y) * np.maximum(np.abs(x), np.abs(y))), 0, soft); return np.maximum(a, c)
+        def inside(x, y):             # how far within the edge (negative: outside)
+            v = []
+            if 'n' in arms or 's' in arms: v.append(np.minimum.reduce([H - np.abs(x), (Y1 - y) if 'n' not in arms else 9 + 0 * y, (y - Y0) if 's' not in arms else 9 + 0 * y]))
+            if 'e' in arms or 'w' in arms: v.append(np.minimum.reduce([H - np.abs(y), (X1 - x) if 'e' not in arms else 9 + 0 * x, (x - X0) if 'w' not in arms else 9 + 0 * x]))
+            return np.maximum.reduce(v)
+        st = pick(.33, .9); fine = pick([-.14, -.10, 0, .10, .24], [-.10, 0]); L_ = lambda a, c: np.unique(np.round(np.r_[np.linspace(a, c, int((c - a) / st) + 1), [s_ * (H - f_) for s_ in (-1, 1) for f_ in fine], [0]], 3)); xs, ys = L_(X0 - (.14 if 'w' not in arms else 0), X1 + (.14 if 'e' not in arms else 0)), L_(Y0 - (.14 if 's' not in arms else 0), Y1 + (.14 if 'n' not in arms else 0)); X, Y = np.meshgrid(xs, ys, indexing='ij'); In = inside(X, Y)
+        def cut(s, lim): k = In.reshape(-1) >= lim; s.f = s.f[k[s.f].all(1)]; return s
+        Z = z(X, Y); g = fbm(X, Y); b.__iadd__(cut(up_net(np.stack([X, Y, Z], -1), lerp(hx(TURF_), hx(TURF2), g[..., None])), -.001))
+        Zu = z(X, Y, .05) - .26; way = np.where(base.z(X, 0) >= base.z(Y, 0), np.abs(X), np.abs(Y)); q = np.floor(way / .30); C = np.array([hx(c) for c in SMOKED])[(q.astype(int)) % 4] * (.80 + .25 * noise(X * 1.2, Y * 1.2))[..., None]; s = up_net(np.stack([X, Y, Zu], -1), C, w=DRY); s.f = s.f[:, ::-1]; s.normals(); b.__iadd__(cut(s, -.001))
+        dd = snow * (1 + .6 * (fbm(X * .34 + seed, Y * .34) - .5) + .35 * (noise(X * 1.15 + seed, Y * 1.15) - .5)) * np.clip(.18 + ss(-.14, .30, In) * .82, 0, 1); b.white(paintsnow(cut(up_net(np.stack([X, Y, Z + dd - .10 * ss(.05, -.14, In)], -1), V(1, 1, 1)), -.141), seed))
+        # the edges: turf's cut side, a log along it, icicles; two runs at each outer corner
+        E = []
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                ew, ns = ('e' if sx > 0 else 'w') in arms, ('n' if sy > 0 else 's') in arms
+                if ns: E.append(((sx * H, sy * (H if ew else 0)), (sx * H, sy * A), (sx, 0)))
+                elif not ns: E.append(((0, sy * H), (sx * H, sy * H), (0, sy))) if not ew else E.append(((0, sy * H), (sx * A, sy * H), (0, sy)))
+                if ew and ns: E.append(((sx * H, sy * H), (sx * A, sy * H), (0, sy)))
+                if not ew: E.append(((sx * H, 0), (sx * H, sy * H), (sx, 0))) if not ns else None
+        for a, c, n in E:
+            if n[0] and ('e' if n[0] > 0 else 'w') in arms and abs(a[1]) < H - .01: continue
+            T = np.linspace(0, 1, pick(9, 3)); x, y = a[0] + (c[0] - a[0]) * T, a[1] + (c[1] - a[1]) * T; e = np.stack([x, y, z(x, y)], 1); N = V(n[0], n[1], 0); P = np.stack([e, e - V(0, 0, .13) + N * .02, e - V(0, 0, .26)], 1); C = np.stack([hx(TURF_) * .9, hx(TURF2), hx('#3f3527')])[None]; s = net(P, C); b += s if (s.n @ N).sum() > 0 else net(P, C, flip=True); b.white(icicles(e + N * .06 - V(0, 0, .16), seed + int(a[0] * 3), .45)); b += [pole(e[i] + N * .03 - V(0, 0, .06), e[i + 1] + N * .03 - V(0, 0, .06), .058, .055, OLDGREY, i, 8, 1) for i in range(len(T) - 1)] if not far() else []
+        for sx in (-1, 1):                                                        # four posts at the crossing, beams between them, braces, hip and ridge timbers
+            for sy in (-1, 1):
+                b += carvedpost((sx * LW, sy * LW, 0), LE - .42, .19, seed + sx + sy * 3); d['solids'].append([sx * LW, -sy * LW, .24, 4.0]) if not far() else 0; b += [knee((sx * (LW - .1), sy * LW, 2.6), (sx * (LW - 1.1), sy * LW, LE - .50), .085, .14, PALE, seed, (sx * .5, 0, .5)), knee((sx * LW, sy * (LW - .1), 2.6), (sx * LW, sy * (LW - 1.1), LE - .50), .085, .14, PALE, seed, (0, sy * .5, .5))]
+                b += dry(tube(np.array([(sx * u, sy * u, float(z(sx * u, sy * u, .05)) - .38) for u in (.02, .8, 1.6, 2.45, H - .1)]), [.09, .10], pick(8, 4), pick(8, 4), hx(SMOKED[1]), cap=True)); b += lathe([(.205, 0), (.215, .01), (.215, .06), (.205, .07)], 16, '#b4673c', (sx * LW, sy * LW, 2.17)) if not far() else []
+        for sg in (-1, 1):
+            b += [beam((-LW - .35, sg * LW, LE - .40), (LW + .35, sg * LW, LE - .40), .24, .24, PALE, V(0, 0, 1), seed, ch=.03, seg=5), beam((sg * LW, -LW - .35, LE - .36), (sg * LW, LW + .35, LE - .36), .22, .22, PALE, V(0, 0, 1), seed + 1, ch=.03, seg=5)]
+            if not far():
+                for k in (-1, 1): b += [plait((-1.9, sg * LW + k * .13, LE - .40), (1.9, sg * LW + k * .13, LE - .40), .15, (0, k, 0), WORN, None, 3, 11, .30, .026, seed), plait((sg * LW + k * .12, -1.9, LE - .36), (sg * LW + k * .12, 1.9, LE - .36), .14, (k, 0, 0), WORN, None, 2, 11, .30, .026, seed)]
+        for a in arms:
+            D = dict(n=V(0, 1, 0), s=V(0, -1, 0), e=V(1, 0, 0), w=V(-1, 0, 0))[a]; S = V(D[1], -D[0], 0)
+            for sg in (-1, 1): b += pole(tuple(S * sg * LW + D * (LW + .1) + V(0, 0, LE - .20)), tuple(S * sg * LW + D * (A + .02) + V(0, 0, LE - .20)), .115, .115, PALE, seed + sg, 10, 2); b += [dry(beam(tuple(D * u + V(0, 0, LR - .44)), tuple(D * u + S * sg * H * .97 + V(0, 0, float(base.z(H * .97, 0)) - .36)), .10, .10, SMOKED, V(0, 0, 1), int(u * 7), seg=2)) for u in ((2.9, 3.7) if not far() else ())]
+            b += dry(beam((0, 0, LR - .52), tuple(D * A + V(0, 0, LR - .52)), .16, .18, SMOKED, V(0, 0, 1), 3))
+            for sg in (-1, 1): d['rooms'] = d['rooms']
+        nsr = dict(x0=-3.7, x1=3.7, z0=-(A if 'n' in arms else 3.7), z1=A if 's' in arms else 3.7, y=0.0, eave=4.1, ridge=6.35, along=0); ewr = dict(x0=-(A if 'w' in arms else 3.7), x1=A if 'e' in arms else 3.7, z0=-3.7, z1=3.7, y=0.0, eave=4.1, ridge=6.35, along=1); d['rooms'] = ([nsr] if 'n' in arms or 's' in arms else []) + ([ewr] if 'e' in arms or 'w' in arms else [])
+        if lamp:
+            b += cord([(0, 0, LR - .6), (0, 0, 3.4)], .014, '#6d5a42'); b.put(lantern((0, 0, 0), 1.9, seed, .1), .4, (0, 0, 2.98)); d['lamps'].append(dict(at=[0, 2.95, 0], warm=True, under=True, e=2.0, reach=11)) if not far() else 0
+    piece(name, make)
 
 
 def lane_mouth(b):
@@ -114,14 +170,23 @@ def lane_side(b, seed=0, window=True):
     b.white(drift([(.32, -2), (.36, 0), (.32, 2)], .75, .62, 3, -.5, taper=.0))
 
 
+def underboards(b, A, RR, zf, s0, s1, seed):
+    """the boards one looks up into: eight fields of them, each board from one hip to the next"""
+    n = pick(int((s1 - s0) * A / .32), 3); e = np.linspace(s0, s1, n + 1); R = np.random.RandomState(seed + 4)
+    for i in range(8):
+        t, t2 = (i - .5) * math.pi / 4, (i + .5) * math.pi / 4; a, c = V(math.cos(t), math.sin(t), 0) * RR, V(math.cos(t2), math.sin(t2), 0) * RR
+        for j in range(n):
+            g = e[j + 1] - e[j]; row = [(e[j], .0), (e[j] + g * .06, -.012), (e[j + 1] - g * .06, -.012), (e[j + 1], .0)]; U = np.linspace(0, 1, pick(4, 2)); P = np.array([[(a + (c - a) * u) * s + V(0, 0, float(zf(s)) - .24 + dz) for s, dz in row] for u in U]); cc = vary(SMOKED[R.randint(4)], R, .12); s = up_net(P, cc * (np.array([.55, 1, 1, .55])[None] * (.86 + .26 * noise(U * 2.2 + j, i * 3.3))[:, None])[..., None], w=DRY); s.f = s.f[:, ::-1]; s.normals(); b += s
+
+
 def octagon(b, name, A, eave, ridge, y=0.0, inner=None, hole=.7, seed=0, snow=.52, out=.85, posts=.21):
     """a roof with eight sides, each A from the middle and as wide as A * .83: lanes come in by any of them"""
-    d = ld(name); d['size'] = [2 * A + 1.7] * 2; q = A * .925; d['rooms'] = [dict(x0=-q, x1=q, z0=-q, z1=q, y=0.0, eave=eave, ridge=ridge, along=0)]; d['sides'] = [round(i * math.pi / 4, 4) for i in range(8)]; d['apothem'] = A; RR = A / math.cos(math.pi / 8)
+    d = ld(name); d['size'] = [2 * A + 1.7] * 2; q = A * .925; d['rooms'] = [dict(x0=-q, x1=q, z0=-q, z1=q, y=0.0, eave=eave, ridge=ridge, along=0)]; d['sides'] = [round(i * math.pi / 4, 4) for i in range(8)]; d['joins_at'] = round(A + .90, 2); RR = A / math.cos(math.pi / 8)
     zf = lambda s: eave + (ridge - eave) * np.where(s < 1, np.clip(1 - s, 0, 1) ** 1.10, -(s - 1) * 1.05); n8, per = 8, pick(5, 1); k = n8 * per; TH = np.arange(k) / k * PI2 + math.pi / 8
     def rad(t): m = np.mod(t - math.pi / 8, math.pi / 4) - math.pi / 8; return A / np.cos(m)          # how far out the eight-sided edge lies that way (corners at odd eighths)
     s_in = hole / A; S = np.r_[s_in, np.linspace(s_in, 1 + out / A, pick(11, 5))[1:]]
     def sheet_(up, rev, C, w=0.0): P = np.array([[(math.cos(t) * rad(t) * s, math.sin(t) * rad(t) * s, float(zf(s)) + up) for t in TH] for s in S]); q_ = up_net(P, C(P), loop=True, w=w); (setattr(q_, 'f', q_.f[:, ::-1]), q_.normals()) if rev else 0; return q_
-    b += sheet_(0, False, lambda P: lerp(hx(TURF_), hx(TURF2), fbm(P[..., 0], P[..., 1])[..., None])); b += sheet_(-.24, True, lambda P: (np.array([hx(SMOKED[(j // max(1, per // 2 + 1)) % 4]) for j in range(k)])[None] * (.80 + .3 * noise(P[..., 0] * 1.4, P[..., 1] * 1.4))[..., None]), DRY)
+    b += sheet_(0, False, lambda P: lerp(hx(TURF_), hx(TURF2), fbm(P[..., 0], P[..., 1])[..., None])); underboards(b, A, RR, zf, s_in, 1 + out / A, seed)
     e = 1 + out / A; E = np.array([(math.cos(t) * rad(t) * e, math.sin(t) * rad(t) * e, float(zf(e))) for t in TH]); q_ = net(np.stack([E, E - V(0, 0, .24)]), hx(TURF2), loop=True); b += q_ if ((q_.p * V(1, 1, 0)) * q_.n).sum() > 0 else net(np.stack([E, E - V(0, 0, .24)]), hx(TURF2), loop=True, flip=True)
     hip = lambda t, s, dz: V(math.cos(t) * RR * s, math.sin(t) * RR * s, float(zf(s)) + dz)
     for i in range(8):
@@ -146,15 +211,15 @@ def curb(b, r, z, h_, n=8, w=.07):
 
 def lane_round(b):
     """where lanes meet: a hanging wheel of lanterns over the crossing"""
-    d, zf = octagon(b, 'cold_lane_round', 4.6, LE, 8.3, seed=3, hole=.75); curb(b, .80, float(zf(.16)) + .15, .75); z = 3.75; b += tube(np.array([(math.cos(a) * 1.05, math.sin(a) * 1.05, z) for a in np.linspace(0, PI2, 21)]), [.05], pick(7, 4), 20, hx(PALE[0])); b += [beam((-1.05, 0, z), (1.05, 0, z), .07, .07, PALE), beam((0, -1.05, z), (0, 1.05, z), .07, .07, PALE, V(0, 0, 1))]
+    d, zf = octagon(b, 'cold_lane_round', 4.6, LE + .55, 8.8, seed=3, hole=.75); curb(b, .80, float(zf(.16)) + .15, .75); z = 3.75; b += tube(np.array([(math.cos(a) * 1.05, math.sin(a) * 1.05, z) for a in np.linspace(0, PI2, 21)]), [.05], pick(7, 4), 20, hx(PALE[0])); b += [beam((-1.05, 0, z), (1.05, 0, z), .07, .07, PALE), beam((0, -1.05, z), (0, 1.05, z), .07, .07, PALE, V(0, 0, 1))]
     for i in range(4): a = (i + .5) * math.pi / 2; p = V(math.cos(a) * 1.05, math.sin(a) * 1.05, z); b.put(lantern((0, 0, 0), 1.2, i, .10), a, tuple(p - V(0, 0, .38))); b += cord([p, (0, 0, z + 1.9)], .012, '#6d5a42')
     b += cord([(0, 0, z + 1.9), (0, 0, float(zf(.17)) - .3)], .016, '#6d5a42'); b += dry(beam((-1.6, 0, float(zf(.30)) - .45), (1.6, 0, float(zf(.30)) - .45), .14, .16, SMOKED, V(0, 0, 1)))
-    if not far(): d['lamps'].append(dict(at=(0, 3.2, 0), warm=True, under=True, e=2.6, reach=13)); d['shafts'].append([0, .1, 0, 8.0])
+    if not far(): d['lamps'].append(dict(at=(0, 3.2, 0), warm=True, under=True, e=2.6, reach=13)); d['shafts'].append([0, .1, 0, 8.5])
 
 
 def market(b):
     """the market place's great roof: eight posts within, a fire in the middle and the smoke's way out over it"""
-    d, zf = octagon(b, 'cold_market', 9.5, LE, 12.2, seed=8, hole=1.25, snow=.60, posts=.24); curb(b, 1.32, float(zf(.14)) + .15, 1.1, 8, .09); RI = 5.0; pts = [V(math.cos((i + .5) * math.pi / 4) * RI, math.sin((i + .5) * math.pi / 4) * RI, 0) for i in range(8)]; zt = float(zf(RI / 9.5)) - .62
+    d, zf = octagon(b, 'cold_market', 9.5, LE + .55, 12.7, seed=8, hole=1.25, snow=.60, posts=.24); curb(b, 1.32, float(zf(.14)) + .15, 1.1, 8, .09); RI = 5.0; pts = [V(math.cos((i + .5) * math.pi / 4) * RI, math.sin((i + .5) * math.pi / 4) * RI, 0) for i in range(8)]; zt = float(zf(RI / 9.5)) - .62
     for i, p in enumerate(pts):
         q = pts[(i + 1) % 8]; b += carvedpost(tuple(p), zt, .27, 40 + i); b += beam(p + V(0, 0, zt), q + V(0, 0, zt), .24, .26, PALE, V(0, 0, 1), i, seg=4); m = unit(q - p); b += [knee(tuple(p + m * .2 + V(0, 0, zt - 1.5)), tuple(p + m * 1.35 + V(0, 0, zt - .10)), .11, .18, PALE, i, tuple(-m * .5 + V(0, 0, .5))), knee(tuple(q - m * .2 + V(0, 0, zt - 1.5)), tuple(q - m * 1.35 + V(0, 0, zt - .10)), .11, .18, PALE, i, tuple(m * .5 + V(0, 0, .5)))]
         if not far():
@@ -173,7 +238,7 @@ def planks(b, y0, y1, wd=3.7, seed=0, bend=None):
     for sg in (-1, 1): b.white(drift([(sg * (wd / 2 + .30), y0), (sg * (wd / 2 + .36), (y0 + y1) / 2), (sg * (wd / 2 + .30), y1)], .52, .15, seed + sg, 0, .4, 0.0))
 
 
-piece('cold_lane_1', lane_1); piece('cold_lane_2', lane_2); piece('cold_lane_3', lane_3); piece('cold_lane_bend', lane_bend); piece('cold_lane_join', lane_join); piece('cold_lane_mouth', lane_mouth); piece('cold_lane_side', lane_side); piece('cold_lane_rail', lambda b: lane_side(b, 5, False)); piece('cold_lane_round', lane_round); piece('cold_market', market)
+piece('cold_lane_1', lane_1); piece('cold_lane_2', lane_2); piece('cold_lane_3', lane_3); piece('cold_lane_bend', lane_bend); across('cold_lane_cross', 'nsew', 3); across('cold_lane_tee', 'nse', 5); across('cold_lane_corner', 'se', 7); piece('cold_lane_join', lane_join); piece('cold_lane_mouth', lane_mouth); piece('cold_lane_side', lane_side); piece('cold_lane_rail', lambda b: lane_side(b, 5, False)); piece('cold_lane_round', lane_round); piece('cold_market', market)
 piece('cold_way_1', lambda b: planks(b, -2, 2, seed=1)); piece('cold_way_2', lambda b: planks(b, -2, 2, seed=2))
 def bent(b): planks(b, -1.965, 1.965, seed=3); curved(b, math.pi / 8, 3.93)
 piece('cold_way_bend', bent)

@@ -64,12 +64,12 @@ func play() -> void:
 func _plan(n: String) -> Array:
 	var L := [["cold_lane_mouth", 0, 22, 0]]
 	for i in 4: L.append_array([["cold_lane_%d" % [1, 3, 2, 1][i], 0, 19 - i * 4, 180 * (i % 2)], ["cold_way_%d" % (1 + i % 2), 0, 19 - i * 4, 0]])
-	L.append_array([["cold_way_1", 0, 23, 0], ["cold_lane_join", 0, 5, 0], ["cold_lane_round", 0, 0.4, 0], ["cold_way_round", 0, 0.4, 0],
-		["cold_rowhouse_2", -8.1, 18.4, 90], ["cold_home", -6.25, 12.9, 90], ["cold_rowhouse_1", -7.85, 7.1, 90], ["cold_weaver", 7.75, 17.6, -90], ["cold_rowhouse_3", 7.5, 10.6, -90], ["cold_longhouse", 14.9, 0.4, -90],
-		["cold_lane_side", 2.95, 6.0, 180, 0.0], ["cold_lane_join", -4.6, 0.4, -90], ["cold_lane_1", -6.6, 0.4, 90], ["cold_way_2", -6.6, 0.4, 90], ["cold_lane_2", -10.6, 0.4, 90], ["cold_way_1", -10.6, 0.4, 90], ["cold_store", -10.0, -6.2, 0],
-		["cold_lane_join", 0, -4.2, 180], ["cold_lane_1", 0, -6.2, 0], ["cold_way_1", 0, -6.2, 0], ["cold_lane_3", 0, -10.2, 0], ["cold_way_2", 0, -10.2, 0], ["cold_lane_join", 0, -12.2, 0],
-		["cold_market", 0, -21.7, 0], ["cold_way_market", 0, -21.7, 0], ["cold_hall", 0, -43.2, 0], ["cold_trollhome", -15.4, -21.7, 90], ["cold_smithy", 14.8, -21.7, -90], ["cold_bath", 8.6, -9.3, -90]])
-	if n == "market": return L.filter(func(q): return q[2] < 2.0)
+	L.append_array([["cold_way_1", 0, 23, 0], ["cold_lane_join", 0, 5, 0], ["cold_lane_round", 0, -0.5, 0], ["cold_way_round", 0, -0.5, 0],
+		["cold_rowhouse_2", -8.1, 18.4, 90], ["cold_home", -6.25, 12.9, 90], ["cold_rowhouse_1", -7.85, 7.1, 90], ["cold_weaver", 7.75, 17.6, -90], ["cold_rowhouse_3", 7.5, 10.6, -90], ["cold_longhouse", 15.6, -0.5, -90],
+		["cold_lane_side", 3.05, 6.0, 180], ["cold_lane_join", -5.5, -0.5, -90], ["cold_lane_1", -7.5, -0.5, 90], ["cold_way_2", -7.5, -0.5, 90], ["cold_lane_corner", -13.5, -0.5, 0], ["cold_way_1", -11.5, -0.5, 90], ["cold_lane_2", -13.5, 5.5, 0], ["cold_way_2", -13.5, 2.5, 0], ["cold_way_1", -13.5, 6.5, 0], ["cold_store", -10.0, -7.4, 0],
+		["cold_lane_join", 0, -6.0, 180], ["cold_lane_1", 0, -8.0, 0], ["cold_way_1", 0, -8.0, 0], ["cold_lane_tee", 0, -14.0, 0], ["cold_way_2", 0, -12.0, 0], ["cold_way_1", 0, -16.0, 0], ["cold_lane_join", 0, -18.0, 0], ["cold_lane_3", 6.0, -14.0, 90], ["cold_way_2", 4.0, -14.0, 90], ["cold_way_1", 8.0, -14.0, 90], ["cold_bath", 12.0, -14.0, -90],
+		["cold_market", 0, -28.4, 0], ["cold_way_market", 0, -28.4, 0], ["cold_hall", 0, -52.5, 0], ["cold_trollhome", -16.3, -28.4, 90], ["cold_smithy", 15.6, -28.4, -90]])
+	if n == "market": return L.filter(func(q): return q[2] < 1.0)
 	return L
 
 func _wait(s: float) -> void:
@@ -132,7 +132,7 @@ func lay(n: String, at: Vector3, yaw: float, o := {}) -> void:
 		if S.has(q[0]): _put(q[0], t * Transform3D(Basis(Vector3.UP, q[4]).scaled(Vector3.ONE * (q[5] if q.size() > 5 else 1.0)), Vector3(q[1], q[2], q[3])))
 	for q: Dictionary in d.get("doors", []):
 		if S.has(q.leaf):
-			var b := Basis(Vector3.UP, q.yaw + (o.get("open", -1.9) if q.get("open", true) else 0.0))
+			var b := Basis(Vector3.UP, q.yaw + (o.get("open", 1.8) if q.get("open", true) else 0.0))
 			_put(q.leaf, t * Transform3D(b.scaled_local(Vector3(q.w / 1.5, q.h / 2.75, 1.0)), Vector3(q.hinge[0], q.hinge[1], q.hinge[2])))
 	for q: Dictionary in d.get("fires", []):
 		var f := Flame.make(q.size)

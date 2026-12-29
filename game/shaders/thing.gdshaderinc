@@ -189,7 +189,7 @@ void fragment(){
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=onBoard(roofed(skyAt(c,vW,wn),roomAt(vW,wn).x),c,NORMAL,CAMERA_VISIBLE_LAYERS); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
 #ifdef LIT
   /* thick and thin in the skin, the fire behind it never quite still; by full day only a little warmer than it is, in dusk and night the brightest thing there is */
-  if(vLit>.12){ float th=texture(uN,vec2(vW.x+vW.z,vW.y)*.83).r*.6+texture(uN,vec2(vW.x-vW.z,vW.y)*2.3).g*.4, own=dot(floor(vW*.5),vec3(3.1,1.7,2.3)), be=.93+.07*sin(uTime*5.3+own)*sin(uTime*3.1+own*1.7), li=min(vLit*1.4,1.); EMISSION=mix(EMISSION,vC*(.55+.75*th)*be*mix(.75,1.25,max(uNight,uWinter*.6)),li); ALBEDO*=1.-.85*li; }
+  if(vLit>.12){ float th=texture(uN,vec2(vW.x+vW.z,vW.y)*.83).r*.6+texture(uN,vec2(vW.x-vW.z,vW.y)*2.3).g*.4, own=dot(floor(vW*.5),vec3(3.1,1.7,2.3)), be=.93+.07*sin(uTime*5.3+own)*sin(uTime*3.1+own*1.7), li=min(vLit*1.4,1.); EMISSION=mix(EMISSION,vC*vec3(1.30,.86,.55)*(.60+.80*th)*be*mix(.70,1.45,max(uNight,uWinter*.6)),li); ALBEDO*=1.-.85*li; }
 #endif
 #ifdef NEEDLE
   /* the engine makes its own edge of ALPHA, (ALPHA-.5)/max(its change over a pixel, .0001)+.5: so small a number gives back nA itself */ ALPHA=.5+(nA-.5)*.0001; ALPHA_SCISSOR_THRESHOLD=.4; ALPHA_ANTIALIASING_EDGE=.1; ALPHA_TEXTURE_COORDINATE=vec2(0.);
