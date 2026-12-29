@@ -585,6 +585,10 @@ func _meet(q: Variant) -> void:
 		_staff.material_override = Main.it.things.mats.held
 		_staff.position.y = -0.36
 		f.place("R").add_child(_staff)
+	if role in ["guard", "gateman"]:       # his spear, its foot on the ground
+		_staff = Fig.thing("raidSpear")
+		_staff.position.y = -0.13
+		f.place("R").add_child(_staff)
 
 func _works(work: String, dt: float, t: float, looks: bool, lands: Callable) -> void:
 	var W: Array = Ways.does(work)

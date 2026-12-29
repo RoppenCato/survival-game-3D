@@ -4,9 +4,9 @@ south_land.py: the land; south_city.py: streets, squares, plots; south_wall.py: 
 import sys, time, hashlib
 import water
 from water import *
-import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country
+import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
 
-w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, wind=.8, region='south')
+w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, region='south')
 
 
 def island(k, role, step=1.):
@@ -82,8 +82,11 @@ def way(P):
 
 R = country.roads(ak, way(west), way(east))
 country.villages(w, ak, R)
+raids.torgnes(w, ak)
 country.signs(ak)
 country.growth(ak)
+isles = {k: island(k, r) for k, r in (('skarvey', 'hamlet'), ('lammey', 'farm'), ('kirkey', 'farm'), ('havrey', 'village'), ('vestrey', 'town'))}
+later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]      # what is built of the walls' pieces when the ground lies as it will
 
 grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
 room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}
@@ -98,7 +101,7 @@ town.trees(lower, free, *grid, ak.H)
 
 if __name__ == '__main__':
     w.wake(4, 386, 180)
-    town.people(w, quay, lower, upper, top)
+    town.people(w, quay, lower, upper, top, west, east, castle)
     stand = ak._stand
     def _stand():
         stand()
@@ -109,6 +112,9 @@ if __name__ == '__main__':
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
         w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.3 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
     ak._stand = _stand
+    sunk = {'vestrey': raids.wreck(w, isles['vestrey'], -1236, -262, 172, 62, 1.2, 16, 'alfric2'), 'lammey': raids.wreck(w, isles['lammey'], -738, 330, 90, 205, 1.05, -22, 'alfric3', True)}
+    for k, f in [*sunk.items(), *(('vestrey', f) for f in later)]:
+        isles[k]._stand = lambda f=f, was=isles[k]._stand: (was(), f())
     show = [a for a in sys.argv[1:] if not a.startswith('--')]
     w.save(show[0] if show else None)
     # every way there is, for him who walks them all (game/tests/qa_south.gd)

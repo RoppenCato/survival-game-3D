@@ -20,6 +20,7 @@ const IS := {
 	"weather": {},                                              ## {season: [[kind, share], ...]} where it has other weather than home water (weather.gd, YEAR)
 	"sun": 1.0,                                                 ## how high the sun climbs: under one, long shadows all day
 	"blue": 0.0, "warm": 0.0,                                   ## the light: a dusk in the middle of the day, or the south's gold; 0 to 1
+	"haze": 1.0,                                                ## how thick the air is beside home water's: under one, what lies far off stands clearer
 	"snow": 0.0,                                                ## snow that lies whatever the season, 0 to 1
 	"sea_ice": true, "wind": 1.0,                               ## whether its sea freezes when it is winter there; how hard it blows beside home water
 	"fells": 22.0,                                              ## so high over the sea it sounds like the fells (ears.gd); the mountain's music begins eighteen metres further up
@@ -99,6 +100,7 @@ static func light(L: Dictionary) -> void:
 		var si: float = L.si
 		for q: String in Sky3.KEYS: L[q] = lerp(L[q], _blue[q], k)
 		L.si = minf(L.si, si)      # a sun that is down stays down
+	L.f *= it.haze
 	if it.warm > 0.0:
 		var g := Vector3.ONE.lerp(GOLD, it.warm * (1.0 - L.n))
 		for q in ["s", "hor", "gl", "wh", "g"]: L[q] *= g

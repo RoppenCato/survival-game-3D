@@ -87,6 +87,7 @@ static func _pieces(X: float, Z: float) -> Array:
 	var on := func(k: String, x: float, z: float, a := 0.0): L.append([k, X + x, Land.height(X + x, Z + z), Z + z, a])
 	for x in [-1, 1]:
 		for z in [-2, 0, 2]: P.call("floorP", x, 0, z)
+	P.call("floorP", -1, -0.34, 4.05)      # a doorstep
 	P.call("door", -1, 0, 3)
 	P.call("window", 1, 0, 3)
 	for x in [-1, 1]: P.call("daub", x, 0, -3)

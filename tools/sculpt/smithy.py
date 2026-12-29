@@ -112,10 +112,10 @@ def furnace():
     ty = tube([V(.62, .10, .30), V(.40, .06, .24), V(.26, .04, .20)], [.045, .036, .030], 9, 6, hx('#8a5a41'), cap=True); return L + g + sl + [ty]
 add('furnace', furnace, .22, .03)
 def anvil():
-    """a block of iron with one horn, let into a stump bound with iron; his hammer and tongs lie on it"""
+    """a block of iron with one horn, let into a stump bound with iron; his tongs lie by it (the hammer is in his hand while he works)"""
     L = trunk('oak', (0, 0, 0), (0, 0, .56), .245, .232, 44, 44, 9) + [iron(lathe([(.246, z), (.254, z + .004), (.253, z + .036), (.244, z + .040)], 28, '#6c7076'), 3) for z in (.44,)]
     f = Field((-.30, -.12, -.02), (.34, .12, .26), .0085); f.box((0, 0, .03), (.085, .070, .035), rd=.010); f.box((0, 0, .090), (.058, .047, .052), rd=.010, k=.02); f.box((-.015, 0, .168), (.145, .062, .046), rd=.006, k=.02); f.limb((.11, 0, .172), (.31, 0, .196), .050, .010, .02); f.d = np.maximum(f.d, f.grid()[3] - .212).astype(F); s = iron(f.mesh(1700), 8, lambda p: ss(.200, .212, p[:, 2]) * .75, '#4a4d52', '#7f858b', 16); s.p = s.p + V(0, 0, .555); s.normals(); L.append(s)
-    h = join(hammer()); M = rot(0, math.pi / 2, 0) @ rot(0, 0, math.pi / 2); h.p = h.p @ M.T @ rot(0, 0, 2.2).T ; c_ = h.p[h.p[:, 0].argsort()].mean(0) * 0 + (V(0, 0, .290) @ M.T @ rot(0, 0, 2.2).T); h.p = h.p - c_ + V(-.06, .004, .7865); h.normals(); t = join(tongs()); t.p = t.p @ rot(0, 0, -.35).T + V(-.10, -.165, .565); t.normals(); return L + [t] if False else L + [h]
+    t = join(tongs()); t.p = t.p @ rot(0, 0, -.35).T + V(-.10, -.165, .565); t.normals(); return L + [t]
 add('anvil', anvil, .22, .03)
 def hearthsmith():
     """a raised hearth of stones filled with sand, coals in a hollow, a low wall behind it and the bellows at its side: two leaves of board with a hide folded between them, on a trestle"""
