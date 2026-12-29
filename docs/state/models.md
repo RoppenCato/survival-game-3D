@@ -186,7 +186,7 @@ For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, loo
 | `city_tall_1` to `_3` | two storeys; 1 has a gallery and can be entered |
 | `city_broad_1` `_2` | the long side to the street; both can be entered |
 | `city_merchant_1` `_2` | stone below, jutting out above, red tiles; 1 has a shop front and can be entered |
-| `city_poor_1` `_2` | small, clay, thatch or turf; both can be entered |
+| `city_poor_1` `_2` | small, clay, thatch or turf; both can be entered. **Turf** (`city_house.turf`, `SOD`) is green sod with straw in streaks, the same colours near and far |
 | `city_castleWall_1` to `_3`, `Out30_1` `_2`, `In30_1`, `StepR_1`, `StepL_1`, `Stairs_1`, `city_castleTower_1` `_2`, `city_castleGate_1` | the castle's own: the walk at 10 m, the breastwork to 11.9; laid as the town's |
 | `city_keep_1` | the stone keep: 17 by 19 m on the ground, floors at 4.5, 9.5 and 14.5, the roof walk at 19.5 m, a stair in the wall all the way up |
 | `city_hall_1` | the jarl's hall, 30 by 11 m on its foot of stone: carved painted posts, three long hearths, benches, high seat, hangings and shields. Its doors `city_doorHall_1` |
@@ -209,6 +209,7 @@ For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, loo
 | `city_fireBasket_1` | the iron basket a fire burns in by a gate at night (`tools/sculpt/city_fire.py`, Vern); its flame and light are the game's (`lamps`, `size`) |
 | `city_stall_1` to `_8` | under cloths of eight colourings: greens, fish (22 herring and three cod, `fish_` in `city_market.py`: a tail, an eye, dark back and silver side), cloth, pots, furs, bread, amber and beads, honey (`goods` in the row). The seller stands behind, at -z |
 | `city_awning_1` to `_5`; `city_sign_shoe` `_jug` `_comb` `_hammer` `_fish` `_bread` `_horn` `_barrel` `_skein` `_anchor` `_key` | hang them at the row's `awnings` and `signs`: their fastening is at 0 |
+| `city_shopsign_arms` `_cloth` `_pot` `_anvil` `_ship` | the merchants' great signs: a beam with a little roof 1.4 m out from the wall, a painted board 0.9 m wide (Vern; `city_market.py`); fastened at 0 as the others |
 | `city_laundry_1` `_2` | washing on a line, 4.6 and 6.2 m between its ends along x, hung at 0 (4 m over a lane) |
 | `city_wagon_1`, `city_handcart_1`, `city_bales_1` `_2`, `city_casks_1` `_2`, `city_cages_1`, `city_jars_1`, `city_crates_1` | carts and goods |
 | `city_door_red` `_blue` `_green` `_ochre` `_white` `_bare` `city_doorRound_1` | leaves, 1.10 by 2.05 m and 1.25 by 2.37, hinge at x 0: **stretched to the opening (`w`, `h`) by whoever hangs them** |

@@ -3,7 +3,7 @@ south.py calls each part in turn. Turns in degrees, as everywhere in water.py: 0
 import numpy as np
 from water import *
 import buildings
-import south_city as city, south_kit as kit
+import south_city as city, south_kit as kit, south_wares as wares
 
 water_run = lambda P: run(P, False, 1.)
 
@@ -63,7 +63,8 @@ def harbour(w, ak, p):
         kit.building(w, n)
         d = kit.size(n)[1]
         z = float(np.interp(x, [-150, -95, -40, 0, 45, 100, 150], [372, 374, 377, 378, 377, 374, 371])) - 3.5 - 1.1 - d / 2 - rng.random() * .8
-        p.house(n, x, z, float(rng.uniform(-4, 4)), y=2.55, edge=2.2, name=name or f'strand{k}', what=what, kit=n, street='strand')
+        own = {'set': wares.PALNE[1], 'shop': wares.PALNE[2]} if name == 'palne' else {}
+        p.house(kit.building(w, n, own.get('set')), x, z, float(rng.uniform(-4, 4)), y=2.55, edge=2.2, name=name or f'strand{k}', what=what, kit=n, street='strand', **own)
         a = x + (kit.size(n)[0] / 2 + .9) * (1 if k % 2 else -1)
         if rng.random() < .8: heap(p, a, z + d / 2 + 1.0, GOODS, 1.0, 3)
     for x in JETTIES: p.jetty(x, 395.2, 0, 26 if x else 30, wide=3., ashore=y)
@@ -183,7 +184,7 @@ CRAFT = {'smithy': ('hammer', 'city_woodStack_1'), 'potter': ('jug', 'city_kiln_
 
 
 def fronts(w, lots):
-    """What hangs on the houses: a craftsman's sign, an awning over a window where something is sold, and washing over the narrow lanes."""
+    """What hangs on the houses: a sign where something is made or sold and nowhere else (they hung by chance before, and told nothing), the great sign of the five he can trade with, an awning over a window."""
     signs = awns = 0
     main = ('long', 'church', 'square market', 'square cloth', 'square mint', 'gateway', 'strand')
     for B, x, z, y, a, p, o in lots:
@@ -192,9 +193,14 @@ def fronts(w, lots):
         def hang(n, r, wide=1.):
             m, t = spun(r['x'], r['z'], a), a + np.radians(r['yaw'])
             w.row(n, yaw_row(t, wide), (x + m[0], y + r['y'], z + m[1]))
-        craft = CRAFT.get(q['kind'] if q['kind'] in CRAFT else o.get('kit', '__').split('_')[1])
-        if q.get('signs') and (craft or o.get('street') in main and rng.random() < .3):
-            hang('city_sign_' + (craft[0] if craft else any_('key', 'anchor', 'fish', 'horn', 'skein') if o.get('street') != 'strand' else any_('anchor', 'fish')), q['signs'][0]); signs += 1
+        of = lambda q, k: CRAFT.get(q['kind'] if q['kind'] in CRAFT else k.split('_')[1])
+        k = o.get('was', o.get('kit', '__'))
+        if kit.ROWS.get(k, q).get('signs') and not of(kit.ROWS.get(k, q), k) and o.get('street') in main and rng.random() < .3: any_(1, 2)          # so much chance was taken here when they hung by chance: what comes after stays as it was
+        craft = wares.SIGN.get(o['set']) if o.get('set') else (of(q, o.get('kit', '__')) or [''])[0]
+        if q.get('signs') and o.get('shop'):                          # out from the upper storey, over the street
+            r = q['signs'][0]
+            hang('city_shopsign_' + o['shop'], {**r, 'yaw': r.get('yaw', 0.) + wares.BEAM, 'y': r['y'] + (.52 if o['name'] == 'palne' else .7), 'z': max([r['z']] + [v['z'] for v in q['windows'] if v['yaw'] == 0 and 3. < v['y'] < 5.6])}); signs += 1
+        elif q.get('signs') and craft: hang('city_sign_' + craft, q['signs'][0]); signs += 1
         if q.get('awnings') and rng.random() < (.55 if o.get('street') in main else .12): hang(any_('city_awning_1', 'city_awning_2', 'city_awning_3', 'city_awning_4', 'city_awning_5'), q['awnings'][0], 1); awns += 1
     print('fronts:', signs, 'signs,', awns, 'awnings')
 
@@ -471,6 +477,7 @@ def by_doors(ak, lots, much=.55):
             if in_door(ak, (q[1] + m[0], q[2] + m[1]), (q[1] + m[0], q[2] + m[1]), 1.25): continue
         room = min(np.hypot(city.street(e)[:, 0] - q[1] - m[0], city.street(e)[:, 1] - q[2] - m[1]).min() - city.STREETS[e][0] / 2 for e in city.STREETS)
         if room < (-.25 if k in ('barrel', 'barrel2', 'bench', 'flowerBed_1') else .35): continue      # one walks there
+        if k == 'sackPile' and room < 1.6: k = 'sack'                  # a whole pile fills the corner, and folk come round it close to the wall
         beside(q[5], q, k, u, B['d'] / 2 + .42, 0 if k != 'barrel' else 90)
 
 
@@ -595,7 +602,7 @@ def castle(w, ak, p):
 
 # ---------------------------------------------------------------- who lives there
 
-POOL = {'men': list(NAMES['pool']['south']['men']), 'women': list(NAMES['pool']['south']['women'])}      # each name of the lore's is given once
+POOL = {k: list(NAMES['pool']['south'][k]) for k in ('men', 'women', 'watch')}      # each name of the lore's is given once
 RED = {'body': 'tunicB', 'dye': '7e2f2a', 'cloak': '35343c'}                                             # Onund's guard: madder red under a dark cloak
 
 
@@ -624,7 +631,7 @@ def beats(P, long=3):
 def walker(p, run_, walk=None, torch=False):
     import south_wall as rampart
     L = [[round(float(q['x']), 2), round(float(q['z']), 2), round(float(np.arctan2(np.sin(rampart.yaw(q)), np.cos(rampart.yaw(q)))), 3)] for q in run_]
-    p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2')}, beat=L, y=round(float(run_[0]['y'] + (walk or rampart.WALK)), 2), pace=1.05, **({'torch': 1} if torch else {}))
+    p.folk(POOL['watch'].pop(0), 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2')}, beat=L, y=round(float(run_[0]['y'] + (walk or rampart.WALK)), 2), pace=1.05, **({'torch': 1} if torch else {}))
 
 
 def left(): return {k: len(v) for k, v in POOL.items()}
@@ -641,10 +648,10 @@ def people(w, quay, lower, upper, top, west, east, castle):
     for k, f in (('fisher', False), ('fisher', False), ('weaver', True), ('merchant', False)): some(quay, k, f)
     for q in ('ubbe', 'skjalm', 'bodil', 'eadric', 'edburga', 'knut', 'aldith', 'leofric', 'thorvi', 'elfgifu'):
         sells = {'thorvi': 3, 'knut': 4, 'edburga': 5, 'skjalm': 6, 'elfgifu': 7, 'bodil': 8, 'eadric': 11}
-        lower.folk(q, **({'at': keeps(STALLS, sells[q])} if q in sells else {}), **({'post': [3.6, 361.6, face(8)], 'look': dict(RED, head='head_m3')} if q == 'ubbe' else {'look': rich('3f6a6a', cloak='7a3a34')} if q == 'eadric' else {'look': rich('6a3f58', cloak='3a3f4a')} if q == 'skjalm' else {}))
+        lower.folk(q, home=q if q in wares.SHOPS else None, **({'at': keeps(STALLS, sells[q])} if q in sells else {}), **({'post': [3.6, 361.6, face(8)], 'look': dict(RED, head='head_m3')} if q == 'ubbe' else {'look': rich('3f6a6a', cloak='7a3a34')} if q == 'eadric' else {'look': rich('6a3f58', cloak='3a3f4a')} if q == 'skjalm' else {}))
     for k, f, n in (('merchant', True, 0), ('farmer', False, None), ('smith', False, None), ('weaver', True, 2), ('farmer', True, None), ('fisher', False, 1), ('weaver', True, 10), ('farmer', False, None), ('merchant', False, 9), ('elder', False, None),
                     ('farmer', True, None), ('weaver', True, None), ('farmer', True, None), ('fisher', True, None)): some(lower, k, f, **({'at': keeps(STALLS, n)} if n is not None else {}))
-    for q in ('estrid', 'inge', 'wigmund', 'godwin', 'sigrith'): upper.folk(q, **({'at': keeps(CLOTH, ('estrid', 'wigmund', 'inge', 'sigrith').index(q))} if q != 'godwin' else {}), **({'look': {'body': 'dress', 'dye': '8c3a3a', 'head': 'head_f3', 'cloak': '3c4a5c'}} if q == 'estrid' else {}))
+    for q in ('estrid', 'inge', 'wigmund', 'godwin', 'sigrith'): upper.folk(q, home=q if q in wares.SHOPS else None, **({'at': keeps(CLOTH, ('estrid', 'wigmund', 'inge', 'sigrith').index(q))} if q != 'godwin' else {}), **({'look': {'body': 'dress', 'dye': '8c3a3a', 'head': 'head_f3', 'cloak': '3c4a5c'}} if q == 'estrid' else {}))
     upper.folk('osric', home='church', at=[round(church[0] - 3., 2), round(church[1] + 9., 2), face(0)], look={'body': 'robe', 'dye': '4a4540', 'head': 'head_m3'}).folk('eadwin', home='church', look={'body': 'robe', 'dye': '6d6152'})
     for k, f in (('weaver', True), ('smith', False), ('merchant', False), ('weaver', True), ('farmer', False)): some(upper, k, f)
     hall = next((q[1], q[2], q[4]) for q in top.lots if q[6].get('name') == 'hall')
@@ -657,7 +664,7 @@ def people(w, quay, lower, upper, top, west, east, castle):
     for p, a, b in ((lower, 336., 214.), (upper, 208., 92.)):
         i, j = (next(k for k, q in enumerate(S) if q[1] < e) for e in (a, b))
         L = S[i:j:3]
-        if len(L) > 4: p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': 'roundShield_2'}, beat=[[round(float(q[0]), 2), round(float(q[1]), 2), 3.14] for q in L], pace=1.1, torch=1)
+        if len(L) > 4: p.folk(POOL['watch'].pop(0), 'guard', look=dict(RED), holds={'shieldBack': 'roundShield_2'}, beat=[[round(float(q[0]), 2), round(float(q[1]), 2), 3.14] for q in L], pace=1.1, torch=1)
     # the guard: at the great gate and the side gates, at the castle's gate and the hall's door, and to and fro on the walls
     guard(lower, -3.6, 361.6, -8)
     for P, p in ((west, lower), (east, lower), (castle, top)):

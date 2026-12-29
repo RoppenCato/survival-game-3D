@@ -4,7 +4,7 @@ south_land.py: the land; south_city.py: streets, squares, plots; south_wall.py: 
 import sys, time, hashlib
 import water
 from water import *
-import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
+import south_wares as wares, south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
 
 w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, smoke=.6, region='south', sea_ice=False,
           weather={'spring': [['clear', .62], ['shower', .33], ['mist', .05]], 'summer': [['clear', .88], ['shower', .10], ['mist', .02]], 'autumn': [['clear', .42], ['overcast', .15], ['rain', .28], ['storm', .05], ['mist', .10]], 'winter': [['clear', .50], ['overcast', .20], ['rain', .20], ['snow', .10]]},
@@ -41,6 +41,7 @@ low = blur(G0, 5)
 west, east, castle = city.walls(lambda x, z: float(bil(low, np.array([(x - ak.x0) / ak.step]), np.array([(z - ak.z0) / ak.step]))[0]), 'city_castleWall_1' in w.stock.shapes)
 kinds = {n: (*np.add(kit.size(n), (.15, .1)), *s) for n, s in city.KINDS.items()}
 houses, yards, backs, free, _ = city.lots(west, east, castle, kinds)
+wares.open_shops(houses, kinds)
 ak.H, pave, firm = city.lay(ak.x, ak.z, ak.H, houses, west, east, castle)
 ak.kept = np.maximum(ak.kept, firm * 1.)
 masks = {k: (lambda x, z, m=blur(m, .6): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)) for k, m in pave.items()}
@@ -67,9 +68,9 @@ lower = ak.place('undergate', 'town', 6, 293, r=70, people=False)
 upper = ak.place('overgate', 'town', 14, 163, r=70, people=False)
 top = ak.place('silverhall', 'town', 4, 42, r=45, people=False)
 for q in houses:
-    n = kit.house(w, q['k'])
+    n = kit.house(w, q['k'], wares=q.get('set'))
     p = lower if q['low'] else upper
-    lot = (w.building(n), q['x'], q['z'], round(q['y'] + .02, 3), q['a'], p, {'street': q['street'], 'kit': q['k']})
+    lot = (w.building(n), q['x'], q['z'], round(q['y'] + .02, 3), q['a'], p, {'street': q['street'], 'kit': q['k'], **{k: q[k] for k in ('name', 'set', 'shop', 'was') if q.get(k)}})
     ak.lots.append(lot)
     p.lots.append(lot)
 
@@ -148,4 +149,5 @@ if __name__ == '__main__':
     ways.append(['castle keep', [[4, 51], [2, 36], [2, 29], [5, 28.6], [7.2, 28.6], [12.4, 28.6], [14, 28.6], [14, 26], [14, 22.4]]])
     ways.append(['castle chapel', [[17, 49.4], [24, 44], [27, 40], [27, 38.4], [27, 36], [27, 31]]])
     for x, z, to in town.LANDINGS: ways.append([f'ashore steps {x:.0f}', [[x + 9, z + 2.5], [x + 5.4, z - .3], [x + 4, z - .75], [x - .6, z - .75], [x - 1.4, z - 3], [x - 1.4, z - 8]]])
+    ways += wares.ways([(x, z, a, o) for _, x, z, _, a, _, o in ak.lots if o.get('set')])
     json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

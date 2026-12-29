@@ -4,7 +4,7 @@ import json, os
 import numpy as np
 from base import ROOT
 from water import spun, yaw_row
-import buildings
+import buildings, south_wares as sold
 
 AT = [os.path.join(ROOT, 'assets/models/city_buildings.json'), os.path.join(ROOT, '..', 'art', 'assets/models/city_buildings.json')]
 ROWS = {}
@@ -164,10 +164,11 @@ def blocks(L, gate=False):
         for P, Q in ((A + v + t, B + v - t), (A - v + t, B - v - t), (A + v + t, A - v + t)): yield [*(round(float(x), 3) for x in (*P, *Q)), .15, e[5], e[6]]
 
 
-def building(w, n):
-    """A row as water.py keeps a building: everything about the middle of its plot, its front to the south."""
+def building(w, n, wares=None):
+    """A row as water.py keeps a building: everything about the middle of its plot, its front to the south. wares: what is sold there (south_wares.py) instead of what the row has in the shop."""
     made = w.__dict__.setdefault('_made', {})
-    if n in made: return n
+    own, made_as = (sold.SHELL[n][wares], f'{n}~{wares}') if wares else ((), n)
+    if made_as in made: return made_as
     q = ROWS[n]
     f, stock = q['foot'], w.stock
     o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use', 'panes', 'lit')}
@@ -213,7 +214,7 @@ def building(w, n):
     s = q.get('smoke')
     if s: o['smokes'].append(dict(x=s['x'], y=s['y'], z=s['z']))
     for t in q.get('things', []):
-        if t['n'] not in stock.shapes or t['n'] in INSIDE.get(n, {}).get('skip', ()): continue
+        if t['n'] not in stock.shapes or t['n'] in INSIDE.get(n, {}).get('skip', ()) or own and t['n'] not in sold.KEEP[n]: continue
         a = float(np.radians(t.get('yaw', 0.)))
         if t['n'].startswith('wallHanging'):                           # its face is to the room (in the rows of inn and keep it is to the wall)
             r = min(q['rooms'], key=lambda r: abs((r['x0'] + r['x1']) / 2 - t['x']) + abs((r['z0'] + r['z1']) / 2 - t['z']))
@@ -229,17 +230,30 @@ def building(w, n):
             u, z = buildings._spun(e['dx'], e['dz'], a)
             o['use'].append({**{k: v for k, v in e.items() if k not in ('dx', 'dz', 'da')}, 'x': t['x'] + u, 'z': t['z'] + z, 'a': a + e['da']})
     more = INSIDE.get(n, {})
-    for k, x, y, z, turn in more.get('beds', []):
+    for k, x, y, z, turn in more.get('beds', []) + ([(k, x, y + y0, z, a) for k, x, y, z, a in sold.BED] if own and not q.get('beds') else []):
         o['things'].append(row(k, x, y, z, float(np.radians(turn))))
         o['solids'].append([x, z, .62, y + .58, -99., len(o['things']) - 1])
         o['beds'].append(dict(x=x, y=y + .1, z=z, a=float(np.radians(turn + (90 if k == 'strawBed' else 0)))))
     for k, x, y, z, turn in more.get('things', []): o['things'].append(row(k, x, y, z, float(np.radians(turn))))
+    for k, x, y, z, turn, *lean in own:
+        if k not in stock.shapes: raise SystemExit(f'south_wares.py: no shape {k}')
+        a, t = float(np.radians(turn)), float(np.radians(lean[0] if lean else 0.))
+        r = row(k, x, y0 + y, z, a)
+        up, on = np.array([0., 1., 0.]), np.array([np.sin(a), 0., np.cos(a)])
+        r[4:10] = [float(v) for v in (*(up * np.cos(t) + on * np.sin(t)), *(on * np.cos(t) - up * np.sin(t)))]
+        o['things'].append(r)
+        b = stock.box(k)
+        if y > .05 or lean or b[5] < .35 or k == 'stool': continue          # what stands on the floor stops him, as long and as broad as it is
+        u, v = (b[1] - b[0]) / 2, (b[3] - b[2]) / 2
+        half, c, e = min(u, v) * .9, ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2), max(.01, abs(u - v) - .02)
+        P = [buildings._spun(c[0] + s * (e if u > v else 0.), c[1] + s * (0. if u > v else e), a) for s in (-1, 1)]
+        o['walls'].append([x + P[0][0], z + P[0][1], x + P[1][0], z + P[1][1], half, y0 + b[5], y0 - .1, 0.])
     if not o['doors']:
         d = (q.get('doors') or [dict(x=0., z=f['z1'])])[0]
         o['door'], o['leaf'] = dict(x=d['x'], z=d['z'], y=y0), -1
-    made[n] = o
-    buildings.BUILDINGS.setdefault(n, {'id': o['id']})
-    return n
+    made[made_as] = o
+    buildings.BUILDINGS.setdefault(made_as, {'id': o['id']})
+    return made_as
 
 
 # The great houses: Murray, AD's by name as soon as he has made them; until then home water's in their place, piece by piece: (kind, which of them, across, deep, turned), first the house itself.
@@ -257,6 +271,6 @@ def special(w, p, kind_, x, z, turn=0., y=None, **o):
     return y
 
 
-def house(w, n, turn=0):
+def house(w, n, turn=0, wares=None):
     """The name of a building water.py knows for the house n: Murray, AD's own, or what stands in for it until it is made."""
-    return building(w, n) if n in ROWS else INSTEAD[kind(n)][0]
+    return building(w, n, wares) if n in ROWS else INSTEAD[kind(n)][0]
