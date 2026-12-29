@@ -151,7 +151,7 @@ def kits():
     import glob, json, os
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models')
     out = {}
-    for f in sorted(glob.glob(here + '/*_buildings.json')): out.update(json.load(open(f, encoding='utf8')))
+    for f in sorted(glob.glob(here + '/*_buildings.json')): out.update({n: q for n, q in json.load(open(f, encoding='utf8')).items() if q.get('shapes')})      # the city's are written another way (south_kit.py)
     return out
 
 
