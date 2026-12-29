@@ -9,6 +9,7 @@ static var _afar: ShaderMaterial
 static func start() -> void:
 	_is = false
 	Rime.start(Main.it)
+	Floes.start(Main.it)
 	_put("uFellT", -1.0)
 	var f: Dictionary = Waters.it.get("fell", {})
 	if f.is_empty(): return
@@ -34,6 +35,9 @@ static func _thurs() -> void:
 	if w.is_empty() or Play.S.did.has("killed:thurs"): return
 	Trolls.spawn("thurs", w[0][0], w[0][1], {"once": true, "walks": w.slice(1)})
 
+## Whether the thurs goes his round near there: no pack of wolves hunts where he walks, dead or alive (mine: one terror at a time).
+static func walked(x: float, z: float) -> bool: return (Waters.it.get("thurs", []) as Array).any(func(q): return Vector2(x - q[0], z - q[1]).length() < 90.0)
+
 static func _put(name: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(name, v)
 
 static func tick(real: float) -> void:
@@ -43,6 +47,7 @@ static func tick(real: float) -> void:
 	_put("uFellT", (k * (n - 1.0) + 0.5) / n if Sky3.now.sunP.y > -0.03 else -0.25)      # at night there is none: the moon stands high (-0.25: the north all the same, for what asks only that)
 	Aurora.tick(real)
 	Rime.tick(real)
+	Floes.tick(real)
 	_afar.set_shader_parameter("uOn", 0.0 if Sky3.under else lerpf(0.34, 1.0, Sky3.now.night))
 
 ## The town from the fjord: every lamp and window with its soft round of light and its pool on the snow, all of them one drawing (shaders/afar.gdshader).

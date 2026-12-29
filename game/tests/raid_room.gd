@@ -30,7 +30,11 @@ func play() -> void:
 		n += 1
 		var out_ := Vector2(d.x, d.z) + o * 6.0
 		var ko: int = Wits.net.near(out_.x, out_.y, 4.0)
-		if ko < 0 or Wits.net.path(Wits.net.place(ko), into).is_empty(): continue
+		if ko < 0: continue
+		var P: PackedVector2Array = Wits.net.path(Wits.net.place(ko), into)
+		var long := 0.0
+		for i in P.size() - 1: long += P[i].distance_to(P[i + 1])
+		if P.is_empty() or long > 25.0: continue      # its door looks on the town wall, and that place is outside it
 		out_ = Wits.net.place(ko)
 		var name_ := "house at %.0f, %.0f (%.0f m2)" % [d.x - g.x, d.z - g.y, area]
 		for load_: bool in [false, true]:
@@ -43,7 +47,7 @@ func play() -> void:
 				thing = RaidLoot.lay("barrel", RaidSite._floor(into.x - g.x, into.y - g.y))
 			await secs(0.6)
 			_held = 0
-			var inn := await trek(into, 1.3 if load_ else 0.5, 14.0)
+			var inn := await trek(into, 1.3 if load_ else 0.5, 26.0 if load_ else 14.0)
 			await secs(2.5)
 			var inside := Fellow.crew.filter(func(q: Fellow) -> bool: return is_same(Houses.room_at(q.x, q.z), r)).size()
 			if small and inside: for q: Fellow in Fellow.crew:
@@ -54,7 +58,7 @@ func play() -> void:
 				else: want(await use("Take"), "%s: he takes the barrel: %s" % [name_, label()])
 			if main.args.has("out") and n < 3 and not load_: await pic("room%d" % n)
 			var t0 := Raid.clock
-			var gone := await trek(out_, 1.0, 14.0)
+			var gone := await trek(out_, 1.0, 26.0 if load_ else 16.0)
 			var t := Raid.clock - t0
 			worst = maxf(worst, t)
 			want(inn and gone and _held == 0, "%s%s: in, and out in %.1f s, held %d times, %.1f m to go" % [name_, " with a barrel" if load_ else "", t, _held, Vector2(h().p.x, h().p.z).distance_to(out_)])

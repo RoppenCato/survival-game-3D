@@ -381,7 +381,7 @@
       "title": "More than two hands",
       "line": "One man can sail her. One man can't empty a hall.",
       "hints": [
-        "Sven sits at The Dry Oar in Undergate. He's in a hurry to leave town.",
+        "Sven sits at The Dry Oar, on the Long Quay. He's in a hurry to leave town.",
         "Others are tired of a wall, a brother or a master. Talk to people.",
         "Some have to be cut loose in a raid. They don't forget it."
       ],
@@ -401,7 +401,7 @@
       "line": "Arnor would give his good arm to have copper on his anvil.",
       "hints": [
         "Take it home and show him. He'll want to hold it first.",
-        "He'll say what a smithy needs. Eadric in Steinborg sells the rest.",
+        "Clamp, furnace, hearth, anvil: stone and wood, on your own ground.",
         "Melt it, pour it, beat it. Make one thing, and make it well."
       ],
       "from": "arnor",
@@ -440,19 +440,20 @@
       "title": "Something red and sweet",
       "line": "The old troll won't eat. He remembers one thing from the sun side.",
       "hints": [
+        "Mosa is in the Warm Hall, in through the big door. Ask her about the old one.",
         "Red, sweet, and it grew in the sun. What would that be?",
         "Apples. They have more than they want of them at Epleton, on Akkerey.",
         "Take one north to Mosa, in the Warm Hall."
       ],
       "from": "mosa",
       "needs": ["quest.north"],
-      "opens": "talk:mosa:need",
+      "opens": "talk:grima:pact",
       "done": "gave:apple:mosa",
       "main": true,
       "more": "He ate it, core and all, and then he asked who I was.",
       "gift": { "what": ["The trolls trade their copper with you"], "by": "mosa", "line": "Is it enough? For an apple? We can dig more." },
       "mark": "mosa",
-      "past": ["held:apple", "held:apple", null]
+      "past": ["talk:mosa:need", "held:apple", "held:apple", null]
     },
     {
       "id": "quest.lodger",

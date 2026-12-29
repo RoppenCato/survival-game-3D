@@ -174,7 +174,13 @@ static func _unload(add: Callable, p: Vector3) -> void:
 	var c: Variant = Ship.at()
 	if Grounds.on() or c == null or Raid.here != "" or c.rec.get("loot", []).is_empty() or Vector2(c.x - p.x, c.z - p.z).length() > c.M.L * 0.5 + 4.0: return
 	var q: Vector2 = c.beside(0.0, 0.0)
-	if Waters.at_home(): add.call("Bring the loot ashore", q.x, c.y + 1.4, q.y, -3.5, _ashore.bind(c))      # before he goes aboard again
+	if Waters.at_home() or _by_market(c): add.call("Bring the loot ashore", q.x, c.y + 1.4, q.y, -3.5, _ashore.bind(c))      # before he goes aboard again
+
+## By a quay where somebody buys and sells (Wayne, QA: Onund wants to hear how it went, the market lies on the way to him, and the silver could not be had out of the chest before he had sailed home). Never on a beach he has robbed.
+const QUAYS := {"south": "inn", "north": "oddny.floor"}
+static func _by_market(c: Variant) -> bool:
+	var m: Array = Waters.it.marks.get(QUAYS.get(Waters.now, ""), [])
+	return not m.is_empty() and Vector2(c.x - m[0], c.z - m[1]).length() < 150.0
 
 static func _ashore(c: Variant) -> void:
 	var all := {}
@@ -236,14 +242,18 @@ static func carry(p: Vector3) -> Variant:
 static func what(add: Callable, p: Vector3) -> void:
 	_unload(add, p)
 	WaysIn.what(add, p)
+	Hook.what(add, p)
 	Fellow.what(add, p)
 	RaidFire.what(add, p)
 	RaidDog.what(add, p)
 	for c: Dictionary in chests:
-		if not c.open and c.at.distance_to(p) < (1.5 if c.has("hidden") else SIGHT): add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
+		if not c.open and c.at.distance_to(p) < (1.5 if c.has("hidden") else SIGHT) and _his_side(c.at, p): add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
 	for g: Dictionary in great:
-		if g.by == null and not g.stowed and not g.get("ash", false) and g.at.distance_to(p) < SIGHT: add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
+		if g.by == null and not g.stowed and not g.get("ash", false) and g.at.distance_to(p) < SIGHT and _his_side(g.at, p): add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
 	if Grounds.on() and ship != null and at_ship() and Raid.sailable(): add.call(_sail(), ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)
+
+## Not through the wall of the house it is in.
+static func _his_side(at: Vector3, p: Vector3) -> bool: return not Houses.between(p.x, p.z, at.x, at.z, p.y)
 
 static func _sail() -> String:
 	var L := Fellow.left_behind()

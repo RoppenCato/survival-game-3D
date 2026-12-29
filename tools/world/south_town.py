@@ -156,7 +156,7 @@ def paving(w, ak):
                 y = P[i][2]
                 u, dy, m = tilted(P, i, 1)
                 if not clear(m, k): continue
-                w.row(any_('bStoneW_1', 'bStoneW_2', 'bStoneW_3'), (u[1] * half * .98, 0, -u[0] * half * .98, 0, .36, 0, u[0] * .85, 0, u[1] * .85), (m[0], m[2] - .26, m[1]), [.84 + .16 * rng.random()] * 3)
+                w.row(any_('bStoneW_1', 'bStoneW_2', 'bStoneW_3'), (u[1] * half * .98, 0, -u[0] * half * .98, 0, .36, 0, u[0] * .85, dy * .35, u[1] * .85), (m[0], m[2] - .21, m[1]), [.84 + .16 * rng.random()] * 3)
                 bars += 1
         elif q[1] == 'cobble':
             for i in range(4, len(P) - 4, 7):

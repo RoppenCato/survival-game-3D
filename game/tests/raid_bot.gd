@@ -13,6 +13,7 @@ func step(n := 1) -> void:
 		if not is_inside_tree(): await _never
 		var dt := Fight.flow(F)
 		main.clock += F
+		if _n % 15 == 0: main._hour(F * 15.0)      # night, fog and rain: until 2026-12-29 the sky stood still here at nine in the morning, and by night they all had daylight eyes
 		var u := Time.get_ticks_usec()
 		for q: Array in [["fight", Fight.tick.bind(dt, F)], ["hero", main.hero.tick.bind(dt)], ["after", Fight.after.bind(dt, F)], ["view", main.view.tick.bind(F, h(), Fight.near)], ["village", func() -> void: Village.tick(F, h().p.x, h().p.z)],
 			["beasts", Beasts.tick.bind(dt)], ["grounds", Grounds.tick.bind(dt)], ["site", RaidSite.tick.bind(dt)], ["play", Play.tick.bind(dt)], ["ui", UI.tick.bind(F)]]:

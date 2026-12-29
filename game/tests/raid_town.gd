@@ -227,6 +227,87 @@ func line() -> void:
 	await secs(1.0)
 	want(Raid.line_state == "broken", "from behind it is broken")
 
+## The other ways to break it: his shield against theirs, fire behind them, and what arrows do (and do not).
+func _stands() -> Array:
+	for m: RaidMen in men(func(q: RaidMen) -> bool: return q.b.K.has("shoots") or q.tower): Beasts.gone(m.b)
+	for m: RaidMen in men(): m.rouse_him(false)
+	Raid.roused = Raid.clock
+	Raid.wall_at(RaidSite._w(RaidSite.P.line), RaidSite.P.line[2], int(RaidSite.P.line[3]))
+	var mid: Vector2 = (Raid.line[0].at + Raid.line[-1].at) / 2.0
+	var out_ := Vector2(sin(Raid.line_face), cos(Raid.line_face))
+	tp(mid.x + out_.x * 22.0, mid.y + out_.y * 22.0, mid.x, mid.y)
+	var t := 0.0
+	while t < 50.0 and not Raid.line.all(func(q: Dictionary) -> bool: return q.by != null and is_instance_valid(q.by.b) and q.by.here().distance_to(q.at) < 1.0):
+		await secs(0.5)
+		t += 0.5
+		Play.S.hp = 100.0
+	return [mid, out_]
+
+func breaks() -> void:
+	var at: Array = await _stands()
+	want(Raid.line_state == "holds", "it stands: %s, %d places" % [Raid.line_state, Raid.line.size()])
+	# arrows from before it: the shields take them
+	Play.S.hand = 0
+	var L := Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null).map(func(q: Dictionary) -> RaidMen: return q.by)
+	var stuck_ := 0
+	for m: RaidMen in L: if m.b.hurt(18.0, h().p, 0.7, {"sly": true, "him": true}) == "held": stuck_ += 1
+	want(stuck_ >= L.size() - 1, "arrows from before it stay in the shields: %d of %d" % [stuck_, L.size()])
+	# from the parapet over their heads, or from behind, they do not
+	var over := 0
+	for m: RaidMen in L:
+		var had := m.b.hp
+		m.b.hurt(1.0, m.b.p - Vector3(at[1].x, 0, at[1].y) * 6.0, 0.7, {"sly": true, "him": true})
+		if m.b.hp < had: over += 1
+	want(over == L.size(), "and from behind they go in: %d" % over)
+	# his shield against theirs
+	var mid: Vector2 = at[0]
+	tp(mid.x + at[1].x * 3.0, mid.y + at[1].y * 3.0, mid.x, mid.y)
+	var t := 0.0
+	var lost_ := 0.0
+	var n0 := men().size()
+	while Raid.line_state == "holds" and t < 120.0:
+		var near: Array = men().filter(func(m: RaidMen) -> bool: return m.slot != null)
+		near.sort_custom(func(a: RaidMen, b: RaidMen) -> bool: return a.b.p.distance_to(h().p) < b.b.p.distance_to(h().p))
+		if near.is_empty(): break
+		var b: Foe = near[0].b
+		look(b.p.x, b.p.z)
+		if dist(b.p.x, b.p.z) > 1.9:
+			key(KEY_W, true)
+			await step(3)
+			key(KEY_W, false)
+			t += 0.05
+		elif b.up > 0.0:
+			button(MOUSE_BUTTON_RIGHT, true)
+			await secs(0.12)
+			click()
+			await secs(0.45)
+			button(MOUSE_BUTTON_RIGHT, false)
+			t += 0.57
+		else:
+			click()
+			await secs(0.42)
+			t += 0.42
+		lost_ += 100.0 - Play.S.hp
+		Play.S.hp = 100.0
+		if int(t) == 6 and main.args.has("out"): await pic("bash")
+	want(Raid.line_state == "broken", "shield against shield it breaks: %s after %.0f s, %d of theirs down, %.0f of his health gone" % [Raid.line_state, t, n0 - men().size(), lost_])
+	# and fire behind it
+	for m: RaidMen in Raid.men.duplicate(): Beasts.gone(m.b)
+	for i in 6: Raid.man("axeman" if i % 2 else "spearman", at[0].x - at[1].x * 8.0 + i, at[0].y - at[1].y * 8.0, {"i": i})
+	at = await _stands()
+	var R := RaidFire.roofs.filter(func(q: Dictionary) -> bool: return Vector2(q.at.x, q.at.z).distance_to(at[0]) < 60.0)
+	R.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.at.x, a.at.z).distance_to(at[0]) < Vector2(b.at.x, b.at.z).distance_to(at[0]))
+	if want(R.size() > 0, "there is thatch behind the gate"):
+		var had := Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null).size()
+		RaidFire.light(R[0], R[0].pieces[0])
+		var least := had
+		for i in 60:
+			await secs(0.5)
+			Play.S.hp = 100.0
+			least = mini(least, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and Raid.men.has(q.by)).size())
+			if Raid.line_state == "broken": break
+		want(Raid.line_state == "broken" or least <= had - 2, "fire %.0f m behind it draws them away: %s, %d of %d left" % [Vector2(R[0].at.x, R[0].at.z).distance_to(at[0]), Raid.line_state, least, had])
+
 func tower() -> void:
 	var m: RaidMen = null
 	for q: RaidMen in men(): if q.tower: m = q

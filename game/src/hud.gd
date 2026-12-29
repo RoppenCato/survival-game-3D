@@ -102,7 +102,6 @@ func tick(dt: float) -> void:
 	stones.visible = belt.visible
 	if stones.visible: UiCharge.tick(dt, stones)
 	world.visible = playing
-	mini.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
 	news.visible = panel in ["", "bag", "shop"]
 	_health(dt)
@@ -340,12 +339,19 @@ func _mark(c: Control, m: Dictionary) -> void:
 	var a := clampf((80.0 - d) / 15.0, 0.0, 1.0)
 	UiLook.write(c, m.w, q + Vector2(0, sin(UI.clock * 2.6) * 3.0 * k), int(56 * k), Color("f4c94e", a), UiLook.bold, 0.5, 3.6 * k, Color("2a180c"))
 
+## Neither he nor the eye sees them: a man's name does not stand on the outside of the house he is in.
+func _behind_a_wall(b: Foe) -> bool:
+	var h: Vector3 = Main.it.hero.p
+	var e := cam.global_position
+	return Houses.between(h.x, h.z, b.x, b.z, b.y) and Houses.between(e.x, e.z, b.x, b.z, b.y)
+
 func _foes(c: Control) -> void:
 	var l := []
 	for b in Beasts.list:
 		var K: Dictionary = Beasts.KIND.get(b.k, {})
 		var most: float = b.most
 		if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0 or b.team: continue      # how his own are stands beside their names (ui/raid_hud.gd)
+		if _behind_a_wall(b): continue
 		var boss: bool = K.get("boss", false) == true
 		l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("n", "") if boss else ""})
 	l.sort_custom(func(a, b): return a.d < b.d)

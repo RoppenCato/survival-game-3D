@@ -7,6 +7,7 @@ extends RefCounted
 const CLUES := {
 	"south": ["skarvik", "alderholt", "kirkholm", "havrestad", "torgnes", "vesterborg"],
 	"north": ["hill", "vardey.cairn", "crawlers"]}
+const EPLETON := Vector2(306, 240)         ## the middle of the apple village (tools/world/south_country.py)
 const WHISPERS := {"south": ["rumour.wends", "rumour.ormr.south"], "north": ["rumour.king", "rumour.jutul"]}
 const GIFT := {"apple": 8, "lodger": 24}      ## lumps of copper ore from Mosa: the second is what starts a smithy
 
@@ -70,7 +71,9 @@ static func _unraided() -> String:
 
 static func _onund() -> Array:
 	if c().get("broken"): return [Text.lines("line.onund.broken"), Callable()]
-	if not _did("talk:onund:terms"): return [Text.lines("line.onund.terms"), _said.bind("onund", "terms")]
+	if not _did("talk:onund:terms"): return [Text.lines("line.onund.terms"), func():
+		c().get_or_add("clues", {}).skarvik = 1      # the nearest of the small islands he speaks of: on the map, or a stranger looks for it over two kilometres of sea
+		_said("onund", "terms")]
 	if _did("talk:arnor:onund") and not Play.S.held.has("thorgunnaKeys"): return [Text.lines("line.onund.night"), func():
 		_said("onund", "night")
 		Play.give("thorgunnaKeys", 1)]
@@ -86,7 +89,7 @@ static func _onund() -> Array:
 	if _did("talk:onund:after") and not _did("talk:onund:hemming") and Quests.met("hird:3"): return [Text.lines("line.onund.hemming"), _said.bind("onund", "hemming")]
 	var next := _unraided()
 	c().on = int(c().get("on", 0)) + 1
-	if next and int(c().on) % 2: return [fits("line.onund.before", [next]), Callable()]
+	if next and int(c().on) % 2: return [fits("line.onund.before", [next]), func(): c().get_or_add("clues", {})[next] = 1]
 	return [_one("line.onund.wait" if raids().is_empty() else "line.onund.talk"), Callable()]
 
 static func _osric() -> Array:
@@ -153,6 +156,29 @@ static func _clue(q: Variant) -> Array:
 		return _turn("rumour." + id, [])
 	return []
 
+## The question marks on the map in the south and the north: what he has been told of and has not come to yet (Robin, 2026-11-10: a villager's clue leaves one).
+static func clues() -> Array:
+	var o := []
+	for id: String in CLUES.get(Waters.now, []):
+		if not c().get("clues", {}).has(id) or _did("seen:" + id): continue
+		var at := Vector2.INF
+		if Waters.it.get("raids", {}).has(id): at = RaidPlaces.middle(id)
+		elif Waters.it.marks.has({"hill": "rimfonn"}.get(id, id)):
+			var m: Array = Waters.it.marks[{"hill": "rimfonn"}.get(id, id)]
+			at = Vector2(m[0], m[1])
+		if at != Vector2.INF: o.append({"x": at.x, "z": at.y, "l": str(place(id).get("name", {"hill": "Rimfonn"}.get(id, "")))})
+	# Grima sends him in to Mosa, and Mosa to where the apples are (Wayne, QA: neither was on any map)
+	if Waters.now == "north" and _did("talk:grima:pact") and not _did("talk:mosa:need"): o.append({"x": Data.home().mouth.out.x, "z": Data.home().mouth.out.z, "l": "The Warm Hall"})
+	if Waters.now == "south" and _did("talk:mosa:need") and not _did("gave:apple:mosa") and not Play.count("apple"): o.append({"x": EPLETON.x, "z": EPLETON.y, "l": str(place("epleton").get("name", ""))})
+	return o
+
+## In Epleton they have more than they want of them: whoever he speaks to there puts a few in his hands, one a day (Wayne, QA: Mosa's hint sent him there, and not one apple was to be had).
+static func _apples() -> Array:
+	if int(c().get("apples", -1)) == int(Play.S.day.n) or not Play.room("apple"): return []
+	return [_turn("line.epleton.apples", []), func():
+		c().apples = int(Play.S.day.n)
+		Play.give("apple", 3)]
+
 static func _folk(q: Variant) -> Array:
 	var north: bool = Waters.now == "north"
 	var clue := _clue(q)
@@ -197,6 +223,11 @@ static func _beside(id: String, r: float) -> bool: return Hird.near(id, r) if Hi
 
 # ---------------------------------------------------------------- Arnor, at his home
 
+## The hero has something for him: the keys, copper to show, or the first thing forged.
+static func arnor_waits() -> bool:
+	if int(Ch1.c().get("arnor", 0)) < 2: return false
+	return Play.count("thorgunnaKeys") > 0 or _did("forged") and not _did("talk:arnor:forged") or not _did("talk:arnor:copper") and (Play.S.held.has("copperOre") or Play.S.held.has("copperBar"))
+
 static func arnor() -> Variant:
 	if int(Ch1.c().get("arnor", 0)) < 2: return null
 	if Play.count("thorgunnaKeys"): return [Text.lines("line.arnor.keys"), func():
@@ -207,7 +238,7 @@ static func arnor() -> Variant:
 		_said("arnor", "copper")
 		UI.fresh()]
 	if _did("talk:onund:terms") and not _did("talk:arnor:onund"): return [Text.lines("line.arnor.onund"), _said.bind("arnor", "onund")]
-	if _did("talk:arnor:copper") and not _did("forged") and randf() < 0.6: return [_one("line.arnor.copper-wait"), Callable()]
+	if _did("talk:arnor:copper") and not _did("forged") and Play.pieces("anvil").is_empty() and randf() < 0.6: return [[Text.lines("line.arnor.copper-wait")[0 if Play.pieces("furnace").is_empty() else 1]], Callable()]      # "no furnace" only while there is none
 	return null
 
 # ---------------------------------------------------------------- whoever he speaks with
@@ -234,13 +265,30 @@ static func words(q: Variant) -> Array:
 		var greet := _turn("line.trade.greet", [id])
 		return [greet if greet else _one("line.south.greeting"), Trade.open.bind(id)]
 	var small := Tasks.words(q.n)
-	return small if small else _folk(q)
+	if small: return small
+	if p.get("at") == "epleton":
+		var apples := _apples()
+		if apples: return apples
+	return _folk(q)
 
 ## What the man in the gate sees: a drawn blade first, then the hour, then whom he has with him.
 static func _gate() -> Array:
-	if Fight.armed(): return ["armed"]
+	if Raid.blade(): return ["armed"]
 	if Sky3.now.night > 0.7: return ["night"]
 	return ["men"] if Hird.along().size() and randi() % 3 == 0 else ["peace"]
+
+## A blow that found nobody and nothing, with somebody of the city or of Skuggaby within its reach: nobody is hurt by it, but they say what they think (the lines were written and never said). Words only; whether the
+## peace of a town can be broken, and what it costs, is not decided.
+static var _struck_t := -99.0
+static func struck(p: Vector3, yaw: float) -> void:
+	if Waters.now not in CLUES or Raid.here != "" or Play.talk != null or Time.get_ticks_msec() / 1000.0 - _struck_t < 5.0: return
+	var q = Folk.near(p, yaw)
+	if q == null or absf(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z))) > 1.0: return
+	_struck_t = Time.get_ticks_msec() / 1000.0
+	var l := Text.lines("line.gate.drawn" if Waters.now == "south" else "line.skuggaby.struck")
+	var k := "struck." + Waters.now
+	aside(q.n if not q.more.has("troll") else "", l[mini(int(c().get(k, 0)), l.size() - 1)])
+	c()[k] = int(c().get(k, 0)) + 1
 
 ## A word in passing: over the picture, gone by itself.
 static func aside(n: String, t: String, long := 4.2) -> void:

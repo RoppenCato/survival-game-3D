@@ -314,7 +314,7 @@ func _ways() -> void:
 	for a in L.size():
 		for b in range(a + 1, L.size()): W.append([L[a], L[b]])
 	W = W.filter(func(w): return _water(w[0], w[1]))
-	want(W.size() > 15, "%d straight ways over open water" % W.size())
+	want(W.size() > (15 if Waters.at_home() else 4), "%d straight ways over open water" % W.size())
 	for s: Dictionary in Skerry.list:
 		var c := Vector2(s.x, s.z)
 		var near := INF

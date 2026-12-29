@@ -77,10 +77,16 @@ static func fill(id: String) -> void:
 		else: s.left[it] = mini(full(id, it), int(s.left[it]) + int(full(id, it) * part))
 	if part > 0.25: s.day = today()
 	s.turn = turn
+	if int(s.get("back_day", -1)) != int(Play.S.day.n): s.erase("back")
 
-static func wares(id: String) -> Array: return who(id).sells.keys().filter(func(it: String) -> bool: return Keeps.sells(id, it)) + out(id)
+static func _stock(id: String) -> Array: return who(id).sells.keys().filter(func(it: String) -> bool: return Keeps.sells(id, it)) + out(id)
+static func wares(id: String) -> Array: return _stock(id) + _back(id).keys()
 
-static func left(id: String, it: String) -> int: return int(_of(id).left.get(it, 0))
+static func left(id: String, it: String) -> int: return int(_back(id).get(it, _of(id).left.get(it, 0)))
+
+## What he has been sold today and does not deal in himself: it lies out at the end of the board for just what he gave, so that a slip of the finger does not cost a man his axe. {thing: how many}, the last four kinds.
+const BACK := 4
+static func _back(id: String) -> Dictionary: return _of(id).get("back", {})
 
 # ---- what it costs ----
 
@@ -94,6 +100,10 @@ static func lot(it: String) -> int:
 	return 1
 
 static func price(it: String) -> int: return maxi(1, roundi(worth(it) * lot(it)))
+
+## The same for one merchant's board: what he was sold today goes back as it came.
+static func lot_of(id: String, it: String) -> int: return int(offer(it).n) if _back(id).has(it) else lot(it)
+static func price_of(id: String, it: String) -> int: return int(offer(it).s) if _back(id).has(it) else price(it)
 
 static func _is(it: String, kind: String) -> bool:
 	var I: Dictionary = Play.ITEM[it]
@@ -119,13 +129,15 @@ static func offer(it: String) -> Dictionary:
 static func buy(id: String, it: String, times := 1) -> String:
 	var why := ""
 	for i in times:
-		var n := mini(lot(it), left(id, it))
+		var n := mini(lot_of(id, it), left(id, it))
 		if n < 1: why = "gone"
-		elif Play.count("silver") < price(it): why = "poor"
+		elif Play.count("silver") < price_of(id, it): why = "poor"
 		elif not _fits(it, n): why = "full"
 		if why: return "" if i > 0 else why
-		Play.spend("silver", price(it))
-		_of(id).left[it] = left(id, it) - n
+		Play.spend("silver", price_of(id, it))
+		if not _back(id).has(it): _of(id).left[it] = left(id, it) - n
+		elif left(id, it) > n: _of(id).back[it] = left(id, it) - n
+		else: _of(id).back.erase(it)
 		Play.give(it, n, true)
 	Play.did("bought:" + it, times)
 	return ""
@@ -137,7 +149,14 @@ static func sell(id: String, it: String, times := 1) -> String:
 		Play.spend(it, o.n)
 		Play.give("silver", o.s, true)
 		var s := _of(id)
-		if who(id).sells.has(it): s.left[it] = int(s.left.get(it, 0)) + int(o.n)      # and it can be had back
+		if it in _stock(id): s.left[it] = int(s.left.get(it, 0)) + int(o.n)      # and it can be had back
+		else:
+			var b: Dictionary = s.get_or_add("back", {})
+			var had: int = int(b.get(it, 0))
+			b.erase(it)
+			b[it] = had + int(o.n)
+			if b.size() > BACK: b.erase(b.keys()[0])
+			s.back_day = int(Play.S.day.n)
 	Play.did("sold:" + it, times)
 	return ""
 

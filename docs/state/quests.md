@@ -74,6 +74,14 @@ hints of "Build a ship" name all three, and 13 and 14 lead there.
 - Nothing is a gate that was not one before. Done out of order, a quest is passed over in silence: the cave before Aslak was ever
   spoken to, elm wood before the clue, the bow before the roof. `check.js` walks four such roads.
 
+## Chapter 2, where he looks (Wayne, QA, 2026-12-29)
+
+- **"?" on the maps** (`Ch2.clues`): what he has been told of and has not come to: the places Onund and the folk name for a raid (Skarvik first), the Warm Hall's mouth, Epleton while he wants an apple, the hill on Rimfonn, Vardey's cairn.
+- **"Mosa's apple" opens at Grima's word** (`talk:grima:pact`), so that the corner does not send him back south from the middle of the north; the first hint says where Mosa is.
+- **Apples in Epleton** (`Ch2._apples`): three from anyone there, once a day. Bodil on the market sells them for silver he may not have.
+- **Asleep, with a mark over the head:** the prompt says so and to come back by day (`Folk.asleep`), else E did nothing at four in the morning.
+- **A blow at one of the town's own** is answered in words (`Ch2.struck`) and with nothing else.
+
 ## The words
 
 | File | What |

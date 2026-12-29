@@ -9,6 +9,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Several in a row | `sh tools/play.sh play0 shore,house,boar C:/folder` |
 | A part of chapter 1 | `sh tools/play.sh play1 home C:/folder` : `village back cave blot home altar arnor ice made mountain pines isles old pack ship` |
 | Chapter 1 walked, rowed and fought at a middling hand | `sh tools/play.sh wayne1 village C:/folder`, then `errand cave+wolf+blot salt flint hunt pack stone house sail flax pines fish loom ship out`, each from the save the last one left |
+| Chapter 2 from the start screen, as one who has never seen it | `sh tools/play.sh wayne2 title C:/folder`, then `home south city jarl market skarvik raid after men home2 north below lodger hill smith`, each from the save the last one left (301 and on; `from=305` for another). In the south he goes by the streets of `data/south/ways.json`. Apart: `raid3 leave` (with three fellows), `loot helm bedfall blade law apples voices map` |
 | Every part of both chapters, three at a time (6 minutes) | `sh tools/playall.sh C:/folder` |
 | The longer tests that look for trouble, three at a time | `sh tools/qaall.sh C:/folder` ; with a word, those lines only: `sh tools/qaall.sh C:/folder qa_sea` |
 | The frame rate, sixteen places in real time (nobody else on the card, Robin's browser neither: `nvidia-smi` must say a few per cent; else run the old and the new version in turn and compare) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |

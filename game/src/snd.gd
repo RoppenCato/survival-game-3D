@@ -385,7 +385,7 @@ static func bed(n: String, v: float, lp := 12000.0) -> void:
 static func water(v: float) -> void: bed("fallwater", v * 0.34)
 
 const OPEN_AIR := ["wind", "whistle", "leaves", "wash", "brook", "fallwater"]      ## dulled by the walls round him
-const PLACED := ["fire", "brook", "city_harbour", "harbour_night", "city_market", "city_street", "city_night", "inn", "church", "castle", "skuggaby", "warmhouse", "fjord_ice", "troll_deep", "bees", "frogs", "blaze", "town_awake"]      ## heard from where they are
+const PLACED := ["fire", "brook", "city_harbour", "harbour_night", "city_market", "city_street", "city_night", "inn", "church", "castle", "skuggaby", "warmhouse", "fjord_ice", "troll_deep", "bees", "frogs", "blaze", "town_awake", "skuggaby_market"]      ## heard from where they are
 
 ## where: the place it comes from; so near or far as it is, how loud is said by v, and the place only which side it is heard on.
 func _bed(n: String, v: float, lp := 12000.0, tc := 0.5, where: Variant = null) -> void:

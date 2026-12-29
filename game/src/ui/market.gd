@@ -70,7 +70,7 @@ func step(dt: float) -> void:
 	if over:
 		var about: Dictionary = UiBag.about(over.it).duplicate()
 		var wants: bool = over.side == "his" or Trade.wants(id, over.it)
-		var n: int = Trade.lot(over.it) if over.side == "his" else Trade.offer(over.it).n if wants else 1
+		var n: int = Trade.lot_of(id, over.it) if over.side == "his" else Trade.offer(over.it).n if wants else 1
 		if wants: about.lines = [["Shift: five at a time" if n == 1 else "%d at a time" % n, UiLook.SOFT]]
 		UI.it.tip.show_for(about)
 	for k: String in _pops.keys():
@@ -141,14 +141,14 @@ func _paint(c: Control) -> void:
 func _ware(c: Control, r: Rect2, it: String) -> void:
 	var hot: bool = over.get("side") == "his" and over.get("it") == it
 	var n := Trade.left(id, it)
-	var cost := Trade.price(it)
+	var cost := Trade.price_of(id, it)
 	var rich: bool = Play.count("silver") >= cost
 	var faint := 1.0 if n > 0 else 0.35
 	var mid := Vector2(r.get_center().x, r.position.y + 47.0)
 	UiLook.nine(c, "slot", Rect2(mid - Vector2(39, 39), Vector2(78, 78)), Color(1, 1, 1, 0.6 + 0.4 * faint))
 	if hot and n > 0: UiLook.put(c, "slot_now", mid, 78.0 / 58.0)
 	UiLook.draw_icon(c, it, mid, 62.0 * (1.0 + 0.16 * _pops.get("his" + it, 0.0)), Color(1, 1, 1, faint))
-	var lot := mini(Trade.lot(it), maxi(1, n))
+	var lot := mini(Trade.lot_of(id, it), maxi(1, n))
 	if lot > 1: UiLook.write(c, str(lot), mid + Vector2(34, 33), 19, UiLook.BRIGHT, UiLook.bold, 1.0, 2.0)
 	elif n > 1: UiLook.write(c, "x%d" % n, mid + Vector2(34, 33), 15, UiLook.DIM, UiLook.medium, 1.0, 2.0)
 	var words: String = Play.ITEM[it].n

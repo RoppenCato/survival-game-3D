@@ -53,7 +53,8 @@ Sizes and speeds are first settings (mine), nobody has felt them. Speed in m/s: 
 - **E by her side** takes him over it and along the deck to the helm; E at the helm steps ashore where there is ground within reach. **Space lets go the helm**: he walks about in her, fore and aft, over the thwarts, and may leap over her side; E at the helm takes it again. She keeps still or drifts meanwhile. In the faering he sits aft at the tiller.
 - **W more, S less, A and D steer.** Alone it is the sail at once (half, all); with a crew the oars first. The wind is a bonus: best a little aft of abeam, and into its eye she still makes half her way. A streamer at the masthead shows it, and the sail shivers when it is not in it.
 - **Each has her own weight** (`Keels.KIND`: turn, way, heel): the faering spins and stops, the longship runs on. Faster than about 4 m/s she throws a wave from her bow and a long wake.
-- **On the sand** she stops and the sail comes down; S poles her off by the shortest way to water that carries her, from any side. Aground he may wade ashore.
+- **On the sand** she stops and the sail comes down; S poles her off by the shortest way to water that carries her, from any side; the key at the helm says so then ("S pole her off"). Aground he may wade ashore.
+- **Left at sea he is at her helm again** when the game is opened (`Play.S.helm`); saved ashore he stands ashore.
 - **The knarr's hold lies deep:** a step of two treads at each end of it. A deck more than half a metre higher than the one he stands on is a wall to him; over the rail he goes only in a leap.
 - **The lantern at her stern** is lit of a night when anybody is aboard (`Craft.lamp`).
 

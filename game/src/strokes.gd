@@ -519,9 +519,10 @@ static func leap(u: float, run: float, lead: float, fall := 0.0, t := 0.0) -> Pa
 	for i in [Body.RQ, Body.LQ]: o[i] = o[i].normalized()
 	return o
 
-## Up a ladder, hand over hand: q from -1 to 1.
-static func climb(q: float) -> PackedVector4Array:
+## Up a ladder or a rope, hand over hand: q from -1 to 1.
+static func climb(q: float, rope := false) -> PackedVector4Array:
 	var g := func(s: float, k: float) -> Dictionary:
+		if rope: return {"p": [s * 0.025, 1.50 + 0.17 * k, 0.31], "y": [-s * 0.25, 0.95, 0.1], "x": [0, -0.1, -1], "e": [s * 0.7, -0.7, 0]}      # one over the other on it
 		return {"p": [s * 0.17, 1.42 + 0.20 * k, 0.40 + 0.03 * k], "y": [-s, 0.05, 0.1], "x": [0, -0.2, -1], "e": [s * 0.6, -0.8, 0]}
 	return Body.vec({"h": [0.03 * q, -0.03, -0.02], "hr": [0, 6, 2.0 * q], "c": [4.0 * q, 10, 0], "hd": [0, -14], "R": g.call(-1.0, q), "L": g.call(1.0, -q), "fL": [0.12, 0.17, 4, 10, 0.16 + 0.15 * q], "fR": [-0.12, 0.17, -4, 10, 0.16 - 0.15 * q]})
 

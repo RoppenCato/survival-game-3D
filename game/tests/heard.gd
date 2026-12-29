@@ -7,7 +7,7 @@ extends "res://tests/play1.gd"
 const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "ships", "cavern", "critters", "storm", "rite", "layers", "places", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
 
 ## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
-const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8, "rat": 14}      # a blow is several at once, each of three wolves gives its warning, and two rats may run at once
+const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8, "rat": 14, "dog": 10, "bush": 8}      # a falling tree makes those it meets rustle, six or seven; two dogs meet a stranger, each barks once in 1 to 1.9 s; a blow is several at once, each of three wolves gives its warning, and two rats may run at once
 
 var from := 0.0
 var scene := ""
@@ -186,7 +186,7 @@ func _bow() -> void:
 	var d = Beasts.make("deer", h().p.x + 8.0, h().p.z, {"once": true})
 	d.hurt(5.0, h().p, 1.0)
 	await secs(3.0)
-	await heard(["bowdraw", "shoot", "arrow", "deer"], ["creak", "chop"], [], "day")
+	await heard(["bowdraw", "shoot", "stick_wood|stick_ground|stick_flesh|arrow", "deer"], ["creak", "chop"], [], "day")
 
 func _swim() -> void:
 	await _hour(12.0)

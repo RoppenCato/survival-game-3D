@@ -12,7 +12,7 @@ Angus, GD, 2026-12-28. Code: `game/src/play.gd` (`Play`), `smith.gd` (Arnor), `q
 - **Things made** come from `Data.items()` (game/data/home/items.json). A recipe is known when its key thing has been held; by hand, at a bench, at a loom. The time it takes him is `src/crafting.gd`'s (`menus.md`, "The crafting board").
 - **Falling** costs nothing: he wakes where he last slept, or by the wreck, and his boat, if she lies by another island, has drifted in at the shore there (`boat_to`). **Sleeping** skips the night, and what is laid on at a fire
   is done by morning and berries can be eaten again. **Shutting the window** saves, as F8 does; from the start screen nothing is saved.
-- **The first start** (`Main.set_out`): he gets to his feet by the wreck, three bare keys are shown, and the first quest waits until he stands.
+- **The first start** (`Main.set_out`): he gets to his feet by the wreck, three bare keys are shown, and the first quest waits until he stands. Who begins at a later chapter is shown five after three seconds (E, Tab, M, L, and H for a hint); G for the fellows is shown when they can first be called (`seen.keyG`, `Hird.tick`).
 - **Chapter 1 from its start** (`Play.chapter_one`): what he has by then is mine.
 
 Played by script: every step of chapter 0 but the rowing (see `testing.md`). Not judged by Robin: all of it.

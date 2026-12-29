@@ -57,6 +57,7 @@ const ITEM := {
 	"ironCap": {"n": "Iron cap", "max": 1, "gear": "hood", "wear": 0.07}, "nasalHelm": {"n": "Nasal helm", "max": 1, "gear": "hood", "wear": 0.08},
 	"spectacleHelm": {"n": "Spectacle helm", "max": 1, "gear": "hood", "wear": 0.09}, "crestedHelm": {"n": "Old kings' helm", "max": 1, "gear": "hood", "wear": 0.10},
 	"jarlHelm": {"n": "The jarl's helm", "max": 1, "gear": "hood", "wear": 0.11},
+	"hookRope": {"n": "Rope and hook", "max": 1, "icon": "rope", "t": "Over a wall"},
 	"woolHood": {"n": "Wool hood", "max": 1, "gear": "hood", "wear": 0.04, "warm": 0.6}, "reindeerHood": {"n": "Reindeer hood", "max": 1, "gear": "hood", "wear": 0.06, "warm": 1.0},
 	# on the body
 	"paddedCoat": {"n": "Padded coat", "max": 1, "gear": "tunic", "wear": 0.20, "warm": 0.6}, "lamellarCoat": {"n": "Plated hide coat", "max": 1, "gear": "tunic", "wear": 0.22},
@@ -91,6 +92,7 @@ const RECIPES := [
 	{"it": "longSpear", "c": {"ironBar": 2, "wood": 6, "charcoal": 1}, "key": "ironBar", "at": "anvil"},
 	{"it": "javelin", "n": 3, "c": {"ironBar": 1, "wood": 3}, "key": "ironBar", "at": "anvil"},
 	{"it": "ironMace", "c": {"ironBar": 3, "wood": 2, "charcoal": 1}, "key": "ironBar", "at": "anvil"},
+	{"it": "hookRope", "c": {"rope": 2, "ironBar": 1}, "key": "ironBar", "need": "rope", "at": "anvil"},
 	{"it": "maul", "c": {"ironBar": 6, "wood": 5, "charcoal": 3}, "key": "ironBar", "need": "ironMace", "at": "anvil"},
 	{"it": "ironArrow", "n": 10, "c": {"ironBar": 1, "wood": 2, "fiber": 2}, "key": "ironBar", "at": "anvil"},
 	{"it": "bodkinArrow", "n": 10, "c": {"ironBar": 1, "charcoal": 1, "wood": 2, "fiber": 2}, "key": "ironBar", "need": "ironArrow", "at": "anvil"},
