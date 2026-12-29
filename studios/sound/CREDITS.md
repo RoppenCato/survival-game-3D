@@ -228,6 +228,17 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `tussar_laugh` | A tussar laughs | M |
 | `tussar_step` | A tussar walks | K |
 | `to_stone` | Turned to stone | B, I, K, M |
+| `shout_warn` | Who is there? | H |
+| `shout_alarm` | To arms | H |
+| `shout_order` | An order | H |
+| `shout_charge` | They come | H |
+| `shout_pain` | A man struck | H |
+| `shout_die` | A man falls | H, R |
+| `shout_flee` | He runs for it | B, H |
+| `shout_who` | A mutter out of the dark | H |
+| `shout_crew` | Your men answer | H, M |
+| `cheer` | They live, and shout | H, K |
+| `cry_fear` | A cry of fear | H, M |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 

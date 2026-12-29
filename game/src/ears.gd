@@ -45,7 +45,7 @@ const SPOTS := {
 	"market": {"day": "city_market", "night": "city_night", "now": [["cart", 25.0, 60.0, 0.7, true], ["hen", 20.0, 50.0, 0.5, true], ["dog", 30.0, 80.0, 0.5, true]]},
 	"street": {"day": "city_street", "night": "city_night", "now": [["cart", 35.0, 90.0, 0.7, true], ["jackdaw", 12.0, 40.0, 0.7, true], ["pigeon", 15.0, 45.0, 0.6, true], ["cat", 60.0, 160.0, 0.5, false], ["dog", 50.0, 140.0, 0.4, false]]},
 	"inn": {"day": "inn", "night": "inn", "now": []},
-	"church": {"day": "church", "night": "church", "now": [["chant", 40.0, 90.0, 0.8, true]]},
+	"church": {"day": "church", "night": "church", "now": [["chant", 40.0, 90.0, 0.8, true]], "bell": [[6.0, 3], [12.0, 5], [18.0, 3]]},      # rung at those hours, so many strokes
 	"castle": {"day": "castle", "night": "castle", "now": []},
 	"smithy": {"day": "", "night": "", "now": [["anvil", 5.0, 14.0, 0.8, true]]},
 	"skuggaby": {"day": "skuggaby", "night": "skuggaby", "now": [["sleigh", 30.0, 80.0, 0.6, false], ["lyre", 50.0, 120.0, 0.7, false], ["creak", 25.0, 70.0, 0.25, false]]},
@@ -79,6 +79,7 @@ static func _spots(p: Vector3) -> void:
 	for s: Dictionary in spots:
 		var to := s.at as Vector3 - p
 		var d := to.length()
+		if (SPOTS[s.what] as Dictionary).has("bell"): _bell(s, d, now)
 		if d > s.wide * 3.0: continue
 		var k: float = s.loud * (1.0 if d < s.wide else pow(1.0 - (d - s.wide) / (s.wide * 2.0), 2.0))
 		var side: Variant = null if d < s.wide else p + to.normalized() * (d - s.wide * 0.8)
@@ -99,6 +100,18 @@ static func _spots(p: Vector3) -> void:
 		if not want.has(n): Snd.bed(n, 0.0)
 	_sounding = want
 	for n: String in want: Snd.it._bed(n, want[n], 12000.0, 1.2, where[n])
+
+## The bell in the tower: heard over the whole city (its own reach is 90 m to half), and never by him who comes an hour late.
+static func _bell(s: Dictionary, d: float, now: float) -> void:
+	var h := Sky3.hour
+	var was: float = s.get("hour", h)
+	s.hour = h
+	for q: Array in SPOTS[s.what].bell:
+		if was < q[0] and h >= q[0] and h - was < 0.5: s.strokes = q[1]; s.stroke_at = now
+	if s.get("strokes", 0) <= 0 or now < s.stroke_at: return
+	s.strokes -= 1
+	s.stroke_at = now + 3.4
+	if d < 700.0: Snd.at("church_bell", s.at + Vector3.UP * 16.0, 1.0)
 
 static func _fire(at: Vector3, loud: float) -> void: _fires.append([at, loud, Houses.room_at(at.x, at.z)])
 

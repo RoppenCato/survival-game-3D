@@ -27,6 +27,7 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
 | `Snd.cut("fall", 0.2)` | lets a sound that is playing die away |
 | `Snd.around({...})` | what is round him: `ears.gd` tells it, no one else needs to |
 | `Snd.place("village")`, `Snd.place("village", false)` | the music of a place, when he comes and when he leaves: mountain, sea, village, cave, deep (something passes below), rite, fight, title. Several may hold at once, the later in that list is heard. With none the hour decides: day, dusk, night |
+| `Snd.rite(0.6)`, `Snd.quiet(0.0, 0.4)`, `Snd.region = "south"`, `Ears.spot("market", where, 18.0)` | the rite's layers, the world made still, which water's music, a place that sounds: "Chapter 2" below |
 | `Snd.heard` | the last names asked for, for tests; with `Snd.logging` on, `Snd.log` has all of it with loudness and distance |
 
 Names of sounds: `game/sounds/names.json`, with what each is.
@@ -133,6 +134,35 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 each loop's join lies within the steps the music itself takes; the notes sounding beat by beat are the old song's (0.77 to 0.92 alike, against 0.51 to 0.74 for beats elsewhere; the cave, all one chord,
 says least). `tools/notes_check.py` names every half-tone rub that the chord does not explain; what is left are the tunes' own passing notes.
 
+## Chapter 2 (made 2026-12-29; nobody has heard any of it)
+
+Every name with what it is, for the builders: **`docs/state/sound-names.md`**. A builder calls a name with `Snd.say` or `Snd.at`; places go by themselves once they are told of. Robin is asked nothing yet: the list of what to listen to is below.
+
+- **The rite** has music in eight layers that grow with it: `Snd.rite(k)` with k 0 to 1 as it goes on (skins, a low bow, men, a horn, women, more skins, strings, the storm), `Snd.rite(-1)` lets it out; left alone for two minutes it ends by itself.
+  `Snd.quiet(0, 0.4)` makes the world still before the lightning, `Snd.quiet(1, 3)` gives it back. The singers are reckoned (`tools/choir.py`: a throat's pulses through a mouth, each singer with an own pitch and moment), no recording and no model.
+- **Trolls**: each kind has a voice, a step, a breath before a blow and an end of its own; one hears that a crawler is near before one sees it. **The raid**: men shout, but never a word; an alarm, dogs, doors, the ram, fire, shields. No music (Robin).
+- **Places**: `Ears.spot("market", where, 18.0)` once when a place is made; its bed by day and by night, what is heard now and then in it, near and far, follow by themselves; `Ears.forget()` when another water is loaded. A crowd is several made ones over
+  each other, one of them backwards, so that nobody in it says a word. The bell of a `church` rings by itself at six (3 strokes), noon (5) and eighteen (3).
+- **The waters have music of their own**: `Snd.region = "south"`, `"north"` or `"home"`; the places in it (day, dusk, night, sea, village, cave) take the region's pieces, and home's where it has none. They come and go as at home.
+
+| Place | Pieces | Quiet after one | |
+| --- | --- | --- | --- |
+| `south` | 3 | 70 to 180 s | sunny and wide: harp, horn, flute, strings, women far off; piano, clarinet, cello; a great harp and a fiddle |
+| `south_dusk` | 2 | 60 to 160 s | strings and cello; piano, violas, a hummed close |
+| `south_sea` | 2 | 70 to 180 s | a long swell under horn, flute and women; a great harp, fiddle and recorder |
+| `south_village` | 2 | 45 to 110 s | dulcimer, recorder and plucked bass; harp, fiddle, clarinet |
+| `city` | 3 | 50 to 130 s | a dance heard from the next street; piano, clarinet and a plucked psaltery; the monks' line and a fiddle |
+| `north` | 3 | 80 to 210 s | open fifths, glass, chimes, a voice over a valley; ocarina and cello; a low recorder nearly alone |
+| `north_night` | 2 | 110 to 260 s | the northern lights: tones of glass that turn over each other; a great harp and chimes |
+| `north_sea` | 2 | 70 to 190 s | men low under a horn and a fiddle; harp, recorder, a woman's voice |
+| `skuggaby` | 3 | 45 to 120 s | plucked strings and a cello near the fire, humming; no bells, no carol's turn: nothing of Christmas |
+| `trolls` | 3 | 70 to 180 s | hardly music: a tone, a skin struck once, men so low that they might be the rock |
+
+`tools/regions.py` holds the notes, `calm.py` plays them (`python calm.py skuggaby 0` one, `calm.py index` the list), `calm_check.py` reads them for rubs.
+
+**Recipes** beside `new_effects.py`: `chapter2.py` (rite, trolls), `raid.py`, `places.py`, `beasts.py`, `gear.py` (weapons, armour, smithy, ships, runes); each `python raid.py door_hit` makes one anew. `credits.py raid` writes where its recordings come from.
+**Reckoned, for want of a recording** (listen to these first, they are the likeliest to be wrong): the great bell, bees, the mouse, swallows, the tern, the ptarmigan's rattle, a cat's purr and hiss, a horse's call, the saw, mail. **Made by the model and cleaned:** most other beasts, crowds, the trolls' roars.
+
 ## Heard in play (G3, 2026-12-28)
 
 `sh studios/sound/tools/heard.sh C:/folder` (nine minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays twenty-two scenes with `game/tests/heard.gd`: shore, wood, a
@@ -164,6 +194,7 @@ In the menu: old or new for effects, for music, and for each by itself. What is 
 10. **The meadow and the night**, the whole songs, against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
 11. **A quest given and done:** a harp and a far horn; too much, or right?
 12. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
+13. **Chapter 2, in this order** (Settings, Sound; every row is there): the rite as a whole ("The offering"), the great bell and the market, Skuggaby's music and its warm room, the raid's alarm and a door that gives, the crawler in the dark, the brute's roar, the south's and the north's pieces, a longship's oars; then the beasts.
 
 Open for him: accepting Stability AI's licence would give sharper made effects (`studios/sound/soundbox.md`). The season songs of the 2D studio (spring, autumn, winter) lie ready for when the seasons come.
 

@@ -4,7 +4,7 @@ extends "res://tests/play1.gd"
 ## says what must be heard, what must not, and which music; then no sound may come so often that it tires him (MOST).
 ## The whole list goes to C:/folder/heard_<scene>.json; studios/sound/tools/heard.py makes a table of it, with how loud each is at his ear.
 
-const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "critters", "storm", "rite", "layers", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
+const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "critters", "storm", "rite", "layers", "places", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
 
 ## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
 const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8}      # a blow is several at once, and each of three wolves gives its warning
@@ -437,6 +437,40 @@ func _layers() -> void:
 	say("   in a market: %s" % str(Snd.it.on_now.keys()))
 	Ears.forget()
 	Snd.region = "home"
+	await heard([])
+
+## Every place of chapter 2, one after another: it must have its bed, and the bell must ring the hour; then every name that is written down for the builders.
+func _places() -> void:
+	await _hour(13.0)
+	await tp(60.0, 4.0)
+	await begin()
+	for what: String in Ears.SPOTS:
+		for t: float in [13.0, 0.5]:
+			await _hour(t)
+			Ears.spot(what, h().p, 20.0)
+			await secs(3.0)
+			var S: Dictionary = Ears.SPOTS[what]
+			var bed: String = S.day if t > 6.0 else S.night
+			if bed != "" and Snd.it.on_now.get(bed, 0.0) < 0.02: say("!! places: %s at %.0f: no %s (%s)" % [what, t, bed, str(Snd.it.on_now.get(bed, 0.0))])
+			Ears.forget()
+			await secs(1.0)
+	await _hour(11.97)
+	Snd.log.clear()
+	Ears.spot("church", h().p + Vector3(60, 0, 0), 12.0)
+	await secs(3.0)
+	await _hour(12.02)
+	await secs(22.0)
+	var rung := Snd.log.filter(func(e): return e[1] == "church_bell").size()
+	say("   the bell rang %d times at noon" % rung)
+	if rung != 5: say("!! places: the bell should ring five times")
+	Ears.forget()
+	var names: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sounds/names.json"))
+	var none := []
+	for n: String in names:
+		if not n.contains(":") and Snd.it._entry("sounds", n).is_empty(): none.append(n)
+	if not none.is_empty(): say("!! places: written down and not there: %s" % str(none))
+	for p: String in Snd.ELSEWHERE:
+		if not Snd.it.index.new.music.has(p): say("!! places: no music for " + p)
 	await heard([])
 
 func _wolves() -> void:
