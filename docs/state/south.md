@@ -37,6 +37,9 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 - **Doors:** nothing is set down in a doorway (`town.in_door`), and a door that comes to look at a neighbour's wall is shut for good (`town.shut`), about one in twenty.
 - **A house's plot is its row's `foot`.** Eight of Murray, AD's rows have their places half a turn off their shapes (inn, barracks, stable, sheds, broad houses: `turn` in `tools/sculpt/city_house.py`); `south_kit.about` turns them right and leaves a mended row alone.
 - **Light:** `warm` .55, `haze` .55 (clear air, so that the castle stands out from the sea), `wind` .8, no ice on its sea; mostly clear, winter with more rain than snow. Every ground-floor window that is open is lit by night, upstairs every other (mine).
+- **Night** (Angus, GD: "Few enough that dark lanes remain between them"): two iron fire baskets by the south gate and two by the hall's steps (`tools/sculpt/city_fire.py`), a lamp by every other jetty, by the inn, the church and the market's corners; four of the watch go round with a torch, on the great street below and above and on the walls. The lanes are dark.
+- **The market** (`STALLS`, `CLOTH` in `south_town.py`): each seller has a stall of his own trade (`keeps`) and stands behind it from morning to evening. A stall stands 3 m or more from the middle of a street.
+- **Solid blocks under a stair** are laid as their two sides and lower end (`south_kit.blocks`): the game's walls have round ends, which stood out before the steps and held him up. The same for thick walls at a doorway (`jambs`).
 - **It has to stand within 9 s** (`qa_south` asks). A city has hundreds of houses, beds and rooms: whatever goes through all of them for each of them takes minutes (`Folk._houses` did, 2026-12-29).
 
 ## Looking and testing

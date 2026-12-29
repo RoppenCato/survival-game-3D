@@ -129,6 +129,7 @@ static func start() -> void:
 	_places = []
 	_was = ""
 	_feast_till = -1.0
+	Watch.forget()
 	_rooms = {}
 	_beds = {}
 	for r: Dictionary in Houses.rooms: if r.get("lot"): _rooms.get_or_add(Vector2(r.lot.x, r.lot.z), []).append(r)
@@ -321,6 +322,7 @@ static func _spots(v: Place) -> void:
 		var d: float = q.r + 0.55
 		for a: float in [q.a] if q.n == "stall" else [q.a, q.a + 1.57, q.a - 1.57, q.a + 3.14]:
 			if not v.net.is_free(q.x + sin(a) * d, q.z + cos(a) * d): continue
+			if a != q.a and not is_same(Houses.room_at(q.x + sin(a) * d, q.z + cos(a) * d), Houses.room_at(q.x, q.z)): continue      # not through the wall it stands against
 			var s := _spot(v, q.x + sin(a) * d, q.z + cos(a) * d, q.x, q.z, WORK[q.n][0])
 			if s:
 				s.work = WORK[q.n][1]
@@ -387,17 +389,31 @@ static func _spots(v: Place) -> void:
 	for q in v.who:
 		if q.post or q.more.has("beat"): continue      # he stands there by night too: the bed is somebody else's
 		for b: Dictionary in Village.beds:
-			if q.home == null or not _in(q.home, b) or v.who.any(func(w): return w.bed != null and is_same(w.bed.bed, b)): continue
-			var k := v.net.near(b.x + sin(b.a) * 1.0, b.z + cos(b.a) * 1.0, 2.0)
-			if k < 0: continue
-			var at := v.net.place(k)
-			q.bed = Spot.new()
-			q.bed.x = at.x
-			q.bed.z = at.y
-			q.bed.yaw = b.a
-			q.bed.bed = b
-			break
+			if q.home != null and _in(q.home, b): q.bed = _lie_in(v, b)
+			if q.bed: break
 		if q.bed == null: q.bed = _hide_down(v, q)
+		if q.bed == null and q.home != null:      # his house cannot be walked into (its doors look at a bank, in a town on a hill): he moves to another
+			for o: Dictionary in _lots(p):
+				if v.who.any(func(w): return w != q and is_same(w.home, o)): continue
+				for b: Dictionary in Village.beds:
+					if _in(o, b): q.bed = _lie_in(v, b)
+					if q.bed: break
+				if q.bed:
+					q.home = o
+					break
+
+## His place by a bed, if it is nobody's yet and he can come to it.
+static func _lie_in(v: Place, b: Dictionary) -> Spot:
+	if v.who.any(func(w): return w.bed != null and is_same(w.bed.bed, b)): return null
+	var k := v.net.near(b.x + sin(b.a) * 1.0, b.z + cos(b.a) * 1.0, 2.0)
+	if k < 0: return null
+	var at := v.net.place(k)
+	var s := Spot.new()
+	s.x = at.x
+	s.z = at.y
+	s.yaw = b.a
+	s.bed = b
+	return s
 
 ## Where there are more people than beds, one sleeps on a hide by the hearth.
 static func _hide_down(v: Place, q: Soul) -> Spot:
@@ -505,7 +521,7 @@ static func _pick(q: Soul) -> Spot:
 	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
 	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
 	if h == "eve": return _or(_any(q, v.fire), _hearth(q))
-	if h == "noon" and randf() < 0.75: return _or(_any(q, v.fire), _hearth(q))
+	if h == "noon" and randf() < (0.75 if v.market.is_empty() else 0.25): return _or(_any(q, v.fire), _hearth(q))      # a town with a market eats there, standing
 	if q.at and randf() < 0.85: return q.at
 	if v.market and randf() < 0.55 and not q.role in ["merchant", "guard"]:
 		var s := _any(q, v.market)
@@ -584,8 +600,14 @@ static func _take(q: Soul, tool: String) -> void:
 
 # ---------------------------------------------------------------- each frame
 
+static var _eye := Vector3.ZERO
+static var _ahead := Vector3.FORWARD
+
 static func tick(dt: float, h: Hero) -> void:
 	if it == null or dt <= 0.0: return
+	Watch.tick()
+	_eye = Main.it.cam.global_position
+	_ahead = -Main.it.cam.global_basis.z
 	_turned = false
 	_clock += dt
 	var ph := _phase() + (" wet" if _wet() else "")
@@ -704,7 +726,7 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 		q.fore = fore
 	else: q.fore = 0.0
 	q.yaw += wrapf(want - q.yaw, -PI, PI) * (1.0 - exp(-(7.0 if q.st == "walk" else 4.0) * dt))
-	if goes > 0.0 or q.due == 0.0: q.level = _floor(q)
+	if q.due == 0.0 or goes > 0.0 and q.d < 18.0: q.level = _floor(q)      # further off as often as he is drawn
 	q.y = q.level if absf(q.y - q.level) > 1.5 else q.level + (q.y - q.level) * exp(-12.0 * dt)
 	q.speed = goes + (q.speed - goes) * exp(-10.0 * dt)
 	var lies := q.st == "stay" and q.spot != null and q.spot.bed != null
@@ -761,13 +783,19 @@ static func _give_way(q: Soul, dt: float) -> void:
 			q.z += to.y
 		return
 
-## His figure: near the hero every frame, further off now and then.
+## Behind the eye, or well aside of what it sees: only his shadow may show.
+static func _unseen(q: Soul) -> bool:
+	if q.d < 5.0: return false
+	var to := Vector3(q.x, q.y + 1.0, q.z) - _eye
+	return to.dot(_ahead) < 0.40 * to.length() - 1.0
+
+## His figure: near the hero every frame, further off or behind the eye now and then.
 static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	q.fig.visible = q.d < SEEN
 	if not q.fig.visible: return
 	q.due += dt
 	var near := q.d < Man.NEAR
-	if q.due < (0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
+	if q.due < (0.12 if _unseen(q) else 0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
 	if lies: _in_bed(q)
 	else: Man.worker(q, q.due, h, _asked(q, h, near))
 	q.due = 0.0
@@ -790,7 +818,7 @@ static func _in_bed(q: Soul) -> void:
 static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
 	var s := q.spot if q.st == "stay" else null
 	var him := h.p + Vector3(0, 1.62, 0)
-	var o := {"v": q.speed, "far": not near, "sit": q.sits, "rate": 0.35, "load": q.load, "held": q.held > 0.0}
+	var o := {"v": q.speed, "far": not near, "sit": q.sits, "rate": 0.35, "load": "torch" if Watch.burns(q) else q.load, "held": q.held > 0.0}
 	var level := q.level
 	if q.x > Land.UNDER: o.floor = Cave.stands
 	elif absf(level - Land.height(q.x, q.z)) > 0.03: o.floor = func(_x: float, _z: float) -> float: return level
@@ -860,6 +888,20 @@ static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 static func is_near(x: float, z: float, r: float) -> bool:
 	for q in list:
 		if q.d < 95.0 and absf(q.x - x) < r and absf(q.z - z) < r: return true
+	return false
+
+## Who is about, by squares of four metres, for whoever asks it of hundreds of places at once (a city's doors).
+static func about() -> Dictionary:
+	var C := {}
+	for q in list:
+		if q.d < 95.0: C.get_or_add(Vector2i(floori(q.x / 4.0), floori(q.z / 4.0)), []).append(q)
+	return C
+
+static func is_near_in(C: Dictionary, x: float, z: float, r: float) -> bool:
+	for i in range(floori((x - r) / 4.0), floori((x + r) / 4.0) + 1):
+		for j in range(floori((z - r) / 4.0), floori((z + r) / 4.0) + 1):
+			for q: Soul in C.get(Vector2i(i, j), []):
+				if absf(q.x - x) < r and absf(q.z - z) < r: return true
 	return false
 
 static func of(place := 0) -> Array:

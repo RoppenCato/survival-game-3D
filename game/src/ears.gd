@@ -137,8 +137,7 @@ static func tick(_dt: float) -> void:
 
 # ---- the place ----
 
-## Which ship he sails, by its name in Keels.KIND: how the water sounds along her.
-static var ship := "karve"
+## How the water sounds along a ship, by her name in Keels.KIND.
 const SIZE := {"faering": "small", "karve": "mid", "karve2": "mid", "snekke": "great", "skeid": "great", "knarr": "great"}
 
 static func _round(h: Hero) -> Dictionary:
@@ -153,14 +152,31 @@ static func _round(h: Hero) -> Dictionary:
 		"fells": clampf((p.y - Waters.it.fells) / 14.0, 0.0, 3.0),
 		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0) * (1.0 - Ice.calm(p.x, p.z)), "sea_at": _water_at(p, coast),
 		"snow": N.lie, "ice": Ice.grown * clampf(1.0 - coast / 80.0, 0.0, 1.0), "trees": Wild.wood, "leafy": 1.0, "trees_at": [],
-		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "hull": SIZE.get(ship, "mid") if S.aboard == 3 else "small", "inside": _shut_in(p), "cave": ""}
+		"torch": h.torch_on and not h.swim, "swims": h.swim, "aboard": aboard, "sail": 0.0, "hull": "small", "crew": 0, "inside": _shut_in(p), "cave": ""}
 	if aboard:
 		var b: Hull = Ship.at() if S.aboard == 3 else Boat.at()
+		if S.aboard == 3 and b: _ship(b, e)
 		if b: e.sail = clampf(absf(b.v) / (9.6 if S.aboard == 3 else 5.0), 0.0, 1.0) * (1.0 if S.aboard == 3 else 0.6)
 	_trees(e)
 	_flames(e, p)
 	_fresh(e, p)
 	return e
+
+## The ship he sails: her size, her crew; how she comes down off a sea, the oftener the harder it blows and the faster she goes; her lantern, as it is lit and as it swings.
+static var _dips := 8.0
+static var _lit := false
+static func _ship(b: Ship.Craft, e: Dictionary) -> void:
+	e.hull = SIZE.get(b.rec.kind, "mid")
+	e.crew = b.men()
+	var rough: float = clampf((Sky3.now.wind - 0.4) / 1.4, 0.0, 1.0) * clampf(absf(b.v) / 7.0, 0.0, 1.0)
+	_dips -= EVERY * (0.3 + 2.0 * rough)
+	if _dips < 0.0:
+		_dips = randf_range(5.0, 13.0)
+		if e.hull != "small" and rough > 0.08: Snd.say("hull_plunge" if e.hull == "great" else "hull_dip", 0.35 + 0.65 * rough, randf_range(0.93, 1.07))
+	var burns: bool = b.lamp != null and b.lamp.on
+	if burns and not _lit: Snd.at("ship.lantern", b.lamp.at, 1.0)
+	elif burns and randf() < EVERY * 0.14: Snd.at("lantern_swing", b.lamp.at, 0.5 + 0.5 * rough, randf_range(0.92, 1.08))
+	_lit = burns
 
 ## Of the trees near him how many have leaves, and where their tops are: birds sing from there.
 static func _trees(e: Dictionary) -> void:

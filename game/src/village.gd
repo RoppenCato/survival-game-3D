@@ -35,6 +35,7 @@ class Door:
 	var held := ""                ## bar: it opens to nobody; gone: broken in (src/ways_in.gd)
 
 var _wait := 0.0
+var _swings: Array[Door] = []
 var _brand: Node3D
 const LANTERN := Vector3(0.0, 5.25, 23.84)     ## on the post in the middle of Arnor's house, towards his bed and his bench
 
@@ -46,8 +47,11 @@ static func start() -> void:
 static func tick(real: float, x: float, z: float) -> void:
 	Flame.tick()
 	it._swing(real, x, z)
+	if it._evening: it._evening.visible = Main.it.sky.now.night > 0.10
 	Houses.it.tick(real)
 	for b: Dictionary in _boats: it._ride(b, x, z)
+
+var _evening: Node3D              ## what burns from dusk to morning only: street lamps, fire baskets by a gate (a lamp's `night`; `size` how high its flame, `seen` from how far)
 
 func _begin() -> void:
 	var h := Data.home()
@@ -330,16 +334,19 @@ func _swing(real: float, x: float, z: float) -> void:
 		_wait = 0.12
 		if _brand: _brand.visible = (Play.S.day.t > 17.5 or Play.S.day.t < 9.0) and Play.mended_all()
 	var night: float = Main.it.sky.now.night
-	for d in doors:
+	if look: _swings = doors
+	var who := Folk.about() if look else {}
+	var still: Array[Door] = []       # those that swing just now: the others are asked again when it is time to look (a city has four hundred doors)
+	for d in _swings:
 		if d.held: continue
-		var far := Vector2(d.x - x, d.z - z).length()
-		if far > 90.0:
-			if look and d.open != float(d.home and night < 0.35):
-				d.open = float(d.home and night < 0.35)
-				_hang(d)
-			continue
 		if look:
-			var comes := far < 2.4 or Folk.is_near(d.x, d.z, 1.9)
+			var far := Vector2(d.x - x, d.z - z).length()
+			if far > 90.0:
+				if d.open != float(d.home and night < 0.35):
+					d.open = float(d.home and night < 0.35)
+					_hang(d)
+				continue
+			var comes := far < 2.4 or Folk.is_near_in(who, d.x, d.z, 1.9)
 			if comes: d.hold = 1.4
 			else: d.hold -= 0.12
 			var want := d.hold > 0.0 or d.home and night < 0.35
@@ -350,6 +357,8 @@ func _swing(real: float, x: float, z: float) -> void:
 		if d.open != to:
 			d.open = move_toward(d.open, to, real * (2.6 if d.want else 1.7))
 			_hang(d)
+			still.append(d)
+	_swings = still
 
 ## Whether the way in is open to the light, for src/lights.gd.
 static func lets_in(d: Door) -> bool: return d.open > 0.4
@@ -360,7 +369,9 @@ func _flames(h: Dictionary) -> void:
 	for f: Dictionary in fires:
 		_burn(Vector3(f.x, f.y + f.high, f.z), f.size * (0.95 if f.high > 0.2 else 1.0))
 		if f.get("big") or Houses.room_at(f.x, f.z) == null: _smokes(Vector3(f.x, f.y, f.z), 420.0)
-	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), 0.13, 60.0)
+	_evening = Node3D.new()
+	add_child(_evening)
+	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), f.get("size", 0.13), f.get("seen", 60.0), _evening if f.get("night") else self)
 	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0)
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at

@@ -103,8 +103,36 @@ By size `small` (rowing boat, faering), `mid` (the karves), `great` (longships, 
 All made. The oars' catch lies 0.06 s in, the blades within a tenth of a second of each other.
 
 **Your own names (`docs/state/boats.md`) all sound now**, `Vessel.say` finds them: `ship.keel`, `.adze`, `.rivet`, `.plank`, `.mast` (the foot is found 1.15 s in), `.brush`, `.ready`, `.slide` (3 s), `.launch`, `.sail` (it fills at 1.35), `.crack`, `.shipoars`, `.spray`, `.shove`, `.call` are recordings of their own;
-`.beach`, `.creak`, `.furl`, `.knock`, `.luff`, `.stroke` and `ship_run` are other words for those above (`ALSO` in `snd.gd`). The water along her side goes by itself: set `Ears.ship = "snekke"` (her name in `Keels.KIND`) when he goes aboard another than the small karve, and it is a longship's.
+`.beach`, `.creak`, `.furl`, `.knock`, `.luff` and `ship_run` are other words for those above (`ALSO` in `snd.gd`).
+
+**By her size and her crew, by itself** (`SIZED`, `CREWS` in `snd.gd`; which ship and how many men `Ears` sees): `ship.stroke` is `ship.stroke.4`, `.8`, `.16` or `.30`; `ship.sail`, `.furl` and `.luff` have a `.small` (the faering) and a `.great` (longships, the knarr); `.crack`, `.creak` and `.beach` a `.great`. The builders call the short name as before.
+By itself too, from `Ears`: `hull_dip` (a karve) and `hull_plunge` (a longship) come down off a wave, the oftener the harder it blows and the faster she goes; `ship.lantern` as the lantern at her stern is lit, `lantern_swing` now and then while it burns.
+
+Waiting for one line in the game: **`ship.caulk`**, tarred wool driven into a seam with a mallet, for a part of the last step in `WORK` (`shipyard.gd`), before the tar is brushed on.
 
 ## Runes (Norm)
 
-`rune_ready` (charged by blood), `rune_go` (a rune's move begins), `rune_slam`, `rune_leap`, `rune_back`, `rune_chill`, `rune_burn`, `rune_fear`, `rune_bleed`, `spark` (lightning on the struck), `rune_seal` (into the water as a seal), `rune_climb`, `rune_grow` (it is a step stronger), `rune_board` (a stone set in its place). All made. Say when your list asks for others.
+**Each of the thirty-seven has its own sound, `rune.<id>`, and `RuneFx.sound` finds it.** Where one name is asked for twice in a move, `Snd` gives the second moment its own (`THEN`): `rune.hawk.down`, `rune.ram.hit`, `rune.shadow.cut`, and `rune.pin.in`, `.rain.in`, `.homing.in`, `.fire.in`, `.line.in` when the shot strikes. The seal's is `rune.seal` in water, `rune.seal.slide` on land.
+Common to all: `rune_ready` (charged by blood), `rune_go` (a move begins), `spark` (lightning on the struck). `step_stone` (a goat's foot on rock), `stone_lift`, `rune.cairn` (Vardey, 6 s).
+How: things that exist (rock, air, iron, breath, animals), and under what is more than a man can do a low tone on D, the rite's key. No sparkle, no bell.
+
+| Rune | Made of |
+| --- | --- |
+| Stone-biter | a rock splits, then eight slabs one after another away from him, crumbs |
+| Whirl; Long Scythe | air twice round the ear; one stroke that does not stop and goes away over the grass |
+| Thor's Blow | a reckoned stroke of lightning, close: crack and blow in one, 2.5 s of low sky after |
+| Hawk's Stoop | heels, three beats of great wings; down: a short scream of air, rock |
+| Wild Ox | a cow's snort slowed, six hooves; against the wall: shield, wood, ribs |
+| Hook | an iron hook on a chain: seventeen links run out, it bites, ten are hauled in |
+| Shield-cast | boards that hum round and round, eight times a second, a rim of iron |
+| War-cry | a man's yell, the same an octave down, a wolf's edge, the hills |
+| Hare; Goat; Seal; Shadow | two heels and grass; five hooves and falling stones; a plunge and a long rush under water, bubbles; air that closes, then all is far off |
+| Raven's Cloak | cloth opens with a clap, two wing beats, a raven's croak, wind |
+| Road of Lights | six slow tones like a rim of ice, cold air, the faint dry crackle folk tell of |
+| Nail; Rain; Homecoming; Red Cockerel; Spider's Line | our own bow, and with it iron, whistling shafts, a whirl, a torn flame, a line that hums out; striking: a sledge on a spike, a flock of whistles falling, the whirl coming nearer, one breath of fire, a rope's twang and a rush of air |
+| Running Blade; High Hand; Wolf's Tooth; Troll's Step | a rush and a blow; a weight from above; a snarl and jaws; a troll's foot, stones jump |
+| Lynx's Stare; the Unfallen | near sound sinks, a low tone, a growl hardly there; the blow, a heart that stands still, a great drum, men's voices from a far hall, all his breath |
+
+**Made, and waiting for a line in the game** (none of them has a moment of its own yet; quiet, about a second): `rune.bloodlust` (his wounds close as one falls), `rune.catFoot` (he begins to creep), `rune.hunterStride` (a wolf lets him be), `rune.ull` (he comes onto snow at a run), `rune.sugar` (a berry quickens him), `rune.tracker` (tracks show), `rune.archer` (the mark shows as he aims), `rune.keenEye` (a beast comes onto the small map),
+`rune.bloodDebt` (harm struck back), `rune.grudge` (a blow fills a move), `rune.stoneGuard` (one is thrown back from the shield). And for the board: `Snd.say("rune." + id, 0.4)` as a rune is chosen there gives each stone its own voice.
+Older, still there and named nowhere: `rune_slam`, `rune_leap`, `rune_back`, `rune_chill`, `rune_burn`, `rune_fear`, `rune_bleed`, `rune_seal`, `rune_climb`, `rune_grow` (it is a step stronger), `rune_board` (a stone set in its place).
