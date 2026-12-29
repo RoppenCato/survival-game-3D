@@ -1005,7 +1005,7 @@ static func settle() -> void:
 		h.drawn = h.p.y
 		h.yaw = S.p[3]
 		Main.it.view.yaw = h.yaw
-	elif Ship.at(): Ship.helm()      # he left off at sea, on his way into this water
+	elif Ship.stage() > 2 and Ship.at(): Ship.helm()      # he left off at sea, on his way into this water
 	wear()
 	Fight.put_back(S.bodies)
 	place_arnor(true)

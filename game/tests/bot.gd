@@ -210,7 +210,7 @@ func shipwright(stage := 3) -> bool:
 		(UI.it.panels.ship as UiShip)._go.pressed.emit()
 	var r: Variant = Fleet.at_yard(y)
 	if r == null:
-		say("!! the keel is not laid: %s" % [Shipyard.rest(Keels.cost("karve", 0), y)])
+		say("!! the keel is not laid: %s, %s" % [Shipyard.rest(Keels.cost("karve", 0), y), Shipyard.no_room(y, "karve")])
 		UI.shut()
 		return false
 	while Fleet.stage_of(int(r.laid)) < stage:
