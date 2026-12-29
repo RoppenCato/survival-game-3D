@@ -270,7 +270,7 @@ def before(stalls, more=()):
     return out + [[x, z, round(float(np.radians(t)), 3)] for x, z, t in more]
 
 
-CLOTH = ((4, 168, 340), (9.5, 169.5, 355), (22, 158, 160), (26.5, 160.5, 140))
+CLOTH = ((4, 168, 340), (9.5, 169.5, 355), (22, 158, 160), (22, 165.6, 10))
 
 
 def small(w, ak, lower, upper):
@@ -579,7 +579,7 @@ def castle(w, ak, p):
     ak.paint('flags', Box(-14, 50.2, 13, 3.), .6)
     P = [('city_fireBasket_1', -18.8, 58.4, 0), ('city_fireBasket_1', -9.2, 58.4, 40), ('city_plot_1', 27.6, 53.6, 0), ('city_plot_2', 31.8, 50.4, 90), ('city_henhouse_1', -30.6, 44.4, 90), ('city_oven_1', -25.4, 31.6, 90), ('city_tub_1', -23.8, 41.6, 0), ('city_cages_1', -28.2, 61.4, 200), ('city_trough_1', -8, 59.6, 0),
          ('city_wagon_1', -21.4, 59.8, 25), ('city_handcart_1', 23.6, 58.2, 200), ('city_benchStone_1', 21.6, 37.4, 90), ('city_benchStone_1', 9.4, 47.6, 250), ('city_lampPost_1', 33, 46.8, 180), ('city_lampPost_1', 31.4, 41, 0), ('city_lampPost_1', -6.2, 53.6, 180),
-         ('city_lampPost_1', 17.6, 53.4, 180), ('city_casks_1', -23.4, 35.4, 0), ('city_crates_1', 27.6, 19.4, 60), ('city_woodStack_1', 6.2, 28.4, 90), ('city_woodStack_1', -24, 28.6, 0), ('city_bales_1', 24, 60.6, 10)]
+         ('city_lampPost_1', 17.6, 53.4, 180), ('city_casks_1', -23.4, 35.4, 0), ('city_crates_1', 27.6, 19.4, 60), ('city_woodStack_1', 23.2, 21.6, 90), ('city_woodStack_1', -24, 28.6, 0), ('city_bales_1', 24, 60.6, 10)]
     for n, x, z, t in P: later(w, n, x, z, None, np.radians(t), p)
     for x in (12.2, 15.8): w.row('city_banner_1', yaw_row(0.), (x, y + 12.6, 27.24))                      # the jarl's colours on the keep, to each side of its window
     for x, z, t in ((-2.6, 57.6, 200), (.4, 58.2, 175), (3.2, 57.4, 150)): p.put('scarecrow', x, z, t)      # men of straw for the guard to strike at

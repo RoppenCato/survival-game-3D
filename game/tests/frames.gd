@@ -1,12 +1,13 @@
 extends Bot
 ## The frame rate where it is heaviest, each place run through in real time with the eye going round:
-##   W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 [only=steading,pine,weather] ["spots=quay:0,392,0,300|market:4,307,0,290"] out=C:/folder       (nobody else on the card)
+##   W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 [only=steading,pine,weather] ["spots=quay:0,392,0,300|market:4,307,0,290"] [hour=10] out=C:/folder       (nobody else on the card)
 
 func play() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Play.chapter_one()
+	if main.args.has("hour"): Play.S.day.t = float(main.args.hour)
 	await _live(1.0)
 	await idle(8.0)
 	var only: PackedStringArray = (main.args.get("only", "") as String).split(",", false)

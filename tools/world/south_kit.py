@@ -31,7 +31,7 @@ def about(q):
 for q in ROWS.values(): about(q)
 ROWS.setdefault('city_fireBasket_1', {'kind': 'basket', 'walls': [[-.01, 0., .01, 0., .36, -.1, 1.5]], 'lamps': [{'x': 0., 'y': 1.20, 'z': 0., 'yaw': 0.}]})      # tools/sculpt/city_fire.py
 # what burns in the streets from dusk to morning (Angus, GD, 2026-12-29: "with their pools of warm light on the cobbles ... Few enough that dark lanes remain between them")
-BURNS = {'lamp': {'e': 1.6, 'reach': 11., 'night': 1., 'seen': 140.}, 'basket': {'e': 3.6, 'reach': 18., 'night': 1., 'size': .72, 'seen': 420.}}
+BURNS = {'lamp': {'e': 2.2, 'reach': 12., 'night': 1., 'seen': 140.}, 'basket': {'e': 3.6, 'reach': 18., 'night': 1., 'size': .72, 'seen': 420.}}
 
 # Until Murray, AD has made a kind, one of home water's stands in its place: (kind, its breadth, its depth). One table, so that it is easily changed.
 INSTEAD = {'narrow': ('house', 8., 10.), 'tall': ('house', 8., 10.), 'broad': ('house', 10., 10.), 'merchant': ('house', 10., 10.), 'poor': ('store', 4., 4.)}

@@ -45,11 +45,11 @@ func ground() -> void:
 			if w.k == "lake":
 				want(Land.fresh(w.x, w.z) == w.y and Land.height(w.x, w.z) < w.y - 0.8, "a lake to swim in at %.0f, %.0f" % [w.x, w.z])
 				continue
-			var dry := 0
+			var dry := []
 			for i in range(0, w.pts.size() - 4):
 				var y = Land.fresh(w.pts[i][0], w.pts[i][1])
-				if (y == null and w.pts[i][2] > 0.15) or w.pts[i][2] - Land.height(w.pts[i][0], w.pts[i][1]) < 0.35: dry += 1
-			want(dry == 0, "a river of %d points runs unbroken from %.0f, %.0f (%d dry places)" % [w.pts.size(), w.pts[0][0], w.pts[0][1], dry])
+				if (y == null and w.pts[i][2] > 0.15) or w.pts[i][2] - Land.height(w.pts[i][0], w.pts[i][1]) < 0.35: dry.append(w.pts[i] + [Land.height(w.pts[i][0], w.pts[i][1]), y])
+			want(dry.is_empty(), "a river of %d points runs unbroken from %.0f, %.0f (dry places: %s)" % [w.pts.size(), w.pts[0][0], w.pts[0][1], dry])
 	var on := Vector2(30, 30) if Waters.at_home() else _clearing()
 	want(Land.fresh(on.x, on.y) == null, "and there is none on dry land")
 	var n := Land.paint(on.x, on.y, 1.1, "gravel")
