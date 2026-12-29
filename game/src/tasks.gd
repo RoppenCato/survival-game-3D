@@ -99,8 +99,10 @@ static func _home(who: String) -> int:
 static func place(who: String) -> String:
 	var p := Ch2.who(who)      # one of the south's or the north's, wherever he himself is now
 	if p.has("at"): return str(Ch2.place(Ch2.place(p.at).get("in", p.at)).get("name", ""))
-	for q in Village.places: if int(q.i) == _home(who): return str(q.name)
-	return "Thorgunnastad"
+	const KEY := ["brynjasmark", "dagnysnes", "torstensdal", "saltvik", "ulfarstad", "tangholm"]
+	for v: int in Folk.WHO:
+		for w: Array in Folk.WHO[v]: if w[0] == who: return Text.file("ui").get("place." + KEY[v], "")
+	return Text.file("ui").get("place.thorgunnastad", "Thorgunnastad")
 
 # ---- how far it has come ----
 
@@ -131,7 +133,7 @@ static func _is(c: Variant) -> bool:
 static func _open_to(id: String) -> bool:
 	if state(id) != "" or PAST.has(id) and _is(PAST[id]): return false
 	if int(text(id).chapter) == 1 and _home(_deal().get(id, "")) == 0 and not (Play.S.did.has("talk:aslak:brother") or Play.S.did.has("talk:hallveig:wait")): return false      # the story first, in the first village
-	if Play.S.season == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then
+	if Waters.season(Play.S.season) == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then
 	return not WHEN.has(id) or _is(WHEN[id])
 
 static func open_ids() -> Array: return _ids().filter(func(id): return state(id) == "open")

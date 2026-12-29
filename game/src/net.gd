@@ -13,7 +13,7 @@ var h := 0
 var free := PackedByteArray()
 var way := PackedByteArray()      ## trodden, or a floor
 var grid := AStarGrid2D.new()
-var _doors: Array = []            ## where they are, each in a wall that runs along x
+var _doors: Array = []            ## where they are (x, z), and which way each looks out: 0 is south
 
 ## l: the island; box: the ground it covers; walls and solids as Things has them; slabs: floors to walk on; doors: always kept open; middle: where they come together
 func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, doors: Array, middle: Vector2) -> void:
@@ -35,6 +35,9 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			way[k] = 1 if Land.worn_on(l, x, z) > 0.5 else 0
 	for s: Dictionary in slabs:
 		if s.get("high") or s.get("bench"): continue
+		if s.has("a") or s.has("to"):
+			_floor_on(s, y)
+			continue
 		for j in range(maxi(0, floori((s.z0 - z0) / C)), mini(h, ceili((s.z1 - z0) / C))):
 			for i in range(maxi(0, floori((s.x0 - x0) / C)), mini(w, ceili((s.x1 - x0) / C))):
 				var x := x0 + (i + 0.5) * C
@@ -51,12 +54,14 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 		if q[6] < Land.high_on(l, q[0], q[1]) + 1.6: _bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30)
 	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
 	for s: Dictionary in slabs:
-		if s.get("bench"): _bar(Vector2(s.x0, (s.z0 + s.z1) / 2.0), Vector2(s.x1, (s.z0 + s.z1) / 2.0), (s.z1 - s.z0) / 2.0 + 0.05) if s.x1 - s.x0 > s.z1 - s.z0 else _bar(Vector2((s.x0 + s.x1) / 2.0, s.z0), Vector2((s.x0 + s.x1) / 2.0, s.z1), (s.x1 - s.x0) / 2.0 + 0.05)
+		if s.get("bench") and s.has("a"): _bench(s)
+		elif s.get("bench"): _bar(Vector2(s.x0, (s.z0 + s.z1) / 2.0), Vector2(s.x1, (s.z0 + s.z1) / 2.0), (s.z1 - s.z0) / 2.0 + 0.05) if s.x1 - s.x0 > s.z1 - s.z0 else _bar(Vector2((s.x0 + s.x1) / 2.0, s.z0), Vector2((s.x0 + s.x1) / 2.0, s.z1), (s.x1 - s.x0) / 2.0 + 0.05)
 	_doors = doors
-	for d: Vector2 in doors:
+	for d: Vector3 in doors:
 		for n in 14:
 			for side: float in [-0.12, 0.12]:
-				var k := at(d.x + side, d.y - 1.3 + n * 0.2)
+				var o := Vector2(side, -1.3 + n * 0.2).rotated(-d.z)
+				var k := at(d.x + o.x, d.y + o.y)
 				if k >= 0: free[k] = 1
 	_shut_in(near(middle.x, middle.y, 8.0))
 	grid.region = Rect2i(0, 0, w, h)
@@ -69,6 +74,25 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			var k := j * w + i
 			if free[k] == 0: grid.set_point_solid(Vector2i(i, j))
 			elif way[k] == 0: grid.set_point_weight_scale(Vector2i(i, j), OFF_THE_WAY)
+
+## A floor that lies turned, or slopes.
+func _floor_on(s: Dictionary, y: PackedFloat32Array) -> void:
+	var b := Houses.box(s)
+	for j in range(maxi(0, floori((b.position.y - z0) / C)), mini(h, ceili((b.end.y - z0) / C))):
+		for i in range(maxi(0, floori((b.position.x - x0) / C)), mini(w, ceili((b.end.x - x0) / C))):
+			var f := Things.on_slab(s, x0 + (i + 0.5) * C, z0 + (j + 0.5) * C)
+			if f == INF: continue
+			var k := j * w + i
+			y[k] = maxf(y[k], f)
+			free[k] = 1
+			way[k] = 1
+
+func _bench(s: Dictionary) -> void:
+	var m := Vector2(s.x0 + s.x1, s.z0 + s.z1) / 2.0
+	var long: bool = s.x1 - s.x0 > s.z1 - s.z0
+	var e := Vector2(s.x0, m.y) if long else Vector2(m.x, s.z0)
+	var f := Vector2(s.x1, m.y) if long else Vector2(m.x, s.z1)
+	_bar(Houses.out_of(s, e.x, e.y), Houses.out_of(s, f.x, f.y), minf(s.x1 - s.x0, s.z1 - s.z0) / 2.0 + 0.05)
 
 ## What cannot be walked to from the middle of the village is no place to be: the gap between a bed and the wall.
 func _shut_in(from: int) -> void:
@@ -162,10 +186,13 @@ func path(a: Vector2, b: Vector2) -> PackedVector2Array:
 ## Who goes through a door goes through the middle of it, not along its post.
 func _through_the_middle(way_: PackedVector2Array, b: Vector2) -> void:
 	var a := way_[way_.size() - 1]
-	for d: Vector2 in _doors:
-		if (a.y - d.y) * (b.y - d.y) >= 0.0: continue
-		if absf(lerpf(a.x, b.x, (d.y - a.y) / (b.y - a.y)) - d.x) > 0.7: continue
-		var side := signf(a.y - d.y)
-		if absf(a.y - d.y) > 0.5: way_.append(Vector2(d.x, d.y + side * 0.35))
-		if absf(b.y - d.y) > 0.5: way_.append(Vector2(d.x, d.y - side * 0.35))
+	for d: Vector3 in _doors:
+		var o := Vector2(d.x, d.y)
+		var from := (a - o).rotated(d.z)      # as the door sees them: its wall along x
+		var to := (b - o).rotated(d.z)
+		if from.y * to.y >= 0.0: continue
+		if absf(lerpf(from.x, to.x, -from.y / (to.y - from.y))) > 0.7: continue
+		var side := signf(from.y)
+		if absf(from.y) > 0.5: way_.append(o + Vector2(0, side * 0.35).rotated(-d.z))
+		if absf(to.y) > 0.5: way_.append(o - Vector2(0, side * 0.35).rotated(-d.z))
 		return
