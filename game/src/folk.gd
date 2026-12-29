@@ -129,6 +129,7 @@ static func start() -> void:
 	_places = []
 	_was = ""
 	_feast_till = -1.0
+	Watch.forget()
 	_rooms = {}
 	_beds = {}
 	for r: Dictionary in Houses.rooms: if r.get("lot"): _rooms.get_or_add(Vector2(r.lot.x, r.lot.z), []).append(r)
@@ -519,7 +520,7 @@ static func _pick(q: Soul) -> Spot:
 	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
 	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
 	if h == "eve": return _or(_any(q, v.fire), _hearth(q))
-	if h == "noon" and randf() < 0.75: return _or(_any(q, v.fire), _hearth(q))
+	if h == "noon" and randf() < (0.75 if v.market.is_empty() else 0.25): return _or(_any(q, v.fire), _hearth(q))      # a town with a market eats there, standing
 	if q.at and randf() < 0.85: return q.at
 	if v.market and randf() < 0.55 and not q.role in ["merchant", "guard"]:
 		var s := _any(q, v.market)
@@ -600,6 +601,7 @@ static func _take(q: Soul, tool: String) -> void:
 
 static func tick(dt: float, h: Hero) -> void:
 	if it == null or dt <= 0.0: return
+	Watch.tick()
 	_turned = false
 	_clock += dt
 	var ph := _phase() + (" wet" if _wet() else "")
@@ -804,7 +806,7 @@ static func _in_bed(q: Soul) -> void:
 static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
 	var s := q.spot if q.st == "stay" else null
 	var him := h.p + Vector3(0, 1.62, 0)
-	var o := {"v": q.speed, "far": not near, "sit": q.sits, "rate": 0.35, "load": q.load, "held": q.held > 0.0}
+	var o := {"v": q.speed, "far": not near, "sit": q.sits, "rate": 0.35, "load": "torch" if Watch.burns(q) else q.load, "held": q.held > 0.0}
 	var level := q.level
 	if q.x > Land.UNDER: o.floor = Cave.stands
 	elif absf(level - Land.height(q.x, q.z)) > 0.03: o.floor = func(_x: float, _z: float) -> float: return level

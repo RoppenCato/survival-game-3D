@@ -29,6 +29,9 @@ def about(q):
 
 
 for q in ROWS.values(): about(q)
+ROWS.setdefault('city_fireBasket_1', {'kind': 'basket', 'walls': [[-.01, 0., .01, 0., .36, -.1, 1.5]], 'lamps': [{'x': 0., 'y': 1.20, 'z': 0., 'yaw': 0.}]})      # tools/sculpt/city_fire.py
+# what burns in the streets from dusk to morning (Angus, GD, 2026-12-29: "with their pools of warm light on the cobbles ... Few enough that dark lanes remain between them")
+BURNS = {'lamp': {'e': 1.6, 'reach': 11., 'night': 1., 'seen': 140.}, 'basket': {'e': 3.6, 'reach': 18., 'night': 1., 'size': .72, 'seen': 420.}}
 
 # Until Murray, AD has made a kind, one of home water's stands in its place: (kind, its breadth, its depth). One table, so that it is easily changed.
 INSTEAD = {'narrow': ('house', 8., 10.), 'tall': ('house', 8., 10.), 'broad': ('house', 10., 10.), 'merchant': ('house', 10., 10.), 'poor': ('store', 4., 4.)}
@@ -108,7 +111,7 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
         if t['n'] in w.stock.shapes: w.row(t['n'], yaw_row(a + np.radians(t.get('yaw', 0.))), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
     for t in q.get('gates', []):                                       # its leaves, laid open
         w.row(t['shape'], yaw_row(a + np.radians(t['open'])), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
-    for t in q.get('lamps', []): w.v['lamps'].append({'x': at(t['x'], t['z'])[0], 'y': round(y + t['y'], 3), 'z': at(t['x'], t['z'])[1], **({'l': float(isle.i)} if isle else {}), **({'e': 1.1, 'reach': 10.} if q.get('kind') == 'lamp' else {})})
+    for t in q.get('lamps', []): w.v['lamps'].append({'x': at(t['x'], t['z'])[0], 'y': round(y + t['y'], 3), 'z': at(t['x'], t['z'])[1], **({'l': float(isle.i)} if isle else {}), **BURNS.get(q.get('kind'), {})})
     for t in q.get('lamps', []) if q.get('kind') == 'lamp' else []:      # a street's lantern: its horn panes shine after dusk, on all four sides
         for k in range(4):
             c, b = at(t['x'] + np.sin(k * np.pi / 2) * .125, t['z'] + np.cos(k * np.pi / 2) * .125), a + k * np.pi / 2

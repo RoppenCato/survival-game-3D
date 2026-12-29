@@ -46,8 +46,11 @@ static func start() -> void:
 static func tick(real: float, x: float, z: float) -> void:
 	Flame.tick()
 	it._swing(real, x, z)
+	if it._evening: it._evening.visible = Main.it.sky.now.night > 0.10
 	Houses.it.tick(real)
 	for b: Dictionary in _boats: it._ride(b, x, z)
+
+var _evening: Node3D              ## what burns from dusk to morning only: street lamps, fire baskets by a gate (a lamp's `night`; `size` how high its flame, `seen` from how far)
 
 func _begin() -> void:
 	var h := Data.home()
@@ -360,7 +363,9 @@ func _flames(h: Dictionary) -> void:
 	for f: Dictionary in fires:
 		_burn(Vector3(f.x, f.y + f.high, f.z), f.size * (0.95 if f.high > 0.2 else 1.0))
 		if f.get("big") or Houses.room_at(f.x, f.z) == null: _smokes(Vector3(f.x, f.y, f.z), 420.0)
-	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), 0.13, 60.0)
+	_evening = Node3D.new()
+	add_child(_evening)
+	for f: Dictionary in lamps: _burn(Vector3(f.x, f.y, f.z), f.get("size", 0.13), f.get("seen", 60.0), _evening if f.get("night") else self)
 	for f: Dictionary in h.smokes: _smokes(Vector3(f.x, f.y, f.z), 320.0)
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
