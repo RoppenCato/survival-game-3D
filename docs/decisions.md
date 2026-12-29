@@ -41,6 +41,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T54 | **Out at the side of home, clear of every shore, the course decides** which water comes: steered north the mist takes you north from there, so nobody sails six minutes round the big island. | Keep. |
 | T55 | **The Homecoming's sign** was *othala*, a real old rune that neo-Nazis have used as an emblem (Lorne, LD). It is a bind-rune of our own now: there and back. The other old runes stay as they are. | Keep ours. |
 | T56 | **The sign of the Forest's Peace** is a plain *týr* rune: old, honest and in half of all Viking games, but a Nordic neo-Nazi movement has it in its emblem (Lorne, LD, from memory). Not changed. | Give it a bind-rune of our own too, before the game is shown to others. |
+| T57 | **The way over the sea, the second time.** Home to Skuggaby was five and a half minutes each time, most of it empty sea. Built: the first voyage is as long as before; in a water you have been in you come out of the mist a short sail (some 25 seconds) off the place you last sailed from. I recommend keeping it. The other way would be to fill the sea with more to meet. | `docs/state/waters.md` |
 
 **To decide**
 

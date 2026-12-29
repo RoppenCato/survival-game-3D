@@ -11,6 +11,7 @@ const STEERS := 40.0          ## and so near it she must head where neither lies
 const MIST := [150.0, 236.0]  ## metres from the last land: the mist begins to close, and is shut
 const OVER := 24.0            ## and so much further on than the edge (Ship.OUT) she is across
 const LANDFALL := 200.0       ## so far off the first shore she comes out of it
+const KNOWN := 230.0         ## and so far off the place where he last lay, in a water he has been in before
 const HOURS := 4.0
 
 static var mist := 0.0        ## how far it has closed, 0 to 1 (weather.gd lays it over the day's)
@@ -98,6 +99,39 @@ static func landfall(way: Vector2) -> Dictionary:
 		if _open(at, -u): return o
 	return first
 
+## He sets out from a shore: a skipper finds his way back to it.
+static func sets_out(x: float, z: float) -> void:
+	if Raid.here == "" and Land.coast(x, z) > -60.0: Play.S.here.lay = [snappedf(x, 0.1), snappedf(z, 0.1)]
+
+## In a water he knows he comes out of the mist a short sail off where he last lay, with free water all the way in, on the side nearest to where he
+## comes from; the first voyage is the whole of it. Home to Skuggaby was five and a half minutes each time, most of it with nothing to do (Wayne, QA).
+static func known(q: Dictionary) -> Dictionary:
+	var l: Variant = Play.S.here.get("lay")
+	if l == null or Waters.it.has("landfall"): return q
+	var at := Vector2(l[0], l[1])
+	var from := Vector2(q.x, q.z)
+	if at.distance_to(from) < KNOWN * 1.5: return q
+	var m := INF
+	var best := q
+	for o: Vector2 in [Vector2(1.0, 45.0), Vector2(0.8, 45.0), Vector2(1.25, 45.0), Vector2(1.0, 115.0), Vector2(1.25, 115.0), Vector2(1.5, 45.0), Vector2(1.5, 150.0)]:      # how far off, and how much of the way in may bend round something
+		var far := KNOWN * o.x
+		for i in 48:
+			var u := Vector2.from_angle(i * TAU / 48.0)
+			var p := at + u * far
+			if p.distance_to(from) >= m or Land.coast(p.x, p.y) > -34.0 or not _open(p, -u) or not _free(p, at, o.y): continue
+			m = p.distance_to(from)
+			best = {"x": p.x, "z": p.y, "yaw": atan2(-u.x, -u.y)}
+		if best != q: break
+	return best
+
+## Deep water all the way, but for the last of it before the shore.
+static func _free(a: Vector2, b: Vector2, last: float) -> bool:
+	var long := a.distance_to(b)
+	for i in int((long - last) / 6.0):
+		var p := a.move_toward(b, i * 6.0)
+		if Land.height(p.x, p.y) > -1.8: return false
+	return true
+
 ## Whether the water is deep about a place and for a while ahead of it.
 static func _open(at: Vector2, ahead: Vector2) -> bool:
 	for k in 6:
@@ -112,6 +146,7 @@ static func _open(at: Vector2, ahead: Vector2) -> bool:
 static func arrive(from: Dictionary) -> void:
 	var way: Vector2 = -(from.way as Vector2)
 	var q := landfall(way)
+	if from.get("long"): q = known(q)
 	Ship.put(q.x, q.z, q.yaw)
 	Ship.helm(1)
 	mist = 1.0

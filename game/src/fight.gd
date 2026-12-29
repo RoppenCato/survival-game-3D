@@ -230,6 +230,7 @@ static func press(on := true) -> void:
 	lmb = on
 	if not on: return
 	if rmb and shoots(): _loose()
+	elif rmb and hand_kind() in ["spear", "throw"] and RuneMoves.guard_first(): bash()
 	elif hand_kind() == "throw" or rmb and hand_kind() == "spear": throw_it()
 	elif rmb and not Main.it.hero.down: bash()
 	else: swing()
@@ -1695,7 +1696,9 @@ static func tick(dt: float, real: float) -> void:
 		if rmb and h.dash.is_empty() and _free(h.one) and _bash_cd <= 0.0: bash()
 	if _want_throw > 0.0:
 		_want_throw -= real
-		if h.dash.is_empty() and _free(h.one): throw_it()
+		if h.dash.is_empty() and _free(h.one):
+			if rmb and RuneMoves.guard_first(): bash()
+			else: throw_it()
 	if _want_dash > 0.0:
 		_want_dash -= real
 		if h.dash.is_empty(): dash()
