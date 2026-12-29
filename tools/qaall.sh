@@ -34,8 +34,8 @@ qa_build . 200
 yard_test . 200
 build_odd . 170
 yard_play . 200 ground=build
-yard_house small,two,uneven 260 ground=build
-yard_house hall,rock,pier,pond 260 ground=build
+yard_house small,two,ell,uneven 260 ground=build
+yard_house hall,turf,rock,pier,pond 260 ground=build
 playb arnor 160
 playb house 160
 playb row 160

@@ -1,7 +1,7 @@
 extends Bot
 ## Houses built piece by piece as one who looks and presses builds them, on the building ground: for each piece of a plan he stands where he sees the place, looks there, and what the game would lay of itself is held against
 ## the plan. It tells how many came right at the first look, at a second a little aside, and which never did.
-##   T=290 sh tools/run.sh ground=build bot=yard_house most=260 out=C:/folder [only=small,two,hall,uneven,rock,pier,pond] [why=1]
+##   T=290 sh tools/run.sh ground=build bot=yard_house most=260 out=C:/folder [only=small,two,hall,ell,turf,uneven,rock,pier,pond] [why=1]
 
 const W := 2.8
 const H := PI / 2
@@ -10,7 +10,7 @@ var second := 0
 var none := 0
 
 func play() -> void:
-	var only: PackedStringArray = str(main.args.get("only", "small,two,hall,uneven,rock,pier,pond")).split(",")
+	var only: PackedStringArray = str(main.args.get("only", "small,two,hall,ell,turf,uneven,rock,pier,pond")).split(",")
 	for part in only:
 		Build.clear()
 		Builder._deeds = []
@@ -298,6 +298,29 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 					say("     %s: off %.2f, for it %.2f, held %.0f, taken %s, he looks %.1f m" % [w[0], Snap._off(K, o, d, Builder.sight.t, Builder.sight.t, pl), pl.good, pl.h, pl.taken, Builder.sight.t])
 			say("   never: %s at %s turned %.2f (%d looks); first %s" % [q[0], (X.origin - Vector3(Grounds.at.x, 0, Grounds.at.y)).snapped(Vector3.ONE * 0.01), q[4], how, seen])
 			if Build.place(q[0], q[1], q[2], q[3], q[4]) == null: say("!! nor does it stand by its number")
+
+## A house round a corner, its roof with outer and inner corners: of thatch, and of turf. What corners a house can have.
+func _ell(turf := false) -> void:
+	var c := Grounds.spot(20.0 if turf else -20.0, 30.0)
+	var H := PI / 2.0
+	var y := Land.height(c.x, c.z) + 0.16
+	var L := []
+	var put := func(k: String, x: float, up: float, z: float, a: float) -> void: L.append([k, c.x + x * 2.0, y + up, c.z + z * 2.0, a])
+	for q in [[0, 0], [1, 0], [0, -1], [1, -1], [0, -2], [1, -2], [0, -3], [1, -3], [2, -2], [3, -2], [2, -3], [3, -3]]: put.call("floor", q[0], 0.0, q[1], 0.0)
+	put.call("door", 0, 0.0, 0.5, 0.0)
+	put.call("daub", 1, 0.0, 0.5, 0.0)
+	for z in [0, -1, -2, -3]: put.call("window" if z == -1 else "daub", -0.5, 0.0, z, H)
+	for z in [0, -1]: put.call("daub", 1.5, 0.0, z, H)
+	put.call("window", 2, 0.0, -1.5, 0.0)
+	put.call("daub", 3, 0.0, -1.5, 0.0)
+	for z in [-2, -3]: put.call("daub", 3.5, 0.0, z, H)
+	for x in [0, 1, 2, 3]: put.call("daub", x, 0.0, -3.5, 0.0)
+	for q in [["O", 0, 0, -H], ["O", 1, 0, 0.0], ["", 0, -1, -H], ["", 1, -1, H], ["I", 1, -2, 0.0], ["", 0, -2, -H], ["", 0, -3, -H], ["", 2, -2, 0.0], ["O", 3, -2, 0.0], ["I", 1, -3, H], ["", 2, -3, PI], ["O", 3, -3, H]]:
+		put.call(("roofT" if turf else "roof") + q[0], q[1], W, q[2], q[3])
+	await raise(L)
+	await around("ell_turf" if turf else "ell", c + Vector3(3.0, 0, -3.0), 12.0)
+
+func _turf() -> void: await _ell(true)
 
 ## Seen from outside, from two sides.
 func around(name_: String, c: Vector3, r: float) -> void:
