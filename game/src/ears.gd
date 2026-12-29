@@ -189,6 +189,7 @@ static func ground(h: Hero, deck: bool) -> String:
 		if not is_nan(lies) and p.y < lies + 0.2: return "water"
 		return "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
 	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
+	if h.on: return Tops.feels(h.on)
 	if deck or Hero._boards(p.x, p.z) > 0.0: return "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"
