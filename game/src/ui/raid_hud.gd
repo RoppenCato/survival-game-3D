@@ -81,18 +81,26 @@ func _draw() -> void:
 		UiReckoning.paint(self, Raid.last, o, w)
 	else: modulate.a = 1.0
 
-## His fellows, small, under his own bars: a name and how much is left of him.
+## His fellows under his own bars, on the same dark wood: a name and how much is left of each. More than six stand in two rows beside each other.
 func _crew() -> void:
-	var y := 118.0
-	for f: Fellow in Fellow.crew:
-		if not is_instance_valid(f.b): continue
+	var L := Fellow.crew.filter(func(f: Fellow) -> bool: return is_instance_valid(f.b))
+	if L.is_empty(): return
+	var rows := mini(6, L.size())
+	var wide := 0.0
+	for f: Fellow in L: wide = maxf(wide, UiLook.wide(f.name_ if f.name_ else f.b.K.n, 19, UiLook.bold))
+	var w := wide + 126.0
+	var o := Vector2(18, 106)
+	UiLook.box_on(get_canvas_item(), Rect2(o, Vector2(w * ceilf(L.size() / 6.0) + 26.0, rows * 28.0 + 26.0)), "wood", "board", false)
+	for n in L.size():
+		var f: Fellow = L[n]
+		var at := o + Vector2(20.0 + w * (n / 6), 15.0 + 28.0 * (n % 6))
 		var down: bool = f.mood == "down"
-		UiLook.write(self, f.name_ if f.name_ else f.b.K.n, Vector2(26, y + 12), 15, Color("e0a08c") if down else Color(UiLook.CREAM, 0.92), UiLook.bold, 0.0, 1.8)
-		var r := Rect2(104, y + 3, 78, 7)
-		draw_rect(r.grow(1.0), Color(0.13, 0.08, 0.05, 0.8))
-		if down: UiLook.write(self, "down", Vector2(110, y + 12), 13, Color("e0a08c"), UiLook.bold, 0.0, 1.4)
-		else: draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(f.b.hp / f.b.most, 0.0, 1.0), r.size.y)), Color("7fa04e") if f.b.hp > f.b.most * 0.35 else Color("c0553f"))
-		y += 19.0
+		UiLook.write(self, f.name_ if f.name_ else f.b.K.n, at + Vector2(0, 20), 19, Color("f0a48c") if down else UiLook.CREAM, UiLook.bold)
+		if down: UiLook.write(self, "is down", at + Vector2(wide + 12.0, 20), 18, Color("f0a48c"), UiLook.bold)
+		else:
+			var r := Rect2(at + Vector2(wide + 12.0, 8), Vector2(92, 11))
+			draw_rect(r.grow(2.0), Color(0.09, 0.05, 0.03, 0.95))
+			draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(f.b.hp / f.b.most, 0.0, 1.0), r.size.y)), Color("83ab4c") if f.b.hp > f.b.most * 0.35 else Color("cc5540"))
 
 func _orders() -> void:
 	var L := Fellow.words()

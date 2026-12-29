@@ -14,6 +14,7 @@ var foe: Variant = null           ## whom he fights: the hero, a Foe of the othe
 var goal := Vector2.INF           ## where he is walking to
 var stuck_n := 0                  ## how often he has had to look for another way: the tests count it
 var _way := PackedVector2Array()
+var _short := false                ## there is no way to it, and he goes as near as he can
 var _i := 0
 var _to := Vector2.INF
 var _still := 0.0
@@ -164,6 +165,8 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 		_anew = 1.0
 		_i = 1
 		_way = net.path(at, to) if net != null else PackedVector2Array([at, to])
+		_short = _way.is_empty() and net != null and net.at(at.x, at.y) >= 0 and net.at(to.x, to.y) >= 0
+		if _short: _way = net.path(at, net.short_of(at, to))      # as near as he can come
 	# he does not get on: another way, a step aside first
 	if _at == Vector2.INF or at.distance_to(_at) > 0.35:
 		_at = at
@@ -179,11 +182,24 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 	while _i < _way.size() and at.distance_to(_way[_i]) < 0.45: _i += 1
 	var next := _way[_i] if _i < _way.size() else to
 	var yaw := atan2(next.x - at.x, next.y - at.y)
+	if _short and _i >= _way.size():      # and there he stands and looks over at it; not yet where he wants to be, so he does not stand quite still to those who ask
+		_still = 0.0
+		return [0.02, yaw, 5.0]
 	var off := absf(angle_difference(b.yaw, yaw))
 	return [speed * (0.25 if off > 1.2 else 0.65 if off > 0.6 else 1.0), yaw, 9.0]
 
-## Nobody stands in another man.
+## The hero and he touch (e: towards the hero, gap: how deep). true: he has stepped aside, and the hero is not held.
+func shoved(_e: Vector2, _gap: float) -> bool: return false
+
+## Nobody stands in another man. Asked by each of all the others: who is not near his man asks every third time.
+var _near_turn := 0
+var _near_dt := 0.0
 func _keep_apart(dt: float) -> void:
+	_near_turn += 1
+	_near_dt += dt
+	if b.d > 7.0 and (_near_turn + get_instance_id()) % 3: return
+	dt = _near_dt
+	_near_dt = 0.0
 	for q: Wits in all:
 		if q == self: continue
 		var e := Vector2(b.p.x - q.b.p.x, b.p.z - q.b.p.z)

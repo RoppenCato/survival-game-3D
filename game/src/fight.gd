@@ -1610,6 +1610,7 @@ static func start(_scene: Variant = null) -> void:
 	back = 0.0
 	aware = 0.0
 	_arrows = []
+	_trails = []      # they went with the world they flew in
 	_load = null
 	_table = {}
 	_cutting = false

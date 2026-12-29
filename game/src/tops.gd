@@ -274,11 +274,16 @@ static func bar(L: Array[Stone], x: float, z: float, y: float, up: float) -> flo
 		var dz := z - s.z
 		if dx * dx + dz * dz > s.rr or s.g >= 0 and Things.off[s.g] != 0: continue
 		var h := s.high(x, z, s.map.top)
-		if h > y + up and h > m and s.high(x, z, s.map.low) < y + TALL: m = h
+		if h > y + up and h > m and _low(s, x, z, s.map.low, h) < y + TALL: m = h
 		if s.map.top2.size():
 			h = s.high(x, z, s.map.top2)
-			if h > y + up and h > m and s.high(x, z, s.map.low2) < y + TALL: m = h
+			if h > y + up and h > m and _low(s, x, z, s.map.low2, h) < y + TALL: m = h
 	return m
+
+## Where it begins there. Some squares of the stored maps know a top and no underside (a roof's edge, see make): they stood as posts from floor to ridge in the middle of a room, and he was held by nothing one could see.
+static func _low(s: Stone, x: float, z: float, of: PackedFloat32Array, top: float) -> float:
+	var l := s.high(x, z, of)
+	return l if l > NONE else top - 0.5
 
 ## The underside over his head, 1e9 for the open sky.
 static func ceiling(x: float, z: float, y: float) -> float:
@@ -438,6 +443,7 @@ static func make(name: String) -> Variant:
 				var z := z0 + (j + (f / FINE + 0.5) / FINE) * c
 				var s := _storeys(skin, faces, x, z, box)
 				for t in s.size():
+					if s[t][0] <= NONE: continue      # nothing there is no height: it must not wipe out what the ray beside it met
 					if rows[t * 2][k] <= NONE:
 						rows[t * 2][k] = s[t][0]
 						rows[t * 2 + 1][k] = s[t][1]

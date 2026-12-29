@@ -37,8 +37,17 @@ const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall"
 ## The same sound under the name a builder gave it.
 const ALSO := {"ship.beach": "ship_ground", "ship.creak": "ship_creak", "ship.furl": "sail_down", "ship.knock": "ship_bump", "ship.luff": "sail_flap", "ship.stroke": "oars_great", "ship_run": "hull_mid",
 	"arms.helm": "hithelm", "arms.mail": "mail_step"}
+## And by the size of the ship he is aboard (small, mid, great; "": as ALSO has it), so that a faering's sail is not a longship's; the oars by how many pull.
+const SIZED := {"ship.sail": ["ship.sail.small", "", "ship.sail.great"], "ship.furl": ["ship.furl.small", "", "ship.furl.great"], "ship.luff": ["ship.luff.small", "", "ship.luff.great"],
+	"ship.crack": ["", "", "ship.crack.great"], "ship.creak": ["", "", "ship.creak.great"], "ship.beach": ["", "", "ship.beach.great"]}
+const CREWS := {22: "ship.stroke.30", 11: "ship.stroke.16", 6: "ship.stroke.8", 0: "ship.stroke.4"}
+func _word(n: String) -> String:
+	if n == "ship.stroke":
+		for k: int in CREWS: if env.crew >= k: return CREWS[k]
+	var q: String = SIZED[n][HULLS.find(env.hull)] if SIZED.has(n) and env.aboard else ""
+	return q if q else ALSO.get(n, n)
 ## Within so many seconds a name is not heard again: a pack that starts up together, a shoal that leaps, an armful of logs. All others: 0.018.
-const GAP := {"wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
+const GAP := {"ship.luff": 2.2, "ship.creak": 3.4, "ship.crack": 1.6, "ship.spray": 1.7, "wolf": 0.45, "boar": 0.45, "bear": 0.7, "man": 0.2, "deer": 1.0, "crow": 0.7, "tell": 0.12, "lay": 0.07, "splash": 0.09, "thud": 0.06, "bush": 0.35}
 
 static var it: Snd
 static var pick := {"effects": "new", "music": "new", "one": {}}
@@ -134,7 +143,7 @@ func _entry(kind: String, name_: String) -> Dictionary:
 	return _look(kind, name_, want)
 
 func _look(kind: String, name_: String, want: String) -> Dictionary:
-	if kind == "sounds": name_ = ALSO.get(name_, name_)
+	if kind == "sounds": name_ = _word(name_)
 	var parts := want.split("@")
 	var key := name_ + ("@" + parts[1] if parts.size() > 1 else "")
 	for s: String in [parts[0]] + SETS:
@@ -433,7 +442,7 @@ static func around(e: Dictionary) -> void:
 	for k: String in e: it.env[k] = e[k]
 
 const HULLS := ["small", "mid", "great"]
-var env := {"hull": "small", "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
+var env := {"hull": "small", "crew": 0, "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
 	"leafy": 1.0, "lake": 0.0, "rain": 0.0, "season": "summer", "snow": 0.0, "ice": 0.0, "inside": 0.0, "fire_at": null, "brook_at": null, "lake_at": null, "sea_at": null, "trees_at": []}
 var told := -9.0
 var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0, "cricket": 1.0, "crackle": 0.3, "drop": 2.0, "creak": 12.0, "boom": 3.0, "lap": 1.0, "slap": 1.0, "icesing": 25.0}
@@ -503,7 +512,7 @@ func _ambience(dt: float) -> void:
 		elif env.lake > 0.05 and out: _single("lap", 2.0 * env.lake, env.lake_at)
 	for n: String in HULLS: _bed("hull_" + n, 0.16 + 0.84 * env.sail if aboard and n == env.hull else 0.0)
 	if next.slap <= 0.0:
-		next.slap = 1.5 - 0.9 * env.sail + randf() * 0.7
+		next.slap = (1.5 - 0.9 * env.sail + randf() * 0.7) * [1.0, 1.3, 2.4][HULLS.find(env.hull)]      # they are the small boat's; a great hull has its own weight (hull_plunge)
 		if aboard: _single("slap", 0.5 + 0.7 * env.sail, null, false)
 	# birds by day, an owl at night, crickets from dusk
 	if next.bird <= 0.0:

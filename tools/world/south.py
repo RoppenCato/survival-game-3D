@@ -6,7 +6,7 @@ import water
 from water import *
 import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
 
-w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, region='south', sea_ice=False,
+w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, smoke=.6, region='south', sea_ice=False,
           weather={'spring': [['clear', .62], ['shower', .33], ['mist', .05]], 'summer': [['clear', .88], ['shower', .10], ['mist', .02]], 'autumn': [['clear', .42], ['overcast', .15], ['rain', .28], ['storm', .05], ['mist', .10]], 'winter': [['clear', .50], ['overcast', .20], ['rain', .20], ['snow', .10]]},
           beasts={'deer': [[0, 5], [4, 2], [5, 3]], 'boar': [[0, 2], [5, 2]]})
 
@@ -110,6 +110,7 @@ town.trees(lower, free, *grid, ak.H)
 if __name__ == '__main__':
     w.wake(4, 386, 180)
     town.people(w, quay, lower, upper, top, west, east, castle)
+    print('names of the lore\'s left:', town.left())
     stand = ak._stand
     def _stand():
         stand()
@@ -123,7 +124,8 @@ if __name__ == '__main__':
         town.fronts(w, ak.lots)
         for q in town.CROSSES: town.cross(w, *q)
         for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
-        town.shut(w)
+        town.shut(w, ak)
+        town.clear(w, ak)
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
         w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.2 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
     ak._stand = _stand
@@ -138,8 +140,8 @@ if __name__ == '__main__':
         e = 395.2 - 2.5 + 2 * max(3, round(((26 if x else 30) + 2.5) / 2))
         ways += [[f'ashore jetty {x:.0f}', [[x, e - 2], [x, 398], [x, 393], [x, 385]]], [f'ashore net {x:.0f}', [[x, e + 4], [x, e - .5], [x, e - 4]]]]
     g = next(q for q in castle if q['k'] in ('saddle', 'cgate'))
-    ways.append(['castle hall', [[g['x'] + 6, g['z'] + 2], [g['x'], g['z']], [16, 50], [4, 51], [-5, 57], [-14, 58], [-14, 51], [-14, 46], [-14, 42], [-11.7, 38], [-11.7, 22], [-14, 18.4]]])
-    ways.append(['castle keep', [[4, 51], [12, 48], [14, 36], [14, 29], [14, 26.6], [14, 22]]])
-    ways.append(['castle chapel', [[18, 49], [27, 41], [33.5, 34], [33.5, 30], [33.5, 24]]])
+    ways.append(['castle hall', [[g['x'] + 6, g['z'] + 2], [g['x'], g['z']], [16, 50], [4, 51], [-5, 57], [-14, 58], [-14, 51], [-14, 46], [-14, 42.6], [-10.9, 40.6], [-10.9, 21], [-14, 18.4]]])
+    ways.append(['castle keep', [[4, 51], [2, 36], [2, 29], [5, 28.6], [7.2, 28.6], [12.4, 28.6], [14, 28.6], [14, 26], [14, 22.4]]])
+    ways.append(['castle chapel', [[17, 49.4], [24, 44], [27, 40], [27, 38.4], [27, 36], [27, 31]]])
     for x, z, to in town.LANDINGS: ways.append([f'ashore steps {x:.0f}', [[x + 9, z + 2.5], [x + 5.4, z - .3], [x + 4, z - .75], [x - .6, z - .75], [x - 1.4, z - 3], [x - 1.4, z - 8]]])
     json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

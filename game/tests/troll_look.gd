@@ -31,6 +31,10 @@ func play() -> void:
 	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
 	f = Fig.beast(a.get("who", "troll_brute"))
 	Trolls.dress(f)
+	for n in f.parts:      # nothing of him makes way for the hero here
+		for k in f.parts[n].mesh.get_surface_count():
+			var m: Material = f.parts[n].get_active_material(k)
+			if m is ShaderMaterial: m.set_shader_parameter("veil", 0.01)
 	main.add_child(f)
 	f.scale = Vector3.ONE * float(a.get("big", "1"))
 	f.position = Vector3(at.x, _ground(at.x, at.y), at.y)

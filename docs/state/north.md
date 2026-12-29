@@ -28,7 +28,7 @@ on purpose:** `ch2.gd` counts `seen:<key>` for every mark he comes near, and `se
 
 ## The Stair (`game/src/stair.gd`, a `Cave`)
 
-Warm Hall, Red Hall, Ice Hall, the lodger's hall, the crawlers' lair, the gallery, the Third Stair with its ledge over the abyss, and the trolls' own stair back up to a door barred from the hall. In the Ice Hall one may call out and is answered.
+Warm Hall, Red Hall, Ice Hall, the lodger's hall, the crawlers' lair, the gallery, the Third Stair with its ledge over the abyss (who lives down there: `docs/state/trolls.md`, "The very old one"), and the trolls' own stair back up to a door barred from the hall. In the Ice Hall one may call out and is answered.
 Who holds it stands in `HELD`: one brute, the lodger, in his hall (he comes only once); three crawlers under the roof of the lair and its ways (back after four days); one jutul in the gallery. Nobody waits above the lodger's hall: the first 87 m
 from the mouth are safe, and the first dangers are heard long before (mine).
 
@@ -45,7 +45,6 @@ from the mouth are safe, and the first dangers are heard long before (mine).
 
 ## Not there yet
 
-- What walks in the abyss under the Third Stair. The fights with the jutul and the thurs are still being tried by Stan.
 - Hrafn by the wreck; the seals, hares, reindeer; breath, rime and tracks in the snow.
 - The house at (-42.8, -35.1) looked dim though its hearth burns (no daylight at all comes in at its door); not known yet whether its light had only not settled.
 - `bot=world` is not clean every time: in some runs one of the folk (Oddny, Ketil, Bard so far) brushes a doorpost or a house's corner by a few centimetres. Not mended.

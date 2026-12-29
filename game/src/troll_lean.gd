@@ -9,6 +9,7 @@ var _watched := 0.0
 var _alone := 0.0               ## how long nobody has looked
 var _slips := 0
 var _off_to := 0.0
+var _went := -9.0
 var _grey := 0.0                ## how much a stone he looks
 
 func put(at_x: float, at_z: float) -> void:
@@ -26,6 +27,7 @@ func _stands_still() -> void:
 	_show_one = ""
 
 func calm() -> bool: return st in ["still", "graze", "leave"]
+func _torch() -> bool: return false      # a flame does not keep him off: he comes for it
 func awake() -> bool: return alive and not calm()
 
 ## Whether he is before the hero's eyes, near enough and in light enough to be seen.
@@ -48,6 +50,11 @@ func _mind(dt: float, h: Hero) -> Array:
 				_stands_still()
 				return [0.0, yaw, 0.0]
 			return [K.run, _off_to, K.turn * 2.0]
+		"away":
+			if t < 0.0 or v < 0.2 and t < 0.7:
+				_close()
+				cd = 0.0
+			return [K.run * 1.15, _off_to, K.turn * 2.4]
 	if st != "still": return super(dt, h)
 	if dummy or Beasts.at_peace() or h.down: return [0.0, yaw, 0.0]
 	if hunting and d > 34.0: hunting = false
@@ -84,7 +91,9 @@ func _wakes(aw: float, behind := false) -> Array:
 func _choose(away: float) -> Dictionary:
 	if Fight.torch_lit():
 		var b := _blow_named("snuff")
-		if d < b.from and d > b.least and away < b.off and ready_at.get("snuff", 0.0) < now: return b
+		if ready_at.get("snuff", 0.0) < now:
+			if d < b.from and d > b.least and away < b.off: return b
+			if d > b.from and _slips < 3: return {}      # the flame first: he throws nothing on the way to it
 	return super(away)
 
 func _strikes(h: Hero) -> Array:
@@ -138,8 +147,15 @@ func _goes_off() -> void:
 			best = worth
 			_off_to = w
 	t = 1.9 + rng.randf() * 0.9
-	_say("roar", 0.9)
+	_say("roar", 0.9 if _slips else 0.6)
 
 func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	if st == "slip": st = "close"
-	return super(dmg, where, hard, o)
+	var how := super(dmg, where, hard, o)
+	if how == "hit" and st in ["rouse", "roar", "close", "rest"] and d < 4.5 and now - _went > 5.0 and rng.randf() < 0.6:      # he does not stand and be cut: three long steps, and a stone from there
+		_went = now
+		_goes_off()
+		_slips -= 1
+		st = "away"
+		t = 1.7
+	return how

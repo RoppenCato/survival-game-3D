@@ -16,7 +16,7 @@ const WORTH := {
 	"ironSword": 40, "raidAxe": 30, "raidSpear": 28, "copperAxe": 22, "copperPick": 22, "ironPick": 34, "plainSword": 60, "waveSword": 150, "jarlSword": 320, "seax": 34, "shortSeax": 24, "beardedAxe": 40, "daneAxe": 75,
 	"broadSpear": 52, "longSpear": 44, "javelin": 6, "ironMace": 48, "maul": 95, "morningStar": 85, "longSword": 180, "crossbow": 160,
 	"shield": 5, "paintShield": 28, "ironShield": 60, "hideShield": 40, "quiver": 3, "tunic": 8, "trousers": 6, "shoes": 4, "wolfHood": 14, "wolfTunic": 26, "wolfCloak": 20, "bearCape": 90,
-	"cloth": 3, "reindeerHide": 6, "trollHide": 30, "ironCap": 22, "nasalHelm": 34, "spectacleHelm": 55, "crestedHelm": 160, "jarlHelm": 200, "woolHood": 9, "reindeerHood": 18, "paddedCoat": 34, "lamellarCoat": 48, "mailShirt": 90,
+	"cloth": 3, "reindeerHide": 6, "trollHide": 30, "trollTooth": 14, "ironCap": 22, "nasalHelm": 34, "spectacleHelm": 55, "crestedHelm": 160, "jarlHelm": 200, "woolHood": 9, "reindeerHood": 18, "paddedCoat": 34, "lamellarCoat": 48, "mailShirt": 90,
 	"mailCoat": 150, "jarlCoat": 340, "reindeerCoat": 46, "trollCoat": 180, "boundLegs": 14, "highBoots": 16, "furBoots": 20, "bracers": 12, "furGloves": 10, "woolCloak": 22, "jarlCloak": 120}
 
 const SHARE := 0.5            ## what he pays of a thing's worth
