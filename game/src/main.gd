@@ -5,6 +5,7 @@ extends Node3D
 
 const KEYS := {KEY_W: "w", KEY_UP: "w", KEY_S: "s", KEY_DOWN: "s", KEY_A: "a", KEY_LEFT: "a", KEY_D: "d", KEY_RIGHT: "d", KEY_SHIFT: "shift"}
 
+var came_in := 0                 ## how many ms it took until the world stood
 static var pending := {}  ## the game to go on with after the world is set up anew: {slot, name, chapter}, or {slot, save, from, way}: out of another water (crossing.gd)
 
 static var it: Main
@@ -108,7 +109,8 @@ func _ready() -> void:
 	add_child(glass)
 	_parts(glass)
 	if args.has("full"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	print("ready in ", Time.get_ticks_msec() - t0, " ms")
+	came_in = Time.get_ticks_msec() - t0
+	print("ready in ", came_in, " ms")
 	var shot: Node = load("res://src/shot.gd").new()
 	shot.main = self
 	add_child(shot)

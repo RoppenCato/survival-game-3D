@@ -565,14 +565,14 @@ class Isle:
         s.busy |= near_line(s.x, s.z, run(points, closed, 1.), K['thick'] + 3)[0] < K['thick'] / 2 + 1.2
         return s
 
-    def jetty(s, x, z, turn, long=14., boats=(), place=None, wide=2.):
-        """Boards on posts out into the water from (x, z) on the beach, the way it is turned. boats: ('small' or 'big', side -1 or 1, metres out)."""
+    def jetty(s, x, z, turn, long=14., boats=(), place=None, wide=2., ashore=None):
+        """Boards on posts out into the water from (x, z) on the beach, the way it is turned. boats: ('small' or 'big', side -1 or 1, metres out). ashore: how high a quay stands there, if it is not the ground."""
         a = float(np.radians(turn))
         dx, dz = float(np.sin(a)), float(np.cos(a))
         ex, ez = x + dx * long, z + dz * long
         s.dig((ex + dx * 4, ez + dz * 4, 9.), -2.6, 6.)
         for b in boats: s.dig(Box(x + dx * b[2] + dz * b[1] * 3.2, z + dz * b[2] - dx * b[1] * 3.2, 3.4, 8., turn), -1.5, 3.)
-        s.todo.append(('jetty', x, z, a, long, boats, wide, place))
+        s.todo.append(('jetty', x, z, a, long, boats, wide, place, ashore))
         if place:
             place.jet = {'root': [round(x, 2), round(z, 2)], 'dir': [round(dx, 3), round(dz, 3)], 'n': 4, 'boats': []}
             place.pier = {'x': round(ex - dx * 2, 2), 'z': round(ez - dz * 2, 2), 'dx': round(dx, 4), 'dz': round(dz, 4)}
@@ -858,7 +858,7 @@ class Isle:
                 w.row(w.any_of(('bFloor_1', 'bFloor_2', 'bFloor_3')), (u[0] * L / 2, (yb - ya) / 2, u[1] * L / 2, 0, 1, 0, -v[0] * wide / n / 2, 0, -v[1] * wide / n / 2), (p[0], (ya + yb) / 2, p[1]), [.80 + .14 * w.rng.random()] * 3)
             w.slabs.append({'x0': m[0] - wide / 2, 'x1': m[0] + wide / 2, 'z0': m[1] - L / 2 - .02, 'z1': m[1] + L / 2 + .02, 'y': round(ya, 3), 'to': round(yb, 3), 'a': float(np.arctan2(u[0], u[1]))})
 
-    def _jetty(s, x, z, a, long, boats, wide, place):
+    def _jetty(s, x, z, a, long, boats, wide, place, ashore=None):
         w = s.w
         c, d = np.array([x, z]), np.array([np.sin(a), np.cos(a)])
         side = np.array([d[1], -d[0]])
@@ -872,13 +872,13 @@ class Isle:
             for o in (-1, 1):
                 q = c + d * (.5 + 2 * (i - 1)) + side * o * (wide / 2 - .05)
                 w.solids.append([round(float(q[0]), 3), round(float(q[1]), 3), .12, 1.38, -99.])
-        up = s.y(*(c - d * .7))
+        up = s.y(*(c - d * .7)) if ashore is None else ashore
         if up > .95:                                                   # the shore stands higher than the boards: a slope of planks up to it
             L, m = 2.7, c + d * .55
-            n = max(1, int(round(wide / 2)))
-            for k in range(n):
-                q = m + side * ((k + .5) / n - .5) * wide
-                w.row('bFloor_1', (side[0] * wide / n / 2, 0, side[1] * wide / n / 2, 0, 1, 0, -d[0] * L / 2, (up - .78) / 2, -d[1] * L / 2), (q[0], (up + .80) / 2, q[1]), (.62, .60, .60))
+            f = 'city_plank_2'                                         # worn grey boards like the jetty's own; bFloor_1 is new wood, and yellow
+            b = w.stock.box(f)
+            u, v = wide / (b[1] - b[0]), L / (b[3] - b[2])
+            w.row(f, (side[0] * u, 0, side[1] * u, 0, 1, 0, -d[0] * v, (up - .78) / L * v, -d[1] * v), (m[0], (up + .78) / 2 - .06, m[1]), (.9, .88, .86))
             w.slabs.append({'x0': m[0] - wide / 2, 'x1': m[0] + wide / 2, 'z0': m[1] - L / 2, 'z1': m[1] + L / 2, 'y': round(up + .02, 3), 'to': .78, 'a': a})
         q = c + d * (2 * n_ - 2.5 + .10)                               # a net at its end, for who has fallen in: he swims against it and climbs
         w.row('bPierNet', yaw_row(a), (q[0], .78, q[1]), (.9, .88, .86))
