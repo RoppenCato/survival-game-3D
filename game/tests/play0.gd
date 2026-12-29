@@ -303,7 +303,14 @@ func _hunt_deer() -> void:
 			look(b.x, b.z)
 			await step()
 		key(KEY_W, false)
-		say("deer %s at %.0f m" % [b.st, dist(b.x, b.z)])
+		for side in [KEY_D, KEY_A]:      # a trunk between them: he steps aside until he sees her, as anybody would (nine arrows went into one spruce)
+			t = secs_played
+			while _hidden(b) and secs_played - t < (4.0 if side == KEY_D else 9.0):
+				key(side)
+				look(b.x, b.z)
+				await step()
+			key(side, false)
+		say("deer %s at %.0f m%s" % [b.st, dist(b.x, b.z), ", behind a tree" if _hidden(b) else ""])
 		button(MOUSE_BUTTON_RIGHT)
 		for i in 58:
 			var c: Vector3 = main.cam.global_position
@@ -319,6 +326,8 @@ func _hunt_deer() -> void:
 		if main.hands.sneak_on: tap(KEY_C)
 		if not b.alive: await _haul(b)
 	want(Play.count("venison") > 0, "venison in the bag")
+
+func _hidden(b: Variant) -> bool: return not Flight.hits(h().p + Vector3.UP * 1.45, Vector3(b.x, b.y + b.K.tall * 0.62, b.z)).is_empty()
 
 func _sleep() -> void:
 	var b: Dictionary = Things.beds[0]
