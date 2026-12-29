@@ -171,7 +171,7 @@ def lamp(x, z, turn=0.):
 
 
 LAND = [('fishRack', -20, 2, 95), ('fishRack', -23.6, 4.6, 100), ('dryingRack', 27, 3, 70), ('netRack', 4.6, -4.6, 10), ('woodshed', 63, -19, 300), ('woodpile', -56, -18, 70), ('woodpile', 72, 12, 300), ('butcherTable', 34, -5, 20),
-        ('hideFrame', 82.6, 13, 290), ('hideFrame', 81, 17, 280), ('workbench', -23, -9.6, 0), ('barrel', 16.2, -4.6, 0), ('barrel2', 17.3, -4.1, 40), ('crate', 15.4, -6.1, 15), ('sackPile', 17.6, -6.0, 80), ('beachedBoat', -46, 11, 30), ('choppingBlock', 62, -14.6, 0),
+        ('hideFrame', 82.6, 13, 290), ('hideFrame', 81, 17, 280), ('workbench', -23, -9.6, 0), ('barrel', 16.2, -4.6, 0), ('barrel2', 17.3, -4.1, 40), ('crate', 15.4, -6.1, 15), ('sackPile', 17.6, -6.0, 80), ('choppingBlock', 62, -14.6, 0),
         ('firewood', 60.4, -13.4, 70), ('cart', 74, -26, 250), ('copperOre', 87.4, -29.6, 0), ('barrel', 93.6, -30, 0), ('brineTub', -19, 7.4, 0), ('basket', -21.5, 7.6, 30)]
 for n, x, z, t in LAND: p.put(n, x, z, t)
 for x, z, t in ((9.7, -5.0, 180), (-55.5, -29.5, 60), (81.5, -27, 300), (4.2, -58.5, 0), (15.8, -58.5, 0), (42, 10.5, 150), (-31, 13.5, 220), (-70, 0, 90)): lamp(x, z, t)
@@ -202,6 +202,7 @@ def cairns(L, gap, side=1.7):
         u = u / np.linalg.norm(u)
         s = side if i % 2 else -side
         x, z = q[0] - u[1] * s, q[1] + u[0] * s
+        if np.hypot(x - 10, z + 45) < 105: continue                          # not in the town: nobody looks for the way there, and folk walked into them
         k.put(f'cairn_{1 + i % 2}', float(x), float(z), float(w.rng.uniform(0, 360)), float(w.rng.uniform(.55, .8)))
 
 
@@ -251,10 +252,10 @@ lean = np.array(yaw_row(wa)).reshape(3, 3) @ np.array([[1, 0, 0], [0, np.cos(.05
 heel = np.array([[np.cos(.10), np.sin(.10), 0], [-np.sin(.10), np.cos(.10), 0], [0, 0, 1]])
 B = heel @ np.array(yaw_row(wa)).reshape(3, 3)
 grey = (.70, .72, .76)
-for n in ('ship_knarrHull', 'ship_knarrMast'): w.row(n, list(B.reshape(9)), (wx, ICE + .18, wz), grey)
+for n in ('ship_knarrHull', 'ship_knarrMast'): w.row(n, list(B.reshape(9)), (wx, ICE - .42, wz), grey)
 c, s_ = np.cos(wa), np.sin(wa)
-w.row('ship_knarrYard', list((np.array([[np.cos(.32), np.sin(.32), 0], [-np.sin(.32), np.cos(.32), 0], [0, 0, 1]]) @ np.array(yaw_row(wa + .5)).reshape(3, 3)).reshape(9)), (wx + s_ * .6, ICE + 2.35, wz + c * .6), grey)
-for t in np.arange(-6., 6.1, 1.5): w.solids.append([round(wx + s_ * t, 3), round(wz + c * t, 3), round(1.75 - .035 * t * t, 3), round(ICE + 1.9, 3), -99., 'ship_knarrHull', 0.])
+w.row('ship_knarrYard', list((np.array([[np.cos(.32), np.sin(.32), 0], [-np.sin(.32), np.cos(.32), 0], [0, 0, 1]]) @ np.array(yaw_row(wa + .5)).reshape(3, 3)).reshape(9)), (wx + s_ * .6, ICE + 1.75, wz + c * .6), grey)
+for t in np.arange(-6., 6.1, 1.5): w.solids.append([round(wx + s_ * t, 3), round(wz + c * t, 3), round(1.75 - .035 * t * t, 3), round(ICE + 1.4, 3), -99., 'ship_knarrHull', 0.])
 for x, z, t, n in ((468, 509, 20, 'crate'), (469.5, 510, 60, 'barrel2'), (455, 510.6, 10, 'oar')): v.put(n, x, z, t)
 v.put('campfire_base', 476, 511).put('logSeat', 477.7, 512.4, 128).put('firewood', 474.2, 512.6, 30).put('hideFrame', 480.4, 510.2, 300).put('hideFrame', 481, 512.0, 285).put('fishRack', 474, 516, 70).put('bucket', 477.9, 510.2).put('rug', 479.2, 511.4, 300)
 w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': 476., 'y': round(float(v.y(476, 511)) + .1, 3), 'z': 511., 'k': 1., 'size': .9, 'big': True, 'l': float(v.i), 'high': .1})      # where Hrafn sits: a fire, a log, two skins against the wind
@@ -268,7 +269,7 @@ r.level((692, 112, 6), edge=6)
 r.snow(9, 4)
 r.wild('bare', .35)
 r.clear((692, 112, 9), True)
-r.put('varde', 692, 112, 0, .5)                                             # 1.7 m: he reaches its top stone with his hands (Angus, GD)
+r.put('cairn_2', 692, 112, 0, 1.4)                                           # 1.7 m: he reaches its top stone with his hands, and no pole stands through it (Angus, GD); mark vardey.cairn
 for x, z, t, n, k_ in ((733, 126, 70, 'cliff_1', 2.2), (712, 146, 20, 'cliff_2', 2.0), (700, 74, 190, 'cliff_1', 2.1), (660, 92, 250, 'cliff_2', 1.9), (722, 116, 40, 'rockFormation_2', 1.5), (678, 92, 200, 'rockFormation_4', 1.4), (684, 136, 0, 'rockFormation_1', 1.3)): r.put(n, x, z, t, k_)
 w.mark('vardey', 692, 112, 24)
 w.mark('vardey.cairn', 692, 112, 4)                                         # a rune lies in it: what happens there is Norm's

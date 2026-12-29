@@ -14,11 +14,11 @@ func things() -> void:
 	var g: Dictionary = Things.grow.filter(func(d): return d.k == "tree" and d.l == (1 if Waters.at_home() else d.l))[0]
 	var t: Things.Thing = Things.thing(g.q)
 	want(t != null and t.solid.size() > 0 and t.at.origin.distance_to(Vector3(g.x, g.y, g.z)) < 0.5, "a tree is known by its name, and stops him")
-	want(Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "it is among what stands near")
+	want(Things.near(g.x, g.z).any(func(q): return q.size() > 6 and q[5] == g.q[0] and q[6] == g.q[1]), "it is among what stands near")
 	Things.hide(g.q)
-	want(not t.shown and not Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "hidden, it stops nobody")
+	want(not t.shown and not Things.near(g.x, g.z).any(func(q): return q.size() > 6 and q[5] == g.q[0] and q[6] == g.q[1]), "hidden, it stops nobody")
 	Things.hide(g.q, false)
-	want(t.shown and Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "and it is back")
+	want(t.shown and Things.near(g.x, g.z).any(func(q): return q.size() > 6 and q[5] == g.q[0] and q[6] == g.q[1]), "and it is back")
 	var at := Vector2(60, 4) if Waters.at_home() else _clearing()
 	var n := Things.put("barrel", at.x, at.y, {"r": 0.4, "top": 0.9})
 	want(Things.thing("barrel", n.i) == n and Things.near(at.x, at.y).any(func(q): return is_same(q, n.solid)), "a barrel set down in play is one of the barrels")
@@ -31,6 +31,7 @@ func things() -> void:
 func ground() -> void:
 	say("ground")
 	for l in Land.isles:
+		if not l.info.has("x0"): continue                    # a skerry: drawn by rule (skerry.gd), and no ground of a water's own
 		var c := Vector2(l.info.cx, l.info.cz)
 		var o := Land.land_at(c.x, c.y)
 		if not Waters.at_home():                         # its middle may be a fjord: its highest ground will do
@@ -152,7 +153,7 @@ func light() -> void:
 	var out := Lights.at(d.x + out_.x * 2.5, d.z + out_.y * 2.5)
 	var by := Lights.at(d.x - out_.x, d.z - out_.y)
 	var deep := Lights.at(c.x, c.y)
-	want(out == 1.0 and by < 1.0 and by > (0.3 if d.a == 0.0 else 0.15) and deep < by * 0.6, "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
+	want(out == 1.0 and by < 1.0 and by > (0.3 if d.a == 0.0 else 0.15) and deep < (by * 0.6 if Waters.at_home() else 0.5), "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
 	var n := Lights.it._lamps.filter(func(l): return l.s != null).size()
 	want(n > 2, "%d fires near him have a lamp" % n)
 

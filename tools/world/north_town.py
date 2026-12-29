@@ -64,11 +64,16 @@ def lip(n, th):
     return np.interp(th, T, L), np.interp(th, T, D), K[i]
 
 
+DOOR = {}                                                               # where a house's door is: across, and out from its middle
+CLEAR = 1.05                                                            # metres a door keeps to the side of a lane's post
+
+
 def sizes():
     f = os.path.join(HERE, '../../assets/models/cold_buildings.json')
     if os.path.exists(f):
         for n, d in json.load(open(f)).items():
             if d.get('size') and d.get('doors') is not None: SIZE[n] = tuple(d['size'])
+            if d.get('doors'): DOOR[n] = d['doors'][0]['at'][0], d['doors'][0]['at'][2]
             if d.get('roof') and n in HIGH: HIGH[n] = d['roof']['eave'], d['roof']['ridge']
 
 
@@ -135,6 +140,10 @@ def ground(x, z):
 def houses():
     """[(kind, x, z, yaw, floor, name)]: the yaw as the game counts it, 0 looks south."""
     out = []
+    posts = {n: [] for n in LANES}
+    for k, x, z, a, y, long in lanes(bare=True):
+        n = min(LANES, key=lambda q: abs(LANES[q][1] - y))
+        if abs(LANES[n][1] - y) < .3 and k in ('cold_lane_1', 'cold_lane_2', 'cold_lane_3') and abs(np.cos(a - np.arctan2(x - C0[0], z - C0[1]))) < .3: posts[n].append(float(np.degrees(np.arctan2(x - C0[0], z - C0[1]))))
     part = lambda k: (k.split(':') + [''])[:2]
     for n, parts in ROWS.items():
         R, y = LANES[n]
@@ -150,7 +159,14 @@ def houses():
                 th = t + q / 2
                 t += q + max(0, left) / len(L)
                 s = np.sin(len(out) * 2.4 + 1.)                          # none stands quite as the next: a little turned, a little back
-                x, z = at(R - 3.5 - SIZE[k][1] / 2 - (.45 + .45 * np.sin(len(out) * 3.7)) * (k != TR), th)
+                back_, yaw = R - 3.5 - SIZE[k][1] / 2 - (.45 + .45 * np.sin(len(out) * 3.7)) * (k != TR), np.radians(th + 5. * s)
+                x, z = at(back_, th)
+                # the roof's posts stand in the middle of each length: a door lies between two of them, so the house goes along the lane until its door is clear
+                dx, dz = x + DOOR[k][0] * np.cos(yaw) + DOOR[k][1] * np.sin(yaw), z - DOOR[k][0] * np.sin(yaw) + DOOR[k][1] * np.cos(yaw)
+                off = min(((np.degrees(np.arctan2(dx - C0[0], dz - C0[1])) - q_) * np.pi / 180 * (R - 2.45) for q_ in posts[n]), key=abs, default=9.)
+                if abs(off) < CLEAR:
+                    th += np.degrees((CLEAR - abs(off)) * (1 if off >= 0 else -1) / back_)
+                    x, z = at(back_, th)
                 out.append((k, float(x), float(z), float(np.radians(th + 5. * s)), y, who))
     x, z = at(HALL[0] - SIZE['cold_hall'][1] / 2, 0)
     out.append(('cold_hall', x, z, 0., HALL[1], 'hall'))

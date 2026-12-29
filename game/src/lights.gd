@@ -95,7 +95,7 @@ static func source(at: Vector3, e: float, reach: float, col := HEARTH, day := 1.
 	s.e = e
 	s.reach = reach
 	s.col = col
-	s.day = 1.0 if at.x > Land.UNDER else day      # there is no day in the caves
+	s.day = 1.0 if at.x > Land.UNDER and not Waters.at_home() else day      # no day comes into the north's cave
 	s.under = Houses.room_at(at.x, at.z) != null
 	sources.append(s)
 	return s
