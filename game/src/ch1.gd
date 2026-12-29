@@ -529,15 +529,14 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	_speaks(add, p, h)
 	var mouth: Dictionary = Cave.MOUTH
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
-	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)
 	var a = altar()
 	if a and c().get("blot", 0) == 1 and _dist(a, p) < 3.0: add.call("Lay a wolf on the altar", a.x, a.y + 1.8, a.z, 0.6, UI.note.bind("Kill a wolf, take it on your shoulders and carry it here"))
 	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, -1.5, dusk)   # somebody with a word for him stands there too: what he looks at decides
 	if _stone and c().get("rite") and Play.talk == null and _dist(_stone, p) < 2.4: add.call("Lay your hand on the stone", _stone.x, _stone.y + 1.95, _stone.z, -1.0, _take_rune)
 	for s in Build.pieces:
 		if s.k in ["claim", "claim2"] and _dist(s, p) < 2.3: _at_stone(s, add)
-		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag"))
-		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag"))
+		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "make"))
+		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "make"))
 	for f in Village.fires:
 		if f.get("big") and int(f.get("l", 0)) != 3 and _dist(f, p) < 2.6:
 			if pot_has_more(): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.9, _pot)
@@ -550,16 +549,6 @@ static func _at_stone(s: Dictionary, add: Callable) -> void:
 	if s.k == "claim": add.call("Carve your name", s.x, s.y + 0.9, s.z, -0.4, _carve.bind(s))
 	elif c().get("filled"): add.call("Raise it", s.x, s.y + 0.9, s.z, -0.4, _lift.bind(s))
 	else: add.call("Pour blood in the runes", s.x, s.y + 0.9, s.z, -0.4, _pour.bind(s) if Play.can(blood) else UI.lack.bind(blood), {"c": blood})
-
-## The lookout on the mountain: the whole of home water, once.
-static func _look_out() -> void:
-	c().look = 1
-	for q in CLUES:
-		if _where(q) and q.id != "cave" and not c().get_or_add("clues", {}).has(q.id): c().clues[q.id] = 0
-	UI.reach()
-	UI.card("Home water", "From up here you can see every island of it.")
-	Snd.say("page", 3.0)
-	Play.save()
 
 # ---- wolves by night: three or four together, round about him, kept off by a torch (Robin, 2026-10-29) ----
 

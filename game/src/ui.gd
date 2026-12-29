@@ -22,7 +22,7 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5, "mic": "Default"}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "bags": "right", "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5, "mic": "Default"}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
 static var at := Vector2.ZERO           ## where the pointer is on the glass, in units
 static var shift := false               ## he holds it
@@ -225,7 +225,7 @@ static func face(who: String) -> Texture2D:
 		_faces[k] = load(path) if k and ResourceLoader.exists(path) else null
 	return _faces[k]
 
-## The whole picture for a moment: "hurt", "white" (lightning), "mark" (a thing is his).
+## The whole picture for a moment: "hurt", "white" (lightning).
 static func flash(k: Variant, a: float = 1.0) -> void:
 	flashes[k] = maxf(flashes.get(k, 0.0), a)
 
@@ -349,7 +349,6 @@ static func ending(of := "") -> void:
 # ---- what of the world he has seen (src/ui/chart.gd) ----
 
 static func fog() -> String: return UiChart.fog_text()
-static func reach() -> void: UiChart.see_all()
 static func map_tick() -> void: UiChart.tick()
 
 # ---- the pointer ----
@@ -416,7 +415,7 @@ func _news(dt: float) -> void:
 		if _open == "": told_keys.t -= dt
 		if told_keys.t <= 0.0: told_keys = {}
 	for k in flashes.keys():
-		flashes[k] -= dt * {"hurt": 2.9, "white": 2.6, "mark": 1.4}.get(k, 2.0)
+		flashes[k] -= dt * {"hurt": 2.9, "white": 2.6}.get(k, 2.0)
 		if flashes[k] <= 0.0: flashes.erase(k)
 	var was := moving
 	moving = not (toasts.is_empty() and cards.is_empty() and quest_news.is_empty() and made_news.is_empty() and noted.is_empty())

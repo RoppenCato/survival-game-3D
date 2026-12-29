@@ -5,7 +5,7 @@ extends RefCounted
 ## move is the rune's (src/rune_moves.gd). Four are gifts of the body: hand, foot, eye and heart; theirs are always with him (src/rune_gifts.gd). What runes lay on a foe is in src/rune_marks.gd.
 ## At a season's end a beast is laid on his stones, a storm comes up, three stones rise and he takes one; lightning breaks the others, and by morning the season has turned. The beast decides how strong
 ## the offer is. Every rune he owns stands as a small stone round the altar, and only there is another woken, with his own blood. A rune grows as it is used, twice.
-## Ár and Bear strength (Play.S.runes) are gifts and are always with him.
+## Ár, Bear strength and the Stray (Play.S.runes) are gifts and are always with him.
 
 const LONG := 6                 ## days a season lasts at the least; after that it waits for him (Robin, 2026-10-23)
 const FIRE := 9.0               ## a fire of his must burn this near
@@ -15,6 +15,7 @@ const BEAST := {"boar": "gentle", "deer": "gentle", "wolf": "strong", "bear": "w
 const HEART := {"bearHeart": "bear", "trollHeart": "troll"}      ## too great to be carried: their heart is laid there in their stead
 const MOVES := ["heavy", "guard", "dash", "shot"]
 const GIFTS := ["hand", "foot", "eye", "heart"]
+const ALWAYS := ["ar", "strong", "axeback"]
 const PLACE := {"heavy": "Heavy blow", "guard": "Guard's blow", "dash": "Dash", "shot": "Shot and throw", "hand": "Hand", "foot": "Foot", "eye": "Eye", "heart": "Heart"}
 ## What he does to use a place, said with the key; and for a gift what it is about.
 const HOW := {"heavy": ["Left mouse", "held"], "guard": ["Right mouse", "Left mouse"], "dash": ["Q"], "shot": ["Right mouse", "Left mouse"], "hand": "how you strike", "foot": "how you move", "eye": "what you see and find", "heart": "what you can bear"}
@@ -215,6 +216,7 @@ static func list() -> Array:
 	var o := []
 	if Play.S.runes.has("ar"): o.append({"id": "ar", "n": "Ár", "x": Text.file("ui")["rune.ar.gives"], "slot": "", "on": true})
 	if Play.S.runes.has("strong"): o.append({"id": "strong", "n": Text.file("ui")["rune.strong"], "x": Text.file("ui")["rune.strong.gives"], "slot": "", "on": true})
+	if Play.S.runes.has("axeback"): o.append({"id": "axeback", "n": called("axeback"), "x": Text.file("ui")["rune.axeback.gives"], "slot": "", "on": true})
 	for id: String in Play.S.lib:
 		if DEF.has(id): o.append({"id": id, "n": called(id), "x": DEF[id].x, "slot": DEF[id].slot, "on": on(id)})
 	return o

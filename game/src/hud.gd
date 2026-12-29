@@ -138,8 +138,7 @@ func _health(dt: float) -> void:
 	var mat: ShaderMaterial = edges.material
 	mat.set_shader_parameter("red", red)
 	mat.set_shader_parameter("white", f.get("white", 0.0))
-	mat.set_shader_parameter("gold", f.get("mark", 0.0))
-	edges.visible = red > 0.004 or f.get("white", 0.0) > 0.004 or f.get("mark", 0.0) > 0.004
+	edges.visible = red > 0.004 or f.get("white", 0.0) > 0.004
 
 # ---- health and breath, and what a meal gave him ----
 
@@ -167,7 +166,8 @@ func _draw_bars(c: Control) -> void:
 		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 35), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
 
 func _bars_at() -> Vector2:
-	return Vector2(18 if UI.is_open() != "bag" else UiBag.EDGE + UiBag.W + 22.0, 16)      # beside the boards while they stand there
+	if UI.is_open() != "bag" or UiBag.beside() and (not UI.it.panels.bag.left.has_area() or UI.it.panels.bag.left.position.y >= UiBag.HIGH): return Vector2(18, 16)
+	return Vector2(UiBag.EDGE + (UiBag.BIG.x if UiBag.beside() else UiBag.W + 10.0 + UiBag.STRIP.x) + 22.0, 16)      # beside the boards while they stand there
 
 ## What is at work in him, and where each stands under his health: [its name, its middle]. What has nothing left to give is not shown.
 func buffs_at() -> Array:
@@ -453,6 +453,7 @@ func _prompt(c: Control) -> void:
 	c.modulate.a = 1.0
 	c.draw_style_box(_pill, Rect2(q.x - w / 2.0, q.y - 19.0, w, 38.0))
 	if not dull: UiLook.key(c, "E", Vector2(q.x - w / 2.0 + 23.0, q.y))
+	if Main.it.holds > 0.0: c.draw_arc(Vector2(q.x - w / 2.0 + 23.0, q.y), 18.0, -PI / 2.0, -PI / 2.0 + TAU * minf(1.0, Main.it.holds), 32, UiLook.GOLD, 3.4, true)
 	UiLook.write(c, hint.label, Vector2(q.x - w / 2.0 + (15.0 if dull else 45.0), q.y + 6.8), 21, UiLook.DIM if dull else UiLook.BRIGHT, UiLook.medium)
 	if hint.get("sub"):   # what it does, in small letters under it
 		var lines := UiMini._broken(hint.sub, 340.0, 19)
@@ -583,7 +584,7 @@ func _draw_news(c: Control) -> void:
 
 func _toasts(c: Control) -> void:
 	var p := Vector2(size.x / 2.0 + 236.0, size.y - 46.0)
-	if UI.is_open() != "": p = Vector2(size.x - 280.0 if UI.is_open() != "bag" else size.x / 2.0, size.y - 46.0)
+	if UI.is_open() != "": p = Vector2(size.x - 280.0 if UI.is_open() != "bag" else size.x / 2.0, size.y - 46.0 if UI.noted.is_empty() else size.y - 111.0)      # over a note, not under it
 	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
 	elif Builder.on: p.x = size.x / 2.0 + 480.0      # past the building keys
 	elif Play.hand_kind_of(Play.in_hand()) in Arms.SHOOTS: p.x += 14.0 + 56.0 * maxi(1, Goods.ARROWS.filter(func(k: String) -> bool: return Play.count(k) > 0).size())      # beside the arrows, not over them
@@ -677,11 +678,14 @@ func _gifts(c: Control, q: Dictionary) -> void:
 		if not g.has("t"): continue
 		tall += 28.0
 		broad = maxf(broad, UiLook.wide(g.t, 21, UiLook.bold_italic) + 20.0)
+	if a <= 0.0: return      # while the news waits (at Arnor's meal) its shadow alone stood there, an empty box (Robin, 2026-12-29)
 	_pill.bg_color.a = 0.78 * a
 	_pill.border_color.a = 0.40 * a
+	_pill.shadow_color.a = 0.28 * a
 	c.draw_style_box(_pill, Rect2((size.x - broad) / 2.0 - 14.0, y - 8.0, broad + 28.0, tall + 14.0))
 	_pill.bg_color.a = 0.84
 	_pill.border_color.a = 0.45
+	_pill.shadow_color.a = 0.28
 	var x := (size.x - wide) / 2.0 + 10.0
 	for g: Dictionary in things:
 		var b := Rect2(x, y, 44.0, 44.0)

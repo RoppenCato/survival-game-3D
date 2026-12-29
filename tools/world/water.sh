@@ -4,4 +4,4 @@ cd "$(dirname "$0")/../.." || exit 1
 . tools/gate.sh; gate 2
 f=tools/world/$1_lay.py; [ -f "$f" ] || f=tools/world/$1.py
 [ -f "$f" ] || { echo "there is no $f"; exit 1; }
-shift; python "$f" "$@"
+w=$1; shift; python "$f" "$@" && { [ ! -f "game/data/$w/home.json.gz" ] || python tools/world/heights.py "$w"; }

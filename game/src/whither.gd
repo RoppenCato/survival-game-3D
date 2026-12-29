@@ -1,0 +1,138 @@
+class_name Whither
+extends RefCounted
+## Where a quest leads (Robin, 2026-12-29: "Follow on the map" did nothing): one place for the quest he follows, by how far he has come with it, ringed on both maps. A place he has not seen is
+## a wide ring on the empty paper, somewhere there, and tells no name. What has no place of its own (make a bow) has none, and the log says so.
+
+const AFTER := 0.4            ## asked by both maps, every frame
+const WIDE := {"isle": 95.0, "way": 60.0}      ## how wide the ring is about what is no single spot, metres; else 14, and 40 where he has not been
+
+## The story's quests: [till when, where], the first whose time is not over holds. A where: a name in small letters (a person), isle:<n> of home water, at:<place of waters.json>, way:<water>, and cave, boat, ship, home, house, altar.
+const LEADS := {
+	"quest.shore": [[null, "arnor"]],
+	"quest.arnor.house": [["mended:house", "house"], [null, "arnor"]],
+	"quest.arnor.deer": [[null, "arnor"]],
+	"quest.sail-east": [["mended:boat", "boat"], ["talk:arnor:boat", "arnor"], [null, "isle:1"]],
+	"quest.aslak.brother": [["held:adze", "cave"], [null, "aslak"]],
+	"quest.village.blot": [["talk:hallveig:wait", "hallveig"], ["rite", "altar"], [null, "hallveig"]],
+	"quest.aslak.boat": [["learnt:ship", "aslak"], [null, "ship"]],
+	"quest.sail": [["swapped:loomParts", "jorunn"], ["held:flax", "isle:3"], ["learnt:sail", "aslak"], [null, "home"]],
+	"quest.sail-out": [[null, "ship"]],
+	"quest.elm-bow": [["held:elmWood", "isle:4"]],
+	"quest.fish": [["talk:gamli:lesson", "gamli"]],
+	"quest.saltvik": [[null, "jorunn"]],
+	"quest.old-man": [[null, "isle:3"]],
+	"quest.pot": [[null, "aslak"]],
+	"quest.south": [[null, "at:steinborg"]],
+	"quest.jarl": [[null, "onund"]],
+	"quest.raid": [["raided:any", "at:skarvik"], [null, "onund"]],
+	"quest.men": [["hird:1", "at:inn"]],
+	"quest.copper": [["talk:arnor:copper", "arnor"], [null, "home"]],
+	"quest.north": [["seen:skuggaby", "at:skuggaby"], [null, "grima"]],
+	"quest.apple": [["talk:mosa:need", "mosa"], ["has:apple:1", "at:epleton"], [null, "mosa"]],
+	"quest.lodger": [["killed:brute", "at:redhall"], [null, "mosa"]],
+	"quest.hill": [[null, "at:rimfonn"]],
+	"quest.vesterborg": [[null, "at:vesterborg"]],
+	"quest.keys": [["held:thorgunnaKeys", "onund"], [null, "arnor"]],
+	"quest.alfric": [["seen:vrakey", "at:vrakey"], [null, "alfric"]],
+	"quest.bell": [[null, "grima"]],
+	"quest.noon": [[null, "way:south"]],
+	"quest.yard": [["launched:great", "ship"], [null, "rane"]],
+	"quest.cairn": [[null, "at:vardey"]]}
+
+static var _is := {}
+static var _of := ""
+static var _when := -100000
+
+## The place of the quest he follows: {x, z, r, known}, or {}.
+static func now() -> Dictionary:
+	var id := Quests.followed()
+	var t := Time.get_ticks_msec()
+	if id != _of or t - _when > AFTER * 1000.0:
+		_of = id
+		_when = t
+		_is = of(id)
+	return _is
+
+static func of(id: String) -> Dictionary:
+	if id == "" or Arena.here or Grounds.on(): return {}
+	if Tasks.of(id): return _small(Tasks.of(id))
+	for q: Array in LEADS.get(id, []): if q[0] == null or not Quests.met(q[0]): return _spot(q[1])
+	return {}
+
+## A small one: the place that is to be found, else whoever asked for it.
+static func _small(id: String) -> Dictionary:
+	var q := Tasks.text(id)
+	if q.is_empty(): return {}
+	if q.kind == "find" and not Tasks.ready(id):
+		var at := Tasks.lies(id)
+		if at: return _spot(at)
+	var who: String = Tasks._kept(id).get("who", "")
+	return _spot(who) if who else {}
+
+static func _ring(x: float, z: float, r := 14.0) -> Dictionary:
+	var known: bool = UiChart.seen(x, z)
+	return {"x": x, "z": z, "r": r if known else maxf(r, 40.0), "known": known}
+
+static func _spot(w: String) -> Dictionary:
+	var a := w.get_slice(":", 1)
+	match w.get_slice(":", 0):
+		"isle":
+			if not Waters.at_home(): return _way("home")
+			var l: Dictionary = Ch1._land(int(a))
+			return _ring(l.cx, l.cz, minf(l.r * 0.8, WIDE.isle))
+		"way": return _way(a)
+		"look": return _ring(Ch1.LOOKOUT.x, Ch1.LOOKOUT.y) if Waters.at_home() else _way("home")
+		"at": return _at(a)
+		"cave", "altar", "house":
+			if not Waters.at_home(): return _way("home")
+			if w == "house": return _ring(0.0, 24.0, 9.0)
+			if w == "cave": return _ring(Data.home().mouth.x, Data.home().mouth.z)
+			var s = Ch1.altar()
+			return _ring(s.x, s.z, 9.0) if s else {}
+		"boat": return _ring(Boat.at().x, Boat.at().z, 9.0) if Boat.at() else {}
+		"ship": return _ring(Ship.all[0].x, Ship.all[0].z, 12.0) if Ship.all.size() else _spot("home")
+		"home":
+			var h = Ch1.land()
+			return _ring(h.x, h.z, 20.0) if h else {} if Waters.at_home() else _way("home")
+	return _who(w)
+
+## Somebody: where he stands now, else the place he lives in.
+static func _who(n: String) -> Dictionary:
+	var name_: String = Quests.NAMES.get(n, n)
+	if n == "arnor" or n == "Arnor":
+		if Main.it.smith: return _ring(Main.it.smith.x, Main.it.smith.z, 8.0)
+		return {} if Waters.at_home() else _way("home")
+	var p = Folk.by_name(name_)
+	if p: return _ring(p.x, p.z, 8.0)
+	var o := Ch2.who(name_)
+	if o.has("at"): return _at(o.at)
+	if not Waters.at_home(): return _way("home")
+	for i: int in Folk.WHO: for q: Array in Folk.WHO[i]: if q[0] == name_: for v: Dictionary in Village.places: if int(v.i) == i: return _ring(v.x, v.z, 30.0)
+	return {}
+
+## A place of the south's or the north's by its key, and from another water the way there.
+static func _at(key: String) -> Dictionary:
+	var p := Ch2.place(key)
+	var water: String = p.get("water", Waters.now)
+	if water != Waters.now: return _way(water)
+	for v: Dictionary in Village.places: if v.get("key", "") == key: return _ring(v.x, v.z, 30.0)
+	if Waters.it.marks.has(key):
+		var m: Array = Waters.it.marks[key]
+		if m[3] and not Cave.inside(): return _ring(Data.home().mouth.x, Data.home().mouth.z)
+		return _ring(m[0], m[1], clampf(m[2], 9.0, 60.0))
+	if RaidPlaces.ids().has(key):
+		var at: Vector2 = RaidPlaces.middle(key)
+		return _ring(at.x, at.y, 30.0)
+	return _at(p["in"]) if p.has("in") else {}
+
+## Another water: out past the last land on the side it lies. From the south to the north it goes by home.
+static func _way(water: String) -> Dictionary:
+	if water == Waters.now: return {}
+	var side := ""
+	for w: String in Waters.it.next: if Waters.it.next[w] == water: side = w
+	if side == "":
+		for w: String in Waters.it.next: if Waters.it.next[w] == "home": side = w
+	if side == "": return {}
+	var d: Vector2 = Crossing.WAYS[side]
+	var h := Vector2(Waters.it.heart[0], Waters.it.heart[1]) + d * (Vector2(Waters.it.reach[0], Waters.it.reach[1]) - Vector2(70, 70))
+	return {"x": h.x, "z": h.y, "r": WIDE.way, "known": false}

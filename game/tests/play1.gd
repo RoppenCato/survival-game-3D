@@ -432,10 +432,10 @@ func _mountain() -> void:
 	await _hour(10.0)
 	var L := Ch1.LOOKOUT
 	await tp(L.x + 1.6, L.y + 1.2, L.x, L.y)
-	want(await use("Look out"), "the lookout: " + label())
+	await until(func(): return Play.S.c1.has("look"), 4.0)
 	await secs(1.5)
 	await pic("lookout", {"dist": 6.0, "pitch": 0.12})
-	want(Play.S.c1.has("look"), "he has seen the islands round")
+	want(Play.S.c1.has("look") and Play.S.high.has("home.1"), "he has been at the lookout: the big island is on his map")
 	await tp(L.x, L.y + 6.0)
 	await step(20)
 	var l := near(func(g): return g.k == "roseroot")

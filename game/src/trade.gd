@@ -10,12 +10,12 @@ const WORTH := {
 	"wood": 0.1, "stone": 0.1, "fiber": 0.1, "flint": 0.5, "leather": 3, "sinew": 2, "antler": 3, "salt": 2, "rope": 3, "flax": 0.5, "elmWood": 0.5, "timber": 2, "sailcloth": 6, "wolfPelt": 6, "bearPelt": 40,
 	"copperOre": 3, "copperBar": 7, "ironBar": 10, "charcoal": 0.5, "rivet": 1, "tar": 1, "wolfBlood": 6,
 	"apple": 1, "berries": 0.2, "mushroom": 0.5, "angelica": 1, "roseroot": 2, "fish": 1, "boarMeat": 1, "venison": 1, "meat": 2, "roastBoar": 2, "roastVenison": 2, "cookedMeat": 3, "grilledFish": 2, "smokedFish": 3,
-	"boarStew": 5, "venisonBerries": 5, "angelicaBroth": 4, "fishSoup": 5, "healingDrink": 8,
+	"boarStew": 5, "venisonBerries": 5, "angelicaBroth": 4, "fishSoup": 5, "healingDrink": 8, "leafRoast": 5, "reindeerStew": 7, "amberNecklace": 45,
 	"arrow": 0.1, "flintArrow": 0.3, "ironArrow": 1, "bodkinArrow": 1.5,
 	"woodSword": 1, "stoneAxe": 1, "stonePick": 1, "stoneSpear": 1, "flintAxe": 3, "flintPick": 3, "flintSpear": 3, "throwAxe": 0.5, "cudgel": 1, "bow": 3, "elmBow": 12, "hornBow": 45,
 	"ironSword": 40, "raidAxe": 30, "raidSpear": 28, "copperAxe": 22, "copperPick": 22, "ironPick": 34, "plainSword": 60, "waveSword": 150, "jarlSword": 320, "seax": 34, "shortSeax": 24, "beardedAxe": 40, "daneAxe": 75,
 	"broadSpear": 52, "longSpear": 44, "javelin": 6, "ironMace": 48, "maul": 95, "morningStar": 85, "longSword": 180, "crossbow": 160,
-	"shield": 5, "paintShield": 28, "ironShield": 60, "hideShield": 40, "quiver": 3, "tunic": 8, "trousers": 6, "shoes": 4, "wolfHood": 14, "wolfTunic": 26, "wolfCloak": 20, "bearCape": 90,
+	"beltPouch": 8, "clothSack": 18, "handleBag": 70, "shield": 5, "paintShield": 28, "ironShield": 60, "hideShield": 40, "quiver": 3, "tunic": 8, "trousers": 6, "shoes": 4, "wolfHood": 14, "wolfTunic": 26, "wolfCloak": 20, "bearCape": 90,
 	"cloth": 3, "reindeerHide": 6, "trollHide": 30, "trollTooth": 14, "ironCap": 22, "nasalHelm": 34, "spectacleHelm": 55, "crestedHelm": 160, "jarlHelm": 200, "woolHood": 9, "reindeerHood": 18, "paddedCoat": 34, "lamellarCoat": 48, "mailShirt": 90,
 	"mailCoat": 150, "jarlCoat": 340, "reindeerCoat": 46, "trollCoat": 180, "boundLegs": 14, "highBoots": 16, "furBoots": 20, "bracers": 12, "furGloves": 10, "woolCloak": 22, "jarlCloak": 120}
 
@@ -29,7 +29,7 @@ const WHO := {
 	"skjalm": {"sub": "Arms", "sells": {"ironArrow": 60, "javelin": 9, "shortSeax": 2, "seax": 2, "raidAxe": 2, "raidSpear": 2, "ironSword": 2, "paintShield": 2, "ironCap": 2}, "out": 3,
 		"rare": ["crestedHelm", "nasalHelm", "mailShirt", "longSword", "crossbow", "morningStar", "waveSword", "bodkinArrow", "daneAxe"],
 		"wants": ["arms", "shields", "wolfPelt", "bearPelt", "trollHide", "trollTooth"]},
-	"estrid": {"sub": "Cloth", "sells": {"cloth": 24, "sailcloth": 6, "leather": 20, "flax": 40, "woolHood": 2, "boundLegs": 1, "woolCloak": 1}, "out": 1, "rare": ["paddedCoat", "highBoots", "wolfCloak"], "wants": ["worn", "leather", "wolfPelt", "bearPelt", "trollHide", "flax", "sailcloth"]},
+	"estrid": {"sub": "Cloth", "sells": {"cloth": 24, "sailcloth": 6, "leather": 20, "flax": 40, "woolHood": 2, "boundLegs": 1, "woolCloak": 1, "handleBag": 2}, "out": 1, "rare": ["paddedCoat", "highBoots", "wolfCloak"], "wants": ["worn", "leather", "wolfPelt", "bearPelt", "trollHide", "flax", "sailcloth"]},
 	"bodil": {"sub": "Food", "sells": {"apple": 24, "smokedFish": 8, "salt": 20, "boarStew": 4, "mushroom": 12}, "out": 1, "rare": ["healingDrink", "venisonBerries", "angelicaBroth"], "wants": ["food", "raw", "salt"]},
 	"eadric": {"sub": "Smith's gear", "sells": {"ironBar": 16, "copperBar": 12, "charcoal": 40, "copperAxe": 1, "copperPick": 1}, "out": 1, "rare": ["ironPick", "beardedAxe", "ironMace"],
 		"wants": ["copperOre", "copperBar", "ironBar", "charcoal", "arms", "antler"]},

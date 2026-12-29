@@ -8,29 +8,33 @@ const NUMBER := ["none", "one", "two", "three", "four", "five", "six", "seven", 
 const TENS := {20: "twenty", 30: "thirty"}
 const MOST := 5                  ## so many he may have taken on at once
 const CALLS := 2                 ## and so many call to him in one village at a time
-const HERE := ["mushrooms4", "roseroot3", "lookout", "deer2", "boars3", "wolves4", "salt4"]     ## asked on the big island only, where the cave, the mountain and the beasts are
+const HERE := ["mushrooms4", "roseroot3", "lookout", "deer2", "boars3", "wolves4", "salt4", "cutDeer5", "cutWolf5", "necklace"]     ## asked on the big island only, where the cave, the mountain and the beasts are
 
 ## what must be true before it is asked: conditions as in quests.json
 const WHEN := {
-	"arrows0": {"all": ["made:bow", "talk:arnor:deer"]}, "wood0": {"any": ["gave:roastVenison:arnor", "task:arrows0"]}, "boars0": {"any": ["gave:roastVenison:arnor", "task:wood0"]},
-	"wolves4": {"any": ["killed:wolf", "talk:hallveig:wait"]}, "mushrooms4": "seen:cave", "roseroot3": "talk:aslak:brother", "lookout": "talk:aslak:brother",
+	"wood0": {"all": ["made:bow", "talk:arnor:deer"]}, "boars0": {"any": ["gave:roastVenison:arnor", "task:wood0"]}, "cutBoar5": {"any": ["task:boars0", "talk:aslak:brother"]},
+	"wolves4": {"any": ["killed:wolf", "talk:hallveig:wait"]}, "mushrooms4": "seen:cave", "roseroot3": "talk:aslak:brother", "lookout": "talk:aslak:brother", "necklace": {"any": ["seen:cave", "talk:aslak:brother"]},
+	"cutDeer5": "butchered:deer", "cutWolf5": "killed:wolf", "axe10": "held:throwAxe", "dishRoast": "held:roastVenison",
 	"salt4": {"any": ["talk:jorunn:greet", "heard:salt"]}, "elm4": {"any": ["landed:almey", "heard:elm", "held:elmWood"]}, "timber3": "held:flintAxe", "stew1": "held:d_boarStew",
-	"flintArrows10": "held:flint", "flintAxe1": "held:flint", "fish5": "talk:gamli:meet", "skerry": {"any": ["talk:gamli:meet", "claimed"]}}
+	"flintAxe1": "held:flint", "fish5": "talk:gamli:meet", "skerry": {"any": ["talk:gamli:meet", "claimed"]}}
 ## and what makes it too late to ask
 const PAST := {"wood0": "whole", "flintAxe1": "held:flintAxe", "lookout": "look", "skerry": "seen:skerry"}
 
-## What it pays: something to use, never what the ship is made of in any number
+## What it pays. Robin, 2026-12-29: "Quests shouldnt reward things like "10 arrows" etc. It should make more sense." So each teaches him something (TEACHES), or gives one thing worth having out of the hands of whoever asks:
+## what they make, wear or have on their table. Nothing by the heap, nothing he picks up himself. Which, is mine.
 const PAYS := {
-	"wood0": {"leather": 2, "fiber": 8}, "arrows0": {"arrow": 10}, "boars0": {"leather": 3, "roastBoar": 2},
-	"boars3": {"leather": 3, "arrow": 10}, "deer2": {"leather": 3, "berries": 6}, "wolves4": {"wolfPelt": 2, "healingDrink": 1}, "leather4": {"flintArrow": 10, "flint": 3},
-	"flint5": {"rope": 1, "smokedFish": 1}, "fish5": {"rope": 1, "smokedFish": 2}, "mushrooms4": {"salt": 3}, "roseroot3": {"healingDrink": 2}, "angelica4": {"angelicaBroth": 2},
-	"salt4": {"boarStew": 2}, "elm4": {"leather": 4}, "timber3": {"rope": 2}, "stew1": {"flintArrow": 10}, "flintArrows10": {"leather": 2, "salt": 2}, "flintAxe1": {"throwAxe": 3},
-	"lookout": {"salt": 3}, "skerry": {"fish": 4, "rope": 1},
+	"wood0": {"beltPouch": 1}, "boars0": {"woolHood": 1}, "cutBoar5": {},
+	"boars3": {"clothSack": 1}, "deer2": {"apple": 10}, "wolves4": {"woolCloak": 1}, "cutDeer5": {}, "cutWolf5": {}, "leather4": {"bracers": 1},
+	"flint5": {"venisonBerries": 3}, "fish5": {"smokedFish": 5}, "mushrooms4": {"boarStew": 3}, "roseroot3": {"healingDrink": 3}, "angelica4": {"angelicaBroth": 3}, "dishRoast": {"leafRoast": 1},
+	"salt4": {"smokedFish": 4}, "elm4": {"boundLegs": 1}, "timber3": {"highBoots": 1}, "stew1": {"healingDrink": 2}, "flintAxe1": {"throwAxe": 3}, "axe10": {},
+	"lookout": {"venisonBerries": 3}, "necklace": {}, "skerry": {"smokedFish": 4},
 	# the south pays in silver, as a town does; the north in copper and what keeps one warm
-	"boars4": {"silver": 5, "apple": 2}, "venison6": {"silver": 6}, "straps6": {"silver": 6, "flintArrow": 10}, "arrows10": {"silver": 5}, "rope4": {"silver": 6}, "salt6": {"silver": 5, "smokedFish": 2},
-	"pelts4": {"silver": 9}, "beer5": {"silver": 5, "angelicaBroth": 1}, "stones20": {"silver": 5}, "soup6": {"silver": 3, "healingDrink": 2}, "wall": {"silver": 3},
-	"wolves5": {"wolfPelt": 2, "copperOre": 3}, "berries20": {"copperOre": 4}, "oil8": {"torch": 3, "copperOre": 2}, "roof20": {"copperOre": 4}, "ore6": {"copperBar": 4}, "hood3": {"copperOre": 4},
-	"line2": {"smokedFish": 4}, "roots4": {"healingDrink": 3}, "crawlers2": {"copperOre": 8}, "icehall": {"copperOre": 3}}
+	"boars4": {"silver": 6, "apple": 5}, "venison6": {"silver": 9}, "straps6": {"silver": 12}, "rope4": {"silver": 9}, "salt6": {"silver": 6, "smokedFish": 3},
+	"pelts4": {"silver": 14}, "beer5": {"silver": 6, "angelicaBroth": 2}, "stones20": {"silver": 6}, "soup6": {"silver": 4, "healingDrink": 2}, "wall": {"silver": 5},
+	"wolves5": {"reindeerHood": 1}, "berries20": {"boarStew": 3}, "dishStew": {"reindeerStew": 1}, "oil8": {"copperBar": 2}, "roof20": {"copperBar": 2}, "ore6": {"copperBar": 4}, "hood3": {"furBoots": 1},
+	"line2": {"smokedFish": 5}, "roots4": {"healingDrink": 3}, "crawlers2": {"copperBar": 4}, "icehall": {"furGloves": 1}}
+## What it teaches: a dish, a rune that is always with him, or to cut a beast up where it fell. In words it stands in tasks.json (gift.what).
+const TEACHES := {"cutBoar5": {"field": "boar"}, "cutDeer5": {"field": "deer"}, "cutWolf5": {"field": "wolf"}, "axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}}
 const LISTS := {"tasks": "home", "south": "south", "north": "north"}      ## which water each list of tasks.json is asked in
 
 static var _known := {}
@@ -137,20 +141,38 @@ static func place(who: String) -> String:
 
 # ---- how far it has come ----
 
-static func need(id: String) -> int: return int(text(id).n)
+## What is asked for: [{what, n, goal}], one thing or two.
+static func parts(id: String) -> Array:
+	var q := text(id)
+	return [{"what": q.what, "n": int(q.n), "goal": q.goal}] + ([{"what": q.too.what, "n": int(q.too.n), "goal": q.too.goal}] if q.has("too") else [])
+
+static func need(id: String) -> int: return parts(id).reduce(func(n: int, p: Dictionary) -> int: return n + p.n, 0)
 
 ## What it counts since it was asked; what is to be brought is counted in the bag.
 static func have(id: String) -> int:
 	var q := text(id)
-	if state(id) == "done": return int(q.n)
+	if state(id) == "done": return need(id)
 	match q.kind:
-		"bring": return Play.count(q.what)
+		"bring":
+			if not q.has("too"): return Play.count(q.what)
+			return parts(id).reduce(func(n: int, p: Dictionary) -> int: return n + mini(Play.count(p.what), p.n), 0)
 		"find": return 1 if _is(PAST.get(id, "seen:" + q.what)) else 0
 	return maxi(0, int(Play.S.did.get(_deed(q), 0)) - int(_kept(id).get("at", 0)))
 
-static func _deed(q: Dictionary) -> String: return ("killed:" if q.kind == "hunt" else "made:") + q.what
+const DEED := {"hunt": "killed:", "cut": "butchered:", "fell": "felled:"}
+static func _deed(q: Dictionary) -> String: return DEED.get(q.kind, "made:") + q.what
+
+## From what number on it counts. What he has cut up or felled before he was asked is worth as much, but for the last two: something is left to do (mine).
+static func _from(id: String) -> int:
+	var q := text(id)
+	var n := int(Play.S.did.get(_deed(q), 0))
+	return n - mini(n, maxi(0, int(q.n) - 2)) if q.kind in ["cut", "fell"] else n
 
 static func ready(id: String) -> bool: return state(id) == "open" and have(id) >= need(id)
+
+## Where the thing to be found lies, as Whither says it; "" when nobody knows.
+const LIES := {"lookout": "look", "icehall": "at:icehall", "wall": "at:steinborg", "necklace": "cave"}
+static func lies(id: String) -> String: return LIES.get(id, "")
 
 static func _is(c: Variant) -> bool:
 	if c == null: return true
@@ -210,8 +232,9 @@ static func _marks() -> Dictionary:
 
 static func _fill(s: String, id: String) -> String:
 	var who: String = _kept(id).get("who", _deal().get(id, ""))
-	var n := need(id)
-	return s.replace("{n}", TENS.get(n, NUMBER[n] if n < NUMBER.size() else str(n))).replace("{name}", who).replace("{place}", place(who))
+	var n := int(text(id).n)
+	return s.replace("{n}", _word(n)).replace("{m}", _word(int(text(id).get("too", {}).get("n", 0)))).replace("{name}", who).replace("{place}", place(who))
+static func _word(n: int) -> String: return TENS.get(n, NUMBER[n] if n < NUMBER.size() else str(n))
 
 ## What one of them has to say of it, as Ch1.words gives it: [lines, what follows], or [] when there is nothing. `short`: only what moves it on.
 static func words(who: String, short := false) -> Array:
@@ -229,7 +252,7 @@ static func _thanks(who: String) -> String:
 	return Ch1._bare(L.pick_random()) if L else "..."
 
 static func _take(id: String, who: String) -> void:
-	Play.S.quests["task." + id] = {"s": "open", "shown": [], "day": Play.S.day.n, "who": who, "at": int(Play.S.did.get(_deed(text(id)), 0)), "seen": 0}
+	Play.S.quests["task." + id] = {"s": "open", "shown": [], "day": Play.S.day.n, "who": who, "at": _from(id), "seen": 0}
 	if Quests.followed() == "": Play.S.follow = "task." + id
 	UI.quest(text(id).title, false)
 	look()
@@ -239,15 +262,32 @@ static func _take(id: String, who: String) -> void:
 static func _pay(id: String) -> void:
 	if not ready(id): return
 	var q := text(id)
-	if q.kind == "bring": Play.spend(q.what, int(q.n))
+	if q.kind == "bring": for p: Dictionary in parts(id): Play.spend(p.what, p.n)
 	_kept(id).s = "done"
 	UI.quest(q.title, true, page(id).gifts)
+	_teach(TEACHES.get(id, {}))
 	for it in PAYS.get(id, {}): Play.give(it, PAYS[id][it])
 	Play.did("task:" + id)
 	var at := _home(_kept(id).get("who", ""))
 	for p: Dictionary in Village.places: if at >= 0 and int(p.i) == at and p.has("key"): Play.did("task:" + p.key)      # a service done there: Vagn at Sildevik waits for one
 	UI.dirty()
 	Play.save()
+
+static func _teach(w: Dictionary) -> void:
+	if w.has("field"): Play.did("learnt:field:" + w.field)
+	if w.has("dish"):
+		Play.S.held["d_" + w.dish] = 1
+		Play.did("learnt:dish")
+		UI.fresh()
+	if w.has("rune"):
+		Play.S.runes[w.rune] = 1
+		Snd.say("rune." + w.rune, 0.8)
+
+## A save from when other things were asked: what is asked no more is let go.
+static func take_over(F: Dictionary) -> void:
+	for k: String in F.quests.keys(): if of(k) and text(of(k)).is_empty(): F.quests.erase(k)
+	for id: String in F.tasks.keys(): if text(id).is_empty(): F.tasks.erase(id)
+	if of(str(F.get("follow", ""))) and not F.quests.has(F.follow): F.follow = ""
 
 ## Given up: it can be asked again, and counts from nothing then.
 static func give_up(key: String) -> void:
@@ -261,7 +301,7 @@ static func give_up(key: String) -> void:
 ## How many of a thing he has of those somebody waits for ("7 of 20"), or "": it stands beside what he picks up (Hud._toasts).
 static func asked(it: String) -> String:
 	for id: String in open_ids():
-		if text(id).kind == "bring" and text(id).what == it: return "%d of %d" % [mini(have(id), need(id)), need(id)]
+		if text(id).kind == "bring": for p: Dictionary in parts(id): if p.what == it: return "%d of %d" % [mini(Play.count(it), p.n), p.n]
 	return ""
 
 ## Each step of it is told in a line, as it is made; of what he is to bring only when he has it all, the rest is told as he picks it up.
@@ -271,7 +311,8 @@ static func look() -> void:
 		var k := _kept(id)
 		var n := mini(have(id), need(id))
 		if n > int(k.get("seen", 0)) and (n >= need(id) or text(id).kind != "bring"):
-			UI.note("%s: %d of %d" % [text(id).goal, n, need(id)] if n < need(id) else "%s: %d of %d. Go and tell %s" % [text(id).goal, n, n, k.who] if need(id) > 1 else "%s. Go and tell %s" % [text(id).goal, k.who])
+			if text(id).has("too"): UI.note("%s: all of it is here. Go and tell %s" % [text(id).title, k.who])
+			else: UI.note("%s: %d of %d" % [text(id).goal, n, need(id)] if n < need(id) else "%s: %d of %d. Go and tell %s" % [text(id).goal, n, n, k.who] if need(id) > 1 else "%s. Go and tell %s" % [text(id).goal, k.who])
 		if n != int(k.get("seen", 0)): UI.dirty()
 		k.seen = n
 
@@ -286,8 +327,12 @@ static func list(s: String) -> Array: return _ids().filter(func(id): return stat
 
 static func page(id: String) -> Dictionary:
 	var q := text(id)
-	var gifts := []
+	var gifts: Array = q.get("gift", {}).get("what", []).map(func(w: String) -> Dictionary: return {"t": w})
 	for it in PAYS.get(id, {}): gifts.append({"it": it, "n": PAYS[id][it]})
 	var who: String = _kept(id).get("who", _deal().get(id, ""))
-	return {"title": q.title, "text": _fill(q.book, id), "goals": [{"t": q.goal, "have": mini(have(id), need(id)), "need": need(id)}], "gifts": gifts, "giver": who, "place": place(who),
+	return {"title": q.title, "text": _fill(q.book, id), "goals": _goals(id), "gifts": gifts, "giver": who, "place": place(who),
 		"small": true, "done": state(id) == "done"}
+
+static func _goals(id: String) -> Array:
+	if not text(id).has("too"): return [{"t": text(id).goal, "have": mini(have(id), need(id)), "need": need(id)}]
+	return parts(id).map(func(p: Dictionary) -> Dictionary: return {"t": p.goal, "have": p.n if state(id) == "done" else mini(Play.count(p.what), p.n), "need": p.n})

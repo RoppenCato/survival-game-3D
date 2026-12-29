@@ -1047,7 +1047,9 @@ static func _let_fly(what: String, T: Dictionary) -> void:
 	var A := arm(what)
 	var v := Flight.toward(p, _throw_mark(T), T.speed, T.drop, T.sure)
 	v *= 1.0 - 0.36 * smoothstep(0.15, 0.85, asin(clampf(v.y / T.speed, -1.0, 1.0)))      # up into the sky no arm throws as hard
-	_send({"p": p, "v": Flight.strayed(v), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)})
+	var o := {"p": p, "v": Flight.strayed(v), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)}
+	_send(o)
+	Stray.thrown(o)
 	Snd.say(_either("throw_axe" if T.get("spin", 0.0) > 0.0 else "throw_spear", "swish"), 1.3, 0.9)
 	Play.wear()
 	Fight.ask(UI, "dirty")
@@ -1276,9 +1278,10 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	Snd.at("big" if how == "dead" else "hit", a.p, 1.0)
 	Snd.at(_either("stick_flesh", "arrow"), a.p, 0.8)
 	hold(FEEL.stop.kill if how == "dead" else FEEL.stop.last)
-	Edge.strike(a.p, 1.0)
-	Fight.ask(UI, "flash", ["mark"])
-	if how == "dead": _felled(b, false)
+	Bits.wound(a.p, u, 1.4)
+	if how == "dead":
+		_felled(b, false)
+		Fight.ask(Play, "did", ["felled:" + a.it])
 
 ## Where it stays: its point or its edge in the wood or the ground.
 static func _comes_to_rest(a: Dictionary, what: String, u: Vector3) -> void:
@@ -1325,8 +1328,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	Snd.at("hit", a.p, 0.8)
 	Snd.at(_either("stick_flesh", "arrow"), a.p, 0.7)
 	hold(FEEL.stop.arrow)
-	Edge.strike(a.p, 0.0)
-	Fight.ask(UI, "flash", ["mark"])
+	Bits.wound(a.p, u)      # what is struck shows it, not the glass (Robin, 2026-12-29: blood from what one hits "instead of a flash on the screen")
 	# it goes where that part of the body goes
 	a["in"] = true
 	a.m.scale = Vector3.ONE
@@ -1416,16 +1418,20 @@ static func take_up(b: Foe) -> void:
 		_load = b
 		b.held = true
 		Borne.take(b)
-		var n := {}
-		for m: Node3D in b.arrows:
-			if not is_instance_valid(m): continue
-			n[m.get_meta("it")] = n.get(m.get_meta("it"), 0) + 1
-			m.queue_free()
-		b.arrows = []
-		if Play.S.gear.get("quiver") != null:
-			for q: String in n: _give(q, n[q])
+		arrows_back(b)
 		_burden(true)
 		Snd.say("lay", 0.8, 0.8)})
+
+## The arrows in it are his again, if he has a quiver.
+static func arrows_back(b: Foe) -> void:
+	var n := {}
+	for m: Node3D in b.arrows:
+		if not is_instance_valid(m): continue
+		n[m.get_meta("it")] = n.get(m.get_meta("it"), 0) + 1
+		m.queue_free()
+	b.arrows = []
+	if Play.S.gear.get("quiver") != null:
+		for q: String in n: _give(q, n[q])
 
 ## Something heavy on him, or not: his weapon goes away, and he walks slowly. A torch stays lit, in his left hand.
 static func _burden(on: bool) -> void:
@@ -1500,15 +1506,16 @@ static func butcher(t: Variant = null) -> void:
 	if t == null or not t.has("b"): t = _table
 	if not t or _cutting: return
 	_cutting = true
+	Butchery.takes(t)
 	_turn_to(t.x, t.z)
 	var n: int = t.get("cut", 0) + 1      # broken off, it is gone on with where he was
 	if laying(): _next_cut = [t, n]
 	else: _one_cut(t, n)
 
 static func _one_cut(t: Dictionary, n: int) -> void:
-	Main.it.hero.act("overhead", {"track": STROKE.knock.track, "dur": 0.5, "hit": STROKE.knock.hit, "root": true, "on": func() -> void:
-		Snd.say("cut", 0.8)
-		Bits.burst("blood", Vector3(t.x + (randf() - 0.5) * 0.5, t.y + 1.05, t.z + (randf() - 0.5) * 0.4), 7)
+	Main.it.hero.act("overhead", {"track": "slice", "dur": 0.56, "hit": 0.62, "root": true, "k": 15.0, "on": func() -> void:
+		Snd.say("cut", 0.8, randf_range(0.95, 1.06))
+		Bits.burst("blood", Vector3(t.x + (randf() - 0.5) * 0.5, t.y + 1.12, t.z + (randf() - 0.5) * 0.4), 7)
 		t.cut = n
 		if n < 4: _next_cut = [t, n + 1]
 		else: _cut_up(t)})
@@ -1522,6 +1529,7 @@ static func _cut_up(t: Dictionary) -> void:
 	Beasts.spent(b)
 	_table = {}
 	_cutting = false
+	Butchery.takes(null)
 	var i := 0
 	for q: String in gives:
 		for j in int(gives[q]):
@@ -1624,6 +1632,8 @@ static func start(_scene: Variant = null) -> void:
 	_table = {}
 	_cutting = false
 	_next_cut = []
+	Butchery.start()
+	Stray.start()
 	_cut = {}
 	_red = 0.0
 	_eye = 0.0
@@ -1712,7 +1722,12 @@ static func tick(dt: float, real: float) -> void:
 		var q := _next_cut
 		_next_cut = []
 		_one_cut(q[0], q[1])
-	elif _cutting and h.one.is_empty(): _cutting = false     # struck in the middle of it: the beast lies there still
+	elif _cutting and h.one.is_empty():     # struck in the middle of it: the beast lies there still
+		_cutting = false
+		Butchery.takes(null)
+	Butchery.go_on()
+	Butchery.tick(dt)
+	Stray.tick(dt)
 	_watch(h, k, dt)
 	_hold_ready(h, I, k, dt)
 	_loads(h, k)
@@ -1875,6 +1890,7 @@ static func group(list: Array) -> Node3D:
 
 ## Everything that hunts him lets him be; all: and is whole again, where it lives.
 static func calm(all := false) -> void:
+	if all and Butchery.at_it(): Butchery.leave()
 	if all: _next_cut = []       # he fell in the middle of cutting it up: it is not gone on with from his bed
 	for b: Foe in Beasts.list:
 		if not b.alive: continue

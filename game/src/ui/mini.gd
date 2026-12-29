@@ -1,7 +1,7 @@
 class_name UiMini
 extends Control
 ## The small map in its rim of oak in the corner: the land round him, turning with him or with north up; the way to a quest at the rim; the season and the hour on two
-## small discs; the wind's vane; and under it the quest he follows, with the last hint he asked for.
+## small discs; the wind's vane. No quest's text under it (Robin, 2026-12-29); where the one he follows leads is a ring, or a mark at the rim.
 
 const R := 92.0              ## of the picture
 const RIM := 110.0
@@ -10,10 +10,7 @@ const ZOOMS := [0.9, 1.4, 2.2, 3.2, 4.6]      ## how many units a metre is; whic
 var paper: UiChart.Paper
 var _zoom := 3.2
 var _top: UiSlate
-var _under: UiSlate
 const NEAR := 120.0          ## a small quest somebody would ask for shows on the rim only from so many metres; on the big map always
-var _quest := ["", ""]
-var _new := 0.0
 var _up := Vector2(0, -1)
 var _pressed := [0.0, 0.0]        ## the studs - and + light up for a moment when their key is pressed
 
@@ -24,7 +21,6 @@ func _ready() -> void:
 	paper.size = Vector2(R + 1.0, R + 1.0) * 2.0
 	add_child(paper)
 	_top = UiSlate.on(self, _paint)
-	_under = UiSlate.on(self, _paint_quest)
 	_zoom = ZOOMS[_near()]
 
 func _middle() -> Vector2: return Vector2(size.x - 18.0 - 125.0, 18.0 + 125.0 - 8.0)
@@ -76,11 +72,10 @@ static func _sign_of(e: InputEventKey) -> int:
 
 func tick(dt: float) -> void:
 	var panel := UI.is_open()
-	visible = panel in ["", "bag", "shop"] and Main.it.hud.visible and Main.it.view.shows == null and not Builder.board_open()      # the board of pieces reaches over it
+	visible = panel in ["", "bag", "shop"] and Main.it.hud.visible and Main.it.view.shows == null and not Builder.board_open() and not (panel == "bag" and UI.it.panels.bag.covers)      # the board of pieces reaches over it, and many large bags on a narrow glass
 	if not visible: return
 	var m := _middle()
 	paper.position = m - paper.size / 2.0
-	_under.visible = panel != "bag"      # the making stands there
 	for i in 2: _pressed[i] = maxf(0.0, _pressed[i] - dt * 3.0)
 	var up := Vector2(0, -1)
 	if UI.choices.turning:
@@ -91,7 +86,6 @@ func tick(dt: float) -> void:
 	_zoom = lerpf(_zoom, ZOOMS[_near()] * fast, 1.0 - exp(-6.0 * dt))
 	paper.aim(UiChart.here(), _zoom, up)
 	_top.queue_redraw()
-	_followed(dt)
 
 func _turn(d: Vector2) -> Vector2: return Vector2(d.dot(Vector2(-_up.y, _up.x)), -d.dot(_up))
 
@@ -121,6 +115,12 @@ func _paint(c: Control) -> void:
 		elif q.has("w"): _sign(c, q, m + s, 25)
 		elif q.has("ware"): UiSigns.shop(c, q.ware, m + s, 10.0)
 		else: UiLook.put(c, "sign_" + q.pic, m + s, 0.66)
+	var goal := Whither.now()      # where the quest he follows leads; another mark at the same place on the rim says enough
+	if goal and (not under or Vector2(goal.x, goal.z).distance_to(here) < 400.0):
+		var s := _turn(Vector2(goal.x, goal.z) - here) * _zoom
+		if s.length() < R - 12.0: UiSigns.ring(c, m + s, clampf(goal.r * _zoom, 11.0, R * 0.5), goal.known, 0.72)
+		elif s.length() < goal.r * _zoom: pass      # he is within it
+		elif not edge.any(func(e: Array) -> bool: return e[1].dot(s.normalized()) > 0.985): edge.append([{"goal": true}, s.normalized()])
 	if Runes.on("keenEye"):
 		for b in Beasts.list:
 			if not b.alive or b.K.has("man") and Runes.step("keenEye") < 2 or b.d > Runes.num("keenEye", "far"): continue
@@ -138,7 +138,8 @@ func _paint(c: Control) -> void:
 	_year(c, m + Vector2.from_angle(0.80 * PI) * (RIM + 5.0))
 	_hour(c, m + Vector2.from_angle(0.20 * PI) * (RIM + 5.0))
 	for q in edge:
-		if q[0].has("w"): _sign(c, q[0], m + q[1] * (RIM - 10.0), 27)
+		if q[0].has("goal"): UiSigns.lozenge(c, m + q[1] * (RIM - 10.0), 8.0)
+		elif q[0].has("w"): _sign(c, q[0], m + q[1] * (RIM - 10.0), 27)
 		else: UiLook.put(c, "mark_" + q[0].pin, m + q[1] * (RIM - 10.0), 0.55)
 	var over := _on_stud(UI.at) if UI.pointing() else -1
 	for i in 2:
@@ -180,54 +181,6 @@ func _hour(c: Control, at: Vector2) -> void:
 		var f: float = (u - q[1]) / (q[2] - q[1])
 		if f > 0.0 and f < 1.0: UiLook.put(c, q[0], at + Vector2(-cos(f * PI) * 14.0, 8.0 - sin(f * PI) * 18.0), 0.9)
 	UiLook.put(c, "hour", at)
-
-# ---- the quest he follows ----
-
-func _followed(dt: float) -> void:
-	var now := ["", ""]
-	if UI.choices.quest:
-		var id = Quests.followed()
-		for q in Quests.open_list():
-			if q.id != id: continue
-			var p := UiLog.page(id)
-			var left: Array = p.goals.filter(func(g: Dictionary) -> bool: return g.has("need") and not UiLog.met(g))
-			now = [q.title, "Tell %s" % p.giver if UiLog.ready(p) and p.giver else "%s %d/%d" % [left[0].t, int(left[0].have), int(left[0].need)] if left else q.hints.back() if q.get("hints") else ""]
-	if now != _quest:
-		_quest = now
-		_new = 1.0
-		_under.queue_redraw()
-	if _new > 0.0:
-		_new = maxf(0.0, _new - dt * 0.8)
-		_under.queue_redraw()
-
-func _paint_quest(c: Control) -> void:
-	if _quest[0] == "": return
-	var m := _middle()
-	var right := size.x - 22.0
-	var y := m.y + RIM + 52.0
-	var ink := Color(0.10, 0.065, 0.04, 0.92)
-	UiLook.write(c, _quest[0], Vector2(right, y), 24, UiLook.CREAM.lerp(UiLook.GOLD, _new), UiLook.bold, 1.0, 3.4, ink)
-	if _quest[1] == "": return
-	var lines := _broken(_quest[1], 290.0, 20)
-	var wide: float = lines.map(func(l: String) -> float: return UiLook.wide(l, 20, UiLook.bold_italic)).max()
-	# thin letters on a bright sky need more than a rim: a soft shade as wide as they are
-	c.draw_texture_rect(_shade(), Rect2(right - wide - 60.0, y - 12.0, wide + 120.0, 24.0 * lines.size() + 44.0), false)
-	for l: String in lines:
-		y += 24.0
-		UiLook.write(c, l, Vector2(right, y), 20, Color("fbf1d8"), UiLook.bold_italic, 1.0, 3.2, ink)
-
-static var _dark: GradientTexture2D
-
-static func _shade() -> GradientTexture2D:
-	if _dark: return _dark
-	_dark = GradientTexture2D.new()
-	_dark.gradient = Gradient.new()
-	_dark.gradient.set_color(0, Color(0.09, 0.055, 0.03, 0.44))
-	_dark.gradient.set_color(1, Color(0.09, 0.055, 0.03, 0.0))
-	_dark.fill = GradientTexture2D.FILL_RADIAL
-	_dark.fill_from = Vector2(0.5, 0.5)
-	_dark.fill_to = Vector2(1.0, 0.5)
-	return _dark
 
 static func _broken(words: String, w: float, big: int, f: Font = UiLook.bold_italic) -> Array:
 	var o := []

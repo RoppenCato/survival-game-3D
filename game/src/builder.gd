@@ -226,7 +226,7 @@ static func _press() -> void:
 
 static func _key(c: int, back := false) -> bool:
 	match c:
-		KEY_B: open(false)
+		KEY_F: open(false)
 		KEY_ESCAPE:
 			if is_open: close_board()
 			else: open(false)
@@ -238,7 +238,7 @@ static func _key(c: int, back := false) -> bool:
 			UI.note("It lies where you look" if free else "It finds its place by itself")
 		KEY_DELETE: take_away()
 		KEY_Q: _next_point(-1 if back else 1)
-		KEY_F: same()
+		KEY_V: same()
 		KEY_Z: undo()
 		KEY_R:
 			_anew()

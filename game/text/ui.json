@@ -30,6 +30,7 @@
   "rune.ar.gives": "Plenty. What your hands gather gives one more.",
   "rune.strong": "Bear strength",
   "rune.strong.gives": "What you carry does not slow you.",
+  "rune.axeback.gives": "The axe you threw comes back to your hand by itself.",
 
   "card.claim": "Your land",
   "card.claim.line": "The stone stands. What you build round it is home.",
@@ -42,6 +43,9 @@
   "card.oldman": "The Old Man",
   "who.pot": "By the pot",
 
+  "item.beltPouch": "On the belt. Whatever I need is at the bottom.",
+  "item.clothSack": "Sewn of sailcloth. It has stopped waiting for wind.",
+  "item.handleBag": "Leather between two bows of wood. I look paid.",
   "item.wood": "From trees, driftwood and wrecks.",
   "item.stone": "Loose on the ground, or broken from a rock.",
   "item.fiber": "Grass and bush, twisted to string.",
@@ -88,6 +92,9 @@
   "item.angelicaBroth": "Hot, green and kind.",
   "item.fishSoup": "Better than it smells.",
   "item.smokedFish": "Keeps for days, and you with it.",
+  "item.leafRoast": "Take the leaves off first.",
+  "item.reindeerStew": "The toes notice it first.",
+  "item.amberNecklace": "Amber keeps you well, folk say. It was thrown quite far.",
   "item.healingDrink": "Bitter. It closes wounds at once.",
   "item.flintAxe": "Bites deeper than stone. It fells the old pines.",
   "item.flintPick": "Breaks stone sooner.",

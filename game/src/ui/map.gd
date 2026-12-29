@@ -25,9 +25,9 @@ var _mark := "flag"
 var _frame: UiSlate
 var _over: UiSlate
 var _heads: UiSlate
+var _edge: UiSlate
 var _marks: Array[Button] = []
 var _rose: Button
-var _fade := 1.0
 var _first := true
 var _under := false                  ## it is the cave's map, not the islands'
 var _realm: UiRealm                  ## all the waters at once, when he has drawn it out past the edge
@@ -51,6 +51,7 @@ func build() -> void:
 		b.toggle_mode = true
 		b.set_meta("m", m)
 		_marks.append(b)
+	_edge = UiSlate.on(paper, _paint_edge)
 	_rose = button(self, "", func(): _to = UiChart.here(), "Bare")
 	_heads = UiSlate.on(self, _paint_heads)
 	_press_marks()
@@ -68,12 +69,13 @@ func _lay_out() -> void:
 	for i in _marks.size():
 		_marks[i].position = Vector2(roundf(size.x / 2.0 - w / 2.0 + i * 50.0), r.end.y + 9.0)
 		_marks[i].size = Vector2(44, 44)
-	_rose.position = Vector2(r.end.x - 158.0, r.position.y + 16.0)
+	_rose.position = Vector2(r.end.x - 176.0, r.position.y + 36.0)
 	_rose.size = Vector2(130, 140)
 
 func enter(_id: Variant) -> void:
 	_lay_out()
 	mid = UiChart.here()
+	var goal: Dictionary = _id if _id is Dictionary else {}
 	if _first or _under != Cave.inside(): zoom = 0.0 if Cave.inside() else 3.4
 	_first = false
 	_under = Cave.inside()
@@ -83,20 +85,25 @@ func enter(_id: Variant) -> void:
 	_want = zoom
 	_to = null
 	_drag = false
-	_fade = 0.0
 	_whole(false)
 	UiChart.anew()
+	if goal and not _under: _both(Vector2(goal.x, goal.z), goal.get("r", 0.0))
 	_aim()
 
-func leave() -> void:
-	UiChart.looked()
-	paper.set_both("fade", 1.0)
+## Opened to see where a quest leads: he and the whole ring round the place, both in the picture, with air about them for the words.
+func _both(p: Vector2, r := 0.0) -> void:
+	var h := UiChart.here()
+	var off := (p - h).abs()
+	mid = (p + h) / 2.0
+	zoom = clampf(minf((paper.size.x - 300.0) / maxf(off.x + r * 2.0, 1.0), (paper.size.y - 320.0) / maxf(off.y + r * 2.0, 1.0)), _least(), 3.4)
+	_want = zoom
 
 ## All the waters he knows of, or the one he is in.
 func _whole(on: bool) -> void:
 	if _all == on: return
 	_all = on
 	_realm.visible = on
+	paper.clear(on)
 	_over.visible = not on
 	if on: _realm.open(paper.size)
 	_rose.visible = not on and not _under
@@ -108,9 +115,6 @@ func _least() -> float:
 	return minf(paper.size.x / (REACH.x * 2.0), paper.size.y / (REACH.y * 2.0))
 
 func step(dt: float) -> void:
-	if _fade < 1.0 and _in >= 1.0:
-		_fade = minf(1.0, _fade + dt / 1.6)
-		paper.set_both("fade", smoothstep(0.0, 1.0, _fade))
 	if absf(zoom - _want) > 0.0005 * _want:
 		zoom = exp(lerpf(log(zoom), log(_want), 1.0 - exp(-13.0 * dt)))
 		if _to == null: mid = _hold - (_hold_at - paper.size / 2.0) / zoom
@@ -176,6 +180,27 @@ func _paint_frame(c: Control) -> void:
 	UiLook.board(c, r)
 	UiLook.shade_on(c.get_canvas_item(), Rect2(paper.position, paper.size))
 
+## The paper's edge: the World Serpent round all there is, with his tail in his mouth at the foot of it. As many windings go along a side as there is room for.
+func _paint_edge(c: Control) -> void:
+	var t := UiLook.pic("wyrm")
+	var s := UiLook.spec("wyrm")
+	var a: float = s.slice
+	var b: float = s.band
+	var w: float = s.w
+	var two: float = s.wind * 2.0
+	var r := paper.size
+	for q in [[0.0, 0.0, 0.0, 0.0], [r.x - a, 0.0, w - a, 0.0], [0.0, r.y - a, 0.0, w - a], [r.x - a, r.y - a, w - a, w - a]]: c.draw_texture_rect_region(t, Rect2(q[0], q[1], a, a), Rect2(q[2], q[3], a, a) )
+	for i in 2:      # along the head and the foot, and along the sides
+		var long := r[i] - a * 2.0
+		var n := maxi(1, roundi(long / two))
+		for k in n:
+			for far in 2:
+				var at := Rect2(a + long * k / n, (r.y - b) * far, long / n, b) if i == 0 else Rect2((r.x - b) * far, a + long * k / n, b, long / n)
+				c.draw_texture_rect_region(t, at, Rect2(a, (w - b) * far, two, b) if i == 0 else Rect2((w - b) * far, a, b, two))
+		if i == 0:
+			var m := UiLook.measure("wyrm_head")
+			UiLook.lay(c, "wyrm_head", Rect2(a + long * (n / 2) / n, r.y - b / 2.0 - m.y / 2.0, long / n, m.y))
+
 func _paint_heads(c: Control) -> void:
 	var r := Rect2(paper.position, paper.size)
 	var dark := Color("1f130c")
@@ -205,8 +230,26 @@ func _paint_heads(c: Control) -> void:
 
 func _paint_over(c: Control) -> void:
 	if _under: UiLook.put(c, "sign_cave", paper.spot(UiChart.way_out()), 1.2)
-	else: UiSigns.draw(c, paper, UiSigns.living(), zoom)
+	else:
+		UiSigns.draw(c, paper, UiSigns.living(), zoom)
+		_goal(c)
 	var h := UiChart.here()
 	var at := paper.spot(h)
 	var way := UiChart.heading()
 	UiLook.put(c, "hero", at, 1.25, atan2(way.x, -way.y))
+
+## Where the quest he follows leads (whither.gd): a ring round it with the quest's name, in dashes where he has not been; beyond the edge a mark there.
+func _goal(c: Control) -> void:
+	var g := Whither.now()
+	if g.is_empty(): return
+	var s := paper.spot(Vector2(g.x, g.z))
+	var inside := Rect2(Vector2.ZERO, paper.size).grow(-30.0)
+	if not inside.has_point(s):
+		var m := inside.get_center()
+		var e := m + (s - m) * minf(inside.size.x / 2.0 / maxf(1.0, absf(s.x - m.x)), inside.size.y / 2.0 / maxf(1.0, absf(s.y - m.y)))
+		UiSigns.lozenge(c, e, 11.0)
+		return
+	var r := maxf(24.0, g.r * zoom)
+	UiSigns.ring(c, s, r, g.known)
+	var title: String = UiLog.page(Quests.followed()).get("title", "")
+	UiLook.write(c, title, s + Vector2(0, r + 23.0), 21, Color("8a5a10"), UiLook.bold_italic, 0.5, 3.4, UiSigns.HALO)

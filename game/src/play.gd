@@ -3,7 +3,7 @@ extends RefCounted
 ## The play itself: what he carries, makes, eats and wears, what E does where he stands, the talk, the day, sleep, falling and waking, the save.
 ## Carried over from the browser version's play.js; the items and recipes are Data.items() (game/data/home/items.json).
 
-const SLOTS := 24
+const SLOTS := 24                    ## what his own bag holds; S.slots is as long as that and all the bags he has hung on (src/satchels.gd)
 const CHAIN := ["shore", "house", "meat", "deer", "sleep", "boat", "east", "done"]
 const EARLY := ["bench", "hearth", "chest", "table", "bed", "claim"]     ## what may be built before he has a bench of his own; the claim stone is a rite, not joinery, and nothing told him a bench was wanted for it (mine)
 const OF_HIS := ["wall", "roof"]                                ## what goes into Arnor's house
@@ -34,11 +34,11 @@ static var _grave_t := 0.0
 static func fresh() -> Dictionary:
 	var empty := []
 	empty.resize(SLOTS)
-	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
+	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
-		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
+		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
@@ -119,7 +119,7 @@ static func _buffs(k: String) -> float:
 	for b in S.buffs.values(): n += b.get(k, 0)
 	return n
 
-static func max_hp() -> float: return 100.0 + _buffs("hp")
+static func max_hp() -> float: return 100.0 + _buffs("hp") + float(ITEM.get(S.gear.get("neck"), {}).get("hp", 0))      # and what hangs round his neck
 static func max_st() -> float: return 100.0 + _buffs("st")
 
 static func hand_kind_of(it: Variant) -> String:
@@ -140,7 +140,7 @@ static func stow(it: String, n: int) -> int:
 				left -= k
 		var for_bar: bool = I.has("hand") or I.has("food")
 		for wide in 2:
-			for i in SLOTS:
+			for i in S.slots.size():
 				if not left: break
 				if S.slots[i] != null or wide == 0 and (i < 6) != for_bar: continue
 				var k := mini(left, int(I.max))
@@ -183,7 +183,7 @@ static func room(it: Variant, n := 1) -> bool:
 static func spend(it: String, n: int) -> void:
 	if it in Goods.ARROWS: _sheaf_add(it, -n)
 	else:
-		for i in range(SLOTS - 1, -1, -1):
+		for i in range(S.slots.size() - 1, -1, -1):
 			var s = S.slots[i]
 			if n <= 0 or s == null or s.it != it: continue
 			var k := mini(n, s.n)
@@ -241,6 +241,8 @@ static func wear() -> void:
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
 	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
 	var both: bool = k in Arms.TWO      # what takes both hands leaves none for a torch or a shield
+	# taken into both hands, a bow, a rod or a great weapon puts it out: it had burnt on unseen, and came along with whatever he took next (Robin, 2026-12-29)
+	if S.torch_on and not busy and not tool and (both or k == "bow" or k == "rod"): S.torch_on = false
 	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod" and not both
 	h.give("L", null if wet or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
 	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not both and not busy and not tool
@@ -254,7 +256,7 @@ static func wear() -> void:
 	h.give("back", null if on_back or loaded else quiver)
 	if not _last_arm or not count(_last_arm): _last_arm = _first(["sword", "axe"])
 	var belt = _last_arm
-	if belt and it == belt and not busy and not tool: belt = _first(["sword", "axe"], _last_arm)
+	if belt and (it == belt and not busy and not tool or tool == ITEM[belt].model): belt = _first(["sword", "axe"], _last_arm)
 	# a blade with a scabbard has the left side: in it, or in his hand and the scabbard empty; the axe then hangs at the right, where the quiver leaves room
 	if it and Hero.SHEATH.has(it): _last_blade = it
 	if not _last_blade or not count(_last_blade): _last_blade = _sheathed()
@@ -300,6 +302,7 @@ static func use(i: int) -> void:
 		Snd.say("draw", 0.25 if S.hand < 0 else 0.4)
 		_reach_for()
 	elif I.has("food"): _eat(i)
+	elif I.has("holds"): Satchels.hang(i)
 	elif I.has("gear"):
 		var was = S.gear.get(I.gear)
 		S.gear[I.gear] = s.it
@@ -378,7 +381,7 @@ static func _eat(i: int) -> void:
 	s.n -= 1
 	if s.n <= 0: S.slots[i] = null
 	if F.has("wait"): S.wait[it] = float(F.wait)
-	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "t": float(F["for"])}
+	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "warm": F.get("warm", 0.0), "t": float(F["for"])}
 	S.hp = minf(max_hp(), S.hp + F.heal)
 	Snd.say("take", 0.6, 0.7)
 	UI.toast(it, 0, "Eaten")
@@ -438,7 +441,7 @@ static func made(r: Dictionary, n := 1) -> void:
 	give(r.it, int(r.get("n", 1)) * n)
 	var I: Dictionary = ITEM[r.it]
 	var i := -1
-	for j in SLOTS:
+	for j in S.slots.size():
 		if S.slots[j] and S.slots[j].it == r.it: i = j
 	if I.has("gear") and not S.gear.get(I.gear):
 		if i >= 0: use(i)
@@ -688,7 +691,7 @@ static func what() -> Variant:
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()
-	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead})
+	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead, "hold": Butchery.field.bind(dead), "sub": "Held: cut it up here, for half as much"} if Butchery.can(dead) else {"who": dead})
 	var door = Build.door(p.x, p.y, p.z)
 	if door: add.call("Close" if door.open else "Open", door.x, door.y + 1.3, door.z, 0.6, func():
 		Build.swing(door)
@@ -698,13 +701,13 @@ static func what() -> Variant:
 	var g = gap()
 	if g and now - _talked.t > 1.8 and not (A and _before(A, p, g)):
 		var c: Dictionary = Build.KIND[g.k].c
-		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c})
+		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c, "soft": g.k == "roof"})      # the roof's stands still, low in the picture: hung between him and the hole it lagged as he went to and fro (Robin, 2026-12-29)
 	for b in Things.beds + pieces("bed") + Village.beds:
 		if absf(b.x - p.x) < 2.0 and absf(b.z - p.z) < 2.0: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
 		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
 	var bench = near(benches(), 1.9)
-	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag"))
+	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag", "make"))
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
@@ -964,8 +967,8 @@ static func take_over(d: Dictionary) -> void:
 	var F := fresh()
 	for k in F:
 		if d.has(k) and (F[k] == null or typeof(d[k]) == typeof(F[k]) or F[k] is float and d[k] is int): F[k] = d[k]
-	F.slots.resize(SLOTS)
-	for i in SLOTS:
+	Satchels.take_over(F)
+	for i in F.slots.size():
 		var s = F.slots[i]
 		if not (s is Dictionary and ITEM.has(s.get("it")) and s.get("n", 0) > 0): F.slots[i] = null
 	for g in F.gear.keys():
@@ -974,6 +977,7 @@ static func take_over(d: Dictionary) -> void:
 		F.season = "autumn"
 		F.turned = int(F.day.n)
 	Cooking.read(F.cook)
+	Tasks.take_over(F)
 	Runes.take_over(F)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0

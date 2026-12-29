@@ -62,6 +62,8 @@ var walls := []
 var oak_solid := []
 var man: Fig                              ## Hogni
 var adze: MeshInstance3D
+var beads: MeshInstance3D                 ## the amber necklace, till he has it
+var _glint: MeshInstance3D                ## a gleam in its silver when his light comes near, now and then
 var traces := []                          ## [x, z, how near]
 var eye := 1.0                            ## how far his eyes have got used to the dark
 var tell := 0.0
@@ -438,6 +440,7 @@ func _fill() -> void:
 	_green()
 	_bent_oak()
 	_dead_man()
+	_beads()
 	_mushrooms()
 	_bones()
 
@@ -547,6 +550,59 @@ func _dead_man() -> void:
 		adze.position.y += 0.05
 		adze.rotation.z = 1.5
 
+## The necklace somebody's mother threw here (the small quest "Lost on purpose"; Robin, 2026-12-29: "Find the lost necklace in the cave * You keep the necklace"): on the shore of the black water, under the rope
+## bridge, where nobody goes who has not fallen or gone down to look. Asked for or not, it lies there.
+const BEADS := Vector2(30.4, 125.2)
+
+func _beads() -> void:
+	if not Waters.at_home() or Play.S.did.has("seen:necklace"): return
+	beads = _one("necklace", BEADS.x, BEADS.y, 1.25)
+	if beads == null: return
+	beads.rotation = Vector3(-1.45, 0.7, 0.0)
+	beads.position.y += 0.025
+	_glint = MeshInstance3D.new()
+	var m := QuadMesh.new()
+	m.size = Vector2(0.26, 0.26)
+	_glint.mesh = m
+	var g := GradientTexture2D.new()      # a small star, only as light catches metal
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.gradient = Gradient.new()
+	g.gradient.offsets = PackedFloat32Array([0.0, 0.10, 0.34, 1.0])
+	g.gradient.colors = PackedColorArray([Color(1, 0.96, 0.84, 1), Color(1, 0.90, 0.66, 0.5), Color(1, 0.8, 0.5, 0.08), Color(1, 0.8, 0.5, 0)])
+	var s := StandardMaterial3D.new()
+	s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	s.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	s.billboard_keep_scale = true
+	s.albedo_texture = g
+	_glint.material_override = s
+	_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(_glint)
+	_glint.position = beads.position + Vector3(0.06, 0.05, 0.10)
+	_glint.visible = false
+
+## Every fifth second or so, for the third of one.
+func _gleam(torch: Vector4) -> void:
+	if beads == null or not beads.visible: return
+	var u := fmod(Main.it.sky.time, 4.7) / 0.36
+	var near := torch.w > 0.0 and Vector2(torch.x - AT.x - BEADS.x, torch.z - AT.z - BEADS.y).length() < 22.0
+	_glint.visible = near and u < 1.0
+	if _glint.visible: _glint.scale = Vector3.ONE * maxf(0.05, sin(PI * u))
+
+func _take_beads() -> void:
+	if not Play.room("amberNecklace"): return
+	Play.converse("", Text.lines("line.cave.necklace"), func() -> void:
+		if Play.S.did.has("seen:necklace") or not Play.room("amberNecklace"): return
+		beads.visible = false
+		_glint.visible = false
+		Play.did("seen:necklace")
+		Play.give("amberNecklace")
+		Snd.say("take", 0.7, 1.2)
+		Play.save())
+
 ## His cloak does not swing any more: down over his bent back, and the hem out on the ground behind him.
 static func _lay_cloak(sk: Skeleton3D) -> void:
 	for side: String in ["L", "M", "C", "R"]:
@@ -652,6 +708,7 @@ func _tick(dt: float) -> void:
 			q.told = true
 			_slain(q)
 	_traces(dt, p)
+	_gleam(torch)
 	_more(dt, p, torch)
 	if p.z < AT.z - 1.6: leave()
 
@@ -688,6 +745,8 @@ static func what(add: Callable, p: Vector3) -> void:
 	if not Waters.at_home(): return
 	var H := hogni()
 	if not Play.S.c1.get("adze") and near.call(H.x, H.z) < 2.6: add.call("Look closer", H.x, height(H.x, H.z) + 1.3, H.z, -0.6, it._found)
+	if it.beads and it.beads.visible and near.call(AT.x + BEADS.x, AT.z + BEADS.y) < 2.0:
+		add.call("Pick up the necklace", AT.x + BEADS.x, height(AT.x + BEADS.x, AT.z + BEADS.y) + 0.4, AT.z + BEADS.y, -0.3, it._take_beads)
 	var O := oak()
 	if Play.S.c1.get("adze") and near.call(O.x, O.z) < 2.6: add.call("Climb out by the oak", O.x, height(O.x, O.z) + 1.7, O.z, 0.2, func(): leave())
 

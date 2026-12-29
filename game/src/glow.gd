@@ -108,6 +108,9 @@ static func _choose() -> void:
 			var n: Node3D = Lying._shown[k].m
 			var d: float = far.call(n.position.x, n.position.z)
 			if d < 2.6 and absf(n.position.y - p.y) < 1.6: L.append([d, "l%s" % k, n, said.begins_with("Pick up") and _is_it(hint, n.position)])
+	if Cave.inside() and Cave.it and Cave.it.beads and Cave.it.beads.visible:
+		var at: Vector3 = Cave.it.beads.global_position
+		if far.call(at.x, at.z) < 2.0 + NEXT: L.append([0.0, "beads", Cave.it.beads, said == "Pick up the necklace"])
 	var boat = Boat.near(p)
 	if boat: L.append([0.0, "boat", Boat.it.body, said == boat.label])
 	L.sort_custom(func(a, b): return a[0] < b[0])
