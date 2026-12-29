@@ -564,6 +564,7 @@ func _stand(dt: float, far: float) -> void:
 	var hard := -v.y
 	p.y = fl
 	land = minf(1.0, hard / 11.0)
+	RuneGifts.landed(hard)
 	v.y = 0.0
 	ground = true
 	if jumped and leapt > 0.3:       # he runs on from the foot he reached out with
@@ -631,8 +632,9 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
 	drawn = clampf(drawn, p.y - 0.35, p.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
-	sink = toward(sink, (0.17 if sp > 0.0 else 0.27) if swim else 0.0, 6.0, dt)
-	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
+	var seal := swim and RuneMoves.running("seal")      # he shoots along under the water, stretched out
+	sink = toward(sink, (0.17 if sp > 0.0 or seal else 0.27) if swim else 0.0, 6.0, dt)
+	tilt = toward(tilt, (1.34 if sp > 0.0 or seal else 0.10) if swim else 0.0, 22.0 if seal else 6.0, dt)
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
 	var a := yaw + off
@@ -663,8 +665,8 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	var k := 13.0
 	clip = "idle"
 	if swim:
-		clip = "swim" if sp > 0.0 else "tread"
-		r = 1.05 if sp > 0.0 else 0.8
+		clip = "swim" if sp > 0.0 or seal else "tread"
+		r = 2.0 if seal else 1.05 if sp > 0.0 else 0.8
 	elif not ground and (jumped or air > 0.12):
 		clip = "leap"
 		k = 18.0

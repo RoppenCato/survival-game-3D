@@ -312,6 +312,7 @@ func _flag(g: int, bit: int, on: bool) -> void:
 	var was := off[g]
 	off[g] = was | bit if on else was & ~bit
 	if (was == 0) == (off[g] == 0): return
+	turn += 1
 	if _made.has(g): _made[g].shown = off[g] == 0
 	if rids.has(g):
 		for r: RID in rids[g]: RenderingServer.instance_set_visible(r, off[g] == 0)
@@ -678,7 +679,7 @@ static var _slabs := {}
 static func _key(x: float, z: float) -> int:
 	return floori(x / 4.0) * 65536 + floori(z / 4.0)
 
-static var turn := 0      ## goes up whenever something that stops a man is set down or taken away
+static var turn := 0      ## goes up whenever something that stops a man is set down or taken away, or a thing is gone or there again
 
 static func solid(q: Array) -> void:
 	turn += 1
@@ -811,6 +812,10 @@ static func slab_at(x: float, z: float, y: float) -> float:
 		if h <= y + 0.5 and h > m: m = h
 	var up := Houses.lift(x, z)
 	return maxf(m, Land.height(x, z) + up) if up > 0.0 else m
+
+## Whether what he stands on at height y is laid of stone: a wall's walk, a stone stair.
+static func on_stone(x: float, z: float, y: float) -> bool:
+	return _slabs.get(_key(x, z), []).any(func(s: Dictionary) -> bool: return s.has("stone") and absf(on_slab(s, x, z) - y) < 0.3)
 
 # ---------------------------------------------------------------- what can be gathered
 
