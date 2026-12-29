@@ -25,6 +25,19 @@ static var STAND := {
 	## Spent: what comes after a blow that has not ended it: the weapon low, the shield fallen away, the mouth open. This is when to strike
 	"spent": _stand({"h": [0, -0.12, 0.05], "hr": [8, 8, 0], "c": [14, 24, 2], "hd": [0, -8], "fL": [0.15, 0.34, 6, 0], "fR": [-0.17, -0.24, -36, 10], "R": {"p": [-0.02, 0.82, 0.44], "y": [0.12, -0.62, 0.77], "x": [0, -0.77, -0.62], "e": [-0.7, -0.6, 0]}, "L": Strokes._with(Strokes.board(0.42, 0.96, 0.10, 66), [0.6, -0.2, -0.8])}, 9.0, 9.0),
 }
+## The same with nothing on his left arm: that hand is up before him too, or hangs bent when he is spent, and is not dead at his side
+static var _bares := {}
+static func bare(p: Body.Pose) -> Body.Pose:
+	if _bares.has(p): return _bares[p]
+	var q := Strokes.without(p, "L")
+	var o := Body.Pose.new()
+	for k in ["k", "kh", "kin", "chest", "body", "head", "has_r", "haft", "sway"]: o.set(k, q.get(k))
+	o.v = p.v.duplicate()
+	var l := Body.vec({"L": {"p": [0.29, 0.96, 0.27], "e": [0.55, -0.75, -0.4]} if p == STAND.spent else {"p": [0.23, 1.12, 0.35], "e": [0.50, -0.85, -0.2]}})
+	for j in 3: o.v[Body.LP + j] = l[Body.LP + j]
+	o.has_l = true
+	_bares[p] = o
+	return o
 ## and it is up: before him from his eyes to his thighs, he crouched behind it with his chin down. Quicker than the hero's own.
 const LIFT := 0.05      ## so much higher than the hero's (Strokes.board_at)
 static var WALL := _wall()
@@ -39,13 +52,14 @@ static func _wall() -> Body.Pose:
 # ---------------------------------------------------------------- strokes of theirs
 
 ## The spear with one hand, the shield before him: drawn back under the arm, driven straight out with a long step, and home.
-static var STAB := Body.track([
+static var STAB := _with_bare([
 	[0.00, {"h": [-0.02, -0.11, -0.09], "hr": [-44, 2, 0], "c": [-54, 4, 0], "fL": [0.14, 0.30, 0, 0], "fR": [-0.18, -0.28, -58, 0], "R": {"p": [-0.33, 1.16, -0.30], "y": [0.12, 0.05, 0.99], "x": [0, -0.99, 0.05], "e": [-0.4, -0.2, -1]}, "L": Strokes.board(0.06, 1.14, 0.38, 2)}],
 	[0.18, {"h": [0, -0.12, 0.02], "hr": [-26, 5, 0], "c": [-30, 8, 0], "fL": [0.14, 0.46, 2, 0], "R": {"p": [-0.29, 1.18, 0.16], "y": [0.10, 0.04, 0.99], "e": [-0.5, -0.4, -0.8]}}],
 	[0.33, {"h": [0.01, -0.17, 0.17], "hr": [0, 9, 0], "c": [16, 16, 0], "fL": [0.14, 0.60, 4, 0], "fR": [-0.17, -0.34, -32, 30], "R": {"p": [-0.07, 1.26, 0.74], "y": [0.02, -0.02, 1], "x": [0, -1, 0], "e": [-0.7, -0.6, 0]}, "L": Strokes._with(Strokes.board(0.40, 1.02, 0.02, 74), [0.7, -0.3, -0.8])}],
 	[0.46, {"R": {"p": [-0.08, 1.25, 0.72]}}],
 	[0.74, {"h": [0, -0.12, 0.06], "hr": [-14, 6, 0], "c": [-10, 11, 0], "fR": [-0.17, -0.30, -38, 8], "R": {"p": [-0.24, 1.16, 0.24], "y": [0.08, 0.02, 1], "e": [-0.6, -0.4, -0.7]}, "L": Strokes.board(0.26, 1.08, 0.26, 40)}],
-	[1.00, {"h": [0, -0.10, 0.02], "hr": [-18, 5, 0], "c": [-18, 11, 0], "fL": [0.14, 0.40, 4, 0], "R": {"p": [-0.29, 1.10, 0.06]}, "L": _shield}]])
+	[1.00, {"h": [0, -0.10, 0.02], "hr": [-18, 5, 0], "c": [-18, 11, 0], "fL": [0.14, 0.40, 4, 0], "R": {"p": [-0.29, 1.10, 0.06]}, "L": _shield}]],
+	{0.0: [[0.20, 1.20, 0.38], [0.6, -0.8, 0]], 0.18: [[0.28, 1.14, 0.30], [0.5, -0.8, -0.3]], 0.33: [[0.42, 1.08, 0.04], [0.3, -0.9, -0.5]], 0.74: [[0.33, 1.04, 0.20], [0.5, -0.85, -0.3]], 1.0: [[0.24, 1.10, 0.33], [0.5, -0.85, -0.2]]})
 ## The shield's own blow.
 static var BASH := Body.track([
 	[0, {"h": [0, -0.12, -0.08], "hr": [-6, 4, 0], "c": [26, 8, 0], "fL": FL, "fR": FR, "R": {"p": [-0.38, 1.10, 0.02], "y": [-0.1, 0.7, 0.7], "x": [0, -0.7, 0.7], "e": [-0.7, -0.6, -0.4]}, "L": Strokes.board(0.16, 1.14, 0.24, 26)}],
@@ -108,6 +122,17 @@ static func _mirror(T: Body.Track) -> Body.Track:
 	o.rides_l = T.rides_r
 	return o
 
+## A stroke, and the same for one who has no shield: when, where his empty hand is and the way of its elbow.
+static func _with_bare(keys: Array, hand: Dictionary) -> Body.Track:
+	var T := Body.track(keys)
+	var other := keys.map(func(k: Array) -> Array:
+		var q: Dictionary = k[1].duplicate()
+		q.erase("L")
+		if hand.has(k[0]): q["L"] = {"p": hand[k[0]][0], "e": hand[k[0]][1]}
+		return [k[0], q])
+	T.bare = Body.track(other)
+	return T
+
 ## With an axe in each hand: the left held back while the right strikes, the same the other way about, and both at once from over his head.
 static func _twin_blows() -> Dictionary:
 	var held := Body.vec({"L": {"p": [0.36, -0.14, 0.14], "y": [0.10, 0.60, 0.80], "x": [0, -0.80, 0.60], "e": [0.8, -0.4, -0.5]}})      # from his chest, as the right hand is
@@ -151,11 +176,11 @@ const _ELBOW_L := Vector3(0.7, -0.6, -0.4)
 ## Running: the shield up by his ribs, the weapon forward
 static var RUN := {
 	"arm": _slab(Vector3(0.80, 0.10, 0.60), Vector3(-0.60, 0.02, 0.80), Vector3(0.26, 1.14, 0.34), 14.0, {"swing": 1.0}),
-	"sword": {"p": Vector3(-0.33, 1.02, 0.17), "y": Vector3(-0.14, 0.26, 0.96), "x": Vector3(0, -0.96, 0.26), "k": 12.0, "m": 0.80, "e": Vector3(-0.55, -0.45, -0.8), "with": 0.45},      # by the hip, with a share of the arm's swing, as the hero's (Stance.HIGH)
-	"axe": {"p": Vector3(-0.33, 1.04, 0.17), "y": Vector3(-0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 12.0, "m": 0.80, "e": Vector3(-0.55, -0.45, -0.8), "with": 0.45},
-	"axeL": {"p": Vector3(0.33, 1.04, 0.17), "y": Vector3(0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 12.0, "m": 0.80, "e": Vector3(0.55, -0.45, -0.8), "with": 0.45},
-	"club": {"p": Vector3(-0.33, 1.04, 0.17), "y": Vector3(-0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 12.0, "m": 0.80, "e": Vector3(-0.55, -0.45, -0.8), "with": 0.45},
-	"spear": {"p": Vector3(-0.33, 1.04, 0.08), "y": Vector3(0.04, 0.16, 0.98), "x": Vector3(0, -0.98, 0.16), "k": 12.0, "e": Vector3(-0.6, -0.2, -0.8), "bob": 1.0},
+	"sword": {"p": Vector3(-0.27, -0.20, 0.27), "y": Vector3(-0.14, 0.26, 0.96), "x": Vector3(0, -0.96, 0.26), "k": 16.0, "m": 0.80, "e": Vector3(-0.45, -0.75, -0.45), "with": 0.6, "cp": true},      # by the hip, with a share of the arm's swing, as the hero's (Stance.HIGH)
+	"axe": {"p": Vector3(-0.27, -0.20, 0.27), "y": Vector3(-0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 16.0, "m": 0.80, "e": Vector3(-0.45, -0.75, -0.45), "with": 0.6, "cp": true},
+	"axeL": {"p": Vector3(0.27, -0.20, 0.27), "y": Vector3(0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 16.0, "m": 0.80, "e": Vector3(0.45, -0.75, -0.45), "with": 0.6, "cp": true},
+	"club": {"p": Vector3(-0.27, -0.20, 0.27), "y": Vector3(-0.16, 0.40, 0.90), "x": Vector3(0, -0.90, 0.40), "k": 16.0, "m": 0.80, "e": Vector3(-0.45, -0.75, -0.45), "with": 0.6, "cp": true},
+	"spear": {"p": Vector3(-0.30, -0.33, 0.21), "y": Vector3(0.04, 0.18, 0.98), "x": Vector3(0, -0.98, 0.18), "k": 16.0, "e": Vector3(-0.5, -0.7, -0.5), "with": 0.35, "cp": true},
 	"bow": {"p": Vector3(0.32, 0.98, 0.16), "y": Vector3(-0.1, 0.45, 0.88), "x": Vector3(0.1, -0.88, 0.45), "k": 12.0, "e": _ELBOW_L, "bob": 1.0},
 }
 ## At ease with it

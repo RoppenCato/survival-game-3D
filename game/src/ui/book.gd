@@ -7,7 +7,7 @@ const W := 1176.0
 const H := 768.0
 const PAGE := Vector2(536, 684)       ## of a leaf
 const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"], ["runes", "Runes"]]
-const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "runes": "runes"}      # the runes have a board of their own (src/ui/runes.gd): their thumb opens it
+const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "runes": "runes"}      # the runes have a board of their own (src/ui/rune_flap.gd): their thumb opens it
 const THUMB := Vector2(92, 96)
 const DOWN := 106.0
 
@@ -56,7 +56,7 @@ func enter(_id: Variant) -> void:
 	_turning = 0.0
 	_sure = false
 	if _id is String and _on.has(_id): _tab = _id
-	_thumbs[4].visible = Runes.list().size() > 0
+	_thumbs[4].visible = not Runes.known().is_empty()
 	var follows := Quests.followed()
 	if follows and not Quests.open_list().any(func(q): return q.id == _on.quests): _on.quests = follows     # not left lying at one that is done
 	_number()
@@ -106,7 +106,7 @@ func _lay_out() -> void:
 	refresh()
 
 func _go(t: String) -> void:
-	if t == "runes": return UI.open("runes", "see")
+	if t == "runes": return UI.open("bag", "runes")
 	if t == _tab: return
 	var was := TABS.find_custom(func(q): return q[0] == _tab)
 	_ahead = TABS.find_custom(func(q): return q[0] == t) > was
@@ -128,7 +128,7 @@ func _entry(tab: String) -> Variant:
 
 static func unread(tab: String) -> bool:
 	if tab == "quests": return Quests.open_list().any(func(q): return not Play.S.seen.has("b_" + q.id))
-	if tab == "runes": return Runes.list().any(func(r): return not Play.S.seen.has("b_rune." + r.id))
+	if tab == "runes": return Runes.known().any(func(r: String) -> bool: return not Play.S.seen.has("b_rune." + r))
 	return Quests.pages().any(func(p): return p.tab == tab and not Play.S.seen.has("b_" + p.id))
 
 ## A second press means it: what he had done of it is lost.

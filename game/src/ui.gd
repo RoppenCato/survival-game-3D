@@ -22,7 +22,7 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "bags": "right", "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5, "mic": "Default"}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "bags": "right", "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5, "mic": "Default", "music": 0}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
 static var at := Vector2.ZERO           ## where the pointer is on the glass, in units
 static var shift := false               ## he holds it
@@ -82,7 +82,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid], ["runes", UiRunes]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid], ["runes", UiRuneTry]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p

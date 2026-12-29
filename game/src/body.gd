@@ -56,6 +56,7 @@ class Track:
 	var rides_r := false           ## the hand's place is said from his chest (SPINE2) and turns with it: the arm is carried by the body, whatever the legs do under it
 	var rides_l := false
 	var bare: Track                ## the same stroke for one whose left hand is empty
+	var free := false              ## it is that stroke: the empty hand has a line of its own (Strokes.whole, B)
 
 const BASE := {"h": [0.0, 0.0, 0.0], "hr": [0.0, 0.0, 0.0], "c": [0.0, 0.0, 0.0], "hd": [0.0, 0.0], "fL": [0.13, 0.10, 8.0, 0.0, 0.0], "fR": [-0.13, -0.06, -14.0, 0.0, 0.0],
 	"R": {"p": [-0.3, 1.0, 0.3], "y": [0.0, 0.0, 1.0], "x": [0.0, -1.0, 0.0], "e": [-0.5, -0.8, -0.3]}, "L": {"p": [0.3, 1.0, 0.3], "y": [0.0, 0.0, 1.0], "x": [0.0, -1.0, 0.0], "e": [0.5, -0.8, -0.3]}}
@@ -202,7 +203,7 @@ var earth := Callable()          ## and when they are only to stay above it
 var gait := 0.0                  ## where in his step he is, for hands that bob
 var one_hand := false            ## no shield: a one-handed stroke leaves the left hand alone
 var empty_l := false             ## and there is nothing in it: it goes back as the right goes forth
-var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap; with: so much of the free arm's swing it has}
+var reach_r := {}                ## a hand led to somewhere: {p, y, x, e: Vector3; w: true if they are the world's; k, m, out, haft; bob, sway, cap; with: so much of the free arm's swing it has; c: said from his chest; cp: its place only; by: carried along as his chest turns}
 var reach_l := {}
 var kneels := 0.0                  ## so far down on his knees he does what he does standing elsewhere (a low roof): his hands are that much lower too
 var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
@@ -211,6 +212,7 @@ var step := ""                   ## the gait his legs are in, for the life of hi
 var step_u := 0.0                ## where in its movement
 var step_up := true              ## his body goes by the same movement
 var alive := 1.0                 ## how much of that life there is: 0 for the archer, half under a load
+var arms := 1.0                  ## how much of their swing his arms have, where his movement has been quieted (Man.quiet)
 var share := 0.3                 ## and how much of it a chest keeps that a pose holds (on guard)
 var felt := true                 ## his weight goes over as he changes his pace; not in a dash
 var busy_l := false              ## his left hand is about something else than the pose says: it goes where reach_l has it
@@ -251,6 +253,7 @@ func clear() -> void:
 	step = ""
 	step_up = true
 	alive = 1.0
+	arms = 1.0
 	share = 0.3
 	felt = true
 	busy_l = false
@@ -803,6 +806,7 @@ func tick(dt: float) -> void:
 	# 7. the arms
 	if lives: spine.shoulders(self, 0.4 if laden > 0.0 else 1.0, 1.0)
 	_fk(L_SHOULDER, Fig.OWN)
+	if lives: spine.arms(self, arms)
 	var T := _which() if on else null
 	right.holds = HAFT if f.held.has("R") else EMPTY
 	left.holds = BOARD if laden > 0.0 else HAFT if f.held.has("L") or left.hs > 0.5 else EMPTY
@@ -1114,16 +1118,17 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var chest := Transform3D(Basis((G[SPINE2] * back[SPINE2]).normalized()), P[SPINE2])
 	if heavy and spine.live: chest.basis = Basis(spine.steady()) * chest.basis
 	var on_chest: bool = rides if posed else r.has("c")
+	var loose: bool = A.side > 0.0 and not heavy and (rides and (_which().free if pose.track else pose.haft == 0.0) if posed else r.has("by"))      # empty, or with a torch in it, and with a part in the blow
 	if A.side > 0.0:
-		if on_chest and A.rode and heavy:      # it has gone with his chest since the last picture; what is left to do is seen from there
+		if A.rode and (loose or on_chest and heavy):      # it has gone with his chest since the last picture; what is left to do is seen from there
 			var by := chest * A.chest.affine_inverse()
 			var turn := by.basis.get_rotation_quaternion()
-			var all := minf(1.0, 0.24 * dt * 60.0 / maxf(1e-4, turn.get_angle()))      # as he throws himself into a blow it is not flung round in one picture
+			var all := 1.0 if loose else minf(1.0, 0.24 * dt * 60.0 / maxf(1e-4, turn.get_angle()))      # as he throws himself into a blow it is not flung round in one picture
 			turn = Quaternion().slerp(turn, all)
 			A.p = A.p.lerp(by * A.p, all)
 			A.e = turn * A.e
 			A.q = (turn * A.q).normalized()
-		A.rode = on_chest or posed and pose.sway      # on guard it stands still before him, and goes with his chest from the blow's first moment
+		A.rode = on_chest or loose or posed and pose.sway      # on guard it stands still before him, and goes with his chest from the blow's first moment
 		A.chest = chest
 	if heavy: _weigh(A, cp, laden * (0.75 if posed and pose.sway and not pose.track else 1.0 if not posed and r.has("swing") else 0.0), dt, on_chest)
 	elif A.side > 0.0:
@@ -1152,7 +1157,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	var easy := 0.0
 	var swung := Vector3.ZERO      # and what it has of the free arm's own swing
 	if posed:
-		kk = minf(kh, 22.0) if heavy and rides else kh      # the shield is no blade: it comes to its place by his chest at its own pace
+		kk = minf(kh, 22.0) if heavy and rides else minf(kh, 20.0) if loose else kh      # the shield is no blade: it comes to its place by his chest at its own pace, and so does an empty hand
 		slow = cap
 		var v := cur[at_]
 		tp = Vector3(v.x, v.y, v.z)
@@ -1201,7 +1206,6 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 				tp.z -= cos(g) * 0.055 * r.bob * A.side
 				tp.y += cos(g * 2.0) * 0.016 * r.bob
 			if r.has("sway"): tp.y += sin(breath * 2.2) * 0.008
-			swung = (cp - tp) * float(r.get("with", 0.0))
 		if r.has("e"):
 			by_e = true
 			te = Fi * (r.e as Vector3) if worldly else r.e
@@ -1209,7 +1213,11 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 			tp = chest * tp
 			tq = (chest.basis.get_rotation_quaternion() * tq).normalized()
 			te = chest.basis * te
-	if by_p and not on_chest and not r.has("w"): tp.y -= kneels
+		elif r.has("cp"):      # only its place is his chest's, and the thing itself is held as steady as before
+			tp = chest * tp
+			te = chest.basis * te
+		if r.has("with"): swung = (cp - tp) * float(r["with"])
+	if by_p and not on_chest and not r.has("cp") and not r.has("w"): tp.y -= kneels
 	if led and A.w < 0.02:   # it starts from where the hand is, and is led from there
 		A.q = A.lq if A.known else cq
 		A.p = A.lp if A.known else cp

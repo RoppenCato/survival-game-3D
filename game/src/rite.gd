@@ -1118,7 +1118,7 @@ static func what(add: Callable, p: Vector3) -> void:
 		var d := _far(s.at, p)
 		if d >= REACH: continue
 		d -= 0.7 * cos(angle_difference(Main.it.view.yaw, atan2(s.at.x - p.x, s.at.z - p.z)))      # between two it is the one he looks at
-		add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
+		add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.does(s.id)})
 
 ## All that is offered him while it goes on.
 static func asks_him(p: Vector3) -> Variant:

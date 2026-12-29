@@ -394,6 +394,7 @@ func _hold_it(brief: bool, take := 1) -> String:
 	await _go(1.0)
 	want(main.view.shows == null, "the stones stand, and his eye is his own")
 	var offered := Rite.up.map(func(q: Rite.Stone) -> String: return q.id)
+	take = mini(take, Rite.up.size() - 1)
 	var s: Rite.Stone = Rite.up[take]
 	if take == 2:      # round the one that stands between
 		var round_it := Rite.by(Rite._a, -4.4, 4.6)
@@ -402,7 +403,7 @@ func _hold_it(brief: bool, take := 1) -> String:
 	for i in 40:
 		_turn_to(s.at.x, s.at.z)
 		await _one()
-	want(label().begins_with("Take "), "he may take it: " + label())
+	want(label() == "Take " + Runes.called(s.id).replace("The ", "the "), "he may take it: " + label())
 	await _press(KEY_E)
 	await _go(0.3)
 	want(Rite.took == s.id and Runes.has(s.id), "what he takes is what he gets, of %s: %s" % [offered, Rite.took])
@@ -497,7 +498,7 @@ func _goon() -> void:
 	await _till(func(): return UI.fading != null, 3.0)
 	key(KEY_E, false)
 	await _go(2.5)
-	want(Runes.has(s.id) and Rite.since > 7.0 and Rite.up.filter(func(q): return q.gone).size() == 2, "and past the storm: the others lie broken")
+	want(Runes.has(s.id) and Rite.since > 7.0 and Rite.up.filter(func(q): return q.gone).size() == Rite.up.size() - 1, "and past the storm: the others lie broken")
 	await _till(func(): return not Rite.on(), 20.0)
 	_jumps = false
 	_verdict("his own, gone on with")
@@ -671,6 +672,6 @@ func _opened() -> void:
 		var a = Build.pieces.filter(func(q): return q.k == "altarO")[0]
 		await tp(a.x, a.z + 2.2, a.x, a.z)
 		await _go(0.4)
-		if _kept[2]: want(not c.has("own") and Runes.has(Play.S.lib.keys()[0]) and c.get("due") == 1 and not label().begins_with("Hold"), "the rune is his, and the season is to turn: " + label())
+		if _kept[2]: want(not c.has("own") and Runes.known().size() == 1 and c.get("due") == 1 and not label().begins_with("Hold"), "the rune is his, and the season is to turn: " + label())
 		else: want(c.has("own") and label() == "Hold the blót", "the beast lies there, and it can be held: " + label())
 	_kept = []

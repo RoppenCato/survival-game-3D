@@ -3,6 +3,9 @@ extends Bot
 
 func play() -> void:
 	await secs(5.0)
+	if main.args.has("letters"):      # as if he had set the letters and boards: letters=1.3
+		UI.choices.size = float(main.args.letters)
+		UI.fit()
 	for part in str(main.args.get("only", "hang,screen,kinds,old,save,shop")).split(","): await call("try_" + part)
 
 func all_in(what: Dictionary) -> bool:
@@ -124,11 +127,12 @@ func fill() -> void:
 
 ## The boards that stand are clear of each other, and on the glass.
 func boards(p: UiBag, what: String) -> void:
-	var l: Array = ([p.pack, p.left, p.extra] + ([] if p.right == p.left else [p.right]) + p.wins.values()).filter(func(r: Rect2) -> bool: return r.has_area())
+	var l := p.boards()
 	var bad := []
 	for i in l.size():
 		if not Rect2(Vector2.ZERO, p.size).encloses(l[i]): bad.append([l[i], "off the glass"])
 		for j in i: if l[i].intersects(l[j]): bad.append([l[i], l[j]])
+		if Rect2(l[i].position * p.scale, l[i].size * p.scale).intersects(Rect2(main.hud._bars_at(), Vector2(main.hud._long(), Hud.STAVES.y))): bad.append([l[i], "his health"])
 	want(bad.is_empty(), "%s: %d boards, clear of each other and on the glass (%.2f of their size) %s" % [what, l.size(), p.scale.x, bad if bad else ""])
 
 func _at_his_feet(it: String) -> int:

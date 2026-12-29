@@ -4,10 +4,11 @@
 
 ## How it is built
 
-- **Units:** the picture is 900 units high whatever the window; everything is laid out in them and scaled, so letters are cut at the screen's own size. "Size" in the settings goes from 0.7 to 1.3.
-- **Pictures:** `node tools/ui/art.js` draws the oak, vellum, iron, signs, book and rune stones into `game/ui/art/` at twice their size (`pieces.json`: how wide, how far the corners reach).
+- **Units:** the picture is 900 units high whatever the window; everything is laid out in them and scaled, so letters are cut at the screen's own size. "Size" in the settings is 0.85, 1 or 1.15; all of it is tried from 0.7 to 1.3 (`letters=` in `ui_test` and `bags`).
+- **Pictures:** `node tools/ui/art.js` draws the oak, vellum, iron, signs and book into `game/ui/art/` at twice their size (`pieces.json`: how wide, how far the corners reach).
   **The boards of the Tab screen are cut, not drawn:** `python tools/ui/carve.py` makes a height for every point (plaits over and under, sockets, seams, nails), lights it from the upper left and lays oak, leather or iron on it (`carved.json`; `carve.py game/ui/art window,pack` only those).
   Each is a whole picture of its board, with the places cut in, so its measures stand both there and in `bag.gd`: change both. Import once after either.
+  Of `art.js` too a part can be made alone: `node tools/ui/art.js game/ui/art for_` (what begins so).
   `python tools/ui/lit.py` makes `game/ui/icon_lit/`, the item pictures as they lie on dark oak: lifted, thin things stouter, a fine pale edge. On vellum the ones in `game/ui/icon/` are used. After either: import once.
 - **`UiLook`** draws them and holds the one Theme (`Button`, `Chip`, `Row`, `RowInk`, `Vellum`, `Well`, `Ink`, `Head`, `Small`).
 - **`UiPanel`** is what every board extends: `build`, `enter(id)`, `leave`, `refresh` (something he carries changed), `step(dt)`. Buttons are real Controls with their words as `text`, so a test can press them.
@@ -22,7 +23,13 @@
 
 ## The parts
 
-- **HUD:** health and strength, food at work under them, the bar of six, arrows, what E does at the thing itself with its price (`c`) or a small line (`sub`), marks over heads, a hurt beast's health,
+- **His health and his breath** (Robin, 2026-12-29: "Upddate the Health/stamina panel. It looks outdated compared to the bag. The bag lookss much nicer"; how, is mine) are two carved staves that come out from behind his shield, with the pattern he paints his own with:
+  the upper stout, with his health, the lower slender, with his breath, each with a knot at its end. They grow with his health (306 units long at 100, 484 at 237 and over). What he has just lost stays pale for a moment; the breath turns yellow under 22. Under them what is at work in him, each in a round of bronze with the time it has left going round it.
+  **The bar of six is the belt off his bag**, with the bag's own pockets and mark, while he builds too (larger pockets, `belt_build`); the arrows and the like have a pocket of their own beside it, and what his hands make a round of bronze. All cut by `carve.py` (`staves`, `belt6`, `belt_build`, `pocket`, `badge`, `fill_*`), lit from the upper left as the boards are;
+  the staves' measures stand both there (`STAVE`) and in `hud.gd` (`HEALTH`, `BREATH`). Anything new that stands by the bar takes `pocket` (72 units, 58 within; `UiLook.put(c, "pocket", at, 0.8)`, or stretched with `UiLook.nine`) or `badge` (50). Two others were tried over day, snow and night, an oak plank and a leather strap round both bars: heavier, and no better to read.
+  Where the glass is narrow and the letters large the news at the lower left stands over the bar, not on it (`Hud._news_at`).
+  With his bags open his health stands at the first place that is clear of them all and of the small map (`Hud._bars_at`, `UiBag.boards`); if there is none it is put away until he shuts them.
+- **HUD:** what E does at the thing itself with its price (`c`) or a small line (`sub`), marks over heads, a hurt beast's health,
   the bow's aim, the fish on the line (`Fish.gauge()`: the line sags while there is give in it, straight and red when it is about to part). No gathering prompt while a foe is after him within 6 m. Red at the edges only under a quarter of his health.
 - **Where the prompt stands** (`Hud._place_for`): at the thing; never on him or on anybody else, but over or beside whoever is in the way, at most 230 units off; else low, over the bar of six. "Set it down" is always there.
   For 0.6 s after a talk, unless he steps away, E does nothing; "Mend the wall" and "Lay the roof" wait 1.8 s and are not offered while he looks at Arnor rather than at the place (`Play.what`).
@@ -53,7 +60,8 @@
 - **A flap of the Tab screen** (`flap.gd`, `UiFlap`): what stands on the great board beside Gear and Craft and fills itself. **How to fill one:** a class that extends `UiFlap`, its name in `UiBag.FLAPS`, a line in `UiBag.leaf` (`leaf = {"Runes": UiRuneFlap.new()}`). The bag lays it in place, 640 by 596 units,
   and draws its oak; the flap says whether it is there at all (`there()`), makes its controls once in `build()`, and hears `enter()`, `leave()`, `refresh()` (something he has changed), `step(dt)` each frame while it stands there, `key(code)` for a key (true: nobody else hears it). The base draws the sunk well at the left and the vellum card at the right
   as Craft has them (`LIST`, `ROWS` for a `ScrollContainer` with `UiRow.make` lines in it, `CARD`, `FOOT` for the one large button; `well` and `card` false: the oak alone), so that the boards look like one. `UI.open("bag", "runes")` opens on it. In the old way of the bag it stands at the right, where the crafting does.
-  The first is **Runes** (`rune_flap.gd`, Ron's to fill): until its `FILLED` is true a press on the flap opens the older board.
+  The first is **Runes** (`rune_flap.gd`, once he has one): the list under Combat, Utility and Gathering with a sign and a box to tick on each line; on the vellum the chosen one's stone, its sentence, its wait, its keys and what folk tell of it; over
+  the button the three active ones. A press on a line shows, on its box puts on or away; up, down and Enter do the same.
 - **The crafting board** (`making.gd`, `src/crafting.gd`; Robin, 2026-12-28: "The crafting needs to be updated also, from the 2D version ... like crafting time, info about the items"): the list at the left, the thing chosen on vellum at the right: its
   picture, where and how long it is made, its line (`item.<it>`), **its numbers with those of what he has now of its kind beside them** (`facts.gd`; the 2D game's rule, no green +3), what it takes as have/need. **It takes time:** 1 s by hand,
   1.5 at a bench or loom; a press pays, the button turns into Cancel and fills; called off, or broken off by a blow, all of it comes back. **Shift makes five** in half the time (or as many as he has what it takes for: mine). By hand he goes about
@@ -66,7 +74,7 @@
 - **How the Tab screen looks** (Robin, 2026-12-28: "The Bag and Character Panel needs updating so it looks better. It looks to plain and "AI" right now"; how, is mine): **he stands in a doorway of carved oak**, posts and arch one plait, behind him a fjord painted as in an old print;
   what he wears lies in sockets round him, an empty one has the outline of what goes there; on a shelf under his feet three numbers with signs (blow, off every blow, at a run; the pointer tells which). His numbers are on a vellum sheet nailed to the same board. **The bag is a sewn satchel**, across it a belt with
   brass rivets for the six at hand. **A chest** is seen from above, rooms with walls between and iron at the corners. The crafting and cooking boards are of the same oak with a rope cut along the rim. The other way tried, a woven red hanging and an open chest, was too loud beside the world.
-  The arena, the map, the shop, the menu and the glass still have the older, plainer oak.
+  The arena, the map and the shop still have the older, plainer oak.
   The boards of the bags, each of its own stuff (leather, sailcloth, dark leather with brass), are cut by the same `carve.py`; the pictures of the bags are of models (`tools/sculpt/bags.py`).
 - **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
@@ -102,15 +110,18 @@
 - **The pointer:** `UI.at` (where, in units), `UI.pointing()` (it is a pointer, not his eye), `UI.shift`. Read these and never the mouse itself, so that a test can point.
 - **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), made by `tools/art/portraits/make.py` (`models.md`, Portraits); import once and they show in the talk and in the book.
 - **Book** (L, `book.gd`): with no quest open it opens on the newest page; people, places, beasts. Its thumb **Runes** (once he has one) opens the runes' board.
-- **The runes' board** (`runes.gd`, 2026-12-29; what is on it: `docs/state/runes.md`): from his altar, from the third flap of the Tab screen, from the book, and from the arena to try any of them. A picture stone with himself in its
-  doorway and his eight places round him, a sheet of vellum beside it. Its art is made by `python tools/ui/runeart.py` (`bildstone`, `stone_1..3`, `runes.json`) and `tools/ui/signs.py` (the signs); the small moving drawings are
-  drawn in code (`rune_tales.gd`, one function for each). **The stones beside the toolbar** (`charge.gd`) fill with the blood he draws. The book's old pictures `rune_<id>.png` are used by nothing any more.
+- **The signs of his active runes** (`charge.gd`) stand in pockets left of the belt: those with a wait in full size, uncovered like a clock's hand going round, the others small and still. What runes do: `runes.md`. **In the arena** the button "Runes" opens the same leaf with every rune there is
+  (`rune_try.gd`). The blank stones are made by `python tools/ui/runeart.py`, the signs by `tools/ui/signs.py`.
 - **The quest log**, its first part (`log.gd`; Robin, 2026-12-28: "The questlog needs to lock better. Maybe something similar to classic world of warcraft"): at the left the quests under the place each belongs to, what nobody asked of him under "My own", the done ones under
   "Done"; each heading folds at a press; a small quest shows its count or "ready" at the end of its line, a tracked one its number. At the right the page: title, who and where, his face if there is one, what was said, **What is asked** (a small quest with a count, "Boars hunted 1/3";
   the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, **Track** (or Shift and a press on its line), Show on the map (opens the map with him and the place both in the picture, tracked or not), Give up (small ones only; it asks once more).
   A small quest's page comes from `Quests.page(id)` (`tasks.gd`), the story's is made in the log out of `quests.json`. What somebody waits for tells how far it has come beside what he picks up
   ("+2 Wood 7 of 20", `Tasks.asked`), so that only a hunt's steps and the last of a gathering are told in a line of their own (mine).
-- **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
+- **Menu** (Esc, `menu.gd`, `settings.gd`; Robin, 2026-12-29: "Clean up the Esc menu. We dont need the old songs etc there"; how, is mine): one board of the bag's own oak (`carve.py`, `menu`). At its left his shield, his name and the day, Go on, and the two ways out, which both save.
+  At its right five leaves: **Sound** (how loud: effects, the wind and the sea, the music; and how often the music comes: Now and then, More often, Always, `UI.choices.music` 0, 1, 2, which `snd.gd` goes by), **Picture** (full screen, how finely it is drawn, field of view, how dark the nights are, how large letters and boards are, where the bag lies),
+  **Minimap**, **Mouse and keys** (all keys at once, in three columns, `UiSettings.KEYS`; building's too) and **Reports**. The list of every song and sound, new and old, is gone. `Snd.choose`, `choose_one` and `choices` are still there for tests. What he had chosen in that list is still heard:
+  only whoever chose something sees a row about it, "Keep mine" or "Take the game's own" (mine). Where the glass is too small for the board it is drawn smaller (`UiSettings.stand`). What is new to be set gets a row in one of its groups (`_group`, `_line`, `_slider`, `UiPanel.chips`).
+- **Start screen** (`title.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), on boards of the same oak (`start`), and the same settings with a way back. Its name gives way where the letters are large and the glass is low. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
   drawn at 0.87, 0.77 or 0.67 of its size and sharpened up again when the card cannot keep 74 a second, taken back when that saves nothing, and finer again when there is room. The boards are always drawn whole.
 - **A rim of light** (`glow.gd`; Robin, 2026-12-28: "a faint glow around the edges of interactable objects when next to them, like berries, work bench"): round bushes, loose stones and all else he gathers by hand, benches,
   chests, beds, looms, the butcher's table, fires, doors, his boat and what lies thrown down; seven at most. Full round the one E would take, half round the rest within reach; warm, thin, outside the thing's own outline only.
