@@ -1,0 +1,18 @@
+"""Lays the cold set's shapes in assets/models/shapes and game/shapes, their rows in the lists, and the houses' plain data in assets/models/cold_buildings.json (called by cold.sh)."""
+import json, os, shutil, sys
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); W, kind, some = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else '')
+J = json.load(open('%s/cold%s.json' % (W, kind))); names = [n for n in some.split(',') if n in J] if some else list(J); src, dst = R + '/assets/models/shapes', R + '/game/shapes'
+how = json.load(open(R + '/tools/sculpt/cold_kinds.json')); new = json.load(open(src + '/new.json', encoding='utf8')); lst = R + '/game/data/home/shapes.json'; raw = open(lst, encoding='utf8').read(); old = json.loads(raw)
+for n in names:
+    d = J[n]; row = {'box': d['box'], 'mat': 'lit', 'n': len(d['lods'])}
+    for k in sorted((k for k in how if n.startswith(k)), key=len): row.update(how[k])
+    new[n] = old[n] = row
+    for f in os.listdir(W + '/res'):
+        if f.startswith(n + '.'): shutil.copyfile(W + '/res/' + f, src + '/' + f); shutil.copyfile(W + '/res/' + f, dst + '/' + f)
+json.dump(new, open(src + '/new.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, indent=0)
+json.dump(old, open(lst, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':') if '\n' not in raw.strip() else None, indent=None if '\n' not in raw.strip() else 0)
+f = '%s/cold%s_data.json' % (W, kind)
+if os.path.exists(f):
+    D = json.load(open(f)); out = R + '/assets/models/cold_buildings.json'; o = json.load(open(out)) if os.path.exists(out) else {}; o.update(D)
+    open(out, 'w', newline='\n').write('{\n' + ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(o[k], separators=(', ', ': '))) for k in sorted(o)) + '\n}\n')
+print('LAID', len(names), sum(os.path.getsize(src + '/' + f) for f in os.listdir(src) if f.startswith('cold_')) // 1024, 'KB of cold shapes in all')

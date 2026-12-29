@@ -42,6 +42,9 @@ vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/do
 varying vec2 vNd; /* along a spruce twig's card (0: no such card) and across it */
 #endif
 varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
+#ifdef LIT
+varying float vLit; /* a pane of horn or gut with a light behind it: how much it shines by itself */
+#endif
 #ifdef MULTI
 varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
 #endif
@@ -96,6 +99,9 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   vC*=tint.rgb; vC=mix(vC,vec3(.60,.42,.24),cutf);
 #endif
   vLf=0.;
+#ifdef LIT
+  vLit=CUSTOM0.a;
+#endif
 #if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
   if(sway>.12){ vLf=1.; vec3 fp=q-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
 #ifdef THIN
@@ -177,6 +183,10 @@ void fragment(){
   float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
 #endif
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=onBoard(roofed(skyAt(c,vW,wn),roomAt(vW,wn).x),c,NORMAL,CAMERA_VISIBLE_LAYERS); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+#ifdef LIT
+  /* thick and thin in the skin, the fire behind it never quite still; by full day only a little warmer than it is, in dusk and night the brightest thing there is */
+  if(vLit>.02){ float th=texture(uN,vec2(vW.x+vW.z,vW.y)*.83).r*.6+texture(uN,vec2(vW.x-vW.z,vW.y)*2.3).g*.4, own=dot(floor(vW*.5),vec3(3.1,1.7,2.3)), be=.93+.07*sin(uTime*5.3+own)*sin(uTime*3.1+own*1.7), li=min(vLit*1.4,1.); EMISSION=mix(EMISSION,vC*(.55+.75*th)*be*mix(.75,1.25,max(uNight,uWinter*.6)),li); ALBEDO*=1.-.85*li; }
+#endif
 #ifdef NEEDLE
   /* the engine makes its own edge of ALPHA, (ALPHA-.5)/max(its change over a pixel, .0001)+.5: so small a number gives back nA itself */ ALPHA=.5+(nA-.5)*.0001; ALPHA_SCISSOR_THRESHOLD=.4; ALPHA_ANTIALIASING_EDGE=.1; ALPHA_TEXTURE_COORDINATE=vec2(0.);
 #endif

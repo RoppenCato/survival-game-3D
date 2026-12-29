@@ -1,0 +1,175 @@
+extends Bot
+## Skuggaby's pieces on a snowy ground of their own by the blue dusk, high over the sea where nothing is in the way (Clarence, 2026-12-29):
+##   W=1600 H=900 sh tools/run.sh bot=cold_stage out=C:/folder plan=street at="name:x,y,z:x,y,z[:lens];..."        plan: a row of PLANS, or one=cold_rowhouse_1[,cold_store ..] for pieces side by side
+## The houses, their lamps, fires, panes, doors and walls are laid out of assets/models/cold_buildings.json as a water's builder would (docs/state/models.md, "The cold land").
+## light=day | night | dusk (dusk unless said); walk=1: a man goes through every door and out again.
+
+const MID := Vector3(-900, 60, 300)
+## The light: what the north's day is. sun: a pale light low in the south-west that only lifts the forms; hs, hg: from the sky and from the snow; then the sky's own colours.
+const LIGHT := {"dusk": {"sun": Vector3(.20, .27, .46), "d": Vector3(-.55, .52, .62), "hs": Vector3(.235, .315, .60), "hg": Vector3(.14, .18, .33), "skyTop": "16264f", "skyHor": "56699f", "fogC": "3d5088", "cloud": "7f8fbe", "belt": "8a7fa8", "glow": "b98f9c", "gk": .25, "night": .45, "fogD": .0042, "hour": 21.0},
+	"night": {"sun": Vector3(.08, .11, .20), "d": Vector3(-.4, .75, .5), "hs": Vector3(.09, .125, .26), "hg": Vector3(.05, .07, .14), "skyTop": "0a1330", "skyHor": "22345f", "fogC": "182748", "cloud": "3d4c78", "belt": "22345f", "glow": "22345f", "gk": .0, "night": 1.0, "fogD": .0036, "hour": 23.5}}
+
+const PLANS := {}
+
+var data := {}
+var fires: Array[Node3D] = []
+var folk: Array = []
+var mood: Variant = null
+var ground: MeshInstance3D
+
+func play() -> void:
+	main.hud.visible = false
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://../assets/models/cold_buildings.json"))
+	var kind_: String = main.args.get("light", "dusk")
+	Sky3.set_season("winter", true)
+	Sky3.set_kind(main.args.get("kind", "clear"))
+	if LIGHT.has(kind_):
+		mood = LIGHT[kind_]
+		Play.S.day.t = mood.hour
+	else: Play.S.day.t = 12.5
+	RenderingServer.frame_pre_draw.connect(_light)
+	var h_: Hero = main.hero
+	h_.fixed = {"x": MID.x, "y": MID.y, "z": MID.z + 30.0, "yaw": 0.0, "clip": "idle"}
+	h_.visible = false
+	main.free_eye = true
+	main.cam.global_position = MID + Vector3(0, 2, 20)
+	_ground()
+	var L: Array = []
+	if main.args.has("one"):
+		var x := 0.0
+		for n: String in str(main.args.one).split(","):
+			var w: float = data[n].size[0] if data.has(n) else maxf(2.0, Data.shapes()[n].box[1][0] - Data.shapes()[n].box[0][0])
+			L.append([n, x + w / 2.0, 0.0, 0.0])
+			x += w + 2.5
+		for q: Array in L: q[1] -= (x - 2.5) / 2.0
+	else: L = _plan(main.args.get("plan", "street"))
+	for q: Array in L: lay(q[0], Vector3(q[1], q[4] if q.size() > 4 else 0.0, q[2]), deg_to_rad(q[3]), q[5] if q.size() > 5 else {})
+	await _wait(1.0)
+	for one: String in str(main.args.get("at", "")).split(";", false):
+		var q := one.strip_edges().split(":")
+		var a := q[1].split_floats(",")
+		var b := q[2].split_floats(",")
+		main.cam.fov = float(q[3]) if q.size() > 3 else 54.0
+		main.cam.global_position = MID + Vector3(a[0], a[1], a[2])
+		main.cam.look_at(MID + Vector3(b[0], b[1], b[2]))
+		await _wait(1.6)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, q[0]])
+		say("%s: %d draws, %d thousand corners" % [q[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) * 3 / 1000])
+	if main.args.has("walk"): await _through()
+
+func _plan(_n: String) -> Array: return []
+
+func _wait(s: float) -> void:
+	for i in int(s * 30.0):
+		for q in folk: _go(q, 1.0 / 30.0)
+		main.step(1.0 / 30.0)
+		await get_tree().process_frame
+
+## The light is put on after the sky has had its say.
+func _light() -> void:
+	if mood == null: return
+	for k: String in mood:
+		var v: Variant = mood[k]
+		if v is String and k != "hour":
+			var c := Color(v).srgb_to_linear()
+			v = Vector3(c.r, c.g, c.b)
+		if Sky3.GLOBALS.has(k): RenderingServer.global_shader_parameter_set(Sky3.GLOBALS[k], v)
+	Sky3.it.sun.basis = Basis.looking_at(-(mood.d as Vector3).normalized())
+
+# ---------------------------------------------------------------- laying
+
+func _ground() -> void:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	s.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var n := 150
+	for j in n + 1:
+		for i in n + 1:
+			var x := (float(i) / n - 0.5) * 220.0
+			var z := (float(j) / n - 0.5) * 220.0
+			var r := Vector2(x, z).length()
+			var c := Color("e4eaf2").lerp(Color("cfdcec"), 0.5 + 0.5 * sin(x * 0.31 + 2.0 * sin(z * 0.17)))
+			c = c.srgb_to_linear()
+			s.set_custom(0, Color(c.r, c.g, c.b, 0.0))
+			s.add_vertex(MID + Vector3(x, _hill(x, z), z))
+	for j in n:
+		for i in n:
+			var a := j * (n + 1) + i
+			for q in [a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1]: s.add_index(q)
+	s.generate_normals()
+	ground = MeshInstance3D.new()
+	ground.mesh = s.commit()
+	ground.material_override = Things.it.mats.held
+	ground.extra_cull_margin = 50.0
+	main.add_child(ground)
+	Things.add_slab({"x0": MID.x - 60.0, "x1": MID.x + 60.0, "z0": MID.z - 60.0, "z1": MID.z + 60.0, "y": MID.y})
+
+static func _hill(x: float, z: float) -> float:
+	var r := Vector2(x, z).length()
+	return smoothstep(52.0, 105.0, r) * (26.0 + 12.0 * sin(atan2(z, x) * 3.0 + 1.0)) + smoothstep(20.0, 52.0, r) * 0.5 * sin(x * 0.2) * sin(z * 0.23) - 0.02
+
+func lay(n: String, at: Vector3, yaw: float, o := {}) -> void:
+	var t := Transform3D(Basis(Vector3.UP, yaw), MID + at)
+	var d: Dictionary = data.get(n, {})
+	var S: Dictionary = Data.shapes()
+	for m: String in d.get("shapes", [n]):
+		if S.has(m): _put(m, t)
+	for m: String in o.get("with", []): _put(m, t)
+	for q: Array in d.get("things", []):
+		if S.has(q[0]): _put(q[0], t * Transform3D(Basis(Vector3.UP, q[4]).scaled(Vector3.ONE * (q[5] if q.size() > 5 else 1.0)), Vector3(q[1], q[2], q[3])))
+	for q: Dictionary in d.get("doors", []):
+		if S.has(q.leaf):
+			var b := Basis(Vector3.UP, q.yaw + (o.get("open", -1.9) if q.get("open", true) else 0.0))
+			_put(q.leaf, t * Transform3D(b.scaled_local(Vector3(q.w / 1.5, q.h / 2.75, 1.0)), Vector3(q.hinge[0], q.hinge[1], q.hinge[2])))
+	for q: Dictionary in d.get("fires", []):
+		var f := Flame.make(q.size)
+		f.position = t * Vector3(q.at[0], q.at[1], q.at[2])
+		main.add_child(f)
+		Lights.source(f.position + Vector3(0, 0.75, 0), q.get("e", 1.6), q.get("reach", 10.0), Lights.HEARTH, 0.9).under = true
+	for q: Array in d.get("smokes", []):
+		var f := Flame.smoke(0.7, false)
+		f.position = t * Vector3(q[0], q[1], q[2])
+		main.add_child(f)
+	for q: Dictionary in d.get("lamps", []):
+		Lights.source(t * Vector3(q.at[0], q.at[1], q.at[2]), q.get("e", 0.9), q.get("reach", 7.5), Lights.OIL if q.get("warm", true) else Color("9fc0ff"), 0.9).under = q.get("under", false)
+	for q: Dictionary in d.get("panes", []):
+		var s := Lights.source(t * (Vector3(q.at[0], q.at[1], q.at[2]) + Vector3(sin(q.yaw), -0.25, cos(q.yaw)) * 0.8), 0.55, 5.0, Lights.OIL, 0.8)
+		s.pane = true
+		s.under = false
+	for r: Dictionary in d.get("rooms", []):
+		var c := t * Vector3((r.x0 + r.x1) / 2.0, r.y, (r.z0 + r.z1) / 2.0)
+		var hx: float = (r.x1 - r.x0) / 2.0
+		var hz: float = (r.z1 - r.z0) / 2.0
+		var q := {"x0": c.x - hx, "x1": c.x + hx, "z0": c.z - hz, "z1": c.z + hz, "y": c.y, "eave": MID.y + at.y + r.eave, "ridge": MID.y + at.y + r.ridge, "along": r.along, "loft": null, "l": -1}
+		if absf(fposmod(yaw, PI) - PI / 2.0) < 0.3 and not _turns(): q.merge({"x0": c.x - hz, "x1": c.x + hz, "z0": c.z - hx, "z1": c.z + hx, "along": 1 - int(r.along)}, true)
+		elif _turns(): q.a = yaw
+		Houses._room(q)
+	for w: Array in d.get("walls", []):
+		var a := t * Vector3(w[0], 0, w[1])
+		var b := t * Vector3(w[2], 0, w[3])
+		Things.add_wall([a.x, a.z, b.x, b.z, w[4], a.y + w[5], a.y + w[6], 0])
+	for w: Array in d.get("solids", []):
+		var a := t * Vector3(w[0], 0, w[1])
+		Things.solid([a.x, a.z, w[2], a.y + w[3], a.y - 1.0, n, 0])
+
+func _put(n: String, t: Transform3D) -> void:
+	var near := Things.it.one(n)
+	near.transform = t
+	main.add_child(near)
+	var k: Dictionary = Data.shapes()[n]
+	if k.n < 2 or main.args.has("nofar"): return
+	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var far := Things.it.one(n, 1)      # what throws the shadow, as in the game
+	far.transform = t
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	main.add_child(far)
+	if main.args.has("far"):
+		near.visible = false
+		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _go(_q: Variant, _dt: float) -> void: pass
+func _through() -> void: pass
+
+## Whether rooms may stand turned yet (Houses.into, the waters' builder's).
+static func _turns() -> bool: return (load("res://src/houses.gd") as GDScript).get_script_method_list().any(func(m): return m.name == "into")
