@@ -81,14 +81,14 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| E1 | The great island: anchor-shaped, some 1100 by 850 m, the hill in its middle, a bay on each side; oak and beech, hedgerows, fields, orchards, meadows; warm light | Vern | [~] |
-| E2 | The kit of the city: curved stone walls 8 m high and 3 m thick with a walk on top, stairs, towers, gatehouses with gates; the castle's keep and hall; town houses in many kinds; streets of planks and cobble; stairs; market stalls; the quay, cranes, warehouses | Murray, AD | [~] |
-| E3 | The city from the shore to the top: harbour, lower town, upper town with the church, the castle highest; entered from the south; streets that wind, no two plots alike | Vern | [~] |
-| E4 | Its life: a market crowd, craftsmen at work outdoors, carts, beasts, guards on the walls, children, smoke, bells of the church; a day and a night | Vern | [ ] |
-| E5 | Insides to walk into: the jarl's hall, the church, the inn, the smithy, merchants' shops, some homes | Vern | [ ] |
-| E6 | The trading post, villages and harbour hamlets on both sides of the city, roads to all of them | Vern | [ ] |
+| E1 | The great island: anchor-shaped, some 1100 by 850 m, the hill in its middle, a bay on each side; oak and beech, hedgerows, fields, orchards, meadows; warm light | Vern | [x] |
+| E2 | The kit of the city: curved stone walls 8 m high and 3 m thick with a walk on top, stairs, towers, gatehouses with gates; the castle's keep and hall; town houses in many kinds; streets of planks and cobble; stairs; market stalls; the quay, cranes, warehouses | Murray, AD | [x] |
+| E3 | The city from the shore to the top: harbour, lower town, upper town with the church, the castle highest; entered from the south; streets that wind, no two plots alike | Vern | [x] |
+| E4 | Its life: a market crowd, craftsmen at work outdoors, carts, beasts, guards on the walls, children, smoke, bells of the church; a day and a night | Vern | [~] |
+| E5 | Insides to walk into: the jarl's hall, the church, the inn, the smithy, merchants' shops, some homes | Vern | [x] |
+| E6 | The trading post, villages and harbour hamlets on both sides of the city, roads to all of them | Vern | [x] |
 | E7 | Four smaller islands with guarded places: a fishing hamlet, a farm, a village, a church by the sea; and a walled town of its own to the west | Vern | [~] |
-| E8 | The jarl, who does not mind (R): the small places stopped paying him; what he says and offers | Lorne, Vern | [ ] |
+| E8 | The jarl, who does not mind (R): the small places stopped paying him; what he says and offers | Lorne, Vern | [x] |
 | E9 | Merchants: weapons, cloth, food, a smith's gear, ship's fittings; what they buy | Earl | [x] |
 
 ## F. The north (Robin: "Make the northern islands with Skuggaby, the trolls and trollvinir")
@@ -97,24 +97,24 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | --- | --- | --- | --- |
 | F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [~] |
 | F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [x] |
-| F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [~] |
-| F4 | The Trollvinir: the people, their work, clothes for the cold, what they trade and say | Roy, Lorne | [ ] |
-| F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [ ] |
-| F6 | The caves of the north: copper, halls of ice, the stairs down, the brute's hall, the crawler's ways, and an abyss with something huge walking in it | Roy | [ ] |
-| F7 | Two or three smaller islands: a seal skerry, a wreck in the ice, a lone cairn with a world rune | Roy | [ ] |
-| F8 | Cold that is felt, not punished: breath, snow on shoulders, footprints; warm clothes and hot food give a gift, never a loss without them | Roy | [ ] |
+| F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [x] |
+| F4 | The Trollvinir: the people, their work, clothes for the cold, what they trade and say | Roy, Lorne | [x] |
+| F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [x] |
+| F6 | The caves of the north: copper, halls of ice, the stairs down, the brute's hall, the crawler's ways, and an abyss with something huge walking in it | Roy | [x] |
+| F7 | Two or three smaller islands: a seal skerry, a wreck in the ice, a lone cairn with a world rune | Roy | [~] |
+| F8 | Cold that is felt, not punished: breath, snow on shoulders, footprints; warm clothes and hot food give a gift, never a loss without them | Roy | [~] |
 
 ## G. The trolls (Robin: "remake the trolls ... look much better than they did in 2D ... some really big trolls ... look scary and creepy as crazy in the caves")
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| G1 | Studies: Bauer, Kittelsen, Egerkrans and real bodies; what makes a troll frightening, kind, stupid, old | Stan | [~] |
-| G2 | The brute of the caves: twice a man and wide | Stan | [~] |
-| G3 | The crawler: long arms, too many joints it seems, walks on walls and roofs, eyes that give the light back | Stan | [~] |
-| G4 | The lean one: tall, thin, clever, stands quite still in the dark, puts out the torch | Stan | [ ] |
-| G5 | The rime-thurs: huge, walks the snow by night, a hill by day | Stan | [~] |
-| G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [ ] |
-| G7 | The tussar family | Stan | [ ] |
+| G1 | Studies: Bauer, Kittelsen, Egerkrans and real bodies; what makes a troll frightening, kind, stupid, old | Stan | [x] |
+| G2 | The brute of the caves: twice a man and wide | Stan | [x] |
+| G3 | The crawler: long arms, too many joints it seems, walks on walls and roofs, eyes that give the light back | Stan | [x] |
+| G4 | The lean one: tall, thin, clever, stands quite still in the dark, puts out the torch | Stan | [x] |
+| G5 | The rime-thurs: huge, walks the snow by night, a hill by day | Stan | [x] |
+| G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [~] |
+| G7 | The tussar family | Stan | [x] |
 | G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [~] |
 | G9 | Voices | Doug, SD | [~] |
 
@@ -133,16 +133,16 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| I1 | Sides: his fellows fight beside him, follow, carry, go down; orders on G | Dale | [~] |
-| I2 | A place's men: guards with posts and rounds, sleep by night, what they see and hear, how the alarm spreads | Dale | [~] |
-| I3 | The people of the place: flee, hide, bar the door, take up a fork | Dale | [ ] |
-| I4 | Ways in: quietly by night, over the wall, through the gate with an axe or a ram, fire | Dale | [ ] |
-| I5 | Loot: small things into the bag, great things carried by one or two to the ship; every place its own; what is taken wakes more | Dale | [~] |
-| I6 | The way out: the ship, the men who follow, how it is reckoned up after | Dale | [ ] |
-| I7 | Places of many sizes and defences: hamlet, farm, village, church, trading post, walled town | Dale, Vern | [ ] |
-| I8 | The simulator on the start screen: place, hour, his fellows, arms, defence, the weather; again at once | Dale | [~] |
-| I9 | In the game: a guarded place in the south raided from his own ship; the place remembers; word goes round | Dale | [ ] |
-| I10 | Men who join him: found in the south and the north, each with a name, a face, arms and a temper | Dale | [ ] |
+| I1 | Sides: his fellows fight beside him, follow, carry, go down; orders on G | Dale | [x] |
+| I2 | A place's men: guards with posts and rounds, sleep by night, what they see and hear, how the alarm spreads | Dale | [x] |
+| I3 | The people of the place: flee, hide, bar the door, take up a fork | Dale | [x] |
+| I4 | Ways in: quietly by night, over the wall, through the gate with an axe or a ram, fire | Dale | [x] |
+| I5 | Loot: small things into the bag, great things carried by one or two to the ship; every place its own; what is taken wakes more | Dale | [x] |
+| I6 | The way out: the ship, the men who follow, how it is reckoned up after | Dale | [x] |
+| I7 | Places of many sizes and defences: hamlet, farm, village, church, trading post, walled town | Dale, Vern | [x] |
+| I8 | The simulator on the start screen: place, hour, his fellows, arms, defence, the weather; again at once | Dale | [x] |
+| I9 | In the game: a guarded place in the south raided from his own ship; the place remembers; word goes round | Dale | [x] |
+| I10 | Men who join him: found in the south and the north, each with a name, a face, arms and a temper | Dale | [x] |
 
 ## J. The shipyard and the boats (Robin: "You also need to work on the shipyard and making boats")
 
@@ -173,10 +173,10 @@ The rite and its thunder; trolls near and far; the raid (shouts, doors, fire, no
 
 | # | What | State |
 | --- | --- | --- |
-| M1 | A test for each rule (`game/tests/`), run by `qaall.sh` | [ ] |
-| M2 | Chapters 0 and 1 played through again by script after every landing of weight | [ ] |
-| M3 | Chapter 2 played through by script: over the sea, the city, a raid of every kind, the north, the caves, the altar, the yard | [ ] |
-| M4 | Raids in hundreds by script: who wins, how long, what is carried home, where men get stuck | [ ] |
-| M5 | Testers who play as a stranger would and look at every place in pictures (Terry, QA and Wayne, QA) | [ ] |
-| M6 | Frame time at 3440 by 1440 in the city, a raid, Skuggaby, the rite | [ ] |
-| M7 | Old saves still load | [ ] |
+| M1 | A test for each rule (`game/tests/`), run by `qaall.sh` | [~] |
+| M2 | Chapters 0 and 1 played through again by script after every landing of weight | [~] |
+| M3 | Chapter 2 played through by script: over the sea, the city, a raid of every kind, the north, the caves, the altar, the yard | [~] |
+| M4 | Raids in hundreds by script: who wins, how long, what is carried home, where men get stuck | [~] |
+| M5 | Testers who play as a stranger would and look at every place in pictures (Terry, QA and Wayne, QA) | [~] |
+| M6 | Frame time at 3440 by 1440 in the city, a raid, Skuggaby, the rite | [~] |
+| M7 | Old saves still load | [~] |
