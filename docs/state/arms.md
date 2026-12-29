@@ -79,6 +79,8 @@ armed as he is); `i` picks which of them. Their clothes keep off half of what th
 **How they are made:** `tools/sculpt/armoury.py` (each piece a function; `PEOPLE_CACHE` as for the wardrobe: `rig`, `part <names>`, `join game/models/armoury.glb`), skinned to the one body all share, so that anybody can put them on:
 `Fig.put_on(name)` finds a piece in any of the clothes' files. What is dyed is its own mesh, its edges and fittings another (`_trim`). A fourth colour part says what stuff a corner is: 1 paint, .92 quilting, .80 mail, .62 iron, .44 gilt;
 `figure.gdshader` draws rings and seams from where a corner lies at rest (`CUSTOM1`), so they are as small as they should be and cost no triangles, and gives metal the sky and the ground back in soft fields.
+**One cloth over another** is held apart by `swell` (metres along the normals, an instance's own; set in `Hero.dress` and `Fig.person`): above nothing only at his back, more below the belt where a coat flares under a cloak; below nothing on his breast as well (a hood over a cloak).
+`Fig.sleeve` says how thick his sleeve is, and the shield lies so far further out. Judge a new piece with `arms_look only=gear,carry,seat sets=<name>`: standing, running, sneaking, striking, on guard, sitting, rowing, lying.
 Pictures for the bag come out of the game itself: `sh tools/figs.sh icons=1 out=C:/folder`, `python tools/art/worn.py C:/folder`, `python tools/ui/lit.py`. Dressed men side by side: `line=` and `plan=` (`game/src/lookfig.gd`).
 
 ## The metals and the smithy (`smithy.gd`)
