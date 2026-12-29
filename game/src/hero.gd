@@ -1008,6 +1008,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		B.step_u = fig.low.act(lo).t / fig.span(lo)
 	B.step_up = up in ["walk", "jog", "run", "sneak_walk"]
 	B.alive = 0.0 if I.aim or P != null and P.by_q else 0.5 if heavy or stoops else 1.0
+	if _under_it and going: B.arms = 0.58
 	B.felt = dash.is_empty() and shove == null and step == null and not F and not down
 	if _sidles > 0.002:
 		B.toes = lerpf(1.0, 0.45, _sidles)
