@@ -99,7 +99,7 @@ func key(c: int, on := true) -> void:
 	e.physical_keycode = c
 	e.keycode = c
 	e.pressed = on
-	get_viewport().push_input(e, true)
+	if is_inside_tree(): get_viewport().push_input(e, true)
 
 func tap(c: int) -> void:
 	key(c)

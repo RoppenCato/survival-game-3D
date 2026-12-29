@@ -2,7 +2,7 @@ extends "res://tests/wayne2.gd"
 ## Wayne, QA, the second round on chapter 2: what qa-5-wayne.md had not played. The same stranger, the same keys, each leg from a save that is his at that hour:
 ##   sh tools/play.sh wayne3 errands C:/folder from=324 to=330      (T=570 MOST=540 GODOT="--fixed-fps 60")
 
-const LEGS3 := ["errands", "stock", "homeward", "pines", "yard", "keel", "bell", "thurs", "end", "card", "blot", "rune", "trial", "seen", "stuck", "night", "snow", "vardey", "road", "noon", "odd", "quay", "raid4", "ram"]      ## each its own working save (480 on), so that two of them can be played at once
+const LEGS3 := ["errands", "stock", "homeward", "pines", "yard", "keel", "bell", "thurs", "end", "card", "blot", "rune", "trial", "seen", "stuck", "night", "snow", "vardey", "road", "noon", "odd", "quay", "raid4", "ram", "osric"]      ## each its own working save (480 on), so that two of them can be played at once
 
 func play() -> void:
 	every = float(main.args.get("every", "30"))
@@ -93,11 +93,26 @@ func leg_homeward() -> void:
 	key(KEY_S, false)
 	await out_by(Vector2(0, -1), 900.0)
 
+## In by the sea gate from the quay: the streets' lines end on either side of it.
+func gate_in() -> void:
+	if Waters.now != "south" or h().p.z < 352.0: return
+	await go(0.0, 384.0, 2.0, 40.0)
+	await go(0.0, 372.0, 2.0, 20.0)
+	await go(0.0, 340.0, 2.0, 30.0)
+
 ## Out by the sea gate, if he is within the walls.
 func gate_out() -> void:
-	if Waters.now != "south" or Vector2(h().p.x, h().p.z).distance_to(Vector2(0, 200)) > 260.0 or h().p.z > 358.0: return
-	await walk(0.0, 340.0, 3.0, 200.0, false)
+	if not await gate_out_to(340.0): return
 	await go(0.0, 372.0, 2.0, 20.0)
+
+func gate_out_to(z: float) -> bool:
+	if Waters.now != "south" or Vector2(h().p.x, h().p.z).distance_to(Vector2(0, 200)) > 260.0 or h().p.z > 358.0: return false
+	if h().p.y > Land.height(h().p.x, h().p.z) + 5.0:      # down from the wall again, by the stair he came up
+		await go(28.6, 350.6, 0.5, 10.0)
+		await go(16.9, 350.6, 0.6, 14.0)
+		await go(4.0, 344.0, 1.5, 20.0)
+	await walk(0.0, z, 3.0, 200.0, false)
+	return true
 
 func then_homeward() -> void:
 	_state("homeward")
@@ -671,12 +686,12 @@ func _trace(most: float) -> void:
 func up_quay() -> void:
 	if main.args.has("trace"): _trace(9.0)
 	await secs(1.0)
-	if h().p.y > 2.0 and h().p.z < 394.0: return
+	if h().p.y > 1.0 and h().p.z < 394.0: return
 	if not h().swim:
 		for z: float in [400.0, 393.0, 386.0]: await walk(roundf(h().p.x / 44.0) * 44.0, z, 1.2, 20.0, false)
 	else:
 		for q: Array in [[12.0, 398.0], [8.4, 394.9], [7.0, 394.3], [2.4, 394.3], [1.6, 392.0], [1.6, 386.0]]: await walk(q[0], q[1], 0.7, 40.0, false)
-	want(h().p.z < 394.0, "he is up on the quay: %s" % h().p)
+	want(h().p.z < 394.0 and h().p.y > 1.0, "he is up on the quay: %s" % h().p)
 
 ## A ship that will not come away from where she lies: what holds her.
 func leg_stuck() -> void:
@@ -887,6 +902,7 @@ func then_odd() -> void:
 	else: want(absf(now.p.y - (Cave.height(now.p.x, now.p.z) if Cave.inside() else Land.height(now.p.x, now.p.z))) < 1.5, "hall: on some floor: %s, inside %s" % [now.p, Cave.inside()])
 	want(now.load == S.load, "%s: the same on his shoulders: %s, %s" % [S.what, S.load, now.load])
 	want(now.own == S.own, "%s: the same on the altar: %s, %s" % [S.what, S.own, now.own])
+	want(now.due == S.due and now.season == S.season, "%s: the season, and whether it turns tonight: %s %d, %s %d" % [S.what, S.season, S.due, now.season, now.due])
 	if not S.aboard:      # he can go from there
 		var a: Vector3 = h().p
 		key(KEY_W)
@@ -918,7 +934,7 @@ func _brought() -> bool:
 
 func _seen() -> Dictionary:
 	return {"p": h().p, "aboard": Play.S.aboard, "hp": Play.S.hp, "bag": bag(), "worn": Play.S.gear.values(), "crew": Hird.all(), "t": float(Play.S.day.t), "day": int(Play.S.day.n), "water": Waters.now,
-		"load": Fight.carrying().k if Fight.carrying() else "", "own": str(Play.S.c1.get("own", {}).get("k", "")), "lib": Play.S.lib.duplicate(), "mist": snappedf(Crossing.mist, 0.01)}
+		"load": Fight.carrying().k if Fight.carrying() else "", "own": str(Play.S.c1.get("own", {}).get("k", "")), "due": int(Play.S.c1.get("due", 0)), "season": Play.S.season, "lib": Play.S.lib.duplicate(), "mist": snappedf(Crossing.mist, 0.01)}
 
 func _left(what: String) -> void:
 	await eye("left_" + what)
@@ -941,26 +957,25 @@ func _next_odd() -> void:
 			_mid = true
 			await plunder(id, 200.0)
 		"mist":
+			await gate_out()
 			if Play.S.aboard == 0 and not await aboard(): return
 			out_by(Vector2(0, 1) if Waters.now != "south" else Vector2(0, -1), 900.0)
 			if not want(await until(func(): return Crossing.mist > 0.45, 400.0), "the mist closes"): return
 			await _left(c)
 		"out":
+			await gate_out()
 			if Play.S.aboard == 0 and not await aboard(): return
 			_odd.push_front("out!")
 			await out_by(Vector2(0, 1) if Waters.now != "south" else Vector2(0, -1), 900.0)
 		"wall":
-			var at: Variant = null
-			for r in range(4, 140, 2):
-				for i in 24:
-					var q := Vector2(0, 345) + Vector2.from_angle(i * TAU / 24.0) * r
-					var y := Things.slab_at(q.x, q.y, 60.0)
-					if at == null and y > Land.height(q.x, q.y) + 5.0 and Things.on_stone(q.x, q.y, y): at = Vector3(q.x, y, q.y)
-			if not want(at != null, "there is a walk on the wall"): return
-			h().p = at + Vector3(0, 0.1, 0)
-			h().drawn = h().p.y
-			await secs(1.5)
-			say("   on the wall: %s, ground %.1f" % [h().p, Land.height(h().p.x, h().p.z)])
+			await gate_out_to(340.0)      # the stair by the sea gate, as bot=walls goes
+			await go(16.9, 350.6, 0.6, 30.0)
+			await go(28.4, 350.6, 0.4, 14.0)
+			await go(28.0, 352.9, 0.5, 4.0)      # and in on the walk
+			say("   on the wall: %s, ground %.1f, '%s'" % [h().p, Land.height(h().p.x, h().p.z), label()])
+			want(h().p.y > Land.height(h().p.x, h().p.z) + 5.0, "he stands on the wall")
+			await secs(1.0)
+			want(Play.S.did.has("seen:wall"), "and the game knows it; underfoot %s" % Ears.ground(h(), true))
 			await _left(c)
 		"hall":
 			await walk(Cave.MOUTH.x, Cave.MOUTH.z + 5.0, 2.0, 300.0)
@@ -977,6 +992,13 @@ func _next_odd() -> void:
 		"borne":
 			if not await _brought(): return
 			await _left(c)
+		"night":      # and the morning after
+			var was: String = Play.S.season
+			await _asleep()
+			await secs(4.0)
+			await eye("next_morning")
+			want(Play.S.season != was and Play.S.c1.get("due", 0) == 0, "the season has turned: %s, %s, day %d" % [was, Play.S.season, Play.S.day.n])
+			await _next_odd()
 		"laid":
 			if Fight.carrying() == null and not await _brought(): return
 			await walk(a.x, a.z, 2.6, 60.0, false)
@@ -1068,3 +1090,20 @@ func leg_ram() -> void:
 	say("   astern for 16 s: %.1f, %.1f" % [b.x, b.z])
 	want(b.z > z0 + 6.0, "and astern she comes out")
 	await eye("out")
+
+## South with the word that the bell is in good hands, and what Osric says to it.
+func leg_osric() -> void:
+	if not await aboard(): return
+	await out_by(Vector2(0, 1), 900.0)
+
+func then_osric() -> void:
+	_state("osric")
+	await sail(6.0, 420.0, 12.0, 300.0)
+	await ashore()
+	await up_quay()
+	await gate_in()
+	marks_()
+	if await meet("Osric", 300.0): await secs(1.0)
+	await eye("osric_done")
+	say("   open: %s; did %s" % [_open(), Play.S.did.keys().filter(func(k: String) -> bool: return "bell" in k or "osric" in k)])
+	await panel(KEY_L, "book")
