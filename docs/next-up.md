@@ -17,15 +17,15 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 ## Waiting on Robin
 
 - **To play**, in whatever order: the building ground (snapping points with Q, pieces on rocks), the raids from the start screen, chapter 2 from its start; then what was mended in chapters 0 and 1 (the shield arm, the drawn bow, the cave, the rite).
-- The choices in `docs/decisions.md`, T2 to T55, when there is something to say about them.
+- The choices in `docs/decisions.md`, T2 to T56, when there is something to say about them.
 - **By ear:** every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | Nothing asked for beyond what lands now (scabbards, fish on the stalls, reindeer). | 2026-12-29 |
-| Lorne, LD | To read: two lines about apples, one of Arnor's, the hints Wayne, QA wrote, two thoughts on Kobbey, "The fell hut", names for dogs and cats and for the watchmen: all in the game and marked `LORE?`. | 2026-12-29 |
+| Murray, AD | Nothing open. | 2026-12-29 |
+| Lorne, LD | Nothing open. | 2026-12-29 |
 | Doug, SD | Nothing open. | 2026-12-29 |
 
 ## Known and small
