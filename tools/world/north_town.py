@@ -1,0 +1,207 @@
+"""Skuggaby (Roy, 2026-12-29; read by north.py): a hill of low houses round the cave's mouth at the fjord's head. Three lanes lie bowed round the hall, one above the other on terraces hewn in the rock, each under its roof;
+steps go up between them in three places, so that no lane is a blind end; every house stands on the upper side of its lane with its door to the south (Robin's rule), so that from the fjord one looks up into row over row of lit fronts.
+What is what: `ROWS` which house stands where along a lane, `WAYS` the steps between the lanes, `LOOSE` what stands by itself. The pieces and their sizes: assets/models/cold_buildings.json (Clarence); `SIZE` for those not there yet.
+Places are counted round C0: r metres from it, th degrees from south, east over nought."""
+import json, os
+import numpy as np
+from base import *
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+C0 = (10., -132.)
+LANES = {'A': (79., 16.4), 'B': (96.5, 10.9), 'C': (114., 5.4)}          # how far out each lane lies, how high
+ENDS = {'A': (-40., 36.), 'B': (-37., 32.5), 'C': (-35., 31.)}          # and from where to where
+EDGE = (3.4, 4.6)                                                       # outside its middle a terrace falls to the next between these
+HALL = (66., 18.2)                                                      # where the hall's front stands, how high its floor
+SHORE = 1.5
+WAYS = [                                                                # from lane, to lane, th, half its width: the steps
+    ('C', 'B', 4.5), ('B', 'A', 0.), ('C', 'B', -33.8), ('B', 'A', -36.), ('C', 'B', 29.4), ('B', 'A', 31.),
+    ('L', 'C', 8.), ('L', 'C', -30.), ('L', 'C', 26.5)]
+MARKET = ('B', -13.8)                                                   # the market's great roof stands on lane B
+SIZE = {'cold_rowhouse_1': (5.9, 8.9), 'cold_rowhouse_2': (5.9, 8.9), 'cold_rowhouse_3': (5.9, 8.9), 'cold_home': (5.32, 5.68), 'cold_weaver': (6.7, 8.7), 'cold_longhouse': (8.8, 18.9), 'cold_rockhouse': (6.1, 6.7),
+        'cold_store': (4.6, 4.9), 'cold_smithy': (6.9, 6.3), 'cold_bath': (5.34, 6.34), 'cold_trollhome': (9.0, 9.9), 'cold_hall': (13.04, 20.54), 'boathouse': (6., 9.)}
+HIGH = {'cold_rowhouse_1': (3.6, 7.7), 'cold_rowhouse_2': (3.6, 7.7), 'cold_rowhouse_3': (3.6, 7.7), 'cold_home': (3.4, 6.5), 'cold_weaver': (3.6, 7.3), 'cold_longhouse': (3.5, 7.6), 'cold_rockhouse': (3.5, 7.4), 'cold_store': (5.3, 7.9),
+        'cold_smithy': (3.6, 6.6), 'cold_bath': (3.5, 5.7), 'cold_trollhome': (4.6, 9.6), 'cold_hall': (5.6, 12.4), 'boathouse': (3., 5.5)}
+R1, R2, R3 = 'cold_rowhouse_1', 'cold_rowhouse_2', 'cold_rowhouse_3'
+HO, WE, TR, RO, ST = 'cold_home', 'cold_weaver', 'cold_trollhome', 'cold_rockhouse', 'cold_store'
+# along each lane from west to east: the houses, None where steps or the market take the place (the gap is where WAYS says)
+ROWS = {'A': [[RO, TR, R2, HO], [R3, TR, RO]],
+        'B': [[R2, WE], [HO], [HO, R2, R1, R3]],
+        'C': [[R3, HO, R1], [R2, R3], [R1, WE, HO, R3]]}
+GAPS = {'A': [(-34.6, -8.6), (8.6, 30.)], 'B': [(-32.4, -21.2), (-6.6, 2.2 - 4.2), (2.2, 27.6)], 'C': [(-32.2, -20.6), (-7.4, 2.4), (6.6, 28.)]}
+# by themselves: x, z, how they look out (0 south), what
+LOOSE = [('cold_longhouse', -44., 3., -10.), ('boathouse', -17., -6., 0.), ('boathouse', -8.5, -6.6, 0.), (ST, 40., -8.5, 14.), ('cold_bath', 53., 2., 24.), (HO, -62., 6., -16.), (R1, -72., 13., -24.), (ST, -56., 22., -20.),
+         (R3, 70., -8., 18.), (HO, 80., 3., 26.), (WE, 84., 17., 20.),
+         ('cold_smithy', 90., -36., -20.), (HO, 92., -50., -28.), (ST, 86., -20., -30.)]
+
+
+def sizes():
+    f = os.path.join(HERE, '../../assets/models/cold_buildings.json')
+    if os.path.exists(f):
+        for n, d in json.load(open(f)).items():
+            if d.get('size') and d.get('doors') is not None: SIZE[n] = tuple(d['size'])
+            if d.get('roof') and n in HIGH: HIGH[n] = d['roof']['eave'], d['roof']['ridge']
+
+
+sizes()
+
+
+def polar(x, z):
+    """How far from C0, and the way round in degrees."""
+    return np.hypot(x - C0[0], z - C0[1]), np.degrees(np.arctan2(x - C0[0], z - C0[1]))
+
+
+def at(r, th): return C0[0] + r * np.sin(np.radians(th)), C0[1] + r * np.cos(np.radians(th))
+
+
+def ends_of(a, b):
+    """Where steps begin and end: r and height at the foot and at the head."""
+    rb, yb = LANES[b]
+    if a == 'L': return rb + 12.6, SHORE, rb + 2.9, yb
+    ra, ya = LANES[a]
+    return ra - 2.9, ya, rb + 2.9, yb
+
+
+def ground(x, z):
+    """How high the ground of the town lies (asked only for the low ground at the fjord's head), and which terrace a place belongs to."""
+    r, th = polar(x, z)
+    T = np.interp(r, (112, 117, 131, 134, 150), (2.4, 1.9, SHORE - .3, .55, .35))
+    which = np.zeros(x.shape, int)
+    for k, (n, lo) in enumerate((('C', 'L'), ('B', 'C'), ('A', 'B'))):
+        R, y = LANES[n]
+        a, b = ENDS[n]
+        out = R + EDGE[0] + (EDGE[1] - EDGE[0]) * .5 + noise(x, z, 9, 700 + k) * .25
+        t = ss(out + .65, out - .65, r)
+        if n == MARKET[0]:                                               # it bears the market on a bulge of its own
+            mx, mz = at(R, MARKET[1])
+            t = np.maximum(t, ss(12.3, 10.9, np.hypot(x - mx, z - mz)))
+        side = np.minimum(th - a, b - th)                                 # past its ends the terrace runs out into the slope
+        t = t * ss(-1.6, .8, side)
+        slope = np.interp(r, (52, 134), (17.6, 1.2)) + noise(x, z, 13, 710) * .5
+        T = np.where(side > -9, np.maximum(T, T + (y - T) * t), T)
+        T = np.where((side < 2) & (r < 124), T + (np.maximum(slope, T) - T) * ss(1.6, -3.5, side) * (r < R + 9), T)
+        which = np.where((t > .5) & (side > 0), k + 1, which)
+    # the hall's own floor, and the broad steps before it
+    hw = ss(9.6, 7.6, np.abs(x - C0[0]))
+    T = np.where(r < 76, T + (np.interp(r, (HALL[0], HALL[0] + 1, HALL[0] + 5.2), (HALL[1], HALL[1], LANES['A'][1])) - T) * hw, T)
+    # the steps
+    for a, b, th0 in WAYS:
+        r0, y0, r1, y1 = ends_of(a, b)
+        px, pz = at((r0 + r1) / 2, th0)
+        c, s = np.cos(np.radians(th0)), np.sin(np.radians(th0))
+        u, v = (x - px) * c - (z - pz) * s, (x - px) * s + (z - pz) * c           # across and out
+        L = (r0 - r1) / 2
+        h = y0 + (y1 - y0) * np.clip((L - v) / (2 * L), 0, 1)
+        t = ss(3.7, 2.6, np.abs(u)) * ss(L + 1.2, L + .2, np.abs(v))
+        T = T + (h - T) * t
+    return T, which
+
+
+# ---------------------------------------------------------------- what stands there
+
+def houses():
+    """[(kind, x, z, yaw, floor)]: the yaw as the game counts it, 0 looks south."""
+    out = []
+    for n, parts in ROWS.items():
+        R, y = LANES[n]
+        for L, (a, b) in zip(parts, GAPS[n]):
+            w = [SIZE[k][0] + (1.0 if k != RO else 2.2) for k in L]
+            back = [R - 3.5 - SIZE[k][1] * .72 for k in L]
+            need = [np.degrees(q / r) for q, r in zip(w, back)]
+            left = (b - a) - sum(need)
+            if left < -.6: print('! row %s, %s: %.1f degrees too little' % (n, ' '.join(L), -left))
+            t = a + max(0, left) / (2 * len(L))
+            for k, q in zip(L, need):
+                th = t + q / 2
+                t += q + max(0, left) / len(L)
+                x, z = at(R - 3.5 - SIZE[k][1] / 2, th)
+                out.append((k, float(x), float(z), float(np.radians(th)), y))
+    x, z = at(HALL[0] - SIZE['cold_hall'][1] / 2, 0)
+    out.append(('cold_hall', x, z, 0., HALL[1]))
+    for k, x, z, a in LOOSE: out.append((k, x, z, float(np.radians(a)), None))
+    return out
+
+
+def lanes():
+    """The roofs over the lanes, piece by piece: [(piece, x, z, yaw, y)]; a straight piece runs along its own z."""
+    out = []
+    mx, mz = at(LANES['B'][0], MARKET[1])
+    out.append(('cold_market', mx, mz, np.radians(MARKET[1]), LANES['B'][1]))
+    for n, (R, y) in LANES.items():
+        a, b = ENDS[n]
+        stops = [(a, b)]
+        if n == MARKET[0]:
+            q = np.degrees(9.5 / R)
+            stops = [(a, MARKET[1] - q), (MARKET[1] + q, b)]
+        for a, b in stops:
+            k = max(1, int(round(np.radians(b - a) * R / 4.)))
+            for i in range(k):
+                th = a + (b - a) * (i + .5) / k
+                x, z = at(R, th)
+                out.append(('cold_lane_%d' % (1 + (i * 5 + len(out)) % 3), x, z, np.radians(th) + np.pi / 2, y))
+    for a, b, th in WAYS:
+        r0, y0, r1, y1 = ends_of(a, b)
+        k = max(1, int(round((r0 - r1 - .6) / 4.)))
+        for i in range(k):
+            r = r0 + (r1 - r0) * (i + .5) / k
+            x, z = at(r, th)
+            out.append(('cold_lane_1', x, z, np.radians(th), y0 + (y1 - y0) * (i + .5) / k))
+    return out
+
+
+def corners(x, z, yaw, w, l):
+    c, s = np.cos(yaw), np.sin(yaw)
+    return [(x + u * c + v * s, z - u * s + v * c) for u, v in ((-w / 2, -l / 2), (w / 2, -l / 2), (w / 2, l / 2), (-w / 2, l / 2))]
+
+
+def draw(d, to, scale):
+    for k, x, z, a, y in lanes():
+        P = corners(x, z, a, *((19, 19) if k == 'cold_market' else (6.6, 4)))
+        d.polygon([to(p) for p in P], outline=(150, 100, 40), fill=(232, 214, 180) if scale > 3 else None)
+    for k, x, z, a, y in houses():
+        P = corners(x, z, a, *SIZE[k])
+        d.polygon([to(p) for p in P], outline=(20, 20, 30), fill=(70, 60, 80))
+        m = np.array(P[2]) / 2 + np.array(P[3]) / 2
+        d.ellipse([to(m)[0] - 3, to(m)[1] - 3, to(m)[0] + 3, to(m)[1] + 3], fill=(240, 150, 50))
+        if scale > 3: d.text((to((x, z))[0] - 14, to((x, z))[1] - 5), k.replace('cold_', ''), fill=(255, 255, 255))
+
+
+BOX = (-112., -126., 240, 176)
+FINE = 4
+
+
+def raster(k):
+    """The roofs as heights over the sea and what colour is seen of each spot."""
+    x, z = np.meshgrid(BOX[0] + (np.arange(BOX[2] * FINE) + .5) / FINE, BOX[1] + (np.arange(BOX[3] * FINE) + .5) / FINE)
+    R, W = np.full(x.shape, -99.), np.zeros(x.shape + (3,))
+    H, x0, z0 = k['H'], k['x'][0, 0], k['z'][0, 0]
+
+    def lay(X, Z, a, w, l, eave, ridge, y, out, front, lit=False):
+        c, s = np.cos(a), np.sin(a)
+        n = int((max(w, l) + 3) * FINE)
+        i, j = int((X - BOX[0]) * FINE), int((Z - BOX[1]) * FINE)
+        q = slice(max(0, j - n), j + n), slice(max(0, i - n), i + n)
+        u, v = (x[q] - X) * c - (z[q] - Z) * s, (x[q] - X) * s + (z[q] - Z) * c
+        m = (np.abs(u) < w / 2 + out) & (np.abs(v) < l / 2 + (out if front else 0))
+        h = y + ridge - (ridge - eave) * np.abs(u) / (w / 2 + out)
+        m &= h > R[q]
+        R[q] = np.where(m, h, R[q])
+        roof = np.array((104, 124, 180)) * np.clip(1 - .16 * np.sign(u) * np.cos(a - .8), .7, 1.2)[..., None]
+        if front:
+            wall = np.where(((np.abs(np.abs(u) - w * .26) < .45) | (np.abs(u) < .5))[..., None], (240, 160, 66), (46, 42, 58))
+            roof = np.where(((v > l / 2 + out - .6))[..., None], wall, roof)
+        if lit: roof = np.where((np.abs(u) > w / 2 + out - .5)[..., None], (190, 122, 58), roof)      # what is lit under its eaves
+        W[q] = np.where(m[..., None], roof, W[q])
+
+    g = lambda X, Z: float(bil(H, np.array([X - x0]), np.array([Z - z0]))[0])
+    for n, X, Z, a, y in lanes():
+        if n == 'cold_market': lay(X, Z, a, 17., 19., 4.0, 12.2, y, .5, False)
+        else: lay(X, Z, a, 5.2, 4.1, 3.8, 6.35, y, .7, False)
+    for n, X, Z, a, y in houses(): lay(X, Z, a, *SIZE[n], *HIGH[n], g(X, Z) if y is None else y, .5, True)
+    return R, W
+
+
+def at_raster(R, W, px, pz):
+    i, j = ((px - BOX[0]) * FINE).astype(int), ((pz - BOX[1]) * FINE).astype(int)
+    ok = (i >= 0) & (j >= 0) & (i < R.shape[1]) & (j < R.shape[0])
+    i, j = np.where(ok, i, 0), np.where(ok, j, 0)
+    return np.where(ok, R[j, i], -99.), W[j, i]
