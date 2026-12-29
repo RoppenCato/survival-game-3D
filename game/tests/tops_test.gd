@@ -1,7 +1,7 @@
 extends Bot
 ## Whether he gets onto what looks as if one could stand on it (Robin, 2026-12-29): of every shape with a map (src/tops.gd) some are leapt at from four sides at a run. He is to
 ## come down on it, or be stopped by it, never in it, and to walk away afterwards.  sh tools/run.sh bot=tops_test [only=boulder,cart] [each=2] [out=C:/folder pic=1]
-## only=inside [at=489]: along the walls within every village house, by every wall: he is never set on its roof.  only=lost n=100: dropped from above among things that stand close, in woods, on cliffs and in villages, he comes away from wherever he lands.
+## only=inside [at=489|all=1]: along the walls within every village house, by every wall: he is never set on its roof.  only=lost n=100: dropped from above among things that stand close, in woods, on cliffs and in villages, he comes away from wherever he lands.
 
 var made := 0
 var onto := {}
@@ -41,11 +41,15 @@ func play() -> void:
 func _inside() -> void:
 	Play.S.day.t = 11.0
 	var n := 0
+	var seen := {}
 	for d in Village.doors:
 		var L: Dictionary = d.lot
 		var from := Vector3(d.x, 0, d.z - 1.4)
 		var room = Houses.room_at(from.x, from.z)
 		if room == null or main.args.has("at") and absf(L.x - float(main.args.at)) > 4.0: continue
+		var kind := "%s %s %s" % [L.get("id", ""), L.get("v", 0), L.get("m", 0)]      # one of each kind, or it takes a quarter of an hour
+		if seen.has(kind) and not main.args.has("all"): continue
+		seen[kind] = 1
 		n += 1
 		var up := ""
 		seed(n)
@@ -65,7 +69,7 @@ func _inside() -> void:
 					break
 			key(KEY_W, false)
 		if up: say("!! in the house at %.0f, %.0f he comes to stand on its roof: %s" % [L.x, L.z, up])
-	want(n > 5 or main.args.has("at"), "gone along the walls of %d houses" % n)
+	want(n > 5 or main.args.has("at"), "gone along the walls of %d houses: %s" % [n, ", ".join(seen.keys())])
 
 func _mid(n: String) -> float:
 	var m := Tops.map_of(n)

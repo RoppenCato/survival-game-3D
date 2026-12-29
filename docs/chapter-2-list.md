@@ -41,7 +41,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [~] |
+| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [x] |
 | B2 | The sky of the rite: dusk drawn in, clouds turning round over the altar, wind in grass, cloaks and trees, leaves and embers in the air, first rain | Walter | [x] |
 | B3 | The altar as a place: a great flat stone with a channel for the blood, a ring of standing stones, fire bowls, poles with skulls and cloth | Walter | [x] |
 | B4 | The blood: runs along the channel and out into the ground to where the stones will come | Walter | [x] |
