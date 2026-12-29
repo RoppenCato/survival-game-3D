@@ -21,13 +21,11 @@ const DEF := {
 	"stoneGuard": {"n": "The Stone guard", "slot": "heart", "how": "strong", "x": "Your shield stops more of every blow.", "through": 0.5}}
 const COST := 5.0               ## the blood a rune is woken with
 
-static var _rite := {}          ## {t, a: the altar, offer: [ids], up: [[id, MeshInstance3D, place]], took: null or id, u: since he took it}
 static var _beast: Variant = null
 static var _shelf := []         ## the stones of his library: [id, MeshInstance3D, place]
 static var _sig := ""
 
 static func start() -> void:
-	_rite = {}
 	_beast = null
 	_shelf = []
 	_sig = ""
@@ -94,13 +92,10 @@ static func turn() -> void:
 
 # ---- the altar ----
 
-static func riting() -> bool: return not _rite.is_empty()
+static func riting() -> bool: return Rite.own()
 
 ## His own rite waits for him as long as he likes (the stones stand until he takes one), but the storm, its music and its hush are only there, not on the next island.
-static func at_rite() -> bool: return _here() > 0.0
-static func _here() -> float:
-	if _rite.is_empty(): return 0.0
-	return 1.0 - smoothstep(35.0, 70.0, _far(_rite.a, Main.it.hero.p))
+static func at_rite() -> bool: return Rite.own() and Rite.here() > 0.0
 
 static func _far(a: Variant, p: Vector3) -> float: return Vector2(a.x - p.x, a.z - p.z).length()
 
@@ -149,8 +144,7 @@ static func let_go() -> void:
 	_beast = null
 
 static func what(add: Callable, p: Vector3) -> void:
-	for q in _rite.get("up", []):
-		if _rite.took == null and _far(q[2], p) < 1.8: add.call("Take " + str(DEF[q[0]].n).replace("The ", "the "), q[2].x, q[2].y + 1.25, q[2].z, -1.2 + _far(q[2], p), _take.bind(q[0]), {"sub": DEF[q[0]].x})
+	Rite.what(add, p)
 	if riting(): return
 	var a = altar(p, 3.2)
 	if a and Play.S.c1.has("own"): add.call("Hold the blót", a.x, a.y + 2.0, a.z, -0.4, hold.bind(a))
@@ -176,72 +170,19 @@ static func offer(kind: String) -> Array:
 	rest.shuffle()
 	return (mine + rest).slice(0, 3)
 
+## The scene itself is the rite's (rite.gd); here is what is offered and what comes of the choice.
 static func hold(a: Variant) -> void:
-	UI.fade(func():
-		var D: Dictionary = Play.S.day
-		if D.t < 19.7 and D.t > 4.0: D.t = 19.7
-		var h: Hero = Main.it.hero
-		h.p = _by(a, 0.0, 4.4)
-		h.drawn = h.p.y
-		h.yaw = a.a + PI
-		Main.it.view.yaw = h.yaw
-		Main.it.view.pitch = 0.10
-		_rite = {"t": -1.0, "a": a, "offer": offer(Play.S.c1.own.k), "up": [], "took": null, "u": 0.0}, 0.8)
+	UI.fade(func(): Rite.hold(a, offer(Play.S.c1.own.k), {"own": true, "beast": _beast, "word": _word, "over": func():
+		_sig = ""
+		Play.save()}, _took), 0.8)
 
-static func _once(k: String, when: float) -> bool:
-	if _rite.t < when or _rite.has(k): return false
-	_rite[k] = true
-	return true
+## Arnor, if he lives near, has a word for the season as the blood falls, and another when the lightning has written.
+static func _word(k: String) -> void:
+	match k:
+		"begin": Ch1.arnor_by("line.year.blot." + next())
+		"stand": Ch1.arnor_by("line.altar.storm")
 
-static func _rite_tick(dt: float) -> void:
-	var q := _rite
-	var a: Dictionary = q.a
-	q.t += dt
-	if not q.has("eye"):
-		if q.t >= 8.0: q.eye = true
-		Ch1.watch(a, q.t, a.a, 8.0)
-	if _once("blood", 0.8):
-		Snd.say("cut", 0.8)
-		Bits.burst("blood", Vector3(a.x, a.y + 1.2, a.z), 16)
-	if _once("word", 0.3): Ch1.arnor_by("line.year.blot." + next())
-	if _once("wind", 1.6): Snd.say("rise", 2.2)
-	if _once("far", 4.6): Ch1._lightning(a.x - 46.0, a.z - 60.0, 0.4)
-	if _once("hit", 6.4):
-		var w := _by(a, 0.0, 2.1)
-		Ch1._lightning(w.x, w.z)
-		var n: int = q.offer.size()
-		for i in n:
-			var side := (i - (n - 1) / 2.0) * 1.5
-			var at := _by(a, side, 2.3 - absf(side) * 0.25)
-			q.up.append([q.offer[i], Ch1._stand("rune_" + q.offer[i], 0.85, at - Vector3(0, 1.0, 0), Vector3(0, a.a + side * 0.12, 0)), at])
-			Bits.burst("dust", at + Vector3(0, 0.1, 0), 14, 0.8)
-	for e in q.up:   # they come up out of the ground
-		if e[1].position.y < e[2].y - 0.04: e[1].position.y = move_toward(e[1].position.y, e[2].y - 0.04, dt * 0.9)
-	if _once("awe", 7.6): Ch1.arnor_by("line.altar.storm")
-	if q.took == null and q.t > 9.0 and q.offer.is_empty(): _take("")   # he owns them all: the season turns all the same
-	var out := 0.0
-	if q.took != null:
-		q.u += dt
-		var i := 0
-		for e in q.up:
-			if e[0] == q.took: continue
-			i += 1
-			if q.u > 0.35 + i * 0.4 and is_instance_valid(e[1]) and e[1].visible:
-				Ch1._lightning(e[2].x, e[2].z)
-				Bits.burst("stone", e[2] + Vector3(0, 0.5, 0), 26, 0.6, 1.2)
-				Snd.at("break", e[2], 1.4, 0.8)
-				e[1].visible = false
-		out = clampf((q.u - 2.4) / 5.0, 0.0, 1.0)
-	Main.it.storm(clampf((q.t - 1.2) / 4.4, 0.0, 1.0) * (1.0 - out) * _here())
-	if out < 1.0: return
-	Main.it.storm(0.0)
-	for e in q.up: e[1].queue_free()
-	_rite = {}
-	_sig = ""
-	Play.save()
-
-static func _take(id: String) -> void:
-	_rite.took = id
+static func _took(id: String) -> void:
 	Play.S.c1.erase("own")
 	Play.S.c1.due = 1
 	if _beast: Beasts.gone(_beast)
@@ -284,13 +225,12 @@ static func _set_shelf() -> void:
 	for id: String in Play.S.lib:
 		var u := (i - (n - 1) / 2.0) * 0.42
 		var at := _by(a, sin(u) * 2.7, -cos(u) * 2.5)
-		var m := Ch1._stand("rune_" + id + ("" if on(id) else "_off"), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a - u * 0.7, 0.04 * (i % 2)))
+		var m := Rite.stand("rune_" + id + ("" if on(id) else "_off"), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a - u * 0.7, 0.04 * (i % 2)))
 		_shelf.append([id, m, at])
 		i += 1
 
 static var _t := 0.0
 static func tick(dt: float) -> void:
-	if riting(): _rite_tick(dt)
 	_t -= dt
 	if _t < 0.0:
 		_t = 0.6
