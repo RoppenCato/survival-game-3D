@@ -21,6 +21,7 @@ func play() -> void:
 				if i == 0 and j == 0: c = "@"
 				s += c
 			say("%7.1f %s" % [p.y - g.y + j * 0.5, s])
+		for d: Vector3 in N._doors: if Vector2(d.x, d.y).distance_to(p) < 2.0: say("  opening at %.2f, %.2f turned %.0f" % [d.x - g.x, d.y - g.y, rad_to_deg(d.z)])
 		for w: Array in Things.walls_near(p.x, p.y):
 			var e := Geometry2D.get_closest_point_to_segment(p, Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(p)
 			if e < 2.2: say("  wall %.1f, %.1f to %.1f, %.1f thick %.2f, foot %.1f top %.1f over the land, %.2f off, %d" % [w[0] - g.x, w[1] - g.y, w[2] - g.x, w[3] - g.y, w[4], w[6] - Land.height(p.x, p.y), w[5] - Land.height(p.x, p.y), e, w.size()])
