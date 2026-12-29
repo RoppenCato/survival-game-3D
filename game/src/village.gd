@@ -464,9 +464,9 @@ func _moor(list: Array) -> void:
 		for n: String in [] if b.has("ship") else ["karve", "karveMast"] if b.big else ["rowboat"]: Tops.ride(n, b.g)
 		_boats.append(b)
 
-## A great ship at a quay: her sail rolled up, her oars laid in, nobody aboard.
-func _ship(b: Dictionary) -> Vessel:
-	var v := Vessel.of(b.ship, b.get("look", {}))
+## A great ship at a quay: her sail rolled up, her oars laid in, nobody aboard. (Vessel is asked for by its file: named here, it pulls the fight in before the strokes it reads are there.)
+func _ship(b: Dictionary) -> Node3D:
+	var v: Variant = load("res://src/vessel.gd").of(b.ship, b.get("look", {}))
 	v.rig(0.0, 0.0, 0.0, 0.0)
 	return v
 
