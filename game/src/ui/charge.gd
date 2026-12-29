@@ -3,8 +3,8 @@ extends RefCounted
 ## Beside the bar of six: the runes that are active, a small tile each. One that has done what it does goes dark, and the dark is wiped off it like a clock's hand going round, with the seconds
 ## left on it; when it can again it blinks up once (Robin, 2026-12-29: "this 10 sec needs to show somewhere as a small icon fading like a clock"). One without a wait stands there still and smaller.
 
-const TILE := 50.0
-const SMALL := 38.0
+const TILE := 52.0
+const SMALL := 40.0
 
 static var _last := ""
 static var _was := {}        ## id: how long it had to wait in the frame before
@@ -29,30 +29,27 @@ static func tick(dt: float, on: UiSlate) -> void:
 static func paint(c: Control) -> void:
 	if Builder.on: return
 	var hud: Hud = Main.it.hud
-	var x := hud.belt_at(0).x - Hud.CELL / 2.0 - 9.0 - 14.0
-	var foot := hud.belt_at(0).y + Hud.CELL / 2.0 + 4.0
-	# those with a wait stand nearest to the bar
+	var at := hud.belt_at(0) - Vector2(Hud.CELL / 2.0 + Hud.STRAP.x + 9.0, 0)
+	# those with a wait stand nearest to the belt
 	var l: Array = Play.S.rune_on.filter(func(id: String) -> bool: return Runes.DEF[id].has("wait")) + Play.S.rune_on.filter(func(id: String) -> bool: return not Runes.DEF[id].has("wait"))
 	for id: String in l:
 		var w := TILE if Runes.DEF[id].has("wait") else SMALL
-		x -= w
-		tile(c, id, Rect2(x, foot - w, w, w))
-		x -= 5.0
+		tile(c, id, at - Vector2(w / 2.0, 0), w)
+		at.x -= w + 6.0
 
-static func tile(c: Control, id: String, r: Rect2) -> void:
+static func tile(c: Control, id: String, mid: Vector2, w: float) -> void:
 	var wait: float = Runes.DEF[id].get("wait", 0.0)
 	var left := Runes.left(id)
 	var pop: float = _pop.get(id, 0.0)
-	if pop > 0.0 and left <= 0.0: r = r.grow(5.0 * pop * pop)
-	UiLook.nine(c, "slot", r)
-	var mid := r.get_center()
-	UiRuneFlap.stone(c, id, mid, r.size.y * 0.92, 1.0, 1.0, 1.0 if left <= 0.0 else 0.72)
+	var k := w / UiLook.measure("pocket").x
+	if left <= 0.0: k *= 1.0 + 0.16 * pop * pop
+	UiLook.put(c, "pocket", mid, k)
+	UiRuneFlap.stone(c, id, mid, w * 0.84, 1.0, 1.0, 1.0 if left <= 0.0 else 0.72)
 	if left > 0.0:
-		wipe(c, r.grow(-3.0), left / wait)
+		wipe(c, Rect2(mid - Vector2.ONE * (w / 2.0 - 4.0), Vector2.ONE * (w - 8.0)), left / wait)
 		if left < 100.0: UiLook.write(c, str(ceili(left)), mid + Vector2(0, 8.0), 24, UiLook.BRIGHT, UiLook.bold, 0.5, 2.4)
-	elif wait > 0.0:
-		c.draw_rect(r.grow(-1.0), Color(UiLook.GOLD, 0.85), false, 2.0)
-	if pop > 0.0: c.draw_rect(r.grow(1.0), Color(UiLook.BRIGHT, pop), false, 3.0)
+	elif wait > 0.0: UiLook.put(c, "pocket_over", mid, k)
+	if pop > 0.0: UiLook.put(c, "pocket_now", mid, k, 0.0, Color(1, 1, 1, pop))
 
 ## The dark over a square that is still to be wiped off, u of the whole, going round with the sun from the top.
 static func wipe(c: CanvasItem, r: Rect2, u: float) -> void:
