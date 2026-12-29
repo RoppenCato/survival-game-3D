@@ -47,7 +47,7 @@ code. `node studios/lore/check.js` fails when a condition is used that is not on
 | `raided:place`, `raided:any` | **NEW.** he has sailed from it with something taken there; `any`: from the first such place | |
 | `hird:n` | **NEW.** so many fellows are his now (asked now, as `has`) | |
 | `forged` | **NEW.** he has made his first thing at an anvil | |
-| `launched` | **NEW.** a ship from a yard of his own floats | |
+| `launched:great` | **NEW.** one of the greater ships from a yard of his own floats; the first karve does not count | |
 | `showed:who:what` | **NEW.** he has shown somebody something (Skuli the sun at noon) | |
 | `rune:world` | **NEW.** he has taken the rune of the cairn on Vardey | |
 | `start` | always: a new game | |
@@ -170,7 +170,8 @@ None of these is made yet. Which lines belong to which talk: `studios/lore/chapt
 | `talk:skuli:noon` | Skuli, once he has joined. Lines `line.skuli.noon` |
 | `showed:skuli:noon` | Skuli beside him ashore in the south or at home, between eleven and one, the sky clear. Lines `line.skuli.sun` |
 | `talk:rane:yard` | Rane in Tarwick, the first talk. Lines `line.rane.yard` |
-| `launched` | a ship from a yard of his own floats |
+| `launched:great` | one of the greater ships from a yard of his own floats (`Shipyard.great`); the first karve does not count |
+| `talk:rane:launched` | Rane in Tarwick, once she floats. Lines `line.rane.launched` |
 | `heard:cairn` | a clue told in Skuggaby, as in home water. Lines `rumour.vardey.cairn` |
 | `seen:vardey` | he has come up to the cairn |
 | `rune:world` | he has taken its rune |

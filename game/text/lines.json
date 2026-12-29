@@ -1060,7 +1060,8 @@
   ],
   "line.hird.ask": [
     "Shall we carry?",
-    "That won't walk to the ship by itself. Say the word."
+    "That won't walk to the ship by itself. Shall we carry it?",
+    "Two empty hands, and they're making me nervous. Do we carry?"
   ],
   "line.hird.wall": [
     "(line) Shields! Close up!",
@@ -1228,7 +1229,7 @@
   ],
   "line.arnor.copper-wait": [
     "No furnace, no fire. No fire, no me.",
-    "Burn the wood black. Then melt the ore. Then I'll want an anvil. A flat one."
+    "Burn the wood black, then melt the ore. The first of it goes into the anvil."
   ],
   "line.arnor.copper-done": [
     "Hear that? That's not a stone on a stick any more.",
@@ -1251,6 +1252,7 @@
     "(torgnes) Frode keeps my tenth so safe that I haven't seen it for two years."
   ],
   "line.onund.of": [
+    "(skarvey) A hut. You robbed a hut. … No, no. We all began somewhere.",
     "(skarvik) You took the spoon? Oh, that's cruel. Show me the spoon.",
     "(alderholt) Wulfrun has asked me for more dogs. I'm thinking about it. Slowly.",
     "(kirkholm) Osric didn't come to supper. I'd leave the church alone for a while.",

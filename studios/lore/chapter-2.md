@@ -12,7 +12,7 @@ One line fits when every word in its bracket is true, as in chapter 1 (`Ch1._fit
 | `line.south.roles`, `line.skuggaby.roles` | the speaker's `calling` in `waters.json` (`merchant` in Skuggaby is Oddny) |
 | `line.trade.greet` | the merchant's id: skjalm, estrid, bodil, eadric, palne, oddny |
 | `line.raid.peace`, `line.raid.chief` | the place's chief: tyge, wulfrun, cenred, asser, frode, hemming. `peace` before anything has happened, `chief` when the fighting has begun |
-| `line.onund.before`, `line.onund.of` | the place's id: before it has been raided, and the first talk after |
+| `line.onund.before`, `line.onund.of` | the place's id: before it has been raided, and the first talk after (`skarvey` is the lone hut there: only `of`) |
 | `line.gate.city` | `night`, `men` (he has fellows along), `armed` (a drawn blade), `peace` |
 | `line.hird.carry` | `thing`, `man`, `two` (needs another), `full`, `done` |
 | `line.hird.wall` | `line` (two or more), `one` |

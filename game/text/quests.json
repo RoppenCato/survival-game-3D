@@ -361,7 +361,7 @@
       "title": "Somebody else's silver",
       "line": "Onund will look the other way if the small places lose a chest.",
       "hints": [
-        "Skarvik, Alderholt and Kirkholm lie on islands of their own, and have few guards.",
+        "Begin on Skarvey: first a lone hut, and Skarvik a short walk from it.",
         "Go by night, and go softly. The more you take, the more of them wake.",
         "Get it to the ship. It isn't yours before you've sailed. Then tell Onund."
       ],
@@ -401,8 +401,8 @@
       "line": "Arnor would give his good arm to have copper on his anvil.",
       "hints": [
         "Take it home and show him. He'll want to hold it first.",
-        "Clamp, furnace, hearth, anvil: stone and wood, on your own ground.",
-        "Melt it, pour it, beat it. Make one thing, and make it well."
+        "At home: a clamp for charcoal, a furnace, a smith's hearth, an anvil.",
+        "The first copper goes into the anvil. The next is yours to beat."
       ],
       "from": "arnor",
       "needs": ["quest.south"],
