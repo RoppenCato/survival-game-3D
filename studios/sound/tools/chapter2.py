@@ -202,6 +202,14 @@ def rune_take():
     return many(3, one)
 
 
+@sound("rite_wind", kind="bed", bus="World", loop=1, like="hit", up=-4.5)
+def rite_wind():
+    """The wind that comes when it is called: gusts laid over each other, low, with a hollow tone in it, nothing like the everyday one."""
+    g = [_raw(S + "weather/ref/cut/gust_%d.wav" % (1 + k)) for k in range(4)]; n = int(18 * SR); y = np.zeros(n)
+    for k in range(9): q = rate(g[k % 4], (.7, .82, .6, .9)[k % 4]); q = norm(hill(q, .5, 1.2), 0); a = int(k * 2 * SR); idx = np.arange(a, a + len(q)) % n; np.add.at(y, idx, q * lin((0, -3, -1, -4)[k % 4]))
+    y = norm(band(y, 70, 3200), 0); h = norm(bell(bell(band(y, 150, 900), 220, 14, .25), 330, 11, .2), 0); return [norm(steady(y + h * lin(-3), 2.0), -1.5)]
+
+
 @sound("lur", like="rise", up=2, kind="long", bus="World", spread=0.0, far=30)
 def lur():
     """One long call of the bronze horn: a low note that leans into the fifth over it, and hangs in the hills."""
@@ -231,9 +239,9 @@ def rite_rise():
     import band as B, choir
     N = int(8.0 * SR); t = np.arange(N) / SR; u = t / 8.0; up_ = lambda k, floor=.02: floor + (1 - floor) * u ** k
     def one(i):
-        who = [("men", [(0, 9.6, 38)], 3, ("u", "o")), ("men", [(0, 9.6, 50)], 4, ("o", "a")), ("women", [(1.2, 8.4, 62)], 4, ("o", "a")), ("women", [(3.0, 6.6, 69)], 3, ("a", "a"))]; y = np.zeros(N)
+        who = [("men", [(0, 14, 38)], 3, ("u", "o")), ("men", [(0, 14, 50)], 4, ("o", "a")), ("women", [(1.2, 13, 62)], 4, ("o", "a")), ("women", [(3.0, 11.4, 69)], 3, ("a", "a"))]; y = np.zeros(N)
         for k, (w, L, m, v) in enumerate(who):
-            x = choir.sing(int(10 * SR), 72, L, w, m, v, 60 + 7 * i + k, .9).mean(1); x = bend(x, lambda q, k=k: .97 + (.10, .16, .28, .42)[k] * np.clip(q * 1.25, 0, 1) ** 2.2)[:N]; x = np.pad(x, (0, N - len(x))); y += norm(x, 0) * up_((1.2, 1.4, 2, 2.6)[k]) * lin((-4, -3, -2, -3)[k])
+            x = choir.sing(int(12.5 * SR), 72, L, w, m, v, 60 + 7 * i + k, .9).mean(1); x = bend(x, lambda q, k=k: .97 + (.10, .16, .28, .42)[k] * np.clip(q * 1.25, 0, 1) ** 2.2)[:N]; x = np.pad(x, (0, N - len(x))); y += norm(x, 0) * up_((1.2, 1.4, 2, 2.6)[k]) * lin((-4, -3, -2, -3)[k])
         g = norm(band(np.resize(_raw(S + "weather/ref/cut/gust_%d.wav" % (1 + i)), N), 160, 6000), 0); g = lowpass(g, 900) * (1 - u) + g * u; y += g * up_(1.8) * lin(-5)
         d = np.zeros(N + SR); at_ = .1; gap = .82; j = 0; hit_ = [strike(trim(played(1.5, 90 + q, lambda s, q=q: (s.part("a", 0, 0, -9), s.hit("a", "frame" if q % 2 else "war", 0, .9, rate_=.75)), 1.0).mean(1), -40, .001, .2), .4, .05) for q in range(3)]
         while at_ < 7.95:

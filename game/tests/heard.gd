@@ -4,7 +4,7 @@ extends "res://tests/play1.gd"
 ## says what must be heard, what must not, and which music; then no sound may come so often that it tires him (MOST).
 ## The whole list goes to C:/folder/heard_<scene>.json; studios/sound/tools/heard.py makes a table of it, with how loud each is at his ear.
 
-const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "critters", "storm", "rite", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
+const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "critters", "storm", "rite", "layers", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
 
 ## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
 const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8}      # a blow is several at once, and each of three wolves gives its warning
@@ -400,6 +400,44 @@ func _rite() -> void:
 	await begin()
 	await _blot()
 	await heard(["talk", "gather", "rise", "bolt", "wake", "cut"], [], [], "rite")
+
+## The rite's music as the game holds it: it grows with k, one after another; it is gone at once at the stillness, with the wind and the birds; no song comes into it; left alone it goes by itself.
+func _layers() -> void:
+	await _hour(13.0)
+	await tp(60.0, 4.0)
+	await begin()
+	var came := {}
+	for i in 60:
+		Snd.rite(i / 59.0, 2.0)
+		await secs(0.5)
+		for n: String in Snd.RISE:
+			if not came.has(n) and Snd.it.stacks.rite.parts[n].v > 0.1: came[n] = snappedf(i / 59.0, 0.01)
+	say("   the layers came in at %s" % came)
+	for n: String in Snd.RISE:
+		if not came.has(n): say("!! layers: never came: " + n)
+		elif came[n] < Snd.RISE[n][0]: say("!! layers: too soon: " + n)
+	if Snd.it.on_now.get("rite_wind", 0.0) < 0.05: say("!! layers: no wind")
+	Snd.rite(-1.0)
+	Snd.quiet(0.0, 0.4)
+	await secs(1.0)
+	if Snd.it.layered("rite"): say("!! layers: still there in the stillness")
+	if Snd.it.left_of > 0.01: say("!! layers: the world is not still")
+	Snd.quiet(1.0, 2.0)
+	await secs(3.0)
+	if Snd.it.left_of < 0.99: say("!! layers: the world did not come back")
+	Snd.rite(0.5)
+	await secs(130.0)
+	if Snd.it.layered("rite"): say("!! layers: a rite left alone goes on")
+	await heard([])
+	Snd.region = "south"
+	Ears.spot("market", h().p, 18.0)
+	Ears.spot("harbour", h().p + Vector3(30, 0, 0), 20.0)
+	await begin()
+	await secs(60.0)
+	say("   in a market: %s" % str(Snd.it.on_now.keys()))
+	Ears.forget()
+	Snd.region = "home"
+	await heard([])
 
 func _wolves() -> void:
 	await begin()
