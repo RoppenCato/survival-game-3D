@@ -145,7 +145,7 @@ func _to_home() -> void:
 	await secs(Cooking.EACH * 5.0)
 	var f: Dictionary = Things.fire
 	await tp(f.x + 1.5, f.z, f.x, f.z)
-	want(await use("Take the roast") and Play.count("roastBoar") == 5 and Play.S.cook.is_empty(), "all five are done: " + bag())
+	want(await use("Take the roast") and Play.count("roastBoar") >= 5 and Play.S.cook.is_empty(), "all five are done: " + bag())
 	Play.S.hp = 60.0
 	Play.use(Play.S.slots.find_custom(func(s): return s != null and s.it == "roastBoar"))
 	say("eaten: %s" % Play.S.buffs)

@@ -35,7 +35,7 @@ static func fresh() -> Dictionary:
 	var empty := []
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
-		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
+		"c1": {}, "c2": {}, "nock": "", "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}}      # which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
@@ -686,6 +686,7 @@ static func what() -> Variant:
 	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
+	if not fights: Pets.what(add, p)
 	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
 	var litter = null if fights else Gather.by_hand(h)
@@ -939,6 +940,7 @@ static func take_over(d: Dictionary) -> void:
 		F.season = "autumn"
 		F.turned = int(F.day.n)
 	Cooking.read(F.cook)
+	Runes.take_over(F)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
@@ -1007,7 +1009,7 @@ static func settle() -> void:
 		h.drawn = h.p.y
 		h.yaw = S.p[3]
 		Main.it.view.yaw = h.yaw
-	elif Ship.at(): Ship.helm()      # he left off at sea, on his way into this water
+	elif Ship.stage() > 2 and Ship.at(): Ship.helm()      # he left off at sea, on his way into this water
 	wear()
 	Fight.put_back(S.bodies)
 	place_arnor(true)

@@ -1152,10 +1152,10 @@ class Place:
 
     def folk(s, name, calling=None, woman=False, home=None, look=None, **more):
         """Somebody who lives here: farmer, fisher, weaver, smith, merchant, elder, godi ... By a key of waters.json's people alone he is as it says there. home: the name of a house; look: {head, body, dye, cloak, apron, tall} as folk.gd's SET has it."""
-        q = next((p for p in NAMES['people'] if p['id'] == name), None)
+        q = next((p for k in ('people', 'trolls', 'fellows') for p in NAMES[k] if p['id'] == name), None)
         if q and calling is None:
             s.known.add(name)
-            name, calling, woman, more = q['name'], q['calling'], bool(q.get('woman')), {'id': q['id'], **more}
+            name, calling, woman, more = q['name'], q.get('calling', ''), bool(q.get('woman')), {'id': q['id'], **more}
         for k, v in (('home', home), ('look', look)):
             if v: more[k] = v
         s.who.append([name, calling, woman] + ([more] if more else []))

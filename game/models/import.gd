@@ -12,7 +12,7 @@ const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "Rig
 const OWN := 22
 ## The movements that go round: the last pose passes into the first.
 const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
-	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "bless", "pickup", "interact",
+	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "pat", "bless", "pickup", "interact",
 	"kneel", "creep", "fly", "shy", "still", "hang", "hill", "sit_talk", "peek", "hide"]      # the trolls' own (tools/sculpt/trolls)
 const FPS := 30.0
 

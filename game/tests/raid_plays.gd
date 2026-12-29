@@ -1,0 +1,335 @@
+extends RaidBot
+## Raids by itself, over and over, each time another way, and says how each went: the balance is read from that (tools/raids.py counts it up).
+##   GODOT="--fixed-fps 60 --headless" T=900 sh tools/run.sh ground=raid bot=raid_plays most=880 n=40 [place=skarvik] [manner=careful] [crew=3] [seed=5]
+## careful: by night, bent, one post at a time; half of it is enough, and he runs when it gets hot. bold: at noon, straight in. greedy: as careful, but he does not go before everything is aboard.
+static var run := 0
+static var rnd := RandomNumberGenerator.new()
+const MANNERS := ["careful", "bold", "greedy"]
+const LONGEST := 1500.0           ## seconds of a raid, and he has had enough
+
+static var manner := "careful"
+var got_stuck := 0
+var fights := 0.0
+var _left := false
+var _tried := {}
+
+func play() -> void:
+	if run == 0: rnd.seed = int(main.args.get("seed", "7"))
+	else: await _one()
+	if run >= int(main.args.get("n", "10")): return
+	run += 1
+	var O := RaidGround.O
+	O.place = main.args.place if main.args.has("place") else RaidPlaces.ids()[(run - 1) % RaidPlaces.ids().size()]
+	manner = main.args.manner if main.args.has("manner") else MANNERS[((run - 1) / (1 if main.args.has("place") else RaidPlaces.ids().size())) % MANNERS.size()]
+	var fits := int(RaidPlaces.rows()[O.place].fits)
+	var n: int = int(main.args.crew) if main.args.has("crew") else maxi(0, fits + [0, 0, -2, 1][rnd.randi() % 4])
+	var all := RaidGround.everybody()
+	O.crew = all.slice(0, n)
+	O.hour = float(main.args.hour) if main.args.has("hour") else 13.0 if manner == "bold" else 0.5
+	O.arms = ["ironSword", "raidAxe", "elmBow", "torch"]
+	O.shield = true
+	O.wear = main.args.get("wear", "wolf")
+	O.by = "sea"
+	seed(int(main.args.get("seed", "7")) * 1000 + run)
+	Main.it.ground("raid")
+	await secs(60.0)
+
+func _one() -> void:
+	UI.shut(true)
+	seed(int(main.args.get("seed", "7")) * 1000 + run)
+	var worth := RaidLoot.wealth()
+	main.hands.sneak_on = manner != "bold"
+	Play.S.hand = 0
+	Play.wear()
+	await secs(0.3)
+	var t0 := secs_played
+	while Raid.here != "" and secs_played - t0 < LONGEST:
+		if h().down:
+			await secs(1.0)
+			continue
+		if await _danger(): continue
+		if _enough(): break
+		var q: Variant = _next()
+		if q == null: break
+		await _fetch(q)
+	if Raid.here != "": await _off()
+	for i in 20:
+		if Raid.here == "": break
+		await secs(1.0)
+	var L := Raid.last
+	var o := {"place": RaidGround.O.place, "manner": manner, "crew": RaidGround.O.crew.size(), "secs": roundi(secs_played - t0), "home": L.get("home", 0), "of": worth, "how": L.get("how", "?") if Raid.here == "" else "stuck",
+		"dead": L.get("dead", 0), "men": L.get("men", 0), "lost": L.get("lost", []).size(), "roused": L.get("roused", false), "stuck": got_stuck, "fight": roundi(fights), "fell": _fell, "hp": roundi(Play.S.hp)}
+	print("RAID " + JSON.stringify(o))
+
+var _fell := 0
+var _was_down := false
+
+func step(n := 1) -> void:
+	await super(n)
+	if h().down and not _was_down: _fell += 1
+	_was_down = h().down
+
+# ---------------------------------------------------------------- what he wants
+
+func _enough() -> bool:
+	if manner == "greedy": return false
+	var part := float(RaidLoot.home()) / maxf(1.0, RaidLoot.wealth())
+	if part >= (0.6 if manner == "careful" else 0.8): return true
+	return Play.S.hp < Play.max_hp() * 0.35 and RaidLoot.taken()
+
+## The nearest thing worth having that he has not tried in vain twice.
+func _next() -> Variant:
+	var best: Variant = null
+	var m := 1e9
+	var at := Vector2(h().p.x, h().p.z)
+	for c: Dictionary in RaidLoot.chests:
+		if c.open or c.has("hidden") and manner == "bold" or int(_tried.get(str(c.at), 0)) > 1: continue
+		var d := at.distance_to(Vector2(c.at.x, c.at.z)) - RaidLoot.value(c.in) * 2.0
+		if d < m:
+			m = d
+			best = {"c": c, "at": Vector2(c.at.x, c.at.z), "k": str(c.at)}
+	if Fellow.standing().size() < 2 or Raid.roused < 0.0:
+		for q: Dictionary in RaidLoot.great:
+			if q.stowed or q.by != null or q.get("ash", false) or int(_tried.get(str(q.at), 0)) > 1: continue
+			var d := at.distance_to(Vector2(q.at.x, q.at.z)) + 14.0
+			if d < m:
+				m = d
+				best = {"g": q, "at": Vector2(q.at.x, q.at.z), "k": str(q.at)}
+	return best
+
+func _fetch(q: Dictionary) -> void:
+	_tried[q.k] = int(_tried.get(q.k, 0)) + 1
+	if Fellow.standing().size() >= 2 and Raid.roused >= 0.0 and not _hot(26.0) and Fellow.order.k != "carry": Fellow.tell("carry")
+	elif Fellow.crew.size() and Raid.roused < 0.0 and Fellow.order.k != "with": Fellow.tell("with")
+	if not await _inside(q.at): return
+	var bar: Variant = null
+	for b: Dictionary in WaysIn.bars: if b.kind != "gate" and b.room != null and is_same(b.room, Houses.room_at(q.at.x, q.at.y)): bar = b
+	if bar != null and not bar.off:
+		if not await _break(bar): return
+	if not await _way(q.at, 1.2): return
+	if q.has("c"):
+		await use(q.c.label)
+		await secs(0.7)
+		return
+	if not await use("Take " + RaidLoot.GREAT[q.g.k].n): return
+	await secs(0.3)
+	if not await _way(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), 3.0): return
+	await use("Stow")
+	await secs(0.3)
+
+## Through the wall round it, if there is one and its gates are shut: over where it has fallen down and then the gate from within, or straight through the gate.
+func _inside(to: Vector2) -> bool:
+	var at := Vector2(h().p.x, h().p.z)
+	var gate: Variant = null
+	for b: Dictionary in WaysIn.bars:
+		if b.kind == "gate" and WaysIn.out_of(b, at.x, at.y) * WaysIn.out_of(b, g.x, g.y) < 0.0 and (gate == null or at.distance_to(Vector2(b.x, b.z)) < at.distance_to(Vector2(gate.x, gate.z))): gate = b
+	if gate == null or not Wits.net.path(at, WaysIn.by(gate, 0.0, -1.2)).is_empty(): return true
+	if manner != "bold" and RaidWall.lows.size():
+		var l: Dictionary = RaidWall.lows[0]
+		if not await _way(l.a, 0.6): return false
+		for k in 4:
+			look(l.b.x, l.b.y)
+			key(KEY_W, true)
+			await secs(0.15)
+			key(KEY_SPACE, true)
+			await step(2)
+			key(KEY_SPACE, false)
+			await secs(1.1)
+			key(KEY_W, false)
+			if not Wits.net.path(Vector2(h().p.x, h().p.z), WaysIn.by(gate, 0.0, -1.2)).is_empty(): break
+		say("over the low place: at %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
+		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
+		return true
+	return await _break(gate)
+
+func _break(d: Dictionary) -> bool:
+	var s := 1.0
+	if not await _way(WaysIn.by(d, 0.0, s * 1.05), 0.5): return false
+	if manner != "bold" and d.kind == "bar":      # a blade through the crack
+		look(d.x, d.z)
+		await step(2)
+		if await use("Work the bar up"): await secs(3.6)
+		if d.off: return true
+	if Fellow.standing().size() >= 2 and Fellow.order.k != "door":
+		look(d.x, d.z)
+		Fellow.tell("door")
+	Play.S.hand = 1
+	Play.wear()
+	for i in 60:
+		if d.off or _hot(9.0) or h().down: break
+		look(d.x, d.z)
+		if dist(d.x, d.z) > 1.8:
+			if not await _way(WaysIn.by(d, 0.0, s * 1.05), 0.5): break
+		click()
+		await secs(0.55)
+	Play.S.hand = 0
+	Play.wear()
+	return d.off
+
+## There, unless something comes between. False: he did not come there.
+func _way(to: Vector2, near_: float) -> bool:
+	var t := 0.0
+	var way: PackedVector2Array = Wits.net.path(Vector2(h().p.x, h().p.z), to)
+	if way.is_empty() and dist(to.x, to.y) > 2.0:
+		got_stuck += 1
+		say("no way from %.0f, %.0f to %.0f, %.0f" % [h().p.x - g.x, h().p.z - g.y, to.x - g.x, to.y - g.y])
+		return false
+	var i := 1
+	var stood := 0.0
+	var was := Vector2(h().p.x, h().p.z)
+	var from := was
+	key(KEY_W, true)
+	while t < 100.0 and Raid.here != "":
+		var at := Vector2(h().p.x, h().p.z)
+		if at.distance_to(to) < near_ or h().down or _hot(13.0 if RaidLoot.held() == null else 6.0): break
+		if manner != "bold" and Raid.roused < 0.0 and RaidLoot.held() == null:
+			var m: Variant = _in_the_way(to)
+			if m != null:
+				key(KEY_W, false)
+				await _quietly(m)
+				key(KEY_W, true)
+				way = Wits.net.path(Vector2(h().p.x, h().p.z), to)
+				i = 1
+		while i < way.size() and at.distance_to(way[i]) < 0.45: i += 1
+		var next: Vector2 = way[i] if i < way.size() else to
+		look(next.x, next.y)
+		await step(1)
+		t += F
+		if at.distance_to(was) > 0.4:
+			was = at
+			stood = 0.0
+		else: stood += F
+		if stood > 2.0:
+			stood = 0.0
+			got_stuck += 1
+			if got_stuck < 9: say("he stands at %.1f, %.1f on his way to %.1f, %.1f" % [at.x - g.x, at.y - g.y, to.x - g.x, to.y - g.y])
+			key(KEY_SPACE, true)
+			await step(2)
+			key(KEY_SPACE, false)
+			way = Wits.net.path(Vector2(h().p.x, h().p.z), to)
+			i = 1
+	key(KEY_W, false)
+	return dist(to.x, to.y) < near_ + 0.1
+
+# ---------------------------------------------------------------- the silent part
+
+var _left_alone := {}
+## A man who knows nothing and is near where he goes.
+func _in_the_way(to: Vector2) -> Variant:
+	for m: RaidMen in Raid.men:
+		if m is RaidDog or not m.fights() or m.tower or m.mood in ["yields", "flees"] or int(_left_alone.get(m, 0)) > 2: continue
+		if m.b.p.distance_to(h().p) < 13.0 and (m.here().distance_to(to) < 11.0 or m.b.p.distance_to(h().p) < 8.0): return m
+	return null
+
+func _quietly(m: RaidMen) -> void:
+	_left_alone[m] = int(_left_alone.get(m, 0)) + 1
+	var t := 0.0
+	while t < 25.0 and is_instance_valid(m.b) and m.b.alive and Raid.roused < 0.0 and not h().down:
+		var d := dist(m.b.p.x, m.b.p.z)
+		var behind := m.mood == "asleep" or absf(angle_difference(m.b.yaw, atan2(h().p.x - m.b.p.x, h().p.z - m.b.p.z))) > 1.75
+		look(m.b.p.x, m.b.p.z)
+		if d < 1.5:
+			key(KEY_W, false)
+			click()
+			await secs(0.5)
+			t += 0.5
+			continue
+		key(KEY_W, behind or d > 11.0)
+		await step(1)
+		t += F
+	key(KEY_W, false)
+
+# ---------------------------------------------------------------- when it is loud
+
+func _hot(far: float) -> bool:
+	return Raid.men.any(func(m: RaidMen) -> bool: return m.mood == "roused" and m.fights() and not m.tower and m.b.p.distance_to(h().p) < far)
+
+func _foes(far: float) -> Array:
+	var L := Raid.men.filter(func(m: RaidMen) -> bool: return m.mood == "roused" and m.fights() and not m.tower and m.b.p.distance_to(h().p) < far)
+	L.sort_custom(func(a: RaidMen, b: RaidMen) -> bool: return a.b.p.distance_to(h().p) < b.b.p.distance_to(h().p))
+	return L
+
+## True: something was at him, and he has dealt with it or run from it.
+func _danger() -> bool:
+	if not _hot(13.0): return false
+	if RaidLoot.held() != null: RaidLoot.set_down()
+	main.hands.sneak_on = false
+	Play.S.hand = 0
+	Play.wear()
+	var ours := Fellow.standing().size()
+	if ours and Fellow.order.k != "charge": Fellow.tell("charge")
+	var t := 0.0
+	while t < 90.0 and Raid.here != "":
+		var L := _foes(18.0)
+		if L.is_empty() or h().down: break
+		var hurt: bool = Play.S.hp < Play.max_hp() * (0.45 if manner == "careful" else 0.2)
+		if manner != "greedy" and (hurt or L.size() > 3 + Fellow.standing().size() * 2) and dist(RaidLoot.ship.at.x, RaidLoot.ship.at.z) < 140.0:
+			await _off()
+			return true
+		await _blow(L)
+		t += F * 3
+		fights += F * 3
+	button(MOUSE_BUTTON_RIGHT, false)
+	key(KEY_W, false)
+	key(KEY_S, false)
+	main.hands.sneak_on = manner != "bold" and Raid.roused < 0.0
+	return true
+
+var _guards := false
+## A tenth of a second of a fight, as somebody plays who has done it a while and is no master of it.
+func _blow(L: Array) -> void:
+	var b: Foe = L[0].b
+	var d := dist(b.p.x, b.p.z)
+	look(b.p.x, b.p.z)
+	var strikes := L.any(func(m: RaidMen) -> bool: return (m.b.st == "wind" and m.b.t < 0.42 or m.b.st == "strike") and m.foe is Hero and dist(m.b.p.x, m.b.p.z) < 3.2)
+	var ready_: bool = _alert(L)
+	if strikes and ready_ != _guards or not strikes and _guards:
+		_guards = strikes and ready_
+		button(MOUSE_BUTTON_RIGHT, _guards)
+	key(KEY_W, d > 1.9 and not _guards)
+	key(KEY_S, L.size() > 2 and d < 1.6 and not _guards)
+	if not _guards and d < 2.3 and Play.S.st > 16.0:
+		if b.up > 0.0 and b.K.has("block"):
+			if randf() < 0.25:      # his shield is up: he bashes it aside, with guard and strike together
+				button(MOUSE_BUTTON_RIGHT, true)
+				await step(2)
+				click()
+				await step(4)
+				button(MOUSE_BUTTON_RIGHT, false)
+		elif randf() < 0.5: click()
+	await step(3)
+
+var _sees := {}
+## Three blows of four he sees coming.
+func _alert(L: Array) -> bool:
+	for m: RaidMen in L:
+		if m.b.st == "wind" and not _sees.has(m): _sees[m] = randf() < 0.75
+		elif m.b.st != "wind" and m.b.st != "strike": _sees.erase(m)
+	return _sees.values().any(func(q: bool) -> bool: return q)
+
+## To the ship, and away.
+func _off() -> void:
+	button(MOUSE_BUTTON_RIGHT, false)
+	main.hands.sneak_on = false
+	if Fellow.crew.size(): Fellow.tell("ship")
+	var to := Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z)
+	key(KEY_SHIFT, true)
+	key(KEY_W, true)
+	var way: PackedVector2Array = Wits.net.path(Vector2(h().p.x, h().p.z), to)
+	var i := 1
+	var t := 0.0
+	while t < 90.0 and Raid.here != "" and not h().down and dist(to.x, to.y) > 2.5:
+		var at := Vector2(h().p.x, h().p.z)
+		while i < way.size() and at.distance_to(way[i]) < 0.6: i += 1
+		var next: Vector2 = way[i] if i < way.size() else to
+		look(next.x, next.y)
+		await step(1)
+		t += F
+	key(KEY_W, false)
+	key(KEY_SHIFT, false)
+	if h().down or Raid.here == "": return
+	for k in 14:      # those of his who are on their way
+		if Fellow.standing().all(func(f: Fellow) -> bool: return f.b.p.distance_to(RaidLoot.ship.at) < 9.0) or _hot(5.0) and Play.S.hp < 30.0: break
+		await secs(1.0)
+		if h().down: return
+	Raid.away()

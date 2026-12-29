@@ -249,7 +249,7 @@ func _tick(dt: float, s: Dictionary) -> void:
 	# small in the morning, tallest at three, flat again towards evening
 	var t: float = s.t
 	var tall: float = 0.62 + 0.55 * ss.call(7.5, 14.5, t) * (1.0 - ss.call(16.5, 20.5, t))
-	var many: float = (0.55 + 0.45 * ss.call(7.0, 12.0, t)) * (1.0 - 0.45 * ss.call(18.5, 21.5, t))
+	var many: float = (0.55 + 0.45 * ss.call(7.0, 12.0, t)) * (1.0 - 0.45 * ss.call(18.5, 21.5, t)) * Waters.it.get("fair", 1.0)
 	var step: Vector2 = WD * s.wind * dt
 	var shut := fr.w > 0.0
 	var out := []
@@ -275,7 +275,7 @@ func _tick(dt: float, s: Dictionary) -> void:
 			BANK:
 				var c := sin(q.a)
 				var d := cos(q.a)
-				var want: float = Sky3.ss(0.0, 0.15, F.b - q.r * 0.9) * _relay
+				var want: float = Sky3.ss(0.0, 0.15, F.b - q.r * 0.9) * _relay * Waters.it.get("fair", 1.0)
 				if shut: want *= 1.0 - closed_at((c * WD.x - d * WD.y) * 5.0, (-c * WD.y - d * WD.x) * 5.0)
 				q.g = want if jump else lerpf(q.g, want, minf(1.0, dt * 0.4))
 				q.a += dt * 0.00035 * (0.6 if q.far else 1.0)

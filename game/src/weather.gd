@@ -302,6 +302,7 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 		it._follow(dt)
 		it._hear(dt)
 	N.seaK = Vector2(0.44 * p.dim + 0.15 * p.dark, 0.20 * p.dim + 0.26 * p.dark)
+	if Waters.it.has("deep"): N.seaK = N.seaK.max(Vector2(Waters.it.deep[0], Waters.it.deep[1]))      # a fjord is dark: how much of its own colour is gone, how grey
 
 static func _eye_y() -> float: return Main.it.hero.p.y if Main.it and Main.it.hero else 1.0
 

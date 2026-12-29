@@ -55,7 +55,7 @@ func build() -> void:
 	_crown.name = "place_crown"
 	_crown.position = Vector2(286, 76)
 	_crown.size = Vector2(140, 104)
-	for i in 5:
+	for i in 6:
 		var b := button(_all, "", _choose.bind(i), "Bare")
 		b.name = "stone_%d" % (i + 1)
 		_stones.append(b)
@@ -109,7 +109,7 @@ func _blood(p: String) -> float:
 ## The runes of the place he looks at.
 func of() -> Array:
 	if place == "crown": return ["ar", "strong"].filter(func(id: String) -> bool: return Play.S.runes.has(id))
-	return Runes.of(place)
+	return Runes.of(place).filter(func(id: String) -> bool: return _has(id) or not Runes.DEF[id].has("world"))      # one that no altar gives is not hinted at
 
 func _first() -> String:
 	if place == "crown": return of()[0] if of() else ""
@@ -139,7 +139,7 @@ func refresh() -> void:
 	if not visible: return
 	if pick and mode != "try": Play.S.seen["b_rune." + pick] = 1
 	var n := of().size()
-	for i in 5:
+	for i in _stones.size():
 		var b := _stones[i]
 		b.visible = i < n
 		b.position = _seat(i, n) - Vector2(36, 48)
@@ -350,7 +350,7 @@ func _paint_sheet(c: Control) -> void:
 		if u > 0.01: c.draw_line(Vector2(x, top), Vector2(x + w * u, top), UiLook.RUBRIC, 4.0, true)
 	# what folk tell of it, at the foot of the sheet, if there is room for it
 	var told := UiLook.evenly(Runes.tale(pick), w - 30.0, 18, UiLook.italic) if Runes.tale(pick) else []
-	var foot := r.end.y - 76.0 - 23.0 * (told.size() - 1)
+	var foot := r.end.y - 100.0 - 23.0 * (told.size() - 1)
 	if foot > top + 34.0: for i in told.size(): UiLook.write(c, told[i], Vector2(x + w / 2.0, foot + 23.0 * i), 18, UiLook.SOFT, UiLook.italic, 0.5)
 	if mode != "try" and not now and _filling.is_empty() and not _wake.visible:
 		UiLook.write(c, "Asleep. Your blood wakes it, at your altar.", Vector2(x + w / 2.0, r.end.y - 38.0), 18, UiLook.SOFT, UiLook.italic, 0.5)
