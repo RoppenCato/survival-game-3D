@@ -34,6 +34,7 @@ Looked through on 2026-12-28 (task B6). First what is known to go wrong, then wh
 | **See-through materials are neither sorted well nor drawn many at once** | Leaves are cut out, never see-through; see-through are only the sea, rings, mist and marks |
 | **A save written while the game falls over is half a save** | Written beside and moved over (`Play.save`) |
 | **`Input` keeps a key down when the window loses the keyboard** | `Hands.drop()` when it does |
+| **`fract(sin(dot(i, ...)) * 43758.5)` gives another number for the same square from its neighbour's side** once `i` is some hundreds (the card adds and multiplies in another order): cobbles, ice and foam that look at the squares round them were torn along straight lines | `lots(i)` in `common.gdshaderinc`, in whole numbers |
 | **Line ends and import files differ between worktrees** | `.gitattributes`; the import settings are committed, `.godot/` is not |
 
 ## What was read

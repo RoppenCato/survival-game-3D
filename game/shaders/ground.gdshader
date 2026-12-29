@@ -18,7 +18,7 @@ vec2 crag(float u,float h){ float v=nz(vec2(u*.019,h*.0060)+.13)*.65+nz(vec2(u*.
   return vec2(clamp(smoothstep(.36,.64,v)+lip*.30,0.,1.),max(max(under*.75,crack*.85),max(under2,crack2)*.42)); }
 /* stones laid in the ground, each with a shade of its own and dark earth between them. big: metres to a stone; square: flagstones with straight sides, else round cobbles. gives which way each leans, and how much is stone */
 vec3 laid(inout vec3 c,vec2 p,float big,float square,float w,float moss){ vec2 q=p/big; q+=(vec2(nz(p*.043),nz(p*.043+.5))-.5)*1.4; vec2 i=floor(q), f=q-i, best=vec2(0.), id=vec2(0.); float a=9., b=9.;
-  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), h=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453), r=g+.5+(h-.5)*mix(.74,.46,square)-f; float d=mix(length(r),max(abs(r.x),abs(r.y)),square); if(d<a){ b=a; a=d; best=r; id=h; } else if(d<b) b=d; }
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), h=lots(i+g), r=g+.5+(h-.5)*mix(.74,.46,square)-f; float d=mix(length(r),max(abs(r.x),abs(r.y)),square); if(d<a){ b=a; a=d; best=r; id=h; } else if(d<b) b=d; }
   float px=length(fwidth(p/big)), sharp=1.-smoothstep(.30,.85,px), st=smoothstep(.05,.13+px,b-a);
   vec3 s=mix(vec3(.262,.246,.224),vec3(.448,.426,.388),id.x)*(.90+.20*nz(p*1.9)); s=mix(s,vec3(.352,.300,.236),step(.80,id.y)*.7); vec3 e=mix(vec3(.140,.108,.070),vec3(.150,.200,.062),moss);
   c=mix(c,mix(mix(e,s,.80),mix(e,s*(1.08-.42*a),st),sharp),w); return vec3(-best*st*sharp*mix(1.15,.45,square)*w,st); }

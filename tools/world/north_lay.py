@@ -124,12 +124,12 @@ def face(L, below, y, down_th, n):
         if n == 'C' and w.rng.random() < .13: k.put(f'boulder_{w.rng.integers(1, 7)}', *(m + v * w.rng.uniform(1.6, 2.6)), float(w.rng.uniform(0, 360)), float(w.rng.uniform(.8, 1.5)))
         h, c = top + .10, 0
         while h > foot:
-            q = m + v * (.12 + .05 * c + w.rng.uniform(-.04, .04))
+            q = m + v * (.12 + .17 * c + w.rng.uniform(-.04, .04))           # it leans in as it rises, as such walls do: upright, the snow stood in teeth through it (the ground is drawn in squares a metre wide)
             f = 1. if w.rng.random() < .5 else -1.
             w.row(f'bStoneW_{w.rng.integers(1, 4)}', (u[0] * f * long / 2 * 1.02, 0, u[1] * f * long / 2 * 1.02, 0, 1.12, 0, -v[0] * 1.5 * f, 0, -v[1] * 1.5 * f), (q[0], h - 1.0, q[1]), [.62 + .16 * w.rng.random()] * 3)
             h -= 1.0
             c += 1
-        o = v * .35
+        o = v * (.35 + .17 * max(0, c - 2))
         w.walls.append([*np.round((*(a + o), *(b + o)), 3), .28, round(top - .05, 3), round(foot - 1, 3), 0.])
 
 
@@ -222,7 +222,7 @@ for i, (x, z) in enumerate(run(north.POLES, False, 11.)):
     w.row('hPost_1', [.55 * np.cos(a), 0, -.55 * np.sin(a), .03, 1.05, .02, .55 * np.sin(a), 0, .55 * np.cos(a)], (x, y - .5, z), [.52, .42, .36])
     w.row(f'hRag_{1 + i % 3}', yaw_row(a, .34), (x, y + 2.0, z), [1.5, .42, .34])
 hx, hz = north.HUT
-h = k.place('hut', 'post', hx, hz, r=22, trod=.4)
+h = k.place('The fell hut', 'post', hx, hz, r=22, trod=.4)          # LORE? it has no name; the map showed 'hut'
 h.house('cold_rockhouse', hx, hz, 215, edge=5, name='hut')
 h.put('woodpile', hx - 6, hz - 1, 120).put('cairn_1', hx + 6, hz + 5)
 lamp(hx - 3.5, hz + 6.5, 215)
