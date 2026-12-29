@@ -87,7 +87,8 @@ const show = process.argv.includes('-v'); for (const [name, road] of Object.entr
 /* ---- the runes: every one that has a sign has a name and a tale, and those Robin or the canon settled stand as they are ---- */
 { const R = read('runes.json') || {}, ids = Object.keys(R).filter(k => k !== 'about'), S = at('game/ui/art/signs.json'), signs = fs.existsSync(S) ? Object.keys(JSON.parse(fs.readFileSync(S, 'utf8')).signs) : ids, had = new Set(), told = new Set();
   const SET = { catFoot: "The Cat's Hush", bloodDebt: 'The Blood-debt', sugar: 'Berry-blood', bloodlust: 'The Raven-feeder', keenEye: 'The Keen Eye', stoneBiter: 'The Stone-biter', strong: ui['rune.strong'], ar: ui['rune.ar'] };
-  for (const k of signs) if (!R[k]) say('runes.json: no words for ' + k); for (const k of ids) if (!signs.includes(k)) say('runes.json: no rune ' + k); for (const k in SET) if ((R[k] || {}).name !== SET[k]) say('runes.json: ' + k + ' is called ' + SET[k]);
+  for (const k of signs) if (!R[k]) say('runes.json: no words for ' + k); const SOON = ['axeback'];      // named, its sign to come
+  for (const k of ids) if (!signs.includes(k) && !SOON.includes(k)) say('runes.json: no rune ' + k); for (const k in SET) if ((R[k] || {}).name !== SET[k]) say('runes.json: ' + k + ' is called ' + SET[k]);
   for (const k of ids) { const { name = '', tale = '' } = R[k]; if (!name || name.length > 20) say('rune ' + k + ': the name has ' + name.length + ' letters'); if (!tale || tale.length >= 130) say('rune ' + k + ': the tale has ' + tale.length); if (had.has(name) || told.has(tale)) say('rune ' + k + ': twice'); had.add(name); told.add(tale); if (/[0-9{]/.test(name + tale)) say('rune ' + k + ': a number or a slot'); if (/\b(Odin|Wanderer|dragon|yew|Vikings?|you|your)\b/i.test(name + ' ' + tale.replace("you've never seen", ''))) say('rune ' + k + ': a word it must not have'); }
   console.log(ids.length + ' runes named'); }
 
@@ -121,15 +122,19 @@ if (pages) { const had = new Set(); for (const p of pages.pages) { if (had.has(p
 /* ---- the small everyday quests: what is asked for is there, somebody can ask for it, and a line is short ---- */
 { const T = read('tasks.json') || {}, L = [...(T.tasks || []), ...(T.south || []), ...(T.north || [])], CALL = w => new Set((WATERS.people || []).filter(p => ((WATERS.places || {})[p.at] || {}).water === w).map(p => p.calling)), SOUTH_WHO = CALL('south'), NORTH_WHO = CALL('north'), had = new Set(), I = at('game/data/home/items.json.gz'), D = fs.existsSync(I) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(I))) : null;
   const WHO = new Set([...fs.readFileSync(at('game/src/folk.gd'), 'utf8').split('const DYE')[0].matchAll(/\["[^"]+", "([a-z]+)", (?:true|false)\]/g)].map(m => m[1])), slots = (s, may, w) => { for (const m of s.matchAll(/\{(\w*)\}/g)) if (!may.includes(m[1])) say(w + ': the slot {' + m[1] + '}'); };
-  const HAS = { hunt: k => ['boar', 'deer', 'wolf', 'crawler'].includes(k), bring: k => !D || !!D.ITEM[k] || k === 'copperOre', make: k => !D || D.RECIPES.some(r => r.it === k), find: k => ['lookout', 'skerry', 'wall', 'icehall'].includes(k) };
+  const HAS = { hunt: k => ['boar', 'deer', 'wolf', 'crawler'].includes(k), bring: k => !D || !!D.ITEM[k] || k === 'copperOre', make: k => !D || D.RECIPES.some(r => r.it === k), find: k => ['lookout', 'skerry', 'wall', 'icehall', 'necklace'].includes(k),
+    cut: k => !D || !!D.CUTS[k], fell: k => k === 'throwAxe' };
   for (const t of L) { const w = 'task ' + t.id; if (had.has(t.id)) say(w + ': twice'); had.add(t.id);
     if (!HAS[t.kind]) say(w + ': kind ' + t.kind); else if (!HAS[t.kind](t.what)) say(w + ': nothing to ' + t.kind + ' called ' + t.what);
     if (!(t.n >= 1) || (t.kind === 'find' && t.n !== 1)) say(w + ': n is ' + t.n); if (![0, 1, 2].includes(t.chapter) || (t.chapter === 2) === (T.tasks || []).includes(t)) say(w + ': chapter ' + t.chapter);
     for (const b of t.by || [say(w + ': by whom?')]) if (b && (t.chapter === 2 ? !((T.south || []).includes(t) ? SOUTH_WHO : NORTH_WHO).has(b) : t.chapter ? !WHO.has(b) : b !== 'arnor')) say(w + ': nobody is a ' + b);
     for (const k of ['title', 'wait', 'done', 'book', 'goal']) if (typeof t[k] !== 'string' || !t[k]) say(w + ': no ' + k); if (!Array.isArray(t.ask) || t.ask.length < 1 || t.ask.length > 2) say(w + ': ask is one or two lines');
-    for (const s of [...(t.ask || []), t.wait, t.done]) { if (s.length >= 80) say(w + ' says ' + s.length + ': ' + s); if (/^\{n\}|[.?!] \{n\}/.test(s)) say(w + ': {n} begins a sentence, and is a small word: ' + s); slots(s, ['name', 'place', 'n'], w); }
+    for (const s of [...(t.ask || []), t.wait, t.done]) { if (s.length >= 80) say(w + ' says ' + s.length + ': ' + s); if (/^\{n\}|[.?!] \{n\}/.test(s)) say(w + ': {n} begins a sentence, and is a small word: ' + s); slots(s, t.too ? ['name', 'place', 'n', 'm'] : ['name', 'place', 'n'], w); if (/^\{m\}|[.?!] \{m\}/.test(s)) say(w + ': {m} begins a sentence: ' + s); }
     if (t.title.length > 26) say(w + ': the title is ' + t.title.length); if (t.goal.length > 26) say(w + ': the goal is ' + t.goal.length); if (t.book.length >= 145) say(w + ': the book has ' + t.book.length); slots(t.book, ['name', 'place'], w);
-    if (t.n > 1 && !t.ask.some(s => s.includes('{n}'))) say(w + ': nobody says how many'); }
+    if (t.n > 1 && !t.ask.some(s => s.includes('{n}'))) say(w + ': nobody says how many');
+    if (t.too && (t.kind !== 'bring' || t.too.what === t.what || !HAS.bring(t.too.what) || !(t.too.n > 1) || !t.too.goal || t.too.goal.length > 26 || !t.ask.some(s => s.includes('{m}')))) say(w + ': the second thing is not as it should be');
+    for (const g of (t.gift || {}).what || []) if (g.length > 44) say(w + ': the gift has ' + g.length + ': ' + g); if (['cut', 'fell'].includes(t.kind) && !((t.gift || {}).what || []).length) say(w + ' teaches nothing');
+    if (/arrow/i.test(t.id + t.what)) say(w + ' is about arrows, and none is to be (Robin, 2026-12-29)'); }
   for (const s of T.thanks || []) if (s.length >= 80) say('thanks is ' + s.length + ': ' + s); console.log(L.length + ' small quests, ' + L.filter(t => !t.chapter).length + " of them Arnor's"); }
 /* ---- the names of chapter 2: each once, each place in a place that is there, and nobody named as one who lives already ---- */
 { const W = read('waters.json') || {}, P = W.places || {}, who = [...(W.people || []), ...(W.trolls || []), ...(W.fellows || [])], ids = new Set(), had = {}, plain = s => /^[A-Za-z' -]+$/.test(s);

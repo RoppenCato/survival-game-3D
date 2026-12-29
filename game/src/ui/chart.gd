@@ -12,16 +12,22 @@ static var SQUARE := 10.0
 static var ON_FOOT := 4.4                 ## how far round him it is found, in squares
 static var AT_SEA := 9.5
 const NAMES := {4: "place.almey", 5: "place.torsey", 6: "place.hvalsey", 7: "place.ravnsey", 8: "place.selsholm", 9: "place.svanesey"}
-const TREES := {"pine": [0, 1, 2], "oldPine": [3], "birch": [4, 5], "oak": [6, 7], "elm": [8, 9]}
+const TREES := {"pine": [0, 1, 2], "oldPine": [3], "birch": [4, 5], "oak": [6, 7], "elm": [8, 9]}      ## which picture of tools/ui/chart.js
+const FEW := [22.0, 12.0, 6.4, 3.6]       ## the nearer one looks, the more of the trees stand there: how many metres there are between them at each step; at the last every one
+const ALWAYS := 6                         ## the step of what is no tree
+const STEP := 64                          ## a picture and its step are one number
 
 static var sheet: SubViewport
 static var ground: SubViewport
+static var relief: SubViewport            ## how the light falls on hill and hollow
 static var offing: SubViewport
-static var marks: MultiMesh               ## x, z, picture, size: every tree, crag and house that stands for the others
+static var marks: MultiMesh               ## x, z, picture, size: every tree, crag and house
+static var beasts: MultiMesh              ## what is drawn in the open sea
+static var walls: ArrayMesh               ## the walls of a town
 static var isles := []                    ## {id, name, x, z, r}
 static var places := []                   ## {pic, x, z, name, rank, from}: what stands there for good
 static var _woods: MultiMesh
-static var _seen := PackedByteArray()     ## two bytes to a square: now, and when the map was last looked at
+static var _seen := PackedByteArray()     ## a byte to a square: how well he knows it
 static var _tex: ImageTexture
 static var _due := false
 static var _at := Vector2(INF, INF)
@@ -39,7 +45,7 @@ static func start() -> void:
 	AT_SEA = 95.0 / SQUARE
 	_cave = {}
 	_seen = PackedByteArray()
-	_seen.resize(SQUARES * SQUARES * 2)
+	_seen.resize(SQUARES * SQUARES)
 	_tex = ImageTexture.create_from_image(_picture())
 	_at = Vector2(INF, INF)
 	_floor = null
@@ -48,13 +54,14 @@ static func start() -> void:
 	if Play.S.fog: take_fog(Play.S.fog)
 	_places()
 	_marks()
-	sheet = _view(true)
+	relief = _view(false, 1024)
+	sheet = _view(true, BITS, relief)      # inside the other, so that it is painted first
 	ground = _view(false)
 	offing = _view(true, 512)
 	_lay_heights()
 	_lay_ground()
 
-static func _view(fine: bool, wide := BITS) -> SubViewport:
+static func _view(fine: bool, wide := BITS, into: Node = UI.it) -> SubViewport:
 	var v := SubViewport.new()
 	v.size = Vector2i(wide, wide)
 	v.disable_3d = true
@@ -62,7 +69,7 @@ static func _view(fine: bool, wide := BITS) -> SubViewport:
 	v.transparent_bg = false
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	v.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
-	UI.it.add_child(v)
+	into.add_child(v)
 	if wide == BITS and WIDE != BITS: v.set_canvas_transform.call_deferred(Transform2D().scaled(Vector2.ONE * (BITS / WIDE)))      # what is laid on it is given in metres
 	return v
 
@@ -78,6 +85,9 @@ static func _quad(where: Node, r: Rect2, shader: String) -> ColorRect:
 	return q
 
 static func _lay_heights() -> void:
+	var u: ShaderMaterial = _quad(relief, Rect2(0, 0, 1024, 1024), "relief").material
+	u.set_shader_parameter("sheet", sheet.get_texture())
+	u.set_shader_parameter("wide", WIDE)
 	var o: ShaderMaterial = _quad(offing, Rect2(0, 0, 512, 512), "offing").material
 	o.set_shader_parameter("far", Land.far)
 	o.set_shader_parameter("far_at", Vector4(Land.FX, Land.FZ, Land.FS, 0))
@@ -181,12 +191,12 @@ static func _mesh(rows: Array) -> MultiMesh:
 static func _marks() -> void:
 	var all := []
 	var rows := []
-	var taken := [{}, {}, {}, {}]
+	var taken := FEW.map(func(_d): return {})
 	var from := RandomNumberGenerator.new()
 	from.seed = 7
 	var clear := {}        ## no tree over a house
 	for h in _houses():
-		rows.append([h.x, h.z, h.pic + 32 * 6, h.size])
+		rows.append([h.x, h.z, h.pic + STEP * ALWAYS, h.size])
 		for a in range(-2, 3):
 			for b in range(-2, 3): clear[Vector2i(floori(h.x / 4.0) + a, floori(h.z / 4.0) + b)] = true
 	var L: Array = Things.grow.duplicate()
@@ -198,33 +208,104 @@ static func _marks() -> void:
 	for g in L:
 		var tree: bool = g.k == "tree"
 		if tree: all.append([g.x, g.z, 0.0, 1.0])
-		elif g.k != "crag": continue
+		elif g.k != "crag" and g.k != "bush": continue
 		if clear.has(Vector2i(floori(g.x / 4.0), floori(g.z / 4.0))): continue
-		for few in 4:
-			var d := 56.0 / pow(2.0, few)
-			var k := Vector2i(floori(g.x / d), floori(g.z / d))
-			if taken[few].has(k): continue
-			var free := true
-			for a in [-1, 0, 1]:
-				for b in [-1, 0, 1]:
-					for o in taken[few].get(k + Vector2i(a, b), []):
-						if o.distance_squared_to(Vector2(g.x, g.z)) < d * d * 0.72: free = false
-			if not free: continue
-			for f in range(few, 4):
-				var e := 56.0 / pow(2.0, f)
-				taken[f].get_or_add(Vector2i(floori(g.x / e), floori(g.z / e)), []).append(Vector2(g.x, g.z))
-			var pic: int = TREES.get(g.get("sp", ""), [0]).pick_random() if tree else 11 + (int(g.id) % 2)
-			var turned := -1.0 if from.randf() < 0.5 and pic != 0 else 1.0
-			rows.append([g.x, g.z, pic + 32 * few, from.randf_range(0.84, 1.12) * turned])
-			break
+		var few := FEW.size()
+		if g.k != "bush":
+			for f in range(0 if tree else 2, FEW.size()):
+				var d: float = FEW[f]
+				var k := Vector2i(floori(g.x / d), floori(g.z / d))
+				if taken[f].has(k): continue
+				few = f
+				for e in range(f, FEW.size()): taken[e][Vector2i(floori(g.x / FEW[e]), floori(g.z / FEW[e]))] = true
+				break
+		var pic: int = TREES.get(g.get("sp", ""), [0]).pick_random() if tree else 16 if g.k == "bush" else 11 + (int(g.id) % 2)
+		var turned := -1.0 if from.randf() < 0.5 and pic != 0 else 1.0
+		rows.append([g.x, g.z, pic + STEP * few, from.randf_range(0.80, 1.14) * turned])
 	rows.sort_custom(func(a, b): return a[1] < b[1])
 	marks = _mesh(rows)
 	_woods = _mesh(all)
+	_at_sea()
+	_town_walls()
+
+## Out on the open sea there is drawn what folk say lives there: here and there, and never near a shore.
+static func _at_sea() -> void:
+	var rows := []
+	var from := RandomNumberGenerator.new()
+	from.seed = 11
+	var k := 0
+	const APART := 390.0
+	var heart := Vector2(Waters.it.heart[0], Waters.it.heart[1])
+	var reach := Vector2(Waters.it.reach[0], Waters.it.reach[1])
+	for j in int(reach.y * 2.0 / APART) + 1:
+		for i in int(reach.x * 2.0 / APART) + 1:
+			for t in 12:
+				var p := heart - reach + (Vector2(i, j) + Vector2(from.randf(), from.randf())) * APART
+				if absf(p.x - heart.x) > reach.x - 60.0 or absf(p.y - heart.y) > reach.y - 60.0 or not _open(p) or rows.any(func(r: Array) -> bool: return Vector2(r[0], r[1]).distance_to(p) < APART * 0.8): continue
+				rows.append([p.x, p.y, [2, 0, 1, 3, 2, 1][k % 6] + (STEP if _open(p, 105.0) else 0), -1.0 if from.randf() < 0.5 else 1.0])
+				k += 1
+				break
+	rows.sort_custom(func(a, b): return a[1] < b[1])
+	beasts = _mesh(rows)
+
+static func _open(p: Vector2, wide := 58.0) -> bool:
+	for r: float in [0.0, wide * 0.5, wide]:
+		for a in 14:
+			var q := p + Vector2.from_angle(a * TAU / 14.0) * r
+			if Land.coast(q.x, q.y) > -12.0: return false
+	return true
+
+## A town's walls as they run, from the pieces they are built of: first the pen's line of all of them, then the stone, so that they join.
+static func _town_walls() -> void:
+	walls = null
+	var L := []
+	for n: String in Things.kinds:
+		var low := n.to_lower()
+		if not n.begins_with("city_") or not low.contains("wall") or low.contains("stair") or Things.kinds[n].n == 0: continue
+		var b := Things.box(n)
+		for i in Things.kinds[n].n:
+			var at := Things.xf(Things.kinds[n].first + i)
+			var o := []
+			for x in [b[0][0], b[1][0]]:
+				var p := at * Vector3(x, 0.0, 0.0)
+				o.append(Vector2(p.x, p.z))
+			if o[0].distance_to(o[1]) > 1.0: L.append(o)
+	if L.is_empty(): return
+	var at := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var side := PackedColorArray()
+	var ix := PackedInt32Array()
+	for stone in 2:
+		for o in L:
+			var u: Vector2 = (o[1] - o[0]).normalized()
+			var k := at.size()
+			for c in [[0, -1.0], [1, -1.0], [1, 1.0], [0, 1.0]]:
+				var out: Vector2 = u.orthogonal() * c[1] + u * (-0.5 if c[0] == 0 else 0.5)
+				at.append(o[c[0]] + u * (-3.6 if c[0] == 0 else 3.6))      # into the towers and the gates between them
+				uv.append(Vector2(o[0].distance_to(o[1]) * c[0], float(stone)))
+				side.append(Color(out.x * 0.25 + 0.5, out.y * 0.25 + 0.5, 0.0))
+			ix.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_COLOR] = side
+	a[Mesh.ARRAY_INDEX] = ix
+	walls = ArrayMesh.new()
+	walls.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
 ## The houses of every village: under a roof one stands, walls with none are a ruin.
 static func _houses() -> Array:
 	var o := []
-	for r in Data.home().roofs: o.append({"x": r[0], "z": r[1] + minf(r[2], r[3]) * 0.25, "pic": 14 if maxf(r[2], r[3]) > 12.0 else 13, "size": clampf(maxf(r[2], r[3]) / 14.0, 0.74, 1.3)})
+	var tiled: bool = Waters.it.get("region", "") == "south"
+	for q in [["city_church_1", 34, 1.5], ["city_oldChurch_1", 34, 1.25], ["city_keep_1", 35, 1.9], ["city_gateGreat_1", 40, 1.0], ["city_castleGate_1", 40, 0.9], ["city_gateSmall_2", 40, 0.7], ["city_gateWater_1", 40, 0.8], ["city_towerDrum_1", 41, 1.0], ["city_towerDrum_2", 41, 1.0], ["city_towerHalf_1", 41, 0.85], ["city_towerHalf_2", 41, 0.85], ["city_castleTower_1", 41, 1.1], ["city_castleTower_2", 41, 1.1]]:
+		for i in Things.kinds[q[0]].n if Things.kinds.has(q[0]) else 0:
+			var at := Things.xf(Things.kinds[q[0]].first + i).origin
+			o.append({"x": at.x, "z": at.z + 3.0, "pic": q[1], "size": q[2]})
+	var great := o.filter(func(h): return h.pic in [34, 35])
+	for r in Data.home().roofs:
+		if great.any(func(h): return absf(h.x - r[0]) < 9.0 and absf(h.z - r[1]) < 9.0): continue
+		o.append({"x": r[0], "z": r[1] + minf(r[2], r[3]) * 0.25, "pic": (33 if tiled else 14) if maxf(r[2], r[3]) > 12.0 else 32 if tiled else 13, "size": clampf(maxf(r[2], r[3]) / 14.0, 0.74, 1.3)})
 	var groups := []
 	if not Waters.at_home(): return o
 	var ruin: Array = Data.home().lands[3].vill[0].box
@@ -311,11 +392,11 @@ static func seen(x: float, z: float) -> bool: return _value(x, z) > 118
 static func _value(x: float, z: float) -> int:
 	var i := int((x - SEEN0.x) / SQUARE)
 	var j := int((z - SEEN0.y) / SQUARE)
-	return _seen[(j * SQUARES + i) * 2] if i >= 0 and j >= 0 and i < SQUARES and j < SQUARES else 0
+	return _seen[j * SQUARES + i] if i >= 0 and j >= 0 and i < SQUARES and j < SQUARES else 0
 
 static func texture() -> ImageTexture: return _tex
 
-static func _picture() -> Image: return Image.create_from_data(SQUARES, SQUARES, false, Image.FORMAT_RG8, _seen)
+static func _picture() -> Image: return Image.create_from_data(SQUARES, SQUARES, false, Image.FORMAT_R8, _seen)
 
 static func tick() -> void:
 	if _tex == null: return
@@ -336,7 +417,7 @@ static func find(p: Vector2, r: float) -> void:
 	for j in range(maxi(0, floori(c.y - r)), mini(SQUARES - 1, ceili(c.y + r)) + 1):
 		for i in range(maxi(0, floori(c.x - r)), mini(SQUARES - 1, ceili(c.x + r)) + 1):
 			var v := int(255.0 * smoothstep(r, r * 0.62, c.distance_to(Vector2(i, j))))
-			var k := (j * SQUARES + i) * 2
+			var k := j * SQUARES + i
 			if v > _seen[k]:
 				_seen[k] = v
 				_due = true
@@ -361,15 +442,10 @@ static func reveal(l: Land.Isle) -> void:
 	for k: int in on:
 		var s := 4
 		for e: Array in [[-1, 2], [1, 2], [-SQUARES, 2], [SQUARES, 2], [-1 - SQUARES, 1], [1 - SQUARES, 1], [SQUARES - 1, 1], [SQUARES + 1, 1]]:
-			var was := _seen[(k + e[0]) * 2]
+			var was := _seen[k + e[0]]
 			if on.has(k + e[0]) or was > 118: s += e[1]
-			elif was < 45: _seen[(k + e[0]) * 2] = maxi(was, 9 * e[1])
-		_seen[k * 2] = maxi(_seen[k * 2], 255 if s == 16 else 119 + s * 5)
-	_due = true
-
-## The map has been looked at: what is found after this comes out the next time.
-static func looked() -> void:
-	for k in range(0, _seen.size(), 2): _seen[k + 1] = _seen[k]
+			elif was < 45: _seen[k + e[0]] = maxi(was, 9 * e[1])
+		_seen[k] = maxi(_seen[k], 255 if s == 16 else 119 + s * 5)
 	_due = true
 
 ## All of the water is seen: for a game begun in the second chapter (starts.gd).
@@ -380,7 +456,7 @@ static func see_all() -> void:
 	for j in SQUARES:
 		for i in SQUARES:
 			var d := ((Vector2(i, j) + Vector2(0.5, 0.5)) * SQUARE + SEEN0 - mid) / far
-			var k := (j * SQUARES + i) * 2
+			var k := j * SQUARES + i
 			_seen[k] = maxi(_seen[k], int(255.0 * smoothstep(1.0, 0.86, d.length())))
 	_due = true
 
@@ -392,7 +468,7 @@ static func _sea_text() -> String:
 	var bits := PackedByteArray()
 	bits.resize(SQUARES * SQUARES / 8)
 	for k in SQUARES * SQUARES:
-		if _seen[k * 2] > 118: bits[k >> 3] |= 1 << (k & 7)
+		if _seen[k] > 118: bits[k >> 3] |= 1 << (k & 7)
 	return Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE))
 
 static func take_fog(whole: String) -> void:
@@ -401,12 +477,12 @@ static func take_fog(whole: String) -> void:
 	_walked = PackedByteArray()
 	_floor = null
 	_seen = spread(text)
-	looked()
+	_due = true
 
 ## The squares he has seen, out of a save's text, their edges softened.
 static func spread(text: String) -> PackedByteArray:
 	var got := PackedByteArray()
-	got.resize(SQUARES * SQUARES * 2)
+	got.resize(SQUARES * SQUARES)
 	if text == "": return got
 	var bits := Marshalls.base64_to_raw(text).decompress(SQUARES * SQUARES / 8, FileAccess.COMPRESSION_DEFLATE)
 	if bits.size() != SQUARES * SQUARES / 8: return got
@@ -417,7 +493,7 @@ static func spread(text: String) -> PackedByteArray:
 		for i in range(1, SQUARES - 1):
 			var k := j * SQUARES + i
 			var s: int = on[k] * 4 + (on[k - 1] + on[k + 1] + on[k - SQUARES] + on[k + SQUARES]) * 2 + on[k - 1 - SQUARES] + on[k + 1 - SQUARES] + on[k - 1 + SQUARES] + on[k + 1 + SQUARES]
-			if s: got[k * 2] = 255 if s == 16 else 119 + s * 5 if on[k] else s * 9
+			if s: got[k] = 255 if s == 16 else 119 + s * 5 if on[k] else s * 9
 	return got
 
 # ---------------------------------------------------------------- under the mountain
@@ -495,23 +571,35 @@ static func _walk(p: Vector2) -> void:
 class Paper extends Control:
 	var land := ColorRect.new()
 	var stands := UiSlate.new()
+	var swims := UiSlate.new()
+	var bounds := UiSlate.new()
 	var below := ColorRect.new()
 	var mid := Vector2.ZERO
 	var zoom := 3.0
 	var season := ""
 	var up := Vector2(0, -1)
 
+	var _ring := 0.0
+	var _laid := false
+
 	func _init(ring := 0.0) -> void:
+		_ring = ring
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		clip_contents = ring == 0.0
-		for q in [[land, "map"], [stands, "glyphs"]]:
+		for q in [[land, "map"], [swims, "glyphs"], [bounds, "wall"], [stands, "glyphs"]]:
 			q[0].mouse_filter = Control.MOUSE_FILTER_IGNORE
 			q[0].material = ShaderMaterial.new()
 			q[0].material.shader = load("res://ui/shader/%s.gdshader" % q[1])
 			add_child(q[0])
 			q[0].set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		stands.paint = func(c: Control): c.draw_multimesh(UiChart.marks, UiLook.small("glyphs"))
-		RenderingServer.canvas_item_set_custom_rect(stands.get_canvas_item(), true, Rect2(-100, -100, 5000, 3000))
+		swims.paint = func(c: Control): c.draw_multimesh(UiChart.beasts, UiLook.small("deeps"))
+		bounds.paint = func(c: Control): if UiChart.walls: c.draw_mesh(UiChart.walls, null)
+		swims.visible = ring == 0.0
+		swims.material.set_shader_parameter("sea", true)
+		for q in [stands, swims, bounds]:
+			q.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			RenderingServer.canvas_item_set_custom_rect(q.get_canvas_item(), true, Rect2(-100, -100, 5000, 3000))
 		set_both("seen", UiChart.texture())
 		set_both("ring", ring)
 		set_both("known", 1.0 if ring else 0.0)
@@ -520,6 +608,8 @@ class Paper extends Control:
 		m.set_shader_parameter("sheet", UiChart.sheet.get_texture())
 		m.set_shader_parameter("offing", UiChart.offing.get_texture())
 		m.set_shader_parameter("ground", UiChart.ground.get_texture())
+		m.set_shader_parameter("relief", UiChart.relief.get_texture())
+		m.set_shader_parameter("white", 1000.0 if Waters.it.get("region", "") == "south" else 58.0)      # no snow lies in the south
 		m.set_shader_parameter("paper", UiLook.pic("vellum"))
 		m.set_shader_parameter("sheet_at", Vector4(UiChart.CORNER.x, UiChart.CORNER.y, UiChart.WIDE, UiChart.WIDE))
 
@@ -534,11 +624,11 @@ class Paper extends Control:
 
 	## The cave's own map, when that is where he is.
 	func _go_below() -> void:
-		var on := Cave.inside() and UiChart._floor != null
-		if below.visible != on:
-			below.visible = on
-			land.visible = not on
-			stands.visible = not on
+		var on := Cave.inside() and UiChart._floor != null and not _laid
+		below.visible = on
+		land.visible = not on
+		for q in [stands, bounds]: q.visible = not on and not _laid
+		swims.visible = stands.visible and _ring == 0.0
 		if not on: return
 		var m: ShaderMaterial = below.material
 		var c := UiChart.cave_corner()
@@ -548,9 +638,14 @@ class Paper extends Control:
 		m.set_shader_parameter("way_n", Vector2(UiChart._cave.n))
 		for q in [["mid", mid], ["zoom", zoom], ["up", up], ["size", size]]: m.set_shader_parameter(q[0], q[1])
 
+	## Nothing on it but its folds: something else is laid over.
+	func clear(on: bool) -> void:
+		land.material.set_shader_parameter("bare", on)
+		_laid = on
+		_go_below()
+
 	func set_both(what: String, v: Variant) -> void:
-		land.material.set_shader_parameter(what, v)
-		stands.material.set_shader_parameter(what, v)
+		for q in [land, stands, swims, bounds]: q.material.set_shader_parameter(what, v)
 
 	func aim(m: Vector2, z: float, u := Vector2(0, -1)) -> void:
 		mid = m

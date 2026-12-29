@@ -241,6 +241,8 @@ static func wear() -> void:
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
 	# the torch goes in the shield's hand, and the shield on his back till it is put out (Robin, 2026-10-29)
 	var both: bool = k in Arms.TWO      # what takes both hands leaves none for a torch or a shield
+	# taken into both hands, a bow, a rod or a great weapon puts it out: it had burnt on unseen, and came along with whatever he took next (Robin, 2026-12-29)
+	if S.torch_on and not busy and not tool and (both or k == "bow" or k == "rod"): S.torch_on = false
 	var torch: bool = S.torch_on and k != "torch" and k != "bow" and k != "rod" and not both
 	h.give("L", null if wet or tool else ITEM[it].model if k == "bow" else "torch" if torch else null)
 	var on_arm: bool = S.gear.get("shield") != null and not torch and k != "bow" and k != "rod" and not both and not busy and not tool
@@ -254,7 +256,7 @@ static func wear() -> void:
 	h.give("back", null if on_back or loaded else quiver)
 	if not _last_arm or not count(_last_arm): _last_arm = _first(["sword", "axe"])
 	var belt = _last_arm
-	if belt and it == belt and not busy and not tool: belt = _first(["sword", "axe"], _last_arm)
+	if belt and (it == belt and not busy and not tool or tool == ITEM[belt].model): belt = _first(["sword", "axe"], _last_arm)
 	# a blade with a scabbard has the left side: in it, or in his hand and the scabbard empty; the axe then hangs at the right, where the quiver leaves room
 	if it and Hero.SHEATH.has(it): _last_blade = it
 	if not _last_blade or not count(_last_blade): _last_blade = _sheathed()
@@ -688,7 +690,7 @@ static func what() -> Variant:
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()
-	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead})
+	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead, "hold": Butchery.field.bind(dead), "sub": "Held: cut it up here, for half as much"} if Butchery.can(dead) else {"who": dead})
 	var door = Build.door(p.x, p.y, p.z)
 	if door: add.call("Close" if door.open else "Open", door.x, door.y + 1.3, door.z, 0.6, func():
 		Build.swing(door)
@@ -698,7 +700,7 @@ static func what() -> Variant:
 	var g = gap()
 	if g and now - _talked.t > 1.8 and not (A and _before(A, p, g)):
 		var c: Dictionary = Build.KIND[g.k].c
-		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c})
+		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c, "soft": g.k == "roof"})      # the roof's stands still, low in the picture: hung between him and the hole it lagged as he went to and fro (Robin, 2026-12-29)
 	for b in Things.beds + pieces("bed") + Village.beds:
 		if absf(b.x - p.x) < 2.0 and absf(b.z - p.z) < 2.0: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
