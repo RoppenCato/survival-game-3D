@@ -49,6 +49,7 @@ func _home() -> void:
 	Play.S.hp = 71.0
 	Play.S.lib = {"catFoot": 1}
 	was = {"cloth": _in_chest("sailcloth"), "tree": tree.id, "gone": Play.S.gone.size(), "bag": _bag(), "t": Play.S.day.t, "n": int(Play.S.day.n), "quests": Play.S.quests.size(), "built": Play.S.built.size()}
+	Crossing.sets_out(Ship.at().x, Ship.at().z)
 	await _sail_off(Vector2(0, 1))
 	say("!! she never came over: %s" % [Ship.at().x if Ship.at() else null])
 
@@ -148,6 +149,9 @@ func _back() -> void:
 	await step(4)
 	want(Waters.now == Waters.HOME and Play.S.aboard == 3, "home again, at the helm")
 	want(Ship.ashore() == null, "in open water, no skerry beside him")
+	var lay: Array = Play.S.here.get("lay", [0.0, 0.0])
+	var off := Vector2(Ship.at().x - lay[0], Ship.at().z - lay[1]).length()
+	want(off > 150.0 and off < 360.0, "in a water he knows he comes out %.0f m off where he last lay" % off)
 	want(Play.S.gone.size() >= was.gone and Play.S.places.has(there) and not Play.S.places.has("home"), "what he felled is felled (%d), %s laid by" % [Play.S.gone.size(), there])
 	want(_in_chest("sailcloth") == was.cloth, "the chest at home holds what he laid in it")
 	want(_bag() == was.bag, "and the bag is as it was: %s" % _bag())

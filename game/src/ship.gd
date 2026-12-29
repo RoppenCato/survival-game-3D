@@ -333,6 +333,7 @@ static func board(c: Craft = null) -> void:
 		c = o.who if o else b
 	if c == null: return
 	hand(c)
+	Crossing.sets_out(c.x, c.z)
 	var h = Main.it.hero
 	Play.hush()
 	h.shove = null
@@ -352,6 +353,7 @@ static func board(c: Craft = null) -> void:
 ## From her deck he takes the helm again.
 static func take_helm(c: Craft) -> void:
 	hand(c)
+	Crossing.sets_out(c.x, c.z)
 	var h = Main.it.hero
 	Play.hush()
 	var q: Vector3 = c.inv() * (h.p as Vector3)

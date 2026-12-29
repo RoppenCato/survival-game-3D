@@ -4,6 +4,7 @@ The world is several **waters**: home water, the south's, the north's, and groun
 
 - `game/src/waters.gd`: which water stands, where its files lie, what it is like in plain data.
 - `game/src/crossing.gd`: from one to the next, and what of the save belongs to which.
+- **The first voyage to a water is the whole of it; in one he has been in he comes out of the mist 200 to 350 m off the place where he last set out from there** (`Crossing.known`, `S.here.lay`, mine), with deep water all the way in, whatever side he comes from. The south has one landfall for every ship, before the great harbour. `bot=known_way` asks it from every shore of a water.
 - `game/src/starts.gd`: the start from chapter 2.
 - `tools/world/water.py`: the maker. `tools/world/buildings.py`: its tables. `tools/world/trial.py`: a whole small water in some hundred lines, to copy from.
 - Tests, on any water: `bot=world`, `bot=footing`, `bot=lakes`; `bot=walls` goes up every stair and round the walls' walk; `bot=waters` sails over (`to=south`), past the end card, saves, falls, wakes and sails home; `bot=charts` the map.
