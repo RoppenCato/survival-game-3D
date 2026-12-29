@@ -19,7 +19,7 @@ const CELL := 4.0
 const KINDS := ["rock_", "boulder_", "rockFormation_", "cairn_", "varde", "trailStone_", "runestone_", "cliff_", "graveMound", "graveThorgunna", "stump_", "charStump", "fallenTree", "driftwood", "logSeat",
 	"bench", "table", "elmTable", "elmBench", "foodTable", "butcherTable", "workbench", "stool", "chair", "chest", "crate2", "barrel", "basket", "woodpile", "woodshed", "haystack", "hayRack", "iHay", "cart", "trough", "well",
 	"quern", "choppingBlock", "sackPile", "saltBaskets", "brineTub", "saltPan", "beeSkeps", "beachedBoat", "wreckedBoat", "rowboat", "karveHull", "karveKeel", "karveRibs", "karveMast", "karvePole", "roofTree", "charPile", "burntHeap", "charredBeam", "charBeam", "brokenDoor",
-	"midden", "stall_", "highSeat", "bedV", "strawBed", "cradle", "altar", "bStoneW", "bFence", "bRoof", "bRidge"]
+	"midden", "stall_", "highSeat", "bedV", "strawBed", "cradle", "altar", "cold_floe_", "bStoneW", "bFence", "bRoof", "bRidge"]
 const STONE := ["rock", "boulder", "cairn", "varde", "trailStone", "runestone", "cliff", "bStoneW", "grave"]
 const SOFT := ["haystack", "iHay", "hayRack", "strawBed", "midden", "sackPile", "bRoof", "bRidge"]
 

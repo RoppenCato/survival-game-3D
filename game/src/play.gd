@@ -227,7 +227,7 @@ static func wear() -> void:
 	var k := hand_kind_of(it)
 	var loaded: bool = Fight.carrying() != null
 	var wet: bool = S.aboard and not Hull.up or h.swim
-	var busy: bool = loaded or wet or h.one.has("grab") or RaidLoot.held() != null
+	var busy: bool = loaded or wet or h.one.has("grab") or RaidLoot.held() != null or not Hook.on.is_empty()
 	if loaded: k = ""
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
@@ -631,6 +631,7 @@ static func what() -> Variant:
 	var h = hero()
 	var p: Vector3 = h.p
 	if h.down or S.aboard == 2 or Keeps.sits(): return null
+	if not Hook.on.is_empty(): return Hook.asks()
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:
@@ -717,6 +718,7 @@ static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	var guest: bool = Village.beds.has(b)
 	var arnors: bool = Things.beds.has(b)
 	if arnors and at("meat") < 0: return
+	if Raid.here != "": return      # nobody lies down in a house he is raiding
 	var why := ""
 	if not arnors and not guest and Build.ceiling(b.x, b.z, b.y) > 1e8 and Houses.roof_over(b.x, b.z, b.y) > 1e8: why = "It wants a roof over it"
 	elif S.q != "sleep" and S.day.t < 18.6 and S.day.t > 4.4: why = "It is not dark yet" if S.day.t > 12.0 else "It is morning already"

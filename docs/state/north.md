@@ -15,6 +15,7 @@ Robin's measure (2026-11-30): a "cozy romantic winter village", "a long blue dus
 | `tools/world/north_hall.py` | the Warm Hall's things in two sizes, and the copper in the Red Hall |
 | `assets/world/cave_north.json` | the cave, the Stair; carved by `tools/world/cave.sh` |
 
+- **No chair stands behind a door** (`chairs(w)`, when all is laid): one did in nearly every small house, and who came in ran against it. A chair has no round solid, so a list of those does not show it; walk a house with `bot=qa_north only=town house="70,-4" times=25`.
 - **A house in a row goes along its lane until its door is clear of the roof's posts** (`CLEAR`), and no two houses stand in each other.
 - **The sea never freezes there, lakes do** (`sea_ice`). Ice takes twelve seconds to come after the world is set up: pictures with `looks=` are taken before that and show open water. Take them with `play="tp x,z; wait 16; snap name"`.
 - **The great shade** (`cold.gd`, `inSun` in the shaders): the engine's own shadows end 120 m from the eye, so where the fells keep the sun away is reckoned beforehand, for forty hours of the day.
@@ -48,19 +49,36 @@ from the mouth are safe, and the first dangers are heard long before (mine).
 - **At night the snow gives light back** (`SNOWLIT` in `sky.gd`; Angus, GD: by about a third): the ground is half as light again as it was, so that he and the thurs stand as shapes against it; the sky keeps its dark. Only in the north.
 - **The northern lights** (`aurora.gd`) hang behind the fells, not before them, and colour the snow faintly. Not every hearth smokes at the same time (`thin` in `north_lay.py`). No moss there: snow lies on the ledges of the rock instead.
 
+- **Folk are dressed for it** (`_warm` in `folk.gd`; who wears what is mine): coats of reindeer, cloaks of heavy wool, hoods, bound legs, boots with the fur inside. Every third goes bare-headed, and whoever stands by a fire, so that there are
+  faces to see. `bot=north_folk` sets them all in a row.
+- **The sea bites whoever swims in it**, as on home water in winter (Robin, 2026-11-10: "the winter water keeps biting"), less the warmer he is dressed.
+
+## Drift ice (`game/src/floes.gd`)
+
+A hundred and sixty loose plates (`floes` in `water.json`, laid by `floes(w)` in `north_lay.py`): thick by the wreck and in the fjord's mouth, a few far up it, none within 80 m of the landing. They ride the very swell that is drawn, go round a little by
+themselves, and **give way to a hull**: no ship is stopped or hurt. He swims up to one and hauls himself out on it; it dips under him, and holds him however far out it lies (otherwise the water carries home whoever is more than eleven metres out).
+
 ## What lives there
 
-Sixteen reindeer (home's deer, lower and greyer, called Reindeer: until they have a body of their own); wolves in packs by night on Kaldey, not near the town, as on home water's big island (`packs`); white hares; grouse in small coveys and
+Sixteen reindeer (home's deer, lower and greyer, called Reindeer: until they have a body of their own); wolves in packs by night on Kaldey, not near the town and not where the thurs goes his round (`Cold.walked`), as on home water's big island (`packs`); white hares; grouse in small coveys and
 ravens two by two instead of finches and waders (`KIND` in `wild.gd`); seals and cormorants on five skerries, three of them by Kobbey.
 
 ## Tests
 
 `water=north` with `bot=qa_north` (`town`: in and out of every house by the ways the folk use; `ways`: the paths up to Rimfonn and to the west; `fellows`, `hrafn`), `bot=qa_stair` (`in`: mouth to the Red Hall unhurt; `who`: the tussar spoken with, those below have room; `down`: the whole way on foot), `bot=play2 only=north|hill|cairn` (the story),
-`bot=north_sail only=fjord` (from home over the sea and up the fjord), `bot=north_beasts`, `bot=north_look` (`noon,night,thurs,lights,tracks,snow`: pictures), `bot=thurs_look`, `bot=stair_look` (pictures of every hall), `bot=door_look all=1` (daylight inside every door), `bot=north_frames`, `bot=world`, `bot=footing`, `bot=lakes`.
+`bot=north_sail only=fjord` (from home over the sea and up the fjord), `bot=north_beasts`, `bot=north_look` (`noon,night,thurs,lights,tracks,snow`: pictures), `bot=thurs_look`, `bot=stair_look` (pictures of every hall), `bot=door_look all=1` (daylight inside every door), `bot=north_frames` (`crowd`: everybody before his eyes), `bot=north_floes`, `bot=north_folk`, `bot=north_saved` (saved and opened again on Rimfonn and in the cave, the bag open, in and out of the cave twice, a fall by night), `bot=world`, `bot=footing`, `bot=lakes`.
 
-## Not there yet
+## Frames
 
-- Hrafn by the wreck; the seals, hares, reindeer; breath, rime and tracks in the snow.
-- The house at (-42.8, -35.1) looked dim though its hearth burns (no daylight at all comes in at its door); not known yet whether its light had only not settled.
-- `bot=world` is not clean every time: in some runs one of the folk (Oddny, Ketil, Bard so far) brushes a doorpost or a house's corner by a few centimetres. Not mended.
-- Never looked at: the northern lights, snowfall. Never measured: how many frames a second. Never played: the way there by ship, and all the lanes on foot.
+3440 by 1440 on Robin's card, two or three other games running beside it, noon unless said (`bot=north_frames`; frames a second): the lowest lane 92, the upper 99, the market 83 to 96, the landing with the town before him 136; by night the
+market 86, the landing 121, Rimfonn 197. **With all twenty who live there packed before him** the lane 88 and the market 72 (it was 64 and 65): what it costs then is code (7 ms), the card has 11. What was done: nearly no grass there; smoke from less than half the
+hearths; in a throng (`_throng` in `folk.gd`, more than eight within 18 m) those beyond 6 m move every other time and only the near cloaks swing (`Man.cloaks`).
+
+Pictures: `docs/pictures/2026-12-29/north-*.jpg` (fjord-noon, lights, lane, lane-night, tracks, ice).
+
+## Not there yet, or doubtful
+
+- The reindeer are home's deer until they have a body of their own.
+- `bot=world` is not clean every time: in some runs one of the folk brushes a doorpost or a house's corner by a few centimetres (Oddny, Ketil, Bard so far).
+- By the wreck the map's lettering says Kaldey until he sets foot on Vrakey: the big island's square of ground reaches over the small one's sea.
+- Everything here was played by script and looked at in pictures; how the cold, the thurs and the very old one feel to play, nobody knows yet.

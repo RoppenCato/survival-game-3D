@@ -495,7 +495,7 @@ static func _within(q: Foe, c: Dictionary) -> bool:
 	var A: Dictionary = c.arm
 	var d := Vector2(q.p.x - h.p.x, q.p.z - h.p.z).length() - float(q.K.r)
 	var a := absf(angle_difference(h.yaw, _way_to(q.p.x, q.p.z)))
-	return d <= A.reach + (0.35 if c.big else 0.1) and a <= (1.7 if d < 0.4 else A.get("arc", 1.05)) and absf(q.p.y - h.p.y) < 1.8
+	return d <= A.reach + (0.35 if c.big else 0.1) and a <= (1.7 if d < 0.4 else A.get("arc", 1.05)) and absf(q.p.y - h.p.y) < 1.8 and not Houses.between(h.p.x, h.p.z, q.p.x, q.p.z, maxf(h.p.y, q.p.y))      # not through a wall or a shut door
 
 ## The blade as it is now, from the hand to its point.
 static func _blade() -> Array:
@@ -719,7 +719,7 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if h.dash:
 		slipped(b)
 		return "miss"
-	if h.down or h.fixed: return "miss"
+	if h.down or h.fixed and not h.fixed.has("rope"): return "miss"
 	var u := Vector3(h.p.x - b.p.x, 0.0, h.p.z - b.p.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(b.yaw), 0, cos(b.yaw))
 	var off := absf(angle_difference(h.yaw, atan2(-u.x, -u.z)))

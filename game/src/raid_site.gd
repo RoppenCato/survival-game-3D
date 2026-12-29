@@ -16,6 +16,7 @@ static var P := {}
 static var at := Vector2.ZERO
 static var _task := -1
 static var _net: Variant = null
+static var _felt := 1 << 30       ## how much of its ground has been felt over (Net.feel)
 static var _walled := {}          ## the places whose palisades stand in this world
 static var _look := 0.0
 static var _for := ""
@@ -38,12 +39,13 @@ static func start() -> void:
 static func raise_walls() -> void:
 	if not Waters.it.has("raids"): return
 	for id: String in RaidPlaces.ids():
-		var row: Dictionary = RaidPlaces.rows()[id]
+		var row := RaidPlaces.of(id)
 		if _walled.has(id) or not (row.has("walls") or row.has("towers") or row.plan == "gate"): continue
 		var had := RaidWall.gates.size()
 		var at_ := RaidPlaces.middle(id)
 		RaidWall.build(row, at_)
 		if row.plan == "gate" and not row.has("gates"): RaidWall.hang(Rect2(at_, Vector2.ZERO).grow(110.0))
+		if row.has("small"): for g: Dictionary in RaidWall.gates.slice(had): if Vector2(g.x, g.z).distance_to(at_ + Vector2(row.small[0], row.small[1])) < 3.0: g.small = true
 		_walled[id] = RaidWall.gates.slice(had)
 	for q: Folk.Soul in Folk.list.duplicate(): if Play.S.get("hird", {}).has(q.more.get("id", "")): _away(q)      # whoever has gone with him does not stand at his old door as well
 
@@ -74,6 +76,7 @@ static func where_she_lies() -> Variant:
 	return {"at": Vector3(dry.x, Land.height(dry.x, dry.y), dry.y) if dry != p else Vector3(s[0], Hull.ground(s), s[1]), "r": 5.5 + dry.distance_to(p)}
 
 static func tick(dt: float) -> void:
+	if Raid.here != "" and Wits.net != null and _felt < Wits.net.w * Wits.net.h: _felt = Wits.net.feel(_felt, 700)
 	if not Grounds.on():
 		watch(dt)
 		if Raid.roused >= 0.0 and _souls.is_empty() and Raid.here != "": _they_run()
@@ -190,6 +193,7 @@ static func _open(id: String, net: Net) -> void:
 	Raid.open()
 	Raid.here = id
 	Wits.net = net
+	_felt = 0
 	Raid.gates = _walled.get(id, [])
 	RaidFire.learn(at, 110.0)
 	var been: Dictionary = {} if Grounds.on() else Play.S.get("guarded", {}).get(id, {})
@@ -207,6 +211,7 @@ static func _open(id: String, net: Net) -> void:
 		if g.has("broken"): continue
 		if night: RaidWall.shut(g)
 		elif g.get("open", true) and not Raid.wary: RaidWall.throw_open(g)
+	for g: Dictionary in RaidWall.grates: RaidWall.grate(g, night or Raid.wary, true)
 	if since <= MENDS: for q: Array in been.get("broken", []): WaysIn.off_already(q[0], q[1])
 	for q: Array in P.bars: if q.size() < 4 or night: WaysIn.bar(at.x + q[0], at.y + q[1], q[2])
 	# a place that has lost men is not the same the next day: they are fewer until it has mended
@@ -331,7 +336,7 @@ static func remember() -> void:
 
 ## What people hide they hide behind a bed. Which beds, and how much, is another thing every time; the others hold nothing.
 static func _hide(silver: int, places: int) -> void:
-	var L: Array = Village.beds.filter(func(b: Dictionary) -> bool: return Vector2(b.x - at.x, b.z - at.y).length() < 85.0 and _whose(b.x, b.z) == Raid.here)
+	var L: Array = Village.beds.filter(func(b: Dictionary) -> bool: return Vector2(b.x - at.x, b.z - at.y).length() < 85.0 and _whose(b.x, b.z) == Raid.here and _by_it(b))
 	L.shuffle()
 	var had := []
 	var left := silver
@@ -345,6 +350,12 @@ static func _hide(silver: int, places: int) -> void:
 		left -= here
 		RaidLoot.chest(Vector3(b.x, b.y, b.z), "Feel under the straw", {"silver": here} if here > 0 else {}, {"hidden": true})
 		if n >= places * 2 + 1: break
+
+## Somebody can stand beside this bed: some chambers are filled from wall to wall.
+static func _by_it(b: Dictionary) -> bool:
+	if Wits.net == null: return true
+	var k: int = Wits.net.beside(b.x, b.z, 1.4)
+	return k >= 0 and Wits.net.place(k).distance_to(Vector2(b.x, b.z)) < 1.4
 
 ## The guarded place a spot is nearest to: Skarvey and Skarvik lie on one island.
 static func _whose(x: float, z: float) -> String:

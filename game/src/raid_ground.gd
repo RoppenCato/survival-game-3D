@@ -6,7 +6,7 @@ const BOARD := "raid"
 const WATER := "south"
 
 ## What is chosen on the board. crew: the ids of those who go with him; kit: how they are armed (Fellow.kind_of); arms: what he has with him, the first in his hand.
-static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "sea", "crew": [], "kit": "own", "arms": ["ironSword", "raidAxe", "elmBow", "torch"], "shield": true, "wear": "leather", "hard": "game"}
+static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "sea", "crew": [], "kit": "own", "arms": ["ironSword", "raidAxe", "elmBow", "torch", "hookRope"], "shield": true, "wear": "leather", "hard": "game"}
 static var _told := false
 
 static func begin() -> void:
@@ -19,7 +19,7 @@ static func begin() -> void:
 				"hour": O.hour = float(v)
 				"crew": O.crew = everybody().slice(0, int(v))
 				"arms":
-					O.arms = [ARMS.get(v, ARMS.sword)[0]] + ["raidAxe", "elmBow", "torch", "ironSword"].filter(func(it: String) -> bool: return it != ARMS.get(v, ARMS.sword)[0]).slice(0, 3)
+					O.arms = [ARMS.get(v, ARMS.sword)[0]] + ["raidAxe", "elmBow", "torch", "ironSword"].filter(func(it: String) -> bool: return it != ARMS.get(v, ARMS.sword)[0]).slice(0, 3) + [Hook.THING]
 					O.shield = ARMS.get(v, ARMS.sword)[1]
 				_: O[k] = v
 	lay()

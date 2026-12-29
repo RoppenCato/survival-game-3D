@@ -127,6 +127,9 @@ func sees_fire(r: Dictionary) -> void:
 		if _up < 0.0: _up = b.rng.randf_range(3.0, 7.0)
 		spot = Vector2(r.at.x, r.at.z)
 		return
+	if slot != null and Raid.holds():      # half of a shield wall stays where it stands, whatever burns behind it
+		var gone_ := Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and Raid.men.has(q.by) and q.by.blaze != null).size()
+		if gone_ * 2 >= Raid.line.size(): return
 	blaze = r
 	Raid.says(self, "fire")
 
@@ -321,12 +324,18 @@ func at_him(dt: float) -> Array:
 		return [0.0, t[1], t[2]]
 	return super(dt) if slot == null or not Raid.holds() else keeps(slot.at, Raid.line_face, dt)
 
+var _out_by: Variant = null
+var _ask_bar := 0.0
 func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 	if tower: return [0.0, b.yaw, 0.0]
 	# out of a barred house by its door, the bar lifted first
 	if WaysIn.bars.size() and mood != "calm":
-		var q: Variant = WaysIn.of_room(b.p.x, b.p.z)
-		if q != null and not is_same(Houses.room_at(to.x, to.y), q.room):
+		_ask_bar -= dt
+		if _ask_bar <= 0.0:
+			_ask_bar = 0.4
+			_out_by = WaysIn.way_out(here(), to)
+		var q: Variant = _out_by
+		if q != null and not q.off:
 			var at := WaysIn.by(q, 0.0, -0.75)
 			if here().distance_to(at) > 0.8: return super(at, speed, dt, 0.6)
 			_lifts += dt

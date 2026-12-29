@@ -12,6 +12,7 @@ extends RefCounted
 
 const NEAR := 38.0               ## so far off he goes by his movements alone
 const CLOAK := 25.0              ## so far off a cloak swings
+static var cloaks := CLOAK       ## less in a throng (Folk): each costs a fifth of a millisecond
 const GAITS := ["walk", "jog", "run"]
 
 var f: Fig
@@ -248,7 +249,7 @@ func tick(dt: float) -> void:
 	f.write()
 	var eye := f.global_position.distance_squared_to(Fig.eye)
 	if eye < 200.0: hang.swing_hair(dt)
-	if f.parts.has("cloak"): _cloak(dt, eye < CLOAK * CLOAK)
+	if f.parts.has("cloak"): _cloak(dt, eye < cloaks * cloaks)
 
 ## Under a cloak the arms swing less as he goes: k of the way to where they hang in the middle of a step.
 func _quiet_arms(k_: float) -> void: quiet(f, k_)

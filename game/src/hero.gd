@@ -534,7 +534,7 @@ func _go(dt: float, dry: bool) -> void:
 			var q := Ship.held_in(nx, nz, p.y)
 			nx = q.x
 			nz = q.y
-		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz) and not Ship.by(nx, nz):          # no further out than a swimmer goes, but about his own ship
+		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz) and not Ship.by(nx, nz) and not Floes.holds(nx, nz, p.y):          # no further out than a swimmer goes, but about his own ship
 			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
 			nx = q.x
 			nz = q.y
@@ -933,7 +933,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.has_l = free and reach.L == null and not in_hand.has("L")
 		key = "free"
 	elif rung and climbs and not acts:
-		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU)), 30.0, 18.0)
+		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU), F and fixed.has("rope")), 30.0, 18.0)
 		P.has_r = true
 		P.has_l = true
 		P.kh = 40.0
