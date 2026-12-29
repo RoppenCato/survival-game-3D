@@ -58,10 +58,11 @@ arms_test shields,throws,leaps 200
 arms_test ripe,cross,all 200
 spin . 90
 gifts_test all 90
-runes_test rules,heavies,guards,dashes,shots,gifts,marks 300
-runes_test odd 300
-runes_test kinds 420
-runes_cairn cairn,road 200
+runes_test rules,combat,utility,gathering 300
+runes_test odd,places 500
+runes_afield . 200 ground=raid place=skarvik hour=12 crew=3
+runes_afield boat 90
+runes_cairn cairn,again 300
 runes_saves . 90
 runes_board . 90
 tasks_test deal,whole,altar,arnor,drawn 140

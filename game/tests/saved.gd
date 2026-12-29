@@ -175,7 +175,7 @@ func _look() -> void:
 
 func _sum() -> Dictionary:
 	var S: Dictionary = Play.S
-	var o := {"name": S.name, "day": S.day.n, "hour": roundi(S.day.t), "season": S.season, "turned": S.turned, "health": roundi(S.hp), "runes": S.runes.keys(), "active": S.rune_on, "waiting": S.rune_wait.keys(), "gear": S.gear, "bag": bag(),
+	var o := {"name": S.name, "day": S.day.n, "hour": roundi(S.day.t), "season": S.season, "turned": S.turned, "health": roundi(S.hp), "runes": Runes.known(), "active": S.rune_on, "waiting": S.rune_wait.keys(), "gear": S.gear, "bag": bag(),
 		"quests": S.quests, "in the book": Quests.open_list().map(func(q): return q.title), "follows": Quests.followed(), "step": S.q, "chapter": S.c1, "gone": S.gone.size(), "mended": S.mend.size(), "wears": str(h().wear)}
 	o.dyed = [S.get("dye"), S.get("paint"), S.get("sheaf"), S.get("trade"), h().wear]
 	o.at = "%.0f %.0f" % [h().p.x, h().p.z]

@@ -8,7 +8,7 @@ const KEYS := [
 	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Left mouse", "a bag's rim: what it is for"], ["Mouse beside it", "look round"]]]],
 	[["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"], ["V", "other arrows"], ["G", "orders to your fellows"]]],
 	["Boards", [["Tab", "yourself, craft, bags"], ["B", "build"], ["M", "map"], ["L", "book"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]]],
-	[["Building", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the belt's"], ["V", "the same as that one"], ["Wheel", "turn"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"],
+	[["Building", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the six; on the board: put it there"], ["V", "the same as that one"], ["Wheel", "turn, or a wall's next look"], ["Alt + Wheel", "turn a wall"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"],
 		["F", "take down"], ["Del", "take away that one"], ["Z", "undo"], ["B", "done"]]]],
 ]
 

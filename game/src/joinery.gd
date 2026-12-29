@@ -1,0 +1,324 @@
+class_name Joinery
+## How a wall, a fence or a floor is put together for the room there is (Robin, 2026-12-29: "When you build the same kind of piece next to it, that would cut into it like pic 2, it should blend more naturally so
+## it looks better"): the timbers of a piece are laid out anew for its width, whole wheels evenly along its band, whole planks, a brace only where it has room; and where two walls meet stands one post, not two.
+## The shapes are taken apart by tools/art/joinery.gd ("joined.<kind>.<n>"), each with a list of its parts; what is put together here is kept, so each width costs its two milliseconds only once.
+## Where a piece ends is the middle of the post it shares with the next: x0 and x1 of its cut (fit.gd), -1 and 1 when it is whole.
+
+const KINDS := ["wall", "daub", "half", "window", "door", "elmW", "logs", "logBig", "stoneT", "stoneW", "fence", "wattle", "rail", "floor", "floorS", "floorBig", "floorE"]
+const FRAME := ["wall", "daub", "half", "window", "door", "elmW"]     ## these stand between posts
+const LOGS := ["logs", "logBig"]                                      ## the ends of their timbers stand out over the corner
+const STONES := ["stoneT", "stoneW"]
+enum {KEEP, POST, TONGUE, PEG, GONE, SPAN, OUTER, PLANK, BATTEN, STUD, BAY, BRACE, HOLE, PATCH, LINE, WHEEL, POINT, PLAIT, CLIP, STUB, LONG, CLAMP, LEG, BALUSTER, BOARD, NAIL, JOIST}
+const ROLES := ["keep", "post", "tongue", "peg", "gone", "span", "outer", "plank", "batten", "stud", "bay", "brace", "hole", "patch", "line", "wheel", "point", "plait", "clip", "stub", "long", "clamp", "leg", "baluster", "board", "nail", "joist"]
+## How it ends on either side: OWN: with a post of its own, the ends of its logs free; BARE: against the post or the end of another; TURN: a stone wall goes on round the corner.
+enum {OWN, BARE, TURN}
+const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill goes down between the stones
+const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
+const POSTS := 0.085         ## half a post
+const KEPT := 260            ## so many are kept; what stands keeps its own besides
+
+static var _made := {}       ## what has been put together: its key -> the shape
+static var _parts := {}      ## the list of a shape's parts, ten numbers each: from which corner, to which, its role, its number in it, from x, to x, from y, to y, from z, to z
+
+static func knows(k: String) -> bool: return k in KINDS
+
+## The shape of a piece of this kind, as much of it as there is room for.
+static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> ArrayMesh:
+	var side := 0.5 if k == "floorS" else 1.0
+	var x0 := -side
+	var x1 := side
+	var z0 := -side
+	var z1 := side
+	if c != null:
+		x0 = snappedf(maxf(x0, c.x0), 0.01)
+		x1 = snappedf(minf(x1, c.x1), 0.01)
+		z0 = snappedf(maxf(z0, c.z0), 0.01)
+		z1 = snappedf(minf(z1, c.z1), 0.01)
+	var low := k in FRAME and l & ON_STONES != 0
+	l &= 3
+	if k in STONES or k in LOGS: pass
+	elif not k in FRAME:
+		l = OWN
+		r = OWN
+	if k == "daub" and v == 2 and x1 - x0 < TWO_BAYS: v = 1      # no room for the bare patch in the clay: the same without it
+	var name_ := "joined.%s.%d" % [k, v]
+	var key := "%s %d %d %d %d %d %d %s" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r, low]
+	var m: ArrayMesh = _made.get(key)
+	if m != null: return m
+	var src := Data.mesh(name_)
+	if src == null: return Data.mesh("piece.%s.%d" % [k, v])
+	if _made.size() > KEPT: _made.erase(_made.keys()[0])
+	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r, low))
+	_made[key] = m
+	return m
+
+static var _arrays := {}      ## the corners and faces of a shape, asked of the card once
+
+static func parts(src: ArrayMesh, name_: String) -> PackedFloat32Array:
+	if not _parts.has(name_): _parts[name_] = src.get_meta("parts")
+	return _parts[name_]
+
+## Every part has a stretch and a shift along each axis; those that go are drawn together into one point, so the triangles stay as they are.
+static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array) -> ArrayMesh:
+	if not _arrays.has(name_): _arrays[name_] = src.surface_get_arrays(0)
+	var a: Array = _arrays[name_].duplicate()
+	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var P := parts(src, name_)
+	var out := PackedVector3Array()
+	var from := 0                    # what has not been moved goes over in one piece
+	for i in P.size() / 10:
+		var s := L[i * 3]
+		var o := L[i * 3 + 1]
+		var clip := L[i * 3 + 2]
+		if s == Vector3.ONE and o == Vector3.ZERO and clip == Vector3.ZERO: continue
+		var v0 := int(P[i * 10])
+		var v1 := int(P[i * 10 + 1])
+		if v0 > from: out.append_array(V.slice(from, v0))
+		from = v1
+		var some := Transform3D(Basis.from_scale(s), o) * V.slice(v0, v1)
+		if clip != Vector3.ZERO: for j in some.size(): some[j].x = clampf(some[j].x, clip.x, clip.y)
+		out.append_array(some)
+	if from < V.size(): out.append_array(V.slice(from))
+	a[Mesh.ARRAY_VERTEX] = out
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	return m
+
+# ---------------------------------------------------------------- where each part goes
+
+## Three vectors for each part: its stretch, its shift, and between which x it is cut off (nought: nowhere).
+static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, side: float, l: int, r: int, low := false) -> PackedVector3Array:
+	var P := parts(src, name_)
+	var x0 := box.x
+	var x1 := box.y
+	var w := x1 - x0
+	var mid := (x0 + x1) / 2.0
+	var h := w / 2.0
+	var full := w > 1.97 * side and box.w - box.z > 1.97 * side
+	var out := PackedVector3Array()
+	var n := P.size() / 10
+	out.resize(n * 3)
+	# the planks of each row it has room for, and where they would lie: [how many, from, to]
+	var rows := {}
+	for role: int in [PLANK, BOARD]:
+		var a := 2 if role == BOARD else 0
+		for i in n:
+			if P[i * 10 + 2] != role: continue
+			var g := int(P[i * 10 + 3]) if role == PLANK else 0
+			if not rows.has(g): rows[g] = []
+			var lo := P[i * 10 + 4 + a * 2]
+			var hi := P[i * 10 + 5 + a * 2]
+			if role == BOARD and rows[g].any(func(q: Vector2) -> bool: return absf(q.x + q.y - lo - hi) < 0.12): continue
+			rows[g].append(Vector2(lo, hi))
+	var take := {}
+	for g: int in rows:
+		var L: Array = rows[g]
+		L.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.x + p.y < q.x + q.y)
+		var room := w if not k.begins_with("floor") else box.w - box.z
+		var some := clampi(roundi(L.size() * room / (2.0 * side)), 1, L.size())
+		take[g] = Vector3(some, L[0].x, L[some - 1].y)
+	var band0 := x0 + POSTS + 0.015
+	var band1 := x1 - POSTS - 0.015
+	var W := band1 - band0
+	var wheels := clampi(roundi(W / 0.45), 1, 4) if W > 0.26 else 0
+	for i in n:
+		var role := int(P[i * 10 + 2])
+		var g := int(P[i * 10 + 3])
+		var lo := Vector3(P[i * 10 + 4], P[i * 10 + 6], P[i * 10 + 8])
+		var hi := Vector3(P[i * 10 + 5], P[i * 10 + 7], P[i * 10 + 9])
+		var at := (lo.x + hi.x) / 2.0
+		var s := Vector3.ONE
+		var o := Vector3.ZERO
+		var clip := Vector3.ZERO
+		var gone := false
+		var end := x0 if at < 0.0 else x1           # the end it is at,
+		var how := l if at < 0.0 else r             # how that one ends,
+		var off := end - (-side if at < 0.0 else side)      # and how far it has moved
+		match role:
+			KEEP: gone = not full
+			GONE: gone = true
+			POST:
+				gone = how != OWN
+				s.x = 2.0 * POSTS / (hi.x - lo.x)
+				o.x = end - at * s.x
+			PEG:
+				gone = how != OWN
+				o.x = end - at
+			TONGUE:
+				gone = how != OWN
+				o.x = off
+			SPAN:
+				var a := x0 + (lo.x + 1.0) * 0.4 if k in FRAME else mid + lo.x * h
+				var b := x1 - (1.0 - hi.x) * 0.4 if k in FRAME else mid + hi.x * h
+				s.x = (b - a) / (hi.x - lo.x)
+				o.x = a - lo.x * s.x
+			OUTER:
+				if at < 0.0:
+					s.x = (hi.x - x0 - 0.04) / (hi.x - lo.x)
+					o.x = hi.x - hi.x * s.x
+				else:
+					s.x = (x1 - 0.04 - lo.x) / (hi.x - lo.x)
+					o.x = lo.x - lo.x * s.x
+			PLANK, BATTEN:
+				var q: Vector3 = take[g]
+				s.x = (w - 0.08) / (q.z - q.y)
+				o.x = x0 + 0.04 - q.y * s.x
+				gone = at > q.z - 0.03 if role == BATTEN else at > q.z
+			STUD:
+				o.x = mid - at
+				gone = w < TWO_BAYS
+			BAY, BRACE:
+				if g < 2 and w < TWO_BAYS:
+					gone = g == 1
+					s.x = w
+					o.x = x1
+				else:
+					s.x = h
+					o.x = mid
+				if role == BRACE and s.x < 0.55: gone = true
+			HOLE, LINE:
+				s.x = h
+				o.x = mid
+			PATCH:
+				o.x = mid + 0.205 - 0.205 * h
+				gone = w < 0.95
+			WHEEL:
+				gone = g >= wheels
+				if not gone: o.x = band0 + (g + 0.5) * W / wheels - (-0.63 + 0.42 * g)
+			POINT:
+				gone = g > maxi(wheels, 0)
+				var to := mid if wheels == 0 else band0 + 0.02 + g * (W - 0.04) / wheels
+				if wheels and W / wheels < 0.29: gone = true
+				o.x = to - (-0.84 + 0.42 * g)
+			PLAIT:
+				var m := clampi(roundi(W / 0.215), 1, 8)
+				s.x = W / (m * 0.21)
+				o.x = band0 + 0.84 * s.x
+				clip = Vector3(band0 - 0.02, band1 + 0.02, 0)
+			CLIP:
+				if full: pass
+				else:
+					var m := clampi(roundi(w / 0.287), 1, 7)
+					var u := w / (m * 0.287)
+					if hi.x - lo.x < 0.12:      # a stake
+						gone = at > -1.0 + m * 0.287
+						o.x = x0 + (at + 1.0) * u - at
+					else:
+						s.x = u
+						o.x = x0 + u
+						clip = Vector3(x0 - 0.02, x1 + 0.02, 0)
+			STUB:
+				gone = how == BARE
+				o.x = off
+			LONG:
+				var out_ := (l if g == 0 else r) == OWN
+				var a := x0 + (lo.x + 1.0 if g == 0 and out_ else 0.0)
+				var b := x1 + (hi.x - 1.0 if g == 1 and out_ else 0.0)
+				s.x = (b - a) / (hi.x - lo.x)
+				o.x = a - lo.x * s.x
+			CLAMP:
+				var a := maxf(lo.x, x0)
+				var b := minf(hi.x, x1)
+				if lo.x < -0.95 and x0 < -0.99: a = lo.x - (0.27 if l == TURN else 0.0)
+				if hi.x > 0.95 and x1 > 0.99: b = hi.x + (0.27 if r == TURN else 0.0)
+				if b - a < 0.02: gone = true
+				elif a != lo.x or b != hi.x:
+					s.x = (b - a) / (hi.x - lo.x)
+					o.x = a - lo.x * s.x
+			LEG:
+				if w < 1.25:
+					gone = at > 0.0
+					o.x = mid + 0.605
+				else: o.x = mid + (-0.605 if at < 0.0 else 0.605) * (h - 1.0)
+			BALUSTER:
+				o.x = mid + at * h - at
+				gone = w < 1.1 and i % 2 == 1
+			BOARD, NAIL, JOIST:
+				# across its boards whole rows, along them each as far as there is room
+				if role == JOIST:
+					if absf(at) > 0.5 * side:
+						o.x = off
+						gone = w < 0.5 * side and at > 0.0
+					else:
+						o.x = mid
+						gone = w < 1.1 * side
+					s.z = (box.w - box.z) / (2.0 * side)
+					o.z = (box.z + box.w) / 2.0
+				else:
+					var q: Vector3 = take[0]
+					gone = g >= int(q.x)
+					var u := (box.w - box.z) / (q.z - q.y)
+					if role == BOARD:
+						if not full:
+							s.z = u
+							o.z = box.z - q.y * u
+						var a := maxf(lo.x, x0)
+						var b := minf(hi.x, x1)
+						if b - a < 0.03: gone = true
+						elif a != lo.x or b != hi.x:
+							s.x = (b - a) / (hi.x - lo.x)
+							o.x = a - lo.x * s.x
+					else:
+						var z := (lo.z + hi.z) / 2.0
+						if not full: o.z = box.z + (z - q.y) * u - z
+						if absf(at) > 0.6 * side: o.x = off
+						elif at < x0 + 0.05 or at > x1 - 0.05: gone = true
+						if w < 0.4 * side and at > 0.0: gone = true
+		if low and lo.y < 0.03 and hi.y < 0.3 and hi.y - lo.y > 0.05:
+			s.y = (hi.y - lo.y + 0.09) / (hi.y - lo.y)
+			o.y = hi.y - hi.y * s.y
+		if gone:
+			s = Vector3.ZERO
+			o = Vector3(clampf(mid, x0, x1), minf(0.3, hi.y), (box.z + box.w) / 2.0 if role >= BOARD else 0.0)
+			clip = Vector3.ZERO
+		out[i * 3] = s
+		out[i * 3 + 1] = o
+		out[i * 3 + 2] = clip
+	return out
+
+# ---------------------------------------------------------------- where two of them meet
+
+## How high a wall stands at one of its ends: from, to. side -1: its left, 1: its right.
+static func reach(p: Build.Piece, side: float) -> Vector2:
+	var x := p.K.s[0].x if side < 0.0 else p.K.s[1].x
+	var high := 0.0 if p.K.fam == "W" else float(p.K.w[0][3])
+	for q in p.K.s: if absf(q.x - x) < 0.001: high = maxf(high, q.y)
+	return Vector2(p.y, p.y + high)
+
+## The places of its two ends on the ground plan.
+static func ends(p: Build.Piece) -> Array[Vector3]: return [p.X * p.K.s[0], p.X * p.K.s[1]]
+
+## How a piece ends on its left and on its right, by what stands there.
+static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
+	var o := Vector2i(OWN, OWN)
+	var frame := p.k in FRAME
+	var logs := p.k in LOGS
+	var stones := p.k in STONES
+	if not frame and not logs and not stones: return o
+	var E := ends(p)
+	for i in 2:
+		var at := E[i]
+		var mine := reach(p, -1.0 if i == 0 else 1.0)
+		for q in R:
+			if q == p or absf(q.x - at.x) > 1.3 or absf(q.z - at.z) > 1.3: continue
+			if q.k == "found":
+				if frame and absf(q.y + q.K.dy0 - p.y) < 0.06: o.x |= ON_STONES
+				continue
+			if q.K.fam == "P":
+				if frame and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = o[i] & ON_STONES | BARE
+				continue
+			if q.K.fam != p.K.fam: continue
+			var F := ends(q)
+			var j := 0 if Vector2(F[0].x - at.x, F[0].z - at.z).length_squared() < Vector2(F[1].x - at.x, F[1].z - at.z).length_squared() else 1
+			if Vector2(F[j].x - at.x, F[j].z - at.z).length_squared() > 0.0036: continue
+			var its := reach(q, -1.0 if j == 0 else 1.0)
+			if its.x > mine.x + 0.06 or its.y < mine.y - 0.06: continue      # it does not cover all of this end
+			var line := absf(sin(q.a - p.a)) < 0.1
+			if logs:
+				if line or q.k in FRAME: o[i] = BARE
+			elif stones:
+				if not line and q.k == p.k and o[i] == OWN and (p.id < q.id or its != mine): o[i] = TURN
+			elif q.k in FRAME:
+				var both := mine.x <= its.x + 0.06 and mine.y >= its.y - 0.06
+				if not both or q.id < p.id: o[i] = o[i] & ON_STONES | BARE      # one post for the two: the taller wall's, or that of the one laid first
+	return o
