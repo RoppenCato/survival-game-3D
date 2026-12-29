@@ -49,7 +49,7 @@ Made anew by Murray, AD, 2026-12-29, after Robin: "work a lot on the sky to make
 - **Seven skies, one a day, then over again** (`DAYS`): 1 great heaps, 2 many small, 3 mares' tails, 4 banks round the horizon, 5 heaps, tails and some flocks, 6 flocks, 7 nearly clear. `hi` is how much of tails, `ma` of flocks; where they lie is each day's own (`uHo`). Fewer over the north, whose blue dusk is to be seen. In a rite they step aside with the others (`Clouds.away`).
 - **The hours:** a pale haze at the horizon and deep blue overhead by day; with a low sun bands instead of one wash: gold, peach, a pale clear strip, blue; after sunset a clear strip between the red and the night. More small stars than there were.
 - **Nothing ticks:** the clouds are laid out anew every fourth frame, and between those the shader carries them on (`uGo`); in every frame while one day's sky gives way to the next's. A cloud grows out of nothing and goes the same way; it changes its kind, and the high ones their places, only while they are not seen. `sh tools/run.sh bot=sky_moves` holds each frame against the one before, over the hours, in rain and as one day's sky gives way to the next's.
-- **What it costs** (3440 by 1440, `bot=sky_moves only=cost`, old and new in turn while others ran on the card, so roughly): sky and clouds 0.3 to 0.7 ms, the old ones 0.2 to 0.6.
+- **What it costs** (3440 by 1440, `bot=sky_moves only=cost`, 2026-12-29, nobody else on the card, old and new in turn): sky and clouds 0.29 to 0.34 ms, 0.40 in storm; the old ones 0.26 to 0.30 and 0.35.
 - `tex_clouds.bin` and `tex_strokes.bin` in `game/data/` are no longer read.
 - Not good yet: a great cloud right overhead is still seen from its side, somewhat soft at that size.
 
