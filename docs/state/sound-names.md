@@ -93,7 +93,7 @@ All made. How far each carries (metres at full loudness): a shout 11 to 22, `sho
 
 `pry`: a blade works the bar up (`ways_in.gd`).
 
-No music of its own in a fight (Robin).
+No music of its own in a fight (Robin). A raid has (Robin, 2026-12-29): it follows by itself (`Ears._raid_now`); nobody needs to call `Snd.raid`.
 
 ## Places (Vern, Roy, Bruce, Keith)
 

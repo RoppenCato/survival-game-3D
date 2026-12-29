@@ -11,6 +11,8 @@ extends Node
 ##   Snd.step("sand", 0.9)                a footfall: grass sand wetsand rock gravel wood water snow mud
 ##   Snd.place("village")                 the music of a place, crossfaded; Snd.place("village", false) when he leaves it
 ##   Snd.rite(0.4)                        the rite's music, in layers that grow: 0 nearly nothing, 1 all of it, under 0 all gone at once (the stillness)
+##   Snd.raid("storm", 0.7)               the raid's music: how far it has come (near, up, storm, ours, home, down), how hot it is; "won" and "lost" end it on the next bar, "" lets it go
+##   Snd.often = 2                        how often music comes in the open: 0 now and then, 1 more often, 2 always (UI.choices.music; src/ears.gd tells it)
 ##   Snd.layer("rite.drums", 0.8, 4.0)    one of its layers by itself; layers of one group go round in step
 ##   Snd.quiet(0.1, 1.0)                  so much is left of the world's own sounds, in so many seconds; Snd.quiet(1.0, 4.0) gives them back
 ##   Snd.region = "south"                 which water he is in: home, south, north; its land, sea and villages have music of their own
@@ -20,7 +22,7 @@ const DIR := "res://sounds/"
 const CFG := "user://settings.cfg"
 const SETS := ["new", "old"]
 ## Where two places hold at once, the one further on is heard.
-const PLACES := ["day", "dusk", "night", "mountain", "sea", "village", "cave", "deep", "rite", "fight", "title"]
+const PLACES := ["day", "dusk", "night", "mountain", "sea", "village", "cave", "deep", "rite", "raid", "fight", "title"]
 ## In another water a place has another name, and so its own music. What is not named here is as at home.
 const REGIONS := {"south": {"day": "south", "dusk": "south_dusk", "sea": "south_sea", "village": "south_village"},
 	"north": {"day": "north", "dusk": "north", "night": "north_night", "mountain": "north", "sea": "north_sea", "village": "skuggaby", "cave": "trolls"}}
@@ -276,7 +278,7 @@ func _say(n: String, v: float, rate: float) -> void:
 	if n.begins_with("rune."): n = _then(n)
 	if logging:
 		if _just(n): return
-		said[n] = now
+		if mute or loud <= 0.0: said[n] = now      # else _may writes it down, and would find it said already
 		_note(n, "say", v * float(_entry("sounds", n).get("g", 0.0)), 0.0, rate)
 	if mute or loud <= 0.0 or v <= 0.0: return
 	var e := _entry("sounds", n)
@@ -311,7 +313,7 @@ func _at(n: String, where: Vector3, v: float, rate: float) -> void:
 	var e := _entry("sounds", n)
 	if logging:
 		if _just(n): return
-		said[n] = now
+		if mute or loud <= 0.0: said[n] = now      # else _may writes it down, and would find it said already
 		_note(n, "at", v * float(e.get("g", 0.0)) * minf(1.0, far / maxf(0.1, d)), d, rate)
 	if mute: lately[n] = [null, rate]      # nothing sounds, but the log tells of the echo too
 	if mute or loud <= 0.0 or e.is_empty() or not _may(n, pool3, e.key): return
@@ -617,7 +619,7 @@ var again := {}            ## place -> which of its songs is next
 static func place(n: String, on := true) -> void:
 	if not it: return
 	if n == "fight" and not FIGHT_MUSIC:
-		if it.hunted and not on: it.rest_to = maxf(it.rest_to, it.now + randf_range(10.0, 25.0))      # no piece the moment it is over, as if it were a sign
+		if it.hunted and not on: it.rest_to = maxf(it.rest_to, it.now + it._rest(10.0, 25.0))      # no piece the moment it is over, as if it were a sign
 		it.hunted = on
 		return
 	if n == "" or n in ["day", "dusk", "night"]: it.held.clear()
@@ -663,15 +665,43 @@ var over_at := -99.0       ## when the last one ended
 var coming := {}           ## the one that is being read
 var been := {}             ## place -> when he was last there
 
+## How often a piece comes (Robin, 2026-12-29: "I like how it is now, but it would be nice to have the option to have music more often, or always also"): 0 as it was, 1 the rests a third as long,
+## 2 one after the other with a breath between them (the numbers mine). Under 1 and 2 every third piece is a neighbour's, for three or four of its own would come round too soon. In a fight and after one it is as ever.
+const BREATH := [4.0, 10.0]
+const KIN := {"day": ["mountain", "village", "dusk"], "dusk": ["day", "night"], "night": ["dusk"], "mountain": ["day", "sea"], "sea": ["mountain", "day"], "village": ["day", "dusk"], "cave": ["night"],
+	"south": ["south_village", "south_dusk", "south_sea"], "south_dusk": ["south", "south_village"], "south_sea": ["south", "south_dusk"], "south_village": ["south", "city"], "city": ["south_village", "south"],
+	"north": ["skuggaby", "north_sea"], "north_night": ["north"], "north_sea": ["north"], "skuggaby": ["north", "north_night"], "trolls": ["cave"]}
+var often := 0:
+	set(v):
+		v = clampi(v, 0, 2)
+		if v == often: return
+		var more := v > often
+		often = v
+		if hunted or players.any(func(q): return q.has("once") and q.a.playing): return      # what sounds is played to its end; the rest after it is the new one
+		if more: rest_to = minf(rest_to, now + randf_range(2.0, 5.0))      # he has asked for music: here it is
+		else: rest_to = maxf(rest_to, over_at + _rest(80.0, 200.0))
+var counted := 0           ## pieces begun
+
+func _rest(least: float, most: float) -> float:
+	if often == 2: return randf_range(BREATH[0], BREATH[1])
+	return randf_range(least, most) * (0.33 if often == 1 else 1.0)
+
+## Whose piece comes next: its own, or now and then a neighbour's.
+func _kin(e: Dictionary, p: String) -> Dictionary:
+	counted += 1
+	if often == 0 or counted % 3 or taste.size() or not KIN.has(p) or e.key.contains("@"): return e
+	var L := songs(KIN[p][(counted / 3) % KIN[p].size()])
+	return L[0] if L.size() and L[0].has("rest") else e
+
 ## He comes from one place to another: one he has not been in for a while may bring a piece soon, a fight leaves it quiet for a time.
 func _arrive(from: String, to: String) -> void:
 	var fresh: bool = now - float(been.get(to, -999.0)) > 240.0
 	been[from] = now
 	if taste.size(): return
-	if from == "title": rest_to = now + randf_range(8.0, 16.0)
-	elif from in ["fight", "rite", "deep"]: rest_to = now + randf_range(30.0, 70.0)
+	if from == "title": rest_to = now + _rest(8.0, 16.0)
+	elif from in ["fight", "rite", "deep", "raid"]: rest_to = now + _rest(30.0, 70.0)
 	elif (from in CAVES) != (to in CAVES) and players.any(func(q): return q.has("once")): rest_to = maxf(rest_to, now + randf_range(10.0, 25.0))      # the piece he had is left at the mouth of it
-	elif fresh and not to in ["fight", "rite", "deep", "title"] and now - over_at > 40.0: rest_to = minf(rest_to, now + randf_range(5.0, 14.0))
+	elif fresh and not to in ["fight", "rite", "deep", "raid", "title"] and now - over_at > 40.0: rest_to = minf(rest_to, now + randf_range(5.0, 14.0))
 
 ## The piece that is to sound now, or nothing. One that has begun is played to its end wherever he goes, but not in or out of a cave.
 func _piece(e: Dictionary, p: String) -> Dictionary:
@@ -679,8 +709,9 @@ func _piece(e: Dictionary, p: String) -> Dictionary:
 		if q.has("once") and q.want > 0.0 and q.a.playing and q.why == str(taste) and q.once.cave == (p in CAVES): return q.once
 	if coming.get("of", "") != e.key:
 		if taste.is_empty() and (now < rest_to or hunted): return {}
-		var i := _which(e)
-		coming = {"f": e.f[i], "g": e.g, "set": e.set, "key": "%s#%d" % [e.key, i], "of": e.key, "rest": e.rest, "cave": p in CAVES}
+		var q := _kin(e, p)
+		var i := _which(q)
+		coming = {"f": q.f[i], "g": q.g, "set": q.set, "key": "%s#%d" % [q.key, i], "of": e.key, "rest": e.rest, "cave": p in CAVES}
 	elif taste.is_empty() and (now < rest_to or hunted): return {}
 	return coming
 
@@ -691,11 +722,12 @@ func _music(dt: float) -> void:
 	if logging and p != _was: _note(p, "music", 1.0)
 	if p != _was: _arrive(_was, p)
 	_was = p
+	_raid_tick()
 	if mute: return
 	for q: Dictionary in players.duplicate():
 		if q.has("once") and (not q.a.playing or (q.v <= 0.0 and q.want <= 0.0)):      # it has let itself out, or something else came: now it is quiet
 			over_at = now
-			if not q.a.playing: rest_to = now + randf_range(q.once.rest[0], q.once.rest[1])
+			if not q.a.playing: rest_to = now + _rest(q.once.rest[0], q.once.rest[1])
 			q.a.queue_free()
 			players.erase(q)
 	var L := songs(p) if not (p == "rite" and layered("rite")) else []      # the rite's layers are its music; without them it has a song
@@ -838,8 +870,118 @@ func _stacks(dt: float) -> void:
 		if s.a:
 			s.a.stop()
 			s.a.queue_free()
+		if group == "raid": for n: String in s.parts: streams.erase("new/" + index.new.layers.raid[n].f)      # twenty megabytes that are not wanted again for a long while
 		stacks.erase(group)
-		rest_to = maxf(rest_to, now + randf_range(30.0, 70.0))      # and no quiet piece on top of what has just been
+		rest_to = maxf(rest_to, now + _rest(30.0, 70.0))      # and no quiet piece on top of what has just been
+
+# ------------------------------------------------------------------ the raid's music
+
+## Ten layers of one round in one pulse, and how loud each is where the raid has come, from cold to hot (studios/sound/tools/warsong.py makes them; Robin, 2026-12-29: "epic raiding music ... Something with drums that gets
+## you worked up and excited"). near: he comes, and nobody knows; up: the cry has gone; storm: they are at each other; ours: nobody is left to stop him; home: laden, to the ship; down: he lies there.
+const RAID := {
+	"near": {"drone": [0.9, 1.0], "heart": [0.5, 1.0], "run": [0.0, 0.3]},
+	"up": {"drone": [1.0, 1.0], "heart": [0.9, 0.7], "war": [0.72, 0.85], "run": [0.35, 0.6], "shields": [0.0, 0.5]},
+	"storm": {"drone": [0.8, 0.8], "heart": [0.5, 0.5], "war": [0.95, 1.0], "run": [0.7, 1.0], "thunder": [0.55, 1.0], "shout": [0.6, 1.0], "shields": [0.7, 1.0]},
+	"ours": {"drone": [1.0, 1.0], "heart": [1.0, 0.7], "war": [0.42, 0.8], "run": [0.0, 0.75], "shields": [0.0, 0.5]},
+	"home": {"drone": [0.8, 0.8], "heart": [0.4, 0.4], "war": [0.85, 1.0], "run": [0.95, 1.0], "thunder": [0.0, 0.8], "shout": [0.35, 0.9], "shields": [0.7, 1.0]},
+	"down": {"drone": [1.0, 1.0], "heart": [0.9, 0.9]}}
+## Who has the tune, a phrase at a time, never the same twice running: the bowed harp, the horns, the men. An empty one is the drums alone.
+const TUNES := {"near": [[], ["harpa"], ["lur"]], "down": [[]], "up": [["harpa"], ["lur"], ["men"], ["harpa", "lur"]], "storm": [["men", "harpa"], ["men", "lur"], ["harpa", "lur"], ["harpa", "lur", "men"], ["men"]],
+	"ours": [["men"], ["lur"], ["harpa"], []], "home": [["harpa"], ["harpa", "men"], ["men"], ["harpa", "lur"]]}
+const HUSHED := {"near": 0.2}         ## a tune there is only as if from far off
+const SOONER := {"storm": 0.9, "down": 0.35, "home": 1.4}      ## seconds until a layer is there; the others: 3.2
+const TIRED := [70.0, 200.0]      ## when nobody has been at him for so long the drums step back, by the second they are at half: a long raid is not one long din
+
+var war := {}              ## {at: the state, heat, since: when somebody was at him last, set: whose tune it is, phrase, end: the ending's player}
+
+static func raid(state: String, heat := 0.0) -> void:
+	if it: it._raid(state, clampf(heat, 0.0, 1.0))
+
+func _raid(state: String, heat: float) -> void:
+	if state in ["won", "lost"]:
+		if war.size() and not war.has("end"): _raid_ends(state)
+		return
+	if state == "":
+		if war.is_empty() or war.has("end"): return      # what ends by itself is let be
+		_raid_gone(4.0)
+		return
+	if war.has("end"): _raid_gone(1.5)      # a new one begins while the last one rings
+	if war.is_empty():
+		war = {"at": "", "heat": 0.0, "since": now, "set": [], "phrase": -1}
+		held.raid = true
+	if state in ["storm", "down"] or heat > 0.3 and state != "near" or state != war.at and not (state == "up" and war.at == "storm"): war.since = now
+	war.heat = heat
+	if state != war.at:
+		if logging: _note("raid." + state, "music", 1.0)
+		if war.at == "" or not war.set in TUNES[state]: war.set = _whose(state)      # who has the tune sings his phrase to its end, if it belongs there too
+		war.at = state
+
+func _whose(state: String) -> Array:
+	if state == "near" and war.at != "near": return []      # the first phrase of it is only the heart
+	var L: Array = TUNES[state].filter(func(q: Array) -> bool: return q != war.set)
+	return L.pick_random() if L.size() else TUNES[state][0]
+
+func _raid_gone(secs: float) -> void:
+	if war.has("end") and is_instance_valid(war.end): war.end.queue_free()
+	war = {}
+	held.erase("raid")
+	for n: String in stacks.get("raid", {}).get("parts", {}): _layer("raid", n, 0.0, secs)
+
+## Where the round is: [seconds since the last bar began, how long a bar is, which phrase]. Nothing while it does not sound.
+func _bar() -> Array:
+	var s: Dictionary = stacks.get("raid", {})
+	if s.get("a") == null or not s.a.playing: return []
+	var q: Dictionary = index.new.pulse.raid
+	var bar: float = 240.0 / q.bpm
+	var at: float = s.a.get_playback_position()
+	return [fmod(at, bar), bar, int(at / bar / q.phrase)]
+
+func _raid_tick() -> void:
+	if war.is_empty(): return
+	if war.has("end"):
+		var a: AudioStreamPlayer = war.end
+		if not is_instance_valid(a) or not a.playing: _raid_gone(0.5)
+		elif war.cut >= 0.0 and a.get_playback_position() >= war.cut - 0.02:      # its first bar leads over: now it is alone
+			war.cut = -1.0
+			for n: String in stacks.get("raid", {}).get("parts", {}): _layer("raid", n, 0.0, 0.1 if n != "drone" else 1.5)
+		return
+	if war.has("ends"):
+		_raid_ends(war.ends)
+		return
+	var b := _bar()
+	if b.size() and b[2] != war.phrase:      # a new phrase: somebody else has the tune
+		if war.phrase >= 0: war.set = _whose(war.at)
+		war.phrase = b[2]
+	var weary: float = 1.0 - 0.5 * clampf((now - war.since - TIRED[0]) / (TIRED[1] - TIRED[0]), 0.0, 1.0)
+	var secs: float = SOONER.get(war.at, 3.2)
+	for n: String in index.new.get("layers", {}).get("raid", {}):
+		var k: Array = RAID[war.at].get(n, [0.0, 0.0])
+		var v: float = lerpf(k[0], k[1], war.heat)
+		if n in ["harpa", "lur", "men"]: v = 0.0 if not n in war.set else HUSHED.get(war.at, 1.0 if weary > 0.8 else 0.8)
+		elif n in ["war", "run", "shields", "thunder", "shout"] or n == "heart" and war.at == "near": v *= weary      # he may go bent among them for ten minutes
+		_layer("raid", n, v, secs if v > 0.0 else maxf(secs, 2.2) if war.at != "down" else 0.5)
+
+## Its last bar: a roll that leads into the end, laid over what sounds just where the bar stands; at the next one everything else is still.
+func _raid_ends(how: String) -> void:
+	var e: Dictionary = index.new.get("music", {}).get("raid@" + how, {})
+	var b := _bar()
+	if mute or e.is_empty() or b.is_empty():
+		if logging: _note("raid." + how, "music", 1.0)
+		_raid_gone(3.0)
+		return
+	var song: AudioStream = _song({"set": "new", "f": e.f, "rest": 1})
+	war.ends = how
+	if song == null or b[0] > b[1] * 0.55: return      # not read yet, or too late in this bar: the next one
+	var a := AudioStreamPlayer.new()
+	a.stream = song
+	a.bus = "Music"
+	a.volume_db = _db(float(e.g))
+	add_child(a)
+	a.play(b[0])
+	if logging: _note("raid." + how, "music", 1.0)
+	war.end = a
+	war.cut = b[1]
+
 
 var left_of := 1.0         ## how much is left of the world's own sounds
 var left_to := 1.0
@@ -936,7 +1078,7 @@ static func choices() -> Dictionary:
 	var c := {"effects": {"now": pick.effects, "of": SETS}, "music": {"now": pick.music, "of": ["new", "whole", "old"]}, "songs": [], "sounds": []}
 	if not it: return c
 	for p: String in PLACES + ELSEWHERE:
-		if p == "fight" and not FIGHT_MUSIC: continue
+		if p == "fight" and not FIGHT_MUSIC or p == "raid": continue      # the raid's is made of layers, and has only its two endings here
 		var of := []
 		for s: String in SETS:
 			for k: String in it.index[s].music:

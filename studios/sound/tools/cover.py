@@ -11,7 +11,7 @@ from band import *
 
 BIN = os.path.join(WORK, "mirli/bin/audiocpp/v0.9.9/audiocpp_cli.exe")
 GGUF = os.path.join(WORK, "mirli/models/audiocpp/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf")
-KEY = {"title": (76, 40, "G major"), "hall": (66, 44, "G major")}      # beats a minute, bars, key
+KEY = {"title": (76, 40, "G major"), "hall": (66, 44, "G major"), "raid_a": (132, 64, "D minor"), "raid_b": (108, 48, "A minor"), "raid_c": (76, 40, "D minor")}      # beats a minute, bars, key
 ROUND = 8                                 # beats of the song laid round it on either side
 T48 = 48000
 
@@ -39,11 +39,12 @@ def make(name, L):
     if not Q: return
     if not os.environ.get("SOUNDBOX_TURN"): sys.exit("a model waits its turn: sh studios/sound/tools/soundbox.sh cover %s LIST.txt" % name)
     j = os.path.join(D, "_ask.json"); json.dump(dict(requests=Q), open(j, "w", encoding="utf-8"), indent=1); t = time.time(); o = os.path.join(D, "_out"); os.makedirs(o, exist_ok=True)
-    p = subprocess.run([BIN, "--task", "gen", "--family", "ace_step", "--model", GGUF, "--backend", "cuda", "--request-sequence", j, "--out-dir", o, "--out-format", "float32"], capture_output=True, text=True, errors="replace", timeout=720)      # (its place is another's after a quarter of an hour)
+    try: p = subprocess.run([BIN, "--task", "gen", "--family", "ace_step", "--model", GGUF, "--backend", "cuda", "--request-sequence", j, "--out-dir", o, "--out-format", "float32"], capture_output=True, text=True, errors="replace", timeout=720)      # (its place is another's after a quarter of an hour)
+    except subprocess.TimeoutExpired: p = None      # what it had time for is kept; ask again for the rest
     for f in glob.glob(o + "/**/*.wav", recursive=True):
         n = next((q["id"] for q in Q if q["id"] in os.path.relpath(f, o)), None)
         if n: os.replace(f, os.path.join(D, n + ".wav"))
-    print("%d asked, %.0f s, there: %s" % (len(Q), time.time() - t, " ".join(q["id"] for q in Q if os.path.exists(os.path.join(D, q["id"] + ".wav")))), "" if p.returncode == 0 else (p.stdout + p.stderr)[-1200:], flush=True)
+    print("%d asked, %.0f s, there: %s" % (len(Q), time.time() - t, " ".join(q["id"] for q in Q if os.path.exists(os.path.join(D, q["id"] + ".wav")))), "out of time" if p is None else "" if p.returncode == 0 else (p.stdout + p.stderr)[-1200:], flush=True)
 
 
 def got(name, n):
