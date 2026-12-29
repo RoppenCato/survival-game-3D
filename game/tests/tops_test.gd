@@ -49,7 +49,7 @@ func _inside() -> void:
 		var from := Vector3(d.x, 0, d.z - 1.4)
 		var room = Houses.room_at(from.x, from.z)
 		if room == null or main.args.has("at") and absf(L.x - float(main.args.at)) > 4.0: continue
-		var kind := "%s %s %s" % [L.get("id", ""), L.get("v", 0), L.get("m", 0)]      # one of each kind, or it takes a quarter of an hour
+		var kind := str(L.get("id", ""))      # one of each kind, or it takes a quarter of an hour
 		if seen.has(kind) and not main.args.has("all"): continue
 		seen[kind] = 1
 		n += 1
