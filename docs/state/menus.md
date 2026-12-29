@@ -51,6 +51,7 @@
 - **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".
+- **The building ground's board** (`ui/yard.gd`, on Esc there; Robin, 2026-12-29; `building.md`): the hour as chips, "Take it all away" (asked once), settings, the start screen, and Build, large. The start screen's list goes higher up when there is more to choose from.
 - **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
   can fall. `combat.md`, "Trying it".
   The weapons lie in heaps by kind (`UiArena.HEAPS`; a new one goes there too, else it lies in a heap of its own behind the rest); the pointer on one tells its numbers. One without a picture of its own shows that of the shape that stands in for it, with its name over it.
