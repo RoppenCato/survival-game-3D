@@ -36,6 +36,34 @@ static func start() -> void:
 		b.st = "dead"
 		_lay(b, o)
 
+# ---- their signs (tools/sculpt/runesigns.json, through tools/ui/signs.py) ----
+
+static var _signs := {}         ## game/ui/art/signs.json: {w, h, cols, signs: {id: strokes}}
+static var _sheet: Image
+static var _drawn := {}
+
+## The lines a rune's sign is cut with, on a field 10 wide and 14 high, y down: [PackedVector2Array].
+static func strokes(id: String) -> Array:
+	if _signs.is_empty(): _signs = JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/signs.json"))
+	return _signs.signs.get(id, []).map(func(l): return PackedVector2Array(l.map(func(p): return Vector2(p[0], p[1]))))
+
+## The sign as a picture, white on clear, 232 by 304 with its mipmaps (18 points a step of the field, the sign in the middle). Null for one that has none.
+static func sign(id: String) -> ImageTexture:
+	if not _drawn.has(id):
+		strokes(id)
+		var i: int = _signs.signs.keys().find(id)
+		if i < 0: return null
+		if _sheet == null:
+			_sheet = (load("res://ui/art/signs.png") as Texture2D).get_image()
+			if _sheet.is_compressed(): _sheet.decompress()
+			_sheet.convert(Image.FORMAT_RGBA8)
+		var w := int(_signs.w)
+		var h := int(_signs.h)
+		var one := _sheet.get_region(Rect2i(i % int(_signs.cols) * w, i / int(_signs.cols) * h, w, h))
+		one.generate_mipmaps()
+		_drawn[id] = ImageTexture.create_from_image(one)
+	return _drawn[id]
+
 # ---- what he has ----
 
 static func has(id: String) -> bool: return Play.S.lib.has(id)
