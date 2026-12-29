@@ -22,7 +22,7 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "quest": true, "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5, "mic": "Default"}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
 static var at := Vector2.ZERO           ## where the pointer is on the glass, in units
 static var shift := false               ## he holds it
@@ -36,6 +36,7 @@ var hud: Hud
 var panels := {}                        ## name: UiPanel
 var tip: UiTip
 var cover: ColorRect
+var mark: UiReportMark                  ## that he is being recorded (src/report.gd)
 var _opening := 0.0                     ## the fade opening again
 var _word: Label
 var _mode := -1
@@ -102,6 +103,9 @@ func _ready() -> void:
 	_word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cover.add_child(_word)
 	cover.visible = false
+	mark = UiReportMark.new()
+	mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(mark)
 
 ## The window's size is the picture's, and the letters are cut anew for it, so that everything is as sharp as the screen.
 static func fit() -> void:
@@ -383,6 +387,7 @@ func _step(dt: float) -> void:
 	var buff: String = hud.over_buff(at) if pointing() else ""
 	if buff: tip.show_for(UiFacts.buff(buff))
 	tip.tick(dt)
+	mark.step()
 	_mouse()
 
 func _news(dt: float) -> void:

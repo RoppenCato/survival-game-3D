@@ -108,6 +108,7 @@ func _ready() -> void:
 	var glass := CanvasLayer.new()
 	add_child(glass)
 	_parts(glass)
+	Report.start()
 	if args.has("full"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	came_in = Time.get_ticks_msec() - t0
 	print("ready in ", came_in, " ms")
@@ -309,6 +310,7 @@ func _notification(w: int) -> void:
 	if UI.is_open() == "" and not Builder.board_open(): UI.open("menu")
 
 func _unhandled_input(e: InputEvent) -> void:
+	Report.key(e)
 	if e is InputEventMouseMotion and not busy():
 		view.look(UI.aimed(e.screen_relative))
 	elif e is InputEventMouseButton: _button(e)
@@ -335,6 +337,9 @@ const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
+	if c == KEY_N and e.pressed:      # whatever is open, and over a picture that is held
+		if not e.echo: Report.turn()
+		return
 	if e.pressed and not e.echo and Rite.skip() and not KEYS.has(c): return      # any key ends a picture that is held
 	if e.pressed and UI.is_open() == "runes" and UI.it.panels.runes.key(c): return
 	if KEYS.has(c):
@@ -432,6 +437,7 @@ func step(real: float) -> void:
 	_frame(real)
 	Land.tick(real, cam.global_position.x, cam.global_position.z)
 	things.tick(cam.global_position)
+	Report.tick(real)
 
 func _frame(real: float) -> void:
 	var still: bool = UI.is_open() in ["menu", "title", "arena", "yard", "raid"]

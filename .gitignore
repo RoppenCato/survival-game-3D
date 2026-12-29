@@ -8,3 +8,4 @@ docs/reference/egerkrans/*.jpg
 game/export/
 studios/*/work/
 __pycache__/
+/reports/

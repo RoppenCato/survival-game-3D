@@ -12,6 +12,10 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 Aside="*res://src/aside.gd"
 
+[audio]
+
+driver/enable_input=true
+
 [display]
 
 window/size/viewport_width=1600

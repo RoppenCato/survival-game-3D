@@ -6,7 +6,7 @@ extends Control
 const KEYS := [
 	["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
 	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"], ["V", "other arrows"], ["G", "orders to your fellows"]]],
-	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["H", "a hint for the quest"], ["Esc", "menu"]]],
+	["Boards", [["Tab", "bag"], ["M", "map"], ["L", "book"], ["B", "build"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]],
 	["Minimap", [["+   -", "nearer and farther"], ["Alt + Wheel", "the same"]]],
 	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Mouse beside the boards", "look round"]]],
 ]
@@ -28,16 +28,17 @@ func _ready() -> void:
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
 	add_child(_tabs)
-	for q in ["Sound", "Picture", "Minimap", "Keys", "Building"]:
+	for q in ["Sound", "Picture", "Minimap", "Keys", "Building", "Reports"]:
 		var b := UiPanel.button(_tabs, q, show_page.bind(q), "Chip")
 		b.toggle_mode = true
-		b.custom_minimum_size.x = 120.0
+		b.custom_minimum_size.x = 108.0
 		b.add_theme_font_size_override("font_size", 21)
 	_pages["Sound"] = _sound()
 	_pages["Picture"] = _picture()
 	_pages["Minimap"] = _minimap()
 	_pages["Keys"] = _keys(KEYS, 2)
 	_pages["Building"] = _keys(BUILDS, 1)
+	_pages["Reports"] = UiReports.new()
 	for q in _pages: add_child(_pages[q])
 	resized.connect(_lay_out)
 	show_page(_now)
