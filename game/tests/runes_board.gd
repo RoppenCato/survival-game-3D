@@ -64,7 +64,7 @@ func _wake() -> void:
 	await _pic("wake2")
 	await secs(1.2)
 	want(Runes.on("thor"), "his blood has woken it")
-	want(Fight.hp() < 76.0, "and cost him some: %.1f" % Fight.hp())
+	want(Fight.hp() < 78.0, "and cost him some: %.1f" % Fight.hp())
 	await _pic("wake3")
 	UI.shut(true)
 

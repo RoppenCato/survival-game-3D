@@ -45,17 +45,18 @@ static func foes(at: Vector3, r: float, high := 2.2) -> Array[Foe]:
 		if Vector2(b.p.x - at.x, b.p.z - at.z).length() - b.K.r < r: l.append(b)
 	return l
 
-## The one nearest to the way he looks, so far off at the most and in plain sight.
+## The one nearest to the way he looks (from his own feet, or as the picture's middle has it, whichever is nearer), so far off at the most and in plain sight.
 static func looked(far: float, wide := 0.45, not_: Array = []) -> Foe:
 	var h := him()
+	var c: Transform3D = Main.it.cam.global_transform
 	var best: Foe = null
 	var m := 1e9
 	for b in foes(h.p, far, 9.0):
 		if b in not_: continue
-		var a := absf(angle_difference(Main.it.view.yaw, atan2(b.p.x - h.p.x, b.p.z - h.p.z)))
+		var a := minf(absf(angle_difference(Main.it.view.yaw, atan2(b.p.x - h.p.x, b.p.z - h.p.z))), absf(angle_difference(atan2(-c.basis.z.x, -c.basis.z.z), atan2(b.p.x - c.origin.x, b.p.z - c.origin.z))))
 		if a > wide + (0.7 if b.d < 2.5 else 0.0) or not clear(h.p + Vector3(0, 1.4, 0), _chest(b)): continue
-		if a * 8.0 + b.d < m:
-			m = a * 8.0 + b.d
+		if a * 26.0 + b.d < m:
+			m = a * 26.0 + b.d
 			best = b
 	return best
 
@@ -371,17 +372,18 @@ static func _whirls() -> void:
 			for b in foes(h_.p, reach - 0.1):
 				if b in S.met or goes < 0.5: continue
 				S.met.append(b)
-				_flung(b, h_)
+				_flung(b, h_, S.turn == turns - 1)
 		h_.turn_to = h_.yaw
 		return t < 0.08 + each * turns, func() -> void:
 			if S.met.size() and Runes.DEF.whirl.d > 0: Bits.cloud(h.p, Vector3.ZERO, 1.2))
 	h.yaw = y0
 
-static func _flung(b: Foe, h: Hero) -> void:
+## last: of two turns only the second throws them away from him, or it would find nobody.
+static func _flung(b: Foe, h: Hero, last := true) -> void:
 	var u := Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized()
 	var burns := RuneMarks.has(b, "burning")
 	var how := hurt(b, Fight.arm(Fight.in_hand()).d * Fight.item(Fight.in_hand()).get("pw", 1.0) * Runes.DEF.whirl.d, h.p, 1.7, "whirl", {"sly": true, "along": Vector3(-u.z, 0, u.x)})
-	b.push += u * (2.0 if _boss(b) else 9.0)
+	b.push += u * (2.0 if _boss(b) else 9.0 if last else 0.6)
 	Edge.gash(_chest(b) - u * 0.2, Vector3(-u.z, 0.1, u.x), 0.8)
 	Edge.strike(_chest(b) - u * 0.2, 0.6)
 	Snd.at("big", b.p, 1.0)
@@ -978,11 +980,13 @@ static func _glides(h: Hero) -> bool:
 	Bits.cloud(h.p, Vector3.ZERO, 1.6)
 	RuneFx.sound("raven", h.p, [["swish_great", 1.0, 0.7], ["gust", 0.8, 1.2]])
 	var long: float = Runes.num("raven", "t")
+	var sink: float = Runes.num("raven", "sink")
 	var S := {"spread": 0.0, "act": {}}
 	_wings = _raven_wings()
 	h.fig.add_child(_wings)
 	_begin("raven", func(h_: Hero, dt: float) -> bool:
-		if h_.ground or h_.swim: return _run.t < 0.05 or false
+		if h_.ground or h_.swim: return _run.t < 0.05
+		if Fight._want > 0.0: return false      # a blow out of the air: he lets go of the wind for it
 		if not h_.one.is_empty() and not is_same(h_.one, S.act): return false      # a blow out of the air
 		if h_.v.y > 1.5: S.spread = move_toward(S.spread, 0.35, dt * 3.0)
 		else:
@@ -993,12 +997,13 @@ static func _glides(h: Hero) -> bool:
 			if h_.one.t > 1.5: h_.one.t = 0.1
 			var view: View = Main.it.view
 			var down := clampf(view.pitch - 0.12, -0.2, 0.9)      # how far he looks down
-			var a := lerp_angle(atan2(h_.v.x, h_.v.z), view.yaw, 1.0 - exp(-3.2 * dt))
-			var fast := 9.0 + 7.0 * maxf(0.0, down)
-			var now := lerpf(Vector2(h_.v.x, h_.v.z).length(), fast, 1.0 - exp(-2.0 * dt))
+			var a := lerp_angle(atan2(h_.v.x, h_.v.z), _landward(h_.p, view.yaw), 1.0 - exp(-3.2 * dt))
+			var up := clampf(-0.02 - view.pitch, 0.0, 0.4)      # and how far up: the way he has on carries him higher for a while
+			var fast := 9.0 + 7.0 * maxf(0.0, down) - 5.0 * up
+			var now := lerpf(Vector2(h_.v.x, h_.v.z).length(), fast, 1.0 - exp(-(2.0 if up == 0.0 else 0.8) * dt))
 			h_.v.x = sin(a) * now
 			h_.v.z = cos(a) * now
-			var falls := -1.15 - 9.0 * maxf(0.0, down)
+			var falls := -sink - 9.0 * maxf(0.0, down) + 2.6 * up * maxf(0.0, now - 7.6)
 			h_.v.y = lerpf(h_.v.y, falls, 1.0 - exp(-6.0 * dt)) + Hero.MOVE.g * dt
 			var bank := angle_difference(h_.yaw, a)
 			h_.yaw = a
@@ -1012,6 +1017,19 @@ static func _glides(h: Hero) -> bool:
 			h.turn_to = null
 			if is_same(h.one, S.act): h.one = {})
 	return true
+
+## The way nearest to the one he means that does not take him out over the open sea: no further out than a swimmer goes (Hero), and without a wall of air there.
+static func _landward(p: Vector3, yaw: float) -> float:
+	for i in 32:
+		var a := yaw + (i + 1) / 2 * 0.2 * (1.0 if i % 2 else -1.0)
+		var ok := true
+		for far: float in [4.0, 9.0]:
+			var q := p + _dir(a) * far
+			if Land.coast(q.x, q.z) < -9.0 and not Frost.far(q.x, q.z):
+				ok = false
+				break
+		if ok: return a
+	return yaw + PI
 
 ## Two black wings of feathers off his shoulders, x to his left.
 static var _wing_mesh: ArrayMesh

@@ -52,7 +52,7 @@ const DEF := {
 	"shadow": {"n": "The Shadow", "slot": "dash", "how": "strong", "x": "You are gone from their eyes a moment. Your first blow then strikes as from behind.", "up": ["For longer.", "And it kills the one who bleeds."],
 		"fill": 5, "grow": [15, 50], "bites": ["bleeding", "afraid"], "t": [3.0, 5.0, 5.0]},
 	"raven": {"n": "The Raven's cloak", "slot": "dash", "how": "wild", "x": "You spring up and glide on your cloak, wherever you look.", "up": ["Further.", "As far as the wind holds."],
-		"fill": 5, "grow": [15, 50], "t": [5.0, 9.0, 20.0]},
+		"fill": 5, "grow": [15, 50], "t": [6.0, 12.0, 30.0], "sink": [1.15, 0.75, 0.42]},
 	# the shot and the throw
 	"pin": {"n": "The Pin", "slot": "shot", "how": "gentle", "x": "Your shot nails him to the ground, or to the tree behind him.", "up": ["He stays longer.", "Longer still."],
 		"fill": 3, "grow": [10, 35], "lays": ["bleeding"], "t": [4.0, 6.0, 9.0]},
@@ -366,33 +366,40 @@ static func _set_shelf() -> void:
 	var a = null
 	for q in Build.pieces:
 		if q.k == "altarO": a = q
-	var sig := "%s %s %s" % [[a.x, a.z, a.a] if a else [], Play.S.lib.keys(), Play.S.bound.values()]
+	var sig := "%s %s %s %d" % [[a.x, a.z, a.a] if a else [], Play.S.lib.keys(), Play.S.bound.values(), Build.pieces.size()]
 	if sig == _sig: return
 	_sig = sig
 	for q in _shelf: q[1].queue_free()
 	_shelf = []
 	if a == null: return
-	var ids: Array = Play.S.lib.keys()
-	for i in ids.size():
-		var id: String = ids[i]
-		var w := _stands(i, ids.size())
-		var u: float = w.x
-		var at := _by(a, sin(u) * (w.y + 0.2), -cos(u) * w.y)
+	var free := _stands(a, Play.S.lib.size())
+	var i := 0
+	for id: String in Play.S.lib:
+		var u: float = free[i].u
+		var at: Vector3 = free[i].at
 		var m := Rite.stand("rune_" + id + ("" if on(id) else "_off"), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a - u * 0.7, 0.04 * (i % 2)))
 		_shelf.append([id, m, at])
+		i += 1
 
-## Where the i-th of n stones stands: (how far round, how far out). The first nine in a bow behind the altar, twelve more behind those, and fifteen behind them.
-static func _stands(i: int, n: int) -> Vector2:
-	var row := 0
-	var room := 9
-	while i >= room:
-		i -= room
-		n -= room
-		row += 1
-		room += 3
-	n = mini(n, room)
-	var out := 2.5 + 1.15 * row
-	return Vector2((i - (n - 1) / 2.0) * 1.08 / out, out)
+## Where n stones stand, the first in the middle behind the altar and the others out to both sides, nine in the first bow, three more in each behind it: [{u: how far round, at}]. Nothing is set in a fire,
+## a wall, a tree or the water, and a stone keeps its place when others come.
+static func _stands(a: Variant, n: int) -> Array:
+	var l := []
+	for row in 7:
+		var out := 2.5 + 1.15 * row
+		for i in 9 + 3 * row:
+			var u := (i + 1) / 2 * (1.0 if i % 2 else -1.0) * 1.08 / out
+			var at := _by(a, sin(u) * (out + 0.2), -cos(u) * out)
+			if row < 6 and not _bare_ground(at, a): continue
+			l.append({"u": u, "at": at})
+			if l.size() >= n: return l
+	while l.size() < n: l.append({"u": 0.0, "at": _by(a, 0.0, -2.5)})
+	return l
+
+static func _bare_ground(at: Vector3, a: Variant) -> bool:
+	if absf(at.y - a.y) > 1.6 or at.y < 0.25: return false
+	for q in Build.pieces: if q != a and Vector2(q.x - at.x, q.z - at.z).length() < 1.15: return false
+	return Things.near(at.x, at.z).all(func(w: Array) -> bool: return Vector2(w[0] - at.x, w[1] - at.z).length() > w[2] + 0.3)
 
 static var _t := 0.0
 static func tick(dt: float) -> void:

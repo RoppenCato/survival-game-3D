@@ -71,7 +71,7 @@ func let_go_at(b: Foe, arms: String, after := 100) -> void:
 	if arms != "throwAxe":
 		Fight.guard(true)
 		await beat(12 if arms.ends_with("Spear") else 120)
-		_look_at(b)
+		if is_instance_valid(b): _look_at(b)      # (the ring takes them away when he is far from it)
 	Fight.press(true)
 	Fight.press(false)
 	await beat(after)
@@ -130,7 +130,7 @@ func _heavies() -> void:
 				var did := false
 				match id:
 					"stoneBiter": did = lost(far) > 8.0
-					"whirl": did = lost(a) > 5.0 and lost(by) > 5.0
+					"whirl": did = lost(a) > (5.0 if step_ < 2 or arms != "ironSword" else 34.0) and lost(by) > 5.0
 					"reaper": did = lost(far) > 8.0 and (far.marks.has("bleeding") or lost(far) > 12.0)
 					"thor": did = lost(a) > 25.0 and (step_ == 0 or lost(far) > 12.0)
 					"hawk": did = lost(a) > 14.0 and main.hero.p.distance_to(a.p) < 4.5
@@ -266,20 +266,36 @@ func _dashes() -> void:
 	for step_ in 3:
 		with("raven", step_, ["ironSword"])
 		Arena.clear()
-		main.hero.place(Arena.at, PI)
-		main.view.yaw = PI
+		var w := _shore()      # off a height, out over the sea
+		var out_ := atan2(w.x - Arena.at.x, w.z - Arena.at.z)
+		main.hero.place(w, out_)
+		main.hero.swim = false
+		main.hero.ground = false
+		main.hero.p.y = 12.0
+		main.view.yaw = out_
 		main.view.pitch = 0.1
-		await beat(3)
+		await beat()
 		Fight.dash()
 		var t := 0.0
-		while t < 24.0:
+		var long := 0.0
+		var stood := 0
+		var furthest := 0.0
+		while t < 40.0 and (t < 0.2 or not main.hero.ground and not main.hero.swim):
+			var was: Vector3 = main.hero.p
 			await beat()
 			t += T
-			if t > 0.2 and main.hero.ground: break
-		ok("the raven, age %d, glides" % step_, t > 2.6 and dist(Arena.at.x, Arena.at.z) > 14.0 and RuneMoves._wings == null, "%.1f s in the air, %.0f m" % [t, dist(Arena.at.x, Arena.at.z)])
+			var now: Vector3 = main.hero.p
+			var step_long := Vector2(now.x - was.x, now.z - was.z).length()
+			long += step_long
+			if t > 1.5 and step_long < 0.06: stood += 1
+			furthest = minf(furthest, Land.coast(now.x, now.z))
+		await beat(2)
+		ok("the raven, age %d, glides" % step_, t > [6.0, 9.0, 13.0][step_] and long > 50.0 and RuneMoves._wings == null, "%.1f s in the air, %.0f m" % [t, long])
+		ok("  along the shore, and meets no wall of air", stood == 0 and furthest > -11.5, "stood still %d times, %.1f m off the land" % [stood, -furthest])
 	# let go of in the air, and a blow out of it
 	with("raven", 1, ["ironSword"])
 	var c := post("farmer", 9.0)
+	await beat(4)
 	Fight.dash()
 	await beat(60)
 	Fight.dash()
@@ -319,6 +335,17 @@ func _all_solids() -> Array:
 			for w: Array in Things.near(x0 + i * 5.0, z0 + j * 5.0): if not w in l: l.append(w)
 	return l
 
+## A little way out from the beach.
+func _shore() -> Vector3:
+	for r in range(20, 400, 3):
+		for i in 24:
+			var a := i / 24.0 * TAU
+			var x: float = Arena.at.x + sin(a) * r
+			var z: float = Arena.at.z + cos(a) * r
+			var c := Land.coast(x, z)
+			if c < -3.0 and c > -6.0: return Vector3(x, -0.6, z)
+	return Vector3.ZERO
+
 func _water() -> Vector3:
 	for r in range(20, 400, 5):
 		for i in 24:
@@ -332,6 +359,7 @@ func _water() -> Vector3:
 
 func _shots() -> void:
 	for id: String in Runes.of("shot"):
+		if main.args.has("rune") and main.args.rune != id: continue
 		for arms: String in ["bow", "crossbow", "throwAxe", "raidSpear"]:
 			for step_: int in [0, 1, 2] if arms == "bow" else [1]:
 				with(id, step_, [arms], false)
@@ -388,7 +416,7 @@ func _gifts() -> void:
 		await beat(12)
 		Fight.press(true)
 		Fight.press(false)
-		await beat(26)
+		await beat(50)
 		bit["leap%s" % on] = lost(a)
 		bit["open%s" % on] = a.open
 		await beat(60)
@@ -483,6 +511,7 @@ func _gifts() -> void:
 		ok("the Stone guard, age %d" % step_, Runes.guard(0.4) < 0.21)
 	with("einherjar", 0, ["ironSword"], true)
 	a = post("axeman", 1.5)
+	await beat(2)
 	Play.S.hp = 2.0
 	Fight.struck(60.0, a, {})
 	await beat(5)
@@ -566,6 +595,7 @@ func _odd() -> void:
 				main.hero.down = false
 			await beat(100)
 			if main.hero.p.y < -30.0 or not main.hero.p.is_finite(): ok("%s, %s: he is where he may be" % [id, where], false, str(main.hero.p))
+			if id == "raven" and not where in ["dead", "gone"]: await until(func() -> bool: return not RuneMoves.running(), 30.0)
 			if RuneMoves.running(): ok("%s, %s: it has ended" % [id, where], false, str(RuneMoves._run.id))
 			if RuneMoves._away: ok("%s, %s: his shield is home" % [id, where], false)
 		RuneFx.clear()
@@ -621,7 +651,7 @@ func _kinds() -> void:
 		var slot: String = Runes.DEF[id].slot
 		if not slot in Runes.MOVES or slot == "dash" and id != "seal": continue
 		var words := []
-		for kind: String in ["farmer", "axeman", "captain", "berserker", "wolf", "boar", "bear"]:
+		for kind: String in Arena.KINDS.map(func(q: Array) -> String: return q[0]):
 			with(id, 1, ["bow" if slot == "shot" else "ironSword"])
 			if slot == "shot": Play.S.gear.shield = null
 			Play.S.arrows = 40
