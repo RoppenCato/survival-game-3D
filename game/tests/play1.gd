@@ -270,11 +270,11 @@ func _altar() -> void:
 	await secs(3.0)
 	await pic("own1")
 	await secs(5.0)
-	var up: Array = Runes._rite.up
-	want(up.size() == 3, "three stones: %s" % [up.map(func(e): return e[0])])
-	await tp(up[1][2].x + 0.3, up[1][2].z + 1.1, up[1][2].x, up[1][2].z)
+	var up := Rite.up
+	want(up.size() == 3, "three stones: %s" % [up.map(func(e): return e.id)])
+	await tp(up[1].at.x + 0.3, up[1].at.z + 1.1, up[1].at.x, up[1].at.z)
 	await pic("own2", {"dist": 4.6, "pitch": 0.16})
-	var id: String = up[1][0]
+	var id: String = up[1].id
 	want(await use("Take"), "he takes " + id)
 	await secs(1.0)
 	await pic("own3", {"dist": 6.0, "pitch": 0.12})
