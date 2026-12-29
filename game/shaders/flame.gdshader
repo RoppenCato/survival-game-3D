@@ -6,6 +6,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 #include "res://shaders/common.gdshaderinc"
 instance uniform float size = 1.;
 instance uniform float turn = 0.;
+instance uniform float tall = 1.;       // lower under a kettle, or its tongues came up through the bottom
 instance uniform float upright = .75;   // how much it rises straight up whatever carries it leans
 varying vec2 v; varying flat float k; varying flat float spark; varying flat float sort; varying flat float there;
 void vertex(){
@@ -14,7 +15,7 @@ void vertex(){
   /* a fire on a post or in a basket over his head thins out before the eye with what bears it (thing.gdshaderinc, THIN): it hung in the air alone */
   { vec3 fp=at-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; float cl=max(length(ch),.1); there=at.y<uHero.y+1.5?1.:max(clamp((length(fp)-3.)/.9,0.,1.),smoothstep(cl-.9,cl-.25,dot(fp,ch)/cl)); }
   if(a.w<2.){ vec3 c=at+(MODEL_MATRIX*vec4(a.x*size,0.,a.y*size,0.)).xyz; vec3 r=vec3(VIEW_MATRIX[0].x,VIEW_MATRIX[1].x,VIEW_MATRIX[2].x);
-    c+=r*VERTEX.x*.74*(.45+.55*a.w)*size+up*(VERTEX.y*1.18-.05)*a.w*size; VERTEX=(VIEW_MATRIX*vec4(c,1.)).xyz; }
+    c+=r*VERTEX.x*.74*(.45+.55*a.w)*size+up*(VERTEX.y*1.18*tall-.05)*a.w*size; VERTEX=(VIEW_MATRIX*vec4(c,1.)).xyz; }
   else if(a.w<3.5){ /* a spark: born in the fire, drawn up and aside, gone after a second or two */
     sort=1.; float t=uTime*(.34+.22*k)+k*7., n=floor(t), f=t-n, s1=fract(sin(n*12.9+k*78.2)*43758.5), s2=fract(s1*57.31), s3=fract(s2*91.7);
     spark=1.-smoothstep(.55,1.,f); spark*=step(s3,.55); float h=f*(1.1+1.5*s2)*size*1.25;
