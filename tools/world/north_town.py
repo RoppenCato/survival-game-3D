@@ -9,13 +9,12 @@ from base import *
 HERE = os.path.dirname(os.path.abspath(__file__))
 C0 = (10., -132.)
 LANES = {'A': (79., 16.4), 'B': (96.5, 10.9), 'C': (114., 5.4)}          # how far out each lane lies, how high
-ENDS = {'A': (-40., 36.), 'B': (-37., 32.5), 'C': (-35., 31.)}          # and from where to where
+ENDS = {'A': (-35.6, 32.6), 'B': (-35.2, 32.2), 'C': (-34.9, 31.9)}     # and from where to where
+WEST, MID, EAST = -33., (9.5, 4.75, 0.), 30.                             # the flank ways run straight up, the one in the middle in a slow bend
 EDGE = (3.4, 4.6)                                                       # outside its middle a terrace falls to the next between these
 HALL = (66., 18.2)                                                      # where the hall's front stands, how high its floor
 SHORE = 1.5
-WAYS = [                                                                # from lane, to lane, th, half its width: the steps
-    ('C', 'B', 4.5), ('B', 'A', 0.), ('C', 'B', -33.8), ('B', 'A', -36.), ('C', 'B', 29.4), ('B', 'A', 31.),
-    ('L', 'C', 8.), ('L', 'C', -30.), ('L', 'C', 26.5)]
+WAYS = [(a, b, t) for t in (WEST, EAST) for a, b in (('L', 'C'), ('C', 'B'), ('B', 'A'))] + [('L', 'C', MID[0]), ('C', 'B', MID[1]), ('B', 'A', MID[2])]      # from lane, to lane, th: the steps
 MARKET = ('B', -13.8)                                                   # the market's great roof stands on lane B
 SIZE = {'cold_rowhouse_1': (5.9, 8.9), 'cold_rowhouse_2': (5.9, 8.9), 'cold_rowhouse_3': (5.9, 8.9), 'cold_home': (5.32, 5.68), 'cold_weaver': (6.7, 8.7), 'cold_longhouse': (8.8, 18.9), 'cold_rockhouse': (6.1, 6.7),
         'cold_store': (4.6, 4.9), 'cold_smithy': (6.9, 6.3), 'cold_bath': (5.34, 6.34), 'cold_trollhome': (9.0, 9.9), 'cold_hall': (13.04, 20.54), 'boathouse': (6., 9.)}
@@ -23,15 +22,15 @@ HIGH = {'cold_rowhouse_1': (3.6, 7.7), 'cold_rowhouse_2': (3.6, 7.7), 'cold_rowh
         'cold_smithy': (3.6, 6.6), 'cold_bath': (3.5, 5.7), 'cold_trollhome': (4.6, 9.6), 'cold_hall': (5.6, 12.4), 'boathouse': (3., 5.5)}
 R1, R2, R3 = 'cold_rowhouse_1', 'cold_rowhouse_2', 'cold_rowhouse_3'
 HO, WE, TR, RO, ST = 'cold_home', 'cold_weaver', 'cold_trollhome', 'cold_rockhouse', 'cold_store'
-# along each lane from west to east: the houses, None where steps or the market take the place (the gap is where WAYS says)
-ROWS = {'A': [[RO, TR, R2, HO], [R3, TR, RO]],
-        'B': [[R2, WE], [HO], [HO, R2, R1, R3]],
-        'C': [[R3, HO, R1], [R2, R3], [R1, WE, HO, R3]]}
-GAPS = {'A': [(-34.6, -8.6), (8.6, 30.)], 'B': [(-32.4, -21.2), (-6.6, 2.2 - 4.2), (2.2, 27.6)], 'C': [(-32.2, -20.6), (-7.4, 2.4), (6.6, 28.)]}
+# along each lane from west to east: the houses; GAPS, from where to where there is room for them between the steps and the market. A kind may have a name, by which somebody lives there
+ROWS = {'A': [[RO, TR + ':trolls', HO + ':skeggi'], [TR + ':olvir', R3 + ':snaefrid']],
+        'B': [[R2, WE + ':asgerd'], [HO + ':bard'], [HO, R2, R1, R3, RO]],
+        'C': [[R3, R1], [R2 + ':oddny', R3], [R1, WE, HO, R3, HO]]}
+GAPS = {'A': [(-29.4, -8.2), (8.2, 26.4)], 'B': [(-30.0, -20.7), (-7.1, -2.8), (2.8, 27.1)], 'C': [(-30.3, -21.0), (-6.9, 2.2), (7.3, 27.4)]}
 # by themselves: x, z, how they look out (0 south), what
-LOOSE = [('cold_longhouse', -44., 3., -10.), ('boathouse', -17., -6., 0.), ('boathouse', -8.5, -6.6, 0.), (ST, 40., -8.5, 14.), ('cold_bath', 53., 2., 24.), (HO, -62., 6., -16.), (R1, -72., 13., -24.), (ST, -56., 22., -20.),
+LOOSE = [('cold_longhouse:cookhouse', -44., 3., -10.), ('boathouse', -17., -6., 0.), ('boathouse', -8.5, -6.6, 0.), (ST + ':store', 40., -8.5, 14.), ('cold_bath', 53., 2., 24.), (HO + ':eilif', -62., 6., -16.), (R1, -72., 13., -24.), (ST, -56., 22., -20.),
          (R3, 70., -8., 18.), (HO, 80., 3., 26.), (WE, 84., 17., 20.),
-         ('cold_smithy', 90., -36., -20.), (HO, 92., -50., -28.), (ST, 86., -20., -30.)]
+         ('cold_smithy:smithy', 90., -36., -20.), (HO + ':ulfhild', 92., -50., -28.), (ST, 86., -20., -30.)]
 
 
 def sizes():
@@ -82,7 +81,7 @@ def ground(x, z):
         which = np.where((t > .5) & (side > 0), k + 1, which)
     # the hall's own floor, and the broad steps before it
     hw = ss(9.6, 7.6, np.abs(x - C0[0]))
-    T = np.where(r < 76, T + (np.interp(r, (HALL[0], HALL[0] + 1, HALL[0] + 5.2), (HALL[1], HALL[1], LANES['A'][1])) - T) * hw, T)
+    T = np.where(r < 76, T + (np.interp(r, (HALL[0], HALL[0] + 1.6, HALL[0] + 6.), (HALL[1], HALL[1], LANES['A'][1])) - T) * hw, T)
     # the steps
     for a, b, th0 in WAYS:
         r0, y0, r1, y1 = ends_of(a, b)
@@ -99,52 +98,66 @@ def ground(x, z):
 # ---------------------------------------------------------------- what stands there
 
 def houses():
-    """[(kind, x, z, yaw, floor)]: the yaw as the game counts it, 0 looks south."""
+    """[(kind, x, z, yaw, floor, name)]: the yaw as the game counts it, 0 looks south."""
     out = []
+    part = lambda k: (k.split(':') + [''])[:2]
     for n, parts in ROWS.items():
         R, y = LANES[n]
         for L, (a, b) in zip(parts, GAPS[n]):
+            L, N = zip(*map(part, L))
             w = [SIZE[k][0] + (1.0 if k != RO else 2.2) for k in L]
             back = [R - 3.5 - SIZE[k][1] * .72 for k in L]
             need = [np.degrees(q / r) for q, r in zip(w, back)]
             left = (b - a) - sum(need)
             if left < -.6: print('! row %s, %s: %.1f degrees too little' % (n, ' '.join(L), -left))
             t = a + max(0, left) / (2 * len(L))
-            for k, q in zip(L, need):
+            for k, q, who in zip(L, need, N):
                 th = t + q / 2
                 t += q + max(0, left) / len(L)
                 x, z = at(R - 3.5 - SIZE[k][1] / 2, th)
-                out.append((k, float(x), float(z), float(np.radians(th)), y))
+                out.append((k, float(x), float(z), float(np.radians(th)), y, who))
     x, z = at(HALL[0] - SIZE['cold_hall'][1] / 2, 0)
-    out.append(('cold_hall', x, z, 0., HALL[1]))
-    for k, x, z, a in LOOSE: out.append((k, x, z, float(np.radians(a)), None))
+    out.append(('cold_hall', x, z, 0., HALL[1], 'hall'))
+    for k, x, z, a in LOOSE: out.append((part(k)[0], x, z, float(np.radians(a)), None, part(k)[1]))
     return out
 
 
 def lanes():
-    """The roofs over the lanes, piece by piece: [(piece, x, z, yaw, y)]; a straight piece runs along its own z."""
+    """What stands over the lanes: [(piece, x, z, yaw, y, how much longer than it is made)]. A straight piece runs along its own z; a crossing's arms are south, north, east as it is made (tee: no west)."""
     out = []
     mx, mz = at(LANES['B'][0], MARKET[1])
-    out.append(('cold_market', mx, mz, np.radians(MARKET[1]), LANES['B'][1]))
+    out.append(('cold_market', mx, mz, np.radians(MARKET[1]), LANES['B'][1], 1.))
+    nodes = {'A': [(WEST, 'corner', 0), (MID[2], 'cross', 0), (EAST, 'corner', -90)], 'B': [(WEST, 'tee', 0), (MID[2], 'tee', 90), (MID[1], 'tee', -90), (EAST, 'tee', 180)],
+             'C': [(WEST, 'tee', 0), (MID[1], 'tee', 90), (MID[0], 'tee', -90), (EAST, 'tee', 180)]}
     for n, (R, y) in LANES.items():
-        a, b = ENDS[n]
-        stops = [(a, b)]
-        if n == MARKET[0]:
-            q = np.degrees(9.5 / R)
-            stops = [(a, MARKET[1] - q), (MARKET[1] + q, b)]
-        for a, b in stops:
-            k = max(1, int(round(np.radians(b - a) * R / 4.)))
+        half = np.degrees(4. / R)
+        stops = []
+        for th, kind, turn in sorted(nodes[n]):
+            x, z = at(R, th)
+            out.append((f'cold_lane_{kind}', x, z, np.radians(th + turn), y, 1.))
+            stops.append((th - half, th + half))
+        if n == MARKET[0]: stops.append((MARKET[1] - np.degrees(10.1 / R), MARKET[1] + np.degrees(10.1 / R)))
+        stops.sort()
+        for (_, a), (b, _) in zip(stops, stops[1:]):
+            long = np.radians(b - a) * R
+            if long < .25: continue
+            k = max(1, int(round(long / 4.)))
             for i in range(k):
                 th = a + (b - a) * (i + .5) / k
                 x, z = at(R, th)
-                out.append(('cold_lane_%d' % (1 + (i * 5 + len(out)) % 3), x, z, np.radians(th) + np.pi / 2, y))
+                out.append((f'cold_lane_{1 + (i * 2 + len(out)) % 3}' if long / k > 2.5 else 'cold_lane_1', x, z, np.radians(th) + np.pi / 2, y, long / k / 4. * 1.045))
     for a, b, th in WAYS:
         r0, y0, r1, y1 = ends_of(a, b)
-        k = max(1, int(round((r0 - r1 - .6) / 4.)))
+        lo, hi = (r0 - 1.2 if a == 'L' else LANES[a][0] - 4.), LANES[b][0] + 4.
+        k = max(1, int(round((lo - hi) / 4.)))
+        h = lambda r: y0 + (y1 - y0) * np.clip((r0 - r) / (r0 - r1), 0, 1)
         for i in range(k):
-            r = r0 + (r1 - r0) * (i + .5) / k
+            r = lo + (hi - lo) * (i + .5) / k
             x, z = at(r, th)
-            out.append(('cold_lane_1', x, z, np.radians(th), y0 + (y1 - y0) * (i + .5) / k))
+            out.append(('cold_lane_1', x, z, np.radians(th), h(r), (lo - hi) / k / 4. * 1.02))
+        if a == 'L':
+            x, z = at(lo + 1., th)
+            out.append(('cold_lane_mouth', x, z, np.radians(th), h(lo + 1.), 1.))
     return out
 
 
@@ -154,10 +167,10 @@ def corners(x, z, yaw, w, l):
 
 
 def draw(d, to, scale):
-    for k, x, z, a, y in lanes():
-        P = corners(x, z, a, *((19, 19) if k == 'cold_market' else (6.6, 4)))
+    for k, x, z, a, y, long in lanes():
+        P = corners(x, z, a, *((19, 19) if k == 'cold_market' else (6.6, 2.4) if 'mouth' in k else (6.6, 4 * long) if k[-1] in '123' else (8, 8)))
         d.polygon([to(p) for p in P], outline=(150, 100, 40), fill=(232, 214, 180) if scale > 3 else None)
-    for k, x, z, a, y in houses():
+    for k, x, z, a, y, _ in houses():
         P = corners(x, z, a, *SIZE[k])
         d.polygon([to(p) for p in P], outline=(20, 20, 30), fill=(70, 60, 80))
         m = np.array(P[2]) / 2 + np.array(P[3]) / 2
@@ -193,10 +206,10 @@ def raster(k):
         W[q] = np.where(m[..., None], roof, W[q])
 
     g = lambda X, Z: float(bil(H, np.array([X - x0]), np.array([Z - z0]))[0])
-    for n, X, Z, a, y in lanes():
+    for n, X, Z, a, y, _ in lanes():
         if n == 'cold_market': lay(X, Z, a, 17., 19., 4.0, 12.2, y, .5, False)
         else: lay(X, Z, a, 5.2, 4.1, 3.8, 6.35, y, .7, False)
-    for n, X, Z, a, y in houses(): lay(X, Z, a, *SIZE[n], *HIGH[n], g(X, Z) if y is None else y, .5, True)
+    for n, X, Z, a, y, _ in houses(): lay(X, Z, a, *SIZE[n], *HIGH[n], g(X, Z) if y is None else y, .5, True)
     return R, W
 
 

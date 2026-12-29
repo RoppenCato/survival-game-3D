@@ -83,9 +83,11 @@ def ledges(M, x, z, t, seed, how):
     return M + (((np.floor(k) + .30 * f + .70 * ss(.50, .90, f)) - w) * t - M) * how
 
 
-def kaldey():
-    """The island's heights (H), metres to the shore (C), and what else the rest wants to know."""
-    x, z = np.meshgrid(X0 + np.arange(WIDE + 1.), Z0 + np.arange(DEEP + 1.))
+def grid(): return np.meshgrid(X0 + np.arange(WIDE + 1.), Z0 + np.arange(DEEP + 1.))
+
+
+def kaldey(x, z):
+    """The island's heights (H), metres to the shore (C), and what else the rest wants to know, on a grid of a point each metre."""
     wx, wz = x + fbm(x, z, 60, 401) * 13 + noise(x, z, 14, 402) * 2, z + fbm(x, z, 60, 411) * 13 + noise(x, z, 14, 412) * 2
     F = line(FJORD, 1.)
     D, K = to_line(x, z, F, 130)
@@ -235,7 +237,7 @@ def from_the_boat(k, path, eye, look, up=5.2, fov=54., w=1720, h=720, reach=640)
 if __name__ == '__main__':
     import os, time
     t = time.time()
-    k = kaldey()
+    k = kaldey(*grid())
     print('%.0f s; the highest %.0f m; land %.0f m2' % (time.time() - t, k['H'].max(), k['m'].sum()))
     for n, L in k['ways'].items(): print(n, len(L), 'm, steepest %.2f' % np.abs(np.diff(bil(k['H'], L[:, 0] - X0, L[:, 1] - Z0))).max())
     out = sys.argv[2]
