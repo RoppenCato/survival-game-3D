@@ -992,7 +992,7 @@ static func _hit(s: Stone, first: bool) -> void:
 	var top := s.at + Vector3(0, TALL[s.k] * 0.92, 0)
 	Bolt.onto(top, 1.0 if first else 0.95, {"burn": false})
 	var writes: bool = village() and s.id != ""
-	Play.later(Bolt.LEAD, func() -> void:
+	Play.later(Bolt.LEAD + 0.03, func() -> void:
 		if not _on or not is_instance_valid(s.m): return
 		if writes:
 			s.hot = 1.0
