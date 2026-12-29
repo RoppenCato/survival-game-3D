@@ -3,40 +3,73 @@ its own street; the ground is then drawn over streets, squares, floors and the w
 import numpy as np
 from base import along, fill, ss, blur, fbm
 from south_land import ROCK, QUAY, rock_d, hill
+from south_wall import follow, ends, yaw, SPAN, STEP
 
 SEED = 4021
 BOX = (-190., -30., 190., 420.)          # x0, z0, x1, z1: the ground this file has a say in
-RISE = 1.5                               # the wall's steps
 
 # name: how broad, what it is paved with, the points it goes through (x, z, y), and how the houses stand along it: '' none, 'L' and 'R' on that side only (left and right as one goes along)
 STREETS = {
-    'strand': (7.0, 'plank', [(-150, 372, 3.0), (-95, 374, 2.5), (-40, 377, 2.3), (0, 378, 2.3), (45, 377, 2.3), (100, 374, 2.5), (150, 371, 3.0)], ''),
+    'strand': (7.0, 'planks', [(-150, 372, 3.0), (-95, 374, 2.5), (-40, 377, 2.3), (0, 378, 2.3), (45, 377, 2.3), (100, 374, 2.5), (150, 371, 3.0)], ''),
     'gateway': (6.4, 'cobble', [(0, 380, 2.3), (0, 366, 3.2), (0, 352, 4.2), (0, 338, 4.8)], ''),
-    'long': (5.6, 'cobble', [(0, 340, 4.7), (-4, 325, 6.0), (5, 308, 7.6), (6, 292, 8.4), (-14, 276, 10.0), (-38, 262, 12.2), (-50, 243, 15.0), (-36, 224, 18.0), (-6, 214, 21.0), (28, 209, 24.0), (54, 194, 27.4), (56, 175, 30.4), (36, 163, 33.0), (10, 160, 34.4), (-14, 148, 37.4), (-37, 135, 41.0),
-             (-41, 119, 44.4), (-24, 107, 47.8), (6, 102, 51.0), (36, 98, 55.0), (56, 84, 59.4), (63, 64, 64.4), (59, 48, 68.6), (48, 42, 70.0), (36, 41, 70.0)], 'LR'),
+    'long': (5.6, 'cobble', [(0, 340, 4.7), (-4, 325, 6.0), (5, 308, 7.6), (6, 292, 8.4), (-14, 276, 10.0), (-38, 262, 12.2), (-50, 243, 15.0), (-36, 224, 18.0), (-6, 214, 21.0), (28, 209, 24.0), (54, 194, 27.4), (56, 175, 30.4), (36, 163, 33.0), (10, 160, 34.4), (-14, 148, 37.6), (-37, 135, 41.4),
+             (-41, 119, 45.2), (-24, 107, 49.0), (6, 102, 52.6), (36, 98, 57.0), (57, 84, 62.6), (66, 64, 68.6), (63, 48, 73.4), (54, 42, 76.0), (40, 42, 76.0)], 'LR'),
     'west': (4.2, 'earth', [(-4, 326, 6.0), (-40, 325, 6.4), (-76, 314, 7.8), (-97, 292, 10.0), (-100, 264, 12.6), (-84, 246, 14.4), (-50, 243, 15.0)], 'LR'),
-    'east': (4.2, 'earth', [(-1, 332, 5.4), (40, 331, 6.0), (78, 319, 7.6), (101, 296, 9.8), (104, 266, 12.8), (92, 238, 17.6), (76, 214, 22.6), (54, 194, 27.4)], 'LR'),
+    'east': (4.2, 'earth', [(-1, 332, 5.4), (40, 331, 6.0), (78, 319, 7.6), (101, 296, 9.8), (104, 266, 12.8), (92, 238, 17.2), (76, 214, 22.2), (54, 194, 27.4)], 'LR'),
     'cross': (4.0, 'earth', [(18, 293, 8.4), (56, 288, 9.0), (100, 296, 9.8)], 'LR'),
     'kiln': (3.6, 'earth', [(-14, 276, 10.0), (-54, 285, 9.8), (-97, 292, 10.0)], 'LR'),
     'steps': (3.6, 'stair', [(16, 282, 8.8), (15, 258, 13.2), (8, 236, 17.4), (4, 212, 21.6)], 'LR'),
     'middle': (3.6, 'earth', [(15, 258, 13.2), (46, 254, 13.6), (76, 262, 13.0), (104, 266, 12.8)], 'LR'),
     'westgate': (4.2, 'earth', [(-124, 262, 12.4), (-100, 264, 12.6)], ''), 'eastgate': (4.2, 'earth', [(128, 258, 13.4), (104, 266, 12.8)], ''),
-    'church': (4.0, 'cobble', [(-36, 224, 18.0), (-64, 220, 21.6), (-87, 203, 26.0), (-90, 180, 30.0), (-76, 157, 34.8), (-56, 144, 38.4), (-37, 135, 41.0)], 'LR'),
+    'church': (4.0, 'cobble', [(-36, 224, 18.0), (-64, 220, 21.2), (-87, 203, 25.4), (-92, 180, 29.6), (-79, 157, 34.6), (-57, 144, 38.4), (-37, 135, 41.4)], 'LR'),
     'priest': (3.4, 'stair', [(4, 212, 21.6), (-9, 198, 26.6), (-23, 189, 31.0), (-32, 186, 32.4)], ''),
-    'upper': (4.0, 'cobble', [(54, 194, 27.4), (80, 188, 29.6), (88, 166, 33.4), (80, 142, 38.4), (66, 122, 43.6), (44, 112, 48.6), (24, 104, 51.6)], 'LR'),
-    'hoist': (3.4, 'stair', [(12, 152, 35.0), (10, 134, 41.0), (4, 116, 47.0), (3, 104, 50.6)], 'LR')}
+    'upper': (4.0, 'cobble', [(54, 194, 27.4), (80, 187, 29.0), (90, 166, 32.0), (84, 142, 37.4), (66, 122, 43.8), (44, 112, 49.4), (24, 104, 52.4)], 'LR'),
+    'hoist': (3.4, 'stair', [(12, 152, 35.4), (10, 134, 41.8), (4, 116, 48.4), (3, 104, 52.4)], 'LR')}
 
 # squares: x, z, half its breadth and depth, turned, y, what with
-SQUARES = {'market': (6, 293, 21, 13.5, .10, 8.5, 'cobble'), 'cloth': (14, 163, 17, 10.5, -.12, 34.4, 'cobble'), 'harbour': (0, 383, 26, 9, 0, 2.2, 'plank'), 'top': (6, 104, 10, 6, 0, 51.0, 'cobble'), 'mint': (-44, 238, 9, 7, .4, 15.6, 'cobble')}
+SQUARES = {'market': (6, 293, 21, 13.5, .10, 8.5, 'cobble'), 'cloth': (14, 163, 17, 10.5, -.12, 34.4, 'cobble'), 'harbour': (0, 383, 26, 9, 0, 2.2, 'planks'), 'top': (6, 104, 10, 6, 0, 52.7, 'cobble'), 'mint': (-44, 238, 9, 7, .4, 15.6, 'cobble')}
 
 # the churchyard: an oval on a ledge of its own; the church lies along x with its door in the south and its tower in the west
 CHURCH = {'x': -46., 'z': 186., 'a': 25., 'b': 17., 'y': 32.6, 'turn': -.10}
 
-# The wall goes from tower to tower: (x, z, what stands there). The west side first, from the south gate to the castle's rock; then the east.
-WALL_W = [(0, 353, 'gate'), (-37, 353, 'drum'), (-74, 343, 'half'), (-104, 317, 'drum'), (-119, 285, 'half'), (-124, 262, 'small'), (-121, 238, 'half'), (-112, 202, 'drum'), (-99, 167, 'half'), (-83, 134, 'drum'), (-64, 104, 'half'), (-47, 76, 'end')]
-WALL_E = [(0, 353, 'gate'), (38, 354, 'drum'), (77, 345, 'half'), (109, 319, 'drum'), (125, 284, 'half'), (128, 258, 'small'), (124, 232, 'half'), (114, 196, 'drum'), (105, 160, 'half'), (95, 128, 'drum'), (87, 96, 'half'), (80, 66, 'drum'), (68, 36, 'half'), (50, 14, 'end')]
+# The line the wall follows from the great gate to the castle's rock, west and east, and what stands on it (south_wall.py)
+GATE = (0., 353., 4.4)
+WEST = [(0, 353), (-14, 353), (-40, 352), (-74, 343), (-103, 317), (-119, 285), (-124, 262), (-122, 238), (-113, 202), (-101, 167), (-86, 134), (-67, 104), (-42, 76)]
+WEST_ON = [(-34, 353, 'drum'), (-72, 344, 'half'), (-104, 316, 'cone'), (-118, 287, 'half'), (-124, 262, 'saddle'), (-122, 236, 'drum'), (-112, 200, 'roofed'), (-100, 165, 'drum'), (-84, 132, 'half'), (-68, 105, 'cone')]
+EAST = [(0, 353), (14, 353), (42, 353), (78, 344), (109, 318), (125, 284), (128, 258), (125, 232), (116, 196), (108, 160), (99, 128), (92, 98), (82, 72), (58, 52)]
+EAST_ON = [(35, 353, 'drum'), (74, 345, 'roofed'), (108, 319, 'drum'), (124, 286, 'half'), (128, 258, 'saddle'), (125, 230, 'cone'), (116, 196, 'half'), (108, 160, 'drum'), (99, 128, 'roofed'), (91, 97, 'drum')]
+CASTLE_ON = [(20, 'cone'), (62, 'half'), (104, 'cone'), (150, 'half'), (196, 'cone'), (240, 'half'), (282, 'cone'), (338, 'cone')]          # degrees round the rock from the gate in the east, southward
 
-ROOM = {'gate': 7.0, 'small': 3.0, 'drum': 4.3, 'half': 3.9, 'end': 0.}
+
+def castle_line(inn=4.6):
+    """The castle's wall: along the edge of its rock, from the gate in the east round by the south."""
+    q, t = ROCK, np.linspace(0, 2 * np.pi, 120, endpoint=False)
+    r = 1 + .045 * np.sin(3 * t + 1.0) + .03 * np.sin(5 * t + 2.2) - inn / min(q['a'], q['b'])
+    n = (np.abs(np.cos(t)) ** 2.5 + np.abs(np.sin(t)) ** 2.5) ** (1 / 2.5)
+    return np.stack([q['x'] + np.cos(t) / n * r * q['a'], q['z'] + np.sin(t) / n * r * q['b']], 1)
+
+
+def walls(ground):
+    """The town's wall in two halves, west and east, and the castle's ring. The streets that go out by the side gates are led to where these came to stand."""
+    W = follow(WEST, WEST_ON, ground, 1, 'gate', y=GATE[2], seed=3)
+    E = follow(EAST, EAST_ON, ground, -1, 'gate', y=GATE[2], seed=4)[1:]          # the great gate is in the west's half
+    C = castle_line()
+    marks = []
+    for d, k in CASTLE_ON:
+        i = int(round(d / 3)) % 120
+        marks.append((*C[i], k))
+    K = follow(C, marks, lambda x, z: ROCK['top'], 1, 'saddle', y=ROCK['top'], closed=True, plain=0, seed=5)
+    for k, P, inner in (('westgate', W, (-100, 264, 12.6)), ('eastgate', E, (104, 266, 12.8))):
+        q = next(q for q in P if q['k'] == 'saddle')
+        out = np.array([np.sin(yaw(q)), np.cos(yaw(q))])
+        a, b = np.array([q['x'], q['z']]) + out * 7, np.array([q['x'], q['z']]) - out * 5
+        STREETS[k] = (*STREETS[k][:2], [(*a, q['y']), (q['x'], q['z'], q['y']), (*b, q['y'] + .1), inner], '')
+    return W, E, K
+
+
+def town(W, E):
+    """What lies within the wall, as an outline."""
+    return np.vstack([ends(W)[::-1], ends(E)[::1], [[ROCK['x'] + 20, ROCK['z'] + 10], [ROCK['x'] - 20, ROCK['z'] + 10]]])
 
 
 def street(k):
@@ -68,73 +101,17 @@ def oval(x, z, q, p=3.):
     return (np.abs(u / q[2]) ** p + np.abs(v / q[3]) ** p) ** (1 / p)
 
 
-# ---------------------------------------------------------------- the wall, in lengths of six metres that bend by fifteen degrees or go up a step
-
-def run(a, b, ya, yb, out, rng):
-    """The lengths between two towers: how many, which of them bend, which go up; each as (x, z of its middle, turn, bend, y, step). out: +1 if the city lies to the left as one goes from a to b."""
-    A, B = np.array(a[:2], float), np.array(b[:2], float)
-    long, way = np.linalg.norm(B - A), np.arctan2(*(B - A)[::-1])
-    up = int(round((yb - ya) / RISE))
-    room = ROOM[a[2]] + ROOM[b[2]]
-    best = None
-    for n in range(1, int(long / 6) + 3):
-        for bends in range(0, 3 if n >= 4 else 2 if n >= 3 else 1):
-            if abs(up) > n - bends: continue
-            at = {0: [], 1: [n // 2], 2: [1, n - 2]}[bends]
-            P, h = [np.zeros(2)], 0.
-            M = []
-            for i in range(n):
-                t = np.radians(15) if i in at else 0.
-                c = 6 / t * 2 * np.sin(t / 2) if t else 6.
-                d = np.array([np.cos(h + t / 2 * out), np.sin(h + t / 2 * out)])
-                M.append((P[-1] + d * c / 2, h + t / 2 * out, t))
-                P.append(P[-1] + d * c)
-                h += t * out
-            chord = np.linalg.norm(P[-1])
-            gap = long - chord                    # what is left for the two towers to cover
-            bad = max(0, gap - room + 1.2) * 4 + max(0, 1.6 - gap) * 4 + abs(gap - room * .55) * .3 - bends * 1.1
-            if best is None or bad < best[0]: best = (bad, n, at, P, M, chord, gap)
-    _, n, at, P, M, chord, gap = best
-    turn = way - np.arctan2(P[-1][1], P[-1][0])
-    c, s = np.cos(turn), np.sin(turn)
-    R = np.array([[c, -s], [s, c]])
-    from_ = A + (B - A) / long * gap * (ROOM[a[2]] / max(room, .1))
-    free = [i for i in range(n) if i not in at]
-    ups = set() if up == 0 else set(np.array(free)[np.unique(np.round(np.linspace(0, len(free) - 1, abs(up) + 2)[1:-1]).astype(int))]) if abs(up) + 2 <= len(free) else set(free[:abs(up)])
-    k = 0
-    while len(ups) < abs(up):
-        if free[k] not in ups: ups.add(free[k])
-        k += 1
-    y, out_ = ya, []
-    for i, (m, h, t) in enumerate(M):
-        st = int(np.sign(up)) if i in ups else 0
-        p = from_ + R @ m
-        out_.append({'x': p[0], 'z': p[1], 'way': h + turn, 'bend': t, 'y': y, 'step': st, 'out': out})
-        y += st * RISE
-    return out_, gap
-
-
-def wall(ground, W, out, rng):
-    """The towers with their heights and the lengths between them."""
-    ys = [round(float(ground(q[0], q[1])) / RISE) * RISE for q in W]
-    T, L, gaps = [], [], []
-    for i, q in enumerate(W): T.append({'x': q[0], 'z': q[1], 'k': q[2], 'y': ys[i]})
-    for i in range(len(W) - 1):
-        r, g = run(W[i], W[i + 1], ys[i], ys[i + 1], out, rng)
-        L += r
-        gaps.append(round(g, 1))
-    return T, L, gaps
-
-
 # ---------------------------------------------------------------- the plots
 
-# what stands along the streets: name: breadth along the street, depth, how much of it there is in the harbour, the lower town, the upper town
-KINDS = {'narrow': (6.0, 9.0, 0, 9, 6), 'gable': (7.0, 11.0, 0, 7, 9), 'broad': (10.0, 7.5, 0, 3, 5), 'small': (5.0, 6.5, 0, 5, 1), 'shop': (7.5, 9.0, 0, 3, 3)}
+# what stands along the streets: which house (a row of assets/models/city_buildings.json), how much of it there is in the lower town and in the upper. Sizes come with the house (south_kit.size).
+KINDS = {'city_narrow_1': (8, 5), 'city_narrow_2': (7, 3), 'city_narrow_3': (6, 4), 'city_tall_1': (5, 9), 'city_tall_2': (4, 8), 'city_tall_3': (5, 7), 'city_broad_1': (3, 3), 'city_broad_2': (3, 4), 'city_merchant_1': (2, 5), 'city_merchant_2': (2, 5), 'city_poor_1': (5, 1), 'city_poor_2': (5, 1)}
+# so many houses stand together before there is a gap for a yard, a tree, a bed of leeks
+ROW_OF, GAP = (2, 4), (4.5, 10.)
 
 
-def lots(kinds=None, seed=SEED, keep=()):
-    """Every house of the town: kind, x, z, turn (its front looks along it: 0 is south), y, street. Laid from the middle of the town outward, so that the best streets are full."""
-    kinds = kinds or KINDS
+def lots(W, E, K, kinds, keep=(), seed=SEED):
+    """Every house of the town: kind, x, z, a (its front looks along it: 0 is south), y, street. kinds: {name: (wide, deep, share low, share high)}. keep: rectangles (x, z, half breadth, half depth, turn) that are taken.
+    Laid from the middle of the town outward, so that the best streets are full. Gives also the yards between them."""
     rng = np.random.default_rng(seed)
     cs = .5
     gx, gz = np.meshgrid(np.arange(BOX[0], BOX[2], cs), np.arange(BOX[1], BOX[3], cs))
@@ -150,45 +127,53 @@ def lots(kinds=None, seed=SEED, keep=()):
     taken |= oval(gx, gz, (c['x'], c['z'], c['a'], c['b'], c['turn']), 2.4) < 1.08
     taken |= rock_d(gx, gz) > -13.5
     for q in keep: taken |= in_box(gx, gz, q, .6) < 1
-    ring = np.array([p[:2] for p in WALL_W[::-1]] + [p[:2] for p in WALL_E[1:]], float)
-    town = poly(gx, gz, ring)
-    for a, b in zip(ring[:-1], ring[1:]): stamp(a + (b - a) * np.linspace(0, 1, int(np.linalg.norm(b - a) * 2))[:, None], 7.0)
-    for q in WALL_W + WALL_E: stamp(np.array([q[:2]]), 9.0)
-    free = town & ~taken
-    out = []
-    def fits(x, z, w, d, a):
-        n = np.arange(-w / 2 - .35, w / 2 + .36, .45), np.arange(-d / 2 - .2, d / 2 + .5, .45)
+    ring = town(W, E)
+    for q in W + E:
+        d = np.array([np.cos(q['h']), np.sin(q['h'])]) * SPAN.get(q['k'], 6.) / 2
+        stamp(np.array([q['x'], q['z']]) + np.linspace(-1, 1, 25)[:, None] * d, 6.0 if q['k'] == 'length' else 7.6 if q['k'] != 'gate' else 9.)
+    free = poly(gx, gz, ring) & ~taken
+    out, yards = [], []
+    def cells(x, z, w, d, a):
+        n = np.arange(-w / 2 - .35, w / 2 + .36, .45), np.arange(-d / 2 - .8, d / 2 + .5, .45)
         u, v = np.meshgrid(*n)
         px, pz = x + u * np.cos(a) + v * np.sin(a), z - u * np.sin(a) + v * np.cos(a)
-        i, j = ((px - BOX[0]) / cs).astype(int), ((pz - BOX[1]) / cs).astype(int)
+        return ((px - BOX[0]) / cs).astype(int), ((pz - BOX[1]) / cs).astype(int)
+    def fits(x, z, w, d, a):
+        i, j = cells(x, z, w, d, a)
         return i.min() >= 0 and j.min() >= 0 and i.max() < gx.shape[1] and j.max() < gx.shape[0] and free[j, i].all()
     names = list(kinds)
     ways = [(k, s) for k in ('long', 'church', 'upper', 'cross', 'west', 'east', 'steps', 'hoist', 'kiln', 'middle') for s in STREETS[k][3]]
+    last = None
     for k, s in ways:
         L = street(k)
         T, N = side(L)
         N = N if s == 'R' else -N
-        i = 3.
+        i, left = 3., int(rng.integers(*ROW_OF))
         while i < len(L) - 3:
             m = int(i)
             low = L[m, 1] > 226
-            share = np.array([kinds[n][3 if low else 4] for n in names], float)
+            share = np.array([kinds[n][2 if low else 3] * (n != last) for n in names], float)
             done = False
-            for n in rng.choice(names, size=min(4, (share > 0).sum()), replace=False, p=share / share.sum()):
+            for n in rng.choice(names, size=min(5, (share > 0).sum()), replace=False, p=share / share.sum()):
                 w, d = kinds[n][:2]
                 j = min(int(i + w / 2), len(L) - 1)
-                back = STREETS[k][0] / 2 + .55 + rng.random() ** 2 * 1.3 + d / 2
+                back = STREETS[k][0] / 2 + .55 + rng.random() ** 2 * 1.2 + d / 2
                 p = L[j, :2] + N[j] * back
-                a = np.arctan2(-N[j, 0], -N[j, 1])          # the front looks back at the street
+                a = np.arctan2(-N[j, 0], -N[j, 1])                     # the front looks back at the street
                 if fits(p[0], p[1], w, d, a):
-                    out.append({'k': str(n), 'x': p[0], 'z': p[1], 'a': a, 'w': w, 'd': d, 'y': float(L[j, 2]), 'street': k, 'low': bool(low)})
-                    taken_ = in_box(gx, gz, (p[0], p[1], w / 2, d / 2, a), .25) < 1
-                    free[taken_] = False
-                    i += w + (rng.random() * .9 + .3 if rng.random() < .78 else 1.8 + rng.random() * 1.6)          # wall to wall as a rule, an alley now and then
-                    done = True
+                    out.append({'k': str(n), 'x': float(p[0]), 'z': float(p[1]), 'a': float(a), 'w': w, 'd': d, 'y': float(L[j, 2]), 'street': k, 'low': bool(low)})
+                    free[in_box(gx, gz, (p[0], p[1], w / 2, d / 2, a), .3) < 1] = False
+                    left, last, done = left - 1, n, True
+                    i += w + rng.random() * .7 + .25
+                    if left <= 0:                                      # a yard
+                        g = rng.uniform(*GAP)
+                        j = min(int(i + g / 2), len(L) - 1)
+                        b = STREETS[k][0] / 2 + 3.6
+                        yards.append({'x': float(L[j, 0] + N[j, 0] * b), 'z': float(L[j, 1] + N[j, 1] * b), 'w': float(g), 'a': float(np.arctan2(-N[j, 0], -N[j, 1])), 'street': k, 'low': bool(low), 'y': float(L[j, 2])})
+                        i, left = i + g, int(rng.integers(*ROW_OF))
                     break
             if not done: i += 1.
-    return out, free, (gx, gz)
+    return out, yards, free, (gx, gz)
 
 
 def poly(x, z, P):
@@ -202,57 +187,50 @@ def poly(x, z, P):
 
 # ---------------------------------------------------------------- the ground under it all
 
-def lay(x, z, H, houses, T, L):
-    """The land's heights H (on the grid x, z) with the city in it. Gives the heights, and where stone or trodden ground lies: {kind: 0 to 1}."""
-    m, F = np.zeros(H.shape), np.zeros(H.shape)          # how firmly the height is given there, and which
+def lay(x, z, H, houses, W, E, K):
+    """The land's heights H (on the grid x, z) with the city in it. Gives the heights, where stone, earth and planks lie ({kind: 0 to 1}), and where the ground is given and must not be moved again."""
+    m, F = np.zeros(H.shape), np.zeros(H.shape)                        # how firmly the height is given there, and which
     near = np.full(H.shape, 1e9)
-    pave = {k: np.zeros(H.shape) for k in ('cobble', 'earth', 'plank', 'stair')}
+    pave = {k: np.zeros(H.shape) for k in ('cobble', 'earth', 'planks')}
     x0, z0, cs = x[0, 0], z[0, 0], x[0, 1] - x[0, 0]
     def cut(px, pz, r): return slice(max(0, int((pz - r - z0) / cs)), int((pz + r - z0) / cs) + 2), slice(max(0, int((px - r - x0) / cs)), int((px + r - x0) / cs) + 2)
-    def give(a, d, y, half):          # d: metres from its middle line; half: so far it is quite flat
-        f = d < half
-        k = f & (d < near[a])
-        F[a] = np.where(k, y, F[a]); near[a] = np.where(k, d, near[a]); m[a] = np.where(f, 1, m[a])
     # the wall's foot first, then plots, then what one walks on: the later has the last word
-    for q in L:
-        a = cut(q['x'], q['z'], 7)
-        u = (x[a] - q['x']) * np.cos(q['way']) + (z[a] - q['z']) * np.sin(q['way'])
-        v = -(x[a] - q['x']) * np.sin(q['way']) + (z[a] - q['z']) * np.cos(q['way'])
-        f = (np.abs(u) <= 3.3) & (np.abs(v) < 3.0)
-        F[a] = np.where(f, q['y'] + q['step'] * RISE * np.clip(u / 6 + .5, 0, 1) - .1, F[a]); m[a] = np.where(f, 1, m[a])
-    for q in T:
-        a = cut(q['x'], q['z'], 7)
-        f = np.hypot(x[a] - q['x'], z[a] - q['z']) < ROOM[q['k']] + 1.2
-        F[a] = np.where(f, q['y'], F[a]); m[a] = np.where(f, 1, m[a])
+    r = rock_d(x, z)
+    F[r > .8], m[r > .8] = ROCK['top'], 1
+    for q in W + E:
+        half = SPAN.get(q['k'], 6.) / 2
+        a = cut(q['x'], q['z'], half + 5)
+        c, s = np.cos(q['h']), np.sin(q['h'])
+        u, v = (x[a] - q['x']) * c + (z[a] - q['z']) * s, -(x[a] - q['x']) * s + (z[a] - q['z']) * c
+        f = (np.abs(u) <= half + .3) & (np.abs(v) < (3.1 if q['k'] == 'length' else 5.2)) & (r[a] < -3)
+        up = q['step']                                                 # it is higher toward where it goes, or toward where it came from
+        y = q['y'] + (STEP * np.clip(up * u / 6 + .5, 0, 1) if up else 0.) - .1
+        F[a] = np.where(f, y, F[a]); m[a] = np.where(f, 1, m[a])
     for q in houses:
-        a = cut(q['x'], q['z'], 10)
-        f = in_box(x[a], z[a], (q['x'], q['z'], q['w'] / 2, q['d'] / 2, q['a']), .75) < 1
+        a = cut(q['x'], q['z'], 11)
+        f = in_box(x[a], z[a], (q['x'], q['z'], q['w'] / 2, q['d'] / 2, q['a']), .7) < 1
         F[a] = np.where(f, q['y'], F[a]); m[a] = np.where(f, 1, m[a])
     c = CHURCH
     f = oval(x, z, (c['x'], c['z'], c['a'], c['b'], c['turn']), 2.4) < 1
     F[f], m[f] = c['y'], 1
-    r = rock_d(x, z)
-    F[r > 1.2], m[r > 1.2] = ROCK['top'], 1
     for k, q in SQUARES.items():
         o = oval(x, z, q, 4.)
         f = o < 1.04
         F[f], m[f] = q[5], 1
         pave[q[6]] = np.maximum(pave[q[6]], 1 - ss(.93, 1.03, o))
-    near[:] = 1e9
     for k, q in STREETS.items():
-        S = street(k)
-        for p in S:
+        for p in street(k):
             a = cut(p[0], p[1], q[0] / 2 + 2)
             d = np.hypot(x[a] - p[0], z[a] - p[1])
-            give(a, d, p[2], q[0] / 2 + .5)
-            pave[q[1]][a] = np.maximum(pave[q[1]][a], 1 - ss(q[0] / 2 - .55, q[0] / 2 + .45, d + .35 * np.sin(p[0] * .9 + p[1] * .7)))
+            f = (d < q[0] / 2 + .5) & (d < near[a])
+            F[a] = np.where(f, p[2], F[a]); near[a] = np.where(f, d, near[a]); m[a] = np.where(f, 1, m[a])
+            t = 'cobble' if q[1] == 'stair' else q[1]
+            pave[t][a] = np.maximum(pave[t][a], 1 - ss(q[0] / 2 - .55, q[0] / 2 + .45, d + .35 * np.sin(p[0] * .9 + p[1] * .7)))
     # between them the ground is stretched, inside the wall and a little outside it; further off it is the land as it was
-    ring = np.array([p[:2] for p in WALL_W[::-1]] + [p[:2] for p in WALL_E[1:]], float)
-    town = poly(x, z, ring)
-    zone = np.clip(blur(town.astype(float), 9 / cs) * 2, 0, 1)
-    hole = (m < .5) & ((zone > .02))
-    G = np.where(m > .5, F, H)
-    S = fill(G, hole & town, 80)
-    out = np.where(m > .5, F, H * (1 - zone) + np.where(town, S, H) * zone)
+    ring = poly(x, z, town(W, E))
+    zone = np.clip(blur(ring.astype(float), 9 / cs) * 2, 0, 1)
+    hole = (m < .5) & (zone > .02)
+    S = fill(np.where(m > .5, F, H), hole & ring, 80)
+    out = np.where(m > .5, F, H * (1 - zone) + np.where(ring, S, H) * zone)
     out = np.where(m > .5, out, blur(np.where(m > .5, F, out), 1.2 / cs))
     return out, pave, m > .5

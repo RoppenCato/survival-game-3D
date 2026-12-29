@@ -1,0 +1,152 @@
+"""The south's houses for water.py: Murray, AD's rows (assets/models/city_buildings.json: what he built and what the game must know of it) as buildings, and the one table that says which house stands for a calling or a kind of place.
+Vern, for Angus, GD, 2026-12-29."""
+import json, os
+import numpy as np
+from base import ROOT
+from water import spun, yaw_row
+import buildings
+
+AT = [os.path.join(ROOT, 'assets/models/city_buildings.json'), os.path.join(ROOT, '..', 'art', 'assets/models/city_buildings.json')]
+ROWS = {}
+for p in AT:
+    if os.path.exists(p):
+        ROWS = json.load(open(p, encoding='utf-8'))
+        break
+
+# Until Murray, AD has made a kind, one of home water's stands in its place: (kind, its breadth, its depth). One table, so that it is easily changed.
+INSTEAD = {'narrow': ('house', 8., 10.), 'tall': ('house', 8., 10.), 'broad': ('house', 10., 10.), 'merchant': ('house', 10., 10.), 'poor': ('store', 4., 4.)}
+SHOP = {'chair', 'stool', 'bench'}
+
+
+def kind(n): return n.split('_')[1]
+
+
+def there(n): return n in ROWS
+
+
+def size(n):
+    """How broad and how deep its plot is."""
+    if n in ROWS:
+        f = ROWS[n]['foot']
+        return f['x1'] - f['x0'], f['z1'] - f['z0']
+    return INSTEAD[kind(n)][1:]
+
+
+def floors(L):
+    """What one stands on, as the game's rectangles (x0, x1, z0, z1, y, to, a): Murray, AD gives them as outlines with a height at every corner. A level one is cut into strips, a slope is a rectangle that is turned the way it rises."""
+    out = []
+    for s in L:
+        if 'q' not in s:
+            out.append({k: s[k] for k in ('x0', 'x1', 'z0', 'z1', 'y', 'to') if k in s})
+            continue
+        P, Y = np.array(s['q'], float), np.array(s['y'], float)
+        if np.ptp(Y) > .02:
+            lo, hi = P[Y < Y.mean()].mean(0), P[Y > Y.mean()].mean(0)
+            n = float(np.hypot(*(hi - lo)))
+            u = (hi - lo) / n
+            wide = np.ptp(P @ np.array([-u[1], u[0]]))
+            m = (lo + hi) / 2
+            out.append(dict(x0=m[0] - wide / 2, x1=m[0] + wide / 2, z0=m[1] - n / 2, z1=m[1] + n / 2, y=float(Y.min()), to=float(Y.max()), a=float(np.arctan2(u[0], u[1]))))
+            continue
+        e = P[1] - P[0]
+        if len(P) == 4 and abs((P[2] - P[1]) @ e) < .02 and abs((P[3] - P[0]) @ e) < .02:           # it is one already, turned perhaps
+            m, a, b = P.mean(0), float(np.hypot(*e)), float(np.hypot(*(P[2] - P[1])))
+            t = float(np.arctan2(-e[1], e[0]))
+            if abs(np.sin(2 * t)) < .001: out.append(dict(x0=P[:, 0].min(), x1=P[:, 0].max(), z0=P[:, 1].min(), z1=P[:, 1].max(), y=float(Y[0])))
+            else: out.append(dict(x0=m[0] - a / 2, x1=m[0] + a / 2, z0=m[1] - b / 2, z1=m[1] + b / 2, y=float(Y[0]), a=t))
+            continue
+        z = np.unique(np.round(P[:, 1], 2))
+        if np.ptp(z) > 1.5: z = np.linspace(z[0], z[-1], max(3, int(np.ptp(z) / .75) + 1))
+        for a, b in zip(z[:-1], z[1:]):
+            X = []
+            for t in (a + .02, (a + b) / 2, b - .02):                  # from where to where it reaches there
+                c = [p[0] + (q[0] - p[0]) * (t - p[1]) / (q[1] - p[1]) for p, q in zip(P, np.roll(P, -1, 0)) if (p[1] > t) != (q[1] > t)]
+                if len(c) > 1: X.append((min(c), max(c)))
+            if not X: continue
+            x0, x1 = np.mean([v[0] for v in X]), np.mean([v[1] for v in X])
+            if x1 - x0 > .1: out.append(dict(x0=float(x0), x1=float(x1), z0=float(a), z1=float(b), y=float(Y[0])))
+    return out
+
+
+def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
+    """One of the city's pieces with its floors and what stops him: a length of wall, a tower, a gate with its leaves. a: its yaw."""
+    q = ROWS[n]
+    at = lambda u, v: (round(float(x + spun(u, v, a)[0]), 3), round(float(z + spun(u, v, a)[1]), 3))
+    w.row(n, yaw_row(a), (x, y, z), tint)
+    for e in q.get('walls', []): w.walls.append([*at(e[0], e[1]), *at(e[2], e[3]), max(.06, e[4]), round(y + e[6], 3), round(y + e[5], 3), 0.])
+    for r in floors(q.get('stands', [])):
+        c, t = at((r['x0'] + r['x1']) / 2, (r['z0'] + r['z1']) / 2), a + r.get('a', 0.)
+        u, v = (r['x1'] - r['x0']) / 2, (r['z1'] - r['z0']) / 2
+        w.slabs.append({'x0': c[0] - u, 'x1': c[0] + u, 'z0': c[1] - v, 'z1': c[1] + v, 'y': round(y + r['y'], 3), **({'to': round(y + r['to'], 3)} if 'to' in r else {}), 'a': float(np.arctan2(np.sin(t), np.cos(t)))})
+    for t in q.get('things', []):
+        if t['n'] in w.stock.shapes: w.row(t['n'], yaw_row(a + np.radians(t.get('yaw', 0.))), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
+    for t in q.get('gates', []):                                       # its leaves, laid open
+        w.row(t['shape'], yaw_row(a + np.radians(t['open'])), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
+    t = q.get('grate')
+    if t: w.row(t['shape'], yaw_row(a), (at(t['x'], t['z'])[0], y + t['up'], at(t['x'], t['z'])[1]))
+
+
+def building(w, n):
+    """A row as water.py keeps a building: everything about the middle of its plot, its front to the south."""
+    made = w.__dict__.setdefault('_made', {})
+    if n in made: return n
+    q = ROWS[n]
+    f, stock = q['foot'], w.stock
+    o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use')}
+    y0 = q.get('floor', .22)
+    o.update(id={'poor': 'house', 'narrow': 'house', 'tall': 'house', 'broad': 'house', 'merchant': 'house'}.get(q.get('kind', ''), q.get('kind', 'house')), n=0, w=max(f['x1'], -f['x0']) * 2, d=max(f['z1'], -f['z0']) * 2, m=1., big=float((f['x1'] - f['x0']) * (f['z1'] - f['z0']) > 100), what=q.get('what', ''),
+             win=[[p['x'], p['z']] for p in q.get('windows', []) if p['y'] < 3.2], floor=True, doors=[])
+    v = q.get('over', f)
+    o['roofs'] = [[(v['x0'] + v['x1']) / 2, (v['z0'] + v['z1']) / 2, v['x1'] - v['x0'], v['z1'] - v['z0'], 0.]]
+    row = lambda name, x, y, z, a=0., s=1.: [name, np.cos(a) * s, 0, -np.sin(a) * s, 0, s, 0, np.sin(a) * s, 0, np.cos(a) * s, x, y, z, 1, 1, 1, 0.]
+    o['things'].append(row(n, 0, 0, 0))
+    for e in q.get('walls', []): o['walls'].append([*e[:4], max(.06, e[4]), e[6], e[5], 0.])
+    for d in q.get('doors', []):
+        if d['y'] > 1. or not d.get('open', True): continue
+        a = float(np.radians(d['yaw']))
+        leaf = 'city_doorRound_1' if d.get('round') and 'city_doorRound_1' in stock.shapes else 'bLeaf_1'
+        b = stock.box(leaf)
+        wide = b[1] - b[0]
+        k, h = (d['w'] - .06) / wide, (d['h'] - .04) / (b[5] - min(0, b[4]))
+        left = -(d['w'] - .06) / 2
+        t = a + buildings.SWING                                        # it stands open in the row; the game shuts it
+        u, z = left * np.cos(a) - .03 * np.sin(a), -left * np.sin(a) - .03 * np.cos(a)
+        o['doors'].append(dict(x=d['x'], z=d['z'], y=y0, a=a, leaf=len(o['things'])))
+        o['things'].append([leaf, np.cos(t) * k, 0, -np.sin(t) * k, 0, h, 0, np.sin(t), 0, np.cos(t), d['x'] + u, d['y'], d['z'] + z, 1, 1, 1, 0.])
+    for r in q.get('rooms', []): o['rooms'].append(dict(x0=r['x0'], x1=r['x1'], z0=r['z0'], z1=r['z1'], y=r['y'] + .02, eave=min(r['ceil'], r['top']), ridge=r['top'], along=float(q.get('along', 0)), loft=None))
+    o['slabs'] = floors(q.get('stands', []))
+    for r in q.get('beds', []): o['beds'].append(dict(x=r['x'], y=r['y'] + .1, z=r['z'], a=float(np.radians(r['yaw']))))
+    for r in q.get('seats', []): o['seats'].append(dict(x=r['x'], z=r['z'], a=float(np.radians(r['yaw']))))
+    for r in q.get('lamps', []): o['lamps'].append(dict(x=r['x'], y=r['y'], z=r['z']))
+    h = q.get('hearth')
+    if h:
+        o['things'].append(row('hearth_base', h['x'], h['y'], h['z'], 0., h.get('size', .6) / .6))
+        o['solids'].append([h['x'], h['z'], .42, h['y'] + .45, -99., len(o['things']) - 1])
+        o['fires'].append(dict(x=h['x'], y=h['y'] + .1, z=h['z'], k=1., size=h.get('size', .62), big=False, high=.34))
+        o['shafts'].append(dict(x=h['x'], y=h['y'] + .1, z=h['z'], top=q.get('ridge', 6.) - .3))
+    s = q.get('smoke')
+    if s: o['smokes'].append(dict(x=s['x'], y=s['y'], z=s['z']))
+    for t in q.get('things', []):
+        if t['n'] not in stock.shapes: continue
+        a = float(np.radians(t.get('yaw', 0.)))
+        o['things'].append(row(t['n'], t['x'], t['y'], t['z'], a, t.get('size', 1.)))
+        src = stock.kinds.get(t['n'])
+        if src and 'solid' in src[0] and t['y'] < y0 + .5:
+            g = src[0]['solid']
+            u, z = buildings._spun(g[0], g[1], a - src[0]['yaw'])
+            o['solids'].append([t['x'] + u, t['z'] + z, g[2], t['y'] + g[3], -99., len(o['things']) - 1])
+        e = stock.use.get((t['n'], 'use'))
+        if e:
+            u, z = buildings._spun(e['dx'], e['dz'], a)
+            o['use'].append({**{k: v for k, v in e.items() if k not in ('dx', 'dz', 'da')}, 'x': t['x'] + u, 'z': t['z'] + z, 'a': a + e['da']})
+    if not o['doors']:
+        d = (q.get('doors') or [dict(x=0., z=f['z1'])])[0]
+        o['door'], o['leaf'] = dict(x=d['x'], z=d['z'], y=y0), -1
+    made[n] = o
+    buildings.BUILDINGS.setdefault(n, {'id': o['id']})
+    return n
+
+
+def house(w, n, turn=0):
+    """The name of a building water.py knows for the house n: Murray, AD's own, or what stands in for it until it is made."""
+    return building(w, n) if n in ROWS else INSTEAD[kind(n)][0]
