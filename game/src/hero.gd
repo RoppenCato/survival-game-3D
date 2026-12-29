@@ -542,6 +542,7 @@ func _stand(dt: float, far: float) -> void:
 	var hard := -v.y
 	p.y = fl
 	land = minf(1.0, hard / 11.0)
+	RuneGifts.landed(hard)
 	v.y = 0.0
 	ground = true
 	if jumped and leapt > 0.3:       # he runs on from the foot he reached out with

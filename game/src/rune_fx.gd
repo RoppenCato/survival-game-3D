@@ -182,22 +182,32 @@ static func _spark() -> StandardMaterial3D:
 		_spark_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _spark_mat
 
+## A jagged line of light, thickest where it comes from, with a twig or two off it.
 static func _jag(a: Vector3, b: Vector3) -> ArrayMesh:
+	var p := PackedVector3Array()
+	var ix := PackedInt32Array()
 	var far := a.distance_to(b)
-	var n := clampi(int(far * 2.0), 6, 26)
+	var on := _branch(p, ix, a, b, clampf(far * 0.0011, 0.016, 0.055), clampi(int(far * 1.1), 5, 46), minf(0.75, far * 0.09))
+	for i in clampi(int(far / 9.0), 1, 5):
+		var q: Vector3 = on[randi_range(on.size() / 5, on.size() * 4 / 5)]
+		var way := (b - a).normalized() + Vector3(randf_range(-0.9, 0.9), randf_range(-0.2, 0.3), randf_range(-0.9, 0.9))
+		_branch(p, ix, q, q + way.normalized() * far * randf_range(0.10, 0.22), clampf(far * 0.0005, 0.007, 0.022), 7, minf(0.5, far * 0.03))
+	return _made(p, PackedVector2Array(), ix)
+
+static func _branch(p: PackedVector3Array, ix: PackedInt32Array, a: Vector3, b: Vector3, w: float, n: int, off: float) -> Array:
 	var u := (b - a).normalized()
 	var side := u.cross(-Main.it.cam.global_basis.z).normalized()
 	var over := side.cross(u)
-	var p := PackedVector3Array()
-	var ix := PackedInt32Array()
+	var on := []
+	var o := p.size()
 	for i in n + 1:
 		var t := i / float(n)
-		var q := a.lerp(b, t) + (side * (randf() - 0.5) + over * (randf() - 0.5)) * (0.0 if i == 0 or i == n else minf(1.6, far * 0.12))
-		var w := 0.035 * (1.0 - 0.5 * t) + far * 0.0012
-		p.append(q - side * w)
-		p.append(q + side * w)
-		if i: ix.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2])
-	return _made(p, PackedVector2Array(), ix)
+		var q := a.lerp(b, t) + (side * randf_range(-1, 1) + over * randf_range(-1, 1)) * (0.0 if i == 0 or i == n else off)
+		on.append(q)
+		p.append(q - side * w * (1.0 - 0.6 * t))
+		p.append(q + side * w * (1.0 - 0.6 * t))
+		if i: ix.append_array([o + i * 2 - 2, o + i * 2 - 1, o + i * 2, o + i * 2 - 1, o + i * 2 + 1, o + i * 2])
+	return on
 
 ## A fire on the ground that burns out: the flame, and its light.
 static func fire(at: Vector3, high: float, secs: float) -> void:

@@ -371,9 +371,9 @@ static func swing() -> void:
 		"on": func() -> void: chain_t = FEEL.chain,
 		"done": func() -> void:
 			_face(null)
-			if lmb and not k in HELD: swing()
+			if lmb and not RuneMoves.winds(k): swing()
 			elif lmb: wind = 0.001}
-	if k in HELD: o.waits = true
+	if k in HELD or thing == null and RuneMoves.winds(k): o.waits = true
 	o.merge(s)
 	h.act(n if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "arm": A, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": []}
@@ -402,6 +402,7 @@ static func _heavy() -> void:
 	o.merge(s)
 	h.act("heavy" if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "arm": A, "m": 2.4 if full else 1.6, "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
+	RuneMoves.heavy()
 
 # ---------------------------------------------------------------- the blow out of a leap
 
@@ -624,6 +625,7 @@ static func bash() -> void:
 		_want_bash = FEEL.keep
 		return
 	_want_bash = 0.0
+	if RuneMoves.guard(): return
 	if not tire(COST.bash): return
 	var foe := target(BASH.reach + 0.5)
 	var foot := not torch_lit() and not shielded()
@@ -718,9 +720,10 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
 	_back_t = Runes.owed_for(FEEL.back_t)
 	if not up: Runes.struck()
+	else: RuneGifts.caught(b)
 	heal_to(hp() - d)
 	Fight.ask(UI, "dirty")
-	if hp() <= 0.0:
+	if hp() <= 0.0 and not RuneGifts.unfallen():
 		heal_to(0.0)
 		_die()
 	return "block" if up else "hit"
@@ -844,6 +847,7 @@ static func slipped(b: Foe) -> void:
 static func dash() -> void:
 	var h: Hero = Main.it.hero
 	_drop()
+	if RuneMoves.dash(): return
 	if h.dash:
 		_want_dash = 0.18
 		return
@@ -862,7 +866,7 @@ static func killed(b: Foe) -> void:
 	Play.hurt()
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
-	if b.by_him: Runes.fell()
+	if b.by_him: RuneGifts.fell(b)
 
 # ---------------------------------------------------------------- the bow: let go, the arrow flies and drops, and stays where it strikes
 
@@ -1039,6 +1043,7 @@ static func _send(o: Dictionary) -> void:
 	o.m.global_transform = _pose_of(o)
 	_arrows.append(o)
 	_streak(o)
+	RuneMoves.shot(o)
 
 const SEEN := 1.35         ## an arrow in the air is drawn so much larger than it is: at its true size nobody saw it (Robin, 2026-12-28)
 
@@ -1140,6 +1145,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 		var m: Variant = Beasts.met(was, a.p, 0.10 if a.has("own") else 0.0)
 		if m:
 			a.p = was.lerp(a.p, m.t)
+			if a.has("rune"): RuneMoves.shot_in(a, m.b, u)
 			if a.has("own"):
 				_thrown_in(a, m.b, u)
 				return false
@@ -1160,6 +1166,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 		var what := _stops(q)
 		if what == "": continue
 		a.p = q
+		if a.has("rune"): RuneMoves.shot_in(a, null, u)
 		if a.has("own"):
 			_comes_to_rest(a, what, u)
 			return true
@@ -1726,7 +1733,7 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 			Stance.guard(h, k, give)
 	elif not rmb: draw = 0.0
 	if wind > 0.0:
-		if not free or rmb or not h.one.is_empty() or not k in HELD: wind = 0.0
+		if not free or rmb or not h.one.is_empty() or not RuneMoves.winds(k): wind = 0.0
 		elif not lmb:
 			if wind > FEEL.wind[0]: _heavy()
 			else: wind = 0.0

@@ -13,7 +13,6 @@ static var _seen := {}           ## {foe: true} those who have its overlay
 static var _seen_mat: ShaderMaterial
 static var finds := []           ## what lies hidden near him: [{p, k}], for the HUD
 static var _look_t := 0.0
-static var free_blow := false    ## his next blow costs no breath (the Raven-feeder, twice grown)
 static var _prints: MultiMeshInstance3D
 static var _track_t := 0.0
 static var _beads: MultiMeshInstance3D
@@ -27,7 +26,6 @@ static func start() -> void:
 	_seen = {}
 	_met = {}
 	finds = []
-	free_blow = false
 	_sees = 0.0
 	_prints = null
 	_beads = null
@@ -57,14 +55,9 @@ static func strikes(b: Foe, dmg: float, o: Dictionary) -> float:
 		if over > 0.55:
 			var grown := _step("height")
 			dmg *= Runes.num("height", "k") + (minf(1.2, (over - 0.55) * 0.22) if grown > 0 else 0.0)
-			var down := not boss and (b.K.r < 0.6 or RuneMarks.has(b, "dazed"))
+			var down: bool = not boss and (b.K.r < 0.6 or RuneMarks.has(b, "dazed"))
 			var long := 2.4 if grown > 1 and RuneMarks.has(b, "dazed") else 1.3
-			if down: RuneMoves.soon(0.0, func() -> void:
-				if not is_instance_valid(b) or not b.alive: return
-				b.stagger(long)
-				b.open = maxf(b.open, long)
-				b.hop = 0.0
-				b._rock_v += Vector2(5.0, 0.0))
+			if down: RuneMoves.soon(0.0, _thrown_down.bind(b.get_instance_id(), long))
 			RuneFx.quake(b.p, 1.2)
 			RuneFx.sound("height", b.p, [["thud", 1.2, 0.7]])
 			Runes.used("height")
@@ -82,12 +75,20 @@ static func strikes(b: Foe, dmg: float, o: Dictionary) -> float:
 		_hits[k] = q
 	return dmg
 
+static func _thrown_down(who: int, long: float) -> void:
+	var b := instance_from_id(who) as Foe
+	if b == null or not b.alive: return
+	b.stagger(long)
+	b.open = maxf(b.open, long)
+	b.hop = 0.0
+	b._rock_v += Vector2(5.0, 0.0)
+
 ## A foe has fallen by his hand.
 static func fell(b: Foe = null) -> void:
 	if not _on("bloodlust"): return
 	var more := b != null and _step("bloodlust") > 0 and b.marks.has("bleeding")
 	Fight.heal_to(minf(Play.max_hp(), Fight.hp() + Play.max_hp() * Runes.DEF.bloodlust.heal * (2.0 if more else 1.0)))
-	if _step("bloodlust") > 1: free_blow = true
+	if _step("bloodlust") > 1: Play.S.st = minf(Play.max_st(), Play.S.st + 40.0)
 	Runes.used("bloodlust")
 
 # ---------------------------------------------------------------- the heart
@@ -118,7 +119,7 @@ static func unfallen() -> bool:
 	RuneFx.ring(h.p, 6.5, 0.6, 0.6)
 	RuneFx.sound("einherjar", h.p, [["bigpain", 1.0, 0.8], ["parry", 1.0, 0.7], ["thud", 1.4, 0.6]])
 	for b: Foe in Beasts.list:
-		if not b.alive or b.d > 6.5 or b.K.has("tame"): continue
+		if not b.alive or b.team or b.d > 6.5 or b.K.has("tame"): continue
 		b.push += Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized() * (3.0 if b.K.has("boss") else 11.0)
 		RuneMarks.lay(b, "afraid", 6.0)
 	if _step("einherjar") > 1: for place: String in Runes.MOVES: RuneMoves.fill(place, 99)
@@ -151,8 +152,7 @@ static func landed(hard: float) -> void:
 	RuneFx.ring(h.p, r, 0.35, 0.2)
 	RuneFx.sound("landing", h.p, [["thud", 1.5, 0.65], ["rock", 0.6, 0.8]])
 	var any := false
-	for b: Foe in Beasts.list.duplicate():
-		if not b.alive or b.d > r + b.K.r or b.K.has("tame") or absf(b.p.y - h.p.y) > 1.6: continue
+	for b in RuneMoves.foes(h.p, r, 1.6):
 		any = true
 		RuneMoves.hurt(b, Runes.DEF.landing.d * (1.0 + minf(1.5, fell_by * 0.2)), h.p, 1.8, "landing")
 		if not b.alive: continue
@@ -215,7 +215,7 @@ static func _sight(h: Hero, dt: float) -> void:
 	if _sees <= 0.0: return
 	for q: Dictionary in Play.S.get("lying", []):
 		if q.has("x") and Vector2(q.x - h.p.x, q.z - h.p.z).length() < far: finds.append({"p": Vector3(q.x, q.y + 0.3, q.z), "k": "thing"})
-	for b: Variant in Things.chests if "chests" in Things else []:
+	for b: Dictionary in Things.chests + Play.pieces("chest"):
 		if Vector2(b.x - h.p.x, b.z - h.p.z).length() < far: finds.append({"p": Vector3(b.x, b.y + 0.5, b.z), "k": "chest"})
 	for g: Dictionary in Gather.around(h.p.x, h.p.z, far * 0.7):
 		if g.get("off", false) or not g.k in ["flint", "stone", "berry", "herb", "mushroom", "root"]: continue
@@ -345,6 +345,7 @@ static func _arc_of(h: Hero, dt: float) -> void:
 		_mark = RuneFx._bare(RuneFx.arc(0.80, 1.0, TAU, 28), (_beads.material_override as StandardMaterial3D).duplicate())
 		RuneFx.it.add_child(_mark)
 	if not on: return
+	if k == "bow" and _step("archer") > 1 and Fight.draw < 1.0: Fight.draw = minf(0.999, Fight.draw + dt * 0.45 / Fight.BOW.draw)
 	var way := would_fly(h, k)
 	var line: PackedVector3Array = way.line
 	_beads.visible = line.size() > 2
@@ -389,7 +390,7 @@ static func would_fly(h: Hero, k: String) -> Dictionary:
 			line.append(p.lerp(q, m.t))
 			up = -v.normalized()
 			break
-		var s := RuneMoves.stops(p, q)
+		var s: Dictionary = RuneMoves.stops(p, q)
 		if not s.is_empty():
 			line.append(s.at)
 			up = s.n

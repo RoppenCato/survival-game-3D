@@ -18,7 +18,7 @@ static var here := false
 static var it: Arena
 static var at := Vector3.ZERO
 ## What he picked: against whom, with what, in what, how hard.
-static var O := {"who": {"axeman": 1}, "arms": ["ironSword", "flintSpear", "flintAxe", "elmBow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false}
+static var O := {"who": {"axeman": 1}, "arms": ["ironSword", "flintSpear", "flintAxe", "elmBow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false, "runes": {"on": {}, "step": 0, "full": true}}
 static var foes: Array[Foe] = []
 static var st := "rest"          ## rest, fight, won
 static var t := 0.0
@@ -119,9 +119,25 @@ static func gear() -> void:
 	S.flints = 0
 	S.lying = []      # what he threw in the last fight is in his hand again
 	Fight.cocked = 1.0
+	runes()
 	Fight.let_go()
 	Play.wear()
 	UI.dirty()
+
+## The runes he picked on the rune board (src/ui/runes.gd), as far grown as he said, and full of blood at once if he likes.
+static func runes() -> void:
+	var S: Dictionary = Play.S
+	var R: Dictionary = O.runes
+	S.lib = {}
+	S.bound = {}
+	S.used = {}
+	S.blood = {}
+	for place: String in R.on:
+		var id: String = R.on[place]
+		S.lib[id] = 1
+		S.bound[place] = id
+		S.used[id] = 0.0 if R.step == 0 else float(Runes.DEF[id].grow[R.step - 1])
+		if place in Runes.MOVES: S.blood[place] = 1.0 if R.full else 0.0
 
 static func put(kind: String, x: float, z: float, i := 0) -> Foe:
 	var o := {"once": true, "see": 60.0, "leash": 80.0, "home": 3.0, "den": [[x, z]], "wk": 1.0}
@@ -186,6 +202,7 @@ static func _tell(x: String) -> void:
 
 static func tick(dt: float) -> void:
 	if not here: return
+	if O.runes.full: for place: String in O.runes.on: if place in Runes.MOVES and not RuneMoves.running(): Play.S.blood[place] = 1.0
 	# those whose bodies are gone are no longer counted
 	for i in range(foes.size() - 1, -1, -1):
 		if not is_instance_valid(foes[i]) or foes[i].off: foes.remove_at(i)
@@ -289,6 +306,16 @@ static func act(c: String, x: String, y: String) -> void:
 		"torch":
 			Play.S.torch_on = x != "0"
 			Play.wear()
+		"rune":   # rune hook:2,tooth,1: these in their places, so far grown (1: full of blood at once and always)
+			O.runes = {"on": {}, "step": 0, "full": false}
+			for q in (x + "," + y).split(",", false):
+				var v := q.split(":")
+				if Runes.DEF.has(v[0]): O.runes.on[Runes.DEF[v[0]].slot] = v[0]
+				elif v[0] == "1": O.runes.full = true
+				if v.size() > 1: O.runes.step = int(v[1])
+			runes()
+		"mark":   # mark dazed: on each of them
+			for b in foes: RuneMarks.lay(b, x)
 		"weak":   # so much life is left in each of them
 			for b in foes: b.hp = float(x)
 		"film":   # film name n,gap,wide: moments one after another, what is between him and the first of them, `wide` pixels of it to a tile (640 unless said)

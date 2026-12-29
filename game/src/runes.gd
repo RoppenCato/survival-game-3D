@@ -202,8 +202,8 @@ static func guard(k: float) -> float:
 	used("stoneGuard")
 	if step("stoneGuard") > 0: Play.S.st = minf(Play.max_st(), Play.S.st + Fight.COST.block * 0.6)
 	return k * num("stoneGuard", "through")
-## Whether the wild lets him be: not one he has struck, nor a man, nor the Old Man.
-static func spared(b: Foe) -> bool: return b.grudge <= 0.0 and on("hunterStride") and not b.K.has("man") and not b.K.has("boss")
+## Whether the wild lets him be: not one he has struck, nor a man, nor (until the rune is deep) the Old Man.
+static func spared(b: Foe) -> bool: return b.grudge <= 0.0 and on("hunterStride") and not b.K.has("man") and (not b.K.has("boss") or step("hunterStride") > 1)
 
 static func picked(k: String) -> void:
 	if k != "berry" or not on("sugar"): return
@@ -220,8 +220,6 @@ static func struck() -> void:
 
 static func quick() -> float:
 	return (1.0 + float(Play.S.buffs.get("berries", {}).get("run", 0.0))) * RuneGifts.pace()
-
-static func fell() -> void: RuneGifts.fell()
 
 # ---- the year ----
 

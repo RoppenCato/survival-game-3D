@@ -224,6 +224,7 @@ static func met(a: Vector3, b: Vector3, r := 0.0, side := 1) -> Variant:
 
 ## Nobody hunts him: he is aboard, sits and talks, or a panel is open (the bag only while he stands still with it).
 static func at_peace() -> bool:
+	if RuneMoves.unseen > 0.0: return true
 	var S: Variant = Play.S
 	if S is Dictionary and S.get("aboard"): return true
 	return Main.it.hero.get("fixed") != null or Main.it.busy() and not (Main.it.roams() and Main.it.hero.speed > 0.3)
@@ -248,7 +249,7 @@ static func think(b: Foe, dt: float) -> Array:
 	var dx: float = b.p.x - h.p.x
 	var dz: float = b.p.z - h.p.z
 	var out := not at_peace()
-	if out and b.k != "deer" and b.st == "graze" and Runes.spared(b): out = false
+	if out and (b.k != "deer" or Runes.step("hunterStride") > 0) and b.st == "graze" and Runes.spared(b): out = false
 	var m := []
 	if b.K.has("atk"): m = _hunter(b, dt, h, out)
 	elif b.K.has("tame"): m = _tame(b, h, dx, dz)
