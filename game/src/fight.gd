@@ -321,7 +321,8 @@ static func _step_in(foe: Foe, reach: float, t: float, most: float, close := 0.6
 static func _wood_or_stone(tool: Variant) -> Variant:
 	var h: Hero = Main.it.hero
 	for yaw: float in [Main.it.view.yaw, h.yaw]:
-		var q: Variant = Gather.before(h, yaw, tool)
+		var q: Variant = WaysIn.before(h, yaw)
+		if q == null: q = Gather.before(h, yaw, tool)
 		if q: return q
 	return Quarry.hard(h, Main.it.view.yaw) if Gather.is_pick(tool) else null
 
@@ -692,6 +693,9 @@ static func _bash_lands() -> void:
 		Snd.say("thud", 1.0 if foot else 0.7, 1.05 if foot else 0.9)
 		hold(FEEL.stop.bash)
 		nudge("bash")
+	else:
+		var way: Variant = WaysIn.before(h, h.yaw)      # his shoulder or his foot against a barred door
+		if way: WaysIn.beat(way, 0.6, h.p)
 
 # ---------------------------------------------------------------- struck
 

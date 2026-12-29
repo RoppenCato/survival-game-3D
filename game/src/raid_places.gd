@@ -28,7 +28,10 @@ const ALL := {
 		"great": [["barrel", 3.0, -14.8, 0.2], ["sack", 24.0, -15.5, 1.1], ["barrel", 25.8, 7.0, 2.0]],
 		"men": [{"k": "farmer", "x": 4.0, "z": 3.0, "face": 0.0, "round": [[4.0, 3.0], [-8.0, 2.0], [-16.0, 18.0], [8.0, 18.0]]}, {"k": "axeman", "x": 18.0, "z": 1.0, "face": 0.5},
 			{"k": "spearman", "x": 6.0, "z": 32.0, "face": 0.0}],
-		"night": [{"k": "farmer", "x": 4.0, "z": 3.0, "face": 0.0, "round": [[4.0, 3.0], [18.0, 1.0], [8.0, 18.0]]}, {"k": "axeman", "x": -2.0, "z": 11.0, "asleep": true}, {"k": "spearman", "x": -26.0, "z": 9.0, "asleep": true}]},
+		"night": [{"k": "farmer", "x": 4.0, "z": 3.0, "face": 0.0, "round": [[4.0, 3.0], [18.0, 1.0], [8.0, 18.0]]}, {"k": "axeman", "x": -2.0, "z": 11.0, "asleep": true}, {"k": "spearman", "x": -26.0, "z": 9.0, "asleep": true}],
+		"folk": [{"x": 20.0, "z": 9.0, "woman": true, "work": "interact", "temper": "home"}, {"x": -10.0, "z": -5.0, "work": "chop", "temper": "fork"}, {"x": 1.0, "z": 18.0, "woman": true, "temper": "away", "round": [[1.0, 18.0], [10.0, 8.0]]}],
+		"folk_night": [{"x": -12.0, "z": -12.0, "woman": true, "asleep": true, "temper": "home"}, {"x": -10.0, "z": -12.0, "asleep": true, "temper": "fork"}, {"x": 14.0, "z": 24.0, "woman": true, "asleep": true, "temper": "away"}],
+		"bars": [[24.0, -14.0, "lock"], [-12.0, -7.0, "bar", "night"]], "refuge": [[-52.0, -20.0], [54.0, -22.0], [-50.0, 24.0]]},
 }
 
 static func of(id: String) -> Dictionary: return ALL.get(id, ALL.skarvey)

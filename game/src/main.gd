@@ -352,7 +352,8 @@ func _deed(c: int) -> void:
 	match c:
 		KEY_E: use()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-			Play.use(c - KEY_1)
+			if not UiRaidHud.pick(c - KEY_1): Play.use(c - KEY_1)
+		KEY_G: UiRaidHud.turn()
 		KEY_Q: Fight.dash()
 		KEY_ENTER: Arena.again()
 		KEY_H: Quests.hint(Quests.followed())

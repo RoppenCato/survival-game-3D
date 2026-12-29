@@ -18,10 +18,21 @@ static var _step := 0.0
 static var here := ""             ## the id of the place he is in
 static var last := {}             ## how the last raid went, for the reckoning: {place, how: "away" or "fell", home, of, secs, dead, men}
 static var _men := 0
+static var fallen: Array = []     ## where the place's own lie: {at, b, told: somebody has seen it}
+static var refuge: Array = []     ## where the people run: the church, the wood
+static var line: Array = []       ## the places in the shield wall: {at, by: RaidMen or null}
+static var line_face := 0.0
+static var line_state := ""       ## "" not asked for, forms, holds, broken
+static var _look := 0.0
+static var _said := {}
+static var _said_at := -99.0
 static var _down := 0.0
+static var lost: Array = []       ## the names of those of his who did not come home from this one
 
 static func start() -> void:
 	men = []
+	_given = false
+	_had_captain = false
 	here = ""
 	plan = "hunt"
 	gather = Vector2.INF
@@ -30,19 +41,127 @@ static func start() -> void:
 	_step = 0.0
 	_men = 0
 	_down = 0.0
+	fallen = []
+	lost = []
+	refuge = []
+	line = []
+	line_state = ""
+	_said = {}
+	_said_at = -99.0
 	Wits.start()
 	RaidLoot.start()
+	WaysIn.start()
+	Fellow.start()
+	UiRaidHud.start()
 
 ## A man of the place at his post. o: see RaidMen.setup
 static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
-	var b := Beasts.make(kind, x, z, {"once": true, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "wk": 1.0, "look": Beasts.clothes(kind, int(o.get("i", 0)))})
+	var b := Beasts.make(kind, x, z, {"once": true, "keep": true, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "wk": 1.0, "look": Beasts.clothes(kind, int(o.get("i", 0)))})
+	if Grounds.on(): for k: String in Arena.HARD[RaidGround.O.hard]: b.set(k, Arena.HARD[RaidGround.O.hard][k])      # how hard they are, as chosen on the board
 	b.rng.seed = randi()           # by itself it goes by where he stands, and every raid would be the same one
 	b.st = "graze"
 	var m := RaidMen.new(b)
 	m.setup(o)
 	men.append(m)
 	_men += 1
+	_had_captain = _had_captain or b.K.has("boss")
 	return m
+
+## One of the people who live there. o: see RaidFolk.setup
+static func folk(x: float, z: float, o := {}) -> RaidFolk:
+	var b := Beasts.make("farmer", x, z, {"once": true, "keep": true, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "wk": 1.0, "look": RaidFolk.looks(o.get("woman", false), int(o.get("i", 0)))})
+	b.K = b.K.merged({"arms": {}, "hp": 30.0, "n": "One of the village"}, true)
+	b.hp = 30.0
+	b.most = 30.0
+	b.rng.seed = randi()
+	b.st = "graze"
+	var m := RaidFolk.new(b)
+	m.setup(o)
+	men.append(m)
+	return m
+
+## Those of them who bear arms.
+static func fighters() -> Array: return men.filter(func(m: RaidMen) -> bool: return not m is RaidFolk)
+
+## Where one runs to from there: the refuge furthest from him who came.
+static func refuge_from(at: Vector2) -> Vector2:
+	var h: Hero = Main.it.hero
+	var best := at
+	var m := -1e9
+	for q: Vector2 in refuge:
+		var s := q.distance_to(Vector2(h.p.x, h.p.z)) - 0.6 * q.distance_to(at)
+		if s > m:
+			m = s
+			best = q
+	return best
+
+## Said aloud by one of them (studios/lore: line.raid.<what>), when he is near enough to hear it; not one on top of the other.
+static func says(who: RaidMen, what: String) -> void:
+	if clock - _said_at < 4.0 or _said.get(what, -99.0) > clock - 14.0 or who.b.d > 16.0: return
+	var L := Text.lines("line.raid." + what)
+	if L.is_empty(): return
+	_said_at = clock
+	_said[what] = clock
+	var s: String = L[randi() % L.size()]
+	if s.begins_with("("): s = s.substr(s.find(")") + 2)
+	UiRaidHud.call_out(who.b, s)
+
+# ---------------------------------------------------------------- the line, and when it is lost
+
+## A shield wall of n men across a gate or before a door. at: its middle; face: the way they look.
+static func wall_at(at: Vector2, face: float, n: int) -> void:
+	line = []
+	line_face = face
+	line_state = "forms"
+	var across := Vector2(cos(face), -sin(face))
+	for i in n: line.append({"at": at + across * (i - (n - 1) / 2.0) * 0.92, "by": null})
+
+static func holds() -> bool: return line_state == "forms" or line_state == "holds"
+
+static func _watch_line() -> void:
+	if not holds() or roused < 0.0: return
+	for m: RaidMen in fighters():      # who has a shield and knows of it takes the nearest free place
+		if m.mood != "roused" or m.slot != null or not m.b.K.has("block"): continue
+		var best: Variant = null
+		var far := 1e9
+		for q: Dictionary in line:
+			if q.by != null and Raid.men.has(q.by): continue
+			var l: float = m.here().distance_to(q.at)
+			if l < far:
+				far = l
+				best = q
+		if best != null:
+			best.by = m
+			m.slot = best
+	var there := 0
+	for q: Dictionary in line: if q.by != null and men.has(q.by) and q.by.here().distance_to(q.at) < 1.6: there += 1
+	if line_state == "forms" and there >= mini(3, line.size()): line_state = "holds"
+	if line_state != "holds": return
+	# broken when half of it is gone, or when somebody has come round behind it
+	var mid: Vector2 = (line[0].at + line[-1].at) / 2.0
+	var out := Vector2(sin(line_face), cos(line_face))
+	var behind := false
+	var h: Hero = Main.it.hero
+	for p: Vector3 in [h.p] + Wits.all.filter(func(w: Wits) -> bool: return w.b.team == 1 and w.b.alive).map(func(w: Wits) -> Vector3: return w.b.p):
+		var e := Vector2(p.x, p.z) - mid
+		if e.dot(out) < -1.0 and e.length() < 10.0: behind = true
+	if there < ceili(line.size() / 2.0) or behind:
+		line_state = "broken"
+		for m: RaidMen in men: m.slot = null
+
+## Their captain is down and more than half of them: the rest give it up.
+static func _watch_heart() -> void:
+	if _men < 3 or _given: return
+	var left := fighters()
+	var led: bool = left.any(func(m: RaidMen) -> bool: return m.b.K.has("boss"))
+	if led or left.size() * 2 > _men or not _had_captain and left.size() * 4 > _men: return
+	_given = true
+	for m: RaidMen in left: if m.mood == "roused": m.gives_up()
+static var _given := false
+static var _had_captain := false
+
+## A door or a gate has been broken in.
+static func broken(_b: Dictionary) -> void: pass
 
 ## He has sailed from a place with something of its own aboard. The story hears of it (Ch2, Angus, GD), and the quests: raided:<id>, raided:any.
 static func raided(id: String) -> void:
@@ -59,27 +178,60 @@ static func seen_taking(_at: Vector3) -> void:
 			m.spot = Vector2(Main.it.hero.p.x, Main.it.hero.p.z)
 			m.rouse_him(true)
 
+## One of his fellows has a great thing in his arms: whoever sees that knows them for what they are.
+static func seen_carrying(who: Fellow) -> void:
+	for m: RaidMen in men.duplicate():
+		if m.mood != "roused" and m.sees(who.b.p, false, false) > 0.0:
+			m.spot = who.here()
+			m.rouse_him(true)
+
 ## He may leave whenever he likes, with much or with nothing.
 static func sailable() -> bool: return here != "" and not Main.it.hero.down
 
 static func away() -> void:
 	if not sailable(): return
+	for f: Fellow in Fellow.left_behind():
+		lost.append(f.name_)
+		if f.id != "": Hird.lose(f.id)
 	if RaidLoot.taken(): raided(here)
 	_close("away")
 
 static func _close(how: String) -> void:
-	last = {"place": here, "how": how, "home": RaidLoot.home() if how == "away" else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - men.size(), "men": _men, "roused": roused >= 0.0}
+	last = {"place": here, "how": how, "home": RaidLoot.home() if how == "away" else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - fighters().size(), "men": _men, "roused": roused >= 0.0, "with": Fellow.crew.size(), "lost": lost.duplicate()}
 	here = ""
 	if Grounds.on(): RaidGround.closed()
 
 static func tick(dt: float) -> void:
 	clock += dt
 	RaidLoot.tick()
+	WaysIn.tick(dt)
+	_look -= dt
+	if _look <= 0.0:
+		_look = 0.25
+		_watch_line()
+		_watch_heart()
 	var h: Hero = Main.it.hero
-	if h.down and here != "" and Grounds.on():
-		if _down == 0.0: Play._later.clear()      # on a ground of its own he does not wake at home
+	Fellow.tick(dt)
+	if h.down and here != "":
+		var some := Fellow.standing().size() > 0
+		if _down == 0.0 and (some or Grounds.on()): Play._later.clear()      # he does not wake at home: his fellows drag him to the ship, or, on a ground of its own, it is over
 		_down += dt
-		if _down > 3.0: _close("fell")
+		if _down > 3.0 and some:
+			UI.fade(func() -> void:
+				RaidLoot.lose_what_he_has()
+				h.one = {}
+				Play.S.hp = roundf(Play.max_hp() * 0.6)
+				Play.S.st = Play.max_st()
+				var at: Vector3 = RaidLoot.ship.at
+				Play.wake_at(at.x, at.z, at.y)
+				for f: Fellow in Fellow.standing():
+					var k: int = Wits.net.near(at.x + f.i % 3 - 1.0, at.z - 1.5, 6.0) if Wits.net else -1
+					if k >= 0: f.b.p = Vector3(Wits.net.place(k).x, at.y, Wits.net.place(k).y)
+					f.foe = null
+				Fellow.order = {"k": "with"}, 1.0)
+			_down = -9.0
+		elif _down > 3.0 and Grounds.on(): _close("fell")
+	elif not h.down: _down = 0.0
 	if h.down or h.speed < 0.3: return
 	_step -= dt * h.speed
 	if _step > 0.0: return

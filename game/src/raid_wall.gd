@@ -1,0 +1,269 @@
+class_name RaidWall
+extends RefCounted
+## What is raised round a guarded place: palisades of pointed logs along angled runs, on a bank of earth where the place is a town; gates of two leaves; watch towers one can climb; a stretch that has
+## fallen down and never been mended; and a ladder that can be leaned on it (docs/raid-3d.md, "Ways in"). Made in code, one shape for each stretch.
+
+const LOGS := ["7b6248", "6d573f", "86704f", "74604a"]
+const HIGH := 3.2
+
+static var gates: Array = []      ## {x, z, y, w, leaves, to: 1 open, now, bar: what bars it or null}
+static var lows: Array = []       ## where one gets over: {a, b: Vector2 (outside, inside), high}
+static var runs: Array = []       ## [Vector2, Vector2, top]: the stretches, for the ladder
+static var _falling: Array = []
+
+static func start() -> void:
+	gates = []
+	lows = []
+	runs = []
+	_falling = []
+
+## Logs and boards laid into one shape. Colours as the things in his hands have them (Data.COLOUR).
+class Wood:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedByteArray()
+	var ix := PackedInt32Array()
+
+	func log(a: Vector3, b: Vector3, r0: float, r1: float, col: Color, tip := 0.0, sides := 7) -> void:
+		var u := (b - a).normalized()
+		var s := u.cross(Vector3.UP if absf(u.y) < 0.9 else Vector3.RIGHT).normalized()
+		var w := s.cross(u)
+		var at := v.size()
+		var pale := col.lightened(0.28)
+		for i in sides + 1:
+			var e := s * cos(i * TAU / sides) + w * sin(i * TAU / sides)
+			_put(a + e * r0, e, col.darkened(0.18))
+			_put(b + e * r1, e, col)
+			_put(b + e * r1, (e + u * 0.5).normalized(), pale)
+			_put(b + u * tip, u if tip <= 0.0 else (e + u * 0.5).normalized(), pale)
+			if i == 0: continue
+			var k := at + i * 4
+			for q: int in [k - 4, k, k - 3, k - 3, k, k + 1, k - 2, k + 2, k - 1]: ix.append(q)
+			if tip > 0.0: for q: int in [k + 2, k + 3, k - 1]: ix.append(q)
+
+	## A board: its middle, half its measures, how it is turned.
+	func board(at: Vector3, half: Vector3, B: Basis, col: Color) -> void:
+		for f: Array in [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]:
+			var u := Vector3.ZERO
+			u[f[0]] = f[1]
+			var s := Vector3.ZERO
+			s[(int(f[0]) + 1) % 3] = 1.0
+			var w := u.cross(s)
+			var k := v.size()
+			for q: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+				_put(at + B * ((u + s * q[0] + w * q[1]) * half), B * u, col)
+			ix.append_array([k, k + 2, k + 1, k, k + 3, k + 2])
+
+	func _put(p: Vector3, m: Vector3, col: Color) -> void:
+		v.append(p)
+		n.append(m)
+		c.append_array([col.r8, col.g8, col.b8, 0])
+
+	func mesh() -> ArrayMesh:
+		var o := []
+		o.resize(Mesh.ARRAY_MAX)
+		o[Mesh.ARRAY_VERTEX] = v
+		o[Mesh.ARRAY_NORMAL] = n
+		o[Mesh.ARRAY_CUSTOM0] = c
+		o[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new()
+		if v.size(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, Data.COLOUR)
+		return m
+
+	func node(at := Vector3.ZERO) -> MeshInstance3D:
+		var i := MeshInstance3D.new()
+		i.mesh = mesh()
+		i.material_override = Main.it.things.mats.held
+		i.position = at
+		Main.it.add_child(i)
+		return i
+
+static func tone(i: int) -> Color: return Color(LOGS[i % LOGS.size()])
+
+# ---------------------------------------------------------------- laid out
+
+## All a place has of this. at: the place's middle in the world.
+static func build(P: Dictionary, at: Vector2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(P.seed) * 31
+	for r: Dictionary in P.get("walls", []): _run(r.pts.map(func(q: Array) -> Vector2: return at + Vector2(q[0], q[1])), r.get("high", HIGH), r.get("low", []), rng)
+	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true))
+	for t: Array in P.get("towers", []): _tower(at + Vector2(t[0], t[1]), t[2] if t.size() > 2 else 0.0)
+
+## One stretch. low: [which of its legs, from, to (parts of it)] that has fallen down.
+static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator) -> void:
+	for i in L.size() - 1:
+		var a: Vector2 = L[i]
+		var b: Vector2 = L[i + 1]
+		var l := a.distance_to(b)
+		var W := Wood.new()
+		var n := maxi(1, roundi(l / 0.27))
+		var fallen: bool = low.size() > 0 and int(low[0]) == i
+		for j in n + 1:
+			var u := j / float(n)
+			var p := a.lerp(b, u) + Vector2(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03))
+			var y := Land.height(p.x, p.y)
+			var h := high + rng.randf_range(-0.14, 0.14)
+			if fallen and u > low[1] and u < low[2]:
+				if rng.randf() < 0.35: continue
+				h = rng.randf_range(0.35, 0.8)
+			var r := rng.randf_range(0.125, 0.155)
+			W.log(Vector3(p.x, y - 0.4, p.y), Vector3(p.x + rng.randf_range(-0.03, 0.03), y + h, p.y + rng.randf_range(-0.03, 0.03)), r, r * 0.88, tone(rng.randi()), 0.24 if h > 1.0 else 0.0)
+		# two rails bind it on the inside
+		var side := (b - a).normalized().orthogonal() * 0.17
+		for up: float in [0.9, high - 0.7]:
+			var step := maxi(1, roundi(l / 4.0))
+			for j in step:
+				var u0 := j / float(step)
+				var u1 := (j + 1) / float(step)
+				if fallen and u1 > low[1] and u0 < low[2]: continue
+				var q0 := a.lerp(b, u0) + side
+				var q1 := a.lerp(b, u1) + side
+				W.log(Vector3(q0.x, Land.height(q0.x, q0.y) + up, q0.y), Vector3(q1.x, Land.height(q1.x, q1.y) + up, q1.y), 0.06, 0.06, tone(1), 0.0, 5)
+		W.node()
+		# what stops a man, in pieces that follow the ground
+		var parts := maxi(1, ceili(l / 3.0))
+		var cuts: Array = range(parts + 1).map(func(k: int) -> float: return k / float(parts))
+		if fallen:
+			cuts.append_array([low[1], low[2]])
+			cuts.sort()
+		for j in cuts.size() - 1:
+			if cuts[j + 1] - cuts[j] < 0.001: continue
+			var p := a.lerp(b, cuts[j])
+			var q := a.lerp(b, cuts[j + 1])
+			var y0 := minf(Land.height(p.x, p.y), Land.height(q.x, q.y))
+			var y1 := maxf(Land.height(p.x, p.y), Land.height(q.x, q.y))
+			var is_low: bool = fallen and cuts[j] >= low[1] - 0.001 and cuts[j + 1] <= low[2] + 0.001
+			_wall([p.x, p.y, q.x, q.y, 0.16, (y0 + 0.75) if is_low else (y1 + high), y0 - 1.0, 1.0 if is_low else 0.0])
+			if not is_low: runs.append([p, q, y1 + high])
+		if fallen:
+			var mid := a.lerp(b, (float(low[1]) + float(low[2])) / 2.0)
+			var out := (b - a).normalized().orthogonal()
+			lows.append({"a": mid + out * 1.3, "b": mid - out * 1.3, "high": 0.9})
+
+static func _wall(w: Array) -> void:
+	Things.add_wall(w)
+	RaidGround._walls.append(w)
+
+static func _gate(at: Vector2, wide: float, open: bool) -> void:
+	var y := Land.height(at.x, at.y)
+	var W := Wood.new()
+	for s: float in [-1.0, 1.0]:
+		var x := at.x + s * (wide / 2.0 + 0.24)
+		W.log(Vector3(x, y - 0.5, at.y), Vector3(x, y + 4.5, at.y), 0.24, 0.21, tone(1), 0.3, 9)
+		_wall([x - 0.2, at.y, x + 0.2, at.y, 0.24, y + 4.5, y - 1.0, 0.0])
+	for up: float in [3.55, 4.0]: W.log(Vector3(at.x - wide / 2.0 - 0.8, y + up, at.y), Vector3(at.x + wide / 2.0 + 0.8, y + up, at.y), 0.13, 0.13, tone(3))
+	W.node()
+	var g := {"x": at.x, "z": at.y, "y": y, "w": wide, "leaves": [], "to": 1.0 if open else 0.0, "now": 1.0 if open else 0.0, "bar": null}
+	for s: float in [-1.0, 1.0]:
+		var L := Wood.new()
+		var half := wide / 2.0
+		for i in 5:
+			var x := -s * (i + 0.5) * half / 5.0
+			L.board(Vector3(x, 1.55, 0), Vector3(half / 10.0 - 0.008, 1.42 + 0.03 * (i % 2), 0.045), Basis.IDENTITY, tone(i))
+		for up: float in [0.6, 2.4]: L.board(Vector3(-s * half / 2.0, up, -0.075), Vector3(half / 2.0 - 0.03, 0.10, 0.035), Basis.IDENTITY, tone(1))
+		L.board(Vector3(-s * half / 2.0, 1.5, -0.075), Vector3(0.07, sqrt(0.81 + pow(half / 2.0, 2)), 0.03), Basis(Vector3(0, 0, 1), s * atan2(half, 1.8)), tone(1))
+		var node := L.node(Vector3(at.x + s * half, y + 0.02, at.y))
+		node.set_meta("s", s)
+		g.leaves.append(node)
+	gates.append(g)
+	_hang(g)
+
+static func _hang(g: Dictionary) -> void:
+	var k: float = g.now * g.now * (3.0 - 2.0 * g.now)
+	for l: Node3D in g.leaves: if is_instance_valid(l): l.rotation.y = -float(l.get_meta("s")) * 1.75 * k      # they swing inwards, which is north
+
+## A gate goes shut and its bar down; or open. The gates that stand shut from the first are barred when the men know the ground (RaidGround.begin).
+static func shut(g: Dictionary) -> void:
+	if g.bar != null: return
+	g.to = 0.0
+	g.bar = {"k": "door", "kind": "gate", "d": null, "x": g.x, "y": g.y, "z": g.z, "r": 0.15, "hp": WaysIn.HOLDS.gate, "max": WaysIn.HOLDS.gate, "marks": [], "off": false, "leaves": g.leaves, "room": null, "gate": g,
+		"wall": [g.x - g.w / 2.0, g.z, g.x + g.w / 2.0, g.z, 0.14, g.y + 3.0, g.y - 1.0, 0.0]}
+	Things.add_wall(g.bar.wall)
+	WaysIn.bars.append(g.bar)
+	WaysIn._shut(Vector2(g.x, g.z), true, g.w / 2.0)
+	Snd.at("bar_door", Vector3(g.x, g.y + 1.4, g.z), 1.2, 0.85)
+
+static func throw_open(g: Dictionary) -> void:
+	if g.bar == null: return
+	WaysIn.unbar(g.bar)
+	g.bar = null
+	g.to = 1.0
+
+## The gate one of the place ought to shut now: open, near, and nobody of the others in it.
+static func to_shut(at: Vector2) -> Variant:
+	for g: Dictionary in gates:
+		if g.bar == null and g.to > 0.5 and not g.has("broken") and at.distance_to(Vector2(g.x, g.z)) < 24.0:
+			var h: Hero = Main.it.hero
+			if Vector2(h.p.x - g.x, h.p.z - g.z).length() > 5.0 and h.p.z > g.z: return g
+	return null
+
+## A leaf that has been broken loose falls the way of the blow.
+static func leaf_falls(l: Node3D, side: float) -> void: _falling.append({"n": l, "t": 0.0, "side": side, "b": l.basis})
+
+static func tick(dt: float) -> void:
+	for g: Dictionary in gates:
+		if g.now != g.to:
+			g.now = move_toward(g.now, g.to, dt * 1.6)
+			_hang(g)
+	for q: Dictionary in _falling.duplicate():
+		q.t += dt / 0.55
+		var u := minf(1.0, q.t)
+		if is_instance_valid(q.n): q.n.basis = Basis(Vector3.RIGHT, -q.side * u * u * (PI / 2.0 - 0.06)) * (q.b as Basis)
+		if u >= 1.0:
+			if is_instance_valid(q.n): Bits.cloud(q.n.position + Vector3(0, 0.1, -q.side * 1.4), Vector3.ZERO, 1.2)
+			_falling.erase(q)
+
+# ---------------------------------------------------------------- towers and ladders
+
+const UP := 3.4
+
+## A watch tower: a floor on four logs, a rail, a roof of boards, and a ladder on the side that `yaw` looks away from.
+static func _tower(at: Vector2, yaw: float) -> void:
+	var y := Land.height(at.x, at.y)
+	var W := Wood.new()
+	var r := 1.15
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var p := at + s * r
+		W.log(Vector3(p.x + s.x * 0.2, Land.height(p.x, p.y) - 0.4, p.y + s.y * 0.2), Vector3(p.x, y + UP + 2.15, p.y), 0.13, 0.10, tone(int(s.x + 1)))
+		Things.solid([p.x + s.x * 0.15, p.y + s.y * 0.15, 0.16, y + UP - 0.4, y - 1.0])
+	for i in 9: W.board(Vector3(at.x, y + UP - 0.04, at.y - r + (i + 0.5) * r * 2.0 / 9.0), Vector3(r + 0.18, 0.04, r / 9.0 - 0.01), Basis.IDENTITY, tone(i))
+	for up: float in [0.55, 1.0]:
+		for s: float in [-1.0, 1.0]:
+			W.log(Vector3(at.x - r, y + UP + up, at.y + s * r) if s > 0.0 else Vector3(at.x - r, y + UP + up, at.y - r), Vector3(at.x + (r if s > 0.0 else -0.35), y + UP + up, at.y + s * r), 0.05, 0.05, tone(2), 0.0, 5)
+			W.log(Vector3(at.x + s * r, y + UP + up, at.y - r), Vector3(at.x + s * r, y + UP + up, at.y + r), 0.05, 0.05, tone(3), 0.0, 5)
+	for s: float in [-1.0, 1.0]:      # two slopes of boards
+		for i in 6:
+			W.board(Vector3(at.x - r - 0.1 + (i + 0.5) * (2.0 * r + 0.2) / 6.0, y + UP + 2.45, at.y + s * 0.72), Vector3(r / 6.0 - 0.0, 0.03, 0.86), Basis(Vector3.RIGHT, s * 0.52), tone(i + 1))
+	W.node()
+	_slab({"x0": at.x - r - 0.1, "x1": at.x + r + 0.1, "z0": at.y - r - 0.1, "z1": at.y + r + 0.1, "y": y + UP, "high": 1.0})
+	ladder(Vector3(at.x + 0.35, y, at.y - r - 0.15), y + UP, -1.0)
+
+static func _slab(s: Dictionary) -> void:
+	Things.add_slab(s)
+	Data.home().slabs.append(s)      # Build reads the rungs from there
+
+## A ladder that leans on something to the north or the south of its foot. at: the place on top, its y the ground's; to: how high it goes; side: -1 its foot is to the north.
+static func ladder(at: Vector3, to: float, side: float) -> void:
+	var n := maxi(2, ceili((to - at.y) / 0.33))
+	var out := n * 0.145
+	var W := Wood.new()
+	for s: float in [-0.26, 0.26]: W.log(Vector3(at.x + s, at.y - 0.1, at.z + side * (out + 0.1)), Vector3(at.x + s, to + 0.75, at.z - side * 0.15), 0.045, 0.04, tone(2), 0.0, 6)
+	for i in n:
+		var u := (i + 1) / float(n)
+		var z := at.z + side * out * (1.0 - u)
+		var y := lerpf(at.y, to, u) - 0.03
+		W.log(Vector3(at.x - 0.27, y, z), Vector3(at.x + 0.27, y, z), 0.026, 0.026, tone(0), 0.0, 5)
+		var far := at.z + side * (out * (1.0 - u) + 0.25)
+		var s := {"x0": at.x - 0.42, "x1": at.x + 0.42, "z0": minf(far, at.z - side * 0.2), "z1": maxf(far, at.z - side * 0.2), "y": lerpf(at.y, to, u), "high": 1.0, "rung": 1.0}
+		_slab(s)
+		if not is_same(Build.slabs, Data.home().slabs): Build.slabs.append(s)
+	W.node()
+
+## The stretch of wall within reach of somebody at a place, for the ladder he carries: {at: on it, top, out: towards him}, or null.
+static func near(x: float, z: float) -> Variant:
+	var p := Vector2(x, z)
+	for r: Array in runs:
+		var c := Geometry2D.get_closest_point_to_segment(p, r[0], r[1])
+		if p.distance_to(c) < 1.9 and r[0].distance_to(r[1]) > 0.8: return {"at": c, "top": r[2], "out": (p - c).normalized()}
+	return null

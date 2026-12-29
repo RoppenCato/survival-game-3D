@@ -70,17 +70,39 @@ func think(dt: float) -> Array:
 ## What he does when there is nobody to fight.
 func plan(_dt_: float) -> Array: return [0.0, b.yaw, 0.0]
 
+## What his body does besides going, standing and striking: asleep, kneeling, carrying. m: src/man.gd, all else of it asked already.
+func pose(_m: Variant, _dt: float) -> void: pass
+
 # ---------------------------------------------------------------- fighting
 
 func at_him(dt: float) -> Array:
 	if b.st == "graze": rouse(0.15)
+	# something stands between them: he goes by the way there is, and does not strike at a wall
+	if b.st == "close" and b.td > 0.9 and not _open_to(Vector2(foe.p.x, foe.p.z), dt):
+		b.side = 0.0
+		b.up -= dt
+		b.no_up -= dt
+		return walk(Vector2(foe.p.x, foe.p.z), b.K.run if b.td > 4.0 else b.K.trot, dt)
 	var m := Foes.mind(b, dt, foe, crowd())
-	if m.is_empty(): return [0.0, b.yaw, 0.0]
-	# from further off he goes by the way there is, not through a wall
-	if b.st == "close" and m[0] > 0.5 and b.td > 3.0:
-		var h := Vector2(foe.p.x, foe.p.z)
-		if net != null and not net.clear(here(), h): return walk(h, m[0], dt)
-	return m
+	return [0.0, b.yaw, 0.0] if m.is_empty() else m
+
+var _open := true
+var _ask := 0.0
+## Whether he could go straight there; asked five times a second.
+func _open_to(at: Vector2, dt: float) -> bool:
+	if net == null: return true
+	_ask -= dt
+	if _ask > 0.0: return _open
+	_ask = 0.2
+	_open = true
+	var a := here()
+	var n := maxi(1, ceili(a.distance_to(at) / 0.4))
+	for i in range(1, n):
+		var p := a.lerp(at, float(i) / n)
+		if not net.is_free(p.x, p.y) and p.distance_to(at) > 0.8 and p.distance_to(a) > 0.6:
+			_open = false
+			break
+	return _open
 
 ## He has seen what he has to fight.
 func rouse(secs := 0.4) -> void:

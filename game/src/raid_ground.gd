@@ -4,7 +4,7 @@ class_name RaidGround
 
 const BOARD := "raid"
 
-static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "land"}      ## what is chosen on the board
+static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "land", "crew": 0, "arms": "sword", "wear": "leather", "hard": "game"}      ## what is chosen on the board
 static var P := {}
 static var _told := false
 static var _n: FastNoiseLite
@@ -15,8 +15,8 @@ static var _pads: Array = []      ## [Rect2, level]: level ground under every ho
 static func shape() -> Dictionary:
 	if not _told:      # the command line counts once; after that the board does
 		_told = true
-		for k: String in ["place", "hour", "sky", "by"]:
-			if Main.it.args.has(k): O[k] = float(Main.it.args[k]) if k == "hour" else Main.it.args[k]
+		for k: String in ["place", "hour", "sky", "by", "crew", "arms", "wear", "hard"]:
+			if Main.it.args.has(k): O[k] = float(Main.it.args[k]) if k == "hour" else int(Main.it.args[k]) if k == "crew" else Main.it.args[k]
 	P = RaidPlaces.of(O.place)
 	_n = FastNoiseLite.new()
 	_n.seed = P.seed
@@ -73,6 +73,8 @@ static func dress() -> void:
 	_walls = []
 	_slabs = []
 	for q: Array in P.houses: _house(q[0], Grounds.at + Vector2(q[1], q[2]))
+	RaidWall.start()
+	RaidWall.build(P, Grounds.at)
 
 ## The whole of a building: the room it is named by, with what is built onto it (the fisher's house has a lean-to). {rooms, box: round their walls, middle: of the first}
 static func _built(n: int) -> Dictionary:
@@ -127,6 +129,7 @@ static func _house(n: int, to: Vector2) -> void:
 			var s := _moved(q, by)
 			Things.add_slab(s)
 			_slabs.append(s)
+			if s.has("rung"): h.slabs.append(s)
 	for k: String in ["v_doors", "v_fires", "v_beds", "v_things", "lamps", "smokes", "shafts"]:
 		for q: Dictionary in h[k].duplicate(): if inside.call(q.x, q.z): h[k].append(_moved(q, by))
 	for r: Dictionary in u.rooms: h.rooms.append(_moved(r, by))
@@ -152,9 +155,7 @@ static func begin() -> void:
 	Play.S = Play.fresh()
 	Play.S.season = "summer"
 	Play.S.seen = {"woke": 1, "bench": 1, "keyTab": 1, "graves": 1}
-	Play.S.gear = {"tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}
-	Play.S.slots[0] = {"it": "ironSword", "n": 1}
-	Play.S.slots[1] = {"it": "torch", "n": 1}
+	_arm()
 	Play.S.day.t = float(O.hour)
 	Grounds.empty()
 	Weather.set_kind(O.sky)
@@ -167,12 +168,23 @@ static func begin() -> void:
 	Raid.plan = P.plan
 	if P.has("gather"): Raid.gather = Grounds.at + Vector2(P.gather[0], P.gather[1])
 	var night: bool = O.hour < 5.0 or O.hour > 21.5
+	for q: Array in P.get("refuge", [P.back]): Raid.refuge.append(Grounds.at + Vector2(q[0], q[1]))
+	for g: Dictionary in RaidWall.gates: if night or g.to < 0.5: RaidWall.shut(g)      # the gates are shut at dusk
+	for q: Array in P.get("bars", []):      # [x, z, bar or lock, "night": only then]
+		if q.size() < 4 or night: WaysIn.bar(Grounds.at.x + q[0], Grounds.at.y + q[1], q[2])
+	if P.has("line"): Raid.wall_at(Grounds.at + Vector2(P.line[0], P.line[1]), P.line[2], int(P.line[3]))
 	var i := 0
 	for m: Dictionary in (P.night if night and P.has("night") else P.men):
 		var o := m.duplicate(true)
 		o.i = i
 		o.round = o.get("round", []).map(func(q: Array) -> Array: return [Grounds.at.x + q[0], Grounds.at.y + q[1]])
 		Raid.man(m.k, Grounds.at.x + m.x, Grounds.at.y + m.z, o)
+		i += 1
+	for m: Dictionary in P.get("folk_night" if night else "folk", []):
+		var o := m.duplicate(true)
+		o.i = i
+		o.round = o.get("round", []).map(func(q: Array) -> Array: return [Grounds.at.x + q[0], Grounds.at.y + q[1]])
+		Raid.folk(Grounds.at.x + m.x, Grounds.at.y + m.z, o)
 		i += 1
 	for c: Dictionary in P.get("chests", []): RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate())
 	for g: Array in P.get("great", []): RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3])
@@ -186,9 +198,36 @@ static func begin() -> void:
 	Main.it.hero.place(at, yaw)
 	Main.it.view.yaw = yaw
 	Main.it.view.y = NAN
+	_crew(at, yaw)
 	Play.wear()
 	UI.dirty()
 	if UiRaid.fresh and not Main.it.args.has("bot") and not Main.it.args.has("looks"): UI.open(BOARD)
+
+## What he has with him, as it is chosen.
+const ARMS := {"sword": ["ironSword", "shield"], "axe": ["flintAxe", "shield"], "spear": ["flintSpear", "shield"], "dane": ["daneAxe", ""], "bow": ["elmBow", ""], "knife": ["seax", ""]}
+
+static func _arm() -> void:
+	Play.S.gear = Arena.WEAR.get(O.wear, Arena.WEAR.leather).duplicate()
+	var a: Array = ARMS.get(O.arms, ARMS.sword)
+	Play.S.slots[0] = {"it": a[0], "n": 1}
+	if a[1] != "": Play.S.gear.shield = a[1]
+	Play.S.slots[1] = {"it": "stoneAxe" if a[0] != "flintAxe" else "ironSword", "n": 1}
+	Play.S.slots[2] = {"it": "elmBow" if a[0] != "elmBow" else "ironSword", "n": 1}
+	Play.S.slots[3] = {"it": "torch", "n": 1}
+	Play.S.gear.quiver = "quiver"
+	Play.S.flints = 40
+	Play.S.hp = Play.max_hp()
+
+## His fellows, as many as are chosen, in the order Lorne, LD has them.
+static func _crew(at: Vector3, yaw: float) -> void:
+	var L: Array = Text.file("waters").get("fellows", [])
+	for i in mini(int(O.crew), L.size()):
+		var a: float = yaw + PI + (i - (int(O.crew) - 1) / 2.0) * 0.5
+		var p := Vector2(at.x + sin(a) * (2.2 + i % 2), at.z + cos(a) * (2.2 + i % 2))
+		var k: int = Wits.net.near(p.x, p.y, 7.0)
+		if k >= 0: p = Wits.net.place(k)
+		var f := Fellow.come(L[i].id, p.x, p.y)
+		f.b.yaw = yaw
 
 ## The place as it is chosen, from the beginning.
 static func go() -> void:
@@ -197,6 +236,10 @@ static func go() -> void:
 
 ## Trodden ground: from every door to the middle of the place and from there to the shore, the way its people go; and they go by it from then on.
 static func _tread() -> void:
+	for r: Dictionary in Houses.rooms:      # no grass grows in a house
+		if absf(r.x0 - Grounds.at.x) > P.side or absf(r.z0 - Grounds.at.y) > P.side: continue
+		for i in ceili((r.x1 - r.x0) / 0.8):
+			for j in ceili((r.z1 - r.z0) / 0.8): Land.paint(minf(r.x0 + 0.4 + i * 0.8, r.x1 - 0.4), minf(r.z0 + 0.4 + j * 0.8, r.z1 - 0.4), 0.75, "earth")
 	var net: Net = Wits.net
 	var m: Array = P.get("middle", [0.0, 0.0])
 	var mid := Grounds.at + Vector2(m[0], m[1])
@@ -255,6 +298,8 @@ static func closed() -> void:
 
 static func tick(dt: float) -> void:
 	Raid.tick(dt)
+	RaidWall.tick(dt)
+	UiRaidHud.tick(dt)
 	if is_instance_valid(_ship):
 		_ship.tick(dt, _ship.position.distance_to(Main.it.hero.p))
 		_ship.position.y = 0.03 * sin(Raid.clock * 1.1)

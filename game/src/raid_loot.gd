@@ -18,13 +18,16 @@ static var chests: Array = []
 ## Great things that lie about, are carried or are stowed: {k, at: Vector3, yaw, node, by: null, "hero" or the Wits who has it, stowed}
 static var great: Array = []
 static var ship: Variant = null   ## where his ship lies: {at: Vector3, r}
-static var got := {}              ## small things he has taken here: {it: n}
+static var got := {}              ## small things he has taken here and has on him: {it: n}
+static var safe := {}             ## and those that are aboard
 
 static func start() -> void:
 	chests = []
 	great = []
 	ship = null
 	got = {}
+	safe = {}
+	_lost = 0
 
 static func chest(at: Vector3, label: String, inside: Dictionary, o := {}) -> Dictionary:
 	var c := {"at": at, "label": label, "in": inside, "open": false}.merged(o)
@@ -50,13 +53,13 @@ static func wealth() -> int:
 	var n := 0
 	for g: Dictionary in great: n += int(GREAT[g.k].worth)
 	for c: Dictionary in chests: n += value(c.in)
-	return n + value(got)
+	return n + value(got) + value(safe) + _lost
 static func value(d: Dictionary) -> int:
 	var n := 0
 	for it: String in d: n += int(WORTH.get(it, 1)) * int(d[it])
 	return n
 static func home() -> int:
-	var n := value(got)
+	var n := value(got) + value(safe)
 	for g: Dictionary in great: if g.stowed: n += int(GREAT[g.k].worth)
 	return n
 static func taken() -> bool: return home() > 0
@@ -72,7 +75,10 @@ static func hands() -> Dictionary:
 	var g: Dictionary = GREAT[held().k]
 	var B: Array = Things.box(g.model)
 	var x: float = (B[1][0] - B[0][0]) / 2.0 * g.s - 0.03
-	return {"R": Ways.led(Ways._to("R", -x, g.at.y + 0.14, g.at.z, Ways.UPT)), "L": Ways.led(Ways._to("L", x, g.at.y + 0.14, g.at.z, Ways.UPT))}
+	return {"R": _led(-x, g.at), "L": _led(x, g.at)}
+## As Ways.led; written out here, for src/ways.gd must not be loaded by way of src/fight.gd (its tables read those of src/strokes.gd).
+static func _led(x: float, at: Vector3) -> Dictionary:
+	return {"p": Vector3(x, at.y + 0.14, at.z), "y": Vector3.UP, "x": Vector3.BACK, "e": Vector3(signf(x) * 0.7, -0.75, -0.2), "k": 14.0}
 
 static func lift(g: Dictionary) -> void:
 	if held() != null or g.stowed or g.by != null or Fight.carrying() != null: return
@@ -100,6 +106,21 @@ static func stow() -> void:
 	Snd.at("loot_heavy", ship.at, 0.9)
 	Fight._burden(false)
 
+## By another's hands: one of his fellows'.
+static func stowed(g: Dictionary) -> void:
+	g.by = null
+	g.stowed = true
+	if g.node: g.node.visible = false
+	Snd.at("loot_heavy", ship.at, 0.9)
+
+## He fell: what he had on him from here is gone, what is aboard is not.
+static var _lost := 0
+static func lose_what_he_has() -> void:
+	set_down()
+	_lost += value(got)
+	for it: String in got: if Play.ITEM.has(it): Play.pay({it: mini(Play.count(it), int(got[it]))})
+	got = {}
+
 static func at_ship() -> bool: return ship != null and Main.it.hero.p.distance_to(ship.at) < ship.r
 
 static func open(c: Dictionary) -> void:
@@ -123,11 +144,17 @@ static func carry(p: Vector3) -> Variant:
 
 ## What there is to take by him, as Play.what gathers it.
 static func what(add: Callable, p: Vector3) -> void:
+	WaysIn.what(add, p)
+	Fellow.what(add, p)
 	for c: Dictionary in chests:
 		if not c.open and c.at.distance_to(p) < SIGHT: add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
 	for g: Dictionary in great:
 		if g.by == null and not g.stowed and g.at.distance_to(p) < SIGHT: add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
-	if ship != null and at_ship() and Raid.sailable(): add.call("Sail away", ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)
+	if ship != null and at_ship() and Raid.sailable(): add.call(_sail(), ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)
+
+static func _sail() -> String:
+	var L := Fellow.left_behind()
+	return "Sail away" if L.is_empty() else "Sail, and leave " + ", ".join(L.map(func(f: Fellow) -> String: return f.name_))
 
 static func _lift(g: Dictionary) -> void:
 	lift(g)
@@ -135,6 +162,14 @@ static func _lift(g: Dictionary) -> void:
 
 ## Each frame: what he carries goes with him; whoever falls with it lets it go.
 static func tick() -> void:
+	if got.size() and ship != null and at_ship():      # what he has on him goes under the deck as he comes by
+		for it: String in got: safe[it] = int(safe.get(it, 0)) + int(got[it])
+		got = {}
+		Snd.at("silver", ship.at, 0.6)
+	for q: Dictionary in great:      # in the arms of one of his fellows
+		if q.by is Fellow and is_instance_valid(q.by.b):
+			q.at = q.by.b.position
+			if q.node: q.node.transform = Transform3D(Basis(Vector3.UP, q.by.b.yaw).scaled(Vector3.ONE * GREAT[q.k].s), q.at + Basis(Vector3.UP, q.by.b.yaw) * (GREAT[q.k].at as Vector3))
 	var g: Variant = held()
 	if g == null: return
 	var h: Hero = Main.it.hero

@@ -1,7 +1,7 @@
 class_name RaidMen
 extends Wits
 ## One who guards a place (src/raid.gd): his post and his round, what he sees and hears, his doubt, his cry, and what he does then.
-## calm, wonder (he has turned his head), look (he goes to see), roused, asleep. What he feels is shown by what he does, never by a sign over him.
+## calm, wonder (he has turned his head), look (he goes to see), roused, asleep; yields and flees when it is lost. What he feels is shown by what he does, never by a sign over him.
 
 const DAY := 30.0                 ## how far he sees by day, by night; at dusk what lies between
 const NIGHT := 11.0
@@ -29,6 +29,10 @@ var _up := -1.0                   ## he is getting up, so long yet
 var _eye := 0.0
 var _turn := 0.0
 var _glance := 0.0
+var bed: Variant = null           ## where he sleeps: {x, y, z, a}, or null: on the floor
+var slot: Variant = null          ## his place in the line (Raid.line): {at, by}
+var _lifts := 0.0
+var _seen := 0.0
 
 ## o: round [[x, z], ..], face, tower, asleep, light
 func setup(o: Dictionary) -> void:
@@ -38,9 +42,28 @@ func setup(o: Dictionary) -> void:
 	for q: Array in o.get("round", []): round_.append(Vector2(q[0], q[1]))
 	tower = o.get("tower", false)
 	light = o.get("light", b.rng.randf() < 0.33)
-	if o.get("asleep", false): mood = "asleep"
+	if o.get("asleep", false):
+		mood = "asleep"
+		_to_bed()
 	_wait = b.rng.randf() * 3.0
 	_eye = b.rng.randf() * 0.1
+
+## The nearest bed nobody has, or the floor where he is.
+func _to_bed() -> void:
+	var m := 7.0
+	for q: Dictionary in Village.beds:
+		var l := Vector2(q.x - b.p.x, q.z - b.p.z).length()
+		if l < m and not all.any(func(w: Wits) -> bool: return w is RaidMen and w.bed != null and is_same(w.bed, q)):
+			m = l
+			bed = q
+	if bed != null:
+		b.p = Vector3(bed.x, bed.y + 0.5, bed.z)
+		b.yaw = bed.a
+
+## Whether he takes up arms. (RaidFolk: most do not.)
+func fights() -> bool: return true
+
+func floor_at(p: Vector3) -> float: return bed.y + 0.5 if bed != null and mood == "asleep" else super(p)
 
 # ---------------------------------------------------------------- eyes and ears
 
@@ -86,14 +109,33 @@ func _rouse_in(secs: float) -> void:
 
 ## He knows. seen: with his own eyes, and so he cries out.
 func rouse_him(seen: bool) -> void:
-	if mood == "roused": return
+	if mood == "roused" or mood == "yields" or mood == "flees": return
 	if mood == "asleep":           # his shield still hangs on the wall
 		b.K = b.K.duplicate()
 		b.K.erase("block")
+		b.K.arms = b.K.arms.duplicate()
+		b.K.arms.erase("arm")
+		b.fig.hold("arm", null)
+		_bare(false)
+		_gets_up()
 	mood = "roused"
 	_up = -1.0
 	doubt = 1.0
 	if seen: cry()
+
+func _gets_up() -> void:
+	if bed == null: return
+	var k: int = Wits.net.near(b.p.x, b.p.z, 2.6) if Wits.net else -1
+	if k >= 0:
+		var at: Vector2 = Wits.net.place(k)
+		b.p.x = at.x
+		b.p.z = at.y
+	bed = null
+
+## What he holds lies beside him while he sleeps, and on the ground when he has given up.
+func _bare(on: bool) -> void: bare(b, on)
+static func bare(b_: Foe, on: bool) -> void:
+	for w: String in b_.fig.held: (b_.fig.held[w] as Node3D).visible = not on
 
 func cry() -> void:
 	cried = Raid.clock
@@ -111,6 +153,7 @@ func hit(dmg: float, from: Variant, o: Dictionary, unaware: bool) -> float:
 func fell() -> void:
 	super()
 	Raid.men.erase(self)
+	Raid.fallen.append({"at": b.p, "b": b})
 	Raid.noise(b.p, "fall", self)
 
 func gone() -> void:
@@ -118,6 +161,13 @@ func gone() -> void:
 	Raid.men.erase(self)
 
 func think(dt: float) -> Array:
+	if mood == "yields":
+		_keep_apart(dt)
+		return [0.0, b.yaw, 0.0]
+	if mood == "flees":
+		_keep_apart(dt)
+		if goal == Vector2.INF: goal = Raid.refuge_from(here())
+		return walk(goal, b.K.run, dt, 2.0)
 	_eye -= dt
 	if _eye <= 0.0:
 		_look(0.1 - _eye)
@@ -144,6 +194,7 @@ func _look(dt: float) -> void:
 			most = k
 			best = q.b
 	if best == null:
+		if mood != "roused": _bodies(dt)
 		if mood == "wonder": pass      # his doubt stands meanwhile: one noise turns his head, a second brings him to look
 		elif mood != "roused": doubt = maxf(0.0, doubt - dt / 8.0)
 		elif foe != null and Raid.clock - known > 3.0: calm_down()
@@ -155,8 +206,97 @@ func _look(dt: float) -> void:
 		elif mood == "calm" and doubt > 0.22: _wonder()
 	if mood == "roused":
 		known = Raid.clock
-		if foe == null or foe is Foe and best is Hero and b.td > 6.0: foe = best
+		if fights() and (foe == null or foe is Foe and best is Hero and b.td > 6.0): foe = best
 		if Raid.clock - cried > CRY: cry()
+
+## One of their own lies there.
+func _bodies(dt: float) -> void:
+	_seen -= dt
+	if _seen > 0.0: return
+	_seen = 0.5
+	for q: Dictionary in Raid.fallen:
+		if q.has("told") or sees(q.at, true, false) <= 0.0: continue
+		spot = Vector2(q.at.x, q.at.z)
+		if here().distance_to(spot) > 9.0 and mood == "calm":
+			mood = "look"
+			_wait = FORGETS
+			return
+		for w: Dictionary in Raid.fallen: w.told = true
+		Raid.says(self, "body")
+		rouse_him(true)
+		return
+
+# ---------------------------------------------------------------- in the line
+
+## With a place in the line he fights from where he stands, his shield up, and does not run after anybody.
+func at_him(dt: float) -> Array:
+	if slot == null or not Raid.holds(): return super(dt)
+	var at: Vector2 = slot.at
+	var off := here().distance_to(at)
+	var free: bool = b.st == "graze" or b.st == "close" or b.st == "rouse"
+	if free and off > 1.3:
+		b.st = "close"
+		return walk(at, b.K.run, dt, 0.4)
+	var m := [0.0, _toward(Vector2(foe.p.x, foe.p.z)) if b.td < 9.0 else Raid.line_face, 5.0]
+	if free and b.td > 3.4:
+		b.st = "close"
+		b.no_up -= dt
+		b.cd = minf(b.cd, 0.4)
+		if off > 0.3: m = [1.4, atan2(at.x - b.p.x, at.y - b.p.z), 6.0]
+	else:
+		m = super(dt)
+		if b.st == "close":
+			b.side = 0.0
+			if m[0] > 0.0 and off > 0.8: m[0] = 0.0
+	if b.st == "close" and b.K.has("block") and b.no_up <= 0.0: b.up = maxf(b.up, 0.3)
+	return m
+
+func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
+	# out of a barred house by its door, the bar lifted first
+	if WaysIn.bars.size() and mood != "calm":
+		var q: Variant = WaysIn.of_room(b.p.x, b.p.z)
+		if q != null and not is_same(Houses.room_at(to.x, to.y), q.room):
+			var at := Vector2(q.x, q.z - 0.75)
+			if here().distance_to(at) > 0.8: return super(at, speed, dt, 0.6)
+			_lifts += dt
+			if _lifts > 0.7:
+				_lifts = 0.0
+				WaysIn.unbar(q)
+			return [0.0, 0.0, 8.0]
+	return super(to, speed, dt, near)
+
+func pose(m: Variant, _dt: float) -> void:
+	if mood == "asleep":
+		var at := b.p if bed == null else Vector3(bed.x, bed.y + 0.05, bed.z)
+		_bare(true)
+		m.p = at + Vector3(sin(b.yaw) * 0.9, 0.50 if bed != null else 0.14, cos(b.yaw) * 0.9)
+		m.yaw = b.yaw
+		m.tilt = -PI / 2.0
+		m.clip = "lie"
+		m.pose = null
+		m.look = null
+		m.reach_r = Hero.LIE.R
+		m.reach_l = Hero.LIE.L
+		m.rate = 0.5
+		m.rigid = true
+	elif mood == "yields": kneels(m)
+
+## On his knees, his hands open before him.
+static func kneels(m: Variant) -> void:
+	m.clip = "sit_ground"
+	m.pose = null
+	m.rigid = true
+
+## It is lost: he throws down what he has, or runs.
+func gives_up() -> void:
+	foe = null
+	slot = null
+	calm_down()
+	mood = "yields" if b.rng.randf() < 0.5 else "flees"
+	goal = Vector2.INF
+	_bare(true)
+	Raid.says(self, "yield" if mood == "yields" else "flee")
+	Snd.at("shout_flee", b.p + Vector3(0, 1.6, 0), 0.9)
 
 # ---------------------------------------------------------------- what he does
 
@@ -181,6 +321,10 @@ func plan(dt: float) -> Array:
 				doubt = 0.0
 			return _about(dt)
 		"roused":
+			if slot != null and Raid.holds():
+				var w := walk(slot.at, b.K.run, dt, 0.4)
+				if w[0] == 0.0 and b.K.has("block"): b.up = maxf(b.up, 0.3)
+				return w if w[0] > 0.0 else [0.0, Raid.line_face, 5.0]
 			if Raid.plan != "hunt" and Raid.gather != Vector2.INF and Raid.clock - known > 1.0: return _there(Raid.gather, b.K.run, dt)
 			if spot == Vector2.INF: return _about(dt)
 			var m := walk(spot, b.K.run * 0.8, dt, 1.5)
