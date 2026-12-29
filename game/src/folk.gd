@@ -715,6 +715,9 @@ static func _here(x: float, z: float, yaw: float) -> Spot:
 
 static func _floor(q: Soul) -> float:
 	if q.x > Land.UNDER: return Cave.stands(q.x, q.z)
+	if q.more.has("beat") and q.more.has("y"):      # his round is up on the wall: where two stretches meet there may be no floor under him for a step
+		var up := Things.slab_at(q.x, q.z, q.more.y + 0.2)
+		return up if up > q.more.y - 1.5 else q.more.y
 	return maxf(Land.height(q.x, q.z), Things.slab_at(q.x, q.z, q.y + 0.2 if q.y else Land.height(q.x, q.z) + 0.8))
 
 static func _one(q: Soul, dt: float, h: Hero) -> void:
@@ -752,6 +755,7 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 		q.z = q.spot.z + cos(q.spot.yaw) * fore
 		q.fore = fore
 	else: q.fore = 0.0
+	if q.st == "stay" and q.spot != null and q.spot.role == "" and not q.spot.sit and q.spot.bed == null and q.post == null and q.d < 60.0: _off_the_wall(q, dt)      # stopped for a word in a doorway: not in the post
 	q.yaw += wrapf(want - q.yaw, -PI, PI) * (1.0 - exp(-(7.0 if q.st == "walk" else 4.0) * dt))
 	if q.due == 0.0 or goes > 0.0 and q.d < 18.0: q.level = _floor(q)      # further off as often as he is drawn
 	q.y = q.level if absf(q.y - q.level) > 1.5 else q.level + (q.y - q.level) * exp(-12.0 * dt)
@@ -786,8 +790,8 @@ static func _walk(q: Soul, dt: float, to_him: float) -> float:
 		q.z += to.y / l * m
 	if q.d < 40.0:
 		_give_way(q, dt)
-		_off_the_wall(q, dt)
-	if l - m < 0.08:
+		if q.pi < q.path.size() - 1 or l > 0.8: _off_the_wall(q, dt)      # his place itself may be against a wall
+	if l - m < 0.08 or l < 0.3 and q.pi < q.path.size() - 1:      # a corner need only be come near: he may have been pushed off it
 		q.pi += 1
 		if q.pi >= q.path.size():
 			q.st = "stay"
@@ -807,10 +811,28 @@ static func _give_way(q: Soul, dt: float) -> void:
 		var right := Vector2(-cos(a), sin(a))
 		if o.st == "walk" and q.i < o.i and absf(wrapf(o.yaw - a, -PI, PI)) < 1.2: right = -right      # the same way both: one to each side
 		var to := (right + (by / d if d > 0.05 else right) * 0.6).normalized() * minf(1.1, (0.75 - d) * 4.0) * dt
-		if q.v.net == null or q.v.net.is_free(q.x + to.x, q.z + to.y):
+		if (q.v.net == null or q.v.net.is_free(q.x + to.x, q.z + to.y)) and not _to_a_wall(q, to) and not _astray(q, to):
 			q.x += to.x
 			q.z += to.y
 		return
+
+## Whether he would come more than an arm's length off his way: in a throng one step aside follows another.
+static func _astray(q: Soul, to: Vector2) -> bool:
+	if q.pi < 1 or q.pi >= q.path.size(): return false
+	var at := Vector2(q.x, q.z)
+	var then := Geometry2D.get_closest_point_to_segment(at + to, q.path[q.pi - 1], q.path[q.pi]).distance_to(at + to)
+	return then > 0.6 and then > Geometry2D.get_closest_point_to_segment(at, q.path[q.pi - 1], q.path[q.pi]).distance_to(at)
+
+## Whether such a step aside would bring him nearer a wall than a shoulder's breadth: two who meet in a doorway wait for each other, neither goes into the post.
+static func _to_a_wall(q: Soul, to: Vector2) -> bool:
+	var at := Vector2(q.x, q.z)
+	for w in Things.walls_near(q.x, q.z):
+		if w[5] < q.y + 0.4 or w[6] > q.y + 1.2: continue
+		var a := Vector2(w[0], w[1])
+		var b := Vector2(w[2], w[3])
+		var then := Geometry2D.get_closest_point_to_segment(at + to, a, b).distance_to(at + to)
+		if then < w[4] + 0.16 and then < Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at): return true
+	return false
 
 ## Whoever has been pushed off his line keeps a shoulder's breadth from walls and posts as he goes on: three abreast do not go through a corner.
 static func _off_the_wall(q: Soul, dt: float) -> void:

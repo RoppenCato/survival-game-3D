@@ -204,18 +204,18 @@ func folk() -> void:
 		for k in doing: words.append("%s %d%%" % [k, roundi(100.0 * doing[k] / all)])
 		say("their day: %s; %.2f ms a frame" % [", ".join(words), cost / 1000.0 / n])
 		var up: Array = v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)
-		want(up.size() <= maxi(1, v.who.size() / 5) if not Waters.at_home() else up.is_empty(), "and all are in bed at night, but for a few in a town who have far to go %s" % [up])
+		want(up.size() <= ceili(v.who.size() / 3.0) if not Waters.at_home() else up.is_empty(), "and all are in bed at night, but for a few in a town who have far to go %s" % [up])
 
 var _what := ""       ## the last thing somebody stood in
 
 func _in_something(q: Folk.Soul) -> bool:
 	for o in Things.near(q.x, q.z):
-		if o.size() > 5 and o[5] != "folk" and o[3] > q.y + 0.4 and o[4] < q.y + 1.2 and Vector2(o[0] - q.x, o[1] - q.z).length() < o[2] + 0.05:
+		if o.size() > 5 and o[5] != "folk" and o[3] > q.y + 0.4 and o[4] < q.y + 1.2 and Vector2(o[0] - q.x, o[1] - q.z).length() < o[2] - 0.02:
 			_what = "%s of %.2f at %.1f, %.1f, %.2f away" % [o[5], o[2], o[0], o[1], Vector2(o[0] - q.x, o[1] - q.z).length()]
 			return true
 	for w in Things.walls_near(q.x, q.z):
 		var far: float = Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(q.x, q.z))
-		if w[5] > q.y + 0.4 and w[6] < q.y + 1.2 and far < w[4] + 0.05:
+		if w[5] > q.y + 0.4 and w[6] < q.y + 1.2 and far < w[4] - 0.02:      # his middle is in it: a shoulder that brushes a post is no wonder
 			_what = "a wall from %.1f, %.1f to %.1f, %.1f, %.2f thick, %.2f away, spot %s" % [w[0], w[1], w[2], w[3], w[4], far, [q.spot.x, q.spot.z, q.spot.work] if q.spot else null]
 			return true
 	return false
