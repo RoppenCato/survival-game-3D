@@ -14,7 +14,7 @@ float ridgeAt(vec2 p){ p=bent(p); float r=clamp(1.-abs(vn(p/21.,ivec2(0))-.5)/.1
 vec3 iceAt(vec2 p){ float d=offAt(p)/1.5; if(d>112.) return vec3(0.,0.,d); p=bent(p); float base=1.-.70*smoothstep(5.,38.,d), rg=clamp(1.-abs(vn(p/21.,ivec2(0))-.5)/.12,0.,1.), r3=rg*rg*(3.-2.*rg), th=base+.62*r3*(1.-base); if(d>5.) th-=.32*(vn(p/45.,ivec2(31,17))-.5)*smoothstep(5.,11.,d);
   if(base<.5&&rg<.9) th*=1.-smoothstep(.75,.80,vn(vec2(p.x/33.,p.y/14.85),ivec2(67,5)))*(1.-smoothstep(0.,.9,rg)); return vec3(clamp(th*(1.-smoothstep(100.,112.,d)),0.,1.)*uIce,r3,d); }
 /* plates: how far to the nearest seam between two of them (in their own measure), and a number of its own for each */
-vec2 plates(vec2 q){ vec2 i=floor(q), f=q-i; float a=9., b=9.; vec2 id=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), h=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453); float d=dot(g+h*.86-f,g+h*.86-f); if(d<a){ b=a; a=d; id=i+g; } else b=min(b,d); } return vec2((sqrt(b)-sqrt(a))*.5,fract(sin(dot(id,vec2(41.3,289.1)))*43758.5453)); }
+vec2 plates(vec2 q){ vec2 i=floor(q), f=q-i; float a=9., b=9.; vec2 id=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), h=lots(i+g); float d=dot(g+h*.86-f,g+h*.86-f); if(d<a){ b=a; a=d; id=i+g; } else b=min(b,d); } return vec2((sqrt(b)-sqrt(a))*.5,lots(id+vec2(71.,13.)).x); }
 void vertex(){
 #ifdef FRESH
   vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
