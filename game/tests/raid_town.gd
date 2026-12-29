@@ -375,6 +375,7 @@ func tower() -> void:
 	var m: RaidMen = null
 	for q: RaidMen in men(): if q.tower: m = q
 	if not want(m != null, "somebody stands on a tower"): return
+	Raid._given = true      # the others are taken away, not beaten: alone of twenty-six he would give it up (Raid._watch_heart)
 	still(m)
 	var p: Vector3 = m.b.p
 	tp(p.x + sin(m.b.yaw) * 13.0, p.z + cos(m.b.yaw) * 13.0, p.x, p.z)
