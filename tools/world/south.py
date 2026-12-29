@@ -70,6 +70,7 @@ town.castle(w, ak, top)
 town.harbour(w, ak, quay)
 town.market(w, ak, lower)
 town.small(w, ak, lower, upper)
+town.edges(w, ak)
 
 # ---------------------------------------------------------------- the country
 def way(P):
@@ -100,12 +101,15 @@ if __name__ == '__main__':
     stand = ak._stand
     def _stand():
         stand()
-        rampart.build(w, ak, west, lower, up=[(-22, 353), (-124, 246), (-112, 220)])
-        rampart.build(w, ak, east, lower, up=[(22, 353), (128, 242), (118, 212)])
-        rampart.build(w, ak, castle, top, up=[(40, 60), (-30, 40)])
+        rampart.build(w, ak, west, lower, up=[(-22, 353), (-124, 246)])
+        rampart.build(w, ak, east, lower, up=[(22, 353), (128, 242)])
+        rampart.build(w, ak, castle, top)
         for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
         w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.3 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
     ak._stand = _stand
     show = [a for a in sys.argv[1:] if not a.startswith('--')]
     w.save(show[0] if show else None)
+    # every way there is, for him who walks them all (game/tests/qa_south.gd)
+    ways = [['street ' + k, [[round(float(v), 1) for v in q[:2]] for q in city.street(k)[::3]]] for k in city.STREETS] + [['road ' + k, [[round(float(v), 1) for v in q] for q in water.along(np.array(P, float), 3.)[:, :2]]] for k, P in R.items()]
+    json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

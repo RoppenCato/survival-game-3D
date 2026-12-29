@@ -2,6 +2,7 @@
 south.py calls each part in turn. Turns in degrees, as everywhere in water.py: 0 looks south, 90 east."""
 import numpy as np
 from water import *
+import buildings
 import south_city as city, south_kit as kit
 
 rng = np.random.default_rng(77)
@@ -65,6 +66,64 @@ def harbour(w, ak, p):
     for x, z, t in ((-126, 392.5, 20), (-133, 391, -10), (122, 392, 15), (129, 391.5, 30), (137, 390, 5)): p.put('beachedBoat', x, z, t)
     p.sound('harbour', -30, 392, 46).sound('harbour', 50, 392, 46)
     p.focus = (0, 384)
+
+
+# ---------------------------------------------------------------- the streets' edges
+
+def edges(w, ak):
+    """Where a street runs along a slope: a low wall of stones on the side that falls away, the bank on the other side held by stones. Gives where they stand."""
+    K, S = buildings.FACES['stone'], city.STREETS
+    boxes = [(q[1], q[2], q[0]['w'] / 2, q[0]['d'] / 2, q[4]) for q in ak.lots]
+    def open_(p, k, r):                                                # no house, no other street, no square there
+        for b in boxes:
+            if abs(b[0] - p[0]) < 14 and abs(b[1] - p[1]) < 14:
+                m = spun(p[0] - b[0], p[1] - b[1], -b[4])
+                if abs(m[0]) < b[2] + r and abs(m[1]) < b[3] + r: return False
+        for n, q in S.items():
+            if n != k and np.min(np.hypot(*(city.street(n)[:, :2] - p).T)) < q[0] / 2 + r + .3: return False
+        return all(city.oval(p[0], p[1], q, 4.) > 1.1 for q in city.SQUARES.values())
+    low = up = 0
+    for k, q in S.items():
+        if k in ('strand', 'gateway', 'westgate', 'eastgate'): continue
+        L = city.street(k)
+        T, N = city.side(L)
+        for s in (-1, 1):
+            half = q[0] / 2
+            kind = []
+            for p, n in zip(L, N):
+                e, f = p[:2] + s * n * (half + .45), p[:2] + s * n * (half + 2.3)
+                d = ak.y(*f) - p[2]
+                kind.append(0 if not open_(e, k, .7) else -1 if d < -1.25 else 1 if d > 1.1 else 0)
+            i = 0
+            while i < len(L):
+                j = i
+                while j + 1 < len(L) and kind[j + 1] == kind[i]: j += 1
+                if kind[i] and j - i >= 3:
+                    P = [tuple(L[m, :2] + s * N[m] * (half + (.45 if kind[i] < 0 else .75))) for m in range(i, j + 1, 2)]
+                    if len(P) > 1:
+                        if kind[i] < 0: ak.wall(P, 'low'); low += 1
+                        else: bank(w, ak, P, L[i:j + 1:2, 2], s * N[i:j + 1:2], K); up += 1
+                i = j + 1
+    print('streets:', low, 'low walls on the falling side,', up, 'banks held by stones')
+
+
+def bank(w, ak, P, Y, N, K):
+    g = K['size']
+    for a, b, y, n in zip(P, P[1:], Y, N):
+        a, b = np.array(a), np.array(b)
+        m, L = (a + b) / 2, float(np.linalg.norm(b - a))
+        u = (b - a) / L
+        v = np.array([u[1], -u[0]])
+        if v @ n > 0: v = -v                                           # out, toward the street
+        top = min(ak.y(*(m - v * 1.5)) + .12, y + 3.4)
+        h, k = top, 0
+        while h > y - .3:
+            q = m + v * K['batter'] * k
+            h -= K['step']
+            f = 1. if rng.random() < .5 else -1.
+            w.row(w.any_of(K['shape']), (u[0] * g[0] * f * L / K['long'] * 1.03, 0, u[1] * g[0] * f * L / K['long'] * 1.03, 0, g[1], 0, -v[0] * g[2] * f, 0, -v[1] * g[2] * f), (q[0], h, q[1]), [.84 + .16 * rng.random()] * 3)
+            k += 1
+        w.walls.append([*np.round((*a, *b), 3), .35, round(top - .1, 3), round(y - 1, 3), 0.])
 
 
 # ---------------------------------------------------------------- squares, yards, trees
