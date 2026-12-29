@@ -241,7 +241,7 @@ static func carried(h: Hero, k: String, fast: bool, low: bool) -> void:
 	if k == "cross":
 		h.reach.R = Stance.HIGH if fast else Stance.LOW
 		return
-	if not fast and not low:
+	if not fast and not low and not h.stoops:
 		h.reach.R = _ON
 		return
 	var y := (Vector3(-0.42, 0.72, 0.55) if not low else Vector3(-0.66, 0.66, 0.36)).normalized()
@@ -250,5 +250,8 @@ static func carried(h: Hero, k: String, fast: bool, low: bool) -> void:
 	if low and k == "long":
 		y = Vector3(-0.44, 0.78, 0.44).normalized()
 		p = Vector3(-0.13, 0.98, 0.50)
+	if h.stoops:      # under a low roof, level before him
+		y = Vector3(0.26, 0.10, 0.96).normalized()
+		p = Vector3(-0.19, 0.78, 0.42)
 	h.reach.R = {"p": p, "y": y, "x": Vector3(0, -y.z, y.y), "k": 14.0, "e": Vector3(-0.8, -0.6, -0.1), "bob": 0.7}
 	h.reach.L = {"p": p + y * H, "y": y, "x": Vector3(0, -y.z, y.y), "k": 14.0, "e": Vector3(0.6, -0.8, -0.1), "bob": 0.7, "haft": H}
