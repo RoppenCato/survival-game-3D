@@ -170,7 +170,7 @@ static func burst(g: Dictionary, h: Variant, n: int) -> void:
 		var out := Vector3(sin(a), 0, cos(a))
 		Gather.it.add_child(m)
 		_bits.append({"m": m, "at": mid + out * big * 0.24 + Vector3(0, randf_range(-0.1, 0.35) * big, 0), "v": out * randf_range(0.8, 1.9) * sqrt(big) + Vector3(0, randf_range(0.6, 2.2), 0), "s": s, "half": m.mesh.get_aabb().size.y * s * 0.42,
-			"b": Basis(Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5).normalized(), randf() * TAU), "axis": out.cross(Vector3.UP).normalized(), "w": -randf_range(2.0, 5.5), "t": 0.0, "end": randf_range(0.75, 1.1), "n": n / many + (1 if i < n % many else 0), "hit": false})
+			"b": Basis(Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5).normalized(), randf() * TAU), "axis": out.cross(Vector3.UP).normalized(), "w": -randf_range(2.0, 5.5), "t": 0.0, "end": randf_range(0.75, 1.1), "n": n / many + (1 if i < n % many else 0), "hit": false, "pay": g.get("pay", "stone")})
 		_lie(_bits[-1])
 
 static func _lie(b: Dictionary) -> void:
@@ -196,7 +196,7 @@ static func tick(dt: float) -> void:
 			b.m.queue_free()
 			Bits.burst("stone", b.at, 5, b.half)
 			Bits.burst("dust", b.at, 2, b.half)
-			for k in int(b.n): Gather._stone(b.at + Vector3(0, 0.1, 0), k * 0.06)
+			for k in int(b.n): Gather._stone(b.at + Vector3(0, 0.1, 0), k * 0.06, b.pay)
 			_bits.remove_at(i)
 
 static func busy() -> bool: return not _bits.is_empty()

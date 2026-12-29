@@ -440,6 +440,7 @@ func _sleep(room: Node3D) -> void:
 	var h: Dictionary = plain.holes[0]
 	var up: Vector3 = Cave.SUN * ((h.top + 1.0 - h.y) / Cave.SUN.y)
 	_way.assign([Vector3(27.5, -5.6, 55.8), Vector3(23.5, -6.3, 56.5), Vector3(18.0, -5.0, 57.0), Vector3(11.5, -2.0, 56.6), Vector3(8.0, 1.0, 56.4), Vector3(h.x, h.y, h.z) + up])
+	if not Waters.at_home(): _way.assign(Stair.BATS)
 	_roost(true)
 
 func _roost(there: bool) -> void:

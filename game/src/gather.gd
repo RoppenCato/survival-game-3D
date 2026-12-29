@@ -51,6 +51,9 @@ static func start(into: Node3D) -> void:
 		g.hp = TREE[g.sp].hp if g.k == "tree" else HP.get(g.k, 1.0)
 		g.thing = Things.thing(g.q)
 		if g.k in STONE: Quarry.measure(g)
+		if g.k == "boulder" and g.x > Land.UNDER:      # the great stones in the north's cave are veins of copper (stair.gd)
+			g.pay = "copperOre"
+			g.stones = maxi(2, roundi(g.hp * 0.7))
 		g.max = g.hp
 		g.r = g.get("r", 0.4)
 		g.after = Things.thing(g.alt) if g.has("alt") else null
@@ -314,11 +317,11 @@ static func _hew(g: Dictionary, tool: Variant, h: Variant, k: float, from: float
 	Quarry.crack(g, B[0], B[1], worn)
 	var due := roundi(g.stones * 0.62 * worn) - int(g.get("paid", 0))      # some of it comes as he goes, the rest when it breaks
 	g.paid = g.get("paid", 0) + maxi(0, due)
-	for i in due: _stone(bite, i * 0.06)
+	for i in due: _stone(bite, i * 0.06, g.get("pay", "stone"))
 	return "stone"
 
-static func _stone(at: Vector3, wait: float) -> void:
-	Bits.it.to_him("looseStone", at, func(): Play.give("stone", 1), wait)
+static func _stone(at: Vector3, wait: float, what := "stone") -> void:
+	Bits.it.to_him("looseStone" if what == "stone" else what, at, func(): Play.give(what, 1), wait)
 
 # ---- a jolt from the blow, and the slow sway after it ----
 
