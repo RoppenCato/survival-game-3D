@@ -25,6 +25,7 @@ class Kind:
 	var ends: Array = []                    ## where along her something in the way is felt, and how broad she is there
 	var broad := 0.62
 	var half := Vector2(2.25, 0.585)        ## half her length and breadth at the waterline, for the sea's shader
+	var fine := 2.5                         ## how full her ends are there: her breadth falls off by this power
 	var out := 8.5                          ## so far off a shore she can lie and still be come to, wading or swimming
 
 var K: Kind
@@ -182,7 +183,7 @@ static func fresh() -> void: _nearest = 1e9
 func shown(far: float) -> void:
 	if far > _nearest: return
 	_nearest = far
-	Sea.hull(at(), v, K.half)
+	Sea.hull(at(), v, K.half, K.fine)
 
 # ---------------------------------------------------------------- over her side
 
