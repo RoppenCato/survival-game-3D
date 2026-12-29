@@ -17,8 +17,245 @@
   4,
   386
  ],
- "marks": {},
+ "marks": {
+  "steinborg": [
+   0,
+   356,
+   20,
+   0
+  ],
+  "inn": [
+   -21,
+   365.9,
+   9,
+   0
+  ],
+  "church": [
+   -46.0,
+   186.0,
+   18,
+   0
+  ]
+ },
  "people": {
+  "0": [
+   [
+    "Gyda",
+    "innkeeper",
+    true,
+    {
+     "id": "gyda",
+     "home": "inn"
+    }
+   ],
+   [
+    "Palne",
+    "merchant",
+    false,
+    {
+     "id": "palne",
+     "home": "palne"
+    }
+   ],
+   [
+    "Aage",
+    "cooper",
+    false,
+    {
+     "id": "aage",
+     "home": "aage"
+    }
+   ],
+   [
+    "Tove",
+    "fishwife",
+    true,
+    {
+     "id": "tove",
+     "home": "tove"
+    }
+   ],
+   [
+    "Alfric",
+    "beggar",
+    false,
+    {
+     "id": "alfric",
+     "home": "alfric"
+    }
+   ]
+  ],
+  "1": [
+   [
+    "Ubbe",
+    "gateman",
+    false,
+    {
+     "id": "ubbe"
+    }
+   ],
+   [
+    "Skjalm",
+    "merchant",
+    false,
+    {
+     "id": "skjalm"
+    }
+   ],
+   [
+    "Bodil",
+    "merchant",
+    true,
+    {
+     "id": "bodil"
+    }
+   ],
+   [
+    "Eadric",
+    "merchant",
+    false,
+    {
+     "id": "eadric"
+    }
+   ],
+   [
+    "Edburga",
+    "baker",
+    true,
+    {
+     "id": "edburga"
+    }
+   ],
+   [
+    "Knut",
+    "tanner",
+    false,
+    {
+     "id": "knut"
+    }
+   ],
+   [
+    "Aldith",
+    "washerwoman",
+    true,
+    {
+     "id": "aldith"
+    }
+   ],
+   [
+    "Leofric",
+    "carter",
+    false,
+    {
+     "id": "leofric"
+    }
+   ],
+   [
+    "Thorvi",
+    "potter",
+    true,
+    {
+     "id": "thorvi"
+    }
+   ],
+   [
+    "Elfgifu",
+    "brewer",
+    true,
+    {
+     "id": "elfgifu"
+    }
+   ]
+  ],
+  "2": [
+   [
+    "Estrid",
+    "merchant",
+    true,
+    {
+     "id": "estrid"
+    }
+   ],
+   [
+    "Inge",
+    "dyer",
+    true,
+    {
+     "id": "inge"
+    }
+   ],
+   [
+    "Wigmund",
+    "combmaker",
+    false,
+    {
+     "id": "wigmund"
+    }
+   ],
+   [
+    "Godwin",
+    "mason",
+    false,
+    {
+     "id": "godwin"
+    }
+   ],
+   [
+    "Sigrith",
+    "midwife",
+    true,
+    {
+     "id": "sigrith"
+    }
+   ],
+   [
+    "Osric",
+    "priest",
+    false,
+    {
+     "id": "osric",
+     "home": "church"
+    }
+   ],
+   [
+    "Eadwin",
+    "bellringer",
+    false,
+    {
+     "id": "eadwin",
+     "home": "church"
+    }
+   ]
+  ],
+  "3": [
+   [
+    "Onund",
+    "jarl",
+    false,
+    {
+     "id": "onund",
+     "home": "hall"
+    }
+   ],
+   [
+    "Eadgyth",
+    "lady",
+    true,
+    {
+     "id": "eadgyth",
+     "home": "hall"
+    }
+   ],
+   [
+    "Toste",
+    "captain",
+    false,
+    {
+     "id": "toste",
+     "home": "guards"
+    }
+   ]
+  ],
   "4": [
    [
     "Gudrod",
@@ -141,6 +378,11 @@
  "next": {
   "north": "home"
  },
+ "landfall": [
+  -90,
+  590,
+  2.7
+ ],
  "warm": 0.55,
  "wind": 0.8,
  "region": "south"

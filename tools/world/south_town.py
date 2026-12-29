@@ -192,6 +192,8 @@ def by_doors(ak, lots, much=.55):
         u = s * side
         if abs(u - d['x']) < 1.5: u = -u
         if abs(u - d['x']) < 1.5: continue
+        m = spun(u, B['d'] / 2 + .42, q[4])
+        if min(np.hypot(city.street(e)[:, 0] - q[1] - m[0], city.street(e)[:, 1] - q[2] - m[1]).min() for e in city.STREETS) < 1.55: continue      # one walks there
         beside(q[5], q, k, u, B['d'] / 2 + .42, 0 if k != 'barrel' else 90)
 
 
@@ -237,3 +239,14 @@ def castle(w, ak, p):
     p.put('elm_1', 25, 24, 40, .7)
     p.focus = (4, 46)
     p.sound('castle', 4, 42, 48)
+
+
+# ---------------------------------------------------------------- who lives there
+
+def people(w, quay, lower, upper, top):
+    """Those game/text/waters.json names by their names, each in his quarter, and as many again of the lore's other names, so that every quarter has its own by day; the marks are what chapter 2's quests ask for (ch2.gd: seen:steinborg)."""
+    for p, L in ((quay, (('gyda', 'inn'), ('palne', 'palne'), ('aage', 'aage'), ('tove', 'tove'), ('alfric', 'alfric'))), (lower, ('ubbe', 'skjalm', 'bodil', 'eadric', 'edburga', 'knut', 'aldith', 'leofric', 'thorvi', 'elfgifu')),
+                 (upper, ('estrid', 'inge', 'wigmund', 'godwin', 'sigrith', ('osric', 'church'), ('eadwin', 'church'))), (top, (('onund', 'hall'), ('eadgyth', 'hall'), ('toste', 'guards')))):
+        for q in L: p.folk(q if isinstance(q, str) else q[0], home=None if isinstance(q, str) else q[1])
+    x, z = next((q[1], q[2]) for q in quay.lots if q[6].get('name') == 'inn')
+    w.mark('steinborg', 0, 356, 20).mark('inn', x, z, 9).mark('church', city.CHURCH['x'], city.CHURCH['z'], 18)

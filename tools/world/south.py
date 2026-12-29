@@ -6,7 +6,7 @@ import water
 from water import *
 import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country
 
-w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, warm=.55, wind=.8, region='south')
+w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, wind=.8, region='south')
 
 
 def island(k, role, step=1.):
@@ -98,6 +98,7 @@ town.trees(lower, free, *grid, ak.H)
 
 if __name__ == '__main__':
     w.wake(4, 386, 180)
+    town.people(w, quay, lower, upper, top)
     stand = ak._stand
     def _stand():
         stand()

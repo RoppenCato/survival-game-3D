@@ -24,14 +24,16 @@ func _walk(name_: String, L: Array) -> void:
 	var t := 0.0
 	var was := Vector2(h().p.x, h().p.z)
 	var high := 0.0
+	var n := 0
 	key(KEY_W)
 	while i < L.size() - 1 and t < 400.0:
 		while i < L.size() - 1 and dist(L[i][0], L[i][1]) < AHEAD: i += 1
 		look(L[i][0], L[i][1])
 		await step(3)
 		t += F * 3
+		n += 1
 		high = maxf(high, h().p.y)
-		if fmod(t, 1.0) < F * 3:
+		if n % 20 == 0:
 			var now := Vector2(h().p.x, h().p.z)
 			if now.distance_to(was) < 1.4:
 				held += 1
