@@ -3,26 +3,40 @@ The dog is the old spitz of the north (the farm dog and the elk hound: pricked e
 mesh of its own with the same bones: <kind>_<coat>. Clips: idle, walk, run, sit, sleep (curled up), pat (stroked), graze (the nose to the ground), and the dog's trot and bark."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quad import *
+from man import trim
 KIND, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; R = np.random.RandomState(5); DOG = KIND == 'dog'; ONE = os.environ.get('ONE')
 if DOG:
-    RIG = dict(body=(0, .40), hips=(.09, .41), chest=(-.05, .41), trunk=((-.20, .39), (.22, .41)), neck=[(-.205, .455), (-.310, .590)], head=[(-.310, .590), (-.470, .545)], jaw=[(-.350, .562), (-.440, .525)], tail=[(.245, .445), (.300, .530), (.215, .600)],
-               hind=[(.205, .405), (.145, .275), (.270, .155), (.242, .030), (.195, .014)], hx=.060, front=[(-.145, .42), (-.120, .275), (-.135, .125), (-.155, .030), (-.195, .014)], fx=.056, ear=((.030, -.325, .640), (.042, -.318, .700)))
+    RIG = dict(body=(0, .40), hips=(.09, .41), chest=(-.05, .41), trunk=((-.20, .39), (.22, .41)), neck=[(-.205, .455), (-.290, .570)], head=[(-.290, .570), (-.480, .517)], jaw=[(-.335, .538), (-.445, .495)], tail=[(.245, .445), (.290, .530), (.205, .588)],
+               hind=[(.205, .405), (.145, .275), (.270, .155), (.242, .030), (.195, .014)], hx=.060, front=[(-.145, .42), (-.120, .275), (-.135, .125), (-.155, .030), (-.195, .014)], fx=.056, ear=((.036, -.300, .625), (.050, -.292, .700)), eye=((.0245, -.372, .572), (.0245, -.392, .572)))
     TRUNK = [((0, -.105, .370), (.084, .150, .122)), ((0, .045, .386), (.076, .160, .094)), ((0, .165, .404), (.070, .105, .086)), ((0, -.120, .452), (.046, .120, .046)), ((0, -.200, .385), (.062, .062, .092))]
     PAIR = [((.052, -.140, .365), (.034, .064, .098)), ((.052, .185, .365), (.040, .078, .098))]
-    NECK = [((0, -.150, .425), .088), ((0, -.215, .485), .083), ((0, -.270, .540), .070), ((0, -.312, .585), .050)]
+    NECK = [((0, -.150, .425), .088), ((0, -.215, .485), .083), ((0, -.260, .535), .070), ((0, -.292, .568), .052)]
     TAIL = [((0, .235, .440), .026), ((0, .288, .490), .034), ((0, .296, .555), .040), ((0, .252, .605), .040), ((0, .200, .605), .032), ((0, .172, .575), .014)]
     HR, FR, PAW = [.050, .037, .0205, .0160, .0175], [.036, .025, .0185, .0165, .0180], (.050, .064, .012)
     BOX, VOX, TRIS = ((-.16, -.42, -.01), (.16, .36, .70), .0046), 0, 5200
+    TAIL = [((0, .235, .440), .028), ((0, .283, .492), .034), ((0, .272, .562), .040), ((0, .205, .588), .040), ((0, .150, .556), .032), ((0, .138, .515), .014)]
+    LZ = lambda z: z * .86 if z < .36 else z - .0504      # shorter legs
+    lo_ = lambda p: (p[0] * .93, LZ(p[1])); lo3 = lambda q: (q[0], q[1] * .93, LZ(q[2]))
+    RIG = {k: (v if k in ('hx', 'fx') else lo_(v) if isinstance(v[0], float) or v[0] == 0 else tuple(lo3(q) for q in v) if k in ('ear', 'eye') else [lo_(q) for q in v]) for k, v in RIG.items()}
+    TRUNK, PAIR = [[(lo3(c), r_) for c, r_ in L] for L in (TRUNK, PAIR)]; NECK, TAIL = [[(lo3(c), r_) for c, r_ in L] for L in (NECK, TAIL)]
 else:
-    RIG = dict(body=(0, .215), hips=(.06, .220), chest=(-.04, .220), trunk=((-.13, .205), (.15, .220)), neck=[(-.135, .243), (-.200, .305)], head=[(-.200, .305), (-.290, .285)], jaw=[(-.222, .290), (-.275, .272)], tail=[(.170, .243), (.275, .250), (.420, .315)],
-               hind=[(.140, .218), (.095, .145), (.172, .085), (.158, .016), (.134, .007)], hx=.036, front=[(-.105, .222), (-.085, .145), (-.095, .065), (-.106, .016), (-.128, .007)], fx=.032, ear=((.021, -.212, .335), (.029, -.208, .372)))
+    RIG = dict(body=(0, .215), hips=(.06, .220), chest=(-.04, .220), trunk=((-.13, .205), (.15, .220)), neck=[(-.135, .243), (-.190, .294)], head=[(-.190, .294), (-.285, .270)], jaw=[(-.213, .278), (-.270, .258)], tail=[(.170, .243), (.275, .250), (.420, .315)],
+               hind=[(.140, .218), (.095, .145), (.172, .085), (.158, .016), (.134, .007)], hx=.036, front=[(-.105, .222), (-.085, .145), (-.095, .065), (-.106, .016), (-.128, .007)], fx=.032, ear=((.024, -.204, .325), (.033, -.198, .372)), eye=((.0168, -.243, .291), (.0168, -.263, .291)))
     TRUNK = [((0, -.070, .200), (.048, .100, .066)), ((0, .045, .200), (.053, .115, .064)), ((0, .120, .218), (.048, .070, .056)), ((0, -.120, .215), (.040, .045, .054))]
     PAIR = [((.030, -.098, .198), (.020, .038, .052)), ((.030, .125, .195), (.026, .050, .058))]
-    NECK = [((0, -.105, .225), .050), ((0, -.150, .256), .045), ((0, -.182, .285), .037), ((0, -.202, .305), .028)]
+    NECK = [((0, -.105, .225), .050), ((0, -.150, .256), .045), ((0, -.177, .280), .038), ((0, -.191, .294), .030)]
     TAIL = [((0, .160, .238), .019), ((0, .230, .240), .023), ((0, .300, .255), .026), ((0, .370, .285), .026), ((0, .425, .320), .020), ((0, .450, .345), .008)]
     HR, FR, PAW = [.033, .024, .0128, .0110, .0120], [.022, .0155, .0118, .0112, .0125], (.031, .036, .007)
     BOX, VOX, TRIS = ((-.09, -.27, -.006), (.09, .50, .40), .0028), 0, 4600
-G = Quad(RIG); f = Field(*BOX); H = f.ell; k_ = 1.0 if DOG else .6
+HK = 1.20 if DOG else 1.16      # the head larger than life, as a young one's
+EYE = ((2.05, -6.75, 1.45), .82) if DOG else ((1.50, -4.72, .90), .78); a, b = RIG['head']; HM, HT = rot(math.atan2(a[1] - b[1], a[0] - b[0])), V(0, *a)
+eye_at = lambda s: HT + HM @ (V(s * (EYE[0][0] - .10 * EYE[1]), EYE[0][1] + .1 * EYE[1], EYE[0][2]) * .01 * HK)
+RIG['eye'] = (tuple(eye_at(1)), tuple(eye_at(1) + V(0, -.02, 0)))      # the lids turn about the middle of the eye
+class Pet(Quad):
+    def pose(s, f, P):      # lids: how far down, degrees
+        super().pose(f, P); [s.turn('eye.' + d, RX(P.get('lids', 0.) * 1.32 - 30), f) for d in 'LR']
+        if 'tail_roll' in P: s.turn('tail', RZ(P['wag']) @ RY(P['tail_roll']) @ RX(P['tail']), f)      # the curl laid on its side
+G = Pet(RIG); f = Field(*BOX); H = f.ell; k_ = 1.0 if DOG else .6
 for i, (c, r) in enumerate(TRUNK): H(c, r, .05 * k_ if i else 0)
 f.chain([p for p, _ in NECK], [r for _, r in NECK], .05 * k_, flat=.92, up=(1, 0, 0)); f.chain([p for p, _ in TAIL], [r for _, r in TAIL], .018 * k_)
 for s in (-1, 1):
@@ -39,23 +53,25 @@ if DOG:
         E((s * 2.5, -3.2, -1.3), (2.1, 3.2, 2.5), 1.2); h.limb((s * .9, -6.6, 2.0), (s * 2.6, -4.8, 2.9), .7, .8, .8); E((s * 2.6, -6.9, 1.35), (1.25, 1.05, .75), .4, cut=True); E((s * 2.05, -6.35, 1.30), (1.0, .95, .95), .25)
         A_, B_ = V(s * 2.7, -.9, 3.0), V(s * 3.9, -.6, 8.6); h.chain([A_, lerp(A_, B_, .4), lerp(A_, B_, .75), B_], [2.0, 1.75, 1.05, .25], .8, flat=.42, up=(s * .35, 1, 0)); h.chain([A_ + V(s * .2, -.95, .7), lerp(A_, B_, .45) + V(s * .25, -.95, 0), lerp(A_, B_, .8) + V(0, -.6, 0)], [1.2, 1.05, .35], .25, flat=.5, up=(s * .35, 1, 0), cut=True)
         E((s * .5, -13.75, -.3), (.24, .35, .22), .1, cut=True)
-    EYE, NOSE, TH = ((2.05, -6.75, 1.45), .82), -12.55, 3000; J = Field((-3, -13, -5), (3, 0, 1), .16); J.chain([(0, -2.5, -2.2), (0, -7.0, -2.25), (0, -11.0, -1.95)], [1.75, 1.35, .95], .5, flat=.8, up=(0, 0, 1)); tg = Field((-2, -13, -3), (2, -2, 1), .14); tg.chain([(0, -4.5, -1.35), (0, -8.5, -1.25), (0, -11.2, -1.2)], [.95, .95, .8], .3, flat=.35, up=(0, 0, 1))
+    NOSE, TH = -12.55, 3000; J = Field((-3, -13, -5), (3, 0, 1), .16); J.chain([(0, -2.5, -2.2), (0, -7.0, -2.25), (0, -11.0, -1.95)], [1.75, 1.35, .95], .5, flat=.8, up=(0, 0, 1)); tg = Field((-2, -13, -3), (2, -2, 1), .14); tg.chain([(0, -4.5, -1.35), (0, -8.5, -1.25), (0, -11.2, -1.2)], [.95, .95, .8], .3, flat=.35, up=(0, 0, 1))
 else:
     h = Field((-5, -8, -4.5), (5, 4, 7.6), .13); E = h.ell; E((0, -2.0, .6), (3.65, 3.5, 3.0)); E((0, -5.0, -.55), (1.75, 1.35, 1.15), .7); E((0, -5.95, .05), (.42, .35, .30), .18)
     for s in (-1, 1):
         E((s * 1.9, -3.2, -.6), (1.7, 1.9, 1.7), .7); E((s * .72, -5.5, -.75), (.80, .75, .62), .35); E((s * 1.75, -4.75, .85), (.95, .7, .72), .25, cut=True); E((s * 1.45, -4.35, .85), (.85, .85, .85), .2)
         A_, B_ = V(s * 2.05, -1.2, 2.3), V(s * 3.0, -.8, 6.4); h.chain([A_, lerp(A_, B_, .45), lerp(A_, B_, .8), B_], [1.55, 1.2, .62, .15], .5, flat=.40, up=(s * .3, 1, 0)); h.chain([A_ + V(s * .15, -.7, .5), lerp(A_, B_, .45) + V(s * .2, -.65, 0), lerp(A_, B_, .8) + V(0, -.35, 0)], [.95, .75, .25], .2, flat=.5, up=(s * .3, 1, 0), cut=True)
-    EYE, NOSE, TH = ((1.50, -4.72, .90), .78), -5.75, 2600; J = Field((-2, -6, -3.5), (2, 0, 1), .11); J.chain([(0, -1.8, -1.6), (0, -4.6, -1.65)], [1.1, .72], .3, flat=.75, up=(0, 0, 1)); tg = None
-q = whole(h.mesh(TH)); q.normals(); jw = whole(J.mesh(420)); jw.normals(); a, b = RIG['head']; HM, HT = rot(math.atan2(a[1] - b[1], a[0] - b[0])), V(0, *a)
+    NOSE, TH = -5.75, 2600; J = Field((-2, -6, -3.5), (2, 0, 1), .11); J.chain([(0, -1.8, -1.6), (0, -4.6, -1.65)], [1.1, .72], .3, flat=.75, up=(0, 0, 1)); tg = None
+q = whole(h.mesh(TH)); q.normals(); jw = whole(J.mesh(420)); jw.normals()
+put = lambda s: place(s, HM, HT, .01 * HK)
 # ---- whose hair is thick where
 RAD = dict(trunk=.085 * (1 if DOG else .62), neck=(.080, .055) if DOG else (.046, .032), head=.045 if DOG else .030, tail=.030 if DOG else .021, tail2=.036 if DOG else .024)
 for s in ('L', 'R'): RAD.update({'h' + s + '_up': HR[0] * .85, 'h' + s + '_lo': HR[1] * .8, 'h' + s + '_ft': HR[3], 'h' + s + '_to': PAW[0] * .45, 'f' + s + '_up': FR[0], 'f' + s + '_lo': FR[1], 'f' + s + '_ft': FR[3], 'f' + s + '_to': PAW[0] * .45})
 W = smooth_w(k, weigh(G, k.p, RAD, .016 * (1 if DOG else .7)), 6); A = [b_.name for b_ in G.arm.data.bones]
 L_ = q.p.copy(); WH = solo(G, 'head', q.p); bk = ss(-1.5, 3.5, L_[:, 1]) * ss(5, 3.5, L_[:, 2]) * .7; WH[A.index('neck')] = bk; WH[A.index('head')] = 1 - bk; e0, e1 = (4.2, 6.2) if DOG else (3.0, 4.4)
 for s, nm in ((1, 'ear.L'), (-1, 'ear.R')): e = ss(e0, e1, L_[:, 2]) * (np.sign(L_[:, 0]) == s); WH *= 1 - e; WH[A.index(nm)] += e
-JL = jw.p.copy(); place(q, HM, HT); q.normals(); place(jw, HM, HT); jw.normals()
-if tg: t_ = tg.mesh(160); t_.normals(); t_.c[:] = hx('#b5595a'); place(t_, HM, HT); t_.normals()
-loc = lambda P: (P - HT) @ HM / .01
+up_ = np.maximum(0, L_[:, 2] - e0); q.p[:, 2] -= up_ * (.20 if DOG else .36); q.p[:, 0] += np.sign(L_[:, 0]) * up_ * (.04 if DOG else .10)      # lower ears
+JL = jw.p.copy(); put(q); q.normals(); put(jw); jw.normals()
+if tg: t_ = tg.mesh(160); t_.normals(); t_.c[:] = hx('#b5595a'); put(t_); t_.normals()
+loc = lambda P: (P - HT) @ HM / (.01 * HK)
 COATS = {'dog': dict(grey=('#8d8579', '#3b3632', '#d8cdb8', '#a08a6c', .85, 0), red=('#b07a45', '#6e4526', '#ecdcbf', '#c28f58', .35, 0), pied=('#2d2926', '#1f1c1b', '#e9e1d2', '#3a322c', 0, 1)),
          'cat': dict(tabby=('#8a7860', '#3a2f27', '#d9cbb2', '#a08763', 1.0, 0), red=('#c4803f', '#8a4c20', '#efdcbb', '#d2985a', .8, 0), pied=('#2b2725', '#1e1b1a', '#ece5d8', '#37302b', 0, 1))}[KIND]
 S_ = 1.0 if DOG else .56
@@ -87,10 +103,11 @@ def skins(C):
     if tg: parts.append((t_, solo(G, 'jaw', t_.p)))
     c, r = EYE
     for s in (-1, 1):
-        for e in beye((s * (c[0] - .10 * r), c[1] + .1 * r, c[2]), r, (s * (1.0 if DOG else .55), -1.0, .10), '#5a3a1e' if DOG else '#9aa23c', .52 if DOG else .34, 6, 12): place(e, HM, HT); e.normals() if e.n is None else 0; parts.append((e, solo(G, 'head', e.p)))
+        for e in beye((s * (c[0] - .10 * r), c[1] + .1 * r, c[2]), r, (s * (1.0 if DOG else .55), -1.0, .10), '#5a3a1e' if DOG else '#9aa23c', .52 if DOG else .34, 6, 12): put(e); e.normals() if e.n is None else 0; parts.append((e, solo(G, 'head', e.p)))
+        E_ = 'eye.' + ('L' if s > 0 else 'R'); O_ = eye_at(s); ld = ball(O_, r * 1.20 * .01 * HK, 1, (1, 1, 1), 14, 10, 0, 0); ld.normals(); u_ = (ld.p - O_) / (r * 1.20 * .01 * HK); ld = trim(ld, lambda p: ((p - O_) @ V(0, .10, .995)) / (r * 1.20 * .01 * HK) > .10); ld.normals(); u_ = (ld.p - O_) / (r * 1.20 * .01 * HK); ld.c = lerp(np.broadcast_to(hx(C[1] if C[5] else C[0]) * .62, ld.p.shape), hx('#1a1310'), ss(.34, .16, u_ @ V(0, .10, .995))[:, None]); parts.append((ld, solo(G, E_, ld.p)))
         if not DOG:
-            for i in range(4): a = V(s * 1.1, -5.5, -.7 + .12 * i); w = tube([a, a + V(s * 2.2, .1, .25 * (i - 1.5) + .1), a + V(s * 4.0, .7, .45 * (i - 1.5))], [.035, .025, .008], 3, 4, hx('#efe8da')); place(w, HM, HT); w.normals(); parts.append((w, solo(G, 'head', w.p)))
-    D = hx(C[1]); add = lambda *a, **o: parts.append(coat(kk, W, R, *a, tap=1, **o)); tip = lambda a, b=1.12: lambda P, N, c: lerp(c * b, D, (R.uniform(0, 1, len(P)) < a * C[4])[:, None] * .6)
+            for i in range(4): a = V(s * 1.1, -5.5, -.7 + .12 * i); w = tube([a, a + V(s * 2.2, .1, .25 * (i - 1.5) + .1), a + V(s * 4.0, .7, .45 * (i - 1.5))], [.035, .025, .008], 3, 4, hx('#efe8da')); put(w); w.normals(); parts.append((w, solo(G, 'head', w.p)))
+    D = hx(C[1]); add = lambda *a, **o: parts.append(coat(kk, W, R, *a, tap=1, **o)); tip = lambda a, b=1.12: lambda P, N, c: lerp(c * b, D, (R.uniform(0, 1, len(P)) < a * C[4] * .35)[:, None] * .45)
     if DOG:
         add(330, lambda p, n: ss(.27, .34, p[:, 2]) * ss(-.17, -.10, p[:, 1]) * ss(.27, .22, p[:, 1]), flow, .052, .021, tip(.35), lift=.20, soft=.85)
         add(300, lambda p, n: ss(-.12, -.19, p[:, 1]) * ss(.27, .33, p[:, 2]) * ss(.60, .57, p[:, 2]), flow, lambda P: .060 + .02 * ss(.45, .55, P[:, 2]), .021, tip(.3), lift=.30, mids=2, soft=.8)        # the ruff
@@ -117,20 +134,20 @@ def walk(p): w = TWO * p; return {'loc': (.004 * m * S(w), 0, (-.012 - .006 * ma
 def trot(p): w = TWO * p; return {'loc': (0, 0, (-.014 + .012 * S(2 * w + .5)) * m), 'pitch': 1 * S(2 * w), 'hips_yaw': 3 * S(w), 'chest_yaw': -3 * S(w), 'neck': 3 + 3 * S(2 * w), 'head': -2 - 3 * S(2 * w), 'jaw': 9 + 2 * S(2 * w), **tail_(p, 4), 'legs': {n: G.step(n, p + o, GT) for n, o in DIAG}}
 def run(p): w = TWO * p; fl = math.cos(w - TWO * .92); return {'loc': (0, 0, (-.022 + .030 * S(w - TWO * .30)) * m), 'pitch': 6 * S(w - TWO * .55), 'hips': (-13 if DOG else -20) * fl - 2, 'chest': (8 if DOG else 13) * fl, 'neck': 14 - 8 * fl, 'head': -10 + 4 * fl, 'jaw': 10 if DOG else 0, 'ears': 26, 'tail': -26 if DOG else 20 + 8 * S(w), 'tail2': -30 if DOG else -10 + 10 * S(w - 1.2), 'wag': 4 * S(w), 'legs': {n: G.step(n, p + o, GR, (.04 if n[0] == 'h' else -.04) * m) for n, o in GAL}}
 def idle(p):
-    w = TWO * p; b = breath(p, 4 if not DOG else 6); look = ss(.30, .36, p) * ss(.62, .55, p); o = {'loc': (0, 0, -.002 * b * m), 'chest': .8 * b, 'neck': 2 * S(w) - 5 * look, 'neck_yaw': 6 * S(w) + 20 * look, 'head_yaw': 16 * look, 'head_roll': 7 * look * S(w), 'head': 1.5 * S(2 * w), 'jaw': (11 + 5 * S(TWO * 14 * p)) * (1 - look) if DOG else 0, 'ears': 16 * max(0, S(2 * w + 1)) ** 8}
+    w = TWO * p; b = breath(p, 4 if not DOG else 6); look = ss(.30, .36, p) * ss(.62, .55, p); o = {'loc': (0, 0, -.002 * b * m), 'chest': .8 * b, 'neck': 2 * S(w) - 5 * look, 'neck_yaw': 6 * S(w) + 20 * look, 'head_yaw': 16 * look, 'head_roll': 7 * look * S(w), 'head': 1.5 * S(2 * w), 'lids': 88 * max(math.exp(-((p - .22) / .016) ** 2), math.exp(-((p - .71) / .016) ** 2)), 'jaw': (11 + 5 * S(TWO * 14 * p)) * (1 - look) if DOG else 0, 'ears': 16 * max(0, S(2 * w + 1)) ** 8}
     o.update(tail_(p, 0, 2.2) if DOG else {'wag': 16 * S(w), 'wag2': 26 * S(2 * w - 1), 'tail': 8 + 5 * S(w), 'tail2': 14 + 8 * S(2 * w)}); return o
-def sit_legs(k=1.0): return {**{n: ('w', lerp(Lg(n)[0], (.150 if DOG else .098), k), Lg(n)[1], 74 * k, 0) for n in ('hL', 'hR')}, **{n: ('w', Lg(n)[0] + (.035 if DOG else .030) * k, Lg(n)[1], -4 * k, 0) for n in ('fL', 'fR')}}
-SITP = (-34, -.098, .015) if DOG else (-40, -.058, .012)
+def sit_legs(k=1.0): return {**{n: ('w', lerp(Lg(n)[0], (.150 if DOG else .098), k), Lg(n)[1], 74 * k, 0) for n in ('hL', 'hR')}, **{n: ('w', Lg(n)[0] + (.066 if DOG else .040) * k, Lg(n)[1], -4 * k, 0) for n in ('fL', 'fR')}}
+SITP = (-41, -.104, .022) if DOG else (-40, -.058, .012)
 def sit(p):
-    w = TWO * p; b = breath(p, 5); look = ss(.40, .46, p) * ss(.80, .72, p); o = {'loc': (0, SITP[2], SITP[1] - .001 * b), 'pitch': SITP[0], 'chest': 6 + .8 * b, 'neck': 10 + 2 * S(w), 'neck_yaw': 8 * S(w) - 18 * look, 'head': 20 + 2 * S(2 * w), 'head_yaw': -20 * look, 'ears': 16 * max(0, S(3 * w + 1)) ** 8, 'legs': sit_legs(), 'splay': {'hL': (14, 9), 'hR': (14, 9)}}
-    o.update({'jaw': 10 + 5 * S(TWO * 13 * p), 'wag': 16 * S(TWO * 5 * p), 'tail': -4, 'tail2': 0} if DOG else {'wag': 52 + 2 * S(w), 'wag2': 84 + 9 * S(2 * w), 'tail': -34, 'tail2': -14}); return o
+    w = TWO * p; b = breath(p, 5); look = ss(.40, .46, p) * ss(.80, .72, p); o = {'loc': (0, SITP[2], SITP[1] - .001 * b), 'pitch': SITP[0], 'chest': 6 + .8 * b, 'neck': 10 + 2 * S(w), 'lids': 88 * max(math.exp(-((p - .22) / .016) ** 2), math.exp(-((p - .71) / .016) ** 2)), 'neck_yaw': 8 * S(w) - 18 * look, 'head': 20 + 2 * S(2 * w), 'head_yaw': -20 * look, 'ears': 16 * max(0, S(3 * w + 1)) ** 8, 'legs': sit_legs(), 'splay': {'hL': (14, 9), 'hR': (14, 9)}}
+    o.update({'jaw': 10 + 5 * S(TWO * 13 * p), 'wag': 16 * S(TWO * 5 * p), 'tail': -44, 'tail2': -10} if DOG else {'wag': 52 + 2 * S(w), 'wag2': 84 + 9 * S(2 * w), 'tail': -34, 'tail2': -14}); return o
 def sleep(p):      # curled up on its side of the fire, the nose at the hocks, the tail over it
     w = TWO * p; b = breath(p, 3); ff = {n: ('fk', *G.fold(n, -28, 92, 84), 0) for n in ('fL', 'fR')}; fh = {n: ('fk', *G.fold(n, 78, -58, 92), 0) for n in ('hL', 'hR')}
-    return {'loc': (0, 0, -.20 * m), 'roll': 14, 'hips_yaw': 40, 'hips_roll': 10, 'chest_yaw': -40, 'chest': .9 * b, 'neck': 34 if DOG else 40, 'neck_yaw': -58, 'head': 6, 'head_yaw': -38, 'head_roll': -14, 'ears': 12 + 24 * max(0, S(2 * w)) ** 20, 'wag': 60 if DOG else 66, 'wag2': 30 if DOG else 88 + 4 * max(0, S(3 * w)) ** 6, 'tail': -34 if DOG else -22, 'tail2': -20 if DOG else -8, 'legs': {**ff, **fh}, 'splay': {'hL': (6, 14), 'hR': (6, 4)}}
+    return {'lids': 98, 'loc': (0, 0, -.20 * m), 'roll': 12, 'hips_yaw': 44, 'hips_roll': 10, 'chest_yaw': -42, 'chest': 8 + .9 * b, 'neck': 62 if DOG else 66, 'neck_yaw': -62, 'head': -8, 'head_yaw': -44, 'head_roll': -10, 'ears': 12 + 24 * max(0, S(2 * w)) ** 20, **({'wag': 52, 'wag2': 8, 'tail': -126, 'tail2': 0, 'tail_roll': -82} if DOG else {'wag': 66, 'wag2': 92 + 4 * max(0, S(3 * w)) ** 6, 'tail': -34, 'tail2': -12}), 'legs': {**ff, **fh}, 'splay': {'hL': (6, 14), 'hR': (6, 4)}}
 def pat(p):      # stroked: the dog leans into it, eyes up, the whole hind end wagging; the cat puts up its back and its tail and rubs its cheek along
     w = TWO * p
     if DOG: g_ = S(TWO * 4 * p); return {'loc': (.006 * g_, .006, -.012), 'pitch': 2, 'hips_yaw': 7 * g_, 'chest_yaw': -3 * g_, 'neck': -10 + 3 * S(w), 'neck_yaw': 6 * S(w), 'head': -8, 'head_roll': 9 * S(w), 'jaw': 13 + 4 * S(TWO * 7 * p), 'ears': 38, 'wag': 34 * g_, 'wag2': 26 * S(TWO * 4 * p - .8), 'tail': -4}
-    return {'loc': (0, 0, .010 + .008 * S(w)), 'pitch': -3 * S(w), 'hips': 13 + 5 * S(w), 'chest': -11 - 5 * S(w), 'neck': -6 + 6 * S(w), 'neck_yaw': 12 * S(w), 'head': 4 - 8 * S(w), 'head_roll': 20 * S(w), 'head_yaw': 8 * S(w), 'ears': 20, 'tail': 62, 'tail2': 22 + 10 * S(2 * w), 'wag': 5 * S(2 * w), 'wag2': 18 * S(2 * w - 1), 'legs': {}}
+    return {'lids': 58, 'loc': (0, 0, .010 + .008 * S(w)), 'pitch': -3 * S(w), 'hips': 13 + 5 * S(w), 'chest': -11 - 5 * S(w), 'neck': -6 + 6 * S(w), 'neck_yaw': 12 * S(w), 'head': 4 - 8 * S(w), 'head_roll': 20 * S(w), 'head_yaw': 8 * S(w), 'ears': 20, 'tail': 62, 'tail2': 22 + 10 * S(2 * w), 'wag': 5 * S(2 * w), 'wag2': 18 * S(2 * w - 1), 'legs': {}}
 def graze(p): w = TWO * p; n_ = S(TWO * 7 * p); return {'loc': (0, -.01 * m, -.025 * m), 'pitch': 9, 'chest': 8, 'neck': (58 if DOG else 50) + 2 * n_, 'neck_yaw': 15 * S(w), 'head': -30 + 3 * n_, 'head_yaw': 10 * S(w + .7), **(tail_(p, 0, 2.0) if DOG else {'tail': -8, 'tail2': 20, 'wag': 10 * S(w)}), 'legs': {'fL': ('w', Lg('fL')[0] - .03 * m, Lg('fL')[1], 6, 0), 'fR': ('w', Lg('fR')[0] + .02 * m, Lg('fR')[1], -4, 0)}}
 def bark(p):      # twice, the forefeet almost off the ground, the head thrown up
     v = sum(math.exp(-((p - t) / .10) ** 2) for t in (.24, .70)); return {'loc': (0, .012 * v, .006 * v - .008), 'pitch': -5 * v, 'neck': -14 * v + 2, 'head': -6 * v, 'jaw': 30 * v, 'ears': 12 * v, 'tail': -6, 'wag': 6 * S(TWO * 3 * p), 'legs': {n: ('w', Lg(n)[0] - .006 * v, Lg(n)[1] + .012 * v, -8 * v, 6 * v) for n in ('fL', 'fR')}}

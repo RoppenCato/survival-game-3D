@@ -135,6 +135,7 @@ static func start() -> void:
 		_places.append(v)
 		for i in L.size(): _born(v, i, L[i])
 		_houses(v)
+	Pets.start(_places)
 
 ## Those who live at a place of the water that stands, as WHO has home water's; a fourth thing in a row (data/<water>/water.json) may say more of one: {home: the name of a lot, look: as SET has it, face}.
 static func of_place(i: int) -> Array: return WHO.get(i, []) if Waters.at_home() else Waters.people(i)
