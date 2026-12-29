@@ -50,6 +50,7 @@ func see(k: String, at: Vector2, to: Vector2, hour: float, season := "summer", o
 	if o.get("stay", false): return
 	# he goes straight at it
 	var least := 1e9
+	var fled := 0
 	for i in 260:
 		p = where.call()
 		if p == Vector3.INF: break
@@ -57,7 +58,8 @@ func see(k: String, at: Vector2, to: Vector2, hour: float, season := "summer", o
 		key(KEY_W)
 		await step()
 		least = minf(least, dist(p.x, p.z))
-		if i == int(o.get("snap", 40)): await pic(k + "_flees")
+		fled = fled + 1 if Critters.all[k].any(func(q): return q.st in ["flee", "dart", "up", "ball"]) else fled
+		if (fled == int(o.fled) if o.has("fled") else i == int(o.get("snap", 40))): await pic(k + "_flees")
 	key(KEY_W, false)
 	say("  the nearest he came: %.1f m; %s" % [least, "it is gone" if where.call() == Vector3.INF else "it is still there, %.1f m off" % dist(p.x, p.z)])
 
@@ -90,11 +92,39 @@ func play() -> void:
 		await see("firefly", m, m + Vector2(30, 10), 23.6, "summer", {"wait": 9.0, "stay": true})
 	if todo.call("mouse"): await see("mouse", f + Vector2(26, 3), f + Vector2(-20, 0), 14.0, "summer", {"walks": true, "wait": 0.45, "near": 0.6, "snap": 10})
 	if todo.call("rat"): await see("rat", f + Vector2(0, -14), f + Vector2(4, -30), 21.6, "summer", {"wait": 0.4, "near": 0.9, "snap": 8})
-	if todo.call("crab"): await see("crab", b, along, 12.0, "summer", {"near": 0.7, "snap": 60})
-	if todo.call("fry"): await see("fry", b, along, 12.0, "summer", {"near": 1.2, "up": 0.2, "high": 0.9, "snap": 50, "wait": 2.0})
-	if todo.call("squirrel"): await see("squirrel", m, m + Vector2(-30, 20), 10.0, "summer", {"near": 1.0, "up": 0.12, "snap": 70})
-	if todo.call("hedgehog"): await see("hedgehog", f + Vector2(16, 5), f + Vector2(-4, 2), 20.4, "summer", {"near": 0.9, "up": 0.08, "snap": 75, "wait": 3.0})
-	if todo.call("robin"): await see("robin", f + Vector2(16, 6), f + Vector2(30, 6), 9.0, "summer", {"near": 0.9, "up": 0.05, "snap": 60, "wait": 5.0})
+	if todo.call("crab"): await see("crab", b, along, 12.0, "summer", {"near": 0.7, "fled": 22})
+	if todo.call("fry"): await see("fry", b, along, 12.0, "summer", {"near": 1.2, "up": 0.2, "high": 0.9, "fled": 8, "wait": 2.0})
+	if todo.call("lake"):      # the same in the still water of the meadow's pond
+		var l := m
+		for q in range(2, 40):
+			for i in 16:
+				var c := m + Vector2(sin(i * TAU / 16.0), cos(i * TAU / 16.0)) * q
+				if l == m and Land.fresh(c.x, c.y) != null and Waves.depth(c.x, c.y) > 0.5: l = c
+		var d := l
+		while Land.fresh(d.x, d.y) != null: d += (m - l).normalized() * 0.3
+		await see("fry", d + (m - l).normalized() * 0.8, l, 12.0, "summer", {"near": 1.0, "up": 0.1, "high": 0.9, "fled": 6, "wait": 2.0})
+	if todo.call("squirrel"): await see("squirrel", m, m + Vector2(-30, 20), 10.0, "summer", {"near": 1.0, "up": 0.12, "fled": 25})
+	if todo.call("hedgehog"): await see("hedgehog", f + Vector2(16, 5), f + Vector2(-4, 2), 20.4, "summer", {"near": 0.9, "up": 0.08, "fled": 30, "wait": 3.0})
+	if main.args.get("only", "") == "posts":      # what a fence is made of, and how high its posts are
+		await tp(f.x + 12.0, f.y, f.x, f.y)
+		var L := Critters.posts(f.x, f.y, 60.0)
+		say("  %d posts" % L.size())
+		for n in ["bFence_1", "bFence_2", "bFence_3"]:
+			var top := {}
+			var A: PackedVector3Array = Data.mesh(n, 0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for a in A:
+				var k := roundi(a.x / 0.1)
+				top[k] = maxf(top.get(k, -9.0), a.y)
+			var ks := top.keys()
+			ks.sort()
+			say("  %s box %s, tops along it: %s" % [n, Things.box(n), ks.map(func(k): return "%.1f:%.2f" % [k * 0.1, top[k]])])
+		if L.size(): await close_("post", L[0], L[0] + Vector3(1.2, 0.5, 1.2))
+	if todo.call("robin"):
+		var W: Array = Things.walls_in(Rect2(f.x - 60.0, f.y - 60.0, 120.0, 120.0)).filter(func(q): return q.size() > 7 and q[7] == 1.0)
+		W.sort_custom(func(a, c): return Vector2(a[0], a[1]).distance_to(f) < Vector2(c[0], c[1]).distance_to(f))
+		var w := Vector2(W[0][0], W[0][1])
+		var to_f := (f - w).normalized()
+		await see("robin", w + to_f * 9.0, w, 9.0, "summer", {"near": 0.9, "up": 0.05, "snap": 60, "wait": 5.0})
 	if todo.call("wagtail"): await see("wagtail", f + Vector2(16, 6), f, 9.0, "summer", {"near": 0.9, "up": 0.08, "snap": 60, "wait": 5.0})
 	Critters.only = ""
 	if todo.call("sparrow"):

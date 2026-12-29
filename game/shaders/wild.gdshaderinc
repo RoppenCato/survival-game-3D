@@ -22,6 +22,7 @@ void vertex(){ mat4 m=transpose(MODEL_MATRIX); vec4 A=m[0], B=m[1], C=m[2]; vec3
   if(wing){ float a=C.x*(1.-B.w); vec3 o=p; o.y+=a*x*.95+(x>.46?-(x-.46)*a*.6:0.); o.x*=1.-.16*abs(a); p=mix(o,CUSTOM0.xyz,B.w); n=normalize(mix(vec3(-sign(VERTEX.x)*a*.6,1.,0.),vec3(sign(VERTEX.x),.5,0.),B.w)); }
   if(part>3.45&&part<3.9) p.z+=M.x; else if(part>3.25&&part<3.45) p.y=-.12+(p.y+.12)*M.y; bool leg=part>3.15&&part<3.4; if(leg) p.y=mix(-.10,p.y,B.w);
   vC=part<.5?mix(uBelly[k],uBack[k],smoothstep(-.02,.05,p.y+p.z*.10)):part<1.5?mix(uWing[k],vec3(.78,.73,.62),M.z*(1.-B.w)*step(VERTEX.z,-.05)*step(x,.7)*step(.3,x)):part<2.5?mix(uHead[k],uBelly[k],M.z*.6*step(p.y,.09)):part<3.9?uLeg[k]:mix(uWing[k],uBelly[k],step(p.y,0.)*.4);
+  if(k==6){ if(part>1.5&&part<2.5) vC=mix(uBack[k],uBelly[k],smoothstep(-.20,.12,n.z-.50*n.y)); if(part<.5) vC=mix(vC,vec3(.62,.58,.48),smoothstep(.05,-.09,p.z)*smoothstep(.02,-.05,p.y)); }      /* a robin: brown over the crown, the face and the breast red, pale behind */
   if(part>3.95) p=swung(p,vec3(0.,.03,-.24),-C.z);      /* the tail, up and down */
   if(!leg){ p=nosed(p,B.y); n=nosed(n,B.y); } p=yawed(banked(p*A.w,B.z),B.x); n=yawed(banked(n,B.z),B.x);
 #elif defined(FLY)

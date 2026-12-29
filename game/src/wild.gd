@@ -496,10 +496,10 @@ static func _wing(F: Flock, b: Bird, dt: float) -> bool:
 func _come(dt: float) -> void:
 	var N := Sky3.now
 	_next -= dt
-	if _next > 0.0 or flocks.size() > 1 or off or Sky3.hour < 4.6 or Sky3.hour > 20.6 or N.rain > 0.35 or N.snow > 0.5 or N.wind > 1.9: return
+	if _next > 0.0 or flocks.filter(func(f: Flock) -> bool: return f.kind != "sparrow").size() > 1 or off or Sky3.hour < 4.6 or Sky3.hour > 20.6 or N.rain > 0.35 or N.snow > 0.5 or N.wind > 1.9: return
 	_next = 2.5
 	var has_sea := flocks.any(func(f: Flock) -> bool: return f.sea)
-	var has_land := flocks.any(func(f: Flock) -> bool: return not f.sea)
+	var has_land := flocks.any(func(f: Flock) -> bool: return not f.sea and f.kind != "sparrow")
 	for i in 16:
 		var a := yaw + (randf() - 0.5) * 2.0 if v > 0.6 else randf() * TAU
 		var d := 13.0 + randf() * 15.0
@@ -511,10 +511,6 @@ func _come(dt: float) -> void:
 		if s > 0.5 and s < 1.9 and h > 0.02 and h < 0.9 and not has_sea:
 			flock("catcher" if randf() < 0.45 else "dunlin", x, z)
 			_next = 14.0 + randf() * 16.0
-			return
-		if s > 4.0 and h > 0.3 and not has_land and Critters._village < 40.0 and Land.worn(x, z) > 0.35 and Critters._outside(x, z) and _crown(x, z, 2.0, 30.0) != Vector3.INF:      # among the houses: sparrows in the yard
-			flock("sparrow", x, z)
-			_next = 9.0 + randf() * 14.0
 			return
 		if s > 7.0 and h > 0.4 and not has_land and Land.fresh(x, z) == null and _crown(x, z, 2.0, 22.0) != Vector3.INF:
 			flock("finch" if randf() < 0.6 else "tit", x, z)

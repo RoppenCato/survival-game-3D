@@ -17,9 +17,10 @@ const WHEN := {
 	"fry": {"season": ["spring", "summer", "autumn"], "every": [1.5, 4.0], "most": 3},
 	"squirrel": {"hours": [4.5, 21.0], "every": [22.0, 60.0], "most": 1},
 	"hedgehog": {"season": ["spring", "summer", "autumn"], "hours": [19.0, 5.2], "dry": true, "every": [18.0, 50.0], "most": 1},
+	"sparrow": {"hours": [4.8, 20.4], "dry": true, "every": [4.0, 13.0], "most": 1},
 	"robin": {"hours": [4.5, 21.0], "dry": true, "every": [6.0, 16.0], "most": 1},
 	"wagtail": {"season": ["spring", "summer", "autumn"], "hours": [4.8, 20.8], "dry": true, "every": [6.0, 18.0], "most": 2}}
-const SIZE := {"mouse": 1.55, "rat": 1.15, "crab": 1.8, "hedgehog": 1.25, "squirrel": 1.30, "hopper": 2.2, "bee": 1.9, "firefly": 0.30, "fry": 0.095}
+const SIZE := {"mouse": 1.55, "rat": 1.15, "crab": 2.5, "hedgehog": 1.25, "squirrel": 1.30, "hopper": 2.2, "bee": 1.9, "firefly": 0.30, "fry": 0.17}
 const FLEES := {"mouse": 2.8, "rat": 5.0, "crab": 5.2, "fry": 4.0, "squirrel": 8.5, "hedgehog": 2.7, "robin": 3.6, "wagtail": 4.4}      ## how near he comes before they go; half of it if he sneaks
 const RAT_BY_NIGHT := 3.0            ## so many times as often after dark
 const FLOWERS := {"berry": 0.80, "angelica": 1.25, "flax": 0.70, "roseroot": 0.35, "bush": 1.05}      ## what the bees go to, and how high over the ground
@@ -382,7 +383,7 @@ static func _rat(o: One, dt: float) -> void:
 static func _crab_comes(dt: float) -> void:
 	if Land.coast(Wild.p.x, Wild.p.z) > 16.0 or not _due("crab", dt): return
 	for i in 7:
-		var s := _ahead(6.5, 15.0, 1.5)
+		var s := _ahead(5.8, 12.0, 1.3)
 		var k := Land.coast(s.x, s.y)
 		if k < 0.2 or k > 2.0 or Land.height(s.x, s.y) > 1.1 or Land.height(s.x, s.y) < 0.03 or Wild._steep(s.x, s.y) > 0.45 or not Wild._open(s.x, s.y, 0.15): continue
 		for j in randi_range(2, 4):
@@ -409,7 +410,7 @@ static func _crab(o: One, dt: float) -> void:
 			var by := Vector2(o.p.x - Wild.p.x, o.p.z - Wild.p.z).normalized()
 			w = (w + by * 0.45).normalized()
 			_aside(o, w, 10.0, dt)
-			want = 1.9
+			want = 1.5
 	elif o.t < 0.0:
 		o.st = "go" if o.st == "sit" else "sit"
 		o.t = 0.4 + randf() * 0.7 if o.st == "go" else 1.5 + randf() * 5.0
@@ -486,7 +487,7 @@ static func _fry(o: One, dt: float) -> void:
 	for q: Array in o.L:
 		var at := o.p + (q[0] as Vector3).rotated(Vector3.UP, o.yaw) + Vector3(sin(Sky3.time * 0.8 + q[1] * 20.0), 0, cos(Sky3.time * 0.7 + q[1] * 30.0)) * 0.10
 		var low := Land.height(at.x, at.z) + 0.06
-		at.y = clampf(y - 0.10 - 0.12 * q[1] + q[0].y, low, maxf(low, y - 0.06))
+		at.y = clampf(y - 0.07 - 0.10 * q[1] + q[0].y * 0.5, low, maxf(low, y - 0.05))
 		(rows.fry as Wild.Row).put([at.x, at.y, at.z, SIZE.fry * q[2] * o.grow, o.yaw + sin(Sky3.time * 1.3 + q[1] * 40.0) * 0.25, 0.0, o.ph + q[1] * 9.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
 # ---------------------------------------------------------------- the squirrel: sits and eats beneath its tree, and is up it, always on the far side of him
@@ -496,13 +497,13 @@ static func _squirrel_comes(dt: float) -> void:
 	for i in 6:
 		var t: Array = Wild.trees.pick_random()
 		var at: Vector3 = t[0]
-		if t[2] < 9.0 or t[2] > 20.0 or t[1] < 6.0 or absf(at.y - Wild.p.y) > 4.0: continue
+		if t[2] < 9.0 or t[2] > 20.0 or t[1] < 6.0 or t[3] == "spruce" and randf() < 0.8 or absf(at.y - Wild.p.y) > 4.0: continue
 		if Wild.v > 0.5 and absf(wrapf(atan2(at.x - Wild.p.x, at.z - Wild.p.z) - Wild.yaw, -PI, PI)) > 1.0: continue
 		var r := 0.0
 		for q: Array in Things.near(at.x, at.z): if Vector2(q[0] - at.x, q[1] - at.z).length() < 0.4: r = maxf(r, q[2])
 		if r < 0.12: continue
 		var a := atan2(Wild.p.x - at.x, Wild.p.z - at.z) + (randf() - 0.5) * 1.8
-		var s := Vector2(at.x + sin(a) * (r + 1.5 + randf()), at.z + cos(a) * (r + 1.5 + randf()))
+		var s := Vector2(at.x + sin(a) * (r + 0.7 + randf() * 0.9), at.z + cos(a) * (r + 0.7 + randf() * 0.9))
 		if not Wild._open(s.x, s.y, 0.2) or Land.coast(s.x, s.y) < 4.0 or not _outside(s.x, s.y): continue
 		var o := _put("squirrel", s)
 		o.a = at
@@ -636,6 +637,7 @@ static func birds(R: Wild.Row, dt: float) -> void:
 		return
 	_robin_comes(dt)
 	_wagtail_comes(dt)
+	_sparrow_comes(dt)
 	for i in range(lone.size() - 1, -1, -1):
 		var q := lone[i]
 		var b := q.b
@@ -669,15 +671,38 @@ static func _alone(kind: String) -> Lone:
 	lone.append(q)
 	return q
 
-## Where a bird may sit on a fence near a place: the ends of its lengths, [Vector3].
+## Where a bird may sit on the villages' fences: the tips of their two posts, as they are drawn.
+static var _tips := []
+static var _tips_of := ""      ## the water they were found in
+
+static func _find_tips() -> void:
+	_tips = []
+	_tips_of = Waters.now
+	for n: String in ["bFence_1", "bFence_2", "bFence_3"]:
+		var K: Things.Kind = Things.kinds.get(n)
+		if K == null: continue
+		var tip := [Vector3.ZERO, Vector3.ZERO]
+		for v: Vector3 in (Data.mesh(n, 0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var k := int(v.x > 0.0)
+			if v.y > tip[k].y: tip[k] = v
+		for i in K.n:
+			var at := Things.xf(K.first + i)
+			for t: Vector3 in tip: _tips.append(at * t)
+
 static func posts(x: float, z: float, r: float) -> Array:
-	var o := []
-	for q: Array in Things.walls_in(Rect2(x - r, z - r, r * 2.0, r * 2.0)):
-		if q[4] > 0.25 or Vector2(q[2] - q[0], q[3] - q[1]).length() < 1.2: continue      # no fence: a cart, a table
-		for e: Vector2 in [Vector2(q[0], q[1]), Vector2(q[2], q[3])]:
-			var up: float = q[5] - Land.height(e.x, e.y)
-			if up > 0.55 and up < 1.7 and Vector2(e.x - x, e.y - z).length() < r and _outside(e.x, e.y): o.append(Vector3(e.x, q[5], e.y))
-	return o
+	if _tips_of != Waters.now: _find_tips()
+	return _tips.filter(func(t: Vector3) -> bool: return absf(t.x - x) < r and absf(t.z - z) < r and Vector2(t.x - x, t.z - z).length() < r)
+
+## Sparrows live with people: a little flock down in the yard, from under one roof and up to another.
+static func _sparrow_comes(dt: float) -> void:
+	if Wild.roofs.is_empty() or Wild.flocks.any(func(f: Wild.Flock) -> bool: return f.kind == "sparrow") or not _due("sparrow", dt): return
+	for i in 8:
+		var s := _ahead(8.0, 19.0, 1.4)
+		if Land.coast(s.x, s.y) < 4.0 or absf(Land.height(s.x, s.y) - Wild.p.y) > 4.0 or not _low(s) or not Wild._open(s.x, s.y, 0.5) or not _outside(s.x, s.y) or Wild._steep(s.x, s.y) > 0.35: continue
+		if not Wild.roofs.any(func(o: Array) -> bool: return Vector2(o[0].x - s.x, o[0].z - s.y).length() < 24.0): continue
+		Wild.flock("sparrow", s.x, s.y)
+		_wait("sparrow")
+		return
 
 static func _robin_comes(dt: float) -> void:
 	if _village > 70.0 or lone.any(func(q: Lone) -> bool: return q.kind == "robin") or not _due("robin", dt): return
@@ -779,7 +804,7 @@ static func _wagtail(q: Lone, d: float, dt: float) -> void:
 	if q.v > 0.05:
 		var x := b.p.x + sin(b.yaw) * q.v * dt
 		var z := b.p.z + cos(b.yaw) * q.v * dt
-		if Wild._open(x, z, 0.12) and Land.height(x, z) > 0.06:
+		if _bare(Vector2(x, z)):
 			b.p.x = x
 			b.p.z = z
 		else: b.yaw += 1.5
@@ -793,4 +818,5 @@ static func state() -> Dictionary:
 	var o := {}
 	for k: String in all: if all[k].size(): o[k] = all[k].size()
 	for q in lone: o[q.kind] = o.get(q.kind, 0) + 1
+	for q in Wild.flocks: if q.kind == "sparrow": o.sparrow = q.L.size()
 	return o

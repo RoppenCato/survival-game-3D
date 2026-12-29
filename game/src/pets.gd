@@ -461,7 +461,7 @@ static func _top(n: String, x: float, z: float) -> float:
 	for i in k.n:
 		var at := Things.xf(k.first + i)
 		if Vector2(at.origin.x - x, at.origin.z - z).length() > 0.3: continue
-		if not Tops.has(n): return at.origin.y + float(Things.box(n)[1][1]) * at.basis.get_scale().y
+		if not Tops.has(n): return at.origin.y + float(Things.box(n)[1][2]) * at.basis.get_scale().y
 		var s := Tops.Stone.new()
 		s.map = Tops.map_of(n)
 		s.stand(at)
