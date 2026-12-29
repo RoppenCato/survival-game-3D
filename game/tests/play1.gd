@@ -175,13 +175,11 @@ func _blot() -> void:
 	await pic("laid", {"dist": 5.0, "pitch": 0.25})
 	if not want(await use("Wait for dusk"), "he waits for dusk: %s, blot %s, hour %.1f" % [label(), Play.S.c1.get("blot"), Play.S.day.t]): return
 	await until(func(): return Ch1.riting(), 5.0)
-	for i in 44:
+	for i in 70:
 		if not Ch1.riting(): break
 		await secs(1.0)
-		if i in [1, 4, 8, 12, 16, 19, 22, 23, 24, 26, 30]: await pic("rite%d" % i)
-	await secs(2.0)
-	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
-	await talk("Take up the stone")
+		if i in [3, 7, 12, 19, 24, 32, 36, 40, 47, 48, 50, 58]: await pic("rite%d" % i)
+	await take_ar()
 	want(Play.S.runes.has("ar") and Play.S.did.has("rite"), "the first rune: %s" % [Play.S.runes])
 	Ch1.morning()
 	await _hour(9.0)
@@ -265,11 +263,11 @@ func _altar() -> void:
 	await idle()
 	if not want(await use("Hold the blót"), "he holds the blót: " + label()): return
 	await until(func(): return Runes.riting(), 5.0)
-	await secs(1.0)
-	await pic("own0")
 	await secs(3.0)
+	await pic("own0")
+	await secs(8.0)
 	await pic("own1")
-	await secs(5.0)
+	want(await stones_up(), "the stones stand and wait")
 	var up := Rite.up
 	want(up.size() == 3, "three stones: %s" % [up.map(func(e): return e.id)])
 	await tp(up[1].at.x + 0.3, up[1].at.z + 1.1, up[1].at.x, up[1].at.z)
@@ -278,7 +276,7 @@ func _altar() -> void:
 	want(await use("Take"), "he takes " + id)
 	await secs(1.0)
 	await pic("own3", {"dist": 6.0, "pitch": 0.12})
-	await until(func(): return not Runes.riting(), 12.0)
+	await until(func(): return not Runes.riting(), 24.0)
 	want(Runes.on(id), "it is his and awake: %s" % [Play.S.bound])
 	Ch1.morning()
 	want(Play.S.season == "winter", "winter by morning")

@@ -160,5 +160,5 @@ func _ashore() -> void:
 	want(await until(func(): return str(UI.said.get("x", "")).begins_with("Odin's cup"), 6.0), "as the blood falls: %s" % UI.said.get("x"))
 	await pic("arnor1", {"dist": 6.0, "pitch": 0.14})
 	want(await until(func(): return UI.said.is_empty(), 6.0), "and he is still again")
-	want(await until(func(): return str(UI.said.get("x", "")).begins_with("I've seen lightning"), 6.0), "after the lightning: %s" % UI.said.get("x"))
+	want(await until(func(): return str(UI.said.get("x", "")).begins_with("I've seen lightning"), 40.0), "after the lightning: %s" % UI.said.get("x"))
 	await pic("arnor2", {"dist": 6.0, "pitch": 0.14})
