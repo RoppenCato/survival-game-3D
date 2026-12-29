@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lnlp6xlctcq0"
-path="res://.godot/imported/bag18.png-921af1dea55babec2f140c843803ccde.ctex"
+uid="uid://dujvih5tprwct"
+path="res://.godot/imported/belt6.png-d2d9b17d0dd98afb89c66eb4c7c0f943.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/bag18.png"
-dest_files=["res://.godot/imported/bag18.png-921af1dea55babec2f140c843803ccde.ctex"]
+source_file="res://ui/art/belt6.png"
+dest_files=["res://.godot/imported/belt6.png-d2d9b17d0dd98afb89c66eb4c7c0f943.ctex"]
 
 [params]
 

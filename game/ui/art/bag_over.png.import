@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db853ubgyswt7"
-path="res://.godot/imported/bars.png-63ab7c5de027c20085cfe42b0d3f36c7.ctex"
+uid="uid://cc8h04u1vhnso"
+path="res://.godot/imported/bag_over.png-65a6c31c588473ac961c4733f0ac37e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/art/bars.png"
-dest_files=["res://.godot/imported/bars.png-63ab7c5de027c20085cfe42b0d3f36c7.ctex"]
+source_file="res://ui/art/bag_over.png"
+dest_files=["res://.godot/imported/bag_over.png-65a6c31c588473ac961c4733f0ac37e5.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

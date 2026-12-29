@@ -17,24 +17,24 @@ const W := 444.0
 const GEAR := 420.0          ## how high the board with himself is, the bag, the making and the chest
 const PACK := 376.0
 const MAKE := 596.0
-const CHEST := 268.0
+const CHEST := 216.0
 const EDGE := 24.0           ## from the edge of the glass
 const WINDOW := Rect2(127, 41, 190, 324)      ## in the board he stands in
 const SHELF := Rect2(20, 374, 404, 30)
-const FLAPS := ["Gear", "Making", "Stats", "Runes"]      ## the last is a board of its own (src/ui/runes.gd), there when he has any; the making has a flap where the bags hang at the right, his numbers where they do not
+const FLAPS := ["Gear", "Craft", "Stats", "Runes"]      ## what can be crafted has a flap where the bags hang at the right, his numbers where they do not; the last fills itself (leaf)
 const BIG := Vector2(640, 596)      ## the great board: the making's size, so that a flap turns one over to the other
 const HIGH := 172.0                 ## where its upper edge is
 const SHEET := Rect2(444, 28, 172, 540)      ## on it: his numbers
 const NECK := Vector2(40, 478)      ## the place round his neck, and the four pegs a bag hangs on
 const PEG := Vector2(152, 478)
 const STRIP := Vector2(98, 372)     ## the same on a narrow board of its own, the old way
-const BAG_W := 414.0                ## a bag hung on: how wide its window is, and where its first pocket is
-const BAG_TOP := 31.0
-const BAG_GAP := 26.0               ## between two of them: the plaque with its name stands up over its edge
+const BAG_RIM := Vector4(13, 27, 13, 13)      ## a bag hung on: how far its pockets are from its edges; over them is its band, with the signs of what it is for
+const GAP := 8.0                    ## between two boards that belong together
 const SIDES := {"hood": [0, 0, "head"], "tunic": [0, 1, "chest"], "trousers": [0, 2, "legs"], "shoes": [0, 3, "feet"], "cloak": [1, 0, "cloak"], "shield": [1, 1, "shield"], "quiver": [1, 2, "quiver"], "hands": [1, 3, "hands"]}
 
 var chest := ""             ## the chest's name in the save, or ""
 var hearth := ""            ## the fire he cooks at: the bag and the cooking board alone
+var station := ""           ## the thing he works at, opened with E: "bench", "loom", "clamp", "furnace", "anvil"
 var alone := false          ## the bags and nothing else: what stood beside them has gone
 var held := {}              ## {k, i, it, n}: what is on the pointer; it lies in its place until it is laid down
 var _pressed := false       ## the button that took it up is still down
@@ -42,6 +42,7 @@ var _from := Vector2.ZERO
 var _moved := false
 var over: Variant = null    ## the cell under the pointer
 var making: UiMaking
+var asks: UiPurpose         ## what a hung bag is for: the small board that asks it
 var man: UiFigure
 var _show: UiSlate
 var _hand: UiSlate
@@ -50,10 +51,10 @@ var _into: Button
 var _full: Button
 var _tidy: Button
 var _flap := {}
+var leaf := {}                ## the flaps that fill themselves: {name: UiFlap}
 var page := "Gear"
 var turning := 0            ## the mouse's button that turns the eye just now
 var _asked := 0.0
-var _by := ""               ## what stands at hand, as last seen
 
 func build() -> void:
 	dim = 0.0
@@ -62,7 +63,11 @@ func build() -> void:
 	add_child(man)
 	making = UiMaking.new()
 	add_child(making)
-	making.laid = func(): if held: _lay(UI.at)
+	making.laid = func(): if held: _lay(point())
+	leaf = {"Runes": UiRuneFlap.new()}
+	for f: String in leaf:
+		leaf[f].visible = false
+		add_child(leaf[f])
 	_all = button(self, "Take all", take_all, "Chip")
 	_into = button(self, "Stack in  Z", stack_in, "Chip")
 	_full = button(self, "Fill up  V", fill_up, "Chip")
@@ -71,34 +76,42 @@ func build() -> void:
 		_flap[f] = button(self, f, turn_to.bind(f), "Bare")
 	_hand = UiSlate.on(self, _paint_held)
 	_hand.z_index = 10
+	asks = UiPurpose.new()
+	add_child(asks)
 
-static func beside() -> bool: return UI.choices.bags == "right" or cramped
-static var cramped := false      ## the old way was chosen, but the glass is too narrow for all he has hung on
-var covers := false              ## his bags reach up where the small map is (it steps aside: src/ui/mini.gd)
+static func beside() -> bool: return UI.choices.bags == "right"
+var covers := false              ## his bags or the chest reach up where the small map is (it steps aside: src/ui/mini.gd)
 
-## id: a chest's name; "fire:" and a fire's; "make" the making (at a bench); else himself, or the making if there is a bench at hand.
+## Where the pointer is in the screen's own units: with more hung on than the glass has room for it is all drawn smaller (_lay_out).
+func point() -> Vector2: return UI.at / scale.x
+
+## id: a chest's name; "fire:" and a fire's; "at:" and what he works at ("make": whatever of that is at hand); "runes" that flap; else himself, or the crafting if there is something new to make by hand.
 func enter(id: Variant) -> void:
 	var what := str(id) if id else ""
-	cramped = false
 	hearth = what.trim_prefix("fire:") if what.begins_with("fire:") else ""
+	station = what.trim_prefix("at:") if what.begins_with("at:") else _at_hand() if what == "make" else ""
 	alone = false
-	chest = what if what and not hearth and what != "make" else ""
+	chest = what if what and not hearth and not station and not what in ["make", "runes"] else ""
 	making.hearth = hearth
-	if hearth or beside() and page == "Stats" or not beside() and page == "Making": page = "Gear"
-	_by = _at_hand()
-	if beside() and not hearth and not Play.known().is_empty() and (what == "make" or _by.contains("1") or _news()): page = "Making"      # there is something at hand to make with, or something new to make
+	making.at = "fire" if hearth else station
+	if page in leaf and not leaf[page].there() or beside() and page == "Stats" or not beside() and page == "Craft": page = "Gear"
+	if beside() and not hearth and not station and UiMaking.news(""): page = "Craft"
+	if what == "runes" and leaf.Runes.there(): page = "Runes"
 	held = {}
 	over = null
 	turning = 0
+	asks.shut()
 	_lay_out()
 	man.wake()
 	_show_making()
 
 func leave() -> void:
 	held = {}
+	asks.shut()
 	turning = 0
 	man.sleep()
 	making.leave()
+	_show_leaf(false)
 
 ## Tab with the bags alone: the great board comes to them.
 func all_of_it() -> void:
@@ -107,11 +120,28 @@ func all_of_it() -> void:
 	_show_making()
 	refresh()
 
-static func _news() -> bool: return Play.known().any(func(q: Dictionary) -> bool: return Play.S.seen.get("r_" + q.it, 0) == 1)
+## The crafting board stands there: at a fire or a bench about that, else about his own hands.
+func _makes() -> bool:
+	if hearth or station: return true
+	return chest == "" and not alone and not UiMaking.of("").is_empty() and (page == "Craft" or not beside() and _leaf() == null)
 
-func _makes() -> bool: return hearth != "" or chest == "" and not alone and not Play.known().is_empty() and (page == "Making" or not beside())
+## The flap that fills itself, if it is turned to one.
+func _leaf() -> UiFlap: return leaf.get(page)
+
+func _show_leaf(on := true) -> void:
+	for f: String in leaf:
+		var q: UiFlap = leaf[f]
+		var up: bool = on and f == page and _leaf_at().has_area()
+		if up == q.visible: continue
+		q.visible = up
+		if up: q.enter()
+		else: q.leave()
+
+## Where it stands: in his own stead, or the old way of the screen in the crafting's.
+func _leaf_at() -> Rect2: return Rect2() if chest or hearth or station else left if beside() else right
 
 func _show_making() -> void:
+	_show_leaf()
 	making.visible = _makes()
 	if making.visible: making.enter()
 	else: making.breaking = ""
@@ -123,6 +153,7 @@ func refresh() -> void:
 	_show.queue_redraw()
 	_hand.queue_redraw()
 	if making.visible: making.refresh()
+	if _leaf() and _leaf().visible: _leaf().refresh()
 
 var left := Rect2()          ## himself
 var pack := Rect2()          ## the bag
@@ -130,53 +161,90 @@ var right := Rect2()         ## what can be made, or the chest
 var extra := Rect2()         ## the old way: the narrow board with what hangs round his neck and the pegs
 var wins := {}               ## the bags hung on: {peg: its window}
 
-static func bag_high(places: int) -> float: return BAG_TOP + places / 6 * STEP - 5.0 + 20.0
+## A hung bag's window: always four pockets high, in line with the rows of his own bag, and as many across as it takes (tried beside rows of six, of three and of four: docs/state/menus.md).
+const DOWN := 4
+const LIFT := 59.0                  ## its foot is so far over that of his own bag, for that
+static func across(k: int) -> int: return Satchels.size(k) / DOWN
+static func bag_size(k: int) -> Vector2: return Vector2(BAG_RIM.x + BAG_RIM.z + across(k) * STEP - (STEP - CELL), BAG_RIM.y + BAG_RIM.w + DOWN * STEP - (STEP - CELL))
 
+var _laying := false
+
+## Everything has its place; with more hung on than the glass has room for, the whole screen is drawn as much smaller as it takes (large letters on a narrow glass).
 func _lay_out() -> void:
-	var two: bool = chest != "" or not Play.known().is_empty()
+	if _laying: return
+	_laying = true
+	var glass: Vector2 = get_parent_control().size
+	for i in 11:
+		var k := 1.0 - i * 0.05
+		scale = Vector2(k, k)
+		if size != glass / k: size = glass / k
+		if _places(): break
+	_laying = false
+	_seat()
+
+func _places() -> bool:
 	extra = Rect2()
 	covers = false
-	cramped = false
-	if not beside():
-		left = Rect2(EDGE, 36.0, W, GEAR)
-		pack = Rect2(EDGE, left.end.y + 44.0, W, PACK)
-		if hearth: left = Rect2()
-		else: extra = Rect2(Vector2(left.end.x + 10.0, left.position.y + 24.0), STRIP)
-		var wide := W if chest else UiMaking.W
-		var high := CHEST if chest else MAKE
-		right = Rect2(size.x - EDGE - wide, pack.position.y if chest else size.y - EDGE - high, wide, high) if two else Rect2()
-		var c := []
-		var x := pack.end.x + 10.0
-		while x + BAG_W + 10.0 <= (right.position.x if two else size.x):
-			c.append([x, pack.end.y, extra.end.y + BAG_GAP if extra.has_area() and c.is_empty() else 112.0])
-			x += BAG_W + 10.0
-		if not _hang_up(c):
-			cramped = true
-			extra = Rect2()
-			if page == "Stats": page = "Gear"
-	if beside():
-		pack = Rect2(size.x - EDGE - W, size.y - EDGE - PACK, W, PACK)
-		var y := HIGH if size.y > HIGH + BIG.y + 44.0 else maxf(22.0, (size.y - BIG.y - 36.0) / 2.0)      # under his health and what is at work in him, where there is room for it
-		left = Rect2() if alone or chest or hearth else Rect2(Vector2(EDGE, y), BIG)
-		right = Rect2(EDGE, (size.y - CHEST) / 2.0, W, CHEST) if chest else Rect2(Vector2(EDGE, y), BIG) if hearth else left if page == "Making" else Rect2()
-		# over his own bag up to the small map, then in columns away from it; higher up, and over the map, only when there is no other room
-		for tops: Array in [[262.0, 150.0], [262.0, 48.0], [48.0, 48.0]]:
-			var c := [[pack.end.x - BAG_W, pack.position.y - BAG_GAP, tops[0]]]
-			var x := pack.position.x - 10.0 - BAG_W
-			while x >= EDGE + BIG.x + 10.0:
-				c.append([x, pack.end.y, tops[1]])
-				x -= BAG_W + 10.0
-			covers = tops[0] < 200.0
-			if _hang_up(c): break
+	wins = {}
+	var hung := range(Satchels.PLACES).filter(func(k: int) -> bool: return Satchels.size(k) > 0)
+	if beside(): return _places_right(hung)
+	var works := _makes() or _leaf() != null
+	left = Rect2(EDGE, 36.0, W, GEAR)
+	pack = Rect2(EDGE, left.end.y + 44.0, W, PACK)
+	if hearth: left = Rect2()
+	else: extra = Rect2(Vector2(left.end.x + 10.0, left.position.y + 24.0), STRIP)
+	right = Rect2(pack.end.x + GAP, pack.end.y - CHEST, W, CHEST) if chest else Rect2(size.x - EDGE - BIG.x, size.y - EDGE - BIG.y, BIG.x, BIG.y) if works else Rect2()
+	hung = _rows(hung, (right if chest else pack).end.x + GAP, 1, size.x - EDGE if chest or not works else right.position.x - GAP, pack.end.y - LIFT, 60.0)
+	return hung.is_empty()
+
+## As in World of Warcraft: his own bag low at the right, those he has hung on beside it to the left, a chest over it.
+func _places_right(hung: Array) -> bool:
+	pack = Rect2(size.x - EDGE - W, size.y - EDGE - PACK, W, PACK)
+	var y := HIGH if size.y > HIGH + BIG.y + 44.0 else maxf(22.0, (size.y - BIG.y - 36.0) / 2.0)      # under his health and what is at work in him, where there is room for it
+	var board := Rect2(Vector2(EDGE, y), BIG)
+	var works := hearth or station
+	left = Rect2() if alone or chest or works else board
+	right = Rect2(pack.position.x, pack.position.y - GAP - CHEST, W, CHEST) if chest else board if works else left if page != "Gear" else Rect2()
+	var map := 256.0 / scale.y      # so far down the small map reaches
+	covers = chest and right.position.y < map
+	var end := board.end.x + 10.0 if left.has_area() or works else EDGE
+	var x := pack.position.x - GAP
+	hung = _rows(hung, x, -1, end, pack.end.y - LIFT, 22.0)
+	if hung.is_empty() or chest: return hung.is_empty() and end < x + GAP
+	for top: float in [map, 22.0]:      # a narrow glass: over his own bag as well, and if it must be over the small map
+		covers = top < map
+		if _rows(hung, pack.end.x, -1, pack.position.x - 1.0, pack.position.y - GAP, top).is_empty(): return true
+	return false
+
+## The windows of the bags side by side from x outwards (way: -1 to the left) as far as end, then in a row over that, as high as top. Those there was no room for come back.
+func _rows(l: Array, x: float, way: int, end: float, foot: float, top: float) -> Array:
+	var from := x
+	while l:
+		var s := bag_size(l[0])
+		if extra.has_area() and foot - s.y < extra.end.y + GAP: x = maxf(x, extra.end.x + GAP)      # past the narrow board with the pegs
+		if foot - s.y < top: return l
+		if (end - x) * way < s.x:
+			if x == from: return l
+			x = from
+			foot -= s.y + GAP
+			continue
+		wins[l[0]] = Rect2(Vector2(x - (s.x if way < 0 else 0.0), foot - s.y), s)
+		x += way * (s.x + GAP)
+		l = l.slice(1)
+	return l
+
+## The buttons, the flaps, he himself and the crafting, where the boards now stand.
+func _seat() -> void:
 	making.position = right.position
 	making.size = right.size
+	if _leaf(): _leaf().position = _leaf_at().position
 	_tidy.position = Vector2(pack.end.x - 138.0, pack.end.y - 57.0)
 	_tidy.size = Vector2(102, 34)
 	_tidy.text = "Sort" if chest else "Sort  Q"
 	var x := right.position.x + 36.0
 	for q in [[_into, 126.0], [_full, 116.0], [_all, 112.0]]:
 		q[0].visible = chest != ""
-		q[0].position = Vector2(x, right.end.y - 66.0)
+		q[0].position = Vector2(x, right.end.y - 55.0)
 		q[0].size = Vector2(q[1], 34)
 		x += q[1] + 9.0
 	x = left.position.x + 32.0
@@ -190,29 +258,20 @@ func _lay_out() -> void:
 		x += 104.0
 	man.position = left.position + WINDOW.position
 	man.size = WINDOW.size
-	man.visible = page == "Gear" and left.has_area()
+	man.visible = left.has_area() and _himself()
+
+## He himself stands on the board at the left: with Gear, and the old way of the screen whatever flap fills the other side.
+func _himself() -> bool: return page == "Gear" or not beside() and page != "Stats"
 
 func _has_flap(n: String) -> bool:
 	match n:
-		"Making": return beside() and not Play.known().is_empty()
+		"Craft": return beside() and not UiMaking.of("").is_empty()
 		"Stats": return not beside()
-		"Runes": return not Runes.list().is_empty()
-	return true
-
-## The windows of the bags he has hung on, each in the first column that has room for it; `columns`: [x, where the next one stands, how high it may reach]. Says whether all had room.
-func _hang_up(columns: Array) -> bool:
-	wins = {}
-	for k in Satchels.PLACES:
-		if Satchels.size(k) == 0: continue
-		var h := bag_high(Satchels.size(k))
-		var i := columns.find_custom(func(q: Array) -> bool: return q[1] - h >= q[2])
-		if i < 0: return false
-		wins[k] = Rect2(columns[i][0], columns[i][1] - h, BAG_W, h)
-		columns[i][1] -= h + BAG_GAP
+		"Runes": return UiRuneFlap.there()
 	return true
 
 func turn_to(f: String) -> void:
-	if f == "Runes": return UI.open("runes", "see")
+	if f == "Runes" and not UiRuneFlap.FILLED: return UI.open("runes", "see")
 	page = f
 	_lay_out()
 	_show_making()
@@ -232,25 +291,31 @@ func cells() -> Array:
 		var row := i / 6
 		o.append({"k": "bag", "i": i, "r": Rect2(x0 + (i % 6) * STEP, y0 + (120.0 + (row - 1) * STEP if row else 34.0), CELL, CELL)})
 	for k: int in wins:
+		var n := across(k)
 		for j in Satchels.size(k):
-			o.append({"k": "bag", "i": Satchels.from(k) + j, "r": Rect2(wins[k].get_center().x - (STEP * 6.0 - (STEP - CELL)) / 2.0 + (j % 6) * STEP, wins[k].position.y + BAG_TOP + (j / 6) * STEP, CELL, CELL)})
-	for g in SIDES if page == "Gear" and left.has_area() else {}:
+			o.append({"k": "bag", "i": Satchels.from(k) + j, "r": Rect2(wins[k].position + Vector2(BAG_RIM.x + (j % n) * STEP, BAG_RIM.y + (j / n) * STEP), Vector2(CELL, CELL))})
+	for g in SIDES if _himself() and left.has_area() else {}:
 		var q: Array = SIDES[g]
 		var x := left.position.x + (24.0 if q[0] == 0 else W - 24.0 - CELL)
 		o.append({"k": "gear", "i": g, "r": Rect2(x, left.position.y + 100.0 + q[1] * 66.0, CELL, CELL)})
-	if extra.has_area() or page == "Gear" and left.has_area():
+	if extra.has_area() or _himself() and left.has_area():
 		for i in Satchels.PLACES + 1:
 			var at: Vector2 = extra.position + Vector2((STRIP.x - CELL) / 2.0, 22.0 + i * 66.0 + (10.0 if i else 0.0)) if extra.has_area() else left.position + (PEG + Vector2((i - 1) * STEP, 0) if i else NECK)
 			o.append({"k": "peg" if i else "gear", "i": i - 1 if i else "neck", "r": Rect2(at, Vector2(CELL, CELL))})
 	if chest:
 		for i in 12:
-			o.append({"k": "chest", "i": i, "r": Rect2(right.get_center().x - (STEP * 6.0 - (STEP - CELL)) / 2.0 + (i % 6) * STEP, right.position.y + 44.0 + (i / 6) * STEP, CELL, CELL)})
+			o.append({"k": "chest", "i": i, "r": Rect2(right.get_center().x - (STEP * 6.0 - (STEP - CELL)) / 2.0 + (i % 6) * STEP, right.position.y + 27.0 + (i / 6) * STEP, CELL, CELL)})
 	return o
 
 func cell_at(p: Vector2) -> Variant:
 	for c in cells():
 		if c.r.grow(2.5).has_point(p): return c
 	return null
+
+## The bag hung on whose window the pointer is on, but on none of its pockets: -1 for none. There a press asks what it is for.
+func rim_at(p: Vector2) -> int:
+	for k: int in wins: if wins[k].has_point(p) and cell_at(p) == null: return k
+	return -1
 
 func _list(k: String) -> Array: return Play.chest(chest) if k == "chest" else Play.S.slots
 
@@ -293,6 +358,13 @@ func _down(e: InputEventMouseButton) -> void:
 	if held:                                   # the second press lays it down
 		_lay(e.position)
 		return
+	var k := rim_at(e.position)
+	if asks.visible and k != asks.peg:         # a press beside the small board shuts it
+		asks.shut()
+		return
+	if k >= 0:
+		asks.about(k, wins[k])
+		return
 	if over == null: return
 	var s = _at(over.k, over.i)
 	if s == null: return
@@ -309,6 +381,10 @@ func _up(e: InputEventMouseButton) -> void:
 	if not _pressed: return
 	_pressed = false
 	if held and _moved: _lay(e.position, true)
+	elif held and held.k == "peg":             # pressed and let go: what the bag that hangs there is for
+		var k: int = held.i
+		held = {}
+		if over: asks.about(k, over.r)
 
 ## Laid down where the pointer is. Beside the boards it is thrown down at his feet, but only by a press of its own, never by letting go of the button there.
 func _lay(p: Vector2, let_go := false) -> void:
@@ -367,6 +443,13 @@ func _input(e: InputEvent) -> void:
 		return
 	if not e is InputEventKey or not e.pressed or e.echo: return
 	var c: int = e.physical_keycode
+	if _leaf() and _leaf().visible and _leaf().key(c):
+		get_viewport().set_input_as_handled()
+		return
+	if asks.visible and c in [KEY_ESCAPE, KEY_TAB]:
+		asks.shut()
+		get_viewport().set_input_as_handled()
+		return
 	match c:
 		KEY_Q: tidy()
 		KEY_Z: if chest: stack_in()
@@ -477,9 +560,9 @@ func send(k: String, i: Variant) -> void:
 		from = 6 if i < 6 else 0
 		till = B.size() if i < 6 else 6
 	var most := int(Play.ITEM[a.it].max)
-	if k == "chest" and a.it in Goods.ARROWS:
-		Play.give(a.it, a.n)
-		a.n = 0
+	if k == "chest":      # into his bags as anything he picks up: first where it is meant to be
+		a.n = Play.stow(a.it, int(a.n))
+		from = till
 	for j in range(from, till):
 		if a.n > 0 and B[j] and B[j].it == a.it and B[j].n < most:
 			var n := mini(a.n, most - int(B[j].n))
@@ -498,26 +581,12 @@ func send(k: String, i: Variant) -> void:
 	Snd.say("take", 0.4, 1.1)
 	_done()
 
-## The same things laid together and in their order, the bar left as it is; Q with a chest open sorts the chest (Robin, 2026-10-26), the button on the bag always the bag.
+## The same things laid together and in their order, the bar left as it is, and what a hung bag is meant for into that bag first (Satchels.sort); Q with a chest open sorts the chest (Robin, 2026-10-26),
+## the button on the bag always the bags.
 func tidy(bag := false) -> void:
 	held = {}
-	var it := chest != "" and not bag
-	var L := _list("chest" if it else "bag")
-	var from := 0 if it else 6
-	var pool := {}
-	for i in range(from, L.size()):
-		if L[i]: pool[L[i].it] = int(pool.get(L[i].it, 0)) + int(L[i].n)
-		L[i] = null
-	var order: Array = Play.ITEM.keys()
-	var kinds := pool.keys()
-	kinds.sort_custom(func(a, b): return order.find(a) < order.find(b))
-	var i := from
-	for k in kinds:
-		var most := int(Play.ITEM[k].max)
-		while pool[k] > 0 and i < L.size():
-			L[i] = {"it": k, "n": mini(most, pool[k])}
-			pool[k] -= most
-			i += 1
+	if chest != "" and not bag: Satchels.sort(_list("chest"), range(12), false)
+	else: Satchels.sort(Play.S.slots, range(6, Play.S.slots.size()), true)
 	Snd.say("take", 0.4, 0.95)
 	_done()
 
@@ -576,11 +645,10 @@ func take_all() -> void:
 
 # ---- drawn ----
 
-## He goes about while it stands open: what he comes to is shown, and the chest he leaves shuts.
-func _at_hand() -> String:
-	var o := ""
-	for q in UiMaking.PLACES: if q[0]: o += "1" if Play.by_what({"at": q[0]}) else "0"
-	return o
+## What he can work at where he stands, the nearest first in the order of UiMaking.PLACES; "" for nothing. A fire is Cooking's own.
+static func _at_hand() -> String:
+	for q: Array in UiMaking.PLACES: if q[0] and q[0] != "fire" and Play.by_what({"at": q[0]}): return q[0]
+	return ""
 
 func _leaves() -> bool:
 	for b in Things.chests + Play.pieces("chest"):
@@ -591,6 +659,9 @@ func _look_about() -> void:
 	if hearth and not Play.fires().any(func(f: Dictionary) -> bool: return f.id == hearth and Vector2(f.x - Main.it.hero.p.x, f.z - Main.it.hero.p.z).length() < 3.4):
 		UI.shut()
 		return
+	if station and not Play.by_what({"at": station}):      # he has left the bench: nothing more can be made there
+		UI.shut()
+		return
 	if chest and _leaves():
 		if held and held.k == "chest": held = {}
 		chest = ""
@@ -598,10 +669,6 @@ func _look_about() -> void:
 		_show_making()
 		Snd.say("tap", 0.4)
 		refresh()
-	var now := _at_hand()
-	if now != _by:
-		_by = now
-		if making.visible: making.enter()
 
 func step(dt: float) -> void:
 	_asked -= dt
@@ -610,14 +677,17 @@ func step(dt: float) -> void:
 		_look_about()
 	if page == "Stats" or beside() and man.visible: _show.queue_redraw()
 	if man.visible: man.tick(dt)
+	if _leaf() and _leaf().visible: _leaf().step(dt)
 	if making.visible:
-		making.hold(held.it if held and held.k == "bag" and UiMaking._here.get("bench") and UiMaking.gives_back(held.it) else "")
+		making.hold(held.it if held and held.k == "bag" and station == "bench" and UiMaking.gives_back(held.it) else "")
 		making.tick(dt)
 	var s: Variant = _at(over.k, over.i) if over else null
-	if s != null and held.is_empty(): UI.it.tip.show_for(about(s.it))
+	if asks.visible: pass
+	elif s != null and held.is_empty(): UI.it.tip.show_for(_told(over.i) if over.k == "peg" else about(s.it))
+	elif held.is_empty() and rim_at(point()) >= 0 and not asks.visible: UI.it.tip.show_for(_told(rim_at(point())))
 	elif over and held.is_empty() and (over.k == "peg" or str(over.i) == "neck"): UI.it.tip.show_for({"name": "Round your neck" if over.k == "gear" else "A bag can hang here", "sub": "" if over.k == "gear" else "It gives you more places."})
-	elif page == "Gear" and left.has_area() and held.is_empty():
-		var p := UI.at - left.position - SHELF.position
+	elif _himself() and left.has_area() and held.is_empty():
+		var p := point() - left.position - SHELF.position
 		if Rect2(Vector2.ZERO, SHELF.size).has_point(p): UI.it.tip.show_for(short()[clampi(int(p.x / SHELF.size.x * 3.0), 0, 2)][2])
 
 func _title(c: Control, r: Rect2, words: String, middle := true, px := 22) -> void:
@@ -631,12 +701,27 @@ func _paint(c: Control) -> void:
 	if left.has_area(): _paint_him(c)
 	_lay_board(c, "pack", pack)
 	for k: int in wins:
-		_lay_board(c, "bag%d" % Satchels.size(k), wins[k])
-		_title(c, wins[k], Play.ITEM[Play.S.bags[k]].n, true, 18)
+		_paint_bag(c, k)
 	if chest:
 		_lay_board(c, "chest", right)
-		_title(c, right, "Chest")
 	for q in cells(): _cell(c, q)
+
+## The card of a bag hung on: what it is, how many places, what he has set it aside for.
+func _told(k: int) -> Dictionary:
+	var it: String = Play.S.bags[k]
+	var l := Satchels.meant(k)
+	return {"name": Play.ITEM[it].n, "sub": "For " + Satchels.said(l) if l else "For anything", "rows": [["Places", str(Satchels.holds(it)), ""]], "now": ""}
+
+## A bag hung on: its window, and on the band over its pockets the signs of what it is for.
+func _paint_bag(c: Control, k: int) -> void:
+	var w: Rect2 = wins[k]
+	_lay_board(c, "bag%d" % Satchels.size(k), w)
+	var hot: bool = held.is_empty() and rim_at(point()) == k or asks.visible and asks.peg == k
+	var x := w.position.x + BAG_RIM.x + 9.0
+	for q: String in Satchels.meant(k):
+		UiLook.put(c, "for_" + q, Vector2(x, w.position.y + 14.5), 1.0)
+		x += 23.0
+	if hot: UiLook.nine(c, "bag_over", w.grow(1.0))
 
 func _paint_him(c: Control) -> void:
 	for on in [false, true]:      # the flaps hang from under the board: the one in force last
@@ -648,9 +733,9 @@ func _paint_him(c: Control) -> void:
 			c.draw_set_transform(Vector2(0, r.get_center().y * 2.0), 0.0, Vector2(1, -1))
 			UiLook.nine(c, "flap_on" if on else "flap", r)
 			c.draw_set_transform(Vector2.ZERO)
-			if f == "Making" and not on and _news(): c.draw_circle(b.position + Vector2(88, 16), 4.2, UiLook.GOLD, true, -1.0, true)      # something new to make
-	if page == "Making": return      # its board is its own
-	_lay_board(c, "himself" if beside() else "gear" if page == "Gear" else "gear_bare", left)
+			if f == "Craft" and not on and UiMaking.news(""): c.draw_circle(b.position + Vector2(88, 16), 4.2, UiLook.GOLD, true, -1.0, true)      # something new to make
+	if beside() and page != "Gear": return      # its board is its own
+	_lay_board(c, "himself" if beside() else "gear_bare" if page == "Stats" else "gear", left)
 	_title(c, left if not beside() else Rect2(left.position, Vector2(W, left.size.y)), Play.S.get("name", "") if Play.S.get("name", "") else "You")
 	if page == "Stats": _stats(c)
 	else:
@@ -792,7 +877,7 @@ func _cell(c: Control, q: Dictionary) -> void:
 
 func _paint_held(c: Control) -> void:
 	if held.is_empty(): return
-	var p := UI.at
+	var p := point()
 	UiLook.draw_icon(c, held.it, p + Vector2(2, 3), 56.0, Color(0, 0, 0, 0.35))
 	UiLook.draw_icon(c, held.it, p, 56.0)
 	if held.n > 1: UiLook.write(c, str(held.n), p + Vector2(27, 25), 19, UiLook.BRIGHT, UiLook.bold, 1.0, 2.2)
