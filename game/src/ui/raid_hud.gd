@@ -75,7 +75,7 @@ func _draw() -> void:
 	if _went > 0.0 and Raid.last.size():
 		var w := 470.0
 		var high := UiReckoning.high(Raid.last, w)
-		var o := Vector2(size.x - w - 58.0, size.y / 2.0 - high / 2.0 - 20.0)
+		var o := Vector2(58.0, size.y / 2.0 - high / 2.0 - 10.0)      # to the left: to the right stands the quest he follows
 		modulate.a = smoothstep(0.0, 1.2, _went) * smoothstep(0.0, 0.5, 11.0 - _went)
 		UiLook.board(self, Rect2(o - Vector2(26, 22), Vector2(w + 52, high + 44)))
 		UiReckoning.paint(self, Raid.last, o, w)

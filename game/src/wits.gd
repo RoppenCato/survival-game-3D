@@ -103,7 +103,12 @@ func keeps(at: Vector2, way: float, dt: float) -> Array:
 		b.st = "close"
 		b.no_up -= dt
 		b.cd = minf(b.cd, 0.4)
-		if off > 0.3: m = [1.4, atan2(at.x - b.p.x, at.y - b.p.z), 6.0]
+		b.side = 0.0
+		if off > 0.12:      # the last step to his place he takes sideways or back, his face where it was: nobody in a line turns his back on what it is there for
+			var e := (at - here()) / off
+			var pace := clampf(off * 5.0, 0.0, 2.2)
+			b.side = e.dot(Vector2(cos(m[1]), -sin(m[1]))) * pace
+			m[0] = e.dot(Vector2(sin(m[1]), cos(m[1]))) * pace
 	else:
 		m = Foes.mind(b, dt, foe, crowd())
 		if m.is_empty(): m = [0.0, b.yaw, 0.0]

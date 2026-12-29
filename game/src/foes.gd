@@ -129,7 +129,7 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 	var d := b.td
 	var aw := atan2(dx, dz)
 	var away := absf(angle_difference(b.yaw, aw))
-	var level: bool = absf(h.p.y - b.p.y) < 2.6
+	var level: bool = absf(h.p.y - b.p.y) < (16.0 if K.has("shoots") else 2.6)      # an arrow goes up and down as well
 	b.side = 0.0
 	b.cd -= dt
 	b.up -= dt

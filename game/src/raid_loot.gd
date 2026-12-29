@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Great things. n: what it is called; model; worth; two: it takes two; at: where it lies in his arms, turn
 const GREAT := {
-	"chest": {"n": "the chest", "model": "chest", "worth": 14, "at": Vector3(0, 0.92, 0.36), "s": 0.78},
+	"chest": {"n": "the chest", "model": "chest", "worth": 14, "at": Vector3(0, 0.92, 0.36), "s": 0.78, "two": true},
 	"barrel": {"n": "the barrel", "model": "barrel", "worth": 7, "at": Vector3(0, 0.66, 0.41), "s": 0.80},
 	"sack": {"n": "the sacks", "model": "sackPile", "worth": 6, "at": Vector3(0, 0.95, 0.38), "s": 0.52},
 	"crate": {"n": "the crate", "model": "crate2", "worth": 8, "at": Vector3(0, 0.95, 0.40), "s": 0.62},
@@ -86,6 +86,12 @@ static func held() -> Variant:
 	for g: Dictionary in great: if g.by is String and g.by == "hero": return g
 	return null
 
+## What takes two he drags alone, at little more than half the pace; with one of his fellows at the other end he goes as with the rest.
+const ALONE := 0.56
+static func drag() -> float:
+	var g: Variant = held()
+	return ALONE if g != null and GREAT[g.k].has("two") and not Fellow.at_the_other_end() else 1.0
+
 ## How his hands lie on it, one at each end, for hero.gd; as Ways.LOAD has them for a villager with a basket.
 static func hands() -> Dictionary:
 	var g: Dictionary = GREAT[held().k]
@@ -145,6 +151,15 @@ static func _under_deck(k: String) -> void:
 	if Grounds.on() or Ship.at() == null: return
 	Ship.at().rec.get_or_add("loot", []).append(k)
 	_heap()
+
+## He fell alone: they have been aboard for what was theirs.
+static func given_back() -> void:
+	var c: Variant = Ship.at()
+	for g: Dictionary in great:
+		if g.stowed and c != null: c.rec.get("loot", []).erase(g.k)
+		g.stowed = false
+	for q: Dictionary in chests: q.open = false
+	if c != null: _heap()
 
 static func _heap() -> void: Ship.hold(Ship.at().rec.get("loot", []).map(func(k: String) -> String: return HEAP[k]))
 

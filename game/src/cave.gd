@@ -136,6 +136,7 @@ static func _wide_at(x: float, z: float) -> float:
 	return _read(_wide, x, z) if _fw else -1.0
 
 static func _read(A: PackedFloat32Array, x: float, z: float) -> float:
+	if A.is_empty(): return 0.0      # nobody has been under there yet
 	var u := clampf((x - AT.x - _fx) / _fs, 0.0, _fw - 1.001)
 	var v := clampf((z - AT.z - _fz) / _fs, 0.0, _fh - 1.001)
 	var i := int(u)
