@@ -46,6 +46,7 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 
 - `GODOT="--fixed-fps 60" MOST=560 W=480 H=270 T=595 sh tools/play.sh qa_south all C:/folder water=south "ways=ashore|castle"` walks the ways whose names hold one of these words (`street`, `road`, `castle`, `ashore`; `ways.json`), `back=1` the other way. All of them at once take longer than ten minutes: a few at a time.
 - `sh tools/play.sh play2 over C:/folder` sails over from home, lands, walks in and speaks with Ubbe and Onund; `market`, `inn`, `errands` the rest of the town's business.
+- `MOST=400 T=500 sh tools/play.sh waters all C:/folder to=south` over by ship, a chest and a bed there, saved and opened, fallen, home and over again.
 - `water=south bot=world` doors, beds, a whole day of everybody. `water=south bot=footing n=25` what hangs in the air.
 - `W=3440 H=1440 ... water=south bot=frames hour=10 "spots=market:4,306,0,280|..."` the frame rate at places of one's own, `slow=1` tells of each slow frame.
 - **By night a picture needs the lamps to have come over** (`looks=` waits 1.6 s for it since 2026-12-29): before that the streets looked blacker in pictures than in the game.
@@ -59,4 +60,5 @@ Pictures: `docs/pictures/2026-12-29/south-*.jpg`.
 
 - No children (whoever draws a blade in the town could strike them: Robin's to decide).
 - The watchmen are all called "Watchman" (`LORE?`): names for them and more townspeople are Lorne, LD's; the lore's list has six left.
+- What `bot=world` still tells of: the font 1.6 m inside Kirkholm's side door (he steps round it), Gudrod's longhouse dim by day, one or two who brush a stall in the crowd.
 - A handful of the 87 are still on their way home at half past eleven, those who live farthest from where they work.
