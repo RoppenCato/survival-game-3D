@@ -47,7 +47,7 @@ def kept(n, long=1.):
     return o
 
 
-w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.34, blue=.9, warm=0., snow=1., sea_ice=True, wind=.55, fells=40., region='north',
+w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.12, sun_turn=35., deep=[.62, .80], blue=.9, warm=0., snow=1., sea_ice=True, wind=.55, fells=40., region='north',
           weather={'winter': [['clear', .30], ['fair', .22], ['grey', .10], ['snow', .38]]}, packs=[])
 k = w.island('kaldey', 'big', north.OUT, ragged=0., rough=0.)
 K = north.kaldey(k.x, k.z)
@@ -176,4 +176,36 @@ k.wild('north', .28)
 k.clear(north.FIELD, True)
 k.clear((0, -20, 60))
 
-if __name__ == '__main__': w.save(show=sys.argv[1] if len(sys.argv) > 1 else None)
+
+
+# ---- the great shade: over every place, how high the sun begins, for each of forty hours of the day (game/src/cold.gd, inSun in the shaders). The engine's own shadows end 120 metres from the eye
+def shade(cell=4, n=40, rise=5.6, sets=21.):
+    """What sky.gd's sun_at does with sun and sun_turn, and the heights of the land it goes behind."""
+    m, c = 60, cell
+    H = np.pad(np.where(k.H > 0, k.H, 0), m, constant_values=0.)[::c, ::c].astype(np.float32)
+    h, b = H.shape
+    J, I = np.mgrid[0:h, 0:b].astype(np.float32)
+
+    def look(j, i):
+        j0, i0 = np.floor(j).astype(int), np.floor(i).astype(int)
+        ok = (j0 >= 0) & (i0 >= 0) & (j0 < h - 1) & (i0 < b - 1)
+        A, B, fj, fi = np.clip(j0, 0, h - 2), np.clip(i0, 0, b - 2), j - j0, i - i0
+        return np.where(ok, (H[A, B] * (1 - fi) + H[A, B + 1] * fi) * (1 - fj) + (H[A + 1, B] * (1 - fi) + H[A + 1, B + 1] * fi) * fj, -20.)
+    out = []
+    for t in np.linspace(rise, sets, n):
+        a = np.pi * (t - rise) / (sets - rise)
+        d = np.array([np.cos(a) * .95, np.sin(a) * .8 * w.about['sun'], -.30 + .85 * np.sin(a)])
+        q = np.radians(w.about['sun_turn'])
+        x, z = d[0] * np.cos(q) - d[2] * np.sin(q), d[0] * np.sin(q) + d[2] * np.cos(q)
+        f = np.hypot(x, z)
+        up = max(d[1] / f, .035)
+        S, s = np.full(H.shape, -20., np.float32), 1.5
+        while s * c * up < 206: S = np.maximum(S, look(J + z / f * s, I + x / f * s) - s * c * up); s += max(1., s * .04)
+        out.append(S)
+    with gzip.open(os.path.join(TO, w.id, 'fell.bin.gz'), 'wb') as o: o.write(np.array(out, np.float16).tobytes())
+    w.about['fell'] = dict(at=[float(k.x[0, 0] - m), float(k.z[0, 0] - m), b * c, h * c], size=[b, h, n], hours=[rise, sets])
+
+
+if __name__ == '__main__':
+    shade()
+    w.save(show=sys.argv[1] if len(sys.argv) > 1 else None)

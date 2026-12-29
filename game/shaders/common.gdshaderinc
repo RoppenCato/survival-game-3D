@@ -15,6 +15,9 @@ float mistK(vec3 e,vec3 p){ if(uMist.x<.004) return 0.; const float H=3.4; float
 vec4 fogAt(vec3 p,vec3 eye){ vec3 rd=p-eye; float d=length(rd); vec3 ac=airCol(rd/d,uFogC); float f=(1.-exp(-uFogD*uFogD*d*d))*.86+.14*(1.-exp(-d*.0009)), m=mistK(eye,p); return vec4(mix(ac,ac*1.05+.015,m),1.-(1.-f)*(1.-m)); }
 /* the shadows of the clouds, going over the land */
 float cloudSh(vec2 p){ vec2 q=p+uCs; float a=textureLod(uN,q*.0037,0.).r*.68+textureLod(uN,q*.0113+.3,0.).r*.32; return smoothstep(.50,.60,a); }
+/* the great shade of the fells over the land, further than the engine's own shadows go, in a water that has it written down (the north: tools/world/north_lay.py, src/cold.gd): how high over a place the sun begins, hour by hour. uFellT under nought: none */
+global uniform sampler3D uFell : filter_linear, repeat_disable; global uniform vec4 uFellB; global uniform float uFellT;
+float inSun(vec3 p){ if(uFellT<0.) return 1.; vec2 u=(p.xz-uFellB.xy)/uFellB.zw; vec2 e=smoothstep(vec2(0.),vec2(.03),u)*smoothstep(vec2(0.),vec2(.03),1.-u); float h=textureLod(uFell,vec3(u,uFellT),0.).r; return mix(1.,smoothstep(h-3.,h+7.,p.y),e.x*e.y); }
 vec3 sunAt(vec2 p){ return uSunI*(1.-uShade*cloudSh(p)); }
 /* in the wood: how much leaf stands over a place (land.gd's map; src/sky.gd hands it on). The crowns let the sun through in flecks that lie the same way on all they fall on, and the light between them is green and soft */
 global uniform sampler2D uLeaf : filter_linear, repeat_disable; global uniform vec4 uLeafB;
@@ -31,7 +34,7 @@ float sunUnder(vec3 p){ vec2 q=p.xz-vec2(.300,-.240)*p.y; float a=textureLod(uN,
 /* by night he sees less of the ground the further off it lies: a very wide, soft falling off, no edge to it */
 float nearNight(vec3 p){ if(uNight<.01||uCvK.x>0.) return 1.; vec3 d=p-uHero; return 1.-.42*uNight*(1.-.5*uWx.y)*(1.-exp(-dot(d,d)*.0075)); }
 /* the sun at a place in the trees' shade or out of it (att), and the green light under them */
-vec3 sunIn(vec3 p,float att,out vec3 soft){ soft=vec3(0.); if(uCvK.x>0.) return uSunI*att*sunUnder(p); vec3 s=sunAt(p.xz)*nearNight(p); if(uNight>.6) return s*att; float lf=smoothstep(.05,.36,leafAt(p.xz)); if(lf<=0.) return s*att; soft=s*vec3(.52,.68,.26)*.20*lf*(1.-att*.6)*(1.-uNight*1.6); float d=length(p-uEye); if(att<.96&&d<70.) att=max(att,fleckOn(p)*lf*.80*(1.-smoothstep(40.,70.,d))); return s*att; }
+vec3 sunIn(vec3 p,float att,out vec3 soft){ soft=vec3(0.); if(uCvK.x>0.) return uSunI*att*sunUnder(p); vec3 s=sunAt(p.xz)*nearNight(p)*inSun(p); if(uNight>.6) return s*att; float lf=smoothstep(.05,.36,leafAt(p.xz)); if(lf<=0.) return s*att; soft=s*vec3(.52,.68,.26)*.20*lf*(1.-att*.6)*(1.-uNight*1.6); float d=length(p-uEye); if(att<.96&&d<70.) att=max(att,fleckOn(p)*lf*.80*(1.-smoothstep(40.,70.,d))); return s*att; }
 /* a gust goes over the land with the wind: 0 between them, 1 in the middle of one. The grass lies down under it, then the bushes, then the trees */
 float gustAt(vec2 p){ vec2 q=p+uCs*1.8; float a=.5+.5*sin(dot(q,vec2(.046,.020))+1.5*sin(dot(q,vec2(-.013,.037)))), b=.5+.5*sin(dot(q,vec2(.017,.009))+1.1*sin(dot(q,vec2(.007,-.019)))+.8); return a*a*(.30+.70*b); }
 /* under a roof (src/lights.gd lays the map): x how much of the sky the place sees, y whether a roof is over it */
@@ -51,12 +54,12 @@ vec3 lampAt(vec3 c,float att,float l,float where,vec3 p,vec3 n){ float k=smooths
 /* (while the sun is low the glow round him lights what leans his way, so that the ground has its forms under a bright evening sky and is not one flat dark green) */
 /* (by night the eye sees little colour: what is green by day is a dark blue-grey, until a light falls on it, which comes to its own colour in lampAt) */
 vec3 byNight(vec3 a){ return mix(a,dot(a,vec3(.25,.60,.15))*vec3(.66,.94,1.40),.55*uNight*(1.-.6*uWx.y)); }
-vec3 skyLight(vec3 a,vec3 n){ a=byNight(a); float up=n.y*.5+.5, lo=uGk*(1.-smoothstep(.10,.34,abs(uSunP.y))); vec3 l=mix(uHemG,uHemS,up)+uBounce*(1.-up); if(lo>.01){ vec2 s=normalize(uSunP.xz+vec2(.00001)); float w=clamp(.32+dot(n.xz,s)*1.9,0.,1.); l+=mix(vec3(dot(uGlow,vec3(.30,.50,.20))),uGlow,.45)*vec3(1.,.96,.80)*lo*w*w*.85; } return a*l/PI; }
+vec3 skyLight(vec3 a,vec3 n){ a=byNight(a); float up=n.y*.5+.5, lo=uGk*(1.-smoothstep(.10,.34,abs(uSunP.y)))*(uFellT<0.?1.:.12); vec3 l=mix(uHemG,uHemS,up)+uBounce*(1.-up); if(lo>.01){ vec2 s=normalize(uSunP.xz+vec2(.00001)); float w=clamp(.32+dot(n.xz,s)*1.9,0.,1.); l+=mix(vec3(dot(uGlow,vec3(.30,.50,.20))),uGlow,.45)*vec3(1.,.96,.80)*lo*w*w*.85; } return a*l/PI; }
 /* that light on a thing of the colour a, and the little a man's eye makes out round himself; ao: how open the spot is */
 vec3 underLight(vec3 a,vec3 p,vec3 n,float day,float ao){ vec3 toH=uHero+vec3(0.,1.5,0.)-p; float hd=length(toH), own=exp(-hd*hd*.022)*(.62+.38*dot(n,toH/max(hd,.1)));
   vec3 d=mix(vec3(.60,.86,1.26),vec3(1.12,1.02,.80),smoothstep(.015,.30,day))*pow(day,.70)*8.8*uCvK.x, dim=vec3(.026,.034,.054)*(.78+.22*n.y)+vec3(.21,.235,.28)*own; return a*(d*ao+dim*mix(ao,1.,.25))*uCvK.y/PI; }
 /* the sun on what stands clear of the leaves' shade: people */
-vec3 sunOn(vec3 p){ return uCvK.x>0.?uSunI*sunUnder(p):sunAt(p.xz); }
+vec3 sunOn(vec3 p){ return uCvK.x>0.?uSunI*sunUnder(p):sunAt(p.xz)*inSun(p); }
 /* he on the board of what he wears (src/ui/figure.gd, whose eye sees only the layer 1<<18) stands in daylight at all hours. e: his light as it is out there; n: seen from the eye */
 vec3 onBoard(vec3 e,vec3 a,vec3 n,uint layers){ return layers==262144u?mix(e,a/PI*(mix(vec3(.55,.52,.40),vec3(.70,.84,1.06),n.y*.5+.5)+vec3(1.75,1.55,1.25)*toon(dot(n,normalize(vec3(-.50,.62,.60))))),uNight*step(uCvK.x,0.)):e; }
 /* the light that is not the sun's, out of doors or under the ground */
