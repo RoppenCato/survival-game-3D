@@ -123,7 +123,10 @@ if __name__ == '__main__':
         town.paving(w, ak)
         town.fronts(w, ak.lots)
         for q in town.CROSSES: town.cross(w, *q)
-        for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
+        def runs_out(q):
+            """Whether a sty's pen, which reaches 4.4 m out before it, would stand out over a slope: one hung three metres over the yard, against the next house."""
+            return q[0] == 'city_sty_1' and max(abs(ak.y(q[1] + u, q[2] + v) - ak.y(q[1], q[2])) for u, v in (water.spun(u, v, q[4]) for u in (-1.6, 1.6) for v in (1.2, 4.4))) > .7
+        for q in w.__dict__.get('_later', []): kit.piece(w, ak, *(('city_henhouse_1', *q[1:]) if runs_out(q) else q))
         town.shut(w, ak)
         town.clear(w, ak)
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
