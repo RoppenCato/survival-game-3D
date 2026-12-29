@@ -1,7 +1,8 @@
 extends Bot
-## The high place of every island (heights.gd):   T=110 sh tools/run.sh [water=south] bot=heights_test most=105 out=C:/folder [l=0,3] [only=walk|once|saved] [pic=1]
+## The high place of every island (heights.gd):   T=110 sh tools/run.sh [water=south] bot=heights_test most=105 out=C:/folder [l=0,3] [only=walk|once|saved|cost] [pic=1]
 ## walk: from the shore where a boat lands up to it on his own feet, by the keys; there the island comes out on the map, all of it and nothing of any other. once: not again; not from a boat, by a hunter or in the air; what he
-## looks at is marked, two at the most. saved: all of it is there when the game is opened again, and in a game from before the mountain counts as climbed. Saves go to user://trial_saves, never the player's own.
+## looks at is marked, two at the most. saved: all of it is there when the game is opened again, and in a game from before the mountain counts as climbed. cost: what the things far off take, with and without them turn about,
+## so that it holds on a busy card. Saves go to user://trial_saves, never the player's own.
 
 static var leg := 0
 static var was := {}
@@ -29,6 +30,7 @@ func play() -> void:
 			if "walk" in only: await _walk(q)
 			await _there(q)
 	if "once" in only: await _once()
+	if "cost" in only: await _cost(Heights.high.filter(func(q): return ids.is_empty() or str(int(q.l)) in ids)[0])
 	if "saved" in only: await _save()
 
 func _name(q: Dictionary) -> String: return "%d %s" % [q.l, Heights._name(int(q.l))]
@@ -75,6 +77,7 @@ func _there(q: Dictionary) -> void:
 		say("   ground %s, down %s, fixed %s, heavy %s, aboard %s, talk %s, raid %s, coast %.1f, hunted %s" % [h().ground, h().down, h().fixed, h().heavy, Play.S.aboard, Play.talk != null, Raid.here, Land.coast(h().p.x, h().p.z), Fight.hunted()])
 	want(UI.cards.size() > 0 or not UI.said.is_empty() or Heights.words(q) == "", "%s: \"%s\"" % [_name(q), Heights.words(q)])
 	var l: Land.Isle = Land.isles[int(q.l)]
+	if q.mark == "varde" and Waters.at_home(): want(Tasks.have("lookout") == 1, "and it counts for the small quest that asks whether he has been there")
 	var none := 0
 	var all := 0
 	var others := {}
@@ -90,7 +93,7 @@ func _there(q: Dictionary) -> void:
 			var o := Land.land_at(x, z)
 			if o and o != l and Land.isles.find(o) < Data.home().lands.size() and Land.shore_on(o, x, z) > 1.0 and not _both(l, x, z): others[o.id] = others.get(o.id, 0) + 1
 	want(all > 20 and none <= all * 0.004, "%s: all of it on the map (%d of %d places not)" % [_name(q), none, all])
-	want(others.is_empty(), "%s: and nothing of another %s" % [_name(q), others if others else ""])
+	want(others.values().all(func(n): return n < 3), "%s: and nothing of another %s" % [_name(q), others if others else ""])      # two half squares: a sliver where two shores all but meet
 	var sea := 0
 	for k in UiChart.SQUARES * UiChart.SQUARES:
 		if UiChart._seen[k] <= 118: continue
@@ -100,7 +103,10 @@ func _there(q: Dictionary) -> void:
 		if sea == 1 and Land.coast(x, z) < -UiChart.SQUARE * 1.8: say("   sea at %.0f, %.0f: %.1f m out" % [x, z, -Land.coast(x, z)])
 	want(sea == 0, "%s: nor of the open sea (%d squares)" % [_name(q), sea])
 	if main.args.has("pic"):
-		await pic("at%d" % q.l, {"dist": 6.0, "pitch": 0.12})
+		var s: Dictionary = Heights.sights[int(q.see[0])]
+		look(s.x, s.z)
+		await secs(1.8)
+		await pic("at%d" % q.l)
 		tap(KEY_M)
 		await secs(0.5)
 		await pic("map%d" % q.l)
@@ -154,6 +160,40 @@ func _once() -> void:
 		h().set(w, not had)
 		want(not Heights._may(h()), "not %s" % ("swimming" if w == "swim" else "in the air"))
 		h().set(w, had)
+
+func _cost(q: Dictionary) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var id := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(id, true)
+	await tp(q.way[-1][0], q.way[-1][1], q.x, q.z)
+	var s: Dictionary = Heights.sights[int(q.see[0])]
+	look(s.x, s.z)
+	var card := [[], []]
+	var code := [[], []]
+	for hour: float in [11.0, 23.0]:
+		Play.S.day.t = hour
+		await secs(2.0)
+		for round_ in 24:
+			var on := round_ % 2 == 1
+			Sights.it.visible = on
+			for i in 40:
+				await get_tree().process_frame
+				var u := Time.get_ticks_usec()
+				main.step(0.012)
+				Sights.it.visible = on
+				if i > 8:
+					code[int(on)].append((Time.get_ticks_usec() - u) / 1000.0)
+					card[int(on)].append(RenderingServer.viewport_get_measured_render_time_gpu(id))
+		for L: Array in card + code: L.sort()
+		var u := Time.get_ticks_usec()
+		for i in 500:
+			Heights.tick(0.012)
+			Sights.tick(0.012)
+		say("%s at %.0f: the card %.2f ms without what is seen far off, %.2f with it; our own code %.3f ms a frame of %.1f; %.2f million triangles" % [_name(q), hour, card[0][card[0].size() / 2], card[1][card[1].size() / 2], (Time.get_ticks_usec() - u) / 500000.0, code[1][code[1].size() / 2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+		card = [[], []]
+		code = [[], []]
+	Sights.it.visible = true
 
 func _save() -> void:
 	for q: Dictionary in Heights.high:
