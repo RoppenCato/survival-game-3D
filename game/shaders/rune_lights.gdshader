@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
-/* the northern lights laid down as a road (src/rune_road.gd): a thin band he runs on, and from each of its edges the rays that stand up, as they do in the sky: the lower edge is bright and sharp, and they
-   thin out into violet above it. UV.x: which point along it, the front first; UV.y: 0 the tops of the left rays, 1 and 2 the road's edges, 3 the tops of the right ones. pts: where it goes, w how far along;
+/* the northern lights that come down to the cairn on Vardey (src/rune_cairn.gd): a thin band, and from each of its edges the rays that stand up, as they do in the sky: the lower edge is bright and sharp, and they
+   thin out into violet above it. UV.x: which point along it, the front first; UV.y: 0 the tops of the left rays, 1 and 2 the band's edges, 3 the tops of the right ones. pts: where it goes, w how far along;
    sides: which way is across, z how many times as wide. Painted, not shining: one sees the land through it, and at night it is no brighter than by day */
 uniform vec4 pts[64]; uniform vec4 sides[64]; uniform float k=1.; uniform float clk=0.; uniform float wide=.80; uniform float ends=1.; uniform float night=0.; /* 0: its front is as broad as the rest */
 varying float along; varying float row; varying float far; varying float big;

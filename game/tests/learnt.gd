@@ -35,7 +35,7 @@ func _axe() -> void:
 	want(Tasks.ready("axe10"), "ten")
 	want(not Stray.has(), "it does not come back yet")
 	Tasks._pay("axe10")
-	want(Stray.has() and Runes.list().any(func(r: Dictionary) -> bool: return r.id == "axeback"), "the Stray is his, and among his runes")
+	want(Stray.has() and Runes.on("axeback"), "the Stray is his, and among his runes")
 	# thrown for real, three times: to stand in the ground, in the air for long, and far off
 	for q: Array in [[0.0, 1.5], [0.35, 3.0], [0.7, 5.0]]:
 		var n := Play.count("throwAxe")

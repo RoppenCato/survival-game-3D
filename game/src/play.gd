@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "bag_for": [[], [], [], []], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
+		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
@@ -382,7 +382,7 @@ static func _eat(i: int) -> void:
 	s.n -= 1
 	if s.n <= 0: S.slots[i] = null
 	if F.has("wait"): S.wait[it] = float(F.wait)
-	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "warm": F.get("warm", 0.0), "t": float(F["for"])}
+	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "warm": F.get("warm", 0.0), "t": RuneUtility.lasts(float(F["for"])), "long": RuneUtility.lasts(float(F["for"]))}
 	S.hp = minf(max_hp(), S.hp + F.heal)
 	Snd.say("take", 0.6, 0.7)
 	UI.toast(it, 0, "Eaten")
@@ -980,7 +980,7 @@ static func take_over(d: Dictionary) -> void:
 	Cooking.read(F.cook)
 	Tasks.take_over(F)
 	Feats.take_over(F)
-	Runes.take_over(F)
+	Runes.take_over(F, d)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
