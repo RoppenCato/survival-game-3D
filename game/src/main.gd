@@ -463,6 +463,7 @@ func _frame(real: float) -> void:
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)
+	Pets.tick(dt, hero)
 	Beasts.tick(dt)
 	Arena.tick(dt)
 	Grounds.tick(dt)
