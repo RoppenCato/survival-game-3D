@@ -16,11 +16,18 @@ vec2 crag(float u,float h){ float v=nz(vec2(u*.019,h*.0060)+.13)*.65+nz(vec2(u*.
   float under=smoothstep(.62,.90,f)*(1.-smoothstep(.90,.93,f))*on, lip=smoothstep(.93,.95,f)*on+(1.-smoothstep(.0,.10,f))*on, under2=smoothstep(.60,.88,f2)*(1.-smoothstep(.88,.93,f2))*on2;
   float q=abs(nz(vec2(u*.037+(m-.5)*.25,h*.0085)+.2)-.5), q2=abs(nz(vec2(u*.105+(m-.5)*.4,h*.030)+.55)-.5), crack=1.-smoothstep(.004,.020,q), crack2=1.-smoothstep(.004,.026,q2);
   return vec2(clamp(smoothstep(.36,.64,v)+lip*.30,0.,1.),max(max(under*.75,crack*.85),max(under2,crack2)*.42)); }
+/* stones laid in the ground, each with a shade of its own and dark earth between them. big: metres to a stone; square: flagstones with straight sides, else round cobbles. gives which way each leans, and how much is stone */
+vec3 laid(inout vec3 c,vec2 p,float big,float square,float w,float moss){ vec2 q=p/big; q+=(vec2(nz(p*.043),nz(p*.043+.5))-.5)*1.4; vec2 i=floor(q), f=q-i, best=vec2(0.), id=vec2(0.); float a=9., b=9.;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), h=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453), r=g+.5+(h-.5)*mix(.74,.46,square)-f; float d=mix(length(r),max(abs(r.x),abs(r.y)),square); if(d<a){ b=a; a=d; best=r; id=h; } else if(d<b) b=d; }
+  float px=length(fwidth(p/big)), sharp=1.-smoothstep(.30,.85,px), st=smoothstep(.05,.13+px,b-a);
+  vec3 s=mix(vec3(.262,.246,.224),vec3(.448,.426,.388),id.x)*(.90+.20*nz(p*1.9)); s=mix(s,vec3(.352,.300,.236),step(.80,id.y)*.7); vec3 e=mix(vec3(.140,.108,.070),vec3(.150,.200,.062),moss);
+  c=mix(c,mix(mix(e,s,.80),mix(e,s*(1.08-.42*a),st),sharp),w); return vec3(-best*st*sharp*mix(1.15,.45,square)*w,st); }
 void fragment(){ vec3 n=normalize(vNo); vec2 p=vW.xz; Ground g; vec3 c=groundCol(p,vW.y,vCo,n.y,g); vec3 gl=vec3(0.); float dd=-VERTEX.z; vec3 em=vec3(0.);
   float wall=g.S*(1.-smoothstep(.62,.84,n.y))*mix(.40,1.,smoothstep(16.,60.,dd));
   if(wall>.02){ float ax=smoothstep(.38,.62,abs(n.x)/(abs(n.x)+abs(n.z)+.0001)); vec2 k=ax<.02?crag(p.x,vW.y):ax>.98?crag(p.y,vW.y):mix(crag(p.x,vW.y),crag(p.y,vW.y),ax);
     vec3 st=mix(vec3(.222,.222,.232),vec3(.392,.374,.344),k.x)*(.90+.20*g.J.z); st=mix(st,vec3(.190,.240,.085),smoothstep(.52,.70,g.J.x)*.50*(1.-k.y)); st*=mix(vec3(1.),vec3(.40,.42,.50),k.y); c=mix(c,st*mix(vec3(1.),vec3(.44,.50,.66),aoAt(p).r*.8),wall); }
-  float g0=(1.-g.E)*(1.-g.G)*(1.-g.R)*(1.-g.S)*(1.-g.L); if(dd<55.){ vec4 s;
+  if(g.K>.01){ vec3 l=laid(c,p,.36,0.,g.K,smoothstep(.55,.72,g.J.x)*(1.-smoothstep(.0,.35,paintAt(p).r))); gl.xz+=l.xy; } if(g.F>.01){ vec3 l=laid(c,p,.92,1.,g.F,smoothstep(.55,.72,g.J.x)); gl.xz+=l.xy; }
+  float g0=(1.-g.E)*(1.-g.G)*(1.-g.R)*(1.-g.S)*(1.-g.L)*(1.-g.K)*(1.-g.F); if(dd<55.){ vec4 s;
     if(g0>.02){ s=shA(0.,p/2.3); lay(c,s,g0,vec3(.16,.30,.07),vec3(.50,.47,.20),.62); gl.xz+=(s.ba*2.-1.)*g0*.5; }
     if(g.E>.02){ vec4 ps=paintAt(p); float ru=ps.r+(g.J.y-.5)*.16, r2=(1.-smoothstep(.0,.10,abs(ru-.80)))*smoothstep(.3,.6,g.J.x+.2); c*=1.-.16*r2*g.E; s=shA(1.,p/2.9); lay(c,s,g.E,vec3(.60,.48,.26),vec3(.40,.375,.335),.95); gl.xz+=(s.ba*2.-1.)*g.E; }
     if(g.G>.02){ s=shA(2.,p/1.7); lay(c,s,g.G,vec3(.30,.32,.36),vec3(.43,.30,.20),.80); gl.xz+=(s.ba*2.-1.)*g.G; }
@@ -31,11 +38,11 @@ void fragment(){ vec3 n=normalize(vNo); vec2 p=vW.xz; Ground g; vec3 c=groundCol
     if(g.S>.02){ vec3 q=vW; float be=(q.y+.17*q.x-.11*q.z)/1.7+(texture(uN,q.xz*.016).r-.5)*3.2+(texture(uN,vec2(q.x+q.z,q.y)*.11).r-.5)*.55, f=fract(be), st=1.-smoothstep(.72,.93,n.y), aw=fwidth(be), wv=.5+g.J.z; float px=length(fwidth(vW)), per=aw/max(px,.00001), me=min(f,1.-f)/max(per,.02); st*=smoothstep(.16,.34,per); float li=(1.-smoothstep(.0,.055*wv+px,me))*st*smoothstep(.30,.48,g.J.y), lip=smoothstep(.72,.95,f)*(1.-smoothstep(.95,1.,f))*st; stoneLay(c,gl,q,n,.27,g.S,false); c*=1.+.30*lip*g.S; c=mix(c,vec3(.150,.225,.055)*(.7+.7*g.J.z),g.S*lip*smoothstep(.44,.56,g.J.x)*.85); c*=1.-.62*li*g.S; gl.y+=(lip*1.2-smoothstep(.0,.05,f)*(1.-smoothstep(.05,.28,f))*.7)*st*g.S; }
     gl*=1.-smoothstep(24.,54.,dd); }
   /* the sand the waves have just left: dark as far as they reach, and shining while it drains */
-  if(vCo<5.&&vW.y<.6&&uIce<.5){ /* the sand the last waves reached is dark; just after one it shines, and a thin line of froth is left where it stopped */
+  if(vCo<5.&&vW.y<.6&&seaIce<.5){ /* the sand the last waves reached is dark; just after one it shines, and a thin line of froth is left where it stopped */
     float w0=surfW(p,0.,uTime), n0=floor(w0), u=w0-n0, was=.32*(max(surfE(p,n0-1.),surfE(p,n0-2.))-.27), top=.32*(surfE(p,n0)-.27), hi=max(max(was,u>.28?top:0.),.13)+(nz(p*1.1)-.5)*.02, wet=1.-smoothstep(hi,hi+.035,vW.y), run=u<.28?mix(.15,1.,u/.28):exp(-(u-.28)*2.6), sh=(1.-smoothstep(hi-.035,hi-.005,vW.y))*run; vec3 vv=normalize(CAMERA_POSITION_WORLD-vW); c*=mix(vec3(1.),vec3(.60,.62,.68),wet); em+=uHor*sh*(.05+.55*pow(1.-max(vv.y,0.),3.));
     float sl=max(sqrt(max(0.,1.-vNo.y*vNo.y))/max(vNo.y,.3),.03), ld=u>.30?abs(vW.y-top-.004)/sl:9., le=u>.30?1.-smoothstep(.30,.95,u):0., l2=abs(vW.y-.32*(surfE(p,n0-1.)-.27)-.004)/sl; le*=smoothstep(.42,.60,nz(p*1.7+n0*.3)); float br=smoothstep(.40,.58,nz(p*6.3+n0*.7)), fo=max((1.-smoothstep(.012,.034,ld))*le,(1.-smoothstep(.008,.026,l2))*.35*(1.-u)*smoothstep(.5,.66,nz(p*1.7+n0*.3-.3)))*br; c=mix(c,vec3(.80,.82,.78),fo*.85); }
   vec3 wn=normalize(n+gl*.62); float op=0.;
-  if(uWx.x+uWx.y>.002){ vec4 ps=paintAt(p); op=weatherOn(c,vW,wn,.36,.96*(1.-.55*smoothstep(.35,.8,ps.r+(g.J.y-.5)*.4))*max(smoothstep(.02,.30,vW.y+(g.J.x-.5)*.2),smoothstep(.3,.8,uIce)*step(-.05,vW.y)));
+  if(uWx.x+uWx.y>.002){ vec4 ps=paintAt(p); op=weatherOn(c,vW,wn,.36,.96*(1.-.55*smoothstep(.35,.8,ps.r+(g.J.y-.5)*.4))*max(smoothstep(.02,.30,vW.y+(g.J.x-.5)*.2),smoothstep(.3,.8,seaIce)*step(-.05,vW.y)));
     /* puddles in the paths and the hollows, the sky in them and the rings of the drops going out */
     if(uWx.x>.25&&vW.y>.55&&vCo>4.&&dd<90.){ float pa=max(ps.r,ps.g), pn=nz(p*.107+.37)*.62+nz(p*.31)*.38, pu=smoothstep(.555,.585,pn+(uWx.x-1.)*.12)*smoothstep(.45,.75,pa)*smoothstep(.975,.992,n.y)*op;
       if(pu>.01){ vec3 vv=normalize(CAMERA_POSITION_WORLD-vW); float ri=0.; if(uWx.w>.02&&dd<26.){ for(int k=0;k<2;k++){ vec2 gg=p*(3.1+float(k)*1.7)+float(k)*7.3, id=floor(gg); float r1=fract(sin(dot(id,vec2(127.1,311.7))+float(k))*43758.5), tt=uTime*(1.1+r1)+r1*9., cc=floor(tt), f=tt-cc; float r2=fract(sin(dot(id+cc,vec2(269.5,183.3)))*43758.5), r3=fract(r2*57.); if(r2<uWx.w){ float d=length(fract(gg)-.5-(vec2(r2,r3)-.5)*.4); ri+=(1.-smoothstep(.0,.07,abs(d-f*.42)))*(1.-f); } } }

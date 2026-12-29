@@ -7,8 +7,9 @@ extends Node3D
 ## `raise` is called by Land.start, before anything reads the map; `start` and `tick` by deep.gd. The shapes of the seal and the bird are moved in shaders/wild.gdshaderinc (SEAL, SHAG).
 
 ## where, what it is drawn from by chance, how large, and which way it lies: the ice went the same way over them all, a little west of north
-const AT := [[-16.0, -258.0, 11, 1.0, 0.30], [1108.0, -57.0, 23, 1.12, 0.12], [366.0, -419.0, 37, 0.9, 0.42], [668.0, 522.0, 58, 0.95, 0.05], [1124.0, 492.0, 71, 1.05, 0.22]]
-const FIRST := 11                ## their numbers among the islands come after the eleven
+const HOME := [[-16.0, -258.0, 11, 1.0, 0.30], [1108.0, -57.0, 23, 1.12, 0.12], [366.0, -419.0, 37, 0.9, 0.42], [668.0, 522.0, 58, 0.95, 0.05], [1124.0, 492.0, 71, 1.05, 0.22]]
+static var AT := []             ## those of the water that stands: HOME's, or what its water.json says (skerries, the same five numbers each)
+static var FIRST := 11           ## their numbers among the islands come after the others'
 const HALF := 30.0               ## half the square each is drawn in, and how far apart its points are
 const STEP := 0.5
 const N := 121
@@ -34,6 +35,9 @@ static var _shags: Wild.Row
 static func raise() -> void:
 	list = []
 	_made = []
+	AT = HOME if Waters.at_home() else Waters.it.get("skerries", [])
+	FIRST = Land.isles.size()
+	if AT.is_empty(): return
 	for i in AT.size(): _made.append({})
 	var g := WorkerThreadPool.add_group_task(_shape, AT.size(), -1, true, "the skerries")
 	WorkerThreadPool.wait_for_group_task_completion(g)
