@@ -36,7 +36,7 @@ or a bite (and what can be parried glows, as everywhere), not a slam, a stamp or
 good, and he stands there afterwards. A troll whom the day takes in the middle of a fight counts as beaten by the hero. Numbers: `Trolls.KIND`; the times of the blows are seconds into the movement, as in `tools/sculpt/trolls/moves_*.py`.
 
 - **Brute:** 520 life. Slam, sweep and back again, stamp for who stands under him, a grab that ends in a throw, a stone torn out of the ground from 8 m and more.
-- **Crawler:** 230 life. Clings to the rock wherever `Cave` has rock. Stalks along walls and roof, stops dead while one looks at it by a light, comes down on whom does not look, or loses patience. Who steps aside has it lying open before him.
+- **Crawler:** 290 life. Clings to the rock wherever `Cave` has rock. Stalks along walls and roof, stops dead while one looks at it by a light, comes down on whom does not look, or loses patience. Who steps aside has it lying open before him.
   On the floor bite, claw and leap, and it springs back when struck; after a while it goes for the wall again (three times at most). **A lit torch held toward it keeps it off some three to five seconds at a time**, and it does not leap at a
   flame. An arrow or any blow brings it off the roof.
 - **Jutul:** 480 life. `still` he looks as much like stone as like himself; unseen he comes nearer, in one long quiet step after the other; looked at he stops as he is, in the middle of a step. Within 4 m behind one's back, or found out near
@@ -45,27 +45,30 @@ good, and he stands there afterwards. A troll whom the day takes in the middle o
 - **Rime-thurs:** 1500 life, and may well be left alone: he notices only who comes within 17 m. From dawn he goes down on his knees, his brow to the ground, and is a snow hill with breath in it: no blade bites then. At dusk he gets up and the snow
   goes off him in sheets. Pine staff straight down (it strikes along 6 m), sweep of 11 m (stand close under him and it goes over), stamp, his heel for who stands behind, a flat hand, a boulder from 13 m and more. Whoever holds him in a fight
   for six seconds of daylight has a stone.
-- **The very old one:** 660 life in his two hands, and nobody kills him. Only hands and face come up over an edge. He brings a hand down where one stands (the last sixth of a second he follows no more), draws the edge of it along the stone
+- **The very old one:** 560 life in his two hands, and nobody kills him. Only hands and face come up over an edge. He brings a hand down where one stands (the last sixth of a second he follows no more), draws the edge of it along the stone
   (dash through it), and breathes out, which puts out the torch and pushes one back. A hand that has come down lies there three seconds: that is when it is struck. After 150 he takes that hand back and looks at it; at nothing left he goes down, and what was
   stuck in it stays: hide and silver (`Play.did("drove:old")`). His face can be reached with an arrow; the eye counts three times.
   Whoever goes off 24 m and more is left alone, and after six seconds of that he goes. A blow of his takes more than a third of a full life.
 
 ### How hard they are
 
-Fought by script in the arena (`troll_fight only=men`, 2026-12-29), won of tried; a script's hand is not a man's, and nobody has felt it. Skill 0.3 is a man who dodges little and late, 0.7 one who has learnt, 0.85 and 1 are good ones.
+Thirty rounds of each in the arena, fought by script (`troll_fight only=gear`, 2026-12-29), with a man who sees seven blows of ten coming and dashes. No hand has felt it, and in the arena the crawler has no roof to go to and the lean one no dark.
 
-| | flint and leather, 0.3 | flint and leather, 0.7 | flint axe, wolf-skin, 0.7 | iron, wolf-skin, 0.85 | iron, 1.0 | so long |
+| | Chapter 1: flint axe, wolf-skin. Won | How long | What killed him | Chapter 2: iron sword, mail. Won | How long | What killed him |
 | --- | --- | --- | --- | --- | --- | --- |
-| Crawler | 9 of 10 | 9 of 10 | 10 of 10 | 10 of 10 | 10 of 10 | 11 to 21 s |
-| Lean one | 5 of 10 | 10 of 10 | 7 of 8 | 8 of 8 | 8 of 8 | 25 to 42 s |
-| Brute | 0 of 10 | 9 of 10 | 8 of 8 | 8 of 8 | 8 of 8 | 31 to 43 s |
-| Rime-thurs | 1 of 6 | not tried | 0 of 3 | 3 of 3 | 3 of 3 | 75 to 97 s |
-| The very old one | 0 of 2 | 0 of 2 | 0 of 2 | 2 of 2 | 2 of 2 | 49 to 76 s |
+| Crawler | 29 of 30 | 25 s (16 to 32) | coil 1 | 30 of 30 | 14 s (9 to 21) | nothing |
+| Lean one | 30 of 30 | 43 s (33 to 52) | nothing | 30 of 30 | 24 s (17 to 35) | nothing |
+| Brute | 28 of 30 | 42 s (31 to 57) | sweep 1, grab 1 | 30 of 30 | 31 s (20 to 40) | nothing |
+| Rime-thurs | 24 of 30 | 136 s (53 to 155) | heel 4, stamp 2 | 30 of 30 | 81 s (70 to 93) | nothing |
+| The very old one | 17 of 30 | 67 s (52 to 76) | slam 13 | 30 of 30 | 49 s (43 to 59) | nothing |
+
+One who sees three of ten coming, with flint and leather, fell to the brute ten times of ten, to the lean one five of ten, to the crawler one of ten. Changed after the first thirty: the crawler from 230 to 290 life (iron had it down in nine
+seconds), the very old one from 660 to 560 and his blows from 50 to 46 (flint and wolf-skin had won one of twenty). With iron and mail and that much care nobody falls: that is chapter 2's reward, and a mean one can be made with `dm` and `wk`.
 
 ### What they leave
 
 E by the dead, at once, as with beasts and men: `Trolls.GIVES` (hide: brute 2, thurs 4, jutul 1, crawler 1; a tooth or two; one `trollHeart` for the altar). E by one the day has made a stone of, with a pick: he falls to pieces and there is
-silver in him (`Trolls.IN_STONE`). The very old one leaves 3 hides and 40 silver on the ledge and **no heart: he does not die.** There is no troll bone among the goods, so I made `trollTooth` (mine; the tusk itself is `tools/sculpt/troll_tooth.py`; the hide lies on the ground as a bear's pelt). A new kind needs a row in both.
+silver in him (`Trolls.IN_STONE`). The very old one leaves 3 hides and 40 silver on the ledge and **no heart: he does not die.** There is no troll bone among the goods, so I made `trollTooth` (mine; the tusk itself is `tools/sculpt/troll_tooth.py`; the hide lies on the ground as a bear's pelt). Skjalm in the great town buys both, Estrid the hide; three hides make the troll-hide coat; the heart lies on an altar and calls up the wild runes (`troll_ways only=use`, `qa_rite only=beasts`). A new kind needs a row in both.
 
 ### The friendly ones
 
@@ -110,8 +113,8 @@ Then Godot's import. Not mirrored, not reused: a new kind is a new file. **Skin*
 modelled, so it never swims. **Hair** (`troll_hair.gdshader`): cards cut into locks by the shader; `clump` in `hang_hair` mats them into tufts. **Eyes** (`troll_eye.gdshader`): wet, and with a mirror behind: they give the torch back, and have no light of their own.
 `TrollBody` (`troll_body.gd`) plants the soles, bends the legs to the ground, turns the head, lets hair and flesh lag; for the crawler on whatever way is up for it.
 
-**Looking at them:** `sh tools/run.sh bot=troll_look who=troll_brute place=day|cave|sky views="front;side;head,0,-0.2,3" poses="slam@side:1.4/1.6" out=C:/folder`. **Tests:** `bot=troll_fight who=<kind> [only=men,knees,stone,rock,held,loot] [n=30]`,
-`bot=troll_crawl`, `bot=troll_ways only=<part>` (what they do outside a fight: `hill`, `dawn`, `still`, `snuff`, `folk`, `child`, `old`, `afoot`, `cost`), `water=north bot=neighbour_look only=by,up`.
+**Looking at them:** `sh tools/run.sh bot=troll_look who=troll_brute place=day|cave|sky views="front;side;head,0,-0.2,3" poses="slam@side:1.4/1.6" out=C:/folder`. **Tests:** `bot=troll_fight who=<kind> [only=men,gear,knees,stone,rock,held,loot] [n=30] [seed=1]`,
+`bot=troll_crawl`, `bot=troll_ways only=<part>` (what they do outside a fight: `use`, `hill`, `dawn`, `still`, `snuff`, `folk`, `child`, `old`, `afoot`, `cost`), `water=north bot=neighbour_look only=by,up`.
 **In the arena** they have a row of their own; the ring is wide enough for them, and it is night. The tussar sit there by a fire to be looked at (`TrollGuests`).
 
 **What each costs the card** (3440 by 1440, he fills half the picture, `troll_ways only=cost`, 2026-12-29 with other work on the machine): brute 160 thousand triangles, 0.6 ms; crawler 118, 0.1; lean one 124, 0.9; thurs 229, 0.2; the very old one 211, 0.8;
