@@ -20,6 +20,7 @@ const HANDS := ["ironSword", "raidAxe", "raidSpear", "daneAxe", "seax", "elmBow"
 const MOST := 6
 
 static var fresh := true          ## he has not begun yet: the board is up before the raid
+static var _views := {}           ## the places' pictures
 static var went := false          ## and it shows how the last one went
 static var _faces := {}
 
@@ -245,7 +246,8 @@ func _paint_place(b: Button, id: String) -> void:
 	var over := b.is_hovered()
 	UiLook.nine(b, "slot", Rect2(Vector2.ZERO, PLACE), Color(1.35, 1.28, 1.15) if over else Color.WHITE)
 	var f := "res://ui/raid/%s.webp" % id
-	if ResourceLoader.exists(f): b.draw_texture_rect(load(f), Rect2(5, 5, PLACE.x - 10, 92), false, Color.WHITE if on or over else Color(1, 1, 1, 0.78))
+	if not _views.has(id): _views[id] = load(f) if ResourceLoader.exists(f) else null      # kept: a picture nobody holds is gone again before it is drawn, and all white
+	if _views[id]: b.draw_texture_rect(_views[id], Rect2(5, 5, PLACE.x - 10, 92), false, Color.WHITE if on or over else Color(1, 1, 1, 0.78))
 	UiLook.write(b, RaidPlaces.name_of(id), Vector2(PLACE.x / 2.0, 118), 18, UiLook.BRIGHT if on else UiLook.CREAM, UiLook.bold, 0.5)
 	var row: Dictionary = RaidPlaces.rows()[id]
 	var hour: float = RaidGround.O.hour

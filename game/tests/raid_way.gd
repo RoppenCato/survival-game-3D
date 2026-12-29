@@ -26,6 +26,11 @@ func play() -> void:
 	await secs(3.0)
 	want(Waters.now == "south" and ship() != null, "before the great harbour, in his ship")
 	await _to_quay()
+	tp(0.0, 368.0, 0.0, 350.0)      # up from the quay to the gate, as anybody goes
+	key(KEY_W, true)
+	await secs(4.0)
+	key(KEY_W, false)
+	want(Quests._state("quest.south") == "done" and Quests._state("quest.jarl") == "open", "the town is seen, the jarl's word next: %s, %s" % [Quests._state("quest.south"), Quests._state("quest.jarl")])
 	await _speak("Onund", "terms")
 	for n: String in ["Sven", "Dunstan", "Gro"]: await _joins(n)
 	want(Hird.all().size() >= 2, "so many are his now: %s" % str(Hird.all()))
@@ -62,12 +67,13 @@ func _by(n: String) -> Variant:
 		want(false, "%s is somewhere" % n)
 		return null
 	for i in 3:      # he walks about; and the place he is in must have woken
-		tp(q.x + sin(q.yaw) * 1.3, q.z + cos(q.yaw) * 1.3, q.x, q.z)
+		tp(q.x + sin(q.yaw + i * 1.3) * 1.3, q.z + cos(q.yaw + i * 1.3) * 1.3, q.x, q.z)
 		await secs(1.2)
 		q = Folk.by_name(n)
 		if q == null: return null
 		look(q.x, q.z)
-		if dist(q.x, q.z) < 2.0: break
+		await step(6)
+		if dist(q.x, q.z) < 2.0 and label() == "Talk": break      # by a fire he goes round to the other side
 	await step(6)
 	return q
 
@@ -128,7 +134,8 @@ func _raid() -> void:
 	await pic("landed", {"dist": 7.0})
 	var L: Array = RaidLoot.great.duplicate()
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return RaidLoot.GREAT[a.k].worth > RaidLoot.GREAT[b.k].worth)
-	var c: Dictionary = L[0]
+	var open := L.filter(func(q: Dictionary) -> bool: return not Wits.net.path(Vector2(h().p.x, h().p.z), Vector2(q.at.x, q.at.z)).is_empty())
+	var c: Dictionary = open[0] if open else L[0]      # behind a barred door is another test (raid_doors.gd)
 	Fellow.tell("with")
 	want(await trek(Vector2(c.at.x, c.at.z), 1.4, 90.0), "up to the %s" % c.k)
 	var t := 0.0

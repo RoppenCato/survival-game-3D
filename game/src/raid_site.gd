@@ -68,7 +68,10 @@ static func where_she_lies() -> Variant:
 	if c == null: return null
 	var s: Variant = c.shore(c.K.half.x + 4.0, -1.0, 45.0 if c.on > 0.004 else 7.0)
 	if s == null: return RaidLoot.ship
-	return {"at": Vector3(s[0], Hull.ground(s), s[1]), "r": 5.5}
+	# men carry to the beach beside her, not into the water before her bow: the nearest dry place is where it is taken aboard
+	var p := Vector2(s[0], s[1])
+	var dry := _free(p, 12.0) if Wits.net and Hull.ground(s) < 0.5 else p
+	return {"at": Vector3(dry.x, Land.height(dry.x, dry.y), dry.y) if dry != p else Vector3(s[0], Hull.ground(s), s[1]), "r": 5.5 + dry.distance_to(p)}
 
 static func tick(dt: float) -> void:
 	if not Grounds.on():

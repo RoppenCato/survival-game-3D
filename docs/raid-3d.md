@@ -35,15 +35,15 @@ A noise has a length: a bent step 2 m, a walk 5, a run 10, a fall 6, a clash of 
 once, never in the same instant**; the others wait, spread out, or go for his fellows. When the captain is down and more than half of them, the rest throw their weapons down or run: no raid ends with hunting the last one through a cabbage patch.
 
 **His fellows** follow, sneak when he sneaks, strike when he has struck or been seen. G gives the word: with me, hold here, at them, that door, carry, to the ship. One who falls lies there and can be lifted; the others lift him when the fight is over; who still lies there
-when the ship goes is lost. A friend never stops his blade, his arrow or his eye, and steps out of a doorway for him.
+when the ship goes is lost. A friend never stops his blade, his arrow, his eye or his feet: he steps aside, stands in no doorway, and waits before a small house until he comes out of it.
 
-**Ways in.** A barred door takes 8 blows of an axe and shows it (three stages), a gate 40, or 6 swings of a ram (a log and four men). Every wall has a low place and a gate to the water. With a rope, or a fellow's back, he is over anywhere. A torch on the thatch: it
+**Ways in.** A barred door takes 8 blows of an axe and shows it (three stages), or a knife lifts the bar in three seconds; a gate 36, or 6 swings of a ram (a log and four men). Every wall has a low place and a gate to the water. With a rope, or a fellow's back, he is over anywhere. A torch on the thatch: it
 smoulders, runs up the roof and is through in a minute and a half; they run with buckets instead of coming at him, all round see it, and what lies in there burns with it. Fire is a choice, not a bonus.
 
-**Loot** is counted in silver's weight. Small things go into the bag (silver, combs, copper, knives). Great things are carried in the arms: weapon away, 3.3 m a second (he runs 4.4). The heaviest take two, or he drags them. A place has its known wealth (the hall's chest,
+**Loot** is counted in silver's weight. Small things go into the bag (silver, combs, copper, knives). Great things are carried in the arms: weapon away, 3.3 m a second (he runs 4.4). The heaviest take two; alone he drags them at 1.8. A place has its known wealth (the hall's chest,
 the altar, the store) and its hidden (under a rug, in the thatch, in a cellar, a second chest): no two raids of one place are alike. Taken before somebody's eyes, it wakes him; else nobody knows until he looks.
 
-**He may leave whenever he likes.** If he falls, a fellow on his feet drags him to the ship and what he held is lost; alone he wakes at home and the place keeps its own. Nothing else is ever taken from him.
+**He may leave whenever he likes.** If he falls, a fellow on his feet drags him to the ship and what he held is lost; alone they push his ship off with him in her, and he wakes in his bed if he has one in this water, else at the helm out at sea; the place keeps its own. Nothing else is ever taken from him.
 
 ## The ladder
 
@@ -55,7 +55,7 @@ the altar, the store) and its hidden (under a rug, in the thatch, in a cellar, a
 | 4 | Kirkholm, a church | 1, and five from over the hill three minutes after the cry | 3 priests | 80 | two or three with him | 5 |
 | 5 | Havrestad, a village with a hall | 7 | 6 | 95 | four with him | 9 |
 | 6 | Torgnes, a trading post: palisade, tower, jetty | 11 | 6 | 140 | six with him | 12 |
-| 7 | Vesterborg, a walled town: rampart, two gates, a watergate | 24 | 12 | 250 | ten with him | 20 |
+| 7 | Vesterborg, a walled town: rampart, two gates, a watergate | 26, by night 15 | 12 | 250 | ten with him | 20 |
 
 **Fair** means here (measured by a player made of script, `game/tests/raid_bot.gd`): with the crew a place is meant for, a careful raid comes home nine times of ten with half of the wealth or more; a greedy one loses somebody every other time and brings more; a bold
 one alone against a village falls. Nobody dies of something he could not have seen coming.
