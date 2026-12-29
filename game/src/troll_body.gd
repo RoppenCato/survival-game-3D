@@ -23,6 +23,8 @@ class Sole:
 var f: Fig
 var S: Fig.Src
 var under: Callable               ## how high the ground is at a place
+var plane := Transform3D.IDENTITY ## which way is up for him: turned over where he goes along a wall or a roof. `under` is asked in its measure, and all here is reckoned in it
+var _plane := Transform3D.IDENTITY
 var soles: Array[Sole] = []
 var G: Array[Quaternion] = []     ## every bone's turn against the figure, and where it is
 var P := PackedVector3Array()
@@ -131,6 +133,18 @@ func lay(dt: float) -> void:
 	X = f.global_transform
 	var size := X.basis.get_scale().y
 	var back := X.affine_inverse()
+	var eyes := back
+	if plane != _plane or plane != Transform3D.IDENTITY:      # the rock goes round under him: what stands on it stands where it stood
+		var m := plane.affine_inverse() * _plane
+		_plane = plane
+		X = plane.affine_inverse() * X
+		back = X.affine_inverse()
+		for o in soles:
+			o.at = m * o.at
+			o.from = m * o.from
+			o.slip = m.basis * o.slip
+			o.slip.y = 0.0
+		if _was != Vector3.INF: _was = m * _was
 	_fk()
 	var ends := PackedVector3Array()
 	var least := 0.0
@@ -150,7 +164,7 @@ func lay(dt: float) -> void:
 					o.s = 1.0
 					o.at = Vector3(w.x + o.slip.x, 0, w.z + o.slip.z)
 					o.slip = Vector3.ZERO
-					if stepped.is_valid() and o.high > 0.05 * L: stepped.call(o, Vector3(o.at.x, g, o.at.z))
+					if stepped.is_valid() and o.high > 0.05 * L: stepped.call(o, plane * Vector3(o.at.x, g, o.at.z))
 				var far := Vector2(o.at.x - w.x, o.at.z - w.z).length()
 				if far > 1.6 * L:      # he was put somewhere else
 					o.at = Vector3(w.x, 0, w.z)
@@ -162,10 +176,11 @@ func lay(dt: float) -> void:
 					o.s = minf(1.0, o.s + dt * (1.0 + 0.5 * far / L) / (0.42 * slow))
 					var e := smoothstep(0.0, 1.0, o.s)
 					var to := w + speed * 0.12 * slow
-					o.at = Vector3(lerpf(o.from.x, to.x, e), 0, lerpf(o.from.z, to.z, e))
+					o.at = Vector3(lerpf(o.from.x, to.x, e), g, lerpf(o.from.z, to.z, e))
 					lift = maxf(lift, sin(PI * o.s) * 0.13 * L)
-					if o.s >= 1.0 and stepped.is_valid(): stepped.call(o, Vector3(o.at.x, g, o.at.z))
+					if o.s >= 1.0 and stepped.is_valid(): stepped.call(o, plane * Vector3(o.at.x, g, o.at.z))
 				g = under.call(o.at.x, o.at.z)
+				o.at.y = g
 				w = Vector3(o.at.x, g + o.low * size + lift, o.at.z)
 			else:
 				if o.down:
@@ -197,11 +212,11 @@ func lay(dt: float) -> void:
 				n = (back.basis * n.limit_length(1.5)).normalized()
 				turn = Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), (1.0 - o.high / free) * 0.85) * turn
 			_reach(o, back * ends[i], turn)
-	_looks(dt, back)
+	_looks(dt, eyes)
 	_lids_go(dt)
 	# hair and hide stay behind when he moves, and swing on when he stops
 	var h := minf(dt, 0.03)
-	var want := (-speed * 0.055).limit_length(0.22 * size)
+	var want := (-(plane.basis * speed) * 0.055).limit_length(0.22 * size)
 	_lag_v += ((want - lag) * 60.0 - _lag_v * 9.0) * h
 	lag += _lag_v * h
 
