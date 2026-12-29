@@ -14,6 +14,7 @@ var _left := false
 var _tried := {}
 var _rests := 0
 var _again := 0
+var _what := ""
 
 func play() -> void:
 	if main.args.has("whole"): lean = false      # the whole game stepped, not only what a raid is made of
@@ -106,6 +107,9 @@ func step(n := 1) -> void:
 		_shots += 1
 		await pic("%s_%03d" % [RaidGround.O.place, _shots])
 		_shooting = false
+	if main.args.has("tell") and int(secs_played) % 2 == 0 and int(secs_played - n * F) != int(secs_played):      # tell=1: where he is and what he is about, every other second
+		say("%s %.1f, %.1f hp %.0f%s, %d stand (%s), %d of theirs, near: %s; %s" % [_what, h().p.x - g.x, h().p.z - g.y, Play.S.hp, " bent" if main.hands.sneak_on else "", Fellow.standing().size(), Fellow.order.k, Raid.fighters().size(),
+			", ".join(_foes(12.0).slice(0, 3).map(func(m: RaidMen) -> String: return "%s %s %.1f" % [m.b.K.n, m.mood, m.b.d])), label()])
 	if Raid.roused >= 0.0 and _still:
 		var L := Raid.men.filter(func(m: RaidMen) -> bool: return m.mood == "roused")
 		say("heard at %.1f, %.1f, on his feet %s; %s" % [h().p.x - g.x, h().p.z - g.y, "bent" if main.hands.sneak_on else "upright", ", ".join(L.map(func(m: RaidMen) -> String: return "%s %.1f, %.1f, %.0f m off" % [m.b.K.get("n", "a man"), m.b.p.x - g.x, m.b.p.z - g.y, m.b.p.distance_to(h().p)]))])
@@ -144,6 +148,7 @@ func _next() -> Variant:
 	return best
 
 func _fetch(q: Dictionary) -> void:
+	_what = "for %s" % (q.c.label if q.has("c") else RaidLoot.GREAT[q.g.k].n)
 	_tried[q.k] = int(_tried.get(q.k, 0)) + 1
 	if Fellow.standing().size() >= 2 and Raid.roused >= 0.0 and not _hot(26.0) and Fellow.order.k != "carry": Fellow.tell("carry")
 	elif Fellow.crew.size() and Raid.roused < 0.0 and Fellow.order.k != "with": Fellow.tell("with")
@@ -215,7 +220,8 @@ func _inside(to: Vector2) -> bool:
 			Fellow.tell("with")
 			await until(func() -> bool: return Raid.roused >= 0.0 or h().down or Fellow.standing().all(func(f: Fellow) -> bool: return f._leap.is_empty() and not Wits.net.path(f.here(), WaysIn.by(gate, 0.0, -1.2)).is_empty()), 30.0)
 			say("%d of %d of his men are over after him" % [Fellow.standing().filter(func(f: Fellow) -> bool: return not Wits.net.path(f.here(), WaysIn.by(gate, 0.0, -1.2)).is_empty()).size(), Fellow.standing().size()])
-			if await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
+			via = "low"
+			if Fellow.standing().any(func(f: Fellow) -> bool: return Wits.net.path(f.here(), WaysIn.by(gate, 0.0, -1.2)).is_empty()) and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")      # for those who did not get over
 		return true
 	if not await _break(gate): return false
 	via = "main"
@@ -510,7 +516,14 @@ var _ate := -99.0
 var _back := 0
 func _draws_back() -> void:
 	button(MOUSE_BUTTON_RIGHT, false)
-	var way: PackedVector2Array = Wits.net.path(Vector2(h().p.x, h().p.z), Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z))
+	var at := Vector2(h().p.x, h().p.z)
+	var way: PackedVector2Array = Wits.net.path(at, Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z))
+	var near_ := _foes(18.0)
+	if way.size() < 2 and near_.size():      # the gate is shut behind him: away from the nearest of them, round his own men
+		for a: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			var u: Vector2 = (at - Vector2(near_[0].b.p.x, near_[0].b.p.z)).normalized().rotated(a) * 15.0
+			way = Wits.net.path(at, at + u)
+			if way.size() > 1: break
 	var i := 1
 	var t := 0.0
 	key(KEY_W, true)
@@ -558,6 +571,7 @@ func _alert(L: Array) -> bool:
 
 ## To the ship, and away.
 func _off(for_good := true) -> void:
+	_what = "away" if for_good else "back to the ship"
 	button(MOUSE_BUTTON_RIGHT, false)
 	main.hands.sneak_on = false
 	if Fellow.crew.size(): Fellow.tell("ship")
