@@ -4,10 +4,11 @@
 
 ## How it is built
 
-- **Units:** the picture is 900 units high whatever the window; everything is laid out in them and scaled, so letters are cut at the screen's own size. "Size" in the settings goes from 0.7 to 1.3.
+- **Units:** the picture is 900 units high whatever the window; everything is laid out in them and scaled, so letters are cut at the screen's own size. "Size" in the settings is 0.85, 1 or 1.15; all of it is tried from 0.7 to 1.3 (`letters=` in `ui_test` and `bags`).
 - **Pictures:** `node tools/ui/art.js` draws the oak, vellum, iron, signs, book and rune stones into `game/ui/art/` at twice their size (`pieces.json`: how wide, how far the corners reach).
   **The boards of the Tab screen are cut, not drawn:** `python tools/ui/carve.py` makes a height for every point (plaits over and under, sockets, seams, nails), lights it from the upper left and lays oak, leather or iron on it (`carved.json`; `carve.py game/ui/art window,pack` only those).
   Each is a whole picture of its board, with the places cut in, so its measures stand both there and in `bag.gd`: change both. Import once after either.
+  Of `art.js` too a part can be made alone: `node tools/ui/art.js game/ui/art for_` (what begins so); whole it also writes rune stones that nothing uses.
   `python tools/ui/lit.py` makes `game/ui/icon_lit/`, the item pictures as they lie on dark oak: lifted, thin things stouter, a fine pale edge. On vellum the ones in `game/ui/icon/` are used. After either: import once.
 - **`UiLook`** draws them and holds the one Theme (`Button`, `Chip`, `Row`, `RowInk`, `Vellum`, `Well`, `Ink`, `Head`, `Small`).
 - **`UiPanel`** is what every board extends: `build`, `enter(id)`, `leave`, `refresh` (something he carries changed), `step(dt)`. Buttons are real Controls with their words as `text`, so a test can press them.
@@ -27,6 +28,7 @@
   **The bar of six is the belt off his bag**, with the bag's own pockets and mark, while he builds too (larger pockets, `belt_build`); the arrows and the like have a pocket of their own beside it, and what his hands make a round of bronze. All cut by `carve.py` (`staves`, `belt6`, `belt_build`, `pocket`, `badge`, `fill_*`), lit from the upper left as the boards are;
   the staves' measures stand both there (`STAVE`) and in `hud.gd` (`HEALTH`, `BREATH`). Anything new that stands by the bar takes `pocket` (72 units, 58 within; `UiLook.put(c, "pocket", at, 0.8)`, or stretched with `UiLook.nine`) or `badge` (50). Two others were tried over day, snow and night, an oak plank and a leather strap round both bars: heavier, and no better to read.
   Where the glass is narrow and the letters large the news at the lower left stands over the bar, not on it (`Hud._news_at`).
+  With his bags open his health stands at the first place that is clear of them all and of the small map (`Hud._bars_at`, `UiBag.boards`); if there is none it is put away until he shuts them.
 - **HUD:** what E does at the thing itself with its price (`c`) or a small line (`sub`), marks over heads, a hurt beast's health,
   the bow's aim, the fish on the line (`Fish.gauge()`: the line sags while there is give in it, straight and red when it is about to part). No gathering prompt while a foe is after him within 6 m. Red at the edges only under a quarter of his health.
 - **Where the prompt stands** (`Hud._place_for`): at the thing; never on him or on anybody else, but over or beside whoever is in the way, at most 230 units off; else low, over the bar of six. "Set it down" is always there.
@@ -115,7 +117,11 @@
   the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, **Track** (or Shift and a press on its line), Show on the map (opens the map with him and the place both in the picture, tracked or not), Give up (small ones only; it asks once more).
   A small quest's page comes from `Quests.page(id)` (`tasks.gd`), the story's is made in the log out of `quests.json`. What somebody waits for tells how far it has come beside what he picks up
   ("+2 Wood 7 of 20", `Tasks.asked`), so that only a hunt's steps and the last of a gathering are told in a line of their own (mine).
-- **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
+- **Menu** (Esc, `menu.gd`, `settings.gd`; Robin, 2026-12-29: "Clean up the Esc menu. We dont need the old songs etc there"; how, is mine): one board of the bag's own oak (`carve.py`, `menu`). At its left his shield, his name and the day, Go on, and the two ways out, which both save.
+  At its right five leaves: **Sound** (how loud: effects, the wind and the sea, the music; and how often the music comes: Now and then, More often, Always, `UI.choices.music` 0, 1, 2, which `snd.gd` goes by), **Picture** (full screen, how finely it is drawn, field of view, how dark the nights are, how large letters and boards are, where the bag lies),
+  **Minimap**, **Mouse and keys** (all keys at once, in three columns, `UiSettings.KEYS`; building's too) and **Reports**. The list of every song and sound, new and old, is gone. `Snd.choose`, `choose_one` and `choices` are still there for tests. What he had chosen in that list is still heard:
+  only whoever chose something sees a row about it, "Keep mine" or "Take the game's own" (mine). Where the glass is too small for the board it is drawn smaller (`UiSettings.stand`). What is new to be set gets a row in one of its groups (`_group`, `_line`, `_slider`, `UiPanel.chips`).
+- **Start screen** (`title.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), on boards of the same oak (`start`), and the same settings with a way back. Its name gives way where the letters are large and the glass is low. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
   drawn at 0.87, 0.77 or 0.67 of its size and sharpened up again when the card cannot keep 74 a second, taken back when that saves nothing, and finer again when there is room. The boards are always drawn whole.
 - **A rim of light** (`glow.gd`; Robin, 2026-12-28: "a faint glow around the edges of interactable objects when next to them, like berries, work bench"): round bushes, loose stones and all else he gathers by hand, benches,
   chests, beds, looms, the butcher's table, fires, doors, his boat and what lies thrown down; seven at most. Full round the one E would take, half round the rest within reach; warm, thin, outside the thing's own outline only.

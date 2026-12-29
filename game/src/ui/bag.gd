@@ -195,7 +195,7 @@ func _places() -> bool:
 	else: extra = Rect2(Vector2(left.end.x + 10.0, left.position.y + 24.0), STRIP)
 	right = Rect2(pack.end.x + GAP, pack.end.y - CHEST, W, CHEST) if chest else Rect2(size.x - EDGE - BIG.x, size.y - EDGE - BIG.y, BIG.x, BIG.y) if works else Rect2()
 	hung = _rows(hung, (right if chest else pack).end.x + GAP, 1, size.x - EDGE if chest or not works else right.position.x - GAP, pack.end.y - LIFT, 60.0)
-	return hung.is_empty()
+	return hung.is_empty() and pack.end.y < size.y - 8.0
 
 ## As in World of Warcraft: his own bag low at the right, those he has hung on beside it to the left, a chest over it.
 func _places_right(hung: Array) -> bool:
@@ -329,8 +329,10 @@ func _n_at(k: String, i: Variant) -> int:
 	return int(s.n) if s else 0
 
 ## Whether a point of the glass is on one of the boards; beside them is the world.
-func on_board(p: Vector2) -> bool:
-	return ([left, pack, right, extra] + wins.values()).any(func(r: Rect2) -> bool: return r.has_area() and r.grow(6.0).has_point(p))
+func on_board(p: Vector2) -> bool: return boards().any(func(r: Rect2) -> bool: return r.grow(6.0).has_point(p))
+
+## All that lie there now, in its own units (`scale`).
+func boards() -> Array: return ([left, pack, extra] + ([] if right == left else [right]) + wins.values()).filter(func(r: Rect2) -> bool: return r.has_area())
 
 # ---- the pointer ----
 
