@@ -281,17 +281,3 @@ static func _come(key: String, how: String) -> void:
 		for i in l.size(): Play.later(1.5 + 5.6 * i, aside.bind("", l[i], 5.2))
 	Play.did(how + key)
 	Play.save()
-
-# ---------------------------------------------------------------- begun at chapter 2
-
-## What lies behind him who begins here (the start screen's "The high sea"): all of chapter 1, without the plaques.
-static func behind() -> void:
-	for q: Dictionary in Quests.all():
-		if int(q.chapter) < 2: _mark_all(q.opens); _mark_all(q.done)
-	for k in ["sailed", "talk:arnor:copper-none"]: if k == "sailed": Play.S.did[k] = 1
-
-static func _mark_all(k: Variant) -> void:
-	if k is Dictionary:
-		for x in k.get("all", k.get("any", [])): _mark_all(x)
-	elif k != null and not str(k).split(":")[0] in ["start", "has", "claimed", "home", "stage", "held", "hird"]: Play.S.did[k] = Play.S.did.get(k, 1)
-	elif k != null and str(k).begins_with("held:"): Play.S.held[str(k).get_slice(":", 1)] = 1

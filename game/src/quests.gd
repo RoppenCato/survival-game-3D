@@ -128,6 +128,23 @@ static func skip_chapter(n: int) -> void:
 		for c in BEFORE_CH1: Play.S.did[c] = 1
 	look(true)
 
+## All that belongs to the chapters before one is behind him, without a word: what those quests waited for has come to pass, and they are done.
+static func behind(chapter: int) -> void:
+	for q: Dictionary in all():
+		if int(q.chapter) >= chapter: continue
+		_passed(q.opens)
+		_passed(q.done)
+		Play.S.quests[q.id] = {"s": "done", "shown": [], "day": 1}
+	Play.S.follow = ""
+	look(true)
+
+static func _passed(k: Variant) -> void:
+	if k is Dictionary:
+		for x in k.get("all", k.get("any", [])): _passed(x)
+	elif k == null: return
+	elif str(k).begins_with("held:"): Play.S.held[str(k).get_slice(":", 1)] = 1
+	elif not str(k).get_slice(":", 0) in ["start", "has", "claimed", "home", "stage", "hird"]: Play.S.did[k] = Play.S.did.get(k, 1)
+
 # ---- for the book and the corner of the picture ----
 
 static func _shown(q: Dictionary) -> Dictionary:
