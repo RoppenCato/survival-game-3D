@@ -6,7 +6,7 @@ func play() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	Play.chapter_one()
+	if Waters.at_home(): Play.chapter_one()
 	if main.args.has("hour"): Play.S.day.t = float(main.args.hour)
 	await _live(1.0)
 	await idle(8.0)
