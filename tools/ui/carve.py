@@ -178,7 +178,7 @@ CHEST, MAKE = 268, (640, 596)
 ARCH = (222.0, 44.0, 92.0, 318.0)          # its middle, its top, half its width, how high
 JAMB = 27.0
 SLOT, STEP_ = 58.0, 63.0
-PLACES = [(24.0, 100.0 + i * 66.0) for i in range(4)] + [(W - 24.0 - SLOT, 100.0 + i * 66.0) for i in range(3)]
+PLACES = [(24.0, 100.0 + i * 66.0) for i in range(4)] + [(W - 24.0 - SLOT, 100.0 + i * 66.0) for i in range(4)]
 X0 = W / 2 - (STEP_ * 6 - 5) / 2
 BELT = 34.0
 ROWS = 120.0
@@ -306,7 +306,7 @@ def gear_oak():
         line = np.where(q < -0.8, line * 0, line); line = np.maximum(line, np.exp(-((q + 0.3) / 0.6) ** 2))
     # a knot cut in either corner over it, and a small one under the quiver
     pieces = []
-    for kx, ky, R, th in ((55.0, 53.0, 31.0, 3.0), (W - 55.0, 53.0, 31.0, 3.0), (W - 53.0, 327.0, 23.0, 2.3)):
+    for kx, ky, R, th in ((55.0, 53.0, 31.0, 3.0), (W - 55.0, 53.0, 31.0, 3.0)):
         p, z = knot(kx, ky, R, 4, np.pi / 4)
         q = np.hypot(x - kx, y - ky) - R
         H += -1.5 * (1 - step(3.0, 6.0, q))

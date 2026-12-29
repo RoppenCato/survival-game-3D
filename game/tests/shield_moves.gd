@@ -7,6 +7,8 @@ const YARD := Vector3(60.0, 4.0, -1.4)
 
 var worst := 0.0                 ## the longest way the shield went in a sixtieth, seen from him, in metres; and how far it turned
 var turned := 0.0
+var chest := 0.0                 ## and what of it his chest did
+var _chest := Vector3.ZERO
 var _was := Transform3D.IDENTITY
 var _known := false
 
@@ -28,13 +30,21 @@ func watch(n: int, each := Callable()) -> void:
 		var t := shield()
 		if _known:
 			worst = maxf(worst, t.origin.distance_to(_was.origin))
+			chest = maxf(chest, _seat(t).distance_to(_chest))
 			turned = maxf(turned, rad_to_deg(t.basis.get_rotation_quaternion().angle_to(_was.basis.get_rotation_quaternion())))
 		_was = t
+		_chest = _seat(t)
 		_known = true
 		if each.is_valid(): each.call(t)
 
+## Where a thing a foot to the left of his breast would be, if his chest alone carried it.
+func _seat(_t: Transform3D) -> Vector3:
+	var B: Body = main.hero.body
+	return B.Ki * (B.P[Body.SPINE2] + (B.G[Body.SPINE2] * B.back[Body.SPINE2]) * Vector3(0.33, -0.13, 0.12))
+
 func said(what: String) -> void:
-	say("%-34s at most %.3f m and %.0f degrees in a sixtieth" % [what, worst, turned])
+	say("%-34s at most %.3f m and %.0f degrees in a sixtieth, his chest %.3f" % [what, worst, turned, chest])
+	chest = 0.0
 	worst = 0.0
 	turned = 0.0
 

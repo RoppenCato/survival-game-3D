@@ -12,7 +12,8 @@ const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "Rig
 const OWN := 22
 ## The movements that go round: the last pose passes into the first.
 const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
-	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "bless", "pickup", "interact"]
+	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "bless", "pickup", "interact",
+	"kneel", "creep", "fly", "shy", "still", "hang", "hill", "sit_talk", "peek", "hide"]      # the trolls' own (tools/sculpt/trolls)
 const FPS := 30.0
 
 var j: Dictionary
@@ -116,12 +117,15 @@ func _bytes(i: int) -> PackedByteArray:
 func _floats(i: int) -> PackedFloat32Array:
 	return _bytes(i).to_float32_array()
 
+func _pairs(i: int) -> PackedVector2Array: return _bytes(i).to_vector2_array()
+
 func _mesh(d: Dictionary) -> ArrayMesh:
 	var im := ImporterMesh.new()
 	var names: Array = d.get("extras", {}).get("targetNames", [])
 	if names.size():
 		im.set_blend_shape_mode(Mesh.BLEND_SHAPE_MODE_RELATIVE)
 		for n: String in names: im.add_blend_shape(n)
+	var stuff := get_source_file().get_file() == "armoury.glb"      # what is of metal says so in its colour's fourth part, and where a corner lies at rest is kept: mail's rings are drawn by it
 	for p: Dictionary in d.primitives:
 		var a: Dictionary = p.attributes
 		var pos := _bytes(int(a.POSITION)).to_vector3_array()
@@ -138,6 +142,7 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			var wide: int = {"VEC3": 3, "VEC4": 4}[j.accessors[int(a.COLOR_0)].type]
 			for i in n * wide:
 				if i % wide < 3: col[i / wide * 4 + i % wide] = _srgb(c.decode_u16(i * 2) / 65535.0)
+				elif stuff: col[i / wide * 4 + 3] = roundi(c.decode_u16(i * 2) / 257.0)
 		var ib := _bytes(int(p.indices))
 		var ix := PackedInt32Array()
 		if int(j.accessors[int(p.indices)].componentType) == 5125: ix = ib.to_int32_array()
@@ -145,6 +150,11 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			ix.resize(ib.size() / 2)
 			for i in ix.size(): ix[i] = ib.decode_u16(i * 2)
 		if get_source_file().get_file() == "boar.glb": _bristles(pos, ix, col)
+		if a.has("TEXCOORD_1"):   # a troll (tools/sculpt/trolls): where each corner lay as he was made, and what it is; for hair how far along its card; the colour's fourth part: how open it lies
+			s[Mesh.ARRAY_TEX_UV] = _pairs(int(a.TEXCOORD_0))
+			s[Mesh.ARRAY_TEX_UV2] = _pairs(int(a.TEXCOORD_1))
+			var c := _bytes(int(a.COLOR_0))
+			for i in n: col[i * 4 + 3] = c.decode_u16(i * 8 + 6) >> 8
 		s[Mesh.ARRAY_CUSTOM0] = col
 		var jo := _bytes(int(a.JOINTS_0))
 		var bones := PackedInt32Array()
@@ -172,7 +182,13 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			none.resize(n)
 			e[Mesh.ARRAY_NORMAL] = none
 			shapes.append(e)
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, s, shapes, {}, null, "", Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var form := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		if stuff:
+			var at := PackedFloat32Array()
+			for v in pos: at.append_array([v.x, v.y, v.z])
+			s[Mesh.ARRAY_CUSTOM1] = at
+			form |= Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, s, shapes, {}, null, "", form)
 	im.generate_lods(25.0, 60.0, [])
 	return im.get_mesh()
 

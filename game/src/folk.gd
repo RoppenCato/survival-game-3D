@@ -77,6 +77,7 @@ class Soul:
 	var d := 1e9                  ## how far the hero is
 	var spot: Spot = null
 	var post: Spot = null         ## somebody has told him to stand there
+	var at: Spot = null           ## where he is by day more often than not
 	var home: Variant = null      ## the lot he lives in
 	var bed: Spot = null
 	var path := PackedVector2Array()
@@ -104,6 +105,7 @@ class Place:
 	var who: Array[Soul] = []
 	var spots: Array[Spot] = []
 	var fire: Array[Spot] = []    ## round the fire outdoors
+	var market: Array[Spot] = []  ## before the stalls and round the well, where whoever has nothing better to do is by day (the place's own "market": [[x, z, yaw], ...])
 	var home: Array[Spot] = []    ## by the hearths
 	var on := false
 	var t := 3.0
@@ -136,7 +138,9 @@ static func start() -> void:
 		for i in L.size(): _born(v, i, L[i])
 		_houses(v)
 
-## Those who live at a place of the water that stands, as WHO has home water's; a fourth thing in a row (data/<water>/water.json) may say more of one: {home: the name of a lot, look: as SET has it, face}.
+## Those who live at a place of the water that stands, as WHO has home water's; a fourth thing in a row (data/<water>/water.json) may say more of one: {home: the name of a lot, look: as SET has it, face,
+## post: [x, z, yaw] where he stands day and night (a guard at a gate), at: [x, z, yaw] where he is by day most of the time (a merchant by his stall), beat: [[x, z, yaw], ...] a stretch of wall he walks to and fro on,
+## at the height y; pace; holds: what he has with him, by its place on him}.
 static func of_place(i: int) -> Array: return WHO.get(i, []) if Waters.at_home() else Waters.people(i)
 
 static func _born(v: Place, i: int, who: Array) -> void:
@@ -149,12 +153,16 @@ static func _born(v: Place, i: int, who: Array) -> void:
 	q.i = i
 	q.v = v
 	if who.size() > 3: q.more = who[3]
-	q.fig = Fig.person(_looks(q, rnd))
+	q.fig = Trolls.person(q.more.troll) if q.more.has("troll") else Fig.person(_looks(q, rnd))      # one of the tussar: ["Mosa", "tussar", true, {"troll": "mosa"}]
 	q.fig.visible = false
 	it.add_child(q.fig)
 	q.x = v.p.focus[0]
 	q.z = v.p.focus[1]
 	q.pace = 1.05 if q.role == "elder" else 1.28 + rnd.randf() * 0.26
+	if q.more.has("pace"): q.pace = q.more.pace
+	for k: String in q.more.get("holds", {}): q.fig.hold(k, q.more.holds[k])
+	if q.more.has("post"): q.post = _here(q.more.post[0], q.more.post[1], q.more.post[2])
+	if q.more.has("at"): q.at = _here(q.more.at[0], q.more.at[1], q.more.at[2])
 	q.solid[6] = list.size()
 	Things.movers.append(q.solid)
 	v.who.append(q)
@@ -284,6 +292,8 @@ static func _spots(v: Place) -> void:
 			var side := Vector2(1.5, 1.7).rotated(-o.get("a", 0.0))
 			var on := Vector2(1.5, 6.0).rotated(-o.get("a", 0.0))
 			_spot(v, o.door.x + side.x, o.door.z + side.y, o.door.x + on.x, o.door.z + on.y)
+	for q: Array in p.get("market", []):
+		if v.net.is_free(q[0], q[1]): v.market.append(_here(q[0], q[1], q[2]))
 	if p.get("pier"):
 		var e: Dictionary = p.pier
 		_spot(v, e.x - e.dx * 0.8, e.z - e.dz * 0.8, e.x + e.dx * 9.0, e.z + e.dz * 9.0, "fisher")
@@ -444,6 +454,7 @@ static func _hearth(q: Soul) -> Spot:
 static func _pick(q: Soul) -> Spot:
 	var v := q.v
 	if q.post: return q.post
+	if q.more.has("beat"): return _here(q.more.beat[0][0], q.more.beat[0][1], q.more.beat[0][2])
 	if _feasts(q): return _or(_any(q, v.fire), _hearth(q))
 	var h := _phase(_way_home(q))
 	if h == "night": return q.bed if q.bed else _hearth(q)
@@ -451,6 +462,10 @@ static func _pick(q: Soul) -> Spot:
 	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
 	if h == "eve": return _or(_any(q, v.fire), _hearth(q))
 	if h == "noon" and randf() < 0.75: return _or(_any(q, v.fire), _hearth(q))
+	if q.at and randf() < 0.85: return q.at
+	if v.market and randf() < 0.55 and not q.role in ["merchant", "guard"]:
+		var s := _any(q, v.market)
+		if s: return s
 	var own := v.spots.filter(func(s): return s.role == q.role)
 	if own.is_empty(): own = v.spots.filter(func(s): return s.role != "" and s.role == LIKE.get(q.role, ""))
 	var free := v.spots.filter(func(s): return s.role == "" and not s.own)
@@ -476,10 +491,23 @@ static func _stand_at(q: Soul, s: Spot) -> void:
 		if k >= 0:
 			q.x = q.v.net.place(k).x
 			q.z = q.v.net.place(k).y
+	if q.more.has("y"): q.y = q.more.y      # up on the wall
 	q.level = _floor(q)
 	q.y = q.level
 
+## To the other end of the stretch of wall he keeps, and a look out over the land there.
+static func _round(q: Soul) -> void:
+	var L: Array = q.more.beat.duplicate()
+	if Vector2(q.x - L[0][0], q.z - L[0][1]).length() > Vector2(q.x - L[-1][0], q.z - L[-1][1]).length(): L.reverse()
+	q.path = PackedVector2Array([Vector2(q.x, q.z)])
+	for p: Array in L.slice(1): q.path.append(Vector2(p[0], p[1]))
+	q.spot = _here(L[-1][0], L[-1][1], L[-1][2])
+	q.t = 7.0 + randf() * 14.0
+	q.pi = 1
+	q.st = "walk"
+
 static func _go(q: Soul, s: Spot) -> void:
+	if q.more.has("beat"): return _round(q)
 	var from := Vector2(q.x, q.z)
 	var out := _before(q.v, q.spot) if q.st == "stay" and q.spot else from
 	if out.distance_to(from) > 1.6: out = from      # he is not at it: talking, or set down elsewhere

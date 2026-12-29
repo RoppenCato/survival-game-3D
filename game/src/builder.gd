@@ -8,7 +8,7 @@ extends Node3D
 ## They call: Builder.choose(k), Builder.close_board().
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "butch", "charClamp", "furnace", "altarO", "claim"]],
+	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
 	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "rug", "bearRug"]],
@@ -347,7 +347,7 @@ static func _marks() -> void:
 static func _judge() -> void:
 	why = ""
 	var g := as_dict(ghost)
-	if Grounds.gratis(): why = str(Ship.refuse(g)) if k == "slip" and Ship.refuse(g) else ""
+	if Grounds.gratis(): why = Shipyard.refuse(g) if k in Shipyard.YARDS else ""
 	elif Play.only(g): why = "That is for Arnor's house"
 	else:
 		var no: Variant = Ch1.theirs(g.x, g.z)
@@ -453,7 +453,7 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 		Snd.say("block", 0.25)
 		UI.note("That is Arnor's roof")
 		return
-	if p.k == "slip" and Ship.stage() in [1, 2]:
+	if p.k in Shipyard.YARDS and Fleet.at_yard(p):
 		Snd.say("block", 0.25)
 		UI.note("She stands on it")
 		return

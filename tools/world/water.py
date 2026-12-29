@@ -1074,13 +1074,13 @@ class Place:
         s.key, s.name = named(name)
         s.green, s.trod, s.pic, s.rank, s.own = green, trod, pic, rank, people
         s.who, s.lots, s.known = [], [], set()
-        s.focus, s.jet, s.pier, s.table, s.altar = (x, z), None, None, None, None
+        s.focus, s.jet, s.pier, s.table, s.altar, s.market, s.stock = (x, z), None, None, None, None, None, None      # market: [[x, z, turn in radians], ...], where people stand about by day (folk.gd); stock: its beasts, [[kind, x, z, how many, how far about], ...]; else what every village has (Ch1._livestock)
 
     def data(s):
         B = [(q[1], q[2], max(q[0]['w'], q[0]['d']) / 2 + 4) for q in s.lots] or [(s.x, s.z, s.r)]
         d = {'i': s.i, 'name': s.name, 'role': s.role, 'x': s.x, 'z': s.z, 'focus': list(s.focus), 'green': [*s.focus, *s.green], 'l': s.isle.i, 'jetty': s.jet,
              'box': [round(min(b[0] - b[2] for b in B), 1), round(min(b[1] - b[2] for b in B), 1), round(max(b[0] + b[2] for b in B), 1), round(max(b[1] + b[2] for b in B), 1)]}
-        for k in ('key', 'pier', 'table', 'altar', 'pic', 'rank'):
+        for k in ('key', 'pier', 'table', 'altar', 'pic', 'rank', 'market', 'stock'):
             if getattr(s, k) is not None: d[k] = getattr(s, k)
         return d
 

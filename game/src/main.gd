@@ -35,6 +35,7 @@ var _again := 0.0
 
 func _ready() -> void:
 	it = self
+	Fight.table()
 	var t0 := Time.get_ticks_msec()
 	for a in OS.get_cmdline_user_args():
 		var i := a.find("=")
@@ -178,6 +179,7 @@ func _parts(glass: CanvasLayer) -> void:
 	RuneGifts.start()
 	Supper.start()
 	Lying.start()
+	Keeps.start()
 	Ears.start()
 	Frost.start()
 	Cap.start()
@@ -430,6 +432,7 @@ func _frame(real: float) -> void:
 	Boat.tick(dt)
 	Ch1.tick(dt)
 	Ch2.tick(dt)
+	Keeps.tick(dt)
 	Rite.tick(dt)
 	RuneMoves.tick(dt)
 	Supper.tick(dt)

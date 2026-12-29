@@ -683,6 +683,9 @@ static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 		for i in n:
 			var s = Village.free_spot(x + (R.randf() - 0.5) * r, z + (R.randf() - 0.5) * r, 0.7, 0.5, 14)
 			if s: Beasts.make(kind, s.x, s.z, {"home": r})
+	if p.has("stock"):      # it says itself what it keeps and where: [[kind, x, z, how many, how far about], ...]
+		for q: Array in p.stock: put.call(q[0], q[1], q[2], int(q[3]), q[4])
+		return
 	var small: bool = int(p.i) == 5 if Waters.at_home() else p.get("small", false)
 	var hay = null
 	for q in _land(int(p.l)).get("fields", []):
@@ -773,7 +776,7 @@ static func may_build(k: String) -> bool:
 		"altarO": return c().get("blot", 0) > 3
 		"loom": return c().has("loom")
 		"butch": return land() != null
-		"slip": return Waters.at_home() and held.has("l_ship") and not Build.pieces.any(func(p): return p.k == "slip")
+		"slip", "yardP": return held.has("l_ship") and Build.pieces.filter(func(p): return p.k in Shipyard.YARDS).size() < 4
 		"logBig", "floorBig": return held.has("timber")
 		"pier": return held.has("l_ship") or held.has("timber")
 		"elmW", "floorE", "elmBench", "elmTable": return held.has("elmWood")
@@ -796,7 +799,7 @@ static func refuse(g: Dictionary) -> String:
 		"butch": return "" if mine(g) else "Only on your own ground"
 		"claim": return "That is their ground" if Village.place_at(g.x, g.z, 70) and _dist(g, {"x": -9.0, "z": 17.0}) >= 70.0 else ""
 		"altarO": return "Under the open sky" if _roofed(g) else ""
-		"slip":
+		"slip", "yardP":
 			var why = Ship.refuse(g)
 			return why if why else ""
 	return ""
