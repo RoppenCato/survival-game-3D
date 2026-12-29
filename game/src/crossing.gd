@@ -59,6 +59,7 @@ static func over(S: Dictionary, to: String, o := {}) -> Dictionary:
 	S.places.erase(to)
 	S.places[S.water] = laid
 	S.water = to
+	Fleet.along(S, to)      # the ship he sails goes with him, the others stay where they lie
 	for k: String in OF_PLACE: S[k] = there.get(k, F[k])
 	S.p = null           # at the helm, till he has set his foot ashore
 	S.aboard = 0

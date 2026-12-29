@@ -195,6 +195,44 @@ func _run(x: float, z: float, r: float, most: float, stop: Callable) -> bool:
 	await step(2)
 	return dist(x, z) <= r
 
+## At his yard, beside the slip: the board opened and the keel laid from it, then step upon step with E, until she has come to that stage (Fleet.stage_of: 1 her sides, 2 deck and mast, 3 she floats).
+func shipwright(stage := 3) -> bool:
+	var y: Build.Piece = null
+	for q: Build.Piece in Shipyard.yards(): if y == null or dist(q.x, q.z) < dist(y.x, y.z): y = q
+	if y == null: return false
+	if Fleet.at_yard(y) == null:
+		var d := Shipyard.desk(y)
+		await tp(d.x + cos(y.a) * -0.9, d.z - sin(y.a) * -0.9, d.x, d.z)
+		if not await use("The yard"):
+			say("!! no yard's board: " + label())
+			return false
+		await until(func(): return UI.is_open() == "ship", 2.0)
+		(UI.it.panels.ship as UiShip)._go.pressed.emit()
+	var r: Variant = Fleet.at_yard(y)
+	if r == null:
+		say("!! the keel is not laid: %s" % [Shipyard.rest(Keels.cost("karve", 0), y)])
+		UI.shut()
+		return false
+	while Fleet.stage_of(int(r.laid)) < stage:
+		var n := int(r.laid)
+		if Shipyard.it._job.is_empty():
+			var T := Shipyard.pose(y, r.kind)
+			var q: Vector3 = T * Vector3(-(float(Keels.marks(r.kind).B) * 0.5 + 0.7), 0, 0.4)
+			if Shipyard.by_pier(y): q = Vector3(y.x + sin(y.a) * 0.9, y.y, y.z + cos(y.a) * 0.9)
+			await tp(q.x, q.z, T.origin.x, T.origin.z)
+			if Shipyard.by_pier(y):
+				h().p.y = y.y + 0.1
+				await step(4)
+			var l := label()
+			say("   step %d: %s" % [n + 1, l])
+			if not await use(l): return false
+		if not await until(func(): return int(r.laid) > n, 12.0):
+			say("!! step %d does not get done: %s" % [n + 1, label()])
+			return false
+		await secs(0.4)
+	if stage == 3: await until(func(): return Ship.craft(int(r.id)) != null, 8.0)
+	return Fleet.stage_of(int(r.laid)) >= stage
+
 func label() -> String:
 	var a = Play.what()
 	return a.label if a else "(nothing)"

@@ -12,7 +12,8 @@ const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "Rig
 const OWN := 22
 ## The movements that go round: the last pose passes into the first.
 const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
-	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "bless", "pickup", "interact"]
+	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "bless", "pickup", "interact",
+	"kneel", "creep", "fly", "shy", "still", "hang", "hill", "sit_talk", "peek", "hide"]      # the trolls' own (tools/sculpt/trolls)
 const FPS := 30.0
 
 var j: Dictionary
@@ -116,6 +117,8 @@ func _bytes(i: int) -> PackedByteArray:
 func _floats(i: int) -> PackedFloat32Array:
 	return _bytes(i).to_float32_array()
 
+func _pairs(i: int) -> PackedVector2Array: return _bytes(i).to_vector2_array()
+
 func _mesh(d: Dictionary) -> ArrayMesh:
 	var im := ImporterMesh.new()
 	var names: Array = d.get("extras", {}).get("targetNames", [])
@@ -147,6 +150,11 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			ix.resize(ib.size() / 2)
 			for i in ix.size(): ix[i] = ib.decode_u16(i * 2)
 		if get_source_file().get_file() == "boar.glb": _bristles(pos, ix, col)
+		if a.has("TEXCOORD_1"):   # a troll (tools/sculpt/trolls): where each corner lay as he was made, and what it is; for hair how far along its card; the colour's fourth part: how open it lies
+			s[Mesh.ARRAY_TEX_UV] = _pairs(int(a.TEXCOORD_0))
+			s[Mesh.ARRAY_TEX_UV2] = _pairs(int(a.TEXCOORD_1))
+			var c := _bytes(int(a.COLOR_0))
+			for i in n: col[i * 4 + 3] = c.decode_u16(i * 8 + 6) >> 8
 		s[Mesh.ARRAY_CUSTOM0] = col
 		var jo := _bytes(int(a.JOINTS_0))
 		var bones := PackedInt32Array()

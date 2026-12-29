@@ -153,7 +153,7 @@ static func _born(v: Place, i: int, who: Array) -> void:
 	q.i = i
 	q.v = v
 	if who.size() > 3: q.more = who[3]
-	q.fig = Fig.person(_looks(q, rnd))
+	q.fig = Trolls.person(q.more.troll) if q.more.has("troll") else Fig.person(_looks(q, rnd))      # one of the tussar: ["Mosa", "tussar", true, {"troll": "mosa"}]
 	q.fig.visible = false
 	it.add_child(q.fig)
 	q.x = v.p.focus[0]

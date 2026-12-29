@@ -26,7 +26,7 @@ Looked through on 2026-12-28 (task B6). First what is known to go wrong, then wh
 <<<<<<< HEAD
 | **A `static var` made out of another script's `static var` is empty when the two know each other** (`Ways.TWIN` out of `Strokes.TRACK`, 2026-12-29): which is read first changes when somebody adds a script | Such a one is made in its `get`, when first asked for |
 =======
-| **A `static var` worked out from another class's `static var` depends on which script is read in first.** Where the classes know each other in a ring (Strokes, Body, Fig, Man, Ways) it is empty at times, after a change in quite another file | Look it up at first use (`Ways.does`), never at load |
+| **A `static var` worked out from another class's `static var` depends on which script is read in first.** Where the classes know each other in a ring (Strokes, Body, Fig, Man, Ways) it is empty at times, after a change in quite another file | Look it up at first use (`Ways.does`), never at load; or make the table as the game begins (`Fight.table()`, called first in `Main._ready`) |
 >>>>>>> trunk
 | **`static var` lives on when the scene is set up anew** (a new game, another save) | Every module sets its own back in `start()` |
 | **Numbers read from JSON are all floats**: `{4.0: ...}` is not `{4: ...}`, and an index of 3.0 faults | `int()` where a number is a name or an index; saves are written with `var_to_str`, which keeps the kinds |
