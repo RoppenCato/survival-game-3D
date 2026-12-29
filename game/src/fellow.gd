@@ -43,6 +43,7 @@ static func start() -> void:
 	crew = []
 	order = {"k": "with"}
 	_ram = {}
+	mate = null
 	FellowWall.start()
 
 ## The words he can give now.
@@ -231,6 +232,8 @@ func plan(dt: float) -> Array:
 	_noise(dt)
 	var help: Variant = _helping(dt)
 	if help != null: return help
+	var end: Variant = _other_end(dt)
+	if end != null: return end
 	match order.k:
 		"hold": return _stand(order.at + _beside(order.yaw) * 1.2, order.yaw + (i % 3 - 1) * 0.8, dt)
 		"charge": return _seek(dt)
@@ -247,6 +250,7 @@ func _beside(yaw: float) -> Vector2:
 	return Vector2(cos(yaw), -sin(yaw)) * q[0] - Vector2(sin(yaw), cos(yaw)) * q[1]
 
 func at_him(dt: float) -> Array:
+	if mate == self: _lets_go()
 	return keeps(FellowWall.place(self), FellowWall.yaw, dt) if order.k == "wall" and FellowWall.men.has(self) else super(dt)
 
 ## Shoulder to shoulder, his shield up; he steps sideways and back with it as well as on.
@@ -456,6 +460,43 @@ func _carries(dt: float) -> Array:
 	RaidMen.bare(b, false)
 	return [0.0, b.yaw, 0.0]
 
+static var mate: Fellow = null    ## who has the other end of what the hero carries, or is on his way to it
+
+static func at_the_other_end() -> bool: return mate != null and is_instance_valid(mate.b) and mate.mood != "down" and mate.foe == null and mate._has_end
+
+var _has_end := false
+## The hall's chest and the church's bell take two: the nearest of his men takes the other end without being told, and goes backwards before him.
+func _other_end(dt: float) -> Variant:
+	var g: Variant = RaidLoot.held()
+	if g == null or not RaidLoot.GREAT[g.k].has("two") or not order.k in ["with", "carry", "ship"]:
+		if mate == self: _lets_go()
+		return null
+	if mate == null or not is_instance_valid(mate.b) or mate.mood == "down" or mate.foe != null:
+		if mate != null: mate._lets_go()
+		var L := standing().filter(func(f: Fellow) -> bool: return f.foe == null and f.job == null and f.b.d < 14.0)
+		L.sort_custom(func(a: Fellow, c: Fellow) -> bool: return a.b.d < c.b.d)
+		if L.is_empty(): return null
+		mate = L[0]
+	if mate != self: return null
+	var h: Hero = Main.it.hero
+	var on := Vector2(sin(h.yaw), cos(h.yaw))
+	var e := Vector2(h.p.x, h.p.z) + on * 1.18 - here()
+	var l := e.length()
+	if l > 1.4 and not _has_end: return walk(here() + e, b.K.run, dt, 0.3)
+	if not _has_end: RaidMen.bare(b, true)
+	_has_end = l < 2.0
+	if not _has_end: return walk(here() + e, b.K.run, dt, 0.3)
+	var way := h.yaw + PI
+	var speed := clampf(l * 7.0, 0.0, 4.4)
+	b.side = e.normalized().dot(Vector2(cos(way), -sin(way))) * speed
+	return [e.normalized().dot(Vector2(sin(way), cos(way))) * speed, way, 9.0]
+
+func _lets_go() -> void:
+	mate = null
+	if _has_end and is_instance_valid(b): RaidMen.bare(b, false)
+	_has_end = false
+	b.side = 0.0
+
 func _can_reach(g: Dictionary) -> bool:
 	var k: int = net.near(g.at.x, g.at.z, 1.8)
 	return k >= 0 and not net.path(here(), net.place(k)).is_empty()
@@ -475,6 +516,14 @@ func pose(m: Variant, _dt: float) -> void:
 		var x := RaidLoot.half(g)
 		m.reach_r = RaidLoot._led(-x, g.at)
 		m.reach_l = RaidLoot._led(x, g.at)
+		m.pose = null
+		m.dy = -0.05
+	elif _has_end and mate == self and RaidLoot.held() != null:
+		var g: Dictionary = RaidLoot.GREAT[RaidLoot.held().k]
+		var x := RaidLoot.half(g)
+		var at := Vector3(0, g.at.y - 0.04, 1.18 - g.at.z - 0.10)
+		m.reach_r = RaidLoot._led(-x, at)
+		m.reach_l = RaidLoot._led(x, at)
 		m.pose = null
 		m.dy = -0.05
 	elif order.k == "door" and foe == null:

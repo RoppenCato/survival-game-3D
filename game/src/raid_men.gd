@@ -49,7 +49,7 @@ func setup(o: Dictionary) -> void:
 	if o.has("name"): for q: Dictionary in Text.file("waters").get("people", []): if q.id == o.name: b.K = b.K.merged({"n": q.name}, true)
 	light = o.get("light", b.rng.randf() < 0.33)
 	if tower:
-		var top := Things.slab_at(b.p.x, b.p.z, b.p.y + 6.0)
+		var top := Things.slab_at(b.p.x, b.p.z, b.p.y + 8.5)
 		if top > b.p.y + 1.0: b.p.y = top
 		else: tower = false
 	if o.get("asleep", false):

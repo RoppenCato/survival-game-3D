@@ -6,10 +6,10 @@ extends RefCounted
 const REACH := 9.0                ## so far he throws a torch
 const CATCH := 4.0                ## seconds until a piece burns well
 const LASTS := 34.0               ## and until it falls in
-const SPREADS := [5.0, 9.0]       ## from one piece to the next
+const SPREADS := [3.0, 6.5]       ## from one piece to the next
 const LEAPS := 6.5                ## metres to another house, by night wind and sparks; never in rain
 const MOST := 26                  ## flames seen at once
-const DOUSE := 2.2                ## seconds one pair of hands takes to a piece
+const DOUSE := 8.0                ## seconds one pair of hands takes to a piece
 
 ## A house with a thatch: {room, box (as the house lies, before it is turned: Houses.into), at, pieces: [{g, p, t: how long it has burned or -1, next, gone, fl: its flame}], on, t, light, smoke, told}
 static var roofs: Array = []
@@ -176,8 +176,11 @@ static func _burn(r: Dictionary, s: float, rain: float) -> void:
 		_flame(k, big)
 		if k.t > k.next and rain < 0.3:
 			k.next = k.t + randf_range(SPREADS[0], SPREADS[1])
-			var near: Array = r.pieces.filter(func(o: Dictionary) -> bool: return o.t < 0.0 and not o.gone and not o.get("soaked", false) and o.p.distance_to(k.p) < 2.6)
-			if near.size(): light(r, near[randi() % near.size()])
+			var near: Array = r.pieces.filter(func(o: Dictionary) -> bool: return o.t < 0.0 and not o.gone and not o.get("soaked", false) and o.p.distance_to(k.p) < 3.1)      # two metres along, or to the row above and below
+			if near.size():
+				var a: Dictionary = near[randi() % near.size()]
+				var c: Dictionary = near[randi() % near.size()]
+				light(r, a if a.p.y >= c.p.y else c)      # it climbs sooner than it creeps down
 		if k.t > LASTS: _falls(r, k)
 	r.light.e = clampf(hot / 5.0, 0.0, 1.0) * (2.6 + 0.4 * sin(r.t * 11.0) + 0.3 * sin(r.t * 17.3))
 	(r.smoke as MeshInstance3D).set_instance_shader_parameter("much", clampf(hot / 4.0, 0.3, 2.4))
@@ -215,7 +218,7 @@ static func _flame(k: Dictionary, big: float) -> void:
 		k.fl = Flame.make(1.0)
 		k.fl.position = k.p + Vector3(randf_range(-0.4, 0.4), 0.05, randf_range(-0.4, 0.4))
 		Main.it.add_child(k.fl)
-	k.fl.set_instance_shader_parameter("size", 0.3 + 1.5 * big)
+	k.fl.set_instance_shader_parameter("size", 0.4 + 2.2 * big)
 
 static func _flame_off(k: Dictionary) -> void:
 	if k.fl != null and is_instance_valid(k.fl): k.fl.queue_free()

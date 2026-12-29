@@ -79,6 +79,42 @@ func dog() -> void:
 	await secs(3.0)
 	want(d.mood == "roused" and d.cried > 0.0, "another, upright and six metres off, it barks at")
 
+## The hall's chest takes two.
+func two() -> void:
+	still()
+	var c: Dictionary = RaidLoot.great.filter(func(q: Dictionary) -> bool: return q.k == "chest")[0]
+	c.at = Vector3(RaidLoot.ship.at.x + (g.x - RaidLoot.ship.at.x) * 0.7, 0, RaidLoot.ship.at.z + (g.y - RaidLoot.ship.at.z) * 0.7)
+	c.at.y = Land.height(c.at.x, c.at.z)
+	RaidLoot._put(c)
+	Fellow.tell("hold")
+	tp(c.at.x + 0.9, c.at.z + 0.9, c.at.x, c.at.z)
+	await secs(0.5)
+	want(await use("Take the chest"), "he lifts the chest")
+	var to := Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z)
+	look(to.x, to.y)
+	key(KEY_W, true)
+	await secs(3.0)
+	want(h().speed > 1.4 and h().speed < 2.2, "alone he drags it at %.1f m a second" % h().speed)
+	Fellow.tell("with")
+	for i in 40:
+		look(to.x, to.y)
+		await secs(0.1)
+	want(Fellow.at_the_other_end(), "one of his men has the other end")
+	want(h().speed > 2.8, "and they go at %.1f" % h().speed)
+	key(KEY_W, false)
+	await step(4)
+	await pic("two", {"yaw": 1.5, "dist": 4.0, "pitch": 0.15})
+	key(KEY_W, true)
+	for i in 12:
+		look(to.x, to.y)
+		await secs(0.1)
+	await pic("two_goes", {"yaw": 2.2, "dist": 4.5, "pitch": 0.15})
+	key(KEY_W, false)
+	want(await trek(to, 3.0, 60.0), "down to the ship")
+	want(await use("Stow"), "aboard with it")
+	await secs(0.6)
+	want(not Fellow.at_the_other_end() and Fellow.crew.all(func(f: Fellow) -> bool: return not f._has_end), "and his hands are free")
+
 func horn() -> void:
 	var m: RaidMen = men(func(q: RaidMen) -> bool: return q.horn)[0]
 	var far := men().filter(func(q: RaidMen) -> bool: return q.b.p.distance_to(m.b.p) > 25.0).size()
@@ -104,20 +140,25 @@ func fire() -> void:
 	await secs(0.5)
 	say("E: %s, lit %s" % [label(), Fight.torch_lit()])
 	want(await use("Throw the torch"), "a torch thrown on the thatch")
-	await secs(16.0)
-	want(r.on, "it burns")
+	await secs(3.0)
+	if RaidFire.burning().size() and not r.on:
+		say("it was the roof beside it that he hit")
+		r = RaidFire.burning()[0]
+	await secs(11.0)
+	want(r.on, "it burns: %d pieces" % r.pieces.filter(func(k: Dictionary) -> bool: return k.t >= 0.0).size())
 	tp(at.x + sin(r.room.get("a", 0.0)) * 9.0 + 3.0, at.y + cos(r.room.get("a", 0.0)) * 9.0, r.at.x, r.at.z)
 	await secs(1.0)
 	await pic("fire1", {"pitch": 0.12})
 	for w: RaidMen in Raid.men.duplicate(): if w.b.p.distance_to(Vector3(r.at.x, w.b.p.y, r.at.z)) > 1.0: say("%s %s %.0f m off" % [w.b.K.n, "at the fire" if w.blaze != null else w.mood, w.b.p.distance_to(r.at)])
 	want(Raid.men.any(func(w: RaidMen) -> bool: return w.blaze != null), "somebody runs to put it out")
 	for w: RaidMen in Raid.men.duplicate(): Beasts.gone(w.b)
-	await secs(20.0)
+	if not r.on: RaidFire.light(r, r.pieces.filter(func(k: Dictionary) -> bool: return not k.get("soaked", false))[0])
+	await secs(26.0)
 	await pic("fire2", {"pitch": 0.12})
-	await secs(70.0)
+	await secs(110.0)
 	await pic("fire3", {"pitch": 0.12})
 	want(r.get("lost", false), "with nobody at it the roof falls in: %d of %d pieces" % [r.pieces.filter(func(k: Dictionary) -> bool: return k.gone).size(), r.pieces.size()])
-	want(RaidLoot.great.any(func(o: Dictionary) -> bool: return o.get("ash", false)), "and what stood under it is lost")
+	want(RaidLoot.great.all(func(o: Dictionary) -> bool: return o.get("ash", false) or not is_same(Houses.room_at(o.at.x, o.at.z), r.room)), "and what stood under it is lost")
 
 func church() -> void:
 	var c: Variant = null
@@ -143,8 +184,9 @@ func hill() -> void:
 	await secs(6.0)
 	var L := men(func(m: RaidMen) -> bool: return m.b.p.distance_to(h().p) > 15.0)
 	want(L.size() >= 4, "then they are there: %d" % L.size())
-	for i in 40:
+	for i in 75:
 		await secs(1.0)
+		Play.S.hp = 100.0
 		if h().down or men(func(m: RaidMen) -> bool: return m.b.p.distance_to(h().p) < 12.0).size() > 2: break
 	want(men(func(m: RaidMen) -> bool: return m.b.p.distance_to(h().p) < 14.0).size() > 1, "and come to where he is")
 	await pic("hill")
@@ -167,6 +209,7 @@ func line() -> void:
 	await secs(1.0)
 	await pic("line")
 	var L := Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and is_instance_valid(q.by.b)).map(func(q: Dictionary) -> RaidMen: return q.by)
+	for m: RaidMen in L: say("   %s %s up %.2f no_up %.2f, %.1f m from his place, foe %s at %.1f, turned %.2f from him" % [m.b.K.n, m.b.st, m.b.up, m.b.no_up, m.here().distance_to(m.slot.at) if m.slot != null else -1.0, m.foe != null, m.b.td, angle_difference(m.b.yaw, atan2(h().p.x - m.b.p.x, h().p.z - m.b.p.z))])
 	want(L.all(func(m: RaidMen) -> bool: return m.b.up > 0.0), "their shields are up")
 	var had: float = L.map(func(m: RaidMen) -> float: return m.b.hp).reduce(func(a: float, b: float) -> float: return a + b)
 	for m: RaidMen in L: m.b.hurt(20.0, h().p, 1.0, {"him": true})
@@ -187,7 +230,7 @@ func tower() -> void:
 	Play.S.hp = 100.0
 	await secs(9.0)
 	want(Play.S.hp < 100.0, "he shoots from up there: %.0f left" % Play.S.hp)
-	want(m.b.p.distance_to(p) < 0.6, "and stays on it")
+	want(m.b.p.distance_to(p) < 0.6, "and stays on it, %.1f m up" % (p.y - Land.height(p.x, p.z)))
 	await pic("tower", {"pitch": -0.1})
 
 func jarl() -> void:

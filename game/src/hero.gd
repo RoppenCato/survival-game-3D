@@ -382,6 +382,7 @@ func tick(dt: float) -> void:
 	if not sea: sp *= Runes.quick()
 	if stoops: sp = minf(sp, MOVE.stoop)
 	elif Cave.inside() and not sea: sp *= Cave.PACE
+	if heavy: sp *= RaidLoot.drag()
 	if rooted: sp = 0.0
 	# on a ladder he climbs, he does not run
 	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return absf(q.y - p.y) < 0.1 and Things.on_slab(q, p.x, p.z) < INF)

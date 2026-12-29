@@ -90,7 +90,7 @@ func plan(dt: float) -> Array:
 	if temper == "pray":
 		if by != null: Raid.says(self, "priest")
 		if _far == Vector2.INF and not Raid.refuge.is_empty() and door != null and Houses.room_at(b.p.x, b.p.z) != null: _far = here()
-		return [0.0, _toward(Vector2(by.p.x, by.p.z)) if by and by.d < 2.0 else b.yaw, 2.0]
+		return [0.0, _toward(Vector2(by.p.x, by.p.z)) if by and b.p.distance_to(by.p) < 2.0 else b.yaw, 2.0]
 	if temper == "home" and door != null and door.held != "gone": return _home(dt)
 	return _away(dt)
 

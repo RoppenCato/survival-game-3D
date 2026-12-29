@@ -45,9 +45,9 @@ static func start() -> void:
 
 ## A place comes to life: nothing of the one before is left. His fellows stay as they are.
 static func open() -> void:
-	for m: RaidMen in men: if is_instance_valid(m.b): Beasts.gone(m.b)
+	for m: RaidMen in men.duplicate(): if is_instance_valid(m.b): Beasts.gone(m.b)
 	for q: Dictionary in fallen: if is_instance_valid(q.b): Beasts.gone(q.b)
-	for b: Foe in beasts: if is_instance_valid(b): Beasts.gone(b)
+	for b: Variant in beasts: if is_instance_valid(b): Beasts.gone(b)
 	beasts = []
 	men = []
 	gates = []

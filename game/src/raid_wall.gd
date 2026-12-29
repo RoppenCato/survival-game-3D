@@ -87,6 +87,11 @@ static func build(P: Dictionary, at: Vector2) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(P.seed) * 31
 	for r: Dictionary in P.get("walls", []): _run(r.pts.map(func(q: Array) -> Vector2: return at + Vector2(q[0], q[1])), r.get("high", HIGH), r.get("low", []), rng, 1.0)
+	for l: Dictionary in lows:      # b is within
+		if l.b.distance_to(at) > l.a.distance_to(at) and l.a.distance_to(at) < 110.0:
+			var q: Vector2 = l.a
+			l.a = l.b
+			l.b = q
 	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true), g.get("a", 0.0 if g.z > 0.0 else PI))
 	for t: Array in P.get("towers", []): _tower(at + Vector2(t[0], t[1]), t[2] if t.size() > 2 else 0.0)
 
