@@ -143,6 +143,7 @@ func act(c: String, x: String, y: String) -> void:
 		"press": Fight.press(true)
 		"release": Fight.press(false)
 		"guard": Fight.guard(x != "0")
+		"sneak": main.hands.sneak_on = x != "0"
 		"take":   # by the item's name, given him if he has it not
 			if not Play.count(x): Play.give(x, 1, true)
 			for i in 6: if Play.S.slots[i] and Play.S.slots[i].it == x and Play.in_hand() != x: Play.use(i)

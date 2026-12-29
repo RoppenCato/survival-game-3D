@@ -10,7 +10,7 @@ Robin's measure (2026-11-30): a "cozy romantic winter village", "a long blue dus
 | File | What |
 | --- | --- |
 | `tools/world/north.py` | the land: Kaldey (960 by 704 m, Hetta 200 m high), Skuggafjord, Rimfonn, where the poles, the hut and the hill are |
-| `tools/world/north_town.py` | the town: three lanes on terraces, which house stands where, how the terrace walls bend |
+| `tools/world/north_town.py` | the town: three lanes on terraces, which house stands where, how the terrace walls bend (they lean in 17 cm a metre: the ground is drawn in squares of a metre and stands in teeth through an upright one) |
 | `tools/world/north_lay.py` | all that stands on it, the small islands, the marks, the great shade of the fells |
 | `tools/world/north_hall.py` | the Warm Hall's things in two sizes, and the copper in the Red Hall |
 | `assets/world/cave_north.json` | the cave, the Stair; carved by `tools/world/cave.sh` |
