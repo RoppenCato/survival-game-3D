@@ -625,6 +625,7 @@ func _plaques(c: Control) -> void:
 	if not UI.quest_news.is_empty():
 		var q: Dictionary = UI.quest_news[0]
 		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
+		_gifts(c, q)
 	if not UI.made_news.is_empty():
 		var m: Dictionary = UI.made_news[0]
 		_ribbon(c, m, Vector2(24.0, size.y - 60.0), false, "NEW TO MAKE", m.title)
@@ -644,6 +645,40 @@ func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, ti
 	else: UiLook.write(c, "!", m + Vector2(0, 10.0), 30, Color("f4c94e", a), UiLook.bold, 0.5)
 	UiLook.spaced(c, over, Vector2(r.position.x + left + UiLook.spaced_width(over, 13, 1.4) / 2.0, r.position.y + 23.0), 13, 1.4, Color("e8c060", a))
 	UiLook.write(c, title, Vector2(r.position.x + left, r.position.y + 44.0), 23, Color(UiLook.BRIGHT, a), UiLook.medium)
+
+## What the quest gave, under its ribbon: a slot with the thing and how many, or in words what it opened.
+func _gifts(c: Control, q: Dictionary) -> void:
+	var l: Array = q.get("gifts", [])
+	if l.is_empty(): return
+	var a := smoothstep(0.0, 1.0, clampf(minf((q.age - 0.35) / 0.3, (q.long - q.age) / 0.6), 0.0, 1.0))
+	var things := l.filter(func(g): return g.has("it"))
+	var y := 126.0
+	var wide := 0.0
+	for g: Dictionary in things: wide += 74.0 + UiLook.wide(Play.ITEM[g.it].n, 20, UiLook.medium)
+	var tall := 52.0 if things else 0.0
+	var broad := wide
+	for g: Dictionary in l:
+		if not g.has("t"): continue
+		tall += 28.0
+		broad = maxf(broad, UiLook.wide(g.t, 21, UiLook.bold_italic) + 20.0)
+	_pill.bg_color.a = 0.78 * a
+	_pill.border_color.a = 0.40 * a
+	c.draw_style_box(_pill, Rect2((size.x - broad) / 2.0 - 14.0, y - 8.0, broad + 28.0, tall + 14.0))
+	_pill.bg_color.a = 0.84
+	_pill.border_color.a = 0.45
+	var x := (size.x - wide) / 2.0 + 10.0
+	for g: Dictionary in things:
+		var b := Rect2(x, y, 44.0, 44.0)
+		UiLook.nine(c, "slot", b, Color(1, 1, 1, a))
+		UiLook.draw_icon(c, g.it, b.get_center(), 36.0, Color(1, 1, 1, a))
+		if int(g.n) > 1: UiLook.write(c, str(int(g.n)), b.end - Vector2(4, 5), 16, Color(UiLook.BRIGHT, a), UiLook.bold, 1.0, 2.0)
+		UiLook.write(c, Play.ITEM[g.it].n, Vector2(b.end.x + 9.0, b.get_center().y + 7.0), 20, Color(UiLook.BRIGHT, a), UiLook.medium, 0.0, 2.4)
+		x += 74.0 + UiLook.wide(Play.ITEM[g.it].n, 20, UiLook.medium)
+	if things: y += 52.0
+	for g: Dictionary in l:
+		if not g.has("t"): continue
+		UiLook.write(c, g.t, Vector2(size.x / 2.0, y + 20.0), 21, Color("f4d98a", a), UiLook.bold_italic, 0.5, 2.6)
+		y += 28.0
 
 ## A place come to, in the map's lettering.
 func _place(c: Control) -> void:
