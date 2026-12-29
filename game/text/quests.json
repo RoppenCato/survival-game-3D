@@ -599,18 +599,19 @@
       "title": "A longer keel",
       "line": "Rane in Tarwick says mine is a nice little boat.",
       "hints": [
-        "A yard wants a shore, and ground with your stone on it.",
+        "A yard wants a beach, with deep water close by. Lay a slip there.",
         "Palne on the Long Quay has what a big ship needs, and he sells it.",
-        "Lay the keel and build her up from there, one plank after another."
+        "Lay the keel and build her up, plank by plank. Then let Rane see her."
       ],
       "from": "rane",
       "needs": ["quest.south"],
       "opens": "talk:rane:yard",
-      "done": "launched",
+      "done": { "all": ["launched:great", "talk:rane:launched"] },
       "main": false,
       "more": "Rane looked her over for an hour. He said: \"Hm.\"",
       "gift": { "it": {"rope": 6}, "what": ["A ship with room for a whole crew"], "by": "rane", "line": "Rope. She'll want more than you think." },
-      "mark": "rane"
+      "mark": "rane",
+      "past": ["launched:great", "launched:great", null]
     },
     {
       "id": "quest.cairn",

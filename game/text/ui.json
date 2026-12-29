@@ -212,7 +212,8 @@
   "goal.talk:alfric:told": "Tell Alfric what became of her",
   "goal.gave:bell:grima": "Take the bell to Grima in Skuggaby",
   "goal.showed:skuli:noon": "Show Skuli the sun at noon",
-  "goal.launched": "Launch a ship from a yard of your own",
+  "goal.launched:great": "Launch a greater ship from a yard of your own",
+  "goal.talk:rane:launched": "Let Rane see her",
   "goal.rune:world": "See what the cairn on Vardey hides",
   "goal.quest.pot": "Cook a dish you have tasted in a village"
 }

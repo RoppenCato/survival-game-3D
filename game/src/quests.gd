@@ -45,6 +45,7 @@ static func met(c: Variant) -> bool:
 		"home": return Ch1.home() != null
 		"stage": return Ship.stage() >= int(p[2])
 		"hird": return Hird.all().size() >= int(p[1])
+		"launched": if p.size() > 1 and p[1] == "great": return Shipyard.great()
 	return Play.S.did.has(c)
 
 ## Whether what is left of a condition can be done here and now with somebody.

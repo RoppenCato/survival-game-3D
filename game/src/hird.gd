@@ -9,7 +9,7 @@ const HOW := {
 	"sven": null, "dunstan": null, "gro": null, "hrafn": null, "skuli": null,
 	"eskil": "raided:any",             # off the wall, when the jarl can spare him
 	"vagn": "task:sildevik",           # after a small service
-	"signe": "launched",               # when he comes in a ship of his own
+	"signe": "launched:great",         # when he comes in a ship of his own that one can be seen in: the karve of home water does not do (her `wait`)
 	"wilfred": "raided:kirkholm",      # left without a bell to ring
 	"tola": "freed:tola",              # a thrall, cut loose
 	"stig": null,                      # an old guard who wants his pay

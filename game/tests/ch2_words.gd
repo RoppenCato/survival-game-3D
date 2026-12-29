@@ -72,7 +72,13 @@ func play() -> void:
 	is_("bell", "open")
 	want(Play.count("bell") == 1, "Osric gives the bell")
 	Play.did("launched")
+	Play.did("launched:karve")
 	hold("Rane", "south")
+	is_("yard", "open")      # the karve of the first chapter is not the ship he means
+	want(not Hird.would("signe"), "nor the one Signe would be seen in")
+	Play.did("launched:karve2")
+	hold("Rane", "south")
+	want(Hird.would("signe"), "Signe would come now")
 	is_("yard", "done")
 	Play.did("landed:kaldey")
 	Play.did("seen:skuggaby")

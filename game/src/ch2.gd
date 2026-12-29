@@ -117,7 +117,7 @@ static func _alfric() -> Array:
 
 static func _rane() -> Array:
 	if not _did("talk:rane:yard"): return [Text.lines("line.rane.yard"), _said.bind("rane", "yard")]
-	if _did("launched") and not _did("talk:rane:launched"): return [Text.lines("line.rane.launched"), _said.bind("rane", "launched")]
+	if Shipyard.great() and not _did("talk:rane:launched"): return [Text.lines("line.rane.launched"), _said.bind("rane", "launched")]
 	return []
 
 # ---------------------------------------------------------------- the north

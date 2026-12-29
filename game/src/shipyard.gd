@@ -257,6 +257,9 @@ static func whole(r: Dictionary, from := 0) -> Dictionary:
 static func known(kind: String) -> bool:
 	return Keels.KIND[kind].small or Grounds.gratis() or Play.S.held.has("rivet") or Play.S.quests.has("quest.yard") or Fleet.list().any(func(r): return r.kind == kind)
 
+## Whether he has launched one of the greater ships. The karve of the first chapter runs off the same slipway, and does not count with those who ask for a longer keel (Wayne, QA).
+static func great() -> bool: return Keels.ORDER.any(func(k: String) -> bool: return not Keels.KIND[k].small and Play.S.did.has("launched:" + k))
+
 # ---------------------------------------------------------------- choosing and building
 
 ## She is to be built at that yard: nothing is paid yet. The one that was only thought of there is forgotten.
