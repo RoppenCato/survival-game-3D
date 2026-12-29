@@ -18,6 +18,7 @@ const LEG := 0.832               ## how far the ankle reaches from the hip
 const UPY := Vector3.UP
 const XX := Vector3(1, 0, 0)
 const ZZ := Vector3(0, 0, 1)
+const Back := preload("res://src/back.gd")
 
 # ---------------------------------------------------------------- poses and tracks
 
@@ -206,6 +207,12 @@ var reach_l := {}
 var kneels := 0.0                  ## so far down on his knees he does what he does standing elsewhere (a low roof): his hands are that much lower too
 var laden := 0.0                 ## he has a shield on his arm: how freely it goes with him (1 as he goes about, less before a foe; 0: he has none)
 var snap := -1.0                 ## seconds since he raised the shield; it snaps into its place (_snap). -1: it has long been there, or is not up
+var step := ""                   ## the gait his legs are in, for the life of his back (src/back.gd): walk, jog, run, sprint, sneak_walk; "" none
+var step_u := 0.0                ## where in its movement
+var step_up := true              ## his body goes by the same movement
+var alive := 1.0                 ## how much of that life there is: 0 for the archer, half under a load
+var share := 0.3                 ## and how much of it a chest keeps that a pose holds (on guard)
+var felt := true                 ## his weight goes over as he changes his pace; not in a dash
 var busy_l := false              ## his left hand is about something else than the pose says: it goes where reach_l has it
 
 func clear() -> void:
@@ -241,6 +248,11 @@ func clear() -> void:
 	floor_at = Callable()
 	earth = Callable()
 	laden = 0.0
+	step = ""
+	step_up = true
+	alive = 1.0
+	share = 0.3
+	felt = true
 	busy_l = false
 	snap = -1.0
 
@@ -343,6 +355,7 @@ var right := Hand.new()
 var left := Hand.new()
 var swings := 0.0                    ## the side whose foot the pose swings through the air (1 left, -1 right): it is not planted, and takes no step of its own
 var weight := Weight.new()
+var spine: Back
 var foot_l := Foot.new()
 var foot_r := Foot.new()
 var planted := 0.0
@@ -375,6 +388,7 @@ var _r2 := false
 func _init(fig: Fig) -> void:
 	f = fig
 	S = f.S
+	spine = Back.new(S)
 	for i in Fig.OWN:
 		G.append(S.whole[i].basis.get_rotation_quaternion())
 		rest.append(G[i])
@@ -583,6 +597,12 @@ func tick(dt: float) -> void:
 		hp += Vector3(h.x, h.y * 0.55, h.z * 0.45) * wr
 		hq = ypr(cur[HR].x * 0.72 * wr, cur[HR].y * wr, cur[HR].z * wr) * hq
 	if pelvis != 0.0: hq = ypr(0, pelvis, 0) * hq
+	spine.bears = laden > 0.0
+	spine.tick(dt, Fp, Fq, "" if rigid else step, step_u, alive, step_up, wc, share, felt and not rigid, wrapf(yaw + off - fyaw, -PI, PI))
+	var lives := spine.live and not rigid
+	if lives:
+		hq = Quaternion.from_euler(spine.v[0] * (1.0 - wb)) * hq
+		hp += spine.shift * (1.0 - wb)
 	if look_round:
 		if meant: hp = hp.lerp(mean, 0.75 * gl)
 		hq = hq.slerp(Quaternion(), 0.75 * gl)
@@ -598,7 +618,7 @@ func tick(dt: float) -> void:
 	if planted > 0.02 and lagged:
 		hp.x += clampf(lag.x, -0.12, 0.12) * planted
 		hp.z += clampf(lag.z, -0.12, 0.12) * planted
-	if legs_turn or wb > 0.0 or wr > 0.0 or pelvis != 0.0 or look_round: G[0] = (hq * rest[0]).normalized()
+	if legs_turn or wb > 0.0 or wr > 0.0 or pelvis != 0.0 or look_round or lives: G[0] = (hq * rest[0]).normalized()
 
 	# 4. the feet: planted where he stands, following the ground where he goes
 	var ground := floor_at.is_valid()
@@ -696,7 +716,7 @@ func tick(dt: float) -> void:
 	hp.y -= sunk
 	P[0] = hp
 	_fk(1, 9)
-	if ground or planted > 0.0 or legs_turn or wb > 0.0 or wr > 0.0 or longer or look_round or least > 0.0 or feet != Vector3.ZERO:
+	if ground or planted > 0.0 or legs_turn or wb > 0.0 or wr > 0.0 or longer or look_round or lives or least > 0.0 or feet != Vector3.ZERO:
 		for o: Foot in [foot_l, foot_r]: _leg(o, led, going, fyaw, y0, ground, size)
 
 	# 5. the chest: where the pose or the aim wants it, whatever the hips do under it
@@ -750,6 +770,8 @@ func tick(dt: float) -> void:
 		_fk(NECK, L_SHOULDER)
 		if shaken: _turn(HEAD, Quaternion.from_euler(Vector3(jolt.x * 0.6, jolt.y * 0.4, 0)))
 
+	if lives: spine.bend(self, wc)
+
 	# 6. the head: at what matters, no further round than a neck goes
 	if look != null:
 		looked = (look as Vector3) if not was_look else looked.lerp(look, 1.0 - exp(-9.0 * dt))
@@ -779,6 +801,7 @@ func tick(dt: float) -> void:
 		_turn(HEAD, Quaternion(XX, nod * 0.5))
 
 	# 7. the arms
+	if lives: spine.shoulders(self, 0.4 if laden > 0.0 else 1.0, 1.0)
 	_fk(L_SHOULDER, Fig.OWN)
 	var T := _which() if on else null
 	right.holds = HAFT if f.held.has("R") else EMPTY
@@ -1089,6 +1112,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 	if not led: A.hs = A.hs * exp(-13.0 * dt) if A.hs > 0.02 else 0.0      # and it has let go of the haft
 	var heavy := A.side > 0.0 and laden > 0.0
 	var chest := Transform3D(Basis((G[SPINE2] * back[SPINE2]).normalized()), P[SPINE2])
+	if heavy and spine.live: chest.basis = Basis(spine.steady()) * chest.basis
 	var on_chest: bool = rides if posed else r.has("c")
 	if A.side > 0.0:
 		if on_chest and A.rode and heavy:      # it has gone with his chest since the last picture; what is left to do is seen from there
