@@ -78,6 +78,11 @@ func press_on(text: String) -> bool:
 	await tick()
 	return true
 
+## The flap of the bag's screen (where the bags hang at the right the making is one of them).
+func flap(n: String) -> void:
+	if UiBag.beside() and UI.it.panels.bag.page != n: await press_on(n)
+	await tick()
+
 func see_hud() -> void:
 	var h: Vector3 = main.hero.p
 	await secs(0.6)
@@ -153,6 +158,7 @@ func see_bag() -> void:
 	tap(KEY_TAB)
 	await tick()
 	want(UI.is_open() == "bag", "Tab opens the bag")
+	await flap("Gear")
 	mouse(cell("bag", 0))
 	await secs(0.3)
 	await snap("bag1")
@@ -206,6 +212,7 @@ func see_bag() -> void:
 	want(it(5) == "woodSword", "6 over the sword puts it in the bar")
 	var was := Play.count("stoneAxe")
 	Play.S.did.erase("made:torch")
+	await flap("Making")
 	UI.it.panels.bag.making.choose("torch")
 	await tick()
 	was = Play.count("torch")
@@ -225,9 +232,10 @@ func see_bag() -> void:
 	var now := {}
 	for q in Play.S.slots: if q: now[q.it] = int(now.get(q.it, 0)) + int(q.n)
 	want(had == now and bar == Play.S.slots.slice(0, 6).map(func(q): return q.it if q else ""), "Q sorts the bag, loses nothing and leaves the bar")
-	await press_on("Stats")
-	await secs(0.2)
-	await snap("bag_stats")
+	if not UiBag.beside():
+		await press_on("Stats")
+		await secs(0.2)
+		await snap("bag_stats")
 	await press_on("Gear")
 	for i in 3:
 		mouse(UI.it.panels.bag.left.position + UiBag.SHELF.position + Vector2(UiBag.SHELF.size.x * (i + 0.5) / 3.0, 12.0))
@@ -274,6 +282,7 @@ func see_craft() -> void:
 	UI.choices.only_now = false
 	tap(KEY_TAB)
 	await tick()
+	await flap("Making")
 	# what belongs to a bench is not among what he makes by hand, but folded away under its own heading
 	want(M._rows.has("torch") and not M._rows.has("bow") and not M._rows.has("tunic"), "the bench's things are folded away: %d rows" % M._rows.size())
 	mouse(Vector2(1000, 420))
@@ -432,6 +441,11 @@ func see_chest() -> void:
 			var m := 0
 			for o in Lying._list(): m += int(o.its.get(q[2], 0))
 			return m
+		if q[0] == "gear" and UiBag.beside():      # what he wears is not there beside a chest
+			UI.shut()
+			tap(KEY_TAB)
+			await tick()
+			await flap("Gear")
 		var had: int = lay.call()
 		click_at(cell(q[0], q[1]))
 		await tick()
@@ -479,7 +493,7 @@ func see_wrong() -> void:
 			click_at(p)
 			await tick()
 		want(UI.is_open() == was and str(Play.S.slots) == had, "presses beside the %s do nothing" % was)
-		for j in [KEY_TAB, KEY_M, KEY_L, KEY_B, KEY_1, KEY_R, KEY_T, KEY_E, KEY_SPACE]:
+		for j in [KEY_TAB, KEY_M, KEY_L, KEY_F, KEY_1, KEY_R, KEY_T, KEY_E, KEY_SPACE]:
 			tap(j)
 			await secs(0.1)
 			want(not main.hands.build and str(Play.S.slots) == had, "%s in the %s does no harm" % [OS.get_keycode_string(j), was])
@@ -648,7 +662,7 @@ func see_book() -> void:
 	await press_on("Thorgunnastad")
 	want(L._find_row("Make a bow") != null, "and opens it")
 	# small quests: with a count, what they give, and a way to give them up
-	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["flintArrows10", "Gorm"]]: Tasks._take(q[0], q[1])
+	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
 	Play.did("killed:boar")
 	Play.give("fish", 5)
 	Play.give("wood", 3)
@@ -686,7 +700,7 @@ func see_book() -> void:
 	await snap("task_wood")
 	tap(KEY_L)
 	await secs(0.4)
-	for q: String in ["boars3", "fish5", "wood0", "flintArrows10"]: Quests.give_up("task." + q)
+	for q: String in ["boars3", "fish5", "wood0", "stew1"]: Quests.give_up("task." + q)
 	UI.it.panels.book._go("people")
 	await secs(0.12)
 	await snap("book3")
@@ -747,7 +761,7 @@ func see_build() -> void:
 	tap(KEY_ESCAPE)
 	await secs(0.2)
 	want(not Builder.board_open() and Builder.on, "Escape shuts it and he goes on building")
-	tap(KEY_B)
+	tap(KEY_F)
 	await secs(0.3)
 	want(not Builder.on, "B ends it")
 	for q in ["l_ship", "timber", "elmWood", "bearPelt", "wolfPelt", "wolfBlood"]: Play.S.held[q] = 1

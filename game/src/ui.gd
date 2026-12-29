@@ -22,7 +22,7 @@ static var made_news: Array = []
 static var cards: Array = []
 static var flashes := {}
 static var moving := false              ## something among the news is on its way in or out
-static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5, "mic": "Default"}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
+static var choices := {"mouse": 1.0, "invert": false, "turning": true, "near": 3, "only_now": false, "bags": "right", "size": 1.0, "full": true, "lens": 54.0, "fine": 0, "nights": 0.5, "mic": "Default"}      # lens: saved as "fov" before 2026-12-28, when 62 was the rule: an old 62 is not taken for his choice
 
 static var at := Vector2.ZERO           ## where the pointer is on the glass, in units
 static var shift := false               ## he holds it
@@ -324,7 +324,7 @@ static func open(p: Variant, id: Variant = null) -> void:
 	_open = p
 	var q: UiPanel = it.panels[p]
 	q.come(id)
-	Snd.say({"map": "page", "book": "open"}.get(p, "tap"), 0.7)
+	Snd.say({"map": "page", "book": "open", "bag": Fight._either("bag_open", "tap")}.get(p, "tap"), 0.7)
 	dirty()
 
 static func shut(quiet: Variant = false) -> void:
@@ -333,7 +333,7 @@ static func shut(quiet: Variant = false) -> void:
 	_open = ""
 	it.panels[was].go()
 	it.tip.hide_now()
-	if not quiet: Snd.say("close" if was == "book" else "tap", 0.5)
+	if not quiet: Snd.say("close" if was == "book" else Fight._either("bag_shut", "tap") if was == "bag" else "tap", 0.5)
 	dirty()
 
 ## Somebody's trade: rows is a Callable that gives them anew, see Ch1._swaps.
@@ -349,7 +349,6 @@ static func ending(of := "") -> void:
 # ---- what of the world he has seen (src/ui/chart.gd) ----
 
 static func fog() -> String: return UiChart.fog_text()
-static func reach() -> void: UiChart.see_all()
 static func map_tick() -> void: UiChart.tick()
 
 # ---- the pointer ----

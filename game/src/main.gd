@@ -156,6 +156,7 @@ func light_up() -> void:
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
+	Heights.start()
 	Gather.start(self)
 	Builder.start(self)
 	var from := pending
@@ -181,6 +182,7 @@ func _parts(glass: CanvasLayer) -> void:
 	RuneFx.start()
 	RuneMoves.start()
 	RuneGifts.start()
+	Sights.start()
 	Supper.start()
 	Lying.start()
 	Keeps.start()
@@ -332,7 +334,7 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_B, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
@@ -367,8 +369,10 @@ func _pressed(e: InputEventKey) -> void:
 	if panel == "title": return
 	if panel:
 		if c in [KEY_ENTER, KEY_KP_ENTER] and panel == "arena": UI.it.panels.arena.go_at_it()
-		elif c in [KEY_ENTER, KEY_KP_ENTER, KEY_B] and panel == "yard": UI.it.panels.yard.go_at_it()
+		elif c in [KEY_ENTER, KEY_KP_ENTER, KEY_F] and panel == "yard": UI.it.panels.yard.go_at_it()
+		elif c == KEY_TAB and panel == "bag" and UI.it.panels.bag.alone: UI.it.panels.bag.all_of_it()
 		elif c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
+		elif c == KEY_B and not panel in ["menu", "end", "arena", "yard", "raid"]: UI.open("bag", "bags")
 		elif OPENS.has(c) and not panel in ["menu", "end", "arena", "yard", "raid"]: UI.open(OPENS[c])
 		elif roams():
 			match c:
@@ -406,7 +410,8 @@ func _deed(c: int) -> void:
 		KEY_R: _put_away()
 		KEY_V: Play.next_arrows()
 		KEY_T: _torch()
-		KEY_B:
+		KEY_B: UI.open("bag", "bags")
+		KEY_F:
 			if not Cave.inside() and (Play.at("house") >= 0 or Grounds.gratis()) and not hero.get("fixed") and not hero.get("heavy"): building(true)
 
 ## E: what the prompt says. Held, he goes on gathering as he walks (Robin, 2026-12-28: instant).
@@ -505,6 +510,8 @@ func _frame(real: float) -> void:
 	Lights.tick(real)
 	Cap.tick(dt)
 	Cold.tick(real)
+	Heights.tick(dt)
+	Sights.tick(dt)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)

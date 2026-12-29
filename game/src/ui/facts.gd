@@ -53,6 +53,7 @@ static func numbers(it: String) -> Dictionary:
 	var k := _kind(it)
 	var pw := float(I.get("pw", 1.0))
 	var o := {}
+	if I.has("holds"): o["Places"] = str(int(I.holds))
 	if k == "bow":
 		o["Damage"] = _n(Fight.BOW.d * pw)
 		o["Drawn in"] = "%s s" % _n(Fight.BOW.draw)
@@ -90,6 +91,7 @@ static func numbers(it: String) -> Dictionary:
 		if I.get("breath", 1.0) != 1.0: o["Breath to hold it"] = "x %s" % _n(I.breath)
 		o["Bare arms stop"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.bare * 100.0)
 	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
+	if I.get("gear") == "neck" and I.has("hp"): o["Health"] = "+%s, always" % _n(I.hp)
 	if Garb.PIECE.get(it, {}).has("helm"): o["Turns aside"] = "one blow in %d" % roundi(1.0 / Garb.TURNS)
 	if I.has("firm"): o["Light blows"] = "do not stop you"
 	if I.has("warm"): o["Warmth"] = "a little" if I.warm < 0.7 else "good" if I.warm < 1.2 else "very good"
@@ -100,6 +102,7 @@ static func numbers(it: String) -> Dictionary:
 		if F.get("for"):
 			if F.get("hp"): o["Health"] = "+%s" % _n(F.hp)
 			if F.get("st"): o["Breath"] = "+%s" % _n(F.st)
+			if F.get("warm"): o["Warmth"] = "very good" if F.warm >= 1.2 else "good"
 			o["Lasts"] = long(F["for"])
 		if Play.S.wait.get(it, 0.0) > 0.0: o["Again in"] = long(Play.S.wait[it])
 		elif F.get("wait"): o["Again after"] = long(F.wait)
@@ -116,6 +119,7 @@ static func buff(k: String) -> Dictionary:
 	var rows := []
 	if b.get("hp"): rows.append(["Added to your health", "+%s" % _n(b.hp), ""])
 	if b.get("st"): rows.append(["Added to your breath", "+%s" % _n(b.st), ""])
+	if b.get("warm"): rows.append(["The cold", "bites less", ""])
 	if b.get("run"): rows.append(["You run faster by", "%d in 100" % roundi(b.run * 100.0), ""])
 	rows.append(["Left", long(b.t), ""])
 	var name: String = Play.ITEM[k].n if Play.ITEM.has(k) else UiLook.first_up(k)

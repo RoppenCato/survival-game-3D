@@ -13,6 +13,7 @@ class One:
 	var yaw := 0.0
 	var v := 0.0
 	var sv := 0.0
+	var brain = null
 	var d := 3.0
 	var alive := true
 	var held := false

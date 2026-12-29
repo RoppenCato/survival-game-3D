@@ -42,6 +42,10 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T55 | **The Homecoming's sign** was *othala*, a real old rune that neo-Nazis have used as an emblem (Lorne, LD). It is a bind-rune of our own now: there and back. The other old runes stay as they are. | Keep ours. |
 | T56 | **The sign of the Forest's Peace** is a plain *týr* rune: old, honest and in half of all Viking games, but a Nordic neo-Nazi movement has it in its emblem (Lorne, LD, from memory). Not changed. | Give it a bind-rune of our own too, before the game is shown to others. |
 | T57 | **The way over the sea, the second time.** Home to Skuggaby was five and a half minutes each time, most of it empty sea. Built: the first voyage is as long as before; in a water you have been in you come out of the mist a short sail (some 25 seconds) off the place you last sailed from. I recommend keeping it. The other way would be to fill the sea with more to meet. | `docs/state/waters.md` |
+| T58 | **The bag and the making:** both ways of laying them out are in (Esc, Settings, "The bag"): the new one (bags low at the right, himself or the making at the left) and the one from before. | Play the new one a while; say which stays. |
+| T59 | **B is the bag, so building moved to F**, and "take the same piece" from F to V. Any key can be changed in the settings. | Keep. |
+| T60 | **Learning to cut a beast up in the field:** what he cut up at a table before he was asked counts towards the five, but the last two are always left to do. | Keep. |
+| T61 | **The Stray** (the throwing axe that comes back) takes none of the eight places for runes and needs no blood: a gift like Bear strength. | Keep. |
 
 **To decide**
 

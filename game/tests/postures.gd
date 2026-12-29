@@ -277,7 +277,7 @@ func _look_arm(A: Arm, i := 0) -> void:
 		var o: Dictionary = h.one
 		var z_ := q * Vector3(0, 0, 1)
 		var at: Vector3 = q.inverse() * (B.P[B.left.up + 2] - B.P[Body.SPINE2])
-		say("  %3d %s t %.2f elbow %.0f hand %.2v step %.3f clash %.2f chest %.0f/%.0f dy %.2f %s" % [i, o.get("name", "-"), o.get("t", -1.0), rad_to_deg((s - e).angle_to(w - e)), at, at.distance_to(A._was) if A._was != Vector3.INF else 0.0, cl, rad_to_deg(atan2(z_.x, z_.z)), rad_to_deg(asin(z_.y)), B.dy, "rides" if B.left.rode else ""])
+		say("  %3d %s t %.2f elbow %.0f hand %.2v (%.3v) step %.3f clash %.2f chest %.0f/%.0f dy %.2f %s" % [i, o.get("name", "-"), o.get("t", -1.0), rad_to_deg((s - e).angle_to(w - e)), at, B.P[B.left.up + 2], at.distance_to(A._was) if A._was != Vector3.INF else 0.0, cl, rad_to_deg(atan2(z_.x, z_.z)), rad_to_deg(asin(z_.y)), B.dy, "rides" if B.left.rode else ""])
 	A.add(rad_to_deg((s - e).angle_to(w - e)), q.inverse() * (B.P[B.left.up + 2] - B.P[Body.SPINE2]), i, cl)
 
 func _arm() -> void:

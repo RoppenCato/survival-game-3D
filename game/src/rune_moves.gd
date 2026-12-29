@@ -1224,7 +1224,7 @@ static func _comes_home(o: Dictionary, b: Foe, at: Vector3, u: Vector3, k: float
 	var s: Dictionary = Play.S
 	var h := him()
 	if o.hand >= 0 and s.slots[o.hand] == null: s.slots[o.hand] = {"it": o.it, "n": 1}
-	else: Play.give(o.it, 1, true)
+	elif Play.give(o.it, 1, true) > 0: Lying.add(o.it, 1)      # no room for it: at his feet
 	var S := {"at": at, "met": [], "over": false, "r": 0.0, "b": b}
 	RuneFx.sound("homing", at, [["throw_axe", 1.2, 1.1]])
 	var m := Fight._thing(Fight.item(o.it).get("model", o.it))
@@ -1242,6 +1242,7 @@ static func _comes_home(o: Dictionary, b: Foe, at: Vector3, u: Vector3, k: float
 			if f in S.met or is_same(f, S.b) and before.distance_to(at) < 2.0 or S.met.size() >= most and not RuneMarks.has(f, "bleeding"): continue
 			S.met.append(f)
 			hurt(f, d, S.at - way * 2.0, 1.3, "homing", {"sly": true})
+			if not f.alive: Play.did("felled:" + o.it)
 			Edge.strike(_chest(f), 0.6)
 			Snd.at("hit", f.p, 1.0)
 			Fight.hold(0.04)

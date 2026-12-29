@@ -184,6 +184,7 @@ static func _sort(n: String) -> Kind:
 	elif (n.begins_with("city_") or n.begins_with("cold_")) and _broad(s) > 3.0:      # houses, walls and towers of the south and the north: seen from as far as the islands are
 		k.full = clampf(_broad(s) * 2.6, 22.0, 46.0)
 		k.end = 620.0 if _broad(s) > 6.0 else 300.0
+		if _is(n, ["city_castleTower", "city_castleWall", "city_castleGate", "city_keep", "city_hall"]): k.end = 1700.0      # the castle on its hill stands against the sky from every island of the south (heights.gd)
 		k.cls = 3
 	elif part and n[0] != "i":
 		k.full = 24.0

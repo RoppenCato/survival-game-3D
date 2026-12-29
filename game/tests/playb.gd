@@ -10,7 +10,7 @@ func play() -> void:
 		say("== " + part)
 		_begin()
 		await call("_" + part)
-		if main.hands.build: tap(KEY_B)
+		if main.hands.build: tap(KEY_F)
 		await step(4)
 
 func _begin() -> void:
@@ -98,7 +98,7 @@ func _house() -> void:
 	var X := -24.0
 	var Z := 38.0
 	await tp(X, Z + 6, X, Z)
-	tap(KEY_B)
+	tap(KEY_F)
 	await step(4)
 	want(main.hands.build and Builder.k == "bench", "B takes up the mallet, and the bench is what he can build: %s" % Builder.k)
 	want(not Builder.may("floor") and Builder.may("bed"), "before the bench only what makes a place to sit")
@@ -152,7 +152,7 @@ func _house() -> void:
 	await put.call("gable", A.call(.2, W + .4, -3), A.call(0, W, -3))
 	await put.call("gable", A.call(1.8, W + .4, -3), A.call(2, W, -3))
 	# in through the door, and what belongs in the house
-	tap(KEY_B)
+	tap(KEY_F)
 	await stand.call(0, 2.6)
 	look(p.x, p.z)
 	want(await use("Open"), "the door opens")
@@ -161,7 +161,7 @@ func _house() -> void:
 	await go(inside.x, inside.z, 0.5, 6.0)
 	var l: Vector3 = p.inv * h().p
 	want(l.z < 0.6 and l.z > -2.8 and h().p.y > p.y - 0.02, "he has gone in, and stands on the floor (%.1f %.1f, %.2f over it)" % [l.x, l.z, h().p.y - p.y])
-	tap(KEY_B)
+	tap(KEY_F)
 	main.view.want = 2.4
 	Builder.choose("bed")
 	await see(A.call(2.3, 0, -2.0))
@@ -175,13 +175,13 @@ func _house() -> void:
 	await step(8)
 	say("in the house: %s" % [Build.parts.slice(-2).map(func(q): return "%s %s h %d" % [q.k, p.inv * q.at, q.h])])
 	await pic("inside", {"pitch": 0.1})
-	tap(KEY_B)
+	tap(KEY_F)
 	main.view.want = 5.6
 	want(h().floor_at(h().p.x, h().p.z) > p.y - 0.05, "the floor bears him")
 	# Z takes back the last, all of its price with it
 	var wood := Play.count("wood")
 	var n := Build.parts.size()
-	tap(KEY_B)
+	tap(KEY_F)
 	await step(2)
 	tap(KEY_Z)
 	await step(2)
@@ -214,7 +214,7 @@ func _house() -> void:
 		await step(3)
 	say("two walls taken away: %d pieces gone in all" % (n - Build.parts.size()))
 	await pic("less")
-	tap(KEY_B)
+	tap(KEY_F)
 	await stand.call(-5, 7)
 	look(p.x + 1, p.z - 1)
 	await pic("house", {"dist": 7.0, "pitch": 0.1})
@@ -230,7 +230,7 @@ func _row() -> void:
 		for i in 5: Build.place("found", X + i * 2, Land.height(X + i * 2, Z) + 0.1, Z)
 	var y := Build.parts[0].y
 	await tp(X + 4, Z + 6, X, Z)
-	tap(KEY_B)
+	tap(KEY_F)
 	Builder.choose("wall")
 	await see(Vector3(X, y + 0.8, Z - 1))
 	var n := Build.parts.size()
@@ -271,7 +271,7 @@ func _paint() -> void:
 	var X := -24.0
 	var Z := 34.0
 	await tp(X, Z + 7, X, Z)
-	tap(KEY_B)
+	tap(KEY_F)
 	var pull := func(kind: String, from: Vector2, to: Vector2, wave := 0.0):
 		Builder.choose(kind)
 		var w := func(t: float) -> Vector3:
@@ -348,7 +348,7 @@ func _feel() -> void:
 		say("%-32s %4.0f a second, worst frame %.1f ms" % [what, n / secs_, worst])
 	await watch.call("stands", 1.5, func(_i): pass)
 	await watch.call("looks round", 1.5, func(_i): main.view.yaw += 0.01)
-	await watch.call("takes up the mallet", 0.6, func(i): if i == 0: tap(KEY_B))
+	await watch.call("takes up the mallet", 0.6, func(i): if i == 0: tap(KEY_F))
 	for k in ["wall", "roof", "post", "bed"]:
 		Builder.choose(k)
 		main.view.pitch = 0.2 if k in ["wall", "bed", "post"] else -0.3

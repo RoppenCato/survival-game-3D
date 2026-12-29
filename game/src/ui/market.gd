@@ -54,12 +54,24 @@ func cell(i: int) -> Rect2:
 	var x := _right.position.x + (_right.size.x - STEP.x * 6.0 + STEP.x - CELL) / 2.0
 	return Rect2(x + (i % 6) * STEP.x, _right.position.y + 14.0 + (i / 6) * STEP.y, CELL, CELL)
 
+## Which places of his are shown, in this order: his own bag as it is; with other bags hung on only the places something lies in, as many rows as there is room for, the wheel brings the rest.
+var _row := 0
+func _mine() -> Array:
+	var o := range(Play.S.slots.size())
+	if o.size() > Play.SLOTS: o = o.filter(func(i: int) -> bool: return Play.S.slots[i] != null)
+	_row = clampi(_row, 0, maxi(0, ceili(o.size() / 6.0) - _rows()))
+	return o.slice(_row * 6, (_row + _rows()) * 6)
+
+func _rows() -> int: return maxi(4, floori((_right.size.y - 34.0) / STEP.y))
+
 func _find(m: Vector2) -> Dictionary:
 	var its := wares()
 	for i in its.size(): if tile(i).grow(-3.0).has_point(m): return {"side": "his", "i": i, "it": its[i]}
-	for i in Play.SLOTS:
+	var shown := _mine()
+	for j in shown.size():
+		var i: int = shown[j]
 		var s: Variant = Play.S.slots[i]
-		if s and cell(i).grow_individual(2, 2, 2, 22).has_point(m): return {"side": "mine", "i": i, "it": s.it}
+		if s and cell(j).grow_individual(2, 2, 2, 22).has_point(m): return {"side": "mine", "i": i, "it": s.it}
 	return {}
 
 func step(dt: float) -> void:
@@ -79,6 +91,11 @@ func step(dt: float) -> void:
 		_show.queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_row += -1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+		_row = maxi(0, _row)
+		_show.queue_redraw()
+		return
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
 	var q := _find(UI.at)
 	if q.is_empty():
@@ -133,7 +150,10 @@ func _paint(c: Control) -> void:
 	UiLook.nine(c, "well", _right)
 	var its := wares()
 	for i in its.size(): _ware(c, tile(i), its[i])
-	for i in Play.SLOTS: _own(c, cell(i), Play.S.slots[i], i)
+	var shown := _mine()
+	for j in shown.size(): _own(c, cell(j), Play.S.slots[shown[j]], shown[j])
+	var all: int = Play.S.slots.filter(func(s: Variant) -> bool: return s != null).size() if Play.S.slots.size() > Play.SLOTS else 0
+	if all > _rows() * 6: UiLook.write(c, "%d to %d of %d things, the wheel shows more" % [_row * 6 + 1, _row * 6 + shown.size(), all], Vector2(_right.get_center().x, _right.end.y - 9.0), 16, UiLook.DIM, UiLook.italic, 0.5)
 	var strip := Rect2(o.x + 28.0, _board.end.y - FOOT - 6.0, W - 56.0, FOOT - 18.0)
 	UiLook.box_on(c.get_canvas_item(), strip, "vellum", "plate", false)
 	UiLook.write(c, said if said else "A press buys or sells. With Shift, five.", Vector2(strip.get_center().x, strip.position.y + strip.size.y / 2.0 + 7.5), 21, UiLook.INK if said else UiLook.SOFT, UiLook.italic, 0.5)

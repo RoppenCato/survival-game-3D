@@ -31,3 +31,4 @@ static func lay_over(all: Dictionary) -> void:
 		all.ITEM[k] = I
 	all.RECIPES.append_array(RECIPES.duplicate(true))
 	Goods.lay_over(all)
+	Satchels.lay_over(all)

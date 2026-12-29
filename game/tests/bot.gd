@@ -29,6 +29,7 @@ func _ready() -> void:
 	out = main.args.get("out", "")
 	main.by_hand = true
 	seed(int(main.args.get("seed", "7")))
+	Body.Back.off = main.args.has("old")      # his back as the movements have it, to lay a test's numbers beside those of before (src/back.gd)
 	if ear == null:      # one for the whole run, though the game may be opened anew
 		ear = Ear.new()
 		OS.add_logger(ear)

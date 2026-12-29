@@ -17,6 +17,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The newer fighting rules (shields that hold, throws, leaps, the glow, the crossbow, every weapon) | `sh tools/run.sh bot=arms_test only=shields,throws,leaps,ripe,cross,all` ; pictures `bot=arms_look` |
 | The rite, looked at over time, and its rules | `sh tools/play.sh rite_look rules C:/folder`; pictures: `rite_look village C:/folder every=2 from=0 to=70 season=winter place=1` (`own`, `brief`, `stone`). In other tests: `by_ar()`, `take_ar()`, `stones_up()`, `rite_over()` in `bot.gd` |
 | Lightning: its rules, the drawing itself over the sea, near, by day, in storm, far | `sh tools/play.sh bolt_look rule,shapes,near,day,storm,far C:/folder` |
+| What the small quests teach: cutting up in the field, the Stray, a dish for two things brought, the necklace in the cave | `sh tools/run.sh bot=learnt only=cut,axe,dish,beads,old`; `only=look pic=1 out=...` (with a window) |
 | The small quests: the deal, a hunt asked, counted, told and paid, the wolf's altar, Arnor's three | `sh tools/run.sh bot=tasks_test only=deal,whole,altar,arnor` |
 | The small quests of the south and the north, each asked, given and ended by talk; the city's peace; the shops | `sh tools/run.sh water=south bot=small_test clock=11` ; `water=north` |
 | How much game there is and how far to the nearest; the butcher's tables; a boar cut up in Torstensdal | `sh tools/run.sh bot=game_count` |
@@ -24,6 +25,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Whether the eye leaps as he turns it, standing and running, by houses | `sh tools/run.sh bot=spin at=0,30;-3,24` (`save=` a copy of a save) |
 | What jumps into another shape as he runs (pop-ins), along three ways | `sh tools/pops.sh C:/folder` |
 | How long the mountain's path takes and whether he sticks; with `way=1` the way from the wreck to the farm | `T=200 GODOT="--fixed-fps 60" sh tools/run.sh bot=climb most=600 out=C:/folder` |
+| The high place of every island: walked up to from the shore, that island and no other on the map, once, kept in the save; what the far things cost | `T=110 sh tools/run.sh [water=south] bot=heights_test most=105 out=C:/folder [l=0,3] [only=walk,once,saved,cost]` |
 | Whether he gets onto what looks as if one could stand on it; falls among close things; along the walls in every village house, never set on its roof | `T=600 sh tools/run.sh bot=tops_test only=boulder most=560` (`only=lost n=60`, `only=roof`, `only=inside`, one house: `at=489`, every one and not one of each kind: `all=1`) |
 | Whether he gets up, down and along slopes drawn by lot | `T=80 GODOT="--fixed-fps 60" sh tools/run.sh bot=hills n=60 isle=0 out=C:/folder` (`show=x,z,yaw` one of them in pictures) |
 | The rim of light round what he can use, one thing after another | `GODOT="--fixed-fps 60" sh tools/run.sh bot=glow_test out=C:/folder pic=1` |
@@ -79,3 +81,5 @@ Whatever is to outlive a night at the computer must be a key of `Play.fresh()`: 
 script died halfway ended with "no faults"; only the log showed it.
 
 **A player's own save in a new version:** copy it out of `%APPDATA%/Godot/app_userdata/.../saves` first, then `sh tools/run.sh bot=any_save file=C:/copy/1.save out=C:/folder` loads the copy, goes on for a while, saves and loads again. The file itself is only read.
+- **Without a window (`GODOT="--headless --fixed-fps 60"`) building is some twenty times slower** (2026-12-29: a part of `playb` 26 s with a window, not done in 85 without): run what lays pieces with one. The rest of the rules tests are quicker without.
+- `sh tools/run.sh bot=bags only=hang,screen,old,save,shop [pic=1]`: the bags, both ways of laying them, at any size of glass. `bot=mended`: what the reports of 2026-12-29 asked for.

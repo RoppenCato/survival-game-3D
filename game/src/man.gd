@@ -241,6 +241,9 @@ func tick(dt: float) -> void:
 	B.dy = dy
 	B.feet = feet
 	B.gait = gait
+	if stepping:
+		B.step = n
+		B.step_u = fposmod(gait + float(pace[n].ph), 1.0)
 	B.one_hand = not f.held.has("arm")
 	B.laden = 0.0 if B.one_hand else laden
 	B.reach_r = reach_r

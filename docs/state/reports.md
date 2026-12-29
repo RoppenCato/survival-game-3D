@@ -26,6 +26,8 @@ The key is **N** (Robin). Everything stays on this computer: `reports/` in the m
 - **The microphone** is open between the two presses and for twelve seconds when it is tried on the page, never else. It is read straight from the engine (`AudioServer.get_input_frames`), so it is on no bus and is never heard in the speakers. A run by script never opens it (`Report.feeds`: a file is heard instead);
   only `report_odd mic="<name>"` does, for two seconds, and counts frames without keeping any.
 - **Small pictures** are drawn over by the card into a view of their own, 540 high, and fetched without waiting (`texture_get_data_async`); they become a jpg on another thread.
+- **When a report is mended and the mending is on `main`, it is taken away** (Robin, 2026-12-29): `python tools/reports.py clear` puts those marked "mended" or "good" in the Recycle Bin and says which stay. "Not yet" can then no longer be pressed for them; what is still wrong is told anew with N.
+- **Robin speaks them in English from now on** (Robin, 2026-12-29), Swedish as before is understood too.
 - **Words:** `tools/words.cmd` runs Whisper (`engine/whisper/`, not in git: release b5907 of whisper.cpp for the processor, model `ggml-large-v3-turbo-q5_0`) at the lowest priority on four threads, English or Swedish as it hears, with the game's names in `NAMES`: a new name worth knowing is added there.
   Eleven seconds of voice took 20 to 45 s beside a running game. One left over when the game was closed is written out at the next start, or by `tools/reports.py`.
 
