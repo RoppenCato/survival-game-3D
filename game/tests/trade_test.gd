@@ -163,6 +163,7 @@ func _quiver() -> void:
 		sent.append(last_.get("it", ""))
 		await beat(3)
 		Fight.press(false)
+		Fight._arrows.clear()      # one that lies near he would take up again
 		await beat(20)
 		Fight.guard(false)
 		await beat(30)
