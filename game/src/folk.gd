@@ -229,7 +229,9 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 
 ## Those who stand watch or walk the wall have an iron cap or a hood on, by turns; the jarl's men off duty go bare-headed (Murray, AD).
 static func _on_watch(q: Soul, wear: Array, tint: Dictionary, head: String) -> void:
-	if q.role == "guard" and q.i % 3: return wear.append("ironCap")
+	if q.role == "guard" and q.i % 3:
+		wear.append("ironCap")
+		return
 	wear.erase(head + "_hair")
 	wear.append_array(Garb.PIECE.woolHood.on)
 	wear.erase("cloak_trim")      # its band came through the hood's cape

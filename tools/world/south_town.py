@@ -602,7 +602,7 @@ def castle(w, ak, p):
 
 # ---------------------------------------------------------------- who lives there
 
-POOL = {'men': list(NAMES['pool']['south']['men']), 'women': list(NAMES['pool']['south']['women'])}      # each name of the lore's is given once
+POOL = {k: list(NAMES['pool']['south'][k]) for k in ('men', 'women', 'watch')}      # each name of the lore's is given once
 RED = {'body': 'tunicB', 'dye': '7e2f2a', 'cloak': '35343c'}                                             # Onund's guard: madder red under a dark cloak
 
 
@@ -631,7 +631,7 @@ def beats(P, long=3):
 def walker(p, run_, walk=None, torch=False):
     import south_wall as rampart
     L = [[round(float(q['x']), 2), round(float(q['z']), 2), round(float(np.arctan2(np.sin(rampart.yaw(q)), np.cos(rampart.yaw(q)))), 3)] for q in run_]
-    p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2')}, beat=L, y=round(float(run_[0]['y'] + (walk or rampart.WALK)), 2), pace=1.05, **({'torch': 1} if torch else {}))
+    p.folk(POOL['watch'].pop(0), 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2')}, beat=L, y=round(float(run_[0]['y'] + (walk or rampart.WALK)), 2), pace=1.05, **({'torch': 1} if torch else {}))
 
 
 def left(): return {k: len(v) for k, v in POOL.items()}
@@ -664,7 +664,7 @@ def people(w, quay, lower, upper, top, west, east, castle):
     for p, a, b in ((lower, 336., 214.), (upper, 208., 92.)):
         i, j = (next(k for k, q in enumerate(S) if q[1] < e) for e in (a, b))
         L = S[i:j:3]
-        if len(L) > 4: p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': 'roundShield_2'}, beat=[[round(float(q[0]), 2), round(float(q[1]), 2), 3.14] for q in L], pace=1.1, torch=1)
+        if len(L) > 4: p.folk(POOL['watch'].pop(0), 'guard', look=dict(RED), holds={'shieldBack': 'roundShield_2'}, beat=[[round(float(q[0]), 2), round(float(q[1]), 2), 3.14] for q in L], pace=1.1, torch=1)
     # the guard: at the great gate and the side gates, at the castle's gate and the hall's door, and to and fro on the walls
     guard(lower, -3.6, 361.6, -8)
     for P, p in ((west, lower), (east, lower), (castle, top)):
