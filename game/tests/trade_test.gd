@@ -151,16 +151,22 @@ func _quiver() -> void:
 	Play.next_arrows()
 	Play.next_arrows()
 	ok("and round again", Play.nocked() == "bodkinArrow", Play.nocked())
-	var b := post("axeman", 7.0)
+	var b := post("farmer", 7.0)
+	var sent := []
 	for i in 4:
+		Play.S.st = 100.0
+		b.hp = 9999.0
 		Fight.guard(true)
-		await beat(100)
+		await beat(130)
 		Fight.press(true)
+		var last_: Dictionary = Fight._arrows[-1] if Fight._arrows else {}
+		sent.append(last_.get("it", ""))
 		await beat(3)
 		Fight.press(false)
+		await beat(20)
 		Fight.guard(false)
 		await beat(30)
-	ok("three bodkins and then iron", Play.count("bodkinArrow") == 0 and Play.count("ironArrow") == 9, "%d, %d" % [Play.count("bodkinArrow"), Play.count("ironArrow")])
+	ok("three bodkins and then iron", sent == ["bodkinArrow", "bodkinArrow", "bodkinArrow", "ironArrow"], str(sent))
 
 func _look() -> void:
 	empty()
