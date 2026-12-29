@@ -116,6 +116,8 @@ class Place:
 static var it: Folk
 static var list: Array[Soul] = []
 static var _places: Array[Place] = []
+static var _throng := 0      ## how many stood within 18 m of him in the last frame, and how many are counted in this one
+static var _near := 0
 static var _was := ""
 static var _turned := false       ## one a frame finds his way, no more
 static var _clock := 0.0
@@ -593,6 +595,8 @@ static func _take(q: Soul, tool: String) -> void:
 static func tick(dt: float, h: Hero) -> void:
 	if it == null or dt <= 0.0: return
 	_turned = false
+	_throng = _near
+	_near = 0
 	_clock += dt
 	var ph := _phase() + (" wet" if _wet() else "")
 	var change := ph != _was and _was != ""
@@ -773,7 +777,11 @@ static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	if not q.fig.visible: return
 	q.due += dt
 	var near := q.d < Man.NEAR
-	if q.due < (0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
+	var often := 0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12
+	if q.d < 18.0:      # in a throng (Skuggaby's market with everybody out) those some way off are moved every other time, and those behind the eye now and then
+		_near += 1
+		if _throng > 8 and q.d > 6.0: often = 0.015 if Vector2(q.x - Main.it.cam.global_position.x, q.z - Main.it.cam.global_position.z).dot(Vector2(-Main.it.cam.global_basis.z.x, -Main.it.cam.global_basis.z.z)) > -2.0 else 0.04
+	if q.due < often: return
 	if lies: _in_bed(q)
 	else: Man.worker(q, q.due, h, _asked(q, h, near))
 	q.due = 0.0

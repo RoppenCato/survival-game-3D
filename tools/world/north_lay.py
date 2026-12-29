@@ -200,11 +200,15 @@ for n, x, z, near in (('hetta', *north.TOP[:2], 40.), ('rimfonn', 262, -120, 95.
 def cairns(L, gap, side=1.7):
     """Small cairns beside a way, so that it is found in snow (Colin, AD's board: a way up, cairn by cairn)."""
     P = np.array(run([tuple(q[:2]) for q in L], False, gap))
+    fine = np.array(run([tuple(q[:2]) for q in L], False, .5))
     for i, q in enumerate(P[1:-1]):
         u = P[i + 2] - P[i]
         u = u / np.linalg.norm(u)
         s = side if i % 2 else -side
-        x, z = q[0] - u[1] * s, q[1] + u[0] * s
+        spot = [(q[0] - u[1] * t, q[1] + u[0] * t) for t in (s, -s)]
+        spot = [p for p in spot if min(np.hypot(p[0] - v[0], p[1] - v[1]) for v in fine) > side * .85]
+        if not spot: continue                                                # inside a bend it would stand in the way itself
+        x, z = spot[0]
         if np.hypot(x - 10, z + 45) < 105: continue                          # not in the town: nobody looks for the way there, and folk walked into them
         k.put(f'cairn_{1 + i % 2}', float(x), float(z), float(w.rng.uniform(0, 360)), float(w.rng.uniform(.55, .8)))
 
