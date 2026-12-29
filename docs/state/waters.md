@@ -6,7 +6,7 @@ The world is several **waters**: home water, the south's, the north's, and groun
 - `game/src/crossing.gd`: from one to the next, and what of the save belongs to which.
 - `game/src/starts.gd`: the start from chapter 2.
 - `tools/world/water.py`: the maker. `tools/world/buildings.py`: its tables. `tools/world/trial.py`: a whole small water in some hundred lines, to copy from.
-- Tests, on any water: `bot=world`, `bot=footing`, `bot=lakes`; `bot=waters` sails over, saves, falls, wakes and sails home.
+- Tests, on any water: `bot=world`, `bot=footing`, `bot=lakes`; `bot=walls` goes up every stair and round the walls' walk; `bot=waters` sails over (`to=south`), past the end card, saves, falls, wakes and sails home; `bot=charts` the map.
 
 ## Making one, step by step
 
@@ -89,7 +89,7 @@ A `kind` is looked for in three places, in this order:
 
 ## Sailing over, and the save
 
-- Past a water's edge (230 m from the last land), where another lies within 62 degrees of that way, the mist closes about the ship; 24 m further on she is across. The lettering says where he is coming to, four hours go, and he stands at the helm 200 m off the other water's shore, wind in the sail. The first time out of home water chapter 1's end card stands before it, and sails on if he says so.
+- Past a water's edge (230 m from the last land), where another lies within 62 degrees of that way, the mist closes about the ship; 24 m further on she is across. The lettering says where he is coming to, four hours go, and he stands at the helm 200 m off the other water's shore in open water, wind in the sail (`landfall: [x, z, yaw]` in the water's data: always there, as the south's before its quay). The first time out of home water chapter 1's end card stands before it, and sails on if he says so.
 - **What is his is one** (bag, health, runes, quests, ship, hird). **What belongs to a place is laid by under its water's name** (`Crossing.OF_PLACE`: felled trees, fires, chests, bed, the small boat, the map's fog and pins, houses, painted ground, what lies about, bodies, `here` for whoever needs it) in `S.places`, and taken up again when he comes back. An old save opens as home water.
 - He who falls wakes in the bed he had in that water, or on the shore by his ship.
 
@@ -101,8 +101,8 @@ A `kind` is looked for in three places, in this order:
 
 ## The start from chapter 2
 
-`Starts.chapter_two` (`src/starts.gd`): the spring after, day 26. His home stands on the big island's south bay (bed, fire, bench, chest with goods, claim stone, his altar with two runes woken, a table and a fence), the karve before it in the bay; flint arms, the elm bow, wolf clothes.
-What chapter 1's story asked of him is done and "South" is followed; Gamli's fishing and the Old Man are still to be had. The numbers are mine.
+`Starts.chapter_two` and, when the world stands, `Starts.home` (`src/starts.gd`): the spring after, day 26. His home stands on the big island's south bay (bed, fire, chest with goods, bench, loom, claim stone, his altar with two runes woken, a fence), Arnor by the bench, the karve in the bay; flint arms, the elm bow, wolf clothes.
+What chapters 0 and 1 asked of him is done and the way south is followed. The numbers are mine.
 
 ## Not done
 

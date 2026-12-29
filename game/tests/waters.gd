@@ -55,7 +55,7 @@ func _home() -> void:
 ## Out past the edge that way, the sail up, the keys as he has them.
 func _sail_off(way: Vector2) -> void:
 	var mid := Vector2(Waters.it.heart[0], Waters.it.heart[1])
-	var r := 3000.0
+	var r := Vector2(Waters.it.reach[0], Waters.it.reach[1]).length() + 200.0
 	while Land.coast(mid.x + way.x * r, mid.y + way.y * r) < -(Ship.OUT - 40.0): r -= 4.0
 	var at := mid + way * r
 	Ship.put(at.x, at.y, atan2(way.x, way.y))
@@ -80,7 +80,7 @@ func _over() -> void:
 	want(Play.S.aboard == 3 and Ship.at() != null, "at the helm of his ship")
 	want(card and Play.S.follow == "quest.south", "the end card stood once, and he follows %s" % Play.S.follow)
 	var c := Land.coast(h().p.x, h().p.z)
-	want(c < -150.0 and c > -260.0, "%.0f m off its shore" % -c)
+	want(c < (-30.0 if Waters.it.has("landfall") else -150.0) and c > -260.0, "%.0f m off its shore" % -c)
 	want(_bag() == was.bag and Play.S.hp >= 71.0 and Play.S.hp < 100.0 and Play.S.lib.has("catFoot") and Play.S.name == "Leif", "with all he had: %s" % _bag())
 	want(absf(fposmod(Play.S.day.t - was.t, 24.0) - Crossing.HOURS) < 0.2, "%.1f hours have gone" % fposmod(Play.S.day.t - was.t, 24.0))
 	want(Play.S.gone.is_empty() and Play.S.built.is_empty() and Play.S.places.has("home") and Play.S.places.home.gone.size() == was.gone, "nothing of home water is here; it is laid by")

@@ -37,9 +37,9 @@ func _place() -> void:
 		var mid := way * (home + half + Vector2(GAP, GAP) if way else Vector2.ZERO)
 		at[q[0]] = Rect2(mid - half, half * 2.0)
 		box = at[q[0]] if box.size == Vector2.ZERO else box.merge(at[q[0]])
-	_k = minf((size.x - 120.0) / maxf(1.0, box.size.x), (size.y - 236.0) / maxf(1.0, box.size.y))
+	_k = minf((size.x - 900.0) / maxf(1.0, box.size.x), (size.y - 156.0) / maxf(1.0, box.size.y))
 	_where = {}
-	for w: String in at: _where[w] = Rect2((at[w].position - box.get_center()) * _k + size / 2.0 + Vector2(0, 46), at[w].size * _k)
+	for w: String in at: _where[w] = Rect2((at[w].position - box.get_center()) * _k + size / 2.0 + Vector2(0, 52), at[w].size * _k)
 
 func _lay(w: String) -> void:
 	var r: Rect2 = _where[w]
@@ -94,8 +94,10 @@ func _paint(c: Control) -> void:
 		var r: Rect2 = _where[q[0]]
 		var been: bool = q[1]
 		var name_: String = Waters.title(q[0]).to_upper()
-		var at := Vector2(r.get_center().x, r.position.y - 12.0) if been else r.get_center()
-		if been and Waters.about(q[0]).way[1] > 0: at.y = r.end.y + 24.0
+		var at := r.get_center()
+		if been:      # beside its islands: home's to the left, the others' to the right
+			var wide := UiLook.spaced_width(name_, 27, 6.0, UiLook.bold) / 2.0 + 26.0
+			at.x = r.position.x - wide if q[0] == Waters.HOME else r.end.x + wide
 		UiLook.spaced(c, name_, at, 27 if been else 23, 6.0, UiLook.INK if been else Color(UiLook.INK, 0.62), UiLook.bold)
 		var under := Waters.under(q[0])
 		if under: UiLook.write(c, under, at + Vector2(0, 23), 18, UiLook.SOFT, UiLook.italic, 0.5)

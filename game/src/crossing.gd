@@ -75,7 +75,7 @@ static func landfall(way: Vector2) -> Dictionary:
 	var first := {}
 	for turn: float in [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0, 20.0, -20.0]:      # a little to the side, if a skerry lies there
 		var u := way.rotated(deg_to_rad(turn))
-		var r := 3000.0
+		var r := Vector2(Waters.it.reach[0], Waters.it.reach[1]).length() + LANDFALL      # no further out: the cave has its place in the far east
 		while r > 60.0 and Land.coast(mid.x + u.x * r, mid.y + u.y * r) < -LANDFALL: r -= 6.0
 		var at := mid + u * r
 		var o := {"x": at.x, "z": at.y, "yaw": atan2(-u.x, -u.y)}

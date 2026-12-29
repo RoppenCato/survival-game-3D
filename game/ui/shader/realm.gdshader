@@ -13,7 +13,7 @@ float shore(vec2 w) { return texture(far, ((w - far_at.xy) / far_at.z + .5) / fa
 void fragment() {
 	vec2 w = part.xy + UV * part.zw;
 	vec2 q = texture(far, ((w - far_at.xy) / far_at.z + .5) / far_n).rg;
-	float px = max(1e-3, fwidth(w.x) + fwidth(w.y)) * .7, c = q.g + (noise(w * .06) - .5) * 5., h = q.r;
+	float px = clamp((fwidth(w.x) + fwidth(w.y)) * .7, 1e-3, 7.), c = q.g + (noise(w * .06) - .5) * 5., h = q.r;
 	float rim = smoothstep(1.04, .86, length((UV - .5) * 2.) + (fbm(w * .012) - .5) * .16);
 	float v = smoothstep(.30, .56, texture(seen, (w - SEEN0) / SEENS).r + (fbm(w * .02) - .5) * .4) * rim;
 	float land = smoothstep(-px, px, c), sp = fbm(w * .035);
