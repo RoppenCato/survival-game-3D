@@ -946,6 +946,9 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 
 ## A beast over his shoulders is held by its shanks (src/borne.gd says where they are).
 func _by_the_legs() -> void:
+	if RaidLoot.held() != null:      # a chest in his arms (src/raid_loot.gd)
+		reach.merge(RaidLoot.hands(), true)
+		return
 	var b: Variant = one.grab if one.has("grab") else Fight.carrying()
 	if not is_instance_valid(b) or b.fig == null: return
 	if b.fig.fall and b.fig.fall.on_him: reach.merge(b.fig.fall.on_him.hands(), true)

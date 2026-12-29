@@ -602,6 +602,8 @@ static func what() -> Variant:
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
 	if h.one.get("root") and not Fight.laying(): return null      # while he lays a beast down E is heard: he cuts it up as soon as his hands are free
+	var great = RaidLoot.carry(p)
+	if great: return great
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
 		if o == null: o = Runes.carry(p)
@@ -644,6 +646,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	Frost.what(add, p)

@@ -3,7 +3,7 @@ extends UiPanel
 ## The raids' board (raid_ground.gd), before one and on Esc in it: which place, at what hour, in what weather, and how he comes there. Everything is seen at once, as chips (Robin, 2026-11-15).
 
 const W := 860.0
-const H := 520.0
+const H := 624.0
 const L := 44.0
 const HOURS := [[4.6, "Dawn"], [13.0, "Midday"], [20.5, "Dusk"], [0.5, "Night"]]
 const SKIES := [["clear", "Clear"], ["overcast", "Overcast"], ["rain", "Rain"], ["fog", "Fog"], ["storm", "Storm"]]
@@ -72,3 +72,14 @@ func _paint(c: Control) -> void:
 	UiLook.nine(c, "plaque", Rect2(o.x + W / 2.0 - w / 2.0, o.y - 20.0, w, 46.0))
 	UiLook.write(c, "The raids", Vector2(o.x + W / 2.0, o.y + 12.0), 26, UiLook.GOLD, UiLook.bold, 0.5)
 	for i in _rows.size(): UiLook.write(c, _rows[i][0], o + Vector2(L, 66 + i * 84), 18, UiLook.OCHRE, UiLook.bold)
+	if fresh and Raid.last.size(): _reckoning(c, o)
+
+## How the last one went: in few words, along the foot of the board.
+func _reckoning(c: Control, o: Vector2) -> void:
+	var q := Raid.last
+	c.draw_line(o + Vector2(L, 420), o + Vector2(W - L, 420), Color(1.0, 0.88, 0.66, 0.14), 1.0)
+	UiLook.write(c, "%s: %s" % [RaidPlaces.name_of(q.place), "home" if q.how == "away" else "he fell"], o + Vector2(L, 450), 20, UiLook.GOLD, UiLook.bold)
+	var m := int(q.secs)
+	var words := ["Carried home  %d of %d" % [q.home, q.of], "Fallen  %d of %d" % [q.dead, q.men], "%d:%02d" % [m / 60, m % 60]]
+	if not q.roused: words.append("Nobody woke")
+	for i in words.size(): UiLook.write(c, words[i], o + Vector2(L + i * 200, 480), 18, UiLook.CREAM, UiLook.bold)

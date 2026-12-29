@@ -161,6 +161,10 @@ static func begin() -> void:
 		o.round = o.get("round", []).map(func(q: Array) -> Array: return [Grounds.at.x + q[0], Grounds.at.y + q[1]])
 		Raid.man(m.k, Grounds.at.x + m.x, Grounds.at.y + m.z, o)
 		i += 1
+	for c: Dictionary in P.get("chests", []): RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate())
+	for g: Array in P.get("great", []): RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3])
+	RaidLoot.ship = {"at": Grounds.spot(P.land[0], P.land[1]), "r": 6.0}
+	Raid.here = O.place
 	var from: Array = P.land if O.by == "sea" else P.back
 	var at := Grounds.spot(from[0], from[1])
 	Main.it.hero.place(at, from[2])
@@ -174,6 +178,17 @@ static func begin() -> void:
 static func go() -> void:
 	Grounds.over()
 	UI.leave_for(func() -> void: Main.it.ground("raid"))
+
+## A place in it or on its ground, by a house's own floor where there is one.
+static func _floor(x: float, z: float) -> Vector3:
+	var p := Grounds.spot(x, z)
+	p.y = maxf(p.y, Things.slab_at(p.x, p.z, p.y + 0.5))
+	return p
+
+## The raid is over: the board, with how it went.
+static func closed() -> void:
+	UiRaid.fresh = true
+	if not Main.it.args.has("bot"): UI.open(BOARD)
 
 static func tick(dt: float) -> void: Raid.tick(dt)
 
