@@ -41,6 +41,11 @@ SHOP = {'chair', 'stool', 'bench'}
 def kind(n): return n.split('_')[1]
 
 
+def stone(n):
+    """What one stands on there is stone: his feet sound so, and up on a wall of it the game knows that he is up on the wall."""
+    return n.startswith('city_') and kind(n).startswith(('wall', 'castle', 'tower', 'gate', 'quay', 'streetStairs', 'bridge')) and kind(n) != 'quayWood'
+
+
 def there(n): return n in ROWS
 
 
@@ -52,8 +57,9 @@ def size(n):
     return INSTEAD[kind(n)][1:]
 
 
-def floors(L):
-    """What one stands on, as the game's rectangles (x0, x1, z0, z1, y, to, a): Murray, AD gives them as outlines with a height at every corner. A level one is cut into strips, a slope is a rectangle that is turned the way it rises."""
+def floors(L, wedge=False):
+    """What one stands on, as the game's rectangles (x0, x1, z0, z1, y, to, a): Murray, AD gives them as outlines with a height at every corner. A level one is cut into strips, a slope is a rectangle that is turned the way it rises.
+    wedge: the bends of a wall and of the quay. One is a rectangle along its two even sides, over its slanting ends a little: in strips it had holes at both ends that he fell through."""
     out = []
     for s in L:
         if 'q' not in s:
@@ -74,6 +80,13 @@ def floors(L):
             t = float(np.arctan2(-e[1], e[0]))
             if abs(np.sin(2 * t)) < .001: out.append(dict(x0=P[:, 0].min(), x1=P[:, 0].max(), z0=P[:, 1].min(), z1=P[:, 1].max(), y=float(Y[0])))
             else: out.append(dict(x0=m[0] - a / 2, x1=m[0] + a / 2, z0=m[1] - b / 2, z1=m[1] + b / 2, y=float(Y[0]), a=t))
+            continue
+        f = P[2] - P[3] if len(P) == 4 else 0 * e
+        if wedge and len(P) == 4 and abs(e[0] * f[1] - e[1] * f[0]) < .02 * np.hypot(*e) * np.hypot(*f):
+            u = e / np.hypot(*e); v = np.array([-u[1], u[0]])
+            (a0, a1), (b0, b1) = ((k.min(), k.max()) for k in (P @ u, P @ v))
+            m = u * (a0 + a1) / 2 + v * (b0 + b1) / 2
+            out.append(dict(x0=m[0] - (a1 - a0) / 2, x1=m[0] + (a1 - a0) / 2, z0=m[1] - (b1 - b0) / 2, z1=m[1] + (b1 - b0) / 2, y=float(Y[0]), a=float(np.arctan2(-e[1], e[0]))))
             continue
         z = np.unique(np.round(P[:, 1], 2))
         if np.ptp(z) > 1.5: z = np.linspace(z[0], z[-1], max(3, int(np.ptp(z) / .75) + 1))
@@ -102,11 +115,14 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
     w.row(n, yaw_row(a), (x, y, z), tint)
     u = w.stock.use.get((n, 'use'))
     if u: w.v['v_things'].append({'n': u['n'], 'r': u['r'], 'x': round(float(x), 3), 'z': round(float(z), 3), 'a': round(float(a + (np.pi if u['n'] == 'stall' else 0.)), 3), 'l': float(isle.i) if isle else 0., **({'p': place.i} if place else {})})
-    for e in blocks(q.get('walls', []), n.startswith(('city_gateSmall', 'city_gateWater'))) if n.startswith('city_gate') else q.get('walls', []): w.walls.append([*at(e[0], e[1]), *at(e[2], e[3]), max(.06, e[4]), round(y + e[6], 3), round(y + e[5], 3), 0.])
-    for r in floors(q.get('stands', [])):
+    up, W = n.startswith(('city_wallStairs', 'city_castleStairs')), q.get('walls', [])
+    if n.startswith(('city_tower', 'city_castleTower', 'city_gate', 'city_castleGate')): W = drawn(W)
+    if n.startswith(('city_wallStep', 'city_castleWallStep')): W = list(stepped(W))
+    for e in blocks(W, n.startswith(('city_gateSmall', 'city_gateWater')), up) if up or n.startswith('city_gate') else W: w.walls.append([*at(e[0], e[1]), *at(e[2], e[3]), max(.06, e[4]), round(y + e[6], 3), round(y + e[5], 3), 0.])
+    for r in floors(q.get('stands', []), n.startswith(('city_wall', 'city_castleWall', 'city_quay'))):
         c, t = at((r['x0'] + r['x1']) / 2, (r['z0'] + r['z1']) / 2), a + r.get('a', 0.)
         u, v = (r['x1'] - r['x0']) / 2, (r['z1'] - r['z0']) / 2
-        w.slabs.append({'x0': c[0] - u, 'x1': c[0] + u, 'z0': c[1] - v, 'z1': c[1] + v, 'y': round(y + r['y'], 3), **({'to': round(y + r['to'], 3)} if 'to' in r else {}), 'a': float(np.arctan2(np.sin(t), np.cos(t)))})
+        w.slabs.append({'x0': c[0] - u, 'x1': c[0] + u, 'z0': c[1] - v, 'z1': c[1] + v, 'y': round(y + r['y'], 3), **({'to': round(y + r['to'], 3)} if 'to' in r else {}), 'a': float(np.arctan2(np.sin(t), np.cos(t))), **({'stone': True} if stone(n) else {})})
     for t in q.get('things', []):
         if t['n'] in w.stock.shapes: w.row(t['n'], yaw_row(a + np.radians(t.get('yaw', 0.))), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
     for t in q.get('gates', []):                                       # its leaves, laid open
@@ -152,12 +168,42 @@ def jambs(e, half, doors):
     return [round(float(v), 3) for v in (*A, *B)]
 
 
-def blocks(L, gate=False):
+def drawn(L):
+    """The walls of a tower or a gate with their ends drawn in at every doorway (jambs does it for the houses, which say where their doors are). A doorway is what is under a piece that hangs over it from one wall's end to the next."""
+    L = [list(e) for e in L]
+    by = {}
+    for e in L:
+        for f in L:
+            if f is e or f[4] >= 1. or not f[5] < e[5] - 1.2 or not f[6] > e[5] - .6: continue
+            for k in (0, 2):
+                if min(np.hypot(f[k] - e[0], f[k + 1] - e[1]), np.hypot(f[k] - e[2], f[k + 1] - e[3])) < .08: by[id(f), k] = f[4] - .02
+    for f in L:
+        a, b = by.get((id(f), 0), 0.), by.get((id(f), 2), 0.)
+        n = float(np.hypot(f[2] - f[0], f[3] - f[1]))
+        if a + b == 0. or n < .06: continue
+        k, u, v = min(1., (n - .05) / (a + b)), (f[2] - f[0]) / n, (f[3] - f[1]) / n
+        f[:4] = [f[0] + u * a * k, f[1] + v * a * k, f[2] - u * b * k, f[3] - v * b * k]
+    return L
+
+
+def stepped(L):
+    """A length of wall that is higher at its one half, with steps up to it on the walk: the high half's round end stood out over the steps and shut them. It is its two sides and a face set in a little."""
+    top = max(e[6] for e in L if e[4] >= 1.)
+    for e in L:
+        if e[4] < 1. or e[6] < top:
+            yield e
+            continue
+        A, B = sorted((np.array(e[:2], float), np.array(e[2:4], float)), key=lambda p: abs(p[0]))      # the step is in the piece's middle
+        u = (B - A) / np.hypot(*(B - A)); v = np.array([-u[1], u[0]]) * (e[4] - .15)
+        for P, Q in ((A + v + u * .15, B + v), (A - v + u * .15, B - v), (A + v + u * .45, A - v + u * .45)): yield [*(round(float(x), 3) for x in (*P, *Q)), .15, e[5], e[6]]
+
+
+def blocks(L, gate=False, stair=False):
     """What is thick beside a doorway. The solid blocks under a stair outdoors, as wide as the stair: in the game their round ends would stand out before the steps and hold him up, so each is its two sides and its lower end instead.
-    gate: the same for a small gate's jambs, which are as thick as the wall and closed the whole passage."""
+    gate: the same for a small gate's jambs, which are as thick as the wall and closed the whole passage. stair: a stair up a wall, every block of it."""
     for e in L:
         A, B, h = np.array(e[:2], float), np.array(e[2:4], float), e[4]
-        if h < 1. or not gate and not .5 < e[6] < 5.:
+        if not stair and (h < 1. or not gate and not .5 < e[6] < 5.):
             yield e
             continue
         u = (B - A) / max(1e-6, float(np.hypot(*(B - A)))); v = np.array([-u[1], u[0]]) * (h - .15); t = u * .15

@@ -364,7 +364,7 @@ static func tick(dt: float) -> void:
 	if Waters.at_home() or Waters.now not in CLUES: return
 	var p: Vector3 = Main.it.hero.p
 	if not Cave.inside():
-		if Waters.now == "south" and not _did("seen:wall") and p.y > Land.height(p.x, p.z) + 5.0 and Things.on_stone(p.x, p.z, p.y): Play.did("seen:wall")      # up on the city's wall (the gateman's small quest)
+		if Waters.now == "south" and not _did("seen:wall") and p.y > maxf(Land.height(p.x, p.z), 0.0) + 5.0 and Things.on_stone(p.x, p.z, p.y): Play.did("seen:wall")      # up on the city's wall (the gateman's small quest)
 		if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0:
 			var l: Variant = Land.land_at(p.x, p.z)      # the island he stands on, not every one whose round reaches here: on Vrakey he read "Kaldey"
 			var key := str(l.info.get("key", "")) if l else ""
