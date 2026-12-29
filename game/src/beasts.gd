@@ -536,7 +536,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				continue
 			if far > 60.0 * maxf(1.0, b.K.get("big", 1.0)):
 				b._late += dt
-				if (n + i) % 4: continue
+				if (n + i) % (4 if far < 130.0 else 8): continue
 				b.tick(minf(b._late, 0.1))
 				b._late = 0.0
 				continue

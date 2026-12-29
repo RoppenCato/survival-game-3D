@@ -102,7 +102,7 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
     w.row(n, yaw_row(a), (x, y, z), tint)
     u = w.stock.use.get((n, 'use'))
     if u: w.v['v_things'].append({'n': u['n'], 'r': u['r'], 'x': round(float(x), 3), 'z': round(float(z), 3), 'a': round(float(a + (np.pi if u['n'] == 'stall' else 0.)), 3), 'l': float(isle.i) if isle else 0., **({'p': place.i} if place else {})})
-    for e in q.get('walls', []): w.walls.append([*at(e[0], e[1]), *at(e[2], e[3]), max(.06, e[4]), round(y + e[6], 3), round(y + e[5], 3), 0.])
+    for e in blocks(q.get('walls', []), n.startswith(('city_gateSmall', 'city_gateWater'))) if n.startswith('city_gate') else q.get('walls', []): w.walls.append([*at(e[0], e[1]), *at(e[2], e[3]), max(.06, e[4]), round(y + e[6], 3), round(y + e[5], 3), 0.])
     for r in floors(q.get('stands', [])):
         c, t = at((r['x0'] + r['x1']) / 2, (r['z0'] + r['z1']) / 2), a + r.get('a', 0.)
         u, v = (r['x1'] - r['x0']) / 2, (r['z1'] - r['z0']) / 2
@@ -131,6 +131,7 @@ INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52
           # the soup Osric has for whoever comes, by the door; hangings on the long walls, a cloth before the altar
           'city_church_1': {'things': [('rug', 0, .32, -8.6, 90), ('rug', 0, .32, -5.6, 90), ('table', 2.9, .3, 5.2, 0), ('bench', 2.9, .3, 4.1, 0), ('basket', 3.7, .3, 3.4, 20), ('barrel', -3.6, .3, 5.9, 0), ('chest', -3.7, .3, 4.4, 90),
                                        ('wallHanging_1', -4.1, 1.7, .2, 90), ('wallHanging_2', 4.1, 1.7, .2, 270), ('wallHanging_3', -4.1, 1.7, -4.4, 90), ('wallHanging_3', 4.1, 1.7, -4.4, 270)]},
+          'city_broad_1': {'skip': ('sackPile',), 'things': [('sackPile', -4.7, .22, .1, 80)]},      # it stood in the back door
           'city_chapel_1': {'things': [('rug', 0, .32, -4.4, 0), ('chest', -1.3, .3, -7.2, 90), ('wallHanging_2', -2.4, 1.6, .4, 90)]}}
 
 
@@ -151,11 +152,12 @@ def jambs(e, half, doors):
     return [round(float(v), 3) for v in (*A, *B)]
 
 
-def blocks(L):
-    """The solid blocks under a stair outdoors, as wide as the stair: in the game their round ends would stand out before the steps and hold him up, so each is its two sides and its lower end instead."""
+def blocks(L, gate=False):
+    """What is thick beside a doorway. The solid blocks under a stair outdoors, as wide as the stair: in the game their round ends would stand out before the steps and hold him up, so each is its two sides and its lower end instead.
+    gate: the same for a small gate's jambs, which are as thick as the wall and closed the whole passage."""
     for e in L:
         A, B, h = np.array(e[:2], float), np.array(e[2:4], float), e[4]
-        if h < 1. or not .5 < e[6] < 5.:
+        if h < 1. or not gate and not .5 < e[6] < 5.:
             yield e
             continue
         u = (B - A) / max(1e-6, float(np.hypot(*(B - A)))); v = np.array([-u[1], u[0]]) * (h - .15); t = u * .15
