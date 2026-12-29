@@ -376,7 +376,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
+	g = maxf(g, maxf(maxf(Build.footing(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
@@ -546,7 +546,7 @@ func _go(dt: float, dry: bool) -> void:
 				if _too_steep(nx, nz, h0, run):
 					nx = p.x
 					nz = p.z
-		var on := maxf(p.y, _or(Build.deck(p.x, p.z, p.y), -1e9))
+		var on := maxf(p.y, _or(Build.footing(p.x, p.z, p.y), -1e9))
 		var bar := Build.bars(p.x, p.z, on)
 		if bar == null:      # (what is built over him where he stands does not hold him fast)
 			bar = _barred(nx, nz, on)
@@ -590,7 +590,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.footing(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -903,7 +903,7 @@ func _aloft(dt: float) -> float:
 	else:
 		var x := p.x + v.x * 0.2
 		var z := p.z + v.z * 0.2
-		var under := maxf(Land.height(x, z), _or(Build.deck(x, z, p.y), -1e9))
+		var under := maxf(Land.height(x, z), _or(Build.footing(x, z, p.y), -1e9))
 		under = maxf(under, Sea.over(x, z, under) - 1.18)
 		var deep := maxf(0.0, p.y - under)
 		var soon := (v.y + sqrt(v.y * v.y + 2.0 * float(MOVE.g) * deep)) / float(MOVE.g)
@@ -961,7 +961,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.has_l = free and reach.L == null and not in_hand.has("L")
 		key = "free"
 	elif rung and climbs and not acts:
-		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU), F and fixed.has("rope")), 30.0, 18.0)
+		P = _free_pose(Strokes.climb(sin(p.y / 0.60 * TAU), F and fixed.has("rope")) if not Perch.busy() else Perch.pose(), 30.0, 18.0 if not Perch.busy() else 34.0)
 		P.has_r = true
 		P.has_l = true
 		P.kh = 40.0
