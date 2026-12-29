@@ -50,16 +50,28 @@ good, and he stands there afterwards. A troll whom the day takes in the middle o
   stuck in it stays: hide and silver (`Play.did("drove:old")`). His face can be reached with an arrow; the eye counts three times.
   Whoever goes off 24 m and more is left alone, and after six seconds of that he goes. A blow of his takes more than a third of a full life.
 
+### How hard they are
+
+Fought by script in the arena (`troll_fight only=men`, 2026-12-29), won of tried; a script's hand is not a man's, and nobody has felt it. Skill 0.3 is a man who dodges little and late, 0.7 one who has learnt, 0.85 and 1 are good ones.
+
+| | flint and leather, 0.3 | flint and leather, 0.7 | flint axe, wolf-skin, 0.7 | iron, wolf-skin, 0.85 | iron, 1.0 | so long |
+| --- | --- | --- | --- | --- | --- | --- |
+| Crawler | 9 of 10 | 9 of 10 | 10 of 10 | 10 of 10 | 10 of 10 | 11 to 21 s |
+| Lean one | 5 of 10 | 10 of 10 | 7 of 8 | 8 of 8 | 8 of 8 | 25 to 42 s |
+| Brute | 0 of 10 | 9 of 10 | 8 of 8 | 8 of 8 | 8 of 8 | 31 to 43 s |
+| Rime-thurs | 1 of 6 | not tried | 0 of 3 | 3 of 3 | 3 of 3 | 75 to 97 s |
+| The very old one | 0 of 2 | 0 of 2 | 0 of 2 | 2 of 2 | 2 of 2 | 49 to 76 s |
+
 ### What they leave
 
 E by the dead, at once, as with beasts and men: `Trolls.GIVES` (hide: brute 2, thurs 4, jutul 1, crawler 1; a tooth or two; one `trollHeart` for the altar). E by one the day has made a stone of, with a pick: he falls to pieces and there is
-silver in him (`Trolls.IN_STONE`). The very old one leaves 3 hides and 40 silver on the ledge and **no heart: he does not die.** There is no troll bone among the goods, so I made `trollTooth` (mine). A new kind needs a row in both.
+silver in him (`Trolls.IN_STONE`). The very old one leaves 3 hides and 40 silver on the ledge and **no heart: he does not die.** There is no troll bone among the goods, so I made `trollTooth` (mine; the tusk itself is `tools/sculpt/troll_tooth.py`; the hide lies on the ground as a bear's pelt). A new kind needs a row in both.
 
 ### The friendly ones
 
 `Trolls.person(who)` gives a figure for `Folk`'s list: a row `{"troll": "stokk"}` in a place's people makes him one of them, who works, sits, talks and turns his head like anybody (`TrollFolk`, `troll_folk.gd`). A flame held close makes him shy away.
 The Warm Hall has the four grown ones (`docs/state/north.md`). **The child** is no row but a thing of its own (`TrollChild`, `troll_child.gd`): plays, runs and hides when somebody comes within 6.5 m, looks out, and comes nearer to whoever stands quite
-still without a flame, three times; the third time he lays down a milk tooth, once, if he was given a name to remember it by.
+still without a flame, three times; the third time he lays down a milk tooth, once, if he was given a name to remember it by. He is set out in the Warm Hall by the toy ships (`Neighbour._young`; mine): four places to hide, one of them behind the great bed.
 
 ## Setting one in the world
 
@@ -104,5 +116,7 @@ modelled, so it never swims. **Hair** (`troll_hair.gdshader`): cards cut into lo
 
 **What each costs the card** (3440 by 1440, he fills half the picture, `troll_ways only=cost`, 2026-12-29 with other work on the machine): brute 160 thousand triangles, 0.6 ms; crawler 118, 0.1; lean one 124, 0.9; thurs 229, 0.2; the very old one 211, 0.8;
 one of the tussar 112, 0.8. Two or three times his height off: 0.1 to 0.5. There is one shape for all distances.
+
+Pictures: `docs/pictures/2026-12-29/troll-*.jpg`.
 
 **What of him stands between the eye and the hero melts** (`veil` in `troll.gdshaderinc`: so many metres to each side of the line), so that a hand five metres across hides nobody.

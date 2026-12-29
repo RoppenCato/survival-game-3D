@@ -19,6 +19,35 @@ func play() -> void:
 				var x := -40.0 + i * 0.6
 				L.append("%.0f" % (Cave.stands(Cave.AT.x + x, Cave.AT.z + z) - Cave.AT.y))
 			say("z %d: x from -40 by .6: %s" % [z, " ".join(L)])
+	if "child" in only:
+		for a: Vector3 in [Neighbour.PLAYS] + Neighbour.HIDES:
+			var x := Cave.AT.x + a.x
+			var z := Cave.AT.z + a.z
+			say("%.1f %.1f: floor %.2f, %.1f to the wall, %.1f to what stands there" % [a.x, a.z, Cave.stands(x, z) - Cave.AT.y, Cave._wide_at(x, z), Things.near(x, z).reduce(func(m: float, e: Array) -> float: return minf(m, Vector2(x - e[0], z - e[1]).length() - e[2]), 99.0)])
+		_put(1.5, 38.0, 5.6, 37.8)
+		Play.S.torch_on = false
+		Play.wear()
+		await secs(1.0)
+		want(TrollChild.all.size() == 1, "the child is in the hall: %d" % TrollChild.all.size())
+		var c := TrollChild.all[0]
+		await pic("young_0", {"yaw": 0.35, "pitch": 0.1, "dist": 3.4})
+		var L := {}
+		for i in 80:
+			await secs(1.0)
+			var at := Vector2(snappedf(c.q.x - Cave.AT.x, 0.1), snappedf(c.q.z - Cave.AT.z, 0.1))
+			if not L.has(c.st + str(c.brave)):
+				L[c.st + str(c.brave)] = at
+				_face(Vector3(c.q.x, 0, c.q.z))
+				await pic("young_%s%d" % [c.st, c.brave], {"yaw": 0.35, "pitch": 0.1, "dist": 3.4})
+			if Play.S.get("c2", {}).has("harung"): break
+		say("%s" % [L])
+		want(Play.S.get("c2", {}).has("harung"), "and gives him a tooth in the end")
+		var lies: Variant = null
+		for q: Dictionary in Lying._list(): if q.its.has("trollTooth"): lies = q
+		if want(lies != null, "it lies on the floor"):
+			_put(lies.x - Cave.AT.x - 1.3, lies.z - Cave.AT.z + 0.3, lies.x - Cave.AT.x, lies.z - Cave.AT.z)
+			await secs(1.0)
+			await pic("young_tooth", {"yaw": 0.7, "pitch": 0.45, "dist": 2.2})
 	_put(-29.0, 55.0, -40.0, 40.0)
 	if "by" in only:
 		want(await until(func(): return Neighbour.he != null, 8.0), "somebody walks below")
