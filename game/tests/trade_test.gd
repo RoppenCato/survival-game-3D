@@ -63,7 +63,7 @@ func _back() -> void:
 	ok("he has it again, and no silver", Play.count("flintAxe") == 1 and Play.count("silver") == 0 and m.wares().size() == was)
 	m.press({"side": "his", "it": "flintAxe"})
 	ok("there is no second", Play.count("flintAxe") == 1)
-	for it: String in ["flintAxe", "elmBow", "cudgel", "stoneAxe", "stonePick"]:
+	for it: String in ["flintAxe", "elmBow", "flintPick", "flintSpear", "bow"]:      # one of each is worth a piece of silver
 		if Play.count(it) == 0: Play.give(it, 1, true)
 		m.press({"side": "mine", "it": it})
 	ok("the last four lie out", m.wares().size() == was + Trade.BACK and not "flintAxe" in m.wares())

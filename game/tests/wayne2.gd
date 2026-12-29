@@ -3,7 +3,7 @@ extends "res://tests/wayne1.gd"
 ##   sh tools/play.sh wayne2 title C:/folder [every=12] [react=0.33] [from=301 to=302]
 ## A crossing to another water opens the game anew: the rest of the leg goes on by itself (`then_<leg>`). The saves are user://trial_saves/301.save and on, never the player's.
 
-const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm", "loot", "bedfall", "blade", "skuggaby", "apples", "voices", "lodger2", "raid3", "leave", "law"]
+const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm", "loot", "bedfall", "blade", "skuggaby", "apples", "voices", "lodger2", "raid3", "leave", "law", "smith"]
 const FIRST2 := 300
 
 static var stage := 0             ## how often the game has been opened anew in this leg
@@ -973,6 +973,7 @@ func leg_map() -> void:
 func leg_loot() -> void:
 	var b: Variant = Ship.at()
 	say("   under deck %s; silver %d" % [b.rec.get("loot", []), Play.count("silver")])
+	if dist(b.x, b.z) > 40.0: await tp(b.x - 9.0, b.z, b.x, b.z)      # down through the streets he knows
 	for r: float in [10.0, 7.0, 5.0, 3.5]:
 		await walk(b.x, b.z, r, 40.0, false)
 		look(b.x, b.z)
@@ -1110,3 +1111,94 @@ func leg_law() -> void:
 		await eye("blow_" + n)
 		await secs(6.0)
 	say("   health %.0f, foes %s" % [Play.S.hp, _foes(30.0).map(func(b): return b.k)])
+
+## Home with Mosa's copper: Arnor, and a smithy by what he and the corner say. Stone and wood are given him (gathered often enough in chapter 1); the way from the north is sailed once already.
+func leg_smith() -> void:
+	for q: Array in [["copperOre", 32], ["stone", 44], ["wood", 24]]: Play.give(q[0], q[1], true)
+	await secs(2.0)
+	say("   he follows " + followed())
+	await hints(2)
+	marks_()
+	if Play.S.day.t > 17.0 or Play.S.day.t < 7.0:
+		Play.S.day.t = 8.5
+		Main.it.sky.hour = 8.5
+		await secs(10.0)
+	await meet("Arnor", 200.0)
+	await eye("arnor")
+	await secs(4.0)
+	await hints(3)
+	var asked := {}
+	for k: String in ["charClamp", "furnace", "smithHearth", "anvil"]:
+		say("   %s: may %s, costs %s" % [k, Builder.may(k), Builder.price(k)])
+		for it: String in Builder.price(k): asked[it] = int(asked.get(it, 0)) + int(Builder.price(k)[it])
+	say("   the four ask for %s; he has %s" % [asked, bag()])
+	tap(KEY_B)
+	await secs(0.8)
+	await eye("board")
+	tap(KEY_B)
+	await secs(0.4)
+	var c: Variant = Play.pieces("claim")[0] if not Play.pieces("claim").is_empty() else h().p
+	var t0 := secs_played
+	var free: Array[Vector2] = []
+	for r: float in [6.0, 8.0, 10.0, 12.0, 14.0]:
+		for i in 16:
+			var g := Vector2(c.x + sin(i * PI / 8.0) * r, c.z + cos(i * PI / 8.0) * r)
+			if free.all(func(f: Vector2) -> bool: return f.distance_to(g) > 2.9) and Ch1.refuse({"k": "furnace", "x": g.x, "y": Land.height(g.x, g.y), "z": g.y, "a": 0.0}) == "" and not Build.bars(g.x, g.y, Land.height(g.x, g.y) + 0.5): free.append(g)
+	var hearth_at := Vector2.INF
+	for k: String in ["charClamp", "furnace", "smithHearth"]:
+		if free.is_empty(): break
+		var g: Vector2 = free.pop_front()
+		await _laid(k, g)
+		if k == "smithHearth": hearth_at = g
+	for w: Array in [["charClamp", "charcoal", 1], ["furnace", "copperBar", 4]]:
+		var q: Variant = Play.pieces(w[0])[0] if not Play.pieces(w[0]).is_empty() else null
+		if q == null: continue
+		await walk(q.x, q.z, 1.9, 40.0, false)
+		look(q.x, q.z)
+		await step(6)
+		say("   at the %s: '%s'" % [w[0], label()])
+		await eye(w[0])
+		tap(KEY_E)
+		await secs(0.8)
+		await eye(w[0] + "_open")
+		for i in int(w[2]): await _worked(w[1])
+		if UI.is_open(): tap(KEY_TAB)
+		await secs(0.4)
+	free.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(hearth_at) < b.distance_to(hearth_at))
+	if not free.is_empty(): await _laid("anvil", free[0])
+	var v: Variant = Play.pieces("anvil")[0] if not Play.pieces("anvil").is_empty() else null
+	if v:
+		await walk(v.x, v.z, 1.6, 40.0, false)
+		look(v.x, v.z)
+		await step(6)
+		say("   at the anvil: '%s'; the hearth %.1f m off" % [label(), hearth_at.distance_to(Vector2(v.x, v.z))])
+		tap(KEY_E)
+		await secs(0.8)
+		await eye("anvil_open")
+		await _worked("copperAxe")
+		await eye("axe")
+		if UI.is_open(): tap(KEY_TAB)
+	await secs(3.0)
+	say("   %.0f s of work; %s; he follows %s" % [secs_played - t0, bag(), followed()])
+	await meet("Arnor", 120.0)
+	await eye("done")
+
+func _laid(k: String, g: Vector2) -> void:
+	await walk(g.x, g.y, 3.0, 40.0, false)
+	await secs(2.0)
+	var o := {"k": k, "x": g.x, "y": Land.height(g.x, g.y), "z": g.y, "a": 0.0}
+	if not Builder.may(k) or not Play.can(Builder.price(k)):
+		say("!! %s: may %s, costs %s, has %s" % [k, Builder.may(k), Builder.price(k), bag()])
+		return
+	if Build.place(k, o.x, o.y, o.z, 0.0) == null: say("!! %s does not stand there" % k)
+	else: Play.pay(Builder.price(k))
+
+## Begun on the open board and waited for.
+func _worked(it: String) -> void:
+	var R := Play.known().filter(func(r: Dictionary) -> bool: return r.it == it)
+	if R.is_empty() or not Crafting.begin(R[0]):
+		say("!! %s: %s; %s" % [it, "not known" if R.is_empty() else "not begun, asks for %s" % [R[0].c], bag()])
+		return
+	var t := secs_played
+	await until(func(): return Crafting.job.is_empty(), 60.0)
+	say("   %s in %.0f s" % [it, secs_played - t])
