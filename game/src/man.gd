@@ -371,6 +371,7 @@ static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> 
 	# struck, he gives a little and springs back
 	var sq: float = b.get("sq") if b.get("sq") else 0.0
 	m.f.scale = Vector3(1.0 + 0.07 * sq, 1.0 - 0.11 * sq, 1.0 + 0.07 * sq) * m.f.size
+	if b is Foe and b.brain: b.brain.pose(m, dt)
 	m.tick(dt)
 	if w == "bow": m._show_string(b.d < 60.0)
 
@@ -516,6 +517,7 @@ var _known := false
 ##   asks: called with this Man just before he is moved, to have the last word (rite.gd); held: he carries it though he stands; clip: a movement of his own ("eat", "bless", "tend"), with rate; floor: the ground's height at (x, z); hit: called as his stroke lands; far
 static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var m := of(q.fig)
+	if m is TrollFolk: return (m as TrollFolk).lives(q, dt, o)
 	if not m._known: m._meet(q)
 	m.ask()
 	m.p = Vector3(q.x, q.y, q.z)

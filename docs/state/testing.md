@@ -14,7 +14,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The frame rate, sixteen places in real time (nobody else on the card, Robin's browser neither: `nvidia-smi` must say a few per cent; else run the old and the new version in turn and compare) | `W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 out=C:/folder` |
 | The newer fighting rules (shields that hold, throws, leaps, the glow, the crossbow, every weapon) | `sh tools/run.sh bot=arms_test only=shields,throws,leaps,ripe,cross,all` ; pictures `bot=arms_look` |
 | The rite, looked at over time, and its rules | `sh tools/play.sh rite_look rules C:/folder`; pictures: `rite_look village C:/folder every=2 from=0 to=70 season=winter place=1` (`own`, `brief`, `stone`). In other tests: `by_ar()`, `take_ar()`, `stones_up()`, `rite_over()` in `bot.gd` |
-| Lightning, near, far and in the clouds | `sh tools/play.sh bolt_look all C:/folder` |
+| Lightning: its rules, the drawing itself over the sea, near, by day, in storm, far | `sh tools/play.sh bolt_look rule,shapes,near,day,storm,far C:/folder` |
 | The small quests: the deal, a hunt asked, counted, told and paid, the wolf's altar, Arnor's three | `sh tools/run.sh bot=tasks_test only=deal,whole,altar,arnor` |
 | How much game there is and how far to the nearest; the butcher's tables; a boar cut up in Torstensdal | `sh tools/run.sh bot=game_count` |
 | Running with a beast on his shoulders, its pace and its price | `sh tools/run.sh bot=carry_run` |
@@ -48,6 +48,7 @@ beyond the edge back into it). For less than a second after it opens a sliver of
 
 `sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
 does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
+`bot=runes_look only=all` tries each on living foes and lays four moments of it on a sheet; `bot=runes_cairn` the cairn on Vardey and its rune; `bot=runes_saves` old saves.
 `bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
 
 ## A save opened again

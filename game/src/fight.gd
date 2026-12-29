@@ -326,7 +326,8 @@ static func _step_in(foe: Foe, reach: float, t: float, most: float, close := 0.6
 static func _wood_or_stone(tool: Variant) -> Variant:
 	var h: Hero = Main.it.hero
 	for yaw: float in [Main.it.view.yaw, h.yaw]:
-		var q: Variant = Gather.before(h, yaw, tool)
+		var q: Variant = WaysIn.before(h, yaw)
+		if q == null: q = Gather.before(h, yaw, tool)
 		if q: return q
 	return Quarry.hard(h, Main.it.view.yaw) if Gather.is_pick(tool) else null
 
@@ -530,6 +531,7 @@ static func _sweep() -> void:
 			continue
 		var near := Geometry3D.get_closest_points_between_segments(b[0], b[1], q.p + Vector3(0, 0.2, 0), q.p + Vector3(0, q.K.tall, 0))
 		var there: bool = near[0].distance_to(near[1]) < q.K.r + 0.20
+		if q is Troll: there = q.finds(b[0], b[1]) < 0.06
 		if there or over or q == _cut.foe and o.t >= T: _bite(q, near[0])
 	if _cut.is_empty(): return
 	if o.t >= T and _cut.met.is_empty() and _cut.thing and not _cut.has("bit"):
@@ -550,6 +552,10 @@ static func _bite(q: Foe, at: Vector3) -> void:
 	var u := Vector3(q.p.x - h.p.x, 0.0, q.p.z - h.p.z).normalized()
 	if _cut.kind != "spear" and _cut.kind != "fist": at += _along * 0.20      # where the blade will be when the breath is held
 	at = Vector3(q.p.x, clampf(at.y, q.p.y + q.K.tall * 0.35, q.p.y + q.K.tall * 0.86), q.p.z) - u * q.K.r * 0.75
+	if q is Troll:      # what is within the blade's reach of him: a leg, a hand, his head when he is down
+		var e := _blade()
+		q.finds(e[0], e[1])
+		at = q._struck_at
 	stat.hits += 1
 	if _cut.tool == "cudgel" and Data.items().CUTS.has(q.k) and not q.K.has("boss") and q.hp < q.K.hp * 0.4:
 		q.lay(h.p)   # the cudgel lays a tired beast out, and does not kill it
@@ -700,6 +706,9 @@ static func _bash_lands() -> void:
 		Snd.say("thud", 1.0 if foot else 0.7, 1.05 if foot else 0.9)
 		hold(FEEL.stop.bash)
 		nudge("bash")
+	else:
+		var way: Variant = WaysIn.before(h, h.yaw)      # his shoulder or his foot against a barred door
+		if way: WaysIn.beat(way, 0.6, h.p)
 
 # ---------------------------------------------------------------- struck
 
@@ -714,7 +723,7 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	var u := Vector3(h.p.x - b.p.x, 0.0, h.p.z - b.p.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(b.yaw), 0, cos(b.yaw))
 	var off := absf(angle_difference(h.yaw, atan2(-u.x, -u.z)))
-	var up: bool = rmb and not shoots() and (h.one.is_empty() or h.one.has("bash")) and not h.heavy and off < 1.35
+	var up: bool = not A.has("crush") and rmb and not shoots() and (h.one.is_empty() or h.one.has("bash")) and not h.heavy and off < 1.35
 	var boss: bool = b.K.has("boss")
 	Play.hurt()
 	if up and raised < (FEEL.parry_boss if boss else FEEL.parry):
@@ -1318,7 +1327,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var sk: Skeleton3D = b.fig.sk
 	for i in sk.get_bone_count():
 		var n := sk.get_bone_name(i)
-		if n in ["body", "root"] or n.contains("ear") and not n.contains("Fore") or n.contains("eye") or n.contains("jaw") or n.contains("tail") or n.contains("Toe") or n.contains("Hand") or n.contains("Foot") or n.ends_with("_to"): continue
+		if n in ["body", "root", "prop"] or n.contains("ear") and not n.contains("Fore") or n.contains("eye") or n.contains("jaw") or n.contains("tail") or n.contains("Toe") or n.contains("Hand") or n.contains("Foot") or n.ends_with("_to"): continue
 		var q := (sk.global_transform * sk.get_bone_global_pose(i).origin).distance_squared_to(a.p)
 		if q < m:
 			m = q

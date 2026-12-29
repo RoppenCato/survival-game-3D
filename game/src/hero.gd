@@ -222,7 +222,7 @@ func dress(w: Dictionary) -> void:
 	var thick: bool = Garb.PIECE.has(w.get("tunic"))
 	if w.get("cloak") and fig.parts.has(w.cloak): fig.parts[w.cloak].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail
 	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
-	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", 0.034 if w.get("cloak") else 0.0)      # its collar over the cloak
+	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", -0.034 if w.get("cloak") else 0.0)      # its collar over the cloak, before and behind
 	if not w.get("cloak"): hang.still_capes()
 	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
 	fists()
@@ -263,7 +263,7 @@ func _stow(dt: float, o: Dictionary) -> void:
 		_press(under)
 	S.pad = Vector2(0.065, -0.09) if wear.get("cloak") else Vector2.ZERO
 	_lies = toward(_lies, 1.0 if stoops else 0.0, 6.0, dt)
-	S.pad.x -= 0.045 * _lies      # it lies on his back as he goes bent, and hangs there no longer
+	S.pad += Vector2(-0.075, 0.30) * _lies      # it lies on his back as he goes bent, its foot in to him, and hangs there no longer
 
 ## What hangs down his back lies under the shield when it is there: his braids do not fly out through the boards, and of a cloak only the end below its rim swings freely.
 func _press(on: bool) -> void:
@@ -344,7 +344,7 @@ static func _boards(x: float, z: float) -> float:
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
 	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
-	g = maxf(g, Tops.floor_at(x, z, y, up))
+	g = maxf(g, maxf(Tops.floor_at(x, z, y, up), RuneRoad.top()))
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -556,7 +556,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), maxf(Frost.top(p.x, p.z, p.y), RuneRoad.top()))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -1098,7 +1098,7 @@ func _face(dt: float) -> void:
 	m.set_blend_shape_value(2, _grit)
 	var t: Variant = one.get("track")
 	var T := Strokes.TRACK
-	var k := "fist" if rung and climbs or heavy else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
+	var k := "fist" if rung and climbs or heavy and RaidLoot.held() == null else "open" if heavy or swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
 	grasp("R", k)
 	grasp("L", k)
 

@@ -23,17 +23,14 @@ Looked through on 2026-12-28 (task B6). First what is known to go wrong, then wh
 | Trap | What we do |
 | --- | --- |
 | **GDScript is some thirty times slower than the browser's JavaScript** | Nothing goes through all 48,000 things each frame: grids of 4 or 5 m (`Things.near`, `Gather.around`), and the picture's work in shaders |
-<<<<<<< HEAD
-| **A `static var` made out of another script's `static var` is empty when the two know each other** (`Ways.TWIN` out of `Strokes.TRACK`, 2026-12-29): which is read first changes when somebody adds a script | Such a one is made in its `get`, when first asked for |
-=======
-| **A `static var` worked out from another class's `static var` depends on which script is read in first.** Where the classes know each other in a ring (Strokes, Body, Fig, Man, Ways) it is empty at times, after a change in quite another file | Look it up at first use (`Ways.does`), never at load; or make the table as the game begins (`Fight.table()`, called first in `Main._ready`) |
->>>>>>> trunk
+| **A `static var` made out of another script's `static var` is empty when the two know each other in a ring** (`Ways.TWIN` out of `Strokes.TRACK`, 2026-12-29): which is read first changes when somebody adds a script, so it can break after a change in quite another file | Looked up at first use (`Ways.does`, or in its `get`), never at load; or make the table as the game begins (`Fight.table()`, called first in `Main._ready`) |
 | **`static var` lives on when the scene is set up anew** (a new game, another save) | Every module sets its own back in `start()` |
 | **Numbers read from JSON are all floats**: `{4.0: ...}` is not `{4: ...}`, and an index of 3.0 faults | `int()` where a number is a name or an index; saves are written with `var_to_str`, which keeps the kinds |
 | **A lambda takes a copy of a plain number** and cannot change it outside | What a lambda changes is in a dictionary |
 | **`Callable` on something that was freed** faults a second later | Waiting is done by `Play.later`, in the game's own time, and is dropped with the game |
 | **`queue_free` in the middle of going through a list** | Lists are gone through backwards, or over a copy |
 | **Things made straight on the RenderingServer are never freed** | `Things` frees its own when it leaves the tree |
+| **`PROJECTION_MATRIX[1][1]` is negative in a shader** (the picture is upside down on Vulkan): a least thickness "so many points of the picture" reckoned with it is a negative number, and `max()` never takes it. The lightning was a wire for a day | `abs(PROJECTION_MATRIX[1][1])` (`bolt.gdshader`; `trail.gdshader` still has it without) |
 | **See-through materials are neither sorted well nor drawn many at once** | Leaves are cut out, never see-through; see-through are only the sea, rings, mist and marks |
 | **A save written while the game falls over is half a save** | Written beside and moved over (`Play.save`) |
 | **`Input` keeps a key down when the window loses the keyboard** | `Hands.drop()` when it does |

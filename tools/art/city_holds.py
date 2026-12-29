@@ -16,12 +16,8 @@ def hits(T, a, b):
     if not len(T): return 0
     d = b - a; e, f = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; p = np.cross(d, f); k = (e * p).sum(1); k = np.where(np.abs(k) < 1e-12, 1e-12, k); s = a - T[:, 0]; u = (s * p).sum(1) / k; q = np.cross(s, e); v = (q @ d) / k; t = (f * q).sum(1) / k
     return int(((u >= 0) & (v >= 0) & (u + v <= 1) & (t >= 0) & (t <= 1)).sum())
-if __name__ == '__main__':
-    G, want = sys.argv[1], sys.argv[2:]; n = bad = 0
-    for name, r in D.items():
-        path = os.path.join(G, name + '.glb')
-        if want and name not in want or not os.path.exists(path): continue
-        T = near(path); told = []; n += 1
+def holds(q):
+        name, path = q; r = D[name]; T = near(path); told = []
         for o in r.get('doors', []):
             if not o.get('open'): continue
             a = math.radians(o['yaw']); s, c = math.sin(a), math.cos(a); y = o['y'] + o['h'] * .6; k = [hits(T, (o['x'] + c * u + s * .7, y, o['z'] - s * u + c * .7), (o['x'] + c * u - s * .3, y, o['z'] - s * u - c * .3)) for u in (-o['w'] * .25, 0, o['w'] * .25)]
@@ -31,10 +27,16 @@ if __name__ == '__main__':
             if L < .6 or hi - lo < 1.5: continue
             s, c = (z1 - z0) / L, -(x1 - x0) / L; e = h + .6; seen = 0
             for t in (.2, .5, .8):
-                for y in (min(max(lo, r.get('floor', 0)) + .35, hi - .2), min(max(lo, r.get('floor', 0)) + 1.1, hi - .5)): x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t; seen += hits(T, (x + s * e, y, z + c * e), (x - s * e, y, z - c * e)) > 0
+                for y in (min(max(lo, r.get('floor', 0)) + .35, hi - .2), min(max(lo, r.get('floor', 0)) + 1.1, hi - .5), (lo + hi) / 2): x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t; seen += hits(T, (x + s * e, y, z + c * e), (x - s * e, y, z - c * e)) > 0
             if not seen: told.append('nothing seen of the wall %s' % w)
         for o in r.get('lamps', []):
             if np.abs(T[:, 0] - (o['x'], o['y'], o['z'])).max(1).min() > .1: told.append('no dish under the lamp %.2f, %.2f, %.2f' % (o['x'], o['y'], o['z']))
-        bad += bool(told)
-        for t in told[:6]: print('%-22s %s' % (name, t))
+        return name, told
+if __name__ == '__main__':
+    from multiprocessing import Pool
+    G, want = sys.argv[1], sys.argv[2:]; L = [(k, os.path.join(G, k + '.glb')) for k in D if not want or k in want]; n = bad = 0
+    with Pool(6) as p:
+        for name, told in p.imap(holds, [q for q in L if os.path.exists(q[1])]):
+            n += 1; bad += bool(told)
+            for t in told[:6]: print('%-22s %s' % (name, t))
     print('CITY HOLDS: %d of %d with data that do not lie on their shape' % (bad, n))

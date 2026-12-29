@@ -406,6 +406,19 @@ static func draw(on: CanvasItem, id: String, at: Vector2, clock: float) -> void:
 					if w > 0.05: _fill(wing, Color("2f3242"))
 				_man(x, G - y, HIM, {"a": -0.9 * w, "p": Vector2(-1, 0), "s": Vector2(-7, 2), "r": Vector2(12, -6), "q": Vector2(8, 6), "t": ""})
 			else: _man(x, G - (80 if u < 0.5 else 0), HIM)
+		"north":
+			_ground()
+			_tree(214, 84)
+			_tree(268, 66)
+			var x := lerpf(52, 396, _k(0.06, 0.94, u))
+			var bows := func(q: float) -> float: return 86.0 * _k(80, 210, q) - 30.0 * _k(290, 390, q)
+			for j in 3:      # the band he runs on and what hangs from it
+				var l := PackedVector2Array()
+				for i in 23:
+					var q := lerpf(minf(70.0, x), x + 26.0, i / 22.0)
+					l.append(_at(q, G - bows.call(q) + [0.0, 6.0, 12.0][j] + 1.5 * sin(q * 0.07 + t * 3.0 + j)))
+				if x > 74.0: c.draw_polyline(l, Color([Color("9fd8b4"), Color("6fbf93"), Color("a58bbd")][j], [0.95, 0.75, 0.5][j]), [7.0, 6.0, 5.0][j], true)
+			_man(x, G - bows.call(x) - (4.0 if x > 80.0 else 0.0), HIM, _runs(u * 6.0))
 		"pin":
 			_ground()
 			_tree(356, 96)

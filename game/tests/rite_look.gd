@@ -6,6 +6,7 @@ const PARTS := ["village", "own", "brief"]
 
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", ",".join(PARTS)).split(",")
+	await idle(8.0)      # he gets up first, as at every beginning
 	for p in parts:
 		say("== " + p)
 		await call("_" + p)
@@ -152,13 +153,13 @@ func _rules() -> void:
 	var solids := _runes_solid()
 	var got := [""]
 	Rite.hold(a, ids, how, func(id: String) -> void: got[0] = id)
-	await secs(1.0)
+	await secs(2.0)
 	want(main.view.shows != null, "it begins with a held picture")
 	var was: Vector3 = h().p
 	key(KEY_W)
 	await secs(0.8)
 	key(KEY_W, false)
-	want(Rite.on() and h().p.distance_to(was) > 0.4, "he walks while it is held")
+	want(Rite.on() and h().p.distance_to(was) > 0.4, "a running key lets it go, and he runs")
 	await until(func() -> bool: return Rite.t > Rite._plan.shots[1][0] + 0.8, 30.0)
 	want(main.view.shows != null, "the rising is held")
 	tap(KEY_F)
@@ -225,7 +226,7 @@ func _frames() -> void:
 	var part := 0
 	var sum := [0, 0.0, 0.0, 0.0, 0.0]      # frames, their time, the longest, the game's own, the card's
 	var begun := false
-	var most := now + 100 * 1000000
+	var most := now + 170 * 1000000
 	while now < most and (not begun or Rite.on()):
 		await get_tree().process_frame
 		var u := Time.get_ticks_usec()

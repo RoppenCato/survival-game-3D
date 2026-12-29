@@ -65,6 +65,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [x] |
 | C8 | Runes in the arena: any of them, at any strength, to try | Norm | [x] |
 | C9 | Names and tales | Lorne, LD | [x] |
+| C10 | The world's own rune, which no altar offers: the North Road, under the top stone of the cairn on Vardey (played through there) | Norm | [x] |
 
 ## D. The waters (what the islands need to exist)
 
@@ -88,7 +89,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | E6 | The trading post, villages and harbour hamlets on both sides of the city, roads to all of them | Vern | [ ] |
 | E7 | Four smaller islands with guarded places: a fishing hamlet, a farm, a village, a church by the sea; and a walled town of its own to the west | Vern | [~] |
 | E8 | The jarl, who does not mind (R): the small places stopped paying him; what he says and offers | Lorne, Vern | [ ] |
-| E9 | Merchants: weapons, cloth, food, a smith's gear, ship's fittings; what they buy | Earl | [~] |
+| E9 | Merchants: weapons, cloth, food, a smith's gear, ship's fittings; what they buy | Earl | [x] |
 
 ## F. The north (Robin: "Make the northern islands with Skuggaby, the trolls and trollvinir")
 
@@ -121,12 +122,12 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| H1 | Weapons of copper and iron: swords in three kinds, bearded axe, Dane axe, spears with broad and long heads, seax, mace, better bows; those of the arena into the game | Earl | [~] |
-| H2 | Shields: painted round shields in patterns, one bound with iron | Earl | [~] |
-| H3 | Armour in sets with helms: padded coat, lamellar of hide, mail short and long, spectacle helm and nasal helm, the jarl's own, the north's furs, one of troll hide | Earl | [~] |
-| H4 | Each seen on him and on others, moving with the body, with an icon | Earl | [~] |
-| H5 | The metals: copper ore, bars, furnace, anvil, the smithy as building pieces; iron by raid and trade | Earl | [~] |
-| H6 | Balance: what each step is worth against what stands in chapter 2 | Earl | [ ] |
+| H1 | Weapons of copper and iron: swords in three kinds, bearded axe, Dane axe, spears with broad and long heads, seax, mace, better bows; those of the arena into the game | Earl | [x] |
+| H2 | Shields: painted round shields in patterns, one bound with iron | Earl | [x] |
+| H3 | Armour in sets with helms: padded coat, lamellar of hide, mail short and long, spectacle helm and nasal helm, the jarl's own, the north's furs, one of troll hide | Earl | [x] |
+| H4 | Each seen on him and on others, moving with the body, with an icon | Earl | [x] |
+| H5 | The metals: copper ore, bars, furnace, anvil, the smithy as building pieces; iron by raid and trade | Earl | [x] |
+| H6 | Balance: what each step is worth against what stands in chapter 2 | Earl | [x] |
 
 ## I. Raiding (Robin: "Implement raiding, and create a raiding simulator in the main menu where I can try out different raids. Think through how it will work and whats good gameplay. Do lots of testing")
 
@@ -161,8 +162,8 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | K1 | The story in quests, few and overarching, each with a gift: the crossing, the jarl, the first raid, copper and the blacksmith, Skuggaby, the troll family's need, the brute in the cave, the thurs | Lorne, Angus | [~] |
 | K2 | Small quests for the south and the north | Lorne, Angus | [x] |
 | K3 | Names: waters, islands, towns, villages, people, what they say | Lorne, LD | [x] |
-| K4 | Arnor brings in the blacksmith (R) once there is copper | Angus | [ ] |
-| K5 | The end of the chapter | Angus | [ ] |
+| K4 | Arnor brings in the blacksmith (R) once there is copper: with it he opens the smithy's pieces, and stands at the hero's own anvil by day | Angus | [x] |
+| K5 | The end of the chapter: everything that carries it done, he comes home, and a card says so once; play goes on (mine) | Angus | [x] |
 
 ## L. Sounds and music (Doug, SD)
 

@@ -336,8 +336,8 @@ static func shop(title: Variant, sub: Variant, rows: Variant) -> void:
 	if _open != "shop": open("shop")
 
 ## The end of what there is.
-static func ending() -> void:
-	if _open != "end": open("end")
+static func ending(of := "") -> void:
+	if _open != "end": open("end", of)
 
 # ---- what of the world he has seen (src/ui/chart.gd) ----
 

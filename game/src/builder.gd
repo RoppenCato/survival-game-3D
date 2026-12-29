@@ -11,7 +11,7 @@ const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "f
 	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
-	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "rug", "bearRug"]],
+	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "rug", "bearRug"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
 const BELT := ["floorP", "wall", "door", "window", "roof", "earth"]
 const BELT_FILE := "user://belt.json"
@@ -91,7 +91,8 @@ static func label(q: String) -> String:
 	if Points.pick >= 0: n += ", by its " + Points.word(Build.KIND[q], Points.pick, ghost.a, Main.it.view.yaw if Main.it else 0.0)
 	return n
 
-static func price(q: String) -> Dictionary:
+static func price(q: String, stood := 0) -> Dictionary:
+	if q == "copperLamp" and Play.pieces(q).size() <= stood: return {}      # the one that was given him
 	return {} if is_brush(q) or Grounds.gratis() else Build.KIND[q].c
 
 static func may(q: String) -> bool:
@@ -356,6 +357,7 @@ static func _judge() -> void:
 	if why == "" and ghost.h <= 0.0:
 		if ghost.taken or ghost.block is Build.Piece: why = "Something stands there already"
 		elif ghost.block != null: why = "Too deep in the rock" if ghost.block.skin != null else "Something stands in the way"
+		elif k in Build.HUNG: why = "It hangs on a wall"
 		elif Build.KIND[k].thing != "": why = "It needs a floor or the ground to stand on"
 		else: why = "Nothing would hold it there"
 	if why == "" and _drowned(): why = "Not through the ice" if Ice.at(ghost.x, ghost.z) > 0.0 else "Not under water"
@@ -461,7 +463,7 @@ static func take_away(p: Build.Piece = null, noted := true) -> void:
 		Snd.say("block", 0.25)
 		UI.note("The beast lies on it")
 		return
-	var c := price(p.k)
+	var c := price(p.k, 1)
 	for q in c:
 		if not Play.room(q): return
 	var his := p.slot >= 0
