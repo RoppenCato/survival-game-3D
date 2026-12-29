@@ -190,7 +190,7 @@ p.folk('kvist', troll='kvist', beat=[U(5.6, 35.4, 3.9), U(3.4, 36.6, 3.4), U(-4.
 for name, calling, woman in (('Torgrim', 'fisher', False), ('Alfhild', 'weaver', True), ('Ketil', 'woodcutter', False), ('Yrsa', 'fisher', True), ('Hallbjorn', 'elder', False), ('Signy', 'weaver', True), ('Orm the Quiet', 'farmer', False), ('Dagny', 'farmer', True)): p.folk(name, calling, woman)
 
 for L in ([(54, -67), (62, -71.5), (72, -71), (82, -67), (88, -57), (91.5, -45), (88, -30)], [(-36, -66.5), (-46, -64), (-55, -52), (-59, -41), (-56, -33)]): k.path(L, 2.)       # along the houses up on the slopes
-for x, z, s_ in ((-15, -72, 1.), (34.5, -75, 1.1), (42, -83, .9), (-24, -79, 1.15), (-31, -10, .8), (25, -12.5, .75), (66, -88, 1.), (92, -70, 1.1), (-57, -66, 1.), (-66, -24, .9), (60, -30, .8), (99, -22, 1.)): k.put(f'pine_{w.rng.integers(1, 4)}', x, z, float(w.rng.uniform(0, 360)), s_)
+for x, z, s_ in ((-14.5, -76, 1.), (34.5, -75, 1.1), (42, -83, .9), (-24, -79, 1.15), (-31, -10, .8), (25, -12.5, .75), (66, -88, 1.), (92, -70, 1.1), (-57, -66, 1.), (-66, -24, .9), (60, -30, .8), (99, -22, 1.)): k.put(f'pine_{w.rng.integers(1, 4)}', x, z, float(w.rng.uniform(0, 360)), s_)
 p.put('campfire_base', -27, 8.5).put('logSeat', -28.8, 9.6, 60).put('logSeat', -25.4, 9.9, 300).put('logSeat', -27, 6.4, 0)       # where those sit who mend nets
 
 # ---- the ways out of it

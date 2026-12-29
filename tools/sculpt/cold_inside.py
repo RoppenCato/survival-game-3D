@@ -121,6 +121,13 @@ def paneled(b, h, y, sg, x0, x1, z0, z1, seed=0, c=SMOKED):
     b += boards((x0, y, z0), (0, 0, z1 - z0), (x1 - x0, 0, 0), int((x1 - x0) / .2), seed, c, nv=3, both=True); b += beam((x0, y - sg * .03, z1), (x1, y - sg * .03, z1), .06, .08, PALE, V(0, 0, 1), seed)
 
 
+def hang(h, *L):
+    """cloths against a wall: (name, side, along, z of its top[, size]); side 1 the right, 2 the back, 3 the left; along: y, or x at the back. Just inside the logs and turned as the wall bows, never half in them"""
+    for q in L:
+        s, u = q[1], q[2]; e = .05; m = 0 if s == 2 else float(h.hw(u + e) - h.hw(u - e)) / (2 * e); N = V(0, 1, 0) if s == 2 else V(1 if s == 1 else -1, -m, 0) / math.hypot(1, m)
+        p = (V(u, h.y1, 0) if s == 2 else V((1 if s == 1 else -1) * float(h.hw(u)), u, 0)) - N * (h.r + .03); props(h, (q[0], p[0], p[1], q[3], -math.degrees(math.atan2(N[0], N[1])), *q[4:]))
+
+
 def props(h, *L):
     """loose things: (name, x, y, z, yaw in degrees[, size]); yaw 0 looks toward the door"""
     for q in L: h.d['things'].append([q[0], round(q[1], 2), round(q[3], 2), round(-q[2], 2), round(math.radians(q[4]), 3)] + ([q[5]] if len(q) > 5 else []))
