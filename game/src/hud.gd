@@ -11,6 +11,7 @@ var ms := 0.0
 var mini: UiMini
 var bars: UiSlate
 var belt: UiSlate
+var stones: UiSlate          ## the runes of his moves (src/ui/charge.gd)
 var world: UiSlate
 var words: UiSlate
 var news: UiSlate
@@ -70,6 +71,7 @@ func _ready() -> void:
 	slips = UiSlate.on(self, UiSlips.paint)
 	bars = UiSlate.on(self, _draw_bars)
 	belt = UiSlate.on(self, _draw_belt)
+	stones = UiSlate.on(self, UiCharge.paint)
 	words = UiSlate.on(self, _draw_words)
 	news = UiSlate.on(self, _draw_news)
 
@@ -97,6 +99,8 @@ func tick(dt: float) -> void:
 	var playing: bool = panel == "" and Main.it.view.shows == null      # while something is shown to him the glass is clear
 	bars.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
+	stones.visible = belt.visible
+	if stones.visible: UiCharge.tick(dt, stones)
 	world.visible = playing
 	mini.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
@@ -116,6 +120,7 @@ func fresh() -> void:
 	slips.queue_redraw()
 	bars.queue_redraw()
 	belt.queue_redraw()
+	stones.queue_redraw()
 	words.queue_redraw()
 	news.queue_redraw()
 
@@ -156,8 +161,9 @@ func _draw_bars(c: Control) -> void:
 		var b: Dictionary = Play.S.buffs[k]
 		if k == on: c.draw_arc(p, 25.0, 0.0, TAU, 48, UiLook.BRIGHT, 1.6, true)
 		UiLook.put(c, "ring", p, 1.08)
-		if Play.ITEM.has(k): UiLook.draw_icon(c, k, p, 30.0)
-		var long: float = Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
+		var icon: String = b.get("icon", k)
+		if Play.ITEM.has(icon): UiLook.draw_icon(c, icon, p, 30.0)
+		var long: float = b.long if b.has("long") else Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
 		c.draw_arc(p, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.4, true)
 		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 35), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
 
@@ -193,7 +199,7 @@ func belt_at(i: int) -> Vector2:
 
 func _draw_belt(c: Control) -> void:
 	if Builder.on:
-		UiPieces.belt(c, size, Build.parts.size() < 16)
+		UiPieces.belt(c, size, Builder.shows_keys())
 		return
 	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
 	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))
@@ -273,6 +279,8 @@ func _draw_world(c: Control) -> void:
 	_thrown(c)
 	if not Play.S.cook.is_empty(): _over_fires(c)
 	_foes(c)
+	RuneMarks.draw(c, seen)
+	RuneGifts.draw(c, seen)
 	if hint and hint.has("x"): _prompt(c)
 	else: _whose = ""
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()

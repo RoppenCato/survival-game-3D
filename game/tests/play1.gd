@@ -175,13 +175,11 @@ func _blot() -> void:
 	await pic("laid", {"dist": 5.0, "pitch": 0.25})
 	if not want(await use("Wait for dusk"), "he waits for dusk: %s, blot %s, hour %.1f" % [label(), Play.S.c1.get("blot"), Play.S.day.t]): return
 	await until(func(): return Ch1.riting(), 5.0)
-	for i in 44:
+	for i in 70:
 		if not Ch1.riting(): break
 		await secs(1.0)
-		if i in [1, 4, 8, 12, 16, 19, 22, 23, 24, 26, 30]: await pic("rite%d" % i)
-	await secs(2.0)
-	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
-	await talk("Take up the stone")
+		if i in [3, 7, 12, 19, 24, 32, 36, 40, 47, 48, 50, 58]: await pic("rite%d" % i)
+	await take_ar()
 	want(Play.S.runes.has("ar") and Play.S.did.has("rite"), "the first rune: %s" % [Play.S.runes])
 	Ch1.morning()
 	await _hour(9.0)
@@ -265,11 +263,11 @@ func _altar() -> void:
 	await idle()
 	if not want(await use("Hold the blót"), "he holds the blót: " + label()): return
 	await until(func(): return Runes.riting(), 5.0)
-	await secs(1.0)
-	await pic("own0")
 	await secs(3.0)
+	await pic("own0")
+	await secs(8.0)
 	await pic("own1")
-	await secs(5.0)
+	want(await stones_up(), "the stones stand and wait")
 	var up := Rite.up
 	want(up.size() == 3, "three stones: %s" % [up.map(func(e): return e.id)])
 	await tp(up[1].at.x + 0.3, up[1].at.z + 1.1, up[1].at.x, up[1].at.z)
@@ -278,7 +276,7 @@ func _altar() -> void:
 	want(await use("Take"), "he takes " + id)
 	await secs(1.0)
 	await pic("own3", {"dist": 6.0, "pitch": 0.12})
-	await until(func(): return not Runes.riting(), 12.0)
+	await until(func(): return not Runes.riting(), 24.0)
 	want(Runes.on(id), "it is his and awake: %s" % [Play.S.bound])
 	Ch1.morning()
 	want(Play.S.season == "winter", "winter by morning")
@@ -288,7 +286,7 @@ func _altar() -> void:
 	await tp(X + 2.0, Z - 6.0, X, Z)
 	await pic("own4", {"dist": 5.0, "pitch": 0.25})
 	var other: Array = Runes._shelf.filter(func(q): return not Runes.on(q[0]))[0]
-	await tp(other[2].x + 0.4, other[2].z - 0.9, other[2].x, other[2].z)
+	await tp(other[2].x + 0.1, other[2].z - 0.45, other[2].x, other[2].z)
 	await pic("own5", {"dist": 3.5, "pitch": 0.2})
 	want(await use("Wake"), "he wakes %s: %s" % [other[0], label()])
 	await idle()
@@ -299,7 +297,7 @@ func _altar() -> void:
 func _made() -> void:
 	await _hour(11.0)
 	var s := _ground()
-	for q in [["bench", -1.6, 0], ["hearth", 1.4, 0.4], ["loom", 0, -1.7]]:
+	for q in [["bench", -1.6, 0], ["hearth", 1.4, 0.4], ["loom", 0, -1.7], ["charClamp", -1.9, 2.2], ["furnace", 1.9, 2.2], ["anvil", 0, 2.2], ["smithHearth", 0.2, 3.9]]:
 		if Build.place(q[0], s.x + q[1], Land.height(s.x + q[1], s.y + q[2]), s.y + q[2], 0.0) == null: say("!! %s not placed" % q[0])
 	await tp(s.x, s.y + 0.4, s.x, s.y - 4.0)
 	var made := []

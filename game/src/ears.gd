@@ -13,7 +13,7 @@ const NEEDLES := ["pine", "oldPine", "spruce"]
 ## Music. The first number is where a place's song begins, the second where it ends: between them it stays as it is, so it never flips at an edge.
 const VILLAGE := [3.0, 16.0]   ## metres outside its ground
 const SONG := ["big", "hamlet", "town", "village", "farm", "post"]                          ## which places have the village's song: no ruin, nor the fisherman alone on his island
-const MOUNTAIN := [40.0, 32.0]                           ## metres over the sea
+const MOUNTAIN := [18.0, 10.0]                           ## metres over where the fells begin (Waters.it.fells), to come and to go
 const SEA := [-28.0, -14.0]                              ## metres from the shore
 const FIGHT := 25.0            ## what hunts him from further off than this is not yet a fight
 const AFTER := 5.0             ## seconds the fight still counts when nothing hunts him any more (it has no music of its own: `Snd.FIGHT_MUSIC`)
@@ -34,7 +34,8 @@ static func start() -> void:
 	_fires = []
 	for f: Dictionary in Village.fires: _fire(Vector3(f.x, f.y, f.z), 1.0 if f.get("big") else 0.7)
 	if Things.fire: _fire(Vector3(Things.fire.x, Things.fire.y, Things.fire.z), 1.0)
-	_fire(Vector3(0, 3.27, 12), 0.6)      # the steading's forge
+	if Waters.at_home(): _fire(Vector3(0, 3.27, 12), 0.6)      # the steading's forge
+	for q: Array in Data.home().get("spots", []): spot(q[0], Vector3(q[1], q[2], q[3]), q[4], q[5] if q.size() > 5 else 1.0)      # what sounds by itself in this water: [what, x, y, z, how wide, how loud]
 
 # ---- places that sound by themselves ----
 
@@ -45,7 +46,7 @@ const SPOTS := {
 	"market": {"day": "city_market", "night": "city_night", "now": [["cart", 25.0, 60.0, 0.7, true], ["hen", 20.0, 50.0, 0.5, true], ["dog", 30.0, 80.0, 0.5, true]]},
 	"street": {"day": "city_street", "night": "city_night", "now": [["cart", 35.0, 90.0, 0.7, true], ["jackdaw", 12.0, 40.0, 0.7, true], ["pigeon", 15.0, 45.0, 0.6, true], ["cat", 60.0, 160.0, 0.5, false], ["dog", 50.0, 140.0, 0.4, false]]},
 	"inn": {"day": "inn", "night": "inn", "now": []},
-	"church": {"day": "church", "night": "church", "now": [["chant", 40.0, 90.0, 0.8, true]]},
+	"church": {"day": "church", "night": "church", "now": [["chant", 40.0, 90.0, 0.8, true]], "bell": [[6.0, 3], [12.0, 5], [18.0, 3]]},      # rung at those hours, so many strokes
 	"castle": {"day": "castle", "night": "castle", "now": []},
 	"smithy": {"day": "", "night": "", "now": [["anvil", 5.0, 14.0, 0.8, true]]},
 	"skuggaby": {"day": "skuggaby", "night": "skuggaby", "now": [["sleigh", 30.0, 80.0, 0.6, false], ["lyre", 50.0, 120.0, 0.7, false], ["creak", 25.0, 70.0, 0.25, false]]},
@@ -70,8 +71,16 @@ static func forget() -> void:
 	spots.clear()
 	for n: String in _sounding: Snd.bed(n, 0.0)
 	_sounding.clear()
+	_laid = false
+
+## The places a water names itself (`spots` in its home.json: what, x, y, z, how wide; `p.sound(...)` in tools/world/water.py) are laid once.
+static var _laid := false
+static func _own() -> void:
+	_laid = true
+	for q: Array in Data.home().get("spots", []): spot(q[0], Vector3(q[1], q[2], q[3]), q[4])
 
 static func _spots(p: Vector3) -> void:
+	if not _laid: _own()
 	var want := {}
 	var where := {}
 	var dark := smoothstep(0.35, 0.75, Sky3.now.night as float)
@@ -79,6 +88,7 @@ static func _spots(p: Vector3) -> void:
 	for s: Dictionary in spots:
 		var to := s.at as Vector3 - p
 		var d := to.length()
+		if (SPOTS[s.what] as Dictionary).has("bell"): _bell(s, d, now)
 		if d > s.wide * 3.0: continue
 		var k: float = s.loud * (1.0 if d < s.wide else pow(1.0 - (d - s.wide) / (s.wide * 2.0), 2.0))
 		var side: Variant = null if d < s.wide else p + to.normalized() * (d - s.wide * 0.8)
@@ -100,6 +110,18 @@ static func _spots(p: Vector3) -> void:
 	_sounding = want
 	for n: String in want: Snd.it._bed(n, want[n], 12000.0, 1.2, where[n])
 
+## The bell in the tower: heard over the whole city (its own reach is 90 m to half), and never by him who comes an hour late.
+static func _bell(s: Dictionary, d: float, now: float) -> void:
+	var h := Sky3.hour
+	var was: float = s.get("hour", h)
+	s.hour = h
+	for q: Array in SPOTS[s.what].bell:
+		if was < q[0] and h >= q[0] and h - was < 0.5: s.strokes = q[1]; s.stroke_at = now
+	if s.get("strokes", 0) <= 0 or now < s.stroke_at: return
+	s.strokes -= 1
+	s.stroke_at = now + 3.4
+	if d < 700.0: Snd.at("church_bell", s.at + Vector3.UP * 16.0, 1.0)
+
 static func _fire(at: Vector3, loud: float) -> void: _fires.append([at, loud, Houses.room_at(at.x, at.z)])
 
 ## On the world's clock, for the start screen too, where nothing else moves.
@@ -115,6 +137,10 @@ static func tick(_dt: float) -> void:
 
 # ---- the place ----
 
+## Which ship he sails, by its name in Keels.KIND: how the water sounds along her.
+static var ship := "karve"
+const SIZE := {"faering": "small", "karve": "mid", "karve2": "mid", "snekke": "great", "skeid": "great", "knarr": "great"}
+
 static func _round(h: Hero) -> Dictionary:
 	var N := Sky3.now
 	var p := h.p
@@ -124,10 +150,10 @@ static func _round(h: Hero) -> Dictionary:
 	var e := {
 		"night": N.night, "dusk": N.dusk, "season": Sky3.season, "rain": 1.0 if on.get("rite") else maxf(N.rain, N.snow),      # at the rite too birds and crickets are still
 		"wind": clampf((N.wind - 0.3) / 1.8, 0.0, 1.0),
-		"fells": clampf((p.y - 22.0) / 14.0, 0.0, 3.0),
+		"fells": clampf((p.y - Waters.it.fells) / 14.0, 0.0, 3.0),
 		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0) * (1.0 - Ice.calm(p.x, p.z)), "sea_at": _water_at(p, coast),
 		"snow": N.lie, "ice": Ice.grown * clampf(1.0 - coast / 80.0, 0.0, 1.0), "trees": Wild.wood, "leafy": 1.0, "trees_at": [],
-		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "inside": _shut_in(p), "cave": ""}
+		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "hull": SIZE.get(ship, "mid") if S.aboard == 3 else "small", "inside": _shut_in(p), "cave": ""}
 	if aboard:
 		var b: Hull = Ship.at() if S.aboard == 3 else Boat.at()
 		if b: e.sail = clampf(absf(b.v) / (9.6 if S.aboard == 3 else 5.0), 0.0, 1.0) * (1.0 if S.aboard == 3 else 0.6)
@@ -186,8 +212,8 @@ static func _fresh(e: Dictionary, p: Vector3) -> void:
 			var d := maxf(0.0, o.distance_to(c) - q.r)
 			if d < LAKE:
 				var to: Vector2 = o if d == 0.0 else c + (o - c).normalized() * q.r
-				e.lake = maxf(e.lake, (1.0 - d / LAKE) * (1.0 - Ice.grown))
-				e.ice = maxf(e.ice, Ice.grown)
+				e.lake = maxf(e.lake, (1.0 - d / LAKE) * (1.0 - Ice.lakes))
+				e.ice = maxf(e.ice, Ice.lakes)
 				e.lake_at = Vector3(to.x, q.y, to.y)
 			continue
 		var P: Array = q.pts
@@ -260,14 +286,16 @@ static func ground(h: Hero, deck: bool) -> String:
 		return "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
 	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
 	if h.on: return Tops.feels(h.on)
-	if deck or Hero._boards(p.x, p.z) > 0.0: return "wood"
+	if deck or Hero._boards(p.x, p.z) > 0.0: return "rock" if Things.on_stone(p.x, p.z, p.y) else "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"
 	if Skerry.under(p.x, p.z): return "rock"
+	var k := Land.kind_at(p.x, p.z)
+	if k in ["cobble", "flags"]: return "rock"
+	if k == "snow": return "snow"
 	var c := Land.coast(p.x, p.z)
 	if c < 1.6: return "wetsand"
 	if c < 5.6: return "sand"
-	var k := Land.kind_at(p.x, p.z)
 	if k == "gravel": return "gravel"
 	if k == "earth" and Sky3.now.wet > 0.6: return "mud"
 	return "rock" if Land.normal(p.x, p.z).y < 0.78 else "grass"
@@ -294,7 +322,7 @@ static func _music(h: Hero) -> void:
 	_hold("fight", not h.down and Main.it.clock - _fought < (AFTER if on.get("fight") else EVERY))
 	_hold("deep", out and Deep.out() and Deep.one.get("kind", "") in DEEP)
 	_hold("sea", out and S.aboard > 0 and Land.coast(p.x, p.z) < SEA[1 if on.get("sea") else 0])
-	_hold("mountain", out and not late and p.y > MOUNTAIN[1 if on.get("mountain") else 0])
+	_hold("mountain", out and not late and p.y > Waters.it.fells + MOUNTAIN[1 if on.get("mountain") else 0])
 	_hold("village", out and not late and in_village(p, VILLAGE[1 if on.get("village") else 0]))
 	_hold("city", out and not late and in_village(p, VILLAGE[1 if on.get("city") else 0], ["city"]))
 

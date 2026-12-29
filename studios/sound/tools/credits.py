@@ -4,7 +4,7 @@ import sys, os, re, json, importlib
 import new_effects as E
 import band
 SEEN = set(); raw = E._raw
-MARK = (("/work/gen/", "M"), ("/work/theme/", "E"), ("VSCO", "S"), ("VCSL", "S"), ("bsb", "B"), ("weather/ref/cut", "B"), ("oga_creature", "R"), ("oga_wood_cracks", "I"), ("squish", "I"), ("lowpunch", "B"), ("meat_", "P"), ("slap_", "B"), ("splat_", "I"), ("bark_", "B"), ("/ships/ref/cut", "B"), ("/ships/ref/", "B"), ("qubodup_punch", "P"), ("oga_punch", "P"), ("male_grunts", "H"), ("tree_creak", "A"), ("ocean", "J"), ("oga_medieval", "N"), ("sse", "U"), ("melee", "Q"), ("swing_", "Q"), ("kenney", "K"), ("rubberduck", "R"), ("wood_chop", "W"), ("yuralria", "W"))
+MARK = (("/work/gen/", "M"), ("/work/theme/", "E"), ("VSCO", "S"), ("VCSL", "S"), ("bsb", "B"), ("weather/ref/cut", "B"), ("oga_creature", "R"), ("oga_wood_cracks", "I"), ("squish", "I"), ("lowpunch", "B"), ("meat_", "P"), ("slap_", "B"), ("splat_", "I"), ("bark_", "B"), ("/ships/ref/cut", "B"), ("/ships/ref/", "B"), ("qubodup_punch", "P"), ("oga_punch", "P"), ("male_grunts", "H"), ("tree_creak", "A"), ("ocean", "J"), ("beach_waves", "J"), ("sounds/new/drip_", "B, K"), ("oga_medieval", "N"), ("sse", "U"), ("melee", "Q"), ("swing_", "Q"), ("kenney", "K"), ("rubberduck", "R"), ("wood_chop", "W"), ("yuralria", "W"))
 CUT = {"arrowhit": "N", "axe": "N", "seax": "N", "spear": "N", "dagger": "N", "xshot": "N", "whet": "N", "draw": "N"}         # runes/ref/cut: the medieval textures; the rest there is Sardin's
 def mark(p):
     q = p.replace("\\", "/"); b = re.sub(r"_?\d*\.\w+$", "", os.path.basename(q))

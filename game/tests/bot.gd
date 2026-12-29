@@ -73,8 +73,11 @@ func want(ok: bool, t: String) -> bool:
 
 # ---- time ----
 
+signal _never
+
 func step(n := 1) -> void:
 	for i in n:
+		if not is_inside_tree(): await _never      # the game was opened anew under it: the next one goes on (tests/waters.gd)
 		main.step(F)
 		secs_played += F
 		_n += 1
@@ -156,7 +159,7 @@ func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
 ## Runs to a place, round what is in the way and through the door of Arnor's house. True if he got there.
 func go(x: float, z: float, r := 1.2, most := 40.0, stop := Callable()) -> bool:
 	var home := Rect2(-3.6, 19.5, 7.2, 9.0)
-	if home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
+	if Waters.at_home() and home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
 		var way := [Vector2(1.2, 27.2), Vector2(1.2, 30.2)]
 		if home.has_point(Vector2(x, z)): way.reverse()
 		await _run(way[0].x, way[0].y, 0.7, 12.0, stop)
@@ -378,3 +381,20 @@ func pic(name_: String, o := {}) -> void:
 	v.pitch = was[1]
 	v.want = was[2]
 	v.dist = was[3]
+
+## The village's rune: up to the stone the lightning wrote in, and his hand on it (rite.gd).
+func by_ar() -> void:
+	var s: Dictionary = Ch1._stone
+	if s.is_empty(): return say("!! no stone stands by the altar")
+	var a: Dictionary = Ch1.altar()
+	var way := Vector2(a.x + 1.0 - s.x, a.z + 6.0 - s.z).normalized() * 1.3
+	await tp(s.x + way.x, s.z + way.y, s.x, s.z)
+
+func take_ar() -> void:
+	await by_ar()
+	await talk("Lay your hand on the stone")
+
+## Until the stones stand before his own altar and wait for him.
+func stones_up() -> bool: return await until(func(): return Rite.ready(), 60.0)
+## Until the storm he raised is over.
+func rite_over() -> bool: return await until(func(): return not Rite.on(), 100.0)

@@ -37,7 +37,8 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE, "hird": {}, "raids": {}}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
+		"water": Waters.HOME, "places": {}, "here": {}, "hird": {}, "raids": {}}      # which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -246,7 +247,9 @@ static func wear() -> void:
 	h.give("hip", ITEM[belt].model if belt else null)
 	h.torch_on = not wet and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
 	var w := {}
-	for g in ["tunic", "trousers", "shoes", "hood", "cloak"]: w[g] = S.gear.get(g)
+	for g in ["tunic", "trousers", "shoes", "hood", "cloak", "hands"]:
+		w[g] = S.gear.get(g)
+		if Garb.can_dye(w[g]): w[g + "_dye"] = Garb.dyed(w[g])
 	if w != h.wear: h.dress(w)
 
 ## A slot chosen: a thing for the hand is taken or put away, food is eaten, gear is put on.
@@ -622,7 +625,7 @@ static func fires() -> Array:
 static func what() -> Variant:
 	var h = hero()
 	var p: Vector3 = h.p
-	if h.down or S.aboard == 2: return null
+	if h.down or S.aboard == 2 or Keeps.sits(): return null
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:
@@ -677,6 +680,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	Keeps.what(add, p)
 	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
@@ -754,6 +758,7 @@ static func sleep(b: Dictionary) -> void:
 		place_arnor(true)
 		wake_at(b.x, b.z, b.y)
 		did("slept")
+		Keeps.woke(b)
 		save(), 1.6, "Night")
 
 static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> void:
@@ -799,7 +804,8 @@ static func die() -> void:
 		Hull.bereft()
 		Fight.calm(true)
 		if S.bed: wake_at(S.bed.x, S.bed.z, S.bed.y)
-		else: wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
+		elif Waters.at_home(): wake_at(Main.it.wake.x, Main.it.wake.z, null, true)
+		else: wake_at(Crossing.shore().x, Crossing.shore().z, null, true)
 		if Ice.grown > 0.5: S.c1.over = 1     # she lies frozen in where she is: he can walk to her, and if he does not, she comes in spring
 		else: boat_to(h.p)
 		UI.dirty()
@@ -808,6 +814,12 @@ static func die() -> void:
 ## Neither a fall nor the thaw leaves him on an island with no way off it (nobody swims so far): his boat, if she lies by another, has drifted in at the shore nearest to him.
 static func boat_to(p: Vector3) -> void:
 	var here = Land.land_at(p.x, p.z)
+	if S.boat == null and not Waters.at_home() and Ship.at() and here != Land.land_at(Ship.at().x, Ship.at().z):      # there she is all he has
+		var q := _landing(Vector2(p.x, p.z), 4, 63, -1.3)
+		if q.is_empty(): return
+		Ship.put(q.bx, q.bz, q.a)
+		UI.note("She has drifted in at the shore here")
+		return
 	if S.boat == null or here == Land.land_at(S.boat.x, S.boat.z): return
 	if Ship.at() and here == Land.land_at(Ship.at().x, Ship.at().z): return
 	var b := _landing(Vector2(p.x, p.z), 4, 63)
@@ -856,11 +868,11 @@ static func tick(dt: float) -> void:
 	if _save_t > 10.0:
 		_save_t = 0.0
 		save()
-	if not S.seen.has("graves") and at("house") >= 0 and Vector2(h.p.x + 17.0, h.p.z - 4.0).length() < 7.0 and h.speed < 1.0:
+	if not S.seen.has("graves") and at("house") >= 0 and Waters.at_home() and Vector2(h.p.x + 17.0, h.p.z - 4.0).length() < 7.0 and h.speed < 1.0:
 		_grave_t += dt
 		if _grave_t > 2.5: S.seen.graves = 1
 	if randf() < dt: place_arnor(false)
-	if talk and (talk.q.d if talk.q else Main.it.smith.d if talk.who == "Arnor" else 0.0) > 4.5: hush()
+	if talk and (talk.q.d if talk.q else Main.it.smith.d if talk.who == "Arnor" and Main.it.smith else 0.0) > 4.5: hush()
 
 static func _breath(dt: float, h: Variant) -> void:
 	if not h.down and S.hp > 0.0 and now - _hurt_at > 8.0:
@@ -868,7 +880,7 @@ static func _breath(dt: float, h: Variant) -> void:
 		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
 	if h.speed > Hero.SPRINTS and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
 	elif h.hauls(): S.st = maxf(0.0, S.st - dt * 14.0)      # he runs with a beast on his shoulders, at twice the breath (Robin, 2026-12-28)
-	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0)
+	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0 * Garb.eased())
 	if S.st <= 0.0: _winded = true
 	if S.st > 25.0: _winded = false
 	Main.it.hands.wind = S.st > 0.0 and not _winded
@@ -883,11 +895,7 @@ static func save() -> void:
 	if not (keep or trial) or Main.it == null or Main.it.hero == null: return
 	var h = hero()
 	if h.down: return
-	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
-	S.fog = UI.fog()
-	S.built = Build.save()
-	S.painted = Paint.save()
-	S.bodies = Fight.keep()
+	pack()
 	S.when = Time.get_unix_time_from_system()
 	DirAccess.make_dir_recursive_absolute(folder())
 	# written beside and moved over, so that a crash in the middle never hurts the save
@@ -896,6 +904,15 @@ static func save() -> void:
 	f.store_string(var_to_str(S))
 	f.close()
 	DirAccess.rename_absolute(path(slot) + ".new", path(slot))
+
+## What the parts of the world know of themselves is written into S.
+static func pack() -> void:
+	var h = hero()
+	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
+	S.fog = UI.fog()
+	S.built = Build.save()
+	S.painted = Paint.save()
+	S.bodies = Fight.keep()
 
 static func read(n: int) -> Variant:
 	if not FileAccess.file_exists(path(n)): return null
@@ -924,7 +941,7 @@ static func take_over(d: Dictionary) -> void:
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0
 	F.away = false
-	if d.get("isle", 1) != ISLE: _moved(F)
+	if d.get("isle", 1) != ISLE and F.water == Waters.HOME: _moved(F)
 	F.isle = ISLE
 	S = F
 
@@ -988,6 +1005,7 @@ static func settle() -> void:
 		h.drawn = h.p.y
 		h.yaw = S.p[3]
 		Main.it.view.yaw = h.yaw
+	elif Ship.at(): Ship.helm()      # he left off at sea, on his way into this water
 	wear()
 	Fight.put_back(S.bodies)
 	place_arnor(true)
@@ -1016,7 +1034,7 @@ static func chapter_one() -> void:
 	Quests.skip_chapter(0)
 
 ## The shore nearest a place, with water deep enough for a boat before it. from: how near it may be; ways: how many tenths round it is looked for.
-static func _landing(to: Vector2, from := 30, ways := 40) -> Dictionary:
+static func _landing(to: Vector2, from := 30, ways := 40, deep := -0.55) -> Dictionary:
 	var best := {}
 	for i in ways:
 		var a := 1.2 + i * 0.1
@@ -1025,7 +1043,7 @@ static func _landing(to: Vector2, from := 30, ways := 40) -> Dictionary:
 			var at_ := to + o * r
 			if Land.coast(at_.x, at_.y) > 3.4: continue
 			for q in range(3, 24):
-				if Land.height(at_.x + o.x * q, at_.y + o.y * q) < -0.55:
+				if Land.height(at_.x + o.x * q, at_.y + o.y * q) < deep:
 					if best.is_empty() or r < best.r: best = {"r": r, "x": at_.x, "z": at_.y, "bx": at_.x + o.x * (q + 0.5), "bz": at_.y + o.y * (q + 0.5), "a": a}
 					break
 			break

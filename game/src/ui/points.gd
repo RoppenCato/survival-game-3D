@@ -36,6 +36,6 @@ func _draw() -> void:
 	if _m.is_empty() or Main.it == null: return
 	var cam := Main.it.cam
 	for w: Vector3 in _m.theirs:
-		if _m.goes == null or w.distance_squared_to(_m.goes) > 0.0004: _dot(cam, w, 2.4, THEIRS)
-	for i in _m.mine.size(): if i != _m.now: _dot(cam, _m.mine[i], 3.0, MINE)
-	_dot(cam, _m.mine[_m.now], 5.0, NOW)
+		if _m.goes == null or w.distance_squared_to(_m.goes) > 0.0004: _dot(cam, w, 2.8, THEIRS)
+	for i in _m.mine.size(): if i != _m.now: _dot(cam, _m.mine[i], 3.5, MINE)
+	_dot(cam, _m.mine[_m.now], 5.8, NOW)

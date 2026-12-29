@@ -9,8 +9,9 @@ uniform float snow = 0.;           /* 1: the year stands at winter, */
 uniform float gold = 0.;           /* or at autumn */
 uniform float ring = 0.;           /* the radius, if it is round */
 uniform sampler2D seen : filter_linear, repeat_disable;
-const vec2 SEEN0 = vec2(-520., -920.);   /* chart.gd has the same */
-const float SEENS = 2080.;
+uniform vec3 seen_at = vec3(-520., -920., 2080.);   /* the corner of what he has seen and how wide it is: a water's own (chart.gd) */
+#define SEEN0 seen_at.xy
+#define SEENS seen_at.z
 
 /* in whole numbers: with fractions the card reckons a corner two ways, and the squares show */
 float hash(vec2 p) { ivec2 i = ivec2(p); uint h = uint(i.x) * 374761393u + uint(i.y) * 668265263u; h = (h ^ (h >> 13u)) * 1274126177u; return float((h ^ (h >> 16u)) & 65535u) / 65535.; }

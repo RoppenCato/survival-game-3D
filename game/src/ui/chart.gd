@@ -1,15 +1,16 @@
 class_name UiChart
 extends RefCounted
 ## What the big map and the small one are drawn from: the land laid on one sheet, the trees and houses as marks, where he has been, and the places with their names.
-## The sheets are painted once by the graphics card (two pictures of 2048 bits, one to the metre), so that nothing is worked out while he plays.
+## The sheets are painted once by the graphics card (two pictures of 2048 bits, one to the metre in home water), so that nothing is worked out while he plays.
 
-const CORNER := Vector2(-550, -960)       ## of the sheet
-const WIDE := 2048
-const SEEN0 := Vector2(-520, -920)        ## of what he has seen: 208 squares of 10 m; chart.gdshaderinc has the same
+static var CORNER := Vector2(-550, -960)  ## of the sheet (Waters.it.chart)
+static var WIDE := 2048.0                 ## metres it shows
+const BITS := 2048
+static var SEEN0 := Vector2(-520, -920)   ## of what he has seen: 208 squares of 10 m, larger in a larger water (Waters.it.seen)
 const SQUARES := 208
-const SQUARE := 10.0
-const ON_FOOT := 4.4                      ## how far round him it is found, in squares
-const AT_SEA := 9.5
+static var SQUARE := 10.0
+static var ON_FOOT := 4.4                 ## how far round him it is found, in squares
+static var AT_SEA := 9.5
 const NAMES := {4: "place.almey", 5: "place.torsey", 6: "place.hvalsey", 7: "place.ravnsey", 8: "place.selsholm", 9: "place.svanesey"}
 const TREES := {"pine": [0, 1, 2], "oldPine": [3], "birch": [4, 5], "oak": [6, 7], "elm": [8, 9]}
 
@@ -28,6 +29,15 @@ static var _at := Vector2(INF, INF)
 # ---------------------------------------------------------------- the sheets
 
 static func start() -> void:
+	var c: Array = Waters.it.chart
+	var s: Array = Waters.it.seen
+	CORNER = Vector2(c[0], c[1])
+	WIDE = c[2]
+	SEEN0 = Vector2(s[0], s[1])
+	SQUARE = s[2] / float(SQUARES)
+	ON_FOOT = 44.0 / SQUARE
+	AT_SEA = 95.0 / SQUARE
+	_cave = {}
 	_seen = PackedByteArray()
 	_seen.resize(SQUARES * SQUARES * 2)
 	_tex = ImageTexture.create_from_image(_picture())
@@ -44,7 +54,7 @@ static func start() -> void:
 	_lay_heights()
 	_lay_ground()
 
-static func _view(fine: bool, wide := WIDE) -> SubViewport:
+static func _view(fine: bool, wide := BITS) -> SubViewport:
 	var v := SubViewport.new()
 	v.size = Vector2i(wide, wide)
 	v.disable_3d = true
@@ -53,6 +63,7 @@ static func _view(fine: bool, wide := WIDE) -> SubViewport:
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	v.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	UI.it.add_child(v)
+	if wide == BITS and WIDE != BITS: v.set_canvas_transform.call_deferred(Transform2D().scaled(Vector2.ONE * (BITS / WIDE)))      # what is laid on it is given in metres
 	return v
 
 static func _quad(where: Node, r: Rect2, shader: String) -> ColorRect:
@@ -113,6 +124,9 @@ static func _lay_ground() -> void:
 		ground.add_child(t)
 		for q in l.info.fields + l.info.plots:
 			var c := _quad(ground, Rect2(q[0] - q[2] / 2.0 - CORNER.x, q[1] - q[3] / 2.0 - CORNER.y, q[2], q[3]), "")
+			if q.size() > 5:      # a field that lies askew
+				c.pivot_offset = c.size / 2.0
+				c.rotation = -float(q[5])
 			c.color = Color(0, 0, 0.6 if q.size() > 4 and q[4] == "hay" else 1.0)
 			c.material = CanvasItemMaterial.new()
 			c.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -204,6 +218,7 @@ static func _houses() -> Array:
 	var o := []
 	for r in Data.home().roofs: o.append({"x": r[0], "z": r[1] + minf(r[2], r[3]) * 0.25, "pic": 14 if maxf(r[2], r[3]) > 12.0 else 13, "size": clampf(maxf(r[2], r[3]) / 14.0, 0.74, 1.3)})
 	var groups := []
+	if not Waters.at_home(): return o
 	var ruin: Array = Data.home().lands[3].vill[0].box
 	var L: Array = Data.info("info.json").walls + Data.home().walls.filter(func(w): return w[0] > ruin[0] and w[0] < ruin[2] and w[1] > ruin[1] and w[1] < ruin[3])
 	for w in L:
@@ -225,13 +240,21 @@ static func _places() -> void:
 	var words: Dictionary = Text.file("ui")
 	var home: Dictionary = Data.home()
 	isles = []
-	for l in home.lands: isles.append({"id": int(l.id), "x": l.cx, "z": l.cz, "r": l.r, "name": words.get(NAMES[int(l.id)], "") if NAMES.has(int(l.id)) else l.name})
+	for l in home.lands: isles.append({"id": int(l.id), "x": l.cx, "z": l.cz, "r": l.r, "name": words.get(NAMES[int(l.id)], "") if Waters.at_home() and NAMES.has(int(l.id)) else l.name})
 	places = []
-	var wreck: Array = Data.info("info.json").wreck
-	places.append({"pic": "wreck", "x": wreck[0], "z": wreck[1], "name": "The wreck", "rank": 0, "from": 0.5})
-	places.append({"pic": "ruin", "x": -4.0, "z": 20.0, "name": words.get("place.thorgunnastad", ""), "rank": 1, "from": 0.0})
-	for v in home.v_places: places.append({"pic": "ruin" if v.role == "ruin" else "hall" if v.role == "big" else "house", "x": v.x, "z": v.z, "name": v.name, "rank": 5 if v.role == "big" else 3, "from": 0.0})
-	places.append({"pic": "cave", "x": home.mouth.x, "z": home.mouth.z, "name": words.get("place.cave", ""), "rank": 2, "from": 0.45, "small": true})
+	if Waters.at_home():
+		var wreck: Array = Data.info("info.json").wreck
+		places.append({"pic": "wreck", "x": wreck[0], "z": wreck[1], "name": "The wreck", "rank": 0, "from": 0.5})
+		places.append({"pic": "ruin", "x": -4.0, "z": 20.0, "name": words.get("place.thorgunnastad", ""), "rank": 1, "from": 0.0})
+	for v in home.v_places:
+		if v.name == "": continue
+		var great: bool = v.role in ["big", "city", "town"]
+		places.append({"pic": v.get("pic", "ruin" if v.role == "ruin" else "hall" if great else "house"), "x": v.x, "z": v.z, "name": v.name, "rank": v.get("rank", 5 if great else 3), "from": v.get("from", 0.0)})
+	if home.get("mouth"): places.append({"pic": "cave", "x": home.mouth.x, "z": home.mouth.z, "name": home.mouth.get("name", words.get("place.cave", "")), "rank": 2, "from": 0.45, "small": true})
+	for k: String in Waters.it.marks:      # spots with a name that are no village
+		var m: Array = Waters.it.marks[k]
+		var word: Dictionary = Text.file("waters").places.get(k, {})
+		if m[3] == 0 and word: places.append({"pic": "", "x": m[0], "z": m[1], "name": word.name, "rank": 1, "from": 0.7, "small": true})
 	for m in home.marks:
 		if m.k == "varde": places.append({"pic": "cairn", "x": m.x, "z": m.z, "name": "The lookout", "rank": 1, "from": 0.7, "small": true})
 		if m.k == "shelter": places.append({"pic": "", "x": m.x, "z": m.z, "name": "The rock shelter", "rank": 0, "from": 1.6, "small": true})
@@ -263,7 +286,7 @@ static func living() -> Array:
 		if q[1]: o.append({"pic": q[0], "x": q[1].x, "z": q[1].z, "name": "", "over": true})
 	var land = Ch1.land()
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
-	for q in Ch1.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
+	for q in Ch1.clues() + Keeps.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
 	for q in Quests.marks():
 		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true})
 	for q in Play.S.pins: o.append({"pin": q.k, "x": q.x, "z": q.z, "name": "", "over": true, "of": q})
@@ -311,11 +334,14 @@ static func looked() -> void:
 	for k in range(0, _seen.size(), 2): _seen[k + 1] = _seen[k]
 	_due = true
 
-## From the lookout all of home water is seen.
+## From the lookout all of the water is seen.
 static func see_all() -> void:
+	var W := Waters.it
+	var mid := Vector2(470, 90) if Waters.at_home() else Vector2(W.heart[0], W.heart[1])
+	var far := Vector2(910, 975) if Waters.at_home() else Vector2(W.reach[0], W.reach[1])
 	for j in SQUARES:
 		for i in SQUARES:
-			var d := ((Vector2(i, j) + Vector2(0.5, 0.5)) * SQUARE + SEEN0 - Vector2(470, 90)) / Vector2(910, 975)
+			var d := ((Vector2(i, j) + Vector2(0.5, 0.5)) * SQUARE + SEEN0 - mid) / far
 			var k := (j * SQUARES + i) * 2
 			_seen[k] = maxi(_seen[k], int(255.0 * smoothstep(1.0, 0.86, d.length())))
 	_due = true
@@ -336,12 +362,16 @@ static func take_fog(whole: String) -> void:
 	_kept = whole.get_slice("|", 1) if whole.contains("|" + CARVED) else ""
 	_walked = PackedByteArray()
 	_floor = null
-	_seen.fill(0)
-	if text == "":
-		looked()
-		return
+	_seen = spread(text)
+	looked()
+
+## The squares he has seen, out of a save's text, their edges softened.
+static func spread(text: String) -> PackedByteArray:
+	var got := PackedByteArray()
+	got.resize(SQUARES * SQUARES * 2)
+	if text == "": return got
 	var bits := Marshalls.base64_to_raw(text).decompress(SQUARES * SQUARES / 8, FileAccess.COMPRESSION_DEFLATE)
-	if bits.size() != SQUARES * SQUARES / 8: return
+	if bits.size() != SQUARES * SQUARES / 8: return got
 	var on := PackedByteArray()
 	on.resize(SQUARES * SQUARES)
 	for k in on.size(): on[k] = (bits[k >> 3] >> (k & 7)) & 1
@@ -349,8 +379,8 @@ static func take_fog(whole: String) -> void:
 		for i in range(1, SQUARES - 1):
 			var k := j * SQUARES + i
 			var s: int = on[k] * 4 + (on[k - 1] + on[k + 1] + on[k - SQUARES] + on[k + SQUARES]) * 2 + on[k - 1 - SQUARES] + on[k + 1 - SQUARES] + on[k - 1 + SQUARES] + on[k + 1 + SQUARES]
-			if s: _seen[k * 2] = maxi(_seen[k * 2], 255 if s == 16 else 119 + s * 5 if on[k] else s * 9)
-	looked()
+			if s: got[k * 2] = 255 if s == 16 else 119 + s * 5 if on[k] else s * 9
+	return got
 
 # ---------------------------------------------------------------- under the mountain
 
@@ -447,6 +477,7 @@ class Paper extends Control:
 		set_both("seen", UiChart.texture())
 		set_both("ring", ring)
 		set_both("known", 1.0 if ring else 0.0)
+		set_both("seen_at", Vector3(UiChart.SEEN0.x, UiChart.SEEN0.y, UiChart.SQUARE * UiChart.SQUARES))
 		var m: ShaderMaterial = land.material
 		m.set_shader_parameter("sheet", UiChart.sheet.get_texture())
 		m.set_shader_parameter("offing", UiChart.offing.get_texture())
@@ -489,7 +520,7 @@ class Paper extends Control:
 		up = u
 		for q in [["mid", m], ["zoom", z], ["up", u], ["size", size]]: set_both(q[0], q[1])
 		_go_below()
-		var s := str(Play.S.get("season", "summer"))
+		var s := Waters.season(Play.S.get("season", "summer"))
 		if s == season: return
 		season = s
 		set_both("snow", 1.0 if s == "winter" else 0.0)

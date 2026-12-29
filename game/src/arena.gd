@@ -9,16 +9,21 @@ const KINDS := [["farmer", "Farmer"], ["axeman", "Axeman"], ["spearman", "Spearm
 const SETS := [["One man", {"axeman": 1}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
 	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The pack", {"wolf": 4}]]
 const ROUNDS := [{"farmer": 1}, {"wolf": 2}, {"farmer": 2}, {"axeman": 1}, {"wolf": 3}, {"spearman": 1, "farmer": 1}, {"sword": 1}, {"axeman": 1, "archer": 1}, {"berserk": 1}, {"wolf": 4}, {"sword": 1, "spearman": 1, "farmer": 1}, {"bear": 1}, {"captain": 1, "axeman": 1, "archer": 1}]
-const ARMS := ["woodSword", "ironSword", "longSword", "seax", "stoneAxe", "flintAxe", "raidAxe", "daneAxe", "throwAxe", "stoneSpear", "flintSpear", "raidSpear", "cudgel", "morningStar", "maul", "bow", "elmBow", "crossbow", "torch"]
+const ARMS := ["woodSword", "ironSword", "plainSword", "waveSword", "jarlSword", "longSword", "shortSeax", "seax", "stoneAxe", "flintAxe", "copperAxe", "raidAxe", "beardedAxe", "daneAxe", "throwAxe", "stoneSpear", "flintSpear", "raidSpear", "broadSpear", "longSpear", "javelin",
+	"cudgel", "ironMace", "morningStar", "maul", "bow", "elmBow", "hornBow", "crossbow", "torch"]
 const WEAR := {"rags": {}, "leather": {"tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}, "wolf": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "wolfCloak"},
-	"bear": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "bearCape"}}
+	"bear": {"tunic": "wolfTunic", "trousers": "trousers", "shoes": "shoes", "hood": "wolfHood", "cloak": "bearCape"},
+	"padded": {"tunic": "paddedCoat", "trousers": "boundLegs", "shoes": "highBoots", "hood": "ironCap", "hands": "bracers"}, "plates": {"tunic": "lamellarCoat", "trousers": "boundLegs", "shoes": "highBoots", "hood": "woolHood", "hands": "bracers", "cloak": "woolCloak"},
+	"mail": {"tunic": "mailShirt", "trousers": "boundLegs", "shoes": "highBoots", "hood": "nasalHelm", "hands": "bracers"}, "long": {"tunic": "mailCoat", "trousers": "boundLegs", "shoes": "highBoots", "hood": "spectacleHelm", "hands": "bracers", "cloak": "woolCloak"},
+	"jarl": {"tunic": "jarlCoat", "trousers": "boundLegs", "shoes": "highBoots", "hood": "jarlHelm", "cloak": "jarlCloak"}, "north": {"tunic": "reindeerCoat", "trousers": "boundLegs", "shoes": "furBoots", "hood": "reindeerHood", "hands": "furGloves"},
+	"troll": {"tunic": "trollCoat", "trousers": "boundLegs", "shoes": "furBoots", "hood": "crestedHelm", "hands": "bracers"}}
 const HARD := {"still": {"dummy": true}, "mild": {"dm": 0.6, "wk": 1.7}, "game": {}, "fierce": {"dm": 1.35, "wk": 0.55}}
 
 static var here := false
 static var it: Arena
 static var at := Vector3.ZERO
-## What he picked: against whom, with what, in what, how hard.
-static var O := {"who": {"axeman": 1}, "arms": ["ironSword", "flintSpear", "flintAxe", "elmBow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false}
+## What he picked: against whom, with what, in what (wear: one of WEAR, or "own": `on`), how hard; shield: true is the plain one; they: how the men are dressed (Garb.MEN), "" as their kind is.
+static var O := {"who": {"axeman": 1}, "arms": ["ironSword", "flintSpear", "flintAxe", "elmBow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false, "on": {}, "they": "", "arrows": "arrow", "runes": {"on": {}, "step": 0, "full": true}}
 static var foes: Array[Foe] = []
 static var st := "rest"          ## rest, fight, won
 static var t := 0.0
@@ -105,28 +110,49 @@ static func _to_ring() -> void:
 
 ## What he has: the bar filled with what he picked, and what he wears.
 static func gear() -> void:
-	var worn: Dictionary = WEAR[O.wear].duplicate()
-	if O.shield: worn.shield = "shield"
-	for q: String in O.arms:
-		if Play.hand_kind_of(q) in Arms.SHOOTS: worn.quiver = "quiver"
 	var S: Dictionary = Play.S
 	S.slots.fill(null)
-	for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": 3 if O.arms[i] == "throwAxe" else 1}
+	for i in mini(6, O.arms.size()): S.slots[i] = {"it": O.arms[i], "n": {"throwAxe": 3, "javelin": 6}.get(O.arms[i], 1)}
 	S.hand = 0 if O.arms else -1
 	S.away = false
-	S.gear = worn
+	S.gear = worn()
 	S.arrows = 40
-	S.flints = 0
+	S.flints = 40 if O.arrows == "flintArrow" else 0
+	S.sheaf = {O.arrows: 40} if O.arrows in ["ironArrow", "bodkinArrow"] else {}
 	S.lying = []      # what he threw in the last fight is in his hand again
 	Fight.cocked = 1.0
+	runes()
 	Fight.let_go()
 	Play.wear()
 	UI.dirty()
 
+## What he has on, by place.
+static func worn() -> Dictionary:
+	var w: Dictionary = (O.on if O.wear == "own" else WEAR[O.wear]).duplicate()
+	if O.shield: w.shield = O.shield if O.shield is String else "shield"
+	for q: String in O.arms:
+		if Play.hand_kind_of(q) in Arms.SHOOTS: w.quiver = "quiver"
+	return w
+
+## The runes he picked on the rune board (src/ui/runes.gd), as far grown as he said, and full of blood at once if he likes.
+static func runes() -> void:
+	var S: Dictionary = Play.S
+	var R: Dictionary = O.runes
+	S.lib = {}
+	S.bound = {}
+	S.used = {}
+	S.blood = {}
+	for place: String in R.on:
+		var id: String = R.on[place]
+		S.lib[id] = 1
+		S.bound[place] = id
+		S.used[id] = 0.0 if R.step == 0 else float(Runes.DEF[id].grow[R.step - 1])
+		if place in Runes.MOVES: S.blood[place] = 1.0 if R.full else 0.0
+
 static func put(kind: String, x: float, z: float, i := 0) -> Foe:
 	var o := {"once": true, "see": 60.0, "leash": 80.0, "home": 3.0, "den": [[x, z]], "wk": 1.0}
 	o.merge(HARD[O.hard], true)
-	if Foes.MEN.has(kind): o.look = Beasts.clothes(kind, i)
+	if Foes.MEN.has(kind): o.look = Garb.look(O.they, i) if O.they else Beasts.clothes(kind, i)
 	var b := Beasts.make(kind, x, z, o)
 	b.yaw = atan2(Main.it.hero.p.x - x, Main.it.hero.p.z - z)
 	b.st = "graze" if kind == "boar" else "rouse"
@@ -186,6 +212,7 @@ static func _tell(x: String) -> void:
 
 static func tick(dt: float) -> void:
 	if not here: return
+	if O.runes.full: for place: String in O.runes.on: if place in Runes.MOVES and not RuneMoves.running(): Play.S.blood[place] = 1.0
 	# those whose bodies are gone are no longer counted
 	for i in range(foes.size() - 1, -1, -1):
 		if not is_instance_valid(foes[i]) or foes[i].off: foes.remove_at(i)
@@ -289,6 +316,16 @@ static func act(c: String, x: String, y: String) -> void:
 		"torch":
 			Play.S.torch_on = x != "0"
 			Play.wear()
+		"rune":   # rune hook:2,tooth,1: these in their places, so far grown (1: full of blood at once and always)
+			O.runes = {"on": {}, "step": 0, "full": false}
+			for q in (x + "," + y).split(",", false):
+				var v := q.split(":")
+				if Runes.DEF.has(v[0]): O.runes.on[Runes.DEF[v[0]].slot] = v[0]
+				elif v[0] == "1": O.runes.full = true
+				if v.size() > 1: O.runes.step = int(v[1])
+			runes()
+		"mark":   # mark dazed: on each of them
+			for b in foes: RuneMarks.lay(b, x)
 		"weak":   # so much life is left in each of them
 			for b in foes: b.hp = float(x)
 		"film":   # film name n,gap,wide: moments one after another, what is between him and the first of them, `wide` pixels of it to a tile (640 unless said)
