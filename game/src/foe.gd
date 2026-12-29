@@ -295,11 +295,22 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(yaw), 0.0, cos(yaw))
 	if K.has("block") and o.has("sly") and Foes.behind(self, from):
 		_on_shield(u, hard)
+		# nothing of the blow comes through (Robin, 2026-12-28), but some weapons are made to be rid of a shield: the mace's weight tires the arm behind it, and an axe's beard, the second time, has its rim
+		if o.has("crush") and bal_up(o.crush): Fight.slow("break")
+		_caught = _caught + 1 if hooked_t > 0.0 else 1
+		hooked_t = 2.5
+		if o.has("hook") and _caught > 1:
+			_caught = 0
+			up = 0.0
+			no_up = o.hook
+			open = maxf(open, 0.5)
+			push -= u * 2.4
+			Bits.burst("chip", p - u * 0.5 + Vector3(0, 1.15, 0), 6, 0.2, 1.1, -u * 1.2)
 		return "held"
 	var unaware := calm()
 	if brain: dmg = brain.hit(dmg, from, o, unaware)
 	elif o.has("sly") and unaware: dmg *= 1.7
-	hp -= dmg
+	hp -= dmg * _mail(o)
 	grudge = 12.0
 	flash = 0.11
 	sq = 1.0
@@ -361,6 +372,13 @@ func _carried(dt: float) -> void:
 
 func _voice(loud: float, rate := 1.0) -> void:
 	Snd.at(K.get("voice", k), p, loud, rate)
+
+var hooked_t := 0.0        ## seconds since a blow last stopped on its shield, counted down
+var _caught := 0
+
+## What his mail leaves of a blow (K.mail: how much it takes); a bodkin and a mace feel little of it.
+func _mail(o: Dictionary) -> float:
+	return 1.0 - float(K.get("mail", 0.0)) * (1.0 - maxf(o.get("pierce", 0.0), 0.6 if o.has("crush") else 0.0))
 
 ## Stopped by its shield: it gives a step, and nothing more.
 func _on_shield(u: Vector3, hard: float) -> void:
@@ -518,6 +536,7 @@ func tick(dt: float) -> void:
 	flash -= Fight.real   # the blink goes over also while the blow holds the time still
 	grudge -= dt
 	bal_t += dt
+	hooked_t = maxf(0.0, hooked_t - dt)
 	if bal_t > 1.5: bal = maxf(0.0, bal - 12.0 * dt)
 	if glint > 0.0:
 		glint -= dt
