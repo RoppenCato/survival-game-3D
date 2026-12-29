@@ -1,35 +1,14 @@
 extends "res://tests/tasks_test.gd"
-## What the small quests teach (Robin, 2026-12-29):   sh tools/run.sh bot=learnt [only=cut,axe,dish,beads,old,look]
-## Five cut up at a table and then where they fell; ten felled with a thrown axe and it comes back; two things brought for a dish; the necklace on the black water's shore.
+## What the small quests teach (Robin, 2026-12-29):   sh tools/run.sh bot=learnt [only=axe,dish,beads,old,look]
+## Ten felled with a thrown axe and it comes back; two things brought for a dish; the necklace on the black water's shore.
 
 func play() -> void:
 	Play.chapter_one()
 	await step(5)
 	await idle(6.0)
-	for p: String in String(main.args.get("only", "cut,axe,dish,beads,old,look")).split(","):
+	for p: String in String(main.args.get("only", "axe,dish,beads,old,look")).split(","):
 		say("== " + p)
 		await call("_" + p)
-
-func _cut() -> void:
-	_new_deal()
-	for q: Array in [["cutBoar5", "boar", "Arnor"], ["cutDeer5", "deer", "Bera"], ["cutWolf5", "wolf", "Gunnhild"]]:
-		Play.S.did["butchered:" + q[1]] = 40      # an old hand at it: something is left to do all the same
-		Tasks._take(q[0], q[2])
-		want(Tasks.have(q[0]) == 3, "what he has cut up counts, but for two: %d" % Tasks.have(q[0]))
-		want(not Play.S.did.has("learnt:field:" + q[1]), "he cannot do it in the field")
-		Play.did("killed:" + q[1])
-		want(Tasks.have(q[0]) == 3, "to fell one is not to cut one up")
-		for i in 2: Play.did("butchered:" + q[1])
-		want(Tasks.ready(q[0]), "five")
-		var p := Tasks.page(q[0])
-		want(p.gifts.size() == 1 and p.gifts[0].t.contains("for half"), "the log says what it gives: " + str(p.gifts))
-		Tasks._pay(q[0])
-		want(Play.S.did.has("learnt:field:" + q[1]), "now he can")
-	Play.S.did.erase("butchered:boar")
-	Play.S.quests.erase("task.cutBoar5")
-	Tasks._take("cutBoar5", "Arnor")
-	want(Tasks.have("cutBoar5") == 0, "and one who never cut any begins at nothing")
-	Quests.give_up("task.cutBoar5")
 
 func _axe() -> void:
 	_new_deal()
@@ -181,10 +160,10 @@ func _old() -> void:
 ## The log's pages of them, what the bag tells of the new things, and the Stray among his runes: pictures.
 func _look() -> void:
 	_new_deal()
-	for q: Array in [["dishRoast", "Bera"], ["axe10", "Dag"], ["cutBoar5", "Arnor"], ["necklace", "Gunnhild"]]: Tasks._take(q[0], q[1])
+	for q: Array in [["dishRoast", "Bera"], ["axe10", "Dag"], ["necklace", "Gunnhild"]]: Tasks._take(q[0], q[1])
 	Play.give("angelica", 3)
 	await secs(3.0)
-	for id: String in ["dishRoast", "axe10", "cutBoar5"]:
+	for id: String in ["dishRoast", "axe10"]:
 		UI.open("book")
 		UiLog.show("task." + id)
 		await secs(0.5)

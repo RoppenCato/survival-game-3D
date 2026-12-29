@@ -770,7 +770,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		_go_w = toward(_go_w, 1.0 if sp > 0.0 else 0.0, 3.0, dt)
 	_on_w = toward(_on_w, 1.0 if swim else 0.0, 4.0, dt)
 	if swim: (trail.material_override as ShaderMaterial).set_shader_parameter("state", Vector2(_go_w, _on_w))
-	_light()
+	_light(dt)
 
 var _go_w := 0.0
 var _on_w := 0.0
@@ -1104,7 +1104,7 @@ func _fixed(dt: float) -> void:
 	if F.get("arms"):      # he stands on a boat's boards with the bow: his arms are his own
 		clip = F.clip
 		_clips(dt, 1.0, F.get("k", 9.0), false, I)
-		_light()
+		_light(dt)
 		return
 	one = {}
 	stance = null
@@ -1113,7 +1113,7 @@ func _fixed(dt: float) -> void:
 	if F.get("lie"): reach = LIE.duplicate()
 	clip = F.clip
 	_clips(dt, hold.rate, hold.k, false, I)
-	_light()
+	_light(dt)
 
 # ---------------------------------------------------------------- his face, the torch, the water
 
@@ -1138,20 +1138,23 @@ func _face(dt: float) -> void:
 	grasp("L", k)
 
 ## The torch burns in the hand that has it, and lights what is round him.
-func _light() -> void:
+func _light(dt := 0.0) -> void:
 	if flame == null and torch_on and ResourceLoader.exists("res://src/flame.gd"):
 		flame = load("res://src/flame.gd").make(0.42)
 		flame.top_level = true
 		add_child(flame)
 	if flame: flame.visible = torch_on
 	if not torch_on:
-		lamp.light_energy = 0.0
+		lamp.light_energy = BeltLamp.SHINES * _glare() if BeltLamp.tick(self, dt) else 0.0
 		return
 	var g: Node3D = fig.place("L" if in_hand.get("L") == "torch" else "R")
 	var a := g.global_transform * Vector3(0, 0.40, 0)
 	if flame: flame.global_position = a
 	lamp.global_position = a + Vector3(0, 0.35, 0)
-	lamp.light_energy = (0.5 + (6.0 * lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else 5.2 * float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
+	lamp.light_energy = _glare()
+
+func _glare() -> float:
+	return (0.5 + (6.0 * lerpf(0.95, 0.40, Main.it.view.bent) if Cave.inside() else 5.2 * float(Main.it.sky.now.get("night", 1.0)))) * (0.9 + 0.1 * sin(body.t * 13.0) * sin(body.t * 7.3))
 
 ## Rings about a swimmer, and a wake behind him when he goes.
 func _wake() -> MeshInstance3D:

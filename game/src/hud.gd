@@ -646,11 +646,11 @@ func _note(c: Control) -> void:
 func _plaques(c: Control) -> void:
 	if not UI.quest_news.is_empty():
 		var q: Dictionary = UI.quest_news[0]
-		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
+		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "ACHIEVEMENT" if q.has("feat") else "DONE" if q.done else "IN YOUR BOOK", q.title)
 		_gifts(c, q)
 	if not UI.made_news.is_empty():
 		var m: Dictionary = UI.made_news[0]
-		_ribbon(c, m, Vector2(24.0, size.y - 60.0), false, "NEW TO MAKE", m.title)
+		_ribbon(c, m, Vector2(24.0, size.y - 60.0), false, m.get("over", "NEW TO MAKE"), m.title)
 
 func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, title: String) -> void:
 	var a := smoothstep(0.0, 1.0, clampf(minf(q.age / 0.28, (q.long - q.age) / 0.6), 0.0, 1.0))

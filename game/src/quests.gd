@@ -104,6 +104,7 @@ static func look(quiet := false) -> void:
 			if not quiet: UI.quest(q.title, false)
 	for main in [false, true]: for q: Dictionary in new_ones: if q.main == main: taken(q.id)      # several at once: the story's own is in front
 	Tasks.look()
+	Feats.look(quiet)
 	_busy = false
 	UI.dirty()
 
@@ -122,6 +123,7 @@ static func tick(dt: float) -> void:
 	if Arena.here or Grounds.on(): return      # nobody has asked him anything there
 	_t += dt
 	if _t > 1.0:
+		Feats.step(_t)
 		_t = 0.0
 		look()
 

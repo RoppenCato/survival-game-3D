@@ -7,6 +7,9 @@ extends RefCounted
 const KEYS := {"hp": 15, "st": 15, "t": 900.0, "long": 900.0, "icon": "thorgunnaKeys", "name": "Thorgunna's keys", "sub": "You slept under your own roof, and the keys hung by the door"}
 const SEAT := {"hp": 10, "st": 20, "t": 900.0, "long": 900.0, "icon": "torch", "name": "The Warm Hall", "sub": "You sat by its fire"}
 const SEAT_TOO := {"hp": 20, "st": 35, "t": 1500.0, "long": 1500.0, "icon": "torch", "name": "The Warm Hall", "sub": "You sat by its fire, among friends"}
+## A bed with furs in it (the achievement of a home, feats.gd; Robin, 2026-12-29: "reward, a nicer bed").
+const RESTED := {"hp": 20, "st": 30, "t": 1200.0, "long": 1200.0, "icon": "wolfPelt", "name": "Well rested", "sub": "You slept in a bed with furs"}
+const BED_HIGH := 0.66        ## how high he lies in it
 const NEAR_HOME := 40.0       ## a door that near his stone is his own
 const WARMS := 4.0            ## seconds by the fire until it is in him
 ## The two ships' cargo, each by its mark in the south's water.json.
@@ -59,6 +62,7 @@ static func _hang() -> void:
 
 ## He has slept (play.gd, sleep()).
 static func woke(b: Dictionary) -> void:
+	if b.get("k") == "bedC": _give("bedC", RESTED)
 	if not done("keys") or not Waters.at_home(): return
 	var d = his_door()
 	if d and Vector2(d.x - b.x, d.z - b.z).length() < 14.0: _give("thorgunnaKeys", KEYS)

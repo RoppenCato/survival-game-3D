@@ -96,7 +96,7 @@ static func stand(where: SubViewport, mesh: Mesh, turn: Basis, box: AABB, s: flo
 ## How a piece is turned to its picture: what is flat a little aslant, what is long nearly side on.
 static func _yaw(k: String) -> float:
 	if k in ["wall", "daub", "logs", "half", "window", "door", "logBig", "elmW", "gable", "gableL", "stoneT", "stoneW", "fence", "wattle", "rail"]: return -0.42
-	if k in ["bed", "loom", "bench", "elmTable", "table"]: return 0.60
+	if k in ["bed", "bedC", "loom", "bench", "elmTable", "table"]: return 0.60
 	return -0.62
 
 ## What of a box is seen when it is turned: its place across and up the picture.

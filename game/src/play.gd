@@ -38,7 +38,7 @@ static func fresh() -> Dictionary:
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
-		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
+		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0, "high": {}, "feats": {"begun": {}, "won": {}}}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
 		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
@@ -59,6 +59,7 @@ static func start() -> void:
 	_told = -9.0
 	_save_t = 0.0
 	Cooking.start()
+	Feats.start()
 
 static func hero() -> Variant:
 	return Main.it.hero
@@ -120,7 +121,7 @@ static func _buffs(k: String) -> float:
 	return n
 
 static func max_hp() -> float: return 100.0 + _buffs("hp") + float(ITEM.get(S.gear.get("neck"), {}).get("hp", 0))      # and what hangs round his neck
-static func max_st() -> float: return 100.0 + _buffs("st")
+static func max_st() -> float: return 100.0 + _buffs("st") + float(ITEM.get(S.gear.get("neck"), {}).get("st", 0))
 
 static func hand_kind_of(it: Variant) -> String:
 	return ITEM[it].get("hand", "") if it else ""
@@ -691,7 +692,7 @@ static func what() -> Variant:
 	var laid = Fight.on_table()
 	if laid and far.call(laid) < 2.5: add.call("Butcher it", laid.x, laid.y + 1.3, laid.z, -1.6, Fight.butcher.bind(laid))
 	var dead = Fight.body()
-	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead, "hold": Butchery.field.bind(dead), "sub": "Held: cut it up here, for half as much"} if Butchery.can(dead) else {"who": dead})
+	if dead: add.call("Take it up", dead.x, dead.y + 0.7, dead.z, far.call(dead) - 2.2, Fight.take_up.bind(dead), {"who": dead, "hold": Butchery.field.bind(dead), "sub": Butchery.told(dead)} if Butchery.can(dead) else {"who": dead})
 	var door = Build.door(p.x, p.y, p.z)
 	if door: add.call("Close" if door.open else "Open", door.x, door.y + 1.3, door.z, 0.6, func():
 		Build.swing(door)
@@ -702,7 +703,7 @@ static func what() -> Variant:
 	if g and now - _talked.t > 1.8 and not (A and _before(A, p, g)):
 		var c: Dictionary = Build.KIND[g.k].c
 		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c, "soft": g.k == "roof"})      # the roof's stands still, low in the picture: hung between him and the hole it lagged as he went to and fro (Robin, 2026-12-29)
-	for b in Things.beds + pieces("bed") + Village.beds:
+	for b in Things.beds + pieces("bed") + pieces("bedC") + Village.beds:
 		if absf(b.x - p.x) < 2.0 and absf(b.z - p.z) < 2.0: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
 		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
@@ -778,7 +779,7 @@ static func sleep(b: Dictionary) -> void:
 	var h = hero()
 	hush()
 	var a: float = b.get("a", 0.0) + PI / 2.0
-	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + 0.40, "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
+	h.fixed = {"x": b.x + sin(a) * 0.9, "y": b.y + (0.40 if b.get("k") != "bedC" else Keeps.BED_HIGH), "z": b.z + cos(a) * 0.9, "yaw": a, "tilt": -PI / 2.0, "clip": "lie", "lie": true}
 	S.away = true
 	wear()
 	S.bed = {"x": b.x, "y": b.y, "z": b.z}
@@ -978,6 +979,7 @@ static func take_over(d: Dictionary) -> void:
 		F.turned = int(F.day.n)
 	Cooking.read(F.cook)
 	Tasks.take_over(F)
+	Feats.take_over(F)
 	Runes.take_over(F)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0

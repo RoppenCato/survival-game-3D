@@ -15,7 +15,8 @@ const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "
 	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "stair": "S"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
 const STONE := ["found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
-const STRAW := ["bed", "rug", "bearRug"]
+const BEDS := ["bed", "bedC"]                              ## what he can sleep in
+const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet hear
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
@@ -29,7 +30,13 @@ const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, 
 	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
 	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9},
 	# Skuggaby's lamp, the thanks for the bell (quest.bell): one is his in every home, more for copper
-	"copperLamp": {"like": "torch", "n": "Copper lamp", "thing": "", "c": {"copperBar": 1, "leather": 1}, "loss": 5.0, "vars": 1, "after": "torch", "b": [[0, -0.13, 0.17, 0.13, 0.22, 0.19]], "w": null, "r": 0.4, "fire": 0.15, "at": -0.236, "out": 0.25}}
+	"copperLamp": {"like": "torch", "n": "Copper lamp", "thing": "", "c": {"copperBar": 1, "leather": 1}, "loss": 5.0, "vars": 1, "after": "torch", "b": [[0, -0.13, 0.17, 0.13, 0.22, 0.19]], "w": null, "r": 0.4, "fire": 0.15, "at": -0.236, "out": 0.25},
+	# what the achievements give (src/feats.gd)
+	"bedC": {"like": "bed", "n": "Carved bed", "thing": "bedC", "c": {"wood": 12, "fiber": 10, "leather": 3}, "vars": 1, "after": "bed", "b": [[0, 0.32, 0, 1.06, 0.32, 0.62], [0, 1.2, 0, 1.06, 0.56, 0.12]],
+		"w": [[-1.02, -1.02, 0, 1.6, 0.10, -0.5, 0.5], [1.02, 1.02, 0, 1.6, 0.10, -0.5, 0.5], [-0.75, 0.75, 0, 0.62, 0.52]], "r": 1.45},
+	"prowP": {"like": "bench", "n": "Ship's post", "thing": "dragonPost", "c": {"wood": 10}, "vars": 1, "after": "stoneW", "b": [[0, 1.4, 0, 0.16, 1.4, 0.16], [0, 2.7, 0.28, 0.14, 0.25, 0.32]], "w": [[0, 0, 0, 2.8, 0.20]], "r": 1.7},
+	"highS": {"like": "seat", "n": "High seat", "thing": "highSeat", "c": {"wood": 14, "leather": 3, "wolfPelt": 1}, "vars": 1, "after": "elmBench", "b": [[0, 0.5, 0.07, 0.50, 0.5, 0.44], [0, 1.5, -0.25, 0.50, 0.46, 0.10]], "w": [[-0.30, 0.30, 0, 1.9, 0.30]], "r": 1.2},
+	"lampP": {"like": "torch", "n": "Lantern on a post", "thing": "lantern", "c": {"wood": 4, "leather": 2}, "vars": 1, "after": "pier", "b": [[0, 1.0, 0, 0.12, 1.0, 0.12]], "w": [[0, 0, 0, 2.0, 0.10]], "r": 1.4, "fire": 0.18, "at": 1.5, "out": 0.25}}
 const OF_YARD := {"slip": "yardSlip", "yardP": "yardHead", "copperLamp": "copperLamp"}      ## these have their shape under another name
 const HUNG := ["copperLamp"]      ## these hang on a wall, their +z out from it (Snap._on_the_wall), and come down with it
 const DEEP := 5.0          ## the longest its posts can be
