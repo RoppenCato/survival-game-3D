@@ -232,6 +232,8 @@ func church() -> void:
 	await pic("cross", {"yaw": 2.8, "dist": 3.4, "pitch": 0.15})
 	var pr := Raid.men.filter(func(m: RaidMen) -> bool: return m is RaidFolk and m.b.K.n == "Priest")
 	want(pr.size() > 0 and pr.all(func(m: RaidMen) -> bool: return not m.fights()), "the priests do not lift a hand: %d" % pr.size())
+	_held = 0
+	want(await trek(g + Vector2(-3.0, 8.0), 1.2, 40.0) and _held == 0, "and comes out with it, past those who came in behind him: held %d times" % _held)
 
 func hill() -> void:
 	want(not Raid.help.is_empty(), "there is help over the hill")
