@@ -88,7 +88,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | E6 | The trading post, villages and harbour hamlets on both sides of the city, roads to all of them | Vern | [ ] |
 | E7 | Four smaller islands with guarded places: a fishing hamlet, a farm, a village, a church by the sea; and a walled town of its own to the west | Vern | [ ] |
 | E8 | The jarl, who does not mind (R): the small places stopped paying him; what he says and offers | Lorne, Vern | [ ] |
-| E9 | Merchants: weapons, cloth, food, a smith's gear, ship's fittings; what they buy | Earl | [ ] |
+| E9 | Merchants: weapons, cloth, food, a smith's gear, ship's fittings; what they buy | Earl | [x] |
 
 ## F. The north (Robin: "Make the northern islands with Skuggaby, the trolls and trollvinir")
 
@@ -121,12 +121,12 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| H1 | Weapons of copper and iron: swords in three kinds, bearded axe, Dane axe, spears with broad and long heads, seax, mace, better bows; those of the arena into the game | Earl | [ ] |
-| H2 | Shields: painted round shields in patterns, one bound with iron | Earl | [ ] |
-| H3 | Armour in sets with helms: padded coat, lamellar of hide, mail short and long, spectacle helm and nasal helm, the jarl's own, the north's furs, one of troll hide | Earl | [ ] |
-| H4 | Each seen on him and on others, moving with the body, with an icon | Earl | [ ] |
-| H5 | The metals: copper ore, bars, furnace, anvil, the smithy as building pieces; iron by raid and trade | Earl | [ ] |
-| H6 | Balance: what each step is worth against what stands in chapter 2 | Earl | [ ] |
+| H1 | Weapons of copper and iron: swords in three kinds, bearded axe, Dane axe, spears with broad and long heads, seax, mace, better bows; those of the arena into the game | Earl | [x] |
+| H2 | Shields: painted round shields in patterns, one bound with iron | Earl | [x] |
+| H3 | Armour in sets with helms: padded coat, lamellar of hide, mail short and long, spectacle helm and nasal helm, the jarl's own, the north's furs, one of troll hide | Earl | [x] |
+| H4 | Each seen on him and on others, moving with the body, with an icon | Earl | [x] |
+| H5 | The metals: copper ore, bars, furnace, anvil, the smithy as building pieces; iron by raid and trade | Earl | [x] |
+| H6 | Balance: what each step is worth against what stands in chapter 2 | Earl | [x] |
 
 ## I. Raiding (Robin: "Implement raiding, and create a raiding simulator in the main menu where I can try out different raids. Think through how it will work and whats good gameplay. Do lots of testing")
 

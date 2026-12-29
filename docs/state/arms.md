@@ -3,16 +3,20 @@
 Robin, 2026-12-29: "Make new armor and weapons." The tone is real Viking-age Scandinavia: no horned helmets, no fantasy blades. Every number and name here is mine (Earl's) unless it says otherwise, and none has been felt by Robin.
 Data: `game/src/goods.gd` (`Goods`: things, recipes, paints), laid over the browser version's by `Arms.lay_over`. Models: `tools/sculpt/arms2.py`, `shields2.py`, `smithy.py`, `armoury.py`; pictures `tools/art/icon.py`, then `tools/ui/lit.py`.
 
+**Tried by script** (`sh tools/run.sh bot=...`): `trade_test` (buying, selling, odd presses, the shelves, the smithy, the quiver; `only=forge,look` pictures), `wear_test` (every piece on and off, numbers, helm, dyes, cold, ears, men, what a save keeps),
+`arms_test only=all` (every weapon's strokes), `play_arena` (its board), `saved all` through `tools/play.sh`; pictures `arms_look only=side,gear,carry,arms`. **In the arena** everything lies on three leaves: the others and what they wear, weapons with shields and paint, clothes with dyes and himself beside them.
+
 ## How it is called
 
 | What | How |
 | --- | --- |
-| A merchant's board | `Trade.open(id)`: skjalm arms, estrid cloth, bodil food, eadric smith, palne ship, oddny in Skuggaby. The greeting is said before it by whoever opens it; `line.trade.buy/sell/poor/full` are said on it. Told to the quests: `bought:<thing>`, `sold:<thing>`, and `traded:<id>` when he leaves having dealt |
+| A merchant's board | `Trade.open(id)`: skjalm arms, estrid cloth, bodil food, eadric smith, palne ship, oddny in Skuggaby. The greeting is said before it by whoever opens it; `line.trade.buy/sell/poor/full` are said on it (`bye` is for whoever opened it). Told to the quests: `bought:<thing>`, `sold:<thing>`, and `traded:<id>` when he leaves having dealt |
 | Silver | `Play.give("silver", n)`, `Play.count("silver")`, `Play.spend("silver", n)` |
 | What a thing is worth | `Trade.WORTH` (in silver); a merchant gives half for what he wants |
 | Forged | `Play.did("forged")` each time something is finished at an anvil |
 | A shield with the paint he chose | `Goods.shape("paintShield")`; on others by name: `paint_whirl`, `paint_spokes`, `paint_halves`, `paint_waves`, `paint_cross`, `paint_star`, `paint_raven`, `paint_knot`, `paint_serpents`, `paint_rays`; with iron round it `paint_raven+shieldIron`; the north's `hideShield` |
 | In the hand of a man | `arms: {"R": "beardedAxe", "arm": "paint_cross"}` as before: any model below |
+| How the men of a place are dressed | `Garb.look("guard", i)` as `"look"`; in the south and the north `Beasts.clothes` gives it by itself |
 | What a man's mail takes off a blow | `K.mail` (0 to 1) in his row of `Foes.MEN`; bodkins and maces feel little of it |
 
 ## Weapons
@@ -70,7 +74,7 @@ heard further when he **sneaks** (a shirt 1.25 times, long mail 1.35). All of it
   The jarl's helm, mail and cloak are the south's prize and the old kings' helm a find or a rare thing at Skjalm's: not made.
 
 **Men are dressed by a name:** `Garb.look(name, i, head := "")` gives what `Fig.person` and `Beasts.make`'s `"look"` take: guard, spearguard, housecarl, jarl, raider, reaver, captain, bowman, northman, trollvin, fellow, fellow2, fellow3 (his own men, better
-armed as he is); `i` picks which of them. Their clothes keep off half of what they would for him (`look.mail`), which a bodkin and a mace feel little of. Hair is cut at a helm's rim while the game runs (`Fig.helmed`).
+armed as he is); `i` picks which of them. Their clothes keep off half of what they would for him (`look.mail`), which a bodkin and a mace feel little of. **The fighting men of the south and the north are dressed so by themselves** (`Garb.BY`, through `Beasts.clothes`), with the shields of the place; home water's are as they were. Hair is cut at a helm's rim while the game runs (`Fig.helmed`).
 
 **How they are made:** `tools/sculpt/armoury.py` (each piece a function; `PEOPLE_CACHE` as for the wardrobe: `rig`, `part <names>`, `join game/models/armoury.glb`), skinned to the one body all share, so that anybody can put them on:
 `Fig.put_on(name)` finds a piece in any of the clothes' files. What is dyed is its own mesh, its edges and fittings another (`_trim`). A fourth colour part says what stuff a corner is: 1 paint, .92 quilting, .80 mail, .62 iron, .44 gilt;
