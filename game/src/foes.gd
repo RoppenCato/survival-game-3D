@@ -268,6 +268,7 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 		if not b.did and u >= A.hit and u < A.hit + LATE and d > meet + 0.10 and d < reach + 0.35: return [go, b.yaw, 0.0]
 	if not b.did and u >= A.hit:
 		var hits: bool = d < reach and away < A.arc and level and not (K.has("man") and u > A.hit + LATE + 0.03)   # by then the blade has gone by
+		if hits and not A.has("ring") and Houses.between(b.p.x, b.p.z, h.p.x, h.p.z, maxf(b.p.y, h.p.y)): hits = false      # a wall or a shut door takes it
 		# a beast strikes with its own body: it comes on until its jaws or its paw are there
 		if hits and not K.has("man") and not A.has("ring") and d > K.len + 0.45 and u < A.hit + 0.13: return [A.go, b.yaw, 0.0]
 		if not hits and d < reach + 1.7 and away < 1.4 and not h is Foe: Fight.slipped(b)
