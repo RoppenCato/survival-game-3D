@@ -11,6 +11,7 @@ static var _got := {}                  ## {path: its texture, or null where ther
 static var _due := {}
 static var _at := {}                   ## places.json: {place: [water, x, z, how wide, sign]}
 static var _of := {}                   ## {place: its material}
+static var _corner := {}               ## {water: where what he has seen of it begins, and how wide it is}
 static var _fog := {}                  ## {water: [the text it was made of, the texture]}
 static var _job := {}                  ## {water: [the task, the text, [the bytes]]}
 
@@ -79,7 +80,8 @@ static func material(place: String) -> ShaderMaterial:
 		_of[place] = m
 	var s := _seen(a[0])
 	m.set_shader_parameter("seen", s)
-	var c: Array = Waters.about(a[0]).seen if a[0] != Waters.now else Waters.it.seen
+	if not _corner.has(a[0]): _corner[a[0]] = Waters.about(a[0]).seen
+	var c: Array = _corner[a[0]]
 	m.set_shader_parameter("seen_at", Vector3(c[0], c[1], c[2]) if s else Vector3(1e7, 1e7, 1.0))
 	return m
 

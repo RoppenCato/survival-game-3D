@@ -1,6 +1,6 @@
 """KEEP=1 blender -b --factory-startup -P tools/sculpt/feats.py -- <work>/feats [names] : what the achievements give him that has a shape of its own (Robin, the night of 2026-12-29: "reward, a nicer bed"):
 bedC, a bed under a tent's frame as in the Oseberg ship, its crossed end boards carved to beasts' heads, a striped cloth over its back, furs in it; cloakPin, a ring pin of silver; hornLantern, a lantern of horn plates
-for his belt. Metres, z up, the front toward -y; the bed lies along x with its head at -x, as the straw bed does, and is open toward the front."""
+for his belt; lampPost, a larger one of the same on a carved post to build, seen from far out. Metres, z up, the front toward -y; the bed lies along x with its head at -x, as the straw bed does, and is open toward the front."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from village_kit import *; from village_kit import _head
 exec(_head('village_in.py', 'BEAR, WOLF', "if want('bedV')"))
@@ -48,10 +48,21 @@ if want('cloakPin'):          # a ring pin, face toward -y, standing 11 cm
     for a in (T[0], T[-1]): c = at(a); L += [ball(c, (.0092, .0070, .0092), 3, hx(SV), 14, 10, 0, 0), ring(c + V(0, -.0062, 0), .0056, .0012, DK, (0, 1, 0), 5, 16), ball(c + V(0, -.0066, 0), (.0030, .0022, .0030), 3, hx('#c99a45'), 10, 7, 0, 0)]
     L += [tube([(0, -.0075, .108), (.0006, -.0080, .085), (.0002, -.0070, .050), (0, -.0050, .012), (0, -.0045, -.006)], [.0030, .0030, .0028, .0020, .0004], 8, 26, hx(SV)), ring((0, -.0020, .0985), .0072, .0026, SV, (1, 0, 0), 8, 18), ball((0, -.0078, .1105), (.0050, .0045, .0050), 3, hx(SV), 12, 8, 0, 0)]
     add('cloakPin', L, None, shadow=False, far=500)
-if want('hornLantern'):       # it hangs from its ring: the ring's top at nought, 21 cm down; plates of horn in a frame of oak and bronze
+def hornlamp():          # it hangs from its ring: the ring's top at nought, 21 cm down; plates of horn in a frame of oak and bronze
     BZ, HN = '#a5793c', '#e9b566'; L = [ring((0, 0, -.014), .014, .0028, BZ, (0, 1, 0), 7, 18), lathe([(.004, -.028), (.020, -.034), (.040, -.052), (.047, -.060), (.047, -.066), (.004, -.066)], 18, hx(BZ) * .92, (0, 0, 0)), lathe([(.004, -.176), (.046, -.176), (.050, -.180), (.050, -.192), (.044, -.197), (.004, -.197)], 18, hx('#6b4a2c'), (0, 0, 0))]
     pane = lathe([(.0385, -.176), (.0398, -.150), (.0400, -.120), (.0396, -.092), (.0385, -.066)], 18, hx(HN), (0, 0, 0)); g = np.clip(1.15 - np.abs(pane.p[:, 2] + .128) / .055, 0, 1)[:, None]; pane.c = lerp(np.broadcast_to(hx('#e0953a'), pane.p.shape), hx('#fff0b4'), g); pane.w[:] = .8; L.append(pane)          # w: how much it shines by itself (vLit in thing.gdshaderinc)
     for i in range(6): a = i * math.pi / 3 + .3; L += [tube([(math.cos(a) * .0425, math.sin(a) * .0425, z) for z in (-.180, -.120, -.062)], [.0036], 6, 5, hx('#7a5732'))]
     L += [ring((0, 0, z), .0435, .0022, BZ, (0, 0, 1), 6, 22) for z in (-.070, -.121, -.172)]
-    add('hornLantern', L, None, shadow=False, far=500, sway=True)
+    return L
+if want('hornLantern'): add('hornLantern', hornlamp(), None, shadow=False, far=500, sway=True)
+if want('lampPost'):          # two metres and a quarter, its arm toward the front and the lantern under it, 40 cm; knots cut down the post
+    L = hornlamp(); K = 1.95
+    for m in L: m.p = m.p * K + V(0, -.40, 1.93)
+    L += [timber((0, 0, -.35), (0, 0, 2.18), .135, .135, (0, -1, 0), OAK, .016, seg=9), timber((0, .13, 2.02), (0, -.52, 2.02), .085, .075, (0, 0, 1), OAK, .012, seg=5), timber((0, -.05, 1.62), (0, -.33, 1.99), .060, .055, (1, 0, 0), OAK, .010, seg=4)]
+    L += [q for sd in ((0, -1, 0), (1, 0, 0), (-1, 0, 0)) for q in knot(V(sd[0] * .0700, sd[1] * .0700, .42), V(sd[0] * .0700, sd[1] * .0700, 1.52), .105, sd, '#b58c56', .30, 12)]
+    L += [lathe([(.004, 2.30), (.030, 2.285), (.052, 2.255), (.060, 2.225), (.050, 2.195), (.092, 2.185), (.096, 2.165), (.004, 2.160)], 20, hx('#8f6d47'), (0, 0, 0)), ball((0, -.545, 2.02), (.040, .034, .046), 3, hx('#8f6d47'), 12, 8, .05, 0)]
+    L += [ring((0, -.40, 1.945), .022, .0055, '#5a5148', (1, 0, 0), 7, 18), stud((0, -.40, 1.982), (0, 0, -1), .020, .016, '#5a5148')]
+    L += [stud((sg * .0690, 0, z), (sg, 0, 0), .014, .012, '#c9a878') for sg in (-1, 1) for z in (1.62, 2.02)]
+    L += [ball((math.cos(t) * .13, math.sin(t) * .13, -.01), (.085, .080, .055), 5 + i, hx('#8d8c84') * (.86 + .22 * (i % 3) / 2), 10, 7, .10, 0) for i, t in enumerate(np.linspace(0, 6.2832, 8)[:-1])]
+    add('lampPost', L, .03, sway=True)
 O.save()

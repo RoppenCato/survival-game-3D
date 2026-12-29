@@ -175,8 +175,7 @@ func _look() -> void:
 	Play.S.runes.axeback = 1
 	Play.S.c1.blot = 9
 	for i in 6: Play.S.slots[i + 12] = {"it": ["leafRoast", "reindeerStew", "amberNecklace", "throwAxe", "beltPouch", "clothSack"][i], "n": 1}
-	UI.open("book")
-	UI.it.panels.book._go("runes")
+	UI.open("bag", "runes")
 	await secs(0.7)
 	await pic("runes")
 	UI.shut()

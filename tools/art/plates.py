@@ -41,7 +41,7 @@ SIGNS = {
     'boar': head('boar', 'idle', .3, .80, [-.46, .52]), 'deer': head('deer', 'alert', .5, 1.35, [-.30, 1.80], .85), 'wolf': head('wolf', 'walk', .2, .74, [-.40, .74]), 'reindeer': head('reindeer', 'alert', .5, 1.40, [-.30, 1.72], .8),
     'base': thing('bDoor_1', yaw=.5), 'cook': thing('cauldron'), 'fish': thing('bigFish'), 'row': thing('rowboat', yaw=.75, pitch=.5), 'high': thing('varde', pitch=.15), 'land': thing('dragonPost', pitch=.1), 'parry': thing(('roundShield_1', 0, 0, 0, 0, 90, 0), yaw=.35, pitch=.1),
     'year': thing('riteBowl'), 'stow': thing('chest'), 'dark': thing('hornLantern', pitch=.2), 'pier': thing('bPier_1'), 'help': thing('horn'),
-    'gift_bedC': thing('bedC', yaw=.7, pitch=.35), 'gift_prowP': thing('dragonPost', yaw=.6, pitch=.1), 'gift_highS': thing('highSeat', yaw=.5, pitch=.2), 'gift_lampP': thing('lantern', yaw=.5, pitch=.1),      # the pieces some of them give
+    'gift_bedC': thing('bedC', yaw=.7, pitch=.35), 'gift_prowP': thing('dragonPost', yaw=.6, pitch=.1), 'gift_highS': thing('highSeat', yaw=.5, pitch=.2), 'gift_lampP': thing('lampPost', yaw=.5, pitch=.1),      # the pieces some of them give
 }
 # those of the book nobody meets: her stone, his adze, the ships he comes in
 FACES |= {n: dict(q, cell=[960, 1152], size=0) for n, q in {'thorgunna': thing('graveThorgunna', yaw=.35, pitch=.12), 'hogni': thing(('adze', 0, 0, 0, 0, 0, 40), yaw=.5, pitch=.25), 'ormr': thing('karve', 'karveMast', 'karveSail', yaw=.75, pitch=.10)}.items()}

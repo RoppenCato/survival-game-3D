@@ -17,10 +17,12 @@ func play() -> void:
 
 func _forget() -> void:
 	for k: String in Play.S.did.keys(): if k.get_slice(":", 0) in ["talk", "spoke", "met", "seen", "landed", "killed", "butchered", "looted", "raided", "gave"]: Play.S.did.erase(k)
+	Play.S.held.erase("adze")
 	for k: String in Play.S.seen.keys(): if k.begins_with("n_") or k.begins_with("b_"): Play.S.seen.erase(k)
 
 func _meet(o: Variant) -> void:
-	if o is String: Play.S.did[o] = 1
+	if o is String and o.begins_with("held:"): Play.S.held[o.substr(5)] = 1
+	elif o is String: Play.S.did[o] = 1
 	elif o is Dictionary: for q in o.get("any", o.get("all", [])): _meet(q)
 	elif o is Array: for q in o: _meet(q)
 
@@ -186,6 +188,17 @@ func _pace() -> void:
 	_forget()
 	_all()
 	await secs(1.0)
+	var calm := 0.0
+	var before := Time.get_ticks_usec()
+	for i in 100:
+		await get_tree().process_frame
+		calm = maxf(calm, (Time.get_ticks_usec() - before) / 1000.0)
+		before = Time.get_ticks_usec()
+	say("   shut, the longest of 100 frames: %.1f ms" % calm)
+	for what: Array in [["known", func() -> void: Pages._known_at = []; Pages.known()], ["veils", func() -> void: for p: Dictionary in Pages.known(): if p.tab == "places": UiPlates.material(Pages.short(p))], ["laid out", func() -> void: B._laid = []; B._tab = "places"; B.visible = true; B.refresh(); B.visible = false]]:
+		var from := Time.get_ticks_usec()
+		what[1].call()
+		say("   %s: %.1f ms" % [what[0], (Time.get_ticks_usec() - from) / 1000.0])
 	for k in 2:
 		for t: String in ["people", "places", "beasts", "feats", "quests"]:
 			var a := Time.get_ticks_usec()

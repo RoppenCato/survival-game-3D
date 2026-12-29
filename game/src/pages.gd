@@ -41,12 +41,19 @@ static func one(id: String) -> Dictionary:
 	for p: Dictionary in all(): if p.id == id: return p
 	return {}
 
-## Those he has come upon.
+static var _known := []
+static var _known_at := []
+
+## Those he has come upon. Asked many times while the book is laid out: made out once a frame.
 static func known() -> Array:
+	var now := [Engine.get_process_frames(), Play.S.did.size(), Play.S.held.size()]
+	if now == _known_at: return _known
+	_known_at = now
 	var talked := {}
 	for d: String in Play.S.did:
 		if d.begins_with("talk:") or d.begins_with("spoke:") or d.begins_with("met:"): talked[d.get_slice(":", 1)] = 1
-	return all().filter(func(p: Dictionary) -> bool: return p.has("who") and talked.has(p.who) or Quests.met(p.opens))
+	_known = all().filter(func(p: Dictionary) -> bool: return p.has("who") and talked.has(p.who) or Quests.met(p.opens))
+	return _known
 
 static func knows(id: String) -> bool: return known().any(func(p: Dictionary) -> bool: return p.id == id)
 
