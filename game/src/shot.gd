@@ -62,6 +62,7 @@ func _ready() -> void:
 			if v.size() > 5:
 				Sky3.hour = float(v[5])
 				weather(a)
+			if Sky3.now.night > 0.0: await get_tree().create_timer(1.6).timeout      # the lamps go over to the fires round here one after another (Lights._pick)
 			await snap("%s/%s_godot.png" % [a.out, q.split(":")[0]], 14)
 	else:
 		if a.has("eye"):

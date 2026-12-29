@@ -9,6 +9,8 @@ def iron(n, r=1.0, tail=.1, lo=250): return strike(highpass(rate(ref(D + n), r),
 def ken(n): return glob.glob(S + "ui/ref/kenney/**/" + n, recursive=True)[0]
 def light(i, r, tail=.2): return strike(rate(ref("impactMetal_light_00%d.ogg" % (i % 5)), r), tail)
 def middle(i, r, tail=.12): return strike(rate(ref("impactMetal_medium_00%d.ogg" % (i % 5)), r), tail)
+def drag(i, sec, lo, hi):      # something heavy drawn over stones and sand: many small scrapes laid over each other out of step, so that it never ticks
+    r = np.random.default_rng(900 + i); n = int(sec / .085); return norm(lay(sec + .4, *[(grit(int(r.integers(0, 40)), r.uniform(.22, .42), lo, hi, .1), j * .085 + r.uniform(0, .07), -r.uniform(0, 5)) for j in range(n)]), 0)[:int(sec * SR)]
 def cloth(i, sec=.25, lo=250): return strike(norm(highpass(ref(E.U_cloth(i)), lo)[:int(sec * SR)], 0), sec * .4)
 def blow(i): return strike(highpass(ref(F + "lowpunch_%d.wav" % (1 + i % 9), -16), 120), .08)
 def rings(i, sec, how, lo=2200, hi=9500):
@@ -187,7 +189,7 @@ def sail_up():
 @sound("sail_down", kind="long", bus="World", spread=.04, far=14, **at(-27))
 def sail_down():
     """The rope let go, the yard comes down on its crutch, the cloth over everything."""
-    def one(i): return fade(lay(2.6, (hill(norm(np.concatenate([grit(i + j, .28, 400, 3500, .06) for j in range(4)]), 0), .4, 1), .0, -6), *[(rate(highpass(ref(SH + "luff_%d.wav" % (1 + (2 * i + j) % 8), -40), 90), .8), .1 + .4 * j, -3 - j) for j in range(3)], (bump(i, .5), 1.25, 0), (hard(i, .6), 1.27, -5), (cloth(i, .5, 120), 1.35, -4), (cloth(i + 1, .5, 120), 1.6, -7)), .02, .4)
+    def one(i): return fade(lay(2.6, (hill(drag(i, 1.12, 400, 3500), .4, 1), .0, -6), *[(rate(highpass(ref(SH + "luff_%d.wav" % (1 + (2 * i + j) % 8), -40), 90), .8), .1 + .4 * j, -3 - j) for j in range(3)], (bump(i, .5), 1.25, 0), (hard(i, .6), 1.27, -5), (cloth(i, .5, 120), 1.35, -4), (cloth(i + 1, .5, 120), 1.6, -7)), .02, .4)
     return many(3, one)
 
 
@@ -223,7 +225,7 @@ def ship_launch():
 def ship_ground():
     """The keel runs up on sand: a long low scrape that slows and stops, wood that complains."""
     def one(i):
-        g = norm(np.concatenate([grit(i + j, .3, 90, 2200, .06) for j in range(5)]), 0); g = g * np.interp(np.arange(len(g)) / len(g), [0, .08, .4, 1], [0, 1, .8, 0]); s = norm(band(rate(_raw(GEN + "hullslide_%d.wav" % (3, 1, 6)[i])[int(.5 * SR):int(2.2 * SR)], .7), 40, 900), 0); return fade(lay(2.4, (g, 0, -2), (s * np.interp(np.arange(len(s)) / len(s), [0, .08, .4, 1], [0, 1, .6, 0]), 0, 0), (bump(i, .35), .02, -4), (hill(norm(band(rate(_raw(SC + "kcreak_%d.wav" % (1 + i)), .6), 120, 2400), 0)[:int(.9 * SR)], .4), .8, -8)), .006, .5)
+        g = drag(i, 1.50, 90, 2200); g = g * np.interp(np.arange(len(g)) / len(g), [0, .08, .4, 1], [0, 1, .8, 0]); s = norm(band(rate(_raw(GEN + "hullslide_%d.wav" % (3, 1, 6)[i])[int(.5 * SR):int(2.2 * SR)], .7), 40, 900), 0); return fade(lay(2.4, (g, 0, -2), (s * np.interp(np.arange(len(s)) / len(s), [0, .08, .4, 1], [0, 1, .6, 0]), 0, 0), (bump(i, .35), .02, -4), (hill(norm(band(rate(_raw(SC + "kcreak_%d.wav" % (1 + i)), .6), 120, 2400), 0)[:int(.9 * SR)], .4), .8, -8)), .006, .5)
     return many(3, one)
 
 

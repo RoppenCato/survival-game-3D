@@ -39,7 +39,7 @@ def plank_():
 @sound("ship.mast", spread=.03, far=22, kind="long", bus="World", **at(-20.5))
 def mast():
     """The mast slides down into its foot, and stands."""
-    def one(i): s = norm(np.concatenate([grit(i + j, .28, 120, 2000, .06) for j in range(4)]), 0); return fade(lay(2.6, (hill(s, .7, 1.2), .05, -7), (hill(creaky(i, .5, 1.1, 80), .7), .1, -4), (bump(i, .27), 1.15, 0), (strike(rate(ref("impactSoft_heavy_00%d.ogg" % i, -14), .26), .5), 1.15, -1), (hard(i, .45), 1.155, -6), (hill(creaky(i + 1, .7, .6), .2), 1.45, -13)), .02, .6)
+    def one(i): s = drag(i, 1.12, 120, 2000); return fade(lay(2.6, (hill(s, .7, 1.2), .05, -7), (hill(creaky(i, .5, 1.1, 80), .7), .1, -4), (bump(i, .27), 1.15, 0), (strike(rate(ref("impactSoft_heavy_00%d.ogg" % i, -14), .26), .5), 1.15, -1), (hard(i, .45), 1.155, -6), (hill(creaky(i + 1, .7, .6), .2), 1.45, -13)), .02, .6)
     return many(3, one)
 
 
@@ -98,7 +98,7 @@ def spray():
 @sound("ship.shove", spread=.04, far=10, kind="long", bus="World", **at(-27))
 def shove_():
     """Shoved off: wood over stones, water let in under her."""
-    def one(i): g = norm(np.concatenate([grit(i + j, .26, 200, 2800, .05) for j in range(4)]), 0); return fade(lay(1.9, (hill(g, .35, 1.0), 0, -2), (hard(i, .5), .02, -6), (hill(creaky(i, .8, .6), .4), .1, -9), (fade(sea(i, 1.0, 1.4), .3, .4), .4, -4)), .01, .5)
+    def one(i): g = drag(i, 1.04, 200, 2800); return fade(lay(1.9, (hill(g, .35, 1.0), 0, -2), (hard(i, .5), .02, -6), (hill(creaky(i, .8, .6), .4), .1, -9), (fade(sea(i, 1.0, 1.4), .3, .4), .4, -4)), .01, .5)
     return many(3, one)
 
 

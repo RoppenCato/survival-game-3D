@@ -158,6 +158,8 @@ static func given_back() -> void:
 	for g: Dictionary in great:
 		if g.stowed and c != null: c.rec.get("loot", []).erase(g.k)
 		g.stowed = false
+	for it: String in safe: if Play.ITEM.has(it): Play.pay({it: mini(Play.count(it), int(safe[it]))})      # and for the small things under her deck
+	safe = {}
 	for q: Dictionary in chests: q.open = false
 	if c != null: _heap()
 

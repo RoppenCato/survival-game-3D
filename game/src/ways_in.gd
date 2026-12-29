@@ -57,8 +57,7 @@ static func _shut(b: Dictionary, on: bool) -> void:
 			var p := by(b, x, -0.4 + n * 0.2)
 			var k := net.at(p.x, p.y)
 			if k < 0: continue
-			net.free[k] = 0 if on else 1
-			net.grid.set_point_solid(Vector2i(k % net.w, k / net.w), on)
+			net.solid(k, on)
 		x += 0.24
 
 ## Broken in some days ago, and nobody has mended it yet: the leaf stands leaned aside.

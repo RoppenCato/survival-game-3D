@@ -1,6 +1,7 @@
 extends RaidBot
 ## Alone in the open game: he falls in Skarvik and wakes adrift with nothing of theirs; comes again and the place knows it; the days mend it; the neighbours have heard.
-##   GODOT="--headless --fixed-fps 60" sh tools/run.sh chapter=2 water=south bot=raid_alone
+##   GODOT="--headless --fixed-fps 60" sh tools/run.sh chapter=2 bot=raid_alone
+static var part := 0
 func _init() -> void: lean = false
 
 func _land(id: String) -> void:
@@ -11,7 +12,7 @@ func _land(id: String) -> void:
 	while Land.height(p.x, p.y) > -0.7: p += out * 0.5
 	if Play.S.aboard != 3: Ship.helm(0)
 	Ship.put(p.x + out.x * 4.0, p.y + out.y * 4.0, P.land[2])
-	await secs(4.0)
+	await until(func() -> bool: return Raid.here == id, 8.0)
 	want(Raid.here == id, "%s lies before him: '%s'" % [id, Raid.here])
 	Ship.leave()
 	await secs(5.0)
@@ -26,7 +27,18 @@ func _off(m := 130.0) -> void:
 	await secs(1.5)
 
 func play() -> void:
+	part += 1
 	await secs(2.0)
+	if part == 1:
+		Ship.at().lie(false)
+		main.hero.place(Vector3(RaidSite.where_she_lies().at), 0.0)
+		await secs(0.5)
+		Ship.board()
+		await secs(8.0)
+		Crossing.go("south")
+		await secs(30.0)
+		want(false, "he comes to the south")
+		return
 	want(Waters.now == "south" and Ship.at() != null, "in the south, in his ship")
 	Play.S.day.t = 12.0
 	await _land("skarvik")
@@ -45,7 +57,7 @@ func play() -> void:
 	want(Play.S.aboard == 3, "at the helm")
 	want(dist(RaidPlaces.middle("skarvik").x, RaidPlaces.middle("skarvik").y) > 130.0, "%.0f m from them" % dist(RaidPlaces.middle("skarvik").x, RaidPlaces.middle("skarvik").y))
 	want(Play.count("silver") == had and Ship.at().rec.get("loot", []).is_empty(), "with nothing of theirs: %d silver, %s" % [Play.count("silver"), str(Ship.at().rec.get("loot", []))])
-	want(Raid.here == "" and Raid.men.is_empty(), "and nobody after him: '%s' %d" % [Raid.here, Raid.men.size()])
+	want(Raid.here != "skarvik" and Raid.men.all(func(m: RaidMen) -> bool: return m.mood in ["calm", "asleep"]), "and nobody after him: '%s' %d" % [Raid.here, Raid.men.size()])      # Skarvey lies close by, and may be near enough to be awake to him
 	want(Raid.last.how == "fell" and not Play.S.get("raids", {}).has("skarvik"), "it was no raid folk will tell of: %s" % str(Raid.last))
 	want(Play.S.guarded.skarvik.gone.is_empty(), "the place has its own again: %s" % str(Play.S.guarded.skarvik))
 	# the same day: they are on their guard

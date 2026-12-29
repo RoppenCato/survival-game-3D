@@ -386,6 +386,24 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `smith.strike` | At the anvil | K, R |
 | `smith.furnace` | At the furnace | B, I, R |
 | `smith.clamp` | The charcoal clamp | B, I, K |
+| `ship.stroke.4` | Four at the oars | A, B, K |
+| `ship.stroke.8` | Eight at the oars | A, B, H, K |
+| `ship.stroke.16` | Sixteen to twenty at the oars | A, B, H, J, K |
+| `ship.stroke.30` | Thirty oars | A, B, H, J, K |
+| `ship.sail.small` | A small sail set | A, B |
+| `ship.sail.great` | A longship's sail set | B, K |
+| `ship.furl.small` | A small sail taken in | B, K |
+| `ship.furl.great` | A longship's sail taken in | B, K |
+| `ship.luff.small` | A small sail shivers | B |
+| `ship.luff.great` | A longship's sail shivers | B, K |
+| `ship.crack.great` | A gust strikes the great sail | A, B, I, K |
+| `ship.creak.great` | A longship bends in the swell | B |
+| `hull_dip` | A karve comes down off a wave | B, J, K |
+| `hull_plunge` | A longship comes down off a wave | B, J, K |
+| `ship.beach.great` | A longship runs up on the sand | B, J, K, M |
+| `ship.caulk` | Wool driven into a seam | K |
+| `ship.lantern` | The ship's lantern is lit | B, K |
+| `lantern_swing` | The lantern swings on its hook | B, K |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 
