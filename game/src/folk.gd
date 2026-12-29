@@ -305,6 +305,20 @@ static func _spots(v: Place) -> void:
 	for o: Dictionary in Village.fires:
 		if o.high <= 0.2 or o.get("forge") or not _is_of(p, o): continue
 		var there := 0
+		for l: Dictionary in _lots(p):         # a house with benches of its own: they sit on those
+			if not _in(l, o): continue
+			var own := Village.seats.filter(func(q): return q.has("y") and _in(l, q))
+			own.sort_custom(func(a, b): return Vector2(a.x - o.x, a.z - o.z).length() < Vector2(b.x - o.x, b.z - o.z).length())
+			for q: Dictionary in own.slice(0, 6):
+				var s := Spot.new()
+				s.x = q.x
+				s.z = q.z
+				s.yaw = q.a
+				s.sit = true
+				s.home = l
+				v.home.append(s)
+				there += 1
+		if there > 0: continue
 		for s in _ring(v, o, 7, 1.35, o.x):
 			there += 1
 			if there > 4: break
@@ -407,7 +421,7 @@ static func _phase(ahead := 0.0) -> String:
 
 ## In hours: who lives far from the fire leaves it the sooner of an evening.
 static func _way_home(q: Soul) -> float:
-	return 0.0 if q.home == null else maxf(0.0, Vector2(q.home.x - q.x, q.home.z - q.z).length() - 45.0) * 1.35 / 1.25 / 50.0
+	return 0.0 if q.home == null else maxf(0.0, Vector2(q.home.x - q.x, q.home.z - q.z).length() - 45.0) * 1.8 / 1.25 / 50.0
 
 static func _wet() -> bool: return Weather.sheltered()
 

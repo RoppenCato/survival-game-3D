@@ -182,7 +182,7 @@ class Water:
         s.stock = Stock()
         s.isles, s.places, s.rows = [], [], {}
         s.solids, s.grow, s.walls, s.rooms, s.slabs, s.roofs = [], [], [], [], [], []
-        s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots')}
+        s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots', 'panes')}
         s.woke, s.mouth, s.gates, s.told = None, None, [], {}
 
     def island(s, name, role, outline, **o):
@@ -686,12 +686,13 @@ class Isle:
             w.v['v_doors'].append({'x': m[0], 'z': m[1], 'y': round(y + d['y'], 3), 'l': l, 'lot': lot, 'q': [num[d['leaf']][0], float(num[d['leaf']][1])], **({'a': b} if b else {})})
         lot['door'] = first
         for r in B['rooms']:
-            w.rooms.append({**box(r), 'l': l, 'y': round(y + r['y'], 3), 'lot': lot, 'loft': {**box(r['loft']), 'y': round(y + r['loft']['y'], 3), **T} if r.get('loft') else None, 'ridge': round(y + r['ridge'], 3), 'eave': round(y + r['eave'], 3), 'along': r['along'], **T})
+            w.rooms.append({**box(r), 'l': l, 'y': round(y + r['y'], 3), **({'lot': lot} if B['id'] != 'lane' else {}), 'loft': {**box(r['loft']), 'y': round(y + r['loft']['y'], 3), **T} if r.get('loft') else None, 'ridge': round(y + r['ridge'], 3), 'eave': round(y + r['eave'], 3), 'along': r['along'], **T})
         for r in B['slabs']: w.slabs.append({**up(r), **box(r), **T})
         for k, key in (('seats', 'v_seats'), ('beds', 'v_beds'), ('use', 'v_things')):
             for d in B[k]: w.v[key].append({**moved(d), 'l': l, **P})
         for k in ('lamps', 'shafts', 'smokes'):
             for d in B[k]: w.v[k].append({**moved(d, False), **({'l': l} if k == 'shafts' else {})})
+        for d in B.get('panes', []): w.v['panes'].append(moved(d))
         for d in B['fires']: w.v['v_fires'].append({'id': f'{w.id[0]}{len(w.v["v_fires"])}', **moved(d, False), 'l': l, **P})
         for k in ('benches', 'tables'):
             for d in B[k]: w.v[k].append(moved(d))
@@ -1067,7 +1068,7 @@ class Place:
         return d
 
     def house(s, kind, x, z, turn=0., y=None, edge=4., like=None, **o):
-        """A house with its door to the way it is turned; its plot is levelled and trodden. kind: one of home water's (longhouse, house, store, byre, smithy, boathouse, lean), or a row of buildings.BUILDINGS.
+        """A house with its door to the way it is turned; its plot is levelled and trodden. kind: one of home water's (longhouse, house, store, byre, smithy, boathouse, lean), a row of buildings.BUILDINGS, or a building of a kit (cold_home, cold_lane_1 ...: assets/models/*_buildings.json).
         like: which of home water's many, by number. o: what (whose craft: smith, weaver, fisher, farmer, merchant), name (so that somebody can live there), open (whether its door stands open by day). Gives how high it stands."""
         B, l, a = s.w.building(kind, like, o.get('what')), s.isle, float(np.radians(turn))
         d = deep_in(l.x, l.z, Box(x, z, B['w'] + 1.6, B['d'] + 1.6, turn), edge + 6)
@@ -1170,13 +1171,19 @@ def _meet(a, b):
 
 
 def _building(w, kind, like=None, what=None):
-    """The house of that kind: made from its row in buildings.BUILDINGS, or out of home water, those of its craft in turn."""
+    """The house of that kind: made from its row in buildings.BUILDINGS, out of a kit, or out of home water, those of its craft in turn."""
     if kind in buildings.BUILDINGS:
         k = w.__dict__.setdefault('_made', {})
         if kind not in k: k[kind] = {**buildings.make(buildings.BUILDINGS[kind], w.stock), 'id': buildings.BUILDINGS[kind].get('id', kind), 'n': 0}
         return k[kind]
+    if '_kits' not in w.__dict__: w._kits = buildings.kits()
+    K = w._kits
+    if kind in K:
+        k = w.__dict__.setdefault('_made', {})
+        if kind not in k: k[kind] = {**buildings.of_kit(kind, K[kind], w.stock), 'n': 0}
+        return k[kind]
     L = [{**q, 'n': n} for n, q in enumerate(w.stock.houses) if q['id'] == kind]
-    if not L: raise SystemExit(f'there is no house called {kind}: home water has {sorted({q["id"] for q in w.stock.houses})}, the table {sorted(buildings.BUILDINGS)}')
+    if not L: raise SystemExit(f'there is no house called {kind}: home water has {sorted({q["id"] for q in w.stock.houses})}, the table {sorted(buildings.BUILDINGS)}, the kits {sorted(K)}')
     if like is not None: return next((q for q in L if q['n'] == like), L[like % len(L)])
     own = [q for q in L if q['what'] == what] or L
     k = w.__dict__.setdefault('_turns', {})
