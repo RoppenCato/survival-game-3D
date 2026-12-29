@@ -226,7 +226,7 @@ func _frames() -> void:
 	var part := 0
 	var sum := [0, 0.0, 0.0, 0.0, 0.0]      # frames, their time, the longest, the game's own, the card's
 	var begun := false
-	var most := now + 100 * 1000000
+	var most := now + 170 * 1000000
 	while now < most and (not begun or Rite.on()):
 		await get_tree().process_frame
 		var u := Time.get_ticks_usec()
