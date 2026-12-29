@@ -73,7 +73,7 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
   in its end, seen from afar against the sky and with the game's own rim of light when he is near enough: 24 m apart on walls of stone (eight at Vesterborg, the rest on Steinborg's walls), 16 m on a palisade, where a step of boards behind the logs and a ladder down from it are made with each (seven at Torgnes). They are laid out by rule
   (`Hook.lay`, `Hook.palisade`): level ground to throw from, not by a gate, a tower or a stair. E throws within 6.5 m of the foot; the hook flies, catches and rings, he runs to the rope and climbs at 1.9 m a second; who keeps on goes over, who lets go of the key hangs with his eyes at the edge and looks, as long as he likes. Then he **stands on the walk** and goes where he will: along it, down
   a stair, a ladder, by the rope again on either side (E, the side he looks to), or he leaps. The rope hangs where he left it, one at a time. Struck, or letting go (Space), he slides down it and is not hurt. Nobody follows him by it. Kirkholm's and the city's churchyards have only low walls, which he jumps.
-- **Guards on the walk** (mine): who sees him on the rope runs along the walk and cuts it in a second and a half; one with a spear fights him up there and does not leave the walk; thrust off it he is dead. Vesterborg has two archers over the gate and two spearmen, by night one of each.
+- **Guards on the walk** (mine): who sees him on the rope runs along the walk and cuts it in a second and a half; one with a spear fights him up there and does not leave the walk; thrust off it he is dead. While he fights up there the eye steps to the open side, not in among the battlements (`view.gd`, `_battlement`). Vesterborg has two archers over the gate and two spearmen, by night one of each.
 - **Over the low place in a palisade his men follow him** (mine, 2026-12-29: folk speak of the gap at the back of Torgnes, and they stood without): one at a time, twelve in a quarter of a minute, out again the same way; not with a load (`Fellow._by_low`).
 - **Three quiet ways into Vesterborg by night:** the rope; the water gate, whose grate comes down at dusk to three quarters of a metre over the water, so that a boat stays out and a swimmer does not (a slip of boards leads up out of the basin); the small gate in the east, whose bar a blade works up in six
   seconds, behind one man on watch. The main gate is opened from within for the others. **The loud ways:** the ram, the axe, and a lit torch laid at the foot of a gate (E): it stands 42 seconds, heard and seen all the while.
@@ -107,7 +107,7 @@ At home they are about on the ground of his claim stone, by the fire at meals; t
 "The raids": the place with its picture, men, worth and how many it is meant for; hour, weather, by shore or by land; which of the twelve and how armed; what is in his hand and on him; how hard. Then the reckoning with Again, Another, Start screen. Nothing of it is saved.
 From the command line: `sh tools/run.sh ground=raid place=skarvik hour=23 sky=fog by=sea crew=3 arms=axe wear=mail hard=hard`.
 
-## How raids go (2026-12-29; `raid_plays`, 244 raids by the player of script; nobody has felt these numbers)
+## How raids go (2026-12-29, **before his own fight in the battle was made**; the new numbers come under it; `raid_plays`, 244 raids by the player of script; nobody has felt these numbers)
 
 Home: how much of the place's worth came aboard. Careful: by night, bent, away when he has some six tenths; bold: at noon, straight in; greedy: by night, everything.
 
@@ -135,7 +135,7 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `bot=` | What |
 | --- | --- |
 | `raid_first`, `raid_crew`, `raid_doors` | one guard and what he sees and hears; fellows and every word; every way through a door |
-| `raid_melee` (`hard=`, `crew=0`; with `crew=6` the signs) | how many hold him and who strikes; the ring; a parry to the side and the answer; whom one cut bites; the signs of both sides by day and night |
+| `raid_melee` (`hard=`, `crew=0`; with `crew=6` the signs) | eight about him: how many hold him and who strikes; the ring; a parry to the side and the answer; whom one cut bites; the signs of both sides by day and night |
 | `raid_over` (`all=1`: every beam of the south) | up at every beam and along the walk, down without and within; hung there, struck off, let go, cut down; a guard who cuts the rope, one who fights him on the walk |
 | `raid_water`, `raid_fall`, `gates_test` | in by the water gate at night; he falls and they bring him to the ship; every stone gateway can be walked through |
 | `raid_reach`, `net_at at="x,z;x,z"` | rooms and chests nobody can come to; the net drawn round a spot, with what stands there |

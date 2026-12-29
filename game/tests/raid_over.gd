@@ -145,6 +145,8 @@ func _to(s: Dictionary, off: float) -> void:
 func _guarded() -> void:
 	var up: Array = Raid.men.filter(func(m: RaidMen) -> bool: return m.tower)
 	say("on the walk: %s" % str(up.map(func(m: RaidMen) -> String: return "%s %.1f, %.1f, %.1f" % [m.b.k, m.b.p.x - g.x, m.b.p.z - g.y, m.b.p.y])))
+	var set_: int = RaidSite.P[("night" if float(main.args.get("hour", "13")) < 5.0 else "men")].filter(func(q: Dictionary) -> bool: return q.has("tower")).size()
+	want(up.size() >= set_, "all who were set up there are up there: %d of %d" % [up.size(), set_])
 	var best := {}
 	var who: RaidMen = null
 	var d := 25.0
@@ -203,7 +205,12 @@ func _guarded() -> void:
 		signs = signs or UiSides.shown.any(func(q: Dictionary) -> bool: return is_same(q.b, m.b) and q.side == "holds")
 	want(near_ < 2.6 and low > -0.5, "he comes at him along it and stays on it: %.1f m, %.1f" % [near_, low])
 	want(signs, "and has the sign of one who holds him")
-	m.b.push = Vector3(best.u.x, 0, best.u.y) * 14.0
+	var off: Vector3 = (best.stand - best.o) * Vector3(1, 0, 1)      # to the open side: outwards the battlements hold him, unless he stands at a gap
+	off = off.normalized()
+	var edge := 0.0
+	while edge < 12.0 and Things.slab_at(m.b.p.x + off.x * edge, m.b.p.z + off.z * edge, m.b.p.y + 0.3) > m.b.p.y - 1.8: edge += 0.1
+	m.b.p += off * maxf(0.0, edge - 0.6)      # by a gate the walk is over three metres wide, and there he keeps his feet
+	m.b.push = off * 14.0
 	await secs(1.2)
 	want(not is_instance_valid(m.b) or not m.b.alive, "thrust off the wall he is dead")
 	Raid.roused = -1.0

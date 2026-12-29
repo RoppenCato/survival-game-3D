@@ -85,7 +85,7 @@ static func _sort(h: Hero, mates: Array) -> void:
 	at_him = []
 	for m: RaidMen in Raid.men:
 		m.role = ""
-		if m.mood != "roused" or not m.b.alive or not m.foe is Hero or h.down: continue
+		if m.mood != "roused" or not m.b.alive or not m.on_hero() or h.down: continue
 		if m.tower and m._with_him and m.fights(): after.append(m)      # up on the wall's walk with him: his man like any other
 		elif m.tower or m.b.K.has("shoots") or m is RaidDog: at_him.append(m.b)
 		elif m.fights() and m.blaze == null: after.append(m)
@@ -260,7 +260,7 @@ static func _spread(h: Hero, mates: Array) -> void:
 	var L := []
 	for f: Fellow in mates:
 		f.drift = Vector2.ZERO
-		if f.foe is Foe and is_instance_valid(f.foe) and f.foe.brain is RaidMen and f.b.td < 3.5 and f.job == null and Fellow.order.k != "wall": L.append([f, (f.here() + f.foe.brain.here()) / 2.0])
+		if f.on_other() and f.foe.brain is RaidMen and f.b.td < 3.5 and f.job == null and Fellow.order.k != "wall": L.append([f, (f.here() + f.foe.brain.here()) / 2.0])
 	for q: Array in L:
 		var v := Vector2.ZERO
 		for o: Array in L:

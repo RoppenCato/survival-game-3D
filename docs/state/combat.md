@@ -57,6 +57,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
   `Foes.behind`): the hardest blow, a leap, an arrow, a thrown spear. It covers 57 degrees to either side. Beaten aside by a bash or a kick it stays down 2.4 s. A man holds it up 1.3 to 2.5 s when his man is near, lets it hang 0.9 to
   1.9 s, puts it up when he sees a blow begin (as often as his `block` says), turns only 2.4 radians a second behind it, and never strikes from behind it. The first time a blow is stopped so, one line says what to do.
 - **What strikes glows softly when a guard put up now would parry it** (Robin, 2026-12-28; `Foe.ripe`, `Edge.ripe`, `ripe.gdshader`): it swells for 0.2 s and is full through the parry's own time. Hidden behind his back only a trace is left.
+  It is full at the moment the guard will do, not before: at three quarters it is still 0.05 s too early. What a slow picture is late with goes on into the stroke, so that it holds at thirty pictures a second as well (12 of 12; it was 12 of 17).
   Counted by script: a guard put up as it is full parries men, wolves, the Old Man and the boar (`bot=arms_test only=ripe`).
 
 - **Their blades leave a sweep too** (`Edge.cut_by`): the same strip as his, thinner and dull, and only from 0.08 s before the blow counts until it can no longer hurt. Where it shows is where to guard.

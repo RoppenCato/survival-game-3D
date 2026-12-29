@@ -48,7 +48,7 @@ func _draw() -> void:
 	var L := []
 	if Raid.here != "" and not h.down:
 		for m: RaidMen in Raid.men:
-			if not m.b.alive or m.mood != "roused" or not m.foe is Hero: continue
+			if not m.b.alive or m.mood != "roused" or not m.on_hero(): continue
 			var k := "holds" if m.role == "holds" else "ring" if m.role == "ring" else "shoots" if m.b.K.has("shoots") and m.b.st == "wind" else ""
 			if k == "" or m.b.td > (FAR if k == "shoots" else 16.0): continue
 			L.append([m.b, k, is_same(m.b, mark), 0.0 if k == "holds" else 40.0])

@@ -59,7 +59,7 @@ func setup(o: Dictionary) -> void:
 	light = o.get("light", b.rng.randf() < 0.33)
 	if tower:
 		var top := Things.slab_at(b.p.x, b.p.z, b.p.y + 8.5)
-		if top < b.p.y + 1.0: top = Things.slab_at(b.p.x, b.p.z, b.p.y + 10.5)      # where the ground within lies low
+		if top < b.p.y + 1.0: top = Things.slab_at(b.p.x, b.p.z, b.p.y + 13.0)      # where the ground at its foot lies low: 11.6 m under the walk in the west of Vesterborg
 		if top > b.p.y + 1.0:
 			b.p.y = top
 			_stood_high = top
@@ -284,7 +284,7 @@ func _look(dt: float) -> void:
 		if most > 0.0: best = h
 	if not peace:
 		for f: Fellow in Fellow.crew:
-			if f.mood == "down" or not f.b.alive or mood == "roused" and foe is Foe and not is_same(foe, f.b) and _seen_n % 3: continue      # who fights one of them asks after the others every third time
+			if f.mood == "down" or not f.b.alive or mood == "roused" and on_other() and not is_same(foe, f.b) and _seen_n % 3: continue      # who fights one of them asks after the others every third time
 			var k := sees(f.b.p, Fight.sneaking() and f.foe == null, false)
 			if k > most:
 				most = k
@@ -303,9 +303,9 @@ func _look(dt: float) -> void:
 		elif mood == "calm" and doubt > 0.22: _wonder()
 	if mood == "roused":
 		known = Raid.clock
-		if fights() and (Melee.out(self) or b.p.distance_to(best.p) < Melee.CALLED) and (foe == null or foe is Foe and b.td > 6.0): foe = best
+		if fights() and (Melee.out(self) or b.p.distance_to(best.p) < Melee.CALLED) and (foe == null or on_other() and b.td > 6.0): foe = best
 		if him > 0.0 and _goes_for_him(h): foe = h
-		if foe is Hero and (b.st == "close" or b.st == "graze") and not b.K.has("shoots") and role == "holds": _in_the_way()
+		if on_hero() and (b.st == "close" or b.st == "graze") and not b.K.has("shoots") and role == "holds": _in_the_way()
 		if Raid.clock - cried > CRY: cry()
 
 ## They want the one who leads (Wayne, QA: at Alderholt his three did all the fighting): while he has room for one more (Melee), the one who is nearest to him and not in the thick of it with one of his fellows goes for him.
@@ -313,12 +313,12 @@ const FROM := 13.0
 var _seen_n := 0
 var _turned := -99.0              ## when one of his fellows last came between
 func _goes_for_him(h: Hero) -> bool:
-	if not foe is Foe or slot != null or tower or b.st != "close" or b.K.has("shoots") or Raid.clock - _turned < 2.5 or Melee.ring.size() or Melee.holds.size() >= Melee.room(): return false
+	if not on_other() or slot != null or tower or b.st != "close" or b.K.has("shoots") or Raid.clock - _turned < 2.5 or Melee.ring.size() or Melee.holds.size() >= Melee.room(): return false
 	if b.td < 3.0 and Melee.on_him(b) > 0 and Melee.holds.size(): return false
 	var d := b.p.distance_to(h.p)
 	if d > FROM: return false
 	for m: RaidMen in Raid.men:
-		if m != self and m.mood == "roused" and m.foe is Foe and m.b.alive and m.slot == null and not m.tower and m.fights() and not m.b.K.has("shoots") and m.b.p.distance_to(h.p) < d: return false      # that one is nearer
+		if m != self and m.mood == "roused" and m.on_other() and m.b.alive and m.slot == null and not m.tower and m.fights() and not m.b.K.has("shoots") and m.b.p.distance_to(h.p) < d: return false      # that one is nearer
 	return true
 
 ## It is his turn with him: he comes, and lets him hear it.
@@ -363,12 +363,12 @@ func _bodies(dt: float) -> void:
 ## With a place in the line he fights from where he stands, his shield up, and does not run after anybody.
 func at_him(dt: float) -> Array:
 	if tower:      # he does not leave his tower: he shoots, or he throws his voice
-		var c: Variant = Hook.cutter(self, dt) if foe is Hero else null      # somebody climbs up to him: he runs along the walk and cuts the rope
+		var c: Variant = Hook.cutter(self, dt) if on_hero() else null      # somebody climbs up to him: he runs along the walk and cuts the rope
 		if c != null:
 			b.st = "close"
 			b.side = 0.0
 			return c
-		if foe is Hero and not b.K.has("shoots") and _same_walk(dt): return _up_there(dt)
+		if on_hero() and not b.K.has("shoots") and _same_walk(dt): return _up_there(dt)
 		var t := [0.0, _toward(Vector2(foe.p.x, foe.p.z)), 6.0]
 		if b.K.has("shoots") and (b.st != "close" or not _hidden(foe.p) and _free_shot(foe.p, dt)):
 			if b.st == "graze": rouse(0.15)
@@ -377,7 +377,7 @@ func at_him(dt: float) -> Array:
 		b.side = 0.0
 		return [0.0, t[1], t[2]]
 	if slot != null and Raid.holds(): return keeps(slot.at, Raid.line_face, dt)
-	if foe is Hero and (role == "ring" or role == "rear"): return Melee.waits(self, dt)
+	if on_hero() and (role == "ring" or role == "rear"): return Melee.waits(self, dt)
 	if _took > 1 and (b.st == "close" or b.st == "rest") and b.open <= 0.0: _gives_ground()
 	var o := super(dt)
 	if role == "holds": Melee.apart(self)
@@ -431,8 +431,8 @@ func _gives_ground() -> void:
 		b.hangs = b.rng.randf_range(Foes.WAYS.down[0], Foes.WAYS.down[1])
 
 ## Who may strike at the same man with him. In the ring and in the line nobody strikes at him who does not hold him.
-func crowd() -> Array: return Melee.at_him if foe is Hero else Melee.on.get(foe.get_instance_id(), []) if foe != null else []
-func turn() -> bool: return not foe is Hero or role == "holds" or b.K.has("shoots") or self is RaidDog
+func crowd() -> Array: return Melee.at_him if on_hero() else Melee.on.get(foe.get_instance_id(), []) if on_other() else []
+func turn() -> bool: return not on_hero() or role == "holds" or b.K.has("shoots") or self is RaidDog
 
 var _clear := true
 var _ask_shot := 0.0

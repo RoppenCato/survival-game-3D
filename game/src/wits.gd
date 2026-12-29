@@ -12,6 +12,9 @@ static var net: Variant = null    ## the ground as they know it (Net: path, clea
 
 var b: Foe
 var foe: Variant = null           ## whom he fights: the hero, a Foe of the other side, or null
+## Asked from without, between two of his thoughts, his foe may have been taken away meanwhile (a fellow gone, a place put to sleep): even "is" is a fault then.
+func on_hero() -> bool: return is_instance_valid(foe) and foe is Hero
+func on_other() -> bool: return is_instance_valid(foe) and foe is Foe
 var goal := Vector2.INF           ## where he is walking to
 var stuck_n := 0                  ## how often he has had to look for another way: the tests count it
 var _way := PackedVector2Array()
@@ -66,7 +69,7 @@ func crowd() -> Array:
 	if foe is Foe:
 		for q: Wits in all: if is_same(q.foe, foe): o.append(q.b)
 		return o
-	for q: Foe in Beasts.list: if q.team == 0 and (q.brain == null or q.brain.foe is Hero): o.append(q)
+	for q: Foe in Beasts.list: if q.team == 0 and (q.brain == null or q.brain.on_hero()): o.append(q)
 	return o
 
 func floor_at(p: Vector3) -> float: return maxf(Frost.bed(p.x, p.z), Build.deck(p.x, p.z, p.y))
