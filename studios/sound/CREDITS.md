@@ -168,6 +168,66 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `rainW` | Rain on the sea | B |
 | `thunder` | Thunder | B |
 | `crack` | A trunk cracks through | I, R, W |
+| `crawl_breath` | Breath in the dark | B, R |
+| `brute_roar` | The brute roars | B, M, R |
+| `troll_hit` | A blow on a troll | B, K |
+| `lean_step` | The lean one walks | B, K |
+| `drum` | The great drum | S |
+| `bolt` | The lightning | B, I |
+| `stone_rise` | A stone breaks up | B, I, K, W |
+| `drip` | A drop falls | B, K |
+| `stone_shatter` | A stone shatters | B, I, K |
+| `blood_run` | Blood runs | B |
+| `rune_fill` | The rune fills | B, K |
+| `rune_look` | A stone wakes | K |
+| `rune_take` | It goes into him | B, Q |
+| `rite_wind` | The wind that is called | B |
+| `lur` | The horn | S |
+| `rite_rise` | The rise before the strike | B, S |
+| `rite_voice` | The voice after | M |
+| `crowd_breath` | They draw their breath | B |
+| `torch_on` | A torch catches | B, Q |
+| `brute_grunt` | The brute grunts | M, R |
+| `brute_breath` | The brute breathes | B, M, R |
+| `brute_sniff` | The brute has his scent | B, M |
+| `brute_tell` | The brute before its blow | B, K, R |
+| `brute_hurt` | The brute is hurt | M, R |
+| `brute_die` | The brute dies | M, R |
+| `brute_step` | The brute walks | K, R, W |
+| `brute_slam` | The brute strikes the ground | B, K |
+| `crawl_nails` | Nails in the dark | B, K |
+| `crawl_click` | Clicking in the dark | I, R |
+| `crawl_shriek` | The crawler shrieks | M, R |
+| `crawl_tell` | The crawler before its spring | B, K |
+| `crawl_drop` | The crawler drops down | B, I, K, P |
+| `crawl_hurt` | The crawler is hurt | M, R |
+| `crawl_die` | The crawler dies | I, M, R |
+| `lean_whisper` | The lean one whispers | M |
+| `lean_chuckle` | The lean one laughs | M |
+| `lean_fingers` | Long fingers on stone | B, K |
+| `lean_snuff` | The torch is blown out | B |
+| `lean_tell` | The lean one before its blow | B, K |
+| `lean_hurt` | The lean one is hurt | B, R |
+| `lean_die` | The lean one dies | M, R |
+| `thurs_ice` | Ice on the rime-thurs | B, I |
+| `thurs_groan` | The rime-thurs groans | I, M |
+| `thurs_roar` | The rime-thurs roars | B, I, M |
+| `thurs_step` | The rime-thurs walks | B, I, K |
+| `thurs_far` | The rime-thurs far off | B, K |
+| `thurs_tell` | The rime-thurs before its blow | B, I |
+| `thurs_slam` | The rime-thurs strikes | B, I, K |
+| `thurs_hurt` | The rime-thurs is hurt | B, I, M |
+| `thurs_die` | The rime-thurs falls | B, I, K, M |
+| `old_step` | The very old one walks | B, K |
+| `old_note` | The very old one's note | B, M |
+| `tussar_hum` | The tussar father hums | reckoned |
+| `tussar_mumble` | The tussar father mumbles | M |
+| `tussar_mother` | The tussar mother | M |
+| `tussar_young` | The tussar child | R |
+| `tussar_old` | The old tussar | M, R |
+| `tussar_laugh` | A tussar laughs | M |
+| `tussar_step` | A tussar walks | K |
+| `to_stone` | Turned to stone | B, I, K, M |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 
