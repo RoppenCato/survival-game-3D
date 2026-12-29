@@ -365,9 +365,12 @@ static func lets_in(d: Door) -> bool: return d.open > 0.4
 
 # ---- fires, smoke, daylight through the smoke holes ----
 
+## How high over a fire's place its flame begins. A hearth in a house was a raised one once (`high` 0.34, and folk still know an indoor fire by it); now it is a ring of stones with a kettle over it, and at that height the fire burned in the kettle.
+static func _logs(f: Dictionary) -> float: return f.high if absf(f.high - 0.34) > 0.01 else 0.24 * f.size - 0.1
+
 func _flames(h: Dictionary) -> void:
 	for f: Dictionary in fires:
-		_burn(Vector3(f.x, f.y + f.high, f.z), f.size * (0.95 if f.high > 0.2 else 1.0))
+		_burn(Vector3(f.x, f.y + _logs(f), f.z), f.size * (0.95 if f.high > 0.2 else 1.0))
 		if f.get("big") or Houses.room_at(f.x, f.z) == null: _smokes(Vector3(f.x, f.y, f.z), 420.0)
 	_evening = Node3D.new()
 	add_child(_evening)
@@ -404,7 +407,7 @@ func _steading_burns() -> void:
 static func hearth(h: Dictionary) -> Node3D:
 	var g := Node3D.new()
 	it.add_child(g)
-	it._burn(Vector3(h.fire.x, h.fire.y + h.fire.high, h.fire.z), h.fire.size * 0.95, 130.0, g)
+	it._burn(Vector3(h.fire.x, h.fire.y + _logs(h.fire), h.fire.z), h.fire.size * 0.95, 130.0, g)
 	for f: Dictionary in h.lamps: it._burn(Vector3(f.x, f.y, f.z), 0.13, 60.0, g)
 	for f: Dictionary in h.smokes: it._smokes(Vector3(f.x, f.y, f.z), 320.0, g)
 	for f: Dictionary in h.shafts: it._daylight(f, g)

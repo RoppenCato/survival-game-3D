@@ -168,7 +168,7 @@ func _gather(from: Vector3) -> void:
 		if w.size() > 7 and w[7]: continue
 		var a := Vector2(w[0], w[1])
 		var b := Vector2(w[2], w[3])
-		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < far: _walls.append([a, b, w[5], w[6] if w.size() > 6 else -INF, (b - a).normalized()])
+		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < far: _walls.append([a, b, w[5], w[6] if w.size() > 6 else -INF, (b - a).normalized(), _clear(w)])
 	_built = Build.pieces is Array and not Build.pieces.is_empty() and not Build.near(from.x, from.z, far + 1.0).is_empty()
 
 ## The roof over his head; INF in the open, and for one who has climbed up on it.
@@ -183,12 +183,13 @@ func _feel(from: Vector3, out: Vector3) -> float:
 	var c := Vector2(from.x, from.z)
 	var e := c + flat * dist
 	for w: Array in _walls:
-		var hit: Variant = Geometry2D.segment_intersects_segment(c, e, w[0] - w[4] * 0.24, w[1] + w[4] * 0.24)
+		var off: float = w[5] / maxf(0.35, absf(flat.normalized().cross(w[4])))      # so far before the wall's middle it stops, along its way; it looks that much further, for a wall it only comes near stood round it as well
+		var hit: Variant = Geometry2D.segment_intersects_segment(c, e + flat.normalized() * off, w[0] - w[4] * w[5], w[1] + w[4] * w[5])
 		if hit == null: continue
 		var t: float = (hit - c).length() / maxf(0.05, flat.length())
 		var y_ := from.y + out.y * t
 		if y_ > w[2] or y_ < w[3]: continue
-		far = minf(far, t - 0.24 / maxf(0.35, absf(flat.normalized().cross(w[4]))))
+		far = minf(far, t - off / maxf(0.5, flat.length()))
 	var inside := _roof_over(from)
 	var ground := Land.height(from.x, from.z)
 	if not _rooms.is_empty():
@@ -366,6 +367,9 @@ static func _posts(eye: Vector3, face: Vector3) -> int:
 		if (d - e * minf(u, 1.0)).length() < q[2] + 0.12: n += 1
 	return n
 
+## How far it keeps from a wall's middle line. A board wall is thin, a log wall is not, and a city's wall or a tower's is up to a metre and a half through: 0.24 m from its middle the eye stood in the wall and saw out through it, or the stones' edges from within.
+static func _clear(w: Array) -> float: return maxf(0.24, w[4] + 0.14)
+
 ## How far out it can go before something is in the way.
 func _free(from: Vector3, out: Vector3, h: Hero) -> float:
 	var inside := _roof_over(from) < INF
@@ -395,7 +399,7 @@ static func _in_wall(walls: Array, a: Vector3) -> bool:
 		if a.y > q[5] or q.size() > 7 and q[7] or q.size() > 6 and a.y < q[6]: continue
 		var e := Vector2(q[2] - q[0], q[3] - q[1])
 		var d := Vector2(a.x - q[0], a.z - q[1])
-		if (e * clampf(d.dot(e) / maxf(0.001, e.length_squared()), 0.0, 1.0)).distance_squared_to(d) < 0.0576: return true
+		if (e * clampf(d.dot(e) / maxf(0.001, e.length_squared()), 0.0, 1.0)).distance_squared_to(d) < pow(_clear(q), 2.0): return true
 	return false
 
 ## What it cannot go under: the land, or in the cave its floor. Water does not stop it, it is lifted over the waves (`_least`).

@@ -144,6 +144,9 @@ static func stow(it: String, n: int) -> int:
 				var k := mini(left, int(I.max))
 				S.slots[i] = {"it": it, "n": k}
 				left -= k
+				if i == S.hand:      # the hand's place stands empty after his last axe is thrown: what lands there is seen in his hand, or, if it is nothing for a hand, his hand lets the place go
+					if not I.has("hand"): S.hand = -1
+					wear()
 	return left
 
 ## Given to him. What the bag has no room for lies at his feet (src/lying.gd): nothing he has won is lost.
