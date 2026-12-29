@@ -166,7 +166,7 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	if cost: Hud.price(c, cost, Vector2(x + nw + 20.0 + (pw - 20.0) / 2.0, y))
 	if not keys: return
 	var brush := Builder.is_brush(Builder.k)
-	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["F", "The same"], ["Del", "Take away"], ["B", "Done"]]
+	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["V", "The same"], ["Del", "Take away"], ["F", "Done"]]
 	if not brush: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
 	var side := plate.end.x + 34.0
 	var most := 0.0

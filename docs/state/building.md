@@ -7,7 +7,7 @@ Glenn, then Gordon, for Angus, GD, 2026-12-28 and 29. Code: `game/src/build.gd` 
 **Robin:** easy, smooth and snappy as in Valheim, piece by piece; the pieces have depth and variation; the player builds the roof pieces; painting paths is kept.
 Since 2026-12-28 **Windrose is the measure for how it feels** ("Windrose feel VERY GOOD to build in. Probably the best"), with Enshrouded for pieces that mould to the gap.
 
-- **Keys:** B takes the mallet up and lays it down. Left lays, held it goes on along the row (a fence, a wall, a floor). Right or Tab opens the board. Wheel turns, Ctrl (or Alt) and the wheel raises and lowers; F the same piece as the one he looks at (it was Q).
+- **Keys:** F takes the mallet up and lays it down (it was B, which opens the bags since 2026-12-29). Left lays, held it goes on along the row (a fence, a wall, a floor). Right or Tab opens the board. Wheel turns, Ctrl (or Alt) and the wheel raises and lowers; V the same piece as the one he looks at (it was F).
   Q the next point of the piece, Shift and Q back; R lets go of turn, height and point. X or Shift held: freely, without snapping. Del or the middle button takes away and gives everything back. Z (Ctrl and Z too) undoes. 1 to 6 the belt.
   He reaches ten metres (`Snap.REACH`), a roof fifteen (mine; it was eight and thirteen).
 - **Where a piece goes** is weighed from where he looks: corners first, then on in the row he is laying, then on walls and rafters, then the open ground. The piece stays put until another place is clearly better.

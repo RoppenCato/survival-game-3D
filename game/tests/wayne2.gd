@@ -831,7 +831,7 @@ func then_home2() -> void:
 		await secs(0.6)
 	say("   he follows " + followed())
 	await hints(3)
-	await panel(KEY_B, "build")
+	await panel(KEY_F, "build")
 	if UI.is_open(): UI.shut()
 	marks_()
 
@@ -1152,10 +1152,10 @@ func leg_smith() -> void:
 		say("   %s: may %s, costs %s" % [k, Builder.may(k), Builder.price(k)])
 		for it: String in Builder.price(k): asked[it] = int(asked.get(it, 0)) + int(Builder.price(k)[it])
 	say("   the four ask for %s; he has %s" % [asked, bag()])
-	tap(KEY_B)
+	tap(KEY_F)
 	await secs(0.8)
 	await eye("board")
-	tap(KEY_B)
+	tap(KEY_F)
 	await secs(0.4)
 	var c: Variant = Play.pieces("claim")[0] if not Play.pieces("claim").is_empty() else h().p
 	var t0 := secs_played

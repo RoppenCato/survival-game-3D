@@ -79,3 +79,5 @@ Whatever is to outlive a night at the computer must be a key of `Play.fresh()`: 
 script died halfway ended with "no faults"; only the log showed it.
 
 **A player's own save in a new version:** copy it out of `%APPDATA%/Godot/app_userdata/.../saves` first, then `sh tools/run.sh bot=any_save file=C:/copy/1.save out=C:/folder` loads the copy, goes on for a while, saves and loads again. The file itself is only read.
+- **Without a window (`GODOT="--headless --fixed-fps 60"`) building is some twenty times slower** (2026-12-29: a part of `playb` 26 s with a window, not done in 85 without): run what lays pieces with one. The rest of the rules tests are quicker without.
+- `sh tools/run.sh bot=bags only=hang,screen,old,save,shop [pic=1]`: the bags, both ways of laying them, at any size of glass. `bot=mended`: what the reports of 2026-12-29 asked for.

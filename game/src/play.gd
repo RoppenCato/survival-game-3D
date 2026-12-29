@@ -3,7 +3,7 @@ extends RefCounted
 ## The play itself: what he carries, makes, eats and wears, what E does where he stands, the talk, the day, sleep, falling and waking, the save.
 ## Carried over from the browser version's play.js; the items and recipes are Data.items() (game/data/home/items.json).
 
-const SLOTS := 24
+const SLOTS := 24                    ## what his own bag holds; S.slots is as long as that and all the bags he has hung on (src/satchels.gd)
 const CHAIN := ["shore", "house", "meat", "deer", "sleep", "boat", "east", "done"]
 const EARLY := ["bench", "hearth", "chest", "table", "bed", "claim"]     ## what may be built before he has a bench of his own; the claim stone is a rite, not joinery, and nothing told him a bench was wanted for it (mine)
 const OF_HIS := ["wall", "roof"]                                ## what goes into Arnor's house
@@ -34,7 +34,7 @@ static var _grave_t := 0.0
 static func fresh() -> Dictionary:
 	var empty := []
 	empty.resize(SLOTS)
-	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
+	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
@@ -140,7 +140,7 @@ static func stow(it: String, n: int) -> int:
 				left -= k
 		var for_bar: bool = I.has("hand") or I.has("food")
 		for wide in 2:
-			for i in SLOTS:
+			for i in S.slots.size():
 				if not left: break
 				if S.slots[i] != null or wide == 0 and (i < 6) != for_bar: continue
 				var k := mini(left, int(I.max))
@@ -183,7 +183,7 @@ static func room(it: Variant, n := 1) -> bool:
 static func spend(it: String, n: int) -> void:
 	if it in Goods.ARROWS: _sheaf_add(it, -n)
 	else:
-		for i in range(SLOTS - 1, -1, -1):
+		for i in range(S.slots.size() - 1, -1, -1):
 			var s = S.slots[i]
 			if n <= 0 or s == null or s.it != it: continue
 			var k := mini(n, s.n)
@@ -302,6 +302,7 @@ static func use(i: int) -> void:
 		Snd.say("draw", 0.25 if S.hand < 0 else 0.4)
 		_reach_for()
 	elif I.has("food"): _eat(i)
+	elif I.has("holds"): Satchels.hang(i)
 	elif I.has("gear"):
 		var was = S.gear.get(I.gear)
 		S.gear[I.gear] = s.it
@@ -440,7 +441,7 @@ static func made(r: Dictionary, n := 1) -> void:
 	give(r.it, int(r.get("n", 1)) * n)
 	var I: Dictionary = ITEM[r.it]
 	var i := -1
-	for j in SLOTS:
+	for j in S.slots.size():
 		if S.slots[j] and S.slots[j].it == r.it: i = j
 	if I.has("gear") and not S.gear.get(I.gear):
 		if i >= 0: use(i)
@@ -706,7 +707,7 @@ static func what() -> Variant:
 	for b in Things.chests + pieces("chest"):
 		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
 	var bench = near(benches(), 1.9)
-	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag"))
+	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag", "make"))
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
@@ -966,8 +967,8 @@ static func take_over(d: Dictionary) -> void:
 	var F := fresh()
 	for k in F:
 		if d.has(k) and (F[k] == null or typeof(d[k]) == typeof(F[k]) or F[k] is float and d[k] is int): F[k] = d[k]
-	F.slots.resize(SLOTS)
-	for i in SLOTS:
+	Satchels.take_over(F)
+	for i in F.slots.size():
 		var s = F.slots[i]
 		if not (s is Dictionary and ITEM.has(s.get("it")) and s.get("n", 0) > 0): F.slots[i] = null
 	for g in F.gear.keys():

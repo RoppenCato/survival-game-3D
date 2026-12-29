@@ -53,6 +53,7 @@ static func numbers(it: String) -> Dictionary:
 	var k := _kind(it)
 	var pw := float(I.get("pw", 1.0))
 	var o := {}
+	if I.has("holds"): o["Places"] = str(int(I.holds))
 	if k == "bow":
 		o["Damage"] = _n(Fight.BOW.d * pw)
 		o["Drawn in"] = "%s s" % _n(Fight.BOW.draw)
