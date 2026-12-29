@@ -40,7 +40,9 @@ func _init() -> void:
 	plain.light = {"n": J.light.n, "s": J.light.s}
 	plain.sunlit = {"n": J.sunlit.n, "s": J.sunlit.s}
 	out.set_meta("plain", plain)
-	print("cave: ", ResourceSaver.save(out, "res://data/cave.res", ResourceSaver.FLAG_COMPRESS), ", ", FileAccess.get_file_as_bytes("res://data/cave.res").size() / 1e6, " MB")
+	var to: String = "res://data/" + str(J.get("to", "cave.res"))      # another water's cave says where it goes
+	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	print("cave: ", ResourceSaver.save(out, to, ResourceSaver.FLAG_COMPRESS), ", ", FileAccess.get_file_as_bytes(to).size() / 1e6, " MB")
 	quit()
 
 ## The lines small things run along, set on the rock as it is drawn: [{k, at, t: [[places, which way is out]]}].

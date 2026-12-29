@@ -1,0 +1,454 @@
+{
+ "id": "north",
+ "heart": [
+  185,
+  151
+ ],
+ "reach": [
+  1103,
+  958
+ ],
+ "chart": [
+  -967,
+  -1001,
+  2304.0
+ ],
+ "eye": [
+  11,
+  -8
+ ],
+ "marks": {
+  "oddny.floor": [
+   2.3,
+   -17.1,
+   0,
+   0
+  ],
+  "hetta": [
+   92.0,
+   -214.0,
+   40.0,
+   0
+  ],
+  "rimfonn": [
+   262,
+   -120,
+   95.0,
+   0
+  ],
+  "skuggafjord": [
+   40,
+   190,
+   70.0,
+   0
+  ],
+  "thurs": [
+   262.0,
+   -70.0,
+   0,
+   0
+  ],
+  "kobbey": [
+   -330,
+   490,
+   60,
+   0
+  ],
+  "vrakey": [
+   452,
+   500,
+   34,
+   0
+  ],
+  "vardey": [
+   692,
+   112,
+   24,
+   0
+  ],
+  "vardey.cairn": [
+   692,
+   112,
+   4,
+   0
+  ],
+  "stair": [
+   2700.0,
+   8,
+   9,
+   1
+  ],
+  "warmhall": [
+   2698.8,
+   27.6,
+   11,
+   1
+  ],
+  "redhall": [
+   2736.0,
+   61,
+   11,
+   1
+  ],
+  "icehall": [
+   2765.0,
+   88,
+   12,
+   1
+  ],
+  "thirdstair": [
+   2671.4,
+   46,
+   9,
+   1
+  ],
+  "tussar": [
+   2697.4,
+   30.4,
+   5,
+   1
+  ]
+ },
+ "people": {
+  "0": [
+   [
+    "Grima",
+    "head",
+    true,
+    {
+     "id": "grima",
+     "home": "hall"
+    }
+   ],
+   [
+    "Olvir",
+    "brewer",
+    false,
+    {
+     "id": "olvir",
+     "home": "olvir"
+    }
+   ],
+   [
+    "Snaefrid",
+    "guide",
+    true,
+    {
+     "id": "snaefrid",
+     "home": "snaefrid"
+    }
+   ],
+   [
+    "Skeggi",
+    "roofer",
+    false,
+    {
+     "id": "skeggi",
+     "home": "skeggi"
+    }
+   ],
+   [
+    "Bard",
+    "lampman",
+    false,
+    {
+     "id": "bard",
+     "home": "bard"
+    }
+   ],
+   [
+    "Ulfhild",
+    "smith",
+    true,
+    {
+     "id": "ulfhild",
+     "home": "ulfhild"
+    }
+   ],
+   [
+    "Bergljot",
+    "cook",
+    true,
+    {
+     "id": "bergljot",
+     "home": "cookhouse"
+    }
+   ],
+   [
+    "Asgerd",
+    "furrier",
+    true,
+    {
+     "id": "asgerd",
+     "home": "asgerd"
+    }
+   ],
+   [
+    "Eilif",
+    "fisher",
+    false,
+    {
+     "id": "eilif",
+     "home": "eilif"
+    }
+   ],
+   [
+    "Oddny",
+    "merchant",
+    true,
+    {
+     "id": "oddny",
+     "home": "oddny"
+    }
+   ],
+   [
+    "Grastein",
+    "",
+    false,
+    {
+     "id": "grastein",
+     "troll": "grastein",
+     "at": [
+      2695.88,
+      30.98,
+      1.66
+     ],
+     "sits": true
+    }
+   ],
+   [
+    "Stokk",
+    "",
+    false,
+    {
+     "id": "stokk",
+     "troll": "stokk",
+     "at": [
+      2701.4,
+      25.6,
+      0.05
+     ],
+     "sits": true
+    }
+   ],
+   [
+    "Mosa",
+    "",
+    false,
+    {
+     "id": "mosa",
+     "troll": "mosa",
+     "at": [
+      2698.4,
+      36.4,
+      3.14
+     ],
+     "does": "tend"
+    }
+   ],
+   [
+    "Kvist",
+    "",
+    false,
+    {
+     "id": "kvist",
+     "troll": "kvist",
+     "beat": [
+      [
+       2705.6,
+       35.4,
+       3.9
+      ],
+      [
+       2703.4,
+       36.6,
+       3.4
+      ],
+      [
+       2695.4,
+       37.6,
+       2.2
+      ]
+     ],
+     "pace": 1.1
+    }
+   ],
+   [
+    "Torgrim",
+    "fisher",
+    false
+   ],
+   [
+    "Alfhild",
+    "weaver",
+    true
+   ],
+   [
+    "Ketil",
+    "woodcutter",
+    false
+   ],
+   [
+    "Yrsa",
+    "fisher",
+    true
+   ],
+   [
+    "Hallbjorn",
+    "elder",
+    false
+   ],
+   [
+    "Signy",
+    "weaver",
+    true
+   ],
+   [
+    "Orm the Quiet",
+    "farmer",
+    false
+   ],
+   [
+    "Dagny",
+    "farmer",
+    true
+   ]
+  ]
+ },
+ "way": [
+  0,
+  -1
+ ],
+ "next": {
+  "south": "home"
+ },
+ "season": "winter",
+ "sun": 0.12,
+ "sun_turn": 35.0,
+ "deep": [
+  0.62,
+  0.8
+ ],
+ "fair": 0.0,
+ "smoke": 0.42,
+ "blue": 0.9,
+ "warm": 0.0,
+ "snow": 1.0,
+ "sea_ice": false,
+ "wind": 0.55,
+ "fells": 40.0,
+ "region": "north",
+ "weather": {
+  "winter": [
+   [
+    "clear",
+    0.3
+   ],
+   [
+    "fair",
+    0.22
+   ],
+   [
+    "grey",
+    0.1
+   ],
+   [
+    "snow",
+    0.38
+   ]
+  ]
+ },
+ "packs": [],
+ "hrafn": [
+  477.6,
+  512.2,
+  308.0
+ ],
+ "wreck": [
+  461.0,
+  501.2,
+  0.9137378104798731
+ ],
+ "skerries": [
+  [
+   -244.0,
+   518.0,
+   15,
+   1.05,
+   0.35
+  ],
+  [
+   -420.0,
+   458.0,
+   23,
+   0.95,
+   0.1
+  ],
+  [
+   -330.0,
+   568.0,
+   37,
+   1.1,
+   0.22
+  ],
+  [
+   262.0,
+   478.0,
+   58,
+   1.0,
+   0.4
+  ],
+  [
+   -296.0,
+   432.0,
+   71,
+   0.8,
+   1.2
+  ]
+ ],
+ "cave_high": 62.0,
+ "thurs": [
+  [
+   262.0,
+   -70.0
+  ],
+  [
+   228,
+   -52
+  ],
+  [
+   204,
+   -110
+  ],
+  [
+   246,
+   -146
+  ],
+  [
+   292,
+   -96
+  ],
+  [
+   262.0,
+   -70.0
+  ]
+ ],
+ "lamps": 0.85,
+ "fell": {
+  "at": [
+   -548.0,
+   -437.0,
+   1180,
+   892
+  ],
+  "size": [
+   295,
+   223,
+   40
+  ],
+  "hours": [
+   5.6,
+   21.0
+  ]
+ }
+}

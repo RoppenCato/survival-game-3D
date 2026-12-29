@@ -125,7 +125,7 @@ func start(_info: Dictionary) -> void:
 static func sun_at(t: float) -> Vector3:
 	var a := PI * (t - RISE) / (SET - RISE)
 	var s := sin(a)
-	return Vector3(cos(a) * 0.95, s * 0.80 * Waters.it.sun, -0.30 + 0.85 * s).normalized()
+	return Vector3(cos(a) * 0.95, s * 0.80 * Waters.it.sun, -0.30 + 0.85 * s).rotated(Vector3.UP, -deg_to_rad(Waters.it.get("sun_turn", 0.0))).normalized()
 
 ## The moon's age goes on by the hour, so that she never leaps when the day is counted on; full at midnight after the first day.
 static func phase(n: int, t := 0.0) -> float:

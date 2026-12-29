@@ -74,6 +74,7 @@ static func start(places: Array[Folk.Place]) -> void:
 	Main.it.add_child(it)
 	list = []
 	for v in places:
+		if v.laid: continue      # those who live under a mountain (Folk._hall): no net of ways lies there
 		for o: Array in OWN.get(v.i, []) if Waters.at_home() else _by_lot(v):
 			var who: Folk.Soul = null
 			for q in v.who: if q.n == o[2]: who = q
