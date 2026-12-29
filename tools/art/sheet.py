@@ -14,7 +14,7 @@ WEAR = {'rags': BODY + ['bare', 'legs', 'feet', 'shirt', 'shorts', 'wrap'], 'tun
 def model(p): return p if ':' in p or p.startswith('/') else ROOT + '/game/models/' + p
 def run(jobs, secs=110):
     for j in jobs:
-        if 'pieces' in j: continue
+        if 'pieces' in j or 'scene' in j: continue
         j['glb'] = model(j['glb'])
         if 'also' in j: j['also'] = model(j['also'])
         if isinstance(j.get('wear'), str): j['wear'] = WEAR.get(j['wear']) or j['wear'].split(',')

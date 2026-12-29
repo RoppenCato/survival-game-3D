@@ -73,8 +73,11 @@ func want(ok: bool, t: String) -> bool:
 
 # ---- time ----
 
+signal _never
+
 func step(n := 1) -> void:
 	for i in n:
+		if not is_inside_tree(): await _never      # the game was opened anew under it: the next one goes on (tests/waters.gd)
 		main.step(F)
 		secs_played += F
 		_n += 1

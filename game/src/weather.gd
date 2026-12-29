@@ -53,7 +53,7 @@ class Dice:
 
 static func kind_of(sea: String, n: int) -> String:
 	var x := Dice.new(SEED * 31 + n * 7919 + 17).roll()
-	var rows: Array = YEAR.get(sea, YEAR.summer)
+	var rows: Array = Waters.year(sea, YEAR)
 	var sum := 0.0
 	for r in rows:
 		sum += r[1]
@@ -214,6 +214,10 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 			if m == "f" or m == "sea": p[m] = p[m] * (1.0 + (q[m] - 1.0) * v) if q[m] < 1.0 else maxf(p[m], 1.0 + (q[m] - 1.0) * v)
 			elif m == "wind" or m == "cov": p[m] = lerpf(p[m], q[m], v) if m == "wind" else maxf(p[m], lerpf(p[m], q[m], v))
 			else: p[m] = maxf(p[m], q[m] * v)
+	if Crossing.mist > 0.0:       # out between two waters: grey, still and close
+		p.mist = maxf(p.mist, Crossing.mist)
+		p.cov = maxf(p.cov, Crossing.mist)
+		p.dim = maxf(p.dim, 0.55 * Crossing.mist)
 	# the storm of the rite, whatever the day has: the sky closes everywhere at once, the wind gets up, and then the rain
 	var g: float = clampf(Main.it.gale, 0.0, 1.0) if Main.it and not Sky3.under else 0.0
 	if g > 0.0:
@@ -234,7 +238,7 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	if not spring: _spring = -1
 	elif _spring < 0: _spring = Sky3.day
 	var wet := maxf(minf(1.0, p.rain * 1.5), 0.42 if spring else 0.0)
-	var lie := maxf(0.86 if Sky3.season == "winter" else 0.12 * clampf(1.0 - (Sky3.day - _spring) / 3.0, 0.0, 1.0) if spring else 0.0, 1.0 if p.snow > 0.05 else 0.0)
+	var lie := maxf(Waters.it.snow, maxf(0.86 if Sky3.season == "winter" else 0.12 * clampf(1.0 - (Sky3.day - _spring) / 3.0, 0.0, 1.0) if spring else 0.0, 1.0 if p.snow > 0.05 else 0.0))
 	N.wet = wet if jump else move_toward(N.wet, wet, dt / (40.0 if wet > N.wet else 150.0))
 	N.lie = lie if jump else move_toward(N.lie, lie, dt / (60.0 if lie > N.lie else 200.0))
 	for k in ["rain", "snow", "mist", "wind", "cov", "sea", "dim"]: N[k] = p[k]
@@ -280,7 +284,7 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	N.F = F
 	N.flash = Vector4(Bolt.way.x, Bolt.way.y, F, 0.0)
 	var W: float = p.wind * (1.0 + 0.18 * sin(Sky3.time * 0.31) + 0.10 * sin(Sky3.time * 0.83))
-	N.blow = Vector2(0.80, 0.35) * W
+	N.blow = Vector2(0.80, 0.35) * W * Waters.it.wind
 	_drift -= Vector2(0.92, 0.40) * (2.2 + 2.6 * p.wind) * dt
 	N.drift = _drift
 	var s: Vector3 = N.sunP
