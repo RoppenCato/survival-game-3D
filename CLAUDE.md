@@ -363,7 +363,8 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 
 ### Runes
 
-- **The rite must be epic in 3D** (Robin, 2026-12-29: "The lightning looked horrible. The stones that got raised looked bad, the scene doesnt look very epic"): made anew, in chapter 1 as well. `docs/state/rite.md`.
+- **The rite must be epic in 3D** (Robin, 2026-12-29: "The lightning looked horrible. The stones that got raised looked bad, the scene doesnt look very epic"): made anew, in chapter 1 as well. **Played, it "was cool and worked but had lots of bugs"** (Robin, the same night: fire in the air, scenes that skipped, a question mark over the one who holds it): it is one scene without a cut on one clock, nothing else is on the glass while it goes on, every flame burns in a bowl or on a held torch,
+  only E held goes on (how, mine); `qa_scene` looks at every frame. `docs/state/rite.md`.
 - **Runes are plain** (Robin, 2026-12-29, night: "more straightforward and clear to use/see in game"): one sentence each with its numbers, ordered by **Combat, Utility and Gathering**, **three active at a time**, put on and off in the Tab screen's flap "Runes" ("We'll expand on that system later"). Not overpowered, and none gives more of what is
   gathered. **What has a wait shows it as a small sign fading like a clock** beside the bar of six. Seventeen stand, five of them Robin's own: a blow out of a leap stuns for a second (every 10), the slide twice as long and fast, the whole of a beast cut up where it fell, the axe that comes back, Bear strength; the rest mine. `docs/state/runes.md`.
   This replaces the eight places, the blood that charged them, the ages and the marks (they stand in commit 86a8c616). **The older decisions, of which the altar, the choice by the animal and the stones behind it still hold:**

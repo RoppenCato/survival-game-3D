@@ -57,7 +57,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | Robin's words | State |
 | --- | --- | --- |
-| 27 | "I tried the ritual scene. It was cool and worked but had lots of bugs. There was fire spawned in the air, scenes kept skipping weirdly. The one holding the ritual had a questionmark during. You need to test it thourogly." | [ ] |
+| 27 | "I tried the ritual scene. It was cool and worked but had lots of bugs. There was fire spawned in the air, scenes kept skipping weirdly. The one holding the ritual had a questionmark during. You need to test it thourogly." | [x] |
 
 ## Beasts and the cave (Bruce)
 
