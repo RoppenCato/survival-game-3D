@@ -188,6 +188,9 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 	var off := absf(angle_difference(b.yaw, yaw))
 	return [speed * (0.25 if off > 1.2 else 0.65 if off > 0.6 else 1.0), yaw, 9.0]
 
+## The hero and he touch (e: towards the hero, gap: how deep). true: he has stepped aside, and the hero is not held.
+func shoved(_e: Vector2, _gap: float) -> bool: return false
+
 ## Nobody stands in another man.
 func _keep_apart(dt: float) -> void:
 	for q: Wits in all:

@@ -744,7 +744,8 @@ func _apart() -> void:
 	var gap: float = K.r + 0.40 - e.length()
 	if gap <= 0.0 or absf(h.p.y - p.y) > 1.4: return
 	e = e.normalized() if e.length() > 0.001 else Vector2(1, 0)
-	var mine := 0.25 if K.has("boss") else 0.95 if team else 0.6      # his own men step aside for him
+	if brain and brain.shoved(e, gap): return      # his own men never hold him
+	var mine := 0.25 if K.has("boss") else 0.95 if team else 0.6
 	p.x -= e.x * gap * mine
 	p.z -= e.y * gap * mine
 	h.p.x += e.x * gap * (1.0 - mine)

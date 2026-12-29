@@ -85,6 +85,15 @@ func _why(to: Vector2, way: PackedVector2Array, i: int) -> void:
 	for m: Wits in Wits.all: if m.b.p.distance_to(p) < 1.4: near.append("%s (%s)" % [m.b.K.n, m.get("mood")])
 	for b: Dictionary in WaysIn.bars: if Vector2(b.x - p.x, b.z - p.z).length() < 2.0: near.append("%s %s" % [b.kind, "off" if b.off else "SHUT"])
 	for d in Village.doors: if Vector2(d.x - p.x, d.z - p.z).length() < 1.6: near.append("a door, held '%s'" % str(d.held))
+	var L := Tops.at(p.x, p.z)
+	for s: Tops.Stone in L:      # and which shape is in him, on which side, how high and how low
+		var one: Array[Tops.Stone] = [s]
+		var by := ""
+		for k in 16:
+			var q := Vector2(p.x + sin(k * TAU / 16.0) * (Tops.R - 0.07), p.z + cos(k * TAU / 16.0) * (Tops.R - 0.07))
+			var t := Tops.bar(one, q.x, q.y, p.y, Tops.STEP)
+			if t > Tops.NONE: by += " %d: %.1f-%.1f" % [k, s.high(q.x, q.y, s.map.low) - p.y, t - p.y]
+		if by: near.append("in %s%s" % [s.name, by])
 	var next := way[i] - g if i < way.size() else Vector2(INF, INF)
 	say("he stands at %.1f, %.1f (%.1f high) on his way to %.1f, %.1f; corner %d of %d at %.1f, %.1f, %s%s%s at %.1f; by him %s" % [p.x - g.x, p.z - g.y, p.y - Land.height(p.x, p.z), to.x - g.x, to.y - g.y, i, way.size(), next.x, next.y, "bent " if main.hands.sneak_on else "",
 		"with " + str(RaidLoot.held().k) + " " if RaidLoot.held() != null else "", str(h().one.get("n", "")), h().speed, ", ".join(near)])

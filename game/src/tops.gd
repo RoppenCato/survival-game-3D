@@ -273,11 +273,16 @@ static func bar(L: Array[Stone], x: float, z: float, y: float, up: float) -> flo
 		var dz := z - s.z
 		if dx * dx + dz * dz > s.rr or s.g >= 0 and Things.off[s.g] != 0: continue
 		var h := s.high(x, z, s.map.top)
-		if h > y + up and h > m and s.high(x, z, s.map.low) < y + TALL: m = h
+		if h > y + up and h > m and _low(s, x, z, s.map.low, h) < y + TALL: m = h
 		if s.map.top2.size():
 			h = s.high(x, z, s.map.top2)
-			if h > y + up and h > m and s.high(x, z, s.map.low2) < y + TALL: m = h
+			if h > y + up and h > m and _low(s, x, z, s.map.low2, h) < y + TALL: m = h
 	return m
+
+## Where it begins there. Some squares of the stored maps know a top and no underside (a roof's edge, see make): they stood as posts from floor to ridge in the middle of a room, and he was held by nothing one could see.
+static func _low(s: Stone, x: float, z: float, of: PackedFloat32Array, top: float) -> float:
+	var l := s.high(x, z, of)
+	return l if l > NONE else top - 0.5
 
 ## The underside over his head, 1e9 for the open sky.
 static func ceiling(x: float, z: float, y: float) -> float:
@@ -295,6 +300,7 @@ static func ceiling(x: float, z: float, y: float) -> float:
 
 const ROUND := 16
 static var _ways := PackedVector2Array()
+const SUNK := 1.1             ## no deeper can he have come into something from above between one step and the next
 static var jam := NONE        ## he fell in between two things too close for him: so high is the lower of them, and he comes to stand on it
 
 ## Where he comes to stand who would go to a place with his feet at y: beside what is in his way, never in it. from: where he is now, free of everything.
@@ -355,7 +361,7 @@ static func _free(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector
 		for d in _ways:
 			var h := bar(L, from.x + d.x * (R - 0.07), from.y + d.y * (R - 0.07), y, up)
 			if h > NONE: m = minf(m, h)
-		jam = m
+		if m < y + SUNK: jam = m      # the roof over his head is not what he sank into: squeezed between a wall and a table he stood on the ridge (tests/raid_room.gd, 2026-12-29)
 	return from
 
 ## He stands in the middle of something that was not there a moment ago: out of it by the nearest way.
@@ -429,6 +435,7 @@ static func make(name: String) -> Variant:
 				var z := z0 + (j + (f / FINE + 0.5) / FINE) * c
 				var s := _storeys(skin, faces, x, z, box)
 				for t in s.size():
+					if s[t][0] <= NONE: continue      # nothing there is no height: it must not wipe out what the ray beside it met
 					if rows[t * 2][k] <= NONE:
 						rows[t * 2][k] = s[t][0]
 						rows[t * 2 + 1][k] = s[t][1]
