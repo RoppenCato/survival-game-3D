@@ -42,7 +42,7 @@ func _two() -> void:
 	main.hands.k.w = 0.0
 	await step(20)
 	want(h().p.y > s.y + W - 0.1, "up the stair to the upper floor: %.2f over the lower" % (h().p.y - s.y))
-	await pic("two_up")
+	await pic("two_up", {"pitch": 0.2, "dist": 3.0})
 	main.building(true, "floor")
 	await around("two", c, 11.0)
 

@@ -53,6 +53,6 @@ and where he stood. "Take it all away" asks once, and Z brings it back while he 
 
 **Tested:** `sh tools/test.sh build_test` (391 rules), `sh tools/run.sh bot=playb only=arnor|house|row|paint|feel`, `play="do fits"` (pictures of houses of many widths closed at the top) (played with the mouse and keys), `sh tools/play.sh play0 house C:/folder`, `qa_build`.
 On the building ground (`ground=build`): `bot=yard_test` (from the start screen and back, kept, taken away), `bot=yard_play only=rocks|high|points|back|still|thing` (each rule above; whether the ghost flutters),
-`bot=yard_house only=small,two,hall,uneven,rock,pier,pond` (houses laid piece by piece by looking: of 200 pieces 190 come right at the first look, the rest at a second), `bot=yard_hands` (in real time with the mouse's and the keys' own events), `bot=lay_cost`.
+`bot=yard_house only=small,two,hall,uneven,rock,pier,pond` (houses laid piece by piece by looking: of 210 pieces 202 come right at the first look, the rest at a second), `bot=yard_hands` (in real time with the mouse's and the keys' own events), `bot=lay_cost`.
 Beside 600 pieces at 3440 by 1440: 67 to 115 frames a second, the worst frame 48 ms, measured while others used the computer.
 **Not good yet:** the numbers (reach, how eager it snaps, how wide, how far into a rock) are first settings Robin has not felt; the sounds have not been heard; a slip can be laid under a spruce's branches.
