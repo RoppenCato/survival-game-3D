@@ -403,7 +403,7 @@ static func _crab(o: One, dt: float) -> void:
 	if o.st != "flee" and (d < _shy("crab") or Wild.loud > 0.0 and d < 14.0):
 		o.st = "flee"
 		o.t = randf() * 0.25      # they do not all start at once
-		if randf() < 0.5: Snd.at("crab", o.p, 0.35, 0.9 + randf() * 0.3)
+		if randf() < 0.5: Snd.at(Fight._either("crab", "scuttle"), o.p, 0.35, 1.0 + randf() * 0.3)
 	if o.st == "flee":
 		if o.t < 0.0:
 			var w := Wild._out(o.p.x, o.p.z)
@@ -540,7 +540,7 @@ static func _squirrel(o: One, dt: float) -> void:
 				o.c = atan2(o.p.x - o.a.x, o.p.z - o.a.z)
 				o.left = 0.12
 				o.t = -1.0
-				Snd.at("squirrel_up", o.p, 0.4)
+				Snd.at("scuttle", o.p, 0.4, 1.15)
 		"up":      # round the trunk as it climbs; a stop to look back at him
 			var rests := o.t > 0.0
 			if not rests and o.left > 1.7 and o.a.y < 1e8 and o.own > 0.0 and d > 4.0:
@@ -760,7 +760,7 @@ static func _flies_off(q: Lone) -> void:
 	var to := Wild._crown(b.p.x + sin(a) * 16.0, b.p.z + cos(a) * 16.0, 0.0, 26.0)
 	b.fly(to if to != Vector3.INF else b.p + Vector3(sin(a) * 45.0, 14.0, cos(a) * 45.0), q.F.K.v, 1.0)
 	q.st = "off"
-	Snd.at("sflap", b.p, 0.10, 2.6)
+	Snd.at("flutter", b.p, 0.4)
 
 ## Bare ground it likes: a trodden way, a yard, the beach, the edge of a lake.
 static func _bare(s: Vector2) -> bool:

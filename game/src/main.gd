@@ -35,6 +35,7 @@ var _again := 0.0
 
 func _ready() -> void:
 	it = self
+	Fight.table()
 	var t0 := Time.get_ticks_msec()
 	for a in OS.get_cmdline_user_args():
 		var i := a.find("=")
@@ -122,6 +123,7 @@ func _ready() -> void:
 func _choose() -> void:
 	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
 	if pending.has("arena") or Grounds.kind: Play.keep = false      # before any saved game is read
+	if args.has("chapter") and pending.is_empty() and not Play.keep: pending = {"slot": 0, "name": "Bjarke", "chapter": int(args.chapter)}      # tools/run.sh chapter=2 ...
 	var w: String = args.get("water", Waters.HOME)
 	if pending.has("arena") or pending.has("chapter") or Grounds.kind: w = Waters.HOME
 	elif not args.has("arena"):
@@ -172,8 +174,12 @@ func _parts(glass: CanvasLayer) -> void:
 	Rite.start()
 	Ch1.start(self)
 	Runes.start()
+	RuneFx.start()
+	RuneMoves.start()
+	RuneGifts.start()
 	Supper.start()
 	Lying.start()
+	Keeps.start()
 	Ears.start()
 	Frost.start()
 	Cap.start()
@@ -195,6 +201,7 @@ func _parts(glass: CanvasLayer) -> void:
 		return
 	Beasts.settle()
 	Play.settle()
+	if from.get("chapter") == 2: Starts.home()
 	if from.has("way"): Crossing.arrive(from)
 	if from and not from.has("launch") or args.has("bot"): set_out()
 	elif Play.keep and not args.has("go"): UI.open("title")
@@ -300,6 +307,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
+	if e.pressed and Rite.skip(): return
 	if busy():
 		if not e.pressed: Fight.let_go()     # let go while the picture is dark is let go
 		return
@@ -314,11 +322,13 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
+	if e.pressed and not e.echo and Rite.skip() and not KEYS.has(c): return      # any key ends a picture that is held
+	if e.pressed and UI.is_open() == "runes" and UI.it.panels.runes.key(c): return
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and (not busy() or roams()) else 0.0
 		if e.pressed and KEYS[c] in ["w", "s"]:
@@ -421,7 +431,10 @@ func _frame(real: float) -> void:
 	Fight.tick(dt, real)
 	Boat.tick(dt)
 	Ch1.tick(dt)
+	Ch2.tick(dt)
+	Keeps.tick(dt)
 	Rite.tick(dt)
+	RuneMoves.tick(dt)
 	Supper.tick(dt)
 	Lying.tick(dt)
 	Ears.tick(dt)

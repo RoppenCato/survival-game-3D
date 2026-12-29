@@ -306,7 +306,7 @@ static func _dog(q: Pet, dt: float, h: Hero) -> void:
 					q.next = _rnd.randf_range(1.0, 1.9)
 					q.fig.low.act("bark").t = 0.0
 					q.due = 1.0
-					Snd.at("dog_bark", Vector3(q.x, q.y + 0.5, q.z), 0.9, 0.94 + 0.10 * (hash(q.key()) % 3))
+					Snd.at("dog", Vector3(q.x, q.y + 0.5, q.z), 0.9, 0.94 + 0.10 * (hash(q.key()) % 3))
 			elif q.d > 1.25: _off(q, him + (q.at() - him).normalized() * 0.95, DOG.walk)      # and comes to smell him
 			else:
 				_stop(q)

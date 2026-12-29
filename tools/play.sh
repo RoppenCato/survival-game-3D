@@ -3,4 +3,4 @@
 b=$1; p=$2; out=$3; shift 3; mkdir -p "$out"
 L=2000 T=${T:-85} sh "$(dirname "$0")/run.sh" bot=$b only=$p out="$out" most=${MOST:-60} "$@" > "$out/$p.txt" 2>&1
 grep '^\[ *[0-9.]*\] \|^ *\"\|^BOT\|^!!\|^== ' "$out/$p.txt" | head -${N:-60}
-grep -A1 'SCRIPT ERROR' "$out/$p.txt" | grep -v '^--' | awk '!s[$0]++' | head -${E:-12}
+grep -A1 'SCRIPT ERROR\|SHADER ERROR' "$out/$p.txt" | grep -v '^--' | awk '!s[$0]++' | head -${E:-12}

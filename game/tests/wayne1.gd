@@ -530,10 +530,7 @@ func leg_blot() -> void:
 	await step(5)
 	if not want(await use("Wait for dusk"), "he waits for dusk: " + label()): return
 	await until(func(): return Ch1.riting(), 6.0)
-	for i in 12:
-		if not Ch1.riting(): break
-		await secs(4.0)
-	await until(func(): return not Ch1.riting(), 30.0)
+	await rite_over()
 	await secs(1.5)
 	await eye("after")
 	say("   after the rite: prompt %s, %.1f o'clock" % [label(), Play.S.day.t])
@@ -541,7 +538,7 @@ func leg_blot() -> void:
 	await walk(s.x, s.z, 1.5, 20.0)
 	look(s.x, s.z)
 	await step(5)
-	await talk("Take up the stone")
+	await talk("Lay your hand on the stone")
 	want(Play.S.runes.has("ar"), "the first rune")
 	await secs(1.5)
 	await eye("rune")
@@ -1240,13 +1237,9 @@ func leg_ship() -> void:
 		for k in K: if Play.count(k) < K[k]: say("   lacks %s: %d of %d" % [k, Play.count(k), K[k]])
 		if Play.count("leather") < K.get("leather", 0): await hunt("deer")
 		await walk(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, 0.7, 120.0, false)
-		look(g.x, g.z)
 		await idle()
-		await step(5)
-		var l := label()
 		var t := secs_played
-		await use(l)
-		want(await until(func(): return Ship.stage() > i, 14.0), "%s: %.0f s" % [l, secs_played - t])
+		want(await shipwright(i + 1), "stage %d: %.0f s" % [i + 1, secs_played - t])
 		await secs(1.5)
 		await eye("stage%d" % (i + 1))
 	want(Ship.at() != null, "she floats")

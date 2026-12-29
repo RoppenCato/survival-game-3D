@@ -1,7 +1,7 @@
 """A song of ours played anew by the song model in soundbox (ACE-Step 1.5 Turbo, its "cover"), and what came of it, measured.
 The model gets our own recording of the song with its last seconds before it and its first after it, so that the answer can be made a circle again.
 
-    python cover.py make title LIST.txt     a line: name | which recording (empty: the whole song) | seed | how closely (0 to 1) | how much of the recording stays (0 to 1) | what is to be heard
+    sh soundbox.sh cover title LIST.txt     (it waits its turn: a model takes 12.6 GB)  a line: name | which recording (empty: the whole song) | seed | how closely (0 to 1) | how much of the recording stays (0 to 1) | what is to be heard
     python cover.py look title [names]      each answer against the song: the same notes beat by beat, its tune, its loudness, thin places, its balance
 
 Answers go to studios/sound/work/theme/<song>/<name>.wav. Nothing here plays anything."""
@@ -37,8 +37,9 @@ def make(name, L):
         Q.append(dict(id=n, text=words, language="en", lyrics="[instrumental]", audio=src.replace("\\", "/"), task_route="cover", duration_seconds=round(sf.info(src).duration, 3), seed=int(seed), num_inference_steps=8,
                       options=dict(bpm=str(bpm), keyscale=key, timesignature="4", audio_cover_strength=near, cover_noise_strength=stay)))
     if not Q: return
+    if not os.environ.get("SOUNDBOX_TURN"): sys.exit("a model waits its turn: sh studios/sound/tools/soundbox.sh cover %s LIST.txt" % name)
     j = os.path.join(D, "_ask.json"); json.dump(dict(requests=Q), open(j, "w", encoding="utf-8"), indent=1); t = time.time(); o = os.path.join(D, "_out"); os.makedirs(o, exist_ok=True)
-    p = subprocess.run([BIN, "--task", "gen", "--family", "ace_step", "--model", GGUF, "--backend", "cuda", "--request-sequence", j, "--out-dir", o, "--out-format", "float32"], capture_output=True, text=True, errors="replace")
+    p = subprocess.run([BIN, "--task", "gen", "--family", "ace_step", "--model", GGUF, "--backend", "cuda", "--request-sequence", j, "--out-dir", o, "--out-format", "float32"], capture_output=True, text=True, errors="replace", timeout=720)      # (its place is another's after a quarter of an hour)
     for f in glob.glob(o + "/**/*.wav", recursive=True):
         n = next((q["id"] for q in Q if q["id"] in os.path.relpath(f, o)), None)
         if n: os.replace(f, os.path.join(D, n + ".wav"))

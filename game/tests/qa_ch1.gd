@@ -62,7 +62,7 @@ func _to_in_rite() -> void:
 	await tp(a.x, a.z + 2.6, a.x, a.z)
 	want(await use("Wait for dusk"), "he waits for dusk: " + label())
 	await until(func(): return Ch1.riting(), 5.0)
-	await secs(9.0)
+	await secs(30.0)
 	want(Ch1.riting() and main.gale > 0.0 or Ch1.riting(), "in the middle of the rite he leaves")
 
 func _to_after_rite() -> void:
@@ -71,18 +71,17 @@ func _to_after_rite() -> void:
 	await tp(a.x, a.z + 2.6, a.x, a.z)
 	if not want(await use("Wait for dusk"), "the rite can be begun again: " + label()): return
 	await until(func(): return Ch1.riting(), 5.0)
-	await until(func(): return not Ch1.riting(), 60.0)
+	await rite_over()
 	want(Play.S.c1.get("rite") == 1, "it is over and the stone is not taken")
 
 func _to_carved() -> void:
 	var a: Dictionary = Ch1.altar()
-	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
-	want(label() == "Take up the stone", "the stone waits after the load: " + label())
+	await by_ar()
+	want(label() == "Lay your hand on the stone", "the stone waits after the load: " + label())
 	await _speak("Hallveig")
 	await secs(1.5)
 	want(not Ch1.riting() and UI.fading == null, "a word with Hallveig does not begin it anew")
-	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
-	await talk("Take up the stone")
+	await take_ar()
 	want(Play.S.runes.has("ar"), "the first rune")
 	Ch1.morning()
 	want(Play.S.season == "autumn", "autumn by morning: " + Play.S.season)
@@ -161,26 +160,20 @@ func _to_keel() -> void:
 		if found: break
 	if not want(found, "a beach for the slip at %.0f, %.0f" % [g.x, g.z]): return
 	Build.place("slip", g.x, g.y, g.z, g.a)
-	Ship.it._show()
-	await tp(g.x + cos(g.a) * 1.8, g.z - sin(g.a) * 1.8, g.x, g.z)
+	Shipyard.choose(Shipyard.yards()[0], "karve")
+	await tp(g.x + cos(g.a) * 2.2, g.z - sin(g.a) * 2.2, g.x, g.z)
 	say("by the slip: " + label())
 	var was := bag()
 	tap(KEY_E)
 	await secs(1.0)
-	say("left in the middle of the knocks: %s, was %s, stage %d" % [bag(), was, Ship.stage()])
-	want(bag() == was or Ship.stage() == 1, "paid for a stage he has not got, if he leaves now")
+	var hers: Dictionary = Fleet.list()[0]
+	say("left in the middle of the knocks: %s, was %s, step %d" % [bag(), was, hers.laid])
+	want(bag() == was or int(hers.laid) == 1, "paid for a step he has not got, if he leaves now")
 
 func _to_floats() -> void:
-	var s = Ship._slip()
-	await tp(s.x + cos(s.a) * 1.8, s.z - sin(s.a) * 1.8, s.x, s.z)
-	for i in 3:
-		if Ship.stage() >= 3: break
-		if Ship.stage() == 0: _give({"timber": 18, "wood": 30, "rope": 6, "sailcloth": 6, "salt": 8, "fish": 10})
-		say("stage %d: %s" % [Ship.stage(), label()])
-		var n := Ship.stage()
-		tap(KEY_E)
-		await until(func(): return Ship.stage() > n and UI.fading == null, 8.0)
-		await secs(1.5)
+	want(Fleet.list().size() == 1, "the keel he had chosen is still his: %s" % [Fleet.list()])
+	_give({"timber": 18, "wood": 30, "rope": 6, "sailcloth": 6, "salt": 8, "fish": 10, "leather": 4})
+	await shipwright()
 	want(Ship.stage() == 3 and Ship.at() != null, "she floats")
 	await secs(1.0)
 
@@ -233,7 +226,7 @@ func _struck() -> void:
 	await idle()
 	await use("Hold the blót")
 	await until(func(): return Runes.riting(), 5.0)
-	await secs(9.0)
+	await stones_up()
 	Play.S.hp = 1.0
 	Play.die()
 	await secs(12.0)
@@ -243,7 +236,7 @@ func _struck() -> void:
 	if up:
 		await tp(up[0].at.x + 0.3, up[0].at.z + 1.1, up[0].at.x, up[0].at.z)
 		want(await use("Take"), "and can still take a stone: " + label())
-		await until(func(): return not Runes.riting(), 14.0)
+		await until(func(): return not Runes.riting(), 24.0)
 	want(main.gale == 0.0 and not Runes.riting(), "the storm goes: %.1f" % main.gale)
 
 # ---- every word of every state ----

@@ -132,8 +132,9 @@ static func _clean() -> void:
 func _materials() -> void:
 	var leaf := ["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"]
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
-		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
+		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["laden", leaf + ["NEEDLE", "LADEN"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
+		["cloth", ["SWAY .17", "GRAIN .25", "INK 1."], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
@@ -311,6 +312,7 @@ func _flag(g: int, bit: int, on: bool) -> void:
 	var was := off[g]
 	off[g] = was | bit if on else was & ~bit
 	if (was == 0) == (off[g] == 0): return
+	turn += 1
 	if _made.has(g): _made[g].shown = off[g] == 0
 	if rids.has(g):
 		for r: RID in rids[g]: RenderingServer.instance_set_visible(r, off[g] == 0)
@@ -677,7 +679,7 @@ static var _slabs := {}
 static func _key(x: float, z: float) -> int:
 	return floori(x / 4.0) * 65536 + floori(z / 4.0)
 
-static var turn := 0      ## goes up whenever something that stops a man is set down or taken away
+static var turn := 0      ## goes up whenever something that stops a man is set down or taken away, or a thing is gone or there again
 
 static func solid(q: Array) -> void:
 	turn += 1
@@ -810,6 +812,10 @@ static func slab_at(x: float, z: float, y: float) -> float:
 		if h <= y + 0.5 and h > m: m = h
 	var up := Houses.lift(x, z)
 	return maxf(m, Land.height(x, z) + up) if up > 0.0 else m
+
+## Whether what he stands on at height y is laid of stone: a wall's walk, a stone stair.
+static func on_stone(x: float, z: float, y: float) -> bool:
+	return _slabs.get(_key(x, z), []).any(func(s: Dictionary) -> bool: return s.has("stone") and absf(on_slab(s, x, z) - y) < 0.3)
 
 # ---------------------------------------------------------------- what can be gathered
 

@@ -81,6 +81,14 @@ static func src(file: String) -> Src:
 		s.clips[k] = c
 	root.free()
 	if s.at.has("Hips"): _hands(s)
+	if s.at.has("Hips") and not s.at.has("lapL"):      # the hero's own skirts do without; a coat of the armoury's has them
+		for n: String in ["lapL", "lapR", "tailL", "tailR"]:
+			var up_: int = s.at["LeftUpLeg" if n.ends_with("L") else "RightUpLeg"]
+			s.at[n] = s.bones.size()
+			s.bones.append(n)
+			s.par.append(up_)
+			s.rest.append(Transform3D())
+			s.whole.append(s.whole[up_])
 	if s.at.has("lapL"):
 		for n: String in ["lapL", "lapR", "tailL", "tailR"]: s.lap.append(s.at[n])
 		for i: int in [1, 5]: s.thigh.append(s.rest[i].basis.get_rotation_quaternion())
@@ -130,6 +138,11 @@ static func person(o := {}) -> Fig:
 	f._build(src(o.get("file", PEOPLE)), o.get("wear", []))
 	var t: Dictionary = o.get("tint", {})
 	for k: String in t: f.tint(k, t[k])
+	if o.get("helm"):
+		for n: String in f.parts: if n.begins_with("head_") or n in ["body", "face"]: f.parts[n].mesh = helmed(f.parts[n].mesh, f.parts.has("spectacleHelm") or f.parts.has("crestedHelm"))
+	for n: String in ["woolCloak", "woolCloak_trim", "jarlCloak"]:
+		if f.parts.has(n) and f.parts.size() > 4: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", 0.012)
+	f.sleeve = o.get("sleeve", 0.0)
 	f.size = o.get("tall", 1.0)
 	f.scale = Vector3.ONE * f.size
 	var a: Dictionary = o.get("arms", {})
@@ -158,6 +171,7 @@ var body: Body                        ## what is laid over the movements of a pe
 var man: Man                          ## the person this is, when it is not the hero (src/man.gd)
 var paws: Paws                        ## and of a beast (src/paws.gd)
 var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
+var sleeve := 0.0                     ## how much thicker his sleeve is than a shirt's: the shield on that arm lies so far further out
 var fall: Fall                        ## once it has fallen (src/fall.gd)
 var now := ""
 
@@ -172,15 +186,68 @@ func _build(s: Src, wear: Array) -> void:
 	add_child(sk)
 	for i in s.own: q.append(s.rest[i].basis.get_rotation_quaternion())
 	at = s.rest[s.root].origin
-	for n: String in wear: put_on(n, s)
+	for n: String in wear: put_on(n)
 	low = Layer.new(s, 0, s.own)
 
-## Another mesh of his own file, or of one with the same bones (the wardrobe's).
-func put_on(n: String, from: Src = S) -> MeshInstance3D:
+## The files whose clothes anybody of people's bones may wear.
+const CLOTHES := ["armoury", "wardrobe", "people"]
+
+## Whose mesh that is: his own file's, or one of the clothes'.
+static func whose(n: String, s: Src) -> Src:
+	if s.meshes.has(n) or not s.at.has("Hips"): return s
+	for f: String in CLOTHES: if has(f) and src(f).meshes.has(n): return src(f)
+	return s
+
+static var _bound := {}
+## A skin made for one figure's bones, on another's: every bone by its name; what it lacks (a cape's chain) is held by the nearest bone above that it has. As both stand at rest the mesh lies the same.
+static func bound(from: Src, to: Src) -> Skin:
+	if from == to: return from.skin
+	var k := from.name + ">" + to.name
+	if _bound.has(k): return _bound[k]
+	var o := Skin.new()
+	for i in from.skin.get_bind_count():
+		var b := from.skin.get_bind_bone(i)
+		var here := from.whole[b] * from.skin.get_bind_pose(i)
+		while b > 0 and not to.at.has(from.bones[b]): b = from.par[b]
+		var t: int = to.at.get(from.bones[b], 0)
+		o.add_bind(t, to.whole[t].affine_inverse() * here)
+	_bound[k] = o
+	return o
+
+## Whether a corner of a head lies under a helm: above its rim, that is highest over the brow and lowest at the neck.
+static func _under_helm(p: Vector3, curtain: bool) -> bool:
+	if p.y < 1.64: return false
+	var a := absf(atan2(p.x, p.z + 0.03))
+	return curtain and a > 1.25 or p.y > 1.5735 + 0.0101 * (18.3 - 1.9 * smoothstep(0.6, 1.2, a) - 2.2 * smoothstep(1.9, 2.6, a))
+
+static var _cut := {}
+## A head, or its hair, without what a helm covers (curtain: and the mail that hangs from it): hair stands out further than iron does.
+static func helmed(m: ArrayMesh, curtain := false) -> ArrayMesh:
+	var key := [m, curtain]
+	if _cut.has(key): return _cut[key]
+	var o := ArrayMesh.new()
+	o.blend_shape_mode = m.blend_shape_mode
+	for i in m.get_blend_shape_count(): o.add_blend_shape(m.get_blend_shape_name(i))
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var left := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			if not _under_helm((p[ix[i]] + p[ix[i + 1]] + p[ix[i + 2]]) / 3.0, curtain): left.append_array([ix[i], ix[i + 1], ix[i + 2]])
+		if left.is_empty(): continue
+		a[Mesh.ARRAY_INDEX] = left
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, m.surface_get_blend_shape_arrays(s), {}, m.surface_get_format(s))
+	_cut[key] = o
+	return o
+
+## Another mesh of his own file, or of the clothes that anybody may wear.
+func put_on(n: String, from: Src = null) -> MeshInstance3D:
+	if from == null: from = whose(n, S)
 	if parts.has(n) or not from.meshes.has(n): return parts.get(n)
 	var m := MeshInstance3D.new()
 	m.mesh = from.meshes[n]
-	m.skin = from.skin
+	m.skin = bound(from, S)
 	m.material_override = material()
 	sk.add_child(m)
 	m.skeleton = NodePath("..")
@@ -417,17 +484,19 @@ func offsets(into: PackedVector3Array, k: float) -> PackedVector3Array:
 
 ## What hangs on him goes where the bones are.
 func hang() -> void:
+	var out := Transform3D(Basis.IDENTITY, Vector3(0, sleeve, 0))
 	if over:
 		for k in grip:
 			var g: Array = S.grips[k]
 			var i: int = g[0]
 			var T := Transform3D(Basis(body.Ki * body.G[i]), body.Ki * body.P[i]) * (g[1] as Transform3D)
 			var slip: float = body.right.slip if k == "R" else body.left.slip if k == "L" else 0.0      # a haft turns a little in the fist (Body._wrist)
-			(grip[k] as Node3D).transform = T * Transform3D(Basis(Vector3(0, 0, 1), slip), Vector3.ZERO) if slip else T
+			(grip[k] as Node3D).transform = T * Transform3D(Basis(Vector3(0, 0, 1), slip), Vector3.ZERO) if slip else T * out if k == "arm" and sleeve else T
 		return
 	for k in grip:
 		var g: Array = S.grips[k]
-		(grip[k] as Node3D).transform = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)
+		var T: Transform3D = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)
+		(grip[k] as Node3D).transform = T * out if k == "arm" and sleeve else T
 
 ## Where a bone is in the world now, and how it is turned. Names: "Hips", "Head", "RightHand" ...; a beast's "head", "chest", "fL_ft" ...
 func bone(n: String) -> Transform3D:

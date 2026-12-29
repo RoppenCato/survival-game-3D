@@ -159,7 +159,7 @@ func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
 ## Runs to a place, round what is in the way and through the door of Arnor's house. True if he got there.
 func go(x: float, z: float, r := 1.2, most := 40.0, stop := Callable()) -> bool:
 	var home := Rect2(-3.6, 19.5, 7.2, 9.0)
-	if home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
+	if Waters.at_home() and home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
 		var way := [Vector2(1.2, 27.2), Vector2(1.2, 30.2)]
 		if home.has_point(Vector2(x, z)): way.reverse()
 		await _run(way[0].x, way[0].y, 0.7, 12.0, stop)
@@ -194,6 +194,44 @@ func _run(x: float, z: float, r: float, most: float, stop: Callable) -> bool:
 	key(KEY_W, false)
 	await step(2)
 	return dist(x, z) <= r
+
+## At his yard, beside the slip: the board opened and the keel laid from it, then step upon step with E, until she has come to that stage (Fleet.stage_of: 1 her sides, 2 deck and mast, 3 she floats).
+func shipwright(stage := 3) -> bool:
+	var y: Build.Piece = null
+	for q: Build.Piece in Shipyard.yards(): if y == null or dist(q.x, q.z) < dist(y.x, y.z): y = q
+	if y == null: return false
+	if Fleet.at_yard(y) == null:
+		var d := Shipyard.desk(y)
+		await tp(d.x + cos(y.a) * -0.9, d.z - sin(y.a) * -0.9, d.x, d.z)
+		if not await use("The yard"):
+			say("!! no yard's board: " + label())
+			return false
+		await until(func(): return UI.is_open() == "ship", 2.0)
+		(UI.it.panels.ship as UiShip)._go.pressed.emit()
+	var r: Variant = Fleet.at_yard(y)
+	if r == null:
+		say("!! the keel is not laid: %s" % [Shipyard.rest(Keels.cost("karve", 0), y)])
+		UI.shut()
+		return false
+	while Fleet.stage_of(int(r.laid)) < stage:
+		var n := int(r.laid)
+		if Shipyard.it._job.is_empty():
+			var T := Shipyard.pose(y, r.kind)
+			var q: Vector3 = T * Vector3(-(float(Keels.marks(r.kind).B) * 0.5 + 0.7), 0, 0.4)
+			if Shipyard.by_pier(y): q = Vector3(y.x + sin(y.a) * 0.9, y.y, y.z + cos(y.a) * 0.9)
+			await tp(q.x, q.z, T.origin.x, T.origin.z)
+			if Shipyard.by_pier(y):
+				h().p.y = y.y + 0.1
+				await step(4)
+			var l := label()
+			say("   step %d: %s" % [n + 1, l])
+			if not await use(l): return false
+		if not await until(func(): return int(r.laid) > n, 12.0):
+			say("!! step %d does not get done: %s" % [n + 1, label()])
+			return false
+		await secs(0.4)
+	if stage == 3: await until(func(): return Ship.craft(int(r.id)) != null, 8.0)
+	return Fleet.stage_of(int(r.laid)) >= stage
 
 func label() -> String:
 	var a = Play.what()
@@ -381,3 +419,20 @@ func pic(name_: String, o := {}) -> void:
 	v.pitch = was[1]
 	v.want = was[2]
 	v.dist = was[3]
+
+## The village's rune: up to the stone the lightning wrote in, and his hand on it (rite.gd).
+func by_ar() -> void:
+	var s: Dictionary = Ch1._stone
+	if s.is_empty(): return say("!! no stone stands by the altar")
+	var a: Dictionary = Ch1.altar()
+	var way := Vector2(a.x + 1.0 - s.x, a.z + 6.0 - s.z).normalized() * 1.3
+	await tp(s.x + way.x, s.z + way.y, s.x, s.z)
+
+func take_ar() -> void:
+	await by_ar()
+	await talk("Lay your hand on the stone")
+
+## Until the stones stand before his own altar and wait for him.
+func stones_up() -> bool: return await until(func(): return Rite.ready(), 60.0)
+## Until the storm he raised is over.
+func rite_over() -> bool: return await until(func(): return not Rite.on(), 100.0)

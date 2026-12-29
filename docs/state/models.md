@@ -27,6 +27,7 @@ Python script, so a change is a number changed and the script run again. Paths b
 | --- | --- | --- |
 | hero | `hero.py -- <work>/hero.glb` | `moves_people.py hero` |
 | his better clothes | `wardrobe.py` (its own `PEOPLE_CACHE`: `rig` once, `part`, `join`; the head of the file says how) | nothing, it has no movements |
+| armour, helms and what else came with chapter 2, for him and for all men | `armoury.py` (the same way; `docs/state/arms.md`) | nothing |
 | people | `people.py` with `PEOPLE_CACHE=<work>/parts`: `rig` once, `part <mesh ..>` (several Blenders at once), `join <out.glb> [mesh ..]` | graft, below |
 | Arnor | `arnor.py -- <work>/arnor.glb` | `moves_people.py arnor` (after `people`: his gaits are theirs) |
 | deer, boar (`beasts.py -- deer ..`), wolf, bear (`beasts1.py -- wolf ..`) | starts from the 2D studio's `.blend` for deer and boar: `C:/dev/SG/Art Director/work/`, only read | `moves_beasts.py <beast> from=<work> out=game/models` |
@@ -130,7 +131,7 @@ halts for a moment at each round.
   The first ones, drawn in code from one shared head, are in git before this change. **Each villager has a head of their own since 2026-12-28** (Robin: "Start with faces"): `head_<name>` and `head_<name>_hair`, one row a person in `tools/sculpt/people_faces.py`; a changed head needs its portrait made again. `python tools/art/faces.py <file.glb> <out.png> gorm,dagny` lays head and portrait side by side. `folk.gd` picks them by a table (`FACE`) after its draw, so the clothes stay as drawn. Hallveig, Old Aslak and Gamli keep `head_f3`, `head_m3`, `head_m4`; `head_m1`, `m2`, `f1`, `f2` are for raiders, Hogni and strangers.
 - **The runes' signs** (2026-12-28) are in one file, `tools/sculpt/runesigns.json`, read by both `tools/ui/art.js` (the book's pictures) and `tools/sculpt/village.py` (the stones `rune_<id>`, painted red, and
   `rune_<id>_off`, bare, for a rune that sleeps). The five of the canon's table are followed. **Mine:** Ár was drawn mirrored, as nauðr, and is turned right; the Stone guard looked just like Bear strength's new
-  sign and has ᛦ until the lore gives it one (`LORE?`). The stones of the rite and of the library (`runes.gd`) show their own sign; those Hallveig's blót and the Old Man leave (`ch1.gd`) are still the old ones.
+  sign and has ᛦ until the lore gives it one (`LORE?`). The 29 of the rework have theirs from the same file (`LORE?`). Only the stone the Old Man leaves is one of these any more; those of his library are cut like the great ones. **The great stones of a rite** (`blotStone_1..5`, by `tools/sculpt/rite.py`, 2026-12-29) are blank slabs with a band; the sign is cut into them by their shader from `Runes.strokes(id)`. What else that script makes, both altars, the ring, the fire bowls, the poles, drum and lur: `rite.md`.
 - **Every branch ends in nothing** (2026-12-28; `tail` and `twigged` in `tools/sculpt/out.py`): a limb tapers to 3 mm from where its bark leaves off, and its last joints fork twice into thin twigs; an oak
   has a leaf on each tip. Measured by `python tools/art/branch_ends.py <folder of .glb>`: free ends of oak, elm, birch and old pine are at most 0.4 cm wide (they were 1.6 to 14). What it still counts over the
   limit are rims of the bark's own net at 5.8 m (oak) and 6.6 m (elm), beside which the limb goes on. The elm's stem goes on above that height (it stopped there as an open pipe). The old pine's dead stubs
@@ -148,15 +149,15 @@ halts for a moment at each round.
 
 ## The town of stone and timber (`city_*`)
 
-For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, looked at in the studio at 3440 by 1440 and walked by script; **nothing Checked, not yet seen or measured in the game itself.** Robin's words on the
+For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, looked at in the studio at 3440 by 1440 and walked by script; **nothing Checked.** Tools that build side by side share the file of rows through a lock (`keep` in `city_house.py`). Robin's words on the
 2D castle were the measure: "Still too square. But maybe the walls look better if they are much larger, thicker and has more texture."
 
-- **Made by** `tools/sculpt/city_walls.py` (walls, towers, gates) and `city_houses.py` (houses, doors) on `city.py` (stones, arches, windows, shingles, tiles, thatch, ivy) and `city_house.py` (frame, planks, logs, roofs, data). As every set: `.bin`, then
+- **Made by** nine sets in `tools/sculpt/`: `city_walls.py`, `city_castle.py` (its walls and the keep), `city_hall.py` (the jarl's hall, barracks, stable, well), `city_church.py`, `city_houses.py` (houses, doors), `city_trades.py` (workshops, inn, warehouses, sheds), `city_yard.py` (what stands in yards), `city_street.py` (streets, stairs, terraces, bridges, quays, the crane, the cross) and `city_market.py` (stalls, signs, awnings, carts, goods). They stand on `city.py` (stones, arches, windows, shingles, tiles, thatch, ivy), `city_stone.py` (whole walls and towers) and `city_house.py` (a whole house, its frame, roofs and data). As every set: `.bin`, then
   `pieces_glb.py`, `to_shapes.gd`, `python tools/shapes.py <names>`. The same run writes each building's row in **`assets/models/city_buildings.json`**: shape and data never part, so never change that file by hand.
 - **The look (mine):** the houses are after Hedeby, Novgorod and the Norwegian loft houses: standing planks, logs, daub between plain posts, raking posts, galleries, carved gable heads. Not black and white half-timber, which is Tudor.
 - **`python tools/art/city_walk.py [name ..] [out=<folder>]`** walks a man by script over every building's data and tells the floors he cannot reach; `out` draws it from above. Run it after every change.
 
-### The pieces so far
+### The pieces
 
 | Names | What |
 | --- | --- |
@@ -175,7 +176,32 @@ For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, loo
 | `city_broad_1` `_2` | the long side to the street; both can be entered |
 | `city_merchant_1` `_2` | stone below, jutting out above, red tiles; 1 has a shop front and can be entered |
 | `city_poor_1` `_2` | small, clay, thatch or turf; both can be entered |
-| `city_door_red` `_blue` `_green` `_ochre` `_bare` `city_doorRound_1` | leaves, 1.10 by 2.05 m and 1.25 by 2.37, hinge at x 0: **stretched to the opening (`w`, `h`) by whoever hangs them** |
+| `city_castleWall_1` to `_3`, `Out30_1` `_2`, `In30_1`, `StepR_1`, `StepL_1`, `Stairs_1`, `city_castleTower_1` `_2`, `city_castleGate_1` | the castle's own: the walk at 10 m, the breastwork to 11.9; laid as the town's |
+| `city_keep_1` | the stone keep: 17 by 19 m on the ground, floors at 4.5, 9.5 and 14.5, the roof walk at 19.5 m, a stair in the wall all the way up |
+| `city_hall_1` | the jarl's hall, 30 by 11 m on its foot of stone: carved painted posts, three long hearths, benches, high seat, hangings and shields. Its doors `city_doorHall_1` |
+| `city_barracks_1`, `city_stable_1`, `city_chapel_1`, `city_well_1` | what stands in the castle's court |
+| `city_church_1`, `city_bell_1` | nave, choir and round end, a west tower one can climb to its bell; painted within |
+| `city_smithy_1` `_potter_1` `_dyer_1` `_cooper_1` `_shoemaker_1` `_comber_1` `_baker_1` `_weaver_1` | workshops open to the street under a hinged flap, a room behind; all can be entered |
+| `city_inn_1`, `city_innWing_1`, `city_yardGate_1` | the inn along the street, its wing along the yard, the gate into the yard |
+| `city_warehouse_1` to `_3`, `city_bath_1` | 1 of the warehouses and the bath house can be entered |
+| `city_shed_1` `_2`, `city_privy_1`, `city_henhouse_1`, `city_sty_1` | what stands behind the houses |
+| `city_plot_1` to `_3`, `city_wattle_1` `_2`, `city_wattleHalf_1`, `city_palings_1` `_2`, `city_palingsHalf_1` | kitchen plots; fences, 3 m and 1.5 m from middle to end |
+| `city_kiln_1` `_oven_1` `_vats_1` `_tub_1` `_wheel_1` `_pots_1` `_2` `_staves_1` `_shoes_1` `_combs_1` `_loaves_1` `_skeins_1` `_cloths_1` `_2` `_woodStack_1` | the marks of each craft |
+| `city_plank_1` `_2` (3 m wide), `_3` (4.4 m), `city_plankBend_1` | 4 m of plank street along z; thirty degrees of a bend |
+| `city_cobble_1` to `_3`, `city_flags_1` `_2` | 4.6 m patches of stones with ragged edges: **lay them here and there on ground painted `cobble` or `flags`**, not edge to edge |
+| `city_streetStairs_1` `_2` `_3` | 4.4 m wide down 2.0 m; down 4.0 m with a landing; 3 m wide down 2.0 m. The top step at 0, down toward +z: `rise`, `run`, `wide` in the row |
+| `city_terrace5_1` `_2`, `Out30_1`, `In30_1`; `city_terrace10_...`; `city_terracePier_1` | 10 m of terrace wall, its top at 0, 5.5 or 10.5 m down (sink what is not needed), a breast wall of 1 m on it, spouts; the pier covers a joint or an end |
+| `city_drain_1` `_2` | 4 m of gutter along z, open and partly covered |
+| `city_bridge_1`, `city_footbridge_1` | 11 m of stone over 5 m of water; 6 m of plank. Both along z |
+| `city_quay_1` `_2`, `Out30_1`, `In30_1`, `city_quayStairs_1`, `city_quayWood_1`, `city_bollard_1` `_2`, `city_crane_1` | 10 m of quay, top at 0, 5 m down into the water, 3.2 m of flags behind the edge; a stair to the boats; a timber quay on piles; the crane reaches 4.5 m out over +z |
+| `city_marketCross_1`, `city_trough_1`, `city_benchStone_1`, `city_lampPost_1`, `city_rail_1` | the market's |
+| `city_stall_1` to `_8` | under cloths of eight colourings: greens, fish, cloth, pots, furs, bread, amber and beads, honey (`goods` in the row). The seller stands behind, at -z |
+| `city_awning_1` to `_5`; `city_sign_shoe` `_jug` `_comb` `_hammer` `_fish` `_bread` `_horn` `_barrel` `_skein` `_anchor` `_key` | hang them at the row's `awnings` and `signs`: their fastening is at 0 |
+| `city_laundry_1` `_2` | washing on a line, 4.6 and 6.2 m between its ends along x, hung at 0 (4 m over a lane) |
+| `city_wagon_1`, `city_handcart_1`, `city_bales_1` `_2`, `city_casks_1` `_2`, `city_cages_1`, `city_jars_1`, `city_crates_1` | carts and goods |
+| `city_door_red` `_blue` `_green` `_ochre` `_white` `_bare` `city_doorRound_1` | leaves, 1.10 by 2.05 m and 1.25 by 2.37, hinge at x 0: **stretched to the opening (`w`, `h`) by whoever hangs them** |
+
+**Painted ground and shapes:** plank streets are shapes, whole. Cobbles and flags are painted ground (`cobble`, `flags`) with the patches laid on it. Streets on a slope get the stairs or a terrace, never a tilted patch.
 
 **How the wall is put together.** The middle of a length lies at 0,0, its outside toward +z, its two ends at x -3 and 3 (a bend's along its curve: `bend` in the row, in degrees, plus is outward). Lay them end to end; each laps the next by 12 mm.
 A tower stands **over the joint** of two lengths, not in place of one. The great gate takes the place of three lengths, the water gate of two. All feet go 3 m under the ground.
@@ -191,7 +217,9 @@ In metres and degrees, in the game's axes about the piece's middle: x to the rig
 | `doors` | `x,y,z,yaw,w,h`, `open` (it can be), `round`, `leaf` (which shape), `hinge` (which side) |
 | `rooms` | `x0,x1,z0,z1,y`, `ceil`, `top`: for the light within and for "he is under a roof" |
 | `windows` | `x,y,z,yaw,w,h`, `open`, `shop`: warm of an evening |
-| `hearth`, `smoke`, `lamps`, `beds`, `seats`, `things` | where they are; `things` are shapes of the game to be set there (`n,x,y,z,yaw`) |
+| `hearth`, `smoke`, `lamps`, `beds`, `seats`, `things` | where they are; `things` are shapes of the game to be set there (`n,x,y,z,yaw`). `hearths`: all of them where there are several (the hall). `high` on a seat: the high seat |
+| `signs`, `awnings` | where one may hang on the street's side: `x,y,z,yaw` |
+| `altar`, `stand_priest`, `bell` | the church's |
 | `walls` | what stops a man: `[x0, z0, x1, z1, half its thickness, bottom, top]` |
 | `stands` | what he can stand on: `q` its corners `[x, z]`, `y` the height at each corner (a ramp has two) |
 | `len`, `bend`, `walk`, `rise`, `radius`, `top` | walls and towers: length, bend, the walk's height, how much it rises, how wide, the uppermost floor |
@@ -199,7 +227,53 @@ In metres and degrees, in the game's axes about the piece's middle: x to the rig
 
 ### Faces
 
-A length of wall 28,000 to 72,000 near and 2,500 to 4,800 far; a drum tower 160,000 and 10,000; the great gate 347,000 and 24,000; a house 32,000 to 158,000 and 2,300 to 9,400. `things.gd` shows the near one up to 22 to 46 m by its size.
+A length of wall 28,000 to 72,000 near and 2,500 to 4,800 far; a drum tower 160,000 and 10,000; the great gate 347,000 and 24,000; a house 32,000 to 161,000 and 2,300 to 9,700; the keep 485,000 and 41,000, the hall 373,000 and 20,000, the church 362,000 and 27,000, the chapel 116,000 and 8,900; a small thing a few thousand. `things.gd` shows the near one up to 22 to 46 m by its size.
+
+## The cold land: Skuggaby and its nature (`cold_*`, `pine_snow*`, `birch_snow*`)
+
+For the north of chapter 2 (`docs/chapter-2-list.md`, F1 and F2). Built, looked at in the game itself by dusk at 3440 by 1440, walked by script and lived in by villagers in a made water; **nothing Checked.** Robin's words were the
+measure: a "cozy romantic winter village", every lane roofed over, "practical to walk around also, and work as a city". The look of it (moons, roots, knotwork, kind troll faces, warm horn panes) is mine.
+
+- **Made by** `sh tools/sculpt/cold.sh <town | nature> <work> [name,name ..]`, all the way from Blender to `assets/models/shapes`, `game/shapes`, both lists and **`assets/models/cold_buildings.json`** (never change that file by hand).
+  `cold_kit.py` the tools (logs, stone, snow, icicles, panes, plaits), `cold_town.py` a house, `cold_houses.py` with `cold_inside.py`, `cold_lanes.py` the roofs over the lanes, `cold_things.py` what stands about, `cold_nature.py` with `cold_ground.py`.
+  How far each is seen: `cold_kinds.json`. `COUNT=1` tells which parts are dear.
+- **Two materials of its own** (`things.gd`, `thing.gdshaderinc`): `lit`, where the colour's alpha says pane (over .12 it shines), indoors (about .034: the season lays no snow there) or out of doors; `laden`, needles that carry their snow in the shape
+  itself, so the season adds little.
+- **`python tools/sculpt/cold_walk.py`** goes through every house by its data, as a man (.30 m) and as a troll (.50 m), to every hearth, bed and seat. No faults; a troll does not get into the bath house and the store.
+- **Looking:** `sh tools/run.sh bot=cold_stage plan=street folk=1 at="name:x,y,z:x,y,z" out=<folder>`; `plan=hall`, or `one=name,name@height`; its `LIGHT.dusk` holds the blue dusk these were judged in.
+
+### How the lanes go together
+
+A length is 4 m along z, its middle at 0; it is 4.1 m clear between the posts (x -2.45 and 2.45, **in the middle of each length: a door in the row lies between two lengths, not at a middle**) and 4 m high under the beams. Under each lies a `cold_way`.
+
+| Names | What |
+| --- | --- |
+| `cold_lane_1` `_2` `_3`, `_bend` | 4 m; 2 has a hole for the smoke, 3 a light the blue day falls through; the bend turns 22.5 degrees |
+| `cold_lane_cross`, `_tee`, `_corner` | 8 by 8 m; a length begins 4 m from their middle |
+| `cold_lane_join` | closes the gap where a roof runs in under another, 3.3 m from the other's middle line; for the round and the market `joins_at` in their row says how far out |
+| `cold_lane_round`, `cold_market` | eight sides, 11 and 21 m across, each side open to a lane; the market has its fire and four benches with it |
+| `cold_lane_mouth`, `_side`, `_rail` | the way in from outside; a wall, and a rail, for a side with no house |
+| `cold_way_1` `_2` `_bend` `_round` `_market` | what one treads on |
+| `cold_stairs`, `cold_ramp` | up 1.08 m over 2.4 and over 4.0 m; they stand one on the next |
+
+### The houses and the rest
+
+`cold_rowhouse_1` to `_3`, `cold_home`, `cold_weaver`, `cold_rockhouse` (its chamber goes 7 m back: `takes` in the row says what ground it needs), `cold_longhouse`, `cold_trollhome` (its door 2.1 by 3.5 m), `cold_smithy`, `cold_bath`, `cold_store`, `cold_boathouse`,
+`cold_hall` with `cold_hall_rock` (the same middle and turn; the way goes on in behind the hall, to z -26). Each house has its inside in a shape of its own, `<name>_in`, drawn to 46 m only.
+Things: `cold_well`, `_quay_1` `_2`, `_bridge`, `_stall_1` to `_3`, `_kettle`, `_firebowl`, `_lamppost`, `_snowlamp`, `_garland_1` to `_3` (hung 4 m wide, the ends at 0), `_fishrack`, `_hiderack`, `_sledge_1` to `_3`, `_skis_1` `_2`, `_woodstack`, `_fence` (3 m), `_hay`, `_boat`,
+`_bench`, `_trolltable`, `_trollchair`, `_toys`, `_snowtroll`. What burns, shines, stops a man or can be sat on is in their rows too, so they are laid as houses are (`p.house(..)` in `tools/world/water.py`), not as loose things.
+
+The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: `yaw` is the way his feet point.
+
+**Nature:** `pine_snow1` to `4` (12.7, 10.7, 14.5, 8.5 m) and `birch_snow1` to `3` (3 bent into an arch by its snow) are named as trees so that they are felled, heard and drawn on the map as trees. `cold_sapling_1` `_2`, `cold_boulder_1` to `4`, `cold_rock_1` to `3`, `cold_drift_1` to `3`,
+`cold_edge_1` `_2` (4 m of a snow edge over a drop), `cold_ice_1` to `3`, `cold_floe_1` to `3` (0 is the water), `cold_hummock_1` `_2`, `cold_icicles_1` to `3` (0 is their upper edge), `cold_icefall_1` (9.7 m) `_2`, `cold_dwarfBirch`, `cold_heather`, `cold_lingon` (1, 2 of each),
+`cold_fallen_1` `_2`, `cold_cairn_1` `_2`, `cold_runestone_1` `_2`, `cold_whale_1`, `cold_whale_gate`, `cold_antlers_1` `_2`, `cold_skull_post`, `cold_wreck`.
+
+### Faces and cost
+
+A lane's length 22,000 to 26,000 near and about 3,100 far; crossings 60,000 and 3,600; the market 142,000 and 8,800; a house 69,000 to 107,000 and 7,300 to 10,700; the longhouse 159,000 and 16,200; the hall 218,000 and 17,900 with 156,000 within; an inside 4,000 to 34,000 besides.
+A spruce 49,000 to 60,000 corners near, 8,100 to 11,300 faces in the middle, 300 to 370 far; a birch 27,000 to 54,000, 2,700 to 5,600, 480. **The whole street with 130 trees, eleven people, lamps and fires costs the card 7.6 to 9.0 ms at 3440 by 1440** (the empty stage 3.4 at half that size),
+40 to 55 million corners and 900 to 1,500 draws in a frame. Measured on the stage with other work on the machine, not in the finished town.
 
 ## Looking and measuring
 

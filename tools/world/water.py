@@ -32,10 +32,20 @@ class Line:
 
 
 def within(x, z, P):
+    """Which points lie within an outline. Each edge is only asked about the points it could be beside, so that a long outline on a large island is quick."""
+    P = np.asarray(P, float)
     m = np.zeros(np.shape(x), bool)
+    i = (x >= P[:, 0].min()) & (x <= P[:, 0].max()) & (z >= P[:, 1].min()) & (z <= P[:, 1].max())
+    X, Z = np.asarray(x)[i], np.asarray(z)[i]
+    o = np.argsort(Z, kind='stable')
+    X, Z, r = X[o], Z[o], np.zeros(len(o), bool)
     for a, b in zip(P, np.roll(P, -1, 0)):
-        c = (a[1] > z) != (b[1] > z)
-        if a[1] != b[1]: m ^= c & (x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0])
+        if a[1] == b[1]: continue
+        j, k = np.searchsorted(Z, sorted((a[1], b[1])))
+        r[j:k] ^= X[j:k] < (b[0] - a[0]) * (Z[j:k] - a[1]) / (b[1] - a[1]) + a[0]
+    back = np.zeros(len(o), bool)
+    back[o] = r
+    m[i] = back
     return m
 
 
@@ -182,7 +192,7 @@ class Water:
         s.stock = Stock()
         s.isles, s.places, s.rows = [], [], {}
         s.solids, s.grow, s.walls, s.rooms, s.slabs, s.roofs = [], [], [], [], [], []
-        s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots', 'panes')}
+        s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots', 'panes', 'lit')}
         s.woke, s.mouth, s.gates, s.told = None, None, [], {}
 
     def island(s, name, role, outline, **o):
@@ -619,7 +629,9 @@ class Isle:
         src = w.stock.kinds.get(n)
         if y is None:
             y, low = s._foot(n, x, z, a, size)
-            y += (float(np.median([o['off'] for o in src])) if src else 0.) + (0 if lean else low)
+            off = float(np.median([o['off'] for o in src])) if src else 0.
+            if off > 0 and 'box' in w.stock.shapes[n]: off = min(off, max(0., -w.stock.box(n)[4] * size))      # in home water most of them stood on something
+            y += off + (0 if lean else low)
         i = w.thing(n, x, y, z, a, size, solid, isle=s)
         if lean: s._lie(n, i, x, z, a)
         s.put_.append((n, x, z, size))
@@ -687,12 +699,13 @@ class Isle:
         lot['door'] = first
         for r in B['rooms']:
             w.rooms.append({**box(r), 'l': l, 'y': round(y + r['y'], 3), **({'lot': lot} if B['id'] != 'lane' else {}), 'loft': {**box(r['loft']), 'y': round(y + r['loft']['y'], 3), **T} if r.get('loft') else None, 'ridge': round(y + r['ridge'], 3), 'eave': round(y + r['eave'], 3), 'along': r['along'], **T})
-        for r in B['slabs']: w.slabs.append({**up(r), **box(r), **T})
+        for r in B['slabs']: w.slabs.append({**up(r), **box(r), **T, **({'a': a + r['a']} if r.get('a') else {})})
         for k, key in (('seats', 'v_seats'), ('beds', 'v_beds'), ('use', 'v_things')):
             for d in B[k]: w.v[key].append({**moved(d), 'l': l, **P})
         for k in ('lamps', 'shafts', 'smokes'):
             for d in B[k]: w.v[k].append({**moved(d, False), **({'l': l} if k == 'shafts' else {})})
-        for d in B.get('panes', []): w.v['panes'].append(moved(d))
+        for k in ('panes', 'lit'):
+            for d in B.get(k, []): w.v[k].append(moved(d))
         for d in B['fires']: w.v['v_fires'].append({'id': f'{w.id[0]}{len(w.v["v_fires"])}', **moved(d, False), 'l': l, **P})
         for k in ('benches', 'tables'):
             for d in B[k]: w.v[k].append(moved(d))
@@ -765,7 +778,7 @@ class Isle:
                 if high:
                     rails.append(q + [.1, round(max(ya, yb) + high, 3), round(min(ya, yb) - .3, 3), 0.])
                     if o < 0: rails[-1].append((mid - v * T, y))
-            if K['thick'] > 1: w.slabs.append({'x0': mid[0] - T, 'x1': mid[0] + T, 'z0': mid[1] - L[i] / 2 - .05, 'z1': mid[1] + L[i] / 2 + .05, 'y': round(ya, 3), 'to': round(yb, 3), 'a': float(np.arctan2(u[0], u[1])), 'high': True})
+            if K['thick'] > 1: w.slabs.append({'x0': mid[0] - T, 'x1': mid[0] + T, 'z0': mid[1] - L[i] / 2 - .05, 'z1': mid[1] + L[i] / 2 + .05, 'y': round(ya, 3), 'to': round(yb, 3), 'a': float(np.arctan2(u[0], u[1])), 'high': True, 'stone': True})
             if not gap[i]:                                             # its ends, at a gate or where it stops
                 for j, p, h in (((i - 1) % n, a, ya), ((i + 1) % n, b, yb)):
                     if gap[j] or not closed and (p is a and i == 0 or p is b and i == n - 1): w.walls.append([*np.round((*(p - v * T), *(p + v * T)), 3), .1, round(h - .12, 3), round(foot, 3), 0.])
@@ -798,7 +811,7 @@ class Isle:
             deep = max(1., h - y0 + .5)
             w.row(w.any_of(('bFound_1', 'bFound_2', 'bFound_3')), (u[0] * long / n * .52, 0, u[1] * long / n * .52, 0, deep, 0, v[0] * .75, 0, v[1] * .75), (p[0], h + .03 * deep, p[1]), (.92, .92, .9))
         m = side + u * long / 2
-        w.slabs.append({'x0': m[0] - .75, 'x1': m[0] + .75, 'z0': m[1] - long / 2, 'z1': m[1] + long / 2 + .1, 'y': round(y0, 3), 'to': round(y1, 3), 'a': float(np.arctan2(-u[0], -u[1])), 'high': True})
+        w.slabs.append({'x0': m[0] - .75, 'x1': m[0] + .75, 'z0': m[1] - long / 2, 'z1': m[1] + long / 2 + .1, 'y': round(y0, 3), 'to': round(y1, 3), 'a': float(np.arctan2(-u[0], -u[1])), 'high': True, 'stone': True})
         o = side + v * .75
         for t0, t1 in ((0, .3), (.3, .6), (.6, .85)):                  # its outer side stops one who comes at it from there, up to where it is low enough to step on
             w.walls.append([*np.round((*(o + u * long * t0), *(o + u * long * t1)), 3), .06, round(y0 + (y1 - y0) * (1 - t1) - .1, 3), round(y0 - 1, 3), 0.])
@@ -807,7 +820,11 @@ class Isle:
     def _face(s, where, y, K):
         """The edge of a terrace faced with stones wherever the ground outside lies lower."""
         w = s.w
-        P = run(where if isinstance(where, list) else [(where[0] + np.cos(t) * where[2], where[1] + np.sin(t) * where[2]) for t in np.linspace(0, 2 * np.pi, 24, endpoint=False)], True, K['long'])
+        if isinstance(where, Box):
+            c = [np.array([where.x, where.z]) + np.array(spun(u * where.w / 2, v * where.d / 2, where.a)) for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 1))]      # its corners stay corners
+            P = np.vstack([a + (b - a) * np.linspace(0, 1, max(1, int(round(np.linalg.norm(b - a) / K['long']))), endpoint=False)[:, None] for a, b in zip(c, c[1:])] + [c[:1]])
+            if (P[:-1, 0] * P[1:, 1] - P[1:, 0] * P[:-1, 1]).sum() < 0: P = P[::-1]
+        else: P = run(where if isinstance(where, list) else [(where[0] + np.cos(t) * where[2], where[1] + np.sin(t) * where[2]) for t in np.linspace(0, 2 * np.pi, 24, endpoint=False)], True, K['long'])
         road = lambda p: any(np.min(np.hypot(R[:, 0] - p[0], R[:, 1] - p[1])) < wide / 2 + .5 for R, wide, _, _ in s.roads)
         for a, b in zip(P, P[1:]):
             m, L = (a + b) / 2, float(np.linalg.norm(b - a))
@@ -1057,13 +1074,13 @@ class Place:
         s.key, s.name = named(name)
         s.green, s.trod, s.pic, s.rank, s.own = green, trod, pic, rank, people
         s.who, s.lots, s.known = [], [], set()
-        s.focus, s.jet, s.pier, s.table, s.altar = (x, z), None, None, None, None
+        s.focus, s.jet, s.pier, s.table, s.altar, s.market, s.stock = (x, z), None, None, None, None, None, None      # market: [[x, z, turn in radians], ...], where people stand about by day (folk.gd); stock: its beasts, [[kind, x, z, how many, how far about], ...]; else what every village has (Ch1._livestock)
 
     def data(s):
         B = [(q[1], q[2], max(q[0]['w'], q[0]['d']) / 2 + 4) for q in s.lots] or [(s.x, s.z, s.r)]
         d = {'i': s.i, 'name': s.name, 'role': s.role, 'x': s.x, 'z': s.z, 'focus': list(s.focus), 'green': [*s.focus, *s.green], 'l': s.isle.i, 'jetty': s.jet,
              'box': [round(min(b[0] - b[2] for b in B), 1), round(min(b[1] - b[2] for b in B), 1), round(max(b[0] + b[2] for b in B), 1), round(max(b[1] + b[2] for b in B), 1)]}
-        for k in ('key', 'pier', 'table', 'altar', 'pic', 'rank'):
+        for k in ('key', 'pier', 'table', 'altar', 'pic', 'rank', 'market', 'stock'):
             if getattr(s, k) is not None: d[k] = getattr(s, k)
         return d
 

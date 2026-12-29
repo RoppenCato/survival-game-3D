@@ -1,0 +1,3417 @@
+{
+ "id": "south",
+ "heart": [
+  -165,
+  -15
+ ],
+ "reach": [
+  1777,
+  1093
+ ],
+ "chart": [
+  -1957,
+  -1807,
+  3584.0
+ ],
+ "eye": [
+  4,
+  386
+ ],
+ "marks": {
+  "steinborg": [
+   0,
+   356,
+   20,
+   0
+  ],
+  "inn": [
+   -21,
+   365.9,
+   9,
+   0
+  ],
+  "church": [
+   -46.0,
+   186.0,
+   18,
+   0
+  ],
+  "alfric2": [
+   -1235.2,
+   -278.8,
+   6,
+   0
+  ],
+  "alfric3": [
+   -744.8,
+   328.5,
+   6,
+   0
+  ]
+ },
+ "people": {
+  "0": [
+   [
+    "Gyda",
+    "innkeeper",
+    true,
+    {
+     "id": "gyda",
+     "at": [
+      -21.98,
+      369.95,
+      0.055
+     ],
+     "home": "inn",
+     "look": {
+      "body": "dress",
+      "dye": "7d8a58",
+      "apron": true,
+      "head": "head_f2"
+     }
+    }
+   ],
+   [
+    "Palne",
+    "merchant",
+    false,
+    {
+     "id": "palne",
+     "at": [
+      20.45,
+      370.06,
+      0.036
+     ],
+     "home": "palne",
+     "look": {
+      "body": "tunicB",
+      "dye": "4c5a68"
+     }
+    }
+   ],
+   [
+    "Aage",
+    "cooper",
+    false,
+    {
+     "id": "aage",
+     "home": "aage"
+    }
+   ],
+   [
+    "Tove",
+    "fishwife",
+    true,
+    {
+     "id": "tove",
+     "home": "tove"
+    }
+   ],
+   [
+    "Alfric",
+    "beggar",
+    false,
+    {
+     "id": "alfric",
+     "at": [
+      -9.5,
+      374.6,
+      0.349
+     ],
+     "home": "alfric",
+     "look": {
+      "head": "head_m3",
+      "body": "tunicA",
+      "dye": "8a7a66",
+      "cloak": "6a5c4c"
+     }
+    }
+   ],
+   [
+    "Toke",
+    "fisher",
+    false
+   ],
+   [
+    "Trued",
+    "fisher",
+    false
+   ],
+   [
+    "Osgyth",
+    "weaver",
+    true
+   ],
+   [
+    "Saxe",
+    "merchant",
+    false
+   ]
+  ],
+  "1": [
+   [
+    "Ubbe",
+    "gateman",
+    false,
+    {
+     "id": "ubbe",
+     "post": [
+      3.6,
+      361.6,
+      0.14
+     ],
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c",
+      "head": "head_m3"
+     }
+    }
+   ],
+   [
+    "Skjalm",
+    "merchant",
+    false,
+    {
+     "id": "skjalm",
+     "look": {
+      "body": "tunicB",
+      "dye": "6a3f58",
+      "cloak": "3a3f4a"
+     }
+    }
+   ],
+   [
+    "Bodil",
+    "merchant",
+    true,
+    {
+     "id": "bodil"
+    }
+   ],
+   [
+    "Eadric",
+    "merchant",
+    false,
+    {
+     "id": "eadric",
+     "look": {
+      "body": "tunicB",
+      "dye": "3f6a6a",
+      "cloak": "7a3a34"
+     }
+    }
+   ],
+   [
+    "Edburga",
+    "baker",
+    true,
+    {
+     "id": "edburga"
+    }
+   ],
+   [
+    "Knut",
+    "tanner",
+    false,
+    {
+     "id": "knut"
+    }
+   ],
+   [
+    "Aldith",
+    "washerwoman",
+    true,
+    {
+     "id": "aldith"
+    }
+   ],
+   [
+    "Leofric",
+    "carter",
+    false,
+    {
+     "id": "leofric"
+    }
+   ],
+   [
+    "Thorvi",
+    "potter",
+    true,
+    {
+     "id": "thorvi"
+    }
+   ],
+   [
+    "Elfgifu",
+    "brewer",
+    true,
+    {
+     "id": "elfgifu"
+    }
+   ],
+   [
+    "Godgifu",
+    "merchant",
+    true
+   ],
+   [
+    "Manne",
+    "farmer",
+    false
+   ],
+   [
+    "Viggo",
+    "smith",
+    false
+   ],
+   [
+    "Bothild",
+    "weaver",
+    true
+   ],
+   [
+    "Ingeborg",
+    "farmer",
+    true
+   ],
+   [
+    "Harald",
+    "fisher",
+    false
+   ],
+   [
+    "Tetta",
+    "weaver",
+    true
+   ],
+   [
+    "Skofte",
+    "farmer",
+    false
+   ],
+   [
+    "Tord",
+    "merchant",
+    false
+   ],
+   [
+    "Amund",
+    "elder",
+    false
+   ],
+   [
+    "Offa",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "post": [
+      -3.6,
+      361.6,
+      -0.14
+     ],
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Wiglaf",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_3"
+     },
+     "post": [
+      -128.15,
+      262.27,
+      -1.57
+     ],
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Tatwin",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "post": [
+      132.11,
+      258.17,
+      1.571
+     ],
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Watchman",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "beat": [
+      [
+       -12.0,
+       353.01,
+       0.001
+      ],
+      [
+       -18.0,
+       353.01,
+       0.001
+      ],
+      [
+       -24.0,
+       353.02,
+       0.001
+      ],
+      [
+       -30.0,
+       353.02,
+       0.001
+      ]
+     ],
+     "y": 11.4,
+     "pace": 1.05,
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Watchman",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "beat": [
+      [
+       -42.99,
+       352.83,
+       -0.13
+      ],
+      [
+       -48.83,
+       351.47,
+       -0.261
+      ],
+      [
+       -54.63,
+       349.92,
+       -0.261
+      ],
+      [
+       -60.42,
+       348.37,
+       -0.261
+      ],
+      [
+       -66.16,
+       346.64,
+       -0.392
+      ]
+     ],
+     "y": 11.4,
+     "pace": 1.05,
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Watchman",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_1"
+     },
+     "beat": [
+      [
+       -107.85,
+       311.44,
+       -1.047
+      ],
+      [
+       -109.96,
+       305.84,
+       -1.177
+      ],
+      [
+       -112.62,
+       300.46,
+       -1.177
+      ],
+      [
+       -114.55,
+       294.78,
+       -1.177
+      ]
+     ],
+     "y": 12.9,
+     "pace": 1.05,
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Watchman",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "beat": [
+      [
+       12.0,
+       353.0,
+       -0.0
+      ],
+      [
+       18.0,
+       353.0,
+       -0.0
+      ],
+      [
+       24.0,
+       353.0,
+       -0.0
+      ],
+      [
+       30.0,
+       353.0,
+       -0.0
+      ]
+     ],
+     "y": 11.4,
+     "pace": 1.05,
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Watchman",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "beat": [
+      [
+       42.99,
+       352.8,
+       0.131
+      ],
+      [
+       48.87,
+       351.63,
+       0.131
+      ],
+      [
+       54.85,
+       351.24,
+       0.131
+      ],
+      [
+       60.69,
+       349.88,
+       0.262
+      ],
+      [
+       66.49,
+       348.33,
+       0.262
+      ]
+     ],
+     "y": 11.4,
+     "pace": 1.05,
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ]
+  ],
+  "2": [
+   [
+    "Estrid",
+    "merchant",
+    true,
+    {
+     "id": "estrid",
+     "look": {
+      "body": "dress",
+      "dye": "8c3a3a",
+      "head": "head_f3",
+      "cloak": "3c4a5c"
+     }
+    }
+   ],
+   [
+    "Inge",
+    "dyer",
+    true,
+    {
+     "id": "inge"
+    }
+   ],
+   [
+    "Wigmund",
+    "combmaker",
+    false,
+    {
+     "id": "wigmund"
+    }
+   ],
+   [
+    "Godwin",
+    "mason",
+    false,
+    {
+     "id": "godwin"
+    }
+   ],
+   [
+    "Sigrith",
+    "midwife",
+    true,
+    {
+     "id": "sigrith"
+    }
+   ],
+   [
+    "Osric",
+    "priest",
+    false,
+    {
+     "id": "osric",
+     "at": [
+      -46.0,
+      192.0,
+      0.0
+     ],
+     "home": "church",
+     "look": {
+      "body": "robe",
+      "dye": "4a4540",
+      "head": "head_m3"
+     }
+    }
+   ],
+   [
+    "Eadwin",
+    "bellringer",
+    false,
+    {
+     "id": "eadwin",
+     "home": "church",
+     "look": {
+      "body": "robe",
+      "dye": "6d6152"
+     }
+    }
+   ],
+   [
+    "Hilda",
+    "weaver",
+    true
+   ],
+   [
+    "Germund",
+    "smith",
+    false
+   ],
+   [
+    "Thurstan",
+    "merchant",
+    false
+   ],
+   [
+    "Saewyn",
+    "weaver",
+    true
+   ],
+   [
+    "Aldred",
+    "farmer",
+    false
+   ]
+  ],
+  "3": [
+   [
+    "Onund",
+    "jarl",
+    false,
+    {
+     "id": "onund",
+     "home": "hall",
+     "look": {
+      "body": "tunicB",
+      "dye": "8c2f2a",
+      "cloak": "2f3440",
+      "head": "head_m4",
+      "tall": 1.03
+     }
+    }
+   ],
+   [
+    "Eadgyth",
+    "lady",
+    true,
+    {
+     "id": "eadgyth",
+     "home": "hall",
+     "look": {
+      "body": "dress",
+      "dye": "4a5a72",
+      "cloak": "6a2f34",
+      "head": "head_f3"
+     }
+    }
+   ],
+   [
+    "Toste",
+    "captain",
+    false,
+    {
+     "id": "toste",
+     "home": "guards",
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c",
+      "head": "head_m2"
+     }
+    }
+   ],
+   [
+    "Oswin",
+    "smith",
+    false,
+    {
+     "home": "castlesmith"
+    }
+   ],
+   [
+    "Elswith",
+    "weaver",
+    true,
+    {
+     "home": "hall"
+    }
+   ],
+   [
+    "Beorn",
+    "farmer",
+    false,
+    {
+     "home": "guards"
+    }
+   ],
+   [
+    "Edmund",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_3"
+     },
+     "post": [
+      49.22,
+      40.1,
+      1.525
+     ],
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Hereward",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "post": [
+      2.6,
+      32.6,
+      0.0
+     ],
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Watchman",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_2"
+     },
+     "beat": [
+      [
+       13.86,
+       75.19,
+       0.073
+      ],
+      [
+       7.97,
+       74.26,
+       -0.32
+      ],
+      [
+       2.42,
+       72.01,
+       -0.32
+      ],
+      [
+       -3.43,
+       70.69,
+       -0.189
+      ]
+     ],
+     "y": 83.0,
+     "pace": 1.05,
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ],
+   [
+    "Watchman",
+    "guard",
+    false,
+    {
+     "holds": {
+      "shieldBack": "roundShield_1"
+     },
+     "beat": [
+      [
+       -24.75,
+       17.03,
+       -1.722
+      ],
+      [
+       -23.46,
+       11.19,
+       -1.984
+      ],
+      [
+       -19.89,
+       6.42,
+       -2.377
+      ],
+      [
+       -15.07,
+       2.88,
+       -2.638
+      ]
+     ],
+     "y": 83.0,
+     "pace": 1.05,
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c"
+     }
+    }
+   ]
+  ],
+  "4": [
+   [
+    "Gudrod",
+    "brewer",
+    false,
+    {
+     "id": "gudrod"
+    }
+   ],
+   [
+    "Tyra",
+    "farmer",
+    true,
+    {
+     "id": "tyra"
+    }
+   ],
+   [
+    "Esbern",
+    "farmer",
+    false,
+    {
+     "id": "esbern"
+    }
+   ],
+   [
+    "Leofrun",
+    "weaver",
+    true,
+    {
+     "id": "leofrun"
+    }
+   ]
+  ],
+  "5": [
+   [
+    "Oswy",
+    "farmer",
+    false,
+    {
+     "id": "oswy"
+    }
+   ],
+   [
+    "Wynfled",
+    "farmer",
+    true,
+    {
+     "id": "wynfled"
+    }
+   ],
+   [
+    "Gyrid",
+    "weaver",
+    true,
+    {
+     "id": "gyrid"
+    }
+   ]
+  ],
+  "6": [
+   [
+    "Asfrid",
+    "fisher",
+    true,
+    {
+     "id": "asfrid"
+    }
+   ],
+   [
+    "Bo",
+    "fisher",
+    false,
+    {
+     "id": "bo"
+    }
+   ],
+   [
+    "Mildrith",
+    "weaver",
+    true,
+    {
+     "id": "mildrith"
+    }
+   ]
+  ],
+  "7": [
+   [
+    "Rane",
+    "shipwright",
+    false,
+    {
+     "id": "rane"
+    }
+   ],
+   [
+    "Ethelfled",
+    "tarburner",
+    true,
+    {
+     "id": "ethelfled"
+    }
+   ],
+   [
+    "Tue",
+    "fisher",
+    false,
+    {
+     "id": "tue"
+    }
+   ]
+  ],
+  "8": [
+   [
+    "Frode",
+    "merchant",
+    false,
+    {
+     "id": "frode"
+    }
+   ]
+  ],
+  "10": [
+   [
+    "Tyge",
+    "fisher",
+    false,
+    {
+     "id": "tyge"
+    }
+   ]
+  ],
+  "11": [
+   [
+    "Wulfrun",
+    "farmer",
+    true,
+    {
+     "id": "wulfrun"
+    }
+   ]
+  ],
+  "12": [
+   [
+    "Cenred",
+    "priest",
+    false,
+    {
+     "id": "cenred"
+    }
+   ]
+  ],
+  "13": [
+   [
+    "Asser",
+    "farmer",
+    false,
+    {
+     "id": "asser"
+    }
+   ]
+  ],
+  "14": [
+   [
+    "Hemming",
+    "lord",
+    false,
+    {
+     "id": "hemming"
+    }
+   ]
+  ]
+ },
+ "name": "Eikesund",
+ "under": "The oak shores",
+ "way": [
+  0,
+  1
+ ],
+ "next": {
+  "north": "home"
+ },
+ "landfall": [
+  -90,
+  590,
+  2.7
+ ],
+ "warm": 0.55,
+ "haze": 0.55,
+ "wind": 0.8,
+ "region": "south",
+ "raids": {
+  "torgnes": {
+   "rung": 6,
+   "at": [
+    466.0,
+    -104.0
+   ],
+   "seed": 42,
+   "chests": [
+    {
+     "x": 7.75,
+     "z": -21.76,
+     "label": "Feel behind the casks: the jarl's tenth",
+     "in": {
+      "silver": 30,
+      "copperBar": 3
+     },
+     "hidden": true
+    },
+    {
+     "x": 0.83,
+     "z": -16.86,
+     "label": "Open the chest",
+     "in": {
+      "silver": 14,
+      "copperBar": 1
+     }
+    },
+    {
+     "x": -21.86,
+     "z": -4.57,
+     "label": "Open the chest",
+     "in": {
+      "silver": 8,
+      "salt": 4
+     }
+    },
+    {
+     "x": 20.77,
+     "z": -0.14,
+     "label": "Open the chest",
+     "in": {
+      "silver": 6,
+      "leather": 4
+     }
+    }
+   ],
+   "great": [
+    [
+     "chest",
+     -3.51,
+     -20.27,
+     0.0
+    ],
+    [
+     "crate",
+     -1.04,
+     -21.71,
+     0.26
+    ],
+    [
+     "sack",
+     -16.74,
+     8.75,
+     0.0
+    ],
+    [
+     "barrel",
+     -15.41,
+     9.42,
+     0.0
+    ],
+    [
+     "crate",
+     14.1,
+     13.63,
+     0.0
+    ],
+    [
+     "barrel",
+     14.1,
+     12.15,
+     0.0
+    ],
+    [
+     "barrel",
+     11.0,
+     -8.0,
+     0.0
+    ],
+    [
+     "sack",
+     -14.0,
+     12.0,
+     0.87
+    ]
+   ],
+   "men": [
+    {
+     "k": "spearman",
+     "x": -2.6,
+     "z": 30.0,
+     "face": 0.0
+    },
+    {
+     "k": "spearman",
+     "x": 2.6,
+     "z": 30.0,
+     "face": 0.0
+    },
+    {
+     "k": "archer",
+     "x": -9.5,
+     "z": 20.5,
+     "face": 0.0
+    },
+    {
+     "k": "archer",
+     "x": 18.5,
+     "z": -17.0,
+     "face": 0.7
+    },
+    {
+     "k": "sword",
+     "x": 0.67,
+     "z": -8.51,
+     "face": 0.0
+    },
+    {
+     "k": "axeman",
+     "x": -8.0,
+     "z": 4.0,
+     "face": 1.57,
+     "round": [
+      [
+       -8.0,
+       4.0
+      ],
+      [
+       6.0,
+       12.0
+      ],
+      [
+       10.0,
+       -6.0
+      ],
+      [
+       -10.0,
+       -8.0
+      ]
+     ]
+    },
+    {
+     "k": "axeman",
+     "x": 12.0,
+     "z": 6.0,
+     "face": 3.14
+    },
+    {
+     "k": "spearman",
+     "x": -14.0,
+     "z": 2.0,
+     "face": 1.57,
+     "round": [
+      [
+       -14.0,
+       2.0
+      ],
+      [
+       -14.0,
+       -16.0
+      ],
+      [
+       -4.0,
+       -25.0
+      ],
+      [
+       8.0,
+       -26.0
+      ]
+     ]
+    },
+    {
+     "k": "captain",
+     "x": 3.0,
+     "z": -6.0,
+     "face": 0.0
+    },
+    {
+     "k": "axeman",
+     "x": -3.0,
+     "z": 10.0,
+     "face": 0.0
+    },
+    {
+     "k": "sword",
+     "x": 9.0,
+     "z": 12.0,
+     "face": 3.49
+    }
+   ],
+   "night": [
+    {
+     "k": "spearman",
+     "x": -2.6,
+     "z": 30.0,
+     "face": 0.0
+    },
+    {
+     "k": "archer",
+     "x": -9.5,
+     "z": 20.5,
+     "face": 0.0
+    },
+    {
+     "k": "sword",
+     "x": 0.67,
+     "z": -8.51,
+     "face": 0.0
+    },
+    {
+     "k": "axeman",
+     "x": -8.0,
+     "z": 4.0,
+     "face": 1.57,
+     "round": [
+      [
+       -8.0,
+       4.0
+      ],
+      [
+       6.0,
+       12.0
+      ],
+      [
+       10.0,
+       -6.0
+      ],
+      [
+       -10.0,
+       -8.0
+      ]
+     ]
+    },
+    {
+     "k": "captain",
+     "x": -2.35,
+     "z": -16.26,
+     "face": 0.0
+    },
+    {
+     "k": "axeman",
+     "x": 16.81,
+     "z": 1.32,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "axeman",
+     "x": 21.38,
+     "z": 0.23,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "spearman",
+     "x": 16.81,
+     "z": 1.32,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "spearman",
+     "x": -16.47,
+     "z": -4.73,
+     "face": 0.0
+    },
+    {
+     "k": "archer",
+     "x": -19.59,
+     "z": -7.45,
+     "face": 0.0
+    },
+    {
+     "k": "sword",
+     "x": -3.13,
+     "z": -18.5,
+     "face": 0.0
+    }
+   ],
+   "folk": [
+    {
+     "x": -7.0,
+     "z": 6.6,
+     "temper": "home",
+     "work": "interact"
+    },
+    {
+     "x": 6.0,
+     "z": 5.6,
+     "temper": "home",
+     "woman": true,
+     "work": "interact"
+    },
+    {
+     "x": -10.4,
+     "z": -1.0,
+     "temper": "away",
+     "woman": true,
+     "work": "interact"
+    },
+    {
+     "x": -5.0,
+     "z": 13.0,
+     "temper": "fork"
+    },
+    {
+     "x": 9.0,
+     "z": -1.0,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": 2.0,
+     "z": 9.0,
+     "temper": "away",
+     "round": [
+      [
+       2.0,
+       9.0
+      ],
+      [
+       -4.0,
+       4.0
+      ]
+     ]
+    }
+   ],
+   "folk_night": [],
+   "bars": [
+    [
+     -14.49,
+     7.35,
+     "lock"
+    ],
+    [
+     11.85,
+     12.39,
+     "lock"
+    ],
+    [
+     0.44,
+     -10.9,
+     "bar",
+     "night"
+    ],
+    [
+     4.94,
+     -20.13,
+     "lock"
+    ],
+    [
+     -12.42,
+     -3.49,
+     "lock",
+     "night"
+    ]
+   ],
+   "refuge": [
+    [
+     34.0,
+     44.0
+    ],
+    [
+     -26.0,
+     -36.0
+    ],
+    [
+     34.0,
+     -46.0
+    ]
+   ],
+   "plan": "gate",
+   "wealth": 140,
+   "fits": 6,
+   "walls": [
+    {
+     "pts": [
+      [
+       3.0,
+       28.0
+      ],
+      [
+       14.0,
+       26.5
+      ],
+      [
+       25.0,
+       17.0
+      ],
+      [
+       29.0,
+       3.0
+      ],
+      [
+       27.0,
+       -12.0
+      ],
+      [
+       17.0,
+       -25.0
+      ],
+      [
+       4.0,
+       -30.5
+      ],
+      [
+       -10.0,
+       -29.0
+      ],
+      [
+       -22.0,
+       -21.0
+      ],
+      [
+       -29.0,
+       -7.0
+      ],
+      [
+       -27.0,
+       10.0
+      ],
+      [
+       -16.0,
+       23.0
+      ],
+      [
+       -3.0,
+       28.0
+      ]
+     ],
+     "low": [
+      4,
+      0.3,
+      0.72
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "x": 0.0,
+     "z": 28.0,
+     "w": 4.6,
+     "open": true
+    }
+   ],
+   "towers": [
+    [
+     -9.5,
+     20.5,
+     180.0
+    ],
+    [
+     18.5,
+     -17.0,
+     40.0
+    ]
+   ],
+   "line": [
+    0.0,
+    26.5,
+    0.0,
+    5
+   ],
+   "land": [
+    -68.5,
+    36.0,
+    1.57
+   ],
+   "back": [
+    30.0,
+    -34.0,
+    3.75
+   ],
+   "gather": [
+    0.0,
+    22.0
+   ]
+  },
+  "skarvey": {
+   "rung": 1,
+   "at": [
+    -634.0,
+    -512.0
+   ],
+   "seed": 7,
+   "chests": [
+    {
+     "x": -5.88,
+     "z": -6.4,
+     "label": "Open the chest",
+     "in": {
+      "silver": 3,
+      "leather": 2
+     }
+    }
+   ],
+   "great": [
+    [
+     "barrel",
+     5.34,
+     -10.78,
+     0.0
+    ]
+   ],
+   "men": [
+    {
+     "k": "axeman",
+     "x": 2.1,
+     "z": -1.74,
+     "face": 1.05,
+     "round": [
+      [
+       2.1,
+       -1.74
+      ],
+      [
+       11.1,
+       6.26
+      ],
+      [
+       4.0,
+       -5.0
+      ]
+     ]
+    }
+   ],
+   "night": [
+    {
+     "k": "axeman",
+     "x": 1.25,
+     "z": -2.06,
+     "face": 1.22
+    }
+   ],
+   "folk": [],
+   "folk_night": [],
+   "bars": [],
+   "refuge": [
+    [
+     28.0,
+     -28.0
+    ]
+   ],
+   "plan": "hunt",
+   "wealth": 12,
+   "fits": 0,
+   "land": [
+    -20.57,
+    6.7,
+    1.57
+   ],
+   "back": [
+    24.0,
+    -16.0,
+    4.36
+   ]
+  },
+  "skarvik": {
+   "rung": 2,
+   "at": [
+    -560.0,
+    -522.0
+   ],
+   "seed": 14,
+   "chests": [
+    {
+     "x": 24.81,
+     "z": 2.2,
+     "label": "Feel in the eel barrel",
+     "in": {
+      "silver": 9
+     },
+     "hidden": true
+    },
+    {
+     "x": -10.46,
+     "z": -15.17,
+     "label": "Open the chest",
+     "in": {
+      "silver": 4,
+      "salt": 1
+     }
+    }
+   ],
+   "great": [
+    [
+     "barrel",
+     -0.43,
+     -19.65,
+     0.0
+    ],
+    [
+     "sack",
+     21.94,
+     -17.28,
+     1.05
+    ],
+    [
+     "barrel",
+     13.4,
+     1.6,
+     1.92
+    ]
+   ],
+   "men": [
+    {
+     "k": "farmer",
+     "x": 4.0,
+     "z": 7.0,
+     "face": 3.14,
+     "round": [
+      [
+       4.0,
+       7.0
+      ],
+      [
+       -8.0,
+       1.0
+      ],
+      [
+       -20.0,
+       10.0
+      ],
+      [
+       8.0,
+       17.0
+      ]
+     ]
+    },
+    {
+     "k": "axeman",
+     "x": 6.67,
+     "z": -8.85,
+     "face": 0.0
+    },
+    {
+     "k": "spearman",
+     "x": 5.0,
+     "z": 35.0,
+     "face": 0.0
+    }
+   ],
+   "night": [
+    {
+     "k": "farmer",
+     "x": 4.0,
+     "z": 7.0,
+     "face": 3.14,
+     "round": [
+      [
+       4.0,
+       7.0
+      ],
+      [
+       -8.0,
+       1.0
+      ],
+      [
+       -20.0,
+       10.0
+      ],
+      [
+       8.0,
+       17.0
+      ]
+     ]
+    },
+    {
+     "k": "axeman",
+     "x": -32.83,
+     "z": 3.55,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "spearman",
+     "x": -10.56,
+     "z": -15.79,
+     "face": 0.0,
+     "asleep": true
+    }
+   ],
+   "folk": [
+    {
+     "x": 15.0,
+     "z": -4.0,
+     "temper": "home",
+     "woman": true,
+     "work": "interact"
+    },
+    {
+     "x": -9.0,
+     "z": -2.0,
+     "temper": "fork",
+     "work": "chop"
+    },
+    {
+     "x": -2.0,
+     "z": 22.0,
+     "temper": "away",
+     "woman": true,
+     "round": [
+      [
+       -2.0,
+       22.0
+      ],
+      [
+       9.0,
+       18.0
+      ]
+     ]
+    }
+   ],
+   "folk_night": [
+    {
+     "x": -15.7,
+     "z": -14.36,
+     "asleep": true,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": -31.54,
+     "z": -1.63,
+     "asleep": true,
+     "temper": "fork"
+    },
+    {
+     "x": -31.01,
+     "z": 4.0,
+     "asleep": true,
+     "temper": "away",
+     "woman": true
+    }
+   ],
+   "bars": [
+    [
+     20.34,
+     -21.5,
+     "lock"
+    ],
+    [
+     -11.62,
+     -5.91,
+     "bar",
+     "night"
+    ]
+   ],
+   "refuge": [
+    [
+     -40.0,
+     -34.0
+    ],
+    [
+     28.0,
+     -34.0
+    ],
+    [
+     -40.0,
+     24.0
+    ]
+   ],
+   "plan": "hunt",
+   "wealth": 35,
+   "fits": 0,
+   "land": [
+    -12.0,
+    60.5,
+    3.14
+   ],
+   "back": [
+    -58.0,
+    -14.0,
+    1.57
+   ]
+  },
+  "alderholt": {
+   "rung": 3,
+   "at": [
+    -797.0,
+    380.0
+   ],
+   "seed": 21,
+   "chests": [
+    {
+     "x": 9.45,
+     "z": -8.13,
+     "label": "Feel under the dogs' straw",
+     "in": {
+      "silver": 16
+     },
+     "hidden": true
+    },
+    {
+     "x": 5.64,
+     "z": -17.62,
+     "label": "Open the chest",
+     "in": {
+      "silver": 6,
+      "leather": 4
+     }
+    }
+   ],
+   "great": [
+    [
+     "barrel",
+     -50.54,
+     22.27,
+     0.0
+    ],
+    [
+     "sack",
+     -49.89,
+     20.34,
+     0.52
+    ],
+    [
+     "barrel",
+     -47.86,
+     21.62,
+     0.0
+    ],
+    [
+     "sack",
+     16.97,
+     13.78,
+     0.0
+    ],
+    [
+     "chest",
+     6.61,
+     -14.51,
+     4.71
+    ]
+   ],
+   "men": [
+    {
+     "k": "axeman",
+     "x": -4.29,
+     "z": -7.81,
+     "face": 0.0
+    },
+    {
+     "k": "farmer",
+     "x": -9.0,
+     "z": 12.0,
+     "face": 0.7,
+     "round": [
+      [
+       -9.0,
+       12.0
+      ],
+      [
+       7.0,
+       18.0
+      ],
+      [
+       19.0,
+       6.0
+      ],
+      [
+       2.0,
+       4.0
+      ]
+     ]
+    },
+    {
+     "k": "spearman",
+     "x": -39.0,
+     "z": 12.0,
+     "face": 1.75,
+     "round": [
+      [
+       -39.0,
+       12.0
+      ],
+      [
+       -29.0,
+       0.0
+      ],
+      [
+       -15.0,
+       -2.0
+      ],
+      [
+       -41.0,
+       18.0
+      ]
+     ]
+    },
+    {
+     "k": "farmer",
+     "x": 23.17,
+     "z": -2.7,
+     "face": 4.89
+    }
+   ],
+   "night": [
+    {
+     "k": "axeman",
+     "x": -4.29,
+     "z": -7.81,
+     "face": 0.0
+    },
+    {
+     "k": "spearman",
+     "x": -39.0,
+     "z": 12.0,
+     "face": 1.75,
+     "round": [
+      [
+       -39.0,
+       12.0
+      ],
+      [
+       -29.0,
+       0.0
+      ],
+      [
+       -15.0,
+       -2.0
+      ],
+      [
+       -41.0,
+       18.0
+      ]
+     ]
+    },
+    {
+     "k": "farmer",
+     "x": 6.57,
+     "z": -15.45,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "farmer",
+     "x": 20.64,
+     "z": 1.91,
+     "face": 0.0,
+     "asleep": true
+    }
+   ],
+   "folk": [
+    {
+     "x": 6.0,
+     "z": 10.0,
+     "temper": "home",
+     "woman": true,
+     "work": "interact"
+    },
+    {
+     "x": -6.0,
+     "z": 26.0,
+     "temper": "fork",
+     "round": [
+      [
+       -6.0,
+       26.0
+      ],
+      [
+       3.0,
+       30.0
+      ]
+     ]
+    },
+    {
+     "x": 11.0,
+     "z": 0.0,
+     "temper": "away",
+     "woman": true
+    }
+   ],
+   "folk_night": [
+    {
+     "x": 6.34,
+     "z": -17.39,
+     "asleep": true,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": 24.88,
+     "z": 1.16,
+     "asleep": true,
+     "temper": "fork"
+    },
+    {
+     "x": 6.79,
+     "z": -13.53,
+     "asleep": true,
+     "temper": "away",
+     "woman": true
+    }
+   ],
+   "bars": [
+    [
+     14.99,
+     12.03,
+     "lock"
+    ],
+    [
+     -4.53,
+     -9.8,
+     "bar",
+     "night"
+    ]
+   ],
+   "refuge": [
+    [
+     37.0,
+     -30.0
+    ],
+    [
+     -73.0,
+     40.0
+    ],
+    [
+     -11.0,
+     -62.0
+    ]
+   ],
+   "plan": "hall",
+   "wealth": 55,
+   "fits": 2,
+   "land": [
+    -18.0,
+    81.5,
+    3.14
+   ],
+   "back": [
+    -71.0,
+    28.0,
+    1.57
+   ],
+   "gather": [
+    -4.01,
+    -5.33
+   ]
+  },
+  "kirkholm": {
+   "rung": 4,
+   "at": [
+    738.0,
+    494.0
+   ],
+   "seed": 28,
+   "chests": [
+    {
+     "x": 10.6,
+     "z": -6.0,
+     "label": "Take the silver from the altar",
+     "in": {
+      "silver": 26
+     }
+    },
+    {
+     "x": 4.81,
+     "z": -23.21,
+     "label": "Feel behind the casks",
+     "in": {
+      "silver": 14
+     },
+     "hidden": true
+    },
+    {
+     "x": -22.0,
+     "z": 6.12,
+     "label": "Open the chest",
+     "in": {
+      "silver": 4,
+      "leather": 2
+     }
+    }
+   ],
+   "great": [
+    [
+     "chest",
+     9.4,
+     -8.2,
+     4.71
+    ],
+    [
+     "barrel",
+     3.31,
+     -23.29,
+     0.0
+    ],
+    [
+     "barrel",
+     3.29,
+     -24.49,
+     0.0
+    ],
+    [
+     "crate",
+     -4.0,
+     -8.4,
+     0.0
+    ]
+   ],
+   "men": [
+    {
+     "k": "spearman",
+     "x": 9.0,
+     "z": 0.4,
+     "face": 0.0,
+     "round": [
+      [
+       9.0,
+       0.4
+      ],
+      [
+       14.0,
+       0.0
+      ],
+      [
+       24.0,
+       2.0
+      ],
+      [
+       6.0,
+       10.0
+      ]
+     ]
+    }
+   ],
+   "night": [
+    {
+     "k": "spearman",
+     "x": 9.0,
+     "z": 0.4,
+     "face": 0.0,
+     "round": [
+      [
+       9.0,
+       0.4
+      ],
+      [
+       14.0,
+       0.0
+      ],
+      [
+       24.0,
+       2.0
+      ],
+      [
+       6.0,
+       10.0
+      ]
+     ]
+    }
+   ],
+   "folk": [
+    {
+     "x": 12.0,
+     "z": 2.0,
+     "temper": "pray"
+    },
+    {
+     "x": -26.0,
+     "z": 3.0,
+     "temper": "home",
+     "work": "interact"
+    },
+    {
+     "x": -3.0,
+     "z": 15.0,
+     "temper": "away",
+     "round": [
+      [
+       -3.0,
+       15.0
+      ],
+      [
+       7.0,
+       15.0
+      ]
+     ]
+    }
+   ],
+   "folk_night": [
+    {
+     "x": -17.28,
+     "z": 6.26,
+     "asleep": true,
+     "temper": "pray"
+    },
+    {
+     "x": -21.19,
+     "z": 3.65,
+     "asleep": true,
+     "temper": "home"
+    },
+    {
+     "x": 27.02,
+     "z": 8.58,
+     "asleep": true,
+     "temper": "away"
+    }
+   ],
+   "bars": [],
+   "refuge": [
+    [
+     -48.0,
+     -24.0
+    ],
+    [
+     62.0,
+     -24.0
+    ]
+   ],
+   "plan": "hunt",
+   "wealth": 80,
+   "fits": 3,
+   "hill": {
+    "after": 180,
+    "at": [
+     -62.0,
+     -18.0
+    ],
+    "men": [
+     "axeman",
+     "spearman",
+     "axeman",
+     "farmer",
+     "farmer"
+    ]
+   },
+   "land": [
+    14.0,
+    -57.5,
+    0.0
+   ],
+   "back": [
+    -48.0,
+    11.0,
+    1.57
+   ]
+  },
+  "havrestad": {
+   "rung": 5,
+   "at": [
+    806.0,
+    -240.0
+   ],
+   "seed": 35,
+   "chests": [
+    {
+     "x": 8.7,
+     "z": -27.48,
+     "label": "Open the chest",
+     "in": {
+      "silver": 12,
+      "leather": 3
+     }
+    },
+    {
+     "x": 28.2,
+     "z": -7.18,
+     "label": "Open the tribute chest",
+     "in": {
+      "silver": 22,
+      "copperBar": 2
+     }
+    },
+    {
+     "x": -29.93,
+     "z": -11.0,
+     "label": "Feel under the rug",
+     "in": {
+      "silver": 8
+     },
+     "hidden": true
+    }
+   ],
+   "great": [
+    [
+     "chest",
+     31.11,
+     -11.69,
+     0.0
+    ],
+    [
+     "crate",
+     32.79,
+     -9.6,
+     0.35
+    ],
+    [
+     "sack",
+     26.34,
+     -12.0,
+     0.0
+    ],
+    [
+     "sack",
+     25.18,
+     -6.94,
+     1.4
+    ],
+    [
+     "barrel",
+     32.59,
+     4.61,
+     0.0
+    ],
+    [
+     "chest",
+     9.43,
+     -24.14,
+     4.71
+    ]
+   ],
+   "men": [
+    {
+     "k": "sword",
+     "x": 20.08,
+     "z": -6.39,
+     "face": 4.99
+    },
+    {
+     "k": "spearman",
+     "x": -12.0,
+     "z": 16.0,
+     "face": 3.49,
+     "round": [
+      [
+       -12.0,
+       16.0
+      ],
+      [
+       2.0,
+       14.0
+      ],
+      [
+       16.0,
+       8.0
+      ],
+      [
+       6.0,
+       -4.0
+      ]
+     ]
+    },
+    {
+     "k": "axeman",
+     "x": -1.35,
+     "z": -17.43,
+     "face": 0.0
+    },
+    {
+     "k": "farmer",
+     "x": -30.0,
+     "z": -4.0,
+     "face": 3.49,
+     "round": [
+      [
+       -30.0,
+       -4.0
+      ],
+      [
+       -18.0,
+       -22.0
+      ],
+      [
+       -36.0,
+       -22.0
+      ]
+     ]
+    },
+    {
+     "k": "farmer",
+     "x": 40.0,
+     "z": -18.0,
+     "face": 1.57,
+     "round": [
+      [
+       40.0,
+       -18.0
+      ],
+      [
+       36.0,
+       -38.0
+      ],
+      [
+       52.0,
+       -22.0
+      ]
+     ]
+    },
+    {
+     "k": "archer",
+     "x": -7.0,
+     "z": -12.0,
+     "face": 0.0
+    },
+    {
+     "k": "captain",
+     "x": 5.0,
+     "z": -12.0,
+     "face": 3.14
+    }
+   ],
+   "night": [
+    {
+     "k": "sword",
+     "x": 20.08,
+     "z": -6.39,
+     "face": 4.99
+    },
+    {
+     "k": "spearman",
+     "x": -12.0,
+     "z": 16.0,
+     "face": 3.49,
+     "round": [
+      [
+       -12.0,
+       16.0
+      ],
+      [
+       2.0,
+       14.0
+      ],
+      [
+       16.0,
+       8.0
+      ],
+      [
+       6.0,
+       -4.0
+      ]
+     ]
+    },
+    {
+     "k": "captain",
+     "x": 9.39,
+     "z": -27.24,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "axeman",
+     "x": 9.59,
+     "z": -25.3,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "archer",
+     "x": 9.78,
+     "z": -23.37,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "farmer",
+     "x": -21.73,
+     "z": -16.79,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "farmer",
+     "x": -27.54,
+     "z": -37.07,
+     "face": 0.0,
+     "asleep": true
+    }
+   ],
+   "folk": [
+    {
+     "x": -6.0,
+     "z": 4.0,
+     "temper": "home",
+     "woman": true,
+     "work": "interact"
+    },
+    {
+     "x": 12.0,
+     "z": 7.0,
+     "temper": "home",
+     "woman": true,
+     "round": [
+      [
+       12.0,
+       7.0
+      ],
+      [
+       6.0,
+       10.0
+      ]
+     ]
+    },
+    {
+     "x": 52.0,
+     "z": -10.0,
+     "temper": "fork",
+     "round": [
+      [
+       52.0,
+       -10.0
+      ],
+      [
+       60.0,
+       -4.0
+      ]
+     ]
+    },
+    {
+     "x": -18.0,
+     "z": 2.0,
+     "temper": "fork",
+     "work": "hammer"
+    },
+    {
+     "x": -34.0,
+     "z": -8.0,
+     "temper": "away",
+     "woman": true
+    },
+    {
+     "x": -2.0,
+     "z": 20.0,
+     "temper": "away"
+    }
+   ],
+   "folk_night": [
+    {
+     "x": -25.41,
+     "z": -19.02,
+     "asleep": true,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": 25.77,
+     "z": 16.26,
+     "asleep": true,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": -38.8,
+     "z": -2.42,
+     "asleep": true,
+     "temper": "fork"
+    },
+    {
+     "x": -24.83,
+     "z": -39.6,
+     "asleep": true,
+     "temper": "fork"
+    },
+    {
+     "x": -43.43,
+     "z": -3.22,
+     "asleep": true,
+     "temper": "away",
+     "woman": true
+    },
+    {
+     "x": -4.28,
+     "z": 27.48,
+     "asleep": true,
+     "temper": "away"
+    }
+   ],
+   "bars": [
+    [
+     22.23,
+     -6.86,
+     "lock"
+    ],
+    [
+     -1.59,
+     -19.82,
+     "bar",
+     "night"
+    ],
+    [
+     29.99,
+     4.97,
+     "lock"
+    ]
+   ],
+   "refuge": [
+    [
+     64.0,
+     30.0
+    ],
+    [
+     -46.0,
+     -60.0
+    ],
+    [
+     74.0,
+     -50.0
+    ]
+   ],
+   "plan": "hall",
+   "wealth": 95,
+   "fits": 4,
+   "land": [
+    -61.03,
+    15.07,
+    1.05
+   ],
+   "back": [
+    66.0,
+    -60.0,
+    4.19
+   ],
+   "gather": [
+    -1.09,
+    -14.85
+   ]
+  },
+  "vesterborg": {
+   "rung": 7,
+   "at": [
+    -1196.0,
+    6.0
+   ],
+   "seed": 49,
+   "chests": [
+    {
+     "x": 25.24,
+     "z": -36.45,
+     "label": "Open Hemming's chest",
+     "in": {
+      "silver": 34,
+      "copperBar": 4,
+      "ironBar": 2
+     }
+    },
+    {
+     "x": 41.57,
+     "z": -23.46,
+     "label": "Feel under the straw: their pay",
+     "in": {
+      "silver": 18
+     },
+     "hidden": true
+    },
+    {
+     "x": 9.51,
+     "z": 43.37,
+     "label": "Open the chest",
+     "in": {
+      "silver": 12,
+      "copperBar": 1
+     }
+    },
+    {
+     "x": 9.27,
+     "z": 34.48,
+     "label": "Open the chest",
+     "in": {
+      "silver": 9,
+      "copperBar": 1
+     }
+    },
+    {
+     "x": 8.73,
+     "z": 24.66,
+     "label": "Open the chest",
+     "in": {
+      "silver": 8,
+      "salt": 1
+     }
+    },
+    {
+     "x": -7.91,
+     "z": 47.47,
+     "label": "Open the chest",
+     "in": {
+      "silver": 7,
+      "salt": 1
+     }
+    },
+    {
+     "x": -11.13,
+     "z": 37.13,
+     "label": "Open the chest",
+     "in": {
+      "silver": 6,
+      "salt": 1
+     }
+    },
+    {
+     "x": 10.62,
+     "z": 9.12,
+     "label": "Open the chest",
+     "in": {
+      "silver": 5,
+      "salt": 1
+     }
+    }
+   ],
+   "great": [
+    [
+     "chest",
+     25.59,
+     -33.24,
+     4.71
+    ],
+    [
+     "chest",
+     6.63,
+     -35.95,
+     1.57
+    ],
+    [
+     "crate",
+     37.36,
+     -30.26,
+     0.0
+    ],
+    [
+     "crate",
+     7.22,
+     43.63,
+     0.0
+    ],
+    [
+     "barrel",
+     6.5,
+     34.28,
+     0.0
+    ],
+    [
+     "sack",
+     6.03,
+     25.2,
+     0.0
+    ],
+    [
+     "sack",
+     -7.8,
+     46.23,
+     0.0
+    ],
+    [
+     "barrel",
+     -9.05,
+     38.63,
+     0.0
+    ]
+   ],
+   "men": [
+    {
+     "k": "spearman",
+     "x": -2.87,
+     "z": 64.97,
+     "face": 0.0
+    },
+    {
+     "k": "spearman",
+     "x": 1.53,
+     "z": 64.97,
+     "face": 0.0
+    },
+    {
+     "k": "sword",
+     "x": 0.6,
+     "z": 48.02,
+     "face": 0.0
+    },
+    {
+     "k": "spearman",
+     "x": 71.1,
+     "z": 18.55,
+     "face": 1.57
+    },
+    {
+     "k": "spearman",
+     "x": 71.1,
+     "z": 14.55,
+     "face": 1.57
+    },
+    {
+     "k": "captain",
+     "x": 13.89,
+     "z": -27.03,
+     "face": 0.0
+    },
+    {
+     "k": "sword",
+     "x": 13.9,
+     "z": -28.03,
+     "face": 0.0
+    },
+    {
+     "k": "sword",
+     "x": 22.0,
+     "z": -26.0,
+     "face": 0.0
+    },
+    {
+     "k": "axeman",
+     "x": 39.2,
+     "z": -26.12,
+     "face": 5.24
+    },
+    {
+     "k": "axeman",
+     "x": 36.0,
+     "z": -14.0,
+     "face": 3.49
+    },
+    {
+     "k": "axeman",
+     "x": -4.0,
+     "z": 12.0,
+     "face": 0.0,
+     "round": [
+      [
+       -4.0,
+       12.0
+      ],
+      [
+       2.0,
+       2.0
+      ],
+      [
+       12.0,
+       -16.0
+      ],
+      [
+       24.0,
+       0.0
+      ],
+      [
+       40.0,
+       2.0
+      ]
+     ]
+    },
+    {
+     "k": "spearman",
+     "x": -26.0,
+     "z": 14.0,
+     "face": 4.71,
+     "round": [
+      [
+       -26.0,
+       14.0
+      ],
+      [
+       -39.0,
+       6.0
+      ],
+      [
+       -40.0,
+       -10.0
+      ],
+      [
+       -26.0,
+       -25.0
+      ],
+      [
+       -6.0,
+       -31.0
+      ]
+     ]
+    },
+    {
+     "k": "archer",
+     "x": 6.0,
+     "z": 0.0,
+     "face": 3.14
+    },
+    {
+     "k": "archer",
+     "x": 13.85,
+     "z": -25.03,
+     "face": 0.0
+    },
+    {
+     "k": "axeman",
+     "x": -34.0,
+     "z": 24.0,
+     "face": 4.36
+    },
+    {
+     "k": "axeman",
+     "x": 14.0,
+     "z": 0.0,
+     "face": 5.08
+    },
+    {
+     "k": "spearman",
+     "x": 11.18,
+     "z": 5.8,
+     "face": 5.69
+    },
+    {
+     "k": "farmer",
+     "x": 4.04,
+     "z": 8.87,
+     "face": 4.7
+    },
+    {
+     "k": "archer",
+     "x": -4.06,
+     "z": 7.77,
+     "face": 1.37
+    },
+    {
+     "k": "sword",
+     "x": -9.31,
+     "z": 3.01,
+     "face": 0.34
+    },
+    {
+     "k": "axeman",
+     "x": -9.24,
+     "z": -3.16,
+     "face": 6.05
+    },
+    {
+     "k": "spearman",
+     "x": -3.88,
+     "z": -7.84,
+     "face": 5.23
+    },
+    {
+     "k": "farmer",
+     "x": 4.24,
+     "z": -8.84,
+     "face": 3.13
+    },
+    {
+     "k": "archer",
+     "x": 11.31,
+     "z": -5.68,
+     "face": 5.04
+    }
+   ],
+   "night": [
+    {
+     "k": "spearman",
+     "x": -2.87,
+     "z": 64.97,
+     "face": 0.0
+    },
+    {
+     "k": "spearman",
+     "x": 1.53,
+     "z": 64.97,
+     "face": 0.0
+    },
+    {
+     "k": "spearman",
+     "x": 71.1,
+     "z": 18.55,
+     "face": 1.57
+    },
+    {
+     "k": "sword",
+     "x": 13.9,
+     "z": -28.03,
+     "face": 0.0
+    },
+    {
+     "k": "axeman",
+     "x": 39.2,
+     "z": -26.12,
+     "face": 5.24
+    },
+    {
+     "k": "axeman",
+     "x": -4.0,
+     "z": 12.0,
+     "face": 0.0,
+     "round": [
+      [
+       -4.0,
+       12.0
+      ],
+      [
+       2.0,
+       2.0
+      ],
+      [
+       12.0,
+       -16.0
+      ],
+      [
+       24.0,
+       0.0
+      ],
+      [
+       40.0,
+       2.0
+      ]
+     ]
+    },
+    {
+     "k": "spearman",
+     "x": -26.0,
+     "z": 14.0,
+     "face": 4.71,
+     "round": [
+      [
+       -26.0,
+       14.0
+      ],
+      [
+       -39.0,
+       6.0
+      ],
+      [
+       -40.0,
+       -10.0
+      ],
+      [
+       -26.0,
+       -25.0
+      ],
+      [
+       -6.0,
+       -31.0
+      ]
+     ]
+    },
+    {
+     "k": "axeman",
+     "x": -34.0,
+     "z": 24.0,
+     "face": 4.36
+    },
+    {
+     "k": "captain",
+     "x": 25.71,
+     "z": -36.13,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "sword",
+     "x": 25.67,
+     "z": -34.18,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "sword",
+     "x": 25.64,
+     "z": -32.24,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "archer",
+     "x": 6.37,
+     "z": -36.45,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "axeman",
+     "x": 38.43,
+     "z": -20.92,
+     "face": 0.0,
+     "asleep": true
+    },
+    {
+     "k": "spearman",
+     "x": 42.14,
+     "z": -23.09,
+     "face": 0.0,
+     "asleep": true
+    }
+   ],
+   "folk": [
+    {
+     "x": 4.27,
+     "z": 12.48,
+     "temper": "home",
+     "woman": true,
+     "work": "interact"
+    },
+    {
+     "x": -13.96,
+     "z": 1.15,
+     "temper": "away",
+     "work": "interact"
+    },
+    {
+     "x": -4.5,
+     "z": -8.42,
+     "temper": "fork",
+     "woman": true,
+     "work": "interact"
+    },
+    {
+     "x": -6.87,
+     "z": -7.59,
+     "temper": "home"
+    },
+    {
+     "x": -6.43,
+     "z": -7.77,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": 2.79,
+     "z": 12.78,
+     "temper": "away",
+     "round": [
+      [
+       2.79,
+       12.78
+      ],
+      [
+       -7.04,
+       -3.95
+      ]
+     ]
+    },
+    {
+     "x": 6.48,
+     "z": 11.75,
+     "temper": "fork",
+     "woman": true,
+     "round": [
+      [
+       6.48,
+       11.75
+      ],
+      [
+       1.13,
+       0.84
+      ]
+     ]
+    },
+    {
+     "x": 11.82,
+     "z": -3.89,
+     "temper": "home",
+     "round": [
+      [
+       11.82,
+       -3.89
+      ],
+      [
+       -12.99,
+       3.76
+      ]
+     ]
+    },
+    {
+     "x": -6.75,
+     "z": -7.64,
+     "temper": "home",
+     "woman": true,
+     "round": [
+      [
+       -6.75,
+       -7.64
+      ],
+      [
+       -6.01,
+       12.57
+      ]
+     ]
+    },
+    {
+     "x": -10.08,
+     "z": -5.63,
+     "temper": "away",
+     "round": [
+      [
+       -10.08,
+       -5.63
+      ],
+      [
+       -4.15,
+       -4.31
+      ]
+     ]
+    },
+    {
+     "x": 3.68,
+     "z": -8.61,
+     "temper": "fork",
+     "woman": true,
+     "round": [
+      [
+       3.68,
+       -8.61
+      ],
+      [
+       -6.08,
+       -3.03
+      ]
+     ]
+    },
+    {
+     "x": 7.36,
+     "z": -7.36,
+     "temper": "home",
+     "round": [
+      [
+       7.36,
+       -7.36
+      ],
+      [
+       4.74,
+       1.81
+      ]
+     ]
+    }
+   ],
+   "folk_night": [
+    {
+     "x": 25.71,
+     "z": -36.13,
+     "asleep": true,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": 25.67,
+     "z": -34.18,
+     "asleep": true,
+     "temper": "away"
+    },
+    {
+     "x": 25.64,
+     "z": -32.24,
+     "asleep": true,
+     "temper": "fork",
+     "woman": true
+    },
+    {
+     "x": 6.37,
+     "z": -36.45,
+     "asleep": true,
+     "temper": "home"
+    },
+    {
+     "x": 9.89,
+     "z": 42.4,
+     "asleep": true,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": 10.51,
+     "z": 46.05,
+     "asleep": true,
+     "temper": "away"
+    },
+    {
+     "x": 10.35,
+     "z": 36.12,
+     "asleep": true,
+     "temper": "fork",
+     "woman": true
+    },
+    {
+     "x": -7.51,
+     "z": 48.82,
+     "asleep": true,
+     "temper": "home"
+    },
+    {
+     "x": -11.3,
+     "z": 39.99,
+     "asleep": true,
+     "temper": "home",
+     "woman": true
+    },
+    {
+     "x": -11.73,
+     "z": 36.32,
+     "asleep": true,
+     "temper": "away"
+    },
+    {
+     "x": 4.86,
+     "z": 5.5,
+     "asleep": true,
+     "temper": "fork",
+     "woman": true
+    },
+    {
+     "x": 5.56,
+     "z": 10.15,
+     "asleep": true,
+     "temper": "home"
+    }
+   ],
+   "bars": [
+    [
+     13.93,
+     -30.03,
+     "bar",
+     "night"
+    ],
+    [
+     40.93,
+     -27.14,
+     "bar",
+     "night"
+    ]
+   ],
+   "refuge": [
+    [
+     46.0,
+     -66.0
+    ],
+    [
+     -34.0,
+     -66.0
+    ],
+    [
+     86.0,
+     -26.0
+    ]
+   ],
+   "plan": "gate",
+   "wealth": 250,
+   "fits": 10,
+   "line": [
+    0.3,
+    52.01,
+    0.0,
+    6
+   ],
+   "land": [
+    13.25,
+    99.47,
+    3.14
+   ],
+   "back": [
+    96.0,
+    24.0,
+    4.71
+   ],
+   "gather": [
+    0.67,
+    47.03
+   ]
+  }
+ }
+}

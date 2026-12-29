@@ -51,6 +51,7 @@
 - **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".
+- **The building ground's board** (`ui/yard.gd`, on Esc there; Robin, 2026-12-29; `building.md`): the hour as chips, "Take it all away" (asked once), settings, the start screen, and Build, large. The start screen's list goes higher up when there is more to choose from.
 - **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
   can fall. `combat.md`, "Trying it".
   The weapons lie in heaps by kind (`UiArena.HEAPS`; a new one goes there too, else it lies in a heap of its own behind the rest); the pointer on one tells its numbers. One without a picture of its own shows that of the shape that stands in for it, with its name over it.
@@ -64,7 +65,10 @@
   Round it the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
 - **The pointer:** `UI.at` (where, in units), `UI.pointing()` (it is a pointer, not his eye), `UI.shift`. Read these and never the mouse itself, so that a test can point.
 - **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), made by `tools/art/portraits/make.py` (`models.md`, Portraits); import once and they show in the talk and in the book.
-- **Book** (L, `book.gd`): with no quest open it opens on the newest page; people, places, beasts; **runes** once he has one, the sleeping ones faint.
+- **Book** (L, `book.gd`): with no quest open it opens on the newest page; people, places, beasts. Its thumb **Runes** (once he has one) opens the runes' board.
+- **The runes' board** (`runes.gd`, 2026-12-29; what is on it: `docs/state/runes.md`): from his altar, from the third flap of the Tab screen, from the book, and from the arena to try any of them. A picture stone with himself in its
+  doorway and his eight places round him, a sheet of vellum beside it. Its art is made by `python tools/ui/runeart.py` (`bildstone`, `stone_1..3`, `runes.json`) and `tools/ui/signs.py` (the signs); the small moving drawings are
+  drawn in code (`rune_tales.gd`, one function for each). **The stones beside the toolbar** (`charge.gd`) fill with the blood he draws. The book's old pictures `rune_<id>.png` are used by nothing any more.
 - **The quest log**, its first part (`log.gd`; Robin, 2026-12-28: "The questlog needs to lock better. Maybe something similar to classic world of warcraft"): at the left the quests under the place each belongs to, what nobody asked of him under "My own", the done ones under
   "Done"; each heading folds at a press; a small quest shows its count or "ready" at the end of its line, the one followed a flag. At the right the page: title, who and where, his face if there is one, what was said, **What is asked** (a small quest with a count, "Boars hunted 1/3";
   the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, Follow on the map, Give up (small ones only; it asks once more).
@@ -76,7 +80,7 @@
   chests, beds, looms, the butcher's table, fires, doors, his boat and what lies thrown down; seven at most. Full round the one E would take, half round the rest within reach; warm, thin, outside the thing's own outline only.
   Off in talk, in a fight, while building, swimming or aboard. It is the thing's own shape three times over with a stencil (`thing.gdshaderinc`, `GLOW`).
 - **Board of pieces** (`build.gd`, `pieces.gd`): all he can build at once, in groups; the pictures are the pieces' own shapes, set up before an eye of their own once and inked (`UiPieces.sheet` and `stand`, for any shape).
-- **The karve's looks** (E at the slip, `ship.gd`): all of `Ship.looks()` at once on a board at the right: cloth, patterns in her own colours, shields, stem heads. The pointer over a tile shows it on her, a press keeps it.
+- **The yard's board** (E at the slip or the pier's yard, `ship.gd`; `docs/state/boats.md`): at the right, all choices at once as tiles: the ships drawn from their own measures, cloth, patterns in her own colours, tar, trim, shields, stem heads, fittings with their price under them, her name with a die beside it, what she takes of what he has, and his other ships as chips. The pointer over a tile shows it on her, a press keeps it; held beside the board it turns the eye round her, the wheel comes nearer.
   What Old Aslak has not taught is faint, can be seen on her but not kept. A row with no say is gone and those under it move up. The eye goes out to her over the water (`View.shows`), her sail comes down and is braced towards it;
   held beside the board the pointer goes round her, the wheel nearer. From over 160 m off: "She lies by another shore".
 
