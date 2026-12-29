@@ -52,9 +52,9 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `hitshield` | A blow on a shield | R, W |
 | `block` | Blocked | P, R, W |
 | `hithelm` | A blow on a helmet | B, K, R |
-| `shieldup` | The shield goes up: boards and straps | K, R |
+| `shieldup` | The shield goes up: boards and straps | K, R, U |
 | `shieldup@b` | The shield goes up: a firm snap | R |
-| `shieldup@c` | The shield goes up: straps pulled tight | K, R |
+| `shieldup@c` | The shield goes up: straps pulled tight | K, R, U |
 | `parry` | Parried, clear | K |
 | `parry@b` | Parried, singing | B, K |
 | `parry@c` | Parried, iron and oak | K, R |
@@ -68,7 +68,7 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `tell_boar` | A blow coming, a boar | M, K |
 | `tell_bear` | A blow coming, a bear | M, K |
 | `throw_spear` | A spear thrown | K, Q |
-| `throw_axe` | An axe thrown | K, N, Q |
+| `throw_axe` | An axe thrown | K, N, Q, U |
 | `stick_wood` | A thrown thing in wood | R, W |
 | `stick_ground` | A thrown thing in the ground | K, R |
 | `stick_flesh` | A thrown thing in a body | B, I, P, R, W |
@@ -76,8 +76,8 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `pull_loose` | Pulled loose again | K, R |
 | `shield_stop` | Your blow stops on a shield | K, R |
 | `shield_break` | A shield beaten aside | K, Q, R |
-| `leap_slam` | A leap, the blow into the ground | B, K, W |
-| `leap_stab` | A leap, the point first | K, Q |
+| `leap_slam` | A leap, the blow into the ground | B, K, U, W |
+| `leap_stab` | A leap, the point first | K, Q, U |
 | `swish_great` | A two-handed swing | Q |
 | `hit_great` | A two-handed blow lands | B, I, K, P, R, W |
 | `hit_maul` | A maul lands | B, I, K, P, R |
@@ -453,6 +453,33 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `rune.einherjar` | The Unfallen | B, H, K, R |
 | `rune.cairn` | The cairn on Vardey is raised | B |
 | `stone_lift` | A stone taken up or laid | B, K |
+| `lean_laugh` | The lean one goes off laughing | K, M |
+| `lean_wake` | It was no dripstone | B, I |
+| `lean_swing` | A long arm and five nails | K, Q |
+| `lean_throw` | It throws a small stone | Q |
+| `lean_slam` | Both hands down into the rock | B, I, K |
+| `lean_fall` | The lean one falls | B, I, K |
+| `thurs_notice` | The rime-thurs has seen him | B, I, M |
+| `thurs_rise` | The hill gets up | B, I, K, M |
+| `thurs_lies` | He lies down at dawn | B, I, K, M |
+| `thurs_breath` | The hill breathes | M |
+| `thurs_swing` | A pine comes round | Q |
+| `thurs_throw` | A boulder goes over | Q |
+| `thurs_fall` | The rime-thurs falls | B, I, K |
+| `old_breath` | The very old one breathes | B |
+| `old_tell` | A hand is lifted | B |
+| `old_hand` | The hand comes down | B, K |
+| `old_drag` | The hand is drawn along the stone | B |
+| `old_hurt` | Its hand is cut | B, I, M |
+| `troll_far` | Somewhere in the mountain one calls | M |
+| `troll_drag` | Something is dragged behind the wall | B, K |
+| `tussar_father` | The father speaks | M |
+| `tussar_wife` | The mother speaks | M |
+| `tussar_lad` | The young one speaks | M |
+| `tussar_child` | The child by himself | R |
+| `tussar_child_shy` | The child is gone | B, K, R |
+| `tussar_child_gift` | The child lays down a tooth | B, K, R |
+| `tussar_talk` | The family talks across the hall | M, R |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 
