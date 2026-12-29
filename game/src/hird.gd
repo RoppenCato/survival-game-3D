@@ -122,6 +122,9 @@ static func tick(dt: float) -> void:
 	var h: Hero = Main.it.hero
 	var far := Vector2(c.x - h.p.x, c.z - h.p.z).length()
 	var aboard: bool = Play.S.get("aboard", 0) == 3
+	if not Play.S.seen.has("keyG") and can_call():      # the first time: nothing else in the picture tells him that they wait for a word (Wayne, QA)
+		Play.S.seen.keyG = 1
+		UI.keys([["G", "your fellows: call them, and what they do"], ["1 to 6", "which"], ["C", "sneak"]], 16.0)
 	if HirdHome.on():
 		if aboard and HirdHome.by(c.x, c.z): _all_aboard(L, c)
 		return

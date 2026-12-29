@@ -540,6 +540,7 @@ static func _sweep() -> void:
 	if o.t >= T and o.get("slam", false):
 		o.slam = false
 		_slams(Main.it.hero, o.kind == "great")
+	if over and _cut.met.is_empty() and _cut.thing == null: Ch2.struck(Main.it.hero.p, Main.it.hero.yaw)
 	if over: _cut = {}
 
 ## The blade finds one. at: where on the blade.

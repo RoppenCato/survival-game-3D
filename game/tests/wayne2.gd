@@ -1,0 +1,643 @@
+extends "res://tests/wayne1.gd"
+## Wayne, QA: chapter 2 as a stranger plays it, from the start screen on. As wayne1: he walks, sails, fights, talks and buys by the player's own keys and mouse, and each leg goes on from where the last one saved:
+##   sh tools/play.sh wayne2 title C:/folder [every=12] [react=0.33] [from=301 to=302]
+## A crossing to another water opens the game anew: the rest of the leg goes on by itself (`then_<leg>`). The saves are user://trial_saves/301.save and on, never the player's.
+
+const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men"]
+const FIRST2 := 300
+
+static var stage := 0             ## how often the game has been opened anew in this leg
+static var total := 0.0           ## seconds of play in this leg before that
+
+func play() -> void:
+	every = float(main.args.get("every", "12"))
+	frame = int(main.args.get("frame", "6"))
+	react = float(main.args.get("react", "0.33"))
+	var leg: String = main.args.get("only", "title")
+	var i := LEGS2.find(leg.get_slice("+", 0))
+	var j := LEGS2.find(leg.get_slice("+", leg.get_slice_count("+") - 1))
+	Play.trial = true
+	_count = stage * 1000
+	if leg != "title" and not opened:
+		opened = true
+		main.load_game(int(main.args.get("from", FIRST2 + i)))
+		return
+	Play.slot = FIRST2 + 50 + maxi(i, 0)
+	_was = h().p
+	_hp = Play.S.hp
+	if stage == 0 and leg != "title": _state(leg)
+	stage += 1
+	if stage > 1: await _on(leg.get_slice("+", 0))
+	else:
+		for l in leg.split("+"):
+			if l != leg: say("-- now " + l)
+			await call("leg_" + l)
+	Play.slot = int(main.args.get("to", FIRST2 + j + 1))
+	Play.save()
+	_sum(leg)
+	say("saved %d: %s; worn %s; quests %s" % [Play.slot, bag(), Play.S.gear.values(), _open()])
+
+func _on(leg: String) -> void: await call("then_" + leg)
+
+func _state(leg: String) -> void:
+	say("== %s: in %s, day %d, %.1f o'clock, %s, health %.0f; bag %s; worn %s; quests %s" % [leg, Waters.now, Play.S.day.n, Play.S.day.t, Play.S.season, Play.S.hp, bag(), Play.S.gear.values(), _open()])
+
+func _sum(leg: String) -> void:
+	_gap("do", _t_do)
+	_gap("see", _t_see)
+	say("-- %s: %.1f minutes; on foot %.0f m, at sea %.0f m; hurt by %s; fell %s; day %d, %.1f o'clock, health %.0f" % [leg, secs_played / 60.0, metres, rowed, hurt, falls, Play.S.day.n, Play.S.day.t, Play.S.hp])
+	say("-- longest with nothing to do or take: %.0f s %s; with nothing even seen: %.0f s %s" % [_most.do[0], _most.do[1], _most.see[0], _most.see[1]])
+	say("-- on the way: %s" % [seen_])
+
+func step(n := 1) -> void:
+	for i in n:
+		if not is_inside_tree(): await _never      # another water: the next one goes on
+		await super(1)
+
+## What the corner of the picture says he is after.
+func followed() -> String:
+	var id := Quests.followed()
+	for q in Quests.open_list(): if q.id == id: return "%s: %s" % [q.title, q.line]
+	return "(nothing)"
+
+func marks_() -> void: say("   marks: %s" % [Quests.marks().map(func(m): return "%s%s %.0f m" % [m.id, m.w, dist(m.x, m.z)])])
+
+# ---- the start screen ----
+
+func leg_title() -> void:
+	if stage == 1:
+		UI.open("title")
+		await secs(1.5)
+		await eye("title")
+		await press_on("New game")
+		await secs(0.5)
+		await eye("new")
+		await press_on("Chapter 2")
+		await secs(0.4)
+		await eye("chapter2")
+		await press_on("Begin")
+		await secs(20.0)
+		say("!! Begin did not begin")
+
+## He is there: what he sees, in the order his eye goes.
+func then_title() -> void:
+	_state("title")
+	for k in [0.3, 2.0, 4.0, 6.0]:
+		await secs(k)
+		await eye("first")
+	say("   he follows " + followed())
+	say("   marks: %s" % [Quests.marks().map(func(m): return m.id + m.w)])
+	await turn(TAU, 9.0)
+	say("   the prompt: " + label())
+	await secs(2.0)
+
+func leg_home() -> void:
+	await hints(3)
+	await eye("hint")
+	await panel(KEY_TAB, "bag")
+	await panel(KEY_L, "book")
+	await panel(KEY_M, "map")
+	if Main.it.smith:
+		await walk(Main.it.smith.x, Main.it.smith.z, 2.0, 40.0, false)
+		look(Main.it.smith.x, Main.it.smith.z)
+		await step(6)
+		say("   by Arnor: " + label())
+		await talk("Talk")
+
+# ---- at sea ----
+
+## On foot to his ship and up to her helm, by the prompt.
+func aboard() -> bool:
+	if Play.S.aboard == 3: return true
+	var b: Variant = Ship.at()
+	if b == null:
+		say("!! he has no ship here")
+		return false
+	await walk(b.x, b.z, 4.5, 200.0, false)
+	for i in 12:
+		look(b.x, b.z)
+		await step(4)
+		if label() == "Go aboard" or label().begins_with("Take the helm") or label().begins_with("Board"): break
+		key(KEY_W)
+		await secs(0.35)
+		key(KEY_W, false)
+	say("   by the ship, %.1f m off: '%s'" % [dist(b.x, b.z), label()])
+	await eye("by_ship")
+	tap(KEY_E)
+	var ok := await until(func(): return Play.S.aboard == 3 and not Hull.leaping(), 14.0)
+	await secs(1.0)
+	return want(ok, "he has the helm")
+
+## Under sail to a place, by the open water between, sail taken in as he comes near. True if she came within r. A crossing on the way opens the game anew.
+func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
+	var b: Variant = Ship.at()
+	var t0 := secs_played
+	var from := Vector2(b.x, b.z)
+	var way := _plan(from, Vector2(x, z), true)
+	say("   under sail to %.0f, %.0f: %.0f m as the gull flies" % [x, z, from.distance_to(Vector2(x, z))])
+	var top := 0.0
+	var sands := 0
+	for i in way.size() + 1:
+		var last := i == way.size()
+		var q: Vector2 = Vector2(x, z) if last else way[i]
+		while Play.S.aboard == 3 and secs_played - t0 < most and Vector2(b.x - q.x, b.z - q.y).length() > (r if last else 22.0):
+			var left := Vector2(b.x - x, b.z - z).length()
+			var d := wrapf(atan2(q.x - b.x, q.y - b.z) - b.yaw, -PI, PI)
+			key(KEY_A, d > 0.06)
+			key(KEY_D, d < -0.06)
+			var want_ := 1 if left < r + 60.0 or absf(d) > 1.2 else 2
+			if b.on > 0.004 and absf(b.v) < 0.15:
+				sands += 1
+				say("   on the sand at %.0f, %.0f" % [b.x, b.z])
+				while b.sail or b.rows: tap(KEY_S)
+				key(KEY_S)
+				await secs(7.0)
+				key(KEY_S, false)
+				if sands > 4: break
+			if b.sail < want_ and int(secs_played * 30.0) % 20 == 0: tap(KEY_W)
+			elif b.sail > want_: tap(KEY_S)
+			await step()
+			top = maxf(top, b.v)
+	key(KEY_A, false)
+	key(KEY_D, false)
+	for i in 5: if b.sail or b.rows: tap(KEY_S)
+	await until(func(): return absf(b.v) < 0.8, 12.0)
+	say("   at %.0f, %.0f after %.0f s, at best %.1f m a second, %d times on the sand, %.1f o'clock" % [b.x, b.z, secs_played - t0, top, sands, Play.S.day.t])
+	return Vector2(b.x - x, b.z - z).length() < r + 15.0
+
+## Ashore by E, wherever that sets him.
+func ashore() -> bool:
+	for i in 16:
+		if label().begins_with("Step") or label() == "Ashore": break
+		await secs(0.4)
+	var l := label()
+	tap(KEY_E)
+	await until(func(): return not Play.S.aboard and not Hull.leaping() and h().ground, 14.0)
+	await secs(0.8)
+	return want(not Play.S.aboard and not h().swim, "ashore by '%s' at %.0f, %.0f, %.1f up" % [l, h().p.x, h().p.z, h().p.y])
+
+## On and on past the last land until the mist takes him, by the compass alone.
+func out_by(way: Vector2, most := 500.0) -> void:
+	var b: Variant = Ship.at()
+	var t0 := secs_played
+	var at := Vector2(b.x, b.z)
+	var goal := at + way * 200.0
+	for i in 200:      # the last open water that way from where she lies
+		if Land.coast(goal.x, goal.y) < -(Ship.OUT + 4.0): break
+		goal += way * 20.0
+	say("   past the last land %.0f m off" % at.distance_to(goal))
+	await sail(goal.x, goal.y, 5.0, most)
+	key(KEY_W)
+	await secs(20.0)
+	say("!! no crossing: at %.0f, %.0f, %.0f from land, mist %.2f, %.0f s" % [b.x, b.z, Land.coast(b.x, b.z), Crossing.mist, secs_played - t0])
+
+func leg_south() -> void:
+	if not await aboard(): return
+	await eye("helm")
+	await out_by(Vector2(0, 1))
+
+func then_south() -> void:
+	_state("south")
+	want(Waters.now == "south", "he is in %s" % Waters.now)
+	await secs(3.0)
+	await eye("mist")
+	await secs(4.0)
+	await eye("landfall")
+	say("   he follows " + followed())
+	await panel(KEY_M, "map")
+	await sail(6.0, 420.0, 12.0, 300.0)
+	await eye("quay")
+	await ashore()
+	await eye("ashore")
+
+# ---- the city ----
+
+static var _net_: AStar2D = null
+
+## The streets and roads of the south as a net (data/south/ways.json): a man on a street sees where it goes.
+func net() -> AStar2D:
+	if _net_ != null: return _net_
+	_net_ = AStar2D.new()
+	var n := 0
+	for w: Array in JSON.parse_string(FileAccess.get_file_as_string("res://data/south/ways.json")):
+		if (w[0] as String).begins_with("ashore net"): continue
+		var last := -1
+		var was := Vector2.INF
+		for q: Array in w[1]:
+			var p := Vector2(q[0], q[1])
+			for k in (maxi(1, ceili(was.distance_to(p) / 3.2)) if was != Vector2.INF else 1):      # long legs in between
+				var u := p if was == Vector2.INF else was.lerp(p, (k + 1) / float(maxi(1, ceili(was.distance_to(p) / 3.2))))
+				_net_.add_point(n, u)
+				if last >= 0: _net_.connect_points(n, last)
+				last = n
+				n += 1
+			was = p
+	for i in n:
+		for j in range(i + 1, n):
+			if absf(_net_.get_point_position(i).x - _net_.get_point_position(j).x) < 4.2 and _net_.get_point_position(i).distance_to(_net_.get_point_position(j)) < 4.2 and absf(_high(i) - _high(j)) < 1.0: _net_.connect_points(i, j)      # never over the edge of a terrace
+	return _net_
+
+func _high(i: int) -> float: return Land.height(_net_.get_point_position(i).x, _net_.get_point_position(i).y)
+
+## Along the streets when it is far, over the ground for the rest. In the north and at home as wayne1.
+func walk(x: float, z: float, r := 2.0, most := 240.0, take := true) -> bool:
+	if Waters.now != "south" or Vector2(h().p.x, h().p.z).length() > 620.0 or dist(x, z) < 20.0: return await super(x, z, r, most, take)
+	var g := net()
+	var a := g.get_closest_point(Vector2(h().p.x, h().p.z))
+	var b := g.get_closest_point(Vector2(x, z))
+	if g.get_point_position(a).distance_to(Vector2(h().p.x, h().p.z)) > 40.0 or g.get_point_position(b).distance_to(Vector2(x, z)) > 60.0: return await super(x, z, r, most, take)
+	var t0 := secs_played
+	var way := g.get_point_path(a, b)
+	if way.is_empty(): return await super(x, z, r, most, take)
+	if way[0].distance_to(Vector2(h().p.x, h().p.z)) > 6.0 and h().p.y > 0.0 and Land.coast(h().p.x, h().p.z) > 2.0: await super(way[0].x, way[0].y, 2.5, 60.0, take)
+	var ok := await along(way, func() -> bool: return dist(x, z) < maxf(r, 4.0), most)
+	if dist(x, z) <= r: return true
+	return await super(x, z, r, maxf(12.0, most - (secs_played - t0)), take) and ok
+
+## Runs along a line of points, a few metres ahead of himself, until something is so. False if he was held up for good.
+func along(way: PackedVector2Array, done := Callable(), most := 240.0) -> bool:
+	var i := 0
+	var t0 := secs_played
+	var was := Vector2(h().p.x, h().p.z)
+	var held := 0
+	var stood := 0.0
+	key(KEY_W)
+	while i < way.size() and secs_played - t0 < most and not h().down:
+		while i < way.size() and dist(way[i].x, way[i].y) < 2.2: i += 1
+		if i >= way.size() or done.is_valid() and done.call(): break
+		if _foes(12.0):
+			_stop()
+			await brawl()
+			key(KEY_W)
+		main.view.yaw = lerp_angle(main.view.yaw, atan2(way[i].x - h().p.x, way[i].y - h().p.z), 0.16)
+		key(KEY_SHIFT, Play.S.st > 70.0 or main.hands.k.shift > 0.0 and Play.S.st > 22.0)
+		key(KEY_W)
+		await step()
+		var now := Vector2(h().p.x, h().p.z)
+		if now.distance_to(was) > 0.5:
+			was = now
+			stood = 0.0
+			continue
+		stood += F
+		if stood < 1.2: continue
+		stood = 0.0
+		held += 1
+		say("   held up on the street at %.1f, %.1f before %.1f, %.1f: %s" % [now.x, now.y, way[i].x, way[i].y, label()])
+		await eye("heldup")
+		if held > 6: break
+		key(KEY_W, false)      # a step back and to the side, as anyone does who has run into a stall
+		key(KEY_S)
+		await secs(0.3)
+		key(KEY_S, false)
+		var s := KEY_A if held % 2 else KEY_D
+		key(s)
+		await secs(0.5)
+		key(s, false)
+	_stop()
+	return held <= 6
+
+## Whoever stands nearest and has not been spoken with, as one talks with people on a quay. so many of them.
+func chat(n: int, within := 40.0, more := false) -> void:
+	for i in n:
+		var l: Array = Folk.list.filter(func(q): return dist(q.x, q.z) < within and absf(q.y - h().p.y) < 3.0 and not _met.has("said:" + q.n) and not q.get("post"))
+		if l.is_empty(): return
+		l.sort_custom(func(a, b): return dist(a.x, a.z) < dist(b.x, b.z))
+		_met["said:" + l[0].n] = true
+		if not await meet(l[0].n, 40.0) and not more: say("   gives up on " + l[0].n)
+		if UI.is_open() == "market":
+			await eye("wares")
+			UI.shut()
+		await secs(0.4)
+
+## Up and always up, as one goes who has only been told that the jarl sits at the top: at every corner the street that climbs most and that he has not gone.
+func climb(done: Callable, most := 420.0) -> bool:
+	var g := net()
+	var t0 := secs_played
+	var m0 := metres
+	var been := {}
+	var at := g.get_closest_point(Vector2(h().p.x, h().p.z))
+	var back: Array[int] = []
+	var turns := 0
+	while secs_played - t0 < most and not done.call():
+		been[at] = true
+		var best := -1
+		var worth := -1e9
+		for q in g.get_point_connections(at):
+			if been.has(q): continue
+			var u := g.get_point_position(q)
+			# how high it goes within the next steps that way
+			var top := Land.height(u.x, u.y)
+			var seen := {at: true, q: true}
+			var line := [q]
+			for k in 6:
+				var more := []
+				for m in line:
+					for o in g.get_point_connections(m):
+						if seen.has(o) or been.has(o): continue
+						seen[o] = true
+						more.append(o)
+						top = maxf(top, Land.height(g.get_point_position(o).x, g.get_point_position(o).y))
+				line = more
+			if top > worth:
+				worth = top
+				best = q
+		if best < 0:
+			if back.is_empty(): break
+			at = back.pop_back()
+			turns += 1
+		else:
+			back.append(at)
+			for q in g.get_point_connections(at): if g.get_point_position(q).distance_to(g.get_point_position(best)) < 2.5: been[q] = true
+			at = best
+		var p := g.get_point_position(at)
+		if dist(p.x, p.y) > 5.0: await along(PackedVector2Array([p]), done, 12.0)
+	_stop()
+	say("   always up: %.0f s, %.0f m, to %.0f, %.0f, %.0f m high; %d steps back out of blind ways" % [secs_played - t0, metres - m0, h().p.x, h().p.z, h().p.y, turns])
+	return done.call()
+
+func leg_city() -> void:
+	if not Play.S.away: tap(KEY_R)
+	await secs(0.5)
+	await turn(TAU, 8.0)
+	await chat(3)
+	await walk(0.0, 366.0, 3.0, 60.0, false)
+	say("   before the gate: %s; he follows %s" % [Village.place_at(h().p.x, h().p.z).get("name"), followed()])
+	await eye("gate")
+	await meet("Ubbe", 30.0)
+	await walk(0.0, 340.0, 3.0, 40.0, false)
+	await secs(3.0)
+	await eye("inside")
+	say("   he follows " + followed())
+	await hints(1)
+	await secs(1.0)
+	await eye("hint")
+	await panel(KEY_M, "map")
+
+func leg_jarl() -> void:
+	marks_()
+	var o: Variant = Folk.by_name("Onund")
+	say("   the jarl is at %s, %s, %.1f o'clock" % [[o.x, o.z] if o else null, o.st if o else null, Play.S.day.t])
+	var ok := await climb(func() -> bool:
+		var q: Variant = Folk.by_name("Onund")
+		return q != null and dist(q.x, q.z) < 14.0, 500.0)
+	want(ok, "he finds the jarl by going up")
+	await eye("top")
+	await panel(KEY_M, "map")
+	if not ok:
+		await hints(1)
+		o = Folk.by_name("Onund")
+		await walk(o.x, o.z, 3.0, 300.0, false)
+	await meet("Onund")
+	await eye("jarl")
+	await secs(4.0)
+	say("   he follows " + followed())
+	await hints(3)
+	await eye("hint")
+	await meet("Onund")
+	await meet("Onund")
+	marks_()
+	await panel(KEY_M, "map")
+	await panel(KEY_L, "book")
+	await chat(3)
+
+# ---- the market ----
+
+## All that lies on a merchant's board and what it costs; what he is given for what he carries.
+func wares_(id: String) -> void:
+	var had := Play.count("silver")
+	say("   %s has: %s" % [id, ", ".join(Trade.wares(id).map(func(it: String) -> String: return "%s%s %d" % ["%d " % Trade.lot(it) if Trade.lot(it) > 1 else "", it, Trade.price(it)]))])
+	var mine := {}
+	for q in Play.S.slots: if q and Trade.wants(id, q.it): mine[q.it] = "%s: %d for %d, has %d" % [q.it, Trade.offer(q.it).n, Trade.offer(q.it).s, Play.count(q.it)]
+	say("      wants of his: %s; he has %d silver" % [", ".join(mine.values()), had])
+
+## A press on the board, as with the mouse. his: a ware; else a thing out of his own bag.
+func deal(it: String, his := true, times := 1) -> bool:
+	var m: UiMarket = UI.it.panels.market
+	var at := Vector2(-1, -1)
+	if his:
+		var i := m.wares().find(it)
+		if i >= 0: at = m.tile(i).get_center()
+	else:
+		for i in Play.SLOTS: if at.x < 0.0 and Play.S.slots[i] and Play.S.slots[i].it == it: at = m.cell(i).get_center()
+	if at.x < 0.0: return false
+	var was := [Play.count(it), Play.count("silver")]
+	for i in times:
+		var e := InputEventMouseMotion.new()
+		e.position = m.get_global_transform() * at
+		e.global_position = e.position
+		get_viewport().push_input(e, true)
+		await secs(0.15)
+		click_at(e.position)
+		await secs(0.2)
+	say("      %s %s: %d to %d, silver %d to %d; '%s'" % ["buys" if his else "sells", it, was[0], Play.count(it), was[1], Play.count("silver"), m.said])
+	return Play.count("silver") != was[1]
+
+func click_at(at: Vector2) -> void:
+	button(MOUSE_BUTTON_LEFT, true, at)
+	button(MOUSE_BUTTON_LEFT, false, at)
+
+## To a merchant, by the way he finds, and the board open.
+func shop(who: String) -> bool:
+	if not await meet(who, 200.0): return false
+	await until(func(): return UI.is_open() == "market", 3.0)
+	if not want(UI.is_open() == "market", "%s lays out the wares" % who): return false
+	await secs(0.4)
+	await eye("wares_" + who)
+	return true
+
+func leg_market() -> void:
+	for who in ["Estrid", "Skjalm", "Bodil", "Eadric", "Palne"]:
+		if not await shop(who): continue
+		var id: String = Trade.last
+		wares_(id)
+		if who == "Bodil":
+			await deal("roastVenison", false, 6)
+			await deal("apple")
+		if who == "Skjalm": await deal("flintAxe", false)
+		if who == "Palne": await deal("timber", false, 2)
+		await eye("dealt_" + who)
+		UI.shut()
+		await secs(0.4)
+	await eye("quay")
+
+# ---- a raid ----
+
+## Where one lands by a guarded place, and the way out from it.
+func landing(id: String) -> Array:
+	var P := RaidPlaces.of(id)
+	var land := RaidPlaces.middle(id) + Vector2(P.land[0], P.land[1])
+	var out_ := Vector2(sin(P.land[2] + PI), cos(P.land[2] + PI))
+	var p := land
+	while Land.height(p.x, p.y) > -0.7: p += out_ * 0.5
+	return [land, p, out_]
+
+## By the ground its people know (Wits.net), bent or not. What comes at him is fought. True if he got there.
+func trek(to: Vector2, near := 1.0, most := 90.0) -> bool:
+	if Wits.net == null: return await walk(to.x, to.y, near, most, false)
+	var t0 := secs_played
+	var way: PackedVector2Array = Wits.net.path(Vector2(h().p.x, h().p.z), to)
+	var i := 1
+	var stood := 0.0
+	var was := Vector2(h().p.x, h().p.z)
+	var held := 0
+	while secs_played - t0 < most and not h().down:
+		var at := Vector2(h().p.x, h().p.z)
+		if at.distance_to(to) < near: break
+		if _foes(14.0) and RaidLoot.held() == null:
+			_stop()
+			await brawl()
+			way = Wits.net.path(Vector2(h().p.x, h().p.z), to) if Wits.net else PackedVector2Array()
+			i = 1
+			continue
+		while i < way.size() and at.distance_to(way[i]) < 0.5: i += 1
+		var next: Vector2 = way[i] if i < way.size() else to
+		main.view.yaw = lerp_angle(main.view.yaw, atan2(next.x - at.x, next.y - at.y), 0.3)
+		key(KEY_W)
+		await step()
+		if at.distance_to(was) > 0.4:
+			was = at
+			stood = 0.0
+		else: stood += F
+		if stood > 1.6:
+			stood = 0.0
+			held += 1
+			if held == 1: say("   held up at %.1f, %.1f on his way to %.1f, %.1f: %s" % [at.x, at.y, to.x, to.y, label()])
+			if held > 6: break
+			tap(KEY_SPACE)
+			var s := KEY_A if randf() < 0.5 else KEY_D
+			key(s)
+			await secs(0.5)
+			key(s, false)
+			way = Wits.net.path(Vector2(h().p.x, h().p.z), to) if Wits.net else PackedVector2Array()
+			i = 1
+	_stop()
+	return Vector2(h().p.x, h().p.z).distance_to(to) < near + 0.1
+
+func how_it_is() -> String:
+	return "roused %s, %d of them stand: %s; his: %s; health %.0f; taken %s, stowed %s" % ["no" if Raid.roused < 0.0 else "for %.0f s" % (Raid.clock - Raid.roused), Raid.fighters().size(), Raid.men.map(func(m: RaidMen) -> String: return m.mood),
+		Fellow.crew.map(func(f: Fellow) -> String: return "%s %s" % [f.name_, f.mood]), Play.S.hp, RaidLoot.got, RaidLoot.great.filter(func(q): return q.stowed).map(func(q): return q.k)]
+
+## To where one lands by the place he was told of.
+func to_place(id: String) -> bool:
+	if not await aboard(): return false
+	await panel(KEY_M, "map")
+	var L := landing(id)
+	var off: Vector2 = L[1] + L[2] * 55.0
+	if not want(await sail(off.x, off.y, 14.0, 700.0), "off %s" % id): return false
+	await eye("off_" + id)
+	say("   it is %.1f o'clock; %s awake to him: '%s'" % [Play.S.day.t, id, Raid.here])
+	return true
+
+func leg_skarvik() -> void:
+	say("   he follows " + followed())
+	await hints(3)
+	await to_place("skarvik")
+
+## In by the shore, and what there is to be had; as one who has never done it.
+func plunder(id: String, most := 600.0, share := 1.0) -> void:
+	var t0 := secs_played
+	var L := landing(id)
+	var b: Variant = Ship.at()
+	key(KEY_W)      # slowly in
+	key(KEY_W, false)
+	while secs_played - t0 < 60.0 and Vector2(b.x - L[1].x, b.z - L[1].y).length() > 6.0 and b.on < 0.004:
+		var d := wrapf(atan2(L[1].x - b.x, L[1].y - b.z) - b.yaw, -PI, PI)
+		key(KEY_A, d > 0.06)
+		key(KEY_D, d < -0.06)
+		if Vector2(b.x - L[1].x, b.z - L[1].y).length() < 16.0: while b.sail or b.rows: tap(KEY_S)
+		await step()
+	_stop()
+	for i in 4: if b.sail or b.rows: tap(KEY_S)
+	await secs(2.0)
+	if not await ashore(): return
+	await secs(1.5)
+	await eye("landed")
+	say("   " + how_it_is())
+	if Hird.can_call():
+		tap(KEY_G)
+		await secs(0.3)
+		await eye("orders")
+		tap(KEY_1)
+		await secs(7.0)
+		say("   his men: " + how_it_is())
+	tap(KEY_C)
+	var tried := {}
+	while secs_played - t0 < most and not h().down and Raid.here != "":
+		if _foes(16.0): await brawl()
+		if Play.S.hp < 50.0: await eat()
+		var best: Variant = null
+		var m := 1e9
+		for c: Dictionary in RaidLoot.chests:
+			if c.open or tried.has(c.id) or c.get("hidden", false) and not Play.S.did.has("heard:" + id): continue
+			var d := dist(c.at.x, c.at.z)
+			if d < m:
+				m = d
+				best = c
+		if best == null:
+			for q: Dictionary in RaidLoot.great:
+				if q.stowed or q.by != null or tried.has(q.id): continue
+				var d := dist(q.at.x, q.at.z) + 200.0
+				if d < m:
+					m = d
+					best = q
+		if best == null: break
+		if RaidLoot.home() >= RaidLoot.wealth() * share: break
+		tried[best.id] = true
+		var ok := await trek(Vector2(best.at.x, best.at.z), 1.3)
+		look(best.at.x, best.at.z)
+		await step(4)
+		var l := label()
+		if not ok or l == "(nothing)":
+			say("   no use: %s at %.0f, %.0f, prompt %s, %.1f m off" % [best.id, best.at.x, best.at.z, l, dist(best.at.x, best.at.z)])
+			await eye("nouse")
+			continue
+		if l.begins_with("Work"):
+			tap(KEY_E)
+			await secs(4.0)
+			await trek(Vector2(best.at.x, best.at.z), 1.3)
+			l = label()
+		tap(KEY_E)
+		await secs(0.7)
+		say("   %s: '%s'; %s" % [best.id, l, how_it_is()])
+		await eye("took")
+		if RaidLoot.held() != null:
+			await trek(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), 2.6, 120.0)
+			say("   by the ship with it: " + label())
+			if not await use("Stow"): await eye("nostow")
+			await secs(0.5)
+	main.hands.sneak_on = false
+	say("   %.0f s ashore; %s" % [secs_played - t0, how_it_is()])
+	if h().down: await secs(12.0)
+	if Play.S.aboard != 3:
+		if Fellow.crew.size():
+			tap(KEY_G)
+			await step(4)
+			await eye("orders2")
+			for i in Fellow.words().size(): if Fellow.words()[i] == "ship": tap(KEY_1 + i)
+		await trek(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), 2.0, 60.0)
+		await aboard()
+	var b2: Variant = Ship.at()
+	var out_: Vector2 = Vector2(b2.x, b2.z) + L[2] * 130.0
+	await sail(out_.x, out_.y, 20.0, 90.0)
+	await eye("reckoning")
+	say("   it gave %s of %s; %s; silver %d; in the ship %s; raids %s" % [Raid.last.get("home"), Raid.last.get("of"), Raid.last.get("how"), Play.count("silver"), Ship.at().rec.get("loot", []), Play.S.get("raids")])
+
+func leg_raid() -> void: await plunder("skarvik")
+
+## Back to the jarl with it.
+func leg_after() -> void:
+	say("   he follows " + followed())
+	await hints(2)
+	if not await aboard(): return
+	await sail(9.0, 412.0, 12.0, 700.0)
+	await ashore()
+	await secs(1.0)
+	say("   by the ship: %s" % label())
+	marks_()
+	if not Play.S.away: tap(KEY_R)
+	await meet("Onund", 400.0)
+	await secs(5.0)
+	say("   he follows " + followed())
+	await eye("after")
+	marks_()
+	await panel(KEY_L, "book")

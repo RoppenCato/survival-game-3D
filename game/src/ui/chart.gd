@@ -286,7 +286,7 @@ static func living() -> Array:
 	for c in Ship.all: o.append({"pic": "ship", "x": c.x, "z": c.z, "name": str(c.rec.name) if Ship.all.size() > 1 else "", "over": true})
 	var land = Ch1.land()
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
-	for q in Ch1.clues() + Keeps.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
+	for q in Ch1.clues() + Ch2.clues() + Keeps.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
 	for q in Quests.marks():
 		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true})
 	for q in Play.S.pins: o.append({"pin": q.k, "x": q.x, "z": q.z, "name": "", "over": true, "of": q})

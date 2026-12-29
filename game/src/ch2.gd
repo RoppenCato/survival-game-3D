@@ -70,7 +70,9 @@ static func _unraided() -> String:
 
 static func _onund() -> Array:
 	if c().get("broken"): return [Text.lines("line.onund.broken"), Callable()]
-	if not _did("talk:onund:terms"): return [Text.lines("line.onund.terms"), _said.bind("onund", "terms")]
+	if not _did("talk:onund:terms"): return [Text.lines("line.onund.terms"), func():
+		c().get_or_add("clues", {}).skarvik = 1      # the nearest of the small islands he speaks of: on the map, or a stranger looks for it over two kilometres of sea
+		_said("onund", "terms")]
 	if _did("talk:arnor:onund") and not Play.S.held.has("thorgunnaKeys"): return [Text.lines("line.onund.night"), func():
 		_said("onund", "night")
 		Play.give("thorgunnaKeys", 1)]
@@ -86,7 +88,7 @@ static func _onund() -> Array:
 	if _did("talk:onund:after") and not _did("talk:onund:hemming") and Quests.met("hird:3"): return [Text.lines("line.onund.hemming"), _said.bind("onund", "hemming")]
 	var next := _unraided()
 	c().on = int(c().get("on", 0)) + 1
-	if next and int(c().on) % 2: return [fits("line.onund.before", [next]), Callable()]
+	if next and int(c().on) % 2: return [fits("line.onund.before", [next]), func(): c().get_or_add("clues", {})[next] = 1]
 	return [_one("line.onund.wait" if raids().is_empty() else "line.onund.talk"), Callable()]
 
 static func _osric() -> Array:
@@ -152,6 +154,19 @@ static func _clue(q: Variant) -> Array:
 		Play.did("heard:" + {"vardey.cairn": "cairn"}.get(id, id))
 		return _turn("rumour." + id, [])
 	return []
+
+## The question marks on the map in the south and the north: what he has been told of and has not come to yet (Robin, 2026-11-10: a villager's clue leaves one).
+static func clues() -> Array:
+	var o := []
+	for id: String in CLUES.get(Waters.now, []):
+		if not c().get("clues", {}).has(id) or _did("seen:" + id): continue
+		var at := Vector2.INF
+		if Waters.it.get("raids", {}).has(id): at = RaidPlaces.middle(id)
+		elif Waters.it.marks.has({"hill": "rimfonn"}.get(id, id)):
+			var m: Array = Waters.it.marks[{"hill": "rimfonn"}.get(id, id)]
+			at = Vector2(m[0], m[1])
+		if at != Vector2.INF: o.append({"x": at.x, "z": at.y, "l": str(place(id).get("name", ""))})
+	return o
 
 static func _folk(q: Variant) -> Array:
 	var north: bool = Waters.now == "north"
@@ -237,9 +252,22 @@ static func words(q: Variant) -> Array:
 
 ## What the man in the gate sees: a drawn blade first, then the hour, then whom he has with him.
 static func _gate() -> Array:
-	if Fight.armed(): return ["armed"]
+	if Raid.blade(): return ["armed"]
 	if Sky3.now.night > 0.7: return ["night"]
 	return ["men"] if Hird.along().size() and randi() % 3 == 0 else ["peace"]
+
+## A blow that found nobody and nothing, with somebody of the city or of Skuggaby within its reach: nobody is hurt by it, but they say what they think (the lines were written and never said). Words only; whether the
+## peace of a town can be broken, and what it costs, is not decided.
+static var _struck_t := -99.0
+static func struck(p: Vector3, yaw: float) -> void:
+	if Waters.now not in CLUES or Raid.here != "" or Play.talk != null or Time.get_ticks_msec() / 1000.0 - _struck_t < 5.0: return
+	var q = Folk.near(p, yaw)
+	if q == null or absf(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z))) > 1.0: return
+	_struck_t = Time.get_ticks_msec() / 1000.0
+	var l := Text.lines("line.gate.drawn" if Waters.now == "south" else "line.skuggaby.struck")
+	var k := "struck." + Waters.now
+	aside(q.n if not q.more.has("troll") else "", l[mini(int(c().get(k, 0)), l.size() - 1)])
+	c()[k] = int(c().get(k, 0)) + 1
 
 ## A word in passing: over the picture, gone by itself.
 static func aside(n: String, t: String, long := 4.2) -> void:
