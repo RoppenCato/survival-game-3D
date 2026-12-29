@@ -668,6 +668,8 @@ func see_book() -> void:
 	want(L._find_row("Make a bow") != null, "and opens it")
 	# small quests: with a count, what they give, and a way to give them up
 	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
+	want(Quests.tracked()[0] == "task.stew1", "the last one taken on is the one he is on: %s" % [Quests.tracked()])
+	Play.S.track = []
 	Play.did("killed:boar")
 	Play.give("fish", 5)
 	Play.give("wood", 3)

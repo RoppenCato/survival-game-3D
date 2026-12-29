@@ -81,6 +81,7 @@ static func look(quiet := false) -> void:
 	if Arena.here or Grounds.on(): return      # nobody has asked him anything there, whatever goes into his bag
 	if _busy or Play.S.is_empty(): return
 	_busy = true
+	var new_ones := []
 	var again := true
 	while again:
 		again = false
@@ -99,8 +100,9 @@ static func look(quiet := false) -> void:
 			if over:
 				if not quiet: _give(q)
 				continue
-			if q.main and not tracked().has(Play.S.get("follow", "")) or _state(Play.S.get("follow", "")) != "open": Play.S.follow = q.id
+			new_ones.append(q)
 			if not quiet: UI.quest(q.title, false)
+	for main in [false, true]: for q: Dictionary in new_ones: if q.main == main: taken(q.id)      # several at once: the story's own is in front
 	Tasks.look()
 	_busy = false
 	UI.dirty()
@@ -184,31 +186,31 @@ static func hint(id: String) -> String:
 	UI.dirty()
 	return q.hints[i]
 
-# ---- tracked (Robin, 2026-12-29: "an option to track a quest ... as a text on the screens side (like in wow) so you can see progress") ----
+# ---- tracked (Robin, 2026-12-29: "an option to track a quest ... as a text on the screens side (like in wow so you can see progress)", and that night: "The latest quest you pick up should become active") ----
 
 const TRACK := 5             ## so many at once, as in World of Warcraft (mine)
 
-## Those he tracks and still has to do, in the order he took them up: they stand at the side of the screen (src/ui/tracker.gd) and on both maps, by their number in this row.
+## Those he tracks and still has to do, the newest first: they stand at the side of the screen (src/ui/tracker.gd) and on both maps, by their number in this row. The first is the one he is on.
 static func tracked() -> Array:
 	return Play.S.get("track", []).filter(func(id: String) -> bool: return _state(id) == "open")
 
-## Tracked from now on, or no more; false if his hands are full.
-static func track(id: String, yes := true) -> bool:
+## Tracked from now on, in front, or no more. Of more than five the one that has stood there longest gives way.
+static func track(id: String, yes := true) -> void:
 	var L := tracked()
-	if yes and not L.has(id):
-		if L.size() >= TRACK:
-			UI.note("%s at a time. Let go of another first" % Tasks._word(TRACK).capitalize())
-			return false
-		L.append(id)
-		Play.S.follow = id      # and H has a hint for it
-	elif not yes: L.erase(id)
-	Play.S.track = L
+	L.erase(id)
+	if yes: L.push_front(id)
+	Play.S.track = L.slice(0, TRACK)
+	Play.S.follow = L[0] if L else ""      # and H has a hint for it
 	UI.dirty()
-	return true
 
-## The one H has a hint for: what he tracked last, else the story's.
+## A quest just taken on is the one he is on, by itself. He may let go of it, and it does not come back by itself: this is asked only as it is taken on.
+static func taken(id: String) -> void:
+	if _state(id) == "open": track(id)
+
+## The one H has a hint for: what he looked up or tracked last, else the first of those he tracks, else the story's.
 static func followed() -> String:
 	if _state(Play.S.get("follow", "")) == "open": return Play.S.follow
+	if tracked(): return tracked()[0]
 	for main in [true, false]:
 		for q in all():
 			if _state(q.id) == "open" and q.main == main: return q.id

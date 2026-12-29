@@ -253,7 +253,7 @@ static func _thanks(who: String) -> String:
 
 static func _take(id: String, who: String) -> void:
 	Play.S.quests["task." + id] = {"s": "open", "shown": [], "day": Play.S.day.n, "who": who, "at": _from(id), "seen": 0}
-	if Quests.followed() == "": Play.S.follow = "task." + id
+	Quests.taken("task." + id)
 	UI.quest(text(id).title, false)
 	look()
 	UI.dirty()
