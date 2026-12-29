@@ -5149,7 +5149,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 150.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_drift_2": {
 "box": [
@@ -5165,7 +5173,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 150.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_drift_3": {
 "box": [
@@ -5181,7 +5197,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 150.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_edge_1": {
 "box": [
@@ -5197,7 +5221,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 220.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_edge_2": {
 "box": [
@@ -5213,7 +5245,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 220.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_ice_1": {
 "box": [
@@ -5381,7 +5421,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 160.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_icicles_2": {
 "box": [
@@ -5397,7 +5445,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 160.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_icicles_3": {
 "box": [
@@ -5413,7 +5469,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 160.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_icefall_1": {
 "box": [
@@ -5637,7 +5701,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 16.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_antlers_2": {
 "box": [
@@ -5653,7 +5725,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 16.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_lingon_1": {
 "box": [
@@ -5765,7 +5845,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 18.0,
+"end": 120.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_wreck": {
 "box": [
@@ -5845,7 +5932,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 140.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_sledge_1": {
 "box": [
@@ -5861,7 +5955,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 140.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_sledge_2": {
 "box": [
@@ -5877,7 +5978,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 140.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_sledge_3": {
 "box": [
@@ -5893,7 +6001,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 140.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_skis_1": {
 "box": [
@@ -5909,7 +6024,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 16.0,
+"end": 80.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_skis_2": {
 "box": [
@@ -5925,7 +6047,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 16.0,
+"end": 80.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_lamppost": {
 "box": [
@@ -5941,7 +6070,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 140.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_firebowl": {
 "box": [
@@ -5957,7 +6093,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 16.0,
+"end": 110.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_snowlamp": {
 "box": [
@@ -5973,7 +6116,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 14.0,
+"end": 70.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_garland_1": {
 "box": [
@@ -5989,7 +6139,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 85.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_garland_2": {
 "box": [
@@ -6005,7 +6163,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 85.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_garland_3": {
 "box": [
@@ -6021,7 +6187,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 85.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_stall_2": {
 "box": [
@@ -6037,7 +6211,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 120.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_stall_3": {
 "box": [
@@ -6053,7 +6234,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 120.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_toys": {
 "box": [
@@ -6069,7 +6257,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 12.0,
+"end": 45.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": "",
+"cast": false
+}
 },
 "cold_snowtroll": {
 "box": [
@@ -6085,7 +6281,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 18.0,
+"end": 110.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_trollchair": {
 "box": [
@@ -6101,7 +6304,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 18.0,
+"end": 80.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_bench": {
 "box": [
@@ -6117,7 +6327,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 18.0,
+"end": 80.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_kettle": {
 "box": [
@@ -6133,7 +6350,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 120.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_woodstack": {
 "box": [
@@ -6279,7 +6503,7 @@
 "mat": "lit",
 "n": 2,
 "kind": {
-"full": 30.0
+"full": 40.0
 }
 },
 "cold_fishrack": {
@@ -6312,7 +6536,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 24.0,
+"end": 120.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_trolltable": {
 "box": [
@@ -6328,7 +6559,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 18.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_fence": {
 "box": [
@@ -6344,7 +6582,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 20.0,
+"end": 170.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_boat": {
 "box": [
