@@ -781,7 +781,7 @@ func tick(dt: float) -> void:
 	right.holds = HAFT if f.held.has("R") else EMPTY
 	left.holds = BOARD if laden > 0.0 else HAFT if f.held.has("L") or left.hs > 0.5 else EMPTY
 	_arm(right, reach_r, on and (T.has_r if T else pose.has_r), RP, dt, T.rides_r if T else on and pose.rides)
-	_arm(left, reach_l, on and not busy_l and (T.has_l and not (T.one and one_hand) if T else pose.has_l), LP, dt, T != null and T.rides_l)
+	_arm(left, reach_l, on and not busy_l and (T.has_l and not (T.one and one_hand) if T else pose.has_l), LP, dt, T.rides_l if T else on and pose.rides)
 	q[0] = (Ki * G[0]).normalized()
 	f.at = Ki * P[0]
 

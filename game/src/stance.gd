@@ -198,7 +198,7 @@ static func guard(h: Hero, k: String, give: Dictionary) -> void:
 static func wound(h: Hero, k: String, t := 1.0, full := 0.35) -> void:
 	var arm := h.in_hand.has("arm")
 	var brand: bool = h.in_hand.get("L") == "torch"
-	var p: Body.Pose = Strokes.POSE.windSpear if k == "spear" else Strokes.POSE.wind
+	var p: Body.Pose = Strokes.POSE.windSpear if k == "spear" else Strokes.POSE.wind if arm or brand else Strokes.POSE.windBare
 	h.stance = Greats.wind(k) if k in Arms.TWO else Strokes.without(p, "L") if brand else Strokes.POSE.windSpearArm if arm and k == "spear" else p
 	# he winds himself up further till it is full, gives a jerk as it locks, and then he holds it with an effort
 	var past := t - full

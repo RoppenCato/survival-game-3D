@@ -129,6 +129,99 @@ func _sure() -> void:
 		main.hud.visible = false
 	Fight.guard(false)
 
-func _charge() -> void: pass
+## The square in the middle of what is seen, for a sheet.
+func _cell(e: Variant, high := 0.0) -> Image:
+	eye = e
+	if e == null: main.free_eye = false
+	ticks(1)
+	var m := await picture()
+	var s := mini(m.get_height(), m.get_width())
+	var k := float(main.args.get("near", 1.0))      # so much of it, round the middle and a little under it
+	if e == null: s = int(s * k)
+	m = m.get_region(Rect2i((m.get_width() - s) / 2, clampi(int(m.get_height() * 0.53) - s / 2, 0, m.get_height() - s), s, s))
+	m.resize(cell, cell, Image.INTERPOLATE_LANCZOS)
+	return m
+
+func _sheet(name_: String, l: Array, across: int) -> void:
+	var o := Image.create_empty(cell * across, cell * ceili(l.size() / float(across)), false, (l[0] as Image).get_format())
+	for i in l.size(): o.blit_rect(l[i], Rect2i(0, 0, cell, cell), Vector2i(i % across * cell, i / across * cell))
+	o.save_png("%s/%s.png" % [out, name_])
+
+func _held(it: String, how: String) -> void:
+	if how == "torch": Play.S.torch_on = true
+	if how == "torch" and not Play.count("torch"): Play.give("torch", 1, true)
+	armed(it, how == "shield")
+	if how != "torch": Play.S.torch_on = false
+	Play.wear()
+	ticks(40)
+
+## The blow wound up: from his own eye looking up, level and down, from the front and both sides; then as it is let go; and in every gait.
+func _charge() -> void:
+	for it: String in String(main.args.get("with", "ironSword,woodSword,flintSword,raidSpear,daneAxe,maul,longSword")).split(","):
+		for how: String in String(main.args.get("how", "bare,shield,torch")).split(","):
+			if how != "bare" and Play.ITEM[it].get("kind", "") in Arms.TWO: continue
+			set_at(YARD.x, YARD.y, YARD.z)
+			_held(it, how)
+			if how != "bare" and Fight.hand_kind() in Arms.TWO: continue
+			var l := []
+			Play.S.st = 100.0
+			main.view.pitch = 0.12
+			ticks(20)
+			Fight.press(true)
+			ticks(55)
+			var W: float = Fight.wind
+			for pitch: float in [-0.5, 0.0, 0.25, 0.6]:
+				main.view.pitch = pitch
+				main.free_eye = false
+				eye = null
+				ticks(30)
+				if main.args.has("pic"): l.append(await _cell(null))
+			for e: Array in [[0.0, 2.6, 1.3], [-1.57, 2.8, 1.3], [1.57, 2.8, 1.3], [-0.8, 2.6, 1.3]]: if main.args.has("pic"): l.append(await _cell(e))
+			main.view.pitch = 0.12
+			var B: Body = main.hero.body
+			var a := bone(Body.R_ARM)
+			var e_ := bone(Body.R_ARM + 1)
+			var w := bone(Body.R_ARM + 2)
+			var haft: Vector3 = (main.hero.fig.place("R").transform.basis.y as Vector3).normalized()
+			say("%s, %s: wound up %.2f s; the elbow bent %.0f, the haft to the forearm %.0f degrees, the hand %.2f from his chest at %s" % [it, how, W, rad_to_deg((e_ - a).angle_to(w - e_)), rad_to_deg((w - e_).angle_to(haft)), w.distance_to(bone(Body.SPINE2)), (w - bone(Body.SPINE2)).snappedf(0.01)])
+			if main.args.has("pic"): _sheet("charge_%s_%s" % [it, how], l, 4)
+			if main.args.has("pic") and main.args.has("go"):
+				for e: Array in [["back", PI, 2.9, 1.6], ["side", -1.57, 2.9, 1.3]]:
+					Play.S.st = 100.0
+					Fight.press(true)
+					ticks(50)
+					Fight.press(false)
+					eye = e.slice(1)
+					await strip("charge_%s_%s_go_%s" % [it, how, e[0]], 10, 3)
+					ticks(60)
+			Fight.press(false)
+			ticks(70)
+			eye = null
+			if not main.args.has("moves"): continue
+			var went := []
+			for way: String in ["w", "wd", "d", "s", "a", "turn"]:
+				set_at(YARD.x, YARD.y, YARD.z)
+				Play.S.st = 100.0
+				if way != "turn": keys(way)
+				Fight.press(true)
+				ticks(50)
+				var was := NAN
+				var jump := 0.0
+				var bob := [9.0, -9.0]
+				for i in 60:
+					if way == "turn": main.view.yaw += 0.05
+					ticks(1)
+					var r := bone(Body.R_ARM + 2) - bone(Body.SPINE2)
+					var tall := bone(Body.R_ARM + 2).y
+					bob = [minf(bob[0], tall), maxf(bob[1], tall)]
+					if not is_nan(was): jump = maxf(jump, absf(tall - was))
+					was = tall
+					if i % 12 == 0 and main.args.has("pic"): went.append(await _cell(null if i < 36 else [-0.9, 2.8, 1.3]))
+					if i == 59: say("   %-4s his hand goes %.3f m up and down, at most %.3f in a sixtieth, and is %s from his chest" % [way, bob[1] - bob[0], jump, r.snappedf(0.01)])
+				Fight.press(false)
+				if way != "turn": keys(way, true)
+				ticks(70)
+			if went: _sheet("charge_%s_%s_moves" % [it, how], went, 5)
+
 func _arm() -> void: pass
 func _stoop() -> void: pass
