@@ -5,6 +5,14 @@ func _ready() -> void:
 	if not Main.it.args.has("only"): Main.it.args.only = "height,stoneBiter,stoneGuard,cry,pin,archer,bloodlust,seal,hare,raven,catFoot,keenEye,bar"
 	super()
 
+## Sixty to the second, as the numbers here mean it.
+func step(n := 1) -> void:
+	for i in n:
+		main.step(T)
+		secs_played += T
+		_n += 1
+		if _n % 30 == 0: await get_tree().process_frame
+
 ## The ring made ready for one of them, the eye so much to his side.
 func _bare_ring(ids: Variant, arms: Array, shield := true, side := 0.6) -> void:
 	await step(2)

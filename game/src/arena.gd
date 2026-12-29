@@ -136,7 +136,7 @@ static func worn() -> Dictionary:
 		if Play.hand_kind_of(q) in Arms.SHOOTS: w.quiver = "quiver"
 	return w
 
-## The three runes he picked on the board (src/ui/runes.gd): here all there are are his to try.
+## The three runes he picked on the board (src/ui/rune_try.gd): here all there are are his to try.
 static func runes() -> void:
 	Play.S.runes = {}
 	for id: String in Runes.DEF: Play.S.runes[id] = 1

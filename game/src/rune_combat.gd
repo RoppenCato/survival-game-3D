@@ -2,7 +2,7 @@ class_name RuneCombat
 extends RefCounted
 ## What the runes of combat do (their list, their words and their numbers: Runes.DEF). fight.gd asks here in one line at each of his moves: `heavy` and `breaks` (the Stone-biter), `leapt` (the High Hand),
 ## `parried` (the Stone Guard), `bashed` (the War-cry), `nails` (the Nail), `fell` (the Raven-feeder); the Archer's Eye looks on by itself. A rune is spent only when it has done something to somebody.
-## What it did is seen on whom it was done to: a whirl over the head of one who is stunned, an eye stretched open over one who gives way, a long shaft through the foot of one who is nailed down.
+## What it did is seen on whom it was done to: a whirl over the head of one who is stunned, an eye stretched open over one who gives way, a nail over one who is nailed down, and the long shaft through his foot.
 
 static var _held: Array = []      ## those a rune has hold of: {b, what: "stun" | "afraid" | "nail", t: how long yet, all: how long in all, p, yaw}
 static var _beads: MultiMeshInstance3D
@@ -163,8 +163,9 @@ static func nails(b: Foe, u: Vector3) -> void:
 	var from := b.p + Vector3(0, b.K.tall * 0.42, 0) - w * 0.30
 	var foot := b.p + w * 0.55
 	foot.y = RuneFx.ground(foot.x, foot.z, foot.y)
+	var who := weakref(b)      # (the ring may take him away while it stands there)
 	RuneFx.add(m, secs, func(n: Node3D, k: float, _dt: float) -> void:
-		n.visible = is_instance_valid(b) and b.alive
+		n.visible = who.get_ref() != null and who.get_ref().alive
 		n.global_transform = Fight._shaft(foot, (foot - from).normalized())
 		n.global_position = foot - (foot - from).normalized() * (0.75 if k < 0.97 else 0.9)
 		n.scale = Vector3.ONE * 1.5)
@@ -301,11 +302,11 @@ const INK := Color("1d120b")
 ## Drawn by the HUD over those a rune has hold of. seen(p): where a place of the world is on the glass, or null.
 static func draw(c: CanvasItem, seen: Callable) -> void:
 	for q: Dictionary in _held:
-		if q.what == "nail" or not is_instance_valid(q.b) or q.b.d > 24.0: continue
+		if not is_instance_valid(q.b) or q.b.d > 24.0: continue
 		var at: Variant = seen.call(q.b.p + Vector3(0, float(q.b.K.get("top", q.b.K.tall)) + 0.62, 0))
 		if at == null: continue
 		var s := clampf(1.25 - q.b.d * 0.028, 0.72, 1.15) * (1.0 + 0.5 * maxf(0.0, 1.0 - (q.all - q.t) / 0.18))
-		(whirl if q.what == "stun" else eye).call(c, at, s, minf(1.0, q.t / 0.25), Main.it.sky.time)
+		{"stun": whirl, "afraid": eye, "nail": nail}[q.what].call(c, at, s, minf(1.0, q.t / 0.25), Main.it.sky.time)
 
 ## A painted whirl in an ink line: he does not know up from down.
 static func whirl(c: CanvasItem, at: Vector2, s := 1.0, a := 1.0, t := 0.0) -> void:
@@ -315,6 +316,15 @@ static func whirl(c: CanvasItem, at: Vector2, s := 1.0, a := 1.0, t := 0.0) -> v
 		line.append(at + Vector2.from_angle(u * TAU * 2.1 + t * 6.0) * (1.0 + 11.0 * u) * s)
 	c.draw_polyline(line, Color(INK, a), 6.8 * s, true)
 	c.draw_polyline(line, Color(0.94, 0.89, 0.77, a), 3.1 * s, true)
+
+## A ship's nail driven through a plank: he does not get away.
+static func nail(c: CanvasItem, at: Vector2, s := 1.0, a := 1.0, _t := 0.0) -> void:
+	for q: Array in [[INK, 3.4], [Color(0.94, 0.89, 0.77), 0.0]]:
+		var g: float = q[1]
+		var col := Color(q[0], a)
+		c.draw_colored_polygon(PackedVector2Array([at + Vector2(-2.2 - g * 0.6, -9) * s, at + Vector2(2.2 + g * 0.6, -9) * s, at + Vector2(1.6 + g * 0.6, 7) * s, at + Vector2(0, 13 + g) * s, at + Vector2(-1.6 - g * 0.6, 7) * s]), col)
+		c.draw_line(at + Vector2(-6.5 - g * 0.5, -10) * s, at + Vector2(6.5 + g * 0.5, -10) * s, col, (3.4 + g) * s, true)
+		c.draw_line(at + Vector2(-10 - g * 0.5, 3.5) * s, at + Vector2(10 + g * 0.5, 3.5) * s, col, (2.6 + g) * s, true)
 
 ## An eye stretched open: he is afraid.
 static func eye(c: CanvasItem, at: Vector2, s := 1.0, a := 1.0, t := 0.0) -> void:

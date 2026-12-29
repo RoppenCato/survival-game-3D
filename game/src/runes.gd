@@ -1,7 +1,7 @@
 class_name Runes
 extends RefCounted
 ## His runes (Robin, 2026-12-29, night: "more straightforward and clear to use/see in game"; "Order the Runes by combat, utility, gathering etc"; "you can use up to three runes at a time for now"):
-## one list, each rune one plain thing told in one sentence with its numbers. Three at the most are active, put on and off in the menu (src/ui/runes.gd) wherever he is. What a rune does stands with
+## one list, each rune one plain thing told in one sentence with its numbers. Three at the most are active, put on and off in the menu (src/ui/rune_flap.gd) wherever he is. What a rune does stands with
 ## its kind: src/rune_combat.gd, src/rune_utility.gd, src/rune_gathering.gd. One that has a wait counts it down here, and beside the bar of six it is seen going round (src/ui/charge.gd).
 ## The altar and the turning of the year are here too: at a season's end a beast is laid on his stones, a storm comes up, stones rise and he takes one; by morning the season has turned.
 ## Which runes there are but Robin's own, and all the numbers but his, are mine. docs/state/runes.md.
