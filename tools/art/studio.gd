@@ -4,6 +4,7 @@ extends SceneTree
 ## A job: {glb, out, views: ["side", "eye", ...], cell: [w, h], clip: "run", n: 10 (pictures along its time) or at: [seconds, ...],
 ##   wear: [mesh names; all when left out], tint: {mesh: "#rrggbb"}, hold: {"R" or "L": [a piece's name or its .glb, x, y, z, rx, ry, rz in degrees]} (in the fist as fig.gd holds it), hour: 11, high: metres the picture holds,
 ##   mid: height it looks at, label: text, lines: 1 (a mark on the ground each half metre), rest: 1 (the pose it is bound in), go: metres a second it walks over the ground}
+## Or many pieces set out as they will stand in the world: see scene_job.
 ## Views: front, side, back, left, three (from before, aside), eye (the game's: behind and above, 5.6 m), and "yaw,pitch,distance,fov" by hand.
 
 const VIEWS := {"front": [0.0, 0.05], "side": [-PI / 2, 0.05], "left": [PI / 2, 0.05], "back": [PI, 0.05], "three": [-0.75, 0.12], "threeback": [2.4, 0.18], "top": [0.0, 1.35], "low": [-0.9, -0.05]}
@@ -74,7 +75,8 @@ func go() -> void:
 	var jobs: Array = JSON.parse_string(FileAccess.get_file_as_string(arg("jobs")))
 	for j: Dictionary in jobs:
 		share = j.get("share", {})
-		if j.has("pieces"): await pieces_job(j)
+		if j.has("scene"): await scene_job(j)
+		elif j.has("pieces"): await pieces_job(j)
 		else: await one_job(j)
 	quit()
 
@@ -137,7 +139,7 @@ func recolour(mi: MeshInstance3D, tint: Color) -> void:
 	mi.material_override = paint(tint)
 
 func figure(j: Dictionary) -> Dictionary:
-	var key: String = j.glb + JSON.stringify(j.get("wear", [])) + JSON.stringify(j.get("tint", {})) + JSON.stringify(j.get("also", "")) + JSON.stringify(j.get("hold", {}))
+	var key: String = str(j.get("n", "")) + j.glb + JSON.stringify(j.get("wear", [])) + JSON.stringify(j.get("tint", {})) + JSON.stringify(j.get("also", "")) + JSON.stringify(j.get("hold", {}))
 	if figs.has(key): return figs[key]
 	var o := {}
 	var scenes := [j.glb]
@@ -200,13 +202,14 @@ func figure(j: Dictionary) -> Dictionary:
 	figs[key] = o
 	return o
 
-## The near mesh of a piece's .glb, painted as the game's shader wants it.
-func piece_of(path: String) -> ArrayMesh:
+## A mesh of a piece's .glb (0 near, 1 far), painted as the game's shader wants it.
+func piece_of(path: String, i := 0) -> ArrayMesh:
 	var d := GLTFDocument.new()
 	var st := GLTFState.new()
 	d.append_from_file(path, st)
 	var sc := d.generate_scene(st)
-	var q: MeshInstance3D = sc.find_children("*", "MeshInstance3D", true, false)[0]
+	var all := sc.find_children("*", "MeshInstance3D", true, false)
+	var q: MeshInstance3D = all[mini(i, all.size() - 1)]
 	recolour(q, Color.WHITE)
 	var m: ArrayMesh = q.mesh
 	m.custom_aabb = AABB()
@@ -259,6 +262,68 @@ func aim(view: String, j: Dictionary, h: int, dy := 0.0) -> void:
 	cam.fov = rad_to_deg(2.0 * atan(high / 2.0 / far))
 	var at := mid + Vector3(sin(v[0]) * cos(v[1]), sin(v[1]), cos(v[0]) * cos(v[1])) * far
 	cam.look_at_from_position(at, mid, Vector3.UP if v[1] < 1.3 else Vector3.BACK)
+
+## Many pieces set out on the ground as they will stand in the world, with a man among them, from any eye:
+## {scene: [[a shape's name or its .glb, x, y, z, turned in degrees, size, "far" or "near"], ...], eyes: [[from x, y, z, to x, y, z, lens], ...], cell, hour, wide: metres of ground, men: [[glb, x, y, z, turned, clip, at], ...], out: a picture an eye (_1, _2 ..), cost: 1}
+func scene_job(j: Dictionary) -> void:
+	for f in figs.values(): f.node.visible = false
+	var root_ := Node3D.new()
+	stand.add_child(root_)
+	var mat := Data.shader("thing", "", ["FADE", "GRAIN .25", "INK 1."])
+	var got := {}
+	var eye0 := Vector3(j.eyes[0][0], j.eyes[0][1], j.eyes[0][2])
+	var tris := 0
+	for q: Array in j.scene:
+		var at := Vector3(q[1], q[2], q[3])
+		var lod := 1 if (q[6] == "far" if q.size() > 6 else at.distance_to(eye0) > float(j.get("full", 40.0))) else 0
+		var key := "%s.%d" % [q[0], lod]
+		if not got.has(key): got[key] = piece_of(q[0], lod) if str(q[0]).ends_with(".glb") else Data.mesh(q[0], lod)
+		var mi := MeshInstance3D.new()
+		mi.mesh = got[key]
+		tris += (mi.mesh.surface_get_array_index_len(0) as int) / 3
+		mi.material_override = mat
+		root_.add_child(mi)
+		mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(q[4]) if q.size() > 4 else 0.0)).scaled(Vector3.ONE * (float(q[5]) if q.size() > 5 else 1.0)), at)
+	print("SCENE ", j.scene.size(), " pieces, ", tris, " faces")
+	for i in j.get("men", []).size():
+		var q: Array = j.men[i]
+		var o := figure({"n": i, "glb": q[0], "wear": q[7] if q.size() > 7 else []})
+		o.node.visible = true
+		o.node.position = Vector3(q[1], q[2], q[3])
+		o.node.rotation_degrees = Vector3(0, q[4], 0)
+		var c := clip_name(o.player, q[5]) if o.player else ""
+		if c != "":
+			o.player.play(c)
+			o.player.seek(float(q[6]), true)
+			o.player.pause()
+	sky.hour = float(j.get("hour", 11))
+	sky.tick(0.0, true)
+	ground.visible = not j.has("noground")
+	ground.scale = Vector3.ONE * float(j.get("wide", 400.0)) / 60.0
+	ground.material_override.set_shader_parameter("lines", 0.0)
+	ground.material_override.set_shader_parameter("slip", 0.0)
+	tag.text = ""
+	var cell: Array = j.get("cell", [1720, 720])
+	vp.size = Vector2i(int(cell[0]), int(cell[1]))
+	DirAccess.make_dir_recursive_absolute(j.out.get_base_dir())
+	for i in j.eyes.size():
+		var e: Array = j.eyes[i]
+		cam.fov = float(e[6]) if e.size() > 6 else 54.0
+		cam.look_at_from_position(Vector3(e[0], e[1], e[2]), Vector3(e[3], e[4], e[5]))
+		RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
+		RenderingServer.global_shader_parameter_set("uHero", Vector3(j.men[0][1], j.men[0][2], j.men[0][3]) if j.get("men", []).size() else Vector3(e[3], -50, e[5]))
+		sky.tick(0.0, true)
+		ink.foc = 1.0 / tan(deg_to_rad(cam.fov) / 2.0)
+		ink.sun_col = sky.now.sunCol
+		ink.night = sky.now.night
+		ink.sun = Vector3.ZERO
+		for k in 3: await process_frame
+		await RenderingServer.frame_post_draw
+		var im := vp.get_texture().get_image()
+		im.convert(Image.FORMAT_RGB8)
+		im.save_png(j.out if j.eyes.size() == 1 else "%s_%d.png" % [j.out.get_basename(), i + 1])
+	print("SHEET ", j.out)
+	root_.queue_free()
 
 func one_job(j: Dictionary) -> void:
 	for f in figs.values(): f.node.visible = false
