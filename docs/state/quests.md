@@ -28,16 +28,16 @@ A quest done before it was ever asked gives its things without the plaque. A gam
 "We should add some basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in the systems ... distributed randomly to islands. Random within reason of course." Code: `game/src/tasks.gd` (Angus, GD);
 words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 
-- **Twenty-four in home water:** three of Arnor's in chapter 0 (beams, the boars by the graves, five boars cut up; one at a time, and only once the story has nothing to ask), the rest in chapter 1.
+- **Twenty-one in home water:** two of Arnor's in chapter 0 (beams, the boars by the graves; one at a time, and only once the story has nothing to ask), the rest in chapter 1.
 - **Who asks is dealt anew in each game** among those whose calling it is (`by`), nobody more than two (the one smith up to three), spread over the villages: about seven in Brynjasmark, five in Dagnysnes, three in Torstensdal, two in Saltvik.
   What needs the cave, the mountain or the big island's beasts is asked there only (`HERE`). The deal is in the save (`S.tasks`).
 - **When** (`WHEN`, `PAST`): each once the thing it leads to is within reach (mushrooms when he has seen the cave, a stew when he knows the dish), never when it is already done. In the first village nobody asks before Old Aslak or Hallveig has spoken. Angelica and roseroot are not asked for in winter.
 - **At most two call (!) in a village at once, and he has at most five open.** A `?` stands over whoever waits to be told. What is brought is counted in the bag and handed over; a hunt or a making counts from when it was asked.
 - **What it pays** (Robin, 2026-12-29: "Quests shouldnt reward things like "10 arrows" etc. It should make more sense."): each teaches him something (`TEACHES`), or gives one thing worth having out of the hands of whoever asks: what they make, wear or
-  have on their table (`PAYS`; which, mine): Arnor a belt pouch for the beams and a wool hood for the boars, a sack for the boars in the field, a wool cloak for wolves, bracers for leather, the smith three throwing axes for a flint axe shown to him; the south pays silver,
+  have on their table (`PAYS`; which, mine): Arnor a belt pouch for the beams and a wool hood for the boars, a wool cloak for wolves, bracers for leather, the smith three throwing axes for a flint axe shown to him; the south pays silver,
   the north copper and warm things. Never arrows, never a heap of what he picks up himself. `bot=tasks_test` counts any arrow as a fault.
 - **What they teach** (Robin's, the same day; test `bot=learnt`):
-  - **Five boars cut up at a butcher's table** (Arnor), five deer, five wolves: from then on he cuts that beast up where it fell, with what he has in hand, for half (`butchery.gd`). What he cut up before he was asked counts, but for the last two (mine).
+  - Cutting a beast up where it fell is no quest any more but an achievement (Robin, the night of 2026-12-29): `feats.md`.
   - **Ten felled with a thrown axe** (the smith, once he has held one): the rune **the Stray**, `docs/state/runes.md`.
   - **Two things brought for one dish** (`too` in `tasks.json`): four angelica and two venison for **venison in leaves** (long breath), in the north mushrooms and venison for **reindeer stew** (health, and the cold bites less for twenty minutes). He gets one to taste and knows the dish.
   - **The lost necklace** in the wolves' cave: on the shore of the black water under the rope bridge (`Cave.BEADS`), off every way that leads through; it gleams now and then when his light is near. It may be found before anybody asks. He keeps it: round his neck, +10 health.

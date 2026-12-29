@@ -27,6 +27,7 @@ static var at := Vector3.ZERO
 ## What he picked: against whom, with what, in what (wear: one of WEAR, or "own": `on`), how hard; shield: true is the plain one; they: how the men are dressed (Garb.MEN), "" as their kind is.
 static var O := {"who": {"axeman": 1}, "arms": ["ironSword", "flintSpear", "flintAxe", "elmBow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false, "on": {}, "they": "", "arrows": "arrow", "runes": {"on": [], "full": false}}
 static var foes: Array[Foe] = []
+static var there := ""           ## the water whose beasts these are ("": the one that stands)
 static var st := "rest"          ## rest, fight, won
 static var t := 0.0
 static var round_ := 0

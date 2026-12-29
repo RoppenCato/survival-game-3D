@@ -331,7 +331,12 @@ func brawl(most := 80.0) -> bool:
 				if hold > 0.0: hold = maxf(hold, 0.12)      # held until the blow has gone by
 				continue
 			q.done = true
-			if Play.S.gear.get("shield") and not (f.st == "charge" and randf() < 0.4):
+			if f.k == "wolf" and Play.S.get("torch_on") and f.d < 3.2 and randf() < 0.6:      # the fire in its face
+				button(MOUSE_BUTTON_RIGHT)
+				await step(2)
+				click()
+				hold = 0.4
+			elif Play.S.gear.get("shield") and not (f.st == "charge" and randf() < 0.4):
 				button(MOUSE_BUTTON_RIGHT)
 				hold = 0.6
 				if main.args.has("tell"): say("      %s %s at %.1f m: guard asked %.2f s in, rmb %s, one %s" % [f.k, f.st, f.d, f.t, Fight.rmb, h().one.get("n", "-")])
@@ -351,6 +356,20 @@ func brawl(most := 80.0) -> bool:
 			click()
 			n += 1
 			click_t = 0.75 if n % 3 == 0 else 0.32 + randf() * 0.14
+		if Play.S.hp < 45.0 and l.size() > 1 and b.k == "wolf" and not b.cave and Play.count("torch") and not Play.S.get("torch_on"):      # too many for him: fire, and a bite of meat behind it
+			_stop()
+			button(MOUSE_BUTTON_RIGHT, false)
+			hold = 0.0
+			tap(KEY_T)
+			await secs(1.0)
+			var t1 := secs_played
+			while Play.S.hp < 80.0 and secs_played - t1 < 25.0 and not h().down:
+				if Digest.owed < 1.0: await eat()
+				await secs(0.5)
+			say("   behind his torch for %.0f s, health %.0f" % [secs_played - t1, Play.S.hp])
+			if Play.S.get("torch_on"): tap(KEY_T)
+			await secs(0.3)
+			continue
 		if Play.S.hp < 42.0 and secs_played - ate > 6.0 and b.d > 3.0:
 			ate = secs_played
 			await eat()

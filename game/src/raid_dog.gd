@@ -16,7 +16,7 @@ var _teeth := 0.0
 static func make(x: float, z: float, face_: float) -> RaidDog:
 	var b := Beasts.make("wolf", x, z, {"once": true, "keep": true, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "wk": 1.0})
 	b.K = b.K.merged({"n": "Dog", "hp": 32.0, "dmg": 6.0, "name": "dog"}, true)
-	b.K.erase("fears")
+	for q: String in ["fears", "flanks", "bites"]: b.K.erase(q)
 	b.hp = 32.0
 	b.most = 32.0
 	b.fig.scale = Vector3.ONE * 0.74

@@ -14,7 +14,7 @@ def mouth(who, v, size):
     return f, g * 1 / np.sqrt(1 + (f / 4200) ** 6)
 
 
-def one(n, bpm, notes, who, vowel, r, straight, air, slide):
+def one(n, bpm, notes, who, vowel, r, straight, air, slide, rise=(.22, .4), fall=(.25, .5)):
     """A singer's line."""
     q = 100; m = int(n / SR * q); T = np.arange(m) / q; beat = 60 / bpm; late = r.normal(.03, .035); L = [(at * beat + late + r.normal(0, .012), d * beat, midi_) for at, d, midi_ in notes]
     if not L: return np.zeros(n)
@@ -22,7 +22,7 @@ def one(n, bpm, notes, who, vowel, r, straight, air, slide):
     for k, (a, d, p) in enumerate(L):
         i, j = int(a * q), int((a + d) * q); nxt = L[(k + 1) % len(L)][0] + (n / SR if k + 1 == len(L) else 0); joined = nxt - (a + d) < .12; idx = np.arange(i, j) % m; pitch[idx] = p; u = np.linspace(0, 1, len(idx)); t = np.arange(len(idx)) / q
         prev = L[k - 1]; tied = (a - (prev[0] + prev[1])) % (n / SR) < .12 if len(L) > 1 else False
-        e = np.minimum(1, t / r.uniform(.22, .4)) ** 1.3 if not tied else .8 + .2 * np.minimum(1, t / .15); tail = r.uniform(.25, .5) if not joined else .08; e = e * (np.minimum(1, (d - t) / tail).clip(0, 1) ** 1.2 if not joined else 1); e = e * (.82 + .18 * np.sin(np.pi * u)); amp[idx] = np.maximum(amp[idx], e)
+        e = np.minimum(1, t / r.uniform(*rise)) ** 1.3 if not tied else .8 + .2 * np.minimum(1, t / .15); tail = r.uniform(*fall) if not joined else .08; e = e * (np.minimum(1, (d - t) / tail).clip(0, 1) ** 1.2 if not joined else 1); e = e * (.82 + .18 * np.sin(np.pi * u)); amp[idx] = np.maximum(amp[idx], e)
     ok = np.flatnonzero(~np.isnan(pitch)); pitch = np.interp(np.arange(m), np.concatenate([ok - m, ok, ok + m]), np.tile(pitch[ok], 3))
     k = np.hanning(max(3, int(slide * q))); k /= k.sum(); w = len(k); pitch = np.convolve(np.concatenate([pitch[-w:], pitch, pitch[:w]]), k, "same")[w:-w]
     def drift(sec, size): c = int(n / SR / sec) + 1; v = r.normal(0, size, c); return np.interp(T, np.linspace(0, n / SR, c + 1), np.append(v, v[0]))
@@ -37,9 +37,9 @@ def one(n, bpm, notes, who, vowel, r, straight, air, slide):
     z = r.standard_normal(n); X = np.fft.rfft(z); w = np.fft.rfftfreq(n, 1 / SR); z = np.fft.irfft(X * np.interp(w, fa, (ga + gb) / 2) * np.minimum(1, w / 900), n); y = y / (np.sqrt((y ** 2).mean()) + 1e-9); z = z / np.sqrt((z ** 2).mean()); return (y + z * lin(air)) * A
 
 
-def sing(n, bpm, text, who="men", many=8, vowel=("o", "a"), seed=1, straight=.6, air=-24, slide=.16, bar=1, wide=.8):
-    """That many singers on one line; `text` may be a list of notes [(beat, beats, midi)]."""
+def sing(n, bpm, text, who="men", many=8, vowel=("o", "a"), seed=1, straight=.6, air=-24, slide=.16, bar=1, wide=.8, **how):
+    """That many singers on one line; `text` may be a list of notes [(beat, beats, midi)]. rise, fall: seconds a note takes to come and to go (a slow choir; men who chant are quicker)."""
     r = np.random.default_rng(seed); notes = [((bar - 1) * 4 + at, d, p) for at, d, p in (line(text) if isinstance(text, str) else text) if p is not None]; out = np.zeros((n, 2))
     for k in range(many):
-        y = one(n, bpm, notes, who, vowel, r, straight, air, slide); pan = (k / max(1, many - 1) * 2 - 1) * wide * .9 + r.normal(0, .05); a = (np.clip(pan, -1, 1) + 1) * np.pi / 4; out += np.stack([y * np.cos(a), np.roll(y, int(r.uniform(0, .004) * SR)) * np.sin(a)], 1) * lin(r.uniform(-4, 0))
+        y = one(n, bpm, notes, who, vowel, r, straight, air, slide, **how); pan = (k / max(1, many - 1) * 2 - 1) * wide * .9 + r.normal(0, .05); a = (np.clip(pan, -1, 1) + 1) * np.pi / 4; out += np.stack([y * np.cos(a), np.roll(y, int(r.uniform(0, .004) * SR)) * np.sin(a)], 1) * lin(r.uniform(-4, 0))
     return out / (np.abs(out).max() + 1e-9)

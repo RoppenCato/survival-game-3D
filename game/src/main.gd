@@ -457,6 +457,7 @@ func _put_away() -> void:
 	UI.dirty()
 
 func _torch() -> void:
+	if BeltLamp.pressed(): return
 	if Play.S.torch_on: Play.S.torch_on = false
 	elif Play.count("torch"):
 		var k = Play.hand_kind_of(Play.in_hand())

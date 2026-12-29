@@ -193,7 +193,7 @@ static func fresh() -> void:
 		Play.S.seen["r_" + r.it] = 1
 		l.append(r.it)
 	if l.is_empty(): return
-	if made_news and made_news[-1].age == 0.0: l = made_news.pop_back().of + l       # not told yet: told together
+	if made_news and made_news[-1].age == 0.0 and not made_news[-1].has("feat"): l = made_news.pop_back().of + l       # not told yet: told together
 	# three at most, first what a quest waits for; the rest are marked in the bag
 	var open_ := Quests.open_list().map(func(q): return q.id)
 	var waits := JSON.stringify(Quests.all().filter(func(q): return q.id in open_).map(func(q): return q.get("done")))

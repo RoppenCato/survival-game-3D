@@ -1,13 +1,15 @@
 class_name Butchery
 extends RefCounted
-## The beast cut up. At a table with the knife that lies on it (Robin, 2026-12-29: "the knife should lie there on the table, and that is the one he uses"), and, once somebody has taught him, where it fell,
-## with the weapon he has, for half of what a table gives (Robin, the same day). Who carries what, and the table itself, are Fight's; the quests that teach it are Tasks'.
+## The beast cut up. At a table with the knife that lies on it (Robin, 2026-12-29: "the knife should lie there on the table, and that is the one he uses"), and, once he has the
+## achievement for it (Feats: five boars, five deer, five wolves, four reindeer at a table), where it fell, with the weapon he has, for half of what a table gives; for all of it with the rune of the clean cut
+## (Robin, that night). Who carries what, and the table itself, are Fight's.
 
 const KNIFE := "butcherKnife"
 const LIES := Vector3(0.70, 0.915, 0.23)      ## where on a table, by its own middle (Borne.board), clear of the beast; and how it is turned there
 const FAR := 45.0
 const CUTS := 4                               ## at a table; three out in the field
-const FIELD := {"boar": {"boarMeat": 2, "leather": 1, "sinew": 1}, "deer": {"venison": 2, "leather": 1}, "wolf": {"wolfPelt": 1}}
+const FIELD := {"boar": {"boarMeat": 2, "leather": 1, "sinew": 1}, "deer": {"venison": 2, "leather": 1}, "wolf": {"wolfPelt": 1},
+	"reindeer": {"venison": 2, "reindeerHide": 1}}
 const HOLD := 0.32                            ## E held so long by a body is the knife; let go before, it is taken up
 
 static var _knives := {}      ## {table's place: the node}
@@ -57,14 +59,22 @@ static func cuts_with() -> bool: return Play.tool is String and Play.tool == KNI
 
 # ---- out in the field ----
 
-static func knows(kind: String) -> bool: return Play.S.did.has("learnt:field:" + kind)
+## What it is to the knife: the north's deer are reindeer (Beasts._reindeer), and in all else they do they are deer.
+static func kind(b: Foe) -> String: return "reindeer" if b.fig and b.fig.kind == "reindeer" else b.k
+
+static func knows(k: String) -> bool: return Play.S.did.has("learnt:field:" + k)
+
+## All of it, as at a table (the rune), or half.
+static func clean() -> bool: return Runes.on("cleanCut")
+
+static func told(_b: Foe) -> String: return "Held: butcher it here" if clean() else "Held: butcher it here, for half as much"
 
 ## What he does it with: what he has in his hand, else the first blade he carries.
 static func blade() -> Variant:
 	for it in [Play.in_hand(), Play._first(["sword"]), Play._first(["axe"])]: if it and Play.hand_kind_of(it) in ["sword", "axe"]: return it
 	return null
 
-static func can(b: Foe) -> bool: return FIELD.has(b.k) and knows(b.k) and blade() != null
+static func can(b: Foe) -> bool: return FIELD.has(kind(b)) and knows(kind(b)) and blade() != null
 
 static func field(b: Foe) -> void:
 	if b == null or not is_instance_valid(b) or b.held or not Main.it.hero.one.is_empty(): return
@@ -93,12 +103,12 @@ static func _cut(b: Foe, n: int) -> void:
 	h.act("pickup", o)
 
 static func _done(b: Foe) -> void:
-	var gives: Dictionary = FIELD[b.k].duplicate()
-	var times := int(Play.S.did.get("field:" + b.k, 0))
-	if b.k == "wolf" and times % 2 == 1: gives.leather = 1      # half of three
+	var what_ := kind(b)
+	var gives: Dictionary = (Data.items().CUTS if clean() else FIELD)[what_].duplicate()
+	var times := int(Play.S.did.get("field:" + what_, 0))
+	if what_ == "wolf" and times % 2 == 1 and not clean(): gives.leather = 1      # half of three
 	var at := b.fig.bone("chest").origin if b.fig else b.p
 	Fight.arrows_back(b)
-	var kind := b.k
 	_job = null
 	Beasts.spent(b)
 	Play.work(null)
@@ -108,8 +118,8 @@ static func _done(b: Foe) -> void:
 			var what := q
 			Bits.it.to_him(Bits.shape_of(q), at + Vector3(0, 0.3, 0), func() -> void: Play.give(what, 1), i * 0.1)
 			i += 1
-	if Play.S.has("seen"): Play.S.seen[kind] = 1
-	Play.did("field:" + kind)
+	if Play.S.has("seen"): Play.S.seen[what_] = 1
+	Play.did("field:" + what_)
 	Play.save()
 
 static var _job: Foe = null      ## the beast he is at out there, and which cut comes next
