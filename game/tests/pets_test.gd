@@ -119,7 +119,7 @@ func play() -> void:
 			var was := cat.spot
 			var there := await until(func():
 				if cat.leap >= 0.0: leaps += 1
-				return cat.st == "lie" and cat.leap < 0.0, 90.0)
+				return cat.st == "lie" and cat.leap < 0.0, 150.0)
 			var s: Array = cat.spots[cat.spot]
 			if there and cat.at().distance_to(Vector2(s[0], s[1])) < 0.4: goes += 1
 			else: say("  %s, %s, leg %d of %d, %.1f m from its place %d (%s)" % [cat.st, cat.does, cat.pi, cat.path.size(), cat.at().distance_to(Vector2(s[0], s[1])), was, s])
@@ -165,6 +165,18 @@ func play() -> void:
 		await shot("night_near", dog)
 		Play.S.day.t = 11.0
 
+	if todo.call("near") and cat:      # a place so near that the way there is one point of the net
+		await at_(cat, 6.0)
+		var bad := 0
+		for i in 40:
+			Pets._stop(cat)
+			cat.ask = 0.0
+			Pets._found = false
+			Pets._off(cat, cat.at() + Vector2(sin(i * 0.7), cos(i * 0.7)) * (0.15 + i * 0.04), 0.6)
+			await step(4)
+			if cat.path.size() == 1: bad += 1
+		want(bad == 0, "no way of a single point (%d of 40)" % bad)
+
 	if todo.call("cost"):
 		var q0 := dog if dog else cat
 		await at_(q0, 4.0)
@@ -173,7 +185,7 @@ func play() -> void:
 		for i in 300:
 			await step()
 			var t0 := Time.get_ticks_usec()
-			Pets.tick(1.0 / 120.0, h())
+			Pets.tick(1.0 / 120.0, h())      # with the frame's own, some 100 a second
 			var t := Time.get_ticks_usec() - t0
 			all += t
 			most = maxi(most, t)

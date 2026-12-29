@@ -185,10 +185,12 @@ func play() -> void:
 				else: key(KEY_W, false)
 				if i % 90 == 0: look(h().p.x + sin(i * 0.02) * 9.0, h().p.z + cos(i * 0.02) * 9.0)
 				await step()
+				var was := Critters._in.duplicate()
 				var t0 := Time.get_ticks_usec()
 				Critters.tick(1.0 / 240.0)
 				var t := Time.get_ticks_usec() - t0
 				all += t
+				if t > 500: say("    %d in one frame: looks %s, %s" % [t, Critters._look > 1.09, was.keys().filter(func(k): return was[k] != Critters._in[k] + 1.0 / 240.0 and absf(was[k] - Critters._in[k]) > 0.01)])
 				most = maxi(most, t)
 				n += 1
 			key(KEY_W, false)

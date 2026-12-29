@@ -93,7 +93,7 @@ static func _due(k: String, dt: float) -> bool:
 	if only and only != k: return false
 	_in[k] -= dt * (RAT_BY_NIGHT if k == "rat" and Sky3.now.night > 0.5 else 1.0)
 	if _in[k] > 0.0 or all[k].size() >= WHEN[k].most: return false
-	_in[k] = 0.7
+	_in[k] = 0.16 if k != "rat" else 0.6      # two places are looked at, and two others a moment later: never many in one frame
 	return _may(k)
 
 static func _wait(k: String) -> void: _in[k] = randf_range(WHEN[k].every[0], WHEN[k].every[1])
@@ -261,7 +261,7 @@ static func _bee(o: One, dt: float) -> void:
 
 static func _firefly_comes(dt: float) -> void:
 	if not _due("firefly", dt): return
-	for i in 4:
+	for i in 2:
 		var s := _ahead(4.0, 15.0, 1.6)
 		if not _grass(s) or _village < 14.0: continue
 		var o := _put("firefly", s)
@@ -287,7 +287,7 @@ static func _firefly(o: One, dt: float) -> void:
 
 static func _mouse_comes(dt: float) -> void:
 	if not _due("mouse", dt): return
-	for i in 6:      # over a bare place, from the grass on one side of it to the grass on the other
+	for i in 2:      # over a bare place, from the grass on one side of it to the grass on the other
 		var m := _ahead(4.0, 8.0, 0.8)
 		if not _low(m) or Land.coast(m.x, m.y) < 5.0 or not _outside(m.x, m.y) or absf(Land.height(m.x, m.y) - Wild.p.y) > 2.0: continue
 		var a := atan2(m.x - Wild.p.x, m.y - Wild.p.z) + (PI / 2.0 if randf() < 0.5 else -PI / 2.0) * (0.8 + randf() * 0.3)
@@ -335,7 +335,7 @@ static func _rat_comes(dt: float) -> void:
 	if _village > 22.0 or not _due("rat", dt): return
 	var L: Array = Things.walls_in(Rect2(Wild.p.x - 14.0, Wild.p.z - 14.0, 28.0, 28.0)).filter(func(q: Array) -> bool: return q[5] - q[6] > 2.5 and q[5] - q[6] < 6.0 and Vector2(q[2] - q[0], q[3] - q[1]).length() > 1.6)
 	L.shuffle()
-	for q: Array in L.slice(0, 8):
+	for q: Array in L.slice(0, 3):
 		var a := Vector2(q[0], q[1])
 		var b := Vector2(q[2], q[3])
 		var m := (a + b) / 2.0
@@ -382,7 +382,7 @@ static func _rat(o: One, dt: float) -> void:
 
 static func _crab_comes(dt: float) -> void:
 	if Land.coast(Wild.p.x, Wild.p.z) > 16.0 or not _due("crab", dt): return
-	for i in 7:
+	for i in 2:
 		var s := _ahead(5.8, 12.0, 1.3)
 		var k := Land.coast(s.x, s.y)
 		if k < 0.2 or k > 2.0 or Land.height(s.x, s.y) > 1.1 or Land.height(s.x, s.y) < 0.03 or Wild._steep(s.x, s.y) > 0.45 or not Wild._open(s.x, s.y, 0.15): continue
@@ -419,6 +419,9 @@ static func _crab(o: One, dt: float) -> void:
 	o.v = lerpf(o.v, want, 1.0 - exp(-12.0 * dt))
 	o.go = clampf(o.v / 0.5, 0.0, 1.0)
 	o.ph += dt * (7.0 + 24.0 * o.go)
+	if o.v < 0.01 and o.grow >= 1.0:
+		_row("crab", o)
+		return
 	var x := o.p.x + cos(o.yaw) * o.v * o.c * dt
 	var z := o.p.z - sin(o.yaw) * o.v * o.c * dt
 	var h := Land.height(x, z)
@@ -446,13 +449,13 @@ static func _aside(o: One, w: Vector2, k: float, dt: float) -> void:
 
 static func _fry_comes(dt: float) -> void:
 	if not _due("fry", dt): return
-	for i in 8:
+	for i in 2:
 		var s := _ahead(4.5, 14.0, 1.6)
 		var d := Waves.depth(s.x, s.y)
 		if d < 0.32 or d > 1.15 or absf(Waves.level(s.x, s.y) - Wild.p.y) > 3.0 or not Wild._open(s.x, s.y, 0.3): continue
 		var o := _put("fry", s)
 		o.t = 1.0 + randf() * 3.0
-		for j in randi_range(6, 10): o.L.append([Vector3((randf() - 0.5) * 0.9, (randf() - 0.5) * 0.16, (randf() - 0.5) * 1.3), randf(), 0.8 + randf() * 0.5])
+		for j in randi_range(6, 10): o.L.append([Vector3((randf() - 0.5) * 0.9, (randf() - 0.5) * 0.16, (randf() - 0.5) * 1.3), randf(), 0.8 + randf() * 0.5, -INF])
 		_wait("fry")
 		return
 
@@ -467,16 +470,14 @@ static func _fry(o: One, dt: float) -> void:
 		o.st = ""
 		o.t = 1.5 + randf() * 3.0
 		o.c = o.yaw + (randf() - 0.5) * 2.4
-	var x := o.p.x + sin(o.c) * 0.9
-	var z := o.p.z + cos(o.c) * 0.9
-	var deep := Waves.depth(x, z)
+	if int(o.a.x) % 6 == 0 or o.a.x < 2.0: o.b.y = Waves.depth(o.p.x + sin(o.c) * 0.9, o.p.z + cos(o.c) * 0.9)      # how deep it is ahead: asked now and then
+	var deep := o.b.y
 	if deep < 0.28 or deep > (3.2 if o.st == "dart" else 1.7): o.c += 2.6 * dt * (1.0 if o.own > 0.5 else -1.0) * (3.0 if o.st == "dart" else 1.0)      # along the shallows, not out of them
 	_turn(o, o.c, 9.0 if o.st == "dart" else 2.5, dt)
 	o.v = lerpf(o.v, 5.2 if o.st == "dart" else 0.28 + 0.2 * o.own, 1.0 - exp(-(9.0 if o.st == "dart" else 2.0) * dt))
 	var nx := o.p.x + sin(o.yaw) * o.v * dt
 	var nz := o.p.z + cos(o.yaw) * o.v * dt
-	var here := Waves.depth(nx, nz)
-	if here > 0.2:
+	if deep > 0.2 or Waves.depth(nx, nz) > 0.2:
 		o.p.x = nx
 		o.p.z = nz
 	var y := Waves.level(o.p.x, o.p.z)
@@ -484,9 +485,13 @@ static func _fry(o: One, dt: float) -> void:
 	o.grow = minf(1.0, o.grow + dt * 1.5) if o.b.x == 0.0 else o.grow - dt * 3.0
 	o.gone = o.grow <= 0.0
 	o.ph += dt * (9.0 + o.v * 14.0)
+	o.a.x += 1.0
+	var nr := 0
 	for q: Array in o.L:
 		var at := o.p + (q[0] as Vector3).rotated(Vector3.UP, o.yaw) + Vector3(sin(Sky3.time * 0.8 + q[1] * 20.0), 0, cos(Sky3.time * 0.7 + q[1] * 30.0)) * 0.10
-		var low := Land.height(at.x, at.z) + 0.06
+		nr += 1
+		if q[3] == -INF or (int(o.a.x) + nr) % 8 == 0: q[3] = Land.height(at.x, at.z) + 0.06
+		var low: float = q[3]
 		at.y = clampf(y - 0.07 - 0.10 * q[1] + q[0].y * 0.5, low, maxf(low, y - 0.05))
 		(rows.fry as Wild.Row).put([at.x, at.y, at.z, SIZE.fry * q[2] * o.grow, o.yaw + sin(Sky3.time * 1.3 + q[1] * 40.0) * 0.25, 0.0, o.ph + q[1] * 9.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
@@ -494,7 +499,7 @@ static func _fry(o: One, dt: float) -> void:
 
 static func _squirrel_comes(dt: float) -> void:
 	if Wild.trees.is_empty() or not _due("squirrel", dt): return
-	for i in 6:
+	for i in 2:
 		var t: Array = Wild.trees.pick_random()
 		var at: Vector3 = t[0]
 		if t[2] < 9.0 or t[2] > 20.0 or t[1] < 6.0 or t[3] == "spruce" and randf() < 0.8 or absf(at.y - Wild.p.y) > 4.0: continue
@@ -565,7 +570,7 @@ static func _squirrel(o: One, dt: float) -> void:
 
 static func _hedgehog_comes(dt: float) -> void:
 	if _village > 60.0 and Wild.wood < 0.05 or not _due("hedgehog", dt): return
-	for i in 8:
+	for i in 2:
 		var s := _ahead(5.0, 13.0, 1.0)
 		if not _low(s) or Land.coast(s.x, s.y) < 5.0 or not Wild._open(s.x, s.y, 0.3) or not _outside(s.x, s.y) or Land.fresh(s.x, s.y) != null or absf(Land.height(s.x, s.y) - Wild.p.y) > 3.0: continue
 		var o := _put("hedgehog", s)
@@ -696,7 +701,7 @@ static func posts(x: float, z: float, r: float) -> Array:
 ## Sparrows live with people: a little flock down in the yard, from under one roof and up to another.
 static func _sparrow_comes(dt: float) -> void:
 	if Wild.roofs.is_empty() or Wild.flocks.any(func(f: Wild.Flock) -> bool: return f.kind == "sparrow") or not _due("sparrow", dt): return
-	for i in 8:
+	for i in 2:
 		var s := _ahead(8.0, 19.0, 1.4)
 		if Land.coast(s.x, s.y) < 4.0 or absf(Land.height(s.x, s.y) - Wild.p.y) > 4.0 or not _low(s) or not Wild._open(s.x, s.y, 0.5) or not _outside(s.x, s.y) or Wild._steep(s.x, s.y) > 0.35: continue
 		if not Wild.roofs.any(func(o: Array) -> bool: return Vector2(o[0].x - s.x, o[0].z - s.y).length() < 24.0): continue
@@ -769,7 +774,7 @@ static func _bare(s: Vector2) -> bool:
 
 static func _wagtail_comes(dt: float) -> void:
 	if lone.filter(func(q: Lone) -> bool: return q.kind == "wagtail").size() >= WHEN.wagtail.most or not _due("wagtail", dt): return
-	for i in 6:
+	for i in 2:
 		var s := _ahead(8.0, 17.0, 0.9)
 		if not _bare(s): continue
 		var q := _alone("wagtail")

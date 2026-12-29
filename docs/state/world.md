@@ -17,7 +17,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 | `flame.gd` | a flame |
 | `folk.gd` (Folk) | the people and their day |
 | `lights.gd` (Lights) | which few fires, lamps and lit windows are real lights just now |
-| `cave.gd` (Cave), `cave_life.gd`, `cave_deep.gd`, `cave_dress.gd`, `cave_small.gd` | the cave under the mountain; its water, mist, bats, drops; the rope bridge, the black water, what draws back; what lies, hangs and grows in it; its small beasts |
+| `cave.gd` (Cave), `cave_life.gd`, `cave_deep.gd`, `cave_dress.gd`, `cave_small.gd`, `cave_vermin.gd` | the cave under the mountain; its water, mist, bats, drops; the rope bridge, the black water, what draws back; what lies, hangs and grows in it; its small beasts |
 
 | `cap.gd` (Cap) | the cloud that some mornings lies round the big mountain's top |
 
@@ -95,13 +95,28 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   flicker), bare earth under its boards (`Land.floored`).
 - **A moored boat has a lid** (`Village._lid`, `boat_lid.gdshader`): it writes only depth, before the sea, so no water stands in her. The player's own is
   kept dry by the sea's shader (`Sea.hull`), which knows one boat.
+- **He stands on what looks as if one could stand on it** (`tops.gd`; Robin, 2026-12-29: "A lot of things dont seem to be able to jump upon, like big rocks, boats etc. Like theres an invicible wall."): rocks, stumps, tables,
+  barrels, boats at the jetties, stone walls, fences, roofs. Each shape has a map of its own height at every hand's breadth (`data/home/tops.bin`), so his feet are on its real top and what stops him is its real
+  outline; steeper than 55 degrees he slides off. **Beasts and other people go by the round solids as before**, so a man up on a boulder or a roof is out of a wolf's reach (mine: leave it so until it is abused).
+  Others ask `Tops.floor_at(x, z, y)` and `Tops.bar(...)`. **After a new or changed shape: `sh tools/world/tops.sh`.** Trees, bushes and what bends have none.
+- **The life of the open land** (Robin, 2026-12-29: "some more wildlife to the open world. It needs to be obvious that they cant be killed tho, but like small rats around houses (rare) or mice/insects in the wild. Crabs by
+  the ocean, fish. Small birds in trees and around houses. Cats and Dogs that people own"; which, how many and every number are mine). None of it is in the fight: no life, no aim, no word under E but for the pets.
+  - `wild.gd`: flocks (finches, tits, waders), hares (**they had never been seen before 2026-12-29:** their rule asked for a kind of ground that is not there), butterflies, dragonflies by lakes, fish that leap, the gulls.
+  - `critters.gd`: grasshoppers out of the grass before his feet; bumblebees at the bushes; six or seven fireflies on a summer night, away from houses; a mouse over a path; a rat along a house wall, rare, oftener after
+    dark; crabs that go sideways into the sea; shoals of small fish in shallows and lakes that dart off; a red squirrel that is up its tree, always on the far side of him; a hedgehog at dusk that is a ball while he stands
+    by; sparrows in the yards; a robin on the fence posts; a wagtail that runs before him along the way. `WHEN` has season, hours, weather and how often of each, `FLEES` how near he comes, `SIZE` how much larger than
+    life they are drawn. In winter only rat, squirrel, robin and sparrows. The shapes: `tools/sculpt/critters.py` (`sh tools/world/cave_shapes.sh critters [name]`), moved in `critter.gdshaderinc`; the birds are `wild.gd`'s.
+  - `pets.gd`: five dogs and six cats in five villages, each somebody's own (`OWN`; in other waters by lot). A dog goes with its owner, lies by the fire at night, barks at a stranger until it has smelt him and comes to
+    meet him from then on (kept in the save); a cat sleeps on crates and barrels and by the hearth. E pats them; a cat has enough after two to four strokes. If he swings, they leap aside. They have no names (`LORE?`).
+    Figures: `sh tools/sculpt/pets.sh [dog|cat]`, then `sh tools/check.sh`.
 - **The loom does not thin out** when the eye is near, as other things do (`STAYS` in `thing.gdshaderinc`): from the front the weavers wove the air.
 - **The cave** (made anew 2026-12-28, for Robin: "the cave didnt feel big and scary"; the lay-out and the numbers are mine) lies at `Cave.AT` (2700, 42, 0). It is a list of halls, ways, holes and
   things in `assets/world/cave.json`; **`sh tools/world/cave.sh`** carves, lights and packs it into `game/data/cave.res` in half a minute (`cave.js` with `cave_rock.js`, `cave_lay.js` and `cave_dress.js`, then
   `tools/export/cave.gd`; it says how long, narrow and high all came out, and a `!` for a point of the way with no floor).
-  - **The way:** 299 m, 103 s at a run (131 m before): the way in, a crack, a hall under a hole in the roof (one wolf), a second crack, the great hall of pillars about the pool (two) with the old bed off
-    it (one), a low way, **the deep** (68 by 39 m, 32 high) with the fall and the rope bridge over the abyss (two beyond), a last long crack, and the oak's hall in full day with Hogni against its wall.
-    41 m of it he goes bent (`Cave.low`: a roof under 1.9 m; at the least 1.4 high, 1.16 wide): 1.7 m/s, no leap, no dash. Elsewhere he runs at 0.78 of his pace (`Cave.PACE`).
+  - **The way:** 283 m. Robin, 2026-12-29: "There should be shorter tunnels in the caves, maybe one long, but not lots of them." So halls follow on halls: between the great ones lie small ones (`mid..` in `cave.json`,
+    dressed as what the way there was) with openings one walks through upright. **One squeeze** of three metres after the first wolf, and **one long crack**, the last, to Hogni; 16 m in all that he goes bent (`Cave.low`:
+    a roof under 1.9 m; at the least 1.4 high): 1.7 m/s, no leap, no dash. Elsewhere he runs at 0.78 of his pace (`Cave.PACE`). In order: the way in, the hall under a hole in the roof (one wolf), the great hall of
+    pillars about the pool (two) with the old bed off it (one), **the deep** (68 by 39 m, 32 high) with the fall and the rope bridge over the abyss (two beyond), the crack, and the oak's hall in full day.
   - **The bridge** (`cave_deep.gd`): 22 m, old, holds always; its boards are a floor in `Cave.height` (`deck`), its ropes are walls he can only leap over. **Over the edge** he falls 25 m into black water
     unhurt (mine: no punishment), the torch goes out, and from the shore under the shaft of day a way of 66 m winds up to the ledge he came from (32 s). The black water lies at the sea's own height, so he swims in
     it as anywhere (`Sea.level` is 0 there). While he is down there the bridge is no floor of his (`_under_it`); others ask `Cave.stands`. Wolves do not go over the lip (`Beasts.keep_off`).
@@ -117,9 +132,10 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
     the low way and the deep the troll's: a hand pressed into clay, a snapped trunk carried in, a heap of great bones. Single things are named in `cave.json` (`set`, `hands`, `drawn`, `scratches`, `soot`,
     `puddles`, `asleep`); the rest is numbers in the script. A thing is let down to the lowest ground round its foot, or not laid. Large ones stop him (630, `CaveDress.solids`, only while he is inside).
     The models: `sh tools/world/cave_shapes.sh drips|lies|life [names]` (Blender, `tools/sculpt/cave_*.py`). Nothing of it can be taken.
-  - **Its small beasts** (Robin, the same day: "Maybe some critters too"; which ones is mine): a rat now and then at the foot of the wall ahead of him that runs off along it (every 22 to 56 s, never two within that);
-    beetles that flee his light from bones and droppings; two or three moths about his torch near the day for some 20 s; spiders in 29 webs across corners, that draw up when he comes; a frog by the puddle near
-    the mouth that leaps in; three pale fish under the pool's shore that dart off and leave a ring; and 26 bats asleep in the way down that burst out over him once each time he comes in. No harm, nothing to take, nothing saved.
+  - **Its small beasts** (Robin, 2026-12-28: "Maybe some critters too"; 2026-12-29: "There should be some small spider etc in the caves to give it more life"; which ones is mine). `cave_vermin.gd`, what runs from his
+    light: 36 spiders on walls and floor and 6 centipedes, that sit until he is 4.3 m off and then run each its own line over the rock into a crack (`crawl` in `cave_lay.js`), back when he has been away 45 s; spiders
+    that let themselves down on a thread over the way; bats asleep in threes and fours, and one or two that flit past. `cave_small.gd`: a rat now and then along the wall; beetles under bones; moths about his torch near
+    the day; spiders in webs across corners; the frog; three pale fish; and 26 bats that burst out over him once each time he comes in. No harm, nothing to take, nothing saved.
   - **The rock** (`cave_rock.gdshader`): beds aslant, some of a hundred thin leaves, straight joints two ways, a seldom vein of quartz, dark wet streaks, lichen where the day falls, clay up the foot of the
     walls; the floor is trodden earth, clay, sand, leaves or droppings as `cave_lay.js` says (`kinds`, `lies` in `cave.res`), and each part's rock is paler or darker. Near the eye the painted sheet of stone lies over it.
   - Its light in the shaders is `uCv...`. `Cave.shade` dims the
@@ -144,12 +160,14 @@ of the processor at Brynjasmark, half or less elsewhere. Ready to play in 1.2 to
 ## Trying it
 
 - `sh tools/run.sh bot=world only=things|ground|houses|village|light|folk|steading` checks by numbers; `sh tools/play.sh play1 village|cave|isles <folder>` plays it.
-- The cave: `sh tools/run.sh bot=cave_beasts out=<folder> [only=stands,frog,rat,beetles,moths,fish,bats,webs]` (does all that is laid stand on its floor; each small beast brought out and watched);
+- The cave: `sh tools/run.sh bot=cave_beasts out=<folder> [only=stands,frog,rat,beetles,moths,fish,bats,webs]` (does all that is laid stand on its floor; each small beast brought out and watched); `bot=cave_vermin_test` the spiders, centipedes and bats;
+  `bot=cave_walk [from=14 to=22] [wolves=1] [pics=1]` the way from point to point and where he is held up;
   `W=3440 H=1440 T=90 sh tools/run.sh bot=cave_cost most=85 dress=1 only=fore,pool,oak` (the card, with and without what is laid, turn about so that it holds on a busy card).
 - `sh tools/run.sh bot=eyes out=<folder> at="name:hour:x,z[,eye]:look x,look z[,height]; name:hour:@Dagny/weave:0.5; name:hour:isle,3,220; name:hour:cave,x,z,height:x,z,height"`
   takes pictures (`game/tests/eyes.gd`); `mended=1` with Arnor's house and the steading whole (`mended=house` only his), `pace=1` with what a frame takes. Further forms: `name:hour:his,x,z:look x,look z[:torch]`
   as the player sees it (in the cave `his,cave,x,z`), `name:hour:beside,cliff_1,19[,metres]` a thing from below, `name:hour:air,x,y,z:x,y,z` from any point.
 - `sh tools/run.sh bot=footing n=25` what hangs over the ground.
+- `bot=tops_test` what he can stand on; `bot=critters_test [only=crab,walk,winter,cost]` the small beasts, each in its place and hour, what he meets in 90 seconds and what they cost; `bot=pets_test [only=stranger,pat,follow,cats,swing,night,cost] [place=0]`.
 
 ## Not there yet
 

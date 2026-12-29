@@ -15,6 +15,7 @@ const OWN := {
 const COATS := {"dog": ["grey", "red", "pied"], "cat": ["tabby", "red", "pied"]}
 const ONE_FOR := {"dog": 5, "cat": 6}          ## in other waters: one for so many people, three at the most
 
+const FAR := 30.0                              ## beyond this they think less often
 const SEEN := 75.0                             ## metres at which they are drawn
 const DOG := {"walk": 0.95, "trot": 2.3, "run": 5.2,
 	"smells": 13.0, "stands": 4.2, "barks": 6.5,     ## how near a stranger is before it comes at him, how far from him it stops, for how many seconds it barks
@@ -56,6 +57,8 @@ class Pet:
 	var to := Vector3.ZERO
 	var strokes := 0
 	var bears := 3
+	var lag := 0.0
+	var enough := false        ## a cat that has been stroked enough: not again until it has lain down anew
 	var sink := 0.0
 	var stale := true
 	func at() -> Vector2: return Vector2(x, z)
@@ -107,8 +110,8 @@ func _exit_tree() -> void:
 
 # ---------------------------------------------------------------- each frame
 
-static func tick(dt: float, h: Hero) -> void:
-	if it == null or dt <= 0.0: return
+static func tick(frame: float, h: Hero) -> void:
+	if it == null or frame <= 0.0: return
 	_found = false
 	for q in list:
 		if not q.v.on:
@@ -118,6 +121,10 @@ static func tick(dt: float, h: Hero) -> void:
 			continue
 		if q.stale: _wake(q)
 		q.d = Vector2(h.p.x - q.x, h.p.z - q.z).length()
+		q.lag += frame
+		if q.d > FAR and q.lag < 0.06: continue      # a far one thinks some fifteen times a second
+		var dt := minf(q.lag, 0.1)
+		q.lag = 0.0
 		q.ask -= dt
 		q.met -= dt
 		q.t -= dt
@@ -130,7 +137,7 @@ static func tick(dt: float, h: Hero) -> void:
 			_go(q, dt)
 			_make_way(q, dt, h)
 			if q.up <= 0.0:
-				q.level = _floor(q)
+				if q.speed > 0.02 or q.d < 0.8 or q.level == 0.0: q.level = _floor(q)
 				q.y = q.level if absf(q.y - q.level) > 1.2 else lerpf(q.y, q.level, 1.0 - exp(-14.0 * dt))
 		_show(q, dt, h)
 
@@ -190,6 +197,7 @@ static func _off(q: Pet, to: Vector2, pace: float) -> bool:
 		_found = true
 		q.ask = 0.8
 		q.path = q.v.net.path(a, to)
+		if q.path.size() == 1: q.path = PackedVector2Array([a, to])      # both ends by the same spot of the net
 	q.pi = 1
 	return q.path.size() > 1
 
@@ -487,6 +495,7 @@ static func _lie_at(q: Pet, i: int) -> void:
 
 static func _settle(q: Pet) -> void:
 	q.st = "lie"
+	q.enough = false
 	var naps := _rnd.randf() < 0.62
 	q.does = "sleep" if naps else "sit"
 	var r: Array = CAT.naps if naps else CAT.sits
@@ -502,6 +511,7 @@ static func _cat(q: Pet, dt: float, h: Hero) -> void:
 			_turn(q, to_him + 1.2, 4.0, dt)
 			if q.t < 0.0:
 				if q.strokes >= q.bears:
+					q.enough = true
 					q.strokes = 0
 					q.bears = _rnd.randi_range(CAT.bears[0], CAT.bears[1])
 					_on(q, CAT.walk)
@@ -564,7 +574,7 @@ static func _head_for(q: Pet) -> void:
 ## Play asks what E would do: the one before him, if there is one.
 static func what(add: Callable, p: Vector3) -> void:
 	for q in list:
-		if q.d > 1.9 or q.leap >= 0.0 or q.st in ["aside", "pat"] or absf(q.y - p.y) > 1.3: continue
+		if q.d > 1.9 or q.leap >= 0.0 or q.st in ["aside", "pat"] or q.enough or absf(q.y - p.y) > 1.3: continue
 		var whose := q.who.n + ("'" if q.who.n.ends_with("s") else "'s")
 		add.call(("Pat %s dog" if q.kind == "dog" else "Stroke %s cat") % whose, q.x, q.y + (0.85 if q.kind == "dog" else 0.55), q.z, q.d * 0.8 + 0.5, pat.bind(q), {"who": q})
 
@@ -589,7 +599,7 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 	if not f.visible: return
 	q.due += dt
 	var still := q.speed < 0.08 and q.leap < 0.0
-	if q.due < (0.0 if q.d < 14.0 and not (still and q.does == "sleep") else 0.03 if q.d < 40.0 else 0.09): return
+	if q.due < (0.0 if q.d < 9.0 and not (still and q.does == "sleep") else 0.03 if q.d < 25.0 and not still else 0.05 if q.d < 40.0 else 0.10): return
 	var e := minf(q.due, 0.1)
 	q.due = 0.0
 	var L := f.low
