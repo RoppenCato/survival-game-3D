@@ -195,7 +195,8 @@ const YIELDS := 4.6               ## metres a second: so quickly they are out of
 
 static var _was := Vector2.INF
 static var _goes := Vector2.ZERO  ## how their man goes, metres a second
-static var _hut := {}             ## the small house he is in: {room, x, z, a: its door}
+static var _hut := {}             ## the small house he is in, or makes for: {room, x, z, a: its door}
+static var _ask_hut := 0.0
 var _gave := false
 
 static func _where_he_goes(dt: float) -> void:
@@ -207,7 +208,18 @@ static func _where_he_goes(dt: float) -> void:
 	if _goes.length() < 0.8 and h.speed > 0.4: _goes = Vector2(sin(h.yaw), cos(h.yaw)) * h.speed      # he would go, and something holds him
 	_was = at
 	var r: Variant = Houses.room_at(at.x, at.y)
-	if r == null or (r.x1 - r.x0) * (r.z1 - r.z0) > SMALL: _hut = {}
+	if r == null or (r.x1 - r.x0) * (r.z1 - r.z0) > SMALL:
+		_ask_hut -= dt
+		if _ask_hut > 0.0: return
+		_ask_hut = 0.15
+		_hut = {}
+		if _goes.length() < 0.6: return
+		var u := _goes.normalized()
+		for d: Village.Door in Village.doors:      # he makes for the door of one: they stop here already
+			var e := Vector2(d.x, d.z) - at
+			if e.length_squared() > 20.0 or e.dot(u) < 0.0 or absf(e.dot(Vector2(u.y, -u.x))) > 1.1 or e.dot(Vector2(sin(d.a), cos(d.a))) > -0.2: continue
+			r = Houses.room_at(d.x - sin(d.a) * 0.9, d.z - cos(d.a) * 0.9)
+			if r != null and (r.x1 - r.x0) * (r.z1 - r.z0) <= SMALL: _hut = {"room": r, "x": d.x, "z": d.z, "a": d.a}
 	elif _hut.is_empty() or not is_same(_hut.room, r):
 		_hut = {}
 		for d: Village.Door in Village.doors:

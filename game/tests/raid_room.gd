@@ -46,6 +46,8 @@ func play() -> void:
 			var inn := await trek(into, 1.3 if load_ else 0.5, 14.0)
 			await secs(2.5)
 			var inside := Fellow.crew.filter(func(q: Fellow) -> bool: return is_same(Houses.room_at(q.x, q.z), r)).size()
+			if small and inside: for q: Fellow in Fellow.crew:
+				if is_same(Houses.room_at(q.x, q.z), r): say("  %s at %.1f, %.1f goes to %.1f, %.1f; corner %d of %d, v %.1f, st %s, foe %s, still %.1f, waits %s, gave %s" % [q.name_, q.x - g.x, q.z - g.y, q.goal.x - g.x, q.goal.y - g.y, q._i, q._way.size(), q.b.v, q.b.st, q.foe != null, q._still, not Fellow._hut.is_empty(), q._gave])
 			if small: want(inside == 0, "%s: nobody followed him in: %d" % [name_, inside])
 			if load_:
 				if label() != "" and not label().begins_with("Take"): RaidLoot.lift(thing)      # something else is nearer to his hand there
