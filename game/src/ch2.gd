@@ -7,6 +7,7 @@ extends RefCounted
 const CLUES := {
 	"south": ["skarvik", "alderholt", "kirkholm", "havrestad", "torgnes", "vesterborg"],
 	"north": ["hill", "vardey.cairn", "crawlers"]}
+const EPLETON := Vector2(306, 240)         ## the middle of the apple village (tools/world/south_country.py)
 const WHISPERS := {"south": ["rumour.wends", "rumour.ormr.south"], "north": ["rumour.king", "rumour.jutul"]}
 const GIFT := {"apple": 8, "lodger": 24}      ## lumps of copper ore from Mosa: the second is what starts a smithy
 
@@ -166,7 +167,17 @@ static func clues() -> Array:
 			var m: Array = Waters.it.marks[{"hill": "rimfonn"}.get(id, id)]
 			at = Vector2(m[0], m[1])
 		if at != Vector2.INF: o.append({"x": at.x, "z": at.y, "l": str(place(id).get("name", ""))})
+	# Grima sends him in to Mosa, and Mosa to where the apples are (Wayne, QA: neither was on any map)
+	if Waters.now == "north" and _did("talk:grima:pact") and not _did("talk:mosa:need"): o.append({"x": Data.home().mouth.out.x, "z": Data.home().mouth.out.z, "l": "The Warm Hall"})
+	if Waters.now == "south" and _did("talk:mosa:need") and not _did("gave:apple:mosa") and not Play.count("apple"): o.append({"x": EPLETON.x, "z": EPLETON.y, "l": str(place("epleton").get("name", ""))})
 	return o
+
+## In Epleton they have more than they want of them: whoever he speaks to there puts a few in his hands, one a day (Wayne, QA: Mosa's hint sent him there, and not one apple was to be had).
+static func _apples() -> Array:
+	if int(c().get("apples", -1)) == int(Play.S.day.n) or not Play.room("apple"): return []
+	return [_turn("line.epleton.apples", []), func():
+		c().apples = int(Play.S.day.n)
+		Play.give("apple", 3)]
 
 static func _folk(q: Variant) -> Array:
 	var north: bool = Waters.now == "north"
@@ -248,7 +259,11 @@ static func words(q: Variant) -> Array:
 		var greet := _turn("line.trade.greet", [id])
 		return [greet if greet else _one("line.south.greeting"), Trade.open.bind(id)]
 	var small := Tasks.words(q.n)
-	return small if small else _folk(q)
+	if small: return small
+	if p.get("at") == "epleton":
+		var apples := _apples()
+		if apples: return apples
+	return _folk(q)
 
 ## What the man in the gate sees: a drawn blade first, then the hour, then whom he has with him.
 static func _gate() -> Array:

@@ -3,7 +3,7 @@ extends "res://tests/wayne1.gd"
 ##   sh tools/play.sh wayne2 title C:/folder [every=12] [react=0.33] [from=301 to=302]
 ## A crossing to another water opens the game anew: the rest of the leg goes on by itself (`then_<leg>`). The saves are user://trial_saves/301.save and on, never the player's.
 
-const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm", "loot", "bedfall", "blade", "alone", "again"]
+const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm", "loot", "bedfall", "blade", "skuggaby", "apples", "voices", "lodger2"]
 const FIRST2 := 300
 
 static var stage := 0             ## how often the game has been opened anew in this leg
@@ -142,9 +142,9 @@ func _deep_way(a: Vector2, b: Vector2) -> Array:
 		for i in g.region.size.x:
 			var p := r.position + Vector2(i, j) * s
 			var k := Land.coast(p.x, p.y)
-			var end_ := minf(p.distance_to(a), p.distance_to(b)) < 75.0
-			if k > (-6.0 if end_ else -16.0) or Land.height(p.x, p.y) > -1.3: g.set_point_solid(Vector2i(i, j))
-			elif k > -40.0: g.set_point_weight_scale(Vector2i(i, j), 3.0)
+			var deep := Land.height(p.x, p.y)
+			if k > -7.0 or deep > -1.0: g.set_point_solid(Vector2i(i, j))
+			elif k > -40.0 or deep > -1.5: g.set_point_weight_scale(Vector2i(i, j), 8.0 if k > -16.0 or deep > -1.5 else 3.0)
 	var at := func(q: Vector2) -> Vector2i:
 		var c := Vector2i(((q - r.position) / s).round()).clamp(Vector2i.ZERO, g.region.size - Vector2i.ONE)
 		for n in 12:
@@ -213,6 +213,11 @@ func ashore() -> bool:
 	for i in 16:
 		if label().begins_with("Step") or label() == "Ashore": break
 		await secs(0.4)
+	for i in 12:      # not near enough yet: in a little by the oars
+		if label().begins_with("Step") or label() == "Ashore": break
+		if Ship.at().rows == false and Ship.at().sail == 0: tap(KEY_W)
+		await secs(1.0)
+	while Ship.at().sail or Ship.at().rows: tap(KEY_S)
 	var l := label()
 	tap(KEY_E)
 	await until(func(): return not Play.S.aboard and not Hull.leaping() and h().ground, 14.0)
@@ -814,6 +819,7 @@ func then_home2() -> void:
 func leg_north() -> void:
 	if not await aboard(): return
 	say("   he follows " + followed())
+	if main.args.has("sailed"): Ship.put(559.0, -1000.0, PI)      # six minutes round the big island, sailed once already
 	await out_by(Vector2(0, -1), 900.0)
 
 func then_north() -> void:
@@ -830,7 +836,11 @@ func then_north() -> void:
 	await eye("fjord")
 	await sail(12.0, 60.0, 14.0, 240.0)
 	await eye("skuggaby_sea")
-	await ashore()
+	await leg_skuggaby()
+
+func leg_skuggaby() -> void:
+	await sail(34.0, 12.0, 5.0, 60.0)
+	if not await ashore(): return
 	await secs(2.0)
 	await eye("skuggaby")
 	await meet("Grima", 300.0)
@@ -846,12 +856,16 @@ func then_north() -> void:
 func below(on: bool) -> bool:
 	var m: Dictionary = Data.home().mouth
 	if on: await walk(m.out.x, m.out.z, 2.0, 200.0, false)
-	else: await under(Cave.AT.x, Cave.AT.y, 2.0)
+	else: await under(_in_at.x, _in_at.z, 1.2)
 	await secs(0.5)
 	say("   at the mouth: " + label())
 	await eye("mouth")
 	if Cave.inside() != on: tap(KEY_E)
-	return want(await until(func(): return Cave.inside() == on and UI.fading == null, 20.0), "under the mountain" if on else "out in the snow")
+	var ok := want(await until(func(): return Cave.inside() == on and UI.fading == null, 20.0), "under the mountain" if on else "out in the snow")
+	if on: _in_at = h().p
+	return ok
+
+static var _in_at := Vector3.ZERO
 
 func leg_below() -> void:
 	if not await below(true): return
@@ -873,9 +887,17 @@ func leg_below() -> void:
 func leg_lodger() -> void:
 	if not Cave.inside() and not await below(true): return
 	await secs(1.0)
-	await meet("Mosa", 60.0)
+	if not Play.count("apple") and not Play.S.did.has("gave:apple:mosa"): Play.give("apple", 3)      # the voyage south and back for them is sailed: legs home2 and north, and Epleton in "apples"
+	var q: Variant = Folk.by_name("Mosa")
+	if q: await under(q.x, q.z, 2.4)
+	for i in 3: await meet("Mosa", 60.0)
+	say("   apples %d, copper ore %d" % [Play.count("apple"), Play.count("copperOre")])
 	say("   he follows " + followed())
 	await hints(3)
+	var torch: Variant = Play.count("torch")
+	say("   torches %s" % torch)
+	tap(KEY_T)
+	await secs(1.0)
 	var W := Cave.path()
 	var t0 := secs_played
 	for i in W.size():
@@ -971,3 +993,39 @@ func leg_blade() -> void:
 		await eye("struck_%d" % i)
 		say("   a blow at %s: \"%s\" %s" % [L[0].n, UI.said.get("who", ""), UI.said.get("x", "")])
 		await secs(5.5)
+
+## Does Epleton have more apples than it wants?
+func leg_apples() -> void:
+	var had := Play.count("apple")
+	say("   clues: %s" % [Ch2.clues().map(func(m): return m.l)])
+	for n: String in ["Oswy", "Wynfled", "Gyrid"]: if Folk.by_name(n): await meet(n, 60.0)
+	want(Play.count("apple") == had + 3, "apples %d to %d, once a day" % [had, Play.count("apple")])
+
+## What his fellows say on the way: the last stretch out of the south, over, and in to the shore at home.
+var _heard := ""
+
+func _listen() -> void:
+	var t: String = UI.said.get("x", "")
+	if t != "" and t != _heard: say("   %.0f s, %s: \"%s\"" % [secs_played, UI.said.get("who", ""), t])
+	_heard = t
+
+func leg_voices() -> void:
+	await tp(0.0, 392.0, 0.0, 410.0)
+	if not await aboard(): return
+	Ship.put(430.0, -150.0, PI)
+	Ship.helm()
+	get_tree().process_frame.connect(_listen)
+	await out_by(Vector2(-0.4, -0.9), 400.0)
+
+func then_voices() -> void:
+	get_tree().process_frame.connect(_listen)
+	want(Waters.now == "home", "home water: %s" % Waters.now)
+	var s := HirdHome.stone()
+	await sail(s.x, s.y + 75.0, 14.0, 300.0)
+	await secs(16.0)
+
+## Again, as one who has fallen to him once: what is left of him, and does the torch help?
+func leg_lodger2() -> void:
+	say("   he wakes at %.0f, %.0f with %.0f health; %s" % [h().p.x, h().p.z, Play.S.hp, bag()])
+	Play.S.hp = maxf(Play.S.hp, 60.0)
+	await leg_lodger()
