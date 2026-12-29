@@ -21,7 +21,7 @@ static func material(kind: String, part: String) -> ShaderMaterial:
 ## How coarse the hide is, how the hair is cut and what the eyes are like, by kind.
 const LOOK := {
 	"troll_brute": {"skin": {"grain": 1.5, "rough": 1.0}, "hair": {"locks": 5.0}},
-	"troll_thurs": {"skin": {"grain": 0.55, "rough": 1.0}, "hair": {"locks": 7.0, "sway": 0.03}, "eye": {"iris": Color(0.55, 0.70, 0.76), "wide": 0.70, "pupil": 0.22, "gleam": Color(0.80, 0.92, 0.95)}},
+	"troll_thurs": {"skin": {"grain": 0.55, "rough": 1.0}, "hair": {"locks": 4.5, "wave": 0.5, "sway": 0.03}, "eye": {"iris": Color(0.70, 0.77, 0.78), "wide": 0.84, "pupil": 0.17, "rays": 0.35, "gleam": Color(0.80, 0.92, 0.95)}},
 	"troll_jutul": {"skin": {"grain": 2.2, "rough": 0.7}, "hair": {"locks": 5.0, "sway": 0.02}, "eye": {"iris": Color(0.62, 0.66, 0.34), "wide": 0.74, "pupil": 0.20, "gleam": Color(0.86, 0.86, 0.50)}},
 	"troll_crawler": {"skin": {"grain": 3.0, "rough": 0.7}, "hair": {"locks": 3.0, "sway": 0.02}, "eye": {"iris": Color(0.70, 0.71, 0.64), "wide": 0.80, "pupil": 0.13, "rays": 0.12, "gleam": Color(0.92, 0.95, 0.80)}},
 }

@@ -54,7 +54,7 @@ func _rock() -> void:
 		var came := false
 		var n := 0
 		b._stalk()
-		for s in 60 * 14:
+		for s in 60 * 20:
 			main.view.yaw = b.yaw + PI + atan2(b.p.x - h().p.x, b.p.z - h().p.z)      # he does not look at it
 			main.view.yaw = atan2(h().p.x - b.p.x, h().p.z - b.p.z)
 			await step()
@@ -68,7 +68,7 @@ func _rock() -> void:
 			was = b.p
 			n += 1
 			if absf(f - 0.5) > 0.48: lost += 1
-		came = b.d < 7.0
+		came = b.st in ["wind", "strike"] or b.d < 7.0      # it leaps from eight
 		if came: arrived += 1
 		if s_talk: say("%d: went %.1f m in %.1f s, %s at %.1f m, up %.1f, normal %s" % [i, far, n / 60.0, b.st, b.d, b.p.y - h().p.y, b.nup])
 	want(lost < 20 and arrived >= tried * 0.8, "goes over rock: %d of %d came to him, off the rock in %d moments, worst %.2f" % [arrived, tried, lost, worst])
@@ -80,15 +80,18 @@ func _drop() -> void:
 	var miss := 0
 	var open_ := 0
 	var tried := 0
+	var asides := 0
 	for i in range(0, spots.size() - 2, 2):
 		for aside in [false, true]:
 			_him(spots[i])
 			var b := _one(spots[i + 1])
 			if not b.on_rock: continue
-			tried += 1
+			if aside: asides += 1
+			else: tried += 1
 			b._stalk()
 			var was := Fight.hp()
 			var moved := false
+			var went := false
 			for s in 60 * 20:
 				main.view.yaw = atan2(h().p.x - b.p.x, h().p.z - b.p.z)
 				if aside and b.st == "fly" and not moved:
@@ -97,21 +100,26 @@ func _drop() -> void:
 					var u := Vector3(sin(b.yaw + 1.5), 0, cos(b.yaw + 1.5))
 					for sg: float in [1.0, -1.0]:
 						var e: Vector3 = h().p + u * 2.6 * sg
-						if Cave._wide_at(e.x, e.z) > 0.5:
+						if Cave._wide_at(e.x, e.z) > 0.5 and absf(Cave.stands(e.x, e.z) - h().p.y) < 1.2:
+							went = true
 							h().place(Vector3(e.x, Cave.stands(e.x, e.z), e.z), 0.0)
 							break
 				await step()
 				if b.st == "land" or b.st == "rest": break
 			var hurt_ := Fight.hp() < was - 1.0
 			if aside:
+				if not went:      # no room there to step aside in, or it came down of itself
+					asides -= 1
+					continue
 				if not hurt_: miss += 1
+				else: say("%d: %s at %.1f m, hp %.0f of %.0f, %s" % [i, b.st, b.d, Fight.hp(), was, b.last_n])
 				if b.open > 0.3: open_ += 1
 			elif hurt_: hit += 1
 			if i == 4 and not aside:
 				await secs(0.1)
 				main.shot("%s/drop.png" % out) if main.has_method("shot") else null
-	want(hit >= tried / 2 - 2, "comes down on him who stands: %d of %d" % [hit, tried / 2])
-	want(miss >= tried / 2 - 2 and open_ >= miss - 1, "misses him who steps aside: %d of %d, and lies open %d times" % [miss, tried / 2, open_])
+	want(hit >= tried - 2, "comes down on him who stands: %d of %d" % [hit, tried])
+	want(asides > 3 and miss >= asides - 1 and open_ >= miss - 1, "misses him who steps aside: %d of %d, and lies open %d times" % [miss, asides, open_])
 
 func _shot() -> void:
 	_him(spots[3])

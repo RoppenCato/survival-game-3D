@@ -49,7 +49,7 @@ H.ell('jaw', (0, -.38, .17), (.16, .10, .16), .06); H.chain('jaw', [(x, mouth(x)
 H.ell('neck', (0, -.36, -.06), (.18, .15, .20), .08); G.add('jaw', 'head', H.p((0, -.06, -.01)), .032)
 def slit(X, Y, Z): return np.maximum(np.maximum(np.abs(Y - mouth(X)) - .006, np.abs(X) - MW + .5 * np.maximum(0, .20 - Z)), .08 - Z)
 H.put(None, slit, (-.20, -.46, .08), (.20, -.22, .44), .008, 'cut'); H.ell(None, (0, -.300, .180), (.120, .050, .120), .012, mode='cut')
-EYES = [(1, (.094, -.004, .292), .0300), (-1, (-.092, .004, .290), .0315)]
+EYES = [(1, (.094, -.006, .294), .0350), (-1, (-.092, .002, .292), .0365)]
 for sd, e, r in EYES: eye(H, G, sd, e, r, (16, -24) if sd > 0 else (20, -22), tilt=-14, k=.009, sock=1.85)
 ear(H, G, 1, (.215, .030, -.03), (.80, -.50, -.45), (.50, -.10, .80), .40, .17, torn=.7); ear(H, G, -1, (-.215, .020, -.03), (-.88, -.30, -.50), (-.45, -.15, .80), .36, .18, torn=.25)
 for sd in (1, -1):
@@ -58,7 +58,7 @@ for sd in (1, -1):
     for i in range(4): M.line(H.p([x(.050 + .018 * i, -.010 - .020 * i, .35), x(.100, -.034 - .024 * i, .325), x(.158 + .01 * i, -.026 - .026 * i, .27)]), .007, .010, .7)
     for i in range(4): M.line(H.p([x(.155, .040 - .028 * i, .285), x(.200, .026 - .045 * i, .23), x(.240, .016 - .070 * i, .15)]), .006, .008, .6)
     for i in range(4): M.line(H.p([x(.042 + .036 * i, .160, .40), x(.046 + .037 * i, .112, .42), x(.056 + .037 * i, .058, .40)]), .006, .008, .5)
-for i in range(5): M.line(H.p([(-.17 + .02 * i, .182 + .030 * i, .245 - .030 * i), (-.05, .158 + .032 * i, .300 - .032 * i), (.05, .170 + .034 * i, .300 - .034 * i), (.18 - .02 * i, .180 + .030 * i, .240 - .032 * i)]), .008, .010, .7)
+for i in range(2): M.line(H.p([(-.17 + .02 * i, .182 + .030 * i, .245 - .030 * i), (-.05, .158 + .032 * i, .300 - .032 * i), (.05, .170 + .034 * i, .300 - .034 * i), (.18 - .02 * i, .180 + .030 * i, .240 - .032 * i)]), .008, .010, .7)
 for i in range(6): M.line(H.p([(-.050, .054 - .040 * i, .37 + .022 * i), (.004, .040 - .042 * i, .43 + .018 * i), (.062, .054 - .040 * i, .38 + .020 * i)]), .007, .009, .7)
 
 # ---------------------------------------------------------------- pressed in and painted: rock under frost
@@ -85,14 +85,14 @@ for s, sd in SIDES: w = mir((.48, .14, .08), sd); regs.append(('foot' + s, w - V
 regs.append(('body', (-1.4, -.05, -1.1), (1.4, 3.55, 1.1), .0120 * vox, 44000))
 SK = join(skin(C, regs, finish)); weigh(SK, C, G)
 EY = []; bits = nails_of(NAILS, G, hx('2e3238'), seed=2)
-for sd, e, r in EYES: EY.append(eyeball(H, G, sd, e, r * .99, (sd * .10, -.16, 1), 1.10, .28, ('8e979a', '7a99a8', '05070a')))
+for sd, e, r in EYES: EY.append(eyeball(H, G, sd, e, r * .99, (sd * .10, -.16, 1), 1.10, .22, ('7f8689', 'aebcbe', '05070a')))
 BONE, ROOT = hx('b9b096'), hx('5a4a3a')
-for bone, x, z, way, l, r, chip in [('jaw', .120, .300, (.20, 1, .20), .125, .024, .5), ('jaw', -.118, .300, (-.22, 1, .20), .170, .026, 0), ('jaw', -.060, .320, (.1, 1, .1), .050, .017, .4), ('jaw', .050, .322, (-.1, 1, .1), .044, .016, .8)]: t = tooth(H.p((x, mouth(x) - .012, z)), H.d(way), H.d((.1 * x, 0, -.08)), l, r, ROOT, BONE, chip=chip); t.w = G.one(bone, len(t.p)); bits.append(t)
+for bone, x, z, way, l, r, chip in [('jaw', .120, .300, (.20, 1, .20), .125, .024, .5), ('jaw', -.118, .300, (-.22, 1, .20), .170, .026, 0), ('jaw', -.060, .320, (.1, 1, .1), .050, .017, .4), ('jaw', .050, .322, (-.1, 1, .1), .044, .016, .8)]: t = tooth(H.p((x, mouth(x) - .034, z - .026)), H.d(way), H.d((.1 * x, 0, -.08)), l, r, ROOT, BONE, chip=chip); t.w = G.one(bone, len(t.p)); bits.append(t)
 
 # ---------------------------------------------------------------- ice: it hangs where his breath and the thaw have run
 GEAR = []; R0 = np.random.RandomState(6); ICE, ICE2 = hx('9fc0d2'), hx('e4f0f4')
 def icicle(at, l, r, on, way=(0, -1, 0)):
-    way = unit(V(*way) + .05 * (R0.rand(3) - .5)); n = 5; P_ = np.array([np.asarray(at) - way * r * .8] + [np.asarray(at) + way * l * u + V(.006, 0, .006) * math.sin(u * 9) for u in (.2, .45, .75, 1)]); q = tube(P_, r * np.array([1.05, 1.0, .72, .42, .06]), 7, 8, lambda t, a: lerp(ICE, ICE2, (.35 + .65 * t)[..., None] if np.ndim(t) else .35 + .65 * t), m=3); q.w = G.one(on, len(q.p)); GEAR.append(q)
+    way = unit(V(*way) + .05 * (R0.rand(3) - .5)); n = 5; P_ = np.array([np.asarray(at) - way * r * .8] + [np.asarray(at) + way * l * u + V(.35, 0, .35) * r * math.sin(u * 9) for u in (.2, .45, .75, 1)]); q = tube(P_, r * np.array([1.05, 1.0, .72, .42, .06]), 7, 8, lambda t, a: lerp(ICE, ICE2, (.35 + .65 * t)[..., None] if np.ndim(t) else .35 + .65 * t), m=3); q.w = G.one(on, len(q.p)); GEAR.append(q)
 def under(P0, n, seed, on, l0, l1, r0): 
     for i in range(n): u = i / max(1, n - 1); p = spline(np.array(P0), u); icicle(p + (R0.rand(3) - .5) * r0, l0 + (l1 - l0) * R0.rand() ** 1.5, r0 * (.5 + .7 * R0.rand()), on)
 under(H.p([(-.17, -.42, .20), (-.10, -.47, .28), (0, -.50, .32), (.10, -.47, .28), (.17, -.42, .20)]), 13, 1, 'jaw', .22, .62, .030); under(H.p([(-.12, -.49, .16), (0, -.53, .22), (.12, -.49, .16)]), 8, 2, 'jaw', .30, .75, .034)
@@ -104,21 +104,33 @@ OLD, GREY, WHITE = hx('4a4c4e'), hx('74797a'), hx('b9c0c0'); P, N = SK.p, SK.n; 
 def fur(dens, gap, way, long, wide, col, seed, tip=.35, **o):
     p, n, i = sow(SK, np.where(dens < .22, 0, np.clip(dens, 0, 1)), gap, seed)
     if not len(p): return
-    f = lambda v: v(p, n) if callable(v) else v; h = hang_hair(p, n, unit(f(way)), WHOLE, f(long), f(wide), f(col), seed=seed, **o); hair_goes(h, SK, C, G, tip); HAIR.append(h)
+    f = lambda v: v(p, n) if callable(v) else v; h = hang_hair(p, n, unit(f(way)), WHOLE, f(long), f(wide), f(col), seed=seed, **o); hair_goes(h, SK, C, G, tip); HAIR.append(h); return h
 def hue(p, n): a = fbm(p[:, 0] * 3, p[:, 1] * 3, p[:, 2] * 3)[:, None]; return lerp(lerp(OLD, GREY, ss(.35, .65, a)), WHITE, .85 * ss(.52, .72, fbm(p[:, 0] * 4 + 3, p[:, 1] * 2, p[:, 2] * 4))[:, None])
 out = lambda k, d, f: (lambda p, n: np.stack([np.sign(p[:, 0]) * k, p[:, 1] * 0 - d, p[:, 0] * 0 + f], 1)); lo = lambda a, b: (lambda p, n: a + b * hash1((p[:, 0] * 911 + p[:, 1] * 517).astype(int)))
 sno = ss(.55, .85, N[:, 1]) * ss(2.6, 2.9, y)      # where the snow lies there is no hair to be seen
-fur(ss(2.30, 2.60, y) * ss(.30, .52, ax) * (1 - hd) * (1 - sno), .085, out(.55, .8, -.05), lo(.62, .34), .13, hue, 11, .3, fall=1.1, off=.022, lift=.30, curl=.12, seg=8)      # from the shoulders down over the arms
-fur(ss(1.75, 2.1, y) * ss(-.05, -.25, z) * (1 - hd) * (1 - sno) * .9, .105, out(.15, 1, -.10), lo(.55, .30), .14, hue, 12, .3, fall=1.1, off=.020, lift=.25, curl=.12, seg=7)      # the back
-fur(ss(.80, .92, ax) * ss(1.30, 1.45, y) * ss(2.45, 2.2, y) * ss(-.7, .2, N[:, 0] * np.sign(x) - N[:, 2] * .6), .062, out(.10, 1, -.25), lo(.42, .30), .11, hue, 13, .25, fall=1.1, off=.018, lift=.28, seg=7)      # arms like a musk ox's flanks
-fur(ss(1.45, 1.62, y) * ss(1.95, 1.75, y) * ss(.60, .5, ax), .075, out(.05, 1, .02), lo(.42, .22), .12, hue, 14, .3, fall=1.2, off=.020, lift=.25, seg=6)      # and from his hips, for decency
-fur(ss(.34, .46, y) * ss(1.02, .82, y) * ss(.75, .65, ax), .060, out(.08, 1, -.05), lo(.30, .18), .10, hue, 15, .2, fall=1.2, off=.014, lift=.30, seg=6)      # shanks: over his feet
+T1 = fur(ss(2.30, 2.60, y) * ss(.30, .52, ax) * (1 - hd) * (1 - sno), .085, out(.55, .8, -.05), lo(.62, .34), .13, hue, 11, .3, fall=1.1, off=.022, lift=.30, curl=.16, seg=9, clump=.24)      # from the shoulders down over the arms
+T2 = fur(ss(1.75, 2.1, y) * ss(-.05, -.25, z) * (1 - hd) * (1 - sno) * .9, .105, out(.15, 1, -.10), lo(.55, .30), .14, hue, 12, .3, fall=1.1, off=.020, lift=.25, curl=.16, seg=8, clump=.28)      # the back
+T3 = fur(ss(.80, .92, ax) * ss(1.30, 1.45, y) * ss(2.45, 2.2, y) * ss(-.7, .2, N[:, 0] * np.sign(x) - N[:, 2] * .6), .062, out(.10, 1, -.25), lo(.42, .30), .11, hue, 13, .25, fall=1.1, off=.018, lift=.28, curl=.14, seg=8, clump=.19)      # arms like a musk ox's flanks
+fur(ss(1.45, 1.62, y) * ss(1.95, 1.75, y) * ss(.60, .5, ax), .075, out(.05, 1, .02), lo(.42, .22), .12, hue, 14, .3, fall=1.2, off=.020, lift=.25, seg=7, clump=.20)      # and from his hips, for decency
+fur(ss(.34, .46, y) * ss(1.02, .82, y) * ss(.75, .65, ax), .060, out(.08, 1, -.05), lo(.30, .18), .10, hue, 15, .2, fall=1.2, off=.014, lift=.30, seg=7, clump=.15)      # shanks: over his feet
 face = (ax_ := np.abs(inn[:, 0])) < .235; face = face * (inn[:, 2] > .06 - .10 * (inn[:, 1] > .10)) * (inn[:, 1] < .230)
-fur(hd * (1 - face) * (inn[:, 1] > -.16), .048, out(.75, .5, -.20), lo(.50, .36), .090, hue, 16, .2, fall=1.2, off=.016, lift=.35, curl=.14, seg=8)
-beard = np.exp(-((ax_ - .215) / .06) ** 2) * ss(-.04, -.16, inn[:, 1]) * ss(-.14, .02, inn[:, 2]) * ss(.28, .18, inn[:, 2]) + ss(-.40, -.46, inn[:, 1]) * ss(.0, .10, inn[:, 2]) + .7 * ss(.060, .030, np.abs(inn[:, 1] - mouth(inn[:, 0]) - .035)) * (inn[:, 2] > .15); nose = np.exp(-(np.linalg.norm((inn - V(.01, -.22, .47)) / V(.12, .20, .13), axis=1)) ** 6)
-pale = lambda p, n: lerp(hue(p, n), WHITE * 1.08, .7); fur(np.clip(beard, 0, 1) * hd * (1 - nose), .030, out(.22, 1, .10), lo(.60, .50), .070, pale, 17, .10, fall=1.5, off=.014, lift=.22, curl=.12, seg=9)
+T4 = fur(hd * (1 - face) * (inn[:, 1] > -.16), .048, out(.75, .5, -.20), lo(.50, .36), .090, hue, 16, .2, fall=1.2, off=.016, lift=.35, curl=.16, seg=9, clump=.13)
+beard = np.exp(-((ax_ - .215) / .06) ** 2) * ss(-.04, -.16, inn[:, 1]) * ss(-.14, .02, inn[:, 2]) * ss(.28, .18, inn[:, 2]) + ss(-.40, -.46, inn[:, 1]) * ss(.0, .10, inn[:, 2]) + .7 * ss(.060, .030, np.abs(inn[:, 1] - mouth(inn[:, 0]) - .035)) * (inn[:, 2] > .15) * ss(.085, .115, ax_); nose = np.exp(-(np.linalg.norm((inn - V(.01, -.22, .47)) / V(.12, .20, .13), axis=1)) ** 6)
+pale = lambda p, n: lerp(hue(p, n), WHITE * 1.08, .7); T5 = fur(np.clip(beard, 0, 1) * hd * (1 - nose), .030, out(.22, 1, .10), lo(.60, .50), .070, pale, 17, .10, fall=1.5, off=.014, lift=.22, curl=.12, seg=9, clump=.085)
 brow = np.exp(-((inn[:, 1] - .110) / .032) ** 2) * ss(.24, .20, ax_) * ss(.030, .050, ax_) * (inn[:, 2] > .22); fur(brow, .019, out(1.0, .15, .75), lo(.09, .05), .030, pale, 18, 0, fall=.5, off=.006, lift=.7, curl=.2)
 fur(ss(2.15, 2.3, y) * ss(2.62, 2.5, y) * ss(.42, .30, ax) * ss(.22, .34, z) * (1 - hd), .050, (0, -1, .1), lo(.40, .20), .08, hue, 19, .3, fall=1.2, off=.014, lift=.2)
+
+# what has caught in it and what has frozen there: beads of ice down a tuft and on its end, twigs across it
+def caught(h, ice, sticks, big=1.0):
+    n = h.line.shape[1]; T = [t for t in R0.permutation(h.tufts) if h.line[t, -1, 1] < h.line[t, 0, 1] - .15]
+    for j, t in enumerate(T[:ice + sticks]):
+        L = h.line[t]; k = int(n * (.45 + .45 * R0.rand())); w = h.w[t * n * 3 + k * 3 + 1]; at = L[k]; way = unit(L[k] - L[k - 1])
+        if j < ice:
+            b = big * (.013 + .012 * R0.rand()); l = b * (3 + 5 * R0.rand()); P_ = np.array([at - way * l * .45, at - way * l * .2, at + way * l * .1, at + way * l * .4, at + way * l * .75]); q = tube(P_, b * np.array([.25, .85, 1.0, .75, .10]), 7, 8, lambda t_, a: lerp(ICE, ICE2, (.35 + .65 * t_)[..., None] if np.ndim(t_) else .35 + .65 * t_), m=3)
+        else:
+            u = unit(np.cross(way, unit(R0.rand(3) - .5)) + way * .3); l = big * (.09 + .11 * R0.rand()); bend = (R0.rand(3) - .5) * l * .35; q = tube(np.array([at - u * l, at + bend * .6, at + u * l]), .0062 * big * np.array([1, .85, .4]), 5, 6, hx('3b2f27'), m=1)
+        q.w = np.repeat(w[None], len(q.p), 0); GEAR.append(q)
+caught(T1, 16, 9, 1.5); caught(T2, 8, 8, 1.6); caught(T3, 14, 5, 1.3); caught(T4, 9, 5, 1.0); caught(T5, 16, 2, 1.0)
 
 # ---------------------------------------------------------------- his staff: a whole pine, stripped by the walking, its top still green
 K = Clay(); HR = HANDS['R']; ax0 = unit(V(.10, .06, 1)); up0 = unit(np.cross(np.cross(ax0, V(0, 1, 0)), ax0)); B_ = At(K, frame(ax0, up0), grip); R1 = np.random.RandomState(12)

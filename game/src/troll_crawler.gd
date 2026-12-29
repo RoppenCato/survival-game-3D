@@ -211,8 +211,9 @@ func _torch() -> bool: return false      # what light does to it stands here, no
 ## A burning torch before its eyes: it hisses, hides its face and does not come, until it cannot wait any longer.
 func _held_off(dt: float, h: Hero) -> bool:
 	var before := absf(angle_difference(h.yaw, atan2(p.x - h.p.x, p.z - h.p.z))) < 1.0
-	if not Fight.torch_lit() or not before or d > 4.6:
-		nerve = maxf(0.0, nerve - dt * 0.5)
+	if not Fight.torch_lit() or not before or d > 5.0:
+		if Fight.torch_lit() and before and d < 9.0 and nerve >= 0.0: cd = maxf(cd, 0.25)      # nor does it leap at a flame
+		nerve = maxf(0.0, nerve - dt * 0.5) if nerve > 0.0 else minf(0.0, nerve + dt)
 		return false
 	nerve += dt
 	if nerve > 3.4 + 1.6 * sin(p.x * 3.0 + _ups):
