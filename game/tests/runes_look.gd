@@ -13,6 +13,14 @@ func step(n := 1) -> void:
 		_n += 1
 		if _n % 30 == 0: await get_tree().process_frame
 
+func secs(s: float) -> void: await step(roundi(s / T))
+
+func until(c: Callable, most := 10.0) -> bool:
+	for i in int(most / T):
+		if c.call(): return true
+		await step()
+	return c.call()
+
 ## The ring made ready for one of them, the eye so much to his side.
 func _bare_ring(ids: Variant, arms: Array, shield := true, side := 0.6) -> void:
 	await step(2)
