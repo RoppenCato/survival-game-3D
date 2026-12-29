@@ -44,7 +44,7 @@ the south with its great city, the north with Skuggaby and the trolls, raids, ru
   `view.gd` the eye, `ink.gd` the drawn line; newer: `arms.gd` (the weapons of our own and their numbers), `tasks.gd` (the small quests), `crafting.gd`, `blows.gd` (leaps and throws), `cave_dress.gd` and `cave_small.gd` (what lies and lives in the cave), `fit.gd` (pieces cut to the room there is), `cooking.gd`, `pace.gd` (drawn coarser when the card is busy), `ui/arena.gd`, `runes.gd`, `lying.gd` (what the bag had no room for), `ice.gd` and `frost.gd` (the winter ice, and him on it), `deep.gd` (the great shadows), `wild.gd`, `fall.gd` (bodies falling), `borne.gd` (the beast on his shoulders), `supper.gd` (the meal with Arnor), `cap.gd` (the cloud round the mountain), `cave_deep.gd` (the bridge, the black water, what draws back), `skerry.gd` and `rowers.gd` (what he meets at sea), `dust.gd`, `lights.gd`, `glow.gd` (the rim of light round what he can use).
   **Of chapter 2:** `waters.gd` (which water stands; each has its files in `game/data/<water>/`) and `crossing.gd` (the way between them), `ch2.gd` (the thread of the chapter and what its people say), `keeps.gd` (what its quests leave him with), `starts.gd` (a start in each chapter),
   `grounds.gd` (the building ground, the raids' ground), `rite.gd` with `bolt.gd`, `runes.gd` with `rune_*.gd` and `ui/runes.gd`, `raid.gd` with `raid_*.gd`, `ways_in.gd` and `wits.gd`, `hird.gd`, `fellow.gd`, `fellow_wall.gd` and `hird_home.gd` (his fellows), `trade.gd`, `smithy.gd`, `goods.gd`, `garb.gd`,
-  `trolls.gd` with `troll_*.gd`, `stair.gd` and `neighbour.gd` (under Skuggaby), `aurora.gd`, `watch.gd` (the city by night), `greats.gd` and `crossbow.gd`, `report.gd` (Robin's reports, N), `quarry.gd` (stone under the pick), `pets.gd`, `critters.gd` and `cave_vermin.gd` (the small life), `tops.gd` (what one can stand on), `bed.gd` (what a piece can lie on), `points.gd` (snapping points), `shipyard.gd`, `keels.gd` (the ships there are), `fleet.gd`, `hull.gd`, `vessel.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
+  `trolls.gd` with `troll_*.gd`, `stair.gd` and `neighbour.gd` (under Skuggaby), `aurora.gd`, `watch.gd` (the city by night), `greats.gd` and `crossbow.gd`, `report.gd` (Robin's reports, N), `quarry.gd` (stone under the pick), `pets.gd`, `critters.gd` and `cave_vermin.gd` (the small life), `tops.gd` (what one can stand on), `bed.gd` (what a piece can lie on), `points.gd` (snapping points), `satchels.gd` (the bags hung on him), `butchery.gd` (cut up at the table, and where it fell), `whither.gd` (where a quest leads), `stray.gd` (the axe that comes back), `back.gd` (his spine as he goes), `shipyard.gd`, `keels.gd` (the ships there are), `fleet.gd`, `hull.gd`, `vessel.gd`. The shaders in `game/shaders/` do their own light. Yaw everywhere: he looks along (sin, cos). Words are in `game/text/`.
 - **`game/data/` is made, never edited:** the island, models, movements and sounds are taken out of the browser version by
   `tools/export/` (`world.js`, `figs.js` run in its page through `page.js`, then `pack.js`; `build.js` lays the page open first). Then `python tools/shapes.py`, which lays our own
   models (`assets/models/shapes/`) over them again: without it the old ones come back.
@@ -69,7 +69,7 @@ the south with its great city, the north with Skuggaby and the trolls, raids, ru
   for all but the trunks.
 
 - **Robin's reports (Robin, 2026-12-29): N in the game records what he says**, with pictures, the place and the save; Whisper writes it out on this computer. When Robin says **"read my reports"**: `python tools/reports.py`, a bullet list by topic with what I am unsure I heard right, mend, then `mark <id> mended "answer"`.
-  `reports/` is private and never committed. `docs/state/reports.md`.
+  `reports/` is private and never committed. `docs/state/reports.md`. **Robin speaks them in English from now on** (Robin, 2026-12-29). What came of the first thirteen, with Robin's words: `docs/list-2026-12-29.md`.
 - **When Robin plays World of Warcraft beside it the card is shared** and this game gets 25 to 40 frames a second (measured 2026-12-28; its own code takes 2 to 3 ms, 6 at the most). `pace.gd` then draws the picture somewhat
   coarser by itself (settings, "Drawn"). Measure frame time only with the card free, and run tests gently meanwhile (`N=2 W=480 H=270 nice -n 10`).
 
@@ -160,6 +160,9 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Reward, don't punish** (Robin): the unprepared state is the weak baseline, preparation gives buffs. No meters that drain and
   hurt, no repair chores, nothing that cuts stamina, no wetness. A rested or comfort buff from a warm, furnished home is wanted.
 - **Every quest gives something** (Robin, 2026-12-29: "It could be as simple as moving the story forward, but could also be opening up new recipes, giving items etc. But there should always be some sort of reward"); `Tasks` and `docs/state/quests.md` say what.
+- **What a quest gives makes sense** (Robin, the same day: "Quests shouldnt reward things like "10 arrows" etc."): a skill, a rune, a dish, or one thing worth having. **None asks for arrows either.** Five boars cut up at a butcher's table, and he can cut them up where they fell with his weapon, for half; the same for deer and
+  wolf; ten felled with a throwing axe, and it comes back to his hand after two seconds; plants and meat brought for a new dish; the lost necklace in the cave is his to keep, +10 health.
+- **No quest text under the little map** (Robin, the same day); a quest he follows is marked on both maps.
 - **Quests are few, short and overarching, with hints** (Robin, 2026-12-28: "more basic, and there should be less text ... slightly guided by
   quests, but more that you get overarching quests, like craft a bow and so on. There should be given hints on the quests"). This replaces the
   older "no stated goals, no hint lines". The words are in `game/text/`. **Beside them small ones that are counted** (Robin, 2026-12-28: "basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in
@@ -174,6 +177,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Making takes a moment and the board tells about the thing, as in the 2D game; a tick shows only what can be made now** (Robin, 2026-12-28).
 - **Looting is instant** (Robin, 2026-12-28): a bush, a branch, a stone, with no time of its own. **Chopping has impact and you see that you hit
   the tree; the wood comes from the tree itself**, no hunting for logs with the axe, unless something more immersive is found (2026-12-28).
+- **A highest spot on every island** (Robin, 2026-12-29; "not always gonna be a mountain"): whoever stands there sees the island on the map, "But it should only discover the island, not everything around". From it a few things draw the eye to other islands, a fire, a big cave, a village, a fishing boat: "Dont overdo it tho".
 - **Hitting and being hit must be felt** (Robin, 2026-12-28: "snappy and thrilling ... you should feel the impact").
 - **No screen shake, ever.** Hit weight comes from short pauses, squash, rings and sound (the "Snappy" preset).
 - **He goes at a run of 4.4 m a second, a sprint of 6.8** (Robin, 2026-12-28: "It felt like i was running way too fast overall"; it was 6.1 and 8.4; the numbers mine), beasts and men slowed as much. **The jump "feels nice, smooth and
@@ -182,12 +186,15 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Spear and throwing axe are thrown and picked up again; a blow out of a leap comes from above and costs three times the breath** (sword: a stab down, as in Troy; axe and club: a slam); **the pause at a killing blow is short** (Robin, the same day). `docs/state/combat.md`.
 - **Bow and thrown axe** (Robin, 2026-12-29): shooting "feels pretty nice", the arrow goes straighter; the drawn bow looks the same standing and moving, "just leaning slightly"; aim is worse on the move. **The shield arm hangs steady** when he
   walks and runs, never "like jelly", and is out of the way when he crawls.
+- **An arrow or a thrown blade gives blood where it goes in, never a flash over the picture** (Robin, the same day).
 - **What looks solid can be stood on** (rocks, boats, carts; Robin, 2026-12-29: "Like theres an invicible wall"), and **big rocks can be broken**.
 - **Two hands for the great weapons**, an axe beside a shield in one (Robin, the same day). The great and strange weapons are tried in the arena first; those of chapter 2 are forged, bought or taken (`docs/state/arms.md`).
 - **No music of its own in a fight** (Robin, the same day: "Skip combat music during combat").
 - **He runs with a beast on his shoulders, at twice the breath** (Robin, the same day). **Every village has a butcher's table** he may use.
 - **The camera is the player's** (Robin, 2026-12-28: "I also dont like how the camera takes a life on its own when chopping and mining. Its weird and immersion breaking"): it never turns by itself while he works or fights. In a
   fight it only steps a little aside, so that he does not hide his opponent (mine).
+- **Bags as in World of Warcraft** (Robin, 2026-12-29): one main bag on B, low at the right, its top row the toolbar; more bags hang in places of their own on the character's board, beside a place for extra things. **The making is a flap of that larger board, so that the bag is in sight while one makes**; the old way of laying it
+  out is kept in the settings ("We can try some ideas but keep the original in case it doesnt work out"). `docs/state/menus.md`.
 - **Cooking is a board as in the 2D game, several at once** (Robin, 2026-12-28), with what is on the fire and how many are done shown over it ("like 5/10"). Nothing burns (mine).
 - **The arena is on the start screen, with other men to fight** (Robin, 2026-12-28: "so I can try combat with other humans to get a feel").
 - Combat is keyboard first in the 2D game; the ranged weapon has an auto aim too. In 3D the movement has the smoothness people love in World of Warcraft, moving round as in Valheim (Robin, 2026-12-26).
@@ -374,10 +381,11 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **The ground never looks square:** kinds of ground meet along smooth ragged curves, coasts curve, sand is warm, beaches wide; no grass or green on sand.
 - **Things stand in the ground, not on it like stickers** (Robin, 2026-10-21): a thinner green-brown line on set pieces, cast shadows, grass over the foot.
 - **Light is warm light, cozy, never a filter over things** (Robin, 2026-10-12). **The lighting should look amazing in 3D** (Robin, 2026-12-26), immersive in the cave.
+- **The sky is beautiful and more natural, less cartoony; the water is liked as it is** (Robin, 2026-12-29). **The map is a fine thing to look at** and whole the moment it opens (the same day).
 - **Dark at night, "to encourage using light sources"** (Robin, 2026-12-28), never black: moonlight, shapes against the sky, lit windows; how dark is a slider in the settings (mine). **Shadows glide, nothing in the picture ticks** (the same day).
 - **Tunnels in the caves are short, one long at most, and small things live there** (spiders and more; Robin, 2026-12-29). **Small wildlife in the open too, that plainly cannot be hunted**: mice, insects, rats by houses (rare), crabs and fish by the sea, small birds in trees and by houses; cats and dogs that people own.
 - **The cave must not look empty and "stoney"** (Robin, the same day): each hall has its own things, and small harmless life.
-- **The hero needs to look good** (Robin, 2026-12-26). People and beasts move as well as the hero, and **die with weight, never stiff** (Robin, 2026-12-27).
+- **The hero needs to look good** (Robin, 2026-12-26). **His whole body moves as he walks and runs, the back above all** (Robin, 2026-12-29: "like his back is stiff"). People and beasts move as well as the hero, and **die with weight, never stiff** (Robin, 2026-12-27).
 - A redraw changes the construction, not only the colours (Robin, 2026-10-07).
 
 ## Controls
@@ -385,8 +393,9 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 The 2D game's keys are in `docs/state-2d/claude-2d.md`, "Controls (the game)", with the rules behind them (the bow drawn with the right button and loosed with the left,
 the parry, C the sneak on and off, X the weapon drawn or away, G the men's orders). The browser 3D version's: WASD run, Shift sprint,
 Space jump, Q dodge, C sneak, E use, left mouse strike (held: heavy), right mouse guard or draw, 1 to 6 in hand, T torch, X walk, Tab
-bag, B build, M map, L book, Esc menu. The Godot version starts from these; and **right held, then left, is a kick when no shield is on the arm** (Robin, 2026-12-28; with a lit torch it is still the fire, with the bow the shot). With the bag open he goes about; Q sorts, Z and V move things at a chest.
-**Building:** the wheel turns a piece, Ctrl and the wheel raise or lower it, Q and Shift+Q go through its snapping points, F takes the same piece as he looks at, X lays it freely without snapping, R begins anew, Del or the middle button takes away, Z undoes.
+bag, B build (now F), M map, L book, Esc menu. The Godot version starts from these; and **right held, then left, is a kick when no shield is on the arm** (Robin, 2026-12-28; with a lit torch it is still the fire, with the bow the shot). With the bag open he goes about; Q sorts, Z and V move things at a chest.
+**B is the bag and Tab the character's board; building is on F since 2026-12-29** (F mine, as B is the bag's).
+**Building:** the wheel turns a piece, Ctrl and the wheel raise or lower it, Q and Shift+Q go through its snapping points, V takes the same piece as he looks at, X lays it freely without snapping, R begins anew, Del or the middle button takes away, Z undoes.
 
 ## Before changing a system
 
