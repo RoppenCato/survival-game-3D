@@ -112,7 +112,7 @@ func _gap(k: String, from: float) -> void:
 	if g > _most[k][0]: _most[k] = [g, "to %.1f min at %.0f, %.0f" % [secs_played / 60.0, h().p.x, h().p.z]]
 
 func _foes(within: float) -> Array:
-	var l: Array = Beasts.list.filter(func(b): return b.alive and b.K.has("foe") and b.d < within and not b.calm() and not b.st in ["flee", "leave"])
+	var l: Array = Beasts.list.filter(func(b): return b.alive and b.K.has("foe") and b.d < within and not b.calm() and not b.st in ["flee", "leave"] and (b.d < 4.0 or absf(b.p.y - h().p.y) < 3.5 + b.d * 0.12))      # not one on another turn of a cliff path
 	l.sort_custom(func(a, b): return a.d < b.d)
 	return l
 

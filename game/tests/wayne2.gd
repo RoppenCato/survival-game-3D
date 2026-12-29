@@ -144,7 +144,7 @@ func _deep_way(a: Vector2, b: Vector2) -> Array:
 			var p := r.position + Vector2(i, j) * s
 			var k := Land.coast(p.x, p.y)
 			var deep := Land.height(p.x, p.y)
-			if k > -7.0 or deep > -1.0: g.set_point_solid(Vector2i(i, j))
+			if k > -7.0 or deep > -1.0 or k > -40.0 and _jetty(p): g.set_point_solid(Vector2i(i, j))
 			elif k > -40.0 or deep > -1.5: g.set_point_weight_scale(Vector2i(i, j), 8.0 if k > -16.0 or deep > -1.5 else 3.0)
 	var at := func(q: Vector2) -> Vector2i:
 		var c := Vector2i(((q - r.position) / s).round()).clamp(Vector2i.ZERO, g.region.size - Vector2i.ONE)
@@ -159,6 +159,11 @@ func _deep_way(a: Vector2, b: Vector2) -> Array:
 	for i in path.size():
 		if i % 4 == 0 and i > 0 or i == path.size() - 1: out_.append(path[i])
 	return out_
+
+## A jetty stands there or close by, which he sees and his chart does not know.
+func _jetty(p: Vector2) -> bool:
+	for i in 9: if Build.deck(p.x + (i % 3 - 1) * 4.0, p.y + (i / 3 - 1) * 4.0, 1.6) > 0.1: return true
+	return false
 
 ## Under sail to a place, by the open water between, sail taken in as he comes near. True if she came within r. A crossing on the way opens the game anew.
 func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
@@ -191,7 +196,9 @@ func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
 				say("   on the sand at %.0f, %.0f" % [b.x, b.z])
 				while b.sail or b.rows: tap(KEY_S)
 				key(KEY_S)
-				await until(func(): return Land.coast(b.x, b.z) < -24.0, 20.0)
+				if absf(d) > 0.4: key(KEY_D if d > 0.0 else KEY_A)      # her stern the other way, so that her bow comes round
+				var since := secs_played
+				await until(func(): return secs_played - since > 14.0 and Land.coast(b.x, b.z) < -24.0, 24.0)
 				key(KEY_S, false)
 				if sands > 4: return want(false, "she lies on the sand at %.0f, %.0f" % [b.x, b.z])
 			if b.sail < want_ and int(secs_played * 30.0) % 20 == 0: tap(KEY_W)
