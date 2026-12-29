@@ -382,7 +382,7 @@ static func _eat(i: int) -> void:
 	if s.n <= 0: S.slots[i] = null
 	if F.has("wait"): S.wait[it] = float(F.wait)
 	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "warm": F.get("warm", 0.0), "t": float(F["for"])}
-	S.hp = minf(max_hp(), S.hp + F.heal)
+	Digest.eat(it, F.heal)
 	Snd.say("take", 0.6, 0.7)
 	UI.toast(it, 0, "Eaten")
 	UI.dirty()

@@ -1230,6 +1230,7 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 		_comes_to_rest(a, s.what, u)
 		return true
 	a.stuck = true
+	Kin.startled(s.at)
 	a.t = 0.0
 	a.over = true
 	a.m.scale = Vector3.ONE
@@ -1267,7 +1268,7 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	stat.hits += 1
 	var was := b.hp
 	var opened := b.open > 0.0
-	var how := b.hurt(a.d * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true, "pierce": 0.4})
+	var how := b.hurt(a.d * Kin.placed(b, a.p, u) * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true, "pierce": 0.4})
 	stat.dealt += maxf(0.0, was - maxf(0.0, b.hp))
 	a.v = -u * 1.7 + Vector3(0, 2.3, 0)
 	Flight.let_fall(a)
@@ -1316,7 +1317,7 @@ static func _at_men(a: Dictionary, was: Vector3) -> bool:
 
 static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var h: Hero = Main.it.hero
-	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d
+	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d * Kin.placed(b, a.p, u)
 	stat.hits += 1
 	var was := b.hp
 	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true, "pierce": a.get("pierce", 0.0)}) == "held":      # it stays in the board, and he has it no more

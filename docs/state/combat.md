@@ -11,6 +11,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 | `game/src/foes.gd` (`Foes`) | Wolves, the Old Man, men: tables `FOE`, `MEN`, `WAYS`, and how they think |
 | `game/src/foe.gd` (`Foe`) | One creature: where it is, being struck, thrown, falling. Its figure is Keith's |
 | `game/src/beasts.gd` (`Beasts`) | Who lives where, coming back; boar, deer and livestock |
+| `game/src/kin.gd` (`Kin`), `digest.gd` (`Digest`) | What the beasts of the south and the north have more; where an arrow goes in; the stag at bay. What he eats while hunted |
 | `game/src/edge.gd`, `bits.gd` | The blade's sweep, the marks, the parry's ring; blood, splinters, sparks |
 | `game/src/arena.gd` (`Arena`) | The ring for trying fights |
 | `game/src/rune_moves.gd`, `rune_gifts.gd`, `rune_marks.gd` | What his runes make of the heavy blow, the guard's blow, the dash and the shot, and of every other blow: `runes.md` |
@@ -59,9 +60,15 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **Every blow is told:** a drawing back of 0.34 to 0.98 s, seen and heard; it falls where it was aimed, and leaves them open after. (Second blows of a chain come after 0.20 to 0.24 s.)
 - **They wait their turn:** two at once, men's blows at least 0.55 s apart, the others circle.
 - **A player who only hammers is answered:** after three quick blows one more of them comes, sooner; a man stands the next light blow and answers it; shields go up more often; a cut wolf leaps back out of reach.
-- **Wolves** have 64 health and bite for 21 (Robin, 2026-12-28: "need to do more damage and have more health"; until then 40 and 15). They keep 7.5 m from a held torch. **The Old Man:** a paw, a slam that shakes the ground round him, a rush from 5 to 9.5 m; a light blow does not stop him.
-- **The boar** says that it means to run at him: head down and thrown from side to side, a forefoot tearing up earth, two snorts. It takes 1.25 s the first time a boar does it, 0.90 s after that; then it comes straight. Stepping aside leaves it open for 1.15 s, a parry for 1.9. **If a tree, a stone or a post stands in its way it runs its head into it** and stands swaying, open for 1.5 s; the tree shivers and drops leaves, bark or splinters fly. Nothing in the game says so: it is there to be found.
-- **The deer** hears him at 4 m standing, 5 sneaking, 9 walking, 16 running, 20 sprinting; the wind counts for a third.
+- **Wolves** (Robin, 2026-12-28: "need to do more damage and have more health"; 2026-12-29: "very easy to kill and deal very little damage") go round him and come in from where he does not look; a bite that has gone home is let go at once and the wolf is out of
+  reach again; one that is cut springs back, the second cut in a row always, and is in again at once; one he walks at comes the sooner. They keep 7.5 m from a held torch. **The Old Man:** a paw, a slam that shakes the ground round him, a rush from 5 to 9.5 m; a light blow does not stop him.
+- **The boar** says that it means to run at him: head down and thrown from side to side, a forefoot tearing up earth, two snorts. It takes 1.25 s the first time a boar does it, 0.90 s after that; then it comes straight. Stepping aside leaves it open for 1.15 s, a parry for 1.9.
+  Who only hacks at it is answered: quick cuts do not hold it, after the second it swings its tusks (told for 0.52 s), and one cut while it scrapes is upon him the sooner. When it has hooked him it trots off for room and runs at him again. A blow that takes a fifth of its life or more checks it, once in 2.6 s.
+  **If a tree, a stone or a post stands in its way it runs its head into it** and stands swaying, open for 1.5 s; the tree shivers and drops leaves, bark or splinters fly. Nothing in the game says so: it is there to be found.
+- **The deer** hears him at 4 m standing, 5 sneaking, 9 walking, 16 running, 20 sprinting; the wind counts for a third, and one that has fled him hears a third better for 40 s. When one runs those within 14 m of it run too, in bends, until he is 38 m off; an arrow that strikes within 3.5 m sets it off,
+  within 12 m it lifts its head. Wounded it slows, and leaves blood on the ground to follow. **A stag, or a reindeer bull (two of five), that is wounded and has him within 5 m may turn at bay** (`kin.gd`): antlers down, a foot scraping for 0.85 s, a rush of three metres, and off again.
+- **Where an arrow or a thrown blade goes in counts** (`Kin.PLACE`), for beasts only: head twice, behind the shoulder 1.75, neck 1.5, breast 1.25, back and belly 0.9, haunch 0.75, leg 0.55. One that has not noticed him takes more besides, as before.
+- **What he eats while hunted does its good slowly** (`digest.gd`), 5 health a second; at peace all at once, and what is left comes when the fight is over. The healing drink always helps at once.
 - **The farm's beasts** are never hurt: they shy from a blade and run.
 - **Where they fight:** in the shallows a blow, a fall, the Old Man's slam and a perfect dash throw up water, on snow and ice a cloud of snow (`Bits.under`, `Bits.cloud`).
 - **Whoever hunts him comes after him** onto the beach, into the water as deep as it can stand (`Beasts.WADES`: a boar 0.35 m, a wolf 0.45, a man 0.8, the Old Man 1.0) and out on the ice. At peace the beasts keep 4 m from the shore. In water a beast carries its head high.
@@ -80,7 +87,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 
 Health lost is of 100. **Skill** is the script player: how often he sees a blow coming and answers it (0: he only hammers). He answers about 0.15 s before it lands, give or take 0.05. 24 fights a row. He is not a person: he never panics, never misjudges a distance, and does not use the heavy blow.
 
-| Weapon | lands after (s) | light | last of three | heavy | blows for a farmer (45) | a wolf (40) | a boar (58) |
+| Weapon | lands after (s) | light | last of three | heavy | blows for a farmer (45) | a wolf (then 40) | a boar (then 58) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | bare hands | 0.12 | 3.0 | 3.2 | - | 15 | 14 | 20 |
 | stone axe | 0.15 | 7.1 | 6.8 | - | 7 | 6 | 9 |
@@ -121,6 +128,8 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 | 75% | 59 | 0.06 | 0.23 | 0.52 | 0.93 | 20 | 33 |
 | 100% | 66 | 0.05 | 0.18 | 0.41 | 0.73 | 30 | 51 |
 
+**The table below is from 2026-12-28.** For men it still holds; for beasts see "The beasts, weighed".
+
 | Fight | with | seconds | won, of 24, at skill 0 / .35 / .70 / 1 | health lost at the same |
 | --- | --- | --- | --- | --- |
 | A boar | wooden sword, rags | 6 to 8 | 24 / 24 / 24 / 24 | 14 / 9 / 6 / 1 |
@@ -136,7 +145,61 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 - Health lost can pass 100 because some is won back during the fight.
 - The axe against the Old Man was cut off by the clock above skill .35 (0 and 6 of 24 won below it).
 - A row at skill 0 is one fight told 24 times: there is no chance in it.
-- **Standing still among three wolves:** dead after 14 s in rags, 12 in leather, 15 in wolf-skin. With a torch held: no bite in 20 s, the nearest 7.6 m off.
+
+## The beasts, weighed
+
+Bruce, 2026-12-29. Robin: "All the animals are very easy to kill and deal very little damage. You need to balance it." What was asked for is Robin's; every number and way below is mine, measured by script (`bot=beast_test`), not felt.
+
+**The thought:** he learns from the first boar, so everything it does is told and can be stepped aside from: who only hammers in rags loses to it, who has understood comes away nearly whole. A wolf alone is a warning; three by night without fire are death for a careless man; the torch is the answer, armour and a
+spear the next. Better things are felt, and each water's beasts are heavier than the last's (`Kin.OWN`), so that the arms of chapter 2 do not make them harmless. No beast has only more health: each has a way of its own that must be answered. Dying is as it was.
+
+| Beast | health | its blow | before |
+| --- | --- | --- | --- |
+| Boar, home / the south (a seventh larger) | 84 / 132 | charge 30, tusks 15 / 46, 23 | 58, 14 everywhere |
+| Deer, home / the south / reindeer | 46 / 56 / 64 | a stag at bay 22 / 28 / 34 | 30, none |
+| Wolf, home / the north (an eighth larger) | 78 / 118 | 28, 22 / 38, 30 | 64, 21 everywhere |
+| The Old Man | 540 | 60, slam 75, rush 66 | 480, 40, 50, 44 |
+
+| Quick blows to fell, before > now | boar | deer | wolf | the Old Man |
+| --- | --- | --- | --- | --- |
+| stone axe | 9 > 13 | 5 > 7 | 10 > 12 | 69 > 78 |
+| wooden sword | 6 > 9 | 3 > 5 | 7 > 8 | 46 > 52 |
+| stone spear | 7 > 9 | 4 > 6 | 7 > 9 | 52 > 59 |
+| flint axe | 6 > 8 | 3 > 5 | 7 > 8 | 46 > 52 |
+| flint spear | 6 > 8 | 3 > 5 | 6 > 7 | 42 > 47 |
+| In the south: flint spear / copper axe / forged sword / broad spear | 6, 5, 3, 3 > 12, 11, 8, 7 | 3, 3, 2, 2 > 6, 5, 3, 3 | | |
+| In the north: copper axe / forged sword / broad spear | | 3, 2, 2 > 6, 4, 4 | 6, 4, 4 > 10, 6, 6 | |
+
+| One hit takes, and so many fell him (100 health) | rags | leather | wolf-skin | with the bear's cape |
+| --- | --- | --- | --- | --- |
+| Boar, at a run | 14 (8) > 30 (4) | 11 (10) > 23 (5) | 8 (13) > 17 (6) | 7 (15) > 15 (7) |
+| Wolf | 21 (5) > 28 (4) | 16 (7) > 21 (5) | 12 (9) > 16 (7) | 10 (10) > 14 (8) |
+| The Old Man's paw | 40 (3) > 60 (2) | 30 (4) > 45 (3) | 22 (5) > 34 (3) | 20 (6) > 29 (4) |
+
+In the south its boar takes 26 in wolf-skin, 23 in mail, 17 in the jarl's (it was 8, 7 and 5); in the north a wolf 21, 19 and 14 (12, 11 and 8).
+
+**Whole fights**, twelve each: a poor hand only hammers, a middling one answers every other blow he sees coming, a good one nine of ten (and neither strikes while a blow is told). Before, he won them all but the Old Man's.
+
+| Fight | with | won, poor / middling / good | health lost, before | now |
+| --- | --- | --- | --- | --- |
+| A boar | wooden sword, rags | 0 / 10 / 12 | 14 / 10 / 1 | 120 / 51 / 11 |
+| | wooden sword, leather, shield | 12 / 12 / 12 | | 87 / 28 / 2 |
+| | flint spear, leather, shield | 12 / 12 / 12 | 11 / 9 / 1 | 34 / 11 / 7 |
+| A wolf alone | flint axe, leather, shield | 12 / 12 / 12 | 32 / 12 / 4 | 59 / 28 / 4 |
+| | flint spear, wolf-skin, shield | 12 / 12 / 12 | 12 / 6 / 6 | 16 / 8 / 0 |
+| Three wolves | flint axe, leather, no shield | 0 / 8 / 12 | 81 / 72 / 20 | 105 / 100 / 25 |
+| | flint axe, leather, shield | 0 / 7 / 12 | 79 / 65 / 26 | 105 / 105 / 35 |
+| | flint spear, wolf-skin, shield | 12 / 10 / 12 | 65 / 41 / 13 | 47 / 67 / 19 |
+| The Old Man | flint spear, wolf-skin, shield | 0 / 1 / 12 | 120 / 117 / 47 | 146 / 147 / 38 |
+| A boar of the south | flint spear, wolf-skin, shield | 12 / 10 / 12 | | 39 / 37 / 5 |
+| | forged sword, mail, shield | 12 / 12 / 12 | | 55 / 38 / 7 |
+| Three wolves of the north | forged sword, the north's furs, shield | 10 / 11 / 12 | | 53 / 79 / 18 |
+| | bearded axe, long mail, shield | 0 / 9 / 12 | | 107 / 99 / 25 |
+
+- **Who only stands there among three wolves** in leather is dead after 8 s (12 before); with a torch held they come no nearer than 7.7 m and take nothing.
+- **Arrows, a full draw** with the wooden bow / the elm bow / flint on it: a deer behind the shoulder 1 / 1 / 1, in the back 2 / 2 / 2, the haunch 3 / 2 / 2; a boar 2 / 2 / 1, 4 / 3 / 2, 4 / 3 / 3; a wolf 2 / 2 / 1, 3 / 3 / 2, 4 / 3 / 3. Twelve shot at a stag on its guard from 12 m, aimed there, felled twelve.
+- **A stag at bay:** in ten hunts of 15 s close behind a wounded one it turned 7 times, struck who only ran after it 7 times (10 health a hunt), and who stepped aside never.
+- A spear holds a lone wolf off for whoever hammers with it, because the last of three thrusts throws it back. Left so: that is what a spear is for.
 
 **What it costs a frame** (all the game's own code, not the card's work; `cost_test.gd`): the empty ring 1.1 ms, one swordsman 1.4, four wolves 1.7, three men 1.8, twelve men 3.6 (worst 5.3). Pressing the grass down under a body: 0.1 to 0.4 ms, once.
 
@@ -147,6 +210,7 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 - **The ring by script:** `sh tools/run.sh arena=wolf:3 arms=flintAxe,flintSpear,torch wear=leather shield=1 hard=game`. `hard`: still, mild, game, fierce. From a menu: `Arena.start()`, then `Arena.begin({"wolf": 3})` or `Arena.rounds()`; Enter fights again. Nothing in it is saved (`Play.keep` is false there).
 - **In a played piece** (`play="..."`): `ring wolf:2`, `arm flintAxe` or `arm none`, `shield 0`, `wear wolf`, `torch 1`, `at 1.8 wind0` (the first foe so far off, drawing back blow 0), `all charge`, `aim`, `weak 3`, `film name 5,4,900` (moments side by side; `,1` at the end: the foe alone in the middle), `tell name`.
 - **The tables:** `L=200 T=170 sh tools/run.sh bot=fight_test only=pack n=24 most=150 out=C:/folder`; `points` measures every man with a blade and the captain's shield (all come within 0.55 m of the middle of his chest when they count); the parts are blows, hold, throw, parry, points, bow, boar, crash, pack, still, men, bear, four. **The cost:** `bot=cost_test`.
+- **The beasts' tables:** `L=300 T=290 GODOT="--headless --fixed-fps 60" sh tools/run.sh bot=beast_test only=fells,hits,duels,arrows,bay,food,torch who=boar,wolf,pack,bear,south,north n=12 most=280` (duels: two or three of `who` in one run); pictures: `bot=beast_look only=side,bay,hook,bite out=C:/folder`.
 - **In the game itself:** `sh tools/play.sh play0 boar C:/folder`, `play0 deer`, `play1 pack`, `play1 old`.
 - **Faults of the measuring, found and mended:** the script player saw a blow only while it was drawn back, not on its way, so his skill meant nothing; and a death left "wake at home" waiting, which went off in the next fight. All tables from before that were thrown away.
 
@@ -161,6 +225,6 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 - By night, away from a fire, he, the wolves and the ground are nearly one black. Asked of Norm: a rim of moonlight on figures within about 15 m, no glow.
 - Three men at once are the easier for the farther throw: at skill .35 and .70 about 25 to 35% less health lost than before it.
-- The tables above were measured on dry land, before beasts followed him to the shore: a beach is no longer a safe place to stand.
+- The tables were measured on dry land, before beasts followed him to the shore: a beach is no longer a safe place to stand.
 
 **Two things the first version of this page had wrong:** it called the boar's crash into a tree "an idea, not built" (it was in the code, copied from the browser version and never tried); and it said a spearman's point stopped a hand short, when it stopped up to 0.8 m short.
