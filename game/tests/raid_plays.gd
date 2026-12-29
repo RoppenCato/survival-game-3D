@@ -38,6 +38,7 @@ func _one() -> void:
 	UI.shut(true)
 	seed(int(main.args.get("seed", "7")) * 1000 + run)
 	var worth := RaidLoot.wealth()
+	via = ""
 	main.hands.sneak_on = manner != "bold"
 	Play.S.hand = 0
 	Play.wear()
@@ -64,7 +65,7 @@ func _one() -> void:
 		if Raid.here == "": break
 		await secs(1.0)
 	var L := Raid.last
-	var o := {"place": RaidGround.O.place, "manner": manner, "crew": RaidGround.O.crew.size(), "secs": roundi(secs_played - t0), "home": L.get("home", 0), "of": worth, "how": L.get("how", "?") if Raid.here == "" else "stuck",
+	var o := {"via": via, "place": RaidGround.O.place, "manner": manner, "crew": RaidGround.O.crew.size(), "secs": roundi(secs_played - t0), "home": L.get("home", 0), "of": worth, "how": L.get("how", "?") if Raid.here == "" else "stuck",
 		"dead": L.get("dead", 0), "men": L.get("men", 0), "lost": L.get("lost", []).size(), "roused": L.get("roused", false), "stuck": got_stuck, "fight": roundi(fights), "fell": _fell, "hp": roundi(Play.S.hp)}
 	print("RAID " + JSON.stringify(o))
 	var k := took.keys()
@@ -150,10 +151,25 @@ func _inside(to: Vector2) -> bool:
 	if gate == null or not Wits.net.path(at, WaysIn.by(gate, 0.0, -1.2)).is_empty(): return true
 	var low: Array = RaidWall.lows.filter(func(q: Dictionary) -> bool: return q.a.distance_to(g) < 90.0)
 	var wet: Array = RaidWall.grates.filter(func(q: Dictionary) -> bool: return Vector2(q.x, q.z).distance_to(g) < 100.0)
-	if manner != "bold" and low.is_empty() and wet.size() and Raid.roused < 0.0 and await _swims(wet[0]):
-		say("in by the water gate: at %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
-		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
-		return true
+	if manner != "bold" and low.is_empty() and Raid.roused < 0.0:
+		var can := ["rope", "rope"] if Hook.has() else []      # by the way asked for, or one of those there are
+		if wet.size(): can.append("water")
+		if WaysIn.bars.any(func(b: Dictionary) -> bool: return b.get("small", false)): can.append("small")
+		can.shuffle()
+		if main.args.has("via"): can = [main.args.via]
+		for v: String in can:
+			var ok := false
+			match v:
+				"water": ok = await _swims(wet[0])
+				"rope": ok = await _over()
+				"small": ok = await _break(WaysIn.bars.filter(func(b: Dictionary) -> bool: return b.get("small", false))[0])
+				"burn": ok = await _burns(gate)
+			if ok:
+				via = v
+				say("in by %s: at %.1f, %.1f after %.0f s%s" % [{"water": "the water gate", "rope": "the rope", "small": "the small gate", "burn": "the burnt gate"}[v], h().p.x - g.x, h().p.z - g.y, secs_played, "" if Raid.roused < 0.0 else ", heard"])
+				if Fellow.standing().size() and not gate.off and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
+				return true
+			if Raid.roused >= 0.0 or h().down: break
 	if manner != "bold" and low.size():
 		var l: Dictionary = low[0]
 		if not await _way(l.a, 0.6): return false
@@ -171,6 +187,55 @@ func _inside(to: Vector2) -> bool:
 		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
 		return true
 	return await _break(gate)
+
+## Over the wall by his rope, where nobody stands near and the way there is short.
+func _over() -> bool:
+	var at := Vector2(h().p.x, h().p.z)
+	var mine: int = Wits.net.part(Wits.net.beside(at.x, at.y))
+	var L := []
+	for q: Array in RaidWall.runs:
+		var c: Vector2 = (q[0] + q[1]) / 2.0
+		if c.distance_to(g) > 100.0: continue
+		var u := (q[1] - q[0] as Vector2).normalized().orthogonal()
+		if u.dot(c - g) < 0.0: u = -u
+		var p: Vector2 = c + u * (float(q[3]) + 0.8)
+		var k: int = Wits.net.at(p.x, p.y)
+		if not Wits.net.is_free(p.x, p.y) or Wits.net.part(k) != mine: continue
+		var w: Variant = Hook.wall_at(Vector3(p.x, Land.height(p.x, p.y), p.y), atan2(-u.x, -u.y))
+		if w == null: continue
+		var alone := 60.0
+		for m: RaidMen in Raid.men: alone = minf(alone, minf(m.here().distance_to(p), m.here().distance_to(Vector2(w.land.x, w.land.z))))
+		if alone > 11.0: L.append([at.distance_to(p) - alone * 2.0, p, c])
+	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for q: Array in L.slice(0, 3):
+		if not await _way(q[1], 0.35): continue
+		look(q[2].x, q[2].y)
+		await secs(0.4)
+		if not await use("Throw the hook up"): continue
+		if not await until(func() -> bool: return Hook.on.is_empty() or Hook.on.how == "hang", 14.0) or Hook.on.is_empty(): return false
+		await pic("on_the_rope", {"dist": 5.0})
+		await secs(1.0)
+		if not await use("Over the wall"): return false
+		await until(func() -> bool: return Hook.on.is_empty(), 12.0)
+		return not h().down
+	return false
+
+## Fire laid at the gate; he stands off in the dark till it falls.
+func _burns(d: Dictionary) -> bool:
+	if not await _way(WaysIn.by(d, 0.0, 1.05), 0.5): return false
+	look(d.x, d.z)
+	key(KEY_T, true)
+	await step(2)
+	key(KEY_T, false)
+	await secs(0.8)
+	if not await use("Set fire to the gate"): return false
+	await secs(1.0)
+	await _way(WaysIn.by(d, 7.0, 17.0), 1.5)
+	await until(func() -> bool: return d.off, 60.0)
+	await secs(2.0)
+	return d.off
+
+var via := ""
 
 ## Along the shore to where the water goes in under the wall, through, and on land inside.
 func _swims(w: Dictionary) -> bool:
@@ -195,10 +260,10 @@ func _straight(to: Vector2, near_: float) -> bool:
 func _break(d: Dictionary) -> bool:
 	var s := 1.0
 	if not await _way(WaysIn.by(d, 0.0, s * 1.05), 0.5): return false
-	if manner != "bold" and d.kind == "bar":      # a blade through the crack
+	if manner != "bold" and (d.kind == "bar" or d.get("small", false)):      # a blade through the crack
 		look(d.x, d.z)
 		await step(2)
-		if await use("Work the bar up"): await secs(3.6)
+		if await use("Work the bar up"): await secs(3.6 if d.kind == "bar" else 6.9)
 		if d.off: return true
 	if Fellow.standing().size() >= 2 and Fellow.order.k != "door":
 		look(d.x, d.z)

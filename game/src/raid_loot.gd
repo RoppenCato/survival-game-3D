@@ -236,6 +236,7 @@ static func carry(p: Vector3) -> Variant:
 static func what(add: Callable, p: Vector3) -> void:
 	_unload(add, p)
 	WaysIn.what(add, p)
+	Hook.what(add, p)
 	Fellow.what(add, p)
 	RaidFire.what(add, p)
 	RaidDog.what(add, p)

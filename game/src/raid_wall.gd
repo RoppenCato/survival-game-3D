@@ -9,7 +9,7 @@ const HIGH := 3.2
 static var gates: Array = []      ## {x, z, y, w, leaves, to: 1 open, now, bar: what bars it or null}
 static var grates: Array = []     ## of the water gates: {node, down, now, x, z, a, wall}
 static var lows: Array = []       ## where one gets over: {a, b: Vector2 (outside, inside), high}
-static var runs: Array = []       ## [Vector2, Vector2, top]: the stretches, for the ladder
+static var runs: Array = []       ## [Vector2, Vector2, top, half its thickness]: the stretches a hook holds on (src/hook.gd)
 static var _falling: Array = []
 
 static func start() -> void:
@@ -100,6 +100,9 @@ static func build(P: Dictionary, at: Vector2) -> void:
 
 ## The gateways of a town of stone, which stand already (home.json, "gates"): the leaves in them are hung here, and go shut and are rammed like the others. box: the town.
 static func hang(box: Rect2) -> void:
+	for q: Array in Data.home().walls:
+		if q[4] < 1.0 or not box.has_point(Vector2(q[0] + q[2], q[1] + q[3]) / 2.0): continue
+		runs.append([Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[5], q[4]])
 	for g: Dictionary in Data.home().get("gates", []):
 		if not box.has_point(Vector2(g.x, g.z)): continue
 		if Land.height(g.x, g.z) < -0.6: _grate(Vector2(g.x, g.z), g.wide, g.a)
@@ -206,7 +209,7 @@ static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator, 
 			var y1 := maxf(Land.height(p.x, p.y), Land.height(q.x, q.y))
 			var is_low: bool = fallen and cuts[j] >= low[1] - 0.001 and cuts[j + 1] <= low[2] + 0.001
 			_wall([p.x, p.y, q.x, q.y, 0.16, (y0 + 0.75) if is_low else (y1 + high), y0 - 1.0, 1.0 if is_low else 0.0])
-			if not is_low: runs.append([p, q, y1 + high])
+			if not is_low: runs.append([p, q, y1 + high, 0.16])
 		if fallen:
 			var mid := a.lerp(b, (float(low[1]) + float(low[2])) / 2.0)
 			var out := (b - a).normalized().orthogonal()
@@ -253,7 +256,7 @@ static func shut(g: Dictionary) -> void:
 	if g.bar != null: return
 	g.to = 0.0
 	var s := Vector2(cos(g.a), -sin(g.a)) * float(g.w) / 2.0
-	g.bar = {"k": "door", "kind": "gate", "d": null, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "w": g.w, "r": 0.15, "hp": WaysIn.HOLDS.gate, "max": WaysIn.HOLDS.gate, "marks": [], "off": false, "leaves": g.leaves, "room": null, "gate": g,
+	g.bar = {"k": "door", "kind": "gate", "d": null, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "w": g.w, "r": 0.15, "hp": WaysIn.HOLDS["small" if g.get("small", false) else "gate"], "max": WaysIn.HOLDS["small" if g.get("small", false) else "gate"], "small": g.get("small", false), "marks": [], "off": false, "leaves": g.leaves, "room": null, "gate": g,
 		"wall": [g.x - s.x, g.z - s.y, g.x + s.x, g.z + s.y, 0.14, g.y + 3.0, g.y - 1.0, 0.0]}
 	Things.add_wall(g.bar.wall)
 	WaysIn.bars.append(g.bar)
@@ -339,11 +342,3 @@ static func ladder(at: Vector3, to: float, side: float) -> void:
 		_slab(s)
 		if not is_same(Build.slabs, Data.home().slabs): Build.slabs.append(s)
 	W.node()
-
-## The stretch of wall within reach of somebody at a place, for the ladder he carries: {at: on it, top, out: towards him}, or null.
-static func near(x: float, z: float) -> Variant:
-	var p := Vector2(x, z)
-	for r: Array in runs:
-		var c := Geometry2D.get_closest_point_to_segment(p, r[0], r[1])
-		if p.distance_to(c) < 1.9 and r[0].distance_to(r[1]) > 0.8: return {"at": c, "top": r[2], "out": (p - c).normalized()}
-	return null

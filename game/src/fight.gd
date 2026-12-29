@@ -719,7 +719,7 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if h.dash:
 		slipped(b)
 		return "miss"
-	if h.down or h.fixed: return "miss"
+	if h.down or h.fixed and not h.fixed.has("rope"): return "miss"
 	var u := Vector3(h.p.x - b.p.x, 0.0, h.p.z - b.p.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(b.yaw), 0, cos(b.yaw))
 	var off := absf(angle_difference(h.yaw, atan2(-u.x, -u.z)))

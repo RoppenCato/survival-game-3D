@@ -76,6 +76,7 @@ static func open() -> void:
 	_said_at = -99.0
 	RaidLoot.start()
 	WaysIn.start()
+	Hook.start()
 	RaidFire.start()
 
 ## A man of the place at his post. o: see RaidMen.setup
@@ -310,6 +311,7 @@ static func tick(dt: float) -> void:
 	clock += dt
 	RaidLoot.tick()
 	WaysIn.tick(dt)
+	Hook.tick(dt)
 	RaidFire.tick(dt)
 	_look -= dt
 	if _look <= 0.0:

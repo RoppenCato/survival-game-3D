@@ -65,6 +65,7 @@ static func _arm() -> void:
 	if O.shield: Play.S.gear.shield = "shield"
 	for i in O.arms.size(): Play.S.slots[i] = {"it": O.arms[i], "n": 4 if O.arms[i] == "throwAxe" else 1}
 	Play.S.slots[O.arms.size()] = {"it": "venison", "n": 3}      # a dog takes a bite of it
+	Play.S.slots[O.arms.size() + 1] = {"it": Hook.THING, "n": 1}
 	Play.S.gear.quiver = "quiver"
 	Play.S.flints = 40
 	Play.S.hp = Play.max_hp()

@@ -5,6 +5,7 @@ extends RefCounted
 ##   rung, wealth, fits: how large it is, what it is worth, how many fellows it is meant for
 ##   men [{k: kind, x, z, face, round, asleep, tower, horn, name}], night: by night; folk, folk_night: those who do not guard it; plan: hunt, hall, gate, with gather [x, z]; line [x, z, face, n]: a shield wall
 ##   chests [{x, z, label, in: {it: n}, hidden}]: small things for the bag; great [[RaidLoot.GREAT, x, z, turn]]: what is carried to the ship; bars [x, z, bar or lock, "night"]: doors
+##   small: the gate whose bar a blade can work up from without (WaysIn);
 ##   walls, gates, towers: src/raid_wall.gd; hill {after, at, men}: who comes over the hill so long after the cry; land [x, z, face]: where his ship lies; back: how he comes by land; refuge: where they run
 ##   rare [chest, chance]: a piece of RARE lies in it now and then; jarl: the chest with the jarl's own clothes; on_chief: what is his who leads them, and is taken from him where he lies
 ##   chest_in, folk_at: another content for chest number i, another place and round for one of its people;  high [[kind, x, z, face]]: who stands on a walk of its walls (the first by night too);  dogs [[x, z, face]]; hoard [silver, in how many hiding places]: rolled anew every time
@@ -20,7 +21,7 @@ const MORE := {
 	# "two men and a horn"
 	"havrestad": {"rare": [0, 0.35], "horn": ["spearman"], "dogs": [[-8.0, 2.0, 0.4]], "hoard": [10, 3], "chief": "asser"},
 	"torgnes": {"rare": [0, 0.45], "horn": ["archer"], "dogs": [[13.0, 8.0, 2.4]], "hoard": [9, 3], "chief": "frode"},
-	"vesterborg": {"slip": [-43.9, 18.9, -38.0, 15.2], "horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-14.0, -34.0, 2.0]], "hoard": [26, 6], "chief": "hemming", "high": [["archer", -4.6, 56.35, 0.0], ["archer", 3.45, 56.75, 0.0]], "jarl": 0, "on_chief": {"jarlSword": 1, "jarlHelm": 1}}}
+	"vesterborg": {"small": [62.1, 16.6], "slip": [-43.9, 18.9, -38.0, 15.2], "horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-14.0, -34.0, 2.0]], "hoard": [26, 6], "chief": "hemming", "high": [["archer", -4.6, 56.35, 0.0], ["archer", 3.45, 56.75, 0.0]], "jarl": 0, "on_chief": {"jarlSword": 1, "jarlHelm": 1}}}
 
 const RARE := ["spectacleHelm", "waveSword", "crestedHelm"]
 const JARLS := {"jarlCoat": 1, "jarlCloak": 1}
