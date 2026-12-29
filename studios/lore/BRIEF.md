@@ -40,5 +40,6 @@ The fire and the pack in the first hall are Hogni's, a few days old when the que
 - **Settled:** the Cat's Hush and the Blood-debt (Robin's own), Berry-blood and the Raven-feeder (Robin's choice), the Stone-biter, the Keen Eye, Ár and Bear strength (the canon's).
 - **Changed from the working names, mine:** the Long Scythe (the Reaper's wind: nobody here knows a Reaper), the Wild Ox (the Ram: its sign is *úr*, the aurochs, and a ram is what breaks a gate), the Nail (the Pin), the Red Cockerel
   (the Fire-bringer: folk say he crows on a burning roof), the Troll's Step (the Heavy landing), the Forest's Peace (the Hunter's stride: it gives peace, not speed), the Lynx's Stare (the Raven's sight: there were three ravens, and a lynx sees through a hill).
+- **The cairn's rune on Vardey, mine:** the Road of Lights (Norm's working name was the North Road). The tale is the fishers' own old belief that the northern lights are herring turning in the sky. No god and no dead men in it.
 - **Who may be named:** the Wanderer never, not even as a hint with a name in it. Thor and Ull may, as folk name them; neither is met.
 - **The stave ᛦ is *ýr*, the yew, and ᛇ is its older kin.** They may stand on a stone; no word in the game says what they mean (no yew, Robin).

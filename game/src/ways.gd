@@ -281,6 +281,7 @@ const HANDS := {"merchant": ["belt", "fold", "clasp"], "smith": ["fold", "belt",
 
 ## Carried in the arms from one place to another: where it is before him, how big, how many, and the hands under it.
 static var LOAD := {
+	"torch": {"at": Vector3(-0.27, 1.10, 0.36), "R": led(_to("R", -0.27, 1.06, 0.36, UPT))},      # the watch by night (watch.gd)
 	"basket": {"at": Vector3(0, 0.90, 0.36), "R": led(_to("R", -0.23, 1.03, 0.34, UPT)), "L": led(_to("L", 0.23, 1.03, 0.34, UPT))},
 	"firewood": {"at": Vector3(0, 1.06, 0.34), "k": 1.5, "n": 3, "R": led(_to("R", -0.17, 0.99, 0.36, _palm("R"))), "L": led(_to("L", 0.17, 0.99, 0.36, _palm("L")))},
 	"bucket": {"at": Vector3(-0.31, 0.36, 0.06), "R": led(_to("R", -0.31, 0.80, 0.06, {"y": [0, 0.1, 1], "x": [0, -1, 0.1]}, [-0.8, 0, -0.6]))},

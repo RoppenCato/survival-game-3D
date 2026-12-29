@@ -40,6 +40,8 @@ var shine := -1.0
 var lag := Vector3.ZERO
 var stepped: Callable             ## called with the sole and the place each time one is set down
 var frozen := false
+var led := {}                      ## how far a hand is carried from where the movement has it, metres in the world, by its bone
+var let_go := {}                   ## and which of them stand on nothing now
 var slow := 1.0                   ## bigger ones take their own steps slower
 var _ly := 0.0
 var _lp := 0.0
@@ -154,7 +156,13 @@ func lay(dt: float) -> void:
 	_was = X.origin
 	if under.is_valid():
 		for o in soles:
-			var w := X * P[o.k]
+			var w: Vector3 = X * P[o.k] + led.get(o.k, Vector3.ZERO)
+			if let_go.has(o.k):
+				o.down = false
+				o.slip *= exp(-9.0 * dt / slow)
+				o.high = 1.0
+				ends.append(w + o.slip)
+				continue
 			var g: float = under.call(w.x, w.z)
 			var lift := maxf(0.0, (P[o.k].y - o.low) * size)
 			var L := o.reach * size
@@ -169,7 +177,8 @@ func lay(dt: float) -> void:
 				if far > 1.6 * L:      # he was put somewhere else
 					o.at = Vector3(w.x, 0, w.z)
 					far = 0.0
-				if o.s >= 1.0 and far > stride * L and not _stepping(o):
+				var tight := (X * P[o.i] + Vector3(0, minf(sink, 0.0), 0)).distance_to(Vector3(o.at.x, g + o.low * size, o.at.z)) > 0.995 * L      # he has gone or turned so far that the leg does not reach where the foot stands: it follows, and is not dragged
+				if o.s >= 1.0 and (far > stride * L and not _stepping(o) or tight and far > 0.06 * L):
 					o.s = 0.0
 					o.from = o.at
 				if o.s < 1.0:

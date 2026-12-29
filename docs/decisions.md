@@ -20,11 +20,27 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T9 | **The houses inside**: lived in, or now crowded? | Decide after walking in. |
 | T10 | **The karve:** does she sail well? Which stem should she be launched with: the curl (now), or the dragon as in the 2D game? | The curl; the dragon is learnt. |
 
+**Chapter 2 (built 2026-12-29, all of it first settings of mine)**
+
+| # | The choice | Mine |
+| --- | --- | --- |
+| T40 | **How one gets there:** the way south or north is a sail past home water's edge, a mist, and some hours of the day; each water is a world of its own. No loading of one great sea. | Keep. |
+| T41 | **What a raid is:** a place that wakes up. Nobody knows what he has not seen, heard or been told; every thing taken is a minute more there; fighting is not the biggest part (`docs/state/raids.md`). | Try Skarvik by night alone, then Vesterborg by day with ten. |
+| T42 | **A fellow who lies there when the ship goes is lost for good.** If you fall with one still standing you wake at the ship and lose only what you had in your arms. | Keep: it is the one hard thing in it, and you can always help him up. |
+| T43 | **Twelve named fellows**, each found somewhere and joining on his own terms, none made up by dice. (For the 2D game you wanted random stats and traits: 2026-10.) | Named ones now; hired hands by dice later, if you want more. |
+| T44 | **The jarl of Steinborg lets you raid** the small places that stopped paying him; the city itself is at peace unless you break it. | Keep. |
+| T45 | **37 runes in eight places** (four moves, four gifts), charged by blood you draw, growing by use. One rune a rite is slow against 37. | Try them all in the arena; then we say how fast they should come. |
+| T46 | **The strongest runes ask for a bear's or a troll's heart** on the altar, since neither can be carried there whole. | Keep. |
+| T47 | **Trolls and light:** they turn to stone in daylight; a torch holds them off but does not hurt them; the thurs can be let be, and is won by the legs and then the head. | Keep. |
+| T48 | **Mosa's family pays in copper**, which is the only copper but for what is bought or taken. It opens Arnor's forge and the smithy's pieces. | Keep. |
+| T49 | **Six ships**, the great ones known as soon as you hold a rivet; the yard takes your own hands through every stage, no waiting overnight. | Keep. |
+| T50 | **The chapter's end:** a card, once, when everything that carries it is done and you come ashore at home. | Keep. |
+| T51 | **Northern lights** on some clear nights in the north only. | Keep. |
+
 **To decide**
 
 | # | The choice | Mine |
 | --- | --- | --- |
-| T11 | **Seven runes in chapter 1** at an altar of your own (`docs/state/runes.md`): hand, foot, eye and heart hold one each. The first rune (Ár) and Bear strength are gifts beside the four places. The 2D game's rework waited for the chapter with the pets. | Keep these seven, gentle and strong only, and wait with the rest. |
 | T12 | **A season lasts at least 6 days** before a blót may turn it. | 6. |
 | T13 | **What does not fit in the bag lies on the ground** at your feet and stays there; so does what you throw out. | Keep. |
 | T19 | **A rune has a new name** out of the canon: the Keen Eye. (The Raven-feeder and Berry-blood are answered: Robin, 2026-12-28.) | Keep. |
@@ -32,7 +48,6 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T21 | **One arrow kills a deer** at 15 m, as in the browser version. | Keep: the hunt is in getting near it. |
 | T22 | **Hunters follow you into the shallows** and onto the ice (boar to 0.35 m, wolf 0.45, the Old Man 1.0). Before, no beast came within 4 m of the shore, so the beach was a safe place. Swimming, or the boat, still shakes them off. | Keep. |
 | T23 | **A small sail for the rowing boat?** Of an hour's play in chapter 1 almost half is rowing (27 of 67 minutes by Wayne, QA's walk through it). There is more to meet on the way now (skerries with seals, a boat that passes, things adrift: about a minute at most between them, where it was up to 164 seconds). A sail, woven from the first flax, would also make it shorter. | Yes, from the first flax: a sail of 2 cloth, half again as fast with the wind, oars as now without. |
-| T24 | **The great works take no time.** The sail is six presses at the loom, the ship three presses of three seconds. | A few seconds at the loom for each cloth, and a night between the ship's three stages, so that she is seen growing. |
 | T25 | **How small may a home be?** A box two metres square with a bed, a lid and a fire beside it counts as "Ground of my own". | Leave it: reward, don't punish. |
 | T26 | **Carrying a beast** goes at 3.3 m a second, a heavy trot; a run is 4.4 since 2026-12-28 (it was 4.2 to 6.1, the same share). | Keep. |
 | T27 | **The Old Man comes when flax is pulled** (your words of 2026-11-15), and flax grows only in Ulfar's old fields now; before, he had enough beside his boat and never met him. He takes 25 to 75 seconds to get there, so a quick hand can be away before him. | Keep. |
@@ -42,9 +57,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T32 | **The wreck lies in the west now, the farm behind a wood**, a minute's run along a path. He wakes with the sea behind him and meets the farm's smoke only as he comes out of the trees (it was a ridge until the island was made flat). | Keep. |
 | T33 | **The small quests' rewards and where they are asked** (`docs/state/quests.md`): leather, arrows, a dish, salt, a rope; three throwing axes for a flint axe shown to the smith. At most two villagers call at once in a village, five open at a time. | As it is until you have done a few. |
 | T34 | **A spear in hand has no shield bash**: right and left throw it, with or without a shield. So a man behind his shield is got at with a spear by going round him, waiting, or a throw when it is down. | Keep; else the bash needs a key of its own. |
-| T35 | **The new weapons stand in the arena only.** The throwing axe can be made from the start; the others (Dane axe, great mace, long sword, morning star, seax, crossbow) are iron and belong to chapter 2 and later. | Try them first, then we say which ones come, and where. |
 | T36 | **How dark the nights are**: about a third as bright as before by a full moon, less by a new one; a torch lights 22 m. The middle of the slider "Nights" in the settings is my measure; you can have half or twice as much light. | Try a night first. |
-| T15 | **Northern lights**, yes or no. | Skuggaby only, faint. |
 | T16 | **A slower sunset**, yes or no. | Yes, a little. |
 | T17 | **A running wolf leaps a low fence** (so a fence alone does not keep wolves out). | Keep it. |
 

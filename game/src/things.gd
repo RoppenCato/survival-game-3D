@@ -106,7 +106,7 @@ func start() -> void:
 	for s: Array in h.solids: solid(s)
 	for s: Array in h.solids:
 		if s.size() > 6: _solid_of[index(s[5], int(s[6]))] = s
-	for w: Array in h.walls: add_wall(w)
+	for w: Array in Gateway.squared(h): add_wall(w)
 	for s: Dictionary in h.slabs: add_slab(s)
 	_cliffs()
 	if Waters.at_home(): Indoors.furnish()

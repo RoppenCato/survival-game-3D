@@ -10,6 +10,7 @@ const STEP := 0.5            ## knee high: so much he steps up as he goes
 const HOP := 0.40            ## and so much over his feet he still gets onto as he comes down from a leap
 const TALL := 1.7            ## what hangs higher than this over his feet he goes under
 const STEEP := 1.45          ## steeper than this he slides off
+const RAIL := 0.17           ## so near a boat's outer edge he has no footing
 const R := 0.32              ## his girth, as Hero.MOVE.r
 const NONE := -1e9
 const CELL := 4.0
@@ -273,11 +274,16 @@ static func bar(L: Array[Stone], x: float, z: float, y: float, up: float) -> flo
 		var dz := z - s.z
 		if dx * dx + dz * dz > s.rr or s.g >= 0 and Things.off[s.g] != 0: continue
 		var h := s.high(x, z, s.map.top)
-		if h > y + up and h > m and s.high(x, z, s.map.low) < y + TALL: m = h
+		if h > y + up and h > m and _low(s, x, z, s.map.low, h) < y + TALL: m = h
 		if s.map.top2.size():
 			h = s.high(x, z, s.map.top2)
-			if h > y + up and h > m and s.high(x, z, s.map.low2) < y + TALL: m = h
+			if h > y + up and h > m and _low(s, x, z, s.map.low2, h) < y + TALL: m = h
 	return m
+
+## Where it begins there. Some squares of the stored maps know a top and no underside (a roof's edge, see make): they stood as posts from floor to ridge in the middle of a room, and he was held by nothing one could see.
+static func _low(s: Stone, x: float, z: float, of: PackedFloat32Array, top: float) -> float:
+	var l := s.high(x, z, of)
+	return l if l > NONE else top - 0.5
 
 ## The underside over his head, 1e9 for the open sky.
 static func ceiling(x: float, z: float, y: float) -> float:
@@ -348,6 +354,7 @@ static func _rim(L: Array[Stone], c: Vector2, y: float, up: float, r: float) -> 
 	for d in _ways: if bar(L, c.x + d.x * r, c.y + d.y * r, y, up) > NONE: return false
 	return true
 
+const SINKS := 1.0           ## no deeper than this has he sunk into anything; what reaches higher (the roof over him by a house's wall, which set him on its ridge) he goes out from under
 ## He stays where he is; and if that is no place for him either, he sank into it from above: the lowest of what holds him is what he stands on.
 static func _free(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector2:
 	if not _rim(L, from, y, up, R - 0.07):
@@ -355,6 +362,7 @@ static func _free(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector
 		for d in _ways:
 			var h := bar(L, from.x + d.x * (R - 0.07), from.y + d.y * (R - 0.07), y, up)
 			if h > NONE: m = minf(m, h)
+		if m > y + SINKS: return _out(L, from, y, up)
 		jam = m
 	return from
 
@@ -373,6 +381,12 @@ static func slip(s: Stone, x: float, z: float, y: float) -> Vector2:
 	if s.name == "well":      # over the shaft there is nothing to stand on: out to its rim
 		var off := Vector2(x - s.x, z - s.z)
 		if off.length() < 0.5: return off if off.length() > 0.01 else Vector2(1, 0)
+	if s.node != null:        # a boat's rail is no wider than his hand: he does not stay on it, nor hang on her side, but steps in to her boards
+		var inward := Vector2.ZERO
+		for k in 8:
+			var d := Vector2(sin(k * TAU / 8.0), cos(k * TAU / 8.0))
+			if s.high(x + d.x * RAIL, z + d.y * RAIL, s.map.top) == NONE: inward -= d
+		if inward.length() > 0.3: return inward.normalized() * (STEEP + 1.0)
 	const E := 0.07
 	var h := y
 	var way := Vector2.ZERO
@@ -429,6 +443,7 @@ static func make(name: String) -> Variant:
 				var z := z0 + (j + (f / FINE + 0.5) / FINE) * c
 				var s := _storeys(skin, faces, x, z, box)
 				for t in s.size():
+					if s[t][0] <= NONE: continue      # nothing there is no height: it must not wipe out what the ray beside it met
 					if rows[t * 2][k] <= NONE:
 						rows[t * 2][k] = s[t][0]
 						rows[t * 2 + 1][k] = s[t][1]
