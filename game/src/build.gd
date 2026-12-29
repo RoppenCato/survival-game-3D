@@ -27,8 +27,11 @@ const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, 
 	"charClamp": {"like": "bench", "n": "Charcoal clamp", "thing": "charClamp", "c": {"wood": 8, "stone": 4}, "vars": 1, "after": "butch", "b": [[0, 0.42, 0, 0.85, 0.42, 0.85]], "w": [[0, 0, 0, 0.86, 0.90]], "r": 1.5},
 	"furnace": {"like": "bench", "n": "Furnace", "thing": "furnace", "c": {"stone": 18, "wood": 4}, "vars": 1, "after": "charClamp", "b": [[0, 0.58, 0, 0.42, 0.58, 0.42]], "w": [[0, 0, 0, 1.16, 0.46]], "r": 1.3},
 	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
-	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9}}
-const OF_YARD := {"slip": "yardSlip", "yardP": "yardHead"}      ## these have their shape under another name
+	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9},
+	# Skuggaby's lamp, the thanks for the bell (quest.bell): one is his in every home, more for copper
+	"copperLamp": {"like": "torch", "n": "Copper lamp", "thing": "", "c": {"copperBar": 1, "leather": 1}, "loss": 5.0, "vars": 1, "after": "torch", "b": [[0, -0.13, 0.17, 0.13, 0.22, 0.19]], "w": null, "r": 0.4, "fire": 0.15, "at": -0.236, "out": 0.25}}
+const OF_YARD := {"slip": "yardSlip", "yardP": "yardHead", "copperLamp": "copperLamp"}      ## these have their shape under another name
+const HUNG := ["copperLamp"]      ## these hang on a wall, their +z out from it (Snap._on_the_wall), and come down with it
 const DEEP := 5.0          ## the longest its posts can be
 const COURSES := 3         ## the stone footing goes down so many courses more, a metre each
 const POSTS: Array[Vector3] = [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
@@ -66,6 +69,7 @@ class Kind:
 	var thing := ""
 	var fire := 0.0
 	var fire_at := 0.12
+	var fire_out := 0.0              ## and how far out from its middle
 	var stuff := "wood"
 	var vars := 1
 	var line_a := Vector3.ZERO       ## the line through it that his look is measured to
@@ -190,6 +194,7 @@ static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
 	K.thing = q.get("thing", "")
 	K.fire = q.get("fire", 0.0)
 	K.fire_at = q.get("at", 0.12)
+	K.fire_out = q.get("out", 0.0)
 	K.stuff = "stone" if k in STONE else "straw" if k in STRAW or k.begins_with("roof") or k.begins_with("ridge") else "wood"
 	K.vars = vars
 	_line(K)
@@ -851,7 +856,9 @@ static func fire_id(p: Piece) -> String: return "h%.1f%.1f" % [p.x, p.z]
 ## His fires that burn: where, how large, and whether he can cook there.
 static func fires(_l = null) -> Array:
 	var o := []
-	for p in _burning: o.append({"id": fire_id(p), "x": p.x, "y": p.y, "z": p.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth"})
+	for p in _burning:
+		var w := p.X * Vector3(0, 0, p.K.fire_out)
+		o.append({"id": fire_id(p), "x": w.x, "y": w.y, "z": w.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth"})
 	return o
 
 static var _burning: Array[Piece] = []
@@ -877,7 +884,7 @@ static func _draw(p: Piece) -> void:
 	_pose(p)
 	if p.K.fire > 0.0:
 		p.flame = Flame.make(p.K.fire)
-		p.flame.position = p.at + Vector3(0, p.K.fire_at, 0)
+		p.flame.position = p.X * Vector3(0, p.K.fire_at, p.K.fire_out)
 		it.add_child(p.flame)
 		_burning.append(p)
 

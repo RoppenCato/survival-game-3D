@@ -10,7 +10,7 @@ yet. Every number is a first setting.
 | `sky.gd` (Sky3) | sun, moon, stars, the light of every hour, the seasons' turn; `Sky3.now` holds what others may read | `sky`, `stars` |
 | `clouds.gd` | a sky of its own for each day, closed covers that come from the west and leave to the east | `cloud`, `ceil` |
 | `weather.gd` | which weather a day has, what falls, puddles, drips, when it thunders | `fall` |
-| `bolt.gd` (Bolt) | lightning, near and far, of the weather, the rite and the runes: `Bolt.down(x, z, k)`, `onto(place, k)`, `far(yaw)`, `sheet(yaw)`. A path with forks worked out on another thread, a leader and two to five strokes a tenth of a second apart, light on ground and clouds, a scorched mark, thunder after it by the distance | `bolt`, `scorch` |
+| `bolt.gd` (Bolt) | lightning, near and far, of the weather, the rite and the runes: `Bolt.down(x, z, k)`, `onto(place, k)`, `far(yaw)`, `sheet(yaw)`. A drawing of a stroke hung up as the eye sees it (how: `rite.md`), a leader, one great beat and two or three weaker, sharp light on ground and clouds, dark after, sparks, a scorched mark, thunder after it by the distance. `how`: `from` where in the sky, `wide`, `say`, `burn`, `seed` | `bolt`, `bolt_sparks`, `scorch` |
 | `rite.gd` (Rite) | the sky, light, wind and hush of a blót over the weather's own (`shade`, `wet`, `hush`, `Clouds.away`): `rite.md` | `rite_sky`, `rite_air` |
 | `waves.gd` (Waves), `sea.gd` | the water's height as one sum, and how it is drawn; lakes and rivers | `waves`, `water`, `sea`, `fresh` |
 | `ice.gd` (Ice) | the frozen sea and lakes | `ice`, `frost`, `crack` |
@@ -50,7 +50,7 @@ Every shader takes its light from `common.gdshaderinc`; the globals are declared
   thins to nothing, spread over some 40 m, and so have flowers, leaves and pebbles (`THINS`, `GONE`, `WAY` in `grass.gdshaderinc`).
 - **Dusk and dawn:** the glow round the low sun lights the slopes that lean its way (`skyLight`), so the ground has form while the sun itself no longer reaches it. The sun's red is kept low, or the roads turn magenta.
 - **The flecks of sun under the crowns are drawn, not cast** (`sunIn` lays them where the shadow map says shade). On things they slide at most 1.1 m along for each metre up (`fleckOn`); the sun's own way (`fleck`) is for the beams in the air only. With that on a trunk a low sun pressed them into level stripes, which looked like a fault in the shadow map.
-- **Under storm clouds the air is dark** (`Weather`, `fog`): what is far off sinks into grey rain. The ink line drowns in mist and rain with its thing (`Ink.fog`).
+- **Under storm clouds the air is dark** (`Weather`, `fog`): what is far off sinks into grey rain. The ink line drowns in mist and rain with its thing (`Ink.fog`), and in a great cloud of dust before it (`Dust.veil`).
 - A torch comes round the folds of what is near it, so clothes have no black stripes. A beast within 2.3 m of the eye melts away.
 - The moon goes her round in eight days: full on the first, new on the fifth. A falling star falls before the eye.
 

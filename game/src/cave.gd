@@ -7,7 +7,7 @@ extends Node3D
 ## grows in the light. It lies by itself far to the east (Land.UNDER) and is entered through a dark moment. The lay-out and every number are mine. What moves in it (water, mist, bats) is
 ## src/cave_life.gd; the bridge, the black water and what draws back before his light are src/cave_deep.gd; what lies, hangs and grows in it src/cave_dress.gd; its small beasts src/cave_small.gd.
 
-const AT := Vector3(2700, 42, 0)          ## where the place one comes in lies in the world: so high that the black water at the bottom of the abyss (42 m down) lies as the sea does, and he swims in it
+static var AT := Vector3(2700, 42, 0)     ## where the place one comes in lies in the world: so high that the black water at the bottom of the abyss (42 m down; in the north 62) lies as the sea does, and he swims in it
 const FAR := 170.0                        ## how far the eye sees in it: what is above ground is drawn no more
 const ROCK_EDGE := -3.9                   ## the mouth, seen from within: the eye goes no further
 ## Who holds it: one in the first hall, two by the pool, one on the old bed, two over the bridge; in the oak's hall it is still.
@@ -19,7 +19,7 @@ const BACK := 4                           ## days until another wolf has taken a
 const REGROW := 2                         ## and until the mushrooms have come again
 const PACE := 0.78                        ## of what he runs in the open: the stone is wet
 const BENT := 1.9                         ## where the roof is lower than this he goes bent
-const ABYSS := -20.0                      ## under this it is the bottom of the abyss and the way up from it
+static var ABYSS := -20.0                 ## under this it is the bottom of the abyss and the way up from it
 
 static var it: Cave
 static var MOUTH: Dictionary = {}
@@ -86,7 +86,9 @@ static func start() -> void:
 		_fw = 0
 	it = null
 	if MOUTH.is_empty(): return      # no cave in this water
-	it = Cave.new()
+	AT.y = Waters.it.get("cave_high", 42.0)
+	ABYSS = 22.0 - AT.y
+	it = Cave.new() if Waters.at_home() else Stair.new()
 	Main.it.add_child(it)
 	it._begin()
 
@@ -268,7 +270,7 @@ static func enter() -> void:
 		it._stand(AT.x + 0.2, AT.z + 1.2, 0.0)
 		Main.it.view.pitch = 0.10
 		Snd.say("drip", 2.0)
-		Play.did("seen:cave"), 0.9)
+		it._entered(), 0.9)
 
 static func leave(now := false) -> void:
 	if not _on: return
@@ -281,6 +283,9 @@ static func leave(now := false) -> void:
 		var o: Dictionary = MOUTH.out
 		it._stand(o.x, o.z, o.yaw)
 		Play.save(), 0.6)
+
+## He has just come in.
+func _entered() -> void: Play.did("seen:cave")
 
 func _stand(x: float, z: float, yaw: float) -> void:
 	var h: Hero = Main.it.hero
@@ -323,8 +328,9 @@ func _go(on: bool) -> void:
 	for w: Array in walls:
 		if on: Things.add_wall(w)
 		else: Things.drop_wall(w)
-	if on: Things.solid(oak_solid)
-	else: Things.drop_solid(oak_solid)
+	if not oak_solid.is_empty():
+		if on: Things.solid(oak_solid)
+		else: Things.drop_solid(oak_solid)
 	dress.stop(on)
 	_lamp(main.hero, on)
 	if on:
@@ -417,11 +423,7 @@ func _make() -> void:
 		_part(_res.get_meta(k), mat, false)
 		marks.append(mat)
 	_mouth_within()
-	_green()
-	_bent_oak()
-	_dead_man()
-	_mushrooms()
-	_bones()
+	_fill()
 	_edge()
 	dress = CaveDress.new()
 	dressed = dress.make(room, _res)
@@ -429,6 +431,14 @@ func _make() -> void:
 	deep.make(room, _plain)
 	small = CaveSmall.new()
 	small.make(room, _plain, _res, life)
+
+## What is this cave's own; the other waters' put their own in its place (stair.gd).
+func _fill() -> void:
+	_green()
+	_bent_oak()
+	_dead_man()
+	_mushrooms()
+	_bones()
 
 func _part(m: Mesh, mat: Material, casts: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -549,8 +559,11 @@ static func _lay_cloak(sk: Skeleton3D) -> void:
 			var over := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.get_rotation_quaternion()
 			sk.set_bone_pose_rotation(b, (over.inverse() * Quaternion((now * along).normalized(), lies) * now).normalized())
 
+## Which mushrooms he has picked, and when.
+func _kept() -> Dictionary: return Play.S.c1.get_or_add("shr", {})
+
 func _mushrooms() -> void:
-	var gone: Dictionary = Play.S.c1.get("shr", {})
+	var gone := _kept()
 	var L: Array = _plain.mushroom
 	for i in L.size():
 		var q: Array = L[i]
@@ -571,7 +584,7 @@ func _edge() -> void:
 	for i in range(0, E.size(), 5): walls.append([AT.x + E[i], AT.z + E[i + 1], AT.x + E[i + 2], AT.z + E[i + 3], 0.05, AT.y + 99.0, AT.y + E[i + 4], false])
 	# the hand ropes of the bridge: they hold him, unless he leaps over
 	const PARTS := 10
-	for i in PARTS:
+	for i in PARTS if not _bridge.is_empty() else 0:
 		var a := lerpf(_bridge.x0, _bridge.x1, float(i) / PARTS)
 		var b := lerpf(_bridge.x0, _bridge.x1, float(i + 1) / PARTS)
 		var y := deck(AT.x + (a + b) / 2.0, AT.z + _bridge.z)
@@ -616,7 +629,8 @@ func _tick(dt: float) -> void:
 		elif _armed and d < 1.0 and p.z < MOUTH.z - 0.25 and not Play.S.aboard: enter()
 		return
 	eye = minf(1.0, eye + dt / 3.2)
-	if _under_it: _under_it = p.y < AT.y + minf(_bridge.y0, _bridge.y1) - _bridge.sag - 0.6
+	if _bridge.is_empty(): _under_it = false
+	elif _under_it: _under_it = p.y < AT.y + minf(_bridge.y0, _bridge.y1) - _bridge.sag - 0.6
 	else: _under_it = p.y < maxf(deck(p.x, p.z), AT.y + minf(_bridge.y0, _bridge.y1) - _bridge.sag) - 1.0
 	RenderingServer.global_shader_parameter_set("uCvK", Vector2(day, 0.30 + 0.70 * eye * eye * (3.0 - 2.0 * eye)))
 	var torch := Vector4(h.lamp.global_position.x, h.lamp.global_position.y, h.lamp.global_position.z, 1.0 if h.torch_on else 0.0)
@@ -635,9 +649,15 @@ func _tick(dt: float) -> void:
 	for q: Dictionary in wolves:
 		if not q.told and not q.b.alive:
 			q.told = true
-			Play.S.c1.wolves[str(q.i)] = int(Play.S.day.n)
+			_slain(q)
 	_traces(dt, p)
+	_more(dt, p, torch)
 	if p.z < AT.z - 1.6: leave()
+
+func _slain(q: Dictionary) -> void: Play.S.c1.wolves[str(q.i)] = int(Play.S.day.n)
+
+## What else goes on in it, in the other waters' caves.
+func _more(_dt: float, _p: Vector3, _torch: Vector4) -> void: pass
 
 ## Each trace says its own line, once.
 func _traces(dt: float, p: Vector3) -> void:
@@ -661,16 +681,20 @@ static func what(add: Callable, p: Vector3) -> void:
 	if not _on: return
 	var near := func(x: float, z: float) -> float: return Vector2(p.x - x, p.z - z).length()
 	if near.call(AT.x, AT.z - 1.5) < 3.2: add.call("Go out", AT.x, AT.y + 1.6, AT.z - 2.0, 0.4, func(): leave())
+	it._what(add, p)
 	for q: Dictionary in it.mushrooms:
 		if q.m.visible and near.call(q.x, q.z) < 1.7: add.call("Pick the mushrooms", q.x, height(q.x, q.z) + 0.6, q.z, 0.3, it._pick.bind(q))
+	if not Waters.at_home(): return
 	var H := hogni()
 	if not Play.S.c1.get("adze") and near.call(H.x, H.z) < 2.6: add.call("Look closer", H.x, height(H.x, H.z) + 1.3, H.z, -0.6, it._found)
 	var O := oak()
 	if Play.S.c1.get("adze") and near.call(O.x, O.z) < 2.6: add.call("Climb out by the oak", O.x, height(O.x, O.z) + 1.7, O.z, 0.2, func(): leave())
 
+func _what(_add: Callable, _p: Vector3) -> void: pass
+
 func _pick(q: Dictionary) -> void:
 	if not Play.room("mushroom"): return
-	Play.S.c1.get_or_add("shr", {})[str(q.i)] = int(Play.S.day.n)
+	_kept()[str(q.i)] = int(Play.S.day.n)
 	q.m.visible = false
 	Snd.say("cut", 0.4)
 	Bits.it.to_him("caveMush_1", Vector3(q.x, height(q.x, q.z) + 0.2, q.z), func(): Play.give("mushroom", 2))
@@ -687,7 +711,7 @@ func _found() -> void:
 
 static func regrow() -> void:
 	if it == null: return
-	var gone: Dictionary = Play.S.c1.get("shr", {})
+	var gone := it._kept()
 	for k: String in gone.keys():
 		if int(Play.S.day.n) - int(gone[k]) < REGROW: continue
 		gone.erase(k)

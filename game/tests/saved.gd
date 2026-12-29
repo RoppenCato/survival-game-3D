@@ -4,6 +4,7 @@ extends Bot
 
 static var leg := 0
 static var was := {}
+static var keys := []
 
 func play() -> void:
 	leg += 1
@@ -24,12 +25,18 @@ func _live() -> void:
 	Play.S.turned = 5
 	Play.S.day = {"n": 7, "t": 14.5}
 	Play.S.lib = {"catFoot": 1, "bloodlust": 1}
-	Play.S.bound = {"foot": "catFoot"}
+	Play.S.bound = {"foot": "catFoot", "hand": "bloodlust"}
 	Play.S.runes.ar = 1
 	Play.S.hp = 63.0
 	Play.S.quests["quest.home"] = {"s": "open", "shown": [], "day": 6}
 	Quests.follow("quest.home")
-	Play.S.gear.cloak = "wolfCloak"
+	Play.S.gear.merge({"cloak": "wolfCloak", "hood": "nasalHelm", "tunic": "mailShirt", "hands": "bracers", "shield": "ironShield"}, true)
+	Play.S.dye = {"mailShirt": "madder"}
+	Play.S.paint = "raven"
+	for q in [["silver", 40], ["ironBar", 6], ["bodkinArrow", 12]]: Play.give(q[0], q[1], true)
+	Trade.open("eadric")
+	Trade.buy("eadric", "charcoal", 1)
+	UI.shut()
 	Play.wear()
 	# a room with a chest, a claim stone, an altar
 	var x := 378.0
@@ -59,8 +66,11 @@ func _live() -> void:
 	Play.wear()
 	await tp(x, z + 5.0, x, z)
 	await secs(1.0)
+	Play.S.c2["met"] = 1
+	Play.S.nock = "bodkinArrow"
 	Play.save()
 	was = _sum()
+	keys = Play.S.keys()
 	say("saved: %s" % was)
 	await pic("before", {"dist": 7.0, "pitch": 0.2})
 	main.load_game(Play.slot)
@@ -127,6 +137,9 @@ func _older() -> void:
 func _look() -> void:
 	await step(10)
 	var now := _sum()
+	# what is not in Play.fresh() falls away when a save is opened
+	var lost := keys.filter(func(k): return k != "when" and not Play.S.has(k))
+	want(lost.is_empty() and Play.S.c2.get("met") == 1 and Play.nocked() == "bodkinArrow", "nothing kept has fallen away, chapter 2 and the arrow he chose are there: %s" % [lost])
 	for k in was:
 		var same := var_to_str(now.get(k)) == var_to_str(was[k])   # in the order of the keys, which a save does not keep
 		want(same, "%s: %s" % [k, was[k]] if same else "%s was %s, is %s" % [k, was[k], now.get(k)])
@@ -164,6 +177,7 @@ func _sum() -> Dictionary:
 	var S: Dictionary = Play.S
 	var o := {"name": S.name, "day": S.day.n, "hour": roundi(S.day.t), "season": S.season, "turned": S.turned, "health": roundi(S.hp), "library": S.lib, "awake": S.bound, "gifts": S.runes.keys(), "gear": S.gear, "bag": bag(),
 		"quests": S.quests, "in the book": Quests.open_list().map(func(q): return q.title), "follows": Quests.followed(), "step": S.q, "chapter": S.c1, "gone": S.gone.size(), "mended": S.mend.size(), "wears": str(h().wear)}
+	o.dyed = [S.get("dye"), S.get("paint"), S.get("sheaf"), S.get("trade"), h().wear]
 	o.at = "%.0f %.0f" % [h().p.x, h().p.z]
 	o.torch = "%s, in his left hand: %s, light: %s" % [S.torch_on, h().in_hand.get("L"), h().torch_on]
 	o.built = Build.pieces.map(func(p): return "%s %.1f %.1f" % [p.k, p.x, p.z])

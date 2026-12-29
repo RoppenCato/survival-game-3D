@@ -591,7 +591,7 @@ func _odd() -> void:
 				main.hero.down = false
 			await beat(100)
 			if main.hero.p.y < -30.0 or not main.hero.p.is_finite(): ok("%s, %s: he is where he may be" % [id, where], false, str(main.hero.p))
-			if id == "raven" and not where in ["dead", "gone"]: await until(func() -> bool: return not RuneMoves.running(), 30.0)
+			if id in ["raven", "north"] and not where in ["dead", "gone"]: await until(func() -> bool: return not RuneMoves.running(), 30.0)
 			if RuneMoves.running(): ok("%s, %s: it has ended" % [id, where], false, str(RuneMoves._run.id))
 			if RuneMoves._away: ok("%s, %s: his shield is home" % [id, where], false)
 		RuneFx.clear()
@@ -647,7 +647,10 @@ func _kinds() -> void:
 		var slot: String = Runes.DEF[id].slot
 		if not slot in Runes.MOVES or slot == "dash" and id != "seal": continue
 		var words := []
-		for kind: String in Arena.KINDS.map(func(q: Array) -> String: return q[0]):
+		for kind: String in (Arena.KINDS + Arena.TROLLS).map(func(q: Array) -> String: return q[0]):
+			Arena.O.night = Arena.TROLLS.any(func(q: Array) -> bool: return q[0] == kind)      # by day they would stand there as stones
+			Play.S.day.t = 23.0 if Arena.O.night else 11.0
+			main.sky.hour = Play.S.day.t
 			with(id, 1, ["bow" if slot == "shot" else "ironSword"])
 			if slot == "shot": Play.S.gear.shield = null
 			Play.S.arrows = 40

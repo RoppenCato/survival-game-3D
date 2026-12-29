@@ -2,7 +2,7 @@
    comes in; and the rays by which its light is worked out. tools/world/cave.js calls it, on as many threads as the computer has: this file holds what each of them does. After the 2D game's carver
    (reference/browser3d/tools/bake_cave.js), which made one cave; this one makes what the description says. */
 const { parentPort, workerData, isMainThread } = require('worker_threads'), fs = require('fs'), path = require('path');
-const J = JSON.parse(fs.readFileSync(path.join(__dirname, '../../assets/world/cave.json'), 'utf8'));
+const J = JSON.parse(fs.readFileSync(path.join(__dirname, `../../assets/world/${process.env.CAVE || 'cave'}.json`), 'utf8'));
 
 /* ---- noise ---- */
 const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -15,7 +15,7 @@ const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; retu
 /* ---- the plan ---- */
 const ROOMS = J.rooms, HOLES = J.holes, SUN = J.sun.slice(); { const l = Math.hypot(...SUN); SUN.forEach((v, i) => SUN[i] = v / l); }
 /* every stretch of a way by itself: from, to, whether tight */
-const LEGS = []; for (const w of J.ways) for (let i = 0; i + 1 < w.at.length; i++) { const a = w.at[i], b = w.at[i + 1]; LEGS.push({ a, b, ex: b[0] - a[0], ez: b[1] - a[1], q: (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, tight: w.tight ? 1 : 0, n: w.n }); }
+const LEGS = []; for (const w of J.ways) for (let i = 0; i + 1 < w.at.length; i++) { const a = w.at[i], b = w.at[i + 1]; LEGS.push({ a, b, ex: b[0] - a[0], ez: b[1] - a[1], q: (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, tight: w.tight ? 1 : 0, step: w.step || 0, n: w.n }); }
 const along = (l, x, z) => cl(((x - l.a[0]) * l.ex + (z - l.a[1]) * l.ez) / l.q), legOff = (l, x, z, u) => Math.hypot(x - l.a[0] - l.ex * u, z - l.a[1] - l.ez * u);
 const seg = (x, z, P) => { let m = 1e9; for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], ex = P[i + 1][0] - ax, ez = P[i + 1][1] - az, t = cl(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)); m = Math.min(m, Math.hypot(x - ax - ex * t, z - az - ez * t)); } return m; };
 const off = (x, z) => { let m = seg(x, z, J.path); for (const P of J.off) m = Math.min(m, seg(x, z, P)); return m; };       /* how far from where feet go */
@@ -23,8 +23,8 @@ const off = (x, z) => { let m = seg(x, z, J.path); for (const P of J.off) m = Ma
 const tight = (x, z) => { let m = 0; for (const l of LEGS) if (l.tight) { const u = along(l, x, z), d = legOff(l, x, z, u), h = mix(l.a[4], l.b[4], u); if (d < 3.5) m = Math.max(m, st(3.4, 1.8, d) * st(2.6, 1.7, h)); } return m; };
 const POOL = J.pool, poolAt = (x, z) => Math.hypot((x - POOL.x) / POOL.rx, (z - POOL.z) / POOL.rz) - 1 + (n3(x * 0.4, 0, z * 0.4, 61) - 0.5) * 0.45;
 /* the abyss: how far outside it a spot lies, seen from above; its bed; its roof where no hall stands over it */
-const GAP = J.chasm, WIDE = GAP.wide, SPAN = J.bridge, GZ0 = WIDE[0][0], GZ1 = WIDE[WIDE.length - 1][0], DEEP = ROOMS.find(r => r.n === 'deep');
-const gapX = z => GAP.x + GAP.bend * Math.sin((z - SPAN.z) * 0.1), gapW = z => { for (let i = 0; i + 1 < WIDE.length; i++) if (z <= WIDE[i + 1][0]) return mix(WIDE[i][1], WIDE[i + 1][1], cl((z - WIDE[i][0]) / (WIDE[i + 1][0] - WIDE[i][0]))); return 0.4; };
+const GAP = J.chasm, WIDE = GAP.wide, SPAN = J.bridge || { z: 1e4, none: 1 }, GZ0 = WIDE[0][0], GZ1 = WIDE[WIDE.length - 1][0], DEEP = ROOMS.find(r => r.n === 'deep');
+const gapX = z => GAP.x + GAP.bend * Math.sin((z - (SPAN.none ? 0 : SPAN.z)) * 0.1), gapW = z => { for (let i = 0; i + 1 < WIDE.length; i++) if (z <= WIDE[i + 1][0]) return mix(WIDE[i][1], WIDE[i + 1][1], cl((z - WIDE[i][0]) / (WIDE[i + 1][0] - WIDE[i][0]))); return 0.4; };
 const gap = (x, z) => z < GZ0 - 3 || z > GZ1 + 3 || Math.abs(x - GAP.x) > 20 ? 9 : Math.max(Math.abs(x - gapX(z)) - gapW(z) + (n3(x * 0.22, 0, z * 0.22, 23) - 0.5) * 3.4 * st(1.2, 5, Math.abs(z - SPAN.z)), GZ0 - z, z - GZ1);
 const bed = (x, z) => mix(GAP.bed + (n3(x * 0.2, 0, z * 0.2, 26) - 0.5) * 1.2, GAP.shore, st(GAP.at[0], GAP.at[1], z)) + (n3(x * 0.8, 1, z * 0.8, 26) - 0.5) * 0.3;
 
@@ -44,6 +44,7 @@ function rough(x, z) { let S = 0, Y = 0; const put = (d, y) => { const w = Math.
   for (const r of ROOMS) { const c = Math.cos(r.a), s = Math.sin(r.a), dx = x - r.x, dz = z - r.z; put((Math.hypot((dx * c + dz * s) / r.rx, (dz * c - dx * s) / r.rz) - 1) * Math.min(r.rx, r.rz), r.y); }
   for (const l of LEGS) { const u = along(l, x, z); put(legOff(l, x, z, u) - mix(l.a[3], l.b[3], u), mix(l.a[2], l.b[2], u)); }
   let y = Y / S; const w = st(0.6, 2.6, off(x, z)) * (1 - tight(x, z)); y += (n3(x * 0.45, 1, z * 0.45, 31) - 0.5) * (0.22 + 0.6 * w) + (n3(x * 1.3, 2, z * 1.3, 32) - 0.5) * (0.07 + 0.14 * w); { /* the floor breaks in low steps away from where feet go */ const q = 0.24, f = y / q, i = Math.floor(f); y = mix(y, (i + st(0.62, 1, f - i)) * q, 0.75 * w); }
+  /* old steps, higher than his knee, hewn by somebody with longer legs; where feet go little ones have been cut in them */ for (const l of LEGS) if (l.step) { const u = along(l, x, z), d = legOff(l, x, z, u), w0 = mix(l.a[3], l.b[3], u), f = mix(l.a[2], l.b[2], u) / l.step, i = Math.floor(f); if (d < w0 + 1.5) y = mix(y, (i + st(0.88, 1, f - i)) * l.step, st(0.65, 1.15, off(x, z)) * st(w0 + 1.5, w0 + 0.4, d)); }
   /* earth and stones that came down through the holes */ { const a = HOLES[0], d = Math.hypot(x - a.x - 0.6, z - a.z - 0.8); y += 1.25 * st(4.2, 0.4, d) * (0.8 + 0.4 * n3(x, 3, z, 33)) * st(0.4, 2.2, off(x, z)); } { const a = HOLES[3], d = Math.hypot((x - a.x) * 0.9, z - a.z); y += 1.35 * st(5.6, 0.8, d); }
   { const q = poolAt(x, z); if (q < 0.35) y = mix(y, POOL.y - 1.15 * st(0.02, -0.55, q) - 0.05, st(0.35, 0.02, q)); } return y; }
 /* and hollows where water stands; where the floor falls away beside one, a low rim of what the water has laid down holds it */

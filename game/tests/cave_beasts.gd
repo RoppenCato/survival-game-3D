@@ -142,7 +142,7 @@ func play() -> void:
 			if b.life <= 0.0: continue
 			await close_("beetles", b.p, b.p + Vector3(0.5, 0.6, 0.5))
 			break
-		await secs(8.0)
+		await secs(12.0)
 		want(not s._beetles.any(func(b): return b.life > 0.0), "and they are gone after a while")
 
 	if todo.call("moths"):

@@ -13,6 +13,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 | `game/src/beasts.gd` (`Beasts`) | Who lives where, coming back; boar, deer and livestock |
 | `game/src/edge.gd`, `bits.gd` | The blade's sweep, the marks, the parry's ring; blood, splinters, sparks |
 | `game/src/arena.gd` (`Arena`) | The ring for trying fights |
+| `game/src/rune_moves.gd`, `rune_gifts.gd`, `rune_marks.gd` | What his runes make of the heavy blow, the guard's blow, the dash and the shot, and of every other blow: `runes.md` |
 
 ## What a blow is
 
@@ -42,7 +43,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 - **A blow out of a leap** (Robin, 2026-12-28; `Fight.LEAP`, `_from_above`): left in the air. Three times the breath, 2.5 times as hard, and it lands as his feet do; it carries him up to 2.6 m to whom he means. Axe, club, pick and what
   takes both hands slam: whoever stands by is put off his feet for 0.45 s. Sword and spear are driven in point first. Less than 0.17 s above the ground it is a common blow.
 - **The other weapons** (`arms.gd`; Robin, 2026-12-28: "so I can try them in the Arena"): Dane axe, great mace, two-handed sword (both hands: no shield, no torch), morning star, seax, crossbow (loads itself in 2.2 s once he
-  stands still; if he goes he lets it be and begins anew). They are in the arena only. The numbers are mine.
+  stands still; if he goes he lets it be and begins anew). They were in the arena only until 2026-12-29; since then they are in the game as well (chapter 2: forged, bought of Skjalm or taken), with the swords, axes, spears, javelins and the mace that came then: `docs/state/arms.md`. The numbers are mine.
 
 ## Those he fights
 
@@ -136,7 +137,7 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 ## Trying it and testing it
 
-- **For Robin: "The arena" on the start screen** (2026-12-28: "Update the arena so I can try combat with other humans to get a feel"). A board to choose on (`ui/arena.gd`), men first: swordsman, axeman, spearman, archer, farmers and
+- **For Robin: "The arena" on the start screen** (2026-12-28: "Update the arena so I can try combat with other humans to get a feel"). A board to choose on (`ui/arena.gd`), since 2026-12-29 in three leaves (the others and what they wear, weapons, clothes); men first: swordsman, axeman, spearman, archer, farmers and
   the captain, beasts after them. It begins as one axeman against sword and shield. After a fight Enter fights the same again, Esc chooses another. Nothing in it touches a save.
 - **The ring by script:** `sh tools/run.sh arena=wolf:3 arms=flintAxe,flintSpear,torch wear=leather shield=1 hard=game`. `hard`: still, mild, game, fierce. From a menu: `Arena.start()`, then `Arena.begin({"wolf": 3})` or `Arena.rounds()`; Enter fights again. Nothing in it is saved (`Play.keep` is false there).
 - **In a played piece** (`play="..."`): `ring wolf:2`, `arm flintAxe` or `arm none`, `shield 0`, `wear wolf`, `torch 1`, `at 1.8 wind0` (the first foe so far off, drawing back blow 0), `all charge`, `aim`, `weak 3`, `film name 5,4,900` (moments side by side; `,1` at the end: the foe alone in the middle), `tell name`.

@@ -11,7 +11,7 @@ var y := 0.0
 var z := 0.0
 var yaw := 1.5
 var home := 1.5          ## the way he faces when nobody is near
-var at := ""             ## "bench", "fire", "boat", "home"
+var at := ""             ## "bench", "fire", "boat", "home", "forge"
 var d := 99.0            ## how far the hero is
 var fig: Fig
 var _solid := []
@@ -77,5 +77,5 @@ func _stand(dt: float, near: bool, sits: bool) -> void:
 	elif speaks: o.talk = "says"
 	elif near and _nod > 0.0: o.clip = "greet"
 	elif near: o.talk = "hears"
-	elif at == "bench": o.hammer = true
+	elif at in ["bench", "forge"]: o.hammer = true
 	Man.worker(self, dt, h, o)

@@ -34,7 +34,7 @@ func here() -> Vector2: return Vector2(b.p.x, b.p.z)
 # ---------------------------------------------------------------- what Foe asks
 
 func mark() -> Variant:
-	if foe is Foe and (not is_instance_valid(foe) or not foe.alive):
+	if foe != null and (not is_instance_valid(foe) or foe is Foe and not foe.alive):
 		foe = null
 		if b.st == "wind" or b.st == "strike":      # the blow that was meant for the fallen is not turned on the next man, who has his own two to answer
 			b.st = "rest"
@@ -65,22 +65,71 @@ func under(x: float, z: float) -> float: return maxf(Frost.bed(x, z), Build.deck
 func think(dt: float) -> Array:
 	_keep_apart(dt)
 	if mark() != null: return at_him(dt)
+	if b.st == "close" or b.st == "rest" and b.t < 0.0 or b.st == "rouse" and b.t < -1.0:      # nobody is left to fight: his arms sink
+		b.st = "graze"
+		b.a = {}
+		b.up = 0.0
+		b.side = 0.0
 	return plan(dt)
 
 ## What he does when there is nobody to fight.
 func plan(_dt_: float) -> Array: return [0.0, b.yaw, 0.0]
 
+## What his body does besides going, standing and striking: asleep, kneeling, carrying. m: src/man.gd, all else of it asked already.
+func pose(_m: Variant, _dt: float) -> void: pass
+
 # ---------------------------------------------------------------- fighting
 
 func at_him(dt: float) -> Array:
 	if b.st == "graze": rouse(0.15)
+	# something stands between them: he goes by the way there is, and does not strike at a wall
+	if b.st == "close" and b.td > 0.9 and not _open_to(Vector2(foe.p.x, foe.p.z), dt):
+		b.side = 0.0
+		b.up -= dt
+		b.no_up -= dt
+		return walk(Vector2(foe.p.x, foe.p.z), b.K.run if b.td > 4.0 else b.K.trot, dt)
 	var m := Foes.mind(b, dt, foe, crowd())
-	if m.is_empty(): return [0.0, b.yaw, 0.0]
-	# from further off he goes by the way there is, not through a wall
-	if b.st == "close" and m[0] > 0.5 and b.td > 3.0:
-		var h := Vector2(foe.p.x, foe.p.z)
-		if net != null and not net.clear(here(), h): return walk(h, m[0], dt)
+	return [0.0, b.yaw, 0.0] if m.is_empty() else m
+
+## Fights from a place he keeps, his shield up, and does not run after anybody. at: where it is; way: how they all look there.
+func keeps(at: Vector2, way: float, dt: float) -> Array:
+	var off := here().distance_to(at)
+	var free: bool = b.st == "graze" or b.st == "close" or b.st == "rouse"
+	if free and off > 1.3:
+		b.st = "close"
+		return walk(at, b.K.run, dt, 0.4)
+	var m := [0.0, atan2(foe.p.x - b.p.x, foe.p.z - b.p.z) if b.td < 6.0 else way, 5.0]
+	if free and b.td > 3.4:
+		b.st = "close"
+		b.no_up -= dt
+		b.cd = minf(b.cd, 0.4)
+		if off > 0.3: m = [1.4, atan2(at.x - b.p.x, at.y - b.p.z), 6.0]
+	else:
+		m = Foes.mind(b, dt, foe, crowd())
+		if m.is_empty(): m = [0.0, b.yaw, 0.0]
+		if b.st == "close":
+			b.side = 0.0
+			if m[0] > 0.0 and off > 0.8: m[0] = 0.0
+	if b.st == "close" and b.K.has("block") and b.no_up <= 0.0: b.up = maxf(b.up, 0.3)
 	return m
+
+var _open := true
+var _ask := 0.0
+## Whether he could go straight there; asked five times a second.
+func _open_to(at: Vector2, dt: float) -> bool:
+	if net == null: return true
+	_ask -= dt
+	if _ask > 0.0: return _open
+	_ask = 0.2
+	_open = true
+	var a := here()
+	var n := maxi(1, ceili(a.distance_to(at) / 0.4))
+	for i in range(1, n):
+		var p := a.lerp(at, float(i) / n)
+		if not net.is_free(p.x, p.y) and p.distance_to(at) > 0.8 and p.distance_to(a) > 0.6:
+			_open = false
+			break
+	return _open
 
 ## He has seen what he has to fight.
 func rouse(secs := 0.4) -> void:

@@ -32,6 +32,7 @@ class Door:
 	var open := 0.0               ## 0 shut, 1 open
 	var want := false
 	var hold := 0.0               ## how long it still stands open after the last one went through
+	var held := ""                ## bar: it opens to nobody; gone: broken in (src/ways_in.gd)
 
 var _wait := 0.0
 var _brand: Node3D
@@ -93,7 +94,7 @@ static func is_free(x: float, z: float, r: float) -> bool:
 	if Land.coast(x, z) < 6.0 or Land.fresh(x, z) != null: return false
 	if absf(Land.height(x + r, z) - Land.height(x - r, z)) > r * 0.5: return false
 	if absf(Land.height(x, z + r) - Land.height(x, z - r)) > r * 0.5: return false
-	for o: Dictionary in Houses.rooms:
+	for o: Dictionary in Houses.around(x, z, r + 2.2):
 		if o.has("a"):
 			if Houses.box(o).grow(r + 1.0).has_point(Vector2(x, z)): return false
 			continue
@@ -330,6 +331,7 @@ func _swing(real: float, x: float, z: float) -> void:
 		if _brand: _brand.visible = (Play.S.day.t > 17.5 or Play.S.day.t < 9.0) and Play.mended_all()
 	var night: float = Main.it.sky.now.night
 	for d in doors:
+		if d.held: continue
 		var far := Vector2(d.x - x, d.z - z).length()
 		if far > 90.0:
 			if look and d.open != float(d.home and night < 0.35):

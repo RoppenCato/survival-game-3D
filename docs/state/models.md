@@ -87,6 +87,10 @@ halts for a moment at each round.
 `tools/art/to_shapes.gd` turns those into the game's packed meshes. The sets: `trees` `plants` `ch1nature` `cliffs` `stones` (nature), `home` `build` `village*` (houses, furniture), `hand`
 `ch1gear` `goods` `arms` (what is held and carried), `ships` (the six ships, near and far, their fittings; writes `game/data/ships.json` too, the measures the game steers and walks by), `shipyard` (the slip, the pier's yard, blocks, shores, tar and rivets), `karve` (the ship before 2026-12-29), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
 
+- **After any new or changed shape he could stand on or be stopped by: `sh tools/world/tops.sh`** (`docs/state/world.md`, "He stands on what looks as if one could stand on it").
+- **The small beasts:** `tools/sculpt/critters.py` (mouse, hedgehog, the same rolled up, squirrel running and sitting, crab, grasshopper, bumblebee) and `cave_life.py` (spider, centipede, rat, frog and others) are single
+  meshes at their true size; legs, tails and wings are moved in the shader by the number painted in the vertex colour's alpha. `sh tools/world/cave_shapes.sh critters|life [name]`.
+- **Dogs and cats** (`tools/sculpt/pets.py`, `sh tools/sculpt/pets.sh [dog|cat]`): figures with bones like the wolf's, three coats each, eyelids of their own, and their movements in the same script.
 - **Held things** have the grip at 0,0,0, the haft up, the edge toward +x. **What lies on the ground** has it at height 0 and its middle over 0.
 - **The arms to be tried in the arena** (Robin, 2026-12-28; `tools/sculpt/arms.py`; Built, not Checked): `throwAxe` (Robin: "Simple Throwing Axe ... With stone and wood ... a small axe"), a small stone head lashed on a short haft; `daneAxe`, a broad thin
   blade on a long ash haft; `maul`, an iron head with knobs on a haft for two hands; `longSword`; `morningStar`, a spiked head on a short haft, no chain; `seax` with its broken back; `crossbow`, an elm bow on an ash stock with an antler nut, a long
@@ -131,7 +135,7 @@ halts for a moment at each round.
   The first ones, drawn in code from one shared head, are in git before this change. **Each villager has a head of their own since 2026-12-28** (Robin: "Start with faces"): `head_<name>` and `head_<name>_hair`, one row a person in `tools/sculpt/people_faces.py`; a changed head needs its portrait made again. `python tools/art/faces.py <file.glb> <out.png> gorm,dagny` lays head and portrait side by side. `folk.gd` picks them by a table (`FACE`) after its draw, so the clothes stay as drawn. Hallveig, Old Aslak and Gamli keep `head_f3`, `head_m3`, `head_m4`; `head_m1`, `m2`, `f1`, `f2` are for raiders, Hogni and strangers.
 - **The runes' signs** (2026-12-28) are in one file, `tools/sculpt/runesigns.json`, read by both `tools/ui/art.js` (the book's pictures) and `tools/sculpt/village.py` (the stones `rune_<id>`, painted red, and
   `rune_<id>_off`, bare, for a rune that sleeps). The five of the canon's table are followed. **Mine:** Ár was drawn mirrored, as nauðr, and is turned right; the Stone guard looked just like Bear strength's new
-  sign and has ᛦ until the lore gives it one (`LORE?`). The 29 of the rework have theirs from the same file (`LORE?`). Only the stone the Old Man leaves is one of these any more; those of his library are cut like the great ones. **The great stones of a rite** (`blotStone_1..5`, by `tools/sculpt/rite.py`, 2026-12-29) are blank slabs with a band; the sign is cut into them by their shader from `Runes.strokes(id)`. What else that script makes, both altars, the ring, the fire bowls, the poles, drum and lur: `rite.md`.
+  sign and has ᛦ until the lore gives it one (`LORE?`). The 30 of the rework have theirs from the same file (`LORE?`). **The heart** that is laid on the altar for a bear or a troll is `tools/sculpt/heart.py` (`bearHeart`). Only the stone the Old Man leaves is one of these any more; those of his library are cut like the great ones. **The great stones of a rite** (`blotStone_1..5`, by `tools/sculpt/rite.py`, 2026-12-29) are blank slabs with a band; the sign is cut into them by their shader from `Runes.strokes(id)`. What else that script makes, both altars, the ring, the fire bowls, the poles, drum and lur: `rite.md`.
 - **Every branch ends in nothing** (2026-12-28; `tail` and `twigged` in `tools/sculpt/out.py`): a limb tapers to 3 mm from where its bark leaves off, and its last joints fork twice into thin twigs; an oak
   has a leaf on each tip. Measured by `python tools/art/branch_ends.py <folder of .glb>`: free ends of oak, elm, birch and old pine are at most 0.4 cm wide (they were 1.6 to 14). What it still counts over the
   limit are rims of the bark's own net at 5.8 m (oak) and 6.6 m (elm), beside which the limb goes on. The elm's stem goes on above that height (it stopped there as an open pipe). The old pine's dead stubs
@@ -240,7 +244,7 @@ measure: a "cozy romantic winter village", every lane roofed over, "practical to
 - **Two materials of its own** (`things.gd`, `thing.gdshaderinc`): `lit`, where the colour's alpha says pane (over .12 it shines), indoors (about .034: the season lays no snow there) or out of doors; `laden`, needles that carry their snow in the shape
   itself, so the season adds little.
 - **`python tools/sculpt/cold_walk.py`** goes through every house by its data, as a man (.30 m) and as a troll (.50 m), to every hearth, bed and seat. No faults; a troll does not get into the bath house and the store.
-- **Looking:** `sh tools/run.sh bot=cold_stage plan=street folk=1 at="name:x,y,z:x,y,z" out=<folder>`; `plan=hall`, or `one=name,name@height`; its `LIGHT.dusk` holds the blue dusk these were judged in.
+- **Looking:** `sh tools/run.sh bot=cold_stage plan=street folk=1 at="name:x,y,z:x,y,z" out=<folder>`; `plan=hall`, `plan=nature`, or `one=name,name@height`; its `LIGHT.dusk` holds the blue dusk these were judged in. Pictures: `docs/pictures/2026-12-29/cold-*.jpg`.
 
 ### How the lanes go together
 
@@ -275,7 +279,7 @@ The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: 
 
 A lane's length 22,000 to 26,000 near and about 3,100 far; crossings 60,000 and 3,600; the market 142,000 and 8,800; a house 69,000 to 107,000 and 7,300 to 10,700; the longhouse 159,000 and 16,200; the hall 218,000 and 17,900 with 156,000 within; an inside 4,000 to 34,000 besides.
 A spruce 49,000 to 60,000 corners near, 8,100 to 11,300 faces in the middle, 300 to 370 far; a birch 27,000 to 54,000, 2,700 to 5,600, 480. **The whole street with 130 trees, eleven people, lamps and fires costs the card 7.6 to 9.0 ms at 3440 by 1440** (the empty stage 3.4 at half that size),
-40 to 55 million corners and 900 to 1,500 draws in a frame. Measured on the stage with other work on the machine, not in the finished town.
+40 to 55 million corners and 900 to 1,500 draws in a frame. The four of the troll family among them add 0.5 ms. Measured on the stage with other work on the machine (10 to 12 ms when that is heavy), not in the finished town.
 
 ## Looking and measuring
 

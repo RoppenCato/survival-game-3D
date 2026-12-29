@@ -331,9 +331,9 @@ func _slipway(s: Vector2) -> Variant:
 		for i in 24:
 			var x := s.x + sin(i * 0.262) * r
 			var z := s.y + cos(i * 0.262) * r
-			for a in 12:
-				var g := {"k": "slip", "x": x, "y": Land.height(x, z), "z": z, "a": a * PI / 6.0}
-				if Ship.refuse(g) == "": return g
+			var g := {"k": "slip", "x": x, "y": Land.height(x, z), "z": z, "a": 0.0}
+			Shipyard.settle(g)      # as in his hand: its foot to the sea
+			if Shipyard.refuse(g) == "" and Shipyard.no_room(g, "karve") == "": return g
 	return null
 
 func _house() -> void:

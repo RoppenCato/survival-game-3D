@@ -31,7 +31,7 @@ const SPOTS_V := [[-2.2, 2.75], [2.25, 2.6]]                      ## the village
 
 ## The turns, in seconds. A picture: [from, until, where the eye is and goes to, what it looks at], each to the side, out before the altar and up.
 const PLAN := {
-	"village": {"shots": [[-1.3, 9.0, Vector3(3.6, 9.2, 0.80), Vector3(2.2, 8.2, 0.95), Vector3(-0.4, -2.2, 2.75)], [32.8, 41.4, Vector3(-2.7, 7.7, 0.62), Vector3(-2.2, 7.0, 0.66), Vector3(0.0, 1.0, 1.90)], [45.4, 50.6, Vector3(3.3, 7.4, 0.72), Vector3(3.0, 6.7, 0.75), Vector3(-0.5, 1.0, 2.05)]],
+	"village": {"shots": [[-1.3, 9.0, Vector3(3.6, 9.2, 0.80), Vector3(2.2, 8.2, 0.95), Vector3(-0.4, -2.2, 2.75)], [32.8, 41.4, Vector3(-2.7, 7.7, 0.62), Vector3(-2.2, 7.0, 0.66), Vector3(0.0, 1.0, 1.90)], [45.4, 50.6, Vector3(3.4, 9.7, 0.72), Vector3(3.1, 8.9, 0.75), Vector3(-0.3, 1.0, 2.60)]],
 		"say": {"begin": 0.3, "line0": 10.2, "line1": 14.2, "blood": 17.9, "line2": 18.0, "line3": 22.6, "line4": 27.2, "hush": 31.4, "line5": 36.8, "stand": 41.6}, "lamps": 0.0, "music": [[0.0, 0.30], [17.5, 0.42], [22.8, 0.15], [27.0, 0.55], [34.0, 0.85]],
 		"drum": [0.8, 22.0, 1.85], "lur": [5.2, 28.0], "blood": 18.6, "speed": 0.62, "storm": [24.0, 37.0], "far": [28.6, 32.2, 38.9], "rise": [33.6, 35.2], "still": 46.2, "strike": 47.6},
 	"own": {"shots": [[-1.3, 6.4, Vector3(3.0, 7.0, 0.72), Vector3(2.0, 6.0, 0.85), Vector3(-0.2, -1.4, 2.35)], [23.6, 32.4, Vector3(-3.0, 7.5, 0.60), Vector3(-2.5, 6.8, 0.66), Vector3(-0.1, 1.3, 1.75)]],
@@ -372,7 +372,7 @@ static func _show() -> void:
 		q = _plan.shots[j]
 	if own() and took and since >= AFTER.shot[0] and since < AFTER.shot[1]:
 		i = 9
-		q = [AFTER.shot[0], AFTER.shot[1], Vector3(0.7, 8.6, 0.85), Vector3(0.4, 7.9, 0.92), Vector3(-0.3, 0.6, 1.75)]
+		q = [AFTER.shot[0], AFTER.shot[1], Vector3(0.7, 8.6, 0.85), Vector3(0.4, 7.9, 0.92), Vector3(-0.3, 0.6, 2.30)]
 		now = since
 	if i < 0 or i == _skip or here() < 0.95 or Play.talk != null:
 		if v.shows != null: v.home()      # a straight cut, there and back: he has his own eye at once
@@ -454,14 +454,17 @@ static func shade(now: Dictionary) -> void:
 	for q: String in _looks[0]: L[q] = lerp(lerp(_looks[0][q], _looks[1][q], k), _looks[2][q], out)
 	var F: float = now.F
 	for q in ["skyTop", "skyHor", "fogC", "glow", "belt"]: now[q] = (now[q] as Vector3).lerp(L[q], near)
-	for q in ["hs", "hg"]: now[q] = (now[q] as Vector3).lerp((L[q] as Vector3) * (1.0 + F * 1.6) + Vector3(0.50, 0.58, 0.80) * F * 0.9, near)
+	for q in ["hs", "hg"]: now[q] = (now[q] as Vector3).lerp((L[q] as Vector3) * (1.0 + F * 0.8) + Vector3(0.50, 0.58, 0.80) * F * 0.55, near)
 	now.gk = lerpf(now.gk, L.gk, near)
 	now.night = lerpf(now.night, L.night * (1.0 - 0.55 * F), near)
 	now.fogD = lerpf(now.fogD, 0.0011 + 0.0006 * k * (1.0 - out), near)
 	var back := _back()
 	if out < 0.9: now.sunP = (back + Vector3(0, -0.035, 0)).normalized()
-	if F <= 0.25:
+	var dark := 1.0 - 0.55 * Bolt.dim * near      # and after a stroke he sees less than before, for a moment
+	for q in ["hs", "hg", "skyTop", "skyHor", "fogC", "belt"]: now[q] = (now[q] as Vector3) * dark
+	if F <= 0.12:
 		now.sun = (now.sun as Vector3).lerp(L.sun, near)
+		now.sun = (now.sun as Vector3) * dark
 		if out < 0.5: now.d = (back * 0.86 + Vector3(cos(_a.a), 0, -sin(_a.a)) * 0.34 + Vector3(0, 0.40, 0)).normalized()
 	now.rays = 0.0
 	if now.has("bounce"): now.bounce = (now.bounce as Vector3) * (1.0 - near)
@@ -482,16 +485,34 @@ static func _make_sky() -> void:
 		_wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		it.add_child(_wheel)
 	_wheel.visible = true
-	var hub := Vector3(_a.x, 0, _a.z) + _back() * 400.0
+	var hub := _hub()
 	_wheel_mat.set_shader_parameter("hub", Vector2(hub.x, hub.z))
 	_wheel_mat.set_shader_parameter("back", _back())
+
+## The middle of the wheel, where the strokes come from.
+static func _hub() -> Vector3: return Vector3(_a.x, Main.it.cam.global_position.y + 235.0, _a.z) + _back() * WHEEL
+const WHEEL := 360.0         ## how far behind the altar it turns
+
+## Where in the wheel the newest stroke came out of it, from its middle.
+static func _rooted() -> Vector2:
+	if Bolt.light <= 0.0 or not Bolt.last.get("from") or Bolt.last.from.y < 0.2: return Vector2.ZERO
+	var p: Vector3 = Main.it.cam.global_position + Bolt.last.from * (235.0 / Bolt.last.from.y) - _hub()
+	return Vector2(p.x, p.z).limit_length(260.0)
+
+## Before a stroke it gathers in the eye of the wheel: a flicker from within, growing.
+static func _gathers() -> float:
+	var to := INF
+	if village(): to = float(_plan.strike) - t
+	elif took != null: to = AFTER.strike - since
+	if to < -0.05 or to > 1.6: return 0.0
+	return smoothstep(1.6, 0.0, to) * (0.10 + 0.30 * maxf(0.0, sin(_clk * 31.0) * sin(_clk * 13.7 + 1.0)))
 
 ## The sky and what is in the air, a little further on.
 static func _breathe(dt: float) -> void:
 	_clk += dt * (1.0 - 0.94 * hush)
 	if _on and is_instance_valid(_wheel):
 		var out := smoothstep(AFTER.clear, AFTER.end - 3.0, since) if took != null else 0.0
-		var P := {"much": lerpf(0.42, 1.0, smoothstep(_plan.storm[0] - 6.0, _plan.storm[1], t)) * (1.0 - smoothstep(0.55, 1.0, out)), "eye": lerpf(1.0, 9.0, smoothstep(0.0, 1.0, out)), "fade": here() * (1.0 - out), "turn": _turn, "warm": 1.0 - smoothstep(0.0, 0.5, out)}
+		var P := {"much": lerpf(0.42, 1.0, smoothstep(_plan.storm[0] - 6.0, _plan.storm[1], t)) * (1.0 - smoothstep(0.55, 1.0, out)), "eye": lerpf(1.0, 9.0, smoothstep(0.0, 1.0, out)), "fade": here() * (1.0 - out), "turn": _turn, "warm": 1.0 - smoothstep(0.0, 0.5, out), "root": maxf(Bolt.light, _gathers()), "from": _rooted()}
 		for k: String in P: _wheel_mat.set_shader_parameter(k, P[k])
 		Clouds.away = here() * (1.0 - _homeward())
 	for n: String in _air:
@@ -565,7 +586,7 @@ static func _fire(dt: float) -> void:
 		var q: Array = _fires[i]
 		if not q[4] and t > _plan.lamps + i * 0.7:
 			q[4] = true
-			if _plan.lamps > 0.0: Snd.at("torch_on", q[0].position, 1.0)
+			if t > 0.2: Snd.at("torch_on", q[0].position, 1.0)
 		if q[4]: q[3] = move_toward(q[3], 1.0, dt * (1.6 if _plan.lamps > 0.0 else 9.0))
 		var gust := 1.0 + 0.35 * sin(_clk * 3.1 + i) * sin(_clk * 1.7) * (1.0 - hush)
 		q[0].visible = q[3] > 0.01
@@ -774,9 +795,9 @@ static func _stone(s: Stone, dt: float) -> void:
 		s.band = clampf(a / 2.6, 0.0, 1.0)
 		if not village():
 			if took == null: s.fill = clampf((a - 1.4) / 1.7, 0.0, 1.0)
-			if a > 1.4 and not _said.has("fill " + s.id):
-				_said["fill " + s.id] = true
-				Snd.at("rune_fill", s.at + Vector3(0, 1.0, 0), 0.9)
+		if a > (0.3 if village() else 1.4) and not _said.has("fill %d" % s.k):
+			_said["fill %d" % s.k] = true
+			Snd.at("rune_fill", s.at + Vector3(0, 1.0, 0), 0.9)
 		s.hot = maxf(0.0, s.hot - dt / 3.4)
 	_paint(s)
 	for q: Array in s.bits: _falls(q, dt)
@@ -855,7 +876,7 @@ static func _breaks(s: Stone, from: Vector3) -> void:
 	Bits.burst("spark", s.at + Vector3(0, 1.2, 0), 46, 0.8, 1.6)
 	for i in 4:      # stone dust, thrown out to all sides and not in one bank before everything
 		var a := i * 1.57 + randf()
-		Dust.puff(s.at + Vector3(sin(a) * 0.3, 0.3 + i * 0.35, cos(a) * 0.3), Vector3(sin(a) * 2.2, 0.8, cos(a) * 2.2), 1.15, false, 0.42)
+		Dust.puff(s.at + Vector3(sin(a) * 0.3, 0.3 + i * 0.35, cos(a) * 0.3), Vector3(sin(a) * 2.4, 2.0, cos(a) * 2.4), 1.15, false, 0.42)
 	Snd.at("stone_shatter", s.at + Vector3(0, 0.8, 0), 1.1)
 	if s.solid: Things.drop_solid(s.solid)
 	s.solid = [s.at.x, s.at.z, 0.42, s.at.y + 0.5, s.at.y - 1.0, "rune", 0]
@@ -975,6 +996,10 @@ static func _after() -> void:
 		if own() and s.id == took and took: continue
 		if since >= S + i * AFTER.next and not s.home: _hit(s, i == 0)
 		i += 1
+	if up.is_empty() and since >= S and not _said.has("only"):      # no rune left to give him: the answer is the stroke alone, into the turf before the altar
+		_said["only"] = true
+		wet = 1.0
+		Bolt.onto(_at(Vector3(0.4, 3.0, 0.05)), 1.0, {"from": _hub()})
 	if village(): for s in up: if s.id and s.home and s.hot > 0.0 and s.hot < 0.45: s.fill = 1.0 - s.hot / 0.45
 	if since >= AFTER.breath and not _said.has("breath"):
 		_said["breath"] = true
@@ -990,7 +1015,7 @@ static func _hit(s: Stone, first: bool) -> void:
 	s.home = true
 	wet = 1.0
 	var top := s.at + Vector3(0, TALL[s.k] * 0.92, 0)
-	Bolt.onto(top, 1.0 if first else 0.95, {"burn": false})
+	Bolt.onto(top, 1.0 if first else 0.7, {"burn": false, "from": _hub()})
 	var writes: bool = village() and s.id != ""
 	Play.later(Bolt.LEAD + 0.03, func() -> void:
 		if not _on or not is_instance_valid(s.m): return
