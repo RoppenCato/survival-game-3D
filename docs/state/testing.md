@@ -41,6 +41,12 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 **Where the window is:** out of sight, at -12000 (`game/src/aside.gd`, since 2026-12-28; until then every test window stood in the upper left corner of Robin's screen, for Godot draws one asked for
 beyond the edge back into it). For less than a second after it opens a sliver of 13 by 55 pixels is seen in the lower right corner. `SEE=1` leaves it in sight. A minimized window is not drawn.
 
+## The runes
+
+`sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
+does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
+`bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
+
 ## A save opened again
 
 `sh tools/play.sh saved all C:/folder` (`game/tests/saved.gd`): he gets things, builds, wakes a rune, takes what grows about him, saves; the game is opened anew from that save and everything is compared. So are the beasts he has killed (one lying, one on the table half cut, one on his back, and the Old Man), which are then used; and last a save without their key is opened.

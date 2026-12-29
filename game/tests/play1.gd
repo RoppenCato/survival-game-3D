@@ -286,7 +286,7 @@ func _altar() -> void:
 	await tp(X + 2.0, Z - 6.0, X, Z)
 	await pic("own4", {"dist": 5.0, "pitch": 0.25})
 	var other: Array = Runes._shelf.filter(func(q): return not Runes.on(q[0]))[0]
-	await tp(other[2].x + 0.4, other[2].z - 0.9, other[2].x, other[2].z)
+	await tp(other[2].x + 0.1, other[2].z - 0.45, other[2].x, other[2].z)
 	await pic("own5", {"dist": 3.5, "pitch": 0.2})
 	want(await use("Wake"), "he wakes %s: %s" % [other[0], label()])
 	await idle()
