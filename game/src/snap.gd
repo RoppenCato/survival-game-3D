@@ -90,12 +90,12 @@ static func _bent(k: String) -> bool:
 	return k == "fence" or k == "wattle" or k == "stoneW"
 
 static func add(p: Build.Piece) -> void:
-	if p.K.thing != "": return
+	if p.K.thing != "" or p.k in Build.HUNG: return
 	for q in p.K.s: _add(p, p.X * q, p.a, false, _bent(p.k), p.at)
 	for q in p.K.m: _add(p, p.X * q, p.a, true, false, p.at)
 
 static func remove(p: Build.Piece) -> void:
-	if p.K.thing != "": return
+	if p.K.thing != "" or p.k in Build.HUNG: return
 	for q in p.K.s: _remove(p, p.X * q, _bent(p.k))
 	for q in p.K.m: _remove(p, p.X * q, false)
 
@@ -333,7 +333,7 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 	if g.gap != null: return g
 	if levels(Build.KIND[k]):
 		if level != null: _to_level(g)
-	elif absf(lift) > 0.005: _to_height(g, g.y + lift)
+	elif absf(lift) > 0.005 and not k in Build.HUNG: _to_height(g, g.y + lift)
 	if not g.taken: _in_way(g)
 	return g
 
@@ -381,6 +381,7 @@ static func _to_height(g: Ghost, y: float) -> void:
 
 static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
 	var K: Build.Kind = Build.KIND[k]
+	if k in Build.HUNG: return _on_the_wall(K, at, him)
 	if k == "wall":
 		var g := _in_gap(at, o, d, him)
 		if g != null: return g
@@ -400,6 +401,21 @@ static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: 
 		var g := _beside(K, at, o, d, him, a, was, row)
 		if g != null: return g
 	return _in_the_open(K, at, d, him, a, free)
+
+## What hangs on a wall: where he looks on it, on the side he stands on, no lower than a man's chest and no higher than he can reach.
+static func _on_the_wall(K: Build.Kind, at: Sight, him: Vector3) -> Ghost:
+	var w := at.p
+	if w == null or w.K.fam != "W" or w.K.box_half.is_empty():
+		return _ghost(K.k, Vector3(at.x, at.y, at.z), atan2(him.x - at.x, him.z - at.z), 0.0)
+	var l := w.inv * Vector3(at.x, at.y, at.z)
+	var side := 1.0 if (w.inv * (him + Vector3.UP)).z >= 0.0 else -1.0
+	var thick := 0.0
+	for i in w.K.box_half.size(): thick = maxf(thick, w.K.box_half[i].z)
+	var g := _ghost(K.k, w.X * Vector3(clampf(l.x, -0.9, 0.9), clampf(l.y, 1.25, 2.35), side * thick), w.a + (0.0 if side > 0.0 else PI), 0.0)
+	for q in Build.near(g.x, g.z, 0.5): if q.k == K.k and q.at.distance_to(g.at()) < 0.34: g.taken = true
+	if not g.taken: g.h = Build.hold(Build.make(g.k, g.x, g.y, g.z, g.a))
+	g.held = true
+	return g
 
 static func _ghost(k: String, at: Vector3, a: float, h: float) -> Ghost:
 	var g := Ghost.new()

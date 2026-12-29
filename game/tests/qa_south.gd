@@ -10,6 +10,7 @@ func play() -> void:
 	var ways: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/south/ways.json"))
 	var only: PackedStringArray = (main.args.get("ways", "") as String).split("|", false)
 	var back: bool = main.args.has("back")
+	await step(90)
 	for q: Array in ways:
 		if not only.is_empty() and not Array(only).any(func(s: String) -> bool: return s in q[0]): continue
 		var L: Array = q[1].duplicate()
@@ -19,6 +20,7 @@ func play() -> void:
 ## Along the line, looking a few metres ahead as one does; where he comes no further it is told, with what is there, and he is set down beyond it.
 func _walk(name_: String, L: Array) -> void:
 	await tp(L[0][0], L[0][1], L[1][0], L[1][1])
+	var ahead := 0.9 if name_.begins_with("ashore") else AHEAD      # out of the water, up the steps and the nets and onto the quay
 	var i := 0
 	var held := 0
 	var t := 0.0
@@ -27,7 +29,7 @@ func _walk(name_: String, L: Array) -> void:
 	var n := 0
 	key(KEY_W)
 	while i < L.size() - 1 and t < 400.0:
-		while i < L.size() - 1 and dist(L[i][0], L[i][1]) < AHEAD: i += 1
+		while i < L.size() - 1 and dist(L[i][0], L[i][1]) < ahead: i += 1
 		look(L[i][0], L[i][1])
 		await step(3)
 		t += F * 3
