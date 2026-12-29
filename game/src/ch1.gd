@@ -6,7 +6,7 @@ extends Node3D
 
 const GROUND := 32.0                              ## how far a claim stone reaches
 static var LOOKOUT: Vector2:      ## the great cairn on the mountain's top
-	get: return Vector2(Data.home().lands[1].look[0], Data.home().lands[1].look[1])
+	get: return Vector2(Data.home().lands[1].look[0], Data.home().lands[1].look[1]) if Waters.at_home() else Vector2(1e7, 1e7)
 const DISHES := ["boarStew", "venisonBerries", "angelicaBroth", "smokedFish"]
 const REST := 120.0                               ## seconds of peace after a pack is beaten; a night is five minutes long
 const BEAT := 3.7                                 ## seconds between the lines of the rite
@@ -49,6 +49,7 @@ static func start(into: Node3D) -> void:
 	_pack_t = 6.0
 	_pack = []
 	_stock()
+	if not Waters.at_home(): return
 	_lay_old_stone()
 	if c().get("blot", 0) == 2:
 		if c().get("rite"): _raise_stone(altar())
@@ -75,6 +76,7 @@ static func _where(q: Dictionary) -> Variant:
 ## The question marks on the map.
 static func clues() -> Array:
 	var o := []
+	if not Waters.at_home(): return o
 	for q in CLUES:
 		if not c().get("clues", {}).has(q.id) or q.id == "flint" and Play.S.held.has("flint"): continue
 		var w = _where(q)
@@ -355,6 +357,7 @@ static func _pot() -> void:
 # ---- the blót ----
 
 static func altar() -> Variant:
+	if not Waters.at_home(): return null
 	for p in Village.places:
 		if int(p.i) == 0: return p.get("altar")
 	return null
@@ -612,9 +615,9 @@ static func _packs(dt: float) -> void:
 	_pack_t -= dt
 	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or Runes.at_rite() or out.any(func(b): return b.alive): return
 	_pack_t = 9.0
-	var l := _land(1)
 	var p: Vector3 = h.p
-	if Land.coast(p.x, p.z) < 20.0 or Vector2(p.x - l.cx, p.z - l.cz).length() > l.r + 40.0: return
+	var hunted: Array = [1] if Waters.at_home() else Waters.it.packs      # the islands where they hunt
+	if Land.coast(p.x, p.z) < 20.0 or not hunted.map(func(id): return _land(int(id))).any(func(l): return Vector2(p.x - l.cx, p.z - l.cz).length() <= l.r + 40.0): return
 	if Village.place_at(p.x, p.z, 85) or mine(p) or randf() < 0.45: return
 	pack(p.x, p.z, 3 + (1 if randf() < 0.4 else 0))
 
@@ -645,6 +648,9 @@ static func pack(x: float, z: float, n: int) -> Array:
 static func _stock() -> void:
 	var R := RandomNumberGenerator.new()
 	R.seed = 77
+	if not Waters.at_home():
+		_stock_there(R)
+		return
 	for l in Data.home().lands:
 		var id := int(l.id)
 		if id == 0: continue
@@ -655,6 +661,18 @@ static func _stock() -> void:
 	_old_man_home()
 	for p in Village.places:
 		if p.role != "ruin": _livestock(R, p)
+
+## In another water: what its water.json says (beasts: {kind: [[island, how many], ...]}), and the beasts of its villages.
+static func _stock_there(R: RandomNumberGenerator) -> void:
+	var dens := {}
+	for k: String in Waters.it.beasts:
+		for q: Array in Waters.it.beasts[k]:
+			if not dens.has(int(q[0])):
+				var L: Array[Vector2] = []
+				dens[int(q[0])] = L
+			_let_live(R, _land(int(q[0])), int(q[1]), k, dens[int(q[0])])
+	for p in Village.places:
+		if p.role != "ruin" and not p.get("bare"): _livestock(R, p)
 
 ## So many of a kind on an island, some two or three together, their homes well apart so that there is game wherever he goes (Robin, 2026-12-28: "more boar and deer on the bigger island").
 static func _let_live(R: RandomNumberGenerator, l: Dictionary, n: int, kind: String, dens: Array[Vector2]) -> void:
@@ -711,7 +729,7 @@ static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 		for i in n:
 			var s = Village.free_spot(x + (R.randf() - 0.5) * r, z + (R.randf() - 0.5) * r, 0.7, 0.5, 14)
 			if s: Beasts.make(kind, s.x, s.z, {"home": r})
-	var small: bool = int(p.i) == 5
+	var small: bool = int(p.i) == 5 if Waters.at_home() else p.get("small", false)
 	var hay = null
 	for q in _land(int(p.l)).get("fields", []):
 		if hay == null and str(q[4]) == "hay" and Vector2(q[0] - f[0], q[1] - f[1]).length() < 80.0: hay = q
@@ -795,11 +813,11 @@ static func arnor_by(id: String) -> void:
 static func may_build(k: String) -> bool:
 	var held: Dictionary = Play.S.held
 	match k:
-		"claim": return not Build.pieces.any(func(p): return p.k.begins_with("claim")) and (Play.S.quests.has("quest.home") or held.has("wolfBlood") or held.has("stoneTold") or c().get("aslak", 0) > 2)
+		"claim": return Waters.at_home() and not Build.pieces.any(func(p): return p.k.begins_with("claim")) and (Play.S.quests.has("quest.home") or held.has("wolfBlood") or held.has("stoneTold") or c().get("aslak", 0) > 2)
 		"altarO": return c().get("blot", 0) > 3
 		"loom": return c().has("loom")
 		"butch": return land() != null
-		"slip": return held.has("l_ship") and not Build.pieces.any(func(p): return p.k == "slip")
+		"slip": return Waters.at_home() and held.has("l_ship") and not Build.pieces.any(func(p): return p.k == "slip")
 		"logBig", "floorBig": return held.has("timber")
 		"pier": return held.has("l_ship") or held.has("timber")
 		"elmW", "floorE", "elmBench", "elmTable": return held.has("elmWood")
@@ -857,22 +875,24 @@ static func _not_to_me() -> void:
 ## Places and beasts he comes upon for the first time.
 static func _come_upon() -> void:
 	var p: Vector3 = Main.it.hero.p
-	if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0:
+	if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0 and Waters.at_home():
 		for l in Data.home().lands:
 			var id := int(l.id)
 			if ISLANDS.has(id) and not Play.S.did.has("landed:" + ISLANDS[id]) and Vector2(p.x - l.cx, p.z - l.cz).length() < l.r + 30.0: Play.did("landed:" + ISLANDS[id])
-	if Play.S.q == "east" and not Play.S.aboard and p.x > 250.0 and Land.coast(p.x, p.z) > 9.0:
+	if Play.S.q == "east" and Waters.at_home() and not Play.S.aboard and p.x > 250.0 and Land.coast(p.x, p.z) > 9.0:
 		Play.S.seen.landed = 1
 		Play.set_q("done")
 	var v = Village.place_at(p.x, p.z, 60)
-	if v and not c().has("v%d" % int(v.i)):
-		c()["v%d" % int(v.i)] = 1
-		if v.role == "ruin":
+	var met_ := "" if v == null else ("v%d" % int(v.i) if Waters.at_home() else "%s.%d" % [Waters.now, int(v.i)])
+	if v and not c().has(met_):
+		c()[met_] = 1
+		if v.role == "ruin" and Waters.at_home():
 			c().ruin = 1
 			UI.speech("", Text.lines("line.ruin.seen")[0])
 			Play.later(6.5, func(): if Play.talk == null: UI.speech(null))
 		UI.card(v.name, null)
-		if PLACES.has(int(v.i)): Play.did("seen:" + PLACES[int(v.i)])
+		if not Waters.at_home(): Play.did("seen:" + met_)
+		elif PLACES.has(int(v.i)): Play.did("seen:" + PLACES[int(v.i)])
 		Play.save()
 	if _old and not _old.alive and not c().has("om_fell"): c().om_fell = [_old.p.x, _old.p.z]
 	if _old and not _old.alive and not c().has("om_lies") and _old.fig.fall and _old.fig.fall.asleep: c().om_lies = _old.fig.fall.p.duplicate()

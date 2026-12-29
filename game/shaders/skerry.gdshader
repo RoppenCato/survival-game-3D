@@ -31,8 +31,8 @@ void fragment(){ vec3 n=normalize(vNo); vec2 p=vW.xz; float dd=-VERTEX.z, px=len
   float e=y+j*.22; col=mix(col,vec3(.545,.515,.465),smoothstep(.30,.42,e)*(1.-smoothstep(.62,.95,e))*.42);
   float bl=1.-smoothstep(.20,.34,e+(l2-.5)*.10); col=mix(col,vec3(.072,.070,.066)*(.8+.5*c),bl*.90); float we=1.-smoothstep(-.10,.06,e+(d-.5)*.22); col=mix(col,mix(vec3(.115,.098,.030),vec3(.235,.185,.050),smoothstep(.4,.6,l2)),we*.92);
   float sh=0.; /* what the last wave wet is dark and shines */
-  if(y<.6&&uIce<.5){ float w0=surfW(p,0.,uTime), n0=floor(w0), u=w0-n0, was=.32*(max(surfE(p,n0-1.),surfE(p,n0-2.))-.27), top=.32*(surfE(p,n0)-.27), up=max(max(was,u>.28?top:0.),.13)+(d-.5)*.05; sh=1.-smoothstep(up,up+.06,y); col*=1.-.30*sh; }
+  if(y<.6&&seaIce<.5){ float w0=surfW(p,0.,uTime), n0=floor(w0), u=w0-n0, was=.32*(max(surfE(p,n0-1.),surfE(p,n0-2.))-.27), top=.32*(surfE(p,n0)-.27), up=max(max(was,u>.28?top:0.),.13)+(d-.5)*.05; sh=1.-smoothstep(up,up+.06,y); col*=1.-.30*sh; }
   vec3 wn=normalize(n+lean*.42); float op=0.;
-  if(uWx.x+uWx.y>.002) op=weatherOn(col,vW,wn,.30,.94*max(smoothstep(.25,.6,e),smoothstep(.3,.8,uIce)*step(-.05,y)));
+  if(uWx.x+uWx.y>.002) op=weatherOn(col,vW,wn,.30,.94*max(smoothstep(.25,.6,e),smoothstep(.3,.8,seaIce)*step(-.05,y)));
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=col; ROUGHNESS=.45; EMISSION=skyLight(col,wn); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,op*.6); if(sh>0.){ float fw=pow(1.-clamp(dot(VIEW,NORMAL),0.,1.),3.); EMISSION+=uHor*(fw*.16+.012)*sh; } FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
 void light(){ if(!LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); else { vec3 so, s=sunIn(vW,ATTENUATION,so); DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))/PI+so/PI; } }

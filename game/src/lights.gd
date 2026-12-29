@@ -106,9 +106,10 @@ static func drop(s: Source) -> void:
 
 func _sources() -> void:
 	sources = []
-	var y: Dictionary = Things.fire
-	source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 29.0, FIRE, 0.12).fall = 1.08
-	source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
+	if Waters.at_home():
+		var y: Dictionary = Things.fire
+		source(Vector3(y.x, y.y + 0.9, y.z), 7.0, 29.0, FIRE, 0.12).fall = 1.08
+		source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
 	for f: Dictionary in Village.fires:
 		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 29.0, FIRE, 0.12).fall = 1.08
 		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5 if f.size > 0.5 else 1.0, 9.5, HEARTH, 0.75)
@@ -173,7 +174,7 @@ func _light(real: float) -> void:
 	if _choose <= 0.0:
 		_choose = 0.25
 		_his()
-		_brand.on = Village.it._brand.visible
+		_brand.on = Village.it._brand != null and Village.it._brand.visible
 		_lantern.on = _brand.on
 		_day.on = Houses.rooms.has(Houses.arnors) and Main.it.sky.now.night < 0.9
 		_day.e = 1.5 * (1.0 - Main.it.sky.now.night)
@@ -209,6 +210,10 @@ func _at_door(eye: Vector3) -> void:
 		_sill_of = best
 		var o: Dictionary = best.lot.door
 		_sill.at = Vector3(lerpf(o.x, (best.x0 + best.x1) / 2.0, 0.25), o.y + 1.75, o.z - 0.75)
+		if best.has("a"):
+			var q := Houses.into(best, o.x, o.z)
+			q = Houses.out_of(best, lerpf(q.x, (best.x0 + best.x1) / 2.0, 0.25), q.y - 0.75)
+			_sill.at = Vector3(q.x, o.y + 1.75, q.y)
 	_sill.on = best != null and best == _sill_of and Main.it.sky.now.night < 0.9
 	_sill.e = 1.9 * (1.0 - Main.it.sky.now.night)
 
@@ -280,9 +285,10 @@ func _map(real: float) -> void:
 	var corner := Vector2(floorf(h.x / CELL) - N / 2, floorf(h.z / CELL) - N / 2) * CELL
 	var rooms := []
 	for r: Dictionary in Houses.rooms:
-		if r.x1 > corner.x and r.x0 < corner.x + SIDE and r.z1 > corner.y and r.z0 < corner.y + SIDE: rooms.append(r)
+		var b := Houses.box(r)
+		if b.end.x > corner.x and b.position.x < corner.x + SIDE and b.end.y > corner.y and b.position.y < corner.y + SIDE: rooms.append(r)
 	var walls := Things.walls.duplicate()
-	for d: Village.Door in shut: walls.append([d.x - 0.55, d.z, d.x + 0.55, d.z, 0.1, d.y + 2.2, d.y - 0.5, 0])
+	for d: Village.Door in shut: walls.append([d.x - 0.55 * cos(d.a), d.z + 0.55 * sin(d.a), d.x + 0.55 * cos(d.a), d.z - 0.55 * sin(d.a), 0.1, d.y + 2.2, d.y - 0.5, 0])
 	var tops := _his_roofs(pieces, h, corner)
 	_task = WorkerThreadPool.add_task(func() -> void: _got = [corner, _lay(h.y, corner, rooms, walls, tops)], false, "the light under the roofs")
 
@@ -307,14 +313,11 @@ static func _lay(y: float, corner: Vector2, rooms: Array, walls: Array, tops: Di
 	var out := _open_sky()
 	var top := {}
 	for r: Dictionary in rooms:
-		for j in range(maxi(1, floori((r.z0 - corner.y) / CELL)), mini(N - 1, ceili((r.z1 - corner.y) / CELL))):
-			for i in range(maxi(1, floori((r.x0 - corner.x) / CELL)), mini(N - 1, ceili((r.x1 - corner.x) / CELL))):
-				var x := corner.x + (i + 0.5) * CELL
-				var z := corner.y + (j + 0.5) * CELL
-				if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1:
-					var half: float = (r.z1 - r.z0 if r.along else r.x1 - r.x0) / 2.0
-					var d := absf(z - (r.z0 + r.z1) / 2.0) if r.along else absf(x - (r.x0 + r.x1) / 2.0)
-					top[j * N + i] = r.ridge - d * (r.ridge - r.eave) / half
+		var b := Houses.box(r)
+		for j in range(maxi(1, floori((b.position.y - corner.y) / CELL)), mini(N - 1, ceili((b.end.y - corner.y) / CELL))):
+			for i in range(maxi(1, floori((b.position.x - corner.x) / CELL)), mini(N - 1, ceili((b.end.x - corner.x) / CELL))):
+				var p := Houses.into(r, corner.x + (i + 0.5) * CELL, corner.y + (j + 0.5) * CELL)
+				if p.x > r.x0 and p.x < r.x1 and p.y > r.z0 and p.y < r.z1: top[j * N + i] = Houses.roof_of(r, p)
 	for q: int in tops:
 		if q >= N and q < N * (N - 1): top[q] = tops[q]
 	if top.is_empty(): return out
