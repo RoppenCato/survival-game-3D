@@ -223,7 +223,8 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 		p.wind = maxf(p.wind, lerpf(p.wind, 2.2, g))
 		p.sea = maxf(p.sea, lerpf(p.sea, 1.8, g))
 		p.f = maxf(p.f, lerpf(p.f, 2.4, g))
-		p.rain = maxf(p.rain, 0.95 * ss.call(0.30, 1.0, g) * Rite.wet)
+		var falls := "snow" if Sky3.season == "winter" else "rain"
+		p[falls] = maxf(p[falls], 0.95 * ss.call(0.30, 1.0, g) * Rite.wet)
 	if Rite.hush > 0.0:      # everything holds its breath
 		for k in ["wind", "rain", "snow"]: p[k] *= 1.0 - Rite.hush
 	_gale = g

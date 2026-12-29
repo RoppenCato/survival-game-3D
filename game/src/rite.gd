@@ -190,8 +190,9 @@ static func _far(a: Variant, p: Vector3) -> float: return Vector2(a.x - p.x, a.z
 
 ## A place by the altar: so far to its side, so far out before it.
 static func by(a: Dictionary, side: float, out: float) -> Vector3:
-	var s := sin(a.a)
-	var c := cos(a.a)
+	var turn: float = a.get("a", 0.0)
+	var s := sin(turn)
+	var c := cos(turn)
 	var x: float = a.x + c * side + s * out
 	var z: float = a.z - s * side + c * out
 	return Vector3(x, Land.height(x, z), z)
@@ -852,7 +853,9 @@ static func _breaks(s: Stone, from: Vector3) -> void:
 		s.bits.append([m, c, v, Vector3(randf_range(-3, 3), randf_range(-2, 2), randf_range(-3, 3)), false, at, T.basis, 0.15])
 	Bits.burst("stone", s.at + Vector3(0, 1.0, 0), 60, 1.0, 1.9)
 	Bits.burst("spark", s.at + Vector3(0, 1.2, 0), 46, 0.8, 1.6)
-	for i in 3: Bits.cloud(s.at + Vector3(0, 0.35 + i * 0.5, 0), Vector3(randf_range(-1, 1), 0.8, randf_range(-1, 1)), 1.8)
+	for i in 4:      # stone dust, thrown out to all sides and not in one bank before everything
+		var a := i * 1.57 + randf()
+		Dust.puff(s.at + Vector3(sin(a) * 0.3, 0.3 + i * 0.35, cos(a) * 0.3), Vector3(sin(a) * 2.2, 0.8, cos(a) * 2.2), 1.15, false, 0.42)
 	Snd.at("stone_shatter", s.at + Vector3(0, 0.8, 0), 1.1)
 	if s.solid: Things.drop_solid(s.solid)
 	s.solid = [s.at.x, s.at.z, 0.42, s.at.y + 0.5, s.at.y - 1.0, "rune", 0]
@@ -1139,7 +1142,7 @@ static func _dress() -> void:
 ## who: where he begins and by which ways he goes to where he stands (to the side and out), and what he has in his hand
 const PEOPLE := {
 	"Hallveig": [[[-1.95, 0.30]], ""], "Arnfinn": [[[3.75, -2.75]], "drumClub"], "Eyvind": [[[-3.9, -2.7]], ""],
-	"Gorm": [[[-1.6, -4.3], [3.2, -4.3], [4.9, -1.2], [4.35, 2.2]], "torch"], "Ketil": [[[-3.2, -4.45], [3.3, -4.4], [5.0, -1.6], [5.0, 0.2]], "torch"], "Dagny": [[[-4.8, -4.6], [3.3, -4.6], [4.95, -1.75]], "torch"],
+	"Gorm": [[[-1.6, -4.3], [3.2, -4.3], [5.0, -1.2], [5.35, 2.55]], "torch"], "Ketil": [[[-3.2, -4.45], [3.3, -4.4], [5.0, -1.6], [5.0, 0.2]], "torch"], "Dagny": [[[-4.8, -4.6], [3.3, -4.6], [4.95, -1.75]], "torch"],
 	"Old Aslak": [[[-5.2, -5.6], [-4.7, -3.0], [-5.3, 0.0], [-4.3, 2.4]], ""], "Gunnhild": [[[-6.4, -7.2], [-4.7, -4.6], [-5.0, 0.3]], "torch"], "Bera": [[[-7.7, -8.8], [-4.8, -4.8], [-4.95, -1.5]], "torch"]}
 static var _village_on := false
 static var _souls := {}          ## name: {q, flame, light, pace}
