@@ -29,6 +29,8 @@ No line names a season or a gift, but for what is taught (below); `{n}` never be
 - **Two dishes:** venison in leaves (home water; angelica was held to be good for the chest, so it gives breath) and reindeer stew (Bergljot in Skuggaby; it keeps the cold out). What they give in numbers is Angus, GD's.
 - **The lost necklace** (Robin's quest): amber, thrown off the bridge in the wolves' cave by the asker's own mother after something the father did; nobody tells what. That is why he may keep it. Folk hold amber to keep one well; no line says it does.
 
+**What one sees from a high place (2026-12-29, the words mine):** `far.<kind>` in `game/text/ui.json`, with `.night` for the dark; without it the thing is not seen then. Small letters, no comma, since `heights.gd` joins them ("Hearth smoke and towers to the east."). It names what is seen, never whose it is.
+
 **The red figures in the old cave (Duncan drew them, the lore is mine, 2026-12-28; Robin has not judged it):** people drew them before there were sails, so the ship has a crew and no mast; nobody knows who they were.
 The tall one is a troll, folk would say; no line says so, and the game never does. The hand in the clay and the heap of bones are the trolls', from before they went north, and get no words: they say it themselves.
 The fire and the pack in the first hall are Hogni's, a few days old when the quest is given. The rusted knife and the broken pot by the figures are nobody's we know.

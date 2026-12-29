@@ -8,7 +8,7 @@ yet. Every number is a first setting.
 | Script | What | Shader |
 | --- | --- | --- |
 | `sky.gd` (Sky3) | sun, moon, stars, the light of every hour, the seasons' turn; `Sky3.now` holds what others may read | `sky`, `stars` |
-| `clouds.gd` | a sky of its own for each day, closed covers that come from the west and leave to the east | `cloud`, `ceil` |
+| `clouds.gd` | a sky of its own for each day (below), closed covers that come from the west and leave to the east | `cloud`, `ceil` |
 | `weather.gd` | which weather a day has, what falls, puddles, drips, when it thunders | `fall` |
 | `bolt.gd` (Bolt) | lightning, near and far, of the weather, the rite and the runes: `Bolt.down(x, z, k)`, `onto(place, k)`, `far(yaw)`, `sheet(yaw)`. A drawing of a stroke hung up as the eye sees it (how: `rite.md`), a leader, one great beat and two or three weaker, sharp light on ground and clouds, dark after, sparks, a scorched mark, thunder after it by the distance. `how`: `from` where in the sky, `wide`, `say`, `burn`, `seed` | `bolt`, `bolt_sparks`, `scorch` |
 | `rite.gd` (Rite) | the sky, light, wind and hush of a blót over the weather's own (`shade`, `wet`, `hush`, `Clouds.away`): `rite.md` | `rite_sky`, `rite_air` |
@@ -34,6 +34,21 @@ Every shader takes its light from `common.gdshaderinc`; the globals are declared
 - `Waves.level(x, z)`, `depth`, `stream`: anything that floats. `Land.fresh(x, z)` a lake's height or null. `Sea.hull` / `no_hull` keep the water out of a boat.
 - `Wild.startle()` for a loud thing: a felled tree, a blow given and a blow taken call it.
 - For tests and pictures: `Sky3.set_kind(k)`, `Sky3.set_season(s, true)`, `Sky3.to(hour, day)`.
+
+## The sky and its clouds
+
+Made anew by Murray, AD, 2026-12-29, after Robin: "work a lot on the sky to make it look more beautiful and natural. I kind of like the cartoony look but it also maybe looks a bit too cartoony. It needs to be beautiful. I like the water." The water was left as it was. All below is mine; Robin has not seen it.
+
+- **The large clouds are bodies of mist** (`tools/sky/clouds.py` -> `game/sky/clouds_a.png`, `clouds_b.png`, `clouds.json`): sixteen, heads upon heads in three dimensions, and how much light falls into each from right, left, above, below, behind and before, worked out once.
+  `cloud.gdshader` weighs the six by where the sun stands, so one picture is right with the sun before the cloud, behind it (then its thin edges shine) and down at the sea; the hour's colours are `HUE` in `clouds.gd` as before: what the light strikes, the body, the hollows. They roll over slowly in themselves. By number: 0 to 3 great, 4 to 7 small, 8 to 10 banks, 11, 12, 15 flat, 13, 14 rags.
+  `python tools/sky/clouds.py` makes all in some two minutes (`N=5` at a time, 2.5 GB of memory each); `python tools/sky/clouds.py C:/folder 0,3,8 0.5` a few at half size in seconds. A large cloud has two small ones for company (`WITH`).
+- **High up behind them** (`tools/sky/high.py` -> `game/sky/high.png`, drawn by `sky.gdshader`): mares' tails and flocks of small clouds, in patches with open blue between.
+- **Seven skies, one a day, then over again** (`DAYS`): 1 great heaps, 2 many small, 3 mares' tails, 4 banks round the horizon, 5 heaps, tails and some flocks, 6 flocks, 7 nearly clear. `hi` is how much of tails, `ma` of flocks; where they lie is each day's own (`uHo`). Fewer over the north, whose blue dusk is to be seen. In a rite they step aside with the others (`Clouds.away`).
+- **The hours:** a pale haze at the horizon and deep blue overhead by day; with a low sun bands instead of one wash: gold, peach, a pale clear strip, blue; after sunset a clear strip between the red and the night. More small stars than there were.
+- **Nothing ticks:** the clouds are laid out anew every fourth frame, and between those the shader carries them on (`uGo`); in every frame while one day's sky gives way to the next's. A cloud grows out of nothing and goes the same way; it changes its kind, and the high ones their places, only while they are not seen. `sh tools/run.sh bot=sky_moves` holds each frame against the one before, over the hours, in rain and as one day's sky gives way to the next's.
+- **What it costs** (3440 by 1440, `bot=sky_moves only=cost`, old and new in turn while others ran on the card, so roughly): sky and clouds 0.3 to 0.7 ms, the old ones 0.2 to 0.6.
+- `tex_clouds.bin` and `tex_strokes.bin` in `game/data/` are no longer read.
+- Not good yet: a great cloud right overhead is still seen from its side, somewhat soft at that size.
 
 ## The light
 
