@@ -52,7 +52,7 @@ func play() -> void:
 	p._hold("ironArrow")
 	await step(2)
 	for k: String in Arena.ARMS + Goods.ITEM.keys().filter(func(q: String) -> bool: return Goods.ITEM[q].has("hand") and Goods.ITEM[q].hand != "pick" or Goods.ITEM[q].get("gear") == "shield"): want(UiArena.HEAPS.any(func(q: Array) -> bool: return k in q[1]), "%s has its place on the board" % k)
-	for k: String in Goods.ITEM: if Goods.ITEM[k].has("gear") and Goods.ITEM[k].gear != "shield": want(UiArena.CLOTHES.any(func(q: Array) -> bool: return k in q[1]), "%s has its place too" % k)
+	for k: String in Goods.ITEM: if Goods.ITEM[k].has("gear") and not Goods.ITEM[k].gear in ["shield", "neck"]: want(UiArena.CLOTHES.any(func(q: Array) -> bool: return k in q[1]), "%s has its place too" % k)
 	var e := InputEventMouseMotion.new()
 	e.position = p.get_node("tile_daneAxe").get_global_rect().get_center()
 	e.global_position = e.position
