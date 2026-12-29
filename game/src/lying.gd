@@ -9,10 +9,12 @@ const FAR := 45.0        ## shown within this
 
 static var _shown := {}  ## heap (its place in words) -> the node that shows it
 static var _look := 0.0  ## seconds until it is looked at what they lie on
+static var _young := {}  ## what he has just thrown (its place in words) -> so long yet until it can come back to his hand: thrown at his own feet it is seen there first
 
 static func start() -> void:
 	for k in _shown: if is_instance_valid(_shown[k].m): _shown[k].m.queue_free()
 	_shown = {}
+	_young = {}
 	_look = 0.0
 
 static func _list() -> Array:
@@ -46,6 +48,7 @@ static func stuck(it: String, at: Vector3, stands: Variant = null) -> void:
 	else: q.y = _ground(p)
 	while _list().any(func(o): return _key(o) == _key(q)): q.x += 0.02      # two in the very same place would be one
 	_list().append(q)
+	_young[_key(q)] = 0.7
 	while _list().size() > MOST: _gone(_list()[0])
 
 ## What he has thrown and not yet taken back.
@@ -62,15 +65,12 @@ static func _settle(q: Dictionary) -> void:
 	if q.x > Land.UNDER or Cave.inside(): return
 	if q.has("turn"):      # it stands in something; when that is gone it falls and lies
 		var o := Basis.from_euler(Vector3(q.turn[0], q.turn[1], q.turn[2])).y
-		if range(0, 7).any(func(i: int) -> bool: return Fight._stops(Vector3(q.x, q.y, q.z) + o * (i * 0.33 - 0.2)) != ""): return
+		if Flight.holds(Vector3(q.x, q.y, q.z), o): return
 		q.erase("turn")
 		_wake(q)
 	var p := Vector3(q.x, q.y, q.z)
 	if Ice.grown <= 0.0 and Land.coast(p.x, p.z) < -9.0 and Build.deck(p.x, p.z, p.y + 0.6) < p.y - 1.0:
-		for i in 400:
-			var to := Frost.landward(p.x, p.z)
-			if Land.coast(p.x, p.z) > -3.0 or to == Vector2.ZERO: break
-			p += Vector3(to.x, 0, to.y)
+		p = _shallows(p)
 	p.y = _ground(p)
 	var s = _shown.get(_key(q))
 	if s: s.floats = p.y > maxf(Build.floor_at(p.x, p.z, p.y + 0.6), Frost.bed(p.x, p.z)) + 0.02
@@ -82,6 +82,16 @@ static func _settle(q: Dictionary) -> void:
 	q.y = p.y
 	q.z = p.z
 	Build.look_again(p)
+
+## The nearest water where a swimmer comes to it. (Until 2026-12-29 it went step by step the way the shore was felt to lie, and stopped where two islands' measures meet, 15 m out.)
+static func _shallows(p: Vector3) -> Vector3:
+	var r := 1.0
+	while r < 500.0:
+		for i in 24:
+			var q := Vector3(p.x + sin(i * TAU / 24.0) * r, p.y, p.z + cos(i * TAU / 24.0) * r)
+			if Land.coast(q.x, q.z) > -3.0: return q
+		r += maxf(1.0, r * 0.05)
+	return p
 
 ## The grass is pressed flat under a heap, or it could not be found again.
 static func covers(x: float, z: float) -> bool:
@@ -131,8 +141,11 @@ static func tick(dt: float) -> void:
 	if _look < 0.0:
 		_look = 1.0
 		for q in l: _settle(q)
+	for k: String in _young.keys():
+		_young[k] -= dt
+		if _young[k] <= 0.0: _young.erase(k)
 	for q in l.duplicate():
-		if q.has("own") and Vector2(q.x - p.x, q.z - p.z).length() < 1.35 and q.y - p.y < 6.0 and q.y - p.y > -2.5 and Fight._can():
+		if q.has("own") and not _young.has(_key(q)) and Vector2(q.x - p.x, q.z - p.z).length() < 1.35 and q.y - p.y < 6.0 and q.y - p.y > -2.5 and Fight._can():
 			_back(q)
 			continue
 		var k := _key(q)

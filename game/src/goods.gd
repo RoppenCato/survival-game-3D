@@ -34,7 +34,7 @@ const ITEM := {
 	# spears
 	"broadSpear": {"n": "Broad spear", "max": 1, "hand": "spear", "model": "broadSpear", "pw": 2.15, "arm": {"reach": 2.1, "arc": 0.85, "k": 1.05, "cost": 6.0, "quick": 0.92}},
 	"longSpear": {"n": "Long spear", "max": 1, "hand": "spear", "model": "longSpear", "pw": 1.95, "arm": {"reach": 2.85, "arc": 0.42, "cost": 6.0, "quick": 0.82, "chain": 2}},
-	"javelin": {"n": "Javelins", "max": 6, "hand": "throw", "model": "javelin", "pw": 1.2, "throw": {"stroke": "throwSpear", "speed": 27.0, "drop": 8.0, "spin": 0.0}},
+	"javelin": {"n": "Javelins", "max": 6, "hand": "throw", "model": "javelin", "pw": 1.2, "throw": {"stroke": "throwSpear", "speed": 30.0, "drop": 10.0, "sure": 25.0, "spin": 0.0}},
 	# clubs
 	"ironMace": {"n": "Iron mace", "max": 1, "hand": "club", "model": "ironMace", "pw": 2.0, "arm": {"crush": 36.0, "bal": 1.5}},
 	# bows and what they send

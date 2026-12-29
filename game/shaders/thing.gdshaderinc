@@ -48,7 +48,14 @@ varying float vBare; /* a crown far off without its leaves: ragged, a haze of tw
 #ifdef SPRING
 varying float vTw; /* a bush's bare twig: how much of the wood shows through the snow */
 #endif
+#ifdef SHIP
+/* a ship he builds (tools/sculpt/ships.py, src/vessel.gd). CUSTOM1.x: when each piece is laid; y: whose colour it takes, 0 its own, 1 the tar, 2 the painted strake, 3 its own with its grain upright, 4 and 5 the shields' */
+uniform float laid = 9.; uniform vec3 inks[6]; varying flat float vInk; varying vec3 vOwn; varying flat vec3 vLie;
+#endif
 void vertex(){ float sway=CUSTOM0.a, cutf=0.;
+#ifdef SHIP
+  { float o=CUSTOM1.x*7.96875, st=floor(o), n=clamp((laid-o)*9.,0.,1.); vInk=floor(CUSTOM1.y*255.+.5); vOwn=VERTEX; vLie=NORMAL; if(laid<=o) VERTEX=vec3(0.,.3,0.); else if(n<1.){ n=(1.-n)*(1.-n); VERTEX+=vec3((st==1.||st==3.)?sign(VERTEX.x)*.45*n:0.,.30*n,0.); } }
+#endif
 #if !defined(MULTI) && !defined(SHADOWS)
   vMelt=vec2(0.,1.); if(melt.y+melt.w>0.){ float d=distance(uEye,(MODEL_MATRIX*vec4(heart,1.)).xyz); if(melt.y>0.) vMelt.x=1.-clamp((d-melt.x)/melt.y+.5,0.,1.); if(melt.w>0.) vMelt.y=1.-clamp((d-melt.z)/melt.w+.5,0.,1.); }
 #endif
@@ -93,6 +100,9 @@ void vertex(){ float sway=CUSTOM0.a, cutf=0.;
   { vec3 c0=lin(CUSTOM0.rgb); vBare=uWinter*smoothstep(.012,.05,c0.g-max(c0.r,c0.b)*1.02)*smoothstep(3.9,4.5,c0.g/max(c0.b,.001)); vC=mix(vC,vec3(.235,.190,.185),vBare); }
   vC*=INSTANCE_CUSTOM.rgb;
 #else
+#ifdef SHIP
+  vC=lin(CUSTOM0.rgb)*(vInk>.5?inks[int(vInk)]:vec3(1.));
+#endif
   vC*=tint.rgb; vC=mix(vC,vec3(.60,.42,.24),cutf);
 #endif
   vLf=0.;
@@ -157,7 +167,9 @@ void fragment(){
 #ifndef LEAF
   if(!FRONT_FACING) wn=-wn;
 #endif
-#ifdef GRAIN
+#ifdef SHIP
+  /* the wood's own lines along her, that go with her as she sails */ { vec3 g=vInk>2.5&&vInk<3.5?vOwn.zxy:abs(vLie.z)>.75?vec3(vOwn.z,vOwn.y,vOwn.x):vOwn; float d=-VERTEX.z, g1=texture(uN,vec2(g.z*.16,g.y*3.1+g.x*2.3)).r, g2=texture(uN,vec2(g.z*.55,g.y*8.7+g.x*7.1)).b; c*=1.+(g1-.5)*.62+(g2-.5)*.42*(1.-smoothstep(6.,26.,d)); if(vInk>.5&&vInk<2.5) c=mix(c,vec3(.150,.105,.066)*(.8+.5*g1),smoothstep(.60,.80,g2*.55+g1*.45)*.32); }
+#elif defined(GRAIN)
   { float q=texture(uN,vec2(vW.x+vW.z*.6,vW.y*1.3+vW.z*.3)*.21).r*.6+texture(uN,vec2(vW.z-vW.x*.4,vW.y*.5)*.9).r*.4; c*=1.+(q-.5)*GRAIN; }
 #endif
 #ifdef ROCK

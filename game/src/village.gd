@@ -405,10 +405,11 @@ func _moor(list: Array) -> void:
 		add_child(b.g)
 		b.solids = []
 		for k: float in [-2.6, -0.9, 0.9, 2.6] if b.big else [-1.1, 0.0, 1.1]:
-			var q := [b.x + sin(b.yaw) * k, b.z + cos(b.yaw) * k, 0.95 if b.big else 0.62, 0.9, -1.0]
+			var q := [b.x + sin(b.yaw) * k, b.z + cos(b.yaw) * k, 0.95 if b.big else 0.62, 0.9, -1.0, "boat", -1]
 			b.solids.append(q)
 			Things.solid(q)
 		b.set = false
+		for n: String in ["karve", "karveMast"] if b.big else ["rowboat"]: Tops.ride(n, b.g)
 		_boats.append(b)
 
 ## Into every well: a disc across its ring, over the grass, that shows a shaft of stones with water a metre down (shaders/well.gdshader).
