@@ -179,10 +179,16 @@ func _look() -> void:
 			B._on.feats = q.substr(5)
 			await _open("feats")
 		else: await _open(q)
-		await secs(0.4)
+		await _still()
 		await pic(q.replace(".", "_"))
 		UI.shut()
 		await secs(0.3)
+
+## One frame as he would have it: the game goes on by the time that has passed, once a picture (the bot's own steps are many to a picture).
+func _frame(from: int) -> float:
+	main.step(clampf((Time.get_ticks_usec() - from) / 1e6, 0.001, 0.05))
+	await get_tree().process_frame
+	return (Time.get_ticks_usec() - from) / 1000.0
 
 ## What it costs: shut nothing, open no frame of any length.
 func _pace() -> void:
@@ -191,11 +197,14 @@ func _pace() -> void:
 	await secs(1.0)
 	var calm := 0.0
 	var before := Time.get_ticks_usec()
-	for i in 100:
-		await get_tree().process_frame
-		calm = maxf(calm, (Time.get_ticks_usec() - before) / 1000.0)
+	var all := 0.0
+	for i in 200:
+		var t := await _frame(before)
 		before = Time.get_ticks_usec()
-	say("   shut, the longest of 100 frames: %.1f ms" % calm)
+		if i < 20: continue
+		calm = maxf(calm, t)
+		all += t / 180.0
+	say("   shut, 180 frames: %.1f ms each, the longest %.1f" % [all, calm])
 	for what: Array in [["known", func() -> void: Pages._known_at = []; Pages.known()], ["veils", func() -> void: for p: Dictionary in Pages.known(): if p.tab == "places": UiPlates.material(Pages.short(p))], ["laid out", func() -> void: B._laid = []; B._tab = "places"; B.visible = true; B.refresh(); B.visible = false]]:
 		var from := Time.get_ticks_usec()
 		what[1].call()
@@ -207,11 +216,15 @@ func _pace() -> void:
 			var open := (Time.get_ticks_usec() - a) / 1000.0
 			var worst := 0.0
 			var last := Time.get_ticks_usec()
-			for i in 50:
-				await get_tree().process_frame
-				var now := Time.get_ticks_usec()
-				worst = maxf(worst, (now - last) / 1000.0)
-				last = now
-			say("   %s, %s time: %.1f ms to open, the longest frame after it %.1f ms" % [t, "first" if k == 0 else "second", open, worst])
+			var there := 0.0
+			var each := 0.0
+			for i in 90:
+				var ms := await _frame(last)
+				last = Time.get_ticks_usec()
+				worst = maxf(worst, ms)
+				each += ms / 90.0
+				if there == 0.0 and not UiPlates.busy(): there = (last - a) / 1000.0
+			say("   %s, %s time: %.1f ms to open, then %.1f ms a frame, the longest %.1f, every picture there after %.0f ms" % [t, "first" if k == 0 else "second", open, each, worst, there])
+			want(there > 0.0, "%s: every picture has come" % t)
 			UI.shut()
 			for i in 20: await get_tree().process_frame
