@@ -98,10 +98,13 @@ func _fellows() -> void:
 		var q: Variant = Folk.by_name(id)
 		if not want(q != null, id + " is in the town"): continue
 		say("   %s at %.1f, %.1f, %s, his house %s, his bed %s" % [id, q.x, q.z, q.st, q.home.get("name", "-") if q.home else null, q.bed != null])
-		Folk.put(id, 10.0 if id == "Skuli" else 26.0, -33.0 if id == "Skuli" else -20.0, 0.0)
+		Folk.put(id, 10.0 if id == "Skuli" else 26.0, -37.5 if id == "Skuli" else -20.0, 0.0)
 		await tp(q.x, q.z + 1.6, q.x, q.z)
 		await secs(1.0)
-		Folk.put(id, h().p.x, h().p.z - 1.6, 0.0)
-		await secs(1.0)
+		for i in 5:      # he goes about his day, and has walked on before one has turned to him
+			Folk.put(id, h().p.x, h().p.z - 1.6, 0.0)
+			look(q.x, q.z)
+			await secs(0.6)
+			if Folk.near(h().p, h().yaw) == q: break
 		var L: Array = await talk()
 		want(L.size() > 0, "%s speaks: %s" % [id, L])

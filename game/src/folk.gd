@@ -223,7 +223,35 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 	if not long: tint.trousers = Color(pick.call(LEG))
 	if apron: tint["apronF" if long else "apron"] = Color("e4dccb") if long else Color("b08a5c")
 	if s.has("cloak"): tint.cloak = Color(s.cloak)
+	if float(Waters.it.get("snow", 0.0)) > 0.5: _warm(q, wear, tint, body, head)
 	return {"wear": wear, "tint": tint, "tall": s.tall if s.has("tall") else (0.94 if q.woman else 1.0) * (0.97 + rnd.randf() * 0.05)}
+
+## In the north they are dressed for it (the choice of who wears what is mine): coats of reindeer or a cloak of heavy wool over home's own cut, hoods, bound legs, boots with the fur inside.
+## Those who stand by a fire all day are bare-headed, and every third besides, so that there are faces and hair to see in a lane.
+const FURS := ["reindeerCoat", "trollCoat"]
+static func _warm(q: Soul, wear: Array, tint: Dictionary, body: String, head: String) -> void:
+	var long := body == "dress" or body == "robe"
+	var on := func(p: String, dye := "") -> void:
+		for m: String in Garb.PIECE[p].on if Garb.PIECE.has(p) else Garb.PLAIN[p]: wear.append(m)
+		if dye: tint[p] = Garb.colour(dye)
+	wear.erase("boots")
+	on.call("furBoots")
+	if not long:
+		wear.erase("trousers")
+		tint.erase("trousers")
+		on.call("boundLegs", ["walnut", "soot", "slate"][q.i % 3])
+	var coat: bool = not long and q.i % 3 != 1 and not wear.has("apron")
+	if coat:
+		for m: String in [body, body + "_trim", body + "_shift"]: wear.erase(m)
+		tint.erase(body)
+		tint.erase(body + "_trim")
+		on.call(FURS[int(q.i % 5 == 0)])
+	elif not wear.has("cloak"): on.call("cloak")
+	if not coat: tint.cloak = Garb.colour(["woad", "madder", "walnut", "moss", "slate"][q.i % 5]).darkened(0.18)
+	if q.role in ["smith", "cook"] or q.i % 3 == 2 or q.role == "elder": return
+	wear.erase(head + "_hair")
+	if coat and q.i % 2 == 0: on.call("reindeerHood")
+	else: on.call("woolHood", ["madder", "weld", "woad", "chalk"][(q.i / 2) % 4])
 
 ## Each has a house of his own, the one of his craft if there is one, and a bed in it.
 static func _houses(v: Place) -> void:

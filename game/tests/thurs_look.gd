@@ -35,4 +35,4 @@ func play() -> void:
 	await pic("thurs_goes", {"dist": 7.0, "pitch": 0.0})
 	want(at.distance_to(Vector2(t.p.x, t.p.z)) > 8.0, "and goes his round: %.0f m, %s" % [at.distance_to(Vector2(t.p.x, t.p.z)), t.st])
 	want(Play.S.did.has("seen:thurs"), "now he has been seen")
-	want(Play.S.hp > 99.0, "whoever keeps off is let be")
+	want(Play.S.hp > 99.0, "whoever keeps off is let be (%.0f, he at %s, the thurs at %s, %s)" % [Play.S.hp, h().p, t.p, t.st])

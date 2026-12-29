@@ -294,12 +294,34 @@ w.about['lamps'] = .85                                                    # how 
 north_hall.furnish(w)
 for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', -1.2, 27.6, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9), ('tussar', -2.6, 30.4, 5)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)      # warmhall: before a man's log by the great fire; tussar: among Mosa's family
 
+def floes(w):
+    """Drift ice: loose plates in shallow and sheltered water, thick by the wreck and in the fjord's mouth, a few far up it, none before the landing (game/src/floes.gd). [x, z, which, turn, size]"""
+    R = np.random.default_rng(77)
+    high = lambda x, z: max((float(l._at(l.H, np.array([x]), np.array([z]))[0]) for l in w.isles if l.x0 + 2 < x < l.x0 + 2 + l.H.shape[1] * l.step - 4 and l.z0 + 2 < z < l.z0 - 2 + l.H.shape[0] * l.step), default=-9.)
+    L = []
+    for (cx, cz, wide, many) in ((452, 478, 60, 26), (420, 560, 55, 12), (-330, 440, 70, 14), (-240, 545, 60, 9), (120, 330, 70, 16), (0, 330, 60, 12), (60, 420, 110, 18), (45, 180, 60, 9), (30, 110, 40, 5), (640, 190, 60, 10), (-420, 200, 110, 14), (420, 200, 110, 14)):
+        n = tries = 0
+        mids = [(cx + R.normal() * wide * .6, cz + R.normal() * wide * .6) for _ in range(max(2, many // 5))]      # they lie in flocks, as wind and stream have brought them together
+        while n < many and tries < 4000:
+            tries += 1
+            m = mids[int(R.integers(len(mids)))]
+            x, z = m[0] + R.normal() * 11, m[1] + R.normal() * 11
+            k = int(R.choice([1, 1, 2, 3, 3, 3]))
+            r = (0, 1.9, 3.4, .9)[k]
+            if np.hypot(x + 5, z - 14) < 80 or any(high(x + a * (r + 1.6), z + b * (r + 1.6)) > -1.7 for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))): continue
+            if any(np.hypot(x - q[0], z - q[1]) < r + (0, 1.9, 3.4, .9)[q[2]] + .5 for q in L): continue
+            L.append([round(x, 2), round(z, 2), k, round(float(R.uniform(0, 6.28)), 2), round(float(R.uniform(.8, 1.25)), 2)])
+            n += 1
+    w.about['floes'] = L
+    print('floes', len(L))
+
+
 def thin(w):
     """Not every hearth smokes at the same time: they stood like a row of pillars."""
     w.v['smokes'] = [q for i, q in enumerate(w.v['smokes']) if (i * 7) % 20 < 9 or np.hypot(q['x'] - 10, q['z'] + 40) > 130]
 
 
-w.last = [thin]
+w.last = [thin, floes]
 
 
 def shade(cell=4, n=40, rise=5.6, sets=21.):
