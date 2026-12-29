@@ -20,6 +20,11 @@ static func of(id: int) -> Variant:
 static func water() -> String: return str(Play.S.get("water", "")) if Play.S.get("water") else "home"
 static func here(r: Dictionary) -> bool: return str(r.get("water", "home")) == water()
 
+## He sails to another water: the ship at hand comes with him (Crossing.over).
+static func along(S: Dictionary, to: String) -> void:
+	var F: Dictionary = S.get("fleet", {})
+	for r: Dictionary in F.get("list", []): if int(r.id) == int(F.at): r.water = to
+
 static func floats(r: Dictionary) -> bool: return int(r.laid) >= Keels.DONE and r.has("x")
 
 ## A new one, nothing of her built yet.

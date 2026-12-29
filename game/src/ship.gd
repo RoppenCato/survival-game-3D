@@ -46,7 +46,8 @@ var body: Vessel:
 	get: return b.body if b else null
 var _foam := 0.0
 var _told := 0.0
-var _ended := false                             ## the end stands open: when it is shut she turns home again
+var _ended := false                             ## the end stands open: when it is shut she turns home again,
+static var onward := false                      ## unless he has said that he sails on
 var _wants := 0.0                               ## how far off the eye was before he went aboard
 
 static func start(_scene = null) -> void:
@@ -640,10 +641,12 @@ func _sounds(c: Craft, dt: float, wind: Vector2, pull: float) -> void:
 	c.gust = lerpf(g, c.gust, exp(-0.4 * dt))
 	if c.hung > 0.4 and pull < 0.72 and randf() < dt * 0.5: Vessel.say("ship.luff", 0.6, low * randf_range(0.9, 1.1))
 
-## Past the last island is deeper water, where the chapter ends. Further out the wind brings her round.
+## Past the last island is deeper water, where the chapter ends; to the south and the north another water lies beyond it (crossing.gd). Elsewhere, further out, the wind brings her round.
 func _far(dt: float) -> void:
 	_told -= dt
 	var c := Land.coast(b.x, b.z)
+	var on := Crossing.next(b.x, b.z)
+	Crossing.close(dt, -c, on)
 	if not Ch1.c().get("sailed") and c < -OUT:
 		Ch1.c().sailed = 1
 		b.sail = 1       # in the save she lies where he went aboard, and so does he: nobody can come to her out here
@@ -651,7 +654,9 @@ func _far(dt: float) -> void:
 		Play.save()
 		UI.ending()
 		_ended = true
-	if c > -BACK: return
+		return
+	if on and c < -OUT - Crossing.OVER and not _ended: Crossing.go(on)
+	if c > -BACK or on: return
 	const E := 8.0
 	var to := atan2(Land.coast(b.x + E, b.z) - Land.coast(b.x - E, b.z), Land.coast(b.x, b.z + E) - Land.coast(b.x, b.z - E))
 	b.w += clampf(angle_difference(b.yaw, to), -1.0, 1.0) * minf(1.0, (-c - BACK) / 30.0) * 1.2 * dt
@@ -669,7 +674,9 @@ func _tick(dt: float) -> void:
 	if all.is_empty(): return
 	if _ended and UI.is_open() != "end":
 		_ended = false
-		home()
+		if onward: Crossing.go(Crossing.next(b.x, b.z))
+		else: home()
+		onward = false
 	var h = Main.it.hero
 	var mine: bool = Play.S.aboard == 3
 	if mine and not Hull.leaping() and Main.it.hands.jump: let_go()

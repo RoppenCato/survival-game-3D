@@ -305,11 +305,8 @@ static func _or(q: Variant, else_: float) -> float:
 
 ## The floor of a house over the ground there.
 static func _boards(x: float, z: float) -> float:
-	if absf(x) < 4.5 and z > 19.5 and z < 28.5: return 0.1
-	if Houses.rooms:
-		for r in Houses.rooms:
-			if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1: return 0.09
-	return 0.0
+	if absf(x) < 4.5 and z > 19.5 and z < 28.5 and Waters.at_home(): return 0.1
+	return 0.09 if Houses.room_at(x, z) != null else 0.0
 
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
@@ -355,7 +352,7 @@ func tick(dt: float) -> void:
 	elif Cave.inside() and not sea: sp *= Cave.PACE
 	if rooted: sp = 0.0
 	# on a ladder he climbs, he does not run
-	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return q.get("rung") and p.x > q.x0 and p.x < q.x1 and p.z > q.z0 and p.z < q.z1 and absf(q.y - p.y) < 0.1)
+	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return absf(q.y - p.y) < 0.1 and Things.on_slab(q, p.x, p.z) < INF)
 	if rung:
 		sp = minf(sp, 0.8)
 		if dt > 0.0: climbs = p.y > _was_y + 0.0005 or p.y > _was_y - 0.0005 and climbs
@@ -571,6 +568,7 @@ func _stand(dt: float, far: float) -> void:
 	var hard := -v.y
 	p.y = fl
 	land = minf(1.0, hard / 11.0)
+	RuneGifts.landed(hard)
 	v.y = 0.0
 	ground = true
 	if jumped and leapt > 0.3:       # he runs on from the foot he reached out with
@@ -638,8 +636,9 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
 	drawn = clampf(drawn, p.y - 0.35, p.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
-	sink = toward(sink, (0.17 if sp > 0.0 else 0.27) if swim else 0.0, 6.0, dt)
-	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
+	var seal := swim and RuneMoves.running("seal")      # he shoots along under the water, stretched out
+	sink = toward(sink, (0.17 if sp > 0.0 or seal else 0.27) if swim else 0.0, 6.0, dt)
+	tilt = toward(tilt, (1.34 if sp > 0.0 or seal else 0.10) if swim else 0.0, 22.0 if seal else 6.0, dt)
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
 	var a := yaw + off
@@ -670,8 +669,8 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	var k := 13.0
 	clip = "idle"
 	if swim:
-		clip = "swim" if sp > 0.0 else "tread"
-		r = 1.05 if sp > 0.0 else 0.8
+		clip = "swim" if sp > 0.0 or seal else "tread"
+		r = 2.0 if seal else 1.05 if sp > 0.0 else 0.8
 	elif not ground and (jumped or air > 0.12):
 		clip = "leap"
 		k = 18.0

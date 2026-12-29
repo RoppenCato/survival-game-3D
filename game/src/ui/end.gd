@@ -4,11 +4,15 @@ extends UiPanel
 
 var _show: UiSlate
 var _back: Button
+var _on: Button
 
 func build() -> void:
 	dim = 0.35
 	_show = UiSlate.on(self, _paint)
 	_back = button(self, "Back to home water", func(): UI.shut())
+	_on = button(self, "Sail on", func():
+		Ship.onward = true
+		UI.shut())
 
 func enter(_id: Variant) -> void: _show.queue_redraw()
 
@@ -23,5 +27,8 @@ func _paint(c: Control) -> void:
 	UiLook.put(c, "sign_ship", Vector2(m, r.position.y + 98), 2.4)
 	UiLook.write(c, "Into deeper water", Vector2(m, r.position.y + 184), 40, UiLook.INK, UiLook.bold, 0.5)
 	c.draw_multiline_string(UiLook.italic, Vector2(r.position.x + 70, r.position.y + 226), words, HORIZONTAL_ALIGNMENT_CENTER, 540, 23, -1, UiLook.SOFT)
-	_back.position = Vector2(m - 130, r.end.y - 92)
+	_on.visible = Ship.at() != null and Crossing.next(Ship.at().x, Ship.at().z) != ""      # another water lies that way
+	_back.position = Vector2(m - (278 if _on.visible else 130), r.end.y - 92)
 	_back.size = Vector2(260, 52)
+	_on.position = Vector2(m + 18, r.end.y - 92)
+	_on.size = Vector2(260, 52)

@@ -5,7 +5,7 @@ extends Node3D
 
 const KEYS := {KEY_W: "w", KEY_UP: "w", KEY_S: "s", KEY_DOWN: "s", KEY_A: "a", KEY_LEFT: "a", KEY_D: "d", KEY_RIGHT: "d", KEY_SHIFT: "shift"}
 
-static var pending := {}  ## the game to go on with after the world is set up anew: {slot, name, chapter}
+static var pending := {}  ## the game to go on with after the world is set up anew: {slot, name, chapter}, or {slot, save, from, way}: out of another water (crossing.gd)
 
 static var it: Main
 var info: Dictionary
@@ -36,7 +36,6 @@ var _again := 0.0
 func _ready() -> void:
 	it = self
 	Fight.table()
-	Ways.table()
 	var t0 := Time.get_ticks_msec()
 	for a in OS.get_cmdline_user_args():
 		var i := a.find("=")
@@ -45,13 +44,14 @@ func _ready() -> void:
 	if not args.has("quiet"):
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, false)
 		DisplayServer.window_move_to_foreground()
+	Grounds.kind = pending.get("ground", args.get("ground", ""))
+	_choose()
 	info = Data.info("info.json")
 	var noise := Data.picture("tex_noise.bin", 256, 256, Image.FORMAT_RGBA8)
 	var sheets := Data.sheets("tex_sheets.bin", 1024, 7)
 	keep = [noise, sheets]
 	RenderingServer.global_shader_parameter_set("uN", noise)
 	RenderingServer.global_shader_parameter_set("uSh", sheets)
-	Grounds.kind = pending.get("ground", args.get("ground", ""))
 	Land.start(info, self)
 	add_child(sky)
 	sky.start(info)
@@ -119,6 +119,24 @@ func _ready() -> void:
 			print("!! tests/%s.gd cannot be read\nBOT: 1 faults, never begun" % args.bot)
 			get_tree().quit(1)
 
+## Before anything of the world is made: whose game it is, and in which water he stands.
+func _choose() -> void:
+	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
+	if pending.has("arena") or Grounds.kind: Play.keep = false      # before any saved game is read
+	if args.has("chapter") and pending.is_empty() and not Play.keep: pending = {"slot": 0, "name": "Bjarke", "chapter": int(args.chapter)}      # tools/run.sh chapter=2 ...
+	var w: String = args.get("water", Waters.HOME)
+	if pending.has("arena") or pending.has("chapter") or Grounds.kind: w = Waters.HOME
+	elif not args.has("arena"):
+		var launch := pending.is_empty()      # just started: the start screen is what he sees
+		Play.slot = pending.get("slot", _last_slot())
+		if not pending.has("save") and (Play.keep or Play.trial):
+			var d = Play.read(Play.slot)
+			if d: pending.save = d
+		if pending.has("save"): w = pending.save.get("water", Waters.HOME)
+		if launch and pending: pending.launch = true
+	Waters.stand(w)
+	Crossing.start()
+
 func light_up() -> void:
 	Fig.look_from(cam.global_transform)
 	RenderingServer.global_shader_parameter_set("uEye", cam.global_position)
@@ -134,27 +152,31 @@ func light_up() -> void:
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
-	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
 	Gather.start(self)
 	Builder.start(self)
 	var from := pending
 	pending = {}
 	Arena.here = false
-	if from.has("arena") or Grounds.on(): Play.keep = false      # before any saved game is read
 	if from.has("chapter"):
 		Play.slot = from.slot
 		Play.S.name = from.name
 		if from.chapter == 1: Play.chapter_one()
+		if from.chapter == 2: Starts.chapter_two()
+	elif from.has("save"): Play.take_over(from.save)
+	Play.S.water = Waters.now
+	if Waters.at_home():
+		add_child(smith)
+		smith.start()
 	else:
-		Play.slot = from.get("slot", _last_slot())
-		var d = Play.read(Play.slot) if Play.keep or Play.trial else null
-		if d: Play.take_over(d)
-	add_child(smith)
-	smith.start()
+		smith.free()
+		smith = null
 	for part in [Village, Folk, Boat, Ship, Fish, Cave, Paint]: part.start()
 	Rite.start()
 	Ch1.start(self)
 	Runes.start()
+	RuneFx.start()
+	RuneMoves.start()
+	RuneGifts.start()
 	Supper.start()
 	Lying.start()
 	Ears.start()
@@ -178,7 +200,9 @@ func _parts(glass: CanvasLayer) -> void:
 		return
 	Beasts.settle()
 	Play.settle()
-	if from or args.has("bot"): set_out()
+	if from.get("chapter") == 2: Starts.home()
+	if from.has("way"): Crossing.arrive(from)
+	if from and not from.has("launch") or args.has("bot"): set_out()
 	elif Play.keep and not args.has("go"): UI.open("title")
 
 ## The start screen is gone and the game is his. The first time he comes to himself by the wreck, slowly, and is told three keys and no more.
@@ -209,7 +233,7 @@ func _last_slot() -> int:
 func saves() -> Array:
 	return [1, 2, 3].map(func(n):
 		var d = Play.read(n)
-		return null if d == null else {"slot": n, "name": d.name, "day": int(d.day.n), "chapter": 1 if d.q in ["east", "done"] else 0, "when": d.when, "played": d.played})
+		return null if d == null else {"slot": n, "name": d.name, "day": int(d.day.n), "chapter": 2 if d.get("c1", {}).get("sailed") else 1 if d.q in ["east", "done"] else 0, "when": d.when, "played": d.played})
 
 func load_game(n: int) -> void:
 	pending = {"slot": n}
@@ -282,6 +306,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
+	if e.pressed and Rite.skip(): return
 	if busy():
 		if not e.pressed: Fight.let_go()     # let go while the picture is dark is let go
 		return
@@ -296,11 +321,13 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
+	if e.pressed and not e.echo and Rite.skip() and not KEYS.has(c): return      # any key ends a picture that is held
+	if e.pressed and UI.is_open() == "runes" and UI.it.panels.runes.key(c): return
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and (not busy() or roams()) else 0.0
 		if e.pressed and KEYS[c] in ["w", "s"]:
@@ -403,7 +430,9 @@ func _frame(real: float) -> void:
 	Fight.tick(dt, real)
 	Boat.tick(dt)
 	Ch1.tick(dt)
+	Ch2.tick(dt)
 	Rite.tick(dt)
+	RuneMoves.tick(dt)
 	Supper.tick(dt)
 	Lying.tick(dt)
 	Ears.tick(dt)

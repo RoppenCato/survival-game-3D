@@ -147,6 +147,14 @@ static func pose(y: Variant, kind: String) -> Transform3D:
 static func berth(y: Variant, kind: String) -> Dictionary:
 	if y == null: y = first()
 	var M := Keels.marks(kind)
+	if y == null and not Waters.at_home():      # no yard of his in this water: off the shore where one comes in to it
+		var q := Crossing.landfall(Vector2(0, -1))
+		var side: Vector2 = Vector2(cos(q.yaw), -sin(q.yaw)) * (M.B + 3.0)
+		for i in 8:
+			if _free(Vector2(q.x, q.z), M): break
+			q.x += side.x
+			q.z += side.y
+		return q
 	if by_pier(y):
 		var T := pose(y, kind)
 		var o := out(y)

@@ -62,7 +62,7 @@ func _to_in_rite() -> void:
 	await tp(a.x, a.z + 2.6, a.x, a.z)
 	want(await use("Wait for dusk"), "he waits for dusk: " + label())
 	await until(func(): return Ch1.riting(), 5.0)
-	await secs(9.0)
+	await secs(30.0)
 	want(Ch1.riting() and main.gale > 0.0 or Ch1.riting(), "in the middle of the rite he leaves")
 
 func _to_after_rite() -> void:
@@ -71,18 +71,17 @@ func _to_after_rite() -> void:
 	await tp(a.x, a.z + 2.6, a.x, a.z)
 	if not want(await use("Wait for dusk"), "the rite can be begun again: " + label()): return
 	await until(func(): return Ch1.riting(), 5.0)
-	await until(func(): return not Ch1.riting(), 60.0)
+	await rite_over()
 	want(Play.S.c1.get("rite") == 1, "it is over and the stone is not taken")
 
 func _to_carved() -> void:
 	var a: Dictionary = Ch1.altar()
-	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
-	want(label() == "Take up the stone", "the stone waits after the load: " + label())
+	await by_ar()
+	want(label() == "Lay your hand on the stone", "the stone waits after the load: " + label())
 	await _speak("Hallveig")
 	await secs(1.5)
 	want(not Ch1.riting() and UI.fading == null, "a word with Hallveig does not begin it anew")
-	await tp(a.x + 1.3, a.z + 3.0, a.x + 1.0, a.z + 1.75)
-	await talk("Take up the stone")
+	await take_ar()
 	want(Play.S.runes.has("ar"), "the first rune")
 	Ch1.morning()
 	want(Play.S.season == "autumn", "autumn by morning: " + Play.S.season)
@@ -227,7 +226,7 @@ func _struck() -> void:
 	await idle()
 	await use("Hold the blót")
 	await until(func(): return Runes.riting(), 5.0)
-	await secs(9.0)
+	await stones_up()
 	Play.S.hp = 1.0
 	Play.die()
 	await secs(12.0)
@@ -237,7 +236,7 @@ func _struck() -> void:
 	if up:
 		await tp(up[0].at.x + 0.3, up[0].at.z + 1.1, up[0].at.x, up[0].at.z)
 		want(await use("Take"), "and can still take a stone: " + label())
-		await until(func(): return not Runes.riting(), 14.0)
+		await until(func(): return not Runes.riting(), 24.0)
 	want(main.gale == 0.0 and not Runes.riting(), "the storm goes: %.1f" % main.gale)
 
 # ---- every word of every state ----

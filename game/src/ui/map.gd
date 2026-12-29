@@ -8,8 +8,10 @@ const NEAREST := 7.0         ## units to a metre
 const EDGE := 34.0           ## from the glass to the board
 const FRAME := 17.0
 const FOOT := 62.0
-const HEART := Vector2(470, -45)       ## the middle of home water
-const REACH := Vector2(980, 1110)     ## and how far from it the map goes
+var HEART: Vector2:                   ## the middle of the water, and how far from it the map goes (waters.gd)
+	get: return Vector2(Waters.it.heart[0], Waters.it.heart[1])
+var REACH: Vector2:
+	get: return Vector2(Waters.it.reach[0], Waters.it.reach[1])
 
 var paper: UiChart.Paper
 var mid := Vector2.ZERO
@@ -166,7 +168,7 @@ func _paint_heads(c: Control) -> void:
 	var isle = null if _under else UiChart.isle_at(mid.x, mid.y)
 	if _under: name_ = "Under the mountain"
 	if zoom > 1.1 and isle and UiChart.seen(isle.x, isle.z): name_ = isle.name
-	if name_ == "": name_ = "Skargard"
+	if name_ == "": name_ = "Skargard" if Waters.at_home() else Waters.title()
 	name_ = name_.to_upper()
 	var w := maxf(200.0, UiLook.spaced_width(name_, 34, 7.0, UiLook.bold) + 84.0)
 	var b := Rect2(roundf(size.x / 2.0 - w / 2.0), r.position.y + 14.0, w, 82.0)
@@ -174,7 +176,7 @@ func _paint_heads(c: Control) -> void:
 	var m := b.get_center().x
 	UiLook.spaced(c, name_, Vector2(m, b.position.y + 41.0), 34, 7.0, UiLook.INK, UiLook.bold)
 	c.draw_line(Vector2(m - w * 0.36, b.position.y + 50.5), Vector2(m + w * 0.36, b.position.y + 50.5), Color(UiLook.INK, 0.55), 1.2)
-	var season: String = Text.file("ui").get("season." + str(Play.S.get("season", "summer")), "Summer")
+	var season: String = Text.file("ui").get("season." + Waters.season(Play.S.get("season", "summer")), "Summer")
 	UiLook.write(c, "%s, day %d" % [season, int(Play.S.day.n)], Vector2(m, b.position.y + 71.0), 19, UiLook.SOFT, UiLook.italic, 0.5)
 
 func _paint_over(c: Control) -> void:

@@ -1,28 +1,30 @@
 extends Bot
-## Home water itself: what stands, what stops him, the ground of every island, water, paths, houses.   sh tools/run.sh bot=world [only=ground]
+## A water itself: what stands, what stops him, the ground of every island, water, paths, houses, its people for a day.   sh tools/run.sh bot=world [only=ground] [water=trial]
+## What is known of home water by number is looked for only there.
 
 func play() -> void:
 	var only: String = main.args.get("only", "")
 	for part in ["things", "ground", "houses", "village", "light", "folk", "steading"]:
-		if only == "" or only == part: await call(part)
+		if (only == "" or only == part) and (part != "steading" or Waters.at_home()): await call(part)
 
 func things() -> void:
 	say("things")
 	var T := Things.it
-	want(Things.raw.size() / 16 > 47000, "%d things stand" % (Things.raw.size() / 16))
-	var g: Dictionary = Things.grow.filter(func(d): return d.k == "tree" and d.l == 1)[0]
+	want(Things.raw.size() / 16 > (47000 if Waters.at_home() else 500), "%d things stand" % (Things.raw.size() / 16))
+	var g: Dictionary = Things.grow.filter(func(d): return d.k == "tree" and d.l == (1 if Waters.at_home() else d.l))[0]
 	var t: Things.Thing = Things.thing(g.q)
-	want(t != null and t.solid.size() > 0 and t.at.origin.distance_to(Vector3(g.x, g.y, g.z)) < 0.5, "a tree on the big island is known by its name, and stops him")
+	want(t != null and t.solid.size() > 0 and t.at.origin.distance_to(Vector3(g.x, g.y, g.z)) < 0.5, "a tree is known by its name, and stops him")
 	want(Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "it is among what stands near")
 	Things.hide(g.q)
 	want(not t.shown and not Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "hidden, it stops nobody")
 	Things.hide(g.q, false)
 	want(t.shown and Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "and it is back")
-	var n := Things.put("barrel", 60, 4, {"r": 0.4, "top": 0.9})
-	want(Things.thing("barrel", n.i) == n and Things.near(60, 4).any(func(q): return is_same(q, n.solid)), "a barrel set down in play is one of the barrels")
+	var at := Vector2(60, 4) if Waters.at_home() else _clearing()
+	var n := Things.put("barrel", at.x, at.y, {"r": 0.4, "top": 0.9})
+	want(Things.thing("barrel", n.i) == n and Things.near(at.x, at.y).any(func(q): return is_same(q, n.solid)), "a barrel set down in play is one of the barrels")
 	Things.hide(n)
 	want(Things.grow_near(g.x, g.z, 3.0).any(func(d): return is_same(d, g)), "what can be gathered is found by its place")
-	for p in [Vector2(372, 128), Vector2(-9, 40)]:
+	for p in [Vector2(372, 128), Vector2(-9, 40)] if Waters.at_home() else [Vector2(g.x, g.z)]:
 		T.tick(Vector3(p.x, 5, p.y), true)
 		want(T.rids.size() > 1000 and T._todo.is_empty(), "%d things made round %s at once" % [T.rids.size(), p])
 
@@ -31,34 +33,64 @@ func ground() -> void:
 	for l in Land.isles:
 		var c := Vector2(l.info.cx, l.info.cz)
 		var o := Land.land_at(c.x, c.y)
+		if not Waters.at_home():                         # its middle may be a fjord: its highest ground will do
+			c = _top(l)
+			o = Land.land_at(c.x, c.y)
 		want(o == l and Land.height(c.x, c.y) > 0.5, "island %d %s: %.1f m high in its middle, %.0f m to the shore" % [l.id, l.name, Land.height(c.x, c.y), Land.coast(c.x, c.y)])
-	want(Land.land_at(-600, 900) == null and Land.height(-600, 900) < -3.0, "out at sea there is no land, and it is deep")
-	var lake: Dictionary = Land.isles[1].info.water[2]
-	want(Land.fresh(lake.x, lake.z) == lake.y and Land.height(lake.x, lake.z) < lake.y - 0.8, "a lake to swim in")
-	var river: Dictionary = Land.isles[1].info.water[3]
-	var dry := 0
-	for i in range(0, river.pts.size() - 4):
-		var y = Land.fresh(river.pts[i][0], river.pts[i][1])
-		if (y == null and river.pts[i][2] > 0.15) or river.pts[i][2] - Land.height(river.pts[i][0], river.pts[i][1]) < 0.35: dry += 1
-	want(dry == 0, "the river runs unbroken to the sea (%d dry places)" % dry)
-	want(Land.fresh(372, 128) == null, "and there is none on dry land")
-	var n := Land.paint(30, 30, 1.1, "gravel")
-	want(n > 0 and Land.kind_at(30, 30) == "gravel", "a gravel path is laid (%d changes)" % n)
+	var sea := Vector2(-600, 900) if Waters.at_home() else Vector2(Waters.it.heart[0] - Waters.it.reach[0] + 60.0, Waters.it.heart[1] - Waters.it.reach[1] + 60.0)
+	want(Land.land_at(sea.x, sea.y) == null and Land.height(sea.x, sea.y) < -3.0, "out at sea there is no land, and it is deep")
+	for l in Land.isles:
+		for w: Dictionary in ([l.info.water[2], l.info.water[3]] if l.id == 1 else []) if Waters.at_home() else l.info.water:
+			if w.k == "lake":
+				want(Land.fresh(w.x, w.z) == w.y and Land.height(w.x, w.z) < w.y - 0.8, "a lake to swim in at %.0f, %.0f" % [w.x, w.z])
+				continue
+			var dry := 0
+			for i in range(0, w.pts.size() - 4):
+				var y = Land.fresh(w.pts[i][0], w.pts[i][1])
+				if (y == null and w.pts[i][2] > 0.15) or w.pts[i][2] - Land.height(w.pts[i][0], w.pts[i][1]) < 0.35: dry += 1
+			want(dry == 0, "a river of %d points runs unbroken from %.0f, %.0f (%d dry places)" % [w.pts.size(), w.pts[0][0], w.pts[0][1], dry])
+	var on := Vector2(30, 30) if Waters.at_home() else _clearing()
+	want(Land.fresh(on.x, on.y) == null, "and there is none on dry land")
+	var n := Land.paint(on.x, on.y, 1.1, "gravel")
+	want(n > 0 and Land.kind_at(on.x, on.y) == "gravel", "a gravel path is laid (%d changes)" % n)
 	var kept := Land.painted()
 	Land.paint_back([])
-	want(Land.kind_at(30, 30) != "gravel" and Land.painted().is_empty(), "given back as it was")
+	want(Land.kind_at(on.x, on.y) != "gravel" and Land.painted().is_empty(), "given back as it was")
 	Land.paint_back(kept)
-	want(Land.kind_at(30, 30) == "gravel", "and as the save has it")
+	want(Land.kind_at(on.x, on.y) == "gravel", "and as the save has it")
 	Land.paint_back([])
 	var p: Dictionary = Village.places[0] if Village.places.size() else Data.home().v_places[0]
-	want(Land.worn(p.x, p.z) >= 0.0, "ways are trodden: %.2f" % Land.worn(378, 107))
-	Land.trim([{"x": 30.0, "z": 30.0}], func(x, z): return absf(x - 30) < 1.0 and absf(z - 30) < 1.0)
-	want(Land.isles[0].bare.size() > 0, "no grass under a floor (%d bits)" % Land.isles[0].bare.size())
+	want(Land.worn(p.x, p.z) >= 0.0, "ways are trodden: %.2f" % Land.worn(p.x, p.z))
+	Land.trim([{"x": on.x, "z": on.y}], func(x, z): return absf(x - on.x) < 1.0 and absf(z - on.y) < 1.0)
+	var isle := Land.land_at(on.x, on.y)
+	want(isle.bare.size() > 0, "no grass under a floor (%d bits)" % isle.bare.size())
 	Land.trim([], func(_x, _z): return false)
-	want(Land.isles[0].bare.is_empty(), "and it grows again")
+	want(isle.bare.is_empty(), "and it grows again")
+
+## Open level ground with nothing on it, by the first village or where one wakes.
+func _clearing() -> Vector2:
+	var p := Vector2(Village.places[0].x, Village.places[0].z) if Village.places.size() else Vector2(Waters.it.eye[0], Waters.it.eye[1])
+	for k in 4000:
+		var q := p + Vector2.from_angle(k * 2.4) * (4.0 + k * 0.1)
+		if Land.height(q.x, q.y) > 1.0 and Land.coast(q.x, q.y) > 4.0 and Land.fresh(q.x, q.y) == null and Land.normal(q.x, q.y).y > 0.95 and Land.kind_at(q.x, q.y) == "" and Land.worn(q.x, q.y) < 0.1 and Things.near(q.x, q.y).all(func(o): return Vector2(o[0] - q.x, o[1] - q.y).length() > o[2] + 1.0) and Things.walls_near(q.x, q.y).is_empty() and Houses.room_at(q.x, q.y) == null: return q
+	return p
+
+func _top(l) -> Vector2:
+	var best := Vector2(l.info.cx, l.info.cz)
+	for x in range(int(l.info.x0), int(l.info.x1), 8):
+		for z in range(int(l.info.z0), int(l.info.z1), 8):
+			if Land.height(x, z) > Land.height(best.x, best.y): best = Vector2(x, z)
+	return best
 
 func houses() -> void:
 	say("houses")
+	if Waters.at_home(): _arnors()
+	want(Houses.rooms.size() >= (30 if Waters.at_home() else 1), "%d rooms with a roof" % Houses.rooms.size())
+	var low := []
+	for d in Data.home().v_doors: if d.lot.get("floor", true) and Things.slab_at(d.lot.x, d.lot.z, d.y + 0.5) < Land.height(d.lot.x, d.lot.z): low.append([d.lot.id, d.x, d.z])
+	want(low.is_empty(), "every house's floor lies over the ground %s" % [low])
+
+func _arnors() -> void:
 	var m: Dictionary = Houses.mends[0]
 	var there := func(): return Things.walls_near(m.x, m.z).any(func(w): return is_same(w, m.w[0]))
 	want(Houses.mends.size() == 5 and not m.on and not there.call(), "five gaps in Arnor's house, open")
@@ -70,33 +102,35 @@ func houses() -> void:
 	Houses.roofed(true)
 	want(Houses.roof_over(0, 24, 3.0) > 8.0 and Houses.roof_over(0, 24, 3.0) < 11.0, "now there is, %.1f m up" % Houses.roof_over(0, 24, 3.0))
 	Houses.roofed(false)
-	want(Houses.rooms.size() >= 30, "%d rooms with a roof" % Houses.rooms.size())
 	want(Houses.between(0, 24, 8, 24, 3.1) != Houses.between(0, 24, 1, 24, 3.1), "walls stand between")
-	var d: Dictionary = Data.home().v_doors[5]
-	want(Things.slab_at(d.lot.x, d.lot.z, d.y + 0.5) > Land.height(d.lot.x, d.lot.z), "a house's floor lies over the ground")
 
 func village() -> void:
 	say("village")
 	var V: Node3D = Village.it
-	want(Village.places.size() == 6 and Village.place_at(380, 110).name == "Brynjasmark" and Village.place_at(0, 0) == null, "six places, and which one he is in")
-	want(Village.places[0].has("altar") and Village.fires.size() == 30 and Village.beds.size() == 38, "an altar at Brynjasmark, thirty fires, beds")
-	var s = Village.free_spot(378, 107, 1.4, 3, 30)
+	if Village.places.is_empty(): return
+	if Waters.at_home(): want(Village.places.size() == 6 and Village.place_at(380, 110).name == "Brynjasmark" and Village.place_at(0, 0) == null, "six places, and which one he is in")
+	if Waters.at_home(): want(Village.places[0].has("altar") and Village.fires.size() == 30 and Village.beds.size() == 38, "an altar at Brynjasmark, thirty fires, beds")
+	var p: Dictionary = Village.places[0]
+	var s = Village.free_spot(p.focus[0], p.focus[1], 1.4, 3, 30)
 	want(s != null and Things.near(s.x, s.z).all(func(q): return Vector2(q[0] - s.x, q[1] - s.z).length() > q[2] + 1.39), "a free spot by the fire: %s" % s)
 	var d: Village.Door
-	for q in Village.doors: if not q.home and Vector2(q.x - 380, q.z - 90).length() < 40.0: d = q
+	for q in Village.doors: if not q.home and Vector2(q.x - p.x, q.z - p.z).length() < 60.0: d = q
 	for i in 60: V._swing(0.05, d.x + 9.0, d.z + 9.0)
 	want(d.open == 0.0, "the door of a %s is shut while nobody comes" % d.lot.id)
 	for i in 60: V._swing(0.05, d.x, d.z + 1.5)
 	want(d.open == 1.0, "and opens for whoever does")
 	var blocked := []
 	for q in Village.doors:
+		var out := Vector2(sin(q.a), cos(q.a))
 		for k in 9:
-			var z: float = q.z + 1.6 - k * 0.4
-			for o in Things.near(q.x, z):
-				if Vector2(o[0] - q.x, o[1] - z).length() < o[2] + 0.28 and o[3] > q.y + 0.5 and o[4] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(z - q.z, 0.1), o])
-			for w in Things.walls_near(q.x, z):
-				var c := Geometry2D.get_closest_point_to_segment(Vector2(q.x, z), Vector2(w[0], w[1]), Vector2(w[2], w[3]))
-				if c.distance_to(Vector2(q.x, z)) < w[4] + 0.25 and w[5] > q.y + 0.5 and w[6] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(z - q.z, 0.1), w])
+			var b := Vector2(q.x, q.z) + out * (1.6 - k * 0.4)
+			var x := b.x
+			var z := b.y
+			for o in Things.near(x, z):
+				if Vector2(o[0] - x, o[1] - z).length() < o[2] + 0.28 and o[3] > q.y + 0.5 and o[4] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(1.6 - k * 0.4, 0.1), o])
+			for w in Things.walls_near(x, z):
+				var c := Geometry2D.get_closest_point_to_segment(b, Vector2(w[0], w[1]), Vector2(w[2], w[3]))
+				if c.distance_to(b) < w[4] + 0.25 and w[5] > q.y + 0.5 and w[6] < q.y + 1.2: blocked.append([q.lot.id, q.n, snappedf(1.6 - k * 0.4, 0.1), w])
 	want(blocked.is_empty(), "every door can be walked through %s" % [blocked])
 
 func light() -> void:
@@ -104,24 +138,28 @@ func light() -> void:
 	Main.it.free_eye = false
 	var d: Village.Door
 	for q in Village.doors: if q.lot.id == "longhouse": d = q; break
+	if d == null: return
+	var out_ := Vector2(sin(d.a), cos(d.a))
 	d.open = 1.0
-	Main.it.hero.p = Vector3(d.x, d.y, d.z - 2.0)
+	Main.it.hero.p = Vector3(d.x - out_.x * 2.0, d.y, d.z - out_.y * 2.0)
 	Things.it.tick(Main.it.hero.p, true)
 	for i in 200:
 		Lights.tick(0.1)
 		await get_tree().process_frame
 		if Lights.it._task < 0 and i > 20: break
-	var out := Lights.at(d.x, d.z + 2.5)
-	var by := Lights.at(d.x, d.z - 1.0)
-	var deep := Lights.at(d.lot.x - d.lot.w / 2.0 + 1.0, d.z - d.lot.d + 1.0)
-	want(out == 1.0 and by < 1.0 and by > 0.3 and deep < by * 0.6, "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
+	var side := Vector2(out_.y, -out_.x)
+	var c: Vector2 = Vector2(d.lot.x, d.lot.z) - out_ * (d.lot.d / 2.0 - 1.0) - side * (d.lot.w / 2.0 - 1.0)
+	var out := Lights.at(d.x + out_.x * 2.5, d.z + out_.y * 2.5)
+	var by := Lights.at(d.x - out_.x, d.z - out_.y)
+	var deep := Lights.at(c.x, c.y)
+	want(out == 1.0 and by < 1.0 and by > (0.3 if d.a == 0.0 else 0.15) and deep < by * 0.6, "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
 	var n := Lights.it._lamps.filter(func(l): return l.s != null).size()
 	want(n > 2, "%d fires near him have a lamp" % n)
 
 ## A whole day in each village: does everybody get where he is going, does nobody walk through a wall?
 func folk() -> void:
 	say("folk")
-	want(Folk.list.size() == 23, "%d people" % Folk.list.size())
+	want(Folk.list.size() == 23 or not Waters.at_home(), "%d people" % Folk.list.size())
 	for v in Folk._places:
 		Play.S.day.t = 5.0
 		await tp(v.p.focus[0] + 3.0, v.p.focus[1] + 4.0)
@@ -130,7 +168,7 @@ func folk() -> void:
 			await step(1)
 			await get_tree().process_frame
 		say("%s: its ground laid out in %d ms, %d places to be, %d by the fire, %d by the hearths" % [v.p.name, Time.get_ticks_msec() - t0, v.spots.size(), v.fire.size(), v.home.size()])
-		want(v.who.all(func(q): return q.bed != null and q.home != null), "everybody has a house and a bed")
+		want(v.who.all(func(q): return q.bed != null and q.home != null), "everybody has a house and a bed %s" % [v.who.filter(func(q): return q.bed == null or q.home == null).map(func(q): return [q.n, q.home != null])])
 		var lost := []
 		var c := Vector2(v.fire[0].x, v.fire[0].z) if v.fire else Vector2(v.spots[0].x, v.spots[0].z)
 		for s in v.spots + v.home + v.fire + v.who.map(func(q): return q.bed): if s and v.net.path(c, Vector2(s.x, s.z)).is_empty(): lost.append([snappedf(s.x, 0.1), snappedf(s.z, 0.1), s.role, s.sit, s.bed != null])

@@ -2,15 +2,17 @@ class_name Data
 ## What the exporter took out of the browser version (tools/export): squeezed files in data/, read once at the start.
 
 const DIR := "res://data/"
-static var _index: Dictionary = {}
+
+## What is a water's own (Waters.OWN: its lands, things, houses, people) is read from where Waters.path says; the rest is the same for all of them.
+static func _at(name: String) -> String: return Waters.path(name) if Waters.is_own(name) else DIR + name
 
 static func json(name: String) -> Variant:
-	return JSON.parse_string(FileAccess.get_file_as_string(DIR + name))
+	return JSON.parse_string(FileAccess.get_file_as_string(_at(name)))
 
+## A squeezed file. Its last four bytes say how large it is within.
 static func bytes(name: String) -> PackedByteArray:
-	if _index.is_empty():
-		_index = json("index.json")
-	return FileAccess.get_file_as_bytes(DIR + name + ".gz").decompress(int(_index[name]), FileAccess.COMPRESSION_GZIP)
+	var b := FileAccess.get_file_as_bytes(_at(name) + ".gz")
+	return b.decompress(b.decode_u32(b.size() - 4), FileAccess.COMPRESSION_GZIP) if b.size() > 18 else PackedByteArray()
 
 static func info(name: String) -> Dictionary:
 	return JSON.parse_string(bytes(name).get_string_from_utf8())
@@ -64,23 +66,28 @@ static func shader(file: String, modes: String, defines: Array, more := "") -> S
 	m.shader = _shaders[code]
 	return m
 
-## Home water: where everything is (tools/export/home.js; docs/building-in-godot.md, "The data of home water").
+## Where everything is in the water that stands (tools/export/home.js, tools/world/; docs/building-in-godot.md, "The data of home water"; docs/state/waters.md).
 static var _home := {}
 static func home() -> Dictionary:
-	if _home.is_empty(): _home = JSON.parse_string(squeezed("home/home.json").get_string_from_utf8())
+	if _home.is_empty(): _home = info("home.json")
 	return _home
+
+## Another water is to stand: what was read of the last one is let go.
+static func forget() -> void: _home = {}
+
+## The rules of the pieces he builds with, which are the same in every water: pieces, piece_vars, piece_list, bones (tools/world/make.py takes them out of home water's file).
+static var _rules := {}
+static func rules() -> Dictionary:
+	if _rules.is_empty(): _rules = info("rules.json")
+	return _rules
 
 static var _items := {}
 static func items() -> Dictionary:
 	if _items.is_empty():
-		_items = JSON.parse_string(squeezed("home/items.json").get_string_from_utf8())
+		_items = info("home/items.json")
 		Arms.lay_over(_items)
 		Keels.lay_over(_items)
 	return _items
-
-## A gzip file that need not say how large it is within.
-static func squeezed(name: String) -> PackedByteArray:
-	return FileAccess.get_file_as_bytes(DIR + name + ".gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 
 ## A shape out of game/shapes, loaded when first asked for: lod 0 near, 1 further off, "far" for a tree far away.
 static var _shapes := {}

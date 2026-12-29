@@ -530,10 +530,7 @@ func leg_blot() -> void:
 	await step(5)
 	if not want(await use("Wait for dusk"), "he waits for dusk: " + label()): return
 	await until(func(): return Ch1.riting(), 6.0)
-	for i in 12:
-		if not Ch1.riting(): break
-		await secs(4.0)
-	await until(func(): return not Ch1.riting(), 30.0)
+	await rite_over()
 	await secs(1.5)
 	await eye("after")
 	say("   after the rite: prompt %s, %.1f o'clock" % [label(), Play.S.day.t])
@@ -541,7 +538,7 @@ func leg_blot() -> void:
 	await walk(s.x, s.z, 1.5, 20.0)
 	look(s.x, s.z)
 	await step(5)
-	await talk("Take up the stone")
+	await talk("Lay your hand on the stone")
 	want(Play.S.runes.has("ar"), "the first rune")
 	await secs(1.5)
 	await eye("rune")
