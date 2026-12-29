@@ -12,6 +12,7 @@ const FIRE := 9.0               ## a fire of his must burn this near
 const YEAR := ["spring", "summer", "autumn", "winter"]
 const STRENGTH := ["gentle", "strong", "wild"]
 const BEAST := {"boar": "gentle", "deer": "gentle", "wolf": "strong", "bear": "wild"}      ## a troll of any kind: wild (how_strong). A man's blood comes later.
+const HEART := {"bearHeart": "bear", "trollHeart": "troll"}      ## too great to be carried: their heart is laid there in their stead
 const MOVES := ["heavy", "guard", "dash", "shot"]
 const GIFTS := ["hand", "foot", "eye", "heart"]
 const PLACE := {"heavy": "Heavy blow", "guard": "Guard's blow", "dash": "Dash", "shot": "Shot and throw", "hand": "Hand", "foot": "Foot", "eye": "Eye", "heart": "Heart"}
@@ -95,20 +96,36 @@ const DEF := {
 const COST := 5.0               ## the blood a rune is woken with
 
 static var _beast: Variant = null
+static var _laid: Variant = null      ## the heart that lies on the stones
 static var _shelf := []         ## the stones of his library: [id, MeshInstance3D, place]
 static var _sig := ""
 
 static func start() -> void:
 	_beast = null
+	_laid = null
 	_shelf = []
 	_sig = ""
 	_grown = []
 	var o = Play.S.c1.get("own")
-	if o:
+	if o and o.has("heart"): _lay_heart(o)
+	elif o:
 		var b = Beasts.make(o.k, o.x, o.z, {"once": true})
 		b.hp = 0
 		b.st = "dead"
 		_lay(b, o)
+
+## A save of any age: the seven runes there were before the rework (2026-12-29) have kept their ids and places, so they are here as they were; one that nobody knows is let go, one awake is owned, and a
+## place he has runes for never stands empty.
+static func take_over(F: Dictionary) -> void:
+	for id: Variant in F.lib.keys(): if not DEF.has(id): F.lib.erase(id)
+	for place: Variant in F.bound.keys():
+		var id: Variant = F.bound[place]
+		F.bound.erase(place)
+		if not DEF.has(id): continue
+		F.lib[id] = 1
+		F.bound[DEF[id].slot] = id
+	for id: String in F.lib: if not F.bound.has(DEF[id].slot): F.bound[DEF[id].slot] = id
+	for place: Variant in F.blood.keys(): if not (place in MOVES and F.blood[place] is float): F.blood.erase(place)
 
 # ---- their signs (tools/sculpt/runesigns.json, through tools/ui/signs.py) ----
 
@@ -271,14 +288,40 @@ static func carry(p: Vector3) -> Variant:
 	var a = altar(p)
 	if b == null or a == null or riting() or Play.S.c1.has("own") or how_strong(b.k) == "": return null
 	return {"label": "Lay it on the altar", "x": a.x, "y": a.y + 1.8, "z": a.z, "go": func():
-		if not due(): UI.note("The season has days left in it")
-		elif not _fire_by(a): UI.note("A fire must burn by the stones")
-		else:
+		if _may_lay(a):
 			var o := {"k": b.k, "x": a.x, "y": a.y, "z": a.z, "a": a.a}
 			Play.S.c1.own = o
 			_lay(Fight.hand_over(), o)
 			Snd.say("lay", 1.2)
 			Play.save()}
+
+static func _may_lay(a: Variant) -> bool:
+	if not due(): UI.note("The season has days left in it")
+	elif not _fire_by(a): UI.note("A fire must burn by the stones")
+	else: return true
+	return false
+
+## The heart of one he could not carry.
+static func _heart(it: String, a: Variant) -> void:
+	if Play.count(it) < 1 or not _may_lay(a): return
+	Play.spend(it, 1)
+	Play.S.c1.own = {"k": HEART[it], "heart": it, "x": a.x, "y": a.y, "z": a.z, "a": a.a}
+	Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 1.0, "hit": 0.5, "root": true, "on": func() -> void:
+		if Play.S.c1.has("own"): _lay_heart(Play.S.c1.own)
+		Snd.say("lay", 1.0, 1.3)
+		Play.save()})
+
+static func _lay_heart(o: Dictionary) -> void:
+	_no_heart()
+	_laid = Fight._thing(Play.ITEM[o.heart].model)
+	Main.it.add_child(_laid)
+	_laid.position = Vector3(o.x, Borne.slab(o).top, o.z)
+	_laid.rotation.y = o.a + 0.4
+	_laid.scale = Vector3.ONE * (1.5 if o.k == "bear" else 2.1)      # a great beast's
+
+static func _no_heart() -> void:
+	if is_instance_valid(_laid): _laid.queue_free()
+	_laid = null
 
 static func _lay(b: Foe, o: Dictionary) -> void:
 	_beast = b
@@ -292,13 +335,17 @@ static func let_go() -> void:
 	Play.S.c1.erase("own")
 	if _beast: Beasts.set_down(_beast, o.x, o.z)
 	_beast = null
+	if o.has("heart"): Play.give(o.heart)
+	_no_heart()
 
 static func what(add: Callable, p: Vector3) -> void:
 	Rite.what(add, p)
 	if riting(): return
 	var a = altar(p, 3.2)
 	if a and Play.S.c1.has("own"): add.call("Hold the blót", a.x, a.y + 2.0, a.z, -0.4, hold.bind(a))
-	elif a and not Play.S.lib.is_empty() and Fight.carrying() == null: add.call("Your runes", a.x, a.y + 1.6, a.z, 0.6 + _far(a, p) * 0.5, func() -> void: UI.open("runes", "wake"))
+	elif a and Fight.carrying() == null and due():
+		for it: String in HEART: if Play.count(it) > 0: add.call("Lay the heart on the altar", a.x, a.y + 1.8, a.z, 0.2 + _far(a, p) * 0.4, _heart.bind(it, a))
+	if a and not Play.S.c1.has("own") and not Play.S.lib.is_empty() and Fight.carrying() == null: add.call("Your runes", a.x, a.y + 1.6, a.z, 0.6 + _far(a, p) * 0.5, func() -> void: UI.open("runes", "wake"))
 	for q in _shelf:
 		if _far(q[2], p) < 1.3:
 			var bound := on(q[0])
@@ -344,6 +391,7 @@ static func _took(id: String) -> void:
 	Play.S.c1.due = 1
 	if _beast: Beasts.gone(_beast)
 	_beast = null
+	_no_heart()
 	if id:
 		give(id)
 		Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 0.8, "hit": 0.5, "root": true})

@@ -1144,7 +1144,7 @@ func _arm(A: Hand, r: Dictionary, posed: bool, at_: int, dt: float, rides := fal
 		m = r.get("m", 1.0)
 		slow = r.has("cap")
 		outward = r.get("out", 0.0)
-		if A.holds == EMPTY and not r.has("y"): easy = 1.0
+		if not r.has("y"): easy = 1.0      # (also when something has come into the hand this very moment)
 		if A.side > 0.0: haft = r.get("haft", 0.0)
 		# no edge given: the least turning from how the hand is
 		if easy > 0.0: tq = cq
