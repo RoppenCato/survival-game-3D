@@ -22,6 +22,7 @@ static func tick(c: Stair, dt: float, p: Vector3) -> void:
 		he = null
 		_went = false
 		_wait = 1.5
+		_young(c)
 	if he != null and not is_instance_valid(he): he = null
 	var x := p.x - Cave.AT.x
 	var z := p.z - Cave.AT.z
@@ -47,6 +48,16 @@ static func tick(c: Stair, dt: float, p: Vector3) -> void:
 	var at := Vector3(EDGE, 0, clampf(z - 1.5, SPOT[0], SPOT[1]))
 	he = TrollOld.rises(Cave.AT + at, PI / 2.0, {"cave": true, "rail": [at.z - SPOT[1], at.z - SPOT[0]]})
 	he.trod = _shaken
+
+## The least of the tussar who can run plays in the Warm Hall by the toy ships, with his back to the copper.
+const PLAYS := Vector3(5.6, 0, 37.8)
+const HIDES := [Vector3(10.9, 0, 36.9), Vector3(-0.4, 0, 41.9), Vector3(8.6, 0, 38.9), Vector3(3.4, 0, 42.4)]      ## beside the great bed, behind the quern, by the copper, by the fish
+
+static func _young(c: Stair) -> void:
+	if not is_instance_valid(c.room): return
+	var L := []
+	for a: Vector3 in HIDES: L.append(Cave.AT + a)
+	TrollChild.make(Cave.AT + PLAYS, L, {"gift": "harung", "within": c.room})
 
 ## Where he sets a foot or a hand down, everything that hangs there swings, and a little dust comes off the roof.
 static func _shaken(at: Vector3) -> void:

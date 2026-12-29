@@ -58,7 +58,9 @@ static func dress(b: Foe) -> void:
 		if is_instance_valid(m): m.queue_free()
 	b.arrows = []
 	if b is Troll: b.dress_up()
-	elif not b.K.has("man"): b.fig = Fig.beast(b.k)
+	elif not b.K.has("man"):
+		b.fig = Fig.beast(b.k)
+		if b.k == "deer" and float(Waters.it.snow) > 0.5: _reindeer(b)
 	else: b.fig = Fig.person(b.look if b.look else clothes(b.k, b.rng.randi()))
 	b.add_child(b.fig)
 
@@ -77,6 +79,13 @@ static func clothes(kind: String, i: int) -> Dictionary:
 	if kind == "captain": wear.append_array(["cloak", "cloak_trim"])
 	return {"wear": wear, "arms": Foes.MEN[kind].arms, "tall": 1.05 if kind == "captain" else 1.04 if kind == "berserk" else 0.98 + (i % 3) * 0.02,
 		"tint": {coat: Color(CLOTH[kind][(i >> 2) % 2]), "cloak": Color("3c3a44"), "trousers": Color(["6b665c", "5c5040"][(i >> 3) % 2])}}
+
+## In the north the deer are reindeer: lower, greyer, pale at the throat; all else of them is a deer's (mine, until they have a body of their own).
+static func _reindeer(b: Foe) -> void:
+	b.K = b.K.merged({"n": "Reindeer"}, true)
+	var c := Color(1.05, 1.34, 1.72) if absi(int(b.hx * 7.0 + b.hz)) % 5 < 3 else Color(1.32, 1.62, 2.0)
+	for n: String in b.fig.parts: b.fig.tint(n, c)
+	b.fig.scale = Vector3.ONE * 0.90
 
 ## Taken away for good.
 static func gone(b: Foe) -> void:
@@ -536,7 +545,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				continue
 			if far > 60.0 * maxf(1.0, b.K.get("big", 1.0)):
 				b._late += dt
-				if (n + i) % 4: continue
+				if (n + i) % (4 if far < 130.0 else 8): continue
 				b.tick(minf(b._late, 0.1))
 				b._late = 0.0
 				continue

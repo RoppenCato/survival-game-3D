@@ -38,6 +38,7 @@ def roads(ak, west, east):
         ak.road(P, 2.2 if thin else 3.6 if k in ('west', 'east', 'humleby', 'epleton') else 3., 'earth' if thin or k.startswith('strand') else 'gravel', steep=.2 if thin else .15, ya=ya)
     ak.bridge((-346.5, 243), (-359.5, 239.4), 3.2, .5)
     ak.bridge((417, 188), (430, 172), 3.2, .5)
+    ak.dig(Line([(-351.6, 250), (-352.4, 236)], 3.2), 3.9, 1.2)          # the road's bank had half filled the brook under the bridge
     ak.path([(-448, -126), (-430, -142), (-424, -150)])
     ak.path([(-470, 0), (-500, 12), (-528, 34)])
     ak.path([(8, -326), (30, -340), (34, -372), (10, -394), (-14, -402)])
@@ -161,7 +162,9 @@ def villages(w, ak, R):
     L += houses(T, [(219, 226), (222, 212), (226, 192), (226, 178)], [('city_broad_1', {'name': 'rane', 'what': 'smith'}), ('store', {})], -1, start=4, back=(3, 5))
     farmyard(T, L, .6)
     shore(ak, T, 226, 178, 'boathouse', -1)
-    for x, z, n, t in ((206, 186, 'charPile', 0), (203, 190, 'charPile', 60), (208, 191, 'cauldron', 0), (241, 184, 'timber', 90), (241.6, 185, 'timber', 86), (242, 188, 'bigLog', 100), (236, 190, 'choppingBlock', 10), (243, 181, 'woodpile', 0)): T.put(n, x, z, t)
+    # where they burn tar: ash in trodden earth, the kettle over the embers
+    ak.paint('earth', (205.5, 188.6, 4.4), 1.6).paint('ash', (206, 187.6, 1.3), 1.1).paint('ash', (203, 190, 1.0), .9).clear((205.5, 188.6, 5.2), True)
+    for x, z, n, t in ((206, 187.6, 'cauldron', 0), (205.6, 187.9, 'charPile', 20), (203, 190, 'charPile', 60), (208.4, 190.4, 'barrel', 0), (241, 184, 'timber', 90), (241.6, 185, 'timber', 86), (242, 188, 'bigLog', 100), (236, 190, 'choppingBlock', 10), (243, 181, 'woodpile', 0)): T.put(n, x, z, t)
     return H, E, S, T
 
 

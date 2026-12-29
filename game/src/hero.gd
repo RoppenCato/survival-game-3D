@@ -348,7 +348,7 @@ func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	return g
 
 func _under(x: float, z: float) -> float:
-	return floor_at(x, z, p.y + 0.25, 0.05)      # of the things about his feet only what is no higher than his shin: they do not climb the mast he stands by
+	return floor_at(x, z, p.y + 0.25, 0.05) - (Rime.DEEP * Rime.sunk if Rime.on else 0.0)      # of the things about his feet only what is no higher than his shin: they do not climb the mast he stands by
 
 # ---------------------------------------------------------------- one frame
 
@@ -690,6 +690,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		var rt := _under(p.x - sx * 0.5 - sz * 0.3, p.z - sz * 0.5 + sx * 0.3)
 		turn = Vector3(clampf(atan2(hd - ft, 1.7), -0.5, 0.5) * e, a, clampf(atan2(lf - rt, 0.6), -0.5, 0.5) * e)
 		y += clampf(ft + (hd - ft) * 0.35 / 1.7 - p.y - 0.05, -0.5, 0.5) * e
+	if Rime.on and ground: y -= Rime.DEEP * Rime.sunk
 	fig.position = Vector3(p.x - sin(a) * tilt * 0.7, y, p.z - cos(a) * tilt * 0.7)
 	fig.rotation = turn
 	position = p

@@ -1,10 +1,11 @@
 #!/bin/sh
 # The longer tests, those that look for trouble (odd orders, winter, sea, rites, saves, menus), three at a time; a line for each, and every fault:
 #   (while Robin plays something on the same computer:  N=2 W=480 H=270 nice -n 10 sh tools/qaall.sh ...)
+#   SLOW=2 gives each twice its time, when several work on the computer.
 #   sh tools/qaall.sh C:/folder [three words of the lines below, to run only those that hold them]
 here=$(cd "$(dirname "$0")" && pwd); out=$1; shift; mkdir -p "$out"; export here out
 one() { set -- $1; b=$1; p=$2; g=$4; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_'); mkdir -p "$out/$n"
-  [ "$p" = . ] && o= || o="only=$p"; L=2000 T=$(($3 + 20)) sh "$here/run.sh" $g bot=$b $o out="$out/$n" most=$3 > "$out/$n.txt" 2>&1
+  [ "$p" = . ] && o= || o="only=$p"; L=2000 T=$(($3 * ${SLOW:-1} + 20)) sh "$here/run.sh" $g bot=$b $o out="$out/$n" most=$(($3 * ${SLOW:-1})) > "$out/$n.txt" 2>&1
   r=$(grep '^BOT' "$out/$n.txt" | tail -1); echo "$b $p: ${r:-did not come to its end}"; grep '!!\|SCRIPT ERROR' "$out/$n.txt" | cut -c1-260 | head -12; }
 if [ "$1" = --one ]; then one "$2"; exit; fi
 grep -E "${1:-.}" <<'L' | tr '\n' '\0' | xargs -0 -P ${N:-3} -n 1 sh "$here/qaall.sh" "$out" --one
