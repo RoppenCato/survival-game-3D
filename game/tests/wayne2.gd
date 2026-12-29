@@ -729,6 +729,12 @@ func leg_after() -> void:
 	if not Play.S.away: tap(KEY_R)
 	await tp(44.0, 46.0, 0.0, 40.0)      # up through the streets he knows
 	await meet("Onund", 400.0)
+	if Quests._state("quest.raid") != "done":      # he sleeps: morning is waited for, and he tries again
+		say("   by his bed: " + label())
+		Play.S.day.t = 8.0
+		Main.it.sky.hour = 8.0
+		await secs(20.0)
+		await meet("Onund", 60.0)
 	await secs(5.0)
 	say("   he follows " + followed())
 	await eye("after")

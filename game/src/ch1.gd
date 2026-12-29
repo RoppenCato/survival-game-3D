@@ -298,6 +298,10 @@ static func _speaks(add: Callable, p: Vector3, h: Variant) -> void:
 	var q = Folk.near(p, h.yaw, asks)
 	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
 		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q), {"who": q})
+		return
+	# he comes back by night to one who has a mark over the head, and E would do nothing at all (Wayne, QA: Onund, after a raid)
+	var z = Folk.asleep(p)
+	if z and not Houses.between(p.x, p.z, z.x, z.z, p.y) and Quests.marks().any(func(m): return is_same(m.get("q"), z)): add.call("Asleep. Come back by day", z.x, z.y + 1.3, z.z, 0.4, func(): pass, {"dull": true})
 
 static func talk_to(q: Variant) -> void:
 	var w := words(q)
