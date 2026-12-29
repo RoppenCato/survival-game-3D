@@ -1,7 +1,7 @@
 class_name UiTracker
 extends RefCounted
 ## The quests he tracks, at the right of the screen under the small map, as in World of Warcraft (Robin, 2026-12-29): each with its number, its name and what it asks, with how far he has come.
-## A line lights up for a moment when it has moved on. Nothing stands here that he has not chosen himself.
+## A line lights up for a moment when it has moved on. What he takes on stands first by itself (Robin, that night); he may let go of any.
 
 const W := 268.0
 const TOP := 306.0

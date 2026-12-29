@@ -1,10 +1,11 @@
 /* The pictures of the interface, drawn at twice the size they stand at in a window 900 high, so they are sharp on Robin's screen:
-     node tools/ui/art.js [out dir]      (writes game/ui/art/, and pieces.json: how wide each is and how far its corners reach)
+     node tools/ui/art.js [out dir] [only,these]      (writes game/ui/art/, and pieces.json: how wide each is and how far its corners reach; only: those whose names begin so, the rest stay as they are)
    The look and much of the drawing is the 2D game's own: Colin, AD's boards of 2026-10-20 to 26 (hud_assets.js, export_A.js, book_assets.js,
    year_dial.js) and his world map's signs (reference/2d/src/worldmap.js). All sizes here are units of the interface (900 of them down the screen). */
 const { createCanvas, GlobalFonts } = require('C:/dev/SG/Game Developer/node_modules/@napi-rs/canvas'), fs = require('fs'), path = require('path');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '../../game/ui/art')); fs.mkdirSync(OUT, { recursive: true });
 GlobalFonts.registerFromPath('C:/dev/SG/Game Developer/assets/fonts/alegreya-latin.woff2', 'Alegreya');
+const ONLY = (process.argv[3] || '').split(',').filter(Boolean), mine = n => !ONLY.length || ONLY.some(q => n.startsWith(q));
 const T = 2, TAU = Math.PI * 2, SPEC = {};
 const EDGE = '#1f130c', GOLD = '#ead08a', BRONZE = '#a07a3e', CREAM = '#f0e3c4', RUBRIC = '#9e3326', INK = '#3b2a1f', OCHRE = '#d9a845';
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -14,7 +15,7 @@ function pnoise(x, y, P, s) { const xi = Math.floor(x), yi = Math.floor(y), fx =
 function pfbm(x, y, P, s, n = 4) { let v = 0, a = 0.5, f = 1; for (let k = 0; k < n; k++) { v += a * pnoise(x * f, y * f, P * f, s + k); a *= 0.5; f *= 2; } return v / (1 - Math.pow(0.5, n)); }
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 /* a picture w by h units; f draws in units */
-function pic(name, w, h, f, slice) { const cv = createCanvas(Math.round(w * T), Math.round(h * T)), c = cv.getContext('2d'); c.scale(T, T); c.lineJoin = 'round'; f(c, w, h); fs.writeFileSync(path.join(OUT, name + '.png'), cv.toBuffer('image/png')); SPEC[name] = slice ? { w, h, slice } : { w, h }; return cv; }
+function pic(name, w, h, f, slice) { const cv = createCanvas(Math.round(w * T), Math.round(h * T)), c = cv.getContext('2d'); c.scale(T, T); c.lineJoin = 'round'; f(c, w, h); if (mine(name)) { fs.writeFileSync(path.join(OUT, name + '.png'), cv.toBuffer('image/png')); SPEC[name] = slice ? { w, h, slice } : { w, h }; } return cv; }
 function tex(w, h, fn) { const cv = createCanvas(w, h), c = cv.getContext('2d'), id = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = fn(x, y), i = (y * w + x) * 4; id.data[i] = q[0]; id.data[i + 1] = q[1]; id.data[i + 2] = q[2]; id.data[i + 3] = q[3] == null ? 255 : q[3]; } c.putImageData(id, 0, 0); return cv; }
 const lay = (c, cv, x = 0, y = 0) => c.drawImage(cv, x, y, cv.width / T, cv.height / T);
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
@@ -96,6 +97,16 @@ const PICT = { head: c => { c.moveTo(-11, 5); c.quadraticCurveTo(-11, -11, 0, -1
   pick: c => { c.moveTo(-8, 12); c.lineTo(5, -8); c.moveTo(-8, -10); c.quadraticCurveTo(3, -14, 9, -5); c.quadraticCurveTo(12, 0, 10.5, 6); c.quadraticCurveTo(7, -1, 3, -4.6); c.quadraticCurveTo(-2, -8.4, -8, -10); } };
 for (const k in PICT) for (const [n, col] of [['sketch_', 'rgba(222,188,126,0.50)'], ['ink_', 'rgba(92,64,40,0.8)']]) pic(n + k, 40, 40, c => { c.translate(20, 20); c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = 1.7; c.beginPath(); PICT[k](c); c.stroke(); });
 
+/* what a bag he has hung on is for (src/satchels.gd, KINDS): a small sign each, bright on leather and oak, with its shadow under it */
+const FOR = { timber: c => { c.moveTo(-9, 3.4); c.lineTo(3.4, -8.4); c.moveTo(-4.4, 8.4); c.lineTo(8.4, -3.6); c.moveTo(9.4, -6.2); c.ellipse(5.9, -6, 3.5, 3.5, 0, 0, TAU); c.moveTo(-9, 3.4); c.quadraticCurveTo(-10.6, 8.6, -4.4, 8.4); c.moveTo(6.8, -6); c.arc(5.9, -6, 0.9, 0, TAU); c.moveTo(4, 9.4); c.lineTo(5.6, 4.6); c.lineTo(9.4, 4.4); c.lineTo(11, 9.4); c.closePath(); },
+  food: c => { c.moveTo(-10, 0.4); c.lineTo(10, 0.4); c.quadraticCurveTo(9, 9.6, 0, 9.6); c.quadraticCurveTo(-9, 9.6, -10, 0.4); for (const x of [-4.6, 0.2, 5]) { c.moveTo(x, -2.8); c.quadraticCurveTo(x - 2.4, -5.2, x, -7); c.quadraticCurveTo(x + 2, -8.6, x, -10.6); } },
+  beast: c => { c.moveTo(0, 9.6); c.bezierCurveTo(-3, 7.4, -7.6, 9.6, -6.8, 4.6); c.quadraticCurveTo(-4.6, 0, 0, -0.6); c.quadraticCurveTo(4.6, 0, 6.8, 4.6); c.bezierCurveTo(7.6, 9.6, 3, 7.4, 0, 9.6); for (const [x, y, a] of [[-8.6, -1.6, -0.5], [-3.6, -6.8, -0.15], [3.6, -6.8, 0.15], [8.6, -1.6, 0.5]]) { c.moveTo(x + 2.1 * Math.cos(a), y + 2.1 * Math.sin(a)); c.ellipse(x, y, 2.1, 3, a, 0, TAU); } },
+  plant: c => { c.moveTo(-8, 10); c.quadraticCurveTo(-3, 1, 4.4, -4.4); c.moveTo(-5.4, 5.6); c.bezierCurveTo(-13, -3, -4, -11, 10, -10); c.bezierCurveTo(12, 3, 4.6, 10, -5.4, 5.6); c.moveTo(-1.6, 0.8); c.lineTo(-2.4, -4.6); c.moveTo(-1.6, 0.8); c.lineTo(4, 1.6); },
+  arms: c => { c.moveTo(-10, -9); c.lineTo(4.6, 5.6); c.moveTo(7.4, 2.4); c.lineTo(1.6, 8.2); c.moveTo(4.8, 5.6); c.lineTo(9.4, 10); c.moveTo(10, -9); c.lineTo(1.8, -0.8); c.moveTo(-1.8, 2.6); c.lineTo(-4.6, 5.6); c.moveTo(-7.4, 2.4); c.lineTo(-1.6, 8.2); c.moveTo(-4.8, 5.6); c.lineTo(-9.4, 10); },
+  tool: c => { c.moveTo(-9, 10); c.lineTo(2.4, -2.6); c.moveTo(-3.4, -5.6); c.lineTo(2.6, -11); c.lineTo(11, -2.6); c.lineTo(5.6, 3.2); c.closePath(); },
+  ware: c => { c.moveTo(-11, 9); c.lineTo(-8.6, 3.4); c.lineTo(-1.6, 3.4); c.lineTo(0.8, 9); c.closePath(); c.moveTo(1.2, 9); c.lineTo(3.6, 3.4); c.lineTo(9, 3.4); c.lineTo(11, 9); c.closePath(); c.moveTo(5.2, -5); c.ellipse(0, -5, 5.2, 5.2, 0, 0, TAU); c.moveTo(-2, -5); c.lineTo(2, -5); c.moveTo(0, -7); c.lineTo(0, -3); } };
+for (const k in FOR) pic('for_' + k, 24, 24, c => { c.translate(12, 12); c.scale(0.92, 0.92); c.lineCap = c.lineJoin = 'round'; for (const [col, w, y] of [['rgba(16,9,5,.85)', 4.2, 0.5], ['#e9cf9a', 1.75, 0]]) { c.save(); c.translate(0, y); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); FOR[k](c); c.stroke(); c.restore(); } });
+
 /* ---- the chart in its rim ---- */
 { const R = 92, RO = 110, S = 250, m = S / 2;
   pic('rim', S, S, c => { c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 7 * T; c.shadowOffsetY = 3 * T; c.lineWidth = RO - R; c.strokeStyle = '#2a1c12'; c.beginPath(); c.arc(m, m, (R + RO) / 2, 0, TAU); c.stroke(); c.shadowColor = 'transparent';
@@ -153,4 +164,5 @@ pic('capital', 38, 38, (c, S) => { const [R, G, B] = hex('#e8dbbd'); lay(c, tex(
 /* the sections of the book: small lines for a tab, and sepia sketches for a page's head */
 const TAB = { quests: c => { c.moveTo(-6, -8); c.lineTo(5, -8); c.quadraticCurveTo(8, -8, 8, -5); c.lineTo(8, 5); c.quadraticCurveTo(8, 8, 5, 8); c.lineTo(-3, 8); c.quadraticCurveTo(-6, 8, -6, 5); c.closePath(); c.moveTo(-3, -3.6); c.lineTo(5, -3.6); c.moveTo(-3, 0); c.lineTo(5, 0); c.moveTo(-3, 3.6); c.lineTo(2, 3.6); }, people: c => { c.moveTo(4, -3.5); c.arc(0, -3.5, 4, 0, 7); c.moveTo(-8, 9); c.quadraticCurveTo(-8, 1.5, 0, 1.5); c.quadraticCurveTo(8, 1.5, 8, 9); }, places: c => { c.moveTo(-10, 8); c.lineTo(-3, -4); c.lineTo(0, 0); c.lineTo(4, -7); c.lineTo(10, 8); c.closePath(); }, creatures: c => { c.moveTo(-7, 8); c.quadraticCurveTo(-9, -2, -5, -6); c.lineTo(-7, -10); c.lineTo(-2, -7.5); c.quadraticCurveTo(0, -8.5, 2, -7.5); c.lineTo(7, -10); c.lineTo(5, -6); c.quadraticCurveTo(9, -2, 7, 8); c.moveTo(-3.4, -3); c.lineTo(-2.4, -3); c.moveTo(2.4, -3); c.lineTo(3.4, -3); }, runes: c => { c.moveTo(-5, 8); c.lineTo(-5, -4); c.quadraticCurveTo(-5, -9, 0, -9); c.quadraticCurveTo(5, -9, 5, -4); c.lineTo(5, 8); c.closePath(); c.moveTo(0, -5); c.lineTo(0, 5); c.moveTo(0, -2); c.lineTo(3, -5); }, lore: c => { c.moveTo(0, -6); c.quadraticCurveTo(-5, -9, -10, -6); c.lineTo(-10, 7); c.quadraticCurveTo(-5, 4, 0, 7); c.quadraticCurveTo(5, 4, 10, 7); c.lineTo(10, -6); c.quadraticCurveTo(5, -9, 0, -6); c.lineTo(0, 7); } };
 for (const k in TAB) { pic('tab_' + k, 28, 28, c => { c.translate(14, 14); c.scale(1.16, 1.16); c.lineCap = 'round'; c.beginPath(); TAB[k](c); c.strokeStyle = 'rgba(20,12,8,.75)'; c.lineWidth = 4; c.stroke(); c.strokeStyle = CREAM; c.lineWidth = 1.8; c.stroke(); }); pic('page_' + k, 60, 60, c => { c.translate(30, 30); c.scale(2.3, 2.3); c.lineCap = 'round'; c.beginPath(); TAB[k](c); c.fillStyle = 'rgba(150,120,80,.15)'; c.fill(); c.strokeStyle = 'rgba(92,64,40,.72)'; c.lineWidth = 0.8; c.stroke(); }); }
+if (ONLY.length) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(OUT, 'pieces.json'), 'utf8')))) if (!mine(k)) SPEC[k] = v;
 fs.writeFileSync(path.join(OUT, 'pieces.json'), JSON.stringify(SPEC)); console.log(Object.keys(SPEC).length, 'pictures in', OUT);
