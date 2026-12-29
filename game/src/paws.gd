@@ -12,7 +12,7 @@ extends RefCounted
 ##   fig.write()
 
 const NEAR := 42.0          ## so far off it goes by its movements alone
-const GAITS := ["walk", "trot", "run"]
+const GAITS := ["walk", "trot", "run", "gallop"]
 ## Whose shoulders glide as it goes: where those bones are is found between the poses too (_between, smooth).
 const GLIDES := ["cat"]
 
@@ -229,7 +229,8 @@ static func _read(S: Fig.Src) -> Dictionary:
 ## The gaits share one clock, so that no leg jumps from a walk to a run; how fast a movement must go to keep up with the ground is known from the movement itself.
 func gait(n: String, speed: float, dt: float) -> void:
 	if not step.has(n): return
-	phase = fposmod(phase + clampf(speed / (float(step[n].v) * s), -2.4, 2.4) * dt / float(step[n].t), 1.0)
+	var most := 2.4 / float(step[n].t) if n == "walk" or n == "trot" else 6.0      # rounds a second; how long the clip of a run lasts says nothing, it may be laid out in many poses
+	phase = fposmod(phase + clampf(speed / (float(step[n].v) * s * float(step[n].t)), -most, most) * dt, 1.0)
 	f.low.act(n).rate = 0.0
 	for x in f.low.live:
 		if step.has(x.clip.name): x.set_part(fposmod(phase + float(step[x.clip.name].ph), 1.0))

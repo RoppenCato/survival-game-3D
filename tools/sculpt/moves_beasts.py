@@ -87,4 +87,5 @@ if __name__ == '__main__':
         f(b)
         for g in tread.GAITS:      # the gaits come out of Blender crosswise: the feet are put in a beast's order, and no sole under the ground
             if g in fig.clips: tread.mend(fig, g)
+        if n == 'boar': tread.gallop(fig)      # what it charges with
         fig.save(os.path.join(OUT, n + '.glb'))
