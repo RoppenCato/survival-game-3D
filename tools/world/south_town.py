@@ -243,10 +243,67 @@ def castle(w, ak, p):
 
 # ---------------------------------------------------------------- who lives there
 
-def people(w, quay, lower, upper, top):
-    """Those game/text/waters.json names by their names, each in his quarter, and as many again of the lore's other names, so that every quarter has its own by day; the marks are what chapter 2's quests ask for (ch2.gd: seen:steinborg)."""
-    for p, L in ((quay, (('gyda', 'inn'), ('palne', 'palne'), ('aage', 'aage'), ('tove', 'tove'), ('alfric', 'alfric'))), (lower, ('ubbe', 'skjalm', 'bodil', 'eadric', 'edburga', 'knut', 'aldith', 'leofric', 'thorvi', 'elfgifu')),
-                 (upper, ('estrid', 'inge', 'wigmund', 'godwin', 'sigrith', ('osric', 'church'), ('eadwin', 'church'))), (top, (('onund', 'hall'), ('eadgyth', 'hall'), ('toste', 'guards')))):
-        for q in L: p.folk(q if isinstance(q, str) else q[0], home=None if isinstance(q, str) else q[1])
-    x, z = next((q[1], q[2]) for q in quay.lots if q[6].get('name') == 'inn')
-    w.mark('steinborg', 0, 356, 20).mark('inn', x, z, 9).mark('church', city.CHURCH['x'], city.CHURCH['z'], 18)
+POOL = {'men': list(NAMES['pool']['south']['men']), 'women': list(NAMES['pool']['south']['women'])}      # each name of the lore's is given once
+RED = {'body': 'tunicB', 'dye': '7e2f2a', 'cloak': '35343c'}                                             # Onund's guard: madder red under a dark cloak
+
+
+def some(p, calling, woman=False, **more):
+    """One more who lives there, by the next name of the lore's for the south."""
+    p.folk(POOL['women' if woman else 'men'].pop(0), calling, woman, **more)
+
+
+def face(way): return round(float(np.radians(way)), 3)
+
+
+def guard(p, x, z, way, **more): some(p, 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2', 'roundShield_3')}, post=[round(float(x), 2), round(float(z), 2), face(way)], **more)
+
+
+def beats(P, long=3):
+    """Stretches of wall one can go to and fro on without coming through a tower: its lengths, each with the way out of the town."""
+    out, run_ = [], []
+    for q in P + [{'k': ''}]:
+        if q['k'] == 'length': run_.append(q)
+        else:
+            if len(run_) >= long: out.append(run_)
+            run_ = []
+    return out
+
+
+def walker(p, run_):
+    import south_wall as rampart
+    L = [[round(float(q['x']), 2), round(float(q['z']), 2), round(float(np.arctan2(np.sin(rampart.yaw(q)), np.cos(rampart.yaw(q)))), 3)] for q in run_]
+    p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2')}, beat=L, y=round(float(run_[0]['y'] + rampart.WALK), 2), pace=1.05)
+
+
+def people(w, quay, lower, upper, top, west, east, castle):
+    """Those game/text/waters.json names by their names, each in his quarter, and others by the lore's names for the south, so that every quarter has its own by day; the guard at the gates and on the walls.
+    The marks are what chapter 2's quests ask for (ch2.gd: seen:steinborg)."""
+    import south_wall as rampart
+    inn, palne, church = ((q[1], q[2], q[4]) for q in (next(q for q in p.lots if q[6].get('name') == n) for p, n in ((quay, 'inn'), (quay, 'palne'), (upper, 'church'))))
+    at = lambda h, u, v, way: [round(float(h[0] + spun(u, v, h[2])[0]), 2), round(float(h[1] + spun(u, v, h[2])[1]), 2), round(float(h[2] + np.radians(way)), 3)]
+    rich = lambda dye, **o: {'body': 'tunicB', 'dye': dye, **o}
+    quay.folk('gyda', home='inn', at=at(inn, -1.2, 4.0, 0), look={'body': 'dress', 'dye': '7d8a58', 'apron': True, 'head': 'head_f2'}).folk('palne', home='palne', at=at(palne, -1.2, 4.0, 0), look=rich('4c5a68')).folk('aage', home='aage').folk('tove', home='tove').folk('alfric', home='alfric', at=[-9.5, 374.6, face(20)], look={'head': 'head_m3', 'body': 'tunicA', 'dye': '8a7a66', 'cloak': '6a5c4c'})
+    for k, f in (('fisher', False), ('fisher', False), ('weaver', True), ('merchant', False)): some(quay, k, f)
+    for q in ('ubbe', 'skjalm', 'bodil', 'eadric', 'edburga', 'knut', 'aldith', 'leofric', 'thorvi', 'elfgifu'):
+        lower.folk(q, **({'post': [3.6, 361.6, face(8)], 'look': dict(RED, head='head_m3')} if q == 'ubbe' else {'look': rich('3f6a6a', cloak='7a3a34')} if q == 'eadric' else {'look': rich('6a3f58', cloak='3a3f4a')} if q == 'skjalm' else {}))
+    for k, f in (('merchant', True), ('farmer', False), ('smith', False), ('weaver', True), ('farmer', True), ('fisher', False), ('weaver', True), ('farmer', False), ('merchant', False), ('elder', False)): some(lower, k, f)
+    for q in ('estrid', 'inge', 'wigmund', 'godwin', 'sigrith'): upper.folk(q, **({'look': {'body': 'dress', 'dye': '8c3a3a', 'head': 'head_f3', 'cloak': '3c4a5c'}} if q == 'estrid' else {}))
+    upper.folk('osric', home='church', at=[round(church[0] - 3., 2), round(church[1] + 9., 2), face(0)], look={'body': 'robe', 'dye': '4a4540', 'head': 'head_m3'}).folk('eadwin', home='church', look={'body': 'robe', 'dye': '6d6152'})
+    for k, f in (('weaver', True), ('smith', False), ('merchant', False), ('weaver', True), ('farmer', False)): some(upper, k, f)
+    top.folk('onund', home='hall', look={'body': 'tunicB', 'dye': '8c2f2a', 'cloak': '2f3440', 'head': 'head_m4', 'tall': 1.03}).folk('eadgyth', home='hall', look={'body': 'dress', 'dye': '4a5a72', 'cloak': '6a2f34', 'head': 'head_f3'}).folk('toste', home='guards', look=dict(RED, head='head_m2'))
+    some(top, 'smith', home='castlesmith'); some(top, 'weaver', True, home='hall'); some(top, 'farmer', home='guards')
+    # the guard: at the great gate and the side gates, at the castle's gate and the hall's door, and to and fro on the walls
+    guard(lower, -3.6, 361.6, -8)
+    for P, p in ((west, lower), (east, lower), (castle, top)):
+        q = next(q for q in P if q['k'] == 'saddle')
+        a = rampart.yaw(q)
+        m = spun(2.1, 4.4, a)
+        guard(p, q['x'] + m[0], q['z'] + m[1], np.degrees(a))
+    guard(top, 2.6, 32.6, 0)
+    for P, p, n in ((west, lower, (0, 1, 3)), (east, lower, (0, 1)), (castle, top, (1, 4))):
+        B = beats(P)
+        for k in n:
+            if k < len(B): walker(p, B[k])
+    # what goes about between their feet
+    for p, L in ((quay, [['hen', -66, 380, 3, 5.], ['goat', -96, 384, 1, 4.]]), (lower, [['hen', -30, 305, 3, 6.], ['hen', 60, 300, 4, 6.], ['goat', -60, 262, 2, 5.], ['hen', -48, 250, 3, 5.], ['sheep', -92, 280, 3, 6.]]), (upper, [['hen', 40, 150, 3, 5.], ['goat', 70, 160, 2, 5.], ['hen', -60, 214, 3, 5.]]), (top, [['hen', -8, 64, 4, 5.], ['cow', 10, 74, 1, 4.]])): p.stock = L
+    w.mark('steinborg', 0, 356, 20).mark('inn', inn[0], inn[1], 9).mark('church', city.CHURCH['x'], city.CHURCH['z'], 18)
