@@ -4,15 +4,20 @@ extends Node3D
 ##
 ##   Bolt.strike(from, to, strength)          strength 1: the great one of the rite; 0.4: a small one, or one further off
 ##   Bolt.down(x, z, strength)                the same out of the clouds over a place
+##   Bolt.onto(to, strength, how)             into the top of something that stands there; how.from: out of a certain place in the sky
 ##   Bolt.far(yaw)                            one far off over the sea or the hills; Bolt.sheet(yaw, strength) only lights the clouds from within
 ##
-## A faint leader feels its way down first (a tenth of a second), then the light runs back up the way it made, three to five times in less than half a second, and each time the way has moved a little. The forks light up with
-## the first of them only. Then the channel cools: white, violet, red, and falls apart into beads. For as long as it stands it is the land's light, with hard long shadows (weather.gd turns the sun's lamp to come from it);
-## between the strokes the light never goes all the way down, so that it is one flash with a flicker in it and not five, and it is never brighter than a bright day (no white picture that hurts).
-## Where it strikes the turf is burnt and smoulders for a while. The thunder comes when it should: 343 metres a second.
-## how: {say: false} no sound; {burn: false} nothing on the ground; {ground: true} one of its forks reaches the ground too; {seed: n} always the same shape.
+## Its shape is made as it is SEEN, not as it lies in the world: a drawing with a height of one, from the cloud (1) to the ground (0), and the card hangs that drawing up between the two places as they stand to the eye when
+## it comes (shaders/bolt.gdshader). A real one near by is mostly over one's head, and what is over one's head is a knot. In the drawing every step goes down, the way wanders in five sizes on top of each other, and a fork
+## leaves at 20 to 40 degrees, goes on down and out, never back and never over another, and dies out thin.
+## A faint leader feels its way down first (a tenth of a second); then the first stroke, the strongest thing in the picture for a tenth of a second; then two or three weaker ones in the same way, without its forks; then it
+## cools, and for a moment all is darker than before, while the eye recovers. It is the land's light for as long as it stands, with hard shadows (weather.gd turns the sun's lamp to come from it), and between the strokes the
+## light never goes all the way down: one flash with a flicker in it and not four, never brighter than a bright day (no white picture that hurts).
+## Where it strikes sparks fly out in arcs and lie glowing, the turf is burnt and smoulders for a while. The thunder comes when it should: 343 metres a second.
+## how: {say: false} no sound; {burn: false} nothing on the ground but the sparks; {seed: n} always the same shape.
 
 const LEAD := 0.11               ## seconds the leader takes
+const FIRST := 0.085             ## and the first stroke stands at its full light
 const SOUND := 343.0             ## metres a second
 const HIGH := 150.0              ## how high over the ground a near one leaves the clouds
 const DECK := 262.0              ## and a far one (Clouds.H)
@@ -31,6 +36,8 @@ static var _far_mat: ShaderMaterial
 static var _burn_mat: ShaderMaterial
 static var _smoke_mat: ShaderMaterial
 static var _smoke_mesh: ArrayMesh
+static var _spark_mat: ShaderMaterial
+static var _spark_mesh: ArrayMesh
 
 class Stroke:
 	var m: MeshInstance3D
@@ -44,6 +51,7 @@ class Stroke:
 	var wait := 0.0
 	var near := true
 	var flash := 1.0
+	var sparks: MeshInstance3D = null
 
 class Burn:
 	var m: MeshInstance3D
@@ -70,6 +78,9 @@ static func start(under_: Node) -> void:
 		_smoke_mat = ShaderMaterial.new()
 		_smoke_mat.shader = load("res://shaders/smoulder.gdshader")
 		_smoke_mat.render_priority = 4
+		_spark_mat = ShaderMaterial.new()
+		_spark_mat.shader = load("res://shaders/bolt_sparks.gdshader")
+		_spark_mat.render_priority = 7
 
 # ---- one stroke ----
 
@@ -84,26 +95,50 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 	s.near = not how.get("far", false)
 	s.flash = how.get("flash", lerpf(0.35, 1.0, s.k))
 	s.m = MeshInstance3D.new()
-	s.m.mesh = how.mesh if how.has("mesh") else _drawn(_shape(r, from - to, s.k, s.near, how.get("ground", s.k > 0.85)))
+	s.m.mesh = _laid(_drawing(r, s.k) if how.has("seed") else _spare_one(s.k))
 	s.m.material_override = _mat if s.near else _far_mat
 	s.m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	s.m.custom_aabb = AABB(Vector3.ONE * -900.0, Vector3.ONE * 1800.0)
+	s.m.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
 	s.m.position = to
-	s.m.basis = how.get("turn", Basis())
+	# where the drawing hangs: from the place it strikes, up the picture toward the place in the sky, as he sees them now
+	var eye := it._eye()
+	var a := to - eye
+	var b := from - eye
+	var far := maxf(a.length(), 0.5)
+	var low := asin(clampf(a.y / far, -1.0, 1.0))
+	var tall := clampf(asin(clampf(b.y / maxf(b.length(), 0.5), -1.0, 1.0)) - low, 0.36, 1.10)
+	var lean := clampf(angle_difference(atan2(a.x, a.z), atan2(b.x, b.z)), -0.42 * tall, 0.42 * tall)      # it leans to where it comes from, but never lies over
+	var yaw := atan2(a.x, a.z) + lean
+	var dir := Vector3(sin(yaw) * cos(low + tall), sin(low + tall), cos(yaw) * cos(low + tall))
+	b = dir * (far * 1.5 + 6.0)
 	s.m.set_instance_shader_parameter("st", Vector4(0, 0, 1, 0))
+	s.m.set_instance_shader_parameter("head", eye + b - to)
+	s.m.set_instance_shader_parameter("eye", eye - to)
+	s.m.set_instance_shader_parameter("wide", 0.05 + 0.05 * s.k if s.near else far * 0.0011 * (0.5 + s.k))
 	it.add_child(s.m)
-	var t := LEAD
-	for i in r.randi_range(3, 5) if s.k > 0.3 else 2:
-		s.beats.append([t, 1.0 if i == 0 else r.randf_range(0.55, 0.88)])
-		t += r.randf_range(0.055, 0.125)
-	s.end = t
-	var far := it._eye().distance_to(to)
-	s.wait = maxf(0.0, far / SOUND) + LEAD
+	s.beats.append([LEAD, 1.0])
+	var t := LEAD + FIRST + r.randf_range(0.075, 0.10)
+	for i in r.randi_range(2, 3) if s.k > 0.3 else 1:
+		s.beats.append([t, r.randf_range(0.50, 0.66) - 0.08 * i])
+		t += r.randf_range(0.10, 0.15)
+	s.end = t - 0.03
+	s.wait = far / SOUND + LEAD
 	s.said = not how.get("say", true)
 	if s.near:
-		s.lamp = Lights.source(to + Vector3(0, 2.2, 0), 0.0, 17.0, COLD, 1.0)
+		s.lamp = Lights.source(to + Vector3(0, 1.6, 0), 0.0, 20.0, COLD, 1.0)
 		s.lamp.under = false
-	last = {"at": to, "k": s.k}
+		s.sparks = MeshInstance3D.new()
+		s.sparks.mesh = _sparks()
+		s.sparks.material_override = _spark_mat
+		s.sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.sparks.custom_aabb = AABB(Vector3(-14, -10, -14), Vector3(28, 24, 28))
+		s.sparks.position = to
+		s.sparks.rotation.y = r.randf() * TAU
+		s.sparks.visible = false
+		s.sparks.set_instance_shader_parameter("low", minf(0.0, Land.height(to.x, to.z) - to.y) + 0.03)
+		s.sparks.set_instance_shader_parameter("big", 0.55 + 0.45 * s.k)
+		it.add_child(s.sparks)
+	last = {"at": to, "k": s.k, "from": dir}
 	_all.append(s)
 	if s.near and how.get("burn", true): Play.later(LEAD, it._struck.bind(to, s.k))
 
@@ -113,18 +148,9 @@ static func down(x: float, z: float, strength := 1.0, how := {}) -> void:
 
 ## Into something that stands there: the top of a tree, a stone.
 static func onto(to: Vector3, strength := 1.0, how := {}) -> void:
-	var one := _spare_one(strength) if not how.has("seed") else {}
-	var away := randf() * TAU
-	var tip := 0.0
-	if it:      # one that comes down over the eye itself is seen from below, curled up: close by it leans away from the eye
-		var d := to - it._eye()
-		if Vector2(d.x, d.z).length() < 70.0:
-			away = atan2(d.x, d.z) + randf_range(-0.8, 0.8)
-			tip = 0.36
-	if one: strike(to + one.from, to, strength, how.merged({"mesh": _drawn(one.L), "turn": Basis(Vector3.RIGHT, Vector3(sin(away) * tip, 1, cos(away) * tip), Vector3.BACK) * Basis(Vector3.UP, away - atan2(one.from.x, one.from.z))}))
-	else: strike(to + _above(away, randf_range(14.0, 46.0)), to, strength, how)
-
-static func _above(a: float, lean: float) -> Vector3: return Vector3(sin(a) * lean, HIGH, cos(a) * lean)
+	var a := randf() * TAU
+	var lean := randf_range(14.0, 46.0)
+	strike(how.get("from", to + Vector3(sin(a) * lean, HIGH, cos(a) * lean)), to, strength, how)
 
 ## Over the sea or the hills, so far off that the thunder comes after some seconds.
 static func far(yaw: float, metres := 0.0, strength := 0.8) -> void:
@@ -133,7 +159,7 @@ static func far(yaw: float, metres := 0.0, strength := 0.8) -> void:
 	var e := it._eye()
 	var to := Vector3(e.x + sin(yaw) * d, -4.0, e.z + cos(yaw) * d)
 	var side := randf_range(-90.0, 90.0)
-	strike(Vector3(to.x + cos(yaw) * side, DECK * randf_range(1.25, 1.6), to.z - sin(yaw) * side), to, strength, {"far": true, "burn": false, "ground": randf() < 0.3, "flash": 1.0 * clampf(900.0 / d, 0.5, 1.0) * strength})
+	strike(Vector3(to.x + cos(yaw) * side, DECK * randf_range(1.25, 1.6), to.z - sin(yaw) * side), to, strength, {"far": true, "burn": false, "flash": 1.0 * clampf(900.0 / d, 0.5, 1.0) * strength})
 
 ## Only the clouds light up, from within, on that side.
 static func sheet(yaw: float, strength := 0.6) -> void:
@@ -158,17 +184,19 @@ func _eye() -> Vector3:
 
 static func _drop(s: Stroke) -> void:
 	if s.m and is_instance_valid(s.m): s.m.queue_free()
+	if s.sparks and is_instance_valid(s.sparks): s.sparks.queue_free()
 	if s.lamp: Lights.drop(s.lamp)
 	s.lamp = null
 	_all.erase(s)
 
-## How bright a flash is at a moment of its life: each stroke leaps up and falls off, but until the last is over there is always something left of it.
+## How bright a flash is at a moment of its life: the first stroke stands a tenth of a second at its full light, the others leap up and fall off; until the last is over there is always something left of it.
 static func _bright(s: Stroke) -> float:
 	var b := 0.0
-	for q: Array in s.beats:
-		if s.t >= q[0]: b = maxf(b, q[1] * exp(-maxf(0.0, s.t - q[0] - 0.035) / 0.07))
-	if s.t >= s.beats[0][0] and s.t < s.end: b = maxf(b, 0.42)
-	elif s.t >= s.end: b = maxf(b, 0.42 * exp(-(s.t - s.end) / 0.06))
+	for i in s.beats.size():
+		var q: Array = s.beats[i]
+		if s.t >= q[0]: b = maxf(b, q[1] * exp(-maxf(0.0, s.t - q[0] - (FIRST if i == 0 else 0.03)) / 0.05))
+	if s.t >= s.beats[0][0] and s.t < s.end: b = maxf(b, 0.26)
+	elif s.t >= s.end: b = maxf(b, 0.26 * exp(-(s.t - s.end) / 0.05))
 	return b if b > 0.012 else 0.0
 
 ## Moves them all on; gives back how bright the land is lit. Called by weather.gd, before the light of the hour is laid.
@@ -181,7 +209,7 @@ static func tick(dt: float) -> float:
 		if s.t > s.wait and not s.said:
 			s.said = true
 			_thunder(s)
-		if s.t > maxf(s.wait, s.end + 1.6):
+		if s.t > maxf(s.wait, s.end + 1.9):
 			_drop(s)
 			continue
 		var b := _bright(s)
@@ -190,17 +218,20 @@ static func tick(dt: float) -> float:
 			var e := s.at - it._eye()
 			way = Vector2(e.x, e.z).normalized() if Vector2(e.x, e.z).length() > 0.4 else way
 		if s.lamp:
-			s.lamp.e = 9.0 * s.k * b
+			s.lamp.e = 15.0 * s.k * b
 			if s.t > s.end + 0.4:
 				Lights.drop(s.lamp)
 				s.lamp = null
 		if s.m == null: continue
+		if s.sparks:
+			s.sparks.visible = s.t >= LEAD
+			s.sparks.set_instance_shader_parameter("t", s.t - LEAD)
 		var i := 0
 		for q: Array in s.beats: if s.t >= q[0]: i += 1
-		var cool := clampf((s.t - s.end) / 1.1, 0.0, 1.0)
+		var cool := clampf((s.t - s.end) / 0.8, 0.0, 1.0)
 		s.m.visible = cool < 1.0
 		s.m.set_instance_shader_parameter("st", Vector4(clampf(s.t / LEAD, 0.0, 1.0), b if i else 0.0, float(i), cool))
-		if s.near and s.t > s.end: after = maxf(after, s.k * exp(-(s.t - s.end) / 0.55) * clampf((s.t - s.end) / 0.08, 0.0, 1.0))
+		if s.near and s.t > s.end: after = maxf(after, s.k * exp(-maxf(0.0, s.t - s.end - 0.22) / 0.40) * smoothstep(0.0, 0.10, s.t - s.end))
 	dim = after
 	for q: Burn in _burns.duplicate():
 		q.t += dt
@@ -226,47 +257,181 @@ static func _thunder(s: Stroke) -> void:
 		var e := (s.at - it._eye()).normalized()
 		Snd.at("thunder", Main.it.hero.p + Vector3(e.x, 0.2, e.z) * 60.0, clampf(s.flash * 1.5 / (0.8 + d / 1900.0), 0.0, 1.5))
 
-# ---- its shape ----
+# ---- its shape: a drawing of one, M steps from the cloud down to the ground ----
 
-## A way between two places, broken in the middle again and again, less each time.
-static func _path(r: RandomNumberGenerator, a: Vector3, b: Vector3, times: int, rough: float) -> PackedVector3Array:
-	var p := PackedVector3Array([a, b])
-	for n in times:
-		var q := PackedVector3Array()
-		for i in p.size() - 1:
-			var d := p[i + 1] - p[i]
-			var off := Vector3(r.randfn(), r.randfn() * 0.35, r.randfn())
-			off -= d * off.dot(d) / maxf(1e-6, d.length_squared())
-			q.append(p[i])
-			q.append((p[i] + p[i + 1]) * 0.5 + off * d.length() * rough)
-		q.append(p[-1])
-		p = q
-	return p
+const M := 300
+const WANDER := [[0.40, 0.20], [0.16, 0.28], [0.062, 0.36], [0.024, 0.44], [0.010, 0.42]]      ## the sizes it wanders in: how long a stretch goes one way (1 is the whole height), and how far to the side for each step down
+const STEEP := 1.15              ## and never more than so far: 49 degrees from straight down
 
-## Near its foot, where he stands and sees it close, it is broken finer still.
-static func _finer(r: RandomNumberGenerator, p: PackedVector3Array) -> PackedVector3Array:
-	var q := PackedVector3Array()
-	for i in p.size() - 1:
-		var far_ := p[i + 1].length()
-		var bit := _path(r, p[i], p[i + 1], 5 if far_ < 22.0 else 4 if far_ < 45.0 else 2 if far_ < 90.0 else 0, 0.155)
-		bit.resize(bit.size() - 1)
-		q.append_array(bit)
-	q.append(p[-1])
-	return q
+## One line of it: the trunk, a fork, or a twig of a fork.
+class Way:
+	var i0 := 0                  ## the step it leaves at
+	var s := PackedFloat32Array()      ## how far to the side, step by step
+	var w := 1.0                 ## how thick against the trunk, where it leaves
+	var deep := 0
+	var of := -1                 ## the one it left
 
-## What it is made of is worked out on another thread before it is wanted (three milliseconds of a frame otherwise): two great ones and two small ones lie ready.
+static func _soft(x: float) -> float: return x / pow(1.0 + pow(absf(x / STEEP), 3.0), 1.0 / 3.0)
+
+static func _wander(r: RandomNumberGenerator, n: int, k: float) -> PackedFloat32Array:
+	var o := PackedFloat32Array()
+	o.resize(n)
+	for q: Array in WANDER:
+		var i := 0
+		var was := 0.0
+		while i < n:
+			var l := maxi(1, int(M * q[0] * r.randf_range(0.35, 1.65)))
+			var v := r.randfn(0.0, q[1] * k)
+			if was * v > 0.0 and r.randf() < 0.55: v = -v      # it swings to and fro more than it goes on one way
+			for j in range(i, mini(n, i + l)): o[j] += v
+			was = v
+			i += l
+	return o
+
+static func _ways(r: RandomNumberGenerator, k: float) -> Array[Way]:
+	var all: Array[Way] = []
+	var sl := _wander(r, M, 1.0)
+	var calm := []
+	for i in 8: calm.append(r.randf_range(0.6, 1.25))      # some stretches of it are straighter than others
+	var mean := 0.0
+	for i in M:
+		var u := i * 7.0 / M
+		sl[i] *= lerpf(calm[int(u)], calm[int(u) + 1], fmod(u, 1.0))
+		mean += sl[i] / M
+	var trunk := Way.new()
+	trunk.s.append(0.0)
+	for i in M: trunk.s.append(trunk.s[-1] + _soft(sl[i] - mean) / M)
+	var off := trunk.s[M]
+	for i in M + 1: trunk.s[i] -= off * i / M
+	all.append(trunk)
+	var side := 1.0 if r.randf() < 0.5 else -1.0
+	var great := roundi(2.0 + 2.5 * k)
+	for i in great:
+		var u := (i + r.randf()) / great * 0.62 + 0.05
+		_fork(r, all, 0, int(u * M), side, (1.0 - u) * r.randf_range(0.22, 0.78), r.randf_range(0.28, 0.58), 1)
+		if r.randf() < 0.75: side = -side
+	for i in roundi(5.0 + 9.0 * k): _fork(r, all, 0, int(r.randf_range(0.04, 0.90) * M), 1.0 if r.randf() < 0.5 else -1.0, r.randf_range(0.03, 0.12), r.randf_range(0.13, 0.25), 2)
+	return all
+
+static func _fork(r: RandomNumberGenerator, all: Array[Way], of: int, at: int, side: float, long: float, w: float, deep: int) -> void:
+	var from := all[of]
+	var n := mini(int(long * M), M - at - 10)
+	if n < 5: return
+	var out := side * tan(deg_to_rad(r.randf_range(20.0, 42.0)))
+	var ends := r.randf_range(0.25, 0.70)
+	var sl := _wander(r, n, 1.05)
+	var f := Way.new()
+	f.i0 = at
+	f.w = w
+	f.deep = deep
+	f.of = of
+	f.s.append(from.s[at - from.i0])
+	var gap := 0.0
+	var sides := {}
+	for a in range(1, n + 1):
+		var u := float(a) / n
+		var x := f.s[-1] + _soft(out * (lerpf(1.25, 0.9, u * 4.0) if u < 0.25 else lerpf(0.9, ends, (u - 0.25) / 0.75)) + sl[a - 1]) / M
+		var y := at + a
+		if y - from.i0 < from.s.size():      # never nearer again to the one it left
+			var px := from.s[y - from.i0]
+			gap = maxf(gap + 0.10 / M, side * (x - px))
+			x = px + side * gap
+		var meets := false
+		for j in all.size():      # and it ends before it comes to another
+			if j == of: continue
+			var m := y - all[j].i0
+			if m < 0 or m >= all[j].s.size(): continue
+			var d := x - all[j].s[m]
+			if not sides.has(j): sides[j] = signf(d)
+			if d * sides[j] < 0.006 and (all[j].of != of or m > 6): meets = true
+		if meets: break
+		f.s.append(x)
+	if f.s.size() < 6: return
+	all.append(f)
+	n = f.s.size() - 1
+	if deep >= 3 or n <= 14: return
+	var me := all.size() - 1
+	for i in r.randi_range(1, 3) if deep == 1 and n > 30 else r.randi_range(0, 1):
+		var v := r.randf_range(0.15, 0.8)
+		_fork(r, all, me, at + int(v * n), side if r.randf() < 0.62 else -side, float(n) / M * (1.0 - v) * r.randf_range(0.35, 0.85), w * pow(1.0 - v, 0.6) * 0.6, deep + 1)
+
+## The drawing as the card takes it. VERTEX: how far to the side and how high (0 to 1). CUSTOM0: which side of the line, how wide, what it is (0 the core, 1 the light close round it, 2 the light in the air, 3 the cloud it
+## comes out of, 4 where it strikes; and 8 for each fork it is out from the trunk), how bright.
+class Drawing:
+	var k := 1.0
+	var p := PackedVector3Array()
+	var c := PackedFloat32Array()
+	var ix := PackedInt32Array()
+
+	func band(q: Way, every: int, blur: int, w0: float, w1: float, kind: float, b0: float, b1: float) -> void:
+		var last_ := q.s.size() - 1
+		var first := true
+		var i := 0
+		while true:
+			var u := float(i) / last_
+			var x := 0.0
+			var many := 0
+			for j in range(maxi(0, i - blur), mini(last_, i + blur) + 1):
+				x += q.s[j]
+				many += 1
+			x /= many
+			var slope := 0.0 if blur else (q.s[mini(i + 1, last_)] - q.s[maxi(i - 1, 0)]) * M / maxf(1.0, mini(i + 1, last_) - maxi(i - 1, 0))
+			var w := (lerpf(w0, w1, u) if w1 > 0.0 else w0 * pow(1.0 - u, 0.7)) * sqrt(1.0 + slope * slope)
+			for side: float in [-1.0, 1.0]:
+				p.append(Vector3(x, 1.0 - float(q.i0 + i) / M, 0.0))
+				c.append_array([side, w, kind + q.deep * 8.0 + 0.5, lerpf(b0, b1, u) * (clampf(u * 7.0, 0.0, 1.0) if q.deep and blur else 1.0)])
+			if not first:
+				var n := p.size() - 4
+				ix.append_array([n, n + 1, n + 2, n + 1, n + 3, n + 2])
+			first = false
+			if i >= last_: return
+			i = mini(last_, i + every)
+
+	func patch(y: float, kind: float) -> void:
+		var n := p.size()
+		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			p.append(Vector3(0, y, 0))
+			c.append_array([q.x, q.y, kind + 0.5, 1.0])
+		ix.append_array([n, n + 1, n + 2, n + 1, n + 3, n + 2])
+
+static func _drawing(r: RandomNumberGenerator, k: float) -> Drawing:
+	var o := Drawing.new()
+	o.k = k
+	o.patch(1.0, 3.0)
+	o.patch(0.0, 4.0)
+	for q in _ways(r, k):
+		var thin := q.deep > 0
+		var b := clampf(0.40 + q.w, 0.0, 1.0) if thin else 1.0
+		if not thin: o.band(q, 10, 14, 1.0, 1.0, 2.0, 1.0, 1.0)
+		if not thin or q.w > 0.2 and q.s.size() > 24: o.band(q, 3, 3, q.w, 0.0 if thin else 1.0, 1.0, b, b * 0.2 if thin else 1.0)
+		o.band(q, 1, 0, q.w, 0.0 if thin else 1.0, 0.0, b, b * 0.45 if thin else 1.0)
+	return o
+
+static func _laid(q: Drawing) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = q.p
+	a[Mesh.ARRAY_CUSTOM0] = q.c
+	a[Mesh.ARRAY_INDEX] = q.ix
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
+
+## They are drawn on another thread before they are wanted (some milliseconds of a frame otherwise): two great ones and two small ones lie ready.
 static var _spares: Array = []
 static var _job := -1
 static var _lock := Mutex.new()
 
-static func _spare_one(k: float) -> Dictionary:
+static func _spare_one(k: float) -> Drawing:
 	_lock.lock()
-	var got := {}
-	for q: Dictionary in _spares:
-		if absf(q.k - k) < 0.26 and got.is_empty(): got = q
+	var got: Drawing = null
+	for q: Drawing in _spares: if got == null or absf(q.k - k) < absf(got.k - k): got = q
 	_spares.erase(got)
 	_lock.unlock()
-	return got
+	if got: return got
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	return _drawing(r, k)
 
 static func _stock() -> void:
 	if _job >= 0:
@@ -274,15 +439,14 @@ static func _stock() -> void:
 		WorkerThreadPool.wait_for_task_completion(_job)
 		_job = -1
 	for k: float in [1.0, 0.5]:
-		if _spares.filter(func(q: Dictionary) -> bool: return q.k == k).size() < 2:
+		if _spares.filter(func(q: Drawing) -> bool: return q.k == k).size() < 2:
 			var seed_ := randi()
 			_job = WorkerThreadPool.add_task(func() -> void:
 				var r := RandomNumberGenerator.new()
 				r.seed = seed_
-				var from := _above(r.randf() * TAU, r.randf_range(14.0, 46.0))
-				var L := _shape(r, from, k, true, k > 0.85)
+				var q := _drawing(r, k)
 				_lock.lock()
-				_spares.append({"k": k, "from": from, "L": L})
+				_spares.append(q)
 				_lock.unlock())
 			return
 
@@ -290,96 +454,38 @@ func _exit_tree() -> void:
 	if _job >= 0: WorkerThreadPool.wait_for_task_completion(_job)
 	_job = -1
 
-static func _drawn(L: Array) -> ArrayMesh:
-	var m := ArrayMesh.new()
-	for q: _Ribbon in L: q.into(m)
-	return m
-
-static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool, ground: bool) -> Array:
-	var L := []       # [way, half its width at the top, at the foot, how far on it begins 0..1, and ends, how deep a fork]
-	var tall := from.length()
-	var w := (0.055 + 0.085 * k) if near else tall * 0.0030
-	var main := _finer(r, _path(r, from, Vector3.ZERO, 6, 0.115)) if near else _path(r, from, Vector3.ZERO, 7, 0.155)
-	L.append([main, w, w * 0.80, 0.0, 1.0, 0])
-	var forks := int(lerpf(4.0, 11.0, k)) if near else r.randi_range(5, 9)
-	for i in forks:
-		var u := r.randf_range(0.06, 0.80)
-		_fork(r, L, _on_way(main, u), -from.normalized(), (1.0 - u) * tall * r.randf_range(0.18, 0.62), w * r.randf_range(0.34, 0.60), u, 1)
-	if ground:      # one that finds the ground on its own
-		var u := r.randf_range(0.42, 0.62)
-		var a := r.randf() * TAU
-		var out := r.randf_range(0.10, 0.17) * tall
-		L.append([_finer(r, _path(r, _on_way(main, u), Vector3(sin(a) * out, -0.6, cos(a) * out), 5, 0.16)), w * 0.55, w * 0.38, u, 1.0, 1])
-	var core := _Ribbon.new()
-	var halo := _Ribbon.new()
-	for q: Array in L:
-		core.lay(q[0], q[1] * 3.0, q[2] * 3.0, q[3], q[4], q[5], 0.0)
-		if q[5] < 2:
-			var few := PackedVector3Array()
-			few.append(q[0][0])      # the light in the air goes the great way of it and not into every bend
-			for i in range(1, q[0].size() - 1): if few[-1].distance_to(q[0][i]) > 5.0 + 0.05 * q[0][i].length() and q[0][-1].distance_to(q[0][i]) > 4.0: few.append(q[0][i])
-			few.append(q[0][-1])
-			halo.lay(few, q[1] * 17.0, q[2] * 17.0, q[3], q[4], q[5], 1.0)
-	return [halo, core]
-
-## Where one is, so far down a way (0 to 1, by its height: there are more points in it near the ground).
-static func _on_way(p: PackedVector3Array, u: float) -> Vector3:
-	var y := p[0].y * (1.0 - u)
-	for i in p.size(): if p[i].y <= y: return p[i]
-	return p[-1]
-
-static func _fork(r: RandomNumberGenerator, L: Array, at: Vector3, on: Vector3, far_: float, w: float, u: float, deep: int) -> void:
-	var side := on.cross(Vector3(r.randfn(), r.randfn(), r.randfn())).normalized()
-	if L[0][0][0].dot(side * Vector3(1, 0, 1)) < 0.0: side = -side      # to the side it leans to, which close by is away from the eye: one that comes toward him is only a knot
-	var a := r.randf_range(0.42, 0.98)
-	var d := on * cos(a) + side * sin(a)
-	var to := at + d * far_ + Vector3.DOWN * far_ * 0.22
-	var p := _path(r, at, to, 5 if deep == 1 else 4, 0.17)
-	var end := minf(1.0, u + 0.30)
-	L.append([p, w, 0.0, u, end, deep])
-	if deep >= 3: return
-	for i in r.randi_range(1, 3) if deep == 1 else r.randi_range(0, 1):
-		var v := r.randf_range(0.25, 0.8)
-		_fork(r, L, p[int(v * (p.size() - 1))], (to - at).normalized(), far_ * (1.0 - v) * r.randf_range(0.45, 0.9), w * 0.55, lerpf(u, end, v), deep + 1)
-
-## Bands that always turn their flat side to the eye (shaders/bolt.gdshader does the turning).
-class _Ribbon:
-	var p := PackedVector3Array()
-	var n := PackedVector3Array()
+## What flies out where it strikes: each a streak that arcs, falls, and lies glowing a moment (shaders/bolt_sparks.gdshader). VERTEX: which way and how fast; CUSTOM0: which side, head or tail, its luck, how thick.
+static func _sparks() -> ArrayMesh:
+	if _spark_mesh: return _spark_mesh
+	var r := RandomNumberGenerator.new()
+	r.seed = 4
+	var v := PackedVector3Array()
 	var c := PackedFloat32Array()
 	var ix := PackedInt32Array()
-
-	func lay(way_: PackedVector3Array, w0: float, w1: float, u0: float, u1: float, deep: int, kind: float) -> void:
-		var last_ := way_.size() - 1
-		var b := p.size()
-		var long := 0.0
-		for i in last_: long += way_[i].distance_to(way_[i + 1])
-		var gone := 0.0
-		for i in last_ + 1:
-			var d := (way_[mini(i + 1, last_)] - way_[maxi(i - 1, 0)]).normalized()
-			if i: gone += way_[i - 1].distance_to(way_[i])
-			var u := gone / maxf(long, 0.001)
-			for s in 2:
-				p.append(way_[i])
-				n.append(d)
-				c.append_array([s * 2.0 - 1.0, lerpf(w0, w1, u), lerpf(u0, u1, u), kind + deep * 2.0 + 0.5])
-			if i:
-				var k := b + i * 2
-				ix.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
-
-	func into(m: ArrayMesh) -> void:
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = p
-		a[Mesh.ARRAY_NORMAL] = n
-		a[Mesh.ARRAY_CUSTOM0] = c
-		a[Mesh.ARRAY_INDEX] = ix
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	for i in 84:
+		var a := r.randf() * TAU
+		var up := r.randf_range(-0.15, 1.0)
+		var fast := lerpf(2.2, 9.5, pow(r.randf(), 1.6))
+		var d := Vector3(cos(a), up * 1.3, sin(a)).normalized() * fast
+		var luck := r.randf()
+		var thick := r.randf_range(0.5, 1.3)
+		var n := v.size()
+		for e in 2: for side: float in [-1.0, 1.0]:
+			v.append(d)
+			c.append_array([side, float(e), luck, thick])
+		ix.append_array([n, n + 1, n + 2, n + 1, n + 3, n + 2])
+	_spark_mesh = ArrayMesh.new()
+	var o := []
+	o.resize(Mesh.ARRAY_MAX)
+	o[Mesh.ARRAY_VERTEX] = v
+	o[Mesh.ARRAY_CUSTOM0] = c
+	o[Mesh.ARRAY_INDEX] = ix
+	_spark_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return _spark_mesh
 
 # ---- where it strikes ----
 
 func _struck(at: Vector3, k: float) -> void:
-	Bits.burst("spark", at + Vector3(0, 0.25, 0), int(26 * k) + 6, 0.35, 1.7)
 	Bits.burst("clod", at + Vector3(0, 0.1, 0), int(16 * k) + 4, 0.4, 1.3)
 	Bits.burst("dust", at + Vector3(0, 0.1, 0), int(12 * k) + 3, 0.8)
 	Dust.puff(at + Vector3(0, 0.05, 0), Vector3(0, 1.4, 0), 1.6 * k + 0.5)
