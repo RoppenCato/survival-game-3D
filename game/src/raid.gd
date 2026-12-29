@@ -79,6 +79,9 @@ static func open() -> void:
 static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
 	var b := Beasts.make(kind, x, z, {"once": true, "keep": true, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "wk": 1.0, "look": Beasts.clothes(kind, int(o.get("i", 0)))})
 	if Grounds.on(): for k: String in Arena.HARD[RaidGround.O.hard]: b.set(k, Arena.HARD[RaidGround.O.hard][k])      # how hard they are, as chosen on the board
+	if o.get("name", "") == "hemming":
+		b.look = Garb.look("jarl").merged({"arms": Foes.MEN[kind].arms, "tall": 1.05})
+		Beasts.dress(b)
 	b.rng.seed = randi()           # by itself it goes by where he stands, and every raid would be the same one
 	b.st = "graze"
 	var m := RaidMen.new(b)
@@ -242,6 +245,7 @@ static func sailable() -> bool: return here != "" and not Main.it.hero.down
 static func away() -> void:
 	if not sailable(): return
 	RaidLoot.all_aboard()
+	for f: Fellow in Fellow.crew: if f.id != "" and Hird.has(f.id): Hird._kept()[f.id].raids = int(Hird._kept()[f.id].get("raids", 0)) + 1
 	for f: Fellow in Fellow.left_behind():
 		lost.append(f.name_)
 		if f.id != "": Hird.lose(f.id)

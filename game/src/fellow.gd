@@ -77,13 +77,16 @@ static func kind_of(q: Dictionary, kit: String, n: int) -> String:
 		"bows": return "archer"
 	return KIND.get(q.get("good", ""), "axeman")
 
+## In his own clothes (Garb, Earl), better ones the more raids he has come home from.
 static func looks(q: Dictionary, kind: String, n: int) -> Dictionary:
-	var L := Beasts.clothes(kind, n * 5 + 2)
+	var been: int = int(Play.S.get("hird", {}).get(q.get("id", ""), {}).get("raids", 0))
+	var L := Garb.look("fellow" if been < 2 else "fellow2" if been < 5 else "fellow3", n)
+	L.arms = Foes.MEN[kind].arms
 	if q.get("woman", false):
 		var head: String = ["head_f1", "head_f2"][n % 2]
-		L.wear = L.wear.filter(func(w: String) -> bool: return not w.begins_with("head_") and w != "arms") + [head, head + "_hair", "armsF"]
+		var hair: bool = L.wear.any(func(w: String) -> bool: return w.begins_with("head_") and w.ends_with("_hair"))
+		L.wear = L.wear.filter(func(w: String) -> bool: return not w.begins_with("head_") and w != "arms") + [head, "armsF"] + ([head + "_hair"] if hair else [])
 		L.tall = 0.95
-	for c: String in L.tint: if c.begins_with("tunic"): L.tint[c] = Color(["3f5a68", "6a4a5a", "4a6650", "7a5a34", "54506e", "6e3f38"][n % 6])      # their own colours, not the place's
 	return L
 
 static func standing() -> Array: return crew.filter(func(f: Fellow) -> bool: return f.mood != "down")

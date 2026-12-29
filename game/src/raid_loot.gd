@@ -13,8 +13,8 @@ const GREAT := {
 	"ham": {"n": "the hams", "shape": "ham", "half": 0.42, "worth": 6, "at": Vector3(0, 0.66, 0.36), "s": 0.95},
 	"cross": {"n": "the cross", "shape": "cross", "half": 0.24, "worth": 20, "at": Vector3(0, 0.78, 0.36), "s": 0.95, "up": 0.91},
 	"bell": {"n": "the bell", "model": "bell", "half": 0.10, "worth": 16, "at": Vector3(0, 0.86, 0.36), "s": 2.7, "up": 1.72, "two": true}}
-## What a small thing is worth. Silver is one; what the bag does not know yet (Goods, Earl) is only counted.
-const WORTH := {"silver": 1, "copperBar": 3, "ironBar": 5, "smokedFish": 1, "flint": 0, "leather": 1, "salt": 2}
+## What a small thing is worth. Silver is one; what a man keeps for himself is not counted; what the bag does not know yet (Goods, Earl) is only counted.
+const WORTH := {"jarlSword": 0, "jarlHelm": 0, "jarlCoat": 0, "jarlCloak": 0, "spectacleHelm": 0, "waveSword": 0, "crestedHelm": 0, "silver": 1, "copperBar": 3, "ironBar": 5, "smokedFish": 1, "flint": 0, "leather": 1, "salt": 2}
 const SIGHT := 2.2                ## how near one opens or lifts a thing
 
 ## A chest or a hiding place: {at: Vector3, label, in: {it: n}, open, node: what is seen, hidden}

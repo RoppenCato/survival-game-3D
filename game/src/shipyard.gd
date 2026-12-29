@@ -71,9 +71,14 @@ static func water(x: float, z: float, o: Vector2, kind := "karve") -> Variant:
 
 ## Whether she floats there with her bow that way, and so much water to spare under her keel.
 static func bears(q: Vector2, o: Vector2, M: Dictionary, spare := 0.22) -> bool:
-	for u: float in [-0.46, 0.0, 0.46, -0.3, 0.3, -0.38, 0.15]:
-		var z: float = M.L * u
-		if Land.height(q.x + o.x * z, q.y + o.y * z) > Keels.side(M, z)[4] - spare: return false
+	var n := ceili(M.L * 0.48 / 1.3)
+	for i in n + 1:
+		for s in [1, -1] if i < n else [1]:      # from her ends inwards: they touch first
+			var z: float = M.L * 0.48 * (n - i) / n * s
+			var k: float = Keels.side(M, z)[4] - spare
+			if Land.height(q.x + o.x * z, q.y + o.y * z) > k: return false
+			var x: float = Keels.side(M, z)[1] * 0.6
+			if Land.height(q.x + o.x * z + o.y * x, q.y + o.y * z - o.x * x) > k + 0.12 or Land.height(q.x + o.x * z - o.y * x, q.y + o.y * z + o.x * x) > k + 0.12: return false
 	return true
 
 ## Why no yard may stand there, or "".
@@ -107,9 +112,9 @@ static func no_room(y: Variant, kind: String) -> String:
 	var M := Keels.marks(kind)
 	if by_pier(y):
 		var T := pose(y, kind)
+		if not bears(Vector2(T.origin.x, T.origin.z), Vector2(T.basis.z.x, T.basis.z.z), M, 0.18): return "Too shallow for her here"
 		for u: float in [-0.42, -0.2, 0.0, 0.2, 0.42]:
 			var q := T * Vector3(0, 0, M.L * u)
-			if Land.height(q.x, q.z) > -float(M.draft) - 0.15: return "Too shallow for her here"
 			for t: Array in Things.near(q.x, q.z):
 				if t[3] > 0.0 and not (t.size() > 5 and t[5] is String and t[5] in ["boat", "ship"]) and Vector2(t[0], t[1]).distance_to(Vector2(q.x, q.z)) < t[2] + M.B * 0.45: return "Something is in the way"
 		return ""
@@ -161,7 +166,7 @@ static func berth(y: Variant, kind: String) -> Dictionary:
 		var o := out(y)
 		for i in range(0 if Fleet.at_yard(y) == null else 1, 6):      # beside the one that is being built
 			var q: Vector2 = Vector2(T.origin.x, T.origin.z) + o * i * (M.B + 1.6)
-			if _free(q, M): return {"x": q.x, "z": q.y, "yaw": atan2(o.x, o.y) + PI / 2.0}
+			if _free(q, M) and bears(q, Vector2(T.basis.z.x, T.basis.z.z), M, 0.12): return {"x": q.x, "z": q.y, "yaw": atan2(o.x, o.y) + PI / 2.0}
 		return {"x": T.origin.x, "z": T.origin.z, "yaw": atan2(o.x, o.y) + PI / 2.0}
 	var p: Variant = y if y != null else Boat.place()
 	var o := down(p.x, p.z) if y == null else out(y)

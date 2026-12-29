@@ -206,6 +206,10 @@ static func _open(id: String, net: Net) -> void:
 		if c.get("hidden", false): o.hidden = true
 		elif str(c.label).contains("chest"): o.shape = "chest"
 		RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate(), o)
+	if P.has("rare") and since > MENDS and randf() < P.rare[1]:      # one he does not have yet, as long as there is one
+		var L_ := RaidPlaces.RARE.filter(func(it: String) -> bool: return not Play.S.held.has(it))
+		_put_in(P.rare[0], {(L_ if L_ else RaidPlaces.RARE).pick_random(): 1})
+	if P.has("jarl") and not Play.S.held.has("jarlCoat"): _put_in(P.jarl, RaidPlaces.JARLS)
 	k = 0
 	for g: Array in P.great:
 		k += 1
@@ -214,6 +218,9 @@ static func _open(id: String, net: Net) -> void:
 	if since > MENDS and P.has("hoard"): _hide(int(P.hoard[0]), int(P.hoard[1]))
 	_souls = []
 	if Grounds.on(): for q: Folk.Soul in _named(): _away(q)      # nobody to talk with stands about in a trial
+
+static func _put_in(i: int, what: Dictionary) -> void:
+	for c: Dictionary in RaidLoot.chests: if c.get("id", "") == "c%d" % (i + 1): c.in.merge(what)
 
 # ---------------------------------------------------------------- those of the place one can talk with (src/folk.gd), while it is at peace
 

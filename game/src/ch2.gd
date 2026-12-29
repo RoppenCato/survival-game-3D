@@ -258,6 +258,7 @@ static func tick(dt: float) -> void:
 	if _t > 0.0 or Play.S.is_empty() or Main.it.hero == null: return
 	_t = 0.7
 	_noon()
+	if Waters.at_home() and over(): _home_again()
 	if Waters.at_home() or Waters.now not in CLUES: return
 	var p: Vector3 = Main.it.hero.p
 	if not Cave.inside():
@@ -271,6 +272,18 @@ static func tick(dt: float) -> void:
 		var m: Array = Waters.it.marks[key]      # x, z, how near, and 1 if it lies in the cave
 		if _did("seen:" + key) or Cave.inside() != (m.size() > 3 and bool(m[3])): continue
 		if Vector2(p.x - m[0], p.z - m[1]).length() < m[2]: _come(key, "seen:")
+
+## Whether everything is done that carries the chapter (quests.json, "main"): the jarl's word, the first raid, fellows, copper, the lamps in the north and the hill.
+static func over() -> bool:
+	if c().has("home"): return false
+	return Quests.all().all(func(q: Dictionary) -> bool: return int(q.chapter) != 2 or not q.main or Quests._state(q.id) == "done")
+
+## He is on his own land again after it all: the card, once, a little after he has come ashore. Nothing ends with it (mine).
+static func _home_again() -> void:
+	if Play.S.aboard or Play.talk != null or UI.is_open() or Runes.riting() or not Main.it.hero.ground or not Ch1.mine(Main.it.hero.p): return
+	c().home = 1
+	Play.save()
+	Play.later(1.6, func() -> void: UI.ending("home"))
 
 ## He comes upon a place: its name in the map's lettering, and what he thinks.
 static func _come(key: String, how: String) -> void:

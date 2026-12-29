@@ -51,6 +51,21 @@ static func near(id: String, r: float) -> bool:
 	var p: Vector3 = b.p if b != null else figs[id].global_position if figs.has(id) and is_instance_valid(figs[id]) else Vector3(1e6, 0, 0)
 	return Vector2(p.x - h.p.x, p.z - h.p.z).length() <= r
 
+## Those of the twelve who live at this water's place i and are not his yet, as folk.gd takes people. An innkeeper's guest stands by the inn; the others go about with the rest of the place.
+const STANDS := {"sven": ["quay", [-19.2, 370.6, 0.5]], "eskil": ["undergate", null]}
+static func waiting(i: int) -> Array:
+	var P: Array = Data.home().get("v_places", [])
+	if i < 0 or i >= P.size(): return []
+	var o := []
+	for f: Dictionary in Text.file("waters").get("fellows", []):
+		var s: Array = STANDS.get(f.id, [f.at, null])
+		if s[0] != P[i].get("key", "") or _kept().has(f.id): continue
+		if (Waters.it.people.get(str(i), []) as Array).any(func(q: Array) -> bool: return q[0] == f.name): continue
+		var more := {"id": f.id}
+		if s[1]: more.at = s[1]
+		o.append([f.name, "guest", f.get("woman", false), more])
+	return o
+
 ## Whether he would come now.
 static func would(id: String) -> bool:
 	if about(id).is_empty() or _kept().has(id): return false
@@ -69,6 +84,7 @@ static func join(id: String) -> void:
 	RaidSite.leaves(id)
 	UI.note("%s goes ahead to your ship" % about(id).name if Ship.at() != null else "%s is one of yours" % about(id).name)
 	Play.did("joined:" + id)
+	Folk.leaves(about(id).name)
 	Play.save()
 
 ## He was left behind, or did not get up again.

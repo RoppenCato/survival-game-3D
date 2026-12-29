@@ -203,6 +203,7 @@ func fell() -> void:
 	super()
 	Raid.men.erase(self)
 	Raid.fallen.append({"at": b.p, "b": b, "bore": fights()})
+	if b.K.has("boss") and RaidSite.P.has("on_chief") and not Play.S.held.has("jarlSword"): RaidLoot.chest(b.p, "Take his sword and helm", RaidSite.P.on_chief.duplicate())
 	Raid.noise(b.p, "fall", self)
 
 func gone() -> void:
