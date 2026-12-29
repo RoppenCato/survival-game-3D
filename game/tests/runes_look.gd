@@ -190,10 +190,13 @@ func _catFoot() -> void:
 func _keenEye() -> void:
 	await _bare_ring("keenEye", ["ironSword"])
 	Arena.here = false
-	await tp(0.0, 13.0, 0.0, 24.0)
-	for q: Array in [["deer", 14.0, 9.0], ["boar", -20.0, 6.0], ["wolf", 30.0, 12.0]]: Beasts.make(q[0], h().p.x - q[1], h().p.z + q[2], {"once": true})
+	await tp(60.0, 4.0, 60.0, 24.0)
+	for q: Array in [["deer", 14.0, 9.0], ["boar", -20.0, 6.0], ["wolf", 24.0, 22.0]]: Beasts.make(q[0], h().p.x - q[1], h().p.z + q[2], {"once": true})
 	await step(60)
-	await film("keenEye", 1, 1, main.get_viewport().get_visible_rect().size.x as int, main.get_viewport().get_visible_rect().size.y as int)
+	for q in 2: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var m := get_viewport().get_texture().get_image()
+	m.get_region(Rect2i(m.get_width() - 620, 0, 620, 620)).save_png(out + "/look_keenEye.png")
 	Arena.here = true
 
 ## The signs beside the bar of six: ready, just spent, half way round, and ready again.
