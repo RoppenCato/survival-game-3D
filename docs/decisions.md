@@ -37,6 +37,8 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T50 | **The chapter's end:** a card, once, when everything that carries it is done and you come ashore at home. | Keep. |
 | T51 | **Northern lights** on some clear nights in the north only. | Keep. |
 | T52 | **No children in the southern city yet** (nor elsewhere): a drawn blade can strike anybody there. They could be out of reach of every blow and run indoors when a blade is drawn. | Put them in, never to be hurt. |
+| T53 | **The city's peace:** two warnings a day for striking somebody in Steinborg; the third shuts the merchants' boards till the second morning, or 10 silver to Onund lifts it at once. Nobody draws on you, nothing is taken. | Keep: a price, not a punishment. |
+| T54 | **Out at the side of home, clear of every shore, the course decides** which water comes: steered north the mist takes you north from there, so nobody sails six minutes round the big island. | Keep. |
 
 **To decide**
 
