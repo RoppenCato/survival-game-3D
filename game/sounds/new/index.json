@@ -3628,7 +3628,7 @@
    "spread": 0.02
   },
   "rune_go": {
-   "g": 0.2444,
+   "g": 0.2271,
    "f": [
     "rune_go_0.mp3",
     "rune_go_1.mp3",
@@ -3639,7 +3639,7 @@
    "spread": 0.04
   },
   "rune_slam": {
-   "g": 1.0531,
+   "g": 1.1424,
    "f": [
     "rune_slam_0.mp3",
     "rune_slam_1.mp3",
@@ -3650,7 +3650,7 @@
    "spread": 0.04
   },
   "rune_leap": {
-   "g": 0.2734,
+   "g": 0.2583,
    "f": [
     "rune_leap_0.mp3",
     "rune_leap_1.mp3",
@@ -3707,7 +3707,7 @@
    "far": 9
   },
   "rune_seal": {
-   "g": 0.3222,
+   "g": 0.2933,
    "f": [
     "rune_seal_0.ogg",
     "rune_seal_1.ogg",
@@ -3748,7 +3748,7 @@
    "spread": 0.04
   },
   "spark": {
-   "g": 0.6955,
+   "g": 0.8075,
    "f": [
     "spark_0.mp3",
     "spark_1.mp3",
@@ -4275,6 +4275,547 @@
    "spread": 0.08,
    "far": 5,
    "bus": "World"
+  },
+  "rune.stoneBiter": {
+   "g": 0.948,
+   "f": [
+    "rune.stoneBiter_0.mp3",
+    "rune.stoneBiter_1.mp3",
+    "rune.stoneBiter_2.mp3",
+    "rune.stoneBiter_3.mp3"
+   ],
+   "spread": 0.03,
+   "far": 20,
+   "bus": "World"
+  },
+  "rune.whirl": {
+   "g": 0.4222,
+   "f": [
+    "rune.whirl_0.mp3",
+    "rune.whirl_1.mp3",
+    "rune.whirl_2.mp3",
+    "rune.whirl_3.mp3"
+   ],
+   "spread": 0.03,
+   "far": 14,
+   "bus": "World"
+  },
+  "rune.reaper": {
+   "g": 0.4175,
+   "f": [
+    "rune.reaper_0.mp3",
+    "rune.reaper_1.mp3",
+    "rune.reaper_2.mp3",
+    "rune.reaper_3.mp3"
+   ],
+   "spread": 0.03,
+   "far": 22,
+   "bus": "World"
+  },
+  "rune.thor": {
+   "g": 0.8876,
+   "f": [
+    "rune.thor_0.mp3",
+    "rune.thor_1.mp3",
+    "rune.thor_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 45,
+   "bus": "World"
+  },
+  "rune.hawk.down": {
+   "g": 1.0658,
+   "f": [
+    "rune.hawk.down_0.mp3",
+    "rune.hawk.down_1.mp3",
+    "rune.hawk.down_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 30,
+   "bus": "World"
+  },
+  "rune.ram": {
+   "g": 0.5416,
+   "f": [
+    "rune.ram_0.mp3",
+    "rune.ram_1.mp3",
+    "rune.ram_2.mp3",
+    "rune.ram_3.mp3"
+   ],
+   "spread": 0.03,
+   "far": 16,
+   "bus": "World"
+  },
+  "rune.ram.hit": {
+   "g": 1.2143,
+   "f": [
+    "rune.ram.hit_0.mp3",
+    "rune.ram.hit_1.mp3",
+    "rune.ram.hit_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 26,
+   "bus": "World"
+  },
+  "rune.hook": {
+   "g": 0.397,
+   "f": [
+    "rune.hook_0.mp3",
+    "rune.hook_1.mp3",
+    "rune.hook_2.mp3",
+    "rune.hook_3.mp3"
+   ],
+   "spread": 0.03,
+   "far": 16,
+   "bus": "World"
+  },
+  "rune.cast": {
+   "g": 0.3526,
+   "f": [
+    "rune.cast_0.mp3",
+    "rune.cast_1.mp3",
+    "rune.cast_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 20,
+   "bus": "World"
+  },
+  "rune.cry": {
+   "g": 0.6305,
+   "f": [
+    "rune.cry_0.ogg",
+    "rune.cry_1.ogg",
+    "rune.cry_2.ogg"
+   ],
+   "spread": 0.02,
+   "far": 45,
+   "bus": "World"
+  },
+  "rune.hare": {
+   "g": 0.3793,
+   "f": [
+    "rune.hare_0.mp3",
+    "rune.hare_1.mp3",
+    "rune.hare_2.mp3",
+    "rune.hare_3.mp3",
+    "rune.hare_4.mp3"
+   ],
+   "spread": 0.05,
+   "far": 9,
+   "bus": "World"
+  },
+  "rune.goat": {
+   "g": 0.4465,
+   "f": [
+    "rune.goat_0.mp3",
+    "rune.goat_1.mp3",
+    "rune.goat_2.mp3",
+    "rune.goat_3.mp3"
+   ],
+   "spread": 0.04,
+   "far": 10,
+   "bus": "World"
+  },
+  "rune.seal": {
+   "g": 0.2852,
+   "f": [
+    "rune.seal_0.ogg",
+    "rune.seal_1.ogg",
+    "rune.seal_2.ogg"
+   ],
+   "spread": 0.03,
+   "far": 12,
+   "bus": "World"
+  },
+  "rune.seal.slide": {
+   "g": 0.2282,
+   "f": [
+    "rune.seal.slide_0.ogg",
+    "rune.seal.slide_1.ogg",
+    "rune.seal.slide_2.ogg",
+    "rune.seal.slide_3.ogg"
+   ],
+   "spread": 0.04,
+   "far": 10,
+   "bus": "World"
+  },
+  "rune.shadow": {
+   "g": 0.1631,
+   "f": [
+    "rune.shadow_0.ogg",
+    "rune.shadow_1.ogg",
+    "rune.shadow_2.ogg"
+   ],
+   "spread": 0.03,
+   "far": 8,
+   "bus": "World"
+  },
+  "rune.shadow.cut": {
+   "g": 1.0853,
+   "f": [
+    "rune.shadow.cut_0.mp3",
+    "rune.shadow.cut_1.mp3",
+    "rune.shadow.cut_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 14,
+   "bus": "World"
+  },
+  "rune.north": {
+   "g": 0.3083,
+   "f": [
+    "rune.north_0.ogg",
+    "rune.north_1.ogg"
+   ],
+   "spread": 0.02,
+   "far": 20,
+   "bus": "World"
+  },
+  "rune.pin": {
+   "g": 0.8083,
+   "f": [
+    "rune.pin_0.mp3",
+    "rune.pin_1.mp3",
+    "rune.pin_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 18,
+   "bus": "World"
+  },
+  "rune.pin.in": {
+   "g": 1.0914,
+   "f": [
+    "rune.pin.in_0.mp3",
+    "rune.pin.in_1.mp3",
+    "rune.pin.in_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 20,
+   "bus": "World"
+  },
+  "rune.rain": {
+   "g": 0.6615,
+   "f": [
+    "rune.rain_0.mp3",
+    "rune.rain_1.mp3",
+    "rune.rain_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 18,
+   "bus": "World"
+  },
+  "rune.rain.in": {
+   "g": 0.3582,
+   "f": [
+    "rune.rain.in_0.ogg",
+    "rune.rain.in_1.ogg",
+    "rune.rain.in_2.ogg"
+   ],
+   "spread": 0.03,
+   "far": 26,
+   "bus": "World"
+  },
+  "rune.homing": {
+   "g": 0.4596,
+   "f": [
+    "rune.homing_0.mp3",
+    "rune.homing_1.mp3",
+    "rune.homing_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 16,
+   "bus": "World"
+  },
+  "rune.homing.in": {
+   "g": 0.4639,
+   "f": [
+    "rune.homing.in_0.mp3",
+    "rune.homing.in_1.mp3",
+    "rune.homing.in_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 18,
+   "bus": "World"
+  },
+  "rune.fire": {
+   "g": 0.4871,
+   "f": [
+    "rune.fire_0.mp3",
+    "rune.fire_1.mp3",
+    "rune.fire_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 16,
+   "bus": "World"
+  },
+  "rune.fire.in": {
+   "g": 0.6273,
+   "f": [
+    "rune.fire.in_0.mp3",
+    "rune.fire.in_1.mp3",
+    "rune.fire.in_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 30,
+   "bus": "World"
+  },
+  "rune.line": {
+   "g": 0.764,
+   "f": [
+    "rune.line_0.mp3",
+    "rune.line_1.mp3",
+    "rune.line_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 16,
+   "bus": "World"
+  },
+  "rune.line.in": {
+   "g": 0.3545,
+   "f": [
+    "rune.line.in_0.ogg",
+    "rune.line.in_1.ogg",
+    "rune.line.in_2.ogg"
+   ],
+   "spread": 0.04,
+   "far": 14,
+   "bus": "World"
+  },
+  "rune.running": {
+   "g": 1.0765,
+   "f": [
+    "rune.running_0.mp3",
+    "rune.running_1.mp3",
+    "rune.running_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 14,
+   "bus": "World"
+  },
+  "rune.height": {
+   "g": 1.1536,
+   "f": [
+    "rune.height_0.mp3",
+    "rune.height_1.mp3",
+    "rune.height_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 18,
+   "bus": "World"
+  },
+  "rune.tooth": {
+   "g": 0.9193,
+   "f": [
+    "rune.tooth_0.mp3",
+    "rune.tooth_1.mp3",
+    "rune.tooth_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 12,
+   "bus": "World"
+  },
+  "rune.bloodlust": {
+   "g": 0.1881,
+   "f": [
+    "rune.bloodlust_0.mp3",
+    "rune.bloodlust_1.mp3",
+    "rune.bloodlust_2.mp3"
+   ],
+   "spread": 0.04,
+   "bus": "Effects"
+  },
+  "rune.catFoot": {
+   "g": 0.0595,
+   "f": [
+    "rune.catFoot_0.mp3",
+    "rune.catFoot_1.mp3",
+    "rune.catFoot_2.mp3"
+   ],
+   "spread": 0.05,
+   "bus": "Effects"
+  },
+  "rune.landing": {
+   "g": 1.1701,
+   "f": [
+    "rune.landing_0.mp3",
+    "rune.landing_1.mp3",
+    "rune.landing_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 26,
+   "bus": "World"
+  },
+  "rune.hunterStride": {
+   "g": 0.1173,
+   "f": [
+    "rune.hunterStride_0.mp3",
+    "rune.hunterStride_1.mp3",
+    "rune.hunterStride_2.mp3"
+   ],
+   "spread": 0.03,
+   "bus": "Effects"
+  },
+  "rune.ull": {
+   "g": 0.1309,
+   "f": [
+    "rune.ull_0.mp3",
+    "rune.ull_1.mp3",
+    "rune.ull_2.mp3"
+   ],
+   "spread": 0.03,
+   "bus": "Effects"
+  },
+  "rune.sugar": {
+   "g": 0.1416,
+   "f": [
+    "rune.sugar_0.mp3",
+    "rune.sugar_1.mp3",
+    "rune.sugar_2.mp3"
+   ],
+   "spread": 0.04,
+   "bus": "Effects"
+  },
+  "rune.tracker": {
+   "g": 0.1102,
+   "f": [
+    "rune.tracker_0.mp3",
+    "rune.tracker_1.mp3",
+    "rune.tracker_2.mp3"
+   ],
+   "spread": 0.04,
+   "bus": "Effects"
+  },
+  "rune.archer": {
+   "g": 0.0832,
+   "f": [
+    "rune.archer_0.mp3",
+    "rune.archer_1.mp3",
+    "rune.archer_2.mp3"
+   ],
+   "spread": 0.04,
+   "bus": "Effects"
+  },
+  "rune.sight": {
+   "g": 0.1222,
+   "f": [
+    "rune.sight_0.mp3",
+    "rune.sight_1.mp3",
+    "rune.sight_2.mp3"
+   ],
+   "spread": 0.02,
+   "bus": "Effects"
+  },
+  "rune.bloodDebt": {
+   "g": 0.3622,
+   "f": [
+    "rune.bloodDebt_0.mp3",
+    "rune.bloodDebt_1.mp3",
+    "rune.bloodDebt_2.mp3"
+   ],
+   "spread": 0.03,
+   "bus": "Effects"
+  },
+  "rune.grudge": {
+   "g": 0.2071,
+   "f": [
+    "rune.grudge_0.mp3",
+    "rune.grudge_1.mp3",
+    "rune.grudge_2.mp3"
+   ],
+   "spread": 0.03,
+   "bus": "Effects"
+  },
+  "rune.stoneGuard": {
+   "g": 0.7379,
+   "f": [
+    "rune.stoneGuard_0.mp3",
+    "rune.stoneGuard_1.mp3",
+    "rune.stoneGuard_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 12,
+   "bus": "World"
+  },
+  "rune.einherjar": {
+   "g": 0.9982,
+   "f": [
+    "rune.einherjar_0.ogg",
+    "rune.einherjar_1.ogg"
+   ],
+   "spread": 0.0,
+   "far": 40,
+   "bus": "World"
+  },
+  "rune.cairn": {
+   "g": 0.5048,
+   "f": [
+    "rune.cairn_0.ogg",
+    "rune.cairn_1.ogg"
+   ],
+   "spread": 0.0,
+   "far": 30,
+   "bus": "World"
+  },
+  "step_stone": {
+   "g": 0.3206,
+   "f": [
+    "step_stone_0.mp3",
+    "step_stone_1.mp3",
+    "step_stone_2.mp3",
+    "step_stone_3.mp3",
+    "step_stone_4.mp3",
+    "step_stone_5.mp3",
+    "step_stone_6.mp3",
+    "step_stone_7.mp3"
+   ],
+   "spread": 0.08,
+   "far": 9,
+   "bus": "World"
+  },
+  "stone_lift": {
+   "g": 0.4072,
+   "f": [
+    "stone_lift_0.mp3",
+    "stone_lift_1.mp3",
+    "stone_lift_2.mp3",
+    "stone_lift_3.mp3",
+    "stone_lift_4.mp3"
+   ],
+   "spread": 0.05,
+   "far": 9,
+   "bus": "World"
+  },
+  "rune.hawk": {
+   "g": 0.4671,
+   "f": [
+    "rune.hawk_0.mp3",
+    "rune.hawk_1.mp3",
+    "rune.hawk_2.mp3"
+   ],
+   "spread": 0.03,
+   "far": 16,
+   "bus": "World"
+  },
+  "rune.raven": {
+   "g": 0.5365,
+   "f": [
+    "rune.raven_0.ogg",
+    "rune.raven_1.ogg",
+    "rune.raven_2.ogg"
+   ],
+   "spread": 0.03,
+   "far": 18,
+   "bus": "World"
+  },
+  "rune.keenEye": {
+   "g": 0.1006,
+   "f": [
+    "rune.keenEye_0.mp3",
+    "rune.keenEye_1.mp3",
+    "rune.keenEye_2.mp3"
+   ],
+   "spread": 0.03,
+   "bus": "Effects"
   }
  },
  "music": {

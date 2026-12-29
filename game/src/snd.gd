@@ -41,6 +41,16 @@ const ALSO := {"ship.beach": "ship_ground", "ship.creak": "ship_creak", "ship.fu
 const SIZED := {"ship.sail": ["ship.sail.small", "", "ship.sail.great"], "ship.furl": ["ship.furl.small", "", "ship.furl.great"], "ship.luff": ["ship.luff.small", "", "ship.luff.great"],
 	"ship.crack": ["", "", "ship.crack.great"], "ship.creak": ["", "", "ship.creak.great"], "ship.beach": ["", "", "ship.beach.great"]}
 const CREWS := {22: "ship.stroke.30", 11: "ship.stroke.16", 6: "ship.stroke.8", 0: "ship.stroke.4"}
+## A rune's move has two moments under one name (RuneFx.sound): asked for again within so many seconds, it is what comes of it. The seal's is the water's or the land's.
+const THEN := {"rune.hawk": ["rune.hawk.down", 4.0], "rune.ram": ["rune.ram.hit", 2.5], "rune.shadow": ["rune.shadow.cut", 14.0], "rune.pin": ["rune.pin.in", 7.0], "rune.rain": ["rune.rain.in", 7.0],
+	"rune.homing": ["rune.homing.in", 7.0], "rune.fire": ["rune.fire.in", 7.0], "rune.line": ["rune.line.in", 7.0]}
+var begun := {}
+func _then(n: String) -> String:
+	if n == "rune.seal": return n if env.swims else "rune.seal.slide"
+	if not THEN.has(n): return n
+	if now - begun.get(n, -99.0) < THEN[n][1]: return THEN[n][0]
+	begun[n] = now
+	return n
 func _word(n: String) -> String:
 	if n == "ship.stroke":
 		for k: int in CREWS: if env.crew >= k: return CREWS[k]
@@ -258,6 +268,7 @@ func _note(n: String, how: String, v: float, far := 0.0, rate := 1.0) -> void:
 	if logging: log.append([now, n, how, v, far, rate])
 
 func _say(n: String, v: float, rate: float) -> void:
+	if n.begins_with("rune."): n = _then(n)
 	if logging:
 		if _just(n): return
 		said[n] = now
@@ -287,6 +298,7 @@ var lately := {}           ## name -> [recording, pitch] of the last one heard f
 var echoes := []           ## those still to come: [when, name, where, how loud, recording, pitch, dulled over so many Hz]
 
 func _at(n: String, where: Vector3, v: float, rate: float) -> void:
+	if n.begins_with("rune."): n = _then(n)
 	lately.erase(n)
 	var far := _reach(n)
 	var d := ear.position.distance_to(where)
@@ -442,7 +454,7 @@ static func around(e: Dictionary) -> void:
 	for k: String in e: it.env[k] = e[k]
 
 const HULLS := ["small", "mid", "great"]
-var env := {"hull": "small", "crew": 0, "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
+var env := {"hull": "small", "crew": 0, "swims": false, "trees": 0.0, "shore": 0.0, "night": 0.0, "dusk": 0.0, "fire": 0.0, "torch": false, "wind": 0.35, "brook": 0.0, "aboard": false, "sail": 0.0, "fells": 0.0, "cave": "",
 	"leafy": 1.0, "lake": 0.0, "rain": 0.0, "season": "summer", "snow": 0.0, "ice": 0.0, "inside": 0.0, "fire_at": null, "brook_at": null, "lake_at": null, "sea_at": null, "trees_at": []}
 var told := -9.0
 var next := {"gust": 2.0, "wave": 1.5, "bird": 2.0, "cuckoo": 40.0, "owl": 14.0, "cricket": 1.0, "crackle": 0.3, "drop": 2.0, "creak": 12.0, "boom": 3.0, "lap": 1.0, "slap": 1.0, "icesing": 25.0}
