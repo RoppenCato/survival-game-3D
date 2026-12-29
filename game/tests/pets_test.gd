@@ -2,14 +2,15 @@ extends Bot
 ## The dogs and cats of the villages (src/pets.gd): a stranger is barked at and then known, a dog keeps by its owner and sleeps by the fire, a cat goes from place to place, E pats them,
 ## and a swing beside one hits nothing.
 ##   sh tools/run.sh bot=pets_test out=C:/folder [only=stranger,pat,follow,cats,swing,night,cost,left] [place=0]
+## (pat by itself may find a villager in the way, whom E speaks to first: ask for stranger,pat)
 
 func one(kind: String, place := 0) -> Pets.Pet:
 	for q in Pets.list: if q.kind == kind and q.v.i == place: return q
 	return null
 
-func at_(q: Pets.Pet, r: float) -> bool:
+func at_(q: Pets.Pet, r: float, from := q.yaw) -> bool:
 	for i in 24:
-		var a := q.yaw + i * TAU / 24.0
+		var a := from + i * TAU / 24.0
 		var s := Vector2(q.x + sin(a) * r, q.z + cos(a) * r)
 		if q.v.net.is_free(s.x, s.y) and q.v.net.clear(s, q.at() if q.v.net.is_free(q.x, q.z) else s):
 			await tp(s.x, s.y, q.x, q.z)
@@ -80,8 +81,10 @@ func play() -> void:
 
 	if dog and todo.call("pat"):
 		dog.knows = true      # asked alone, he is a stranger to it yet and it keeps away from him
-		await at_(dog, 1.2)
-		await secs(0.4)
+		for i in 8:      # it goes about with its owner, who would be spoken to first: he steps up to it from the other side, again if it has gone
+			await at_(dog, 1.2, atan2(dog.x - dog.who.x, dog.z - dog.who.z))
+			await secs(0.4)
+			if label().begins_with("Pat"): break
 		say("  E would: %s" % label())
 		if want(await use("Pat"), "E pats it"):
 			await secs(0.7)
