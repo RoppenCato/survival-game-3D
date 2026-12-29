@@ -24,9 +24,9 @@ const DAY := [[0.0, NIGHT], [3.9, NIGHT],
 	[17.6, ["#ffe4b4", 2.5, "#a2c0ea", "#95a068", 1.66, 0.42, 0.40, "#3f8bc6", "#d6e4e2", "#cadbdb", 0.0017, "#fff7e8", 0.0, "#ffe9c0", "#ffe2ac", 0.38, "#bcd4e2"]],
 	[18.5, ["#ffd498", 2.5, "#9db8e6", "#968f64", 1.62, 0.60, 0.38, "#4a8ac4", "#e2ddc8", "#d3d2c4", 0.0019, "#ffefd2", 0.0, "#ffdaa2", "#ffcc80", 0.70, "#b2c4d8"]],
 	[19.4, ["#ffb868", 2.5, "#98abdc", "#97805f", 1.55, 0.80, 0.36, "#4f80ba", "#e6ccb0", "#d2bba8", 0.0021, "#ffdcb2", 0.03, "#ffc480", "#ffb256", 0.98, "#a5a9c8"]],
-	[20.4, ["#ffa96c", 2.1, "#93a9cc", "#7c7a66", 1.78, 0.70, 0.26, "#3d64a8", "#c4a8ac", "#b09ba6", 0.0023, "#ffa27c", 0.12, "#ff9c5c", "#ff7c3a", 1.0, "#7f84b4"]],
-	[21.1, ["#ffa070", 1.0, "#879ec4", "#66695f", 1.74, 0.5, 0.12, "#2c4886", "#8583a6", "#6d7499", 0.0024, "#dc7a80", 0.36, "#ff8a60", "#ff653c", 1.0, "#525c98"]],
-	[21.8, ["#a6c0ee", 0.95, "#768ebc", "#4a5860", 1.45, 0.1, 0.05, "#1b2f66", "#56659a", "#475884", 0.0025, "#7a7dac", 0.72, "#b8ccf4", "#b0626c", 0.6, "#38487e"]], [22.7, NIGHT], [24.0, NIGHT]]
+	[20.4, ["#ffa96c", 2.1, "#93a9cc", "#7c7a66", 1.78, 0.70, 0.26, "#3d64a8", "#c4a8ac", "#b09ba6", 0.0023, "#ffa27c", 0.12, "#ff9c5c", "#ff9148", 1.0, "#7f84b4"]],
+	[21.1, ["#ffa070", 1.0, "#879ec4", "#66695f", 1.74, 0.5, 0.12, "#2c4886", "#8583a6", "#6d7499", 0.0024, "#dc7a80", 0.36, "#ff8a60", "#f98550", 1.0, "#525c98"]],
+	[21.8, ["#a6c0ee", 0.95, "#768ebc", "#4a5860", 1.45, 0.1, 0.05, "#1b2f66", "#56659a", "#475884", 0.0025, "#7a7dac", 0.72, "#b8ccf4", "#b4746a", 0.6, "#38487e"]], [22.7, NIGHT], [24.0, NIGHT]]
 
 static var it: Sky3
 static var hour := 9.0
@@ -101,7 +101,7 @@ func start(_info: Dictionary) -> void:
 	dome.mesh = s
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
-	sky_mat.set_shader_parameter("uStr", Data.picture("tex_strokes.bin", 512, 512, Image.FORMAT_RGBA8))
+	sky_mat.set_shader_parameter("uStr", load("res://sky/high.png"))
 	sky_mat.set_shader_parameter("uGal", Skylife.GAL())
 	sky_mat.render_priority = -110   # before the clouds: the engine draws what writes no depth among the see-through things
 	dome.material_override = sky_mat
