@@ -211,6 +211,13 @@ static func box(r: Dictionary) -> Rect2:
 		half = Vector2(half.x * c + half.y * s, half.x * s + half.y * c)
 	return Rect2(m - half, half * 2.0)
 
+## The rooms that may reach within r metres of a place (some of them twice).
+static func around(x: float, z: float, r: float) -> Array:
+	var o := []
+	for i in range(floori((x - r) / 16.0), floori((x + r) / 16.0) + 1):
+		for j in range(floori((z - r) / 16.0), floori((z + r) / 16.0) + 1): o.append_array(_cells.get(i * 65536 + j, []))
+	return o
+
 ## The roofed room at a place, or null.
 static func room_at(x: float, z: float) -> Variant:
 	for r: Dictionary in _cells.get(floori(x / 16.0) * 65536 + floori(z / 16.0), []):

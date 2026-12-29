@@ -129,7 +129,9 @@ static func start() -> void:
 	_was = ""
 	_feast_till = -1.0
 	_rooms = {}
+	_beds = {}
 	for r: Dictionary in Houses.rooms: if r.get("lot"): _rooms.get_or_add(Vector2(r.lot.x, r.lot.z), []).append(r)
+	for b: Dictionary in Village.beds: _beds.get_or_add(Vector2i(floori(b.x / 16.0), floori(b.z / 16.0)), []).append(b)
 	for p: Dictionary in Village.places:
 		var L := of_place(int(p.i))
 		if L.is_empty(): continue
@@ -193,7 +195,7 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 static func _houses(v: Place) -> void:
 	var many := {}               # how many beds each house has, by where it stands: counted once, a city has hundreds of both
 	var lots := _lots(v.p)
-	for o: Dictionary in lots: many[Vector2(o.x, o.z)] = Village.beds.reduce(func(n: int, b: Dictionary) -> int: return n + int(_in(o, b)), 0)
+	for o: Dictionary in lots: many[Vector2(o.x, o.z)] = _beds_in(o)
 	lots = lots.filter(func(o): return many[Vector2(o.x, o.z)] > 0)
 	if lots.is_empty(): lots = _lots(v.p).filter(func(o): return o.id in ["longhouse", "house"])
 	if lots.is_empty(): return
@@ -213,6 +215,16 @@ static func _houses(v: Place) -> void:
 		lives[best.z * 1000.0 + best.x] = lives.get(best.z * 1000.0 + best.x, 0) + 1
 
 static var _rooms := {}           ## the rooms of each house, by where it stands
+static var _beds := {}            ## the beds by squares of 16 m
+
+static func _beds_in(o: Dictionary) -> int:
+	var box := Houses.box({"x0": o.x - o.w / 2.0, "x1": o.x + o.w / 2.0, "z0": o.z - o.d / 2.0, "z1": o.z + o.d / 2.0, "a": o.get("a", 0.0)})
+	for r: Dictionary in _rooms.get(Vector2(o.x, o.z), []): box = box.merge(Houses.box(r))
+	var n := 0
+	for i in range(floori(box.position.x / 16.0), floori(box.end.x / 16.0) + 1):
+		for j in range(floori(box.position.y / 16.0), floori(box.end.y / 16.0) + 1):
+			for b: Dictionary in _beds.get(Vector2i(i, j), []): n += int(_in(o, b))
+	return n
 
 ## Whether something is in a house (its lot).
 static func _in(o: Dictionary, b: Dictionary) -> bool:

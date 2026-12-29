@@ -93,7 +93,7 @@ static func is_free(x: float, z: float, r: float) -> bool:
 	if Land.coast(x, z) < 6.0 or Land.fresh(x, z) != null: return false
 	if absf(Land.height(x + r, z) - Land.height(x - r, z)) > r * 0.5: return false
 	if absf(Land.height(x, z + r) - Land.height(x, z - r)) > r * 0.5: return false
-	for o: Dictionary in Houses.rooms:
+	for o: Dictionary in Houses.around(x, z, r + 2.2):
 		if o.has("a"):
 			if Houses.box(o).grow(r + 1.0).has_point(Vector2(x, z)): return false
 			continue
