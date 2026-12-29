@@ -19,29 +19,29 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| A1 | Every quest gives something: the story, a recipe, a thing (R) | Angus, Lorne | [~] |
+| A1 | Every quest gives something: the story, a recipe, a thing (R) | Angus, Lorne | [x] |
 | A2 | The shield arm steady, in a fight and at a run (R) | Ross | [~] |
 | A3 | Arm and shield while going bent in a cave (R) | Ross | [~] |
-| A4 | Shorter tunnels, one long at most (R) | Bruce | [~] |
+| A4 | Shorter tunnels, one long at most (R) | Bruce | [x] |
 | A5 | Small spiders and life in the caves (R) | Bruce | [~] |
 | A6 | Small wildlife that plainly cannot be hunted; cats and dogs with owners (R) | Bruce | [~] |
-| A7 | Arrows fly straighter (R) | Ross | [~] |
-| A8 | The drawn bow is held the same standing and walking (R) | Ross | [~] |
-| A9 | Worse aim while moving (R) | Ross | [~] |
-| A10 | The thrown axe that flew across the map (R) | Ross | [~] |
-| A11 | Big rocks can be broken (R) | Bruce | [~] |
-| A12 | Pieces are set on rocks, not in them; Ctrl and the wheel (R) | Gordon | [~] |
-| A13 | One can stand on rocks and boats (R) | Bruce | [~] |
-| A14 | Snapping points, Q for the next (R) | Gordon | [~] |
-| A15 | A flat island to build on, on the start screen (R) | Gordon | [~] |
+| A7 | Arrows fly straighter (R) | Ross | [x] |
+| A8 | The drawn bow is held the same standing and walking (R) | Ross | [x] |
+| A9 | Worse aim while moving (R) | Ross | [x] |
+| A10 | The thrown axe that flew across the map (R) | Ross | [x] |
+| A11 | Big rocks can be broken (R) | Bruce | [x] |
+| A12 | Pieces are set on rocks, not in them; Ctrl and the wheel (R) | Gordon | [x] |
+| A13 | One can stand on rocks and boats (R) | Bruce | [x] |
+| A14 | Snapping points, Q for the next (R) | Gordon | [x] |
+| A15 | A flat island to build on, on the start screen (R) | Gordon | [x] |
 | A16 | The charged sword blow (R) | Ross | [~] |
-| A17 | Beefier wolves (R) | Murray, AD | [~] |
+| A17 | Beefier wolves (R) | Murray, AD | [x] |
 
 ## B. The rite (Robin: "it needs A LOT OF UPDATES. The lightning looked horrible. The stones that got raised looked bad, the scene doesnt look very epic")
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [x] |
+| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [~] |
 | B2 | The sky of the rite: dusk drawn in, clouds turning round over the altar, wind in grass, cloaks and trees, leaves and embers in the air, first rain | Walter | [x] |
 | B3 | The altar as a place: a great flat stone with a channel for the blood, a ring of standing stones, fire bowls, poles with skulls and cloth | Walter | [x] |
 | B4 | The blood: runs along the channel and out into the ground to where the stones will come | Walter | [x] |
@@ -49,8 +49,8 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | B6 | The choice: he walks up to them; the one he looks at wakes; name and what it does are easy to read; E takes it | Walter | [x] |
 | B7 | The end: lightning breaks the others, pieces fly and lie there; the chosen one's rune goes into him; silence, stars, first snow, leaves or blossom of the new season | Walter | [x] |
 | B8 | The village's blót with the whole village: a procession with torches, drums and horn, a ring of people, Hallveig's words, the meal after (chapter 1 updated as well, R) | Walter | [x] |
-| B9 | His own altar: the same scene for a man alone, or with his hird (alone; the hird only looks on) | Walter | [~] |
-| B10 | Music and sounds of the rite | Doug, SD | [ ] |
+| B9 | His own altar: the same scene for a man alone, or with his hird (alone; the hird only looks on) | Walter | [x] |
+| B10 | Music and sounds of the rite | Doug, SD | [x] |
 
 ## C. The runes (Robin: "Rework them so that they work well in 3D and maybe change /add ones that work better in 3D ... a good clear menu that is easy to understand and looks nice")
 
@@ -64,29 +64,29 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | C6 | Effects for each in our ink and paint; every one felt at once | Norm | [x] |
 | C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [x] |
 | C8 | Runes in the arena: any of them, at any strength, to try | Norm | [x] |
-| C9 | Names and tales | Lorne, LD | [ ] |
+| C9 | Names and tales | Lorne, LD | [x] |
 
 ## D. The waters (what the islands need to exist)
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| D1 | `Waters`: which one stands, its files, start and crossing, the save by water, death and waking in another water | Keith | [ ] |
-| D2 | The maker: a new water from nothing in Python (land from shapes, coast, hills, terraces, roads, woods, fields, villages with doors, fires, beds, seats and people), with home water untouched | Keith | [ ] |
-| D3 | The map: the water he is in; the chart of all waters he has seen, zoomed out | Keith | [ ] |
-| D4 | The way there: mist, lettering, the hours that pass, the ship and who is aboard come along | Keith | [ ] |
-| D5 | "Chapter 2" on the start screen: the ship, a home, the runes, tools and clothes of chapter 1's end | Keith | [ ] |
+| D1 | `Waters`: which one stands, its files, start and crossing, the save by water, death and waking in another water | Keith | [x] |
+| D2 | The maker: a new water from nothing in Python (land from shapes, coast, hills, terraces, roads, woods, fields, villages with doors, fires, beds, seats and people), with home water untouched | Keith | [x] |
+| D3 | The map: the water he is in; the chart of all waters he has seen, zoomed out | Keith | [~] |
+| D4 | The way there: mist, lettering, the hours that pass, the ship and who is aboard come along | Keith | [x] |
+| D5 | "Chapter 2" on the start screen: the ship, a home, the runes, tools and clothes of chapter 1's end | Keith | [x] |
 
 ## E. The south (Robin: "Make the southern islands with roads and the massive city. Surrounding islands and cities, villages. Remember you need high thick stone walls for big cities")
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| E1 | The great island: anchor-shaped, some 1100 by 850 m, the hill in its middle, a bay on each side; oak and beech, hedgerows, fields, orchards, meadows; warm light | Vern | [ ] |
-| E2 | The kit of the city: curved stone walls 8 m high and 3 m thick with a walk on top, stairs, towers, gatehouses with gates; the castle's keep and hall; town houses in many kinds; streets of planks and cobble; stairs; market stalls; the quay, cranes, warehouses | Murray, AD | [ ] |
-| E3 | The city from the shore to the top: harbour, lower town, upper town with the church, the castle highest; entered from the south; streets that wind, no two plots alike | Vern | [ ] |
+| E1 | The great island: anchor-shaped, some 1100 by 850 m, the hill in its middle, a bay on each side; oak and beech, hedgerows, fields, orchards, meadows; warm light | Vern | [~] |
+| E2 | The kit of the city: curved stone walls 8 m high and 3 m thick with a walk on top, stairs, towers, gatehouses with gates; the castle's keep and hall; town houses in many kinds; streets of planks and cobble; stairs; market stalls; the quay, cranes, warehouses | Murray, AD | [~] |
+| E3 | The city from the shore to the top: harbour, lower town, upper town with the church, the castle highest; entered from the south; streets that wind, no two plots alike | Vern | [~] |
 | E4 | Its life: a market crowd, craftsmen at work outdoors, carts, beasts, guards on the walls, children, smoke, bells of the church; a day and a night | Vern | [ ] |
 | E5 | Insides to walk into: the jarl's hall, the church, the inn, the smithy, merchants' shops, some homes | Vern | [ ] |
 | E6 | The trading post, villages and harbour hamlets on both sides of the city, roads to all of them | Vern | [ ] |
-| E7 | Four smaller islands with guarded places: a fishing hamlet, a farm, a village, a church by the sea; and a walled town of its own to the west | Vern | [ ] |
+| E7 | Four smaller islands with guarded places: a fishing hamlet, a farm, a village, a church by the sea; and a walled town of its own to the west | Vern | [~] |
 | E8 | The jarl, who does not mind (R): the small places stopped paying him; what he says and offers | Lorne, Vern | [ ] |
 | E9 | Merchants: weapons, cloth, food, a smith's gear, ship's fittings; what they buy | Earl | [x] |
 
@@ -94,9 +94,9 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [ ] |
-| F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [ ] |
-| F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [ ] |
+| F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [~] |
+| F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [x] |
+| F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [~] |
 | F4 | The Trollvinir: the people, their work, clothes for the cold, what they trade and say | Roy, Lorne | [ ] |
 | F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [ ] |
 | F6 | The caves of the north: copper, halls of ice, the stairs down, the brute's hall, the crawler's ways, and an abyss with something huge walking in it | Roy | [ ] |
@@ -107,15 +107,15 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| G1 | Studies: Bauer, Kittelsen, Egerkrans and real bodies; what makes a troll frightening, kind, stupid, old | Stan | [ ] |
-| G2 | The brute of the caves: twice a man and wide | Stan | [ ] |
-| G3 | The crawler: long arms, too many joints it seems, walks on walls and roofs, eyes that give the light back | Stan | [ ] |
+| G1 | Studies: Bauer, Kittelsen, Egerkrans and real bodies; what makes a troll frightening, kind, stupid, old | Stan | [~] |
+| G2 | The brute of the caves: twice a man and wide | Stan | [~] |
+| G3 | The crawler: long arms, too many joints it seems, walks on walls and roofs, eyes that give the light back | Stan | [~] |
 | G4 | The lean one: tall, thin, clever, stands quite still in the dark, puts out the torch | Stan | [ ] |
-| G5 | The rime-thurs: huge, walks the snow by night, a hill by day | Stan | [ ] |
+| G5 | The rime-thurs: huge, walks the snow by night, a hill by day | Stan | [~] |
 | G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [ ] |
 | G7 | The tussar family | Stan | [ ] |
-| G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [ ] |
-| G9 | Voices | Doug, SD | [ ] |
+| G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [~] |
+| G9 | Voices | Doug, SD | [~] |
 
 ## H. Armour and weapons (Robin: "Make new armor and weapons")
 
@@ -132,14 +132,14 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| I1 | Sides: his fellows fight beside him, follow, carry, go down; orders on G | Dale | [ ] |
-| I2 | A place's men: guards with posts and rounds, sleep by night, what they see and hear, how the alarm spreads | Dale | [ ] |
+| I1 | Sides: his fellows fight beside him, follow, carry, go down; orders on G | Dale | [~] |
+| I2 | A place's men: guards with posts and rounds, sleep by night, what they see and hear, how the alarm spreads | Dale | [~] |
 | I3 | The people of the place: flee, hide, bar the door, take up a fork | Dale | [ ] |
 | I4 | Ways in: quietly by night, over the wall, through the gate with an axe or a ram, fire | Dale | [ ] |
-| I5 | Loot: small things into the bag, great things carried by one or two to the ship; every place its own; what is taken wakes more | Dale | [ ] |
+| I5 | Loot: small things into the bag, great things carried by one or two to the ship; every place its own; what is taken wakes more | Dale | [~] |
 | I6 | The way out: the ship, the men who follow, how it is reckoned up after | Dale | [ ] |
 | I7 | Places of many sizes and defences: hamlet, farm, village, church, trading post, walled town | Dale, Vern | [ ] |
-| I8 | The simulator on the start screen: place, hour, his fellows, arms, defence, the weather; again at once | Dale | [ ] |
+| I8 | The simulator on the start screen: place, hour, his fellows, arms, defence, the weather; again at once | Dale | [~] |
 | I9 | In the game: a guarded place in the south raided from his own ship; the place remembers; word goes round | Dale | [ ] |
 | I10 | Men who join him: found in the south and the north, each with a name, a face, arms and a temper | Dale | [ ] |
 
@@ -147,10 +147,10 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| J1 | The shipyard as a building piece on a shore of his: shed, slip, a ship in it that grows as it is built, stage by stage, by his own hands | Glen | [ ] |
-| J2 | Models: rowing boat, faering, the karve in two sizes, the longship in two sizes, the broad knarr for cargo; all fine to look at and to walk on | Glen | [ ] |
-| J3 | The panel by the water: model, size, colours, sail, shields, stem, name, fittings, with the ship changing before his eyes | Glen | [ ] |
-| J4 | Several ships; each lies where he left her; called to any yard of his; never lost | Glen | [ ] |
+| J1 | The shipyard as a building piece on a shore of his: shed, slip, a ship in it that grows as it is built, stage by stage, by his own hands | Glen | [~] |
+| J2 | Models: rowing boat, faering, the karve in two sizes, the longship in two sizes, the broad knarr for cargo; all fine to look at and to walk on | Glen | [~] |
+| J3 | The panel by the water: model, size, colours, sail, shields, stem, name, fittings, with the ship changing before his eyes | Glen | [~] |
+| J4 | Several ships; each lies where he left her; called to any yard of his; never lost | Glen | [~] |
 | J5 | A crew that rows and sits in its places; more hands, more speed | Glen | [ ] |
 | J6 | Sailing that feels right for each size: weight, turn, wind, heel, wake, spray | Glen | [ ] |
 
@@ -158,9 +158,9 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| K1 | The story in quests, few and overarching, each with a gift: the crossing, the jarl, the first raid, copper and the blacksmith, Skuggaby, the troll family's need, the brute in the cave, the thurs | Lorne, Angus | [ ] |
-| K2 | Small quests for the south and the north | Lorne, Angus | [ ] |
-| K3 | Names: waters, islands, towns, villages, people, what they say | Lorne, LD | [ ] |
+| K1 | The story in quests, few and overarching, each with a gift: the crossing, the jarl, the first raid, copper and the blacksmith, Skuggaby, the troll family's need, the brute in the cave, the thurs | Lorne, Angus | [~] |
+| K2 | Small quests for the south and the north | Lorne, Angus | [x] |
+| K3 | Names: waters, islands, towns, villages, people, what they say | Lorne, LD | [x] |
 | K4 | Arnor brings in the blacksmith (R) once there is copper | Angus | [ ] |
 | K5 | The end of the chapter | Angus | [ ] |
 

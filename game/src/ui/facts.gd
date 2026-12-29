@@ -123,7 +123,7 @@ static func buff(k: String) -> Dictionary:
 	if b.get("run"):
 		name = Runes.called("sugar")
 		sub = "Until a blow lands on you"
-	return {"name": name, "sub": sub, "rows": rows, "now": ""}
+	return {"name": b.get("name", name), "sub": b.get("sub", sub), "rows": rows, "now": ""}
 
 # ---- drawn: words at the left, its number, and beside it that of what he has now ----
 

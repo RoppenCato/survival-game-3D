@@ -78,7 +78,7 @@ static func fill(id: String) -> void:
 	if part > 0.25: s.day = today()
 	s.turn = turn
 
-static func wares(id: String) -> Array: return who(id).sells.keys() + out(id)
+static func wares(id: String) -> Array: return who(id).sells.keys().filter(func(it: String) -> bool: return Keeps.sells(id, it)) + out(id)
 
 static func left(id: String, it: String) -> int: return int(_of(id).left.get(it, 0))
 
