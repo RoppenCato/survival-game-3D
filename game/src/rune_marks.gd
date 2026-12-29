@@ -60,7 +60,7 @@ static func tick(b: Foe, dt: float) -> void:
 			b._die(Vector3(sin(b.yaw), 0, cos(b.yaw)), 0.5)
 			return
 	if b.marks.has("dazed"):
-		b.v = minf(b.v, b.K.trot * 0.55)
+		b.v = minf(b.v, b.K.get("trot", b.K.run * 0.45) * 0.55)
 		b.no_up = maxf(b.no_up, 0.2)
 		b.cd = maxf(b.cd, 0.35) if b.st == "close" and randf() < 0.5 else b.cd      # he comes to his blows late
 		var t: float = Main.it.sky.time * 3.1 + b.hx

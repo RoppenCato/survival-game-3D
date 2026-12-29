@@ -102,6 +102,7 @@ static func start() -> void:
 	_beast = null
 	_shelf = []
 	_sig = ""
+	_grown = []
 	var o = Play.S.c1.get("own")
 	if o:
 		var b = Beasts.make(o.k, o.x, o.z, {"once": true})
@@ -166,8 +167,7 @@ static func used(id: String, n := 1.0) -> void:
 	var was := step(id)
 	Play.S.used[id] = float(Play.S.used.get(id, 0.0)) + n
 	if step(id) == was: return
-	Snd.say("wake", 3.0)
-	UI.card(DEF[id].n, DEF[id].up[was])
+	_grown.append([id, was])
 	Play.did("rune:grown")
 
 ## His: from the altar, from a stone in the world, or by whoever gives it.
@@ -401,8 +401,19 @@ static func _bare_ground(at: Vector3, a: Variant) -> bool:
 	for q in Build.pieces: if q != a and Vector2(q.x - at.x, q.z - at.z).length() < 1.15: return false
 	return Things.near(at.x, at.z).all(func(w: Array) -> bool: return Vector2(w[0] - at.x, w[1] - at.z).length() > w[2] + 0.3)
 
+static var _grown := []         ## [id, step it had]: what he has not been told yet. He is told when nobody is at him, never in the midst of a fight
+static var _calm := 0.0
+static func _tell(dt: float) -> void:
+	_calm = _calm + dt if Fight.near == null else 0.0
+	if _calm < 1.6 or UI.is_open() != "": return
+	var q: Array = _grown.pop_front()
+	_calm = -4.0
+	Snd.say("wake", 3.0)
+	UI.card(DEF[q[0]].n, DEF[q[0]].up[q[1]])
+
 static var _t := 0.0
 static func tick(dt: float) -> void:
+	if _grown.size(): _tell(dt)
 	_t -= dt
 	if _t < 0.0:
 		_t = 0.6

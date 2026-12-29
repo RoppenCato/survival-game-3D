@@ -845,16 +845,14 @@ static func _climbs(h: Hero) -> bool:
 			h.v = u * 4.6 + Vector3(0, 3.6, 0))
 	return true
 
-## How much higher than his feet it is a pace before him: the ground, a boulder, a wall of logs.
+## How much higher than his feet it is a pace before him: the ground, or whatever stands there with a top to stand on (Tops).
 static func _rises(p: Vector3, u: Vector3) -> float:
 	var up := 0.0
 	for far: float in [0.45, 0.8, 1.1]:
 		var x := p.x + u.x * far
 		var z := p.z + u.z * far
 		if Cave.inside() and (not Cave._firm(x, z) or Cave.rock(x, p.y + 1.4, z)): return 0.0
-		up = maxf(up, RuneFx.ground(x, z) - p.y)
-		for w: Array in Things.near(x, z):
-			if Vector2(w[0] - x, w[1] - z).length() < w[2] + 0.05 and w[2] > 0.45 and p.y > w[4] - 0.4: up = maxf(up, w[3] - 0.30 - p.y)
+		up = maxf(up, maxf(RuneFx.ground(x, z), Tops.floor_at(x, z, p.y, 40.0)) - p.y)
 	return up
 
 ## The Seal's way in the water: a body's length under, and out of it at the end like a seal onto a rock.

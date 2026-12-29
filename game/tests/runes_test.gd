@@ -219,7 +219,7 @@ func _dashes() -> void:
 			await beat()
 			top = maxf(top, main.hero.p.y - from)
 			if i == 100: main.hands.k.w = 0.0
-		ok("the goat, age %d, is up a rock of %.1f m" % [step_, at.high], top > minf(at.high, Runes.num("goat", "high")) * 0.8 and used("goat") > Runes.DEF.goat.grow[step_ - 1] if step_ else top > at.high * 0.8, "%.1f m up, stands %.1f over where he was" % [top, main.hero.p.y - from])
+		ok("the goat, age %d, is up %s, %.1f m high" % [step_, at.what, at.high], top > minf(at.high, Runes.num("goat", "high")) * 0.8 and used("goat") > Runes.DEF.goat.grow[step_ - 1] if step_ else top > at.high * 0.8, "%.1f m up, stands %.1f over where he was" % [top, main.hero.p.y - from])
 	with("goat", 0, ["ironSword"])
 	Arena.clear()
 	main.hero.place(Arena.at, PI)
@@ -313,27 +313,23 @@ func _dashes() -> void:
 	await beat(120)
 	ok("he is on his feet again", main.hero.ground and RuneMoves._run.is_empty() and c.alive)
 
-## A place before something steep and firm that is higher than he can leap: {p, yaw, high}.
+## A place at the foot of something steep and firm that is higher than he can leap, on the mountain or a rock on the way: {p, yaw, high, what}.
 func _rock() -> Variant:
-	for w: Array in _all_solids():
-		if w[2] < 1.3 or w[3] - Land.height(w[0], w[1]) < 2.6 or w[3] - Land.height(w[0], w[1]) > 9.0: continue
-		if w.size() > 5 and Flight._kin(str(w[5])) in Flight.TREES: continue
-		for i in 8:
-			var a := i / 8.0 * TAU
-			var q := Vector3(w[0] + sin(a) * (w[2] + 0.75), 0, w[1] + cos(a) * (w[2] + 0.75))
+	var CRAG: Vector2 = Ch1.LOOKOUT
+	for r in range(0, 260, 4):
+		for i in maxi(1, r / 4):
+			var a := i / float(maxi(1, r / 4)) * TAU
+			var q := Vector3(CRAG.x + sin(a) * r, 0, CRAG.y + cos(a) * r)
 			q.y = Land.height(q.x, q.z)
-			if q.y < 1.0 or absf(q.y - Land.height(w[0], w[1])) > 0.7: continue
-			return {"p": q, "yaw": a + PI, "high": w[3] - q.y - 0.3}
+			if q.y < 1.0 or Land.normal(q.x, q.z).y < 0.86: continue
+			for j in 12:
+				var b := j / 12.0 * TAU
+				var u := Vector3(sin(b), 0, cos(b))
+				if RuneMoves._rises(q, u) < 1.0 or RuneMoves._rises(q, -u) > 0.4: continue
+				var top := q.y
+				for k in range(1, 14): top = maxf(top, maxf(Land.height(q.x + u.x * k * 0.35, q.z + u.z * k * 0.35), Tops.floor_at(q.x + u.x * k * 0.35, q.z + u.z * k * 0.35, q.y, 40.0)))
+				if top - q.y > 5.0: return {"p": q, "yaw": b, "high": top - q.y, "what": Tops.under.name if Tops.under else "the mountain's side"}
 	return null
-
-func _all_solids() -> Array:
-	var l := []
-	var x0: float = Arena.at.x
-	var z0: float = Arena.at.z
-	for i in range(-40, 41):
-		for j in range(-40, 41):
-			for w: Array in Things.near(x0 + i * 5.0, z0 + j * 5.0): if not w in l: l.append(w)
-	return l
 
 ## A little way out from the beach.
 func _shore() -> Vector3:
@@ -490,7 +486,7 @@ func _gifts() -> void:
 	with("sight", 0, ["ironSword"])
 	a = post("farmer", 9.0)
 	await beat(140)
-	ok("the Raven's sight, standing still", RuneGifts._sees > 0.9 and RuneGifts._seen.has(a))
+	ok("the Raven's sight, standing still", RuneGifts._sees > 0.9 and RuneGifts._seen.has(a.fig))
 	main.hands.k.w = 1.0
 	await beat(120)
 	main.hands.k.w = 0.0

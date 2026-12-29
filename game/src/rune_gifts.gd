@@ -9,7 +9,7 @@ static var fell_by := 0.0        ## and so far below it he is, or was as he land
 static var _hits := {}           ## the Wolf's tooth: {foe's own number: [how many, when]}
 static var _still := 0.0
 static var _sees := 0.0          ## how much the Raven's sight sees now, 0 to 1
-static var _seen := {}           ## {foe: true} those who have its overlay
+static var _seen := {}           ## {Fig: true} those who have its overlay
 static var _seen_mat: ShaderMaterial
 static var finds := []           ## what lies hidden near him: [{p, k}], for the HUD
 static var _look_t := 0.0
@@ -28,6 +28,7 @@ static func start() -> void:
 	finds = []
 	_sees = 0.0
 	_prints = null
+	_trail = {}
 	_beads = null
 	_mark = null
 
@@ -205,13 +206,18 @@ static func _sight(h: Hero, dt: float) -> void:
 	if _look_t > 0.0 and _sees > 0.0: return
 	_look_t = 0.4
 	var far := Runes.num("sight", "far")
-	for b: Foe in Beasts.list:
-		var near := b.alive and b.d < far and _sees > 0.0 and b.fig != null
-		if near == _seen.has(b): continue
-		if near: _seen[b] = true
-		else: _seen.erase(b)
-		_over(b, _seen_mat if near else null)
-	for b: Variant in _seen.keys(): if not is_instance_valid(b): _seen.erase(b)
+	var now := {}
+	if _sees > 0.0:
+		for b: Foe in Beasts.list: if b.alive and b.d < far and b.fig != null: now[b.fig] = true
+		for s: Folk.Soul in Folk.list: if s.fig != null and Vector2(s.x - h.p.x, s.z - h.p.z).length() < far: now[s.fig] = true
+		var arnor: Smith = Main.it.smith
+		if arnor and arnor.fig and arnor.fig.global_position.distance_to(h.p) < far: now[arnor.fig] = true
+	for f: Variant in _seen.keys():
+		if is_instance_valid(f) and not now.has(f): _over(f, null)
+		if not now.has(f): _seen.erase(f)
+	for f: Fig in now:
+		if not _seen.has(f): _over(f, _seen_mat)
+		_seen[f] = true
 	finds = []
 	if _sees <= 0.0: return
 	for q: Dictionary in Play.S.get("lying", []):
@@ -222,8 +228,8 @@ static func _sight(h: Hero, dt: float) -> void:
 		if g.get("off", false) or not g.k in ["flint", "stone", "berry", "herb", "mushroom", "root"]: continue
 		if finds.size() < 24: finds.append({"p": Vector3(g.x, Land.height(g.x, g.z) + 0.3, g.z), "k": "small"})
 
-static func _over(b: Foe, m: Material) -> void:
-	for q: Node in b.fig.find_children("*", "MeshInstance3D", true, false):
+static func _over(f: Fig, m: Material) -> void:
+	for q: Node in f.find_children("*", "MeshInstance3D", true, false):
 		var i := q as MeshInstance3D
 		if m == null and i.material_overlay == _seen_mat or m != null and i.material_overlay == null: i.material_overlay = m
 
@@ -266,7 +272,9 @@ static func _tracks(h: Hero, dt: float) -> void:
 	if not on:
 		if _prints: _prints.visible = false
 		return
-	if _prints == null or not is_instance_valid(_prints): _prints = _many(PRINTS, _hoof(), Color(0.13, 0.085, 0.05, 0.85))
+	if _prints == null or not is_instance_valid(_prints):
+		_prints = _many(PRINTS, _hoof(), Color.WHITE)
+		_prints.material_override = RuneFx.mat("rune_print", 1)
 	var best: Foe = null
 	var m := Runes.num("tracker", "far")
 	for b: Foe in Beasts.list:
@@ -284,40 +292,50 @@ static func _tracks(h: Hero, dt: float) -> void:
 			Runes.used("tracker")
 		_prints.visible = false
 		return
-	var way := Vector2(best.p.x - h.p.x, best.p.z - h.p.z)
-	var u := way / m
-	var side := Vector2(u.y, -u.x)
+	# a trail is laid once, from where he stands to the beast, and lies still as he follows it; another when the beast has gone on, or he has strayed from it
+	var me := Vector2(h.p.x, h.p.z)
+	var it_ := Vector2(best.p.x, best.p.z)
+	if _trail.is_empty() or _trail.b != best.get_instance_id() or it_.distance_to(_trail.to) > 12.0 or absf((me - _trail.from).dot(_trail.side)) > 12.0:
+		var w := it_ - me
+		_trail = {"b": best.get_instance_id(), "from": me, "to": it_, "long": w.length(), "u": w.normalized(), "side": Vector2(w.y, -w.x).normalized(), "bend": best.hx}
+	var u: Vector2 = _trail.u
+	var side: Vector2 = _trail.side
 	var mm := _prints.multimesh
-	# laid at fixed places along the way, so that they lie still as he comes on; and never straight: a beast wanders
-	var from := Vector2(best.p.x, best.p.z)
-	var last := int(m / 0.62)
+	var at := int((me - _trail.from).dot(u) / 0.62)
 	for i in PRINTS:
-		var n := last - 3 - i                                    # counted from the beast
-		if n < 2:
+		var n := at + 3 + i
+		var on_ := n * 0.62
+		var q: Vector2 = _trail.from + u * on_ + side * (_winds(on_) + (0.13 if n % 2 else -0.13))
+		var y := Land.height(q.x, q.y)
+		if y < 0.05 or on_ > _trail.long - 1.0:
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 			continue
-		var back := n * 0.62
-		var bend := sin(back * 0.21 + best.hx) * 1.5 * smoothstep(3.0, 9.0, back) * smoothstep(0.0, 4.0, m - back)
-		var q := from - u * back + side * (bend + (0.13 if n % 2 else -0.13))
-		var y := Land.height(q.x, q.y)
-		if y < 0.05: mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
-		else:
-			var up := Land.normal(q.x, q.y)
-			var f := Vector3(u.x, 0, u.y)
-			f = (f - up * f.dot(up)).normalized()
-			var k := 1.0 - 0.35 * smoothstep(0.6, 1.0, i / float(PRINTS))
-			mm.set_instance_transform(i, Transform3D(Basis(f.cross(up) * -k, up, f * k), Vector3(q.x, y + 0.025, q.y)))
+		var up := Land.normal(q.x, q.y)
+		var f2 := u + side * (_winds(on_ + 0.3) - _winds(on_ - 0.3)) / 0.6
+		var f := Vector3(f2.x, 0, f2.y)
+		f = (f - up * f.dot(up)).normalized()
+		var k := 1.0 - 0.35 * smoothstep(0.6, 1.0, i / float(PRINTS))
+		mm.set_instance_transform(i, Transform3D(Basis(f.cross(up) * -k, up, f * k), Vector3(q.x, y + 0.025, q.y)))
 
-## A cloven foot's mark, 14 cm long: two halves.
+static var _trail := {}
+## Never straight: a beast wanders.
+static func _winds(on_: float) -> float:
+	return (sin(on_ * 0.21 + _trail.bend) * 1.5 + sin(on_ * 0.53 + _trail.bend * 2.0) * 0.35) * smoothstep(0.0, 4.0, on_) * smoothstep(0.0, 6.0, _trail.long - on_)
+
+## A cloven foot's mark, two halves, half as large again as a deer's: a pale edge and the ink in it.
 static func _hoof() -> ArrayMesh:
-	var p := PackedVector3Array()
-	var ix := PackedInt32Array()
-	for s: float in [-1.0, 1.0]:
-		var n := p.size()
-		var l := [Vector2(0.012, 0.085), Vector2(0.040, 0.050), Vector2(0.050, 0.0), Vector2(0.040, -0.050), Vector2(0.014, -0.060)]
-		for q: Vector2 in l: p.append(Vector3(q.x * s * 1.5, 0, q.y * 1.5))
-		for i in range(1, l.size() - 1): ix.append_array([n, n + i, n + i + 1] if s > 0.0 else [n, n + i + 1, n + i])
-	return RuneFx._made(p, PackedVector2Array(), ix)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for wide: float in [1.0, 0.0]:
+		st.set_color(Color(0.95, 0.89, 0.72, 0.75) if wide > 0.0 else Color(0.12, 0.075, 0.045, 0.95))
+		for s: float in [-1.0, 1.0]:
+			var l := [Vector2(0.014, 0.100), Vector2(0.046, 0.055), Vector2(0.058, 0.0), Vector2(0.046, -0.058), Vector2(0.016, -0.072)]
+			var mid := Vector2(0.036, 0.004)
+			for i in l.size():
+				for q: Vector2 in [mid, l[i], l[(i + 1) % l.size()]]:
+					q += (q - mid).normalized() * 0.013 * wide if q != mid else Vector2.ZERO
+					st.add_vertex(Vector3(q.x * s, 0.0, q.y) * 1.55)
+	return st.commit()
 
 static func _many(n: int, mesh: Mesh, col: Color, on_top := false) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
