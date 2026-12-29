@@ -196,7 +196,7 @@ func _has_flap(n: String) -> bool:
 	match n:
 		"Making": return beside() and not Play.known().is_empty()
 		"Stats": return not beside()
-		"Runes": return not Runes.list().is_empty()
+		"Runes": return not Runes.known().is_empty()
 	return true
 
 ## The windows of the bags he has hung on, each in the first column that has room for it; `columns`: [x, where the next one stands, how high it may reach]. Says whether all had room.
@@ -212,7 +212,7 @@ func _hang_up(columns: Array) -> bool:
 	return true
 
 func turn_to(f: String) -> void:
-	if f == "Runes": return UI.open("runes", "see")
+	if f == "Runes": return UI.open("runes")
 	page = f
 	_lay_out()
 	_show_making()
@@ -707,7 +707,7 @@ static func numbers_of_him() -> Array:
 		["chest", "Off every blow you take", "%d in 100" % roundi(Garb.worn() * 100.0)],
 		["shield", "On guard", "a shield" if Fight.shielded() else "your bare arms" if it == null else "what you hold"],
 		["Moving"],
-		["boot", "At a run", "%.1f m a second" % (Hero.MOVE.run * Runes.quick())],
+		["boot", "At a run", "%.1f m a second" % (Hero.MOVE.run * RuneGathering.quick())],
 		["Work"],
 		["axe", "Felling", tool.call(best.axe)],
 		["pick", "Breaking stone", tool.call(best.pick)]]

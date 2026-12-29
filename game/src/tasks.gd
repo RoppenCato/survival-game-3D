@@ -280,7 +280,7 @@ static func _teach(w: Dictionary) -> void:
 		Play.did("learnt:dish")
 		UI.fresh()
 	if w.has("rune"):
-		Play.S.runes[w.rune] = 1
+		Runes.learn(w.rune)
 		Snd.say("rune." + w.rune, 0.8)
 
 ## A save from when other things were asked: what is asked no more is let go.

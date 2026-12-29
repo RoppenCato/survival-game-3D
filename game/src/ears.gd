@@ -440,7 +440,6 @@ static func ground(h: Hero, deck: bool) -> String:
 	if h.on:
 		var top := Tops.feels(h.on)
 		return "snow" if top == "grass" and Sky3.now.lie > 0.4 else top
-	if RuneRoad.on(): return "snow"      # the northern lights under his feet
 	if deck or Hero._boards(p.x, p.z) > 0.0: return "rock" if Things.on_stone(p.x, p.z, p.y) else "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"

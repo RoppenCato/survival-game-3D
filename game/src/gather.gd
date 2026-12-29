@@ -161,7 +161,7 @@ static func _at(g: Dictionary, h: Variant) -> Vector3:
 static func take(g: Dictionary, h: Variant) -> void:
 	var H: Array = HAND[g.k]
 	if g.off or not Play.room(H[1]): return
-	var n: int = H[2] + (1 if g.k != "wreck" and Play.S.runes.get("ar") else 0)
+	var n: int = H[2]
 	var w := _at(g, h)
 	if g.k == "wreck":
 		g.hp -= 1.0
@@ -176,7 +176,7 @@ static func take(g: Dictionary, h: Variant) -> void:
 	if H[3]: Bits.it.to_him(H[3], w, func(): pass)
 	Play.give(H[1], n)
 	Play.did("took:" + g.k)
-	Runes.picked(g.k)
+	RuneGathering.picked(g.k)
 	if g.k == "flax": Ch1.flax_pulled(g)
 	# his hand goes out as he walks on; it never holds him
 	if h.one.is_empty() and not h.heavy: h.act("interact", {"from": 0.43, "to": 0.80, "dur": 0.34, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.45, "slow": 1.0})
