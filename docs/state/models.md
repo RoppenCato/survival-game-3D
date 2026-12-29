@@ -202,6 +202,7 @@ For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, loo
 | `city_bridge_1`, `city_footbridge_1` | 11 m of stone over 5 m of water; 6 m of plank. Both along z |
 | `city_quay_1` `_2`, `Out30_1`, `In30_1`, `city_quayStairs_1`, `city_quayWood_1`, `city_bollard_1` `_2`, `city_crane_1` | 10 m of quay, top at 0, 5 m down into the water, 3.2 m of flags behind the edge; a stair to the boats; a timber quay on piles; the crane reaches 4.5 m out over +z |
 | `city_marketCross_1`, `city_trough_1`, `city_benchStone_1`, `city_lampPost_1`, `city_rail_1` | the market's |
+| `city_fireBasket_1` | the iron basket a fire burns in by a gate at night (`tools/sculpt/city_fire.py`, Vern); its flame and light are the game's (`lamps`, `size`) |
 | `city_stall_1` to `_8` | under cloths of eight colourings: greens, fish, cloth, pots, furs, bread, amber and beads, honey (`goods` in the row). The seller stands behind, at -z |
 | `city_awning_1` to `_5`; `city_sign_shoe` `_jug` `_comb` `_hammer` `_fish` `_bread` `_horn` `_barrel` `_skein` `_anchor` `_key` | hang them at the row's `awnings` and `signs`: their fastening is at 0 |
 | `city_laundry_1` `_2` | washing on a line, 4.6 and 6.2 m between its ends along x, hung at 0 (4 m over a lane) |
