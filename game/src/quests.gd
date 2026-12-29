@@ -77,6 +77,7 @@ static func _state(id: String) -> String:
 
 ## Looked at whenever something has happened, until nothing moves: first what is done, then what opens.
 static func look(quiet := false) -> void:
+	if Arena.here or Grounds.on(): return      # nobody has asked him anything there, whatever goes into his bag
 	if _busy or Play.S.is_empty(): return
 	_busy = true
 	var again := true

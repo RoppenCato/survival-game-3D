@@ -175,7 +175,7 @@ static func guard(h: Hero, k: String, give: Dictionary) -> void:
 	var brand: bool = h.in_hand.get("L") == "torch"
 	h.guarding = true
 	if Strokes.AIM.has(k) and give.is_empty() and not brand:      # with a spear and a throwing axe the right button aims; the shield stays before him
-		h.stance = Strokes.AIM[k]
+		h.stance = Strokes.AIM["spear" if h.in_hand.get("R") == "javelin" else k]
 		h.pitch = -Main.it.view.pitch * 0.8
 		return
 	if k in Arms.TWO:
@@ -219,7 +219,7 @@ static func crossed(h: Hero, _cocked: float, _dt: float) -> void:
 
 ## The bow upright, its back to the mark and its belly to the drawing hand, while he aims and as he looses; at his side it hangs along his way.
 static func bow(h: Hero, aim: bool, draw: float) -> void:
-	if not h.in_hand.get("L", "") in ["bow", "elmBow"] or h.fixed != null or h.swim or h.down or h.heavy or not h.dash.is_empty(): return
+	if not h.in_hand.get("L", "") in ["bow", "elmBow", "hornBow"] or h.fixed != null or h.swim or h.down or h.heavy or not h.dash.is_empty(): return
 	var n: String = h.one.get("name", "")
 	if n != "" and n != "bow_shoot" and n != "hit": return
 	if not aim and n != "bow_shoot":
