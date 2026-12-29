@@ -26,6 +26,8 @@ No line names a season or a gift, but for what is taught (below); `{n}` never be
 **Small quests teach, or give a thing worth keeping (Robin, 2026-12-29: "Quests shouldnt reward things like '10 arrows' etc. It should make more sense"):** none is about arrows and none pays in them, the story's bow quests neither. The rest here is mine.
 - **Five cut up at a table, then where the beast fell, for half** (the quest is Robin's): Arnor teaches the boar, a farmer the deer, a weaver the wolf. How it is done is said in `done`, the one place a line tells of what one gets.
 - **Ten felled with a thrown axe** (Robin's): a smith gives his father's axe head, cut with a mark. The rune is **the Stray** (`axeback`): thrown out, and always back. It is not the Homecoming, which is charged with blood.
+- **Two dishes:** venison in leaves (home water; angelica was held to be good for the chest, so it gives breath) and reindeer stew (Bergljot in Skuggaby; it keeps the cold out). What they give in numbers is Angus, GD's.
+- **The lost necklace** (Robin's quest): amber, thrown into the wolves' cave by the asker's own mother after something the father did; nobody tells what. That is why he may keep it. Folk hold amber to keep one well; no line says it does.
 
 **The red figures in the old cave (Duncan drew them, the lore is mine, 2026-12-28; Robin has not judged it):** people drew them before there were sails, so the ship has a crew and no mast; nobody knows who they were.
 The tall one is a troll, folk would say; no line says so, and the game never does. The hand in the clay and the heap of bones are the trolls', from before they went north, and get no words: they say it themselves.
