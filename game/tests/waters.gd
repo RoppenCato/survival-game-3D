@@ -47,7 +47,8 @@ func _home() -> void:
 	var tree: Dictionary = Things.grow.filter(func(d): return d.k == "tree" and d.l == 1 and Vector2(d.x - 378.0, d.z - 186.0).length() < 90.0)[0]
 	Gather.gone(tree)
 	Play.S.hp = 71.0
-	Play.S.lib = {"catFoot": 1}
+	Runes.put_off(Play.S.rune_on.back())      # (he sets out with three)
+	Runes.learn("catFoot")
 	was = {"cloth": _in_chest("sailcloth"), "tree": tree.id, "gone": Play.S.gone.size(), "bag": _bag(), "t": Play.S.day.t, "n": int(Play.S.day.n), "quests": Play.S.quests.size(), "built": Play.S.built.size()}
 	Crossing.sets_out(Ship.at().x, Ship.at().z)
 	await _sail_off(Vector2(0, 1))
@@ -82,7 +83,7 @@ func _over() -> void:
 	want(card and Play.S.follow == "quest.south", "the end card stood once, and he follows %s" % Play.S.follow)
 	var c := Land.coast(h().p.x, h().p.z)
 	want(c < (-30.0 if Waters.it.has("landfall") else -150.0) and c > -260.0, "%.0f m off its shore" % -c)
-	want(_bag() == was.bag and Play.S.hp >= 71.0 and Play.S.hp < 100.0 and Play.S.lib.has("catFoot") and Play.S.name == "Leif", "with all he had: %s" % _bag())
+	want(_bag() == was.bag and Play.S.hp >= 71.0 and Play.S.hp < 100.0 and Runes.on("catFoot") and Play.S.name == "Leif", "with all he had: %s" % _bag())
 	want(absf(fposmod(Play.S.day.t - was.t, 24.0) - Crossing.HOURS) < 0.2, "%.1f hours have gone" % fposmod(Play.S.day.t - was.t, 24.0))
 	want(Play.S.gone.is_empty() and Play.S.built.is_empty() and Play.S.places.has("home") and Play.S.places.home.gone.size() == was.gone, "nothing of home water is here; it is laid by")
 	await pic("out_of_mist", {"dist": 11.0, "pitch": 0.12})

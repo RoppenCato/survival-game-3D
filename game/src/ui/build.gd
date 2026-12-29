@@ -1,7 +1,7 @@
 class_name UiBuild
 extends UiPanel
 ## The board of pieces, up while Builder.is_open: every kind he can build as a picture with its price, in groups, all at once. A press takes it in hand
-## and he is back at his building. The right button, Tab or Escape shuts it.
+## and he is back at his building; 1 to 6 with the pointer on one puts it in that place of his six. The right button, Tab or Escape shuts it.
 
 const TILE := Vector2(104, 102)
 const GAP := 6.0
@@ -39,6 +39,11 @@ func _take(k: String) -> void:
 	Snd.say("take", 0.5)
 	Builder.choose(k)
 	Builder.close_board()
+
+## The six have changed: drawn anew where they lie, so that the pointer keeps the tile it is on.
+func again() -> void:
+	for t in _tiles: t.queue_redraw()
+	_plate.queue_redraw()
 
 func refresh() -> void:
 	for t in _tiles:
@@ -89,7 +94,10 @@ func _tile(k: String, at: Vector2) -> void:
 	b.set_meta("k", k)
 	b.name = "piece_" + k
 	b.draw.connect(_paint_tile.bind(b, k))
-	b.mouse_entered.connect(func(): Snd.say("tap", 0.14, 1.5))
+	b.mouse_entered.connect(func():
+		Builder.over = k
+		Snd.say("tap", 0.14, 1.5))
+	b.mouse_exited.connect(func(): if Builder.over == k: Builder.over = "")
 	for s in [b.mouse_entered, b.mouse_exited]: s.connect(b.queue_redraw)
 	_tiles.append(b)
 
@@ -116,5 +124,7 @@ func _paint_tile(b: Button, k: String) -> void:
 		UiLook.draw_icon(b, i, Vector2(x + 9.0, 89.0), 19.0)
 		UiLook.write(b, str(cost[i]), Vector2(x + 19.0, 94.0), 14, UiLook.BRIGHT if Play.count(i) >= cost[i] else UiLook.SHORT, UiLook.bold, 0.0, 1.6)
 		x += 19.0 + UiLook.wide(str(cost[i]), 14, UiLook.bold) + 7.0
+	var place := Builder.six().find(k)
+	if place >= 0: UiLook.write(b, str(place + 1), Vector2(8.0, 18.0), 14, Color(UiLook.GOLD, 0.95), UiLook.bold, 0.0, 1.5)
 	if k == Builder.k: b.draw_rect(r.grow(-1.5), UiLook.GOLD, false, 2.4)
 	if Play.S.seen.has("pieces") and not Play.S.seen.has("p_" + k): UiLook.put(b, "new", Vector2(TILE.x - 11.0, 12.0), 0.9)

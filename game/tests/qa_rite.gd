@@ -81,7 +81,7 @@ func _begin() -> void:
 	await _offer()
 	if not await use("Hold the blót"): say("!! no blót to hold: " + label())
 	await stones_up()
-	want(Runes.riting() and Rite.up.size() == 3, "three stones stand: %s" % [Rite.up.map(func(q): return q.id)])
+	want(Runes.riting() and Rite.up.size() == Runes.OFFERS.deer, "two stones stand for a deer: %s" % [Rite.up.map(func(q): return q.id)])
 
 func _take_one() -> bool:
 	var q: Rite.Stone = Rite.up[Rite.up.size() - 1]
@@ -94,7 +94,7 @@ func _whole() -> void:
 	want(await _take_one(), "he takes one")
 	await rite_over()
 	want(not Runes.riting() and main.gale < 0.01, "the storm is over: riting %s, storm %.2f" % [Runes.riting(), main.gale])
-	want(Play.S.lib.size() == 1 and Play.S.c1.get("due") == 1, "a rune is his, and the season is to turn")
+	want(Play.S.runes.size() == 1 and Play.S.c1.get("due") == 1, "a rune is his, and the season is to turn")
 	Play.new_day(null)
 	await secs(1.0)
 	want(Play.S.season == "autumn", "and turns: " + Play.S.season)
@@ -145,11 +145,11 @@ func _struck() -> void:
 	await secs(0.1)
 	Fight.struck(3.0, w, {})
 	await rite_over()
-	want(Play.S.lib.size() == 1 and not Runes.riting(), "struck as he takes it, it is his")
+	want(Play.S.runes.size() == 1 and not Runes.riting(), "struck as he takes it, it is his")
 	Beasts.gone(w)
 
 func _all() -> void:
-	for id in Runes.DEF: Play.S.lib[id] = 1
+	for id: String in Runes.DEF: Play.S.runes[id] = 1
 	await _offer()
 	want(await use("Hold the blót"), "with every rune his the blót can be held")
 	await until(func(): return Runes.riting(), 5.0)
@@ -161,7 +161,7 @@ func _poor() -> void:
 	await _offer()
 	want(not Play.S.c1.has("own") and Fight.carrying() != null, "too early he keeps the beast on his shoulders")
 
-## Every beast calls up its own strength; what the scene hands over is his, awake in its place, stands behind the altar, and does what it does in the ring.
+## The better the beast, the more there is to choose from; what the scene hands over is his, active, and its stone stands behind the altar.
 func _beasts() -> void:
 	for kind: String in ["boar", "deer", "wolf", "bear", "troll"]:
 		await _afresh()
@@ -169,13 +169,13 @@ func _beasts() -> void:
 		want(Play.S.c1.has("own") and Play.S.c1.own.k == kind, "a %s lies on his altar" % kind)
 		if not await use("Hold the blót"): say("!! no blót to hold: " + label())
 		await stones_up()
-		var how: String = Runes.how_strong(kind)
-		want(Rite.up.size() == 3 and Rite.up.all(func(q: Rite.Stone) -> bool: return Runes.DEF.has(q.id) and Runes.DEF[q.id].how == how), "it calls up three %s ones: %s" % [how, Rite.up.map(func(q: Rite.Stone) -> String: return q.id)])
+		var n := mini(Runes.OFFERS.get(kind, 4), Rite.SPOTS.size())
+		want(Rite.up.size() == n and Rite.up.all(func(q: Rite.Stone) -> bool: return Runes.DEF.has(q.id) and not Runes.DEF[q.id].has("world")), "it calls up %d: %s" % [n, Rite.up.map(func(q: Rite.Stone) -> String: return q.id)])
 		await pic("beast_" + kind)
 		var id: String = Rite.up[Rite.up.size() - 1].id
 		want(await _take_one(), "he takes %s" % Runes.called(id))
 		await rite_over()
-		want(Play.S.lib.keys() == [id] and Runes.on(id), "and it is his, awake as his %s" % Runes.PLACE[Runes.DEF[id].slot].to_lower())
+		want(Play.S.runes.keys() == [id] and Runes.on(id), "and it is his, and active")
 		await secs(2.0)
 		want(Runes._shelf.size() == 1 and Runes._shelf[0][0] == id, "its stone stands behind the altar")
 
@@ -194,7 +194,7 @@ func _year() -> void:
 		await rite_over()
 		Play.new_day(null)
 		await secs(14.0)
-		want(Play.S.season == s and Sky3.season == s, "it is %s: health %.0f, runes %d, day %d" % [s, Play.S.hp, Play.S.lib.size(), Play.S.day.n])
+		want(Play.S.season == s and Sky3.season == s, "it is %s: health %.0f, runes %d, day %d" % [s, Play.S.hp, Play.S.runes.size(), Play.S.day.n])
 		want(not Runes.due(), "and the next is not at its end yet")
 		Play.S.day.n += 6
 		want(Runes.due(), "but six days on it is")

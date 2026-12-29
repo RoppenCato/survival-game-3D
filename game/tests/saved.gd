@@ -24,9 +24,9 @@ func _live() -> void:
 	Play.S.season = "winter"
 	Play.S.turned = 5
 	Play.S.day = {"n": 7, "t": 14.5}
-	Play.S.lib = {"catFoot": 1, "bloodlust": 1}
-	Play.S.bound = {"foot": "catFoot", "hand": "bloodlust"}
-	Play.S.runes.ar = 1
+	Play.S.runes = {"catFoot": 1, "height": 1, "ar": 1}
+	Play.S.rune_on = ["catFoot", "height"]
+	Play.S.rune_wait = {"height": 600.0}      # (longer than any: it must not be run out while the test looks)
 	Play.S.hp = 63.0
 	Play.S.quests["quest.home"] = {"s": "open", "shown": [], "day": 6}
 	Quests.follow("quest.home")
@@ -175,7 +175,7 @@ func _look() -> void:
 
 func _sum() -> Dictionary:
 	var S: Dictionary = Play.S
-	var o := {"name": S.name, "day": S.day.n, "hour": roundi(S.day.t), "season": S.season, "turned": S.turned, "health": roundi(S.hp), "library": S.lib, "awake": S.bound, "gifts": S.runes.keys(), "gear": S.gear, "bag": bag(),
+	var o := {"name": S.name, "day": S.day.n, "hour": roundi(S.day.t), "season": S.season, "turned": S.turned, "health": roundi(S.hp), "runes": Runes.known(), "active": S.rune_on, "waiting": S.rune_wait.keys(), "gear": S.gear, "bag": bag(),
 		"quests": S.quests, "in the book": Quests.open_list().map(func(q): return q.title), "follows": Quests.followed(), "step": S.q, "chapter": S.c1, "gone": S.gone.size(), "mended": S.mend.size(), "wears": str(h().wear)}
 	o.dyed = [S.get("dye"), S.get("paint"), S.get("sheaf"), S.get("trade"), h().wear]
 	o.at = "%.0f %.0f" % [h().p.x, h().p.z]

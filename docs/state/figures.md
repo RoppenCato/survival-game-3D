@@ -42,7 +42,7 @@ movement's time across, views down. `figs=list` names every figure, movement and
 ## The hero (`game/src/hero.gd`)
 
 He reads `Main.it.hands` and does the moving; what he strikes is `src/fight.gd`'s. The files round him: `body.gd` (the body laid over the movements), `strokes.gd`
-(stands and strokes as poses), `hang.gd` (braids, capes; a hood tucks his hair away).
+(stands and strokes as poses), `hang.gd` (braids, capes; a hood that is up tucks his hair away).
 
 **A cloak of wool** (`cloak`, `cloak_trim`: Hallveig, Old Aslak, Eadric, a ship's captain) hangs on the same nine bones as the hero's capes, `capeL1` to `capeR3`. `Man._cloak` lets `Hang.swing_cape`
 carry it within `CLOAK`, 25 m of the eye; further off it stands as it was made. What `Man` sets for it: `weight` 0.6 (it goes with him and falls straight, the hero's fur, 0, flies after), `between`
@@ -71,14 +71,20 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 
 - **The blows with a blade are made with the whole body** (Robin, 2026-12-28: "shouldnt he be swinging more with his body and doing it more naturallyt? Now it kinda looks like he is waving a wand").
   `Strokes.whole(o)` makes a track out of lines of its own for each part of him (`h` hips, `hr` their turn, `c` chest, `fL fR` feet, `R` the hand **from his chest**, turning with it, and the blade's way,
-  `L` the shield, `B` the left hand when it is empty), so that they need not come at the same time. The order, measured: hips quickest 50 ms before the mark (the third 107), chest 18 to 57, hand 20 to 57, the point
+  `L` the shield, `B` the left hand when it is empty and the way of its elbow), so that they need not come at the same time. The order, measured: hips quickest 50 ms before the mark (the third 107), chest 18 to 57, hand 20 to 57, the point
   last, 2 to 40. The blade trails the hand by 30 to 70 degrees, then whips past it. Before this all of it peaked in one frame, and the arm was out straight.
   The three light ones: `CUT1` from over the right shoulder down to low left; `CUT2` begins there and rises across the breast to high right; `CUT3` begins there, goes over his head with a long step and ends low
   right. `HEAVY` goes from back over his right shoulder down through the mark and out low on the left, `CLUB` (axe, cudgel) comes short from beside the ear. They land when they did (`hit` and the lengths in `fight.gd` are untouched).
   **With a shield on his arm** (Robin, 2026-12-29: "The left arm is acting weird when fighting with a shield") the shield is his shoulder's: one place from his chest (`HELD`; `DRAWN` as the blade comes round before
   it), the elbow bent and behind it, and it goes round as he does: before him while he winds up, by his left side when the blow has gone by. `_armed` stops his chest sooner after the blow (0.62 of the turn), and the
   blade with it. In every stroke the elbow is between 66 and 113 degrees, and the shield moves 4 to 10 cm in a sixtieth by his chest at the quickest (13 as the second cut comes after a pause); the blade comes no
-  further in over its rim than 4 cm, for two sixtieths of that cut. Before this the arm was sent behind him, all but straight (168), 37 cm in one sixtieth. With the left hand empty the arm goes back instead (`Track.bare`).
+  further in over its rim than 4 cm, for two sixtieths of that cut. Before this the arm was sent behind him, all but straight (168), 37 cm in one sixtieth.
+- **The free arm fights too** (Robin, 2026-12-29: "His left arm is just hanging dead when attacking. That also looks weird"; Built, not Checked). Its lines were there and never played: the track without a shield said it was one hand's, and the body let the left hand go. Now (`Track.bare`, `free`):
+  - **each blow has its own** (mine): as he winds up for a cut the hand is up before his breast, and it is thrown back and out to his left as the blade comes round; over the head it is high before him and is pulled down to his side; at a stab it reaches at the mark and is drawn in; axe and club the same, shorter; the heavy blow
+    wider; in a throw it points at the mark. It comes down without a jump into the stand or the run.
+  - **Its place is said from his chest and goes with it** (`A.rode`, `loose` in `Body._arm`), as does the torch when he has one there: that arm goes 0.55 as far, the flame up (`Stance._brand_aside`). An elbow's way must lie well across the arm (50 degrees or more), or the elbow flips from one side to the other; bent forward as he is, "back" from his chest is up.
+  - Measured (`bot=free_hand`, all light and heavy blows, leaps and throws, standing, running, sprinting): the hand goes 0.16 m or more about his chest in each (it hung at his thigh), is never nearer the middle of his trunk than 0.15 m, the elbow between 35 and 150 degrees, the quickest sixtieth 7 cm, 9 with a torch.
+  - **The other men who have no shield** (the farmer with his cudgel, and whoever has lost his) have it too, and stand with that hand before them (`Ways.bare`); their thrust has one of its own.
 - **On the move** the legs run on, and he still turns his hips (72 in a hundred), sinks (55) and takes a step a third longer (`Body.wr`). At something low he bends, less into a blow that comes down by itself
   (`BENDS` in `stance.gd`), or the point went into the ground.
 - **The other men strike with the same tracks** (`ways.gd`; the berserk's left hand is the right one turned round). Their blade meets his chest on the frame that counts in 20 of 22 blows; in the two others, begun far off, one frame before.
@@ -100,7 +106,7 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   and `_wrist` bends the hand no further than 50 degrees over or under, 28 to the thumb, 40 to the little finger; the forearm turns 80. A haft keeps the way it points and may roll in the hand, a shield keeps its face and may turn in its
   own plane, and up to 18 degrees a haft slips in the fist (`slip`, laid on by `Fig.hang`). **An empty hand with nothing said of how it is turned lies as its forearm does**: leave `y` and `x` out of the pose.
 - **What he holds lies in the hollow of the fist** (`Fig._hands`), and slants across the palm: with a straight wrist it stands 70 degrees to the forearm. It lay 1.6 cm out at the finger ends, and the left hand's 20 degrees off.
-- **Carried at a run** (`Stance.HIGH`, `Ways.RUN`): the hand is by the hip with the thing forward and has 0.45 of the arm's swing (`with` in a reach). Walking (`LOW`) the arm swings and only the wrist is told. Sneaking, the shield
+- **Carried at a run** (`Stance.HIGH`, `UPRUN`, `Ways.RUN`): the hand is before the hip with the thing forward, its place said from his chest (`cp` in a reach), and has 0.6 of the arm's swing, a spear 0.35 (`with`), the elbow beside him and not behind. Walking (`LOW`) the arm swings and only the wrist is told. Sneaking, the shield
   is low before him (`SIDELOW`).
 - **The blow gathered while the button is held** (Robin, 2026-12-28: "It looks weird when charging an attack with a sword"; and again the day after, with a picture: "Looks really weird"): the swordsman's guard over the right
   shoulder. His hand is beside his brow, the elbow out from the shoulder at its height, the blade back over the shoulder and up behind him, so the wrist is all but straight (the haft 64 degrees to the forearm; it was 22, folded
@@ -154,6 +160,20 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   and taken away, so the numbers in the table are what is seen. The hips turn with the forward leg and drop on the side of the leg in the air, the spine follows bone after bone, the chest goes against them a little later, the head last and
   least; he gives as he lands; the shoulders go with the arms. He leans from the ankles. All the numbers are mine.
 - **His weight goes over** (`_weight`): he leans into a start and a turn, back as he stops, and comes to rest on a spring, the chest after the hips. Not in a dodge.
+- **His arms go beside and before him** (Robin, 2026-12-29: "His arms are moving a little behind his body when running, it looks a bit weird"; Built, not Checked). Two causes: the movements' own arms swing about a point behind his shoulder (their middle 13 to 15 degrees back) and an eighth of a stride late, and what he
+  carried was placed from the ground, so that he leant forward and left it behind. `Back.arms` turns the upper arms and elbows after the shoulders, so that jog, run and sprint have the middle, the width and the moment a runner has (`Back.ARMS`: numbers mine, after how men run: the hand from the hip to the breast, the elbow at a right angle);
+  walking and sneaking keep their own. `Body.arms` says how much, anew each frame: 1, 0.58 with the shield on his back, 0.3 in a wool cloak. It costs 0.009 ms for twelve men.
+  Before and after (`bot=swing`; the upper arm's middle against his trunk, + forward; the hand before the middle of his trunk, its middle, in cm):
+
+  | | run | sprint |
+  | --- | --- | --- |
+  | an empty hand | -13 to -2 degrees, 17 to 26 cm | -15 to -1, 14 to 24 |
+  | sword or axe | -34 to -11, 14 to 24 | -37 to -12 |
+  | spear | -43 to -15, 6 to 19 | |
+  | the shield's arm | -30 to -14, 17 to 22 | |
+  | torch | -15 to 9 | -24 to -8 |
+
+  Uphill, backwards and aside give the same. Never are both hands behind him.
 - **What stays as it was:** the feet (`_leg` puts them back where the movement has them), the archer (`Body.alive` 0 while he aims), blows and guard (a posed chest keeps 0.3, the hips step more tightly), half of it under a load or a low roof.
   With a shield on the arm his chest leans and bends 0.3 less and the arm takes up 0.42 of the rest (`steady`). The eye follows where he stands, not his bones. Standing he breathes and shifts his weight as before.
 - **People have it too**, by `Man`, at no cost that can be measured.
@@ -232,7 +252,7 @@ A foot's pace and the place in the step are read out of the movements once for e
 Beyond 38 m he goes by his movements alone; out of sight nothing is worked out. A spear or a staff then stands upright beside him by itself (`_plants`): it pointed at the ground, for no hand is led there.
 
 **Where the hands lie when folk stand about** (`Ways.STANDS`, by calling in `HANDS`): on the hips, one at the belt, folded, clasped, hanging. The places are measured on the clothes, the palms flat on the hips and going with them; a woman's waist is narrower and has places of her own (`beltF`, `thumbF`).
-**The south's watch** wear an iron cap or a hood while they stand or walk their post (`Folk._on_watch`), the jarl's men off duty go bare-headed.
+**The south's watch** wear an iron cap or a hood drawn up while they stand or walk their post (`Folk._on_watch`), the jarl's men off duty go bare-headed.
 
 ## The beasts (`game/src/paws.gd`)
 
@@ -298,7 +318,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | --- | --- |
 | `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
 | `backs` (`W=480 H=270`; `pic=1 W=640 H=640 ground=build eyes=back,side,quarter` for pictures; `old=1` his back as it was, with any test) | `go` (the table above), `over` (setting off, stopping, turning about, ...: the biggest jump; `way=stops`), `raw` (what the movements have), `look` (the game's own eye); `gaits=walk,run,...`, `wear=rags,leather,wolf,bear`, `with=ironSword shield=1` |
-| `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `bare=1` no shield, `at=wolf` one to strike at |
+| `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `bare=1` no shield, `torch=1` a torch in that hand, `at=wolf` one to strike at |
 | `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only; the numbers are in `ways`): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `wrists` (`W=480 H=270`; `pic=1` for pictures, `eye=side,left,front,back,game,R1,R2,R3,L1,L2,L3`, `cells=8`) | `go`, `blows`, `wind`: the angle between forearm and hand, frame by frame, with every kind in hand; `with=woodSword,stoneAxe,...`, `arm=shield,bare`, `gaits=run,sprint,...`; `<<` marks what no wrist does |
 | `feats` (`W=600 H=600`; `eye=wside,wfront,wback,game,...`, `cells=18 gap=2`) | `leap`, `throw`, `hold`, `blows`, `work` (felling, breaking stone, hammering), `cross` (the crossbow aimed, loosed and loaded; `walk=1` while he goes): pictures of what goes beyond the common blows; `measure=1 all=1` how far his wrists bend in them instead, `frames=1` each sixtieth with elbow and hand |

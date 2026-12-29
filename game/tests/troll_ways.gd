@@ -385,4 +385,4 @@ func _use() -> void:
 		var of: Array = Goods.RECIPES.filter(func(r: Dictionary) -> bool: return r.c.has(it)).map(func(r: Dictionary) -> String: return r.it)
 		want(it in ["silver", "stone"] or not to.is_empty() or not of.is_empty() or Runes.HEART.has(it), "%s: bought by %s for %d, made into %s%s" % [it, to, Trade.offer(it).s, of.slice(0, 5), ", laid on an altar as a %s's" % Runes.HEART[it] if Runes.HEART.has(it) else ""])
 	want(Trade.wants("skjalm", "trollTooth"), "the tooth has a buyer")
-	want(Runes.how_strong(Runes.HEART.trollHeart) == "wild", "a troll's heart calls up the wild ones")
+	want(Runes.offer(Runes.HEART.trollHeart).size() == Runes.offer("bear").size(), "a troll's heart is worth as much to the storm as the bear")

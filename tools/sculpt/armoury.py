@@ -355,9 +355,36 @@ def lip(f, n=15, off=-.004):
     top = [rays(f, V(x, -.02, HC[2] + .0101 * 16)[None], V(0, -.80, .60)[None], off, .02, .25)[0] for x in np.linspace(.055, -.055, 7)]; E = np.array(ring_[0] + top + ring_[1][::-1])
     for _ in range(2): E = np.stack([np.convolve(np.pad(E[:, a], 1, 'edge'), [.25, .5, .25], 'valid') for a in range(3)], 1)
     return E
+def down(p):
+    """how a hood goes that lies on his shoulders: its cape with them, the folds and what hangs behind with his back, a little with the neck, and never with the head"""
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; e = ss(.100, .155, x + .3 * np.maximum(0, 1.46 - z)) * (1 - ss(.08, .13, y) * ss(.130, .090, x)); nk = ss(1.530, 1.600, z) * .30 * (1 - e); n_, W_ = weights(p - V(0, 0, .030)); o = {a: W_[i] * e for i, a in enumerate(n_)}
+    for a, w in (('Neck', nk), ('Spine2', 1 - e - nk)): o['mixamorig:' + a] = o.get('mixamorig:' + a, 0) + w
+    return o
 @piece
 def woolHood():
-    """a hood of wool with a long tail, its cape over the shoulders"""
+    """a plain hood of wool worn down (Robin, 2026-12-29: "more discreet and basic. And be down so you can see his head/hair"): two soft folds round the neck, the hood itself fallen open behind, short, with a blunt end.
+    _cape is its narrow cape over the shoulders, a mesh of its own: under a cloak it is not seen and not drawn"""
+    U = fields((man_body, .022, dict(r=(.074, .072, .062)))); lo, hi = (-.27, -.20, 1.26), (.27, .27, 1.68); vx = .0050; zs = np.arange(1.70, 1.25, -.002)
+    def lie(x, y): v = U.at(np.stack([zs * 0 + x, zs * 0 + y, zs], 1)); return zs[np.argmax(v < 0)]      # how high his shoulders are there
+    f = Field(lo, hi, vx); A = np.linspace(0, 2 * np.pi, 41)
+    for i, (x, y0, y1, r, up, k) in enumerate(((.106, -.084, .104, (.017, .024, .031), .45, 0), (.079, -.060, .080, (.016, .018, .021), 1.1, .010))):       # two soft rolls, the inner on the outer
+        C = (1 - np.cos(A)) / 2; R_ = np.interp(C, [0, .5, 1], r); X_, Y_ = x * (1 + .04 * np.sin(3 * A + 2 * i)) * np.sin(A), lerp(y0, y1, C); Z_ = np.array([lie(a, b) for a, b in zip(X_, Y_)]) + R_ * up
+        for _ in range(3): Z_[1:-1] = (Z_[:-2] + 2 * Z_[1:-1] + Z_[2:]) / 4
+        g = Field(lo, hi, vx); g.chain(list(np.stack([X_, Y_, Z_], 1)), list(R_), .004); f.d = smin(f.d, g.d, k).astype(F) if i else g.d
+    f.chain([(0, .104, 1.540), (.003, .138, 1.482), (.007, .156, 1.424), (.010, .160, 1.386)], [.036, .034, .029, .019], .030, flat=2.75, up=(1, 0, 0))
+    f.ell((0, .076, 1.602), (.070, .054, .066), .012, cut=True)
+    bh = lambda Y: ss(.085, .135, Y); f.push(lambda X, Y, Z: bh(Y) * ss(.105, .050, np.abs(X)) * (.0050 * np.sin((Z - 5.5 * X * X + .25 * X) * 118 + 3.2 * noise(X * 7, Y * 5, Z * 5)) + .0022 * np.sin((Z - 4 * X * X - .5 * X) * 210 + 3 * noise(X * 11 + 3, Y * 7, Z * 8))) * ss(1.365, 1.40, Z) * ss(1.600, 1.560, Z))
+    f.push(lambda X, Y, Z: (1 - bh(Y)) * .0036 * np.sin(np.arctan2(X, Y - .02) * 8 + Z * 70 + 4 * noise(X * 7, Y * 7, Z * 6))); f.smooth(1)
+    G = np.stack(np.broadcast_arrays(*f.grid()[1:]), -1); u = U.at(G.reshape(-1, 3)).reshape(G.shape[:3]).astype(F); f.d = np.maximum(f.d, -(u - .002)).astype(F)
+    k = whole(f.mesh(0)); k = fewer(k, 5200, lambda p: .5 - .4 * (U.at(p) < .006), 2.0); dyed(k, f, None); x, y, z = k.p.T; k.c = k.c * (1 - .42 * ss(.050, .018, np.hypot(x / 1.7, (y - .104))) * ss(1.60, 1.575, z))[:, None]
+    # the cape: a hand's breadth over the shoulders, its hem turned and sewn
+    X, Y, Z = G[..., 0], G[..., 1], G[..., 2]; w = .0042 * np.sin(np.arctan2(X, Y - .02) * 11 + 4 * noise(X * 6, Y * 6)) * ss(1.52, 1.44, Z); q = Field(lo, hi, vx)
+    hem = lambda X, Y, Z: np.sqrt((X / 1.12) ** 2 + (Y - .012) ** 2 + (Z - 1.560) ** 2) - .184 - .008 * ss(0, .1, Y) - .004 * np.sin(np.arctan2(X, Y - .02) * 5 + 1)
+    q.d = np.maximum(np.maximum(u - .012 - .004 * ss(0, -.08, Y) - w, -(u - .002)), np.maximum(hem(X, Y, Z), np.maximum(Z - 1.62, .082 - np.sqrt(X * X + (Y - .014) ** 2)))).astype(F); q.smooth(1); c = whole(q.mesh(0)); c = fewer(c, 3400, lambda p: .5 - .4 * (U.at(p) < .006), 2.0); dyed(c, q, None); c.c = c.c * (1 - .30 * np.exp(-((hem(*c.p.T) + .012) / .0035) ** 2))[:, None]
+    return {'': [(k, down)], '_cape': [(c, down)]}
+@piece
+def woolHoodUp():
+    """the same worn up, with a long tail and its cape over the shoulders: those who stand watch in the night, and the north's people in the snow"""
     def more(f, X, Y, Z): f.chain([hcm(0, 11, 24.5), hcm(0, 17.0, 21), hcm(0, 20.0, 12), hcm(0, 20.4, 1), hcm(0, 19.4, -9)], [.050, .036, .026, .021, .016], .045); f.push(lambda X, Y, Z: .0045 * np.sin(Z * 70 + 5 * noise(X * 9, Y * 9, Z * 5)) * ss(1.62, 1.52, Z) * ss(1.38, 1.44, Z) + .004 * np.sin(np.arctan2(X, Y - .02) * 11 + 4 * noise(X * 6, Y * 6)) * ss(1.50, 1.42, Z))
     k, f, g, inn = hooded(.018, .003, .215, 1.335, .008, 7600, 1.14, more); dyed(k, f, None); k.c = k.c * np.where(inn, .55, 1)[:, None]; E = lip(f); T = [(lock(E, [.011, .012, .011], [.0065, .0070, .0065], lambda p: V(p[0], -.06, .02), 48, .1, 5), hoodgoes)]; T[0][0].paint(hx('#6b4a32')); return {'': [(k, hoodgoes)], '_trim': T}
 @piece
@@ -397,4 +424,4 @@ if __name__ == '__main__':
                 keepon(n + k, o)
             print(n, round(time.time() - t0, 1), 's', flush=True)
     elif A_[0] == 'join':
-        do_join(A_[1], list(PIECES), False); import mend; mend.COATS[:] = COATS; g = mend.Figure(A_[1]); mend.lap(g); g.save()
+        do_join(A_[1], A_[2:] or list(PIECES), False); import mend; mend.COATS[:] = COATS; g = mend.Figure(A_[1]); mend.lap(g); g.save()

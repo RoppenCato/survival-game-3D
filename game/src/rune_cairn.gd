@@ -4,10 +4,13 @@ extends RefCounted
 ## northern lights come down to it, and the rune is his. Then he lays the stone back. Small and still: one man, one stone, no storm (the rite is another thing: rite.gd). Mine, 2026-12-29.
 ## It stands wherever the mark `vardey.cairn` is (Waters.it.marks); the cairn itself is the water's own, as high as a man, and only its top stone is from here.
 
-const ID := "north"             ## the rune that lies in it
+const ID := "raven"             ## the rune that lies in it: one lifts off from there (one who has it from before finds another)
 const MARK := "vardey.cairn"
 const TALL := 0.50              ## the stone, from the ground when it stands
 const REACH := 2.3
+const N := 64                   ## points along the band of northern lights that comes down to it, as in shaders/rune_lights.gdshader
+const LIGHT := Color(0.42, 0.90, 0.58)      ## what it throws on him and on the land, softly
+static var _mesh: ArrayMesh
 
 static var _st := ""            ## where the stone is: "" on the cairn, "hands", "down" his to wake, "drinks", "his" to be laid back
 static var _m: MeshInstance3D
@@ -24,7 +27,7 @@ static func start() -> void:
 
 static func _mark() -> Array: return Waters.it.get("marks", {}).get(MARK, [])
 
-static func _done() -> bool: return Play.S.did.has("rune:world") or Runes.has(ID)
+static func _done() -> bool: return Play.S.did.has("rune:world")
 
 static func tick(dt: float) -> void:
 	_t -= dt
@@ -169,7 +172,7 @@ static func _bleed() -> void:
 ## The blood runs into the sign; a breath of nothing; then the gust, and the lights come down to the stone, stand on it, and go into him.
 static func _wakes() -> void:
 	var h: Hero = Main.it.hero
-	var S := {"gust": false, "his": false, "sky": null, "lamp": Lights.source(_m.position + _u * 0.4 + Vector3(0, 1.0, 0), 0.0, 9.0, RuneRoad.LIGHT, 0.2)}
+	var S := {"gust": false, "his": false, "sky": null, "lamp": Lights.source(_m.position + _u * 0.4 + Vector3(0, 1.0, 0), 0.0, 9.0, LIGHT, 0.2)}
 	_clk = 0.0
 	Snd.say(Fight._either("rune_fill", "drip"), 2.0)
 	RuneFx.add(Node3D.new(), 8.4, func(_n: Node3D, w: float, dt: float) -> void:
@@ -188,7 +191,7 @@ static func _wakes() -> void:
 			S.gust = true
 			h.turn_to = null
 			_gust()
-			S.sky = RuneRoad.strip()
+			S.sky = _strip()
 			(S.sky.material_override as ShaderMaterial).set_shader_parameter("ends", 0.0)
 		_flare(smoothstep(2.3, 3.6, _clk) * (1.0 - smoothstep(5.6, 8.2, _clk)))
 		if S.sky != null and is_instance_valid(S.sky):
@@ -198,8 +201,10 @@ static func _wakes() -> void:
 			S.his = true
 			_st = "his"
 			Snd.say(Fight._either("rune_take", "wake"), 3.0)
-			Runes.give(ID)
-			UI.card(Runes.called(ID), Runes.DEF[ID].x)
+			var id := ID
+			if Runes.has(ID): for q: String in Runes.DEF: if not Runes.has(q) and not Runes.DEF[q].has("world"): id = q
+			Runes.learn(id)
+			UI.card(Runes.called(id), Runes.does(id))
 			Play.did("rune:world")
 			Play.save())
 
@@ -223,13 +228,46 @@ static func _sky(m: MeshInstance3D, h: Hero) -> void:
 	var gone := smoothstep(3.0, 5.4, t)                          # and how much of it has run out at its foot
 	var foot := (_m.position + Vector3(0, 0.55, 0)).lerp(h.p + Vector3(0, 1.25, 0), smoothstep(2.6, 3.4, t))
 	var l := []
-	for i in RuneRoad.N:
-		var s := lerpf(down, 1.0, pow(i / float(RuneRoad.N - 1), 1.5))
+	for i in N:
+		var s := lerpf(down, 1.0, pow(i / float(N - 1), 1.5))
 		var sway := (sin(s * 5.2 + _clk * 0.5) * 13.0 + sin(s * 11.0 - _clk * 0.8) * 4.0) * smoothstep(0.0, 0.35, s)
 		var at := foot + Vector3(sway, 62.0 * pow(s, 0.82), -95.0 * pow(s, 1.25))
 		var on := foot + Vector3((sin((s + 0.01) * 5.2 + _clk * 0.5) * 13.0 + sin((s + 0.01) * 11.0 - _clk * 0.8) * 4.0) * smoothstep(0.0, 0.35, s + 0.01), 0, -95.0 * pow(s + 0.01, 1.25))
 		l.append([at, -s * 110.0 - gone * 30.0, atan2(on.x - at.x, on.z - at.z), lerpf(0.16, 5.5, pow(s, 0.8))])
-	RuneRoad.draw(m, l, _clk, smoothstep(0.0, 0.4, t) * (1.0 - gone) * 0.95)
+	_draw(m, l, _clk, smoothstep(0.0, 0.4, t) * (1.0 - gone) * 0.95)
+
+## The band: one strip of fixed points, moved by its shader.
+static func _strip() -> MeshInstance3D:
+	if _mesh == null:
+		var p := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var ix := PackedInt32Array()
+		for i in N:
+			for j in 4:      # the foot of the left curtain, the band's two edges, the foot of the right one
+				p.append(Vector3.ZERO)
+				uv.append(Vector2(i, j))
+			if i: for j in 3: ix.append_array([i * 4 - 4 + j, i * 4 - 3 + j, i * 4 + j, i * 4 - 3 + j, i * 4 + 1 + j, i * 4 + j])
+		_mesh = RuneFx._made(p, uv, ix)
+	var m := RuneFx._bare(_mesh, RuneFx.mat("rune_lights", 5))
+	m.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+	RuneFx.it.add_child(m)
+	return m
+
+## l: [[where, how far along, which way it goes, how many times as wide], ...], the front first.
+static func _draw(m: MeshInstance3D, l: Array, clk: float, k: float) -> void:
+	var a := PackedVector4Array()
+	var b := PackedVector4Array()
+	for i in N:
+		var q: Array = l[mini(i, l.size() - 1)]
+		var w: float = q[3] if q.size() > 3 else 1.0
+		a.append(Vector4(q[0].x, q[0].y, q[0].z, q[1]))
+		b.append(Vector4(cos(q[2]) * w, -sin(q[2]) * w, w, 0))
+	var mat: ShaderMaterial = m.material_override
+	mat.set_shader_parameter("pts", a)
+	mat.set_shader_parameter("sides", b)
+	mat.set_shader_parameter("clk", clk)
+	mat.set_shader_parameter("k", k)
+	mat.set_shader_parameter("night", Sky3.now.night)
 
 ## The sky's own northern lights flare up with them, where a water has them on such a night (src/aurora.gd, Roy's; asked by its path, for it is not in every version yet).
 static func _flare(k: float) -> void:

@@ -29,7 +29,6 @@ static var _pack := []          ## the last that came
 static var _seen_t := 0.0
 
 static func c() -> Dictionary: return Play.S.c1
-static func holds(r: String) -> bool: return Play.S.runes.has(r)
 static func riting() -> bool: return Rite.village() or Runes.at_rite()
 static func old_man() -> Variant: return _old
 
@@ -443,7 +442,7 @@ static func _stand(name: String, tall: float, at: Vector3, turn: Vector3) -> Mes
 
 static func _take_rune() -> void:
 	Play.converse("Hallveig", Text.lines("line.blot.rune"), func():
-		Play.S.runes.ar = 1
+		Runes.learn("ar")
 		c().blot = 3
 		c().rite = 0
 		c().due = 1
@@ -451,7 +450,7 @@ static func _take_rune() -> void:
 		Play.wear()
 		_stone = {}
 		Rite.give()
-		Play.later(2.4, func(): UI.card("Ár", "Plenty. What you gather with your hands gives one more."))
+		Play.later(2.4, func(): UI.card(Runes.called("ar"), Runes.does("ar")))
 		Play.did("rite")
 		Play.save())
 
@@ -535,8 +534,8 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if _stone and c().get("rite") and Play.talk == null and _dist(_stone, p) < 2.4: add.call("Lay your hand on the stone", _stone.x, _stone.y + 1.95, _stone.z, -1.0, _take_rune)
 	for s in Build.pieces:
 		if s.k in ["claim", "claim2"] and _dist(s, p) < 2.3: _at_stone(s, add)
-		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "make"))
-		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "make"))
+		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "at:loom"))
+		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "at:" + s.k.replace("charClamp", "clamp")))
 	for f in Village.fires:
 		if f.get("big") and int(f.get("l", 0)) != 3 and _dist(f, p) < 2.6:
 			if pot_has_more(): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.9, _pot)
@@ -718,11 +717,11 @@ static func _lay_old_stone() -> void:
 
 static func _strong() -> void:
 	Play.converse("", [Text.lines("line.rune.strong-back")[1]], func():
-		Play.S.runes.strong = 1
+		Runes.learn("strong")
 		c().oldman = 2
 		if _old_stone: _old_stone.queue_free()
 		_old_stone = null
-		UI.card("Bear strength", "What you carry on your shoulders does not slow you.")
+		UI.card(Runes.called("strong"), Runes.does("strong"))
 		Snd.say("wake", 5.0)
 		Play.save())
 
@@ -787,19 +786,14 @@ static func may_build(k: String) -> bool:
 		"copperLamp": return Play.S.did.has("gave:bell:grima")
 	return true
 
-## Why it may not be laid there, or "".
-## Nobody builds in a village where people live, unless its ground is his (Robin, 2026-12-28). Gives the word for it, or "".
-static func theirs(x: float, z: float) -> String:
-	for p in Village.places:
-		if p.role == "ruin": continue
-		var b: Array = p.box
-		if x > b[0] - 8.0 and x < b[2] + 8.0 and z > b[1] - 8.0 and z < b[3] + 8.0 and not mine({"x": x, "z": z}): return "This is %s, and not yours to build in" % p.name
-	return ""
+## Nobody builds in a village where people live (Robin, 2026-12-28), on the ground they use; an empty field beside it is free. Gives the word for it, or "".
+static func theirs(x: float, z: float) -> String: return TheirGround.why(x, z)
 
+## Why it may not be laid there, or "". A claim stone's ground never has a house of others in it.
 static func refuse(g: Dictionary) -> String:
 	match g.k:
 		"butch": return "" if mine(g) else "Only on your own ground"
-		"claim": return "That is their ground" if Village.place_at(g.x, g.z, 70) and _dist(g, {"x": -9.0, "z": 17.0}) >= 70.0 else ""
+		"claim": return "Too near their houses" if TheirGround.by_a_house(g.x, g.z, GROUND) else ""
 		"altarO": return "Under the open sky" if _roofed(g) else ""
 		"slip", "yardP":
 			var why = Ship.refuse(g)
@@ -811,7 +805,6 @@ static func refuse(g: Dictionary) -> String:
 static func tick(dt: float) -> void:
 	if it == null: return
 	_wolf_goes()
-	Runes.tick(dt)
 	if Cave.inside(): return
 	_packs(dt)
 	_seen_t -= dt

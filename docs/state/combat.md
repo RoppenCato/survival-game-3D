@@ -14,7 +14,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 | `game/src/kin.gd` (`Kin`), `digest.gd` (`Digest`) | What the beasts of the south and the north have more; where an arrow goes in; the stag at bay. What he eats while hunted |
 | `game/src/edge.gd`, `bits.gd` | The blade's sweep, the marks, the parry's ring; blood, splinters, sparks |
 | `game/src/arena.gd` (`Arena`) | The ring for trying fights |
-| `game/src/rune_moves.gd`, `rune_gifts.gd`, `rune_marks.gd` | What his runes make of the heavy blow, the guard's blow, the dash and the shot, and of every other blow: `runes.md` |
+| `game/src/rune_combat.gd` | What his runes make of a leap's blow, the heavy blow, the parry, the bash and the shot: `runes.md` |
 
 ## What a blow is
 

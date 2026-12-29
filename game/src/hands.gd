@@ -7,6 +7,7 @@ var lmb := false
 var rmb := false
 var use := false         ## E is held: what lies by his feet is taken as he goes
 var jump := false        ## set by the key, cleared by the hero
+var held := false        ## the key for it is still down
 var auto := false
 var walk_on := false
 var sneak_on := false
@@ -27,6 +28,7 @@ func drop() -> void:
 func let_go() -> void:
 	lmb = false
 	rmb = false
+	held = false
 	use = false
 	face = false
 	aim = false

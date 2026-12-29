@@ -29,6 +29,8 @@ class Ghost:
 	var gap: Variant = null
 	var taken := false
 	var cut: Fit.Cut                       ## how much of it there is room for, if not for all (fit.gd)
+	var v := 0                             ## which of its kind it is, and whether its better face looks in (looks.gd)
+	var inward := 0
 	var block: Variant = null              ## what it would stand in: a Bed.Lump or a Build.Piece
 
 	func at() -> Vector3:
@@ -180,8 +182,8 @@ static func _sum(c: Knot) -> void:
 
 # ---------------------------------------------------------------- where he looks
 
-## The first ground or piece along the line of sight, no farther than he can reach; past his reach, the ground under the end of it.
-static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH) -> Sight:
+## The first ground or piece along the line of sight, no farther than he can reach; past his reach, the ground under the end of it. truly: by what is drawn of each piece; what is only nearly hit counts where nothing is.
+static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH, truly := false) -> Sight:
 	var chest := him + Vector3.UP
 	var t0 := maxf(0.0, (chest - o).dot(d)) * 0.9
 	var out := Sight.new()
@@ -194,7 +196,15 @@ static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH) -> Sight:
 		var hit := 1e9
 		var mid := o + d * (t0 + t1) / 2.0
 		var half := (t1 - t0) / 2.0
+		var true_ := 1e9
 		for p in Build.near(mid.x, mid.z, maxf(absf(d.x), absf(d.z)) * half + 3.0):
+			if truly and Build.ray(p, o, d, t0, minf(t1, true_), 0.35) < 1e9:
+				var u := Build.touch(p, o, d, minf(t1, true_))
+				if u >= t0 and u < true_:
+					true_ = u
+					hit = u
+					out.p = p
+			if true_ < 1e9: continue
 			var t := Build.ray(p, o, d, t0, minf(t1, hit), 0.02)
 			if t < hit:
 				hit = t
@@ -325,7 +335,7 @@ static func _turns(K: Build.Kind, c: Knot) -> PackedFloat32Array:
 ## itself the way that place asks, unless he has turned it with the wheel (a); in the open it lies where he looks, facing him. `was` is the last frame's:
 ## it keeps its place until another is clearly nearer, or it would flicker. row: the first piece of a row laid with the button held.
 static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant, free: bool, was: Ghost, row: Build.Piece) -> Ghost:
-	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick]
+	var ask := [k, o, d, him, a, free, lift, level, was != null and was.held, row, Build.version, Points.pick, Looks.chosen.get(k)]
 	if _last == ask and _last_ghost != null: return _last_ghost
 	_last = ask
 	var g := _aim(k, at, o, d, him, a, free, was, row)
@@ -334,6 +344,7 @@ static func aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: V
 	if levels(Build.KIND[k]):
 		if level != null: _to_level(g)
 	elif absf(lift) > 0.005 and not k in Build.HUNG: _to_height(g, g.y + lift)
+	Looks.put(g, Build.KIND[k], him, Points.pick >= 0 or free or not g.held and a != null)
 	if not g.taken: _in_way(g)
 	return g
 
@@ -373,7 +384,7 @@ static func _to_height(g: Ghost, y: float) -> void:
 	var R := Build.near(g.x, g.z, 3.2)
 	g.taken = taken(K, g.at(), g.a, R)
 	if g.cut != null:      # there is another room for it at another height
-		g.cut = Fit.at(K, g.at(), g.a, R)
+		g.cut = Fit.at(K, g.at(), g.a, R, not g.held or Points.pick >= 0)
 		if g.cut == Fit.NO:
 			g.cut = null
 			g.taken = true
@@ -390,9 +401,7 @@ static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: 
 		if g != null: return g
 	if Points.pick >= 0:
 		var g := Points.aim(K, at, o, d, him, a if a != null else 0.0)
-		if g.held:
-			g.taken = taken(K, g.at(), g.a, Build.near(g.x, g.z, 1.0))
-			g.h = 0.0 if g.taken else Build.hold(Build.make(k, g.x, g.y, g.z, g.a))
+		if g.held: _by_hand(K, g)
 		return g
 	if K.fam == "I" and not free:
 		var g := _over_gap(K, at, o, d, him)
@@ -754,9 +763,19 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	if at.p != null and at.p.K.deck and not K.w.is_empty() and K.thing == "":
 		var e := Build.deck(at.x, at.z, at.y + 0.1)
 		if e > -1e8 and absf(e - at.y) < 0.25: g.y = e
-	g.taken = K.thing == "" and taken(K, g.at(), g.a, Build.near(g.x, g.z, 1.0))
-	g.h = 0.0 if g.taken else Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a))
+	if K.thing == "": _by_hand(K, g)
+	else: g.h = Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a))
 	return g
+
+## Where he himself has put it: whole, but never in another of its own sort: it ends where that one begins (Robin, 2026-12-29).
+static func _by_hand(K: Build.Kind, g: Ghost) -> void:
+	var R := Build.near(g.x, g.z, 3.2)
+	g.taken = taken(K, g.at(), g.a, R)
+	if not g.taken: g.cut = Fit.at(K, g.at(), g.a, R, true)
+	if g.cut == Fit.NO:
+		g.cut = null
+		g.taken = true
+	g.h = 0.0 if g.taken else Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a, g.cut))
 
 static func low_at(g: Ghost) -> float: return Build.ground_at(g.x, g.z)
 

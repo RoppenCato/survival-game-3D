@@ -249,7 +249,7 @@ func _put(k: String, x: float, z: float, a := 0.0) -> void:
 	if no: say("!! %s refused: %s" % [k, no])
 	elif Build.place(k, x, g.y, z, a) == null: say("!! %s could not be placed" % k)
 
-## The altar of his own: a beast on it, the storm, a stone taken, the season turned; then another rune woken.
+## The altar of his own: a beast on it, the storm, a stone taken, the season turned; then the stones behind it, one of which shows him its rune.
 func _altar() -> void:
 	Play.S.c1.merge({"blot": 4, "autumn": 1}, true)
 	Play.S.season = "autumn"
@@ -276,7 +276,7 @@ func _altar() -> void:
 	await pic("own1")
 	want(await stones_up(), "the stones stand and wait")
 	var up := Rite.up
-	want(up.size() == 3, "three stones: %s" % [up.map(func(e): return e.id)])
+	want(up.size() == Runes.OFFERS.deer, "two stones for a deer: %s" % [up.map(func(e): return e.id)])
 	await tp(up[1].at.x + 0.3, up[1].at.z + 1.1, up[1].at.x, up[1].at.z)
 	await pic("own2", {"dist": 4.6, "pitch": 0.16})
 	var id: String = up[1].id
@@ -284,21 +284,23 @@ func _altar() -> void:
 	await secs(1.0)
 	await pic("own3", {"dist": 6.0, "pitch": 0.12})
 	await until(func(): return not Runes.riting(), 24.0)
-	want(Runes.on(id), "it is his and awake: %s" % [Play.S.bound])
+	want(Runes.on(id), "it is his and active: %s" % [Play.S.rune_on])
 	Ch1.morning()
 	want(Play.S.season == "winter", "winter by morning")
 	await _hour(10.0)
-	for q in Runes.DEF: Play.S.lib[q] = 1
+	for q: String in Runes.DEF: Play.S.runes[q] = 1
 	await secs(3.0)
 	await tp(X + 2.0, Z - 6.0, X, Z)
 	await pic("own4", {"dist": 5.0, "pitch": 0.25})
 	var other: Array = Runes._shelf.filter(func(q): return not Runes.on(q[0]))[0]
 	await tp(other[2].x + 0.1, other[2].z - 0.45, other[2].x, other[2].z)
 	await pic("own5", {"dist": 3.5, "pitch": 0.2})
-	want(await use("Wake"), "he wakes %s: %s" % [other[0], label()])
-	await idle()
+	want(label() == Runes.called(other[0]), "he stands at %s: %s" % [other[0], label()])
+	tap(KEY_E)
 	await secs(0.5)
-	want(Runes.on(other[0]), "awake: %s, health %.0f" % [Play.S.bound, Play.S.hp])
+	want(UI.is_open() != "" and UiRuneFlap.chosen == other[0], "and the board opens at it: %s" % UiRuneFlap.chosen)
+	await pic("own6")
+	UI.shut()
 
 ## Everything that can be made, made once where it is made, and worn or held if it can be.
 func _made() -> void:

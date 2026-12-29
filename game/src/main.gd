@@ -179,9 +179,6 @@ func _parts(glass: CanvasLayer) -> void:
 	Rite.start()
 	Ch1.start(self)
 	Runes.start()
-	RuneFx.start()
-	RuneMoves.start()
-	RuneGifts.start()
 	Sights.start()
 	Supper.start()
 	Lying.start()
@@ -334,7 +331,7 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
@@ -343,7 +340,6 @@ func _pressed(e: InputEventKey) -> void:
 		if not e.echo: Report.turn()
 		return
 	if e.pressed and not e.echo and Rite.skip() and not KEYS.has(c): return      # any key ends a picture that is held
-	if e.pressed and UI.is_open() == "runes" and UI.it.panels.runes.key(c): return
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and (not busy() or roams()) else 0.0
 		if e.pressed and KEYS[c] in ["w", "s"]:
@@ -353,6 +349,7 @@ func _pressed(e: InputEventKey) -> void:
 	if c == KEY_E:
 		hands.use = e.pressed and not busy()
 		if not e.pressed and _held_on: _let_go_of_e()
+	if c == KEY_SPACE: hands.held = e.pressed and (not busy() or roams())
 	if not e.pressed or e.echo: return
 	match c:
 		KEY_F11:
@@ -371,6 +368,7 @@ func _pressed(e: InputEventKey) -> void:
 		if c in [KEY_ENTER, KEY_KP_ENTER] and panel == "arena": UI.it.panels.arena.go_at_it()
 		elif c in [KEY_ENTER, KEY_KP_ENTER, KEY_F] and panel == "yard": UI.it.panels.yard.go_at_it()
 		elif c == KEY_TAB and panel == "bag" and UI.it.panels.bag.alone: UI.it.panels.bag.all_of_it()
+		elif panel == "runes" and c in [KEY_ESCAPE, KEY_E, KEY_TAB]: UI.it.panels.runes.back()      # one line and one if: an if inside it takes the elifs below for its own
 		elif c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
 		elif c == KEY_B and panel in ["bag", "map", "book"]:      # straight to the building
 			UI.shut()
@@ -493,7 +491,7 @@ func _frame(real: float) -> void:
 	Ch2.tick(dt)
 	Keeps.tick(dt)
 	Rite.tick(dt)
-	RuneMoves.tick(dt)
+	Runes.tick(dt)
 	Supper.tick(dt)
 	Lying.tick(dt)
 	Ears.tick(dt)
