@@ -249,6 +249,9 @@ func _forge() -> void:
 		B.making.refresh()
 		await snap("card_" + it)
 	var r: Dictionary = Play.RECIPES.filter(func(q: Dictionary) -> bool: return q.it == "beardedAxe")[0]
+	UI.shut(true)
+	UI.open("bag", "at:anvil")      # the last card lay on a board whose place does not stand here, and shut
+	await beat(3)
 	ok("begun", Crafting.begin(r))
 	main.free_eye = true
 	for i in 9:

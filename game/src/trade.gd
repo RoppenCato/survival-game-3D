@@ -87,7 +87,7 @@ static func fill(id: String) -> void:
 	for it: String in wares(id):
 		var rare: bool = not who(id).sells.has(it)
 		if not s.left.has(it) or rare and s.get("turn", -1) != turn: s.left[it] = full(id, it)
-		else: s.left[it] = mini(full(id, it), int(s.left[it]) + int(full(id, it) * part))
+		elif part > 0.25: s.left[it] = mini(full(id, it), int(s.left[it]) + maxi(1, roundi(full(id, it) * part)))      # of a thing he has one of, one: rounded down it never came back to one who looks in each day
 	if part > 0.25: s.day = today()
 	s.turn = turn
 	if int(s.get("back_day", -1)) != int(Play.S.day.n): s.erase("back")
