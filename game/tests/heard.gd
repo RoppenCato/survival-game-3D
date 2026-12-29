@@ -419,7 +419,9 @@ func _critters() -> void:
 	stand.call(69.0, 77.0, 0.0)
 	await step(2)
 	s._rat_next = 0.0
-	await secs(6.0)
+	await secs(2.0)
+	for r: Variant in s._rats: r.noses = minf(r.noses, 0.0)      # some nose about for long before they run
+	await secs(4.0)
 	stand.call(s._asleep[0][0] - 4.2, s._asleep[0][2] - 0.6, PI / 2.0)
 	await secs(1.0)      # the eye comes after
 	stand.call(s._asleep[0][0] - 2.2, s._asleep[0][2] - 0.3, PI / 2.0)

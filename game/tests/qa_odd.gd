@@ -457,7 +457,7 @@ func _others() -> void:
 func _bear() -> void:
 	var fast := {}
 	for has: bool in [false, true]:
-		if has: Play.S.runes.strong = 1
+		if has: Runes.learn("strong")
 		await tp(30, 5.5, 60, 5.5)
 		var b := Beasts.make("deer", h().p.x + 1.4, h().p.z, {"once": true})
 		b.hurt(999.0, h().p, 0.2)

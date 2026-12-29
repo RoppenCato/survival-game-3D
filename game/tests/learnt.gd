@@ -172,7 +172,7 @@ func _look() -> void:
 		await pic("log_" + id)
 		UI.shut()
 		await secs(0.4)
-	Play.S.runes.axeback = 1
+	Runes.learn("axeback")
 	Play.S.c1.blot = 9
 	for i in 6: Play.S.slots[i + 12] = {"it": ["leafRoast", "reindeerStew", "amberNecklace", "throwAxe", "beltPouch", "clothSack"][i], "n": 1}
 	UI.open("bag", "runes")
@@ -189,7 +189,7 @@ func _look() -> void:
 func _fly() -> void:
 	for b: Foe in Beasts.list: b.held = true
 	tp(60.0, 4.0, 60.0, 14.0)
-	Play.S.runes.axeback = 1
+	Runes.learn("axeback")
 	Play.S.slots[0] = {"it": "throwAxe", "n": 1}
 	Play.S.hand = 0
 	Play.wear()

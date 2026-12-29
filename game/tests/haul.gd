@@ -117,7 +117,7 @@ func play() -> void:
 			Play.S.gear = gear
 			Play.wear()
 		if on("run"):      # with the Old Man's rune: at a run, and sprinting
-			Play.S.runes.strong = 1
+			Runes.learn("strong")
 			up(kind)
 			hold("w")
 			ticks(50)
