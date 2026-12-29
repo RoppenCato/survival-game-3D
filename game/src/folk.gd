@@ -703,6 +703,7 @@ static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
 		if q.nod > 0.0 and q.st == "stay" and not q.sits:
 			o.clip = "greet"
 			o.erase("talk")
+	if q.v.i == 0: Rite.asks(q, o)
 	return o
 
 # ---------------------------------------------------------------- what the others ask for

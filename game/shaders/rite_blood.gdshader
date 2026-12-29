@@ -1,0 +1,10 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+/* Blood running (src/rite.gd): a band laid along its way. UV: metres along it, and across it from -1 to 1. run: how many metres it has come; dry: 0 fresh, 1 a dark stain */
+#include "res://shaders/common.gdshaderinc"
+instance uniform float run = 0.; instance uniform float dry = 0.; instance uniform float own = 0.;
+varying vec3 vW; varying vec3 vWN; varying vec3 vSide;
+void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vWN=normalize(MODEL_NORMAL_MATRIX*NORMAL); vSide=normalize(MODEL_NORMAL_MATRIX*TANGENT); vec4 p=MODELVIEW_MATRIX*vec4(VERTEX,1.); p.xyz*=1.-.0016; POSITION=PROJECTION_MATRIX*p; }
+void fragment(){ float s=UV.x, y=UV.y; float n=texture(uN,vec2(s*.55+own,own)).r-.5, n2=texture(uN,vec2(s*1.9+own,y*.13+own)).g-.5, n3=texture(uN,vec2(s*.9-uTime*.22,y*.10+own)).r; float w=.62+n*.75+n2*.40, tip=run-s; w*=smoothstep(-.02,.16,tip+.05*n)*(1.+.45*exp(-pow((tip-.10)/.07,2.))); float d=w-abs(y); if(tip<0.||d<0.) discard;
+  float a=smoothstep(0.,.10,d); vec3 c=mix(vec3(.110,.006,.005),vec3(.190,.010,.008),smoothstep(.05,.45,d)); c=mix(c,vec3(.050,.016,.012),dry); vec3 wn=normalize(vWN+vSide*(y/max(w,.1))*mix(.85,.1,smoothstep(.05,.5,d))+vSide*(n3-.5)*.8*(1.-dry)); float wet=(1.-dry)*a; NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=wet; vec3 vv=normalize(CAMERA_POSITION_WORLD-vW); float fr=pow(1.-clamp(dot(vv,wn),0.,1.),3.); EMISSION=skyAt(c,vW,wn)+wet*uHor*(.04+.55*fr)*(.6+.9*smoothstep(.45,.7,n3)); ALPHA=a*mix(.97,.55,dry); FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
+void light(){ vec3 h=normalize(LIGHT+VIEW); float gl=ROUGHNESS*pow(max(dot(NORMAL,h),0.),36.)*1.8; if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT),SPECULAR_AMOUNT,vW,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*gl*.10; } else { vec3 so, s=sunIn(vW,ATTENUATION,so); DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))/PI; SPECULAR_LIGHT+=s*gl*.15; } }

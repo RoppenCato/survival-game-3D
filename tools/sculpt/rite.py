@@ -88,13 +88,13 @@ for i, (H, w, th, kind) in enumerate(RING):
     for j in range(7): a = j / 7 * 6.283 + R.uniform(-.3, .3); r = R.uniform(.08, .16); lump(L, (math.cos(a) * (w + .10), math.sin(a) * (th + .13), r * .25), (r, r * .85, r * .7), .55)
     add('riteRing_%d' % (i + 1), L, .05, share=.13)
 # ================================================================ the rune stones, whole and in six pieces each. The root goes 0.75 m down
-STONES = [(2.05, .47, .10, ((.62, .1, .80, 1.90), (-.5, 0, .85, 1.98))), (1.80, .52, -.06, ((.30, 0, .95, 1.72), (-.75, 0, .62, 1.62))), (2.18, .43, .04, ((.72, 0, .70, 1.86), (-.72, 0, .70, 1.84))), (1.92, .50, -.10, ((.86, 0, .46, 1.36), (-.18, 0, 1, 1.86))), (1.72, .48, .07, ((.45, .1, .88, 1.70), (-.45, 0, .90, 1.60)))]
+STONES = [(2.10, .54, .10, ((.62, .1, .80, 1.90), (-.5, 0, .85, 1.98))), (1.84, .59, -.06, ((.30, 0, .95, 1.72), (-.75, 0, .62, 1.62))), (2.22, .51, .04, ((.72, 0, .70, 1.86), (-.72, 0, .70, 1.84))), (1.96, .58, -.10, ((.86, 0, .46, 1.36), (-.18, 0, 1, 1.86))), (1.78, .56, .07, ((.45, .1, .88, 1.70), (-.45, 0, .90, 1.60)))]
 B = -.75
 def slabstone(i, vx=.024):
-    H, hw, lean, top = STONES[i]; f = Field((-.74, -.36, B - .05), (.74, .40, H + .10), vx); f.box((0, .02, (H + B) / 2), (hw + .04, .17, (H - B) / 2), rd=.05)
-    chop(f, [(.97, 0, .10 + lean, hw * 1.0 + .09 + lean * .7), (-.97, .02, .07 - lean, hw * 1.0 + .06 - lean * .7), (.8, .7, .05, hw * .8 + .115), (-.78, .72, -.04, hw * .78 + .105), (.80, -.68, .04, hw * .8 + .115), (-.82, -.66, -.03, hw * .82 + .11), (0, 1, .12, .27), (.9, 0, -.55, .62), (-.9, .1, -.50, .58)] + list(top), .016); chop(f, [(.92, .05, .26, hw * .92 + .26 * H * (.62 + .08 * lean * 9)), (-.90, .05, .30, hw * .90 + .30 * H * (.58 - .5 * lean)), (.94, -.1, -.22, hw * .95 - .03), (-.95, -.1, -.20, hw * .95 - .02), (.75, -.5, .45, hw * .75 + .10 + .45 * H * .62), (-.72, -.5, .48, hw * .72 + .09 + .48 * H * .66)], .012)
-    f.push(lambda X, Y, Z: (.15 * (noise(Z * 1.7 + i * 9, 3 + 2 * (X > 0), 1) - .5) + .030 * (noise(Z * 7.3 + i * 5, 7 + 2 * (X > 0), 2) - .5)) * ss(hw * .45, hw * .85, np.abs(X))); rough(f, 80 + i, .085, .026, .12); f.d = np.maximum(f.d, -(f.ax[1][None, :, None] + FACE)).astype(F)
-    f.push(lambda X, Y, Z: -.055 * np.clip(noise(X * 3.4 + i * 5, 7, Z * 3.4) - .60, 0, 1) * ss(-FACE + .08, -FACE, Y) * ss(hw * .55, hw * .95, np.abs(X)))      # flakes gone from the edge of the face
+    H, hw, lean, top = STONES[i]; f = Field((-.82, -.36, B - .05), (.82, .40, H + .10), vx); f.box((0, .02, (H + B) / 2), (hw + .04, .17, (H - B) / 2), rd=.05)
+    chop(f, [(.97, 0, .10 + lean, hw * 1.0 + .09 + lean * .7), (-.97, .02, .07 - lean, hw * 1.0 + .06 - lean * .7), (.8, .7, .05, hw * .8 + .115), (-.78, .72, -.04, hw * .78 + .105), (.80, -.68, .04, hw * .8 + .115), (-.82, -.66, -.03, hw * .82 + .11), (0, 1, .12, .27), (.9, 0, -.55, .70), (-.9, .1, -.50, .66)] + list(top), .016); chop(f, [(.92, .05, .26, hw * .92 + .26 * H * (.62 + .08 * lean * 9)), (-.90, .05, .30, hw * .90 + .30 * H * (.58 - .5 * lean)), (.94, -.1, -.22, hw * .95 - .03), (-.95, -.1, -.20, hw * .95 - .02), (.75, -.5, .45, hw * .75 + .10 + .45 * H * .62), (-.72, -.5, .48, hw * .72 + .09 + .48 * H * .66)], .012)
+    f.push(lambda X, Y, Z: (.15 * (noise(Z * 1.7 + i * 9, 3 + 2 * (X > 0), 1) - .5) + .030 * (noise(Z * 7.3 + i * 5, 7 + 2 * (X > 0), 2) - .5)) * ss(hw * .60, hw * .92, np.abs(X))); rough(f, 80 + i, .085, .026, .12); f.d = np.maximum(f.d, -(f.ax[1][None, :, None] + FACE)).astype(F)
+    f.push(lambda X, Y, Z: -.055 * np.clip(noise(X * 3.4 + i * 5, 7, Z * 3.4) - .60, 0, 1) * ss(-FACE + .08, -FACE, Y) * ss(hw * .72, hw * .98, np.abs(X)))      # flakes gone from the edge of the face
     return f
 def stoneskin(s, f, i, lichen=1.2): stonepaint(s, f, 80 + i, 1.0, .10, lichen, vox=.024); k = ss(.35, -.05, s.p[:, 2]); s.c = lerp(s.c, hx('#4a3a2c') * (.8 + .4 * noise(s.p[:, 0] * 8, s.p[:, 1] * 8, s.p[:, 2] * 8))[:, None], (k * .72)[:, None]); g = (s.n[:, 1] < -.85) & (np.abs(s.p[:, 1] + FACE) < .03); s.c = np.where(g[:, None], lerp(s.c, hx('#94908a') * np.ones(3), .30), s.c); return s
 def pieces(i):
@@ -107,9 +107,9 @@ def pieces(i):
             n = unit(e - c + V(0, .10 * (-1) ** (a + b), 0)); m = (c + e) / 2 + V(0, 0, .22 if a == 0 or b == 0 else 0); f.d = np.maximum(f.d, n[0] * (X - m[0]) + n[1] * (Y - m[1]) + n[2] * (Z - m[2]) + (wob if a < b else -wob)).astype(F)
         s = f.mesh(520); stoneskin(s, f, i, 0); q = s.n[:, 1] > -.85; s.c = np.where((q & (np.abs(s.p[:, 1]) < .12) & (np.abs(s.p[:, 0]) < STONES[i][1] * .8))[:, None], s.c * .5 + hx('#a5a19a') * .5, s.c); yield a, s
 for i in range(len(STONES)):
-    if want('runeStone_%d' % (i + 1)): f = slabstone(i); s = f.mesh(5600); stoneskin(s, f, i); add('runeStone_%d' % (i + 1), [s], .03, ground=None if False else B, share=.16)
-    if want('runeStone_%d_p0' % (i + 1), 'runePieces'):
-        for a, s in pieces(i): NAMES and NAMES.add('runeStone_%d_p%d' % (i + 1, a)); add('runeStone_%d_p%d' % (i + 1, a), [s], .04, ground=B, share=.3)
+    if want('blotStone_%d' % (i + 1)): f = slabstone(i); s = f.mesh(5600); stoneskin(s, f, i); add('blotStone_%d' % (i + 1), [s], .03, ground=None if False else B, share=.16)
+    if want('blotStone_%d_p0' % (i + 1), 'runePieces'):
+        for a, s in pieces(i): NAMES and NAMES.add('blotStone_%d_p%d' % (i + 1, a)); add('blotStone_%d_p%d' % (i + 1, a), [s], .04, ground=B, share=.3)
 # ================================================================ the turf it breaks up through: a sod with its earth and its roots. What is grass has its alpha at 1: it takes the ground's own colour where it lies
 for i in range(4):
     if not want('riteSod_%d' % (i + 1)): continue

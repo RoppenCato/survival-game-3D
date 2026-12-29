@@ -513,7 +513,7 @@ var _known := false
 
 ## One of them, this frame. q: whoever has fig, x, y, z, yaw and role; o:
 ##   v: how fast he goes; work: one of Ways.DO; hammer; sit, with rate; talk: "says" or "hears"; who: a place he looks at, or null; load: "basket", "firewood", "bucket" when he goes,
-##   held: he carries it though he stands; clip: a movement of his own ("eat", "bless", "tend"), with rate; floor: the ground's height at (x, z); hit: called as his stroke lands; far
+##   asks: called with this Man just before he is moved, to have the last word (rite.gd); held: he carries it though he stands; clip: a movement of his own ("eat", "bless", "tend"), with rate; floor: the ground's height at (x, z); hit: called as his stroke lands; far
 static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var m := of(q.fig)
 	if not m._known: m._meet(q)
@@ -558,6 +558,7 @@ static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	elif v < 0.12: m._stands(dt, t, talk)
 	else: m.bow = 0.10 if q.get("role") == "elder" else -0.05 if m._load and m._load != "bucket" else 0.02
 	m._holds(v, sits)
+	if o.has("asks"): o.asks.call(m)
 	m.tick(dt)
 
 func _meet(q: Variant) -> void:
