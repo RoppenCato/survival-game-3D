@@ -345,7 +345,7 @@ func _cast() -> void:
 func _make() -> void:
 	var x: float = h().p.x
 	var z: float = h().p.z
-	for q in [["bench", 1.6, 0.0], ["hearth", -1.6, 0.0], ["loom", 0.0, 1.9], ["charClamp", -1.9, 2.2], ["furnace", 1.9, 2.2], ["anvil", 0.0, -1.8], ["smithHearth", 1.6, -2.0]]: Build.place(q[0], x + q[1], Land.height(x + q[1], z + q[2]), z + q[2], 0.0)
+	for q in [["bench", 1.6, 0.0], ["hearth", -1.6, 0.0], ["loom", 0.0, 1.9], ["charClamp", -1.7, 1.9], ["furnace", 1.7, 1.9], ["anvil", 0.0, -1.8], ["smithHearth", 1.6, -2.0]]: Build.place(q[0], x + q[1], Land.height(x + q[1], z + q[2]), z + q[2], 0.0)
 	await step(3)
 	for r in Play.RECIPES:
 		Play.S.slots.fill(null)
