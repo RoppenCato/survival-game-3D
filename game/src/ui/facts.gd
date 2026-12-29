@@ -103,7 +103,7 @@ static func numbers(it: String) -> Dictionary:
 			if F.get("hp"): o["Health"] = "+%s" % _n(F.hp)
 			if F.get("st"): o["Breath"] = "+%s" % _n(F.st)
 			if F.get("warm"): o["Warmth"] = "very good" if F.warm >= 1.2 else "good"
-			o["Lasts"] = long(F["for"])
+			o["Lasts"] = long(RuneUtility.lasts(F["for"]))
 		if Play.S.wait.get(it, 0.0) > 0.0: o["Again in"] = long(Play.S.wait[it])
 		elif F.get("wait"): o["Again after"] = long(F.wait)
 	return o
@@ -113,7 +113,7 @@ static func long(s: float) -> String:
 	if n < 60: return "%d s" % n
 	return "%d min" % (n / 60) if n % 60 == 0 or n >= 600 else "%d min %d s" % [n / 60, n % 60]
 
-## What is at work in him: a meal, or a rune's gift that hangs on one.
+## What is at work in him: a meal, or the berries of a rune.
 static func buff(k: String) -> Dictionary:
 	var b: Dictionary = Play.S.buffs[k]
 	var rows := []
@@ -126,7 +126,7 @@ static func buff(k: String) -> Dictionary:
 	var sub := "Eaten, and still at work in you"
 	if b.get("run"):
 		name = Runes.called("sugar")
-		sub = "Until a blow lands on you"
+		sub = "From the berries you picked"
 	return {"name": b.get("name", name), "sub": b.get("sub", sub), "rows": rows, "now": ""}
 
 # ---- drawn: words at the left, its number, and beside it that of what he has now ----

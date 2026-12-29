@@ -1,7 +1,7 @@
 class_name Stray
 extends RefCounted
-## The Stray (Robin, 2026-12-29: "Kill ten enemies with a throwing axe * Rune: Your throwing axe comes back to you after 2 seconds"): a gift of the smith's (Tasks, axe10), always with him as Bear strength is; it takes none
-## of the eight places and drinks no blood. Two seconds after it left his hand the axe is in it again, from wherever it came to; it goes round nobody and strikes nobody on its way (that is the Homecoming's, RuneMoves).
+## The Stray (Robin, 2026-12-29: "Kill ten enemies with a throwing axe * Rune: Your throwing axe comes back to you after 2 seconds"): a rune of the smith's (Tasks, axe10), at work while it is active (Runes.on).
+## Two seconds after it left his hand the axe is in it again, from wherever it came to; it goes round nobody and strikes nobody on its way.
 ## How it goes home is mine: it works itself loose a moment before, rises, and turns over as it comes.
 
 const BACK := 2.0            ## seconds from hand to hand
@@ -16,7 +16,7 @@ static func start() -> void:
 	for q: Dictionary in _out: if is_instance_valid(q.get("m")): q.m.queue_free()
 	_out = []
 
-static func has() -> bool: return Play.S.runes.has("axeback")
+static func has() -> bool: return Runes.on("axeback")
 
 ## Told of all he throws (Fight._let_fly).
 static func thrown(o: Dictionary) -> void:
@@ -43,7 +43,6 @@ static func _step(q: Dictionary, dt: float) -> bool:
 			o.m.queue_free()
 		Fight._arrows.erase(o)
 	else:
-		if o.has("gone_home"): return true      # the Homecoming was quicker
 		var best: Variant = null
 		var m := 4.0
 		for s: Dictionary in Lying.thrown():

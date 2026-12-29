@@ -25,7 +25,7 @@ static func _slip(c: Control, at: Vector2, r: Dictionary) -> void:
 	UiLook.picture(c, UiLook.icon(r.it), at + Vector2(31, H / 2.0), 44.0)
 	UiLook.write(c, Play.ITEM[r.it].n, at + Vector2(60, 23), 18, UiLook.INK, UiLook.bold)
 	if Play.can(r.c):
-		UiLook.write(c, {"bench": "ready, at a workbench", "loom": "ready, on the loom", "fire": "ready, over a fire", "clamp": "ready, at a charcoal clamp", "furnace": "ready, at a furnace", "anvil": "ready, at an anvil"}.get(UiMaking.place_of(r), "ready to make"), at + Vector2(60, 46), 17, Color("4d6b2c"), UiLook.bold_italic)
+		UiLook.write(c, {"bench": "ready, at a workbench", "loom": "ready, on the loom", "fire": "ready, over a fire", "clamp": "ready, at a charcoal clamp", "furnace": "ready, at a furnace", "anvil": "ready, at an anvil"}.get(UiMaking.place_of(r), "ready to craft"), at + Vector2(60, 46), 17, Color("4d6b2c"), UiLook.bold_italic)
 	else:
 		var x := at.x + 58.0
 		for k: String in r.c:
@@ -36,12 +36,11 @@ static func _slip(c: Control, at: Vector2, r: Dictionary) -> void:
 			x += 31.0 + UiLook.wide(words, 16, UiLook.bold)
 	UiMaking.draw_pin(c, at + Vector2(W - 13.0, 12.0), true)
 
-## What he makes by hand as he walks: its picture in a ring that fills, beside the bar of six.
+## What he makes by hand as he walks: its picture in a ring that fills, beside the bar of six; over his runes, if he has any there.
 static func work(c: Control) -> void:
 	if Crafting.job.is_empty() or UI.is_open() != "": return
-	var p := Vector2(c.size.x / 2.0 - 232.0, c.size.y - 56.0)
-	c.draw_circle(p, 27.0, Color(0.10, 0.065, 0.04, 0.86), true, -1.0, true)
-	c.draw_arc(p, 25.0, 0.0, TAU, 48, Color(UiLook.GOLD, 0.25), 3.0, true)
-	c.draw_arc(p, 25.0, -PI / 2.0, -PI / 2.0 + TAU * Crafting.far(), 48, UiLook.GOLD, 3.4, true)
-	UiLook.draw_icon(c, Crafting.job.r.it, p, 36.0)
-	if Crafting.job.n > 1: UiLook.write(c, "x%d" % Crafting.job.n, p + Vector2(24, 24), 17, UiLook.BRIGHT, UiLook.bold, 0.5, 2.2)
+	var p := Vector2(c.size.x / 2.0 - 236.0, c.size.y - (122.0 if Play.S.get("rune_on", []).size() else 56.0))
+	UiLook.put(c, "badge", p, 1.12)
+	UiLook.draw_icon(c, Crafting.job.r.it, p, 34.0)
+	c.draw_arc(p, 23.1, -PI / 2.0, -PI / 2.0 + TAU * Crafting.far(), 48, UiLook.GOLD, 3.2, true)
+	if Crafting.job.n > 1: UiLook.write(c, "x%d" % Crafting.job.n, p + Vector2(0, 42), 16, UiLook.BRIGHT, UiLook.bold, 0.5, 2.2)

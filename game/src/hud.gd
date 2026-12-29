@@ -32,7 +32,8 @@ var _soft: GradientTexture2D    ## a dark breath behind small letters over the w
 
 const BELT := 6
 const CELL := 58.0
-const STEP := 64.0
+const STEP := 63.0
+const STRAP := Vector2(17, 11)  ## how far the belt reaches past its six pockets (tools/ui/carve.py, BELT6)
 
 func _ready() -> void:
 	UiLook.start()
@@ -40,7 +41,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	for q in [["hp", "d5735b", "a8382e"], ["st", "94bb60", "5e8a3c"], ["low", "d8ba5c", "a8862e"], ["lost", "f0c894", "d89a5c"], ["foe", "cf5a45", "9c2f27"]]:
+	for q in [["foe", "cf5a45", "9c2f27"]]:
 		_fills[q[0]] = _fill(Color(q[1]), Color(q[2]))
 	_pill = StyleBoxFlat.new()
 	_pill.bg_color = Color(0.13, 0.08, 0.05, 0.84)
@@ -147,32 +148,56 @@ func _health(dt: float) -> void:
 
 # ---- health and breath, and what a meal gave him ----
 
+# Two carved staves come out from behind his shield, with the pattern he paints his own with (tools/ui/carve.py, staves: the numbers are the same there). They grow with his health.
+const STAVES := Vector2(484, 86)
+const SHIELD := Vector2(44, 43)         ## its middle
+const HEALTH := Rect2(86, 18, 42, 22)   ## where its bar begins, how far from the staves' end it stops, how high it is
+const BREATH := Rect2(86, 55, 69, 13)
+
+func _long() -> float: return 306.0 + clampf((Play.max_hp() - 100.0) * 1.3, 0.0, STAVES.x - 306.0)
+
 func _draw_bars(c: Control) -> void:
-	var grow := clampf((Play.max_hp() - 100.0) * 1.3, 0.0, 170.0)
 	var at := _bars_at()
-	var w := 300.0 + grow
-	UiLook.nine(c, "bars", Rect2(at, Vector2(w, 84)))
-	var track := w - 104.0
-	_track(c, Rect2(at.x + 80, at.y + 18, track, 17), _hp / Play.max_hp(), _fills.hp, _lost / Play.max_hp())
-	_track(c, Rect2(at.x + 80, at.y + 46, track, 17), _st / Play.max_st(), _fills.low if st() < 22.0 else _fills.st, 0.0)
-	UiLook.write(c, str(ceili(maxf(0.0, hp()))), at + Vector2(w - 32, 32.5), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 1.6)
-	UiLook.write(c, str(roundi(maxf(0.0, st()))), at + Vector2(w - 32, 60.5), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 1.6)
+	var w := _long()
+	var cap := 74.0      # their two ends with the knots, laid on after the rest
+	for q: Array in [[Color(0, 0, 0, 0.30), Vector2(0, 3)], [Color.WHITE, Vector2.ZERO]]:
+		_cut(c, "staves", Rect2(at + q[1], Vector2(w - cap, STAVES.y)), 0.0, q[0])
+		_cut(c, "staves", Rect2(at + q[1] + Vector2(w - cap, 0), Vector2(cap, STAVES.y)), STAVES.x - cap, q[0])
+	_track(c, at, w, HEALTH, _hp / Play.max_hp(), "fill_hp", _lost / Play.max_hp())
+	_track(c, at, w, BREATH, _st / Play.max_st(), "fill_low" if st() < 22.0 else "fill_st", 0.0)
+	UiLook.write(c, str(ceili(maxf(0.0, hp()))), at + Vector2(w - HEALTH.size.x - 7.0, 35.5), 20, UiLook.BRIGHT, UiLook.bold, 1.0, 2.0)
+	UiLook.write(c, str(roundi(maxf(0.0, st()))), at + Vector2(w - BREATH.size.x - 7.0, 66.8), 16, UiLook.BRIGHT, UiLook.bold, 1.0, 1.8)
+	for i in 4: c.draw_circle(at + SHIELD + Vector2(0, 2.5), 45.0 - i * 1.0, Color(0, 0, 0, 0.09), true, -1.0, true)
+	UiLook.picture(c, UiLook.icon("paint_" + str(Play.S.get("paint", "whirl"))), at + SHIELD, 84.0)
 	var on := over_buff(UI.at) if UI.pointing() else ""
 	for q: Array in buffs_at():
 		var k: String = q[0]
 		var p: Vector2 = q[1]
 		var b: Dictionary = Play.S.buffs[k]
 		if k == on: c.draw_arc(p, 25.0, 0.0, TAU, 48, UiLook.BRIGHT, 1.6, true)
-		UiLook.put(c, "ring", p, 1.08)
+		UiLook.put(c, "badge", p, 0.92)
 		var icon: String = b.get("icon", k)
-		if Play.ITEM.has(icon): UiLook.draw_icon(c, icon, p, 30.0)
+		if Play.ITEM.has(icon): UiLook.draw_icon(c, icon, p, 28.0)
 		var long: float = b.long if b.has("long") else Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
-		c.draw_arc(p, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.4, true)
-		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 35), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
+		c.draw_arc(p, 19.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.6, true)
+		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 34), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
 
+## A piece of a picture as wide as r, from x on, at its own size: nothing of it is stretched.
+static func _cut(c: CanvasItem, name: String, r: Rect2, x: float, tint := Color.WHITE) -> void:
+	RenderingServer.canvas_item_add_texture_rect_region(c.get_canvas_item(), r, UiLook.pic(name).get_rid(), Rect2(Vector2(x, 0), r.size), tint)
+
+## At the upper left; where a board of his bag lies there, at the first place beside one that is clear of them all and of the small map. If there is none (large letters, a small glass, four great bags) it is put away until he shuts them.
 func _bars_at() -> Vector2:
-	if UI.is_open() != "bag" or UiBag.beside() and (not UI.it.panels.bag.left.has_area() or UI.it.panels.bag.left.position.y >= UiBag.HIGH): return Vector2(18, 16)
-	return Vector2(UiBag.EDGE + (UiBag.BIG.x if UiBag.beside() else UiBag.W + 10.0 + UiBag.STRIP.x) + 22.0, 16)      # beside the boards while they stand there
+	var usual := Vector2(18, 16)
+	if UI.is_open() != "bag": return usual
+	var B: UiBag = UI.it.panels.bag
+	var need := Vector2(_long() + 6.0, 98.0 if Play.S.buffs.is_empty() else 150.0)
+	var lie: Array = B.boards().map(func(r: Rect2) -> Rect2: return Rect2(r.position * B.scale, r.size * B.scale))
+	var at := [usual] + lie.map(func(r: Rect2) -> Vector2: return Vector2(r.end.x + 22.0, 16.0))
+	at.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	for p: Vector2 in at:
+		if p.x + need.x < size.x - (0.0 if B.covers else 280.0) and not lie.any(func(r: Rect2) -> bool: return r.intersects(Rect2(p, need))): return p
+	return Vector2(-4000, 16)
 
 ## What is at work in him, and where each stands under his health: [its name, its middle]. What has nothing left to give is not shown.
 func buffs_at() -> Array:
@@ -191,34 +216,36 @@ func over_buff(at: Vector2) -> String:
 		for q: Array in buffs_at(): if at.distance_to(q[1] + Vector2(0, 6)) < 28.0: return q[0]
 	return ""
 
-func _track(c: Control, r: Rect2, u: float, fill: Texture2D, was: float) -> void:
-	r = r.grow(-2.2)
-	if was > u: c.draw_texture_rect(_fills.lost, Rect2(r.position, Vector2(r.size.x * clampf(was, 0.0, 1.0), r.size.y)), false)
-	c.draw_texture_rect(fill, Rect2(r.position, Vector2(r.size.x * clampf(u, 0.0, 1.0), r.size.y)), false)
+func _track(c: Control, at: Vector2, w: float, r: Rect2, u: float, fill: String, was: float) -> void:
+	var long := w - r.position.x - r.size.x
+	for q: Array in [["fill_lost", was], [fill, u]]:
+		var n := long * clampf(q[1], 0.0, 1.0)
+		if n > 0.5: RenderingServer.canvas_item_add_texture_rect_region(c.get_canvas_item(), Rect2(at + r.position, Vector2(n, r.size.y)), UiLook.pic(q[0]).get_rid(), Rect2(0, 0, n, 24))
+		if n > 0.5 and n < long - 0.5: c.draw_rect(Rect2(at + r.position + Vector2(n, 0), Vector2(1.6, r.size.y)), UiLook.EDGE)
 
 # ---- the bar of six ----
 
 func belt_at(i: int) -> Vector2:
-	return Vector2(size.x / 2.0 - (BELT * STEP - (STEP - CELL)) / 2.0 + i * STEP + CELL / 2.0, size.y - 18.0 - 9.0 - CELL / 2.0)
+	return Vector2(size.x / 2.0 - (BELT * STEP - (STEP - CELL)) / 2.0 + i * STEP + CELL / 2.0, size.y - 16.0 - STRAP.y - CELL / 2.0)
 
 func _draw_belt(c: Control) -> void:
 	if Builder.on:
 		UiPieces.belt(c, size, Builder.shows_keys())
 		return
-	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
-	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))
-	UiLook.nine(c, "plaque", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)))
+	var r := Rect2(belt_at(0) - Vector2.ONE * CELL / 2.0 - STRAP, UiLook.measure("belt6"))
+	UiLook.nine(c, "shadow", r.grow(9.0), Color(1, 1, 1, 0.8))
+	UiLook.lay(c, "belt6", r)
 	for i in BELT:
 		var on: bool = Play.S.hand == i and not Play.S.away
-		slot(c, belt_at(i), Play.S.slots[i], CELL, "slot")
-		if on: UiLook.put(c, "slot_now", belt_at(i), CELL / 58.0)
+		slot(c, belt_at(i), Play.S.slots[i], CELL, "")
+		if on: UiLook.put(c, "pocket_now", belt_at(i))
 		UiLook.write(c, str(i + 1), belt_at(i) + Vector2(-CELL / 2.0 + 5.5, -CELL / 2.0 + 15.0), 14, Color(UiLook.GOLD if on else UiLook.DIM, 0.95), UiLook.bold, 0.0, 1.5)
 	_draw_arrows(c)
 
 func _draw_arrows(c: Control) -> void:
 	var it = Play.in_hand()
 	if not Play.hand_kind_of(it) in Arms.SHOOTS: return
-	var p := belt_at(BELT - 1) + Vector2(STEP + 14.0, 0)
+	var p := belt_at(BELT - 1) + Vector2(CELL / 2.0 + STRAP.x + 38.0, 0)
 	var has: bool = Play.S.gear.get("quiver") != null
 	var next := Play.nocked()
 	var kinds := Goods.ARROWS.filter(func(k: String) -> bool: return Play.count(k) > 0 and k != next)
@@ -226,10 +253,10 @@ func _draw_arrows(c: Control) -> void:
 	if kinds.size() > 1: UiLook.key(c, "V", p + Vector2(-11.0, -44.0), 0.85)
 	for k: String in kinds:
 		var n := Play.count(k)
-		UiLook.nine(c, "slot_gear", Rect2(p - Vector2(25, 25), Vector2(50, 50)))
+		UiLook.put(c, "pocket", p, 0.80)
 		UiLook.draw_icon(c, k, p, 38.0, Color.WHITE if n and has else Color(0.6, 0.55, 0.5, 0.55))
 		UiLook.write(c, str(n), p + Vector2(20, 20), 18, UiLook.BRIGHT if n else UiLook.SHORT, UiLook.bold, 1.0, 2.0)
-		p.x += 56.0
+		p.x += 60.0
 
 ## A slot with what lies in it; the bag, the chest and the shop draw theirs with it too.
 static func slot(c: CanvasItem, at: Vector2, s: Variant, w: float, frame := "slot", tint := Color.WHITE) -> void:
@@ -283,8 +310,7 @@ func _draw_world(c: Control) -> void:
 	_thrown(c)
 	if not Play.S.cook.is_empty(): _over_fires(c)
 	_foes(c)
-	RuneMarks.draw(c, seen)
-	RuneGifts.draw(c, seen)
+	RuneCombat.draw(c, seen)
 	if hint and hint.has("x"): _prompt(c)
 	else: _whose = ""
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
@@ -566,7 +592,7 @@ func _speech(c: Control) -> void:
 func _keys(c: Control) -> void:
 	var l: Array = UI.told_keys.l
 	var a: float = clampf(minf(UI.told_keys.t, UI.told_keys.age * 3.0), 0.0, 1.0)
-	var y := size.y - (40.0 if UI.made_news.is_empty() else 114.0) - (l.size() - 1) * 38.0
+	var y := (size.y - 40.0 if UI.made_news.is_empty() else _news_at().y - 54.0) - (l.size() - 1) * 38.0
 	for q in l:
 		var x := 26.0
 		for k in str(q[0]).split(" + "):
@@ -591,8 +617,8 @@ func _toasts(c: Control) -> void:
 	var p := Vector2(size.x / 2.0 + 236.0, size.y - 46.0)
 	if UI.is_open() != "": p = Vector2(size.x - 280.0 if UI.is_open() != "bag" else size.x / 2.0, size.y - 46.0 if UI.noted.is_empty() else size.y - 111.0)      # over a note, not under it
 	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
-	elif Builder.on: p.x = size.x / 2.0 + (640.0 if size.x > 1900.0 else 480.0)      # past the building keys
-	elif Play.hand_kind_of(Play.in_hand()) in Arms.SHOOTS: p.x += 14.0 + 56.0 * maxi(1, Goods.ARROWS.filter(func(k: String) -> bool: return Play.count(k) > 0).size())      # beside the arrows, not over them
+	elif Builder.on: p = Vector2(size.x / 2.0 + 290.0, size.y - 150.0)      # over the building keys
+	elif Play.hand_kind_of(Play.in_hand()) in Arms.SHOOTS: p.x += 14.0 + 60.0 * maxi(1, Goods.ARROWS.filter(func(k: String) -> bool: return Play.count(k) > 0).size())      # beside the arrows, not over them
 	var end := UI.toasts.size()
 	while end > 0:      # what came at one go stands in one row: one thing with its name, several with their numbers only
 		var from := end - 1
@@ -650,13 +676,24 @@ func _plaques(c: Control) -> void:
 		_gifts(c, q)
 	if not UI.made_news.is_empty():
 		var m: Dictionary = UI.made_news[0]
-		_ribbon(c, m, Vector2(24.0, size.y - 60.0), false, "NEW TO MAKE", m.title)
+		_ribbon(c, m, _news_at(), false, m.get("over", NEWS), m.title)
+
+const NEWS := "NEW TO CRAFT"
+
+## The news stands low at the left; where the glass is narrow and the words are long it stands over the bar of six and what is beside it, not on them.
+func _news_at() -> Vector2:
+	var m: Dictionary = UI.made_news[0]
+	var room := size.x / 2.0 - (380.0 if Play.S.get("rune_on", []).size() else 212.0 if Crafting.job.is_empty() else 276.0)
+	return Vector2(24.0, size.y - (60.0 if UI.is_open() != "" or 24.0 + _ribbon_wide(m, m.get("over", NEWS), m.title) < room else 142.0))
+
+func _ribbon_wide(q: Dictionary, over: String, title: String) -> float:
+	return maxf(UiLook.wide(title, 23, UiLook.medium), UiLook.wide(over, 14, UiLook.bold) + 20.0) + 96.0 + 45.0 * maxi(0, q.get("its", []).size() - 1)
 
 func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, title: String) -> void:
 	var a := smoothstep(0.0, 1.0, clampf(minf(q.age / 0.28, (q.long - q.age) / 0.6), 0.0, 1.0))
 	var its: Array = q.get("its", [])
 	var left := 64.0 + 45.0 * maxi(0, its.size() - 1)      # a ring for each thing, then the words
-	var w := maxf(UiLook.wide(title, 23, UiLook.medium), UiLook.wide(over, 14, UiLook.bold) + 20.0) + left + 32.0
+	var w := _ribbon_wide(q, over, title)
 	var r := Rect2(at.x - (w / 2.0 if mid else 0.0), at.y - 31.0 + (1.0 - a) * (-12.0 if mid else 12.0), w, 62.0)
 	UiLook.nine(c, "ribbon", r, Color(1, 1, 1, a))
 	var m := Vector2(r.position.x + 36.0, r.position.y + 29.0)

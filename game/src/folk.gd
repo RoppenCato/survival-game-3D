@@ -233,9 +233,9 @@ static func _on_watch(q: Soul, wear: Array, tint: Dictionary, head: String) -> v
 		wear.append("ironCap")
 		return
 	wear.erase(head + "_hair")
-	wear.append_array(Garb.PIECE.woolHood.on)
+	wear.append_array(Garb.UP.on)
 	wear.erase("cloak_trim")      # its band came through the hood's cape
-	tint.woolHood = Garb.colour("soot" if q.role == "guard" else "walnut").darkened(0.12)      # never red over a red coat: with his white beard he was Father Christmas
+	tint.woolHoodUp = Garb.colour("soot" if q.role == "guard" else "walnut").darkened(0.12)      # never red over a red coat: with his white beard he was Father Christmas
 
 ## In the north they are dressed for it (the choice of who wears what is mine): coats of reindeer or a cloak of heavy wool over home's own cut, hoods, bound legs, boots with the fur inside.
 ## Those who stand by a fire all day are bare-headed, and every third besides, so that there are faces and hair to see in a lane.
@@ -243,7 +243,7 @@ const FURS := ["reindeerCoat", "trollCoat"]
 static func _warm(q: Soul, wear: Array, tint: Dictionary, body: String, head: String) -> void:
 	var long := body == "dress" or body == "robe"
 	var on := func(p: String, dye := "") -> void:
-		for m: String in Garb.PIECE[p].on if Garb.PIECE.has(p) else Garb.PLAIN[p]: wear.append(m)
+		for m: String in Garb.PIECE[p].on if Garb.PIECE.has(p) else Garb.UP.on if p == "woolHoodUp" else Garb.PLAIN[p]: wear.append(m)
 		if dye: tint[p] = Garb.colour(dye)
 	wear.erase("boots")
 	on.call("furBoots")
@@ -262,7 +262,7 @@ static func _warm(q: Soul, wear: Array, tint: Dictionary, body: String, head: St
 	if q.role in ["smith", "cook"] or q.i % 3 == 2 or q.role == "elder": return
 	wear.erase(head + "_hair")
 	if coat and q.i % 2 == 0: on.call("reindeerHood")
-	else: on.call("woolHood", ["madder", "weld", "woad", "chalk"][(q.i / 2) % 4])
+	else: on.call("woolHoodUp", ["madder", "weld", "woad", "chalk"][(q.i / 2) % 4])
 
 ## Each has a house of his own, the one of his craft if there is one, and a bed in it.
 static func _houses(v: Place) -> void:

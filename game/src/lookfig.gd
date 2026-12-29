@@ -14,7 +14,7 @@ extends Node3D
 ##        low=0 high=1.95 the height that fills it, wide=1.0 between them, turn=0.5,3.1 a row for each such turn, tint=mesh:colour,..   hold= as above
 
 ##   plan=C:/jobs.json   many of these in one run: a list of such arguments, each with "as": the name of its picture
-##   icons=1 out=C:/folder   each thing of Garb by itself with nothing behind it, <item>.png, for the bag's pictures (then tools/art/worn.py)
+##   icons=1 out=C:/folder [only=woolHood how=0.75,0.5,,3.65,1.7]  each thing of Garb by itself with nothing behind it, <item>.png, for the bag's pictures (then tools/art/worn.py)
 
 const VIEWS := {"front": [0.0, 0.06, 0.0], "side": [PI / 2, 0.05, 0.0], "left": [-PI / 2, 0.05, 0.0], "back": [PI, 0.06, 0.0], "three": [0.75, 0.14, 0.0], "top": [0.6, 1.3, 0.0], "eye": [PI, 0.16, 5.6], "close": [0.5, 0.05, -1.0]}
 const GROUND := 80.0
@@ -163,8 +163,8 @@ func line() -> void:
 	all.save_jpg(file, 0.93)
 	print(file)
 
-## What of a thing is shown for its picture, when it is not all its meshes on him from half aside: [the turn, how high the eye stands, the movement, more meshes, how he is held]
-const SHOWN := {"highBoots": [0.9, 0.5], "furBoots": [0.9, 0.5], "boundLegs": [0.35, 0.1], "bracers": [1.2, 0.2], "furGloves": [1.2, 0.2, "looseL"], "woolCloak": [0.5, 0.15], "jarlCloak": [0.5, 0.15]}
+## What of a thing is shown for its picture, when it is not all its meshes on him from half aside: [from where, how high the eye stands, another mesh, how he is turned, how much lighter: a hood that lies down is seen from behind]
+const SHOWN := {"woolHood": [0.75, 0.5, "", 3.65, 1.7], "highBoots": [0.9, 0.5], "furBoots": [0.9, 0.5], "boundLegs": [0.35, 0.1], "bracers": [1.2, 0.2], "furGloves": [1.2, 0.2, "looseL"], "woolCloak": [0.5, 0.15], "jarlCloak": [0.5, 0.15]}
 
 func icons() -> void:
 	var two := UiFigure.window()
@@ -177,12 +177,15 @@ func icons() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	for it: String in Garb.PIECE:
 		var P: Dictionary = Garb.PIECE[it]
+		if a.has("only") and it not in str(a.only).split(","): continue
 		var how: Array = SHOWN.get(it, [0.55, 0.16])
-		var f := Fig.person({"file": "hero", "wear": P.on + ([how[2]] if how.size() > 2 else [])})
+		if a.has("how"): how = Array(str(a.how).split(",")).map(func(x: String) -> Variant: return float(x) if x.is_valid_float() else x)
+		var f := Fig.person({"file": "hero", "wear": P.on + ([how[2]] if how.size() > 2 and how[2] else [])})
 		add_child(f)
-		if P.has("dye"): f.tint(P.dye[0], Garb.colour(P.dye[1]))
+		if P.has("dye"): for n: String in [P.dye[0], P.get("also", P.dye[0])]: f.tint(n, Garb.colour(P.dye[1])* (how[4] if how.size() > 4 else 1.0))
 		if P.has("glove"): f.tint("looseL", Color(0.50, 0.46, 0.44))
 		f.position = Vector3(0, GROUND, 0)
+		if how.size() > 3: f.rotation.y = how[3]
 		f.play_at("idle", 0.2, 0.001)
 		f.tick(0.1)
 		var box := AABB()

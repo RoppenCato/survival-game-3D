@@ -1,52 +1,77 @@
 class_name UiSettings
 extends Control
-## What he may set, on the Escape menu and the start screen alike: sound and songs, the picture and the mouse, and the keys as they are.
-## Everything stands open as chips and sliders and takes hold at once.
+## The board of the Escape menu, on the start screen as well: at the left what whoever opens it puts there (`left`), at the right what he may set, in five leaves. Everything stands open as chips and sliders and takes hold at once.
 
+const BOARD := Vector2(1250, 716)      ## tools/ui/carve.py, menu
 const KEYS := [
-	["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
-	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"], ["V", "other arrows"], ["G", "orders to your fellows"]]],
-	["Boards", [["Tab", "yourself, making, bags"], ["B", "build"], ["M", "map"], ["L", "book"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]],
-	["Minimap", [["+   -", "nearer and farther"], ["Alt + Wheel", "the same"]]],
-	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Mouse beside the boards", "look round"]]],
-]
-## With the mallet in his hand (builder.gd): a page of their own.
-const BUILDS := [
-	["A piece", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the six; on the board: put it there"], ["V", "the same as the one you look at"], ["Del", "take away what you look at"], ["Z", "undo"]]],
-	["Its place", [["Wheel", "turn, or a wall's next look"], ["Alt + Wheel", "turn a wall"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"]]],
+	[["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
+	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Left mouse", "a bag's rim: what it is for"], ["Mouse beside it", "look round"]]]],
+	[["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"], ["V", "other arrows"], ["G", "orders to your fellows"]]],
+	["Boards", [["Tab", "yourself, craft, bags"], ["B", "build"], ["M", "map"], ["L", "book"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]]],
+	[["Building", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the six; on the board: put it there"], ["V", "the same as that one"], ["Wheel", "turn, or a wall's next look"], ["Alt + Wheel", "turn a wall"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"],
+		["F", "take down"], ["Del", "take away that one"], ["Z", "undo"], ["B", "done"]]]],
 ]
 
+var left: VBoxContainer
+var who := ""                    ## his name, and what stands under it
+var under := ""
+var _show: UiSlate
+var _right: Control
 var _tabs: HBoxContainer
 var _pages := {}
 var _now := "Sound"
-var _list: VBoxContainer
-var _filled := false
 var _near: Control               ## the chips of the minimap's nearness: its keys may have moved it since
+var _before: Control             ## what he chose out of the list of songs that is gone
+var _mine: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = BOARD
+	_show = UiSlate.on(self, _paint)
+	left = VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	left.position = Vector2(34, 262)
+	left.size = Vector2(200, 0)
+	add_child(left)
+	_right = Control.new()
+	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.position = Vector2(300, 36)
+	_right.size = BOARD - Vector2(300 + 36, 36 + 34)
+	add_child(_right)
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
-	add_child(_tabs)
-	for q in ["Sound", "Picture", "Minimap", "Keys", "Building", "Reports"]:
+	_right.add_child(_tabs)
+	for q in ["Sound", "Picture", "Minimap", "Mouse and keys", "Reports"]:
 		var b := UiPanel.button(_tabs, q, show_page.bind(q), "Chip")
 		b.toggle_mode = true
-		b.custom_minimum_size.x = 108.0
+		b.custom_minimum_size = Vector2(128.0, 44.0)
 		b.add_theme_font_size_override("font_size", 21)
 	_pages["Sound"] = _sound()
 	_pages["Picture"] = _picture()
 	_pages["Minimap"] = _minimap()
-	_pages["Keys"] = _keys(KEYS, 2)
-	_pages["Building"] = _keys(BUILDS, 1)
+	_pages["Mouse and keys"] = _keys()
 	_pages["Reports"] = UiReports.new()
-	for q in _pages: add_child(_pages[q])
-	resized.connect(_lay_out)
+	for q in _pages:
+		_right.add_child(_pages[q])
+		_pages[q].position = Vector2(0, 62)
+		_pages[q].size = _right.size - Vector2(0, 62)
 	show_page(_now)
 
-func _lay_out() -> void:
-	for q in _pages:
-		_pages[q].position = Vector2(0, 58)
-		_pages[q].size = size - Vector2(0, 58)
+## In the middle of the glass, so much lower; smaller where there is no room for it.
+func stand(glass: Vector2, lower := 0.0) -> void:
+	var k := minf(1.0, minf((glass.x - 24.0) / BOARD.x, (glass.y - 24.0 - lower) / BOARD.y))
+	scale = Vector2.ONE * k
+	position = ((glass - BOARD * k) / 2.0 + Vector2(0, lower / 2.0)).round()
+
+func _paint(c: Control) -> void:
+	var r := Rect2(Vector2.ZERO, BOARD)
+	UiLook.nine(c, "shadow", r.grow(22.0))
+	UiLook.lay(c, "menu", r)
+	var at := Vector2(134, 112)
+	for i in 4: c.draw_circle(at + Vector2(0, 3), 63.0 - i * 1.4, Color(0, 0, 0, 0.12), true, -1.0, true)
+	UiLook.picture(c, UiLook.icon("paint_" + str(Play.S.get("paint", "whirl"))), at, 118.0)
+	if who: UiLook.write(c, who, Vector2(134, 210), 27, UiLook.GOLD, UiLook.bold, 0.5, 1.6)
+	if under: UiLook.write(c, under, Vector2(134, 235), 19, UiLook.CREAM, UiLook.italic, 0.5, 1.4)
 
 func show_page(q: String) -> void:
 	_now = q
@@ -54,18 +79,37 @@ func show_page(q: String) -> void:
 	for b in _tabs.get_children(): b.set_pressed_no_signal(b.text == q)
 
 func come() -> void:
-	if not _filled: _fill_sounds()
-	_filled = true
-	_near.get_meta("show").call()
+	_before.visible = _chose()
+	for q: Control in [_mine, _near]: q.get_meta("show").call()
 	for q in get_tree().get_nodes_in_group("ui_value"):
-		if is_ancestor_of(q): q.set_value_no_signal(q.get_meta("read").call())
+		if is_ancestor_of(q): q.value = q.get_meta("read").call()
+	_show.queue_redraw()
 
 func done() -> void:
 	Snd.hear("")
 	Snd.save_settings()
 	UI.save_settings()
 
-func _line(where: Node, words: String, wide := 190.0) -> HBoxContainer:
+## A group of rows on a dark ground, with its name over them.
+func _group(where: Node, words: String) -> VBoxContainer:
+	var w := PanelContainer.new()
+	w.theme_type_variation = "Well"
+	where.add_child(w)
+	var m := MarginContainer.new()
+	for q: Array in [["left", 14], ["right", 10], ["top", 6], ["bottom", 10]]: m.add_theme_constant_override("margin_" + q[0], q[1])
+	w.add_child(m)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	m.add_child(v)
+	UiPanel.label(v, words, "Group", 18)
+	return v
+
+func _page() -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	return v
+
+func _line(where: Node, words: String, wide := 200.0) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	where.add_child(h)
@@ -74,112 +118,82 @@ func _line(where: Node, words: String, wide := 190.0) -> HBoxContainer:
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return h
 
-func _slider(where: Node, words: String, from: float, to: float, read: Callable, write: Callable) -> void:
-	var h := _line(where, words)
+## says: what stands beside it, out of the value.
+func _slider(where: Node, words: String, from: float, to: float, read: Callable, write: Callable, says: Callable, wide := 200.0, long := 380.0) -> HBoxContainer:
+	var h := _line(where, words, wide)
 	var s := HSlider.new()
 	s.min_value = from
 	s.max_value = to
 	s.step = (to - from) / 100.0
-	s.custom_minimum_size = Vector2(300, 28)
+	s.custom_minimum_size = Vector2(long, 28)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.focus_mode = Control.FOCUS_NONE
 	s.scrollable = false
 	s.set_meta("read", read)
 	s.add_to_group("ui_value")
 	h.add_child(s)
-	s.set_value_no_signal(read.call())
-	s.value_changed.connect(write)
+	s.value = read.call()
+	var l := UiPanel.label(h, says.call(s.value))
+	l.custom_minimum_size.x = 56.0
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.value_changed.connect(func(x: float) -> void:
+		if absf(x - float(read.call())) > s.step * 0.51: write.call(x)
+		l.text = says.call(x))
+	return h
+
+static func _hundred(x: float) -> String: return str(roundi(x * 100.0))
 
 # ---- sound ----
 
 func _sound() -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	var v := _page()
+	var g := _group(v, "How loud")
 	for q in [["Effects", "effects"], ["Wind, sea and birds", "world"], ["Music", "music"]]:
-		_slider(v, q[0], 0.0, 1.0, func(): return Snd.vol[q[1]], func(x): Snd.volume(q[1], x))
-	for q in [["All sounds", "effects", [["new", "New"], ["old", "From the 2D game"]]], ["All songs", "music", [["new", "Comes and goes"], ["whole", "Whole songs"], ["old", "From the 2D game"]]]]:
-		UiPanel.chips(_line(v, q[0]), q[2], func(): return Snd.pick[q[1]], func(x):
-			Snd.choose(q[1], x)
-			_fill_sounds())
-	var well := PanelContainer.new()
-	well.theme_type_variation = "Well"
-	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(well)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	well.add_child(sc)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 5)
-	sc.add_child(_list)
+		_slider(g, q[0], 0.0, 1.0, func(): return Snd.vol[q[1]], func(x): Snd.volume(q[1], x), _hundred)
+	# Robin, 2026-12-29: "I like how it is now, but it would be nice to have the option to have music more often, or always also". src/snd.gd goes by it.
+	g = _group(v, "Music")
+	UiPanel.chips(_line(g, "It comes"), [[0, "Now and then"], [1, "More often"], [2, "Always"]], func(): return UI.choices.music, func(x): UI.choices.music = x)
+	# The list of old and new songs and sounds is gone (Robin, the same day). What he had chosen in it is still heard, and here he can let it go; whoever chose nothing never sees this.
+	_before = _group(v, "Songs and sounds you chose before").get_parent().get_parent()
+	_mine = UiPanel.chips(_line(_before.get_child(0).get_child(0), "Of those"), [[true, "Keep mine"], [false, "Take the game's own"]], _chose, func(x: bool):
+		if x: return
+		for k: String in Snd.pick.one.keys(): Snd.choose_one(k, "")
+		Snd.choose("effects", "new")
+		Snd.choose("music", "new"))
 	return v
 
-## Each song and each sound with its own choice: pressed it is heard at once, pressed again it goes with all the others.
-func _fill_sounds() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
-	var of := Snd.choices()
-	var group := ""
-	for s in of.songs + of.sounds:
-		var song: bool = s.id.begins_with("song:")
-		var g: String = "Songs" if song else s.group
-		if s.of.is_empty(): continue
-		if g != group:
-			if group: UiPanel.gap(_list, 0, 6)
-			UiPanel.label(_list, "  " + g, "Group")
-			group = g
-		var whole: String = Snd.pick.music if song else Snd.pick.effects
-		var h := _line(_list, "  " + s.name, 236.0)
-		var row := HFlowContainer.new()
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("h_separation", 6)
-		row.add_theme_constant_override("v_separation", 5)
-		h.add_child(row)
-		var now: Array = [s.now]
-		var show := func():
-			for b in row.get_children(): b.set_pressed_no_signal(b.get_meta("v") == (now[0] if now[0] else whole))
-		for q in s.of:
-			var b := UiPanel.button(row, UiLook.first_up(str(q[1])), func():
-				now[0] = "" if now[0] == q[0] else q[0]
-				Snd.choose_one(s.id, now[0])
-				Snd.hear(s.id, q[0])
-				show.call(), "Chip")
-			b.toggle_mode = true
-			b.set_meta("v", q[0])
-			b.add_theme_font_size_override("font_size", 16)
-		show.call()
+static func _chose() -> bool: return Snd.pick.effects != "new" or Snd.pick.music != "new" or not Snd.pick.one.is_empty()
 
-# ---- the picture and the mouse ----
+# ---- the picture ----
 
 func _picture() -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
+	var v := _page()
 	var C := UI.choices
-	_slider(v, "Mouse speed", 0.3, 2.5, func(): return C.mouse, func(x): C.mouse = x)
-	UiPanel.chips(_line(v, "The mouse pushed up"), [[false, "Looks up"], [true, "Looks down"]], func(): return C.invert, func(x): C.invert = x)
-	_slider(v, "Field of view", 46.0, 80.0, func(): return C.lens, func(x):
-		C.lens = x
-		UI.apply())
-	_slider(v, "Nights, dark to light", 0.0, 1.0, func(): return C.nights, func(x): C.nights = x)
-	UiPanel.chips(_line(v, "Picture"), [[true, "Full screen"], [false, "In a window"]], func(): return C.full, func(x):
+	var g := _group(v, "The picture")
+	UiPanel.chips(_line(g, "Shown"), [[true, "Full screen"], [false, "In a window"]], func(): return C.full, func(x):
 		C.full = x
 		UI.apply(true))
-	UiPanel.chips(_line(v, "Drawn"), [[0, "By itself"], [1, "Finest"], [2, "Quicker"], [3, "Quickest"]], func(): return C.fine, func(x):
+	UiPanel.chips(_line(g, "Drawn"), [[0, "By itself"], [1, "Finest"], [2, "Quicker"], [3, "Quickest"]], func(): return C.fine, func(x):
 		C.fine = x
 		Pace.chosen())
-	UiPanel.chips(_line(v, "The bag"), [["right", "At the right, making at the left"], ["left", "As before, at the left"]], func(): return C.bags, func(x): C.bags = x)
-	UiPanel.chips(_line(v, "Letters and boards"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
+	_slider(g, "Field of view", 46.0, 80.0, func(): return C.lens, func(x):
+		C.lens = x
+		UI.apply(), func(x: float) -> String: return "%d\u00b0" % roundi(x))
+	_slider(g, "Nights, dark to light", 0.0, 1.0, func(): return C.nights, func(x): C.nights = x, _hundred)
+	g = _group(v, "Letters and boards")
+	UiPanel.chips(_line(g, "Size"), [[0.85, "Small"], [1.0, "Medium"], [1.15, "Large"]], func(): return C.size, func(x):
 		C.size = x
 		UI.fit())
+	UiPanel.chips(_line(g, "The bag"), [["right", "At the right, craft at the left"], ["left", "As before, at the left"]], func(): return C.bags, func(x): C.bags = x)
 	return v
 
 # ---- the minimap: a page of its own, for Robin looked for it and did not find it among the picture's rows (2026-12-28) ----
 
 func _minimap() -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
+	var page := _page()
+	var v := _group(page, "The minimap")
 	var C := UI.choices
-	UiPanel.chips(_line(v, "The minimap"), [[true, "Turns with you"], [false, "Stands still, north up"]], func(): return C.turning, func(x): C.turning = x)
+	UiPanel.chips(_line(v, "As you turn"), [[true, "It turns with you"], [false, "It stands still, north up"]], func(): return C.turning, func(x): C.turning = x)
 	_near = UiPanel.chips(_line(v, "It shows"), [[0, "Farthest"], [1, "Far"], [2, "Middle"], [3, "Near"], [4, "Nearest"]], func(): return C.near, func(x): UiMini.set_near(x))
 	var h := _line(v, "While you play")
 	var keys := UiSlate.new()
@@ -197,30 +211,44 @@ func _minimap() -> Control:
 			x += w + 6.0
 		UiLook.write(c, "nearer and farther", Vector2(x + 6.0, 23.0), 19, UiLook.CREAM)
 	h.add_child(keys)
-	return v
+	return page
 
-# ---- the keys ----
+# ---- the mouse and the keys ----
 
-## A page of keys, in two columns: the second begins with that heading.
-func _keys(L: Array, second: int) -> Control:
+func _keys() -> Control:
+	var v := _page()
+	v.add_theme_constant_override("separation", 10)
+	var C := UI.choices
+	var g := PanelContainer.new()
+	g.theme_type_variation = "Well"
+	v.add_child(g)
+	var h := _slider(g, "  Mouse speed", 0.3, 2.5, func(): return C.mouse, func(x): C.mouse = x, func(x: float) -> String: return "%.1f" % x, 124.0, 190.0)
+	var up := UiPanel.label(h, "Pushed up")
+	up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiPanel.chips(h, [[false, "Looks up"], [true, "Looks down"]], func(): return C.invert, func(x): C.invert = x)
 	var s := UiSlate.new()
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	s.paint = func(c: Control):
-		var x := 4.0
-		var y := 20.0
-		for i in L.size():
-			if i == second:
-				x = c.size.x / 2.0 + 10.0
-				y = 20.0
-			UiLook.write(c, L[i][0], Vector2(x, y), 18, UiLook.OCHRE, UiLook.bold)
-			y += 27.0
-			for q in L[i][1]:
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.paint = _paint_keys
+	v.add_child(s)
+	return v
+
+func _paint_keys(c: Control) -> void:
+	var w := (c.size.x - 20.0) / 3.0
+	for i in KEYS.size():
+		var x := i * (w + 10.0)
+		UiLook.nine(c, "well", Rect2(x, 0, w, c.size.y))
+		x += 16.0
+		var y := 27.0
+		for g: Array in KEYS[i]:
+			UiLook.write(c, g[0], Vector2(x, y), 18, UiLook.OCHRE, UiLook.bold)
+			y += 24.0
+			for q: Array in g[1]:
 				var at := x
 				for k in str(q[0]).split(" + "):
-					var w := UiLook.key(c, k, Vector2.ZERO, 0.0, true)
-					UiLook.key(c, k, Vector2(at + w / 2.0, y), 1.0)
-					at += w + 5.0
-				UiLook.write(c, q[1], Vector2(maxf(x + 92.0, at + 7.0), y + 6.0), 19, UiLook.CREAM)
-				y += 30.5
-			y += 11.0
-	return s
+					var kw := UiLook.key(c, k, Vector2.ZERO, 0.0, true) * 0.9
+					UiLook.key(c, k, Vector2(at + kw / 2.0, y), 0.9)
+					at += kw + 4.0
+				UiLook.write(c, q[1], Vector2(maxf(x + 78.0, at + 6.0), y + 6.0), 17, UiLook.CREAM)
+				y += 26.6
+			y += 13.0

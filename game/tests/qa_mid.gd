@@ -70,8 +70,9 @@ func hands(): return main.hands
 func _types() -> void:
 	Quests.look()
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1, "ship": {"n": 1}, "shr": {"2": 5}, "wolves": {"1": 4}}
-	Play.S.lib = {"catFoot": 1}
-	Play.S.bound = {"foot": "catFoot"}
+	Play.S.runes = {"catFoot": 1, "height": 1}
+	Play.S.rune_on = ["catFoot"]
+	Play.S.rune_wait = {"height": 7.5}
 	Play.S.flints = 3
 	Play.give("mushroom", 3)
 	Lying.add("wood", 5)

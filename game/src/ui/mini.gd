@@ -117,7 +117,7 @@ func _paint(c: Control) -> void:
 	for q: Dictionary in _grounds: if q.inside and q.s.length() > 15.0: UiAreas.boss(c, m + q.s, q.n, q.ready, 0.72)
 	if Runes.on("keenEye"):
 		for b in Beasts.list:
-			if not b.alive or b.K.has("man") and Runes.step("keenEye") < 2 or b.d > Runes.num("keenEye", "far"): continue
+			if not b.alive or b.K.has("man") or b.d > Runes.num("keenEye", "far"): continue
 			var s := _turn(Vector2(b.x, b.z) - here) * _zoom
 			if s.length() > R - 8.0: continue
 			c.draw_circle(m + s, 4.6, Color("2a180c"), true, -1.0, true)

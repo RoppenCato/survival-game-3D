@@ -253,7 +253,7 @@ static func _thanks(who: String) -> String:
 
 static func _take(id: String, who: String) -> void:
 	Play.S.quests["task." + id] = {"s": "open", "shown": [], "day": Play.S.day.n, "who": who, "at": _from(id), "seen": 0}
-	if Quests.followed() == "": Play.S.follow = "task." + id
+	Quests.taken("task." + id)
 	UI.quest(text(id).title, false)
 	look()
 	UI.dirty()
@@ -280,7 +280,7 @@ static func _teach(w: Dictionary) -> void:
 		Play.did("learnt:dish")
 		UI.fresh()
 	if w.has("rune"):
-		Play.S.runes[w.rune] = 1
+		Runes.learn(w.rune)
 		Snd.say("rune." + w.rune, 0.8)
 
 ## A save from when other things were asked: what is asked no more is let go.
