@@ -25,7 +25,7 @@ HO, WE, TR, RO, ST = 'cold_home', 'cold_weaver', 'cold_trollhome', 'cold_rockhou
 # along each lane from west to east: the houses; GAPS, from where to where there is room for them between the steps and the market. A kind may have a name, by which somebody lives there
 ROWS = {'A': [[RO, TR + ':trolls', HO + ':skeggi'], [TR + ':olvir', R3 + ':snaefrid']],
         'B': [[R2, WE + ':asgerd'], [HO + ':bard'], [HO, R2, R1, R3, RO]],
-        'C': [[R3, R1], [R2 + ':oddny', R3], [R1, WE, HO, R3, HO]]}
+        'C': [[RO, WE], [R2 + ':oddny', HO], [HO, TR, R1, RO]]}            # none like the one beside it (Angus, GD: they stood very alike)
 GAPS = {'A': [(-29.4, -8.2), (8.2, 26.4)], 'B': [(-30.0, -20.7), (-7.1, -2.8), (2.8, 27.1)], 'C': [(-30.3, -21.0), (-6.9, 2.2), (7.3, 27.4)]}
 # by themselves: x, z, how they look out (0 south), what
 LOOSE = [('cold_longhouse:cookhouse', -44., 3., -10.), (ST + ':store', 40., -8.5, 14.), ('cold_bath', 53., 2., 24.), (HO + ':eilif', -62., 6., -16.), (R1, -72., 13., -24.), (ST, -56., 22., -20.),
@@ -33,8 +33,35 @@ LOOSE = [('cold_longhouse:cookhouse', -44., 3., -10.), (ST + ':store', 40., -8.5
          ('cold_smithy:smithy', 90., -36., -20.), (HO + ':ulfhild', 92., -50., -28.), (ST, 86., -20., -30.),
          (HO, 62., -78.5, -8.), (R1, 72., -80., -14.), (HO, 82.5, -77., -24.), (RO, 69., -59., -10.), (HO, 79.5, -58., -20.),                         # up on the slope east of the lanes
          (HO, -51., -57., 22.), (RO, -49.5, -69.5, 18.), (HO, -41.5, -77., 12.), (HO, -61.5, -47., 26.)]                                              # and west of them
-NAUSTS = [(-17.5, -8.2, 4.), (-8.4, -8.8, 0.)]                           # the boats' roofs by the water: a lane's roof with walls (mine)
+NAUSTS = [(-19.6, -8.0, 11., 1.16, 3), (-7.4, -7.0, -9., .90, 2)]         # the boats' roofs by the water, a lane's roof with walls (mine): x, z, how it looks out, how large, how many pieces long
 OPEN = {'C': [(-20.6, -7.6)], 'A': [(-7.6, -2.9), (2.9, 7.6)]}           # where a lane lies open: before the market and before the hall, so that both are seen from the fjord
+
+
+def lips():
+    """Where the terraces' faces go: not along the lanes in one line (Robin: walls never look square), but in short runs as the rock let them, out to a ledge and in again, some lower than the lane, and here and there no wall at all but
+    the rock itself. {lane: [th], [how far out over the lane's own edge], [how much lower], [1 where the rock stands bare]}, each number holding for the run up to the next."""
+    g, out = np.random.default_rng(23), {}
+    for n, (R, _) in LANES.items():
+        a, b = ENDS[n]
+        most = {'A': 1.0, 'B': .7, 'C': 3.6}[n]
+        th, T, L, D, K = a - 3, [], [], [], []
+        while th < b + 3:
+            T.append(th)
+            near = min([abs(np.radians(th - t) * R) for lo, hi, t in WAYS if hi == n or lo == n])
+            room = ss(3.4, 7., near) * (1 - .8 * ss(9., 6., abs(th + 11.) if n == 'C' else 99.))
+            L.append(float(g.uniform(0, 1) ** .8 * most * room))
+            D.append(float(g.uniform(-.1, 1.5) * room * (most > 2)))
+            K.append(float(room > .7 and most > 2 and g.random() < .34))
+            th += np.degrees(g.uniform(2.6, 5.6) / R)
+        out[n] = np.array(T), np.array(L), np.array(D), np.array(K)
+    return out
+
+
+def lip(n, th):
+    """At th on lane n: how much farther out the terrace goes than the lane needs, how much lower it is there, whether the rock is bare."""
+    T, L, D, K = LIPS[n]
+    i = np.clip(np.searchsorted(T, th) - 1, 0, len(T) - 2)
+    return np.interp(th, T, L), np.interp(th, T, D), K[i]
 
 
 def sizes():
@@ -46,6 +73,7 @@ def sizes():
 
 
 sizes()
+LIPS = lips()
 
 
 def polar(x, z):
@@ -68,12 +96,15 @@ def ground(x, z):
     """How high the ground of the town lies (asked only for the low ground at the fjord's head), and which terrace a place belongs to."""
     r, th = polar(x, z)
     T = np.interp(r, (112, 117, 131, 134, 150), (2.4, 1.9, SHORE - .3, .55, .35))
+    T = T + ss(131., 126., r) * ss(112., 119., r) * np.clip(noise(x, z, 13, 720) + .15, 0, 1) * 2.6                      # snow and stones lie up against the foot of the lowest wall, here more, there less
     which = np.zeros(x.shape, int)
     for k, (n, lo) in enumerate((('C', 'L'), ('B', 'C'), ('A', 'B'))):
         R, y = LANES[n]
         a, b = ENDS[n]
-        out = R + EDGE[0] + (EDGE[1] - EDGE[0]) * .5 + noise(x, z, 9, 700 + k) * .25
-        t = ss(out + .65, out - .65, r)
+        far, down, bare = lip(n, th)
+        out = R + EDGE[0] + (EDGE[1] - EDGE[0]) * .5 + noise(x, z, 9, 700 + k) * .25 + far
+        t = ss(out + .65 + bare * 1.5, out - .65, r)
+        y = y - down * ss(R + 2.9, R + 4.6, r)
         if n == MARKET[0]:                                               # it bears the market on a bulge of its own
             mx, mz = at(R, MARKET[1])
             t = np.maximum(t, ss(12.3, 10.9, np.hypot(x - mx, z - mz)))
@@ -118,8 +149,9 @@ def houses():
             for k, q, who in zip(L, need, N):
                 th = t + q / 2
                 t += q + max(0, left) / len(L)
-                x, z = at(R - 3.5 - SIZE[k][1] / 2, th)
-                out.append((k, float(x), float(z), float(np.radians(th)), y, who))
+                s = np.sin(len(out) * 2.4 + 1.)                          # none stands quite as the next: a little turned, a little back
+                x, z = at(R - 3.5 - SIZE[k][1] / 2 - (.45 + .45 * np.sin(len(out) * 3.7)) * (k != TR), th)
+                out.append((k, float(x), float(z), float(np.radians(th + 5. * s)), y, who))
     x, z = at(HALL[0] - SIZE['cold_hall'][1] / 2, 0)
     out.append(('cold_hall', x, z, 0., HALL[1], 'hall'))
     for k, x, z, a in LOOSE: out.append((part(k)[0], x, z, float(np.radians(a)), None, part(k)[1]))

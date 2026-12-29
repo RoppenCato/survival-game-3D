@@ -559,8 +559,11 @@ static func _lay_cloak(sk: Skeleton3D) -> void:
 			var over := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.get_rotation_quaternion()
 			sk.set_bone_pose_rotation(b, (over.inverse() * Quaternion((now * along).normalized(), lies) * now).normalized())
 
+## Which mushrooms he has picked, and when.
+func _kept() -> Dictionary: return Play.S.c1.get_or_add("shr", {})
+
 func _mushrooms() -> void:
-	var gone: Dictionary = Play.S.c1.get("shr", {})
+	var gone := _kept()
 	var L: Array = _plain.mushroom
 	for i in L.size():
 		var q: Array = L[i]
@@ -646,10 +649,12 @@ func _tick(dt: float) -> void:
 	for q: Dictionary in wolves:
 		if not q.told and not q.b.alive:
 			q.told = true
-			Play.S.c1.wolves[str(q.i)] = int(Play.S.day.n)
+			_slain(q)
 	_traces(dt, p)
 	_more(dt, p, torch)
 	if p.z < AT.z - 1.6: leave()
+
+func _slain(q: Dictionary) -> void: Play.S.c1.wolves[str(q.i)] = int(Play.S.day.n)
 
 ## What else goes on in it, in the other waters' caves.
 func _more(_dt: float, _p: Vector3, _torch: Vector4) -> void: pass
@@ -689,7 +694,7 @@ func _what(_add: Callable, _p: Vector3) -> void: pass
 
 func _pick(q: Dictionary) -> void:
 	if not Play.room("mushroom"): return
-	Play.S.c1.get_or_add("shr", {})[str(q.i)] = int(Play.S.day.n)
+	_kept()[str(q.i)] = int(Play.S.day.n)
 	q.m.visible = false
 	Snd.say("cut", 0.4)
 	Bits.it.to_him("caveMush_1", Vector3(q.x, height(q.x, q.z) + 0.2, q.z), func(): Play.give("mushroom", 2))
@@ -706,7 +711,7 @@ func _found() -> void:
 
 static func regrow() -> void:
 	if it == null: return
-	var gone: Dictionary = Play.S.c1.get("shr", {})
+	var gone := it._kept()
 	for k: String in gone.keys():
 		if int(Play.S.day.n) - int(gone[k]) < REGROW: continue
 		gone.erase(k)

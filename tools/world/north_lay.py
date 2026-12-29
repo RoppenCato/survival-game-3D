@@ -15,9 +15,15 @@ buildings.MIX.update({                                                # what gro
     'bare': [(('dwarfBirch_1', 'dwarfBirch_2'), 'heath', 1.2, 10)] + G(1.5)})
 
 
-def lane(n, long):
-    """A piece of the roof over a lane, made so much longer than it is."""
+def lane(n, long, tall=1., wide=1.):
+    """A piece of the roof over a lane, made so much longer than it is, so much higher and wider."""
     B = w.building(n)
+    if tall != 1. or wide != 1.:
+        B = {**B, 'things': [[r[0], *(np.array(r[1:4]) * (wide if i == 0 else 1.)), *(np.array(r[4:7]) * (tall if i == 0 else 1.)), *r[7:10], r[10] * wide, r[11] * tall, *r[12:]] for i, r in enumerate(B['things'])]}
+        B['walls'] = [[r[0] * wide, r[1], r[2] * wide, *r[3:]] for r in B['walls']]
+        B['solids'] = [[r[0] * wide, *r[1:]] for r in B['solids']]
+        for key in ('lamps', 'seats', 'panes'): B[key] = [{**r, 'x': r['x'] * wide, 'y': r['y'] * tall} for r in B[key]]
+        B['rooms'] = [{**r, 'x0': r['x0'] * wide, 'x1': r['x1'] * wide} for r in B['rooms']]
     if abs(long - 1) < .02: return B
     q = {**B, 'things': [[r[0], *r[1:7], *(np.array(r[7:10]) * (long if i == 0 else 1.)), *r[10:12], r[12] * long, *r[13:]] for i, r in enumerate(B['things'])]}
     q['walls'] = [[r[0], r[1] * long, r[2], r[3] * long, *r[4:]] for r in B['walls']]
@@ -27,7 +33,7 @@ def lane(n, long):
     return q
 
 
-w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.12, sun_turn=35., deep=[.62, .80], fair=0., blue=.9, warm=0., snow=1., sea_ice=False, wind=.55, fells=40., region='north',
+w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.12, sun_turn=35., deep=[.62, .80], fair=0., smoke=.42, blue=.9, warm=0., snow=1., sea_ice=False, wind=.55, fells=40., region='north',
           weather={'winter': [['clear', .30], ['fair', .22], ['grey', .10], ['snow', .38]]}, packs=[])
 k = w.island('kaldey', 'big', north.OUT, ragged=0., rough=0.)
 K = north.kaldey(k.x, k.z)
@@ -42,7 +48,10 @@ p.focus = at(LANES['B'][0], MARKET[1])
 # ---- the houses, each on ground that is there already
 for n, x, z, a, y, name in town.houses(): p.house(n, float(x), float(z), float(np.degrees(a)), y=y, edge=.6 if y else 3., **({'name': name} if name else {}))
 # ---- the roofs over the lanes, the boards under them
-for n, x, z, a, y, long in town.lanes(): k.lots.append((lane(n, float(long)), float(x), float(z), round(float(y), 3), float(a), None, {}))
+tall = 1.
+for i, (n, x, z, a, y, long) in enumerate(town.lanes()):
+    if i % 3 == 0: tall = float(w.rng.choice([.95, 1., 1.05, 1.11]))      # built by many hands over many winters: the roofs go up and down along a lane
+    k.lots.append((lane(n, float(long), tall if n[-1] in '123' else 1.), float(x), float(z), round(float(y), 3), float(a), None, {}))
 T, Tm = K['town'], K['town'] > 0
 k.busy |= Tm
 
@@ -88,7 +97,7 @@ def edge(n):
     a, b = town.ENDS[n]
     out = []
     for th in np.arange(a - .4, b + .4, .5):
-        r = R + 4.05
+        r = R + 4.05 + float(town.lip(n, th)[0])
         if n == MARKET[0]:
             d = np.radians(th - MARKET[1])
             s = R * np.sin(d)
@@ -97,7 +106,7 @@ def edge(n):
     return np.array(out)
 
 
-def face(L, below, top, down_th):
+def face(L, below, y, down_th, n):
     P = run([tuple(q[:2]) for q in L], False, 2.)
     for a, b in zip(P, P[1:]):
         m, long = (a + b) / 2, float(np.linalg.norm(b - a))
@@ -106,7 +115,13 @@ def face(L, below, top, down_th):
         if v @ (m - np.array(town.C0)) < 0: v = -v
         r, th = town.polar(*m)
         if any(abs(r * np.sin(np.radians(th - t))) < 3.0 for t in down_th): continue      # the steps come up here
+        _, down, bare = town.lip(n, th)
+        top = y - float(down)
         foot = float(k.y(*(m + v * 1.3))) - .4
+        if bare:                                                           # the rock itself, great stones lying on it
+            if w.rng.random() < .62: k.put(f'boulder_{w.rng.integers(1, 7)}', *(m + v * w.rng.uniform(.6, 1.9)), float(w.rng.uniform(0, 360)), float(w.rng.uniform(1.2, 2.1)))
+            continue
+        if n == 'C' and w.rng.random() < .13: k.put(f'boulder_{w.rng.integers(1, 7)}', *(m + v * w.rng.uniform(1.6, 2.6)), float(w.rng.uniform(0, 360)), float(w.rng.uniform(.8, 1.5)))
         h, c = top + .10, 0
         while h > foot:
             q = m + v * (.12 + .05 * c + w.rng.uniform(-.04, .04))
@@ -120,7 +135,7 @@ def face(L, below, top, down_th):
 
 for n, under in (('C', 'L'), ('B', 'C'), ('A', 'B')):
     down_th = [t for a, b, t in WAYS if b == n]
-    face(edge(n), under, LANES[n][1], down_th)
+    face(edge(n), under, LANES[n][1], down_th, n)
     R, y = LANES[n]
 for n, x, z, a, y, long in town.lanes(bare=True):                     # the rail, or here and there a wall against the wind, on the lane's open side
     if n[-1] not in '123' or any(abs((np.degrees(a) - t + 180) % 360 - 180) < .5 for _, _, t in WAYS): continue
@@ -133,16 +148,16 @@ p.jetty(12, -3, 0, 17, boats=[('small', 1, 9), ('big', -1, 11)])
 p.jetty(44, 14, 335, 13, boats=[('small', -1, 8)])
 p.jetty(-33, 17, 40, 13, boats=[('small', 1, 8)])
 w.wake(11, -8, 180)
-for x, z, a in town.NAUSTS:                                           # a boat drawn up under each, its stem to the water
-    y, r = k.level(Box(x, z, 7, 15, a), edge=3), np.radians(a)
-    for j, n in enumerate(('cold_lane_mouth', 'cold_lane_2', 'cold_lane_1', 'cold_lane_3')):
-        d = 6.6 if j == 0 else 4. - 4 * (j - 1)
-        k.lots.append((lane(n, 1.), x + np.sin(r) * d, z + np.cos(r) * d, round(y, 3), float(r), None, {}))
+for x, z, a, big, many in town.NAUSTS:                                           # a boat drawn up under each, its stem to the water
+    y, r = k.level(Box(x, z, 7 * big, 3 + 4 * many, a), edge=3), np.radians(a)
+    for j, n in enumerate(('cold_lane_mouth', 'cold_lane_2', 'cold_lane_1', 'cold_lane_3')[:many + 1]):
+        d = 2. * many + .6 if j == 0 else 2. * many - 2. - 4 * (j - 1)
+        k.lots.append((lane(n, 1., big, big), x + np.sin(r) * d, z + np.cos(r) * d, round(y, 3), float(r), None, {}))
         for side in (-1, 1) if j else ():
-            q = lane('cold_lane_side', 1.)
-            k.lots.append((q, x + np.sin(r) * d + side * 2.45 * np.cos(r), z + np.cos(r) * d - side * 2.45 * np.sin(r), round(y, 3), float(r), None, {}))
+            q = lane('cold_lane_side', 1., big)
+            k.lots.append((q, x + np.sin(r) * d + side * 2.45 * big * np.cos(r), z + np.cos(r) * d - side * 2.45 * big * np.sin(r), round(y, 3), float(r), None, {}))
     p.put('beachedBoat', x + np.sin(r) * 1.2, z + np.cos(r) * 1.2, a + 90).put('barrel', x - 1.7, z - 4.6).put('netTangle', x + 1.5, z - 4.4).put('oar', x + 1.9, z + 2, a, y=y + .1)
-    k.busy |= deep_in(k.x, k.z, Box(x, z, 8, 17, a), 4.) > 0
+    k.busy |= deep_in(k.x, k.z, Box(x, z, 9, 16, a), 4.) > 0
 
 
 def lamp(x, z, turn=0.):
@@ -151,8 +166,7 @@ def lamp(x, z, turn=0.):
     w.row('bPost_1', yaw_row(np.radians(turn), .55), (x, y - .10, z), [.72, .62, .55])
     a = np.radians(turn)
     q = (x + .30 * np.sin(a), y + 1.52, z + .30 * np.cos(a))
-    w.row('lantern', yaw_row(a, 1.), q)
-    w.v['lamps'].append(dict(x=round(q[0], 3), y=round(q[1] + .1, 3), z=round(q[2], 3), e=1.0, reach=8.5, under=False))
+    w.row('lanternWall', yaw_row(a, 1.), q)                                    # its flame and its light come by themselves (village.gd, lights.gd)
     k.busy |= np.hypot(k.x - x, k.z - z) < 1.2
 
 
@@ -238,6 +252,19 @@ w.about['skerries'] = [[-250., 566., 15, 1.05, .35], [-432., 418., 23, .95, .10]
 
 
 # ---- the great shade: over every place, how high the sun begins, for each of forty hours of the day (game/src/cold.gd, inSun in the shaders). The engine's own shadows end 120 metres from the eye
+# ---- the Stair: its mouth behind Grima's hall, which stands open to it; the Warm Hall furnished
+import north_hall
+MOUTH = (10., -88.6)
+k.put('caveMouth', *MOUTH, 0, y=town.HALL[1])
+w.cave(*MOUTH, 0, 'The Stair')
+w.about['cave_high'] = north_hall.AT[1]
+w.about['lamps'] = .85                                                    # how much of a lamp's light there is by day
+north_hall.furnish(w)
+for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', 0, 27, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)
+
+w.v['shafts'] = []                                                      # the sun does not reach in at the smoke holes here
+
+
 def shade(cell=4, n=40, rise=5.6, sets=21.):
     """What sky.gd's sun_at does with sun and sun_turn, and the heights of the land it goes behind."""
     m, c = 60, cell
