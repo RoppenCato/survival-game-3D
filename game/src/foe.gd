@@ -779,7 +779,7 @@ func _show(dt: float) -> void:
 	var h := minf(dt, 0.02)
 	_rock_v += (-_rock * 210.0 - _rock_v * 13.0) * h
 	_rock += _rock_v * h
-	if brain and alive and dazed <= 0.0 and sq <= 0.0 and (Fight.pause <= 0.0 or flash <= 0.0):      # a man upright: laid down at once, and only when he has moved; fifty of them were told four times a frame where they are
+	if brain and alive and K.has("man") and dazed <= 0.0 and sq <= 0.0 and (Fight.pause <= 0.0 or flash <= 0.0):      # a man upright: laid down at once, and only when he has moved; fifty of them were told four times a frame where they are
 		var T := Transform3D(Basis.from_euler(Vector3((_pit + _rock.x) * 0.6, yaw, _rock.y * 0.6)) * size, Vector3(p.x, _drawn + (sin(PI * hop / HOP) * hop_up if hop > 0.0 else 0.0), p.z))
 		if not transform.is_equal_approx(T): transform = T
 		fig.flash(Fight.FEEL.blink * clampf(flash / 0.05, 0.0, 1.0))

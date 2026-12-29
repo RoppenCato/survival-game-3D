@@ -76,9 +76,9 @@ func _draw() -> void:
 			w.hid = _hidden(b, cam)
 		var hid: bool = w.hid
 		var full := 1.0 - smoothstep(FAR - 8.0, FAR + 6.0, q[4])
-		if hid: full *= 0.45 if q[1] == "ours" else 0.0
-		w.a = move_toward(w.a, full, _clock * 5.0)
-		var k := clampf(10.0 / maxf(1.0, q[4]), 0.62, 1.0)
+		if hid and q[1] != "holds": full *= 0.0 if q[1] != "ours" else 0.45 if b.d > 12.0 else 1.0
+		w.a = move_toward(w.a, full, _clock * (14.0 if q[1] == "holds" else 7.0))
+		var k := clampf(11.0 / maxf(1.0, q[4]), 0.66, 1.0) * (1.2 if q[1] == "holds" else 1.0)
 		var big := Vector2(34, 34) if q[1] == "ours" else Vector2(26, 34) if q[1] == "holds" else Vector2(16, 18)
 		var r := Rect2(s - Vector2(big.x / 2.0, big.y) * k, big * k)
 		if q[1] == "holds": r = Rect2(s.x - 46.0 * k, r.position.y - 16.0 * k, 92.0 * k, r.size.y + 16.0 * k)      # with what is left of him over it
