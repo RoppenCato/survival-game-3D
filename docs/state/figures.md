@@ -146,6 +146,39 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
 - **The leap** (`Strokes.leap`, `LEAP_RUN`, `LEAP_STAND`): arc, height and time are untouched (Robin likes them); the body is what lives now. Out of a run the push leg trails, the other knee comes up, the arms go
   against the legs, bent as in his run, each hand by its own side (Robin, the same day: they "move around spiraling in an odd way"), he gathers at the top, reaches down with the feet and gives in the knees as he lands; from standing he goes up long and comes down gathered.
 
+### His back (`game/src/back.gd`, Robin, 2026-12-29: "He still looks a bit stiff, like his back is stiff")
+
+- **What held it still was the movements themselves:** hips and chest turned against each other in the same instant, nothing bent over a stride (0.0 degrees), the head was nailed fast, and the hips tipped the wrong way,
+  up on the side of the leg in the air. In the sprint he was one stiff hunch, his head 28 degrees forward.
+- **`Back` says what each part does instead, for each gait** (`WANT`: how far it turns, leans and bends, and when in the stride; `SHIFT`: his hips over the foot that carries him). What the movement has of its own is read out of it once
+  and taken away, so the numbers in the table are what is seen. The hips turn with the forward leg and drop on the side of the leg in the air, the spine follows bone after bone, the chest goes against them a little later, the head last and
+  least; he gives as he lands; the shoulders go with the arms. He leans from the ankles. All the numbers are mine.
+- **His weight goes over** (`_weight`): he leans into a start and a turn, back as he stops, and comes to rest on a spring, the chest after the hips. Not in a dodge.
+- **What stays as it was:** the feet (`_leg` puts them back where the movement has them), the archer (`Body.alive` 0 while he aims), blows and guard (a posed chest keeps 0.3, the hips step more tightly), half of it under a load or a low roof.
+  With a shield on the arm his chest leans and bends 0.3 less and the arm takes up 0.42 of the rest (`steady`). The eye follows where he stands, not his bones. Standing he breathes and shifts his weight as before.
+- **People have it too**, by `Man`, at no cost that can be measured.
+- `Body.step`, `step_u` (the gait, where in it), `step_up`, `alive`, `share`, `felt` are asked anew each frame like the rest. `Back.off`, or `old=1` with any test, gives him his old back.
+
+Measured over one stride, in degrees from one end to the other, before and after (`bot=backs only=go`); in brackets how far forward he is bent on the whole:
+
+| | walk 1.6 m/s | run 4.4 | sprint 6.8 |
+| --- | --- | --- | --- |
+| hips turn | 10 to 17 | 18 to 21 | 19 to 22 |
+| hips lean | 5 (the wrong way) to 14 | 6 (the wrong way) to 15 | 7 (the wrong way) to 15 |
+| hips bend | 0 to 4 | 0 to 6 | 0 to 7 |
+| lowest of the spine, turn / bend / lean | 2/0/3 to 6/2/8 | 3/0/3 to 7/4/8 | 3/0/4 to 8/5/9 |
+| middle of the spine | 6/0/0 to 7/3/5 | 12/0/1 to 13/6/6 | 14/0/4 to 14/6/6 |
+| chest turns | 14 to 15 | 28 to 29 | 33 to 30 |
+| chest leans | 2 to 11 | 3 to 15 | 13 to 16 |
+| chest bends | 0 (4) to 6 (4) | 0 (16) to 12 (15) | 1 (35) to 13 (27) |
+| head, turn / bend / lean | 0/0/0 to 4/3/3 | 0/0/0 (8) to 6/4/5 (4) | 0/1/0 (28) to 3/5/7 (12) |
+| hips aside, cm | 3.6 to 7.6 | 1.2 to 5.8 | 1.2 to 5.8 |
+| hips up and down, cm | 2.8 to 1.9 | 8.4 to 8.0 | 12.2 to 11.4 |
+| the foot that stands goes over the ground, m/s | 0.41, the same | 0.71, the same | 3.06, the same |
+
+The hips are furthest round at 0.54 of the stride in a run, the lowest spine at 0.63, the chest at 0.10 (it was all at 0.56 and 0.06), the head at 0.17. The shield at a run: 5 cm up and down (it was 3), rolls 9 degrees as before.
+The biggest jump in a sixtieth as he begins to sprint, hips to head: 1.5 to 4.1 degrees (it was 8 to 10); as he stops out of it 2 to 6 (it was 10 to 17). Pictures, before over after: `docs/pictures/2026-12-29/back-walk.jpg`, `back-run.jpg`, `back-sprint.jpg`.
+
 ### Up and down hills (Robin, 2026-12-28: "The hero has troubles walking up/down hill sometimes")
 
 - **What stopped him** was a look at 15 cm ahead: any ledge or dent there was a wall. Now a ledge up to 45 cm is stepped over and the slope is judged over the next 80 cm of his way (`Hero._too_steep`, `STEEP` 1.45: 55 degrees).
@@ -255,7 +288,7 @@ A wolf, a boar or a deer he takes up goes on as the joints it was when it fell (
 | twelve beasts near him | 0.8 to 0.9 |
 | one body falling | 0.12, at most 0.26 |
 | the beast on his shoulders | 0.34, at most 0.58 |
-| the hero, all of him | 0.19 to 0.27 since his hands sit as hands do (it was 0.14 to 0.21) |
+| the hero, all of him | 0.19 to 0.27 since his hands sit as hands do (it was 0.14 to 0.21); his living back about 0.05 more |
 
 ## The tests that look at it
 
@@ -264,6 +297,7 @@ All with `sh tools/run.sh bot=... out=C:/folder [only=...]`; each gives sheets o
 | `bot=` | `only=` |
 | --- | --- |
 | `hero_moves` (`W=900 H=900`) | `moves`, `load`, `eye`, `fight`, `guarded`, `rest`, `swim`, `sneak`, `slope`, `acts`, `torch`, `gear`, `wear`, `cost`; `light` (the light blows, `W=3440 H=1440`) |
+| `backs` (`W=480 H=270`; `pic=1 W=640 H=640 ground=build eyes=back,side,quarter` for pictures; `old=1` his back as it was, with any test) | `go` (the table above), `over` (setting off, stopping, turning about, ...: the biggest jump; `way=stops`), `raw` (what the movements have), `look` (the game's own eye); `gaits=walk,run,...`, `wear=rags,leather,wolf,bear`, `with=ironSword shield=1` |
 | `cuts` (`W=480 H=270`; `pic=1 W=1600 H=1200` for pictures, `eye=game,side,back,front`, `gap=1`) | `stands`, `runs`, `steps`, `heavy`, `runheavy`, `club`, `men`: when hips, chest, hand and point are quickest, how the elbow bends, how the blade trails, what it goes through, how high it is at the blow; `men`: how near the other men's blades come, frame by frame. `bare=1` no shield, `at=wolf` one to strike at |
 | `shield_moves` (`pic=1` for pictures) | `gaits`, `ways`, `snap` (the right button), `work` (the pick and the hammer, pictures only; the numbers are in `ways`): measures how the shield swings beside the free hand, whether head, shoulder, thigh or knee goes through it, its biggest jump in a sixtieth, and when it is on his back and home |
 | `wrists` (`W=480 H=270`; `pic=1` for pictures, `eye=side,left,front,back,game,R1,R2,R3,L1,L2,L3`, `cells=8`) | `go`, `blows`, `wind`: the angle between forearm and hand, frame by frame, with every kind in hand; `with=woodSword,stoneAxe,...`, `arm=shield,bare`, `gaits=run,sprint,...`; `<<` marks what no wrist does |
@@ -289,4 +323,5 @@ A cost is only worth something if the figures are seen: the tests set the eye an
 - Hogni's cloak in the cave stands out behind him: `Cave._dead_man` poses him once and never calls `Hang`. A skirt or an elbow may still show a corner through a cloak for a moment in a sharp turn (6 cm at the most, measured).
 - In thick wood a trunk between the eye and him melts only from his chest up (`thing.gdshaderinc`); at a tree it stays where Robin has it.
 - In the great blows a wrist or forearm still goes past its bounds for a few sixtieths in passing: the long sword's stab out of a leap and `great2`, `greatHeavy` and `longHeavy` as they are gathered (`feats measure=1` marks them).
+- An elbow comes through the bear's cape from behind as he runs, on the left most of the time: `Hang` holds the ends of its chains off his arms, not the cloth between them.
 - Nothing of it is judged in the hand by Robin yet.
