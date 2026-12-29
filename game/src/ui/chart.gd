@@ -96,18 +96,23 @@ static func _lay_heights() -> void:
 		m.set_shader_parameter("fine_n", Vector2(l.W, l.N))
 		var a := PackedVector4Array()
 		var w := PackedFloat32Array()
+		var y := PackedFloat32Array()
 		for q in l.info.water:
 			if q.k == "lake":
 				a.append(Vector4(q.x, q.z, q.x, q.z))
-				w.append(q.r)
+				w.append((q.rs as Array).max() if q.has("rs") else q.r * 1.14 + 1.0)
+				y.append(q.y)
 				continue
 			for i in q.pts.size() - 1:
 				if a.size() >= 96: break
 				a.append(Vector4(q.pts[i][0], q.pts[i][1], q.pts[i + 1][0], q.pts[i + 1][1]))
 				w.append(q.w)
+				y.append(1e3)
 		m.set_shader_parameter("waters", a.size())
 		a.resize(96)
 		w.resize(96)
+		y.resize(96)
+		m.set_shader_parameter("level", y)
 		m.set_shader_parameter("water", a)
 		m.set_shader_parameter("wide", w)
 
