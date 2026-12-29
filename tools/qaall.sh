@@ -69,7 +69,7 @@ tasks_test deal,whole,altar,arnor,drawn 140
 lore_words . 160
 feats_test . 160
 book_test . 120
-book_test . 120 water=south
+book_test pages,links,fog,none 120 water=south
 playb paint 160
 playb feel 160
 play_cooking . 160
