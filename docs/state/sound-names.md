@@ -58,12 +58,15 @@ All made. A crawler near him in the dark: `Snd.quiet(0.35, 3.0)` makes the cave 
 | `feet_many` (3 s) | Many men running |
 | `shields_close`, `shields_beat` | A line shuts; blades beaten on shields |
 | `silver`, `loot_small`, `loot_heavy` | Coins; into the bag; a great thing lifted |
+| `shout_who`, `snore`, `quiet_kill`, `drop_arms`, `bucket`, `cheer` | A mutter out of the dark before he knows; a man asleep; from behind and unheard; he throws down his arms; water on the thatch; it is over and they live |
+
+All made. How far each carries (metres at full loudness): a shout 11 to 22, `shout_crew` 24, an axe on a door 14, the ram 30, the gate 40. Several men may shout at once: each call takes another voice.
 
 No music of its own in a fight (Robin).
 
 ## Places (Vern, Roy, Bruce, Keith)
 
-**`Ears.spot(what, where, wide)`** once for each when the place is made; day, night, distance and all that is heard now and then in it follow by themselves. `Ears.forget()` when another water is loaded. What: `harbour`, `market`, `street`, `inn`, `church`, `castle`, `smithy`, `field`,
+**`Ears.spot(what, where, wide)`** once for each when the place is made (or `p.sound(what, x, z, wide)` in the maker of waters, which needs nothing more); day, night, distance and all that is heard now and then in it follow by themselves. `Ears.forget()` when another water is loaded. What: `harbour`, `market`, `street`, `inn`, `church`, `castle`, `smithy`, `field`,
 `orchard`, `pond` in the south; `skuggaby`, `warm` (a warm room in the snow), `snowfield`, `fjord`, `trollcave` in the north. `wide` is the radius in metres within which he is in it (a market 18, a street every 40 m with 25, the snowfield 150).
 
 **`Snd.region = "south"`** (or `"north"`, `"home"`) when a water is loaded: its land, sea, villages, nights and caves have music of their own. A place whose `role` is `"city"` in `Village.places` has the city's; `town`, `village`, `farm`, `post` the village's.
@@ -75,22 +78,33 @@ No music of its own in a fight (Robin).
 | `sleigh`, `lyre` | Bells on harness; a lyre far off |
 | `gate_open`, `gate_shut` | The city's gates |
 
-Steps: `step_cobble`, `step_ice` beside the old ones; `Ears.ground` chooses.
+Steps: `step_cobble`, `step_ice` beside the old ones; `Ears.ground` chooses (it does not know a paved street or bare ice yet: say `Snd.step("cobble")` through it, or tell Doug, SD how to know one).
+
+All made. The `church` rings by itself at six (3 strokes), noon (5) and eighteen (3).
 
 ## Beasts (Bruce)
 
 `dog`, `dog_alarm`, `dog_growl`, `dog_whine`, `dog_pant`; `cat`, `cat_purr`, `cat_hiss`; `horse`, `horse_step`; `pig`, `duck`, `rooster`, `pigeon`, `jackdaw`, `swallow`, `skylark`, `tern`, `eider`, `puffin`, `ptarmigan`; `fox`, `squirrel`, `hedgehog`, `mouse`, `frog_call`, `seal`, `reindeer`; `scuttle` (small feet in leaves), `flutter` (a small bird flies up).
+
+Also `horse_call` (a horse calls to another), `pig_squeal`. All made; `dog_alarm` stands with the raid.
 
 ## Weapons and armour (Earl)
 
 `hit_iron` (blade on blade), `hit_mail`, `hit_lamellar`, `hit_padded`, `hithelm` (there already), `hit_painted` (a painted shield), `hit_bound` (one bound with iron), `axe_back` (the thrown axe comes through the air to him, 0.8 s), `axe_catch`; `mail_step` (soft, with each step in mail), `armour_on`, `helm_on`;
 `ore`, `furnace` (bed), `pour`, `anvil`, `quench`.
 
+Also `armour_on` (1.4 s), `helm_on`. All made. Your own names (`docs/state/arms.md`) too: `arms.mace`, `arms.axe`, `arms.knife`, `trade.silver`, `smith.strike`, `smith.furnace`, `smith.clamp` (each about 4.4 s); `arms.helm` is `hithelm`, `arms.mail` is `mail_step`. `hit_*` go in the place of `hit`, not beside it.
+
 ## Ships (Glen)
 
 By size `small` (rowing boat, faering), `mid` (the karves), `great` (longships, the knarr): beds `hull_small`, `hull_mid`, `hull_great`; `oar_small`, `oars_mid`, `oars_great` (one stroke of all, the catch at 0.0); `sail_up`, `sail_down`, `sail_flap`, `sail_fill`; `ship_creak`, `ship_launch` (5 s), `ship_ground` (keel on sand), `ship_bump`;
 `crew_heave` (one haul together), `yard_build` (a stage done).
 
+All made. The oars' catch lies 0.06 s in, the blades within a tenth of a second of each other.
+
+**Your own names (`docs/state/boats.md`) all sound now**, `Vessel.say` finds them: `ship.keel`, `.adze`, `.rivet`, `.plank`, `.mast` (the foot is found 1.15 s in), `.brush`, `.ready`, `.slide` (3 s), `.launch`, `.sail` (it fills at 1.35), `.crack`, `.shipoars`, `.spray`, `.shove`, `.call` are recordings of their own;
+`.beach`, `.creak`, `.furl`, `.knock`, `.luff`, `.stroke` and `ship_run` are other words for those above (`ALSO` in `snd.gd`). The water along her side goes by itself: set `Ears.ship = "snekke"` (her name in `Keels.KIND`) when he goes aboard another than the small karve, and it is a longship's.
+
 ## Runes (Norm)
 
-`rune_ready` (charged by blood), `rune_go` (a rune's move begins), `rune_slam`, `rune_leap`, `rune_back`, `rune_chill`, `rune_burn`, `rune_fear`, `rune_bleed`, `spark` (lightning on the struck), `rune_seal` (into the water as a seal), `rune_climb`, `rune_grow` (it is a step stronger), `rune_board` (a stone set in its place). Your list will say more.
+`rune_ready` (charged by blood), `rune_go` (a rune's move begins), `rune_slam`, `rune_leap`, `rune_back`, `rune_chill`, `rune_burn`, `rune_fear`, `rune_bleed`, `spark` (lightning on the struck), `rune_seal` (into the water as a seal), `rune_climb`, `rune_grow` (it is a step stronger), `rune_board` (a stone set in its place). All made. Say when your list asks for others.

@@ -132,7 +132,7 @@ static func _clean() -> void:
 func _materials() -> void:
 	var leaf := ["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"]
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
-		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
+		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["laden", leaf + ["NEEDLE", "LADEN"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
 		["cloth", ["SWAY .17", "GRAIN .25", "INK 1."], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
@@ -812,6 +812,10 @@ static func slab_at(x: float, z: float, y: float) -> float:
 		if h <= y + 0.5 and h > m: m = h
 	var up := Houses.lift(x, z)
 	return maxf(m, Land.height(x, z) + up) if up > 0.0 else m
+
+## Whether what he stands on at height y is laid of stone: a wall's walk, a stone stair.
+static func on_stone(x: float, z: float, y: float) -> bool:
+	return _slabs.get(_key(x, z), []).any(func(s: Dictionary) -> bool: return s.has("stone") and absf(on_slab(s, x, z) - y) < 0.3)
 
 # ---------------------------------------------------------------- what can be gathered
 
