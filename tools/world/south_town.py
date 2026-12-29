@@ -655,7 +655,7 @@ def people(w, quay, lower, upper, top, west, east, castle):
     upper.folk('osric', home='church', at=[round(church[0] - 3., 2), round(church[1] + 9., 2), face(0)], look={'body': 'robe', 'dye': '4a4540', 'head': 'head_m3'}).folk('eadwin', home='church', look={'body': 'robe', 'dye': '6d6152'})
     for k, f in (('weaver', True), ('smith', False), ('merchant', False), ('weaver', True), ('farmer', False)): some(upper, k, f)
     hall = next((q[1], q[2], q[4]) for q in top.lots if q[6].get('name') == 'hall')
-    top.folk('onund', home='hall', at=at(hall, 0, -12.3, 0), look={'body': 'tunicB', 'dye': '8c2f2a', 'cloak': '2f3440', 'head': 'head_m4', 'tall': 1.03}).folk('eadgyth', home='hall', at=at(hall, 1.9, -11.5, -20), look={'body': 'dress', 'dye': '4a5a72', 'cloak': '6a2f34', 'head': 'head_f3'}).folk('toste', home='guards', at=at(hall, -2.3, -10.2, 15), look=dict(RED, head='head_m2'))
+    top.folk('onund', home='hall', at=at(hall, 0, -12.3, 0), look={'body': 'tunicB', 'dye': '8c2f2a', 'cloak': '2f3440', 'head': 'head_m1', 'tall': 1.03}).folk('eadgyth', home='hall', at=at(hall, 1.9, -11.5, -20), look={'body': 'dress', 'dye': '4a5a72', 'cloak': '6a2f34', 'head': 'head_f3'}).folk('toste', home='guards', at=at(hall, -2.3, -10.2, 15), look=dict(RED, head='head_m2'))
     for k in range(3): some(top, 'guard', home='guards', look=dict(RED, head=('head_m1', 'head_m2', 'head_m3')[k]))      # at practice in the yard
     some(top, 'smith', home='castlesmith'); some(top, 'weaver', True, home='hall'); some(top, 'farmer', home='guards')
     for x, t in ((-6.4, 0), (6.4, 30)): later(w, 'city_fireBasket_1', x, 360.8, None, np.radians(t), lower)      # fire in iron on both sides of the south gate
