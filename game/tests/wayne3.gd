@@ -898,10 +898,14 @@ func then_odd() -> void:
 	want(now.bag == S.bag and now.worn == S.worn, "%s: the same bag: %s, %s" % [S.what, S.bag, now.bag])
 	want(now.crew == S.crew and now.aboard == S.aboard, "%s: the same crew, and as much aboard: %s %s, %s %s" % [S.what, S.crew, S.aboard, now.crew, now.aboard])
 	want(absf(now.hp - S.hp) < 12.0, "%s: his health: %.0f, %.0f" % [S.what, S.hp, now.hp])
+	if S.what == "home":
+		await secs(5.0)
+		want(HirdHome.on() and Fellow.crew.size() == Hird.all().size(), "home: his fellows are at home as well: %s" % [Fellow.crew.map(func(f: Fellow) -> String: return "%s %.0f m off" % [f.id, dist(f.b.p.x, f.b.p.z)])])
 	if S.what != "hall": want(now.p.distance_to(S.p) < (30.0 if S.aboard else 2.0), "%s: where he was: %s, %s" % [S.what, S.p, now.p])
 	else: want(absf(now.p.y - (Cave.height(now.p.x, now.p.z) if Cave.inside() else Land.height(now.p.x, now.p.z))) < 1.5, "hall: on some floor: %s, inside %s" % [now.p, Cave.inside()])
 	want(now.load == S.load, "%s: the same on his shoulders: %s, %s" % [S.what, S.load, now.load])
 	want(now.own == S.own, "%s: the same on the altar: %s, %s" % [S.what, S.own, now.own])
+	want(now.home == S.home and now.wealth == S.wealth and now.raids == S.raids, "%s: what he has of theirs, and of how much: %s of %s, %s of %s; %s, %s" % [S.what, S.home, S.wealth, now.home, now.wealth, S.raids, now.raids])
 	want(now.due == S.due and now.season == S.season, "%s: the season, and whether it turns tonight: %s %d, %s %d" % [S.what, S.season, S.due, now.season, now.due])
 	if not S.aboard:      # he can go from there
 		var a: Vector3 = h().p
@@ -933,7 +937,7 @@ func _brought() -> bool:
 	return want(false, "he comes to his stones with a beast on his shoulders")
 
 func _seen() -> Dictionary:
-	return {"p": h().p, "aboard": Play.S.aboard, "hp": Play.S.hp, "bag": bag(), "worn": Play.S.gear.values(), "crew": Hird.all(), "t": float(Play.S.day.t), "day": int(Play.S.day.n), "water": Waters.now,
+	return {"home": RaidLoot.home(), "wealth": RaidLoot.wealth(), "raids": str(Play.S.raids), "p": h().p, "aboard": Play.S.aboard, "hp": Play.S.hp, "bag": bag(), "worn": Play.S.gear.values(), "crew": Hird.all(), "t": float(Play.S.day.t), "day": int(Play.S.day.n), "water": Waters.now,
 		"load": Fight.carrying().k if Fight.carrying() else "", "own": str(Play.S.c1.get("own", {}).get("k", "")), "due": int(Play.S.c1.get("due", 0)), "season": Play.S.season, "lib": Play.S.lib.duplicate(), "mist": snappedf(Crossing.mist, 0.01)}
 
 func _left(what: String) -> void:
@@ -988,6 +992,12 @@ func _next_odd() -> void:
 			h().drawn = h().p.y
 			main.view.y = NAN
 			await secs(2.0)
+			await _left(c)
+		"home":      # his fellows about their things on his ground
+			var s := HirdHome.stone()
+			await walk(s.x, s.y + 3.0, 2.5, 200.0, false)
+			await secs(8.0)
+			say("   at home with him: %s" % [Fellow.crew.map(func(f: Fellow) -> String: return f.id)])
 			await _left(c)
 		"borne":
 			if not await _brought(): return

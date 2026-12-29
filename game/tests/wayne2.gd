@@ -643,6 +643,13 @@ func plunder(id: String, most := 600.0, share := 1.0) -> void:
 	while secs_played - t0 < most and not h().down and Raid.here != "":
 		if _foes(16.0): await brawl()
 		if Play.S.hp < 50.0: await eat()
+		if main.args.has("carry") and Fellow.crew.size() and Fellow.order.k != "carry" and Raid.roused >= 0.0 and Raid.fighters().all(func(q: RaidMen) -> bool: return q.b.p.distance_to(h().p) > 25.0):      # nobody hinders them: G, and the number of "Carry"
+			tap(KEY_G)
+			await secs(0.4)
+			for i in Fellow.words().size(): if Fellow.words()[i] == "carry": tap(KEY_1 + i)
+			await secs(0.4)
+			say("   the word is " + str(Fellow.order.k))
+			await eye("carry")
 		var best: Variant = null
 		var m := 1e9
 		for c: Dictionary in RaidLoot.chests:
