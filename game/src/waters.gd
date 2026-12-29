@@ -22,6 +22,7 @@ const IS := {
 	"snow": 0.0,                                                ## snow that lies whatever the season, 0 to 1
 	"sea_ice": true, "wind": 1.0,                               ## whether its sea freezes when it is winter there; how hard it blows beside home water
 	"fells": 22.0,                                              ## so high over the sea it sounds like the fells (ears.gd); the mountain's music begins eighteen metres further up
+	"region": HOME,                                             ## whose music it has (Snd.region)
 	"beasts": {}, "packs": [], "people": {}, "skerries": []}    ## {kind: [[island, how many], ...]}; the islands where wolves hunt by night; who lives where (people); low rocks at sea (skerry.gd, AT)
 
 static var now := HOME
@@ -44,11 +45,14 @@ static func stand(w: String) -> void:
 	now = w if there(w) else HOME
 	it = about(now)
 	Data.forget()
+	Ears.forget()
+	Snd.region = it.get("region", now)
 
 static func about(w: String) -> Dictionary:
 	var o: Dictionary = IS.duplicate()
 	if w == HOME: return o
 	for k in ["people", "beasts", "next"]: o[k] = {}
+	o.region = w
 	o.merge(JSON.parse_string(FileAccess.get_file_as_string(path("water.json", w))), true)
 	return o
 

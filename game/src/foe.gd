@@ -17,6 +17,11 @@ var push := Vector3.ZERO  ## what a blow has thrown it
 var hp := HP
 var most := HP
 var d := 99.0             ## how far from him
+var td := 99.0            ## how far from whom it has in view: him, or a man of the other side (`him`)
+var team := 0             ## 0: against him, or nobody's; 1: his own man (src/hird.gd), whom no blow and no arrow of his ever finds
+var brain: Variant = null ## who thinks for it instead of Beasts.think: a man in a raid (src/raid_men.gd), one of his fellows (src/hird.gd)
+var beset := -9.0         ## when somebody last began a blow at it (Foes.turns, for those who are not the hero)
+var stroke := {}          ## made anew for every blow it begins, so that who sees it coming answers it once
 var hx := 0.0             ## where it lives
 var hz := 0.0
 var roam := 16.0          ## how far from there it wanders
@@ -98,6 +103,9 @@ var z: float:
 	set(q): p.z = q
 var alive: bool:
 	get: return hp > 0.0
+## As the hero has it, for whoever fights it.
+var down: bool:
+	get: return hp <= 0.0
 ## A number: how far it wanders from where it lives. A place: where it lives.
 var home: Variant:
 	get: return roam
@@ -289,7 +297,8 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 		_on_shield(u, hard)
 		return "held"
 	var unaware := calm()
-	if o.has("sly") and unaware: dmg *= 1.7
+	if brain: dmg = brain.hit(dmg, from, o, unaware)
+	elif o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg
 	grudge = 12.0
 	flash = 0.11
@@ -451,7 +460,25 @@ func _die(u: Vector3, hard: float) -> void:
 	one = {"n": "death", "t": 0.0, "d": 1.05 if K.has("man") else 0.75}
 	_voice(1.2 if K.has("man") else 1.1, 0.8 if K.has("man") else 0.85)
 	_fall(Vector3(p.x - u.x, p.y, p.z - u.z), hard)
+	if brain: brain.fell()
 	Fight.killed(self)
+
+## Struck by another than the hero: a raised shield holds as it does against him. "block", "hit" or "dead".
+func taken(dmg: float, by: Foe, A := {}) -> String:
+	if not alive: return "miss"
+	var heavy: bool = A.has("heavy")
+	if K.has("block") and Foes.behind(self, by.p):
+		var u := Vector3(p.x - by.p.x, 0.0, p.z - by.p.z).normalized()
+		_on_shield(u, 1.6 if heavy else 1.0)
+		if A.has("bash") or heavy and rng.randf() < 0.4:      # now and then it is beaten aside
+			up = 0.0
+			no_up = Foes.WAYS.no_guard * 0.6
+			stagger(0.5)
+		return "block"
+	return "dead" if hurt(dmg, by.p, 1.5 if heavy else 0.9) == "dead" else "hit"
+
+## Those who fight the same man as it does.
+func crowd() -> Array: return brain.crowd() if brain else Beasts.list
 
 func _fall(from: Vector3, hard: float) -> void:
 	if fig == null: return
@@ -480,8 +507,11 @@ var _dt := 0.0
 
 func tick(dt: float) -> void:
 	_dt = dt
-	him = Main.it.hero
-	d = Vector2(him.p.x - p.x, him.p.z - p.z).length()
+	var hero: Hero = Main.it.hero
+	d = Vector2(hero.p.x - p.x, hero.p.z - p.z).length()
+	him = brain.mark() if brain else hero
+	if him == null: him = hero
+	td = d if him == hero else Vector2(him.p.x - p.x, him.p.z - p.z).length()
 	t -= dt
 	open -= dt
 	gave -= dt
@@ -505,7 +535,7 @@ func tick(dt: float) -> void:
 	else:
 		if fire > 0.0: _burning(dt)
 		_stay(dt)
-		var m: Array = Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
+		var m: Array = brain.think(dt) if brain else Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
 		if off:
 			Beasts.gone(self)
 			return
@@ -528,7 +558,7 @@ func tip() -> Vector3:
 
 ## How near the moment is at which a guard put up now would throw its blow back: 0 not yet, 1 now.
 func ripe() -> float:
-	if not alive or d > 7.0: return 0.0
+	if not alive or d > 7.0 or him is Foe: return 0.0
 	var left := 9.0
 	if (st == "wind" or st == "strike") and a and not a.has("shot"):
 		# a beast strikes with its own body, and comes on until its jaws are there (Foes._strike)
@@ -626,7 +656,7 @@ func _go(dt: float) -> void:
 		if hit != null and alive: _ran_into(hit, n, dt)
 		p.x = n.x
 		p.z = n.z
-	p.y = Cave.stands(p.x, p.z) if cave and p.x > Land.UNDER else Frost.bed(p.x, p.z)
+	p.y = brain.floor_at(p) if brain else Cave.stands(p.x, p.z) if cave and p.x > Land.UNDER else Frost.bed(p.x, p.z)
 	_apart()
 	var q := absf(v) + absf(sv)
 	if alive and q > 0.3 and d < 40.0:
@@ -681,18 +711,18 @@ func _crash(what: Array, n: Vector3) -> void:
 
 ## He and a beast do not stand in one another.
 func _apart() -> void:
-	if not alive or d > 1.8 or st == "charge" or him.down or not him.dash.is_empty(): return
-	var fixed: Variant = him.get("fixed")
-	if fixed: return
-	var e := Vector2(him.p.x - p.x, him.p.z - p.z)
+	if d > 1.8 or not alive or st == "charge": return
+	var h: Hero = Main.it.hero
+	if h.down or not h.dash.is_empty() or h.fixed: return
+	var e := Vector2(h.p.x - p.x, h.p.z - p.z)
 	var gap: float = K.r + 0.40 - e.length()
-	if gap <= 0.0 or absf(him.p.y - p.y) > 1.4: return
+	if gap <= 0.0 or absf(h.p.y - p.y) > 1.4: return
 	e = e.normalized() if e.length() > 0.001 else Vector2(1, 0)
-	var mine := 0.25 if K.has("boss") else 0.6
+	var mine := 0.25 if K.has("boss") else 0.95 if team else 0.6      # his own men step aside for him
 	p.x -= e.x * gap * mine
 	p.z -= e.y * gap * mine
-	him.p.x += e.x * gap * (1.0 - mine)
-	him.p.z += e.y * gap * (1.0 - mine)
+	h.p.x += e.x * gap * (1.0 - mine)
+	h.p.z += e.y * gap * (1.0 - mine)
 
 # ---------------------------------------------------------------- how it is seen
 
@@ -796,7 +826,9 @@ func _show_blow(L: Fig.Layer, dt: float) -> void:
 		_at(L, a.n if fig.has_clip(a.n) else "attack", m * (u - run) / (a.hit - run) if u < a.hit else m + (1.0 - m) * (u - a.hit) / (1.0 - a.hit), dt, 26.0)
 
 ## What its feet stand on: the ice where it is on it, else the ground, which they find themselves.
-func _floor() -> Callable: return Frost.bed if p.y > Land.height(p.x, p.z) + 0.05 else Callable()
+func _floor() -> Callable:
+	if brain: return brain.under if p.y > Land.height(p.x, p.z) + 0.02 else Callable()
+	return Frost.bed if p.y > Land.height(p.x, p.z) + 0.05 else Callable()
 
 func _pose() -> void:
 	if fig.fall:
@@ -806,5 +838,5 @@ func _pose() -> void:
 		if fig.paws: fig.paws.loose()
 		return
 	fig.sample()
-	Paws.beast(self, _dt, him, _floor())
+	Paws.beast(self, _dt, Main.it.hero, _floor())
 	fig.write()

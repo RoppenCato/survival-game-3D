@@ -177,8 +177,8 @@ static func lack(c: Variant = null) -> void:
 	moving = true
 	Snd.say("block", 0.25)
 
-static func quest(title: Variant, done: Variant = false) -> void:
-	quest_news.append({"title": str(title), "done": bool(done), "age": 0.0, "long": 3.6})
+static func quest(title: Variant, done: Variant = false, gifts: Array = []) -> void:
+	quest_news.append({"title": str(title), "done": bool(done), "gifts": gifts, "age": 0.0, "long": 3.6 + 1.2 * mini(gifts.size(), 2)})
 	moving = true
 
 ## Recipes known since the last look: told once, together, and marked in the bag until he has looked at them.

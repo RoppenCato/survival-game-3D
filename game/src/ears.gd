@@ -12,7 +12,7 @@ const NEEDLES := ["pine", "oldPine", "spruce"]
 
 ## Music. The first number is where a place's song begins, the second where it ends: between them it stays as it is, so it never flips at an edge.
 const VILLAGE := [3.0, 16.0]   ## metres outside its ground
-const SONG := ["big", "hamlet"]                          ## which places have the village's song: no ruin, nor the fisherman alone on his island
+const SONG := ["big", "hamlet", "town", "village", "farm", "post"]                          ## which places have the village's song: no ruin, nor the fisherman alone on his island
 const MOUNTAIN := [18.0, 10.0]                           ## metres over where the fells begin (Waters.it.fells), to come and to go
 const SEA := [-28.0, -14.0]                              ## metres from the shore
 const FIGHT := 25.0            ## what hunts him from further off than this is not yet a fight
@@ -35,6 +35,71 @@ static func start() -> void:
 	for f: Dictionary in Village.fires: _fire(Vector3(f.x, f.y, f.z), 1.0 if f.get("big") else 0.7)
 	if Things.fire: _fire(Vector3(Things.fire.x, Things.fire.y, Things.fire.z), 1.0)
 	if Waters.at_home(): _fire(Vector3(0, 3.27, 12), 0.6)      # the steading's forge
+	for q: Array in Data.home().get("spots", []): spot(q[0], Vector3(q[1], q[2], q[3]), q[4], q[5] if q.size() > 5 else 1.0)      # what sounds by itself in this water: [what, x, y, z, how wide, how loud]
+
+# ---- places that sound by themselves ----
+
+## What a place sounds of by day and by night (beds of `Snd`), and what is heard in it now and then: [name, least and most seconds between, how loud, by day only].
+## Whoever builds a place lays it: `Ears.spot("market", where, 18.0)`. The list is long on purpose; a name that has no sound yet is silent.
+const SPOTS := {
+	"harbour": {"day": "city_harbour", "night": "harbour_night", "now": [["ship_creak", 9.0, 26.0, 0.5, false], ["gull", 6.0, 20.0, 0.8, true]]},
+	"market": {"day": "city_market", "night": "city_night", "now": [["cart", 25.0, 60.0, 0.7, true], ["hen", 20.0, 50.0, 0.5, true], ["dog", 30.0, 80.0, 0.5, true]]},
+	"street": {"day": "city_street", "night": "city_night", "now": [["cart", 35.0, 90.0, 0.7, true], ["jackdaw", 12.0, 40.0, 0.7, true], ["pigeon", 15.0, 45.0, 0.6, true], ["cat", 60.0, 160.0, 0.5, false], ["dog", 50.0, 140.0, 0.4, false]]},
+	"inn": {"day": "inn", "night": "inn", "now": []},
+	"church": {"day": "church", "night": "church", "now": [["chant", 40.0, 90.0, 0.8, true]]},
+	"castle": {"day": "castle", "night": "castle", "now": []},
+	"smithy": {"day": "", "night": "", "now": [["anvil", 5.0, 14.0, 0.8, true]]},
+	"skuggaby": {"day": "skuggaby", "night": "skuggaby", "now": [["sleigh", 30.0, 80.0, 0.6, false], ["lyre", 50.0, 120.0, 0.7, false], ["creak", 25.0, 70.0, 0.25, false]]},
+	"warm": {"day": "warmhouse", "night": "warmhouse", "now": []},
+	"snowfield": {"day": "snowfield", "night": "snowfield", "now": []},
+	"fjord": {"day": "fjord_ice", "night": "fjord_ice", "now": [["icesing", 40.0, 120.0, 0.7, false]]},
+	"trollcave": {"day": "troll_deep", "night": "troll_deep", "now": []},
+	"orchard": {"day": "bees", "night": "", "now": [["pigeon", 14.0, 40.0, 0.6, true]]},
+	"field": {"day": "", "night": "", "now": [["skylark", 14.0, 40.0, 0.7, true], ["swallow", 12.0, 40.0, 0.6, true]]},
+	"pond": {"day": "", "night": "frogs", "now": [["duck", 14.0, 45.0, 0.6, true]]},
+}
+static var spots := []          ## {what, at, wide, loud, next: when each of its sounds comes again}
+static var _sounding := {}      ## the beds they hold
+
+## A place that sounds: within `wide` metres of it he is in it, and from there it sinks until it is gone at three times as far.
+static func spot(what: String, at: Vector3, wide: float, loud := 1.0) -> void:
+	if not SPOTS.has(what): push_warning("Ears.spot: nothing is known of " + what)
+	else: spots.append({"what": what, "at": at, "wide": wide, "loud": loud, "next": {}})
+
+## Another water is loaded: its places are laid anew.
+static func forget() -> void:
+	spots.clear()
+	for n: String in _sounding: Snd.bed(n, 0.0)
+	_sounding.clear()
+
+static func _spots(p: Vector3) -> void:
+	var want := {}
+	var where := {}
+	var dark := smoothstep(0.35, 0.75, Sky3.now.night as float)
+	var now: float = Main.it.clock
+	for s: Dictionary in spots:
+		var to := s.at as Vector3 - p
+		var d := to.length()
+		if d > s.wide * 3.0: continue
+		var k: float = s.loud * (1.0 if d < s.wide else pow(1.0 - (d - s.wide) / (s.wide * 2.0), 2.0))
+		var side: Variant = null if d < s.wide else p + to.normalized() * (d - s.wide * 0.8)
+		var S: Dictionary = SPOTS[s.what]
+		for h: Array in [[S.day, 1.0 - dark], [S.night, dark]]:
+			if h[0] == "" or k * h[1] <= want.get(h[0], 0.0): continue
+			if S.day == S.night: h[1] = 1.0
+			want[h[0]] = k * h[1]
+			where[h[0]] = side
+		for q: Array in S.now:
+			if not s.next.has(q[0]): s.next[q[0]] = now + randf() * q[2]
+			if now < s.next[q[0]]: continue
+			s.next[q[0]] = now + randf_range(q[1], q[2])
+			if q[4] and dark > 0.5: continue
+			var a := randf() * TAU
+			Snd.at(q[0], s.at + Vector3(cos(a), 0, sin(a)) * s.wide * sqrt(randf()) + Vector3.UP * (9.0 if q[0] in ["gull", "jackdaw", "pigeon", "skylark", "swallow"] else 0.5), q[3] * minf(1.0, k + 0.3))
+	for n: String in _sounding:
+		if not want.has(n): Snd.bed(n, 0.0)
+	_sounding = want
+	for n: String in want: Snd.it._bed(n, want[n], 12000.0, 1.2, where[n])
 
 static func _fire(at: Vector3, loud: float) -> void: _fires.append([at, loud, Houses.room_at(at.x, at.z)])
 
@@ -44,6 +109,7 @@ static func tick(_dt: float) -> void:
 	_next = Main.it.clock + EVERY
 	var h: Hero = Main.it.hero
 	_music(h)
+	_spots(h.p)
 	if Cave.inside(): return
 	_farm(h)
 	Snd.around(_round(h))
@@ -225,6 +291,7 @@ static func _music(h: Hero) -> void:
 	_hold("sea", out and S.aboard > 0 and Land.coast(p.x, p.z) < SEA[1 if on.get("sea") else 0])
 	_hold("mountain", out and not late and p.y > Waters.it.fells + MOUNTAIN[1 if on.get("mountain") else 0])
 	_hold("village", out and not late and in_village(p, VILLAGE[1 if on.get("village") else 0]))
+	_hold("city", out and not late and in_village(p, VILLAGE[1 if on.get("city") else 0], ["city"]))
 
 static func _hold(n: String, now: bool) -> void:
 	if on.get(n, false) == now: return
@@ -238,7 +305,11 @@ static func hunted() -> bool:
 		if b.alive and not b.held and not b.dummy and b.K.has("foe") and not b.calm() and b.d < FIGHT: return true
 	return false
 
-static func in_village(p: Vector3, slack: float) -> bool:
+static func in_village(p: Vector3, slack: float, roles: Array = SONG) -> bool:
 	for v: Dictionary in Village.places:
+<<<<<<< HEAD
 		if (v.role in SONG or v.get("song")) and p.x > v.box[0] - slack and p.x < v.box[2] + slack and p.z > v.box[1] - slack and p.z < v.box[3] + slack: return true
+=======
+		if v.role in roles and p.x > v.box[0] - slack and p.x < v.box[2] + slack and p.z > v.box[1] - slack and p.z < v.box[3] + slack: return true
+>>>>>>> trunk
 	return false
