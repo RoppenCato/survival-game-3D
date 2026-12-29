@@ -65,6 +65,21 @@ static func about(w: String) -> Dictionary:
 static func title(w := now) -> String: return Text.file("waters").waters.get(w, {}).get("name", about(w).get("name", w.capitalize()))
 static func under(w := now) -> String: return Text.file("waters").waters.get(w, {}).get("under", about(w).get("under", ""))
 
+## Those he knows of: [[water, whether he has been there], ...], home water first. Of the ones next to home water folk speak once his ship is built.
+static func known() -> Array:
+	var S := Play.S
+	var o := [[HOME, true]]
+	var L: Array = Text.file("waters").waters.keys()
+	for w: String in S.places.keys() + [now]: if not L.has(w): L.append(w)
+	for w: String in L:
+		if w == HOME or not there(w): continue
+		var been: bool = w == now or S.places.has(w)
+		if been or S.did.has("heard:" + w) or S.c1.get("sailed") or S.c1.get("ship", {}).get("n", 0) >= 3: o.append([w, been])
+	return o
+
+## He has heard of it from somebody.
+static func hear(w: String) -> void: Play.S.did["heard:" + w] = 1
+
 # ---------------------------------------------------------------- the year, the weather and the light
 
 static func season(of_year: String) -> String: return it.season if it.season else of_year

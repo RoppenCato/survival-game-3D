@@ -30,6 +30,8 @@ var _rose: Button
 var _fade := 1.0
 var _first := true
 var _under := false                  ## it is the cave's map, not the islands'
+var _realm: UiRealm                  ## all the waters at once, when he has drawn it out past the edge
+var _all := false
 
 func build() -> void:
 	dim = 0.45
@@ -39,6 +41,9 @@ func build() -> void:
 	paper.gui_input.connect(_on_paper)
 	add_child(paper)
 	_over = UiSlate.on(paper, _paint_over)
+	_realm = UiRealm.new()
+	_realm.visible = false
+	paper.add_child(_realm)
 	for m in MARKS:
 		var b := button(self, "", func():
 			_mark = m
@@ -79,12 +84,24 @@ func enter(_id: Variant) -> void:
 	_to = null
 	_drag = false
 	_fade = 0.0
+	_whole(false)
 	UiChart.anew()
 	_aim()
 
 func leave() -> void:
 	UiChart.looked()
 	paper.set_both("fade", 1.0)
+
+## All the waters he knows of, or the one he is in.
+func _whole(on: bool) -> void:
+	if _all == on: return
+	_all = on
+	_realm.visible = on
+	_over.visible = not on
+	if on: _realm.open(paper.size)
+	_rose.visible = not on and not _under
+	for b in _marks: b.visible = not on and not _under
+	_heads.queue_redraw()
 
 func _least() -> float:
 	if _under: return minf(paper.size.x / (UiChart.cave_size().x + 30.0), (paper.size.y - 110.0) / (UiChart.cave_size().y + 12.0))
@@ -122,11 +139,18 @@ func _on_paper(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_LEFT: _drag = e.pressed
 		if not e.pressed: return
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if _all:
+				if e.button_index == MOUSE_BUTTON_WHEEL_UP: _whole(false)
+				return
+			if e.button_index == MOUSE_BUTTON_WHEEL_DOWN and not _under and _want <= _least() * 1.001 and Waters.known().size() > 1:
+				_whole(true)
+				return
 			_hold_at = e.position
 			_hold = paper.world(e.position)
 			_to = null
 			_want = clampf(_want * (1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.22), _least(), NEAREST * (3.0 if _under else 1.0))
-		elif e.button_index == MOUSE_BUTTON_RIGHT: _pin(e.position)
+		elif e.button_index == MOUSE_BUTTON_RIGHT and not _all: _pin(e.position)
+		elif _all: _whole(false)      # pressed anywhere it is the water he is in again
 	elif e is InputEventMouseMotion:
 		if _drag:
 			_to = null
@@ -161,14 +185,14 @@ func _paint_heads(c: Control) -> void:
 		c.draw_set_transform(q[0], q[1])
 		UiLook.lay(c, "iron", Rect2(-15, -15, 60, 60))
 	c.draw_set_transform(Vector2.ZERO)
-	if not _under: UiLook.put(c, "rose", _rose.position + _rose.size / 2.0, 1.0, 0.0, Color(1, 1, 1, 1.0 if _rose.is_hovered() else 0.88))
-	for q in [] if _under else _marks: UiLook.put(c, "mark_" + q.get_meta("m"), q.position + q.size / 2.0, 0.92)
+	if not _under and not _all: UiLook.put(c, "rose", _rose.position + _rose.size / 2.0, 1.0, 0.0, Color(1, 1, 1, 1.0 if _rose.is_hovered() else 0.88))
+	for q in [] if _under or _all else _marks: UiLook.put(c, "mark_" + q.get_meta("m"), q.position + q.size / 2.0, 0.92)
 	# the island he looks at, and the season
 	var name_ := ""
 	var isle = null if _under else UiChart.isle_at(mid.x, mid.y)
 	if _under: name_ = "Under the mountain"
 	if zoom > 1.1 and isle and UiChart.seen(isle.x, isle.z): name_ = isle.name
-	if name_ == "": name_ = "Skargard" if Waters.at_home() else Waters.title()
+	if name_ == "" or _all: name_ = "Skargard" if Waters.at_home() or _all else Waters.title()
 	name_ = name_.to_upper()
 	var w := maxf(200.0, UiLook.spaced_width(name_, 34, 7.0, UiLook.bold) + 84.0)
 	var b := Rect2(roundf(size.x / 2.0 - w / 2.0), r.position.y + 14.0, w, 82.0)

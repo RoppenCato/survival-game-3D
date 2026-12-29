@@ -465,11 +465,11 @@
     "The southern jarl's hall has glass in it. To look through."
   ],
   "line.south.greeting": [
-    "You're new. New people pay for their own beer.",
+    "Strangers pay for their own beer. So does everybody else.",
     "Mind the step. Everybody does, after the first time.",
     "From the north, are you? It's the boots.",
     "If you're selling, no. If you're buying, my cousin.",
-    "Fine day. The jarl will be taking the credit.",
+    "If the weather's good, that's the jarl's doing. If not, it's the priest's.",
     "Lost? Up is the jarl. Down is the fish."
   ],
   "line.south.roles": [
@@ -558,7 +558,7 @@
   "line.onund.after": [
     "Dreadful news from the islands. I haven't laughed so much since the harvest.",
     "Keep what you took. All I want is that they know whom they didn't pay.",
-    "But you went alone? Get yourself some men. A chest has two handles."
+    "Get yourself more men, though. A chest has two handles, and a hall many chests."
   ],
   "line.onund.again": [
     "Again? The poor souls. Have some more beer.",
@@ -686,7 +686,7 @@
     "Come under the roof. It's only polite.",
     "You've brought the cold in with you. Never mind, there's more.",
     "If somebody large comes up behind you, just move over. They don't mind.",
-    "Noon already? I'd not have known. I never do.",
+    "Is it noon? It could be noon. I never know.",
     "You blink a lot. That goes over."
   ],
   "line.skuggaby.roles": [
@@ -800,6 +800,10 @@
     "Does the sun have a mother?",
     "I saw a bird. It was very quick, and then it was not there.",
     "I can count. One. Two. Three. Many. Many. Many."
+  ],
+  "line.grastein.hungry": [
+    "Red. … It was red.",
+    "Somebody gave me one. The hand was small. It is long ago."
   ],
   "line.grastein.talk": [
     "You were taller. No. That was another. He is dead, he is under the church.",
@@ -1190,6 +1194,10 @@
     "I counted five. You can have two of them."
   ],
   "line.fellow.skuli": [
+    "I've filled lamps since I was six. I like the small ones best.",
+    "Down south they sleep when it's dark. When do they get anything done?"
+  ],
+  "line.skuli.after": [
     "It goes up again tomorrow? Every day? By itself?",
     "I burned my nose! Look! On the light!"
   ],

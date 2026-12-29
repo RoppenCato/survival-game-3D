@@ -72,10 +72,26 @@ static func over(S: Dictionary, to: String, o := {}) -> Dictionary:
 static func landfall(way: Vector2) -> Dictionary:
 	if Waters.it.has("landfall"): return {"x": Waters.it.landfall[0], "z": Waters.it.landfall[1], "yaw": Waters.it.landfall[2]}      # where every skipper who knows this water comes in: before its great harbour
 	var mid := _mid()
-	var r := 3000.0
-	while r > 60.0 and Land.coast(mid.x + way.x * r, mid.y + way.y * r) < -LANDFALL: r -= 6.0
-	var at := mid + way * r
-	return {"x": at.x, "z": at.y, "yaw": atan2(-way.x, -way.y)}
+	var first := {}
+	for turn: float in [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0, 20.0, -20.0]:      # a little to the side, if a skerry lies there
+		var u := way.rotated(deg_to_rad(turn))
+		var r := Vector2(Waters.it.reach[0], Waters.it.reach[1]).length() + LANDFALL      # no further out: the cave has its place in the far east
+		while r > 60.0 and Land.coast(mid.x + u.x * r, mid.y + u.y * r) < -LANDFALL: r -= 6.0
+		var at := mid + u * r
+		var o := {"x": at.x, "z": at.y, "yaw": atan2(-u.x, -u.y)}
+		if first.is_empty(): first = o
+		if _open(at, -u): return o
+	return first
+
+## Whether the water is deep about a place and for a while ahead of it.
+static func _open(at: Vector2, ahead: Vector2) -> bool:
+	for k in 6:
+		var m := at + ahead * k * 18.0
+		for i in 12:
+			for r: float in [8.0, 20.0, 34.0]:
+				var q := m + Vector2.from_angle(i * TAU / 12.0) * r
+				if Land.height(q.x, q.y) > -2.5: return false
+	return true
 
 ## The world of the new water stands: she comes out of the mist with him at the helm.
 static func arrive(from: Dictionary) -> void:
