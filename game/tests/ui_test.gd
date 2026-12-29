@@ -658,7 +658,14 @@ func see_book() -> void:
 	want(L._drop.visible and UiLog.how_far(UiLog.page("task.boars3")) == "1/3" and UiLog.how_far(UiLog.page("task.fish5")) == "ready", "a small one counts, and says when it is ready")
 	await secs(0.2)
 	await snap("book8")
-	await press_on("Follow on the map")
+	if L._follow.disabled: Quests.follow("task.boars3")      # one that leads to no one place
+	else:
+		await press_on("Show on the map")
+		want(UI.is_open() == "map", "shown on the map")
+		UI.shut()
+		await secs(0.4)
+		tap(KEY_L)
+		await secs(0.6)
 	want(Quests.followed() == "task.boars3", "followed")
 	await press_on("Empty racks")
 	await secs(0.2)

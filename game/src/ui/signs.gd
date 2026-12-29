@@ -68,6 +68,18 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 		UiLook.write(c, o[0].w, o[1] + Vector2(0, 10), 32, fill, UiLook.bold, 0.5, 3.4, ink)
 	_isles(c, paper, zoom, taken, inside)
 
+## The place a quest leads to: a ring of gold with a dark edge, whole where he has been, in dashes where it is only somewhere there.
+static func ring(c: Control, at: Vector2, r: float, whole: bool, k := 1.0) -> void:
+	for q: Array in [[6.0 * k, Color("2a180c", 0.72)], [3.2 * k, Color("eeb23a")]]:
+		if whole: c.draw_arc(at, r, 0.0, TAU, 56, q[1], q[0], true)
+		else:
+			var n := maxi(7, int(r * TAU / (24.0 * k)))
+			for i in n: c.draw_arc(at, r, TAU * i / n, TAU * (i + 0.58) / n, 7, q[1], q[0], true)
+
+static func lozenge(c: Control, at: Vector2, r: float) -> void:
+	for q: Array in [[r + 2.6, Color("2a180c")], [r, Color("eeb23a")], [r * 0.45, Color("7a4a12")]]:
+		c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0], 0), at + Vector2(0, q[0]), at + Vector2(-q[0], 0)]), q[1])
+
 ## A merchant's door: what he deals in, on a small disc of parchment.
 static func shop(c: Control, ware: String, at: Vector2, r: float) -> void:
 	c.draw_circle(at, r + 1.6, Color("2a180c"), true, -1.0, true)

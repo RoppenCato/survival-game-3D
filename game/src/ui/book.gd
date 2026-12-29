@@ -43,9 +43,9 @@ func build() -> void:
 	_hint = button(self, "A hint", func():
 		if Quests.hint(_on.quests): Snd.say("page", 0.5, 1.2)
 		refresh())
-	_follow = button(self, "Follow on the map", func():
+	_follow = button(self, "Show on the map", func():      # followed from now on, and there it is (Robin, 2026-12-29: the button did nothing one could see)
 		Quests.follow(_on.quests)
-		refresh(), "Chip")
+		UI.open("map", Whither.of(_on.quests)), "Chip")
 	_drop = button(self, "Give up", _give_up, "Chip")
 	_above = UiSlate.on(self, _paint_leaf)
 	resized.connect(_lay_out)
@@ -171,8 +171,9 @@ func refresh() -> void:
 	_follow.visible = open
 	_drop.visible = open and p.small
 	_drop.text = "Give it up for good" if _sure else "Give up"
-	_follow.toggle_mode = true
-	if open: _follow.set_pressed_no_signal(Quests.followed() == q.id)
+	if open:
+		_follow.disabled = Whither.of(q.id).is_empty()
+		_follow.text = "No place of its own" if _follow.disabled else "Show on the map"
 	_place_buttons()
 	for s in [_show, _above]: s.queue_redraw()
 

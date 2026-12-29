@@ -75,6 +75,7 @@ func _lay_out() -> void:
 func enter(_id: Variant) -> void:
 	_lay_out()
 	mid = UiChart.here()
+	var goal: Dictionary = _id if _id is Dictionary else {}
 	if _first or _under != Cave.inside(): zoom = 0.0 if Cave.inside() else 3.4
 	_first = false
 	_under = Cave.inside()
@@ -86,7 +87,16 @@ func enter(_id: Variant) -> void:
 	_drag = false
 	_whole(false)
 	UiChart.anew()
+	if goal and not _under: _both(Vector2(goal.x, goal.z), goal.get("r", 0.0))
 	_aim()
+
+## Opened to see where a quest leads: he and the whole ring round the place, both in the picture, with air about them for the words.
+func _both(p: Vector2, r := 0.0) -> void:
+	var h := UiChart.here()
+	var off := (p - h).abs()
+	mid = (p + h) / 2.0
+	zoom = clampf(minf((paper.size.x - 300.0) / maxf(off.x + r * 2.0, 1.0), (paper.size.y - 320.0) / maxf(off.y + r * 2.0, 1.0)), _least(), 3.4)
+	_want = zoom
 
 ## All the waters he knows of, or the one he is in.
 func _whole(on: bool) -> void:
@@ -220,8 +230,26 @@ func _paint_heads(c: Control) -> void:
 
 func _paint_over(c: Control) -> void:
 	if _under: UiLook.put(c, "sign_cave", paper.spot(UiChart.way_out()), 1.2)
-	else: UiSigns.draw(c, paper, UiSigns.living(), zoom)
+	else:
+		UiSigns.draw(c, paper, UiSigns.living(), zoom)
+		_goal(c)
 	var h := UiChart.here()
 	var at := paper.spot(h)
 	var way := UiChart.heading()
 	UiLook.put(c, "hero", at, 1.25, atan2(way.x, -way.y))
+
+## Where the quest he follows leads (whither.gd): a ring round it with the quest's name, in dashes where he has not been; beyond the edge a mark there.
+func _goal(c: Control) -> void:
+	var g := Whither.now()
+	if g.is_empty(): return
+	var s := paper.spot(Vector2(g.x, g.z))
+	var inside := Rect2(Vector2.ZERO, paper.size).grow(-30.0)
+	if not inside.has_point(s):
+		var m := inside.get_center()
+		var e := m + (s - m) * minf(inside.size.x / 2.0 / maxf(1.0, absf(s.x - m.x)), inside.size.y / 2.0 / maxf(1.0, absf(s.y - m.y)))
+		UiSigns.lozenge(c, e, 11.0)
+		return
+	var r := maxf(24.0, g.r * zoom)
+	UiSigns.ring(c, s, r, g.known)
+	var title: String = UiLog.page(Quests.followed()).get("title", "")
+	UiLook.write(c, title, s + Vector2(0, r + 23.0), 21, Color("8a5a10"), UiLook.bold_italic, 0.5, 3.4, UiSigns.HALO)

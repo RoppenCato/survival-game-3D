@@ -152,6 +152,10 @@ static func _deed(q: Dictionary) -> String: return ("killed:" if q.kind == "hunt
 
 static func ready(id: String) -> bool: return state(id) == "open" and have(id) >= need(id)
 
+## Where the thing to be found lies, as Whither says it; "" when nobody knows.
+const LIES := {"lookout": "look", "icehall": "at:icehall", "wall": "at:steinborg"}
+static func lies(id: String) -> String: return LIES.get(id, "")
+
 static func _is(c: Variant) -> bool:
 	if c == null: return true
 	if c is Dictionary: return c["all"].all(_is) if c.has("all") else c["any"].any(_is)
