@@ -286,6 +286,8 @@ static func words(q: Variant) -> Array:
 		"Jorunn": return _jorunn()
 		"Gamli": return _gamli()
 		"Eadric": return [_of("line.eadric.talk", q), _said.bind("eadric", "talk")]
+	var south := Ch2.words(q)
+	if south: return south
 	var small := Tasks.words(q.n)
 	return small if small else _folk(q)
 
@@ -749,6 +751,8 @@ static func arnor_words() -> Variant:
 	if unsaid_mended(): return [Text.lines("line.arnor.mended.away"), Play.did.bind("talk:arnor:steading")]
 	if Play.count("sailcloth") and not c().has("arnor_loom"): return [Text.lines("line.arnor.loom"), func(): c().arnor_loom = 1]
 	if c().arnor == 2: return [Text.lines("line.arnor.settle"), func(): c().arnor = 3]
+	var later: Variant = Ch2.arnor()
+	if later: return later
 	if not c().has("arnor_altar") and Build.pieces.any(func(p): return p.k == "altarO" and mine(p)): return [Text.lines("line.altar.seen").map(_bare), func(): c().arnor_altar = 1]
 	if Runes.due() and c().get("arnor_due") != Play.S.turned: return [[_due("arnor")], func(): c().arnor_due = Play.S.turned]
 	return [_one("line.arnor.home"), Callable()]
