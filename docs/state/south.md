@@ -33,6 +33,7 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 ## Rules worth knowing
 
 - **Heights belong to the streets.** `city.lay` gives each street, square and plot its height first and stretches the ground between them; what comes after leaves that ground alone (`kept`). To move the ground there, change the street's points or the square, not the land.
+- **Under a house only the strip from door to door has its height given**; along its sides the ground runs as it does round it (never over the floor), or it stood up in teeth against the walls wherever a street falls beside them. Where it falls away under the foot of stone, `water.py` `_underpin` lays dry stone down to it.
 - **`isle.slope()` has round ends as wide as it is**: made broad for a quay it raises a hill in the sea.
 - **Doors:** nothing is set down in a doorway (`town.in_door`), and a door that comes to look at a neighbour's wall is shut for good (`town.shut`), about one in twenty.
 - **A house's plot is its row's `foot`.** Things of a row that stand in the way in the game (a sack in the back door) are left out by `skip` in `INSIDE`.

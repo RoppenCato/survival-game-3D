@@ -24,7 +24,7 @@ R1, R2, R3 = 'cold_rowhouse_1', 'cold_rowhouse_2', 'cold_rowhouse_3'
 HO, WE, TR, RO, ST = 'cold_home', 'cold_weaver', 'cold_trollhome', 'cold_rockhouse', 'cold_store'
 # along each lane from west to east: the houses; GAPS, from where to where there is room for them between the steps and the market. A kind may have a name, by which somebody lives there
 ROWS = {'A': [[RO, TR + ':trolls', HO + ':skeggi'], [TR + ':olvir', R3 + ':snaefrid']],
-        'B': [[R2, WE + ':asgerd'], [HO + ':bard'], [HO, R2, R1, R3, RO]],
+        'B': [[HO, WE + ':asgerd'], [HO + ':bard'], [R2, R1, HO, R3, RO]],
         'C': [[RO, WE], [R2 + ':oddny', HO], [HO, TR, R1, RO]]}            # none like the one beside it (Angus, GD: they stood very alike)
 GAPS = {'A': [(-29.4, -8.2), (8.2, 26.4)], 'B': [(-30.0, -20.7), (-7.1, -2.8), (2.8, 27.1)], 'C': [(-30.3, -21.0), (-6.9, 2.2), (7.3, 27.4)]}
 # by themselves: x, z, how they look out (0 south), what
@@ -154,7 +154,7 @@ def houses():
             need = [np.degrees(q / r) for q, r in zip(w, back)]
             left = (b - a) - sum(need)
             if left < -.6: print('! row %s, %s: %.1f degrees too little' % (n, ' '.join(L), -left))
-            t = a + max(0, left) / (2 * len(L))
+            t = before = a + max(0, left) / (2 * len(L))
             for k, q, who in zip(L, need, N):
                 th = t + q / 2
                 t += q + max(0, left) / len(L)
@@ -164,9 +164,10 @@ def houses():
                 # the roof's posts stand in the middle of each length: a door lies between two of them, so the house goes along the lane until its door is clear
                 dx, dz = x + DOOR[k][0] * np.cos(yaw) + DOOR[k][1] * np.sin(yaw), z - DOOR[k][0] * np.sin(yaw) + DOOR[k][1] * np.cos(yaw)
                 off = min(((np.degrees(np.arctan2(dx - C0[0], dz - C0[1])) - q_) * np.pi / 180 * (R - 2.45) for q_ in posts[n]), key=abs, default=9.)
-                if abs(off) < CLEAR:
-                    th += np.degrees((CLEAR - abs(off)) * (1 if off >= 0 else -1) / back_)
+                if abs(off) < CLEAR:                                     # to that side where it does not come into its neighbour: the snow on one's eaves hung inside the other
+                    th = min((th + np.degrees((g * CLEAR - off) / back_) for g in ((1, -1) if off >= 0 else (-1, 1))), key=lambda e: max(0, before - (e - q / 2)) + max(0, e + q / 2 - b))
                     x, z = at(back_, th)
+                before = th + q / 2
                 out.append((k, float(x), float(z), float(np.radians(th + 5. * s)), y, who))
     x, z = at(HALL[0] - SIZE['cold_hall'][1] / 2, 0)
     out.append(('cold_hall', x, z, 0., HALL[1], 'hall'))

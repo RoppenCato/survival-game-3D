@@ -37,6 +37,8 @@ Metres; x east, z south, y up, the sea at 0. **A turn is in degrees and says whi
 
 `w.island(name, role, outline, ...)`, `w.wake(x, z, turn)` where one stands without bed or ship, `w.cave(x, z, turn, name)` where `cave.res` opens (one to a water, laid in its folder by `cave.sh`'s way), `w.save(show=)`.
 
+**The bed goes down to the deep from twenty metres out by itself** (`_finish`, by the table `SEA`): the coarse map of the water has the deep from forty metres on, and a flat shelf that ended there was a line drawn across the sea.
+
 **The names of chapter 2 are in `game/text/waters.json`.** `w.island('akkerey', ...)` and `i.place('humleby', ...)` take a key of its `places`: the name comes from there, and `key` is written with it in `home.json` (`lands[]`, `v_places[]`), which `ch2.gd` reads. **Whoever stands there under `people` with that place as `at` lives in it by himself**; `p.folk('gyda', home='smiths', look={...})` with the id alone says where and how, `people=False` keeps them away. A spot that is no village (`vrakey`, `rimfonn`, `redhall`) is `w.mark('vrakey', x, z, near=14)`, with `cave=True` for one in the cave (x and z are the cave's own): `marks` in `water.json`, `{key: [x, z, how near, 1 if in the cave]}`.
 
 ### An island (`i = w.island(...)`)

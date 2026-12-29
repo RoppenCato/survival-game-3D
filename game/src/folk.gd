@@ -116,6 +116,8 @@ class Place:
 static var it: Folk
 static var list: Array[Soul] = []
 static var _places: Array[Place] = []
+static var _throng := 0      ## how many stood within 18 m of him in the last frame, and how many are counted in this one
+static var _near := 0
 static var _was := ""
 static var _turned := false       ## one a frame finds his way, no more
 static var _clock := 0.0
@@ -141,33 +143,39 @@ static func start() -> void:
 		v.p = p
 		v.i = int(p.i)
 		_places.append(v)
-		for i in L.size(): if not _in_rock(L[i]): _born(v, v.who.size(), L[i])
+		for i in L.size(): if not _apart(L[i]): _born(v, v.who.size(), L[i])
 		_houses(v)
-		_hall(p, L)
+		_alone(p, L)
 	Pets.start(_places)
 
-## Those of a place who live under its mountain are a place of their own: no net of ways lies there, so each keeps to where he is (`at`), or goes to and fro between the places of his `beat`.
-static func _in_rock(who: Array) -> bool:
+## Those of a place who live under its mountain, or alone somewhere (`apart`), are places of their own: no net of ways lies there, so each keeps to where he is (`at`), or goes to and fro between the places of his `beat`.
+static func _apart(who: Array) -> bool:
 	if who.size() < 4: return false
-	var at: Array = who[3].get("at", who[3].get("beat", [[0.0]])[0])
-	return at[0] > Land.UNDER
+	return who[3].get("apart", false) or _stead(who)[0] > Land.UNDER
 
-static func _hall(p: Dictionary, L: Array) -> void:
-	var v := Place.new()
-	v.i = 50 + int(p.i)
-	v.laid = true
-	for i in L.size():
-		if not _in_rock(L[i]): continue
-		var at: Array = L[i][3].get("at", L[i][3].get("beat", [[0.0]])[0])
-		if v.p.is_empty(): v.p = {"name": p.name, "i": v.i, "focus": [at[0], at[1]]}
-		_born(v, v.who.size(), L[i])
+static func _stead(who: Array) -> Array: return who[3].get("at", who[3].get("beat", [[0.0, 0.0]])[0])
+
+static func _alone(p: Dictionary, L: Array) -> void:
+	var made: Array[Place] = []
+	for who: Array in L:
+		if not _apart(who): continue
+		var at := _stead(who)
+		var v: Place = null
+		for o in made: if Vector2(o.p.focus[0] - at[0], o.p.focus[1] - at[1]).length() < 60.0: v = o
+		if v == null:
+			v = Place.new()
+			v.i = 50 + 10 * int(p.i) + made.size()
+			v.laid = true
+			v.p = {"name": p.name, "i": v.i, "focus": [at[0], at[1]]}
+			made.append(v)
+		_born(v, v.who.size(), who)
 		v.who[-1].stale = true
-		if L[i][3].has("at"): v.who[-1].post = v.who[-1].at
-	if v.who: _places.append(v)
+		if who[3].has("at"): v.who[-1].post = v.who[-1].at
+	_places.append_array(made)
 
 ## Those who live at a place of the water that stands, as WHO has home water's; a fourth thing in a row (data/<water>/water.json) may say more of one: {home: the name of a lot, look: as SET has it, face,
 ## post: [x, z, yaw] where he stands day and night (a guard at a gate), at: [x, z, yaw] where he is by day most of the time (a merchant by his stall), beat: [[x, z, yaw], ...] a stretch of wall he walks to and fro on,
-## at the height y; sits, does: that he sits there, what he works at; troll: one of the tussar (Trolls.person); pace; holds: what he has with him, by its place on him}.
+## at the height y; sits, does: that he sits there, what he works at; apart: he lives there alone, far from the rest; troll: one of the tussar (Trolls.person); pace; holds: what he has with him, by its place on him}.
 static func of_place(i: int) -> Array: return WHO.get(i, []) if Waters.at_home() else Waters.people(i)
 
 static func _born(v: Place, i: int, who: Array) -> void:
@@ -616,6 +624,8 @@ static func tick(dt: float, h: Hero) -> void:
 	_eye = Main.it.cam.global_position
 	_ahead = -Main.it.cam.global_basis.z
 	_turned = false
+	_throng = _near
+	_near = 0
 	_clock += dt
 	var ph := _phase() + (" wet" if _wet() else "")
 	var change := ph != _was and _was != ""
@@ -802,7 +812,9 @@ static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	if not q.fig.visible: return
 	q.due += dt
 	var near := q.d < Man.NEAR
-	if q.due < (0.12 if _unseen(q) else 0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
+	if q.d < 18.0: _near += 1
+	# in a throng (Skuggaby's market with everybody out) those some way off are moved every other time
+	if q.due < (0.12 if _unseen(q) else 0.015 if _throng > 8 and q.d > 6.0 and q.d < 18.0 else 0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
 	if lies: _in_bed(q)
 	else: Man.worker(q, q.due, h, _asked(q, h, near))
 	q.due = 0.0
