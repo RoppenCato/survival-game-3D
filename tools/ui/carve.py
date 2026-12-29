@@ -182,6 +182,11 @@ PLACES = [(24.0, 100.0 + i * 66.0) for i in range(4)] + [(W - 24.0 - SLOT, 100.0
 X0 = W / 2 - (STEP_ * 6 - 5) / 2
 BELT = 34.0
 ROWS = 120.0
+PANEL = (22.0, 428.0, 400.0, 140.0)         # the extra things on the great board: round his neck, and the bags
+MORE = [(40.0, 478.0)] + [(152.0 + i * STEP_, 478.0) for i in range(4)]
+BAGW, BAGTOP = 414, 31.0
+def bag_high(rows): return int(BAGTOP + rows * STEP_ - 5 + 20)
+STRIP = (98, 372)
 POCKETS = [(X0 + i * STEP_, BELT) for i in range(6)] + [(X0 + i * STEP_, ROWS + j * STEP_) for j in range(3) for i in range(6)]
 
 def round_arch(off, foot):
@@ -281,9 +286,9 @@ BRONZE, THREAD = rgb('#a87d3c'), rgb('#cdb585')
 
 # ---- one way: a carved door of oak, and a satchel ----
 
-def gear_oak():
-    """The board he himself stands in: a doorway with carved posts, sockets for what he wears, a shelf for three numbers."""
-    x, y = grid(W, GEAR); shape = x.shape
+def gear_oak(name='gear', w=W, h=GEAR, more=()):
+    """The board he himself stands in: a doorway with carved posts, sockets for what he wears, a shelf for three numbers. more: sockets for the extra things under it, in a sunk panel; what is left at its right is for his numbers."""
+    x, y = grid(w, h); shape = x.shape
     c, rough = oak(shape, 5, '#835a35', '#50331d')
     H = np.zeros(shape, np.float32); line = np.zeros(shape, np.float32)
     cx, top, half, high = ARCH
@@ -314,9 +319,12 @@ def gear_oak():
         pieces += strand(H, line, p, z, th, 0.9, 2.5, 0.0)
     H = H.astype(np.float32); line = line.astype(np.float32)
     carve(H, line, np.full(shape, -1.5, np.float32), pieces)
-    moulding(x, y, H, line, W, GEAR)
+    moulding(x, y, H, line, w, h)
     floor = np.zeros(shape, np.float32)
-    for px, py in PLACES:
+    if more:
+        q = rect(x, y, *PANEL, 5.0)
+        H -= 1.8 * (1 - step(-2.2, 0.2, q)); line = np.maximum(line, 0.7 * np.exp(-((q + 0.2) / 0.6) ** 2)); c = mix(c, c * 0.80, 1 - step(-1.6, -0.2, q))
+    for px, py in PLACES + list(more):
         q = sunk(x, y, H, line, px - 1, py - 1, SLOT + 2, SLOT + 2)
         floor = np.maximum(floor, 1 - step(-2.2, -0.2, q))
     c = mix(c, c * 0.40 + 0.02, floor)
@@ -324,7 +332,7 @@ def gear_oak():
     q = rect(x, y, 20, 374, W - 40, 30, 3.0)
     H -= 1.4 * (1 - step(-1.6, 0.2, q)); line = np.maximum(line, 0.6 * np.exp(-((q + 0.2) / 0.55) ** 2)); c = mix(c, c * 0.72, 1 - step(-1.4, -0.2, q))
     H += rough * 0.8
-    write('gear', finish(c, H, line, 0.55, 0.66, 0.42), 1 - step(-0.6, 0.6, rect(x, y, 0, 0, W, GEAR, 5.0)))
+    write(name, finish(c, H, line, 0.55, 0.66, 0.42), 1 - step(-0.6, 0.6, rect(x, y, 0, 0, w, h, 5.0)))
 
 def pack_leather():
     """The bag: a satchel with a belt across it for the six he has at hand, and sewn pockets."""
@@ -444,6 +452,51 @@ def chest():
                 nail(H, line, c, x, y, nx if sx == 0 else w - nx, ny if sy == 0 else h - ny, 2.4, rgb('#6e675e'), 4.0)
     write('chest', finish(c, H, line, 0.55, 0.7, 0.5), 1 - step(-0.6, 0.6, -d))
 
+def weave(shape, seed, base='#b7a37b', dark='#7d6a49'):
+    """Sailcloth: threads over and under."""
+    c, rough = leather(shape, seed, base, dark)
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]] / S
+    t = np.sin(xx * 3.1 + 0.5 * noise(shape, 30, 9, seed)) * 0.5 + 0.5; u = np.sin(yy * 3.1 + 0.5 * noise(shape, 9, 30, seed + 1)) * 0.5 + 0.5
+    k = np.where((np.floor(xx * 3.1 / np.pi) + np.floor(yy * 3.1 / np.pi)) % 2 > 0, t, u)
+    return c * (0.90 + 0.15 * k)[..., None], (rough * 0.35 + 0.55 * k).astype(np.float32)
+
+def hung(name, rows, stuff, bound, thread, seed, nails=False):
+    """A bag of its own that he has hung on himself: rows of six sewn pockets, its name on a plaque over it. Pouch, sack and merchant's bag each of its own stuff."""
+    w, h = BAGW, bag_high(rows)
+    x, y = grid(w, h); shape = x.shape
+    c, rough = stuff(shape, seed)
+    out = -rect(x, y, 0, 0, w, h, 17.0)
+    H = (4.0 * (1 - np.exp(-np.clip(out, 0, 99) / 5.0))).astype(np.float32); line = np.exp(-((out - 0.6) / 0.8) ** 2).astype(np.float32)
+    bind = 1 - step(9.2, 10.0, out)
+    c = mix(c, c * np.array(bound), bind); H += 1.0 * bind; line = np.maximum(line, 0.8 * np.exp(-((out - 9.8) / 0.6) ** 2)); H += rough
+    floor = np.zeros(shape, np.float32)
+    for j in range(rows):
+        for i in range(6):
+            q = rect(x, y, (w - (STEP_ * 6 - 5)) / 2 + i * STEP_ - 0.5, BAGTOP + j * STEP_ - 0.5, SLOT + 1, SLOT + 1, 7.0)
+            H = H - 3.4 * (1 - step(-3.4, 0.4, q)) + 1.0 * np.exp(-((q - 2.0) / 1.3) ** 2)
+            line = np.maximum(line, 0.95 * np.exp(-((q + 0.1) / 0.6) ** 2)); floor = np.maximum(floor, 1 - step(-2.6, -0.2, q))
+    lum = float((c @ np.array([.3, .59, .11])).mean())
+    c = mix(c, c * (0.075 / max(lum, 0.05)) + 0.015, floor)      # the pockets are as dark in every one, so that what lies there is seen alike
+    H = H.astype(np.float32); line = line.astype(np.float32)
+    seam(H, c, line, box_path(5.2, 5.2, w - 10.4, h - 10.4, 13.0), thread)
+    if nails:
+        for px in (16.0, w - 16.0):
+            for py in (16.0, h - 16.0): nail(H, line, c, x, y, px, py, 4.0, BRONZE, 7.0)
+    write(name, finish(c, H, line, 0.6), 1 - step(-0.6, 0.6, -out))
+
+def beside():
+    """The old way of the screen: the extra things on a narrow board of their own beside him."""
+    w, h = STRIP; x, y = grid(w, h); shape = x.shape
+    c, rough = oak(shape, 31, '#835a35', '#50331d', upright=True)
+    H = np.zeros(shape, np.float32); line = np.zeros(shape, np.float32)
+    moulding(x, y, H, line, w, h)
+    floor = np.zeros(shape, np.float32)
+    for i in range(5):
+        q = sunk(x, y, H, line, (w - SLOT) / 2 - 1, 22 + i * 66.0 - 1 + (10 if i else 0), SLOT + 2, SLOT + 2)
+        floor = np.maximum(floor, 1 - step(-2.2, -0.2, q))
+    c = mix(c, c * 0.40 + 0.02, floor); H += rough * 0.8
+    write('extra', finish(c, H, line, 0.55, 0.66, 0.42), 1 - step(-0.6, 0.6, rect(x, y, 0, 0, w, h, 5.0)))
+
 def rings():
     """Round a place: the pointer is on it (a thin line of brass), and what he holds just now (a stout one)."""
     for name, w, wide, col, k in (('pocket_over', 62, 1.5, '#e2bf74', 1.0), ('pocket_now', 66, 2.6, '#e8c679', 1.6)):
@@ -460,7 +513,10 @@ def rings():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    gear_oak(); pack_leather(); landscape(); chest(); rings()
+    gear_oak(); gear_oak('himself', *MAKE, MORE); beside(); pack_leather()
+    hung('bag6', 1, lambda s, k: leather(s, k, '#94623a', '#5e3a20'), (0.60, 0.56, 0.58), THREAD, 41)
+    hung('bag12', 2, weave, (0.62, 0.54, 0.46), np.array(rgb('#5b4327')), 43)
+    hung('bag18', 3, lambda s, k: leather(s, k, '#5c3a2b', '#33201a'), (0.66, 0.62, 0.62), THREAD, 47, True); landscape(); chest(); rings()
     board('gear_bare', W, GEAR, 5)
     board('make', *MAKE, 23)
     old = os.path.join(OUT, 'carved.json')

@@ -536,8 +536,8 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if _stone and c().get("rite") and Play.talk == null and _dist(_stone, p) < 2.4: add.call("Lay your hand on the stone", _stone.x, _stone.y + 1.95, _stone.z, -1.0, _take_rune)
 	for s in Build.pieces:
 		if s.k in ["claim", "claim2"] and _dist(s, p) < 2.3: _at_stone(s, add)
-		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag"))
-		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag"))
+		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "make"))
+		elif Smithy.WORK.has(s.k) and _dist(s, p) < 2.4 and (s.k != "anvil" or Smithy.hearth(s) != null): add.call(Smithy.WORK[s.k], s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "make"))
 	for f in Village.fires:
 		if f.get("big") and int(f.get("l", 0)) != 3 and _dist(f, p) < 2.6:
 			if pot_has_more(): add.call("Taste what is in the pot", f.x, f.y + 1.4, f.z, 0.9, _pot)

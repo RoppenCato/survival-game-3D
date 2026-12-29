@@ -43,6 +43,8 @@
     "tale": "When a roof burns, folk say the red cockerel is up there, crowing. Nobody has ever met the hen." },
   "line": { "name": "The Spider's Line",
     "tale": "Never sweep out a spider in the evening. It's the only one in the house who can leave by the roof." },
+  "axeback": { "name": "The Stray",
+    "tale": "A man threw out a stray nine evenings running. It was always back by the fire before he was." },
 
   "bloodlust": { "name": "The Raven-feeder",
     "tale": "The skalds call a great fighter the ravens' feeder. The ravens have never complained." },

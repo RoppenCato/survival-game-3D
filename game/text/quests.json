@@ -57,7 +57,7 @@
       "done": { "all": ["made:bow", "made:quiver"] },
       "main": true,
       "more": "It pulls hard and shoots true. Mostly.",
-      "gift": { "it": {"arrow": 10}, "line": "Ten arrows lay by the bench. Arnor, I think." },
+      "gift": { "what": ["A deer, from further off than an arm"], "line": "Arnor looked it over for a long time. He found nothing." },
       "mark": null,
       "past": ["held:sinew", "held:sinew", null]
     },
@@ -235,7 +235,7 @@
       "done": "made:elmBow",
       "main": false,
       "more": "Taller than the old one, and twice as stubborn.",
-      "gift": { "it": {"flintArrow": 15}, "line": "A bow like this deserves better than burnt sticks." },
+      "gift": { "what": ["A bow that shoots further than wood"], "line": "It hums when I let go. I've started humming back." },
       "mark": null,
       "past": ["landed:almey", "held:elmWood", null]
     },

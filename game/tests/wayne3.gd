@@ -189,9 +189,9 @@ func leg_yard() -> void:
 	var o := Shipyard.down(at.x, at.y)
 	var back := at - o * 6.0
 	await walk(back.x, back.y, 1.5, 90.0, false)
-	tap(KEY_B)
+	tap(KEY_F)
 	await secs(0.5)
-	tap(KEY_B if not Builder.on else KEY_TAB)
+	tap(KEY_F if not Builder.on else KEY_TAB)
 	await secs(0.5)
 	await eye("build_board")
 	say("   on: %s, board %s, may slip: %s" % [Builder.on, Builder.is_open, Builder.may("slip")])
@@ -209,7 +209,7 @@ func leg_yard() -> void:
 	click()
 	await secs(0.8)
 	want(Build.parts.size() == n + 1 and not Shipyard.yards().is_empty(), "the slip is laid")
-	tap(KEY_B)
+	tap(KEY_F)
 	await secs(0.5)
 	main.view.pitch = 0.16
 	await eye("slip")

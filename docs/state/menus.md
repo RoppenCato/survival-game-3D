@@ -30,9 +30,15 @@
   prompt stood still in between. A hint over what moves says whose it is (`who`: a person, a beast, a boat, he himself) and is moved with it. Whoever it stands over may be 3.3 m off before he loses them, not 2.6 (`Folk.had`). `bot=follow` measures it.
 - **News:** what comes at one go (within 0.45 s) is one row of pictures and numbers. Of new things to make at most three are named, first what an open quest waits for; the rest are marked in the bag.
   What somebody calls after him is over when he is 5 m away.
-- **Bag and making** (Tab; `bag.gd`, `making.gd`), laid out as in the 2D game (Robin, 2026-12-28: "more like it was in the 2D version, with menus on the sides. And you should be able to move around while in
-  the menu"): at the left he himself with what he wears, or his numbers (the flaps **Gear** and **Stats** under the board), and the bag below; at the right, under the small map, what can be made, or the chest he stands at;
-  the middle is clear and never dimmed. **He goes about with it open** (`Main.roams`): WASD, Shift, Space, C and X, no blows. The mouse, held and drawn beside the boards, turns the eye; the wheel brings it nearer.
+- **Bags, himself and making** (`bag.gd`, `making.gd`, the rules in `src/satchels.gd`; Robin, 2026-12-29, after World of Warcraft: "You have a main bag like in wow. Opens on B and is shown on the bottom right. The top 6 row is your toolbar like
+  before. You can have more bags in slots. These are equipped in the character panel"): **B** opens his bags alone, low at the right: his own, its top row the bar of six, and every bag he has hung on in a window of its own over and beside it. **Tab** (or
+  Tab with the bags open) brings the great board at the left as well: himself with what he wears, under him the panel for extra things (his neck, four pegs for bags), his numbers on a sheet beside him, and on the flap **Making** what can be made, with the
+  bags in sight all the while (it opens there by itself at a bench, or when there is something new to make). A chest or a fire stands where he stood. B, Tab, E and Esc shut it. Building moved from B to **F** (mine).
+  **A bag** is hung on with the right button or laid on a peg, taken off the same way when what is in it has room elsewhere ("Empty it first"), changed for a larger one in one move. What `S.slots` holds: his own 24 places, then each hung bag's in the order of
+  the pegs (`S.bags`). Belt pouch 6 (leather 3, sinew 1, by hand), sailcloth sack 12 (at a loom), merchant's bag 18 (Estrid sells it): all mine. An older save has empty pegs.
+  **The old way is kept** (Robin: "keep the original in case it doesnt work out"): settings, "The bag", "As before, at the left": himself and the bag at the left, the making or the chest at the right, the flaps Gear and Stats, the pegs on a narrow board.
+  Where the glass is too narrow for all he has hung on, it is laid the new way all the same (`UiBag.cramped`).
+  The middle is clear and never dimmed. **He goes about with it open** (`Main.roams`; Robin, 2026-12-28: "you should be able to move around while in the menu"): WASD, Shift, Space, C and X, no blows. The mouse, held and drawn beside the boards, turns the eye; the wheel brings it nearer.
   What stands at hand is looked at five times a second, so a bench he walks up to opens its recipes; a chest shuts when he is 2.6 m from it. Beasts leave him alone only while he stands still with it (mine).
   Q sorts what lies under the bar (or the chest), Z puts into the chest what it holds already, V fills up what he carries (Robin's keys from the 2D game).
   With the mouse: drag, or press and press; Shift sends, Ctrl takes half, the right button uses, 1 to 6 put it in the bar.
@@ -45,9 +51,10 @@
   `Play.make` still makes at once, for the tests.
 - **Cards by the pointer** (`tip.gd`, `facts.gd`): a thing's line and numbers, asked for where the game uses them. **What is at work in him** (the meals under his health) says what it gives and how long is left when the pointer is on it (Robin, 2026-12-28).
 - **How the Tab screen looks** (Robin, 2026-12-28: "The Bag and Character Panel needs updating so it looks better. It looks to plain and "AI" right now"; how, is mine): **he stands in a doorway of carved oak**, posts and arch one plait, behind him a fjord painted as in an old print;
-  what he wears lies in sockets round him, an empty one has the outline of what goes there; on a shelf under his feet three numbers with signs (blow, off every blow, at a run; the pointer tells which). **Stats** is a vellum sheet nailed to the same board. **The bag is a sewn satchel**, across it a belt with
+  what he wears lies in sockets round him, an empty one has the outline of what goes there; on a shelf under his feet three numbers with signs (blow, off every blow, at a run; the pointer tells which). His numbers are on a vellum sheet nailed to the same board. **The bag is a sewn satchel**, across it a belt with
   brass rivets for the six at hand. **A chest** is seen from above, rooms with walls between and iron at the corners. The crafting and cooking boards are of the same oak with a rope cut along the rim. The other way tried, a woven red hanging and an open chest, was too loud beside the world.
   The arena, the map, the shop, the menu and the glass still have the older, plainer oak.
+  The boards of the bags, each of its own stuff (leather, sailcloth, dark leather with brass), are cut by the same `carve.py`; the pictures of the bags are of models (`tools/sculpt/bags.py`).
 - **More of the bag:**
   **Taking apart** (Robin, 2026-11-11): at a workbench, a made thing carried over to the vellum card.
 - **Cooking** (E at a fire): the same board with the fire's dishes alone; `play.md`, "Cooking".
@@ -55,14 +62,24 @@
 - **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
   can fall. `combat.md`, "Trying it".
   The weapons lie in heaps by kind (`UiArena.HEAPS`; a new one goes there too, else it lies in a heap of its own behind the rest); the pointer on one tells its numbers. One without a picture of its own shows that of the shape that stands in for it, with its name over it.
-- **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
-  text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
+- **Map** (M, `chart.gd`, `map.gd`, `signs.gd`; made finer 2026-12-29 out of Robin's reports: "it can look much finer", and it opened far too slowly): the land's own heights are drawn once into sheets on the graphics card (`sheet`, `ground`, `offing`,
+  and `relief`: how the light falls from the north-west over small slopes and wide ones), then painted each frame by `ui/shader/map.gdshader`: meadows in washes with the dried edge of the brush, a dark floor under the woods, fells hatched down the slope,
+  a sea that goes from green shallows to deep blue, with pen-drawn waves and the engraver's lines along the coast. Fog in squares of 10 m, in the save as text. Wheel, drag, right button sets or takes a mark of ten kinds.
+  **It stands whole in the first frame, on every opening** (Robin): nothing is uncovered anew any more; `bot=map_open` steps through three openings frame by frame and wants it so.
+  **Every tree stands where it stands in the world** (`UiChart.marks`): in five steps, `FEW`, the farther off one looks the fewer; houses, churches, a keep and towers grow a little as one comes nearer; a town's walls (`walls`, `wall.gdshader`) run as its own pieces run.
+  **In the open sea** serpent, whale, porpoises and a tusked fish are drawn (`beasts`), only where he has seen the sea and never near a shore: ornament, no hint of anything (mine). **Round the paper** goes the World Serpent with his tail in his mouth (`_paint_edge`, mine).
+  Islands are named in red-brown capitals, villages in dark ink. Its pictures are drawn by `node tools/ui/chart.js` (`glyphs`, `deeps`, `wyrm`, `wyrm_head`, `chart.json`).
+  **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow. No snow lies on the tops of the south.
+  Pictures of it anywhere: `W=3440 H=1440 sh tools/run.sh bot=map_looks views="isle:0,0,3.4;all:470,-45,0.1" out=C:/folder [season=winter] [water=south] [some=1] [cave=1] [realm=1] [price=1]`. It costs the card about 2 ms while it is open; the small map nothing one can measure.
+- **All the waters** (`realm.gd`, drawn out past the edge): each water small, in the same paint, on the same paper.
 - **Under the mountain** (`Cave.inside()`): both maps show the cave's own ways as far as he has walked and seen them, the rest dark rock, and no mark but the way out; no marks of his own are set there.
   Kept in the save behind the map's own text (`Play.S.fog`, after a `|`). The floor comes from `Cave.chart()`.
 - **Minimap** (`mini.gd`): the same paint. It turns with him or stands still with north up (Robin, 2026-12-28: "an options in Options to choose if the minimap turns or is static"): the settings have a page of their own for it, **Minimap**
   (as one row among the picture's he did not find it). **Nearer and farther** in five steps, kept in the settings (`UI.choices.near`): the keys + and - as his keyboard prints them (on a Swedish one they are not where an English one has them) and those of the
   number pad, Alt with the wheel (not while he builds: there it is the piece's), and with the pointer free the wheel over the map and the two studs on its rim. The keys and studs are mine; what was there before could not be pressed, for the open board lay over it.
-  Round it the wind's vane, the year, the hour, quest marks at the rim, the quest he follows with its last hint under it (can be hidden). Beasts as dots with the Keen eye.
+  Round it the wind's vane, the year, the hour, quest marks at the rim. **No words of a quest under it** (Robin, 2026-12-29: no text there at all). Beasts as dots with the Keen eye.
+- **Where the quest he follows leads** (`whither.gd`, `Whither`; Robin, 2026-12-29: "Follow on the map" did nothing one could see): a ring on both maps, whole round a place he knows, dashed round a stretch where it must be; out of the small map a lozenge at the rim.
+  `LEADS` says for every quest of the story where each step of it leads; a small one leads to who asked or to what lies there (`Tasks.lies`). A quest with no one place has none. H says the hint in a line that goes away.
 - **The pointer:** `UI.at` (where, in units), `UI.pointing()` (it is a pointer, not his eye), `UI.shift`. Read these and never the mouse itself, so that a test can point.
 - **Portraits:** `game/ui/portrait/<name>.png`, small letters, the last word of the name (`aslak.png`, `hallveig.png`, `gamli.png`, `jorunn.png`, `eadric.png`), made by `tools/art/portraits/make.py` (`models.md`, Portraits); import once and they show in the talk and in the book.
 - **Book** (L, `book.gd`): with no quest open it opens on the newest page; people, places, beasts. Its thumb **Runes** (once he has one) opens the runes' board.
@@ -71,8 +88,8 @@
   drawn in code (`rune_tales.gd`, one function for each). **The stones beside the toolbar** (`charge.gd`) fill with the blood he draws. The book's old pictures `rune_<id>.png` are used by nothing any more.
 - **The quest log**, its first part (`log.gd`; Robin, 2026-12-28: "The questlog needs to lock better. Maybe something similar to classic world of warcraft"): at the left the quests under the place each belongs to, what nobody asked of him under "My own", the done ones under
   "Done"; each heading folds at a press; a small quest shows its count or "ready" at the end of its line, the one followed a flag. At the right the page: title, who and where, his face if there is one, what was said, **What is asked** (a small quest with a count, "Boars hunted 1/3";
-  the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, Follow on the map, Give up (small ones only; it asks once more).
-  A small quest's page comes from `Quests.page(id)` (`tasks.gd`), the story's is made in the log out of `quests.json`. The one followed shows its count under the small map too; what somebody waits for tells how far it has come beside what he picks up
+  the story's in words with a box to tick, `goal.<condition>` in `game/text/ui.json`, never a number), the hints asked for, **What you get** with pictures. Buttons: A hint, Show on the map (follows it and opens the map with him and the place both in the picture), Give up (small ones only; it asks once more).
+  A small quest's page comes from `Quests.page(id)` (`tasks.gd`), the story's is made in the log out of `quests.json`. What somebody waits for tells how far it has come beside what he picks up
   ("+2 Wood 7 of 20", `Tasks.asked`), so that only a hunt's steps and the last of a gathering are told in a line of their own (mine).
 - **Menu and start screen** (`menu.gd`, `title.gd`, `settings.gd`): three places, a name, a start from each chapter (Robin, 2026-11-14), old and new sounds and songs as chips, mouse, eye, size, keys. **Drawn** (`pace.gd`): By itself, Finest, Quicker, Quickest. By itself the picture is
   drawn at 0.87, 0.77 or 0.67 of its size and sharpened up again when the card cannot keep 74 a second, taken back when that saves nothing, and finer again when there is room. The boards are always drawn whole.

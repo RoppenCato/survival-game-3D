@@ -88,6 +88,17 @@ def shortseax():
     return [loft(P, C, -Z_, Z_, hx('#8b9197')), hd, lathe([(.0146, .034), (.0164, .036), (.0164, .046), (.0125, .049)], 14, BRASS, sq=(1.12, .72)), lathe([(.0118, -.074), (.0170, -.071), (.0170, -.064), (.0140, -.062)], 14, BRASS, sq=(1.12, .78))] + [lathed([(.0026, 0), (.0042, .0008), (.001, .0016)], 8, BRASS, aimed(V(0, s, 0)), (0, s * .0105, z)) for s in (-1, 1) for z in (-.040, -.012, .016)]
 add('shortSeax', shortseax, .5)
 
+def butcherknife():
+    """what lies on every butcher's table: a broad plain blade, ground thin, the back straight and the edge bellied, in a handle of birch gone dark from hands; no brass, no guard"""
+    n, L0, L1 = 30, .052, .258; T = np.linspace(0, 1, n); P, C = np.zeros((n, 14, 3)), np.zeros((n, 14, 3)); u = np.array([0, .10, .34, .40, .58, .64, .93, 1.0]); tone = [hx(c) for c in ('#5e6369', '#6d7278', '#70757b', '#555a60', '#5c6167', '#989ea3', '#ccd2d4', '#eaeff0')]
+    for i, t in enumerate(T):
+        back = -.0150 + .0030 * ss(.70, 1, t) + .0170 * ss(.90, 1.02, t); edge = lerp(.0150, .0270, ss(0, .16, t)) + .0040 * math.sin(t * 3.0) - .0230 * ss(.72, 1.02, t) ** 1.6; w = max(edge - back, .0008); h = .0026 * (1 if t < .60 else lerp(1, .35, (t - .60) / .40))
+        y = np.array([.72, 1, 1, .92, .74, .68, .16, 0]) * h; x = back + u * w; c = np.array(tone) * (.84 + .28 * noise(np.arange(8) * .9 + 3, t * 11))[:, None]
+        P[i] = np.stack([np.concatenate([x, x[1:7][::-1]]), np.concatenate([y, -y[1:7][::-1]]), np.full(14, lerp(L0, L1, t))], 1); C[i] = np.concatenate([c, c[1:7][::-1]])
+    hd = lathe([(.0095, -.078), (.0150, -.075), (.0166, -.062), (.0146, -.036), (.0138, -.008), (.0148, .020), (.0132, .040), (.0098, .045)], 14, '#9a7448', sq=(1.18, .80)); hd.normals(); hd.c = lerp(hx('#6d4a2a'), hx('#b48a58'), ss(.28, .70, fbm(hd.p[:, 0] * 80, hd.p[:, 1] * 80, hd.p[:, 2] * 20))[:, None])
+    return [loft(P, C, -Z_, Z_, hx('#8b9197')), hd] + [lathed([(.0024, 0), (.0036, .0007), (.001, .0013)], 8, '#6d7278', aimed(V(0, s, 0)), (0, s * .0108, z)) for s in (-1, 1) for z in (-.046, .012)]
+add('butcherKnife', butcherknife, .5)
+
 # ---------------------------------------------------------------- axes and picks
 def line(P, c, r=.0011): return cord(P, r, c)
 def beardedaxe():

@@ -73,7 +73,6 @@ static func home() -> void:
 	Main.it.view.yaw = Main.it.hero.yaw
 	Play.S.seen.woke = 1
 	UiChart.see_all()      # he has lived here a year: home water is on his map, as from the lookout
-	UiChart.looked()
 
 static func _floor(X: float, Z: float) -> float:
 	var y := -9.0
