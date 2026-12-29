@@ -619,7 +619,9 @@ class Isle:
         src = w.stock.kinds.get(n)
         if y is None:
             y, low = s._foot(n, x, z, a, size)
-            y += (float(np.median([o['off'] for o in src])) if src else 0.) + (0 if lean else low)
+            off = float(np.median([o['off'] for o in src])) if src else 0.
+            if off > 0 and 'box' in w.stock.shapes[n]: off = min(off, max(0., -w.stock.box(n)[4] * size))      # in home water most of them stood on something
+            y += off + (0 if lean else low)
         i = w.thing(n, x, y, z, a, size, solid, isle=s)
         if lean: s._lie(n, i, x, z, a)
         s.put_.append((n, x, z, size))
@@ -765,7 +767,7 @@ class Isle:
                 if high:
                     rails.append(q + [.1, round(max(ya, yb) + high, 3), round(min(ya, yb) - .3, 3), 0.])
                     if o < 0: rails[-1].append((mid - v * T, y))
-            if K['thick'] > 1: w.slabs.append({'x0': mid[0] - T, 'x1': mid[0] + T, 'z0': mid[1] - L[i] / 2 - .05, 'z1': mid[1] + L[i] / 2 + .05, 'y': round(ya, 3), 'to': round(yb, 3), 'a': float(np.arctan2(u[0], u[1])), 'high': True})
+            if K['thick'] > 1: w.slabs.append({'x0': mid[0] - T, 'x1': mid[0] + T, 'z0': mid[1] - L[i] / 2 - .05, 'z1': mid[1] + L[i] / 2 + .05, 'y': round(ya, 3), 'to': round(yb, 3), 'a': float(np.arctan2(u[0], u[1])), 'high': True, 'stone': True})
             if not gap[i]:                                             # its ends, at a gate or where it stops
                 for j, p, h in (((i - 1) % n, a, ya), ((i + 1) % n, b, yb)):
                     if gap[j] or not closed and (p is a and i == 0 or p is b and i == n - 1): w.walls.append([*np.round((*(p - v * T), *(p + v * T)), 3), .1, round(h - .12, 3), round(foot, 3), 0.])
@@ -798,7 +800,7 @@ class Isle:
             deep = max(1., h - y0 + .5)
             w.row(w.any_of(('bFound_1', 'bFound_2', 'bFound_3')), (u[0] * long / n * .52, 0, u[1] * long / n * .52, 0, deep, 0, v[0] * .75, 0, v[1] * .75), (p[0], h + .03 * deep, p[1]), (.92, .92, .9))
         m = side + u * long / 2
-        w.slabs.append({'x0': m[0] - .75, 'x1': m[0] + .75, 'z0': m[1] - long / 2, 'z1': m[1] + long / 2 + .1, 'y': round(y0, 3), 'to': round(y1, 3), 'a': float(np.arctan2(-u[0], -u[1])), 'high': True})
+        w.slabs.append({'x0': m[0] - .75, 'x1': m[0] + .75, 'z0': m[1] - long / 2, 'z1': m[1] + long / 2 + .1, 'y': round(y0, 3), 'to': round(y1, 3), 'a': float(np.arctan2(-u[0], -u[1])), 'high': True, 'stone': True})
         o = side + v * .75
         for t0, t1 in ((0, .3), (.3, .6), (.6, .85)):                  # its outer side stops one who comes at it from there, up to where it is low enough to step on
             w.walls.append([*np.round((*(o + u * long * t0), *(o + u * long * t1)), 3), .06, round(y0 + (y1 - y0) * (1 - t1) - .1, 3), round(y0 - 1, 3), 0.])

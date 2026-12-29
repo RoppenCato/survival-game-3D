@@ -10,7 +10,7 @@ The world is several **waters**: home water, the south's, the north's, and groun
 
 ## Making one, step by step
 
-1. **A file of its own**, `tools/world/south.py`: `from water import *`, `w = Water('south', seed=7, ...)`, islands, `w.save(show=...)`. `python tools/world/south.py C:/folder/south` writes `game/data/south/` and a picture of each island from above (contour lines every five metres, roads brown, houses red).
+1. **A file of its own**, `tools/world/south.py`: `from water import *`, `w = Water('south', seed=7, ...)`, islands, `w.save(show=...)`. `sh tools/world/water.sh south C:/folder/south` (or `python tools/world/south.py ...`; `south_lay.py` if there is one) writes `game/data/south/` and a picture of each island from above (contour lines every five metres, roads brown, houses red).
    It takes 15 to 60 seconds, and gives the same again from the same seed. Never edit what it writes.
 2. **Look at it in the game**: `sh tools/run.sh water=south looks="a:x,y,z,yaw,pitch;b:..." clock=11 out=C:/folder` (yaw and pitch in radians here: 0 looks south, 1.57 east, 3.14 north).
 3. **Shape the land first**, without houses, and look; then roads, then places, then what grows. All that shapes the ground is done at once in the order it is written; `i.y(x, z)` tells how high it is there now. Ground that a road or a house has taken is *kept*: nothing after changes it.
@@ -84,6 +84,7 @@ A `kind` is looked for in three places, in this order:
 
 - `Waters.stand(w)` is called before anything of the world is made (`Main._choose`). `Waters.now`, `Waters.it` (the plain data), `Waters.at_home()`. **Whoever has to do with one place asks: its data, or it keeps still** (Arnor, the cloud round the mountain, chapter 1's thread, home's skerries).
 - A house may stand turned to any side: rooms, slabs, lots and doors carry `a`; `Houses.into` and `Houses.box` reckon with it. `Village._is_of`: what carries `p` belongs to that place.
+- A slab (`slabs`) may carry `high`: only he goes there, those who live there do not; and `stone`: his feet sound on it as on stone, not boards (a wall's walk, a stair).
 - Loading a water takes 1.5 to 2.5 s on Robin's computer.
 
 ## Sailing over, and the save
@@ -91,6 +92,17 @@ A `kind` is looked for in three places, in this order:
 - Past a water's edge (230 m from the last land), where another lies within 62 degrees of that way, the mist closes about the ship; 24 m further on she is across. The lettering says where he is coming to, four hours go, and he stands at the helm 200 m off the other water's shore, wind in the sail. The first time out of home water chapter 1's end card stands before it, and sails on if he says so.
 - **What is his is one** (bag, health, runes, quests, ship, hird). **What belongs to a place is laid by under its water's name** (`Crossing.OF_PLACE`: felled trees, fires, chests, bed, the small boat, the map's fog and pins, houses, painted ground, what lies about, bodies, `here` for whoever needs it) in `S.places`, and taken up again when he comes back. An old save opens as home water.
 - He who falls wakes in the bed he had in that water, or on the shore by his ship.
+
+## The map
+
+- M shows the water he is in (`Waters.it.chart, seen, heart, reach`), its villages, its cave and the spots of `marks` that have a name in `game/text/waters.json`.
+- **Drawn out once more than it goes, it shows all the waters he knows of** (`src/ui/realm.gd`, `ui/shader/realm.gdshader`): those he has been in as far as he has seen them, from their `far.bin` and the fog laid by in the save;
+  those he has only heard of as a name where folk point. `Waters.known()`: heard of are south and north once the ship is built, or by `Waters.hear("south")`. Drawn in again, or a press, and it is his own water. `bot=charts out=C:/folder [all=1]` takes its pictures.
+
+## The start from chapter 2
+
+`Starts.chapter_two` (`src/starts.gd`): the spring after, day 26. His home stands on the big island's south bay (bed, fire, bench, chest with goods, claim stone, his altar with two runes woken, a table and a fence), the karve before it in the bay; flint arms, the elm bow, wolf clothes.
+What chapter 1's story asked of him is done and "South" is followed; Gamli's fishing and the Old Man are still to be had. The numbers are mine.
 
 ## Not done
 

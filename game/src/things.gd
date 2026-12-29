@@ -811,6 +811,10 @@ static func slab_at(x: float, z: float, y: float) -> float:
 	var up := Houses.lift(x, z)
 	return maxf(m, Land.height(x, z) + up) if up > 0.0 else m
 
+## Whether what he stands on at height y is laid of stone: a wall's walk, a stone stair.
+static func on_stone(x: float, z: float, y: float) -> bool:
+	return _slabs.get(_key(x, z), []).any(func(s: Dictionary) -> bool: return s.has("stone") and absf(on_slab(s, x, z) - y) < 0.3)
+
 # ---------------------------------------------------------------- what can be gathered
 
 static var _grow := {}
