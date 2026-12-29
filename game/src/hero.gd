@@ -15,6 +15,8 @@ const DASH_T := 0.34
 const SLIDES := 2.6              ## how fast he slides off what is too steep to stand on (Tops.STEEP)
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
 const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
+const SIDE_ON := 1.25              ## the archer's hips on the move, off the way to his mark, in radians; standing 1.58
+const TIPS := 0.085                ## and so far he leans the way he goes
 const TRACK_OF := {"pickup": "pick", "interact": "pull", "overhead": "knock"}
 const LIE := {"R": {"p": Vector3(-0.33, 0.86, 0.02), "y": Vector3(0.10, 0, 1), "x": Vector3(-0.12, -1, 0), "k": 8.0, "out": 0.2}, "L": {"p": Vector3(0.05, 1.03, 0.155), "y": Vector3(0.15, 1, 0), "x": Vector3(-1, 0.15, -0.12), "k": 8.0}}
 
@@ -102,6 +104,8 @@ var climbs := false
 var _was_y := 0.0
 var _bow := 0.0
 var _long := 1.0
+var _sidles := 0.0               ## he goes with the bow drawn: sideways, 0 to 1
+var _tips := Vector3.ZERO
 var _glance := 0.0
 var _wing := 0.0
 var _bend := 0.0
@@ -606,11 +610,12 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	var moves := fwd != 0.0 or side != 0.0
 	if face and moves:
 		var a := -atan2(side, fwd)
-		if I.aim:      # the archer's hips stand half aside to his mark, and his legs go every way from there
-			l = wrapf(a + PI / 4.0, -PI, PI)
-			rev = absf(l) > 1.6
+		if I.aim:      # from the hips up the archer stays as he stands, side on to his mark (Robin, 2026-12-29: "it should have the same animation as standing still, just leaning slightly"); his legs go every way from there
+			var on := SIDE_ON if stance is Body.Pose and stance.by_q else PI / 4.0      # (behind a crossbow half on)
+			l = wrapf(a + on, -PI, PI)
+			rev = absf(l) > PI / 2.0
 			if rev: l = wrapf(l + PI, -PI, PI)
-			o = -PI / 4.0
+			o = -on
 		else:
 			if at != null and sp > 0.0: a = angle_difference(yaw, atan2(meant.x, meant.z))    # he faces his foe, not where the player looks
 			rev = absf(a) > 1.6
@@ -620,6 +625,9 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	if ground or not jumped:
 		off = toward(off, o, 11.0, dt)
 		leg = toward(leg, l, 11.0, dt)
+	var archer: bool = I.aim and stance is Body.Pose and stance.by_q and ground and not swim
+	_sidles = toward(_sidles, 1.0 if archer and moves and sp > 0.0 else 0.0, 9.0, dt)
+	_tips = _tips.lerp(Vector3(-side, 0, fwd).normalized() * TIPS if archer and moves and sp > 0.0 else Vector3.ZERO, 1.0 - exp(-7.0 * dt))
 	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
 	drawn = clampf(drawn, p.y - 0.35, p.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
@@ -666,7 +674,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 			r = speed / 1.43 * way
 		elif speed < 2.6:
 			clip = "walk"
-			r = speed / 1.43 * way * (1.25 if rev else 1.0)
+			r = speed / 1.43 * way * (1.25 if rev or archer else 1.0)
 		elif speed < RUNS:
 			clip = "jog"
 			r = 24.0 / 30.0 * speed / 2.55 * way
@@ -915,7 +923,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	if hurt and tracked: spread = 1.1 * (1.0 - o.t / o.dur)
 	_wing = toward(_wing, spread, 40.0 if hurt else 14.0, maxf(dt, real) if hurt else dt)
 	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend, 10.0, dt)
-	_long = toward(_long, 1.19 if fast else 0.8 if backing and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
+	_long = toward(_long, 1.19 if fast else 0.8 if (backing or _sidles > 0.5) and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
 	B.real = real
 	B.yaw = yaw
 	B.off = off
@@ -928,6 +936,12 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	if heavy: B.dy = -0.07
 	elif ground and not stands: B.dy = -0.11 * land      # his knees take it as he runs on
 	B.stride = _long
+	if _sidles > 0.002:
+		B.toes = lerpf(1.0, 0.45, _sidles)
+		B.apart = 0.085 * _sidles
+		B.level = 0.9 * _sidles
+		B.dy -= 0.045 * _sidles      # his knees a little bent take up the steps: the bow glides
+	if _tips.length() > 0.001: B.tip = _tips
 	B.glance = _glance
 	B.wing = _wing
 	if stands and P != null and (P.sway or P.by_q): B.poise = 1.0
@@ -964,6 +978,9 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 
 ## A beast over his shoulders is held by its shanks (src/borne.gd says where they are).
 func _by_the_legs() -> void:
+	if RaidLoot.held() != null:      # a chest in his arms (src/raid_loot.gd)
+		reach.merge(RaidLoot.hands(), true)
+		return
 	var b: Variant = one.grab if one.has("grab") else Fight.carrying()
 	if not is_instance_valid(b) or b.fig == null: return
 	if b.fig.fall and b.fig.fall.on_him: reach.merge(b.fig.fall.on_him.hands(), true)

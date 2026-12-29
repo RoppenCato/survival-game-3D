@@ -7,7 +7,7 @@ J = json.load(open('%s/cold%s.json' % (W, kind))); names = [n for n in some.spli
 how = json.load(open(R + '/tools/sculpt/cold_kinds.json')); new = json.load(open(src + '/new.json', encoding='utf8')); lst = R + '/game/data/home/shapes.json'; raw = open(lst, encoding='utf8').read(); old = json.loads(raw)
 for n in names:
     d = J[n]; row = {'box': d['box'], 'mat': 'lit', 'n': len(d['lods'])}
-    for k in sorted((k for k in how if n.startswith(k)), key=len): row.update(how[k])
+    for k in sorted((k for k in how if n.startswith(k) or k[0] == '*' and n.endswith(k[1:])), key=lambda k: (k[0] == '*', len(k))): row.update(how[k])          # by how its name begins, the longest last; then by how it ends (*_in)
     new[n] = old[n] = row
     for f in os.listdir(W + '/res'):
         if f.startswith(n + '.'): shutil.copyfile(W + '/res/' + f, src + '/' + f); shutil.copyfile(W + '/res/' + f, dst + '/' + f)
@@ -17,4 +17,5 @@ f = '%s/cold%s_data.json' % (W, kind)
 if os.path.exists(f):
     D = json.load(open(f)); out = R + '/assets/models/cold_buildings.json'; o = json.load(open(out)) if os.path.exists(out) else {}; o.update(D)
     open(out, 'w', newline='\n').write('{\n' + ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(o[k], separators=(', ', ': '))) for k in sorted(o)) + '\n}\n')
+if some == '-': sys.exit()
 print('LAID', len(names), sum(os.path.getsize(src + '/' + f) for f in os.listdir(src) if f.startswith('cold_')) // 1024, 'KB of cold shapes in all')

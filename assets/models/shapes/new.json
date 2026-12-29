@@ -1629,7 +1629,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_leaf": {
 "box": [
@@ -1645,7 +1654,14 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 16.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"far_name": ""
+}
 },
 "cold_lane_2": {
 "box": [
@@ -1789,7 +1805,10 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 30.0
+}
 },
 "cold_way_1": {
 "box": [
@@ -1805,7 +1824,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 26.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_way_2": {
 "box": [
@@ -1821,7 +1848,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 26.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_way_bend": {
 "box": [
@@ -1837,7 +1872,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 26.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_rowhouse_2": {
 "box": [
@@ -1869,7 +1912,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_rowhouse_3": {
 "box": [
@@ -1901,7 +1953,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_home": {
 "box": [
@@ -1933,7 +1994,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_longhouse": {
 "box": [
@@ -1949,7 +2019,10 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 28.0
+}
 },
 "cold_store": {
 "box": [
@@ -1981,7 +2054,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_smithy": {
 "box": [
@@ -2029,7 +2111,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_weaver": {
 "box": [
@@ -2061,7 +2152,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_trollhome": {
 "box": [
@@ -2093,7 +2193,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_hall": {
 "box": [
@@ -2109,7 +2218,10 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 30.0
+}
 },
 "cold_hall_in": {
 "box": [
@@ -2125,7 +2237,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_way_round": {
 "box": [
@@ -2141,7 +2262,15 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 26.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_way_market": {
 "box": [
@@ -2157,18 +2286,26 @@
 ]
 ],
 "mat": "lit",
-"n": 2
+"n": 2,
+"kind": {
+"full": 26.0,
+"end": 90.0,
+"melt_end": 12.0,
+"cls": 1,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_rockhouse": {
 "box": [
 [
--6.25,
+-4.767,
 -4.184,
--1.096
+-1.095
 ],
 [
-6.999,
-10.36,
+5.068,
+10.341,
 7.508
 ]
 ],
@@ -2189,7 +2326,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_smithy_in": {
 "box": [
@@ -2205,7 +2351,16 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 },
 "cold_lane_cross": {
 "box": [
@@ -2269,6 +2424,15 @@
 ]
 ],
 "mat": "lit",
-"n": 1
+"n": 1,
+"kind": {
+"full": 60.0,
+"end": 46.0,
+"melt_end": 8.0,
+"cls": 1,
+"shade": false,
+"cast": false,
+"far_name": ""
+}
 }
 }

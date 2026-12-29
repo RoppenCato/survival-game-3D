@@ -2,7 +2,7 @@ extends Bot
 ## Skuggaby's pieces on a snowy ground of their own by the blue dusk, high over the sea where nothing is in the way (Clarence, 2026-12-29):
 ##   W=1600 H=900 sh tools/run.sh bot=cold_stage out=C:/folder plan=street at="name:x,y,z:x,y,z[:lens];..."        plan: a row of PLANS, or one=cold_rowhouse_1[,cold_store ..] for pieces side by side
 ## The houses, their lamps, fires, panes, doors and walls are laid out of assets/models/cold_buildings.json as a water's builder would (docs/state/models.md, "The cold land").
-## light=day | night | dusk (dusk unless said); walk=1: a man goes through every door and out again.
+## light=day | night | dusk (dusk unless said); round=1: each piece from outside, from its doorway and from its back corner. Whether one can walk in them: python tools/sculpt/cold_walk.py
 
 const MID := Vector3(-900, 60, 300)
 ## The light: what the north's day is. sun: a pale light low in the south-west that only lifts the forms; hs, hg: from the sky and from the snow; then the sky's own colours.
@@ -69,7 +69,6 @@ func play() -> void:
 			var o: Dictionary = d.doors[0] if d.doors else {"at": [0, 0.1, l / 2]}
 			await _shoot(q[0] + "_1", t * Vector3(o.at[0], o.at[1] + 1.75, o.at[2] - 0.5), t * Vector3(0, o.at[1] + 1.35, -l / 2 + 1.0), 70.0)
 			await _shoot(q[0] + "_2", t * Vector3(-w / 2 + 1.1, o.at[1] + 1.8, -l / 2 + 1.3), t * Vector3(w * 0.22, o.at[1] + 1.3, l / 2), 70.0)
-	if main.args.has("walk"): await _through()
 
 ## [name, x, z, turned (degrees), height, more]. A street of Skuggaby: from the mouth at the fjord up through the round to the market and the hall in the mountain.
 func _plan(n: String) -> Array:
@@ -201,7 +200,6 @@ func _put(n: String, t: Transform3D) -> void:
 		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _go(_q: Variant, _dt: float) -> void: pass
-func _through() -> void: pass
 
 ## Whether rooms may stand turned yet (Houses.into, the waters' builder's).
 static func _turns() -> bool: return (load("res://src/houses.gd") as GDScript).get_script_method_list().any(func(m): return m.name == "into")
