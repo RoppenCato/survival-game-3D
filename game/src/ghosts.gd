@@ -78,9 +78,9 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		hint.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0).srgb_to_linear())
 	elif p != null:
-		hint.mesh = Build.shape_of(p.k, p.v)
+		hint.mesh = p.mesh if p.mesh else Build.shape_of(p.k, p.v)
 		hint.transform = p.X * Fit.stretch(p.K)
-		_cut(hint, p.K.cut)
+		_cut(hint, p.K.cut, p.k)
 		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
 		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
 	if g == null:
@@ -89,14 +89,17 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		ghost.visible = false
 		return
 	var K: Build.Kind = Build.KIND[g.k] if g.cut == null else Fit.kind(g.k, g.cut)
-	var v := Build.which(K, g.x, g.y, g.z)
-	var name_ := "mend.%d.new" % int(g.gap.i) if g.gap != null else Build.shape_name(g.k, v)
+	var ends := Vector2i.ZERO
+	if g.gap == null and Joinery.knows(g.k):
+		var q := Build.make(g.k, g.x, g.y, g.z, g.a, g.cut)
+		q.id = 1 << 40      # whatever stands is older
+		ends = Joinery.meets(q, Build.near(g.x, g.z, 1.6))
+	var name_ := "mend.%d.new" % int(g.gap.i) if g.gap != null else Build.shape_name(g.k, g.v)
 	if g.gap == null and (to == null or key == "" or not key.begins_with(Build.shape_name(g.k).trim_suffix("0")) or at.distance_to(g.at()) > 5.0):
 		at = g.at()
 		a = g.a
-	if key != name_:
-		key = name_
-		ghost.mesh = Data.mesh(name_) if g.gap != null else Build.shape_of(g.k, v)
+	key = name_
+	ghost.mesh = Data.mesh(name_) if g.gap != null else Joinery.shape(g.k, g.v, g.cut, ends.x, ends.y) if Joinery.knows(g.k) else Build.shape_of(g.k, g.v)
 	to = g
 	ghost.visible = true
 	var c := hue(0.0 if how == "bad" else g.h)
@@ -105,8 +108,8 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		m.set_shader_parameter("tone", c.srgb_to_linear())
 		m.set_shader_parameter("much", much if much > 0.0 else 0.16)
 		m.set_shader_parameter("pale", 1.0 if how == "dear" else 0.0)
-	ghost.material_override = mat_cut if g.cut != null or g.k == "floorP" else mat
-	_cut(ghost, g.cut)
+	ghost.material_override = mat_cut if Build.to_cut(g.k, g.cut) or g.k == "floorP" else mat
+	_cut(ghost, g.cut, g.k)
 	stretch = Fit.stretch(K)
 	half.visible = K.corner == 3
 	if half.visible:
@@ -132,9 +135,9 @@ func show_gone(p: Build.Piece, with: Array[Build.Piece]) -> void:
 		var q: Build.Piece = L[i]
 		var g := gone[i]
 		g.material_override = gone_mat[mini(i, 1)]
-		g.mesh = Build.shape_of(q.k, q.v)
+		g.mesh = q.mesh if q.mesh else Build.shape_of(q.k, q.v)
 		g.transform = q.X * Fit.stretch(q.K)
-		_cut(g, q.K.cut)
+		_cut(g, q.K.cut, q.k)
 		g.set_instance_shader_parameter("reach", Vector4(q.deep[0], q.deep[1], q.deep[2], q.deep[3]) if q.k == "floorP" else Vector4(-1, -1, -1, -1))
 	for i in gone.size(): gone[i].visible = i < L.size()
 
@@ -160,8 +163,8 @@ func _hang(g: Snap.Ghost) -> void:
 
 var stretch := Transform3D.IDENTITY
 
-static func _cut(m: MeshInstance3D, c: Fit.Cut) -> void:
-	m.set_instance_shader_parameter("cutBox", c.box() if c != null else Vector4(-99, 99, -99, 99))
+static func _cut(m: MeshInstance3D, c: Fit.Cut, k := "") -> void:
+	m.set_instance_shader_parameter("cutBox", c.box() if c != null and not Joinery.knows(k) else Vector4(-99, 99, -99, 99))
 	m.set_instance_shader_parameter("cutTop", c.top if c != null else Vector4(99, 0, 99, 0))
 
 func shake() -> void:

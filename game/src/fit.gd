@@ -21,6 +21,17 @@ class Cut:
 		return [x0, x1, z0, z1, top.x, top.y, top.z, top.w, 9.0 if is_nan(peak) else peak, wide].map(func(q: float) -> float: return snappedf(q, 0.001))
 	func box() -> Vector4: return Vector4(x0, x1, z0 if is_nan(peak) else peak, z1)
 	func whole() -> bool: return x0 < -8.0 and x1 > 8.0 and z0 < -8.0 and z1 > 8.0 and top.x > 98.0 and top.z > 98.0 and is_nan(peak) and wide == 0.0
+	## The same seen from the other side: a wall turned half round where it stands.
+	func turned() -> Cut:
+		var c := Cut.new()
+		c.x0 = -x1
+		c.x1 = -x0
+		c.z0 = -z1
+		c.z1 = -z0
+		c.top = Vector4(top.z, -top.w, top.x, -top.y)
+		c.peak = peak
+		c.wide = wide
+		return c
 	func high(x: float) -> float: return minf(top.x + top.y * x, top.z + top.w * x)
 
 static func read(a: Array) -> Cut:
@@ -39,28 +50,32 @@ static var _kinds := {}
 
 # ---------------------------------------------------------------- how much room there is
 
-## What there is room for of a piece laid so, among those near it: null, all of it; NO, nothing.
-static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece]) -> Cut:
-	if K.thing != "" or K.leaf or K.k == "window": return null
+## What there is room for of a piece laid so, among those near it: null, all of it; NO, nothing. own: he sets it by hand or freely, and it ends only where another of its own sort begins: the two are never in each other.
+static func at(K: Build.Kind, p: Vector3, a: float, R: Array[Build.Piece], own := false) -> Cut:
+	if K.thing != "": return null
 	var c := Cut.new()
 	var X := Transform3D(Basis(Vector3.UP, a), p)
 	var some := true
+	if K.leaf or K.k == "window":      # these are made to one width
+		some = _between(K, X, c, R, true)
+		return null if some and (c.x1 if c.x1 < 8.0 else 1.0) - (c.x0 if c.x0 > -8.0 else -1.0) > 1.88 else NO
 	match K.fam:
-		"W": some = _between(K, X, c, R) and _under(K, X, c, R)
-		"P": some = _under(K, X, c, R)
+		"W": some = _between(K, X, c, R, own) and (own or _under(K, X, c, R))
+		"E": some = _between(K, X, c, R, true)
+		"P": some = own or _under(K, X, c, R)
 		"F", "f": some = _floor(K, X, c, R)
-		"R": some = _roof(K, X, a, c, R)
+		"R": some = own or _roof(K, X, a, c, R)
 	if not some: return NO
 	return null if c.whole() else c
 
 ## A wall ends where another stands in its line, or goes across it; and at the corner of the house, where it would go on past the floor.
-static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece]) -> bool:
+static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece], own := false) -> bool:
 	var inv := X.affine_inverse()
 	var lo := -1.0
 	var hi := 1.0
-	var high := K.s[2].y
+	var high := _high(K)
 	for q in R:
-		if q.K.fam != "W" or q.y > X.origin.y + high - 0.3 or q.y + q.K.s[2].y < X.origin.y + 0.3: continue
+		if q.K.fam != K.fam or q.y > X.origin.y + high - 0.3 or q.y + _high(q.K) < X.origin.y + 0.3: continue
 		var A := inv * (q.X * q.K.s[0])
 		var B := inv * (q.X * q.K.s[1])
 		if absf(A.z) < 0.12 and absf(B.z) < 0.12:
@@ -69,6 +84,7 @@ static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece
 			if u1 <= lo + 0.04 or u0 >= hi - 0.04: continue
 			if u0 - lo > hi - u1: hi = u0
 			else: lo = u1
+		elif own: continue
 		elif A.z * B.z < 0.0 and minf(absf(A.z), absf(B.z)) > 0.15:
 			var u := A.x + (B.x - A.x) * A.z / (A.z - B.z)
 			if u < lo + 0.15 or u > hi - 0.15: continue
@@ -86,6 +102,8 @@ static func _between(K: Build.Kind, X: Transform3D, c: Cut, R: Array[Build.Piece
 	if lo > -0.96: c.x0 = lo
 	if hi < 0.96: c.x1 = hi
 	return true
+
+static func _high(K: Build.Kind) -> float: return K.s[2].y if K.fam == "W" else float(K.w[0][3])
 
 static func _floored(at: Vector3, R: Array[Build.Piece]) -> bool:
 	for q in R:
@@ -257,6 +275,7 @@ static func kind(k: String, c: Cut) -> Build.Kind:
 	K.m = PackedVector3Array()
 	match O.fam:
 		"W", "P": _cut_wall(O, K, c)
+		"E": _cut_fence(O, K, c)
 		"F", "f": _cut_floor(O, K, c)
 		"R": _cut_roof(O, K, c)
 		"I":
@@ -299,6 +318,16 @@ static func _cut_wall(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 		_box(K, Vector3((a + b) / 2.0, t / 2.0, 0), Vector3((b - a) / 2.0, t / 2.0, thick))
 		K.w.append([a, b, 0.0, t, O.w[0][4], 0.0, 0.0])
 	K.line_b = Vector3(0, maxf(0.2, h.call(mid) - 0.3), 0)
+
+static func _cut_fence(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
+	var x0 := maxf(-1.0, c.x0)
+	var x1 := minf(1.0, c.x1)
+	var high: float = O.w[0][3]
+	K.s = PackedVector3Array([Vector3(x0, 0, 0), Vector3(x1, 0, 0)])
+	_box(K, Vector3((x0 + x1) / 2.0, high / 2.0, 0), Vector3((x1 - x0) / 2.0, high / 2.0, O.box_half[0].z))
+	K.w = [[x0, x1, 0.0, high, O.w[0][4], 0.0, 0.0]]
+	K.line_a.x = (x0 + x1) / 2.0
+	K.line_b.x = K.line_a.x
 
 static func _cut_floor(O: Build.Kind, K: Build.Kind, c: Cut) -> void:
 	var side := O.s[1].x

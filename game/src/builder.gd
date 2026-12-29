@@ -76,6 +76,7 @@ static func start(_into: Node = null) -> void:
 	Snap.lift = 0.0
 	Snap.level = null
 	Points.auto()
+	Looks.chosen = {}
 	belt = BELT.duplicate()
 	if Play.keep and FileAccess.file_exists(BELT_FILE):
 		var b: Variant = JSON.parse_string(FileAccess.get_file_as_string(BELT_FILE))
@@ -167,6 +168,7 @@ static func open(yes: bool, kind := "") -> void:
 		Play.work("mallet")
 	else:
 		Play.work(null)
+		Looks.chosen = {}
 		Build.show_gone(null)
 		Build.show_ghost(null)
 		Paint.show_brush(null)
@@ -224,9 +226,9 @@ static func _mouse(e: InputEventMouseButton) -> bool:
 		MOUSE_BUTTON_RIGHT:
 			if e.pressed: open_board()
 		MOUSE_BUTTON_WHEEL_UP:
-			if e.pressed: _wheel(-1.0, e.alt_pressed or e.ctrl_pressed)
+			if e.pressed: _wheel(-1.0, e.ctrl_pressed, e.alt_pressed)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			if e.pressed: _wheel(1.0, e.alt_pressed or e.ctrl_pressed)
+			if e.pressed: _wheel(1.0, e.ctrl_pressed, e.alt_pressed)
 		_: return false
 	return true
 
@@ -259,6 +261,7 @@ static func _key(c: int, back := false) -> bool:
 		KEY_Z: undo()
 		KEY_R:
 			_anew()
+			Looks.chosen.erase(k)
 			UI.dirty()
 		KEY_J:
 			if not wreck: lay()
@@ -324,14 +327,20 @@ static func goes() -> String:
 
 const NOTCH := 0.1         ## with Ctrl held a piece goes up or down so much for each notch of the wheel; twice as much when the notches come fast
 
-static func _wheel(s: float, alt := false) -> void:
+## The wheel turns the piece in his hand; one with looks of its own (a wall, a door) shows the next of them where it stands beside others, and turns only with Alt.
+static func _wheel(s: float, ctrl := false, alt := false) -> void:
 	if wreck: return
 	if is_brush(k):
 		Paint.wider(-s)
 		return
 	if ghost == null: return
-	if alt:
+	if ctrl or alt and not Looks.has(k):
 		_raise(-s)
+		return
+	if Looks.has(k) and ghost.held and Points.pick < 0 and turned == null and not alt:
+		Looks.turn(ghost, int(s))
+		_wait = 1
+		Snd.say("swish", 0.12, 1.8)
 		return
 	turned = ghost.a + s * (PI / 4.0 if ghost.held and Points.pick < 0 else PI / 8.0)
 	_wait = 1
@@ -485,7 +494,7 @@ static func lay() -> void:
 		Play.raise(g.gap)
 		_onward()
 		return
-	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut)
+	var p := Build.place(g.k, g.x, g.y, g.z, g.a, 0, g.cut, g.v)
 	if p == null: return
 	Play.pay(c)
 	knock(k, 1.3)
@@ -622,6 +631,7 @@ static func same() -> void:
 	if sight == null or sight.p == null: return
 	if not may(sight.p.k): return
 	choose(sight.p.k)
+	Looks.like(sight.p)
 	Snd.say("take", 0.5)
 
 # ---------------------------------------------------------------- what it sounds like, what flies
