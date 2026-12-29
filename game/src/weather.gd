@@ -462,4 +462,5 @@ func _hear(dt: float) -> void:
 
 static func _over(p: Vector3) -> float:
 	var y = Houses.roof_over(p.x, p.z, p.y)
+	if y != null and p.y > y - 0.5: y = null      # he has climbed up on it
 	return minf(INF if y == null else float(y), Build.ceiling(p.x, p.z, p.y))

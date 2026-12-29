@@ -10,8 +10,9 @@ const TREE := {
 	"oak": {"hp": 5.0, "wood": 14, "leaf": "leaf", "bark": 0.27, "len": 1.6},
 	"elm": {"hp": 6.0, "wood": 12, "it": "elmWood", "leaf": "leaf", "bark": 0.27, "len": 1.6},
 	"oldPine": {"hp": 9.0, "wood": 6, "it": "timber", "fly": "timber", "leaf": "needle", "bark": 0.62, "len": 2.4, "big": true}}
-const HP := {"rock": 3.0, "crag": 8.0, "wreck": 4.0}
-const DAYS := {"tree": 4, "rock": 5, "crag": 5}     ## until it has grown again; litter, grass and berries by the next morning
+const HP := {"wreck": 4.0}      ## stone: by its size (Quarry)
+const STONE := ["rock", "crag", "boulder"]
+const DAYS := {"tree": 4, "rock": 5, "crag": 5, "boulder": 5}     ## until it has grown again; litter, grass and berries by the next morning
 ## By hand: what E says, what it gives, how many, and what is seen coming to him.
 const HAND := {
 	"branch": ["Pick up", "wood", 1, "firewood"], "loose": ["Pick up", "stone", 1, "looseStone"], "grass": ["Pull the grass", "fiber", 3, "grassSheaf"],
@@ -43,13 +44,15 @@ static func start(into: Node3D) -> void:
 	_falls = []
 	_breaks = []
 	_skins = {}
-	for g: Dictionary in Things.grow:
+	Quarry.start()
+	for g: Dictionary in Things.grow + Quarry.loose(Things.grow):
 		g.id = int(g.id)
 		_as_new(g)
 		g.hp = TREE[g.sp].hp if g.k == "tree" else HP.get(g.k, 1.0)
+		g.thing = Things.thing(g.q)
+		if g.k in STONE: Quarry.measure(g)
 		g.max = g.hp
 		g.r = g.get("r", 0.4)
-		g.thing = Things.thing(g.q)
 		g.after = Things.thing(g.alt) if g.has("alt") else null
 		g.off = false
 		by_id[g.id] = g
@@ -62,7 +65,7 @@ static func _as_new(g: Dictionary) -> void:
 	if g.has("top"):
 		for q in Things.near(g.x, g.z):
 			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3: q[3] = g.top
-	for k in ["top", "cut", "cut_a", "cut_at", "bark", "paid"]: g.erase(k)
+	for k in ["top", "cut", "cut_a", "cut_at", "bark", "paid", "lines"]: g.erase(k)
 
 static func around(x: float, z: float, r: float) -> Array:
 	var o := []
@@ -89,7 +92,7 @@ static func _turn(g: Dictionary, off: bool) -> void:
 			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3:
 				if not g.has("top"): g.top = q[3]
 				q[3] = g.y + 0.42 if off else g.top
-	elif g.k in ["rock", "crag"]:
+	elif g.k in STONE:
 		for q in Things.near(g.x, g.z):
 			if Vector2(q[0] - g.x, q[1] - g.z).length() < 0.3:
 				if not g.has("top"): g.top = q[3]
@@ -97,6 +100,7 @@ static func _turn(g: Dictionary, off: bool) -> void:
 	if g.has("cut"):
 		g.cut.queue_free()
 		g.erase("cut")
+	if not off: g.erase("paid")
 
 static func gone(g: Dictionary) -> void:
 	Play.S.gone[g.id] = Play.S.day.n
@@ -117,8 +121,13 @@ static func regrow(p: Variant = null) -> void:
 	for id in Play.S.gone.keys():
 		var g = by_id.get(id)
 		if g == null or g.k == "wreck" or p != null and Vector2(g.x - p.x, g.z - p.z).length() < 14.0: continue
-		if Play.S.day.n - Play.S.gone[id] >= DAYS.get(g.k, 1): Play.S.gone.erase(id)
+		if Play.S.day.n - Play.S.gone[id] >= DAYS.get(g.k, 1) and not (DAYS.has(g.k) and _built_over(g)): Play.S.gone.erase(id)
 	settle()
+
+## No tree and no stone comes back up through a floor of his.
+static func _built_over(g: Dictionary) -> bool:
+	var r: float = maxf(1.0, g.r) + 1.2
+	return Build.pieces.any(func(p): return absf(p.x - g.x) < r and absf(p.z - g.z) < r)
 
 # ---- by hand ----
 
@@ -180,11 +189,12 @@ static func before(h: Variant, yaw: float, tool: Variant = null) -> Variant:
 	var m := 1e9
 	var f := Vector2(sin(yaw), cos(yaw))
 	var pick := is_pick(tool)
-	for g in around(h.p.x, h.p.z, 4.5):
-		if g.off or not g.k in ["tree", "rock", "crag"]: continue
+	for g in around(h.p.x, h.p.z, 6.0):
+		if g.off or g.k != "tree" and not g.k in STONE: continue
 		var to := Vector2(g.x - h.p.x, g.z - h.p.z)
 		var d := maxf(0.01, to.length())
-		var r: float = TREE[g.sp].bark if g.k == "tree" else g.r
+		if d > 7.0 or absf(g.y - h.p.y) > 4.0: continue
+		var r: float = TREE[g.sp].bark if g.k == "tree" else Quarry.face(g, h) if g.k != "rock" else g.r
 		var a := to.dot(f) / d
 		if d - r > 2.1 or a < 0.25 and d - r > 0.7: continue
 		var k := d - r - a * 1.3 + (0.0 if (g.k == "tree") != pick else 1.0)   # the axe looks for trees first, the pick for stone
@@ -196,6 +206,7 @@ static func before(h: Variant, yaw: float, tool: Variant = null) -> Variant:
 ## A blow lands on it. Gives what was struck ("wood", "stone"), "dull" if the tool does not bite, null if there was nothing.
 static func strike(g: Variant, tool: Variant, h: Variant, k := 1.0) -> Variant:
 	if g == null or g.off: return null
+	if g.k == "hard": return Quarry.ring(g, h)
 	if tool:
 		k *= Play.ITEM[tool].get("pw", 1.0)
 	var from := atan2(h.p.x - g.x, h.p.z - g.z)
@@ -276,7 +287,8 @@ static func _pay(sp: String, at: Vector3, wait: float) -> void:
 
 static func _hew(g: Dictionary, tool: Variant, h: Variant, k: float, from: float) -> String:
 	var s := Vector3(sin(from), 0, cos(from))
-	var bite: Vector3 = Vector3(g.x, (g.y + (1.0 if g.k == "crag" else 0.4)), g.z) + s * float(g.r) * 0.8
+	var B := Quarry.bite(g, h)
+	var bite: Vector3 = B[0] + B[1] * 0.04
 	if not is_pick(tool):
 		Snd.say("rock", 0.4, 1.4)
 		Bits.burst("spark", bite, 6)
@@ -284,20 +296,24 @@ static func _hew(g: Dictionary, tool: Variant, h: Variant, k: float, from: float
 		return "dull"
 	g.hp -= k
 	var last: bool = g.hp <= 0.0
-	Snd.say("rock", 1.0, 0.95 + 0.15 * (1.0 - g.hp / g.max))
-	_shake(g, 0.35, from)
+	var worn := clampf(1.0 - g.hp / g.max, 0.0, 1.0)
+	Snd.say("rock", 1.0, (0.95 + 0.15 * worn) * clampf(1.12 - g.size * 0.06, 0.85, 1.05))
+	_shake(g, 0.35 / maxf(1.0, g.size), from)
 	Fight.hold(0.10 if last else 0.055)
 	Bits.burst("stone", bite, 16, 0.1, 1.1, s * 2.0)
 	Bits.burst("spark", bite, 6)
 	Bits.burst("dust", bite, 5, 0.3, 0.8, s)
-	var paid: int = 1 if not last and (g.k == "rock" or int(g.hp) % 2 == 0) else 0
-	if paid: _stone(bite, 0.0)
 	if last:
-		Snd.say("stone", 1.0)
-		Bits.burst("stone", Vector3(g.x, g.y + 0.5, g.z), 34, g.r * 1.6, 1.2)
-		Bits.burst("dust", Vector3(g.x, g.y + 0.4, g.z), 14, g.r * 2.0)
+		var left: int = g.stones - g.get("paid", 0)
+		Quarry.burst(g, h, left)
 		gone(g)
-		for i in (5 if g.k == "crag" else 2): _stone(Vector3(g.x + (randf() - 0.5) * g.r, g.y + 0.4, g.z + (randf() - 0.5) * g.r), i * 0.08)
+		g.erase("paid")
+		Play.did("broke:" + g.k)
+		return "stone"
+	Quarry.crack(g, B[0], B[1], worn)
+	var due := roundi(g.stones * 0.62 * worn) - int(g.get("paid", 0))      # some of it comes as he goes, the rest when it breaks
+	g.paid = g.get("paid", 0) + maxi(0, due)
+	for i in due: _stone(bite, i * 0.06)
 	return "stone"
 
 static func _stone(at: Vector3, wait: float) -> void:
@@ -493,6 +509,7 @@ static func _split(b: Dictionary) -> void:
 static func tick(dt: float) -> void:
 	if dt <= 0.0 or it == null: return
 	_sway(dt)
+	Quarry.tick(dt)
 	for i in range(_falls.size() - 1, -1, -1):
 		if _fall(_falls[i], dt): _falls.remove_at(i)
 	for i in range(_breaks.size() - 1, -1, -1):
@@ -501,5 +518,5 @@ static func tick(dt: float) -> void:
 			_split(_breaks[i])
 			_breaks.remove_at(i)
 
-## Whether a tree is on its way down or breaking up (tests wait for it).
-static func busy() -> bool: return not _falls.is_empty() or not _breaks.is_empty()
+## Whether a tree or a stone is on its way down or breaking up (tests wait for it).
+static func busy() -> bool: return not _falls.is_empty() or not _breaks.is_empty() or Quarry.busy()

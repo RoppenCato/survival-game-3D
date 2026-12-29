@@ -112,6 +112,7 @@ func start() -> void:
 	Indoors.furnish()
 	_squares()
 	_far()
+	Tops.start()
 
 ## A cliff's face stops him from below; from above he walks out on it.
 func _cliffs() -> void:
@@ -122,7 +123,7 @@ func _cliffs() -> void:
 			var s := at.basis.y.length()
 			var a := at * Vector3(b[0][0] * 0.85, 0.0, 0.1)
 			var c := at * Vector3(b[1][0] * 0.85, 0.0, 0.1)
-			add_wall([a.x, a.z, c.x, c.z, 0.75 * s, at.origin.y + b[1][2] * s * 0.85, at.origin.y + b[0][2] * s, 0])
+			add_wall([a.x, a.z, c.x, c.z, 0.75 * s, at.origin.y + b[1][2] * s * 0.85, at.origin.y + b[0][2] * s, 0, 1])      # the last: he goes by its own outline (Tops)
 
 static func _clean() -> void:
 	for d in [kinds, _list, _made, _solid_of, _cells, _near, solids, _wall_cells, _walls_near, walls, _slabs, _grow, movers]: d.clear()
@@ -142,6 +143,12 @@ static func _is(n: String, starts: Array) -> bool:
 	return false
 
 ## What sort of thing it is: how far each of its shapes is seen, whether it throws a shadow.
+## The longest side of a shape, in metres.
+static func _broad(s: Dictionary) -> float:
+	if not s.has("box"): return 0.0
+	var b: Array = s.box
+	return maxf(maxf(b[1][0] - b[0][0], b[1][1] - b[0][1]), b[1][2] - b[0][2])
+
 static func _sort(n: String) -> Kind:
 	var k := Kind.new()
 	k.name = n
@@ -168,6 +175,10 @@ static func _sort(n: String) -> Kind:
 		k.end = 420.0
 		k.cls = 3
 		k.full = 24.0 if n.begins_with("cliff") else 34.0
+	elif (n.begins_with("city_") or n.begins_with("cold_")) and _broad(s) > 3.0:      # houses, walls and towers of the south and the north: seen from as far as the islands are
+		k.full = clampf(_broad(s) * 2.6, 22.0, 46.0)
+		k.end = 620.0 if _broad(s) > 6.0 else 300.0
+		k.cls = 3
 	elif part and n[0] != "i":
 		k.full = 24.0
 		k.end = 260.0 if _is(n, ["bFence", "bFloor", "bPier"]) else 620.0
@@ -328,6 +339,7 @@ func move_thing(q: Variant, to: Transform3D, keep := false) -> void:
 			raw[a + 6 + i] = to.basis.z[i]
 			raw[a + 9 + i] = to.origin[i]
 		if _made.has(g): _made[g].at = to
+		Tops.fresh(g)
 
 ## Something that stands in the way, moved for good to another place on the ground, and what stops a man with it.
 static func shift(q: Variant, x: float, z: float) -> void:
@@ -365,6 +377,7 @@ static func put(n: String, x: float, z: float, o := {}) -> Thing:
 		if off[g] == 0: solid(q)
 	var sq := it._square(x, z)
 	sq.items[k.cls].append(g)
+	Tops.fresh(g)
 	if sq.live[k.cls]:
 		it._load(k)
 		it._make(g)
@@ -738,7 +751,7 @@ static func drop_wall(w: Array) -> void:
 			walls.remove_at(i)
 			break
 
-## The walls and fences within a few metres of a place. (Read it only.)
+## The walls and fences within a few metres of a place. (Read it only.) One with a ninth number stops beasts and people; the player goes by the outline of what stands there (Tops).
 static func walls_at(x: float, z: float) -> Array: return _wall_cells.get(_key(x, z), [])
 static func walls_near(x: float, z: float) -> Array:
 	var k := _key(x, z)
