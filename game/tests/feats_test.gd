@@ -393,6 +393,14 @@ func _look() -> void:
 	Play.S.day.t = 22.8
 	await secs(1.0)
 	await pic("pieces_night", {"yaw": 0.0, "dist": 7.0, "pitch": 0.2})
+	# him in the carved bed
+	var bed: Build.Piece = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k == "bedC")[0]
+	Play.S.day.t = 20.0
+	await secs(0.5)
+	Play.sleep({"x": bed.at.x, "y": bed.at.y, "z": bed.at.z, "a": bed.a, "k": "bedC"})
+	await secs(0.35)
+	for q: Array in [["inbed", 1.57, 0.55], ["inbed2", 0.9, 0.3]]: await pic(q[0], {"yaw": q[1], "dist": 3.6, "pitch": q[2]})
+	await secs(8.0)
 	Play.S.day.t = 11.0
 	tap(KEY_B)
 	await secs(0.5)
