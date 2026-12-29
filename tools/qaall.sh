@@ -58,6 +58,7 @@ playb paint 160
 playb feel 160
 play_cooking . 160
 play_arena . 160
+waters . 480
 pace_test . 100
 follow . 100
 lakes . 100
