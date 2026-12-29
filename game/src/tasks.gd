@@ -193,7 +193,7 @@ static func _pay(id: String) -> void:
 	var q := text(id)
 	if q.kind == "bring": Play.spend(q.what, int(q.n))
 	_kept(id).s = "done"
-	UI.quest(q.title, true)
+	UI.quest(q.title, true, page(id).gifts)
 	for it in PAYS.get(id, {}): Play.give(it, PAYS[id][it])
 	Play.did("task:" + id)
 	UI.dirty()

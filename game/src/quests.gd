@@ -76,18 +76,30 @@ static func look(quiet := false) -> void:
 			if _state(q.id) != "open" or not met(q.done): continue
 			Play.S.quests[q.id].s = "done"
 			again = true
-			if not quiet: UI.quest(q.title, true)
+			if not quiet:
+				UI.quest(q.title, true, gifts(q))
+				_give(q)
 		for q in all():
 			if _state(q.id) != "" or not q.needs.all(func(n): return _state(n) == "done") or not met(q.opens): continue
 			var over := met(q.done)     # done before it was ever asked: passed over without a word
 			Play.S.quests[q.id] = {"s": "done" if over else "open", "shown": [], "day": Play.S.day.n}
 			again = true
-			if over: continue
+			if over:
+				if not quiet: _give(q)
+				continue
 			if q.main or _state(Play.S.get("follow", "")) != "open": Play.S.follow = q.id
 			if not quiet: UI.quest(q.title, false)
 	Tasks.look()
 	_busy = false
 	UI.dirty()
+
+## What a quest gives (Robin, 2026-12-29: "there should always be some sort of reward"): [{it, n}] what comes into the bag, [{t}] what it opens or makes his. The "gift" of quests.json.
+static func gifts(q: Dictionary) -> Array:
+	var g: Dictionary = q.get("gift", {})
+	return g.get("it", {}).keys().map(func(it): return {"it": it, "n": int(g.it[it])}) + g.get("what", []).map(func(t): return {"t": t})
+
+static func _give(q: Dictionary) -> void:
+	for g: Dictionary in gifts(q): if g.has("it"): Play.give(g.it, g.n)
 
 ## Nothing is said of quests for so long: he is only just waking.
 static func wait(s: float) -> void: _t = 1.0 - s
