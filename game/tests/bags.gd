@@ -164,6 +164,12 @@ func try_shop() -> void:
 	if main.args.has("pic"): await pic("shop")
 	UI.shut()
 	await secs(0.2)
+	Trade.open("skjalm")      # the great city's market, a board of its own
+	await secs(0.5)
+	want(UI.is_open() == "market", "the market stands open")
+	if main.args.has("pic"): await pic("market")
+	UI.shut()
+	await secs(0.2)
 	tap(KEY_TAB)
 	await secs(0.5)
 	var p := panel_()
