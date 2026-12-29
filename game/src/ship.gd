@@ -10,6 +10,7 @@ const BACK := 340.0                             ## and so far out the wind bring
 const SEEN := 700.0                             ## so far off she is drawn
 const LET := [0.0, 0.55, 1.0]                   ## how far the sail is let down at each height of it
 const TILLER := Vector3(0.90, 0.17, 0.15)       ## where his hand is on it, by the steering oar's own measure
+const LAMP := Vector3(0, -0.09, 0)               ## the flame in the lantern, from where it hangs
 const STROKE := 1.9                             ## seconds: a crew's
 
 ## The sail, the oars and the rest of her, besides the hull.
@@ -31,6 +32,8 @@ class Craft extends Hull:
 	var pull := 0.0                             ## how much of a stroke they take: it grows as they fall in
 	var gust := 0.0
 	var _creak := 6.0
+	var lamp: Lights.Source                     ## the lantern at her stern, lit of a night when anybody is aboard
+	var flame: Node3D
 	func inv() -> Transform3D: return at().affine_inverse()
 	func men() -> int: return hands.count() if hands else 0
 	func oars() -> int: return M.oars.size() if rec.kind != "faering" else 2      ## how many can row: in the faering each man has a pair
@@ -75,6 +78,8 @@ func _afloat() -> void:
 func _away(c: Craft) -> void:
 	c.lie(false)
 	if deck_of == c: deck_of = null
+	if c.lamp: Lights.drop(c.lamp)
+	c.lamp = null
 	if c.body: c.body.queue_free()
 
 ## One of them set out on the water where she is.
@@ -256,6 +261,11 @@ static func held_in(nx: float, nz: float, y: float) -> Vector2:
 		else: q = p
 	var o := T * q
 	return Vector2(o.x, o.z)
+
+## Whether a ship of his is so close that a swimmer keeps to her.
+static func by(x: float, z: float) -> bool:
+	for c in all: if Vector2(c.x - x, c.z - z).length() < c.M.L * 0.5 + 12.0: return true
+	return false
 
 static func on_deck() -> bool: return deck_of != null
 
@@ -462,7 +472,7 @@ func _stand() -> void:
 
 static func ashore() -> Variant:
 	if b == null or absf(b.v) > 2.6 or Hull.leaping(): return null
-	return b.shore(b.K.half.x + 4.0, -1.0, 7.0)
+	return b.shore(b.K.half.x + 4.0, -1.0, 45.0 if b.on > 0.004 else 7.0)      # on a wide flat he wades the rest
 
 static func leave() -> void:
 	var to = ashore()
@@ -599,13 +609,27 @@ func _ground(c: Craft, dt: float, I: Hands) -> void:
 		c.sail = 0
 		c.rows = false
 	c.ran = true
-	if off or I.k.s:      # and the sea and his pole help her out, whichever way she lies
-		const E := 4.0
-		var out := -Vector2(Land.coast(c.x + E, c.z) - Land.coast(c.x - E, c.z), Land.coast(c.x, c.z + E) - Land.coast(c.x, c.z - E))
-		if out.length() > 0.01:
-			out = out.normalized() * (1.4 if c.fit() == "raider" else 0.8) * dt
-			c.x += out.x
-			c.z += out.y
+	_pole = minf(4.0, _pole + dt) if I.k.s else 0.0
+	if off or I.k.s:      # and the sea and his pole help her out by the shortest way, whichever way she lies: slowly at first, then she slides
+		_seek -= dt
+		if _seek < 0.0:
+			_seek = 0.8
+			_out_to = _deep(c)
+		var go := _out_to * (1.0 + 0.45 * _pole) * (1.6 if c.fit() == "raider" else 0.9) * dt
+		c.x += go.x
+		c.z += go.y
+
+var _pole := 0.0                                ## seconds he has poled
+var _seek := 0.0
+var _out_to := Vector2.ZERO
+## The way to the closest water that carries her as she lies.
+static func _deep(c: Craft) -> Vector2:
+	var o := c.bow()
+	for r in range(2, 72, 3):
+		for i in 16:
+			var d := Vector2(sin(i * PI / 8.0), cos(i * PI / 8.0))
+			if Shipyard.bears(Vector2(c.x, c.z) + d * r, Vector2(o.x, o.z), c.M, 0.12): return d
+	return -Frost.landward(c.x, c.z)
 
 ## White water thrown from her bow, and over it when she meets a sea in a hard wind.
 func _spray(dt: float) -> void:
@@ -717,7 +741,21 @@ func _one(c: Craft, dt: float, mine: bool, far: float) -> void:
 	c.body.rig(c.hung, c.full, c.boom, c.steer, c.shiver)
 	c.body.tick(dt, eye, Sky3.now.get("blow", Vector2.ZERO))
 	c.hands.tick(dt, eye)
+	_lantern(c, mine or deck_of == c or c.men() > 0)
 	c.shown(0.0 if mine else far)
+
+func _lantern(c: Craft, aboard: bool) -> void:
+	var lit: bool = aboard and Sky3.now.get("night", 0.0) > 0.2 and c.body.laid >= Keels.DONE
+	if c.lamp == null:
+		if not lit: return
+		c.lamp = Lights.source(Vector3.ZERO, 1.0, 9.0, Lights.OIL, 0.0)
+		c.lamp.under = false
+		c.flame = Flame.make(0.10)
+		c.body.add_child(c.flame)
+		c.flame.position = Keels.v(c.M.lantern) + LAMP
+	c.lamp.on = lit
+	c.flame.visible = lit
+	c.lamp.at = c.at() * (Keels.v(c.M.lantern) + LAMP)
 
 ## The oars go in together.
 func _strokes(c: Craft, dt: float) -> void:

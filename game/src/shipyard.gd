@@ -66,13 +66,14 @@ static func water(x: float, z: float, o: Vector2, kind := "karve") -> Variant:
 	var M := Keels.marks(kind)
 	for r in range(6, 78):
 		var q := Vector2(x, z) + o * r
-		if _bears(q, o, M): return q
+		if bears(q, o, M): return q
 	return null
 
-static func _bears(q: Vector2, o: Vector2, M: Dictionary) -> bool:
+## Whether she floats there with her bow that way, and so much water to spare under her keel.
+static func bears(q: Vector2, o: Vector2, M: Dictionary, spare := 0.22) -> bool:
 	for u: float in [-0.46, 0.0, 0.46, -0.3, 0.3, -0.38, 0.15]:
 		var z: float = M.L * u
-		if Land.height(q.x + o.x * z, q.y + o.y * z) > Keels.side(M, z)[4] - 0.22: return false
+		if Land.height(q.x + o.x * z, q.y + o.y * z) > Keels.side(M, z)[4] - spare: return false
 	return true
 
 ## Why no yard may stand there, or "".

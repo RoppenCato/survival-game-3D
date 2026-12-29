@@ -179,9 +179,12 @@ func _ground() -> void:
 		for i in 8:
 			var a := i * TAU / 8.0 + 0.2
 			var at := Vector2.ZERO
+			var sea := false
 			for r in range(420, 60, -2):
 				var q := Vector2(378.0 + sin(a) * r, 107.0 + cos(a) * r)
-				if at == Vector2.ZERO and Land.coast(q.x, q.y) > -18.0: at = q
+				if Land.coast(q.x, q.y) < -14.0: sea = true
+				elif sea and at == Vector2.ZERO: at = q
+			if at == Vector2.ZERO: continue
 			var home := Frost.landward(at.x, at.y)
 			at -= home * float(Keels.marks(kind).L)
 			var c := await _out(kind, 0, at)
@@ -224,7 +227,9 @@ func _deck() -> void:
 		var far := [0.0, 0.0]
 		for leg: float in [1.0, -1.0, 1.0]:
 			for i in 90:
+				var mid := c.inv() * (h().p as Vector3)
 				main.view.yaw = c.yaw + (0.0 if leg > 0.0 else PI) + 0.35 * sin(i * 0.21)
+				if kind == "knarr" and absf(mid.z) < 3.0: main.view.yaw = c.yaw + (0.0 if leg > 0.0 else PI) - 0.9 * mid.x * leg      # by the steps out of her hold
 				key(KEY_W, true)
 				await secs(float(c.M.L) / 4.4 / 78.0)
 				var q := c.inv() * (h().p as Vector3)
@@ -236,7 +241,7 @@ func _deck() -> void:
 			key(KEY_W, false)
 			await secs(0.3)
 		want(bad == 0, "%s: he walks her from %.1f to %.1f (she is %.1f long) and never leaves her: %d" % [kind, far[0], far[1], c.M.L, bad])
-		want(low > -0.45 and high < 0.8, "%s: his feet are on her boards, %.2f under to %.2f over" % [kind, low, high])
+		want(low > -0.45 and high < (1.1 if kind == "knarr" else 0.8), "%s: his feet are on her boards, %.2f under to %.2f over" % [kind, low, high])
 		want(far[1] - far[0] > float(c.M.L) * 0.55, "%s: he comes from end to end" % kind)
 		# and over her side, amidships
 		var at := -3.2 if kind == "knarr" else -1.4
@@ -313,7 +318,7 @@ func _fleet() -> void:
 	for i in 3: for j in i: want(Vector2(Ship.all[i].x - Ship.all[j].x, Ship.all[i].z - Ship.all[j].z).length() > 3.0, "%s and %s do not lie in each other" % [L[i], L[j]])
 	Fleet.call_her(Fleet.list()[1], "  Little   Tern ")
 	want(Fleet.list()[1].name == "Little Tern", "her name is what he calls her: '%s'" % Fleet.list()[1].name)
-	want(UiChart.living().filter(func(m): return m.pic == "ship").size() == 3, "all three are on the map")
+	want(UiChart.living().filter(func(m): return m.get("pic", "") == "ship").size() == 3, "all three are on the map")
 	var names := {}
 	for i in 60: names[Fleet.roll("snekke")] = 1
 	want(names.size() >= 6, "%d names to roll" % names.size())
@@ -388,11 +393,11 @@ func _ice() -> void:
 	Ship.crew([])
 	_down()
 	var home := Vector2.ZERO
-	for r in range(400, 60, -2): if home == Vector2.ZERO and Land.coast(378.0 + r, 107.0) > -14.0: home = Vector2(378.0 + r, 107.0)
+	for r in range(90, 400, 2): if home == Vector2.ZERO and Land.coast(378.0 + r, 107.0) < -9.0: home = Vector2(378.0 + r, 107.0)
 	Ship.set_at(c, home.x, home.y, 0.4)
 	Play.S.season = "winter"
 	Play.S.turned = 3
-	Frost.start()
+	Ice.settle()
 	await secs(3.0)
 	var p := Vector2(c.x, c.z)
 	say("   ice where she lies: %s, iced %s" % [Frost.holds(c.x, c.z), c.iced()])
