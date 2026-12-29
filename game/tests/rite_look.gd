@@ -6,6 +6,7 @@ const PARTS := ["village", "own", "brief"]
 
 func play() -> void:
 	var parts: PackedStringArray = main.args.get("only", ",".join(PARTS)).split(",")
+	await idle(8.0)      # he gets up first, as at every beginning
 	for p in parts:
 		say("== " + p)
 		await call("_" + p)

@@ -565,7 +565,7 @@ static func _fire(dt: float) -> void:
 		var q: Array = _fires[i]
 		if not q[4] and t > _plan.lamps + i * 0.7:
 			q[4] = true
-			if _plan.lamps > 0.0: Snd.at("torch_on", q[0].position, 1.0)
+			if t > 0.2: Snd.at("torch_on", q[0].position, 1.0)
 		if q[4]: q[3] = move_toward(q[3], 1.0, dt * (1.6 if _plan.lamps > 0.0 else 9.0))
 		var gust := 1.0 + 0.35 * sin(_clk * 3.1 + i) * sin(_clk * 1.7) * (1.0 - hush)
 		q[0].visible = q[3] > 0.01
@@ -774,9 +774,9 @@ static func _stone(s: Stone, dt: float) -> void:
 		s.band = clampf(a / 2.6, 0.0, 1.0)
 		if not village():
 			if took == null: s.fill = clampf((a - 1.4) / 1.7, 0.0, 1.0)
-			if a > 1.4 and not _said.has("fill " + s.id):
-				_said["fill " + s.id] = true
-				Snd.at("rune_fill", s.at + Vector3(0, 1.0, 0), 0.9)
+		if a > (0.3 if village() else 1.4) and not _said.has("fill %d" % s.k):
+			_said["fill %d" % s.k] = true
+			Snd.at("rune_fill", s.at + Vector3(0, 1.0, 0), 0.9)
 		s.hot = maxf(0.0, s.hot - dt / 3.4)
 	_paint(s)
 	for q: Array in s.bits: _falls(q, dt)
@@ -975,6 +975,10 @@ static func _after() -> void:
 		if own() and s.id == took and took: continue
 		if since >= S + i * AFTER.next and not s.home: _hit(s, i == 0)
 		i += 1
+	if up.is_empty() and since >= S and not _said.has("only"):      # no rune left to give him: the answer is the stroke alone, into the turf before the altar
+		_said["only"] = true
+		wet = 1.0
+		Bolt.onto(_at(Vector3(0.4, 3.0, 0.05)), 1.0)
 	if village(): for s in up: if s.id and s.home and s.hot > 0.0 and s.hot < 0.45: s.fill = 1.0 - s.hot / 0.45
 	if since >= AFTER.breath and not _said.has("breath"):
 		_said["breath"] = true
