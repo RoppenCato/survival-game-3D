@@ -5,7 +5,7 @@ Skuldelev 2), the knarr from Skuldelev 1. A hull is a net P(s, u): s from stern 
 Everything is written as (across, along, up): along is toward the bow, 0 the loaded waterline; W() turns it into Blender's own way.
 
 What the game reads besides the points: UV.x is when a piece is laid as she is built (a step of eight and how far on in it, times 32), UV.y what colour it takes (game/shaders/ship.gdshaderinc):
-0 its own, 1 the tar, 2 the painted strake, 4 and 5 the shields' two paints. Where people sit, oars go and ropes are made fast is written to <work>/ships_marks.json (game/data/ships.json)."""
+0 its own, 1 the tar, 2 the painted strake, 3 its own with the grain upright, 4 and 5 the shields' two paints. Where people sit, oars go and ropes are made fast is written to <work>/ships_marks.json (game/data/ships.json)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from village_kit import *
 from village_kit import _head
@@ -14,7 +14,7 @@ TAU = 2 * math.pi
 WOOD, PALE, DARKW = ['#a5855c', '#98784f', '#ad8e65'], ['#b3946a', '#a88760', '#bd9d73'], ['#7d6145', '#6f553c', '#866a4c']
 IRONC, ROPE, HEMP = '#46464a', '#a58f68', '#b29a6e'
 KEEL, LOW, RIBS, HIGH, DECK, RIG, PAINT = range(7)          # the steps she is built in
-OWN, TARRED, TRIM, PA, PB = 0, 1, 2, 4, 5
+OWN, TARRED, TRIM, POLE, PA, PB = 0, 1, 2, 3, 4, 5
 
 SHIPS = {
     'faering':  dict(L=6.4,  B=1.52, D=.58,  draft=.20, rise=.52, flat=.56, strakes=3,  room=.98, rows=2, mast=.05,  masth=3.7, yard=1.55, sail=2.45, th=.018, stem=.62, foot=1.05),
@@ -148,7 +148,7 @@ def port(h, i, u0, u1, sv, p, side, order, g, white, tone):
 # ---------------------------------------------------------------- keel, stems, ribs, deck
 
 def backbone(h, near):
-    L = []; seg = 60 if near else 18; w = .036 + .010 * h.stem_k
+    L = []; seg = 60 if near else 18; w = .046 * h.stem_k
     for bow in (True, False):
         sg = 1 if bow else -1; B = h.stem_[1 if bow else 0][:: 20 if near else 80]; path = [V(0, sg * a, z) for a, z in B]; back = [unit(V(0, sg * (B[min(i + 1, len(B) - 1)][1] - B[max(i - 1, 0)][1]), -(B[min(i + 1, len(B) - 1)][0] - B[max(i - 1, 0)][0]))) for i in range(len(B))]
         P = [B_(p + n * (.045 * h.stem_k)) for p, n in zip(path, back)]; top = P[-1]; hh = np.linspace(.070, .098, len(P)) * h.stem_k
@@ -281,19 +281,22 @@ def dress(h, near):
     else:
         k = h.wide(h.A * .66, zf + .1); L.append(mark(join(anchor(V(k * .30, h.A * .70, zf + .005), .5)), PAINT + .52)); L.append(mark(join(coil(V(-k * .38, h.A * .66, zf), .19, 5)), PAINT + .5)); L.append(mark(join(coil(V(.42 * h.B / 2, h.ma - .75, h.deckz(h.ma - .75)), .16, 4)), PAINT + .55)); L.append(mark(join(bucket(tuple(B_(V(-.36 * h.B / 2, -h.A * .50, h.deckz(-h.A * .50)))), .13, .22)), PAINT + .6))
         if n != 'karve': L.append(mark(join(barrel(V(.40, h.ma - 1.5 if n != 'knarr' else -h.A * .55, h.deckz(h.ma - 1.5 if n != 'knarr' else -h.A * .55)), .22, .58, 2)), PAINT + .62))
-    L.append(mark(join(lantern(np.array(h.marks['lantern']))), PAINT + .7)); return L
+    q = join(lantern(np.zeros(3))); q.p = q.p * (.62 if n == 'faering' else .92) + B_(np.array(h.marks['lantern'])); L.append(mark(q, PAINT + .7)); return L
 
+def waterline(h, wl):
+    """half her breadth and half her length where the water meets her, and the power of the curve between: breadth (1 - far ** power)"""
+    a = np.linspace(-h.A, h.A, 81); w = np.array(wl); B = w.max(); L = float(np.abs(a[w > .05]).max()) + .06; k = np.abs(a) < L * .97; P = np.linspace(1.6, 5, 69); return [round(float(B), 3), round(L, 3), round(float(P[np.argmin([((B * (1 - np.abs(a[k] / L) ** p) - w[k]) ** 2).sum() for p in P])]), 2)]
 def marks_of(h):
     """what the game asks about her (game/src/keels.gd)"""
     n = h.name; f = lambda v: [round(float(x), 3) for x in v]; D = {}; ao_ = -h.A * (.76 if n != 'skeid' else .80); oar = h.at(ao_, 1.0, .02, -1) + V(-.10 * h.stem_k, 0, -.02)
-    D['L'], D['B'], D['draft'], D['D'], D['rows'] = h.L, h.B, h.draft, h.D, h.rows; wl = [h.wide(a, 0.0, 0.0) for a in np.linspace(-h.A, h.A, 81)]; D['wl'] = [round(max(wl), 3), round(float(max(abs(a) for a, w in zip(np.linspace(-h.A, h.A, 81), wl) if w > .05)), 3)]
+    D['L'], D['B'], D['draft'], D['D'], D['rows'] = h.L, h.B, h.draft, h.D, h.rows; wl = [h.wide(a, 0.0, 0.0) for a in np.linspace(-h.A, h.A, 81)]; D['wl'] = waterline(h, wl)
     # her side at every half metre: how far along, half her breadth at the deck and at the rail, the rail's height, the deck's
     st = np.linspace(-h.A * .93, h.A * .93, int(h.L / .4)); D['side'] = [f((a, max(0, h.wide(a, h.deckz(a) + .02, -.06)), h.at(a, 1.0)[0], h.at(a, 1.0)[2], h.deckz(a), h.keelz(a, a >= 0))) for a in st]
     D['oars'] = [dict(port=f(q['port']), seat=f(q['seat']), foot=round(float(q['foot']), 3), side=q['side'], hole=bool(h.ports)) for q in h.seats]
     D['stem'] = [f((0, h.A + .045 * h.stem, h.zb)), f((0, -h.A - .045 * h.stem, h.zs))]; D['stemk'] = h.stem; D['oar'] = f(oar); a = ao_ + (.02 if n != 'faering' else .25); zst = h.deckz(a)
-    D['helm'] = f((-min(.26, h.wide(a, zst + .1) * .4) if n != 'faering' else 0.0, ao_ + .16, zst)); D['bow'] = f((0, h.A * .62, h.deckz(h.A * .62))); D['mast'] = f((0, h.ma, h.deckz(h.ma) - .05)); D['masth'], D['yard'], D['sail'], D['foot'] = h.masth, h.yard, h.sail, h.foot
+    D['helm'] = f((oar[0] + .95 * h.stem_k + (.24 if n != 'faering' else .10), ao_ + .16 * h.stem_k, zst)); D['bow'] = f((0, h.A * .62, h.deckz(h.A * .62))); D['mast'] = f((0, h.ma, h.deckz(h.ma) - .05)); D['masth'], D['yard'], D['sail'], D['foot'] = h.masth, h.yard, h.sail, h.foot
     c = []; [c.append(f(h.at(a, .93, -.05, s))) for a in (-h.A * .42, -h.A * .62) for s in (1, -1)]; D['cleats'] = c          # the sheets', then the braces'
-    D['shrouds'] = [f(h.at(h.ma - .15 - .42 * j * (1 if h.L > 8 else .6), 1.0, .02, s)) for j in range(2 if n == 'faering' else 3 if h.L < 16 else 4) for s in (1, -1)]; D['lantern'] = f((.10, -h.A * .90 + .06, h.at(-h.A * .90, 1.0)[2] + .55)); D['decks'] = [f(q) for q in h.decks]
+    D['shrouds'] = [f(h.at(h.ma - .15 - .42 * j * (1 if h.L > 8 else .6), 1.0, .02, s)) for j in range(2 if n == 'faering' else 3 if h.L < 16 else 4) for s in (1, -1)]; D['lantern'] = f((.10, -h.A * .90 + .06, h.at(-h.A * .90, 1.0)[2] + (.34 if n == 'faering' else .50))); D['decks'] = [f(q) for q in h.decks]
     D['props'] = [f(h.at(a, .50, h.th * 2, 1)) for a in np.linspace(-h.kf * .86, h.kf * .86, max(2, int(h.L / 3.4)))]
     # great loot: the free deck along her middle; in the knarr all of her hold
     zs = [a for a in np.arange(-h.A * .55, h.A * .55, .95) if abs(a - h.ma) > .8]; D['hold'] = [f((x, a, h.deckz(a))) for a in zs for x in (([-1.1, 0, 1.1] if h.deckz(a) < -.2 else []) if n == 'knarr' else [0.0] if h.L > 8 else [])]; D['hold'] = D['hold'] or [f((0, 1.9 if n == 'faering' else -1.2, h.zd))]
@@ -302,7 +305,7 @@ def marks_of(h):
 def shields(h, near):
     """one to each oar, over the rail and lapped a little, bound to it; and between them where the rooms are wide"""
     exec(_head('karve_looks.py', "RS, AT = .36", "if want('railShields')"), globals()); L, A, B = [], [], []; globals()['RS'] = {'faering': .27, 'karve': .37, 'karve2': .40, 'snekke': .39, 'skeid': .42, 'knarr': .40}[h.name]
-    a0, a1 = min(q['port'][1] for q in h.seats), max(q['port'][1] for q in h.seats); step = {'faering': .62, 'karve': .62, 'karve2': .66, 'snekke': .64, 'skeid': .66, 'knarr': .70}[h.name]; a0, a1 = (a0 - .2, a1 + .2) if h.name != 'knarr' else (-h.A * .42, h.A * .46); a0 = max(a0, h.marks['oar'][1] + .55); n = int((a1 - a0) / step) + 1
+    a0, a1 = min(q['port'][1] for q in h.seats), max(q['port'][1] for q in h.seats); step = {'faering': .62, 'karve': .62, 'karve2': .66, 'snekke': .64, 'skeid': .66, 'knarr': .70}[h.name]; a0, a1 = max(min(a0 - .2, -h.A * .50), h.marks['oar'][1] + .62), max(a1 + .2, h.A * (.52 if h.name != 'faering' else .40)); n = int((a1 - a0) / step) + 1
     for s in (-1, 1):
         for i in range(n):
             a = a0 + (a1 - a0) * i / (n - 1); p = h.at(a, 1.0, h.th, s); u = unit(p - h.at(a, .80, h.th, s) + V(0, 0, .25)); d = unit(h.at(a + .05, 1.0, 0, s) - h.at(a - .05, 1.0, 0, s)); o = np.cross(d, u); o = unit(o * (1 if o[0] * s > 0 else -1)); c = p + o * (.045 + .012 * (i % 2)) + V(0, 0, .03)
@@ -315,13 +318,65 @@ def make(name):
     h = lay_out(name); marks_of(h); out = []
     for near in (True, False):
         L = strakes(h, near, h.ports) + backbone(h, near) + ribs(h, near) + rail(h, near) + deck(h, near) + dress(h, near); s = join(L); s.w[:] = 0; ao(s, max(.05, h.L / 260), .55, None); out.append(s)
-    O.add(name + 'Hull', *out); q = [shields(h, k) for k in (True, False)]
+    O.add('ship_' + name + 'Hull', *out); q = [shields(h, k) for k in (True, False)]
     for s in q: s.w[:] = 0; ao(s, .05, .45, None)
-    O.add(name + 'Shields', *q); return h.marks
+    O.add('ship_' + name + 'Shields', *q)
+    for part, f in (('Mast', mast), ('Yard', yard)):
+        q = [join(f(h, k)) for k in (True, False)]
+        for s in q: s.w[:] = 0; mark(s, 1 / 32) if part == 'Yard' else None
+        O.add('ship_' + name + part, *q)
+    return h.marks
+
+def rope(P, r, seg=None, c=ROPE): return tube([B_(np.array(p, float)) for p in P], [r], 5, seg or max(2, len(P) * 3), hx(c))
+def mast(h, near):
+    """the mast with its top, shrouds with their wooden toggles, the stay to her stem; all to her own origin"""
+    m = np.array(h.marks['mast']); k = h.masth / 9; H = h.masth; f = lambda z: m + V(0, 0, z); r0 = .062 + .0085 * H; L = []; top = f(H * .93)
+    L.append(mark(log(B_(f(-.3)), B_(f(H)), r0, r0 * .52, ['#9a7b55', '#8e7049', '#a5865f'], None, 12 if near else 7, 14 if near else 4, .05), RIG + .16, POLE)); L.append(mark(ball(B_(f(H + .02)), (r0 * .62, r0 * .62, r0 * .5), 2, hx('#7a5a3b'), 10, 6, 0, 0), RIG + .17))
+    if near:
+        for z in (.30, .925): L += [mark(ring(B_(f(H * z + d)), r0 * (1.02 - .48 * z), .013, HEMP, Z_, 5, 14), RIG + .17) for d in (0, .03, .06)]
+    for i, q in enumerate(h.marks['shrouds']):
+        q = np.array(q); d = unit(top - q); e = q + d * .62; o = RIG + .24 + .04 * (i // 2); L.append(mark(rope([top, e] if not near else [top, lerp(top, e, .5) + V(0, 0, -.03 * k), e], .011 + .003 * k), o))
+        if near:
+            L.append(mark(rope([e, e + d * -.30 + V(.012, .012, 0), q], .009), o)); L.append(mark(rope([e, e + d * -.30 - V(.012, .012, 0), q - V(0, 0, .06)], .009), o)); L.append(mark(slat(B_(e + d * .16), B_(e - d * .10), .055, .022, up=(1, 0, .2), c=['#7a5a3b']), o))
+    s = np.array(h.marks['stem'][0]) - V(0, .10 * h.stem, .30 * h.stem); L.append(mark(rope([top, s] if not near else [top, lerp(top, s, .5) + V(0, 0, -.10 * k), s], .012 + .003 * k), RIG + .36)); s2 = np.array(h.marks['stem'][1]) + V(0, .14, -.24 * h.stem)
+    L.append(mark(rope([top, s2] if not near else [top, lerp(top, s2, .5) + V(0, 0, -.12 * k), s2], .010 + .002 * k), RIG + .36)); return L
+def yard(h, near):
+    """the spar the sail hangs from, thickest at the mast, bound to it with a parrel of wood; its middle the origin, forward of the mast"""
+    w = h.yard + .22; k = h.masth / 9; r = .040 + .008 * h.masth; n = 9; P = [B_(V(x, 0, .10 * k * (1 - (x / w) ** 2) - .06 * k)) for x in np.linspace(-w, w, n)]; L = [tube(P, [r * .45, r * .8, r, r * .8, r * .45], 9 if near else 6, 22 if near else 6, hx('#9a7b55'))]
+    if near:
+        L += [ring(B_(V(x, 0, .10 * k * (1 - (x / w) ** 2) - .06 * k)), r * (1.25 - .45 * abs(x) / w), .008, HEMP, X_, 4, 12) for x in np.linspace(-h.yard, h.yard, int(h.yard * 5))]; L.append(tube([B_(V(-r * 1.6, -.02, .02)), B_(V(-r * 2.6, -.20, .0)), B_(V(0, -.36 - r, -.02)), B_(V(r * 2.6, -.20, 0)), B_(V(r * 1.6, -.02, .02))], [.022], 6, 16, hx('#6f553c')))
+    return L
+def steer(near):
+    """the steering oar on her starboard quarter: it turns on a boss, held by a withy; the origin is where it turns, at the rail; the tiller comes in over the side toward him"""
+    f = lambda x, a, z: B_(V(x, a, z)); L = [tube([f(.0, .02, .42), f(0, 0, .05), f(-.02, -.05, -.7), f(-.02, -.10, -1.15)], [.044, .050, .052, .050], 9, 10, hx('#8a6845'))]; T = np.linspace(0, 1, 9); front = lerp(.05, .10, T ** 1.5); back = -.13 - .34 * np.sin(np.clip(T * 1.18, 0, 1) * math.pi * .62) + .16 * ss(.86, 1.0, T); z = -.86 - 1.30 * T; th = lerp(.044, .012, T); rows = []
+    for i in range(9): rows.append([(-.02 + s_ * th[i] * w, lerp(front[i], back[i], q) - .06, z[i]) for s_, q, w in ((1, 0, .25), (1, .22, 1), (1, .7, .8), (1, 1, .15), (-1, 1, .15), (-1, .7, .8), (-1, .22, 1), (-1, 0, .25))])
+    P = B_(np.array(rows)); a = np.array([[i * 8 + j, i * 8 + (j + 1) % 8, i * 8 + 8 + (j + 1) % 8, i * 8 + 8 + j] for i in range(8) for j in range(8)]); fc = np.concatenate([a[:, [0, 1, 2]], a[:, [0, 2, 3]], [[64, 64 + j, 65 + j] for j in range(1, 7)], [[0, j + 1, j] for j in range(1, 7)]]); s = Skin(P.reshape(-1, 3), fc); s.normals(); c = P.reshape(-1, 3).mean(0)
+    if ((s.p - c) * s.n).sum() < 0: s.f = s.f[:, ::-1]; s.normals()
+    s.c = np.tile(hx('#86663f'), (len(s.p), 1)) * (.84 + .3 * noise(s.p[:, 1] * 14, s.p[:, 2] * 1.6, 1))[:, None]; L.append(s)
+    L.append(tube([f(-.02, .02, .36), f(.24, .06, .40), f(.58, .11, .41), f(.95, .16, .40)], [.026, .024, .021, .024], 8, 10, hx('#7a5a3b'))); L.append(ball(f(.98, .165, .40), (.034, .034, .034), 4, hx('#7a5a3b'), 10, 6, 0, 0))
+    if near: L += [ring(f(0, 0, zz), .056, .011, '#5f4a34', Z_, 5, 14) for zz in (.02, .05, -.03)]
+    return L
+def oar(near):
+    """a rower's oar: the origin where it lies in its hole; the loom inboard (along -z in the game), the blade out along +z, its flat upright"""
+    f = lambda x, a, z: B_(V(x, a, z)); r = 9 if near else 5; L = [tube([f(0, -1.02, 0), f(0, -.80, 0), f(0, -.78, 0), f(0, .4, 0), f(0, 2.4, 0), f(0, 3.0, 0)], [.019, .019, .031, .034, .028, .022], r, 18 if near else 6, hx('#a98a5f'))]; T = np.linspace(0, 1, 8); w = .022 + .058 * np.sin(np.clip(T * 1.25, 0, 1) * math.pi / 2) - .012 * ss(.9, 1, T); rows = [[(s_ * .012 * k, 2.85 + 1.15 * t, q * w[i]) for s_, q, k in ((1, 1, .3), (1, 0, 1), (1, -1, .3), (-1, -1, .3), (-1, 0, 1), (-1, 1, .3))] for i, t in enumerate(T)]
+    P = B_(np.array(rows)); a = np.array([[i * 6 + j, i * 6 + (j + 1) % 6, i * 6 + 6 + (j + 1) % 6, i * 6 + 6 + j] for i in range(7) for j in range(6)]); s = Skin(P.reshape(-1, 3), np.concatenate([a[:, [0, 1, 2]], a[:, [0, 2, 3]], [[42, 42 + j, 43 + j] for j in range(1, 5)]])); s.normals()
+    if ((s.p - s.p.mean(0)) * s.n * [1, 0, 1]).sum() < 0: s.f = s.f[:, ::-1]; s.normals()
+    s.c = np.tile(hx('#b3946a'), (len(s.p), 1)); L.append(s)
+    if near: L += [ring(f(0, a, 0), .036, .007, '#6b4a34', Y_, 4, 10) for a in (-.05, .0, .05)]
+    return L
 
 ROOT = os.path.dirname(os.path.dirname(HERE)); FILE = STEM + '_marks.json'; M = json.load(open(FILE)) if os.path.exists(FILE) else {}
 for name in SHIPS:
     if want(name): M[name] = make(name)
+def line(near): return [tube([V(0, 0, 0), V(0, -1, 0)], [1.0], 5 if near else 3, 1, hx(ROPE))]          # a rope from one place to another: the game draws it out (Vessel._line)
+def roll(near):
+    """the sail furled along its yard: one long lumpy roll, tied at every arm's length; white, tinted in the game. Half its length and its thickness are 1"""
+    T = np.linspace(0, 1, 25); P = [V(lerp(-1, 1, t), 0, 0) for t in T]; f = lambda t, A: .10 * np.sin(A * 3 + t * 40) * .5 + .16 * (noise(np.cos(A) * 1.5, np.sin(A) * 1.5, t * 14) - .5) - .22 * np.exp(-(((t * 9) % 1 - .5) / .10) ** 2); c = lambda t, A, p: np.ones((len(p), 3)) * (.92 * (.72 + .5 * noise(np.cos(A) * 2, np.sin(A) * 2, t * 26)) * (1 - .45 * np.exp(-(((t * 9) % 1 - .5) / .05) ** 2)))[:, None]
+    return [tube(P, [.35, .95, 1, 1, 1, 1, 1, .95, .35], 12 if near else 6, 60 if near else 18, c, f)]
+for name, f in (('shipSteer', steer), ('shipOar', oar), ('shipLine', line), ('shipRoll', roll)):
+    if want(name):
+        q = [join(f(k)) for k in (True, False)]
+        for s in q: s.w[:] = 0; ao(s, .04, .4, None) if name in ('shipSteer', 'shipOar') else None; mark(s, 1 / 32, POLE if name == 'shipSteer' else OWN)
+        O.add(name, *q)
 json.dump(M, open(FILE, 'w'), separators=(',', ':'))
-exec(open(os.path.join(HERE, 'ships_yard.py'), encoding='utf8').read()) if os.path.exists(os.path.join(HERE, 'ships_yard.py')) else None
 O.save()
