@@ -39,7 +39,6 @@ static var _last := -1.0
 static var _jump := true
 static var _drift := Vector2.ZERO
 static var _bolt_at := 9.0   ## seconds to the next flash
-static var _fl := {}
 static var _spring := -1          ## the day spring came, as far as is known here
 static var _gale := 0.0
 
@@ -131,7 +130,7 @@ func start() -> void:
 	_last = -1.0
 	_jump = true
 	_drift = Vector2.ZERO
-	_fl = {}
+	Bolt.start(self)
 	_bolt_at = 9.0
 	_falling()
 
@@ -273,13 +272,14 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	L.f *= p.f
 	if p.mist > 0.0: L.fog = L.fog.lerp(L.hor.lerp(L.gl, 0.25 * L.gk), p.mist * 0.6)
 	var F := _lightning(dt, p.flash)
-	L.hi *= 1.0 + F * 0.9
-	if F > 0.3:   # it throws hard shadows for as long as it stands
-		L.d = Vector3(_fl.x, 0.42, _fl.z).normalized()
+	L.hi *= (1.0 + F * 0.9) * (1.0 - 0.30 * Bolt.dim)      # and for a moment after a near one everything looks darker than it was
+	L.si *= 1.0 - 0.30 * Bolt.dim
+	if F > 0.25:   # it throws hard shadows for as long as it stands
+		L.d = Vector3(Bolt.way.x, 0.42, Bolt.way.y).normalized()
 		L.s = Vector3(0.78, 0.88, 1.0)
 		L.si = maxf(L.si, F * 1.5)
 	N.F = F
-	N.flash = Vector4(_fl.get("x", 0.0), _fl.get("z", 1.0), F, 0.0)
+	N.flash = Vector4(Bolt.way.x, Bolt.way.y, F, 0.0)
 	var W: float = p.wind * (1.0 + 0.18 * sin(Sky3.time * 0.31) + 0.10 * sin(Sky3.time * 0.83))
 	N.blow = Vector2(0.80, 0.35) * W * Waters.it.wind
 	_drift -= Vector2(0.92, 0.40) * (2.2 + 2.6 * p.wind) * dt
@@ -337,83 +337,17 @@ static func _paint(dt: float, L: Dictionary, p: Dictionary, s: Vector3, m: Vecto
 	var want: float = maxf(far.call(3.0), far.call(4.6)) * minf(1.0, look.rain * 1.3) * (1.0 - look.warm) * (1.0 - hid) * ss.call(0.0, 0.06, s.y) * (1.0 - ss.call(0.52, 0.62, s.y))
 	Sky3.now.bow = want if jump else lerpf(Sky3.now.bow, want, minf(1.0, dt * 0.25))
 
-## A stroke of lightning down to a place, seen from wherever he stands; it lights the land for a third of a second. k: 1 the great one, less for one further off. Its sound is the caller's.
-static func strike_at(x: float, z: float, k := 1.0) -> void:
-	if not it or Sky3.under: return
-	var at := Vector3(x, maxf(0.0, Land.height(x, z)), z)
-	var e: Vector3 = Main.it.cam.global_position - at
-	_fl = {"t": 0.0, "d": 99.0, "x": e.x / maxf(1.0, Vector2(e.x, e.z).length()) * -1.0, "z": e.z / maxf(1.0, Vector2(e.x, e.z).length()) * -1.0, "said": true, "k": k}
-	it._bolt_down(at, atan2(e.x, e.z), 95.0, 5.0, 0.13 + 0.05 * k, 16.0)
+## A stroke of lightning down to a place, seen from wherever he stands; it is the land's light for half a second. k: 1 the great one, less for one further off. The lightning itself: bolt.gd.
+static func strike_at(x: float, z: float, k := 1.0) -> void: Bolt.down(x, z, k)
 
-## Two flashes, far off, and the thunder after them.
+## In a storm there is some every half minute: a bolt far off, or only the clouds lit from within, and the thunder after it. Gives back how bright the land is lit by whatever stands in the sky just now.
 static func _lightning(dt: float, k: float) -> float:
 	_bolt_at -= dt if k > 0.6 else 0.0
 	if k > 0.6 and _bolt_at < 0.0:
 		_bolt_at = 14.0 + randf() * 24.0
-		var a := randf() * TAU
-		_fl = {"t": 0.0, "a": a, "d": 1.4 + randf() * 3.6, "x": sin(a), "z": cos(a), "said": false}
-		if randf() < 0.7 and it: it._strike(_fl)
-	if _fl.is_empty(): return 0.0
-	_fl.t += dt
-	var t: float = _fl.t
-	if it and it.bolt: it.bolt.visible = t < 0.09 or t > 0.13 and t < 0.24
-	if not _fl.said and t > _fl.d:
-		_fl.said = true
-		if not Sky3.under: Snd.at("thunder", Main.it.hero.p + Vector3(_fl.x, 0.2, _fl.z) * 60.0, 1.5 / (0.8 + _fl.d * 0.18))
-	if t > 6.0:
-		_fl = {}
-		return 0.0
-	return (1.0 if t < 0.07 else 0.12 if t < 0.13 else 0.8 * (1.0 - (t - 0.13) / 0.23) if t < 0.36 else 0.0) * _fl.get("k", 1.0)
-
-var bolt: MeshInstance3D
-
-## A far bolt over the sea or the hills.
-func _strike(f: Dictionary) -> void:
-	_bolt_down(Vector3(Main.it.cam.position.x + f.x * 900.0, -5.0, Main.it.cam.position.z + f.z * 900.0), f.a, 435.0, 23.0, 1.9, 160.0)
-
-## A jagged white ribbon with branches, from so high down to a place, turned toward the eye. jag: how far it leaps aside; w: half its width; lean: how far to the side it may begin.
-func _bolt_down(at: Vector3, yaw: float, high: float, jag: float, w: float, lean: float) -> void:
-	if bolt: bolt.queue_free()
-	var p := PackedVector3Array()
-	var ix := PackedInt32Array()
-	_rib(p, ix, Vector2((randf() - 0.5) * lean, high), Vector2.ZERO, jag, w, true)
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = p
-	a[Mesh.ARRAY_INDEX] = ix
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	bolt = MeshInstance3D.new()
-	bolt.mesh = m
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/bolt.gdshader")
-	mat.render_priority = -95
-	bolt.material_override = mat
-	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bolt.position = at
-	bolt.rotation.y = yaw
-	bolt.visible = false
-	add_child(bolt)
-
-func _rib(p: PackedVector3Array, ix: PackedInt32Array, from: Vector2, to: Vector2, jag: float, w0: float, branches: bool) -> void:
-	var b := p.size()
-	var n := 17
-	for i in n:
-		var u := i / (n - 1.0)
-		var at := from.lerp(to, u)
-		if i > 0 and i < n - 1: at.x += (randf() - 0.5) * 2.0 * jag * (1.0 - 0.6 * u)
-		var w := w0 * (1.0 - 0.65 * u)
-		p.append(Vector3(at.x - w, at.y, 0))
-		p.append(Vector3(at.x + w, at.y, 0))
-		if i:
-			var k := b + i * 2
-			ix.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
-	if not branches: return
-	var tall := from.y - to.y
-	for i in range(3, n - 5):
-		if randf() < 0.32:
-			var at := (p[b + i * 2] + p[b + i * 2 + 1]) / 2.0
-			_rib(p, ix, Vector2(at.x, at.y), Vector2(at.x + (randf() - 0.5) * tall * 0.6, at.y - tall * (0.21 + randf() * 0.25)), jag * 0.6, w0 * 0.45, false)
+		if randf() < 0.6: Bolt.far(randf() * TAU)
+		else: Bolt.sheet(randf() * TAU, 0.6 + randf() * 0.4)
+	return Bolt.tick(dt)
 
 # ---- what falls. The shader finds where each drop is, in a box round the eye (shaders/fall.gdshaderinc)
 

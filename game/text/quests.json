@@ -608,7 +608,7 @@
       "done": "launched",
       "main": false,
       "more": "Rane looked her over for an hour. He said: \"Hm.\"",
-      "gift": { "it": {"rope": 6}, "what": ["A long ship from a yard of your own"], "by": "rane", "line": "Rope. She'll want more than you think." },
+      "gift": { "it": {"rope": 6}, "what": ["A ship with room for a whole crew"], "by": "rane", "line": "Rope. She'll want more than you think." },
       "mark": "rane"
     },
     {

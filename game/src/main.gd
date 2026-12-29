@@ -50,11 +50,13 @@ func _ready() -> void:
 	keep = [noise, sheets]
 	RenderingServer.global_shader_parameter_set("uN", noise)
 	RenderingServer.global_shader_parameter_set("uSh", sheets)
+	Grounds.kind = pending.get("ground", args.get("ground", ""))
 	Land.start(info, self)
 	add_child(sky)
 	sky.start(info)
 	add_child(things)
 	things.start()
+	Grounds.dress()
 	add_child(houses)
 	houses.start()
 	var small := Small.new()
@@ -119,9 +121,9 @@ func _ready() -> void:
 ## Before anything of the world is made: whose game it is, and in which water he stands.
 func _choose() -> void:
 	Play.keep = not (args.has("quiet") or args.has("bot"))   # a run by script (tools/run.sh) never reads or writes the player's own saves
-	if pending.has("arena"): Play.keep = false      # before any saved game is read
+	if pending.has("arena") or Grounds.kind: Play.keep = false      # before any saved game is read
 	var w: String = args.get("water", Waters.HOME)
-	if pending.has("arena") or pending.has("chapter"): w = Waters.HOME
+	if pending.has("arena") or pending.has("chapter") or Grounds.kind: w = Waters.HOME
 	elif not args.has("arena"):
 		var launch := pending.is_empty()      # just started: the start screen is what he sees
 		Play.slot = pending.get("slot", _last_slot())
@@ -181,6 +183,9 @@ func _parts(glass: CanvasLayer) -> void:
 	if args.has("arena"):
 		Arena.from_args(args)
 		return
+	if Grounds.on():
+		Grounds.begin()
+		return
 	if from.has("arena"):
 		Play.S.day.t = 11.0
 		Arena.start()
@@ -236,6 +241,11 @@ func arena() -> void:
 	pending = {"arena": true}
 	get_tree().reload_current_scene()
 
+## A ground of its own to try something out on (grounds.gd): "build".
+func ground(which: String) -> void:
+	pending = {"ground": which}
+	get_tree().reload_current_scene()
+
 # ---- what the parts ask of it ----
 
 ## A panel, the board of pieces or a fade is over the picture: he stands idle.
@@ -272,6 +282,7 @@ func clear(x: float, z: float) -> bool:
 ## Nothing is saved from the start screen: the world behind it is the last game's, or nobody's.
 func _save_and_go() -> void:
 	if UI.is_open() != "title": Play.save()
+	Grounds.over()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST and it == self: _save_and_go()      # the window's cross, Alt and F4
@@ -329,8 +340,9 @@ func _pressed(e: InputEventKey) -> void:
 	if panel == "title": return
 	if panel:
 		if c in [KEY_ENTER, KEY_KP_ENTER] and panel == "arena": UI.it.panels.arena.go_at_it()
+		elif c in [KEY_ENTER, KEY_KP_ENTER, KEY_B] and panel == "yard": UI.it.panels.yard.go_at_it()
 		elif c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
-		elif OPENS.has(c) and not panel in ["menu", "end", "arena"]: UI.open(OPENS[c])
+		elif OPENS.has(c) and not panel in ["menu", "end", "arena", "yard"]: UI.open(OPENS[c])
 		elif roams():
 			match c:
 				KEY_SPACE: hands.jump = true
@@ -345,7 +357,7 @@ func _pressed(e: InputEventKey) -> void:
 func _deed(c: int) -> void:
 	match c:
 		KEY_ESCAPE:
-			UI.open("arena" if Arena.here and not args.has("arena") else "menu")
+			UI.open("arena" if Arena.here and not args.has("arena") else Grounds.part.BOARD if Grounds.on() else "menu")
 		KEY_SPACE:
 			hands.jump = true
 		KEY_X:
@@ -365,7 +377,7 @@ func _deed(c: int) -> void:
 		KEY_R: _put_away()
 		KEY_T: _torch()
 		KEY_B:
-			if not Cave.inside() and Play.at("house") >= 0 and not hero.get("fixed") and not hero.get("heavy"): building(true)
+			if not Cave.inside() and (Play.at("house") >= 0 or Grounds.gratis()) and not hero.get("fixed") and not hero.get("heavy"): building(true)
 
 ## E: what the prompt says. Held, he goes on gathering as he walks (Robin, 2026-12-28: instant).
 func use() -> void:
@@ -399,7 +411,7 @@ func step(real: float) -> void:
 	things.tick(cam.global_position)
 
 func _frame(real: float) -> void:
-	var still: bool = UI.is_open() in ["menu", "title", "arena"]
+	var still: bool = UI.is_open() in ["menu", "title", "arena", "yard"]
 	var dt := 0.0 if still else Fight.flow(real)   # a blow that lands holds the breath an instant
 	if busy() and not roams(): hands.drop()
 	_hour(real)
@@ -430,6 +442,7 @@ func _frame(real: float) -> void:
 	Folk.tick(dt, hero)
 	Beasts.tick(dt)
 	Arena.tick(dt)
+	Grounds.tick(dt)
 	Gather.tick(dt)
 	bits.tick(real, hero.p)
 	Glow.tick(real)

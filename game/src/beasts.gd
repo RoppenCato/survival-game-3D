@@ -454,7 +454,7 @@ static func _charge(b: Foe, dt: float, off: float) -> Array:
 # ---- the grass under the dead ----
 
 const BED := {"beast": ["hips", "chest", "neck", "head"], "man": ["LeftFoot", "LeftLeg", "Hips", "Spine2", "Head", "Spine2", "Hips", "RightLeg", "RightFoot"]}
-const BED_WIDE := {"wolf": 0.24, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21}
+const BED_WIDE := {"wolf": 0.31, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21}
 static var _beds := {}              ## the bodies that press the grass flat: [the body, where it lay, its points on the ground, how wide]
 
 ## The grass is pressed flat under a body for as long as it lies there. Called every tick; a body is given its bed when it has come to rest.
