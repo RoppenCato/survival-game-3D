@@ -1,5 +1,5 @@
 {
-  "about": "The quests of chapters 0 and 1 (Lorne, LD). How they hang together: docs/state/quests.md. The conditions: studios/lore/conditions.md. Checked by: node studios/lore/check.js",
+  "about": "The quests of chapters 0, 1 and 2 (Lorne, LD). mark: over whom the sign stands; end: over whom the ? stands, when it ends with somebody else. Both are ids; those of chapter 2 are in waters.json. How they hang together: docs/state/quests.md. The conditions: studios/lore/conditions.md. Checked by: node studios/lore/check.js",
   "was": { "quest.arnor.meat": "quest.bow", "quest.arnor.boat": "quest.sail-east" },
   "quests": [
     {
@@ -18,7 +18,7 @@
       "done": "talk:arnor:meet",
       "main": true,
       "more": "One man is left here. Arnor, a smith.",
-      "gift": { "it": {"roastBoar": 1}, "what": ["A roof and a straw bed, once it is mended"] },
+      "gift": { "it": {"roastBoar": 1}, "what": ["A roof and a straw bed, once it is mended"], "by": "arnor", "line": "That's the last of the meat. Eat. You look drowned." },
       "mark": "arnor"
     },
     {
@@ -37,7 +37,7 @@
       "done": { "all": ["mended:house", "talk:arnor:mended"] },
       "main": true,
       "more": "The straw in the corner is mine.",
-      "gift": { "it": {"torch": 2}, "what": ["A bed to sleep in"] },
+      "gift": { "it": {"torch": 2}, "what": ["A bed to sleep in"], "by": "arnor", "line": "Take these. Night comes down hard out here." },
       "mark": "arnor",
       "past": ["held:stoneAxe", "mended:house", null]
     },
@@ -57,7 +57,7 @@
       "done": { "all": ["made:bow", "made:quiver"] },
       "main": true,
       "more": "It pulls hard and shoots true. Mostly.",
-      "gift": { "it": {"arrow": 10} },
+      "gift": { "it": {"arrow": 10}, "line": "Ten arrows lay by the bench. Arnor, I think." },
       "mark": null,
       "past": ["held:sinew", "held:sinew", null]
     },
@@ -77,7 +77,7 @@
       "done": "gave:roastVenison:arnor",
       "main": true,
       "more": "He ate every bite, and said he'd see to his boat.",
-      "gift": { "it": {"leather": 2}, "what": ["Arnor mends his boat by morning"] },
+      "gift": { "it": {"leather": 2}, "what": ["Arnor mends his boat by morning"], "by": "arnor", "line": "Keep the hide. You'll want shoes, where you're going." },
       "mark": "arnor",
       "past": ["held:venison", "held:venison", null]
     },
@@ -97,7 +97,7 @@
       "done": { "all": ["mended:boat", "talk:arnor:boat", "seen:brynjasmark"] },
       "main": true,
       "more": "Smoke from more than one roof. People.",
-      "gift": { "what": ["The rowing boat is yours"] },
+      "gift": { "what": ["The rowing boat is yours"], "line": "She leaks a little on the left. She's mine, though." },
       "mark": "arnor",
       "past": ["mended:boat", "talk:arnor:boat", null]
     },
@@ -117,7 +117,7 @@
       "done": "gave:adze:aslak",
       "main": true,
       "more": "Hogni found his oak. He never came down with it.",
-      "gift": { "it": {"leather": 4, "healingDrink": 2}, "what": ["Old Aslak teaches the shipwright's craft"] },
+      "gift": { "it": {"leather": 4, "healingDrink": 2}, "what": ["Old Aslak teaches the shipwright's craft"], "by": "aslak", "line": "These were for him, when he came down. You have them." },
       "mark": "aslak",
       "past": ["seen:cave", "held:adze", null]
     },
@@ -137,7 +137,7 @@
       "done": { "all": ["offered:wolf", "rite"] },
       "main": true,
       "more": "The lightning wrote ár, plenty. The stone is mine now.",
-      "gift": { "what": ["The rune Ár", "An altar of your own can be built"] },
+      "gift": { "what": ["The rune Ár", "An altar of your own can be built"], "by": "hallveig", "line": "The stone chose you. I only held the bowl." },
       "mark": "hallveig",
       "past": ["offered:wolf", "offered:wolf", null]
     },
@@ -157,7 +157,7 @@
       "done": "home",
       "main": true,
       "more": "Smoke from my own roof.",
-      "gift": { "what": ["Arnor comes to live by you"] },
+      "gift": { "what": ["Arnor comes to live by you"], "line": "There's room for one more. I know who'll ask." },
       "mark": null,
       "past": ["claimed", "claimed", null]
     },
@@ -177,7 +177,7 @@
       "done": { "all": ["learnt:ship", "stage:karve:3"] },
       "main": true,
       "more": "She floats.",
-      "gift": { "it": {"smokedFish": 3}, "what": ["The karve is yours"] },
+      "gift": { "it": {"smokedFish": 3}, "what": ["The karve is yours"], "by": "aslak", "line": "Three fish. Don't eat them all before the headland." },
       "mark": "aslak",
       "past": ["learnt:ship", "held:timber", null]
     },
@@ -197,7 +197,7 @@
       "done": { "any": [{ "all": ["learnt:sail", "has:sailcloth:6"] }, "stage:karve:3"] },
       "main": true,
       "more": "Heavy as a wet ewe. It'll hold the wind.",
-      "gift": { "it": {"rope": 2}, "what": ["Sailcloth, woven at a loom"] },
+      "gift": { "it": {"rope": 2}, "what": ["Sailcloth, woven at a loom"], "by": "aslak", "line": "A sail without rope is a blanket. Here." },
       "mark": "aslak",
       "past": ["swapped:loomParts", "held:flax", null]
     },
@@ -216,7 +216,7 @@
       "done": "sailed",
       "main": true,
       "more": "The waves came long and slow under her. She rode them.",
-      "gift": { "what": ["The waters beyond lie open"] },
+      "gift": { "what": ["The waters beyond lie open"], "line": "It's bigger out here. All of it." },
       "mark": null
     },
     {
@@ -235,7 +235,7 @@
       "done": "made:elmBow",
       "main": false,
       "more": "Taller than the old one, and twice as stubborn.",
-      "gift": { "it": {"flintArrow": 15} },
+      "gift": { "it": {"flintArrow": 15}, "line": "A bow like this deserves better than burnt sticks." },
       "mark": null,
       "past": ["landed:almey", "held:elmWood", null]
     },
@@ -255,7 +255,7 @@
       "done": { "all": ["talk:gamli:meet", "made:rod", "talk:gamli:lesson", "held:fish"] },
       "main": false,
       "more": "Not a big one. Mine, though.",
-      "gift": { "it": {"salt": 2}, "what": ["Fish soup and smoked fish"] },
+      "gift": { "it": {"salt": 2}, "what": ["Fish soup and smoked fish"], "by": "gamli", "line": "Salt. For the ones you don't eat on the spot." },
       "mark": "gamli",
       "past": ["talk:gamli:meet", "talk:gamli:lesson", null]
     },
@@ -274,7 +274,7 @@
       "done": { "all": ["talk:jorunn:greet", "swapped:salt"] },
       "main": false,
       "more": "She weighed it twice. So did I.",
-      "gift": { "it": {"salt": 2}, "what": ["Jorunn trades with you"] },
+      "gift": { "it": {"salt": 2}, "what": ["Jorunn trades with you"], "by": "jorunn", "line": "A little extra. Don't tell anybody I can be kind." },
       "mark": "jorunn",
       "past": ["talk:jorunn:greet", "held:flint"]
     },
@@ -294,7 +294,7 @@
       "done": "killed:oldman",
       "main": false,
       "more": "He lay down like a tired man.",
-      "gift": { "what": ["The rune Bear strength", "His great pelt"] },
+      "gift": { "what": ["The rune Bear strength", "His great pelt"], "line": "It still smells of him. I don't mind." },
       "mark": null,
       "past": ["seen:oldman", null, null]
     },
@@ -314,8 +314,321 @@
       "done": { "any": ["made:boarStew", "made:venisonBerries", "made:angelicaBroth", "made:fishSoup", "made:smokedFish"] },
       "main": false,
       "more": "Better than roast. I won't tell Arnor.",
-      "gift": { "it": {"salt": 3, "mushroom": 3} },
+      "gift": { "it": {"salt": 3, "mushroom": 3}, "line": "Somebody left these by my fire. For the next one." },
       "mark": null
+    },
+    {
+      "id": "quest.south",
+      "chapter": 2,
+      "title": "Walls taller than masts",
+      "line": "There's a town in the south, folk say, with walls like cliffs.",
+      "hints": [
+        "Sail south past the last island, and keep on when the mist comes.",
+        "Akkerey has the shape of an anchor. The town climbs the hill in its middle.",
+        "Put in at the long quay on the south shore, and walk up to the gate."
+      ],
+      "from": null,
+      "needs": ["quest.sail-out"],
+      "opens": "sailed",
+      "done": "seen:steinborg",
+      "main": true,
+      "more": "Bells, smoke, and more roofs than I could count.",
+      "gift": { "what": ["The merchants of Steinborg deal with you"], "line": "I've never had to look up at a door before." },
+      "mark": null,
+      "past": ["landed:akkerey", "landed:akkerey", null]
+    },
+    {
+      "id": "quest.jarl",
+      "chapter": 2,
+      "title": "The jarl's word",
+      "line": "Jarl Onund sits at the top of the town and looks down on all of it.",
+      "hints": [
+        "The street climbs from the gate to the Silver Hall. Keep going up.",
+        "Leave the blade in your belt, and speak to him."
+      ],
+      "from": null,
+      "needs": ["quest.south"],
+      "opens": "seen:steinborg",
+      "done": "talk:onund:terms",
+      "main": true,
+      "more": "The small islands stopped paying him. He won't weep for them.",
+      "gift": { "what": ["The jarl looks the other way"], "by": "onund", "line": "You have my blessing. You never had it." },
+      "mark": "onund"
+    },
+    {
+      "id": "quest.raid",
+      "chapter": 2,
+      "title": "Somebody else's silver",
+      "line": "Onund will look the other way if the small places lose a chest.",
+      "hints": [
+        "Skarvik, Alderholt and Kirkholm lie on islands of their own, and have few guards.",
+        "Go by night, and go softly. The more you take, the more of them wake.",
+        "Get it to the ship. It isn't yours before you've sailed. Then tell Onund."
+      ],
+      "from": "onund",
+      "needs": ["quest.jarl"],
+      "opens": "talk:onund:terms",
+      "done": { "all": ["raided:any", "talk:onund:after"] },
+      "main": true,
+      "more": "Silver is heavier than I thought.",
+      "gift": { "what": ["All you took is yours"], "by": "onund", "line": "Keep it. I'd only have to explain where I got it." },
+      "mark": "onund",
+      "past": ["raided:any", "raided:any", null]
+    },
+    {
+      "id": "quest.men",
+      "chapter": 2,
+      "title": "More than two hands",
+      "line": "One man can sail her. One man can't empty a hall.",
+      "hints": [
+        "Sven sits at The Dry Oar in Undergate. He's in a hurry to leave town.",
+        "Others are tired of a wall, a brother or a master. Talk to people.",
+        "Some have to be cut loose in a raid. They don't forget it."
+      ],
+      "from": "onund",
+      "needs": ["quest.raid"],
+      "opens": "talk:onund:after",
+      "done": "hird:3",
+      "main": true,
+      "more": "Three at the oars, and no two of them know the same song.",
+      "gift": { "what": ["A shield wall, when you call for it"], "line": "They argue about who snores. It's all of them." },
+      "mark": null
+    },
+    {
+      "id": "quest.copper",
+      "chapter": 2,
+      "title": "Red metal",
+      "line": "Arnor would give his good arm to have copper on his anvil.",
+      "hints": [
+        "Take it home and show him. He'll want to hold it first.",
+        "He'll say what a smithy needs. Eadric in Steinborg sells the rest.",
+        "Melt it, pour it, beat it. Make one thing, and make it well."
+      ],
+      "from": "arnor",
+      "needs": ["quest.south"],
+      "opens": { "any": ["held:copperOre", "held:copperBar"] },
+      "done": { "all": ["talk:arnor:copper", "forged"] },
+      "main": true,
+      "more": "It rang. Arnor turned away for a while.",
+      "gift": { "what": ["Copper, at an anvil of your own"], "by": "arnor", "line": "That's yours. The next one you make alone." },
+      "mark": "arnor",
+      "past": ["talk:arnor:copper", null, null]
+    },
+    {
+      "id": "quest.north",
+      "chapter": 2,
+      "title": "Lamps at noon",
+      "line": "Up north there's a town where trolls walk the lanes at midday.",
+      "hints": [
+        "Sail north from home until the snow comes right down to the water.",
+        "A fjord cuts into Kaldey from the south. Follow it to its end.",
+        "Grima is the head of Skuggaby. Lift no hand against her neighbours."
+      ],
+      "from": null,
+      "needs": ["quest.raid"],
+      "opens": "talk:onund:after",
+      "done": { "all": ["seen:skuggaby", "talk:grima:pact"] },
+      "main": true,
+      "more": "Something very large held the door for me.",
+      "gift": { "what": ["The Warm Hall is open to you"], "by": "grima", "line": "You didn't stare. Much. Go in to them." },
+      "mark": "grima",
+      "past": ["landed:kaldey", "seen:skuggaby", null]
+    },
+    {
+      "id": "quest.apple",
+      "chapter": 2,
+      "title": "Something red and sweet",
+      "line": "The old troll won't eat. He remembers one thing from the sun side.",
+      "hints": [
+        "Red, sweet, and it grew in the sun. What would that be?",
+        "Apples. They have more than they want of them at Epleton, on Akkerey.",
+        "Take one north to Mosa, in the Warm Hall."
+      ],
+      "from": "mosa",
+      "needs": ["quest.north"],
+      "opens": "talk:mosa:need",
+      "done": "gave:apple:mosa",
+      "main": true,
+      "more": "He ate it, core and all, and then he asked who I was.",
+      "gift": { "what": ["The trolls trade their copper with you"], "by": "mosa", "line": "Is it enough? For an apple? We can dig more." },
+      "mark": "mosa",
+      "past": ["held:apple", "held:apple", null]
+    },
+    {
+      "id": "quest.lodger",
+      "chapter": 2,
+      "title": "He doesn't pay",
+      "line": "Something moved into the caves, and the trolls want it gone.",
+      "hints": [
+        "He keeps to the caves below the Red Hall. Follow what's broken.",
+        "Bring fire. He covers his eyes from it.",
+        "Let him swing first. He's slow to lift it again. Then tell Mosa."
+      ],
+      "from": "mosa",
+      "needs": ["quest.apple"],
+      "opens": "talk:mosa:lodger",
+      "done": { "all": ["killed:brute", "talk:mosa:paid"] },
+      "main": true,
+      "more": "They counted the copper into my hands, one piece at a time.",
+      "gift": { "what": ["A seat by the fire in the Warm Hall"], "by": "mosa", "line": "There is a number after three? Do not tell Kvist." },
+      "mark": "mosa",
+      "past": ["killed:brute", "killed:brute", null]
+    },
+    {
+      "id": "quest.hill",
+      "chapter": 2,
+      "title": "One hill too many",
+      "line": "There's a hill on Rimfonn that wasn't there yesterday.",
+      "hints": [
+        "By day it lies still. Look for the one with no tracks round it.",
+        "It gets up after dark, and when the snow falls thick.",
+        "Go for the legs, and keep moving. The sun is on your side, if you last."
+      ],
+      "from": "grima",
+      "needs": ["quest.lodger"],
+      "opens": { "any": ["talk:grima:hill", "seen:thurs"] },
+      "done": "killed:thurs",
+      "main": true,
+      "more": "It's a real hill now. The children slide on it.",
+      "gift": { "what": ["Rimfonn can be crossed by night"], "line": "It's so quiet now that I can hear it snow." },
+      "mark": "grima",
+      "past": ["seen:thurs", "seen:thurs", null]
+    },
+    {
+      "id": "quest.vesterborg",
+      "chapter": 2,
+      "title": "The other high seat",
+      "line": "Hemming of Vesterborg has a wall, forty men and a very big chair.",
+      "hints": [
+        "Look at it from the sea first. There's more than one way in.",
+        "Bring your men, and something for the gate. Or climb, and go by night.",
+        "Empty the hall, and get out before the whole town is up."
+      ],
+      "from": "onund",
+      "needs": ["quest.men"],
+      "opens": "talk:onund:hemming",
+      "done": "raided:vesterborg",
+      "main": false,
+      "more": "I left him the chair.",
+      "gift": { "what": ["The silver of Hemming's hall is yours"], "line": "Nobody on Vestrey calls him jarl today." },
+      "mark": "onund"
+    },
+    {
+      "id": "quest.keys",
+      "chapter": 2,
+      "title": "Thorgunna's keys",
+      "line": "Onund held the second ship, the night Thorgunna's farm burned.",
+      "hints": [
+        "Arnor knows his face. Ask Onund about that night.",
+        "He kept something from it. He'd rather be rid of it.",
+        "Take the keys home to Arnor."
+      ],
+      "from": "arnor",
+      "needs": ["quest.jarl"],
+      "opens": "talk:arnor:onund",
+      "done": "gave:thorgunnaKeys:arnor",
+      "main": false,
+      "more": "He hung them by the door, and said nothing until supper.",
+      "gift": { "what": ["Thorgunna's keys hang by your door"], "by": "arnor", "line": "They'll hang here. A house should hear them." },
+      "mark": "arnor",
+      "past": ["held:thorgunnaKeys", "held:thorgunnaKeys", null]
+    },
+    {
+      "id": "quest.alfric",
+      "chapter": 2,
+      "title": "The third ship",
+      "line": "Old Alfric begs on the quay. He had three ships once.",
+      "hints": [
+        "He knows where two of them lie. The third went north.",
+        "Something sticks up out of the ice at Vrakey, off Kaldey.",
+        "Go back and tell him what you saw."
+      ],
+      "from": "alfric",
+      "needs": ["quest.south"],
+      "opens": "talk:alfric:ships",
+      "done": { "all": ["seen:vrakey", "talk:alfric:told"] },
+      "main": false,
+      "more": "He asked if one could still read her name. I said yes.",
+      "gift": { "what": ["Where his other two ships lie"], "by": "alfric", "line": "The other two you can have. I know where they lie." },
+      "mark": "alfric",
+      "past": ["seen:vrakey", "seen:vrakey", null]
+    },
+    {
+      "id": "quest.bell",
+      "chapter": 2,
+      "title": "A bell for Skuggaby",
+      "line": "Father Osric is giving the north a bell. Nobody has asked the north.",
+      "hints": [
+        "Take it along when you sail to Skuggaby.",
+        "Trolls can't bear bells. Don't ring it. Show it to Grima.",
+        "A bell is mostly copper, and Ulfhild has a furnace."
+      ],
+      "from": "osric",
+      "needs": ["quest.south"],
+      "opens": "talk:osric:bell",
+      "done": "gave:bell:grima",
+      "main": false,
+      "more": "It makes eleven very good lamps.",
+      "gift": { "what": ["A copper lamp for your own house"], "by": "grima", "line": "One of the lamps is yours. No bells, please." },
+      "mark": "osric",
+      "end": "grima",
+      "past": ["seen:skuggaby", null, null]
+    },
+    {
+      "id": "quest.noon",
+      "chapter": 2,
+      "title": "Skuli's own shadow",
+      "line": "Skuli is nineteen, and has never cast a shadow at noon.",
+      "hints": [
+        "Take him along when you leave the north.",
+        "Go ashore with him in the south, on a clear day, when the sun is highest."
+      ],
+      "from": "skuli",
+      "needs": ["quest.north"],
+      "opens": "talk:skuli:noon",
+      "done": "showed:skuli:noon",
+      "main": false,
+      "more": "He stood a long while. Then he waved, and it waved back.",
+      "gift": { "it": {"torch": 4}, "by": "skuli", "line": "Take my torches. I've got that, now." },
+      "mark": "skuli"
+    },
+    {
+      "id": "quest.yard",
+      "chapter": 2,
+      "title": "A longer keel",
+      "line": "Rane in Tarwick says mine is a nice little boat.",
+      "hints": [
+        "A yard wants a shore, and ground with your stone on it.",
+        "Palne on the Long Quay has what a big ship needs, and he sells it.",
+        "Lay the keel and build her up from there, one plank after another."
+      ],
+      "from": "rane",
+      "needs": ["quest.south"],
+      "opens": "talk:rane:yard",
+      "done": "launched",
+      "main": false,
+      "more": "Rane looked her over for an hour. He said: \"Hm.\"",
+      "gift": { "it": {"rope": 6}, "what": ["A long ship from a yard of your own"], "by": "rane", "line": "Rope. She'll want more than you think." },
+      "mark": "rane"
+    },
+    {
+      "id": "quest.cairn",
+      "chapter": 2,
+      "title": "The cairn on Vardey",
+      "line": "Nobody in Skuggaby knows who built the cairn. They've all asked.",
+      "hints": [
+        "Vardey is the bare island out in Trollebotn, with one cairn on it.",
+        "Go up to it when the wind has dropped, and look at the stones."
+      ],
+      "from": null,
+      "needs": ["quest.north"],
+      "opens": { "any": ["heard:cairn", "seen:vardey"] },
+      "done": "rune:world",
+      "main": false,
+      "more": "The stone was warm. Nothing else out there is.",
+      "gift": { "what": ["A rune that nobody else has"], "line": "I put one stone back on top before I left." },
+      "mark": null,
+      "past": ["seen:vardey", null]
     }
   ]
 }
