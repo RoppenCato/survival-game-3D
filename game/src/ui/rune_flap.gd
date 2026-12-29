@@ -180,9 +180,9 @@ func _paint(c: Control) -> void:
 	var D: Dictionary = Runes.DEF[chosen]
 	var mid := w / 2.0
 	var on := Runes.on(chosen)
-	stone(c, chosen, Vector2(mid, 66.0), 98.0 * (1.0 + 0.12 * float(_pop.get(chosen, 0.0))), 1.0 if on else 0.0)
-	UiLook.write(c, Runes.called(chosen), Vector2(mid, 142.0), 27, UiLook.INK, UiLook.bold, 0.5)
-	var y := 155.0
+	stone(c, chosen, Vector2(mid, 61.0), 90.0 * (1.0 + 0.12 * float(_pop.get(chosen, 0.0))), 1.0 if on else 0.0)
+	UiLook.write(c, Runes.called(chosen), Vector2(mid, 131.0), 27, UiLook.INK, UiLook.bold, 0.5)
+	var y := 144.0
 	c.draw_line(Vector2(mid - 90, y), Vector2(mid - 9, y), Color(UiLook.INK, 0.45), 1.0, true)
 	c.draw_line(Vector2(mid + 9, y), Vector2(mid + 90, y), Color(UiLook.INK, 0.45), 1.0, true)
 	c.draw_colored_polygon([Vector2(mid, y - 5), Vector2(mid + 5, y), Vector2(mid, y + 5), Vector2(mid - 5, y)], UiLook.RUBRIC)
@@ -206,7 +206,7 @@ func _paint(c: Control) -> void:
 	# what folk tell of it, at the foot, where there is room for it
 	var told := UiLook.evenly(Runes.tale(chosen), w - 44.0, 16, UiLook.italic) if Runes.tale(chosen) else []
 	var foot := SHEET.size.y - 20.0 - 20.0 * (told.size() - 1)
-	if foot - 18.0 > y: for i in told.size(): UiLook.write(c, told[i], Vector2(mid, foot + 20.0 * i), 16, UiLook.SOFT, UiLook.italic, 0.5)
+	if foot - 26.0 > y: for i in told.size(): UiLook.write(c, told[i], Vector2(mid, foot + 20.0 * i), 16, UiLook.SOFT, UiLook.italic, 0.5)
 
 ## The three that are active, in the oak under the card.
 func _paint_three(c: Control) -> void:

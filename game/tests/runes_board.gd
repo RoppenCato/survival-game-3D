@@ -31,15 +31,20 @@ func _his(l: Array) -> void:
 	for id: String in l: Runes.learn(id)
 
 func _open() -> void:
+	UI.shut(true)
+	await secs(0.2)
 	tap(KEY_TAB)
-	await secs(0.3)
+	await secs(0.4)
+	say("   open: %s" % UI.is_open())
 	await press_on("Runes")
 	await secs(0.3)
 
 func _none() -> void:
 	_his([])
+	await secs(0.5)
 	tap(KEY_TAB)
 	await secs(0.3)
+	want(UI.is_open() == "bag", "Tab opens his board")
 	want(_find(UI.it.panels.bag, "Runes") == null, "with none there is no flap for them")
 	tap(KEY_TAB)
 	await secs(0.2)
@@ -61,8 +66,9 @@ func _few() -> void:
 	await _press(l._rows.cry.get_node("box"))
 	want(Runes.on("cry"), "and another on: %s" % [Play.S.rune_on])
 	await _pic("few_now")
+	await _press(l._seats[0])
+	want(Runes.on("height") and UiRuneFlap.chosen == "height", "a press on one of the three shows it")
 	await _press(l._seats[2])
-	want(Runes.on("cry") and UiRuneFlap.chosen == "cry", "a press on one of the three shows it")
 	await _press(l._seats[2])
 	want(not Runes.on("cry"), "and again puts it away")
 	await _press(l.button)
