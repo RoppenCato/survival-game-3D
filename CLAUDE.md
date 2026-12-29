@@ -162,14 +162,16 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **Every quest gives something** (Robin, 2026-12-29: "It could be as simple as moving the story forward, but could also be opening up new recipes, giving items etc. But there should always be some sort of reward"); `Tasks` and `docs/state/quests.md` say what.
 - **What a quest gives makes sense** (Robin, the same day: "Quests shouldnt reward things like "10 arrows" etc."): a skill, a rune, a dish, or one thing worth having. **None asks for arrows either.** Five boars cut up at a butcher's table, and he can cut them up where they fell with his weapon, for half; the same for deer and
   wolf; ten felled with a throwing axe, and it comes back to his hand after two seconds; plants and meat brought for a new dish; the lost necklace in the cave is his to keep, +10 health.
-- **No quest text under the little map** (Robin, the same day); a quest he follows is marked on both maps.
+- **Quests are tracked by choice** (Robin, 2026-12-29, later the same day; it replaces "no quest text under the little map"): "Track" in the log sets a quest at the right of the screen "like in wow so you can see progress"; on both maps
+  the general ground it leads to is washed in gold, and the pointer on it tells what the quest is and needs. Five at most, nothing by itself (mine). `tracker.gd`, `areas.gd`, `whither.gd`.
+- **The map is not cluttered** (Robin, the same day): ? only over a quest that is done and waits to be told; far off a village has one ! for all who ask, near to each has their own; **the small map shows only what is tracked**.
 - **Quests are few, short and overarching, with hints** (Robin, 2026-12-28: "more basic, and there should be less text ... slightly guided by
   quests, but more that you get overarching quests, like craft a bow and so on. There should be given hints on the quests"). This replaces the
   older "no stated goals, no hint lines". The words are in `game/text/`. **Beside them small ones that are counted** (Robin, 2026-12-28: "basic quests like 'hunt 3 boars' etc with appropriate rewards to encourage engaging in
   the systems", spread over the islands at random "within reason"; what the player should meet in a chapter decides which): `tasks.gd`. **The quest log is like classic World of Warcraft's** (the same day).
 - **Guidance is subtle otherwise** (Robin): no checklists, no explaining labels; bare key reminders at the very start only. Recipes appear when you first hold their key ingredient, never as question marks. **Exceptions:** a small ! or ?
   over a person or thing with a quest and on the maps (Robin, 2026-10-31); quests kept in the book as what was said and what needs
-  doing, in words, without a count for the story's own (Robin, 2026-10-26); a villager's clue leaves a question mark on the map (Robin, 2026-11-10).
+  doing, in words, without a count for the story's own (Robin, 2026-10-26); a villager's clue leaves a mark on the map (Robin, 2026-11-10; a raven since the question mark is for done quests only, mine).
 - **No announcing boards** (Robin, 2026-10-26): the big turns (a season, an island, a village) come in the map's lettering; the
   "Building" board is kept until a better way is found. A quest given or done shows the oak plaque.
 - **No gates, keys or locks:** you struggle in a biome until you have done things in earlier ones. Harder never means punishment.
@@ -193,7 +195,7 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 - **He runs with a beast on his shoulders, at twice the breath** (Robin, the same day). **Every village has a butcher's table** he may use.
 - **The camera is the player's** (Robin, 2026-12-28: "I also dont like how the camera takes a life on its own when chopping and mining. Its weird and immersion breaking"): it never turns by itself while he works or fights. In a
   fight it only steps a little aside, so that he does not hide his opponent (mine).
-- **Bags as in World of Warcraft** (Robin, 2026-12-29): one main bag on B, low at the right, its top row the toolbar; more bags hang in places of their own on the character's board, beside a place for extra things. **The making is a flap of that larger board, so that the bag is in sight while one makes**; the old way of laying it
+- **Bags as in World of Warcraft** (Robin, 2026-12-29): one main bag, low at the right (Tab, with his board; B until Robin gave it to building the same day), its top row the toolbar; more bags hang in places of their own on the character's board, beside a place for extra things. **The making is a flap of that larger board, so that the bag is in sight while one makes**; the old way of laying it
   out is kept in the settings ("We can try some ideas but keep the original in case it doesnt work out"). `docs/state/menus.md`.
 - **Cooking is a board as in the 2D game, several at once** (Robin, 2026-12-28), with what is on the fire and how many are done shown over it ("like 5/10"). Nothing burns (mine).
 - **The arena is on the start screen, with other men to fight** (Robin, 2026-12-28: "so I can try combat with other humans to get a feel").
@@ -393,8 +395,8 @@ chat of their own beside this one** (Robin, 2026-12-28); `studios/README.md` say
 The 2D game's keys are in `docs/state-2d/claude-2d.md`, "Controls (the game)", with the rules behind them (the bow drawn with the right button and loosed with the left,
 the parry, C the sneak on and off, X the weapon drawn or away, G the men's orders). The browser 3D version's: WASD run, Shift sprint,
 Space jump, Q dodge, C sneak, E use, left mouse strike (held: heavy), right mouse guard or draw, 1 to 6 in hand, T torch, X walk, Tab
-bag, B build (now F), M map, L book, Esc menu. The Godot version starts from these; and **right held, then left, is a kick when no shield is on the arm** (Robin, 2026-12-28; with a lit torch it is still the fire, with the bow the shot). With the bag open he goes about; Q sorts, Z and V move things at a chest.
-**B is the bag and Tab the character's board; building is on F since 2026-12-29** (F mine, as B is the bag's).
+bag, B build, M map, L book, Esc menu. The Godot version starts from these; and **right held, then left, is a kick when no shield is on the arm** (Robin, 2026-12-28; with a lit torch it is still the fire, with the bow the shot). With the bag open he goes about; Q sorts, Z and V move things at a chest.
+**B builds, Tab opens his board and his bags; while he builds F takes down what he looks at, as in the 2D game** (Robin, 2026-12-29): it glows red, what would fall with it orange, a press takes it.
 **Building:** the wheel turns a piece, Ctrl and the wheel raise or lower it, Q and Shift+Q go through its snapping points, V takes the same piece as he looks at, X lays it freely without snapping, R begins anew, Del or the middle button takes away, Z undoes.
 
 ## Before changing a system

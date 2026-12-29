@@ -43,7 +43,7 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
   - **The lost necklace** in the wolves' cave: on the shore of the black water under the rope bridge (`Cave.BEADS`), off every way that leads through; it gleams now and then when his light is near. It may be found before anybody asks. He keeps it: round his neck, +10 health.
 - They stand in the log with their count, can be given up, and are then asked again from nothing.
 - **In the south and the north** (chapter 2) people with a name ask them, each only after the first word of their own is said (`Ch2.words`); nobody who has enough of the story to say (`Tasks.NOT`: Onund, Eadgyth, Grima) and nobody
-  at a place that has been raided (`_raided`). All twenty-one are asked, given and ended by talk (`bot=small_test`). A small `!` stands on the little map's rim only from 120 m.
+  at a place that has been raided (`_raided`). All twenty-one are asked, given and ended by talk (`bot=small_test`). On the maps: `menus.md`, "Who asks" and "Tracked quests".
 - **The wolf's quest:** once a wolf is on his shoulders the `?` stands over the stone altar and no longer over Hallveig; at the altar without one the prompt says "Lay a wolf on the altar" and tells him how (Robin: "That wasnt obvious to me"). Coming to her with the wolf on his back he cannot talk to her, so she calls to him where it goes (`Ch1._not_to_me`).
 - **The red figures in the cave** and Hogni's cold fire say a line each, once (`traces` in `cave.gd`), and Old Aslak has a word about the figures when he has nothing of his own to ask (`Ch1._craft`; words Lorne, LD).
 
@@ -85,7 +85,7 @@ hints of "Build a ship" name all three, and 13 and 14 lead there.
 
 ## Chapter 2, where he looks (Wayne, QA, 2026-12-29)
 
-- **"?" on the maps** (`Ch2.clues`): what he has been told of and has not come to: the places Onund and the folk name for a raid (Skarvik first), the Warm Hall's mouth, Epleton while he wants an apple, the hill on Rimfonn, Vardey's cairn.
+- **Ravens on the maps** (`Ch2.clues`; a "?" until 2026-12-29): what he has been told of and has not come to: the places Onund and the folk name for a raid (Skarvik first), the Warm Hall's mouth, Epleton while he wants an apple, the hill on Rimfonn, Vardey's cairn.
 - **"Mosa's apple" opens at Grima's word** (`talk:grima:pact`), so that the corner does not send him back south from the middle of the north; the first hint says where Mosa is.
 - **Apples in Epleton** (`Ch2._apples`): three from anyone there, once a day. Bodil on the market sells them for silver he may not have.
 - **Asleep, with a mark over the head:** the prompt says so and to come back by day (`Folk.asleep`), else E did nothing at four in the morning.

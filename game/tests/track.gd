@@ -4,7 +4,7 @@ extends Bot
 
 func play() -> void:
 	Play.trial = true
-	Play.chapter_one()
+	if Waters.at_home(): Play.chapter_one()      # with water=south or north: only=areas
 	await step(5)
 	await idle(8.0)
 	Play.S.day.t = 11.0
@@ -30,7 +30,7 @@ func try_areas() -> void:
 		var words := "; ".join(A.map(func(a: Dictionary) -> String: return "%.0f,%.0f r %.0f%s" % [a.x, a.z, a.r, "" if a.known else " unseen"]))
 		if A.is_empty(): none.append("%s (%s %s)" % [id, q.kind, q.get("what", "")])
 		else: say("   %s, %s %s, by %s: %s" % [id, q.kind, q.get("what", ""), who, words])
-		want(A.size() <= Tasks.parts(id).size() and A.all(func(a: Dictionary) -> bool: return a.r > 5.0 and a.r < 130.0 and absf(a.x) < 2000.0 and absf(a.z) < 2000.0), "%s: %d" % [id, A.size()]) if A else null
+		want(A.size() <= Tasks.parts(id).size() and A.all(func(a: Dictionary) -> bool: return a.r > 5.0 and a.r < 160.0 and absf(a.x) < 2000.0 and absf(a.z) < 2000.0), "%s: %d" % [id, A.size()]) if A else null
 		if who:      # done: whoever asked
 			for p: Dictionary in Tasks.parts(id): if q.kind == "bring": Play.give(p.what, p.n, true)
 			for p: Dictionary in Tasks.parts(id): if q.kind != "bring": for i in p.n: Play.did(Tasks._deed(q))

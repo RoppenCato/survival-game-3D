@@ -46,6 +46,8 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T59 | **B is the bag, so building moved to F**, and "take the same piece" from F to V. Any key can be changed in the settings. | Keep. |
 | T60 | **Learning to cut a beast up in the field:** what he cut up at a table before he was asked counts towards the five, but the last two are always left to do. | Keep. |
 | T61 | **The Stray** (the throwing axe that comes back) takes none of the eight places for runes and needs no blood: a gift like Bear strength. | Keep. |
+| T62 | **Quests are tracked only when you ask for it**, five at most. World of Warcraft tracks a new one by itself. | Keep: the screen stays clean, one press in the log (or Shift and a press) tracks. |
+| T63 | **A raven on the big map** for what a villager told you of or what you saw from a high place, now that the ? means only "done, go and tell". Hover for the words. | Keep. |
 
 **To decide**
 

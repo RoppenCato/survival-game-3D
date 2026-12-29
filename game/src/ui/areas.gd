@@ -28,13 +28,15 @@ static func outline(a: Dictionary, id: String) -> PackedVector2Array:
 static func wash(c: Control, P: PackedVector2Array, known: bool, over := false, k := 1.0, inside := PackedVector2Array(), faint := 1.0) -> void:
 	var parts: Array = Geometry2D.intersect_polygons(P, inside) if inside else [P]
 	for q: PackedVector2Array in parts: if q.size() > 2: c.draw_colored_polygon(q, Color(GOLD, (0.40 if over else 0.24) * faint))
+	var line := P.duplicate()
+	line.append(P[0])
+	var bits: Array = [line] if known else range(0, P.size(), 4).map(func(i: int) -> PackedVector2Array: return line.slice(i, i + 4))
+	if inside:
+		var o := []
+		for q: PackedVector2Array in bits: o.append_array(Geometry2D.intersect_polyline_with_polygon(q, inside))
+		bits = o
 	for q: Array in [[7.0 * k, Color("ffe08a", 0.34 if over else 0.22)], [2.6 * k, Color(INK, 0.92)], [1.1 * k, Color("f6c650", 0.95)]]:
-		for i in P.size():
-			if not known and i % 4 > 2: continue
-			var a := P[i]
-			var b := P[(i + 1) % P.size()]
-			if inside and not (Geometry2D.is_point_in_polygon(a, inside) and Geometry2D.is_point_in_polygon(b, inside)): continue
-			c.draw_line(a, b, q[1], q[0], true)
+		for p: PackedVector2Array in bits: if p.size() > 1: c.draw_polyline(p, q[1], q[0], true)
 
 ## A quest's number on its gilded boss; when all is done, the mark of one who waits to hear it.
 static func boss(c: Control, at: Vector2, n: int, ready: bool, k := 1.0) -> void:

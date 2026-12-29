@@ -260,13 +260,21 @@ func _ground(c: Control, q: Dictionary, a: Dictionary) -> void:
 
 func _boss(c: Control, g: Dictionary) -> void:
 	var inside := Rect2(Vector2.ZERO, paper.size).grow(-40.0)
+	if g.ready and UiSigns.waits_at(g.at): return
 	if not inside.grow(g.r).has_point(g.at):
 		var m := inside.get_center()
 		var d: Vector2 = g.at - m
 		UiSigns.beyond(c, m + d * minf(inside.size.x / 2.0 / maxf(1.0, absf(d.x)), inside.size.y / 2.0 / maxf(1.0, absf(d.y))), d.normalized(), g.n, g.ready)
 		return
 	if g.n == 0: UiLook.write(c, UiLog.page(g.id).title, g.at + Vector2(0, g.r + 23.0), 21, Color("8a5a10"), UiLook.bold_italic, 0.5, 3.4, UiSigns.HALO)
-	elif not g.ready or not UiChart.asking().any(func(q: Dictionary) -> bool: return q.w == "?" and Vector2(q.x - g.x, q.z - g.z).length() < 14.0): UiAreas.boss(c, g.at, g.n, g.ready)
+	else:
+		var at: Vector2 = g.at
+		for off: Vector2 in [Vector2.ZERO, Vector2(0, 34), Vector2(34, 0), Vector2(-34, 0), Vector2(0, -44)]:      # never over somebody's mark
+			var r := Rect2(g.at + off - Vector2(15, 15), Vector2(30, 30))
+			if off != Vector2.ZERO and off.length() > g.r + 6.0 or UiSigns.hits.any(func(h: Array) -> bool: return h[0].intersects(r)): continue
+			at = g.at + off
+			break
+		UiAreas.boss(c, at, g.n, g.ready)
 
 var _over_it: Array = []             ## the quests whose ground the pointer is on
 

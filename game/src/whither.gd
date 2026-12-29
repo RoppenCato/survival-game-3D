@@ -94,7 +94,10 @@ static func _of_small(id: String, was: Array) -> Array:
 		if q.kind == "bring" and Play.count(p.what) >= p.n: continue
 		var w: String = HAD.get(p.what, "")
 		if w == "" or w == "jorunn" and not Waters.at_home(): continue
-		if not ":" in w: o.append(_spot(w))
+		if w == "beast:wolf" and not Waters.at_home() and Waters.it.get("packs", []):      # no den here: they come by night, anywhere on that island
+			var l: Dictionary = Ch1._land(int(Waters.it.packs[0]))
+			o.append(_ring(l.cx, l.cz, minf(l.r * 0.8, WIDE.isle * 1.6)))
+		elif not ":" in w: o.append(_spot(w))
 		else: o.append(_ground(_all_of(w), _spot(Tasks._kept(id).get("who", "")), was))
 	return o
 
@@ -108,7 +111,7 @@ static func _all_of(w: String) -> PackedVector2Array:
 	if w.begins_with("beast:"):
 		for b: Foe in Beasts.list: if b.alive and b.k == k and not b.once: o.append(_above(b.hx, b.hz))
 		if o.is_empty(): for h: Array in Beasts.homes(k): o.append(Vector2(h[0], h[1]))
-		if o.is_empty() and k == "wolf" and Data.home().get("mouth"): o.append(Vector2(Data.home().mouth.x, Data.home().mouth.z))
+		if o.is_empty() and k == "wolf" and Waters.at_home() and Data.home().get("mouth"): o.append(Vector2(Data.home().mouth.x, Data.home().mouth.z))
 		return o
 	if not is_same(_grown_of, Gather.it):
 		_grown_of = Gather.it

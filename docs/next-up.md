@@ -18,9 +18,9 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 ## Waiting on Robin
 
 - **N in the game** (`docs/state/reports.md`): "read my reports" in the chat, and I begin. Mended ones are cleared out of their folder.
-- **To play**, in whatever order: the bag (B) and the making board beside it, the way it was before (settings, "The bag"); a small quest that teaches; a high place and what is seen from it; the run and its back; the map and the sky.
-  Then the building ground (F and V now: B is the bag), the raids from the start screen, chapter 2 from its start.
-- The choices in `docs/decisions.md`, T2 to T61, when there is something to say about them.
+- **To play**, in whatever order: B to build and F while building to take down; Track in the quest log, and the map with its new signs; the bags (Tab) and the making board beside them, the way it was before (settings, "The bag"); a small quest that teaches; a high place and what is seen from it; the run and its back; the map and the sky.
+  Then the building ground, the raids from the start screen, chapter 2 from its start.
+- The choices in `docs/decisions.md`, T2 to T63, when there is something to say about them.
 - **By ear:** every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio

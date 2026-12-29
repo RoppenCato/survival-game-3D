@@ -23,6 +23,7 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 		if q.has("w"): continue
 		var s := paper.spot(Vector2(q.x, q.z))
 		if not inside.grow(30.0).has_point(s) or q.has("ware") and zoom < 1.2: continue
+		if q.has("news"): s = _perch(paper, s, zoom, k)
 		var big := UiLook.measure("mark_" + q.pin) * 0.9 if q.has("pin") else Vector2(30, 30) if q.has("ware") else UiLook.measure("sign_" + q.pic) * k
 		var r := Rect2(s - Vector2(big.x / 2.0, big.y * (0.5 if q.has("pin") or q.has("ware") or q.has("news") else 0.8)), big)
 		taken.append(r)
@@ -62,8 +63,19 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 		UiLook.put(c, "quest_new" if q[0] == "!" else "quest_done", q[1], 0.92)
 		var words := "has something to ask" if q[0] == "!" else "waits to hear from you"
 		var who: Array = q[3]
-		hits.append([q[2], {"name": who[0], "sub": words.capitalize().left(1) + words.substr(1) + "."} if who.size() == 1 else {"name": q[4] if q[4] else who[0], "lines": who.map(func(n: String) -> Array: return ["%s %s" % [n, words], UiLook.INK])}])
+		hits.append([q[2], {"name": who[0], "sub": words.capitalize().left(1) + words.substr(1) + "."} if who.size() == 1 else {"name": q[4] if q[4] else who[0], "lines": who.map(func(n: String) -> Array: return ["%s %s" % [n, words], UiLook.INK])}, q[0]])
 	_isles(c, paper, zoom, taken, inside)
+
+## Where the raven sits: on the roof of the sign that stands there, or it would hide it.
+static func _perch(paper: UiChart.Paper, s: Vector2, zoom: float, k: float) -> Vector2:
+	for p in UiChart.places:
+		if p.pic == "" or zoom < p.from or not UiChart.seen(p.x, p.z) or (p.rank >= 3 or p.pic == "ruin") and zoom > 1.35: continue
+		var at := paper.spot(Vector2(p.x, p.z))
+		if at.distance_to(s) < 26.0 * k: return at - Vector2(-3.0, UiLook.measure("sign_" + p.pic).y * 0.8 + 2.0) * k
+	return s
+
+## Whether a ? stands there already: the quest's own mark is then not laid over it.
+static func waits_at(at: Vector2) -> bool: return hits.any(func(h: Array) -> bool: return h.size() > 2 and h[2] == "?" and h[0].get_center().distance_to(at) < 46.0)
 
 ## The marks of those who ask or wait, as they stand on the paper: [! or ?, where, its place, their names, the village]. Far off all of a village have one of each kind over its sign.
 static func _asks(L: Array, paper: UiChart.Paper, inside: Rect2, zoom: float, shown: Array) -> Array:
