@@ -556,8 +556,8 @@ def swag(b, a, c, sag, items, seed=0, every=.35, cord_='#8a7452'):
 
 # ---------------------------------------------------------------- the mountain's own stone
 
-def crag(c, rr, seed, tris, vox, void=(), more=(), planes=16, rough=.30):
-    """a piece of the mountain as frost has split it: a lump cut off along slanting planes, stepped where the beds lie, hollow at `void` ((low corner, high corner), ..). more: (middle, radii) of lumps that grow out of it"""
+def crag(c, rr, seed, tris, vox, void=(), more=(), planes=16, rough=.30, bored=()):
+    """a piece of the mountain as frost has split it: a lump cut off along slanting planes, stepped where the beds lie, hollow at `void` ((low corner, high corner), ..). more: (middle, radii) of lumps that grow out of it. bored: (middle, radii) of what water has hollowed out, rough within"""
     R = np.random.RandomState(int(seed) + 300); all_ = [(V(*c), V(*rr))] + [(V(*a), V(*q)) for a, q in more]; lo, hi = np.min([a - q for a, q in all_], 0) - .4, np.max([a + q for a, q in all_], 0) + .4; lo[2] = max(lo[2], -1.0); f = Field(lo, hi, vox); X, Y, Z = f.ax[0][:, None, None], f.ax[1][None, :, None], f.ax[2][None, None, :]; big = float(max(rr)); wx, wy, wz = (.34 * big * .3 * (fbm(X * 2.2 / big + seed + i * 9, Y * 2.2 / big, Z * 2.2 / big) - .5) * 2 for i in range(3)); d = np.full(f.n, 9.0, F)
     for a, q in all_:
         e = d_ell(X + wx, Y + wy, Z + wz, a, q)
@@ -566,6 +566,9 @@ def crag(c, rr, seed, tris, vox, void=(), more=(), planes=16, rough=.30):
         d = np.minimum(d, e)
     s1 = (Z + .32 * X + .14 * Y + wx * 1.5) / (big * .30); d = d - rough * big * .10 * (ss(.0, .16, s1 % 1.0) * ss(1.0, .80, s1 % 1.0) - .6) - rough * big * .16 * (fbm(X * 3.6 / big, Y * 3.6 / big, Z * 5.0 / big + seed) - .5); f.d[...] = np.clip(np.broadcast_to(d, f.d.shape), -f.far * 4, f.far * 4)
     for a, q in void: a, q = V(*a), V(*q); f.box(tuple((a + q) / 2), tuple((q - a) / 2), None, .22, .12, cut=True)
+    for a, q in bored: f.ell(a, q, .55, cut=True)
+    if len(bored):
+        lo, hi = np.min([V(*a) - V(*q) for a, q in bored], 0) - .6, np.max([V(*a) + V(*q) for a, q in bored], 0) + .6; f.push(lambda X, Y, Z: .30 * (fbm(X * .8 + seed, Y * .8, Z * .9) - .5) * 2 + .14 * (ss(.0, .3, ((Z + .3 * Y + .2 * X) * .9) % 1.0) * ss(1.0, .7, ((Z + .3 * Y + .2 * X) * .9) % 1.0) - .5), lo, hi)
     return f.mesh(tris)
 
 

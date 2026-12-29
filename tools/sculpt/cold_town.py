@@ -67,7 +67,7 @@ class House:
         for i, S in enumerate(h.sides):
             at, way, L = line(S); cut = [q for q in h.holes[i] if q[2] < 0]; gaps = sorted((q[0], q[1]) for q in cut); s = 0.0
             for a, c in gaps + [(L, L)]:
-                if a - s > .2: T = np.linspace(s, a, 8); b += footing([tuple(at(t)) for t in T], h.base, z0 + .05, r * 1.18, h.seed + i)
+                if a - s > .2: T = np.linspace(s, a, 8); b += footing([tuple(at(t)) for t in T], h.base, z0 + .05 if back or i != 2 else .06, r * 1.18, h.seed + i)          # where the back is open one walks out over it
                 s = c
             wall_top = h.eave - .02 if i in (1, 3) else h.eave + .10
             if i == 0 and not front or i == 2 and not back: continue

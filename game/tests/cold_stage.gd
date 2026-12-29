@@ -80,6 +80,7 @@ func play() -> void:
 
 ## [name, x, z, turned (degrees), height, more]. A street of Skuggaby: from the mouth at the fjord up through the round to the market and the hall in the mountain.
 func _plan(n: String) -> Array:
+	if n == "hall": return [["cold_hall", 0, 0, 0], ["cold_hall_rock", 0, 0, 0], ["cold_lamppost", 4.4, 14.0, -90], ["cold_lamppost", -4.4, 14.0, 90], ["cold_runestone_1", 7.5, 13.0, -20], ["cold_whale_gate", 0, 24.0, 0], ["cold_boathouse", 18.0, 22.0, -30], ["birch_snow1", -9.5, 19.0, 0], ["birch_snow2", -13.0, 15.0, 50], ["pine_snow2", 14.5, 13.0, 0]]
 	var L := [["cold_lane_mouth", 0, 22, 0]]
 	for i in 4: L.append_array([["cold_lane_%d" % [1, 3, 2, 1][i], 0, 19 - i * 4, 180 * (i % 2)], ["cold_way_%d" % (1 + i % 2), 0, 19 - i * 4, 0]])
 	L.append_array([["cold_way_1", 0, 23, 0], ["cold_lane_join", 0, 5, 0], ["cold_lane_round", 0, -0.5, 0], ["cold_way_round", 0, -0.5, 0],
