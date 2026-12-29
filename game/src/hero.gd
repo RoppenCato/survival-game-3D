@@ -539,7 +539,7 @@ func _stand(dt: float, far: float) -> void:
 	if v.y > 0.0 and p.y + 1.82 > minf(_or(Build.ceiling(p.x, p.z, p.y), 1e9), Tops.ceiling(p.x, p.z, p.y)): v.y = 0.0
 	var lv := Sea.over(p.x, p.z, g)
 	var rest := lv - 1.18
-	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
+	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1 and (swim or not Ship.on_deck())      # (no swell reaches him in her hold)
 	var was := swim
 	if deep and (was and ground or p.y <= rest + 0.06 and (v.y <= 0.0 or ground)):   # the water carries him: he goes under by the speed he came with, and rides the swell
 		if not was:

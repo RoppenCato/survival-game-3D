@@ -641,7 +641,7 @@ static func what(add: Callable, p: Vector3) -> void:
 		var off := Vector2(maxf(0.0, absf(l.x) - half), l.z - z).length()
 		if off > (3.0 if by_pier(y) else 2.2): continue
 		var at := T * Vector3(half * 0.7 * signf(l.x), 0.55, z)
-		add.call(q.n, at.x, maxf(at.y, p.y + 0.9), at.z, (0.7 + off * 0.3) * (0.3 if by_pier(y) else 1.0), build.bind(y), {"c": rest(q.c, y)} if not Grounds.gratis() else {})
+		add.call(q.n, at.x, maxf(at.y, p.y + 0.9), at.z, 0.7 + off * 0.3 - (2.8 if by_pier(y) else 0.0), build.bind(y), {"c": rest(q.c, y)} if not Grounds.gratis() else {})
 
 static func tick(dt: float) -> void:
 	if it == null: return

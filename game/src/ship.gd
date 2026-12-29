@@ -218,6 +218,7 @@ static func boards(c: Craft, x: float, z: float, going := false) -> float:
 const STEP_UP := 0.55
 ## The deck under a place in the world for one whose feet are at y, or -1e9.
 static func deck(x: float, z: float, y: float) -> float:
+	if Main.it.hero and Main.it.hero.swim: return -1e9      # out of the water he comes over her side, not through it
 	for c in all:
 		if absf(c.x - x) > c.M.L * 0.5 or absf(c.z - z) > c.M.L * 0.5 or Hull.leaping(): continue
 		var T := c.at()
@@ -261,7 +262,7 @@ static func on_deck() -> bool: return deck_of != null
 func _decks(was: Dictionary) -> void:
 	var h = Main.it.hero
 	var now: Craft = null
-	if not Play.S.aboard and h.fixed == null and not Hull.leaping():
+	if not Play.S.aboard and h.fixed == null and not Hull.leaping() and not h.swim:
 		for c in all:
 			if absf(c.x - h.p.x) > c.M.L * 0.5 or absf(c.z - h.p.z) > c.M.L * 0.5: continue
 			var before: Transform3D = was[c]

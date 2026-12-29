@@ -239,7 +239,8 @@ func _deck() -> void:
 		want(low > -0.45 and high < 0.8, "%s: his feet are on her boards, %.2f under to %.2f over" % [kind, low, high])
 		want(far[1] - far[0] > float(c.M.L) * 0.55, "%s: he comes from end to end" % kind)
 		# and over her side, amidships
-		h().p = c.at() * Vector3(0.6, Ship.boards(c, 0.6, -1.4) + 0.05, -1.4)
+		var at := -3.2 if kind == "knarr" else -1.4
+		h().p = c.at() * Vector3(0.6, Ship.boards(c, 0.6, at) + 0.05, at)
 		h().v = Vector3.ZERO
 		await secs(0.2)
 		main.view.yaw = c.yaw + PI / 2.0
