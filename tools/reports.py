@@ -5,6 +5,8 @@
   python tools/reports.py show <id>                one, with all that is known of it
   python tools/reports.py sheet <id> <out.jpg>     its pictures on one sheet: before, at the press, meanwhile, at the end
   python tools/reports.py mark <id> read|mended|asked ["what I answer"]      Robin sees it in the Esc menu under Reports
+  python tools/reports.py clear                    the mended ones out of the folder and into the Recycle Bin (Robin, 2026-12-29: "when the reports are fixed you can remove them"); first bring the mending to main, and see
+                                                   that Robin's words and the answer stand in docs/
   python tools/reports.py stand <id> <folder>      the line that puts him where he stood (game/tests/stand.gd)
 
 An id may be shortened as long as only one begins or ends so. The folder is reports/ beside the game in the main folder, or REPORTS=<folder>. It is never committed.
@@ -162,6 +164,14 @@ def go(a):
             d["answer"] = a[3]
         write(p, d)
         print(p.name, a[2], d.get("answer", ""))
+    elif a[0] == "clear":
+        for p, d in every():
+            if d.get("state") not in ("mended", "good"):
+                print(f"{p.name}  stays: {d.get('state')}")
+                continue
+            q = str(p).replace("'", "''")
+            subprocess.run(["powershell", "-NoProfile", "-c", "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('" + q + "', 'OnlyErrorDialogs', 'SendToRecycleBin')"], check=True)
+            print(f"{p.name}  {'is still there' if p.exists() else 'in the Recycle Bin'}: {str(d.get('words'))[:90]}")
     elif a[0] == "stand":
         p, _ = one(a[1])
         print(f'W=1720 H=720 sh tools/run.sh bot=stand report="{p.as_posix()}" out="{a[2]}"')
