@@ -25,6 +25,10 @@ var men: Array[Fig] = []                    ## the two aboard
 var all: Array[Fig] = []                    ## and those they are picked from, made while the game loads: two who row, a man and a woman for the stern
 var line: MeshInstance3D                    ## what he fishes with
 var fishes := false
+var basket: Node3D                          ## the fire they fish by at night
+var _glow: Lights.Source
+const BASKET := 0.62
+const FIRE_AT := 0.80
 var _on := false
 var _t := 0.0
 var _side := 1.0                            ## the side of him they go by on
@@ -53,14 +57,16 @@ static func z() -> float: return it.b.z
 static func far() -> float: return Vector2(it.b.x - Main.it.hero.p.x, it.b.z - Main.it.hero.p.z).length() if on() else 1e9
 static func gone_by() -> bool: return not on() or it._past
 
-## Whether anybody would be out: by day, no rain or hard wind, no ice.
+## Whether anybody would be out: no rain or hard wind, no ice. By night they lie still and fish by the light of a fire in the bow, as was done; it is seen from afar over black water.
+static func dark() -> bool: return Sky3.now.night >= 0.35
 static func fair() -> bool:
 	var N := Sky3.now
-	return N.night < 0.35 and N.rain < 0.25 and N.snow < 0.2 and N.wind < 1.9 and Ice.grown <= 0.0
+	return N.rain < 0.25 and N.snow < 0.2 and N.wind < 1.9 and Ice.grown <= 0.0
 
 ## They are out there ahead of him from now on. fish: they lie still and have a line out; away: how far off. Gives back whether there was water for them.
 static func send(fish: bool, away := FAR) -> bool:
 	if it == null or on() or not Play.S.aboard: return false
+	if dark(): fish = true
 	var h := Deep._boat()
 	for go in 16:
 		var a := h.yaw + randf_range(-0.45, 0.45) * (0.4 if fish else 1.0)
@@ -93,6 +99,8 @@ func _begin(p: Vector2, fish: bool, side: float) -> void:
 	_on = true
 	body.visible = true
 	line.visible = fish
+	basket.visible = fish and dark()
+	if basket.visible and _glow == null: _glow = Lights.source(Vector3(p.x, 1.2, p.y), 1.9, 14.0, Lights.FIRE, 0.0)
 
 func _make() -> void:
 	body = Node3D.new()
@@ -115,6 +123,15 @@ func _make() -> void:
 		m.scale = Vector3.ONE * e[2]
 		m.rotation.y = e[3]
 		body.add_child(m)
+	basket = Node3D.new()
+	basket.position = Vector3(0, 0.05, 1.86)
+	var iron := T.one("city_fireBasket_1")
+	iron.scale = Vector3.ONE * BASKET
+	basket.add_child(iron)
+	var fire := Flame.make(0.42)
+	fire.position = Vector3(0, FIRE_AT, 0)
+	basket.add_child(fire)
+	body.add_child(basket)
 	line = MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 0.004
@@ -156,6 +173,8 @@ func _end() -> void:
 	_on = false
 	body.visible = false
 	line.visible = false
+	if _glow: Lights.drop(_glow)
+	_glow = null
 	b.lie(false)
 	for f in men: f.visible = false
 	if _glass: _glass.visible = false
@@ -177,6 +196,7 @@ func _tick(dt: float) -> void:
 	_steer(dt, p, d)
 	b.float_(dt)
 	body.transform = b.at()
+	if _glow: _glow.at = basket.global_transform * Vector3(0, FIRE_AT + 0.25, 0)
 	_solid(d)
 	if d > 200.0 and _t > 0.5 and fishes: return
 	# he looks up when they are near, and one of them lifts a hand
@@ -194,8 +214,11 @@ static func words(fish: bool) -> String:
 	const HINT := "line.rowers.ulfar"
 	var had: Dictionary = Play.S.say
 	var n := int(had.get("line.rowers.hail", -1)) + int(had.get("line.rowers.fishing", -1)) + 2
-	if n >= 2 and not had.has(HINT) and not Play.S.did.has("seen:oldman") and not Play.S.did.has("killed:oldman"): return Play.line(HINT)[0]
-	return Play.line("line.rowers.fishing" if fish else "line.rowers.hail")[0]
+	if Waters.at_home() and n >= 2 and not had.has(HINT) and not Play.S.did.has("seen:oldman") and not Play.S.did.has("killed:oldman"): return Play.line(HINT)[0]
+	var id := "line.rowers.fishing" if fish else "line.rowers.hail"
+	if Waters.at_home(): return Play.line(id)[0]
+	# in other waters nobody talks of Saltvik and Gamli
+	return Text.lines(id).filter(func(l: String) -> bool: return not ["Saltvik", "Tangholm"].any(func(w: String) -> bool: return w in l)).pick_random()
 
 ## As the hand goes up it stands over the caller's head, long enough to be read.
 func _calls(dt: float) -> void:

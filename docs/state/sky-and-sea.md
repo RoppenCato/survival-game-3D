@@ -91,7 +91,7 @@ How often each comes is in `COMES`; what cannot be (porpoises by night, the boat
 - **The great shadows** (Robin, 2026-11-24): a fish, a whale, a great whale, the longest (115 m). Not more often than before: at least 130 to 380 s apart (`EVERY`); five in 29 minutes of rowing before, four or five in 39 now. For the largest the gulls leave,
   the music sinks and the eye draws back (`View.back`). Never named, never an attack. On the ice they go by the clock.
 - **Porpoises** run beside her bow for half a minute.
-- **A boat with two in it** (`rowers.gd`): on their way (two times of three), or lying still with a line out; four to seven in 39 minutes of rowing. They set out 330 m off, so they are a speck first; go by at 7 to 13 m, look at him, one lifts a hand, and on they go. They steer clear of land and
+- **A boat with two in it** (`rowers.gd`): on their way (two times of three), or lying still with a line out; four to seven in 39 minutes of rowing. **By night they lie still and fish by a fire in an iron basket in the bow** (as was done; mine), a light seen from afar over black water. They set out 330 m off, so they are a speck first; go by at 7 to 13 m, look at him, one lifts a hand, and on they go. They steer clear of land and
   of him, and are as solid as his boat. By day and in fair weather only. The one with the raised hand calls a word (`docs/state/quests.md`), without a sound. The four people are made while the game loads and dyed anew each time.
 - **A seal** comes up before the boat two or three times, looks and is gone (`Skerry.visitor`).
 - **Adrift** (`DRIFT`): driftwood, a beam, a barrel, a net on its floats with two fish in it, a chest with a little of something. His when he rows over it.
