@@ -35,7 +35,7 @@ Slots: `{place}` in `line.south.raids`, `line.south.known`, `line.raid.wary` is 
 
 A raid, from the first dog to the walk home: `guard`, `hear`, `look`, `gone`, `seen`, `alarm`, `body`, `thief`, `fight`, `afraid`, `yield`, `spared`, `beg`, `inside`, `flee`, `fire`, `chest`, `thrall`, `priest`; on a later visit `after`, `mourn`, and elsewhere `wary`.
 
-His fellows: what all of them say is `line.hird.*`; what only one of them would say is `line.fellow.<id>`, for quiet times; their first words are in `waters.json`.
+His fellows: what all of them say is `line.hird.*`; what only one of them would say is `line.fellow.<id>`, for quiet times; their first words are in `waters.json`: `lines` as he joins, `wait` as long as he will not come yet (the seven who want something first).
 
 In passing: `line.south.greeting` and `line.skuggaby.greeting` as in home water; `line.south.night` after dark. A drawn blade in the city: `line.gate.drawn` first, then `line.gate.broken`. In Skuggaby: `line.skuggaby.struck` when he has struck a troll of the town, `line.skuggaby.crawlers` when he comes back from having killed one, `line.skuggaby.lodger-dead` and `line.skuggaby.hill-dead` for a few days after. Trade: `line.trade.greet`, `line.trade.buy` (he buys), `line.trade.sell` (he sells), `line.trade.poor`, `line.trade.full`, `line.trade.bye`.
 
