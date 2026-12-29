@@ -43,6 +43,7 @@ func _one() -> void:
 	Play.wear()
 	await secs(0.3)
 	var t0 := secs_played
+	var waited := 0.0
 	while Raid.here != "" and secs_played - t0 < LONGEST:
 		if h().down:
 			await secs(1.0)
@@ -50,7 +51,13 @@ func _one() -> void:
 		if await _danger(): continue
 		if _enough(): break
 		var q: Variant = _next()
-		if q == null: break
+		if q == null:
+			# what is left is too much for him: his fellows carry it, and he stays until they have
+			if Fellow.standing().size() < 2 or waited > 150.0 or RaidLoot.great.all(func(e: Dictionary) -> bool: return e.stowed or e.get("ash", false)): break
+			if Fellow.order.k != "carry": Fellow.tell("carry")
+			waited += 1.0
+			await secs(1.0)
+			continue
 		await _fetch(q)
 	if Raid.here != "": await _off()
 	for i in 20:
