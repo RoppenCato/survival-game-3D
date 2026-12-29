@@ -139,6 +139,7 @@ func play() -> void:
 			if there and cat.at().distance_to(Vector2(s[0], s[1])) < 0.4: goes += 1
 			else: say("  %s, %s, leg %d of %d, %.1f m from its place %d (%s)" % [cat.st, cat.does, cat.pi, cat.path.size(), cat.at().distance_to(Vector2(s[0], s[1])), was, s])
 		want(goes == 3, "it goes from place to place (%d of 3, %d frames in the air)" % [goes, leaps])
+		Pets._lie_at(cat, 0)      # on its bench or crate: by the village's fire E is for the pot or the talk before the cat
 		cat.t = 60.0
 		cat.strokes = 0
 		await at_(cat, 1.1)

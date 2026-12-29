@@ -3,7 +3,7 @@ extends Node3D
 ## The dogs and cats of the villages, each somebody's own (Robin, 2026-12-29: "Cats and Dogs that people own"; what they do and every number are mine). A dog goes where its owner goes, lies by the
 ## fire at night, barks at a stranger until it has smelt him, and from then on comes to meet him; a cat sleeps where it is warm or high, on a crate, a barrel, a bench, and now and then moves on.
 ## E pats them. None of them is one of src/foe.gd: they have no life to lose, no blow finds them, and if he swings beside one it leaps aside.
-## Their figures: tools/sculpt/pets.py. Their steps and heads: src/paws.gd. Their ways: the village's own (src/net.gd). Folk starts them once its people are there.
+## Their figures: tools/sculpt/pets.py (the dog) and cat.py. Their steps and heads: src/paws.gd. Their ways: the village's own (src/net.gd). Folk starts them once its people are there.
 
 ## whose they are in home water: kind, coat, owner. In every other water they are drawn by lot (_by_lot)
 const OWN := {
@@ -20,9 +20,10 @@ const SEEN := 75.0                             ## metres at which they are drawn
 const DOG := {"walk": 0.95, "trot": 2.3, "run": 5.2,
 	"smells": 13.0, "stands": 4.2, "barks": 6.5,     ## how near a stranger is before it comes at him, how far from him it stops, for how many seconds it barks
 	"meets": 11.0, "with": 8.0, "again": 75.0}      ## how near one it knows is, how long it stays by him, how long until it comes again
-const CAT := {"walk": 0.60, "run": 3.7, "naps": [45.0, 150.0], "sits": [14.0, 40.0], "bears": [2, 4]}   ## how many strokes it bears before it goes
+const CAT := {"walk": 0.60, "run": 3.7, "naps": [45.0, 150.0], "sits": [14.0, 40.0], "bears": [2, 4],      ## how many strokes it bears before it goes
+	"turns": 3.0, "whirls": 8.0}      ## radians a second it turns at most, walking and running: no paw could follow more
 const HIGH := ["crate", "barrel", "bench", "haystack"]      ## what a cat lies on
-const SINK := {"dog": 0.030, "cat": 0.045}     ## how far its hind end would sit in the ground
+const SINK := {"dog": 0.030, "cat": 0.0}     ## how far its hind end would sit in the ground
 
 class Pet:
 	var kind := ""
@@ -53,6 +54,8 @@ class Pet:
 	var from := Vector2.ZERO      ## where it was when it went to him
 	var spots := []               ## a cat's places: [x, z, how high, its way]
 	var spot := -1
+	var logs := []                ## the log seats of its village: where the middle is, which way it lies
+	var over := 0.0               ## how much higher it leaps, over one of them
 	var up := 0.0                 ## how high over the ground it lies
 	var leap := -1.0              ## seconds into a leap, or -1
 	var was := Vector3.ZERO       ## from where
@@ -232,10 +235,11 @@ static func _go(q: Pet, dt: float) -> void:
 		var gap := q.path[q.pi] - q.at()
 		var way := atan2(gap.x, gap.y)
 		var off := absf(wrapf(way - q.yaw, -PI, PI))
-		want = q.pace * (0.25 if off > 1.4 else 0.6 if off > 0.7 else 1.0)
+		want = q.pace * (maxf(0.15, cos(off)) if q.kind == "cat" else 0.25 if off > 1.4 else 0.6 if off > 0.7 else 1.0)      # a cat goes where its nose points
 		_turn(q, way, 9.0 if q.pace > 2.0 else 6.0, dt)
 		q.speed = lerpf(q.speed, want, 1.0 - exp(-7.0 * dt))
 		var m := minf(gap.length(), q.speed * dt)
+		if q.kind == "cat" and _over_log(q): return
 		if gap.length() > 1e-4:
 			var u := gap.normalized() * m
 			q.x += u.x
@@ -245,8 +249,44 @@ static func _go(q: Pet, dt: float) -> void:
 			if q.pi >= q.path.size(): _stop(q)
 	else: q.speed = lerpf(q.speed, 0.0, 1.0 - exp(-9.0 * dt))
 
+const LOG := Vector2(0.62, 0.20)               ## half of a log seat, along it and across, with a little at its ends
+const BEYOND := 0.34                           ## so far past it a cat comes down
+
+## The logs round the fires are free ground to the village's net of ways, or nobody could sit down: a cat whose way leads on beyond one goes over it in a leap.
+static func _over_log(q: Pet) -> bool:
+	if q.up > 0.0 or q.speed < 0.2: return false
+	for l: Array in q.logs:
+		var d: Vector2 = q.at() - l[0]
+		if d.length_squared() > 1.7: continue
+		var u: Vector2 = l[1]
+		var n := u.orthogonal() * signf(d.dot(u.orthogonal()))      # from the log to where it is
+		var off := d.dot(n)
+		if off < LOG.y or off > LOG.y + 0.36: continue
+		# the points of its way that lie in the log or close by it are leapt over too: turning back for one of them it hopped to and fro for ever
+		var j := q.pi
+		while j < q.path.size() - 1 and absf((q.path[j] - l[0]).dot(n)) < LOG.y + BEYOND and absf((q.path[j] - l[0]).dot(u)) < 1.3: j += 1
+		var past: float = -(q.path[j] - l[0]).dot(n)
+		if past < LOG.y: continue      # it does not lead beyond it
+		var way := (q.path[j] - q.at()).normalized()
+		if absf((d + way * off / -way.dot(n)).dot(u)) > LOG.x: continue      # round its end
+		var on := way if way.dot(n) < -0.5 else -n
+		var to := q.at() + on * (off + minf(past, LOG.y + BEYOND)) / -on.dot(n)
+		if not q.v.net.is_free(to.x, to.y): continue
+		_leap_to(q, Vector3(to.x, 0.0, to.y))
+		q.over = 0.36
+		q.pi = j
+		return true
+	return false
+
+static func _in_log(q: Pet, at: Vector2) -> bool:
+	return q.logs.any(func(l: Array) -> bool: return absf((at - l[0]).dot(l[1])) < LOG.x + 0.1 and absf((at - l[0]).cross(l[1])) < LOG.y + 0.2)
+
 static func _turn(q: Pet, to: float, k: float, dt: float) -> void:
-	q.yaw += wrapf(to - q.yaw, -PI, PI) * (1.0 - exp(-k * dt))
+	var by := wrapf(to - q.yaw, -PI, PI) * (1.0 - exp(-k * dt))
+	if q.kind == "cat" and q.leap < 0.0:
+		var most: float = CAT.whirls if q.speed > 1.3 or q.st == "aside" else CAT.turns
+		by = clampf(by, -most * dt, most * dt)
+	q.yaw += by
 
 ## It gets up out of his way, or is pushed a little aside: he never walks through one.
 static func _make_way(q: Pet, dt: float, h: Hero) -> void:
@@ -296,12 +336,13 @@ static func _leaping(q: Pet, dt: float) -> void:
 	var p := q.was.lerp(q.to, u)
 	q.x = p.x
 	q.z = p.z
-	q.y = lerpf(q.was.y, q.to.y, smoothstep(0.0, 1.0, u)) + sin(PI * u) * (0.14 + 0.35 * absf(q.to.y - q.was.y))
+	q.y = lerpf(q.was.y, q.to.y, smoothstep(0.0, 1.0, u)) + sin(PI * u) * (0.08 if q.kind == "cat" and q.over == 0.0 and q.to.y < q.was.y - 0.1 else 0.14 + 0.35 * absf(q.to.y - q.was.y) + q.over)      # a cat lets itself down, it does not spring first
 	q.speed = far / long
 	if far > 0.15: _turn(q, atan2(q.to.x - q.was.x, q.to.z - q.was.z), 22.0, dt)
 	if q.leap < 1.0: return
 	q.leap = -1.0
-	q.speed = 1.0
+	q.over = 0.0
+	q.speed = 0.0 if q.kind == "cat" and q.up > 0.0 else 1.0
 	q.y = q.to.y
 	q.level = q.to.y
 
@@ -465,6 +506,12 @@ static func _places_of(q: Pet) -> void:
 	var c := Vector2(q.v.p.focus[0], q.v.p.focus[1])
 	var home: Variant = q.who.home
 	if home != null: c = Vector2(home.x, home.z)
+	var k_: Things.Kind = Things.kinds.get("logSeat")
+	if k_ != null:
+		for i in k_.n + k_.more.size():
+			var at := Things.xf(k_.first + i if i < k_.n else k_.more[i - k_.n])
+			var m := Vector2(at.origin.x, at.origin.z)
+			if m.distance_to(Vector2(q.v.p.focus[0], q.v.p.focus[1])) < 70.0: q.logs.append([m, Vector2(at.basis.x.x, at.basis.x.z).normalized()])
 	var L: Array = Data.home().v_things.filter(func(o: Dictionary) -> bool: return o.n in HIGH and Vector2(o.x, o.z).distance_to(c) < 26.0 and q.v.net.near(o.x, o.z, o.r + 1.0) >= 0)
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.z).distance_to(c) < Vector2(b.x, b.z).distance_to(c))
 	var seats := 0
@@ -482,6 +529,7 @@ static func _places_of(q: Pet) -> void:
 	for f: Dictionary in Village.fires:
 		if f.get("forge") or not Folk._is_of(q.v.p, f, 70.0) or f.high > 0.2 and not (home != null and Folk._in(home, f)): continue
 		var s := _by(q, Vector2(f.x, f.z), 1.0, 1.8)
+		for i in 8: if _in_log(q, s): s = _by(q, Vector2(f.x, f.z), 0.95, 1.6)
 		q.spots.append([s.x, s.y, 0.0, atan2(f.x - s.x, f.z - s.y)])
 	if home != null and home.get("door"):
 		var side := Vector2(1.1, 1.0).rotated(-float(home.get("a", 0.0)))
@@ -519,7 +567,8 @@ static func _lie_at(q: Pet, i: int) -> void:
 	q.yaw = s[3]
 	q.up = s[2]
 	q.y = 0.0
-	q.y = _floor(q) + s[2]
+	q.level = _floor(q)
+	q.y = q.level + s[2]
 	_settle(q)
 
 static func _settle(q: Pet) -> void:
@@ -562,6 +611,7 @@ static func _cat(q: Pet, dt: float, h: Hero) -> void:
 						_leap_to(q, Vector3(s[0], g + s[2], s[1]))
 						q.up = s[2]
 						_settle(q)
+					else: _turn(q, atan2(s[0] - q.x, s[1] - q.z), 7.0, dt)
 				elif q.ask < 0.0: _head_for(q)
 			else: q.t = 0.5      # it looks up at it for a moment first
 		_:
@@ -642,9 +692,9 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 	var n := q.does
 	var bark: Fig.Act = L.act("bark") if q.kind == "dog" and q.st == "bark" else null
 	if q.leap >= 0.0:
-		n = "run"
-		L.mix("run", 0.0, e, 14.0)
-		L.act("run").set_part(0.15 + 0.35 * clampf(q.leap, 0.0, 1.0))
+		n = "run" if q.kind == "dog" else "leap" if q.to.y > q.was.y - 0.1 else "drop"
+		L.mix(n, 0.0, e, 14.0 if q.kind == "dog" else 22.0)
+		L.act(n).set_part(0.15 + 0.35 * clampf(q.leap, 0.0, 1.0) if q.kind == "dog" else clampf(q.leap, 0.0, 1.0))
 	elif moves:
 		n = ("run" if q.speed > 3.3 else "trot" if q.speed > 1.35 else "walk") if q.kind == "dog" else ("run" if q.speed > 1.3 else "walk")
 		L.mix(n, 0.0, e, 9.0)
@@ -670,7 +720,7 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 		if q.up > 0.0 or absf(q.level - Land.height(q.x, q.z)) > 0.03: P.floor_at = func(_x: float, _z: float) -> float: return y
 		P.free = q.leap >= 0.0 or n == "sit" or q.up > 0.0
 		P.firm = 0.8
-		if q.d < 7.0 and n != "graze": P.look = h.p + Vector3(0, 1.5, 0)
+		if q.d < 7.0 and n != "graze" and not (q.kind == "cat" and moves): P.look = h.p + Vector3(0, 1.5, 0)      # a cat on its way looks where it goes
 		elif n == "sit" and q.kind == "dog": P.look = Vector3(q.who.x, q.who.y + 1.4, q.who.z)
 		if q.st == "bark":
 			P.ears = 1.0
@@ -679,8 +729,13 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 		elif q.st == "aside":
 			P.ears = -1.0
 			P.crouch = 0.10
+		elif q.kind == "cat" and q.st == "go" and q.t > 0.0 and _there(q) and q.spot >= 0 and q.spots[q.spot][2] >= 0.1:      # about to leap: it measures the height, low on its hind legs
+			var s: Array = q.spots[q.spot]
+			P.look = Vector3(s[0], q.y + s[2] + 0.1, s[1])
+			P.crouch = 0.22 * smoothstep(0.5, 0.1, q.t)
 		P.after(e)
 	f.write()
+	if q.kind == "cat": P.smooth()
 
 static func state() -> Array:
 	return list.map(func(q: Pet) -> String: return "%s: %s, %s, %.0f m off%s" % [q.key(), q.st, q.does, q.d, "" if not q.knows else ", knows him"])
