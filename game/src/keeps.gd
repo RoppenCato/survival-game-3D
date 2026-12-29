@@ -33,7 +33,7 @@ static func sits() -> bool: return _sits >= 0.0
 
 ## The door nearest his stone; he may have none, or live elsewhere now.
 static func his_door() -> Variant:
-	var h = Ch1.home()
+	var h = Ch1.land()
 	if h == null: return null
 	var best = null
 	var m := NEAR_HOME
@@ -55,7 +55,7 @@ static func _hang() -> void:
 	_hung = Main.it.things.one(Bits.shape_of("thorgunnaKeys"), 0)
 	Main.it.add_child(_hung)
 	var X: Transform3D = d.X
-	_hung.global_transform = X * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.62, 1.52, 0.11))
+	_hung.global_transform = X * Transform3D(Basis(Vector3.RIGHT, PI / 2.0).scaled(Vector3.ONE * 1.5), Vector3(0.70, 1.58, 0.15))
 
 ## He has slept (play.gd, sleep()).
 static func woke(b: Dictionary) -> void:

@@ -623,7 +623,7 @@ static func fires() -> Array:
 static func what() -> Variant:
 	var h = hero()
 	var p: Vector3 = h.p
-	if h.down or S.aboard == 2: return null
+	if h.down or S.aboard == 2 or Keeps.sits(): return null
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:
@@ -678,6 +678,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	Keeps.what(add, p)
 	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
@@ -755,6 +756,7 @@ static func sleep(b: Dictionary) -> void:
 		place_arnor(true)
 		wake_at(b.x, b.z, b.y)
 		did("slept")
+		Keeps.woke(b)
 		save(), 1.6, "Night")
 
 static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> void:
