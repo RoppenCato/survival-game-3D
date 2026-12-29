@@ -12,8 +12,8 @@ const KEYS := [
 ]
 ## With the mallet in his hand (builder.gd): a page of their own.
 const BUILDS := [
-	["A piece", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the belt's"], ["V", "the same as the one you look at"], ["Del", "take away what you look at"], ["Z", "undo"]]],
-	["Its place", [["Wheel", "turn"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"]]],
+	["A piece", [["Left mouse", "lay it, held: a row"], ["Right mouse", "all the pieces"], ["1 to 6", "one of the six; on the board: put it there"], ["V", "the same as the one you look at"], ["Del", "take away what you look at"], ["Z", "undo"]]],
+	["Its place", [["Wheel", "turn, or a wall's next look"], ["Alt + Wheel", "turn a wall"], ["Ctrl + Wheel", "higher, lower"], ["Q", "hold it by its next point"], ["Shift + Q", "by the one before"], ["R", "let it find its own place"], ["X", "without snapping"]]],
 ]
 
 var _tabs: HBoxContainer

@@ -163,6 +163,15 @@ func _hang(g: Snap.Ghost) -> void:
 
 var stretch := Transform3D.IDENTITY
 
+## The corner he holds it by is lighter than the rest of it (points.gd); null: none.
+func light(w: Variant) -> void:
+	var v := Vector4(w.x, w.y, w.z, 1.0) if w != null else Vector4.ZERO
+	if v == _lit: return
+	_lit = v
+	for m: ShaderMaterial in [mat, mat_cut]: m.set_shader_parameter("lit", v)
+
+var _lit := Vector4.ZERO
+
 static func _cut(m: MeshInstance3D, c: Fit.Cut, k := "") -> void:
 	m.set_instance_shader_parameter("cutBox", c.box() if c != null and not Joinery.knows(k) else Vector4(-99, 99, -99, 99))
 	m.set_instance_shader_parameter("cutTop", c.top if c != null else Vector4(99, 0, 99, 0))

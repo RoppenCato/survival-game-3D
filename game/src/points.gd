@@ -2,7 +2,7 @@ class_name Points
 ## The points a piece can be held by (Robin, 2026-12-29: "Building pieces should have snapping points like in valheim, shifting with Q"): its corners, the middles of its edges, its middle, foot and top.
 ## Of itself a piece finds its place (snap.gd). The first press of Q takes it by hand: from then on the point he holds it by goes to that point of what stands which is nearest to where he looks, however
 ## he has turned it with the wheel; Q goes on to the next point, Shift and Q back. R, or another kind of piece, and it finds its place by itself again.
-## By hand a piece is always whole: nothing is cut to fit. The marks on the glass: src/ui/points.gd.
+## By hand a piece is whole but where another of its own kind begins (fit.gd). Which point it is shows on the piece itself, the edges that meet there lit (src/ui/points.gd).
 
 const NEAR := 1.25               ## so far from where he looks a point of what stands may be, and the piece goes to it
 const STAYS := 0.14              ## the point it is at keeps it until another is so much nearer
@@ -155,11 +155,63 @@ static func aim(K: Build.Kind, at: Snap.Sight, o: Vector3, d: Vector3, him: Vect
 	g.e = maxf(0.0, e)
 	return g
 
-## The marks on the glass: {"mine": the points of the piece in hand, "now": which of them, "theirs": those of the piece it goes to, "goes": where to, or null}; {} when it finds its place by itself.
-static func marks(X: Transform3D, K: Build.Kind) -> Dictionary:
+## The edges of the piece that meet in such a point: [a point on the edge that is shown, the way from there along the edge], in the piece's own axes, from the side he looks from (eye, in the same axes).
+## A corner has the edges that meet in it and the one through its thickness, the middle of an edge has the edge to both sides, a middle has a cross.
+static func edges(K: Build.Kind, i: int, eye: Vector3) -> Array:
+	var L := of(K)
+	var p := L[i]
+	var o := []
+	var n := Vector3.ZERO      # through its thickness, half of it
+	var c := Vector3.ZERO      # and how far aside the middle of its thickness lies
+	match K.fam:
+		"W", "E", "G": n = Vector3(0, 0, _thick(K))
+		"F", "f": n = Vector3(0, K.box_half[0].y, 0)
+		"R", "r", "H", "V": n = Vector3(0, 0.07, 0)
+		"P", "B", "I", "K":
+			var along := (L[L.size() - 1] - L[0]).normalized()
+			var u := along.cross(Vector3.UP if absf(along.y) < 0.8 else Vector3.BACK).normalized() * 0.11
+			var w := along.cross(u)
+			if i == 1:
+				var near := _nearest([u, -u], eye - p) + _nearest([w, -w], eye - p)
+				return [[p + near, along], [p + near, -along]]
+			var out := along if i == 0 else -along
+			for q: Array in [[u, w], [w, -u], [-u, -w], [-w, u]]: o.append([p + q[0] + q[1], -q[0].normalized() * 0.22 / LONG])
+			o.append([p + _nearest([u, -u], eye - p) + _nearest([w, -w], eye - p), out])
+			return o
+	if n != Vector3.ZERO:
+		if (K.fam == "F" or K.fam == "f") and K.dy0 > 0.0: c = Vector3(0, K.dy0 - K.box_half[0].y - p.y, 0) if p.y < K.dy0 else Vector3(0, -K.box_half[0].y, 0)
+		if n.dot(eye - p - c) < 0.0: n = -n
+	var at := p + c + n
+	var round_ := L.size() if K.fam != "E" else 6
+	if K.fam in ["F", "f"]: round_ = 8
+	elif K.thing != "": round_ = 9
+	var ring := K.fam not in ["S"] and (K.thing == "" or i > 0) and i < round_
+	if ring:
+		var first := 1 if K.thing != "" else 0
+		var m := round_ - first
+		for by in [1, m - 1]: o.append([at, (L[first + (i - first + by) % m] - p).normalized()])
+		var corner := absf((o[0][1] as Vector3).dot(o[1][1])) < 0.99
+		if K.thing != "": o.append([at, Vector3.UP])
+		elif corner: o.append([at, -n.normalized() * minf(1.0, n.length() * 2.0 / LONG)])
+	else: for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]: o.append([at, d * 0.7])
+	return o
+
+const LONG := 0.46         ## so far the light goes along an edge from the point
+
+static func _thick(K: Build.Kind) -> float: return 0.27 if K.k in Joinery.STONES else 0.15 if K.k in Joinery.LOGS else 0.09 if K.fam != "E" else 0.05
+
+static func _nearest(L: Array, to_: Vector3) -> Vector3: return L[0] if (L[0] as Vector3).dot(to_) > 0.0 else L[1]
+
+## The marks on the glass, in the world: {"edges": those of the point in hand, "theirs": those it goes to, "at": the point}; {} when it finds its place by itself.
+static func marks(X: Transform3D, K: Build.Kind, eye := Vector3.ZERO) -> Dictionary:
 	if pick < 0: return {}
-	var mine := PackedVector3Array()
-	for q in of(K): mine.append(X * q)
-	var theirs := PackedVector3Array()
-	if to != null and Build.of(to) != null: for q in of(to.K): theirs.append(to.X * q)
-	return {"mine": mine, "now": mini(pick, mine.size() - 1), "theirs": theirs, "goes": goes}
+	var i := mini(pick, of(K).size() - 1)
+	var world := func(Y: Transform3D, L: Array) -> Array: return L.map(func(q: Array) -> Array: return [Y * (q[0] as Vector3), Y.basis * (q[1] as Vector3)])
+	var theirs := []
+	if goes != null and to != null and Build.of(to) != null:
+		var L := of(to.K)
+		for j in L.size():
+			if (to.X * L[j]).distance_squared_to(goes) < 0.0025:
+				theirs = world.call(to.X, edges(to.K, j, to.X.affine_inverse() * eye))
+				break
+	return {"edges": world.call(X, edges(K, i, X.affine_inverse() * eye)), "theirs": theirs, "at": X * of(K)[i]}

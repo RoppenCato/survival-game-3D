@@ -12,6 +12,7 @@ enum {KEEP, POST, TONGUE, PEG, GONE, SPAN, OUTER, PLANK, BATTEN, STUD, BAY, BRAC
 const ROLES := ["keep", "post", "tongue", "peg", "gone", "span", "outer", "plank", "batten", "stud", "bay", "brace", "hole", "patch", "line", "wheel", "point", "plait", "clip", "stub", "long", "clamp", "leg", "baluster", "board", "nail", "joist"]
 ## How it ends on either side: OWN: with a post of its own, the ends of its logs free; BARE: against the post or the end of another; TURN: a stone wall goes on round the corner.
 enum {OWN, BARE, TURN}
+const ON_STONES := 4         ## added to how it ends on the left: it stands on a stone footing, and its sill goes down between the stones
 const TWO_BAYS := 1.30       ## a wall narrower than this has no stud in its middle
 const POSTS := 0.085         ## half a post
 const KEPT := 260            ## so many are kept; what stands keeps its own besides
@@ -33,21 +34,25 @@ static func shape(k: String, v: int, c: Fit.Cut = null, l := OWN, r := OWN) -> A
 		x1 = snappedf(minf(x1, c.x1), 0.01)
 		z0 = snappedf(maxf(z0, c.z0), 0.01)
 		z1 = snappedf(minf(z1, c.z1), 0.01)
+	var low := k in FRAME and l & ON_STONES != 0
+	l &= 3
 	if k in STONES or k in LOGS: pass
 	elif not k in FRAME:
 		l = OWN
 		r = OWN
 	if k == "daub" and v == 2 and x1 - x0 < TWO_BAYS: v = 1      # no room for the bare patch in the clay: the same without it
 	var name_ := "joined.%s.%d" % [k, v]
-	var key := "%s %d %d %d %d %d %d" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r]
+	var key := "%s %d %d %d %d %d %d %s" % [name_, roundi(x0 * 100), roundi(x1 * 100), roundi(z0 * 100), roundi(z1 * 100), l, r, low]
 	var m: ArrayMesh = _made.get(key)
 	if m != null: return m
 	var src := Data.mesh(name_)
 	if src == null: return Data.mesh("piece.%s.%d" % [k, v])
 	if _made.size() > KEPT: _made.erase(_made.keys()[0])
-	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r))
+	m = _put_together(src, name_, _lay_out(k, name_, src, Vector4(x0, x1, z0, z1), side, l, r, low))
 	_made[key] = m
 	return m
+
+static var _arrays := {}      ## the corners and faces of a shape, asked of the card once
 
 static func parts(src: ArrayMesh, name_: String) -> PackedFloat32Array:
 	if not _parts.has(name_): _parts[name_] = src.get_meta("parts")
@@ -55,7 +60,8 @@ static func parts(src: ArrayMesh, name_: String) -> PackedFloat32Array:
 
 ## Every part has a stretch and a shift along each axis; those that go are drawn together into one point, so the triangles stay as they are.
 static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array) -> ArrayMesh:
-	var a := src.surface_get_arrays(0)
+	if not _arrays.has(name_): _arrays[name_] = src.surface_get_arrays(0)
+	var a: Array = _arrays[name_].duplicate()
 	var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var P := parts(src, name_)
 	var out := PackedVector3Array()
@@ -81,7 +87,7 @@ static func _put_together(src: ArrayMesh, name_: String, L: PackedVector3Array) 
 # ---------------------------------------------------------------- where each part goes
 
 ## Three vectors for each part: its stretch, its shift, and between which x it is cut off (nought: nowhere).
-static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, side: float, l: int, r: int) -> PackedVector3Array:
+static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, side: float, l: int, r: int, low := false) -> PackedVector3Array:
 	var P := parts(src, name_)
 	var x0 := box.x
 	var x1 := box.y
@@ -258,6 +264,9 @@ static func _lay_out(k: String, name_: String, src: ArrayMesh, box: Vector4, sid
 						if absf(at) > 0.6 * side: o.x = off
 						elif at < x0 + 0.05 or at > x1 - 0.05: gone = true
 						if w < 0.4 * side and at > 0.0: gone = true
+		if low and lo.y < 0.03 and hi.y < 0.3 and hi.y - lo.y > 0.05:
+			s.y = (hi.y - lo.y + 0.09) / (hi.y - lo.y)
+			o.y = hi.y - hi.y * s.y
 		if gone:
 			s = Vector3.ZERO
 			o = Vector3(clampf(mid, x0, x1), minf(0.3, hi.y), (box.z + box.w) / 2.0 if role >= BOARD else 0.0)
@@ -292,8 +301,11 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 		var mine := reach(p, -1.0 if i == 0 else 1.0)
 		for q in R:
 			if q == p or absf(q.x - at.x) > 1.3 or absf(q.z - at.z) > 1.3: continue
+			if q.k == "found":
+				if frame and absf(q.y + q.K.dy0 - p.y) < 0.06: o.x |= ON_STONES
+				continue
 			if q.K.fam == "P":
-				if frame and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = BARE
+				if frame and Vector2(q.x - at.x, q.z - at.z).length_squared() < 0.004 and q.y < mine.x + 0.06 and q.y + float(q.K.w[0][3]) > mine.y - 0.06: o[i] = o[i] & ON_STONES | BARE
 				continue
 			if q.K.fam != p.K.fam: continue
 			var F := ends(q)
@@ -308,5 +320,5 @@ static func meets(p: Build.Piece, R: Array[Build.Piece]) -> Vector2i:
 				if not line and q.k == p.k and o[i] == OWN and (p.id < q.id or its != mine): o[i] = TURN
 			elif q.k in FRAME:
 				var both := mine.x <= its.x + 0.06 and mine.y >= its.y - 0.06
-				if not both or q.id < p.id: o[i] = BARE      # one post for the two: the taller wall's, or that of the one laid first
+				if not both or q.id < p.id: o[i] = o[i] & ON_STONES | BARE      # one post for the two: the taller wall's, or that of the one laid first
 	return o

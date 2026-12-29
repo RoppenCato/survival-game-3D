@@ -182,8 +182,8 @@ static func _sum(c: Knot) -> void:
 
 # ---------------------------------------------------------------- where he looks
 
-## The first ground or piece along the line of sight, no farther than he can reach; past his reach, the ground under the end of it.
-static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH) -> Sight:
+## The first ground or piece along the line of sight, no farther than he can reach; past his reach, the ground under the end of it. truly: by what is drawn of each piece; what is only nearly hit counts where nothing is.
+static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH, truly := false) -> Sight:
 	var chest := him + Vector3.UP
 	var t0 := maxf(0.0, (chest - o).dot(d)) * 0.9
 	var out := Sight.new()
@@ -196,7 +196,15 @@ static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH) -> Sight:
 		var hit := 1e9
 		var mid := o + d * (t0 + t1) / 2.0
 		var half := (t1 - t0) / 2.0
+		var true_ := 1e9
 		for p in Build.near(mid.x, mid.z, maxf(absf(d.x), absf(d.z)) * half + 3.0):
+			if truly and Build.ray(p, o, d, t0, minf(t1, true_), 0.35) < 1e9:
+				var u := Build.touch(p, o, d, minf(t1, true_))
+				if u >= t0 and u < true_:
+					true_ = u
+					hit = u
+					out.p = p
+			if true_ < 1e9: continue
 			var t := Build.ray(p, o, d, t0, minf(t1, hit), 0.02)
 			if t < hit:
 				hit = t

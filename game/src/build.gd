@@ -922,6 +922,36 @@ static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float
 		best = minf(best, a)
 	return best
 
+## The same on what is drawn of it, and not on its boxes: between two rails of a fence the look goes on. For what he takes down (Builder.wreck): what glows is what lies under the cross (Robin, 2026-12-29).
+static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
+	if p.mesh == null: return ray(p, o, d, 0.0, most, 0.0)
+	var t := _touch(p.mesh, p.X * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most)
+	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
+	if p.leaf_rid.is_valid(): t = minf(t, _touch(shape_of("leaf"), _leaf_at(p), null, false, o, d, most))
+	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), null, false, o, d, most))
+	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
+	if p.k == "floorP": t = minf(t, ray(p, o, d, 0.0, most, 0.0))
+	return t
+
+static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vector3, d: Vector3, most: float) -> float:
+	var tri := m.generate_triangle_mesh()
+	if tri == null: return 1e9
+	var inv := X.affine_inverse()
+	var from := inv * o
+	var way := (inv.basis * d).normalized()
+	for i in 8:
+		var hit := tri.intersect_ray(from, way)
+		if hit.is_empty(): return 1e9
+		var q: Vector3 = hit.position
+		var off := c != null and (q.y > c.top.x + c.top.y * q.x or q.y > c.top.z + c.top.w * q.x or not only_top and (q.x < c.x0 or q.x > c.x1 or q.z < c.z0 or q.z > c.z1))
+		if not off:
+			var t := (X * q - o).dot(d)
+			return t if t <= most else 1e9
+		from = q + way * 0.004
+	return 1e9
+
+static func _leaf_at(p: Piece) -> Transform3D: return Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52), p.X * Vector3(-0.51, 0, 0.03))
+
 static func fire_id(p: Piece) -> String: return "h%.1f%.1f" % [p.x, p.z]
 
 ## His fires that burn: where, how large, and whether he can cook there.
@@ -1036,7 +1066,7 @@ static func _lean(p: Piece) -> void:
 
 ## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
 static func _round(p: Piece) -> void:
-	if p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "E":      # its post serves the wall beside it, or that one needs its own again
+	if p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "E" or p.k == "found":      # its post serves the wall beside it, or that one needs its own again
 		for q in near(p.x, p.z, 2.4):
 			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid(): continue
 			var e := Joinery.meets(q, near(q.x, q.z, 1.6))
@@ -1098,8 +1128,8 @@ static func _pose(p: Piece) -> void:
 
 # ---------------------------------------------------------------- where he looks (snap.gd)
 
-static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0) -> Snap.Sight:
-	return Snap.look(o, d, him, reach)
+static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0, truly := false) -> Snap.Sight:
+	return Snap.look(o, d, him, reach, truly)
 
 static func aim(k: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant = null, free := false, was: Snap.Ghost = null, row: Piece = null) -> Snap.Ghost:
 	return Snap.aim(k, at, o, d, him, a, free, was, row)
