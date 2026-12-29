@@ -29,6 +29,9 @@ def about(q):
 
 
 for q in ROWS.values(): about(q)
+ROWS.setdefault('city_fireBasket_1', {'kind': 'basket', 'walls': [[-.01, 0., .01, 0., .36, -.1, 1.5]], 'lamps': [{'x': 0., 'y': 1.20, 'z': 0., 'yaw': 0.}]})      # tools/sculpt/city_fire.py
+# what burns in the streets from dusk to morning (Angus, GD, 2026-12-29: "with their pools of warm light on the cobbles ... Few enough that dark lanes remain between them")
+BURNS = {'lamp': {'e': 2.2, 'reach': 12., 'night': 1., 'seen': 140.}, 'basket': {'e': 3.6, 'reach': 18., 'night': 1., 'size': .72, 'seen': 420.}}
 
 # Until Murray, AD has made a kind, one of home water's stands in its place: (kind, its breadth, its depth). One table, so that it is easily changed.
 INSTEAD = {'narrow': ('house', 8., 10.), 'tall': ('house', 8., 10.), 'broad': ('house', 10., 10.), 'merchant': ('house', 10., 10.), 'poor': ('store', 4., 4.)}
@@ -108,7 +111,7 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
         if t['n'] in w.stock.shapes: w.row(t['n'], yaw_row(a + np.radians(t.get('yaw', 0.))), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
     for t in q.get('gates', []):                                       # its leaves, laid open
         w.row(t['shape'], yaw_row(a + np.radians(t['open'])), (at(t['x'], t['z'])[0], y + t['y'], at(t['x'], t['z'])[1]))
-    for t in q.get('lamps', []): w.v['lamps'].append({'x': at(t['x'], t['z'])[0], 'y': round(y + t['y'], 3), 'z': at(t['x'], t['z'])[1], **({'l': float(isle.i)} if isle else {}), **({'e': 1.1, 'reach': 10.} if q.get('kind') == 'lamp' else {})})
+    for t in q.get('lamps', []): w.v['lamps'].append({'x': at(t['x'], t['z'])[0], 'y': round(y + t['y'], 3), 'z': at(t['x'], t['z'])[1], **({'l': float(isle.i)} if isle else {}), **BURNS.get(q.get('kind'), {})})
     for t in q.get('lamps', []) if q.get('kind') == 'lamp' else []:      # a street's lantern: its horn panes shine after dusk, on all four sides
         for k in range(4):
             c, b = at(t['x'] + np.sin(k * np.pi / 2) * .125, t['z'] + np.cos(k * np.pi / 2) * .125), a + k * np.pi / 2
@@ -119,7 +122,44 @@ def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
 
 # What is ours to add inside Murray, AD's houses: beds [shape, x, y of the floor, z, turn] for whoever sleeps there, and other things [shape, x, y, z, turn].
 # In the hall the jarl's household sleeps on the raised floors along its walls, as was done; Onund on the dais behind his high seat (mine).
-INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]}}
+INSIDE = {'city_hall_1': {'beds': [('bedV', -4.6, 1.2, -13.68, 0), ('bedV', 4.52, 1.32, -6.7, 0), ('strawBed', -4.5, 1.32, -6.7, 90), ('strawBed', -4.5, 1.32, -3.3, 90)], 'things': [('rug', 0, 1.2, -11.9, 90), ('rug', 3.2, 1.32, -6.7, 0), ('loom', 4.3, 1.32, -2.9, 270), ('shelf', -2.9, 1.2, -14.55, 0)]},
+          # the keep: the guard's room, the jarl's own chamber, the look-out's
+          'city_keep_1': {'skip': ('wallHanging_1', 'wallHanging_2'), 'beds': [('strawBed', -3.1, 4.5, 3.75, 0), ('strawBed', 3.3, 14.5, 3.6, 0)],
+                          'things': [('bearRug', 0, 4.51, .2, 90), ('barrel', -3.5, 4.5, -3.6, 0), ('barrel2', -2.7, 4.5, -4.2, 30), ('grainBin', 3.3, 4.5, -3.8, 40), ('chest', 4.5, 4.5, 1.1, 270), ('stool', 1.9, 4.5, -.9, 0), ('roundShield_2', -4.6, 4.5, 1.2, 90),
+                                     ('bearRug', 0, 9.53, .3, 0), ('shelf', -4.9, 9.5, 1.0, 90), ('cradle', 1.5, 9.5, -3.9, 90), ('stool', 1.2, 9.5, .3, 0), ('chair', -3.4, 9.5, 3.5, 135), ('stool', -2.4, 9.5, 3.9, 0),
+                                     ('table', -.2, 14.5, 0, 0), ('stool', .9, 14.5, .7, 0), ('stool', -1.1, 14.5, -.6, 0), ('barrel', -3.6, 14.5, 3.5, 0), ('shelf', 4.9, 14.5, 1.0, 270), ('sackPile', -3.4, 14.5, -3.5, 40)]},
+          # the soup Osric has for whoever comes, by the door; hangings on the long walls, a cloth before the altar
+          'city_church_1': {'things': [('rug', 0, .32, -8.6, 90), ('rug', 0, .32, -5.6, 90), ('table', 2.9, .3, 5.2, 0), ('bench', 2.9, .3, 4.1, 0), ('basket', 3.7, .3, 3.4, 20), ('barrel', -3.6, .3, 5.9, 0), ('chest', -3.7, .3, 4.4, 90),
+                                       ('wallHanging_1', -4.1, 1.7, .2, 90), ('wallHanging_2', 4.1, 1.7, .2, 270), ('wallHanging_3', -4.1, 1.7, -4.4, 90), ('wallHanging_3', 4.1, 1.7, -4.4, 270)]},
+          'city_chapel_1': {'things': [('rug', 0, .32, -4.4, 0), ('chest', -1.3, .3, -7.2, 90), ('wallHanging_2', -2.4, 1.6, .4, 90)]}}
+
+
+def jambs(e, half, doors):
+    """A wall's ends as the game takes them: there they are round and reach on by the wall's half thickness, so that a thick one would close the doorway it ends at. Such an end is drawn in."""
+    A, B = np.array(e[:2], float), np.array(e[2:4], float)
+    L = float(np.hypot(*(B - A)))
+    if half < .25 or L < .05: return e
+    u, by = (B - A) / L, [0., 0.]
+    for d in doors:
+        a = np.radians(d['yaw'])
+        for k, p in enumerate((A, B)):
+            r = p - (d['x'], d['z'])
+            side, deep = r[0] * np.cos(a) - r[1] * np.sin(a), r[0] * np.sin(a) + r[1] * np.cos(a)
+            if -.08 < abs(side) - d['w'] / 2 < .25 and abs(deep) < half + .6: by[k] = half - .02
+    k = min(1., (L - .02) / max(1e-6, sum(by)))
+    A, B = A + u * by[0] * k, B - u * by[1] * k
+    return [round(float(v), 3) for v in (*A, *B)]
+
+
+def blocks(L):
+    """The solid blocks under a stair outdoors, as wide as the stair: in the game their round ends would stand out before the steps and hold him up, so each is its two sides and its lower end instead."""
+    for e in L:
+        A, B, h = np.array(e[:2], float), np.array(e[2:4], float), e[4]
+        if h < 1. or not .5 < e[6] < 5.:
+            yield e
+            continue
+        u = (B - A) / max(1e-6, float(np.hypot(*(B - A)))); v = np.array([-u[1], u[0]]) * (h - .15); t = u * .15
+        for P, Q in ((A + v + t, B + v - t), (A - v + t, B - v - t), (A + v + t, A - v + t)): yield [*(round(float(x), 3) for x in (*P, *Q)), .15, e[5], e[6]]
 
 
 def building(w, n):
@@ -136,7 +176,7 @@ def building(w, n):
     o['roofs'] = [[(v['x0'] + v['x1']) / 2, (v['z0'] + v['z1']) / 2, v['x1'] - v['x0'], v['z1'] - v['z0'], 0.]]
     row = lambda name, x, y, z, a=0., s=1.: [name, np.cos(a) * s, 0, -np.sin(a) * s, 0, s, 0, np.sin(a) * s, 0, np.cos(a) * s, x, y, z, 1, 1, 1, 0.]
     o['things'].append(row(n, 0, 0, 0))
-    for e in q.get('walls', []): o['walls'].append([*e[:4], max(.06, e[4]), e[6], e[5], 0.])
+    for e in blocks(q.get('walls', [])): o['walls'].append([*jambs(e[:4], e[4], q.get('doors', [])), max(.06, e[4]), e[6], e[5], 0.])
     for d in q.get('doors', []):
         if d['y'] > 1. or not d.get('open', True): continue
         a = float(np.radians(d['yaw']))
@@ -171,8 +211,11 @@ def building(w, n):
     s = q.get('smoke')
     if s: o['smokes'].append(dict(x=s['x'], y=s['y'], z=s['z']))
     for t in q.get('things', []):
-        if t['n'] not in stock.shapes: continue
+        if t['n'] not in stock.shapes or t['n'] in INSIDE.get(n, {}).get('skip', ()): continue
         a = float(np.radians(t.get('yaw', 0.)))
+        if t['n'].startswith('wallHanging'):                           # its face is to the room (in the rows of inn and keep it is to the wall)
+            r = min(q['rooms'], key=lambda r: abs((r['x0'] + r['x1']) / 2 - t['x']) + abs((r['z0'] + r['z1']) / 2 - t['z']))
+            if ((r['x0'] + r['x1']) / 2 - t['x']) * np.sin(a) + ((r['z0'] + r['z1']) / 2 - t['z']) * np.cos(a) < 0: a += np.pi
         o['things'].append(row(t['n'], t['x'], t['y'], t['z'], a, t.get('size', 1.)))
         src = stock.kinds.get(t['n'])
         if src and 'solid' in src[0] and t['y'] < y0 + .5:

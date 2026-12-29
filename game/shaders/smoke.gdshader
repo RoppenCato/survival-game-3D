@@ -16,5 +16,5 @@ void vertex(){
 void fragment(){
   float n=texture(uN,v*.12+q).r, n2=texture(uN,v*.31+q*3.).g, r=length(v)+(n-.5)*.55+(n2-.5)*.35; if(r>.92) discard;
   vec3 c=mix(smoke_col*vec3(.62,.64,.70),smoke_col*.95,smoothstep(-.35,.45,v.y+v.x*-.4+(n-.5)*.9));
-  c*=1.-.72*uNight; c+=vec3(.62,.25,.07)*over_fire*uNight*exp(-k*26.*.55)*(.5+n); ALBEDO=mix(c,uFogC,k*.4); ALPHA=smoothstep(0.,.05,k)*(1.-smoothstep(.45,1.,k))*.34*nr*much*(1.-smoothstep(.18,.92,r));
+  c*=1.-.62*uNight; c+=vec3(.62,.25,.07)*over_fire*uNight*exp(-k*26.*.55)*(.5+n); ALBEDO=mix(c,uFogC,k*.4); ALPHA=smoothstep(0.,.05,k)*(1.-smoothstep(.45,1.,k))*.34*nr*much*(1.-smoothstep(.18,.92,r));
 }
