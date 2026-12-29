@@ -280,6 +280,7 @@ static func _bare(s: String) -> String:
 	return s.substr(s.find(") ") + 2) if s.begins_with("(") else s
 
 static func words(q: Variant) -> Array:
+	if not Waters.at_home(): return Ch2.words(q)      # Eadric is met in both waters, and deals only in the south
 	match q.n:
 		"Old Aslak": return _aslak()
 		"Hallveig": return _hallveig()
