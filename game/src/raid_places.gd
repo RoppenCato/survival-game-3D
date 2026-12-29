@@ -18,7 +18,7 @@ const MORE := {
 	"skarvik": {"hoard": [4, 2], "wealth": 40, "also": [{"x": 8.30, "z": -13.05, "label": "Take the purse", "in": {"silver": 5}, "shape": "purse", "on": true}]},
 	# "dogs over its silver" (Lorne, LD)
 	"alderholt": {"rare": [0, 0.2], "folk_at": {1: [-15.0, 14.0, [[-15.0, 14.0], [-9.0, 8.0], [2.0, 9.0]]]}, "dogs": [[10.5, -4.4, 0.4], [6.4, -3.0, 0.0]], "hoard": [5, 2], "sheep": [[-9.0, 27.0], [-3.0, 34.0], [4.0, 30.0], [6.0, 38.0], [-6.0, 39.0], [0.0, 41.0]]},
-	"kirkholm": {"hoard": [5, 1], "chest_in": {0: {"silver": 6}}, "great": [["cross", 9.2, -4.2, 1.57]]},
+	"kirkholm": {"hoard": [5, 1], "chest_in": {0: {"silver": 6}}, "great": [["cross", 9.28, -4.4, 1.57]]},
 	# "two men and a horn"
 	"havrestad": {"rare": [0, 0.35], "horn": ["spearman"], "dogs": [[-8.0, 2.0, 0.4]], "hoard": [10, 3], "chief": "asser"},
 	# eight of its eleven were awake at midnight and all of them fighting men. Two carry bales by day and have cudgels, two are away by night

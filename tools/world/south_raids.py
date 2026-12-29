@@ -170,25 +170,28 @@ def lammey(w, i):
 # ---------------------------------------------------------------- Kirkey
 
 def kirkey(w, i):
-    """One church, one path, and the sea all round. It is never locked; the cellar is behind it, dug into the hill."""
+    """One church, one path, and the sea all round. It is never locked; the cellar is behind it, dug into the hill. The church is older and poorer than the town's and lies as churches do, its altar to the east;
+    folk go in on the south side."""
     y = i.level((738, 492, 21.), edge=12.)
     K = Guarded(w, i, 'kirkholm', 'farm', (738, 494), 4, r=54., plan='hunt', wealth=80, fits=3)
-    kit.special(w, K.p, 'church', 741, 488, 0, y=y, name='church', what='priest')
+    kit.special(w, K.p, 'oldchurch', 738.2, 489.6, 270, y=y, name='church', what='priest')
     K.lots['church'] = K.p.lots[-1]
     K.house('priests', 'city_broad_2', 716, 503, 60, what='priest').house('guest', 'city_narrow_4', 762, 505, 285, what='farmer')
     i.level(Box(742, 470, 7, 7, 0), y - 2.2, edge=2.)
     K.house('cellar', 'store', 742, 470, 180, y=y - 2.2)
-    K.props(('runestone_2', 733, 504, 0), ('bench', 748, 495.4, 0), ('well', 728, 510, 200), ('kitchenPlot', 707, 498, 60), ('kitchenPlot', 708.6, 494.6, 60), ('beeSkeps', 713, 492, 30))
+    K.props(('runestone_2', 733, 504, 0), ('bench', 740.6, 494.6, 0), ('well', 728, 510, 200), ('kitchenPlot', 707, 498, 60), ('kitchenPlot', 708.6, 494.6, 60), ('beeSkeps', 713, 492, 30))
     for u, v, t in ((752, 502, 5), (755, 498, -8), (749.5, 505, 12), (757, 503.5, 0), (746, 507, 8), (753, 507.6, -5)): i.put(any_('graveMound_1', 'graveMound_2'), u, v, t, .6)
     i.wall([(724, 512), (745, 514), (764, 512)], 'low'); i.wall([(768, 498), (766, 480), (754, 474)], 'low')
-    K.chest('church', 7.6, 0, 'Take the silver from the altar', silver=26).chest('cellar', -.8, -.8, 'Feel behind the casks', True, silver=14).chest('priests', 2.4, -1.6, 'Open the chest', silver=4, leather=2)
-    K.great('chest', 'church', 6.4, -2.2, 270).great('barrel', 'cellar', .7, -.7).great('barrel', 'cellar', .7, .5).great('crate', 'church', -7, -2.4)
+    K.chest('church', .46, -8.92, 'Take the silver from the altar', silver=26).chest('cellar', -.8, -.8, 'Feel behind the casks', True, silver=14).chest('priests', 2.4, -1.6, 'Open the chest', silver=4, leather=2)
+    K.row['chests'][0]['shape'] = 'chalice'          # it stands on the altar and is seen (raid_dress.gd); the cross beside it is in raid_places.gd
+    K.great('chest', 'church', 1.5, -6.9, 180).great('barrel', 'cellar', .7, -.7).great('barrel', 'cellar', .7, .5).great('crate', 'church', 2.75, 4.45, 180)
     x, z = K.door('church', 2.4)
     K.man('spearman', x, z, 0, [(752, 494), (762, 496), (744, 504)], night=True)
     K.row['hill'] = {'after': 180, 'at': K.to(676, 476), 'men': ['axeman', 'spearman', 'axeman', 'farmer', 'farmer']}      # those who come from over the hill when they have heard the bell
     K.folk(x + 3, z + 1.6, False, 'pray', None, bed=('priests', 0)).folk(712, 497, False, 'home', 'interact', bed=('priests', 1)).folk(735, 509, False, 'away', None, [(745, 509)], bed=('guest', 0))
     K.ways((*beach(i, 752, 455, 180), 0), (690, 505, 90), [(690, 470), (800, 470)])
-    i.road([beach(i, 752, 455, 180), (752, 455), (757, 474), (758, 492), (748, 498), (740, 498)], 2., 'gravel', steep=.35, keep=False)
+    i.road([beach(i, 752, 455, 180), (752, 455), (757, 474), (758, 492), (748, 498), (738, 498), (734.8, 495.6)], 2., 'gravel', steep=.35, keep=False)
+    i.path([(738, 499), (729, 496), (730.6, 489.6)])
     i.path([(738, 500), (722, 508), (700, 498), (676, 480), (664, 474)])
     i.field(698, 474, 22, 14, 'plough', -8)
     hedge(i, [(684, 484), (710, 486)], trees=.03)
@@ -320,7 +323,7 @@ def vestrey(w, i):
         L += houses(V.p, line, K, side, back=(.4, 1.6), gap=(1.4, 4.), start=1.5, turn=5., what=('merchant', 'fisher', 'smith', 'weaver'))
     for k, q in enumerate(L): V.lots[f'h{k}'] = q
     farmyard(V.p, L, .35)
-    V.props(('well', -1199, 14, 40), ('stall_1', -1188, 13, 200), ('stall_2', -1199, 2, 60), ('stall_1', -1201, 7, 95), ('dragonPost', -1184, -21, 0), ('dragonPost', -1176, -21, 0), ('netRack', -1236, 34, 30), ('fishRack', -1228, 38, 100), ('cart', -1186, 17, 80), ('brineTub', -1230, 32, 0))
+    V.props(('well', -1199, 14, 40), ('stall_1', -1194.6, .4, 14), ('stall_2', -1199, 2, 60), ('stall_1', -1201, 7, 95), ('dragonPost', -1184, -21, 0), ('dragonPost', -1176, -21, 0), ('netRack', -1236, 34, 30), ('fishRack', -1228, 38, 100), ('cart', -1186, 17, 80), ('brineTub', -1230, 32, 0))
     heap(V.p, -1226, 32, GOODS, 1.6, 5)
     rich = [k for k, q in V.lots.items() if k[0] == 'h' and q[0]['rooms'] and any(t[0].startswith('city_') for t in q[0]['things'][:1])]
     V.chest('hall', 9.2, -2.6, "Open Hemming's chest", silver=34, copperBar=4, ironBar=2).chest('guards', 4., -1.8, 'Feel under the straw: their pay', True, silver=18)

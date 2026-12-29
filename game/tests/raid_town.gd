@@ -220,10 +220,14 @@ func church() -> void:
 	var c: Variant = null
 	for q: Dictionary in RaidLoot.great: if q.k == "cross": c = q
 	if not want(c != null, "a silver cross stands in the church"): return
+	for q: Dictionary in RaidLoot.great + [RaidLoot.chests[0]]: want(Houses.room_at(q.at.x, q.at.z) != null, "%s lies under a roof" % q.get("label", q.get("k", "")))      # until 2026-12-29 the altar's silver, the cross and the chest lay in the grass by its wall
 	want(not WaysIn.bars.any(func(b: Dictionary) -> bool: return Vector2(b.x - c.at.x, b.z - c.at.z).length() < 16.0), "its door is not locked")
 	want(await trek(Vector2(c.at.x, c.at.z), 1.5, 90.0), "one walks in to it")
 	await pic("church", {"dist": 4.0})
-	want(await use("Take"), "and takes it: %s" % label())
+	if label().begins_with("Take the silver"):      # both stand on the altar
+		await use("Take the silver")
+		await secs(1.0)
+	want(await use("Take the cross"), "and takes it: %s" % label())
 	await secs(1.5)
 	await pic("cross", {"yaw": 2.8, "dist": 3.4, "pitch": 0.15})
 	var pr := Raid.men.filter(func(m: RaidMen) -> bool: return m is RaidFolk and m.b.K.n == "Priest")
