@@ -44,6 +44,12 @@ code. `node studios/lore/check.js` fails when a condition is used that is not on
 | `home` | on that stone's ground a bed under a roof, and a fire | |
 | `stage:karve:n` | so many of the ship's three stages are built | |
 | `sailed` | past the last island with the ship | |
+| `raided:place`, `raided:any` | **NEW.** he has sailed from it with something taken there; `any`: from the first such place | |
+| `hird:n` | **NEW.** so many fellows are his now (asked now, as `has`) | |
+| `forged` | **NEW.** he has made his first thing at an anvil | |
+| `launched` | **NEW.** a ship from a yard of his own floats | |
+| `showed:who:what` | **NEW.** he has shown somebody something (Skuli the sun at noon) | |
+| `rune:world` | **NEW.** he has taken the rune of the cairn on Vardey | |
 | `start` | always: a new game | |
 
 `seen:shadow` belongs to no quest: something great has gone under him (`deep.gd`; not the fish), and folk may speak of it (`Ch1._topics`).
@@ -122,6 +128,52 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 | `made:fishSoup` | `make`, `fishSoup` |
 | `made:smokedFish` | `make`, `smokedFish` |
 | `talk:eadric:talk` | the first word with Eadric |
+
+## Chapter 2, all of them NEW (2026-12-29)
+
+None of these is made yet. `end` in a quest says over whom the `?` stands when it ends with somebody else than `mark` (the bell).
+
+| Condition | What makes it true |
+| --- | --- |
+| `landed:akkerey` | he stands on the south's great island |
+| `seen:steinborg` | the city's name has been shown |
+| `talk:onund:terms` | the first talk with Onund. Lines `line.onund.terms` |
+| `raided:any` | the first raid is reckoned up: he sailed with something |
+| `talk:onund:after` | the first talk with him after a raid. Lines `line.onund.after` |
+| `hird:3` | three fellows |
+| `talk:onund:hemming` | `talk:onund:after` and three fellows, then the next talk. Lines `line.onund.hemming` |
+| `raided:vesterborg` | as above, from the walled town |
+| `held:copperOre` | the first ore in the bag (Earl's key; if it is named otherwise, tell me) |
+| `held:copperBar` | the first bar |
+| `talk:arnor:copper` | Arnor at the hero's home, with ore or a bar in the bag; the smithy's pieces can be built from then on. Lines `line.arnor.copper` |
+| `forged` | the first thing made at an anvil |
+| `landed:kaldey` | he stands on the north's long island |
+| `seen:skuggaby` | the town's name has been shown |
+| `talk:grima:pact` | the first talk with Grima. Lines `line.grima.pact` |
+| `talk:mosa:need` | the first talk with Mosa in the Warm Hall, after Grima's. Lines `line.mosa.need` |
+| `held:apple` | the first apple in the bag (NEW thing: bought or picked at Epleton) |
+| `gave:apple:mosa` | Mosa, with an apple in the bag. Lines `line.mosa.apple` |
+| `talk:mosa:lodger` | the next talk after the apple. Lines `line.mosa.lodger` |
+| `killed:brute` | the brute of the caves dead by him |
+| `talk:mosa:paid` | Mosa, when the brute is dead: she pays. Lines `line.mosa.paid` |
+| `talk:grima:hill` | Grima, after Mosa has paid. Lines `line.grima.hill` |
+| `seen:thurs` | the thurs has been seen up and walking |
+| `killed:thurs` | dead by him |
+| `talk:arnor:onund` | Arnor, once he has met Onund. Lines `line.arnor.onund` |
+| `held:thorgunnaKeys` | Onund gives them when asked about that night (NEW thing). Lines `line.onund.night` |
+| `gave:thorgunnaKeys:arnor` | Arnor, with the keys in the bag. Lines `line.arnor.keys` |
+| `talk:alfric:ships` | the first talk with Alfric on the quay. Lines `line.alfric.ships` |
+| `seen:vrakey` | he has come up to the wreck in the ice |
+| `talk:alfric:told` | Alfric, after that. Lines `line.alfric.told` |
+| `talk:osric:bell` | Father Osric, the second talk; the bell is his to carry (NEW thing). Lines `line.osric.bell` |
+| `gave:bell:grima` | Grima, with the bell. Lines `line.grima.bell` |
+| `talk:skuli:noon` | Skuli, once he has joined. Lines `line.skuli.noon` |
+| `showed:skuli:noon` | Skuli beside him ashore in the south or at home, between eleven and one, the sky clear. Lines `line.skuli.sun` |
+| `talk:rane:yard` | Rane in Tarwick, the first talk. Lines `line.rane.yard` |
+| `launched` | a ship from a yard of his own floats |
+| `heard:cairn` | a clue told in Skuggaby, as in home water. Lines `rumour.vardey.cairn` |
+| `seen:vardey` | he has come up to the cairn |
+| `rune:world` | he has taken its rune |
 
 ## A game begun at chapter 1
 
