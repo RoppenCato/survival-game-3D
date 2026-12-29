@@ -214,6 +214,9 @@ func dress(w: Dictionary) -> void:
 				fig.put_on(n)
 			fig.parts[n].visible = true
 		if P.has("dye"): fig.tint(P.dye[0], Garb.colour(w.get(g + "_dye", P.dye[1])))
+		if P.has("also"):      # a hood's cape is out of sight under a cloak, and the folds lie on its collar
+			fig.tint(P.also, Garb.colour(w.get(g + "_dye", P.dye[1])))
+			fig.parts[P.also].visible = not w.get("cloak")
 	var H: Dictionary = Garb.PIECE.get(w.get("hood"), {})
 	for n: String in ["body", "face"]: fig.parts[n].mesh = Fig.helmed(fig.S.meshes[n], H.has("curtain")) if H.has("helm") else fig.S.meshes[n]
 	var glove: bool = w.get("hands") == "furGloves"
@@ -226,12 +229,16 @@ func dress(w: Dictionary) -> void:
 	hang.coat = {"reindeerCoat": 0.045, "trollCoat": 0.045}.get(w.get("tunic"), 0.02) if thick else 0.0
 	hang.between = w.get("cloak") in ["woolCloak", "jarlCloak"]      # wide cloths: held off him between their chains too
 	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
-	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", -0.034 if w.get("cloak") else 0.0)      # its collar over the cloak, before and behind
+	if w.get("hood") == "woolHood":      # it lies outside his coat, on his cloak's collar, and out of sight under one of fur
+		if w.get("cloak") == "jarlCloak": fig.parts.woolHood.visible = false
+		for n: String in ["woolHood", "woolHood_cape"]: fig.parts[n].set_instance_shader_parameter("swell", (0.010 if thick else 0.014 if wolf else 0.006 if w.get("tunic") else 0.0) + (0.006 if w.get("cloak") else 0.0))
 	if not w.get("cloak"): hang.still_capes()
-	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
+	hides = true if w.get("hood") and (H.is_empty() or H.has("tuck")) else false
+	hang.tuck(hides)
 	_out()
 	fists()
 
+var hides := false                 ## his hair is out of sight in a hood that is up
 var _garb: Array[String] = []      ## the meshes of the newer clothes that he has had on
 
 const SHEATH := {"ironSword": "scabbard", "plainSword": "scabbard", "waveSword": "scabbardBronze", "jarlSword": "scabbardJarl", "seax": "sheathSeax", "shortSeax": "sheathSmall"}      ## what each blade is worn in; it lies as the blade does (tools/sculpt/scabbards.py)
@@ -888,7 +895,7 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	sling.hang(sling.shield, "arm", "shieldLow" if in_hand.has("shieldLow") else "shieldBack", Sling.ROUND.shield)
 	sling.hang(sling.quiver, "back", "quiverHip", Sling.ROUND.quiver)
 	fig.pale(real)
-	if not wear.get("hood"): hang.swing_hair(dt)
+	if not (hides or Garb.PIECE.get(wear.get("hood"), {}).has("helm")): hang.swing_hair(dt)
 	if wear.get("cloak"): hang.swing_cape(dt, swim, _under if down or F and fixed.get("lie") else Callable())
 	_face(dt)
 
