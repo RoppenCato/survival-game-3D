@@ -70,7 +70,7 @@ func build() -> void:
 		_hues.append(b)
 	_fight = button(self, "Fight", go_at_it)
 	_fight.add_theme_font_size_override("font_size", 28)
-	for q: Array in [["Round after round", _rounds], ["Settings", func() -> void: UI.open("menu")], ["Start screen", _to_start], ["Runes", func() -> void: UI.open("runes", "try")]]:
+	for q: Array in [["Round after round", _rounds], ["Settings", func() -> void: UI.open("menu")], ["Start screen", _to_start], ["Runes", func() -> void: UI.open("runes")]]:
 		var b := button(self, q[0], q[1])
 		b.name = String(q[0]).to_pascal_case()
 
@@ -315,8 +315,8 @@ func _paint(c: Control) -> void:
 	UiLook.nine(c, "plaque", Rect2(o.x + W / 2.0 - w / 2.0, o.y - 20.0, w, 46.0))
 	UiLook.write(c, "The arena", Vector2(o.x + W / 2.0, o.y + 12.0), 26, UiLook.GOLD, UiLook.bold, 0.5)
 	for q: Array in _heads: UiLook.write(c, q[0], q[1], 18, UiLook.OCHRE, UiLook.bold)
-	var on := UiRunes.places().filter(func(p: String) -> bool: return Arena.O.runes.on.has(p))      # those he tries (src/ui/runes.gd), beside their button
-	for i in on.size(): UiRunes.stone(c, Arena.O.runes.on[on[i]], o + Vector2(L + 452.0 + i * minf(26.0, 140.0 / on.size()), H - 67.0), 46.0, 1.0)
+	var on: Array = Arena.O.runes.on      # those he tries (src/ui/rune_try.gd), beside their button
+	for i in on.size(): UiRuneFlap.stone(c, on[i], o + Vector2(L + 452.0 + i * 36.0, H - 67.0), 46.0)
 	for q: Array in _words: UiLook.write(c, q[0], q[1], 18, UiLook.OCHRE, UiLook.bold)
 	for y: float in ([297.0, 552.0, 684.0] if leaf in ["foes", "trolls"] else [684.0]): c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
 	if leaf == "wear":

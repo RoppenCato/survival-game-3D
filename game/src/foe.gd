@@ -58,7 +58,6 @@ var dust := 0.0
 var wary := 0.0           ## it has heard something, and stands listening
 var eats := true          ## its head is down in the grass while it stands
 var fire := 0.0           ## it burns this long yet
-var marks := {}           ## what his runes have left on it: dazed, bleeding, afraid (src/rune_marks.gd)
 var _flames: Array[MeshInstance3D] = []
 var _glow: Variant = null      ## its light among the fires (Lights.Source; said so, the scripts would load in a ring)
 var _lit := 0.0
@@ -294,7 +293,7 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	by_him = o.has("him")
 	var u := Vector3(p.x - from.x, 0.0, p.z - from.z)
 	u = u.normalized() if u.length() > 0.01 else Vector3(sin(yaw), 0.0, cos(yaw))
-	if K.has("block") and o.has("sly") and RuneMoves.unseen <= 0.0 and Foes.behind(self, from):
+	if K.has("block") and o.has("sly") and Foes.behind(self, from):
 		_on_shield(u, hard)
 		# nothing of the blow comes through (Robin, 2026-12-28), but some weapons are made to be rid of a shield: the mace's weight tires the arm behind it, and an axe's beard, the second time, has its rim
 		if o.has("crush") and bal_up(o.crush): Fight.slow("break")
@@ -309,7 +308,6 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 			Bits.burst("chip", p - u * 0.5 + Vector3(0, 1.15, 0), 6, 0.2, 1.1, -u * 1.2)
 		return "held"
 	var unaware := calm()
-	if o.has("him"): dmg = RuneMoves.strikes(self, dmg, o)
 	if brain: dmg = brain.hit(dmg, from, o, unaware)
 	elif o.has("sly") and unaware: dmg *= 1.7
 	hp -= dmg * _mail(o)
@@ -557,7 +555,6 @@ func tick(dt: float) -> void:
 			return
 	else:
 		if fire > 0.0: _burning(dt)
-		if marks: RuneMarks.tick(self, dt)
 		_stay(dt)
 		var m: Array = _thinks(dt) if brain else Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
 		if off:

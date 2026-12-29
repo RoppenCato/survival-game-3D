@@ -241,7 +241,6 @@ static func press(on := true) -> void:
 	lmb = on
 	if not on: return
 	if rmb and shoots(): _loose()
-	elif rmb and hand_kind() in ["spear", "throw"] and RuneMoves.guard_first(): bash()
 	elif hand_kind() == "throw" or rmb and hand_kind() == "spear": throw_it()
 	elif rmb and not Main.it.hero.down: bash()
 	else: swing()
@@ -402,9 +401,9 @@ static func swing() -> void:
 		"on": func() -> void: chain_t = FEEL.chain,
 		"done": func() -> void:
 			_face(null)
-			if lmb and not RuneMoves.winds(k): swing()
+			if lmb and not k in HELD: swing()
 			elif lmb: wind = 0.001}
-	if k in HELD or thing == null and RuneMoves.winds(k): o.waits = true
+	if k in HELD: o.waits = true
 	o.merge(s)
 	h.act(n if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "arm": A, "m": 1.5 if last else 1.0, "big": last, "foe": foe, "thing": thing, "tool": tool, "met": [], "main": foe}
@@ -434,7 +433,7 @@ static func _heavy() -> void:
 	o.merge(s)
 	h.act("heavy" if s.has("track") else "idle", o)
 	_cut = {"o": h.one, "kind": k, "arm": A, "m": 2.4 if full else 1.6, "big": true, "full": full, "foe": foe, "thing": null, "tool": in_hand(), "met": []}
-	RuneMoves.heavy()
+	RuneCombat.heavy(_cut)
 
 # ---------------------------------------------------------------- the blow out of a leap
 
@@ -613,6 +612,7 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 	var o := {"sly": true, "him": true}
 	for m: String in ["hook", "crush"]: if A.has(m): o[m] = A[m]
 	if _cut.kind != "spear" and _cut.kind != "fist": o.along = _along
+	RuneCombat.breaks(q, _cut, u)
 	var r := q.hurt(dmg, h.p, A.k * (0.85 if not big else 1.9 if _cut.get("full", true) else 1.7), o)
 	var dealt := maxf(0.0, was - maxf(0.0, q.hp))
 	stat.dealt += dealt
@@ -627,6 +627,7 @@ static func _bite(q: Foe, at: Vector3, part := 1.0) -> void:
 		_told_of_shields()
 		return
 	if opened: win_back(dealt)
+	if h.one.has("leap"): RuneCombat.leapt(q, _cut)
 	if hammer > 1 and not big: hammer = maxi(1, hammer)
 	var fell := r == "dead"
 	if not fell and q.bal_up((26.0 if big else 11.0) * A.get("bal", 1.0)): slow("break")
@@ -687,9 +688,6 @@ static func _strike_thing(thing: Variant, tool: Variant) -> void:
 static func win_back(dealt: float) -> void:
 	if back <= 0.0 or dealt <= 0.0: return
 	var q := minf(back, dealt * FEEL.back)
-	if Runes.on("bloodDebt"):
-		Runes.used("bloodDebt")
-		Runes.tells("bloodDebt", 1.5)
 	back -= q
 	heal_to(minf(Play.max_hp(), hp() + q))
 
@@ -701,7 +699,6 @@ static func bash() -> void:
 		_want_bash = FEEL.keep
 		return
 	_want_bash = 0.0
-	if RuneMoves.guard(): return
 	if not tire(COST.bash * (item(Play.S.gear.get("shield")).get("breath", 1.0) if shielded() else 1.0)): return
 	var foe := target(BASH.reach + 0.5)
 	var foot := not torch_lit() and not shielded()
@@ -761,6 +758,7 @@ static func _bash_lands() -> void:
 		if fire and q.alive: q.burn(3.0)
 		for w: Foe in Beasts.list:   # one he is thrown into staggers with him
 			if w != q and w.alive and not w.team and w.K.has("man") and not w.K.has("boss") and w.p.distance_to(q.p + u * 0.8) < 0.9: w.stagger(0.45)
+	RuneCombat.bashed()
 	if any:
 		if not foot: Snd.say("block", 0.9, 0.7)
 		Snd.say("thud", 1.0 if foot else 0.7, 1.05 if foot else 0.9)
@@ -797,13 +795,11 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	elif d < item(Play.S.gear.get("tunic")).get("firm", 0.0) and not heavy and not A.has("ring") and not A.has("charge"): _shrugged(b, u)
 	else: _hit(d, b, u, A)
 	stat.taken += d
-	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
-	_back_t = Runes.owed_for(FEEL.back_t)
-	if not up: Runes.struck()
-	else: RuneGifts.caught(b)
+	back = minf(back + d * 0.5, 40.0)
+	_back_t = FEEL.back_t
 	heal_to(hp() - d)
 	Fight.ask(UI, "dirty")
-	if hp() <= 0.0 and not RuneGifts.unfallen():
+	if hp() <= 0.0:
 		heal_to(0.0)
 		_die()
 	return "block" if up else "hit"
@@ -835,13 +831,14 @@ static func _parried(b: Foe, u: Vector3) -> void:
 	Edge.strike(at, 1.0)
 	Bits.burst("spark", at, 20, 0.0, 1.2, -u * 1.2)
 	Foes.falter(Foes.WAYS.shock, Foes.WAYS.shock_t, b)
+	RuneCombat.parried(b)
 	Fight.ask(UI, "flash", ["parry"])
 
 static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	var h: Hero = Main.it.hero
 	var sh := shielded()
 	var S := item(Play.S.gear.get("shield")) if sh else {}
-	d *= (Runes.guard(S.get("guard", THROUGH.shield)) if sh else THROUGH.bare) * (1.6 if heavy else 1.0)
+	d *= (S.get("guard", THROUGH.shield) if sh else THROUGH.bare) * (1.6 if heavy else 1.0)
 	tire((COST.block * S.get("breath", 1.0) if sh else COST.block_bare) * (1.8 if heavy else 1.0))
 	Snd.say("block", 1.1 if heavy else 1.0, 0.85 if heavy else 1.0)
 	hold(FEEL.stop.block)
@@ -946,7 +943,7 @@ static func slipped(b: Foe) -> void:
 	b.bal_up(30.0)
 	Play.S.st = minf(Play.max_st(), Play.S.st + COST.dash)
 	# what tells it: dust stands where his feet were, and whoever struck goes on after his own blow and has no other ready
-	var was: Vector3 = h.p - Vector3(h.dash.x, 0.0, h.dash.z) * Hero.MOVE.dash * h.dash.t
+	var was: Vector3 = h.p - Vector3(h.dash.x, 0.0, h.dash.z) * Hero.MOVE.dash * h.dash.t * float(h.dash.get("k", 1.0))
 	var u := Vector3(was.x - b.p.x, 0.0, was.z - b.p.z).normalized()
 	Bits.cloud(was, -u, 0.9)
 	b.overreach(u)
@@ -954,7 +951,6 @@ static func slipped(b: Foe) -> void:
 static func dash() -> void:
 	var h: Hero = Main.it.hero
 	_drop()
-	if RuneMoves.dash(): return
 	if h.dash:
 		_want_dash = 0.18
 		return
@@ -973,7 +969,7 @@ static func killed(b: Foe) -> void:
 	Play.hurt()
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
-	if b.by_him: RuneGifts.fell(b)
+	if b.by_him: RuneCombat.fell(b)
 
 # ---------------------------------------------------------------- the bow: let go, the arrow flies and drops, and stays where it strikes
 
@@ -1134,7 +1130,6 @@ static func _send(o: Dictionary) -> void:
 	o.m.global_transform = _pose_of(o)
 	_arrows.append(o)
 	_streak(o)
-	RuneMoves.shot(o)
 
 const SEEN := 1.35         ## an arrow in the air is drawn so much larger than it is: at its true size nobody saw it (Robin, 2026-12-28)
 
@@ -1261,7 +1256,6 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 		var m: Variant = Beasts.met(was, a.p, 0.10 if a.has("own") else 0.0)
 		if m and (s.is_empty() or s0.distance_to(was.lerp(a.p, m.t)) < s0.distance_to(s.at)):
 			a.p = was.lerp(a.p, m.t)
-			if a.has("rune"): RuneMoves.shot_in(a, m.b, u)
 			if a.has("own"):
 				_thrown_in(a, m.b, u)
 				return false
@@ -1271,11 +1265,9 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1 and Ice.at(a.p.x, a.p.z) <= 0.0 and (s.is_empty() or s.at.y < sea):
 		Bits.splash(a.p.x, a.p.z, 0.35)
 		Snd.at("splash", a.p, 0.4)
-		if a.has("rune"): RuneMoves.shot_in(a, null, u)
 		return true
 	if s.is_empty(): return false
 	a.p = s.at
-	if a.has("rune"): RuneMoves.shot_in(a, null, u)
 	var stays: bool = s.what == "ground" or s.what == "wood" and not a.has("spent")
 	if stays and not a.has("spent") and a.has("own"): stays = Flight.in_reach(s.at)
 	if not stays:      # stone turns it away, so does a roof; and what he threw does not hang where he cannot come to it
@@ -1343,6 +1335,7 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	if how == "dead":
 		_felled(b, false)
 		Fight.ask(Play, "did", ["felled:" + a.it])
+	else: RuneCombat.nails(b, u)
 
 ## Where it stays: its point or its edge in the wood or the ground.
 static func _comes_to_rest(a: Dictionary, what: String, u: Vector3) -> void:
@@ -1390,6 +1383,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	Snd.at(_either("stick_flesh", "arrow"), a.p, 0.7)
 	hold(FEEL.stop.arrow)
 	Bits.wound(a.p, u)      # what is struck shows it, not the glass (Robin, 2026-12-29: blood from what one hits "instead of a flash on the screen")
+	RuneCombat.nails(b, u)
 	# it goes where that part of the body goes
 	a["in"] = true
 	a.m.scale = Vector3.ONE
@@ -1780,8 +1774,7 @@ static func tick(dt: float, real: float) -> void:
 	if _want_throw > 0.0:
 		_want_throw -= real
 		if h.dash.is_empty() and _free(h.one):
-			if rmb and RuneMoves.guard_first(): bash()
-			else: throw_it()
+			throw_it()
 	if _want_dash > 0.0:
 		_want_dash -= real
 		if h.dash.is_empty(): dash()
@@ -1877,7 +1870,7 @@ static func _hold_ready(h: Hero, I: Hands, k: String, dt: float) -> void:
 			Stance.guard(h, k, give)
 	elif not rmb: draw = 0.0
 	if wind > 0.0:
-		if not free or rmb or not h.one.is_empty() or not RuneMoves.winds(k): wind = 0.0
+		if not free or rmb or not h.one.is_empty() or not k in HELD: wind = 0.0
 		elif not lmb:
 			if wind > FEEL.wind[0]: _heavy()
 			else: wind = 0.0

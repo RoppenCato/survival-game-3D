@@ -15,7 +15,6 @@ var _sure := -1               ## the game he has been asked about before it is t
 var _first: VBoxContainer
 var _new: Control
 var _others: Control
-var _set: Control
 var _name: LineEdit
 var _begin: Button
 var _tiles: Array[Button] = []
@@ -33,13 +32,9 @@ func build() -> void:
 	add_child(_first)
 	_new = _page_new()
 	_others = _page_others()
-	_set = Control.new()
-	_set.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_set)
 	settings = UiSettings.new()
-	_set.add_child(settings)
-	var back := button(_set, "Back", _turn.bind("first"))
-	back.name = "Back"
+	add_child(settings)
+	button(settings.left, "Back", _turn.bind("first")).custom_minimum_size = Vector2(200, 60)
 
 func enter(_id: Variant) -> void:
 	_games = Main.it.saves()
@@ -73,7 +68,7 @@ func _turn(p: String) -> void:
 	_first.visible = p == "first"
 	_new.visible = p == "new"
 	_others.visible = p == "others"
-	_set.visible = p == "set"
+	settings.visible = p == "set"
 	if p == "first": _fill_first()
 	if p == "new": _fill_new()
 	if p == "others": _fill_others()
@@ -86,22 +81,17 @@ func _notification(w: int) -> void:
 	if w == NOTIFICATION_RESIZED and _show: _lay_out()
 
 func _board() -> Rect2:
-	var s := Vector2(860, 660) if _page == "set" else BOARD
-	return Rect2(((size - s) / 2.0 + Vector2(0, 84.0 if _page != "set" else 72.0)).round(), s)
+	return Rect2(((size - BOARD) / 2.0 + Vector2(0, 84.0)).round(), BOARD)
 
 func _lay_out() -> void:
 	if _show == null: return
 	_first.reset_size()
 	_first.position = Vector2(roundf((size.x - 330.0) / 2.0), minf(400.0, size.y - _first.get_combined_minimum_size().y - 36.0))      # higher up when there is more to choose from
 	var b := _board()
-	for q in [_new, _others, _set]:
+	for q in [_new, _others]:
 		q.position = b.position
 		q.size = b.size
-	settings.position = Vector2(40, 36)
-	settings.size = b.size - Vector2(80, 124)
-	var back: Button = _set.get_node("Back")
-	back.position = Vector2(b.size.x / 2.0 - 90.0, b.size.y - 74.0)
-	back.size = Vector2(180, 48)
+	settings.stand(size, 132.0)
 
 # ---- the first page ----
 
@@ -253,6 +243,8 @@ func _paint(c: Control) -> void:
 	var big := 124 if _page == "first" else 76
 	var gap_ := 20.0 if _page == "first" else 12.0
 	var mid := size.x / 2.0
+	var k := clampf((_first.position.y - 14.0) / 380.0, 0.3, 1.0) if _page == "first" else 1.0      # smaller where the letters are large and the glass is low: the name stands over the buttons, never behind them
+	c.draw_set_transform(Vector2(mid * (1.0 - k), 0), 0.0, Vector2(k, k))
 	for e in [21.0, 17.0, 13.5, 10.5, 8.0, 5.5]: UiLook.spaced(c, "SKARGARD", Vector2(mid, y + 3.0), big, gap_, Color(1, 1, 1, 0), UiLook.bold, e, Color(0.13, 0.08, 0.045), 0.045 * a)
 	var w := UiLook.spaced(c, "SKARGARD", Vector2(mid, y), big, gap_, Color("fbeecb", a), UiLook.bold, 3.0, Color("2a180c", 0.85))
 	if _page == "first":
@@ -263,9 +255,13 @@ func _paint(c: Control) -> void:
 		c.draw_colored_polygon([Vector2(mid, y + 34), Vector2(mid + 10, y + 44), Vector2(mid, y + 54), Vector2(mid - 10, y + 44)], Color("c84a34", a))
 		var g = _last()
 		if g: UiLook.write(c, "%s, day %d" % [g.name if g.name else "Nameless", g.day], Vector2(mid, y + 100), 26, Color("fbeecb", a), UiLook.italic, 0.5, 2.6, Color("2a180c", 0.8))
+		c.draw_set_transform(Vector2.ZERO)
 		return
+	c.draw_set_transform(Vector2.ZERO)
+	if _page == "set": return
 	var b := _board()
-	UiLook.board(c, b)
+	UiLook.nine(c, "shadow", b.grow(22.0))
+	UiLook.lay(c, "start", b)
 	var o := b.position
 	if _page == "new":
 		UiLook.box_on(c.get_canvas_item(), Rect2(o + Vector2(36, 26), Vector2(BOARD.x - 72, 338)), "vellum", "card", false)

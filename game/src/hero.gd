@@ -214,6 +214,9 @@ func dress(w: Dictionary) -> void:
 				fig.put_on(n)
 			fig.parts[n].visible = true
 		if P.has("dye"): fig.tint(P.dye[0], Garb.colour(w.get(g + "_dye", P.dye[1])))
+		if P.has("also"):      # a hood's cape is out of sight under a cloak, and the folds lie on its collar
+			fig.tint(P.also, Garb.colour(w.get(g + "_dye", P.dye[1])))
+			fig.parts[P.also].visible = not w.get("cloak")
 	var H: Dictionary = Garb.PIECE.get(w.get("hood"), {})
 	for n: String in ["body", "face"]: fig.parts[n].mesh = Fig.helmed(fig.S.meshes[n], H.has("curtain")) if H.has("helm") else fig.S.meshes[n]
 	var glove: bool = w.get("hands") == "furGloves"
@@ -226,12 +229,16 @@ func dress(w: Dictionary) -> void:
 	hang.coat = {"reindeerCoat": 0.045, "trollCoat": 0.045}.get(w.get("tunic"), 0.02) if thick else 0.0
 	hang.between = w.get("cloak") in ["woolCloak", "jarlCloak"]      # wide cloths: held off him between their chains too
 	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
-	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", -0.034 if w.get("cloak") else 0.0)      # its collar over the cloak, before and behind
+	if w.get("hood") == "woolHood":      # it lies outside his coat, on his cloak's collar, and out of sight under one of fur
+		if w.get("cloak") == "jarlCloak": fig.parts.woolHood.visible = false
+		for n: String in ["woolHood", "woolHood_cape"]: fig.parts[n].set_instance_shader_parameter("swell", (0.010 if thick else 0.014 if wolf else 0.006 if w.get("tunic") else 0.0) + (0.006 if w.get("cloak") else 0.0))
 	if not w.get("cloak"): hang.still_capes()
-	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
+	hides = true if w.get("hood") and (H.is_empty() or H.has("tuck")) else false
+	hang.tuck(hides)
 	_out()
 	fists()
 
+var hides := false                 ## his hair is out of sight in a hood that is up
 var _garb: Array[String] = []      ## the meshes of the newer clothes that he has had on
 
 const SHEATH := {"ironSword": "scabbard", "plainSword": "scabbard", "waveSword": "scabbardBronze", "jarlSword": "scabbardJarl", "seax": "sheathSeax", "shortSeax": "sheathSmall"}      ## what each blade is worn in; it lies as the blade does (tools/sculpt/scabbards.py)
@@ -348,7 +355,7 @@ func act(name_: String, o := {}) -> Dictionary:
 
 ## Whether the act under way has this mark.
 ## He runs with something big on his shoulders: slower than his sprint, and it costs twice the breath.
-func hauls() -> bool: return heavy and ground and not swim and speed > MOVE.load + 0.5 and not Ch1.holds("strong")
+func hauls() -> bool: return heavy and ground and not swim and speed > MOVE.load + 0.5 and not Runes.on("strong")
 
 func is_(n: String) -> bool:
 	return one.has(n) and one[n]
@@ -370,7 +377,7 @@ static func _boards(x: float, z: float) -> float:
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
 	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
-	g = maxf(g, maxf(Tops.floor_at(x, z, y, up), RuneRoad.top()))
+	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -403,9 +410,9 @@ func tick(dt: float) -> void:
 		I.jump = false
 		want_dash = false
 	var back := fwd < 0.0 and face
-	var base: float = MOVE.swim if sea else Runes.creep(MOVE.sneak) if I.sneak_on else (MOVE.haul if I.k.shift and I.wind else MOVE.load) if heavy and not Ch1.holds("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
+	var base: float = MOVE.swim if sea else RuneUtility.creep(MOVE.sneak) if I.sneak_on else (MOVE.haul if I.k.shift and I.wind else MOVE.load) if heavy and not Runes.on("strong") else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk_on and not I.k.shift else MOVE.sprint if I.k.shift and I.wind else MOVE.run
 	var sp := base * float(one.get("slow", 1.0)) if fwd != 0.0 or side != 0.0 else 0.0
-	if not sea: sp *= Runes.quick()
+	if not sea: sp *= RuneGathering.quick()
 	if stoops: sp = minf(sp, MOVE.stoop)
 	elif Cave.inside() and not sea: sp *= Cave.PACE
 	if heavy: sp *= RaidLoot.drag()
@@ -427,14 +434,14 @@ func tick(dt: float) -> void:
 	# the dash: a third of a second the way the keys point, or back from what he faces
 	if want_dash and ground and not sea and dash.is_empty() and not heavy and not rooted:
 		var a := atan2(w.x, w.z) if sp > 0.0 else yaw + PI
-		dash = {"t": 0.0, "x": sin(a), "z": cos(a), "back": sp == 0.0, "hop": sp == 0.0 or face and cos(a - yaw) < 0.4}
+		dash = {"t": 0.0, "x": sin(a), "z": cos(a), "back": sp == 0.0, "hop": sp == 0.0 or face and cos(a - yaw) < 0.4, "k": RuneUtility.slide()}
 		one = {}
 		I.sneak_on = false
 	want_dash = false
 	if not dash.is_empty():
 		dash.t += dt
 		if dash.t > DASH_T: dash = {}
-		else: w = Vector3(dash.x, 0, dash.z) * MOVE.dash * (1.0 - 0.62 * dash.t / DASH_T)
+		else: w = Vector3(dash.x, 0, dash.z) * MOVE.dash * float(dash.get("k", 1.0)) * (1.0 - 0.62 * dash.t / DASH_T)
 	if step != null:
 		step.t -= dt
 		if not dash.is_empty() or step.t < -dt: step = null
@@ -583,7 +590,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), maxf(Frost.top(p.x, p.z, p.y), RuneRoad.top()))
+	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -627,7 +634,6 @@ func _stand(dt: float, far: float) -> void:
 	var hard := -v.y
 	p.y = fl
 	land = minf(1.0, hard / 11.0)
-	RuneGifts.landed(hard)
 	v.y = 0.0
 	ground = true
 	if jumped and leapt > 0.3:       # he runs on from the foot he reached out with
@@ -696,9 +702,8 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
 	drawn = clampf(drawn, p.y - 0.35, p.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
-	var seal := swim and RuneMoves.running("seal")      # he shoots along under the water, stretched out
-	sink = toward(sink, (0.17 if sp > 0.0 or seal else 0.27) if swim else 0.0, 6.0, dt)
-	tilt = toward(tilt, (1.34 if sp > 0.0 or seal else 0.10) if swim else 0.0, 22.0 if seal else 6.0, dt)
+	sink = toward(sink, (0.17 if sp > 0.0 else 0.27) if swim else 0.0, 6.0, dt)
+	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
 	var a := yaw + off
@@ -730,8 +735,8 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	var k := 13.0
 	clip = "idle"
 	if swim:
-		clip = "swim" if sp > 0.0 or seal else "tread"
-		r = 2.0 if seal else 1.05 if sp > 0.0 else 0.8
+		clip = "swim" if sp > 0.0 else "tread"
+		r = 1.05 if sp > 0.0 else 0.8
 	elif not ground and (jumped or air > 0.12):
 		clip = "leap"
 		k = 18.0
@@ -888,7 +893,7 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	sling.hang(sling.shield, "arm", "shieldLow" if in_hand.has("shieldLow") else "shieldBack", Sling.ROUND.shield)
 	sling.hang(sling.quiver, "back", "quiverHip", Sling.ROUND.quiver)
 	fig.pale(real)
-	if not wear.get("hood"): hang.swing_hair(dt)
+	if not (hides or Garb.PIECE.get(wear.get("hood"), {}).has("helm")): hang.swing_hair(dt)
 	if wear.get("cloak"): hang.swing_cape(dt, swim, _under if down or F and fixed.get("lie") else Callable())
 	_face(dt)
 
@@ -1008,6 +1013,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		B.step_u = fig.low.act(lo).t / fig.span(lo)
 	B.step_up = up in ["walk", "jog", "run", "sneak_walk"]
 	B.alive = 0.0 if I.aim or P != null and P.by_q else 0.5 if heavy or stoops else 1.0
+	if _under_it and going: B.arms = 0.58
 	B.felt = dash.is_empty() and shove == null and step == null and not F and not down
 	if _sidles > 0.002:
 		B.toes = lerpf(1.0, 0.45, _sidles)

@@ -244,7 +244,9 @@ func tick(dt: float) -> void:
 	if stepping:
 		B.step = n
 		B.step_u = fposmod(gait + float(pace[n].ph), 1.0)
+		if f.parts.has("cloak"): B.arms = 0.3
 	B.one_hand = not f.held.has("arm")
+	B.empty_l = B.one_hand and not f.held.has("L") and reach_l.is_empty()
 	B.laden = 0.0 if B.one_hand else laden
 	B.reach_r = reach_r
 	B.reach_l = reach_l
@@ -370,7 +372,7 @@ static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> 
 		m.pose = Ways.STAND.spent if b.t > 0.32 and w != "bow" else Ways.STAND[w]
 		m.puff = 2.8
 	elif not calm and not fast: m.pose = Ways.STAND[w]
-	if m.pose and not m.pose.track and not m.pose.by_q and not shield and w in ["sword", "axe", "spear"]: m.pose = Strokes.without(m.pose, "L")
+	if m.pose and not m.pose.track and not m.pose.by_q and not shield and w in ["sword", "axe", "spear"]: m.pose = Ways.bare(m.pose)
 	# as he goes his hands go with his steps
 	if calm or fast and not wind and not hit and not struck and b.up <= 0.0: m._carry(w, shield, calm and not fast, moving)
 	if w == "bow" and not (wind and A.get("shot")): m._pull = 0.0
