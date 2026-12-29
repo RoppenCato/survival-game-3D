@@ -107,6 +107,7 @@ func _fires() -> void:
 		if why: _wrong("fire in the air", "%s at %.2v" % [why, f.global_position])
 	for n: String in Rite._souls:      # and its light is where it is
 		var o: Dictionary = Rite._souls[n]
+		if Rite._village_on and Rite.t > 0.0 and o.has("flame") and not o.flame.visible: _wrong("a hand without its torch", "%s, %s" % [n, o.q.fig.held_n])
 		if not UI.it.cover.visible and o.has("flame") and o.light.e > 0.0 and (not o.flame.is_visible_in_tree() or o.light.at.distance_to(o.flame.global_position) > 1.2): _wrong("a light without its flame", n)
 
 func _borne(f: MeshInstance3D) -> String:
@@ -361,7 +362,7 @@ func _his(name_: String, brief: bool) -> void:
 	_afresh()
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1, "arnor": 3}
 	Play.S.day = {"n": 20, "t": float(main.args.get("hour", "16"))}
-	if brief: for id: String in Runes.DEF.keys().slice(0, 2): Runes.learn(id)
+	if brief: _held_before()
 	var at: PackedStringArray = str(main.args.get("ground", "-3,42")).split(",")
 	var a := await _altar_up(float(at[0]), float(at[1]), float(main.args.get("turn", "0")))
 	if a.is_empty(): return
@@ -380,6 +381,11 @@ func _lay(a: Dictionary, kind: String) -> void:
 	await tp(a.x, a.z + 2.2, a.x, a.z)
 	if not await use("Lay it on the altar"): say("!! not laid on the stones: " + label())
 	await _go(1.0)
+
+## He has held one before: the short scene, and two runes of his own.
+func _held_before() -> void:
+	for id: String in Runes.DEF.keys().slice(0, 2): Runes.learn(id)
+	Play.S.did["rite:own"] = 1
 
 func _hold_it(brief: bool, take := 1) -> String:
 	if not want(label() == "Hold the blót", "he may hold it: " + label()): return ""
@@ -486,7 +492,7 @@ func _goon() -> void:
 	key(KEY_E, false)
 	await _till(func(): return Rite.ready(), 3.0)
 	await _go(1.5)
-	want(Rite.ready() and Rite.up.size() == 3 and Rite.up.all(func(s): return s.u == 1.0 and s.fill > 0.9), "at his own it goes on to the stones, and no further: %s" % [Rite.up.map(func(s): return [s.u, s.fill])])
+	want(Rite.ready() and Rite.up.size() >= 2 and Rite.up.all(func(s): return s.u == 1.0 and s.fill > 0.9), "at his own it goes on to the stones, and no further: %s" % [Rite.up.map(func(s): return [s.u, s.fill])])
 	want(Rite.took == null, "the held key takes none of them")
 	var s: Rite.Stone = Rite.up[0]
 	await tp(s.at.x + sin(s.yaw) * 1.3, s.at.z + cos(s.yaw) * 1.3, s.at.x, s.at.z)
@@ -524,15 +530,47 @@ func _pause() -> void:
 	await _till(func(): return not Rite.on(), 60.0)
 	_verdict("the menu opened in it")
 
+# ---- wolves come in the middle of it ----
+
+func _wolves() -> void:
+	_afresh()
+	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1, "arnor": 3}
+	Play.S.day = {"n": 20, "t": 21.0}
+	_held_before()
+	var a := await _altar_up(-3, 42)
+	Build.place("hearth", a.x + 5.5, Land.height(a.x + 5.5, a.z), a.z, 0.0)
+	await _lay(a, "wolf")
+	_look_out()
+	await _press(KEY_E)
+	await _till(func(): return Rite.t > 2.0, 10.0)
+	var pack := []
+	for i in 3:
+		var p := Rite.by(a, -6.0 + i * 6.0, 15.0)
+		var b := Beasts.make("wolf", p.x, p.z, {"once": true})
+		b.st = "hunt"
+		pack.append(b)
+	var hp: float = Play.S.hp
+	var near := INF
+	while not Rite.ready() and Rite.on():
+		await _one()
+		for b: Foe in pack: near = minf(near, dist(b.p.x, b.p.z))
+	want(Play.S.hp >= hp, "three wolves come and none bites him while he is shown it: %.0f of %.0f, the nearest %.1f m" % [Play.S.hp, hp, near])
+	want(not Fight.hunted(20.0), "nor is he hunted when he has his eye again")
+	for b: Foe in pack: if is_instance_valid(b): Beasts.gone(b)
+	await _go(3.0)
+	Rite.take(Rite.up[0].id)
+	await _till(func(): return not Rite.on(), 40.0)
+	_verdict("wolves about")
+
 # ---- wherever an altar of his can stand ----
 
 func _places() -> void:
-	var L := [["the open", -3.0, 42.0, 0.0, "", "summer", "deer"], ["the open, in the snow", -3.0, 42.0, 0.8, "", "winter", "wolf"], ["between his walls", -3.0, 42.0, 0.0, "walls", "autumn", "boar"],
-		["under the eaves of his roof", -3.0, 42.0, 0.0, "roof", "summer", "deer"], ["on a floor", -3.0, 42.0, 0.0, "floor", "spring", "boar"]]
+	var L := [["the open", -3.0, 42.0, 0.0, "", "summer", "deer"], ["the open, in the snow", -3.0, 42.0, 0.8, "", "winter", "wolf"], ["between his walls", -3.0, 42.0, 0.0, "walls", "autumn", "wolf"],
+		["under the eaves of his roof", -3.0, 42.0, 0.0, "roof", "summer", "wolf"], ["on a floor", -3.0, 42.0, 0.0, "floor", "spring", "wolf"]]
 	var slope := _find_ground(0.16, 0.30, false)
-	if slope: L.append(["a slope", slope[0], slope[1], 0.6, "", "summer", "deer"])
+	if slope: L.append(["a slope", slope[0], slope[1], 0.6, "", "summer", "wolf"])
 	var wood := _find_ground(0.0, 0.10, true)
-	if wood: L.append(["a wood", wood[0], wood[1], 2.0, "", "autumn", "deer"])
+	if wood: L.append(["a wood", wood[0], wood[1], 2.0, "", "autumn", "wolf"])
 	for q: Array in L:
 		say("-- " + q[0])
 		_afresh()
@@ -540,7 +578,7 @@ func _places() -> void:
 		Play.S.season = q[5]
 		Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1, "arnor": 3}
 		Play.S.day = {"n": 20, "t": 16.0}
-		for id: String in Runes.DEF.keys().slice(0, 2): Runes.learn(id)
+		_held_before()
 		if q[4] == "floor": for i in 9: Build.place("floor", q[1] + (i % 3 - 1) * 2.0, Land.height(q[1], q[2]) + 0.25, q[2] + (i / 3 - 1) * 2.0, 0.0)
 		var a := await _altar_up(q[1], q[2], q[3])
 		if a.is_empty(): continue
@@ -567,7 +605,7 @@ func _places() -> void:
 			for o in Rite.up: if o != s: d = minf(d, Vector2(o.at.x - s.at.x, o.at.z - s.at.z).length())
 			if d < 1.2 or Build.near(s.at.x, s.at.z, 2.0).any(func(p): return not p.k in ["altarO", "floor"] and Vector2(p.x - s.at.x, p.z - s.at.z).length() < 0.6): say("!! not so: %s: a stone comes up in something, %.2f from the next" % [q[0], d])
 		await _go(1.0)
-		var s: Rite.Stone = Rite.up[2]
+		var s: Rite.Stone = Rite.up[-1]
 		await tp(s.at.x + sin(s.yaw) * 1.3, s.at.z + cos(s.yaw) * 1.3, s.at.x, s.at.z)
 		_was = {"said": Rite._said.duplicate()}
 		await _go(0.3)

@@ -471,8 +471,9 @@ func _torch() -> void:
 
 func _process(dt: float) -> void:
 	if Pace.on(): Pace.tick(dt)
+	if by_hand: return
 	Rite.owed += maxf(0.0, dt - 0.05)
-	if not by_hand: step(minf(dt, 0.05))
+	step(minf(dt, 0.05))
 
 func step(real: float) -> void:
 	clock += real

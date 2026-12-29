@@ -1402,6 +1402,9 @@ static func _people_come() -> void:
 			q.st = "walk"
 			q.yaw = atan2(L[1].x - L[0].x, L[1].y - L[0].y)
 			q.pace = 1.14
+		if q.bowl:      # called from his meal: the spoon is laid by before the torch is taken, or it went with the spoon
+			q.bowl = false
+			Supper.bowl(q.fig, false)
 		q.tool = ""
 		Folk._take(q, P[1])
 		if P[1] == "torch":
@@ -1463,7 +1466,7 @@ static func bears(q: Folk.Soul) -> bool: return not _village_on and _souls.has(q
 ## The burnt-out torch goes out of his hand.
 static func _lays_by(q: Folk.Soul) -> void:
 	if q.tool == "torch": q.tool = ""
-	if is_instance_valid(q.fig): q.fig.hold("R", q.tool if q.tool else null)
+	if is_instance_valid(q.fig) and q.fig.held_n.get("R") == "torch": q.fig.hold("R", q.tool if q.tool else null)
 
 ## On the way to the fire with their torches still in hand; when they stand there they are put out, and so is that of one who does not go at all or is on his way for ever.
 static func _homegoers(dt: float) -> void:
