@@ -239,9 +239,9 @@ func _struck() -> void:
 	await secs(12.0)
 	say("fallen in his own rite: riting %s, storm %.1f, own %s, he stands at %.0f, %.0f" % [Runes.riting(), main.gale, Play.S.c1.has("own"), h().p.x, h().p.z])
 	want(not h().down, "he is on his feet")
-	var up: Array = Runes._rite.get("up", [])
+	var up := Rite.up
 	if up:
-		await tp(up[0][2].x + 0.3, up[0][2].z + 1.1, up[0][2].x, up[0][2].z)
+		await tp(up[0].at.x + 0.3, up[0].at.z + 1.1, up[0].at.x, up[0].at.z)
 		want(await use("Take"), "and can still take a stone: " + label())
 		await until(func(): return not Runes.riting(), 14.0)
 	want(main.gale == 0.0 and not Runes.riting(), "the storm goes: %.1f" % main.gale)
