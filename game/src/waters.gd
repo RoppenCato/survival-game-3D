@@ -6,7 +6,7 @@ extends RefCounted
 
 const HOME := "home"
 const DIR := "res://data/"
-const OWN := ["fell.bin", "info.json", "far.bin", "squares.json", "home.json", "things.bin", "cave.res", "water.json"]      ## and land<n>_*.bin
+const OWN := ["fell.bin", "info.json", "far.bin", "squares.json", "home.json", "things.bin", "cave.res", "water.json", "heights.json"]      ## and land<n>_*.bin
 const AT_HOME := ["home.json", "things.bin"]                                                                    ## these of home water's lie in data/home/
 
 ## What home water is, in the same words as the others' water.json; and what holds for a water that does not say.

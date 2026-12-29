@@ -156,6 +156,7 @@ func light_up() -> void:
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
+	Heights.start()
 	Gather.start(self)
 	Builder.start(self)
 	var from := pending
@@ -181,6 +182,7 @@ func _parts(glass: CanvasLayer) -> void:
 	RuneFx.start()
 	RuneMoves.start()
 	RuneGifts.start()
+	Sights.start()
 	Supper.start()
 	Lying.start()
 	Keeps.start()
@@ -508,6 +510,8 @@ func _frame(real: float) -> void:
 	Lights.tick(real)
 	Cap.tick(dt)
 	Cold.tick(real)
+	Heights.tick(dt)
+	Sights.tick(dt)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)

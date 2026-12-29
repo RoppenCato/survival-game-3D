@@ -19,6 +19,7 @@ mountain and the starter island, which are shaped here ("How the land is made");
 | `lights.gd` (Lights) | which few fires, lamps and lit windows are real lights just now |
 | `cave.gd` (Cave), `cave_life.gd`, `cave_deep.gd`, `cave_dress.gd`, `cave_small.gd`, `cave_vermin.gd` | the cave under the mountain; its water, mist, bats, drops; the rope bridge, the black water, what draws back; what lies, hangs and grows in it; its small beasts |
 
+| `heights.gd` (Heights), `sights.gd` (Sights) | the high place of every island; what is seen from there |
 | `cap.gd` (Cap) | the cloud that some mornings lies round the big mountain's top |
 
 ## How the land is made (2026-12-28)
@@ -142,6 +143,28 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   - Its light in the shaders is `uCv...`. `Cave.shade` dims the
     sky's for all others while he is inside. Six wolves, one or two at a time (a dead one is replaced after four days). At 3440 by 1440 120 to 175 frames a second, by the pool 103 to 116, measured on a free card before it was dressed; the dressing and the new rock add about 0.5 to 1 ms (measured on a shared card only; the pool's mirror: 2.2 ms;
     rock far from it is left out by its layer, `Cave.ELSEWHERE`). Both maps show it as he walks it (`Cave.chart`), the abyss as nothing.
+
+## The high places, and what is seen from them
+
+Robin, 2026-12-29: "for every island, that there is a "highest spot" where you can look from (not always gonna be a mountain). But it should only discover the island, not everything around. There should also be points of interests you
+see from those places ... Dont overdo it tho." Everything else here is mine.
+
+- **Which islands:** every one with land of its own in the data (`home.lands`): eleven at home, six in the south, four in the north. Skerries and the trial water have none.
+- **Where:** `python tools/world/heights.py home|south|north|all` (20 seconds a water; `world.sh` and `water.sh` run it last) reckons it from the land: a spot he can walk to from a shore, level enough to stand on, outside houses, yards, fields and
+  village greens, by height, by how much of the round lies open and by how much is seen from there. Up to six trees that stood in the way were felled long ago (stumps stand there; never an elm or an old pine). It writes `heights.json` beside
+  each water's data: `high` (the places, with the way up) and `sights`. `PLACES` in the tool says what marks each and may hold a place to one spot; `EXTRA` the sights that are no village.
+- **What marks them** (`heights.gd`, `_mark`): a cairn, a flat stone, a raised stone, a pole wedged up for those at sea, poles leant together as a beacon never lit, a low wall against the wind with a log behind it, a bench below the castle; the great
+  cairns on the mountain and on Kirkey stood there already; on Kaldey a tall one, with seven small ones that show the way up over the snow. A faint path leads up only where one is trodden close by.
+- **He comes up there** (within 4 m, on his feet, nobody hunting him, no raid awake; no key): `UiChart.reveal` lays that island whole on his map and the small map, and nothing of any other. The map's lettering says its name if it has not been
+  said, with a line of two or three things one sees and which way; else the line alone. `Snd.say("vista")`. The camera does nothing. `Play.S.high["home.3"]`, once an island; the mountain sets `c1.look` as before, which the small
+  quest asks for, and a game from before with `c1.look` has the mountain in it.
+- **What he rests his eyes on** for 1.3 seconds from up there gets a question mark on the map, as a villager's word leaves one: two from a place at the most, never a boat or a mountain, gone when he has been there.
+- **The mountain no longer shows the islands round** nor sets their clues. Tangholm, Saltvik and the elm island are found as before by what people say (`Ch1.CLUES`), and now by the smoke one sees.
+- **What is seen** (`sights.gd`), all of it there when he comes to it: the smoke of every village as one column 74 m tall (`plume.gdshader`, melts into the smoke of its hearths between 430 and 230 m), its fires and lamps as points of light by
+  night (`afar.gdshader`; in the north `cold.gd` has them already), the castle's towers from every island of the south (`Things`, drawn to 1700 m), the mountain, the burnt house on Ulfarstad, the fire on Vrakey; and made for this: a charcoal burner's clamp on Furuholm
+  (the old pines' island), a fishing camp with a fire on Hvalsey, and four small boats with two men each, that fish in a ring with a slack sail by day and lie with a fire in the bow by night, wait when he comes alongside, and are gone when the sea freezes.
+- **What it costs:** nothing one can measure on the card (3440 by 1440, with and without turn about: 7.4 ms and 7.4), 0.06 ms of our own code.
+- **Trying it:** `T=110 sh tools/run.sh [water=south] bot=heights_test most=105 out=C:/folder [l=0,3] [only=walk|once|saved|cost] [pic=1]`.
 
 ## What the game calls
 
