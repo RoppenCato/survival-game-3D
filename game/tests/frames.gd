@@ -1,6 +1,6 @@
 extends Bot
 ## The frame rate where it is heaviest, each place run through in real time with the eye going round:
-##   W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 [only=steading,pine,weather] ["spots=quay:0,392,0,300|market:4,307,0,290"] [hour=10] out=C:/folder       (nobody else on the card)
+##   W=3440 H=1440 L=200 T=230 sh tools/run.sh bot=frames most=220 [only=steading,pine,weather] ["spots=quay:0,392,0,300|market:4,307,0,290"] [hour=10] [slow=1: tells of each slow frame] out=C:/folder       (nobody else on the card)
 
 func play() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -69,6 +69,7 @@ func _at(q: Array, settle := 0.0) -> void:
 	await _live(5.0, func(dt: float, code: float) -> void:
 		L.append(dt)
 		C.append(code)
+		if main.args.has("slow") and dt > 24.0: say("   slow: %.0f ms, of it our code %.1f, drawing calls %.1f" % [dt, code, RenderingServer.viewport_get_measured_render_time_cpu(id)])
 		var g := RenderingServer.viewport_get_measured_render_time_gpu(id)
 		sum[0] += g
 		sum[1] = maxf(sum[1], g)
