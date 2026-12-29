@@ -161,8 +161,8 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | K1 | The story in quests, few and overarching, each with a gift: the crossing, the jarl, the first raid, copper and the blacksmith, Skuggaby, the troll family's need, the brute in the cave, the thurs | Lorne, Angus | [~] |
 | K2 | Small quests for the south and the north | Lorne, Angus | [x] |
 | K3 | Names: waters, islands, towns, villages, people, what they say | Lorne, LD | [x] |
-| K4 | Arnor brings in the blacksmith (R) once there is copper | Angus | [ ] |
-| K5 | The end of the chapter | Angus | [ ] |
+| K4 | Arnor brings in the blacksmith (R) once there is copper: with it he opens the smithy's pieces, and stands at the hero's own anvil by day | Angus | [x] |
+| K5 | The end of the chapter: everything that carries it done, he comes home, and a card says so once; play goes on (mine) | Angus | [x] |
 
 ## L. Sounds and music (Doug, SD)
 

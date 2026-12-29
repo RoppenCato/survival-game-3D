@@ -73,6 +73,7 @@ func play() -> void:
 	Waters.now = here
 	await _lamp()
 	await _forge()
+	await _over()
 
 ## Skuggaby's lamp on his own wall: only after the bell, the first for nothing, down with its wall.
 func _lamp() -> void:
@@ -134,3 +135,17 @@ func _forge() -> void:
 	await _hour(21.0)
 	Play.place_arnor(true)
 	want(main.smith.at == "home", "of an evening he has done: %s" % main.smith.at)
+
+## Everything that carries the chapter is done, and he comes home: the card, once.
+func _over() -> void:
+	want(not Ch2.over(), "it is not over yet")
+	for q: Dictionary in Quests.all(): if int(q.chapter) == 2 and q.main: Play.S.quests[q.id] = {"s": "done"}
+	want(Ch2.over(), "now it is")
+	var s: Dictionary = Ch1.land()
+	await tp(s.x + 3.0, s.z + 3.0)
+	want(await until(func(): return UI.is_open() == "end", 8.0), "the card stands")
+	await secs(1.0)
+	await snap("over")
+	UI.shut()
+	await secs(4.0)
+	want(UI.is_open() == "" and not Ch2.over() and not Play.S.aboard, "and does not come again")
