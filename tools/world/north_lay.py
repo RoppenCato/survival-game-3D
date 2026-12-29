@@ -290,6 +290,7 @@ w.about['lamps'] = .85                                                    # how 
 north_hall.furnish(w)
 for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', -1.2, 27.6, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9), ('tussar', -2.6, 30.4, 5)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)      # warmhall: before a man's log by the great fire; tussar: among Mosa's family
 
+w.v['smokes'] = [q for i, q in enumerate(w.v['smokes']) if (i * 7) % 20 < 9 or np.hypot(q['x'] - 10, q['z'] + 40) > 130]      # not every hearth smokes at the same time: they stood like a row of pillars
 w.v['shafts'] = []                                                      # the sun does not reach in at the smoke holes here
 
 

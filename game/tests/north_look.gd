@@ -1,9 +1,9 @@
 extends Bot
-## The north in its lights and weathers:   W=3440 H=1440 T=170 sh tools/run.sh water=north bot=north_look most=160 out=C:/folder [only=noon,night,lights,snow]
+## The north in its lights and weathers:   W=3440 H=1440 T=170 sh tools/run.sh water=north bot=north_look most=160 out=C:/folder [only=noon,night,thurs,lights,snow]
 const VIEWS := {"fjord": [Vector3(6, 3.0, 88), 3.14, -0.02]}      # from a ship on her way in, some 90 m off
 
 func play() -> void:
-	var only := Array((main.args.get("only", "noon,night,lights,snow") as String).split(","))
+	var only := Array((main.args.get("only", "noon,night,thurs,lights,snow") as String).split(","))
 	Play.S.did["seen:kaldey"] = true
 	await tp(-26.0, 14.0, 5.0, -40.0)
 	await secs(16.0)
@@ -17,6 +17,16 @@ func play() -> void:
 		await tp(20.0, -19.5, 0.0, -17.5)
 		await secs(3.0)
 		await pic("lane_night", {"dist": 5.5, "pitch": 0.08})
+	if "thurs" in only:
+		Play.S.day.t = 22.5
+		var w: Array = Waters.it.thurs
+		await tp(w[0][0] - 34.0, w[0][1] + 10.0, w[0][0], w[0][1])
+		await secs(24.0)
+		var t: Foe = Beasts.list.filter(func(b): return b.k == "thurs")[0]
+		look(t.p.x, t.p.z)
+		h().yaw = main.view.yaw
+		await secs(0.4)
+		await pic("thurs_night", {"dist": 7.0, "pitch": 0.06})
 	if "lights" in only:
 		Play.S.day.t = 23.2
 		Aurora.own = 1.0

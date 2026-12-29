@@ -80,6 +80,7 @@ func _away(c: Craft) -> void:
 	if deck_of == c: deck_of = null
 	if c.lamp: Lights.drop(c.lamp)
 	c.lamp = null
+	if c.hands: c.hands.gone()
 	if c.body: c.body.queue_free()
 
 ## One of them set out on the water where she is.
@@ -245,6 +246,7 @@ static func held_in(nx: float, nz: float, y: float) -> Vector2:
 	var over: float = q.y - Keels.side(c.M, clampf(q.z, -far, far))[2]
 	if over > -0.35 and (not Main.it.hero.ground or over > 0.0): return Vector2(nx, nz)      # only in a leap, however low her rail is beside a high deck
 	q.z = clampf(q.z, -far + 0.5, far - 0.5)
+	while absf(q.z) > c.M.L * 0.30 and Keels.side(c.M, q.z)[0] < 0.27: q.z = move_toward(q.z, 0.0, 0.08)      # where her planks end
 	var half: float = maxf(0.05, minf(Keels.side(c.M, q.z)[1] - 0.24, maxf(Keels.side(c.M, q.z)[0] + 0.18, 0.12)))
 	q.x = clampf(q.x, -half, half)
 	var m := Vector2(q.x - c.M.mast[0], q.z - c.M.mast[1])

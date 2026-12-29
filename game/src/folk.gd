@@ -37,7 +37,8 @@ const FACE := {
 ## where there is something to do: at what, whose craft (any's if none), the work (Ways.DO) or the movement, what he holds
 const AT_THE_LOOM := 0.60
 const WORK := {"loom": ["weaver", "weave"], "quern": ["farmer", "grind"], "workbench": ["smith", "knock", "mallet"], "furnace": ["smith", "knock", "mallet"], "woodenWell": ["", "haul"],
-	"dryingRack": ["fisher", "hang"], "stall": ["merchant", ""], "trough": ["farmer", "fork"], "haystack": ["farmer", "fork"], "choppingBlock": ["farmer", "split", "stoneAxe"]}
+	"dryingRack": ["fisher", "hang"], "stall": ["merchant", ""], "trough": ["farmer", "fork"], "haystack": ["farmer", "fork"], "choppingBlock": ["farmer", "split", "stoneAxe"],
+	"practice": ["guard", "duel", "woodSword"]}      # a man of straw the jarl's guard strikes at
 const LIKE := {"fisherman": "fisher", "salt": "merchant", "trader": "merchant"}      ## who does whose work, when there is none of his own
 
 const AWAKE := 190.0              ## metres from him at which a village comes to life
@@ -129,7 +130,9 @@ static func start() -> void:
 	_was = ""
 	_feast_till = -1.0
 	_rooms = {}
+	_beds = {}
 	for r: Dictionary in Houses.rooms: if r.get("lot"): _rooms.get_or_add(Vector2(r.lot.x, r.lot.z), []).append(r)
+	for b: Dictionary in Village.beds: _beds.get_or_add(Vector2i(floori(b.x / 16.0), floori(b.z / 16.0)), []).append(b)
 	for p: Dictionary in Village.places:
 		var L := of_place(int(p.i))
 		if L.is_empty(): continue
@@ -140,6 +143,7 @@ static func start() -> void:
 		for i in L.size(): if not _apart(L[i]): _born(v, v.who.size(), L[i])
 		_houses(v)
 		_alone(p, L)
+	Pets.start(_places)
 
 ## Those of a place who live under its mountain, or alone somewhere (`apart`), are places of their own: no net of ways lies there, so each keeps to where he is (`at`), or goes to and fro between the places of his `beat`.
 static func _apart(who: Array) -> bool:
@@ -222,7 +226,7 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 static func _houses(v: Place) -> void:
 	var many := {}               # how many beds each house has, by where it stands: counted once, a city has hundreds of both
 	var lots := _lots(v.p)
-	for o: Dictionary in lots: many[Vector2(o.x, o.z)] = Village.beds.reduce(func(n: int, b: Dictionary) -> int: return n + int(_in(o, b)), 0)
+	for o: Dictionary in lots: many[Vector2(o.x, o.z)] = _beds_in(o)
 	lots = lots.filter(func(o): return many[Vector2(o.x, o.z)] > 0)
 	if lots.is_empty(): lots = _lots(v.p).filter(func(o): return o.id in ["longhouse", "house"])
 	if lots.is_empty(): return
@@ -242,6 +246,16 @@ static func _houses(v: Place) -> void:
 		lives[best.z * 1000.0 + best.x] = lives.get(best.z * 1000.0 + best.x, 0) + 1
 
 static var _rooms := {}           ## the rooms of each house, by where it stands
+static var _beds := {}            ## the beds by squares of 16 m
+
+static func _beds_in(o: Dictionary) -> int:
+	var box := Houses.box({"x0": o.x - o.w / 2.0, "x1": o.x + o.w / 2.0, "z0": o.z - o.d / 2.0, "z1": o.z + o.d / 2.0, "a": o.get("a", 0.0)})
+	for r: Dictionary in _rooms.get(Vector2(o.x, o.z), []): box = box.merge(Houses.box(r))
+	var n := 0
+	for i in range(floori(box.position.x / 16.0), floori(box.end.x / 16.0) + 1):
+		for j in range(floori(box.position.y / 16.0), floori(box.end.y / 16.0) + 1):
+			for b: Dictionary in _beds.get(Vector2i(i, j), []): n += int(_in(o, b))
+	return n
 
 ## Whether something is in a house (its lot).
 static func _in(o: Dictionary, b: Dictionary) -> bool:
@@ -377,6 +391,7 @@ static func _spots(v: Place) -> void:
 			for l: Dictionary in _lots(p): if _in(l, {"x": s.x, "z": s.z}): s.home = l
 			v.home.append(s)
 	for q in v.who:
+		if q.post or q.more.has("beat"): continue      # he stands there by night too: the bed is somebody else's
 		for b: Dictionary in Village.beds:
 			if q.home == null or not _in(q.home, b) or v.who.any(func(w): return w.bed != null and is_same(w.bed.bed, b)): continue
 			var k := v.net.near(b.x + sin(b.a) * 1.0, b.z + cos(b.a) * 1.0, 2.0)

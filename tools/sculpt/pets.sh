@@ -1,0 +1,6 @@
+#!/bin/sh
+# The dogs and the cats out of their script into the game:   sh tools/sculpt/pets.sh [dog|cat ...]     (then: sh tools/check.sh, which brings them in)
+cd "$(dirname "$0")/../.." || exit 1
+. tools/gate.sh; gate 5
+mkdir -p build/raw
+for k in ${@:-dog cat}; do "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P tools/sculpt/pets.py -- $k build/raw/$k.glb 2>&1 | grep "BODY\|CLIP\|FIGURE\|Error\|error\|line " && cp build/raw/$k.glb game/models/$k.glb; done

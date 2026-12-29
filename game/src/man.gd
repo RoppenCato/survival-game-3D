@@ -371,6 +371,7 @@ static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> 
 	# struck, he gives a little and springs back
 	var sq: float = b.get("sq") if b.get("sq") else 0.0
 	m.f.scale = Vector3(1.0 + 0.07 * sq, 1.0 - 0.11 * sq, 1.0 + 0.07 * sq) * m.f.size
+	if b is Foe and b.brain: b.brain.pose(m, dt)
 	m.tick(dt)
 	if w == "bow": m._show_string(b.d < 60.0)
 

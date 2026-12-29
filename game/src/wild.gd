@@ -11,7 +11,10 @@ const KIND := {
 	"finch": {"s": 0.24, "far": 5.5, "v": 8.5, "n": [5, 9], "beat": 34.0, "bill": 0.10, "legs": 0.6, "back": "7a5334", "wing": "3a2c22", "belly": "e0b483", "head": "2c2620", "leg": "6b4a34", "bar": 0.7},
 	"tit": {"s": 0.20, "far": 4.5, "v": 7.5, "n": [3, 6], "beat": 38.0, "bill": 0.07, "legs": 0.6, "back": "6f7a4a", "wing": "4a5a68", "belly": "e2c65a", "head": "1f2228", "leg": "4a4a52", "bar": 0.4},
 	"catcher": {"s": 0.46, "far": 9.5, "v": 11.5, "n": [2, 4], "beat": 15.0, "bill": 0.27, "legs": 1.15, "back": "1d1c20", "wing": "201f24", "belly": "efe9dd", "head": "1a191d", "leg": "c96a4a", "bar": 1.0},
-	"dunlin": {"s": 0.25, "far": 7.5, "v": 12.0, "n": [6, 11], "beat": 24.0, "bill": 0.18, "legs": 0.9, "back": "8d6b4c", "wing": "54453a", "belly": "e6ddcd", "head": "9a7b5c", "leg": "2e2a28", "bar": 0.8}}
+	"dunlin": {"s": 0.25, "far": 7.5, "v": 12.0, "n": [6, 11], "beat": 24.0, "bill": 0.18, "legs": 0.9, "back": "8d6b4c", "wing": "54453a", "belly": "e6ddcd", "head": "9a7b5c", "leg": "2e2a28", "bar": 0.8},
+	"sparrow": {"s": 0.24, "far": 4.2, "v": 8.0, "n": [4, 8], "beat": 36.0, "bill": 0.07, "legs": 0.6, "back": "7d5a3a", "wing": "5b3d28", "belly": "b3a695", "head": "6b5040", "leg": "9a7560", "bar": 0.55},
+	"wagtail": {"s": 0.27, "far": 4.4, "v": 9.0, "n": [1, 1], "beat": 28.0, "bill": 0.08, "legs": 1.0, "back": "8b9198", "wing": "3a3c42", "belly": "eceae4", "head": "17171a", "leg": "1a1a1c", "bar": 0.85},
+	"robin": {"s": 0.22, "far": 3.6, "v": 7.5, "n": [1, 1], "beat": 34.0, "bill": 0.06, "legs": 1.0, "back": "6d5c40", "wing": "5a4a34", "belly": "d9672a", "head": "c9662f", "leg": "4a3a30", "bar": 0.0}}
 const SKIN := [Color(0.93, 0.86, 0.30), Color(0.90, 0.88, 0.82), Color(0.36, 0.50, 0.86), Color(0.86, 0.42, 0.12)]   ## the butterflies: brimstone, white, blue, tortoiseshell
 const GLASS := [Color(0.10, 0.36, 0.62), Color(0.16, 0.46, 0.22), Color(0.60, 0.20, 0.10)]                           ## the dragonflies
 
@@ -28,6 +31,7 @@ static var sneak := false
 static var loud := 0.0                ## seconds since something was heard far off: startle() sets it
 static var off := false               ## under the ground, or no hero
 static var trees := []                ## those within 48 m: [where, how high, far from him, what kind], looked for now and then
+static var roofs := []                ## the houses he is among, as trees are said: small birds live under their eaves
 static var near := []                 ## of those the leafy ones he walks under
 static var wood := 0.0                ## how deep in the wood he is, 0 to 1
 
@@ -82,7 +86,7 @@ func _row(name_: String, mesh: ArrayMesh, most: int, file: String, modes: String
 
 func _shapes() -> void:
 	const OWN := "cull_disabled, skip_vertex_transform"
-	var b := _row("bird", _bird(), 40, "wild", OWN, ["BIRD", "INK .30"], true)
+	var b := _row("bird", _bird(), 48, "wild", OWN, ["BIRD", "INK .30"], true)
 	for q in [["uBack", "back"], ["uWing", "wing"], ["uBelly", "belly"], ["uHead", "head"], ["uLeg", "leg"]]:
 		var c := PackedVector3Array()
 		for k: String in KIND: c.append(Sky3.hex("#" + KIND[k][q[1]]))
@@ -90,6 +94,7 @@ func _shapes() -> void:
 	var made := PackedVector3Array()
 	for k: String in KIND: made.append(Vector3(KIND[k].bill, KIND[k].legs, KIND[k].bar))
 	b.mat.set_shader_parameter("uMade", made)
+	Critters.start(self)
 	_row("fly", _butterfly(), 10, "wild", OWN, ["FLY", "INK 0."])
 	_row("dragon", _dragonfly(), 6, "wild", OWN, ["DRAGON", "INK .1"])
 	_row("leaf", _card(), 34, "wild", OWN, ["LEAFLET", "INK 0."])
@@ -262,7 +267,7 @@ static func _out(x: float, z: float) -> Vector2:
 static func _crown(x: float, z: float, lo: float, hi: float) -> Vector3:
 	var b := []
 	var m := INF
-	for t: Array in trees:
+	for t: Array in trees + roofs:
 		var d := Vector2(t[0].x - x, t[0].z - z).length()
 		if d < lo or d > hi: continue
 		var k := absf(d - (lo + hi) * 0.4) + randf() * 8.0
@@ -491,10 +496,10 @@ static func _wing(F: Flock, b: Bird, dt: float) -> bool:
 func _come(dt: float) -> void:
 	var N := Sky3.now
 	_next -= dt
-	if _next > 0.0 or flocks.size() > 1 or off or Sky3.hour < 4.6 or Sky3.hour > 20.6 or N.rain > 0.35 or N.snow > 0.5 or N.wind > 1.9: return
+	if _next > 0.0 or flocks.filter(func(f: Flock) -> bool: return f.kind != "sparrow").size() > 1 or off or Sky3.hour < 4.6 or Sky3.hour > 20.6 or N.rain > 0.35 or N.snow > 0.5 or N.wind > 1.9: return
 	_next = 2.5
 	var has_sea := flocks.any(func(f: Flock) -> bool: return f.sea)
-	var has_land := flocks.any(func(f: Flock) -> bool: return not f.sea)
+	var has_land := flocks.any(func(f: Flock) -> bool: return not f.sea and f.kind != "sparrow")
 	for i in 16:
 		var a := yaw + (randf() - 0.5) * 2.0 if v > 0.6 else randf() * TAU
 		var d := 13.0 + randf() * 15.0
@@ -540,6 +545,7 @@ func _birds(dt: float) -> void:
 		var far: float = F.K.far * (0.45 if sneak else 1.5 if v > 7.0 else 1.15 if v > 3.0 else 1.0)
 		if F.st == "down" and (close < far or loud > 0.0 and close < 26.0 or F.t > F.live and not F.sea) or F.st == "in" and close < far * 0.7 and F.t > 1.0: _scare(F)
 		if there == F.L.size() or close > 95.0 and close < 1e8 or off: flocks.remove_at(i)
+	Critters.birds(R, dt)
 	R.send()
 
 # ---------------------------------------------------------------- the hare
@@ -571,7 +577,7 @@ func _hare_comes(dt: float) -> void:
 		var d := 24.0 + randf() * 22.0
 		var x := p.x + sin(a) * d
 		var z := p.z + cos(a) * d
-		if Land.coast(x, z) < 8.0 or absf(Land.height(x, z) - p.y) > 9.0 or _steep(x, z) > 0.32 or not _open(x, z, 1.1) or Land.kind_at(x, z) != "grass" or Land.fresh(x, z) != null: continue
+		if Land.coast(x, z) < 8.0 or absf(Land.height(x, z) - p.y) > 9.0 or _steep(x, z) > 0.32 or not _open(x, z, 1.1) or Land.kind_at(x, z) != "" or Land.fresh(x, z) != null: continue
 		hare(x, z)
 		# they are about most at dawn and dusk
 		_hare_in = (25.0 if absf(Sky3.hour - 6.0) < 2.0 or absf(Sky3.hour - 20.0) < 2.0 else 70.0) + randf() * 60.0
@@ -912,6 +918,11 @@ func _trees() -> void:
 		if d < 20.0: n += 1
 		if d < 17.0 and not (t[3] as String).to_lower().contains("pine") and t[3] != "spruce": near.append(t)
 	wood = minf(1.0, n / 9.0)
+	roofs = []
+	for o: Dictionary in Houses.rooms:
+		var c := Vector2((o.x0 + o.x1) / 2.0, (o.z0 + o.z1) / 2.0)
+		var d := c.distance_to(Vector2(p.x, p.z))
+		if d < 48.0 and o.has("eave") and o.eave != null: roofs.append([Vector3(c.x, o.y, c.y), maxf(2.0, float(o.eave) - float(o.y)) / 0.62, d, "roof"])
 
 func tick(dt: float) -> void:
 	if dt <= 0.0: return
@@ -928,6 +939,7 @@ func tick(dt: float) -> void:
 		_look = 1.3
 		_trees()
 	_birds(dt)
+	Critters.tick(dt)
 	_hares(dt)
 	_fishes(dt)
 	_butterflies(dt)

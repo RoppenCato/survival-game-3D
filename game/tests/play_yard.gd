@@ -26,6 +26,7 @@ func run(s: Node, what: String) -> void:
 		print("NO PLACE for ", what)
 		return
 	match a[0]:
+		"fleet": await fleet(s, m)
 		"build": await build(s, m, y, kind)
 		"board": await board(s, m, y, kind)
 		"cost", "night", "fits": await still(s, m, y, kind, int(a[2]) if a.size() > 2 and a[2].is_valid_int() else 0, a[0])
@@ -127,6 +128,43 @@ func board(s: Node, m: Main, y: Build.Piece, kind: String) -> void:
 	await s.wait(20)
 	await s.act("snap", "board_%s_1" % kind, "")
 	UI.shut()
+
+const LOOKS := {"faering": {"sail_a": "bone", "pattern": "plain", "tar": "oiled"}, "karve": {}, "karve2": {"sail_a": "blue", "sail_b": "bone", "paint_a": "blue", "head": "bear", "trim": "red"},
+	"snekke": {"sail_a": "red", "sail_b": "black", "pattern": "lozenge", "tar": "dark", "head": "snake", "paint_a": "black", "paint_b": "yellow"},
+	"skeid": {"sail_a": "red", "sail_b": "bone", "tar": "black", "head": "dragon", "trim": "yellow"}, "knarr": {"sail_a": "brown", "sail_b": "bone", "pattern": "border", "rail": "bare"}}
+## All six side by side off the shore, each in colours of her own.
+func fleet(s: Node, m: Main) -> void:
+	var at := Vector2.ZERO
+	for i in 180:
+		var d := Vector2(sin(i * 0.035), cos(i * 0.035))
+		for r in range(120, 420, 6):
+			var q := Vector2(378, 107) + d * r
+			if at == Vector2.ZERO and Land.coast(q.x, q.y) < -34.0 and range(-3, 4).all(func(k): return Land.coast(q.x + d.y * k * 9.0, q.y - d.x * k * 9.0) < -22.0): at = q
+	var out := -Frost.landward(at.x, at.y)
+	var side := Vector2(out.y, -out.x)
+	var x := -21.0
+	for kind: String in Keels.ORDER:
+		var M := Keels.marks(kind)
+		x += M.B * 0.5 + 2.2
+		var r := Fleet.add(kind, LOOKS[kind])
+		r.laid = Keels.DONE
+		var q: Vector2 = at + side * x + out * (12.8 - M.L * 0.5)
+		x += M.B * 0.5 + 2.2
+		r.merge({"x": q.x, "z": q.y, "yaw": atan2(out.x, out.y)}, true)
+		Ship.it._out(r)
+	var sails := func(n: int) -> void:
+		for i in n:
+			for c: Ship.Craft in Ship.all:
+				c.hung = 1.0
+				c.full = 0.75
+				c.boom = -0.35
+			await s.wait(1)
+	stand(m, Vector3(at.x - out.x * 45.0, 0, at.y - out.y * 45.0), Vector3(at.x, 0, at.y))
+	await sails.call(60)
+	for q: Array in [[30.0, 21.0, 4.2, 3.4], [26.0, -30.0, 2.2, 3.6], [-34.0, 20.0, 9.0, 1.5]]:
+		eye(Vector3(at.x, q[2], at.y) + Vector3(out.x, 0, out.y) * q[0] + Vector3(side.x, 0, side.y) * q[1], Vector3(at.x, q[3], at.y))
+		await sails.call(30)
+		await s.act("snap", "fleet_%d" % int(q[0]), "")
 
 ## She lies off his shore with so many in her: what she costs the card and the processor, how she looks of a night, or in each of her fittings.
 func still(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, what: String) -> void:
@@ -242,6 +280,8 @@ func sail(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, walks: bool
 	await s.wait(120)
 	print("turned %.0f degrees in two seconds" % rad_to_deg(absf(angle_difference(from, c.yaw))))
 	m.hands.k.a = 0.0
+	await s.wait(150)
+	await s.act("snap", "sail_%s_6" % kind, "")      # as he sees it at the helm
 	eye(Vector3(c.x, 3.0, c.z) + Vector3(sin(c.yaw + 0.9), 0.0, cos(c.yaw + 0.9)) * L * 1.3, Vector3(c.x, 2.0, c.z))
 	await s.wait(2)
 	await s.act("snap", "sail_%s_5" % kind, "")

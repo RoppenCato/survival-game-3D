@@ -344,7 +344,7 @@ static func _boards(x: float, z: float) -> float:
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
 	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
-	g = maxf(g, Tops.floor_at(x, z, y, up))
+	g = maxf(g, maxf(Tops.floor_at(x, z, y, up), RuneRoad.top()))
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -382,6 +382,7 @@ func tick(dt: float) -> void:
 	if not sea: sp *= Runes.quick()
 	if stoops: sp = minf(sp, MOVE.stoop)
 	elif Cave.inside() and not sea: sp *= Cave.PACE
+	if heavy: sp *= RaidLoot.drag()
 	if rooted: sp = 0.0
 	# on a ladder he climbs, he does not run
 	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return absf(q.y - p.y) < 0.1 and Things.on_slab(q, p.x, p.z) < INF)
@@ -556,7 +557,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), maxf(Frost.top(p.x, p.z, p.y), RuneRoad.top()))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -1098,7 +1099,7 @@ func _face(dt: float) -> void:
 	m.set_blend_shape_value(2, _grit)
 	var t: Variant = one.get("track")
 	var T := Strokes.TRACK
-	var k := "fist" if rung and climbs or heavy else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
+	var k := "fist" if rung and climbs or heavy and RaidLoot.held() == null else "open" if heavy or swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
 	grasp("R", k)
 	grasp("L", k)
 

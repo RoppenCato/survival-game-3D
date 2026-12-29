@@ -891,6 +891,7 @@ func see_ship() -> void:
 	Play.S.held.l_ship = 1
 	Play.S.held.l_sail = 1
 	Play.S.held.l_dyes = 1
+	while not h().one.is_empty(): await secs(0.2)      # he still gets up on the shore
 	var g := {}
 	for i in 113:   # the nearest beach that will have a slip
 		for r in range(60, 260, 2):
@@ -914,7 +915,7 @@ func see_ship() -> void:
 	var r := Fleet.add("karve")
 	r.laid = Keels.DONE
 	r.merge(Shipyard.berth(Shipyard.yards()[0], "karve"), true)
-	Ship.it._out(r)
+	Ship.hand(Ship.it._out(r))
 	want(Ship.at() != null, "she floats")
 	await secs(1.0)
 	await snap("ship0")
@@ -963,6 +964,7 @@ func see_ship() -> void:
 	want(UI.is_open() == "" and Main.it.view.shows == null, "E shuts them")
 	await snap("ship7")
 	Ship.at().x += 400.0
+	h().p.x -= 20.0      # out of reach of the yard's own board
 	UI.open("ship")
 	for i in 2: await get_tree().process_frame
 	await secs(0.3)

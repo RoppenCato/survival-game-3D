@@ -1,0 +1,274 @@
+extends RaidBot
+## What the larger places have that a hamlet has not, each where it is (only=gate,...):  GODOT="--fixed-fps 60" sh tools/run.sh ground=raid place=torgnes hour=0.5 crew=6 bot=raid_town only=gate
+##   torgnes by night: gate, low | alderholt by night: dog | havrestad: horn, fire | kirkholm: church, hill | vesterborg: line, tower, jarl, streets
+func play() -> void:
+	seed(int(main.args.get("seed", "7")))
+	await secs(0.5)
+	for part: String in str(main.args.get("only", "")).split(","):
+		say("-- " + part)
+		await call(part)
+
+func men(f := func(_m: RaidMen) -> bool: return true) -> Array: return Raid.fighters().filter(f)
+func place_at(x: float, z: float, fx: float, fz: float) -> void: tp(g.x + x, g.y + z, g.x + fx, g.y + fz)
+func still(except: Variant = null) -> void: for m: RaidMen in Raid.men.duplicate(): if not is_same(m, except): Beasts.gone(m.b)
+
+func gate() -> void:
+	want(Raid.gates.size() > 0 and Raid.gates.all(func(q: Dictionary) -> bool: return q.bar != null), "after dusk every gate is shut: %d" % Raid.gates.size())
+	var q: Dictionary = Raid.gates[0]
+	var out := WaysIn.by(q, 0.0, 3.0)
+	tp(out.x, out.y, q.x, q.z)
+	await secs(0.5)
+	await pic("gate_shut")
+	want(label().begins_with("Open the gate") == false, "from without it does not open: %s" % label())
+	want(Wits.net.path(out, g).is_empty(), "and nobody walks through it")
+
+func low() -> void:
+	still()
+	want(RaidWall.lows.size() > 0, "its fence has fallen down somewhere")
+	if RaidWall.lows.is_empty(): return
+	var l: Dictionary = RaidWall.lows[0]
+	tp(l.a.x + (l.a.x - l.b.x) * 1.2, l.a.y + (l.a.y - l.b.y) * 1.2, l.b.x, l.b.y)
+	await secs(0.4)
+	await pic("low")
+	for k in 3:
+		look(l.b.x, l.b.y)
+		key(KEY_W, true)
+		await secs(0.3)
+		key(KEY_SPACE, true)
+		await step(2)
+		key(KEY_SPACE, false)
+		await secs(1.0)
+		key(KEY_W, false)
+		if Vector2(h().p.x, h().p.z).distance_to(l.b) < 1.4 or not Wits.net.path(Vector2(h().p.x, h().p.z), g).is_empty(): break
+	want(not Wits.net.path(Vector2(h().p.x, h().p.z), g).is_empty(), "he gets over it, and is within: %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
+	var q: Dictionary = Raid.gates[0]
+	want(await trek(WaysIn.by(q, 0.0, -1.3), 0.7, 60.0), "to the gate from within")
+	want(await use("Open the gate"), "E opens it")
+	await secs(1.5)
+	await pic("gate_open")
+	want(not Wits.net.path(WaysIn.by(q, 0.0, 3.0), g).is_empty(), "whoever waits without can come in")
+	if Fellow.crew.size():
+		Fellow.tell("with")
+		await secs(24.0)
+		var by := Fellow.crew.filter(func(f: Fellow) -> bool: return f.b.p.distance_to(h().p) < 14.0).size()
+		want(by >= Fellow.crew.size() - 1, "and they do: %d of %d" % [by, Fellow.crew.size()])
+
+func dog() -> void:
+	var d: RaidDog = null
+	for m: RaidMen in Raid.men: if m is RaidDog: d = m
+	if not want(d != null, "there is a dog"): return
+	still(d)
+	Play.give("boarMeat", 1)
+	var p := Vector2(d.b.p.x, d.b.p.z)
+	var from := Vector2(sin(d.b.yaw), cos(d.b.yaw))
+	main.hands.sneak_on = true
+	tp(p.x + from.x * 8.0, p.y + from.y * 8.0, p.x, p.y)
+	await secs(2.5)
+	want(d.mood != "roused", "bent, eight metres off, it does not smell him: %s" % d.mood)
+	await pic("dog")
+	say("E: " + label())
+	want(await use("Throw it some meat"), "meat thrown to it")
+	await secs(12.0)
+	want(d.bribed, "it has eaten, and is his friend")
+	tp(p.x + from.x * 2.0, p.y + from.y * 2.0, p.x, p.y)
+	await secs(2.0)
+	want(d.mood == "calm" and Raid.roused < 0.0, "and lets him by")
+	d.bribed = false
+	main.hands.sneak_on = false
+	tp(p.x + from.x * 6.0, p.y + from.y * 6.0, p.x, p.y)
+	await secs(3.0)
+	want(d.mood == "roused" and d.cried > 0.0, "another, upright and six metres off, it barks at")
+
+## The hall's chest takes two.
+func two() -> void:
+	still()
+	var c: Dictionary = RaidLoot.great.filter(func(q: Dictionary) -> bool: return q.k == "chest")[0]
+	c.at = Vector3(RaidLoot.ship.at.x + (g.x - RaidLoot.ship.at.x) * 0.7, 0, RaidLoot.ship.at.z + (g.y - RaidLoot.ship.at.z) * 0.7)
+	c.at.y = Land.height(c.at.x, c.at.z)
+	RaidLoot._put(c)
+	Fellow.tell("hold")
+	tp(c.at.x + 0.9, c.at.z + 0.9, c.at.x, c.at.z)
+	await secs(0.5)
+	want(await use("Take the chest"), "he lifts the chest")
+	var to := Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z)
+	look(to.x, to.y)
+	key(KEY_W, true)
+	await secs(3.0)
+	want(h().speed > 1.4 and h().speed < 2.2, "alone he drags it at %.1f m a second" % h().speed)
+	Fellow.tell("with")
+	for i in 90:
+		look(to.x, to.y)
+		await secs(0.1)
+		if i % 10 == 0: say("   " + ", ".join(Fellow.crew.map(func(f: Fellow) -> String: return "%s %.1f m, %s%s%s" % [f.n, f.b.d, f.b.st, " MATE" if Fellow.mate == f else "", " holds" if f._has_end else ""])))
+		if Fellow.at_the_other_end() and i > 12: break
+	await secs(0.5)
+	want(Fellow.at_the_other_end(), "one of his men has the other end")
+	want(h().speed > 2.8, "and they go at %.1f" % h().speed)
+	key(KEY_W, false)
+	await step(4)
+	await pic("two", {"yaw": 1.5, "dist": 4.0, "pitch": 0.15})
+	key(KEY_W, true)
+	for i in 12:
+		look(to.x, to.y)
+		await secs(0.1)
+	await pic("two_goes", {"yaw": 2.2, "dist": 4.5, "pitch": 0.15})
+	key(KEY_W, false)
+	want(await trek(to, 3.0, 60.0), "down to the ship")
+	want(await use("Stow"), "aboard with it")
+	await secs(0.6)
+	want(not Fellow.at_the_other_end() and Fellow.crew.all(func(f: Fellow) -> bool: return not f._has_end), "and his hands are free")
+
+func horn() -> void:
+	var m: RaidMen = men(func(q: RaidMen) -> bool: return q.horn)[0]
+	var far := men().filter(func(q: RaidMen) -> bool: return q.b.p.distance_to(m.b.p) > 25.0).size()
+	tp(m.b.p.x + sin(m.b.yaw) * 7.0, m.b.p.z + cos(m.b.yaw) * 7.0, m.b.p.x, m.b.p.z)
+	m.rouse_him(true)
+	await secs(0.9)
+	await pic("horn")
+	await secs(2.5)
+	want(men(func(q: RaidMen) -> bool: return q.mood == "roused").size() == men().size(), "the horn wakes all of them, %d of whom are far off" % far)
+
+func fire() -> void:
+	still()
+	var r: Dictionary = RaidFire.roofs.filter(func(q: Dictionary) -> bool: return RaidLoot.great.any(func(o: Dictionary) -> bool: return is_same(Houses.room_at(o.at.x, o.at.z), q.room)))[0] if RaidFire.roofs.size() else {}
+	if not want(not r.is_empty(), "there is thatch over something worth having"): return
+	for i in 4: Raid.folk(g.x + 3.0 * i, g.y + 2.0, {"i": i, "temper": "home"})
+	var b: Rect2 = r.box
+	var at := Houses.out_of(r.room, b.get_center().x, b.end.y + 1.8)
+	Play.S.hand = 3
+	Play.wear()
+	await secs(0.5)
+	tp(at.x, at.y, r.at.x, r.at.z)
+	Main.it.view.yaw = atan2(r.at.x - at.x, r.at.z - at.y)
+	await secs(0.5)
+	say("E: %s, lit %s" % [label(), Fight.torch_lit()])
+	want(await use("Throw the torch"), "a torch thrown on the thatch")
+	await secs(3.0)
+	if RaidFire.burning().size() and not r.on:
+		say("it was the roof beside it that he hit")
+		r = RaidFire.burning()[0]
+	await secs(9.0)
+	want(r.on, "it burns: %d pieces" % r.pieces.filter(func(k: Dictionary) -> bool: return k.t >= 0.0).size())
+	tp(at.x + sin(r.room.get("a", 0.0)) * 9.0 + 3.0, at.y + cos(r.room.get("a", 0.0)) * 9.0, r.at.x, r.at.z)
+	await secs(1.0)
+	await pic("fire1", {"pitch": 0.12})
+	for w: RaidMen in Raid.men.duplicate(): if w.b.p.distance_to(Vector3(r.at.x, w.b.p.y, r.at.z)) > 1.0: say("%s %s %.0f m off" % [w.b.K.n, "at the fire" if w.blaze != null else w.mood, w.b.p.distance_to(r.at)])
+	want(Raid.men.any(func(w: RaidMen) -> bool: return w.blaze != null), "somebody runs to put it out")
+	for w: RaidMen in Raid.men.duplicate(): Beasts.gone(w.b)
+	if not r.on: RaidFire.light(r, r.pieces.filter(func(k: Dictionary) -> bool: return not k.get("soaked", false))[0])
+	await secs(26.0)
+	await pic("fire2", {"pitch": 0.12})
+	await secs(110.0)
+	await pic("fire3", {"pitch": 0.12})
+	want(r.get("lost", false), "with nobody at it the roof falls in: %d of %d pieces" % [r.pieces.filter(func(k: Dictionary) -> bool: return k.gone).size(), r.pieces.size()])
+	want(RaidLoot.great.all(func(o: Dictionary) -> bool: return o.get("ash", false) or not is_same(Houses.room_at(o.at.x, o.at.z), r.room)), "and what stood under it is lost")
+
+func church() -> void:
+	var c: Variant = null
+	for q: Dictionary in RaidLoot.great: if q.k == "cross": c = q
+	if not want(c != null, "a silver cross stands in the church"): return
+	var room: Variant = Houses.room_at(c.at.x, c.at.z)
+	want(room != null and not WaysIn.bars.any(func(b: Dictionary) -> bool: return b.room != null and is_same(b.room, room)), "its door is not locked")
+	want(await trek(Vector2(c.at.x, c.at.z), 1.5, 90.0), "one walks in to it")
+	await pic("church", {"dist": 4.0})
+	want(await use("Take"), "and takes it: %s" % label())
+	await secs(1.5)
+	await pic("cross", {"yaw": 2.8, "dist": 3.4, "pitch": 0.15})
+	var pr := Raid.men.filter(func(m: RaidMen) -> bool: return m is RaidFolk and m.b.K.n == "Priest")
+	want(pr.size() > 0 and pr.all(func(m: RaidMen) -> bool: return not m.fights()), "the priests do not lift a hand: %d" % pr.size())
+
+func hill() -> void:
+	want(not Raid.help.is_empty(), "there is help over the hill")
+	var after: float = Raid.help.after
+	var had := men().size()
+	men()[0].rouse_him(true)
+	await secs(after - 3.0)
+	want(men().size() <= had, "it takes them %.0f s to hear and to come" % after)
+	await secs(6.0)
+	var L := men(func(m: RaidMen) -> bool: return m.b.p.distance_to(h().p) > 15.0)
+	want(L.size() >= 4, "then they are there: %d" % L.size())
+	for i in 75:
+		await secs(1.0)
+		Play.S.hp = 100.0
+		if h().down or men(func(m: RaidMen) -> bool: return m.b.p.distance_to(h().p) < 12.0).size() > 2: break
+	want(men(func(m: RaidMen) -> bool: return m.b.p.distance_to(h().p) < 14.0).size() > 1, "and come to where he is")
+	await pic("hill")
+
+func line() -> void:
+	for m: RaidMen in men(): m.rouse_him(false)
+	Raid.roused = Raid.clock
+	var mid: Vector2 = (Raid.line[0].at + Raid.line[-1].at) / 2.0
+	var out := Vector2(sin(Raid.line_face), cos(Raid.line_face))
+	Play.S.hp = 100.0
+	tp(mid.x + out.x * 22.0, mid.y + out.y * 22.0, mid.x, mid.y)
+	for m: RaidMen in men(func(q: RaidMen) -> bool: return q.b.K.has("shoots")): Beasts.gone(m.b)
+	for i in 40:
+		await secs(0.5)
+		Play.S.hp = 100.0
+		if Raid.line_state == "holds": break
+	for i in 60:      # the last ones have the whole town to run through
+		await secs(0.5)
+		Play.S.hp = 100.0
+		if Raid.line.all(func(q: Dictionary) -> bool: return q.by != null and is_instance_valid(q.by.b) and q.by.here().distance_to(q.at) < 1.0): break
+	await secs(1.0)
+	want(Raid.line_state == "holds", "they stand in a line across the way: %s, %d of %d" % [Raid.line_state, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null).size(), Raid.line.size()])
+	tp(mid.x + out.x * 7.0, mid.y + out.y * 7.0, mid.x, mid.y)
+	await secs(1.0)
+	await pic("line")
+	var L := Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and is_instance_valid(q.by.b)).map(func(q: Dictionary) -> RaidMen: return q.by)
+	for m: RaidMen in L: say("   %s %s up %.2f no_up %.2f, %.1f m from his place, foe %s at %.1f, turned %.2f from him" % [m.b.K.n, m.b.st, m.b.up, m.b.no_up, m.here().distance_to(m.slot.at) if m.slot != null else -1.0, m.foe != null, m.b.td, angle_difference(m.b.yaw, atan2(h().p.x - m.b.p.x, h().p.z - m.b.p.z))])
+	want(L.all(func(m: RaidMen) -> bool: return m.b.up > 0.0), "their shields are up")
+	var had: float = L.map(func(m: RaidMen) -> float: return m.b.hp).reduce(func(a: float, b: float) -> float: return a + b)
+	want(L.all(func(m: RaidMen) -> bool: return absf(angle_difference(m.b.yaw, Raid.line_face)) < 0.9), "and all of them look the same way")
+	for m: RaidMen in L: m.b.hurt(20.0, h().p, 1.0, {"him": true, "sly": 1.0})
+	var has: float = L.map(func(m: RaidMen) -> float: return m.b.hp).reduce(func(a: float, b: float) -> float: return a + b)
+	want(has == had, "blows from before it do nothing: %.0f of %.0f" % [has, had])
+	tp(mid.x - out.x * 4.0, mid.y - out.y * 4.0, mid.x, mid.y)
+	await secs(1.0)
+	want(Raid.line_state == "broken", "from behind it is broken")
+
+func tower() -> void:
+	var m: RaidMen = null
+	for q: RaidMen in men(): if q.tower: m = q
+	if not want(m != null, "somebody stands on a tower"): return
+	still(m)
+	var p: Vector3 = m.b.p
+	tp(p.x + sin(m.b.yaw) * 13.0, p.z + cos(m.b.yaw) * 13.0, p.x, p.z)
+	m.rouse_him(true)
+	Play.S.hp = 100.0
+	for i in 9:
+		await secs(1.0)
+		say("   %s %s, %s, %.1f from him, arrows in the air or about %d, the way %s" % [m.b.K.n, m.mood, m.b.st, m.b.td, Fight._arrows.size(), "free" if m._open_to(Vector2(h().p.x, h().p.z), 1.0) else "shut"])
+	want(Play.S.hp < 100.0, "he shoots from up there: %.0f left" % Play.S.hp)
+	want(m.b.p.distance_to(p) < 0.6, "and stays on it, %.1f m up" % (p.y - Land.height(p.x, p.z)))
+	await pic("tower", {"pitch": -0.1})
+
+func jarl() -> void:
+	want(RaidLoot.chests.any(func(c: Dictionary) -> bool: return c["in"].has("jarlCoat") and c["in"].has("jarlCloak")), "his coat and his cloak lie in his chest")
+	var m: Variant = null
+	for q: RaidMen in men(): if q.b.K.has("boss"): m = q
+	if not want(m != null, "he is there himself: %s" % str(m.b.K.n if m else "")): return
+	tp(m.b.p.x + sin(m.b.yaw) * 2.6, m.b.p.z + cos(m.b.yaw) * 2.6, m.b.p.x, m.b.p.z)
+	await step(2)
+	await pic("jarl", {"dist": 3.2, "pitch": 0.1})
+	var p: Vector3 = m.b.p
+	still(m)
+	m.b.hurt(999.0, p, 1.0, {})
+	await secs(2.5)
+	tp(p.x + 1.0, p.z + 1.0, p.x, p.z)
+	await secs(0.5)
+	want(await use("Take his sword"), "E: " + label())
+	await secs(0.8)
+	want(Play.S.held.has("jarlSword") and Play.S.held.has("jarlHelm"), "they are his now")
+	await pic("jarl_taken")
+
+## Somebody walks from the shore to his hall by day, and nobody stops him who has nothing in his hand but asks nothing either; here only what it looks like on the way.
+func streets() -> void:
+	var from := Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z)
+	var c: Dictionary = RaidLoot.chests[0]
+	var way: PackedVector2Array = Wits.net.path(from, Vector2(c.at.x, c.at.z))
+	want(way.size() > 0, "there is a way to his chest: %d corners" % way.size())
+	still()
+	tp(from.x, from.y, g.x, g.y)
+	want(await trek(Vector2(c.at.x, c.at.z), 1.5, 150.0, true), "and it can be run")
+	await pic("chest")

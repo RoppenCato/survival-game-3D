@@ -28,9 +28,15 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | How dark the nights are by moon, weather and snow, what a torch gives, whether a foe six metres off is seen, how softly the evening falls | `W=1720 H=720 T=90 sh tools/run.sh bot=nights out=C:/folder [only=meadow,torch] [nights=0.2]` |
 | How he holds himself: the bow drawn as he goes every way, how true he shoots, the blow wound up, the shield arm in every gait and stroke, bent under a low roof | `GODOT="--fixed-fps 60" T=170 W=900 H=900 sh tools/run.sh bot=postures most=160 out=C:/folder [only=bow,sure,charge,arm,stoop] [pic=1]`; `charge` and `arm` take `with=ironSword,daneAxe how=bare,shield,torch`, `arm` also `strokes=cuts,heavy,bash,parry,hurt` or `gait=runs,sprints` and `trace=1` (every frame), `stoop` takes `with=ironSword+shield,elmBow+bare`, `guard=1`, `foe=1`, `strike=1`, `spot=5` |
 | What he throws, hundreds of times at whatever there is (stones, trees, walls, roofs, water, beasts, shields, a house, the cave): how far, how it lies, whether he gets it back | `L=400 T=175 W=480 H=270 sh tools/run.sh bot=throws most=165 out=C:/folder [only=stone,rock,cave] [with=throwAxe,raidSpear] [n=12] [seed=3]`, a few parts at a time; `only=look` sheets seen from the side |
+| What he can stand on, walk under and is stopped by (rocks, boats, tables, roofs) | `sh tools/run.sh bot=tops_test out=C:/folder` ; the maps are made by `sh tools/world/tops.sh`, after any new or changed shape |
+| Every loose stone and boulder broken, and what only rings | `sh tools/run.sh bot=quarry_test out=C:/folder` |
+| The small beasts of the open land: each in its place and hour, does it flee, what he meets in 90 seconds, what they cost | `T=600 sh tools/run.sh bot=critters_test most=600 out=C:/folder [only=crab,mouse,robin,walk,winter,cost]` |
+| Dogs and cats: a stranger barked at, patted, with their owners, by the fire at night, a swing beside one | `T=600 sh tools/run.sh bot=pets_test most=600 out=C:/folder [place=0] [only=stranger,follow,cats,night,cost]` |
+| The cave's spiders, centipedes and bats; the way through from point to point | `sh tools/run.sh bot=cave_vermin_test out=C:/folder` ; `sh tools/run.sh bot=cave_walk wolves=1 out=C:/folder` |
 | Over to another water and home again: the start of chapter 2, the mist, a chest and a bed there, saved, fallen, home, over once more | `T=400 sh tools/play.sh waters all C:/folder [to=trial]` |
 | Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |
 | The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
+| The ships and the yard | `T=560 sh tools/run.sh bot=ships most=1500 quick=1` ; pictures: `do yard ...` (`docs/state/boats.md`) |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
@@ -48,6 +54,7 @@ beyond the edge back into it). For less than a second after it opens a sliver of
 
 `sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
 does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
+`bot=runes_look only=all` tries each on living foes and lays four moments of it on a sheet; `bot=runes_cairn` the cairn on Vardey and its rune; `bot=runes_saves` old saves.
 `bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
 
 ## A save opened again

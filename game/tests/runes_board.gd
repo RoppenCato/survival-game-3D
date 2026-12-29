@@ -44,8 +44,11 @@ func _all() -> void:
 	UI.open("runes", "see")
 	for p: String in UiRunes.places() + ["crown"]:
 		UI.it.panels.runes._to(p)
+		if p == "dash":
+			UI.it.panels.runes.pick = "north"      # the world's own, the sixth stone of that row
+			UI.it.panels.runes.refresh()
 		await secs(1.1)
-		if main.args.has("every") or p in ["shot", "eye", "crown"]: await _pic("all_" + p)
+		if main.args.has("every") or p in ["dash", "shot", "eye", "crown"]: await _pic("all_" + p)
 	UI.shut(true)
 
 func _wake() -> void:
