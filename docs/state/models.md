@@ -149,13 +149,16 @@ halts for a moment at each round.
 
 ## The town of stone and timber (`city_*`)
 
-For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, looked at in the studio at 3440 by 1440 and walked by script; **nothing Checked.** Tools that build side by side share the file of rows through a lock (`keep` in `city_house.py`). Robin's words on the
+For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, looked at in the studio and in the laid town in the running game, both at 3440 by 1440, and walked by script; **nothing Checked.** Tools that build side by side share the file of rows through a lock (`keep` in `city_house.py`). Robin's words on the
 2D castle were the measure: "Still too square. But maybe the walls look better if they are much larger, thicker and has more texture."
 
 - **Made by** nine sets in `tools/sculpt/`: `city_walls.py`, `city_castle.py` (its walls and the keep), `city_hall.py` (the jarl's hall, barracks, stable, well), `city_church.py`, `city_houses.py` (houses, doors), `city_trades.py` (workshops, inn, warehouses, sheds), `city_yard.py` (what stands in yards), `city_street.py` (streets, stairs, terraces, bridges, quays, the crane, the cross) and `city_market.py` (stalls, signs, awnings, carts, goods). They stand on `city.py` (stones, arches, windows, shingles, tiles, thatch, ivy), `city_stone.py` (whole walls and towers) and `city_house.py` (a whole house, its frame, roofs and data). As every set: `.bin`, then
   `pieces_glb.py`, `to_shapes.gd`, `python tools/shapes.py <names>`. The same run writes each building's row in **`assets/models/city_buildings.json`**: shape and data never part, so never change that file by hand.
 - **The look (mine):** the houses are after Hedeby, Novgorod and the Norwegian loft houses: standing planks, logs, daub between plain posts, raking posts, galleries, carved gable heads. Not black and white half-timber, which is Tudor.
-- **`python tools/art/city_walk.py [name ..] [out=<folder>]`** walks a man by script over every building's data and tells the floors he cannot reach; `out` draws it from above. Run it after every change.
+- **`python tools/art/city_walk.py [name ..] [out=<folder>]`** walks a man by script over every building's data and tells the floors he cannot reach; `out` draws it from above. Run it after every change, and with it
+  **`python tools/art/city_holds.py <folder of the .glb>`**, which holds the data against the shapes: an open door must be a hole, a wall must be seen, a lamp must have its dish. (The first alone passed seven houses whose data were turned half round from their shape: broad 1 and 2, barracks, stable, inn, its wing, shed 2.)
+- **A far shape begins at 22 m** (`things.gd`), where at 3440 by 1440 a shingle is still seen for itself. So the far ones keep every row of shingles and tiles, the courses of the thatch, round arches and the inner side of an open tower; what they leave out is what stands out of a wall by less than a hand.
+- **A light is never only a place in the data:** `walllamp` in `city_house.py` hangs an iron dish under every one in `lamps`.
 
 ### The pieces
 
@@ -227,7 +230,9 @@ In metres and degrees, in the game's axes about the piece's middle: x to the rig
 
 ### Faces
 
-A length of wall 28,000 to 72,000 near and 2,500 to 4,800 far; a drum tower 160,000 and 10,000; the great gate 347,000 and 24,000; a house 32,000 to 161,000 and 2,300 to 9,700; the keep 485,000 and 41,000, the hall 373,000 and 20,000, the church 362,000 and 27,000, the chapel 116,000 and 8,900; a small thing a few thousand. `things.gd` shows the near one up to 22 to 46 m by its size.
+A length of wall 28,000 to 72,000 near and 2,500 to 4,900 far; a tower 83,000 to 163,000 and 5,900 to 15,500; the great gate 352,000 and 25,000; a house 36,000 to 161,000 and 2,300 to 16,000, a workshop or the inn 42,000 to 206,000 and 2,600 to 21,000; the keep 486,000 and 51,000, the hall 375,000 and 42,000, the church 367,000 and 41,000, the chapel 118,000 and 12,800; a small thing a few thousand. `things.gd` shows the near one up to 22 to 46 m by its size.
+
+**Frame time in the town** (`bot=frames` on `water=south`, 3440 by 1440, 2026-12-29, five other games on the same card, so only to be compared in turn): Undergate and Overgate 90 to 111 a second while the card was half free, 48 to 84 when it was busy; old and new far shapes in turn gave no difference that could be told from that. To be measured again with the card free.
 
 ## The cold land: Skuggaby and its nature (`cold_*`, `pine_snow*`, `birch_snow*`)
 

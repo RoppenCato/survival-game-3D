@@ -122,8 +122,9 @@ def mason(at, u0, u1, z0, z1, seed, holes=(), pal=LIME, big=1.0, tooth=False, cu
         if j.any(): L.append(stones(at, A[j], B[j], seed + i * 31, pal if i == 0 else pals[i - 1][0], **{'nick': .6, **kw}))
     nk = [q.nick for q in L if hasattr(q, 'nick')]; s = join(L) if L else None
     if far_():
-        q = net(at, u0 - .012, u1 + .012, z0, z1, farstep, holes, h=.0, rows=np.arange(-.6, 2.7, .55) if z0 < 0 else ()); q = cutto(q, keep) if trim else q; q.c = mean_of(s, q.p, dim=.80); t = s; s = q          # each stone one flat face, before a darker ground
-        if t is not None and plain is False: s = join([q, flat(at, A, B, t, sink)])
+        t = s; q = None          # each stone one flat face, before a darker ground
+        if back or trim or plain or keep is None: q = net(at, u0 - .012, u1 + .012, z0, z1, farstep, holes, h=.0, rows=np.arange(-.6, 2.7, .55) if z0 < 0 else (), fine=any(o.arch and o.r > .8 for o in holes)); q = cutto(q, keep) if trim else q; q.c = mean_of(s, q.p, dim=.80)          # (who cuts a gable out of the stones lays its own ground)
+        s = q if q is not None and (plain or t is None) else join([k for k in (q, flat(at, A, B, t, sink)) if k is not None])
     elif back:
         q = net(at, u0 - .012, u1 + .012, z0, z1, step or .42, holes); q = cutto(q, keep) if trim else q; q.c = q.c * (.80 + .4 * noise(q.p[:, 0] * 3, q.p[:, 1] * 3, q.p[:, 2] * 3))[:, None]; s = join([s, q]) if s is not None else q
     if weather is not None: weather(s)
@@ -264,7 +265,7 @@ def ivy(at, u, z0, high, wide, seed, n=700, grow=.75):
     c = np.array([hx(q) for q in ('#4a6a30', '#587a38', '#41602d', '#668a42', '#395429')])[R.randint(5, size=n)] * R.uniform(.80, 1.16, n)[:, None]; k = 2.3 if far_() else 1.0; sz = R.uniform(.075, .135, n) * k
     s = (cards if far_() else lobed)(p, D, N, sz * 1.25, sz * 1.15, c, 0, .10); fn = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); bad = (fn * s.n[s.f[:, 0]]).sum(1) < 0; s.f[bad] = s.f[bad][:, ::-1]; return join(L + [s])
 # --- roofs
-def shakes(at, b0, b1, wide, seed, pal=SHAKE, w=.17, show=.26, th=.022, moss=.5, sag=0.0, long=1.55, jag=.25, fw=.55, fshow=.8, under='#4a3f35', light=1.0):
+def shakes(at, b0, b1, wide, seed, pal=SHAKE, w=.17, show=.26, th=.022, moss=.5, sag=0.0, long=1.55, jag=.25, fw=.34, fshow=.30, under='#4a3f35', light=1.0):
     """split shingles in rows from the eave (b0) to the ridge (b1). at(t, b, h): t from 0 to 1 across the slope, b metres up it, h out of it; wide(b): how wide the slope is there"""
     if far_(): w, show, th, jag = max(w, fw), max(show, fshow), th * 1.6, .1
     R = rs(seed + 5); n = max(1, int(math.ceil((b1 - b0) / show))); T0, T1, B0, B1 = [], [], [], []
@@ -273,22 +274,24 @@ def shakes(at, b0, b1, wide, seed, pal=SHAKE, w=.17, show=.26, th=.022, moss=.5,
     t0, t1, a0, a1 = map(np.concatenate, (T0, T1, B0, B1)); n = len(t0); g = .05 * (t1 - t0) if not far_() else 0 * t0; t0, t1 = t0 + g, t1 - g; u = R.uniform(-.3, .3, n) * th; h0 = th * R.uniform(.9, 1.7, n)
     t = np.stack([t0, t1, t1, t0, t0, t1], 1); b = np.stack([a0, a0, a1, a1, a0, a0], 1); h = np.stack([h0 + u, h0 - u, 0 * h0 + .003, 0 * h0 + .003, 0 * h0 - .02, 0 * h0 - .02], 1); P = at(t, b, h); N = np.cross(P[:, 1] - P[:, 0], P[:, 3] - P[:, 0]); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; D = P[:, 0] - P[:, 3]; D /= np.linalg.norm(D, axis=1, keepdims=True) + 1e-9
     P = np.concatenate([P[:, [0, 1, 2, 3]], P[:, [4, 5, 1, 0]]], 1); s = Skin(P.reshape(-1, 3), (np.arange(n)[:, None, None] * 8 + np.array([(0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7)])[None]).reshape(-1, 3)); s.n = np.concatenate([np.repeat(N[:, None], 4, 1), np.repeat(D[:, None], 4, 1)], 1).reshape(-1, 3)
-    c = np.array([hx(q) for q in pal])[R.randint(len(pal), size=n)] * R.uniform(.80, 1.14, n)[:, None] * light; mid = P[:, 0]; q = ss(.50, .72, noise(mid[:, 0] * .8 + seed, mid[:, 1] * .8, mid[:, 2] * .8) * .7 + .35 * R.rand(n)) * moss; c = lerp(c, np.array([hx(x) for x in ('#6d7b3c', '#7b8645', '#5f6d38')])[R.randint(3, size=n)], q[:, None] * .75)
+    c = np.array([hx(q) for q in pal])[R.randint(len(pal), size=n)] * R.uniform(.80, 1.14, n)[:, None] * light; c = c if not far_() else lerp(c.mean(0)[None], c, .62); mid = P[:, 0]; q = ss(.50, .72, noise(mid[:, 0] * .8 + seed, mid[:, 1] * .8, mid[:, 2] * .8) * .7 + .35 * R.rand(n)) * moss; c = lerp(c, np.array([hx(x) for x in ('#6d7b3c', '#7b8645', '#5f6d38')])[R.randint(3, size=n)], q[:, None] * .75)
     s.c = np.clip((c[:, None] * np.array([1.08, 1.04, .74, .74, .42, .42, .60, .60])[None, :, None] * (1 if far_() else R.uniform(.93, 1.07, (n, 8, 1)))).reshape(-1, 3), 0, 1); return s
 def tiles(at, b0, b1, wide, seed, pal=TILE, w=.25, show=.36, h=.055, moss=.25, light=1.0):
     """burnt clay tiles, a hollow and a back by turns, row over row"""
     R = rs(seed + 5); k = 1
-    if far_(): w, show, k = .8, .9, 2
+    if far_(): w, k = .5, 2
     n = max(1, int(round((b1 - b0) / show))); P, C, NN = [], [], []; m = max(1, int(round(wide((b0 + b1) / 2) / w))); x = np.array([0, .25, .50, .75, 1.0]) if not far_() else np.array([0, .5, 1]); y = h * np.sin(x * 2 * math.pi) * (1 if not far_() else 0); K = len(x)
     i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); i, j = i.ravel(), j.ravel(); N = len(i); b = b0 + i * (b1 - b0) / n; e = R.uniform(-.012, .012, N); l0 = b + e; l1 = b + (b1 - b0) / n * 1.22; tw = R.normal(0, .010, N)
     t = (j[:, None] + x[None]) / m; lo = at(t, np.repeat(l0[:, None], K, 1), y[None] + .050 + tw[:, None] * (x[None] - .5)); hi = at(t, np.repeat(np.minimum(l1, b1 + .02)[:, None], K, 1), y[None] + .012); un = at(t, np.repeat(l0[:, None], K, 1), y[None] + .015); P = np.concatenate([lo, hi, un, lo], 1)
     f = [q for a in range(K - 1) for q in ((a, a + 1, K + a + 1), (a, K + a + 1, K + a), (2 * K + a, 2 * K + a + 1, 3 * K + a + 1), (2 * K + a, 3 * K + a + 1, 3 * K + a))]; s = Skin(P.reshape(-1, 3), (np.arange(N)[:, None, None] * 4 * K + np.array(f)[None]).reshape(-1, 3)); s.normals()
-    c = np.array([hx(q) for q in pal])[R.randint(len(pal), size=N)] * R.uniform(.82, 1.12, N)[:, None] * light; mid = P[:, 0]; q = ss(.56, .76, noise(mid[:, 0] * .9 + seed, mid[:, 1] * .9, mid[:, 2] * .9) * .75 + .3 * R.rand(N)) * moss; c = lerp(c, hx('#7d7a45'), q[:, None] * .7); hol = .80 + .28 * (y / (h + 1e-9) * .5 + .5) if not far_() else np.full(K, .92)
+    c = np.array([hx(q) for q in pal])[R.randint(len(pal), size=N)] * R.uniform(.82, 1.12, N)[:, None] * light; c = c if not far_() else lerp(c.mean(0)[None], c, .6); mid = P[:, 0]; q = ss(.56, .76, noise(mid[:, 0] * .9 + seed, mid[:, 1] * .9, mid[:, 2] * .9) * .75 + .3 * R.rand(N)) * moss; c = lerp(c, hx('#7d7a45'), q[:, None] * .7); hol = .80 + .28 * (y / (h + 1e-9) * .5 + .5) if not far_() else np.full(K, .92)
     s.c = np.clip((c[:, None] * np.concatenate([hol * 1.05, hol * .82, hol * .45, hol * .6])[None, :, None]).reshape(-1, 3), 0, 1); return s
 def thatch(at, b0, b1, wide, seed, pal=REED, th=.30, lay=.55, moss=.35, tuft=1.0):
     """reed laid thick, combed down in courses, its eave cut blunt"""
-    R = rs(seed + 5); W = wide((b0 + b1) / 2); nu, nb = (max(3, int(W / 1.2)), max(3, int((b1 - b0) / 1.1))) if far_() else (int(W / .11), int((b1 - b0) / .13)); t, b = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(b0, b1, nb + 1), indexing='ij'); u = t * W; st = ((b - b0) / lay + .25 * noise(u * .7 + seed, b * .3)) % 1; q = noise(u * 9 + seed, b * 1.1); g = noise(u * .8 + seed, b * .8)
-    h = th + .035 * (1 - st) + .035 * (q - .5) + .09 * (g - .5) - .10 * ss(.30, 0, b - b0); P = at(t, b, h if not far_() else th + 0 * h); p = np.array([hx(c) for c in pal]); c = p[0] * (.80 + .42 * q)[..., None] * (.80 + .26 * ss(0, .35, st))[..., None]; c = lerp(c, p[2], (ss(.55, .75, g) * .5)[..., None]); c = lerp(c, hx('#7c8248') * (.7 + .5 * q)[..., None], (ss(.54, .72, noise(u * .45 + seed + 4, b * .5)) * moss)[..., None])
+    R = rs(seed + 5); W = wide((b0 + b1) / 2); nu, nb = (max(4, int(W / .8)), max(3, int((b1 - b0) / 1.1))) if far_() else (int(W / .11), int((b1 - b0) / .13)); Y = np.linspace(b0, b1, nb + 1)
+    if far_(): k = np.arange(int(math.ceil((b1 - b0) / lay))) * lay + b0; Y = np.unique(np.clip(np.concatenate([k + .01, k + .15, k + lay - .01]), b0, b1)); nb = len(Y) - 1
+    t, b = np.meshgrid(np.linspace(0, 1, nu + 1), Y, indexing='ij'); u = t * W; st = ((b - b0) / lay + (.25 * noise(u * .7 + seed, b * .3) if not far_() else 0)) % 1; q = noise(u * 9 + seed, b * 1.1); g = noise(u * .8 + seed, b * .8)
+    h = th + .035 * (1 - st) + .035 * (q - .5) + .09 * (g - .5) - .10 * ss(.30, 0, b - b0); P = at(t, b, h if not far_() else th + .03 * (1 - st) - .10 * ss(.30, 0, b - b0)); p = np.array([hx(c) for c in pal]); c = p[0] * (.80 + .42 * q)[..., None] * ((.80 + .26 * ss(0, .35, st)) if not far_() else (1.0 - (.05 + .13 * noise(u * 1.3 + seed, b * 2.1)) * ss(.2, 0, st)))[..., None]; c = lerp(c, p[2], (ss(.55, .75, g) * .5)[..., None]); c = lerp(c, hx('#7c8248') * (.7 + .5 * q)[..., None], (ss(.54, .72, noise(u * .45 + seed + 4, b * .5)) * moss)[..., None])
     i, k = np.meshgrid(np.arange(nu), np.arange(nb), indexing='ij'); a = (i * (nb + 1) + k).ravel(); s = Skin(P.reshape(-1, 3), np.concatenate([np.stack([a, a + nb + 1, a + nb + 2], 1), np.stack([a, a + nb + 2, a + 1], 1)])); s.normals(); s.c = np.clip(c.reshape(-1, 3), 0, 1); L = [s]
     e = np.linspace(0, 1, nu + 1); lo = [at(e, e * 0 + b0, e * 0 + th - .10), at(e, e * 0 + b0 + .06, e * 0 - .02), at(e, e * 0 + b0 + .5, e * 0 - .03)]
     for x, y, k in ((0, 1, .60), (1, 2, .42)): Q = np.concatenate([lo[y], lo[x]]); m = nu + 1; i = np.arange(nu); z = Skin(Q, np.concatenate([np.stack([i, i + 1, i + 1 + m], 1), np.stack([i, i + 1 + m, i + m], 1)])); z.normals(); z.c = np.clip(np.tile(p[1] * k, (2 * m, 1)) * (.8 + .4 * noise(np.tile(e, 2) * W * 14, seed))[:, None], 0, 1); L.append(z)
