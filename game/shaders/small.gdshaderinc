@@ -4,7 +4,7 @@
 #include "res://shaders/seed.gdshaderinc"
 varying vec3 vCol; varying vec3 vW; varying vec3 vWN;
 void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float part=UV.x, ra=seed.w*6.283, rc=cos(ra), rs=sin(ra); mat2 rot=mat2(vec2(rc,rs),vec2(-rs,rc)); vec3 n=NORMAL; n.xz=rot*n.xz; vWN=n; vec3 pos=VERTEX;
-  vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; float dist=length(gp-c0), own=SPAN*mix(.22,.49,fract(seed.z*61.+seed.w*17.)), here=1.-smoothstep(own-SPAN*.08,own,dist); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec2 hc=hAt(gp);
+  vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; float dist=length(gp-c0), own=SPAN*mix(.22,.49,fract(seed.z*61.+seed.w*17.)), here=1.-smoothstep(own-SPAN*.08,own,dist); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec2 hc=hAt(gp); here*=smoothstep(.4,.8,bareAt(gp));
   if(here>.01&&inView(gp,hc.r,VIEW_MATRIX,PROJECTION_MATRIX)){ vec4 a4=aoAt(gp);
 #ifdef PEBBLES
     vec4 ps=paintAt(gp); float gv=smoothstep(.50,.80,ps.g+(nz(gp*.17)-.5)*.3), ea=smoothstep(.45,.75,ps.r)*step(.86,seed.z), sh=(1.-smoothstep(3.2,4.4,hc.g/1.5))*step(1.-.30*smoothstep(.42,.62,nz(gp*.09+.4)),seed.z)*(1.-max(ps.r,ps.g)); float on=max(max(gv,ea*.9),sh)*here*step(-.5,hc.r)*(1.-step(.5,a4.g)); float sz=(.016+.022*step(.985,seed.z)*sh+.034*pow(seed.w,3.)+.012*seed.z)*on; if(on>=.15){ vec3 q=pos; q.xz=rot*q.xz*vec2(1.25,.95); t=vec3(gp.x,hc.r,gp.y)+q*sz+vec3(0.,sz*.20,0.);

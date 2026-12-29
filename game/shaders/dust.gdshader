@@ -5,7 +5,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 #include "res://shaders/common.gdshaderinc"
 instance uniform float born = -99.;
 instance uniform float size = 1.;
-instance uniform float snow = 0.;
+instance uniform float snow = 0.; instance uniform float lit = 0.; /* fires burn round it: how much of their light it takes */
 instance uniform vec3 way = vec3(0.);
 varying vec2 v; varying float k; varying vec3 vW; varying flat float q;
 void vertex(){
@@ -19,5 +19,5 @@ void fragment(){
   float n=texture(uN,v*.14+q).r, n2=texture(uN,v*.33+q*3.).g, r=length(v)+(n-.5)*.55+(n2-.5)*.35; if(r>.92) discard;
   float up=smoothstep(-.5,.6,v.y+(n-.5)*.9);
   vec3 c=mix(mix(vec3(.24,.165,.075),vec3(.52,.40,.21),up),mix(vec3(.56,.66,.80),vec3(.90,.94,1.),up),snow);
-  ALBEDO=skyAt(c,vW,vec3(0.,1.,0.))*1.2+c*sunOn(vW)*.30; ALPHA=smoothstep(0.,.06,k)*(1.-smoothstep(.30,1.,k))*.62*(1.-smoothstep(.22,.92,r));
+  ALBEDO=skyAt(c,vW,vec3(0.,1.,0.))*1.2+c*sunOn(vW)*.30+c*vec3(1.,.56,.24)*lit; ALPHA=smoothstep(0.,.06,k)*(1.-smoothstep(.30,1.,k))*.62*(1.-smoothstep(.22,.92,r));
 }
