@@ -193,7 +193,7 @@ func belt_at(i: int) -> Vector2:
 
 func _draw_belt(c: Control) -> void:
 	if Builder.on:
-		UiPieces.belt(c, size, Build.parts.size() < 16)
+		UiPieces.belt(c, size, Builder.shows_keys())
 		return
 	var a := belt_at(0) - Vector2.ONE * (CELL / 2.0 + 9.0)
 	UiLook.nine(c, "shadow", Rect2(a, Vector2(BELT * STEP + 12.0, CELL + 18.0)).grow(20.0), Color(1, 1, 1, 0.6))

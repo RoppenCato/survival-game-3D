@@ -92,7 +92,7 @@ func _board() -> Rect2:
 func _lay_out() -> void:
 	if _show == null: return
 	_first.reset_size()
-	_first.position = Vector2(roundf((size.x - 330.0) / 2.0), 400.0)
+	_first.position = Vector2(roundf((size.x - 330.0) / 2.0), minf(400.0, size.y - _first.get_combined_minimum_size().y - 36.0))      # higher up when there is more to choose from
 	var b := _board()
 	for q in [_new, _others, _set]:
 		q.position = b.position

@@ -416,17 +416,23 @@ const UNDER := ["seat", "elmBench"]      ## these are pushed in under a table
 ## The thing another thing would stand in, with more of it than an elbow; null: there is room.
 static func in_thing(p: Piece) -> Piece:
 	if p.k in FLAT or p.k == "slip": return null
-	var h := p.K.box_half[0]
 	for q in near(p.x, p.z, p.K.r + 2.0):
 		if q == p or q.K.thing == "" and q.K.fam != "W" or q.k in FLAT or absf(q.y - p.y) > 2.6: continue
 		if (p.k in UNDER) != (q.k in UNDER) and q.K.thing != "" and (p.k.ends_with("able") or q.k.ends_with("able")): continue
 		if q.K.r + p.K.r < _flat_off(q, p): continue
-		var n := 0
-		for i in 25:
-			var w := p.X * Vector3(h.x * ((i % 5) - 2) * 0.45, h.y, h.z * ((i / 5) - 2) * 0.45)
-			if dist(q, w) < 0.0 or q.K.thing != "" and dist(q, w - Vector3(0, h.y * 0.7, 0)) < 0.0: n += 1
-		if n > (7 if q.K.thing == "" else 5): return q
+		if q.K.thing == "":
+			if _share(p, q) > 7: return q
+		elif maxi(_share(p, q), _share(q, p)) > 5: return q
 	return null
+
+## How many of twenty-five points through a thing lie in another piece.
+static func _share(p: Piece, q: Piece) -> int:
+	var h := p.K.box_half[0]
+	var n := 0
+	for i in 25:
+		var w := p.X * Vector3(h.x * ((i % 5) - 2) * 0.45, h.y, h.z * ((i / 5) - 2) * 0.45)
+		if dist(q, w) < 0.0 or q.K.thing != "" and dist(q, w - Vector3(0, h.y * 0.7, 0)) < 0.0: n += 1
+	return n
 
 static func _flat_off(a: Piece, b: Piece) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
 
