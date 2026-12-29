@@ -278,11 +278,14 @@ def lay(x, z, H, houses, W, E, K):
         up = q['step']                                                 # it is higher toward where it goes, or toward where it came from
         y = q['y'] + (STEP * np.clip(up * u / 6 + .5, 0, 1) if up else 0.) - .1
         F[a] = np.where(f, y, F[a]); m[a] = np.where(f, 1, m[a])
-    plot = np.full(H.shape, 1e9)
+    plot, least = np.full(H.shape, 1e9), np.full(H.shape, -1e9)
     for q in houses:                                                   # where two stand wall to wall the ground is the lower one's: the other has its foot of stone
         a = cut(q['x'], q['z'], 11)
         f = (in_box(x[a], z[a], (q['x'], q['z'], q['w'] / 2, q['d'] / 2, q['a']), .75) < 1) & (q['y'] < plot[a])
-        F[a] = np.where(f, q['y'], F[a]); m[a] = np.where(f, 1, m[a]); plot[a] = np.where(f, q['y'], plot[a])
+        # its height is given only from door to door through its middle. Along its sides the ground runs as it does round it, never over its floor and never under its foot (1.6 m): levelled out to the walls it stood in teeth a man high wherever a street fell away beside a house
+        core = f & (in_box(x[a], z[a], (q['x'], q['z'], max(1.3, q['w'] / 2 - 1.6), q['d'] / 2 + .75, q['a'])) < 1)
+        F[a] = np.where(f, q['y'], F[a]); m[a] = np.where(f, core, m[a]); plot[a] = np.where(f, q['y'], plot[a])
+        least[a] = np.where(f, q['y'] - 1.4, least[a])
     c = CHURCH
     f = oval(x, z, (c['x'], c['z'], c['a'], c['b'], c['turn']), 2.4) < 1
     F[f], m[f] = c['y'], 1
@@ -309,4 +312,5 @@ def lay(x, z, H, houses, W, E, K):
     S = fill(np.where(m > .5, F, H), hole & ring, 80)
     out = np.where(m > .5, F, H * (1 - zone) + np.where(ring, S, H) * zone)
     out = np.where(m > .5, out, blur(np.where(m > .5, F, out), 1.2 / cs))
-    return out, pave, m > .5
+    under = (plot < 1e8) & (m < .5)
+    return np.where(under, np.clip(out, least, plot), out), pave, (m > .5) | under
