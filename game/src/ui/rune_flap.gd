@@ -10,7 +10,6 @@ const SHEET := Rect2(296, 28, 316, 384)      ## the card, shorter than Craft's: 
 const SEATS := Rect2(296, 422, 316, 78)
 
 static var chosen := ""
-const FILLED := true
 
 var scroll: ScrollContainer
 var list: VBoxContainer
@@ -136,6 +135,17 @@ func step(dt: float) -> void:
 	if _full > 0.0:
 		_full = maxf(0.0, _full - dt * 1.6)
 		_face.queue_redraw()
+
+## Up and down go through the list, Enter puts on or off.
+func key(c: int) -> bool:
+	var l := Runes.known()
+	match c:
+		KEY_UP, KEY_DOWN:
+			choose(l[posmod(l.find(chosen) + (1 if c == KEY_DOWN else -1), l.size())])
+			scroll.ensure_control_visible(_rows[chosen])
+		KEY_ENTER, KEY_KP_ENTER: turn(chosen)
+		_: return false
+	return true
 
 # ---- drawn ----
 

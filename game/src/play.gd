@@ -34,7 +34,7 @@ static var _grave_t := 0.0
 static func fresh() -> Dictionary:
 	var empty := []
 	empty.resize(SLOTS)
-	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
+	return {"v": 2, "name": "", "slots": empty, "bags": [null, null, null, null], "bag_for": [[], [], [], []], "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "rune_on": [], "rune_wait": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "follow": "", "track": [], "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
@@ -133,16 +133,16 @@ static func stow(it: String, n: int) -> int:
 		_sheaf_add(it, n)
 		left = 0
 	else:
-		for s in S.slots:
-			if left and s and s.it == it and s.n < I.max:
-				var k := mini(left, int(I.max) - s.n)
-				s.n += k
-				left -= k
-		var for_bar: bool = I.has("hand") or I.has("food")
-		for wide in 2:
-			for i in S.slots.size():
+		for l: Array in Satchels.order(it):      # first the bags that are meant for it, then everywhere
+			for i: int in l:
+				var s: Variant = S.slots[i]
+				if left and s and s.it == it and s.n < I.max:
+					var k := mini(left, int(I.max) - s.n)
+					s.n += k
+					left -= k
+			for i: int in l:
 				if not left: break
-				if S.slots[i] != null or wide == 0 and (i < 6) != for_bar: continue
+				if S.slots[i] != null: continue
 				var k := mini(left, int(I.max))
 				S.slots[i] = {"it": it, "n": k}
 				left -= k
@@ -707,7 +707,7 @@ static func what() -> Variant:
 	for b in Things.chests + pieces("chest"):
 		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
 	var bench = near(benches(), 1.9)
-	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag", "make"))
+	if bench: add.call("Work at the bench", bench.x, bench.get("y", p.y) + 1.35, bench.z, far.call(bench) + 0.1, func(): UI.open("bag", "at:bench"))
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
@@ -967,7 +967,7 @@ static func take_over(d: Dictionary) -> void:
 	var F := fresh()
 	for k in F:
 		if d.has(k) and (F[k] == null or typeof(d[k]) == typeof(F[k]) or F[k] is float and d[k] is int): F[k] = d[k]
-	Satchels.take_over(F)
+	Satchels.take_over(F, d.has("bag_for"))
 	for i in F.slots.size():
 		var s = F.slots[i]
 		if not (s is Dictionary and ITEM.has(s.get("it")) and s.get("n", 0) > 0): F.slots[i] = null

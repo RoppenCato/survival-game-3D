@@ -5,12 +5,83 @@ extends RefCounted
 ## S.slots finds what lies in them without knowing of bags. A bag is taken off only when what lies in it finds room in the others.
 
 const PLACES := 4
-const ITEM := {      # holds: how many places. Which bags there are, what they hold and cost: mine
-	"beltPouch": {"n": "Belt pouch", "max": 1, "holds": 6, "model": "beltPouch"},
+const ITEM := {      # holds: how many places, a multiple of four (the pouch four: Robin, 2026-12-29). Which bags there are, what the others hold and what they cost: mine
+	"beltPouch": {"n": "Belt pouch", "max": 1, "holds": 4, "model": "beltPouch"},
 	"clothSack": {"n": "Sailcloth sack", "max": 1, "holds": 12, "model": "clothSack"},
-	"handleBag": {"n": "Merchant's bag", "max": 1, "holds": 18, "model": "handleBag"}}
-const RECIPES := [{"it": "beltPouch", "c": {"leather": 3, "sinew": 1}, "key": "leather"},
+	"handleBag": {"n": "Merchant's bag", "max": 1, "holds": 20, "model": "handleBag"}}
+const ONCE := {"beltPouch": 6, "handleBag": 18}      ## how many places a bag had until 2026-12-29: a save from then has so many (take_over)
+const RECIPES := [{"it": "beltPouch", "c": {"leather": 2, "sinew": 1}, "key": "leather"},
 	{"it": "clothSack", "c": {"sailcloth": 2, "rope": 1}, "at": "loom", "key": "sailcloth"}]
+
+# ---- what a bag is for (Robin, 2026-12-29: "you mouse1 the puch when it is equipped and you get a select menu where you can choose different kinds of items ... so you can make the sort button automatically
+# sort to the pouches"). Play.S.bag_for: for each peg the kinds chosen, none: anything. A bag taken off forgets it. ----
+
+## The kinds, each thing in one of them and no more (which is in which: mine). What is not named here goes by what it is (kind).
+const KINDS := {
+	"timber": ["Wood and stone", ["wood", "elmWood", "timber", "stone", "flint"]],
+	"food": ["Food", ["salt"]],
+	"beast": ["Hides and meat", ["leather", "sinew", "antler", "wolfPelt", "bearPelt", "reindeerHide", "trollHide", "trollTooth", "wolfBlood", "bearHeart", "trollHeart"]],
+	"plant": ["Plants and cloth", ["fiber", "flax", "roseroot", "rope", "cloth", "sailcloth"]],
+	"arms": ["Weapons and armour", ["beardedAxe", "raidAxe", "bolt"]],
+	"tool": ["Tools", ["stoneAxe", "flintAxe", "copperAxe", "adze", "hookRope"]],
+	"ware": ["Metal and wares", ["copperOre", "copperBar", "ironBar", "charcoal", "silver", "tar", "rivet", "amberNecklace", "bell", "thorgunnaKeys", "loomParts", "beltPouch", "clothSack", "handleBag"]]}
+static var _kinds := {}
+
+static func kind(it: String) -> String:
+	if _kinds.is_empty(): for k: String in KINDS: for q: String in KINDS[k][1]: _kinds[q] = k
+	if not _kinds.has(it):
+		var I: Dictionary = Play.ITEM.get(it, {})
+		_kinds[it] = "food" if I.has("food") else "beast" if I.has("raw") else "tool" if I.get("hand", "") in ["pick", "torch", "rod"] else "arms" if I.has("hand") or I.has("gear") or it in Goods.ARROWS else "ware"
+	return _kinds[it]
+
+static func meant(k: int) -> Array: return Play.S.bag_for[k] if Play.S.bags[k] else []
+
+## The kinds in words: "wood and stone, food".
+static func said(l: Array) -> String: return ", ".join(l.map(func(q: String) -> String: return KINDS[q][0].to_lower()))
+
+## A kind ticked or unticked for the bag on that peg; "" for anything.
+static func mean(k: int, q: String) -> void:
+	var l: Array = Play.S.bag_for[k]
+	if q == "": l.clear()
+	elif q in l: l.erase(q)
+	else:
+		l.append(q)
+		l.sort_custom(func(a: String, b: String) -> bool: return KINDS.keys().find(a) < KINDS.keys().find(b))
+	UI.dirty()
+
+## Into which places a thing goes, in this order: [those of the bags meant for it, his own and the bags for anything, those meant for something else]. The bar of six is in none.
+static func ways(it: String) -> Array:
+	var o := [[], range(6, Play.SLOTS), []]
+	for k in PLACES:
+		if size(k) == 0: continue
+		var l := meant(k)
+		o[1 if l.is_empty() else 0 if kind(it) in l else 2].append_array(range(from(k), from(k) + size(k)))
+	return o
+
+## What he picks up: the places in the order they are tried, group by group; in each it goes onto its own kind before it takes an empty one. With no bag meant for it the bar comes first for what is held in the
+## hand or eaten, last for the rest, as it always was.
+static func order(it: String) -> Array:
+	var w := ways(it)
+	var bar := range(6)
+	return [w[0], bar + w[1] + w[2] if Play.ITEM[it].has("hand") or Play.ITEM[it].has("food") else w[1] + w[2] + bar]
+
+## All that lies in those places of L, piled up and in the order of the goods; his bags (bags) with an eye to what each is for: first what has a bag of its own, then the rest.
+static func sort(L: Array, of: Array, bags: bool) -> void:
+	var pool := {}
+	for i: int in of:
+		if L[i]: pool[L[i].it] = int(pool.get(L[i].it, 0)) + int(L[i].n)
+		L[i] = null
+	var all: Array = Play.ITEM.keys()
+	var kinds := pool.keys()
+	kinds.sort_custom(func(a: String, b: String) -> bool: return all.find(a) < all.find(b))
+	for own in [true, false] if bags else [false]:
+		for it: String in kinds:
+			var w := ways(it) if bags else [[], of, []]
+			for i: int in w[0] if own else w[1] + w[2] + w[0]:
+				if pool[it] <= 0: break
+				if L[i]: continue
+				L[i] = {"it": it, "n": mini(int(Play.ITEM[it].max), pool[it])}
+				pool[it] -= L[i].n
 
 static func holds(it: Variant) -> int: return int(Play.ITEM[it].get("holds", 0)) if it and Play.ITEM.has(it) else 0
 
@@ -47,7 +118,7 @@ static func hang(i: int, k := -1) -> bool:
 	var was: Variant = Play.S.bags[k]
 	var lies := _taken_out(k)
 	Play.S.slots[i if i < from(k) else i - holds(was)] = null
-	Play.S.bags[k] = it
+	Play.S.bags[k] = it      # what the peg's bag was for the larger one in its stead is for too
 	var at := from(k)
 	for j in holds(it): Play.S.slots.insert(at + j, lies[j] if j < lies.size() else null)
 	var over: Array = lies.slice(holds(it))
@@ -77,6 +148,7 @@ static func off(k: int, to := -1) -> bool:
 	if to >= a + n: to -= n
 	_taken_out(k)
 	Play.S.bags[k] = null
+	Play.S.bag_for[k] = []
 	if to < 0: to = _free_place()
 	Play.S.slots[to] = {"it": it, "n": 1}
 	for q: Dictionary in in_it: Play.stow(q.it, int(q.n))
@@ -92,6 +164,9 @@ static func change(a: int, b: int) -> void:
 	var x: Variant = Play.S.bags[a]
 	Play.S.bags[a] = Play.S.bags[b]
 	Play.S.bags[b] = x
+	var z: Array = Play.S.bag_for[a]
+	Play.S.bag_for[a] = Play.S.bag_for[b]
+	Play.S.bag_for[b] = z
 	var y: Array = lies[a]
 	lies[a] = lies[b]
 	lies[b] = y
@@ -120,13 +195,30 @@ static func _moved() -> void:
 	UI.dirty()
 
 ## A save as it was read: only bags there are hang there, and there are as many places as they hold. One from before the bags has its twenty-four and none hung.
-static func take_over(F: Dictionary) -> void:
+## One from when a pouch had six places (anew: false): what lay in the two it has no more goes into an empty place of what he carries, and if there is none it is laid among what his hands were at work with (S.making), which is
+## given back to him when the game stands, into the bag or at his feet (Crafting.start). Nothing is lost.
+static func take_over(F: Dictionary, anew := true) -> void:
 	F.bags.resize(PLACES)
-	var n := Play.SLOTS
+	var lies := []      # what lay in each
+	var at := Play.SLOTS
 	for k in PLACES:
 		if not (F.bags[k] is String and Play.ITEM.has(F.bags[k]) and Play.ITEM[F.bags[k]].has("holds")): F.bags[k] = null
-		n += holds(F.bags[k])
-	F.slots.resize(n)
+		var had := holds(F.bags[k]) if anew or F.bags[k] == null else int(ONCE.get(F.bags[k], holds(F.bags[k])))
+		lies.append(F.slots.slice(at, at + had))
+		at += had
+	F.bag_for.resize(PLACES)
+	for k in PLACES: F.bag_for[k] = F.bag_for[k].filter(func(q: Variant) -> bool: return KINDS.has(q)) if F.bag_for[k] is Array and F.bags[k] else []
+	F.slots.resize(Play.SLOTS)
+	var over := []
+	for k in PLACES:
+		over.append_array(lies[k].slice(holds(F.bags[k])))
+		lies[k].resize(holds(F.bags[k]))
+		F.slots.append_array(lies[k])
+	for q: Variant in over:
+		if not (q is Dictionary and Play.ITEM.has(q.get("it"))): continue
+		var free: int = F.slots.find(null, 6)
+		if free >= 0: F.slots[free] = q
+		else: F.making[q.it] = int(F.making.get(q.it, 0)) + int(q.n)
 
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM:

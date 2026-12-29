@@ -22,7 +22,7 @@ func _press(b: Control) -> void:
 	button(MOUSE_BUTTON_LEFT, false, at)
 	await step(2)
 
-func _leaf() -> UiRuneFlap: return UI.it.panels.runes.leaf if UI.is_open() == "runes" or not UI.it.panels.bag.get("leaf") else UI.it.panels.bag.leaf.Runes
+func _leaf() -> UiRuneFlap: return UI.it.panels.runes.leaf if UI.is_open() == "runes" else UI.it.panels.bag.leaf.Runes
 
 func _his(l: Array) -> void:
 	Play.S.runes = {}

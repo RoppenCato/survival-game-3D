@@ -7,7 +7,7 @@ const W := 1176.0
 const H := 768.0
 const PAGE := Vector2(536, 684)       ## of a leaf
 const TABS := [["quests", "Quests"], ["people", "People"], ["places", "Places"], ["beasts", "Beasts"], ["runes", "Runes"]]
-const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "runes": "runes"}      # the runes have a board of their own (src/ui/runes.gd): their thumb opens it
+const DRAWN := {"quests": "quests", "people": "people", "places": "places", "beasts": "creatures", "runes": "runes"}      # the runes have a board of their own (src/ui/rune_flap.gd): their thumb opens it
 const THUMB := Vector2(92, 96)
 const DOWN := 106.0
 
@@ -106,7 +106,7 @@ func _lay_out() -> void:
 	refresh()
 
 func _go(t: String) -> void:
-	if t == "runes": return UI.open("runes")
+	if t == "runes": return UI.open("bag", "runes")
 	if t == _tab: return
 	var was := TABS.find_custom(func(q): return q[0] == _tab)
 	_ahead = TABS.find_custom(func(q): return q[0] == t) > was
@@ -143,7 +143,8 @@ func _give_up() -> void:
 	refresh()
 
 func _track_it(id: String) -> void:
-	if Quests.track(id, not Quests.tracked().has(id)): Snd.say("tap", 0.6, 1.2 if Quests.tracked().has(id) else 0.85)
+	Quests.track(id, not Quests.tracked().has(id))
+	Snd.say("tap", 0.6, 1.2 if Quests.tracked().has(id) else 0.85)
 	refresh()
 
 func _look_at(id: String) -> void:

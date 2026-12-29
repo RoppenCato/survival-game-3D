@@ -22,15 +22,13 @@ func _lay_out() -> void:
 	_back.position = leaf.position + UiFlap.BOARD - Vector2(124, -10.0)
 
 func enter(_id: Variant) -> void:
-	if Arena.here: Arena.runes()
-	_waits.visible = Arena.here
+	Arena.runes()
 	_lay_out()
 	leaf.enter()
 	_waits.get_meta("show").call()
 
 func back() -> void:
-	if Arena.here: UI.open("arena")
-	else: UI.shut()
+	UI.open("arena")
 
 func refresh() -> void: leaf.refresh()
 func step(dt: float) -> void: leaf.step(dt)

@@ -174,7 +174,7 @@ def write(name, c, a=None, w=None, h=None, corner=None):
 # ---- the shapes the bag's boards share (src/ui/bag.gd keeps the same numbers) ----
 
 W, GEAR, PACK = 444, 420, 376
-CHEST, MAKE = 268, (640, 596)
+CHEST, MAKE = 216, (640, 596)
 ARCH = (222.0, 44.0, 92.0, 318.0)          # its middle, its top, half its width, how high
 JAMB = 27.0
 SLOT, STEP_ = 58.0, 63.0
@@ -184,8 +184,7 @@ BELT = 34.0
 ROWS = 120.0
 PANEL = (22.0, 428.0, 400.0, 140.0)         # the extra things on the great board: round his neck, and the bags
 MORE = [(40.0, 478.0)] + [(152.0 + i * STEP_, 478.0) for i in range(4)]
-BAGW, BAGTOP = 414, 31.0
-def bag_high(rows): return int(BAGTOP + rows * STEP_ - 5 + 20)
+RIM = (13.0, 27.0, 13.0, 13.0)               # a hung bag: how far its pockets are from its edges, the band over them
 STRIP = (98, 372)
 POCKETS = [(X0 + i * STEP_, BELT) for i in range(6)] + [(X0 + i * STEP_, ROWS + j * STEP_) for j in range(3) for i in range(6)]
 
@@ -438,7 +437,7 @@ def chest():
     H += 2.6 * step(0, 4.0, d) - 1.5 * np.exp(-((d - 13.6) / 1.1) ** 2)
     for at, k in ((0.8, 1.0), (13.6, 0.75)): np.maximum(line, k * np.exp(-((d - at) / 0.75) ** 2), out=line)
     floor = np.zeros(shape, np.float32)
-    for px, py in [(X0 + i * STEP_, 44.0 + j * STEP_) for j in range(2) for i in range(6)]:
+    for px, py in [(X0 + i * STEP_, 27.0 + j * STEP_) for j in range(2) for i in range(6)]:
         q = rect(x, y, px - 1, py - 1, SLOT + 2, SLOT + 2, 1.5)
         H = H - 6.0 * (1 - step(-4.5, 0.3, q)); line = np.maximum(line, 0.9 * np.exp(-(q / 0.5) ** 2)); floor = np.maximum(floor, 1 - step(-4.0, -0.4, q))
     c = mix(c, c * 0.44, floor); H = H + rough * 0.8
@@ -460,28 +459,28 @@ def weave(shape, seed, base='#b7a37b', dark='#7d6a49'):
     k = np.where((np.floor(xx * 3.1 / np.pi) + np.floor(yy * 3.1 / np.pi)) % 2 > 0, t, u)
     return c * (0.90 + 0.15 * k)[..., None], (rough * 0.35 + 0.55 * k).astype(np.float32)
 
-def hung(name, rows, stuff, bound, thread, seed, nails=False):
-    """A bag of its own that he has hung on himself: rows of six sewn pockets, its name on a plaque over it. Pouch, sack and merchant's bag each of its own stuff."""
-    w, h = BAGW, bag_high(rows)
+def hung(name, places, across, stuff, bound, thread, seed, nails=False):
+    """A bag of its own that he has hung on himself: `places` sewn pockets, so many across, and over them a band where the signs of what it is for are shown. Pouch, sack and merchant's bag each of its own stuff."""
+    rows = -(-places // across)
+    w, h = int(RIM[0] + RIM[2] + across * STEP_ - 5), int(RIM[1] + RIM[3] + rows * STEP_ - 5)
     x, y = grid(w, h); shape = x.shape
     c, rough = stuff(shape, seed)
-    out = -rect(x, y, 0, 0, w, h, 17.0)
-    H = (4.0 * (1 - np.exp(-np.clip(out, 0, 99) / 5.0))).astype(np.float32); line = np.exp(-((out - 0.6) / 0.8) ** 2).astype(np.float32)
-    bind = 1 - step(9.2, 10.0, out)
-    c = mix(c, c * np.array(bound), bind); H += 1.0 * bind; line = np.maximum(line, 0.8 * np.exp(-((out - 9.8) / 0.6) ** 2)); H += rough
+    out = -rect(x, y, 0, 0, w, h, 14.0)
+    H = (3.4 * (1 - np.exp(-np.clip(out, 0, 99) / 3.4))).astype(np.float32); line = np.exp(-((out - 0.6) / 0.8) ** 2).astype(np.float32)
+    bind = np.maximum(1 - step(6.4, 7.2, out), 1 - step(22.2, 23.0, y))
+    c = mix(c, c * np.array(bound), bind); H += 1.0 * bind; H += rough * 0.8
+    line = np.maximum(line, 0.75 * np.exp(-((np.where(y < 23.0, 9.0, out) - 7.0) / 0.55) ** 2)); line = np.maximum(line, 0.75 * np.exp(-((y - 23.0) / 0.55) ** 2) * (out > 6.4))
     floor = np.zeros(shape, np.float32)
-    for j in range(rows):
-        for i in range(6):
-            q = rect(x, y, (w - (STEP_ * 6 - 5)) / 2 + i * STEP_ - 0.5, BAGTOP + j * STEP_ - 0.5, SLOT + 1, SLOT + 1, 7.0)
-            H = H - 3.4 * (1 - step(-3.4, 0.4, q)) + 1.0 * np.exp(-((q - 2.0) / 1.3) ** 2)
-            line = np.maximum(line, 0.95 * np.exp(-((q + 0.1) / 0.6) ** 2)); floor = np.maximum(floor, 1 - step(-2.6, -0.2, q))
+    for i in range(places):
+        q = rect(x, y, RIM[0] + i % across * STEP_ - 0.5, RIM[1] + i // across * STEP_ - 0.5, SLOT + 1, SLOT + 1, 7.0)
+        H = H - 3.4 * (1 - step(-3.4, 0.4, q)) + 0.9 * np.exp(-((q - 1.8) / 1.1) ** 2)
+        line = np.maximum(line, 0.95 * np.exp(-((q + 0.1) / 0.6) ** 2)); floor = np.maximum(floor, 1 - step(-2.6, -0.2, q))
     lum = float((c @ np.array([.3, .59, .11])).mean())
     c = mix(c, c * (0.075 / max(lum, 0.05)) + 0.015, floor)      # the pockets are as dark in every one, so that what lies there is seen alike
     H = H.astype(np.float32); line = line.astype(np.float32)
-    seam(H, c, line, box_path(5.2, 5.2, w - 10.4, h - 10.4, 13.0), thread)
+    seam(H, c, line, box_path(3.9, 3.9, w - 7.8, h - 7.8, 10.6), thread, 4.4, 3.2, 0.8)
     if nails:
-        for px in (16.0, w - 16.0):
-            for py in (16.0, h - 16.0): nail(H, line, c, x, y, px, py, 4.0, BRONZE, 7.0)
+        for px in (12.0, w - 12.0): nail(H, line, c, x, y, px, 13.0, 3.4, BRONZE, 5.0)
     write(name, finish(c, H, line, 0.6), 1 - step(-0.6, 0.6, -out))
 
 def beside():
@@ -499,9 +498,9 @@ def beside():
 
 def rings():
     """Round a place: the pointer is on it (a thin line of brass), and what he holds just now (a stout one)."""
-    for name, w, wide, col, k in (('pocket_over', 62, 1.5, '#e2bf74', 1.0), ('pocket_now', 66, 2.6, '#e8c679', 1.6)):
+    for name, w, wide, col, k in (('pocket_over', 62, 1.5, '#e2bf74', 1.0), ('pocket_now', 66, 2.6, '#e8c679', 1.6), ('bag_over', 66, 1.5, '#e2bf74', 1.0)):
         x, y = grid(w, w)
-        q = np.abs(rect(x, y, 3.5, 3.5, w - 7, w - 7, 7.5)) - wide
+        q = np.abs(rect(x, y, 3.5, 3.5, w - 7, w - 7, 14.0 if name == 'bag_over' else 7.5)) - wide
         H = (k * np.sqrt(np.clip(-q / wide, 0, 1))).astype(np.float32)
         o = finish(np.broadcast_to(rgb(col), x.shape + (3,)), H, np.exp(-((q + 0.1) / 0.45) ** 2).astype(np.float32), 0.8, 0.8, 0.1)
         write(name, o, 1 - step(0.2, 0.9, q), corner=20)
@@ -514,9 +513,10 @@ def rings():
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     gear_oak(); gear_oak('himself', *MAKE, MORE); beside(); pack_leather()
-    hung('bag6', 1, lambda s, k: leather(s, k, '#94623a', '#5e3a20'), (0.60, 0.56, 0.58), THREAD, 41)
-    hung('bag12', 2, weave, (0.62, 0.54, 0.46), np.array(rgb('#5b4327')), 43)
-    hung('bag18', 3, lambda s, k: leather(s, k, '#5c3a2b', '#33201a'), (0.66, 0.62, 0.62), THREAD, 47, True); landscape(); chest(); rings()
+    hung('bag4', 4, 1, lambda s, k: leather(s, k, '#94623a', '#5e3a20'), (0.60, 0.56, 0.58), THREAD, 41)
+    hung('bag12', 12, 3, weave, (0.62, 0.54, 0.46), np.array(rgb('#5b4327')), 43)
+    hung('bag20', 20, 5, lambda s, k: leather(s, k, '#5c3a2b', '#33201a'), (0.66, 0.62, 0.62), THREAD, 47, True)
+    landscape(); chest(); rings()
     board('gear_bare', W, GEAR, 5)
     board('make', *MAKE, 23)
     old = os.path.join(OUT, 'carved.json')

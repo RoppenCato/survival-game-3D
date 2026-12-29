@@ -260,8 +260,8 @@ static func what(add: Callable, p: Vector3) -> void:
 
 ## His runes on the board, at this one.
 static func _look(id: String) -> void:
-	UiRuneFlap.chosen = id
-	UI.open("runes")
+	UI.open("bag", "runes")
+	UI.it.panels.bag.leaf.Runes.choose(id)
 
 # ---- the rite ----
 
