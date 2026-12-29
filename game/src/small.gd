@@ -6,16 +6,17 @@ extends Node3D
 static var spring: Node3D      ## the wood's spring flowers: Sky3 shows them
 
 func start() -> void:
-	_lay("grass", ["SPAN 54.", "THINS 11.", "GONE 26.4", "WAY 6.", "SEED 1u"], _tuft(1), 72000)
-	_lay("grass", ["SPAN 104.", "THINS 33.", "GONE 51.", "WAY 8.", "SEED 2u"], _tuft(2), 46000)
+	var snow: bool = Waters.it.get("snow", 0.0) > 0.5      # where it always lies: a straw here and there through it, and neither flowers nor leaves, which are reckoned out for every place and never drawn
+	_lay("grass", ["SPAN 54.", "THINS 11.", "GONE 26.4", "WAY 6.", "SEED 1u"], _tuft(1), 18000 if snow else 72000)
+	_lay("grass", ["SPAN 104.", "THINS 33.", "GONE 51.", "WAY 8.", "SEED 2u"], _tuft(2), 9000 if snow else 46000)
 	_lay("small", ["PEBBLES", "SPAN 38.", "INK .12", "SEED 9u"], _pebble(), 32000)
-	_lay("small", ["FLOWERS", "FLAT", "SPAN 56.", "INK 0.", "SEED 21u"], _flower(), 13000)
-	_lay("small", ["FLOWERS", "WOODS", "FLAT", "SPAN 42.", "INK 0.", "SEED 25u"], _flower(), 21000)
+	if not snow: _lay("small", ["FLOWERS", "FLAT", "SPAN 56.", "INK 0.", "SEED 21u"], _flower(), 13000)
+	_lay("small", ["FLOWERS", "WOODS", "FLAT", "SPAN 42.", "INK 0.", "SEED 25u"], _flower(), 1 if snow else 21000)
 	spring = get_child(-1)
 	spring.visible = false
 	var m := Make.new()
 	for i in 9: m.leaf(i * 2.4, 0.0, 0.62 + 0.38 * ((i * 7) % 5) / 4.0, 0.17, 0.16 + i * 0.035, 0.12, 0.0, 1.0 if i % 3 else 2.0)
-	_lay("small", ["LEAVES", "FLAT", "SPAN 46.", "INK 0.", "SEED 22u"], m.mesh(), 9000)
+	if not snow: _lay("small", ["LEAVES", "FLAT", "SPAN 46.", "INK 0.", "SEED 22u"], m.mesh(), 9000)
 	m = Make.new()
 	m.rod([Vector3(-0.5, 0.02, 0), Vector3(-0.1, 0.045, 0.05), Vector3(0.25, 0.03, 0.02), Vector3(0.55, 0.05, -0.07)], 0.024)
 	m.rod([Vector3(0.02, 0.04, 0.05), Vector3(0.22, 0.06, 0.24)], 0.015)

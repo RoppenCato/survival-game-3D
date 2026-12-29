@@ -14,7 +14,10 @@ const KIND := {
 	"dunlin": {"s": 0.25, "far": 7.5, "v": 12.0, "n": [6, 11], "beat": 24.0, "bill": 0.18, "legs": 0.9, "back": "8d6b4c", "wing": "54453a", "belly": "e6ddcd", "head": "9a7b5c", "leg": "2e2a28", "bar": 0.8},
 	"sparrow": {"s": 0.24, "far": 4.2, "v": 8.0, "n": [4, 8], "beat": 36.0, "bill": 0.07, "legs": 0.6, "back": "7d5a3a", "wing": "5b3d28", "belly": "b3a695", "head": "6b5040", "leg": "9a7560", "bar": 0.55},
 	"wagtail": {"s": 0.27, "far": 4.4, "v": 9.0, "n": [1, 1], "beat": 28.0, "bill": 0.08, "legs": 1.0, "back": "8b9198", "wing": "3a3c42", "belly": "eceae4", "head": "17171a", "leg": "1a1a1c", "bar": 0.85},
-	"robin": {"s": 0.22, "far": 3.6, "v": 7.5, "n": [1, 1], "beat": 34.0, "bill": 0.06, "legs": 1.0, "back": "6d5c40", "wing": "5a4a34", "belly": "d9672a", "head": "c9662f", "leg": "4a3a30", "bar": 0.0}}
+	"robin": {"s": 0.22, "far": 3.6, "v": 7.5, "n": [1, 1], "beat": 34.0, "bill": 0.06, "legs": 1.0, "back": "6d5c40", "wing": "5a4a34", "belly": "d9672a", "head": "c9662f", "leg": "4a3a30", "bar": 0.0},
+	# the north's: the white grouse in small coveys on the open snow, and ravens, two by two
+	"ptarmigan": {"s": 0.40, "far": 5.0, "v": 10.5, "n": [3, 6], "beat": 30.0, "bill": 0.06, "legs": 0.45, "back": "d9dfe8", "wing": "eef2f8", "belly": "f4f6fa", "head": "dfe4ec", "leg": "e8ecf2", "bar": 0.0},
+	"raven": {"s": 0.62, "far": 8.0, "v": 9.0, "n": [1, 3], "beat": 11.0, "bill": 0.13, "legs": 0.9, "back": "17181d", "wing": "1b1d24", "belly": "1c1d22", "head": "14151a", "leg": "121216", "bar": 0.0}}
 const SKIN := [Color(0.93, 0.86, 0.30), Color(0.90, 0.88, 0.82), Color(0.36, 0.50, 0.86), Color(0.86, 0.42, 0.12)]   ## the butterflies: brimstone, white, blue, tortoiseshell
 const GLASS := [Color(0.10, 0.36, 0.62), Color(0.16, 0.46, 0.22), Color(0.60, 0.20, 0.10)]                           ## the dragonflies
 
@@ -508,6 +511,11 @@ func _come(dt: float) -> void:
 		var s := Land.coast(x, z)
 		var h := Land.height(x, z)
 		if absf(h - p.y) > 7.0 or _steep(x, z) > 0.4 or not _open(x, z, 0.7): continue
+		if float(Waters.it.snow) > 0.5:      # in the north no wader and no finch, but a covey on the snow or a raven or two
+			if s < 6.0 or has_land or Land.fresh(x, z) != null: continue
+			flock("raven" if randf() < 0.45 or Rime.deep(x, z) < 0.5 else "ptarmigan", x, z)
+			_next = 24.0 + randf() * 30.0
+			return
 		if s > 0.5 and s < 1.9 and h > 0.02 and h < 0.9 and not has_sea:
 			flock("catcher" if randf() < 0.45 else "dunlin", x, z)
 			_next = 14.0 + randf() * 16.0
@@ -653,7 +661,7 @@ func _hares(dt: float) -> void:
 			hares.remove_at(i)
 			continue
 		(rows.hare as Row).put([h.p.x, y + maxf(0.0, sin(h.ph + 0.6)) * 0.17 * h.go + absf(sin(h.ph)) * 0.05 * clampf(h.v, 0.0, 1.0) * (1.0 - h.go), h.p.z, h.size, h.yaw, h.nose + (0.12 if h.st == "eat" else 0.0) * (1.0 - h.go), h.ph, h.go, h.up, h.ears, h.tint, 0.0])
-	if hares: (rows.hare as Row).mat.set_shader_parameter("uWhite", 1.0 if Sky3.season == "winter" else 0.0)
+	if hares: (rows.hare as Row).mat.set_shader_parameter("uWhite", 1.0 if Sky3.season == "winter" or float(Waters.it.snow) > 0.5 else 0.0)
 	(rows.hare as Row).send()
 
 # ---------------------------------------------------------------- the fish

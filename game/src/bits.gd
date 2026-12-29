@@ -172,6 +172,10 @@ func step(x: float, z: float, yaw: float, side: float, v: float) -> void:
 		ring(fx, fz, 0.35 + minf(0.7, v * 0.09), 0.75, 0.9)
 		burst("drop", Vector3(fx, h + dp + 0.03, fz) + way * 0.2, mini(9, int(1 + v * 1.1)), 0.0, 0.35 + v * 0.06, way * v * 0.22)
 		return
+	if Rime.on and not Skerry.under(x, z):      # in the snow of the north every step is seen
+		Rime.mark(fx, fz, yaw)
+		if v > 3.0: Dust.puff(Vector3(fx, h + 0.04, fz), way * v * 0.25, 0.30 + 0.35 * Rime.deep(fx, fz), true)
+		return
 	if Land.coast(x, z) > 6.0 or Skerry.under(x, z): return
 	if pr.size() > 109: pr.pop_front()
 	pr.append([fx, Land.height(fx, fz), fz, yaw, 0.0, (Land.height(fx + 0.2, fz) - Land.height(fx - 0.2, fz)) / 0.4, (Land.height(fx, fz + 0.2) - Land.height(fx, fz - 0.2)) / 0.4])

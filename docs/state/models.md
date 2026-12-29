@@ -187,7 +187,7 @@ For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, loo
 | `city_keep_1` | the stone keep: 17 by 19 m on the ground, floors at 4.5, 9.5 and 14.5, the roof walk at 19.5 m, a stair in the wall all the way up |
 | `city_hall_1` | the jarl's hall, 30 by 11 m on its foot of stone: carved painted posts, three long hearths, benches, high seat, hangings and shields. Its doors `city_doorHall_1` |
 | `city_barracks_1`, `city_stable_1`, `city_chapel_1`, `city_well_1` | what stands in the castle's court |
-| `city_church_1`, `city_bell_1` | nave, choir and round end, a west tower one can climb to its bell; painted within |
+| `city_church_1`, `city_bell_1` | nave, choir and round end, a west tower one can climb to its bell (its stairs run along the sides, clear of both doors); painted within |
 | `city_smithy_1` `_potter_1` `_dyer_1` `_cooper_1` `_shoemaker_1` `_comber_1` `_baker_1` `_weaver_1` | workshops open to the street under a hinged flap, a room behind; all can be entered |
 | `city_inn_1`, `city_innWing_1`, `city_yardGate_1` | the inn along the street, its wing along the yard, the gate into the yard |
 | `city_warehouse_1` to `_3`, `city_bath_1` | 1 of the warehouses and the bath house can be entered |

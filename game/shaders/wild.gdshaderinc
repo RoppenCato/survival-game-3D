@@ -6,7 +6,7 @@ varying vec3 vC; varying vec3 vW; varying vec3 vWN; varying vec2 vQ;
 varying vec3 vO; varying vec2 vS;
 #endif
 #ifdef BIRD
-uniform vec3 uBack[7]; uniform vec3 uWing[7]; uniform vec3 uBelly[7]; uniform vec3 uHead[7]; uniform vec3 uLeg[7]; uniform vec3 uMade[7];
+uniform vec3 uBack[9]; uniform vec3 uWing[9]; uniform vec3 uBelly[9]; uniform vec3 uHead[9]; uniform vec3 uLeg[9]; uniform vec3 uMade[9];
 #endif
 #ifdef HARE
 uniform float uWhite=0.;
