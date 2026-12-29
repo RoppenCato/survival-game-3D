@@ -36,7 +36,7 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
 		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}}      # which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
@@ -908,7 +908,7 @@ static func save() -> void:
 ## What the parts of the world know of themselves is written into S.
 static func pack() -> void:
 	var h = hero()
-	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
+	if not S.aboard and not h.fixed and not Cave.inside() and not Ship.on_deck(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
 	S.fog = UI.fog()
 	S.built = Build.save()
 	S.painted = Paint.save()

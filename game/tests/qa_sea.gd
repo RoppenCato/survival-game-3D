@@ -48,7 +48,6 @@ func _load_now(leg: String, slot := 73) -> void:
 func _slip_ready() -> bool:
 	Play.S.held.l_ship = 1
 	Play.S.held.l_sail = 1
-	Play.S.c1.ship = {"n": 2}
 	for i in 60:
 		for r in range(0, 60, 4):
 			var x: float = Boat.b.x + sin(i * TAU / 60.0) * r
@@ -57,7 +56,11 @@ func _slip_ready() -> bool:
 			if Ship.refuse(g) != "" and Ship.refuse(g) != "That is their beach": continue
 			if Land.coast(x, z) < 3.6 or Ship._water(x, z, Ship._down(x, z)) == null: continue
 			Ship.settle(g)
-			if Build.place("slip", x, g.y, z, g.a): return true
+			var y = Build.place("slip", x, g.y, z, g.a)
+			if y == null: continue
+			Shipyard.choose(y, "karve").laid = 6
+			Shipyard.it.show_all()
+			return true
 	say("!! nowhere for a slip")
 	return false
 
@@ -65,9 +68,7 @@ func _quit() -> void:
 	if not _slip_ready(): return
 	Play.trial = true
 	Play.slot = 73
-	var p: Dictionary = Ship._slip()
-	Ship.it._show()
-	Ship.it._done(p)              # the last knock: the picture goes dark, and there the game is shut
+	Shipyard.done(Fleet.list()[0])              # the last stroke: she starts down the rollers, and there the game is shut
 	say("as saved: %s, fading %s" % [Play.S.c1.ship, UI.fading])
 	Play.trial = false
 	_load_now("quit")

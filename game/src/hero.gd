@@ -263,7 +263,7 @@ func _stow(dt: float, o: Dictionary) -> void:
 		_press(under)
 	S.pad = Vector2(0.065, -0.09) if wear.get("cloak") else Vector2.ZERO
 	_lies = toward(_lies, 1.0 if stoops else 0.0, 6.0, dt)
-	S.pad.x -= 0.045 * _lies      # it lies on his back as he goes bent, and hangs there no longer
+	S.pad += Vector2(-0.075, 0.30) * _lies      # it lies on his back as he goes bent, its foot in to him, and hangs there no longer
 
 ## What hangs down his back lies under the shield when it is there: his braids do not fly out through the boards, and of a cloak only the end below its rim swings freely.
 func _press(on: bool) -> void:
@@ -343,7 +343,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
+	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
@@ -526,7 +526,11 @@ func _go(dt: float, dry: bool) -> void:
 						nx += s.x
 						nz += s.z
 						break
-		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
+		if Ship.deck_of:      # on his ship's deck her sides hold him in, however far out she lies
+			var q := Ship.held_in(nx, nz, p.y)
+			nx = q.x
+			nz = q.y
+		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz) and not Ship.by(nx, nz):          # no further out than a swimmer goes, but about his own ship
 			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
 			nx = q.x
 			nz = q.y
@@ -552,7 +556,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
 	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
 	on = Tops.under if top > maxf(deck, g) else null
 	deck = maxf(deck, top)
@@ -564,7 +568,7 @@ func _stand(dt: float, far: float) -> void:
 	if v.y > 0.0 and p.y + 1.82 > minf(_or(Build.ceiling(p.x, p.z, p.y), 1e9), Tops.ceiling(p.x, p.z, p.y)): v.y = 0.0
 	var lv := Sea.over(p.x, p.z, g)
 	var rest := lv - 1.18
-	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
+	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1 and (swim or not Ship.on_deck())      # (no swell reaches him in her hold)
 	var was := swim
 	if deep and (was and ground or p.y <= rest + 0.06 and (v.y <= 0.0 or ground)):   # the water carries him: he goes under by the speed he came with, and rides the swell
 		if not was:

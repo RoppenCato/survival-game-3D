@@ -77,8 +77,8 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   right. `HEAVY` goes from back over his right shoulder down through the mark and out low on the left, `CLUB` (axe, cudgel) comes short from beside the ear. They land when they did (`hit` and the lengths in `fight.gd` are untouched).
   **With a shield on his arm** (Robin, 2026-12-29: "The left arm is acting weird when fighting with a shield") the shield is his shoulder's: one place from his chest (`HELD`; `DRAWN` as the blade comes round before
   it), the elbow bent and behind it, and it goes round as he does: before him while he winds up, by his left side when the blow has gone by. `_armed` stops his chest sooner after the blow (0.62 of the turn), and the
-  blade with it. In every stroke the elbow is between 74 and 114 degrees, the shield never more than 7 cm in a sixtieth from where it was by his chest, and the blade never goes through it. Before this the arm was sent
-  behind him, all but straight (168), 37 cm in one sixtieth. With the left hand empty the arm goes back instead (`Track.bare`).
+  blade with it. In every stroke the elbow is between 66 and 113 degrees, and the shield moves 4 to 10 cm in a sixtieth by his chest at the quickest (13 as the second cut comes after a pause); the blade comes no
+  further in over its rim than 4 cm, for two sixtieths of that cut. Before this the arm was sent behind him, all but straight (168), 37 cm in one sixtieth. With the left hand empty the arm goes back instead (`Track.bare`).
 - **On the move** the legs run on, and he still turns his hips (72 in a hundred), sinks (55) and takes a step a third longer (`Body.wr`). At something low he bends, less into a blow that comes down by itself
   (`BENDS` in `stance.gd`), or the point went into the ground.
 - **The other men strike with the same tracks** (`ways.gd`; the berserk's left hand is the right one turned round). Their blade meets his chest on the frame that counts in 20 of 22 blows; in the two others, begun far off, one frame before.
@@ -88,7 +88,7 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   a wall (`light()` in `figure.gdshader`), or he would burn white on one side and be black on the other.
 - **The shield is carried by a strong bent arm** (Robin, 2026-12-29: the arm is "moving too much when walking/running. Makes the arm look like jelly"; and the day before: "The shield looks weird when you run, cause its
   completely still while the character moves"). Its places (`Stance.SIDE`, `SIDEW`, `SIDERUN`, `SIDELOW`, with `c` in the reach) are said from his chest and go with it, bobbing and turning; the arm itself hardly moves:
-  the elbow 82 to 90 degrees at a run and in the sprint (it was 64 to 104), 94 to 96 as he walks, the hand within 4 cm of its place by his chest. `Body._weigh` gives the rest: a fifth of his bobbing is not followed
+  the elbow 78 to 85 degrees at a run and in the sprint (it was 64 to 104), 93 to 95 as he walks, the hand within 5 cm of its place by his chest. `Body._weigh` gives the rest: a fifth of his bobbing is not followed
   (`HEFT`), a tenth of a free arm's swing is left (`SHARE`), it gives a little as he starts, stops and lands, and its spring never swings past. `laden` says how much: 1 as he goes about, 1.15 in the sprint, 0.55 on
   guard or with a foe near; 0.7 for the other men before a foe. A blow that gets through draws it in before his breast (`SIDEHURT`). The numbers are mine. `bot=postures only=arm` measures it.
 - **The shield snaps into place when the right button is pressed** (Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place when pressing mouse2, like at the last 0.3 sec"). `Body._snap`: it is on its way at
@@ -109,7 +109,8 @@ roll, rate, at, lie}` or `null`; `give(where, model)`, `in_hand`, `held` (the no
   (`windSpearArm`).
 - **Bent under the cave's low roofs** (Robin, 2026-12-29: "The left arm/shield acts weird in caves when crawling"): the shield goes on his back once he has gone bent for 0.18 s (`Hero.CREEPS`) and lies along it, so both hands are free;
   the torch is held forth in the left. With a foe near or the right button down it comes to his arm at once, tight by his side with the forearm level (`Stance.SIDESTOOP`). Spear and great weapons are carried level and low. What he
-  does standing elsewhere (guard, wind up, strike, aim) he does from his knees there, 0.24 m lower (`_ducks`), so his head stays under the rock. `bot=postures only=stoop` finds such a place and looks.
+  does standing elsewhere (guard, wind up, strike, aim) he does from his knees there, 0.24 m lower (`_ducks`), so his head stays under the rock. `bot=postures only=stoop` finds such a place and looks. Pictures of all this: `docs/pictures/2026-12-29/`
+  (`charge`, `shield-arm-going`, `shield-arm-striking`, `bow-drawn`, `bent-in-the-cave`, the last lit up for the eye).
 - **With the shield on his arm the axe and the pick are one hand's** (Robin, 2026-12-28: "When wielding axe with shield it should be in one hand. Now it seems like its twohanded until you attack in combat"): `chop_one`, `mine_one`,
   put in by `Hero.act`; they land when the two-handed ones do, and the shield stays by his side. **This replaces the shield on his back while he fells** (the same day, earlier). Without a shield he fells with both hands and
   fights with one (mine: a tree is work, a foe is not).
