@@ -54,7 +54,7 @@ the altar, the store) and its hidden (under a rug, in the thatch, in a cellar, a
 | 3 | Alderholt, a farm | 4 | 3 | 55 | alone by night, or two with him | 6 |
 | 4 | Kirkholm, a church | 1, and five from over the hill three minutes after the cry | 3 priests | 80 | two or three with him | 5 |
 | 5 | Havrestad, a village with a hall | 7 | 6 | 95 | four with him | 9 |
-| 6 | Torgnes, a trading post: palisade, tower, jetty | 11 (two of them porters), by night 9 | 6 | 140 | six with him | 12 |
+| 6 | Torgnes, a trading post: palisade, tower, jetty | 11 (two of them porters), by night 9 | 6 | 140 | eight with him | 12 |
 | 7 | Vesterborg, a walled town: rampart, two gates, a watergate | 26, by night 15 | 12 | 250 | ten with him | 20 |
 
 **Fair** means here (measured by a player made of script, `game/tests/raid_bot.gd`): with the crew a place is meant for, a careful raid comes home nine times of ten with half of the wealth or more; a greedy one loses somebody every other time and brings more; a bold

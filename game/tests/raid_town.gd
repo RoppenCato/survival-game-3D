@@ -1,12 +1,25 @@
 extends RaidBot
 ## What the larger places have that a hamlet has not, each where it is (only=gate,...):  GODOT="--fixed-fps 60" sh tools/run.sh ground=raid place=torgnes hour=0.5 crew=6 bot=raid_town only=gate
-##   torgnes by night: gate, low | alderholt by night: dog | havrestad: horn, fire | kirkholm: church, hill | vesterborg: line, tower, jarl, streets
+## The right line for each (all with GODOT="--headless --fixed-fps 60" when no picture is wanted; the crew does not matter where none is named):
+##   ground=raid place=torgnes hour=0.5 crew=6 bot=raid_town only=gate,low      (by day its gate stands open, and his men come in by it)
+##   ground=raid place=alderholt hour=0.5 bot=raid_town only=dog
+##   ground=raid place=havrestad hour=13 crew=4 bot=raid_town only=horn,fire      (by night half of them have to get out of bed first)
+##   ground=raid place=kirkholm hour=13 bot=raid_town only=church,hill
+##   ground=raid place=vesterborg hour=13 crew=6 bot=raid_town only=line,breaks,tower,jarl,streets,two      (two: at any place with a hall's chest)
+##   ground=raid place=skarvik hour=0.5 bot=raid_town only=purse
+## Each part has the place anew: until 2026-12-29 they came one after the other, and after `line`, which clears the archers away, nobody stood on a tower.
+static var _part := 0
 func play() -> void:
 	seed(int(main.args.get("seed", "7")))
 	await secs(0.5)
-	for part: String in str(main.args.get("only", "")).split(","):
-		say("-- " + part)
-		await call(part)
+	while RaidSite._felt < Wits.net.w * Wits.net.h: RaidSite._felt = Wits.net.feel(RaidSite._felt, 200000)      # as it is when he has come up to it: Hemming ran against a stall no net knew of yet, and came late to his own wall
+	var L := str(main.args.get("only", "")).split(",")
+	say("-- " + L[_part])
+	await call(L[_part])
+	_part += 1
+	if _part >= L.size(): return
+	Main.it.ground("raid")
+	await secs(60.0)
 
 func men(f := func(_m: RaidMen) -> bool: return true) -> Array: return Raid.fighters().filter(f)
 func place_at(x: float, z: float, fx: float, fz: float) -> void: tp(g.x + x, g.y + z, g.x + fx, g.y + fz)
@@ -104,7 +117,9 @@ func dog() -> void:
 func two() -> void:
 	still()
 	var c: Dictionary = RaidLoot.great.filter(func(q: Dictionary) -> bool: return q.k == "chest")[0]
-	c.at = Vector3(RaidLoot.ship.at.x + (g.x - RaidLoot.ship.at.x) * 0.7, 0, RaidLoot.ship.at.z + (g.y - RaidLoot.ship.at.z) * 0.7)
+	var sea := Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z)      # it stands on free ground some way up from the ship, on any place's shore
+	var by: Vector2 = Wits.net.place(Wits.net.near(sea.x + (g - sea).normalized().x * 34.0, sea.y + (g - sea).normalized().y * 34.0, 12.0))
+	c.at = Vector3(by.x, 0, by.y)
 	c.at.y = Land.height(c.at.x, c.at.z)
 	RaidLoot._put(c)
 	Fellow.tell("hold")
@@ -205,8 +220,7 @@ func church() -> void:
 	var c: Variant = null
 	for q: Dictionary in RaidLoot.great: if q.k == "cross": c = q
 	if not want(c != null, "a silver cross stands in the church"): return
-	var room: Variant = Houses.room_at(c.at.x, c.at.z)
-	want(room != null and not WaysIn.bars.any(func(b: Dictionary) -> bool: return b.room != null and is_same(b.room, room)), "its door is not locked")
+	want(not WaysIn.bars.any(func(b: Dictionary) -> bool: return Vector2(b.x - c.at.x, b.z - c.at.z).length() < 16.0), "its door is not locked")
 	want(await trek(Vector2(c.at.x, c.at.z), 1.5, 90.0), "one walks in to it")
 	await pic("church", {"dist": 4.0})
 	want(await use("Take"), "and takes it: %s" % label())
@@ -217,6 +231,7 @@ func church() -> void:
 
 func hill() -> void:
 	want(not Raid.help.is_empty(), "there is help over the hill")
+	for f: Fellow in Fellow.crew.duplicate(): Beasts.gone(f.b)      # it is about whether they find him: his men went to meet them, and six of them left nobody over
 	var after: float = Raid.help.after
 	var had := men().size()
 	men()[0].rouse_him(true)

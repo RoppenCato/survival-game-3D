@@ -4,8 +4,8 @@
 #   SLOW=2 gives each twice its time, when several work on the computer.
 #   sh tools/qaall.sh C:/folder [three words of the lines below, to run only those that hold them]
 here=$(cd "$(dirname "$0")" && pwd); out=$1; shift; mkdir -p "$out"; export here out
-one() { set -- $1; b=$1; p=$2; g=$4; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_'); mkdir -p "$out/$n"
-  [ "$p" = . ] && o= || o="only=$p"; L=2000 T=$(($3 * ${SLOW:-1} + 20)) sh "$here/run.sh" $g bot=$b $o out="$out/$n" most=$(($3 * ${SLOW:-1})) > "$out/$n.txt" 2>&1
+one() { set -- $1; b=$1; p=$2; t=$3; shift 3; g="$*"; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_'); mkdir -p "$out/$n"
+  [ "$p" = . ] && o= || o="only=$p"; L=2000 T=$((t * ${SLOW:-1} + 20)) sh "$here/run.sh" $g bot=$b $o out="$out/$n" most=$((t * ${SLOW:-1})) > "$out/$n.txt" 2>&1
   r=$(grep '^BOT' "$out/$n.txt" | tail -1); echo "$b $p: ${r:-did not come to its end}"; grep '!!\|SCRIPT ERROR' "$out/$n.txt" | cut -c1-260 | head -12; }
 if [ "$1" = --one ]; then one "$2"; exit; fi
 grep -E "${1:-.}" <<'L' | tr '\n' '\0' | xargs -0 -P ${N:-3} -n 1 sh "$here/qaall.sh" "$out" --one
@@ -73,4 +73,16 @@ lakes . 100
 eye_moves chop,up,back 160
 shield_moves gaits,work 160
 footing . 200
+raid_town gate,low 200 ground=raid place=torgnes hour=0.5 crew=6
+raid_town dog 100 ground=raid place=alderholt hour=0.5
+raid_town horn,fire 240 ground=raid place=havrestad hour=13 crew=4
+raid_town church,hill 300 ground=raid place=kirkholm hour=13
+raid_town line,breaks,tower,jarl,streets,two 400 ground=raid place=vesterborg hour=13 crew=6
+raid_town purse 100 ground=raid place=skarvik hour=0.5
+raid_crew . 260 ground=raid place=skarvik hour=17 crew=5
+raid_over . 300 ground=raid place=vesterborg hour=0.5
+raid_water . 200 ground=raid place=vesterborg hour=0.5
+raid_loose . 200 chapter=2 water=south
+raid_alone . 300 chapter=2 water=south
+raid_start . 160
 L

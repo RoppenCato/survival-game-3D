@@ -29,6 +29,7 @@ before that morning are worth nothing for the night. Whoever steps parts of the 
 **A corner is passed** at 0.15 m, or at 0.45 m when nothing stands before the next one, or after 0.6 s near it (`Net.passed`, `Wits._round`): by nearness alone they counted the end of a screen as rounded from its wrong side and walked against it for good; without the last, one circled a corner for nine seconds.
 **A way begins where it begins** (`Net.begins`): who stands on no free square, up on a bed or behind a screen's end, goes to the way's first point before the second; everybody skipped it, and one walked from a bed in Skarvik straight against the screen for good. No opening in a screen frees a square that lies in the
 house wall behind it (Alderholt).
+**Who has been thrust past a corner does not go back for it**, and four seconds about one spot make anyone look for his way anew: five men of Vesterborg stood in one doorway for half a minute, those who were through it wanting in again to the corner they had missed.
 **A stroke ends when whom it was meant for is gone**, a man or a door; one stood frozen in his.
 **A ring of scripts must not close:** nothing of these names `Ways` or types with `Man` (`docs/godot-traps.md`).
 
@@ -41,7 +42,7 @@ house wall behind it (Alderholt).
 | 3 | Alderholt, a farm | 4 | 55 | and two | dogs over the silver; meat quiets them; a smokehouse alone; sheep |
 | 4 | Kirkholm, a church | 1 | 80 | and three | never locked, a cellar, priests who only pray; five men over the hill three minutes after the cry |
 | 5 | Havrestad, a village with a hall | 7 | 95 | and four | a horn that carries 110 m |
-| 6 | Torgnes, a trading post | 11 / 9 | 140 | and six | palisade, gates shut at dusk, a tower, a low place at the back |
+| 6 | Torgnes, a trading post | 11 / 9 | 140 | and eight | palisade, gates shut at dusk, a tower, a low place at the back |
 | 7 | Vesterborg, a walled town | 26 / 15 | 250 | and ten | a shield wall in the gate, archers on the wall, a water gate; Hemming: his sword and helm are taken from him where he falls, his coat and cloak lie in his chest |
 
 **In the game the hut on Skarvey is Skarvik's** (Wayne, QA, 2026-12-29: he was sent to Skarvik and landed by the hut, 75 m from it): one raid, its man and its chest with the others', one name on the map of places (`RaidPlaces.PART_OF`). From the start screen it is still a raid of its own, the first rung.
@@ -91,9 +92,30 @@ At home they are about on the ground of his claim stone, by the fire at meals; t
 "The raids": the place with its picture, men, worth and how many it is meant for; hour, weather, by shore or by land; which of the twelve and how armed; what is in his hand and on him; how hard. Then the reckoning with Again, Another, Start screen. Nothing of it is saved.
 From the command line: `sh tools/run.sh ground=raid place=skarvik hour=23 sky=fog by=sea crew=3 arms=axe wear=mail hard=hard`.
 
+## How raids go (2026-12-29; `raid_plays`, 244 raids by the player of script; nobody has felt these numbers)
+
+Home: how much of the place's worth came aboard. Careful: by night, bent, away when he has some six tenths; bold: at noon, straight in; greedy: by night, everything.
+
+| Place | With | Careful | Bold | Greedy | He fell |
+| --- | --- | --- | --- | --- | --- |
+| Skarvey | alone | 100 %, 0.7 min | 86 %, 0.4 | 100 %, 0.7 | never |
+| Skarvik | alone | 71 %, 6 min | 59 %, 2.5 | 93 %, 6.4 | never |
+| Alderholt | two | 58 %, 6.7 min | 58 %, 4.4 (alone 23 %) | 73 %, 7.7 | alone by day, twice in three |
+| Kirkholm | three | 66 %, 3 min | 78 %, 1.5 | 100 %, 5.1 | never |
+| Havrestad | four | 64 %, 3.7 min | 72 %, 4.4 (with two nothing) | 94 %, 6.9 | once in four by day |
+| Torgnes | eight | 57 %, 9.8 min, half or more 12 times of 13 | nine 52 %, 4.7 (six: once nothing and all six lost) | 59 %, 9.6 | one time in four or five |
+| Vesterborg | ten | 42 %, 8.5 min, a man lost | eleven 56 %, 4 (eight: nothing, seven lost) | 60 %, 8.2 | seldom with ten or more |
+
+**Vesterborg by night, by each way in** (15 men; worth 234): with ten by the small gate 142 to 150 in five minutes, by the burnt gate 91 to 149, by the water 68 to 100 and by the rope 79 and 86, once 13 (he opens the great gate from within for the others). With three by the rope 101. **Alone** the small gate brings 65 to 142 home (once nothing), the water gate 26 to 88 or he falls, by the rope he
+falls nearly always, at the burnt gate he is driven off. The rope lies on the raid board from the start. Careful raids there stay a little under the half that was the aim.
+
+**What was changed because of it:** Skarvik got its purse; Torgnes is meant for eight, not six, and two of its men are away by night (six were beaten off every other time); the corner rules above; fellows over the low place.
+
+**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440, other games running beside it (`raid_frames`): by day 73 a second by the ship, 59 at the thickest of the fight (one frame in a hundred 27 ms); by night 80 to 94.
+
 ## Tests
 
-All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as well.
+All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as well. **`sh tools/qaall.sh C:/folder raid_`** runs a dozen of them, each with its right place, hour and crew (they stand there and in the head of `raid_town.gd`).
 
 | `bot=` | What |
 | --- | --- |
@@ -101,7 +123,7 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `raid_over` | over the walls of a place by the rope from without and within, at many spots; hung there, down again, struck off it |
 | `raid_water`, `raid_fall`, `gates_test` | in by the water gate at night; he falls and they bring him to the ship; every stone gateway can be walked through |
 | `raid_reach`, `net_at at="x,z;x,z"` | rooms and chests nobody can come to; the net drawn round a spot, with what stands there |
-| `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two, breaks, purse | what is each place's own; `low` by night with `crew=6`: his men over it after him and back |
+| `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two, breaks, purse | what is each place's own, each part on the place made anew; `low` by night with `crew=6`: his men over it after him and back |
 | `raid_loose` (with `chapter=2`) | the hut belongs to Skarvik; Tola in the middle of a raid |
 | `raid_room` | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
 | `raid_alone` | he falls with nobody by him; what the place remembers, and when it is whole again |

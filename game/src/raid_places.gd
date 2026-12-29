@@ -21,7 +21,7 @@ const MORE := {
 	"kirkholm": {"hoard": [5, 1], "chest_in": {0: {"silver": 6}}, "great": [["cross", 9.2, -4.2, 1.57]]},
 	# "two men and a horn"
 	"havrestad": {"rare": [0, 0.35], "horn": ["spearman"], "dogs": [[-8.0, 2.0, 0.4]], "hoard": [10, 3], "chief": "asser"},
-	# eight of its eleven were awake at midnight and all of them fighting men: harder for six than Vesterborg for ten (tests/raid_plays.gd). Two carry bales by day and have cudgels, two are away by night
+	# eight of its eleven were awake at midnight and all of them fighting men. Two carry bales by day and have cudgels, two are away by night
 	"torgnes": {"porters": [6, 9], "away": [9, 10], "rare": [0, 0.45], "horn": ["archer"], "dogs": [[13.0, 8.0, 2.4]], "hoard": [9, 3], "chief": "frode"},
 	"vesterborg": {"small": [62.1, 16.6], "slip": [-43.9, 18.9, -38.0, 15.2], "horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-14.0, -34.0, 2.0]], "hoard": [26, 6], "chief": "hemming", "high": [["archer", -4.6, 56.35, 0.0], ["archer", 3.45, 56.75, 0.0]], "jarl": 0, "on_chief": {"jarlSword": 1, "jarlHelm": 1}}}
 
@@ -51,10 +51,14 @@ static func whole(id: String) -> Dictionary:
 
 static var _rows := {}
 
+## How many a place is meant for, where the south's data says otherwise: at Torgnes six were beaten off every other time, eight came home nine times of nine with more than half of it (tests/raid_plays.gd).
+const FITS := {"torgnes": 8}
+
 static func rows() -> Dictionary:
-	if Waters.it.has("raids"): return Waters.it.raids
-	if _rows.is_empty(): _rows = Waters.about(WATER).get("raids", {})
-	return _rows
+	if _rows.is_empty() and not Waters.it.has("raids"): _rows = Waters.about(WATER).get("raids", {})
+	var R: Dictionary = Waters.it.get("raids", _rows)
+	for id: String in FITS: if R.has(id): R[id].fits = FITS[id]
+	return R
 
 static func ids() -> Array:
 	var L := rows().keys()

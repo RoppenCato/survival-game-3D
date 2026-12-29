@@ -262,7 +262,10 @@ func clear(a: Vector2, b: Vector2, anyhow := false) -> bool:
 ## while he was still on its wrong side, and walked against it for good.
 func passed(way_: PackedVector2Array, i: int, p: Vector2) -> bool:
 	var d := p.distance_to(way_[i])
-	return d < 0.15 or d < 0.45 and (i + 1 >= way_.size() or clear(p, way_[i + 1], true))
+	if d < 0.15: return true
+	if i + 1 >= way_.size(): return d < 0.45
+	# or he has been thrust past it: he does not go back for it. Five of Vesterborg stood in a doorway for good, those who were through it wanting in again to the corner they had missed
+	return (d < 0.45 or d < 2.0 and (p - way_[i]).dot(way_[i + 1] - way_[i]) > 0.0) and clear(p, way_[i + 1], true)
 
 ## Which corner of a way he makes for first. Its first point is where it begins; who stands on no free square (off a bed, behind a screen's end) has to come there before he goes on:
 ## skipping it he walked from a bed in Skarvik straight against the screen beside it, for good.
