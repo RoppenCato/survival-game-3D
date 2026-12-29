@@ -222,7 +222,7 @@ func dress(w: Dictionary) -> void:
 	var thick: bool = Garb.PIECE.has(w.get("tunic"))
 	if w.get("cloak") and fig.parts.has(w.cloak): fig.parts[w.cloak].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail
 	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
-	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", 0.034 if w.get("cloak") else 0.0)      # its collar over the cloak
+	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", -0.034 if w.get("cloak") else 0.0)      # its collar over the cloak, before and behind
 	if not w.get("cloak"): hang.still_capes()
 	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
 	fists()
@@ -263,7 +263,7 @@ func _stow(dt: float, o: Dictionary) -> void:
 		_press(under)
 	S.pad = Vector2(0.065, -0.09) if wear.get("cloak") else Vector2.ZERO
 	_lies = toward(_lies, 1.0 if stoops else 0.0, 6.0, dt)
-	S.pad.x -= 0.045 * _lies      # it lies on his back as he goes bent, and hangs there no longer
+	S.pad += Vector2(-0.075, 0.30) * _lies      # it lies on his back as he goes bent, its foot in to him, and hangs there no longer
 
 ## What hangs down his back lies under the shield when it is there: his braids do not fly out through the boards, and of a cloak only the end below its rim swings freely.
 func _press(on: bool) -> void:

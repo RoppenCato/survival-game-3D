@@ -89,7 +89,7 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	if own and h.in_hand.has("R") and k != "torch" and not h.is_("root") and not h.is_("hurt"):
 		if k in Arms.TWO: Greats.carried(h, k, fast or not h.ground, I.sneak_on and h.ground)
 		elif hopping: h.reach.R = HOPR
-		elif k == "spear" or k == "rod": h.reach.R = UPLOW if h.stoops else UPRUN if fast else UPR
+		elif k == "spear" or k == "rod" or h.in_hand.get("R") == "javelin": h.reach.R = UPLOW if h.stoops else UPRUN if fast else UPR
 		else: h.reach.R = HIGH if fast else LOW
 	if own and arm and not (h.is_("root") and not o.has("track")):
 		h.reach.L = SIDEHURT if h.is_("hurt") else SIDESTOOP if h.stoops else SIDELOW if I.sneak_on and h.ground else SIDEW if hopping else _by_hip(h) if dashing else SIDERUN if fast or not h.ground else SIDEW if h.speed > 0.4 else SIDE

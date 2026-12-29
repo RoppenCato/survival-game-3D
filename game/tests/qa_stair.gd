@@ -7,8 +7,8 @@ var _least := 1e9
 
 func play() -> void:
 	var only := Array((main.args.get("only", "in,who,down") as String).split(","))
-	say("on the ground still at the start: %s" % h().down)
-	await until(func(): return not h().down, 20.0)      # a new game begins with him lying: E is his when he stands
+	if h().one.get("root"): say("the start holds him: %s" % h().one.get("n", h().one.get("track", "?")))
+	await until(func(): return not h().one.get("root", false), 20.0)      # a new game begins with him getting up: E is his when he stands
 	if "in" in only: await _in()
 	else:
 		await tp(Cave.MOUTH.x, Cave.MOUTH.z + 6.0, Cave.MOUTH.x, Cave.MOUTH.z)
@@ -54,7 +54,7 @@ func _who() -> void:
 		await secs(1.5)
 		want(q.fig.visible and absf(q.y - Cave.stands(q.x, q.z)) < 0.2, "%s stands on the floor at %.1f, %.1f" % [id, q.x - Cave.AT.x, q.z - Cave.AT.z])
 		await pic("who_" + id.to_lower(), {"dist": 4.6, "pitch": 0.12, "yaw": 0.5})
-		if label() != "Talk": say("   nothing offered: %.2f m from him, %.2f m higher, in the cave %s, talk %s, fading %s, open %s, near %s, rite %s, wall %s, near ends %s" % [q.d, h().p.y - q.y, Cave.inside(), Play.talk, UI.fading, UI.is_open(), Folk.near(h().p, h().yaw), Ch1.riting(), Houses.between(h().p.x, h().p.z, q.x, q.z, h().p.y), h().fixed])
+		if label() != "Talk": say("   nothing offered: %.2f m from him, %.2f m higher, in the cave %s, talk %s, fading %s, open %s, near %s, rite %s, wall %s, fixed %s, down %s, sits %s, swims %s, root %s, aboard %s" % [q.d, h().p.y - q.y, Cave.inside(), Play.talk, UI.fading, UI.is_open(), Folk.near(h().p, h().yaw), Ch1.riting(), Houses.between(h().p.x, h().p.z, q.x, q.z, h().p.y), h().fixed, h().down, Keeps.sits(), h().swim, h().one.get("root"), Play.S.aboard])
 		var L: Array = await talk()
 		want(L.size() > 0, "%s speaks: %s" % [id, str(L).left(90)])
 		UI.shut()

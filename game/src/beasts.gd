@@ -68,6 +68,8 @@ const CLOTH := {"farmer": ["8a7a5a", "9a8458"], "axeman": ["7a4a36", "5a6a58"], 
 
 ## What a man of a kind wears and carries; i: which of them, so that no two are alike.
 static func clothes(kind: String, i: int) -> Dictionary:
+	var there := Garb.of(kind, i)      # in the south and the north they are dressed as men are there
+	if there: return there
 	i = absi(i)
 	var head: String = "head_m4" if kind == "captain" else HEADS[i % 4]
 	var coat := "tunicA" if kind == "farmer" or kind == "archer" else "tunicB"

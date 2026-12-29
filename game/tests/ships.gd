@@ -76,7 +76,7 @@ func _built(y: Build.Piece, kind: String, fit := "none") -> bool:
 	want(left == 0, "paid to the last piece: %s" % bag())
 	await secs(3.0)
 	var worst := -9.0
-	for u: float in [-0.42, -0.2, 0.0, 0.2, 0.42]:
+	for u: float in [-0.46, -0.42, -0.34, -0.2, 0.0, 0.2, 0.34, 0.42, 0.46]:
 		var q := c.beside(0.0, float(c.M.L) * u)
 		worst = maxf(worst, Land.height(q.x, q.y) - Keels.side(c.M, float(c.M.L) * u)[4])
 	want(worst < 0.05, "there is water under her keel: %.2f, she draws %.2f, coast %.1f, on %.3f" % [-worst, c.M.draft, Land.coast(c.x, c.z), c.on])

@@ -108,7 +108,7 @@ static func light(L: Dictionary) -> void:
 # ---------------------------------------------------------------- who and what lives there
 
 ## Who lives at its place i: [[name, calling, woman, more], ...] (folk.gd; more: {home: the number of a lot, look: {...}}).
-static func people(i: int) -> Array: return it.people.get(str(i), [])
+static func people(i: int) -> Array: return it.people.get(str(i), []) + Hird.waiting(i)
 
 ## Home water's own: the steading, Arnor, the first quests' places. null or nothing elsewhere.
 static func fire_of_home() -> bool: return now == HOME and Things.fire != null

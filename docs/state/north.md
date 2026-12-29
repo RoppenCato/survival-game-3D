@@ -41,10 +41,12 @@ from the mouth are safe, and the first dangers are heard long before (mine).
 
 ## Tests
 
-`water=north` with `bot=qa_stair` (`in`: mouth to the Red Hall unhurt; `who`: the tussar spoken with, those below have room; `down`: the whole way on foot), `bot=thurs_look`, `bot=stair_look` (pictures of every hall), `bot=world`, `bot=footing`, `bot=lakes`.
+`water=north` with `bot=qa_stair` (`in`: mouth to the Red Hall unhurt; `who`: the tussar spoken with, those below have room; `down`: the whole way on foot), `bot=thurs_look`, `bot=stair_look` (pictures of every hall), `bot=door_look all=1` (daylight inside every door), `bot=world`, `bot=footing`, `bot=lakes`.
 
 ## Not there yet
 
 - What walks in the abyss under the Third Stair. The fights with the jutul and the thurs are still being tried by Stan.
 - Hrafn by the wreck; the seals, hares, reindeer; breath, rime and tracks in the snow.
+- The house at (-42.8, -35.1) looked dim though its hearth burns (no daylight at all comes in at its door); not known yet whether its light had only not settled.
+- `bot=world` is not clean every time: in some runs one of the folk (Oddny, Ketil, Bard so far) brushes a doorpost or a house's corner by a few centimetres. Not mended.
 - Never looked at: the northern lights, snowfall. Never measured: how many frames a second. Never played: the way there by ship, and all the lanes on foot.
