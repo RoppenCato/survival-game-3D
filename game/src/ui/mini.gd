@@ -11,6 +11,7 @@ var paper: UiChart.Paper
 var _zoom := 3.2
 var _top: UiSlate
 var _under: UiSlate
+const NEAR := 120.0          ## a small quest somebody would ask for shows on the rim only from so many metres; on the big map always
 var _quest := ["", ""]
 var _new := 0.0
 var _up := Vector2(0, -1)
@@ -111,12 +112,14 @@ func _paint(c: Control) -> void:
 	for q in [] if under else UiChart.living():
 		var s := _turn(Vector2(q.x, q.z) - here) * _zoom
 		var off := s.length() > R - 11.0
+		if off and q.get("small") and q.w == "!" and Vector2(q.x, q.z).distance_to(here) > NEAR: continue      # nine of them stood round the rim (Wayne, QA)
 		if off and q.has("w") or off and q.has("pin"):
 			edge.append([q, s.normalized()])
 			continue
 		if off: continue
 		if q.has("pin"): UiLook.put(c, "mark_" + q.pin, m + s, 0.62)
 		elif q.has("w"): _sign(c, q, m + s, 25)
+		elif q.has("ware"): UiSigns.shop(c, q.ware, m + s, 10.0)
 		else: UiLook.put(c, "sign_" + q.pic, m + s, 0.66)
 	if Runes.on("keenEye"):
 		for b in Beasts.list:

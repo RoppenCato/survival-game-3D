@@ -47,7 +47,19 @@ static func open(id: String) -> void:
 	if not WHO.has(id): return
 	last = id
 	fill(id)
+	var s := _of(id)
+	var q = Folk.by_name(called(id))
+	if q != null and not s.has("at"):      # from now on his shop is on the map
+		s.at = [snappedf(q.x, 0.1), snappedf(q.z, 0.1)]
+		s.of = Waters.now
 	UI.open("market", id)
+
+## The shops he has been in, for the maps: {ware: what stands for it, x, z, name}.
+const STANDS_FOR := {"skjalm": "ironSword", "estrid": "cloth", "bodil": "apple", "eadric": "ironBar", "palne": "rope", "oddny": "reindeerHide"}
+static func shops() -> Array:
+	var T: Dictionary = Play.S.get("trade", {})
+	return T.keys().filter(func(id: String) -> bool: return T[id].has("at") and T[id].get("of") == Waters.now).map(func(id: String) -> Dictionary:
+		return {"ware": STANDS_FOR.get(id, "silver"), "x": T[id].at[0], "z": T[id].at[1], "name": "%s, %s" % [called(id), str(who(id).get("sub", "")).to_lower()], "over": true})
 
 # ---- the shelf ----
 
