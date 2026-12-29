@@ -173,7 +173,7 @@ at all, and in a fight it only steps aside, its direction untouched. Only a talk
 
 **How near a wall** (`_clear`): 0.14 m from its face, however thick it is, also from one it only comes near; and where it steps beside him it asks for room where it stands as well as by his neck (`_both`). Until 2026-12-29 every wall
 was held for a thin one, and in the log houses and the city's towers he saw out through it. **What melts before the eye** (`FADE` in `thing.gdshaderinc`): whatever is within half a metre, and what stands between the eye and him,
-but of the latter only faces he stands behind: a wall that runs beside them both stays whole. In a tower room 3 m wide he is close before the eye, and with his back to the wall seen by the shoulder only.
+but of the latter only faces he stands behind, reckoned level: a wall that runs beside them both stays whole. In a tower room 3 m wide he is close before the eye, and with his back to the wall seen by the shoulder only.
 
 Leaves and needles between the eye and him open as wide as he is. 0.08 to 0.22 ms a frame, at most 0.44.
 
