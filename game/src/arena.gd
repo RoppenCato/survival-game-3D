@@ -4,7 +4,7 @@ extends Node3D
 ## From the command line (tools/run.sh): arena=wolf:4,farmer:1 arms=flintAxe,flintSpear,elmBow,torch wear=leather hard=fierce turns=2 [arena_at=x,z]
 ## From the start screen: "The arena" sets up a world of its own for it (Main.arena), and its board (src/ui/arena.gd) comes up: whom, with what, how hard. Nothing here is saved.
 
-const R := 11.0
+static var R := 11.0         ## how wide the ring is: a troll needs more room than men do (KIND.room)
 const KINDS := [["farmer", "Farmer"], ["axeman", "Axeman"], ["spearman", "Spearman"], ["sword", "Swordsman"], ["archer", "Archer"], ["berserk", "Berserker"], ["captain", "Captain"], ["wolf", "Wolf"], ["boar", "Boar"], ["bear", "Bear"]]
 const SETS := [["One man", {"axeman": 1}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
 	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The pack", {"wolf": 4}]]
@@ -144,6 +144,7 @@ static func heal() -> void:
 
 static func begin(who: Dictionary) -> void:
 	clear()
+	_room_for(who)
 	if round_ < 2: heal()
 	_to_ring()
 	var L := []
@@ -152,7 +153,7 @@ static func begin(who: Dictionary) -> void:
 	L.sort_custom(func(a: String, b: String) -> bool: return a != "archer" and b == "archer")
 	for i in L.size():
 		var u: float = (i - (L.size() - 1) / 2.0) * minf(0.5, 2.2 / L.size())
-		var r: float = R - 1.0 if L[i] == "archer" else R - 5.0
+		var r: float = R - 1.0 if L[i] == "archer" else 6.0 if R < 12.0 else 5.0
 		foes.append(put(L[i], at.x - sin(u) * r, at.z - cos(u) * r, i))
 	Foes.turns.n = O.turns
 	for b in foes: b.pack = foes
@@ -160,6 +161,51 @@ static func begin(who: Dictionary) -> void:
 	t = 0.0
 	for k: String in Fight.stat: Fight.stat[k] = 0
 	Snd.say("tell", 1.4, 0.7)
+
+## A ring wide enough for the biggest of them; and night, with torches round it, for those whom daylight turns to stone.
+static func _room_for(who: Dictionary) -> void:
+	var wide := 11.0
+	var dark := false
+	for k: String in who:
+		wide = maxf(wide, Beasts.KIND[k].get("room", 11.0))
+		dark = dark or Beasts.KIND[k].has("day")
+	if wide != R or not is_instance_valid(it):
+		R = wide
+		var q := _place()
+		at = Vector3(q.x, Land.height(q.x, q.y), q.y)
+		it.free()
+		it = Arena.new()
+		it.name = "Arena"
+		Main.it.add_child(it)
+		_clear()
+		it._ring()
+	if dark == (_day >= 0.0): return
+	if dark: _day = Main.it.sky.hour
+	Sky3.to(22.9 if dark else _day)
+	if not dark: _day = -1.0
+	it._torches(dark)
+
+static var _day := -1.0          ## what hour it was before the night was made
+var _fires: Array = []
+
+func _torches(on: bool) -> void:
+	for q: Array in _fires:
+		q[0].queue_free()
+		Lights.drop(q[1])
+	_fires = []
+	if not on: return
+	for i in 8:
+		var a := (i + 0.5) / 8.0 * TAU
+		var p := at + Vector3(sin(a), 0, cos(a)) * (R + 0.9)
+		p.y = Land.height(p.x, p.z)
+		_stick(p - Vector3(0, 0.2, 0), p + Vector3(0, 1.9, 0), 0.05, 0.04, Color("5a4330"))
+		var f := Flame.make(0.42)
+		f.position = p + Vector3(0, 1.9, 0)
+		add_child(f)
+		_fires.append([f, Lights.source(p + Vector3(0, 2.3, 0), 1.1, 13.0, Lights.FIRE, 0.0)])
+
+func _exit_tree() -> void:
+	for q: Array in _fires: Lights.drop(q[1])
 
 static func again() -> void:
 	if not here or st == "fight" or Main.it.hero.down: return
@@ -278,7 +324,8 @@ static func act(c: String, x: String, y: String) -> void:
 			b.see = 0.0
 			if y.begins_with("wind"):
 				var q: Dictionary = b.K.atk[int(y.substr(4)) if y.length() > 4 else 0]
-				Foes._begin(b, q, q.wind)
+				if b is Troll: b._wind(q)
+				else: Foes._begin(b, q, q.wind)
 		"all":
 			for b in foes:
 				b.st = x
@@ -349,14 +396,15 @@ func _ring() -> void:
 	var wood := Color("7a5636")
 	var cord := Color("b79f74")
 	var top := []
-	for i in 20:
-		var a := (i + 0.5) / 20.0 * TAU
+	var n := int(20.0 * R / 11.0)
+	for i in n:
+		var a := (i + 0.5) / n * TAU
 		var p := at + Vector3(sin(a), 0, cos(a)) * R
 		p.y = Land.height(p.x, p.z)
 		var up := p + Vector3(sin(a) * 0.07, 1.28, cos(a) * 0.07)
 		_stick(p - Vector3(0, 0.2, 0), up, 0.042, 0.028, wood)
 		top.append(up - Vector3(0, 0.16, 0))
-	for i in range(1, 20):   # open toward the south, where he comes in
+	for i in range(1, n):   # open toward the south, where he comes in
 		var was: Vector3 = top[i - 1]
 		for j in range(1, 6):
 			var u := j / 5.0

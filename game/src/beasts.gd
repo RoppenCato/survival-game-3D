@@ -30,6 +30,7 @@ static func _kinds() -> Dictionary:
 		"hen": {"n": "Hen", "tame": true, "hp": 6.0, "see": 0.0, "run": 2.6, "r": 0.14, "len": 0.15, "tall": 0.35, "pace": [0.3, 1.35]}}
 	K.merge(Foes.FOE)
 	K.merge(Foes.MEN)
+	K.merge(Trolls.KIND)
 	for k: String in K: K[k].name = k
 	return K
 
@@ -37,7 +38,7 @@ static func _kinds() -> Dictionary:
 
 ## One more, set out in the world. options: what Foe lets its maker say (once, den, home, leash, pack, see, night, cave, dm, wk, dummy, look).
 static func make(kind: String, x: float, z: float, options := {}) -> Foe:
-	return add(Foe.new(kind, x, z, options))
+	return add(Troll.new(kind, x, z, options) if KIND[kind].has("troll") else Foe.new(kind, x, z, options))
 
 static func add(b: Foe) -> Foe:
 	list.append(b)
@@ -53,7 +54,8 @@ static func dress(b: Foe) -> void:
 	for m: Node3D in b.arrows:
 		if is_instance_valid(m): m.queue_free()
 	b.arrows = []
-	if not b.K.has("man"): b.fig = Fig.beast(b.k)
+	if b is Troll: b.dress_up()
+	elif not b.K.has("man"): b.fig = Fig.beast(b.k)
 	else: b.fig = Fig.person(b.look if b.look else clothes(b.k, b.rng.randi()))
 	b.add_child(b.fig)
 
@@ -211,7 +213,13 @@ static func met(a: Vector3, b: Vector3, r := 0.0, side := 1) -> Variant:
 	var mid := (a + b) * 0.5
 	for q: Foe in list:
 		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.team == side: continue
-		if absf(q.p.x - mid.x) + absf(q.p.z - mid.z) > 4.0 + u.length(): continue
+		if absf(q.p.x - mid.x) + absf(q.p.z - mid.z) > 4.0 + q.K.tall * 0.5 + u.length(): continue
+		if q is Troll:      # as he stands, limb by limb
+			var n: float = q.crossed(a, b, r)
+			if n >= 0.0 and n <= m:
+				m = n
+				best = q
+			continue
 		var f := Vector3(sin(q.yaw), 0, cos(q.yaw))
 		for e: float in [-0.45, 0.0, 0.5]:
 			var c: Vector3 = q.p + f * e * q.K.len * 1.3 + Vector3(0, q.K.tall * (0.80 if e > 0.3 else 0.66), 0)
@@ -451,7 +459,7 @@ static func _charge(b: Foe, dt: float, off: float) -> Array:
 # ---- the grass under the dead ----
 
 const BED := {"beast": ["hips", "chest", "neck", "head"], "man": ["LeftFoot", "LeftLeg", "Hips", "Spine2", "Head", "Spine2", "Hips", "RightLeg", "RightFoot"]}
-const BED_WIDE := {"wolf": 0.31, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21}
+const BED_WIDE := {"wolf": 0.31, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21, "brute": 0.85, "crawler": 0.4, "jutul": 0.4, "thurs": 2.4}
 static var _beds := {}              ## the bodies that press the grass flat: [the body, where it lay, its points on the ground, how wide]
 
 ## The grass is pressed flat under a body for as long as it lies there. Called every tick; a body is given its bed when it has come to rest.
@@ -482,7 +490,7 @@ static func _fallen() -> bool: return _down_t > 1.3
 static var _down_t := 0.0
 
 static func _lies(b: Foe) -> bool:
-	return b.st == "dead" and not b.held and b.wait <= 0.0 and b.visible and b.fig != null and b.gone > 1.3 and (b.fig.fall == null or b.fig.fall.asleep and not b.fig.fall.afloat)
+	return b.st == "dead" and not b.held and b.wait <= 0.0 and b.visible and b.fig != null and b.gone > b.K.get("falls", 1.3) and (b.fig.fall == null or b.fig.fall.asleep and not b.fig.fall.afloat)
 
 static func _middle(b: Variant) -> Vector3:
 	return b.fig.bone("Hips" if b is Hero or b.K.has("man") else "chest").origin
@@ -490,7 +498,7 @@ static func _middle(b: Variant) -> Vector3:
 static func covers(x: float, z: float) -> bool:
 	var at := Vector2(x, z)
 	for q: Array in _beds.values():
-		if absf(q[1].x - x) > 1.7 or absf(q[1].z - z) > 1.7: continue
+		if maxf(absf(q[1].x - x), absf(q[1].z - z)) > (1.7 if q[3] < 0.6 else 6.0 * q[3]): continue
 		for i in q[2].size() - 1:
 			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, q[2][i], q[2][i + 1])) < q[3]: return true
 	return false
@@ -537,6 +545,7 @@ static func tick(dt: float, _h: Variant = null) -> void:
 				b._late = 0.0
 				continue
 		b.tick(dt)
+	TrollStone.tick(dt)
 	Edge.it.foes(dt)
 	_lie_down(dt)
 
