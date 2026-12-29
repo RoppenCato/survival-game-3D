@@ -88,6 +88,7 @@ static func items() -> Dictionary:
 	if _items.is_empty():
 		_items = info("home/items.json")
 		Arms.lay_over(_items)
+		Keels.lay_over(_items)
 	return _items
 
 ## A shape out of game/shapes, loaded when first asked for: lod 0 near, 1 further off, "far" for a tree far away.

@@ -3,6 +3,7 @@
 Bruce (builder), for Angus, GD, 2026-12-28. After the browser version's `things.js`, `lands.js`, `land.js`, `houses.js`, `indoors.js`, `village.js`,
 `folk.js`, `light.js`, `cave.js`. Where everything stands was laid out there and is exported (`docs/building-in-godot.md`, "The data of home water"), except the big island's
 mountain and the starter island, which are shaped here ("How the land is made"); here is what draws it and what lives. Robin has not judged any of it yet; every number is a first setting.
+**The other waters** (the south, the north, the trial) are made and read as `docs/state/waters.md` tells; the same scripts below draw them and give them life.
 
 ## Who is who
 
