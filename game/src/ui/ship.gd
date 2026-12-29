@@ -11,6 +11,7 @@ const GAP := 6.0
 const W := 8 * 48.0 + 7 * GAP + PAD * 2.0
 const SIZE := {"kind": Vector2(66, 56), "sail_a": Vector2(48, 38), "sail_b": Vector2(48, 38), "pattern": Vector2(80.4, 66), "tar": Vector2(48, 38), "trim": Vector2(48, 38), "rail": Vector2(94, 36),
 	"paint_a": Vector2(31, 34), "paint_b": Vector2(31, 34), "head": Vector2(102, 74), "fit": Vector2(102, 34)}
+const PRICE := 22.0              ## under the fittings: what each takes
 ## The sections in lines, some of them side by side: [which, how far in it begins].
 const LINES := [[["kind", 0.0]], [["sail_a", 0.0]], [["pattern", 0.0]], [["sail_b", 0.0]], [["tar", 0.0], ["rail", 232.0]], [["trim", 0.0]], [["paint_a", 0.0], ["paint_b", 220.0]], [["head", 0.0]], [["fit", 0.0]]]
 const FAR := 160.0               ## from further off than this he cannot see her
@@ -59,6 +60,8 @@ func build() -> void:
 	_name.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name.placeholder_text = "Her name"
 	_name.add_theme_font_size_override("font_size", 23)
+	_name.add_theme_color_override("font_color", UiLook.BRIGHT)
+	_name.add_theme_color_override("font_placeholder_color", Color(UiLook.DIM, 0.7))
 	_name.text_changed.connect(func(t: String): _called(t))
 	_name.text_submitted.connect(func(_x: String): _name.release_focus())
 	_hold.add_child(_name)
@@ -238,7 +241,7 @@ func _lay() -> void:
 			var s: Vector2 = SIZE[r.id]
 			if r.on:
 				_heads[r.id] = Vector2(PAD + q[1] + 1.0, y + 16.0)
-				tall = maxf(tall, HEAD + s.y + UNDER)
+				tall = maxf(tall, HEAD + s.y + UNDER + (PRICE if r.id == "fit" else 0.0))
 			else: _heads.erase(r.id)
 			var x: float = PAD + q[1]
 			for k: String in _tiles[r.id]:
@@ -409,7 +412,7 @@ func step(dt: float) -> void:
 	var half := size.y / 2.0 / tan(deg_to_rad(Main.it.cam.fov / 2.0))
 	var high: float = M.masth + 2.6
 	var far := maxf(half * high / (size.y * 0.90), half * M.L * 0.86 / maxf(200.0, free - 40.0))
-	Main.it.view.shows = {"at": Vector3(_place.x, high * 0.40, _place.z), "yaw": _from + _spin, "pitch": 0.13, "far": far * _near + M.L * 0.12, "aside": atan((size.x - free) / 2.0 / half)}
+	Main.it.view.shows = {"at": Vector3(_place.x, high * 0.40, _place.z), "yaw": _from + _spin, "pitch": 0.13, "far": far * _near + M.L * (0.12 + 0.16 * smoothstep(12.0, 24.0, M.L)), "aside": atan((size.x - free) / 2.0 / half)}
 
 func _on_glass(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
@@ -473,15 +476,26 @@ func _paint(c: Control) -> void:
 				continue
 			if r.id == "fit":
 				UiLook.write(c, Keels.FIT[q.id].t, at + Vector2(x, 0), 15, UiLook.BRIGHT if on else UiLook.DIM, UiLook.italic)
-				var price := _said(_fit_cost(q.id)) if on else ""
-				if price: _under(c, price, at.y)
+				_paint_prices(c, r, at.y)
 				continue
 			if r.id != "rail": UiLook.write(c, q.n, at + Vector2(x, 0), 16, UiLook.BRIGHT if on else UiLook.DIM, UiLook.medium)
 			if not q.ok: _at_right(c, q.why, at.y)
 	_paint_costs(c)
 
 func _at_right(c: Control, w: String, y: float) -> void: UiLook.write(c, w, Vector2(W - PAD, y), 15, UiLook.DIM.lerp(UiLook.SHORT, _shake), UiLook.italic, 1.0)
-func _under(c: Control, w: String, y: float) -> void: UiLook.write(c, w, Vector2(W - PAD, y + HEAD + SIZE.fit.y - 1.0 + UNDER), 14, UiLook.OCHRE, UiLook.italic, 1.0)
+
+## Under each fitting what it takes, in small; nothing under one she has had.
+func _paint_prices(c: Control, r: Dictionary, y: float) -> void:
+	for i in r.of.size():
+		var cost := _fit_cost(r.of[i].id)
+		var part: float = 34.0
+		var x: float = PAD + i * (SIZE.fit.x + GAP) + SIZE.fit.x / 2.0 - part * (cost.size() - 1) / 2.0
+		for k: String in cost:
+			var short := yard != null and Shipyard.count(k, yard) < int(cost[k])
+			UiLook.draw_icon(c, k, Vector2(x - 7.0, y + 8.0 + SIZE.fit.y + 11.0), 19.0)
+			UiLook.write(c, str(int(cost[k])), Vector2(x + 5.0, y + 8.0 + SIZE.fit.y + 16.0), 14, UiLook.SHORT if short and _shake > 0.0 else UiLook.DIM, UiLook.medium)
+			x += part
+
 
 ## What the whole of her still takes: what he has of each, and what it asks for. The next step's is bright.
 func _paint_costs(c: Control) -> void:
@@ -533,37 +547,45 @@ func _of_sheet(c: CanvasItem, place: Vector2, at: Vector2, w: float, tint: Color
 	var cell: float = _sheet[1].size.x / float(ACROSS)
 	c.draw_texture_rect_region(_sheet[1].get_texture(), Rect2(at - Vector2(w, w) / 2.0, Vector2(w, w)), Rect2(place * cell, Vector2(cell, cell)), tint)
 
-## A ship from her side, out of her own measures: the hull, the stems, the sail as he has dyed it, the shields. The small ones are drawn somewhat larger than they are beside the great.
+## A ship from her side, out of her own measures, on a strip of sea: the hull, the stems, the sail as he has dyed it, the shields. The small ones are drawn somewhat larger than they are beside the great.
 func _ship(c: CanvasItem, kind: String, r: Rect2, a: float) -> void:
 	var M := Keels.marks(kind)
-	var s: float = r.size.x * 0.98 / M.L * pow(M.L / 25.6, 0.42)
-	var o := Vector2(r.get_center().x, r.end.y - 7.0)
+	var s: float = r.size.x * 0.90 / M.L * pow(M.L / 25.6, 0.34)
+	var sea := r.end.y - r.size.y * 0.20
+	c.draw_rect(r, Color(Color("a9bcb8"), a))
+	c.draw_rect(Rect2(r.position + Vector2(0, r.size.y * 0.42), Vector2(r.size.x, r.size.y * 0.40)), Color(Color("c3cbb9"), 0.55 * a))
+	c.draw_rect(Rect2(r.position.x, sea, r.size.x, r.end.y - sea), Color(Color("4f7f88"), a))
+	var o := Vector2(r.get_center().x, sea + 1.0)
 	var at := func(z: float, y: float) -> Vector2: return o + Vector2(z * s, -y * s)
-	var hull := PackedVector2Array([at.call(M.stem[1][1], M.stem[1][2] + 0.25)])
-	for q: Array in M.side: hull.append(at.call(q[0], q[3]))
-	hull.append(at.call(M.stem[0][1], M.stem[0][2] + 0.25))
 	var n: int = M.side.size()
-	for i in range(n - 1, -1, -1): hull.append(at.call(M.side[i][0], minf(M.side[i][5], M.side[i][3] - 0.12)))
+	var hull := PackedVector2Array()
+	for q: Array in M.side: hull.append(at.call(q[0], q[3]))
+	for i in range(n - 1, -1, -1): hull.append(at.call(M.side[i][0], minf(maxf(M.side[i][5], -0.12), M.side[i][3] - 0.12)))
 	var cloth := Color(Keels.CLOTH[_tried.get("sail_a", "red")].c as String)
 	var other := Color(Keels.CLOTH[_tried.get("sail_b", "bone")].c as String) if _tried.get("pattern", "") != "plain" else cloth
 	var top: float = M.mast[2] + M.foot + M.sail
 	var w: float = M.yard * 0.92
 	for i in 5:
-		var x := lerpf(-w, w, i / 5.0)
-		var q := PackedVector2Array([at.call(M.mast[1] + x, top), at.call(M.mast[1] + x + w * 0.4, top), at.call(M.mast[1] + (x + w * 0.4) * 1.08, top - M.sail), at.call(M.mast[1] + x * 1.08, top - M.sail)])
-		c.draw_colored_polygon(q, Color(cloth if i % 2 == 0 else other, a))
-	var frame := PackedVector2Array([at.call(M.mast[1] - w, top), at.call(M.mast[1] + w, top), at.call(M.mast[1] + w * 1.08, top - M.sail), at.call(M.mast[1] - w * 1.08, top - M.sail), at.call(M.mast[1] - w, top)])
-	c.draw_polyline(frame, Color(UiLook.EDGE, a * 0.9), 1.4, true)
-	c.draw_line(at.call(M.mast[1], M.mast[2]), at.call(M.mast[1], M.mast[2] + M.masth), Color(Color("6b4d31"), a), 1.8, true)
-	c.draw_colored_polygon(hull, Color(Color(Keels.TAR[_tried.get("tar", "pine")].c as String).lightened(0.12), a))
-	hull.append(hull[0])
-	c.draw_polyline(hull, Color(UiLook.EDGE, a), 1.5, true)
+		var x0 := lerpf(-w, w, i / 5.0)
+		var x1 := lerpf(-w, w, (i + 1) / 5.0)
+		c.draw_colored_polygon(PackedVector2Array([at.call(M.mast[1] + x0, top), at.call(M.mast[1] + x1, top), at.call(M.mast[1] + x1 * 1.08, top - M.sail), at.call(M.mast[1] + x0 * 1.08, top - M.sail)]), Color(cloth if i % 2 == 0 else other, a))
+	c.draw_polyline(PackedVector2Array([at.call(M.mast[1] - w, top), at.call(M.mast[1] + w, top), at.call(M.mast[1] + w * 1.08, top - M.sail), at.call(M.mast[1] - w * 1.08, top - M.sail), at.call(M.mast[1] - w, top)]), Color(UiLook.EDGE, a * 0.9), 1.3, true)
+	c.draw_line(at.call(M.mast[1], M.side[n / 2][3]), at.call(M.mast[1], top - M.sail), Color(UiLook.EDGE, a), 1.6, true)
 	for e in 2:      # the stems
 		var z: float = M.stem[e][1]
 		var y: float = M.stem[e][2]
 		var f := 1.0 if e == 0 else -1.0
-		c.draw_polyline(PackedVector2Array([at.call(z - 0.2 * f, y - 0.2), at.call(z + 0.12 * f * M.stemk, y + 0.55 * M.stemk), at.call(z - 0.12 * f * M.stemk, y + 0.85 * M.stemk)]), Color(Color("5a3f28"), a), 2.2, true)
-	c.draw_line(Vector2(r.position.x + 2.0, o.y), Vector2(r.end.x - 2.0, o.y), Color(Color("7f9aa6"), 0.55 * a), 1.4, true)
+		c.draw_polyline(PackedVector2Array([at.call(z - 0.25 * f, y - 0.25), at.call(z + 0.14 * f * M.stemk, y + 0.55 * M.stemk), at.call(z - 0.14 * f * M.stemk, y + 0.95 * M.stemk)]), Color(Color("33231a"), a), 2.4, true)
+	c.draw_colored_polygon(hull, Color(Color(Keels.TAR[_tried.get("tar", "pine")].c as String), a))
+	hull.append(hull[0])
+	c.draw_polyline(hull, Color(UiLook.EDGE, a), 1.4, true)
+	if _tried.get("rail", "") == "shields" and M.oars.size() > 4:
+		var m := int(M.oars.size() / 2.0)
+		for i in m:
+			var z: float = lerpf(-0.27, 0.25, i / maxf(1.0, m - 1.0)) * M.L
+			var y := 0.0
+			for q in n - 1: if M.side[q][0] <= z and M.side[q + 1][0] >= z or M.side[q][0] >= z and M.side[q + 1][0] <= z: y = lerpf(M.side[q][3], M.side[q + 1][3], (z - M.side[q][0]) / (M.side[q + 1][0] - M.side[q][0]))
+			c.draw_circle(at.call(z, y - 0.12), maxf(1.3, 0.42 * s), Color(Color(Keels.PAINT[_tried["paint_a" if i % 2 == 0 else "paint_b"]].c as String), a), true, -1.0, true)
 
 ## Two strakes of a hull in their colour, lapped.
 func _board_of(c: CanvasItem, r: Rect2, colour: Color, a: float) -> void:

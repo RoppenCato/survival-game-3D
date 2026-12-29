@@ -25,6 +25,7 @@ class Stand:
 	var under: Node3D                           ## the blocks, shores, rollers or piles
 	var T: Transform3D
 	var solid: Array = []
+	var shores: Array = []                      ## the timbers leaning against her: [the timber, its foot, its head, how thick]
 	var laid := 0
 
 var stands: Array[Stand] = []
@@ -77,7 +78,7 @@ static func refuse(g: Variant) -> String:
 	if absf(Land.height(g.x + o.x * 4.0, g.z + o.y * 4.0) - Land.height(g.x - o.x * 4.0, g.z - o.y * 4.0)) > 2.4: return "Too steep"
 	if Village.place_at(g.x, g.z, 60): return "That is their beach"
 	if water(g.x, g.z, o) == null: return "No depth of water out there"
-	for r in range(-4, 20, 2):
+	for r in range(-6, 20, 2):
 		var q := Vector2(g.x, g.z) + o * r
 		for t: Array in Things.near(q.x, q.y):
 			if Vector2(t[0], t[1]).distance_to(q) < t[2] + 1.3: return "Something is in the way"
@@ -110,7 +111,7 @@ static func no_room(y: Variant, kind: String) -> String:
 		var q := T * Vector3(0, 0, M.L * u)
 		for t: Array in Things.near(q.x, q.z):
 			if t.size() > 5 and t[5] is String and t[5] in ["boat", "ship"]: continue
-			if Vector2(t[0], t[1]).distance_to(Vector2(q.x, q.z)) < t[2] + M.B * 0.4: return "She is too long for this shore"
+			if Vector2(t[0], t[1]).distance_to(Vector2(q.x, q.z)) < t[2] + M.B * 0.4: return "She is too long for this shore" if M.L > 11.0 else "Something is in the way"
 	return ""
 
 ## Where she stands while she is built: her keel clear of the ground on blocks, bow to the sea; by a pier side on, over the water on piles.
@@ -380,6 +381,7 @@ func _prop(s: Stand) -> void:
 	if s.under: s.under.queue_free()
 	for q in s.solid: _take_mover(q)
 	s.solid = []
+	s.shores = []
 	s.under = Node3D.new()
 	add_child(s.under)
 	var M := s.body.M
@@ -404,8 +406,11 @@ func _prop(s: Stand) -> void:
 				b.y = Land.height(b.x, b.z) - 0.10
 				if b.y < -1.4 or a.y - b.y < 0.3: continue
 				var m := Main.it.things.one("yardShore") as MeshInstance3D
-				_between(m, b, a + (a - b).normalized() * 0.05, 0.045 + 0.006 * M.D)
+				var thick: float = 0.045 + 0.006 * M.D
+				a += (a - b).normalized() * 0.05
+				_between(m, b, a, thick)
 				s.under.add_child(m)
+				s.shores.append([m, b, a, thick])
 	var low: bool = s.laid < 2
 	for q: Array in Keels.hull(s.r.kind).solid:
 		var a: Vector3 = s.T * Vector3(0, 0, q[0])
@@ -450,7 +455,7 @@ func _launch(r: Dictionary) -> void:
 			var m := Main.it.things.one("yardLog") as MeshInstance3D
 			m.transform = Transform3D(Basis(Vector3.UP, atan2(o.x, o.y) + randf_range(-0.05, 0.05)), Vector3(p.x, g + 0.10, p.y))
 			logs.add_child(m)
-	_going = {"body": s.body, "under": s.under, "logs": logs, "from": s.T, "to": to, "t": 0.0, "r": r, "wet": false, "pier": by_pier(y), "yaw0": s.T.basis.get_euler().y}
+	_going = {"body": s.body, "under": s.under, "logs": logs, "shores": s.shores, "from": s.T, "to": to, "t": 0.0, "r": r, "wet": false, "pier": by_pier(y), "yaw0": s.T.basis.get_euler().y}
 	Vessel.say("ship.shove", 1.6, 0.8)
 	Vessel.say("ship.slide", 1.6, 0.8, s.T.origin)
 
@@ -471,7 +476,8 @@ func _run(dt: float) -> void:
 		if u >= 1.0 and not G.wet: _strikes(T, M, 1.3)
 		if G.t > DROP: return _ends()
 	else:
-		var u: float = clampf(G.t / SLIDE, 0.0, 1.0)
+		_knock(G.shores, G.t)
+		var u: float = clampf((G.t - 0.35) / SLIDE, 0.0, 1.0)
 		var k := u * u * (3.0 - 2.0 * u) * u + (1.0 - u) * u * u * 0.4       # slowly at first, then with all her weight, and she glides out
 		k = clampf(k, 0.0, 1.0)
 		var far := Vector2(G.to.x - A.origin.x, G.to.z - A.origin.z)
@@ -497,6 +503,20 @@ func _run(dt: float) -> void:
 	var l := T.affine_inverse() * (h.p as Vector3)
 	if absf(l.x) < M.B * 0.5 + 0.5 and absf(l.z) < M.L * 0.5 + 0.8 and h.fixed == null:
 		h.shove = T.basis.x * (7.0 if l.x >= 0.0 else -7.0)
+
+## The shores are knocked away: they fall outward over their feet, one after the other from her stern.
+static func _knock(l: Array, t: float) -> void:
+	for i in l.size():
+		var u := clampf((t - 0.05 * (i / 2)) / 0.75, 0.0, 1.0)
+		if u <= 0.0: continue
+		var foot: Vector3 = l[i][1]
+		var up: Vector3 = l[i][2] - foot
+		var out := Vector3(-up.x, 0.0, -up.z).normalized()
+		var at := foot + out * up.length()
+		var flat := Vector3(at.x, Land.height(at.x, at.z) + 0.05, at.z) - foot
+		var from := up.normalized()
+		var way := from.slerp(flat.normalized(), u * u)
+		_between(l[i][0], foot + Vector3(0, 0.12 * u, 0), foot + way * up.length() + Vector3(0, 0.06 * u, 0), l[i][3])
 
 ## How high her middle would be with that end of hers resting on the ground there, or borne by the water.
 static func _rides(q: Vector2, M: Dictionary, z: float) -> float:
@@ -527,7 +547,7 @@ func _afloat(r: Dictionary) -> void:
 	Ship.hand(c)
 	c.vp = 0.05
 	c.vy = -0.35
-	UI.card(str(r.name), "The ice holds her. In spring she floats." if Frost.holds(c.x, c.z) else "She floats. The west wind is waiting.")
+	UI.card(str(r.name), "The ice holds her. In spring she floats." if Frost.holds(c.x, c.z) else "She floats. The west wind is waiting." if r.get("first") else "She floats.")
 	show_all()
 	Play.save()
 
