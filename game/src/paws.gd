@@ -503,7 +503,7 @@ static func beast(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
 	m.pos = Vector3(b.p.x, b.position.y, b.p.z)
 	m.yaw = b.yaw
 	m.v = b.v
-	m.floor_at = floor_ if floor_.is_valid() else stage
+	m.floor_at = floor_ if floor_.is_valid() and not stage.is_valid() else stage
 	m.shoved = Vector2(b.push.x, b.push.z).length() > 0.6
 	m.free = not b.alive
 	if K.get("foe") and not b.calm():

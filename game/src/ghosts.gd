@@ -2,6 +2,7 @@ class_name Ghosts
 extends Node3D
 ## The piece in his hand as it would stand (in its own colours, a little green; red where it would fall; pale where he lacks what it costs),
 ## and a breath of colour on the piece he looks at: how firmly it is held, green on the ground, through yellow, to red.
+## Why it cannot stand is shown and not said: what is in its way (a rock, a tree, a chest) reddens, and where nothing would hold it thin lines hang from its corners down to where it would fall.
 
 var ghost := MeshInstance3D.new()
 var half := MeshInstance3D.new()       ## the other slope of a piece that closes a roof (fit.gd)
@@ -9,6 +10,8 @@ var hint := MeshInstance3D.new()
 var mat: ShaderMaterial
 var mat_cut: ShaderMaterial            ## the same for what is cut to fit or stands on posts
 var hint_mat: ShaderMaterial
+var lines: Array[MeshInstance3D] = []
+var line_mat: ShaderMaterial
 var to: Snap.Ghost
 var state := "good"
 var key := ""
@@ -34,6 +37,21 @@ func _ready() -> void:
 		q[0].visible = false
 		if q[0] != half: add_child(q[0])
 	ghost.add_child(half)
+	line_mat = hint_mat.duplicate()
+	line_mat.set_shader_parameter("tone", hue(0.0).srgb_to_linear())
+	line_mat.set_shader_parameter("much", 0.75)
+	var rod := BoxMesh.new()
+	rod.size = Vector3(0.022, 1.0, 0.022)
+	for i in 4:
+		var m := MeshInstance3D.new()
+		m.mesh = rod
+		m.material_override = line_mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		_cut(m, null)
+		m.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
+		lines.append(m)
+		add_child(m)
 
 ## How firmly a piece is held, as a colour.
 static func hue(h: float) -> Color:
@@ -43,13 +61,24 @@ static func hue(h: float) -> Color:
 func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 	state = how
 	var p: Build.Piece = sight.p if g != null and sight != null else null
-	hint.visible = p != null
-	if p != null:
+	if g != null and g.block is Build.Piece: p = g.block
+	var rock: Bed.Lump = g.block if g != null and g.block is Bed.Lump else null
+	var shape := Data.mesh(rock.name, 0) if rock != null and rock.name != "" else null
+	hint.visible = p != null or shape != null
+	hint_mat.set_shader_parameter("much", 0.42 if g != null and g.block != null else 0.15)
+	_hang(g)
+	if shape != null:
+		hint.mesh = shape
+		hint.transform = Things.xf(Things.index(rock.name, rock.no))
+		_cut(hint, null)
+		hint.set_instance_shader_parameter("reach", Vector4(-1, -1, -1, -1))
+		hint_mat.set_shader_parameter("tone", hue(0.0).srgb_to_linear())
+	elif p != null:
 		hint.mesh = Build.shape_of(p.k, p.v)
 		hint.transform = p.X * Fit.stretch(p.K)
 		_cut(hint, p.K.cut)
 		hint.set_instance_shader_parameter("reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]) if p.k == "floorP" else Vector4(-1, -1, -1, -1))
-		hint_mat.set_shader_parameter("tone", hue(100.0 if p.K.thing != "" else p.h).srgb_to_linear())
+		hint_mat.set_shader_parameter("tone", hue(0.0 if g.block != null else 100.0 if p.K.thing != "" else p.h).srgb_to_linear())
 	if g == null:
 		to = null
 		key = ""
@@ -84,6 +113,26 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		var deep := Build.depths(Transform3D(Basis(Vector3.UP, g.a), g.at()), g.k)
 		ghost.set_instance_shader_parameter("reach", Vector4(deep[0], deep[1], deep[2], deep[3]))
 
+## Nothing would hold it: a thin line from each of its lowest corners to where it would fall.
+func _hang(g: Snap.Ghost) -> void:
+	var L := PackedVector3Array()
+	if g != null and g.gap == null and g.h <= 0.0 and g.block == null and not g.taken:
+		var K: Build.Kind = Build.KIND[g.k]
+		var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
+		var low := 1e9
+		for q in K.s: low = minf(low, q.y)
+		for q in K.s:
+			var w := X * q
+			if q.y < low + 0.1 and L.size() < 4 and not L.has(w): L.append(w)
+	for i in 4:
+		var on := false
+		if i < L.size():
+			var to_ := maxf(Build.bed_at(L[i].x, L[i].z), Build.deck(L[i].x, L[i].z, L[i].y - 0.6))
+			var long := L[i].y - to_
+			on = long > 0.25
+			if on: lines[i].transform = Transform3D(Basis.from_scale(Vector3(1, long, 1)), Vector3(L[i].x, to_ + long / 2.0, L[i].z))
+		lines[i].visible = on
+
 var stretch := Transform3D.IDENTITY
 
 static func _cut(m: MeshInstance3D, c: Fit.Cut) -> void:
@@ -93,8 +142,22 @@ static func _cut(m: MeshInstance3D, c: Fit.Cut) -> void:
 func shake() -> void:
 	no = 0.22
 
+## The grass lies down under it (shaders/grass.gdshaderinc, uPlank): a floor in the high grass was hardly to be seen.
+func _grass() -> void:
+	var v := Vector4.ZERO
+	if to != null and to.gap == null and ghost.visible:
+		var K: Build.Kind = Build.KIND[to.k]
+		if (K.fam in ["F", "f"] or K.thing != "") and at.y - Land.height(at.x, at.z) < 0.7:
+			v = Vector4(at.x, at.z, K.s[1].x if K.thing == "" else maxf(K.box_half[0].x, K.box_half[0].z), a)
+	if v == _pressed: return
+	_pressed = v
+	RenderingServer.global_shader_parameter_set("uPlank", v)
+
+var _pressed := Vector4(0, 0, 0, 1)
+
 func tick(dt: float) -> void:
 	time += dt
+	_grass()
 	if to == null: return
 	if to.gap != null:
 		ghost.transform = Transform3D.IDENTITY
