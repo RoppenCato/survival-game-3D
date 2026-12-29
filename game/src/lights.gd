@@ -147,6 +147,9 @@ func _panes() -> void:
 			var s := source(t * Vector3(0, 1.15, 2.1), 1.0, 9.0, OIL, 0.0)
 			s.under = false
 			s.pane = true
+	for f: Dictionary in Data.home().get("lit", []):        # and those of the houses that are one shape: {x, y, z: its middle, a, w, h}
+		var b := Basis(Vector3.UP, f.a).scaled_local(Vector3(f.w / 0.94, f.h / 0.78, 1.0))
+		at.append(Transform3D(b, Vector3(f.x, f.y, f.z) - b * Vector3(0, 1.61, -0.02)))
 	var q := QuadMesh.new()
 	q.size = Vector2(0.94, 0.78)
 	q.center_offset = Vector3(0, 1.61, -0.02)
