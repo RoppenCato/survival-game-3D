@@ -206,3 +206,29 @@ func _look() -> void:
 	await secs(0.8)
 	UI.it.panels.bag.over = {"k": "bag", "i": 13} if "over" in UI.it.panels.bag else null
 	await pic("things")
+
+## It thrown with the button and come back, in pictures.
+func _fly() -> void:
+	for b: Foe in Beasts.list: b.held = true
+	tp(60.0, 4.0, 60.0, 14.0)
+	Play.S.runes.axeback = 1
+	Play.S.slots[0] = {"it": "throwAxe", "n": 1}
+	Play.S.hand = 0
+	Play.wear()
+	await secs(3.0)
+	var had := Stray._out.size()
+	button(MOUSE_BUTTON_LEFT)
+	await step(4)
+	button(MOUSE_BUTTON_LEFT, false)
+	await until(func(): return Stray._out.size() > had, 2.0)
+	want(Stray._out.size() > had, "thrown with the button it is on its way")
+	var n := 0
+	var clock := 0.0
+	while Stray._out.size() and clock < 3.0:
+		if clock > 1.0 and n < 12 and int(round(clock * 30.0)) % 3 == 0:
+			await pic("fly%d" % n, {"yaw": 1.25, "dist": 9.0, "pitch": 0.12})
+			n += 1
+		await step(1)
+		clock += F
+	await pic("fly_end")
+	want(Play.count("throwAxe") == 1, "and it is his again")
