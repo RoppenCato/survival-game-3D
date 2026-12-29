@@ -661,7 +661,7 @@ static func _before(v: Place, s: Spot) -> Vector2:
 static func _take(q: Soul, tool: String) -> void:
 	if q.tool == tool: return
 	q.tool = tool
-	q.fig.hold("R", tool if tool else null)
+	if not Rite.bears(q): q.fig.hold("R", tool if tool else null)
 
 # ---------------------------------------------------------------- each frame
 
@@ -704,7 +704,7 @@ static func tick(dt: float, h: Hero) -> void:
 			v.t = 14.0 + randf() * 14.0
 			if ph == "day": _meet(v)
 		for q in v.who:
-			if change: q.t = randf() * 9.0
+			if change and q.post == null: q.t = randf() * 9.0      # who has been set at a post stays there (a torch went out of a hand for a frame in the rite, when the weather turned)
 			_one(q, dt, h)
 
 static func _sleep(v: Place) -> void:

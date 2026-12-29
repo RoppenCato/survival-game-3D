@@ -5791,6 +5791,18 @@
    "f": "song_rite.ogg",
    "name": "The offering: skins, horn and voices",
    "g": 0.72
+  },
+  "raid@won": {
+   "f": "raid_won.ogg",
+   "name": "Away with it",
+   "g": 0.94,
+   "apart": 1
+  },
+  "raid@lost": {
+   "f": "raid_lost.ogg",
+   "name": "He fell",
+   "g": 0.94,
+   "apart": 1
   }
  },
  "layers": {
@@ -5827,6 +5839,54 @@
     "f": "rite_storm.ogg",
     "g": 0.64
    }
+  },
+  "raid": {
+   "drone": {
+    "f": "raid_drone.ogg",
+    "g": 0.85
+   },
+   "heart": {
+    "f": "raid_heart.ogg",
+    "g": 0.85
+   },
+   "war": {
+    "f": "raid_war.ogg",
+    "g": 0.85
+   },
+   "run": {
+    "f": "raid_run.ogg",
+    "g": 0.85
+   },
+   "thunder": {
+    "f": "raid_thunder.ogg",
+    "g": 0.85
+   },
+   "shout": {
+    "f": "raid_shout.ogg",
+    "g": 0.85
+   },
+   "harpa": {
+    "f": "raid_harpa.ogg",
+    "g": 0.85
+   },
+   "lur": {
+    "f": "raid_lur.ogg",
+    "g": 0.85
+   },
+   "men": {
+    "f": "raid_men.ogg",
+    "g": 0.85
+   },
+   "shields": {
+    "f": "raid_shields.ogg",
+    "g": 0.85
+   }
+  }
+ },
+ "pulse": {
+  "raid": {
+   "bpm": 132,
+   "phrase": 16
   }
  }
 }

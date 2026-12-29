@@ -45,7 +45,7 @@ func _to(who: String) -> Variant:
 	return q
 
 ## Whom E would speak to: one with a mark over his head comes before one who stands nearer (Bergljot and her berries, beside Grima).
-func _answers() -> Variant: return Folk.near(h().p, h().yaw, Quests.marks().map(func(m): return m.q))
+func _answers() -> Variant: return Folk.near(h().p, h().yaw, Quests.marks().map(func(m): return m.get("q")))
 
 func _speak(who: String) -> void:
 	var q = await _to(who)

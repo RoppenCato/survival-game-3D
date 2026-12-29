@@ -230,7 +230,7 @@ static func pages() -> Array:
 # ---- what stands over their heads: ! something to ask, ? something to give ----
 
 static func marks() -> Array:
-	if Grounds.on() or Arena.here: return []
+	if Grounds.on() or Arena.here or Rite.quiet(): return []
 	var over := {}
 	var small := Tasks.marks()
 	for q in all():
@@ -248,6 +248,11 @@ static func marks() -> Array:
 		if stone:
 			over.erase("hallveig")
 			o.append({"x": stone.x, "y": stone.y + 2.3, "z": stone.z, "w": "?", "id": "The altar"})
+	if Play.S.c1.get("blot", 0) == 2 and Ch1.altar():      # the wolf lies there: what waits for him is the altar, and when the lightning has written the stone; not Hallveig
+		over.erase("hallveig")
+		var written: bool = Play.S.c1.get("rite") and Ch1._stone
+		var at: Dictionary = Ch1._stone if written else Ch1.altar()
+		o.append({"x": at.x, "y": at.y + (2.75 if written else 2.6), "z": at.z, "w": "?", "id": "The stone" if written else "The altar"})
 	for who in small:
 		var p = Folk.by_name(who)
 		if p and UiChart.seen(p.x, p.z): o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": small[who], "id": who, "q": p, "small": true})

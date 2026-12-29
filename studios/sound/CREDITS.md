@@ -29,6 +29,8 @@ exact pages), the instruments and the made clips in `studios/sound/work/` (not i
 Played by `tools/songs.py`, `tools/calm.py`, `tools/theme.py` and `tools/band.py` on **S**, nothing else but this: in `song_title_hall.ogg` the strings, the choir and the nyckelharpa are **E**. The quiet pieces are Doug, SD's, on motifs of the songs; those of the south, the north, Skuggaby and the caves are new tunes of the same hand (`tools/regions.py`). Their singers, and the rite's, are reckoned (`tools/choir.py`): no voice was recorded, no model used. The tunes of day, night, crossing, voyage ("Fair wind"), village, title, mountains, the
 troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); the long evening, the birch path, the second lines and the middles are Doug, SD's.
 
+**The raid's music** (`raid_*.ogg`, and the three to listen to in `studios/sound/listen/`; `tools/warsong.py`): tunes and drums are Doug, SD's. Drums, horns and our bowed harp **S**, shouts **H**, blades on shields **K**, singers reckoned (`tools/choir.py`); the harp that leads in A is **E**, with ours under it.
+
 ## The new effects (`game/sounds/new/`), each by what it is cut and layered from
 
 | Name | What it is | From |
@@ -525,4 +527,4 @@ in code by the browser version (wind, birds, crickets, waves, steps), and its mu
 
 - **Stable Audio 3.0** (Stability AI Community License: free under a million dollars a year, with conditions): a licence to accept is Robin's to accept.
 - **ControlFoley** (non-commercial only), **MiniMax Music 3** (conditions on commercial use).
-- **ACE-Step 1.5**'s two songs of its own (MIT): tried, heard by nobody, not in the game (`soundbox.md`). Its playing of our theme is: **E**.
+- **ACE-Step 1.5**'s two songs of its own (MIT): tried, heard by nobody, not in the game (`soundbox.md`). Its playing of our theme and of the raid's harp is: **E**.

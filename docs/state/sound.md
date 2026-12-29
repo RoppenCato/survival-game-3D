@@ -26,7 +26,8 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
 | `Snd.step("sand", 0.9)` | a footfall: grass, sand, wetsand, rock, gravel, wood, water, snow, mud |
 | `Snd.cut("fall", 0.2)` | lets a sound that is playing die away |
 | `Snd.around({...})` | what is round him: `ears.gd` tells it, no one else needs to |
-| `Snd.place("village")`, `Snd.place("village", false)` | the music of a place, when he comes and when he leaves: mountain, sea, village, cave, deep (something passes below), rite, fight, title. Several may hold at once, the later in that list is heard. With none the hour decides: day, dusk, night |
+| `Snd.place("village")`, `Snd.place("village", false)` | the music of a place, when he comes and when he leaves: mountain, sea, village, cave, deep (something passes below), rite, raid, fight, title. Several may hold at once, the later in that list is heard. With none the hour decides: day, dusk, night |
+| `Snd.raid("storm", 0.7)`, `Snd.often = 2` | the raid's music, and how often music comes in the open: both told by `ears.gd`, see "The raid's music" and "The music comes and goes" |
 | `Snd.rite(0.6)`, `Snd.quiet(0.0, 0.4)`, `Snd.region = "south"`, `Ears.spot("market", where, 18.0)` | the rite's layers, the world made still, which water's music, a place that sounds: "Chapter 2" below |
 | `Snd.heard` | the last names asked for, for tests; with `Snd.logging` on, `Snd.log` has all of it with loudness and distance |
 
@@ -54,8 +55,11 @@ village and cave, a short quiet piece is played once and lets itself out; then t
 - **There is no music for a fight** (Robin, 2026-12-28: "Skip combat music during combat"): what plays goes on, where it is quiet it stays quiet, and no piece begins until 10 to 25 s after. The songs are kept; `Snd.FIGHT_MUSIC` in `snd.gd` brings them back, in the menu too.
 - A place he has not been in for four minutes may bring one in 5 to 14 s; the rite and the shadow below leave it quiet for 30 to 70. A piece that has begun is played to its end wherever he
   walks, but not in or out of a cave. Never the same twice running.
-- **The rite, the shadow below and the start screen are whole songs as before.** The other whole songs are kept: in the menu each stands beside "Comes and goes" on its place's row.
-  `Snd.choose("music", "whole")` sets all of them at once ("Whole songs" beside "All songs" in the menu). "From the 2D game" plays as it always did, end to end.
+- **The rite, the shadow below and the start screen are whole songs as before.** The other whole songs are kept, chosen in code only (`Snd.choose_one("song:day", …)`): **the list of old and new songs and sounds is out of the settings** (Robin, 2026-12-29: "We dont need the old songs etc there"); what he had chosen in it is still heard until he lets it go there.
+  `Snd.choose("music", "whole")` sets all of them at once. "From the 2D game" plays as it always did, end to end.
+- **How often is a choice of the player's** (Robin, 2026-12-29: "I like how it is now, but it would be nice to have the option to have music more often, or always also"): `UI.choices.music`, 0 as in the table, 1 more often (the rests a third as long),
+  2 always (4 to 10 s of breath between two pieces); missing is 0. `Ears` hands it to `Snd.often`, also in the middle of a piece: that one is played to its end, and what is chosen counts from there; more music chosen in a silence brings a piece within 2 to 5 s.
+  Under 1 and 2 every third piece is a neighbour's (`KIN` in `snd.gd`: the day borrows from mountain, village and dusk), or three or four would come round too soon. A fight still brings nothing.
 - Moving the music's bar brings a piece within a second, so there is something to set it by.
 
 ## What is round him (`game/src/ears.gd`)
@@ -81,9 +85,37 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 `Snd.volume("effects" | "world" | "music", 0..1)`, read back in `Snd.vol`. `Snd.save_settings()` writes the section `[sound]` of
 `user://settings.cfg` and leaves the rest of the file alone; it is read at the start.
 
+## The raid's music (made 2026-12-29; nobody has heard it)
+
+**(Robin, 2026-12-29: "We need to make epic raiding music with the new tools. Something with drums that gets you worked up and excited.")** Only for raids, those of the start screen's board too; an ordinary fight still has none.
+
+- **Ten layers of one round, all in one pulse and one key, always running together**, so that nothing is ever cut: a low drone, a heartbeat, the war drums, the running frame drums, the great drums, shouts, a bowed harp (tagelharpa), horns (lur),
+  men singing without words, blades on shields. What changes is how loud each is (`RAID` in `snd.gd`).
+- **It follows the raid** (`Ears._raid_now` reads it out of `raid.gd`, nothing there needs to call):
+
+| State | When | What sounds |
+| --- | --- | --- |
+| near | he comes as an enemy, 140 m from the middle of the place, and nobody knows | drone and heartbeat, the frame drums as he gets near; harp or horn as if from far off |
+| up | they know, but none is at him | war drums, one voice with the tune |
+| storm | somebody who knows of him is within 20 m, and 7 s after | all the drums, shouts, shields, two or three with the tune |
+| ours | nobody is left to stop him | the drums step back, the men sing; laden it drives again |
+| home | he has called his men to the ship, has something of theirs in his arms while others still stand, or is by the ship with it | the running drums in front, harp and men; with somebody at him the great drums and shouts too |
+| down | he lies there | only the drone and the heart |
+| won, lost | something came home; he fell and none stood | an ending of its own that begins on the bar that sounds and takes over at the next |
+
+- **So that twenty minutes do not wear it out:** the tune changes hands every phrase (29 s in A) and is never the same twice running (`TUNES`), sometimes there is none; when nobody has been at him for 70 s the drums sink, to half after 200 (`TIRED`), and are back in a second when somebody is; so does the heartbeat while he
+  goes unseen. A tune that belongs in the next state too is sung to the end of its phrase.
+- **How loud** (a raid on Havrestad played by the script, every bus written down as it would sound, music at 32 of 100): the storm lies 10 to 13 dB over the approach; his blows, the blocks and the warnings before a blow stand 6 to 13 dB over the music in everything from 250 Hz up, and only the deep bottom is the drums'. It costs nothing to speak of: ears and
+  sound together 0.3 ms a frame; where it begins, one frame of 4 to 6 ms. (A single sound read from the disk for the first time took 4 to 11 ms in the same run, with other games beside it; that was so before, and is not mended.)
+- **Three versions were made**, `python studios/sound/tools/warsong.py make a` (b, c); as they stand they can be heard with a double click in **`studios/sound/listen/`**, each a whole raid in about three minutes by the game's own rules:
+  **A, the storm** (132 beats a minute, straight and hard, a quick bowed harp) **is in the game**; **B, the oars** (108, in threes like men rowing, one calls and all answer); **C, the wolves** (76 with double strokes, the darkest, a woman's voice far off).
+  `python warsong.py game b` puts another one in the game. `warlook.py song a b c` measures them.
+- **Played by** our own drums, horns and shouts, reckoned singers (`choir.py`), and in A the song model's harp over our own (`soundbox.md`).
+- Tests: `PART=raid sh studios/sound/tools/test_snd.sh` (every state, the change of tunes, the ending on the bar; `OUT=C:/folder` leaves what the music bus played), `heard_raids` (whole raids played by the script: which states came, for how long, how it ended; with `rec=75` it writes down what each bus would play).
+
 ## What the new set holds
 
-**485 names of effects (three with other candidates) in 1952 files, 46 quiet pieces, 15 songs** (`game/sounds/` is 126 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
+**485 names of effects (three with other candidates) in 1952 files, 46 quiet pieces, 15 songs, the raid's ten layers and two endings** (`game/sounds/` is 140 MB in all). Sources and licences: `studios/sound/CREDITS.md`; every effect's recipe `studios/sound/tools/new_effects.py`
 (`python new_effects.py chop` makes one anew), every song `studios/sound/tools/songs.py`, its players `band.py`; `soundbox.md` says what that program was good for.
 
 - **Effects** are measured against the old ones by `tools/compare.py` (`studios/sound/compared.txt`: strike, attack, decay, bands, how unlike the takes are). A new one had to do at
@@ -142,7 +174,7 @@ Every name with what it is, for the builders: **`docs/state/sound-names.md`**. A
 
 - **The rite** has music in eight layers that grow with it: `Snd.rite(k)` with k 0 to 1 as it goes on (skins, a low bow, men, a horn, women, more skins, strings, the storm), `Snd.rite(-1)` lets it out; left alone for two minutes it ends by itself.
   `Snd.quiet(0, 0.4)` makes the world still before the lightning, `Snd.quiet(1, 3)` gives it back. The singers are reckoned (`tools/choir.py`: a throat's pulses through a mouth, each singer with an own pitch and moment), no recording and no model.
-- **Trolls**: each kind has a voice, a step, a breath before a blow and an end of its own; one hears that a crawler is near before one sees it. **The raid**: men shout, but never a word; an alarm, dogs, doors, the ram, fire, shields. No music (Robin).
+- **Trolls**: each kind has a voice, a step, a breath before a blow and an end of its own; one hears that a crawler is near before one sees it. **The raid**: men shout, but never a word; an alarm, dogs, doors, the ram, fire, shields. Its music: "The raid's music" above.
 - **Places**: `Ears.spot("market", where, 18.0)` once when a place is made, or `p.sound("market", x, z, 18)` in the maker of waters (`spots` in its `home.json`, laid by themselves); its bed by day and by night, what is heard now and then in it, near and far, follow by themselves; `Ears.forget()` when another water is loaded. A crowd is several made ones over
   each other, one of them backwards, so that nobody in it says a word. The bell of a `church` rings by itself at six (3 strokes), noon (5) and eighteen (3).
 - **Every rune, every size of ship** (`rune.<id>`, `ship.stroke.4` to `.30`): one name asked for twice in a move is its two moments (`THEN` in `snd.gd`), one name aboard is the ship's own size (`SIZED`, `CREWS`).
@@ -187,21 +219,22 @@ crows through the rite; the howl would have carried 14 m.
 
 **Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28). That is a yes to the whole; no sound or song was named, and the cave's newest sounds may not have been heard.
 **Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries, the shield as it locks, the warnings before a blow, the thrown things and great weapons, his hands at work, the small beasts of the cave and the near drop, the echo in the cave's great halls, and all of chapter 2.**
-In the menu: old or new for effects, for music, and for each by itself. What is still open, one by one, in this order:
+The settings no longer hold a list to choose from (Robin, 2026-12-29), so what has several answers comes as files to open, as the raid's three do in `studios/sound/listen/`; everything else is heard by playing. What is still open, one by one, in this order:
 
-1. **Which parry?** Settings, Sound, "Parried": clear, singing, iron and oak, dry.
+0. **The raid's music:** the three in `studios/sound/listen/` first: A, B or C? Then a raid from the start screen's board: does it get you worked up, are the drums too loud against the blows, and is it still good after ten minutes? Is "always" (Settings) too much music, or right?
+1. **Which parry?** Clear (in the game), singing, iron and oak, dry; the others can be laid out as files when he wants them.
 2. **The warning before a blow:** a breath and a foot instead of the old signal. Too soft with music on, or right?
 3. **His blow stopped on a shield, and the shield beaten aside:** does the ear know at once that the first did nothing? Then the thrown axe, the maul and the crossbow, each on its row under "Fighting" and "The bow".
 4. **His hands at work** ("Making"): pleasant after the twentieth arrow?
 5. **The shield going up:** "The shield goes up": boards and straps, a firm snap, straps pulled tight, or the 2D game's? Loud enough in a fight, and not tiresome?
 6. **The theme:** with the model's choir, with our players alone, or the first?
-7. **The pieces that come and go:** quiet enough, often enough, long enough? In the menu "Comes and goes" on a place's row plays them one after another.
+7. **The pieces that come and go:** quiet enough, often enough, long enough? With "It comes: Always" in the settings one follows the other.
 8. **Blows and the axe** (`chop`, `hit`, `heavy`, `hurt`, `block`): the new hurt has far less rumble and more crack.
 9. **Footsteps** on grass, sand, wood, stone, water: are they the right loudness under him?
 10. **The meadow and the night**, the whole songs, against the old ones: are real instruments better than the ones he knows? Then the birch path and the long evening, which are new tunes.
 11. **A quest given and done:** a harp and a far horn; too much, or right?
 12. **The howl, geese, gulls, deer** made by the model: do they sound like the beasts?
-13. **Chapter 2, in this order** (Settings, Sound; every row is there): the rite as a whole ("The offering"), the great bell and the market, Skuggaby's music and its warm room, the raid's alarm and a door that gives, the crawler in the dark, the brute's roar, the south's and the north's pieces, a longship's oars; then the beasts.
+13. **Chapter 2, in this order** (heard in play): the rite as a whole ("The offering"), the great bell and the market, Skuggaby's music and its warm room, the raid's alarm and a door that gives, the crawler in the dark, the brute's roar, the south's and the north's pieces, a longship's oars; then the beasts.
 14. **Made last:** under "Runes" Thor's Blow, the Stone-biter, the Hook, the Shield-cast and the Road of Lights; the horn of alarm and the one that answers; "The hill gets up"; the tussar's talk (does it sound like talk, or like cut tape?); a seller's call, the watchman, a door that opens on the snow; thirty oars against four.
 15. **The fire's edge** (his report of 2026-12-29): walk to and fro 11 m from a fire, at home and on the big island; is the crackle gone? Then **the wood**: the leaves no longer snap, and wind, leaves and sea are as clear from the first step as they used to be
     only after his first time under a roof. Too bright? It is one number (`OPEN` in `snd.gd`; until then it was 2000 Hz).
@@ -218,7 +251,7 @@ Open for him: accepting Stability AI's licence would give sharper made effects (
 There is no `game/export_presets.cfg` yet. `game/sounds/.gdignore` keeps the folder out of Godot's own list of files, and an export packs only what is in that list, so **an exported game
 would be silent**: `Snd` would find neither `index.json` nor any file. One of two:
 
-1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (126 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
+1. **Lay the folder beside the program (what I would do).** After the export copy `game/sounds/` (140 MB) to `sounds/` next to the `.exe`, and let `DIR` in `snd.gd` be
    `OS.get_executable_path().get_base_dir() + "/sounds/"` when `OS.has_feature("template")`, `res://sounds/` otherwise. Everything is read as plain files (`FileAccess`,
    `load_from_buffer`), so nothing else changes.
 2. **Pack it.** Take `.gdignore` away and give the preset the filter `sounds/*` for files that are not resources. Then Godot also imports all 2341 files, and it must be seen that the raw

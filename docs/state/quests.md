@@ -45,6 +45,7 @@ words: `game/text/tasks.json` (Lorne, LD); test: `bot=tasks_test`.
 - **In the south and the north** (chapter 2) people with a name ask them, each only after the first word of their own is said (`Ch2.words`); nobody who has enough of the story to say (`Tasks.NOT`: Onund, Eadgyth, Grima) and nobody
   at a place that has been raided (`_raided`). All twenty-one are asked, given and ended by talk (`bot=small_test`). On the maps: `menus.md`, "Who asks" and "Tracked quests".
 - **The wolf's quest:** once a wolf is on his shoulders the `?` stands over the stone altar and no longer over Hallveig; at the altar without one the prompt says "Lay a wolf on the altar" and tells him how (Robin: "That wasnt obvious to me"). Coming to her with the wolf on his back he cannot talk to her, so she calls to him where it goes (`Ch1._not_to_me`).
+- **While a rite is held no sign stands over anybody** (`Rite.quiet()`; Robin, 2026-12-29: "The one holding the ritual had a questionmark during"); after it "?" stands over the written stone, never over Hallveig.
 - **The red figures in the cave** and Hogni's cold fire say a line each, once (`traces` in `cave.gd`), and Old Aslak has a word about the figures when he has nothing of his own to ask (`Ch1._craft`; words Lorne, LD).
 
 ## The quests in order
