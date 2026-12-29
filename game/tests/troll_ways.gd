@@ -2,7 +2,7 @@ extends "res://tests/troll_fight.gd"
 ## What the bigger trolls do of their own, outside a fight (Stan, 2026-12-29):   sh tools/run.sh bot=troll_ways out=C:/folder only=hill,dawn,still,snuff,folk
 ## hill: the rime-thurs is a hill by day, rises at dusk, is seen, and lies down again. dawn: held in a fight until the sun comes he is a stone. still: the lean one stands as long as he is looked at and comes nearer when he is not.
 ## old: the very old one comes up, strikes with each blow he has and goes, seen from the player's eye (out=); afoot: he walks by in the distance, and looks. row: every blow of `who` in pictures (out=).
-## snuff: he puts the torch out, goes off, and stands there as a stone again. folk: the tussar go, sit, tend and speak as Folk asks them to.
+## use: whatever they leave has somebody who buys it, something made of it or an altar to lie on. snuff: he puts the torch out, goes off, and stands there as a stone again. folk: the tussar go, sit, tend and speak as Folk asks them to.
 
 func play() -> void:
 	N = 1
@@ -374,3 +374,15 @@ func _cost() -> void:
 		for m: MeshInstance3D in f.parts.values(): for k in m.mesh.get_surface_count(): tris += m.mesh.surface_get_array_index_len(k) / 3
 		say("%s: %d triangles; near %s, further off %s" % [kind, tris, line[0], line[1]])
 		f.queue_free()
+
+## Nothing a troll leaves is of no use: somebody buys it, something is made of it, or it lies on an altar.
+func _use() -> void:
+	var L := {}
+	for D: Dictionary in [Trolls.GIVES, Trolls.IN_STONE]:
+		for k: String in D: for it: String in D[k]: L[it] = true
+	for it: String in L:
+		var to: Array = Trade.WHO.keys().filter(func(id: String) -> bool: return Trade.wants(id, it))
+		var of: Array = Goods.RECIPES.filter(func(r: Dictionary) -> bool: return r.c.has(it)).map(func(r: Dictionary) -> String: return r.it)
+		want(it in ["silver", "stone"] or not to.is_empty() or not of.is_empty() or Runes.HEART.has(it), "%s: bought by %s for %d, made into %s%s" % [it, to, Trade.offer(it).s, of.slice(0, 5), ", laid on an altar as a %s's" % Runes.HEART[it] if Runes.HEART.has(it) else ""])
+	want(Trade.wants("skjalm", "trollTooth"), "the tooth has a buyer")
+	want(Runes.how_strong(Runes.HEART.trollHeart) == "wild", "a troll's heart calls up the wild ones")

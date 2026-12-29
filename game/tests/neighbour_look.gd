@@ -62,11 +62,16 @@ func play() -> void:
 	want(await until(func(): return is_instance_valid(Neighbour.he) and Neighbour.he.mode == "ledge", 25.0), "he comes up")
 	var b := Neighbour.he
 	b.dm = 0.0
-	for i in 10:
-		await secs(1.8)
+	# by his own clock, from where the player's own eye is: hands, nothing, the brow, the face with its eye shut, and open
+	for q: Array in [[2.4, "hand"], [5.2, "hands"], [8.4, "brow"], [10.4, "shut"], [11.4, "opens"], [11.9, "looks"]]:
+		while b.st in ["hid", "rouse", "up"] and b.ct < q[0]: await secs(0.05)
 		_face(b.base + Vector3(7, 17, 0))
-		await pic("up_%d" % i, {"yaw": 0.0, "pitch": 0.06, "dist": 4.6})
-		say("%s %.1f, his hand %s, hero %s d %.1f" % [b.st, b.ct, b.p - Cave.AT, h().p - Cave.AT, b.d])
+		await pic("up_" + q[1], {"yaw": 0.0, "pitch": 0.0})
+		say("%s at %.1f, his hand %s, hero %s d %.1f" % [q[1], b.ct, b.p - Cave.AT, h().p - Cave.AT, b.d])
+	for i in 9:
+		await secs(1.0)
+		_face(b.base + Vector3(7, 17, 0))
+		await pic("up_%d_%s" % [i, b.st], {"yaw": 0.0, "pitch": 0.0})
 
 func _face(at: Vector3) -> void:
 	h().yaw = atan2(at.x - h().p.x, at.z - h().p.z)
