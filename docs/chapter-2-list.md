@@ -23,8 +23,8 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | A2 | The shield arm steady, in a fight and at a run (R) | Ross | [x] |
 | A3 | Arm and shield while going bent in a cave (R) | Ross | [x] |
 | A4 | Shorter tunnels, one long at most (R) | Bruce | [x] |
-| A5 | Small spiders and life in the caves (R) | Bruce | [~] |
-| A6 | Small wildlife that plainly cannot be hunted; cats and dogs with owners (R) | Bruce | [~] |
+| A5 | Small spiders and life in the caves (R) | Bruce | [x] |
+| A6 | Small wildlife that plainly cannot be hunted; cats and dogs with owners (R) | Bruce | [x] |
 | A7 | Arrows fly straighter (R) | Ross | [x] |
 | A8 | The drawn bow is held the same standing and walking (R) | Ross | [x] |
 | A9 | Worse aim while moving (R) | Ross | [x] |
@@ -95,14 +95,14 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [~] |
+| F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [x] |
 | F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [x] |
 | F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [x] |
 | F4 | The Trollvinir: the people, their work, clothes for the cold, what they trade and say | Roy, Lorne | [x] |
 | F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [x] |
 | F6 | The caves of the north: copper, halls of ice, the stairs down, the brute's hall, the crawler's ways, and an abyss with something huge walking in it | Roy | [x] |
-| F7 | Two or three smaller islands: a seal skerry, a wreck in the ice, a lone cairn with a world rune | Roy | [~] |
-| F8 | Cold that is felt, not punished: breath, snow on shoulders, footprints; warm clothes and hot food give a gift, never a loss without them | Roy | [~] |
+| F7 | Two or three smaller islands: a seal skerry, a wreck in the ice, a lone cairn with a world rune | Roy | [x] |
+| F8 | Cold that is felt, not punished: breath, snow on shoulders, footprints; warm clothes and hot food give a gift, never a loss without them | Roy | [x] |
 
 ## G. The trolls (Robin: "remake the trolls ... look much better than they did in 2D ... some really big trolls ... look scary and creepy as crazy in the caves")
 
@@ -116,7 +116,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [x] |
 | G7 | The tussar family | Stan | [x] |
 | G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [x] |
-| G9 | Voices | Doug, SD | [~] |
+| G9 | Voices | Doug, SD | [x] |
 
 ## H. Armour and weapons (Robin: "Make new armor and weapons")
 
@@ -174,9 +174,9 @@ The rite and its thunder; trolls near and far; the raid (shouts, doors, fire, no
 | # | What | State |
 | --- | --- | --- |
 | M1 | A test for each rule (`game/tests/`), run by `qaall.sh` | [~] |
-| M2 | Chapters 0 and 1 played through again by script after every landing of weight | [~] |
+| M2 | Chapters 0 and 1 played through again by script after every landing of weight | [x] |
 | M3 | Chapter 2 played through by script: over the sea, the city, a raid of every kind, the north, the caves, the altar, the yard | [~] |
 | M4 | Raids in hundreds by script: who wins, how long, what is carried home, where men get stuck | [~] |
 | M5 | Testers who play as a stranger would and look at every place in pictures (Terry, QA and Wayne, QA) | [~] |
 | M6 | Frame time at 3440 by 1440 in the city, a raid, Skuggaby, the rite | [~] |
-| M7 | Old saves still load | [~] |
+| M7 | Old saves still load | [x] |

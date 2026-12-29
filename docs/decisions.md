@@ -36,6 +36,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T49 | **Six ships**, the great ones known as soon as you hold a rivet; the yard takes your own hands through every stage, no waiting overnight. | Keep. |
 | T50 | **The chapter's end:** a card, once, when everything that carries it is done and you come ashore at home. | Keep. |
 | T51 | **Northern lights** on some clear nights in the north only. | Keep. |
+| T52 | **No children in the southern city yet** (nor elsewhere): a drawn blade can strike anybody there. They could be out of reach of every blow and run indoors when a blade is drawn. | Put them in, never to be hurt. |
 
 **To decide**
 
