@@ -238,7 +238,7 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	if not spring: _spring = -1
 	elif _spring < 0: _spring = Sky3.day
 	var wet := maxf(minf(1.0, p.rain * 1.5), 0.42 if spring else 0.0)
-	var lie := maxf(Waters.it.snow, maxf(0.86 if Sky3.season == "winter" else 0.12 * clampf(1.0 - (Sky3.day - _spring) / 3.0, 0.0, 1.0) if spring else 0.0, 1.0 if p.snow > 0.05 else 0.0))
+	var lie := maxf(Waters.it.snow, maxf(0.86 if Sky3.season == "winter" else 0.12 * (1.0 - minf(1.0, 2.0 * float(Waters.it.warm))) * clampf(1.0 - (Sky3.day - _spring) / 3.0, 0.0, 1.0) if spring else 0.0, 1.0 if p.snow > 0.05 else 0.0))
 	N.wet = wet if jump else move_toward(N.wet, wet, dt / (40.0 if wet > N.wet else 150.0))
 	N.lie = lie if jump else move_toward(N.lie, lie, dt / (60.0 if lie > N.lie else 200.0))
 	for k in ["rain", "snow", "mist", "wind", "cov", "sea", "dim"]: N[k] = p[k]
@@ -275,12 +275,12 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	L.f *= p.f
 	if p.mist > 0.0: L.fog = L.fog.lerp(L.hor.lerp(L.gl, 0.25 * L.gk), p.mist * 0.6)
 	var F := _lightning(dt, p.flash)
-	L.hi *= (1.0 + F * 0.9) * (1.0 - 0.30 * Bolt.dim)      # and for a moment after a near one everything looks darker than it was
-	L.si *= 1.0 - 0.30 * Bolt.dim
-	if F > 0.25:   # it throws hard shadows for as long as it stands
+	L.hi *= (1.0 + F * 0.9) * (1.0 - 0.45 * Bolt.dim)      # and for a moment after a near one everything looks darker than it was
+	L.si *= 1.0 - 0.45 * Bolt.dim
+	if F > 0.12:   # it throws hard shadows for as long as it stands
 		L.d = Vector3(Bolt.way.x, 0.42, Bolt.way.y).normalized()
 		L.s = Vector3(0.78, 0.88, 1.0)
-		L.si = maxf(L.si, F * 1.5)
+		L.si = maxf(L.si, F * 2.9)
 	N.F = F
 	N.flash = Vector4(Bolt.way.x, Bolt.way.y, F, 0.0)
 	var W: float = p.wind * (1.0 + 0.18 * sin(Sky3.time * 0.31) + 0.10 * sin(Sky3.time * 0.83))

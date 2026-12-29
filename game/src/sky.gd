@@ -187,7 +187,7 @@ static func _turned() -> void:
 	now.autumn = 1.0 if season == "autumn" else 0.0
 	now.winter = 1.0 if season == "winter" else 0.0
 	now.spring = 1.0 if season == "spring" else 0.0
-	now.lie = 0.86 * now.winter + 0.12 * now.spring
+	now.lie = 0.86 * now.winter + 0.12 * now.spring * (1.0 - minf(1.0, 2.0 * float(Waters.it.warm)))
 	now.wet = maxf(now.wet, 0.42 * now.spring)
 	Ice.set_to(now.winter)
 
@@ -304,6 +304,7 @@ func _turn_sun(jump: bool) -> void:
 		sun.basis = Basis(x, y, z)
 	if absf(_grain - 1.0) > (0.02 if _moves() else 0.22): _grain = 1.0      # they go back to their size while he walks or looks round, when nobody can see it; if he stands quite still, after a minute or more
 	sun.directional_shadow_max_distance = SHADE * _grain
+	sun.shadow_blur = 0.25 if now.F > 0.12 else 1.0      # lightning throws them sharp
 
 static func _moves() -> bool:
 	return Main.it != null and (Main.it.hero != null and Main.it.hero.speed > 1.0 or absf(Main.it.view.rate) > 0.4)

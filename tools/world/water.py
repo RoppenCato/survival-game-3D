@@ -840,6 +840,7 @@ class Isle:
                 f = 1. if w.rng.random() < .5 else -1.
                 w.row(w.any_of(K['shape']), (u[0] * g[0] * f * L / K['long'], 0, u[1] * g[0] * f * L / K['long'], 0, g[1], 0, -v[0] * g[2] * f, 0, -v[1] * g[2] * f), (q[0], h, q[1]), [.84 + .16 * w.rng.random()] * 3)
                 k += 1
+            if any(q[0] == 'jetty' and abs((m[0] - q[1]) * np.cos(q[3]) - (m[1] - q[2]) * np.sin(q[3])) < q[6] / 2 + .3 and -3 < (m[0] - q[1]) * np.sin(q[3]) + (m[1] - q[2]) * np.cos(q[3]) < 4 for q in s.todo): continue      # one comes ashore there
             w.walls.append([*np.round((*(a + v * K['out']), *(b + v * K['out'])), 3), .3, round(yt - .05, 3), round(below - 1, 3), 0.])
 
     def _boards(s, P, wide):
@@ -865,12 +866,26 @@ class Isle:
         for i in range(n):
             p, f = c + d * (-1.5 + 2 * i), 1 if i % 2 else -1
             w.row('bPier_1', yaw_row(a, f * wide / 2, 1, f), (p[0], .78, p[1]), (.9, .88, .86))
-        m = c + d * (-2.5 + n)
+        m, n_ = c + d * (-2.5 + n), n
         w.slabs.append({'x0': m[0] - wide / 2, 'x1': m[0] + wide / 2, 'z0': m[1] - n, 'z1': m[1] + n, 'y': .78, **({'a': a} if a else {})})
         for i in range(1, n - 1, 2):
             for o in (-1, 1):
                 q = c + d * (.5 + 2 * (i - 1)) + side * o * (wide / 2 - .05)
                 w.solids.append([round(float(q[0]), 3), round(float(q[1]), 3), .12, 1.38, -99.])
+        up = s.y(*(c - d * .7))
+        if up > .95:                                                   # the shore stands higher than the boards: a slope of planks up to it
+            L, m = 2.7, c + d * .55
+            n = max(1, int(round(wide / 2)))
+            for k in range(n):
+                q = m + side * ((k + .5) / n - .5) * wide
+                w.row('bFloor_1', (side[0] * wide / n / 2, 0, side[1] * wide / n / 2, 0, 1, 0, -d[0] * L / 2, (up - .78) / 2, -d[1] * L / 2), (q[0], (up + .80) / 2, q[1]), (.62, .60, .60))
+            w.slabs.append({'x0': m[0] - wide / 2, 'x1': m[0] + wide / 2, 'z0': m[1] - L / 2, 'z1': m[1] + L / 2, 'y': round(up + .02, 3), 'to': .78, 'a': a})
+        q = c + d * (2 * n_ - 2.5 + .10)                               # a net at its end, for who has fallen in: he swims against it and climbs
+        w.row('bPierNet', yaw_row(a), (q[0], .78, q[1]), (.9, .88, .86))
+        for i in range(5):
+            r = .14 * (5 - i) + .06
+            m = c + d * (2 * n_ - 2.5 + r / 2)
+            w.slabs.append({'x0': round(float(m[0] - .8), 3), 'x1': round(float(m[0] + .8), 3), 'z0': round(float(m[1] - r / 2), 3), 'z1': round(float(m[1] + r / 2), 3), 'y': round(-1.02 + .36 * i, 3), 'high': 1., 'rung': 1., **({'a': a} if a else {})})
         for b in boats:
             q = c + d * b[2] + side * b[1] * (2.9 if b[0] == 'small' else 3.4)
             w.v['v_boats'].append({'x': round(float(q[0]), 2), 'z': round(float(q[1]), 2), 'yaw': round(a + .08, 3), 'big': b[0] == 'big', 'l': float(s.i)})

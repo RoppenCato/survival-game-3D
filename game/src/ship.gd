@@ -10,7 +10,7 @@ const BACK := 340.0                             ## and so far out the wind bring
 const SEEN := 700.0                             ## so far off she is drawn
 const LET := [0.0, 0.55, 1.0]                   ## how far the sail is let down at each height of it
 const TILLER := Vector3(0.90, 0.17, 0.15)       ## where his hand is on it, by the steering oar's own measure
-const LAMP := Vector3(0, -0.09, 0)               ## the flame in the lantern, from where it hangs
+const LAMP := Vector3(0, -0.012, 0)              ## the horn of the lantern, from the middle of it
 const STROKE := 1.9                             ## seconds: a crew's
 
 ## The sail, the oars and the rest of her, besides the hull.
@@ -746,13 +746,30 @@ func _one(c: Craft, dt: float, mine: bool, far: float) -> void:
 	_lantern(c, mine or deck_of == c or c.men() > 0)
 	c.shown(0.0 if mine else far)
 
+## The horn of the lantern with a light behind it.
+static func _horn() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var y := CylinderMesh.new()
+	y.top_radius = 0.054
+	y.bottom_radius = 0.054
+	y.height = 0.165
+	y.radial_segments = 10
+	y.rings = 1
+	var t := StandardMaterial3D.new()
+	t.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	t.albedo_color = Color("ffcf7d")
+	y.material = t
+	m.mesh = y
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
 func _lantern(c: Craft, aboard: bool) -> void:
 	var lit: bool = aboard and Sky3.now.get("night", 0.0) > 0.2 and c.body.laid >= Keels.DONE
 	if c.lamp == null:
 		if not lit: return
-		c.lamp = Lights.source(Vector3.ZERO, 1.0, 9.0, Lights.OIL, 0.0)
+		c.lamp = Lights.source(Vector3.ZERO, 1.5, 12.0, Lights.OIL, 0.0)
 		c.lamp.under = false
-		c.flame = Flame.make(0.10)
+		c.flame = _horn()
 		c.body.add_child(c.flame)
 		c.flame.position = Keels.v(c.M.lantern) + LAMP
 	c.lamp.on = lit

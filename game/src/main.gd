@@ -149,6 +149,7 @@ func light_up() -> void:
 	ink.night = sky.now.night
 	ink.fog = 0.050 * sky.now.mist_.x + 3.2 * maxf(0.0, sky.now.fogD - 0.0024)
 	ink.foc = f
+	Dust.veil(ink, cam)
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()

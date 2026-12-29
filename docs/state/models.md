@@ -240,7 +240,7 @@ measure: a "cozy romantic winter village", every lane roofed over, "practical to
 - **Two materials of its own** (`things.gd`, `thing.gdshaderinc`): `lit`, where the colour's alpha says pane (over .12 it shines), indoors (about .034: the season lays no snow there) or out of doors; `laden`, needles that carry their snow in the shape
   itself, so the season adds little.
 - **`python tools/sculpt/cold_walk.py`** goes through every house by its data, as a man (.30 m) and as a troll (.50 m), to every hearth, bed and seat. No faults; a troll does not get into the bath house and the store.
-- **Looking:** `sh tools/run.sh bot=cold_stage plan=street folk=1 at="name:x,y,z:x,y,z" out=<folder>`; `plan=hall`, or `one=name,name@height`; its `LIGHT.dusk` holds the blue dusk these were judged in.
+- **Looking:** `sh tools/run.sh bot=cold_stage plan=street folk=1 at="name:x,y,z:x,y,z" out=<folder>`; `plan=hall`, `plan=nature`, or `one=name,name@height`; its `LIGHT.dusk` holds the blue dusk these were judged in. Pictures: `docs/pictures/2026-12-29/cold-*.jpg`.
 
 ### How the lanes go together
 
@@ -263,7 +263,9 @@ A length is 4 m along z, its middle at 0; it is 4.1 m clear between the posts (x
 Things: `cold_well`, `_quay_1` `_2`, `_bridge`, `_stall_1` to `_3`, `_kettle`, `_firebowl`, `_lamppost`, `_snowlamp`, `_garland_1` to `_3` (hung 4 m wide, the ends at 0), `_fishrack`, `_hiderack`, `_sledge_1` to `_3`, `_skis_1` `_2`, `_woodstack`, `_fence` (3 m), `_hay`, `_boat`,
 `_bench`, `_trolltable`, `_trollchair`, `_toys`, `_snowtroll`. What burns, shines, stops a man or can be sat on is in their rows too, so they are laid as houses are (`p.house(..)` in `tools/world/water.py`), not as loose things.
 
-The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: `yaw` is the way his feet point.
+The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: `yaw` is the way his feet point; one row a sleeper, two in a wide bed.
+
+**`copperLamp`** (in the same set): Skuggaby's lamp as a thing of the player's own, for the quest's gift. Its origin is the hook's plate on the wall, it hangs 0.25 m out toward +z and goes from 0.08 above to 0.35 below; **the flame at (0, -0.236, 0.25)**. 8,900 faces near, 960 far, seen to 60 m.
 
 **Nature:** `pine_snow1` to `4` (12.7, 10.7, 14.5, 8.5 m) and `birch_snow1` to `3` (3 bent into an arch by its snow) are named as trees so that they are felled, heard and drawn on the map as trees. `cold_sapling_1` `_2`, `cold_boulder_1` to `4`, `cold_rock_1` to `3`, `cold_drift_1` to `3`,
 `cold_edge_1` `_2` (4 m of a snow edge over a drop), `cold_ice_1` to `3`, `cold_floe_1` to `3` (0 is the water), `cold_hummock_1` `_2`, `cold_icicles_1` to `3` (0 is their upper edge), `cold_icefall_1` (9.7 m) `_2`, `cold_dwarfBirch`, `cold_heather`, `cold_lingon` (1, 2 of each),
@@ -273,7 +275,7 @@ The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: 
 
 A lane's length 22,000 to 26,000 near and about 3,100 far; crossings 60,000 and 3,600; the market 142,000 and 8,800; a house 69,000 to 107,000 and 7,300 to 10,700; the longhouse 159,000 and 16,200; the hall 218,000 and 17,900 with 156,000 within; an inside 4,000 to 34,000 besides.
 A spruce 49,000 to 60,000 corners near, 8,100 to 11,300 faces in the middle, 300 to 370 far; a birch 27,000 to 54,000, 2,700 to 5,600, 480. **The whole street with 130 trees, eleven people, lamps and fires costs the card 7.6 to 9.0 ms at 3440 by 1440** (the empty stage 3.4 at half that size),
-40 to 55 million corners and 900 to 1,500 draws in a frame. Measured on the stage with other work on the machine, not in the finished town.
+40 to 55 million corners and 900 to 1,500 draws in a frame. The four of the troll family among them add 0.5 ms. Measured on the stage with other work on the machine (10 to 12 ms when that is heavy), not in the finished town.
 
 ## Looking and measuring
 
