@@ -18,6 +18,15 @@ func play() -> void:
 		await secs(0.4)
 		say("he is called %s, at %.0f, %.0f" % [b.K.n, b.p.x, b.p.z])
 		await pic("deer", {"dist": 3.0, "pitch": 0.08})
+		for i in 3:      # and three more of them close by, each from its side
+			var q: Foe = L[1 + i * 4]
+			var side := Vector3(cos(q.yaw), 0, -sin(q.yaw)) * 3.6
+			await tp(q.p.x + side.x, q.p.z + side.z, q.p.x, q.p.z)
+			await secs(0.7)
+			look(q.p.x, q.p.z)
+			await secs(0.2)
+			say("%s: %s, %s, %.2f as large, antlers %s" % [i, q.K.n, q.st, q.size, q.fig.parts.keys()])
+			await pic("deer%d" % i, {"dist": 3.4, "pitch": 0.10})
 	await tp(236.0, -62.0, 262.0, -120.0)
 	await secs(2.0)
 	if "birds" in only:
