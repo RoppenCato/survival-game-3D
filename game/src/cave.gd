@@ -74,8 +74,18 @@ var _look_him := 0.0
 # ---------------------------------------------------------------- set up, and what the others ask
 
 static func start() -> void:
-	MOUTH = Data.home().mouth
+	MOUTH = Data.home().get("mouth", {})
 	_on = false
+	if _file != Waters.path("cave.res"):      # another water's rock
+		_file = Waters.path("cave.res")
+		_res = null
+		_asked = false
+		_plain = {}
+		_bridge = {}
+		_clear = PackedByteArray()
+		_fw = 0
+	it = null
+	if MOUTH.is_empty(): return      # no cave in this water
 	it = Cave.new()
 	Main.it.add_child(it)
 	it._begin()
@@ -676,6 +686,7 @@ func _found() -> void:
 		UI.dirty())
 
 static func regrow() -> void:
+	if it == null: return
 	var gone: Dictionary = Play.S.c1.get("shr", {})
 	for k: String in gone.keys():
 		if int(Play.S.day.n) - int(gone[k]) < REGROW: continue

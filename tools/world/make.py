@@ -25,6 +25,11 @@ def coarse(info, lands):
     return F
 
 
+def rules(home):
+    """What the pieces he builds with are like: the same in every water, so in a file of its own (Data.rules)."""
+    write('rules.json', json.dumps({k: home[k] for k in ('pieces', 'piece_list', 'piece_vars', 'bones')}, separators=(',', ':'), ensure_ascii=False).encode())
+
+
 if __name__ == '__main__':
     t = time.time()
     info, w = json.loads(read('info.json')), World()
@@ -52,4 +57,5 @@ if __name__ == '__main__':
         index[n] = len(gzip.open(os.path.join(TO, n + '.gz')).read())
     json.dump(index, open(os.path.join(TO, 'index.json'), 'w'), separators=(',', ':'))
     w.save()
+    rules(w.home)
     print('%.0f s' % (time.time() - t))

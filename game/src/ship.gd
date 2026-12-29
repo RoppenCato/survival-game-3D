@@ -36,7 +36,8 @@ var _parts := {}
 var _job := {}                                  ## he works on her: {p, side, n, t}
 var _foam := 0.0
 var _told := 0.0
-var _ended := false                             ## the end stands open: when it is shut she turns home again
+var _ended := false                             ## the end stands open: when it is shut she turns home again,
+static var onward := false                      ## unless he has said that he sails on
 var _wants := 0.0                               ## how far off the eye was before he went aboard
 
 static func _st() -> Dictionary:
@@ -179,6 +180,9 @@ func _done(p: Dictionary) -> void:
 ## Where she comes to lie: in the closest water that is deep enough, out from her slip.
 static func _berth() -> void:
 	var p = _slip()
+	if p == null and not Waters.at_home():
+		_st().merge(Crossing.landfall(Vector2(0, -1)), true)
+		return
 	if p == null: p = Boat.place()
 	var o := _down(p.x, p.z)
 	var w = _water(p.x, p.z, o)
@@ -348,6 +352,40 @@ static func _longer(d: Vector3, k: float) -> Basis:
 	return Basis(Vector3.RIGHT + d * d.x * (k - 1.0), Vector3.UP + d * d.y * (k - 1.0), Vector3.BACK + d * d.z * (k - 1.0))
 
 static func at() -> Karve: return b
+
+## She lies there from now on.
+static func put(x: float, z: float, yaw: float) -> void:
+	if b == null: return
+	b.lie(false)
+	_st().merge({"x": x, "z": z, "yaw": yaw}, true)
+	b.x = x
+	b.z = z
+	b.yaw = yaw
+	b.y = NAN
+	b.v = 0.0
+	b.u = 0.0
+	b.w = 0.0
+	b.sail = 0
+	b.float_(1.0)
+	it.body.transform = b.at()
+	b.lie(true)
+
+## He stands at her helm at once, her sail so high and drawing.
+static func helm(sail := 0) -> void:
+	if b == null: return
+	b.lie(false)
+	Play.S.aboard = 3
+	Play.S.away = true
+	b.sail = sail
+	b.hung = [0.0, 0.55, 1.0][sail]
+	b.v = SPEED[sail] * 0.8
+	var h = Main.it.hero
+	h.p = b.at() * HELM
+	h.drawn = h.p.y
+	h.v = Vector3.ZERO
+	h.yaw = b.yaw
+	it._at_helm()
+	Play.wear()
 
 static func home() -> void:
 	if b == null: return
@@ -533,10 +571,12 @@ func _spray(dt: float) -> void:
 		var q := b.beside(0.4 * s, 4.1)
 		Bits.burst("drop", Vector3(q.x, Waves.level(q.x, q.y) + 0.1, q.y), mini(8, int(b.v)), 0.0, 0.6, across * s * 1.4 + b.bow() * b.v * 0.4)
 
-## Past the last island is deeper water, where the chapter ends. Further out the wind brings her round.
+## Past the last island is deeper water, where the chapter ends; to the south and the north another water lies beyond it (crossing.gd). Elsewhere, further out, the wind brings her round.
 func _far(dt: float) -> void:
 	_told -= dt
 	var c := Land.coast(b.x, b.z)
+	var on := Crossing.next(b.x, b.z)
+	Crossing.close(dt, -c, on)
 	if not Ch1.c().get("sailed") and c < -OUT:
 		Ch1.c().sailed = 1
 		b.sail = 1       # in the save she lies where he went aboard, and so does he: nobody can come to her out here
@@ -544,7 +584,9 @@ func _far(dt: float) -> void:
 		Play.save()
 		UI.ending()
 		_ended = true
-	if c > -BACK: return
+		return
+	if on and c < -OUT - Crossing.OVER and not _ended: Crossing.go(on)
+	if c > -BACK or on: return
 	const E := 8.0
 	var to := atan2(Land.coast(b.x + E, b.z) - Land.coast(b.x - E, b.z), Land.coast(b.x, b.z + E) - Land.coast(b.x, b.z - E))
 	b.w += clampf(angle_difference(b.yaw, to), -1.0, 1.0) * minf(1.0, (-c - BACK) / 30.0) * 1.2 * dt
@@ -561,7 +603,9 @@ func _tick(dt: float) -> void:
 	if b == null: return
 	if _ended and UI.is_open() != "end":
 		_ended = false
-		home()
+		if onward: Crossing.go(Crossing.next(b.x, b.z))
+		else: home()
+		onward = false
 	var h = Main.it.hero
 	var mine: bool = Play.S.aboard == 3
 	var far := Vector2(h.p.x - b.x, h.p.z - b.z).length()
