@@ -1,6 +1,6 @@
 """The blank stones the runes' signs are cut in on the glass (src/ui/rune_flap.gd, src/ui/charge.gd), with the tools of carve.py: a height for every point, lit from the upper left.
     python tools/ui/runeart.py [out dir] [only,these]      (writes game/ui/art/*.png and game/ui/art/runes.json; then import once)
-stone_1..3    a blank standing stone, 72 by 92 units; Runes.sign is laid on it
+stone_1..3    a blank standing stone, 72 by 92 units; Runes.sign is laid on it"""
 import json, os
 import numpy as np
 from carve import *

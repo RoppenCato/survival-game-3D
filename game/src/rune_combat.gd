@@ -163,7 +163,7 @@ static func nails(b: Foe, u: Vector3) -> void:
 	var from := b.p + Vector3(0, b.K.tall * 0.42, 0) - w * 0.30
 	var foot := b.p + w * 0.55
 	foot.y = RuneFx.ground(foot.x, foot.z, foot.y)
-	var who := weakref(b)      # (the ring may take him away while it stands there)
+	var who: WeakRef = weakref(b)      # (the ring may take him away while it stands there)
 	RuneFx.add(m, secs, func(n: Node3D, k: float, _dt: float) -> void:
 		n.visible = who.get_ref() != null and who.get_ref().alive
 		n.global_transform = Fight._shaft(foot, (foot - from).normalized())
