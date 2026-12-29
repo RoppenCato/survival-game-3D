@@ -112,6 +112,7 @@ func start() -> void:
 	Indoors.furnish()
 	_squares()
 	_far()
+	Tops.start()
 
 ## A cliff's face stops him from below; from above he walks out on it.
 func _cliffs() -> void:
@@ -122,7 +123,7 @@ func _cliffs() -> void:
 			var s := at.basis.y.length()
 			var a := at * Vector3(b[0][0] * 0.85, 0.0, 0.1)
 			var c := at * Vector3(b[1][0] * 0.85, 0.0, 0.1)
-			add_wall([a.x, a.z, c.x, c.z, 0.75 * s, at.origin.y + b[1][2] * s * 0.85, at.origin.y + b[0][2] * s, 0])
+			add_wall([a.x, a.z, c.x, c.z, 0.75 * s, at.origin.y + b[1][2] * s * 0.85, at.origin.y + b[0][2] * s, 0, 1])      # the last: he goes by its own outline (Tops)
 
 static func _clean() -> void:
 	for d in [kinds, _list, _made, _solid_of, _cells, _near, solids, _wall_cells, _walls_near, walls, _slabs, _grow, movers]: d.clear()
@@ -132,6 +133,7 @@ func _materials() -> void:
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
 		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
+		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
 		mats[q[0]] = Data.shader("thing", q[2], q[1])
@@ -142,6 +144,12 @@ static func _is(n: String, starts: Array) -> bool:
 	return false
 
 ## What sort of thing it is: how far each of its shapes is seen, whether it throws a shadow.
+## The longest side of a shape, in metres.
+static func _broad(s: Dictionary) -> float:
+	if not s.has("box"): return 0.0
+	var b: Array = s.box
+	return maxf(maxf(b[1][0] - b[0][0], b[1][1] - b[0][1]), b[1][2] - b[0][2])
+
 static func _sort(n: String) -> Kind:
 	var k := Kind.new()
 	k.name = n
@@ -168,6 +176,10 @@ static func _sort(n: String) -> Kind:
 		k.end = 420.0
 		k.cls = 3
 		k.full = 24.0 if n.begins_with("cliff") else 34.0
+	elif (n.begins_with("city_") or n.begins_with("cold_")) and _broad(s) > 3.0:      # houses, walls and towers of the south and the north: seen from as far as the islands are
+		k.full = clampf(_broad(s) * 2.6, 22.0, 46.0)
+		k.end = 620.0 if _broad(s) > 6.0 else 300.0
+		k.cls = 3
 	elif part and n[0] != "i":
 		k.full = 24.0
 		k.end = 260.0 if _is(n, ["bFence", "bFloor", "bPier"]) else 620.0
@@ -188,7 +200,8 @@ static func _sort(n: String) -> Kind:
 		k.end -= 6.0
 	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
 	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
-	k.cast = k.tree or k.mat in ["rock", "thing", "stays"]
+	k.cast = k.tree or k.mat in ["rock", "thing", "stays", "lit"]
+	for q: String in s.get("kind", {}): k.set(q, s.kind[q])      # what a shape says of itself in the list (new.json): full, end, melt, melt_end, cls, shade, cast, far_name, foot ...
 	_foot_of(k)
 	return k
 
@@ -328,6 +341,7 @@ func move_thing(q: Variant, to: Transform3D, keep := false) -> void:
 			raw[a + 6 + i] = to.basis.z[i]
 			raw[a + 9 + i] = to.origin[i]
 		if _made.has(g): _made[g].at = to
+		Tops.fresh(g)
 
 ## Something that stands in the way, moved for good to another place on the ground, and what stops a man with it.
 static func shift(q: Variant, x: float, z: float) -> void:
@@ -365,6 +379,7 @@ static func put(n: String, x: float, z: float, o := {}) -> Thing:
 		if off[g] == 0: solid(q)
 	var sq := it._square(x, z)
 	sq.items[k.cls].append(g)
+	Tops.fresh(g)
 	if sq.live[k.cls]:
 		it._load(k)
 		it._make(g)
@@ -629,7 +644,7 @@ func _far() -> void:
 		mm.buffer = buf
 		mm.custom_aabb = AABB(low - Vector3(6, 3, 6), top - low + Vector3(12, 20, 12))
 		var i := S.instance_create2(mm.get_rid(), _scene)
-		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" else "farthing"].get_rid())
+		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" else "farlit" if k.mat == "lit" else "farthing"].get_rid())
 		S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
 		S.instance_geometry_set_visibility_range(i, 0.0, (1500.0 if k.tree else k.end) + (top - low).length() / 2, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
 		var one_ := Many.new()
@@ -661,7 +676,10 @@ static var _slabs := {}
 static func _key(x: float, z: float) -> int:
 	return floori(x / 4.0) * 65536 + floori(z / 4.0)
 
+static var turn := 0      ## goes up whenever something that stops a man is set down or taken away
+
 static func solid(q: Array) -> void:
+	turn += 1
 	solids.append(q)
 	var k := _key(q[0], q[1])
 	if not _cells.has(k): _cells[k] = []
@@ -669,6 +687,7 @@ static func solid(q: Array) -> void:
 	_stale(_near, k)
 
 static func drop_solid(q: Array) -> void:
+	turn += 1
 	var k := _key(q[0], q[1])
 	var L: Array = _cells.get(k, [])
 	for i in L.size():
@@ -734,7 +753,7 @@ static func drop_wall(w: Array) -> void:
 			walls.remove_at(i)
 			break
 
-## The walls and fences within a few metres of a place. (Read it only.)
+## The walls and fences within a few metres of a place. (Read it only.) One with a ninth number stops beasts and people; the player goes by the outline of what stands there (Tops).
 static func walls_at(x: float, z: float) -> Array: return _wall_cells.get(_key(x, z), [])
 static func walls_near(x: float, z: float) -> Array:
 	var k := _key(x, z)
@@ -837,6 +856,10 @@ static func cover(pieces: Array) -> void:
 
 ## A single thing that moves: a tree on its way down, a trunk, what he holds.
 func one(n: String, lod := 0) -> MeshInstance3D:
+	if n.contains("+"):      # one laid over another, as the iron round a painted shield
+		var under := one(n.get_slice("+", 0), lod)
+		under.add_child(one(n.get_slice("+", 1), lod))
+		return under
 	var mi := MeshInstance3D.new()
 	mi.mesh = Data.mesh(n, lod)
 	mi.material_override = mats[_kind(n).mat]

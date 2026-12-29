@@ -8,6 +8,7 @@ extends Node3D
 ##   cell=360x360     size of one picture                    clock=11      the hour
 ##   go=1.4           metres a second he walks over the ground while it goes (marks each half metre): do his feet slide?
 ##   hold=ironSword,roundShield_3   in his right hand and on his arm
+##   rack="ironSword,raidAxe:1;shield"   things instead of figures, hung in a row, a semicolon for the next row; ":1" the far shape; wide=0.3 between them, tall=1.6 a row, turn=0.5 how far round, face=1 shields: their faces to the eye
 
 const VIEWS := {"front": [0.0, 0.06, 0.0], "side": [PI / 2, 0.05, 0.0], "left": [-PI / 2, 0.05, 0.0], "back": [PI, 0.06, 0.0], "three": [0.75, 0.14, 0.0], "top": [0.6, 1.3, 0.0], "eye": [PI, 0.16, 5.6], "close": [0.5, 0.05, -1.0]}
 const GROUND := 80.0
@@ -24,9 +25,8 @@ func _ready() -> void:
 	main.hud.visible = false
 	main.hero.visible = false
 	for f in Beasts.list: f.visible = false
-	for n in [main.sea, main.things, main.trees]: n.visible = false
 	for n in main.get_children():
-		if n is Small: n.visible = false
+		if n is Sea or n is Houses or n is Small: n.visible = false
 	main.sky.hour = float(a.get("clock", "11"))
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
@@ -76,7 +76,44 @@ func make(who: String) -> Fig:
 	if h.size() > 1: f.hold("arm", h[1])
 	return f
 
+## Things side by side against the sky, for judging a set together.
+func rack() -> void:
+	var rows: PackedStringArray = a.rack.split(";", false)
+	var wide := float(a.get("wide", "0.3"))
+	var tall := float(a.get("tall", "1.6"))
+	var most := 1
+	for r in rows.size():
+		var row: PackedStringArray = rows[r].split(",", false)
+		most = maxi(most, row.size())
+		for i in row.size():
+			var w := row[i].split(":")
+			var m := Fig.thing(w[0])
+			if m == null: continue
+			if w.size() > 1: m.mesh = Data.mesh(w[0], int(w[1]))
+			add_child(m)
+			var box := m.mesh.get_aabb()
+			m.rotation = Vector3(PI / 2, 0, float(a.get("turn", "0.5"))) if a.has("face") else Vector3(0, float(a.get("turn", "0.5")), 0)
+			m.position = Vector3((i - (row.size() - 1) / 2.0) * wide, GROUND + 6.0 + (rows.size() - 1 - r) * tall - (0.0 if a.has("face") else box.get_center().y), 0)
+	var h := rows.size() * tall
+	var s := get_viewport().get_visible_rect().size
+	h = maxf(h, most * wide * s.y / s.x)
+	main.cam.fov = 24.0
+	var mid := Vector3(0, GROUND + 6.0 + (rows.size() - 1) * tall * 0.5, 0)
+	main.cam.look_at_from_position(mid + Vector3(0, 0, h * 0.5 / tan(deg_to_rad(12.0))), mid)
+	Fig.look_from(main.cam.global_transform)
+	RenderingServer.global_shader_parameter_set("uHero", mid)
+	main.light_up()
+	for k in 4: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var file: String = a.get("out", "build") + "/rack.jpg"
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+	get_viewport().get_texture().get_image().save_jpg(file, 0.92)
+	print(file)
+
 func _go() -> void:
+	if a.has("rack"):
+		await rack()
+		return
 	if a.get("figs", "list") == "list":
 		for k in ["hero", "arnor", "people", "deer", "boar", "wolf", "bear", "cow", "sheep", "goat", "hen"]:
 			var s := Fig.src(k)

@@ -67,6 +67,7 @@ static func _state(id: String) -> String:
 
 ## Looked at whenever something has happened, until nothing moves: first what is done, then what opens.
 static func look(quiet := false) -> void:
+	if Arena.here or Grounds.on(): return      # nobody has asked him anything there, whatever goes into his bag
 	if _busy or Play.S.is_empty(): return
 	_busy = true
 	var again := true
@@ -105,7 +106,7 @@ static func _give(q: Dictionary) -> void:
 static func wait(s: float) -> void: _t = 1.0 - s
 
 static func tick(dt: float) -> void:
-	if Arena.here: return      # nobody has asked him anything there
+	if Arena.here or Grounds.on(): return      # nobody has asked him anything there
 	_t += dt
 	if _t > 1.0:
 		_t = 0.0
@@ -175,6 +176,7 @@ static func pages() -> Array:
 # ---- what stands over their heads: ! something to ask, ? something to give ----
 
 static func marks() -> Array:
+	if Grounds.on() or Arena.here: return []
 	var over := {}
 	var small := Tasks.marks()
 	for q in all():

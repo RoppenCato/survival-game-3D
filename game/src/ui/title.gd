@@ -121,6 +121,8 @@ func _fill_first() -> void:
 	l.append(["New game", _turn.bind("new")])
 	if _games.any(func(g): return g != null): l.append(["Saved games", _turn.bind("others")])
 	l.append(["The arena", func(): UI.leave_for(func(): Main.it.arena())])
+	l.append(["The raids", func(): UI.leave_for(func(): Main.it.ground("raid"))])
+	l.append(["The building ground", func(): UI.leave_for(func(): Main.it.ground("build"))])
 	l.append(["Settings", _turn.bind("set")])
 	l.append(["Quit", func(): Main.it.get_tree().quit()])
 	for q in l:

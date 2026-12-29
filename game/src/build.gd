@@ -18,9 +18,15 @@ const STONE := ["found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim
 const STRAW := ["bed", "rug", "bearRug"]
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
+const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
-const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"}}
+const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
+	# chapter 2: the smithy (src/smithy.gd)
+	"charClamp": {"like": "bench", "n": "Charcoal clamp", "thing": "charClamp", "c": {"wood": 8, "stone": 4}, "vars": 1, "after": "butch", "b": [[0, 0.42, 0, 0.85, 0.42, 0.85]], "w": [[0, 0, 0, 0.86, 0.90]], "r": 1.5},
+	"furnace": {"like": "bench", "n": "Furnace", "thing": "furnace", "c": {"stone": 18, "wood": 4}, "vars": 1, "after": "charClamp", "b": [[0, 0.58, 0, 0.42, 0.58, 0.42]], "w": [[0, 0, 0, 1.16, 0.46]], "r": 1.3},
+	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
+	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9}}
 const DEEP := 5.0          ## the longest its posts can be
 const COURSES := 3         ## the stone footing goes down so many courses more, a metre each
 const POSTS: Array[Vector3] = [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
@@ -95,6 +101,7 @@ class Piece:
 	var flame: Node3D
 	var slot := -1                   ## which place on Arnor's rafters it fills
 	var tone := 1.0
+	var rock: Array = []             ## [name, number] of the rock it was set on: it stands no longer than that
 	var walls: Array = []            ## what stops a man at it, as Things.walls has them
 	var more: Array[RID] = []        ## its other half (corner 3), the courses under a footing
 	var crest := RID()               ## the thatch over the top where two slopes meet, borne by one of them
@@ -120,6 +127,8 @@ static var _uid := 1
 static var _pops: Array[Piece] = []
 static var _swings: Array[Piece] = []
 static var _falls: Array[Dictionary] = []
+static var _rocks: Array[Piece] = []     ## the pieces that stand on a rock,
+static var _rocks_in := 1.0              ## and when they are next asked whether it is still there
 static var _ground_new := false
 static var _cover_next := false
 static var _warm: Array[String] = []
@@ -205,7 +214,11 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Fit.on_posts(v) if k == "floorP" else Data.mesh("piece.%s.%d" % [k, v])
+	return Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
+
+## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
+static func shape_name(k: String, v := 0) -> String:
+	return KIND[k].thing if OURS.has(k) and OURS[k].has("thing") else "piece.%s.%d" % [k, v]
 
 # ---------------------------------------------------------------- where things are
 
@@ -284,6 +297,9 @@ static func ground_at(x: float, z: float) -> float:
 	if absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
 	return h
 
+## The same with what stands on it that a piece may stand on: a rock, a stump, a table (bed.gd).
+static func bed_at(x: float, z: float) -> float: return maxf(ground_at(x, z), Bed.top(x, z))
+
 # ---------------------------------------------------------------- what holds it up
 
 static func touches(a: Piece, b: Piece) -> bool:
@@ -300,17 +316,42 @@ static func rests_on_ground(p: Piece) -> bool:
 	for q in p.K.s:
 		var w := p.X * q
 		if w.y < ground_at(w.x, w.z) + p.K.legs: return true
-	return false
+	return _on_rock(p) != null
+
+## The rock, the stump or whatever it is that bears a piece, or null. A floor may lie with its middle on it and its corners free.
+static func _on_rock(p: Piece) -> Bed.Lump:
+	if p.K.fam == "I" or p.K.corner == 3: return null
+	for L: PackedVector3Array in [p.K.s, p.K.m, MIDDLE if p.K.fam in ["E", "B"] else PackedVector3Array()]:
+		for q in L:
+			if q.y > 0.5: continue
+			var w := p.X * q
+			for s: Bed.Lump in Bed.bodies(w.x, w.z):
+				if s.bears and w.y < s.top + p.K.legs and w.y > s.bottom - 0.5 and w.y < Bed.high(s, w.x, w.z) + p.K.legs: return s
+	return null
+
+## The top of a table, a chest or a barrel of his there: another thing may stand on it. -1e9: none. It is no higher than y.
+static func shelf(x: float, z: float, y := 1e9, but: Piece = null) -> float:
+	var m := -1e9
+	for p in near(x, z, 1.5):
+		if p == but or not p.k in SHELVES: continue
+		var h := p.K.box_half[0]
+		var l := p.inv * Vector3(x, p.y, z)
+		if absf(l.x) < h.x and absf(l.z) < h.z and p.y + h.y * 2.0 < y: m = maxf(m, p.y + h.y * 2.0)
+	return m
 
 ## What holds a piece not yet laid: 100 on the ground, less through every piece on the way, nought: nothing.
 static func hold(p: Piece) -> float:
 	if rests_on_ground(p): return 100.0
 	if p.K.thing != "":
-		return 60.0 if absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 else 0.0
+		return 60.0 if _on_deck(p) else 0.0
 	var m := 0.0
 	for q in near(p.x, p.z, p.K.r + 3.2):
 		if q.K.thing == "" and q != p and q.h - p.K.loss > m and touches(p, q): m = q.h - p.K.loss
 	return m
+
+## Whether a thing stands on a floor, or on a table.
+static func _on_deck(p: Piece) -> bool:
+	return absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 or absf(shelf(p.x, p.z, p.y + 0.15, p) - p.y) < 0.15
 
 ## A piece more: what stands on it may be held more firmly than before.
 static func _spread(from: Piece) -> void:
@@ -365,7 +406,7 @@ static func _things_near(at: Vector3) -> void:
 	var down: Array[Piece] = []
 	for p in near(at.x, at.z, 3.5):
 		if p.K.thing == "" or p.rests: continue
-		p.h = 60.0 if absf(deck(p.x, p.z, p.y + 0.05) - p.y) < 0.2 else 0.0
+		p.h = 60.0 if _on_deck(p) else 0.0
 		if p.h <= 0.0: down.append(p)
 	_bring_down(down)
 
@@ -375,7 +416,28 @@ static func _bring_down(down: Array[Piece]) -> void:
 		_falls.append({"p": p, "t": -(_falls.size() % 7) * 0.05 - randf() * 0.06, "v": Vector3.ZERO, "hit": 0.0, "struck": 0})
 	for p in down:
 		p.t = []
-		if p.K.deck: _things_near(p.at)
+		if p.K.deck or p.k in SHELVES: _things_near(p.at)
+
+static var MIDDLE := PackedVector3Array([Vector3.ZERO])
+const FLAT := ["rug", "bearRug"]
+const UNDER := ["seat", "elmBench"]      ## these are pushed in under a table
+
+## The thing another thing would stand in, with more of it than an elbow; null: there is room.
+static func in_thing(p: Piece) -> Piece:
+	if p.k in FLAT or p.k == "slip": return null
+	var h := p.K.box_half[0]
+	for q in near(p.x, p.z, p.K.r + 2.0):
+		if q == p or q.K.thing == "" and q.K.fam != "W" or q.k in FLAT or absf(q.y - p.y) > 2.6: continue
+		if (p.k in UNDER) != (q.k in UNDER) and q.K.thing != "" and (p.k.ends_with("able") or q.k.ends_with("able")): continue
+		if q.K.r + p.K.r < _flat_off(q, p): continue
+		var n := 0
+		for i in 25:
+			var w := p.X * Vector3(h.x * ((i % 5) - 2) * 0.45, h.y, h.z * ((i / 5) - 2) * 0.45)
+			if dist(q, w) < 0.0 or q.K.thing != "" and dist(q, w - Vector3(0, h.y * 0.7, 0)) < 0.0: n += 1
+		if n > (7 if q.K.thing == "" else 5): return q
+	return null
+
+static func _flat_off(a: Piece, b: Piece) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
 
 # ---------------------------------------------------------------- Arnor's bare rafters
 
@@ -454,6 +516,11 @@ static func _put(p: Piece) -> void:
 	p.v = which(p.K, p.x, p.y, p.z)
 	p.slot = _slot(p)
 	p.rests = rests_on_ground(p)
+	if p.rests and p.slot < 0:
+		var s := _on_rock(p)
+		if s != null and s.no >= 0:
+			p.rock = [s.name, s.no]
+			_rocks.append(p)
 	p.swung = p.open
 	var f := sin(p.id * 91.7) * 43758.5
 	p.tone = 0.92 + 0.16 * (f - floorf(f))
@@ -506,7 +573,7 @@ static func take(q: Variant) -> void:
 	_drop(p)
 	p.t = []
 	_let_go(by)
-	if p.K.deck: _things_near(p.at)
+	if p.K.deck or p.k in SHELVES: _things_near(p.at)
 
 ## One thing made another where it stands: a stone carved, a stone raised.
 static func turn_into(one: Variant, k: String) -> Dictionary:
@@ -554,12 +621,47 @@ static func door(x: float, y: float, z: float) -> Variant:
 
 # ---------------------------------------------------------------- saved and read again
 
-static func save() -> Array:
-	var o := []
-	for p in parts:
-		o.append([p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open])
-		if p.K.cut != null: o[-1].append(p.K.cut.row())
+static func save() -> Array: return parts.map(row)
+
+## One piece as a save has it.
+static func row(p: Piece) -> Array:
+	var o := [p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open]
+	if p.K.cut != null: o.append(p.K.cut.row())
 	return o
+
+## Whether a piece is on its way down.
+static func falling(id: int) -> bool: return _falls.any(func(f: Dictionary) -> bool: return f.p.id == id)
+
+## Pieces that stood a moment ago stand again as they did: [[number, row]]. What is still falling is taken out of the air. Gives {the old number: the new}.
+static func put_back(L: Array) -> Dictionary:
+	var ids := {}
+	for q: Array in L:
+		for i in range(_falls.size() - 1, -1, -1):
+			if _falls[i].p.id != q[0]: continue
+			if _falls[i].has("rid"): RenderingServer.free_rid(_falls[i].rid)
+			_falls.remove_at(i)
+	var left := L.duplicate()
+	var going := true
+	while going or left:      # those that nothing holds yet wait for what holds them
+		var force := not going
+		going = false
+		for q: Array in left.duplicate():
+			var r: Array = q[1]
+			var p := make(r[0], r[1], r[2], r[3], r[4], Fit.read(r[6]) if r.size() > 6 else null)
+			p.h = hold(p)
+			if p.h <= 0.0:
+				if not force: continue
+				p.h = 1.0      # it stood: a rule that has changed since does not take it from him
+			p.open = int(r[5])
+			_put(p)
+			p.pop = 0.0
+			_pops.append(p)
+			_pose(p)
+			ids[q[0]] = p.id
+			left.erase(q)
+			going = true
+		if left.is_empty(): break
+	return ids
 
 ## Arnor's roof as it is saved once all of it lies.
 static func arnors_roof() -> Array:
@@ -802,7 +904,8 @@ static func depths(X: Transform3D, k: String) -> PackedFloat32Array:
 		if k == "floorP" and _borne(w):
 			o.append(0.0)
 			continue
-		var g := maxf(Land.height(w.x, w.z), deck(w.x, w.z, X.origin.y - 0.8 if k == "floorP" else -1e9))
+		var rock := Bed.top(w.x, w.z)
+		var g := maxf(maxf(Land.height(w.x, w.z), rock if rock < X.origin.y else -1e9), deck(w.x, w.z, X.origin.y - 0.8 if k == "floorP" else -1e9))
 		o.append(clampf(X.origin.y - g + 0.12, 0.0, DEEP + 0.4))
 	return o
 
@@ -1002,8 +1105,27 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_pose(p)
 	for i in range(_falls.size() - 1, -1, -1):
 		if _fall(_falls[i], dt): _falls.remove_at(i)
+	_rocks_in -= dt
+	if _rocks_in < 0.0:
+		_rocks_in = 1.0
+		_ask_rocks()
 	if it: it.ghost.tick(dt)
 	if not _warm.is_empty(): warm()
+
+## A rock he built on has been broken: what stood on nothing else comes down.
+static func _ask_rocks() -> void:
+	var free: Array[Piece] = []
+	for i in range(_rocks.size() - 1, -1, -1):
+		var p := _rocks[i]
+		if of(p) == null: _rocks.remove_at(i)
+		elif not Bed.stands(p.rock[0], p.rock[1]):
+			_rocks.remove_at(i)
+			p.rests = rests_on_ground(p)
+			if not p.rests: free.append(p)
+	if free.is_empty(): return
+	var things := free.filter(func(p: Piece) -> bool: return p.K.thing != "")
+	_let_go(free.filter(func(p: Piece) -> bool: return p.K.thing == ""))
+	for p: Piece in things: if of(p) != null: _things_near(p.at)
 
 ## The shapes are read beside the game once he may build, one after another, so that the first of a kind costs him nothing (4 to 16 ms each if read when it is wanted).
 static var _coming := ""

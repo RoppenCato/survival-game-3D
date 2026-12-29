@@ -225,7 +225,7 @@ func _throw() -> void:
 	var s = _at(held.k, held.i)
 	var a: Dictionary = held
 	held = {}
-	if s == null: return
+	if s == null or not Play.may_drop(s.it): return
 	if a.k == "gear":
 		Play.S.gear[a.i] = null
 		Lying.add(s.it, 1)
@@ -364,7 +364,7 @@ func send(k: String, i: Variant) -> void:
 		from = 6 if i < 6 else 0
 		till = B.size() if i < 6 else 6
 	var most := int(Play.ITEM[a.it].max)
-	if k == "chest" and a.it in ["arrow", "flintArrow"]:
+	if k == "chest" and a.it in Goods.ARROWS:
 		Play.give(a.it, a.n)
 		a.n = 0
 	for j in range(from, till):
@@ -446,7 +446,7 @@ func fill_up() -> void:
 	var n := 0
 	for j in range(C.size() - 1, -1, -1):
 		if C[j] == null: continue
-		if C[j].it in ["arrow", "flintArrow"]:
+		if C[j].it in Goods.ARROWS:
 			n += int(C[j].n)
 			Play.give(C[j].it, int(C[j].n))
 			C[j].n = 0
@@ -627,7 +627,7 @@ func _cell(c: Control, q: Dictionary) -> void:
 	if q.k == "gear" and s == null: UiLook.put(c, "sketch_" + SIDES[q.i][2], mid, 1.05)
 	Hud.slot(c, mid, s, CELL, "")
 	if q.k == "gear" and q.i == "quiver" and s:
-		var n := Play.count("arrow") + Play.count("flintArrow")
+		var n := Play.all_arrows()
 		UiLook.write(c, str(n), mid + Vector2(23, 23), 18, UiLook.BRIGHT if n else UiLook.SHORT, UiLook.bold, 1.0, 2.0)
 	if q.k == "bag" and q.i < 6:
 		if Play.S.hand == q.i and not Play.S.away: UiLook.put(c, "pocket_now", mid)

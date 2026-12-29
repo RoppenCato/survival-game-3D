@@ -171,6 +171,11 @@ func _gather(from: Vector3) -> void:
 		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < far: _walls.append([a, b, w[5], w[6] if w.size() > 6 else -INF, (b - a).normalized()])
 	_built = Build.pieces is Array and not Build.pieces.is_empty() and not Build.near(from.x, from.z, far + 1.0).is_empty()
 
+## The roof over his head; INF in the open, and for one who has climbed up on it.
+static func _roof_over(head: Vector3) -> float:
+	var r := Houses.roof_over(head.x, head.z)
+	return r if head.y < r + 0.2 else INF
+
 ## As _free, for the many ways of _room: worked out from the walls themselves and not felt step by step.
 func _feel(from: Vector3, out: Vector3) -> float:
 	var far := dist
@@ -184,7 +189,7 @@ func _feel(from: Vector3, out: Vector3) -> float:
 		var y_ := from.y + out.y * t
 		if y_ > w[2] or y_ < w[3]: continue
 		far = minf(far, t - 0.24 / maxf(0.35, absf(flat.normalized().cross(w[4]))))
-	var inside := Houses.roof_over(from.x, from.z)
+	var inside := _roof_over(from)
 	var ground := Land.height(from.x, from.z)
 	if not _rooms.is_empty():
 		var n := ceili(far / 0.35)
@@ -241,7 +246,7 @@ static func _over(at: Vector3, h: Hero, up: float) -> float:
 		while up > 0.05 and Cave.rock(at.x, at.y + up + 0.35, at.z): up *= 0.6
 		return up if up > 0.05 else 0.0
 	var roof := Houses.roof_over(at.x, at.z, h.p.y + 1.0)
-	if roof < INF: up = minf(up, maxf(0.0, roof - 0.3 - at.y))
+	if roof < INF and at.y < roof: up = minf(up, maxf(0.0, roof - 0.3 - at.y))
 	if Build.pieces is Array and not Build.pieces.is_empty():
 		for i in 3:
 			if Build.within(at.x, at.y + up + 0.2, at.z): up *= 0.5
@@ -363,8 +368,7 @@ static func _posts(eye: Vector3, face: Vector3) -> int:
 
 ## How far out it can go before something is in the way.
 func _free(from: Vector3, out: Vector3, h: Hero) -> float:
-	var roof := Houses.roof_over(from.x, from.z)
-	var inside := roof < INF
+	var inside := _roof_over(from) < INF
 	var ground := Land.height(from.x, from.z)
 	var builds: bool = Build.pieces is Array and not Build.pieces.is_empty()
 	var last := Vector2(1e9, 0)
