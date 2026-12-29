@@ -57,8 +57,8 @@ static func _man(o: Dictionary) -> Dictionary:
 static var FOE := {
 	"wolf": {"n": "Wolf", "foe": true, "hp": 64.0, "dmg": 21.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.46, "len": 0.74, "tall": 0.93, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
 		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "spring": 0.65, "atk": [
-			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.25, "go": 9.5, "rest": 0.85}),
-			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.15, "go": 3.2, "rest": 0.6, "d": 0.8})]},
+			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.21, "go": 9.5, "rest": 0.85}),
+			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.11, "go": 3.2, "rest": 0.6, "d": 0.8})]},
 	"bear": {"n": "The Old Man", "foe": true, "boss": true, "hp": 480.0, "dmg": 40.0, "see": 17.0, "run": 6.0, "trot": 3.8, "r": 0.95, "len": 1.1, "tall": 1.5, "scale": 1.0,
 		"pace": [0.8, 5.3, 2.6], "ring": 5.2, "wait": [0.3, 1.0], "voice": "bear", "firm": true, "atk": [
 			_blow({"n": "attack2", "w": "windup2", "at": 0.27, "wind": 0.72, "dur": 0.62, "hit": 0.34, "from": 2.6, "reach": 1.9, "arc": 1.25, "go": 6.5, "rest": 1.1}),

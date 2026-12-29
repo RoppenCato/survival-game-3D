@@ -13,7 +13,7 @@ func play() -> void:
 		var d: Dictionary = h.v_doors[i]
 		var L: Dictionary = d.lot
 		var o := {"id": L.id, "what": L.what, "w": L.w, "d": L.d, "m": L.m, "big": L.big, "from": "%s, %.0f %.0f" % [Village.place_at(d.x, d.z, 200.0).name, L.x, L.z], "win": [], "door": _at(L, d),
-			"things": [], "walls": [], "solids": [], "rooms": [], "slabs": [], "seats": [], "beds": [], "lamps": [], "shafts": [], "smokes": [], "fires": [], "benches": [], "tables": [], "chests": [], "roofs": [], "leaf": -1}
+			"things": [], "walls": [], "solids": [], "rooms": [], "slabs": [], "seats": [], "beds": [], "lamps": [], "shafts": [], "smokes": [], "fires": [], "benches": [], "tables": [], "chests": [], "use": [], "roofs": [], "leaf": -1}
 		if L.get("win"): for q in L.win: o.win.append([q[0] - L.x, q[1] - L.z])
 		lots.append([L, o, Rect2(L.x - L.w / 2.0, L.z - L.d / 2.0, L.w, L.d), i])
 	var whose := func(x: float, z: float, far: float) -> Variant:
@@ -60,10 +60,10 @@ func play() -> void:
 		var o := s.duplicate()
 		o.merge(_box(q[0], s), true)
 		q[1].slabs.append(o)
-	for n in [["seats", "v_seats"], ["beds", "v_beds"], ["lamps", "lamps"], ["shafts", "shafts"], ["smokes", "smokes"], ["fires", "v_fires"], ["benches", "benches"], ["tables", "tables"], ["chests", "chests"]]:
+	for n in [["seats", "v_seats"], ["beds", "v_beds"], ["lamps", "lamps"], ["shafts", "shafts"], ["smokes", "smokes"], ["fires", "v_fires"], ["benches", "benches"], ["tables", "tables"], ["chests", "chests"], ["use", "v_things"]]:
 		for d: Dictionary in h[n[1]]:
 			var q = whose.call(d.x, d.z, 0.3)
-			if q: q[1][n[0]].append(_at(q[0], d))
+			if q and (n[0] != "use" or not d.get("y")): q[1][n[0]].append(_at(q[0], d))
 	for r: Array in h.roofs:
 		var q = whose.call(r[0], r[1], 0.3)
 		if q: q[1].roofs.append([r[0] - q[0].x, r[1] - q[0].z, r[2], r[3], r[4]])

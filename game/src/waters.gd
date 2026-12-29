@@ -24,7 +24,8 @@ const IS := {
 	"sea_ice": true, "wind": 1.0,                               ## whether its sea freezes when it is winter there; how hard it blows beside home water
 	"fells": 22.0,                                              ## so high over the sea it sounds like the fells (ears.gd); the mountain's music begins eighteen metres further up
 	"region": HOME,                                             ## whose music it has (Snd.region)
-	"beasts": {}, "packs": [], "people": {}, "skerries": []}    ## {kind: [[island, how many], ...]}; the islands where wolves hunt by night; who lives where (people); low rocks at sea (skerry.gd, AT)
+	"beasts": {}, "packs": [], "people": {}, "skerries": [],    ## {kind: [[island, how many], ...]}; the islands where wolves hunt by night; who lives where (people); low rocks at sea (skerry.gd, AT)
+	"marks": {}}                                                ## {key: [x, z, how near, 1 if in the cave]}: spots with a name in game/text/waters.json that are no village (ch2.gd)
 
 static var now := HOME
 static var it: Dictionary = IS
@@ -52,7 +53,7 @@ static func stand(w: String) -> void:
 static func about(w: String) -> Dictionary:
 	var o: Dictionary = IS.duplicate()
 	if w == HOME: return o
-	for k in ["people", "beasts", "next"]: o[k] = {}
+	for k in ["people", "beasts", "next", "marks"]: o[k] = {}
 	o.region = w
 	o.erase("seen")
 	o.merge(JSON.parse_string(FileAccess.get_file_as_string(path("water.json", w))), true)
