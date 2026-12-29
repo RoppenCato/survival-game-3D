@@ -30,3 +30,4 @@ static func lay_over(all: Dictionary) -> void:
 		if not ResourceLoader.exists("res://shapes/%s.0.res" % I.model): I.model = STAND_IN[k]
 		all.ITEM[k] = I
 	all.RECIPES.append_array(RECIPES.duplicate(true))
+	Goods.lay_over(all)

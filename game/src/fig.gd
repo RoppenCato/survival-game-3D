@@ -464,8 +464,13 @@ func hold(where: String, item: Variant) -> Node3D:
 	held_n[where] = n
 	return m
 
-## Something out of the world's models (src/things.gd).
+## Something out of the world's models (src/things.gd). "a+b": b laid over a (the iron bound round a painted shield).
 static func thing(n: String) -> MeshInstance3D:
+	if n.contains("+"):
+		var both := n.split("+")
+		var under := thing(both[0])
+		for i in range(1, both.size()): if under: under.add_child(thing(both[i]))
+		return under
 	var shape := Data.mesh(n)
 	if shape == null: return null
 	var m := MeshInstance3D.new()

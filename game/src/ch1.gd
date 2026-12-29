@@ -757,6 +757,7 @@ static func may_build(k: String) -> bool:
 		"elmW", "floorE", "elmBench", "elmTable": return held.has("elmWood")
 		"bearRug": return held.has("bearPelt")
 		"rug": return held.has("wolfPelt")
+		"charClamp", "furnace", "smithHearth", "anvil": return Smithy.may()
 	return true
 
 ## Why it may not be laid there, or "".
