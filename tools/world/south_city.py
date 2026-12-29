@@ -283,7 +283,9 @@ def lay(x, z, H, houses, W, E, K):
         a = cut(q['x'], q['z'], 11)
         f = (in_box(x[a], z[a], (q['x'], q['z'], q['w'] / 2, q['d'] / 2, q['a']), .75) < 1) & (q['y'] < plot[a])
         # its height is given only from door to door through its middle. Along its sides the ground runs as it does round it, never over its floor and never under its foot (1.6 m): levelled out to the walls it stood in teeth a man high wherever a street fell away beside a house
-        core = f & (in_box(x[a], z[a], (q['x'], q['z'], max(1.3, q['w'] / 2 - 1.6), q['d'] / 2 + .75, q['a'])) < 1)
+        # and before the walls only as wide as the doors need (they lie within 1.9 m of the middle): before the whole front of a broad house it was a heap of cobbles against its foot
+        half = max(1.3, q['w'] / 2 - 1.6)
+        core = f & ((in_box(x[a], z[a], (q['x'], q['z'], half, q['d'] / 2 - .3, q['a'])) < 1) | (in_box(x[a], z[a], (q['x'], q['z'], min(half, 2.5), q['d'] / 2 + .75, q['a'])) < 1))
         F[a] = np.where(f, q['y'], F[a]); m[a] = np.where(f, core, m[a]); plot[a] = np.where(f, q['y'], plot[a])
         least[a] = np.where(f, q['y'] - 1.4, least[a])
     c = CHURCH

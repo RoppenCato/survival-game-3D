@@ -1,5 +1,5 @@
 extends Bot
-## The north in its lights and weathers:   W=3440 H=1440 T=170 sh tools/run.sh water=north bot=north_look most=160 out=C:/folder [only=noon,night,thurs,lights,tracks,snow]
+## The north in its lights and weathers:   W=3440 H=1440 T=170 sh tools/run.sh water=north bot=north_look most=160 out=C:/folder [bare=1: without the boards] [only=noon,town,night,thurs,lights,tracks,snow]
 const VIEWS := {"fjord": [Vector3(6, 3.0, 88), 3.14, -0.02]}      # from a ship on her way in, some 90 m off
 
 func play() -> void:
@@ -7,10 +7,30 @@ func play() -> void:
 	Play.S.did["seen:kaldey"] = true
 	await tp(-26.0, 14.0, 5.0, -40.0)
 	await secs(16.0)
+	main.hud.visible = not main.args.has("bare")
 	Weather.set_kind("clear")
 	if "noon" in only:
 		Play.S.day.t = 13.0
 		await _far("fjord_noon", "fjord")
+	if "town" in only:      # the market at midday with some of them about, and the Warm Hall with the tussar at home
+		Play.S.day.t = 13.0
+		await tp(12.0, -34.0, -20.0, -38.0)
+		await until(func(): return Folk._places[0].laid, 20.0)
+		var n := 0
+		for q in Folk.list:
+			if q.more.has("troll") or n > 8 or q.n in ["Skuli", "Hrafn"]: continue
+			Folk.put(q.n, 4.5 - n * 1.25, -36.4 + sin(n * 2.3) * 1.9, 1.2 + 0.9 * sin(n * 1.7))
+			n += 1
+		await secs(6.0)
+		await pic("market_folk", {"dist": 4.5, "pitch": 0.06})
+		await tp(Cave.MOUTH.x, Cave.MOUTH.z + 6.0, Cave.MOUTH.x, Cave.MOUTH.z)
+		Cave.enter()
+		await until(func(): return Cave.inside() and UI.fading == null, 8.0)
+		await tp(2699.5, 20.5, 2698.0, 32.0)
+		await secs(4.0)
+		await pic("warm_hall", {"dist": 4.5, "pitch": 0.04})
+		Cave.leave()
+		await until(func(): return not Cave.inside() and UI.fading == null, 8.0)
 	if "night" in only:
 		Play.S.day.t = 22.5
 		await _far("fjord_night", "fjord")
@@ -88,7 +108,7 @@ func _far(name_: String, v: String) -> void:
 	_eye(VIEWS[v][0], VIEWS[v][1], VIEWS[v][2])
 	await pic(name_)
 	main.free_eye = false
-	main.hud.visible = true
+	main.hud.visible = not main.args.has("bare")
 
 func _eye(at: Vector3, yaw: float, pitch: float) -> void:
 	main.free_eye = true

@@ -583,7 +583,7 @@ static func _packs(dt: float) -> void:
 	var p: Vector3 = h.p
 	var hunted: Array = [1] if Waters.at_home() else Waters.it.packs      # the islands where they hunt
 	if Land.coast(p.x, p.z) < 20.0 or not hunted.map(func(id): return _land(int(id))).any(func(l): return Vector2(p.x - l.cx, p.z - l.cz).length() <= l.r + 40.0): return
-	if Village.place_at(p.x, p.z, 85) or mine(p) or randf() < 0.45: return
+	if Village.place_at(p.x, p.z, 85) or mine(p) or Cold.walked(p.x, p.z) or randf() < 0.45: return
 	pack(p.x, p.z, 3 + (1 if randf() < 0.4 else 0))
 
 static func pack(x: float, z: float, n: int) -> Array:

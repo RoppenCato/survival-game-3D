@@ -12,12 +12,15 @@ Why it is as it is: `docs/raid-3d.md`. The older rules of Robin's (`CLAUDE.md`, 
 | Which place, when it wakes and sleeps, what it remembers, his fellows ashore and aboard | `raid_site.gd` |
 | The places as data: water.json, "raids" (`tools/world/south_raids.py`), and what is added to them | `raid_places.gd` |
 | Who guards it; who only lives there; its dogs | `raid_men.gd`, `raid_folk.gd`, `raid_dog.gd` |
-| Loot; fire; palisades, gates, towers, low places; barred doors and the ram | `raid_loot.gd`, `raid_fire.gd`, `raid_wall.gd`, `ways_in.gd` |
+| Loot; fire; palisades, gates, towers, low places, the water gate; barred doors and the ram; the rope and hook | `raid_loot.gd`, `raid_fire.gd`, `raid_wall.gd`, `ways_in.gd`, `hook.gd` |
+| The stone jambs of a gateway made square, so that a man goes through | `gateway.gd` |
 | What every man with a mind has, whichever side: whom he fights, how he walks there | `wits.gd`, on `net.gd` |
 | Fellows: who is his; in the raid; his shield wall; at home | `hird.gd`, `fellow.gd`, `fellow_wall.gd`, `hird_home.gd` |
 | Tried from the start screen: the world, the board, the words on G and the card after, the reckoning | `raid_ground.gd`, `ui/raid.gd`, `ui/raid_hud.gd`, `ui/reckoning.gd` |
 
 **The ground men walk on** (`net.gd`) knows beforehand which parts of it hang together: a search for a way that is not there cost 50 ms a step before a shut gate. Who cannot come to a place goes as near as he can and looks over at it.
+**It and his body agree on every square** (2026-12-29; before, men and the script player stuck by beds, wells and screens): a way begins and ends on its own side of a thin wall (`beside`); the openings between two pieces of a wattle screen are found as doors are
+(`_gaps`; whole back rooms were nobody's ground); and while he comes up to the place the net feels its free squares over with the things' real outlines (`feel`, seven tenths of a millisecond a frame, done in some twenty seconds).
 
 `Foe.team` says the side (0 the beasts and the place, 1 his); `Foe.brain` is the mind (a `Wits`), asked by `foe.gd` for whom he marks, where he goes and what a blow does. How a blow is struck is still `Foes.mind`, one for all.
 **A ring of scripts must not close:** nothing of these names `Ways` or types with `Man` (`docs/godot-traps.md`).
@@ -44,14 +47,19 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
 - **At peace he walks about there.** What makes him an enemy: a drawn weapon where somebody sees it (a torch, a pick or a rod is none), a hand in their chest, a blow at a door. The gates are shut at dusk.
 - **A blow from behind** on a man who has noticed nothing kills. A body in the open is found.
 - **Two at him at once and never in the same instant** (Robin: men fight men; `Foes.turns`); the others wait, spread, or go for his fellows.
-- **Three with shields** and a place to hold stand as a wall. Nothing comes through it from the front; broken by a bash, by going round it, by fire or arrows from behind it.
+- **Three with shields** and a place to hold stand as a wall. Nothing comes through it from the front; broken by a bash, by going round it, by fire or arrows from behind it. A gap closes again unless somebody goes through it within two and a half seconds; when it burns behind them half of
+  them stay.
 - **It is lost** when the captain is down and more than half of them: the rest throw down their arms or run. Nobody hunts the last one through a cabbage patch.
-- **Doors:** a bar holds 8 blows of a light axe or is lifted with a blade in 3 seconds, quietly; a lock 10; a gate 36, or six swings of a log with four men at it. A gate is opened from within with E.
+- **Doors:** a bar holds 8 blows of a light axe or is lifted with a blade in 3 seconds, quietly; a lock 10; a gate 36, or six swings of a log with four men at it. A gate is opened from within with E. Whoever of theirs is inside lifts his own bar and comes out.
+- **Nothing goes through a wall:** no blow, no hand in a chest, no bar of health seen (`Houses.between`).
+- **Over a wall by rope and hook** (`hook.gd`; Angus, GD asked for it after `raid-3d.md` had promised it): he has it from the raid board, and beats it in the game of two ropes and an iron bar. E throws it at any wall he stands before, palisade or stone, from without or
+  within; he climbs till his eyes are over the edge and hangs there as long as he likes; E or forward goes over, back lets him down; struck, he falls. Nobody follows him: his fellows wait for the gate. Not with a great thing in his arms.
+- **Three quiet ways into Vesterborg by night:** the rope; the water gate, whose grate comes down at dusk to three quarters of a metre over the water, so that a boat stays out and a swimmer does not (a slip of boards leads up out of the basin); the small gate in the east, whose bar a blade works up in six
+  seconds, behind one man on watch. The main gate is opened from within for the others. **The loud ways:** the ram, the axe, and a lit torch laid at the foot of a gate (E): it stands 42 seconds, heard and seen all the while.
 - **Fire:** a lit torch thrown on thatch. It climbs from piece to piece; a hall falls in in about two minutes and what is in it is lost; the place's people leave him to put it out, and four of them cannot when it has caught well. Not in rain; turf and boards do not burn.
 - **Loot:** small things go into the bag at once. Great things are carried in the arms, weapon away, shield on his back, at 3.3 m a second. The hall's chest and the bell take two: alone he drags them at 1.8, and the nearest of his men takes the other end by himself.
-- **Nothing is reached through a wall** (`RaidLoot._reach`), and no bed in a robbed place is his to sleep in (`Play`, while `Raid.here` is a place; Wayne, QA).
 - **What is under deck is brought ashore** at home and by the quays of Steinborg and Skuggaby (`RaidLoot.QUAYS`, 150 m), never by a beach he has robbed.
-- **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes at the ship and what he had in his arms is lost; alone they push his ship off with him in her: he wakes in his bed if he has one in this water, else at the helm 110 m out, and the place keeps its things (`RaidSite.adrift`).
+- **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes three steps up the beach from the ship, they about him, and what he had in his arms is lost; alone they push his ship off with him in her: he wakes in his bed if he has one in this water, else at the helm 110 m out, and the place keeps its things (`RaidSite.adrift`).
 - **The place remembers** (`Play.S.guarded`): its dead, its empty chests, its broken doors; on its guard for 4 days, whole again after 12; word goes 900 m and lasts 2 days there. `Play.S.raids` is what the quests and the talk ask.
 
 ## His fellows
@@ -77,7 +85,10 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `bot=` | What |
 | --- | --- |
 | `raid_first`, `raid_crew`, `raid_doors` | one guard and what he sees and hears; fellows and every word; every way through a door |
-| `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two | what is each place's own |
+| `raid_over` | over the walls of a place by the rope from without and within, at many spots; hung there, down again, struck off it |
+| `raid_water`, `raid_fall`, `gates_test` | in by the water gate at night; he falls and they bring him to the ship; every stone gateway can be walked through |
+| `raid_reach`, `net_at at="x,z;x,z"` | rooms and chests nobody can come to; the net drawn round a spot, with what stands there |
+| `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two, breaks | what is each place's own |
 | `raid_room` | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
 | `raid_alone` | he falls with nobody by him; what the place remembers, and when it is whole again |
 | `raid_frames` | the frame rate with a whole place awake |

@@ -37,7 +37,7 @@ once, never in the same instant**; the others wait, spread out, or go for his fe
 **His fellows** follow, sneak when he sneaks, strike when he has struck or been seen. G gives the word: with me, hold here, at them, that door, carry, to the ship. One who falls lies there and can be lifted; the others lift him when the fight is over; who still lies there
 when the ship goes is lost. A friend never stops his blade, his arrow, his eye or his feet: he steps aside, stands in no doorway, and waits before a small house until he comes out of it.
 
-**Ways in.** A barred door takes 8 blows of an axe and shows it (three stages), or a knife lifts the bar in three seconds; a gate 36, or 6 swings of a ram (a log and four men). Every wall has a low place and a gate to the water. With a rope, or a fellow's back, he is over anywhere. A torch on the thatch: it
+**Ways in.** A barred door takes 8 blows of an axe and shows it (three stages), or a knife lifts the bar in three seconds; a gate 36, or 6 swings of a ram (a log and four men). Every wall has a low place, or a gate to the water and a small one. With a rope and a hook he is over anywhere (he alone; the others wait for the gate). A torch at the foot of a gate burns it down in three quarters of a minute. A torch on the thatch: it
 smoulders, runs up the roof and is through in a minute and a half; they run with buckets instead of coming at him, all round see it, and what lies in there burns with it. Fire is a choice, not a bonus.
 
 **Loot** is counted in silver's weight. Small things go into the bag (silver, combs, copper, knives). Great things are carried in the arms: weapon away, 3.3 m a second (he runs 4.4). The heaviest take two; alone he drags them at 1.8. A place has its known wealth (the hall's chest,

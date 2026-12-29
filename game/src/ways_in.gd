@@ -3,16 +3,21 @@ extends RefCounted
 ## The ways into a guarded place (docs/raid-3d.md, "Ways in"): doors barred from within, gates, and what opens them: an axe, a ram, a knife put through the crack to lift the bar, or somebody inside who
 ## comes out. Fire is raid_fire.gd's, the walls themselves are raid_wall.gd's. A door gives in stages, and every blow at it is heard far off.
 
-const HOLDS := {"bar": 8.0, "lock": 10.0, "gate": 36.0}      ## a light axe's blows it stands
+const HOLDS := {"bar": 8.0, "lock": 10.0, "gate": 36.0, "small": 20.0}      ## a light axe's blows it stands
 const BITE := {"axe": 1.0, "great": 1.6, "long": 0.6, "club": 0.7, "pick": 0.9, "sword": 0.35, "spear": 0.2, "fist": 0.12, "ram": 6.0}
 const PRY := 3.2                  ## seconds to lift a bar with a blade through the crack
+const PRY_GATE := 6.4             ## and the heavier one of a town's small gate
+const BURNS := 42.0               ## seconds a gate stands with fire at its foot
 
 static var bars: Array = []       ## {k: "door", kind, d: the Village.Door or null, x, y, z, r, hp, max, wall, marks: [Node3D], leaves: [Node3D], room}
 static var _pry := {}
+static var _his := {}             ## doors he has opened by force or craft: nobody bars them again under his hands
 
 static func start() -> void:
+	for b: Dictionary in bars: if b.has("burns"): _quench(b)
 	bars = []
 	_pry = {}
+	_his = {}
 
 ## The door nearest to a place is barred. kind: bar (within; lifted from there or with a blade), lock (nobody lifts it).
 static func bar(x: float, z: float, kind := "bar") -> Variant:
@@ -79,6 +84,7 @@ static func _away(b: Dictionary) -> void:
 	b.off = true
 	bars.erase(b)
 	if b.wall: Things.drop_wall(b.wall)
+	if b.has("burns"): _quench(b)
 	_shut(b, false)
 
 ## The bar whose room somebody stands in, or null: he can lift it, she can sit behind it.
@@ -87,6 +93,27 @@ static func of_room(x: float, z: float) -> Variant:
 	if r == null: return null
 	for b: Dictionary in bars: if b.kind == "bar" and is_same(b.room, r): return b
 	return null
+
+## The barred door that keeps somebody within from where he will go, in whichever room of the house he is, or null. Whoever is inside has the key as well: a ship's captain stood behind the lock of his own store
+## and struck at its door from within (tests/raid_plays.gd, Vesterborg, 2026-12-29).
+static func way_out(at: Vector2, to: Vector2) -> Variant:
+	var net: Net = Wits.net
+	if net == null: return of_room(at.x, at.y)
+	var mine := net.part(net.beside(at.x, at.y))
+	if mine < 0 or mine == net.part(net.beside(to.x, to.y)): return null
+	var best: Variant = null
+	var m := 1e9
+	for b: Dictionary in bars:
+		if b.kind == "gate": continue
+		var i := by(b, 0.0, -0.75)
+		var o := by(b, 0.0, 0.75)
+		var d := at.distance_to(i) + o.distance_to(to)
+		if d >= m or net.part(net.beside(i.x, i.y)) != mine or net.part(net.beside(o.x, o.y)) == mine: continue
+		m = d
+		best = b
+	return best
+
+static func his(d: Village.Door) -> bool: return _his.has(d)
 
 # ---------------------------------------------------------------- struck
 
@@ -187,19 +214,58 @@ static func what(add: Callable, p: Vector3) -> void:
 	for b: Dictionary in bars:
 		var e := Vector2(b.x - p.x, b.z - p.z).length()
 		if b.kind == "gate" and e < 2.6 and absf(p.y - b.y) < 1.5 and out_of(b, p.x, p.z) < 0.0: add.call("Open the gate", b.x, b.y + 1.4, b.z, e - 1.5, _throw_open.bind(b))      # from within: whoever got over the wall lets the others in
+		if b.kind == "gate" and e < 2.6 and absf(p.y - b.y) < 1.5 and out_of(b, p.x, p.z) > 0.0 and Fight.torch_lit() and not b.has("burns") and Sky3.now.rain < 0.3:
+			add.call("Set fire to the gate", b.x, b.y + 1.0, b.z, e - 0.2, _fires.bind(b))
 		if e > 1.7 or absf(p.y - b.y) > 1.5: continue
 		if is_same(Houses.room_at(p.x, p.z), b.room) and b.room != null: add.call("Lift the bar", b.x, b.y + 1.3, b.z, e - 0.5, unbar.bind(b))
-		elif b.kind == "bar" and Fight.hand_kind() in ["sword", "axe"]: add.call("Work the bar up", b.x, b.y + 1.3, b.z, e - 0.5, _pries.bind(b))
+		elif (b.kind == "bar" or b.get("small", false)) and out_of(b, p.x, p.z) > 0.0 and Fight.hand_kind() in ["sword", "axe"]: add.call("Work the bar up", b.x, b.y + 1.3, b.z, e - 0.5, _pries.bind(b))
 
 static func _throw_open(b: Dictionary) -> void:
 	for g: Dictionary in RaidWall.gates: if g.bar != null and is_same(g.bar, b): return RaidWall.throw_open(g)
 
 static func _pries(b: Dictionary) -> void:
 	var h: Hero = Main.it.hero
-	_pry = {"b": b, "t": PRY, "at": h.p}
-	h.act("idle", {"track": "pick", "dur": PRY, "hit": 0.5, "root": true})
+	var t := PRY_GATE if b.kind == "gate" else PRY
+	_pry = {"b": b, "t": t, "at": h.p}
+	h.act("idle", {"track": "pick", "dur": t, "hit": 0.5, "root": true})
+
+## The torch laid at the foot of a gate: it burns till it gives, and whoever is near hears and sees it.
+static func _fires(b: Dictionary) -> void:
+	var h: Hero = Main.it.hero
+	h.act("pickup", {"track": "pick", "dur": 0.9, "hit": 0.5, "root": true})
+	Play.later(0.5, func() -> void:
+		if b.off or b.has("burns"): return
+		Play.pay({"torch": 1})
+		Play.wear()
+		b.burns = 0.0
+		b.lit = []
+		b.lamp = Lights.source(Vector3(b.x, b.y + 1.2, b.z), 0.0, 14.0, Color(1.0, 0.55, 0.24), 0.5)
+		Snd.at("roof_catch", Vector3(b.x, b.y + 0.4, b.z), 0.8))
+
+static func _burn(b: Dictionary, dt: float) -> void:
+	var was: float = b.burns
+	b.burns += dt
+	var u: float = b.burns / BURNS
+	if Sky3.now.rain > 0.5 or b.off: return _quench(b)
+	for i in 5:      # it climbs from the middle outwards
+		if b.lit.size() > i or u < i * 0.13: continue
+		var f := Flame.make([0.9, 0.7, 0.75, 0.6, 0.65][i])
+		var q := by(b, [0.0, -0.55, 0.6, -0.95, 1.0][i] * minf(1.0, b.w / 3.0), 0.16)
+		f.position = Vector3(q.x, b.y + [0.05, 0.1, 0.35, 0.8, 1.1][i], q.y)
+		Main.it.add_child(f)
+		b.lit.append(f)
+	b.lamp.e = 2.6 * smoothstep(0.0, 0.4, u) * (0.9 + 0.1 * sin(b.burns * 11.0))
+	if int(was / 4.0) != int(b.burns / 4.0): Raid.noise(Vector3(b.x, b.y + 1.2, b.z), "door" if u > 0.25 else "clash")
+	b.hp -= b.max * dt / BURNS
+	if b.hp <= 0.0: _gives(b, 1.0)
+
+static func _quench(b: Dictionary) -> void:
+	for f: Node3D in b.get("lit", []): if is_instance_valid(f): f.queue_free()
+	if b.has("lamp"): Lights.drop(b.lamp)
+	for k: String in ["burns", "lit", "lamp"]: b.erase(k)
 
 static func tick(dt: float) -> void:
+	for b: Dictionary in bars.duplicate(): if b.has("burns"): _burn(b, dt)
 	if _pry.is_empty(): return
 	var h: Hero = Main.it.hero
 	if h.down or h.p.distance_to(_pry.at) > 0.5 or _pry.b.off:
@@ -209,6 +275,8 @@ static func tick(dt: float) -> void:
 	_pry.t -= dt
 	if int(was / 0.9) != int(_pry.t / 0.9): Snd.at("creak", h.p, 0.3, 1.3)
 	if _pry.t <= 0.0:
-		unbar(_pry.b)
+		_his[_pry.b.d] = true
+		if _pry.b.kind == "gate": _throw_open(_pry.b)
+		else: unbar(_pry.b)
 		Raid.noise(h.p, "bent")
 		_pry = {}

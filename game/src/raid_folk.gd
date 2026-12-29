@@ -102,7 +102,7 @@ func _home(dt: float) -> Array:
 		_inside += dt
 		if door.held == "" and _inside > 0.5:
 			var h: Hero = Main.it.hero
-			if is_same(Houses.room_at(h.p.x, h.p.z), room): temper = "away"
+			if is_same(Houses.room_at(h.p.x, h.p.z), room) or WaysIn.his(door): temper = "away"
 			else:
 				WaysIn.bar(door.x, door.z)
 				Snd.at("bar_door", Vector3(door.x, door.y + 1.0, door.z), 0.9)

@@ -242,17 +242,18 @@ static func carry(p: Vector3) -> Variant:
 static func what(add: Callable, p: Vector3) -> void:
 	_unload(add, p)
 	WaysIn.what(add, p)
+	Hook.what(add, p)
 	Fellow.what(add, p)
 	RaidFire.what(add, p)
 	RaidDog.what(add, p)
 	for c: Dictionary in chests:
-		if not c.open and c.at.distance_to(p) < (1.5 if c.has("hidden") else SIGHT) and _reach(p, c.at): add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
+		if not c.open and c.at.distance_to(p) < (1.5 if c.has("hidden") else SIGHT) and _his_side(c.at, p): add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
 	for g: Dictionary in great:
-		if g.by == null and not g.stowed and not g.get("ash", false) and g.at.distance_to(p) < SIGHT and _reach(p, g.at): add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
+		if g.by == null and not g.stowed and not g.get("ash", false) and g.at.distance_to(p) < SIGHT and _his_side(g.at, p): add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
 	if Grounds.on() and ship != null and at_ship() and Raid.sailable(): add.call(_sail(), ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)
 
-## Not through a wall: whoever wants what lies in a house must find a way in (Wayne, QA).
-static func _reach(p: Vector3, at: Vector3) -> bool: return not Houses.between(p.x, p.z, at.x, at.z, p.y)
+## Not through the wall of the house it is in.
+static func _his_side(at: Vector3, p: Vector3) -> bool: return not Houses.between(p.x, p.z, at.x, at.z, p.y)
 
 static func _sail() -> String:
 	var L := Fellow.left_behind()
