@@ -221,9 +221,17 @@ func shore(far: float, least: float, off := 1.8) -> Variant:
 			elif g < least or c < -off or c > 6.0: continue
 			if g <= best or Things.near(to.x, to.y).any(func(q): return Vector2(q[0], q[1]).distance_to(to) < q[2] + 0.35 and not _blocks.has(q)): continue
 			best = g
+			if jetty > 0.1 and jetty < 1.6: to = _in_on(to, (to - here) / ring, jetty)
 			_out = [to.x, to.y, ice > 0.0 and g < 0.0]
 		ring += 0.5
 	return _out
+
+## Onto a jetty he steps well in on the boards, not on their very edge, where the first post beside him sends him into the water (Wayne, QA).
+static func _in_on(to: Vector2, way: Vector2, high: float) -> Vector2:
+	for more: float in [1.0, 0.7, 0.4]:
+		var q := to + way * more
+		if absf(Build.deck(q.x, q.y, high + 0.2) - high) < 0.15 and not Things.near(q.x, q.y).any(func(s): return Vector2(s[0], s[1]).distance_to(q) < s[2] + 0.35): return q
+	return to
 
 ## A long jetty beside her, further out than the land would let him step ashore (the great town's reach thirty metres).
 func _by_boards() -> bool:
