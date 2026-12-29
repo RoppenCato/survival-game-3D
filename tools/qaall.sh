@@ -48,8 +48,10 @@ saved all 120
 glow_test . 100
 world . 200
 fight_test blows,parry,bow,boar,pack 200
-fight_test still,men 200
-fight_test bear,crash 200
+fight_test still 300
+fight_test men 300
+fight_test bear 200
+fight_test crash 200
 fight_test points 320
 arms_test shields,throws,leaps 200
 arms_test ripe,cross,all 200
