@@ -16,7 +16,7 @@ Glen for Angus, GD, 2026-12-29 (chapter 2's list, part J; Robin that day: "You a
 
 ## The ships
 
-Sizes and speeds are first settings (mine), nobody has felt them. Speed in m/s: with half and all of her sail in a fair wind and nobody aboard but him, and at the oars with every place filled.
+Sizes and speeds are first settings (mine), nobody has felt them. Speed in m/s: with half and all of her sail in a fair wind and nobody aboard but him, and at the oars with every place filled. Measured in the sea they come to within a tenth of it; with all her crew under all sail a fifth more (the great longship 16).
 
 | Kind | After | Long | Oars | Half, all sail | Oars | Holds | Asks for |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -37,13 +37,15 @@ Sizes and speeds are first settings (mine), nobody has felt them. Speed in m/s: 
 - **The yard is a building piece**: a slip on a beach of his own (`slip`, turns its foot to the sea by itself, with a lean-to, a bench, timber and a tar pot), or the head of a pier (`yardP`), as Robin asked ("the yard is a small head at a pier's end ... the boat being built lies side on in the closest free water ... a net to climb from the water"). Up to four of them (mine). One with a ship on it cannot be taken away.
 - **E at the bench opens the yard's board.** Everything stands there at once: the ships as small pictures of themselves, colours, patterns, stems, fittings with what they take, her name (typed, or rolled with the die from `game/text/ships.json`), what she takes of what he has. She lies on the water before his eyes as she will be; the pointer over a tile shows it, a press keeps it. His other ships stand as chips at the top, and one that is far off is called from here.
 - **Seven steps, each an E and a few strokes** (`Keels.STEPS`): keel and stems, the lower strakes, the ribs, her sides, the deck, mast and rig, tar and paint. She grows as he works. What a step takes comes from the bag or a chest within 14 m, and is paid when the step stands. For the small karve the seven together cost what the three stages of chapter 1 did; the quest's three stages are steps 1 to 4, 5 to 6 and 7.
-- **The launch:** the shores fall away, she runs down over the rollers, her stem strikes the water and throws a wave. By a pier the wedges are knocked out and she drops. Her place is saved before she moves.
+- **The slipway follows the slope of the shore, the lean-to beside it stands upright** (`Shipyard.ways`; two shapes, `yardWays` and `yardShed`; `yardSlip`, both in one, is the ghost's). She stands on its rollers, on blocks where she is longer than it. Where a ship may lie the whole of her keel is asked for water (`Shipyard.bears`).
+- **The launch:** the shores fall away, she runs down over the rollers, her bow stands out over the slipway's end, and as her middle passes it she tips and goes in with a wave. By a pier the wedges are knocked out and she drops. Her place is saved before she moves. `Play.did("launched")` and `launched:<kind>` tell the quests of it.
 - **On the building ground everything is free**, the lessons too (`Grounds.gratis`).
 
 ## His ships
 
 - **Several, each with her name, looks, fittings, what lies in her and her place.** She lies where he left her, is on the map (with her name once he has two), and comes to any yard of his when she is called there.
 - **None is ever lost.** `Shipyard.wrecked(rec)`: what is left of her stands at his nearest free yard again with keel, strakes and ribs whole; with no yard free she drifts home whole. Frozen in she lies still, and floats in spring (`docs/state/ice.md`).
+- **Sailing to another water** the ship at hand goes with him, the others lie where they are (`Fleet.along`, called by `Crossing.over`). The scene is made anew there: whoever owns the crew sets them in her again with `Ship.crew`.
 - **A save from before** has its karve still: `Fleet.adopt()` takes over `S.c1.ship`, floating or half built.
 
 ## Aboard
@@ -51,14 +53,23 @@ Sizes and speeds are first settings (mine), nobody has felt them. Speed in m/s: 
 - **E by her side** takes him over it and along the deck to the helm; E at the helm steps ashore where there is ground within reach. **Space lets go the helm**: he walks about in her, fore and aft, over the thwarts, and may leap over her side; E at the helm takes it again. She keeps still or drifts meanwhile. In the faering he sits aft at the tiller.
 - **W more, S less, A and D steer.** Alone it is the sail at once (half, all); with a crew the oars first. The wind is a bonus: best a little aft of abeam, and into its eye she still makes half her way. A streamer at the masthead shows it, and the sail shivers when it is not in it.
 - **Each has her own weight** (`Keels.KIND`: turn, way, heel): the faering spins and stops, the longship runs on. Faster than about 4 m/s she throws a wave from her bow and a long wake.
-- **On the sand** she stops and the sail comes down; S poles her off, from any side.
+- **On the sand** she stops and the sail comes down; S poles her off by the shortest way to water that carries her, from any side. Aground he may wade ashore.
+- **The knarr's hold lies deep:** a step of two treads at each end of it. A deck more than half a metre higher than the one he stands on is a wall to him; over the rail he goes only in a leap.
+- **The lantern at her stern** is lit of a night when anybody is aboard (`Craft.lamp`).
 
 ## The crew
 
 - `Ship.seats()`: the places in the ship at hand, `[{at: "oar" | "bow" | "deck", i, p, yaw}]`, the oars first from midships out. `Ship.crew(list of Fig)`: these are her people now; those near walk down and step aboard, the rest are simply there; who is left out steps ashore. `Ship.b.hands.ashore(where, then)`: all of them go ashore, `then(list)` when the last one stands there. `Ship.hold(list)`: great things lying in her, by the names of their shapes.
 - They row in time, hands on the looms; under sail the oars are in and they sit and look about, at the sea, at each other, at him. **More hands, more speed:** at the oars by the root of how many places are filled, under sail a fifth more with all.
 
-@TEST
+## Tested, and what is not
+
+- `sh tools/run.sh bot=ships [only=build,pier,sail,ground,deck,crew,fleet,old,ice,free] [kinds=karve,skeid] [quick=1] most=1500` (`T=560` before it for the whole; `free` with `ground=build`): each of the six built from nothing on three shores and by a pier, paid to the last piece, over the slipway and
+  not through it, launched, sailed with none and with all hands, run aground on eight sides and poled off, walked from stem to stern, left, called, saved and loaded, wrecked, frozen in; the old save's karve. No faults, 2026-12-29. `play0 row`, `play1 ship`, `qa_sea`, `qa_winter`, `waters`, `ui_test only=ship` too.
+- **To look at one:** `play="do yard build:knarr; do yard board:skeid; do yard sail:karve2:14; do yard deck:knarr; do yard night:karve; do yard fits:snekke; do yard fleet; do yard cost:skeid:30"` (`game/tests/play_yard.gd`; the last number is how many are aboard).
+- **What they cost** at 3440 by 1440, measured while other programs shared the card, so to about half a millisecond: 0.1 to 0.6 ms of the card for any of them, near and with her sail up. The processor: 0.2 to 0.3 ms empty, 0.4 with the great karve's fourteen, 0.9 with thirty, up to 1.4 seen once with twenty.
+- **Not good yet, or not known:** nobody has steered them by hand: speeds, turning, the wind's say and the eye's place at the helm are numbers only. None of the sounds has been recorded, all are stand-ins. The ghost of a slip lies level, the slip itself then follows the shore. The names of the great ones are placeholders (`LORE?`).
+  A pale six-cornered patch lay on the water once behind the knarr, in one picture of some two hundred; it did not come again and what it was is not known.
 
 ## The yard's and the ships' sounds (for Doug, SD; 2026-12-29)
 

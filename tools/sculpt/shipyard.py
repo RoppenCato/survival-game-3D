@@ -27,13 +27,15 @@ def ends(a, b, r, sides=10):
 TAU_ = 2 * math.pi
 def pole(a, b, r, c=BARKED, R=None, sides=9): return [log(a, b, r, c, R, sides, 6)] + ends(a, b, r * .95, sides)
 
-def slip(near):
+def slip(near, part=''):
     """two long ways of squared timber from the grass to the water, sleepers under them, rollers across; at the landward end a lean-to over the tools"""
     R = np.random.RandomState(4); L = []
     for i, z in enumerate(np.linspace(-4.5, 4.5, 8)): L += pole((-1.75 + R.uniform(-.12, .1), .03, z), (1.75 + R.uniform(-.1, .12), .03, z + R.uniform(-.08, .08)), .11, BARKED, R)
     for s in (-1, 1):
         L.append(beam_((s * .62, .19, -4.75), (s * .62, .19, 4.75), .20, .16, (0, 1, 0), WOOD, R)); L.append(beam_((s * .62, .285, -4.6), (s * .62, .285, 4.6), .10, .03, (0, 1, 0), PALE, R))
     for z in (-3.4, -1.9, -.4, 1.1, 2.6, 4.0): L += pole((-1.35 + R.uniform(-.1, .1), .37, z), (1.35 + R.uniform(-.1, .1), .37, z + R.uniform(-.10, .10)), .085, PALE, R, 10 if near else 6)
+    if part == 'ways': return L                # these follow the slope of the shore, the rest stands upright
+    if part == 'shed': L = []
     # the lean-to stands beside the way, not over it: its open side to the ship
     x0, x1, z0, z1, hf, hb = 2.35, 4.15, -4.9, -1.7, 2.35, 1.75
     for x, h in ((x0, hf), (x1, hb)):
@@ -104,9 +106,9 @@ def yard_pier(near):
         for j in range(6): y = -.22 - j * .30; L.append(cord([G(1.075, y, -.64), G(1.095, y - .05, -.1), G(1.075, y, .44)], .012, HEMP, sides=4))
     return L
 
-for name, f in (('yardSlip', slip), ('yardHead', yard_pier), ('yardBlock', block), ('yardShore', shore), ('yardLog', roller), ('yardPile', pile), ('tarPot', lambda k: tar_pot(V(0, 0, 0), 1.0, k)), ('rivets', rivets)):
+for name, f in (('yardSlip', slip), ('yardWays', lambda k: slip(k, 'ways')), ('yardShed', lambda k: slip(k, 'shed')), ('yardHead', yard_pier), ('yardBlock', block), ('yardShore', shore), ('yardLog', roller), ('yardPile', pile), ('tarPot', lambda k: tar_pot(V(0, 0, 0), 1.0, k)), ('rivets', rivets)):
     if want(name):
         q = [join(f(k)) for k in (True, False)]
-        for s in q: s.w[:] = 0; ao(s, .06, .5, 0.0 if name in ('yardSlip', 'tarPot', 'rivets') else None)
+        for s in q: s.w[:] = 0; ao(s, .06, .5, 0.0 if name in ('yardSlip', 'yardWays', 'yardShed', 'tarPot', 'rivets') else None)
         O.add(name, *q)
 O.save()

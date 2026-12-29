@@ -1,0 +1,46 @@
+# The southern water: Eikesund, Akkerey and Steinborg
+
+Robin, 2026-12-29: "Make the southern islands with roads and the massive city. Surrounding islands and cities, villages. Remember you need high thick stone walls for big cities." Before that (2026-11-30): "the south's great town,
+built from the bottom of its island to the top, uphill, the jarl's castle highest, entered from the south; surrounded by smaller towns and villages spread like an anchor on the map, roads all over, harbour villages on the sides."
+"Walls and fences never look square." How it is done here is mine (Vern, for Angus, GD). The names and people are Lorne, LD's (`game/text/waters.json`), the city's pieces Murray, AD's (`docs/state/models.md`), the maker Keith's (`docs/state/waters.md`).
+
+## Making it
+
+`python tools/world/south.py` writes `game/data/south/` anew in a minute and a half, the same every time; nothing in it is placed by eye alone or edited after. `sh tools/run.sh water=south ...` shows it.
+
+| File | What |
+| --- | --- |
+| `tools/world/south.py` | the order it is made in, the water's own numbers (light, haze, weather, beasts), `ways.json` for the test |
+| `south_land.py` | the anchor's coast and its heights, the hill, the smaller islands' outlines |
+| `south_city.py` | streets, squares, plots, the walls' lines. A street is a line of points with its height; the houses come along it by rule: kinds by street, gables to it, alleys and yards between |
+| `south_wall.py` | a wall laid length by length out of the kit along such a line, bends of 15 or 30 degrees, towers, gates, stairs up; closes on itself |
+| `south_kit.py` | Murray, AD's rows (`assets/models/city_buildings.json`) as the maker's houses; `INSIDE` what is ours to add in a room; stand-ins where a piece is missing |
+| `south_town.py` | quay, market, church, castle, what stands along the streets and behind the houses; who lives there |
+| `south_country.py` | fields, hedges, orchards, the four villages at peace, roads and bridges |
+| `south_raids.py` | the six guarded places and their rows for `RaidPlaces`; Alfric's two wrecks |
+
+**After a change of a shape or a row of Murray, AD's: run it again**, the houses' plots are cut to their size.
+
+## What stands
+
+- **Steinborg** on the hill in the middle of Akkerey, from the quay in the south to the castle's rock 76 m up. 332 houses wall to wall along 25 streets, yards with wattle fences, sheds and plots behind them. The Long Quay with seven jetties, steps
+  down into the water and nets for who has fallen in; Undergate with the market; Overgate with the cloth hall's square, The Bell Church in its yard of grass and graves; the castle with the keep, the jarl's hall on its terrace, barracks, stable, smithy, kitchen, chapel.
+- **The walls:** 8 m high with a walk at 7 (the castle's 13 and 10), in lengths of 6 m that follow the slope in steps of 1.5; three gates in the town's, one in the castle's; stairs up by the gates. Guards at the gates, others on the walk.
+- **At peace:** Humleby (hops), Epleton (orchards), Sildevik (herring), Tarwick (Rane's yard), roads to all, bridges over the rivers.
+- **Guarded:** Skarvey, Skarvik, Alderholt, Kirkholm, Havrestad, Torgnes, Vesterborg. **Where they stand and what they hold is `south_raids.py`; how they fight is Dale's** (`docs/raid-3d.md`): the rows go to `water.json`, `raids`, and `RaidPlaces` reads them there.
+- **Marks** for the quests (`Waters.it.marks`, `ch2.gd`): `steinborg`, `inn`, `church`, `alfric2`, `alfric3`.
+
+## Rules worth knowing
+
+- **Heights belong to the streets.** `city.lay` gives each street, square and plot its height first and stretches the ground between them; what comes after leaves that ground alone (`kept`). To move the ground there, change the street's points or the square, not the land.
+- **`isle.slope()` has round ends as wide as it is**: made broad for a quay it raises a hill in the sea.
+- **Doors:** nothing is set down in a doorway (`town.in_door`), and a door that comes to look at a neighbour's wall is shut for good (`town.shut`), about one in twenty.
+- **A house's plot is its row's `foot`.** Eight of Murray, AD's rows have their places half a turn off their shapes (inn, barracks, stable, sheds, broad houses: `turn` in `tools/sculpt/city_house.py`); `south_kit.about` turns them right and leaves a mended row alone.
+- **Light:** `warm` .55, `haze` .55 (clear air, so that the castle stands out from the sea), `wind` .8, no ice on its sea; mostly clear, winter with more rain than snow. Every ground-floor window that is open is lit by night, upstairs every other (mine).
+- **It has to stand within 9 s** (`qa_south` asks). A city has hundreds of houses, beds and rooms: whatever goes through all of them for each of them takes minutes (`Folk._houses` did, 2026-12-29).
+
+## Looking and testing
+
+- `GODOT="--fixed-fps 60" W=480 H=270 T=590 sh tools/play.sh qa_south all C:/folder water=south "ways=ashore|castle"` walks the ways whose names hold one of these words (`street`, `road`, `castle`, `ashore`; `ways.json`), `back=1` the other way. All the streets at once take longer than ten minutes: a few at a time.
+- `sh tools/play.sh play2 over C:/folder` sails over from home, lands, walks in and speaks with Ubbe and Onund.
+- `water=south bot=world` doors, beds, a whole day of everybody.

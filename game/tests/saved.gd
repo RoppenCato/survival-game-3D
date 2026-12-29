@@ -4,6 +4,7 @@ extends Bot
 
 static var leg := 0
 static var was := {}
+static var keys := []
 
 func play() -> void:
 	leg += 1
@@ -24,7 +25,7 @@ func _live() -> void:
 	Play.S.turned = 5
 	Play.S.day = {"n": 7, "t": 14.5}
 	Play.S.lib = {"catFoot": 1, "bloodlust": 1}
-	Play.S.bound = {"foot": "catFoot"}
+	Play.S.bound = {"foot": "catFoot", "hand": "bloodlust"}
 	Play.S.runes.ar = 1
 	Play.S.hp = 63.0
 	Play.S.quests["quest.home"] = {"s": "open", "shown": [], "day": 6}
@@ -65,8 +66,11 @@ func _live() -> void:
 	Play.wear()
 	await tp(x, z + 5.0, x, z)
 	await secs(1.0)
+	Play.S.c2["met"] = 1
+	Play.S.nock = "bodkinArrow"
 	Play.save()
 	was = _sum()
+	keys = Play.S.keys()
 	say("saved: %s" % was)
 	await pic("before", {"dist": 7.0, "pitch": 0.2})
 	main.load_game(Play.slot)
@@ -133,6 +137,9 @@ func _older() -> void:
 func _look() -> void:
 	await step(10)
 	var now := _sum()
+	# what is not in Play.fresh() falls away when a save is opened
+	var lost := keys.filter(func(k): return k != "when" and not Play.S.has(k))
+	want(lost.is_empty() and Play.S.c2.get("met") == 1 and Play.nocked() == "bodkinArrow", "nothing kept has fallen away, chapter 2 and the arrow he chose are there: %s" % [lost])
 	for k in was:
 		var same := var_to_str(now.get(k)) == var_to_str(was[k])   # in the order of the keys, which a save does not keep
 		want(same, "%s: %s" % [k, was[k]] if same else "%s was %s, is %s" % [k, was[k], now.get(k)])

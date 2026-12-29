@@ -875,7 +875,8 @@ static func _instance(m: Mesh, cut := false) -> RID:
 
 static func _draw(p: Piece) -> void:
 	if it == null: return
-	p.rid = _instance(shape_of(p.k, p.v), p.K.cut != null or p.k == "floorP")
+	p.rid = _instance(Data.mesh("yardShed") if p.k == "slip" else shape_of(p.k, p.v), p.K.cut != null or p.k == "floorP")
+	if p.k == "slip": p.more.append(_instance(Data.mesh("yardWays")))      # it follows the slope of the shore, the lean-to stands upright
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
 	if p.k == "found": for i in _courses(p): p.more.append(_instance(shape_of(p.k, (p.v + i + 1) % p.K.vars)))
@@ -1006,7 +1007,7 @@ static func _pose(p: Piece) -> void:
 	RenderingServer.instance_set_transform(p.rid, X * Fit.stretch(p.K))
 	RenderingServer.instance_geometry_set_shader_parameter(p.rid, "tint", tint)
 	for i in p.more.size():
-		RenderingServer.instance_set_transform(p.more[i], X * Fit.other_half(p.K) if p.K.corner == 3 else X.translated(Vector3(0, -1.0 - i, 0)))
+		RenderingServer.instance_set_transform(p.more[i], X * Fit.other_half(p.K) if p.K.corner == 3 else Shipyard.ways(p) if p.k == "slip" else X.translated(Vector3(0, -1.0 - i, 0)))
 		RenderingServer.instance_geometry_set_shader_parameter(p.more[i], "tint", tint)
 	if p.crest.is_valid():
 		RenderingServer.instance_set_transform(p.crest, X * Fit.crest(p.K))

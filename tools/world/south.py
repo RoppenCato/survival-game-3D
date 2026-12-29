@@ -6,7 +6,9 @@ import water
 from water import *
 import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country, south_raids as raids
 
-w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, region='south')
+w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, region='south', sea_ice=False,
+          weather={'spring': [['clear', .62], ['shower', .33], ['mist', .05]], 'summer': [['clear', .88], ['shower', .10], ['mist', .02]], 'autumn': [['clear', .42], ['overcast', .15], ['rain', .28], ['storm', .05], ['mist', .10]], 'winter': [['clear', .50], ['overcast', .20], ['rain', .20], ['snow', .10]]},
+          beasts={'deer': [[0, 5], [4, 2], [5, 3]], 'boar': [[0, 2], [5, 2]]})
 
 
 def island(k, role, step=1.):
@@ -35,7 +37,7 @@ ak = island('akkerey', 'big')
 g = lambda x, z: float(bil(ak.H, np.array([(x - ak.x0) / ak.step]), np.array([(z - ak.z0) / ak.step]))[0])
 G0 = ak.H.copy()
 low = blur(G0, 5)
-west, east, castle = city.walls(lambda x, z: float(bil(low, np.array([(x - ak.x0) / ak.step]), np.array([(z - ak.z0) / ak.step]))[0]))
+west, east, castle = city.walls(lambda x, z: float(bil(low, np.array([(x - ak.x0) / ak.step]), np.array([(z - ak.z0) / ak.step]))[0]), 'city_castleWall_1' in w.stock.shapes)
 kinds = {n: (*np.add(kit.size(n), (.15, .1)), *s) for n, s in city.KINDS.items()}
 houses, yards, backs, free, _ = city.lots(west, east, castle, kinds)
 ak.H, pave, firm = city.lay(ak.x, ak.z, ak.H, houses, west, east, castle)
@@ -66,11 +68,12 @@ top = ak.place('silverhall', 'town', 4, 42, r=45, people=False)
 for q in houses:
     n = kit.house(w, q['k'])
     p = lower if q['low'] else upper
-    lot = (w.building(n), q['x'], q['z'], round(q['y'] + .02, 3), q['a'], p, {})
+    lot = (w.building(n), q['x'], q['z'], round(q['y'] + .02, 3), q['a'], p, {'street': q['street'], 'kit': q['k']})
     ak.lots.append(lot)
     p.lots.append(lot)
 
 town.church(w, ak, upper)
+w._castle = castle
 town.castle(w, ak, top)
 town.harbour(w, ak, quay)
 town.market(w, ak, lower)
@@ -112,14 +115,17 @@ if __name__ == '__main__':
         stand()
         rampart.build(w, ak, west, lower, up=[(-22, 353), (-124, 246)])
         rampart.build(w, ak, east, lower, up=[(22, 353), (128, 242)])
-        rampart.build(w, ak, castle, top)
+        rampart.build(w, ak, castle, top, up=[(-28, 66)] if castle[0]['k'] == 'cgate' else [])
         for P, gap in fences[0]: town.hurdle(w, ak, P, gap)
         for P in fences[1]: town.hurdle(w, ak, P)
-        for q in town.LANDINGS: town.landing(w, *q)
+        for x, z, a in town.LINES: w.row(town.any_('city_laundry_1', 'city_laundry_1'), yaw_row(a), (x, ak.y(x, z) + 1.42, z))
+        town.paving(w, ak)
+        town.fronts(w, ak.lots)
         for q in town.CROSSES: town.cross(w, *q)
         for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
+        town.shut(w)
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
-        w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.3 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
+        w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.2 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
     ak._stand = _stand
     sunk = {'vestrey': raids.wreck(w, isles['vestrey'], -1236, -262, 172, 62, 1.2, 16, 'alfric2'), 'lammey': raids.wreck(w, isles['lammey'], -738, 330, 90, 205, 1.05, -22, 'alfric3', True)}
     for k, f in [*sunk.items(), *(('vestrey', f) for f in later)]:
@@ -131,5 +137,9 @@ if __name__ == '__main__':
     for x in town.JETTIES:
         e = 395.2 - 2.5 + 2 * max(3, round(((26 if x else 30) + 2.5) / 2))
         ways += [[f'ashore jetty {x:.0f}', [[x, e - 2], [x, 398], [x, 393], [x, 385]]], [f'ashore net {x:.0f}', [[x, e + 4], [x, e - .5], [x, e - 4]]]]
-    for x, z, to in town.LANDINGS: ways.append([f'ashore steps {x:.0f}', [[x + to * 10, z + 1.6], [x + to * 6, z + 1.2], [x + to * .2, z + 1.2], [x, z - 2], [x, z - 6]]])
+    g = next(q for q in castle if q['k'] in ('saddle', 'cgate'))
+    ways.append(['castle hall', [[g['x'] + 6, g['z'] + 2], [g['x'], g['z']], [16, 50], [4, 51], [-5, 57], [-14, 58], [-14, 51], [-14, 46], [-14, 42], [-11.7, 38], [-11.7, 22], [-14, 18.4]]])
+    ways.append(['castle keep', [[4, 51], [12, 48], [14, 36], [14, 29], [14, 26.6], [14, 22]]])
+    ways.append(['castle chapel', [[18, 49], [27, 41], [33.5, 34], [33.5, 30], [33.5, 24]]])
+    for x, z, to in town.LANDINGS: ways.append([f'ashore steps {x:.0f}', [[x + 9, z + 2.5], [x + 5.4, z - .3], [x + 4, z - .75], [x - .6, z - .75], [x - 1.4, z - 3], [x - 1.4, z - 8]]])
     json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

@@ -238,7 +238,7 @@ func rig(hung: float, full: float, boom: float, steer: float, shiver := 0.0) -> 
 	cloth.set_shader_parameter("shiver", shiver)
 	var r: MeshInstance3D = parts.roll
 	r.visible = hung < 0.97
-	var thick: float = (0.05 + 0.017 * M.sail) * sqrt(1.0 - hung * 0.97)
+	var thick: float = (0.05 + 0.017 * M.sail) * sqrt(maxf(0.03, 1.0 - hung * 0.97))
 	r.transform = Transform3D(turn, y.position + turn * Vector3(0, -0.05 * big - thick, 0.04)) * Transform3D(Basis.from_scale(Vector3(M.yard * 0.985, thick, thick)), Vector3.ZERO)
 	# the sheets from the sail's lower corners aft, and the braces from the yard's ends
 	for i in 2:

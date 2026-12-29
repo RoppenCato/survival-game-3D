@@ -51,6 +51,7 @@ func _mat(look: String) -> ShaderMaterial:
 
 ## All of one kind: sixteen numbers each, as a MultiMesh takes them.
 func _kind(all: Node3D, n: String, A: PackedFloat32Array) -> void:
+	if not Waters.at_home() and (n.begins_with("cave_moss") or n.begins_with("cave_roots")): return      # under the snow nothing green grows where the day falls in
 	var K: Array = KINDS.filter(func(q): return n.begins_with(q[0]))[0]
 	var coarse := n.ends_with(".1")
 	var shape := n.trim_suffix(".1")

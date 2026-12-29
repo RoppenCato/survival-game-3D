@@ -7,10 +7,10 @@ func play() -> void:
 	var u := [0.0]
 	s.paint = func(c: Control) -> void:
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color("e3d3aa"))
-		var k := minf(c.size.x / (6 * (UiRuneTales.WIDE + 16)), c.size.y / (6 * (UiRuneTales.HIGH + 34)))
+		var k := minf(c.size.x / (7 * (UiRuneTales.WIDE + 16)), c.size.y / (6 * (UiRuneTales.HIGH + 34)))
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * k)
 		for i in l.size():
-			var at := Vector2(i % 6 * (UiRuneTales.WIDE + 16) + 8, i / 6 * (UiRuneTales.HIGH + 34) + 26)
+			var at := Vector2(i % 7 * (UiRuneTales.WIDE + 16) + 8, i / 7 * (UiRuneTales.HIGH + 34) + 26)
 			UiLook.write(c, Runes.DEF[l[i]].n, at + Vector2(6, -4), 20, UiLook.INK, UiLook.bold)
 			UiRuneTales.draw(c, l[i], at, u[0])
 	s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

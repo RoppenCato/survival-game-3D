@@ -234,7 +234,7 @@ func _where(b: Bat, i: int, t: float, out: Vector3) -> Vector3:
 
 func _fly(dt: float, p: Vector3) -> void:
 	if fly_t < 0.0:
-		if flown or Vector2(p.x - Cave.AT.x - ROOST.x, p.z - Cave.AT.z - ROOST.z).length() > 9.0: return
+		if flown or plain.holes[2].n == "none" or Vector2(p.x - Cave.AT.x - ROOST.x, p.z - Cave.AT.z - ROOST.z).length() > 9.0: return
 		fly_t = 0.0
 		flown = true
 		bats.visible_instance_count = BATS

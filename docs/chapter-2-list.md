@@ -65,6 +65,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [x] |
 | C8 | Runes in the arena: any of them, at any strength, to try | Norm | [x] |
 | C9 | Names and tales | Lorne, LD | [x] |
+| C10 | The world's own rune, which no altar offers: the North Road, under the top stone of the cairn on Vardey (played through there) | Norm | [x] |
 
 ## D. The waters (what the islands need to exist)
 
@@ -147,12 +148,12 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| J1 | The shipyard as a building piece on a shore of his: shed, slip, a ship in it that grows as it is built, stage by stage, by his own hands | Glen | [~] |
-| J2 | Models: rowing boat, faering, the karve in two sizes, the longship in two sizes, the broad knarr for cargo; all fine to look at and to walk on | Glen | [~] |
-| J3 | The panel by the water: model, size, colours, sail, shields, stem, name, fittings, with the ship changing before his eyes | Glen | [~] |
-| J4 | Several ships; each lies where he left her; called to any yard of his; never lost | Glen | [~] |
-| J5 | A crew that rows and sits in its places; more hands, more speed | Glen | [ ] |
-| J6 | Sailing that feels right for each size: weight, turn, wind, heel, wake, spray | Glen | [ ] |
+| J1 | The shipyard as a building piece on a shore of his: shed, slip, a ship in it that grows as it is built, stage by stage, by his own hands | Glen | [x] |
+| J2 | Models: rowing boat, faering, the karve in two sizes, the longship in two sizes, the broad knarr for cargo; all fine to look at and to walk on | Glen | [x] |
+| J3 | The panel by the water: model, size, colours, sail, shields, stem, name, fittings, with the ship changing before his eyes | Glen | [x] |
+| J4 | Several ships; each lies where he left her; called to any yard of his; never lost | Glen | [x] |
+| J5 | A crew that rows and sits in its places; more hands, more speed | Glen | [x] |
+| J6 | Sailing that feels right for each size: weight, turn, wind, heel, wake, spray | Glen | [x] |
 
 ## K. Chapter 2's thread
 

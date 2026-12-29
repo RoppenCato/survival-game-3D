@@ -74,10 +74,22 @@ def moth(far):
 
 
 def spider(far):
-    """the cave's own: brown and shining, a round body, long legs held far out"""
-    L = [spot((0, .012, .010), (.0085, .0110, .0085), '#5a3a24', 10, 8), spot((0, -.005, .009), (.0052, .0062, .0040), '#7a5232', 8, 6)]
+    """the cave's own, darker and stouter than it is, to be seen at all from the eye behind him: brown and shining, a round body, long legs held far out"""
+    L = [spot((0, .012, .010), (.0105, .0135, .0100), '#35221a', 10, 8), spot((0, -.006, .009), (.0062, .0072, .0048), '#4a2f20', 8, 6)]
     for k in (-1, 1):
-        for j, a in enumerate((-1.15, -.45, .35, 1.05)): d = V(k * math.cos(a), math.sin(a), 0); l = (.050, .040, .034, .046)[j]; L.append(set_w(tube([V(0, -.005, .009) + d * .004, V(0, -.005, .009) + d * l * .42 + UP * .016, V(0, -.005, .009) + d * l * .78 + UP * .006, V(0, -.005, 0) + d * l * 1.05], [.0015, .0013, .0010, .0005], 4, 7, lambda t, a_, p: np.where((np.abs((t * 5) % 1 - .5) < .22)[:, None], hx('#3b2616'), hx('#9a6b42'))), 0))
+        for j, a in enumerate((-1.15, -.45, .35, 1.05)): d = V(k * math.cos(a), math.sin(a), 0); l = (.050, .040, .034, .046)[j]; L.append(set_w(tube([V(0, -.005, .009) + d * .004, V(0, -.005, .009) + d * l * .42 + UP * .016, V(0, -.005, .009) + d * l * .78 + UP * .006, V(0, -.005, 0) + d * l * 1.05], [.0024, .0021, .0015, .0007], 4, 7, lambda t, a_, p: np.where((np.abs((t * 5) % 1 - .5) < .22)[:, None], hx('#1f1410'), hx('#6d4830'))), .10 + .08 * ((j + (k > 0)) % 2)))
+    return join(L)
+
+
+def centipede(far):
+    """the stone centipede: flat, chestnut and shining, a plate and a pair of legs, a plate and a pair of legs; the last pair trails, the feelers are never still"""
+    N = 9 if far else 15; L = [spot((0, -.062, .0050), (.0052, .0056, .0030), '#8a3f1c', 9, 6)]
+    for j in range(N):
+        t = (j + .5) / N; y = -.056 + .112 * t; w = .0052 * (1 - .30 * abs(t - .45) ** 1.5 * 2); L.append(spot((0, y, .0048), (w, .0046 * 15 / N, .0026), '#7a3a1b' if j % 2 else '#99532a', 8, 5))
+        for k in (-1, 1): r = .0125 + .004 * t; L.append(set_w(tube([V(k * w * .7, y, .0050), V(k * r * .62, y + .003 + .004 * t, .0082), V(k * r, y + .006 + .008 * t, .0004)], [.0009, .0007, .0003], 3, 3, hx('#c98a4a')), .10 + .08 * ((j * .5 + (k > 0)) % 4)))
+    for k in (-1, 1):
+        L.append(tube([V(k * .002, -.066, .0050), V(k * .010, -.080, .0085), V(k * .017, -.094, .0040)], [.0008, .0006, .0003], 3, 4, hx('#a8602f')))
+        L.append(tube([V(k * .003, .055, .0045), V(k * .008, .070, .0060), V(k * .011, .086, .0015)], [.0011, .0008, .0004], 3, 4, hx('#b87038')))
     return join(L)
 
 
@@ -89,6 +101,6 @@ def roost(far):
     s = join(L); s.w[:] = 0; return s
 
 
-for k, f in {'cave_rat': rat, 'cave_frog': frog, 'cave_frog_leap': lambda far: frog(far, True), 'cave_fish': fish, 'cave_beetle': beetle, 'cave_moth': moth, 'cave_spider': spider, 'cave_roost': roost}.items():
+for k, f in {'cave_rat': rat, 'cave_frog': frog, 'cave_frog_leap': lambda far: frog(far, True), 'cave_fish': fish, 'cave_beetle': beetle, 'cave_moth': moth, 'cave_spider': spider, 'cave_centipede': centipede, 'cave_roost': roost}.items():
     if want(k): O.add(k, f(False), f(True))
 O.save()

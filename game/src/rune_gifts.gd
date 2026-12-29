@@ -42,7 +42,7 @@ static func strikes(b: Foe, dmg: float, o: Dictionary) -> float:
 	if o.has("rune") or Fight._cut.is_empty(): return dmg      # a rune's own harm, or an arrow
 	var h: Hero = Main.it.hero
 	var u := Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized()
-	var boss: bool = b.K.has("boss")
+	var boss: bool = RuneMoves._boss(b)
 	if _on("running") and _ran < 0.55:
 		dmg *= Runes.num("running", "k")
 		b.push += u * (2.0 if boss else 6.5)
@@ -103,7 +103,7 @@ static func struck(caught := false) -> void:
 ## Who strikes the Stone guard is thrown back, once it has grown.
 static func caught(b: Foe) -> void:
 	struck(true)
-	if _on("stoneGuard") and _step("stoneGuard") > 1 and is_instance_valid(b) and not b.K.has("boss"):
+	if _on("stoneGuard") and _step("stoneGuard") > 1 and is_instance_valid(b) and not RuneMoves._boss(b):
 		b.push -= Vector3(sin(b.yaw), 0, cos(b.yaw)) * 6.0
 		b.bal_up(30.0)
 
@@ -121,7 +121,7 @@ static func unfallen() -> bool:
 	RuneFx.sound("einherjar", h.p, [["bigpain", 1.0, 0.8], ["parry", 1.0, 0.7], ["thud", 1.4, 0.6]])
 	for b: Foe in Beasts.list:
 		if not b.alive or b.team or b.d > 6.5 or b.K.has("tame"): continue
-		b.push += Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized() * (3.0 if b.K.has("boss") else 11.0)
+		b.push += Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized() * (3.0 if RuneMoves._boss(b) else 11.0)
 		RuneMarks.lay(b, "afraid", 6.0)
 	if _step("einherjar") > 1: for place: String in Runes.MOVES: RuneMoves.fill(place, 99)
 	UI.flash("parry")
@@ -157,8 +157,8 @@ static func landed(hard: float) -> void:
 		any = true
 		RuneMoves.hurt(b, Runes.DEF.landing.d * (1.0 + minf(1.5, fell_by * 0.2)), h.p, 1.8, "landing")
 		if not b.alive: continue
-		b.push += Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized() * (2.0 if b.K.has("boss") else 8.0)
-		if not b.K.has("boss"): b.stagger(0.8)
+		b.push += Vector3(b.p.x - h.p.x, 0, b.p.z - h.p.z).normalized() * (2.0 if RuneMoves._boss(b) else 8.0)
+		if not RuneMoves._boss(b): b.stagger(0.8)
 		if grown > 0: RuneMarks.lay(b, "dazed")
 	if any:
 		Fight.hold(0.09)

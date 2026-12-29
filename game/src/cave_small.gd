@@ -1,13 +1,17 @@
 class_name CaveSmall
 extends RefCounted
-## The small life of the cave (Robin, 2026-12-28: "Maybe some critters too"): rats that run off along the wall, beetles that flee the light, moths about his torch, spiders in their webs, a frog near the
+## The small life of the cave (Robin, 2026-12-28: "Maybe some critters too"; 2026-12-29: "There should be some small spider etc in the caves to give it more life", so more of it and nearer; what runs over
+## the walls, hangs on threads and flits by is cave_vermin.gd's): rats that run off along the wall, beetles that flee the light, moths about his torch, spiders in their webs, a frog near the
 ## mouth, pale fish in the pool, and bats asleep in the way down that burst out over him, once each time he comes in. True to life and small; nothing of it does harm or can be taken (mine), and there are
 ## never many at once. The shapes are tools/sculpt/cave_life.py's, their places tools/world/cave_lay.js's. Made by src/cave.gd.
 
 const LIGHT := 9.0                        ## how far his torch lets one see something that small
-const RATS := 2                           ## at the most at one time
+const RATS := 3                           ## at the most at one time
 const BEETLES := 9
-const MOTHS := 3
+const MOTHS := 4
+const FIRST := 6.0                       ## seconds until the first rat, and between two after that
+const NEXT := [9.0, 20.0]
+const BIG := 4                            ## in every so manyeth web sits a big one
 const LOOK := {
 	"rat": ["", ["HIP .030", "STEP .020", "PACE 30.", "TAIL .022", "WAVE 9.", "INK .45"]], "beetle": ["", ["HIP .009", "STEP .005", "PACE 34.", "INK .3", "SHINE .5"]], "moth": ["", ["WING 11.", "INK .0", "OWN .9"]],
 	"spider": ["", ["SHIVER", "INK .3", "SHINE .25"]], "fish": ["", ["TAIL .030", "WAVE 9.", "INK .0", "UNDER .5"]], "frog": ["", ["INK .5", "SHINE .35"]], "roost": ["", ["SHIVER", "INK .5"]]}
@@ -44,10 +48,11 @@ class Frog:
 var mats: Array[ShaderMaterial] = []
 var plain := {}
 var life: CaveLife
+var vermin := CaveVermin.new()
 var _room: Node3D
 var _mm := {}
 var _rats: Array[Rat] = []
-var _rat_next := 14.0
+var _rat_next := FIRST
 var _beetles: Array[Beetle] = []
 var _spots := []                          ## where beetles are: [place, seen]
 var _moths := -4.0                        ## how long they have been about the flame; under nought: until they come
@@ -86,6 +91,7 @@ func make(room: Node3D, what: Dictionary, res: Resource, by: CaveLife) -> void:
 	_swim()
 	_sit()
 	_sleep(room)
+	vermin.make(room, what, self)
 
 ## So many of one kind, all put away to begin with.
 func _many(n: String, count: int, shape := "") -> MultiMesh:
@@ -143,7 +149,7 @@ func _run(dt: float, at: Vector3, ahead: Vector2) -> void:
 		_rat_next = 3.0
 		for r in _rats:
 			if not r.on and _place(r, at, ahead):
-				_rat_next = 22.0 + _rnd.randf() * 34.0
+				_rat_next = _rnd.randf_range(NEXT[0], NEXT[1]) if _rnd.randf() < 0.7 else 0.5      # and now and then one more hard after it
 				break
 	for i in _rats.size():
 		var r := _rats[i]
@@ -249,15 +255,14 @@ func _creep(dt: float, at: Vector3, torch: Vector4) -> void:
 		if b.life <= 0.0 or _in(b.p.x, b.p.z) < 0.0:
 			b.life = -1.0
 			_away("beetle", i)
-		else: _put("beetle", i, b.p, _on_floor(b.p.x, b.p.z, b.yaw), 1.35 * minf(1.0, b.life * 5.0), go)
+		else: _put("beetle", i, b.p, _on_floor(b.p.x, b.p.z, b.yaw), 1.9 * minf(1.0, b.life * 5.0), go)
 
 # ---------------------------------------------------------------- moths
 
-## Two or three of them come to the flame, in the parts where the day comes in too, and leave it again after a while.
+## A few of them come to the flame and leave it again after a while.
 func _flutter(dt: float, at: Vector3, torch: Vector4) -> void:
-	var by_day: bool = plain.holes.any(func(h): return Vector2(h.x - at.x, h.z - at.z).length() < 16.0) or at.z < 16.0
 	if _moths < 0.0:
-		if torch.w > 0.5 and by_day: _moths += dt
+		if torch.w > 0.5 and at.y > -20.0: _moths += dt
 		if _moths >= 0.0:
 			for i in MOTHS: _moth_at[i] = _flame(torch) + Vector3(cos(i * 2.1) * 3.0, 1.2, sin(i * 2.1) * 3.0)
 		return
@@ -277,7 +282,7 @@ func _flutter(dt: float, at: Vector3, torch: Vector4) -> void:
 			continue
 		any = true
 		_put("moth", i, _moth_at[i], Basis.from_euler(Vector3(-0.5, atan2(d.x, d.z), 0.5 * sin(t * 5.0))), 0.72 * clampf((3.4 - far) * 0.8, 0.0, 1.0), 1.0)
-	if not any: _moths = -(35.0 + _rnd.randf() * 40.0)
+	if not any: _moths = -(12.0 + _rnd.randf() * 22.0)
 
 static func _flame(torch: Vector4) -> Vector3: return Vector3(torch.x, torch.y + 0.10, torch.z) - Cave.AT
 
@@ -337,7 +342,7 @@ func _hang(i: int) -> void:
 	var at: Vector3 = w[0] + (w[1] * (0.30 + 0.10 * own) + Vector3.DOWN * 0.34) * w[2] * (1.0 - 0.80 * smoothstep(0.0, 1.0, w[3]))
 	var n: Vector3 = w[1].cross(Vector3.UP)
 	var ahead: Vector3 = Vector3.DOWN if w[3] <= 0.0 else (-w[1] + Vector3.UP).normalized()
-	_put("spider", i, at + n * 0.02, Basis(n.cross(ahead).normalized(), n, ahead), 0.75 + 0.55 * own)
+	_put("spider", i, at + n * 0.02, Basis(n.cross(ahead).normalized(), n, ahead), 3.2 + 0.6 * own if i % BIG == 1 else 1.4 + 0.7 * own)
 
 func _webbed(dt: float, at: Vector3) -> void:
 	for i in _webs.size():
@@ -440,6 +445,7 @@ func _sleep(room: Node3D) -> void:
 	var h: Dictionary = plain.holes[0]
 	var up: Vector3 = Cave.SUN * ((h.top + 1.0 - h.y) / Cave.SUN.y)
 	_way.assign([Vector3(27.5, -5.6, 55.8), Vector3(23.5, -6.3, 56.5), Vector3(18.0, -5.0, 57.0), Vector3(11.5, -2.0, 56.6), Vector3(8.0, 1.0, 56.4), Vector3(h.x, h.y, h.z) + up])
+	if not Waters.at_home(): _way.assign(Stair.BATS)
 	_roost(true)
 
 func _roost(there: bool) -> void:
@@ -533,6 +539,7 @@ func tick(dt: float, h: Hero, torch: Vector4) -> void:
 	_croak(dt, at)
 	_wake(dt, at)
 	_tread(dt, h)
+	vermin.tick(dt, at, ahead, torch.w > 0.5)
 
 ## He is out again: next time they are where they were.
 func quiet() -> void:
@@ -545,9 +552,10 @@ func quiet() -> void:
 	for i in _rats.size():
 		_rats[i].on = false
 		_away("rat", i)
-	_rat_next = 14.0
+	_rat_next = FIRST
 	for i in BEETLES:
 		_beetles[i].life = -1.0
 		_away("beetle", i)
 	for s: Array in _spots: s[1] = false
 	for f in _frogs: f.t = -1.0
+	vermin.quiet()
