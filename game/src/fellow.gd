@@ -5,7 +5,7 @@ extends Wits
 
 ## Where each walks, seen along the way his man looks: to the right, and behind. Never straight behind: there the eye is.
 const BESIDE := [[2.0, 0.2], [-2.0, 0.2], [3.1, -0.9], [-3.1, -0.9], [2.7, 1.7], [-2.7, 1.7], [4.3, 0.5], [-4.3, 0.5], [4.0, 2.4], [-4.0, 2.4], [5.4, -0.5], [-5.4, -0.5]]
-const ORDERS := ["with", "hold", "charge", "door", "carry", "ship", "wall"]
+const ORDERS := ["with", "hold", "charge", "door", "carry", "ship", "wall"]      ## and "home": about his own things at his man's home (src/hird_home.gd)
 const HELP := 1.5                 ## seconds to get one on his feet
 const RAM := [[0.62, 1.05], [-0.62, 1.05], [0.62, 2.45], [-0.62, 2.45]]      ## where the four at the log stand: aside, and out from the gate
 ## How each fights, by what he is good at (waters.json, "good").
@@ -26,6 +26,16 @@ var _way_in := 0.0
 var _helps: Variant = null
 var _help := 0.0
 var _safe := 0.0
+# what a talk asks of whoever he talks with (Play.converse, src/view.gd)
+var n := ""
+var talk := 0
+var sits := false
+var x: float:
+	get: return b.p.x if is_instance_valid(b) else 0.0
+var y: float:
+	get: return b.p.y if is_instance_valid(b) else 0.0
+var z: float:
+	get: return b.p.z if is_instance_valid(b) else 0.0
 
 static func start() -> void:
 	crew = []
@@ -34,14 +44,17 @@ static func start() -> void:
 	FellowWall.start()
 
 ## The words he can give now.
-static func words() -> Array: return ORDERS.filter(func(k: String) -> bool: return k != "wall" or FellowWall.may())
+static func words() -> Array:
+	if Hird.can_call(): return ["ashore"]
+	if HirdHome.on(): return ["with", "home"]
+	return ORDERS.filter(func(k: String) -> bool: return k != "wall" or FellowWall.may())
 
 ## Fellow number i, as himself: id out of waters.json, or anybody at all ("" with a kind).
 static func come(id_: String, x: float, z: float, o := {}) -> Fellow:
 	var q := Hird.about(id_)
 	var kind: String = o.get("kind", KIND.get(q.get("good", ""), "axeman"))
 	var n := crew.size()
-	var b := Beasts.make(kind, x, z, {"once": true, "keep": true, "team": 1, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "look": looks(q, kind, n)})
+	var b := Beasts.make(kind, x, z, {"once": true, "keep": true, "team": 1, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "look": looks(q, kind, Hird.number(id_) if id_ != "" else n)})
 	b.K = b.K.merged({"hp": maxf(70.0, b.K.hp * 1.15), "n": q.get("name", b.K.n)}, true)
 	b.hp = b.K.hp
 	b.most = b.K.hp
@@ -50,10 +63,19 @@ static func come(id_: String, x: float, z: float, o := {}) -> Fellow:
 	var m := Fellow.new(b)
 	m.id = id_
 	m.i = n
-	m.name_ = q.get("name", "")
+	m.n = q.get("name", "")
+	m.name_ = m.n
 	crew.append(m)
 	if id_ != "": Hird.bodies[id_] = b
 	return m
+
+## What kind of fighter he is when the crew is armed so: each as he is, or all alike (the raids' board).
+static func kind_of(q: Dictionary, kit: String, n: int) -> String:
+	match kit:
+		"shields": return ["axeman", "sword"][n % 2]
+		"spears": return "spearman"
+		"bows": return "archer"
+	return KIND.get(q.get("good", ""), "axeman")
 
 static func looks(q: Dictionary, kind: String, n: int) -> Dictionary:
 	var L := Beasts.clothes(kind, n * 5 + 2)
@@ -68,8 +90,16 @@ static func standing() -> Array: return crew.filter(func(f: Fellow) -> bool: ret
 
 # ---------------------------------------------------------------- told what to do
 
+## Back from his own things: what he put away is in his hands again.
+static func _armed_again() -> void:
+	for f: Fellow in crew: if is_instance_valid(f.b): RaidMen.bare(f.b, false)
+
 static func tell(k: String) -> void:
 	var h: Hero = Main.it.hero
+	if k == "ashore": return Hird.call_ashore()
+	if k == "home":
+		order = {"k": "home"}
+		return says("home")
 	order = {"k": k, "at": Vector2(h.p.x, h.p.z), "yaw": h.yaw}
 	if k == "door":
 		var best: Variant = null
@@ -82,6 +112,7 @@ static func tell(k: String) -> void:
 				best = b
 		if best == null: order = {"k": "with"}
 		else: order.b = best
+	if order.k != "home": _armed_again()
 	if k == "wall": FellowWall.form()
 	_drop_ram()
 	Snd.at("shout_order", h.p + Vector3(0, 1.6, 0), 0.5 if Fight.sneaking() else 1.0)
@@ -142,7 +173,7 @@ func _eye(dt: float) -> void:
 	_look = 0.2
 	var h: Hero = Main.it.hero
 	var k: String = order.k
-	var far: float = {"with": 11.0, "hold": 7.0, "charge": 45.0, "door": 6.0, "carry": 3.5 if job != null else 7.0, "ship": 5.0, "wall": 4.0 if FellowWall.men.has(self) else 24.0 if b.K.has("shoots") else 3.0}[k]
+	var far: float = {"with": 11.0, "hold": 7.0, "charge": 45.0, "door": 6.0, "carry": 3.5 if job != null else 7.0, "ship": 5.0, "wall": 4.0 if FellowWall.men.has(self) else 24.0 if b.K.has("shoots") else 3.0, "home": 14.0}[k]
 	var best: Variant = null
 	var least := 1e9
 	for q: Wits in all:
@@ -158,10 +189,17 @@ func _eye(dt: float) -> void:
 		if s < least:
 			least = s
 			best = m.b
+	for q: Foe in Beasts.list:      # whatever hunts them, on his own ground too
+		if q.team == b.team or q.brain != null or not q.alive or not q.st in ["rouse", "close", "wind", "strike", "rest"] or q.K.get("mild", false): continue
+		var d := b.p.distance_to(q.p)
+		if d < minf(far, 14.0) and d < least:
+			least = d
+			best = q
 	if best == null:
 		if foe != null and b.st != "wind" and b.st != "strike": calm_down()
 	elif foe == null or b.st == "close" or b.st == "graze":
 		foe = best
+		if k == "home": RaidMen.bare(b, false)
 		if job != null and job.by == self and b.td < 4.0: _put_down()
 
 ## He does not stand in a doorway, nor between the eye and his man.
@@ -189,6 +227,7 @@ func plan(dt: float) -> Array:
 		"door": return _at_door(dt)
 		"carry": return _carries(dt)
 		"wall": return _in_wall(dt)
+		"home": return HirdHome.plan(self, dt)
 		"ship":
 			if RaidLoot.ship != null: return _stand(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z) + _beside(0.0) * 0.8, PI, dt)
 	return _follow(dt)
@@ -279,7 +318,10 @@ func _helping(dt: float) -> Variant:
 
 static func what(add: Callable, p: Vector3) -> void:
 	for f: Fellow in crew:
-		if f.mood != "down": continue
+		if f.mood != "down":
+			if order.k == "home" and f.id != "" and f.foe == null and f.b.p.distance_to(p) < 2.4 and Play.talk == null:
+				add.call("Talk", f.x, f.y + (1.35 if f.sits else 2.0), f.z, f.b.p.distance_to(p) * 0.7, Ch1.talk_to.bind(f), {"who": f})
+			continue
 		var d := Vector2(f.b.p.x - p.x, f.b.p.z - p.z).length()
 		if d < 2.0: add.call("Help him up" if not Hird.about(f.id).get("woman", false) else "Help her up", f.b.p.x, f.b.p.y + 0.8, f.b.p.z, d - 1.0, _hand.bind(f))
 
@@ -435,6 +477,7 @@ func pose(m: Variant, _dt: float) -> void:
 			m.bow = 0.22
 			if right: m.reach_r = hand
 			else: m.reach_l = hand
+	elif order.k == "home": HirdHome.pose(self, m)
 	elif Fight.sneaking() and foe == null and order.k == "with": m.bow = 0.42
 
 # ---------------------------------------------------------------- each frame, for all of them

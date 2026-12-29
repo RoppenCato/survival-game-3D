@@ -3,16 +3,19 @@ extends Control
 ## What stands on the glass in a raid, and no more: what is called out, over the head of who calls it; his fellows' names, with how they are, under his own bars; and the row of orders while G has it up.
 
 const TILE := Vector2(92, 84)
-const NAMES := {"with": "With me", "hold": "Hold here", "charge": "At them", "door": "The door", "carry": "Carry", "ship": "To the ship", "wall": "Shield wall"}
+const NAMES := {"with": "With me", "hold": "Hold here", "charge": "At them", "door": "The door", "carry": "Carry", "ship": "To the ship", "wall": "Shield wall", "ashore": "Ashore", "home": "As you like"}
 const STAYS := 3.4                ## seconds a call stands
 
 static var it: UiRaidHud
 static var calls: Array = []      ## {b: who, s, t, ours}
+static var _went := 0.0           ## the reckoning stands so long yet
 static var up := 0.0              ## the row of orders is up, so long yet
 
 static func start() -> void:
 	calls = []
 	up = 0.0
+	_went = 0.0
+	UiReckoning.start()
 
 static func _there() -> void:
 	if it != null and is_instance_valid(it) or UI.it == null: return
@@ -30,7 +33,7 @@ static func call_out(b: Foe, s: String, ours := false) -> void:
 
 ## G: the orders come up, and go again; a number gives one.
 static func turn() -> void:
-	if Fellow.crew.is_empty(): return
+	if Fellow.crew.is_empty() and not Hird.can_call(): return
 	_there()
 	up = 0.0 if up > 0.0 else 4.0
 
@@ -41,7 +44,13 @@ static func pick(n: int) -> bool:
 	if n < L.size(): Fellow.tell(L[n])
 	return true
 
+## He sails from a place: how it went stands at the edge of the glass a while.
+static func reckon() -> void:
+	_there()
+	_went = 11.0
+
 static func tick(real: float) -> void:
+	_went = maxf(0.0, _went - real)
 	for q: Dictionary in calls.duplicate():
 		q.t += real
 		if q.t > STAYS or not is_instance_valid(q.b): calls.erase(q)
@@ -61,8 +70,16 @@ func _draw() -> void:
 		var a := smoothstep(0.0, 0.15, q.t) * (1.0 - smoothstep(STAYS - 0.5, STAYS, q.t))
 		var L := UiLook.evenly(q.s, 330.0, 19)
 		for i in L.size(): UiLook.write(self, L[i], at - Vector2(0, (L.size() - 1 - i) * 23.0 + 6.0), 19, Color(Color("d8e4b8") if q.ours else UiLook.CREAM, a), UiLook.bold, 0.5, 2.4)
-	_crew()
+	if Raid.here != "" or up > 0.0 or Fellow.crew.any(func(f: Fellow) -> bool: return f.foe != null): _crew()
 	if up > 0.0: _orders()
+	if _went > 0.0 and Raid.last.size():
+		var w := 470.0
+		var high := UiReckoning.high(Raid.last, w)
+		var o := Vector2(size.x - w - 58.0, size.y / 2.0 - high / 2.0 - 20.0)
+		modulate.a = smoothstep(0.0, 1.2, _went) * smoothstep(0.0, 0.5, 11.0 - _went)
+		UiLook.board(self, Rect2(o - Vector2(26, 22), Vector2(w + 52, high + 44)))
+		UiReckoning.paint(self, Raid.last, o, w)
+	else: modulate.a = 1.0
 
 ## His fellows, small, under his own bars: a name and how much is left of him.
 func _crew() -> void:
@@ -98,7 +115,7 @@ static func glyph(c: CanvasItem, k: String, o: Vector2, col: Color) -> void:
 		c.draw_circle(o + Vector2(x, y - 9.0 * s), 4.2 * s, col)
 		c.draw_colored_polygon(PackedVector2Array([o + Vector2(x - 6 * s, y + 9 * s), o + Vector2(x - 5 * s, y - 2 * s), o + Vector2(x, y - 4.5 * s), o + Vector2(x + 5 * s, y - 2 * s), o + Vector2(x + 6 * s, y + 9 * s)]), col)
 	match k:
-		"with":
+		"with", "ashore":
 			man.call(0.0, 0.0, 1.15)
 			man.call(-17.0, 5.0, 0.8)
 			man.call(17.0, 5.0, 0.8)
@@ -126,6 +143,9 @@ static func glyph(c: CanvasItem, k: String, o: Vector2, col: Color) -> void:
 				c.draw_circle(o + Vector2(x, 1), 9.0, Color(col, col.a * 0.30))
 				c.draw_arc(o + Vector2(x, 1), 9.0, 0.0, TAU, 28, col, 2.4, true)
 				c.draw_circle(o + Vector2(x, 1), 2.6, col)
+		"home":
+			line.call([[-14, 14], [-14, -2], [0, -15], [14, -2], [14, 14], [-14, 14]])
+			line.call([[-4, 14], [-4, 3], [4, 3], [4, 14]], 1.8)
 		"ship":
 			line.call([[-19, 1], [-14, 11], [14, 11], [19, 1]], 3.0)
 			line.call([[0, 10], [0, -16]])

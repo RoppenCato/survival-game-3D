@@ -7,6 +7,9 @@ const WAKES := 190.0              ## metres from its middle: so far off its peop
 const SLEEPS := 280.0             ## and gone again
 const WARY := 4                   ## days a place is on its guard after a raid: a drawn blade is not needed then
 const MENDS := 12                 ## days until it has got back what it lost
+const WORD := 900.0               ## metres: so far word of it goes, and for so many days they are on their guard there too
+const HEARD := 2
+const OFF := 45.0                 ## metres from the shore he landed on: he is away with what he has
 
 static var P := {}
 static var at := Vector2.ZERO
@@ -15,8 +18,12 @@ static var _net: Variant = null
 static var _walled := {}          ## the places whose palisades stand in this world
 static var _look := 0.0
 static var _for := ""
+static var _shun := ""            ## he has just sailed from it: it does not begin again before he is far away
+static var _shore := Vector2.INF  ## where his ship lay when he went ashore
 
 static func start() -> void:
+	_shun = ""
+	_shore = Vector2.INF
 	RaidWall.start()
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
@@ -37,15 +44,39 @@ static func raise_walls() -> void:
 		RaidWall.build(row, at_)
 		if row.plan == "gate" and not row.has("gates"): RaidWall.hang(Rect2(at_, Vector2.ZERO).grow(110.0))
 		_walled[id] = RaidWall.gates.slice(had)
+	for q: Folk.Soul in Folk.list.duplicate(): if Play.S.get("hird", {}).has(q.more.get("id", "")): _away(q)      # whoever has gone with him does not stand at his old door as well
+
+## One of the village goes with him: he walks down to the ship and is aboard when it sails.
+static func leaves(id: String) -> void:
+	for q: Folk.Soul in Folk.list.duplicate():
+		if q.more.get("id", "") != id: continue
+		var p := Vector3(q.x, q.y, q.z)
+		var yaw := q.fig.global_rotation.y
+		_away(q)
+		if Ship.at() == null or p.distance_to(Main.it.hero.p) > 60.0: return
+		var f := Fellow.come(id, p.x, p.z)
+		f.b.p.y = p.y
+		f.b.yaw = yaw
+		Fellow.order = {"k": "ship"}
+		RaidLoot.ship = where_she_lies()
+		return
+
+## Where one stands by his ship: at her side on the shore. {at, r}, or null.
+static func where_she_lies() -> Variant:
+	var c: Variant = Ship.at()
+	if c == null: return null
+	var s: Variant = c.shore(c.K.half.x + 4.0, -1.0, 45.0 if c.on > 0.004 else 7.0)
+	if s == null: return RaidLoot.ship
+	return {"at": Vector3(s[0], Hull.ground(s), s[1]), "r": 5.5}
 
 static func tick(dt: float) -> void:
 	if not Grounds.on():
 		watch(dt)
 		if Raid.roused >= 0.0 and _souls.is_empty() and Raid.here != "": _they_run()
 	RaidWall.tick(dt)
+	UiRaidHud.tick(dt)
 	if Raid.here == "" and Fellow.crew.is_empty(): return
 	Raid.tick(dt)
-	UiRaidHud.tick(dt)
 
 ## In the game itself: which place he comes to, and which he has left.
 static func watch(dt: float) -> void:
@@ -55,8 +86,23 @@ static func watch(dt: float) -> void:
 	var h: Hero = Main.it.hero
 	var p := Vector2(h.p.x, h.p.z)
 	if Raid.here != "":
+		if Play.S.get("aboard", 0) == 3:
+			var c: Variant = Ship.at()
+			var off: float = Vector2(c.x, c.z).distance_to(_shore) if _shore != Vector2.INF else 0.0
+			if off > OFF and (RaidLoot.taken() or Raid.roused >= 0.0 or Raid.fallen.size() > 0):
+				_shun = Raid.here
+				Raid.away()
+				souls_back()
+				Raid.open()
+				Wits.net = null
+				return
+		elif Ship.at() != null and Vector2(Ship.at().x, Ship.at().z).distance_to(p) < 160.0:
+			var q: Variant = where_she_lies()
+			if q != null: RaidLoot.ship = q
+			_shore = Vector2(Ship.at().x, Ship.at().z)
 		if p.distance_to(at) > SLEEPS: Raid.gone_from()
 		return
+	if _shun != "" and p.distance_to(RaidPlaces.middle(_shun)) > SLEEPS: _shun = ""
 	if _task >= 0:
 		if WorkerThreadPool.is_task_completed(_task):
 			WorkerThreadPool.wait_for_task_completion(_task)
@@ -64,7 +110,7 @@ static func watch(dt: float) -> void:
 			_open(_for, _net)
 		return
 	for id: String in RaidPlaces.ids():
-		if p.distance_to(RaidPlaces.middle(id)) > WAKES: continue
+		if id == _shun or p.distance_to(RaidPlaces.middle(id)) > WAKES: continue
 		_for = id
 		P = RaidPlaces.of(id)
 		at = RaidPlaces.middle(id)
@@ -103,7 +149,7 @@ static func _open(id: String, net: Net) -> void:
 	RaidFire.learn(at, 110.0)
 	var been: Dictionary = {} if Grounds.on() else Play.S.get("guarded", {}).get(id, {})
 	var since: int = int(Play.S.day.n) - int(been.get("day", -99))
-	Raid.wary = since <= WARY
+	Raid.wary = since <= WARY or int(Play.S.day.n) - int(been.get("word", -99)) <= HEARD
 	Raid.plan = P.get("plan", "hunt")
 	if P.has("gather"): Raid.gather = _w(P.gather)
 	Raid.refuge = P.refuge.map(_w)
@@ -111,10 +157,11 @@ static func _open(id: String, net: Net) -> void:
 	if P.has("hill"): Raid.help = {"after": P.hill.after, "from": _w(P.hill.at), "men": P.hill.men}
 	var hour: float = Play.S.day.t
 	var night := hour < 5.0 or hour > 21.5
+	if Raid.wary and not night and Raid.plan == "gate": for g: Dictionary in Raid.gates: if not g.has("broken"): RaidWall.shut(g)
 	for g: Dictionary in Raid.gates:      # shut at dusk
 		if g.has("broken"): continue
 		if night: RaidWall.shut(g)
-		elif g.get("open", true): RaidWall.throw_open(g)
+		elif g.get("open", true) and not Raid.wary: RaidWall.throw_open(g)
 	if since <= MENDS: for q: Array in been.get("broken", []): WaysIn.off_already(q[0], q[1])
 	for q: Array in P.bars: if q.size() < 4 or night: WaysIn.bar(at.x + q[0], at.y + q[1], q[2])
 	# a place that has lost men is not the same the next day: they are fewer until it has mended
@@ -219,6 +266,9 @@ static func remember() -> void:
 	var broken: Array = [] if fresh else o.get("broken", [])
 	for d in Village.doors: if d.held == "gone" and Vector2(d.x, d.z).distance_to(at) < 130.0 and not broken.any(func(q: Array) -> bool: return Vector2(q[0], q[1]).distance_to(Vector2(d.x, d.z)) < 0.5): broken.append([snappedf(d.x, 0.01), snappedf(d.z, 0.01)])
 	var men: int = Raid.fallen.filter(func(q: Dictionary) -> bool: return q.get("bore", false)).size()
+	if RaidLoot.taken() or men > 0:      # word of it reaches the next places
+		for id: String in RaidPlaces.ids():
+			if id != Raid.here and RaidPlaces.middle(id).distance_to(at) < WORD: Play.S.guarded.get_or_add(id, {}).word = int(Play.S.day.n)
 	o.merge({"day": int(Play.S.day.n), "gone": gone, "broken": broken, "dead": men + (0 if fresh else int(o.get("dead", 0)))}, true)
 
 ## What people hide they hide behind a bed. Which beds, and how much, is another thing every time; the others hold nothing.

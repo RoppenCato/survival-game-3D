@@ -5,16 +5,28 @@ class_name RaidGround
 const BOARD := "raid"
 const WATER := "south"
 
-static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "sea", "crew": 0, "arms": "sword", "wear": "leather", "hard": "game"}      ## what is chosen on the board
+## What is chosen on the board. crew: the ids of those who go with him; kit: how they are armed (Fellow.kind_of); arms: what he has with him, the first in his hand.
+static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "sea", "crew": [], "kit": "own", "arms": ["ironSword", "raidAxe", "elmBow", "torch"], "shield": true, "wear": "leather", "hard": "game"}
 static var _told := false
 
 static func begin() -> void:
 	if not _told:      # the command line counts once; after that the board does
 		_told = true
-		for k: String in ["place", "hour", "sky", "by", "crew", "arms", "wear", "hard"]:
-			if Main.it.args.has(k): O[k] = float(Main.it.args[k]) if k == "hour" else int(Main.it.args[k]) if k == "crew" else Main.it.args[k]
+		for k: String in ["place", "hour", "sky", "by", "crew", "kit", "arms", "wear", "hard"]:
+			if not Main.it.args.has(k): continue
+			var v: String = str(Main.it.args[k])
+			match k:
+				"hour": O.hour = float(v)
+				"crew": O.crew = everybody().slice(0, int(v))
+				"arms":
+					O.arms = [ARMS.get(v, ARMS.sword)[0]] + ["raidAxe", "elmBow", "torch", "ironSword"].filter(func(it: String) -> bool: return it != ARMS.get(v, ARMS.sword)[0]).slice(0, 3)
+					O.shield = ARMS.get(v, ARMS.sword)[1]
+				_: O[k] = v
 	lay()
 	if UiRaid.fresh and not Main.it.args.has("bot") and not Main.it.args.has("looks") and not Main.it.args.has("play"): UI.open(BOARD)
+
+## The twelve who may go with him, as Lorne, LD has them.
+static func everybody() -> Array: return Text.file("waters").get("fellows", []).map(func(q: Dictionary) -> String: return q.id)
 
 ## The place as it is chosen, from the beginning, in the world that stands.
 static func lay() -> void:
@@ -45,29 +57,24 @@ static func lay() -> void:
 	Play.wear()
 	UI.dirty()
 
-## What he has with him, as it is chosen.
-const ARMS := {"sword": ["ironSword", "shield"], "axe": ["flintAxe", "shield"], "spear": ["flintSpear", "shield"], "dane": ["daneAxe", ""], "bow": ["elmBow", ""], "knife": ["seax", ""]}
+## What he has with him, as it is chosen. From the command line a word stands for a weapon and whether he has a shield with it.
+const ARMS := {"sword": ["ironSword", true], "axe": ["raidAxe", true], "spear": ["raidSpear", true], "dane": ["daneAxe", false], "bow": ["elmBow", false], "knife": ["seax", false]}
 
 static func _arm() -> void:
 	Play.S.gear = Arena.WEAR.get(O.wear, Arena.WEAR.leather).duplicate()
-	var a: Array = ARMS.get(O.arms, ARMS.sword)
-	Play.S.slots[0] = {"it": a[0], "n": 1}
-	if a[1] != "": Play.S.gear.shield = a[1]
-	Play.S.slots[1] = {"it": "stoneAxe" if a[0] != "flintAxe" else "ironSword", "n": 1}
-	Play.S.slots[2] = {"it": "elmBow" if a[0] != "elmBow" else "ironSword", "n": 1}
-	Play.S.slots[3] = {"it": "torch", "n": 1}
-	Play.S.slots[4] = {"it": "venison", "n": 3}
+	if O.shield: Play.S.gear.shield = "shield"
+	for i in O.arms.size(): Play.S.slots[i] = {"it": O.arms[i], "n": 4 if O.arms[i] == "throwAxe" else 1}
+	Play.S.slots[O.arms.size()] = {"it": "venison", "n": 3}      # a dog takes a bite of it
 	Play.S.gear.quiver = "quiver"
 	Play.S.flints = 40
 	Play.S.hp = Play.max_hp()
 
-## His fellows, as many as are chosen, in the order Lorne, LD has them.
+## Those who go with him.
 static func _crew(at: Vector3, yaw: float) -> void:
-	var L: Array = Text.file("waters").get("fellows", [])
-	for i in mini(int(O.crew), L.size()):
-		var a: float = yaw + PI + (i - (int(O.crew) - 1) / 2.0) * 0.5
+	for i in O.crew.size():
+		var a: float = yaw + PI + (i - (O.crew.size() - 1) / 2.0) * 0.5
 		var p := RaidSite._free(Vector2(at.x + sin(a) * (2.2 + i % 2), at.z + cos(a) * (2.2 + i % 2)), 7.0)
-		Fellow.come(L[i].id, p.x, p.y).b.yaw = yaw
+		Fellow.come(O.crew[i], p.x, p.y, {"kind": Fellow.kind_of(Hird.about(O.crew[i]), O.kit, i)}).b.yaw = yaw
 
 ## The chosen place, or the same one again.
 static func go() -> void:
@@ -97,6 +104,7 @@ static func _moor() -> void:
 ## The raid is over: the board, with how it went.
 static func closed() -> void:
 	UiRaid.fresh = true
+	UiRaid.went = true
 	if not Main.it.args.has("bot"): UI.open(BOARD)
 
 static func tick(dt: float) -> void:

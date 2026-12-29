@@ -464,6 +464,7 @@ func _frame(real: float) -> void:
 	Arena.tick(dt)
 	Grounds.tick(dt)
 	RaidSite.tick(dt)
+	Hird.tick(dt)
 	Gather.tick(dt)
 	bits.tick(real, hero.p)
 	Glow.tick(real)

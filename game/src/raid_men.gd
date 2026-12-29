@@ -109,6 +109,7 @@ func hears(at: Vector3, what: String) -> void:
 		if mood != "look": _wonder()
 		doubt = maxf(doubt, 0.6)
 	elif what in Raid.LOUD: _rouse_in(b.rng.randf_range(0.6, 1.2))
+	elif not Raid.threat(): spot = Vector2.INF      # somebody goes by, as people do
 	else:
 		doubt = minf(0.9, doubt + 0.34)
 		if mood == "calm": _wonder()
@@ -239,11 +240,12 @@ func _look(dt: float) -> void:
 	var best: Variant = null
 	var most := 0.0
 	var h: Hero = Main.it.hero
-	if not h.down:
+	var peace := mood != "roused" and not Raid.threat()
+	if not h.down and not peace:
 		most = sees(h.p, Fight.sneaking(), Fight.torch_lit())
 		if most > 0.0: best = h
 	for q: Wits in all:
-		if q.b.team == b.team or not q.b.alive: continue
+		if q.b.team == b.team or not q.b.alive or peace: continue
 		var k := sees(q.b.p, Fight.sneaking() and q.foe == null, false)
 		if k > most:
 			most = k
@@ -256,7 +258,7 @@ func _look(dt: float) -> void:
 		return
 	spot = Vector2(best.p.x, best.p.z)
 	if mood != "roused":
-		doubt += dt / lerpf(SLOW, QUICK, most)
+		doubt += dt / lerpf(SLOW, QUICK, most) * (1.7 if Raid.wary else 1.0)
 		if doubt >= 1.0: rouse_him(true)
 		elif mood == "calm" and doubt > 0.22: _wonder()
 	if mood == "roused":

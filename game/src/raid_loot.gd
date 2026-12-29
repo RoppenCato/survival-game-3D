@@ -73,6 +73,11 @@ static func home() -> int:
 	var n := value(got) + value(safe)
 	for g: Dictionary in great: if g.stowed: n += int(GREAT[g.k].worth)
 	return n
+## Of small things, by what they are.
+static func small() -> Dictionary:
+	var o := safe.duplicate()
+	for it: String in got: o[it] = int(o.get(it, 0)) + int(got[it])
+	return o
 static func taken() -> bool: return home() > 0
 
 # ---------------------------------------------------------------- in his arms
@@ -117,6 +122,7 @@ static func stow() -> void:
 	if g == null or not at_ship(): return
 	g.by = null
 	g.stowed = true
+	_under_deck(g.k)
 	if g.node: g.node.visible = false
 	Snd.at("loot_heavy", ship.at, 0.9)
 	Fight._burden(false)
@@ -125,8 +131,43 @@ static func stow() -> void:
 static func stowed(g: Dictionary) -> void:
 	g.by = null
 	g.stowed = true
+	_under_deck(g.k)
 	if g.node: g.node.visible = false
 	Snd.at("loot_heavy", ship.at, 0.9)
+
+# ---------------------------------------------------------------- in his ship, and what it is at home
+
+## What a great thing holds, when it is carried ashore again and opened.
+const HOLDS := {"chest": {"silver": 14}, "barrel": {"smokedFish": 6, "salt": 3}, "sack": {"apple": 9}, "crate": {"copperBar": 3}, "bale": {"cloth": 6}, "ham": {"roastBoar": 5}, "cross": {"silver": 20}, "bell": {"bell": 1}}
+const HEAP := {"chest": "chest", "barrel": "barrel", "sack": "sackPile", "crate": "crate2", "bale": "sackPile", "ham": "sackPile", "cross": "crate2", "bell": "crate2"}      ## how it looks among her cargo
+
+static func _under_deck(k: String) -> void:
+	if Grounds.on() or Ship.at() == null: return
+	Ship.at().rec.get_or_add("loot", []).append(k)
+	_heap()
+
+static func _heap() -> void: Ship.hold(Ship.at().rec.get("loot", []).map(func(k: String) -> String: return HEAP[k]))
+
+## He sails: what one of his fellows was just carrying down to the ship is aboard too.
+static func all_aboard() -> void:
+	for g: Dictionary in great: if g.by is Fellow and ship != null and g.at.distance_to(ship.at) < 12.0: stowed(g)
+
+## At his ship, wherever nobody is after him: what lies in her is brought ashore and opened, all of it at once.
+static func _unload(add: Callable, p: Vector3) -> void:
+	var c: Variant = Ship.at()
+	if Grounds.on() or c == null or Raid.here != "" or c.rec.get("loot", []).is_empty() or Vector2(c.x - p.x, c.z - p.z).length() > c.M.L * 0.5 + 4.0: return
+	var q: Vector2 = c.beside(0.0, 0.0)
+	add.call("Bring the loot ashore", q.x, c.y + 1.4, q.y, 0.2, _ashore.bind(c))
+
+static func _ashore(c: Variant) -> void:
+	var all := {}
+	for k: String in c.rec.loot: for it: String in HOLDS[k]: all[it] = int(all.get(it, 0)) + int(HOLDS[k][it])
+	c.rec.loot = []
+	Ship.hold([])
+	Snd.at("loot_heavy", Main.it.hero.p, 1.0)
+	Main.it.hero.act("pickup", {"track": "pick", "dur": 0.9, "hit": 0.6, "k": 12.0, "root": true})
+	for it: String in all: if Play.ITEM.has(it): Play.give(it, all[it])
+	Play.save()
 
 ## He fell: what he had on him from here is gone, what is aboard is not.
 static var _lost := 0
@@ -176,6 +217,7 @@ static func carry(p: Vector3) -> Variant:
 
 ## What there is to take by him, as Play.what gathers it.
 static func what(add: Callable, p: Vector3) -> void:
+	_unload(add, p)
 	WaysIn.what(add, p)
 	Fellow.what(add, p)
 	RaidFire.what(add, p)
@@ -184,7 +226,7 @@ static func what(add: Callable, p: Vector3) -> void:
 		if not c.open and c.at.distance_to(p) < (1.5 if c.has("hidden") else SIGHT): add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
 	for g: Dictionary in great:
 		if g.by == null and not g.stowed and not g.get("ash", false) and g.at.distance_to(p) < SIGHT: add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
-	if ship != null and at_ship() and Raid.sailable(): add.call(_sail(), ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)
+	if Grounds.on() and ship != null and at_ship() and Raid.sailable(): add.call(_sail(), ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)
 
 static func _sail() -> String:
 	var L := Fellow.left_behind()

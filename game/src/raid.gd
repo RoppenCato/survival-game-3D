@@ -103,6 +103,11 @@ static func folk(x: float, z: float, o := {}) -> RaidFolk:
 	_all += 1
 	return m
 
+## Whether he comes as an enemy, to whoever sees him: always in a trial and where they know him or are awake; else with a blade in his hand, with something of theirs in his arms, or with armed men ashore. Else he is a
+## stranger on the path, and a town at peace lets him walk in.
+static func threat() -> bool:
+	return Grounds.on() or wary or roused >= 0.0 or Fight.armed() or RaidLoot.held() != null or Fellow.order.k != "ship" and Fellow.standing().size() > 0
+
 ## Those of them who bear arms.
 static func fighters() -> Array: return men.filter(func(m: RaidMen) -> bool: return not m is RaidFolk)
 
@@ -236,6 +241,7 @@ static func sailable() -> bool: return here != "" and not Main.it.hero.down
 
 static func away() -> void:
 	if not sailable(): return
+	RaidLoot.all_aboard()
 	for f: Fellow in Fellow.left_behind():
 		lost.append(f.name_)
 		if f.id != "": Hird.lose(f.id)
@@ -244,9 +250,13 @@ static func away() -> void:
 	_close("away")
 
 static func _close(how: String) -> void:
-	last = {"place": here, "how": how, "home": RaidLoot.home() if how == "away" else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - fighters().size(), "men": _men, "roused": roused >= 0.0, "with": Fellow.crew.size(), "lost": lost.duplicate()}
+	var home := how == "away"
+	last = {"place": here, "how": how, "home": RaidLoot.home() if home else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - fighters().size(), "men": _men, "roused": roused >= 0.0, "with": Fellow.crew.size(), "lost": lost.duplicate(),
+		"small": RaidLoot.small() if home else {}, "great": RaidLoot.great.map(func(g: Dictionary) -> Array: return [g.k, home and g.stowed]),
+		"crew": Fellow.crew.map(func(f: Fellow) -> Array: return [f.name_ if f.name_ else str(f.b.K.n), "lost" if lost.has(f.name_) else "hurt" if f.mood == "down" or f.b.hp < f.b.most * 0.5 else "whole"])}
 	here = ""
 	if Grounds.on(): RaidGround.closed()
+	elif how == "away": UiRaidHud.reckon()
 
 ## He is far from it again, on foot or by sea, and it goes to sleep: in the game it remembers.
 static func gone_from() -> void:
