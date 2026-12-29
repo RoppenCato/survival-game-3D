@@ -278,7 +278,7 @@ static func _next_point(by: int) -> void:
 	if is_brush(k) or ghost == null or ghost.gap != null: return
 	if Points.pick < 0:
 		turned = ghost.a
-		Points.begin(ghost)
+		Points.begin(ghost, Snap._last[1], Snap._last[2])
 	else: Points.next(Build.KIND[k], by)
 	_wait = 1
 	Snd.say("tap", 0.35, 1.15)

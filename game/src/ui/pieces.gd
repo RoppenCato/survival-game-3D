@@ -168,8 +168,14 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 	var brush := Builder.is_brush(Builder.k)
 	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["F", "The same"], ["Del", "Take away"], ["B", "Done"]]
 	if not brush: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
+	var side := plate.end.x + 34.0
+	var most := 0.0
 	for i in rows.size():
-		var at := Vector2(plate.end.x + 34.0 + (i / 3) * 104.0, plate.position.y + 14.0 + (i % 3) * 29.0)
+		if i % 3 == 0 and i:      # the next column stands clear of the widest of this one
+			side += most + 18.0
+			most = 0.0
+		most = maxf(most, 0.80 * (maxf(UiLook.key(c, rows[i][0], Vector2.ZERO, 0.0, true), 27.0) + 2.0 + UiLook.wide(rows[i][1], 19, UiLook.medium)))
+		var at := Vector2(side, plate.position.y + 14.0 + (i % 3) * 29.0)
 		c.draw_set_transform(at, 0.0, Vector2(0.80, 0.80))
 		var kw := UiLook.key(c, rows[i][0], Vector2.ZERO, 0.0, true)
 		UiLook.key(c, rows[i][0], Vector2(maxf(kw, 27.0) / 2.0 - 8.0, 0), 0.92)

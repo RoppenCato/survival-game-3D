@@ -175,6 +175,7 @@ static func pages() -> Array:
 # ---- what stands over their heads: ! something to ask, ? something to give ----
 
 static func marks() -> Array:
+	if Grounds.on() or Arena.here: return []
 	var over := {}
 	var small := Tasks.marks()
 	for q in all():

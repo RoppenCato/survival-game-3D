@@ -74,10 +74,12 @@ static func word(K: Build.Kind, i: int, a: float, yaw: float) -> String:
 	var deep := absf((turn * Vector3(half.x, 0, 0)).dot(away)) + absf((turn * Vector3(0, 0, half.z)).dot(away))
 	var side := "" if wide < 0.2 or absf(w.dot(right)) < wide * 0.4 else "right" if w.dot(right) > 0.0 else "left"
 	var far := "" if deep < 0.2 or absf(w.dot(away)) < deep * 0.4 or tall and wide > deep else "far" if w.dot(away) > 0.0 else "near"
+	if up == "middle" and (side or far): up = ""
 	var words := [up, far, side].filter(func(x: String) -> bool: return x != "")
 	if words.is_empty(): return "middle"
 	var corner := (1 if far else 0) + (1 if side else 0) + (1 if up == "top" or up == "foot" and half.x + half.z > 0.3 else 0) > 1
 	if words == ["foot"] or words == ["top"] or words == ["middle"]: return words[0]
+	if K.fam in ["B", "I", "K", "P"]: return " ".join(words) + " end"
 	return " ".join(words) + (" corner" if corner else " end" if wide > 0.2 and deep < 0.2 and not tall else " edge")
 
 # ---------------------------------------------------------------- Q
@@ -87,8 +89,8 @@ static func auto() -> void:
 	goes = null
 	to = null
 
-## He takes it by hand as it stands now: by the point of it that lies nearest to a point of what stands.
-static func begin(g: Snap.Ghost) -> void:
+## He takes it by hand as it stands now: by a point of it that lies at a point of what stands, the one nearest his look (o, d) if there are several.
+static func begin(g: Snap.Ghost, o := Vector3.ZERO, d := Vector3.DOWN) -> void:
 	var K: Build.Kind = Build.KIND[g.k]
 	var X := Transform3D(Basis(Vector3.UP, g.a), g.at())
 	var L := of(K)
@@ -98,11 +100,13 @@ static func begin(g: Snap.Ghost) -> void:
 	to = null
 	for i in L.size():
 		var w := X * L[i]
+		var aside := ((w - o) - d * (w - o).dot(d)).length() * 0.02      # it says only which of those that meet
 		for p in Build.near(w.x, w.z, 3.0):
 			for q in of(p.K):
-				var d := (p.X * q).distance_to(w)
-				if d < m - 0.01:
-					m = d
+				var e := (p.X * q).distance_to(w)
+				e = (0.0 if e < 0.02 else e) + aside
+				if e < m:
+					m = e
 					pick = i
 					goes = p.X * q
 					to = p

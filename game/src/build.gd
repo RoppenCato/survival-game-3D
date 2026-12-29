@@ -312,7 +312,7 @@ static func rests_on_ground(p: Piece) -> bool:
 ## The rock, the stump or whatever it is that bears a piece, or null. A floor may lie with its middle on it and its corners free.
 static func _on_rock(p: Piece) -> Bed.Lump:
 	if p.K.fam == "I" or p.K.corner == 3: return null
-	for L: PackedVector3Array in [p.K.s, p.K.m]:
+	for L: PackedVector3Array in [p.K.s, p.K.m, MIDDLE if p.K.fam in ["E", "B"] else PackedVector3Array()]:
 		for q in L:
 			if q.y > 0.5: continue
 			var w := p.X * q
@@ -409,6 +409,7 @@ static func _bring_down(down: Array[Piece]) -> void:
 		p.t = []
 		if p.K.deck or p.k in SHELVES: _things_near(p.at)
 
+static var MIDDLE := PackedVector3Array([Vector3.ZERO])
 const FLAT := ["rug", "bearRug"]
 const UNDER := ["seat", "elmBench"]      ## these are pushed in under a table
 

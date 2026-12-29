@@ -735,10 +735,10 @@ static func _over_rock(K: Build.Kind, g: Ghost, at: Sight) -> float:
 			var w := b * Vector3(half.x * (i - (wide - 1) / 2.0) * 0.4, 0, half.y * (j - (deep - 1) / 2.0) * 0.4)
 			L.append(Bed.top(g.x + w.x, g.z + w.z))
 	L.sort()
-	var most := L[-1 - L.size() / 8]
+	var most := L[-1 - (1 if L.size() > 5 else 0)]
 	if most < -1e8: return at.y if at.rock != null else -1e9
 	if K.fam in ["W", "E"]: return maxf(L[wide / 2], most - 0.30)
-	return most - (0.02 if K.fam == "P" else Bed.POKES * 0.8 if K.fam != "" else 0.05)
+	return most - (0.02 if K.fam == "P" else 0.04)
 
 static func _against_wall(K: Build.Kind, g: Ghost, at: Sight, him: Vector3) -> void:
 	var deep := K.box_half[0].z
