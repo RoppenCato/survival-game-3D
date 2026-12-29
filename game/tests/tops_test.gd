@@ -45,19 +45,19 @@ func _inside() -> void:
 		var L: Dictionary = d.lot
 		var from := Vector3(d.x, 0, d.z - 1.4)
 		var room = Houses.room_at(from.x, from.z)
-		if room == null or main.args.has("at") and absf(L.x - float(main.args.at)) > 1.0: continue
+		if room == null or main.args.has("at") and absf(L.x - float(main.args.at)) > 4.0: continue
 		n += 1
 		var up := ""
-		for way in 12:
-			from.y = Build.deck(from.x, from.z, Land.height(from.x, from.z) + 0.6)
-			from.y = maxf(from.y, Land.height(from.x, from.z))
-			h().place(from, way * TAU / 12)
-			main.view.yaw = way * TAU / 12
+		seed(n)
+		for way in 14:
+			from.y = maxf(Build.deck(from.x, from.z, Land.height(from.x, from.z) + 0.6), Land.height(from.x, from.z))
+			h().place(from, way * TAU / 14)
+			main.view.yaw = way * TAU / 14
 			await step(4)
-			for i in 260:
+			for i in 420:      # to a wall, then to and fro along it and into the corners
 				key(KEY_W)
-				if i == 90: main.view.yaw += 1.2      # along the wall he has come to
-				if i == 170: tap(KEY_SPACE)
+				if i > 70 and i % 24 == 0: main.view.yaw += randf_range(-1.7, 1.7)
+				if i % 97 == 96: tap(KEY_SPACE)
 				await step()
 				if absf(h().p.x - L.x) > L.w / 2.0 or absf(h().p.z - L.z) > L.d / 2.0: break      # out by the door
 				if h().on and h().on.name.begins_with("bR"):
