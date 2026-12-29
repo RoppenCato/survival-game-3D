@@ -27,6 +27,7 @@ func play() -> void:
 	else:
 		Arena.start()
 		at = Vector2(Arena.at.x, Arena.at.z)
+	if Cave.it: Cave.it.wolves.clear()
 	for b: Foe in Beasts.list.duplicate(): Beasts.gone(b)
 	f = Fig.beast(a.get("who", "troll_brute"))
 	Trolls.dress(f)

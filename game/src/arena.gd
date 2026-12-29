@@ -6,6 +6,8 @@ extends Node3D
 
 static var R := 11.0         ## how wide the ring is: a troll needs more room than men do (KIND.room)
 const KINDS := [["farmer", "Farmer"], ["axeman", "Axeman"], ["spearman", "Spearman"], ["sword", "Swordsman"], ["archer", "Archer"], ["berserk", "Berserker"], ["captain", "Captain"], ["wolf", "Wolf"], ["boar", "Boar"], ["bear", "Bear"]]
+## The trolls have a row of their own on the board. With them the ring is wider, and it is night: the day makes stones of them.
+const TROLLS := [["brute", "The brute"]]
 const SETS := [["One man", {"axeman": 1}], ["Two farmers", {"farmer": 2}], ["Axe and spear", {"axeman": 1, "spearman": 1}], ["Two and a bow", {"sword": 1, "axeman": 1, "archer": 1}],
 	["A ship's crew", {"captain": 1, "axeman": 2, "spearman": 1, "archer": 1}], ["The pack", {"wolf": 4}]]
 const ROUNDS := [{"farmer": 1}, {"wolf": 2}, {"farmer": 2}, {"axeman": 1}, {"wolf": 3}, {"spearman": 1, "farmer": 1}, {"sword": 1}, {"axeman": 1, "archer": 1}, {"berserk": 1}, {"wolf": 4}, {"sword": 1, "spearman": 1, "farmer": 1}, {"bear": 1}, {"captain": 1, "axeman": 1, "archer": 1}]
@@ -202,7 +204,7 @@ func _torches(on: bool) -> void:
 		var f := Flame.make(0.42)
 		f.position = p + Vector3(0, 1.9, 0)
 		add_child(f)
-		_fires.append([f, Lights.source(p + Vector3(0, 2.3, 0), 1.1, 13.0, Lights.FIRE, 0.0)])
+		_fires.append([f, Lights.source(p + Vector3(0, 2.3, 0), 2.2, 19.0, Lights.FIRE, 0.0)])
 
 func _exit_tree() -> void:
 	for q: Array in _fires: Lights.drop(q[1])

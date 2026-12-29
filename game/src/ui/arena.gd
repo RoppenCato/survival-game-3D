@@ -3,15 +3,16 @@ extends UiPanel
 ## The arena's board (Robin, 2026-12-28: "Update the arena so I can try combat with other humans to get a feel"): whom he meets, what he has and wears, how hard they are, all seen at once.
 ## A press on a man brings one more of him, the right button takes one away. It comes up when the arena is chosen on the start screen, and on Esc in the ring; Enter begins, and fights again.
 
-const FOE := Vector2(104, 128)
+const FOE := Vector2(104, 100)
 const ARM := Vector2(74, 74)
 const W := 1180.0
-const H := 812.0
+const H := 864.0
+const D := 52.0              ## what the trolls' row takes
 ## The weapons lie by their kind, in two rows of three heaps that stand under each other.
 const HEAPS := [["Blades", ["woodSword", "ironSword", "longSword", "seax"]], ["Axes", ["stoneAxe", "flintAxe", "raidAxe", "daneAxe", "throwAxe"]], ["In the other hand", ["torch", "shield"]],
 	["Spears", ["stoneSpear", "flintSpear", "raidSpear"]], ["Clubs", ["cudgel", "morningStar", "maul"]], ["Bows", ["bow", "elmBow", "crossbow"]]]
 const L := 40.0              ## from the board's edge
-const SEEN := Vector2(96, 98)      ## his picture on the tile
+const SEEN := Vector2(96, 74)      ## his picture on the tile
 const MOST := 8              ## in the ring at once
 const HARDS := [["still", "They stand still"], ["mild", "Mild"], ["game", "As in the game"], ["fierce", "Fierce"]]
 const WEARS := [["rags", "Rags"], ["leather", "Leather"], ["wolf", "Wolf-skin"], ["bear", "The bear cape"]]
@@ -27,8 +28,8 @@ var _words: Array = []       ## the same for the heaps of weapons
 func build() -> void:
 	dim = 0.34
 	_show = UiSlate.on(self, _paint)
-	for i in Arena.KINDS.size():
-		var k: String = Arena.KINDS[i][0]
+	for q: Array in Arena.KINDS + Arena.TROLLS:
+		var k: String = q[0]
 		_tile(k, FOE, _paint_foe, _more.bind(k), _less.bind(k))
 	for s: Array in Arena.SETS:
 		var b := button(self, s[0], func() -> void:
@@ -75,8 +76,9 @@ func _bake() -> void:
 		for b in _tiles: if _faces.has(b.get_meta("k")): b.get_child(0).texture = _faces[b.get_meta("k")]
 		return
 	var stand := []
-	for i in Arena.KINDS.size():
-		var k: String = Arena.KINDS[i][0]
+	var all := Arena.KINDS + Arena.TROLLS
+	for i in all.size():
+		var k: String = all[i][0]
 		var b := Arena.put(k, Arena.at.x - 8.0 + (i % 5) * 4.0, Arena.at.z - 7.0 + (i / 5) * 8.0, i)
 		b.dummy = true
 		b.st = "rest"
@@ -87,8 +89,8 @@ func _bake() -> void:
 		var v: SubViewport = two[0]
 		v.size = Vector2i(SEEN * UiPieces.cell(100.0) / 100.0)
 		add_child(v)
-		var far: float = {"bear": 5.7, "boar": 3.9, "wolf": 4.0}.get(k, 3.4)
-		var at_ := b.p + Vector3(0, {"bear": 0.85, "boar": 0.42, "wolf": 0.5}.get(k, 1.32), 0)
+		var far: float = {"bear": 5.7, "boar": 3.9, "wolf": 4.0}.get(k, b.K.tall * 2.3 if b is Troll else 3.4)
+		var at_ := b.p + Vector3(0, {"bear": 0.85, "boar": 0.42, "wolf": 0.5}.get(k, b.K.tall * 0.54 if b is Troll else 1.32), 0)
 		var a: float = b.yaw + (0.75 if far > 3.5 else 0.42)
 		two[1].far = far + 2.5
 		two[1].look_at_from_position(at_ + Vector3(sin(a), 0.10, cos(a)) * far, at_)
@@ -118,25 +120,28 @@ func _at() -> Vector2: return ((size - Vector2(W, H)) / 2.0).round()
 
 func _lay_out() -> void:
 	var o := _at()
-	_heads = [["Against", o + Vector2(L, 52)], ["In hand, up to six", o + Vector2(L, 280)], ["On him", o + Vector2(L, 538)], ["They are", o + Vector2(L + 560, 538)],
-		["So many strike at once", o + Vector2(L, 618)], ["And", o + Vector2(L + 560, 618)]]
+	_heads = [["Against", o + Vector2(L, 52)], ["Trolls, by night", o + Vector2(L, 185)], ["In hand, up to six", o + Vector2(L, 280 + D)], ["On him", o + Vector2(L, 538 + D)], ["They are", o + Vector2(L + 560, 538 + D)],
+		["So many strike at once", o + Vector2(L, 618 + D)], ["And", o + Vector2(L + 560, 618 + D)]]
 	var x := o.x + L
+	var by: float = FOE.x + (W - 2.0 * L - FOE.x * Arena.KINDS.size()) / (Arena.KINDS.size() - 1.0)
 	for b in _tiles:
 		if b.size.x < 100.0: continue
-		b.position = Vector2(x, o.y + 64)
-		x += FOE.x + (W - 2.0 * L - FOE.x * Arena.KINDS.size()) / (Arena.KINDS.size() - 1.0)
-	x = o.x + L
+		var i := Arena.TROLLS.find_custom(func(q: Array) -> bool: return q[0] == b.get_meta("k"))
+		b.position = Vector2(x, o.y + 64) if i < 0 else o + Vector2(L + i * by, 192)
+		x += by
+	var at_ := Vector2(L + 7.0 * by, 180)      # the ready-made sets, in the room beside the trolls
 	for b in _sets:
 		b.reset_size()
-		b.position = Vector2(x, o.y + 206)
-		x += b.size.x + 8.0
+		if at_.x + b.size.x > W - L: at_ = Vector2(L + 7.0 * by, at_.y + 39.0)
+		b.position = o + at_
+		at_.x += b.size.x + 6.0
 	x = o.x + L
 	_words = []
 	var had := []
 	for i in HEAPS.size() + 1:
 		var last_ := i == HEAPS.size()
 		var from: float = x + [0.0, 380.0, 836.0][i % 3]
-		var y := o.y + (290.0 if i < 3 else 400.0)
+		var y := o.y + (290.0 if i < 3 else 400.0) + D
 		if not last_: _words.append([HEAPS[i][0], Vector2(from, y + 17.0)])
 		else: from += 4.0 * (ARM.x + 6.0)      # one the board does not know yet lies behind the rest
 		for b in _tiles:
@@ -146,7 +151,7 @@ func _lay_out() -> void:
 			b.position = Vector2(from + (0 if last_ else HEAPS[i][1].find(k)) * (ARM.x + 6.0), y + 24.0)
 			if last_: from += ARM.x + 6.0
 	for i in _chips.size():
-		_chips[i].position = o + [Vector2(L, 548), Vector2(L + 560, 548), Vector2(L, 628), Vector2(L + 560, 628)][i]
+		_chips[i].position = o + [Vector2(L, 548 + D), Vector2(L + 560, 548 + D), Vector2(L, 628 + D), Vector2(L + 560, 628 + D)][i]
 		_chips[i].size = Vector2(540, 40)
 	_fight.position = o + Vector2(W - L - 300, H - 98)
 	_fight.size = Vector2(300, 62)
@@ -209,8 +214,8 @@ func _paint(c: Control) -> void:
 	UiLook.write(c, "The arena", Vector2(o.x + W / 2.0, o.y + 12.0), 26, UiLook.GOLD, UiLook.bold, 0.5)
 	for q: Array in _heads: UiLook.write(c, q[0], q[1], 18, UiLook.OCHRE, UiLook.bold)
 	for q: Array in _words: UiLook.write(c, q[0], q[1], 16, UiLook.DIM, UiLook.italic)
-	for y: float in [254.0, 512.0, 684.0]: c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
-	if Arena.last: UiLook.write(c, Arena.last, Vector2(o.x + W / 2.0, o.y + 704.0), 17, UiLook.DIM, UiLook.italic, 0.5)
+	for y: float in [254.0 + D, 512.0 + D, 684.0 + D]: c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
+	if Arena.last: UiLook.write(c, Arena.last, Vector2(o.x + W / 2.0, o.y + 704.0 + D), 17, UiLook.DIM, UiLook.italic, 0.5)
 
 func _paint_foe(b: Button, k: String) -> void:
 	var n: int = Arena.O.who.get(k, 0)
@@ -218,7 +223,7 @@ func _paint_foe(b: Button, k: String) -> void:
 	UiLook.nine(b, "slot", Rect2(Vector2.ZERO, FOE), Color(1.35, 1.28, 1.15) if over else Color.WHITE)
 	var a := Color.WHITE if n or over else Color(1, 1, 1, 0.8)
 	b.get_child(0).modulate = a
-	UiLook.write(b, Arena.KINDS.filter(func(q: Array) -> bool: return q[0] == k)[0][1], Vector2(FOE.x / 2.0, FOE.y - 13.0), 17, UiLook.BRIGHT if n else UiLook.CREAM if over else UiLook.DIM, UiLook.medium, 0.5)
+	UiLook.write(b, (Arena.KINDS + Arena.TROLLS).filter(func(q: Array) -> bool: return q[0] == k)[0][1], Vector2(FOE.x / 2.0, FOE.y - 9.0), 16, UiLook.BRIGHT if n else UiLook.CREAM if over else UiLook.DIM, UiLook.medium, 0.5)
 	if n:
 		b.draw_rect(Rect2(Vector2.ZERO, FOE).grow(-1.5), UiLook.GOLD, false, 2.4)
 		UiLook.write(b, str(n), Vector2(FOE.x - 10.0, 28.0), 26, UiLook.GOLD, UiLook.bold, 1.0, 2.4)
