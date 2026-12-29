@@ -770,6 +770,7 @@ static func _parried(b: Foe, u: Vector3) -> void:
 	Edge.strike(at, 1.0)
 	Bits.burst("spark", at, 20, 0.0, 1.2, -u * 1.2)
 	Foes.falter(Foes.WAYS.shock, Foes.WAYS.shock_t, b)
+	Feats.parried(b)
 	RuneCombat.parried(b)
 	Fight.ask(UI, "flash", ["parry"])
 
@@ -909,6 +910,7 @@ static func killed(b: Foe) -> void:
 	if b.by_him: Fight.ask(Play, "did", ["killed:" + ("oldman" if b.k == "bear" else b.k)])
 	stat.killed += 1
 	if b.by_him: RuneCombat.fell(b)
+	if b.by_him: Feats.fell(b)
 
 # ---------------------------------------------------------------- the bow: let go, the arrow flies and drops, and stays where it strikes
 
@@ -1519,7 +1521,7 @@ static var _next_cut := []
 
 static func _cut_up(t: Dictionary) -> void:
 	var b: Foe = t.b
-	var kind := b.k
+	var kind := Butchery.kind(b)
 	var gives: Dictionary = Data.items().CUTS[kind]
 	Beasts.spent(b)
 	_table = {}

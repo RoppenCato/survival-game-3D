@@ -8,10 +8,10 @@ extends Node3D
 ## They call: Builder.choose(k), Builder.put_in(i, k), Builder.close_board(); the board says in Builder.over which piece the pointer is on.
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
+	["Out of doors", ["fence", "wattle", "stoneW", "prowP", "rail", "pier", "lampP", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
-	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "rug", "bearRug"]],
+	["In the house", ["bench", "hearth", "bed", "bedC", "table", "seat", "chest", "barrel", "torch", "copperLamp", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "highS", "rug", "bearRug"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
 const BELT := ["floorP", "wall", "door", "window", "roof", "gable"]
 const BELT_FILE := "user://belt.json"      ## where the six were kept before each game had its own

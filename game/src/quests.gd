@@ -104,6 +104,7 @@ static func look(quiet := false) -> void:
 			if not quiet: UI.quest(q.title, false)
 	for main in [false, true]: for q: Dictionary in new_ones: if q.main == main: taken(q.id)      # several at once: the story's own is in front
 	Tasks.look()
+	Feats.look(quiet)
 	_busy = false
 	UI.dirty()
 
@@ -122,6 +123,7 @@ static func tick(dt: float) -> void:
 	if Arena.here or Grounds.on(): return      # nobody has asked him anything there
 	_t += dt
 	if _t > 1.0:
+		Feats.step(_t)
 		_t = 0.0
 		look()
 
@@ -223,12 +225,12 @@ static func follow(id: String) -> void:
 
 ## The pages of the book he has come upon: people, places, beasts.
 static func pages() -> Array:
-	return Text.file("book").get("pages", []).filter(func(p): return met(p.opens))
+	return Pages.known()
 
 # ---- what stands over their heads: ! something to ask, ? something to give ----
 
 static func marks() -> Array:
-	if Grounds.on() or Arena.here: return []
+	if Grounds.on() or Arena.here or Rite.quiet(): return []
 	var over := {}
 	var small := Tasks.marks()
 	for q in all():
@@ -246,6 +248,11 @@ static func marks() -> Array:
 		if stone:
 			over.erase("hallveig")
 			o.append({"x": stone.x, "y": stone.y + 2.3, "z": stone.z, "w": "?", "id": "The altar"})
+	if Play.S.c1.get("blot", 0) == 2 and Ch1.altar():      # the wolf lies there: what waits for him is the altar, and when the lightning has written the stone; not Hallveig
+		over.erase("hallveig")
+		var written: bool = Play.S.c1.get("rite") and Ch1._stone
+		var at: Dictionary = Ch1._stone if written else Ch1.altar()
+		o.append({"x": at.x, "y": at.y + (2.75 if written else 2.6), "z": at.z, "w": "?", "id": "The stone" if written else "The altar"})
 	for who in small:
 		var p = Folk.by_name(who)
 		if p and UiChart.seen(p.x, p.z): o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": small[who], "id": who, "q": p, "small": true})

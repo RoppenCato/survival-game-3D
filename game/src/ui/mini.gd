@@ -71,7 +71,7 @@ static func _sign_of(e: InputEventKey) -> int:
 
 func tick(dt: float) -> void:
 	var panel := UI.is_open()
-	visible = panel in ["", "bag", "shop"] and Main.it.hud.visible and Main.it.view.shows == null and not Builder.board_open() and not (panel == "bag" and UI.it.panels.bag.covers)      # the board of pieces reaches over it, and many large bags on a narrow glass
+	visible = panel in ["", "bag", "shop"] and Main.it.hud.visible and Main.it.hud.back > 0.0 and not Builder.board_open() and not (panel == "bag" and UI.it.panels.bag.covers)      # the board of pieces reaches over it, and many large bags on a narrow glass
 	if not visible: return
 	var m := _middle()
 	paper.position = m - paper.size / 2.0

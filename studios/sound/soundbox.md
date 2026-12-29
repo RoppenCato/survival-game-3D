@@ -40,6 +40,8 @@ told a tune: Robin's hooks would be lost. So the songs were played on recorded i
 - **A whole song gains little:** where the tune is safe the players stay ours as well, and it comes back too wide, with thin places 11 to 20 dB down.
 - **One group at a time is the way:** the strings alone, a line shaped with the hollows of a mouth and asked for as a choir without words, the fiddle asked for as a nyckelharpa. Then nine notes in ten or more stand where they were written, within 4 to 8 cents,
   in time (one came 100 ms late and is moved back). Harp, flute, horn, bass and drum stay our own recordings. `tools/theme.py` writes the groups, lays the answers in step, makes them go round, narrows them and mixes.
+- **The raid's harp** (`warsong.py`, version A, 2026-12-29): our own bowed harp of 116 seconds asked for as a tagelharpa. One answer (`work/theme/raid_a/_out/harpa1.wav`), 10 ms late and put right: 96 to 100 % of the tune in every line in tune (ours 89 to 100 %), 95 % of its strokes
+  within 19 ms after the beat. It leads, ours lies 8 dB under it. Men and horns were to be tried too, but the card was busy that evening: only this one was finished in the twelve minutes a batch is given, and there was not memory enough to begin again. `cover.py` now keeps what is finished when the time is out.
 - A single file of 170 seconds takes 10 seconds when the card is free, 40 when others use it. The answers lie in `work/theme/hall/` (`strings3`, `voices1`, `fiddle2`); without them only `theme.py mix band` can be made again.
 
 ## Using it again

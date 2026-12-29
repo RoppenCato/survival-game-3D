@@ -164,7 +164,7 @@ static func _fly() -> Vector3:
 		var good := t > 4.5 and t < 9.0 or t > 17.5 and t < 22.0        # they bite best early and late
 		_st.s = "wait"
 		_st.t = 0.0
-		_st.at = randf_range(3.0, 9.0) if good else randf_range(5.0, 15.0)
+		_st.at = (randf_range(3.0, 9.0) if good else randf_range(5.0, 15.0)) * (0.5 if Feats.won("fish") else 1.0)
 		Snd.at("plop", at, 1.4)
 		Bits.it.ring(_st.x, _st.z, 0.7, 0.9, 1.4)
 		Bits.burst("drop", at, 5, 0.0, 0.5)

@@ -193,7 +193,7 @@ static func fresh() -> void:
 		Play.S.seen["r_" + r.it] = 1
 		l.append(r.it)
 	if l.is_empty(): return
-	if made_news and made_news[-1].age == 0.0: l = made_news.pop_back().of + l       # not told yet: told together
+	if made_news and made_news[-1].age == 0.0 and not made_news[-1].has("feat"): l = made_news.pop_back().of + l       # not told yet: told together
 	# three at most, first what a quest waits for; the rest are marked in the bag
 	var open_ := Quests.open_list().map(func(q): return q.id)
 	var waits := JSON.stringify(Quests.all().filter(func(q): return q.id in open_).map(func(q): return q.get("done")))
@@ -400,7 +400,7 @@ func _step(dt: float) -> void:
 
 func _news(dt: float) -> void:
 	if not _open in ["", "bag", "shop"]: return          # told when he is back
-	var held: bool = Fight.hunted(15.0) or Main.it.view.shows != null      # the news waits until the fight is over; what has begun to show goes on
+	var held: bool = Fight.hunted(15.0) or Main.it.view.shows != null or Rite.quiet()      # the news waits until the fight is over; what has begun to show goes on
 	var shown: Array = [] if _open else [cards.slice(0, 1), quest_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held), made_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held)]      # behind an open board they wait, or nobody would see them
 	for l in [toasts] + shown:
 		for q in l:

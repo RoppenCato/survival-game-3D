@@ -295,6 +295,7 @@ static func _word(k: String) -> void:
 	match k:
 		"begin": Ch1.arnor_by("line.year.blot." + next())
 		"stand": Ch1.arnor_by("line.altar.storm")
+		"named": if Rite.took: UI.card(called(Rite.took), does(Rite.took))      # when the others lie in pieces and it is still
 
 static func _took(id: String) -> void:
 	Play.S.c1.erase("own")
@@ -305,7 +306,6 @@ static func _took(id: String) -> void:
 	if id:
 		learn(id)
 		Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 0.8, "hit": 0.5, "root": true})
-		Play.later(6.4, func(): UI.card(called(id), does(id)))      # when the others lie in pieces and it is still
 	Play.did("rite:own")
 	Play.save()
 

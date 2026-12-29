@@ -48,7 +48,7 @@ var bent := 0.0             ## 0 to 1: he goes bent under a low roof, and it goe
 var _turned_off := 0.0
 var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
-var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}; null: home again
+var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}, or {eye, k} (_go_out); null: home again
 var _gone := 0.0            ## 0 to 1: so far the eye has gone out to it
 var _shown := {}
 var _round := 0.0           ## which way round it goes there: 0 the short way, or a whole turn more or less
@@ -266,6 +266,13 @@ func home() -> void:
 
 ## Out to what is shown to him and home again: round it, never through it.
 func _go_out(dt: float) -> void:
+	if shows != null and shows.has("eye"):      # led by whoever shows it, frame by frame (rite.gd): {eye: Transform3D, k: how much of the way from his own eye to that one}
+		var led: Transform3D = shows.eye
+		var his := cam.global_transform
+		_gone = shows.k
+		_shown = {}
+		cam.global_transform = Transform3D(his.basis.slerp(led.basis, _gone), his.origin.lerp(led.origin, _gone))
+		return
 	if shows != null and shows.get("cut") and _gone < 1.0:      # under a black screen: it is there at once
 		_shown = shows
 		_round = 0.0
@@ -273,7 +280,9 @@ func _go_out(dt: float) -> void:
 	if shows != null:
 		_shown = shows
 		if _gone <= 0.0: _round = _way_round(cam.global_position)
-	if _shown.is_empty(): return
+	if _shown.is_empty():
+		_gone = 0.0
+		return
 	var turn_ := angle_difference(atan2(cam.global_position.x - _shown.at.x, cam.global_position.z - _shown.at.z), _shown.yaw) + _round
 	_gone = move_toward(_gone, 1.0 if shows != null else 0.0, dt / (0.9 + 0.18 * absf(turn_)))   # a longer way takes a little longer
 	if _gone <= 0.0:

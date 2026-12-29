@@ -99,9 +99,11 @@ func tick(dt: float) -> void:
 	cam = Main.it.cam
 	ms = lerpf(ms, dt * 1000.0, 0.05)
 	var panel := UI.is_open()
+	var scene: bool = Main.it.view.shows != null or Rite.quiet()
 	var playing: bool = panel == "" and Main.it.view.shows == null      # while something is shown to him the glass is clear
-	bars.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
-	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
+	back = move_toward(back, 0.0 if scene else 1.0, dt * 1.8)
+	bars.visible = panel in ["", "bag", "shop"] and back > 0.0 and not Builder.board_open()
+	belt.visible = playing and back > 0.0 and UI.said.is_empty() and not Builder.board_open()
 	stones.visible = belt.visible
 	if stones.visible: UiCharge.tick(dt, stones)
 	world.visible = playing
@@ -110,6 +112,7 @@ func tick(dt: float) -> void:
 	_health(dt)
 	_ask(dt)
 	mini.tick(dt)
+	for c: Control in [bars, belt, stones, mini, tracker, slips]: c.modulate.a = back
 	if world.visible: world.queue_redraw()
 	if UI.moving or fps or Crafting.job or _worked: news.queue_redraw()
 	_worked = not Crafting.job.is_empty()
@@ -119,6 +122,7 @@ func tick(dt: float) -> void:
 	if not UI.said.is_empty() or not UI.told_keys.is_empty() or _words_on: words.queue_redraw()
 
 var _worked := false
+var back := 1.0              ## 0 while a scene has the glass, 1 when it is his again: his bars, the belt and the map go and come softly, all together
 
 func fresh() -> void:
 	slips.queue_redraw()
@@ -306,6 +310,9 @@ func _pressed() -> bool:
 	return false
 
 func _draw_world(c: Control) -> void:
+	if Rite.quiet():
+		if hint and hint.has("x"): _prompt(c)
+		return
 	for m in UI.marks(): _mark(c, m)
 	_thrown(c)
 	if not Play.S.cook.is_empty(): _over_fires(c)
@@ -672,8 +679,10 @@ func _note(c: Control) -> void:
 func _plaques(c: Control) -> void:
 	if not UI.quest_news.is_empty():
 		var q: Dictionary = UI.quest_news[0]
-		_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
-		_gifts(c, q)
+		if q.has("feat"): UiFeat.board(c, q, size.x)
+		else:
+			_ribbon(c, q, Vector2(size.x / 2.0, 84.0), true, "DONE" if q.done else "IN YOUR BOOK", q.title)
+			_gifts(c, q)
 	if not UI.made_news.is_empty():
 		var m: Dictionary = UI.made_news[0]
 		_ribbon(c, m, _news_at(), false, m.get("over", NEWS), m.title)
@@ -700,6 +709,7 @@ func _ribbon(c: Control, q: Dictionary, at: Vector2, mid: bool, over: String, ti
 	for i in maxi(1, its.size()): UiLook.put(c, "ring", m + Vector2(45.0 * i, 0), 1.0, 0.0, Color(1, 1, 1, a))
 	for i in its.size(): UiLook.draw_icon(c, its[i], m + Vector2(45.0 * i, 0), 31.0, Color(1, 1, 1, a))
 	if its: pass
+	elif q.has("feat"): UiFeat.sign_on(c, q.feat if q.feat else "high", m, 38.0, Color(1, 1, 1, a))
 	elif q.done: UiLook.put(c, "seal", m, 0.92 * (1.0 + 0.5 * maxf(0.0, 1.0 - q.age * 4.0)), 0.0, Color(1, 1, 1, a))
 	else: UiLook.write(c, "!", m + Vector2(0, 10.0), 30, Color("f4c94e", a), UiLook.bold, 0.5)
 	UiLook.spaced(c, over, Vector2(r.position.x + left + UiLook.spaced_width(over, 13, 1.4) / 2.0, r.position.y + 23.0), 13, 1.4, Color("e8c060", a))

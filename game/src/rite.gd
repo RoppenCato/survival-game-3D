@@ -11,9 +11,11 @@ extends Node3D
 ##   village: the people of place 0 come with torches, a drum and a lur; the lightning breaks one stone and writes the rune offered in the other
 ##   brief: he has seen it before: half as long
 ##   next: the season that comes, for what is in the air afterwards
-##   word: called with the name of each turn as it comes (the plan's "say"): whoever has something to say says it then
+##   word: called with the name of each turn as it comes (the plan's "say", and "eat", "go", "named" when it is done): whoever has something to say or to do says it then
 ##   over: called when the last of the storm is gone
-## He walks about all the time and his eye is his own, but for two or three pictures of a few seconds that any key ends. docs/state/rite.md has the turns, their lengths and their sounds.
+## It is one scene and one line of time (Robin, 2026-12-29: "scenes kept skipping weirdly"): the eye is led once through it, from the dark to where he is needed, without a leap, and no key cuts into it. Held E goes on
+## to where he is needed again. Its clock is the computer's, not the game's, which stands still when a frame is long: or it fell behind its own sounds. Nothing else is on the glass while it lasts (quiet).
+## docs/state/rite.md has the turns, their lengths and their sounds.
 
 const NEAR := 35.0              ## so far from the altar the storm is whole, and beyond the second it is not there at all
 const GONE := 70.0
@@ -26,20 +28,32 @@ const TALL := [2.10, 1.84, 2.22, 1.96, 1.78]
 ## Where the blood goes (tools/sculpt/rite.py, CHANNEL): to the side, up, out before the altar, and how broad; from the basin along the channel, over the edge, into the hollow of the stone below and out on the ground.
 const WAY := [[-0.10, 0.880, -0.42, 0.10], [-0.10, 0.880, -0.34, 0.42], [-0.10, 0.880, -0.22, 0.56], [-0.10, 0.880, -0.10, 0.56], [-0.08, 0.880, 0.03, 0.40], [0.02, 0.880, 0.10, 0.10], [0.10, 0.876, 0.16, 0.075], [0.02, 0.870, 0.38, 0.072], [0.16, 0.864, 0.58, 0.075],
 	[0.13, 0.852, 0.80, 0.080], [0.13, 0.836, 1.00, 0.075], [0.132, 0.78, 1.055, 0.050], [0.134, 0.55, 1.075, 0.034], [0.134, 0.30, 1.09, 0.030], [0.133, 0.125, 1.12, 0.10], [0.12, 0.112, 1.24, 0.085], [0.10, 0.108, 1.36, 0.070], [0.13, 0.085, 1.58, 0.080], [0.14, 0.02, 1.76, 0.11]]
-const SPOTS := [[2.45, 2.55], [-2.0, 3.0], [-3.55, 1.15]]        ## where his three rise: to the side, and out before the altar; the way between the altar and him stays open
+const SPOTS := [[2.70, 2.50], [-2.0, 3.1], [-4.0, 1.0]]        ## where his three rise: to the side, and out before the altar; the way between the altar and him stays open
 const SPOTS_V := [[-2.2, 2.75], [2.25, 2.6]]                      ## the village's two: the one that breaks, the one that is written in
 
-## The turns, in seconds. A picture: [from, until, where the eye is and goes to, what it looks at], each to the side, out before the altar and up.
+## The turns, in seconds. eye: where the eye is at that time and what it looks at, each to the side, out before the altar and up; between two of them it glides. home: when it has begun to go home to him; it is there HOMEWARD later.
+const HOMEWARD := 1.8
 const PLAN := {
-	"village": {"shots": [[-1.3, 9.0, Vector3(3.6, 9.2, 0.80), Vector3(2.2, 8.2, 0.95), Vector3(-0.4, -2.2, 2.75)], [32.8, 41.4, Vector3(-2.7, 7.7, 0.62), Vector3(-2.2, 7.0, 0.66), Vector3(0.0, 1.0, 1.90)], [45.4, 50.6, Vector3(3.4, 9.7, 0.72), Vector3(3.1, 8.9, 0.75), Vector3(-0.3, 1.0, 2.60)]],
+	"village": {"eye": [[-1.3, Vector3(3.6, 9.2, 0.80), Vector3(-0.4, -2.2, 2.75)], [8.4, Vector3(2.3, 8.3, 0.95), Vector3(-0.5, -2.0, 2.55)],      # they come
+			[12.6, Vector3(1.5, 4.5, 1.50), Vector3(-1.10, 0.0, 1.45)], [16.8, Vector3(1.1, 4.1, 1.42), Vector3(-1.0, 0.1, 1.38)],                      # she calls on them
+			[19.4, Vector3(0.95, 3.7, 1.25), Vector3(0.0, 0.6, 0.80)], [22.2, Vector3(0.55, 4.2, 1.10), Vector3(0.05, 0.9, 0.72)],                      # the blood
+			[26.8, Vector3(-1.9, 5.6, 0.95), Vector3(-0.1, -1.6, 2.70)], [31.4, Vector3(-2.9, 7.4, 0.70), Vector3(0.0, -1.0, 3.05)],                    # the sky answers
+			[34.4, Vector3(-2.75, 7.6, 0.62), Vector3(0.0, 1.0, 1.90)], [41.0, Vector3(-2.2, 7.0, 0.66), Vector3(0.0, 1.0, 1.90)],                      # the stones come
+			[43.3, Vector3(0.6, 9.5, 0.80), Vector3(-0.1, 1.0, 2.25)], [45.5, Vector3(3.4, 9.7, 0.72), Vector3(-0.3, 1.0, 2.60)], [53.5, Vector3(3.0, 8.8, 0.76), Vector3(-0.3, 1.0, 2.50)]], "home": 50.8,      # the stroke
 		"say": {"begin": 0.3, "line0": 10.2, "line1": 14.2, "blood": 17.9, "line2": 18.0, "line3": 22.6, "line4": 27.2, "hush": 31.4, "line5": 36.8, "stand": 41.6}, "lamps": 0.0, "music": [[0.0, 0.30], [17.5, 0.42], [22.8, 0.15], [27.0, 0.55], [34.0, 0.85]],
 		"drum": [0.8, 22.0, 1.85], "lur": [5.2, 28.0], "blood": 18.6, "speed": 0.62, "storm": [24.0, 37.0], "far": [28.6, 32.2, 38.9], "rise": [33.6, 35.2], "still": 46.2, "strike": 47.6},
-	"own": {"shots": [[-1.3, 6.4, Vector3(3.0, 7.0, 0.72), Vector3(2.0, 6.0, 0.85), Vector3(-0.2, -1.4, 2.35)], [23.6, 32.4, Vector3(-3.0, 7.5, 0.60), Vector3(-2.5, 6.8, 0.66), Vector3(-0.1, 1.3, 1.75)]],
-		"say": {"begin": 0.6, "blood": 7.0, "stand": 32.2}, "lamps": 1.2, "music": [[0.0, 0.18], [7.0, 0.38], [14.0, 0.60], [23.0, 0.88], [32.0, 0.55]], "blood": 7.0, "speed": 0.62, "storm": [9.0, 25.0], "far": [13.4, 18.2, 22.6], "rise": [24.4, 26.2, 28.0], "ready": 32.6},
-	"brief": {"shots": [[-1.3, 3.0, Vector3(2.8, 6.8, 0.75), Vector3(2.2, 6.2, 0.85), Vector3(-0.2, -1.4, 2.35)], [8.6, 14.6, Vector3(-3.0, 7.5, 0.60), Vector3(-2.5, 6.8, 0.66), Vector3(-0.1, 1.3, 1.75)]],
-		"say": {"begin": 0.4, "blood": 2.4, "stand": 14.8}, "lamps": 0.5, "music": [[0.0, 0.30], [2.4, 0.55], [8.0, 0.88], [14.6, 0.55]], "blood": 2.4, "speed": 1.05, "storm": [2.0, 10.0], "far": [6.6], "rise": [9.2, 10.3, 11.4], "ready": 15.2}}
-## When he has laid his hand on one, in seconds from then; in the village, from the stroke.
-const AFTER := {"still": 1.3, "strike": 2.7, "next": 0.62, "breath": 5.2, "drift": 5.6, "clear": 6.0, "end": 17.0, "shot": [0.75, 6.0]}
+	"own": {"eye": [[-1.3, Vector3(3.0, 7.0, 0.72), Vector3(-0.2, -1.4, 2.35)], [5.6, Vector3(2.0, 6.0, 0.85), Vector3(-0.2, -1.2, 2.20)],
+			[9.2, Vector3(1.15, 3.8, 1.35), Vector3(0.0, 0.3, 0.95)], [13.0, Vector3(0.85, 4.0, 1.20), Vector3(0.0, 0.7, 0.75)],
+			[18.0, Vector3(-1.7, 5.0, 0.95), Vector3(-0.1, -1.6, 2.60)], [22.6, Vector3(-2.9, 7.2, 0.85), Vector3(0.0, -0.8, 3.00)],
+			[25.2, Vector3(-3.0, 7.5, 1.05), Vector3(-0.3, 1.3, 1.65)], [33.6, Vector3(-2.4, 6.7, 1.05), Vector3(-0.1, 1.3, 1.75)]], "home": 31.8,
+		"say": {"begin": 0.6, "blood": 7.0, "stand": 32.2}, "lamps": 1.2, "music": [[0.0, 0.18], [7.0, 0.38], [14.0, 0.60], [23.0, 0.88], [32.0, 0.55]], "blood": 7.0, "speed": 0.62, "storm": [9.0, 25.0], "far": [13.4, 18.2, 22.6], "rise": [24.4, 26.2, 28.0], "ready": 33.4},
+	"brief": {"eye": [[-1.3, Vector3(2.8, 6.8, 0.75), Vector3(-0.2, -1.4, 2.35)], [1.6, Vector3(2.1, 5.8, 0.90), Vector3(-0.1, -0.9, 1.95)],
+			[4.4, Vector3(1.0, 4.1, 1.25), Vector3(0.0, 0.5, 0.85)], [7.2, Vector3(-1.7, 5.3, 0.90), Vector3(-0.1, -1.0, 2.50)],
+			[9.4, Vector3(-2.9, 7.4, 1.00), Vector3(-0.1, 1.2, 1.80)], [16.2, Vector3(-2.4, 6.7, 1.05), Vector3(-0.1, 1.3, 1.75)]], "home": 14.5,
+		"say": {"begin": 0.4, "blood": 2.4, "stand": 14.8}, "lamps": 0.5, "music": [[0.0, 0.30], [2.4, 0.55], [8.0, 0.88], [14.6, 0.55]], "blood": 2.4, "speed": 1.05, "storm": [2.0, 10.0], "far": [6.6], "rise": [9.2, 10.3, 11.4], "ready": 16.1}}
+## When he has laid his hand on one, in seconds from then; in the village, from the stroke. eye: as in the plan, from his own eye out and home again.
+const AFTER := {"still": 1.3, "strike": 2.7, "next": 0.62, "breath": 5.2, "drift": 5.6, "clear": 6.0, "end": 17.0, "out": [0.4, 2.2], "eye": [[0.0, Vector3(0.7, 8.6, 1.05), Vector3(-0.3, 0.6, 2.25)], [7.4, Vector3(0.4, 7.9, 1.05), Vector3(-0.3, 0.6, 2.25)]], "home": 5.5,
+	"say": {"eat": 5.4, "named": 6.4, "go": 8.6, "still": 9.6}}
 const LONG := 7.9                ## the long sound that rises to the stroke is so long (docs/state/sound-names.md)
 
 static var it: Rite
@@ -56,7 +70,15 @@ static var _how := {}
 static var _plan := {}
 static var _taken := Callable()
 static var _said := {}
-static var _skip := -1           ## the picture he has ended
+static var owed := 0.0           ## what the last frames took beyond what the game lived through (main.gd): the scene's clock goes by it
+static var _soon: Array = []     ## [when, what then]: a moment a little on, by this clock
+static var _led: Array = []      ## the way the eye goes now, and _side which way round, how much nearer and how much higher it was found free: [side, nearer, higher]; [] for nowhere
+static var _side: Array = []
+static var _dumb := false        ## it runs on under the dark: nothing is heard, said or thrown up
+static var _e := false           ## he holds E
+static var held := 0.0           ## and so far it has come, 0 to 1 (ui/go_on.gd)
+static var stirred := 9.0        ## seconds since he pressed something: he is told how to go on then, and not before
+static var _off := 0.0
 static var _clk := 0.0           ## the clock of what is in the air
 static var _turn := 0.0
 static var _wheel: MeshInstance3D
@@ -110,8 +132,9 @@ static func start() -> void:
 	_shelf = []
 	_own_at = {}
 	_own_bowls = []
-	_own_nodes = []
-	_own_solid = []
+	_own_stands = {}
+	owed = 0.0
+	_glass = null
 	_wheel = null
 	_ar = null
 	_flow = -1.0
@@ -152,7 +175,12 @@ static func stop() -> void:
 	wet = 1.0
 	Dust.lit = 0.0
 	_said = {}
-	_skip = -1
+	_soon = []
+	_led = []
+	_side = []
+	_e = false
+	held = 0.0
+	stirred = 9.0
 	Clouds.away = 0.0
 	_bare()
 	if Main.it: Main.it.storm(0.0)
@@ -168,6 +196,13 @@ static func _nodes(s: Stone) -> Array:
 static func _douse(q: Array) -> void:
 	if is_instance_valid(q[0]): q[0].queue_free()
 	Lights.drop(q[1])
+
+## Nothing burns without what it burns on: where a bowl is gone, its fire and its light are.
+static func _unborne(l: Array) -> Array:
+	return l.filter(func(q: Array) -> bool:
+		if is_instance_valid(q[0]) and not q[0].is_queued_for_deletion(): return true
+		Lights.drop(q[1])
+		return false)
 
 static func _sweep() -> void:
 	for n in _left: if is_instance_valid(n): n.queue_free()
@@ -185,6 +220,13 @@ static func ready() -> bool: return own() and took == null and t >= _plan.ready
 static func here() -> float:
 	if not _on: return 0.0
 	return 1.0 - smoothstep(NEAR, GONE, _far(_a, Main.it.hero.p))
+
+## The scene has the glass to itself: no sign over anybody, no names, no news, no map, no belt, on the big map as on the small. What he can take of it is shown all the same. Until it is still again, or he has gone away from it;
+## while the stones wait for him only close by them, for he may let them wait for days.
+static func quiet() -> bool:
+	if not _on: return false
+	if ready(): return _far(_a, Main.it.hero.p) < 11.0
+	return here() > 0.5 and (took == null or since < (AFTER.say.go if village() else AFTER.clear + 1.4))
 
 static func _far(a: Variant, p: Vector3) -> float: return Vector2(a.x - p.x, a.z - p.z).length()
 
@@ -221,6 +263,7 @@ static func hold(altar: Dictionary, offer: Array, how: Dictionary, taken: Callab
 	h.yaw = _a.a + PI
 	Main.it.view.yaw = h.yaw
 	Main.it.view.pitch = 0.04
+	Fight.calm()
 	_on = true
 	_clk = randf() * 50.0
 	_turn = randf() * 6.0
@@ -233,6 +276,7 @@ static func hold(altar: Dictionary, offer: Array, how: Dictionary, taken: Callab
 	_make_fires()
 	_bare()
 	if village(): _people_come()
+	_show()
 
 static func _place(a: Variant) -> Dictionary: return {"x": a.x, "y": a.y, "z": a.z, "a": a.get("a", 0.0) if a is Dictionary else a.a}
 
@@ -267,8 +311,18 @@ static func _once(k: String, when: float) -> bool:
 	_said[k] = true
 	return true
 
+const DEEDS := ["eat", "go", "named"]      ## what must be done though nobody sees it
 static func _word(k: String) -> void:
-	if _how.has("word"): _how.word.call(k)
+	if _how.has("word") and (not _dumb or k in DEEDS): _how.word.call(k)
+
+## A moment further on, by the scene's own clock.
+static func _then(seconds: float, what_then: Callable) -> void: _soon.append([t + seconds, what_then])
+
+# what is heard and what flies, but not while it runs on under the dark
+static func _say(n: String, v := 1.0, rate := 1.0) -> void: if not _dumb: Snd.say(n, v, rate)
+static func _sat(n: String, where: Vector3, v := 1.0, rate := 1.0) -> void: if not _dumb: Snd.at(n, where, v, rate)
+static func _burst(kind: String, at: Vector3, n: int, wide: float, high := 1.0, way := Vector3.ZERO) -> void: if not _dumb: Bits.burst(kind, at, n, wide, high, way)
+static func _cloud(at: Vector3, way: Vector3, size: float) -> void: if not _dumb: Bits.cloud(at, way, size)
 
 # ---------------------------------------------------------------- each frame
 
@@ -276,12 +330,27 @@ static func tick(dt: float) -> void:
 	_warm()
 	_shelf_wakes(dt)
 	_flows(dt)
-	if not _village_on and _souls: _homegoers()
+	if not _village_on and _souls: _homegoers(dt)
 	if not _on:
+		owed = 0.0
+		if is_instance_valid(_glass) and _glass.visible: UiGoOn.tick(_glass, 1.0, 9.0, 0.0, false)
 		_leavings()
 		_breathe(dt)
 		return
+	var more := dt + (minf(owed, 2.0) if dt > 0.0 else 0.0)
+	owed = 0.0
+	stirred += more
+	_held(more)
+	while more > 0.0001 and _on:      # never more than so much at a time: no turn is stepped over, however long the frame was
+		_go_on(minf(more, 0.05))
+		more -= 0.05
+	if _on: _show()
+
+static func _go_on(dt: float) -> void:
 	t += dt
+	for q: Array in _soon.filter(func(l: Array) -> bool: return t >= l[0]):
+		_soon.erase(q)
+		q[1].call()
 	var P := _plan
 	for k: String in P.say: if _once("say " + k, P.say[k]): _word(k)
 	if village(): _comes_down()
@@ -291,17 +360,20 @@ static func tick(dt: float) -> void:
 	if took != null:
 		since += dt
 		out = clampf((since - AFTER.clear) / 6.5, 0.0, 1.0)
+		for w: String in AFTER.say: if since >= AFTER.say[w] and not _said.has("after " + w):
+			_said["after " + w] = true
+			_word(w)
 	_turn += dt * (0.020 + 0.050 * k) * (1.0 - 0.9 * hush)
 	Main.it.storm(maxf(0.10, k) * (1.0 - out) * near)
-	if _once("wind", P.storm[0] + 1.0): Snd.say("rise", 1.0)
+	if _once("wind", P.storm[0] + 1.0): _say("rise", 1.0)
 	for i in P.far.size(): if _once("far %d" % i, P.far[i]): _distant(i)
 	if ready() and t > P.ready + 6.0 and fposmod(t - P.ready, 13.0) < dt: _distant(randi() % 3)      # while he makes up his mind it goes on round him
 	if _once("cut", P.blood):
-		Snd.say("cut", 0.7)
-		Snd.at("blood_run", Vector3(_a.x, _a.y + 0.9, _a.z), 1.0)
-		Bits.burst("blood", Vector3(_a.x, _a.y + 1.05, _a.z), 12, 0.3)
+		_say("cut", 0.7)
+		_sat("blood_run", Vector3(_a.x, _a.y + 0.9, _a.z), 1.0)
+		_burst("blood", Vector3(_a.x, _a.y + 1.05, _a.z), 12, 0.3)
 	for q: Array in _blood: q[0].set_instance_shader_parameter("run", maxf(0.0, (t - P.blood) * P.speed - q[1]))
-	for i in 5: if _once("drip %d" % i, P.blood + 2.2 + i * 1.1): Snd.at("drip", by(_a, 0.13, 1.1), 0.8, randf_range(0.92, 1.08))
+	for i in 5: if _once("drip %d" % i, P.blood + 2.2 + i * 1.1): _sat("drip", by(_a, 0.13, 1.1), 0.8, randf_range(0.92, 1.08))
 	for s in up: _stone(s, dt)
 	if took == null: _music(near)
 	if own():
@@ -311,19 +383,28 @@ static func tick(dt: float) -> void:
 	_after()
 	_fire(dt)
 	_breathe(dt)
-	_show()
+	_keep_off(dt)
 	if took != null and since > AFTER.end: _end()
+
+## No beast comes near while it goes on (mine): the storm drives them off.
+static func _keep_off(dt: float) -> void:
+	_off -= dt
+	if _off > 0.0 or not quiet(): return
+	_off = 0.4
+	for b: Foe in Beasts.list:
+		if b.alive and not b.held and b.K.has("foe") and not b.calm() and b.st != "flee" and _far(_a, b.p) < 30.0: b.flee(Vector3(_a.x, _a.y, _a.z))
 
 ## How far the storm has come, 0 to 1.
 static func _storm() -> float: return smoothstep(_plan.storm[0], _plan.storm[1], t)
 
 static func _distant(i: int) -> void:
+	if _dumb: return
 	var b := atan2(_back().x, _back().z)
 	if i % 2 == 0: Bolt.far(b + [-0.42, 0.5, 0.24][i % 3], [900.0, 640.0, 760.0][i % 3], 0.75)
 	else: Bolt.sheet(b + 0.35, 0.7)
 
 static func _music(near: float) -> void:
-	if hush > 0.3: return
+	if hush > 0.3 or _dumb: return
 	var k := 0.0
 	for q: Array in _plan.music: if t >= q[0]: k = q[1]
 	Snd.rite(k * near, 3.0)
@@ -354,6 +435,7 @@ static func _end() -> void:
 ## What lies there stays until the morning; by then, or when he is far away, the turf has closed over it.
 static func _leavings() -> void:
 	if _left.is_empty(): return
+	_left_fires = _unborne(_left_fires)
 	if int(Play.S.day.n) == _left_day and _far(_a, Main.it.hero.p) < 95.0: return
 	_sweep()
 	for q: Array in _left_fires: _douse(q)
@@ -362,72 +444,143 @@ static func _leavings() -> void:
 
 # ---------------------------------------------------------------- the pictures
 
+## The eye is led by the scene from the dark to where he is needed, along one way; and once more round the stroke at his own altar.
 static func _show() -> void:
 	var v: View = Main.it.view
-	var now := t
-	var i := -1
-	var q := []
-	for j in _plan.shots.size(): if now >= _plan.shots[j][0] and now < _plan.shots[j][1]:
-		i = j
-		q = _plan.shots[j]
-	if own() and took and since >= AFTER.shot[0] and since < AFTER.shot[1]:
-		i = 9
-		q = [AFTER.shot[0], AFTER.shot[1], Vector3(0.7, 8.6, 0.85), Vector3(0.4, 7.9, 0.92), Vector3(-0.3, 0.6, 2.30)]
-		now = since
-	if i < 0 or i == _skip or here() < 0.95 or Play.talk != null:
-		if v.shows != null: v.home()      # a straight cut, there and back: he has his own eye at once
+	var after := own() and took != null
+	var now := since if after else t
+	var L: Array = AFTER.eye if after else _plan.eye
+	if L != _led:
+		_led = L
+		_side = _free_way(L, now)
+	var home: float = AFTER.home if after else _plan.home
+	var k := 1.0 - smoothstep(home, home + HOMEWARD, now)
+	if after: k *= smoothstep(AFTER.out[0], AFTER.out[1], now) * (1.0 if here() > 0.95 else 0.0)
+	if k <= 0.0 or _side.is_empty():
+		if v.shows != null and v.shows.has("eye"): v.shows = null
 		return
-	if not _said.has("side %d" % i): _said["side %d" % i] = _open_side(q[2], q[4])
-	var side: float = _said["side %d" % i][0]
-	var more := Vector3(0, _said["side %d" % i][1], 0)
-	if side == 0.0:      # something stands in the way on both sides: his own eye is better
-		if v.shows != null: v.home()
-		return
-	var u := clampf((now - q[0]) / (q[1] - q[0]), 0.0, 1.0)
-	u = smoothstep(0.0, 1.0, u) * 0.6 + 0.4 * u
-	var eye := _at(((q[2] as Vector3).lerp(q[3], u) + more) * Vector3(side, 1, 1))
-	var to := _at(q[4] * Vector3(side, 1, 1))
-	eye.y = maxf(eye.y, Land.height(eye.x, eye.z) + 0.45)
-	var d := eye - to
-	v.shows = {"at": to, "yaw": atan2(d.x, d.z), "pitch": asin(clampf(d.y / d.length(), -1.0, 1.0)), "far": d.length(), "aside": 0.0, "cut": true}
+	v.shows = {"eye": _eye_at(L, now, _side), "k": k}
 
-## Where the picture may be taken from, as [side, so much further out]: free of walls, trunks and what he has built, and without his own back filling it. Side 0: from nowhere.
-static func _open_side(eye: Vector3, to: Vector3) -> Array:
+## Between the turns it neither stops nor hurries: a smooth line through all of them, that never swings past one.
+static func _along(L: Array, now: float, what_: int) -> Vector3:
+	var n := L.size()
+	if now <= L[0][0]: return L[0][what_]
+	if now >= L[-1][0]: return L[-1][what_]
+	var i := 0
+	while now >= L[i + 1][0]: i += 1
+	var w: float = L[i + 1][0] - L[i][0]
+	var u: float = (now - L[i][0]) / w
+	var o := Vector3.ZERO
+	for c in 3:
+		var d := func(j: int) -> float: return (L[j + 1][what_][c] - L[j][what_][c]) / (L[j + 1][0] - L[j][0])
+		var slope := func(j: int) -> float:
+			if j == 0: return d.call(0) * 0.6
+			if j == n - 1: return d.call(n - 2) * 0.6
+			var a: float = d.call(j - 1)
+			var b: float = d.call(j)
+			return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
+		o[c] = cubic_interpolate_in(L[i][what_][c], L[i + 1][what_][c], slope.call(i) * w, slope.call(i + 1) * w, u)
+	return o
+
+static func cubic_interpolate_in(a: float, b: float, sa: float, sb: float, u: float) -> float:
+	var v := u * u
+	var w := v * u
+	return a * (2.0 * w - 3.0 * v + 1.0) + sa * (w - 2.0 * v + u) + b * (3.0 * v - 2.0 * w) + sb * (w - v)
+
+static func _eye_at(L: Array, now: float, side: Array) -> Transform3D:
+	var e := _at((_along(L, now, 1) + Vector3(0, side[1], side[2])) * Vector3(side[0], 1, 1))
+	var to := _at(_along(L, now, 2) * Vector3(side[0], 1, 1))
+	var low := maxf(Land.height(e.x, e.z), 0.0) + 0.5
+	var h := clampf(0.5 + 0.5 * (e.y - low) / 0.3, 0.0, 1.0)      # over the ground, and not with a jerk where the ground rises to it
+	e.y = lerpf(low, e.y, h) + 0.3 * h * (1.0 - h)
+	return Transform3D(Basis.looking_at(to - e), e)
+
+## Which way round the whole of it has room, how much nearer and how much higher: free of walls, trunks and what he has built, and without his own back filling it. []: nowhere, and he keeps his own eye through it all.
+static func _free_way(L: Array, from: float) -> Array:
+	for higher: float in [0.0, 0.8, 1.7, 2.8]:
+		for nearer: float in [0.0, -0.8, 1.1]:
+			for side: float in [1.0, -1.0]:
+				if _has_room(L, from, [side, nearer, higher]): return [side, nearer, higher]
+	return []
+
+static var why := ""             ## for a test: what stood in the way of the last way that was tried
+static func _has_room(L: Array, from: float, side: Array) -> bool:
+	why = _in_the_way(L, from, side)
+	return why == ""
+
+static func _in_the_way(L: Array, from: float, side: Array) -> String:
 	var h: Vector3 = Main.it.hero.p
-	var best := [0.0, 0.0]
-	var m := 0.0
-	for nearer: float in [0.0, -1.0, 1.5, -2.2, -3.6]:
-		for side: float in [1.0, -1.0]:
-			var from := (eye + Vector3(0, nearer, 0)) * Vector3(side, 1, 1)
-			var ok := true
-			for i in 9:
-				var p := _at(from.lerp(to * Vector3(side, 1, 1), i / 9.0 * 0.62))
-				if p.y < Land.height(p.x, p.z) - 0.6 or _blocked(p, 0.35 if i else 0.6, -0.1, 0.1): ok = false
-			if not ok: continue
-			var e := _at(from)
-			var f := _at(to * Vector3(side, 1, 1))
-			var far := Vector2(h.x - e.x, h.z - e.z).length()
-			var off := absf(angle_difference(atan2(h.x - e.x, h.z - e.z), atan2(f.x - e.x, f.z - e.z)))
-			var good := minf(1.0, off / 0.95) + clampf((far - 3.0) / 3.0, 0.0, 1.0) * 0.9 - absf(nearer) * 0.03      # out of the picture, or small in it
-			if off < 0.2 and far < 6.0: good -= 0.6
-			for q: Array in Things.movers: if q.size() > 5 and str(q[5]) == "folk" and Vector2(q[0] - e.x, q[1] - e.z).length() < 1.9: good -= 1.2      # his fellows sit by the fire close by: nobody's head fills the picture
-			for s in up:
-				var there := Vector2(s.at.x - e.x, s.at.z - e.z)
-				if there.length() < 3.0: good -= 1.5
-				elif t > s.begin - 3.0 and absf(angle_difference(atan2(there.x, there.y), atan2(f.x - e.x, f.z - e.z))) > 0.60: good -= 0.5
-			if good + 1.0 > m:
-				m = good + 1.0
-				best = [side, nearer]
-	return best
+	var hidden := 0
+	var now := maxf(from, L[0][0])
+	while now < L[-1][0]:
+		var T := _eye_at(L, now, side)
+		var e := T.origin
+		var ahead := -T.basis.z
+		var far := _at(_along(L, now, 2) * Vector3(side[0], 1, 1)).distance_to(e) * 0.6
+		if _blocked(e, 0.4, -0.25, 0.25) or Build.within(e.x, e.y, e.z, 0.35) or Houses.roof_over(e.x, e.z) < 1e8: return "it stands in something at %.1f" % now
+		for i in range(1, 6): if _blocked(e + ahead * far * i / 5.0, 0.15, -0.1, 0.1): return "something hides the middle at %.1f, %.1f m off" % [now, far * i / 5.0]
+		if Build.sight(e, ahead, far, 0.2) < far - 0.05: return "a wall of his at %.1f" % now
+		var d := Vector2(h.x - e.x, h.z - e.z)
+		hidden = hidden + 1 if d.length() < 3.0 and absf(angle_difference(atan2(d.x, d.y), atan2(ahead.x, ahead.z))) < 0.22 else 0      # it may pass behind him, not stay there
+		if d.length() < 1.2 or hidden > 2: return "he himself at %.1f, %.1f m off" % [now, d.length()]
+		for s in up: if took == null and now > s.begin - 0.5 and Vector2(s.at.x - e.x, s.at.z - e.z).length() < 1.8: return "a stone comes there at %.1f" % now
+		if not village(): for q: Array in Things.movers: if q.size() > 5 and str(q[5]) == "folk" and Vector2(q[0] - e.x, q[1] - e.z).length() < 1.0: return "one of his at %.1f" % now      # his fellows sit by the fire close by: nobody's head fills the picture
+		now += 0.7
+	return ""
 
-## Any key ends the picture that is held, and he has his own eye again. Whether there was one.
-static func skip() -> bool:
-	if not _on or Main.it.view.shows == null or t < 0.4: return false
-	_skip = -1
-	if took and own(): _skip = 9
-	else: for j in _plan.shots.size(): if t >= _plan.shots[j][0] and t < _plan.shots[j][1]: _skip = j
+# ---------------------------------------------------------------- he may go on
+
+## It is being shown to him, and he waits: held E takes him to where he is needed again.
+static func waits() -> bool:
+	if not _on or here() < 0.5: return false
+	if took == null: return not ready()
+	return since < (AFTER.home + HOMEWARD if own() else float(_plan.home) + HOMEWARD - float(_plan.strike))
+
+## A key or a click while it is shown. Whether it is kept from everything else: only the menu and the window's own keys go through, and what is let go is let go.
+static func key(e: InputEvent) -> bool:
+	if not waits() or UI.is_open() != "":
+		_e = false
+		return false
+	var c: int = e.physical_keycode if e is InputEventKey else 0
+	if c in [KEY_ESCAPE, KEY_F3, KEY_F8, KEY_F11]: return false
+	if e.is_echo(): return true
+	if c == KEY_E: _e = e.pressed
+	if e.pressed: stirred = 0.0
+	return e.pressed and Main.it.view.shows != null
+
+static var _glass: UiSlate = null
+static func _held(dt: float) -> void:
+	if not is_instance_valid(_glass): _glass = UiSlate.on(Main.it.hud, UiGoOn.paint)
+	UiGoOn.tick(_glass, dt, stirred, held, waits() and UI.fading == null and UI.is_open() == "")
+	if not waits() or UI.fading != null:
+		held = 0.0
+		_e = _e and waits()
+		return
+	held = held + dt / 0.8 if _e else maxf(0.0, held - dt * 4.0)
+	if held < 1.0: return
+	held = 0.0
+	_e = false
+	stirred = 9.0
+	UI.fade(_run_on, 0.25)
+
+## Under the dark: every turn is gone through in its order, unheard, up to where he is needed.
+static func _run_on() -> void:
+	if not waits(): return
+	_dumb = true
+	if _village_on: _settle()
+	var was: Variant = took
+	for i in 2400:
+		if not _on or not (waits() or village() and since < AFTER.say.go + 0.1): break
+		_go_on(0.05)
+	_dumb = false
+	if not _on: return
+	if UI.said: UI.speech(null)
+	if took != null:
+		Snd.rite(-1.0)
+		Snd.quiet(1.0, 1.2)
+	if village() and was == null: _drifts()
 	Main.it.view.home()
-	return true
+	_show()
 
 # ---------------------------------------------------------------- the light and the sky
 
@@ -559,35 +712,45 @@ static func _drifts() -> void:
 
 # ---------------------------------------------------------------- what burns
 
-const LAMP_OWN := [[-0.72, 0.30], [0.72, 0.30]]      ## two small bowls of oil on the ends of his own stone, a little toward the front
+const BOWL := 0.80               ## so high over its foot the fire lies in a bowl
+const TIP := 0.40                ## and so far from his hand the head of a torch is
+
+## Nothing burns in the air (Robin, 2026-12-29: "There was fire spawned in the air"): a flame hangs on the bowl or in the hand that bears it, goes where that goes and is gone when it is gone.
 static func _make_fires() -> void:
-	if village(): for q: Array in BOWLS: _burns(by(_a, q[0], q[1]) + Vector3(0, 0.80, 0), 0.85, 3.4, 12.0)
-	else:
-		for q: Array in LAMP_OWN: _burns(_at(Vector3(q[0], q[1], 0.955)), 0.26, 1.7, 8.0)
-		for p: Vector3 in _own_bowls: if _far(_a, p) < 7.0: _burns(p + Vector3(0, 0.80, 0), 0.80, 3.4, 12.0)
-	var L := PackedVector3Array()
-	for f: Array in _fires: L.append(f[0].position + Vector3(0, 0.12, 0))
-	var n := L.size()
-	L.resize(8)
-	_tell("embers", {"fires": L, "burning": n})
+	if village(): for q: Array in BOWLS: _burns(it, by(_a, q[0], q[1]) + Vector3(0, BOWL - 0.02, 0), 0.85, 3.4, 12.0)
+	else: for q: Array in _own_bowls: _burns(q[0], q[0].global_position + Vector3(0, BOWL * float(q[1]), 0), 0.80 if q[1] == 1.0 else 0.34, 3.4 if q[1] == 1.0 else 1.7, 12.0 if q[1] == 1.0 else 7.0)
+	_sparks()
 	var c: Array = LEAF.get(Play.S.season, LEAF.summer)
 	_tell("leaves", {"at": Vector3(_a.x, _a.y, _a.z), "colA": Sky3.hex(c[0]), "colB": Sky3.hex(c[1]), "size": 0.050})
 
-static func _burns(p: Vector3, size: float, e: float, reach: float) -> void:
+static func _burns(on: Node3D, p: Vector3, size: float, e: float, reach: float) -> void:
 	var f := Flame.make(size)
-	it.add_child(f)
-	f.position = p
+	on.add_child(f)
+	f.global_transform = Transform3D(Basis(), p)
 	f.visible = false
 	var s := Lights.source(p + Vector3(0, 0.45 + size * 0.75, 0), 0.0, reach, Lights.FIRE, 1.0)
 	s.under = false
 	_fires.append([f, s, size, 0.0, false, e])
 
+## Sparks fly up from what burns already.
+static func _sparks() -> void:
+	var L := PackedVector4Array()
+	for f: Array in _fires:
+		if not f[4] or L.size() > 7: continue
+		var p: Vector3 = f[0].global_position
+		L.append(Vector4(p.x, p.y + 0.12, p.z, minf(1.0, f[2])))
+	var n := L.size()
+	L.resize(8)
+	_tell("embers", {"fires": L, "burning": n})
+
 static func _fire(dt: float) -> void:
+	_fires = _unborne(_fires)
 	for i in _fires.size():
 		var q: Array = _fires[i]
 		if not q[4] and t > _plan.lamps + i * 0.7:
 			q[4] = true
-			if t > 0.2: Snd.at("torch_on", q[0].position, 1.0)
+			_sparks()
+			if t > 0.2: _sat("torch_on", q[0].global_position, 1.0)
 		if q[4]: q[3] = move_toward(q[3], 1.0, dt * (1.6 if _plan.lamps > 0.0 else 9.0))
 		var gust := 1.0 + 0.35 * sin(_clk * 3.1 + i) * sin(_clk * 1.7) * (1.0 - hush)
 		q[0].visible = q[3] > 0.01
@@ -711,7 +874,7 @@ static func _make_stones() -> void:
 			if _free(p, 0.75) and up.all(func(o: Stone) -> bool: return Vector2(o.at.x - p.x, o.at.z - p.z).length() > 1.35) and _far(_a, p) > 1.9:
 				s.at = p
 				break
-		var to := by(_a, 0.2, 6.0)
+		var to := by(_a, 0.2, 6.0 if v else 5.0)
 		s.yaw = atan2(to.x - s.at.x, to.z - s.at.z) + randf_range(-0.10, 0.10)
 		s.lean = Vector2(randf_range(0.10, 0.17), randf_range(0.10, 0.20) * (1.0 if i % 2 else -1.0))
 		s.end = Vector2(randf_range(-0.045, 0.0), randf_range(-0.045, 0.045))
@@ -788,7 +951,7 @@ static func _stone(s: Stone, dt: float) -> void:
 	if t < s.begin: return
 	var was := s.u
 	if s.u == 0.0:
-		Snd.at("stone_rise", s.at + Vector3(0, 0.3, 0), 1.0)
+		_sat("stone_rise", s.at + Vector3(0, 0.3, 0), 1.0)
 		s.m.visible = true
 		s.lid.visible = true
 	s.u = clampf((t - s.begin) / RISE, 0.001, 1.0)
@@ -800,7 +963,7 @@ static func _stone(s: Stone, dt: float) -> void:
 			if took == null: s.fill = clampf((a - 1.4) / 1.7, 0.0, 1.0)
 		if a > (0.3 if village() else 1.4) and not _said.has("fill %d" % s.k):
 			_said["fill %d" % s.k] = true
-			Snd.at("rune_fill", s.at + Vector3(0, 1.0, 0), 0.9)
+			_sat("rune_fill", s.at + Vector3(0, 1.0, 0), 0.9)
 		s.hot = maxf(0.0, s.hot - dt / 3.4)
 	_paint(s)
 	for q: Array in s.bits: _falls(q, dt)
@@ -824,17 +987,17 @@ static func _heave(s: Stone, u: float, was: float, dt: float) -> void:
 	for q: Array in s.sods: _tips(s, q, u)
 	var edge := s.at + Vector3(0, 0.12, 0)
 	if was < 0.15 and u >= 0.15:
-		Bits.burst("clod", edge, 26, 0.9, 1.25)
-		Bits.cloud(edge, Vector3(0, 0.9, 0), 1.7)
+		_burst("clod", edge, 26, 0.9, 1.25)
+		_cloud(edge, Vector3(0, 0.9, 0), 1.7)
 	for i in 14: if was < 0.19 + i * 0.045 and u >= 0.19 + i * 0.045:
 		var a := randf() * TAU
 		var p := s.at + Vector3(cos(a) * 0.45, 0.16, sin(a) * 0.30)
-		Bits.burst("clod" if i % 3 else "stone", p, 5, 0.25, 0.62, Vector3(cos(a), 0.2, sin(a)) * 0.8)
-		if i % 4 == 0: Bits.cloud(p, Vector3(cos(a), 0.3, sin(a)) * 0.7, 0.8)
+		_burst("clod" if i % 3 else "stone", p, 5, 0.25, 0.62, Vector3(cos(a), 0.2, sin(a)) * 0.8)
+		if i % 4 == 0: _cloud(p, Vector3(cos(a), 0.3, sin(a)) * 0.7, 0.8)
 	if was < KNOCK and u >= KNOCK:
-		Bits.cloud(edge, Vector3(0, 0.5, 0), 2.0)
-		Bits.burst("clod", edge, 14, 0.9, 0.8)
-		Bits.burst("stone", edge + Vector3(0, 0.5, 0), 10, 0.7, 0.6)
+		_cloud(edge, Vector3(0, 0.5, 0), 2.0)
+		_burst("clod", edge, 14, 0.9, 0.8)
+		_burst("stone", edge + Vector3(0, 0.5, 0), 10, 0.7, 0.6)
 		s.solid = [s.at.x, s.at.z, 0.50, s.at.y + H, s.at.y - 1.0, "rune", 0]
 		Things.solid(s.solid)
 	var h: Hero = Main.it.hero      # who stands on the place is pushed off it
@@ -857,6 +1020,15 @@ static func _tips(s: Stone, q: Array, u: float) -> void:
 	m.transform = Transform3D(Basis(Vector3.UP.cross(out).normalized(), q[5] * v) * Basis(Vector3.UP, a + q[4] + 1.57), p)
 	m.set_instance_shader_parameter("lay", Vector3(p.x, p.z, 0))
 
+## The way from a stone to whoever stands nearest: what flies off it flies away from there. (A slab went through Hallveig.)
+static func _from_whom(at: Vector3) -> Vector3:
+	var p: Vector3 = Main.it.hero.p
+	if _village_on and _souls.has("Hallveig"):
+		var q: Folk.Soul = _souls.Hallveig.q
+		if Vector2(q.x - at.x, q.z - at.z).length() < Vector2(p.x - at.x, p.z - at.z).length(): p = Vector3(q.x, at.y, q.z)
+	var d := Vector3(p.x - at.x, 0, p.z - at.z)
+	return d.normalized() if d.length() > 0.1 else _back()
+
 ## Lightning has struck it: the foot stays, the rest flies and lies there.
 static func _breaks(s: Stone, from: Vector3) -> void:
 	s.gone = true
@@ -875,12 +1047,12 @@ static func _breaks(s: Stone, from: Vector3) -> void:
 		out = out.normalized() + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
 		var v := out * randf_range(1.3, 2.9) + T.basis.z * randf_range(-0.9, 1.8) + Vector3(0, 1.2 + i * 0.62 + randf() * 0.7, 0)
 		s.bits.append([m, c, v, Vector3(randf_range(-3, 3), randf_range(-2, 2), randf_range(-3, 3)), false, at, T.basis, 0.15])
-	Bits.burst("stone", s.at + Vector3(0, 1.0, 0), 60, 1.0, 1.9)
-	Bits.burst("spark", s.at + Vector3(0, 1.2, 0), 46, 0.8, 1.6)
+	_burst("stone", s.at + Vector3(0, 1.0, 0), 60, 1.0, 1.9)
+	_burst("spark", s.at + Vector3(0, 1.2, 0), 46, 0.8, 1.6)
 	for i in 4:      # stone dust, thrown out to all sides and not in one bank before everything
 		var a := i * 1.57 + randf()
-		Dust.puff(s.at + Vector3(sin(a) * 0.3, 0.3 + i * 0.35, cos(a) * 0.3), Vector3(sin(a) * 2.4, 2.0, cos(a) * 2.4), 1.15, false, 0.42)
-	Snd.at("stone_shatter", s.at + Vector3(0, 0.8, 0), 1.1)
+		if not _dumb: Dust.puff(s.at + Vector3(sin(a) * 0.3, 0.3 + i * 0.35, cos(a) * 0.3), Vector3(sin(a) * 2.4, 2.0, cos(a) * 2.4), 1.15, false, 0.42)
+	_sat("stone_shatter", s.at + Vector3(0, 0.8, 0), 1.1)
 	if s.solid: Things.drop_solid(s.solid)
 	s.solid = [s.at.x, s.at.z, 0.42, s.at.y + 0.5, s.at.y - 1.0, "rune", 0]
 	Things.solid(s.solid)
@@ -897,8 +1069,8 @@ static func _falls(q: Array, dt: float) -> void:
 	if at.y < g:
 		at.y = g
 		if v.y < -1.6:
-			Bits.burst("clod", at - Vector3(0, 0.1, 0), 6, 0.3, 0.6)
-			Bits.cloud(at - Vector3(0, 0.1, 0), Vector3(v.x, 0.3, v.z) * 0.2, 0.7)
+			_burst("clod", at - Vector3(0, 0.1, 0), 6, 0.3, 0.6)
+			_cloud(at - Vector3(0, 0.1, 0), Vector3(v.x, 0.3, v.z) * 0.2, 0.7)
 		v = Vector3(v.x * 0.52, -v.y * 0.26 if v.y < -1.0 else 0.0, v.z * 0.52)
 		w *= 0.45
 	if at.y < g + 0.03:      # it comes to lie on its flat
@@ -926,7 +1098,7 @@ static func _look(dt: float) -> void:
 				best = s
 	for s in up:
 		var to := 1.0 if s == best or took and took == s.id and since < 2.4 else 0.0
-		if to > 0.0 and s.look == 0.0 and took == null: Snd.at("rune_look", s.at + Vector3(0, 1.0, 0), 0.8)
+		if to > 0.0 and s.look == 0.0 and took == null: _sat("rune_look", s.at + Vector3(0, 1.0, 0), 0.8)
 		s.look = move_toward(s.look, to, dt * (1.8 if to > 0.0 else 1.1))
 
 # ---------------------------------------------------------------- the choice, and what comes of it
@@ -944,7 +1116,22 @@ static func what(add: Callable, p: Vector3) -> void:
 	if not ready(): return
 	for s in up:
 		var d := _far(s.at, p)
-		if d < REACH: add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
+		if d >= REACH: continue
+		d -= 0.7 * cos(angle_difference(Main.it.view.yaw, atan2(s.at.x - p.x, s.at.z - p.z)))      # between two it is the one he looks at
+		add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.does(s.id)})
+
+## All that is offered him while it goes on.
+static func asks_him(p: Vector3) -> Variant:
+	var all := []
+	var add := func(label: String, x: float, y: float, z: float, d: float, go: Callable, more := {}):
+		var o := {"label": label, "x": x, "y": y, "z": z, "d": d, "go": go}
+		o.merge(more)
+		all.append(o)
+	what(add, p)
+	if village(): Ch1.at_the_stone(add, p)
+	var best: Variant = null
+	for o: Dictionary in all: if best == null or o.d < best.d: best = o
+	return best
 
 static var _flow := -1.0         ## seconds since the blood began to go out of a stone into his hand
 static var _from: Stone
@@ -955,7 +1142,7 @@ static func _drink(s: Stone) -> void:
 	_tell("soul", {"at": f, "clk": 0.0})
 	_flies("soul")[2] = 1.0
 	_flies("soul")[3] = 1.0
-	Snd.at("rune_take", f, 1.0)
+	_sat("rune_take", f, 1.0)
 
 static func _flows(dt: float) -> void:
 	if _flow < 0.0: return
@@ -971,7 +1158,7 @@ static func _flows(dt: float) -> void:
 ## The village's stroke comes by the clock: the long sound that rises to it, a breath held, then the light.
 static func _comes_down() -> void:
 	if took != null: return
-	if _once("long", _plan.strike + Bolt.LEAD - LONG): Snd.say("rite_rise", 0.8)
+	if _once("long", _plan.strike + Bolt.LEAD - LONG): _say("rite_rise", 0.8)
 	hush = smoothstep(_plan.still - 0.25, _plan.still + 0.15, t)
 	if _once("still", _plan.still): _stills()
 	if t >= _plan.strike:
@@ -979,13 +1166,14 @@ static func _comes_down() -> void:
 		take(_offer[0])
 
 static func _stills() -> void:
+	if _dumb: return
 	Snd.rite(-1.0)
 	Snd.quiet(0.0, 0.35)
 
 static func _after() -> void:
 	var k := _storm()
 	_flies("leaves")[3] = 0.15 + 0.85 * k if took == null or since < AFTER.clear + 2.0 else 0.0
-	_flies("embers")[3] = 0.35 + 0.65 * k if _fires else 0.0
+	_flies("embers")[3] = 0.35 + 0.65 * k if _fires.any(func(q: Array) -> bool: return q[4]) else 0.0
 	if took == null: return
 	var S := 0.0
 	if own():
@@ -1002,12 +1190,16 @@ static func _after() -> void:
 	if up.is_empty() and since >= S and not _said.has("only"):      # no rune left to give him: the answer is the stroke alone, into the turf before the altar
 		_said["only"] = true
 		wet = 1.0
-		Bolt.onto(_at(Vector3(0.4, 3.0, 0.05)), 1.0, {"from": _hub()})
+		if not _dumb: Bolt.onto(_at(Vector3(0.4, 3.0, 0.05)), 1.0, {"from": _hub()})
 	if village(): for s in up: if s.id and s.home and s.hot > 0.0 and s.hot < 0.45: s.fill = 1.0 - s.hot / 0.45
 	if since >= AFTER.breath and not _said.has("breath"):
 		_said["breath"] = true
-		Snd.quiet(1.0, 6.0)
-		Snd.say("rite_voice", 0.7)
+		if not _dumb: Snd.quiet(1.0, 6.0)
+		_say("rite_voice", 0.7)
+	if since >= AFTER.clear and not _said.has("late"):      # under the light of it nobody sees the hour go on: it is the night that has come when it lets go, and the sky does not turn back to dusk
+		_said["late"] = true
+		var D: Dictionary = Play.S.day
+		if D.t > 4.4 and D.t < 22.3: D.t = 22.3
 	if since >= AFTER.drift and not _said.has("drift"):
 		_said["drift"] = true
 		_drifts()
@@ -1018,15 +1210,15 @@ static func _hit(s: Stone, first: bool) -> void:
 	s.home = true
 	wet = 1.0
 	var top := s.at + Vector3(0, TALL[s.k] * 0.92, 0)
-	Bolt.onto(top, 1.0 if first else 0.7, {"burn": false, "from": _hub()})
+	if not _dumb: Bolt.onto(top, 1.0 if first else 0.7, {"burn": false, "from": _hub()})
 	var writes: bool = village() and s.id != ""
-	Play.later(Bolt.LEAD + 0.03, func() -> void:
-		if not _on or not is_instance_valid(s.m): return
+	_then(Bolt.LEAD + 0.03, func() -> void:
+		if not is_instance_valid(s.m): return
 		if writes:
 			s.hot = 1.0
-			Bits.burst("spark", s.at + Vector3(0, 1.1, 0), 50, 0.7, 1.4)
-			Bits.burst("stone", s.at + Vector3(0, 1.1, 0), 22, 0.6, 1.0)
-		else: _breaks(s, s.at - _back() * 0.4)
+			_burst("spark", s.at + Vector3(0, 1.1, 0), 50, 0.7, 1.4)
+			_burst("stone", s.at + Vector3(0, 1.1, 0), 22, 0.6, 1.0)
+		else: _breaks(s, s.at + _from_whom(s.at) * 0.4)
 		Bolt.burn(s.at, 1.4))
 
 # ---------------------------------------------------------------- the stones that stay: his library, and the village's
@@ -1061,40 +1253,56 @@ static func _shelf_wakes(dt: float) -> void:
 		q[1].set_shader_parameter("look", q[2])
 		q[1].set_shader_parameter("beat", _clk * 3.4)
 
-## What stands round his own altar beside what he has built: two bowls for fire, two poles with skulls and cloth. a: null when he has none.
+## What stands round his own altar beside what he has built: two great bowls for fire and two small ones by the slab's ends, two poles with skulls and cloth. a: null when he has none.
+## [model, to the side, out, how wide, how high it is solid, how large]
+const STANDS := [["riteBowl", -3.55, 4.3, 0.36, 1.0, 1.0], ["riteBowl", 3.75, 4.1, 0.36, 1.0, 1.0], ["riteBowl", -1.42, 0.42, 0.20, 0.5, 0.52], ["riteBowl", 1.46, 0.36, 0.20, 0.5, 0.52], ["ritePole_1", -1.75, -1.35, 0.12, 2.4, 1.0], ["ritePole_2", 1.8, -1.15, 0.12, 2.4, 1.0]]
 static var _own_at := {}
-static var _own_bowls: Array[Vector3] = []
-static var _own_nodes: Array = []
-static var _own_solid: Array = []
+static var _own_bowls: Array = []       ## [the node, how large]
+static var _own_stands := {}            ## which of STANDS: {p, nodes, solid}
 static func dress_own(a: Variant) -> void:
-	for n: Variant in _own_nodes: if is_instance_valid(n): n.queue_free()
-	for q: Array in _own_solid: Things.drop_solid(q)
-	_own_nodes = []
-	_own_solid = []
+	if own() and a != null: return      # nothing is moved while the rite is held; it is looked at again when it is over
+	var was := _own_stands
+	_own_stands = {}
 	_own_bowls = []
-	_own_at = {}
+	for i: int in was: Things.drop_solid(was[i].solid)
+	var before := _own_at
+	_own_at = _place(a) if a != null else {}
+	if before != _own_at:
+		for i: int in was: _unstand(was[i])
+		was = {}
 	if a != null:
-		_own_at = _place(a)
-		var was := _a
+		var there := _a
 		_a = _own_at
-		for q: Array in [["riteBowl", -3.55, 4.3, 0.36, 1.0], ["riteBowl", 3.75, 4.1, 0.36, 1.0], ["ritePole_1", -1.75, -1.35, 0.12, 2.4], ["ritePole_2", 1.8, -1.15, 0.12, 2.4]]:
-			for f: float in [1.0, 0.86, 1.16, 0.72]:      # where he has something else already it stands a little nearer or further off
+		for i in STANDS.size():
+			var q: Array = STANDS[i]
+			for f: float in [1.0, 0.86, 1.16, 0.72, 1.3]:      # where he has something else already it stands a little nearer or further off
 				var p := by(_a, float(q[1]) * f, float(q[2]) * f)
 				if not _free(p, q[3]): continue
-				var turn: float = _a.a + float(q[1]) * 0.17
-				for n: String in [q[0]] + ([q[0] + "c", "altarOwnCloth"] if q[0] == "ritePole_1" else [q[0] + "c"] if q[0] == "ritePole_2" else []):
-					var m := Things.it.one(n)
-					it.add_child(m)
-					m.position = p if n != "altarOwnCloth" else Vector3(_a.x, _a.y, _a.z)
-					m.rotation.y = turn if n != "altarOwnCloth" else float(_a.a)
-					_own_nodes.append(m)
+				if was.has(i) and was[i].p.distance_to(p) < 0.01: _own_stands[i] = was[i]      # it has not moved: what burns in it burns on
+				else: _own_stands[i] = _set_up(q, p)
 				var s := [p.x, p.z, q[3], p.y + float(q[4]), p.y - 0.5, "rite", 0]
 				Things.solid(s)
-				_own_solid.append(s)
-				if q[0] == "riteBowl": _own_bowls.append(p)
+				_own_stands[i].solid = s
+				if q[0] == "riteBowl": _own_bowls.append([_own_stands[i].nodes[0], q[5]])
 				break
-		_a = was
+		_a = there
+	for i: int in was: if not _own_stands.has(i) or _own_stands[i] != was[i]: _unstand(was[i])
 	_bare()
+
+static func _set_up(q: Array, p: Vector3) -> Dictionary:
+	var turn: float = _a.a + float(q[1]) * 0.17
+	var l := []
+	for n: String in [q[0]] + ([q[0] + "c", "altarOwnCloth"] if q[0] == "ritePole_1" else [q[0] + "c"] if q[0] == "ritePole_2" else []):
+		var m := Things.it.one(n)
+		it.add_child(m)
+		m.position = p if n != "altarOwnCloth" else Vector3(_a.x, _a.y, _a.z)
+		m.rotation.y = turn if n != "altarOwnCloth" else float(_a.a)
+		m.scale = Vector3.ONE * float(q[5])
+		l.append(m)
+	return {"p": p, "nodes": l, "solid": []}
+
+static func _unstand(o: Dictionary) -> void:
+	for n: Variant in o.nodes: if is_instance_valid(n): n.queue_free()
 
 ## The stone the first lightning wrote in stands by the village's altar ever after. dry: he has taken what was in it. {m, x, y, z}
 static var _ar: Stone = null
@@ -1194,11 +1402,16 @@ static func _people_come() -> void:
 			q.st = "walk"
 			q.yaw = atan2(L[1].x - L[0].x, L[1].y - L[0].y)
 			q.pace = 1.14
+		if q.bowl:      # called from his meal: the spoon is laid by before the torch is taken, or it went with the spoon
+			q.bowl = false
+			Supper.bowl(q.fig, false)
+		q.tool = ""
 		Folk._take(q, P[1])
 		if P[1] == "torch":
 			var f := Flame.make(0.40)
-			it.add_child(f)
-			var s := Lights.source(Vector3(q.x, q.y + 2.0, q.z), 1.9, 9.0, Lights.FIRE, 1.0)
+			q.fig.place("R").add_child(f)
+			f.position = Vector3(0, TIP, 0)
+			var s := Lights.source(Vector3(q.x, q.y + 2.0, q.z), 0.0, 9.0, Lights.FIRE, 1.0)
 			s.under = false
 			_souls[q.n].merge({"flame": f, "light": s})
 	_drum = Things.it.one("riteDrum")
@@ -1211,6 +1424,7 @@ static func _people_come() -> void:
 static func _people_go() -> void:
 	_village_on = false
 	for n: String in _souls:
+		if _souls[n].has("flame"): _lays_by(_souls[n].q)
 		_torch_out(_souls[n])
 		_souls[n].q.pace = _souls[n].pace
 	for n: Variant in [_lur, _bowl, _drum]: if n != null and is_instance_valid(n): n.queue_free()
@@ -1236,27 +1450,51 @@ static func people_leave() -> void:
 		_souls[n].q.pace = _souls[n].pace
 		_souls[n].q.t = randf() * 2.5
 
+## The flame hangs in the hand; its light goes with it, and there is none where he is not seen or his hand is empty.
 static func _torch_on(o: Dictionary) -> void:
 	if not o.has("flame"): return
-	var tip: Vector3 = o.q.fig.place("R").global_transform * Vector3(0, 0.40, 0)
-	o.flame.global_position = tip
+	if not is_instance_valid(o.flame) or not is_instance_valid(o.q.fig): return _torch_out(o)
+	var bears: bool = o.q.fig.held_n.get("R") == "torch"
+	o.flame.visible = bears
 	o.flame.set_instance_shader_parameter("size", 0.40 * (1.0 - 0.4 * hush))
-	o.flame.visible = o.q.fig.visible
-	o.light.at = tip + Vector3(0, 0.30, 0)
-	o.light.e = 1.9 * (1.0 - 0.45 * hush)
+	o.light.at = o.flame.global_position + Vector3(0, 0.30, 0)
+	o.light.e = 1.9 * (1.0 - 0.45 * hush) if bears and o.flame.is_visible_in_tree() else 0.0
 
-## On the way to the fire with their torches still in hand; when they stand there they are put out.
-static func _homegoers() -> void:
+## Whether he goes home from it with his torch still in his hand.
+static func bears(q: Folk.Soul) -> bool: return not _village_on and _souls.has(q.n) and _souls[q.n].has("flame")
+
+## The burnt-out torch goes out of his hand.
+static func _lays_by(q: Folk.Soul) -> void:
+	if q.tool == "torch": q.tool = ""
+	if is_instance_valid(q.fig) and q.fig.held_n.get("R") == "torch": q.fig.hold("R", q.tool if q.tool else null)
+
+## On the way to the fire with their torches still in hand; when they stand there they are put out, and so is that of one who does not go at all or is on his way for ever.
+static func _homegoers(dt: float) -> void:
 	for n: String in _souls:
 		var o: Dictionary = _souls[n]
 		if not o.has("flame"): continue
-		if o.q.st == "walk": o.walked = true
-		if o.get("walked") and o.q.st != "walk" or not is_instance_valid(o.q.fig):
+		o.gone = o.get("gone", 0.0) + dt
+		var walks: bool = o.q.st == "walk"
+		if walks: o.walked = true
+		if not is_instance_valid(o.q.fig) or not walks and (o.get("walked") or o.gone > 3.5) or o.gone > 90.0 or not o.q.fig.visible:
 			_torch_out(o)
-			o.q.fig.hold("R", o.q.tool if o.q.tool else null)
+			_lays_by(o.q)
 			continue
 		o.q.fig.hold("R", "torch")
 		_torch_on(o)
+
+## Who is still on his way to his place stands there: it has run on under the dark.
+static func _settle() -> void:
+	for n: String in _souls:
+		var q: Folk.Soul = _souls[n].q
+		if q.st != "walk" or q.path.is_empty(): continue
+		var last: Vector2 = q.path[-1]
+		q.x = last.x
+		q.z = last.y
+		q.level = Land.height(q.x, q.z)
+		q.y = q.level
+		q.st = "stay"
+		q.yaw = atan2(float(_a.x) - q.x, float(_a.z) - q.z)
 
 static func _village(dt: float) -> void:
 	if not _village_on: return
@@ -1274,17 +1512,17 @@ static func _village(dt: float) -> void:
 	if t > P.drum[0] and t < P.drum[1] and int(k) >= _hits:
 		_hits = int(k) + 1
 		_beat = t
-		Snd.at("drum", _drum.position + Vector3(0, 1.0, 0), 1.0, randf_range(0.97, 1.02))
-	for i in P.lur.size(): if _once("lur %d" % i, P.lur[i]) and _souls.has("Eyvind"): Snd.at("lur", _souls.Eyvind.q.fig.global_position + Vector3(0, 1.7, 0), 1.0)
+		_sat("drum", _drum.position + Vector3(0, 1.0, 0), 1.0, randf_range(0.97, 1.02))
+	for i in P.lur.size(): if _once("lur %d" % i, P.lur[i]) and _souls.has("Eyvind"): _sat("lur", _souls.Eyvind.q.fig.global_position + Vector3(0, 1.7, 0), 1.0)
 	var blows: bool = P.lur.any(func(x: float) -> bool: return t > x - 0.7 and t < x + 4.6)
 	_horn = move_toward(_horn, 1.0 if blows else 0.0, dt * 1.7)
 	for i in 3: if _once("sprinkle %d" % i, 18.5 + i * 1.25) and _souls.has("Hallveig"):      # "Blood on the stones. Blood on the posts. Blood on us."
 		var from: Vector3 = _souls.Hallveig.q.fig.place("R").global_transform * Vector3(0, 0.36, 0)
 		var to: Vector3 = [_at(Vector3(0.0, 0.0, 1.0)), _at(Vector3(-1.2, -0.95, 1.9)), Main.it.hero.p + Vector3(0, 1.3, 0)][i]
-		Bits.burst("blood", from, 18, 0.12, 0.45, (to - from).normalized() * 3.4 + Vector3(0, 1.5, 0))
+		_burst("blood", from, 18, 0.12, 0.45, (to - from).normalized() * 3.4 + Vector3(0, 1.5, 0))
 	if took != null and since > 0.5 and not _said.has("gasp"):
 		_said["gasp"] = true
-		Snd.at("crowd_breath", _at(Vector3(0, 2, 1.6)), 1.0)
+		_sat("crowd_breath", _at(Vector3(0, 2, 1.6)), 1.0)
 
 ## What each of them is told to do beside what Folk has him do (folk.gd asks): the torch held high, the drum, the lur, her hands.
 static func asks(q: Folk.Soul, o: Dictionary) -> void:
@@ -1308,8 +1546,9 @@ static func asks(q: Folk.Soul, o: Dictionary) -> void:
 		"Eyvind": o.asks = _blows_lur
 		_: o.asks = _bears if _souls[q.n].has("flame") else _shrinks
 
-const TORCH := {"p": Vector3(-0.36, 1.34, 0.30), "y": Vector3(-0.06, 1.0, 0.16), "x": Vector3(0, -0.16, 1), "k": 14.0, "e": Vector3(-0.8, -0.7, -0.2)}
+const TORCH := {"p": Vector3(-0.50, 1.50, 0.24), "y": Vector3(-0.22, 1.0, 0.10), "x": Vector3(0, -0.16, 1), "k": 14.0, "e": Vector3(-0.8, -0.7, -0.2)}
 static func _bears(m: Man) -> void:
+	if m.go < 0.12: m.pose = Ways.STANDS.easy[m._leg_on]      # not his arms folded over his breast with it, and the flame before his face
 	m.reach_r = TORCH
 	_shrinks(m)
 
