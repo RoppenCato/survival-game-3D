@@ -350,7 +350,7 @@ func _paint_sheet(c: Control) -> void:
 		if u > 0.01: c.draw_line(Vector2(x, top), Vector2(x + w * u, top), UiLook.RUBRIC, 4.0, true)
 	# what folk tell of it, at the foot of the sheet, if there is room for it
 	var told := UiLook.evenly(Runes.tale(pick), w - 30.0, 18, UiLook.italic) if Runes.tale(pick) else []
-	var foot := r.end.y - 100.0 - 23.0 * (told.size() - 1)
+	var foot := r.end.y - (134.0 if mode == "try" else 100.0) - 23.0 * (told.size() - 1)      # two rows of buttons stand there where he tries them
 	if foot > top + 34.0: for i in told.size(): UiLook.write(c, told[i], Vector2(x + w / 2.0, foot + 23.0 * i), 18, UiLook.SOFT, UiLook.italic, 0.5)
 	if mode != "try" and not now and _filling.is_empty() and not _wake.visible:
 		UiLook.write(c, "Asleep. Your blood wakes it, at your altar.", Vector2(x + w / 2.0, r.end.y - 38.0), 18, UiLook.SOFT, UiLook.italic, 0.5)

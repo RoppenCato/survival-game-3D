@@ -220,7 +220,10 @@ func dress(w: Dictionary) -> void:
 		fig.tint(n, Color(0.50, 0.46, 0.44) if glove else Color.WHITE)
 		fig.parts[n].set_instance_shader_parameter("swell", 0.0035 if glove else 0.0)
 	var thick: bool = Garb.PIECE.has(w.get("tunic"))
-	if w.get("cloak") and fig.parts.has(w.cloak): fig.parts[w.cloak].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail
+	if w.get("cloak"): for n: String in [w.cloak, w.cloak + "_trim"]: if fig.parts.has(n): fig.parts[n].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail, its woven edge with it
+	hang.sleeve = fig.sleeve
+	hang.coat = {"reindeerCoat": 0.045, "trollCoat": 0.045}.get(w.get("tunic"), 0.02) if thick else 0.0
+	hang.between = w.get("cloak") in ["woolCloak", "jarlCloak"]      # wide cloths: held off him between their chains too
 	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
 	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", -0.034 if w.get("cloak") else 0.0)      # its collar over the cloak, before and behind
 	if not w.get("cloak"): hang.still_capes()
