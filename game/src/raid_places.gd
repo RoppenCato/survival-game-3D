@@ -17,6 +17,18 @@ const ALL := {
 		"great": [["barrel", -3.4, -9.6, 0.4]],
 		"men": [{"k": "axeman", "x": 2.0, "z": 2.0, "face": 0.3, "round": [[2.0, 2.0], [-8.0, -3.0], [13.0, -2.0]]}],
 		"night": [{"k": "axeman", "x": 5.0, "z": 0.0, "face": 0.0}]},
+	# "Eight houses and an eel barrel" (line.south.raids): one silver spoon between them, and they hide it in the barrel
+	"skarvik": {"rung": 2, "side": 256, "shore": [84.0, 66.0], "level": 2.0, "seed": 11,
+		"hills": [[-48.0, -28.0, 24.0, 5.0], [52.0, -30.0, 18.0, 3.0]],
+		"houses": [[6, -12.0, -12.0], [27, 14.0, -10.0], [12, -2.0, 12.0], [16, -26.0, 10.0], [1, 3.0, -14.5], [3, 25.0, 6.0], [8, 24.0, -16.0], [18, 14.0, 24.0]],
+		"woods": 46, "clear": [[0.0, 0.0, 34.0], [0.0, 46.0, 16.0]], "middle": [6.0, 2.0],
+		"land": [4.0, 56.0, PI], "back": [-58.0, 6.0, 1.6],
+		"plan": "hunt", "wealth": 35, "fits": 0,
+		"chests": [{"x": 25.0, "z": 5.0, "label": "Feel in the eel barrel", "in": {"silver": 9}, "hidden": true}, {"x": -12.0, "z": -13.5, "label": "Open the chest", "in": {"silver": 4, "salt": 1}}],
+		"great": [["barrel", 3.0, -14.8, 0.2], ["sack", 24.0, -15.5, 1.1], ["barrel", 25.8, 7.0, 2.0]],
+		"men": [{"k": "farmer", "x": 4.0, "z": 3.0, "face": 0.0, "round": [[4.0, 3.0], [-8.0, 2.0], [-16.0, 18.0], [8.0, 18.0]]}, {"k": "axeman", "x": 18.0, "z": 1.0, "face": 0.5},
+			{"k": "spearman", "x": 6.0, "z": 32.0, "face": 0.0}],
+		"night": [{"k": "farmer", "x": 4.0, "z": 3.0, "face": 0.0, "round": [[4.0, 3.0], [18.0, 1.0], [8.0, 18.0]]}, {"k": "axeman", "x": -2.0, "z": 11.0, "asleep": true}, {"k": "spearman", "x": -26.0, "z": 9.0, "asleep": true}]},
 }
 
 static func of(id: String) -> Dictionary: return ALL.get(id, ALL.skarvey)

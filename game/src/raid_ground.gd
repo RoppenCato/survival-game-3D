@@ -8,6 +8,8 @@ static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "land"}
 static var P := {}
 static var _told := false
 static var _n: FastNoiseLite
+static var _walls: Array = []     ## the walls of the copied houses, for the ways between them
+static var _slabs: Array = []
 static var _pads: Array = []      ## [Rect2, level]: level ground under every house
 
 static func shape() -> Dictionary:
@@ -68,6 +70,8 @@ static func _woods() -> Array:
 
 ## By Grounds.dress, after the world's things are there and before the houses and the villages read theirs.
 static func dress() -> void:
+	_walls = []
+	_slabs = []
 	for q: Array in P.houses: _house(q[0], Grounds.at + Vector2(q[1], q[2]))
 
 ## The whole of a building: the room it is named by, with what is built onto it (the fisher's house has a lean-to). {rooms, box: round their walls, middle: of the first}
@@ -117,8 +121,12 @@ static func _house(n: int, to: Vector2) -> void:
 			w[5] += by.y
 			if w[6] > -90.0: w[6] += by.y
 			Things.add_wall(w)
+			_walls.append(w)
 	for q: Dictionary in h.slabs.duplicate():
-		if inside.call((q.x0 + q.x1) / 2.0, (q.z0 + q.z1) / 2.0): Things.add_slab(_moved(q, by))
+		if inside.call((q.x0 + q.x1) / 2.0, (q.z0 + q.z1) / 2.0):
+			var s := _moved(q, by)
+			Things.add_slab(s)
+			_slabs.append(s)
 	for k: String in ["v_doors", "v_fires", "v_beds", "v_things", "lamps", "smokes", "shafts"]:
 		for q: Dictionary in h[k].duplicate(): if inside.call(q.x, q.z): h[k].append(_moved(q, by))
 	for r: Dictionary in u.rooms: h.rooms.append(_moved(r, by))
@@ -151,6 +159,7 @@ static func begin() -> void:
 	Grounds.empty()
 	Weather.set_kind(O.sky)
 	Raid.start()
+	Wits.net = _ways()
 	Raid.plan = P.plan
 	if P.has("gather"): Raid.gather = Grounds.at + Vector2(P.gather[0], P.gather[1])
 	var night: bool = O.hour < 5.0 or O.hour > 21.5
@@ -178,6 +187,15 @@ static func begin() -> void:
 static func go() -> void:
 	Grounds.over()
 	UI.leave_for(func() -> void: Main.it.ground("raid"))
+
+## The ground as its people know it: round the houses, in through the doors, and to the middle of the place.
+static func _ways() -> Net:
+	var half: float = float(P.side) / 2.0 - 4.0
+	var box := Rect2(Grounds.at - Vector2(half, half), Vector2(half, half) * 2.0)
+	var doors := Village.doors.filter(func(d: Village.Door) -> bool: return box.has_point(Vector2(d.x, d.z))).map(func(d: Village.Door) -> Vector2: return Vector2(d.x, d.z))
+	var solids := Things.solids.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[0], q[1])))
+	var mid: Array = P.get("middle", [0.0, 0.0])
+	return Net.new(Grounds.isle, box, _walls, solids, _slabs, doors, Grounds.at + Vector2(mid[0], mid[1]))
 
 ## A place in it or on its ground, by a house's own floor where there is one.
 static func _floor(x: float, z: float) -> Vector3:
