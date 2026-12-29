@@ -236,7 +236,7 @@ left for less than a minute and a half, a song goes on where it was. All hushes 
 
 **Clicks, crackle and edges:**
 - `sh studios/sound/tools/test_snd.sh test_edges.gd` (no window, no card; `PART=inn,fire` or `PART=doors` some of it) lays a steady tone in the place of each recording, walks in and out of every bed that has a place, through a door and into a cave:
-  a fault is anything over 3 dB louder than asked for, or a tick.
+  a fault is anything over 3 dB off what was asked for, or a tick; moments when the computer stalls are left out and counted.
 - `GODOT="--audio-driver Dummy" T=120 W=480 H=270 sh tools/play.sh hark all C:/folder way=C:/way.json` (a report's trail; or `edges=fires`, `doors`, `water`, `spots`) records in the real game what each bus would play, unheard by anyone;
   `python studios/sound/tools/hark.py C:/folder World` lists every click with how hard it is and whose recording it lies in (near 1: it is that recording's own).
 - `python studios/sound/tools/seam.py` says which loops tick where the end meets the beginning (`mend` closes them). A new bed is closed as it is made (`closed` in `new_effects.py`), and `soft` presses down what snaps in one that should only rustle.

@@ -60,12 +60,14 @@ func _walk(n: String, cam: Camera3D) -> void:
 	var long := 2.0 * (far + 3.0) / 4.4 + 2.0
 	var buf := PackedVector2Array()
 	var asked := []
+	var stalls := []      # when the computer had no time for us: what is heard then is an older wish, and tells nothing
 	while t < long:
 		await process_frame
 		var now := Time.get_ticks_usec()
 		var dt := (now - last) / 1e6
 		last = now
 		t += dt
+		if dt > 0.07: stalls.append(t)
 		var half := (far + 3.0) / 4.4
 		x = far + 3.0 - 4.4 * t if t < half else maxf(0.0, 4.4 * (t - half - 1.0))
 		cam.position = place + Vector3(x, 0.6, 0.3)
@@ -95,6 +97,7 @@ func _walk(n: String, cam: Camera3D) -> void:
 	var rate := AudioServer.get_mix_rate()
 	var step := int(rate / 20.0)
 	var over := []
+	var lost := 0
 	var ticks := 0
 	var i := 0
 	for q in int(buf.size() / float(step)):
@@ -109,6 +112,9 @@ func _walk(n: String, cam: Camera3D) -> void:
 		if top > 1e-4 and leap > top * TAU * 440.0 / rate * 2.5: ticks += 1
 		var heard := sqrt(sum / step)
 		if asked[i][2] < 0.003 * float(e.g) or heard < 1e-6: continue
+		if stalls.any(func(at: float) -> bool: return absf(asked[i][0] - at) < 0.6):
+			lost += 1
+			continue
 		var lo := INF      # what is asked for is heard within a seventh of a second
 		var hi := 0.0
 		for j in range(i, -1, -1):
@@ -116,9 +122,9 @@ func _walk(n: String, cam: Camera3D) -> void:
 			lo = minf(lo, asked[j][2])
 			hi = maxf(hi, asked[j][2])
 		over.append([asked[i][0], asked[i][1], linear_to_db(heard) - linear_to_db(maxf(lo, 1e-9)), linear_to_db(heard) - linear_to_db(hi)])
-	if over.is_empty():
+	if over.is_empty() or lost > over.size() / 2:
 		bad += 1
-		print("  FAULT %-16s silent" % n)
+		print("  FAULT %-16s %s" % [n, "not measured: the computer was too busy, ask again" if lost else "silent"])
 		return
 	var L := over.map(func(o: Array) -> float: return (o[2] + o[3]) / 2.0)
 	L.sort()
@@ -127,7 +133,7 @@ func _walk(n: String, cam: Camera3D) -> void:
 	var most: Array = over.reduce(func(m: Array, o: Array) -> Array: return o if absf(o[4]) > absf(m[4]) else m)
 	var wrong: bool = absf(most[4]) > 3.0 or ticks > 0
 	if wrong: bad += 1
-	print("%s %-16s at the most %+5.1f dB from what was asked, %4.1f m off, after %4.1f s; %d ticks" % ["  FAULT" if wrong else "       ", n, most[4], most[1], most[0], ticks])
+	print("%s %-16s at the most %+5.1f dB from what was asked, %4.1f m off, after %4.1f s; %d ticks%s" % ["  FAULT" if wrong else "       ", n, most[4], most[1], most[0], ticks, "; %d stalls left out" % stalls.size() if stalls else ""])
 
 ## In and out through a door, and in and out of a cave: the wind is dulled, the rock answers; nothing ticks.
 ## The Dummy driver looks at a filter's settings once in 4096 samples, a sound card once in 512: so it all goes eight times slower here, and each step is as large as at Robin's.
