@@ -99,7 +99,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	aside = ease_.call(aside, 0.72 if near else 1.15 if on else 0.0, 9.0 if near else 1.8, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
-	_squeeze(dt, h, from + out * minf(t, 0.30), right, far, near or on or h.swim or bent > 0.3)
+	_squeeze(dt, h, from + out * minf(t, 0.30), at, right, far, near or on or h.swim or bent > 0.3)
 	at = at.lerp(from + out * minf(t, 0.30), tight * (1.0 - smoothstep(0.45, 0.9, t)))   # out of the wall it leans on
 	at += right * (_beside(at, right, aside * minf(1.0, t / 2.4), h) + beside)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
@@ -226,20 +226,23 @@ func _bend(dt: float, from: Vector3, way: float) -> void:
 	_turned_off = Hero.toward(_turned_off, to, 4.0, dt)
 
 ## With a wall or a tree close behind him the eye would sit in his neck and hide whom he meets. It keeps the way it looks, but stands beside him, on the side that has room, and a little higher.
-func _squeeze(dt: float, h: Hero, at: Vector3, right: Vector3, far: float, off: bool) -> void:
+func _squeeze(dt: float, h: Hero, at: Vector3, back_: Vector3, right: Vector3, far: float, off: bool) -> void:
 	var on := 0.0 if off else 1.0 - smoothstep(1.2, 2.6, far)
 	tight = Hero.toward(tight, on, 7.0 if on > tight else 3.0, dt)
 	if tight < 0.01:
 		beside = 0.0
 		_by = 0.0
 		return
-	var room := _beside(at, right * _by, 0.8, h) if _by != 0.0 else 0.0
+	var room := _both(at, back_, right * _by, h) if _by != 0.0 else 0.0
 	if room < 0.5:
-		var r := _beside(at, right, 0.8, h)
-		var l := _beside(at, -right, 0.8, h)
+		var r := _both(at, back_, right, h)
+		var l := _both(at, back_, -right, h)
 		if _by == 0.0 or maxf(r, l) > room + 0.25: _by = 1.0 if r >= l - 0.1 else -1.0
 		room = r if _by > 0.0 else l
 	beside = Hero.toward(beside, _by * room * tight, 7.0, dt)
+
+## Room to that side, by his neck and also where the eye stands behind him: along a wall that runs askew there was room beside him and none back there, and it stood between the logs.
+func _both(at: Vector3, back_: Vector3, right: Vector3, h: Hero) -> float: return minf(_beside(at, right, 0.8, h), _beside(back_, right, 0.8, h))
 
 ## So far it may go up there under a roof.
 static func _over(at: Vector3, h: Hero, up: float) -> float:
