@@ -39,7 +39,7 @@ def cover():
     # the band along the rim, sunk, with a plait pressed into it
     B0, B1 = 14.0, 36.0
     band = (d > B0) & (d < B1)
-    c = mix(c, c * 0.70, 1 - step(-1.2, 0.2, np.abs(d - (B0 + B1) / 2) - (B1 - B0) / 2))
+    c = mix(c, c * 0.78, 1 - step(-1.2, 0.2, np.abs(d - (B0 + B1) / 2) - (B1 - B0) / 2))
     H -= 1.9 * (1 - step(-1.4, 0.4, np.abs(d - (B0 + B1) / 2) - (B1 - B0) / 2))
     for at in (B0 - 1.6, B1 + 1.6): H += 1.7 * np.exp(-((d - at) / 1.2) ** 2)
     for at in (B0, B1): line = np.maximum(line, 0.62 * np.exp(-((d - at) / 0.6) ** 2))
@@ -50,7 +50,7 @@ def cover():
     for q, z in plait(p, n, 6.6, turn, 3): pieces += strand(H, line, q, z, 3.1, 1.0, 2.5, 0.5)
     H = H.astype(np.float32); line = line.astype(np.float32)
     got = carve.carve(H, line, H.copy(), pieces, band & (mid > 33))
-    c = mix(c, c * 1.22, np.where(got, 1.0, 0.0).astype(np.float32))
+    c = mix(c, c * 1.42, np.where(got, 1.0, 0.0).astype(np.float32))
     # the back, over its cords
     back = mid < 29
     round_ = np.sqrt(np.clip(1 - (mid / 29) ** 2, 0, 1))
@@ -58,7 +58,7 @@ def cover():
     c = np.where(back[..., None], c2, c)
     cords = np.zeros(shape, np.float32)
     for at in (11, 31, BH - 31, BH - 11): cords += np.exp(-((y - at) / 3.4) ** 2)
-    H = np.where(back, 4.5 + 6.0 * round_ + 3.0 * cords * round_ + r2, H - 2.2 * np.exp(-((mid - 31) / 2.4) ** 2))
+    H = np.where(back, 4.5 + 6.0 * round_ + 4.6 * cords * round_ + r2, H - 2.2 * np.exp(-((mid - 31) / 2.4) ** 2))
     line = np.where(back, 0.35 * np.exp(-((cords - 0.35) / 0.12) ** 2), line); line = np.maximum(line, 0.95 * np.exp(-((mid - 29) / 0.8) ** 2)); line = np.maximum(line, np.exp(-((d - 0.6) / 0.85) ** 2))
     H = H.astype(np.float32); line = line.astype(np.float32)
     p = box_path(7.0, 7.0, BW - 14, BH - 14, 10.0)
@@ -94,7 +94,7 @@ def cover():
 
 def vellum(shape, seed):
     c = mix(VELD, VEL, np.clip(0.78 + 0.9 * (fbm(shape, 130, 110, seed, 4) - 0.5) + 0.22 * (fbm(shape, 5, 5, seed + 4, 3) - 0.5), 0, 1))
-    c = mix(c, rgb('#b99b66'), 0.16 * step(0.60, 0.74, fbm(shape, 60, 44, seed + 9, 4)))
+    c = mix(c, rgb('#b99b66'), 0.11 * step(0.50, 0.86, fbm(shape, 60, 44, seed + 9, 4)))
     c = mix(c, rgb('#8a6b41'), 0.20 * step(0.90, 0.95, noise(shape, 1.5, 1.4, seed + 13)) * step(0.5, 0.62, fbm(shape, 80, 80, seed + 17, 2)))      # pores of the skin, in patches
     return c
 
@@ -162,7 +162,7 @@ def leaves():
     write('leaves', np.clip(o, 0, 1), 1 - step(0.0, 0.7, edge))
 
 def tab(name, base, dark, thread):
-    w, h = 112, 92
+    w, h = 146, 92
     x, y = grid(w, h); shape = x.shape
     c, rough = leather(shape, 17 if name == 'tab' else 23, base, dark)
     d = -rect(x, y, -30, 1, w + 29, h - 4, 13.0)
@@ -201,7 +201,7 @@ def initial():
     d = -rect(x, y, 1.5, 1.5, w - 3, h - 3, 2.0)
     c = mix(rgb('#8f2f22'), rgb('#74241b'), fbm(shape, 14, 12, 5, 4)).astype(np.float32)
     pieces = []
-    for q in ((w / 2, h / 2, 21.0, 6, 0.0),): pieces += strand(None, None, *knot(*q), 1.9, 0.6, 1.0, 0.0)
+    for q in ((w / 2, h / 2, 21.5, 4, np.pi / 4),): pieces += strand(None, None, *knot(*q), 1.9, 0.6, 1.0, 0.0)
     H = np.full(shape, -9.0, np.float32); l = np.zeros(shape, np.float32); lay(H, l, pieces)
     c = mix(c, rgb('#c4683f'), (H > -8) * np.clip(H, 0, 1) * 0.42); c = ink(c, l, 0.42)
     band = 1 - step(-0.3, 0.3, np.abs(d - 3.2) - 1.7)
@@ -250,9 +250,10 @@ def medal(name, won):
     s = TAU * (R - 12.5); pieces = []
     for q, z in plait(p, n, 4.3, s / 7.0, 3): pieces += strand(H, line, q, z, 2.1, 0.8, 1.9, 0.0)
     H = H.astype(np.float32); carve.carve(H, line, H.copy(), pieces, band)
-    # where the sign lies: dark leather let in
+    # where the sign lies: a round of vellum let in, dull while it is under way
     q = d - 23.5
-    cl, rl = leather(shape, 33, '#4a2a1b' if won else '#3a2417', '#28150d')
+    cl = mix(rgb('#dcdcb6'), rgb('#c3c79c'), fbm(shape, 11, 11, 33, 4)) if won else mix(rgb('#ab9871'), rgb('#94825f'), fbm(shape, 11, 11, 33, 4))
+    rl = 0
     inn = step(0.0, 0.7, q)
     c = mix(c, cl, inn); H = np.where(q > 0, H * 0 - 2.6 * step(0, 3.0, q) + 1.6 * step(6, 30, q) + rl * 0.7, H); line = np.maximum(np.where(q > 1.2, 0, line), np.exp(-((q) / 0.7) ** 2))
     H = H.astype(np.float32); line = line.astype(np.float32)

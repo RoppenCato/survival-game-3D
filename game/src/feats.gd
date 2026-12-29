@@ -158,6 +158,7 @@ static func step(dt: float) -> void:
 		if _hush <= 0.0 and _from_before:
 			_from_before = false
 			if _silent: UiFeat.told(_silent)
+	Pages.look_round()
 	var h: Hero = Main.it.hero
 	var p := Vector2(h.p.x, h.p.z)
 	if Play.S.aboard == 1 and _was != Vector2.INF and p.distance_to(_was) < 12.0 * dt: went("rowed", p.distance_to(_was))

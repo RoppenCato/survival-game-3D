@@ -1,5 +1,6 @@
 """The pictures of the book's beasts (game/ui/beast/<name>.png, 960 by 600), and the faces of the trolls one can talk to (game/ui/portrait/<name>.png, 480 by 576 like everybody's).
 The figure is the game's own, posed and lit in its own shaders (plates.gd, in the studio) and drawn over: colour in patches, a warm line heavier on the shadow side, a washed piece of country behind it.
+The signs in the achievements' medals (game/ui/feat/<name>.png) are made here too: "sign:boar", or "signs" for all.
   python tools/art/plates.py <work folder> [name ..] [paint=1 (only the drawing, over what the studio gave)] [to=game]      (to=game puts them in; then import once)"""
 import json, os, subprocess, sys
 import numpy as np
@@ -33,15 +34,33 @@ FACES = {
     'grastein': it('troll_grastein', 'idle', .5, 1.08, [-.12, 1.29], None, brush=1, yaw=.30, cell=[960, 1152]),
 }
 
+def head(kind, clip, at, high, mid, yaw=.7): return dict(kind=kind, clip=clip, at=at, high=high, mid=mid, yaw=yaw, cell=[576, 576], where=None, brush=1, size=176, far=5., round=1)
+def thing(*shapes, yaw=.6, pitch=.35, **k): return dict(shapes=[list(s) if isinstance(s, tuple) else [s] for s in shapes], yaw=yaw, pitch=pitch, cell=[576, 576], where=None, brush=1, size=176, fit=.90, **k)
+# the signs of the achievements (game/ui/feat/<name>.png): what lies in the medal
+SIGNS = {
+    'boar': head('boar', 'idle', .3, .80, [-.46, .52]), 'deer': head('deer', 'alert', .5, 1.35, [-.30, 1.80], .85), 'wolf': head('wolf', 'walk', .2, .74, [-.40, .74]), 'reindeer': head('reindeer', 'alert', .5, 1.40, [-.30, 1.72], .8),
+    'base': thing('bDoor_1', yaw=.5), 'cook': thing('cauldron'), 'fish': thing('bigFish'), 'row': thing('rowboat', yaw=.75, pitch=.5), 'high': thing('varde', pitch=.15), 'land': thing('dragonPost', pitch=.1), 'parry': thing(('roundShield_1', 0, 0, 0, 0, 90, 0), yaw=.35, pitch=.1),
+    'year': thing('riteBowl'), 'stow': thing('chest'), 'dark': thing('hornLantern', pitch=.2), 'pier': thing('bPier_1'), 'help': thing('horn'),
+    'gift_bedC': thing('bedC', yaw=.7, pitch=.35), 'gift_prowP': thing('dragonPost', yaw=.6, pitch=.1), 'gift_highS': thing('highSeat', yaw=.5, pitch=.2), 'gift_lampP': thing('lantern', yaw=.5, pitch=.1),      # the pieces some of them give
+}
+# those of the book nobody meets: her stone, his adze, the ships he comes in
+FACES |= {n: dict(q, cell=[960, 1152], size=0) for n, q in {'thorgunna': thing('graveThorgunna', yaw=.35, pitch=.12), 'hogni': thing(('adze', 0, 0, 0, 0, 0, 40), yaw=.5, pitch=.25), 'ormr': thing('karve', 'karveMast', 'karveSail', yaw=.75, pitch=.10)}.items()}
+
 def studio(jobs, folder, secs=170):
     f = folder + '/jobs.json'; json.dump(jobs, open(f, 'w'))
     r = subprocess.run([GODOT, '--path', ROOT + '/game', '--resolution', '64x64', '--position', '60000,60000', '--audio-driver', 'Dummy', '--script', HERE.replace('\\', '/') + '/plates.gd', '--', 'quiet=1', 'jobs=' + f], capture_output=True, text=True, timeout=secs)
-    print('\n'.join(l[:200] for l in (r.stdout + r.stderr).splitlines() if 'PLATE' in l or 'SCRIPT ERROR' in l or 'Parse' in l))
+    print('\n'.join(l[:200] for l in (r.stdout + r.stderr).splitlines() if 'PLATE' in l or ('SCRIPT ERROR' in l and 'PackedFloat32Array' not in l) or 'Parse' in l))      # (a troll's own tables, harmless)
 
 def cut(p):
     b, w = (np.asarray(Image.open(p + e).convert('RGB'), np.float32) / 255 for e in ('_b.png', '_w.png'))
-    a = np.clip(1 - (w - b).mean(2), 0, 1); a = np.where(a > .985, 1, a)
+    a = np.clip(1 - (w - b).mean(2), 0, 1); veil, own = np.median(a[:6, :6]), np.median(b[:6, :6].reshape(-1, 3), 0)      # the air has a colour of its own, also where there is nothing
+    b = np.clip(b - own * (1 - a)[..., None], 0, 1); a = np.clip((a - veil) / (1 - veil), 0, 1); a = np.where(a > .985, 1, a)
     return np.clip(b / np.maximum(a, 1e-3)[..., None], 0, 1), a
+
+def shift_(v, y, x):
+    """The picture v looked up at other places, nought outside."""
+    h, w = v.shape; out = (y < 0) | (x < 0) | (y > h - 1) | (x > w - 1); y0, x0 = np.floor(y).astype(int), np.floor(x).astype(int); fy, fx = y - y0, x - x0; v = np.pad(v, 1); y0, x0 = np.clip(y0 + 1, 0, h), np.clip(x0 + 1, 0, w)
+    return np.where(out, 0, (v[y0, x0] * (1 - fx) + v[y0, x0 + 1] * fx) * (1 - fy) + (v[y0 + 1, x0] * (1 - fx) + v[y0 + 1, x0 + 1] * fx) * fy)
 
 def mix(a, b, t): return a + (b - a) * (t[..., None] if isinstance(t, np.ndarray) else t)
 
@@ -162,16 +181,21 @@ def draw(name, c, a, o, out):
         y, x = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) + 26 * cloud((h, w), 60, seed + 8); q = mix(q, rgb('#ead9b0'), .34 * (1 - step(0, 150, e)))      # the wash thins out to the edges of the picture
         q = np.clip(q * (1 + .026 * grain)[..., None], 0, 1); im = Image.fromarray((q * 255 + .5).astype('uint8')).resize((960, 600), Image.LANCZOS)
     else:
-        oa = np.maximum(a, outer); q = p * (1 - outer[..., None]) + INK * outer[..., None]; q = np.clip(q * (1 + .026 * grain)[..., None], 0, 1)
-        im = np.dstack([q * oa[..., None], oa]); f = lambda v: np.asarray(Image.fromarray((np.clip(v, 0, 1) * 255 + .5).astype('uint8')).resize((480, 576), Image.LANCZOS), float) / 255
+        oa = np.maximum(a, outer)
+        if o.get('fit'):      # as large as the round it lies in lets it be
+            y, x = np.nonzero(oa > .3); cy, cx = (y.min() + y.max()) / 2, (x.min() + x.max()) / 2; k_ = np.hypot(y - cy, x - cx).max() / (min(h, w) / 2 * o['fit']); Y, X = np.mgrid[0:h, 0:w].astype(np.float32); at = lambda v: shift_(v, cy + (Y - h / 2) * k_, cx + (X - w / 2) * k_)
+            p, outer, oa, grain = (np.dstack([at(p[..., i]) for i in range(3)]), at(outer), at(oa), grain)
+        if o.get('round'): Y, X = np.mgrid[0:h, 0:w]; oa = oa * (1 - step(w / 2 - 16, w / 2 - 2, np.hypot(X - w / 2, Y - h / 2)))
+        q = p * (1 - outer[..., None]) + INK * outer[..., None]; q = np.clip(q * (1 + .026 * grain)[..., None], 0, 1)
+        im = np.dstack([q * oa[..., None], oa]); f = lambda v: np.asarray(Image.fromarray((np.clip(v, 0, 1) * 255 + .5).astype('uint8')).resize((o['size'],) * 2 if o.get('size') else (480, 576), Image.LANCZOS), float) / 255
         c_, a_ = f(im[..., :3]), f(oa); im = Image.fromarray((np.clip(np.dstack([np.where(a_[..., None] > .01, c_ / np.maximum(a_, .01)[..., None], INK), a_]), 0, 1) * 255 + .5).astype('uint8'))
     im.save(out); print('DRAWN', out)
 
 if __name__ == '__main__':
     A = [a for a in sys.argv[1:] if '=' not in a]; kv = dict(a.split('=') for a in sys.argv[1:] if '=' in a); out = os.path.abspath(A[0]).replace('\\', '/'); os.makedirs(out + '/raw', exist_ok=True)
-    ALL = {**BEASTS, **FACES}; names = A[1:] or list(ALL)
-    if 'paint' not in kv: studio([dict(cell=[W, H], **{k: v for k, v in ALL[n].items() if k != 'cell'}, out=out + '/raw/' + n) if n in BEASTS else dict(ALL[n], out=out + '/raw/' + n) for n in names], out)
+    ALL = {**BEASTS, **FACES, **{'sign:' + k: v for k, v in SIGNS.items()}}; names = A[1:] or list(ALL); names = [q for n in names for q in ([k for k in ALL if k.startswith('sign:')] if n == 'signs' else [n])]
+    if 'paint' not in kv: studio([dict(cell=[W, H], **{k: v for k, v in ALL[n].items() if k != 'cell'}, out=out + '/raw/' + n) if n in BEASTS else dict(ALL[n], out=out + '/raw/' + n.replace(':', '_')) for n in names], out)
     for n in names:
-        to = '%s/%s.png' % (out, n)
-        if kv.get('to') == 'game': os.makedirs(ROOT + '/game/ui/beast', exist_ok=True); to = ROOT + ('/game/ui/beast/%s.png' if n in BEASTS else '/game/ui/portrait/%s.png') % n
-        draw(n, *cut(out + '/raw/' + n), ALL[n], to)
+        kind = 'beast' if n in BEASTS else 'portrait' if n in FACES else 'feat'; f = n.replace(':', '_'); to = '%s/%s.png' % (out, f)
+        if kv.get('to') == 'game': os.makedirs(ROOT + '/game/ui/' + kind, exist_ok=True); to = ROOT + '/game/ui/%s/%s.png' % (kind, n.split(':')[-1])
+        draw(n, *cut(out + '/raw/' + f), ALL[n], to)

@@ -44,13 +44,13 @@
     { "id": "stow", "group": "isles", "name": "A place for everything", "icon": "chest", "goal": "Things kept in your chests", "asks": "kept", "n": 200, "first": 25,
       "line": "Everything has its place, and most of it is in the wrong one. But it is dry.",
       "gift": { "what": ["Z at one chest fills all your chests nearby"] } },
-    { "id": "dark", "group": "isles", "name": "No stranger to the dark", "icon": "torch", "goal": "Minutes in the dark with a light", "count": "went:dark", "n": 10, "of": 60,
+    { "id": "dark", "shows": "hornLantern", "group": "isles", "name": "No stranger to the dark", "icon": "torch", "goal": "Minutes in the dark with a light", "count": "went:dark", "n": 10, "of": 60,
       "line": "What is out there can see you now. But you can see it, too, and it had not reckoned with that.",
       "gift": { "what": ["A horn lantern for your belt: T lights it, and both hands are free"] } },
     { "id": "pier", "group": "isles", "name": "Dry feet", "icon": "mark_anchor", "goal": "Lengths of pier built", "count": "built:pier", "n": 4,
       "line": "A man with a pier has visitors. A man without one has wet feet, and wet visitors.",
       "gift": { "what": ["A lantern on a post to build, seen from far out"] }, "piece": "lampP" },
-    { "id": "help", "group": "isles", "name": "Good neighbour", "icon": "sign_house", "goal": "People helped", "asks": "helped", "n": 6,
+    { "id": "help", "shows": "cloakPin", "group": "isles", "name": "Good neighbour", "icon": "sign_house", "goal": "People helped", "asks": "helped", "n": 6,
       "line": "They say hello first now. One of them even remembers the name.",
       "gift": { "what": ["A silver cloak pin: a little more breath"] }, "gives": { "it": { "cloakPin": 1 } } }
   ]

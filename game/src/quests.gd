@@ -225,7 +225,7 @@ static func follow(id: String) -> void:
 
 ## The pages of the book he has come upon: people, places, beasts.
 static func pages() -> Array:
-	return Text.file("book").get("pages", []).filter(func(p): return met(p.opens))
+	return Pages.known()
 
 # ---- what stands over their heads: ! something to ask, ? something to give ----
 
