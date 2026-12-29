@@ -16,6 +16,8 @@ const FORGETS := 12.0             ## so long he looks about where he heard somet
 var mood := "calm"
 var light := false                ## sleeps lightly
 var tower := false
+var horn := false                 ## he has the horn that wakes all of the place, and blows it once he is sure
+var _blows := -1.0
 var post := Vector2.ZERO
 var face := 0.0
 var round_: Array = []            ## places he walks between, in order; empty: he stands
@@ -42,7 +44,14 @@ func setup(o: Dictionary) -> void:
 	b.yaw = face
 	for q: Array in o.get("round", []): round_.append(Vector2(q[0], q[1]))
 	tower = o.get("tower", false)
+	horn = o.get("horn", false)
+	if horn: b.fig.hold("hip", "horn")
+	if o.has("name"): for q: Dictionary in Text.file("waters").get("people", []): if q.id == o.name: b.K = b.K.merged({"n": q.name}, true)
 	light = o.get("light", b.rng.randf() < 0.33)
+	if tower:
+		var top := Things.slab_at(b.p.x, b.p.z, b.p.y + 6.0)
+		if top > b.p.y + 1.0: b.p.y = top
+		else: tower = false
 	if o.get("asleep", false):
 		mood = "asleep"
 		_to_bed()
@@ -89,14 +98,17 @@ func sees(at: Vector3, bent: bool, lit: bool) -> float:
 func hears(at: Vector3, what: String) -> void:
 	var p := Vector2(at.x, at.z)
 	if mood == "asleep":
-		if _up < 0.0 and what in Raid.LOUD: _up = b.rng.randf_range(5.0, 9.0)
+		if _up < 0.0 and (what in Raid.LOUD or what == "bark" and b.rng.randf() < 0.25): _up = b.rng.randf_range(5.0, 9.0)
 		spot = p
 		return
 	if mood == "roused":
 		if Raid.clock - known > 3.0: spot = p
 		return
 	spot = p
-	if what in Raid.LOUD: _rouse_in(b.rng.randf_range(0.6, 1.2))
+	if what == "bark":      # a dog barks at a hedgehog too: he goes to see
+		if mood != "look": _wonder()
+		doubt = maxf(doubt, 0.6)
+	elif what in Raid.LOUD: _rouse_in(b.rng.randf_range(0.6, 1.2))
 	else:
 		doubt = minf(0.9, doubt + 0.34)
 		if mood == "calm": _wonder()
@@ -147,6 +159,17 @@ func rouse_him(seen: bool) -> void:
 	_up = -1.0
 	doubt = 1.0
 	if seen: cry()
+	if horn and _blows < 0.0: _blows = 0.0
+
+## A breath to get it to his mouth, and then all the place hears it; unless he falls first.
+func _horn(dt: float) -> Variant:
+	if not horn or _blows < 0.0: return null
+	_blows += dt
+	if _blows > 1.5 and _blows - dt <= 1.5:
+		Snd.at("horn", b.p + Vector3(0, 1.7, 0), 1.6)
+		Raid.noise(b.p, "horn", self)
+	if _blows > 3.2: horn = false
+	return [0.0, _toward(spot), 4.0]
 
 func _gets_up() -> void:
 	if bed == null: return
@@ -202,6 +225,8 @@ func think(dt: float) -> Array:
 		if _up < 0.0:
 			_up = -1.0
 			rouse_him(false)
+	var w0: Variant = _horn(dt)
+	if w0 != null: return w0
 	if blaze != null and mood != "asleep":
 		var w: Variant = _at_fire(dt)
 		if w != null:
@@ -260,6 +285,11 @@ func _bodies(dt: float) -> void:
 
 ## With a place in the line he fights from where he stands, his shield up, and does not run after anybody.
 func at_him(dt: float) -> Array:
+	if tower:      # he does not leave his tower: he shoots, or he throws his voice
+		var t := [0.0, _toward(Vector2(foe.p.x, foe.p.z)), 6.0]
+		if b.K.has("shoots"): t = super(dt)
+		b.side = 0.0
+		return [0.0, t[1], t[2]]
 	if slot == null or not Raid.holds(): return super(dt)
 	var at: Vector2 = slot.at
 	var off := here().distance_to(at)
@@ -282,6 +312,7 @@ func at_him(dt: float) -> Array:
 	return m
 
 func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
+	if tower: return [0.0, b.yaw, 0.0]
 	# out of a barred house by its door, the bar lifted first
 	if WaysIn.bars.size() and mood != "calm":
 		var q: Variant = WaysIn.of_room(b.p.x, b.p.z)
@@ -310,6 +341,10 @@ func pose(m: Variant, _dt: float) -> void:
 		m.rate = 0.5
 		m.rigid = true
 	elif mood == "yields": kneels(m)
+	elif horn and _blows >= 0.0:
+		var u := smoothstep(0.0, 0.6, _blows)
+		m.pose = null
+		m.reach_r = {"p": Vector3(-0.10, lerpf(1.0, 1.62, u), lerpf(0.2, 0.26, u)), "y": Vector3.UP, "x": Vector3.BACK, "e": Vector3(-0.8, -0.4, 0.1), "k": 12.0}
 	elif blaze != null and blaze.on and b.v < 0.2 and b.st == "graze": m.clip = "interact"
 
 ## On his knees, his hands open before him.

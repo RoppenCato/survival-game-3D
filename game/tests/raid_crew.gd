@@ -1,4 +1,4 @@
-extends Bot
+extends RaidBot
 ## His fellows (src/fellow.gd): they follow, fight, break a door, carry, lie and are helped up; and he who falls with fellows standing wakes at the ship.  sh tools/run.sh ground=raid place=skarvik crew=5 by=sea bot=raid_crew
 func far() -> float:
 	var m := 0.0

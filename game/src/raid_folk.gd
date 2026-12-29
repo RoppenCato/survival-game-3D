@@ -5,6 +5,7 @@ extends RaidMen
 
 var temper := "home"              ## home: in and bar the door; away: to the church or the wood; fork: he fights
 var woman := false
+var priest := false               ## he does not run and does not fight: he goes to the altar, or stays on his knees where he is
 var door: Variant = null          ## the door of the house that is his
 var begging := 0.0
 var spared := false
@@ -13,6 +14,11 @@ var _inside := 0.0
 var _far := Vector2.INF
 
 const WORKS := ["interact", "idle_hip", "chop", "idle_clasp", "listen"]
+
+## In a grey-brown gown to his feet.
+static func robed(i: int) -> Dictionary:
+	var head: String = ["head_m2", "head_m3", "head_m1"][i % 3]
+	return {"wear": [head, head + "_hair", "dress", "dress_trim", "dress_shift", "boots", "arms"], "tint": {"dress": Color(["5a5046", "4c463f", "6a6052"][i % 3]), "dress_trim": Color("3c352d")}, "tall": 0.99}
 
 static func looks(woman_: bool, i: int) -> Dictionary:
 	var head: String = ["head_f1", "head_f2"][i % 2] if woman_ else ["head_m1", "head_m2", "head_m3"][i % 3]
@@ -27,6 +33,7 @@ static func looks(woman_: bool, i: int) -> Dictionary:
 func setup(o: Dictionary) -> void:
 	super(o)
 	woman = o.get("woman", false)
+	priest = o.get("priest", false)
 	temper = o.get("temper", ["home", "away", "home", "fork" if not woman else "away", "home"][int(o.get("i", 0)) % 5])
 	at_work = o.get("work", WORKS[int(o.get("i", 0)) % WORKS.size()])
 	var m := 26.0
@@ -80,6 +87,10 @@ func plan(dt: float) -> Array:
 		begging = 4.0
 		Raid.says(self, "beg")
 		return [0.0, b.yaw, 0.0]
+	if temper == "pray":
+		if by != null: Raid.says(self, "priest")
+		if _far == Vector2.INF and not Raid.refuge.is_empty() and door != null and Houses.room_at(b.p.x, b.p.z) != null: _far = here()
+		return [0.0, _toward(Vector2(by.p.x, by.p.z)) if by and by.d < 2.0 else b.yaw, 2.0]
 	if temper == "home" and door != null and door.held != "gone": return _home(dt)
 	return _away(dt)
 
@@ -116,7 +127,7 @@ func _away(dt: float) -> Array:
 
 func pose(m: Variant, dt: float) -> void:
 	super(m, dt)
-	if begging > 0.0 and b.alive: kneels(m)
+	if (begging > 0.0 or temper == "pray" and (mood != "calm" and mood != "asleep" or at_work == "")) and b.alive and mood != "asleep": kneels(m)
 	elif mood == "roused" and not fights() and m.go > 1.0: m.bow = 0.16
 	elif mood == "roused" and not fights() and _inside > 0.0: m.clip = "idle_clasp"
 	elif mood == "calm" and m.go < 0.1 and at_work != "": m.clip = at_work

@@ -8,7 +8,11 @@ const GREAT := {
 	"chest": {"n": "the chest", "model": "chest", "worth": 14, "at": Vector3(0, 0.92, 0.36), "s": 0.78},
 	"barrel": {"n": "the barrel", "model": "barrel", "worth": 7, "at": Vector3(0, 0.66, 0.41), "s": 0.80},
 	"sack": {"n": "the sacks", "model": "sackPile", "worth": 6, "at": Vector3(0, 0.95, 0.38), "s": 0.52},
-	"crate": {"n": "the crate", "model": "crate2", "worth": 8, "at": Vector3(0, 0.95, 0.40), "s": 0.62}}
+	"crate": {"n": "the crate", "model": "crate2", "worth": 8, "at": Vector3(0, 0.95, 0.40), "s": 0.62},
+	"bale": {"n": "the cloth", "shape": "bale", "half": 0.43, "worth": 9, "at": Vector3(0, 0.92, 0.42), "s": 0.78},
+	"ham": {"n": "the hams", "shape": "ham", "half": 0.42, "worth": 6, "at": Vector3(0, 0.66, 0.36), "s": 0.95},
+	"cross": {"n": "the cross", "shape": "cross", "half": 0.24, "worth": 20, "at": Vector3(0, 0.78, 0.36), "s": 0.95, "up": 0.91},
+	"bell": {"n": "the bell", "model": "bell", "half": 0.10, "worth": 16, "at": Vector3(0, 0.86, 0.36), "s": 2.7, "up": 1.72, "two": true}}
 ## What a small thing is worth. Silver is one; what the bag does not know yet (Goods, Earl) is only counted.
 const WORTH := {"silver": 1, "copperBar": 3, "ironBar": 5, "smokedFish": 1, "flint": 0, "leather": 1, "salt": 2}
 const SIGHT := 2.2                ## how near one opens or lifts a thing
@@ -30,12 +34,19 @@ static func start() -> void:
 	_lost = 0
 
 static func chest(at: Vector3, label: String, inside: Dictionary, o := {}) -> Dictionary:
-	var c := {"at": at, "label": label, "in": inside, "open": false}.merged(o)
+	var c := {"at": at, "label": label, "in": inside, "open": false, "node": null}.merged(o)
+	if c.has("shape"):
+		c.node = RaidDress.shape(c.shape) if c.shape != "chest" else Fig.thing("chest")
+		if c.node:
+			Main.it.add_child(c.node)
+			c.node.position = at
+			c.node.rotation.y = c.get("yaw", 0.0)
 	chests.append(c)
 	return c
 
 static func lay(k: String, at: Vector3, yaw := 0.0) -> Dictionary:
-	var g := {"k": k, "at": at, "yaw": yaw, "by": null, "stowed": false, "node": Fig.thing(GREAT[k].model)}
+	at.y += float(GREAT[k].get("up", 0.0))      # on the altar; under its beam
+	var g := {"k": k, "at": at, "yaw": yaw, "by": null, "stowed": false, "node": RaidDress.shape(GREAT[k].shape) if GREAT[k].has("shape") else Fig.thing(GREAT[k].model)}
 	great.append(g)
 	if g.node:
 		Main.it.add_child(g.node)
@@ -73,9 +84,13 @@ static func held() -> Variant:
 ## How his hands lie on it, one at each end, for hero.gd; as Ways.LOAD has them for a villager with a basket.
 static func hands() -> Dictionary:
 	var g: Dictionary = GREAT[held().k]
-	var B: Array = Things.box(g.model)
-	var x: float = (B[1][0] - B[0][0]) / 2.0 * g.s - 0.03
+	var x := half(g)
 	return {"R": _led(-x, g.at), "L": _led(x, g.at)}
+## Half its width as it is carried: where the hands are.
+static func half(g: Dictionary) -> float:
+	if g.has("half"): return g.half * g.s - 0.02
+	var B: Array = Things.box(g.model)
+	return (B[1][0] - B[0][0]) / 2.0 * g.s - 0.03
 ## As Ways.led; written out here, for src/ways.gd must not be loaded by way of src/fight.gd (its tables read those of src/strokes.gd).
 static func _led(x: float, at: Vector3) -> Dictionary:
 	return {"p": Vector3(x, at.y + 0.14, at.z), "y": Vector3.UP, "x": Vector3.BACK, "e": Vector3(signf(x) * 0.7, -0.75, -0.2), "k": 14.0}
@@ -136,6 +151,13 @@ static func at_ship() -> bool: return ship != null and Main.it.hero.p.distance_t
 static func open(c: Dictionary) -> void:
 	if c.open: return
 	c.open = true
+	if c.node != null and is_instance_valid(c.node):
+		if c.shape == "book": c.node.visible = false
+		elif c.shape == "hatch": c.node.transform = Transform3D(Basis(Vector3.RIGHT, -1.25), c.node.position + Vector3(0, 0.42, -0.42))
+	if c.in.is_empty():
+		UI.note("Nothing there")
+		Main.it.hero.act("pickup", {"track": "pick", "dur": 0.55, "hit": 0.25, "k": 14.0})
+		return
 	Snd.at("silver" if c.in.has("silver") else "loot_small", c.at, 1.0)
 	Main.it.hero.act("pickup", {"track": "pick", "dur": 0.55, "hit": 0.25, "k": 14.0})
 	for it: String in c.in:
@@ -157,8 +179,9 @@ static func what(add: Callable, p: Vector3) -> void:
 	WaysIn.what(add, p)
 	Fellow.what(add, p)
 	RaidFire.what(add, p)
+	RaidDog.what(add, p)
 	for c: Dictionary in chests:
-		if not c.open and c.at.distance_to(p) < SIGHT: add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
+		if not c.open and c.at.distance_to(p) < (1.5 if c.has("hidden") else SIGHT): add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
 	for g: Dictionary in great:
 		if g.by == null and not g.stowed and not g.get("ash", false) and g.at.distance_to(p) < SIGHT: add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
 	if ship != null and at_ship() and Raid.sailable(): add.call(_sail(), ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)

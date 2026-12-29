@@ -1,4 +1,4 @@
-extends Bot
+extends RaidBot
 ## The first rung from the shore to the ship, as a player would (raid.gd, raid_loot.gd):  sh tools/run.sh ground=raid place=skarvey by=sea bot=raid_first
 var g := Vector2.ZERO
 

@@ -38,7 +38,11 @@ static func _bare(p: Vector2) -> float:
 	var shore := full + 5.0 * _n.get_noise_2d(cos(way) * 1.4 + 3.0, sin(way) * 1.4) + 2.0 * _n.get_noise_2d(cos(way) * 4.2, sin(way) * 4.2 + 9.0)
 	var d := shore - p.length()
 	if d <= 0.0: return d * 0.10 - 0.02
-	var y: float = P.level * (1.0 - pow(1.0 - minf(1.0, d / 17.0), 2.0)) + 0.02
+	var beach := 17.0
+	if P.has("cliff"):      # the shore is steep but where one lands
+		var off := absf(angle_difference(way, atan2(P.land[1], P.land[0])))
+		beach = lerpf(24.0, 17.0 * P.cliff, smoothstep(0.20, 0.55, off))
+	var y: float = P.level * (1.0 - pow(1.0 - minf(1.0, d / beach), 2.0)) + 0.02
 	for h: Array in P.hills: y += h[3] * smoothstep(h[2], h[2] * 0.25, (p - Vector2(h[0], h[1])).length()) * smoothstep(3.0, 16.0, d)
 	return y + 0.22 * _n.get_noise_2d(p.x * 0.06 + 40.0, p.y * 0.06) * smoothstep(6.0, 18.0, d)
 
@@ -48,6 +52,14 @@ static func _high(p: Vector2) -> float:
 		var r: Rect2 = q[0]
 		var off := Vector2(maxf(0.0, maxf(r.position.x - p.x, p.x - r.end.x)), maxf(0.0, maxf(r.position.y - p.y, p.y - r.end.y))).length()
 		if off < 6.0: y = lerpf(q[1], y, smoothstep(1.6, 6.0, off))
+	for q: Dictionary in P.get("banks", []):      # the bank the wall stands on; it sinks to nothing at a gate
+		var off := 1e9
+		for i in q.pts.size() - 1:
+			off = minf(off, p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(q.pts[i][0], q.pts[i][1]), Vector2(q.pts[i + 1][0], q.pts[i + 1][1]))))
+		if off < q.wide:
+			var g := 1.0
+			for t: Dictionary in P.gates: g = minf(g, smoothstep(2.6, 9.0, p.distance_to(Vector2(t.x, t.z))))
+			y += q.high * smoothstep(q.wide, 1.4, off) * g
 	return y
 
 ## Trees in groves, with clear ground between them.
@@ -62,6 +74,7 @@ static func _woods() -> Array:
 		if _bare(p) < 1.2 or _n.get_noise_2d(p.x * 0.035, p.y * 0.035 + 70.0) < 0.05: continue
 		if P.clear.any(func(c: Array) -> bool: return p.distance_to(Vector2(c[0], c[1])) < c[2]): continue
 		if _pads.any(func(q: Array) -> bool: return q[0].grow(6.0).has_point(p)): continue
+		if P.get("walls", []).any(func(w: Dictionary) -> bool: return range(w.pts.size() - 1).any(func(i: int) -> bool: return p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(w.pts[i][0], w.pts[i][1]), Vector2(w.pts[i + 1][0], w.pts[i + 1][1]))) < 7.0)): continue
 		if L.any(func(t: Array) -> bool: return p.distance_to(Vector2(t[1], t[2])) < 3.2): continue
 		L.append([kinds[rng.randi() % kinds.size()], p.x, p.y, rng.randf_range(0.85, 1.12), rng.randf() * TAU])
 	return L
@@ -72,9 +85,11 @@ static func _woods() -> Array:
 static func dress() -> void:
 	_walls = []
 	_slabs = []
-	for q: Array in P.houses: _house(q[0], Grounds.at + Vector2(q[1], q[2]))
+	for q: Array in P.houses: _house(q[0], Grounds.at + Vector2(q[1], q[2]), q.size() > 3 and q[3] == "church")
 	RaidWall.start()
 	RaidWall.build(P, Grounds.at)
+	RaidDress.start()
+	RaidDress.build(P, Grounds.at)
 
 ## The whole of a building: the room it is named by, with what is built onto it (the fisher's house has a lean-to). {rooms, box: round their walls, middle: of the first}
 static func _built(n: int) -> Dictionary:
@@ -96,7 +111,7 @@ static func _rect(r: Dictionary) -> Rect2: return Rect2(r.x0, r.z0, r.x1 - r.x0,
 const ROUND := 1.3                ## so far outside its walls a thing still belongs to a house: eaves, a barrel, the step
 
 ## One of home water's houses, with everything in it, set down again: only moved, for they are all entered from the south.
-static func _house(n: int, to: Vector2) -> void:
+static func _house(n: int, to: Vector2, church := false) -> void:
 	var h := Data.home()
 	var u := _built(n)
 	var from: Vector2 = u.middle
@@ -108,13 +123,13 @@ static func _house(n: int, to: Vector2) -> void:
 		var a := g * 16
 		if not inside.call(Things.raw[a + 9], Things.raw[a + 11]) or Things.off[g]: continue
 		var name_: String = Things._list[Things.kind_of[g]].name
-		if _grows(name_): continue
+		if _grows(name_) or church and not RaidDress.church_keeps(name_): continue
 		var X := Things.xf(g)
 		X.origin += by
 		var t := Things.put(name_, X.origin.x, X.origin.z, {"y": X.origin.y, "c": [Things.raw[a + 12], Things.raw[a + 13], Things.raw[a + 14]]})
 		if t: Things.it.move_thing([name_, t.i], X, true)
 	for q: Array in h.solids:
-		if inside.call(q[0], q[1]) and not (q.size() > 5 and _grows(str(q[5]))): Things.solid([q[0] + by.x, q[1] + by.z, q[2], q[3] + by.y, q[4] + by.y if q[4] > -90.0 else q[4]])
+		if inside.call(q[0], q[1]) and not (q.size() > 5 and (_grows(str(q[5])) or church and not RaidDress.church_keeps(str(q[5])))): Things.solid([q[0] + by.x, q[1] + by.z, q[2], q[3] + by.y, q[4] + by.y if q[4] > -90.0 else q[4]])
 	for q: Array in h.walls:
 		if inside.call(q[0], q[1]) and inside.call(q[2], q[3]):
 			var w := q.duplicate()
@@ -130,7 +145,7 @@ static func _house(n: int, to: Vector2) -> void:
 			Things.add_slab(s)
 			_slabs.append(s)
 			if s.has("rung"): h.slabs.append(s)
-	for k: String in ["v_doors", "v_fires", "v_beds", "v_things", "lamps", "smokes", "shafts"]:
+	for k: String in (["v_doors", "lamps", "shafts"] if church else ["v_doors", "v_fires", "v_beds", "v_things", "lamps", "smokes", "shafts"]):
 		for q: Dictionary in h[k].duplicate(): if inside.call(q.x, q.z): h[k].append(_moved(q, by))
 	for r: Dictionary in u.rooms: h.rooms.append(_moved(r, by))
 
@@ -164,6 +179,7 @@ static func begin() -> void:
 	Wits.net = _ways()
 	var t1 := Time.get_ticks_msec()
 	_tread()
+	RaidDress.paint(P, Grounds.at)
 	if Main.it.args.has("bot"): print("raid ground: the ways %d ms, the paths %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
 	RaidFire.learn(Grounds.at, P.side / 2.0)
 	Raid.plan = P.plan
@@ -187,7 +203,23 @@ static func begin() -> void:
 		o.round = o.get("round", []).map(func(q: Array) -> Array: return [Grounds.at.x + q[0], Grounds.at.y + q[1]])
 		Raid.folk(Grounds.at.x + m.x, Grounds.at.y + m.z, o)
 		i += 1
-	for c: Dictionary in P.get("chests", []): RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate())
+	for c: Dictionary in P.get("chests", []):
+		var o := {}
+		if c.has("node"): o.shape = c.node
+		if c.has("hidden"): o.hidden = true
+		RaidLoot.chest(_floor(c.x, c.z) + Vector3(0, 0.92 if c.get("node") == "book" else 0.0, 0), c.label, c["in"].duplicate(), o)
+	if P.has("hides"):      # what is hidden, and where, is another thing every time
+		var L: Array = P.hides.duplicate()
+		L.shuffle()
+		var left := int(P.hoard[0])
+		for k in L.size():
+			var n := 0
+			if k < int(P.hoard[1]):
+				n = left if k == int(P.hoard[1]) - 1 else clampi(randi_range(1, left - (int(P.hoard[1]) - 1 - k)), 1, left)
+				left -= n
+			RaidLoot.chest(_floor(L[k][0], L[k][1]), L[k][2], {"silver": n} if n > 0 else {}, {"hidden": true})
+	RaidDress.begin(P, Grounds.at)
+	if P.has("help"): Raid.help = {"after": P.help.after, "from": Grounds.at + Vector2(P.help.from[0], P.help.from[1]), "men": P.help.men}
 	for g: Array in P.get("great", []): RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3])
 	_moor()
 	Raid.here = O.place
@@ -244,7 +276,7 @@ static func _tread() -> void:
 	var net: Net = Wits.net
 	var m: Array = P.get("middle", [0.0, 0.0])
 	var mid := Grounds.at + Vector2(m[0], m[1])
-	var to: Array = net._doors.map(func(d: Vector2) -> Vector2: return d + Vector2(0, 0.9))
+	var to: Array = net._doors.map(func(d: Vector3) -> Vector2: return Vector2(d.x, d.y + 0.9))
 	to.append(Grounds.at + Vector2(P.land[0], P.land[1]))
 	for q: Vector2 in to:
 		var way := net.path(q, mid)
@@ -281,7 +313,7 @@ static func _moor() -> void:
 static func _ways() -> Net:
 	var half := Vector2(P.shore[0], P.shore[1]) + Vector2(6, 6)      # nobody walks in the sea
 	var box := Rect2(Grounds.at - half, half * 2.0)
-	var doors := Village.doors.filter(func(d: Village.Door) -> bool: return box.has_point(Vector2(d.x, d.z))).map(func(d: Village.Door) -> Vector2: return Vector2(d.x, d.z))
+	var doors := Village.doors.filter(func(d: Village.Door) -> bool: return box.has_point(Vector2(d.x, d.z))).map(func(d: Village.Door) -> Vector3: return Vector3(d.x, d.z, 0.0))      # (x, z, which way it looks out: all to the south)
 	var solids := Things.solids.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[0], q[1])))
 	var mid: Array = P.get("middle", [0.0, 0.0])
 	return Net.new(Grounds.isle, box, _walls, solids, _slabs, doors, Grounds.at + Vector2(mid[0], mid[1]))

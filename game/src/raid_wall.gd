@@ -86,12 +86,12 @@ static func tone(i: int) -> Color: return Color(LOGS[i % LOGS.size()])
 static func build(P: Dictionary, at: Vector2) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(P.seed) * 31
-	for r: Dictionary in P.get("walls", []): _run(r.pts.map(func(q: Array) -> Vector2: return at + Vector2(q[0], q[1])), r.get("high", HIGH), r.get("low", []), rng)
-	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true))
+	for r: Dictionary in P.get("walls", []): _run(r.pts.map(func(q: Array) -> Vector2: return at + Vector2(q[0], q[1])), r.get("high", HIGH), r.get("low", []), rng, signf(r.pts[0][1] - P.middle[1]))
+	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true), 1.0 if g.z > P.middle[1] else -1.0)
 	for t: Array in P.get("towers", []): _tower(at + Vector2(t[0], t[1]), t[2] if t.size() > 2 else 0.0)
 
 ## One stretch. low: [which of its legs, from, to (parts of it)] that has fallen down.
-static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator) -> void:
+static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator, _south := 1.0) -> void:
 	for i in L.size() - 1:
 		var a: Vector2 = L[i]
 		var b: Vector2 = L[i + 1]
@@ -102,13 +102,14 @@ static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator) 
 		for j in n + 1:
 			var u := j / float(n)
 			var p := a.lerp(b, u) + Vector2(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03))
-			var y := Land.height(p.x, p.y)
-			var h := high + rng.randf_range(-0.14, 0.14)
+			var bed := Land.height(p.x, p.y)
+			var y := maxf(bed, -0.35)      # in the water they stand out of it as piles do
+			var h := high * (1.0 if bed > -0.2 else 0.72) + rng.randf_range(-0.14, 0.14)
 			if fallen and u > low[1] and u < low[2]:
 				if rng.randf() < 0.35: continue
 				h = rng.randf_range(0.35, 0.8)
 			var r := rng.randf_range(0.125, 0.155)
-			W.log(Vector3(p.x, y - 0.4, p.y), Vector3(p.x + rng.randf_range(-0.03, 0.03), y + h, p.y + rng.randf_range(-0.03, 0.03)), r, r * 0.88, tone(rng.randi()), 0.24 if h > 1.0 else 0.0)
+			W.log(Vector3(p.x, bed - 0.4, p.y), Vector3(p.x + rng.randf_range(-0.03, 0.03), y + h, p.y + rng.randf_range(-0.03, 0.03)), r, r * 0.88, tone(rng.randi()), 0.24 if h > 1.0 else 0.0)
 		# two rails bind it on the inside
 		var side := (b - a).normalized().orthogonal() * 0.17
 		for up: float in [0.9, high - 0.7]:
@@ -119,7 +120,7 @@ static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator) 
 				if fallen and u1 > low[1] and u0 < low[2]: continue
 				var q0 := a.lerp(b, u0) + side
 				var q1 := a.lerp(b, u1) + side
-				W.log(Vector3(q0.x, Land.height(q0.x, q0.y) + up, q0.y), Vector3(q1.x, Land.height(q1.x, q1.y) + up, q1.y), 0.06, 0.06, tone(1), 0.0, 5)
+				W.log(Vector3(q0.x, maxf(-0.35, Land.height(q0.x, q0.y)) + up, q0.y), Vector3(q1.x, maxf(-0.35, Land.height(q1.x, q1.y)) + up, q1.y), 0.06, 0.06, tone(1), 0.0, 5)
 		W.node()
 		# what stops a man, in pieces that follow the ground
 		var parts := maxi(1, ceili(l / 3.0))
@@ -145,7 +146,7 @@ static func _wall(w: Array) -> void:
 	Things.add_wall(w)
 	RaidGround._walls.append(w)
 
-static func _gate(at: Vector2, wide: float, open: bool) -> void:
+static func _gate(at: Vector2, wide: float, open: bool, out: float) -> void:
 	var y := Land.height(at.x, at.y)
 	var W := Wood.new()
 	for s: float in [-1.0, 1.0]:
@@ -154,15 +155,15 @@ static func _gate(at: Vector2, wide: float, open: bool) -> void:
 		_wall([x - 0.2, at.y, x + 0.2, at.y, 0.24, y + 4.5, y - 1.0, 0.0])
 	for up: float in [3.55, 4.0]: W.log(Vector3(at.x - wide / 2.0 - 0.8, y + up, at.y), Vector3(at.x + wide / 2.0 + 0.8, y + up, at.y), 0.13, 0.13, tone(3))
 	W.node()
-	var g := {"x": at.x, "z": at.y, "y": y, "w": wide, "leaves": [], "to": 1.0 if open else 0.0, "now": 1.0 if open else 0.0, "bar": null}
+	var g := {"x": at.x, "z": at.y, "y": y, "w": wide, "leaves": [], "to": 1.0 if open else 0.0, "now": 1.0 if open else 0.0, "bar": null, "out": out}
 	for s: float in [-1.0, 1.0]:
 		var L := Wood.new()
 		var half := wide / 2.0
 		for i in 5:
 			var x := -s * (i + 0.5) * half / 5.0
 			L.board(Vector3(x, 1.55, 0), Vector3(half / 10.0 - 0.008, 1.42 + 0.03 * (i % 2), 0.045), Basis.IDENTITY, tone(i))
-		for up: float in [0.6, 2.4]: L.board(Vector3(-s * half / 2.0, up, -0.075), Vector3(half / 2.0 - 0.03, 0.10, 0.035), Basis.IDENTITY, tone(1))
-		L.board(Vector3(-s * half / 2.0, 1.5, -0.075), Vector3(0.07, sqrt(0.81 + pow(half / 2.0, 2)), 0.03), Basis(Vector3(0, 0, 1), s * atan2(half, 1.8)), tone(1))
+		for up: float in [0.6, 2.4]: L.board(Vector3(-s * half / 2.0, up, -0.075 * out), Vector3(half / 2.0 - 0.03, 0.10, 0.035), Basis.IDENTITY, tone(1))
+		L.board(Vector3(-s * half / 2.0, 1.5, -0.075 * out), Vector3(0.07, sqrt(0.81 + pow(half / 2.0, 2)), 0.03), Basis(Vector3(0, 0, 1), s * atan2(half, 1.8)), tone(1))
 		var node := L.node(Vector3(at.x + s * half, y + 0.02, at.y))
 		node.set_meta("s", s)
 		g.leaves.append(node)
@@ -171,7 +172,7 @@ static func _gate(at: Vector2, wide: float, open: bool) -> void:
 
 static func _hang(g: Dictionary) -> void:
 	var k: float = g.now * g.now * (3.0 - 2.0 * g.now)
-	for l: Node3D in g.leaves: if is_instance_valid(l): l.rotation.y = -float(l.get_meta("s")) * 1.75 * k      # they swing inwards, which is north
+	for l: Node3D in g.leaves: if is_instance_valid(l): l.rotation.y = -float(l.get_meta("s")) * g.out * 1.75 * k      # they swing inwards
 
 ## A gate goes shut and its bar down; or open. The gates that stand shut from the first are barred when the men know the ground (RaidGround.begin).
 static func shut(g: Dictionary) -> void:
@@ -195,7 +196,7 @@ static func to_shut(at: Vector2) -> Variant:
 	for g: Dictionary in gates:
 		if g.bar == null and g.to > 0.5 and not g.has("broken") and at.distance_to(Vector2(g.x, g.z)) < 24.0:
 			var h: Hero = Main.it.hero
-			if Vector2(h.p.x - g.x, h.p.z - g.z).length() > 5.0 and h.p.z > g.z: return g
+			if Vector2(h.p.x - g.x, h.p.z - g.z).length() > 5.0 and (h.p.z - g.z) * g.out > 0.0: return g
 	return null
 
 ## A leaf that has been broken loose falls the way of the blow.

@@ -1,4 +1,4 @@
-extends Bot
+extends RaidBot
 ## Barred doors (src/ways_in.gd), the people (src/raid_folk.gd) and those who sleep:  sh tools/run.sh ground=raid place=skarvik bot=raid_doors
 func play() -> void:
 	var g := Grounds.at

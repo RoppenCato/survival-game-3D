@@ -1,4 +1,4 @@
-extends Bot
+extends RaidBot
 ## Do they find their way? Many men sent from anywhere to anywhere in a place, indoors and out:  sh tools/run.sh ground=raid place=skarvik bot=raid_ways n=12 legs=10
 class Walker extends Wits:
 	var from := Vector2.ZERO

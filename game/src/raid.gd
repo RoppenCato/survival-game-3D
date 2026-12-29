@@ -4,10 +4,10 @@ extends RefCounted
 ## One idea: a place that wakes up. Nobody knows what he has not seen, heard or been told.
 
 ## How far a noise is heard in the open, metres. A wall between takes four tenths off; who sleeps hears less than half of it.
-const NOISE := {"bent": 2.0, "walk": 5.0, "run": 10.0, "fall": 6.0, "clash": 22.0, "shout": 30.0, "door": 32.0}
+const NOISE := {"bent": 2.0, "walk": 5.0, "run": 10.0, "fall": 6.0, "clash": 22.0, "shout": 30.0, "door": 32.0, "bark": 28.0, "horn": 110.0}
 const WALL := 0.6
 const ASLEEP := 0.45
-const LOUD := ["clash", "shout", "door"]      ## these tell everybody what is afoot; the others only make him wonder
+const LOUD := ["clash", "shout", "door", "horn"]      ## these tell everybody what is afoot; the others only make him wonder
 
 static var men: Array = []        ## RaidMen of this place, the living
 static var plan := "hunt"         ## what they do when roused: hunt, hall, gate
@@ -27,6 +27,7 @@ static var _look := 0.0
 static var _said := {}
 static var _said_at := -99.0
 static var _down := 0.0
+static var help := {}             ## those over the hill: {after: seconds from the first cry, from: Vector2, men: [kinds]}
 static var burnt: Array = []      ## the rooms that are ashes
 static var lost: Array = []       ## the names of those of his who did not come home from this one
 
@@ -44,6 +45,7 @@ static func start() -> void:
 	_down = 0.0
 	fallen = []
 	burnt = []
+	help = {}
 	lost = []
 	refuge = []
 	line = []
@@ -54,6 +56,7 @@ static func start() -> void:
 	RaidLoot.start()
 	WaysIn.start()
 	RaidFire.start()
+	RaidDress.start()
 	Fellow.start()
 	UiRaidHud.start()
 
@@ -72,8 +75,8 @@ static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
 
 ## One of the people who live there. o: see RaidFolk.setup
 static func folk(x: float, z: float, o := {}) -> RaidFolk:
-	var b := Beasts.make("farmer", x, z, {"once": true, "keep": true, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "wk": 1.0, "look": RaidFolk.looks(o.get("woman", false), int(o.get("i", 0)))})
-	b.K = b.K.merged({"arms": {}, "hp": 30.0, "n": "One of the village"}, true)
+	var b := Beasts.make("farmer", x, z, {"once": true, "keep": true, "see": 0.0, "leash": 1e9, "home": 0.0, "den": [[x, z]], "wk": 1.0, "look": RaidFolk.robed(int(o.get("i", 0))) if o.has("priest") else RaidFolk.looks(o.get("woman", false), int(o.get("i", 0)))})
+	b.K = b.K.merged({"arms": {}, "hp": 30.0, "n": "Priest" if o.has("priest") else "One of the village"}, true)
 	b.hp = 30.0
 	b.most = 30.0
 	b.rng.seed = randi()
@@ -160,6 +163,23 @@ static func _watch_heart() -> void:
 	if led or left.size() * 2 > _men or not _had_captain and left.size() * 4 > _men: return
 	_given = true
 	for m: RaidMen in left: if m.mood == "roused": m.gives_up()
+## They have heard the cry over the hill, and come all together, with a torch if it is dark.
+static func _help_comes() -> void:
+	if help.is_empty() or roused < 0.0 or clock - roused < help.after: return
+	var from: Vector2 = help.from
+	var L: Array = help.men
+	help = {}
+	for i in L.size():
+		var p := from + Vector2(cos(i * 2.4), sin(i * 2.4)) * (1.2 + 0.5 * i)
+		var k: int = Wits.net.near(p.x, p.y, 8.0) if Wits.net else -1
+		if k >= 0: p = Wits.net.place(k)
+		var m := man(L[i], p.x, p.y, {"i": 20 + i})
+		m.mood = "roused"
+		m.spot = Vector2(Main.it.hero.p.x, Main.it.hero.p.z)
+		if i == 0:
+			m.cry()
+			Raid.says(m, "look")
+
 static var _given := false
 static var _had_captain := false
 
@@ -220,6 +240,7 @@ static func tick(dt: float) -> void:
 		_look = 0.25
 		_watch_line()
 		_watch_heart()
+		_help_comes()
 	var h: Hero = Main.it.hero
 	Fellow.tick(dt)
 	if h.down and here != "":

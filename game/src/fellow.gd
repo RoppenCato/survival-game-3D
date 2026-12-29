@@ -396,8 +396,7 @@ func _put_down() -> void:
 func pose(m: Variant, _dt: float) -> void:
 	if job != null and job.by == self:
 		var g: Dictionary = RaidLoot.GREAT[job.k]
-		var B: Array = Things.box(g.model)
-		var x: float = (B[1][0] - B[0][0]) / 2.0 * g.s - 0.03
+		var x := RaidLoot.half(g)
 		m.reach_r = RaidLoot._led(-x, g.at)
 		m.reach_l = RaidLoot._led(x, g.at)
 		m.pose = null
