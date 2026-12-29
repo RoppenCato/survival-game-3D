@@ -27,7 +27,7 @@ var _rnd := RandomNumberGenerator.new()
 func make(room: Node3D, what: Dictionary) -> void:
 	plain = what
 	_rnd.seed = 41
-	_span(room)
+	if not what.bridge.is_empty(): _span(room)      # the north's has none
 	_water(room)
 	_eyes(room)
 
@@ -275,7 +275,7 @@ func _far_off(dt: float, p: Vector3) -> void:
 
 func tick(dt: float, h: Hero, torch: Vector4) -> void:
 	_far_off(dt, h.p)
-	_sway(dt, h)
+	if bridge: _sway(dt, h)
 	_watch(dt, h)
 	water.set_shader_parameter("torch", torch)
 

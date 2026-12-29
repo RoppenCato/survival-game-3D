@@ -31,6 +31,7 @@ static func smoke(much := 1.0, over_fire := false) -> MeshInstance3D:
 ## The colour of the smoke follows the sky's.
 static func tick() -> void:
 	var c: Variant = Main.it.sky.now.get("smoke")
+	if c is Color: c *= lerpf(1.0, Waters.it.get("smoke", 1.0), Main.it.sky.now.night)      # over snow by night it is no lighter than the snow
 	if _smoke_mat and c is Color: _smoke_mat.set_shader_parameter("smoke_col", Vector3(c.r, c.g, c.b))
 
 static func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:

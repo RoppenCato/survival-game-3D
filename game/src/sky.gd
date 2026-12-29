@@ -125,7 +125,7 @@ func start(_info: Dictionary) -> void:
 static func sun_at(t: float) -> Vector3:
 	var a := PI * (t - RISE) / (SET - RISE)
 	var s := sin(a)
-	return Vector3(cos(a) * 0.95, s * 0.80 * Waters.it.sun, -0.30 + 0.85 * s).normalized()
+	return Vector3(cos(a) * 0.95, s * 0.80 * Waters.it.sun, -0.30 + 0.85 * s).rotated(Vector3.UP, -deg_to_rad(Waters.it.get("sun_turn", 0.0))).normalized()
 
 ## The moon's age goes on by the hour, so that she never leaps when the day is counted on; full at midnight after the first day.
 static func phase(n: int, t := 0.0) -> float:
@@ -304,6 +304,7 @@ func _turn_sun(jump: bool) -> void:
 		sun.basis = Basis(x, y, z)
 	if absf(_grain - 1.0) > (0.02 if _moves() else 0.22): _grain = 1.0      # they go back to their size while he walks or looks round, when nobody can see it; if he stands quite still, after a minute or more
 	sun.directional_shadow_max_distance = SHADE * _grain
+	sun.shadow_blur = 0.25 if now.F > 0.12 else 1.0      # lightning throws them sharp
 
 static func _moves() -> bool:
 	return Main.it != null and (Main.it.hero != null and Main.it.hero.speed > 1.0 or absf(Main.it.view.rate) > 0.4)

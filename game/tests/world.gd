@@ -14,11 +14,11 @@ func things() -> void:
 	var g: Dictionary = Things.grow.filter(func(d): return d.k == "tree" and d.l == (1 if Waters.at_home() else d.l))[0]
 	var t: Things.Thing = Things.thing(g.q)
 	want(t != null and t.solid.size() > 0 and t.at.origin.distance_to(Vector3(g.x, g.y, g.z)) < 0.5, "a tree is known by its name, and stops him")
-	want(Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "it is among what stands near")
+	want(Things.near(g.x, g.z).any(func(q): return q.size() > 6 and q[5] == g.q[0] and q[6] == g.q[1]), "it is among what stands near")
 	Things.hide(g.q)
-	want(not t.shown and not Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "hidden, it stops nobody")
+	want(not t.shown and not Things.near(g.x, g.z).any(func(q): return q.size() > 6 and q[5] == g.q[0] and q[6] == g.q[1]), "hidden, it stops nobody")
 	Things.hide(g.q, false)
-	want(t.shown and Things.near(g.x, g.z).any(func(q): return q[5] == g.q[0] and q[6] == g.q[1]), "and it is back")
+	want(t.shown and Things.near(g.x, g.z).any(func(q): return q.size() > 6 and q[5] == g.q[0] and q[6] == g.q[1]), "and it is back")
 	var at := Vector2(60, 4) if Waters.at_home() else _clearing()
 	var n := Things.put("barrel", at.x, at.y, {"r": 0.4, "top": 0.9})
 	want(Things.thing("barrel", n.i) == n and Things.near(at.x, at.y).any(func(q): return is_same(q, n.solid)), "a barrel set down in play is one of the barrels")
@@ -31,6 +31,7 @@ func things() -> void:
 func ground() -> void:
 	say("ground")
 	for l in Land.isles:
+		if not l.info.has("x0"): continue                    # a skerry: drawn by rule (skerry.gd), and no ground of a water's own
 		var c := Vector2(l.info.cx, l.info.cz)
 		var o := Land.land_at(c.x, c.y)
 		if not Waters.at_home():                         # its middle may be a fjord: its highest ground will do
@@ -114,7 +115,8 @@ func village() -> void:
 	var s = Village.free_spot(p.focus[0], p.focus[1], 1.4, 3, 30)
 	want(s != null and Things.near(s.x, s.z).all(func(q): return Vector2(q[0] - s.x, q[1] - s.z).length() > q[2] + 1.39), "a free spot by the fire: %s" % s)
 	var d: Village.Door
-	for q in Village.doors: if not q.home and Vector2(q.x - p.x, q.z - p.z).length() < 60.0: d = q
+	for q in Village.doors: if not q.home and (d == null or Vector2(q.x - p.x, q.z - p.z).length() < Vector2(d.x - p.x, d.z - p.z).length()): d = q
+	if not want(d != null, "there is a door near %s" % p.name): return
 	for i in 60: V._swing(0.05, d.x + 9.0, d.z + 9.0)
 	want(d.open == 0.0, "the door of a %s is shut while nobody comes" % d.lot.id)
 	for i in 60: V._swing(0.05, d.x, d.z + 1.5)
@@ -152,7 +154,9 @@ func light() -> void:
 	var out := Lights.at(d.x + out_.x * 2.5, d.z + out_.y * 2.5)
 	var by := Lights.at(d.x - out_.x, d.z - out_.y)
 	var deep := Lights.at(c.x, c.y)
-	want(out == 1.0 and by < 1.0 and by > (0.3 if d.a == 0.0 else 0.15) and deep < by * 0.6, "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
+	# under a lane's roof (the north) 0.00 to 0.33 of the day comes in at a door (bot=door_look all=1): those houses are lit by hearth and lamps, so no least is asked of the daylight there
+	var roofed := not Waters.at_home() and out < 1.0
+	want(roofed and by < 0.5 or out == 1.0 and by < 1.0 and by > (0.3 if d.a == 0.0 else 0.15) and deep < (by * 0.6 if Waters.at_home() else 0.5), "daylight: out %.2f, inside the door %.2f, in the corner %.2f" % [out, by, deep])
 	var n := Lights.it._lamps.filter(func(l): return l.s != null).size()
 	want(n > 2, "%d fires near him have a lamp" % n)
 
@@ -161,6 +165,7 @@ func folk() -> void:
 	say("folk")
 	want(Folk.list.size() == 23 or not Waters.at_home(), "%d people" % Folk.list.size())
 	for v in Folk._places:
+		if v.i >= 50: continue                                # they who live in the rock have no ways (qa_stair looks at them)
 		Play.S.day.t = 5.0
 		await tp(v.p.focus[0] + 3.0, v.p.focus[1] + 4.0)
 		var t0 := Time.get_ticks_msec()
@@ -168,7 +173,7 @@ func folk() -> void:
 			await step(1)
 			await get_tree().process_frame
 		say("%s: its ground laid out in %d ms, %d places to be, %d by the fire, %d by the hearths" % [v.p.name, Time.get_ticks_msec() - t0, v.spots.size(), v.fire.size(), v.home.size()])
-		want(v.who.all(func(q): return q.bed != null and q.home != null), "everybody has a house and a bed %s" % [v.who.filter(func(q): return q.bed == null or q.home == null).map(func(q): return [q.n, q.home != null])])
+		want(v.who.all(func(q): return _wakes(q) or q.bed != null and q.home != null), "everybody has a house and a bed %s" % [v.who.filter(func(q): return not _wakes(q) and (q.bed == null or q.home == null)).map(func(q): return [q.n, q.home != null])])
 		var lost := []
 		var c := Vector2(v.fire[0].x, v.fire[0].z) if v.fire else Vector2(v.spots[0].x, v.spots[0].z)
 		for s in v.spots + v.home + v.fire + v.who.map(func(q): return q.bed): if s and v.net.path(c, Vector2(s.x, s.z)).is_empty(): lost.append([snappedf(s.x, 0.1), snappedf(s.z, 0.1), s.role, s.sit, s.bed != null])
@@ -198,7 +203,7 @@ func folk() -> void:
 		var words := []
 		for k in doing: words.append("%s %d%%" % [k, roundi(100.0 * doing[k] / all)])
 		say("their day: %s; %.2f ms a frame" % [", ".join(words), cost / 1000.0 / n])
-		want(v.who.all(func(q): return q.spot and q.spot.bed != null), "and all are in bed at night %s" % [v.who.filter(func(q): return not (q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)])
+		want(v.who.all(func(q): return _wakes(q) or q.spot and q.spot.bed != null), "and all are in bed at night %s" % [v.who.filter(func(q): return not (_wakes(q) or q.spot and q.spot.bed != null)).map(func(q): return q.n + " " + q.st)])
 
 var _what := ""       ## the last thing somebody stood in
 
@@ -246,3 +251,6 @@ func steading() -> void:
 	want(Houses.room_at(hall.x, hall.y) == null and Things.walls_in(Rect2(-28, 4, 36, 30)).size() != n and not Houses.between(-17.25, 19.0, -17.25, 15.0, 3.2), "another save, and it is burnt again")
 	H.mend_all(true)
 	want(Things.walls_in(Rect2(-28, 4, 36, 30)).size() == n, "and whole again, wall for wall (%d)" % n)
+
+## The guard at a gate and on a wall stands there by night too.
+func _wakes(q: Folk.Soul) -> bool: return q.more.has("post") or q.more.has("beat")

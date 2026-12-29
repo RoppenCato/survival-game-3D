@@ -149,6 +149,7 @@ func light_up() -> void:
 	ink.night = sky.now.night
 	ink.fog = 0.050 * sky.now.mist_.x + 3.2 * maxf(0.0, sky.now.fogD - 0.0024)
 	ink.foc = f
+	Dust.veil(ink, cam)
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
@@ -184,6 +185,7 @@ func _parts(glass: CanvasLayer) -> void:
 	Frost.start()
 	Cap.start()
 	Glow.start()
+	Cold.start()
 	Raid.start()
 	Hird.start()
 	UI.start(glass)
@@ -453,6 +455,7 @@ func _frame(real: float) -> void:
 	Build.tick(real, hero.p.x, hero.p.y, hero.p.z)
 	Lights.tick(real)
 	Cap.tick(dt)
+	Cold.tick(real)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)
