@@ -256,7 +256,7 @@ func _paint_place(b: Button, id: String) -> void:
 	UiReckoning._man(b, Vector2(20, 136), 1.0, Color("cf5a45"), false)
 	UiLook.write(b, str(men), Vector2(30, 142), 17, UiLook.CREAM, UiLook.bold)
 	UiLook.draw_icon(b, "silver", Vector2(72, 135), 22.0)
-	UiLook.write(b, str(int(row.wealth)), Vector2(84, 142), 17, UiLook.CREAM, UiLook.bold)
+	UiLook.write(b, str(int(RaidPlaces.MORE[id].get("wealth", row.wealth))), Vector2(84, 142), 17, UiLook.CREAM, UiLook.bold)
 	UiReckoning._man(b, Vector2(126, 136), 1.0, Color("a8c47a"), false)
 	UiLook.write(b, str(1 + int(row.fits)), Vector2(136, 142), 17, UiLook.CREAM, UiLook.bold)
 	_edge(b, PLACE, on)

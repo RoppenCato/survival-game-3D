@@ -41,6 +41,27 @@ func low() -> void:
 		key(KEY_W, false)
 		if Vector2(h().p.x, h().p.z).distance_to(l.b) < 1.4 or not Wits.net.path(Vector2(h().p.x, h().p.z), g).is_empty(): break
 	want(not Wits.net.path(Vector2(h().p.x, h().p.z), g).is_empty(), "he gets over it, and is within: %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
+	if Fellow.crew.size():      # and his men come over it after him, one by one
+		Fellow.tell("with")
+		var in_ := func() -> int: return Fellow.crew.filter(func(f: Fellow) -> bool: return not Wits.net.path(f.here(), g).is_empty()).size()
+		tp(l.b.x + (l.b.x - l.a.x) * 0.9 + 1.4, l.b.y + (l.b.y - l.a.y) * 0.9, l.a.x, l.a.y)
+		for n in 2:
+			if await until(func() -> bool: return Fellow.crew.any(func(f: Fellow) -> bool: return f._leap.get("t", 0.0) > 0.42), 40.0): await pic("low_after%d" % n, {"dist": 3.2, "pitch": 0.12, "yaw": 1.35 * n})
+			await secs(0.7)
+		var t0 := secs_played
+		for i in 12:
+			if in_.call() == Fellow.crew.size(): break
+			await secs(5.0)
+			if main.args.has("follow"): say("   %s" % [Fellow.crew.map(func(f: Fellow) -> String: return "%s %.1f, %.1f to %s across %s part %d low %s short %s order %s" % [f.name_, f.here().x - g.x, f.here().y - g.y, str((f.goal - g).snapped(Vector2(0.1, 0.1))) if f.goal != Vector2.INF else "-", f._across, Wits.net.part(Wits.net.beside(f.b.p.x, f.b.p.z)), "%.1f off, %.0f s" % [f.here().distance_to(f._low.a), f._low.left] if f._low else "-", f._short, f.order.k])])
+		want(in_.call() == Fellow.crew.size(), "his men come over after him: %d of %d in %.0f s" % [in_.call(), Fellow.crew.size(), secs_played - t0])
+		await secs(3.0)
+		want(Fellow.crew.all(func(f: Fellow) -> bool: return f._leap.is_empty() and absf(f.b.p.y - Land.height(f.b.p.x, f.b.p.z)) < 0.5), "all with their feet on the ground: %s" % str(Fellow.crew.map(func(f: Fellow) -> String: return "%.2f%s" % [f.b.p.y - Land.height(f.b.p.x, f.b.p.z), "" if f._leap.is_empty() else " leaps"])))
+		Fellow.tell("ship")
+		for i in 18:
+			if Fellow.crew.all(func(f: Fellow) -> bool: return f.b.p.distance_to(RaidLoot.ship.at) < 9.0): break
+			await secs(5.0)
+			if main.args.has("follow"): say("   %s" % [Fellow.crew.map(func(f: Fellow) -> String: return "%s %.1f, %.1f yaw %.2f of %.2f leap %s st %s low %s short %s" % [f.name_, f.here().x - g.x, f.here().y - g.y, f.b.yaw, atan2(f._low.b.x - f.b.p.x, f._low.b.y - f.b.p.z) if f._low else 0.0, f._leap, f.b.st, "%.1f off, %.0f s" % [f.here().distance_to(f._low.a), f._low.left] if f._low else "-", f._short])])
+		want(Fellow.crew.all(func(f: Fellow) -> bool: return f.b.p.distance_to(RaidLoot.ship.at) < 9.0), "and back over it to the ship")
 	var q: Dictionary = Raid.gates[0]
 	want(await trek(WaysIn.by(q, 0.0, -1.3), 0.7, 60.0), "to the gate from within")
 	want(await use("Open the gate"), "E opens it")
@@ -128,6 +149,23 @@ func horn() -> void:
 	await secs(2.5)
 	want(men(func(q: RaidMen) -> bool: return q.mood == "roused").size() == men().size(), "the horn wakes all of them, %d of whom are far off" % far)
 
+## Skarvik by night: a purse lies on the table by the fire, for a first timid raid.
+func purse() -> void:
+	var c: Array = RaidLoot.chests.filter(func(q: Dictionary) -> bool: return q.get("shape", "") == "purse")
+	if not want(c.size() == 1 and c[0].in.silver == 5, "one purse, five in it"): return
+	var at: Vector3 = c[0].at
+	want(at.y - Land.height(at.x, at.z) > 0.6, "it lies on the table: %.2f over the ground" % (at.y - Land.height(at.x, at.z)))
+	var k: int = Wits.net.beside(at.x, at.z, 2.0)
+	var p: Vector2 = Wits.net.place(k)
+	want(not Wits.net.path(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), p).is_empty(), "he can come to it")
+	tp(p.x, p.y, at.x, at.z)
+	lean = false      # the lamps are not among what a raid is made of
+	await secs(4.0)
+	await pic("purse", {"dist": 2.6, "pitch": 0.3})
+	await use("Take the purse")
+	await secs(1.0)
+	want(int(RaidLoot.got.get("silver", 0)) == 5 and not c[0].node.visible, "he has it")
+
 func fire() -> void:
 	still()
 	var r: Dictionary = RaidFire.roofs.filter(func(q: Dictionary) -> bool: return RaidLoot.great.any(func(o: Dictionary) -> bool: return is_same(Houses.room_at(o.at.x, o.at.z), q.room)))[0] if RaidFire.roofs.size() else {}
@@ -210,6 +248,8 @@ func line() -> void:
 		await secs(0.5)
 		Play.S.hp = 100.0
 		if Raid.line.all(func(q: Dictionary) -> bool: return q.by != null and is_instance_valid(q.by.b) and q.by.here().distance_to(q.at) < 1.0): break
+		for q: Dictionary in Raid.line:
+			if main.args.has("follow") and i % 6 == 0 and q.by != null and q.by.here().distance_to(q.at) > 1.0: say("   on his way: %s %s %s at %.2f, %.2f, %.1f m to go; corner %d of %d at %s, %.1f m a second, stuck %d, foe %s" % [q.by.b.K.n, q.by.mood, q.by.b.st, q.by.here().x - g.x, q.by.here().y - g.y, q.by.here().distance_to(q.at), q.by._i, q.by._way.size(), str(q.by._way[q.by._i] - g) if q.by._i < q.by._way.size() else "", q.by.b.v, q.by.stuck_n, q.by.foe != null])
 	await secs(1.0)
 	want(Raid.line_state == "holds", "they stand in a line across the way: %s, %d of %d" % [Raid.line_state, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null).size(), Raid.line.size()])
 	tp(mid.x + out.x * 7.0, mid.y + out.y * 7.0, mid.x, mid.y)
@@ -292,6 +332,7 @@ func breaks() -> void:
 		if int(t) == 6 and main.args.has("out"): await pic("bash")
 	want(Raid.line_state == "broken", "shield against shield it breaks: %s after %.0f s, %d of theirs down, %.0f of his health gone" % [Raid.line_state, t, n0 - men().size(), lost_])
 	# and fire behind it
+	Raid._given = true      # their captain goes with the rest: these six are not to give it up for that
 	for m: RaidMen in Raid.men.duplicate(): Beasts.gone(m.b)
 	for i in 6: Raid.man("axeman" if i % 2 else "spearman", at[0].x - at[1].x * 8.0 + i, at[0].y - at[1].y * 8.0, {"i": i})
 	at = await _stands()
@@ -304,9 +345,10 @@ func breaks() -> void:
 		for i in 60:
 			await secs(0.5)
 			Play.S.hp = 100.0
-			least = mini(least, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and Raid.men.has(q.by)).size())
+			if i % 8 == 0: say("   %s, burns %s %.2f; %s" % [Raid.line_state, R[0].on, R[0].get("heat", 0.0), men().map(func(m: RaidMen) -> String: return "%s%s%s %.0f" % [m.mood, " fire" if m.blaze != null else "", " slot" if m.slot != null else "", m.b.p.distance_to(h().p)])])
+			least = mini(least, men().filter(func(m: RaidMen) -> bool: return m.blaze == null).size())
 			if Raid.line_state == "broken": break
-		want(Raid.line_state == "broken" or least <= had - 2, "fire %.0f m behind it draws them away: %s, %d of %d left" % [Vector2(R[0].at.x, R[0].at.z).distance_to(at[0]), Raid.line_state, least, had])
+		want(least <= had - 2 and least * 2 >= had, "fire %.0f m behind it draws them away, and never more than half of them: %s, %d of %d left" % [Vector2(R[0].at.x, R[0].at.z).distance_to(at[0]), Raid.line_state, least, had])
 
 func tower() -> void:
 	var m: RaidMen = null

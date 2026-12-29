@@ -17,6 +17,7 @@ var _way := PackedVector2Array()
 var _short := false                ## there is no way to it, and he goes as near as he can
 var _i := 0
 var _to := Vector2.INF
+var _round := 0.0               ## how long he has been at the corner he goes round
 var _still := 0.0
 var _at := Vector2.INF
 var _anew := 0.0
@@ -63,14 +64,20 @@ func crowd() -> Array:
 func floor_at(p: Vector3) -> float: return maxf(Frost.bed(p.x, p.z), Build.deck(p.x, p.z, p.y))
 func under(x: float, z: float) -> float: return maxf(Frost.bed(x, z), Build.deck(x, z, b.p.y))
 
+var _had := false                 ## he had somebody to fight a moment ago
 func think(dt: float) -> Array:
 	_keep_apart(dt)
-	if mark() != null: return at_him(dt)
+	if mark() != null:
+		_had = true
+		return at_him(dt)
+	if _had and (b.st == "wind" or b.st == "strike"): b.st = "close"      # and the stroke that was meant for him with it (one stood frozen in his); at a door he hews without a foe, and goes on
+	_had = false
 	if b.st == "close" or b.st == "rest" and b.t < 0.0 or b.st == "rouse" and b.t < -1.0:      # nobody is left to fight: his arms sink
 		b.st = "graze"
 		b.a = {}
 		b.up = 0.0
 		b.side = 0.0
+	if b.st == "graze": b.up = 0.0      # who stands in a wall lifts it again at once (plan)
 	return plan(dt)
 
 ## What he does when there is nobody to fight.
@@ -163,10 +170,10 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 	if to.distance_to(_to) > 1.0 or _way.is_empty() and _anew <= 0.0:
 		_to = to
 		_anew = 1.0
-		_i = 1
 		_way = net.path(at, to) if net != null else PackedVector2Array([at, to])
 		_short = _way.is_empty() and net != null and net.at(at.x, at.y) >= 0 and net.at(to.x, to.y) >= 0
 		if _short: _way = net.path(at, net.short_of(at, to))      # as near as he can come
+		_i = net.begins(_way, at) if net != null else 1
 	# he does not get on: another way, a step aside first
 	if _at == Vector2.INF or at.distance_to(_at) > 0.35:
 		_at = at
@@ -179,13 +186,17 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 			_to = Vector2.INF
 			_anew = 0.0
 			b.push += Vector3(cos(b.yaw), 0, -sin(b.yaw)) * (2.4 if b.rng.randf() < 0.5 else -2.4)
-	while _i < _way.size() and at.distance_to(_way[_i]) < 0.45: _i += 1
+	_round = _round + dt if _i < _way.size() and at.distance_to(_way[_i]) < 0.45 else 0.0
+	while _i < _way.size() and (net.passed(_way, _i, at) if net != null else at.distance_to(_way[_i]) < 0.45) or _round > 0.6:      # and no corner is gone round for ever
+		_i += 1
+		_round = 0.0
 	var next := _way[_i] if _i < _way.size() else to
 	var yaw := atan2(next.x - at.x, next.y - at.y)
 	if _short and _i >= _way.size():      # and there he stands and looks over at it; not yet where he wants to be, so he does not stand quite still to those who ask
 		_still = 0.0
 		return [0.02, yaw, 5.0]
 	var off := absf(angle_difference(b.yaw, yaw))
+	if _i < _way.size() and next.distance_to(at) < 0.45: speed *= 0.5
 	return [speed * (0.25 if off > 1.2 else 0.65 if off > 0.6 else 1.0), yaw, 9.0]
 
 ## The hero and he touch (e: towards the hero, gap: how deep). true: he has stepped aside, and the hero is not held.

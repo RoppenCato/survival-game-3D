@@ -55,7 +55,7 @@ func trek(to: Vector2, near := 1.0, most := 60.0, run := false) -> bool:
 	while t < most:
 		var at := Vector2(h().p.x, h().p.z)
 		if at.distance_to(to) < near or h().down: break
-		while i < way.size() and at.distance_to(way[i]) < 0.45: i += 1
+		while i < way.size() and Wits.net.passed(way, i, at): i += 1
 		var next: Vector2 = way[i] if i < way.size() else to
 		look(next.x, next.y)
 		await step(1)
@@ -70,7 +70,7 @@ func trek(to: Vector2, near := 1.0, most := 60.0, run := false) -> bool:
 			_held += 1
 			if _held < 12: _why(to, way, i)
 			way = Wits.net.path(at, to)
-			i = 1
+			i = Wits.net.begins(way, at)
 			key(KEY_SPACE, true)
 			await step(2)
 			key(KEY_SPACE, false)
@@ -99,5 +99,25 @@ func _why(to: Vector2, way: PackedVector2Array, i: int) -> void:
 			if t > Tops.NONE: by += " %d: %.1f-%.1f" % [k, s.high(q.x, q.y, s.map.low) - p.y, t - p.y]
 		if by: near.append("in %s%s" % [s.name, by])
 	var next := way[i] - g if i < way.size() else Vector2(INF, INF)
+	if not main.hands.k.w: near.append("his key W let go")
+	if h().fixed != null: near.append("fixed %s" % str(h().fixed).left(90))
+	if UI.is_open(): near.append("a board is open")
+	if h().down: near.append("down")
+	near.append("hp %.0f, breath %.0f, keys %s, eye %.1f" % [Play.S.hp, h().get("breath") if h().get("breath") != null else -1.0, str(main.hands.k), main.view.yaw])
 	say("he stands at %.1f, %.1f (%.1f high) on his way to %.1f, %.1f; corner %d of %d at %.1f, %.1f, %s%s%s at %.1f; by him %s" % [p.x - g.x, p.z - g.y, p.y - Land.height(p.x, p.z), to.x - g.x, to.y - g.y, i, way.size(), next.x, next.y, "bent " if main.hands.sneak_on else "",
 		"with " + str(RaidLoot.held().k) + " " if RaidLoot.held() != null else "", str(h().one.get("n", "")), h().speed, ", ".join(near)])
+
+## In the game itself: his ship on the beach of a guarded place, and he ashore.
+func lands(id: String) -> void:
+	var P := RaidPlaces.of(id)
+	var land := RaidPlaces.middle(id) + Vector2(P.land[0], P.land[1])
+	var out := Vector2(sin(P.land[2] + PI), cos(P.land[2] + PI))
+	var p := land
+	while Land.height(p.x, p.y) > -0.7: p += out * 0.5
+	if Play.S.aboard != 3: Ship.helm(0)
+	Ship.put(p.x + out.x * 4.0, p.y + out.y * 4.0, P.land[2])
+	var its: String = RaidPlaces.PART_OF.get(id, id)
+	await until(func() -> bool: return Raid.here == its, 8.0)
+	want(Raid.here == its, "%s lies before him: '%s'" % [id, Raid.here])
+	Ship.leave()
+	await secs(5.0)
