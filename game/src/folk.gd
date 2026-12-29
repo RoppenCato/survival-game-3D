@@ -322,6 +322,7 @@ static func _lots(p: Dictionary) -> Array:
 
 static func _wake(v: Place) -> void:
 	var p := v.p
+	TheirGround.learn(p)
 	var box := Rect2(p.focus[0], p.focus[1], 0, 0)
 	for o in _lots(p): box = box.merge(Houses.box({"x0": o.x - o.w / 2.0, "x1": o.x + o.w / 2.0, "z0": o.z - o.d / 2.0, "z1": o.z + o.d / 2.0, "a": o.get("a", 0.0)}))
 	if p.get("pier"): box = box.expand(Vector2(p.pier.x, p.pier.z))

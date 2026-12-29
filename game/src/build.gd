@@ -777,6 +777,7 @@ static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, t
 	var w := [a.x, a.z, b.x, b.z, thick, p.y + top, p.y + foot, 1 if p.K.fam == "E" else 0]
 	p.walls.append(w)
 	Things.add_wall(w)
+	TheirGround.set_by(w, true)
 
 static func _solid(p: Piece) -> void:
 	for w: Array in p.K.w:
@@ -792,7 +793,9 @@ static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)
 
 static func _unsolid(p: Piece) -> void:
-	for w in p.walls: Things.drop_wall(w)
+	for w in p.walls:
+		Things.drop_wall(w)
+		TheirGround.set_by(w, false)
 	p.walls = []
 
 ## What a man can stand on under him: the highest that is no higher than a step above his feet; -1e9: nothing laid.
@@ -1151,6 +1154,7 @@ var ghost: Ghosts
 
 static func start(main: Node3D = null) -> void:
 	if KIND.is_empty(): _read_kinds()
+	TheirGround.start()
 	version += 1
 	parts = []
 	pieces = []
@@ -1182,6 +1186,7 @@ static func start(main: Node3D = null) -> void:
 	_warm.append("piece.leaf.0")
 
 func _exit_tree() -> void:
+	TheirGround.start()
 	for p in parts: _undraw(p)
 	for f in _falls:
 		if f.has("rid"): RenderingServer.free_rid(f.rid)

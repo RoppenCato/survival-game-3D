@@ -105,9 +105,10 @@ func _theirs() -> void:
 			want(Ch1.theirs(p.x, p.z) == "", "in the ruin of %s he may" % p.name)
 			continue
 		want(Ch1.theirs(p.focus[0], p.focus[1]) != "", "not on the green of " + p.name)
-		want(not Ch1.theirs(p.box[0] - 20.0, p.z).contains(p.name), "but twenty metres outside " + p.name)
+		var round_ := range(24).filter(func(i: int) -> bool: return Ch1.theirs(p.x + sin(i * TAU / 24.0) * (p.box[2] - p.box[0]) / 2.0, p.z + cos(i * TAU / 24.0) * (p.box[3] - p.box[1]) / 2.0) == "")
+		want(round_.size() > 11, "but on the empty land about the edge of %s: %d places of 24" % [p.name, round_.size()])
 	var v: Dictionary = Village.places[0]
-	await tp(v.focus[0] - 9.0, v.focus[1] + 7.0, v.focus[0] - 14.0, v.focus[1] + 12.0)
+	await tp(v.focus[0] - 6.0, v.focus[1] + 6.0, v.focus[0] - 1.0, v.focus[1] + 3.0)
 	await secs(0.6)
 	var n := Build.pieces.size()
 	want(not await _lay("floorP"), "no floor there")
