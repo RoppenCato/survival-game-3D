@@ -12,6 +12,7 @@ func play() -> void:
 		for way: float in [1.0, -1.0]:
 			for off: float in [0.0, 0.7, -0.7]:
 				var a := m + o * way * 5.0 + s * off
+				if Things.near(a.x, a.y).any(func(t: Array) -> bool: return Vector2(t[0], t[1]).distance_to(a) < t[2] + 0.75): a = m + o * way * 4.0 + s * off      # not out of a corner: at Vesterborg's south gate a woodpile stands by a wall there
 				var b := m - o * way * 5.0
 				tp(a.x, a.y, b.x, b.y)
 				await secs(0.2)
