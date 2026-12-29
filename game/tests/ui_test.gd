@@ -6,11 +6,15 @@ var shots := false
 
 func play() -> void:
 	shots = main.args.has("pic")
-	var which: PackedStringArray = main.args.get("only", "hud,bag,craft,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
+	var which: PackedStringArray = main.args.get("only", "hud,glass,bag,craft,chest,shop,wrong,map,mini,book,menu,title,build").split(",")
 	main.sky.hour = float(main.args.get("clock", "11"))
 	main.sky.pace = 0.0
 	main.sky.tick(0.0, true)
 	stand_in()
+	if main.args.has("letters"):      # as if he had set the letters and boards: letters=1.3
+		UI.choices.size = float(main.args.letters)
+		UI.fit()
+		await step(3)
 	for q in which:
 		await call("see_" + q)
 		if UI.is_open(): UI.shut(true)
@@ -141,6 +145,49 @@ func see_hud() -> void:
 	await snap("fade")
 	await secs(1.6)
 	want(called[0] == 1 and UI.fading == null, "a fade calls its deed once and opens again")
+
+## What stands on the glass all at once, clear of each other and of the edges, by day, by night and in snow: the staves, what is at work in him, his slips, the bar of six, the arrows, his work, the runes; and the bar while he builds.
+func see_glass() -> void:
+	var hud: Hud = main.hud
+	Play.S.slips = ["quiver", "tunic", "stoneAxe"]
+	Play.S.hand = 1
+	Play.S.slots[7] = {"it": "arrow", "n": 23}
+	for k in ["arrow", "flintArrow"]: Play.S.held[k] = 1
+	Crafting.begin(Play.known().filter(func(r: Dictionary) -> bool: return r.it == "torch")[0], 3)
+	want(not Crafting.job.is_empty(), "his hands are at work with the bag shut")
+	for q: Array in [["day", 11.0, "summer", 84.0], ["night", 0.5, "summer", 22.0], ["snow", 12.0, "winter", 52.0]]:
+		Play.S.day.t = q[1]
+		main.sky.hour = q[1]
+		Sky3.set_season(q[2], true)
+		main.sky.tick(0.0, true)
+		Play.S.hp = q[3]
+		await secs(0.35)
+		await snap("glass_" + q[0])
+	var all := Rect2(Vector2.ZERO, hud.size)
+	var staves := Rect2(hud._bars_at(), Vector2(hud._long(), Hud.STAVES.y))
+	var strap := Rect2(hud.belt_at(0) - Vector2.ONE * Hud.CELL / 2.0 - Hud.STRAP, UiLook.measure("belt6"))
+	want(all.encloses(staves) and all.encloses(strap), "the staves and the belt are whole on the glass")
+	for b: Array in hud.buffs_at(): want(not staves.has_point(b[1] - Vector2(0, 24)) and b[1].y + 38.0 < 178.0, "what is at work in him stands between the staves and the slips")
+	Play.S.gear.tunic = null
+	var short := hud._long()
+	Play.S.buffs["boarStew"] = {"hp": 200, "st": 30, "t": 200.0}
+	want(hud._long() > short and hud._long() <= Hud.STAVES.x, "more health, a longer stave (%d, then %d)" % [short, hud._long()])
+	await snap("glass_long")
+	UI.made_news = [{"title": "Quiver, Leather tunic, Leather shoes", "its": ["quiver", "tunic", "shoes"], "of": [], "done": false, "age": 0.5, "long": 9.0}]
+	var news := Rect2(hud._news_at() - Vector2(0, 31), Vector2(hud._ribbon_wide(UI.made_news[0], Hud.NEWS, UI.made_news[0].title), 62))
+	want(not news.intersects(strap) and not news.intersects(Rect2(hud.size.x / 2.0 - 264.0, hud.size.y - 84.0, 56, 56)), "the news is clear of the bar of six and of his work")
+	await snap("glass_news")
+	UI.made_news = []
+	Crafting.stop()
+	Builder.open(true)
+	await secs(0.3)
+	await snap("glass_build")
+	Builder.open(false)
+	Play.S.slips = []
+	Sky3.set_season("summer", true)
+	main.sky.hour = float(main.args.get("clock", "11"))
+	main.sky.tick(0.0, true)
+	stand_in()
 
 func cell(k: String, i: Variant) -> Vector2:
 	for c in UI.it.panels.bag.cells():
