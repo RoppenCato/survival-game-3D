@@ -59,8 +59,7 @@ static func dress(b: Foe) -> void:
 	b.arrows = []
 	if b is Troll: b.dress_up()
 	elif not b.K.has("man"):
-		b.fig = Fig.beast(b.k)
-		if b.k == "deer" and float(Waters.it.snow) > 0.5: _reindeer(b)
+		b.fig = _reindeer(b) if b.k == "deer" and float(Waters.it.snow) > 0.5 else Fig.beast(b.k)
 	else: b.fig = Fig.person(b.look if b.look else clothes(b.k, b.rng.randi()))
 	b.add_child(b.fig)
 
@@ -80,12 +79,19 @@ static func clothes(kind: String, i: int) -> Dictionary:
 	return {"wear": wear, "arms": Foes.MEN[kind].arms, "tall": 1.05 if kind == "captain" else 1.04 if kind == "berserk" else 0.98 + (i % 3) * 0.02,
 		"tint": {coat: Color(CLOTH[kind][(i >> 2) % 2]), "cloak": Color("3c3a44"), "trousers": Color(["6b665c", "5c5040"][(i >> 3) % 2])}}
 
-## In the north the deer are reindeer: lower, greyer, pale at the throat; all else of them is a deer's (mine, until they have a body of their own).
-static func _reindeer(b: Foe) -> void:
-	b.K = b.K.merged({"n": "Reindeer"}, true)
-	var c := Color(1.05, 1.34, 1.72) if absi(int(b.hx * 7.0 + b.hz)) % 5 < 3 else Color(1.32, 1.62, 2.0)
-	for n: String in b.fig.parts: b.fig.tint(n, c)
-	b.fig.scale = Vector3.ONE * 0.90
+## In the north the deer are reindeer: a body of their own on the deer's bones (tools/sculpt/reindeer.py), and in all they do deer. Two of five are bulls, larger and with the great antlers;
+## the cows bear small ones; no two quite of a colour. Which is which hangs on where it lives, so that it is the same when he comes back.
+static func _reindeer(b: Foe) -> Fig:
+	var i := absi(int(b.hx * 7.0 + b.hz))
+	var bull := i % 5 < 2
+	b.K = b.K.merged({"n": "Reindeer", "tall": 1.18 if bull else 1.06}, true)
+	var f := Fig.beast("reindeer")
+	var not_his := "antlersCow" if bull else "antlersBull"
+	f.parts[not_his].free()
+	f.parts.erase(not_his)
+	f.tint("body", [Color.WHITE, Color(1.12, 1.10, 1.08), Color(0.90, 0.89, 0.90), Color(1.05, 1.07, 1.12)][(i >> 1) % 4])
+	b.size = (0.91 if bull else 0.81) + 0.012 * ((i >> 2) % 4)
+	return f
 
 ## Taken away for good.
 static func gone(b: Foe) -> void:

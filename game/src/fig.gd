@@ -105,7 +105,9 @@ static func _hands(s: Src) -> void:
 		"shieldBack": ["Spine2", Vector3(0.01, 1.165, -0.222), Vector3(-1, 0, 0), Vector3(0, -0.03, -1.0)],      # its rim at the nape, clear of his head and his braids
 		"shieldLow": ["Hips", Vector3(0.0, 1.02, -0.225), Vector3(-1, 0, 0), Vector3(0, 0.22, -0.975)],      # under a beast on his shoulders
 		"hip": ["Hips", Vector3(0.218, 1.070, 0.012), Vector3(0, -0.42, 0.91), Vector3(0.05, -0.91, -0.42)],
+		"hipR": ["Hips", Vector3(-0.218, 1.070, 0.012), Vector3(0, -0.42, 0.91), Vector3(-0.05, -0.91, -0.42)],      # an axe beside a sword's scabbard
 		"quiverHip": ["Hips", Vector3(-0.215, 0.93, -0.045), Vector3(0, 0.30, 0.95), Vector3(-0.05, 0.95, -0.30)]}
+	L.ringR = L.hipR
 	for k: String in L:
 		var g: Array = L[k]
 		var y: Vector3 = g[3].normalized()
@@ -142,6 +144,8 @@ static func person(o := {}) -> Fig:
 		for n: String in f.parts: if n.begins_with("head_") or n in ["body", "face"]: f.parts[n].mesh = helmed(f.parts[n].mesh, f.parts.has("spectacleHelm") or f.parts.has("crestedHelm"))
 	for n: String in ["woolCloak", "woolCloak_trim", "jarlCloak"]:
 		if f.parts.has(n) and f.parts.size() > 4: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", 0.012)
+	if f.parts.has("cloak"):      # a hood's cape lies over the cloak, whose collar came through it
+		for n: String in ["woolHood", "woolHood_trim", "reindeerHood"]: if f.parts.has(n): (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", -0.023)
 	f.sleeve = o.get("sleeve", 0.0)
 	f.size = o.get("tall", 1.0)
 	f.scale = Vector3.ONE * f.size
