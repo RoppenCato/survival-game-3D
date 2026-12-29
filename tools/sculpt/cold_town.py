@@ -23,7 +23,8 @@ class House:
         h.name, h.w, h.l, h.eave, h.top, h.r, h.bow, h.foot, h.seed, h.base = name, w, l, eave, ridge, r, bow, foot, seed, base; h.y0, h.y1 = -l / 2, l / 2; hw = lambda y: w / 2 + bow * (1 - (2 * np.asarray(y, float) / l) ** 2); h.hw = hw; h.roof = Roof(hw, eave + .34, ridge, h.y0, h.y1, out, over, flare, soft, sag); h.holes = {0: [], 1: [], 2: [], 3: []}
         x = w / 2; h.sides = [[(-x, h.y0), (x, h.y0)], bowed((x, h.y0), (x, h.y1), bow), [(x, h.y1), (-x, h.y1)], bowed((-x, h.y1), (-x, h.y0), bow)]          # front, right, back, left: the room on the left hand
         h.d = note(name, shapes=[name, name + '_in'], size=[round(w + 2 * r + 2 * bow, 2), round(l + 2 * r, 2)], floor=.10, doors=[], fires=[], smokes=[], shafts=[], panes=[], lamps=[], beds=[], seats=[], walls=[], solids=[], slabs=[], things=[])
-        h.d['rooms'] = [dict(x0=round(-w / 2, 2), x1=round(w / 2, 2), z0=round(-l / 2, 2), z1=round(l / 2, 2), y=.10, eave=round(float(h.roof.z(w / 2, 0)), 2), ridge=round(ridge - .05, 2), along=0)]
+        n = 5 if bow > .3 else 1; e = np.linspace(-l / 2, l / 2, n + 1); lap = .52          # a bowed house is several rooms that run into each other: one straight box left what hangs on its walls out in the snow
+        h.d['rooms'] = [dict(x0=round(-x_, 2), x1=round(x_, 2), z0=round(p - lap * (i > 0), 2), z1=round(q + lap * (i < n - 1), 2), y=.10, eave=round(float(h.roof.z(x_, 0)), 2), ridge=round(ridge - .05, 2), along=0) for i, (p, q) in enumerate(zip(e[:-1], e[1:])) for x_ in [w / 2 if n == 1 else float(hw((p + q) / 2))]]
         h.d['roof'] = dict(half=round(h.roof.half, 2), z0=round(h.y0 - h.roof.o0, 2), z1=round(h.y1 + h.roof.o1, 2), eave=round(float(h.roof.z(h.roof.half, 0)), 2), ridge=round(ridge, 2), snow=.42)
 
     def place(h, side, s):
@@ -93,6 +94,8 @@ class House:
         """a gable of standing boards, tarred without and smoked within, each over the edges of its neighbours"""
         under = lambda x: float(h.roof.z(x, y, .02)) - .30; w = h.w; R = np.random.RandomState(seed + 5); n = int(w / wd / pick(1, 2.2)); e = np.linspace(-w / 2 - .02, w / 2 + .02, n + 1) + np.r_[0, R.uniform(-.03, .03, n - 1), 0]
         b += beam((-w / 2 - .22, y + sg * jut * .8, z0), (w / 2 + .22, y + sg * jut * .8, z0), .22, .30, PALE, V(0, 0, 1), seed)
+        row = h.foot - .03 + h.r * 1.86 + np.arange(60) * 2 * h.r * .93; top = row[row + h.r * .4 < h.eave + .10][-1] + h.r          # a split log where the last whole one (logwall) leaves daylight under the beam
+        if z0 - .11 - top > .012: low = beam((-w / 2, y, (top + z0 - .11) / 2 - h.r * .1), (w / 2, y, (top + z0 - .11) / 2 - h.r * .1), z0 - .11 - top + h.r * .45, h.r * 1.5, SMOKED, V(0, sg, 0), seed + 9); low.w[(low.p[:, 1] - y) * sg < 0] = DRY; b += low
         for i in range(n):
             x0, x1 = e[i], e[i + 1]; t0, t1 = under(x0) + .20, under(x1) + .20; top = max(t0, t1); sp = [(z0, top)]
             for a, d, l, u in holes:

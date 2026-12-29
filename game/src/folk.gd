@@ -990,8 +990,10 @@ static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 	var m := INF
 	for q in list:
 		if q.d >= (3.3 if q == had else 2.6) or absf(q.y - p.y) >= 1.4 or q.st == "stay" and q.spot != null and q.spot.bed != null: continue
-		var d: float = q.d - (1.2 if q in asks else 0.0) - (0.5 if q == had else 0.0)
-		if yaw != null: d += (1.0 - cos(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z)))) * 1.4
+		var d: float = q.d - (0.5 if q == had else 0.0)
+		var off := 1.0 if yaw == null else cos(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z)))
+		d += (1.0 - off) * 1.4
+		if q in asks: d -= 0.9 * smoothstep(0.70, 0.95, off)      # one with a mark comes first only when he faces that one: Bergljot at his side answered for Grima before him (Roy)
 		if d < m:
 			m = d
 			best = q

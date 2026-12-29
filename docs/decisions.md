@@ -40,6 +40,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T53 | **The city's peace:** two warnings a day for striking somebody in Steinborg; the third shuts the merchants' boards till the second morning, or 10 silver to Onund lifts it at once. Nobody draws on you, nothing is taken. | Keep: a price, not a punishment. |
 | T54 | **Out at the side of home, clear of every shore, the course decides** which water comes: steered north the mist takes you north from there, so nobody sails six minutes round the big island. | Keep. |
 | T55 | **The Homecoming's sign** was *othala*, a real old rune that neo-Nazis have used as an emblem (Lorne, LD). It is a bind-rune of our own now: there and back. The other old runes stay as they are. | Keep ours. |
+| T56 | **The sign of the Forest's Peace** is a plain *týr* rune: old, honest and in half of all Viking games, but a Nordic neo-Nazi movement has it in its emblem (Lorne, LD, from memory). Not changed. | Give it a bind-rune of our own too, before the game is shown to others. |
 
 **To decide**
 
