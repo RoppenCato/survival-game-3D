@@ -43,6 +43,7 @@ func _ready() -> void:
 	if not args.has("quiet"):
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, false)
 		DisplayServer.window_move_to_foreground()
+	Grounds.kind = pending.get("ground", args.get("ground", ""))
 	_choose()
 	info = Data.info("info.json")
 	var noise := Data.picture("tex_noise.bin", 256, 256, Image.FORMAT_RGBA8)
@@ -50,7 +51,6 @@ func _ready() -> void:
 	keep = [noise, sheets]
 	RenderingServer.global_shader_parameter_set("uN", noise)
 	RenderingServer.global_shader_parameter_set("uSh", sheets)
-	Grounds.kind = pending.get("ground", args.get("ground", ""))
 	Land.start(info, self)
 	add_child(sky)
 	sky.start(info)
@@ -178,6 +178,8 @@ func _parts(glass: CanvasLayer) -> void:
 	Frost.start()
 	Cap.start()
 	Glow.start()
+	Raid.start()
+	Hird.start()
 	UI.start(glass)
 	if Pace.on(): Pace.start()
 	if args.has("arena"):
@@ -342,7 +344,7 @@ func _pressed(e: InputEventKey) -> void:
 		if c in [KEY_ENTER, KEY_KP_ENTER] and panel == "arena": UI.it.panels.arena.go_at_it()
 		elif c in [KEY_ENTER, KEY_KP_ENTER, KEY_B] and panel == "yard": UI.it.panels.yard.go_at_it()
 		elif c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
-		elif OPENS.has(c) and not panel in ["menu", "end", "arena", "yard"]: UI.open(OPENS[c])
+		elif OPENS.has(c) and not panel in ["menu", "end", "arena", "yard", "raid"]: UI.open(OPENS[c])
 		elif roams():
 			match c:
 				KEY_SPACE: hands.jump = true
@@ -411,7 +413,7 @@ func step(real: float) -> void:
 	things.tick(cam.global_position)
 
 func _frame(real: float) -> void:
-	var still: bool = UI.is_open() in ["menu", "title", "arena", "yard"]
+	var still: bool = UI.is_open() in ["menu", "title", "arena", "yard", "raid"]
 	var dt := 0.0 if still else Fight.flow(real)   # a blow that lands holds the breath an instant
 	if busy() and not roams(): hands.drop()
 	_hour(real)

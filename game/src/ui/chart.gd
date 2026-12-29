@@ -63,7 +63,7 @@ static func _view(fine: bool, wide := BITS) -> SubViewport:
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	v.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	UI.it.add_child(v)
-	if wide == BITS and WIDE != BITS: v.canvas_transform = Transform2D().scaled(Vector2.ONE * (BITS / WIDE))      # what is laid on it is given in metres
+	if wide == BITS and WIDE != BITS: v.set_canvas_transform.call_deferred(Transform2D().scaled(Vector2.ONE * (BITS / WIDE)))      # what is laid on it is given in metres
 	return v
 
 static func _quad(where: Node, r: Rect2, shader: String) -> ColorRect:

@@ -212,6 +212,7 @@ func _show() -> void:
 	hull_on_slip.add_child(head)
 	hull_on_slip.position = Vector3(p.x, p.y + 0.04, p.z)
 	hull_on_slip.rotation.y = p.a
+	Tops.ride(ON_SLIP[n - 1], hull_on_slip)
 
 # ---------------------------------------------------------------- she floats
 
@@ -235,6 +236,7 @@ func _afloat() -> void:
 	b.lie(true)
 	_rig()
 	body.transform = b.at()
+	Tops.ride("karveHull", body)
 
 ## What she is put together of: its name here, its shape ("": only what holds others, or chosen by her look), where it sits, what holds it.
 const PARTS := [["hull", "karveHull", Vector3.ZERO], ["head", "stemCurl", Vector3.ZERO], ["rail", "railShields", Vector3.ZERO], ["paint_a", "railPaintA", Vector3.ZERO, "rail"], ["paint_b", "railPaintB", Vector3.ZERO, "rail"],

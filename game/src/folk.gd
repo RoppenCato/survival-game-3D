@@ -400,9 +400,14 @@ static func _ring(v: Place, f: Dictionary, n: int, r: float, turn: float) -> Arr
 static var _feast := -1
 static var _feast_till := -1.0
 
-static func _phase() -> String:
+static func _phase(ahead := 0.0) -> String:
 	var t: float = Play.S.day.t
+	if t > 18.7 and t < 22.4: t = minf(t + ahead, 22.5)
 	return "night" if t > 22.4 or t < 5.2 else "late" if t > 21.3 else "eve" if t > 18.7 else "dawn" if t < 6.8 else "noon" if t > 12.0 and t < 12.9 else "day"
+
+## In hours: who lives far from the fire leaves it the sooner of an evening.
+static func _way_home(q: Soul) -> float:
+	return 0.0 if q.home == null else maxf(0.0, Vector2(q.home.x - q.x, q.home.z - q.z).length() - 45.0) * 1.35 / 1.25 / 50.0
 
 static func _wet() -> bool: return Weather.sheltered()
 
@@ -420,7 +425,7 @@ static func _pick(q: Soul) -> Spot:
 	var v := q.v
 	if q.post: return q.post
 	if _feasts(q): return _or(_any(q, v.fire), _hearth(q))
-	var h := _phase()
+	var h := _phase(_way_home(q))
 	if h == "night": return q.bed if q.bed else _hearth(q)
 	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
 	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
