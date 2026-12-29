@@ -126,8 +126,13 @@ static func gear() -> void:
 	Play.wear()
 	UI.dirty()
 
-## What he picked: against whom, with what, in what, how hard.
-static var O := {"who": {"axeman": 1}, "arms": ["ironSword", "flintSpear", "flintAxe", "elmBow", "cudgel", "torch"], "shield": true, "wear": "leather", "hard": "game", "turns": 2, "safe": false, "runes": {"on": {}, "step": 0, "full": true}}
+## What he has on, by place.
+static func worn() -> Dictionary:
+	var w: Dictionary = (O.on if O.wear == "own" else WEAR[O.wear]).duplicate()
+	if O.shield: w.shield = O.shield if O.shield is String else "shield"
+	for q: String in O.arms:
+		if Play.hand_kind_of(q) in Arms.SHOOTS: w.quiver = "quiver"
+	return w
 
 ## The runes he picked on the rune board (src/ui/runes.gd), as far grown as he said, and full of blood at once if he likes.
 static func runes() -> void:
