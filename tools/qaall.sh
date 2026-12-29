@@ -86,5 +86,9 @@ raid_loose . 200 chapter=2 water=south
 raid_alone . 300 chapter=2 water=south
 walls . 560 water=south stairs=5
 raid_half . 300 chapter=2
+raid_saved . 160 chapter=2 place=vesterborg
+raid_saved . 160 chapter=2 place=kirkholm
+gates_test . 260 ground=raid place=vesterborg
+report_odd . 120 nowords=1
 raid_start . 160
 L

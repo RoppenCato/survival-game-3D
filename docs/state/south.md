@@ -73,7 +73,7 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 - **By night a picture needs the lamps to have come over** (`looks=` waits 1.6 s for it since 2026-12-29): before that the streets looked blacker in pictures than in the game.
 
 **Frame rate, 2026-12-29, 3440 by 1440, by day with everybody out, four to six other games running beside it** (home's steading, 95 on a free card, gave 83 in the same minutes): wood 123, castle yard 110, quay 106, wall-walk 91, church 86, gate 68, market 66, great street 65. The card takes 7 to 10 ms, our own code 4 to 7 (people 3 to 4 of it).
-**To be measured again with the card free**; single frames of 30 ms came in the crowd, neither from our code nor from the drawing calls.
+**Measured again with the card free:** Steinborg's quay 144, the market 97 to 105, the great street 101, the gate 103. Single frames of 30 ms came in the crowd, neither from our code nor from the drawing calls.
 
 Pictures: `docs/pictures/2026-12-29/south-*.jpg`.
 

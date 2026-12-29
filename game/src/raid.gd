@@ -274,7 +274,7 @@ static func how_he_is(b: Foe, mood: String) -> String: return "hurt" if mood == 
 
 static func _close(how: String) -> void:
 	var home := how == "away"
-	last = {"place": here, "how": how, "home": RaidLoot.home() if home else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - fighters().size(), "men": _men, "roused": roused >= 0.0, "with": Fellow.crew.size(), "lost": lost.duplicate(),
+	last = {"place": here, "how": how, "home": RaidLoot.home() if home else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - fighters().size() + int(RaidSite._half.get("dead", 0)), "men": _men + int(RaidSite._half.get("dead", 0)), "roused": roused >= 0.0, "with": Fellow.crew.size(), "lost": lost.duplicate(),
 		"small": RaidLoot.small() if home else {}, "great": RaidLoot.great.map(func(g: Dictionary) -> Array: return [g.k, home and g.stowed]),
 		"crew": Fellow.crew.map(func(f: Fellow) -> Array: return [f.name_ if f.name_ else str(f.b.K.n), "lost" if lost.has(f.name_) else how_he_is(f.b, f.mood)])}
 	for id: String in came: if not Fellow.crew.any(func(f: Fellow) -> bool: return f.id == id): last.crew.append([Hird.about(id).name, came[id]])      # who sits in the ship already

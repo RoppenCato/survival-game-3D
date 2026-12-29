@@ -109,7 +109,7 @@ The same day, `game/tests/wayne3.gd`, some 65 minutes of play: each leg from a s
 | 5 | The walk on the walls has no inner rail: a step back and he is down 7 m, unhurt. A low stone he must leap would do | Vern |
 
 **Not verified:** nobody has heard or felt any of it. The pieces for the yard were partly given (timber, sailcloth), ways once gone were jumped the second time. A save with a fellow down, with a great thing in his arms, or in the middle of Vesterborg's
-raid was not tried. `gates_test` puts him down against a house by the gate at -23, 185 and calls that a fault; the gate is free.
+raid was not tried by me; Angus, GD did the same day (`raid_saved`): Kirkholm's one guard stood there again, and what he bore was back where he had found it, both mended. `gates_test` put him down in a corner by the gate at -23, 185; mended too.
 
 ## To run it again
 

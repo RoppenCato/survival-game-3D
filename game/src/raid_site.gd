@@ -24,6 +24,7 @@ static var _for := ""
 static var _shun := ""            ## he has just sailed from it: it does not begin again before he is far away
 static var _shore := Vector2.INF  ## where his ship lay when he went ashore
 static var _was := {}             ## what the place was like when this raid began: {gone, broken, dead}
+static var _absent: Array = []    ## who of the place's own is not there this time: numbers in the order it is filled
 static var _half := {}            ## and what had come of the raid when it was saved in the middle and opened again: {gone, dead}
 
 static func start() -> void:
@@ -228,10 +229,15 @@ static func _open(id: String, net: Net) -> void:
 	var L: Array = P.night if night else P.men
 	var horns: Array = P.get("horn", []).duplicate()
 	var i := 0
+	var lie: Array = half.get("who", []).map(func(n: Variant) -> int: return int(n))      # saved in the middle: those who lay then lie, and nobody else
+	if half.has("who"): dead = 0
+	_absent = lie.duplicate()
 	for m: Dictionary in L:
 		i += 1
+		if lie.has(i): continue
 		if dead > 0 and i % 2 == 0 and m.k != "captain":
 			dead -= 1
+			_absent.append(i)
 			continue
 		var o := m.duplicate(true)
 		o.i = i
@@ -242,15 +248,16 @@ static func _open(id: String, net: Net) -> void:
 			o.horn = true
 		if m.k == "captain" and P.has("chief") and (Grounds.on() or not _named().any(func(q: Folk.Soul) -> bool: return q.v.who.has(q) and q.more.get("id", "") == P.chief)): o.name = P.chief
 		var p := _w([m.x, m.z]) if o.has("tower") or o.get("asleep", false) else _free(_w([m.x, m.z]), 3.0)
-		Raid.man(m.k, p.x, p.y, o)
+		Raid.man(m.k, p.x, p.y, o).line = i
 	for m: Dictionary in P.folk_night if night and P.folk_night.size() else P.folk:
 		var o := m.duplicate(true)
 		i += 1
+		if lie.has(i): continue
 		o.i = i
 		if m.temper == "pray" or id == "kirkholm" and m.temper == "home": o.priest = true
 		o.round = o.get("round", []).map(_step)
 		var p := _w([m.x, m.z]) if o.get("asleep", false) else _free(_w([m.x, m.z]), 3.0)
-		Raid.folk(p.x, p.y, o)
+		Raid.folk(p.x, p.y, o).line = i
 	for q: Array in P.get("dogs", []):
 		var p := _free(_w(q), 4.0)
 		RaidDog.make(p.x, p.y, q[2])
@@ -363,11 +370,25 @@ static func keep() -> void:
 	remember()
 	var o: Dictionary = Play.S.guarded[Raid.here]
 	o.half = {"was": _was.duplicate(true), "gone": o.gone.filter(func(id: String) -> bool: return not _was.gone.has(id)), "dead": int(o.dead) - int(_was.dead),
+		"who": _absent + Raid.fallen.filter(func(q: Dictionary) -> bool: return q.get("line", 0) > 0).map(func(q: Dictionary) -> int: return q.line),
 		"got": RaidLoot.got.duplicate(), "safe": RaidLoot.safe.duplicate(), "lost": RaidLoot._lost, "shore": [_shore.x, _shore.y] if _shore != Vector2.INF else [],
 		"stowed": RaidLoot.great.filter(func(g: Dictionary) -> bool: return g.stowed).map(func(g: Dictionary) -> Array: return [g.get("id", ""), g.k]),
+		"lies": RaidLoot.great.filter(func(g: Dictionary) -> bool: return not g.stowed and g.has("id")).map(_lies),
 		"left": RaidLoot.chests.filter(func(c: Dictionary) -> bool: return not c.open and (c.has("id") or c.has("hidden"))).map(func(c: Dictionary) -> Array: return [c.get("id", ""), c.label, c.in.duplicate(), c.at.x, c.at.y, c.at.z])}
 
+## Where a great thing would lie if whoever has it in his arms put it down now.
+static func _lies(g: Dictionary) -> Array:
+	var p: Vector3 = g.at
+	if g.by is String and g.by == "hero": p = Main.it.hero.p
+	elif g.by is Fellow and is_instance_valid(g.by.b): p = g.by.b.p
+	return [g.id, p.x, p.y, p.z, g.yaw]
+
 static func _go_on(half: Dictionary) -> void:
+	for q: Array in half.get("lies", []): for g: Dictionary in RaidLoot.great:
+		if g.get("id", "") == q[0] and g.at.distance_to(Vector3(q[1], q[2], q[3])) > 0.3:
+			g.at = Vector3(q[1], q[2], q[3])
+			g.yaw = q[4]
+			RaidLoot._put(g)
 	RaidLoot.got = half.got.duplicate()
 	RaidLoot.safe = half.safe.duplicate()
 	RaidLoot._lost = int(half.lost)

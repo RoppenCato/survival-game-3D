@@ -78,7 +78,7 @@ ravens two by two instead of finches and waders (`KIND` in `wild.gd`); seals and
 
 ## Frames
 
-3440 by 1440 on Robin's card, two or three other games running beside it, noon unless said (`bot=north_frames`; frames a second): the lowest lane 92, the upper 99, the market 83 to 96, the landing with the town before him 136; by night the
+3440 by 1440 on Robin's card, two or three other games running beside it, noon unless said (`bot=north_frames`; frames a second): the lowest lane 92, the upper 99, the market 83 to 96, the landing with the town before him 136; by night the **With the card free (the same day):** the lowest lane 93, the upper 94, the market 101 (101 by night too), the landing by night 91, Rimfonn by night 195.
 market 86, the landing 121, Rimfonn 197. **With all twenty who live there packed before him** the lane 88 and the market 72 (it was 64 and 65): what it costs then is code (7 ms), the card has 11. What was done: nearly no grass there; smoke from less than half the
 hearths; in a throng (`_throng` in `folk.gd`, more than eight within 18 m) those beyond 6 m move every other time and only the near cloaks swing (`Man.cloaks`).
 

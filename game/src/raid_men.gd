@@ -72,6 +72,7 @@ func _to_bed() -> void:
 
 ## Whether he takes up arms. (RaidFolk: most do not.)
 func fights() -> bool: return true
+var line := 0             ## which one of the place's own he is, in the order it is filled (RaidSite)
 
 func floor_at(p: Vector3) -> float: return bed.y + 0.5 if bed != null and mood == "asleep" else super(p)
 
@@ -215,7 +216,7 @@ func hit(dmg: float, from: Variant, o: Dictionary, unaware: bool) -> float:
 func fell() -> void:
 	super()
 	Raid.men.erase(self)
-	Raid.fallen.append({"at": b.p, "b": b, "bore": fights()})
+	Raid.fallen.append({"at": b.p, "b": b, "bore": fights(), "line": line})
 	if b.K.has("boss") and RaidSite.P.has("on_chief") and not Play.S.held.has("jarlSword"): RaidLoot.chest(b.p, "Take his sword and helm", RaidSite.P.on_chief.duplicate())
 	Raid.noise(b.p, "fall", self)
 	if mood == "roused" and not self is RaidDog: Snd.at("shout_die", b.p + Vector3(0, 1.0, 0), 0.9, 0.95 if fights() else 1.1)

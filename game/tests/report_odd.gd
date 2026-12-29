@@ -10,6 +10,7 @@ func play() -> void:
 		await _twice("after a save has been opened", false)
 		await _rest()
 		return
+	if Report.folder() == "user://trial_reports": for q: Dictionary in Report.all(): Report.throw_away(q.at)      # what an earlier test left
 	UI.open("title")
 	await _twice("on the start screen")
 	UI.shut(true)

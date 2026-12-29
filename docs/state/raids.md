@@ -113,7 +113,7 @@ falls nearly always, at the burnt gate he is driven off. The rope lies on the ra
 
 **What was changed because of it:** Skarvik got its purse; Torgnes is meant for eight, not six, and two of its men are away by night (six were beaten off every other time); the corner rules above; fellows over the low place.
 
-**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440, other games running beside it (`raid_frames`): by day 73 a second by the ship, 59 at the thickest of the fight (one frame in a hundred 27 ms); by night 80 to 94.
+**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440, other games running beside it (`raid_frames`): by day 73 a second by the ship, 59 at the thickest of the fight (one frame in a hundred 27 ms); by night 80 to 94. **With the card free (the same day):** 76 when they cry out, 80 in the fight, 83 after it; about 80 by night. Our own code takes 8 to 9 ms there, 6 of them the men's (`Beasts.tick`): that, not the card, is what a bigger raid would cost.
 
 ## Tests
 
@@ -129,6 +129,7 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `raid_loose` (with `chapter=2`) | the hut belongs to Skarvik; Tola in the middle of a raid |
 | `raid_room` (`big=1`: the great ones too, the church) | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
 | `raid_alone` | he falls with nobody by him; what the place remembers, and when it is whole again |
+| `raid_saved` | saved in the thick of it, a fellow lying and a chest in his arms: who lay lies, the chest is at his feet, nobody is lost |
 | `raid_half` | the game saved and opened again in the middle of one: twice, then he sails; and once more, and he falls |
 | `raid_frames` | the frame rate with a whole place awake |
 | `raid_see`, `raid_ways` | each place looked at; he walks from everywhere to everything, and nobody sticks |
