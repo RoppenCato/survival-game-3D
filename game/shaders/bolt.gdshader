@@ -7,7 +7,7 @@ global uniform float uTime;
 instance uniform vec4 st = vec4(0.);   /* how far the leader has come; how bright the stroke is; which stroke it is; how far it has cooled */
 varying vec3 v; varying flat float halo; varying flat float deep; varying float seen;
 void vertex(){
-  vec4 a=CUSTOM0; halo=mod(a.w,2.); deep=floor(a.w*.5);
+  vec4 a=CUSTOM0; deep=floor(a.w*.5); halo=step(1.,a.w-deep*2.); /* (a half is added to it: two over two is not always one on a card) */
   vec3 p=VERTEX; float u=a.z;
   /* each stroke finds a way a little beside the last one's: more in the middle of its length than at its ends */
   vec2 q=vec2(u*7.3+deep*.37,st.z*.31+deep*.17); vec3 n=textureLod(uN,q,0.).rgb-.5, n2=textureLod(uN,q*4.1,0.).rgb-.5;

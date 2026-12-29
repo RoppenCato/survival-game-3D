@@ -53,6 +53,7 @@ func _rule() -> void:
 		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
 	say("making one takes %.2f ms at worst" % worst)
 	want(worst < 6.0, "no hitch as it is made")
+	await secs(4.0)
 
 func _strip(name_: String, moments: Array) -> void:
 	var t := 0

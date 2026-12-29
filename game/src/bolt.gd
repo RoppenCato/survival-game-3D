@@ -120,7 +120,7 @@ static func far(yaw: float, metres := 0.0, strength := 0.8) -> void:
 	var e := it._eye()
 	var to := Vector3(e.x + sin(yaw) * d, -4.0, e.z + cos(yaw) * d)
 	var side := randf_range(-90.0, 90.0)
-	strike(Vector3(to.x + cos(yaw) * side, DECK, to.z - sin(yaw) * side), to, strength, {"far": true, "burn": false, "ground": randf() < 0.3, "flash": 1.0 * clampf(900.0 / d, 0.5, 1.0) * strength})
+	strike(Vector3(to.x + cos(yaw) * side, DECK * randf_range(1.25, 1.6), to.z - sin(yaw) * side), to, strength, {"far": true, "burn": false, "ground": randf() < 0.3, "flash": 1.0 * clampf(900.0 / d, 0.5, 1.0) * strength})
 
 ## Only the clouds light up, from within, on that side.
 static func sheet(yaw: float, strength := 0.6) -> void:
@@ -246,16 +246,15 @@ static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool
 	var w := (0.055 + 0.085 * k) if near else tall * 0.0030
 	var main := _finer(r, _path(r, from, Vector3.ZERO, 6 if near else 7, 0.155)) if near else _path(r, from, Vector3.ZERO, 7, 0.155)
 	L.append([main, w, w * 0.80, 0.0, 1.0, 0])
-	var n := main.size() - 1
 	var forks := int(lerpf(4.0, 11.0, k)) if near else r.randi_range(5, 9)
 	for i in forks:
-		var u := r.randf_range(0.06, 0.74)
-		_fork(r, L, main[int(u * n)], -from.normalized(), (1.0 - u) * tall * r.randf_range(0.18, 0.62), w * r.randf_range(0.34, 0.60), u, 1)
+		var u := r.randf_range(0.06, 0.80)
+		_fork(r, L, _on_way(main, u), -from.normalized(), (1.0 - u) * tall * r.randf_range(0.18, 0.62), w * r.randf_range(0.34, 0.60), u, 1)
 	if ground:      # one that finds the ground on its own
 		var u := r.randf_range(0.42, 0.62)
 		var a := r.randf() * TAU
 		var out := r.randf_range(0.10, 0.17) * tall
-		L.append([_finer(r, _path(r, main[int(u * n)], Vector3(sin(a) * out, -0.6, cos(a) * out), 5, 0.16)), w * 0.55, w * 0.38, u, 1.0, 1])
+		L.append([_finer(r, _path(r, _on_way(main, u), Vector3(sin(a) * out, -0.6, cos(a) * out), 5, 0.16)), w * 0.55, w * 0.38, u, 1.0, 1])
 	var core := _Ribbon.new()
 	var halo := _Ribbon.new()
 	for q: Array in L:
@@ -270,6 +269,12 @@ static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool
 	halo.into(m)
 	core.into(m)
 	return m
+
+## Where one is, so far down a way (0 to 1, by its height: there are more points in it near the ground).
+static func _on_way(p: PackedVector3Array, u: float) -> Vector3:
+	var y := p[0].y * (1.0 - u)
+	for i in p.size(): if p[i].y <= y: return p[i]
+	return p[-1]
 
 static func _fork(r: RandomNumberGenerator, L: Array, at: Vector3, on: Vector3, far_: float, w: float, u: float, deep: int) -> void:
 	var side := on.cross(Vector3(r.randfn(), r.randfn(), r.randfn())).normalized()
@@ -304,7 +309,7 @@ class _Ribbon:
 			for s in 2:
 				p.append(way_[i])
 				n.append(d)
-				c.append_array([s * 2.0 - 1.0, lerpf(w0, w1, u), lerpf(u0, u1, u), kind + deep * 2.0])
+				c.append_array([s * 2.0 - 1.0, lerpf(w0, w1, u), lerpf(u0, u1, u), kind + deep * 2.0 + 0.5])
 			if i:
 				var k := b + i * 2
 				ix.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
