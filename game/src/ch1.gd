@@ -683,6 +683,9 @@ static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 		for i in n:
 			var s = Village.free_spot(x + (R.randf() - 0.5) * r, z + (R.randf() - 0.5) * r, 0.7, 0.5, 14)
 			if s: Beasts.make(kind, s.x, s.z, {"home": r})
+	if p.has("stock"):      # it says itself what it keeps and where: [[kind, x, z, how many, how far about], ...]
+		for q: Array in p.stock: put.call(q[0], q[1], q[2], int(q[3]), q[4])
+		return
 	var small: bool = int(p.i) == 5 if Waters.at_home() else p.get("small", false)
 	var hay = null
 	for q in _land(int(p.l)).get("fields", []):

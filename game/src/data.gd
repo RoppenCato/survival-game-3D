@@ -10,8 +10,10 @@ static func json(name: String) -> Variant:
 	return JSON.parse_string(FileAccess.get_file_as_string(_at(name)))
 
 ## A squeezed file. Its last four bytes say how large it is within.
-static func bytes(name: String) -> PackedByteArray:
-	var b := FileAccess.get_file_as_bytes(_at(name) + ".gz")
+static func bytes(name: String) -> PackedByteArray: return unpack(_at(name))
+
+static func unpack(path: String) -> PackedByteArray:
+	var b := FileAccess.get_file_as_bytes(path + ".gz")
 	return b.decompress(b.decode_u32(b.size() - 4), FileAccess.COMPRESSION_GZIP) if b.size() > 18 else PackedByteArray()
 
 static func info(name: String) -> Dictionary:
