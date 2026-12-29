@@ -19,28 +19,31 @@ func _yard() -> Vector2:
 func _come(n: int) -> void:
 	var at := _yard()
 	tp(at.x, at.y, at.x, at.y - 5.0)
-	var i := 0
-	for m: RaidMen in Raid.men.duplicate():
-		if i >= n or not m.fights() or m is RaidDog or m.tower or m.b.K.has("shoots") or m.b.K.has("boss"):      # a captain is a fight of its own, and holds him alone
-			Beasts.gone(m.b)
-			continue
+	# the place's own shieldless and shielded men, and as many more as it takes: with its archers and its captain gone Torgnes has three
+	for m: RaidMen in Raid.men.duplicate(): Beasts.gone(m.b)
+	Raid._given = true      # they were taken away, not beaten: nobody gives it up for that
+	await step(1)
+	for i in n:
 		var a := i * TAU / n
 		for r: float in [9.0, 7.5, 6.0, 11.0]:
 			var p := at + Vector2(sin(a), cos(a)) * r
 			if not Wits.net.is_free(p.x, p.y): continue
-			m.b.p = Vector3(p.x, Land.height(p.x, p.y), p.y)
+			var m := Raid.man(["farmer", "axeman", "spearman", "sword"][i % 4], p.x, p.y, {"i": i})
+			m.part = null
+			m.foe = h()
+			m.mood = "roused"
+			m.known = Raid.clock
+			m.spot = at
+			m.rouse(0.2)
 			break
-		m.part = null
-		m.foe = h()
-		m.mood = "roused"
-		m.known = Raid.clock
-		m.spot = at
-		m.rouse(0.2)
-		i += 1
 	Raid.roused = Raid.clock
+	await step(2)
+	Raid.line = []      # else those with shields go and stand in the gate, which is a wall and not a ring
+	Raid.line_state = "broken"
+	for m: RaidMen in Raid.men: m.slot = null
 
 func _hold_him() -> void:
-	_come(8)
+	await _come(8)
 	var room := Melee.room()
 	say("%d men come at him; %d may hold him (%s)" % [Raid.men.size(), room, Melee.hard()])
 	var most := 0
@@ -72,7 +75,7 @@ func _hold_him() -> void:
 	button(MOUSE_BUTTON_RIGHT, false)
 	var n := 35.0 / (F * 3)
 	want(most <= maxi(room, 2) and sum / n > 0.6 * minf(room, 2.0), "so many hold him and no more: %.2f on the average, %d at the most" % [sum / n, most])
-	want(ring / n > 0.8, "others stand round them: %.1f" % (ring / n))
+	want(ring / n > 0.8 and Raid.men.size() > room, "others stand round them: %.1f" % (ring / n))
 	want(near_ / n < room + 1.3, "within three metres of him %.1f" % (near_ / n))
 	want(wrong.values().all(func(s: float) -> bool: return s < 1.2), "nobody of the ring strikes at him: %s" % str(wrong.values()))
 	want(into < n * 0.05, "none stands in another: %.3f" % (into / n))
@@ -93,13 +96,13 @@ func _flow() -> void:
 		await step(1)
 		t += F
 		var who: Foe = null
-		for m: RaidMen in Melee.holds: if m.b.ripe() > 0.75 and not m.b.a.has("heavy") and not m.b.a.has("bash"): who = m.b
-		if who == null or not h().one.is_empty(): continue
+		for m: RaidMen in Melee.holds: if m.b.ripe() > 0.99 and not m.b.a.has("heavy") and not m.b.a.has("bash"): who = m.b
+		if who == null or not h().one.is_empty(): continue      # at 0.75 it is still 0.05 s too early, and only a block
 		tried += 1
 		look(who.p.x, who.p.z)      # he turns to him
 		var was: float = Fight.stat.parry
 		button(MOUSE_BUTTON_RIGHT, true)
-		for i in 26:
+		for i in int(0.6 / F):
 			await step(1)
 			t += F
 			if Fight.stat.parry > was: break
@@ -114,7 +117,7 @@ func _flow() -> void:
 		var a0: int = Fight.stat.get("answer", 0)
 		if met == 2: await pic("parried", {"dist": 5.9})
 		click()
-		for i in 20:
+		for i in int(0.6 / F):
 			await step(1)
 			if h().one.has("dur") and Fight._cut.get("foe") != null: break
 		if Fight.stat.get("answer", 0) > a0 and is_same(Fight._cut.get("foe"), who) or not who.alive:
@@ -122,8 +125,8 @@ func _flow() -> void:
 			if h().one.has("dur"): sooner.append(h().one.dur)
 			if Play.S.st < st0 - 1.0: others.append(st0 - Play.S.st)
 		await secs(0.75)
-	want(met >= 4, "blows met with the shield at the right moment: %d of %d tried" % [met, tried])
-	want(right >= met - 1, "and each time the answer goes to him who stands open, wherever he looks: %d" % right)
+	want(met >= 4 and met * 2 >= tried, "blows met with the shield at the right moment: %d of %d tried" % [met, tried])
+	want(met > 0 and right >= met - 1, "and each time the answer goes to him who stands open, wherever he looks: %d" % right)
 	want(others.is_empty(), "at no breath: %s" % str(others))
 	say("the answer lasts %.2f s, another cut %.2f" % [sooner.min() if sooner.size() else 0.0, Fight.STROKE.cut1.dur])
 
@@ -180,7 +183,7 @@ func _signs() -> void:
 			var p := at + Vector2(sin(a), cos(a)) * 3.2
 			f.b.p = Vector3(p.x, Land.height(p.x, p.y), p.y)
 			i += 1
-		_come(8)
+		await _come(8)
 		Fellow.tell("charge")
 		var worst := 0
 		var over := 0

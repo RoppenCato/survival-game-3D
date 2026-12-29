@@ -5,8 +5,8 @@ extends RaidBot
 ##   ground=raid place=alderholt hour=0.5 bot=raid_town only=dog
 ##   ground=raid place=havrestad hour=13 crew=4 bot=raid_town only=horn,fire      (by night half of them have to get out of bed first)
 ##   ground=raid place=kirkholm hour=13 bot=raid_town only=church,hill
-##   ground=raid place=vesterborg hour=13 crew=6 bot=raid_town only=line,tower,jarl,streets,two      (two: at any place with a hall's chest)
-##   ground=raid place=vesterborg hour=13 bot=raid_town only=breaks      (without a crew: his fellows live through the first half now, and stood where the second wall was to form)
+##   ground=raid place=vesterborg hour=13 crew=6 bot=raid_town only=tower,jarl,streets,two      (two: at any place with a hall's chest)
+##   ground=raid place=vesterborg hour=13 bot=raid_town only=line,breaks      (without a crew: his fellows get in among the wall, and who strikes at one of them has his shield down)
 ##   ground=raid place=skarvik hour=0.5 bot=raid_town only=purse
 ## Each part has the place anew: until 2026-12-29 they came one after the other, and after `line`, which clears the archers away, nobody stood on a tower.
 static var _part := 0

@@ -170,7 +170,7 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 			var tr := (12.0 if A.has("link") else 9.0) if b.t > 0.16 else 0.0
 			if b.t < 0.0:
 				b.st = "strike"
-				b.t = A.dur
+				b.t += A.dur      # what the picture took too long goes with it: at thirty a second a guard put up in the full glow was otherwise too early now and then
 				b.did = false
 				if K.voice == "man": Snd.at("swish", b.p, 1.3 if A.has("heavy") else 1.0, 0.85 if A.has("heavy") else 1.1)
 				else: Snd.at(K.voice, b.p, 0.9, 1.05)

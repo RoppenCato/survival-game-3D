@@ -4,7 +4,7 @@
 #   SLOW=2 gives each twice its time, when several work on the computer.
 #   sh tools/qaall.sh C:/folder [three words of the lines below, to run only those that hold them]
 here=$(cd "$(dirname "$0")" && pwd); out=$1; shift; mkdir -p "$out"; export here out
-one() { set -- $1; b=$1; p=$2; t=$3; shift 3; g="$*"; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_'); mkdir -p "$out/$n"
+one() { set -- $1; b=$1; p=$2; t=$3; shift 3; g="$*"; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_')$(echo "$g" | sed -n 's/.*place=\([a-z]*\).*/-\1/p'); mkdir -p "$out/$n"
   [ "$p" = . ] && o= || o="only=$p"; L=2000 T=$((t * ${SLOW:-1} + 20)) sh "$here/run.sh" $g bot=$b $o out="$out/$n" most=$((t * ${SLOW:-1})) > "$out/$n.txt" 2>&1
   r=$(grep '^BOT' "$out/$n.txt" | tail -1); echo "$b $p: ${r:-did not come to its end}"; grep '!!\|SCRIPT ERROR' "$out/$n.txt" | cut -c1-260 | head -12; }
 if [ "$1" = --one ]; then one "$2"; exit; fi
@@ -80,10 +80,10 @@ raid_town gate,low 200 ground=raid place=torgnes hour=0.5 crew=6
 raid_town dog 100 ground=raid place=alderholt hour=0.5
 raid_town horn,fire 240 ground=raid place=havrestad hour=13 crew=4
 raid_town church,hill 300 ground=raid place=kirkholm hour=13
-raid_town line,tower,jarl,streets,two 400 ground=raid place=vesterborg hour=13 crew=6
-raid_town breaks 200 ground=raid place=vesterborg hour=13
-raid_melee . 250 ground=raid place=torgnes hour=13 crew=0
-raid_melee . 120 ground=raid place=torgnes hour=0.5 crew=6
+raid_town tower,jarl,streets,two 400 ground=raid place=vesterborg hour=13 crew=6
+raid_town line,breaks 260 ground=raid place=vesterborg hour=13
+raid_melee fight 250 ground=raid place=torgnes hour=13 crew=0
+raid_melee signs 120 ground=raid place=torgnes hour=13 crew=6
 raid_town purse 100 ground=raid place=skarvik hour=0.5
 raid_crew . 260 ground=raid place=skarvik hour=17 crew=5
 raid_over . 300 ground=raid place=vesterborg hour=0.5
