@@ -368,7 +368,26 @@ static func crest(K: Build.Kind) -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3(K.dx, 1, 1)), o)
 
 static func crest_shape(K: Build.Kind, id: int) -> ArrayMesh:
-	return Data.mesh("piece.ridgeL.0") if _pitch(K.k) < 1.0 else Data.mesh("piece.ridge.%d" % (id % 2))
+	var n := "piece.ridgeL.0" if _pitch(K.k) < 1.0 else "piece.ridge.%d" % (id % 2)
+	return _in_turf(n) if K.k.begins_with("roofT") else Data.mesh(n)
+
+## The same of sod, for a roof of turf: what is straw in it is grass, the poles stay as they are.
+static var _sods := {}
+static func _in_turf(n: String) -> ArrayMesh:
+	if _sods.has(n): return _sods[n]
+	var a := Data.mesh(n).surface_get_arrays(0)
+	var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+	for i in range(0, c.size(), 4):
+		if c[i] > c[i + 1] * 1.27: continue      # wood is redder than straw
+		var l := (c[i] + c[i + 1]) / 282.0
+		c[i] = mini(255, roundi(104.0 * l))
+		c[i + 1] = mini(255, roundi(122.0 * l))
+		c[i + 2] = mini(255, roundi(60.0 * l))
+	a[Mesh.ARRAY_CUSTOM0] = c
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Data.COLOUR)
+	_sods[n] = m
+	return m
 
 ## A floor with its posts under it, put together from the shapes there are: the floor, two girts, four posts with a brace each. The posts are marked (the colour's alpha), so that the card can make
 ## each as long as it has to be.

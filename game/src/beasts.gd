@@ -10,12 +10,15 @@ static var it: Beasts
 static var KIND := _kinds()
 ## How far off he is heard, by how he goes.
 const HEAR := {"still": 4.0, "sneak": 5.0, "walk": 9.0, "run": 16.0, "sprint": 20.0}
-## No beast comes nearer the steading's middle than this (less five).
+## No beast comes nearer the steading's middle than this (less five). There is a steading only in home water.
 const YARD := 30.0
-const YARD_AT := Vector2(-9, 17)
+static var YARD_AT := Vector2(-9, 17)
 ## Where they live on the starter island: the woods and the meadows, never the yard.
 const HOMES := {"boar": [[-20, -52], [26, 40], [32, -34], [-62, 68], [64, 52], [-150, 58], [-72, -96], [62, -92]],
 	"deer": [[36, -20], [8, -50], [46, 34], [-84, 92], [-46, -104], [-134, -100], [-176, 58], [84, 82], [-6, -96]]}      ## none on the way from the wreck to the farm: he comes there with nothing in his hands
+
+## Where those of a kind live in the water that stands: [[x, z], ...].
+static func homes(k: String) -> Array: return HOMES.get(k, []) if Waters.at_home() else []
 
 static var list: Array[Foe] = []
 static var _rng := RandomNumberGenerator.new()
@@ -92,7 +95,8 @@ static func bury(b: Foe) -> void:
 	if b.once:
 		gone(b)
 		return
-	var where: Array = b.den if b.den else HOMES.get(b.k, [[b.hx, b.hz]])
+	var where: Array = b.den if b.den else homes(b.k)
+	if where.is_empty(): where = [[b.hx, b.hz]]
 	var q: Array = where[b.rng.randi() % where.size()]
 	var at := Vector2(q[0], q[1]) if b.den else open_ground(q[0], q[1])
 	b.held = false
@@ -225,6 +229,7 @@ static func met(a: Vector3, b: Vector3, r := 0.0, side := 1) -> Variant:
 
 ## Nobody hunts him: he is aboard, sits and talks, or a panel is open (the bag only while he stands still with it).
 static func at_peace() -> bool:
+	if RuneMoves.unseen > 0.0: return true
 	var S: Variant = Play.S
 	if S is Dictionary and S.get("aboard"): return true
 	return Main.it.hero.get("fixed") != null or Main.it.busy() and not (Main.it.roams() and Main.it.hero.speed > 0.3)
@@ -249,7 +254,7 @@ static func think(b: Foe, dt: float) -> Array:
 	var dx: float = b.p.x - h.p.x
 	var dz: float = b.p.z - h.p.z
 	var out := not at_peace()
-	if out and b.k != "deer" and b.st == "graze" and Runes.spared(b): out = false
+	if out and (b.k != "deer" or Runes.step("hunterStride") > 0) and b.st == "graze" and Runes.spared(b): out = false
 	var m := []
 	if b.K.has("atk"): m = _hunter(b, dt, h, out)
 	elif b.K.has("tame"): m = _tame(b, h, dx, dz)
@@ -497,6 +502,7 @@ static func covers(x: float, z: float) -> bool:
 
 static func start(_scene: Variant = null, _deer: Variant = null, _boar_: Variant = null, _game: Variant = null) -> void:
 	list = []
+	YARD_AT = Vector2(-9, 17) if Waters.at_home() else Vector2(1e7, 1e7)
 	_beds = {}
 	_walls_n = -1
 	_rng.seed = 41
@@ -506,6 +512,7 @@ static func start(_scene: Variant = null, _deer: Variant = null, _boar_: Variant
 
 ## The starter island's own boars and deer.
 static func settle() -> void:
+	if not Waters.at_home(): return
 	for kind: String in HOMES:
 		for q: Array in HOMES[kind]:
 			var at := open_ground(q[0], q[1])

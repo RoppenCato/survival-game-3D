@@ -21,7 +21,7 @@ static func start() -> void:
 
 ## The ice's face as a floor for one who stands at the height y, or far below everything where none bears him.
 static func top(x: float, z: float, y: float) -> float:
-	if Ice.grown <= 0.0 or Cave.inside(): return -1e9
+	if Ice.lakes <= 0.0 or Cave.inside(): return -1e9
 	var f := Ice.y(x, z)
 	return f if y > f - 0.6 and Ice.at(x, z) > 0.0 else -1e9
 
@@ -45,7 +45,7 @@ static func homeward(from: Vector2, to: Vector2, dt: float) -> Vector2:
 
 ## Whether a boat that lies there is frozen in.
 static func holds(x: float, z: float) -> bool:
-	if Ice.grown < 0.5: return false
+	if Ice.lakes < 0.5: return false
 	for a in 8:
 		if Ice.at(x + sin(a * PI / 4.0) * 1.6, z + cos(a * PI / 4.0) * 1.6) > 0.0: return true
 	return false
@@ -56,7 +56,7 @@ static func tick(dt: float, h: Hero) -> void:
 	if Ice.grown <= 0.0 and Play.S.c1.has("over") and h.ground and not Cave.inside() and Land.coast(h.p.x, h.p.z) > 1.0:
 		Play.S.c1.erase("over")       # he walked here over the ice, and it is gone
 		Play.boat_to(h.p)
-	if Ice.grown <= 0.0 or h.fixed != null or Cave.inside():
+	if Ice.lakes <= 0.0 or h.fixed != null or Cave.inside():
 		_was = h.p
 		return
 	# in the water: he swims, or wades on the bottom with the ice over his chest
@@ -136,7 +136,7 @@ static func _stop(h: Hero) -> void:
 static func _spot(h: Hero) -> Vector2: return Vector2(h.p.x + sin(h.yaw) * 1.45, h.p.z + cos(h.yaw) * 1.45)
 
 static func what(add: Callable, _p: Vector3) -> void:
-	if Ice.grown < 0.5 or not Ice.over(): return
+	if Ice.lakes < 0.5 or not Ice.over(): return
 	var h: Hero = Main.it.hero
 	if h.speed > 0.3 or not Play.hand_kind() in ["axe", "pick"]: return
 	var s := _spot(h)

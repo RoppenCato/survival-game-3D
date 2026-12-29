@@ -19,7 +19,7 @@ const CHEST := 268.0
 const EDGE := 24.0           ## from the edge of the glass
 const WINDOW := Rect2(127, 41, 190, 324)      ## in the board he stands in
 const SHELF := Rect2(20, 374, 404, 30)
-const FLAPS := ["Gear", "Stats"]
+const FLAPS := ["Gear", "Stats", "Runes"]      ## the third is a board of its own (src/ui/runes.gd), there when he has any
 const SIDES := {"hood": [0, 0, "head"], "tunic": [0, 1, "chest"], "trousers": [0, 2, "legs"], "shoes": [0, 3, "feet"], "cloak": [1, 0, "cloak"], "shield": [1, 1, "shield"], "quiver": [1, 2, "quiver"], "hands": [1, 3, "hands"]}
 
 var chest := ""             ## the chest's name in the save, or ""
@@ -115,13 +115,14 @@ func _lay_out() -> void:
 		var f: Button = _flap[FLAPS[i]]
 		f.position = Vector2(left.position.x + 32.0 + i * 104.0, left.end.y - 4.0)
 		f.size = Vector2(96, 36)
-		f.visible = hearth == ""
+		f.visible = hearth == "" and (FLAPS[i] != "Runes" or not Runes.list().is_empty())
 		f.add_theme_color_override("font_color", UiLook.GOLD if page == FLAPS[i] else UiLook.DIM)
 	man.position = left.position + WINDOW.position
 	man.size = WINDOW.size
 	man.visible = page == "Gear" and hearth == ""
 
 func turn_to(f: String) -> void:
+	if f == "Runes": return UI.open("runes", "see")
 	page = f
 	refresh()
 
@@ -520,6 +521,7 @@ func _paint(c: Control) -> void:
 		for f: String in FLAPS:
 			if (f == page) != on: continue
 			var b: Button = _flap[f]
+			if not b.visible: continue
 			var r := Rect2(b.position - Vector2(0, 8), b.size + Vector2(0, 10 if on else 5))
 			c.draw_set_transform(Vector2(0, r.get_center().y * 2.0), 0.0, Vector2(1, -1))
 			UiLook.nine(c, "flap_on" if on else "flap", r)

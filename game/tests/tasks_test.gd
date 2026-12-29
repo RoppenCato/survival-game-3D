@@ -21,7 +21,7 @@ func _deal() -> void:
 	for i in 200:
 		_new_deal()
 		var d := Tasks._deal()
-		want(d.size() == Tasks._ids().size(), "every small quest is given to somebody: %d of %d" % [d.size(), Tasks._ids().size()])
+		want(d.size() == Tasks._here().size(), "every small quest is given to somebody: %d of %d" % [d.size(), Tasks._here().size()])
 		var many := {}
 		for id in d:
 			var v := Tasks.place(d[id])
@@ -31,7 +31,7 @@ func _deal() -> void:
 		for n in many: if n != "Arnor" and n != "Arnfinn": want(many[n] <= 2, "%s has %d to ask" % [n, many[n]])
 	for v in by: say("   %s: %.1f a game" % [v, by[v] / 200.0])
 	for id in who: say("   %s: asked by %s" % [id, ", ".join(who[id].keys())])
-	for id in Tasks._ids(): want(Tasks.PAYS.has(id), "it pays: " + id)
+	for id in Tasks._here(): want(Tasks.PAYS.has(id), "it pays: " + id)
 	for id in Tasks.PAYS: for it in Tasks.PAYS[id]: want(Play.ITEM.has(it), "there is such a thing: " + it)
 	_new_deal()
 
@@ -110,7 +110,7 @@ func _whole() -> void:
 	var S: Dictionary = str_to_var(var_to_str(Play.S))
 	want(JSON.stringify([S.quests, S.tasks], "", true) == was, "a save keeps them")
 	# all of them, one after another, by their own conditions
-	for id: String in Tasks._ids():
+	for id: String in Tasks._here():
 		for w in [false, true]: want(Tasks.text(id).ask.size() > 0 and Tasks.PAYS[id].size() > 0, "whole: " + id)
 	await _pic_offers()
 

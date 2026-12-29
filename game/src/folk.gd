@@ -60,6 +60,7 @@ class Soul:
 	var n := ""
 	var role := ""
 	var woman := false
+	var more := {}                ## what else his water says of him (of_place)
 	var i := 0
 	var v: Place
 	var fig: Fig
@@ -126,14 +127,17 @@ static func start() -> void:
 	_was = ""
 	_feast_till = -1.0
 	for p: Dictionary in Village.places:
-		if not WHO.has(int(p.i)): continue
+		var L := of_place(int(p.i))
+		if L.is_empty(): continue
 		var v := Place.new()
 		v.p = p
 		v.i = int(p.i)
 		_places.append(v)
-		var L: Array = WHO[v.i]
 		for i in L.size(): _born(v, i, L[i])
 		_houses(v)
+
+## Those who live at a place of the water that stands, as WHO has home water's; a fourth thing in a row (data/<water>/water.json) may say more of one: {home: the name of a lot, look: as SET has it, face}.
+static func of_place(i: int) -> Array: return WHO.get(i, []) if Waters.at_home() else Waters.people(i)
 
 static func _born(v: Place, i: int, who: Array) -> void:
 	var rnd := RandomNumberGenerator.new()
@@ -144,6 +148,7 @@ static func _born(v: Place, i: int, who: Array) -> void:
 	q.woman = who[2]
 	q.i = i
 	q.v = v
+	if who.size() > 3: q.more = who[3]
 	q.fig = Fig.person(_looks(q, rnd))
 	q.fig.visible = false
 	it.add_child(q.fig)
@@ -157,9 +162,9 @@ static func _born(v: Place, i: int, who: Array) -> void:
 
 static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 	var pick := func(L: Array) -> String: return L[rnd.randi() % L.size()]
-	var s: Dictionary = SET.get(q.n, {})
+	var s: Dictionary = q.more.get("look", SET.get(q.n, {}))
 	var head: String = s.head if s.has("head") else pick.call(["head_f1", "head_f1", "head_f2"] if q.woman else ["head_m1", "head_m2", "head_m1"])
-	if FACE.has(q.n): head = FACE[q.n]      # after the draw, so that everybody keeps the clothes the portraits show
+	if FACE.has(q.n) and Waters.at_home(): head = FACE[q.n]      # after the draw, so that everybody keeps the clothes the portraits show
 	var body: String = s.body if s.has("body") else "dress" if q.woman else pick.call(["tunicA", "tunicA", "tunicB"])
 	var long := body == "dress" or body == "robe"
 	var apron: bool = s.get("apron", false) or q.role in ["smith", "fisher", "weaver"] and rnd.randf() < 0.7
@@ -183,7 +188,8 @@ static func _houses(v: Place) -> void:
 	for q in v.who:
 		var best = null
 		var m := 1e9
-		for o in lots:
+		var own := lots.filter(func(o): return q.more.has("home") and o.get("name") == q.more.home)
+		for o in own if own else lots:
 			var n: float = lives.get(o.z * 1000.0 + o.x, 0) * 2.0 - (3.0 if o.what == LIKE.get(q.role, q.role) else 0.0)
 			var room: int = Village.beds.filter(func(b): return _in(o, b)).size()
 			if lives.get(o.z * 1000.0 + o.x, 0) >= room: n += 50.0
@@ -193,12 +199,20 @@ static func _houses(v: Place) -> void:
 		q.home = best
 		lives[best.z * 1000.0 + best.x] = lives.get(best.z * 1000.0 + best.x, 0) + 1
 
-static func _in(o: Dictionary, b: Dictionary) -> bool: return absf(b.x - o.x) < o.w / 2.0 and absf(b.z - o.z) < o.d / 2.0
+## Whether something is in a house (its lot).
+static func _in(o: Dictionary, b: Dictionary) -> bool:
+	var q := Vector2(b.x - o.x, b.z - o.z).rotated(o.get("a", 0.0))
+	return absf(q.x) < o.w / 2.0 and absf(q.y) < o.d / 2.0
+
+## Whether something belongs to a village: it says so itself (p, in the waters made by tools/world/water.py), or it is near its middle.
+static func _is_of(p: Dictionary, o: Dictionary, r := 75.0) -> bool:
+	if o.has("p"): return int(o.p) == int(p.i)
+	return int(o.get("l", p.l)) == int(p.l) and Vector2(o.x - p.focus[0], o.z - p.focus[1]).length() < r
 
 static func _lots(p: Dictionary) -> Array:
 	var o := []
 	for r: Dictionary in Houses.rooms:
-		if r.get("lot") and int(r.l) == int(p.l) and Vector2(r.lot.x - p.focus[0], r.lot.z - p.focus[1]).length() < 75.0: o.append(r.lot)
+		if r.get("lot") and int(r.l) == int(p.l) and _is_of(p, r.lot): o.append(r.lot)
 	return o
 
 # ---------------------------------------------------------------- the village laid out for them, when he first comes near it
@@ -206,16 +220,16 @@ static func _lots(p: Dictionary) -> Array:
 static func _wake(v: Place) -> void:
 	var p := v.p
 	var box := Rect2(p.focus[0], p.focus[1], 0, 0)
-	for o in _lots(p): box = box.merge(Rect2(o.x - o.w / 2.0, o.z - o.d / 2.0, o.w, o.d))
+	for o in _lots(p): box = box.merge(Houses.box({"x0": o.x - o.w / 2.0, "x1": o.x + o.w / 2.0, "z0": o.z - o.d / 2.0, "z1": o.z + o.d / 2.0, "a": o.get("a", 0.0)}))
 	if p.get("pier"): box = box.expand(Vector2(p.pier.x, p.pier.z))
 	if p.get("altar"): box = box.expand(Vector2(p.altar.x, p.altar.z))
 	box = box.grow(9.0)
 	var walls := Things.walls_in(box)
 	var solids := Things.solids.filter(func(q): return box.has_point(Vector2(q[0], q[1])) and q[4] < -50.0)
-	var slabs: Array = Data.home().slabs.filter(func(s): return box.intersects(Rect2(s.x0, s.z0, s.x1 - s.x0, s.z1 - s.z0)))
+	var slabs: Array = Data.home().slabs.filter(func(s): return box.intersects(Houses.box(s)))
 	var doors := []
 	for d in Village.doors:
-		if box.has_point(Vector2(d.x, d.z)): doors.append(Vector2(d.x, d.z))
+		if box.has_point(Vector2(d.x, d.z)): doors.append(Vector3(d.x, d.z, d.a))
 	var l := Land.land_at(p.focus[0], p.focus[1])
 	v.task = WorkerThreadPool.add_task(func() -> void: v.net = Net.new(l, box, walls, solids, slabs, doors, Vector2(p.focus[0], p.focus[1])), false, "the ground of " + p.name)
 
@@ -248,7 +262,7 @@ static func _spots(v: Place) -> void:
 	var p := v.p
 	var f := Vector2(p.focus[0], p.focus[1])
 	for q: Dictionary in Data.home().v_things:
-		if not WORK.has(q.n) or int(q.l) != int(p.l) or Vector2(q.x, q.z).distance_to(f) > 75.0: continue
+		if not WORK.has(q.n) or not _is_of(p, q): continue
 		var d: float = q.r + 0.55
 		for a: float in [q.a] if q.n == "stall" else [q.a, q.a + 1.57, q.a - 1.57, q.a + 3.14]:
 			if not v.net.is_free(q.x + sin(a) * d, q.z + cos(a) * d): continue
@@ -262,14 +276,17 @@ static func _spots(v: Place) -> void:
 					s.yaw = a + PI
 			break
 	for o: Dictionary in _lots(p):
-		if o.get("door") and not o.get("ruin"): _spot(v, o.door.x + 1.5, o.door.z + 1.7, o.door.x + 1.5, o.door.z + 6.0)
+		if o.get("door") and not o.get("ruin"):
+			var side := Vector2(1.5, 1.7).rotated(-o.get("a", 0.0))
+			var on := Vector2(1.5, 6.0).rotated(-o.get("a", 0.0))
+			_spot(v, o.door.x + side.x, o.door.z + side.y, o.door.x + on.x, o.door.z + on.y)
 	if p.get("pier"):
 		var e: Dictionary = p.pier
 		_spot(v, e.x - e.dx * 0.8, e.z - e.dz * 0.8, e.x + e.dx * 9.0, e.z + e.dz * 9.0, "fisher")
 		var s := _spot(v, e.x - e.dx * 4.0, e.z - e.dz * 4.0, e.x - e.dx * 4.0 + e.dz, e.z - e.dz * 4.0 - e.dx, "fisher")
 		if s: s.work = "mend"
 	for q: Dictionary in Village.plots:
-		if int(q.l) != int(p.l) or Vector2(q.x, q.z).distance_to(f) > 75.0: continue
+		if not _is_of(p, q): continue
 		for a in [Vector2(2.1, 0), Vector2(0, 1.7)]:
 			var s := _spot(v, q.x + a.x, q.z + a.y, q.x, q.z, "farmer")
 			if s: s.work = "weed"
@@ -282,17 +299,33 @@ static func _spots(v: Place) -> void:
 			s.own = true
 			s.clip = "bless"
 	# round the fire of an evening: on the logs first, then on the ground between them; and by the hearths
-	var outdoors := Village.fires.filter(func(q): return int(q.l) == int(p.l) and q.high < 0.2 and Vector2(q.x, q.z).distance_to(f) < 70.0)
+	var outdoors := Village.fires.filter(func(q): return q.high < 0.2 and _is_of(p, q, 70.0))
 	outdoors.sort_custom(func(a, b): return Vector2(a.x, a.z).distance_to(f) < Vector2(b.x, b.z).distance_to(f))
 	if outdoors: _on_logs(v, outdoors[0])
 	for o: Dictionary in Village.fires:
-		if int(o.l) != int(p.l) or o.high <= 0.2 or o.get("forge") or Vector2(o.x, o.z).distance_to(f) > 75.0: continue
+		if o.high <= 0.2 or o.get("forge") or not _is_of(p, o): continue
 		var there := 0
+		for l: Dictionary in _lots(p):         # a house with benches of its own: they sit on those
+			if not _in(l, o): continue
+			var own := Village.seats.filter(func(q): return q.has("y") and _in(l, q))
+			own.sort_custom(func(a, b): return Vector2(a.x - o.x, a.z - o.z).length() < Vector2(b.x - o.x, b.z - o.z).length())
+			for q: Dictionary in own.slice(0, 6):
+				var s := Spot.new()
+				s.x = q.x
+				s.z = q.z
+				s.yaw = q.a
+				s.sit = true
+				s.home = l
+				v.home.append(s)
+				there += 1
+		if there > 0: continue
 		for s in _ring(v, o, 7, 1.35, o.x):
+			var y := Things.slab_at(s.x, s.z, o.y + 0.2)
+			if not is_finite(y): continue      # no floor there: beyond the wall of a narrow house
 			there += 1
 			if there > 4: break
-			Things.put("stool", s.x - sin(s.yaw) * 0.12, s.z - cos(s.yaw) * 0.12, {"y": Things.slab_at(s.x, s.z, o.y + 0.2), "ry": s.yaw})
-			for l: Dictionary in _lots(p): if absf(s.x - l.x) < l.w / 2.0 and absf(s.z - l.z) < l.d / 2.0: s.home = l
+			Things.put("stool", s.x - sin(s.yaw) * 0.12, s.z - cos(s.yaw) * 0.12, {"y": y, "ry": s.yaw})
+			for l: Dictionary in _lots(p): if _in(l, {"x": s.x, "z": s.z}): s.home = l
 			v.home.append(s)
 	for q in v.who:
 		for b: Dictionary in Village.beds:
@@ -383,9 +416,14 @@ static func _ring(v: Place, f: Dictionary, n: int, r: float, turn: float) -> Arr
 static var _feast := -1
 static var _feast_till := -1.0
 
-static func _phase() -> String:
+static func _phase(ahead := 0.0) -> String:
 	var t: float = Play.S.day.t
+	if t > 18.7 and t < 22.4: t = minf(t + ahead, 22.5)
 	return "night" if t > 22.4 or t < 5.2 else "late" if t > 21.3 else "eve" if t > 18.7 else "dawn" if t < 6.8 else "noon" if t > 12.0 and t < 12.9 else "day"
+
+## In hours: who lives far from the fire leaves it the sooner of an evening.
+static func _way_home(q: Soul) -> float:
+	return 0.0 if q.home == null else maxf(0.0, Vector2(q.home.x - q.x, q.home.z - q.z).length() - 45.0) * 1.8 / 1.25 / 50.0
 
 static func _wet() -> bool: return Weather.sheltered()
 
@@ -403,7 +441,7 @@ static func _pick(q: Soul) -> Spot:
 	var v := q.v
 	if q.post: return q.post
 	if _feasts(q): return _or(_any(q, v.fire), _hearth(q))
-	var h := _phase()
+	var h := _phase(_way_home(q))
 	if h == "night": return q.bed if q.bed else _hearth(q)
 	if h == "late" or h == "dawn": return _or(_hearth(q), _any(q, v.fire))
 	if _wet() and q.role != "godi" and q.role != "elder" or h == "eve" and _wet(): return _or(_hearth(q), _any(q, v.fire))
@@ -703,6 +741,7 @@ static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
 		if q.nod > 0.0 and q.st == "stay" and not q.sits:
 			o.clip = "greet"
 			o.erase("talk")
+	if q.v.i == 0: Rite.asks(q, o)
 	return o
 
 # ---------------------------------------------------------------- what the others ask for

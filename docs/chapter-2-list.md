@@ -41,29 +41,29 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [ ] |
-| B2 | The sky of the rite: dusk drawn in, clouds turning round over the altar, wind in grass, cloaks and trees, leaves and embers in the air, first rain | Walter | [ ] |
-| B3 | The altar as a place: a great flat stone with a channel for the blood, a ring of standing stones, fire bowls, poles with skulls and cloth | Walter | [ ] |
-| B4 | The blood: runs along the channel and out into the ground to where the stones will come | Walter | [ ] |
-| B5 | The rune stones: grown rock with lichen and earth on it, shoulder high and more, that break up through the turf, soil running off them, each with a rune cut deep that fills with red | Walter | [ ] |
-| B6 | The choice: he walks up to them; the one he looks at wakes; name and what it does are easy to read; E takes it | Walter | [ ] |
-| B7 | The end: lightning breaks the others, pieces fly and lie there; the chosen one's rune goes into him; silence, stars, first snow, leaves or blossom of the new season | Walter | [ ] |
-| B8 | The village's blót with the whole village: a procession with torches, drums and horn, a ring of people, Hallveig's words, the meal after (chapter 1 updated as well, R) | Walter | [ ] |
-| B9 | His own altar: the same scene for a man alone, or with his hird | Walter | [ ] |
+| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [x] |
+| B2 | The sky of the rite: dusk drawn in, clouds turning round over the altar, wind in grass, cloaks and trees, leaves and embers in the air, first rain | Walter | [x] |
+| B3 | The altar as a place: a great flat stone with a channel for the blood, a ring of standing stones, fire bowls, poles with skulls and cloth | Walter | [x] |
+| B4 | The blood: runs along the channel and out into the ground to where the stones will come | Walter | [x] |
+| B5 | The rune stones: grown rock with lichen and earth on it, shoulder high and more, that break up through the turf, soil running off them, each with a rune cut deep that fills with red | Walter | [x] |
+| B6 | The choice: he walks up to them; the one he looks at wakes; name and what it does are easy to read; E takes it | Walter | [x] |
+| B7 | The end: lightning breaks the others, pieces fly and lie there; the chosen one's rune goes into him; silence, stars, first snow, leaves or blossom of the new season | Walter | [x] |
+| B8 | The village's blót with the whole village: a procession with torches, drums and horn, a ring of people, Hallveig's words, the meal after (chapter 1 updated as well, R) | Walter | [x] |
+| B9 | His own altar: the same scene for a man alone, or with his hird (alone; the hird only looks on) | Walter | [~] |
 | B10 | Music and sounds of the rite | Doug, SD | [ ] |
 
 ## C. The runes (Robin: "Rework them so that they work well in 3D and maybe change /add ones that work better in 3D ... a good clear menu that is easy to understand and looks nice")
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| C1 | Eight places, each a thing he does: four **moves** (the heavy blow, the guard's blow, the dash, the shot and throw) and four **gifts of the body** (hand, foot, eye, heart); one rune in each | Norm | [ ] |
-| C2 | Moves are charged by blood he draws: a small mark by the bar fills red; ready, the next such move is the rune's | Norm | [ ] |
-| C3 | Runes that use height, room and movement: leaps, slams with a ring on the ground, a throw that comes back, a second leap in the air, climbing steep rock, swimming as a seal, lightning on the struck; at least four for each move and three for each gift | Norm | [ ] |
-| C4 | Marks that work together (struck, bleeding, afraid, chilled, burning): a few runes lay them, a few read them | Norm | [ ] |
-| C5 | Strength: thin blood, red blood, strong blood; a rune grows by use in three steps | Norm | [ ] |
-| C6 | Effects for each in our ink and paint; every one felt at once | Norm | [ ] |
-| C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [ ] |
-| C8 | Runes in the arena: any of them, at any strength, to try | Norm | [ ] |
+| C1 | Eight places, each a thing he does: four **moves** (the heavy blow, the guard's blow, the dash, the shot and throw) and four **gifts of the body** (hand, foot, eye, heart); one rune in each | Norm | [x] |
+| C2 | Moves are charged by blood he draws: a small mark by the bar fills red; ready, the next such move is the rune's | Norm | [x] |
+| C3 | Runes that use height, room and movement: leaps, slams with a ring on the ground, a throw that comes back, a second leap in the air, climbing steep rock, swimming as a seal, lightning on the struck; at least four for each move and three for each gift | Norm | [x] |
+| C4 | Marks that work together (dazed, bleeding, afraid, burning): a few runes lay them, a few read them | Norm | [x] |
+| C5 | Strength: gentle, strong, wild, by the beast laid down; a rune grows by use in three steps | Norm | [x] |
+| C6 | Effects for each in our ink and paint; every one felt at once | Norm | [x] |
+| C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [x] |
+| C8 | Runes in the arena: any of them, at any strength, to try | Norm | [x] |
 | C9 | Names and tales | Lorne, LD | [ ] |
 
 ## D. The waters (what the islands need to exist)

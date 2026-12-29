@@ -4,7 +4,7 @@ extends UiPanel
 
 const NAMES := ["Arne", "Asmund", "Bjarne", "Egil", "Einar", "Eirik", "Eyvind", "Finn", "Frode", "Geir", "Gunnar", "Hakon", "Halvard", "Harald", "Ivar", "Kjartan", "Kettil", "Leif", "Njal", "Olav",
 	"Ragnvald", "Roald", "Rolf", "Sigurd", "Skjald", "Snorri", "Sten", "Svein", "Toke", "Torgils", "Torstein", "Trygve", "Ulf", "Vagn", "Yngvar"]
-const STARTS := [[0, "Chapter 0", "Washed ashore by the wreck, with nothing"], [1, "Chapter 1", "Arnor's boat on the big island's shore"]]
+const STARTS := [[0, "Chapter 0", "Washed ashore by the wreck, with nothing"], [1, "Chapter 1", "Arnor's boat on the big island's shore"], [2, "Chapter 2", "Your own ship, and open water south and north"]]
 const BOARD := Vector2(860, 500)
 
 var _page := "first"
@@ -61,7 +61,7 @@ func step(dt: float) -> void:
 ## The eye drifts slowly along the shore by the wreck.
 func _eye() -> void:
 	var a := sin(_t * 0.045) * 0.08
-	var at := Vector3(-195.5, 0, 0.0)
+	var at := Vector3(Waters.it.eye[0], 0, Waters.it.eye[1])
 	var c: Camera3D = Main.it.cam
 	var y := maxf(1.0, Land.height(at.x, at.z)) + 1.9
 	c.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, PI - 0.88 + a, 0)), Vector3(at.x, y + sin(_t * 0.21) * 0.05, at.z))
@@ -92,7 +92,7 @@ func _board() -> Rect2:
 func _lay_out() -> void:
 	if _show == null: return
 	_first.reset_size()
-	_first.position = Vector2(roundf((size.x - 330.0) / 2.0), 400.0)
+	_first.position = Vector2(roundf((size.x - 330.0) / 2.0), minf(400.0, size.y - _first.get_combined_minimum_size().y - 36.0))      # higher up when there is more to choose from
 	var b := _board()
 	for q in [_new, _others, _set]:
 		q.position = b.position
@@ -159,8 +159,8 @@ func _page_new() -> Control:
 			_chapter = STARTS[i][0]
 			_fill_new(), "Chip")
 		b.toggle_mode = true
-		b.position = Vector2(60 + i * 376, 130)
-		b.size = Vector2(364, 50)
+		b.position = Vector2(60 + i * 250, 130)
+		b.size = Vector2(240, 50)
 		b.add_theme_font_size_override("font_size", 22)
 		_tiles.append(b)
 	for i in 3:
