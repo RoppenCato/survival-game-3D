@@ -142,6 +142,12 @@ static func _is(n: String, starts: Array) -> bool:
 	return false
 
 ## What sort of thing it is: how far each of its shapes is seen, whether it throws a shadow.
+## The longest side of a shape, in metres.
+static func _broad(s: Dictionary) -> float:
+	if not s.has("box"): return 0.0
+	var b: Array = s.box
+	return maxf(maxf(b[1][0] - b[0][0], b[1][1] - b[0][1]), b[1][2] - b[0][2])
+
 static func _sort(n: String) -> Kind:
 	var k := Kind.new()
 	k.name = n
@@ -168,6 +174,10 @@ static func _sort(n: String) -> Kind:
 		k.end = 420.0
 		k.cls = 3
 		k.full = 24.0 if n.begins_with("cliff") else 34.0
+	elif (n.begins_with("city_") or n.begins_with("cold_")) and _broad(s) > 3.0:      # houses, walls and towers of the south and the north: seen from as far as the islands are
+		k.full = clampf(_broad(s) * 2.6, 22.0, 46.0)
+		k.end = 620.0 if _broad(s) > 6.0 else 300.0
+		k.cls = 3
 	elif part and n[0] != "i":
 		k.full = 24.0
 		k.end = 260.0 if _is(n, ["bFence", "bFloor", "bPier"]) else 620.0
@@ -661,7 +671,10 @@ static var _slabs := {}
 static func _key(x: float, z: float) -> int:
 	return floori(x / 4.0) * 65536 + floori(z / 4.0)
 
+static var turn := 0      ## goes up whenever something that stops a man is set down or taken away
+
 static func solid(q: Array) -> void:
+	turn += 1
 	solids.append(q)
 	var k := _key(q[0], q[1])
 	if not _cells.has(k): _cells[k] = []
@@ -669,6 +682,7 @@ static func solid(q: Array) -> void:
 	_stale(_near, k)
 
 static func drop_solid(q: Array) -> void:
+	turn += 1
 	var k := _key(q[0], q[1])
 	var L: Array = _cells.get(k, [])
 	for i in L.size():
