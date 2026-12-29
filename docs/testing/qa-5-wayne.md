@@ -5,8 +5,7 @@ jarl, the market, Skarvik by night, three fellows, home, the north, Skuggaby, th
 **Some 55 minutes of play, 25 of them at sea in a first pass.**
 
 **What this is not.** The bot does not stand and read, and knows the streets once it has the map's data. Ways it had gone once it jumped the second time; stone, wood and leather for the smithy were given
-it, and pieces laid by the game's own calls. It fights a third of a second late and never loses heart. Nobody has heard or felt any of it. **Not played:** the yard and a larger ship, his own altar and a rune in
-chapter 2, Osric's bell, Thorgunna's keys, Skuli's noon, the cairn on Vardey, any raid past Alderholt, a save in the middle of a raid. The hill was found by night and by its mark, not fought (Stan has that fight).
+it, and pieces laid by the game's own calls. It fights a third of a second late and never loses heart. Nobody has heard or felt any of it. What was not played then is in "The second round" below. The hill was found by night and by its mark, not fought (Stan has that fight).
 
 ## What hurt most, worst first
 
@@ -71,6 +70,44 @@ chapter 2, Osric's bell, Thorgunna's keys, Skuli's noon, the cairn on Vardey, an
 - G's orders come up as one lone "Ashore" while they sit in the ship: right, but the first time it looks like a button gone wrong. Dale
 - "Sven sits on the Long Quay": I changed his hint, he was not where it said. Lorne, LD
 
+## The second round: what stands beside the story
+
+The same day, `game/tests/wayne3.gd`, some 65 minutes of play: each leg from a save that could be his then. [Four pictures](pictures/qa5-second.jpg).
+
+| What | Minutes | What happened |
+| --- | --- | --- |
+| The yard and the great karve | 18 | Rane's errands 4.4, the stock carried 4.0, old pines on another island 3.5 (a wolf took 61 health), the slip and the launch 0.3, a trial sail; south in her, Signe joins, home, north and south again with four: 12.1 m a second at best |
+| His own altar | 5 | A deer carried for 25 s, laid; the rite 36 s; the Hook taken, bound at his stones, loosed on a boar next morning, and it was summer |
+| Thorgunna's keys | 3 | Onund 91 s from Tarwick, then Arnor: the best line of the round |
+| Osric's bell | 10 | Grima, the copper lamp for his own house, Osric's last word |
+| Skuli's noon | 9 | Joins, sails with him, stands in the sun at home, gives four torches |
+| The cairn on Vardey | 3 | 104 s sail, 62 m on foot, the stone, blood, the North Road: lovely |
+| The chapter's end card | 8 | Comes after the last of what carries it; nothing left hanging |
+| Kirkholm by night, four fellows | 5.4 | 87 of 87 taken in 4.2 minutes ashore: 29 silver in his bag, a chest and a cross with 34 more under the deck. Nobody hurt, he lost 9 health. Roused by the altar's silver |
+| Havrestad by night, four fellows, twice | 9.7 and 6.1 | 76 of 116 both times; the tribute chest (22 silver) unseen, then a fight: he at 71 and at 52, Eskil down once and up again. Carrying alone he was 8.4 minutes ashore; with "Carry" given under G 4.8 |
+| Left and opened again | | Beast on his shoulders, beast on the altar, in the storm, the stones up, the rune just taken, on the wall, in the mist, just out of it, in the Warm Hall (he stands at its mouth), at home with his fellows, in a raid: hour, bag, health, crew, place and season compared |
+
+### What broke, and is mended
+
+| What | Where |
+| --- | --- |
+| **What a place remembers of a raid was gone each time the game was opened** (`guarded` was not among what a save gives back): whole and unsuspecting again. The same for his fellows being at home. Every bot now ends with a look at that | `play.gd`, `bot.gd` |
+| **Saved in the middle of a raid,** the silver was his and lay there again, a stowed barrel too; who then sailed had raided nobody. The raid goes on now | `raid_site.gd`, `raid_half.gd` |
+| **Nobody could go up on the walls of the south,** and "Up on the wall" could not be finished: every stair, every tower's door and every step in the walk was shut by the round ends of walls, the bends had holes, and nothing was marked as stone, so that the test had nothing to test | `south_kit.py`, `ch2.gd`, `walls.gd` |
+| A ship went in under a jetty or the quay and stuck there; one that lay where he built a jetty was held for good | `hull.gd`, `boats.gd`, `boat.gd` |
+| "A longer keel" was fulfilled by the karve he had; another kind could not be pressed on the yard's board while a ship was shown | `quests.json`, `shipyard.gd` |
+| From the ship he stepped onto the very edge of a jetty and fell in; "Pat 's dog"; a fellow's head filled the rite's picture; snow on the cairn of which Snaefrid says there is none | `ship.gd`, `pets.gd`, `rite.gd`, `rune_cairn.gd` |
+
+### Left, for somebody to decide
+
+| | What | Whose |
+| --- | --- | --- |
+| 1 | **The sea to the north again:** home to Skuggaby 330 s, back 256 s, five minutes of it with nothing to do; the noon and the bell send him there and back | Angus, GD |
+| 2 | **A guard's rune with a spear in his hand can never be loosed:** right and left together is the throw, and the stone glows all the same. His usual weapon in chapter 2 is the spear | Angus, GD; Stan |
+| 3 | **"Carry" is worth half the time** in a big place, and nothing tells him but the fifth sign under G. A fellow who has nobody to fight might ask: "Shall we carry?" | Dale; Lorne, LD |
+| 4 | Kirkholm gives some 60 silver for 9 health with four: more than both raids before it. Right for a church; it makes the smithy's prices small early | Dale |
+| 5 | The walk on the walls has no inner rail: a step back and he is down 7 m, unhurt. A low stone he must leap would do | Vern |
+
 ## To run it again
 
-`sh tools/play.sh wayne2 title C:/folder`, then the legs in `docs/state/testing.md`, each from the save before it. Legs that sail wait for `T=570 MOST=540 GODOT="--fixed-fps 60"`.
+`sh tools/play.sh wayne2 title C:/folder` (the second round: `wayne3`), then the legs in `docs/state/testing.md`, each from the save before it. Legs that sail wait for `T=570 MOST=540 GODOT="--fixed-fps 60"`.
