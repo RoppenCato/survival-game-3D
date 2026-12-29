@@ -18,7 +18,8 @@ const LAT := 128                                ## the noise: random numbers on 
 const HOLES := 12
 
 static var it: Ice
-static var grown := 0.0                         ## how much of winter's ice there is, 0 to 1
+static var grown := 0.0                         ## how much of winter's ice there is on the sea, 0 to 1
+static var lakes := 0.0                         ## and on lakes and rivers: the same, but where the sea never freezes (Waters.it.sea_ice)
 static var holes: Array = []                    ## [x, z, radius, age]
 static var strain := 0.0
 static var _lvl := 0
@@ -39,7 +40,7 @@ static var _tex: ImageTexture
 static func start() -> void:
 	it = Ice.new()
 	Main.it.add_child(it)
-	grown = 0.0
+	set_to(0.0)
 	_marks = []          # those of a world set up before this one went with it
 	morning()
 	var r := RandomNumberGenerator.new()
@@ -56,16 +57,21 @@ func _exit_tree() -> void:
 
 ## A game gone on with in winter: the ice bears him from the first moment, so the way to land has to be known by then.
 static func settle() -> void:
-	if Play.S.season != "winter": return
-	grown = 1.0
+	if Waters.season(Play.S.season) != "winter": return
+	set_to(1.0)
 	if _job >= 0: _measured()
+
+static func set_to(k: float) -> void:
+	lakes = k
+	grown = k if Waters.it.sea_ice else 0.0
 
 static func _measured() -> void:
 	WorkerThreadPool.wait_for_task_completion(_job)
 	_job = -1
 	_tex = ImageTexture.create_from_image(Image.create_from_data(Land.FW, Land.FN, false, Image.FORMAT_RF, _D.to_byte_array()))
 	RenderingServer.global_shader_parameter_set("uIceD", _tex)
-	RenderingServer.global_shader_parameter_set("uIceA", Vector4(Land.FX, Land.FZ, Land.FW * Land.FS, Land.FN * Land.FS))
+	# where the sea never freezes the shaders find every place of it further from land than ice ever reaches
+	RenderingServer.global_shader_parameter_set("uIceA", Vector4(Land.FX, Land.FZ, Land.FW * Land.FS, Land.FN * Land.FS) if Waters.it.sea_ice else Vector4(0, 0, -1, -1))
 
 ## Every place's way to the nearest land: what the coast's map knows close by, and from there on step by step over the grid, there and back.
 static func _measure() -> void:
@@ -138,17 +144,18 @@ static func _sea(x: float, z: float) -> float:
 	return clampf(th * (1.0 - smoothstep(100.0, 112.0, d)), 0.0, 1.0)
 
 static func at(x: float, z: float) -> float:
-	if grown <= 0.0: return 0.0
+	if lakes <= 0.0: return 0.0
 	var th := 0.0
 	var fr = Land.fresh(x, z)
 	if fr != null:
 		var dp: float = fr - Land.height(x, z)
 		if dp <= 0.0: return 0.0
 		th = DEF.river + 0.12 * (_n(x / 6.0, z / 6.0, 3, 90) - 0.5) if Waves.stream(x, z) != Vector2.ZERO else 1.0 - (1.0 - DEF.lake_mid) * smoothstep(0.5, 1.9, dp) - DEF.patch_k * (_n(x / 9.0, z / 9.0, 3, 90) - 0.5)
+		th *= lakes
+	elif grown <= 0.0: return 0.0
 	else:
 		if Land.height(x, z) > 0.05: return 0.0
-		th = _sea(x, z)
-	th *= grown
+		th = _sea(x, z) * grown
 	if th < DEF.open or in_hole(x, z): return 0.0
 	return th
 
@@ -167,7 +174,7 @@ static func in_hole(x: float, z: float) -> bool:
 
 ## Whether he stands on the ice.
 static func over() -> bool:
-	if grown <= 0.0: return false
+	if lakes <= 0.0: return false
 	var h: Hero = Main.it.hero
 	return h.ground and not h.swim and at(h.p.x, h.p.z) > 0.0 and h.p.y < y(h.p.x, h.p.z) + 0.4
 
@@ -263,9 +270,9 @@ static func morning() -> void:
 
 static func tick(dt: float, jump := false) -> void:
 	if it == null: return
-	grown = move_toward(grown, 1.0 if Sky3.season == "winter" else 0.0, 1.0 if jump else dt / 12.0)
+	set_to(move_toward(lakes, 1.0 if Sky3.season == "winter" else 0.0, 1.0 if jump else dt / 12.0))
 	if _job >= 0 and WorkerThreadPool.is_task_completed(_job): _measured()
-	var ready := grown if _job < 0 else 0.0
+	var ready := lakes if _job < 0 else 0.0
 	RenderingServer.global_shader_parameter_set("uIce", ready)
 	it.visible = ready > 0.0 and not Sky3.under
 	if not it.visible: return
@@ -295,6 +302,7 @@ func _make() -> void:
 	o.material_override = _mat
 	o.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	o.visible = Waters.it.sea_ice
 	add_child(o)
 	for c in Main.it.get_children():   # the lakes and the river, laid by land.gd
 		var m := (c as MeshInstance3D).material_override as ShaderMaterial if c is MeshInstance3D else null

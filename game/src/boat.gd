@@ -45,6 +45,7 @@ static func _kind() -> Hull.Kind:
 
 ## The nearest beach to the steading where a boat can lie, with open water before it.
 static func place() -> Dictionary:
+	if not Waters.at_home(): return {"x": Main.it.wake.x, "z": Main.it.wake.z, "ox": 0.0, "oz": 1.0, "yaw": 0.0}
 	if not _spot.is_empty(): return _spot
 	var most := 1e9
 	for i in 210:
@@ -105,6 +106,9 @@ func _lay() -> void:
 	b = null
 	var s := place()
 	var S = Play.S
+	if S.boat == null and not Waters.at_home():      # she lies where he left her, in home water
+		broken = false
+		return
 	broken = not (S.q in ["boat", "east", "done"] or S.boat != null)
 	if broken:
 		body.add_child(Main.it.things.one("rowboatBroken"))
@@ -115,6 +119,7 @@ func _lay() -> void:
 			var t := [a.x, a.z, q[1], a.y + 0.9, a.y - 1.0, "boat", -1]
 			_solid.append(t)
 			Things.solid(t)
+		Tops.ride("rowboatBroken", body)
 		return
 	if S.boat == null: S.boat = {"x": s.x + s.ox * 5.4, "z": s.z + s.oz * 5.4, "yaw": s.yaw}
 	b = Hull.new(_kind(), S.boat.x, S.boat.z, S.boat.yaw)
@@ -129,6 +134,7 @@ func _lay() -> void:
 		oars.append(o)
 	_shipped()
 	body.transform = b.at()
+	Tops.ride("rowboat", body)
 	if not S.aboard: b.lie(true)
 
 ## The oars laid in along her.

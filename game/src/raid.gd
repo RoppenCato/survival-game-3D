@@ -15,15 +15,23 @@ static var gather := Vector2.INF  ## where they come together (hall), or stand (
 static var roused := -1.0         ## when the first one cried out; -1: all is quiet
 static var clock := 0.0
 static var _step := 0.0
+static var here := ""             ## the id of the place he is in
+static var last := {}             ## how the last raid went, for the reckoning: {place, how: "away" or "fell", home, of, secs, dead, men}
+static var _men := 0
+static var _down := 0.0
 
 static func start() -> void:
 	men = []
+	here = ""
 	plan = "hunt"
 	gather = Vector2.INF
 	roused = -1.0
 	clock = 0.0
 	_step = 0.0
+	_men = 0
+	_down = 0.0
 	Wits.start()
+	RaidLoot.start()
 
 ## A man of the place at his post. o: see RaidMen.setup
 static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
@@ -33,6 +41,7 @@ static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
 	var m := RaidMen.new(b)
 	m.setup(o)
 	men.append(m)
+	_men += 1
 	return m
 
 ## He has sailed from a place with something of its own aboard. The story hears of it (Ch2, Angus, GD), and the quests: raided:<id>, raided:any.
@@ -43,9 +52,34 @@ static func raided(id: String) -> void:
 	Play.did("raided:" + id)
 	Play.did("raided:any")
 
+## Something of the place's is in his hands: who has him in sight knows him for what he is.
+static func seen_taking(_at: Vector3) -> void:
+	for m: RaidMen in men.duplicate():
+		if m.mood != "roused" and m.sees(Main.it.hero.p, Fight.sneaking(), Fight.torch_lit()) > 0.0:
+			m.spot = Vector2(Main.it.hero.p.x, Main.it.hero.p.z)
+			m.rouse_him(true)
+
+## He may leave whenever he likes, with much or with nothing.
+static func sailable() -> bool: return here != "" and not Main.it.hero.down
+
+static func away() -> void:
+	if not sailable(): return
+	if RaidLoot.taken(): raided(here)
+	_close("away")
+
+static func _close(how: String) -> void:
+	last = {"place": here, "how": how, "home": RaidLoot.home() if how == "away" else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - men.size(), "men": _men, "roused": roused >= 0.0}
+	here = ""
+	if Grounds.on(): RaidGround.closed()
+
 static func tick(dt: float) -> void:
 	clock += dt
+	RaidLoot.tick()
 	var h: Hero = Main.it.hero
+	if h.down and here != "" and Grounds.on():
+		if _down == 0.0: Play._later.clear()      # on a ground of its own he does not wake at home
+		_down += dt
+		if _down > 3.0: _close("fell")
 	if h.down or h.speed < 0.3: return
 	_step -= dt * h.speed
 	if _step > 0.0: return

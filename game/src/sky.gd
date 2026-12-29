@@ -125,7 +125,7 @@ func start(_info: Dictionary) -> void:
 static func sun_at(t: float) -> Vector3:
 	var a := PI * (t - RISE) / (SET - RISE)
 	var s := sin(a)
-	return Vector3(cos(a) * 0.95, s * 0.80, -0.30 + 0.85 * s).normalized()
+	return Vector3(cos(a) * 0.95, s * 0.80 * Waters.it.sun, -0.30 + 0.85 * s).normalized()
 
 ## The moon's age goes on by the hour, so that she never leaps when the day is counted on; full at midnight after the first day.
 static func phase(n: int, t := 0.0) -> float:
@@ -189,7 +189,7 @@ static func _turned() -> void:
 	now.spring = 1.0 if season == "spring" else 0.0
 	now.lie = 0.86 * now.winter + 0.12 * now.spring
 	now.wet = maxf(now.wet, 0.42 * now.spring)
-	Ice.grown = now.winter
+	Ice.set_to(now.winter)
 
 ## Slept through: the next morning, and the weather is where it would be.
 static func to(t: float, n := -1) -> void:
@@ -211,7 +211,7 @@ static func tick(dt: float, jump := false) -> void:
 		hour = Play.S.day.t
 		day = int(Play.S.day.n)
 		pace = 1.0 / 45.0 if hour > 21.8 or hour < 4.4 else 1.0 / 95.0
-		if not own_season: season = Play.S.season
+		if not own_season: season = Waters.season(Play.S.season)
 		if _young: _turned()
 		_young = false
 	else:
@@ -221,6 +221,7 @@ static func tick(dt: float, jump := false) -> void:
 	now.winter = move_toward(now.winter, 1.0 if season == "winter" else 0.0, dt / 8.0)
 	now.spring = move_toward(now.spring, 1.0 if season == "spring" else 0.0, dt / 8.0)
 	var L := at(hour)
+	Waters.light(L)
 	var s := sun_at(hour)
 	var m := moon_at(hour, day)
 	now.sunP = s

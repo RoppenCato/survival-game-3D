@@ -5,10 +5,10 @@ class_name Crafting
 ##
 ## In the save: Play.S.making, what went into the work under way, so that a game left in the middle of it loses nothing.
 
-const TIME := {"": 1.0, "bench": 1.5, "loom": 1.5}      ## seconds for one
+const TIME := {"": 1.0, "bench": 1.5, "loom": 1.5, "clamp": 4.0, "furnace": 4.0, "anvil": 4.0}      ## seconds for one
 const MANY := 5
 const BATCH := 0.5
-const SOUND := {"": "make_hand", "bench": "make_bench", "loom": "make_loom"}
+const SOUND := {"": "make_hand", "bench": "make_bench", "loom": "make_loom", "clamp": "smith.clamp", "furnace": "smith.furnace", "anvil": "smith.strike"}
 
 static var job := {}             ## {r: the recipe, n: how many, t: how long he has been at it, dur, since}; empty when he makes nothing
 static var _struck := 0          ## how many of the lot he has begun: each has its own sound
@@ -28,7 +28,7 @@ static func _back(c: Dictionary) -> void:
 static func place(r: Dictionary) -> String: return str(r.at) if r.get("at") else ""
 
 static func seconds(r: Dictionary, n := 1) -> float:
-	var one: float = TIME.get(place(r), 1.0)
+	var one: float = TIME.get(place(r), 1.0) * Smithy.quick(place(r))
 	return one if n <= 1 else one * n * BATCH
 
 ## How many he has what it takes for.

@@ -251,7 +251,7 @@ static func let_go() -> void:
 
 static func armed() -> bool:
 	var s: Dictionary = Play.S
-	return shoots() and s.gear.get("quiver") != null and s.arrows + s.flints > 0
+	return shoots() and s.gear.get("quiver") != null and Play.nocked() != ""
 
 static func drawing() -> float:
 	return draw
@@ -323,11 +323,11 @@ static func _wood_or_stone(tool: Variant) -> Variant:
 	for yaw: float in [Main.it.view.yaw, h.yaw]:
 		var q: Variant = Gather.before(h, yaw, tool)
 		if q: return q
-	return null
+	return Quarry.hard(h, Main.it.view.yaw) if Gather.is_pick(tool) else null
 
 ## How far its bark or its face is from its middle.
 static func _thick(thing: Dictionary) -> float:
-	return thing.get("bark", Gather.TREE[thing.sp].bark) if thing.k == "tree" else thing.r
+	return thing.get("bark", Gather.TREE[thing.sp].bark) if thing.k == "tree" else Quarry.face(thing, Main.it.hero) if thing.k in ["crag", "boulder"] else thing.r
 
 # ---------------------------------------------------------------- the blow
 
@@ -362,7 +362,7 @@ static func swing() -> void:
 	if A.has("quick"): s = s.merged({"dur": s.dur / A.quick}, true)
 	var t: float = s.dur * s.hit
 	if foe: _step_in(foe, A.reach, t, FEEL.step.last if last else FEEL.step.light)
-	elif thing and (k == "axe" or k == "pick"):
+	elif thing and (k == "axe" or k == "pick") and not (h.on and h.on.g >= 0 and thing.k in ["crag", "boulder"]):      # on the stone itself he strikes where he stands
 		var far := Vector2(thing.x - h.p.x, thing.z - h.p.z).length()
 		_glide(thing.x, thing.z, clampf(far - _thick(thing) - (0.96 if k == "axe" else 1.02), -0.5, FEEL.step.wood), t)
 	_spoke = false
@@ -561,7 +561,9 @@ static func _bite(q: Foe, at: Vector3) -> void:
 	var finish: bool = opened and big and q.K.has("man")
 	if finish: dmg = maxf(dmg, q.hp + 1.0 if q.hp <= 40.0 and not q.K.has("boss") else q.hp * (0.15 if q.K.has("boss") else 0.33))
 	var was := q.hp
+	if A.has("back") and (q.calm() or absf(angle_difference(q.yaw, atan2(-u.x, -u.z))) > 1.9): dmg *= A.back      # from behind, or before he has noticed
 	var o := {"sly": true, "him": true}
+	for m: String in ["hook", "crush"]: if A.has(m): o[m] = A[m]
 	if _cut.kind != "spear" and _cut.kind != "fist": o.along = _along
 	var r := q.hurt(dmg, h.p, A.k * (0.85 if not big else 1.9 if _cut.get("full", true) else 1.7), o)
 	var dealt := maxf(0.0, was - maxf(0.0, q.hp))
@@ -589,13 +591,13 @@ static func _told_of_shields() -> void:
 	UI.note("His shield holds. Right button and then left beats it aside")
 
 ## What bites with a sound of its own.
-const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_spikes"}
+const HITS := {"daneAxe": "hit_great", "maul": "hit_maul", "morningStar": "hit_spikes", "ironMace": "arms.mace", "beardedAxe": "arms.axe", "copperAxe": "arms.axe", "shortSeax": "arms.knife", "seax": "arms.knife"}
 
 ## What is seen, heard and felt of a blow that bites.
 static func _land(how: String, at: Vector3, big: bool, again: bool) -> void:
 	Edge.strike(at, 1.0 if big else 0.0)
 	if _cut.kind != "spear" and _cut.kind != "fist": Edge.gash(at, _along, 1.0 if big else 0.0)
-	var own: String = HITS.get(_cut.get("tool"), "")
+	var own := _either(HITS.get(_cut.get("tool"), ""), "")
 	Snd.say(own if own else "big" if big else "hit", 1.0, randf_range(0.95, 1.06))
 	if big: Snd.say("thud", 0.5, 0.75)
 	hold(FEEL.stop[how] * (FEEL.stop.again if again else 1.0))
@@ -631,7 +633,7 @@ static func bash() -> void:
 		_want_bash = FEEL.keep
 		return
 	_want_bash = 0.0
-	if not tire(COST.bash): return
+	if not tire(COST.bash * (item(Play.S.gear.get("shield")).get("breath", 1.0) if shielded() else 1.0)): return
 	var foe := target(BASH.reach + 0.5)
 	var foot := not torch_lit() and not shielded()
 	var s: Dictionary = STROKE.brand if torch_lit() else STROKE.bash if shielded() else STROKE.kick if foe == null or foe.K.tall > 1.25 else STROKE.kick_low
@@ -759,8 +761,9 @@ static func _parried(b: Foe, u: Vector3) -> void:
 static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	var h: Hero = Main.it.hero
 	var sh := shielded()
-	d *= (Runes.guard(THROUGH.shield) if sh else THROUGH.bare) * (1.6 if heavy else 1.0)
-	tire((COST.block if sh else COST.block_bare) * (1.8 if heavy else 1.0))
+	var S := item(Play.S.gear.get("shield")) if sh else {}
+	d *= (Runes.guard(S.get("guard", THROUGH.shield)) if sh else THROUGH.bare) * (1.6 if heavy else 1.0)
+	tire((COST.block * S.get("breath", 1.0) if sh else COST.block_bare) * (1.8 if heavy else 1.0))
 	Snd.say("block", 1.1 if heavy else 1.0, 0.85 if heavy else 1.0)
 	hold(FEEL.stop.block)
 	var hard := heavy or d > 9.0
@@ -888,29 +891,26 @@ static func _loose() -> void:
 		return
 	if draw < 0.08 or not armed():
 		if s.gear.get("quiver") == null: UI.note("No quiver to draw from")
-		elif s.arrows + s.flints < 1: UI.note("No arrows left")
+		elif Play.nocked() == "": UI.note("No arrows left")
 		return
 	var k := draw
 	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
 	var p: Vector3 = h.p + f * 0.75 + Vector3(-f.z, 0, f.x) * 0.10 + Vector3(0, 1.45, 0)
+	var it_ := _one_arrow()
+	var a: Dictionary = item(it_).get("arrow", {})
 	var v := Flight.strayed(Flight.toward(p, Flight.mark(h), BOW.speed * (0.55 + 0.45 * k), BOW.drop, BOW.sure * (0.4 + 0.6 * k)), k)
-	var flint := _one_arrow()
-	var it_: String = "flintArrow" if flint else "arrow"
-	_send({"p": p, "v": v, "g": BOW.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": BOW.d * (0.22 + 0.78 * k * k) * item(in_hand()).get("pw", 1.0) * (BOW.flint if flint else 1.0), "full": k > 0.96, "it": it_})
+	_send({"p": p, "v": v, "g": BOW.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": BOW.d * (0.22 + 0.78 * k * k) * item(in_hand()).get("pw", 1.0) * a.get("m", 1.0), "full": k > 0.96, "it": it_, "pierce": a.get("pierce", 0.0)})
 	draw = 0.0
 	Fight.ask(UI, "dirty")
 	Snd.say("shoot", 0.55 + 0.4 * k)
 	Main.it.hero.act("bow_shoot", {"from": 0.18, "to": 0.52, "dur": 0.32, "hit": 2.0, "face": true, "k": 40.0, "slow": 0.6})
 
-## One out of the quiver, of flint while there is any.
-static func _one_arrow() -> bool:
-	var s: Dictionary = Play.S
+## One out of the quiver, of the kind he draws now.
+static func _one_arrow() -> String:
+	var k := Play.nocked()
 	stat.shots += 1
-	if s.flints > 0:
-		s.flints -= 1
-		return true
-	s.arrows -= 1
-	return false
+	Play._sheaf_add(k, -1)
+	return k
 
 static func _loose_bolt() -> void:
 	var h: Hero = Main.it.hero
@@ -919,9 +919,10 @@ static func _loose_bolt() -> void:
 		return
 	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
 	var p: Vector3 = h.p + f * 0.80 + Vector3(-f.z, 0, f.x) * 0.12 + Vector3(0, 1.46, 0)
-	var flint := _one_arrow()
-	_send({"p": p, "v": Flight.strayed(Flight.toward(p, Flight.mark(h), CROSS.speed, CROSS.drop, CROSS.sure)), "g": CROSS.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": CROSS.d * (BOW.flint if flint else 1.0), "full": true, "hard": 1.6,
-		"it": "flintArrow" if flint else "arrow", "as": "bolt"})
+	var it_ := _one_arrow()
+	var a: Dictionary = item(it_).get("arrow", {})
+	_send({"p": p, "v": Flight.strayed(Flight.toward(p, Flight.mark(h), CROSS.speed, CROSS.drop, CROSS.sure)), "g": CROSS.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": CROSS.d * a.get("m", 1.0), "full": true, "hard": 1.6, "pierce": maxf(0.5, a.get("pierce", 0.0)),
+		"it": it_, "as": "bolt"})
 	cocked = 0.0
 	Fight.ask(UI, "dirty")
 	Snd.say(_either("cross_loose", "shoot"), 1.0)
@@ -956,7 +957,7 @@ static func throw_it() -> void:
 		_want_throw = FEEL.keep
 		return
 	_want_throw = 0.0
-	var T: Dictionary = THROW[k]
+	var T: Dictionary = _throws(k)
 	if not tire(T.cost): return
 	wind = 0.0
 	var what: String = in_hand()
@@ -967,6 +968,9 @@ static func throw_it() -> void:
 	h.act(T.stroke, s.merged({"face": true, "slow": 0.45, "k": 42.0, "throws": true,
 		"on": func() -> void: _let_fly(what, T),
 		"done": func() -> void: _face(null)}))
+
+## A javelin is thrown as a spear is, though it hangs with the axes (ITEM.throw).
+static func _throws(k: String) -> Dictionary: return THROW[k].merged(item(in_hand()).get("throw", {}), true)
 
 ## Where a throw goes: the beast or the man under the mark, or a little beside it; else the ground there.
 static func _throw_mark(T: Dictionary) -> Vector3:
@@ -1004,7 +1008,7 @@ static func _let_fly(what: String, T: Dictionary) -> void:
 	var v := Flight.toward(p, _throw_mark(T), T.speed, T.drop, T.sure)
 	v *= 1.0 - 0.36 * smoothstep(0.15, 0.85, asin(clampf(v.y / T.speed, -1.0, 1.0)))      # up into the sky no arm throws as hard
 	_send({"p": p, "v": Flight.strayed(v), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)})
-	Snd.say(_either("throw_axe" if T.has("spin") else "throw_spear", "swish"), 1.3, 0.9)
+	Snd.say(_either("throw_axe" if T.get("spin", 0.0) > 0.0 else "throw_spear", "swish"), 1.3, 0.9)
 	Play.wear()
 	Fight.ask(UI, "dirty")
 
@@ -1211,7 +1215,7 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	stat.hits += 1
 	var was := b.hp
 	var opened := b.open > 0.0
-	var how := b.hurt(a.d * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true})
+	var how := b.hurt(a.d * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true, "pierce": 0.4})
 	stat.dealt += maxf(0.0, was - maxf(0.0, b.hp))
 	a.v = -u * 1.7 + Vector3(0, 2.3, 0)
 	Flight.let_fall(a)
@@ -1262,7 +1266,7 @@ static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var d: float = 99.0 if b.calm() and a.full and b.k == "deer" else a.d
 	stat.hits += 1
 	var was := b.hp
-	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true}) == "held":      # it stays in the board, and he has it no more
+	if b.hurt(d, a.p - u * 3.0, a.get("hard", 0.7), {"sly": true, "him": true, "pierce": a.get("pierce", 0.0)}) == "held":      # it stays in the board, and he has it no more
 		Snd.at(_either("stick_shield", "arrow"), a.p, 0.9)
 		Edge.strike(a.p, 0.0)
 		_told_of_shields()
@@ -1308,7 +1312,7 @@ static func _strung() -> void:
 	for s: MeshInstance3D in _string: s.visible = on
 	_nock.visible = on and draw > 0.02 and armed()
 	if not on: return
-	var e := 0.83 if bow == "elmBow" else 0.68
+	var e := 0.83 if bow in ["elmBow", "hornBow"] else 0.68
 	var X := g.global_transform
 	var top := X * Vector3(-0.145, e, 0)
 	var low := X * Vector3(-0.145, -e, 0)
