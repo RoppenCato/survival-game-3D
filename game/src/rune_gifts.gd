@@ -182,6 +182,7 @@ static func tick(dt: float) -> void:
 		if h.hill < -0.2 and h.speed > Hero.SPRINTS and randf() < dt * 9.0: Bits.cloud(h.p, -Vector3(h.v.x, 0, h.v.z) * 0.15, 0.45)
 	_sight(h, dt)
 	_tracks(h, dt)
+	_knows(dt)
 	_arc_of(h, dt)
 
 # ---------------------------------------------------------------- the eye: through walls
@@ -235,6 +236,23 @@ static func draw(c: CanvasItem, seen: Callable) -> void:
 		var r := 9.0 if q.k == "chest" else 6.5 if q.k == "thing" else 3.5
 		c.draw_arc(at, r, 0, TAU, 24, Color(RuneMarks.INK, 0.8 * _sees), 4.5, true)
 		c.draw_arc(at, r, 0, TAU, 24, Color(UiLook.CREAM, 0.95 * _sees), 2.0, true)
+
+# ---------------------------------------------------------------- beasts it was of use with: the Keen Eye shows one, the Hunter's stride is let go by one
+
+static var _know_t := 0.0
+static func _knows(dt: float) -> void:
+	_know_t -= dt
+	if _know_t > 0.0: return
+	_know_t = 0.7
+	for id: String in ["keenEye", "hunterStride"]:
+		if not _on(id): continue
+		var far := Runes.num("keenEye", "far") if id == "keenEye" else 14.0
+		for b: Foe in Beasts.list:
+			if not b.alive or b.K.has("man") or b.K.has("tame") or b.d > far or id == "hunterStride" and (b.k == "deer" or not Runes.spared(b)): continue
+			var k := "%s%d" % [id, b.get_instance_id()]
+			if _met.has(k): continue
+			_met[k] = 1
+			Runes.used(id)
 
 # ---------------------------------------------------------------- the eye: tracks
 
@@ -373,13 +391,20 @@ static func _arc_of(h: Hero, dt: float) -> void:
 	var r := clampf(end.distance_to(Main.it.cam.global_position) * 0.022, 0.12, 0.6)
 	_mark.global_transform = Transform3D(Basis(side, up, side.cross(up)).scaled(Vector3.ONE * r), end + up * 0.04)
 
+## How much of the unsureness of his hand is left (Flight.spread).
+static func sway() -> float: return 0.45 if _on("archer") and _step("archer") > 0 else 1.0
+
+## Something has left his hand or his bow.
+static func shot() -> void: if _on("archer"): Runes.used("archer")
+
 ## The way it would go if he let it go now: {line, up: how what it strikes looks}. The same sums as in fight.gd.
 static func would_fly(h: Hero, k: String) -> Dictionary:
 	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
 	var p := h.p + f * 0.75 + Vector3(-f.z, 0, f.x) * 0.10 + Vector3(0, 1.45, 0)
 	var Q: Dictionary = Fight.BOW if k == "bow" else Fight.CROSS if k == "cross" else Fight.THROW.get(k, Fight.BOW)
 	var speed: float = Q.speed * ((0.55 + 0.45 * Fight.draw) if k == "bow" else 1.0)
-	var v: Vector3 = RuneMoves.toward(p, Q, speed, k)
+	var sure: float = Q.sure * ((0.4 + 0.6 * Fight.draw) if k == "bow" else 1.0)
+	var v := Flight.toward(p, Fight._throw_mark(Q) if Fight.THROW.has(k) else Flight.mark(h), speed, Q.drop, sure)
 	var line := PackedVector3Array([p])
 	var up := Vector3.UP
 	for i in 90:
@@ -390,7 +415,7 @@ static func would_fly(h: Hero, k: String) -> Dictionary:
 			line.append(p.lerp(q, m.t))
 			up = -v.normalized()
 			break
-		var s: Dictionary = RuneMoves.stops(p, q)
+		var s := Flight.hits(p, q)
 		if not s.is_empty():
 			line.append(s.at)
 			up = s.n

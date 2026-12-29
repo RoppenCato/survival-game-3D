@@ -498,7 +498,7 @@ func _reel(c: Control, tight: float, near: float) -> void:
 ## The bow's aim: four small strokes that draw together as the string comes back.
 func _aim(c: Control, k: float) -> void:
 	var m := size / 2.0
-	var r := lerpf(17.0, 6.0, clampf(k, 0.0, 1.0))
+	var r := 6.0 + tan(Flight.spread(clampf(k, 0.0, 1.0))) / tan(deg_to_rad(cam.fov) / 2.0) * m.y      # as wide as it may stray (Robin, 2026-12-29: worse while he moves)
 	for pass_ in [[4.0, Color(0.1, 0.06, 0.04, 0.55)], [1.8, Color(UiLook.BRIGHT, 0.95)]]:
 		for i in 4:
 			var d := Vector2.from_angle(i * PI / 2.0 + PI / 4.0)

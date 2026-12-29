@@ -33,6 +33,11 @@ static func tick(dt: float) -> void:
 		if is_instance_valid(q.n): q.n.queue_free()
 		_live.erase(q)
 
+## Everything of it gone at once (the tests, between two runes).
+static func clear() -> void:
+	for q: Dictionary in _live: if is_instance_valid(q.n): q.n.queue_free()
+	_live = []
+
 ## A rune's own sound (`rune.<id>`), or what stands in for it until the Sound Director has made it: [name, how loud, how high] ...
 static func sound(id: String, at: Vector3, stand_in: Array) -> void:
 	if Snd.it and Snd.it._entry("sounds", "rune." + id):

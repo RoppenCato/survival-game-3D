@@ -37,7 +37,7 @@ static func fresh() -> Dictionary:
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
-		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE}
+		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE, "hird": {}, "raids": {}}
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -602,6 +602,8 @@ static func what() -> Variant:
 		for o in [Boat.near(p), Ship.near(p), Lying.afloat(p)]: if o: return o
 		return null
 	if h.one.get("root") and not Fight.laying(): return null      # while he lays a beast down E is heard: he cuts it up as soon as his hands are free
+	var great = RaidLoot.carry(p)
+	if great: return great
 	if Fight.carrying() != null:
 		var o = Ch1.carry(p)
 		if o == null: o = Runes.carry(p)
@@ -644,6 +646,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	Frost.what(add, p)

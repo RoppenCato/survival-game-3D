@@ -246,7 +246,7 @@ static func _reaps() -> void:
 		var at: Vector3 = S.from + u * S.far
 		var g := RuneFx.ground(at.x, at.z, S.y)
 		g = maxf(g, Sea.over(at.x, at.z, g))
-		var stopped: bool = g > S.y + 1.6 or Fight._stops(Vector3(at.x, g + 1.1, at.z)) == "wood" and not S.back and _thick_at(at)
+		var stopped: bool = g > S.y + 1.6 or not S.back and _walled(Vector3(at.x, g + 1.1, at.z), u, 13.0 * dt)
 		S.y = lerpf(S.y, g, 1.0 - exp(-14.0 * dt))
 		at.y = S.y + 1.05
 		var left: float = 1.0 - S.far / long
@@ -271,9 +271,11 @@ static func _reaps() -> void:
 				n.visible = false)
 
 ## Whether what stands there is more than a twig or a rail: a wind goes past those.
-static func _thick_at(at: Vector3) -> bool:
+static func _walled(at: Vector3, u: Vector3, step: float) -> bool:
+	var s := Flight.hits(at - u * step, at)
+	if s.is_empty() or s.what == "ground": return false
 	for w: Array in Things.near(at.x, at.z):
-		if Vector2(w[0] - at.x, w[1] - at.z).length() < w[2]: return w[2] > 0.6
+		if Vector2(w[0] - at.x, w[1] - at.z).length() < w[2] + 0.1: return w[2] > 0.6
 	return true
 
 ## Thor's blow: lightning on the one he struck, and from him to those beside him. Under a roof or in the rock it comes off his own blade.
@@ -672,7 +674,7 @@ static func _shield_flies(first: Variant, way: Vector3) -> void:
 		var next: Vector3 = S.at.move_toward(goal, step)
 		S.left -= step
 		S.r += dt * 26.0
-		if not S.home and Fight._stops(next) != "":
+		if not S.home and not Flight.hits(S.at, next).is_empty():
 			Bits.burst("chip", next, 8, 0.1, 1.0)
 			Snd.at("block", next, 1.0, 1.1)
 			S.home = true
@@ -724,10 +726,9 @@ static func _shield_home() -> void:
 
 ## Whether anything solid stands between two places.
 static func clear(a: Vector3, b: Vector3) -> bool:
-	var n := ceili(a.distance_to(b) / 0.4)
-	for i in range(2, n - 1):
-		if Fight._stops(a.lerp(b, float(i) / n)) != "": return false
-	return true
+	var long := a.distance_to(b)
+	if long < 1.6: return true
+	return Flight.hits(a.lerp(b, 0.6 / long), a.lerp(b, 1.0 - 0.6 / long)).is_empty()
 
 static var CRIES := Body.track([
 	[0.00, {"h": [0, -0.10, -0.04], "hr": [-10, 12, 0], "c": [-10, 24, 0], "fL": [0.17, 0.26, 6, 0], "fR": [-0.19, -0.20, -34, 0], "R": {"p": [-0.24, 1.08, 0.24], "y": [0.10, 0.80, 0.50], "x": [0.1, -0.5, 0.8], "e": [-0.8, -0.5, -0.3]}, "L": {"p": [0.24, 1.08, 0.26], "y": [-0.1, 0.9, 0.3], "x": [-0.9, 0, 0.3], "e": [0.8, -0.5, -0.3]}, "hd": [0, 16]}],
@@ -1052,6 +1053,7 @@ static func _raven_wings() -> MeshInstance3D:
 ## Something of his is on its way (Fight._send): if the rune is ready it goes with it.
 static func shot(o: Dictionary) -> void:
 	if o.has("foe"): return
+	RuneGifts.shot()
 	var id := ready("shot")
 	if id == "": return
 	_spend("shot")
@@ -1094,12 +1096,11 @@ static func _pinned(b: Foe, u: Vector3) -> void:
 	b.no_up = 1.5
 	var w := Vector3(u.x, 0, u.z).normalized()
 	var to := b.p
-	for i in 9:      # a tree, a wall behind him: to that
-		var q := b.p + w * (0.3 + i * 0.3)
-		if Fight._stops(q + Vector3(0, 1.1, 0)) == "wood":
-			to = b.p + w * maxf(0.0, 0.3 + i * 0.3 - b.K.r - 0.05)
-			Bits.burst("chip", q + Vector3(0, 1.1, 0), 9)
-			break
+	var chest := b.p + Vector3(0, 1.1, 0)
+	var s := Flight.hits(chest, chest + w * 3.0)
+	if not s.is_empty() and s.what != "ground":      # a tree, a wall behind him: to that
+		to = b.p + w * maxf(0.0, s.t * 3.0 - b.K.r - 0.05)
+		Bits.burst("chip", s.at, 9)
 	var secs: float = Runes.num("pin", "t") * (0.3 if _boss(b) else 1.0)
 	b.stagger(1.1 if not _boss(b) else 0.4)
 	b.st = "rest" if not _boss(b) else b.st
@@ -1169,7 +1170,7 @@ static func _comes_home(o: Dictionary, b: Foe, at: Vector3, u: Vector3, k: float
 			if is_instance_valid(o.m): o.m.queue_free()
 			Fight._arrows.remove_at(i)
 	for q: Dictionary in Lying.thrown():      # (it had come to rest in the ground already)
-		if q.its.has(o.it) and Vector2(q.x - at.x, q.z - at.z).length() < 1.5:
+		if q.its.has(o.it) and Vector2(q.x - at.x, q.z - at.z).length() < 12.0:
 			Lying._gone(q)
 			break
 	var s: Dictionary = Play.S
@@ -1313,18 +1314,3 @@ static func _draws(b: Foe, at: Vector3) -> void:
 			if w.alive:
 				w.push += u * (1.0 if _boss(w) else 5.0)
 				if not _boss(w): w.stagger(1.4 if like_stone else 0.8))
-
-# ---------------------------------------------------------------- what the Archer's eye asks
-
-## The way it would leave his hand, as fight.gd has it.
-static func toward(p: Vector3, Q: Dictionary, speed: float, k: String) -> Vector3:
-	return Fight._toward(p, Fight._throw_mark() if Fight.THROW.has(k) else Fight._sight(), speed, Q.drop)
-
-## What it meets between two places that is no beast: {at, n: how that lies}, or {}.
-static func stops(a: Vector3, b: Vector3) -> Dictionary:
-	var n := maxi(1, ceili(a.distance_to(b) / 0.14))
-	for i in range(1, n + 1):
-		var q := a.lerp(b, float(i) / n)
-		var what := Fight._stops(q)
-		if what != "": return {"at": q, "n": Land.normal(q.x, q.z) if what == "ground" and not Cave.inside() else Vector3.UP if what == "ground" else -(b - a).normalized()}
-	return {}
