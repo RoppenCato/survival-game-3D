@@ -9,7 +9,7 @@ func play() -> void:
 		var q: Array = EYE[Raid.here]
 		var P := RaidSite.P
 		main.sky.set_time(10.5) if main.sky.has_method("set_time") else null
-		UI.it.visible = false
+		main.hud.visible = false
 		main.hero.visible = false
 		for turn: float in [q[2], -q[2]]:
 			var a: float = atan2(P.land[0], P.land[1]) + turn

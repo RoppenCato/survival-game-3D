@@ -203,7 +203,7 @@ func shore(far: float, least: float, off := 1.8) -> Variant:
 	_out_t = now
 	_out_at = here
 	_out = null
-	if Land.coast(x, z) < -far - off - 1.2 and Ice.grown < 0.5: return null
+	if Land.coast(x, z) < -far - off - 1.2 and Ice.grown < 0.5 and not _by_boards(): return null
 	var ring := K.half.y + 0.9
 	while ring < far and _out == null:
 		var best := -1e9
@@ -224,6 +224,15 @@ func shore(far: float, least: float, off := 1.8) -> Variant:
 			_out = [to.x, to.y, ice > 0.0 and g < 0.0]
 		ring += 0.5
 	return _out
+
+## A long jetty beside her, further out than the land would let him step ashore (the great town's reach thirty metres).
+func _by_boards() -> bool:
+	for u: float in [-0.7, 0.0, 0.7]:
+		for s: float in [-1.0, 1.0]:
+			var q := at() * Vector3(s * (K.half.y + 1.6), 0.0, u * K.half.x)
+			var d := Build.deck(q.x, q.z, 1.6)
+			if d > 0.1 and d < 1.6: return true
+	return false
 
 static var _way: Variant = null        ## he is on his way over her side ({from, to ...}) or along her boards ({along ...})
 static var last := Vector3.ZERO        ## where he came down

@@ -654,8 +654,8 @@ def people(w, quay, lower, upper, top, west, east, castle):
     # two go through the town with a torch, up the great street and down again: one below, one above
     S = city.street('long')
     for p, a, b in ((lower, 336., 214.), (upper, 208., 92.)):
-        L = [q for q in S if min(a, b) < q[1] < max(a, b) and -30 < q[0] < 60]
-        L = L[::3]
+        i, j = (next(k for k, q in enumerate(S) if q[1] < e) for e in (a, b))
+        L = S[i:j:3]
         if len(L) > 4: p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': 'roundShield_2'}, beat=[[round(float(q[0]), 2), round(float(q[1]), 2), 3.14] for q in L], pace=1.1, torch=1)
     # the guard: at the great gate and the side gates, at the castle's gate and the hall's door, and to and fro on the walls
     guard(lower, -3.6, 361.6, -8)

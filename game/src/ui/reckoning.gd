@@ -33,7 +33,19 @@ static func thing(c: CanvasItem, k: String, at: Vector2, w: float, tint := Color
 const LINE := 74.0
 
 ## Its height for so many rows; w wide.
-static func high(q: Dictionary, w: float) -> float: return 118.0 + _rows(q, w) * LINE + (66.0 if q.get("crew", []).size() else 0.0)
+static func high(q: Dictionary, w: float) -> float: return 108.0 + _rows(q, w) * LINE + _crew(q, w).size() * 28.0 + (12.0 if q.get("crew", []).size() else 0.0)
+## Those who went, row by row.
+static func _crew(q: Dictionary, w: float) -> Array:
+	var o := []
+	var x := w
+	for p: Array in q.get("crew", []):
+		var l := 40.0 + UiLook.wide(p[0], 17, UiLook.bold)
+		if x + l - 14.0 > w:
+			o.append([])
+			x = 0.0
+		o[-1].append([p, x])
+		x += l
+	return o
 static func _rows(q: Dictionary, w: float) -> int: return maxi(1, ceili(_all(q).size() / floorf(w / LINE)))
 
 ## [picture, how many, whether it came home]: the great things one by one, the small ones heaped.
@@ -70,19 +82,17 @@ static func paint(c: CanvasItem, q: Dictionary, o: Vector2, w: float) -> void:
 			UiLook.write(c, str(L[i][1]), at + Vector2(27, 26), 17, UiLook.BRIGHT, UiLook.bold, 1.0, 2.2)
 	y += _rows(q, w) * LINE + 10.0
 	# who went, and how they are
-	x = o.x
-	for p: Array in q.get("crew", []):
-		var col: Color = {"whole": Color("a8c47a"), "hurt": Color("d8ba5c"), "lost": Color("d5735b")}[p[1]]
-		_man(c, Vector2(x + 11, y + 14), 1.15, col, p[1] == "lost")
-		UiLook.write(c, p[0], Vector2(x + 26, y + 20), 17, col, UiLook.bold)
-		x += 40.0 + UiLook.wide(p[0], 17, UiLook.bold)
-		if x > o.x + w - 80.0:
-			x = o.x
-			y += 28.0
-	if q.get("crew", []).size(): y += 40.0
+	for L_: Array in _crew(q, w):
+		for e: Array in L_:
+			var p: Array = e[0]
+			var col: Color = {"whole": Color("a8c47a"), "hurt": Color("d8ba5c"), "lost": Color("d5735b")}[p[1]]
+			_man(c, Vector2(o.x + e[1] + 11, y + 14), 1.15, col, p[1] == "lost")
+			UiLook.write(c, p[0], Vector2(o.x + e[1] + 26, y + 20), 17, col, UiLook.bold)
+		y += 28.0
+	if q.get("crew", []).size(): y += 12.0
 	# theirs: a man for each, dark where he lies
-	x = o.x
-	for i in int(q.men): _man(c, Vector2(x + 9 + i * 19.0, y + 12), 0.95, Color("cf5a45") if i < int(q.dead) else Color(0.86, 0.78, 0.62, 0.55), i < int(q.dead))
+	var step := minf(27.0, (w - 130.0) / maxf(1.0, q.men))
+	for i in int(q.men): _man(c, Vector2(o.x + 9 + i * step, y + 12), 0.95 * minf(1.0, step / 25.0), Color("cf5a45") if i < int(q.dead) else Color(0.86, 0.78, 0.62, 0.55), i < int(q.dead))
 	if not q.roused and not fell: UiLook.write(c, "Nobody woke", Vector2(o.x + w, y + 18), 19, UiLook.GOLD, UiLook.bold, 1.0)
 	elif q.men: UiLook.write(c, "%d of %d lie there" % [q.dead, q.men], Vector2(o.x + w, y + 18), 16, UiLook.DIM, UiLook.italic, 1.0)
 

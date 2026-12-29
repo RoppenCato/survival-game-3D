@@ -21,6 +21,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Whether the eye leaps as he turns it, standing and running, by houses | `sh tools/run.sh bot=spin at=0,30;-3,24` (`save=` a copy of a save) |
 | What jumps into another shape as he runs (pop-ins), along three ways | `sh tools/pops.sh C:/folder` |
 | How long the mountain's path takes and whether he sticks; with `way=1` the way from the wreck to the farm | `T=200 GODOT="--fixed-fps 60" sh tools/run.sh bot=climb most=600 out=C:/folder` |
+| Whether he gets onto what looks as if one could stand on it; falls among close things; along the walls in every village house, never set on its roof | `T=600 sh tools/run.sh bot=tops_test only=boulder most=560` (`only=lost n=60`, `only=roof`, `only=inside`, one house: `at=489`, every one and not one of each kind: `all=1`) |
 | Whether he gets up, down and along slopes drawn by lot | `T=80 GODOT="--fixed-fps 60" sh tools/run.sh bot=hills n=60 isle=0 out=C:/folder` (`show=x,z,yaw` one of them in pictures) |
 | The rim of light round what he can use, one thing after another | `GODOT="--fixed-fps 60" sh tools/run.sh bot=glow_test out=C:/folder pic=1` |
 | Whether anything in the grass goes with him (the eye and the clock held, only his place moved) | `W=1720 H=720 sh tools/run.sh bot=grass out=C:/folder [pic=1]` |
@@ -36,6 +37,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Over to another water and home again: the start of chapter 2, the mist, a chest and a bed there, saved, fallen, home, over once more | `T=400 sh tools/play.sh waters all C:/folder [to=trial]` |
 | Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |
 | The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
+| The ships and the yard | `T=560 sh tools/run.sh bot=ships most=1500 quick=1` ; pictures: `do yard ...` (`docs/state/boats.md`) |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |

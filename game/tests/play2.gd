@@ -38,6 +38,10 @@ func _there(water: String) -> bool:
 	if Waters.now == water:
 		var b = Ship.at()
 		if water == "south": Ship.put(-8.0, 412.0, PI)
+		else:
+			var p: Dictionary = Village.places[0]
+			var q := Play._landing(Vector2(p.focus[0], p.focus[1]), 20, 80, -1.3)
+			Ship.put(q.bx, q.bz, q.a)
 		for i in 10:
 			if not Play.S.aboard: break
 			if b: Ship.leave()
@@ -50,11 +54,13 @@ func _over() -> void:
 	if leg == 2:
 		want(quest("south") == "open", "the crossing is his quest: %s" % quest("south"))
 		await pic("home", {"dist": 6.0, "pitch": 0.15})
+		for id in ["sven", "gro", "dunstan"]: Hird._kept()[id] = {"n": Hird.all().size() + 1, "day": 25}      # three of his go with him
 		await _sail_to(Vector2(0, 1))
 		return
 	want(Waters.now == "south" and Play.S.aboard == 3, "he comes out of the mist in %s" % Waters.now)
 	await secs(4.0)
 	await pic("out_of_mist", {"dist": 12.0, "pitch": 0.12})
+	want(Hird.all().size() == 3 and Hird.figs.size() == 3, "his three are aboard on this side too: %d, %d seen" % [Hird.all().size(), Hird.figs.size()])
 	# up to the quay under his own sail
 	main.hands.k.w = 1.0
 	var t := 0.0
@@ -123,7 +129,7 @@ func _market() -> void:
 ## Fellows: each where he sits, and what he asks for.
 func _inn() -> void:
 	if not await _there("south"): return
-	for p in ["seen:steinborg", "talk:onund:terms", "raided:skarvik", "talk:onund:after"]: Play.did(p)
+	_north_open()
 	Raid.raided("skarvik")
 	for who in ["Sven", "Dunstan", "Gro"]:
 		var q = Folk.by_name(who)
@@ -163,7 +169,7 @@ func _errands() -> void:
 ## The north: Skuggaby and its pact, the way up the Stair, the Warm Hall, the lodger, the hill that walks.
 func _north() -> void:
 	if not await _there("north"): return
-	for p in ["seen:steinborg", "talk:onund:terms", "raided:skarvik", "talk:onund:after"]: Play.did(p)
+	_north_open()
 	Play.give("bell", 1, true)
 	Play.give("apple", 2, true)
 	await pic("landfall", {"dist": 12.0, "pitch": 0.1})
@@ -171,6 +177,7 @@ func _north() -> void:
 	want(quest("north") == "done", "the pact: %s" % quest("north"))
 	await _speak("Grima")
 	want(quest("bell") in ["done", ""] and Play.count("bell") == 0, "the bell hangs with them: %s" % quest("bell"))
+	await _below(true)
 	await _speak("Mosa")
 	await _speak("Mosa")
 	want(Play.count("copperOre") > 0 and quest("apple") == "done", "an apple for copper: %d" % Play.count("copperOre"))
@@ -184,6 +191,7 @@ func _north() -> void:
 	Play.did("killed:brute")
 	await _speak("Mosa")
 	want(quest("lodger") == "done", "paid: %s" % quest("lodger"))
+	await _below(false)
 	await _speak("Grima")
 	want(quest("hill") == "open", "one hill too many: %s" % quest("hill"))
 	await _speak("Skuli")
@@ -196,17 +204,40 @@ func _north() -> void:
 	await pic("oddny")
 	UI.shut()
 
+## What he has done in the south and at home before the north is asked of him.
+func _north_open() -> void:
+	for p in ["seen:steinborg", "talk:onund:terms", "raided:skarvik", "raided:any", "talk:onund:after"]: Play.did(p)
+
+## Into the hall under the mountain, or out of it again.
+func _below(on: bool) -> void:
+	if on: Cave.enter()
+	else: Cave.leave()
+	want(await until(func(): return Cave.inside() == on and UI.fading == null, 20.0), "under the mountain" if on else "out in the snow")
+	await secs(1.0)
+
 ## The hill on Rimfonn by night, seen, and by day.
 func _hill() -> void:
 	if not await _there("north"): return
-	Play.did("talk:mosa:paid")
+	_north_open()
+	for p in ["talk:grima:pact", "talk:mosa:need", "gave:apple:mosa", "talk:mosa:lodger", "killed:brute", "talk:mosa:paid"]: Play.did(p)
 	var m: Array = Waters.it.marks.thurs
 	await _hour(22.5)
 	await tp(m[0] + 60.0, m[1] + 30.0, m[0], m[1])
 	await secs(6.0)
 	await pic("hill_night", {"dist": 8.0, "pitch": -0.05})
 	want(Beasts.list.any(func(b): return b.k == "thurs"), "the hill is there")
-	await until(func(): return Play.S.did.has("seen:thurs"), 40.0)
+	var hill: Variant = null
+	for b in Beasts.list: if b.k == "thurs": hill = b
+	for i in 50:      # he looks after it, where it goes
+		if Play.S.did.has("seen:thurs"): break
+		look(hill.p.x, hill.p.z)
+		main.view.pitch = 0.0
+		await secs(1.0)
+	for i in 4:
+		var far := Vector2(hill.p.x - h().p.x, hill.p.z - h().p.z)
+		await tp(hill.p.x - far.normalized().x * 38.0, hill.p.z - far.normalized().y * 38.0, hill.p.x, hill.p.z)
+		await secs(1.2)
+		await pic("hill_walks%d" % i, {"dist": 6.0, "pitch": -0.12, "yaw": 0.35 if i % 2 else -0.35})
 	want(Play.S.did.has("seen:thurs") and quest("hill") == "open", "seen walking: %s" % quest("hill"))
 	await _hour(11.0)
 	await secs(3.0)
@@ -215,13 +246,19 @@ func _hill() -> void:
 ## The cairn on Vardey and its world rune.
 func _cairn() -> void:
 	if not await _there("north"): return
+	_north_open()
+	Play.did("talk:grima:pact")
 	Play.did("heard:cairn")
 	var m: Array = Waters.it.marks["vardey.cairn"]
 	await tp(m[0] + 1.6, m[1] + 1.0, m[0], m[1])
 	await secs(1.5)
 	await pic("cairn", {"dist": 7.0, "pitch": 0.1})
-	say("prompt: " + label())
-	tap(KEY_E)
-	want(await until(func(): return Play.S.did.has("rune:world"), 60.0), "the world rune is his")
+	for q in ["Lift the top stone", "Give it your blood", "Lay the stone back"]:
+		want(await until(func(): return label() == q, 20.0), "%s: %s" % [q, label()])
+		tap(KEY_E)
+		await secs(3.0)
+		await pic("cairn_" + q.get_slice(" ", 0), {"dist": 5.0, "pitch": 0.12})
+	want(Play.S.did.has("rune:world"), "the world rune is his")
+	await secs(4.0)
 	await pic("cairn_after", {"dist": 7.0, "pitch": 0.1})
 	want(quest("cairn") == "done", "the cairn: %s" % quest("cairn"))

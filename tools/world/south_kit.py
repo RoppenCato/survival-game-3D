@@ -151,6 +151,17 @@ def jambs(e, half, doors):
     return [round(float(v), 3) for v in (*A, *B)]
 
 
+def blocks(L):
+    """The solid blocks under a stair outdoors, as wide as the stair: in the game their round ends would stand out before the steps and hold him up, so each is its two sides and its lower end instead."""
+    for e in L:
+        A, B, h = np.array(e[:2], float), np.array(e[2:4], float), e[4]
+        if h < 1. or not .5 < e[6] < 5.:
+            yield e
+            continue
+        u = (B - A) / max(1e-6, float(np.hypot(*(B - A)))); v = np.array([-u[1], u[0]]) * (h - .15); t = u * .15
+        for P, Q in ((A + v + t, B + v - t), (A - v + t, B - v - t), (A + v + t, A - v + t)): yield [*(round(float(x), 3) for x in (*P, *Q)), .15, e[5], e[6]]
+
+
 def building(w, n):
     """A row as water.py keeps a building: everything about the middle of its plot, its front to the south."""
     made = w.__dict__.setdefault('_made', {})
@@ -165,7 +176,7 @@ def building(w, n):
     o['roofs'] = [[(v['x0'] + v['x1']) / 2, (v['z0'] + v['z1']) / 2, v['x1'] - v['x0'], v['z1'] - v['z0'], 0.]]
     row = lambda name, x, y, z, a=0., s=1.: [name, np.cos(a) * s, 0, -np.sin(a) * s, 0, s, 0, np.sin(a) * s, 0, np.cos(a) * s, x, y, z, 1, 1, 1, 0.]
     o['things'].append(row(n, 0, 0, 0))
-    for e in q.get('walls', []): o['walls'].append([*jambs(e[:4], e[4], q.get('doors', [])), max(.06, e[4]), e[6], e[5], 0.])
+    for e in blocks(q.get('walls', [])): o['walls'].append([*jambs(e[:4], e[4], q.get('doors', [])), max(.06, e[4]), e[6], e[5], 0.])
     for d in q.get('doors', []):
         if d['y'] > 1. or not d.get('open', True): continue
         a = float(np.radians(d['yaw']))
