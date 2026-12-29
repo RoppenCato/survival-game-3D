@@ -773,3 +773,22 @@ following) to try it in an afternoon.
 ## Rune upgrading: have it or not (Robin, 2026-11-10)
 
 Switched off on 2026-11-10 (`Runes2.OPTS.upgrade`): Robin found that upgrading "makes things a little complicated" and wants to think later about whether runes should upgrade at all. Open: tiers by use, tiers by the blood's rank, both, or one fixed strength a rune. Bear strength's 'two beasts at once' was written as a third tier and waits on this.
+
+## More small quests that teach (Lorne, LD, 2026-12-29)
+
+After Robin's word that quests should not give "10 arrows" but something that makes sense. Built so far: cutting up in the field, the Stray, two dishes, the necklace. The other small quests still pay with a thing or a meal; each of these could take the place of one. None is built, none decided; the lines are short and Lorne, LD puts them in when one is chosen.
+
+| Quest | What it could give |
+| --- | --- |
+| Angelica (`angelica4`) | How to cook angelica broth, not two bowls of it |
+| Salt (`salt4`) | How to cook boar stew, so that the next quest follows from it |
+| Fish (`fish5`) | A bone hook he keeps: the fish bite sooner |
+| Deer in the orchard (`deer2`) | A deer call cut from bone: a deer comes to look |
+| Elm (`elm4`) | A back frame: a beast on his shoulders costs less breath |
+| Leather (`leather4`) | A belt with hooks: four more places in the bag |
+| Roseroot (`roseroot3`) | One root is enough for a healing drink, not two |
+| The skerry (`skerry`) | He rows faster, with the current the fisherman told him of |
+| Timber (`timber3`) | A carved beam to build with |
+| Venison for the inn, south (`venison6`) | A bed at the inn whenever he likes |
+
+I would begin with the deer call, the back frame and the bone hook: each changes something he does all the time (mine).
