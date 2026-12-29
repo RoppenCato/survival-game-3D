@@ -220,6 +220,11 @@ static func words(q: Variant) -> Array:
 	if p.get("of") == "fellows" and Hird.has(id): return _fellow(p)
 	if id == "skuli" and not _did("talk:skuli:noon") and Waters.now == "north": return _fellow(p)      # what noon is like he asks of whoever comes from where there is one, before he asks to come along
 	if p.get("of") == "fellows": return Hird.words(id)
+	# what somebody small wants: at once when it is done; else after what the story has him say, or his greeting over the counter
+	var asks := Tasks.words(q.n, true)
+	var first: bool = p.has("sells") or id in ["osric", "ubbe", "alfric", "rane", "oddny"]
+	if asks and (Tasks.busy(q.n) or not first or _did("spoke:" + id)): return asks
+	if first: Play.did("spoke:" + id)
 	match id:
 		"onund": return _onund()
 		"osric": return _osric()
@@ -263,6 +268,7 @@ static func tick(dt: float) -> void:
 	if Waters.at_home() or Waters.now not in CLUES: return
 	var p: Vector3 = Main.it.hero.p
 	if not Cave.inside():
+		if Waters.now == "south" and not _did("seen:wall") and p.y > Land.height(p.x, p.z) + 5.0 and Things.on_stone(p.x, p.z, p.y): Play.did("seen:wall")      # up on the city's wall (the gateman's small quest)
 		if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0:
 			for l: Dictionary in Data.home().lands:
 				var key := str(l.get("key", ""))

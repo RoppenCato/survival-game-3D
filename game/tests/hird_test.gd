@@ -26,3 +26,15 @@ func play() -> void:
 	want(not Hird.has("sven") and Hird.words("sven") == [] and Hird.all().size() == 2, "one who is lost does not come back")
 	Play.take_over({"v": 2, "name": "Old"})
 	want(Hird.all() == [], "a save from before there were any has none")
+	# what each says until his time has come (Lorne, LD's "wait"), and the two who are won by a deed
+	Play.S.did = {}
+	Play.S.hird = {}
+	for f: Dictionary in L:
+		if f.has("wait") and f.id != "tola": want(Hird.words(f.id)[0] == [f.wait] and not Hird.words(f.id)[1].is_valid(), "%s says why not yet: %s" % [f.name, f.wait])
+	Play.did("task:sildevik")
+	want(Hird.words("vagn")[1].is_valid(), "Vagn comes after a service at Sildevik")
+	Raid.men = []
+	var w2 := Hird.words("tola")
+	want(w2[1].is_valid(), "with nobody looking Tola can be cut loose")
+	w2[1].call()
+	want(Hird.has("tola") and Play.S.did.has("freed:tola"), "and comes along at once")
