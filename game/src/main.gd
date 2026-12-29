@@ -368,7 +368,7 @@ func _pressed(e: InputEventKey) -> void:
 		if c in [KEY_ENTER, KEY_KP_ENTER] and panel == "arena": UI.it.panels.arena.go_at_it()
 		elif c in [KEY_ENTER, KEY_KP_ENTER, KEY_F] and panel == "yard": UI.it.panels.yard.go_at_it()
 		elif c == KEY_TAB and panel == "bag" and UI.it.panels.bag.alone: UI.it.panels.bag.all_of_it()
-		elif panel == "runes": if c in [KEY_ESCAPE, KEY_E, KEY_TAB]: UI.it.panels.runes.back()
+		elif panel == "runes" and c in [KEY_ESCAPE, KEY_E, KEY_TAB]: UI.it.panels.runes.back()      # one line and one if: an if inside it takes the elifs below for its own
 		elif c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
 		elif c == KEY_B and panel in ["bag", "map", "book"]:      # straight to the building
 			UI.shut()

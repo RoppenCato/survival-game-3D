@@ -145,7 +145,7 @@ static func person(o := {}) -> Fig:
 	for n: String in ["woolCloak", "woolCloak_trim", "jarlCloak"]:
 		if f.parts.has(n) and f.parts.size() > 4: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", 0.012)
 	if f.parts.has("cloak"):      # a hood's cape lies over the cloak, whose collar came through it
-		for n: String in ["woolHood", "woolHood_trim", "reindeerHood"]: if f.parts.has(n): (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", -0.023)
+		for n: String in ["woolHoodUp", "woolHoodUp_trim", "reindeerHood"]: if f.parts.has(n): (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", -0.023)
 	f.sleeve = o.get("sleeve", 0.0)
 	f.size = o.get("tall", 1.0)
 	f.scale = Vector3.ONE * f.size

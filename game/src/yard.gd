@@ -64,7 +64,7 @@ static func begin() -> void:
 		if d.get("painted"): Land.paint_back([[Grounds.isle.id, d.painted]])
 		hour = d.get("hour", 11.0)
 		var b: Variant = d.get("belt")
-		if b is Array and b.size() == 6 and b.all(func(q: Variant) -> bool: return Build.KIND.has(q) or Builder.is_brush(q)): Builder.belt = b
+		if Builder.is_belt(b): Play.S.belt = b
 		if d.get("him") is Array: at = Vector3(d.him[0], d.him[1], d.him[2])
 	Play.S.day.t = hour
 	stand(at.x, at.y, at.z)

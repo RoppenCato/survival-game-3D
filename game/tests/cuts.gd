@@ -1,6 +1,6 @@
 extends Sheet
 ## His blows as a whole body makes them: in what order hips, chest, hand and point come, how the arm bends and opens, whether the blade trails the hand and whips past it, and pictures.
-##   W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=cuts out=C:/folder [only=stands,runs,steps,heavy,runheavy,club,men] [bare=1 no shield] [at=wolf one to strike at] [pic=1 [eye=back,side,front,game] [gap=1]]
+##   W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=cuts out=C:/folder [only=stands,runs,steps,heavy,runheavy,club,men] [bare=1 no shield] [torch=1 a torch in that hand] [at=wolf one to strike at] [pic=1 [eye=back,side,front,game] [gap=1]]
 
 const EYES := {"game": null, "back": [PI - 0.45, 3.6, 2.0, 1.15], "side": [-1.57, 3.4, 1.35, 1.1], "front": [-0.6, 3.4, 1.4, 1.1]}
 
@@ -178,6 +178,10 @@ func play() -> void:
 	Arena.start()
 	Sky3.to(11.0)
 	for q in main.get_children(): if q is Small: q.visible = false
+	if main.args.has("torch"):      # in the hand that has no shield
+		if not Play.count("torch"): Play.give("torch", 1, true)
+		Play.S.torch_on = true
+		Play.wear()
 	if on("men") and main.args.has("only"): await men()
 	var eyes: PackedStringArray = str(main.args.get("eye", "game,side")).split(",")
 	for S_: Array in [["stands", "woodSword", false, ["cut1", "cut2", "last"]], ["runs", "woodSword", true, ["cut1", "cut2", "last"]], ["steps", "woodSword", false, ["cut1", "cut2", "last"]], ["heavy", "woodSword", false, ["heavy"]], ["runheavy", "woodSword", true, ["heavy"]],

@@ -41,8 +41,9 @@ static func tick(dt: float) -> void:
 			_held.remove_at(i)
 			continue
 		var b: Foe = q.b
-		b.up = 0.0
-		b.no_up = maxf(b.no_up, q.t)
+		if q.what != "nail":      # (one nailed by the foot has his arms free, and his shield)
+			b.up = 0.0
+			b.no_up = maxf(b.no_up, q.t)
 		match q.what:
 			"stun":      # he sways where he stands, and does nothing
 				_still(b, q)
@@ -117,8 +118,8 @@ static func parried(by: Foe) -> void:
 	if not Runes.ready("stoneGuard"): return
 	var h: Hero = Main.it.hero
 	var far := Runes.num("stoneGuard", "far")
-	var l := _near(h.p, far).filter(func(b: Foe) -> bool: return b != by and b.awake())
-	if l.is_empty(): return
+	var l := _near(h.p, far).filter(func(b: Foe) -> bool: return b != by)
+	if not l.any(func(b: Foe) -> bool: return b.awake()): return
 	Runes.spend("stoneGuard")
 	RuneFx.sound("stoneGuard", h.p, [["thud", 1.4, 0.6], ["block", 1.0, 0.6]])
 	RuneFx.ring(h.p, far, 0.42, 0.3)
@@ -136,9 +137,10 @@ static func bashed() -> void:
 	if not Runes.ready("cry"): return
 	var h: Hero = Main.it.hero
 	var far := Runes.num("cry", "far")
-	var l := _near(h.p, far).filter(func(b: Foe) -> bool: return b.awake())
-	if l.is_empty(): return
+	var l := _near(h.p, far)
+	if not l.any(func(b: Foe) -> bool: return b.awake()): return
 	Runes.spend("cry")
+	Raid.noise(h.p, "shout")
 	RuneFx.sound("cry", h.p, [["bigpain", 1.4, 0.75], ["wolf", 0.9, 0.55]])
 	RuneFx.ring(h.p, far, 0.55, 1.0)
 	for b: Foe in l:

@@ -32,6 +32,10 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Whether anything in the grass goes with him (the eye and the clock held, only his place moved) | `W=1720 H=720 sh tools/run.sh bot=grass out=C:/folder [pic=1]` |
 | Whether the sun's shadows glide: standing at five places, and running | `W=1290 H=540 T=90 sh tools/run.sh bot=shadows most=88 out=C:/folder [only=trees,house,evening,village,far,running]` |
 | How dark the nights are by moon, weather and snow, what a torch gives, whether a foe six metres off is seen, how softly the evening falls | `W=1720 H=720 T=90 sh tools/run.sh bot=nights out=C:/folder [only=meadow,torch] [nights=0.2]` |
+| Where his arms go as he runs, against his own trunk; a fault if one hangs back or both hands are behind him | `GODOT="--fixed-fps 60" T=110 W=480 H=270 sh tools/run.sh bot=swing most=100 out=C:/folder ground=build [gaits=run,sprint,back,left] [with=bare,ironSword,flintSpear,torch,ironSword+shield] [slope=0.35] [cloak=wolfCloak]`; `pic=1` strips, `game=1 W=3440 H=1440` as Robin sees him |
+| Whether his free arm takes part in every blow, leap and throw, where it goes, how the elbow bends, whether it jumps | `GODOT="--fixed-fps 60" T=170 W=480 H=270 sh tools/run.sh bot=free_hand most=160 out=C:/folder [with=ironSword,stoneAxe] [torch=0,1] [ways=ready,run,sprint] [every=1]` |
+| His hood that lies down, over each coat and under each cloak | `GODOT="--fixed-fps 60" T=170 W=700 H=700 sh tools/run.sh bot=hood_look most=160 out=C:/folder [only=coats,cloaks,moves,blows,game]` |
+| The other men in all they do, five in a row; `bare=1` without shields | `GODOT="--fixed-fps 60" T=170 W=1600 H=460 sh tools/run.sh bot=people_moves most=160 out=C:/folder only=fight [bare=1]` |
 | How he holds himself: the bow drawn as he goes every way, how true he shoots, the blow wound up, the shield arm in every gait and stroke, bent under a low roof | `GODOT="--fixed-fps 60" T=170 W=900 H=900 sh tools/run.sh bot=postures most=160 out=C:/folder [only=bow,sure,charge,arm,stoop] [pic=1]`; `charge` and `arm` take `with=ironSword,daneAxe how=bare,shield,torch`, `arm` also `strokes=cuts,heavy,bash,parry,hurt` or `gait=runs,sprints` and `trace=1` (every frame), `stoop` takes `with=ironSword+shield,elmBow+bare`, `guard=1`, `foe=1`, `strike=1`, `spot=5` |
 | What he throws, hundreds of times at whatever there is (stones, trees, walls, roofs, water, beasts, shields, a house, the cave): how far, how it lies, whether he gets it back | `L=400 T=175 W=480 H=270 sh tools/run.sh bot=throws most=165 out=C:/folder [only=stone,rock,cave] [with=throwAxe,raidSpear] [n=12] [seed=3]`, a few parts at a time; `only=look` sheets seen from the side |
 | What he can stand on, walk under and is stopped by (rocks, boats, tables, roofs) | `sh tools/run.sh bot=tops_test out=C:/folder` ; the maps are made by `sh tools/world/tops.sh`, after any new or changed shape |
@@ -62,16 +66,18 @@ beyond the edge back into it). For less than a second after it opens a sliver of
 
 ## The runes
 
-`sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
-does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
-`bot=runes_look only=all` tries each on living foes and lays four moments of it on a sheet; `bot=runes_cairn` the cairn on Vardey and its rune; `bot=runes_saves` old saves.
-`bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
+`T=300 W=480 H=270 GODOT="--fixed-fps 60" sh tools/run.sh bot=runes_test only=rules,combat,utility,gathering`: three at a time, waits, saves, and each rune with and without it, in numbers. `only=odd,places` (`T=500`): each out of a leap, in
+water, twice, dying, with its mark gone, with every weapon, in the cave. `only=gain n=24` (`T=500`; `shots=1` only the bow): fights to the end with and without, as the table in `runes.md`; run it when a number changes.
+`sh tools/run.sh ground=raid place=skarvik hour=12 crew=3 bot=runes_afield`: in a raid among his own men, and struck down there; `bot=runes_afield only=boat`: aboard.
+`W=3440 H=1440 ... bot=runes_look out=C:/folder [only=height,...,bar]`: a strip of each rune, and of the signs beside the bar. `bot=runes_board out=C:/folder`: the menu with none, few and all, by presses, and the arena's. `bot=runes_cairn`:
+the cairn on Vardey (`T=300`). `bot=runes_saves`: five old saves.
 
 ## A save opened again
 
 `sh tools/play.sh saved all C:/folder` (`game/tests/saved.gd`): he gets things, builds, wakes a rune, takes what grows about him, saves; the game is opened anew from that save and everything is compared. So are the beasts he has killed (one lying, one on the table half cut, one on his back, and the Old Man), which are then used; and last a save without their key is opened.
 Winter, boats, building, the rite, things broken off, an hour of coming and going, and chapter 1 whole in one game: `qa_winter`, `qa_sea`, `qa_build`, `qa_rite`, `qa_mid`, `qa_round`, `qa_whole`; `docs/testing/qa-3-terry.md`.
 Building on an empty island: `ground=build` with `bot=yard_play`, `yard_house`, `yard_hands`, or `bot=yard_test` from the start screen (`building.md`); any test can have that island with `ground=build`. What is built there by a script is the run's own file and goes with it.
+What a wall looks like and where it may stand (2026-12-29): `yard_walls`, `looks_test`, `belt_test`, `cross_test`, `points_look`, `stand_built` on that island, `their_ground` in each water, `sh tools/test.sh joinery_test`; `building.md` says what each is for.
 **Look for `!!` in what a run says:** the count in its last line begins again whenever the game is loaded.
 The odd cases (struck, fallen, left and loaded in the middle of something, a full bag, the wrong order): `bot=qa_odd`, `qa_chain`, `qa_ch1`; `docs/testing/qa-1-terry.md`.
 
@@ -84,5 +90,5 @@ script died halfway ended with "no faults"; only the log showed it.
 
 **A player's own save in a new version:** copy it out of `%APPDATA%/Godot/app_userdata/.../saves` first, then `sh tools/run.sh bot=any_save file=C:/copy/1.save out=C:/folder` loads the copy, goes on for a while, saves and loads again. The file itself is only read.
 - **Without a window (`GODOT="--headless --fixed-fps 60"`) building is some twenty times slower** (2026-12-29: a part of `playb` 26 s with a window, not done in 85 without): run what lays pieces with one. The rest of the rules tests are quicker without.
-- `sh tools/run.sh bot=bags only=hang,screen,kinds,old,save,shop [pic=1]` (`hang` first): the bags, both ways of laying them, at any size of glass, what each is for (`kinds`: asked with the pointer, sorted, picked up), a save from when a pouch had six places. `bot=mended`: what the reports of 2026-12-29 asked for.
+- `sh tools/run.sh bot=bags only=hang,screen,kinds,old,save,shop [pic=1] [letters=1.3]` (`hang` first): the bags, both ways of laying them, at any size of glass, what each is for (`kinds`: asked with the pointer, sorted, picked up), a save from when a pouch had six places. `bot=mended`: what the reports of 2026-12-29 asked for.
 - `ground=build bot=wreck` (without the ground he has no building yet): taking down (F while building), every piece of a house. `bot=track` (`only=areas water=south|north` in the other waters): the tracked quests, a new one tracked by itself (`only=taken`), their grounds, the maps. `bot=map_looks marks=1 views="far:300,0,0.9" out=<a folder that is there>`: a picture of the map with every kind of mark on it.

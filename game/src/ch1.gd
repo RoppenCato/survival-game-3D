@@ -790,19 +790,14 @@ static func may_build(k: String) -> bool:
 		"lampP": return Feats.won("pier")
 	return true
 
-## Why it may not be laid there, or "".
-## Nobody builds in a village where people live, unless its ground is his (Robin, 2026-12-28). Gives the word for it, or "".
-static func theirs(x: float, z: float) -> String:
-	for p in Village.places:
-		if p.role == "ruin": continue
-		var b: Array = p.box
-		if x > b[0] - 8.0 and x < b[2] + 8.0 and z > b[1] - 8.0 and z < b[3] + 8.0 and not mine({"x": x, "z": z}): return "This is %s, and not yours to build in" % p.name
-	return ""
+## Nobody builds in a village where people live (Robin, 2026-12-28), on the ground they use; an empty field beside it is free. Gives the word for it, or "".
+static func theirs(x: float, z: float) -> String: return TheirGround.why(x, z)
 
+## Why it may not be laid there, or "". A claim stone's ground never has a house of others in it.
 static func refuse(g: Dictionary) -> String:
 	match g.k:
 		"butch": return "" if mine(g) else "Only on your own ground"
-		"claim": return "That is their ground" if Village.place_at(g.x, g.z, 70) and _dist(g, {"x": -9.0, "z": 17.0}) >= 70.0 else ""
+		"claim": return "Too near their houses" if TheirGround.by_a_house(g.x, g.z, GROUND) else ""
 		"altarO": return "Under the open sky" if _roofed(g) else ""
 		"slip", "yardP":
 			var why = Ship.refuse(g)

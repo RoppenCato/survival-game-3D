@@ -13,7 +13,7 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
 | `game/src/beasts.gd` (`Beasts`) | Who lives where, coming back; boar, deer and livestock |
 | `game/src/edge.gd`, `bits.gd` | The blade's sweep, the marks, the parry's ring; blood, splinters, sparks |
 | `game/src/arena.gd` (`Arena`) | The ring for trying fights |
-| `game/src/rune_moves.gd`, `rune_gifts.gd`, `rune_marks.gd` | What his runes make of the heavy blow, the guard's blow, the dash and the shot, and of every other blow: `runes.md` |
+| `game/src/rune_combat.gd` | What his runes make of a leap's blow, the heavy blow, the parry, the bash and the shot: `runes.md` |
 
 ## What a blow is
 

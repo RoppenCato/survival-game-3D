@@ -100,7 +100,9 @@ class Piece:
 	var open := 0
 	var h := 0.0                     ## how firmly it is held: 100 on the ground
 	var rests := false               ## it stands on the ground or on Arnor's rafters
-	var v := 0                       ## which of its kind's shapes
+	var v := -1                      ## which of its kind's shapes; -1: not said yet
+	var ends := Vector2i.ZERO        ## how it ends on its left and its right: with a post of its own, or against what stands there (joinery.gd)
+	var mesh: Mesh                   ## what is drawn of it
 	var id := 0
 	var at := Vector3.ZERO
 	var X := Transform3D.IDENTITY
@@ -229,7 +231,14 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
+	return Joinery.shape(k, v) if Joinery.knows(k) else Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
+
+## What is drawn of a piece: laid out for its width and for what it meets, if it is one of those (joinery.gd).
+static func mesh_of(p: Piece) -> ArrayMesh:
+	return Joinery.shape(p.k, p.v, p.K.cut, p.ends.x, p.ends.y) if Joinery.knows(p.k) else shape_of(p.k, p.v)
+
+## Whether the card has to cut a piece: what the joinery lays out for its width only where a slope lies over it.
+static func to_cut(k: String, c: Fit.Cut) -> bool: return c != null and (not Joinery.knows(k) or c.top.x < 98.0 or c.top.z < 98.0)
 
 ## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
 static func shape_name(k: String, v := 0) -> String:
@@ -555,9 +564,10 @@ static func fill(only := Callable()) -> int:
 # ---------------------------------------------------------------- laying and taking
 
 ## Lays a piece; null when nothing would hold it.
-static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, cut: Fit.Cut = null) -> Piece:
+static func place(k: String, x: float, y: float, z: float, a := 0.0, open := 0, cut: Fit.Cut = null, v := -1) -> Piece:
 	if not KIND.has(k): return null
 	var p := make(k, x, y, z, a, cut)
+	p.v = v
 	p.open = open
 	p.h = hold(p)
 	if p.h <= 0.0: return null
@@ -571,7 +581,7 @@ static func _put(p: Piece) -> void:
 	version += 1
 	p.id = _uid
 	_uid += 1
-	p.v = which(p.K, p.x, p.y, p.z)
+	if p.v < 0 or p.v >= p.K.vars: p.v = which(p.K, p.x, p.y, p.z) if _reading else Looks.which(p.K, p.X, near(p.x, p.z, 3.2))
 	p.slot = _slot(p)
 	p.rests = rests_on_ground(p)
 	if p.rests and p.slot < 0:
@@ -598,11 +608,13 @@ static func _put(p: Piece) -> void:
 	Snap.add(p)
 	_down_to_earth(p)
 	_solid(p)
-	_draw(p)
-	_round(p)
 	if p.k in ON_GROUND:
 		_ground_new = true
 		_bare.append(p.at)
+	if _reading: return
+	p.ends = Joinery.meets(p, near(p.x, p.z, 1.6))
+	_draw(p)
+	_round(p)
 	if p.K.thing == "": _spread(p)
 
 static func _drop(p: Piece) -> void:
@@ -684,8 +696,15 @@ static func save() -> Array: return parts.map(row)
 ## One piece as a save has it.
 static func row(p: Piece) -> Array:
 	var o := [p.k, snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001), snappedf(p.a, 0.0001), p.open]
-	if p.K.cut != null: o.append(p.K.cut.row())
+	o.append(p.K.cut.row() if p.K.cut != null else 0)
+	o.append(p.v)
 	return o
+
+static func _read(r: Array) -> Piece:
+	var p := make(r[0], r[1], r[2], r[3], r[4], Fit.read(r[6]) if r.size() > 6 and r[6] is Array else null)
+	p.open = int(r[5]) if r.size() > 5 else 0
+	if r.size() > 7: p.v = int(r[7])
+	return p
 
 ## Whether a piece is on its way down.
 static func falling(id: int) -> bool: return _falls.any(func(f: Dictionary) -> bool: return f.p.id == id)
@@ -705,12 +724,11 @@ static func put_back(L: Array) -> Dictionary:
 		going = false
 		for q: Array in left.duplicate():
 			var r: Array = q[1]
-			var p := make(r[0], r[1], r[2], r[3], r[4], Fit.read(r[6]) if r.size() > 6 else null)
+			var p := _read(r)
 			p.h = hold(p)
 			if p.h <= 0.0:
 				if not force: continue
 				p.h = 1.0      # it stood: a rule that has changed since does not take it from him
-			p.open = int(r[5])
 			_put(p)
 			p.pop = 0.0
 			_pops.append(p)
@@ -727,14 +745,24 @@ static func arnors_roof() -> Array:
 	for f in frame: o.append([f.k, snappedf(f.x, 0.001), snappedf(f.y, 0.001), snappedf(f.z, 0.001), snappedf(f.a, 0.0001), 0])
 	return o
 
+static var _reading := false      ## a save is being read: what each piece meets is looked at once all of them stand
+
 static func load_saved(a: Array) -> void:
 	clear()
+	_reading = true
+	var old: Array[Piece] = []
 	for q: Array in a:
 		if q.size() < 5 or not KIND.has(q[0]): continue
-		var p := make(q[0], q[1], q[2], q[3], q[4], Fit.read(q[6]) if q.size() > 6 else null)
+		var p := _read(q)
 		if p.k == "ridge" and frame and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
-		p.open = int(q[5]) if q.size() > 5 else 0
+		if p.v < 0: old.append(p)
+		if p.v < 0 and p.K.fam in ["W", "E"] and p.K.cut == null: _part(p)
 		_put(p)
+	_reading = false
+	Looks.agree(old)
+	for p in parts: p.ends = Joinery.meets(p, near(p.x, p.z, 1.6))
+	for p in parts: if not p.rid.is_valid(): _draw(p)
+	for p in parts: if p.k == "floorP" or p.K.fam == "R": _round(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0
 	for p in parts:
 		if p.rests and p.K.thing == "": _spread(p)
@@ -743,12 +771,20 @@ static func load_saved(a: Array) -> void:
 		p.h = maxf(p.h, 1.0)
 		p.d.h = p.h
 
+## Two walls of an old save stood half in each other: the later one ends now where the first begins.
+static func _part(p: Piece) -> void:
+	var c := Fit.at(p.K, p.at, p.a, near(p.x, p.z, 3.2), true)
+	if c == null or c == Fit.NO: return
+	p.K = Fit.kind(p.k, c)
+	_fit_boxes(p)
+
 # ---------------------------------------------------------------- what stops him, what he stands on
 
 static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, top: float) -> void:
 	var w := [a.x, a.z, b.x, b.z, thick, p.y + top, p.y + foot, 1 if p.K.fam == "E" else 0]
 	p.walls.append(w)
 	Things.add_wall(w)
+	TheirGround.set_by(w, true)
 
 static func _solid(p: Piece) -> void:
 	for w: Array in p.K.w:
@@ -764,7 +800,9 @@ static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)
 
 static func _unsolid(p: Piece) -> void:
-	for w in p.walls: Things.drop_wall(w)
+	for w in p.walls:
+		Things.drop_wall(w)
+		TheirGround.set_by(w, false)
 	p.walls = []
 
 ## What a man can stand on under him: the highest that is no higher than a step above his feet; -1e9: nothing laid.
@@ -894,6 +932,36 @@ static func ray(p: Piece, o: Vector3, d: Vector3, t0: float, t1: float, r: float
 		best = minf(best, a)
 	return best
 
+## The same on what is drawn of it, and not on its boxes: between two rails of a fence the look goes on. For what he takes down (Builder.wreck): what glows is what lies under the cross (Robin, 2026-12-29).
+static func touch(p: Piece, o: Vector3, d: Vector3, most: float) -> float:
+	if p.mesh == null: return ray(p, o, d, 0.0, most, 0.0)
+	var t := _touch(p.mesh, p.X * Fit.stretch(p.K), p.K.cut if to_cut(p.k, p.K.cut) else null, Joinery.knows(p.k), o, d, most)
+	if p.K.corner == 3: t = minf(t, _touch(p.mesh, p.X * Fit.other_half(p.K), p.K.cut, false, o, d, most))
+	if p.leaf_rid.is_valid(): t = minf(t, _touch(shape_of("leaf"), _leaf_at(p), null, false, o, d, most))
+	if p.crest.is_valid(): t = minf(t, _touch(Fit.crest_shape(p.K, p.id), p.X * Fit.crest(p.K), null, false, o, d, most))
+	if p.k == "found": for i in p.more.size(): t = minf(t, _touch(shape_of(p.k, (p.v + i + 1) % p.K.vars), p.X.translated(Vector3(0, -1.0 - i, 0)), null, false, o, d, most))
+	if p.k == "floorP": t = minf(t, ray(p, o, d, 0.0, most, 0.0))
+	return t
+
+static func _touch(m: Mesh, X: Transform3D, c: Fit.Cut, only_top: bool, o: Vector3, d: Vector3, most: float) -> float:
+	var tri := m.generate_triangle_mesh()
+	if tri == null: return 1e9
+	var inv := X.affine_inverse()
+	var from := inv * o
+	var way := (inv.basis * d).normalized()
+	for i in 8:
+		var hit := tri.intersect_ray(from, way)
+		if hit.is_empty(): return 1e9
+		var q: Vector3 = hit.position
+		var off := c != null and (q.y > c.top.x + c.top.y * q.x or q.y > c.top.z + c.top.w * q.x or not only_top and (q.x < c.x0 or q.x > c.x1 or q.z < c.z0 or q.z > c.z1))
+		if not off:
+			var t := (X * q - o).dot(d)
+			return t if t <= most else 1e9
+		from = q + way * 0.004
+	return 1e9
+
+static func _leaf_at(p: Piece) -> Transform3D: return Transform3D(Basis(Vector3.UP, p.a - p.swung * 1.52), p.X * Vector3(-0.51, 0, 0.03))
+
 static func fire_id(p: Piece) -> String: return "h%.1f%.1f" % [p.x, p.z]
 
 ## His fires that burn: where, how large, and whether he can cook there.
@@ -918,7 +986,8 @@ static func _instance(m: Mesh, cut := false) -> RID:
 
 static func _draw(p: Piece) -> void:
 	if it == null: return
-	p.rid = _instance(Data.mesh("yardShed") if p.k == "slip" else shape_of(p.k, p.v), p.K.cut != null or p.k == "floorP")
+	p.mesh = Data.mesh("yardShed") if p.k == "slip" else mesh_of(p)
+	p.rid = _instance(p.mesh, to_cut(p.k, p.K.cut) or p.k == "floorP")
 	if p.k == "slip": p.more.append(_instance(Data.mesh("yardWays")))      # it follows the slope of the shore, the lean-to stands upright
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
@@ -947,11 +1016,11 @@ static func _undraw(p: Piece) -> void:
 static func _shown_so(p: Piece) -> void:
 	if not p.rid.is_valid(): return
 	for r: RID in [p.rid] + (p.more if p.K.corner == 3 else []):
-		if p.K.cut != null: _cut_so(r, p.K.cut)
+		if to_cut(p.k, p.K.cut): _cut_so(r, p.K.cut, Joinery.knows(p.k))
 	if p.k == "floorP": RenderingServer.instance_geometry_set_shader_parameter(p.rid, "reach", Vector4(p.deep[0], p.deep[1], p.deep[2], p.deep[3]))
 
-static func _cut_so(r: RID, c: Fit.Cut) -> void:
-	RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", c.box())
+static func _cut_so(r: RID, c: Fit.Cut, only_top := false) -> void:
+	if not only_top: RenderingServer.instance_geometry_set_shader_parameter(r, "cutBox", c.box())
 	RenderingServer.instance_geometry_set_shader_parameter(r, "cutTop", c.top)
 
 static func _courses(p: Piece) -> int:
@@ -1007,6 +1076,14 @@ static func _lean(p: Piece) -> void:
 
 ## A piece laid or gone: whose posts stand at the shared corners, and where two slopes meet at the top now.
 static func _round(p: Piece) -> void:
+	if p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "E" or p.k == "found":      # its post serves the wall beside it, or that one needs its own again
+		for q in near(p.x, p.z, 2.4):
+			if q == p or q.K.fam != "W" and q.K.fam != "E" or not q.rid.is_valid(): continue
+			var e := Joinery.meets(q, near(q.x, q.z, 1.6))
+			if e == q.ends: continue
+			q.ends = e
+			q.mesh = mesh_of(q)
+			RenderingServer.instance_set_base(q.rid, q.mesh.get_rid())
 	if p.k == "floorP" or p.K.fam == "W" or p.K.fam == "P" or p.K.fam == "B":
 		for q in near(p.x, p.z, 3.2):
 			if q.k != "floorP" or q == p: continue
@@ -1061,8 +1138,8 @@ static func _pose(p: Piece) -> void:
 
 # ---------------------------------------------------------------- where he looks (snap.gd)
 
-static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0) -> Snap.Sight:
-	return Snap.look(o, d, him, reach)
+static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0, truly := false) -> Snap.Sight:
+	return Snap.look(o, d, him, reach, truly)
 
 static func aim(k: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vector3, a: Variant = null, free := false, was: Snap.Ghost = null, row: Piece = null) -> Snap.Ghost:
 	return Snap.aim(k, at, o, d, him, a, free, was, row)
@@ -1084,6 +1161,7 @@ var ghost: Ghosts
 
 static func start(main: Node3D = null) -> void:
 	if KIND.is_empty(): _read_kinds()
+	TheirGround.start()
 	version += 1
 	parts = []
 	pieces = []
@@ -1111,10 +1189,11 @@ static func start(main: Node3D = null) -> void:
 	_warm = []
 	_coming = ""
 	for k in LIST:
-		if not OURS.has(k): for v in KIND[k].vars: _warm.append("piece.%s.%d" % [k, v])
+		if not OURS.has(k): for v in KIND[k].vars: _warm.append("%s.%s.%d" % ["joined" if Joinery.knows(k) else "piece", k, v])
 	_warm.append("piece.leaf.0")
 
 func _exit_tree() -> void:
+	TheirGround.start()
 	for p in parts: _undraw(p)
 	for f in _falls:
 		if f.has("rid"): RenderingServer.free_rid(f.rid)
@@ -1212,9 +1291,9 @@ static func _fall(f: Dictionary, dt: float) -> bool:
 	var p: Piece = f.p
 	if it == null: return true
 	if not f.has("rid"):
-		f.rid = _instance(shape_of(p.k, p.v), p.K.cut != null or p.k == "floorP")
+		f.rid = _instance(p.mesh if p.mesh else shape_of(p.k, p.v), to_cut(p.k, p.K.cut) or p.k == "floorP")
 		RenderingServer.instance_set_transform(f.rid, p.X)
-		if p.K.cut != null: _cut_so(f.rid, p.K.cut)
+		if to_cut(p.k, p.K.cut): _cut_so(f.rid, p.K.cut, Joinery.knows(p.k))
 		var q := p.id * 2.4
 		f.w = Vector3(sin(q) * 1.5, sin(q * 1.7) * 0.5, cos(q) * 1.5)
 		f.v = Vector3(sin(q * 3.1) * 0.7, 0, cos(q * 3.1) * 0.7)
