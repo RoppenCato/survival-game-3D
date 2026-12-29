@@ -249,7 +249,7 @@ func _gives_way() -> Variant:
 	var on := e.dot(u)
 	var aside := e.dot(right)
 	if on < -0.3 or on > 2.8 or absf(aside) > 1.0 or _has_end and mate == self: return null
-	if order.k == "wall" and on > 0.8 and FellowWall.men.has(self): return null      # the wall goes before him by itself; aside only when he is upon them
+	if order.k == "wall" and (on > 0.8 or absf(aside) > 0.5) and FellowWall.men.has(self): return null      # the wall goes before him by itself; aside only when he is upon them
 	var to := here() + u * 1.6
 	for s: float in ([1.0, -1.0] if aside >= 0.0 else [-1.0, 1.0]):
 		var p := at + u * on + right * s * 1.35
@@ -351,6 +351,9 @@ func _out_of_the_way(dt: float) -> void:
 
 func plan(dt: float) -> Array:
 	_noise(dt)
+	if order.k != "door" and (b.st == "wind" or b.st == "strike"):      # the door is in: his stroke at it is over too
+		b.st = "graze"
+		b.a = {}
 	var help: Variant = _helping(dt)
 	if help != null: return help
 	var end: Variant = _other_end(dt)

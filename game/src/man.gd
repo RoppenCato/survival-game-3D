@@ -341,14 +341,14 @@ static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> 
 		return
 	m.go = b.v
 	m.side = b.sv
-	var calm: bool = b.calm()
+	var calm: bool = b.calm() and b.up <= 0.0      # in a shield wall the shield is up before anybody is there to fight
 	var A: Dictionary = b.a
 	var wind: bool = b.st == "wind" and not A.is_empty()
 	var hit: bool = b.st == "strike" and not A.is_empty()
 	var struck: bool = not o.is_empty() and o.n == "hit"
 	var moving := Vector2(m.go, m.side).length()
 	var fast := moving > 3.4
-	if not calm and not h.down: m.look = h.p + Vector3(0, 1.45, 0)
+	if not b.calm() and not h.down: m.look = h.p + Vector3(0, 1.45, 0)
 	if not calm: m.laden = 0.7
 	m.puff = 1.0 if calm else 2.6 if w == "twin" else 1.7
 	if struck: m._struck(o)

@@ -64,14 +64,20 @@ func crowd() -> Array:
 func floor_at(p: Vector3) -> float: return maxf(Frost.bed(p.x, p.z), Build.deck(p.x, p.z, p.y))
 func under(x: float, z: float) -> float: return maxf(Frost.bed(x, z), Build.deck(x, z, b.p.y))
 
+var _had := false                 ## he had somebody to fight a moment ago
 func think(dt: float) -> Array:
 	_keep_apart(dt)
-	if mark() != null: return at_him(dt)
+	if mark() != null:
+		_had = true
+		return at_him(dt)
+	if _had and (b.st == "wind" or b.st == "strike"): b.st = "close"      # and the stroke that was meant for him with it (one stood frozen in his); at a door he hews without a foe, and goes on
+	_had = false
 	if b.st == "close" or b.st == "rest" and b.t < 0.0 or b.st == "rouse" and b.t < -1.0:      # nobody is left to fight: his arms sink
 		b.st = "graze"
 		b.a = {}
 		b.up = 0.0
 		b.side = 0.0
+	if b.st == "graze": b.up = 0.0      # who stands in a wall lifts it again at once (plan)
 	return plan(dt)
 
 ## What he does when there is nobody to fight.
