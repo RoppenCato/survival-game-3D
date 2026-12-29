@@ -34,7 +34,7 @@ def lane(n, long, tall=1., wide=1.):
 
 
 w = Water('north', seed=11, way=[0, -1], next={'south': 'home'}, season='winter', sun=.12, sun_turn=35., deep=[.62, .80], fair=0., smoke=.42, blue=.9, warm=0., snow=1., sea_ice=False, wind=.55, fells=40., region='north',
-          weather={'winter': [['clear', .30], ['fair', .22], ['grey', .10], ['snow', .38]]}, packs=[])
+          weather={'winter': [['clear', .30], ['fair', .22], ['grey', .10], ['snow', .38]]}, packs=[0], beasts={'deer': [[0, 16]]})      # reindeer on the heath and the snow; wolves hunt by night on Kaldey, and nowhere near the town (ch1.gd)
 k = w.island('kaldey', 'big', north.OUT, ragged=0., rough=0.)
 K = north.kaldey(k.x, k.z)
 k.H, k.C = K['H'], K['C']
@@ -290,8 +290,12 @@ w.about['lamps'] = .85                                                    # how 
 north_hall.furnish(w)
 for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', -1.2, 27.6, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9), ('tussar', -2.6, 30.4, 5)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)      # warmhall: before a man's log by the great fire; tussar: among Mosa's family
 
-w.v['smokes'] = [q for i, q in enumerate(w.v['smokes']) if (i * 7) % 20 < 9 or np.hypot(q['x'] - 10, q['z'] + 40) > 130]      # not every hearth smokes at the same time: they stood like a row of pillars
-w.v['shafts'] = []                                                      # the sun does not reach in at the smoke holes here
+def thin(w):
+    """Not every hearth smokes at the same time: they stood like a row of pillars."""
+    w.v['smokes'] = [q for i, q in enumerate(w.v['smokes']) if (i * 7) % 20 < 9 or np.hypot(q['x'] - 10, q['z'] + 40) > 130]
+
+
+w.last = [thin]
 
 
 def shade(cell=4, n=40, rise=5.6, sets=21.):

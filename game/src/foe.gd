@@ -689,7 +689,7 @@ func _go(dt: float) -> void:
 		_paces += q * dt
 		if _paces > 1.2:
 			_paces = 0.0
-			Bits.it.step(p.x, p.z, yaw, 1.0, q)
+			if not Rime.on: Bits.it.step(p.x, p.z, yaw, 1.0, q)      # his tracks in the north: rime.gd
 
 const DAZED := 1.5         ## a boar that has run its head into a tree or a stone stands so long, not knowing where it is
 

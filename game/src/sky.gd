@@ -265,7 +265,7 @@ static func tick(dt: float, jump := false) -> void:
 ## The nights are dark (Robin, 2026-12-28: "It needs to be darker at night, to encourage using light sources"). What the moon and the sky lay on the land is made less here, and bluer, after the weather has had its say: he sees the
 ## ground a few steps before him, and trees as shapes. The sky itself, the stars and the water keep more of theirs, so that the trees stand dark against them and he finds his way. What burns is untouched. The numbers are mine.
 const DARK := {"sky": 0.26, "moon": 0.32, "far": 0.72, "blue": Vector3(0.66, 0.90, 1.28)}      ## what is left of the light from above, of the moon's, and of the sky's own colours
-const SNOWLIT := 0.36      ## where snow always lies (the north) the ground gives so much more back at night, that he and what walks there stand as clear shapes against it (Angus, GD, 2026-12-29); the sky keeps what it had
+const SNOWLIT := 0.55      ## where snow always lies (the north) the ground gives so much more back at night, that he and what walks there stand as clear shapes against it (Angus, GD, 2026-12-29); the sky keeps what it had
 static func _darken(L: Dictionary) -> void:
 	if L.n <= 0.0: return
 	var n: float = L.n * (1.0 - 0.8 * now.F)      # lightning is as bright as ever
