@@ -69,10 +69,12 @@ const ARM := {
 const THROUGH := {"shield": 0.2, "bare": 0.5}      ## what goes through a guard
 const COST := {"heavy": 12.0, "dash": 14.0, "bash": 14.0, "block": 10.0, "block_bare": 18.0}
 const BASH := {"reach": 1.65, "cd": 0.75, "d": 0.35, "kick": 0.85, "kick_d": 4.0, "throw": 5.5, "stagger": 0.55}
-const BOW := {"draw": 1.5, "speed": 42.0, "drop": 7.0, "d": 30.0, "flint": 1.25}
-const CROSS := {"speed": 64.0, "drop": 4.0, "d": 52.0}      ## loaded in STROKE.loadCross, and then it waits
+## sure: so far it comes to where the mark points, drawn full; beyond that it falls below it. (Robin, 2026-12-29: "the arrow should go more straight than it does now. Its too bendy": it was 42 m/s and
+## a drop of 7, and it was sent in an arc to 90 m whenever nothing nearer lay under the mark.)
+const BOW := {"draw": 1.5, "speed": 66.0, "drop": 4.0, "sure": 45.0, "d": 30.0, "flint": 1.25}
+const CROSS := {"speed": 82.0, "drop": 3.0, "sure": 60.0, "d": 52.0}      ## loaded in STROKE.loadCross, and then it waits
 ## What leaves his hand: the spear with the right button held (Robin, 2026-12-28), the throwing axe always. m: how much harder than a blow with it. It is never lost (Lying.stuck).
-const THROW := {"spear": {"speed": 25.0, "drop": 8.0, "m": 2.6, "cost": 8.0, "stroke": "throwSpear"}, "throw": {"speed": 20.0, "drop": 9.0, "m": 1.0, "cost": 6.0, "stroke": "throwAxe", "spin": 15.0}}
+const THROW := {"spear": {"speed": 27.0, "drop": 10.0, "sure": 22.0, "m": 2.6, "cost": 8.0, "stroke": "throwSpear"}, "throw": {"speed": 20.0, "drop": 12.0, "sure": 15.0, "m": 1.0, "cost": 6.0, "stroke": "throwAxe", "spin": 15.0}}
 ## A blow out of a leap costs three times the breath (Robin, 2026-12-28) and bites so much harder; `most`: so far it carries him to whom he means.
 const LEAP := {"cost": 3.0, "m": 2.5, "most": 2.6, "least": 0.17}
 const HELD := ["sword", "spear", "great", "long"]      ## with these the button held winds up a heavy blow
@@ -873,21 +875,6 @@ static func _thing(n: String) -> MeshInstance3D:
 	m.extra_cull_margin = 2.0
 	return m
 
-## Where the middle of the picture points: the first beast or ground along it.
-static func _sight() -> Vector3:
-	var c: Camera3D = Main.it.cam
-	var d := -c.global_basis.z
-	var a := c.global_position
-	var t := 3.0
-	while t < 90.0:
-		var b := c.global_position + d * t
-		var m: Variant = Beasts.met(a, b, 0.1)
-		if m: return a.lerp(b, m.t)
-		if b.y < Land.height(b.x, b.z): return b
-		a = b
-		t += 1.2
-	return a
-
 static func _loose() -> void:
 	var h: Hero = Main.it.hero
 	var s: Dictionary = Play.S
@@ -901,8 +888,7 @@ static func _loose() -> void:
 	var k := draw
 	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
 	var p: Vector3 = h.p + f * 0.75 + Vector3(-f.z, 0, f.x) * 0.10 + Vector3(0, 1.45, 0)
-	var speed: float = BOW.speed * (0.55 + 0.45 * k)
-	var v := _toward(p, _sight(), speed, BOW.drop)
+	var v := Flight.strayed(Flight.toward(p, Flight.mark(h), BOW.speed * (0.55 + 0.45 * k), BOW.drop, BOW.sure * (0.4 + 0.6 * k)), k)
 	var flint := _one_arrow()
 	var it_: String = "flintArrow" if flint else "arrow"
 	_send({"p": p, "v": v, "g": BOW.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": BOW.d * (0.22 + 0.78 * k * k) * item(in_hand()).get("pw", 1.0) * (BOW.flint if flint else 1.0), "full": k > 0.96, "it": it_})
@@ -910,12 +896,6 @@ static func _loose() -> void:
 	Fight.ask(UI, "dirty")
 	Snd.say("shoot", 0.55 + 0.4 * k)
 	Main.it.hero.act("bow_shoot", {"from": 0.18, "to": 0.52, "dur": 0.32, "hit": 2.0, "face": true, "k": 40.0, "slow": 0.6})
-
-## The way it must leave so that it comes to the place aimed at.
-static func _toward(p: Vector3, to: Vector3, speed: float, drop: float) -> Vector3:
-	var v := (to - p).normalized() * speed
-	v.y += drop * p.distance_to(to) / speed / 2.0
-	return v
 
 ## One out of the quiver, of flint while there is any.
 static func _one_arrow() -> bool:
@@ -935,7 +915,7 @@ static func _loose_bolt() -> void:
 	var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
 	var p: Vector3 = h.p + f * 0.80 + Vector3(-f.z, 0, f.x) * 0.12 + Vector3(0, 1.46, 0)
 	var flint := _one_arrow()
-	_send({"p": p, "v": _toward(p, _sight(), CROSS.speed, CROSS.drop), "g": CROSS.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": CROSS.d * (BOW.flint if flint else 1.0), "full": true, "hard": 1.6,
+	_send({"p": p, "v": Flight.strayed(Flight.toward(p, Flight.mark(h), CROSS.speed, CROSS.drop, CROSS.sure)), "g": CROSS.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": CROSS.d * (BOW.flint if flint else 1.0), "full": true, "hard": 1.6,
 		"it": "flintArrow" if flint else "arrow", "as": "bolt"})
 	cocked = 0.0
 	Fight.ask(UI, "dirty")
@@ -975,7 +955,7 @@ static func throw_it() -> void:
 	if not tire(T.cost): return
 	wind = 0.0
 	var what: String = in_hand()
-	var to := _throw_mark()
+	var to := _throw_mark(T)
 	_face(_way_to(to.x, to.z))
 	var s: Dictionary = STROKE[T.stroke]
 	_spoke = true
@@ -984,22 +964,24 @@ static func throw_it() -> void:
 		"done": func() -> void: _face(null)}))
 
 ## Where a throw goes: the beast or the man under the mark, or a little beside it; else the ground there.
-static func _throw_mark() -> Vector3:
+static func _throw_mark(T: Dictionary) -> Vector3:
+	var h: Hero = Main.it.hero
 	var c: Camera3D = Main.it.cam
 	var o := c.global_position
 	var d := -c.global_basis.z
 	var best: Foe = null
-	var m := 0.11 if rmb else 0.32      # thrown without aiming, it finds whoever stands before him
+	var m := 1.0
 	for q: Foe in Beasts.list:
-		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.d > 30.0: continue
+		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.d > T.sure * 1.1: continue
+		var wide := 0.11 if rmb else lerpf(0.32, 0.11, smoothstep(5.0, 12.0, q.d))      # thrown without aiming, it finds whoever stands before him
 		var e: Vector3 = q.p + Vector3(0, q.K.tall * 0.66, 0) - o
 		if e.dot(d) < 0.5: continue
 		var a: float = e.angle_to(d) - q.K.r / maxf(1.0, e.length())
-		if a < m:
-			m = a
+		if a / wide < m:
+			m = a / wide
 			best = q
-	if best == null: return _sight()
-	var t: float = best.d / 22.0
+	if best == null: return Flight.mark(h)
+	var t: float = best.d / T.speed
 	return best.p + Vector3(0, best.K.tall * 0.66, 0) + Vector3(sin(best.yaw), 0, cos(best.yaw)) * best.v * t * 0.8
 
 static func _let_fly(what: String, T: Dictionary) -> void:
@@ -1014,8 +996,9 @@ static func _let_fly(what: String, T: Dictionary) -> void:
 	var p: Vector3 = g.global_position if g else h.p + Vector3(0, 1.6, 0)
 	p = Vector3(p.x, maxf(p.y, h.p.y + 1.35), p.z) + f * 0.35
 	var A := arm(what)
-	var to := _throw_mark()
-	_send({"p": p, "v": _toward(p, to, T.speed, T.drop), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)})
+	var v := Flight.toward(p, _throw_mark(T), T.speed, T.drop, T.sure)
+	v *= 1.0 - 0.25 * smoothstep(0.35, 1.0, asin(clampf(v.y / T.speed, -1.0, 1.0)))      # up into the sky no arm throws as hard
+	_send({"p": p, "v": Flight.strayed(v), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)})
 	Snd.say(_either("throw_axe" if T.has("spin") else "throw_spear", "swish"), 1.3, 0.9)
 	Play.wear()
 	Fight.ask(UI, "dirty")
@@ -1043,6 +1026,7 @@ static func _send(o: Dictionary) -> void:
 const SEEN := 1.35         ## an arrow in the air is drawn so much larger than it is: at its true size nobody saw it (Robin, 2026-12-28)
 
 static func _pose_of(o: Dictionary) -> Transform3D:
+	if o.has("spent"): return Transform3D(o.B, o.p)
 	if o.get("spin", 0.0) > 0.0: return _tumbling(o.p, o.v, -o.spin * o.t)
 	var X := _shaft(o.p, o.v)
 	return X if o.has("own") else X * Transform3D(Basis.from_scale(Vector3.ONE * SEEN), Vector3.ZERO)
@@ -1071,10 +1055,10 @@ static func _streaks(real: float) -> void:
 	for s: Dictionary in _trails:
 		if s.k <= 0.0: continue
 		var o: Dictionary = s.by
-		if o.has("over"): s.k = maxf(0.0, s.k - real * 3.5)
+		if o.has("over") or o.has("spent"): s.k = maxf(0.0, s.k - real * 3.5)
 		else:
 			s.b = o.p
-			s.a = o.p - (o.v as Vector3).normalized() * minf(o.start.distance_to(o.p), (o.v as Vector3).length() * (0.16 if o.has("own") else 0.27))
+			s.a = o.p - (o.v as Vector3).normalized() * minf(o.start.distance_to(o.p), (o.v as Vector3).length() * (0.16 if o.has("own") else 0.15))
 		s.m.visible = s.k > 0.0 and s.has("b") and s.a.distance_to(s.b) > 0.05
 		if not s.m.visible: continue
 		s.mat.set_shader_parameter("a", s.a)
@@ -1114,28 +1098,45 @@ static func _fly(dt: float) -> void:
 				a.m.queue_free()
 				_arrows.remove_at(i)
 			continue
-		if _one_step(a, dt) or a.t > 6.0:
-			a.over = true
-			if a.has("own"):      # what he threw is never lost: it lies or stands where it came to
-				a.m.queue_free()
-				_arrows.remove_at(i)
-				Lying.stuck(a.it, a.p, a.get("stands"))
-			elif not a.has("stuck"):
-				if not a.has("in"): a.m.queue_free()
-				_arrows.remove_at(i)
+		if a.has("rest"):      # it settles as it lies
+			a.rest.t += dt / 0.14
+			a.m.global_transform = (a.rest.from as Transform3D).interpolate_with(a.rest.to, smoothstep(0.0, 1.0, minf(1.0, a.rest.t)))
+			if a.rest.t < 1.0: continue
+			a.p = a.rest.to.origin
+			a.stands = a.rest.to.basis
+			a.erase("rest")
+			if not a.has("own"):
+				a.stuck = true
+				a.t = 1.0
+				a.over = true
+				continue
+		elif not _one_step(a, dt) and a.t < 9.0: continue
+		if a.has("rest"): continue
+		a.over = true
+		if a.has("own"):      # what he threw is never lost: it lies or stands where it came to
+			a.m.queue_free()
+			_arrows.remove_at(i)
+			Lying.stuck(a.it, a.p, a.get("stands"))
+		elif not a.has("stuck"):
+			if not a.has("in"): a.m.queue_free()
+			_arrows.remove_at(i)
 
 ## An arrow flies on for one frame. True when it has come to something.
 static func _one_step(a: Dictionary, dt: float) -> bool:
+	# the whole way it flew is looked at, from his own chest on: an arrow never skips a wall
 	var was: Vector3 = a.p
+	var s0: Vector3 = a.from if a.from != null else was
+	a.from = null
 	a.v.y -= a.g * dt
 	a.p += a.v * dt
+	if a.has("spent"): a.B = (Basis(a.round, -a.spins * dt) * (a.B as Basis)).orthonormalized()
 	var u: Vector3 = a.v.normalized()
 	a.m.global_transform = _pose_of(a)
-	if a.has("foe"):
-		if _at_him(a, was): return true
-	elif not a.has("spent"):
+	if a.has("foe") and _at_him(a, was): return true
+	var s := Flight.hits(s0, a.p)
+	if not a.has("foe") and not a.has("spent"):
 		var m: Variant = Beasts.met(was, a.p, 0.10 if a.has("own") else 0.0)
-		if m:
+		if m and (s.is_empty() or s0.distance_to(was.lerp(a.p, m.t)) < s0.distance_to(s.at)):
 			a.p = was.lerp(a.p, m.t)
 			if a.has("own"):
 				_thrown_in(a, m.b, u)
@@ -1143,35 +1144,58 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 			_arrow_in(a, m.b, u)
 			return true
 	var sea := Sea.over(a.p.x, a.p.z, -1.0 if a.p.y < 1.0 else 1.0)
-	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1 and Ice.at(a.p.x, a.p.z) <= 0.0:
+	if a.p.y < sea and Land.height(a.p.x, a.p.z) < sea - 0.1 and Ice.at(a.p.x, a.p.z) <= 0.0 and (s.is_empty() or s.at.y < sea):
 		Bits.splash(a.p.x, a.p.z, 0.35)
 		Snd.at("splash", a.p, 0.4)
 		return true
-	# the whole way it flew is looked at, from his own chest on: an arrow never skips a wall
-	var s0: Vector3 = a.from if a.from else was
-	a.from = null
-	var end: Vector3 = a.p
-	var n := maxi(1, ceili(s0.distance_to(end) / 0.12))
-	for i in range(1, n + 1):
-		var q := s0.lerp(end, float(i) / n)
-		var what := _stops(q)
-		if what == "": continue
-		a.p = q
-		if a.has("own"):
-			_comes_to_rest(a, what, u)
-			return true
-		a.stuck = true
-		a.t = 0.0
-		a.m.scale = Vector3.ONE
-		var side := u.cross(Vector3.UP)
-		a.ax = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
-		a.m.global_position = q - u * (0.12 if what == "wood" else 0.18)
-		a.b = a.m.global_basis
-		a.p = a.m.global_position
-		Snd.at(_either("stick_" + what, "arrow"), q, 0.8 if what == "wood" else 0.4, 1.0 if what == "wood" else 0.8)
-		Bits.burst("chip" if what == "wood" else "dust", q, 4)
+	if s.is_empty(): return false
+	a.p = s.at
+	var stays: bool = s.what == "ground" or s.what == "wood" and not a.has("spent")
+	if stays and not a.has("spent") and a.has("own"): stays = Flight.in_reach(s.at)
+	if not stays:      # stone turns it away, so does a roof; and what he threw does not hang where he cannot come to it
+		a.leaps = int(a.get("leaps", 0)) + 1
+		if a.leaps < 9:
+			_turned_away(a, s, u)
+			Flight.bounce(a, s)
+			return false
+	if a.has("spent"):
+		_lies_down(a, s.at)
+		return false
+	if a.has("own"):
+		_comes_to_rest(a, s.what, u)
 		return true
+	a.stuck = true
+	a.t = 0.0
+	a.over = true
+	a.m.scale = Vector3.ONE
+	var side := u.cross(Vector3.UP)
+	a.ax = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
+	a.m.global_position = s.at - u * (0.12 if s.what == "wood" else 0.18)
+	a.b = a.m.global_basis
+	a.p = a.m.global_position
+	Snd.at(_either("stick_" + s.what, "arrow"), s.at, 0.8 if s.what == "wood" else 0.4, 1.0 if s.what == "wood" else 0.8)
+	Bits.burst("chip" if s.what == "wood" else "dust", s.at, 4)
 	return false
+
+## Iron on stone: a clang and sparks, the first time; wood and thatch give a knock.
+static func _turned_away(a: Dictionary, s: Dictionary, u: Vector3) -> void:
+	var first: bool = not a.has("spent")
+	if s.what == "stone" and first:
+		Snd.at("parry" if a.has("own") else "stone", s.at, 0.5 if a.has("own") else 0.6, 1.25)
+		Bits.burst("spark", s.at, 9 if a.has("own") else 5, 0.0, 0.8, s.n * 1.5)
+	else:
+		Snd.at("stone" if s.what == "stone" else "thud", s.at, 0.5 if first else 0.25, 1.4)
+		if first: Bits.burst("chip" if s.what == "wood" else "dust", s.at, 5, 0.0, 0.8, -u)
+
+## It has fallen and stays there, flat, where he can come to it.
+static func _lies_down(a: Dictionary, at: Vector3) -> void:
+	var h: Hero = Main.it.hero
+	var mid := (a.m.mesh as Mesh).get_aabb().get_center().y if a.m.mesh else 0.4
+	at = Flight.within_reach(at, h.p if a.has("own") else at)
+	var from: Transform3D = Transform3D(a.m.global_basis.orthonormalized(), a.p)
+	a.rest = {"from": from, "to": Flight.lies(at, from.basis, mid), "t": 0.0}
+	if not a.has("own"): a.m.scale = Vector3.ONE
+	Snd.at("thud", at, 0.35, 1.5)
 
 ## It strikes, and falls down beside the one it struck: nothing he threw runs away with a wounded beast.
 static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
@@ -1180,11 +1204,8 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	var opened := b.open > 0.0
 	var how := b.hurt(a.d * (1.5 if opened else 1.0) * randf_range(0.94, 1.06), a.p - u * 3.0, a.hard, {"sly": true, "him": true})
 	stat.dealt += maxf(0.0, was - maxf(0.0, b.hp))
-	a.spent = true
 	a.v = -u * 1.7 + Vector3(0, 2.3, 0)
-	a.g = 14.0
-	a.spin = 7.0
-	a.t = 0.0
+	Flight.let_fall(a)
 	if how == "held":
 		_told_of_shields()
 		Edge.strike(a.p, 0.0)
@@ -1196,15 +1217,9 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	Fight.ask(UI, "flash", ["mark"])
 	if how == "dead": _felled(b, false)
 
-## Where it stays: its point or its edge in the wood or the ground; one that has struck somebody lies flat.
+## Where it stays: its point or its edge in the wood or the ground.
 static func _comes_to_rest(a: Dictionary, what: String, u: Vector3) -> void:
 	var on := Bits.under(a.p)
-	if a.has("spent"):
-		var y := randf() * TAU
-		a.stands = Basis(Vector3(cos(y), 0, sin(y)), Vector3(-sin(y), 0, cos(y)), Vector3.DOWN)
-		a.p.y += 0.03
-		Snd.at("thud", a.p, 0.35, 1.5)
-		return
 	var axe: bool = a.get("spin", 0.0) > 0.0
 	a.stands = _tumbling(a.p, u, 0.35 if what == "wood" else 1.25).basis if axe else _shaft(a.p, u).basis
 	# so far back that its head is in it and the rest out
@@ -1214,16 +1229,6 @@ static func _comes_to_rest(a: Dictionary, what: String, u: Vector3) -> void:
 	a.p -= (a.stands as Basis).y * maxf(0.0, long - (0.10 if axe else 0.16)) if not axe or what != "wood" else (a.stands as Basis).y * long * 0.86 + u * 0.05
 	Snd.at(_either("stick_" + what, "arrow"), a.p, 1.0 if what == "wood" else 0.7, 0.8)
 	Bits.burst("chip" if what == "wood" else "dust" if on == "" else on, a.p + (a.stands as Basis).y * long, 6)
-
-static func _stops(q: Vector3) -> String:
-	if q.y < Frost.bed(q.x, q.z): return "ground"
-	for w: Array in Things.near(q.x, q.z):
-		if Vector2(w[0] - q.x, w[1] - q.z).length() < w[2] * 0.8 and q.y < w[3] and q.y > w[4]: return "wood"
-	for w: Array in Beasts.walls_near(q.x, q.z):
-		if q.y > w[5] or q.y < w[6]: continue
-		var c := Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(w[0], w[1]), Vector2(w[2], w[3]))
-		if c.distance_to(Vector2(q.x, q.z)) < w[4] + 0.15: return "wood"
-	return "wood" if Fight.ask(Build, "within", [q.x, q.y, q.z, 0.05]) else ""
 
 static func _at_him(a: Dictionary, was: Vector3) -> bool:
 	var h: Hero = Main.it.hero
@@ -1637,6 +1642,7 @@ static func tick(dt: float, real: float) -> void:
 	_watch(h, k, dt)
 	_hold_ready(h, I, k, dt)
 	_loads(h, k)
+	Flight.steady(h, dt)
 	_fly(dt)
 	_streaks(real)
 

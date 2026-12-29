@@ -9,10 +9,12 @@ const FAR := 45.0        ## shown within this
 
 static var _shown := {}  ## heap (its place in words) -> the node that shows it
 static var _look := 0.0  ## seconds until it is looked at what they lie on
+static var _young := {}  ## what he has just thrown (its place in words) -> so long yet until it can come back to his hand: thrown at his own feet it is seen there first
 
 static func start() -> void:
 	for k in _shown: if is_instance_valid(_shown[k].m): _shown[k].m.queue_free()
 	_shown = {}
+	_young = {}
 	_look = 0.0
 
 static func _list() -> Array:
@@ -46,6 +48,7 @@ static func stuck(it: String, at: Vector3, stands: Variant = null) -> void:
 	else: q.y = _ground(p)
 	while _list().any(func(o): return _key(o) == _key(q)): q.x += 0.02      # two in the very same place would be one
 	_list().append(q)
+	_young[_key(q)] = 0.7
 	while _list().size() > MOST: _gone(_list()[0])
 
 ## What he has thrown and not yet taken back.
@@ -62,7 +65,7 @@ static func _settle(q: Dictionary) -> void:
 	if q.x > Land.UNDER or Cave.inside(): return
 	if q.has("turn"):      # it stands in something; when that is gone it falls and lies
 		var o := Basis.from_euler(Vector3(q.turn[0], q.turn[1], q.turn[2])).y
-		if range(0, 7).any(func(i: int) -> bool: return Fight._stops(Vector3(q.x, q.y, q.z) + o * (i * 0.33 - 0.2)) != ""): return
+		if Flight.holds(Vector3(q.x, q.y, q.z), o): return
 		q.erase("turn")
 		_wake(q)
 	var p := Vector3(q.x, q.y, q.z)
@@ -131,8 +134,11 @@ static func tick(dt: float) -> void:
 	if _look < 0.0:
 		_look = 1.0
 		for q in l: _settle(q)
+	for k: String in _young.keys():
+		_young[k] -= dt
+		if _young[k] <= 0.0: _young.erase(k)
 	for q in l.duplicate():
-		if q.has("own") and Vector2(q.x - p.x, q.z - p.z).length() < 1.35 and q.y - p.y < 6.0 and q.y - p.y > -2.5 and Fight._can():
+		if q.has("own") and not _young.has(_key(q)) and Vector2(q.x - p.x, q.z - p.z).length() < 1.35 and q.y - p.y < 6.0 and q.y - p.y > -2.5 and Fight._can():
 			_back(q)
 			continue
 		var k := _key(q)
