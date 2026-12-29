@@ -21,6 +21,8 @@ static func material(kind: String, part: String) -> ShaderMaterial:
 ## How coarse the hide is, how the hair is cut and what the eyes are like, by kind.
 const LOOK := {
 	"troll_brute": {"skin": {"grain": 1.5, "rough": 1.0}, "hair": {"locks": 5.0}},
+	"troll_thurs": {"skin": {"grain": 0.55, "rough": 1.0}, "hair": {"locks": 7.0, "sway": 0.03}, "eye": {"iris": Color(0.55, 0.70, 0.76), "wide": 0.70, "pupil": 0.22, "gleam": Color(0.80, 0.92, 0.95)}},
+	"troll_jutul": {"skin": {"grain": 2.2, "rough": 0.7}, "hair": {"locks": 5.0, "sway": 0.02}, "eye": {"iris": Color(0.62, 0.66, 0.34), "wide": 0.74, "pupil": 0.20, "gleam": Color(0.86, 0.86, 0.50)}},
 	"troll_crawler": {"skin": {"grain": 3.0, "rough": 0.7}, "hair": {"locks": 3.0, "sway": 0.02}, "eye": {"iris": Color(0.70, 0.71, 0.64), "wide": 0.80, "pupil": 0.13, "rays": 0.12, "gleam": Color(0.92, 0.95, 0.80)}},
 }
 
@@ -53,10 +55,30 @@ static var KIND := {
 			_blow({"clip": "stamp", "wind": 0.80, "hit": 0.94, "end": 1.9, "how": "spot", "at": 0.45, "wide": 1.45, "from": 1.9, "off": 3.2, "crush": true, "d": 0.7, "w": 1.6, "rest": 0.3}),
 			_blow({"clip": "grab", "wind": 0.80, "hit": 1.02, "end": 2.1, "how": "grab", "reach": 3.2, "near": 0.9, "from": 3.3, "least": 1.3, "off": 0.8, "arc": 0.62, "d": 0.2, "w": 0.7, "cd": 9.0, "rest": 0.4}),
 			_blow({"clip": "lob", "wind": 1.85, "hit": 2.0, "end": 3.0, "how": "lob", "from": 24.0, "least": 7.5, "off": 0.5, "d": 0.9, "w": 1.0, "cd": 4.0, "crush": true, "rest": 0.4})]},
+	"thurs": {"n": "Rime-thurs", "foe": true, "boss": true, "troll": true, "firm": true, "hp": 1500.0, "dmg": 62.0, "see": 17.0, "r": 1.6, "len": 2.4, "tall": 9.8, "scale": 2.7, "big": 3.0, "far": 900.0, "wide": 2.2, "foot": 0.80, "over": 2.2, "slow": 2.0, "stand": 7.0,
+		"walk": 2.0, "run": 4.7, "trot": 2.1, "pace": [5.70, 9.38], "turn": 0.75, "aim": 0.55, "wait": [0.5, 1.6], "voice": "thurs", "knees": 230.0, "down": 6.5, "kneels": 1.15, "fire": 0.0, "day": true, "bears": 5.0, "hardens": 6.0, "falls": 6.0, "thuds": 3.95, "room": 26.0, "stone": 1.5, "tears": 1.55, "wades": 3.2, "atk": [
+			_blow({"clip": "slam", "wind": 2.30, "hit": 2.53, "end": 5.0, "how": "spot", "at": 5.6, "long": 6.0, "wide": 1.0, "big": 1.9, "least": 5.0, "from": 11.8, "off": 0.30, "crush": true, "d": 1.2, "w": 1.3, "rest": 0.6}),
+			_blow({"clip": "sweep", "wind": 1.85, "hit": 2.25, "end": 4.3, "how": "sweep", "reach": 11.6, "near": 4.4, "from": 11.0, "least": 4.6, "off": 1.0, "over": [-1.2, 1.6], "secs": [1.95, 2.62], "d": 0.85, "w": 1.1, "rest": 0.5}),
+			_blow({"clip": "stamp", "wind": 1.40, "hit": 1.62, "end": 3.1, "how": "spot", "at": 1.6, "side": 1.3, "wide": 1.75, "big": 1.6, "from": 3.9, "off": 3.2, "crush": true, "d": 0.8, "w": 1.6, "rest": 0.4}),
+			_blow({"clip": "swat", "wind": 1.30, "hit": 1.55, "end": 3.4, "how": "spot", "at": 4.9, "side": 0.9, "wide": 1.7, "big": 1.7, "from": 6.9, "least": 2.6, "off": 0.55, "crush": true, "d": 0.9, "w": 1.2, "rest": 0.5}),
+			_blow({"clip": "lob", "wind": 3.0, "hit": 3.23, "end": 4.7, "how": "lob", "from": 40.0, "least": 13.0, "off": 0.4, "d": 1.0, "w": 1.0, "cd": 7.0, "crush": true, "rest": 0.6})]},
+	"crawler": {"n": "Troll", "foe": true, "troll": true, "firm": true, "hands": true, "hp": 135.0, "dmg": 26.0, "see": 15.0, "r": 0.5, "len": 1.0, "tall": 1.35, "scale": 1.0, "wide": 0.55, "foot": 0.16, "over": 0.55, "slow": 0.55,
+		"solid": ["head", "chest", "spine1", "hips"], "feel": [["hips", "spine1", 0.22, 1.0, "body"], ["spine1", "chest", 0.25, 1.0, "body"], ["chest", "neck", 0.22, 1.1, "body"], ["neck", "head", 0.20, 1.6, "head"], ["head", "head", 0.24, 1.8, "head"],
+			["armL", "foreL", 0.12, 0.8, "arm"], ["foreL", "handL", 0.11, 0.8, "leg"], ["armR", "foreR", 0.12, 0.8, "arm"], ["foreR", "handR", 0.11, 0.8, "leg"], ["thiL", "shiL", 0.12, 0.8, "leg"], ["shiL", "footL", 0.11, 0.8, "leg"], ["thiR", "shiR", 0.12, 0.8, "leg"], ["shiR", "footR", 0.11, 0.8, "leg"]],
+		"walk": 1.15, "run": 5.0, "trot": 1.2, "pace": [0.92, 2.19], "turn": 4.6, "aim": 3.0, "wait": [0.2, 0.9], "voice": "crawler", "knees": 42.0, "down": 2.2, "fire": 1.0, "day": true, "bears": 1.6, "hardens": 2.4, "falls": 3.5, "room": 12.0, "atk": [
+			_blow({"clip": "bite", "wind": 0.55, "hit": 0.68, "end": 1.45, "how": "bite", "reach": 2.15, "from": 2.1, "off": 0.5, "arc": 0.55, "d": 1.0, "w": 1.3, "heavy": false, "rest": 0.35}),
+			_blow({"clip": "claw", "wind": 0.60, "hit": 0.75, "end": 1.40, "how": "sweep", "reach": 2.35, "near": 0.0, "from": 2.3, "off": 0.9, "over": [-1.2, 0.9], "secs": [0.63, 0.86], "d": 0.75, "w": 1.0, "heavy": false, "then": "bite", "rest": 0.25}),
+			_blow({"clip": "coil", "wind": 0.62, "hit": 0.63, "end": 0.66, "how": "leap", "from": 8.0, "least": 3.0, "off": 0.5, "d": 1.15, "w": 1.6, "cd": 3.5, "rest": 0.5})]},
 }
 
 ## One more, set out in the world. kind: brute, crawler, jutul, thurs. o: what Foe lets its maker say (once, den, home, leash, see, dm, wk, dummy) and `under`, a function that tells how high the ground is
 ## where he is not on the land's own (a built hall). Under the rock (Cave) he stands on the cave's floor by himself.
+static func one(kind: String, x: float, z: float, o := {}) -> Troll:
+	match kind:
+		"crawler": return TrollCrawler.new(kind, x, z, o)
+		"thurs": return TrollThurs.new(kind, x, z, o)
+	return Troll.new(kind, x, z, o)
+
 static func spawn(kind: String, x: float, z: float, o := {}) -> Foe:
 	return Beasts.make(kind, x, z, o)
 
@@ -65,12 +87,12 @@ static func spawn(kind: String, x: float, z: float, o := {}) -> Foe:
 ## What each says (docs/state/sound-names.md, "The trolls"): what happens, by its name there. "tell" is the breath before a blow.
 const VOICE := {
 	"brute": {"idle": "brute_breath", "notice": "brute_sniff", "grunt": "brute_grunt", "tell": "brute_tell", "roar": "brute_roar", "hurt": "brute_hurt", "die": "brute_die", "step": "brute_step", "slam": "brute_slam", "fall": "brute_slam"},
-	"crawler": {"idle": "crawl_breath", "notice": "crawl_click", "tell": "crawl_tell", "roar": "crawl_shriek", "hurt": "crawl_hurt", "die": "crawl_die", "step": "crawl_nails", "slam": "crawl_drop", "fall": "crawl_drop"},
+	"crawler": {"idle": "crawl_breath", "notice": "crawl_click", "tell": "crawl_tell", "roar": "crawl_shriek", "hurt": "crawl_hurt", "die": "crawl_die", "step": "crawl_nails", "slam": "crawl_drop", "fall": "crawl_drop", "bite": "crawl_click"},
 	"jutul": {"idle": "lean_whisper", "notice": "lean_chuckle", "grunt": "lean_fingers", "tell": "lean_tell", "roar": "lean_chuckle", "hurt": "lean_hurt", "die": "lean_die", "step": "lean_step", "snuff": "lean_snuff"},
 	"thurs": {"idle": "thurs_groan", "notice": "thurs_groan", "grunt": "thurs_ice", "tell": "thurs_tell", "roar": "thurs_roar", "hurt": "thurs_hurt", "die": "thurs_die", "step": "thurs_step", "slam": "thurs_slam", "fall": "thurs_slam"}}
 ## What sounds the same whoever does it: the name, how loud, how high.
 const ALL := {"swing": ["swish_great", 1.5, 0.62], "throw": ["swish_great", 1.3, 0.75], "slam": ["leap_slam", 1.6, 0.6], "fall": ["thud", 2.0, 0.42], "kneel": ["thud", 1.5, 0.5], "grab": ["thud", 0.9, 0.9], "step": ["thud", 0.5, 0.62],
-	"stone": ["to_stone", 1.2, 1.0], "crack": ["stone_shatter", 0.9, 1.0]}
+	"bite": ["bite", 1.0, 0.9], "stone": ["to_stone", 1.2, 1.0], "crack": ["stone_shatter", 0.9, 1.0]}
 static func say(kind: String, what: String, at: Vector3, v := 1.0, rate := 1.0) -> void:
 	var n: String = VOICE.get(kind, {}).get(what, "")
 	if n: Snd.at(n, at, v, rate)

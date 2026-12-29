@@ -205,7 +205,7 @@ func lay(dt: float) -> void:
 			var o := soles[i]
 			var turn := G[o.k]
 			var free := 0.2 * o.reach * size
-			if o.high < free:      # the sole lies as the ground slopes
+			if o.high < free and plane == Transform3D.IDENTITY:      # the sole lies as the ground slopes
 				var e := 0.18 * o.reach * size
 				var c := ends[i]
 				var n := Vector3((under.call(c.x - e, c.z) - under.call(c.x + e, c.z)) / (2.0 * e), 1.0, (under.call(c.x, c.z - e) - under.call(c.x, c.z + e)) / (2.0 * e))

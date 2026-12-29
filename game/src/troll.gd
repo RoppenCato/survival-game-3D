@@ -131,7 +131,7 @@ func _mind(dt: float, h: Hero) -> Array:
 			return [0.0, aw, turn * 0.3]
 		"wind":
 			var u := 1.0 - t / wt
-			if a.how == "lob" and _in_hand == null and wt - t > 0.95: _tear_up()
+			if a.how == "lob" and _in_hand == null and wt - t > K.get("tears", 0.95): _tear_up()
 			if t <= 0.0:
 				st = "strike"
 				t += a.dur
@@ -161,8 +161,9 @@ func _mind(dt: float, h: Hero) -> Array:
 			return [0.0, aw, K.aim]
 	var pace_ := 0.0
 	var way := aw
-	if d > (2.5 if v > 0.1 else 3.2):
-		pace_ = K.run if d > 9.0 or v > K.walk * 1.5 and d > 5.5 else K.walk * (1.25 if d > 5.0 else 1.0)
+	var near: float = K.get("stand", 3.2)      # so near him he stops
+	if d > (near * 0.78 if v > 0.1 else near):
+		pace_ = K.run if d > near * 2.8 or v > K.walk * 1.5 and d > near * 1.7 else K.walk * (1.25 if d > near * 1.56 else 1.0)
 		if under_rock and d > 5.0:
 			var c: Variant = Cave.way(p.x, p.z)
 			if c is float: way = c
@@ -242,6 +243,7 @@ func _strikes(h: Hero) -> Array:
 		match a.how:
 			"spot": _comes_down(h)
 			"grab": _grabs(h)
+			"bite": _bites(h)
 			"lob": _lets_fly(h)
 	if st == "strike" and t <= 0.0:
 		if a.has("then") and d < 4.4 and not h.down and rng.randf() < 0.65: _wind(_blow_named(a.then))
@@ -266,7 +268,12 @@ func _say(what: String, loud := 1.0, rate := 1.0) -> void:
 ## Something comes down on the ground before him.
 func _comes_down(h: Hero) -> void:
 	var c := _ahead(a.at, a.get("side", 0.0))
-	Trolls.thump(c + Vector3(0, 0.08, 0), a.get("big", 1.0))
+	if a.has("long"):      # a whole tree comes down: it strikes all along itself
+		var e := _ahead(a.at + a.long, a.get("side", 0.0))
+		for i in 4: Trolls.thump(c.lerp(e, i / 3.0) + Vector3(0, 0.08, 0), a.get("big", 1.0) * 0.8)
+		var q := Geometry3D.get_closest_point_to_segment(h.p, c, e)
+		c = q
+	else: Trolls.thump(c + Vector3(0, 0.08, 0), a.get("big", 1.0))
 	Trolls.say(k, "slam", c, 0.8 if a.n == "stamp" else 1.0)
 	var far := Vector2(h.p.x - c.x, h.p.z - c.z).length()
 	if h.p.y - c.y > 1.3: return
@@ -276,6 +283,19 @@ func _comes_down(h: Hero) -> void:
 		elif h.ground and not h.down and h.fixed == null:      # the ground gives a jump under him
 			h.shove = Vector3(h.p.x - c.x, 0, h.p.z - c.z).normalized() * 2.4 * (1.0 - (far - a.wide - 0.3) / 1.4)
 			h.body.knock(0.0, 0.0, 0.5)
+
+## He snaps at what is before him.
+func _bites(h: Hero) -> void:
+	var there := absf(angle_difference(yaw, atan2(h.p.x - p.x, h.p.z - p.z)))
+	Trolls.say(k, "bite", tip())
+	if d > a.reach + 0.8 or h.p.y - p.y > 1.5 or there > a.arc: return
+	if d > a.reach:
+		if h.dash: Fight.slipped(self)
+		return
+	if Fight.struck(K.dmg * a.d * dm, self, a) == "parry":
+		_say("hurt")
+		t = minf(t, 0.4)
+		open = maxf(open, 1.4)
 
 ## What he swings goes from one side to the other, and strikes whom it comes to.
 func _sweeps(h: Hero, s: float) -> void:
@@ -354,11 +374,11 @@ func _throws_him(h: Hero) -> void:
 func _tear_up() -> void:
 	_in_hand = Fig.thing("looseStone")
 	if _in_hand == null: return
-	_in_hand.scale = Vector3.ONE * 0.62 / maxf(0.05, _in_hand.mesh.get_aabb().get_longest_axis_size())
+	_in_hand.scale = Vector3.ONE * K.get("stone", 0.62) / maxf(0.05, _in_hand.mesh.get_aabb().get_longest_axis_size())
 	_in_hand.top_level = true
 	add_child(_in_hand)
 	_in_hand.global_position = _palm()
-	var c := _ahead(1.9, 0.3)
+	var c := _ahead(1.9 * K.scale, 0.3 * K.scale)
 	Bits.burst("clod", c, 14, 0.5, 1.3)
 	Trolls.say(k, "crack", c, 0.6)
 
@@ -449,11 +469,11 @@ func _goes_down() -> void:
 	knee_most *= 1.3
 	st = "down"
 	a = {}
-	t = 1.0 + K.down
+	t = fig.span("fall") + K.down
 	open = t
 	_play("fall")
 	_say("hurt", 1.1, 0.9)
-	_down_thud = 0.62
+	_down_thud = K.get("kneels", 0.62)
 
 func _is_down(dt: float) -> Array:
 	if _down_thud > 0.0:
@@ -463,7 +483,7 @@ func _is_down(dt: float) -> Array:
 			Trolls.thump(c + Vector3(0, 0.05, 0), 0.7)
 			Trolls.say(k, "kneel", c)
 	if clip == "fall" and ct >= fig.span("fall") - 0.02: _play("kneel")
-	if t < 1.7 and clip == "kneel":
+	if t < fig.span("rise") and clip == "kneel":
 		_play("rise")
 		open = 0.0
 	if t < 0.0: _close()
@@ -605,7 +625,7 @@ func _apart() -> void:
 	var h: Hero = Main.it.hero
 	if d > K.r + 2.2 or not alive or h.down or not h.dash.is_empty() or h.fixed != null or has or fig == null or absf(h.p.y - p.y) > 1.6: return
 	var r_: float = K.get("foot", 0.30) * size
-	for n: String in ["footL", "footR"] if st != "down" else ["footL", "footR", "handL", "hips", "chest"]:
+	for n: String in K.get("solid", ["footL", "footR"]) if st != "down" else ["footL", "footR", "handL", "hips", "chest"]:
 		var q := fig.bone(n).origin
 		if q.y - h.p.y > 1.4: continue
 		var e := Vector2(h.p.x - q.x, h.p.z - q.z)
@@ -629,9 +649,7 @@ func _show(dt: float) -> void:
 	var h_ := minf(dt, 0.02)
 	_rock_v += (-_rock * 160.0 - _rock_v * 12.0) * h_
 	_rock += _rock_v * h_
-	position = Vector3(p.x, _drawn, p.z)
-	basis = Basis.from_euler(Vector3(_rock.x, yaw, _rock.y))
-	scale = Vector3.ONE * size
+	_stand(dt)
 	fig.flash(Fight.FEEL.blink * clampf(flash / 0.05, 0.0, 1.0))
 	var L := fig.low
 	if _show_one:
@@ -645,7 +663,7 @@ func _show(dt: float) -> void:
 		var fast: bool = v > lerpf(K.walk * 1.25, K.run, 0.3)
 		var c := "run" if fast else "walk"
 		L.mix(c, v / (K.pace[1 if fast else 0] / fig.span(c)), dt, 6.0)
-	else: L.mix("idle", 1.0, dt, 5.0)
+	else: L.mix(_at_rest(), 1.0, dt, 5.0)
 	L.advance(dt)
 	_show_ripe()
 	if not fig.seen() and not st in ["strike", "hold", "wind"]:
@@ -654,11 +672,19 @@ func _show(dt: float) -> void:
 	fig.sample()
 	body.look = Main.it.hero.p + Vector3(0, 1.5, 0) if alive and not calm() and not dummy else null
 	body.gaze = 0.0 if st in ["strike", "stone", "dead", "hold"] else 0.55 if st in ["wind", "down"] else 0.9
-	if st == "dead" and ct > 1.2: _lies_down(dt)
+	if st == "dead" and ct > K.get("thuds", 2.12) - 0.9: _lies_down(dt)
 	else: body.lay(dt)
 	fig.write()
 	if _in_hand: _in_hand.global_position = _palm() - Vector3(0, 0.05, 0)
 	_eyes()
+
+## Where the figure is and how it is turned.
+func _stand(_dt: float) -> void:
+	position = Vector3(p.x, _drawn, p.z)
+	basis = Basis.from_euler(Vector3(_rock.x, yaw, _rock.y))
+	scale = Vector3.ONE * size
+
+func _at_rest() -> String: return "idle"
 
 ## Dead, he lies as the ground slopes: nothing of him is planted any more.
 func _lies_down(dt: float) -> void:
@@ -667,11 +693,12 @@ func _lies_down(dt: float) -> void:
 	var n := Vector3(ground(p.x - e, p.z) - ground(p.x + e, p.z), 2.0 * e, ground(p.x, p.z - e) - ground(p.x, p.z + e)).normalized()
 	basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), smoothstep(0.0, 1.0, _flat))) * Basis(Vector3.UP, yaw)
 	scale = Vector3.ONE * size
-	if _thudded or ct < 2.12: return
+	if _thudded or ct < K.get("thuds", 2.12): return
 	_thudded = true
-	var c := _ahead(1.4)
-	Trolls.say(k, "fall", c)
-	Trolls.thump(c + Vector3(0, 0.1, 0), 1.3)
+	for i in int(K.get("big", 1.0)):
+		var c := _ahead(1.4 + 2.0 * i)
+		if i == 0: Trolls.say(k, "fall", c)
+		Trolls.thump(c + Vector3(0, 0.1, 0), 1.3)
 
 func _eyes() -> void:
 	if fig.parts.has("hair") and d < 40.0: (fig.parts.hair as MeshInstance3D).set_instance_shader_parameter("lag", body.lag)
@@ -683,23 +710,24 @@ func _eyes() -> void:
 		(fig.parts.eyes as MeshInstance3D).set_instance_shader_parameter("shine", s * 0.8)
 
 func _stepped(_o: TrollBody.Sole, at: Vector3) -> void:
-	if d > 45.0 or not alive: return
+	if d > 45.0 * K.get("big", 1.0) or not alive: return
 	var hard: float = clampf(v / 3.0, 0.35, 1.0)
 	Trolls.say(k, "step", at, hard)
 	Bits.burst("dust", at + Vector3(0, 0.05, 0), int(3 + 5 * hard), 0.35)
-	if hard > 0.6 and d < 20.0: Bits.burst("stone", at, int(5 * hard), 0.8, 0.45)
+	if K.has("big"): Trolls.thump(at + Vector3(0, 0.1, 0), 0.4 * K.big * 0.4)
+	elif hard > 0.6 and d < 20.0: Bits.burst("stone", at, int(5 * hard), 0.8, 0.45)
 
 func tip() -> Vector3:
 	return fig.bone("prop" if fig.S.at.has("prop") else "handR").origin if fig else p + Vector3(0, 1.4, 0)
 
 func _show_ripe() -> void: Edge.ripe(self, tip(), ripe())
 
-## Only what a guard can turn tells when: his sweeps, as what he swings comes round to where the hero stands.
+## Only what a guard can turn tells when: a bite, and his sweeps, as what he swings comes round to where the hero stands.
 func ripe() -> float:
-	if not alive or not a or a.how != "sweep" or not st in ["wind", "strike"] or _swept or d > a.reach + 1.0: return 0.0
+	if not alive or not a or not a.how in ["sweep", "bite"] or not st in ["wind", "strike"] or _swept or did or d > a.reach + 1.0: return 0.0
 	var h: Hero = Main.it.hero
 	var there := angle_difference(yaw, atan2(h.p.x - p.x, h.p.z - p.z))
-	var when: float = lerpf(a.secs[0], a.secs[1], clampf(inverse_lerp(a.over[0], a.over[1], there), 0.0, 1.0))
+	var when: float = a.hits if a.how == "bite" else lerpf(a.secs[0], a.secs[1], clampf(inverse_lerp(a.over[0], a.over[1], there), 0.0, 1.0))
 	var left: float = when - (wt - t if st == "wind" else a.end - t)
 	if left < -0.02: return 0.0
 	return 1.0 - smoothstep(Fight.FEEL.parry_boss - 0.03, Fight.FEEL.parry_boss + 0.20, left)

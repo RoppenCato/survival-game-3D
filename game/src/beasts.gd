@@ -41,7 +41,7 @@ static func _kinds() -> Dictionary:
 
 ## One more, set out in the world. options: what Foe lets its maker say (once, den, home, leash, pack, see, night, cave, dm, wk, dummy, look).
 static func make(kind: String, x: float, z: float, options := {}) -> Foe:
-	return add(Troll.new(kind, x, z, options) if KIND[kind].has("troll") else Foe.new(kind, x, z, options))
+	return add(Trolls.one(kind, x, z, options) if KIND[kind].has("troll") else Foe.new(kind, x, z, options))
 
 static func add(b: Foe) -> Foe:
 	list.append(b)
@@ -540,11 +540,11 @@ static func tick(dt: float, _h: Variant = null) -> void:
 		var far := absf(b.p.x - h.p.x) + absf(b.p.z - h.p.z)
 		if b.alive and not b.held and (b.calm() or b.K.has("tame")):
 			# what is far off and at peace stands still; what is a little nearer thinks every fourth frame
-			if far > 260.0:
+			if far > maxf(260.0, b.K.get("far", 0.0)):
 				b.d = 999.0
 				b.visible = false
 				continue
-			if far > 60.0:
+			if far > 60.0 * maxf(1.0, b.K.get("big", 1.0)):
 				b._late += dt
 				if (n + i) % 4: continue
 				b.tick(minf(b._late, 0.1))

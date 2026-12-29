@@ -61,7 +61,7 @@ gap = .006
 def slit(X, Y, Z): return np.maximum(np.maximum(np.abs(Y - mouth(X)) - gap, np.abs(X) - MW + .5 * np.maximum(0, .20 - Z)), .08 - Z)
 H.put(None, slit, (-.23, -.46, .08), (.23, -.22, .44), .008, 'cut'); H.ell(None, (0, -.300, .185), (.140, .055, .130), .012, mode='cut')      # the slit, and the hollow behind it
 EYES = [(1, (.094, .012, .274), .030), (-1, (-.088, -.002, .276), .028)]
-for sd, e, r in EYES: eye(H, G, sd, e, r, (3, -20) if sd > 0 else (-2, -18), tilt=-22, k=.010, sock=1.75)
+for sd, e, r in EYES: eye(H, G, sd, e, r, (11, -20) if sd > 0 else (6, -18), tilt=-22, k=.010, sock=1.75)
 ear(H, G, 1, (.235, .035, -.03), (.90, -.12, -.55), (.45, -.25, .80), .36, .20, torn=.55); ear(H, G, -1, (-.235, .025, -.03), (-.86, -.36, -.50), (-.45, -.20, .80), .32, .19, torn=.15)
 
 # lines a life has drawn in it
@@ -162,9 +162,9 @@ fur(ss(2.1, 2.5, y) * ss(-.15, -.4, z) * (1 - hd) * .55, .095, lambda p, n: np.s
 fur(ss(.95, 1.1, np.abs(x)) * ss(.78, 1.0, y) * ss(1.9, 1.6, y) * ss(-.45, .25, N[:, 0] * np.sign(x) - N[:, 2] * .8), .058, lambda p, n: np.stack([np.sign(p[:, 0]) * .15, p[:, 1] * 0 - 1, p[:, 0] * 0 - .35], 1), .34, .080, hue, 14, .25, fall=.7, off=.012, lift=.30)
 fur(ss(.70, .95, np.abs(x)) * ss(1.7, 2.0, y) * ss(-.2, .4, N[:, 0] * np.sign(x) - N[:, 2] * .5) * .8, .085, lambda p, n: np.stack([np.sign(p[:, 0]) * .2, p[:, 1] * 0 - 1, p[:, 0] * 0 - .15], 1), .34, .09, hue, 15, .3, fall=.7, off=.012, lift=.3)
 fur(ss(.95, .75, y) * ss(.24, .36, y) * ss(.9, .8, np.abs(x)) * ss(-.5, .4, -N[:, 2] + .6 * N[:, 0] * np.sign(x)) , .060, lambda p, n: np.stack([np.sign(p[:, 0]) * .1, p[:, 1] * 0 - 1, p[:, 0] * 0 - .2], 1), .24, .07, hue, 16, .2, fall=.8, off=.01)
-chest_ = np.exp(-((x / .30) ** 2 + ((y - 2.22) / .24) ** 2)) * ss(.2, .4, z) * (1 - hd) * ss(2.36, 2.30, y); fur(chest_, .042, (0, -1, .15), .17, .035, hue, 17, .3, fall=.8, off=.01); fur(np.exp(-((x / .10) ** 2 + ((y - 1.72) / .25) ** 2)) * ss(.3, .5, z), .045, (0, -1, .1), .12, .03, hue, 18, .3, fall=.8, off=.008)
+chest_ = np.exp(-((x / .30) ** 2 + ((y - 2.22) / .24) ** 2)) * ss(.2, .4, z) * (1 - hd) * ss(2.36, 2.30, y); fur(chest_, .034, (0, -1, .15), .30, .050, hue, 17, .3, fall=1.2, off=.012)
 beard = np.exp(-((np.abs(inn[:, 0]) - .235) / .055) ** 2) * ss(-.02, -.14, inn[:, 1]) * ss(-.14, .02, inn[:, 2]) * ss(.27, .17, inn[:, 2]); chin = ss(-.44, -.50, inn[:, 1]) * ss(.0, .10, inn[:, 2]) * hd; nose = np.exp(-(np.linalg.norm((inn - V(.03, -.17, .47)) / V(.15, .16, .17), axis=1)) ** 6); beard = beard * (1 - nose); chin = chin * (1 - nose)
-fur(beard * hd, .040, lambda p, n: np.stack([np.sign(p[:, 0]) * .35, p[:, 1] * 0 - 1, p[:, 0] * 0 + .05], 1), .36, .07, hue, 19, .2, fall=.8, off=.012, lift=.35, seg=7); fur(chin, .030, (0, -1, .1), .26, .040, hue, 20, .1, fall=.8, off=.012, lift=.3)
+fur(beard * hd, .040, lambda p, n: np.stack([np.sign(p[:, 0]) * .35, p[:, 1] * 0 - 1, p[:, 0] * 0 + .05], 1), .36, .07, hue, 19, .2, fall=.8, off=.012, lift=.35, seg=7); fur(chin, .024, (0, -1, .1), .40, .050, hue, 20, .1, fall=1.4, off=.012, lift=.2, seg=7)
 brow = np.exp(-((inn[:, 1] - .115 - .02 * (inn[:, 0] > 0)) / .030) ** 2) * ss(.24, .20, np.abs(inn[:, 0])) * ss(.035, .055, np.abs(inn[:, 0])) * (inn[:, 2] > .22); fur(brow, .021, lambda p, n: np.stack([np.sign(p[:, 0]) * .7, p[:, 1] * 0 - .25, p[:, 0] * 0 + .75], 1), .125, .030, lambda p, n: hue(p, n) * .8, 21, 0, fall=.8, off=.006, lift=.7, curl=.22)
 fur(np.exp(-(np.linalg.norm(P - (H.p((.30, .03, -.06))), axis=1) / .10) ** 2) + np.exp(-(np.linalg.norm(P - (H.p((-.30, .02, -.06))), axis=1) / .10) ** 2), .035, lambda p, n: np.stack([np.sign(p[:, 0]) * .8, p[:, 1] * 0 - .5, p[:, 0] * 0 + .5], 1), .14, .035, hue, 22, 0, fall=.6, off=.006, lift=.8)
 wool = sow(Net_ := join([apron, back_, side1, side2]), np.ones(sum(len(q.p) for q in (apron, back_, side1, side2))), .085, 23); hl = Net(np.zeros((0, 3)), np.zeros((0, 3), int))
