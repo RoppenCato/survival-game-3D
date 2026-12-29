@@ -116,6 +116,12 @@ static func _by_lot(v: Folk.Place) -> Array:
 			o.append([kind, COATS[kind][(v.i + i) % 3], q.n])
 	return o
 
+## Its owner has gone to sea with him (Hird.join, Folk.leaves): whoever stands nearest has it from now on.
+static func _passed_on(q: Pet) -> void:
+	var l := q.v.who.filter(func(w: Folk.Soul) -> bool: return w.n != "" and w.post == null and not w.more.has("beat") and not w.more.has("post"))
+	l.sort_custom(func(a: Folk.Soul, b: Folk.Soul) -> bool: return Vector2(a.x - q.x, a.z - q.z).length() < Vector2(b.x - q.x, b.z - q.z).length())
+	if not l.is_empty(): q.who = l[0]
+
 func _exit_tree() -> void:
 	for q in list:
 		q.v = null
@@ -133,6 +139,7 @@ static func tick(frame: float, h: Hero) -> void:
 			q.d = 1e9
 			if q.fig: q.fig.visible = false
 			continue
+		if q.who.n == "": _passed_on(q)
 		if q.stale: _wake(q)
 		q.d = Vector2(h.p.x - q.x, h.p.z - q.z).length()
 		q.lag += frame

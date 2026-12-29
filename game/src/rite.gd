@@ -410,6 +410,7 @@ static func _open_side(eye: Vector3, to: Vector3) -> Array:
 			var off := absf(angle_difference(atan2(h.x - e.x, h.z - e.z), atan2(f.x - e.x, f.z - e.z)))
 			var good := minf(1.0, off / 0.95) + clampf((far - 3.0) / 3.0, 0.0, 1.0) * 0.9 - absf(nearer) * 0.03      # out of the picture, or small in it
 			if off < 0.2 and far < 6.0: good -= 0.6
+			for q: Array in Things.movers: if q.size() > 5 and str(q[5]) == "folk" and Vector2(q[0] - e.x, q[1] - e.z).length() < 1.9: good -= 1.2      # his fellows sit by the fire close by: nobody's head fills the picture
 			for s in up:
 				var there := Vector2(s.at.x - e.x, s.at.z - e.z)
 				if there.length() < 3.0: good -= 1.5

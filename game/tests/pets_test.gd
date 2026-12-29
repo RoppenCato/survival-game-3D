@@ -1,7 +1,7 @@
 extends Bot
 ## The dogs and cats of the villages (src/pets.gd): a stranger is barked at and then known, a dog keeps by its owner and sleeps by the fire, a cat goes from place to place, E pats them,
 ## and a swing beside one hits nothing.
-##   sh tools/run.sh bot=pets_test out=C:/folder [only=stranger,pat,follow,cats,swing,night,cost] [place=0]
+##   sh tools/run.sh bot=pets_test out=C:/folder [only=stranger,pat,follow,cats,swing,night,cost,left] [place=0]
 
 func one(kind: String, place := 0) -> Pets.Pet:
 	for q in Pets.list: if q.kind == kind and q.v.i == place: return q
@@ -208,3 +208,11 @@ func play() -> void:
 			all += t
 			most = maxi(most, t)
 		say("  a frame of them all: %d microseconds, the dearest %d; %s" % [all / 300, most, Pets.state()])
+
+	if todo.call("left") and dog:      # its owner goes to sea with him: somebody else has it, and it is asked for by that one's name
+		var was: String = dog.who.n
+		Folk.leaves(was)
+		await secs(0.5)
+		await at_(dog, 1.2)
+		say("  %s's dog is now %s's; the prompt is '%s'" % [was, dog.who.n, Play.what().label if Play.what() else ""])
+		want(dog.who.n != "" and dog.who.n != was, "the dog of one who has left has somebody")
