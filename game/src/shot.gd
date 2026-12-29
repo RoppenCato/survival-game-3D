@@ -117,6 +117,7 @@ func act(c: String, x: String, y: String) -> void:
 		"tp":
 			var v := x.split(",")
 			h.p = Vector3(float(v[0]), Land.height(float(v[0]), float(v[1])), float(v[1]))
+			if v.size() > 3: h.p.y = float(v[3])          # up on a wall, a floor: so high as he is to stand
 			h.drawn = h.p.y
 			h.v = Vector3.ZERO
 			main.view.y = NAN
@@ -142,6 +143,7 @@ func act(c: String, x: String, y: String) -> void:
 		"press": Fight.press(true)
 		"release": Fight.press(false)
 		"guard": Fight.guard(x != "0")
+		"sneak": main.hands.sneak_on = x != "0"
 		"take":   # by the item's name, given him if he has it not
 			if not Play.count(x): Play.give(x, 1, true)
 			for i in 6: if Play.S.slots[i] and Play.S.slots[i].it == x and Play.in_hand() != x: Play.use(i)
@@ -404,7 +406,7 @@ func prof() -> void:
 	var parts := {
 		"Fight": func(): Fight.tick(0.016, 0.016), "Boat": func(): Boat.tick(0.016), "Ch1": func(): Ch1.tick(0.016), "Cave": func(): Cave.tick(0.016), "Ship": func(): Ship.tick(0.016),
 		"Fish": func(): Fish.tick(0.016), "Hero": func(): h.tick(0.016), "Fight.after": func(): Fight.after(0.016, 0.016), "View": func(): main.view.tick(0.016, h, Fight.near),
-		"Paint": func(): Paint.tick(0.016), "Build": func(): Build.tick(0.016, h.p.x, h.p.y, h.p.z), "Lights": func(): Lights.tick(0.016), "Smith": func(): main.smith.tick(0.016),
+		"Paint": func(): Paint.tick(0.016), "Build": func(): Build.tick(0.016, h.p.x, h.p.y, h.p.z), "Lights": func(): Lights.tick(0.016), "Smith": func(): if main.smith: main.smith.tick(0.016),
 		"Village": func(): Village.tick(0.016, h.p.x, h.p.z), "Folk": func(): Folk.tick(0.016, h), "Beasts": func(): Beasts.tick(0.016), "Gather": func(): Gather.tick(0.016),
 		"Bits": func(): main.bits.tick(0.016, h.p), "Brush": func(): Brush.tick(0.016, h.p), "Play": func(): Play.tick(0.016), "Play.what": func(): Play.what(), "Quests": func(): Quests.tick(0.016),
 		"UI": func(): UI.tick(0.016), "Sky3": func(): Sky3.tick(0.016), "Things": func(): main.things.tick(main.cam.global_position), "Land": func(): Land.tick(0.016, main.cam.global_position.x, main.cam.global_position.z),

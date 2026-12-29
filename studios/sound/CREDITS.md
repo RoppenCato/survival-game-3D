@@ -52,9 +52,9 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `hitshield` | A blow on a shield | R, W |
 | `block` | Blocked | P, R, W |
 | `hithelm` | A blow on a helmet | B, K, R |
-| `shieldup` | The shield goes up: boards and straps | K, R |
+| `shieldup` | The shield goes up: boards and straps | K, R, U |
 | `shieldup@b` | The shield goes up: a firm snap | R |
-| `shieldup@c` | The shield goes up: straps pulled tight | K, R |
+| `shieldup@c` | The shield goes up: straps pulled tight | K, R, U |
 | `parry` | Parried, clear | K |
 | `parry@b` | Parried, singing | B, K |
 | `parry@c` | Parried, iron and oak | K, R |
@@ -68,7 +68,7 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `tell_boar` | A blow coming, a boar | M, K |
 | `tell_bear` | A blow coming, a bear | M, K |
 | `throw_spear` | A spear thrown | K, Q |
-| `throw_axe` | An axe thrown | K, N, Q |
+| `throw_axe` | An axe thrown | K, N, Q, U |
 | `stick_wood` | A thrown thing in wood | R, W |
 | `stick_ground` | A thrown thing in the ground | K, R |
 | `stick_flesh` | A thrown thing in a body | B, I, P, R, W |
@@ -76,8 +76,8 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `pull_loose` | Pulled loose again | K, R |
 | `shield_stop` | Your blow stops on a shield | K, R |
 | `shield_break` | A shield beaten aside | K, Q, R |
-| `leap_slam` | A leap, the blow into the ground | B, K, W |
-| `leap_stab` | A leap, the point first | K, Q |
+| `leap_slam` | A leap, the blow into the ground | B, K, U, W |
+| `leap_stab` | A leap, the point first | K, Q, U |
 | `swish_great` | A two-handed swing | Q |
 | `hit_great` | A two-handed blow lands | B, I, K, P, R, W |
 | `hit_maul` | A maul lands | B, I, K, P, R |
@@ -404,6 +404,90 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `ship.caulk` | Wool driven into a seam | K |
 | `ship.lantern` | The ship's lantern is lit | B, K |
 | `lantern_swing` | The lantern swings on its hook | B, K |
+| `rune.stoneBiter` | The Stone-biter: the ground breaks in a line | B, I, K |
+| `rune.whirl` | The Whirl: all the way round | K, Q, W |
+| `rune.reaper` | The Long Scythe: the blow goes on | Q, W |
+| `rune.thor` | Thor's Blow: lightning on the struck | B, I, K |
+| `rune.hawk` | The Hawk's Stoop: up | K, M, Q |
+| `rune.hawk.down` | The Hawk's Stoop: down on him | B, I, K, Q, R |
+| `rune.ram` | The Wild Ox: behind the shield | K, M, Q |
+| `rune.ram.hit` | The Wild Ox: into what stands behind him | B, I, K, R |
+| `rune.hook` | The Hook: a chain runs out and is hauled | B, K, Q, R |
+| `rune.cast` | The Shield-cast: it flies and spins | K, Q |
+| `rune.cry` | The War-cry | H, M |
+| `rune.hare` | The Hare's Leap | K, Q |
+| `step_stone` | A hard foot on bare rock | B, K |
+| `rune.goat` | The Goat's Foot: up the rock | B, K, Q |
+| `rune.seal` | The Seal's Way in the water | B, Q |
+| `rune.seal.slide` | The Seal's Way on land | B, K, W |
+| `rune.shadow` | The Shadow: gone from their eyes | B, K, Q |
+| `rune.shadow.cut` | The Shadow: the blow nobody saw | B, I, K, N, P, Q |
+| `rune.raven` | The Raven's Cloak opens | B, K, M |
+| `rune.north` | The Road of Lights under his feet | I |
+| `rune.pin` | The Nail is shot | A, N, Q, R, U |
+| `rune.pin.in` | The Nail goes in | B, I, K, P, W |
+| `rune.rain` | The Rain is shot | N, Q, R, U |
+| `rune.rain.in` | The Rain falls | Q |
+| `rune.homing` | The Homecoming is thrown | Q |
+| `rune.homing.in` | The Homecoming turns back | K, Q |
+| `rune.fire` | The Red Cockerel is shot | B, N, Q, R, U |
+| `rune.fire.in` | The Red Cockerel bursts into flame | B, I, K, Q |
+| `rune.line` | The Spider's Line runs out | K, N, R, U |
+| `rune.line.in` | The Spider's Line takes him with it | B, K, Q |
+| `rune.running` | The Running Blade | B, I, K, P, Q |
+| `rune.height` | The High Hand | B, K |
+| `rune.tooth` | The Wolf's Tooth | B, I, M, P |
+| `rune.bloodlust` | The Raven-feeder | B, M |
+| `rune.catFoot` | The Cat's Hush | K, M |
+| `rune.landing` | The Troll's Step | B, K |
+| `rune.hunterStride` | The Forest's Peace | M, W |
+| `rune.ull` | Ull's Shoes | B, Q |
+| `rune.sugar` | Berry-blood | B, I |
+| `rune.tracker` | The Tracker | B, I, K |
+| `rune.archer` | The Archer's Eye | B |
+| `rune.keenEye` | The Keen Eye | M |
+| `rune.sight` | The Lynx's Stare | B, M |
+| `rune.bloodDebt` | The Blood-debt | B, K |
+| `rune.grudge` | The Grudge | B, M |
+| `rune.stoneGuard` | The Stone Guard | B, K |
+| `rune.einherjar` | The Unfallen | B, H, K, R |
+| `rune.cairn` | The cairn on Vardey is raised | B |
+| `stone_lift` | A stone taken up or laid | B, K |
+| `lean_laugh` | The lean one goes off laughing | K, M |
+| `lean_wake` | It was no dripstone | B, I |
+| `lean_swing` | A long arm and five nails | K, Q |
+| `lean_throw` | It throws a small stone | Q |
+| `lean_slam` | Both hands down into the rock | B, I, K |
+| `lean_fall` | The lean one falls | B, I, K |
+| `thurs_notice` | The rime-thurs has seen him | B, I, M |
+| `thurs_rise` | The hill gets up | B, I, K, M |
+| `thurs_lies` | He lies down at dawn | B, I, K, M |
+| `thurs_breath` | The hill breathes | M |
+| `thurs_swing` | A pine comes round | Q |
+| `thurs_throw` | A boulder goes over | Q |
+| `thurs_fall` | The rime-thurs falls | B, I, K |
+| `old_breath` | The very old one breathes | B |
+| `old_tell` | A hand is lifted | B |
+| `old_hand` | The hand comes down | B, K |
+| `old_drag` | The hand is drawn along the stone | B |
+| `old_hurt` | Its hand is cut | B, I, M |
+| `troll_far` | Somewhere in the mountain one calls | M |
+| `troll_drag` | Something is dragged behind the wall | B, K |
+| `tussar_father` | The father speaks | M |
+| `tussar_wife` | The mother speaks | M |
+| `tussar_lad` | The young one speaks | M |
+| `tussar_child` | The child by himself | R |
+| `tussar_child_shy` | The child is gone | B, K, R |
+| `tussar_child_gift` | The child lays down a tooth | B, K, R |
+| `tussar_talk` | The family talks across the hall | M, R |
+| `lur.war` | The horn of alarm | S |
+| `lur.answer` | A horn answers from over the hill | S |
+| `town_awake` | The whole place is up | B, H, K, R |
+| `door_crack` | A board in the door splits | I, K, W |
+| `gate_crack` | The gate begins to give | B, I, K, W |
+| `line_breaks` | The wall of shields breaks | H, K, R |
+| `pry` | A bar worked up with a blade | B, K, R |
+| `torch_throw` | A torch flies | B |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 

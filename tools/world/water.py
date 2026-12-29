@@ -263,6 +263,7 @@ class Water:
         for f in ('_finish', '_stand', '_paint'):
             for l in s.isles: getattr(l, f)()
         for p in s.places: p._people()
+        for f in getattr(s, 'last', []): f(s)      # what a water changes when all of it stands
         F, far = s._far()
         lands = [l._write() for l in s.isles]
         out = lambda n, b: write(f'{s.id}/{n}', b)
@@ -591,6 +592,8 @@ class Isle:
         """The land is as it will be: how far from the shore, the lakes' outlines."""
         s.H = np.where((np.abs(s.C) < 1) & (np.abs(s.H) < .02), np.where(s.C > 0, .03, -.03), s.H)
         s.C = coast(s.H, s.step, MARGIN, 47) + noise(s.x, s.z, 9, s.sd + 95) * .5
+        # further out than some twenty metres the bed goes down to where the coarse map of the water has it (_far): a shelf of three metres that ended there was a line drawn across the sea, forty metres off every shore
+        s.H = np.where(s.C < -20, s.H + (np.minimum(s.H, np.interp(s.C, *zip(*SEA))) - s.H) * ss(-20, -40, s.C), s.H)
         s.water = []
         for q in s.lakes:
             rs = []
@@ -710,6 +713,28 @@ class Isle:
         for k in ('benches', 'tables'):
             for d in B[k]: w.v[k].append(moved(d))
         for r in B['roofs']: w.roofs.append([*at(r[0], r[1]), r[2], r[3], r[4] + a])
+        s._underpin(B, y, at)
+
+    def _underpin(s, B, y, at):
+        """Where the ground falls away under a house's own foot of stone, dry stone is laid beneath it down to the rock: its lower edge hung in the air over a slope."""
+        w = s.w
+        low = [w.stock.box(t[0])[4] for t in B['things'] if t[0].startswith('city_') and t[0] in w.stock.shapes and 'box' in w.stock.shapes[t[0]] and t[0].split('_')[1] not in ('plank',)]
+        if not low or min(low) > -1.2 or min(low) < -2.2: return
+        foot, hw, hd = y + min(low), B['w'] / 2 - .22, B['d'] / 2 - .22
+        for p, q in (((-hw, -hd), (hw, -hd)), ((hw, -hd), (hw, hd)), ((hw, hd), (-hw, hd)), ((-hw, hd), (-hw, -hd))):
+            p, q = np.array(at(*p)), np.array(at(*q))
+            n = max(1, int(round(np.hypot(*(q - p)) / 1.9)))
+            u = (q - p) / np.hypot(*(q - p))
+            half = np.hypot(*(q - p)) / n / 2
+            for i in range(n):
+                m = p + (q - p) * (i + .5) / n
+                g = min(s.y(*(m + u * half * k)) for k in (-1, -.5, 0, .5, 1))
+                h = foot + .12
+                while h > g + .05:
+                    f = 1. if w.rng.random() < .5 else -1.
+                    w.row(f'bStoneW_{w.rng.integers(1, 4)}', (u[0] * f * half * 1.04, 0, u[1] * f * half * 1.04, 0, 1.1, 0, -u[1] * 1.2 * f, 0, u[0] * 1.2 * f), (m[0], h - 1.05, m[1]), [.74 + .16 * w.rng.random()] * 3)
+                    h -= 1.
+                    w.under = getattr(w, 'under', 0) + 1
 
     # ---- fences, walls, jetties, bridges
 

@@ -84,10 +84,10 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | E1 | The great island: anchor-shaped, some 1100 by 850 m, the hill in its middle, a bay on each side; oak and beech, hedgerows, fields, orchards, meadows; warm light | Vern | [x] |
 | E2 | The kit of the city: curved stone walls 8 m high and 3 m thick with a walk on top, stairs, towers, gatehouses with gates; the castle's keep and hall; town houses in many kinds; streets of planks and cobble; stairs; market stalls; the quay, cranes, warehouses | Murray, AD | [x] |
 | E3 | The city from the shore to the top: harbour, lower town, upper town with the church, the castle highest; entered from the south; streets that wind, no two plots alike | Vern | [x] |
-| E4 | Its life: a market crowd, craftsmen at work outdoors, carts, beasts, guards on the walls, children, smoke, bells of the church; a day and a night | Vern | [~] |
+| E4 | Its life: a market crowd, craftsmen at work outdoors, carts, beasts, guards on the walls, smoke, bells of the church; a day and a night. **No children yet**: whoever draws a blade in the town could strike them, so whether to have them is Robin's | Vern | [x] |
 | E5 | Insides to walk into: the jarl's hall, the church, the inn, the smithy, merchants' shops, some homes | Vern | [x] |
 | E6 | The trading post, villages and harbour hamlets on both sides of the city, roads to all of them | Vern | [x] |
-| E7 | Four smaller islands with guarded places: a fishing hamlet, a farm, a village, a church by the sea; and a walled town of its own to the west | Vern | [~] |
+| E7 | Four smaller islands with guarded places: a fishing hamlet, a farm, a village, a church by the sea; and a walled town of its own to the west | Vern | [x] |
 | E8 | The jarl, who does not mind (R): the small places stopped paying him; what he says and offers | Lorne, Vern | [x] |
 | E9 | Merchants: weapons, cloth, food, a smith's gear, ship's fittings; what they buy | Earl | [x] |
 
