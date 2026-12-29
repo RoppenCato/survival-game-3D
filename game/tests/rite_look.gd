@@ -131,3 +131,65 @@ func _stone() -> void:
 		if Rite.t < next: continue
 		next += float(main.args.get("every", "0.3"))
 		await pic("s_%04d" % roundi(Rite.t * 10.0))
+
+## What holds of it whatever it looks like: a held picture is let go at a key, he may walk all the time, nothing is lost by waiting or going, it is shorter the second time, and nothing of it is left hanging.
+func _rules() -> void:
+	_ready_for("summer")
+	want(Rite.PLAN.brief.ready < Rite.PLAN.own.ready * 0.6, "the second time is shorter: %.0f s against %.0f" % [Rite.PLAN.brief.ready, Rite.PLAN.own.ready])
+	Play.S.lib = {}
+	Play.S.bound = {}
+	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
+	Play.S.day = {"n": 20, "t": 16.0}
+	var g := _ground()
+	await tp(g.x, g.y + 6.0, g.x, g.y)
+	Build.place("altarO", g.x, Land.height(g.x, g.y), g.y, 0.0)
+	Play.S.c1.own = {"k": "deer", "x": g.x, "z": g.y}
+	await step(3)
+	var a: Variant = Build.pieces.filter(func(q): return q.k == "altarO")[0]
+	var ids: Array = Runes.DEF.keys().slice(0, 3)
+	var how := {"own": true, "brief": true, "next": Runes.next()}
+	await secs(1.0)
+	var solids := _runes_solid()
+	var got := [""]
+	Rite.hold(a, ids, how, func(id: String) -> void: got[0] = id)
+	await secs(1.0)
+	want(main.view.shows != null, "it begins with a held picture")
+	var was: Vector3 = h().p
+	key(KEY_W)
+	await secs(0.8)
+	key(KEY_W, false)
+	want(Rite.on() and h().p.distance_to(was) > 0.4, "he walks while it is held")
+	await until(func() -> bool: return Rite.t > Rite._plan.shots[1][0] + 0.8, 30.0)
+	want(main.view.shows != null, "the rising is held")
+	tap(KEY_F)
+	await step(3)
+	want(main.view.shows == null, "a key gives him his own eye back")
+	want(await stones_up(), "the stones stand")
+	want(got[0] == "", "nothing is taken before he takes it")
+	want(_runes_solid() >= solids + 3, "one walks round the stones and not through them")
+	await tp(g.x + 110.0, g.y, g.x, g.y)
+	await secs(1.0)
+	want(Rite.here() < 0.01 and Rite.ready(), "a hundred metres off the storm is not felt, and the stones wait")
+	await secs(30.0)
+	await tp(g.x, g.y + 5.0, g.x, g.y)
+	await secs(1.0)
+	want(Rite.here() > 0.99 and Rite.ready(), "and he comes back to it")
+	Rite.take(ids[1])
+	Rite.take(ids[2])
+	want(await until(func() -> bool: return got[0] != "", 12.0) and got[0] == ids[1], "the one he took, and only that: " + got[0])
+	want(await rite_over(), "it ends")
+	want(not Rite._left.is_empty(), "the broken stones lie there")
+	want(Clouds.away == 0.0 and Rite.hush < 0.01 and Main.it.gale < 0.01, "the sky is the weather's again")
+	Play.S.day.n = int(Play.S.day.n) + 1
+	await secs(0.5)
+	want(Rite._left.is_empty() and _runes_solid() == solids, "and in the morning nothing lies there")
+	# broken off in the middle
+	var nodes: int = main.get_child_count()
+	Rite.hold(a, ids, how, func(_id: String) -> void: got[0] = "never")
+	await until(func() -> bool: return Rite.t > Rite._plan.ready - 3.0, 30.0)
+	Rite.stop()
+	await secs(1.0)
+	want(not Rite.on() and main.view.shows == null and _runes_solid() == solids and got[0] == ids[1], "broken off, nothing of it is left")
+	want(main.get_child_count() <= nodes + 3, "nor in the tree: %d and %d" % [nodes, main.get_child_count()])
+
+func _runes_solid() -> int: return Things.it.solids.filter(func(q: Array) -> bool: return q.size() > 5 and q[5] is String and q[5] == "rune").size()
