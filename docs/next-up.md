@@ -33,6 +33,10 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 
 ## Known and small
 
+- **The other beasts walk as the cat did** (found 2026-12-29 while the cat was mended, cured in Baldr's Godot starter): their legs go round 1.25 to 3.6 times too fast for the way they cover, worst the dog, the wolf and the hen,
+  and the four-legged ones put their feet crosswise (hind left, fore right) where a walk goes hind, fore on one side, then the other. The cure is ready: the finer reading in `paws.gd` for all, and `tread.py mend` (Baldr, `library/tools/sculpt/`) as the last
+  step after the scripts that make the beasts; `foe.gd` lets a boar and a deer run from 2.0 m/s, not 3.2. It changes how every beast moves, so Robin is to see it.
+- **Two more that Baldr's copy found and cured:** a swimmer can stick over a steep bottom (`hero.gd`, `_go`), and a dead boar's bristles stretch.
 - **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/` beside the program and change one path.
 - Swimming in the winter water costs health for as long as he is in it, in the north as at home (Robin, 2026-11-10); if the north feels harsh for it, that is where to look.
 - No children in the towns yet (T52).

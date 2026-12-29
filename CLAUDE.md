@@ -19,6 +19,8 @@ the south with its great city, the north with Skuggaby and the trolls, raids, ru
   like the chapters, systems etc"). **This project is the design's main home from now on**; new decisions are written here.
 - **The 2D game is kept as it is** (Robin, 2026-12-27: "For now we keep both 2D and 3D, but leave the 2D where it was"), for if Robin
   returns to it. Nothing here changes it.
+- **Baldr is Robin's one template for all games** (Robin, 2026-12-29; `C:\dev\Baldr`, the real folder `C:\dev\2D game template`, public on GitHub): what is learnt here and holds for any game goes into it, `lessons/` or `craft/`, nothing private.
+  Its Godot starter began as this game's hero, eye, fighting, land and interface.
 - **The browser 3D version** (branch `3d-island` there, `dist/island3d.html`, a double click) has chapters 0 and 1, a combat arena,
   trolls, the cave, weather and sky. It is the measure for the look and the feel; `reference/browser3d/README.md` describes it.
 
@@ -93,7 +95,7 @@ the south with its great city, the north with Skuggaby and the trolls, raids, ru
 - **No Godot window in Robin's way** (Robin, 2026-12-28: "keep it minimized so it doesnt block my view"): always through `tools/run.sh`, which puts it out of sight (`game/src/aside.gd`; a minimized one is not drawn); `SEE=1` only when Robin is to see it.
 - **Robin has played little of the systems:** their numbers are first settings, measured by scripts, not felt. Say what was not verified.
 - **Private:** Robin's name, email, projects and saves never go to an outside service. Mixamo and other sites: Robin signs in; never
-  sign in, accept terms or change account settings.
+  sign in, accept terms or change account settings. **Mixamo's movements may be used** (Robin, 2026-12-29).
 - **References are for how a thing feels or works** (Valheim, World of Warcraft): the art, names and look are our own.
 - **The menus, the map and the minimap follow the 2D game's**, which Robin likes (2026-12-28: "those are good", "are great"), and are made better.
 - **The Tab screen has its boards at the sides, as in the 2D game, and he walks about while it is open** (Robin, 2026-12-28).
