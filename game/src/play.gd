@@ -722,7 +722,8 @@ static func what() -> Variant:
 	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
 	var litter = null if fights else Gather.by_hand(h)
-	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + 0.25, func(): Gather.take(litter.g, h), {"g": litter.g})
+	# grass grows everywhere, before a bench and a yard as well: a tuft waits when there is something else he looks at
+	if litter: add.call(litter.label, litter.x, litter.y, litter.z, litter.d + (0.25 if litter.g.k != "grass" or all.is_empty() else 1.15), func(): Gather.take(litter.g, h), {"g": litter.g})
 	var best = null
 	for o in all:
 		if best == null or o.d < best.d: best = o
