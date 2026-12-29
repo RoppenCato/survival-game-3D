@@ -315,8 +315,8 @@ static func _carries(K: Dictionary) -> String:
 	var n: String = K.arms.get("R", "")
 	return "spear" if n.containsn("spear") else "club" if n.containsn("club") or n.containsn("cudgel") else "axe" if n.containsn("axe") else "sword"
 
-## b: a man of src/foe.gd (or whatever has p, yaw, v, sv, d, alive, K, a, st, t, wt, up, gave, one, calm()); h: the hero.
-static func fighter(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
+## b: a man of src/foe.gd (or whatever has p, yaw, v, sv, d, alive, K, a, st, t, wt, up, gave, one, calm()); h: whom he fights, the hero or another man.
+static func fighter(b: Variant, dt: float, h: Variant, floor_ := Callable()) -> void:
 	var m := of(b.fig)
 	var K: Dictionary = b.K
 	if m._arms == "": m._arms = _carries(K)
@@ -382,7 +382,7 @@ func _struck(o: Dictionary) -> void:
 	if hard: spread = 0.4 * (1.0 - u)
 
 ## A blow with what he has in his hand: gathered quickly, held a moment, sinking a little before it goes; then through.
-func _strike(b: Variant, h: Hero, wind: bool) -> void:
+func _strike(b: Variant, h: Variant, wind: bool) -> void:
 	var A: Dictionary = b.a
 	var T := Ways.stroke(A, _arms)
 	var link: bool = true if A.get("link") else false
@@ -404,13 +404,13 @@ func _strike(b: Variant, h: Hero, wind: bool) -> void:
 		pitch = -clampf(atan2(p.y + 1.22 - (h.p.y + 1.15), 1.2), -0.3, 0.3)
 
 ## The bow: the string comes back with the drawing, the arrow goes with the fingers.
-func _shoot(b: Variant, h: Hero, wind: bool) -> void:
+func _shoot(b: Variant, h: Variant, wind: bool) -> void:
 	var u := clampf(1.0 - b.t / (b.wt if wind else b.a.dur), 0.0, 1.0)
 	var q := smoothstep(0.0, 1.0, u * 1.18) if wind else 1.0
 	clip = "bow_draw" if wind else "bow_shoot"
 	at = lerpf(DRAW[0], DRAW[1], q) if wind else 0.1 + 0.8 * u
 	k = 10.0 if wind else 22.0
-	pitch = clampf(atan2(h.p.y + 1.2 - p.y - 1.45, maxf(3.0, b.d)) + b.d * 0.004, -0.4, 0.4)
+	pitch = clampf(atan2(h.p.y + 1.2 - p.y - 1.45, maxf(3.0, b.td if b is Foe else b.d)) + (b.td if b is Foe else b.d) * 0.004, -0.4, 0.4)
 	var a := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	if wind and q > 0.2:
 		var d: Vector3 = f.place("L").global_position - f.place("R").global_position
