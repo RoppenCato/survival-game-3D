@@ -38,7 +38,7 @@ func play() -> void:
 		await pic("hare", {"dist": 2.4, "pitch": 0.10})
 	if "seals" in only:
 		say("skerries: %s" % [Skerry.list.map(func(s): return [s.x, s.z, s.spots.size()])])
-		await tp(-344.0, 540.0, -330.0, 568.0)
+		await tp(-330.0, 545.0, -330.0, 568.0)
 		await secs(3.0)
 		say("seals there: %s" % [Skerry.list.map(func(s): return s.seals.size())])
 		await pic("seals", {"dist": 3.0, "pitch": 0.05})
