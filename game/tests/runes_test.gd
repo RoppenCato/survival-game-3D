@@ -172,6 +172,17 @@ func _guards() -> void:
 					"cry": did = a.marks.has("afraid") and b.marks.has("afraid")
 				if id == "cast" and not shield: ok("cast without a shield: a common kick, and the blood is kept", used(id) == u and RuneMoves.blood("guard") >= blood_was)
 				else: ok("%s, age %d%s" % [id, step_, "" if shield else ", without a shield"], did and used(id) > u, "%.1f m from where he stood, bit for %.0f and %.0f, %s" % [a.p.distance_to(was), lost(a), lost(b), str(a.marks.keys())])
+	# with a spear in his hand right and left throws it: the rune comes first while somebody it reaches stands before him
+	for id: String in Runes.of("guard"):
+		with(id, 0, ["raidSpear"])
+		var u := used(id)
+		post("axeman", 2.6)
+		await guard_blow(110)
+		ok("%s with a spear in his hand" % id, used(id) > u and Fight.in_hand() == "raidSpear", "used %.0f, in his hand %s" % [used(id), Fight.in_hand()])
+	with("ram", 0, ["raidSpear"])
+	post("axeman", 14.0)
+	await guard_blow(110)
+	ok("one far off gets the spear, and the ram keeps its blood", RuneMoves.blood("guard") >= 1.0 and Fight.in_hand() != "raidSpear", str(Fight.in_hand()))
 	with("hook", 0, ["ironSword"])
 	Arena.clear()
 	main.hero.place(Arena.at, PI)

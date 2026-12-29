@@ -77,7 +77,7 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
 ## His fellows
 
 Twelve persons of Lorne, LD's (`waters.json`, "fellows"). They stand where the story puts them (`Hird.waiting`) and join in a talk (`Hird.words`), each on his own terms (`Hird.HOW`, `PAY`). Dressed by how many raids they have come home from.
-**G gives the word**, the number says which: with me, hold, at them, the door, carry, to the ship, and from three shields on the wall. They sneak when he sneaks and strike when he has struck or been seen; his blade and arrow go past them.
+**G gives the word**, the number says which: with me, hold, at them, the door, carry, to the ship, and from three shields on the wall. Until he has said "carry" a first time, one of them asks whether they shall, once a raid, when something heavy lies there and all is quiet (`Fellow._would_carry`). They sneak when he sneaks and strike when he has struck or been seen; his blade and arrow go past them.
 **Tola at Havrestad** is a thrall: when the cry goes she kneels where she is; E cuts her loose while nobody who bears arms has her or him in sight, or none is left standing, and she takes up what lies there and is his (`RaidFolk` temper "thrall", `Fellow._loose`).
 **His shield wall** has its shields up before anybody is there to fight, goes before him at his walk and waits for no straggler; a man pushed aside by a stone lets him by only when he is upon him.
 **They never hold him** (Angus, GD, 2026-12-29: "the hero is never stopped by a fellow"): who is before him as he goes steps aside at 4.6 m a second, or goes on before him out of a doorway; when they touch, only the fellow is moved. None stands in a doorway or

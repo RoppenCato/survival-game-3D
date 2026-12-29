@@ -1058,6 +1058,10 @@
     "(full) There's no room aboard.",
     "(done) Stowed."
   ],
+  "line.hird.ask": [
+    "Shall we carry?",
+    "That won't walk to the ship by itself. Say the word."
+  ],
   "line.hird.wall": [
     "(line) Shields! Close up!",
     "(line) We hold.",

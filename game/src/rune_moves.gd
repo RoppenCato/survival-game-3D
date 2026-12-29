@@ -480,6 +480,18 @@ static func guard() -> bool:
 		"cry": return _cries()
 	return false
 
+## With a spear in his hand right and left is the throw, and a guard's rune stood there glowing and could never be let go (Wayne, QA). It comes first
+## while somebody it would reach is before him; with nobody that near, or one far off and a rune for the throw just as ready, the spear flies.
+static func guard_first() -> bool:
+	var id := ready("guard")
+	var b: Foe = null
+	match id:
+		"ram": b = looked(7.0, 0.5)
+		"hook": b = looked(Runes.num("hook", "far"), 0.5)
+		"cast": b = looked(13.0, 0.6) if Fight.shielded() else null
+		"cry": b = looked(6.0, 1.2)
+	return b != null and (ready("shot") == "" or b.d < 4.5)
+
 static func _guard_goes(cd := 0.75) -> void:
 	_spend("guard")
 	Fight._bash_cd = cd

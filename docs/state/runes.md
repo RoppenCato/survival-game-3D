@@ -23,7 +23,7 @@ Pictures: `docs/pictures/2026-12-29/runes.jpg` (the board), `runes-moves.jpg`, `
 
 - **Four moves:** the heavy blow (left mouse held), the guard's blow (right, then left: the bash, or the kick without a shield), the dash (Q), the shot and the throw (bow, crossbow, spear, throwing axe).
   A move's rune **drinks the blood he draws**: so many landed blows fill it (`fill`), the dash's also by the way he runs (`RUNS_FULL` 70 m). Full, the next such move is the rune's. **What cannot be done
-  where he stands is not done** (nobody in reach, nothing steep, no shield to throw): he does the common move and the blood is kept.
+  where he stands is not done** (nobody in reach, nothing steep, no shield to throw): he does the common move and the blood is kept. **With a spear or a throwing axe in his hand** right and left is the throw: a full guard's rune comes first while somebody it reaches stands before him, else the spear flies (`RuneMoves.guard_first`, mine).
 - **Four gifts of the body:** hand (how he strikes), foot (how he moves), eye (what he sees and finds), heart (what he can bear). Always with him.
 - **A rune grows by use**, twice (Robin, 2026-10-23), and is newly cut, blooded or deep; it is told in words, never in numbers. There is no upgrading (Robin, 2026-11-10).
 - Ár and Bear strength are gifts beside them, always with him; with Bear strength he runs and sprints with a beast on his back as without.

@@ -104,8 +104,22 @@ static func standing() -> Array: return crew.filter(func(f: Fellow) -> bool: ret
 static func _armed_again() -> void:
 	for f: Fellow in crew: if is_instance_valid(f.b): RaidMen.bare(f.b, false)
 
+static var _asked: Array = [null]      ## the raid (its great things) in which one of them has asked whether they shall carry
+
+## Something heavy lies there, all is quiet and none of them has a word about it: one asks, once a raid, until he has given that word a first time.
+## Carrying alone he was twice as long in Havrestad, and nothing but the fifth sign under G told him of it (Wayne, QA).
+static func _would_carry() -> void:
+	if is_same(_asked[0], RaidLoot.great) or RaidLoot.ship == null or Play.S.seen.has("carry") or not order.k in ["with", "hold"]: return
+	var h: Hero = Main.it.hero
+	var by := standing().filter(func(f: Fellow) -> bool: return f.foe == null and f.b.d < 12.0)
+	if by.is_empty() or not RaidLoot.great.any(func(g: Dictionary) -> bool: return not g.stowed and not g.get("ash", false) and (g.by == null or g.by is String) and Vector2(g.at.x - h.p.x, g.at.z - h.p.z).length() < 5.0): return
+	_asked[0] = RaidLoot.great
+	says("ask", {}, by[0])
+	UI.keys([["G", "a word to them"], [str(ORDERS.find("carry") + 1), "carry"]], 9.0)
+
 static func tell(k: String) -> void:
 	var h: Hero = Main.it.hero
+	if k == "carry": Play.S.seen.carry = 1
 	if k == "ashore": return Hird.call_ashore()
 	if k == "home":
 		order = {"k": "home"}
@@ -771,6 +785,7 @@ static func tick(dt: float) -> void:
 	# when nobody is left to fight those who lie come to themselves
 	var fought := Raid.men.any(func(m: RaidMen) -> bool: return m.mood == "roused" and m.fights())
 	_calm = 0.0 if fought else _calm + dt
+	if _calm > 2.5: _would_carry()
 	if _calm > 8.0:
 		for f: Fellow in crew: if f.mood == "down": f.rises()
 
