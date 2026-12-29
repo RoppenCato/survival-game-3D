@@ -7,7 +7,7 @@ func play() -> void:
 	if int(main.args.get("crew", "0")) > 0:
 		await _signs()
 		return
-	await _held()
+	await _hold_him()
 	await _flow()
 	await _cuts()
 
@@ -21,7 +21,7 @@ func _come(n: int) -> void:
 	tp(at.x, at.y, at.x, at.y - 5.0)
 	var i := 0
 	for m: RaidMen in Raid.men.duplicate():
-		if i >= n or not m.fights() or m is RaidDog or m.tower or m.b.K.has("shoots"):
+		if i >= n or not m.fights() or m is RaidDog or m.tower or m.b.K.has("shoots") or m.b.K.has("boss"):      # a captain is a fight of its own, and holds him alone
 			Beasts.gone(m.b)
 			continue
 		var a := i * TAU / n
@@ -39,7 +39,7 @@ func _come(n: int) -> void:
 		i += 1
 	Raid.roused = Raid.clock
 
-func _held() -> void:
+func _hold_him() -> void:
 	_come(8)
 	var room := Melee.room()
 	say("%d men come at him; %d may hold him (%s)" % [Raid.men.size(), room, Melee.hard()])
@@ -142,7 +142,7 @@ func _cuts() -> void:
 			await step(3)
 			var L := []
 			for i in 3:
-				var p := at + [Vector2(0.0, -1.35), Vector2(0.95, -1.15), Vector2(-0.95, -1.15)][i]
+				var p: Vector2 = at + [Vector2(0.0, -1.35), Vector2(0.95, -1.15), Vector2(-0.95, -1.15)][i]
 				var b := Beasts.make("axeman", p.x, p.y, {"once": true, "keep": true})
 				b.hp = 400.0
 				b.most = 400.0

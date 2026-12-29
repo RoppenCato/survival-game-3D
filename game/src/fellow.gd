@@ -93,7 +93,7 @@ static func looks(q: Dictionary, kind: String, n: int) -> Dictionary:
 	var L := Garb.look("fellow" if been < 2 else "fellow2" if been < 5 else "fellow3", n, "head_" + HEAD[q.id] if HEAD.has(q.get("id", "")) else "")
 	L.arms = Foes.MEN[kind].arms.duplicate()
 	if L.arms.has("arm"): L.arms.arm = board()
-	for k: String in L.tint: if L.tint[k] == Garb.colour("weld"): L.tint[k] = Color(L.tint[k]).lightened(0.10) if n % 3 == 0 else Color(L.tint[k]).darkened(0.07 * (n % 3 - 1))      # one colour, not one vat
+	for k: String in L.tint: if L.tint[k] == Garb.colour("weld"): L.tint[k] = Color("dfb045").lightened(0.12) if n % 3 == 0 else Color("dfb045").darkened(0.07 * (n % 3 - 1))      # one colour, not one vat; clearer than a farmer's brown and green
 	if q.get("woman", false):
 		var head: String = "head_" + HEAD.get(q.get("id", ""), "f1")
 		var hair: bool = L.wear.any(func(w: String) -> bool: return w.begins_with("head_") and w.ends_with("_hair"))
