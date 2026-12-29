@@ -129,13 +129,14 @@ static func _twin_blows() -> Dictionary:
 	var two := _track(Strokes.TRACK.cut3.t, both, Strokes.TRACK.cut3)
 	two.rides_l = true
 	return {"right": right, "left": _mirror(right), "both": two}
-static var TWIN := _twin_blows()
+static var TWIN := {}      ## made when it is first wanted: Strokes may be read in after this script, and has no TRACK until then
 
 ## The stroke a blow of src/foes.gd is made with. w: what he carries.
 static func stroke(A: Dictionary, w: String) -> Body.Track:
 	if A.get("bash"): return BASH
 	if A.get("thrust"): return STAB
 	var c: String = A.clip.c
+	if w == "twin" and TWIN.is_empty(): TWIN = _twin_blows()
 	if w == "twin": return TWIN.both if c == "overhead" else TWIN.left if c == "attack2" else TWIN.right
 	if c == "overhead": return Strokes.TRACK.club if w == "club" else Strokes.TRACK.cut3
 	return Strokes.TRACK.cut2 if c == "attack2" else Strokes.TRACK.cut1
@@ -192,6 +193,12 @@ static func _round(n: int, f: Callable) -> Body.Track:
 	for i in n + 1: L.append([i / float(n), f.call(i)])
 	return Body.track(L)
 
+## One of them; where a stroke of his own is meant it is named, and looked up the first time (see TWIN).
+static func does(work: String) -> Array:
+	var W: Array = DO[work]
+	if W[1] is String: W[1] = Strokes.TRACK[W[1]]
+	return W
+
 ## What they do, each as a round: [seconds, track, seconds of it he rests at the end, how often it goes in the rest]
 static var DO := {
 	"weave": [3.4, Body.track([
@@ -246,8 +253,8 @@ static var DO := {
 	"cut": [2.4, _round(6, func(i: int) -> Dictionary:
 		return {"h": [0, -0.04, -0.04], "hr": [0, 8, 0], "c": [2 - 5 * (i % 2), 22, 0], "fL": [0.15, 0.10, 12, 0], "fR": [-0.17, -0.08, -22, 0],
 			"R": _to("R", -0.10 + 0.012 * i, 1.03, 0.50 if i % 2 else 0.34), "L": _to("L", 0.16, 1.02, 0.42)}), 0.0, 1],
-	"split": [2.7, Strokes.TRACK.mine, 1.5, 1],
-	"knock": [3.4, Strokes.TRACK.knock, 1.2, 4],
+	"split": [2.7, "mine", 1.5, 1],
+	"knock": [3.4, "knock", 1.2, 4],
 }
 
 ## Standing about: the weight on one leg and then the other, the hands where hands go.

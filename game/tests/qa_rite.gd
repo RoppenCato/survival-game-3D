@@ -73,7 +73,7 @@ func _offer(kind := "deer") -> void:
 func _begin() -> void:
 	await _offer()
 	if not await use("Hold the blót"): say("!! no blót to hold: " + label())
-	await secs(11.0)
+	await stones_up()
 	want(Runes.riting() and Rite.up.size() == 3, "three stones stand: %s" % [Rite.up.map(func(q): return q.id)])
 
 func _take_one() -> bool:
@@ -85,7 +85,7 @@ func _take_one() -> bool:
 
 func _whole() -> void:
 	want(await _take_one(), "he takes one")
-	await secs(9.0)
+	await rite_over()
 	want(not Runes.riting() and main.gale < 0.01, "the storm is over: riting %s, storm %.2f" % [Runes.riting(), main.gale])
 	want(Play.S.lib.size() == 1 and Play.S.c1.get("due") == 1, "a rune is his, and the season is to turn")
 	Play.new_day(null)
@@ -137,7 +137,7 @@ func _struck() -> void:
 	await use("Take ")
 	await secs(0.1)
 	Fight.struck(3.0, w, {})
-	await secs(9.0)
+	await rite_over()
 	want(Play.S.lib.size() == 1 and not Runes.riting(), "struck as he takes it, it is his")
 	Beasts.gone(w)
 
@@ -145,7 +145,8 @@ func _all() -> void:
 	for id in Runes.DEF: Play.S.lib[id] = 1
 	await _offer()
 	want(await use("Hold the blót"), "with every rune his the blót can be held")
-	await secs(22.0)
+	await until(func(): return Runes.riting(), 5.0)
+	await rite_over()
 	want(not Runes.riting() and Play.S.c1.get("due") == 1 and main.gale < 0.01, "and turns the season: riting %s, due %s, storm %.2f" % [Runes.riting(), Play.S.c1.get("due"), main.gale])
 
 func _poor() -> void:
@@ -160,12 +161,12 @@ func _year() -> void:
 		await tp(-3, 36, -3, 44)
 		await _offer()
 		if not await use("Hold the blót"): say("!! no blót to hold: " + label())
-		await secs(11.0)
+		await stones_up()
 		if Rite.up.is_empty():
 			say("!! no stones in the %s's blót" % s)
 			return
 		await _take_one()
-		await secs(9.0)
+		await rite_over()
 		Play.new_day(null)
 		await secs(14.0)
 		want(Play.S.season == s and Sky3.season == s, "it is %s: health %.0f, runes %d, day %d" % [s, Play.S.hp, Play.S.lib.size(), Play.S.day.n])
@@ -188,5 +189,5 @@ func _load_after() -> void:
 	want(Play.S.c1.has("own") and main.gale < 0.01, "the beast lies on the stones, and there is no storm")
 	await tp(_a.x, _a.z - 2.0, _a.x, _a.z)
 	want(await use("Hold the blót"), "and it can be held again: " + label())
-	await secs(11.0)
+	await stones_up()
 	await _whole()

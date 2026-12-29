@@ -28,6 +28,7 @@ static var at := Vector2.ZERO           ## where the pointer is on the glass, in
 static var shift := false               ## he holds it
 static var _open := ""
 static var _left_dark := false          ## the world is being set up anew behind a dark picture
+static var _left_mist := {}             ## or behind the mist: {t, x}
 static var _dirty := true
 static var _faces := {}
 
@@ -80,7 +81,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p
@@ -235,7 +236,7 @@ static func marks() -> Array:
 # ---- the fade ----
 
 ## Dark, then f is done, then s seconds with a word, then light again. Whatever happens f is called, once.
-static func fade(f: Variant, s: float = 0.6, word: Variant = null) -> void:
+static func fade(f: Variant, s: float = 0.6, word: Variant = null, mist := {}) -> void:
 	if it == null:
 		if f is Callable and f.is_valid(): f.call()
 		return
@@ -244,6 +245,7 @@ static func fade(f: Variant, s: float = 0.6, word: Variant = null) -> void:
 		fading = null
 		if not was.done: was.f.call()
 	fading = {"f": f if f is Callable else Callable(), "s": s, "word": str(word) if word else "", "t": 0.0, "done": false}
+	if mist: it._clothe(mist)
 
 func _fade(dt: float) -> void:
 	if fading != null:
@@ -269,16 +271,33 @@ func _fade(dt: float) -> void:
 ## The picture comes up out of the dark: a game begun or gone on with.
 static func dawn() -> void:
 	if it == null: return
+	if _left_mist: it._clothe(_left_mist)
+	_left_mist = {}
 	it._opening = 1.0
 	it.cover.color.a = 1.0
 	it.cover.visible = true
 	it._word.text = ""
 
 ## The world is to be set up anew (another game, the start screen): behind the dark, and light again when it stands.
-static func leave_for(deed: Callable) -> void:
+## mist ({t: a name, x: the line under it}): not dark but the mist between two waters, with the name in it (crossing.gd); the new world comes out of the same.
+static func leave_for(deed: Callable, mist := {}) -> void:
 	fade(func():
 		_left_dark = true
-		deed.call_deferred(), 5.0)      # after this frame, or the rest of Main's step would run in a world that is gone
+		_left_mist = mist
+		deed.call_deferred(), 5.0, null, mist)      # after this frame, or the rest of Main's step would run in a world that is gone
+
+## The cover is the mist, with a name in the map's lettering.
+func _clothe(m: Dictionary) -> void:
+	cover.material = ShaderMaterial.new()
+	cover.material.shader = load("res://ui/shader/mist.gdshader")
+	var s := UiSlate.on(cover, func(c: Control) -> void:
+		var x := c.size.x / 2.0
+		var y := c.size.y * 0.42
+		UiLook.spaced(c, m.t, Vector2(x, y), 64, 11.0, Color("33291f"), UiLook.bold)
+		c.draw_line(Vector2(x - 190, y + 30), Vector2(x - 14, y + 30), Color("33291f", 0.7), 1.8, true)
+		c.draw_line(Vector2(x + 14, y + 30), Vector2(x + 190, y + 30), Color("33291f", 0.7), 1.8, true)
+		if m.x: UiLook.write(c, m.x, Vector2(x, y + 74), 30, Color("4b4034"), UiLook.bold_italic, 0.5))
+	s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 # ---- the panels ----
 
