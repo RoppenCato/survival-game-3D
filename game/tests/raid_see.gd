@@ -1,0 +1,19 @@
+extends Bot
+## Pictures and facts of a raid's ground:  sh tools/run.sh ground=raid place=skarvey bot=raid_see out=C:/folder [hour=0.5]
+func play() -> void:
+	var g := Grounds.at
+	say("%s: %d men, %d rooms, %d doors, %d leaves, %d beds, ground %.2f m at the middle" % [RaidPlaces.name_of(RaidGround.O.place), Raid.men.size(), Data.home().rooms.size(), Village.doors.size(), Things.count("bLeaf_1"),
+		Data.home().v_beds.size(), Land.height(g.x, g.y)])
+	want(Data.home().v_doors.size() == Things.count("bLeaf_1") and Village.doors.size() == Things.count("bLeaf_1"), "every door in the data has a leaf, and hangs: %d, %d, %d" % [Data.home().v_doors.size(), Things.count("bLeaf_1"), Village.doors.size()])
+	for q: Array in RaidGround.P.houses:
+		var p := g + Vector2(q[1], q[2])
+		want(Houses.room_at(p.x, p.y) != null, "there is a room and a roof in the house at %.0f, %.0f" % [q[1], q[2]])
+	for m: RaidMen in Raid.men: want(Land.shore_on(Grounds.isle, m.b.p.x, m.b.p.z) > 1.0 and Houses.room_at(m.b.p.x, m.b.p.z) == null, "%s stands on dry ground, not in a wall" % m.b.k)
+	want(Land.shore_on(Grounds.isle, h().p.x, h().p.z) > 0.5, "he stands on land")
+	await secs(1.0)
+	if main.args.has("out"):
+		await pic("him")
+		for q: Array in RaidGround.P.houses.slice(0, 1):
+			tp(g.x + q[1] + 3.0, g.y + q[2] + 17.0, g.x + q[1], g.y + q[2])
+			await secs(0.6)
+			await pic("house")
