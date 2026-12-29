@@ -134,10 +134,10 @@ static func spawn(kind: String, x: float, z: float, o := {}) -> Foe:
 ## What each says (docs/state/sound-names.md, "The trolls"): what happens, by its name there. "tell" is the breath before a blow.
 const VOICE := {
 	"brute": {"idle": "brute_breath", "notice": "brute_sniff", "grunt": "brute_grunt", "tell": "brute_tell", "roar": "brute_roar", "hurt": "brute_hurt", "die": "brute_die", "step": "brute_step", "slam": "brute_slam", "fall": "brute_slam"},
-	"old": {"step": "old_step", "idle": "thurs_groan", "tell": "thurs_tell", "roar": "old_note", "slam": "old_step", "hurt": "thurs_hurt", "leaves": "old_note"},
+	"old": {"step": "old_step", "idle": "old_breath", "tell": "old_tell", "roar": "old_note", "slam": "old_hand", "swing": "old_drag", "hurt": "old_hurt", "leaves": "old_note"},
 	"crawler": {"idle": "crawl_breath", "notice": "crawl_click", "tell": "crawl_tell", "roar": "crawl_shriek", "hurt": "crawl_hurt", "die": "crawl_die", "step": "crawl_nails", "slam": "crawl_drop", "fall": "crawl_drop", "bite": "crawl_click"},
-	"jutul": {"idle": "lean_whisper", "notice": "lean_chuckle", "grunt": "lean_fingers", "tell": "lean_tell", "roar": "lean_chuckle", "hurt": "lean_hurt", "die": "lean_die", "step": "lean_step", "snuff": "lean_snuff"},
-	"thurs": {"idle": "thurs_groan", "notice": "thurs_groan", "grunt": "thurs_ice", "tell": "thurs_tell", "roar": "thurs_roar", "hurt": "thurs_hurt", "die": "thurs_die", "step": "thurs_step", "slam": "thurs_slam", "fall": "thurs_slam"}}
+	"jutul": {"idle": "lean_whisper", "notice": "lean_wake", "grunt": "lean_fingers", "tell": "lean_tell", "roar": "lean_laugh", "swing": "lean_swing", "throw": "lean_throw", "slam": "lean_slam", "fall": "lean_fall", "hurt": "lean_hurt", "die": "lean_die", "step": "lean_step", "snuff": "lean_snuff"},
+	"thurs": {"idle": "thurs_groan", "notice": "thurs_notice", "rise": "thurs_rise", "lies": "thurs_lies", "breath": "thurs_breath", "swing": "thurs_swing", "throw": "thurs_throw", "grunt": "thurs_ice", "tell": "thurs_tell", "roar": "thurs_roar", "hurt": "thurs_hurt", "die": "thurs_die", "step": "thurs_step", "slam": "thurs_slam", "fall": "thurs_fall"}}
 ## What sounds the same whoever does it: the name, how loud, how high.
 const ALL := {"swing": ["swish_great", 1.5, 0.62], "throw": ["swish_great", 1.3, 0.75], "slam": ["leap_slam", 1.6, 0.6], "fall": ["thud", 2.0, 0.42], "kneel": ["thud", 1.5, 0.5], "grab": ["thud", 0.9, 0.9], "step": ["thud", 0.5, 0.62],
 	"bite": ["bite", 1.0, 0.9], "stone": ["to_stone", 1.2, 1.0], "crack": ["stone_shatter", 0.9, 1.0]}

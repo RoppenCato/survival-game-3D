@@ -45,7 +45,7 @@ How it all plays: `docs/state/sound.md`.
 
 All made. A crawler near him in the dark: `Snd.quiet(0.35, 3.0)` makes the cave hold its breath.
 
-**Made since, one for each thing they still borrowed.** They wait for their names in `Trolls.VOICE` (and `SAYS` in `troll_folk.gd`), as the last column has it. Until then they sound as before.
+**Made since, one for each thing they still borrowed.** In the game since 2026-12-29 (`Trolls.VOICE`, `SAYS` in `troll_folk.gd`, `troll_thurs.gd`, `troll_child.gd`), as the last column has it.
 
 | Name | How it was made | Where it goes |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ All made. How far each carries (metres at full loudness): a shout 11 to 22, `sho
 | `shields_close`, `shields_beat`, `line_breaks` | twelve shields; hafts against boards; they knock apart and one goes down | the line holds; every 10 to 17 s while he is not at it; it breaks |
 | `torch_throw` | a flame that flaps as it turns | the torch leaves his hand |
 
-Waiting for a line: `pry` in place of `creak` at `ways_in.gd` 210 (a blade works the bar up).
+`pry`: a blade works the bar up (`ways_in.gd`).
 
 No music of its own in a fight (Robin).
 
@@ -128,7 +128,7 @@ No music of its own in a fight (Robin).
 
 **`Snd.region = "south"`** (or `"north"`, `"home"`) when a water is loaded: its land, sea, villages, nights and caves have music of their own. The great city's quarters (`Ears.CITY`) have the city's.
 
-Older: `church_bell` (12 s), `chant`, `gate_open`, `gate_shut` (a raid's gates too). A step on cobbles or flagstones is `step_cobble`; `step_ice` waits for a ground that is bare ice.
+Older: `church_bell` (12 s), `chant`, `gate_open`, `gate_shut` (a raid's gates too). A step on cobbles or flagstones is `step_cobble`; `step_ice` is winter ice so thin that no snow lies on it (`Ears.ground`).
 
 ## Beasts (Bruce)
 
@@ -156,7 +156,7 @@ All made. The oars' catch lies 0.06 s in, the blades within a tenth of a second 
 **By her size and her crew, by itself** (`SIZED`, `CREWS` in `snd.gd`; which ship and how many men `Ears` sees): `ship.stroke` is `ship.stroke.4`, `.8`, `.16` or `.30`; `ship.sail`, `.furl` and `.luff` have a `.small` (the faering) and a `.great` (longships, the knarr); `.crack`, `.creak` and `.beach` a `.great`. The builders call the short name as before.
 By itself too, from `Ears`: `hull_dip` (a karve) and `hull_plunge` (a longship) come down off a wave, the oftener the harder it blows and the faster she goes; `ship.lantern` as the lantern at her stern is lit, `lantern_swing` now and then while it burns.
 
-Waiting for one line in the game: **`ship.caulk`**, tarred wool driven into a seam with a mallet, for a part of the last step in `WORK` (`shipyard.gd`), before the tar is brushed on.
+**`ship.caulk`**, tarred wool driven into a seam with a mallet: the first half of the last step (`shipyard.gd`), before the tar is brushed on.
 
 ## Runes (Norm)
 
@@ -181,6 +181,6 @@ How: things that exist (rock, air, iron, breath, animals), and under what is mor
 | Running Blade; High Hand; Wolf's Tooth; Troll's Step | a rush and a blow; a weight from above; a snarl and jaws; a troll's foot, stones jump |
 | Lynx's Stare; the Unfallen | near sound sinks, a low tone, a growl hardly there; the blow, a heart that stands still, a great drum, men's voices from a far hall, all his breath |
 
-**Made, and waiting for a line in the game** (none of them has a moment of its own yet; quiet, about a second): `rune.bloodlust` (his wounds close as one falls), `rune.catFoot` (he begins to creep), `rune.hunterStride` (a wolf lets him be), `rune.ull` (he comes onto snow at a run), `rune.sugar` (a berry quickens him), `rune.tracker` (tracks show), `rune.archer` (the mark shows as he aims), `rune.keenEye` (a beast comes onto the small map),
-`rune.bloodDebt` (harm struck back), `rune.grudge` (a blow fills a move), `rune.stoneGuard` (one is thrown back from the shield). And for the board: `Snd.say("rune." + id, 0.4)` as a rune is chosen there gives each stone its own voice.
+**Those that only are** speak once as they begin to be of use (`Runes.tells`; quiet, about a second): `rune.bloodlust` (his wounds close as one falls), `rune.catFoot` (he begins to creep), `rune.hunterStride` (a wolf lets him be), `rune.ull` (he comes onto snow at a run), `rune.sugar` (a berry quickens him), `rune.tracker` (tracks show), `rune.archer` (the mark shows as he aims), `rune.keenEye` (a beast comes onto the small map),
+`rune.bloodDebt` (harm struck back), `rune.grudge` (a blow fills a move), `rune.stoneGuard` (one is thrown back from the shield). On the board each stone has its own voice as it is chosen.
 Older, still there and named nowhere: `rune_slam`, `rune_leap`, `rune_back`, `rune_chill`, `rune_burn`, `rune_fear`, `rune_bleed`, `rune_seal`, `rune_climb`, `rune_grow` (it is a step stronger), `rune_board` (a stone set in its place).

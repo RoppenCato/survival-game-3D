@@ -91,6 +91,7 @@ static func fell(b: Foe = null) -> void:
 	Fight.heal_to(minf(Play.max_hp(), Fight.hp() + Play.max_hp() * Runes.DEF.bloodlust.heal * (2.0 if more else 1.0)))
 	if _step("bloodlust") > 1: Play.S.st = minf(Play.max_st(), Play.S.st + 40.0)
 	Runes.used("bloodlust")
+	Runes.tells("bloodlust", 0.5)
 
 # ---------------------------------------------------------------- the heart
 
@@ -99,6 +100,7 @@ static func struck(caught := false) -> void:
 	if not _on("grudge") or caught and _step("grudge") < 2: return
 	for place: String in Runes.MOVES: RuneMoves.fill(place, 2 if _step("grudge") > 0 and not caught else 1)
 	Runes.used("grudge")
+	Runes.tells("grudge", 1.0)
 
 ## Who strikes the Stone guard is thrown back, once it has grown.
 static func caught(b: Foe) -> void:
@@ -106,6 +108,7 @@ static func caught(b: Foe) -> void:
 	if _on("stoneGuard") and _step("stoneGuard") > 1 and is_instance_valid(b) and not RuneMoves._boss(b):
 		b.push -= Vector3(sin(b.yaw), 0, cos(b.yaw)) * 6.0
 		b.bal_up(30.0)
+		Runes.tells("stoneGuard", 0.4)
 
 ## He should have fallen of this blow. True: he does not, once a day.
 static func unfallen() -> bool:
@@ -179,6 +182,7 @@ static func tick(dt: float) -> void:
 	if _on("ull"):
 		var hot := _slides(h) and h.speed > 1.0 or absf(h.hill) > 0.3 and h.speed > 1.0
 		if hot: Runes.used("ull", h.speed * dt)
+		if hot and h.speed > 3.0: Runes.tells("ull", 8.0)
 		if _step("ull") > 1 and h.hill < -0.12 and h.speed > Hero.SPRINTS: Play.S.st = minf(Play.max_st(), Play.S.st + 14.0 * dt)
 		if h.hill < -0.2 and h.speed > Hero.SPRINTS and randf() < dt * 9.0: Bits.cloud(h.p, -Vector3(h.v.x, 0, h.v.z) * 0.15, 0.45)
 	_sight(h, dt)
@@ -259,6 +263,7 @@ static func _knows(dt: float) -> void:
 			if _met.has(k): continue
 			_met[k] = 1
 			Runes.used(id)
+			Runes.tells(id, 3.0)
 
 # ---------------------------------------------------------------- the eye: tracks
 
@@ -286,6 +291,7 @@ static func _tracks(h: Hero, dt: float) -> void:
 			best = b
 	_prints.visible = best != null
 	if best == null: return
+	Runes.tells("tracker", 20.0)
 	if m < 9.0:
 		if not _met.has(best.get_instance_id()):
 			_met[best.get_instance_id()] = 1
@@ -381,6 +387,7 @@ static func _arc_of(h: Hero, dt: float) -> void:
 		_mark = RuneFx._bare(RuneFx.arc(0.80, 1.0, TAU, 28), (_beads.material_override as StandardMaterial3D).duplicate())
 		RuneFx.it.add_child(_mark)
 	if not on: return
+	Runes.tells("archer", 4.0)
 	if k == "bow" and _step("archer") > 1 and Fight.draw < 1.0: Fight.draw = minf(0.999, Fight.draw + dt * 0.45 / Fight.BOW.draw)
 	var way := would_fly(h, k)
 	var line: PackedVector3Array = way.line
