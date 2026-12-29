@@ -65,6 +65,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [x] |
 | C8 | Runes in the arena: any of them, at any strength, to try | Norm | [x] |
 | C9 | Names and tales | Lorne, LD | [x] |
+| C10 | The world's own rune, which no altar offers: the North Road, under the top stone of the cairn on Vardey (played through there) | Norm | [x] |
 
 ## D. The waters (what the islands need to exist)
 
