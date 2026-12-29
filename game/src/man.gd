@@ -587,7 +587,7 @@ func _meet(q: Variant) -> void:
 		f.place("R").add_child(_staff)
 
 func _works(work: String, dt: float, t: float, looks: bool, lands: Callable) -> void:
-	var W: Array = Ways.DO[work]
+	var W: Array = Ways.does(work)
 	var secs: float = W[0]
 	var rest: float = W[2]
 	_work = fposmod(_work + dt / (0.92 + fposmod(_seed, 1.0) * 0.2), secs)
