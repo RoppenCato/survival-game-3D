@@ -79,7 +79,8 @@ static func how_far(p: Dictionary) -> String:
 	if p.done or not p.small: return ""
 	if ready(p): return "ready"
 	var g: Array = p.goals.filter(func(x: Dictionary) -> bool: return x.has("need"))
-	return "%d/%d" % [mini(int(g[0].have), int(g[0].need)), int(g[0].need)] if g.size() == 1 else ""
+	if g.is_empty(): return ""
+	return "%d/%d" % [g.reduce(func(n: int, x: Dictionary) -> int: return n + mini(int(x.have), int(x.need)), 0), g.reduce(func(n: int, x: Dictionary) -> int: return n + int(x.need), 0)]
 
 # ---- the page ----
 

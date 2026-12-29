@@ -27,6 +27,9 @@ Pictures: `docs/pictures/2026-12-29/runes.jpg` (the board), `runes-moves.jpg`, `
 - **Four gifts of the body:** hand (how he strikes), foot (how he moves), eye (what he sees and finds), heart (what he can bear). Always with him.
 - **A rune grows by use**, twice (Robin, 2026-10-23), and is newly cut, blooded or deep; it is told in words, never in numbers. There is no upgrading (Robin, 2026-11-10).
 - Ár and Bear strength are gifts beside them, always with him; with Bear strength he runs and sprints with a beast on his back as without.
+- **The Stray** is a third such gift (Robin, 2026-12-29: "Your throwing axe comes back to you after 2 seconds"; `stray.gd`, id `axeback`), the smith's for ten felled with a thrown axe. Two seconds after it left his hand the axe is in it again, from the ground, a tree or the air:
+  it works itself loose, rises and turns over as it comes; it strikes nobody on its way, that is the Homecoming's (`homing`), which goes before it if both would take the axe. It is in the bag the moment it sets off, so nothing can lose it. Its sign is a line that goes out, round and
+  home across the staff (mine). Tests: `bot=learnt only=axe`.
 - **Marks** (seen on the body and as a small painted sign over the head); what bites on a mark does half as much again, or what stands below:
 
 | Mark | What it does | Laid by | Bitten on by |

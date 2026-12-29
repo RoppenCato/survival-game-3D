@@ -119,7 +119,7 @@ static func _buffs(k: String) -> float:
 	for b in S.buffs.values(): n += b.get(k, 0)
 	return n
 
-static func max_hp() -> float: return 100.0 + _buffs("hp")
+static func max_hp() -> float: return 100.0 + _buffs("hp") + float(ITEM.get(S.gear.get("neck"), {}).get("hp", 0))      # and what hangs round his neck
 static func max_st() -> float: return 100.0 + _buffs("st")
 
 static func hand_kind_of(it: Variant) -> String:
@@ -381,7 +381,7 @@ static func _eat(i: int) -> void:
 	s.n -= 1
 	if s.n <= 0: S.slots[i] = null
 	if F.has("wait"): S.wait[it] = float(F.wait)
-	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "t": float(F["for"])}
+	if F.has("for"): S.buffs[it] = {"hp": F.get("hp", 0), "st": F.get("st", 0), "warm": F.get("warm", 0.0), "t": float(F["for"])}
 	S.hp = minf(max_hp(), S.hp + F.heal)
 	Snd.say("take", 0.6, 0.7)
 	UI.toast(it, 0, "Eaten")
@@ -977,6 +977,7 @@ static func take_over(d: Dictionary) -> void:
 		F.season = "autumn"
 		F.turned = int(F.day.n)
 	Cooking.read(F.cook)
+	Tasks.take_over(F)
 	Runes.take_over(F)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0

@@ -30,6 +30,7 @@
   "rune.ar.gives": "Plenty. What your hands gather gives one more.",
   "rune.strong": "Bear strength",
   "rune.strong.gives": "What you carry does not slow you.",
+  "rune.axeback.gives": "The axe you threw comes back to your hand by itself.",
 
   "card.claim": "Your land",
   "card.claim.line": "The stone stands. What you build round it is home.",
@@ -44,7 +45,7 @@
 
   "item.beltPouch": "Leather, drawn shut with a cord. It hangs from the belt.",
   "item.clothSack": "What was left of a sail, sewn up again.",
-  "item.handleBag": "Good leather between two bows of wood. Merchants carry their silver in such.",
+  "item.handleBag": "Good leather between two bows of wood. Merchants carry such.",
   "item.wood": "From trees, driftwood and wrecks.",
   "item.stone": "Loose on the ground, or broken from a rock.",
   "item.fiber": "Grass and bush, twisted to string.",

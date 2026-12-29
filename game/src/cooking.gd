@@ -7,7 +7,7 @@ class_name Cooking
 
 const EACH := 5.0          ## seconds one takes over the fire
 const RAW := ["boarMeat", "venison", "meat"]                         ## roasted as they are: no recipe to learn (fish has one of its own)
-const POT := ["boarStew", "angelicaBroth", "fishSoup", "healingDrink"]        ## what is cooked in a pot, not on a spit
+const POT := ["boarStew", "angelicaBroth", "fishSoup", "healingDrink", "reindeerStew"]        ## what is cooked in a pot, not on a spit
 
 static var _over := {}      ## what hangs over each fire: id -> {"name", "g", "r": what turns}
 

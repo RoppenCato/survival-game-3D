@@ -10,7 +10,7 @@ const WORTH := {
 	"wood": 0.1, "stone": 0.1, "fiber": 0.1, "flint": 0.5, "leather": 3, "sinew": 2, "antler": 3, "salt": 2, "rope": 3, "flax": 0.5, "elmWood": 0.5, "timber": 2, "sailcloth": 6, "wolfPelt": 6, "bearPelt": 40,
 	"copperOre": 3, "copperBar": 7, "ironBar": 10, "charcoal": 0.5, "rivet": 1, "tar": 1, "wolfBlood": 6,
 	"apple": 1, "berries": 0.2, "mushroom": 0.5, "angelica": 1, "roseroot": 2, "fish": 1, "boarMeat": 1, "venison": 1, "meat": 2, "roastBoar": 2, "roastVenison": 2, "cookedMeat": 3, "grilledFish": 2, "smokedFish": 3,
-	"boarStew": 5, "venisonBerries": 5, "angelicaBroth": 4, "fishSoup": 5, "healingDrink": 8,
+	"boarStew": 5, "venisonBerries": 5, "angelicaBroth": 4, "fishSoup": 5, "healingDrink": 8, "leafRoast": 5, "reindeerStew": 7, "amberNecklace": 45,
 	"arrow": 0.1, "flintArrow": 0.3, "ironArrow": 1, "bodkinArrow": 1.5,
 	"woodSword": 1, "stoneAxe": 1, "stonePick": 1, "stoneSpear": 1, "flintAxe": 3, "flintPick": 3, "flintSpear": 3, "throwAxe": 0.5, "cudgel": 1, "bow": 3, "elmBow": 12, "hornBow": 45,
 	"ironSword": 40, "raidAxe": 30, "raidSpear": 28, "copperAxe": 22, "copperPick": 22, "ironPick": 34, "plainSword": 60, "waveSword": 150, "jarlSword": 320, "seax": 34, "shortSeax": 24, "beardedAxe": 40, "daneAxe": 75,

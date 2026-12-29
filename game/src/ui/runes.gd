@@ -108,7 +108,7 @@ func _blood(p: String) -> float:
 
 ## The runes of the place he looks at.
 func of() -> Array:
-	if place == "crown": return ["ar", "strong"].filter(func(id: String) -> bool: return Play.S.runes.has(id))
+	if place == "crown": return Runes.ALWAYS.filter(func(id: String) -> bool: return Play.S.runes.has(id))
 	return Runes.of(place).filter(func(id: String) -> bool: return _has(id) or not Runes.DEF[id].has("world"))      # one that no altar gives is not hinted at
 
 func _first() -> String:
@@ -271,7 +271,7 @@ func _paint(c: Control) -> void:
 		var on := here or over
 		UiLook.write(c, Runes.PLACE[p], at + Vector2(0, 74), 19, Color("fff6dd") if on else Color("f3ead2") if id else Color("cfc8b8"), UiLook.bold, 0.5, 2.2, Color(0.13, 0.10, 0.08, 0.85))
 	# Ár, and Bear strength once the Old Man has given it, over his head
-	var up := ["ar", "strong"].filter(func(id: String) -> bool: return Play.S.runes.has(id)) if mode != "try" else []
+	var up := Runes.ALWAYS.filter(func(id: String) -> bool: return Play.S.runes.has(id)) if mode != "try" else []
 	if up.any(_new): UiLook.put(c, "new", Vector2(356.0 + up.size() * 33.0, 92.0), 1.5)
 	for i in up.size(): stone(c, up[i], Vector2(356.0 + (i - (up.size() - 1) / 2.0) * 66.0, 128.0), 78.0, 1.0, 1.0, 1.15 if _crown.is_hovered() or place == "crown" else 1.0)
 	_paint_sheet(c)
@@ -316,7 +316,7 @@ func _paint_sheet(c: Control) -> void:
 		for i in words.size(): UiLook.write(c, words[i], Vector2(x + w / 2.0, y + 250.0 + i * 26.0), 20, UiLook.SOFT, UiLook.italic, 0.5)
 		return
 	var words_ := Text.file("ui")
-	var D: Dictionary = Runes.DEF.get(pick, {"n": words_["rune." + pick], "x": words_["rune.%s.gives" % pick]} if crown else {})
+	var D: Dictionary = Runes.DEF.get(pick, {"n": words_.get("rune." + pick, Runes.called(pick)), "x": words_["rune.%s.gives" % pick]} if crown else {})
 	UiLook.write(c, D.n if crown else Runes.called(pick), Vector2(x, y + 246.0), 27, UiLook.INK, UiLook.bold)
 	var now := crown or sits(place) == pick and _filling.is_empty()
 	if now and mode != "try": UiLook.write(c, "awake", Vector2(x + w, y + 245.0), 20, UiLook.RUBRIC, UiLook.italic, 1.0)
