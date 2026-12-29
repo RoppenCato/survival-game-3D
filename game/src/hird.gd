@@ -76,7 +76,17 @@ static func would(id: String) -> bool:
 static func words(id: String) -> Array:
 	var f := about(id)
 	if f.is_empty() or _kept().has(id): return []
-	return [f.lines.duplicate(), join.bind(id) if would(id) else Callable()]
+	if id == "tola" and not would(id) and _unwatched():
+		return [f.lines.duplicate(), func() -> void:
+			Play.did("freed:tola")
+			join(id)]
+	if not would(id): return [[f.wait] if f.has("wait") else f.lines.duplicate(), Callable()]
+	return [f.lines.duplicate(), join.bind(id)]
+
+## Nobody who bears arms there has him in sight: then a thrall can be cut loose.
+static func _unwatched() -> bool:
+	var h: Hero = Main.it.hero
+	return not Raid.fighters().any(func(m: RaidMen) -> bool: return m.b != null and is_instance_valid(m.b) and m.b.alive and m.sees(h.p, Fight.sneaking(), Fight.torch_lit()) > 0.0)
 
 static func join(id: String) -> void:
 	if not would(id): return

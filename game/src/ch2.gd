@@ -2,7 +2,7 @@ class_name Ch2
 extends RefCounted
 ## Chapter 2 as it is played: who says what in the south, in the north and among his fellows, and what moves its quests on. The words are Lorne, LD's (studios/lore/chapter-2.md says
 ## which belong to which talk), names and callings stand in game/text/waters.json; when a thing is said, what is given and every number is mine. What has come to pass is in Play.S.c2:
-## last the place he raided last, told {place: how often} what Onund has laughed at, said {name: how many of the clues}, broken 1 while the peace of the city is broken.
+## last the place he raided last, told {place: how often} what Onund has laughed at, said {name: how many of the clues}, broken the day after which the peace of the city was broken (broken()).
 
 const CLUES := {
 	"south": ["skarvik", "alderholt", "kirkholm", "havrestad", "torgnes", "vesterborg"],
@@ -70,7 +70,16 @@ static func _unraided() -> String:
 # ---------------------------------------------------------------- the south
 
 static func _onund() -> Array:
-	if c().get("broken"): return [Text.lines("line.onund.broken"), Callable()]
+	if broken(): return [Text.lines("line.onund.broken"), func():
+		if Play.count("silver") < FINE:
+			UI.note("%d silver would settle it" % FINE)
+			return
+		Play.spend("silver", FINE)
+		c().erase("broken")
+		c().struck_day = -1
+		Snd.say("silver", 0.8)
+		UI.note("%d silver, and the peace is whole again" % FINE)
+		Play.save()]
 	if not _did("talk:onund:terms"): return [Text.lines("line.onund.terms"), func():
 		c().get_or_add("clues", {}).skarvik = 1      # the nearest of the small islands he speaks of: on the map, or a stranger looks for it over two kilometres of sea
 		_said("onund", "terms")]
@@ -251,6 +260,11 @@ static func words(q: Variant) -> Array:
 	if p.get("of") == "fellows" and Hird.has(id): return _fellow(p)
 	if id == "skuli" and not _did("talk:skuli:noon") and Waters.now == "north": return _fellow(p)      # what noon is like he asks of whoever comes from where there is one, before he asks to come along
 	if p.get("of") == "fellows": return Hird.words(id)
+	# what somebody small wants: at once when it is done; else after what the story has him say, or his greeting over the counter
+	var asks := Tasks.words(q.n, true)
+	var first: bool = p.has("sells") or id in ["osric", "ubbe", "alfric", "rane", "oddny"]
+	if asks and (Tasks.busy(q.n) or not first or _did("spoke:" + id)): return asks
+	if first: Play.did("spoke:" + id)
 	match id:
 		"onund": return _onund()
 		"osric": return _osric()
@@ -260,7 +274,8 @@ static func words(q: Variant) -> Array:
 		"alfric", "rane":
 			var o: Array = _alfric() if id == "alfric" else _rane()
 			if o: return o
-		"ubbe": return [_turn("line.gate.city", _gate()), Callable()]
+		"ubbe": return [Text.lines("line.gate.broken") if broken() else _turn("line.gate.city", _gate()), Callable()]
+	if p.has("sells") and place(p.get("at", "")).get("in", "") == "steinborg" and broken(): return [Text.lines("line.gate.broken").slice(0, 1), Callable()]
 	if p.has("sells") or id == "oddny":
 		var greet := _turn("line.trade.greet", [id])
 		return [greet if greet else _one("line.south.greeting"), Trade.open.bind(id)]
@@ -277,18 +292,37 @@ static func _gate() -> Array:
 	if Sky3.now.night > 0.7: return ["night"]
 	return ["men"] if Hird.along().size() and randi() % 3 == 0 else ["peace"]
 
-## A blow that found nobody and nothing, with somebody of the city or of Skuggaby within its reach: nobody is hurt by it, but they say what they think (the lines were written and never said). Words only; whether the
-## peace of a town can be broken, and what it costs, is not decided.
+## A blow that found nobody and nothing, with somebody of the city or of Skuggaby within its reach: nobody is hurt by it, but they say what they think. In the city twice is a word, and the third time that day breaks its
+## peace (mine): the man in the gate says so, no merchant opens to him, and Onund wants FINE silver for it. The second morning it is forgotten in any case.
+const FINE := 10
 static var _struck_t := -99.0
 static func struck(p: Vector3, yaw: float) -> void:
 	if Waters.now not in CLUES or Raid.here != "" or Play.talk != null or Time.get_ticks_msec() / 1000.0 - _struck_t < 5.0: return
 	var q = Folk.near(p, yaw)
 	if q == null or absf(angle_difference(yaw, atan2(q.x - p.x, q.z - p.z))) > 1.0: return
 	_struck_t = Time.get_ticks_msec() / 1000.0
+	var v = Village.place_at(p.x, p.z, 60)
+	var city: bool = v != null and (v.get("key", "") == "steinborg" or place(v.get("key", "")).get("in", "") == "steinborg")
 	var l := Text.lines("line.gate.drawn" if Waters.now == "south" else "line.skuggaby.struck")
 	var k := "struck." + Waters.now
-	aside(q.n if not q.more.has("troll") else "", l[mini(int(c().get(k, 0)), l.size() - 1)])
-	c()[k] = int(c().get(k, 0)) + 1
+	if city and int(c().get("struck_day", -1)) != int(Play.S.day.n):
+		c().struck_day = int(Play.S.day.n)
+		c()[k] = 0
+	var n := int(c().get(k, 0))
+	c()[k] = n + 1
+	if city and n >= l.size():
+		if not broken():
+			c().broken = int(Play.S.day.n) + 1      # the day, and never 0
+			Play.save()
+		l = Text.lines("line.gate.broken")
+		n = 0
+	aside(q.n if not q.more.has("troll") else "", l[mini(n, l.size() - 1)])
+
+## Whether the peace of the city is broken: that day and the next.
+static func broken() -> bool:
+	if not c().has("broken"): return false
+	if int(Play.S.day.n) + 1 - int(c().broken) >= 2: c().erase("broken")
+	return c().has("broken")
 
 ## A word in passing: over the picture, gone by itself.
 static func aside(n: String, t: String, long := 4.2) -> void:
@@ -299,7 +333,7 @@ static func aside(n: String, t: String, long := 4.2) -> void:
 
 # ---------------------------------------------------------------- where he comes
 
-const THOUGHTS := {"vrakey": "line.vrakey.seen", "vardey": "line.vardey.seen"}
+const THOUGHTS := {"vrakey": "line.vrakey.seen", "vardey": "line.vardey.seen", "kobbey": "line.kobbey.seen"}      # LORE? line.kobbey.seen is mine (Roy)
 static var _t := 0.0
 
 static func tick(dt: float) -> void:
@@ -311,10 +345,11 @@ static func tick(dt: float) -> void:
 	if Waters.at_home() or Waters.now not in CLUES: return
 	var p: Vector3 = Main.it.hero.p
 	if not Cave.inside():
+		if Waters.now == "south" and not _did("seen:wall") and p.y > Land.height(p.x, p.z) + 5.0 and Things.on_stone(p.x, p.z, p.y): Play.did("seen:wall")      # up on the city's wall (the gateman's small quest)
 		if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0:
-			for l: Dictionary in Data.home().lands:
-				var key := str(l.get("key", ""))
-				if key and not _did("landed:" + key) and Vector2(p.x - l.cx, p.z - l.cz).length() < l.r + 30.0: _come(key, "landed:")
+			var l: Variant = Land.land_at(p.x, p.z)      # the island he stands on, not every one whose round reaches here: on Vrakey he read "Kaldey"
+			var key := str(l.info.get("key", "")) if l else ""
+			if key and not _did("landed:" + key): _come(key, "landed:")
 		var v = Village.place_at(p.x, p.z, 60)
 		if v and v.has("key") and not _did("seen:" + v.key): _come(v.key, "seen:")
 	for key: String in Waters.it.get("marks", {}):
@@ -337,7 +372,7 @@ static func _home_again() -> void:
 ## He comes upon a place: its name in the map's lettering, and what he thinks.
 static func _come(key: String, how: String) -> void:
 	var q := place(key)
-	if q and (how == "seen:" or q.get("kind") == "island"): UI.card(q.name, null)
+	if q and (how == "seen:" or q.get("kind") == "island") and not (_did("landed:" + key) or _did("seen:" + key)): UI.card(q.name, null)      # once: he has read it on the beach, and at what stands there he only thinks
 	if THOUGHTS.has(key) and how == "seen:":
 		var l := Text.lines(THOUGHTS[key])
 		for i in l.size(): Play.later(1.5 + 5.6 * i, aside.bind("", l[i], 5.2))

@@ -47,6 +47,8 @@ Robin asked for the whole chapter on 2026-12-29. What was to be built, part by p
 | 4.4 | **The hill on Rimfonn** that gets up after dark. | Built |
 | 4.5 | **The cairn on Vardey** and its rune. | Built |
 | 4.6 | **Copper home**: Arnor's forge, the first bar. | Built |
+| 4.7 | **Kobbey, Vrakey, Vardey**: the seals, the ship in the ice, the lone cairn. | Built |
+| 4.8 | **The cold you see**: breath, tracks, snow on the shoulders, reindeer, white grouse. Nothing in it costs you anything. | Built |
 
 ## 5. Trolls
 
@@ -54,6 +56,9 @@ Robin asked for the whole chapter on 2026-12-29. What was to be built, part by p
 | --- | --- | --- |
 | 5.1 | **The brute, the crawler, the tall thin jutul, the thurs**: each in the arena, and where it lives. | Built |
 | 5.2 | **How they fight**: every blow shown long before, most strike the ground; hurt legs bring a great one to his knee, and then the head is within reach. Light holds them off. | Built |
+| 5.3 | **The very old one** under the Third Stair: he goes by far below with a lantern; then his hands come up over the ledge. He is driven off, never killed. | Built |
+| 5.4 | **How hard they are.** By script, a player who dodges seven blows of ten: with iron and mail every fight is won, with flint and wolf-skin the thurs is lost one time in five and the very old one nearly every second time. Too easy with iron? | Built |
+| 5.5 | **A troll's tooth, hide and heart**: sold at Skjalm's and Estrid's, a coat, and the heart for the strongest runes. | Built |
 
 ## 6. The rite and the runes
 

@@ -45,7 +45,7 @@ func _lies() -> void:
 	t = fig.span("down")
 	v = 0.0
 	_play("down")
-	_say("idle")
+	_say("lies")
 
 func _mind(dt: float, h: Hero) -> Array:
 	match st:
@@ -53,13 +53,13 @@ func _mind(dt: float, h: Hero) -> Array:
 			_breath -= dt
 			if _breath < 0.0:
 				_breath = 9.0 + rng.randf() * 14.0
-				if d < 45.0: _say("idle", 0.5, 0.85)
+				if d < 45.0: _say("breath", 0.6)
 			if not asleep and not dummy and t < 0.0 and _day() < 0.02:
 				st = "up"
 				t = fig.span("up")
 				_shed = 0.9
 				_play("up")
-				_say("idle", 1.2)
+				_say("rise", 1.2)
 				Things.drop_solid(stone)
 				stone = []
 			return [0.0, yaw, 0.0]

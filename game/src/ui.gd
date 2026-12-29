@@ -227,6 +227,9 @@ static func flash(k: Variant, a: float = 1.0) -> void:
 
 ## A place, in the map's lettering.
 static func card(t: Variant, x: Variant = null) -> void:
+	cards = cards.slice(0, 1)      # the one that stands goes on and out; of those that wait only the newest, for he has left the others behind him
+	if cards and cards[0].t == str(t): return
+	if cards: cards[0].long = minf(cards[0].long, cards[0].age + 1.2)
 	cards.append({"t": str(t), "x": str(x) if x else "", "age": 0.0, "long": 5.8 if x else 4.4})
 	moving = true
 

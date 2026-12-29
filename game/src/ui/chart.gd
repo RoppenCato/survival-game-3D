@@ -96,18 +96,23 @@ static func _lay_heights() -> void:
 		m.set_shader_parameter("fine_n", Vector2(l.W, l.N))
 		var a := PackedVector4Array()
 		var w := PackedFloat32Array()
+		var y := PackedFloat32Array()
 		for q in l.info.water:
 			if q.k == "lake":
 				a.append(Vector4(q.x, q.z, q.x, q.z))
-				w.append(q.r)
+				w.append((q.rs as Array).max() if q.has("rs") else q.r * 1.14 + 1.0)
+				y.append(q.y)
 				continue
 			for i in q.pts.size() - 1:
 				if a.size() >= 96: break
 				a.append(Vector4(q.pts[i][0], q.pts[i][1], q.pts[i + 1][0], q.pts[i + 1][1]))
 				w.append(q.w)
+				y.append(1e3)
 		m.set_shader_parameter("waters", a.size())
 		a.resize(96)
 		w.resize(96)
+		y.resize(96)
+		m.set_shader_parameter("level", y)
 		m.set_shader_parameter("water", a)
 		m.set_shader_parameter("wide", w)
 
@@ -263,14 +268,17 @@ static func _places() -> void:
 		if m.k == "shelter": places.append({"pic": "", "x": m.x, "z": m.z, "name": "The rock shelter", "rank": 0, "from": 1.6, "small": true})
 		if m.k == "runestone": places.append({"pic": "stone", "x": m.x, "z": m.z, "name": "", "rank": 0, "from": 1.8, "small": true})
 
-## The island over whose ground or shallows a place is, or null.
-static func isle_at(x: float, z: float, far := 70.0) -> Variant:
+## The island over whose ground or shallows a place is, or null: the one whose shore is nearest, by the measure each has of its own water. (A round about each took the small ones that lie by a big one
+## for the big one: by Vrakey it said Kaldey.)
+static func isle_at(x: float, z: float, far := 44.0) -> Variant:
 	var best = null
-	for q in isles:
-		var d: float = Vector2(x - q.x, z - q.z).length() - q.r
-		if d < far:
-			far = d
-			best = q
+	far = -far
+	for l: Land.Isle in Land.isles:
+		if l.id >= isles.size() or x < l.x0 + 1.0 or z < l.z0 + 1.0 or x > l.x1 - 1.0 or z > l.z1 - 1.0: continue
+		var c := Land.shore_on(l, x, z)
+		if c > far:
+			far = c
+			best = isles[l.id]
 	return best
 
 ## Where he is, for a map. In the cave that is a place of the cave's own, far from the islands.
@@ -291,7 +299,8 @@ static func living() -> Array:
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
 	for q in Ch1.clues() + Ch2.clues() + Keeps.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
 	for q in Quests.marks():
-		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true})
+		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true, "small": q.get("small", false)})
+	o.append_array(Trade.shops())
 	for q in Play.S.pins: o.append({"pin": q.k, "x": q.x, "z": q.z, "name": "", "over": true, "of": q})
 	return o
 

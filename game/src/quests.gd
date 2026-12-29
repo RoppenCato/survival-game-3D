@@ -223,7 +223,7 @@ static func marks() -> Array:
 			o.append({"x": stone.x, "y": stone.y + 2.3, "z": stone.z, "w": "?", "id": "The altar"})
 	for who in small:
 		var p = Folk.by_name(who)
-		if p and UiChart.seen(p.x, p.z): o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": small[who], "id": who, "q": p})
+		if p and UiChart.seen(p.x, p.z): o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": small[who], "id": who, "q": p, "small": true})
 	for who in over:
 		var p = Folk.by_name(NAMES[who])
 		if p: o.append({"x": p.x, "y": p.y + 2.15, "z": p.z, "w": over[who], "id": NAMES[who], "q": p})

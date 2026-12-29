@@ -9,6 +9,7 @@ const LOOK := 0.0032        ## how far it turns for a pixel of the mouse
 const EYE := 1.62           ## what it turns round: this high over his feet
 const WIDE := 54.0          ## the angle it sees unless he chose another (UI.choices.lens), and how much of it goes with the bow up
 const AIM := 9.0
+const CLOSE := 8.0          ## and how much wider it sees with a wall at its back, so that he stays in the picture in a small room (Terry, QA)
 const STEPS := 40           ## how finely the way out to it is felt
 
 var cam: Camera3D
@@ -74,7 +75,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	rock = ease_.call(rock, 1.0 if Cave.inside() else 0.0, 3.0, dt) if dt > 0.0 else 1.0 if Cave.inside() else 0.0
 	bent = ease_.call(bent, 1.0 if h.stoops else 0.0, 5.0, dt)
 	dist = ease_.call(dist, minf(far_off, 2.9) if I.aim else minf(far_off, 3.9) if I.sights else lerpf(far_off, minf(far_off, TALK.off), talks) * back, 9.0, dt)
-	cam.fov = clampf(UI.choices.lens, 45.0, 90.0) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28; 62 until then
+	cam.fov = clampf(UI.choices.lens, 45.0, 90.0) + CLOSE * tight * (1.0 - smoothstep(0.6, 1.3, got)) - AIM * over      # his own choice in the settings; it was written over here every frame until 2026-12-28; 62 until then
 	var eye := h.p.y + EYE - rock * lerpf(UNDER.low, UNDER.bent_low, bent)
 	var follows := 3.2 if h.fixed and not h.down else 5.0 if h.swim else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > 2.5 else ease_.call(y, eye, follows, dt)
@@ -100,7 +101,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var at := from + out * t
 	var right := Vector3(-cos(way), 0, sin(way))
 	_squeeze(dt, h, from + out * minf(t, 0.30), at, right, far, near or on or h.swim or bent > 0.3)
-	at = at.lerp(from + out * minf(t, 0.30), tight * (1.0 - smoothstep(0.45, 0.9, t)))   # out of the wall it leans on
+	at = at.lerp(from + out * minf(t, 0.30), tight * (1.0 - smoothstep(0.45, 0.6, t)))   # out of the wall it leans on
 	at += right * (_beside(at, right, aside * minf(1.0, t / 2.4), h) + beside)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2 + tight * _over(at, h, lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7))), _least(at))
@@ -110,7 +111,7 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.10 * tight), way + PI + mid, 0)), at)
 	_go_out(dt)
 	Fig.look_from(cam.global_transform)
-	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < 0.55 and at.y < h.p.y + 2.0
+	var within := Vector2(at.x - h.p.x, at.z - h.p.z).length() < (0.58 if tight > 0.5 else 0.55) and at.y < h.p.y + (2.5 if tight > 0.5 else 2.0)      # his back right against a wall: nothing of him but a tuft of hair at the edge
 	_hid = move_toward(_hid, 1.0 if (own > 0.35 or within) and _gone <= 0.35 else 0.0, dt / 0.16)
 	h.fig.melt(_hid)
 
@@ -239,7 +240,8 @@ func _squeeze(dt: float, h: Hero, at: Vector3, back_: Vector3, right: Vector3, f
 		var l := _both(at, back_, -right, h)
 		if _by == 0.0 or maxf(r, l) > room + 0.25: _by = 1.0 if r >= l - 0.1 else -1.0
 		room = r if _by > 0.0 else l
-	beside = Hero.toward(beside, _by * room * tight, 7.0, dt)
+	# as far to the side as he is off: further, and he was out of the picture altogether with a wall right behind him; nearer, and he hid whom he meets
+	beside = Hero.toward(beside, _by * minf(room, 0.10 + 0.80 * maxf(got, 0.45)) * tight, 7.0, dt)
 
 ## Room to that side, by his neck and also where the eye stands behind him: along a wall that runs askew there was room beside him and none back there, and it stood between the logs.
 func _both(at: Vector3, back_: Vector3, right: Vector3, h: Hero) -> float: return minf(_beside(at, right, 0.8, h), _beside(back_, right, 0.8, h))

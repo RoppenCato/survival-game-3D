@@ -22,9 +22,9 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 			if not out.any(func(o: Array) -> bool: return o[1].distance_to(e) < 30.0): out.append([q, e, (s - e).normalized()])
 			taken.append(Rect2(e - Vector2(18, 20), Vector2(36, 40)))
 			continue
-		if not inside.grow(30.0).has_point(s): continue
-		var big := UiLook.measure("mark_" + q.pin) * 0.9 if q.has("pin") else Vector2(26, 34) if q.has("w") else UiLook.measure("sign_" + q.pic) * k
-		var r := Rect2(s - Vector2(big.x / 2.0, big.y * (0.5 if q.has("pin") or q.has("w") else 0.8)), big)
+		if not inside.grow(30.0).has_point(s) or q.has("ware") and zoom < 1.2: continue
+		var big := UiLook.measure("mark_" + q.pin) * 0.9 if q.has("pin") else Vector2(26, 34) if q.has("w") else Vector2(30, 30) if q.has("ware") else UiLook.measure("sign_" + q.pic) * k
+		var r := Rect2(s - Vector2(big.x / 2.0, big.y * (0.5 if q.has("pin") or q.has("w") or q.has("ware") else 0.8)), big)
 		taken.append(r)
 		tops.append([q, s, r])
 	var shown := []
@@ -49,6 +49,9 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 		var q: Dictionary = t[0]
 		if q.has("pin"): UiLook.put(c, "mark_" + q.pin, t[1], 0.9)
 		elif q.has("w"): UiLook.write(c, q.w, t[1] + Vector2(0, 11), 36, Color("b8402c") if q.get("clue") else Color("e0a02c"), UiLook.bold, 0.5, 3.4, Color("fbf0d2") if q.get("clue") else Color("2a180c"))
+		elif q.has("ware"):
+			shop(c, q.ware, t[1], 14.0)
+			_name(c, q.name, t[2], 17, taken, inside)
 		else:
 			UiLook.put(c, "sign_" + q.pic, t[1] - Vector2(0, t[2].size.y * 0.3), k)
 			if q.name: _name(c, q.name, t[2], 19, taken, inside)
@@ -62,6 +65,12 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 		c.draw_colored_polygon(PackedVector2Array([tip, tip - d * 9.0 + side, tip - d * 9.0 - side]), fill)
 		UiLook.write(c, o[0].w, o[1] + Vector2(0, 10), 32, fill, UiLook.bold, 0.5, 3.4, ink)
 	_isles(c, paper, zoom, taken, inside)
+
+## A merchant's door: what he deals in, on a small disc of parchment.
+static func shop(c: Control, ware: String, at: Vector2, r: float) -> void:
+	c.draw_circle(at, r + 1.6, Color("2a180c"), true, -1.0, true)
+	c.draw_circle(at, r, Color("efe0b8"), true, -1.0, true)
+	UiLook.draw_icon(c, ware, at, r * 1.7)
 
 ## A name by its sign: under it, over it, or beside it, wherever there is room.
 static func _name(c: Control, words: String, r: Rect2, big: int, taken: Array[Rect2], inside: Rect2) -> void:

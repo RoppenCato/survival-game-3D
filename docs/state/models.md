@@ -249,7 +249,7 @@ For the north of chapter 2 (`docs/chapter-2-list.md`, F1 and F2). Built, looked 
 measure: a "cozy romantic winter village", every lane roofed over, "practical to walk around also, and work as a city". The look of it (moons, roots, knotwork, kind troll faces, warm horn panes) is mine.
 
 - **Made by** `sh tools/sculpt/cold.sh <town | nature> <work> [name,name ..]`, all the way from Blender to `assets/models/shapes`, `game/shapes`, both lists and **`assets/models/cold_buildings.json`** (never change that file by hand).
-  `cold_kit.py` the tools (logs, stone, snow, icicles, panes, plaits), `cold_town.py` a house, `cold_houses.py` with `cold_inside.py`, `cold_lanes.py` the roofs over the lanes, `cold_things.py` what stands about, `cold_nature.py` with `cold_ground.py`.
+  `cold_kit.py` the tools (logs, stone, snow, icicles, panes, plaits), `cold_town.py` a house (where the rows of logs leave a gap over or under a window, `chink` lays a split log in it), `cold_houses.py` with `cold_inside.py`, `cold_lanes.py` the roofs over the lanes, `cold_things.py` what stands about, `cold_nature.py` with `cold_ground.py`.
   How far each is seen: `cold_kinds.json`. `COUNT=1` tells which parts are dear.
 - **Two materials of its own** (`things.gd`, `thing.gdshaderinc`): `lit`, where the colour's alpha says pane (over .12 it shines), indoors (about .034: the season lays no snow there) or out of doors; `laden`, needles that carry their snow in the shape
   itself, so the season adds little.

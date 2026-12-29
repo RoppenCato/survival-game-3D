@@ -10,7 +10,7 @@ Data: `game/src/goods.gd` (`Goods`: things, recipes, paints), laid over the brow
 
 | What | How |
 | --- | --- |
-| A merchant's board | `Trade.open(id)`: skjalm arms, estrid cloth, bodil food, eadric smith, palne ship, oddny in Skuggaby. The greeting is said before it by whoever opens it; `line.trade.buy/sell/poor/full` are said on it (`bye` is for whoever opened it). Told to the quests: `bought:<thing>`, `sold:<thing>`, and `traded:<id>` when he leaves having dealt |
+| A merchant's board | `Trade.open(id)`: skjalm arms, estrid cloth, bodil food, eadric smith, palne ship, oddny in Skuggaby. The greeting is said before it by whoever opens it; `line.trade.buy/sell/poor/full` are said on it (`bye` is for whoever opened it). Told to the quests: `bought:<thing>`, `sold:<thing>`, and `traded:<id>` when he leaves having dealt. `dear` in `WHO` is what one of them asks above a thing's worth: Oddny has two apples at 8 silver each, for whoever will not sail south for Mosa's (mine) |
 | Silver | `Play.give("silver", n)`, `Play.count("silver")`, `Play.spend("silver", n)` |
 | What a thing is worth | `Trade.WORTH` (in silver); a merchant gives half for what he wants |
 | What he was sold today | lies at the end of his board for what he gave, until the day turns: the last four kinds of what he does not deal in himself (`Trade._back`, `price_of`, `lot_of`), so that a slip of the finger does not cost a man his axe |

@@ -130,6 +130,7 @@ func _choose(i: int) -> void:
 	if place != "crown" and not _has(id): return
 	var again := pick == id
 	pick = id
+	if not again: Snd.say("rune." + id, 0.4)      # each stone has its own voice
 	if mode == "try" and place != "crown":
 		if sits(place) == id and again: Arena.O.runes.on.erase(place)
 		else: Arena.O.runes.on[place] = id

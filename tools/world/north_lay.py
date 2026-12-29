@@ -144,9 +144,10 @@ for n, x, z, a, y, long in town.lanes(bare=True):                     # the rail
     k.lots.append((B, x + o[0], z + o[1], y, float(a), None, {}))
 
 # ---- the landing: jetties, boats, what lies about where people fish and mend and burn wood all winter
-p.jetty(12, -3, 0, 17, boats=[('small', 1, 9), ('big', -1, 11)])
+k.dig(Box(7.4, 7.5, 6.6, 21, 0), -1.7, 3.)                                   # his berth: the whole west side of the long jetty lies free, deep and broad enough for a knarr (15.2 by 4.8 m, 0.8 deep; Wayne, QA: both sides were taken, he ran her up the beach)
+p.jetty(12, -3, 0, 17, boats=[('small', 1, 7)])
 p.jetty(44, 14, 335, 13, boats=[('small', -1, 8)])
-p.jetty(-33, 17, 40, 13, boats=[('small', 1, 8)])
+p.jetty(-33, 17, 40, 13, boats=[('small', 1, 8), ('big', -1, 9)])
 w.wake(11, -8, 180)
 for x, z, a, big, many in town.NAUSTS:                                           # a boat drawn up under each, its stem to the water
     y, r = k.level(Box(x, z, 7 * big, 3 + 4 * many, a), edge=3), np.radians(a)
@@ -217,10 +218,13 @@ for L in K['ways'].values(): cairns(L, 15.)
 
 # ---- Rimfonn: poles over the snow to the hut, a red rag on each; the hut; bare rock standing out of it; the place where the hill lies is left alone
 k.snow(70)
-for i, (x, z) in enumerate(run(north.POLES, False, 11.)):
-    y, a = k.y(x, z), w.rng.uniform(0, 6.28)
-    w.row('hPost_1', [.55 * np.cos(a), 0, -.55 * np.sin(a), .03, 1.05, .02, .55 * np.sin(a), 0, .55 * np.cos(a)], (x, y - .5, z), [.52, .42, .36])
-    w.row(f'hRag_{1 + i % 3}', yaw_row(a, .34), (x, y + 2.0, z), [1.5, .42, .34])
+def pole(isle, x, z, a, high=2.4):
+    """A pole in the snow with a red rag tied to it."""
+    y, k_ = isle.y(x, z), (high + .5) / 2.8
+    w.row('bPost_1', [.42 * np.cos(a), 0, -.42 * np.sin(a), .03, k_, .02, .42 * np.sin(a), 0, .42 * np.cos(a)], (x, y - .5, z), [.62, .50, .42])
+    for l, u, t in ((.30, .17, 0.), (.21, .15, .10)):                           # two strips of cloth, a frayed board's shape turned upside down and pressed flat
+        w.row(f'hRag_{1 + int(w.rng.integers(3))}', [-1.3 * np.cos(a + t), 0, 1.3 * np.sin(a + t), .10, -l, .04, .35 * np.sin(a + t), 0, .35 * np.cos(a + t)], (x + u * np.cos(a) + .03 * k_, y + high - .15, z - u * np.sin(a) + .02 * k_ + t * .2), [2.3, .46, .38])
+for x, z in run(north.POLES, False, 11.): pole(k, x, z, w.rng.uniform(0, 6.28))
 hx, hz = north.HUT
 h = k.place('The fell hut', 'post', hx, hz, r=22, trod=.4)          # LORE? it has no name; the map showed 'hut'
 h.house('cold_rockhouse', hx, hz, 215, edge=5, name='hut')
@@ -243,9 +247,26 @@ k.clear((0, -20, 60))
 # ---- the small islands
 o = w.island('kobbey', 'small', [(-392, 470), (-352, 446), (-300, 452), (-268, 484), (-282, 520), (-330, 536), (-380, 518)], rough=1.2, ragged=7, rise=((0, 9, 24, 60), (0, 1.2, 2.2, 3.)))
 o.hill(-326, 488, 7, 46)
+o.level((-287.5, 498, 6.5), 2.1, edge=6)
+o.level((-277.6, 498.4, 4.2), 1.25, edge=4)
 o.snow(1.2, 2)
 o.wild('bare', .5)
-w.mark('kobbey', -330, 490, 60)
+o.clear((-284, 498, 12), True)
+# the one thing on it: a sealers' camp under the ribs of a whale, left as such huts are left up here, wood stacked and the chest open to whoever comes next (LORE? the words are mine). On the shore toward the fjord's mouth, seals on the skerry before it
+WHALE = (-277.6, 498.4, np.radians(82))
+wy = o.y(*WHALE[:2]) - .42                                                    # sunk so far that one walks in under the ribs on the snow, not over her backbone
+w.thing('cold_whale_1', WHALE[0], wy, WHALE[1], WHALE[2])
+for i in range(8):
+    b_ = 1.55 * np.sin((i + 1.1) / 9 * np.pi) ** .6                           # as tools/sculpt/cold_ground.py bends them
+    for sg in (-1, 1):
+        dx, dz = spun((i - 3.5) * .78 - .06, -sg * b_ * 1.02, WHALE[2])
+        w.solids.append([round(WHALE[0] + float(dx), 3), round(WHALE[1] + float(dz), 3), .15, round(wy + (.95 if (i, sg) == (6, 1) else 2.3), 3), -99., 'cold_whale_1', 0.])
+for n, x, z, t in (('cold_boat', -291.4, 498.2, 90), ('cold_hiderack', -286.4, 505.0, 12), ('cold_sledge_3', -283.4, 492.4, 40)): o.lots.append((w.building(n), x, z, round(o.y(x, z), 3), float(np.radians(t)), None, {'still': True}))
+w.thing('campfire_base', -286.6, o.y(-286.6, 498.4), 498.4, .7)              # burnt out
+for n, x, z, t in (('logSeat', -284.9, 499.9, 130), ('logSeat', -286.0, 495.9, 10), ('woodpile', -291.6, 494.2, 90), ('barrel2', -289.6, 494.0, 0), ('chest', -289.2, 502.0, 118), ('oar', -289.0, 496.2, 80), ('netTangle', -281.8, 503.0, 0)): o.put(n, x, z, t)
+w.v['chests'].append({'x': -289.2, 'z': 502., 'y': round(o.y(-289.2, 502.), 3), 'a': round(float(np.radians(118)), 3), 'name': 'chest', 'in': {'javelin': 3, 'furGloves': 1, 'rope': 2, 'smokedFish': 4}})      # what one hunts seals with, and what one needs who has lost his way
+pole(o, -282.6, 505.6, 1.2, 4.2)                                             # to be seen from the water
+w.mark('kobbey', -286.6, 498.4, 17)
 
 v = w.island('vrakey', 'small', [(380, 440), (440, 420), (500, 440), (524, 490), (498, 540), (440, 556), (420, 520), (438, 498), (424, 474), (384, 486)], rough=1., ragged=6, rise=((0, 8, 24, 60), (0, 1.3, 3., 5.)))
 v.hill(490, 466, 17, 40).hill(474, 540, 9, 26)
