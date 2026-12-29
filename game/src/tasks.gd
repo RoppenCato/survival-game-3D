@@ -21,10 +21,10 @@ const WHEN := {
 const PAST := {"wood0": "whole", "flintAxe1": "held:flintAxe", "lookout": "look", "skerry": "seen:skerry"}
 
 ## What it pays. Robin, 2026-12-29: "Quests shouldnt reward things like "10 arrows" etc. It should make more sense." So each teaches him something (TEACHES), or gives one thing worth having out of the hands of whoever asks:
-## what they make, wear or have on their table. Nothing by the heap, nothing he picks up himself. Which, is mine.
+## what they make, wear or have on their table. Nothing by the heap, nothing he picks up himself, and no apples at home: Mosa wants one in chapter 2, and he is to find Epleton for it. Which, is mine.
 const PAYS := {
 	"wood0": {"beltPouch": 1}, "boars0": {"woolHood": 1}, "cutBoar5": {},
-	"boars3": {"clothSack": 1}, "deer2": {"apple": 10}, "wolves4": {"woolCloak": 1}, "cutDeer5": {}, "cutWolf5": {}, "leather4": {"bracers": 1},
+	"boars3": {"clothSack": 1}, "deer2": {"venisonBerries": 3}, "wolves4": {"woolCloak": 1}, "cutDeer5": {}, "cutWolf5": {}, "leather4": {"bracers": 1},
 	"flint5": {"venisonBerries": 3}, "fish5": {"smokedFish": 5}, "mushrooms4": {"boarStew": 3}, "roseroot3": {"healingDrink": 3}, "angelica4": {"angelicaBroth": 3}, "dishRoast": {"leafRoast": 1},
 	"salt4": {"smokedFish": 4}, "elm4": {"boundLegs": 1}, "timber3": {"highBoots": 1}, "stew1": {"healingDrink": 2}, "flintAxe1": {"throwAxe": 3}, "axe10": {},
 	"lookout": {"venisonBerries": 3}, "necklace": {}, "skerry": {"smokedFish": 4},
