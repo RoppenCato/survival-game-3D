@@ -787,6 +787,7 @@ static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, t
 	TheirGround.set_by(w, true)
 
 static func _solid(p: Piece) -> void:
+	Perch.learn(p)
 	for w: Array in p.K.w:
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
 	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
@@ -800,14 +801,18 @@ static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)
 
 static func _unsolid(p: Piece) -> void:
+	Perch.forget(p)
 	for w in p.walls:
 		Things.drop_wall(w)
 		TheirGround.set_by(w, false)
 	p.walls = []
 
 ## What a man can stand on under him: the highest that is no higher than a step above his feet; -1e9: nothing laid.
-static func deck(x: float, z: float, y: float) -> float:
-	var m := maxf(-1e9, Things.slab_at(x, z, y))
+static func deck(x: float, z: float, y: float) -> float: return maxf(built(x, z, y), Things.slab_at(x, z, y))
+
+## The same of what he has built alone.
+static func built(x: float, z: float, y: float) -> float:
+	var m := -1e9
 	if _decks.is_empty(): return m
 	var a := _cell(x - 1.6, z - 1.6)
 	var b := _cell(x + 1.6, z + 1.6)
@@ -831,6 +836,9 @@ static func _top(p: Piece, at: Vector3, aside: float, along: float) -> float:
 	if t < -along or t > 1.0 + along: return -1e9
 	if K.corner: return p.y + 0.05 + K.roof_at(l.x, l.z)
 	return p.y + K.dy0 + (K.dy1 - K.dy0) * clampf(t, 0.0, 1.0)
+
+## The same for him, who keeps his balance on what is narrow as well: walls, posts, beams, a table (perch.gd). Nothing is laid there and nobody else walks there.
+static func footing(x: float, z: float, y: float) -> float: return maxf(deck(x, z, y), Perch.top(x, z, y))
 
 ## The ground or what is laid over it, whichever he would stand on with his feet at y; without y the ground alone.
 static func floor_at(x: float, z: float, y := NAN) -> float:
@@ -1163,6 +1171,7 @@ var ghost: Ghosts
 static func start(main: Node3D = null) -> void:
 	if KIND.is_empty(): _read_kinds()
 	TheirGround.start()
+	Perch.start()
 	version += 1
 	parts = []
 	pieces = []
@@ -1255,6 +1264,7 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_rocks_in = 1.0
 		_ask_rocks()
 	if it: it.ghost.tick(dt)
+	Perch.tick(dt)
 	if not _warm.is_empty(): warm()
 
 ## A rock he built on has been broken: what stood on nothing else comes down.
