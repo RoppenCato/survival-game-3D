@@ -8,7 +8,7 @@ func play() -> void:
 	await step(5)
 	await idle(8.0)
 	Play.S.day.t = 11.0
-	for part in str(main.args.get("only", "areas,log,side,map,mini,saved")).split(","): await call("try_" + part)
+	for part in str(main.args.get("only", "areas,taken,log,side,map,mini,saved")).split(","): await call("try_" + part)
 
 func _take(L: Array) -> void: for q: Array in L: Tasks._take(q[0], q[1])
 
@@ -51,13 +51,46 @@ func _five() -> void:
 	for q: Array in FIVE:
 		Play.S.quests.erase("task." + q[0])      # begun anew, whatever a part before this one did with it
 		Tasks._take(q[0], q[1])
+	Play.S.track = []                      # let go of them all: each part tracks what it needs
+	Play.S.follow = ""
 	Whither._kept.clear()
+	UI.quest_news.clear()
+
+## "The latest quest you pick up should become active" (Robin, the night of 2026-12-29): in front by itself, the oldest gives way to a sixth, and what he has let go of stays let go.
+func try_taken() -> void:
+	for id: String in Tasks.open_ids(): Quests.give_up("task." + id)
+	Play.S.track = []
+	Tasks._take("boars3", "Gorm")
+	want(Quests.tracked() == ["task.boars3"] and Quests.followed() == "task.boars3", "taken on, and tracked by itself: %s" % [Quests.tracked()])
+	Tasks._take("fish5", "Gamli")
+	want(Quests.tracked() == ["task.fish5", "task.boars3"] and Quests.followed() == "task.fish5", "the next one stands before it: %s" % [Quests.tracked()])
+	Quests.track("task.fish5", false)
+	Quests.look()
+	Play.did("killed:boar")
+	want(Quests.tracked() == ["task.boars3"] and Quests.followed() == "task.boars3", "let go of, it stays so: %s" % [Quests.tracked()])
+	for q: Array in [["wood0", "Arnor"], ["deer2", "Gorm"], ["mushrooms4", "Gorm"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
+	want(Quests.tracked() == ["task.stew1", "task.mushrooms4", "task.deer2", "task.wood0", "task.boars3"], "five: %s" % [Quests.tracked()])
+	Play.S.quests.erase("quest.saltvik")
+	var opens: Variant = Quests._quest("quest.saltvik").opens
+	Quests._passed(opens)
+	for n: String in Quests._quest("quest.saltvik").needs: Play.S.quests[n] = {"s": "done", "shown": [], "day": 1}
+	Quests.look()
+	if Quests._state("quest.saltvik") == "open": want(Quests.tracked()[0] == "quest.saltvik" and Quests.tracked().size() == 5 and not Quests.tracked().has("task.boars3"), "one of the story's, and the oldest gives way: %s" % [Quests.tracked()])
+	else: want(false, "the story's quest did not open")
+	await _drawn(0.5)
+	if main.args.has("pic"): await pic("track_taken")
+	# as the game is saved and opened: what he had let go of is not tracked again
+	Play.S.track = ["task.deer2"]
+	Quests.look()
+	Quests.look()
+	want(Quests.tracked() == ["task.deer2"], "opened again as he left it: %s" % [Quests.tracked()])
+	Play.S.quests["quest.saltvik"] = {"s": "done", "shown": [], "day": 1}
 	UI.quest_news.clear()
 
 ## The button, Shift and a press on the line, no more than five, and what is done or let go is tracked no more.
 func try_log() -> void:
 	_five()
-	want(Quests.tracked().is_empty(), "nothing is tracked by itself")
+	want(Quests.tracked().is_empty(), "he has let go of them all")
 	UI.open("book", "quests")
 	await secs(0.4)
 	var b = UI.it.panels.book
@@ -88,9 +121,12 @@ func try_log() -> void:
 	want(Quests.tracked().size() == 5, "five at once")
 	var main_one := "quest.saltvik"
 	Play.S.quests[main_one] = {"s": "open", "shown": [0], "day": 1}
-	want(not Quests.track(main_one) and Quests.tracked().size() == 5, "and not a sixth")
-	Quests.give_up("task.fish5")
-	want(Quests.tracked().size() == 4 and Quests.track(main_one), "one given up makes room for the story's: %s" % [Quests.tracked()])
+	var oldest: String = Quests.tracked()[-1]
+	Quests.track(main_one)
+	want(Quests.tracked().size() == 5 and Quests.tracked()[0] == main_one and not Quests.tracked().has(oldest), "a sixth, and the oldest gives way: %s" % [Quests.tracked()])
+	var one: String = Quests.tracked()[2]
+	Quests.give_up(one)
+	want(Quests.tracked().size() == 4 and not Quests.tracked().has(one), "one given up is tracked no more: %s" % [Quests.tracked()])
 	UI.shut(true)
 	await secs(0.3)
 
@@ -179,7 +215,8 @@ func try_mini() -> void:
 	await _drawn()
 	say("   on it: %s" % [mini._grounds.map(func(q: Dictionary) -> String: return "%d %s" % [q.n, "in" if q.inside else "at the rim"])])
 	want(not mini._grounds.is_empty() and mini._grounds.all(func(q: Dictionary) -> bool: return q.n <= 3), "two tracked: %d" % mini._grounds.size())
-	for id in ["mushrooms4", "deer2"]: Quests.track("task." + id)
+	Quests.track("task.boars3", false)
+	for id in ["mushrooms4", "deer2", "boars3"]: Quests.track("task." + id)
 	await _drawn()
 	var rim := mini._beyond()
 	for i in rim.size(): for j in i: want(rim[i].at.distance_to(rim[j].at) > 0.22, "on the rim %d and %d stand clear of each other: %.2f" % [rim[j].n, rim[i].n, rim[i].at.distance_to(rim[j].at)])

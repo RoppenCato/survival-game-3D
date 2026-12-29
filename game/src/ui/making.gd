@@ -1,22 +1,24 @@
 class_name UiMaking
 extends Control
 ## The crafting board, as the 2D game's (Robin, 2026-12-28: "The crafting needs to be updated also, from the 2D version. Cause its lacking lots of stuff from there, like crafting time, info about the items"):
-## at the left what he can make, by where it is made; at the right the one chosen: its picture, where and how long it is made, what it is, its numbers beside those of what he has now, what it takes, and the
-## button that makes it, one or with Shift five, and fills while he is at it (src/crafting.gd). What belongs to a bench he does not stand at is folded away under its own heading, and with "Only what I can make now"
-## it is not there at all (the same day: "so you dont see the workbench stuff").
-## Opened at a fire (hearth) it is the cooking board: only the dishes, one, five or all of one laid on at a press, and at the foot of the list what is over that fire (src/cooking.gd).
+## at the left what he can craft; at the right the one chosen: its picture, where and how long it is made, what it is, its numbers beside those of what he has now, what it takes, and the
+## button that makes it, one or with Shift five, and fills while he is at it (src/crafting.gd).
+## It is always about one place (Robin, 2026-12-29: "it should always only show by hand, not the other menus from other crafting sources"): the flap Craft of the Tab screen about his own hands (at = ""); opened
+## with E at a workbench, a loom, a clamp, a furnace or an anvil about that thing and nothing else (at = "bench" and so on), with its name over it; and at a fire (hearth) it is the cooking board: only the
+## dishes, one, five or all of one laid on at a press, and at the foot of the list what is over that fire (src/cooking.gd).
 
 const W := 640.0
 var LIST := 246.0           ## how wide the list is
-const PLACES := [["", "By hand", "", "Made by hand"], ["bench", "At a workbench", "Needs a workbench", "Made at a workbench"], ["fire", "Over a fire", "Needs a fire", "Cooked over a fire"], ["loom", "On the loom", "Needs a loom", "Woven on a loom"],
-	["clamp", "In the charcoal clamp", "Needs a charcoal clamp", "Burnt in a clamp"], ["furnace", "In the furnace", "Needs a furnace", "Smelted in a furnace"], ["anvil", "At the anvil", "Needs an anvil", "Forged at an anvil"]]
+const PLACES := [["", "Craft", "", "Made by hand"], ["bench", "Workbench", "Needs a workbench", "Made at a workbench"], ["fire", "Cooking", "Needs a fire", "Cooked over a fire"], ["loom", "Loom", "Needs a loom", "Woven on a loom"],
+	["clamp", "Charcoal clamp", "Needs a charcoal clamp", "Burnt in a clamp"], ["furnace", "Furnace", "Needs a furnace", "Smelted in a furnace"], ["anvil", "Anvil", "Needs an anvil", "Forged at an anvil"]]      ## a recipe's place, its name over the board, what the button says when it is not at hand, and how the thing is made
 const FOOT := 40.0          ## how high the line with the tick box is
 
 static var chosen := ""
 static var amount := 1        ## how many of a dish at a press: 1, 5, 0: as many as he has enough for
 const OVER := 146.0          ## how high the part about the fire is
 
-var hearth := ""            ## the fire it was opened at; "": the board of all he can make
+var hearth := ""            ## the fire it was opened at, or ""
+var at := ""                ## the place it is about: "" his own hands
 
 var list: VBoxContainer
 var scroll: ScrollContainer
@@ -34,7 +36,6 @@ var fire: UiSlate
 var _hues: Array[Button] = []      ## the colours or the patterns of what is chosen, when it can be dyed or painted
 var breaking := ""         ## a made thing he holds over at the bench: laid here it is taken apart
 var _over := -1             ## which of the costs the pointer is on
-var _unfolded := {}         ## the places he does not stand at whose list he has opened
 var _was_making := false
 
 func _ready() -> void:
@@ -51,12 +52,12 @@ func _ready() -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	button = Button.new()
 	button.focus_mode = Control.FOCUS_NONE
-	button.text = "Make"
+	button.text = "Craft"
 	button.add_theme_font_size_override("font_size", 24)
 	button.pressed.connect(_make)
 	button.draw.connect(_paint_button)
 	add_child(button)
-	only = UiTick.make(self, "Only what I can make now", func() -> bool: return UI.choices.only_now, func(on: bool) -> void:
+	only = UiTick.make(self, "Only what I can craft now", func() -> bool: return UI.choices.only_now, func(on: bool) -> void:
 		UI.choices.only_now = on
 		UI.save_settings()
 		refresh())
@@ -108,25 +109,36 @@ func _gui_input(e: InputEvent) -> void:
 
 func _draw() -> void:
 	UiBag._lay_board(self, "make", Rect2(Vector2.ZERO, size))
-	if hearth:
-		var w := UiLook.wide("Cooking", 22, UiLook.bold) + 44.0
+	if at:
+		var over := title(at)
+		var w := UiLook.wide(over, 22, UiLook.bold) + 44.0
 		UiLook.nine(self, "plaque", Rect2(size.x / 2.0 - w / 2.0, -17.0, w, 40.0))
-		UiLook.write(self, "Cooking", Vector2(size.x / 2.0, 10.5), 22, UiLook.GOLD, UiLook.bold, 0.5)
+		UiLook.write(self, over, Vector2(size.x / 2.0, 10.5), 22, UiLook.GOLD, UiLook.bold, 0.5)
 	UiLook.nine(self, "well", Rect2(24, 28, LIST + 14.0, size.y - 56.0))
 	if hearth == "": draw_line(Vector2(34, size.y - 34.0 - FOOT), Vector2(LIST + 28.0, size.y - 34.0 - FOOT), Color(1.0, 0.88, 0.66, 0.18), 1.0)
 
 static func place_of(r: Dictionary) -> String: return str(r.at) if r.get("at") else ""
 
-## What he knows how to make, and which of the places are at hand: asked once for every time the boards are drawn anew.
+static func title(place: String) -> String:
+	for q: Array in PLACES: if q[0] == place: return q[1]
+	return ""
+
+## What he knows how to make there, and which of the places are at hand: asked once for every time the boards are drawn anew.
 static var _known: Array = []
 static var _by_it := {}
 static var _here := {}
 
-static func look(only_dishes := false) -> void:
-	_known = Cooking.dishes() if only_dishes else Play.known()
+static func of(place: String) -> Array:
+	return Cooking.dishes() if place == "fire" else Play.known().filter(func(r: Dictionary) -> bool: return place_of(r) == place)
+
+func look() -> void:
+	_known = of(at)
 	_by_it = {}
 	for r in _known: if not _by_it.has(r.it): _by_it[r.it] = r
 	for q in PLACES: _here[q[0]] = q[0] == "" or Play.by_what({"at": q[0]})
+
+## Something new to make at that place, not looked at yet: a mark on the flap, and on what E says at a bench.
+static func news(place: String) -> bool: return of(place).any(func(r: Dictionary) -> bool: return Play.S.seen.get("r_" + r.it, 0) == 1)
 
 static func by(r: Dictionary) -> bool: return _here.get(place_of(r), true)
 
@@ -136,50 +148,30 @@ static func recipe(it: String) -> Variant: return _by_it.get(it)
 static func under_way() -> Variant: return Crafting.job.r if Crafting.job else null
 
 func enter() -> void:
-	look(hearth != "")
-	_unfolded = {}
+	look()
 	only.show_now()
 	refresh()
-	if under_way():
+	if under_way() and _by_it.has(under_way().it):
 		choose(under_way().it, true)
 		return
-	# what is new, or can be made where he stands, comes before what he looked at last time in another place
+	# what is new, or what he has enough for, comes before what he looked at last time in another place
 	var r: Variant = recipe(chosen)
-	if r == null or not by(r) or not Play.can(r.c):
-		var best := ""
-		for q: Dictionary in _in_order():
-			if best == "" and by(q) and Play.can(q.c): best = q.it
-		if best and (r == null or not by(r)): choose(best, true)
+	if r == null or not Play.can(r.c):
+		for q: Dictionary in _known:
+			if Play.can(q.c) and r == null: return choose(q.it, true)
 
 func leave() -> void:
 	for r in _known:
 		if Play.S.seen.get("r_" + r.it, 0) == 1: Play.S.seen["r_" + r.it] = 2
 
-func _in_order() -> Array:
-	var o := []
-	for q in _places(): o.append_array(_known.filter(func(r): return place_of(r) == q[0]))
-	return o
-
-## What stands at hand comes first, then what he makes by hand, then the rest.
-func _places() -> Array:
-	var near := PLACES.filter(func(q): return q[0] != "" and _here.get(q[0]))
-	return near + PLACES.filter(func(q): return not q in near)
-
 static func now(r: Dictionary) -> bool: return by(r) and Play.can(r.c) or under_way() != null and under_way().it == r.it
 
-## What of a place is listed: [the recipes, folded away].
-func _listed(place: String) -> Array:
-	var of: Array = _known.filter(func(r: Dictionary) -> bool: return place_of(r) == place)
-	if hearth == "" and UI.choices.only_now: of = of.filter(now)
-	return [of, not _here[place] and not _unfolded.get(place, false)]
+func _listed() -> Array: return _known.filter(now) if hearth == "" and UI.choices.only_now else _known
 
 func refresh() -> void:
-	look(hearth != "")
-	var sig := hearth
-	for q: Array in _places():
-		var l := _listed(q[0])
-		sig += "|%s%s%s" % [q[0], _here[q[0]], l[1]]
-		for r: Dictionary in l[0]: sig += r.it + ","
+	look()
+	var sig := hearth + "|" + at + "|"
+	for r: Dictionary in _listed(): sig += r.it + ","
 	if sig != _sig:
 		_sig = sig
 		_fill()
@@ -211,7 +203,7 @@ func refresh() -> void:
 		var n := so_many(c)
 		var here := by(c)
 		button.disabled = under_way() == null and (not here or not Play.can(c.c))
-		button.text = "Cancel" if under_way() else _needs(c) if not here else ("Cook" if cooks else "Make") + ("" if n == 1 else " %d" % n if cooks else " x%d" % n)
+		button.text = "Cancel" if under_way() else _needs(c) if not here else ("Cook" if cooks else "Craft") + ("" if n == 1 else " %d" % n if cooks else " x%d" % n)
 	card.queue_redraw()
 	button.queue_redraw()
 	queue_redraw()
@@ -284,34 +276,19 @@ static func how_far(c: CanvasItem, id: String, r: Dictionary, box: Rect2) -> voi
 func _needs(r: Dictionary) -> String:
 	for q in PLACES:
 		if q[0] == place_of(r): return q[2]
-	return "Make"
+	return "Craft"
 
 func _fill() -> void:
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
 	_rows = {}
-	for q: Array in _places():
-		var l := _listed(q[0])
-		var of: Array = l[0]
-		if of.is_empty(): continue
-		if list.get_child_count(): UiPanel.gap(list, 0, 7)
-		if hearth == "":
-			var f := UiFold.make(list, q[1], not l[1], of.size(), Callable() if _here[q[0]] else _unfold.bind(q[0]))
-			f.fresh = of.any(func(r: Dictionary) -> bool: return Play.S.seen.get("r_" + r.it, 0) == 1)
-			if l[1]: continue
-		for r: Dictionary in of:
-			var row := UiRow.make(list, Play.ITEM[r.it].n, r.it)
-			row.pressed.connect(choose.bind(r.it))
-			_rows[r.it] = row
-
-func _unfold(place: String) -> void:
-	_unfolded[place] = not _unfolded.get(place, false)
-	refresh()
+	for r: Dictionary in _listed():
+		var row := UiRow.make(list, Play.ITEM[r.it].n, r.it)
+		row.pressed.connect(choose.bind(r.it))
+		_rows[r.it] = row
 
 func choose(it: String, quiet := false) -> void:
-	var r: Variant = recipe(it)
-	if r and not by(r) and not _unfolded.get(place_of(r), false): _unfolded[place_of(r)] = true      # chosen, it is seen
 	chosen = it
 	if Play.S.seen.get("r_" + it, 0) == 1: Play.S.seen["r_" + it] = 2
 	_pop = 0.0
@@ -340,7 +317,7 @@ func tick(dt: float) -> void:
 	_over = -1
 	var r: Variant = recipe(chosen)
 	if r and visible and breaking == "" and _rows:
-		var m := UI.at - card.global_position
+		var m := card.get_global_transform().affine_inverse() * UI.at
 		var i := 0
 		for k in r.c:
 			if _socket(i, r.c.size()).has_point(m):
@@ -434,7 +411,7 @@ func _paint(c: Control) -> void:
 	var mid := S.x / 2.0
 	var r: Variant = recipe(chosen) if _rows else null
 	if r == null:
-		c.draw_multiline_string(UiLook.italic, Vector2(34, S.y * 0.42), "Nothing can be made of what you carry, not here.", HORIZONTAL_ALIGNMENT_CENTER, S.x - 68.0, 21, -1, UiLook.SOFT)
+		c.draw_multiline_string(UiLook.italic, Vector2(34, S.y * 0.42), "Nothing here for what you carry." if UI.choices.only_now and _known else "Nothing yet. It comes with what you find.", HORIZONTAL_ALIGNMENT_CENTER, S.x - 68.0, 21, -1, UiLook.SOFT)
 		return
 	var n := so_many(r)
 	var big := 84.0      # its picture

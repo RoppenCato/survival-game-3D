@@ -51,7 +51,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |
 | The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
 | The ships and the yard | `T=560 sh tools/run.sh bot=ships most=1500 quick=1` ; pictures: `do yard ...` (`docs/state/boats.md`) |
-| The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
+| The menus, and all that stands on the glass at once (`only=glass`) | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop [letters=1.3]` (how large he has set the letters and boards) |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
 | Pictures of one moment | `game/src/shot.gd`, `play="..."` |
@@ -88,5 +88,5 @@ script died halfway ended with "no faults"; only the log showed it.
 
 **A player's own save in a new version:** copy it out of `%APPDATA%/Godot/app_userdata/.../saves` first, then `sh tools/run.sh bot=any_save file=C:/copy/1.save out=C:/folder` loads the copy, goes on for a while, saves and loads again. The file itself is only read.
 - **Without a window (`GODOT="--headless --fixed-fps 60"`) building is some twenty times slower** (2026-12-29: a part of `playb` 26 s with a window, not done in 85 without): run what lays pieces with one. The rest of the rules tests are quicker without.
-- `sh tools/run.sh bot=bags only=hang,screen,old,save,shop [pic=1]`: the bags, both ways of laying them, at any size of glass. `bot=mended`: what the reports of 2026-12-29 asked for.
-- `ground=build bot=wreck` (without the ground he has no building yet): taking down (F while building), every piece of a house. `bot=track` (`only=areas water=south|north` in the other waters): the tracked quests, their grounds, the maps. `bot=map_looks marks=1 views="far:300,0,0.9" out=<a folder that is there>`: a picture of the map with every kind of mark on it.
+- `sh tools/run.sh bot=bags only=hang,screen,kinds,old,save,shop [pic=1]` (`hang` first): the bags, both ways of laying them, at any size of glass, what each is for (`kinds`: asked with the pointer, sorted, picked up), a save from when a pouch had six places. `bot=mended`: what the reports of 2026-12-29 asked for.
+- `ground=build bot=wreck` (without the ground he has no building yet): taking down (F while building), every piece of a house. `bot=track` (`only=areas water=south|north` in the other waters): the tracked quests, a new one tracked by itself (`only=taken`), their grounds, the maps. `bot=map_looks marks=1 views="far:300,0,0.9" out=<a folder that is there>`: a picture of the map with every kind of mark on it.

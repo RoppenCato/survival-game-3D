@@ -82,7 +82,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid], ["runes", UiRunes]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard], ["raid", UiRaid], ["runes", UiRuneTry]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p
@@ -200,12 +200,21 @@ static func fresh() -> void:
 	var first := l.filter(func(k): return waits.contains("made:%s\"" % k))
 	first.append_array(l.filter(func(k): return not k in first))
 	var told := first.slice(0, 3)
-	made_news.append({"title": ", ".join(told.map(func(k): return Play.ITEM[k].n)), "its": told, "of": l, "done": false, "age": 0.0, "long": 4.6 + 0.5 * (told.size() - 1)})
+	made_news.append({"title": ", ".join(told.map(func(k): return Play.ITEM[k].n)), "over": _where_made(told), "its": told, "of": l, "done": false, "age": 0.0, "long": 4.6 + 0.5 * (told.size() - 1)})
 	moving = true
 	if not Play.S.seen.has("keyTab"):
 		Play.S.seen.keyTab = 1
-		keys([["Tab", "your bag, and what you can make"]])
+		keys([["Tab", "your bag, and what you can craft"]])
 	dirty()
+
+## Over the news of what he can make: where, if it is one place for all of it.
+static func _where_made(l: Array) -> String:
+	var at := {}
+	for r: Dictionary in Play.known(): if r.it in l: at[r.it] = str(r.at) if r.get("at") else ""
+	var places := {}
+	for k: String in at: places[at[k]] = 1
+	if places.size() != 1: return "NEW TO CRAFT"
+	return {"": "NEW TO CRAFT", "bench": "NEW AT A WORKBENCH", "fire": "NEW TO COOK", "loom": "NEW ON THE LOOM", "clamp": "NEW FOR THE CLAMP", "furnace": "NEW FOR THE FURNACE", "anvil": "NEW AT THE ANVIL"}[places.keys()[0]]
 
 ## Bare keys, bottom left, for so many seconds: [["Tab", "your bag"], ...].
 static func keys(l: Variant, s: float = 9.0) -> void:
