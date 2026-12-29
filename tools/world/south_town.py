@@ -277,7 +277,7 @@ def small(w, ak, lower, upper):
     """The cloth market in the upper town, the mint's corner, the square under the castle."""
     C = CLOTH
     for n, (x, z, t) in zip((3, 7, 5, 8), C): stall(w, ak, upper, n, x, z, t)
-    for n, x, z, t in (('city_lampPost_1', 5.4, 153.2, 0), ('city_lampPost_1', 27.6, 169.6, 250), ('city_lampPost_1', -20.2, 180.6, 300), ('city_lampPost_1', -64.4, 178.6, 90), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
+    for n, x, z, t in (('city_lampPost_1', 5.4, 153.2, 0), ('city_lampPost_1', 27.6, 169.6, 250), ('city_lampPost_1', -22, 184.2, 167), ('city_lampPost_1', -64.4, 178.6, 90), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
     upper.market = before(C, ((14.8, 165.4, 220), (11.6, 162.8, 60)))
     upper.put('well', 13, 164, 80).put('bench', 27, 166, 250).put('runestone_1', -1, 160.5, 60)
     upper.focus = (15, 160)

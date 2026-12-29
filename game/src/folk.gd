@@ -322,6 +322,7 @@ static func _spots(v: Place) -> void:
 		var d: float = q.r + 0.55
 		for a: float in [q.a] if q.n == "stall" else [q.a, q.a + 1.57, q.a - 1.57, q.a + 3.14]:
 			if not v.net.is_free(q.x + sin(a) * d, q.z + cos(a) * d): continue
+			if a != q.a and not is_same(Houses.room_at(q.x + sin(a) * d, q.z + cos(a) * d), Houses.room_at(q.x, q.z)): continue      # not through the wall it stands against
 			var s := _spot(v, q.x + sin(a) * d, q.z + cos(a) * d, q.x, q.z, WORK[q.n][0])
 			if s:
 				s.work = WORK[q.n][1]
@@ -599,9 +600,14 @@ static func _take(q: Soul, tool: String) -> void:
 
 # ---------------------------------------------------------------- each frame
 
+static var _eye := Vector3.ZERO
+static var _ahead := Vector3.FORWARD
+
 static func tick(dt: float, h: Hero) -> void:
 	if it == null or dt <= 0.0: return
 	Watch.tick()
+	_eye = Main.it.cam.global_position
+	_ahead = -Main.it.cam.global_basis.z
 	_turned = false
 	_clock += dt
 	var ph := _phase() + (" wet" if _wet() else "")
@@ -720,7 +726,7 @@ static func _one(q: Soul, dt: float, h: Hero) -> void:
 		q.fore = fore
 	else: q.fore = 0.0
 	q.yaw += wrapf(want - q.yaw, -PI, PI) * (1.0 - exp(-(7.0 if q.st == "walk" else 4.0) * dt))
-	if goes > 0.0 or q.due == 0.0: q.level = _floor(q)
+	if q.due == 0.0 or goes > 0.0 and q.d < 18.0: q.level = _floor(q)      # further off as often as he is drawn
 	q.y = q.level if absf(q.y - q.level) > 1.5 else q.level + (q.y - q.level) * exp(-12.0 * dt)
 	q.speed = goes + (q.speed - goes) * exp(-10.0 * dt)
 	var lies := q.st == "stay" and q.spot != null and q.spot.bed != null
@@ -777,13 +783,19 @@ static func _give_way(q: Soul, dt: float) -> void:
 			q.z += to.y
 		return
 
-## His figure: near the hero every frame, further off now and then.
+## Behind the eye, or well aside of what it sees: only his shadow may show.
+static func _unseen(q: Soul) -> bool:
+	if q.d < 5.0: return false
+	var to := Vector3(q.x, q.y + 1.0, q.z) - _eye
+	return to.dot(_ahead) < 0.40 * to.length() - 1.0
+
+## His figure: near the hero every frame, further off or behind the eye now and then.
 static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
 	q.fig.visible = q.d < SEEN
 	if not q.fig.visible: return
 	q.due += dt
 	var near := q.d < Man.NEAR
-	if q.due < (0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
+	if q.due < (0.12 if _unseen(q) else 0.0 if q.d < 18.0 else 0.03 if near else 0.05 if q.d < 80.0 else 0.12): return
 	if lies: _in_bed(q)
 	else: Man.worker(q, q.due, h, _asked(q, h, near))
 	q.due = 0.0
@@ -876,6 +888,20 @@ static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 static func is_near(x: float, z: float, r: float) -> bool:
 	for q in list:
 		if q.d < 95.0 and absf(q.x - x) < r and absf(q.z - z) < r: return true
+	return false
+
+## Who is about, by squares of four metres, for whoever asks it of hundreds of places at once (a city's doors).
+static func about() -> Dictionary:
+	var C := {}
+	for q in list:
+		if q.d < 95.0: C.get_or_add(Vector2i(floori(q.x / 4.0), floori(q.z / 4.0)), []).append(q)
+	return C
+
+static func is_near_in(C: Dictionary, x: float, z: float, r: float) -> bool:
+	for i in range(floori((x - r) / 4.0), floori((x + r) / 4.0) + 1):
+		for j in range(floori((z - r) / 4.0), floori((z + r) / 4.0) + 1):
+			for q: Soul in C.get(Vector2i(i, j), []):
+				if absf(q.x - x) < r and absf(q.z - z) < r: return true
 	return false
 
 static func of(place := 0) -> Array:

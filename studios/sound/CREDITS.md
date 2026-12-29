@@ -404,6 +404,55 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `ship.caulk` | Wool driven into a seam | K |
 | `ship.lantern` | The ship's lantern is lit | B, K |
 | `lantern_swing` | The lantern swings on its hook | B, K |
+| `rune.stoneBiter` | The Stone-biter: the ground breaks in a line | B, I, K |
+| `rune.whirl` | The Whirl: all the way round | K, Q, W |
+| `rune.reaper` | The Long Scythe: the blow goes on | Q, W |
+| `rune.thor` | Thor's Blow: lightning on the struck | B, I, K |
+| `rune.hawk` | The Hawk's Stoop: up | K, M, Q |
+| `rune.hawk.down` | The Hawk's Stoop: down on him | B, I, K, Q, R |
+| `rune.ram` | The Wild Ox: behind the shield | K, M, Q |
+| `rune.ram.hit` | The Wild Ox: into what stands behind him | B, I, K, R |
+| `rune.hook` | The Hook: a chain runs out and is hauled | B, K, Q, R |
+| `rune.cast` | The Shield-cast: it flies and spins | K, Q |
+| `rune.cry` | The War-cry | H, M |
+| `rune.hare` | The Hare's Leap | K, Q |
+| `step_stone` | A hard foot on bare rock | B, K |
+| `rune.goat` | The Goat's Foot: up the rock | B, K, Q |
+| `rune.seal` | The Seal's Way in the water | B, Q |
+| `rune.seal.slide` | The Seal's Way on land | B, K, W |
+| `rune.shadow` | The Shadow: gone from their eyes | B, K, Q |
+| `rune.shadow.cut` | The Shadow: the blow nobody saw | B, I, K, N, P, Q |
+| `rune.raven` | The Raven's Cloak opens | B, K, M |
+| `rune.north` | The Road of Lights under his feet | I |
+| `rune.pin` | The Nail is shot | A, N, Q, R, U |
+| `rune.pin.in` | The Nail goes in | B, I, K, P, W |
+| `rune.rain` | The Rain is shot | N, Q, R, U |
+| `rune.rain.in` | The Rain falls | Q |
+| `rune.homing` | The Homecoming is thrown | Q |
+| `rune.homing.in` | The Homecoming turns back | K, Q |
+| `rune.fire` | The Red Cockerel is shot | B, N, Q, R, U |
+| `rune.fire.in` | The Red Cockerel bursts into flame | B, I, K, Q |
+| `rune.line` | The Spider's Line runs out | K, N, R, U |
+| `rune.line.in` | The Spider's Line takes him with it | B, K, Q |
+| `rune.running` | The Running Blade | B, I, K, P, Q |
+| `rune.height` | The High Hand | B, K |
+| `rune.tooth` | The Wolf's Tooth | B, I, M, P |
+| `rune.bloodlust` | The Raven-feeder | B, M |
+| `rune.catFoot` | The Cat's Hush | K, M |
+| `rune.landing` | The Troll's Step | B, K |
+| `rune.hunterStride` | The Forest's Peace | M, W |
+| `rune.ull` | Ull's Shoes | B, Q |
+| `rune.sugar` | Berry-blood | B, I |
+| `rune.tracker` | The Tracker | B, I, K |
+| `rune.archer` | The Archer's Eye | B |
+| `rune.keenEye` | The Keen Eye | M |
+| `rune.sight` | The Lynx's Stare | B, M |
+| `rune.bloodDebt` | The Blood-debt | B, K |
+| `rune.grudge` | The Grudge | B, M |
+| `rune.stoneGuard` | The Stone Guard | B, K |
+| `rune.einherjar` | The Unfallen | B, H, K, R |
+| `rune.cairn` | The cairn on Vardey is raised | B |
+| `stone_lift` | A stone taken up or laid | B, K |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 

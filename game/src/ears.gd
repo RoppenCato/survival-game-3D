@@ -152,7 +152,7 @@ static func _round(h: Hero) -> Dictionary:
 		"fells": clampf((p.y - Waters.it.fells) / 14.0, 0.0, 3.0),
 		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0) * (1.0 - Ice.calm(p.x, p.z)), "sea_at": _water_at(p, coast),
 		"snow": N.lie, "ice": Ice.grown * clampf(1.0 - coast / 80.0, 0.0, 1.0), "trees": Wild.wood, "leafy": 1.0, "trees_at": [],
-		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "hull": "small", "crew": 0, "inside": _shut_in(p), "cave": ""}
+		"torch": h.torch_on and not h.swim, "swims": h.swim, "aboard": aboard, "sail": 0.0, "hull": "small", "crew": 0, "inside": _shut_in(p), "cave": ""}
 	if aboard:
 		var b: Hull = Ship.at() if S.aboard == 3 else Boat.at()
 		if S.aboard == 3 and b: _ship(b, e)

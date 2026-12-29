@@ -38,6 +38,7 @@ def roads(ak, west, east):
         ak.road(P, 2.2 if thin else 3.6 if k in ('west', 'east', 'humleby', 'epleton') else 3., 'earth' if thin or k.startswith('strand') else 'gravel', steep=.2 if thin else .15, ya=ya)
     ak.bridge((-346.5, 243), (-359.5, 239.4), 3.2, .5)
     ak.bridge((417, 188), (430, 172), 3.2, .5)
+    ak.dig(Line([(-351.6, 250), (-352.4, 236)], 3.2), 3.9, 1.2)          # the road's bank had half filled the brook under the bridge
     ak.path([(-448, -126), (-430, -142), (-424, -150)])
     ak.path([(-470, 0), (-500, 12), (-528, 34)])
     ak.path([(8, -326), (30, -340), (34, -372), (10, -394), (-14, -402)])
