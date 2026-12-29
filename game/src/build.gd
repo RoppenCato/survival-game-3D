@@ -10,7 +10,7 @@ const POP := 0.20          ## seconds a new piece takes to spring into its place
 const TOUCH := 0.16        ## two pieces hold on to each other within this
 ## which pieces may not stand in one place, by family; and how many ways round a family looks the same
 const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "W", "window": "W", "door": "W", "logBig": "W", "elmW": "W",
-	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "floor": "F", "floorP": "F", "found": "F", "floorS": "f",
+	"stoneW": "E", "fence": "E", "wattle": "E", "rail": "E", "floorBig": "F", "floorE": "F", "pier": "F", "yardP": "F", "floor": "F", "floorP": "F", "found": "F", "floorS": "f",
 	"roof": "R", "roofT": "R", "roofL": "R", "roofS": "r", "roofO": "H", "roofTO": "H", "roofLO": "H", "roofI": "V", "roofTI": "V", "roofLI": "V",
 	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "stair": "S"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
@@ -21,7 +21,9 @@ const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
-const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"}}
+const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
+	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"}}      ## the head of a pier where ships are built (src/shipyard.gd)
+const OF_YARD := {"slip": "yardSlip", "yardP": "yardHead"}      ## these have their shape under another name
 const DEEP := 5.0          ## the longest its posts can be
 const COURSES := 3         ## the stone footing goes down so many courses more, a metre each
 const POSTS: Array[Vector3] = [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
@@ -145,6 +147,7 @@ static func _read_kinds() -> void:
 		LIST.insert(LIST.find(OURS[k].after) + 1, k)
 		KIND[k] = _kind(k, q, int(q.vars))
 	KIND.found.legs = COURSES + 0.32
+	KIND.slip.w = [[4.2, 4.2, 0.0, 2.0, 0.09, -4.9, -1.7], [3.8, 3.8, 0.0, 0.9, 0.22, -4.6, -2.0], [2.9, 2.9, 0.0, 0.5, 0.45, -1.0, 0.9], [3.7, 3.7, 0.0, 0.5, 0.45, -1.0, 0.9]]      # the lean-to over her tools, the bench, the timber laid up
 
 static func _kind(k: String, q: Dictionary, vars: int) -> Kind:
 	var K := Kind.new()
@@ -209,7 +212,7 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Fit.on_posts(v) if k == "floorP" else Data.mesh("piece.%s.%d" % [k, v])
+	return Fit.on_posts(v) if k == "floorP" else Data.mesh(OF_YARD[k]) if OF_YARD.has(k) else Data.mesh("piece.%s.%d" % [k, v])
 
 # ---------------------------------------------------------------- where things are
 

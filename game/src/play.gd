@@ -36,7 +36,7 @@ static func fresh() -> Dictionary:
 	empty.resize(SLOTS)
 	return {"v": 2, "name": "", "slots": empty, "hand": -1, "away": false, "gear": {}, "arrows": 0, "flints": 0, "hp": 100.0, "st": 100.0, "q": "shore",
 		"c1": {}, "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
-		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
+		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE}
 
 static func start() -> void:
@@ -849,7 +849,7 @@ static func save() -> void:
 	if not (keep or trial) or Main.it == null or Main.it.hero == null: return
 	var h = hero()
 	if h.down: return
-	if not S.aboard and not h.fixed and not Cave.inside(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
+	if not S.aboard and not h.fixed and not Cave.inside() and not Ship.on_deck(): S.p = [h.p.x, h.p.y, h.p.z, h.yaw]
 	S.fog = UI.fog()
 	S.built = Build.save()
 	S.painted = Paint.save()

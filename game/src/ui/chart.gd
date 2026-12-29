@@ -259,8 +259,8 @@ static func heading() -> Vector2:
 ## What moves or is his own: {pic or w, x, z, name, over}. over: shown though the place has not been seen.
 static func living() -> Array:
 	var o := []
-	for q in [["boat", Boat.at()], ["ship", Ship.at()]]:
-		if q[1]: o.append({"pic": q[0], "x": q[1].x, "z": q[1].z, "name": "", "over": true})
+	if Boat.at(): o.append({"pic": "boat", "x": Boat.at().x, "z": Boat.at().z, "name": "", "over": true})
+	for c in Ship.all: o.append({"pic": "ship", "x": c.x, "z": c.z, "name": str(c.rec.name) if Ship.all.size() > 1 else "", "over": true})
 	var land = Ch1.land()
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
 	for q in Ch1.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})

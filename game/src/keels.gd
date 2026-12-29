@@ -6,19 +6,19 @@ extends RefCounted
 const ORDER := ["faering", "karve", "karve2", "snekke", "skeid", "knarr"]
 
 ## n: her name for us; kind: what the board says of her; sail: the most she makes under half and all her sail, oars: with a hand at every oar (metres a second); turn: how readily she comes round;
-## way: how soon she gathers it and how long she keeps it; heel; hold: great things she carries; cost: for each of the seven steps she is built in; after: the lesson or the thing he must have first.
+## way: how soon she gathers it and how long she keeps it; heel; hold: great things she carries; cost: for each of the seven steps she is built in; small: known with Old Aslak's craft (Shipyard.known).
 const KIND := {
-	"faering": {"n": "Faering", "t": "Light and quick. One man can sail her.", "sail": [4.6, 6.8], "oars": 3.8, "turn": 1.75, "way": 0.55, "heel": 0.17, "hold": 1, "free": false,
+	"faering": {"n": "Faering", "t": "Light and quick. One man can sail her.", "sail": [4.6, 6.8], "oars": 3.8, "turn": 1.75, "way": 0.55, "heel": 0.17, "hold": 1, "small": true,
 		"cost": [{"timber": 2, "wood": 4}, {"timber": 2}, {"wood": 4}, {"timber": 1, "rope": 1}, {"wood": 4}, {"sailcloth": 2, "rope": 1}, {"tar": 1}]},
-	"karve": {"n": "Small karve", "t": "Eight oars. A sound ship for home water.", "sail": [6.2, 9.6], "oars": 4.0, "turn": 1.0, "way": 0.30, "heel": 0.10, "hold": 2, "free": true,
+	"karve": {"n": "Small karve", "t": "Eight oars. A sound ship for home water.", "sail": [6.2, 9.6], "oars": 4.0, "turn": 1.0, "way": 0.30, "heel": 0.10, "hold": 2, "small": true,
 		"cost": [{"timber": 6, "wood": 6}, {"timber": 5, "wood": 3}, {"wood": 5, "rope": 1}, {"timber": 5, "wood": 3}, {"timber": 2, "wood": 3, "rope": 1}, {"sailcloth": 6, "leather": 4, "rope": 4}, {"salt": 8, "fish": 10}]},
-	"karve2": {"n": "Great karve", "t": "Fourteen oars. Goes far, carries well.", "sail": [6.8, 10.6], "oars": 4.6, "turn": 0.80, "way": 0.25, "heel": 0.09, "hold": 4, "free": false,
+	"karve2": {"n": "Great karve", "t": "Fourteen oars. Goes far, carries well.", "sail": [6.8, 10.6], "oars": 4.6, "turn": 0.80, "way": 0.25, "heel": 0.09, "hold": 4, "small": false,
 		"cost": [{"timber": 8, "wood": 8}, {"timber": 8, "rivet": 4}, {"timber": 3, "wood": 8}, {"timber": 8, "rivet": 4}, {"timber": 6, "wood": 6}, {"timber": 2, "sailcloth": 9, "rope": 6}, {"tar": 4}]},
-	"snekke": {"n": "Longship", "t": "Twenty oars. Low, narrow and fast.", "sail": [7.8, 12.4], "oars": 6.0, "turn": 0.72, "way": 0.24, "heel": 0.12, "hold": 4, "free": false,
+	"snekke": {"n": "Longship", "t": "Twenty oars. Low, narrow and fast.", "sail": [7.8, 12.4], "oars": 6.0, "turn": 0.72, "way": 0.24, "heel": 0.12, "hold": 4, "small": false,
 		"cost": [{"timber": 10, "wood": 8}, {"timber": 8, "rivet": 6}, {"timber": 4, "wood": 8}, {"timber": 8, "rivet": 6}, {"timber": 6, "wood": 8}, {"timber": 2, "sailcloth": 10, "rope": 8}, {"tar": 5}]},
-	"skeid": {"n": "Great longship", "t": "Thirty oars. No ship is faster.", "sail": [8.4, 14.0], "oars": 6.8, "turn": 0.56, "way": 0.19, "heel": 0.11, "hold": 6, "free": false,
+	"skeid": {"n": "Great longship", "t": "Thirty oars. No ship is faster.", "sail": [8.4, 14.0], "oars": 6.8, "turn": 0.56, "way": 0.19, "heel": 0.11, "hold": 6, "small": false,
 		"cost": [{"timber": 14, "wood": 10}, {"timber": 12, "rivet": 10}, {"timber": 6, "wood": 12}, {"timber": 12, "rivet": 10}, {"timber": 10, "wood": 10}, {"timber": 3, "sailcloth": 16, "rope": 12}, {"tar": 8}]},
-	"knarr": {"n": "Knarr", "t": "Broad and deep, for cargo.", "sail": [5.8, 9.0], "oars": 2.6, "turn": 0.62, "way": 0.20, "heel": 0.07, "hold": 12, "free": false,
+	"knarr": {"n": "Knarr", "t": "Broad and deep, for cargo.", "sail": [5.8, 9.0], "oars": 2.6, "turn": 0.62, "way": 0.20, "heel": 0.07, "hold": 12, "small": false,
 		"cost": [{"timber": 12, "wood": 8}, {"timber": 10, "rivet": 6}, {"timber": 6, "wood": 10}, {"timber": 10, "rivet": 6}, {"timber": 8, "wood": 8}, {"timber": 2, "sailcloth": 12, "rope": 8}, {"tar": 6}]}}
 
 ## The steps she is built in, in the order of the model's own (tools/sculpt/ships.py): what the board and E call them, and what is said when it stands.
@@ -81,6 +81,7 @@ static func hull(kind: String) -> Hull.Kind:
 	k.ends = []
 	for i in n: k.ends.append(lerpf(L * 0.88, -L * 0.88, i / (n - 1.0)))
 	k.broad = B * 0.94
+	k.wide = k.ends.map(func(z: float) -> float: return clampf(side(M, z)[1] * 0.92, 0.32, B * 0.94))
 	k.half = Vector2(L, B)
 	k.fine = M.wl[2]
 	k.out = maxf(8.5, L + 9.0)
@@ -96,9 +97,13 @@ const ITEM := {
 	"tar": {"n": "Pine tar", "max": 20, "model": "tarPot"},
 	"rivet": {"n": "Rivets", "max": 40, "model": "rivets"}}
 
+## Tar is burnt out of pine wood by a fire. Rivets are bought, taken, or forged once there is a smith.
+const RECIPES := [{"it": "tar", "c": {"wood": 6}, "key": "l_ship", "at": "bench"}]
+
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM:
 		if not all.ITEM.has(k): all.ITEM[k] = ITEM[k].duplicate(true)
+	all.RECIPES.append_array(RECIPES.duplicate(true))
 
 ## What a step of hers costs: the small karve's three stages are the flat game's (Data.items().KARVE), laid out over the seven.
 static func cost(kind: String, step: int) -> Dictionary: return KIND[kind].cost[step] if step < DONE else {}

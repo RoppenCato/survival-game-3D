@@ -75,6 +75,7 @@ static func items() -> Dictionary:
 	if _items.is_empty():
 		_items = JSON.parse_string(squeezed("home/items.json").get_string_from_utf8())
 		Arms.lay_over(_items)
+		Keels.lay_over(_items)
 	return _items
 
 ## A gzip file that need not say how large it is within.

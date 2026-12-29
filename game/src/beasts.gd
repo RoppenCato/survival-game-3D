@@ -225,7 +225,7 @@ static func met(a: Vector3, b: Vector3, r := 0.0, side := 1) -> Variant:
 ## Nobody hunts him: he is aboard, sits and talks, or a panel is open (the bag only while he stands still with it).
 static func at_peace() -> bool:
 	var S: Variant = Play.S
-	if S is Dictionary and S.get("aboard"): return true
+	if S is Dictionary and (S.get("aboard") or Ship.on_deck()): return true
 	return Main.it.hero.get("fixed") != null or Main.it.busy() and not (Main.it.roams() and Main.it.hero.speed > 0.3)
 
 ## Whether a boar comes at him: not before he has been sent for one, and not when he carries a beast already.

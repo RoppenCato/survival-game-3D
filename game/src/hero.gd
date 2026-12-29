@@ -306,7 +306,7 @@ static func _boards(x: float, z: float) -> float:
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
-	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
+	g = maxf(g, maxf(maxf(Build.deck(x, z, y), Ship.deck(x, z, y)), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
 	return g
 
 func _under(x: float, z: float) -> float:
@@ -479,7 +479,11 @@ func _go(dt: float, dry: bool) -> void:
 						nx += s.x
 						nz += s.z
 						break
-		if Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
+		if Ship.deck_of:      # on his ship's deck her sides hold him in, however far out she lies
+			var q := Ship.held_in(nx, nz, p.y)
+			nx = q.x
+			nz = q.y
+		elif Land.coast(nx, nz) < -11.0 and not Frost.far(nx, nz):          # no further out than a swimmer goes
 			var q := Frost.homeward(Vector2(p.x, p.z), Vector2(nx, nz), dt / n)
 			nx = q.x
 			nz = q.y
@@ -505,7 +509,7 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 ## On the ground, in the water or in the air.
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
-	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
+	deck = maxf(maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Ship.deck(p.x, p.z, p.y)), Frost.top(p.x, p.z, p.y))
 	var fl := maxf(deck, g + _boards(p.x, p.z))
 	if v.y > 0.0 and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
 	var lv := Sea.over(p.x, p.z, g)
