@@ -255,6 +255,7 @@ static var DO := {
 			"R": _to("R", -0.10 + 0.012 * i, 1.03, 0.50 if i % 2 else 0.34), "L": _to("L", 0.16, 1.02, 0.42)}), 0.0, 1],
 	"split": [2.7, "mine", 1.5, 1],
 	"knock": [3.4, "knock", 1.2, 4],
+	"duel": [2.1, "cut1", 1.1, 1],      # at a man of straw
 }
 
 ## Standing about: the weight on one leg and then the other, the hands where hands go.

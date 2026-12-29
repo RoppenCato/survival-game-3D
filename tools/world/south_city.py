@@ -40,7 +40,7 @@ STREETS = {
     'crook': (2.8, 'lane', [(24, 301, 8.5), (41, 307, 8.0), (60, 308, 7.7)], 'LR')}
 
 # squares: x, z, half its breadth and depth, turned, y, what with
-SQUARES = {'market': (6, 293, 21, 13.5, .10, 8.5, 'cobble'), 'cloth': (14, 163, 17, 10.5, -.12, 34.4, 'cobble'), 'harbour': (0, 383, 26, 9, 0, 2.2, 'cobble'), 'top': (6, 104, 10, 6, 0, 52.7, 'cobble'), 'mint': (-44, 238, 9, 7, .4, 15.6, 'cobble')}
+SQUARES = {'market': (6, 293, 21, 13.5, .10, 8.5, 'cobble'), 'cloth': (14, 163, 17, 10.5, -.12, 34.4, 'cobble'), 'harbour': (0, 378, 26, 5.6, 0, 2.2, 'cobble'), 'top': (6, 104, 10, 6, 0, 52.7, 'cobble'), 'mint': (-44, 238, 9, 7, .4, 15.6, 'cobble')}
 
 # the churchyard: an oval on a ledge of its own; the church lies along x with its door in the south and its tower in the west
 CHURCH = {'x': -46., 'z': 186., 'a': 25., 'b': 17., 'y': 32.6, 'turn': -.10}
@@ -150,7 +150,8 @@ def oval(x, z, q, p=3.):
 # ---------------------------------------------------------------- the plots
 
 # what stands along the streets: which house (a row of assets/models/city_buildings.json), how much of it there is in the lower town and in the upper. Sizes come with the house (south_kit.size).
-KINDS = {'city_narrow_1': (8, 5), 'city_narrow_2': (7, 3), 'city_narrow_3': (6, 4), 'city_tall_1': (5, 9), 'city_tall_2': (4, 8), 'city_tall_3': (5, 7), 'city_broad_1': (3, 3), 'city_broad_2': (3, 4), 'city_merchant_1': (2, 5), 'city_merchant_2': (2, 5), 'city_poor_1': (5, 1), 'city_poor_2': (5, 1)}
+KINDS = {'city_narrow_1': (8, 5), 'city_narrow_2': (7, 3), 'city_narrow_3': (6, 4), 'city_tall_1': (5, 9), 'city_tall_2': (4, 8), 'city_tall_3': (5, 7), 'city_broad_1': (3, 3), 'city_broad_2': (3, 4), 'city_merchant_1': (2, 5), 'city_merchant_2': (2, 5), 'city_poor_1': (4, 1), 'city_poor_2': (4, 1),
+         'city_smithy_1': (1.2, .3), 'city_potter_1': (1.2, .3), 'city_dyer_1': (1.2, .2), 'city_cooper_1': (1.2, .3), 'city_shoemaker_1': (1.2, .8), 'city_comber_1': (.8, .8), 'city_baker_1': (1., .8), 'city_weaver_1': (1.2, .8)}
 # so many houses stand wall to wall before there is an alley, or a gap for a yard, a tree, a bed of leeks (every third time)
 ROW_OF, YARD, ALLEY = (4, 8), (4.2, 7.5), (1.5, 2.1)
 
