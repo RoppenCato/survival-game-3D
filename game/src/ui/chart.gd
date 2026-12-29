@@ -297,7 +297,7 @@ static func living() -> Array:
 	for c in Ship.all: o.append({"pic": "ship", "x": c.x, "z": c.z, "name": str(c.rec.name) if Ship.all.size() > 1 else "", "over": true})
 	var land = Ch1.land()
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
-	for q in Ch1.clues() + Ch2.clues() + Keeps.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
+	for q in Ch1.clues() + Ch2.clues() + Keeps.clues() + Heights.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
 	for q in Quests.marks():
 		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true, "small": q.get("small", false)})
 	o.append_array(Trade.shops())
@@ -341,12 +341,38 @@ static func find(p: Vector2, r: float) -> void:
 				_seen[k] = v
 				_due = true
 
+## One island whole, and nothing of any other: every square on which some of its land or beach lies, the edges softened as `spread` does. From its high place (heights.gd).
+static func reveal(l: Land.Isle) -> void:
+	var on := {}
+	for j in range(maxi(1, floori((l.z0 - SEEN0.y) / SQUARE)), mini(SQUARES - 2, floori((l.z1 - SEEN0.y) / SQUARE)) + 1):
+		for i in range(maxi(1, floori((l.x0 - SEEN0.x) / SQUARE)), mini(SQUARES - 2, floori((l.x1 - SEEN0.x) / SQUARE)) + 1):
+			var most := -9.0
+			var other := false
+			for n in 25:
+				var x := SEEN0.x + (i + (n % 5 + 0.5) / 5.0) * SQUARE
+				var z := SEEN0.y + (j + (n / 5 + 0.5) / 5.0) * SQUARE
+				if x < l.x0 or z < l.z0 or x > l.x1 or z > l.z1: continue
+				var c := Land.shore_on(l, x, z)
+				most = maxf(most, c)
+				if c <= 0.0:
+					var o := Land.land_at(x, z)
+					if o != null and o != l and Land.shore_on(o, x, z) > 0.0: other = true
+			if most > -2.5 and (not other or most > 4.0): on[j * SQUARES + i] = true
+	for k: int in on:
+		var s := 4
+		for e: Array in [[-1, 2], [1, 2], [-SQUARES, 2], [SQUARES, 2], [-1 - SQUARES, 1], [1 - SQUARES, 1], [SQUARES - 1, 1], [SQUARES + 1, 1]]:
+			var was := _seen[(k + e[0]) * 2]
+			if on.has(k + e[0]) or was > 118: s += e[1]
+			elif was < 45: _seen[(k + e[0]) * 2] = maxi(was, 9 * e[1])
+		_seen[k * 2] = maxi(_seen[k * 2], 255 if s == 16 else 119 + s * 5)
+	_due = true
+
 ## The map has been looked at: what is found after this comes out the next time.
 static func looked() -> void:
 	for k in range(0, _seen.size(), 2): _seen[k + 1] = _seen[k]
 	_due = true
 
-## From the lookout all of the water is seen.
+## All of the water is seen: for a game begun in the second chapter (starts.gd).
 static func see_all() -> void:
 	var W := Waters.it
 	var mid := Vector2(470, 90) if Waters.at_home() else Vector2(W.heart[0], W.heart[1])
