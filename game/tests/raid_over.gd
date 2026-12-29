@@ -3,6 +3,7 @@ extends RaidBot
 ##   GODOT="--fixed-fps 60" sh tools/run.sh ground=raid place=vesterborg bot=raid_over n=24 out=C:/folder [all=1: the beams of the whole south, wherever they are]
 func play() -> void:
 	await secs(0.5)
+	if main.args.get("place", "") == "vesterborg" and not main.args.has("all"): await _guarded()
 	for m: RaidMen in Raid.men.duplicate(): Beasts.gone(m.b)
 	want(Hook.has(), "he has a rope and a hook with him")
 	var L: Array = Hook.spots if main.args.has("all") else Hook.spots.filter(func(s: Dictionary) -> bool: return Vector2(s.o.x, s.o.z).distance_to(g) < 112.0)
@@ -139,3 +140,70 @@ func _to(s: Dictionary, off: float) -> void:
 	look(s.o.x, s.o.z)
 	h().yaw = main.view.yaw
 	await step(4)
+
+## Those who stand guard on the walk: one who sees him on the rope runs and cuts it; one with a spear fights him up there, and thrust off the wall he is done for.
+func _guarded() -> void:
+	var up: Array = Raid.men.filter(func(m: RaidMen) -> bool: return m.tower)
+	say("on the walk: %s" % str(up.map(func(m: RaidMen) -> String: return "%s %.1f, %.1f, %.1f" % [m.b.k, m.b.p.x - g.x, m.b.p.z - g.y, m.b.p.y])))
+	var best := {}
+	var who: RaidMen = null
+	var d := 25.0
+	for s: Dictionary in Hook.spots: for m: RaidMen in up:
+		if m.b.p.distance_to(s.stand) < d and Hook._along(m.b.p, s.stand):
+			d = m.b.p.distance_to(s.stand)
+			best = s
+			who = m
+	if not want(who != null, "somebody stands guard by one of the beams, %.0f m off" % d): return
+	for m: RaidMen in Raid.men.duplicate(): if m != who: Beasts.gone(m.b)
+	var post: Vector3 = who.b.p
+	await _to(best, 3.0)
+	await use("Throw the hook")
+	await until(func() -> bool: return Hook.on.is_empty() or Hook.on.how == "up", 5.0)
+	who.mood = "roused"
+	who.known = Raid.clock
+	who.foe = h()
+	Raid.roused = Raid.clock
+	var hp: float = Play.S.hp
+	var t := 0.0
+	while t < 14.0 and not Hook.hung.is_empty():      # he hangs under the edge and looks
+		who.foe = h()
+		Fight.heal_to(hp)
+		if not Hook.on.is_empty(): Hook.on.hp = hp
+		await step(3)
+		t += F * 3
+		if absf(t - 3.0) < F * 2: await pic("runs_to_cut", {"yaw": 0.8, "dist": 6.0})
+	want(Hook.hung.is_empty(), "he runs there and cuts the rope, after %.1f s" % t)
+	await secs(1.5)
+	want(h().ground and not h().down and h().p.y < best.o.y - 4.0, "and he lands on his feet: hp %.0f" % Play.S.hp)
+	for m: RaidMen in Raid.men.duplicate(): Beasts.gone(m.b)
+	# a spearman on the same walk
+	var at: Vector3 = best.stand + (post - best.stand).normalized() * minf(5.0, d - 1.0)
+	var m := Raid.man("spearman", at.x, at.z, {"tower": true, "face": 0.0})
+	h().place(best.stand, best.a)
+	h().p = best.stand
+	h().ground = true
+	want(m.tower and absf(m.b.p.y - best.o.y) < 0.4, "a spearman stands on the walk")
+	m.mood = "roused"
+	m.known = Raid.clock
+	m.foe = h()
+	var near_ := 99.0
+	var low := 99.0
+	var signs := false
+	for i in 60:
+		Fight.heal_to(Play.max_hp())
+		m.known = Raid.clock
+		look(m.b.p.x, m.b.p.z)
+		await step(6)
+		near_ = minf(near_, m.b.td)
+		low = minf(low, m.b.p.y - best.o.y)
+		if i in [12, 25, 40]: for j in 12:      # the test takes many steps to a picture drawn; a sign comes in over a few drawn ones
+			main.step(F)
+			await RenderingServer.frame_post_draw
+		if i in [12, 25, 40]: await pic("fights_up_there_%d" % i, {"dist": 5.9})
+		signs = signs or UiSides.shown.any(func(q: Dictionary) -> bool: return is_same(q.b, m.b) and q.side == "holds")
+	want(near_ < 2.6 and low > -0.5, "he comes at him along it and stays on it: %.1f m, %.1f" % [near_, low])
+	want(signs, "and has the sign of one who holds him")
+	m.b.push = Vector3(best.u.x, 0, best.u.y) * 14.0
+	await secs(1.2)
+	want(not is_instance_valid(m.b) or not m.b.alive, "thrust off the wall he is dead")
+	Raid.roused = -1.0

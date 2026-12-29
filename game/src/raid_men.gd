@@ -59,7 +59,10 @@ func setup(o: Dictionary) -> void:
 	light = o.get("light", b.rng.randf() < 0.33)
 	if tower:
 		var top := Things.slab_at(b.p.x, b.p.z, b.p.y + 8.5)
-		if top > b.p.y + 1.0: b.p.y = top
+		if top < b.p.y + 1.0: top = Things.slab_at(b.p.x, b.p.z, b.p.y + 10.5)      # where the ground within lies low
+		if top > b.p.y + 1.0:
+			b.p.y = top
+			_stood_high = top
 		else: tower = false
 	if o.get("asleep", false):
 		mood = "asleep"
@@ -239,6 +242,9 @@ func gone() -> void:
 	Raid.men.erase(self)
 
 func think(dt: float) -> Array:
+	if tower and b.p.y < _stood_high - 1.6:      # the lowest walk is 2.1 m over the ground
+		_falls_off()
+		if not b.alive: return [0.0, b.yaw, 0.0]
 	if mood == "yields":
 		_keep_apart(dt)
 		return [0.0, b.yaw, 0.0]
@@ -362,6 +368,7 @@ func at_him(dt: float) -> Array:
 			b.st = "close"
 			b.side = 0.0
 			return c
+		if foe is Hero and not b.K.has("shoots") and _same_walk(dt): return _up_there(dt)
 		var t := [0.0, _toward(Vector2(foe.p.x, foe.p.z)), 6.0]
 		if b.K.has("shoots") and (b.st != "close" or not _hidden(foe.p) and _free_shot(foe.p, dt)):
 			if b.st == "graze": rouse(0.15)
@@ -375,6 +382,38 @@ func at_him(dt: float) -> Array:
 	var o := super(dt)
 	if role == "holds": Melee.apart(self)
 	return o
+
+## Somebody has come up on the walk he guards: he fights him there, as far as the walk goes and not a step beside it.
+var _with_him := false
+var _ask_walk := 0.0
+func _same_walk(dt: float) -> bool:
+	_ask_walk -= dt
+	if _ask_walk <= 0.0:
+		_ask_walk = 0.25
+		_with_him = Hook.on.is_empty() and absf(foe.p.y - b.p.y) < 1.3 and b.td < 18.0 and Hook._along(b.p, foe.p)
+	return _with_him
+
+func _up_there(dt: float) -> Array:
+	if b.st == "graze": rouse(0.15)
+	var m := Foes.mind(b, dt, foe, [])
+	if m.is_empty(): return [0.0, b.yaw, 0.0]
+	if role == "ring" or role == "rear":      # another holds him already: he waits, shield up
+		b.side = 0.0
+		return [0.0, m[1], m[2]]
+	var f := Vector2(sin(b.yaw), cos(b.yaw))
+	for q: Array in [[f * signf(m[0]), 0], [Vector2(f.y, -f.x) * signf(b.side), 1]]:
+		var p: Vector2 = here() + q[0] * 0.55
+		if q[0] == Vector2.ZERO or absf(Things.slab_at(p.x, p.y, b.p.y + 0.5) - b.p.y) < 0.4: continue
+		if q[1]: b.side = 0.0
+		else: m[0] = 0.0
+	return m
+
+## Thrust off his wall he falls, and does not get up from it.
+func _falls_off() -> void:
+	tower = false
+	Snd.at("shout_die", b.p + Vector3(0, 1.5, 0), 1.0)
+	b.hurt(b.most * 20.0, b.p + Vector3(b.push.x, 0, b.push.z) * -0.2, 6.0, {"him": true})
+var _stood_high := 0.0
 
 ## Cut twice in a row, he does not wait for the third: a step back and the shield up, and it takes something else than one more cut (a push, a parry, a way round him).
 var _took := 0

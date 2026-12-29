@@ -80,7 +80,10 @@ raid_town gate,low 200 ground=raid place=torgnes hour=0.5 crew=6
 raid_town dog 100 ground=raid place=alderholt hour=0.5
 raid_town horn,fire 240 ground=raid place=havrestad hour=13 crew=4
 raid_town church,hill 300 ground=raid place=kirkholm hour=13
-raid_town line,breaks,tower,jarl,streets,two 400 ground=raid place=vesterborg hour=13 crew=6
+raid_town line,tower,jarl,streets,two 400 ground=raid place=vesterborg hour=13 crew=6
+raid_town breaks 200 ground=raid place=vesterborg hour=13
+raid_melee . 250 ground=raid place=torgnes hour=13 crew=0
+raid_melee . 120 ground=raid place=torgnes hour=0.5 crew=6
 raid_town purse 100 ground=raid place=skarvik hour=0.5
 raid_crew . 260 ground=raid place=skarvik hour=17 crew=5
 raid_over . 300 ground=raid place=vesterborg hour=0.5

@@ -8,7 +8,7 @@ extends RefCounted
 ##   small: the gate whose bar a blade can work up from without (WaysIn);
 ##   walls, gates, towers: src/raid_wall.gd; hill {after, at, men}: who comes over the hill so long after the cry; land [x, z, face]: where his ship lies; back: how he comes by land; refuge: where they run
 ##   rare [chest, chance]: a piece of RARE lies in it now and then; jarl: the chest with the jarl's own clothes; on_chief: what is his who leads them, and is taken from him where he lies
-##   porters: which of its men by day have only a cudgel; away: which of those by night are not there;  chest_in, folk_at: another content for chest number i, another place and round for one of its people;  high [[kind, x, z, face]]: who stands on a walk of its walls (the first by night too);  dogs [[x, z, face]]; hoard [silver, in how many hiding places]: rolled anew every time
+##   porters: which of its men by day have only a cudgel; away: which of those by night are not there;  chest_in, folk_at: another content for chest number i, another place and round for one of its people;  high [[kind, x, z, face]]: who stands on a walk of its walls (the first, and those with true, by night too);  dogs [[x, z, face]]; hoard [silver, in how many hiding places]: rolled anew every time
 
 const WATER := "south"            ## where they are
 
@@ -23,7 +23,7 @@ const MORE := {
 	"havrestad": {"rare": [0, 0.35], "horn": ["spearman"], "dogs": [[-8.0, 2.0, 0.4]], "hoard": [10, 3], "chief": "asser"},
 	# eight of its eleven were awake at midnight and all of them fighting men. Two carry bales by day and have cudgels, two are away by night
 	"torgnes": {"porters": [6, 9], "away": [9, 10], "rare": [0, 0.45], "horn": ["archer"], "dogs": [[13.0, 8.0, 2.4]], "hoard": [9, 3], "chief": "frode"},
-	"vesterborg": {"small": [62.1, 16.6], "slip": [-43.9, 18.9, -38.0, 15.2], "horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-14.0, -34.0, 2.0]], "hoard": [26, 6], "chief": "hemming", "high": [["archer", -4.6, 56.35, 0.0], ["archer", 3.45, 56.75, 0.0]], "jarl": 0, "on_chief": {"jarlSword": 1, "jarlHelm": 1}}}
+	"vesterborg": {"small": [62.1, 16.6], "slip": [-43.9, 18.9, -38.0, 15.2], "horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-14.0, -34.0, 2.0]], "hoard": [26, 6], "chief": "hemming", "high": [["archer", -4.6, 56.35, 0.0], ["archer", 3.45, 56.75, 0.0], ["spearman", -60.6, 33.4, -1.07], ["spearman", 55.5, -15.2, 1.84, true]], "jarl": 0, "on_chief": {"jarlSword": 1, "jarlHelm": 1}}}
 
 const RARE := ["spectacleHelm", "waveSword", "crestedHelm"]
 const JARLS := {"jarlCoat": 1, "jarlCloak": 1}
@@ -77,8 +77,9 @@ static func of(id: String) -> Dictionary:
 			"away": P.night = range(P.night.size()).filter(func(i: int) -> bool: return not i in m.away).map(func(i: int) -> Dictionary: return P.night[i])
 			"folk_at": for i: int in m[k]: P.folk[i].merge({"x": m[k][i][0], "z": m[k][i][1], "round": m[k][i][2]}, true)
 			"high":
-				for q: Array in m[k]: P.men.append({"k": q[0], "x": q[1], "z": q[2], "face": q[3], "tower": true})
-				P.night.append({"k": m[k][0][0], "x": m[k][0][1], "z": m[k][0][2], "face": m[k][0][3], "tower": true})
+				for q: Array in m[k]:
+					P.men.append({"k": q[0], "x": q[1], "z": q[2], "face": q[3], "tower": true})
+					if is_same(q, m[k][0]) or q.size() > 4: P.night.append(P.men[-1].duplicate())
 			_: P[k] = m[k]
 	return P
 

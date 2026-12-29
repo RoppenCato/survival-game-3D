@@ -5,7 +5,8 @@ extends RaidBot
 ##   ground=raid place=alderholt hour=0.5 bot=raid_town only=dog
 ##   ground=raid place=havrestad hour=13 crew=4 bot=raid_town only=horn,fire      (by night half of them have to get out of bed first)
 ##   ground=raid place=kirkholm hour=13 bot=raid_town only=church,hill
-##   ground=raid place=vesterborg hour=13 crew=6 bot=raid_town only=line,breaks,tower,jarl,streets,two      (two: at any place with a hall's chest)
+##   ground=raid place=vesterborg hour=13 crew=6 bot=raid_town only=line,tower,jarl,streets,two      (two: at any place with a hall's chest)
+##   ground=raid place=vesterborg hour=13 bot=raid_town only=breaks      (without a crew: his fellows live through the first half now, and stood where the second wall was to form)
 ##   ground=raid place=skarvik hour=0.5 bot=raid_town only=purse
 ## Each part has the place anew: until 2026-12-29 they came one after the other, and after `line`, which clears the archers away, nobody stood on a tower.
 static var _part := 0
@@ -373,8 +374,8 @@ func breaks() -> void:
 
 func tower() -> void:
 	var m: RaidMen = null
-	for q: RaidMen in men(): if q.tower: m = q
-	if not want(m != null, "somebody stands on a tower"): return
+	for q: RaidMen in men(): if q.tower and q.b.K.has("shoots"): m = q      # there are spearmen up on the walk too
+	if not want(m != null, "somebody with a bow stands on a tower"): return
 	Raid._given = true      # the others are taken away, not beaten: alone of twenty-six he would give it up (Raid._watch_heart)
 	still(m)
 	var p: Vector3 = m.b.p

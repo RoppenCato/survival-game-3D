@@ -86,7 +86,8 @@ static func _sort(h: Hero, mates: Array) -> void:
 	for m: RaidMen in Raid.men:
 		m.role = ""
 		if m.mood != "roused" or not m.b.alive or not m.foe is Hero or h.down: continue
-		if m.tower or m.b.K.has("shoots") or m is RaidDog: at_him.append(m.b)
+		if m.tower and m._with_him and m.fights(): after.append(m)      # up on the wall's walk with him: his man like any other
+		elif m.tower or m.b.K.has("shoots") or m is RaidDog: at_him.append(m.b)
 		elif m.fights() and m.blaze == null: after.append(m)
 	var had := holds.size()
 	holds = holds.filter(func(m: RaidMen) -> bool: return after.has(m) and m.b.td < (4.2 if _in_line(m) else LETS_GO))
@@ -134,7 +135,7 @@ static func _sort(h: Hero, mates: Array) -> void:
 	rear = []
 	var n: int = RING[hard()] - (1 if mates.size() > 2 else 0)
 	for m: RaidMen in rest:
-		var f: Variant = _taken_up(m, mates, rest.size() > mates.size())
+		var f: Variant = null if m.tower else _taken_up(m, mates, rest.size() > mates.size())
 		if f != null:
 			m.foe = f.b
 			var id: int = f.b.get_instance_id()

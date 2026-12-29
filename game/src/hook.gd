@@ -493,10 +493,11 @@ static func cutter(m: RaidMen, dt: float) -> Variant:
 	var e := Vector2(hung.s.stand.x - m.b.p.x, hung.s.stand.z - m.b.p.z)
 	if e.length() > 0.7: return [m.b.K.run * 0.75, atan2(e.x, e.y), 10.0]
 	_cuts.t += dt
+	var o := [0.0, _faces(hung.s, "in"), 10.0]
 	if _cuts.t > 1.5:
 		_cuts = {}
 		cut()
-	return [0.0, _faces(hung.s, "in"), 10.0]
+	return o
 
 # ---------------------------------------------------------------- how it looks
 
