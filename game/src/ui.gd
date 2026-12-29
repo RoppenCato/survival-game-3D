@@ -324,7 +324,7 @@ static func open(p: Variant, id: Variant = null) -> void:
 	_open = p
 	var q: UiPanel = it.panels[p]
 	q.come(id)
-	Snd.say({"map": "page", "book": "open"}.get(p, "tap"), 0.7)
+	Snd.say({"map": "page", "book": "open", "bag": Fight._either("bag_open", "tap")}.get(p, "tap"), 0.7)
 	dirty()
 
 static func shut(quiet: Variant = false) -> void:
@@ -333,7 +333,7 @@ static func shut(quiet: Variant = false) -> void:
 	_open = ""
 	it.panels[was].go()
 	it.tip.hide_now()
-	if not quiet: Snd.say("close" if was == "book" else "tap", 0.5)
+	if not quiet: Snd.say("close" if was == "book" else Fight._either("bag_shut", "tap") if was == "bag" else "tap", 0.5)
 	dirty()
 
 ## Somebody's trade: rows is a Callable that gives them anew, see Ch1._swaps.

@@ -7,6 +7,7 @@ extends RefCounted
 const BACK := 2.0            ## seconds from hand to hand
 const LOOSE := 0.22          ## of them it stirs where it stands
 const FAST := 30.0           ## metres a second home, faster from far off
+const RING := 0.7            ## how long before he has it its sound begins (axe_back: six turns, each nearer)
 const MOST := 0.75           ## and no longer than this on the way
 
 static var _out: Array = []  ## those on their way: {o: the thrown thing, it, t, at: where it was last, m: what is seen, from, way: 0..1, r}
@@ -64,7 +65,6 @@ static func _step(q: Dictionary, dt: float) -> bool:
 	q.from = from
 	q.t = 0.0
 	q.long = maxf(0.12, long)
-	Snd.at(Fight._either("axe_back", "throw_axe"), from.origin, 0.7, 1.1)
 	Bits.burst("dust", from.origin, 4)
 	return false
 
@@ -76,6 +76,9 @@ static func _hand() -> Vector3:
 static func _comes(q: Dictionary, _dt: float) -> bool:
 	if not is_instance_valid(q.m): return true
 	var from: Transform3D = q.from
+	if not q.has("heard") and LOOSE + float(q.long) - q.t <= RING:
+		q.heard = true
+		Snd.say(Fight._either("axe_back", "throw_axe"), 0.8)
 	if q.t < LOOSE:      # it shivers and turns loose, a hand's breadth up
 		var u: float = q.t / LOOSE
 		q.m.global_transform = Transform3D(Basis(Vector3.UP, 0.16 * sin(q.t * 70.0) * u) * from.basis, from.origin + Vector3(0, 0.22 * u * u, 0))
@@ -85,7 +88,7 @@ static func _comes(q: Dictionary, _dt: float) -> bool:
 	var a := from.origin + Vector3(0, 0.22, 0)
 	if k >= 1.0:
 		q.m.queue_free()
-		Snd.say(Fight._either("axe_caught", "take"), 0.8)
+		Snd.say(Fight._either("axe_catch", "take"), 0.8)
 		Play.wear()
 		Fight.ask(UI, "dirty")
 		return true
