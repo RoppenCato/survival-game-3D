@@ -18,6 +18,10 @@ const ITEM := {
 	"silver": {"n": "Silver", "max": 999, "model": "silver"},
 	# food, and what the quests ask for
 	"apple": {"n": "Apples", "max": 20, "model": "apple", "food": {"heal": 14, "st": 8, "for": 240}},
+	# what the small quests teach him to cook, and what one of them leaves him with (Tasks; Robin, 2026-12-29: "Reward: New cooking recipe", "You keep the necklace, something simple like +10 hp stats")
+	"leafRoast": {"n": "Venison in leaves", "max": 10, "model": "leafRoast", "food": {"heal": 38, "hp": 8, "st": 56, "for": 1080}},
+	"reindeerStew": {"n": "Reindeer stew", "max": 10, "model": "reindeerStew", "food": {"heal": 60, "hp": 34, "st": 24, "for": 1200, "warm": 1.6}},
+	"amberNecklace": {"n": "Amber necklace", "max": 1, "gear": "neck", "hp": 10, "model": "necklace"},
 	"thorgunnaKeys": {"n": "Thorgunna's keys", "max": 1, "model": "thorgunnaKeys", "keep": true},
 	# a man cannot carry a bear or a troll to his altar: its heart he can (Runes.HEART)      LORE?
 	"bearHeart": {"n": "A bear's heart", "max": 3, "model": "bearHeart"},
@@ -77,6 +81,7 @@ const MORE := {"daneAxe": {"arm": {"hook": 1.8}}, "maul": {"arm": {"k": 2.0, "ar
 
 ## clamp, furnace, anvil: where it is made (Crafting, Play.by_what). `key`: what he must have held for it to be known, `need`: and this.
 const RECIPES := [
+	{"it": "leafRoast", "c": {"venison": 1, "angelica": 2}, "key": "d_leafRoast", "at": "fire"}, {"it": "reindeerStew", "c": {"venison": 2, "mushroom": 2}, "key": "d_reindeerStew", "at": "fire"},
 	{"it": "charcoal", "n": 4, "c": {"wood": 6}, "key": "copperOre", "at": "clamp"},
 	{"it": "copperBar", "c": {"copperOre": 2, "charcoal": 1}, "key": "copperOre", "at": "furnace"},
 	{"it": "copperAxe", "c": {"copperBar": 2, "wood": 3}, "key": "copperBar", "at": "anvil"},

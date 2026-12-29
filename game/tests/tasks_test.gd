@@ -32,7 +32,11 @@ func _deal() -> void:
 	for v in by: say("   %s: %.1f a game" % [v, by[v] / 200.0])
 	for id in who: say("   %s: asked by %s" % [id, ", ".join(who[id].keys())])
 	for id in Tasks._here(): want(Tasks.PAYS.has(id), "it pays: " + id)
-	for id in Tasks.PAYS: for it in Tasks.PAYS[id]: want(Play.ITEM.has(it), "there is such a thing: " + it)
+	for id in Tasks.PAYS:
+		want(not Tasks.text(id).is_empty(), "somebody asks it: " + id)
+		for it in Tasks.PAYS[id]:
+			want(Play.ITEM.has(it), "there is such a thing: " + it)
+			want(it not in Goods.ARROWS, "no arrows for a reward: " + id)
 	_new_deal()
 
 func _person(n: String) -> Variant: return Folk.by_name(n)
@@ -78,11 +82,11 @@ func _whole() -> void:
 		await step(4)
 		want(Tasks.have("boars3") == i + 1, "%d counted" % (i + 1))
 	want(Tasks.marks().get("Gorm") == "?", "he waits with a ?")
-	var had := Play.count("leather")
+	var had := Play.count("clothSack")
 	said = await _ask_of("Gorm")
 	say("   " + " / ".join(said))
 	want(Tasks.state("boars3") == "done", "told and done")
-	want(Play.count("leather") == had + 3, "paid in leather: %d to %d" % [had, Play.count("leather")])
+	want(Play.count("clothSack") == had + 1, "paid with a sack: %d to %d" % [had, Play.count("clothSack")])
 	want(Quests.done_list().any(func(q): return q.id == "task.boars3"), "it stands under what is done")
 	# something brought
 	Play.S.tasks["flint5"] = "Bera"
@@ -111,7 +115,7 @@ func _whole() -> void:
 	want(JSON.stringify([S.quests, S.tasks], "", true) == was, "a save keeps them")
 	# all of them, one after another, by their own conditions
 	for id: String in Tasks._here():
-		for w in [false, true]: want(Tasks.text(id).ask.size() > 0 and Tasks.PAYS[id].size() > 0, "whole: " + id)
+		for w in [false, true]: want(Tasks.text(id).ask.size() > 0 and Tasks.page(id).gifts.size() > 0, "whole: " + id)
 	await _pic_offers()
 
 func _pic_offers() -> void:
@@ -149,18 +153,19 @@ func _arnor() -> void:
 	Play.spend("roastVenison", Play.count("roastVenison"))
 	for k in ["made:bow", "talk:arnor:deer"]: Play.S.did[k] = 1
 	Play.S.did.erase("gave:roastVenison:arnor")
-	want(Tasks.offers().get("Arnor") == "arrows0", "Arnor asks for arrows first: " + str(Tasks.offers().get("Arnor")))
+	want(Tasks.offers().get("Arnor") == "wood0", "Arnor asks for wood first: " + str(Tasks.offers().get("Arnor")))
 	var w: Array = Play._words()
-	want(w[0].size() == 2 and w[0][1].contains("ten"), "in his words: " + str(w[0]))
+	want(w[0].size() == 2 and w[0][1].contains("twenty"), "in his words: " + str(w[0]))
 	w[1].call()
-	Play.did("made:arrow", 5)
-	want(Tasks.have("arrows0") == 5, "five made")
-	Play.did("made:arrow", 5)
-	want(Tasks.ready("arrows0"), "ten made")
+	Play.spend("wood", Play.count("wood"))
+	Play.give("wood", 12)
+	want(Tasks.have("wood0") == 12, "twelve brought: %d" % Tasks.have("wood0"))
+	Play.give("wood", 8)
+	want(Tasks.ready("wood0"), "twenty")
 	w = Play._words()
 	say("   " + str(w[0]))
 	w[1].call()
-	want(Tasks.state("arrows0") == "done", "paid")
+	want(Tasks.state("wood0") == "done" and Play.count("beltPouch") == 1 and Play.count("wood") == 0, "paid with a pouch for his belt")
 
 ## The red figures and Hogni's fire in the cave speak once each, the fire only while he lies unfound; Old Aslak has a word about the figures, once.
 func _drawn() -> void:

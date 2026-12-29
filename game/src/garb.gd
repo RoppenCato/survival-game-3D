@@ -41,7 +41,7 @@ const MOST := 0.72           ## no armour takes more than this off a blow
 static func worn() -> float: return minf(MOST, sum("wear"))
 
 ## How warm he is dressed: 0 in rags or leather, some 4 in the north's furs from head to foot. What the cold takes is less by it, to a third at the least; and on cold ground his breath comes back quicker.
-static func warmth() -> float: return sum("warm")
+static func warmth() -> float: return sum("warm") + Play._buffs("warm")      # and what he has eaten
 
 ## In winter, and in the north all the year: how much quicker he gets his breath back for being dressed for it, a quarter at the most.
 static func eased() -> float: return 1.0 + minf(0.25, warmth() * 0.06) if Sky3.season == "winter" or float(Waters.it.get("snow", 0.0)) > 0.3 else 1.0

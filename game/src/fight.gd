@@ -1047,7 +1047,9 @@ static func _let_fly(what: String, T: Dictionary) -> void:
 	var A := arm(what)
 	var v := Flight.toward(p, _throw_mark(T), T.speed, T.drop, T.sure)
 	v *= 1.0 - 0.36 * smoothstep(0.15, 0.85, asin(clampf(v.y / T.speed, -1.0, 1.0)))      # up into the sky no arm throws as hard
-	_send({"p": p, "v": Flight.strayed(v), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)})
+	var o := {"p": p, "v": Flight.strayed(v), "g": T.drop, "from": Vector3(h.p.x, p.y, h.p.z), "d": A.d * item(what).get("pw", 1.0) * T.m, "hard": 1.5, "it": what, "own": true, "spin": T.get("spin", 0.0)}
+	_send(o)
+	Stray.thrown(o)
 	Snd.say(_either("throw_axe" if T.get("spin", 0.0) > 0.0 else "throw_spear", "swish"), 1.3, 0.9)
 	Play.wear()
 	Fight.ask(UI, "dirty")
@@ -1277,7 +1279,9 @@ static func _thrown_in(a: Dictionary, b: Foe, u: Vector3) -> void:
 	Snd.at(_either("stick_flesh", "arrow"), a.p, 0.8)
 	hold(FEEL.stop.kill if how == "dead" else FEEL.stop.last)
 	Bits.wound(a.p, u, 1.4)
-	if how == "dead": _felled(b, false)
+	if how == "dead":
+		_felled(b, false)
+		Fight.ask(Play, "did", ["felled:" + a.it])
 
 ## Where it stays: its point or its edge in the wood or the ground.
 static func _comes_to_rest(a: Dictionary, what: String, u: Vector3) -> void:
@@ -1629,6 +1633,7 @@ static func start(_scene: Variant = null) -> void:
 	_cutting = false
 	_next_cut = []
 	Butchery.start()
+	Stray.start()
 	_cut = {}
 	_red = 0.0
 	_eye = 0.0
@@ -1722,6 +1727,7 @@ static func tick(dt: float, real: float) -> void:
 		Butchery.takes(null)
 	Butchery.go_on()
 	Butchery.tick(dt)
+	Stray.tick(dt)
 	_watch(h, k, dt)
 	_hold_ready(h, I, k, dt)
 	_loads(h, k)

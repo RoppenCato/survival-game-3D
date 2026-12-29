@@ -21,7 +21,7 @@ func play() -> void:
 		var id: String = o[mine[0]]
 		Tasks._take(id, mine[0])
 		var q := Tasks.text(id)
-		if q.kind == "bring": Play.give(q.what, int(q.n))
+		if q.kind == "bring": for s: Dictionary in Tasks.parts(id): Play.give(s.what, s.n)
 		elif q.kind == "find": Play.did("seen:" + q.what)
 		else: for i in int(q.n): Play.did(Tasks._deed(q))
 		Tasks._pay(id)
@@ -57,7 +57,7 @@ func asked() -> void:
 		first[1].call()
 		want(Tasks.state(id) == "open", "%s is taken" % id)
 		var x := Tasks.text(id)
-		if x.kind == "bring": Play.give(x.what, int(x.n))
+		if x.kind == "bring": for s: Dictionary in Tasks.parts(id): Play.give(s.what, s.n)
 		elif x.kind == "find": Play.did("seen:" + x.what)
 		else: for i in int(x.n): Play.did(Tasks._deed(x))
 		var end := Ch2.words(q) as Array

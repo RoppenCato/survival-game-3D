@@ -662,7 +662,7 @@ func see_book() -> void:
 	await press_on("Thorgunnastad")
 	want(L._find_row("Make a bow") != null, "and opens it")
 	# small quests: with a count, what they give, and a way to give them up
-	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["flintArrows10", "Gorm"]]: Tasks._take(q[0], q[1])
+	for q: Array in [["boars3", "Gorm"], ["fish5", "Gamli"], ["wood0", "Arnor"], ["stew1", "Gorm"]]: Tasks._take(q[0], q[1])
 	Play.did("killed:boar")
 	Play.give("fish", 5)
 	Play.give("wood", 3)
@@ -700,7 +700,7 @@ func see_book() -> void:
 	await snap("task_wood")
 	tap(KEY_L)
 	await secs(0.4)
-	for q: String in ["boars3", "fish5", "wood0", "flintArrows10"]: Quests.give_up("task." + q)
+	for q: String in ["boars3", "fish5", "wood0", "stew1"]: Quests.give_up("task." + q)
 	UI.it.panels.book._go("people")
 	await secs(0.12)
 	await snap("book3")
