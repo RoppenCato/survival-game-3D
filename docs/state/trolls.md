@@ -26,8 +26,8 @@ nothing symmetrical; painted by place (raw where it is thin, dark in the folds, 
 | `crawler` | 1.4 m high, 2.5 m long | caves | on all fours over floor, walls and roof; pale, blind-eyed, a mouth from ear to ear |
 | `jutul` | 4.5 m | caves | thin, stooping, long fingers; stands as dripstone while one looks; puts out the torch |
 | `thurs` | 10.5 m | snowfields | a hill by day, walks by night with a pine for a staff |
-
-(The very old one, the tussar and the troll child: below as they come.)
+| `old` | 32 m | the abyss under the Third Stair; far off against the sky | the very old one, whom folk under Skuggaby call the Neighbour: strata and blocks, a spruce wood on his shoulders, a cairn with a lantern on one of them, one eye grown over with moss |
+| the tussar | 1.1 to 2.5 m | the Warm Hall | friendly: `stokk` the father, `mosa` the mother with the least one on her hip, `kvist` the young one, `grastein` the old one with his staff, `harung` the child |
 
 ### How each fights
 
@@ -36,12 +36,30 @@ or a bite (and what can be parried glows, as everywhere), not a slam, a stamp or
 good, and he stands there afterwards. A troll whom the day takes in the middle of a fight counts as beaten by the hero. Numbers: `Trolls.KIND`; the times of the blows are seconds into the movement, as in `tools/sculpt/trolls/moves_*.py`.
 
 - **Brute:** 520 life. Slam, sweep and back again, stamp for who stands under him, a grab that ends in a throw, a stone torn out of the ground from 8 m and more.
-- **Crawler:** 135 life. Clings to the rock wherever `Cave` has rock. Stalks along walls and roof, stops dead while one looks at it by a light, comes down on whom does not look, or loses patience. Who steps aside has it lying open before him.
-  On the floor bite, claw and leap; after a while it goes for the wall again (three times at most). **A lit torch held toward it keeps it off some three to five seconds at a time**, and it does not leap at a flame. An arrow or any blow brings it off the roof.
-- **Jutul:** 310 life. `still` he looks as much like stone as like himself; unseen he comes nearer, in one long quiet step after the other; looked at he stops as he is, in the middle of a step. Within 4 m behind one's back, or found out near
-  by, he wakes. He puts the torch out with two fingers (a dash slips it), goes off laughing into the dark and is a stone somewhere else, three times at most; the torch is not lost, T lights it again. Rakes with either hand, stabs down with both, throws small stones.
+- **Crawler:** 230 life. Clings to the rock wherever `Cave` has rock. Stalks along walls and roof, stops dead while one looks at it by a light, comes down on whom does not look, or loses patience. Who steps aside has it lying open before him.
+  On the floor bite, claw and leap, and it springs back when struck; after a while it goes for the wall again (three times at most). **A lit torch held toward it keeps it off some three to five seconds at a time**, and it does not leap at a
+  flame. An arrow or any blow brings it off the roof.
+- **Jutul:** 480 life. `still` he looks as much like stone as like himself; unseen he comes nearer, in one long quiet step after the other; looked at he stops as he is, in the middle of a step. Within 4 m behind one's back, or found out near
+  by, he wakes, and comes for the flame first. He puts the torch out with two fingers (a dash slips it), goes off laughing into the dark and is a stone somewhere else, three times at most; the torch is not lost, T lights it again. Rakes with
+  either hand, stabs down with both, throws small stones, and steps off when he is cut.
 - **Rime-thurs:** 1500 life, and may well be left alone: he notices only who comes within 17 m. From dawn he goes down on his knees, his brow to the ground, and is a snow hill with breath in it: no blade bites then. At dusk he gets up and the snow
-  goes off him in sheets. Pine staff straight down (it strikes along 6 m), sweep of 11 m (stand close under him and it goes over), stamp, a flat hand, a boulder from 13 m and more. Whoever holds him in a fight for five seconds of daylight has a stone.
+  goes off him in sheets. Pine staff straight down (it strikes along 6 m), sweep of 11 m (stand close under him and it goes over), stamp, his heel for who stands behind, a flat hand, a boulder from 13 m and more. Whoever holds him in a fight
+  for six seconds of daylight has a stone.
+- **The very old one:** 660 life in his two hands, and nobody kills him. Only hands and face come up over an edge. He brings a hand down where one stands (the last sixth of a second he follows no more), draws the edge of it along the stone
+  (dash through it), and breathes out, which puts out the torch and pushes one back. A hand that has come down lies there three seconds: that is when it is struck. After 150 he takes that hand back and looks at it; at nothing left he goes down, and what was
+  stuck in it stays: hide and silver (`Play.did("drove:old")`). His face can be reached with an arrow; the eye counts three times.
+  Whoever goes off 24 m and more is left alone, and after six seconds of that he goes. A blow of his takes more than a third of a full life.
+
+### What they leave
+
+E by the dead, at once, as with beasts and men: `Trolls.GIVES` (hide: brute 2, thurs 4, jutul 1, crawler 1; a tooth or two; one `trollHeart` for the altar). E by one the day has made a stone of, with a pick: he falls to pieces and there is
+silver in him (`Trolls.IN_STONE`). The very old one leaves 3 hides and 40 silver on the ledge and **no heart: he does not die.** There is no troll bone among the goods, so I made `trollTooth` (mine). A new kind needs a row in both.
+
+### The friendly ones
+
+`Trolls.person(who)` gives a figure for `Folk`'s list: a row `{"troll": "stokk"}` in a place's people makes him one of them, who works, sits, talks and turns his head like anybody (`TrollFolk`, `troll_folk.gd`). A flame held close makes him shy away.
+The Warm Hall has the four grown ones (`docs/state/north.md`). **The child** is no row but a thing of its own (`TrollChild`, `troll_child.gd`): plays, runs and hides when somebody comes within 6.5 m, looks out, and comes nearer to whoever stands quite
+still without a flame, three times; the third time he lays down a milk tooth, once, if he was given a name to remember it by.
 
 ## Setting one in the world
 
@@ -51,13 +69,20 @@ Trolls.spawn("brute", x, z, {"home": 5.0, "leash": 30.0})      # how far he stro
 Trolls.spawn("crawler", x, z, {"roof": true})                  # in a cave: up under the roof there, or on the nearest wall
 Trolls.spawn("jutul", x, z)                                    # in a cave; best where dripstone stands, some metres off the way
 Trolls.spawn("thurs", x, z, {"walks": [[x1, z1], [x2, z2]]})   # his round by night; "asleep": true and he stays a hill
+TrollOld.goes(from, to)                                        # he walks from one place to the other, 1.25 m a second, looks at whoever he passes, and is gone at the end
+TrollOld.rises(at_edge, way, {"rail": [-8.0, 12.0]})           # his hands come up over an edge; way: where he looks; rail: how far along it he follows, to his right and left
+TrollChild.make(at, [hide1, hide2, hide3], {"gift": "harung"}) # at least two places to hide, three metres and more from where he plays
 ```
 
 - In a cave (`x > Land.UNDER`) they stand on `Cave`'s floor by themselves. In a hall of your own say `"under": func(x, z): return height`.
 - Room: a brute wants 2 m of free floor round him and 3 m of roof, a jutul 4 m of roof, a crawler goes anywhere a man can creep. They do not follow where the roof is too low: a tight crack is a safe place, save from the crawler.
 - `once: true`: he does not come back. `dm`, `wk`: how hard he hits, how long he rests between blows. `see`: metres.
 - A thurs takes a ring of 15 m without trees; lay his round over open snow. He wades 3 m deep.
-- They call what the others call: `Play.did("killed:brute")` and so on, when one dies by the hero or is caught by the day while they fight; `Play.did("seen:thurs")` the first time he walks before his eyes.
+- The very old one afoot wants 70 m and more between him and the eye, and sky behind him; by an edge 16 m of drop, 12 m of free air before it and 25 m along it. `trod` is called with every place he sets a foot or a hand.
+- They call what the others call: `Play.did("killed:brute")` and so on, when one dies by the hero or is caught by the day while they fight; `Play.did("seen:thurs")` the first time he walks before his eyes; `seen:old`, `drove:old`.
+
+**He is set out already** in the abyss under the Third Stair (`game/src/neighbour.gd`, called by one line in `stair.gd`): when the hero comes out on the ledge he goes by below with his lantern and looks up; half way along the ledge his hands come up,
+one before the hero and one behind, and his face between them. Once driven off he does not come again (`Stair.mem()["old"]`).
 
 ## How they are made
 
@@ -73,5 +98,11 @@ Then Godot's import. Not mirrored, not reused: a new kind is a new file. **Skin*
 modelled, so it never swims. **Hair** (`troll_hair.gdshader`): cards cut into locks by the shader; `clump` in `hang_hair` mats them into tufts. **Eyes** (`troll_eye.gdshader`): wet, and with a mirror behind: they give the torch back, and have no light of their own.
 `TrollBody` (`troll_body.gd`) plants the soles, bends the legs to the ground, turns the head, lets hair and flesh lag; for the crawler on whatever way is up for it.
 
-**Looking at them:** `sh tools/run.sh bot=troll_look who=troll_brute place=day|cave|sky views="front;side;head,0,-0.2,3" poses="slam@side:1.4/1.6" out=C:/folder`. **Tests:** `bot=troll_fight who=<kind> [only=men,knees,stone,rock,held] [n=30]`, `bot=troll_crawl`.
-**In the arena** they have a row of their own; the ring is wide enough for them, and it is night.
+**Looking at them:** `sh tools/run.sh bot=troll_look who=troll_brute place=day|cave|sky views="front;side;head,0,-0.2,3" poses="slam@side:1.4/1.6" out=C:/folder`. **Tests:** `bot=troll_fight who=<kind> [only=men,knees,stone,rock,held,loot] [n=30]`,
+`bot=troll_crawl`, `bot=troll_ways only=<part>` (what they do outside a fight: `hill`, `dawn`, `still`, `snuff`, `folk`, `child`, `old`, `afoot`, `cost`), `water=north bot=neighbour_look only=by,up`.
+**In the arena** they have a row of their own; the ring is wide enough for them, and it is night. The tussar sit there by a fire to be looked at (`TrollGuests`).
+
+**What each costs the card** (3440 by 1440, he fills half the picture, `troll_ways only=cost`, 2026-12-29 with other work on the machine): brute 160 thousand triangles, 0.6 ms; crawler 118, 0.1; lean one 124, 0.9; thurs 229, 0.2; the very old one 211, 0.8;
+one of the tussar 112, 0.8. Two or three times his height off: 0.1 to 0.5. There is one shape for all distances.
+
+**What of him stands between the eye and the hero melts** (`veil` in `troll.gdshaderinc`: so many metres to each side of the line), so that a hand five metres across hides nobody.

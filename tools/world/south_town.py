@@ -73,8 +73,10 @@ def harbour(w, ak, p):
         w.v['v_boats'].append({'x': round(x + s * (1.5 + half + .5), 2), 'z': round(395 + out, 2), 'yaw': round(float(rng.uniform(-.03, .03)), 3), 'big': True, 'ship': k, 'look': look, 'l': 0.})
     for x, n in ((-104, 5), (-76, 6), (-60, 4), (-30, 6), (-13, 4), (16, 5), (31, 6), (60, 7), (75, 5), (104, 5)): heap(p, x, 389 + rng.uniform(-2, 2.6), GOODS, 1.9, n)
     for x, z, n, t in ((-96, 387, 'netRack', 10), (-68, 392, 'netRack', 175), (-52, 386.5, 'fishRack', 90), (-34, 385.5, 'brineTub', 20), (27, 386, 'cart', 200), (52, 392, 'timber', 80), (52.2, 392.7, 'timber', 84), (53, 391.4, 'timber', 77), (68, 386.5, 'dryingRack', 0), (-20, 392.5, 'bench', 180),
-                       (12, 386, 'lantern', 0), (-12, 386, 'lantern', 0), (96, 388, 'cart', 40), (-120, 388, 'fishRack', 30), (-128, 384, 'netRack', 60), (124, 386, 'fishRack', 80), (131, 389, 'netRack', 110)): p.put(n, x, z, t)
+                       (96, 388, 'cart', 40), (-120, 388, 'fishRack', 30), (-128, 384, 'netRack', 60), (124, 386, 'fishRack', 80), (131, 389, 'netRack', 110)): p.put(n, x, z, t)
     for x, z, t in ((-126, 392.5, 20), (-133, 391, -10), (122, 392, 15), (129, 391.5, 30), (137, 390, 5)): p.put('beachedBoat', x, z, t)
+    for x, z, t in ((-98, 392.4, 90), (-53, 392.6, 90), (-11, 392.4, 90), (11, 392.4, 270), (55, 392.6, 270), (99, 392.4, 270)): later(w, 'city_lampPost_1', x, z, None, np.radians(t), p)      # along the edge, one by each jetty
+    later(w, 'city_lampPost_1', -19.4, 374.8, None, np.radians(20), p)                              # by the inn's door
     p.sound('harbour', -30, 392, 46).sound('harbour', 50, 392, 46)
     p.focus = (0, 384)
 
@@ -217,7 +219,17 @@ def bank(w, ak, P, Y, N, K):
 
 # ---------------------------------------------------------------- squares, yards, trees
 
-STALLS = [(-9, 288, 240), (-10.5, 294, 275), (-6.5, 299.5, 320), (1.6, 283.2, 190), (8.6, 283.9, 170), (15.5, 287.4, 130), (18.5, 300, 60), (12.5, 302.4, 15), (4, 292.6, 0), (4.2, 296, 180), (10.5, 292.2, -5), (10.8, 295.6, 175)]
+STALLS = [(-9, 288, 240), (-10.5, 294, 275), (-6.5, 299.5, 320), (1.6, 283.2, 190), (8.6, 283.9, 170), (15.5, 287.4, 130), (18.5, 300, 60), (12.5, 302.4, 15), (2.2, 292.4, 0), (2.4, 295.8, 180), (11.2, 292.2, -5), (11.5, 295.6, 175)]
+
+
+KINDS = (1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 7)      # greens, fish, cloth, pots, furs, bread, amber and beads, honey: what each of them sells
+
+
+def keeps(S, k):
+    """Behind that stall, looking over it at who comes."""
+    x, z, t = S[k]
+    m = spun(0, 1.15, np.radians(t))
+    return [round(float(x + m[0]), 2), round(float(z + m[1]), 2), round(float(np.radians(t + 180)), 3)]
 
 
 def stall(w, ak, p, n, x, z, t):
@@ -231,13 +243,16 @@ GOODS_OF = {1: ('city_crates_1', 'sackPile'), 2: ('brineTub', 'city_casks_2'), 3
 
 def market(w, ak, p):
     for k, (x, z, t) in enumerate(STALLS):
-        n = k % 8 + 1
+        n = KINDS[k]
         stall(w, ak, p, n, x, z, t)
         a = np.radians(t)
         if k % 3 != 2: p.put(any_(*GOODS_OF[n]), x + 2.4 * np.cos(a) + .7 * np.sin(a), z - 2.4 * np.sin(a) + .7 * np.cos(a), float(t + rng.uniform(-20, 20)))
     later(w, 'city_marketCross_1', -.6, 293.4, None, .2, p)
     ak.busy[ak._win(-.6, 293.4, 3)] = True
     p.put('well', -3.5, 304, 30)
+    for n, u, v, t in (('roundShield_1', -1.7, -.5, 200), ('roundShield_3', 1.75, -.45, 160), ('hideShield', 2.2, .3, 120)):
+        m = spun(u, v, np.radians(STALLS[6][2]))
+        if n in w.stock.shapes: p.put(n, STALLS[6][0] + m[0], STALLS[6][1] + m[1], STALLS[6][2] + t)
     for n, x, z, t in (('city_trough_1', -6.2, 303.4, 130), ('city_wagon_1', 22.4, 295.5, 190), ('city_handcart_1', -12.5, 290, 40), ('city_benchStone_1', -2.6, 291.4, 220), ('city_benchStone_1', 1.6, 295., 40), ('city_cages_1', -8.6, 302.6, 150), ('city_lampPost_1', 14.6, 284., 0), ('city_lampPost_1', -11.6, 301., 90), ('city_lampPost_1', 14, 305.2, 180)): later(w, n, x, z, None, np.radians(t), p)
     p.focus = (5, 299)
     p.market = before(STALLS, ((-2., 305.6, 230), (-4.6, 302.3, 40), (9, 291, 100), (10.6, 291.4, 280), (-1, 288, 140), (.4, 286.8, 320)))
@@ -255,11 +270,14 @@ def before(stalls, more=()):
     return out + [[x, z, round(float(np.radians(t)), 3)] for x, z, t in more]
 
 
+CLOTH = ((4, 168, 340), (9.5, 169.5, 355), (22, 158, 160), (22, 165.6, 10))
+
+
 def small(w, ak, lower, upper):
     """The cloth market in the upper town, the mint's corner, the square under the castle."""
-    C = ((4, 168, 340), (9.5, 169.5, 355), (22, 158, 160), (26.5, 160.5, 140))
+    C = CLOTH
     for n, (x, z, t) in zip((3, 7, 5, 8), C): stall(w, ak, upper, n, x, z, t)
-    for n, x, z, t in (('city_lampPost_1', 0, 156, 90), ('city_lampPost_1', 27.6, 169.6, 250), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
+    for n, x, z, t in (('city_lampPost_1', 5.4, 153.2, 0), ('city_lampPost_1', 27.6, 169.6, 250), ('city_lampPost_1', -20.2, 180.6, 300), ('city_lampPost_1', -64.4, 178.6, 90), ('city_wagon_1', 18.6, 171.2, 80), ('city_benchStone_1', 10.6, 164.6, 200)): later(w, n, x, z, None, np.radians(t), upper)
     upper.market = before(C, ((14.8, 165.4, 220), (11.6, 162.8, 60)))
     upper.put('well', 13, 164, 80).put('bench', 27, 166, 250).put('runestone_1', -1, 160.5, 60)
     upper.focus = (15, 160)
@@ -283,7 +301,7 @@ def in_door(ak, a, b, r=.55):
     return bool(np.min(np.hypot(*(a + t[:, None] * e - D).T)) < r)
 
 
-def shut(w):
+def shut(w, ak):
     """Where houses stand wall to wall a door may look at the neighbour's wall: that one is shut for good, as in old towns, and he goes in by another."""
     W = np.array([q[:7] for q in w.walls], float)
     A, B = W[:, :2], W[:, 2:4]
@@ -296,6 +314,10 @@ def shut(w):
             p = np.array([d['x'], d['z']]) + out * t
             k = np.clip(((p - A) * e).sum(1) / np.maximum(1e-9, (e * e).sum(1)), 0, 1)[:, None]
             hit |= bool(((np.hypot(*(A + e * k - p).T) < W[:, 4] + .25) & (W[:, 5] > d['y'] + .5) & (W[:, 6] < d['y'] + 1.2)).any())
+        p = np.array([d['x'], d['z']]) + out * 1.3
+        if abs(p[0]) < 135 and -40 < p[1] < 372:                       # in the city, on its slope: a door that looks at a bank higher than his hip, or over a drop
+            g = ak.y(*p) - d['y']
+            hit |= bool(g > .8 or g < -1.3) and not any(q['x0'] - .3 < p[0] < q['x1'] + .3 and q['z0'] - .3 < p[1] < q['z1'] + .3 and abs(q['y'] - d['y']) < .8 for q in w.slabs)
         if not hit:
             keep.append(d)
             continue
@@ -311,6 +333,38 @@ def shut(w):
         own = [d for d in keep if d['lot'] is lot]
         if not any(abs(d['x'] - lot['door']['x']) + abs(d['z'] - lot['door']['z']) < .1 for d in own): lot['door'] = {'x': own[0]['x'], 'y': own[0]['y'], 'z': own[0]['z']}
     print('doors:', len(keep), 'open,', n, 'shut for good')
+
+
+def clear(w, ak):
+    """What stands before an open door is pushed along the wall until it does not: the game does the same as it starts (Village._clear_doors), but into the middle of the lane. What finds no room goes."""
+    D = [(np.array([d['x'], d['z']]) + np.array(spun(0, .5, d.get('a', 0.))), np.array(spun(1, 0, d.get('a', 0.))), d['y']) for d in w.v['v_doors']]
+    C = np.array([d[0] for d in D])
+    moved, gone = 0, []
+    free = lambda p, r: np.min(np.hypot(*(C - p).T)) > r + .77
+    for q in w.solids:
+        if len(q) < 7: continue
+        p = np.array(q[:2], float)
+        k = int(np.argmin(np.hypot(*(C - p).T)))
+        if free(p, q[2]) or abs(q[3] - D[k][2]) > 2.5: continue
+        c, u, _ = D[k]
+        side = 1. if (p - c) @ u >= 0 else -1.
+        off = (p - c) - u * ((p - c) @ u)
+        for s_, more in ((side, 0.), (-side, 0.), (side, .5), (-side, .5), (side, 1.1), (-side, 1.1)):
+            t = c + off + u * s_ * (np.sqrt(max(0., (q[2] + .8) ** 2 - off @ off)) + more)
+            if free(t, q[2]):
+                r = w.rows[q[5]][int(q[6])]
+                r[9] += t[0] - p[0]; r[11] += t[1] - p[1]
+                if abs(r[10] - ak.y(*p)) < .3: r[10] += ak.y(*t) - ak.y(*p)      # it stands on the ground
+                q[0], q[1] = round(float(t[0]), 3), round(float(t[1]), 3)
+                moved += 1
+                break
+        else: gone.append((q[5], int(q[6])))
+    for n, i in sorted(gone, key=lambda g: -g[1]):
+        w.rows[n].pop(i)
+        w.solids = [q for q in w.solids if len(q) < 7 or (q[5], int(q[6])) != (n, i)]
+        for q in w.solids:
+            if len(q) > 6 and q[5] == n and q[6] > i: q[6] -= 1.
+    print('before doors:', moved, 'things pushed aside,', len(gone), 'gone')
 
 
 def hurdle(w, ak, P, gap=None, tall=1.):
@@ -457,7 +511,7 @@ def church(w, ak, p):
     path = water_run([(-27.5, 184.5), P(15, 7.4), P(side and 6, 9.2), P(-4.9, 8.6), P(-14, 8.6), P(-18.6, 5.), P(-18.4, .6)] if own else [(-27.5, 184.5), P(15, 7.4), P(6, 8.)])
     ak.paint('gravel', lambda X, Z: np.clip(1.5 - near_line(X, Z, path, 4.)[0], 0, 1) * (np.hypot(X - x, Z - z) < 40), 1.)
     ring_ = [P(1.5 + (c['a'] - .9) * np.cos(t) * r, 2.5 + (c['b'] - .9) * np.sin(t) * r) for t in np.linspace(0, 2 * np.pi, 41)[:-1] for r in [(abs(np.cos(t)) ** 2.4 + abs(np.sin(t)) ** 2.4) ** (-1 / 2.4)]]
-    ak.wall(ring_, 'low', closed=True, gates=[(-23.6, 183.6, 7.)])
+    ak.wall(ring_, 'low', closed=True, gates=[(-23.6, 183.6, 7.), (-22.3, 189.5, 3.)])
     graves = []
     for u, v, n, m in ((-15.5, 10.6, 4, 2), (-3.5, 11.4, 4, 2), (6.5, 11.8, 3, 1), (13.5, 11., 3, 2), (18.5, -2.5, 2, 3), (8, -10.4, 4, 1), (-7, -10.6, 4, 1)):
         for i in range(n):
@@ -507,7 +561,7 @@ def castle(w, ak, p):
     put('city_barracks_1', 14, 64.4, 180, 'guards', 'farmer')
     put('city_stable_1', -13, 66.2, 180, 'stable', '')
     put('city_smithy_1', -28.5, 53, 90, 'castlesmith', 'smith')
-    put('city_chapel_1', 33.5, 27, 0, 'chapel', '')
+    put('city_chapel_1', 27, 33, 0, 'chapel', '')
     put('city_shed_1', -27.4, 37.4, 90, 'kitchen', '')
     later(w, 'city_streetStairs_1', -14, 51.9, y + 1., 0., p)
     later(w, 'city_well_1', 5, 45, y, .3, p)
@@ -520,12 +574,12 @@ def castle(w, ak, p):
     ak.paint('ash', (-24.6, 54, 2.6), 1.6, .7)
     ak.paint('ash', (-25.2, 32, 1.8), 1.4, .7)
     g = next(q for q in w._castle if q['k'] in ('saddle', 'cgate'))
-    for way in ([(g['x'], g['z']), (g['x'] * .62, g['z'] * .7 + 14), (16, 50), (4, 51), (-5, 55), (-14, 56.2)], [(12, 50.4), (14, 40), (14, 32.6)], [(18, 49), (27, 41), (33.5, 33.6)]): ak.paint('flags', along_(way, 1.5), .8)
+    for way in ([(g['x'], g['z']), (g['x'] * .62, g['z'] * .7 + 14), (16, 50), (4, 51), (-5, 55), (-14, 56.2)], [(12, 50.4), (14, 40), (14, 32.6)], [(17, 49.4), (24, 44), (27, 39.4)]): ak.paint('flags', along_(way, 1.5), .8)
     ak.paint('flags', (5, 45.6, 3.2), .7)
     ak.paint('flags', Box(-14, 50.2, 13, 3.), .6)
-    P = [('city_plot_1', 27.6, 53.6, 0), ('city_plot_2', 31.8, 50.4, 90), ('city_henhouse_1', -30.6, 44.4, 90), ('city_oven_1', -25.4, 31.6, 90), ('city_tub_1', -23.8, 41.6, 0), ('city_cages_1', -28.2, 61.4, 200), ('city_trough_1', -8, 59.6, 0),
-         ('city_wagon_1', -21.4, 59.8, 25), ('city_handcart_1', 23.6, 58.2, 200), ('city_benchStone_1', 27.4, 34.4, 0), ('city_benchStone_1', 9.4, 47.6, 250), ('city_lampPost_1', 33, 46.8, 180), ('city_lampPost_1', 33, 37.4, 0), ('city_lampPost_1', -6.2, 53.6, 180),
-         ('city_lampPost_1', 17.6, 53.4, 180), ('city_casks_1', -23.4, 35.4, 0), ('city_crates_1', 25.4, 21, 90), ('city_woodStack_1', 6.2, 28.4, 90), ('city_woodStack_1', -24, 28.6, 0), ('city_bales_1', 24, 60.6, 10)]
+    P = [('city_fireBasket_1', -18.8, 58.4, 0), ('city_fireBasket_1', -9.2, 58.4, 40), ('city_plot_1', 27.6, 53.6, 0), ('city_plot_2', 31.8, 50.4, 90), ('city_henhouse_1', -30.6, 44.4, 90), ('city_oven_1', -25.4, 31.6, 90), ('city_tub_1', -23.8, 41.6, 0), ('city_cages_1', -28.2, 61.4, 200), ('city_trough_1', -8, 59.6, 0),
+         ('city_wagon_1', -21.4, 59.8, 25), ('city_handcart_1', 23.6, 58.2, 200), ('city_benchStone_1', 21.6, 37.4, 90), ('city_benchStone_1', 9.4, 47.6, 250), ('city_lampPost_1', 33, 46.8, 180), ('city_lampPost_1', 31.4, 41, 0), ('city_lampPost_1', -6.2, 53.6, 180),
+         ('city_lampPost_1', 17.6, 53.4, 180), ('city_casks_1', -23.4, 35.4, 0), ('city_crates_1', 27.6, 19.4, 60), ('city_woodStack_1', 23.2, 21.6, 90), ('city_woodStack_1', -24, 28.6, 0), ('city_bales_1', 24, 60.6, 10)]
     for n, x, z, t in P: later(w, n, x, z, None, np.radians(t), p)
     for x in (12.2, 15.8): w.row('city_banner_1', yaw_row(0.), (x, y + 12.6, 27.24))                      # the jarl's colours on the keep, to each side of its window
     for x, z, t in ((-2.6, 57.6, 200), (.4, 58.2, 175), (3.2, 57.4, 150)): p.put('scarecrow', x, z, t)      # men of straw for the guard to strike at
@@ -533,7 +587,7 @@ def castle(w, ak, p):
     p.put('dragonPost', -17.9, 54.4, 0).put('dragonPost', -10.1, 54.4, 0)
     p.put('haystack_1', -23.6, 65, 40, .8).put('hayRack', -4.4, 64.6, 90).put('sackPile', -5.6, 62, 30).put('woodpile', -21.2, 56.4, 90).put('grindstone', -22.4, 49.8, 60).put('barrel', -24.6, 38.6, 0).put('barrel2', 22.8, 61.6, 0)
     heap(p, 24.6, 14.5, GOODS, 1.4, 4)
-    p.put('elm_1', -29.4, 22, 40, .7).put('elm_2', 27, 43, 100, .55)
+    p.put('elm_1', -29.4, 22, 40, .7).put('elm_2', 34.4, 33.6, 100, .55)
     p.focus = (4, 50)
     p.sound('castle', 4, 42, 48)
 
@@ -566,10 +620,13 @@ def beats(P, long=3):
     return out
 
 
-def walker(p, run_, walk=None):
+def walker(p, run_, walk=None, torch=False):
     import south_wall as rampart
     L = [[round(float(q['x']), 2), round(float(q['z']), 2), round(float(np.arctan2(np.sin(rampart.yaw(q)), np.cos(rampart.yaw(q)))), 3)] for q in run_]
-    p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2')}, beat=L, y=round(float(run_[0]['y'] + (walk or rampart.WALK)), 2), pace=1.05)
+    p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': any_('roundShield_1', 'roundShield_2')}, beat=L, y=round(float(run_[0]['y'] + (walk or rampart.WALK)), 2), pace=1.05, **({'torch': 1} if torch else {}))
+
+
+def left(): return {k: len(v) for k, v in POOL.items()}
 
 
 def people(w, quay, lower, upper, top, west, east, castle):
@@ -582,15 +639,24 @@ def people(w, quay, lower, upper, top, west, east, castle):
     quay.folk('gyda', home='inn', at=at(inn, -1.2, 4.0, 0), look={'body': 'dress', 'dye': '7d8a58', 'apron': True, 'head': 'head_f2'}).folk('palne', home='palne', at=at(palne, -1.2, 4.0, 0), look=rich('4c5a68')).folk('aage', home='aage').folk('tove', home='tove').folk('alfric', home='alfric', at=[-9.5, 374.6, face(20)], look={'head': 'head_m3', 'body': 'tunicA', 'dye': '8a7a66', 'cloak': '6a5c4c'})
     for k, f in (('fisher', False), ('fisher', False), ('weaver', True), ('merchant', False)): some(quay, k, f)
     for q in ('ubbe', 'skjalm', 'bodil', 'eadric', 'edburga', 'knut', 'aldith', 'leofric', 'thorvi', 'elfgifu'):
-        lower.folk(q, **({'post': [3.6, 361.6, face(8)], 'look': dict(RED, head='head_m3')} if q == 'ubbe' else {'look': rich('3f6a6a', cloak='7a3a34')} if q == 'eadric' else {'look': rich('6a3f58', cloak='3a3f4a')} if q == 'skjalm' else {}))
-    for k, f in (('merchant', True), ('farmer', False), ('smith', False), ('weaver', True), ('farmer', True), ('fisher', False), ('weaver', True), ('farmer', False), ('merchant', False), ('elder', False)): some(lower, k, f)
-    for q in ('estrid', 'inge', 'wigmund', 'godwin', 'sigrith'): upper.folk(q, **({'look': {'body': 'dress', 'dye': '8c3a3a', 'head': 'head_f3', 'cloak': '3c4a5c'}} if q == 'estrid' else {}))
+        sells = {'thorvi': 3, 'knut': 4, 'edburga': 5, 'skjalm': 6, 'elfgifu': 7, 'bodil': 8, 'eadric': 11}
+        lower.folk(q, **({'at': keeps(STALLS, sells[q])} if q in sells else {}), **({'post': [3.6, 361.6, face(8)], 'look': dict(RED, head='head_m3')} if q == 'ubbe' else {'look': rich('3f6a6a', cloak='7a3a34')} if q == 'eadric' else {'look': rich('6a3f58', cloak='3a3f4a')} if q == 'skjalm' else {}))
+    for k, f, n in (('merchant', True, 0), ('farmer', False, None), ('smith', False, None), ('weaver', True, 2), ('farmer', True, None), ('fisher', False, 1), ('weaver', True, 10), ('farmer', False, None), ('merchant', False, 9), ('elder', False, None),
+                    ('farmer', True, None), ('weaver', True, None), ('farmer', True, None), ('fisher', True, None)): some(lower, k, f, **({'at': keeps(STALLS, n)} if n is not None else {}))
+    for q in ('estrid', 'inge', 'wigmund', 'godwin', 'sigrith'): upper.folk(q, **({'at': keeps(CLOTH, ('estrid', 'wigmund', 'inge', 'sigrith').index(q))} if q != 'godwin' else {}), **({'look': {'body': 'dress', 'dye': '8c3a3a', 'head': 'head_f3', 'cloak': '3c4a5c'}} if q == 'estrid' else {}))
     upper.folk('osric', home='church', at=[round(church[0] - 3., 2), round(church[1] + 9., 2), face(0)], look={'body': 'robe', 'dye': '4a4540', 'head': 'head_m3'}).folk('eadwin', home='church', look={'body': 'robe', 'dye': '6d6152'})
     for k, f in (('weaver', True), ('smith', False), ('merchant', False), ('weaver', True), ('farmer', False)): some(upper, k, f)
     hall = next((q[1], q[2], q[4]) for q in top.lots if q[6].get('name') == 'hall')
     top.folk('onund', home='hall', at=at(hall, 0, -12.3, 0), look={'body': 'tunicB', 'dye': '8c2f2a', 'cloak': '2f3440', 'head': 'head_m4', 'tall': 1.03}).folk('eadgyth', home='hall', at=at(hall, 1.9, -11.5, -20), look={'body': 'dress', 'dye': '4a5a72', 'cloak': '6a2f34', 'head': 'head_f3'}).folk('toste', home='guards', at=at(hall, -2.3, -10.2, 15), look=dict(RED, head='head_m2'))
     for k in range(3): some(top, 'guard', home='guards', look=dict(RED, head=('head_m1', 'head_m2', 'head_m3')[k]))      # at practice in the yard
     some(top, 'smith', home='castlesmith'); some(top, 'weaver', True, home='hall'); some(top, 'farmer', home='guards')
+    for x, t in ((-6.4, 0), (6.4, 30)): later(w, 'city_fireBasket_1', x, 360.8, None, np.radians(t), lower)      # fire in iron on both sides of the south gate
+    # two go through the town with a torch, up the great street and down again: one below, one above
+    S = city.street('long')
+    for p, a, b in ((lower, 336., 214.), (upper, 208., 92.)):
+        i, j = (next(k for k, q in enumerate(S) if q[1] < e) for e in (a, b))
+        L = S[i:j:3]
+        if len(L) > 4: p.folk('Watchman', 'guard', look=dict(RED), holds={'shieldBack': 'roundShield_2'}, beat=[[round(float(q[0]), 2), round(float(q[1]), 2), 3.14] for q in L], pace=1.1, torch=1)
     # the guard: at the great gate and the side gates, at the castle's gate and the hall's door, and to and fro on the walls
     guard(lower, -3.6, 361.6, -8)
     for P, p in ((west, lower), (east, lower), (castle, top)):
@@ -602,7 +668,7 @@ def people(w, quay, lower, upper, top, west, east, castle):
     for P, p, n in ((west, lower, (0, 1, 3)), (east, lower, (0, 1)), (castle, top, (1, 4))):
         B = beats(P)
         for k in n:
-            if k < len(B): walker(p, B[k], 10. if P[0]['k'] == 'cgate' else None)
+            if k < len(B): walker(p, B[k], 10. if P[0]['k'] == 'cgate' else None, k == n[0])
     # what goes about between their feet
     for p, L in ((quay, [['hen', -66, 380, 3, 5.], ['goat', -96, 384, 1, 4.]]), (lower, [['hen', -30, 305, 3, 6.], ['hen', 60, 300, 4, 6.], ['goat', -60, 262, 2, 5.], ['hen', -48, 250, 3, 5.], ['sheep', -92, 280, 3, 6.]]), (upper, [['hen', 40, 150, 3, 5.], ['goat', 70, 160, 2, 5.], ['hen', -60, 214, 3, 5.]]), (top, [['hen', -8, 64, 4, 5.], ['cow', 10, 74, 1, 4.]])): p.stock = L
     w.mark('steinborg', 0, 356, 20).mark('inn', inn[0], inn[1], 9).mark('church', city.CHURCH['x'], city.CHURCH['z'], 18)

@@ -103,7 +103,12 @@ By size `small` (rowing boat, faering), `mid` (the karves), `great` (longships, 
 All made. The oars' catch lies 0.06 s in, the blades within a tenth of a second of each other.
 
 **Your own names (`docs/state/boats.md`) all sound now**, `Vessel.say` finds them: `ship.keel`, `.adze`, `.rivet`, `.plank`, `.mast` (the foot is found 1.15 s in), `.brush`, `.ready`, `.slide` (3 s), `.launch`, `.sail` (it fills at 1.35), `.crack`, `.shipoars`, `.spray`, `.shove`, `.call` are recordings of their own;
-`.beach`, `.creak`, `.furl`, `.knock`, `.luff`, `.stroke` and `ship_run` are other words for those above (`ALSO` in `snd.gd`). The water along her side goes by itself: set `Ears.ship = "snekke"` (her name in `Keels.KIND`) when he goes aboard another than the small karve, and it is a longship's.
+`.beach`, `.creak`, `.furl`, `.knock`, `.luff` and `ship_run` are other words for those above (`ALSO` in `snd.gd`).
+
+**By her size and her crew, by itself** (`SIZED`, `CREWS` in `snd.gd`; which ship and how many men `Ears` sees): `ship.stroke` is `ship.stroke.4`, `.8`, `.16` or `.30`; `ship.sail`, `.furl` and `.luff` have a `.small` (the faering) and a `.great` (longships, the knarr); `.crack`, `.creak` and `.beach` a `.great`. The builders call the short name as before.
+By itself too, from `Ears`: `hull_dip` (a karve) and `hull_plunge` (a longship) come down off a wave, the oftener the harder it blows and the faster she goes; `ship.lantern` as the lantern at her stern is lit, `lantern_swing` now and then while it burns.
+
+Waiting for one line in the game: **`ship.caulk`**, tarred wool driven into a seam with a mallet, for a part of the last step in `WORK` (`shipyard.gd`), before the tar is brushed on.
 
 ## Runes (Norm)
 

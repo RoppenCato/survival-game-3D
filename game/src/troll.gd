@@ -16,6 +16,7 @@ var clip := "idle"
 var ct := 0.0                   ## seconds into it
 var has := false                ## he holds the hero in his hand
 var roared := false
+var looted := false
 var part := ""                  ## what the last blow at him found
 var part_k := 1.0
 var _found := -1.0              ## and when that was: what a look along the bow finds is not what a fist hits a moment later
@@ -209,7 +210,7 @@ func _choose(away: float) -> Dictionary:
 	var L := []
 	var sum := 0.0
 	for b: Dictionary in K.atk:
-		if b.w <= 0.0 or d > b.from or d < b.least or away > b.off or ready_at.get(b.n, 0.0) > now: continue
+		if b.w <= 0.0 or d > b.from or d < b.least or away > b.off or away < b.get("behind", 0.0) or ready_at.get(b.n, 0.0) > now: continue
 		if b.how == "lob" and under_rock and Cave.rock(p.x, p.y + K.tall + 2.0, p.z): continue
 		var w: float = b.w * (0.4 if b.n == last_n else 1.0)
 		L.append([b, w])
@@ -402,18 +403,21 @@ const FEEL := [["thiL", "shiL", 0.30, 1.0, "leg"], ["shiL", "footL", 0.24, 1.0, 
 ## How far from the nearest part of him a line passes, 0 and less within it. He remembers which part and where.
 func finds(from: Vector3, to: Vector3) -> float:
 	var best := INF
+	var found := INF
 	for q: Array in K.get("feel", FEEL):
 		if not fig.S.at.has(q[0]) or not fig.S.at.has(q[1]): continue
 		var c := Geometry3D.get_closest_points_between_segments(from, to, fig.bone(q[0]).origin, fig.bone(q[1]).origin + Vector3(0, 0.001, 0))
 		var r_: float = q[2] * K.scale * size
-		var m: float = c[0].distance_to(c[1]) - r_ - (0.12 if q[4] == "head" else 0.0)      # who can reach the head has earned it
-		if m < best:
-			best = m
+		var m: float = c[0].distance_to(c[1]) - r_ - (0.12 if q[4] == "head" else 0.0)
+		var first: float = m - 10.0 if q[4] == "head" and m <= 0.0 else m      # who can reach the head has earned it, though the shoulders are nearer
+		if first < best:
+			best = first
+			found = m
 			part = q[4]
 			part_k = q[3]
 			_struck_at = c[1].move_toward(c[0], r_ * 0.8)
 	_found = now
-	return best
+	return found
 
 ## The same for what flies: how far along its way it meets him, or -1.
 func crossed(from: Vector3, to: Vector3, r_ := 0.0) -> float:
@@ -571,6 +575,34 @@ func _harden(dt: float) -> void:
 		Things.solid(stone)
 		Trolls.thump(p + Vector3(0, 0.1, 0), 0.6)
 		keep = true
+
+## E on him as he lies: at once (Robin, 2026-12-28: looting is instant).
+func gives() -> void:
+	looted = true
+	Snd.say("take", 0.9, 0.8)
+	Bits.burst("blood", fig.bone("chest").origin, 6, 0.4, 0.5)
+	_hands_over(Trolls.GIVES.get(k, {}))
+	gone = maxf(gone, 380.0)
+
+## E on the stone of him: with a pickaxe in the bag it goes to pieces, and there lies what he had in him.
+func breaks() -> void:
+	if not Play.S.slots.any(func(s: Variant) -> bool: return s != null and Play.hand_kind_of(s.it) == "pick"):
+		Play.need("pick")
+		return
+	looted = true
+	Trolls.say(k, "crack", p + Vector3(0, K.tall * 0.5, 0), 1.2)
+	for n: String in ["head", "chest", "armL", "armR", "hips", "footL", "footR"]:
+		if fig.S.at.has(n): Bits.burst("stone", fig.bone(n).origin, int(7.0 * sqrt(K.get("big", 1.0))), 0.35 * K.get("big", 1.0), 0.9)
+	Trolls.thump(p + Vector3(0, 0.1, 0), 0.8)
+	_hands_over(Trolls.IN_STONE.get(k, {}))
+	_lose_stone()
+	if stone: Things.drop_solid(stone)
+	stone = []
+	Beasts.bury(self)
+
+func _hands_over(L: Dictionary) -> void:
+	for it: String in L: Play.give(it, L[it])
+	Play.did("looted:" + k)
 
 func _exit_tree() -> void:
 	super()

@@ -74,9 +74,9 @@ def finish(name, q, g):
     dd, k = M.press(P); d += dd; dark = np.maximum(dark, k); q.p = P + N * d[:, None]; q.normals(); inn = H.inv(P)
     n1, n2, n3 = fbm(x * 2.1, y * 2.1, z * 2.1), fbm(x * 6 + 4, y * 6, z * 6), noise(x * 26, y * 26, z * 26); c = lerp(SLATE, ASH, ss(.38, .66, n1)[:, None]); c = lerp(c, BLUE, (.65 * ss(.45, .7, fbm(x * 1.6 + 7, y * 1.1, z * 1.6)))[:, None]); drip = ss(.55, .8, noise(np.arctan2(x, z) * 10, y * .7, 3)) * ss(3.0, 1.4, y); c = c * (1 - .20 * drip)[:, None] * (.84 + .32 * n2)[:, None] * (.95 + .10 * n3)[:, None]
     red = np.exp(-(np.linalg.norm(P - NOSE, axis=1) / .12) ** 2) * .75 + head * ss(.20, .30, np.abs(inn[:, 0])) * .4 + .35 * hands + .3 * ss(.22, .1, y); c = lerp(c, RAW * (.8 + .4 * n2[:, None]), np.clip(red, 0, .8)[:, None])
-    op = ao(g, P, N, whole=WHOLE); q.c = np.clip(c, 0, 1) * (1 - .62 * np.clip(dark, 0, 1))[:, None] * lerp(V(.36, .38, .46), V(1, 1, 1), op[:, None])
+    op = q.smooth_field(ao(g, P, N, whole=WHOLE), 5); q.c = np.clip(c, 0, 1) * (1 - .62 * np.clip(dark, 0, 1))[:, None] * lerp(V(.36, .38, .46), V(1, 1, 1), op[:, None])
     up = q.n[:, 1] + .55 * (n2 - .5) + .2 * (n3 - .5); sn = np.clip(ss(.42, .60, up) * (ss(2.35, 2.75, y) * (1 - head) + head * ss(.10, .16, inn[:, 1]) + .8 * outer * ss(1.4, 1.9, y) + ss(.30, .20, y) * .9) + .5 * np.clip(dark, 0, 1) * plate * ss(2.0, 2.6, y), 0, 1); q.p += q.n * (sn * (.010 + .026 * n1))[:, None]; q.c = lerp(q.c, SNOW * (.86 + .16 * n2)[:, None] * lerp(V(.70, .78, .92), V(1, 1, 1), op[:, None]), sn[:, None])      # it has lain on him so long that it is his
-    q.a = ao(g, P, N, (.08, .2), (.5, .4), WHOLE); q.m = np.clip(.78 + .22 * plate, 0, 1) * (1 - .85 * sn); wet = (np.abs(inn[:, 1] - mouth(inn[:, 0])) < .05) * (inn[:, 2] > .02) * (np.abs(inn[:, 0]) < .18) * head; lip = wet * ss(.040, .010, np.abs(inn[:, 1] - mouth(inn[:, 0]))); q.c = lerp(q.c, hx('43303a') * (.55 + .6 * n2[:, None]), (lip * .7)[:, None])
+    q.a = q.smooth_field(ao(g, P, N, (.08, .2), (.5, .4), WHOLE), 6); q.m = np.clip(.78 + .22 * plate, 0, 1) * (1 - .85 * sn); wet = (np.abs(inn[:, 1] - mouth(inn[:, 0])) < .05) * (inn[:, 2] > .02) * (np.abs(inn[:, 0]) < .18) * head; lip = wet * ss(.040, .010, np.abs(inn[:, 1] - mouth(inn[:, 0]))); q.c = lerp(q.c, hx('43303a') * (.55 + .6 * n2[:, None]), (lip * .7)[:, None])
     deep = (wet > 0) & (g.at(P) < .02) & (inn[:, 2] < .29) & (inn[:, 2] > .06) & (np.abs(inn[:, 1] + .30) < .07) & (np.abs(inn[:, 0]) < .13); q.c[deep] = hx('1c1016'); q.m = np.where(lip > .5, 3.0, q.m); q.normals(); q.n = unit(q.smooth_field(q.n, 1))
 h0 = H.p((0, -.05, .08)); vox = 2.0 if QUICK else 1.0
 regs = [('head', h0 - V(.52, .62, .44), h0 + V(.52, .44, .62), .0050 * vox, 42000)]
@@ -85,7 +85,7 @@ for s, sd in SIDES: w = mir((.48, .14, .08), sd); regs.append(('foot' + s, w - V
 regs.append(('body', (-1.4, -.05, -1.1), (1.4, 3.55, 1.1), .0120 * vox, 30000))
 SK = join(skin(C, regs, finish)); weigh(SK, C, G)
 EY = []; bits = nails_of(NAILS, G, hx('2e3238'), seed=2)
-for sd, e, r in EYES: EY.append(eyeball(H, G, sd, e, r * .99, (sd * .10, -.16, 1), 1.10, .22, ('7f8689', 'aebcbe', '05070a')))
+for sd, e, r in EYES: EY.append(eyeball(H, G, sd, e, r * .99, (sd * .10, -.16, 1), 1.10, .22, ('626a6d', '8f9da0', '05070a')))
 BONE, ROOT = hx('b9b096'), hx('5a4a3a')
 for bone, x, z, way, l, r, chip in [('jaw', .120, .300, (.20, 1, .20), .125, .024, .5), ('jaw', -.118, .300, (-.22, 1, .20), .170, .026, 0), ('jaw', -.060, .320, (.1, 1, .1), .050, .017, .4), ('jaw', .050, .322, (-.1, 1, .1), .044, .016, .8)]: t = tooth(H.p((x, mouth(x) - .062, z - .052)), H.d(way), H.d((.1 * x, 0, -.08)), l, r, ROOT, BONE, chip=chip); t.w = G.one(bone, len(t.p)); bits.append(t)
 
