@@ -15,7 +15,9 @@ const WORTH := {
 	"woodSword": 1, "stoneAxe": 1, "stonePick": 1, "stoneSpear": 1, "flintAxe": 3, "flintPick": 3, "flintSpear": 3, "throwAxe": 0.5, "cudgel": 1, "bow": 3, "elmBow": 12, "hornBow": 45,
 	"ironSword": 40, "raidAxe": 30, "raidSpear": 28, "copperAxe": 22, "copperPick": 22, "ironPick": 34, "plainSword": 60, "waveSword": 150, "jarlSword": 320, "seax": 34, "shortSeax": 24, "beardedAxe": 40, "daneAxe": 75,
 	"broadSpear": 52, "longSpear": 44, "javelin": 6, "ironMace": 48, "maul": 95, "morningStar": 85, "longSword": 180, "crossbow": 160,
-	"shield": 5, "paintShield": 28, "ironShield": 60, "hideShield": 40, "quiver": 3, "tunic": 8, "trousers": 6, "shoes": 4, "wolfHood": 14, "wolfTunic": 26, "wolfCloak": 20, "bearCape": 90}
+	"shield": 5, "paintShield": 28, "ironShield": 60, "hideShield": 40, "quiver": 3, "tunic": 8, "trousers": 6, "shoes": 4, "wolfHood": 14, "wolfTunic": 26, "wolfCloak": 20, "bearCape": 90,
+	"cloth": 3, "reindeerHide": 6, "trollHide": 30, "ironCap": 22, "nasalHelm": 34, "spectacleHelm": 55, "crestedHelm": 160, "jarlHelm": 200, "woolHood": 9, "reindeerHood": 18, "paddedCoat": 34, "lamellarCoat": 48, "mailShirt": 90,
+	"mailCoat": 150, "jarlCoat": 340, "reindeerCoat": 46, "trollCoat": 180, "boundLegs": 14, "highBoots": 16, "furBoots": 20, "bracers": 12, "furGloves": 10, "woolCloak": 22, "jarlCloak": 120}
 
 const SHARE := 0.5            ## what he pays of a thing's worth
 const DAYS := 2.0             ## a shelf is full again after so many days
@@ -23,15 +25,15 @@ const TURN := 3               ## and other rare things lie out
 
 ## sells: {thing: how many when the shelf is full}; rare: of these `out` lie there at a time; wants: what he buys.
 const WHO := {
-	"skjalm": {"sub": "Arms", "sells": {"ironArrow": 60, "javelin": 9, "shortSeax": 2, "seax": 2, "raidAxe": 2, "raidSpear": 2, "ironSword": 2, "paintShield": 2}, "out": 2,
-		"rare": ["longSword", "crossbow", "morningStar", "waveSword", "bodkinArrow", "daneAxe"],
+	"skjalm": {"sub": "Arms", "sells": {"ironArrow": 60, "javelin": 9, "shortSeax": 2, "seax": 2, "raidAxe": 2, "raidSpear": 2, "ironSword": 2, "paintShield": 2, "ironCap": 2}, "out": 3,
+		"rare": ["crestedHelm", "nasalHelm", "mailShirt", "longSword", "crossbow", "morningStar", "waveSword", "bodkinArrow", "daneAxe"],
 		"wants": ["arms", "shields", "wolfPelt", "bearPelt"]},
-	"estrid": {"sub": "Cloth", "sells": {"sailcloth": 6, "leather": 20, "flax": 40}, "out": 1, "rare": ["wolfCloak", "wolfHood"], "wants": ["worn", "leather", "wolfPelt", "bearPelt", "flax", "sailcloth"]},
+	"estrid": {"sub": "Cloth", "sells": {"cloth": 24, "sailcloth": 6, "leather": 20, "flax": 40, "woolHood": 2, "boundLegs": 1, "woolCloak": 1}, "out": 1, "rare": ["paddedCoat", "highBoots", "wolfCloak"], "wants": ["worn", "leather", "wolfPelt", "bearPelt", "flax", "sailcloth"]},
 	"bodil": {"sub": "Food", "sells": {"apple": 24, "smokedFish": 8, "salt": 20, "boarStew": 4, "mushroom": 12}, "out": 1, "rare": ["healingDrink", "venisonBerries", "angelicaBroth"], "wants": ["food", "raw", "salt"]},
 	"eadric": {"sub": "Smith's gear", "sells": {"ironBar": 16, "copperBar": 12, "charcoal": 40, "copperAxe": 1, "copperPick": 1}, "out": 1, "rare": ["ironPick", "beardedAxe", "ironMace"],
 		"wants": ["copperOre", "copperBar", "ironBar", "charcoal", "arms", "antler"]},
 	"palne": {"sub": "Ship's fittings", "sells": {"rope": 12, "sailcloth": 12, "timber": 24, "salt": 20, "ironBar": 4}, "out": 1, "rare": ["elmWood"], "wants": ["rope", "sailcloth", "timber", "salt", "elmWood", "smokedFish"]},
-	"oddny": {"sub": "For the trolls", "sells": {"copperOre": 30, "hideShield": 1, "mushroom": 20, "wolfPelt": 6}, "out": 1, "rare": ["bearPelt", "roseroot"], "wants": ["food", "raw", "antler", "salt", "flax"]}}
+	"oddny": {"sub": "For the trolls", "sells": {"reindeerHide": 12, "copperOre": 30, "hideShield": 1, "furGloves": 1, "furBoots": 1, "mushroom": 20, "wolfPelt": 6}, "out": 1, "rare": ["reindeerCoat", "bearPelt", "roseroot", "reindeerHood"], "wants": ["food", "raw", "antler", "salt", "flax"]}}
 
 static var last := ""         ## who was last open
 

@@ -190,17 +190,38 @@ func _archer() -> void:
 
 # ---------------------------------------------------------------- what he wears and holds
 
-## w: {tunic, trousers, shoes, hood, cloak}: the names of the items he has on. Nothing: the ragged shirt and shorts he woke in.
+## w: {tunic, trousers, shoes, hood, cloak, hands}: the names of the items he has on, and tunic_dye and so on what they are dyed. Nothing: the ragged shirt and shorts he woke in.
 func dress(w: Dictionary) -> void:
 	wear = w
 	var wolf: bool = w.get("tunic") == "wolfTunic"
-	var on := {"shirt": not w.get("tunic"), "bare": not w.get("tunic"), "tunic": w.get("tunic") and not wolf, "wolfTunic": wolf, "wrap": not wolf, "shorts": not w.get("trousers"), "legs": not w.get("trousers"),
-		"trousers": w.get("trousers"), "shoes": w.get("shoes"), "feet": not w.get("shoes"), "wolfHood": w.get("hood") == "wolfHood", "wolfCloak": w.get("cloak") == "wolfCloak", "bearCape": w.get("cloak") == "bearCape",
+	var on := {"shirt": not w.get("tunic"), "bare": not w.get("tunic"), "tunic": w.get("tunic") == "tunic", "wolfTunic": wolf, "wrap": not w.get("hands") and (not w.get("tunic") or w.get("tunic") == "tunic"), "shorts": not w.get("trousers"), "legs": not w.get("trousers"),
+		"trousers": w.get("trousers") == "trousers", "shoes": w.get("shoes") == "shoes", "feet": not w.get("shoes"), "wolfHood": w.get("hood") == "wolfHood", "wolfCloak": w.get("cloak") == "wolfCloak", "bearCape": w.get("cloak") == "bearCape",
 		"baldric": in_hand.get("back"), "loop": in_hand.get("hip")}
 	for n: String in on: fig.parts[n].visible = true if on[n] else false
+	# and what came with chapter 2, put on him when it is first worn
+	for n: String in _garb: fig.parts[n].visible = false
+	for g: String in ["tunic", "trousers", "shoes", "hood", "cloak", "hands"]:
+		var P: Dictionary = Garb.PIECE.get(w.get(g), {})
+		for n: String in P.get("on", []):
+			if not _garb.has(n):
+				_garb.append(n)
+				fig.put_on(n)
+			fig.parts[n].visible = true
+		if P.has("dye"): fig.tint(P.dye[0], Garb.colour(w.get(g + "_dye", P.dye[1])))
+	var H: Dictionary = Garb.PIECE.get(w.get("hood"), {})
+	for n: String in ["body", "face"]: fig.parts[n].mesh = Fig.helmed(fig.S.meshes[n], H.has("curtain")) if H.has("helm") else fig.S.meshes[n]
+	var glove: bool = w.get("hands") == "furGloves"
+	for n: String in ["armL", "armR", "fistL", "fistR", "looseL", "looseR"]:
+		fig.tint(n, Color(0.50, 0.46, 0.44) if glove else Color.WHITE)
+		fig.parts[n].set_instance_shader_parameter("swell", 0.0035 if glove else 0.0)
+	var thick: bool = Garb.PIECE.has(w.get("tunic"))
+	if w.get("cloak") and fig.parts.has(w.cloak): fig.parts[w.cloak].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail
+	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
 	if not w.get("cloak"): hang.still_capes()
-	hang.tuck(true if w.get("hood") else false)
+	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
 	fists()
+
+var _garb: Array[String] = []      ## the meshes of the newer clothes that he has had on
 
 const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
 const WORK := 0.5                ## seconds the shield stays on his back after the last blow of the hammer

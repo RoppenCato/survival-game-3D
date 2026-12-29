@@ -240,7 +240,7 @@ static func heard() -> float:
 	var h: Variant = Main.it.hero
 	if h.one.has("blow"): return HEAR.run
 	if h.speed < 0.3: return HEAR.still
-	if Fight.sneaking(): return Runes.hush(HEAR.sneak)
+	if Fight.sneaking(): return Runes.hush(HEAR.sneak) * Garb.clinks()
 	return HEAR.walk if h.speed < 2.6 else HEAR.run if h.speed < Hero.SPRINTS else HEAR.sprint
 
 ## What it does now: [how fast, which way it means to face, how quickly it turns there].
@@ -275,7 +275,7 @@ static func _graze(b: Foe, h: Variant, dx: float, dz: float, out: bool) -> Array
 static func _hunter(b: Foe, dt: float, h: Variant, out: bool) -> Array:
 	b.side = 0.0
 	if b.st == "graze" and out and not h.down and absf(h.p.y - b.p.y) < 4.0:
-		var far: float = minf(b.see if b.see > 0.0 else b.K.see, (Runes.hush(9.0) if Fight.sneaking() else 24.0) if b.night else heard() * 1.1 + 2.0)
+		var far: float = minf(b.see if b.see > 0.0 else b.K.see, (Runes.hush(9.0) * Garb.clinks() if Fight.sneaking() else 24.0) if b.night else heard() * 1.1 + 2.0)
 		if b.d < far or b.grudge > 0.0 and b.d < 60.0:
 			b.st = "rouse"
 			b.t = 0.65
@@ -308,7 +308,7 @@ static func _deer(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 	if out and b.d < ear and b.st != "flee": b.flee(h.p)
 	if b.st != "flee":
 		# a little further off she only pricks up her ears: she stands and listens his way, and goes on eating if he keeps still
-		if out and b.d < ear * 1.35 + 3.0 and heard() > HEAR.sneak:
+		if out and b.d < ear * 1.35 + 3.0 and heard() > HEAR.sneak * Garb.clinks():
 			if b.wary <= 0.0: b.want = atan2(-dx, -dz)
 			b.wary = maxf(b.wary, 1.8)
 		if b.wary <= 0.0: return []

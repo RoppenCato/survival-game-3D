@@ -27,6 +27,7 @@ Python script, so a change is a number changed and the script run again. Paths b
 | --- | --- | --- |
 | hero | `hero.py -- <work>/hero.glb` | `moves_people.py hero` |
 | his better clothes | `wardrobe.py` (its own `PEOPLE_CACHE`: `rig` once, `part`, `join`; the head of the file says how) | nothing, it has no movements |
+| armour, helms and what else came with chapter 2, for him and for all men | `armoury.py` (the same way; `docs/state/arms.md`) | nothing |
 | people | `people.py` with `PEOPLE_CACHE=<work>/parts`: `rig` once, `part <mesh ..>` (several Blenders at once), `join <out.glb> [mesh ..]` | graft, below |
 | Arnor | `arnor.py -- <work>/arnor.glb` | `moves_people.py arnor` (after `people`: his gaits are theirs) |
 | deer, boar (`beasts.py -- deer ..`), wolf, bear (`beasts1.py -- wolf ..`) | starts from the 2D studio's `.blend` for deer and boar: `C:/dev/SG/Art Director/work/`, only read | `moves_beasts.py <beast> from=<work> out=game/models` |

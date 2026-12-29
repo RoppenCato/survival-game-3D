@@ -81,13 +81,6 @@ func build(file: String) -> Node3D:
 		mi.skin = skin
 		sk.add_child(mi)
 		mi.owner = root
-		if file.get_file() == "hero.glb" and String(d.name) in ["body", "face"]:      # the same without what a helm covers: his hair stands out further than iron does
-			var h := MeshInstance3D.new()
-			h.name = String(d.name) + "_helm"
-			h.mesh = _mesh(j.meshes[int(d.mesh)], true)
-			h.skin = skin
-			sk.add_child(h)
-			h.owner = root
 	var clips := {}
 	for c: Dictionary in j.get("animations", []): clips[c.name] = _clip(c, order.slice(0, own), over, sk)
 	root.set_meta("clips", clips)
@@ -123,13 +116,7 @@ func _bytes(i: int) -> PackedByteArray:
 func _floats(i: int) -> PackedFloat32Array:
 	return _bytes(i).to_float32_array()
 
-## Whether a corner of his head lies under a helm: above its rim, that is highest over the brow and lowest at the neck.
-static func under_helm(p: Vector3) -> bool:
-	if p.y < 1.70: return false
-	var a := absf(atan2(p.x, p.z + 0.03))
-	return p.y > 1.5735 + 0.0101 * (18.3 - 1.9 * smoothstep(0.6, 1.2, a) - 2.2 * smoothstep(1.9, 2.6, a))
-
-func _mesh(d: Dictionary, helmed := false) -> ArrayMesh:
+func _mesh(d: Dictionary) -> ArrayMesh:
 	var im := ImporterMesh.new()
 	var names: Array = d.get("extras", {}).get("targetNames", [])
 	if names.size():
@@ -159,11 +146,6 @@ func _mesh(d: Dictionary, helmed := false) -> ArrayMesh:
 		else:
 			ix.resize(ib.size() / 2)
 			for i in ix.size(): ix[i] = ib.decode_u16(i * 2)
-		if helmed:
-			var left := PackedInt32Array()
-			for i in range(0, ix.size(), 3):
-				if not (under_helm(pos[ix[i]]) and under_helm(pos[ix[i + 1]]) and under_helm(pos[ix[i + 2]])): left.append_array([ix[i], ix[i + 1], ix[i + 2]])
-			ix = left
 		if get_source_file().get_file() == "boar.glb": _bristles(pos, ix, col)
 		s[Mesh.ARRAY_CUSTOM0] = col
 		var jo := _bytes(int(a.JOINTS_0))

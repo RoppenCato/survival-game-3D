@@ -86,7 +86,7 @@ static func _through(h: Hero) -> void:
 
 static func _bite(n: float) -> void:
 	if h_down(): return
-	Play.S.hp = maxf(0.0, Play.S.hp - n)
+	Play.S.hp = maxf(0.0, Play.S.hp - Garb.cold(n))      # furs keep some of it off
 	Play.hurt()
 	if Play.S.hp <= 0.0: Play.die()
 

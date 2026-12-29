@@ -1,7 +1,7 @@
 # Arms, armour, metals and merchants (chapter 2)
 
 Robin, 2026-12-29: "Make new armor and weapons." The tone is real Viking-age Scandinavia: no horned helmets, no fantasy blades. Every number and name here is mine (Earl's) unless it says otherwise, and none has been felt by Robin.
-Data: `game/src/goods.gd` (`Goods`: things, recipes, paints), laid over the browser version's by `Arms.lay_over`. Models: `tools/sculpt/arms2.py`, `shields2.py`, `smithy.py`; pictures `tools/art/icon.py`, then `tools/ui/lit.py`.
+Data: `game/src/goods.gd` (`Goods`: things, recipes, paints), laid over the browser version's by `Arms.lay_over`. Models: `tools/sculpt/arms2.py`, `shields2.py`, `smithy.py`, `armoury.py`; pictures `tools/art/icon.py`, then `tools/ui/lit.py`.
 
 ## How it is called
 
@@ -49,6 +49,34 @@ Each is to be used differently. `hook`: the second blow in a row a raised shield
 | Iron-bound shield | 10 | the same patterns under the iron |
 | Reindeer-hide shield | 17 | a caught blow and a bash cost 0.6 of the breath |
 
+## What is worn (`garb.gd`, the things in `goods.gd`)
+
+What he wears gives something and takes nothing: softer blows, warmth, a helm that turns a blow. No weight, no breath, no speed (Robin's rule: reward, don't punish). The one thing that can be told against mail: it is
+heard further when he **sneaks** (a shirt 1.25 times, long mail 1.35). All of it together takes 72 in 100 off a blow at the most.
+
+| Where | Things, and what they keep off in 100 |
+| --- | --- |
+| On his head | wool hood 4, reindeer hood 6, iron cap 7, nasal helm 8, spectacle helm 9, old kings' helm 10, the jarl's helm 11. **Every helm turns one blow in ten**: it rings, a third of it is felt and he is not staggered |
+| On his body | padded coat 20, plated hide coat 22, mail shirt 24, long mail 27, the jarl's mail 29; the north: reindeer coat 19, **troll-hide coat 28, in which a light blow (under 14) does not stop him in what he does** |
+| Legs, feet | bound trousers 9; high boots 6, fur boots 6 |
+| **Hands (a new place in the bag's board)** | arm guards 3, fur gloves 2 |
+| Shoulders | wool cloak 5, the jarl's cloak 9 (the bear cape is still the best, 14) |
+
+- **Chapter 1's best is 51 in 100** (wolf-skin and the bear cape), leather 25; a padded coat with a cap and all that goes with it 45, a mail shirt with a nasal helm 50 (64 with the bear cape), long mail with a spectacle helm 59, everything the best 72.
+- **Warmth** (`Garb.warmth()`, 0 to some 4.5): what the winter water takes is less by it, to a third at the least (`Garb.cold(n)`: whoever builds the north's cold sends what it takes through it).
+- **Dyes and paint are free, chosen at a bench, a loom or an anvil** on the crafting board: under what is dyed or painted lie ten colours or ten patterns; what he has takes it at once. `Play.S.dye {thing: colour}`, `Play.S.paint`.
+  Dyed are the wool hood, padded coat, plated hide coat, both kinds of mail (the wool under it), bound trousers, wool cloak.
+- **Whence:** the clothes of linen, leather and hide are sewn at the bench, iron at the anvil. New things to make them of: `cloth` (Estrid; raids), `reindeerHide` (the north; Oddny), `trollHide` (off a troll: whoever makes the trolls gives it).
+  The jarl's helm, mail and cloak are the south's prize and the old kings' helm a find or a rare thing at Skjalm's: not made.
+
+**Men are dressed by a name:** `Garb.look(name, i, head := "")` gives what `Fig.person` and `Beasts.make`'s `"look"` take: guard, spearguard, housecarl, jarl, raider, reaver, captain, bowman, northman, trollvin, fellow, fellow2, fellow3 (his own men, better
+armed as he is); `i` picks which of them. Their clothes keep off half of what they would for him (`look.mail`), which a bodkin and a mace feel little of. Hair is cut at a helm's rim while the game runs (`Fig.helmed`).
+
+**How they are made:** `tools/sculpt/armoury.py` (each piece a function; `PEOPLE_CACHE` as for the wardrobe: `rig`, `part <names>`, `join game/models/armoury.glb`), skinned to the one body all share, so that anybody can put them on:
+`Fig.put_on(name)` finds a piece in any of the clothes' files. What is dyed is its own mesh, its edges and fittings another (`_trim`). A fourth colour part says what stuff a corner is: 1 paint, .92 quilting, .80 mail, .62 iron, .44 gilt;
+`figure.gdshader` draws rings and seams from where a corner lies at rest (`CUSTOM1`), so they are as small as they should be and cost no triangles, and gives metal the sky and the ground back in soft fields.
+Pictures for the bag come out of the game itself: `sh tools/figs.sh icons=1 out=C:/folder`, `python tools/art/worn.py C:/folder`, `python tools/ui/lit.py`. Dressed men side by side: `line=` and `plan=` (`game/src/lookfig.gd`).
+
 ## The metals and the smithy (`smithy.gd`)
 
 Copper is the first metal, for tools and fittings; iron comes from the south, by silver or by raiding, and makes weapons and mail.
@@ -63,7 +91,7 @@ Until they are there an older one, or none, is heard.
 | --- | --- |
 | `arms.mace`, `arms.axe`, `arms.knife` | an iron mace, a bearded or copper axe, a seax bites |
 | `trade.silver` | bought or sold: weighed silver laid in a pan |
-| `smith.strike` | once for each thing begun at the anvil, over about 4 s of hammering |
+| `smith.strike` | once for each thing begun at the anvil, over about 4 s of hammering: a heavy blow every 0.62 s, the first after a tenth (he strikes in time with it) |
 | `smith.furnace`, `smith.clamp` | the same at the furnace (bellows, a low roar) and the clamp (earth, a slow crackle) |
 | `arms.helm` | a blow glances off his helm |
-| `arms.mail` | mail as he walks, a soft shift of rings |
+| `arms.mail` | mail as he walks and runs, once a step, very soft: a shift of rings |

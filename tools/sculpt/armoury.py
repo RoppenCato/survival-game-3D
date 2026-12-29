@@ -175,7 +175,7 @@ def laced(f, zs, w=.034, col='#5a4231', knob='#d8c9a4', off=.006):
     return T
 def mounts(P, z0, n, r, col, wt=('Hips', 'Spine', 'Spine1')):
     """plates of bronze along a belt"""
-    i = np.linspace(2, len(P) - 3, n).astype(int); return (studs(P[i] + unit(P[i] - V(0, .012, 0)) * V(1, 1, 0) * .006, unit((P[i] - V(0, .012, 0)) * V(1, 1, 0)), r, col, .5, 8), wt, GILT)
+    i = np.linspace(2, len(P) - 3, n).astype(int); i = i[P[i][:, 1] < .085]; return (studs(P[i] + unit(P[i] - V(0, .012, 0)) * V(1, 1, 0) * .006, unit((P[i] - V(0, .012, 0)) * V(1, 1, 0)), r, col, .5, 8), wt, GILT)
 @piece
 def paddedCoat():
     """a coat of linen stuffed with wool and sewn in channels: a standing collar, toggles of horn, open below for a stride"""
@@ -364,7 +364,7 @@ def woolHood():
 def reindeerHood():
     """a deep hood of reindeer, a ruff of wolf round the face"""
     R = np.random.RandomState(17); k, f, g, inn = hooded(.020, .004, .172, 1.390, .012, 6600, 1.20); n = np.clip(.5 + .9 * (fbm(k.p[:, 0] * 11, k.p[:, 1] * 11, k.p[:, 2] * 9) - .5), 0, 1)[:, None]; k.c = np.where(inn[:, None], hx('#80654b') * .75, lerp(DEER[0], DEER[1], n)); k.shade(f, .03, (.52, .48, .48), .08); L = [(k, hoodgoes)]; o = Skin(k.p, k.f[~inn[k.f].any(1)]); o.n, o.c = k.n, k.c
-    way = lambda P, N: np.stack([P[:, 0] * 1.2, np.where(P[:, 2] > 1.68, .8, (P[:, 1] - .03) * 3), np.where(P[:, 2] > 1.68, .1 - 1.1 * ss(0, .13, P[:, 1]), -1)], 1); L.append(hairy(o, 2100, .040, .0145, DEER, R, way, hoodgoes, lambda p: ss(-.100, -.080, p[:, 1]) + .4, .26)); E = lip(f, off=.004); O_ = lambda p: V(p[0], -.07, .02); r = lock(E, [.024, .030, .024], [.018, .022, .018], O_, 52, .2, 6); r.paint(WOLFR[1] * .7); L.append((r, hoodgoes)); out = lambda P, N: np.stack([P[:, 0] * 1.0, np.full(len(P), -.045), (P[:, 2] - 1.70) * .9], 1); L.append(hairy(r, 620, .066, .017, WOLFR, R, out, hoodgoes, None, .35, None, 1.0)); return L
+    way = lambda P, N: np.stack([P[:, 0] * 1.2, np.where(P[:, 2] > 1.68, .8, (P[:, 1] - .03) * 3), np.where(P[:, 2] > 1.68, .1 - 1.1 * ss(0, .13, P[:, 1]), -1)], 1); L.append(hairy(o, 2100, .040, .0145, DEER, R, way, hoodgoes, lambda p: ss(-.100, -.080, p[:, 1]) + .4, .26)); E = lip(f, off=.004); O_ = lambda p: V(p[0], -.07, .02); r = lock(E, [.024, .030, .024], [.018, .022, .018], O_, 52, .2, 6); r.paint(WOLFR[1] * .7); L.append((r, hoodgoes)); out = lambda P, N: np.stack([P[:, 0] * 1.35, np.full(len(P), -.030), (P[:, 2] - 1.70) * 1.25], 1); rim_ = lambda p: (np.einsum('ij,ij->i', p - E[np.argmin(((p[:, None] - E[None]) ** 2).sum(2), 1)], p * V(1, 0, 1) - V(0, 0, 1.70)) > -.0002) * 1.0; L.append(hairy(r, 760, .062, .016, WOLFR, R, out, hoodgoes, rim_, .22, None, 1.0)); return L
 @piece
 def woolCloak():
     """the wool cloak, cut wide enough for a coat of mail"""

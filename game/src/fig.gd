@@ -138,6 +138,10 @@ static func person(o := {}) -> Fig:
 	f._build(src(o.get("file", PEOPLE)), o.get("wear", []))
 	var t: Dictionary = o.get("tint", {})
 	for k: String in t: f.tint(k, t[k])
+	if o.get("helm"):
+		for n: String in f.parts: if n.begins_with("head_") or n in ["body", "face"]: f.parts[n].mesh = helmed(f.parts[n].mesh, f.parts.has("spectacleHelm") or f.parts.has("crestedHelm"))
+	for n: String in ["woolCloak", "woolCloak_trim", "jarlCloak"]:
+		if f.parts.has(n) and f.parts.size() > 4: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", 0.012)
 	f.size = o.get("tall", 1.0)
 	f.scale = Vector3.ONE * f.size
 	var a: Dictionary = o.get("arms", {})
@@ -206,6 +210,33 @@ static func bound(from: Src, to: Src) -> Skin:
 		var t: int = to.at.get(from.bones[b], 0)
 		o.add_bind(t, to.whole[t].affine_inverse() * here)
 	_bound[k] = o
+	return o
+
+## Whether a corner of a head lies under a helm: above its rim, that is highest over the brow and lowest at the neck.
+static func _under_helm(p: Vector3, curtain: bool) -> bool:
+	if p.y < 1.64: return false
+	var a := absf(atan2(p.x, p.z + 0.03))
+	return curtain and a > 1.25 or p.y > 1.5735 + 0.0101 * (18.3 - 1.9 * smoothstep(0.6, 1.2, a) - 2.2 * smoothstep(1.9, 2.6, a))
+
+static var _cut := {}
+## A head, or its hair, without what a helm covers (curtain: and the mail that hangs from it): hair stands out further than iron does.
+static func helmed(m: ArrayMesh, curtain := false) -> ArrayMesh:
+	var key := [m, curtain]
+	if _cut.has(key): return _cut[key]
+	var o := ArrayMesh.new()
+	o.blend_shape_mode = m.blend_shape_mode
+	for i in m.get_blend_shape_count(): o.add_blend_shape(m.get_blend_shape_name(i))
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var left := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			if not _under_helm((p[ix[i]] + p[ix[i + 1]] + p[ix[i + 2]]) / 3.0, curtain): left.append_array([ix[i], ix[i + 1], ix[i + 2]])
+		if left.is_empty(): continue
+		a[Mesh.ARRAY_INDEX] = left
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, m.surface_get_blend_shape_arrays(s), {}, m.surface_get_format(s))
+	_cut[key] = o
 	return o
 
 ## Another mesh of his own file, or of the clothes that anybody may wear.

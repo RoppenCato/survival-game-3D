@@ -6,8 +6,8 @@ extends RefCounted
 
 ## on: its meshes; off: what of the older clothes is under it and not drawn; dye: the mesh that takes a dye, and the colour it has until he chooses another
 const PIECE := {
-	"ironCap": {"on": ["ironCap"], "helm": true}, "nasalHelm": {"on": ["nasalHelm"], "helm": true}, "spectacleHelm": {"on": ["spectacleHelm"], "helm": true},
-	"crestedHelm": {"on": ["crestedHelm"], "helm": true}, "jarlHelm": {"on": ["jarlHelm"], "helm": true},
+	"ironCap": {"on": ["ironCap"], "helm": true}, "nasalHelm": {"on": ["nasalHelm"], "helm": true}, "spectacleHelm": {"on": ["spectacleHelm"], "helm": true, "curtain": true},
+	"crestedHelm": {"on": ["crestedHelm"], "helm": true, "curtain": true}, "jarlHelm": {"on": ["jarlHelm"], "helm": true},
 	"woolHood": {"on": ["woolHood", "woolHood_trim"], "tuck": true, "dye": ["woolHood", "madder"]}, "reindeerHood": {"on": ["reindeerHood"], "tuck": true},
 	"paddedCoat": {"on": ["paddedCoat", "paddedCoat_trim"], "dye": ["paddedCoat", "linen"]}, "lamellarCoat": {"on": ["lamellarCoat", "lamellarCoat_trim"], "dye": ["lamellarCoat", "slate"]},
 	"mailShirt": {"on": ["mailShirt", "mailShirt_trim"], "dye": ["mailShirt", "moss"], "clinks": 1.25}, "mailCoat": {"on": ["mailCoat", "mailCoat_trim"], "dye": ["mailCoat", "woad"], "clinks": 1.35},
@@ -55,8 +55,8 @@ static func helm_on() -> bool: return PIECE.get(Play.S.gear.get("hood"), {}).has
 
 # ---------------------------------------------------------------- whole men
 
-const HEADS := ["head_m1", "head_m3", "head_m4", "head_m2"]
-const PLAIN := {"tunicA": ["tunicA", "tunicA_trim", "tunicA_shift"], "tunicB": ["tunicB", "tunicB_trim", "tunicB_shift"], "legs": ["trousers"], "boots": ["boots"], "arms": ["arms"], "cloak": ["cloak", "cloak_trim"]}
+const HEADS := ["head_m1", "head_m3", "head_m2", "head_m1", "head_m3", "head_m4"]
+const PLAIN := {"tunicA": ["tunicA", "tunicA_trim"], "tunicB": ["tunicB", "tunicB_trim"], "legs": ["trousers"], "boots": ["boots"], "arms": ["arms"], "cloak": ["cloak", "cloak_trim"]}
 
 ## name: a man is one of its ways of dressing, by his number. w: what he wears (names of PIECE or PLAIN), c: the colours his coat may have, k: those of his cloak or hood
 const MEN := {
@@ -78,22 +78,26 @@ const MEN := {
 	"fellow2": [{"w": ["paddedCoat", "ironCap", "boundLegs", "highBoots"], "c": ["linen", "slate", "madder"]}, {"w": ["lamellarCoat", "ironCap", "boundLegs", "highBoots", "bracers"], "c": ["woad", "moss"]}],
 	"fellow3": [{"w": ["mailShirt", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["woad", "madder", "moss"]}, {"w": ["mailCoat", "ironCap", "boundLegs", "highBoots"], "c": ["slate", "weld"]}]}
 
-## A man of a name for Fig.person (and Beasts.make's "look"), `i` which of them; `head` when he has one of his own ("head_gorm"). What he bears is not in it.
+## A man of a name for Fig.person (and Beasts.make's "look"), `i` which of them; `head` when he has one of his own ("head_gorm"). What he bears is not in it. mail: how much of a blow his clothes take (Foe._mail).
 static func look(name: String, i := 0, head := "") -> Dictionary:
 	i = absi(i)
 	var ways: Array = MEN.get(name, MEN.raider)
-	return dressed(ways[i % ways.size()], i / ways.size() + i, head if head else HEADS[(i * 3 + 1) % 4])
+	return dressed(ways[i % ways.size()], i / ways.size() + i, head if head else HEADS[(i * 5 + 1) % HEADS.size()])
 
-## One way of dressing made into meshes and their colours. Hair does not go under a helm or a hood.
+## One way of dressing made into meshes and their colours. Hair is cut at a helm's rim, and not seen at all in a hood.
 static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
 	var wear := [head]
 	var tint := {}
 	var hair := true
+	var helm := false
+	var kept := 0.0
 	for p: String in m.w:
 		if PIECE.has(p):
 			var P: Dictionary = PIECE[p]
 			wear.append_array(P.on)
-			if P.has("helm") or P.has("tuck"): hair = false
+			kept += Goods.ITEM[p].wear
+			if P.has("tuck"): hair = false
+			if P.has("helm"): helm = true
 			if P.has("dye"):
 				var from: Array = m.get("k" if p in ["woolHood", "woolCloak"] else "c", []) if p != "boundLegs" else ["walnut", "soot", "linen"]
 				tint[P.dye[0]] = colour(from[i % from.size()] if from else P.dye[1])
@@ -102,6 +106,6 @@ static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
 			if p.begins_with("tunic"):
 				var c: Array = m.get("c", ["walnut"])
 				tint[p] = colour(c[i % c.size()])
-	if hair: wear.append(head + "_hair")
+	if hair and Fig.src("people").meshes.has(head + "_hair"): wear.append(head + "_hair")
 	if not "arms" in wear: wear.append("arms")
-	return {"wear": wear, "tint": tint, "tall": 0.98 + (i % 4) * 0.015}
+	return {"wear": wear, "tint": tint, "helm": helm, "mail": kept * 0.5, "tall": 0.98 + (i % 4) * 0.015}

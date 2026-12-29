@@ -39,3 +39,51 @@ static func made(r: Dictionary) -> void:
 	var bars := 0
 	for k: String in ["ironBar", "copperBar"]: bars += int(r.c.get(k, 0))
 	if helped() and bars >= SPARE: Play.give("ironBar" if r.c.has("ironBar") else "copperBar", 1)
+
+# ---- at the anvil: he turns to it, the hammer in his hand, and strikes the hot iron as long as the work takes ----
+
+const BEAT := 0.62           ## seconds between two heavy blows, as smith.strike beats
+const FIRST := 0.72          ## when the first of them lands
+const LANDS := 0.40          ## this part of a blow is over when it lands
+static var _blow := 0
+static var _iron: MeshInstance3D
+
+static func work(job: Dictionary) -> void:
+	if job.is_empty() or job.r.get("at") != "anvil": return
+	var h: Hero = Main.it.hero
+	var q: Variant = by("anvil")
+	if q == null: return
+	var top := Vector3(q.x, q.y + Data.mesh("anvil").get_aabb().end.y, q.z)
+	if _iron == null:
+		_blow = 0
+		Play.work("smithHammer")
+		_iron = MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.20, 0.022, 0.042)
+		_iron.mesh = b
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("7a2a12")
+		m.emission_enabled = true
+		m.emission = Color("ff6a1e")
+		_iron.material_override = m
+		_iron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Main.it.add_child(_iron)
+		_iron.position = top + Vector3(0, 0.012, 0)
+		_iron.rotation.y = float(q.get("yaw", 0.0))
+	h.turn_to = atan2(q.x - h.p.x, q.z - h.p.z)
+	(_iron.material_override as StandardMaterial3D).emission_energy_multiplier = lerpf(1.5, 0.55, clampf(job.t / job.dur, 0.0, 1.0))
+	var k := floori((job.t - FIRST + BEAT * LANDS) / BEAT) + 1
+	if k <= _blow or job.t > job.dur - BEAT * 0.5: return
+	_blow = k
+	if h.one and not h.one.has("smith"): return
+	h.act("overhead", {"track": Strokes.TRACK.knock, "dur": BEAT, "hit": LANDS, "k": 34.0, "smith": true, "slow": 0.4, "on": func() -> void:
+		if _iron == null: return
+		Bits.burst("spark", _iron.position + Vector3(0, 0.03, 0), 9, 0.0, 0.7)
+		_iron.scale = Vector3(1.0 + minf(0.5, _blow * 0.05), 1.0, 1.0)})      # it is drawn out under the hammer
+
+static func rest() -> void:
+	_blow = 0
+	if _iron:
+		_iron.queue_free()
+		_iron = null
+	if Play.tool is String and Play.tool == "smithHammer": Play.work(null)

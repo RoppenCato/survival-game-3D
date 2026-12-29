@@ -246,7 +246,9 @@ static func wear() -> void:
 	h.give("hip", ITEM[belt].model if belt else null)
 	h.torch_on = not wet and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
 	var w := {}
-	for g in ["tunic", "trousers", "shoes", "hood", "cloak"]: w[g] = S.gear.get(g)
+	for g in ["tunic", "trousers", "shoes", "hood", "cloak", "hands"]:
+		w[g] = S.gear.get(g)
+		if Garb.can_dye(w[g]): w[g + "_dye"] = Garb.dyed(w[g])
 	if w != h.wear: h.dress(w)
 
 ## A slot chosen: a thing for the hand is taken or put away, food is eaten, gear is put on.
