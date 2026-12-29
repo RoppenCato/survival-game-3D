@@ -160,17 +160,20 @@ static func _said(l: int) -> bool:
 	return false
 
 const TO := ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
-const WORDS := {"smoke": ["smoke", "lights"], "clamp": ["a thin smoke", "a glow"], "camp": ["a lone fire's smoke", "a lone fire"], "fire": ["a lone fire's smoke", "a lone fire"], "boat": ["a sail", "a fire on the water"], "mountain": ["the mountain", "the mountain"], "ruin": ["bare walls", ""], "town": ["towers", "a town's lights"]}      ## by day, by night. LORE?
 
-## What one sees, in a few words: two or three things of different kinds, the nearest of each. LORE?
+## What a sight is called, by day or by night (game/text/ui.json, far.<kind> and far.<kind>.night: Lorne, LD); "" when it is not to be seen then.
+static func called(k: String, night: bool) -> String: return Text.file("ui").get("far." + k + (".night" if night else ""), "")
+
+## What one sees, in a few words: two or three things of different kinds, the nearest of each.
 static func words(h: Dictionary) -> String:
-	var night := 1 if Sky3.now.night > 0.5 else 0
+	var night: bool = Sky3.now.night > 0.5
 	if Sky3.now.get("fogD", 0.0) > 0.006: return ""      # in thick weather nothing
 	var L := []
 	for n in h.see:
 		var q: Dictionary = sights[int(n)]
-		if WORDS[q.k][night] == "" or q.k == "mountain" and int(q.l) == int(h.l): continue
-		L.append({"k": q.k, "d": Vector2(q.x - h.x, q.z - h.z), "w": WORDS[q.k][night]})
+		var w := called(q.k, night)
+		if w == "" or q.k == "mountain" and int(q.l) == int(h.l): continue
+		L.append({"k": q.k, "d": Vector2(q.x - h.x, q.z - h.z), "w": w})
 	L.sort_custom(func(a, b): return a.d.length() < b.d.length())
 	var by := {}      # what lies the same way is said together
 	var had := {}
@@ -180,7 +183,9 @@ static func words(h: Dictionary) -> String:
 		var to: String = TO[posmod(roundi(atan2(q.d.x, q.d.y) / (PI / 4.0)), 8)]
 		by[to] = by.get(to, []) + [q.w]
 	if by.is_empty(): return ""
-	var s := ", ".join(by.keys().map(func(to): return _and(by[to]) + " in the " + to))
+	var way: String = Text.file("ui").get("far.to", "{what}, {way}")
+	var P := by.keys().map(func(to): return way.format({"what": _and(by[to]), "way": to}))
+	var s: String = P[0] if P.size() == 1 else ", ".join(P.slice(0, -1)) + ", and " + P[-1]
 	return s[0].to_upper() + s.substr(1) + "."
 
 static func _and(L: Array) -> String: return L[0] if L.size() == 1 else ", ".join(L.slice(0, -1)) + " and " + L[-1]
