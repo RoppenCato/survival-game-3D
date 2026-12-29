@@ -7,7 +7,7 @@ varying vec2 vU; varying float vA;
 void vertex(){ float u=UV.x; vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vec3 mv=(lag+vec3(uWind.x,0.,uWind.y)*sway*(.6+.6*sin(uTime*2.1+wp.x*1.7+wp.z*1.3+UV2.x*6.)))*u*u*(1.-stone); VERTEX+=(inverse(mat3(MODEL_MATRIX))*mv); vW=wp+mv; vC=lin(CUSTOM0.rgb); vU=UV; vK=UV2.x; vA=CUSTOM0.a; }
 float h1(float x){ return fract(sin(x*127.1+311.7)*43758.5453); }
 void fragment(){ if(!IN_SHADOW_PASS&&melted(FRAGCOORD.xy,vW,uEye)) discard;
-  float s0=vK*97., u=vU.x, v=vU.y, wav=(sin(u*7.+s0)*.6+sin(u*13.+s0*2.3)*.4)*wave*u; float x=(v+wav/locks)*locks, i=floor(x), f=fract(x)-.5, L=.52+.48*h1(i+s0), k=clamp(u/L,0.,1.), w=.60*(1.-pow(k,2.4)); w*=1.-smoothstep(.97,1.,k); float fw=max(fwidth(x),1e-4), al=(w-abs(f))/fw+.5;
+  float s0=vK*97., u=vU.x, v=vU.y, wav=(sin(u*7.+s0)*.6+sin(u*13.+s0*2.3)*.4)*wave*u; float x=(v+wav/locks)*locks, i=floor(x), f=fract(x)-.5, L=.52+.48*h1(i+s0), k=clamp(u/L,0.,1.), w=.60*(1.-pow(k,2.4)); w*=(1.-smoothstep(.97,1.,k))*smoothstep(.0,.16,u-.10*h1(i*7.+s0*5.)); float fw=max(fwidth(x),1e-4), al=(w-abs(f))/fw+.5;
   /* fine strands within the lock, seen only close by */
   float y=x*5., fy=max(fwidth(y),1e-4), nearK=1.-smoothstep(.25,.7,fy), st=h1(floor(y)+s0*3.), gapp=(.5-abs(fract(y)-.5))*2.; al=min(al,mix(1.,(gapp-(.02+.75*k*k*st))/(fy*2.)+.8,nearK)); if(al<.05) discard;
   float edge=1.-smoothstep(.0,.55,w-abs(f)); vec3 n=normalize(NORMAL); if(!FRONT_FACING) n=n; vec3 wn=normalize((INV_VIEW_MATRIX*vec4(n,0.)).xyz); float nz=textureLod(uN,vW.xz*.05,0.).r;

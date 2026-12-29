@@ -119,14 +119,10 @@ class Net:
             if s.n is not None: s.n = unit(s.n @ np.asarray(R).T)
             if np.linalg.det(np.asarray(R)) < 0: s.f = s.f[:, ::-1]
         s.p = s.p + np.array(t, float); return s
-    def thin(s, tris, keep=None):
-        """fewer faces, more of them where keep (0 to 1 a corner) says; the paint and the way it looks are the mean of the corners that went into each"""
+    def thin(s, tris):
+        """fewer faces, most of them left where the form bends; the paint and the way it looks are the mean of the corners that went into each"""
         if len(s.f) <= tris: return s
         me = bpy.data.meshes.new('t'); me.from_pydata(s.p.tolist(), [], s.f.tolist()); o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = tris / len(s.f); m.use_collapse_triangulate = True
-        if keep is not None:
-            g = o.vertex_groups.new(name='k'); w = np.round(np.clip(keep, .02, 1), 1)
-            for q in np.unique(w): g.add(np.nonzero(w == q)[0].tolist(), float(max(q, .02)), 'REPLACE')
-            m.vertex_group = 'k'; m.invert_vertex_group = True; m.vertex_group_factor = .8
         ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); e = ev.to_mesh(); e.calc_loop_triangles(); p = np.zeros(len(e.vertices) * 3); e.vertices.foreach_get('co', p); f = np.zeros(len(e.loop_triangles) * 3, int); e.loop_triangles.foreach_get('vertices', f); ev.to_mesh_clear(); bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
         r = Net(p, f); kd = kdtree.KDTree(len(r.p))
         for i, q in enumerate(r.p): kd.insert(q, i)
@@ -182,26 +178,33 @@ class Marks:
     """what is pressed in and laid on: `lines` go to `press`, which gives how far the skin moves out (metres) and how dark the crease is"""
     def __init__(s): s.L = []
     def line(s, L, wide=.012, deep=.010, lip=.35, dark=1.0): s.L.append((np.array(L, float), wide, deep, lip, dark)); return s
-    def press(s, P, grid=None):
+    def settle(s, clay):
+        """the lines are laid on the skin itself"""
+        n = [len(q[0]) for q in s.L]
+        if not n: return s
+        P = np.concatenate([q[0] for q in s.L]); e = .003
+        for _ in range(6):
+            h = clay.at(P); G = unit(np.stack([clay.at(P + V(*(e if i == j else 0 for j in range(3)))) - clay.at(P - V(*(e if i == j else 0 for j in range(3)))) for i in range(3)], 1)); P = P - G * np.clip(h, -.1, .1)[:, None]
+        at = np.cumsum([0] + n); s.L = [(P[at[i]:at[i + 1]],) + q[1:] for i, q in enumerate(s.L)]; return s
+    def press(s, P):
         d, k = np.zeros(len(P)), np.zeros(len(P))
         for L, wide, deep, lip, dark in s.L:
-            if grid is not None: L = grid.onto(L)
             a, b = stroke(P, L, wide); d += deep * (lip * b - a); k = np.maximum(k, a * dark)
         return d, k
 
-def ao(grid, P, N, reach=(.03, .10, .25), much=(.4, .35, .25)):
+def ao(grid, P, N, reach=(.03, .10, .25), much=(.4, .35, .25), whole=None):
+    """how open a place lies. whole: the whole body, coarse, for what reaches beyond a region's own box"""
     o = np.ones(len(P))
-    for r, q in zip(reach, much): o -= q * np.clip(1 - np.maximum(grid.at(P + N * r), -.002) / r, 0, 1)
+    for r, q in zip(reach, much): g = whole if whole is not None and r > whole.vox * 2.5 else grid; o -= q * np.clip(1 - np.maximum(g.at(P + N * r), -.002) / r, 0, 1)
     return np.clip(o, 0, 1)
 
 def skin(clay, regions, finish, bones=None):
-    """regions: [(name, lo, hi, voxel, faces, more)], the first ones cut out of the last, which is the whole body. finish(name, net, grid): presses and paints the dense net in place and gives back how much
-    each corner is to be kept (or None). The seams overlap by a few cm, and as both sides are the same forms nobody sees them."""
+    """regions: [(name, lo, hi, voxel, faces, more)], the first ones cut out of the last, which is the whole body. finish(name, net, grid): presses and paints the dense net in place. The seams overlap by a few cm, and as both sides are the same forms nobody sees them."""
     out = []; boxes = []
     for name, lo, hi, vox, tris, *more in regions:
         lo, hi = np.array(lo, float), np.array(hi, float); g = clay.field(lo - 6 * vox, hi + 6 * vox, vox); q = g.mesh(); mid = q.p[q.f].mean(1); inside = ((mid > lo) & (mid < hi)).all(1)
-        for a, b, v in boxes: s = 1.5 * vox + .5 * v; inside &= ~((mid > a + s) & (mid < b - s)).all(1)
-        boxes.append((lo, hi, vox)); q = q.keep(inside); q.normals(); q.n = unit(q.smooth_field(q.n, 1)); k = finish(name, q, g); n0 = len(q.f); r = q.thin(tris, k); out.append(r); print('SKIN', name, n0, '->', len(r.f), flush=True)
+        for a, b, v in boxes: s = 4 * vox + 2 * v; inside &= ~((mid > a + s) & (mid < b - s)).all(1)
+        boxes.append((lo, hi, vox)); q = q.keep(inside); q.normals(); q.n = unit(q.smooth_field(q.n, 1)); finish(name, q, g); n0 = len(q.f); r = q.thin(tris); out.append(r); print('SKIN', name, n0, '->', len(r.f), flush=True)
     return out
 
 # ------------------------------------------------------------------------------------------------- bones
@@ -214,9 +217,15 @@ class Rig:
     def one(s, n, count): w = np.zeros((count, len(s.names))); w[:, s.i(n)] = 1; return w
 
 def weigh(net, clay, rig, even=2):
-    """each corner's share in each bone: whose forms it lies on, softly over the joints"""
-    have = [n for n in rig.names if any(o.bone == n for o in clay.ops)]; D = clay.by_bone(net.p, have); soft = np.array([rig.soft[rig.i(n)] for n in have]); m = D.min(1, keepdims=True); W = np.exp(-(D - m) / soft); W[W < .01] = 0; W /= W.sum(1, keepdims=True)
-    if even: W = net.smooth_field(W, even)
+    """each corner's share in each bone: whose forms it lies on, softly over the joints; only bones near each other in the body share one (a chin that hangs before the chest does not pull at it), never his left and his right.
+    At the open edge of a region nothing is evened out, so the regions' edges go together when he bends"""
+    have = [n for n in rig.names if any(o.bone == n for o in clay.ops)]; D = clay.by_bone(net.p, have); soft = np.array([rig.soft[rig.i(n)] for n in have]); m = D.min(1, keepdims=True); W = np.exp(-(D - m) / soft); K = len(rig.names); far = np.full((K, K), 9); np.fill_diagonal(far, 0)
+    for i in range(K):
+        if rig.par[i] >= 0: far[i, rig.par[i]] = far[rig.par[i], i] = 1
+    for k in range(K): far = np.minimum(far, far[:, [k]] + far[[k], :])
+    ix = [rig.i(n) for n in have]; side = np.array([1 if n[-1] == 'L' else -1 if n[-1] == 'R' else 0 for n in have]); ok = (far[np.ix_(ix, ix)] <= 2) & ((side[:, None] * side[None]) >= 0); W *= ok[D.argmin(1)]; W[W < .01] = 0; W /= W.sum(1, keepdims=True)
+    if even:
+        e = np.sort(np.concatenate([net.f[:, [0, 1]], net.f[:, [1, 2]], net.f[:, [2, 0]]]), 1); u, cnt = np.unique(e, axis=0, return_counts=True); edge = np.zeros(len(net.p)); edge[u[cnt == 1].ravel()] = 1; k = np.clip(net.smooth_field(edge, 5) * 6, 0, 1)[:, None]; W = net.smooth_field(W, even) * (1 - k) + W * k
     o = np.zeros((len(net.p), len(rig.names)))
     for j, n in enumerate(have): o[:, rig.i(n)] = W[:, j]
     net.w = o; return net
@@ -246,10 +255,10 @@ def tooth(at, way, bend, long, r, col0, col1, rot=.0, chip=0.0, m=3.0):
     return tube(P, [r, r * .92, r * .62 + e * .3, e], 9, 8, lambda t, a: lerp(np.array(col0), np.array(col1), ss(.0, .5, t)[:, None]) * (1 - .16 * noise(a * 1.3, t * 9)[:, None]) * (1 - .35 * chip * ss(.93, 1, t)[:, None]), lambda t, a: .10 * np.sin(a * 2 + 1) + .05 * np.sin(a * 5), m=m)
 def nail(at, way, up, long, wide, col, bend=.35, thick=.3):
     """a nail: a bent plate that grows out of the finger's end, ridged, its edge uneven"""
-    way, up = unit(way), unit(np.array(up, float) - unit(way) * (np.array(up, float) @ unit(way))); side = np.cross(up, way); p, c = [], []; nu, nv = 7, 7; R = np.random.RandomState(int(abs(at[0] * 911 + at[1] * 577 + at[2] * 131) * 1000) % 99991); end = 1 + .16 * (R.rand(nv) - .5)
+    way, up = unit(way), unit(np.array(up, float) - unit(way) * (np.array(up, float) @ unit(way))); side = np.cross(up, way); p, c = [], []; nu, nv = 7, 7; R = np.random.RandomState(int(abs(at[0] * 911 + at[1] * 577 + at[2] * 131) * 1000) % 99991); end = 1 + .10 * np.sin(np.arange(nv) * 1.1 + R.rand() * 6)
     for i in range(nu):
         for j in range(nv):
-            u, v = i / (nu - 1), j / (nv - 1) * 2 - 1; w = wide * (1 - .22 * u ** 3) * .5; L = long * end[j] * (1 - .18 * v * v); p.append(np.array(at) + way * L * u + side * w * v + up * (wide * thick * (1 - v * v) ** .7 + .012 * wide * math.cos(v * 9) - bend * long * u * u)); c.append(np.array(col) * (1.25 - .45 * u - .2 * (j % 2)) * (1 - .3 * (u < .12)))
+            u, v = i / (nu - 1), j / (nv - 1) * 2 - 1; w = wide * (1 - .22 * u ** 3) * .5; L = long * end[j] * (1 - .18 * v * v); p.append(np.array(at) + way * L * u + side * w * v + up * (wide * .07 + wide * thick * (1 - v * v) ** .7 + .012 * wide * math.cos(v * 9) - bend * long * u * u)); c.append(np.array(col) * (1.25 - .45 * u - .2 * (j % 2)) * (1 - .3 * (u < .12)))
     n = nu * nv; p = np.array(p); p = np.concatenate([p, p - up * wide * thick * .55]); c = np.array(c + c); i, j = np.meshgrid(np.arange(nu - 1), np.arange(nv - 1), indexing='ij'); a = (i * nv + j).ravel(); f = np.concatenate([np.stack([a, a + nv, a + nv + 1], 1), np.stack([a, a + nv + 1, a + 1], 1)]); g = f[:, ::-1] + n; e = [(k * nv, (k + 1) * nv) for k in range(nu - 1)] + [((nu - 1) * nv + k, (nu - 1) * nv + k + 1) for k in range(nv - 1)] + [((k + 1) * nv + nv - 1, k * nv + nv - 1) for k in range(nu - 1)]; f = np.concatenate([f, g] + [np.array([[x, x + n, y + n], [x, y + n, y]]) for x, y in e])
     s = Net(p, f); a, b, q = (s.p[s.f[:, i]] for i in range(3))
     if (np.cross(b - a, q - a)[:len(f) // 4] @ up).sum() < 0: s.f = s.f[:, ::-1]

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_back;
 #include "res://shaders/troll.gdshaderinc"
-/* hide: r, g how the skin rises along the two ways of the plane, b how deep a crack lies there, a its height */
+/* hide: r, g how the skin rises along the two ways of the plane, b the fine creases and pores, a the great cracks, for what is more stone than skin */
 uniform sampler2D hide : repeat_enable, filter_linear_mipmap_anisotropic; uniform float grain = 1.6; uniform float rough = 1.;
 varying vec3 vB; varying float vA;
 void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vC=lin(CUSTOM0.rgb); vR=vec3(UV,UV2.x); vK=UV2.y; vA=CUSTOM0.a; }
@@ -10,12 +10,12 @@ void fragment(){ if(!IN_SHADOW_PASS&&melted(FRAGCOORD.xy,vW,uEye)) discard;
   /* the hide on three planes, by the way the skin looked as it was made (its own derivatives tell that) */
   vec3 dx=dFdx(vR), dy=dFdy(vR), rn=abs(normalize(cross(dx,dy)+vec3(1e-9))); vec3 w=pow(rn,vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vR*grain;
   vec4 a=textureGrad(hide,q.zy,dx.zy*grain,dy.zy*grain), b=textureGrad(hide,q.xz+.37,dx.xz*grain,dy.xz*grain), d=textureGrad(hide,q.xy+.71,dx.xy*grain,dy.xy*grain); a.rg=a.rg*2.-1.; b.rg=b.rg*2.-1.; d.rg=d.rg*2.-1.;
-  vec3 g=vec3(0.,a.g,a.r)*w.x+vec3(b.r,0.,b.g)*w.y+vec3(d.rg,0.)*w.z; float cr=a.b*w.x+b.b*w.y+d.b*w.z, hh=a.a*w.x+b.a*w.y+d.a*w.z, nz=textureLod(uN,vR.xy*.35+vR.z*.21,0.).r;
-  float st=stoneAt(wn,vR,nz), ed=edgeAt(wn,nz); much=mix(much,1.25,st);
+  vec3 g=vec3(0.,a.g,a.r)*w.x+vec3(b.r,0.,b.g)*w.y+vec3(d.rg,0.)*w.z; float cr=a.b*w.x+b.b*w.y+d.b*w.z, gc=a.a*w.x+b.a*w.y+d.a*w.z, nz=textureLod(uN,vR.xy*.35+vR.z*.21,0.).r;
+  float st=stoneAt(wn,vR,nz), ed=edgeAt(wn,nz); much=mix(much,1.1,st);
   vec3 sx=dFdx(VERTEX), sy=dFdy(VERTEX), r1=cross(sy,n), r2=cross(n,sx); float dt=dot(sx,r1); vec3 bump=sign(dt)*(dot(g,dx)*r1+dot(g,dy)*r2)/max(abs(dt),1e-12); vB=normalize(n-bump*.055*rough*much*grain/1.6);
-  c*=1.+(hh-.5)*.50*much; c=mix(c,c*vec3(.42,.36,.36),cr*.75*much);
-  if(st>0.){ float l=dot(c,vec3(.3,.55,.15)); vec3 rk=ROCK*(.45+l*3.6)*(.80+.45*nz); rk=mix(rk,rk*.42,cr*.8); rk=mix(rk,vec3(.30,.30,.20),smoothstep(.62,.74,nz)*.35); c=mix(c,rk,st); c=mix(c,vec3(.50,.47,.40),ed*.6); }
-  if(rime>0.){ float s=smoothstep(.95-rime*.62,1.18-rime*.62,wn.y*.80+(nz-.5)*.55+.12+hh*.10); c=mix(c,vec3(.80,.835,.88),s); }
+  float plate=max(smoothstep(.68,.98,vK)*(1.-wet),st); c*=1.+(.32-cr)*.55*much; c=mix(c,c*vec3(.50,.42,.42),cr*.45*much); c=mix(c,c*vec3(.34,.30,.30),gc*.85*plate);
+  if(st>0.){ float l=dot(c,vec3(.3,.55,.15)); vec3 rk=ROCK*(.45+l*3.6)*(.80+.45*nz); rk=mix(rk,rk*.35,gc*.9); rk=mix(rk,vec3(.30,.30,.20),smoothstep(.62,.74,nz)*.35); c=mix(c,rk,st); c=mix(c,vec3(.50,.47,.40),ed*.6); }
+  if(rime>0.){ float s=smoothstep(.95-rime*.62,1.18-rime*.62,wn.y*.80+(nz-.5)*.55+.12); c=mix(c,vec3(.80,.835,.88),s); }
   float open_=weatherOn(c,vW,wn,.18,1.);
   c=mix(c,vec3(1.,.93,.84),flash); vec3 e=skyAt(c,vW,normalize((INV_VIEW_MATRIX*vec4(vB,0.)).xyz))*mix(1.25,mix(1.06,1.7,uNight),step(uCvK.x,0.))*mix(.55,1.,vA); e+=rimOf(c,n,wn,VIEW)+nightFur(c,n,wn,VIEW,vW);
   e+=skyAt(vec3(.05),vW,wn)*wet*smoothstep(.3,.9,1.-dot(VIEW,n));

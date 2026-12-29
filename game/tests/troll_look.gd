@@ -31,7 +31,7 @@ func play() -> void:
 	f = Fig.beast(a.get("who", "troll_brute"))
 	Trolls.dress(f)
 	main.add_child(f)
-	f.scale = Vector3.ONE * float(a.get("size", "1"))
+	f.scale = Vector3.ONE * float(a.get("big", "1"))
 	f.position = Vector3(at.x, _ground(at.x, at.y), at.y)
 	f.rotation.y = float(a.get("yaw", "0.5"))
 	if a.has("clip"): f.play_at(a.clip, float(a.get("at", "0")), 0.0)
@@ -41,6 +41,7 @@ func play() -> void:
 	var box := AABB()
 	for n in f.parts: box = box.merge((f.parts[n] as MeshInstance3D).mesh.get_aabb())
 	high = box.end.y * f.scale.x
+	say("box %s, stands %s, head %s" % [box, f.position, f.bone("head").origin])
 	for n in f.parts:
 		for k: String in ["stone", "rime", "shine"]:
 			if a.has(k): f.parts[n].set_instance_shader_parameter(k, float(a[k]))
@@ -57,9 +58,22 @@ func play() -> void:
 	var full := get_viewport().get_visible_rect().size
 	var size := get_viewport().get_texture().get_image().get_size()
 	var tw: int = w if w else int(size.y * 0.8)
-	var per := int(a.get("cols", str(mini(L.size(), 4))))
 	var sheet: Image
+	var per := 4
+	# poses=slam@three:0/0.3/0.5;walk@side:0/0.25   one tile for each second of a movement, seen that way
+	var poses := []
+	if a.has("poses"):
+		L.clear()
+		for q: String in String(a.poses).split(";"):
+			var n := q.split(":")[0].split("@")
+			for sec: String in q.split(":")[1].split("/"):
+				L.append(n[1] if n.size() > 1 else "three")
+				poses.append([n[0], float(sec)])
+	per = int(a.get("cols", str(mini(L.size(), 4))))
 	for i in L.size():
+		if poses:
+			f.play_at(poses[i][0], poses[i][1] / f.span(poses[i][0]), 0.0)
+			for k in 4: f.tick(0.2)
 		await _look(L[i])
 		var m := get_viewport().get_texture().get_image()
 		m = m.get_region(Rect2i((size.x - tw) / 2, 0, tw, size.y))
@@ -80,7 +94,7 @@ func _look(v: String) -> void:
 		var q: Array = VIEWS[v]
 		yaw = q[0]
 		pitch = q[1]
-		far = q[2] * high * 0.62
+		far = q[2] * high * 0.86 + 1.0
 		to = f.position + Vector3(0, high * q[3], 0)
 	elif v == "eye":
 		yaw = 0.0
