@@ -8,7 +8,7 @@ func play() -> void:
 	Arena.O.arms = ["ironSword"]
 	Arena.start()
 	Main.it.sky.hour = 12.0
-	for p: String in String(main.args.get("only", "deal,odd,shelf,smithy,quiver")).split(","):
+	for p: String in String(main.args.get("only", "deal,back,odd,shelf,smithy,quiver")).split(","):
 		say("== " + p)
 		await call("_" + p)
 
@@ -47,6 +47,32 @@ func _deal() -> void:
 	Trade.open("bodil")
 	m.press({"side": "mine", "it": "berries"})
 	ok("the food woman takes them by the handful", Play.count("berries") == 0 and Play.count("silver") == had + 1, "%d berries, %d silver" % [Play.count("berries"), Play.count("silver")])
+	UI.shut()
+
+## What was sold by mistake is bought again for the same silver, today; not twice, and not tomorrow.
+func _back() -> void:
+	empty()
+	Play.give("flintAxe", 1, true)
+	Trade.open("skjalm")
+	await beat(3)
+	var m: UiMarket = UI.it.panels.market
+	var was := m.wares().size()
+	m.press({"side": "mine", "it": "flintAxe"})
+	ok("his axe is sold, and lies on the board", Play.count("flintAxe") == 0 and m.wares().size() == was + 1 and Trade.left("skjalm", "flintAxe") == 1, "%d silver" % Play.count("silver"))
+	m.press({"side": "his", "it": "flintAxe"})
+	ok("he has it again, and no silver", Play.count("flintAxe") == 1 and Play.count("silver") == 0 and m.wares().size() == was)
+	m.press({"side": "his", "it": "flintAxe"})
+	ok("there is no second", Play.count("flintAxe") == 1)
+	for it: String in ["flintAxe", "elmBow", "cudgel", "stoneAxe", "stonePick"]:
+		if Play.count(it) == 0: Play.give(it, 1, true)
+		m.press({"side": "mine", "it": it})
+	ok("the last four lie out", m.wares().size() == was + Trade.BACK and not "flintAxe" in m.wares())
+	await beat(3)
+	await snap("back")
+	UI.shut()
+	Play.S.day.n += 1
+	Trade.open("skjalm")
+	ok("the day after they are gone", not "elmBow" in Trade.wares("skjalm"))
 	UI.shut()
 
 func _odd() -> void:

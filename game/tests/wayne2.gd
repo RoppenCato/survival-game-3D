@@ -3,7 +3,7 @@ extends "res://tests/wayne1.gd"
 ##   sh tools/play.sh wayne2 title C:/folder [every=12] [react=0.33] [from=301 to=302]
 ## A crossing to another water opens the game anew: the rest of the leg goes on by itself (`then_<leg>`). The saves are user://trial_saves/301.save and on, never the player's.
 
-const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men"]
+const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn"]
 const FIRST2 := 300
 
 static var stage := 0             ## how often the game has been opened anew in this leg
@@ -641,3 +641,122 @@ func leg_after() -> void:
 	await eye("after")
 	marks_()
 	await panel(KEY_L, "book")
+
+# ---- three fellows ----
+
+func leg_men() -> void:
+	say("   he follows " + followed())
+	await hints(3)
+	for who in ["Sven", "Eskil", "Dunstan"]:
+		var n: int = Hird.all().size()
+		if not await meet(who, 400.0): continue
+		await secs(1.0)
+		await eye("joined_" + who)
+		want(Hird.all().size() > n, "%s is his: %s" % [who, Hird.all()])
+	await eye("epleton")
+	for q in Folk.list: if q.d < 40.0: say("      here: %s, %s" % [q.n, q.role])
+	say("   by an apple tree: %d apples" % Play.count("apple"))
+	marks_()
+	await panel(KEY_L, "book")
+
+# ---- home with it, and copper ----
+
+func leg_home2() -> void:
+	if not await aboard(): return
+	await secs(2.0)
+	await eye("crew_aboard")
+	await out_by(Vector2(0, -1), 900.0)
+
+func then_home2() -> void:
+	_state("home2")
+	want(Waters.now == "home", "home water: %s" % Waters.now)
+	await secs(4.0)
+	await eye("home_water")
+	say("   he follows " + followed())
+	var s := HirdHome.stone()
+	await panel(KEY_M, "map")
+	await sail(s.x, s.y + 40.0, 18.0, 500.0)
+	await ashore()
+	await secs(6.0)
+	await eye("home_shore")
+	var b: Variant = Ship.at()
+	await walk(b.x, b.z, 5.0, 60.0, false)
+	look(b.x, b.z)
+	await step(6)
+	var had := Play.count("silver")
+	say("   by the ship: '%s'; under deck %s" % [label(), b.rec.get("loot", [])])
+	if b.rec.get("loot", []): await use("Bring the loot ashore")
+	await secs(1.5)
+	await eye("loot_ashore")
+	say("   silver %d to %d; %s" % [had, Play.count("silver"), bag()])
+	for i in 3:
+		await walk(Main.it.smith.x, Main.it.smith.z, 2.0, 120.0, false)
+		look(Main.it.smith.x, Main.it.smith.z)
+		await step(6)
+		await talk("Talk")
+		await secs(0.6)
+	say("   he follows " + followed())
+	await hints(3)
+	await panel(KEY_B, "build")
+	if UI.is_open(): UI.shut()
+	marks_()
+
+# ---- the north ----
+
+func leg_north() -> void:
+	if not await aboard(): return
+	say("   he follows " + followed())
+	await out_by(Vector2(0, -1), 900.0)
+
+func then_north() -> void:
+	_state("north")
+	want(Waters.now == "north", "he is in the north: %s" % Waters.now)
+	await secs(3.0)
+	await eye("mist_north")
+	await secs(4.0)
+	await eye("landfall_north")
+	say("   he follows " + followed())
+	await hints(3)
+	await panel(KEY_M, "map")
+	await sail(20.0, 130.0, 25.0, 600.0)
+	await eye("fjord")
+	await sail(12.0, 60.0, 14.0, 240.0)
+	await eye("skuggaby_sea")
+	await ashore()
+	await secs(2.0)
+	await eye("skuggaby")
+	await meet("Grima", 300.0)
+	await secs(3.0)
+	say("   he follows " + followed())
+	await hints(3)
+	await meet("Grima")
+	marks_()
+	await chat(3)
+	await panel(KEY_M, "map")
+
+## Into the hall under the hill, by its own mouth.
+func below(on: bool) -> bool:
+	var m: Dictionary = Data.home().mouth
+	if on: await walk(m.out.x, m.out.z, 2.0, 200.0, false)
+	else: await under(Cave.AT.x, Cave.AT.y, 2.0)
+	await secs(0.5)
+	say("   at the mouth: " + label())
+	await eye("mouth")
+	if Cave.inside() != on: tap(KEY_E)
+	return want(await until(func(): return Cave.inside() == on and UI.fading == null, 20.0), "under the mountain" if on else "out in the snow")
+
+func leg_below() -> void:
+	if not await below(true): return
+	await secs(2.0)
+	await eye("warmhall_first")
+	var q: Variant = Folk.by_name("Mosa")
+	say("   Mosa is at %s" % [[q.x, q.z] if q else null])
+	if q: await under(q.x, q.z, 2.4)
+	await eye("mosa")
+	await meet("Mosa", 60.0)
+	await secs(2.0)
+	say("   he follows " + followed())
+	await hints(3)
+	await meet("Mosa", 60.0)
+	say("   apples %d, copper ore %d; he follows %s" % [Play.count("apple"), Play.count("copperOre"), followed()])
+	await below(false)
