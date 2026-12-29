@@ -25,21 +25,23 @@ func play() -> void:
 	var legs := int(main.args.get("legs", "10"))
 	var net: Net = Wits.net
 	for m: RaidMen in Raid.men.duplicate(): Beasts.gone(m.b)
+	for b: Dictionary in WaysIn.bars.duplicate(): WaysIn.unbar(b)
 	# where they may be sent: inside every house, before every door, and round about
 	var spots := []
 	var rooms := 0
 	var shut := []
 	for r: Dictionary in Houses.rooms:
-		if absf(r.x0 - Grounds.at.x) > 130.0 or absf(r.z0 - Grounds.at.y) > 130.0: continue
+		if absf(r.x0 - g.x) > 95.0 or absf(r.z0 - g.y) > 95.0: continue
 		rooms += 1
+		if net.at((r.x0 + r.x1) / 2.0, (r.z0 + r.z1) / 2.0) < 0: continue
 		var k := net.near((r.x0 + r.x1) / 2.0, (r.z0 + r.z1) / 2.0, 2.5)
 		if k >= 0 and Houses.room_at(net.place(k).x, net.place(k).y) != null: spots.append(net.place(k))
-		else: shut.append((r.get("lot") if r.get("lot") else {}).get("id", "?"))
+		else: shut.append("%s %.1f, %.1f" % [(r.get("lot") if r.get("lot") else {}).get("id", "?"), (r.x0 + r.x1) / 2.0 - g.x, (r.z0 + r.z1) / 2.0 - g.y])
 	say("%d rooms, %d of them can be walked into; shut: %s" % [rooms, spots.size(), shut])
 	want(spots.size() >= rooms - 1, "their houses are open to them")
 	var inside := spots.size()
 	for i in 40:
-		var k := net.near(Grounds.at.x + randf_range(-40, 40), Grounds.at.y + randf_range(-30, 45), 2.0)
+		var k := net.near(g.x + randf_range(-40, 40), g.y + randf_range(-30, 45), 2.0)
 		if k >= 0: spots.append(net.place(k))
 	var W := []
 	for i in n:
@@ -50,7 +52,7 @@ func play() -> void:
 		var w := Walker.new(b)
 		w.spots = spots
 		W.append(w)
-	main.hero.place(Grounds.spot(RaidGround.P.land[0], RaidGround.P.land[1]), PI)
+	main.hero.place(RaidLoot.ship.at, PI)
 	var t := 0.0
 	while t < 400.0 and W.any(func(w: Walker) -> bool: return w.legs + w.lost.size() < legs):
 		await step(4)
@@ -63,6 +65,6 @@ func play() -> void:
 		lost.append_array(w.lost)
 		again += w.stuck_n
 	say("%d men in %.0f s: %d ways walked, %d not come to, %d times one had to look for another way" % [n, t, done, lost.size(), again])
-	for q: Array in lost.slice(0, 8): say("   from %.1f, %.1f to %.1f, %.1f; stood at %.1f, %.1f" % [q[0].x - Grounds.at.x, q[0].y - Grounds.at.y, q[1].x - Grounds.at.x, q[1].y - Grounds.at.y, q[2].x - Grounds.at.x, q[2].y - Grounds.at.y])
+	for q: Array in lost.slice(0, 8): say("   from %.1f, %.1f to %.1f, %.1f; stood at %.1f, %.1f" % [q[0].x - g.x, q[0].y - g.y, q[1].x - g.x, q[1].y - g.y, q[2].x - g.x, q[2].y - g.y])
 	want(lost.size() <= done * 0.01, "they come where they are sent")
 	want(again <= done * 0.05, "without standing against a wall")

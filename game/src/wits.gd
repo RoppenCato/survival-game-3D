@@ -91,6 +91,28 @@ func at_him(dt: float) -> Array:
 	var m := Foes.mind(b, dt, foe, crowd())
 	return [0.0, b.yaw, 0.0] if m.is_empty() else m
 
+## Fights from a place he keeps, his shield up, and does not run after anybody. at: where it is; way: how they all look there.
+func keeps(at: Vector2, way: float, dt: float) -> Array:
+	var off := here().distance_to(at)
+	var free: bool = b.st == "graze" or b.st == "close" or b.st == "rouse"
+	if free and off > 1.3:
+		b.st = "close"
+		return walk(at, b.K.run, dt, 0.4)
+	var m := [0.0, atan2(foe.p.x - b.p.x, foe.p.z - b.p.z) if b.td < 6.0 else way, 5.0]
+	if free and b.td > 3.4:
+		b.st = "close"
+		b.no_up -= dt
+		b.cd = minf(b.cd, 0.4)
+		if off > 0.3: m = [1.4, atan2(at.x - b.p.x, at.y - b.p.z), 6.0]
+	else:
+		m = Foes.mind(b, dt, foe, crowd())
+		if m.is_empty(): m = [0.0, b.yaw, 0.0]
+		if b.st == "close":
+			b.side = 0.0
+			if m[0] > 0.0 and off > 0.8: m[0] = 0.0
+	if b.st == "close" and b.K.has("block") and b.no_up <= 0.0: b.up = maxf(b.up, 0.3)
+	return m
+
 var _open := true
 var _ask := 0.0
 ## Whether he could go straight there; asked five times a second.

@@ -30,25 +30,44 @@ static func bar(x: float, z: float, kind := "bar") -> Variant:
 	d.want = false
 	d.open = 0.0
 	Village.it._hang(d)
-	var b := {"k": "door", "kind": kind, "d": d, "x": d.x, "y": d.y, "z": d.z, "r": 0.10, "hp": HOLDS[kind], "max": HOLDS[kind], "marks": [], "off": false,
-		"wall": [d.x - 0.56, d.z, d.x + 0.56, d.z, 0.12, d.y + 2.6, d.y - 0.6, 0.0], "room": Houses.room_at(d.x, d.z - 0.9)}
+	var o := Vector2(sin(d.a), cos(d.a))
+	var s := Vector2(cos(d.a), -sin(d.a)) * 0.56
+	var b := {"k": "door", "kind": kind, "d": d, "x": d.x, "y": d.y, "z": d.z, "a": d.a, "r": 0.10, "hp": HOLDS[kind], "max": HOLDS[kind], "marks": [], "off": false,
+		"wall": [d.x - s.x, d.z - s.y, d.x + s.x, d.z + s.y, 0.12, d.y + 2.6, d.y - 0.6, 0.0], "room": Houses.room_at(d.x - o.x * 0.9, d.z - o.y * 0.9)}
 	Things.add_wall(b.wall)
 	bars.append(b)
-	_shut(Vector2(d.x, d.z), true)
+	_shut(b, true)
 	return b
 
+## A place by a door or a gate as it lies turned: so far across it, so far out from it.
+static func by(b: Dictionary, across: float, out: float) -> Vector2:
+	var a: float = b.a
+	return Vector2(b.x + cos(a) * across + sin(a) * out, b.z - sin(a) * across + cos(a) * out)
+## How far out from it somebody stands; less than nought: within.
+static func out_of(b: Dictionary, x: float, z: float) -> float: return (x - b.x) * sin(b.a) + (z - b.z) * cos(b.a)
+
 ## The people of the place know that they cannot go through there, and when they can again.
-static func _shut(at: Vector2, on: bool, half := 0.12) -> void:
+static func _shut(b: Dictionary, on: bool) -> void:
 	var net: Net = Wits.net
 	if net == null: return
+	var half: float = 0.12 if b.d else b.w / 2.0
 	var x := -half
 	while x <= half + 0.01:
 		for n in 5:
-			var k := net.at(at.x + x, at.y - 0.4 + n * 0.2)
+			var p := by(b, x, -0.4 + n * 0.2)
+			var k := net.at(p.x, p.y)
 			if k < 0: continue
 			net.free[k] = 0 if on else 1
 			net.grid.set_point_solid(Vector2i(k % net.w, k / net.w), on)
 		x += 0.24
+
+## Broken in some days ago, and nobody has mended it yet: the leaf stands leaned aside.
+static func off_already(x: float, z: float) -> void:
+	for d in Village.doors:
+		if Vector2(d.x - x, d.z - z).length() > 0.5 or d.held == "gone": continue
+		d.held = "gone"
+		d.open = 1.0
+		Village.it._hang(d)
 
 ## Lifted: it is a door like others from then on.
 static func unbar(b: Dictionary) -> void:
@@ -61,7 +80,7 @@ static func _away(b: Dictionary) -> void:
 	b.off = true
 	bars.erase(b)
 	if b.wall: Things.drop_wall(b.wall)
-	_shut(Vector2(b.x, b.z), false, 0.12 if b.d else 1.4)
+	_shut(b, false)
 
 ## The bar whose room somebody stands in, or null: he can lift it, she can sit behind it.
 static func of_room(x: float, z: float) -> Variant:
@@ -90,10 +109,12 @@ static func beat(b: Dictionary, k: float, from: Vector3) -> void:
 	if b.off: return
 	var was: float = b.hp / b.max
 	b.hp -= k
-	var side := signf(from.z - b.z) if absf(from.z - b.z) > 0.05 else 1.0
-	var at := Vector3(b.x + randf_range(-0.25, 0.25), b.y + randf_range(1.0, 1.5), b.z + side * 0.12)
+	var side := 1.0 if out_of(b, from.x, from.z) >= 0.0 else -1.0
+	var p := by(b, randf_range(-0.25, 0.25), side * 0.12)
+	var way := by(b, 0.0, side) - Vector2(b.x, b.z)
+	var at := Vector3(p.x, b.y + randf_range(1.0, 1.5), p.y)
 	Snd.at("ram_hit" if k > 3.0 else "door_hit", at, 1.0 if k >= 0.6 else 0.7, randf_range(0.94, 1.06))
-	Bits.burst("chip", at, int(5 + 9 * minf(k, 2.0)), 0.05, 1.0, Vector3(0, 0.6, side * 2.0))
+	Bits.burst("chip", at, int(5 + 9 * minf(k, 2.0)), 0.05, 1.0, Vector3(way.x * 2.0, 0.6, way.y * 2.0))
 	Raid.noise(at, "door" if k >= 0.6 else "clash")
 	var now: float = b.hp / b.max
 	if now <= 0.0: _gives(b, side)
@@ -105,8 +126,9 @@ static func _mark(b: Dictionary, side: float, worn: float) -> void:
 	m.mesh = _hole(b.marks.size(), 0.16 + 0.42 * worn)
 	m.material_override = Main.it.things.mats.held
 	Main.it.add_child(m)
-	m.position = Vector3(b.x + [-0.05, 0.12, -0.16][b.marks.size() % 3], b.y + 1.22, b.z + side * (0.10 if b.d else 0.16))
-	if side < 0.0: m.rotation.y = PI
+	var p := by(b, [-0.05, 0.12, -0.16][b.marks.size() % 3], side * (0.10 if b.d else 0.16))
+	m.position = Vector3(p.x, b.y + 1.22, p.y)
+	m.rotation.y = b.a + (PI if side < 0.0 else 0.0)
 	b.marks.append(m)
 
 ## A ragged hole along the grain with pale split wood round it.
@@ -145,17 +167,18 @@ static func _gives(b: Dictionary, side: float) -> void:
 	_away(b)
 	var at := Vector3(b.x, b.y + 1.0, b.z)
 	Snd.at("gate_break" if b.kind == "gate" else "door_break", at, 1.2)
-	Bits.burst("chip", at, 34, 0.5, 1.4, Vector3(0, 1.0, -side * 2.5))
-	Bits.burst("dust", at, 10, 0.5, 1.0, Vector3(0, 0.2, -side))
+	var way := by(b, 0.0, -side) - Vector2(b.x, b.z)
+	Bits.burst("chip", at, 34, 0.5, 1.4, Vector3(way.x * 2.5, 1.0, way.y * 2.5))
+	Bits.burst("dust", at, 10, 0.5, 1.0, Vector3(way.x, 0.2, way.y))
 	if b.d:
 		var d: Village.Door = b.d
 		d.held = "gone"
 		d.open = 1.0
 		# the leaf lies on the floor within, thrown the way of the blow
 		var X: Transform3D = d.shut
-		var flat := Basis(Vector3.RIGHT, -side * (PI / 2.0 - 0.05)) * X.basis
-		Things.it.move_thing(["bLeaf_1", d.n], Transform3D(Basis(Vector3.UP, 0.22 * side) * flat, X.origin + Vector3(0.05, 0.07 - 0.0, -side * 0.35)))
-	for l: Node3D in b.get("leaves", []): RaidWall.leaf_falls(l, side)
+		var flat := Basis(Vector3(cos(d.a), 0, -sin(d.a)), -side * (PI / 2.0 - 0.05)) * X.basis
+		Things.it.move_thing(d.q, Transform3D(Basis(Vector3.UP, 0.22 * side) * flat, X.origin + Vector3(way.x * 0.35, 0.07, way.y * 0.35)))
+	for l: Node3D in b.get("leaves", []): RaidWall.leaf_falls(l, side, b.a)
 	Raid.broken(b)
 
 # ---------------------------------------------------------------- a blade through the crack

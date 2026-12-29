@@ -11,7 +11,7 @@ const LEAPS := 6.5                ## metres to another house, by night wind and 
 const MOST := 26                  ## flames seen at once
 const DOUSE := 2.2                ## seconds one pair of hands takes to a piece
 
-## A house with a thatch: {room, box, at, pieces: [{g, p, t: how long it has burned or -1, next, gone, fl: its flame}], on, t, light, smoke, told}
+## A house with a thatch: {room, box (as the house lies, before it is turned: Houses.into), at, pieces: [{g, p, t: how long it has burned or -1, next, gone, fl: its flame}], on, t, light, smoke, told}
 static var roofs: Array = []
 static var _torch := {}           ## the one in the air: {node, a, b, t, roof}
 static var _acc := 0.0
@@ -35,7 +35,7 @@ static func learn(at: Vector2, r: float) -> void:
 		var a := g * 16
 		var p := Vector3(Things.raw[a + 9], Things.raw[a + 10], Things.raw[a + 11])
 		for q: Dictionary in by:
-			if not by[q].box.has_point(Vector2(p.x, p.z)): continue
+			if not by[q].box.has_point(Houses.into(q, p.x, p.z)): continue
 			by[q].pieces.append({"g": g, "p": p, "t": -1.0, "next": 0.0, "gone": false, "fl": null, "ridge": n.begins_with("bRidge")})
 			break
 	for q: Dictionary in by:
@@ -64,7 +64,7 @@ static func nearest(at: Vector2, far := 45.0) -> Variant:
 static func stand(r: Dictionary, i: int) -> Vector2:
 	var b: Rect2 = r.box
 	var south := i % 3 != 2
-	return Vector2(lerpf(b.position.x + 0.6, b.end.x - 0.6, fmod(0.21 + i * 0.38, 1.0)), b.end.y + 0.5 if south else b.position.y - 0.5)
+	return Houses.out_of(r.room, lerpf(b.position.x + 0.6, b.end.x - 0.6, fmod(0.21 + i * 0.38, 1.0)), b.end.y + 0.5 if south else b.position.y - 0.5)
 
 ## One pair of hands at work on it for so long.
 static func douse(r: Dictionary, at: Vector2, dt: float) -> void:
@@ -93,7 +93,8 @@ static func what(add: Callable, p: Vector3) -> void:
 	for r: Dictionary in roofs:
 		if r.on: continue
 		var b: Rect2 = r.box
-		var e := Vector2(clampf(p.x, b.position.x, b.end.x), clampf(p.z, b.position.y, b.end.y))
+		var q := Houses.into(r.room, p.x, p.z)
+		var e := Houses.out_of(r.room, clampf(q.x, b.position.x, b.end.x), clampf(q.y, b.position.y, b.end.y))
 		var d := e.distance_to(Vector2(p.x, p.z))
 		if d > 4.0 or Houses.room_at(p.x, p.z) != null: continue
 		if absf(angle_difference(yaw, atan2(r.at.x - p.x, r.at.z - p.z))) > 1.0: continue
@@ -199,8 +200,8 @@ static func _burn(r: Dictionary, s: float, rain: float) -> void:
 static func _leap(r: Dictionary) -> void:
 	for o: Dictionary in roofs:
 		if o.on or is_same(o, r): continue
-		var a: Rect2 = r.box
-		var b: Rect2 = o.box
+		var a := Houses.box(r.room).grow(1.3)
+		var b := Houses.box(o.room).grow(1.3)
 		var e := Vector2(maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x)), maxf(0.0, maxf(b.position.y - a.end.y, a.position.y - b.end.y)))
 		if e.length() < LEAPS - 2.6:
 			light(o, _piece_near(o, r.at))
@@ -255,7 +256,9 @@ static func _ribs(r: Dictionary) -> void:
 		if i % 5 != 3: W.log(at.call(u, hi, y0), at.call(u, m, y1), 0.07, 0.055, c, 0.0, 6)
 	W.log(at.call(from, m, y1), at.call(to, m, y1), 0.08, 0.07, c, 0.0, 6)
 	r.ribs = W.node()
-	if r.ribs.get_parent() == null: Main.it.add_child(r.ribs)
+	if q.has("a"):      # made as the house lies before it is turned, and turned with it
+		var c0 := Vector3((q.x0 + q.x1) / 2.0, 0, (q.z0 + q.z1) / 2.0)
+		r.ribs.transform = Transform3D(Basis(Vector3.UP, q.a), c0) * Transform3D(Basis.IDENTITY, -c0)
 
 static func _out(r: Dictionary) -> void:
 	r.on = false

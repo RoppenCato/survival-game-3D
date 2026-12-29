@@ -1058,7 +1058,7 @@ func _face(dt: float) -> void:
 	m.set_blend_shape_value(2, _grit)
 	var t: Variant = one.get("track")
 	var T := Strokes.TRACK
-	var k := "fist" if rung and climbs or heavy else "open" if swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
+	var k := "fist" if rung and climbs or heavy and RaidLoot.held() == null else "open" if heavy or swim or t != null and (t == T.pick or t == T.eat or t == T.eatL) else "loose"
 	grasp("R", k)
 	grasp("L", k)
 

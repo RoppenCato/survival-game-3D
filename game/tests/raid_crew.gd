@@ -6,12 +6,11 @@ func far() -> float:
 	return m
 
 func play() -> void:
-	var g := Grounds.at
 	want(Fellow.crew.size() == 5 and Hird.along().size() == 0, "five came along: " + str(Fellow.crew.map(func(f: Fellow) -> String: return f.name_)))
 	await secs(1.0)
 	await pic("crew_ship", {"yaw": 0.5, "dist": 8.0})
 	# they go with him
-	await go(g.x + 5.0, g.y + 44.0, 1.0)
+	await go(g.x - 14.0, g.y + 48.0, 1.0)
 	await secs(2.0)
 	want(far() < 9.0, "they come along: %.1f m" % far())
 	await pic("crew_goes", {"dist": 7.0})
@@ -21,9 +20,9 @@ func play() -> void:
 	want(in_way.is_empty(), "nobody stands between him and the eye: %s" % str(in_way.map(func(f: Fellow) -> Array: return [f.name_, f.here() - Vector2(h().p.x, h().p.z), f.goal - f.here(), f.b.v, f.foe])))
 	# hold
 	Fellow.tell("hold")
-	await go(g.x + 5.0, g.y + 52.0, 1.0)
+	await go(g.x - 14.0, g.y + 57.0, 1.0)
 	await secs(3.0)
-	want(Fellow.crew.all(func(f: Fellow) -> bool: return f.here().distance_to(Vector2(g.x + 5.0, g.y + 44.0)) < 8.0), "told to hold they stay")
+	want(Fellow.crew.all(func(f: Fellow) -> bool: return f.here().distance_to(Vector2(g.x - 14.0, g.y + 48.0)) < 8.0), "told to hold they stay")
 	# at them
 	Fellow.tell("charge")
 	var t := 0.0
@@ -40,7 +39,7 @@ func play() -> void:
 	want(Fellow.standing().size() == 5, "who lay is up again when it is over")
 	# the door of the storehouse
 	Fellow.tell("with")
-	tp(g.x + 22.0, g.y - 4.0, g.x + 24.0, g.y - 14.0)
+	tp(g.x + 18.0, g.y - 12.0, g.x + 20.0, g.y - 21.0)
 	await secs(6.0)
 	await pic("crew_with", {"dist": 8.0})
 	Fellow.tell("door")
@@ -51,7 +50,9 @@ func play() -> void:
 		await step(4)
 		t += F * 4
 		if absf(t - 12.0) < 0.05:
-			main.hero.place(Vector3(d.x + 5.0, d.y, d.z + 5.0), -2.3)
+			var side := WaysIn.by(d, 5.5, 4.0)
+			main.hero.place(Vector3(side.x, d.y, side.y), atan2(d.x - side.x, d.z - side.y))
+			main.view.yaw = h().yaw
 			await pic("crew_ram", {"dist": 5.0, "yaw": 0.0, "pitch": 0.3})
 	want(d.off, "they broke it in %.0f s" % t)
 	if not d.off: say("the door at %s kind %s hp %.1f room %s; they: %s" % [Vector2(d.x, d.z) - g, d.kind, d.hp, d.room != null, str(Fellow.crew.map(func(f: Fellow) -> Array: return [f.name_, f.here() - Vector2(d.x, d.z), f.b.st, f.foe, f.b.v, f.stuck_n]))])
@@ -79,14 +80,50 @@ func play() -> void:
 	await secs(1.5)
 	want(f.mood == "well" and f.b.alive and f.b.hp < f.b.most * 0.6, "and is on his feet again, sore: %.0f" % f.b.hp)
 	Beasts.gone(v.b)
+	# the word that needs three shields
+	await secs(5.0)
+	Fellow.tell("with")
+	tp(g.x - 14.0, g.y + 40.0, g.x - 14.0, g.y + 10.0)
+	await secs(4.0)
+	want(Fellow.words().has("wall"), "with three shields there is one word more")
+	await secs(8.0)
+	Fellow.tell("wall")
+	await secs(4.0)
+	var off := func() -> float: return FellowWall.men.map(func(q: Fellow) -> float: return q.here().distance_to(FellowWall.place(q))).max()
+	want(FellowWall.state == "stands" and FellowWall.men.size() >= 3 and off.call() < 0.5, "%d of them stand shoulder to shoulder: %.2f m off at the most" % [FellowWall.men.size(), off.call()])
+	await pic("crew_wall", {"dist": 6.0, "yaw": 2.6, "pitch": 0.2})
+	await pic("crew_wall_back", {"dist": 6.0})
+	var hp: float = Play.S.hp
+	var a := Raid.man("archer", g.x - 14.0, g.y + 22.0, {})
+	a.rouse_him(true)
+	var v2 := Raid.man("axeman", g.x - 13.0, g.y + 27.0, {})
+	v2.rouse_him(true)
+	await secs(9.0)
+	want(Play.S.hp >= hp - 1.0, "arrows and an axe do not come to him behind it: %.0f of %.0f" % [Play.S.hp, hp])
+	await pic("crew_wall_fight", {"dist": 6.0, "yaw": 0.6, "pitch": 0.3})
+	for q: RaidMen in [a, v2]: if is_instance_valid(q.b): Beasts.gone(q.b)
+	hands_walk(true)
+	key(KEY_W, true)
+	await secs(4.0)
+	key(KEY_W, false)
+	hands_walk(false)
+	want(FellowWall.state != "" and off.call() < 0.9, "it goes with him: %s, %.2f m off" % [FellowWall.state, off.call() if FellowWall.men.size() else 9.0])
+	key(KEY_SHIFT, true)
+	key(KEY_W, true)
+	await secs(2.0)
+	key(KEY_W, false)
+	key(KEY_SHIFT, false)
+	want(FellowWall.state == "" and Fellow.order.k == "with", "and opens when he runs")
 	# he falls, and wakes at the ship
 	RaidLoot.got = {"silver": 5}
 	Play.give("silver", 5)
 	var had := Play.count("silver")
-	tp(g.x, g.y, g.x, g.y - 3.0)
+	tp(g.x, g.y + 8.0, g.x, g.y + 3.0)
 	Play.die()
 	await secs(8.0)
 	want(not h().down and h().p.distance_to(RaidLoot.ship.at) < 6.0, "his fellows brought him to the ship")
 	want(Play.count("silver") == had - 5 and RaidLoot.got.is_empty(), "what he had on him from here is gone: %d of %d" % [Play.count("silver"), had])
 	Raid.away()
 	want(Raid.last.how == "away" and Raid.last.lost.is_empty(), "and home, all of them: %s" % Raid.last)
+
+func hands_walk(on: bool) -> void: main.hands.walk_on = on

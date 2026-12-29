@@ -51,7 +51,7 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			var k := j * w + i
 			if maxf(absf(y[k + 1] - y[k - 1]), absf(y[k + w] - y[k - w])) > 1.0: free[k] = 0
 	for q: Array in walls:
-		if q[6] < Land.high_on(l, q[0], q[1]) + 1.6: _bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30)
+		if q[6] < Land.high_on(l, q[0], q[1]) + 1.6: _bar(Vector2(q[0], q[1]), Vector2(q[2], q[3]), q[4] + 0.30, q[4] > 1.0)
 	for q: Array in solids: _bar(Vector2(q[0], q[1]), Vector2(q[0], q[1]), q[2] + 0.30)
 	for s: Dictionary in slabs:
 		if s.get("bench") and s.has("a"): _bench(s)
@@ -112,11 +112,16 @@ func _shut_in(from: int) -> void:
 				todo.append(q)
 	free = there
 
-func _bar(a: Vector2, b: Vector2, r: float) -> void:
+## flat: a wall of stone two metres thick ends straight, and the way through a gate in it is as wide as it looks.
+func _bar(a: Vector2, b: Vector2, r: float, flat := false) -> void:
+	var u := (b - a).normalized()
+	var long := a.distance_to(b)
 	for j in range(maxi(0, floori((minf(a.y, b.y) - r - z0) / C)), mini(h, ceili((maxf(a.y, b.y) + r - z0) / C) + 1)):
 		for i in range(maxi(0, floori((minf(a.x, b.x) - r - x0) / C)), mini(w, ceili((maxf(a.x, b.x) + r - x0) / C) + 1)):
 			var p := Vector2(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C)
-			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < r: free[j * w + i] = 0
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) >= r: continue
+			if flat and ((p - a).dot(u) < -0.3 or (p - a).dot(u) > long + 0.3): continue
+			free[j * w + i] = 0
 
 ## The number of the square at a place; -1 outside.
 func at(x: float, z: float) -> int:

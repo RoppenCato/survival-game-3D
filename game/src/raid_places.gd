@@ -1,162 +1,49 @@
 class_name RaidPlaces
 extends RefCounted
-## The guarded places as plain data: what stands there, who guards it, what it has. Names are Lorne, LD's (game/text/waters.json, places). All lengths in metres from the middle of the place; z grows to the south.
-##   shore [across, along]: how far the land reaches; level: how high its flat lies; hills [[x, z, r, high]]
-##   houses [[which of home water's rooms it is built after, x, z]]: every one is entered from the south (Robin, 2026-11-15)
-##   men [{k: kind, x, z, face, round, asleep}], night: the same by night, if they stand otherwise; plan: hunt, hall, gate, with gather [x, z]
-##   chests [{x, z, label, in: {it: n}, hidden}]: small things for the bag; great [[RaidLoot.GREAT, x, z, turn]]: what is carried to the ship
-##   hides [[x, z, label]] and hoard [silver, in how many of them]: where something may be hidden, rolled anew for every raid
-##   walls, gates, towers, banks, boom: src/raid_wall.gd; props, fences, fields, sheep, graves: src/raid_dress.gd; dogs [[x, z, face]]; help {after, from, men}: who comes over the hill so long after the cry
-##   woods: how many trees; clear [[x, z, r]]: where none stand; land [x, z, face]: where his ship lies; back [x, z, face]: how he comes by land
-const ALL := {
-	"skarvey": {"rung": 1, "side": 192, "shore": [58.0, 50.0], "level": 1.9, "seed": 3,
-		"hills": [[-26.0, -20.0, 22.0, 4.5]],
-		"houses": [[27, 6.0, -8.0], [1, -4.5, -11.0]],
-		"woods": 34, "clear": [[4.0, -4.0, 17.0], [0.0, 30.0, 12.0]],
-		"land": [0.0, 41.0, PI], "back": [-34.0, 14.0, 2.0],
-		"plan": "hunt", "wealth": 12, "fits": 0,
-		"chests": [{"x": 8.0, "z": -10.5, "label": "Open the chest", "in": {"silver": 3, "leather": 2}}],
-		"great": [["barrel", -3.4, -9.6, 0.4]],
-		"men": [{"k": "axeman", "x": 2.0, "z": 2.0, "face": 0.3, "round": [[2.0, 2.0], [-8.0, -3.0], [13.0, -2.0]]}],
-		"night": [{"k": "axeman", "x": 5.0, "z": 0.0, "face": 0.0}]},
-	# "Eight houses and an eel barrel" (line.south.raids): one silver spoon between them, and they hide it in the barrel
-	"skarvik": {"rung": 2, "side": 256, "shore": [84.0, 66.0], "level": 2.0, "seed": 11,
-		"hills": [[-48.0, -28.0, 24.0, 5.0], [52.0, -30.0, 18.0, 3.0]],
-		"houses": [[6, -12.0, -12.0], [27, 14.0, -10.0], [12, -2.0, 12.0], [16, -26.0, 10.0], [1, 3.0, -14.5], [3, 25.0, 6.0], [8, 24.0, -16.0], [18, 14.0, 24.0]],
-		"woods": 46, "clear": [[0.0, 0.0, 34.0], [0.0, 46.0, 16.0]], "middle": [6.0, 2.0],
-		"land": [4.0, 56.0, PI], "back": [-58.0, 6.0, 1.6],
-		"plan": "hunt", "wealth": 35, "fits": 0,
-		"chests": [{"x": 25.0, "z": 5.0, "label": "Feel in the eel barrel", "in": {"silver": 9}, "hidden": true}, {"x": -12.0, "z": -13.5, "label": "Open the chest", "in": {"silver": 4, "salt": 1}}],
-		"great": [["barrel", 3.0, -14.8, 0.2], ["sack", 24.0, -15.5, 1.1], ["barrel", 25.8, 7.0, 2.0]],
-		"men": [{"k": "farmer", "x": 4.0, "z": 3.0, "face": 0.0, "round": [[4.0, 3.0], [-8.0, 2.0], [-16.0, 18.0], [8.0, 18.0]]}, {"k": "axeman", "x": 18.0, "z": 1.0, "face": 0.5},
-			{"k": "spearman", "x": 6.0, "z": 32.0, "face": 0.0}],
-		"night": [{"k": "farmer", "x": 4.0, "z": 3.0, "face": 0.0, "round": [[4.0, 3.0], [18.0, 1.0], [8.0, 18.0]]}, {"k": "axeman", "x": -2.0, "z": 11.0, "asleep": true}, {"k": "spearman", "x": -26.0, "z": 9.0, "asleep": true}],
-		"folk": [{"x": 20.0, "z": 9.0, "woman": true, "work": "interact", "temper": "home"}, {"x": -10.0, "z": -5.0, "work": "chop", "temper": "fork"}, {"x": 1.0, "z": 18.0, "woman": true, "temper": "away", "round": [[1.0, 18.0], [10.0, 8.0]]}],
-		"folk_night": [{"x": -12.0, "z": -12.0, "woman": true, "asleep": true, "temper": "home"}, {"x": -10.0, "z": -12.0, "asleep": true, "temper": "fork"}, {"x": 14.0, "z": 24.0, "woman": true, "asleep": true, "temper": "away"}],
-		"bars": [[24.0, -14.0, "lock"], [-12.0, -7.0, "bar", "night"]], "refuge": [[-52.0, -20.0], [54.0, -22.0], [-50.0, 24.0]]},
-	# "The fattest sheep in the south, and a full smokehouse"; "dogs over its silver" (Lorne, LD). By night the men sleep and the dogs do not.
-	"alderholt": {"rung": 3, "side": 320, "shore": [104.0, 78.0], "level": 2.4, "seed": 21,
-		"hills": [[-62.0, -26.0, 28.0, 7.0], [58.0, -34.0, 24.0, 4.0], [70.0, 24.0, 18.0, 2.5]],
-		"houses": [[21, 0.0, -14.0], [4, -24.0, -8.0], [12, -20.0, 16.0], [3, 16.0, -14.0], [7, 46.0, 10.0]],
-		"woods": 70, "clear": [[0.0, 2.0, 42.0], [44.0, 10.0, 12.0], [6.0, 56.0, 15.0]], "middle": [2.0, 1.0],
-		"land": [8.0, 66.0, PI], "back": [-72.0, 14.0, 1.5],
-		"plan": "hunt", "wealth": 55, "fits": 2,
-		"props": [["haystack_1", -34.0, 2.0, 0.6, 1.5], ["haystack_1", -36.5, 7.0, 2.0, 1.5], ["hayRack", 18.0, 14.0, 0.2, 0.8], ["trough", 26.0, 12.0, 1.2, 0.4], ["cart", -10.0, 2.0, 0.8, 0.9], ["woodpile", 9.5, -8.4, 0.0, 0.7], ["choppingBlock", 11.5, -6.6, 0.0, 0.35],
-			["well", 4.0, 6.0, 0.3, 1.0], ["dryingRack", 40.5, 14.0, 0.4, 0.5], ["fishRack", 40.0, 5.0, 1.5, 0.8], ["woodpile", 49.4, 11.5, 1.57, 0.7], ["scarecrow", -8.0, 30.0, 0.2, 0.2], ["beeSkeps", -13.0, 8.0, 0.0, 0.6], ["logSeat", 0.5, 2.5, 1.0, 0.4], ["campfire_base", 2.0, 0.6, 0.0, 0.5]],
-		"fences": [[[12.0, 6.0], [24.0, 5.0], [33.0, 9.0], [34.0, 20.0], [26.0, 26.0], [14.0, 24.0], [11.0, 16.0]], [[-16.0, 26.0], [-14.0, 38.0], [0.0, 40.0], [3.0, 27.0]]],
-		"fields": [[-6.5, 33.0, 13.0, 9.0]],
-		"sheep": [[18.0, 12.0], [22.0, 18.0], [27.0, 14.0], [20.0, 21.0], [29.0, 19.0]],
-		"dogs": [[5.5, -8.2, 0.3], [9.5, 12.0, 1.2]],
-		"chests": [{"x": 5.2, "z": -16.8, "label": "Open the chest", "in": {"silver": 13, "salt": 2}}],
-		"hides": [[-5.0, -11.2, "Feel under the straw"], [-22.0, 12.4, "Look behind the bed"], [-10.4, 1.2, "Look under the cart's boards"], [-13.0, 7.2, "Lift the empty skep"]], "hoard": [4, 2],
-		"great": [["sack", 15.6, -14.8, 0.3], ["ham", 45.4, 9.4, 0.4], ["ham", 46.8, 8.6, 1.4], ["barrel", 47.2, 10.6, 0.0], ["sack", -25.0, -10.0, 0.9]],
-		"men": [{"k": "farmer", "x": -3.0, "z": -6.0, "face": 0.2, "round": [[-3.0, -6.0], [-20.0, 0.0], [-12.0, 24.0], [6.0, 14.0]]}, {"k": "axeman", "x": 8.0, "z": -7.0, "face": 0.0}, {"k": "spearman", "x": 38.0, "z": 12.0, "face": 0.4, "round": [[38.0, 12.0], [44.0, 18.0], [52.0, 8.0]]},
-			{"k": "axeman", "x": 8.0, "z": 40.0, "face": 0.0, "round": [[8.0, 40.0], [28.0, 34.0]]}],
-		"night": [{"k": "axeman", "x": 2.0, "z": 3.0, "face": 0.2, "round": [[2.0, 3.0], [12.0, -6.0]]}, {"k": "farmer", "x": -5.0, "z": -15.0, "asleep": true}, {"k": "spearman", "x": -22.0, "z": 13.0, "asleep": true}, {"k": "axeman", "x": -18.0, "z": 13.0, "asleep": true}],
-		"folk": [{"x": 14.0, "z": -9.0, "woman": true, "temper": "home", "name": "wulfrun"}, {"x": -12.0, "z": 31.0, "temper": "away"}, {"x": 24.0, "z": 9.0, "woman": true, "temper": "away"}],
-		"folk_night": [{"x": 5.0, "z": -15.0, "woman": true, "asleep": true, "temper": "home"}, {"x": -5.0, "z": -13.0, "asleep": true, "temper": "fork"}],
-		"bars": [[4.0, -10.0, "bar", "night"], [47.0, 12.0, "lock"]], "refuge": [[-70.0, -22.0], [66.0, -30.0], [-40.0, 44.0]]},
-	# "Silver on the altar, and nobody at the door"; never locked; a cellar. Those from over the hill come to the cry, three minutes later.
-	"kirkholm": {"rung": 4, "side": 256, "shore": [82.0, 72.0], "level": 3.0, "seed": 34, "cliff": 0.55,
-		"hills": [[-44.0, -34.0, 30.0, 6.0], [30.0, -40.0, 24.0, 3.0]],
-		"houses": [[14, 0.0, -12.0, "church"], [27, 22.0, 2.0], [1, 21.0, -14.0]],
-		"woods": 40, "clear": [[4.0, -4.0, 32.0], [0.0, 48.0, 14.0]], "middle": [2.0, 3.0],
-		"land": [2.0, 62.0, PI], "back": [-50.0, 20.0, 1.9],
-		"plan": "hunt", "wealth": 80, "fits": 2,
-		"props": [["kitchenPlot", 28.5, -1.0, 0.0, 0.9], ["kitchenPlot", 28.5, 3.5, 0.0, 0.9], ["beeSkeps", 13.0, -20.0, 0.0, 0.6], ["well", 14.0, 8.0, 0.0, 1.0], ["logSeat", 9.0, 0.0, 0.4, 0.4], ["runestone_1", -9.0, 2.0, 0.2, 0.5]],
-		"fences": [[[-14.0, 6.0], [-20.0, -4.0], [-20.0, -20.0], [-10.0, -28.0], [6.0, -28.0]]],
-		"graves": [[-13.0, -8.0], [-15.0, -13.0], [-12.0, -18.0], [-16.0, -20.0], [-9.5, -23.0]],
-		"chests": [{"x": 2.4, "z": -17.2, "label": "Take the book", "in": {"silver": 9}, "node": "book"}, {"x": -2.4, "z": -17.4, "label": "Empty the silver chest", "in": {"silver": 12}, "node": "chest"},
-			{"x": 2.8, "z": -10.0, "label": "Lift the hatch under the rug", "in": {"silver": 14, "salt": 2}, "node": "hatch", "hidden": true}],
-		"hides": [[22.0, -0.8, "Look behind the bed"], [20.6, -14.8, "Feel in the grain"], [9.0, 0.6, "Look under the log"]], "hoard": [4, 1],
-		"great": [["cross", 0.0, -17.0, 0.0], ["bell", 7.6, -3.2, 0.0]],
-		"men": [{"k": "spearman", "x": 3.0, "z": 26.0, "face": 0.0, "round": [[3.0, 26.0], [18.0, 14.0], [4.0, 4.0]]}],
-		"night": [{"k": "spearman", "x": 4.0, "z": 4.0, "face": 0.0}],
-		"help": {"after": 170.0, "from": [-46.0, -22.0], "men": ["sword", "axeman", "spearman", "axeman", "archer"]},
-		"folk": [{"x": -1.5, "z": -13.0, "temper": "pray", "priest": true, "work": ""}, {"x": 1.5, "z": -13.4, "temper": "pray", "priest": true, "work": ""}, {"x": 25.0, "z": 8.5, "temper": "pray", "priest": true, "work": "interact"}],
-		"folk_night": [{"x": 22.0, "z": 1.0, "asleep": true, "temper": "pray", "priest": true}, {"x": 20.5, "z": 1.0, "asleep": true, "temper": "pray", "priest": true}, {"x": 0.0, "z": -13.0, "temper": "pray", "priest": true, "work": ""}],
-		"bars": [], "refuge": [[-46.0, -22.0], [52.0, -30.0]]},
-	# "The first who stopped paying the jarl, and proud of it": two men and a horn, the tribute in the storehouse
-	"havrestad": {"rung": 5, "side": 384, "shore": [128.0, 98.0], "level": 5.0, "seed": 47, "cliff": 0.45,
-		"hills": [[0.0, -52.0, 40.0, 5.0], [-84.0, -20.0, 30.0, 4.0], [84.0, -36.0, 28.0, 5.0]],
-		"houses": [[19, 0.0, -26.0], [6, -26.0, -10.0], [12, 26.0, -8.0], [16, -24.0, 18.0], [10, 26.0, 20.0], [9, -44.0, 6.0], [1, 15.0, -26.0], [3, -40.0, -14.0], [8, 44.0, 6.0], [7, 42.0, -14.0]],
-		"woods": 84, "clear": [[0.0, 0.0, 56.0], [0.0, 74.0, 16.0]], "middle": [0.0, 3.0],
-		"land": [2.0, 84.0, PI], "back": [-98.0, 6.0, 1.57],
-		"plan": "hall", "gather": [-6.0, -16.0], "line": [6.0, -19.4, 0.0, 4], "wealth": 95, "fits": 4,
-		"props": [["campfire_base", 0.0, 3.0, 0.0, 0.5], ["logSeat", 2.4, 3.6, 1.4, 0.4], ["logSeat", -2.2, 4.0, 1.9, 0.4], ["well", 9.0, 9.0, 0.4, 1.0], ["cart", 12.0, -14.0, 1.9, 0.9], ["haystack_1", 52.0, 12.0, 0.4, 1.5], ["haystack_1", 55.0, 7.0, 1.8, 1.5], ["woodpile", -11.4, -24.0, 1.57, 0.7],
-			["dragonPost", -4.0, -14.0, 0.0, 0.3], ["dragonPost", 10.0, -14.0, 0.0, 0.3], ["stall_1", -11.0, 9.0, 0.6, 1.2], ["kitchenPlot", 35.0, -8.0, 0.0, 0.9], ["scarecrow", -14.0, 44.0, 0.3, 0.2], ["scarecrow", 24.0, 46.0, 2.3, 0.2], ["grindstone", -39.0, 11.0, 0.3, 0.4], ["fishRack", 14.0, 64.0, 0.3, 0.8]],
-		"fences": [[[-34.0, 32.0], [-36.0, 52.0], [-10.0, 56.0], [-6.0, 34.0]], [[12.0, 36.0], [10.0, 56.0], [34.0, 56.0], [38.0, 36.0]]],
-		"fields": [[-21.0, 43.0, 20.0, 15.0], [23.0, 46.0, 18.0, 14.0]],
-		"towers": [[9.0, 58.0]], "dogs": [[-20.0, -2.0, 0.4]],
-		"chests": [{"x": 0.0, "z": -28.6, "label": "Open Asser's chest", "in": {"silver": 18, "copperBar": 2}, "node": "chest"}],
-		"hides": [[-28.6, -13.6, "Look behind the bed"], [28.6, -11.6, "Look behind the bed"], [-39.8, -14.6, "Feel in the grain"], [21.8, 16.0, "Feel under the straw"], [-44.0, 4.0, "Look in the cold forge"], [44.0, 4.4, "Feel along the beam"]], "hoard": [9, 3],
-		"great": [["chest", 14.4, -26.8, 0.2], ["chest", 15.8, -27.2, 0.0], ["barrel", 15.4, -25.0, 0.4], ["sack", 42.6, -14.8, 0.3], ["sack", 41.4, -13.4, 1.2]],
-		"men": [{"k": "spearman", "x": 9.0, "z": 58.0, "face": 0.0, "tower": true, "horn": true}, {"k": "axeman", "x": -4.0, "z": 60.0, "face": 0.0, "round": [[-4.0, 60.0], [-46.0, 40.0], [-6.0, 24.0]]},
-			{"k": "captain", "x": 3.0, "z": -17.0, "face": 0.1, "name": "asser"}, {"k": "axeman", "x": -1.5, "z": 6.0, "face": 0.4}, {"k": "sword", "x": 9.0, "z": -16.0, "face": 0.0}, {"k": "farmer", "x": -40.0, "z": 12.0, "face": 0.0}, {"k": "archer", "x": 20.0, "z": 2.0, "face": 0.0, "round": [[20.0, 2.0], [38.0, 14.0], [14.0, 28.0]]}],
-		"night": [{"k": "spearman", "x": 9.0, "z": 58.0, "face": 0.0, "tower": true, "horn": true}, {"k": "axeman", "x": 0.0, "z": 5.0, "face": 0.0, "round": [[0.0, 5.0], [14.0, -18.0], [-20.0, 4.0]]},
-			{"k": "captain", "x": -4.0, "z": -26.0, "asleep": true, "name": "asser"}, {"k": "axeman", "x": -28.0, "z": -13.0, "asleep": true}, {"k": "sword", "x": 28.0, "z": -11.0, "asleep": true}, {"k": "farmer", "x": -26.0, "z": 15.0, "asleep": true}, {"k": "archer", "x": 24.0, "z": 17.0, "asleep": true}],
-		"folk": [{"x": -8.0, "z": 9.5, "woman": true, "temper": "home"}, {"x": 32.0, "z": -5.0, "woman": true, "temper": "home"}, {"x": -18.0, "z": 40.0, "temper": "away"}, {"x": 24.0, "z": 44.0, "temper": "fork"}, {"x": 8.0, "z": 12.0, "woman": true, "temper": "away", "round": [[8.0, 12.0], [22.0, 28.0]]}, {"x": 40.0, "z": 12.0, "temper": "away"}],
-		"folk_night": [{"x": -24.0, "z": -13.0, "woman": true, "asleep": true, "temper": "home"}, {"x": 24.0, "z": -11.0, "woman": true, "asleep": true, "temper": "home"}, {"x": -21.0, "z": 15.0, "asleep": true, "temper": "fork"}, {"x": 29.0, "z": 17.0, "woman": true, "asleep": true, "temper": "away"}],
-		"bars": [[16.0, -24.0, "lock"], [6.0, -22.0, "bar", "night"], [25.0, -3.0, "bar", "night"]], "refuge": [[-92.0, -20.0], [96.0, -30.0], [0.0, -62.0]]},
-	# "A tenth of all that is sold goes to the jarl. So Frode says": the gate locked at dusk, a gap in the fence at the back, silver in the cellar
-	"torgnes": {"rung": 6, "side": 320, "shore": [112.0, 90.0], "level": 2.6, "seed": 58,
-		"hills": [[-74.0, -40.0, 30.0, 5.0], [76.0, -34.0, 26.0, 4.0]],
-		"houses": [[24, 0.0, -20.0], [1, 24.0, -16.0], [3, 30.0, -7.0], [7, 28.0, 4.0], [12, -24.0, -10.0], [16, -26.0, 10.0], [9, 18.0, 14.0]],
-		"woods": 78, "clear": [[0.0, 2.0, 58.0], [6.0, 66.0, 16.0]], "middle": [0.0, 6.0],
-		"walls": [{"pts": [[-1.64, 30.0], [-16.0, 30.5], [-34.0, 23.0], [-43.0, 5.0], [-40.0, -18.0], [-24.0, -32.0], [-6.0, -36.0]], "low": [5, 0.30, 0.42]}, {"pts": [[1.64, 30.0], [18.0, 30.5], [35.0, 21.0], [43.0, 1.0], [38.0, -20.0], [19.0, -34.0], [-6.0, -36.0]]}],
-		"gates": [{"x": 0.0, "z": 30.0, "w": 2.8, "open": true}], "towers": [[7.0, 25.5]],
-		"land": [6.0, 80.0, PI], "back": [-84.0, 20.0, 1.7],
-		"plan": "gate", "gather": [0.0, 22.0], "line": [0.0, 25.4, 0.0, 5], "wealth": 140, "fits": 6,
-		"props": [["stall_1", -8.0, 12.0, 0.9, 1.3], ["stall_2", 8.0, 9.0, -0.9, 1.3], ["stall_1", -9.0, 3.0, 1.5, 1.3], ["stall_2", 9.0, 0.0, -1.5, 1.3], ["cart", 14.0, -4.0, 0.5, 0.9], ["campfire_base", 0.0, 6.0, 0.0, 0.5], ["well", -14.0, -4.0, 0.0, 1.0], ["crate2", 20.0, -3.0, 0.4, 0.5], ["sackPile", 21.5, -1.6, 1.4, 0.6],
-			["woodpile", 22.5, 11.0, 1.57, 0.7], ["barrel", -6.6, 14.6, 0.0, 0.4], ["barrel", 11.0, 10.4, 0.0, 0.4], ["fishRack", 22.0, 58.0, 0.2, 0.8], ["netRack", 14.0, 62.0, 0.5, 0.7], ["beachedBoat", 26.0, 72.0, 0.4, 1.0], ["beachedBoat", -14.0, 74.0, -0.3, 1.0], ["roundShield_1", 2.0, 30.0, 0.0, 0.0]],
-		"dogs": [[22.0, -10.0, 0.0]],
-		"chests": [{"x": -5.4, "z": -22.6, "label": "Lift the hatch to the cellar", "in": {"silver": 30, "copperBar": 4}, "node": "hatch", "hidden": true}, {"x": 6.0, "z": -18.0, "label": "Open the toll chest", "in": {"silver": 12}, "node": "chest"}, {"x": -8.0, "z": 12.4, "label": "Empty the scales' box", "in": {"silver": 4}, "node": "box"}],
-		"hides": [[-26.6, -13.6, "Look behind the bed"], [-28.6, 6.4, "Look behind the bed"], [18.0, 12.4, "Look in the cold forge"], [20.8, -1.0, "Feel between the sacks"], [0.4, 7.6, "Look under the log"]], "hoard": [8, 3],
-		"great": [["crate", 23.4, -16.8, 0.0], ["crate", 24.8, -15.4, 0.7], ["barrel", 24.8, -17.2, 0.0], ["bale", 29.4, -7.8, 0.2], ["bale", 30.8, -6.4, 1.3], ["sack", 27.4, 3.2, 0.2], ["barrel", 28.8, 4.6, 0.0], ["chest", 27.2, 4.8, 1.2]],
-		"men": [{"k": "sword", "x": -2.6, "z": 27.0, "face": 0.1}, {"k": "axeman", "x": 2.6, "z": 27.0, "face": -0.1}, {"k": "archer", "x": 7.0, "z": 25.5, "face": 0.2, "tower": true, "horn": true}, {"k": "axeman", "x": 0.0, "z": 10.0, "face": 0.0, "round": [[0.0, 10.0], [18.0, -6.0], [0.0, -10.0], [-18.0, 2.0]]},
-			{"k": "spearman", "x": 26.0, "z": -11.0, "face": -0.6}, {"k": "sword", "x": -30.0, "z": -20.0, "face": 0.4, "round": [[-30.0, -20.0], [-36.0, 0.0], [-22.0, 20.0]]}, {"k": "captain", "x": 2.0, "z": -13.0, "face": 0.0, "name": "frode"}, {"k": "berserk", "x": 5.0, "z": -13.0, "face": 0.2},
-			{"k": "archer", "x": 14.0, "z": 58.0, "face": 0.0, "round": [[14.0, 58.0], [-8.0, 62.0]]}, {"k": "axeman", "x": -8.0, "z": 58.0, "face": 0.0}, {"k": "farmer", "x": 22.0, "z": 0.0, "face": -1.0}],
-		"night": [{"k": "sword", "x": -2.6, "z": 26.0, "face": 0.0}, {"k": "archer", "x": 7.0, "z": 25.5, "face": 0.2, "tower": true, "horn": true}, {"k": "axeman", "x": 0.0, "z": 9.0, "face": 0.0, "round": [[0.0, 9.0], [20.0, -4.0], [0.0, -10.0], [-16.0, 0.0]]}, {"k": "spearman", "x": 24.0, "z": -10.0, "face": -0.6},
-			{"k": "captain", "x": -5.0, "z": -20.0, "asleep": true, "name": "frode"}, {"k": "berserk", "x": 5.0, "z": -21.0, "asleep": true}, {"k": "axeman", "x": -26.0, "z": -13.0, "asleep": true}, {"k": "axeman", "x": -22.0, "z": -13.0, "asleep": true}, {"k": "sword", "x": -28.0, "z": 7.0, "asleep": true}, {"k": "archer", "x": -24.0, "z": 7.0, "asleep": true}, {"k": "farmer", "x": -26.0, "z": 9.0, "asleep": true}],
-		"folk": [{"x": -8.0, "z": 9.8, "temper": "home"}, {"x": 8.0, "z": 11.2, "woman": true, "temper": "home"}, {"x": -11.0, "z": 3.4, "woman": true, "temper": "away"}, {"x": 11.2, "z": 0.0, "temper": "fork"}, {"x": 17.0, "z": 19.0, "temper": "fork", "work": "chop"}, {"x": 24.0, "z": 66.0, "temper": "away"}],
-		"folk_night": [{"x": -5.0, "z": -22.0, "woman": true, "asleep": true, "temper": "home"}, {"x": -26.0, "z": -9.0, "woman": true, "asleep": true, "temper": "home"}, {"x": -24.0, "z": 9.0, "asleep": true, "temper": "fork"}],
-		"bars": [[25.0, -14.0, "lock"], [31.0, -5.0, "bar", "night"], [29.0, 6.0, "lock"], [1.0, -16.0, "bar", "night"]], "refuge": [[-86.0, -30.0], [90.0, -30.0], [-20.0, -60.0]]},
-	# "It has a wall of its own, and a man who thinks that makes him a jarl": a half ring of earth and logs open to its harbour, two gates, piles in the water with a gap in them
-	"vesterborg": {"rung": 7, "side": 448, "shore": [142.0, 118.0], "level": 3.0, "seed": 73,
-		"hills": [[-88.0, -44.0, 40.0, 7.0], [-60.0, 62.0, 30.0, 4.0], [50.0, -34.0, 34.0, 2.6]],
-		"houses": [[19, 46.0, -40.0], [5, 20.0, -14.0], [2, 74.0, -22.0], [24, 30.0, 32.0], [21, 66.0, 30.0], [6, 4.0, 10.0], [12, 16.0, 28.0], [16, 48.0, 36.0], [10, 88.0, 8.0], [14, 76.0, 4.0], [1, 62.0, -40.0], [3, 28.0, -36.0], [7, 92.0, -14.0], [11, 98.0, -4.0], [13, 86.0, 26.0], [9, 6.0, -8.0], [8, 8.0, -28.0]],
-		"woods": 96, "clear": [[46.0, 0.0, 78.0], [30.0, 92.0, 18.0]], "middle": [46.0, -4.0],
-		"banks": [{"pts": [[38.4, 58.0], [18.0, 57.0], [-5.0, 46.0], [-17.0, 24.0], [-20.0, 0.0], [-15.0, -24.0], [-2.0, -45.0], [18.0, -57.0], [46.4, -60.0]], "wide": 6.5, "high": 1.7}, {"pts": [[41.6, 58.0], [66.0, 57.0], [90.0, 50.0], [103.0, 44.0]], "wide": 6.5, "high": 1.7}, {"pts": [[49.6, -60.0], [72.0, -58.0], [92.0, -50.0], [104.0, -43.0]], "wide": 6.5, "high": 1.7}],
-		"walls": [{"pts": [[38.36, 58.0], [18.0, 57.0], [-5.0, 46.0], [-17.0, 24.0], [-20.0, 0.0], [-15.0, -24.0], [-2.0, -45.0], [18.0, -57.0], [46.36, -60.0]], "low": [6, 0.44, 0.53]}, {"pts": [[41.64, 58.0], [66.0, 57.0], [90.0, 50.0], [103.0, 44.0], [120.0, 40.0], [146.0, 30.0]]}, {"pts": [[49.64, -60.0], [72.0, -58.0], [92.0, -50.0], [104.0, -43.0], [120.0, -38.0], [146.0, -30.0]]},
-			{"pts": [[146.0, 30.0], [151.0, 14.0], [152.0, 2.6]], "water": true}, {"pts": [[152.0, -2.6], [151.0, -14.0], [146.0, -30.0]], "water": true}],
-		"gates": [{"x": 40.0, "z": 58.0, "w": 2.8, "open": true}, {"x": 48.0, "z": -60.0, "w": 2.8, "open": false}], "towers": [[47.0, 52.0], [40.5, -53.5], [100.0, 30.0]], "boom": [152.0, 0.0, 5.2],
-		"land": [30.0, 108.0, PI], "back": [-110.0, 10.0, 1.57],
-		"plan": "gate", "gather": [40.0, 46.0], "line": [40.0, 51.4, 0.0, 6], "wealth": 250, "fits": 10,
-		"props": [["campfire_base", 46.0, -6.0, 0.0, 0.5], ["well", 40.0, 6.0, 0.3, 1.0], ["stall_1", 56.0, 6.0, 1.2, 1.3], ["stall_2", 54.0, 14.0, 1.7, 1.3], ["stall_1", 36.0, 16.0, -1.4, 1.3], ["stall_2", 60.0, -8.0, 0.4, 1.3], ["cart", 36.0, -22.0, 0.6, 0.9], ["cart", 84.0, 18.0, 1.6, 0.9], ["dragonPost", 40.0, -31.0, 0.0, 0.3], ["dragonPost", 52.0, -31.0, 0.0, 0.3], ["woodpile", 34.0, -8.0, 1.57, 0.7], ["haystack_1", -4.0, -20.0, 0.3, 1.5],
-			["fishRack", 100.0, 12.0, 1.5, 0.8], ["netRack", 104.0, 4.0, 1.2, 0.7], ["beachedBoat", 114.0, 10.0, 1.5, 1.0], ["beachedBoat", 116.0, -6.0, 1.7, 1.0], ["beachedBoat", 112.0, -16.0, 1.4, 1.0], ["barrel", 57.0, 8.4, 0.0, 0.4], ["crate2", 96.0, -9.0, 0.4, 0.5], ["kitchenPlot", 12.0, 14.0, 0.0, 0.9], ["highSeat", 46.0, -42.8, 0.0, 0.5]],
-		"dogs": [[30.0, -30.0, 0.0], [94.0, -8.0, 0.4]],
-		"chests": [{"x": 49.0, "z": -42.4, "label": "Open Hemming's chest", "in": {"silver": 42, "copperBar": 6}, "node": "chest"}, {"x": 40.0, "z": -42.0, "label": "Open the arms chest", "in": {"ironBar": 3}, "node": "chest"}, {"x": 27.4, "z": -16.6, "label": "Open the chest", "in": {"silver": 9}, "node": "chest"}, {"x": 80.0, "z": -24.6, "label": "Lift the hatch under the rug", "in": {"silver": 16}, "node": "hatch", "hidden": true}],
-		"hides": [[1.4, 6.4, "Look behind the bed"], [18.6, 24.4, "Look behind the bed"], [45.4, 32.4, "Look behind the bed"], [84.0, 4.6, "Look behind the bed"], [92.0, -15.0, "Feel in the grain"], [6.0, -10.0, "Look in the cold forge"], [66.0, 27.2, "Feel under the straw"], [55.4, 7.6, "Feel under the stall's cloth"]], "hoard": [22, 5],
-		"great": [["chest", 61.4, -40.8, 0.0], ["chest", 62.8, -41.2, 0.4], ["chest", 61.6, -39.4, 1.2], ["crate", 91.4, -14.8, 0.0], ["crate", 92.8, -13.4, 0.8], ["bale", 97.4, -4.6, 0.2], ["bale", 98.8, -3.4, 1.2], ["bale", 98.8, -5.2, 0.6], ["barrel", 27.4, -36.8, 0.0], ["barrel", 28.8, -35.6, 0.0], ["sack", 85.4, 25.4, 0.0], ["sack", 86.8, 26.8, 0.9], ["barrel", 85.4, 26.9, 0.0], ["crate", 54.0, -42.6, 0.3]],
-		"men": [{"k": "sword", "x": 37.4, "z": 54.6, "face": 0.1}, {"k": "axeman", "x": 42.6, "z": 54.6, "face": -0.1}, {"k": "archer", "x": 47.0, "z": 52.0, "face": 0.0, "tower": true, "horn": true}, {"k": "spearman", "x": 40.0, "z": 44.0, "face": 0.0},
-			{"k": "axeman", "x": 45.6, "z": -56.6, "face": PI}, {"k": "archer", "x": 40.5, "z": -53.5, "face": PI, "tower": true}, {"k": "archer", "x": 100.0, "z": 30.0, "face": 1.2, "tower": true}, {"k": "spearman", "x": 100.0, "z": 0.0, "face": 1.6, "round": [[100.0, 0.0], [98.0, 20.0], [96.0, -20.0]]},
-			{"k": "axeman", "x": 46.0, "z": 8.0, "face": 0.0, "round": [[46.0, 8.0], [22.0, 6.0], [24.0, -26.0], [46.0, -14.0]]}, {"k": "sword", "x": 60.0, "z": 12.0, "face": 0.0, "round": [[60.0, 12.0], [80.0, 16.0], [66.0, -12.0]]}, {"k": "axeman", "x": -8.0, "z": 0.0, "face": 4.7, "round": [[-8.0, 0.0], [-4.0, 32.0], [2.0, -36.0]]},
-			{"k": "captain", "x": 46.0, "z": -31.0, "face": 0.0, "name": "hemming"}, {"k": "berserk", "x": 43.0, "z": -31.5, "face": 0.2}, {"k": "sword", "x": 50.0, "z": -31.5, "face": -0.2}, {"k": "axeman", "x": 60.0, "z": -34.0, "face": 0.0}, {"k": "spearman", "x": 64.0, "z": -34.6, "face": 0.0}, {"k": "farmer", "x": 56.0, "z": 20.0, "face": 0.0}, {"k": "farmer", "x": 26.0, "z": 18.0, "face": 0.0}, {"k": "axeman", "x": 92.0, "z": 16.0, "face": 0.6},
-			{"k": "spearman", "x": 30.0, "z": 82.0, "face": 0.0, "round": [[30.0, 82.0], [46.0, 72.0], [10.0, 74.0]]}, {"k": "sword", "x": 72.0, "z": -12.0, "face": 0.0}, {"k": "archer", "x": 48.0, "z": -20.0, "face": 0.0}, {"k": "axeman", "x": 18.0, "z": -4.0, "face": 0.0}, {"k": "berserk", "x": 44.0, "z": -4.0, "face": 0.4}],
-		"night": [{"k": "sword", "x": 38.0, "z": 54.0, "face": 0.0}, {"k": "archer", "x": 47.0, "z": 52.0, "face": 0.0, "tower": true, "horn": true}, {"k": "spearman", "x": 45.6, "z": -56.6, "face": PI}, {"k": "archer", "x": 100.0, "z": 30.0, "face": 1.2, "tower": true},
-			{"k": "axeman", "x": 46.0, "z": 8.0, "face": 0.0, "round": [[46.0, 8.0], [22.0, 6.0], [24.0, -26.0], [46.0, -14.0]]}, {"k": "sword", "x": 62.0, "z": 12.0, "face": 0.0, "round": [[62.0, 12.0], [90.0, 18.0], [66.0, -12.0]]}, {"k": "axeman", "x": 62.0, "z": -34.6, "face": 0.0}, {"k": "berserk", "x": 46.0, "z": -31.0, "face": 0.0},
-			{"k": "captain", "x": 44.0, "z": -40.0, "asleep": true, "name": "hemming"}, {"k": "sword", "x": 48.0, "z": -40.0, "asleep": true}, {"k": "axeman", "x": 29.0, "z": -15.0, "asleep": true}, {"k": "spearman", "x": 29.0, "z": -13.0, "asleep": true}, {"k": "axeman", "x": 12.0, "z": -15.0, "asleep": true}, {"k": "farmer", "x": 67.0, "z": -23.0, "asleep": true}, {"k": "axeman", "x": 67.0, "z": -21.0, "asleep": true}, {"k": "berserk", "x": 81.0, "z": -23.0, "asleep": true},
-			{"k": "sword", "x": 24.0, "z": 31.0, "asleep": true}, {"k": "axeman", "x": 24.0, "z": 33.0, "asleep": true}, {"k": "archer", "x": 61.0, "z": 28.0, "asleep": true}, {"k": "farmer", "x": 61.0, "z": 31.0, "asleep": true}, {"k": "axeman", "x": 2.0, "z": 7.0, "asleep": true}, {"k": "sword", "x": 14.0, "z": 25.0, "asleep": true}, {"k": "spearman", "x": 46.0, "z": 33.0, "asleep": true}, {"k": "archer", "x": 84.0, "z": 5.0, "asleep": true}],
-		"folk": [{"x": 56.0, "z": 3.6, "woman": true, "temper": "home"}, {"x": 51.6, "z": 14.0, "temper": "home"}, {"x": 38.4, "z": 16.0, "woman": true, "temper": "home"}, {"x": 60.0, "z": -5.4, "temper": "fork"}, {"x": 12.0, "z": 17.0, "woman": true, "temper": "home"}, {"x": 6.0, "z": -2.0, "temper": "fork", "work": "chop"}, {"x": 102.0, "z": 8.0, "temper": "away"}, {"x": 106.0, "z": -10.0, "temper": "away"},
-			{"x": 78.0, "z": -14.0, "woman": true, "temper": "home"}, {"x": 30.0, "z": 40.0, "woman": true, "temper": "home"}, {"x": 66.0, "z": 38.0, "temper": "away", "round": [[66.0, 38.0], [46.0, 24.0]]}, {"x": 14.0, "z": -20.0, "temper": "home"}],
-		"folk_night": [{"x": 6.0, "z": 7.0, "woman": true, "asleep": true, "temper": "home"}, {"x": 18.0, "z": 25.0, "woman": true, "asleep": true, "temper": "home"}, {"x": 50.0, "z": 33.0, "woman": true, "asleep": true, "temper": "home"}, {"x": 91.0, "z": 5.0, "woman": true, "asleep": true, "temper": "home"}, {"x": 71.0, "z": 28.0, "asleep": true, "temper": "fork"}, {"x": 37.0, "z": 31.0, "asleep": true, "temper": "away"}],
-		"bars": [[63.0, -38.0, "lock"], [93.0, -12.0, "lock"], [99.0, -2.0, "bar", "night"], [52.0, -36.0, "bar", "night"], [78.0, -18.0, "bar", "night"], [3.0, 15.0, "bar", "night"], [29.0, -34.0, "bar", "night"]], "refuge": [[-100.0, -30.0], [-90.0, 60.0], [60.0, -96.0]]},
-}
+## The guarded places as plain data. Where they stand and what their rows hold is the water's own (tools/world/south_raids.py writes water.json, "raids"); here is what is mine to add to them, and
+## how they are looked up. All lengths in metres from the middle of the place (`at`), z grows to the south.
+##   rung, wealth, fits: how large it is, what it is worth, how many fellows it is meant for
+##   men [{k: kind, x, z, face, round, asleep, tower, horn, name}], night: by night; folk, folk_night: those who do not guard it; plan: hunt, hall, gate, with gather [x, z]; line [x, z, face, n]: a shield wall
+##   chests [{x, z, label, in: {it: n}, hidden}]: small things for the bag; great [[RaidLoot.GREAT, x, z, turn]]: what is carried to the ship; bars [x, z, bar or lock, "night"]: doors
+##   walls, gates, towers: src/raid_wall.gd; hill {after, at, men}: who comes over the hill so long after the cry; land [x, z, face]: where his ship lies; back: how he comes by land; refuge: where they run
+##   chest_in, folk_at: another content for chest number i, another place and round for one of its people;  dogs [[x, z, face]]; hoard [silver, in how many hiding places]: rolled anew every time
 
-static func of(id: String) -> Dictionary: return ALL.get(id, ALL.skarvey)
+const WATER := "south"            ## where they are
+
+const MORE := {
+	"skarvey": {"hoard": [2, 1]},
+	"skarvik": {"hoard": [4, 2]},
+	# "dogs over its silver" (Lorne, LD)
+	"alderholt": {"folk_at": {1: [-15.0, 14.0, [[-15.0, 14.0], [-9.0, 8.0], [2.0, 9.0]]]}, "dogs": [[10.5, -4.4, 0.4], [6.4, -3.0, 0.0]], "hoard": [5, 2], "sheep": [[-9.0, 27.0], [-3.0, 34.0], [4.0, 30.0], [6.0, 38.0], [-6.0, 39.0], [0.0, 41.0]]},
+	"kirkholm": {"hoard": [5, 1], "chest_in": {0: {"silver": 6}}, "great": [["cross", 9.2, -4.2, 1.57]]},
+	# "two men and a horn"
+	"havrestad": {"horn": ["spearman"], "dogs": [[-8.0, 2.0, 0.4]], "hoard": [10, 3], "chief": "asser"},
+	"torgnes": {"horn": ["archer"], "dogs": [[13.0, 8.0, 2.4]], "hoard": [9, 3], "chief": "frode"},
+	"vesterborg": {"horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-34.0, 10.0, 2.0]], "hoard": [26, 6], "chief": "hemming"}}
+
+static var _rows := {}
+
+static func rows() -> Dictionary:
+	if Waters.it.has("raids"): return Waters.it.raids
+	if _rows.is_empty(): _rows = Waters.about(WATER).get("raids", {})
+	return _rows
+
 static func ids() -> Array:
-	var L := ALL.keys()
-	L.sort_custom(func(a: String, b: String) -> bool: return ALL[a].rung < ALL[b].rung)
+	var L := rows().keys()
+	L.sort_custom(func(a: String, b: String) -> bool: return rows()[a].rung < rows()[b].rung)
 	return L
 
+static func of(id: String) -> Dictionary:
+	var P: Dictionary = rows()[id].duplicate(true)
+	var m: Dictionary = MORE.get(id, {})
+	for k: String in m:
+		match k:
+			"great": P.great = P.great + m.great
+			"chest_in": for i: int in m[k]: P.chests[i]["in"] = m[k][i].duplicate()
+			"folk_at": for i: int in m[k]: P.folk[i].merge({"x": m[k][i][0], "z": m[k][i][1], "round": m[k][i][2]}, true)
+			_: P[k] = m[k]
+	return P
+
+static func middle(id: String) -> Vector2: return Vector2(rows()[id].at[0], rows()[id].at[1])
 static func name_of(id: String) -> String: return Text.file("waters").get("places", {}).get(id, {}).get("name", id)
+static func under(id: String) -> String: return Text.file("waters").get("places", {}).get(id, {}).get("under", "")

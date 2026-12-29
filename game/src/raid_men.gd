@@ -201,7 +201,7 @@ func hit(dmg: float, from: Variant, o: Dictionary, unaware: bool) -> float:
 func fell() -> void:
 	super()
 	Raid.men.erase(self)
-	Raid.fallen.append({"at": b.p, "b": b})
+	Raid.fallen.append({"at": b.p, "b": b, "bore": fights()})
 	Raid.noise(b.p, "fall", self)
 
 func gone() -> void:
@@ -262,7 +262,19 @@ func _look(dt: float) -> void:
 	if mood == "roused":
 		known = Raid.clock
 		if fights() and (foe == null or foe is Foe and best is Hero and b.td > 6.0): foe = best
+		if foe is Hero and (b.st == "close" or b.st == "graze") and not b.K.has("shoots"): _in_the_way()
 		if Raid.clock - cried > CRY: cry()
+
+## He is after him, but one of his fellows stands before him: then that one is his man.
+func _in_the_way() -> void:
+	var h: Hero = Main.it.hero
+	var e := here().direction_to(Vector2(h.p.x, h.p.z))
+	for q: Wits in all:
+		if q.b.team == b.team or not q.b.alive: continue
+		var o: Vector2 = q.here() - here()
+		if o.length() < 2.6 and o.length() < b.td - 0.5 and o.normalized().dot(e) > 0.75:
+			foe = q.b
+			return
 
 ## One of their own lies there.
 func _bodies(dt: float) -> void:
@@ -290,26 +302,7 @@ func at_him(dt: float) -> Array:
 		if b.K.has("shoots"): t = super(dt)
 		b.side = 0.0
 		return [0.0, t[1], t[2]]
-	if slot == null or not Raid.holds(): return super(dt)
-	var at: Vector2 = slot.at
-	var off := here().distance_to(at)
-	var free: bool = b.st == "graze" or b.st == "close" or b.st == "rouse"
-	if free and off > 1.3:
-		b.st = "close"
-		return walk(at, b.K.run, dt, 0.4)
-	var m := [0.0, _toward(Vector2(foe.p.x, foe.p.z)) if b.td < 9.0 else Raid.line_face, 5.0]
-	if free and b.td > 3.4:
-		b.st = "close"
-		b.no_up -= dt
-		b.cd = minf(b.cd, 0.4)
-		if off > 0.3: m = [1.4, atan2(at.x - b.p.x, at.y - b.p.z), 6.0]
-	else:
-		m = super(dt)
-		if b.st == "close":
-			b.side = 0.0
-			if m[0] > 0.0 and off > 0.8: m[0] = 0.0
-	if b.st == "close" and b.K.has("block") and b.no_up <= 0.0: b.up = maxf(b.up, 0.3)
-	return m
+	return super(dt) if slot == null or not Raid.holds() else keeps(slot.at, Raid.line_face, dt)
 
 func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 	if tower: return [0.0, b.yaw, 0.0]
@@ -317,13 +310,13 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 	if WaysIn.bars.size() and mood != "calm":
 		var q: Variant = WaysIn.of_room(b.p.x, b.p.z)
 		if q != null and not is_same(Houses.room_at(to.x, to.y), q.room):
-			var at := Vector2(q.x, q.z - 0.75)
+			var at := WaysIn.by(q, 0.0, -0.75)
 			if here().distance_to(at) > 0.8: return super(at, speed, dt, 0.6)
 			_lifts += dt
 			if _lifts > 0.7:
 				_lifts = 0.0
 				WaysIn.unbar(q)
-			return [0.0, 0.0, 8.0]
+			return [0.0, q.a, 8.0]
 	return super(to, speed, dt, near)
 
 func pose(m: Variant, _dt: float) -> void:

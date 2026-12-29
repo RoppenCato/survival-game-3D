@@ -3,7 +3,7 @@ extends Control
 ## What stands on the glass in a raid, and no more: what is called out, over the head of who calls it; his fellows' names, with how they are, under his own bars; and the row of orders while G has it up.
 
 const TILE := Vector2(92, 84)
-const NAMES := {"with": "With me", "hold": "Hold here", "charge": "At them", "door": "The door", "carry": "Carry", "ship": "To the ship"}
+const NAMES := {"with": "With me", "hold": "Hold here", "charge": "At them", "door": "The door", "carry": "Carry", "ship": "To the ship", "wall": "Shield wall"}
 const STAYS := 3.4                ## seconds a call stands
 
 static var it: UiRaidHud
@@ -37,7 +37,8 @@ static func turn() -> void:
 static func pick(n: int) -> bool:
 	if up <= 0.0: return false
 	up = 0.0
-	if n < Fellow.ORDERS.size(): Fellow.tell(Fellow.ORDERS[n])
+	var L := Fellow.words()
+	if n < L.size(): Fellow.tell(L[n])
 	return true
 
 static func tick(real: float) -> void:
@@ -77,11 +78,12 @@ func _crew() -> void:
 		y += 19.0
 
 func _orders() -> void:
-	var n := Fellow.ORDERS.size()
+	var L := Fellow.words()
+	var n := L.size()
 	var o := Vector2(size.x / 2.0 - n * (TILE.x + 8.0) / 2.0 + 4.0, size.y - 214.0)
 	var a := smoothstep(0.0, 0.12, up) * smoothstep(0.0, 0.10, 4.0 - up)
 	for i in n:
-		var k: String = Fellow.ORDERS[i]
+		var k: String = L[i]
 		var r := Rect2(o + Vector2(i * (TILE.x + 8.0), 0), TILE)
 		draw_rect(r, Color(0.13, 0.08, 0.05, 0.86 * a))
 		draw_rect(r, Color(UiLook.GOLD, (0.95 if Fellow.order.k == k else 0.35) * a), false, 2.0)
@@ -119,6 +121,11 @@ static func glyph(c: CanvasItem, k: String, o: Vector2, col: Color) -> void:
 			line.call([[-15, -2], [-15, 13], [15, 13], [15, -2], [-15, -2]])
 			line.call([[-15, -2], [-11, -10], [11, -10], [15, -2]])
 			c.draw_rect(Rect2(o + Vector2(-3, -1), Vector2(6, 7)), col)
+		"wall":
+			for x: float in [-14.0, 0.0, 14.0]:
+				c.draw_circle(o + Vector2(x, 1), 9.0, Color(col, col.a * 0.30))
+				c.draw_arc(o + Vector2(x, 1), 9.0, 0.0, TAU, 28, col, 2.4, true)
+				c.draw_circle(o + Vector2(x, 1), 2.6, col)
 		"ship":
 			line.call([[-19, 1], [-14, 11], [14, 11], [19, 1]], 3.0)
 			line.call([[0, 10], [0, -16]])

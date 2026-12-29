@@ -343,8 +343,8 @@ func _foes(c: Control) -> void:
 	var l := []
 	for b in Beasts.list:
 		var K: Dictionary = Beasts.KIND.get(b.k, {})
-		var most: float = b.get("max") if b.get("max") else K.get("hp", 0.0)
-		if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0: continue
+		var most: float = b.most
+		if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0 or b.team: continue      # how his own are stands beside their names (ui/raid_hud.gd)
 		var boss: bool = K.get("boss", false) == true
 		l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("n", "") if boss else ""})
 	l.sort_custom(func(a, b): return a.d < b.d)

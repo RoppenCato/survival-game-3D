@@ -96,7 +96,7 @@ func plan(dt: float) -> Array:
 
 ## In, and the bar down behind him. If somebody of the others is in there already he runs on.
 func _home(dt: float) -> Array:
-	var in_ := Vector2(door.x, door.z - 1.9)
+	var in_ := Vector2(door.x - sin(door.a) * 1.9, door.z - cos(door.a) * 1.9)
 	var room: Variant = Houses.room_at(in_.x, in_.y)
 	if is_same(Houses.room_at(b.p.x, b.p.z), room) and room != null:
 		_inside += dt
@@ -108,7 +108,8 @@ func _home(dt: float) -> Array:
 				Snd.at("bar_door", Vector3(door.x, door.y + 1.0, door.z), 0.9)
 				Raid.says(self, "inside")
 		if _far == Vector2.INF:      # to the far corner of it
-			var k: int = Wits.net.near(lerpf(room.x0, room.x1, b.rng.randf_range(0.2, 0.8)), room.z0 + 1.2, 2.5) if Wits.net else -1
+			var c := Houses.out_of(room, lerpf(room.x0, room.x1, b.rng.randf_range(0.2, 0.8)), lerpf(room.z0, room.z1, b.rng.randf_range(0.15, 0.85)))
+			var k: int = Wits.net.near(c.x, c.y, 2.5) if Wits.net else -1
 			_far = Wits.net.place(k) if k >= 0 else here()
 		var m := walk(_far, 2.6, dt, 0.6)
 		return m if m[0] > 0.0 else [0.0, _toward(Vector2(door.x, door.z)), 4.0]

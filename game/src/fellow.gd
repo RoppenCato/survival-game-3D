@@ -1,11 +1,11 @@
 class_name Fellow
 extends Wits
 ## One of his fellows in the world (docs/raid-3d.md, "The fellows"): he follows a little to the side, out of doorways and out of the eye's way, fights whoever fights them, does what he is told (G: with me,
-## hold, at them, the door, carry, the ship), and when he falls he lies there until somebody helps him up. Who he is: src/hird.gd.
+## hold, at them, the door, carry, the ship, the wall: src/fellow_wall.gd), and when he falls he lies there until somebody helps him up. Who he is: src/hird.gd.
 
 ## Where each walks, seen along the way his man looks: to the right, and behind. Never straight behind: there the eye is.
 const BESIDE := [[2.0, 0.2], [-2.0, 0.2], [3.1, -0.9], [-3.1, -0.9], [2.7, 1.7], [-2.7, 1.7], [4.3, 0.5], [-4.3, 0.5], [4.0, 2.4], [-4.0, 2.4], [5.4, -0.5], [-5.4, -0.5]]
-const ORDERS := ["with", "hold", "charge", "door", "carry", "ship"]
+const ORDERS := ["with", "hold", "charge", "door", "carry", "ship", "wall"]
 const HELP := 1.5                 ## seconds to get one on his feet
 const RAM := [[0.62, 1.05], [-0.62, 1.05], [0.62, 2.45], [-0.62, 2.45]]      ## where the four at the log stand: aside, and out from the gate
 ## How each fights, by what he is good at (waters.json, "good").
@@ -31,6 +31,10 @@ static func start() -> void:
 	crew = []
 	order = {"k": "with"}
 	_ram = {}
+	FellowWall.start()
+
+## The words he can give now.
+static func words() -> Array: return ORDERS.filter(func(k: String) -> bool: return k != "wall" or FellowWall.may())
 
 ## Fellow number i, as himself: id out of waters.json, or anybody at all ("" with a kind).
 static func come(id_: String, x: float, z: float, o := {}) -> Fellow:
@@ -78,12 +82,13 @@ static func tell(k: String) -> void:
 				best = b
 		if best == null: order = {"k": "with"}
 		else: order.b = best
+	if k == "wall": FellowWall.form()
 	_drop_ram()
 	Snd.at("shout_order", h.p + Vector3(0, 1.6, 0), 0.5 if Fight.sneaking() else 1.0)
 	if not Fight.sneaking(): Raid.noise(h.p, "shout", null)
 	for f: Fellow in crew:
 		if f.job != null and k != "carry": f._put_down()
-	var line: String = {"with": "follow", "hold": "stay", "charge": "attack", "door": "gate", "carry": "carry", "ship": "back"}[k]
+	var line: String = {"with": "follow", "hold": "stay", "charge": "attack", "door": "gate", "carry": "carry", "ship": "back", "wall": "wall"}[k]
 	if Fight.sneaking() and k == "with": line = "quiet"
 	says(line)
 
@@ -137,7 +142,7 @@ func _eye(dt: float) -> void:
 	_look = 0.2
 	var h: Hero = Main.it.hero
 	var k: String = order.k
-	var far: float = {"with": 11.0, "hold": 7.0, "charge": 45.0, "door": 6.0, "carry": 3.5 if job != null else 7.0, "ship": 5.0}[k]
+	var far: float = {"with": 11.0, "hold": 7.0, "charge": 45.0, "door": 6.0, "carry": 3.5 if job != null else 7.0, "ship": 5.0, "wall": 4.0 if FellowWall.men.has(self) else 24.0 if b.K.has("shoots") else 3.0}[k]
 	var best: Variant = null
 	var least := 1e9
 	for q: Wits in all:
@@ -183,6 +188,7 @@ func plan(dt: float) -> Array:
 		"charge": return _seek(dt)
 		"door": return _at_door(dt)
 		"carry": return _carries(dt)
+		"wall": return _in_wall(dt)
 		"ship":
 			if RaidLoot.ship != null: return _stand(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z) + _beside(0.0) * 0.8, PI, dt)
 	return _follow(dt)
@@ -190,6 +196,22 @@ func plan(dt: float) -> Array:
 func _beside(yaw: float) -> Vector2:
 	var q: Array = BESIDE[i % BESIDE.size()]
 	return Vector2(cos(yaw), -sin(yaw)) * q[0] - Vector2(sin(yaw), cos(yaw)) * q[1]
+
+func at_him(dt: float) -> Array:
+	return keeps(FellowWall.place(self), FellowWall.yaw, dt) if order.k == "wall" and FellowWall.men.has(self) else super(dt)
+
+## Shoulder to shoulder, his shield up; he steps sideways and back with it as well as on.
+func _in_wall(dt: float) -> Array:
+	var at := FellowWall.place(self)
+	var e := at - here()
+	var l := e.length()
+	if b.K.has("block"): b.up = maxf(b.up, 0.3)
+	if l > 1.6: return walk(at, b.K.run, dt, 0.4)
+	var way: float = FellowWall.yaw
+	if l < 0.06: return [0.0, way, 6.0]
+	var speed := clampf(l * 5.0, 0.0, FellowWall.GOES + 0.6)
+	b.side = e.normalized().dot(Vector2(cos(way), -sin(way))) * speed
+	return [e.normalized().dot(Vector2(sin(way), cos(way))) * speed, way, 6.0]
 
 func _follow(dt: float) -> Array:
 	var h: Hero = Main.it.hero
@@ -273,17 +295,17 @@ func _at_door(dt: float) -> Array:
 		_drop_ram()
 		if i == 0: order = {"k": "with"}
 		return _follow(dt)
-	var s := 1.0 if Main.it.hero.p.z > d.z - 0.5 or d.room != null else -1.0
+	var s := 1.0 if d.room != null or WaysIn.out_of(d, Main.it.hero.p.x, Main.it.hero.p.z) > -0.5 else -1.0
 	var hands := standing().filter(func(f: Fellow) -> bool: return f.foe == null and not f.b.K.has("shoots"))
 	var n := hands.find(self)
 	if hands.size() >= 4 and (d.kind == "gate" or hands.size() >= 5):
 		if n >= 0 and n < 4: return _at_ram(d, s, n, hands, dt)
 	elif n >= 0 and n < (3 if d.kind == "gate" else 1):
-		var at := Vector2(d.x + [0.0, 0.8, -0.8][n], d.z + s * 1.05)
+		var at := WaysIn.by(d, [0.0, 0.8, -0.8][n], s * 1.05)
 		var m := walk(at, b.K.run, dt, 0.25)
 		if m[0] > 0.0 and here().distance_to(at) > 0.4: return m
 		return _strikes(d, dt)
-	return _stand(Vector2(d.x + (2.6 + 0.6 * i) * (1.0 if i % 2 else -1.0), d.z + s * (2.4 + 0.3 * i)), PI if s < 0.0 else 0.0, dt)
+	return _stand(WaysIn.by(d, (2.6 + 0.6 * i) * (1.0 if i % 2 else -1.0), s * (2.4 + 0.3 * i)), d.a + (0.0 if s < 0.0 else PI), dt)
 
 ## Blow after blow at a door, with what he has: the body does what it does to a man.
 func _strikes(d: Dictionary, dt: float) -> Array:
@@ -312,7 +334,7 @@ func _strikes(d: Dictionary, dt: float) -> Array:
 
 func _at_ram(d: Dictionary, s: float, n: int, hands: Array, dt: float) -> Array:
 	var q: Array = RAM[n]
-	var at := Vector2(d.x + q[0], d.z + s * float(q[1]))
+	var at := WaysIn.by(d, q[0], s * float(q[1]))
 	if _ram.is_empty() or not is_same(_ram.b, d): 
 		_ram = {"b": d, "t": 0.0, "back": 0.0, "s": s, "node": null, "by": -1}
 	var there: bool = here().distance_to(at) < 0.75
@@ -320,14 +342,14 @@ func _at_ram(d: Dictionary, s: float, n: int, hands: Array, dt: float) -> Array:
 	var back: float = _ram.get("back", 0.0)
 	if _ram.get("node") == null and not there: return walk(at, b.K.run, dt, 0.4)
 	# they step back with it and forward again
-	var to := at + Vector2(0, s * back * 0.9)
-	var e := to - here()
-	return [clampf(e.length() * 6.0, 0.0, 3.4) * (1.0 if e.y * s <= 0.0 else -1.0), PI if s > 0.0 else 0.0, 12.0]
+	var out := WaysIn.by(d, 0.0, s) - Vector2(d.x, d.z)
+	var e := at + out * back * 0.9 - here()
+	return [clampf(e.length() * 6.0, 0.0, 3.4) * (1.0 if e.dot(out) <= 0.0 else -1.0), d.a + (PI if s > 0.0 else 0.0), 12.0]
 
 static func _swing_ram(hands: Array, dt: float) -> void:
 	var d: Dictionary = _ram.b
 	var there := 0
-	for n in 4: if hands[n].here().distance_to(Vector2(d.x + RAM[n][0], d.z + _ram.s * float(RAM[n][1]))) < 1.3: there += 1
+	for n in 4: if hands[n].here().distance_to(WaysIn.by(d, RAM[n][0], _ram.s * float(RAM[n][1]))) < 1.3: there += 1
 	if _ram.node == null:
 		if there < 4: return
 		var W := RaidWall.Wood.new()
@@ -338,12 +360,14 @@ static func _swing_ram(hands: Array, dt: float) -> void:
 	_ram.t += dt
 	var u := fmod(_ram.t, 1.7) / 1.7
 	_ram.back = smoothstep(0.0, 0.62, u) if u < 0.70 else 1.0 - pow((u - 0.70) / 0.12, 2.0) if u < 0.82 else 0.0
-	_ram.node.transform = Transform3D(Basis(Vector3.UP, 0.0 if _ram.s > 0.0 else PI), Vector3(d.x, d.y + 1.02, d.z + _ram.s * (0.12 + _ram.back * 0.9)))
+	var at := WaysIn.by(d, 0.0, _ram.s * (0.12 + _ram.back * 0.9))
+	_ram.node.transform = Transform3D(Basis(Vector3.UP, d.a + (0.0 if _ram.s > 0.0 else PI)), Vector3(at.x, d.y + 1.02, at.y))
 	var blow := int(_ram.t / 1.7 - 0.82)
 	if blow != _ram.by and _ram.t > 1.7 * 0.82:
 		_ram.by = blow
 		Snd.at("crew_heave", _ram.node.position, 0.8)
-		WaysIn.beat(d, WaysIn.BITE.ram, Vector3(d.x, d.y, d.z + _ram.s * 2.0))
+		var from := WaysIn.by(d, 0.0, _ram.s * 2.0)
+		WaysIn.beat(d, WaysIn.BITE.ram, Vector3(from.x, d.y, from.y))
 
 static func _drop_ram() -> void:
 	if _ram.get("node") != null and is_instance_valid(_ram.node): _ram.node.queue_free()
@@ -405,7 +429,7 @@ func pose(m: Variant, _dt: float) -> void:
 		var d: Dictionary = order.b
 		m.look = Vector3(d.x, d.y + 1.4, d.z)
 		if _ram.get("node") != null and here().distance_to(Vector2(d.x, d.z)) < 4.2 and not b.K.has("shoots"):
-			var right: bool = (b.p.x > d.x) == (_ram.s < 0.0)      # the log is at his other side
+			var right: bool = ((b.p.x - d.x) * cos(d.a) - (b.p.z - d.z) * sin(d.a) > 0.0) == (_ram.s < 0.0)      # the log is at his other side
 			var hand := {"p": Vector3(-0.42 if right else 0.42, 0.98, 0.10), "y": Vector3.UP, "x": Vector3.BACK, "e": Vector3(-0.7 if right else 0.7, -0.6, -0.4), "k": 14.0}
 			m.pose = null
 			m.bow = 0.22
@@ -417,6 +441,7 @@ func pose(m: Variant, _dt: float) -> void:
 
 static var _calm := 0.0
 static func tick(dt: float) -> void:
+	FellowWall.tick(dt)
 	# when nobody is left to fight those who lie come to themselves
 	var fought := Raid.men.any(func(m: RaidMen) -> bool: return m.mood == "roused" and m.fights())
 	_calm = 0.0 if fought else _calm + dt

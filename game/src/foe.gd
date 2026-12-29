@@ -664,15 +664,19 @@ func _go(dt: float) -> void:
 			var c := Geometry2D.get_closest_point_to_segment(Vector2(n.x, n.z), Vector2(q[0], q[1]), Vector2(q[2], q[3]))
 			var e := Vector2(n.x, n.z) - c
 			var l := e.length()
+			var wide := 0.5
+			if q[4] > 1.0:      # a town's wall of stone: as thick as it is, and straight at its ends
+				if c.distance_to(Vector2(q[0], q[1])) < 0.01 or c.distance_to(Vector2(q[2], q[3])) < 0.01: continue
+				wide = q[4] + 0.35
 			if leaps and l < 1.5 and q[5] - Land.height(c.x, c.y) < 1.25:
 				if hop <= 0.0 and (c.x - p.x) * s.x + (c.y - p.z) * s.z > 0.0:
 					hop = HOP
 					hop_up = 1.05
 				continue
-			if l < 0.5:
+			if l < wide:
 				e = e / l if l > 0.001 else Vector2(1, 0)
-				n.x = c.x + e.x * 0.5
-				n.z = c.y + e.y * 0.5
+				n.x = c.x + e.x * wide
+				n.z = c.y + e.y * wide
 				if v > 5.0: hit = q
 		n = Beasts.keep_off(self, n)
 		if hit != null and alive: _ran_into(hit, n, dt)

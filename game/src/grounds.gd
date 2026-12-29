@@ -9,6 +9,7 @@ class_name Grounds
 ##   begin()    the world stands: where he is, what he has, which board comes up
 ##   tick(dt)   each frame
 ##   over()     before the world goes, or the game is shut
+## or, instead of shape, the constant WATER: it stands in a whole water as that is (src/waters.gd), and no island is made for it.
 ## and the constants BOARD: the panel that Esc opens there (src/ui.gd), and, if it is so, GRATIS := true: every piece may be built, costs nothing, and nobody forbids it.
 ##
 ## From the start screen: Main.it.ground("build"). From the command line: ground=build. Nothing is ever written over a saved game (Play.keep is off here).
@@ -26,7 +27,10 @@ static var mats := {}
 static var _plan := {}
 static var _gratis := false
 
-static func on() -> bool: return isle != null
+static func on() -> bool: return part != null
+
+## In which water it stands, before anything of the world is made.
+static func water() -> String: return (load(KINDS[kind]) as GDScript).get_script_constant_map().get("WATER", Waters.HOME) if KINDS.has(kind) else Waters.HOME
 
 ## Building costs nothing here, and every piece is known.
 static func gratis() -> bool: return part != null and _gratis
@@ -40,6 +44,7 @@ static func raise(into: Dictionary) -> void:
 	_plan = {}
 	if not KINDS.has(kind): return
 	part = load(KINDS[kind])
+	if part.get_script_constant_map().has("WATER"): return
 	_plan = part.shape()
 	_gratis = part.get_script_constant_map().get("GRATIS", false)
 	var side: float = _plan.side
@@ -188,7 +193,7 @@ const FOOT := {"birch": [0.25, 9.3], "pine": [0.35, 8.7], "oak": [0.37, 9.3], "e
 
 ## By Main, when the things of the world are there.
 static func dress() -> void:
-	if isle == null: return
+	if part == null: return
 	for t: Array in _plan.get("trees", []) + _plan.get("stones", []):
 		var f: Array = FOOT.get(String(t[0]).get_slice("_", 0), [0.0, 0.0])
 		Things.put(t[0], at.x + t[1], at.y + t[2], {"s": t[3], "ry": t[4], "sink": t[5] if t.size() > 5 else 0.05, "r": f[0] * t[3], "top": f[1] * t[3]})

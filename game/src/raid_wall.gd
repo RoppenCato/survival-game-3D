@@ -86,9 +86,14 @@ static func tone(i: int) -> Color: return Color(LOGS[i % LOGS.size()])
 static func build(P: Dictionary, at: Vector2) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(P.seed) * 31
-	for r: Dictionary in P.get("walls", []): _run(r.pts.map(func(q: Array) -> Vector2: return at + Vector2(q[0], q[1])), r.get("high", HIGH), r.get("low", []), rng, signf(r.pts[0][1] - P.middle[1]))
-	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true), 1.0 if g.z > P.middle[1] else -1.0)
+	for r: Dictionary in P.get("walls", []): _run(r.pts.map(func(q: Array) -> Vector2: return at + Vector2(q[0], q[1])), r.get("high", HIGH), r.get("low", []), rng, 1.0)
+	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true), g.get("a", 0.0 if g.z > 0.0 else PI))
 	for t: Array in P.get("towers", []): _tower(at + Vector2(t[0], t[1]), t[2] if t.size() > 2 else 0.0)
+
+## The gateways of a town of stone, which stand already (home.json, "gates"): the leaves in them are hung here, and go shut and are rammed like the others. box: the town.
+static func hang(box: Rect2) -> void:
+	for g: Dictionary in Data.home().get("gates", []):
+		if box.has_point(Vector2(g.x, g.z)): _gate(Vector2(g.x, g.z), g.wide, true, g.a, false)
 
 ## One stretch. low: [which of its legs, from, to (parts of it)] that has fallen down.
 static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator, _south := 1.0) -> void:
@@ -144,18 +149,22 @@ static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator, 
 
 static func _wall(w: Array) -> void:
 	Things.add_wall(w)
-	RaidGround._walls.append(w)
 
-static func _gate(at: Vector2, wide: float, open: bool, out: float) -> void:
+## a: which way it looks out, 0 to the south. posts: with its own two logs and the beam over them.
+static func _gate(at: Vector2, wide: float, open: bool, a: float, posts := true) -> void:
 	var y := Land.height(at.x, at.y)
-	var W := Wood.new()
-	for s: float in [-1.0, 1.0]:
-		var x := at.x + s * (wide / 2.0 + 0.24)
-		W.log(Vector3(x, y - 0.5, at.y), Vector3(x, y + 4.5, at.y), 0.24, 0.21, tone(1), 0.3, 9)
-		_wall([x - 0.2, at.y, x + 0.2, at.y, 0.24, y + 4.5, y - 1.0, 0.0])
-	for up: float in [3.55, 4.0]: W.log(Vector3(at.x - wide / 2.0 - 0.8, y + up, at.y), Vector3(at.x + wide / 2.0 + 0.8, y + up, at.y), 0.13, 0.13, tone(3))
-	W.node()
-	var g := {"x": at.x, "z": at.y, "y": y, "w": wide, "leaves": [], "to": 1.0 if open else 0.0, "now": 1.0 if open else 0.0, "bar": null, "out": out}
+	if posts:
+		var W := Wood.new()
+		for s: float in [-1.0, 1.0]:
+			var x := s * (wide / 2.0 + 0.24)
+			W.log(Vector3(x, -0.5, 0), Vector3(x, 4.5, 0), 0.24, 0.21, tone(1), 0.3, 9)
+			var p := at + Vector2(cos(a), -sin(a)) * x
+			_wall([p.x - 0.2 * cos(a), p.y + 0.2 * sin(a), p.x + 0.2 * cos(a), p.y - 0.2 * sin(a), 0.24, y + 4.5, y - 1.0, 0.0])
+		for up: float in [3.55, 4.0]: W.log(Vector3(-wide / 2.0 - 0.8, up, 0), Vector3(wide / 2.0 + 0.8, up, 0), 0.13, 0.13, tone(3))
+		W.node(Vector3(at.x, y, at.y)).rotation.y = a
+	else: y = maxf(y, Things.slab_at(at.x, at.y, y + 1.0))
+	var g := {"x": at.x, "z": at.y, "y": y, "w": wide, "leaves": [], "to": 1.0 if open else 0.0, "now": 1.0 if open else 0.0, "bar": null, "a": a}
+	var out := 1.0
 	for s: float in [-1.0, 1.0]:
 		var L := Wood.new()
 		var half := wide / 2.0
@@ -164,7 +173,7 @@ static func _gate(at: Vector2, wide: float, open: bool, out: float) -> void:
 			L.board(Vector3(x, 1.55, 0), Vector3(half / 10.0 - 0.008, 1.42 + 0.03 * (i % 2), 0.045), Basis.IDENTITY, tone(i))
 		for up: float in [0.6, 2.4]: L.board(Vector3(-s * half / 2.0, up, -0.075 * out), Vector3(half / 2.0 - 0.03, 0.10, 0.035), Basis.IDENTITY, tone(1))
 		L.board(Vector3(-s * half / 2.0, 1.5, -0.075 * out), Vector3(0.07, sqrt(0.81 + pow(half / 2.0, 2)), 0.03), Basis(Vector3(0, 0, 1), s * atan2(half, 1.8)), tone(1))
-		var node := L.node(Vector3(at.x + s * half, y + 0.02, at.y))
+		var node := L.node(Vector3(at.x + s * half * cos(a), y + 0.02, at.y - s * half * sin(a)))
 		node.set_meta("s", s)
 		g.leaves.append(node)
 	gates.append(g)
@@ -172,17 +181,18 @@ static func _gate(at: Vector2, wide: float, open: bool, out: float) -> void:
 
 static func _hang(g: Dictionary) -> void:
 	var k: float = g.now * g.now * (3.0 - 2.0 * g.now)
-	for l: Node3D in g.leaves: if is_instance_valid(l): l.rotation.y = -float(l.get_meta("s")) * g.out * 1.75 * k      # they swing inwards
+	for l: Node3D in g.leaves: if is_instance_valid(l): l.rotation.y = g.a - float(l.get_meta("s")) * 1.75 * k      # they swing inwards
 
 ## A gate goes shut and its bar down; or open. The gates that stand shut from the first are barred when the men know the ground (RaidGround.begin).
 static func shut(g: Dictionary) -> void:
 	if g.bar != null: return
 	g.to = 0.0
-	g.bar = {"k": "door", "kind": "gate", "d": null, "x": g.x, "y": g.y, "z": g.z, "r": 0.15, "hp": WaysIn.HOLDS.gate, "max": WaysIn.HOLDS.gate, "marks": [], "off": false, "leaves": g.leaves, "room": null, "gate": g,
-		"wall": [g.x - g.w / 2.0, g.z, g.x + g.w / 2.0, g.z, 0.14, g.y + 3.0, g.y - 1.0, 0.0]}
+	var s := Vector2(cos(g.a), -sin(g.a)) * float(g.w) / 2.0
+	g.bar = {"k": "door", "kind": "gate", "d": null, "x": g.x, "y": g.y, "z": g.z, "a": g.a, "w": g.w, "r": 0.15, "hp": WaysIn.HOLDS.gate, "max": WaysIn.HOLDS.gate, "marks": [], "off": false, "leaves": g.leaves, "room": null, "gate": g,
+		"wall": [g.x - s.x, g.z - s.y, g.x + s.x, g.z + s.y, 0.14, g.y + 3.0, g.y - 1.0, 0.0]}
 	Things.add_wall(g.bar.wall)
 	WaysIn.bars.append(g.bar)
-	WaysIn._shut(Vector2(g.x, g.z), true, g.w / 2.0)
+	WaysIn._shut(g.bar, true)
 	Snd.at("bar_door", Vector3(g.x, g.y + 1.4, g.z), 1.2, 0.85)
 
 static func throw_open(g: Dictionary) -> void:
@@ -196,11 +206,11 @@ static func to_shut(at: Vector2) -> Variant:
 	for g: Dictionary in gates:
 		if g.bar == null and g.to > 0.5 and not g.has("broken") and at.distance_to(Vector2(g.x, g.z)) < 24.0:
 			var h: Hero = Main.it.hero
-			if Vector2(h.p.x - g.x, h.p.z - g.z).length() > 5.0 and (h.p.z - g.z) * g.out > 0.0: return g
+			if Vector2(h.p.x - g.x, h.p.z - g.z).length() > 5.0 and WaysIn.out_of(g, h.p.x, h.p.z) > 0.0: return g
 	return null
 
 ## A leaf that has been broken loose falls the way of the blow.
-static func leaf_falls(l: Node3D, side: float) -> void: _falling.append({"n": l, "t": 0.0, "side": side, "b": l.basis})
+static func leaf_falls(l: Node3D, side: float, a: float) -> void: _falling.append({"n": l, "t": 0.0, "side": side, "b": l.basis, "a": a})
 
 static func tick(dt: float) -> void:
 	for g: Dictionary in gates:
@@ -210,9 +220,9 @@ static func tick(dt: float) -> void:
 	for q: Dictionary in _falling.duplicate():
 		q.t += dt / 0.55
 		var u := minf(1.0, q.t)
-		if is_instance_valid(q.n): q.n.basis = Basis(Vector3.RIGHT, -q.side * u * u * (PI / 2.0 - 0.06)) * (q.b as Basis)
+		if is_instance_valid(q.n): q.n.basis = Basis(Vector3(cos(q.a), 0, -sin(q.a)), -q.side * u * u * (PI / 2.0 - 0.06)) * (q.b as Basis)
 		if u >= 1.0:
-			if is_instance_valid(q.n): Bits.cloud(q.n.position + Vector3(0, 0.1, -q.side * 1.4), Vector3.ZERO, 1.2)
+			if is_instance_valid(q.n): Bits.cloud(q.n.position + Vector3(-sin(q.a) * q.side * 1.4, 0.1, -cos(q.a) * q.side * 1.4), Vector3.ZERO, 1.2)
 			_falling.erase(q)
 
 # ---------------------------------------------------------------- towers and ladders

@@ -1,0 +1,262 @@
+class_name RaidSite
+extends RefCounted
+## A guarded place comes to life when he is near and goes to sleep behind him: its people know their ground, stand at their posts, its doors are barred by night, what it has is where it was hidden. The same for
+## the game and for the raids tried from the start screen (raid_ground.gd). What it remembers between his visits: Play.S.guarded, {id: {day, dead: how many, gone: [what is not there any more], broken: [[x, z] of the doors]}}.
+
+const WAKES := 190.0              ## metres from its middle: so far off its people are there
+const SLEEPS := 280.0             ## and gone again
+const WARY := 4                   ## days a place is on its guard after a raid: a drawn blade is not needed then
+const MENDS := 12                 ## days until it has got back what it lost
+
+static var P := {}
+static var at := Vector2.ZERO
+static var _task := -1
+static var _net: Variant = null
+static var _walled := {}          ## the places whose palisades stand in this world
+static var _look := 0.0
+static var _for := ""
+
+static func start() -> void:
+	RaidWall.start()
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	_net = null
+	P = {}
+	_walled = {}
+	_look = 0.0
+	_for = ""
+
+## Once the world stands: the fences and towers that are made here are seen from far, whoever is near.
+static func raise_walls() -> void:
+	if not Waters.it.has("raids"): return
+	for id: String in RaidPlaces.ids():
+		var row: Dictionary = RaidPlaces.rows()[id]
+		if _walled.has(id) or not (row.has("walls") or row.has("towers") or row.plan == "gate"): continue
+		var had := RaidWall.gates.size()
+		var at_ := RaidPlaces.middle(id)
+		RaidWall.build(row, at_)
+		if row.plan == "gate" and not row.has("gates"): RaidWall.hang(Rect2(at_, Vector2.ZERO).grow(110.0))
+		_walled[id] = RaidWall.gates.slice(had)
+
+static func tick(dt: float) -> void:
+	if not Grounds.on():
+		watch(dt)
+		if Raid.roused >= 0.0 and _souls.is_empty() and Raid.here != "": _they_run()
+	RaidWall.tick(dt)
+	if Raid.here == "" and Fellow.crew.is_empty(): return
+	Raid.tick(dt)
+	UiRaidHud.tick(dt)
+
+## In the game itself: which place he comes to, and which he has left.
+static func watch(dt: float) -> void:
+	_look -= dt
+	if _look > 0.0 or not Waters.it.has("raids"): return
+	_look = 0.5
+	var h: Hero = Main.it.hero
+	var p := Vector2(h.p.x, h.p.z)
+	if Raid.here != "":
+		if p.distance_to(at) > SLEEPS: Raid.gone_from()
+		return
+	if _task >= 0:
+		if WorkerThreadPool.is_task_completed(_task):
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			_open(_for, _net)
+		return
+	for id: String in RaidPlaces.ids():
+		if p.distance_to(RaidPlaces.middle(id)) > WAKES: continue
+		_for = id
+		P = RaidPlaces.of(id)
+		at = RaidPlaces.middle(id)
+		var q := _ground()
+		_task = WorkerThreadPool.add_task(func() -> void: _net = Net.new.callv(q), false, "the ground of " + id)
+		return
+
+## At once, for the raids from the start screen.
+static func open(id: String) -> void:
+	P = RaidPlaces.of(id)
+	at = RaidPlaces.middle(id)
+	_open(id, Net.new.callv(_ground()))
+
+## What its people's way-finding is made from (src/net.gd).
+static func _ground() -> Array:
+	var box := Rect2(at, Vector2.ZERO)
+	for q: Array in [P.land, P.back] + P.refuge: box = box.expand(at + Vector2(q[0], q[1]))
+	for q: Dictionary in P.men + P.night + P.folk + P.chests:
+		box = box.expand(at + Vector2(q.x, q.z))
+		for r: Array in q.get("round", []): box = box.expand(at + Vector2(r[0], r[1]))
+	if P.has("hill"): box = box.expand(at + Vector2(P.hill.at[0], P.hill.at[1]))
+	box = box.grow(14.0)
+	var doors := Village.doors.filter(func(d: Village.Door) -> bool: return box.has_point(Vector2(d.x, d.z))).map(func(d: Village.Door) -> Vector3: return Vector3(d.x, d.z, d.a))
+	for g: Dictionary in RaidWall.gates:
+		if box.has_point(Vector2(g.x, g.z)):
+			for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]: doors.append(Vector3(g.x + cos(g.a) * x, g.z - sin(g.a) * x, g.a))
+	return [Land.land_at(at.x, at.y), box, Things.walls_in(box), Things.solids.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[0], q[1])) and q[4] < Land.height(q[0], q[1]) + 1.6),
+		Data.home().slabs.filter(func(s: Dictionary) -> bool: return box.intersects(Houses.box(s))), doors, _w(P.land)]
+
+## The people, the doors, and what is to be had.
+static func _open(id: String, net: Net) -> void:
+	Raid.open()
+	Raid.here = id
+	Wits.net = net
+	Raid.gates = _walled.get(id, [])
+	RaidFire.learn(at, 110.0)
+	var been: Dictionary = {} if Grounds.on() else Play.S.get("guarded", {}).get(id, {})
+	var since: int = int(Play.S.day.n) - int(been.get("day", -99))
+	Raid.wary = since <= WARY
+	Raid.plan = P.get("plan", "hunt")
+	if P.has("gather"): Raid.gather = _w(P.gather)
+	Raid.refuge = P.refuge.map(_w)
+	if P.has("line"): Raid.wall_at(_w(P.line), P.line[2], int(P.line[3]))
+	if P.has("hill"): Raid.help = {"after": P.hill.after, "from": _w(P.hill.at), "men": P.hill.men}
+	var hour: float = Play.S.day.t
+	var night := hour < 5.0 or hour > 21.5
+	for g: Dictionary in Raid.gates:      # shut at dusk
+		if g.has("broken"): continue
+		if night: RaidWall.shut(g)
+		elif g.get("open", true): RaidWall.throw_open(g)
+	if since <= MENDS: for q: Array in been.get("broken", []): WaysIn.off_already(q[0], q[1])
+	for q: Array in P.bars: if q.size() < 4 or night: WaysIn.bar(at.x + q[0], at.y + q[1], q[2])
+	# a place that has lost men is not the same the next day: they are fewer until it has mended
+	var dead := 0 if since > MENDS else ceili(int(been.get("dead", 0)) * (1.0 - since / float(MENDS)))
+	var L: Array = P.night if night else P.men
+	var horns: Array = P.get("horn", []).duplicate()
+	var i := 0
+	for m: Dictionary in L:
+		i += 1
+		if dead > 0 and i % 2 == 0 and m.k != "captain":
+			dead -= 1
+			continue
+		var o := m.duplicate(true)
+		o.i = i
+		o.round = o.get("round", []).map(func(q: Array) -> Array: return [at.x + q[0], at.y + q[1]])
+		if P.has("towers") and P.towers.any(func(t: Array) -> bool: return Vector2(t[0] - m.x, t[1] - m.z).length() < 1.0): o.tower = true
+		if horns.has(m.k) and not o.get("asleep", false):
+			horns.erase(m.k)
+			o.horn = true
+		if m.k == "captain" and P.has("chief") and (Grounds.on() or not _named().any(func(q: Folk.Soul) -> bool: return q.v.who.has(q) and q.more.get("id", "") == P.chief)): o.name = P.chief
+		Raid.man(m.k, at.x + m.x, at.y + m.z, o)
+	for m: Dictionary in P.folk_night if night and P.folk_night.size() else P.folk:
+		var o := m.duplicate(true)
+		i += 1
+		o.i = i
+		if m.temper == "pray" or id == "kirkholm" and m.temper == "home": o.priest = true
+		o.round = o.get("round", []).map(func(q: Array) -> Array: return [at.x + q[0], at.y + q[1]])
+		Raid.folk(at.x + m.x, at.y + m.z, o)
+	for q: Array in P.get("dogs", []):
+		var p := _free(_w(q), 4.0)
+		RaidDog.make(p.x, p.y, q[2])
+	for q: Array in P.get("sheep", []):
+		var p := _w(q)
+		Raid.beasts.append(Beasts.make("sheep", p.x, p.y, {"once": true, "home": 5.0, "den": [[p.x, p.y]]}))
+	# what it has, less what he took the last time
+	var gone: Array = been.get("gone", []) if since <= MENDS else []
+	var k := 0
+	for c: Dictionary in P.chests:
+		k += 1
+		if gone.has("c%d" % k): continue
+		var o := {"id": "c%d" % k}
+		if c.get("hidden", false): o.hidden = true
+		elif str(c.label).contains("chest"): o.shape = "chest"
+		RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate(), o)
+	k = 0
+	for g: Array in P.great:
+		k += 1
+		if gone.has("g%d" % k): continue
+		RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3]).id = "g%d" % k
+	if since > MENDS and P.has("hoard"): _hide(int(P.hoard[0]), int(P.hoard[1]))
+	_souls = []
+	if Grounds.on(): for q: Folk.Soul in _named(): _away(q)      # nobody to talk with stands about in a trial
+
+# ---------------------------------------------------------------- those of the place one can talk with (src/folk.gd), while it is at peace
+
+static var _souls: Array = []     ## [Folk.Soul, his place in the world, x, z, the RaidMen who runs in his stead]
+
+static func _named() -> Array: return Folk.list.filter(func(q: Folk.Soul) -> bool: return q.v.p.get("key", "") == Raid.here)
+
+static func _away(q: Folk.Soul) -> void:
+	q.v.who.erase(q)
+	q.fig.visible = false
+	q.solid[1] = -9999.0
+	q.x = 1e6
+
+## The place wakes: whoever he could talk with is one of those who run, or the one who leads the others.
+static func _they_run() -> void:
+	for q: Folk.Soul in _named():
+		var p := Vector2(q.x, q.z)
+		var fig := q.fig
+		_away(q)
+		var chief: bool = P.get("chief", "") == q.more.get("id", "")
+		var o := {"i": q.i, "woman": q.woman, "name": q.more.get("id", ""), "temper": "home"}
+		if q.role == "priest": o.merge({"priest": true, "temper": "pray"}, true)
+		var m: Variant = null
+		if p.x < 1e5 and fig.is_inside_tree() and Vector2(Main.it.hero.p.x, Main.it.hero.p.z).distance_to(p) < 120.0 and not chief:
+			p = _free(p, 5.0)
+			m = Raid.folk(p.x, p.y, o)
+			m.spot = Vector2(Main.it.hero.p.x, Main.it.hero.p.z)
+			m.rouse_him(true)
+		_souls.append([q, p, m])
+	if _souls.is_empty(): _souls.append([])
+
+## He is far away: they are at their doors again, but for one who fell.
+static func souls_back() -> void:
+	for L: Array in _souls:
+		if L.is_empty() or L[2] != null and L[2].b != null and is_instance_valid(L[2].b) and not L[2].b.alive: continue
+		var q: Folk.Soul = L[0]
+		q.x = L[1].x
+		q.z = L[1].y
+		q.v.who.append(q)
+	_souls = []
+
+## What a place is like after him, for the next time he comes: who lies there, what is gone, which doors are off. By Raid, as he sails or when he is far away.
+static func remember() -> void:
+	if Grounds.on() or Raid.here == "": return
+	var o: Dictionary = Play.S.get_or_add("guarded", {}).get_or_add(Raid.here, {})
+	var fresh: bool = int(Play.S.day.n) - int(o.get("day", -99)) > MENDS
+	var gone: Array = [] if fresh else o.get("gone", [])
+	for q: Dictionary in RaidLoot.chests + RaidLoot.great:
+		if q.has("id") and not gone.has(q.id) and (q.get("open", false) or q.get("stowed", false) or q.get("ash", false)): gone.append(q.id)
+	var broken: Array = [] if fresh else o.get("broken", [])
+	for d in Village.doors: if d.held == "gone" and Vector2(d.x, d.z).distance_to(at) < 130.0 and not broken.any(func(q: Array) -> bool: return Vector2(q[0], q[1]).distance_to(Vector2(d.x, d.z)) < 0.5): broken.append([snappedf(d.x, 0.01), snappedf(d.z, 0.01)])
+	var men: int = Raid.fallen.filter(func(q: Dictionary) -> bool: return q.get("bore", false)).size()
+	o.merge({"day": int(Play.S.day.n), "gone": gone, "broken": broken, "dead": men + (0 if fresh else int(o.get("dead", 0)))}, true)
+
+## What people hide they hide behind a bed. Which beds, and how much, is another thing every time; the others hold nothing.
+static func _hide(silver: int, places: int) -> void:
+	var L: Array = Village.beds.filter(func(b: Dictionary) -> bool: return Vector2(b.x - at.x, b.z - at.y).length() < 85.0 and _whose(b.x, b.z) == Raid.here)
+	L.shuffle()
+	var had := []
+	var left := silver
+	var n := 0
+	for b: Dictionary in L:
+		var room: Variant = Houses.room_at(b.x, b.z)
+		if room == null or had.any(func(r: Dictionary) -> bool: return is_same(r, room)) or RaidLoot.chests.any(func(c: Dictionary) -> bool: return c.at.distance_to(Vector3(b.x, b.y, b.z)) < 1.6): continue
+		had.append(room)
+		n += 1
+		var here: int = 0 if n > places else left if n == places else clampi(roundi(left * randf_range(0.2, 0.6)), 1, left)
+		left -= here
+		RaidLoot.chest(Vector3(b.x, b.y, b.z), "Feel under the straw", {"silver": here} if here > 0 else {}, {"hidden": true})
+		if n >= places * 2 + 1: break
+
+## The guarded place a spot is nearest to: Skarvey and Skarvik lie on one island.
+static func _whose(x: float, z: float) -> String:
+	var best := ""
+	var m := 1e9
+	for id: String in RaidPlaces.rows():
+		var l := RaidPlaces.middle(id).distance_to(Vector2(x, z))
+		if l < m:
+			m = l
+			best = id
+	return best
+
+static func _w(q: Array) -> Vector2: return at + Vector2(q[0], q[1])
+
+static func _floor(x: float, z: float) -> Vector3:
+	var p := Vector3(at.x + x, Land.height(at.x + x, at.y + z), at.y + z)
+	p.y = maxf(p.y, Things.slab_at(p.x, p.z, p.y + 0.7))
+	return p
+
+## The nearest place one can stand.
+static func _free(p: Vector2, r: float) -> Vector2:
+	var k: int = Wits.net.near(p.x, p.y, r) if Wits.net else -1
+	return Wits.net.place(k) if k >= 0 else p

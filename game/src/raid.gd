@@ -17,7 +17,8 @@ static var clock := 0.0
 static var _step := 0.0
 static var here := ""             ## the id of the place he is in
 static var last := {}             ## how the last raid went, for the reckoning: {place, how: "away" or "fell", home, of, secs, dead, men}
-static var _men := 0
+static var _men := 0              ## how many there were at the beginning who bear arms; and all of them
+static var _all := 0
 static var fallen: Array = []     ## where the place's own lie: {at, b, told: somebody has seen it}
 static var refuge: Array = []     ## where the people run: the church, the wood
 static var line: Array = []       ## the places in the shield wall: {at, by: RaidMen or null}
@@ -29,10 +30,27 @@ static var _said_at := -99.0
 static var _down := 0.0
 static var help := {}             ## those over the hill: {after: seconds from the first cry, from: Vector2, men: [kinds]}
 static var burnt: Array = []      ## the rooms that are ashes
+static var beasts: Array = []     ## the sheep and the like that are there only while it is
+static var gates: Array = []      ## its gates (RaidWall.gates)
+static var wary := false          ## it was raided a few days ago: they know him on sight, and are quick to it
 static var lost: Array = []       ## the names of those of his who did not come home from this one
 
+## The world is new: nobody is anywhere.
 static func start() -> void:
+	Wits.start()
+	Fellow.start()
+	UiRaidHud.start()
+	open()
+
+## A place comes to life: nothing of the one before is left. His fellows stay as they are.
+static func open() -> void:
+	for m: RaidMen in men: if is_instance_valid(m.b): Beasts.gone(m.b)
+	for q: Dictionary in fallen: if is_instance_valid(q.b): Beasts.gone(q.b)
+	for b: Foe in beasts: if is_instance_valid(b): Beasts.gone(b)
+	beasts = []
 	men = []
+	gates = []
+	wary = false
 	_given = false
 	_had_captain = false
 	here = ""
@@ -42,6 +60,7 @@ static func start() -> void:
 	clock = 0.0
 	_step = 0.0
 	_men = 0
+	_all = 0
 	_down = 0.0
 	fallen = []
 	burnt = []
@@ -52,13 +71,9 @@ static func start() -> void:
 	line_state = ""
 	_said = {}
 	_said_at = -99.0
-	Wits.start()
 	RaidLoot.start()
 	WaysIn.start()
 	RaidFire.start()
-	RaidDress.start()
-	Fellow.start()
-	UiRaidHud.start()
 
 ## A man of the place at his post. o: see RaidMen.setup
 static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
@@ -70,6 +85,7 @@ static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
 	m.setup(o)
 	men.append(m)
 	_men += 1
+	_all += 1
 	_had_captain = _had_captain or b.K.has("boss")
 	return m
 
@@ -84,6 +100,7 @@ static func folk(x: float, z: float, o := {}) -> RaidFolk:
 	var m := RaidFolk.new(b)
 	m.setup(o)
 	men.append(m)
+	_all += 1
 	return m
 
 ## Those of them who bear arms.
@@ -223,12 +240,21 @@ static func away() -> void:
 		lost.append(f.name_)
 		if f.id != "": Hird.lose(f.id)
 	if RaidLoot.taken(): raided(here)
+	RaidSite.remember()
 	_close("away")
 
 static func _close(how: String) -> void:
 	last = {"place": here, "how": how, "home": RaidLoot.home() if how == "away" else 0, "of": RaidLoot.wealth(), "secs": clock, "dead": _men - fighters().size(), "men": _men, "roused": roused >= 0.0, "with": Fellow.crew.size(), "lost": lost.duplicate()}
 	here = ""
 	if Grounds.on(): RaidGround.closed()
+
+## He is far from it again, on foot or by sea, and it goes to sleep: in the game it remembers.
+static func gone_from() -> void:
+	if RaidLoot.taken() or men.size() < _all: RaidSite.remember()
+	RaidSite.souls_back()
+	here = ""
+	open()
+	Wits.net = null
 
 static func tick(dt: float) -> void:
 	clock += dt
