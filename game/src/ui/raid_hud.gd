@@ -88,12 +88,12 @@ func _crew() -> void:
 	var rows := mini(6, L.size())
 	var wide := 0.0
 	for f: Fellow in L: wide = maxf(wide, UiLook.wide(f.name_ if f.name_ else f.b.K.n, 19, UiLook.bold))
-	var w := wide + 124.0
+	var w := wide + 126.0
 	var o := Vector2(18, 106)
-	UiLook.box_on(get_canvas_item(), Rect2(o, Vector2(w * ceilf(L.size() / 6.0) + 18.0, rows * 28.0 + 18.0)), "wood", "board", false)
+	UiLook.box_on(get_canvas_item(), Rect2(o, Vector2(w * ceilf(L.size() / 6.0) + 26.0, rows * 28.0 + 26.0)), "wood", "board", false)
 	for n in L.size():
 		var f: Fellow = L[n]
-		var at := o + Vector2(14.0 + w * (n / 6), 11.0 + 28.0 * (n % 6))
+		var at := o + Vector2(20.0 + w * (n / 6), 15.0 + 28.0 * (n % 6))
 		var down: bool = f.mood == "down"
 		UiLook.write(self, f.name_ if f.name_ else f.b.K.n, at + Vector2(0, 20), 19, Color("f0a48c") if down else UiLook.CREAM, UiLook.bold)
 		if down: UiLook.write(self, "is down", at + Vector2(wide + 12.0, 20), 18, Color("f0a48c"), UiLook.bold)

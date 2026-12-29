@@ -208,7 +208,7 @@ static func _where_he_goes(dt: float) -> void:
 	if _goes.length() < 0.8 and h.speed > 0.4: _goes = Vector2(sin(h.yaw), cos(h.yaw)) * h.speed      # he would go, and something holds him
 	_was = at
 	var r: Variant = Houses.room_at(at.x, at.y)
-	if r == null or (r.x1 - r.x0) * (r.z1 - r.z0) > SMALL:
+	if r == null or roomy(r):
 		_ask_hut -= dt
 		if _ask_hut > 0.0: return
 		_ask_hut = 0.15
@@ -219,11 +219,23 @@ static func _where_he_goes(dt: float) -> void:
 			var e := Vector2(d.x, d.z) - at
 			if e.length_squared() > 20.0 or e.dot(u) < 0.0 or absf(e.dot(Vector2(u.y, -u.x))) > 1.1 or e.dot(Vector2(sin(d.a), cos(d.a))) > -0.2: continue
 			r = Houses.room_at(d.x - sin(d.a) * 0.9, d.z - cos(d.a) * 0.9)
-			if r != null and (r.x1 - r.x0) * (r.z1 - r.z0) <= SMALL: _hut = {"room": r, "x": d.x, "z": d.z, "a": d.a}
+			if r != null and not roomy(r): _hut = {"room": r, "x": d.x, "z": d.z, "a": d.a}
 	elif _hut.is_empty() or not is_same(_hut.room, r):
 		_hut = {}
 		for d: Village.Door in Village.doors:
 			if Vector2(d.x - at.x, d.z - at.y).length() < 9.0 and is_same(Houses.room_at(d.x - sin(d.a) * 0.9, d.z - cos(d.a) * 0.9), r): _hut = {"room": r, "x": d.x, "z": d.z, "a": d.a}
+
+## A house where men have room beside each other. A bowed longhouse is several rooms that run into each other, each no larger than a hut.
+static var _last_room := {}
+static var _last_roomy := false
+static func roomy(r: Dictionary) -> bool:
+	if is_same(_last_room, r): return _last_roomy
+	var m2 := 0.0
+	for q: Dictionary in Houses.rooms:
+		if q.ridge == r.ridge and q.get("a", 0.0) == r.get("a", 0.0) and Houses.out_of(q, (q.x0 + q.x1) / 2.0, (q.z0 + q.z1) / 2.0).distance_to(Houses.out_of(r, (r.x0 + r.x1) / 2.0, (r.z0 + r.z1) / 2.0)) < 9.0: m2 += (q.x1 - q.x0) * (q.z1 - q.z0)
+	_last_room = r
+	_last_roomy = m2 > SMALL
+	return _last_roomy
 
 ## He comes this way: aside, to where there is room; in a doorway, out of it the way he is going. null: nobody comes.
 func _gives_way() -> Variant:

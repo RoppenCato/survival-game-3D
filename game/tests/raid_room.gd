@@ -17,7 +17,7 @@ func play() -> void:
 		if r == null or Vector2(d.x, d.z).distance_to(g) > 95.0: continue
 		var area: float = (r.x1 - r.x0) * (r.z1 - r.z0)
 		if area > 60.0: continue
-		var small := area <= Fellow.SMALL
+		var small := not Fellow.roomy(r)
 		# the furthest place in it one can stand
 		var into := Vector2.INF
 		var far := 0.0

@@ -557,7 +557,7 @@ func tick(dt: float) -> void:
 		if fire > 0.0: _burning(dt)
 		if marks: RuneMarks.tick(self, dt)
 		_stay(dt)
-		var m: Array = brain.think(dt) if brain else Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
+		var m: Array = _thinks(dt) if brain else Beasts.think(self, dt)   # [how fast, which way, how quickly it turns]
 		if off:
 			Beasts.gone(self)
 			return
@@ -800,8 +800,28 @@ func _at(layer: Fig.Layer, n: String, u: float, dt: float, quick: float) -> void
 	var x2 := layer.act(n)
 	if x2: x2.set_part(clampf(u, 0.0, 0.999))
 
+# In a raid fifty men are awake at once, and each cost a third of a millisecond a frame (2026-12-29, Vesterborg with twelve fellows: 14 ms). Who stands further off thinks and moves his limbs every
+# second or third frame, each in his turn; where he is and how he is turned is new in every one.
+var _turn_ := 0
+var _unthought := 0.0
+var _unshown := 0.0
+var _meant: Array = [0.0, 0.0, 0.0]
+
+func _thinks(dt: float) -> Array:
+	_turn_ += 1
+	_unthought += dt
+	if d > 11.0 and td > 4.5 and (st == "graze" or st == "close") and _turn_ % 2: return _meant
+	_meant = brain.think(_unthought)
+	_unthought = 0.0
+	return _meant
+
 ## A man's body is src/man.gd's: it reads what he is about here.
 func _show_man(dt: float) -> void:
+	if brain and alive and d > (6.0 if Beasts.list.size() > 24 else 11.0) and not (td < 6.0 and him is Hero and st != "close"):
+		_unshown += dt
+		if (_turn_ + (get_instance_id() >> 1) % 6) % (3 if d > 26.0 else 2) and not fig.fall: return
+		dt = _unshown
+	_unshown = 0.0
 	_carried(dt)
 	if one:
 		one.t += dt

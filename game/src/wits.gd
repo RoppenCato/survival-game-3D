@@ -191,8 +191,15 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 ## The hero and he touch (e: towards the hero, gap: how deep). true: he has stepped aside, and the hero is not held.
 func shoved(_e: Vector2, _gap: float) -> bool: return false
 
-## Nobody stands in another man.
+## Nobody stands in another man. Asked by each of all the others: who is not near his man asks every third time.
+var _near_turn := 0
+var _near_dt := 0.0
 func _keep_apart(dt: float) -> void:
+	_near_turn += 1
+	_near_dt += dt
+	if b.d > 7.0 and (_near_turn + get_instance_id()) % 3: return
+	dt = _near_dt
+	_near_dt = 0.0
 	for q: Wits in all:
 		if q == self: continue
 		var e := Vector2(b.p.x - q.b.p.x, b.p.z - q.b.p.z)
