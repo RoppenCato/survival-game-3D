@@ -1,5 +1,5 @@
 """The beasts' movements that were missing or poor, written as poses (moves.py) into their .glb files: what a beast does while nobody disturbs it, its warning and its blow.
-  python tools/sculpt/moves_beasts.py [deer boar wolf cow sheep goat] [only=graze,idle] [out=folder]
+  python tools/sculpt/moves_beasts.py [deer boar wolf cow sheep goat reindeer | bear hen: only their feet] [only=graze,idle] [out=folder]
 Metres and degrees; the first line of each beast says where its muzzle is at rest. Names stay the browser version's; NEW: deer and boar `graze`, deer `alert`."""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -74,8 +74,17 @@ def sheep(b): grazer(b, 5.4, 44, .47, .035, 6, 12, .09, .012, .5)
 def goat(b): grazer(b, 5.4, 46, .60, .045, 7, 14, .13, .015, .6)
 KIND = {'deer': (deer, (0, 1.385, 1.166), 1.26), 'reindeer': (reindeer, (0, 1.169, 1.245), 1.26), 'boar': (boar, (0, .365, .996), 1.15), 'wolf': (wolf, (0, .782, .985), 1.12), 'cow': (cow, (0, .91, 1.186), 1.26), 'sheep': (sheep, (0, .565, .593), 1.4), 'goat': (goat, (0, .795, .727), 1.4)}
 if __name__ == '__main__':
+    import tread
     for n in A or KIND:
-        f, mz, st = KIND[n]; fig = Figure(os.path.join(FROM, n + '.glb')); b = Beast(fig, mz, st); print('==', n)
+        fig = Figure(os.path.join(FROM, n + '.glb')); print('==', n)
+        if n not in KIND:      # bear and hen have their movements from Blender: only their feet are seen to
+            for g in tread.GAITS:
+                if g in fig.clips: tread.mend(fig, g)
+            fig.save(os.path.join(OUT, n + '.glb')); continue
+        f, mz, st = KIND[n]; b = Beast(fig, mz, st)
         if ONLY:
             c = b.clip; b.clip = lambda name, *a, **k: c(name, *a, **k) if name in ONLY else None
-        f(b); fig.save(os.path.join(OUT, n + '.glb'))
+        f(b)
+        for g in tread.GAITS:      # the gaits come out of Blender crosswise: the feet are put in a beast's order, and no sole under the ground
+            if g in fig.clips: tread.mend(fig, g)
+        fig.save(os.path.join(OUT, n + '.glb'))

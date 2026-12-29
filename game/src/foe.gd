@@ -841,7 +841,8 @@ func _show_beast(dt: float) -> void:
 	elif st == "warn" or st == "gore" and t > 0.0: _at(L, "windup", 1.0 - t / wt, dt, 12.0)
 	else:
 		var n := "idle"
-		if S > (K.pace[1] * 0.45 if K.has("tame") else K.trot * 1.15 if K.has("trot") else 3.2): n = "run"
+		# without a trot of its own (boar, deer, bear) a slow run: a walk at that speed has legs that whirl. The bear comes and goes round him at 2.3; nothing gallops backwards
+		if v > -0.1 and S > (K.pace[1] * 0.45 if K.has("tame") else K.trot * 1.15 if fig.has_clip("trot") else 2.4 if K.has("boss") else 2.0): n = "run"
 		elif S > 2.0 and fig.has_clip("trot"): n = "trot"
 		elif S > 0.12: n = "walk"
 		if n == "idle":

@@ -13,9 +13,8 @@ extends RefCounted
 
 const NEAR := 42.0          ## so far off it goes by its movements alone
 const GAITS := ["walk", "trot", "run"]
-## Whose steps are read between their poses too, at their true speed, with the height at which a paw is off the ground (of a leg of 0.45 m). The others are read at the nearest of 40 places, which makes a gait
-## of fewer poses seem quicker than it is (docs/state/models.md, "The cat"): theirs stay as they are until somebody has looked at each of them.
-const FINE := {"cat": 0.016}
+## Whose shoulders glide as it goes: where those bones are is found between the poses too (_between, smooth).
+const GLIDES := ["cat"]
 
 class Leg:
 	var up := 0             ## the bones: the uppermost, the one under it, the foot, the toe
@@ -59,8 +58,8 @@ var ear_r := -1
 var tail := -1
 var tail2 := -1
 var tails := PackedInt32Array()     ## what more joints it has after those two
-var clear := 0.055                  ## a paw so high is off the ground
-var fine := false
+var clear := 0.03                   ## a paw so high, in the figure's own metres, is off the ground: a third of what its walk lifts it
+var glides := false
 var head0 := Quaternion.IDENTITY
 var under_neck := PackedInt32Array()
 var step: Dictionary                ## of each gait: how fast the ground goes under a standing paw (v), where in it the first leg is furthest forward (ph), how long it is (t)
@@ -143,14 +142,14 @@ func _init(fig: Fig) -> void:
 	tail2 = at.call("tail2")
 	while S.at.has("tail%d" % (tails.size() + 3)): tails.append(S.at["tail%d" % (tails.size() + 3)])
 	_late.resize(tails.size())
-	fine = FINE.has(S.name)
-	clear = FINE.get(S.name, clear)
+	glides = GLIDES.has(S.name)
 	if head >= 0: head0 = S.whole[head].basis.get_rotation_quaternion().inverse()
 	for i in range(neck + 1, S.own):
 		var j := i
 		while j > neck: j = par[j]
 		if j == neck and neck >= 0: under_neck.append(i)
 	step = _read(S)
+	clear = step.clear
 	var hen := not S.at.has("fL_up")
 	for n: Array in [["fL", 0], ["hR", 0], ["fR", 1], ["hL", 1]]:
 		if not S.at.has(n[0] + "_up"): continue
@@ -165,13 +164,17 @@ func _init(fig: Fig) -> void:
 		legs.append(L)
 
 static var _known := {}
-## What each movement does with the feet, read out of it once.
+## What each movement does with the feet, read out of it once: the pace it was made for (v), between its poses, for a run has only 12 of them. Read at the nearest pose it came out 1.3 to 3.6 times too
+## quick, and the legs went round so much too slowly: paws dragged, set anew in haste, steps left out (2026-12-29; docs/state/models.md, "How a beast treads"). v is to be what tools/sculpt/tread.py says of the .glb.
 static func _read(S: Fig.Src) -> Dictionary:
 	if _known.has(S.name): return _known[S.name]
 	var ends := PackedInt32Array()
 	for n: String in ["fL", "hR", "fR", "hL"]:
 		if S.at.has(n + "_up"): ends.append(S.at.get(n + "_to", S.at[n + "_ft"]))
-	var o := {"low": PackedFloat32Array()}
+	var o := {"low": PackedFloat32Array(), "clear": 0.03}
+	var leg := 0.45
+	for n: String in ["hL", "hR"]:
+		if S.at.has(n + "_up"): leg = S.rest[S.at[n + "_lo"]].origin.length() + S.rest[S.at[n + "_ft"]].origin.length()
 	const N := 40
 	var g: Array[Transform3D] = []
 	g.resize(S.own)
@@ -181,15 +184,15 @@ static func _read(S: Fig.Src) -> Dictionary:
 		var way: Array[PackedVector2Array] = []
 		for e in ends: way.append(PackedVector2Array())
 		for i in N:
-			var j := mini(int(i / float(N) * (c.n - 1)), c.n - 1)
-			var u := i / float(N) * (c.n - 1) - j if FINE.has(S.name) else 0.0
+			var u := i / float(N) * (c.n - 1)
+			var j := mini(int(u), c.n - 1)
 			var k := mini(j + 1, c.n - 1)
+			u -= j
 			for b in S.own:
 				var r := c.q[j * S.own + b]
-				var m := Transform3D(Basis(Quaternion(r.x, r.y, r.z, r.w).normalized()), c.p[j] if b == S.root else S.rest[b].origin)
-				if FINE.has(S.name):
-					r = r.lerp(c.q[k * S.own + b], u)
-					m = Transform3D(Basis(Quaternion(r.x, r.y, r.z, r.w).normalized()), c.p[j].lerp(c.p[k], u) if b == S.root else c.more[b][j].lerp(c.more[b][k], u) if c.more.has(b) else S.rest[b].origin)
+				var r2 := c.q[k * S.own + b]
+				r = r.lerp(r2 if r.dot(r2) >= 0.0 else -r2, u)
+				var m := Transform3D(Basis(Quaternion(r.x, r.y, r.z, r.w).normalized()), c.p[j].lerp(c.p[k], u) if b == S.root else c.more[b][j].lerp(c.more[b][k], u) if c.more.has(b) else S.rest[b].origin)
 				g[b] = g[S.par[b]] * m if S.par[b] >= 0 else m
 			for e in ends.size(): way[e].append(Vector2(g[ends[e]].origin.y, g[ends[e]].origin.z))
 		if n == "idle":
@@ -198,24 +201,26 @@ static func _read(S: Fig.Src) -> Dictionary:
 				for q in w: least = minf(least, q.x)
 				o.low.append(least)
 			continue
-		var speed := 0.0
 		var each := PackedFloat32Array()
-		var m := 0
+		var lifts := 1e9
 		var best := 0
 		for e in ends.size():
 			var w := way[e]
 			var least := 1e9
-			for q in w: least = minf(least, q.x)
-			var stands := maxf(least, o.low[e] - 0.01) + (0.004 if FINE.has(S.name) else 0.02)
+			var most := -1e9
+			for q in w:
+				least = minf(least, q.x)
+				most = maxf(most, q.x)
+			lifts = minf(lifts, most - least)
+			var stands := maxf(least, o.low[e] - 0.01) + 0.012 * leg
 			for i in N:
 				var r := w[(i + 1) % N]
 				if w[i].x < stands and r.x < stands and r.y < w[i].y:
-					speed += (w[i].y - r.y) * N / c.t
 					each.append((w[i].y - r.y) * N / c.t)
-					m += 1
 				if e == 0 and w[i].y > w[best].y: best = i
-		each.sort()      # the middle one: where it comes down and lifts it is slower, and that is not its pace
-		o[n] = {"v": 1.0 if m == 0 else each[m / 2] if FINE.has(S.name) else speed / m, "ph": best / float(N), "t": c.t}
+		each.sort()      # the middle one: as it comes down and as it leaves a paw is slower, and that is not its pace
+		o[n] = {"v": each[each.size() / 2] if each else 1.0, "ph": best / float(N), "t": c.t}
+		if n == "walk": o.clear = clampf(lifts * 0.33, 0.006, 0.055)
 	_known[S.name] = o
 	return o
 
@@ -287,7 +292,7 @@ func after(dt: float) -> void:
 	# where the movement has it all
 	var n := G.size()
 	off = f.offsets(off, s)
-	if fine:
+	if glides:
 		var m := _between()
 		for i: int in m: off[i] = m[i] * s
 	off[body] = f.at * s
@@ -340,7 +345,7 @@ func _between() -> Dictionary:
 			o[i] = o.get(i, f.S.rest[i].origin) + (a[j].lerp(a[mini(j + 1, x.clip.n - 1)], u - j) - f.S.rest[i].origin) * x.w
 	return o
 
-## After fig.write(), for those in FINE.
+## After fig.write(), for those in GLIDES.
 func smooth() -> void:
 	var m := _between()
 	for i: int in m: f.sk.set_bone_pose_position(i, m[i])
@@ -434,7 +439,7 @@ func _legs(dt: float) -> void:
 	var worst: Leg = null
 	var most := 0.0
 	for L in legs:
-		var on := not free and L.h * s < clear * L.long / 0.45
+		var on := not free and L.h < clear
 		L.lift = 0.0
 		if L.t >= 0.0:
 			L.t += dt
