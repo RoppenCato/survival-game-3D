@@ -178,5 +178,5 @@ The rite and its thunder; trolls near and far; the raid (shouts, doors, fire, no
 | M3 | Chapter 2 played through by script: over the sea, the city, a raid of every kind, the north, the caves, the altar, the yard | [x] |
 | M4 | Raids in hundreds by script: who wins, how long, what is carried home, where men get stuck | [x] |
 | M5 | Testers who play as a stranger would and look at every place in pictures (Terry, QA and Wayne, QA). Played by scripts and by keys, 65 minutes the last time (`docs/testing/qa-5-wayne.md`); no person has played it yet | [x] |
-| M6 | Frame time at 3440 by 1440 in the city (97 to 144), a raid (76 to 83), Skuggaby (91 to 101); the rite is still to be measured | [~] |
+| M6 | Frame time at 3440 by 1440 in the city (97 to 144), a raid (76 to 83), Skuggaby (91 to 101), the rite (83 to 99, the longest single frame 27 ms) | [x] |
 | M7 | Old saves still load | [x] |
