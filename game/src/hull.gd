@@ -24,6 +24,7 @@ class Kind:
 	var tall := 1.0                         ## how high they stand over her waterline
 	var ends: Array = []                    ## where along her something in the way is felt, and how broad she is there
 	var broad := 0.62
+	var wide: Array = []                    ## the same for each of the ends by itself, where her stems are fine
 	var half := Vector2(2.25, 0.585)        ## half her length and breadth at the waterline, for the sea's shader
 	var fine := 2.5                         ## how full her ends are there: her breadth falls off by this power
 	var out := 8.5                          ## so far off a shore she can lie and still be come to, wading or swimming
@@ -110,13 +111,15 @@ func go(dt: float) -> float:
 	var to := Vector2(x, z) + way * dt
 	var struck := 0.0
 	var b := Vector2(sin(yaw), cos(yaw))
-	for along: float in K.ends:
+	for i in K.ends.size():
+		var along: float = K.ends[i]
+		var broad: float = K.wide[i] if K.wide.size() else K.broad
 		var e := to + b * along
 		for q: Array in Things.near(e.x, e.y):
 			if q[3] < 0.2: continue
 			var d := e - Vector2(q[0], q[1])
 			var far := d.length()
-			var least: float = q[2] + K.broad
+			var least: float = q[2] + broad
 			if far >= least: continue
 			var o := d / far if far > 0.01 else -b
 			to += o * (least - far)
@@ -234,22 +237,21 @@ static func over(to: Callable, yaw_: float, then: Callable, high := 0.55) -> voi
 	Snd.say("jump", 0.7)
 
 ## He goes along her boards; along: where he is at each part of the way, 0 to 1.
-static func walk(along: Callable, far: float, then: Callable) -> void:
+static func walk(along: Callable, far: float, then: Callable, pace := 3.4) -> void:
 	if far < 0.3:
 		then.call()
 		return
-	_way = {"along": along, "far": far, "t": 0.0, "then": then}
+	_way = {"along": along, "far": far, "t": 0.0, "then": then, "pace": pace}
 
 static func tick(dt: float) -> void:
 	if _way == null or dt <= 0.0: return
 	var L: Dictionary = _way
 	var h = Main.it.hero
 	if L.has("along"):
-		const PACE := 3.4
-		L.t = minf(1.0, L.t + dt * PACE / L.far)
+		L.t = minf(1.0, L.t + dt * L.pace / L.far)
 		var q: Vector3 = L.along.call(L.t)
-		var on_: Vector3 = L.along.call(1.0) - L.along.call(0.0)
-		h.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": lerp_angle(h.yaw, atan2(on_.x, on_.z), 1.0 - exp(-14.0 * dt)), "clip": "jog", "rate": 0.8 * PACE / 2.55, "k": 14.0}
+		var on_: Vector3 = L.along.call(minf(1.0, L.t + 0.06)) - L.along.call(maxf(0.0, L.t - 0.04))
+		h.fixed = {"x": q.x, "y": q.y, "z": q.z, "yaw": lerp_angle(h.yaw, atan2(on_.x, on_.z), 1.0 - exp(-14.0 * dt)), "clip": "jog", "rate": 0.8 * minf(L.pace, 4.6) / 2.55, "k": 14.0}
 	else:
 		var b: Vector3 = L.to.call()
 		L.t = minf(1.0, L.t + dt / clampf(0.24 + L.from.distance_to(b) * 0.05, 0.3, 0.6))

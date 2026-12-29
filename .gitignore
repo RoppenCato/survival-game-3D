@@ -7,3 +7,4 @@ docs/reference/egerkrans/*.jpg
 .claude/worktrees/
 game/export/
 studios/*/work/
+__pycache__/

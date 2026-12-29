@@ -231,6 +231,7 @@ def lay_out(name):
     if name != 'faering':
         hi = {'karve': .20, 'karve2': .27, 'snekke': .24, 'skeid': .30, 'knarr': 1.02}[name]; f0 = {'karve': .52, 'karve2': .56, 'snekke': .66, 'skeid': .70, 'knarr': .30}[name] * h.A; af, aa = min(h.beams, key=lambda a: abs(a - f0)), min(h.beams, key=lambda a: abs(a + f0)); end = h.A * .90
         h.decks = [(aa, af, mid), (af, end, mid + hi), (-end, aa, mid + hi)]; h.steps_ = [(af, mid, mid + hi), (aa, mid, mid + hi)]
+    h.stairs = [(af, -1, mid, hi / 3), (aa, 1, mid, hi / 3)] if name == 'knarr' else []
     def deckz(a): return next((z for a0, a1, z in h.decks if a0 <= a < a1), mid)
     h.deckz = deckz
     # where the oars go: tholes on the rail of the small ones, holes in the strake of the great
@@ -265,6 +266,11 @@ def dress(h, near):
             p, s = B_(q['port']), q['side']; L.append(mark(join([strip([p + V(0, .17, -.045), p + V(0, .04, -.030), p + V(0, -.02, .03), p + V(0, -.06, .115)], [.022, .025, .022, .012], [.014, .022, .026, .016], Z_, '#8a6845', 8), cord([p + V(0, -.030, .055), p + V(-s * .03, .04, .035), p + V(0, .10, -.02), p + V(s * .02, .05, -.01)], .007, '#6b4a34', sides=4)]), DECK + .95))
     if n != 'faering': L.append(mark(fish(h, V(0, h.ma, h.deckz(h.ma)), min(1.45, .62 + h.L / 34)), RIG + .06))
     else: L.append(mark(slat(B_((0, h.ma - .30, -.055)), B_((0, h.ma + .30, -.055)), .16, .05, c=DARKW, R=R), RIG + .06)); L += thwart(h, h.ma, .245, RIG + .05, R, .17, False)
+    if h.marks['step']:
+        x, a, w, l, z = h.marks['step']; lo = h.deckz(a)
+        for i in range(4): xx = x - w + (i + .5) * w / 2; L.append(mark(slat(B_((xx, a - l, z)), B_((xx, a + l, z)), w / 2 - .008, .030, c=PALE, R=R), DECK + .88))
+        for e in (-1, 1): L.append(mark(slat(B_((x - w + .01, a + e * (l - .06), (lo + z - .03) / 2)), B_((x + w - .01, a + e * (l - .06), (lo + z - .03) / 2)), z - .03 - lo, .035, up=(0, -e, 0), c=WOOD, R=R, under=True), DECK + .87))
+        for e in (-1, 1): L.append(mark(slat(B_((x + e * (w - .03), a - l + .05, (lo + z - .03) / 2)), B_((x + e * (w - .03), a + l - .05, (lo + z - .03) / 2)), z - .03 - lo, .035, up=(e, 0, 0), c=WOOD, R=R, under=True), DECK + .87))
     # cleats for the ropes, and the boss the steering oar turns on
     for q in h.marks['cleats']: p = B_(np.array(q)); L.append(mark(timb([p + V(0, -.11, .02), p + V(0, -.03, 0), p + V(0, .03, 0), p + V(0, .11, .02)], [.012, .018, .018, .012], [.010, .016, .016, .010], (-np.sign(p[0]), 0, .3), '#7a5a3b', 8), RIG + .3))
     a = h.marks['oar'][1]; q = h.at(a, .93, h.th, -1); L.append(mark(cobble(B_(q + V(-.03, 0, -.02)), (.09 * h.stem_k, .12 * h.stem_k, .13 * h.stem_k), 5, ['#7a5a3b'], 12, 8, 3), RIG + .4))
@@ -276,6 +282,12 @@ def dress(h, near):
             t0 = .60 if n != 'faering' else .55; T = np.linspace(t0, .955, 34); k = (T - t0) / (.955 - t0); amp = .28 / h.strakes * np.linspace(1, .4, 34)
             for ph in (0, math.pi): q = h.P(T * e, us + amp * np.sin(k * 5.2 * math.pi + ph), h.th * 1.75 + .003, s); L.append(mark(ribbon(list(B_(q)), .024 * h.stem_k ** .5, .008, OCHRE, V(s, 0, 0)), PAINT + .30 + .1 * (e > 0)))
     # what lies about
+    for a, s, z0, up in h.stairs:          # two broad steps up out of the hold
+        for i in (1, 2):
+            m = a + s * STAIR * (2.5 - i); z = z0 + up * i
+            L.append(mark(slat(B_((-.44, m, z)), B_((.44, m, z)), STAIR + .02, .045, c=PALE, R=R, seg=2), DECK + .92))
+            for x in (-.40, .40): L.append(mark(slat(B_((x, m - STAIR / 2, z - .045)), B_((x, m + STAIR / 2, z - .045)), .05, up * i - .045, c=DARKW, R=R, under=True), DECK + .90))
+            e = m + s * STAIR / 2; L.append(mark(slat(B_((-.40, e, z - .03)), B_((.40, e, z - .03)), up * i - .03, .02, up=tuple(np.array(B_((0, s, 0))) - np.array(B_((0, 0, 0)))), c=WOOD, R=R), DECK + .91))
     zf, zb = h.deckz(h.A * .72), h.deckz(-h.A * .78)
     if n == 'faering': L.append(mark(join(coil(V(.05, 2.25, h.zd + .06), .13, 3)), PAINT + .5)); L.append(mark(join(bucket(tuple(B_(V(-.15, -1.35, h.zd))), .10, .17)), PAINT + .6))
     else:
@@ -286,6 +298,8 @@ def dress(h, near):
 def waterline(h, wl):
     """half her breadth and half her length where the water meets her, and the power of the curve between: breadth (1 - far ** power)"""
     a = np.linspace(-h.A, h.A, 81); w = np.array(wl); B = w.max(); L = float(np.abs(a[w > .05]).max()) + .06; k = np.abs(a) < L * .97; P = np.linspace(1.6, 5, 69); return [round(float(B), 3), round(L, 3), round(float(P[np.argmin([((B * (1 - np.abs(a[k] / L) ** p) - w[k]) ** 2).sum() for p in P])]), 2)]
+STAIR = .32
+STEP = {'karve2': .14, 'skeid': .42, 'knarr': .30}          # a low stage for the helmsman where her sides stand high: he sees over them, and the tiller comes to his hand
 def marks_of(h):
     """what the game asks about her (game/src/keels.gd)"""
     n = h.name; f = lambda v: [round(float(x), 3) for x in v]; D = {}; ao_ = -h.A * (.76 if n != 'skeid' else .80); oar = h.at(ao_, 1.0, .02, -1) + V(-.10 * h.stem_k, 0, -.02)
@@ -294,12 +308,12 @@ def marks_of(h):
     st = np.linspace(-h.A * .93, h.A * .93, int(h.L / .4)); D['side'] = [f((a, max(0, h.wide(a, h.deckz(a) + .02, -.06)), h.at(a, 1.0)[0], h.at(a, 1.0)[2], h.deckz(a), h.keelz(a, a >= 0))) for a in st]
     D['oars'] = [dict(port=f(q['port']), seat=f(q['seat']), foot=round(float(q['foot']), 3), side=q['side'], hole=bool(h.ports)) for q in h.seats]
     D['stem'] = [f((0, h.A + .045 * h.stem, h.zb)), f((0, -h.A - .045 * h.stem, h.zs))]; D['stemk'] = h.stem; D['oar'] = f(oar); a = ao_ + (.02 if n != 'faering' else .25); zst = h.deckz(a)
-    D['helm'] = f((oar[0] + .95 * h.stem_k + (.24 if n != 'faering' else .10), ao_ + .16 * h.stem_k, zst)); D['bow'] = f((0, h.A * .62, h.deckz(h.A * .62))); D['mast'] = f((0, h.ma, h.deckz(h.ma) - .05)); D['masth'], D['yard'], D['sail'], D['foot'] = h.masth, h.yard, h.sail, h.foot
+    D['helm'] = f((oar[0] + .95 * h.stem_k + (.24 if n != 'faering' else .10), ao_ + .16 * h.stem_k, zst)); D['bow'] = f((0, h.A * .62, h.deckz(h.A * .62))); up = STEP.get(n, 0); D['helm'][2] = round(D['helm'][2] + up, 3); D['step'] = [D['helm'][0], D['helm'][1], .46, .50, D['helm'][2]] if up else []; D['mast'] = f((0, h.ma, h.deckz(h.ma) - .05)); D['masth'], D['yard'], D['sail'], D['foot'] = h.masth, h.yard, h.sail, h.foot
     c = []; [c.append(f(h.at(a, .93, -.05, s))) for a in (-h.A * .42, -h.A * .62) for s in (1, -1)]; D['cleats'] = c          # the sheets', then the braces'
-    D['shrouds'] = [f(h.at(h.ma - .15 - .42 * j * (1 if h.L > 8 else .6), 1.0, .02, s)) for j in range(2 if n == 'faering' else 3 if h.L < 16 else 4) for s in (1, -1)]; D['lantern'] = f((.10, -h.A * .90 + .06, h.at(-h.A * .90, 1.0)[2] + (.34 if n == 'faering' else .50))); D['decks'] = [f(q) for q in h.decks]
+    D['shrouds'] = [f(h.at(h.ma - .15 - .42 * j * (1 if h.L > 8 else .6), 1.0, .02, s)) for j in range(2 if n == 'faering' else 3 if h.L < 16 else 4) for s in (1, -1)]; D['lantern'] = f((.10, -h.A * .90 + .06, h.at(-h.A * .90, 1.0)[2] + (.34 if n == 'faering' else .50))); D['decks'] = [f(q) for q in h.decks]; D['stairs'] = [f((a, s * STAIR, z, up)) for a, s, z, up in h.stairs]
     D['props'] = [f(h.at(a, .50, h.th * 2, 1)) for a in np.linspace(-h.kf * .86, h.kf * .86, max(2, int(h.L / 3.4)))]
     # great loot: the free deck along her middle; in the knarr all of her hold
-    zs = [a for a in np.arange(-h.A * .55, h.A * .55, .95) if abs(a - h.ma) > .8]; D['hold'] = [f((x, a, h.deckz(a))) for a in zs for x in (([-1.1, 0, 1.1] if h.deckz(a) < -.2 else []) if n == 'knarr' else [0.0] if h.L > 8 else [])]; D['hold'] = D['hold'] or [f((0, 1.9 if n == 'faering' else -1.2, h.zd))]
+    zs = [a for a in np.arange(-h.A * .55, h.A * .55, .95) if abs(a - h.ma) > .8]; D['hold'] = [f((x, a, h.deckz(a))) for a in zs for x in (([-1.1, 0, 1.1] if h.deckz(a) < -.2 else []) if n == 'knarr' else [0.0] if h.L > 8 else [])]; D['hold'] = [q for q in D['hold'] if not any(abs(q[0]) < .9 and 0 < (q[1] - a) * s < 1.1 for a, s, z, up in h.stairs)]; D['hold'] = D['hold'] or [f((0, 1.9 if n == 'faering' else -1.2, h.zd))]
     h.marks = D; return D
 
 def shields(h, near):
@@ -314,6 +328,46 @@ def shields(h, near):
                 Z = B_(unit(o)); X = unit(np.cross(B_(u), Z)); Y = np.cross(Z, X); g = np.arange(10) / 10 * TAU; rim = B_(c) + (X[None] * np.cos(g)[:, None] + Y[None] * np.sin(g)[:, None]) * RS; q = Skin(np.concatenate([[B_(c) + Z * .05], rim + Z * .03]), [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)]); q.n = np.tile(Z, (11, 1)); q.c = np.full((11, 3), .86); (A, B)[i % 2].append(q); w = Skin(rim.copy() , [(0, k + 1, k) for k in range(1, 9)]); w.n = np.tile(-Z, (10, 1)); w.c = np.tile(hx('#a9794c'), (10, 1)); L.append(w)
     return join([mark(join(L), PAINT), mark(join(A), PAINT, PA), mark(join(B), PAINT, PB)])
 
+def tent(h, near):
+    """a voyager's: a tent on her foredeck between two pairs of carved boards, as Gokstad's, and a pot on its chain over a hearth stone"""
+    L = []; R = np.random.RandomState(11); n = h.name; k = min(1.0, .62 + h.L / 40) if n != 'faering' else .60; a0, a1 = (h.A * .46, h.A * .46 + 2.2 * k) if n != 'faering' else (.95, 2.25); z = h.deckz(a0 + .3); H = 1.75 * k; w = min(1.15 * k, h.wide(a1, z + .1, -.12) + .12)
+    for a in (a0, a1):
+        for s in (-1, 1):
+            f_, t_ = V(s * w, a, z), V(-s * .20 * k, a, z + H + .30 * k); L.append(slat(B_(f_ + V(0, .02 * s, 0)), B_(t_ + V(0, .02 * s, 0)), .13 * k, .030, up=(0, 1, 0), c=WOOD, R=R, seg=3, under=True)); L.append(ball(B_(t_ + V(-s * .05, .02 * s, .05)), (.10 * k, .035, .07 * k), 3, hx('#8a6845'), 8, 6, 0, 0))
+        L.append(slat(B_((-w * .95, a, z + .06)), B_((w * .95, a, z + .06)), .10, .035, c=WOOD, R=R))
+    L.append(tube([B_(V(0, a0 - .16, z + H)), B_(V(0, a1 + .16, z + H))], [.030], 7, 4, hx('#8a6845')))
+    m = 14 if near else 7
+    for s in (-1, 1):          # the cloth: broad stripes of undyed and brown wool, hanging a little
+        X = np.linspace(0, 1, 7); A = np.linspace(a0 + .03, a1 - .03, m + 1); P = np.array([[V(s * (.02 + (w - .06) * x), a, z + .05 + (H + .02 - .05) * (1 - x) - .10 * k * math.sin(math.pi * x) * (.75 + .25 * math.sin(a * 9))) for x in X] for a in A]); N = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)); N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-9; N *= np.sign(N[..., 2:3] + 1e-9)
+        C = np.where((np.arange(m + 1) // 2 % 2 == 0)[:, None, None], hx('#cdbf9f'), hx('#7d6248')) * np.ones((m + 1, 7, 3)); L.append(net(B_(P), B_(N), C)); L.append(net(B_(P - N * .006), B_(-N), C * .62))
+    if n != 'faering':
+        a = h.ma + 1.25; zz = h.deckz(a); L.append(cobble(B_(V(0, a, zz + .05)), (.36, .30, .07), 7, ['#8b8780'], 14, 8, 2)); L += [tube([B_(V(.42 * math.cos(q), a + .42 * math.sin(q), zz)), B_(V(.02 * math.cos(q), a + .02 * math.sin(q), zz + 1.05))], [.016, .013], 6, 3, hx(IRONC)) for q in (.4, 2.5, 4.6)]; L.append(cord([B_(V(0, a, zz + 1.03)), B_(V(0, a, zz + .55))], .008, IRONC, sides=4)); L.append(pot(B_(V(0, a, zz + .26)), .17, [(.01, 0), (.55, .06), (.95, .5), (1, 1.0), (.90, 1.45), (.98, 1.6), (.86, 1.58), (.80, 1.3), (.01, 1.2)], '#46413e'))
+    return L
+def rack(h, near):
+    """a raider's: spears and axes ready in a frame before the mast, and a gilded vane on a staff in her bow"""
+    L = []; R = np.random.RandomState(12); a = h.ma + (.62 if h.name != 'faering' else .30); z = h.deckz(a); k = 1.0 if h.name != 'faering' else .6; w = .62 * k; n = 7 if h.name != 'faering' else 4
+    for x in (-w, w): L.append(timb([B_(V(x, a, z)), B_(V(x, a, z + 1.02 * k))], [.032, .030], [.032, .030], Y_, '#7d6145', 5))
+    for y in (.30, .95): L.append(slat(B_((-w - .05, a, z + y * k)), B_((w + .05, a, z + y * k)), .08, .035, c=WOOD, R=R))
+    for i in range(n):
+        x = lerp(-w * .86, w * .86, i / (n - 1)); e = R.uniform(-.03, .03); top = 2.05 * k + R.uniform(-.1, .1); L.append(tube([B_(V(x, a - .05, z + .03)), B_(V(x + e, a - .02, z + top))], [.013, .012], 6, 3, hx(['#9a7b55', '#8a6845'][i % 2])))
+        if near: q = V(x + e, a - .02, z + top); L.append(slat(B_(q), B_(q + V(0, 0, .24)), .052, .012, up=(0, 1, 0), c=['#9aa0a4'], R=R, taper=.12)); L.append(tube([B_(q - V(0, 0, .09)), B_(q + V(0, 0, .02))], [.018, .013], 6, 2, hx('#7d8488')))
+    if near:
+        for i in (0, 1): x = (-.30, .28)[i] * k; q = V(x, a + .06, z + .50 * k); L.append(tube([B_(q), B_(q + V(.03, .01, .52 * k))], [.015, .013], 6, 3, hx('#8a6845'))); L.append(slat(B_(q + V(.03, .01, .50 * k)), B_(q + V(.17, .01, .47 * k)), .13, .016, up=(0, 1, 0), c=['#868c90'], R=R, taper=1.5))
+    a = h.A * (.80 if h.name != 'faering' else .74); q = V(0, a, h.at(a, 1.0)[2] - .15); t = q + V(0, .05, 1.25 * k + .1); L.append(tube([B_(q - V(0, 0, .35)), B_(t)], [.020, .016], 7, 3, hx('#7d6145')))
+    P = [t + V(0, -.02, -.02), t + V(0, -.50 * k, -.02), t + V(0, -.44 * k, -.20 * k), t + V(0, -.25 * k, -.36 * k), t + V(0, -.02, -.46 * k)]
+    for s in (-1, 1): f = Skin(np.array([B_(p + V(s * .005, 0, 0)) for p in P]), [(0, i, i + 1) if s > 0 else (0, i + 1, i) for i in range(1, 4)]); f.n = np.tile(B_(V(s, 0, 0)), (5, 1)); f.c = np.tile(hx('#c79a3e'), (5, 1)) * np.array([1.05, 1.12, .92, .9, 1.0])[:, None]; L.append(f)
+    if near: L += [cord([B_(lerp(P[1], P[4], u) + V(0, 0, 0)), B_(lerp(P[1], P[4], u) + V(0, -.02, -.13))], .007, '#96392c', sides=4) for u in (.1, .35, .6, .85)]; L.append(ball(B_(t + V(0, 0, .03)), (.03, .03, .03), 3, hx('#c79a3e'), 8, 6, 0, 0))
+    return L
+def hurdles(h, near):
+    """a cargo ship's: wattle hurdles round her hold, and lashings ready on their pins"""
+    L = []; R = np.random.RandomState(13); f = h.name == 'faering'; a0, a1 = (h.ma + .75, h.A * .62) if f else (h.ma - h.L * .15, h.ma + h.L * .15); hh = .42 if f else .62
+    for s in (-1, 1):
+        z = h.deckz((a0 + a1) / 2); x = min(h.wide(a0, z + .05, -.10), h.wide(a1, z + .05, -.10)) * (.80 if h.name in ('karve', 'faering') else .34 if h.name in ('snekke', 'skeid', 'karve2') else .92); n = max(3, int((a1 - a0) / .34)); T = np.linspace(a0, a1, n)
+        for a in T: L.append(tube([B_(V(s * x, a, z)), B_(V(s * x, a, z + hh + R.uniform(-.02, .05)))], [.017, .013], 6, 2, hx('#7a6048')))
+        for j in range(int(hh / (.055 if near else .11))): y = z + .05 + j * (.055 if near else .11); L.append(tube([B_(V(s * x + .020 * (1 if (i + j) % 2 else -1), a, y + R.uniform(-.006, .006))) for i, a in enumerate(T)], [.013 if near else .024], 5, n * (3 if near else 1), hx(['#94784f', '#866b46', '#a38658'][R.randint(3)])))
+        if near: L += [ring(B_(V(s * x, a, z + hh - .10)), .07, .012, HEMP, X_, 5, 14) for a in (T[1], T[-2])]
+    return L
+
 def make(name):
     h = lay_out(name); marks_of(h); out = []
     for near in (True, False):
@@ -325,6 +379,10 @@ def make(name):
         q = [join(f(h, k)) for k in (True, False)]
         for s in q: s.w[:] = 0; mark(s, 1 / 32) if part == 'Yard' else None
         O.add('ship_' + name + part, *q)
+    for part, f in (('voyager', tent), ('raider', rack), ('cargo', hurdles)):
+        q = [join(f(h, k)) for k in (True, False)]
+        for s in q: s.w[:] = 0; ao(s, .05, .4, None); mark(s, 1 / 32)
+        O.add('ship_' + name + 'Fit_' + part, *q)
     return h.marks
 
 def rope(P, r, seg=None, c=ROPE): return tube([B_(np.array(p, float)) for p in P], [r], 5, seg or max(2, len(P) * 3), hx(c))
@@ -348,12 +406,12 @@ def yard(h, near):
     return L
 def steer(near):
     """the steering oar on her starboard quarter: it turns on a boss, held by a withy; the origin is where it turns, at the rail; the tiller comes in over the side toward him"""
-    f = lambda x, a, z: B_(V(x, a, z)); L = [tube([f(.0, .02, .42), f(0, 0, .05), f(-.02, -.05, -.7), f(-.02, -.10, -1.15)], [.044, .050, .052, .050], 9, 10, hx('#8a6845'))]; T = np.linspace(0, 1, 9); front = lerp(.05, .10, T ** 1.5); back = -.13 - .34 * np.sin(np.clip(T * 1.18, 0, 1) * math.pi * .62) + .16 * ss(.86, 1.0, T); z = -.86 - 1.30 * T; th = lerp(.044, .012, T); rows = []
+    f = lambda x, a, z: B_(V(x, a, z)); L = [tube([f(.0, .02, .24), f(0, 0, .05), f(-.02, -.05, -.7), f(-.02, -.10, -1.15)], [.044, .050, .052, .050], 9, 10, hx('#8a6845'))]; T = np.linspace(0, 1, 9); front = lerp(.05, .10, T ** 1.5); back = -.13 - .34 * np.sin(np.clip(T * 1.18, 0, 1) * math.pi * .62) + .16 * ss(.86, 1.0, T); z = -.86 - 1.30 * T; th = lerp(.044, .012, T); rows = []
     for i in range(9): rows.append([(-.02 + s_ * th[i] * w, lerp(front[i], back[i], q) - .06, z[i]) for s_, q, w in ((1, 0, .25), (1, .22, 1), (1, .7, .8), (1, 1, .15), (-1, 1, .15), (-1, .7, .8), (-1, .22, 1), (-1, 0, .25))])
     P = B_(np.array(rows)); a = np.array([[i * 8 + j, i * 8 + (j + 1) % 8, i * 8 + 8 + (j + 1) % 8, i * 8 + 8 + j] for i in range(8) for j in range(8)]); fc = np.concatenate([a[:, [0, 1, 2]], a[:, [0, 2, 3]], [[64, 64 + j, 65 + j] for j in range(1, 7)], [[0, j + 1, j] for j in range(1, 7)]]); s = Skin(P.reshape(-1, 3), fc); s.normals(); c = P.reshape(-1, 3).mean(0)
     if ((s.p - c) * s.n).sum() < 0: s.f = s.f[:, ::-1]; s.normals()
     s.c = np.tile(hx('#86663f'), (len(s.p), 1)) * (.84 + .3 * noise(s.p[:, 1] * 14, s.p[:, 2] * 1.6, 1))[:, None]; L.append(s)
-    L.append(tube([f(-.02, .02, .36), f(.24, .06, .40), f(.58, .11, .41), f(.95, .16, .40)], [.026, .024, .021, .024], 8, 10, hx('#7a5a3b'))); L.append(ball(f(.98, .165, .40), (.034, .034, .034), 4, hx('#7a5a3b'), 10, 6, 0, 0))
+    L.append(tube([f(-.02, .02, .17), f(.24, .06, .19), f(.58, .11, .185), f(.95, .16, .16)], [.026, .024, .021, .024], 8, 10, hx('#7a5a3b'))); L.append(ball(f(.98, .165, .158), (.034, .034, .034), 4, hx('#7a5a3b'), 10, 6, 0, 0))
     if near: L += [ring(f(0, 0, zz), .056, .011, '#5f4a34', Z_, 5, 14) for zz in (.02, .05, -.03)]
     return L
 def oar(near):
