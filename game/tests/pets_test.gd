@@ -49,15 +49,22 @@ func play() -> void:
 	var cat := one("cat", place)
 
 	if dog and todo.call("stranger"):
+		var last := Vector2(dog.who.x, dog.who.z)
+		for i in 60 * 8:
+			await step()
+			var now := Vector2(dog.who.x, dog.who.z)
+			if now.distance_to(last) > 0.6: say("    %s was set %.0f m further off at once, frame %d; the dog is %.1f m from him" % [dog.who.n, now.distance_to(last), i, dog.at().distance_to(now)])
+			last = now
 		await at_(dog, 10.0)
 		var barks := [0]
 		Snd.heard.clear()
-		want(await until(func(): return dog.st == "bark", 6.0), "it comes at a stranger")
+		if not want(await until(func(): return dog.st == "bark", 6.0), "it comes at a stranger"):
+			say("    %s %s, %.1f m off, he stands on free ground: %s, %.1f over it, hunted %s, phase %s" % [dog.st, dog.does, dog.d, dog.v.net.is_free(h().p.x, h().p.z), h().p.y - dog.y, Fight.hunted(12.0), Folk._phase()])
 		await secs(3.0)
 		await pic("bark")
 		await shot("bark_near", dog)
 		await secs(2.0)
-		barks[0] = Snd.heard.count("dog_bark")
+		barks[0] = Snd.heard.count("dog")
 		want(barks[0] >= 2, "and barks at him (%d times)" % barks[0])
 		want(dog.d < 7.0 and dog.d > 1.5, "from a distance (%.1f m)" % dog.d)
 		want(await until(func(): return dog.knows, 18.0), "then it smells him and knows him")
@@ -84,16 +91,23 @@ func play() -> void:
 	if dog and todo.call("follow"):
 		await tp(p.focus[0] + 30.0, p.focus[1] + 6.0, p.focus[0], p.focus[1])
 		dog.met = 999.0
+		dog.knows = true      # else it is off barking at him
 		var worst := 0.0
 		var far := 0
 		var walks := 0
-		var N := 2400
+		var N := 2400 * int(main.args.get("long", "1"))
+		var was_far := false
+		var before := []
 		var in_wall := 0
 		for i in N:
 			await step()
 			var g := dog.at().distance_to(Vector2(dog.who.x, dog.who.z))
 			worst = maxf(worst, g)
 			if g > 6.0: far += 1
+			before.append("%.1f:%s,%s,%.1f/%.1f,%d/%d|%s" % [g, dog.st, dog.does, dog.speed, dog.pace, dog.pi, dog.path.size(), dog.who.st])
+			if before.size() > 160: before.pop_front()
+			if g > 8.0 and not was_far: say("    at %d s it is %.1f m behind: %s" % [i / 30, g, range(0, before.size(), 20).map(func(k): return before[k])])
+			was_far = g > 8.0
 			if dog.who.st == "walk": walks += 1
 			if not dog.v.net.is_free(dog.x, dog.z): in_wall += 1
 			if i == 700: await shot("follow_%s" % dog.does, dog, 2.6)

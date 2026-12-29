@@ -364,6 +364,14 @@ static func _dog(q: Pet, dt: float, h: Hero) -> void:
 		q.t = 0.0
 		q.does = "idle"
 	var gap := q.at().distance_to(o)
+	if gap > 16.0 and q.d > 24.0 and not q.fig.seen():      # left far behind, and nobody sees it: it is with its owner
+		var s := _by(q, o, 0.9, 2.0)
+		q.x = s.x
+		q.z = s.y
+		q.level = _floor(q)
+		q.y = q.level
+		_stop(q)
+		return
 	if w.st == "walk":      # at his heel, a little to one side
 		q.does = "idle"
 		q.t = _rnd.randf_range(0.5, 2.0)
@@ -376,7 +384,7 @@ static func _dog(q: Pet, dt: float, h: Hero) -> void:
 			q.ask = 0.35
 		return
 	if gap > 4.6:
-		if _there(q): _off(q, _by(q, o, 0.9, 2.2), DOG.trot)
+		if _there(q): _off(q, _by(q, o, 0.9, 2.2), DOG.run if gap > 9.0 else DOG.trot)
 		return
 	if not _there(q): return
 	if q.t < 0.0:
