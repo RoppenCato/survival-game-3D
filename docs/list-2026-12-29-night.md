@@ -25,14 +25,14 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | Robin's words | State |
 | --- | --- | --- |
-| 10 | "In building mode when you have mouse2 selected and see the pieces: I think you should be able to mouseover a piece and press 1-6 to use that for that slot. That way you can save some different pieces to go between." | [ ] |
-| 11 | "If you just mouse1 on a piece you select that piece" | [ ] |
-| 12 | "Make the Q indication dot more subtle, but obvious, so instead highlight the corner somehow instead of those bullets." | [ ] |
-| 13 | "I tried building close to a village, but i couldnt even build very far away from it. I think the range needs to be smaller. If there is an empty field next to a villae i should be able to build there." | [ ] |
-| 14 | "I tried building with some walls but they had different looks on each side, which would have been ok if i could just scroll and spin the looks, but it seems to be coded to show a certain look to one side." | [ ] |
-| 15 | "There needs to be some crosshair for the F destruction so you easy see what you target" | [ ] |
-| 16 | "When you build the same kind of piece next to it, that would cut into it like pic 2, it should blend more naturally so it looks better." (a wall fitted into a narrow gap: its painted wheels and braces lie twice over each other) | [ ] |
-| 17 | "I tried making a wall and jumping on top of the wall, but it doesnt seem to allow me to do that." | [ ] |
+| 10 | "In building mode when you have mouse2 selected and see the pieces: I think you should be able to mouseover a piece and press 1-6 to use that for that slot. That way you can save some different pieces to go between." | [x] |
+| 11 | "If you just mouse1 on a piece you select that piece" | [x] |
+| 12 | "Make the Q indication dot more subtle, but obvious, so instead highlight the corner somehow instead of those bullets." | [x] |
+| 13 | "I tried building close to a village, but i couldnt even build very far away from it. I think the range needs to be smaller. If there is an empty field next to a villae i should be able to build there." | [x] |
+| 14 | "I tried building with some walls but they had different looks on each side, which would have been ok if i could just scroll and spin the looks, but it seems to be coded to show a certain look to one side." | [x] |
+| 15 | "There needs to be some crosshair for the F destruction so you easy see what you target" | [x] |
+| 16 | "When you build the same kind of piece next to it, that would cut into it like pic 2, it should blend more naturally so it looks better." (a wall fitted into a narrow gap: its painted wheels and braces lie twice over each other) | [x] |
+| 17 | "I tried making a wall and jumping on top of the wall, but it doesnt seem to allow me to do that." | [x] |
 
 ## The book and the achievements (Walter)
 
