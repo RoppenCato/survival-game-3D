@@ -1,5 +1,7 @@
 """Lays the cold set's shapes in assets/models/shapes and game/shapes, their rows in the lists, and the houses' plain data in assets/models/cold_buildings.json (called by cold.sh)."""
 import json, os, shutil, sys
+if sys.argv[1] == 'names':          # which of the set's pieces were asked for, each house with its inside
+    some = [n for n in sys.argv[3].split(',') if n]; print(' '.join(n for n in json.load(open(sys.argv[2])) if not some or n in some or n.endswith('_in') and n[:-3] in some)); sys.exit()
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); W, kind, some = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else '')
 J = json.load(open('%s/cold%s.json' % (W, kind))); names = [n for n in some.split(',') if n in J] if some else list(J); src, dst = R + '/assets/models/shapes', R + '/game/shapes'
 how = json.load(open(R + '/tools/sculpt/cold_kinds.json')); new = json.load(open(src + '/new.json', encoding='utf8')); lst = R + '/game/data/home/shapes.json'; raw = open(lst, encoding='utf8').read(); old = json.loads(raw)

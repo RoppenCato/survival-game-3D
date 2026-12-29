@@ -7,8 +7,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from village_kit import *
 import wood
 
-TARRED = ['#5a463a', '#503e34', '#634e41', '#4b3a31']       # logs outdoors: dark, but brown
-SMOKED = ['#8b674a', '#7f5d42', '#966f50', '#876347']       # the same logs indoors
+TARRED = ['#7c5f4c', '#6f5545', '#876954', '#695040']       # logs outdoors: dark, but brown
+SMOKED = ['#a87c57', '#9a704e', '#b4865e', '#a27753']       # the same logs indoors
 PALE = ['#a8835a', '#9b784f', '#b18c62']                    # posts and what is carved
 WORN = '#cda06a'                                            # where hands have gone over it
 OLDGREY = ['#8b8074', '#7e7469', '#978b7d']
@@ -97,22 +97,38 @@ def hollow(all_, vox, ground):
     return lambda s: np.clip((at(B1, s.p + s.n * vox * 2.0) - .06) + (at(B2, s.p + s.n * vox * 3.6) - .10) * 1.5, 0, 1)
 
 
+DRY = 7.0          # a corner's w while a piece is built: indoors, where no snow lies (.03 in the game's colours)
+def dry(L):
+    for s in (L if isinstance(L, list) else [L]): s.w[:] = DRY
+    return L
+
+
 def finish_(b, vox=None, k=.60, ground=0.0):
     all_ = [s for s in b.wood + b.snow if len(s.p)]
     for s in all_ + b.light:
         if s.n is None: s.normals()
+    for s in b.wood: s.w = np.where(s.w > 5, .034, 0.0)
+    for s in b.snow: s.w = np.zeros(len(s.p))
     size = float((np.max([s.p.max(0) for s in all_], 0) - np.min([s.p.min(0) for s in all_], 0)).max()); vox = vox or max(.02, min(.13, size / 80)); dark = hollow(all_, vox, ground); out = []
     for L, tint, q in ((b.wood, (.30, .22, .26), k), (b.snow, (.50, .62, .86), k * .85)):
         if L: s = join(L); s.c = np.clip(s.c * (1 - q * dark(s)[:, None] * (1 - np.array(tint))), 0, 1); out.append(s)
     return join(out + b.light)
 
 
-def piece(name, make, vox=None, k=.60, ground=0.0, far_=True, cut=None, **q):
+def count(b, most=9):
+    """which parts of a piece cost the most: faces by the size of the skins they came in (COUNT=1)"""
+    q = {}
+    for kind, L in (('wood', b.wood), ('snow', b.snow), ('light', b.light)):
+        for s in L: k = (kind, len(s.f)); q[k] = q.get(k, 0) + len(s.f)
+    print('   ' + ', '.join('%s %d x %d = %d' % (k[0], v // k[1], k[1], v) for k, v in sorted(q.items(), key=lambda t: -t[1])[:most]))
+
+
+def piece(name, make, vox=None, k=.60, ground=0.0, far_=True, cut=None, indoors=False, **q):
     """makes a piece near and far and lays it in the set. cut: the far one thinned to so many faces besides"""
     if not want(name): return
     L = []
     for i in (0, 1) if far_ else (0,):
-        _far[0] = i; wood._n[0] = 0; b = Bag(); r = make(b, **q); s = finish_(b if r is None else r, vox, k, ground)
+        _far[0] = i; wood._n[0] = 0; b = Bag(); r = make(b, **q); dry(b.wood) if indoors else 0; count(b) if os.environ.get('COUNT') and not i else 0; s = finish_(b if r is None else r, vox, k, ground)
         if i and cut and len(s.f) > cut: s = distant(s, cut)
         L.append(s)
     _far[0] = 0; O.add(name, *L)
@@ -194,7 +210,8 @@ def icicles(P, seed=0, long_=.45, every=.10, most=1.0, r=.020, clump=1.7):
 def line(pts):
     """a way along the ground by its length: at(s) gives the place and which way it goes"""
     P = np.array(pts, float); seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
-    def at(s): return np.stack([np.interp(s, seg, P[:, i]) for i in range(2)], -1)
+    d0, d1 = (P[1] - P[0]) / max(seg[1], 1e-9), (P[-1] - P[-2]) / max(seg[-1] - seg[-2], 1e-9)
+    def at(s): s = np.asarray(s, float); return np.stack([np.interp(s, seg, P[:, i]) + np.minimum(s, 0) * d0[i] + np.maximum(s - seg[-1], 0) * d1[i] for i in range(2)], -1)          # and straight on past its ends
     def way(s): d = at(np.asarray(s) + .05) - at(np.asarray(s) - .05); return d / (np.linalg.norm(d, axis=-1, keepdims=True) + 1e-9)
     return at, way, seg[-1]
 
@@ -209,7 +226,7 @@ def logrow(at, way, s0, s1, z, r, inside, seed, sides, step, out_=TARRED, in_=SM
     R = np.random.RandomState(int(seed) % 100000); L = s1 - s0; n = max(1, int(round(L / step))); S = np.linspace(s0, s1, n + 1); c0 = at(S); d = way(np.clip(S, s0 + .06, s1 - .06)); left = np.stack([-d[:, 1], d[:, 0]], 1) * inside; A = np.arange(sides) / sides * PI2 + .3; ca, sa = np.cos(A), np.sin(A); big = np.linspace(1.05, .95, n + 1) if R.rand() < .5 else np.linspace(.95, 1.05, n + 1)
     q = noise(ca * 1.6 + seed, sa * 1.6, S[:, None] * .9); g = noise(ca * 4 + seed, sa * 4, S[:, None] * 2.4); rr = r * big[:, None] * (1 + wob * (.10 * (q - .5) + .035 * (g - .5))); P = np.zeros((n + 1, sides, 3)); P[..., :2] = c0[:, None] + left[:, None] * (ca[None] * rr)[..., None]; P[..., 2] = z + sa * rr + wob * .012 * (noise(S * .5 + seed, 1.1) - .5)[:, None] * 2
     co, ci = vary(out_[R.randint(len(out_))], R), vary(in_[R.randint(len(in_))], R); C = lerp(co, ci, ss(-.12, .12, ca)[None, :, None]) * (.80 + .42 * g)[..., None]; C = C * (1 + .10 * np.clip(sa, -1, 1))[None, :, None]; crack = (np.arange(sides) == R.randint(sides)) * ss(.55, .7, noise(S * 1.3 + seed, 8.8))[:, None]; C = C * (1 - .45 * crack)[..., None]
-    out = [net(P, C, loop=True, flip=inside < 0)]
+    out = [net(P, C, loop=True, flip=inside < 0, w=np.where(ca > -.05, DRY, 0)[None])]
     for e, (i, sg) in enumerate(((0, -1), (n, 1))):
         if ends[e]: out.append(cap(P[i], None, V(d[i][0] * sg, d[i][1] * sg, 0), hx('#a98a63') * R.uniform(.85, 1.1), .62, ((.72, .95), (.38, .80)) if not far() else ((.5, .95),), int(seed) % 9999 + e))
     if out[0].n is None: out[0].normals()
@@ -219,6 +236,11 @@ def logrow(at, way, s0, s1, z, r, inside, seed, sides, step, out_=TARRED, in_=SM
 def logwall(pts, z0, z1, r=.15, inside=1, holes=(), seed=0, half=False, ext=.30, step=.7, moss=True, top=None, **q):
     """a wall of logs laid along the line pts. holes: (from, to, low, high) along it; half: its logs lie half a log higher (they cross those of the next wall); top(s): where a gable's logs end"""
     at, way, L = line(pts); d = 2 * r * .93; z = z0 + r * (1.93 if half else 1.0) - (.0 if not half else .07 * r); out = []; i = 0; sides = pick(10, 6); step = step * pick(1, 3.2)
+    if half:
+        s = -ext
+        for c0, c1 in sorted((h_[0], h_[1]) for h_ in holes if h_[2] < z0) + [(L + ext, L + ext)]:
+            if c0 - s > .1: out += logrow(at, way, s, c0, z0 + r * .42, r * .62, inside, seed * 7 + int(s * 9), sides, step, **q)
+            s = c1
     while z + r * .4 < z1:
         a, b = -ext, L + ext
         if top is not None:
@@ -384,7 +406,7 @@ def footing(pts, z0, z1, w=.30, seed=0, out_side=1, cc=ROCKS, both=False, size=(
     while z < z1 - .05:
         h = min(R.uniform(.20, .30) * big, z1 - z); s = -R.uniform(0, .3)
         while s < L + .05:
-            l = R.uniform(*size) * big; m = at(min(max(s + l / 2, 0), L)); d = way(min(max(s + l / 2, .06), L - .06)); a = math.atan2(d[1], d[0]); q = ashlar((0, 0, 0), (l * .54, w * R.uniform(.92, 1.12), h * .56), 50 + int(R.randint(9999)), cc, pick(3, 1), .0, 2, 5.0, .16); q = turn(q, a, (m[0], m[1], z + h / 2)); out.append(q); s += l * .97
+            l = R.uniform(*size) * big; m = at(min(max(s + l / 2, 0), L)); d = way(min(max(s + l / 2, .06), L - .06)); a = math.atan2(d[1], d[0]); q = ashlar((0, 0, 0), (l * .54, w * R.uniform(.92, 1.12), h * .56), 50 + int(R.randint(9999)), cc, pick(2, 1), .0, 2, 5.0, .16); q = turn(q, a, (m[0], m[1], z + h / 2)); out.append(q); s += l * .97
         z += h * .96; row += 1
     return out
 
@@ -429,17 +451,17 @@ class Roof:
         nb = max(4, int(H / .30)); nb = pick(nb, max(2, nb // 3)); ny = pick(max(2, int((Y[-1] - Y[0]) / 1.6)), 1); YY = np.linspace(Y[0] + .01, Y[-1] - .01, ny + 1); k_ = r.hw((r.y0 + r.y1) / 2)
         for sg in (-1, 1):
             for i in range(nb):
-                x0, x1 = sg * H * i / nb, sg * H * (i + 1) / nb; xs = np.array([x0 + sg * .010, x0 + sg * .02, x1 - sg * .02, x1 - sg * .010]); yy, xx = np.meshgrid(YY, xs, indexing='ij'); P = r.f(-turf - .02)(yy, xx); P[..., 2] = np.where(True, r.z(P[..., 0], P[..., 1], .02) - turf - .02, 0); P[:, [0, 3], 2] += .012; cc = vary(boards_c[R.randint(len(boards_c))], R, .12) * .88; C = cc * ((.84 + .3 * noise(yy * 1.1 + i * 5.1, xx * 6 + seed)) * np.array([.6, 1, 1, .6])[None])[..., None]; s = up_net(P, C); s.f = s.f[:, ::-1]; s.normals()
+                x0, x1 = sg * H * i / nb, sg * H * (i + 1) / nb; xs = np.array([x0 - sg * .002, x0 + sg * .018, x1 - sg * .018, x1 + sg * .002]); yy, xx = np.meshgrid(YY, xs, indexing='ij'); P = r.f(-turf - .02)(yy, xx); P[..., 2] = np.where(True, r.z(P[..., 0], P[..., 1], .02) - turf - .02, 0); P[:, [0, 3], 2] += .008; cc = vary(boards_c[R.randint(len(boards_c))], R, .12) * .88; C = cc * ((.84 + .3 * noise(yy * 1.1 + i * 5.1, xx * 6 + seed)) * np.array([.6, 1, 1, .6])[None])[..., None]; s = up_net(P, C, w=DRY); s.f = s.f[:, ::-1]; s.normals()
                 if holes: q = hole(s.p); s.f = s.f[~q[s.f].any(1)]
                 b += s
         n = max(2, int(round((r.y1 - r.y0) / (rafters * pick(1, 1.6))))); r.rafts = np.linspace(r.y0 + .12, r.y1 - .12, n + 1)
         for i, y_ in enumerate(r.rafts):
             for sg in (-1, 1):
                 if holes and min(abs(y_ - hy) - rr for hy, rr in holes) < .02: continue
-                w = r.hw(y_); xs = np.array([.02, .35, .7, 1.0]) * w; zs = r.z(xs, np.full(4, y_), .02) - turf - .03 - raft; P = np.stack([sg * xs, np.full(4, y_), zs], 1); xe = w + r.out - .10; P = np.r_[P, [[sg * xe, y_, r.z(xe, y_, .02) - turf - .03 - raft]]]; b += tube(P, [raft * .92, raft], pick(8, 4), pick(8, 3), lambda t, a, p, i=i: hx(boards_c[i % len(boards_c)]) * (.80 + .35 * noise(np.cos(a) * 3 + i, np.sin(a) * 3, t * 9))[:, None], cap=True)
+                w = r.hw(y_); xs = np.array([.02, .35, .7, 1.0]) * w; zs = r.z(xs, np.full(4, y_), .02) - turf - .03 - raft; P = np.stack([sg * xs, np.full(4, y_), zs], 1); xe = w + r.out - .10; P = np.r_[P, [[sg * xe, y_, r.z(xe, y_, .02) - turf - .03 - raft]]]; b += dry(tube(P, [raft * .92, raft], pick(8, 4), pick(8, 3), lambda t, a, p, i=i: hx(boards_c[i % len(boards_c)]) * (.80 + .35 * noise(np.cos(a) * 3 + i, np.sin(a) * 3, t * 9))[:, None], cap=True))
         if purlins:
             zr = lambda y_: float(r.z(0, y_, .02)) - turf - .06 - raft * 2.0
-            segs = pick(max(1, int((r.y1 - r.y0) / 3)), 1); YP = np.linspace(r.y0 - r.over * .8, r.y1 + r.over * .8, segs * 2 + 1); b += tube(np.array([(0, y_, zr(y_) - .08) for y_ in YP]), [.125, .12], pick(10, 5), len(YP) * pick(2, 1), lambda t, a, p: hx(boards_c[0]) * (.82 + .3 * noise(np.cos(a) * 3, np.sin(a) * 3, t * 14))[:, None], cap=True)
+            segs = pick(max(1, int((r.y1 - r.y0) / 3)), 1); YP = np.linspace(r.y0 - r.over * .8, r.y1 + r.over * .8, segs * 2 + 1); b += dry(tube(np.array([(0, y_, zr(y_) - .08) for y_ in YP]), [.125, .12], pick(10, 5), len(YP) * pick(2, 1), lambda t, a, p: hx(boards_c[0]) * (.82 + .3 * noise(np.cos(a) * 3, np.sin(a) * 3, t * 14))[:, None], cap=True))
         if snow:
             def melt(y_, x_):
                 q = np.zeros(np.broadcast(y_, x_).shape)

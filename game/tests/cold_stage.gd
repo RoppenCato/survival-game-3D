@@ -34,6 +34,7 @@ func play() -> void:
 	main.free_eye = true
 	main.cam.global_position = MID + Vector3(0, 2, 20)
 	_ground()
+	await _wait(0.1)      # the lamps begin with the first step, with none but home's
 	var L: Array = []
 	if main.args.has("one"):
 		var x := 0.0
@@ -56,6 +57,9 @@ func play() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, q[0]])
 		say("%s: %d draws, %d thousand corners" % [q[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) * 3 / 1000])
+		if main.args.has("lamps"):
+			for l in Lights.it._lamps:
+				if l.s: print("LAMP %.1f %.1f %.1f  e %.2f reach %.1f shade %s under %s k %.2f" % [l.s.at.x - MID.x, l.s.at.y - MID.y, l.s.at.z - MID.z, l.o.light_energy, l.o.omni_range, l.o.shadow_enabled, l.s.under, l.k])
 	if main.args.has("walk"): await _through()
 
 func _plan(_n: String) -> Array: return []
@@ -158,6 +162,7 @@ func _put(n: String, t: Transform3D) -> void:
 	near.transform = t
 	main.add_child(near)
 	var k: Dictionary = Data.shapes()[n]
+	if n.ends_with("_in"): near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if k.n < 2 or main.args.has("nofar"): return
 	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var far := Things.it.one(n, 1)      # what throws the shadow, as in the game
