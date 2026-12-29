@@ -104,7 +104,9 @@ func play() -> void:
 	for q: RaidMen in [a, v2]: if is_instance_valid(q.b): Beasts.gone(q.b)
 	hands_walk(true)
 	key(KEY_W, true)
-	await secs(4.0)
+	for i in 8:
+		await secs(0.5)
+		if main.args.has("follow"): say("   he %.1f, %.1f at %.1f; %s" % [h().p.x - g.x, h().p.z - g.y, h().speed, FellowWall.men.map(func(q: Fellow) -> String: return "%s %.1f off, %.1f m/s, %s, corner %d of %d, %s, foe %s" % [q.name_, q.here().distance_to(FellowWall.place(q)), q.b.v, q.b.st, q._i, q._way.size(), q.mood, q.foe != null])])
 	key(KEY_W, false)
 	hands_walk(false)
 	want(FellowWall.state != "" and off.call() < 0.9, "it goes with him: %s, %.2f m off" % [FellowWall.state, off.call() if FellowWall.men.size() else 9.0])

@@ -254,10 +254,12 @@ func think(dt: float) -> Array:
 func _look(dt: float) -> void:
 	var best: Variant = null
 	var most := 0.0
+	var him := 0.0
 	var h: Hero = Main.it.hero
 	var peace := mood != "roused" and not Raid.threat()
 	if not h.down and not peace:
 		most = sees(h.p, Fight.sneaking(), Fight.torch_lit())
+		him = most
 		if most > 0.0: best = h
 	for q: Wits in all:
 		if q.b.team == b.team or not q.b.alive or peace: continue
@@ -279,8 +281,26 @@ func _look(dt: float) -> void:
 	if mood == "roused":
 		known = Raid.clock
 		if fights() and (foe == null or foe is Foe and best is Hero and b.td > 6.0): foe = best
+		if him > 0.0 and _goes_for_him(h): foe = h
 		if foe is Hero and (b.st == "close" or b.st == "graze") and not b.K.has("shoots"): _in_the_way()
 		if Raid.clock - cried > CRY: cry()
+
+## They want the one who leads: as long as fewer than two of them have him for their man, the one who is nearest to him and has a hand free goes for him, past his fellows (Wayne, QA: at Alderholt his three did all the fighting).
+const AT_HIM := 2
+const FROM := 13.0
+var _turned := -99.0              ## when one of his fellows last came between
+func _goes_for_him(h: Hero) -> bool:
+	if not foe is Foe or slot != null or tower or b.st != "close" or b.K.has("shoots") or Raid.clock - _turned < 2.5: return false
+	var d := b.p.distance_to(h.p)
+	if d > FROM: return false
+	var n := 0
+	var of_ := 0
+	for m: RaidMen in Raid.men:
+		if m == self or m.mood != "roused" or not m.fights() or not m.b.alive: continue
+		of_ += 1
+		if m.foe is Hero: n += 1
+		elif m.foe != null and m.slot == null and not m.tower and not m.b.K.has("shoots") and m.b.p.distance_to(h.p) < d: return false      # that one is nearer
+	return n < mini(AT_HIM, ceili((of_ + 1) / 2.0))
 
 ## He is after him, but one of his fellows stands before him: then that one is his man.
 func _in_the_way() -> void:
@@ -291,6 +311,7 @@ func _in_the_way() -> void:
 		var o: Vector2 = q.here() - here()
 		if o.length() < 2.6 and o.length() < b.td - 0.5 and o.normalized().dot(e) > 0.75:
 			foe = q.b
+			_turned = Raid.clock
 			return
 
 ## One of their own lies there.

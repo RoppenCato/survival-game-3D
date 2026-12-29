@@ -249,6 +249,7 @@ func _gives_way() -> Variant:
 	var on := e.dot(u)
 	var aside := e.dot(right)
 	if on < -0.3 or on > 2.8 or absf(aside) > 1.0 or _has_end and mate == self: return null
+	if order.k == "wall" and on > 0.8 and FellowWall.men.has(self): return null      # the wall goes before him by itself; aside only when he is upon them
 	var to := here() + u * 1.6
 	for s: float in ([1.0, -1.0] if aside >= 0.0 else [-1.0, 1.0]):
 		var p := at + u * on + right * s * 1.35
@@ -473,6 +474,24 @@ static func what(add: Callable, p: Vector3) -> void:
 			continue
 		var d := Vector2(f.b.p.x - p.x, f.b.p.z - p.z).length()
 		if d < 2.0: add.call("Help him up" if not Hird.about(f.id).get("woman", false) else "Help her up", f.b.p.x, f.b.p.y + 0.8, f.b.p.z, d - 1.0, _hand.bind(f))
+
+	for m: RaidMen in Raid.men:      # a thrall of theirs who may come with him, cut loose while nobody who bears arms has him in sight
+		if not m is RaidFolk or m.temper != "thrall" or not m.b.alive or m.b.p.distance_to(p) > 2.2: continue
+		var w := Hird.words(m.who)
+		if w.size() == 2 and (w[1] as Callable).is_valid(): add.call("Cut her loose", m.b.p.x, m.b.p.y + 1.2, m.b.p.z, m.b.p.distance_to(p) - 1.4, _loose.bind(m, w[1]))
+
+static func _loose(m: RaidFolk, joins: Callable) -> void:
+	var p: Vector3 = m.b.p
+	var yaw: float = m.b.yaw
+	Main.it.hero.act("pickup", {"track": "pick", "dur": 0.9, "hit": 0.6, "k": 12.0, "root": true})
+	RaidSite.gone_over(m)
+	joins.call()
+	Beasts.gone(m.b)
+	var alone := crew.is_empty()
+	var f := come(m.who, p.x, p.z)
+	f.b.p.y = p.y
+	f.b.yaw = yaw
+	if alone: order = {"k": "with"}
 
 static func _hand(f: Fellow) -> void:
 	Main.it.hero.act("pickup", {"track": "pick", "dur": 0.9, "hit": 0.6, "k": 12.0, "root": true})

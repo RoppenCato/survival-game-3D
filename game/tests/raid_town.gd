@@ -128,6 +128,22 @@ func horn() -> void:
 	await secs(2.5)
 	want(men(func(q: RaidMen) -> bool: return q.mood == "roused").size() == men().size(), "the horn wakes all of them, %d of whom are far off" % far)
 
+## Skarvik by night: a purse lies on the table by the fire, for a first timid raid.
+func purse() -> void:
+	var c: Array = RaidLoot.chests.filter(func(q: Dictionary) -> bool: return q.get("shape", "") == "purse")
+	if not want(c.size() == 1 and c[0].in.silver == 5, "one purse, five in it"): return
+	var at: Vector3 = c[0].at
+	want(at.y - Land.height(at.x, at.z) > 0.6, "it lies on the table: %.2f over the ground" % (at.y - Land.height(at.x, at.z)))
+	var k: int = Wits.net.beside(at.x, at.z, 2.0)
+	var p: Vector2 = Wits.net.place(k)
+	want(not Wits.net.path(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), p).is_empty(), "he can come to it")
+	tp(p.x, p.y, at.x, at.z)
+	await secs(0.6)
+	await pic("purse", {"dist": 2.6, "pitch": 0.3})
+	await use("Take the purse")
+	await secs(1.0)
+	want(int(RaidLoot.got.get("silver", 0)) == 5 and not c[0].node.visible, "he has it")
+
 func fire() -> void:
 	still()
 	var r: Dictionary = RaidFire.roofs.filter(func(q: Dictionary) -> bool: return RaidLoot.great.any(func(o: Dictionary) -> bool: return is_same(Houses.room_at(o.at.x, o.at.z), q.room)))[0] if RaidFire.roofs.size() else {}

@@ -102,3 +102,18 @@ func _why(to: Vector2, way: PackedVector2Array, i: int) -> void:
 	if not main.hands.k.w: near.append("his key W let go")
 	say("he stands at %.1f, %.1f (%.1f high) on his way to %.1f, %.1f; corner %d of %d at %.1f, %.1f, %s%s%s at %.1f; by him %s" % [p.x - g.x, p.z - g.y, p.y - Land.height(p.x, p.z), to.x - g.x, to.y - g.y, i, way.size(), next.x, next.y, "bent " if main.hands.sneak_on else "",
 		"with " + str(RaidLoot.held().k) + " " if RaidLoot.held() != null else "", str(h().one.get("n", "")), h().speed, ", ".join(near)])
+
+## In the game itself: his ship on the beach of a guarded place, and he ashore.
+func lands(id: String) -> void:
+	var P := RaidPlaces.of(id)
+	var land := RaidPlaces.middle(id) + Vector2(P.land[0], P.land[1])
+	var out := Vector2(sin(P.land[2] + PI), cos(P.land[2] + PI))
+	var p := land
+	while Land.height(p.x, p.y) > -0.7: p += out * 0.5
+	if Play.S.aboard != 3: Ship.helm(0)
+	Ship.put(p.x + out.x * 4.0, p.y + out.y * 4.0, P.land[2])
+	var its: String = RaidPlaces.PART_OF.get(id, id)
+	await until(func() -> bool: return Raid.here == its, 8.0)
+	want(Raid.here == its, "%s lies before him: '%s'" % [id, Raid.here])
+	Ship.leave()
+	await secs(5.0)

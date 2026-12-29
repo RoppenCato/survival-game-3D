@@ -40,6 +40,7 @@ func _one() -> void:
 	seed(int(main.args.get("seed", "7")) * 1000 + run)
 	var worth := RaidLoot.wealth()
 	via = ""
+	hurt_ = 0.0
 	main.hands.sneak_on = manner != "bold"
 	Play.S.hand = 0
 	Play.wear()
@@ -67,7 +68,7 @@ func _one() -> void:
 		await secs(1.0)
 	var L := Raid.last
 	var o := {"via": via, "place": RaidGround.O.place, "manner": manner, "crew": RaidGround.O.crew.size(), "secs": roundi(secs_played - t0), "home": L.get("home", 0), "of": worth, "how": L.get("how", "?") if Raid.here == "" else "stuck",
-		"dead": L.get("dead", 0), "men": L.get("men", 0), "lost": L.get("lost", []).size(), "roused": L.get("roused", false), "stuck": got_stuck, "fight": roundi(fights), "fell": _fell, "hp": roundi(Play.S.hp)}
+		"dead": L.get("dead", 0), "men": L.get("men", 0), "lost": L.get("lost", []).size(), "roused": L.get("roused", false), "stuck": got_stuck, "fight": roundi(fights), "fell": _fell, "hurt": roundi(hurt_), "hp": roundi(Play.S.hp)}
 	print("RAID " + JSON.stringify(o))
 	var k := took.keys()
 	k.sort_custom(func(a: String, b: String) -> bool: return took[a] > took[b])
@@ -98,6 +99,8 @@ func step(n := 1) -> void:
 		say("heard at %.1f, %.1f, on his feet %s; %s" % [h().p.x - g.x, h().p.z - g.y, "bent" if main.hands.sneak_on else "upright", ", ".join(L.map(func(m: RaidMen) -> String: return "%s %.1f, %.1f, %.0f m off" % [m.b.K.get("n", "a man"), m.b.p.x - g.x, m.b.p.z - g.y, m.b.p.distance_to(h().p)]))])
 	_still = Raid.roused < 0.0 and Raid.here != ""
 	if h().down and not _was_down: _fell += 1
+	if Play.S.hp < _hp_: hurt_ += _hp_ - Play.S.hp
+	_hp_ = Play.S.hp
 	_was_down = h().down
 
 # ---------------------------------------------------------------- what he wants
@@ -482,6 +485,8 @@ func _danger() -> bool:
 	main.hands.sneak_on = manner != "bold" and Raid.roused < 0.0
 	return true
 
+var hurt_ := 0.0                  ## all he has lost of his health, first and last
+var _hp_ := 100.0
 var _ate := -99.0
 var _back := 0
 func _draws_back() -> void:

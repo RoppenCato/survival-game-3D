@@ -14,7 +14,8 @@ const WATER := "south"            ## where they are
 
 const MORE := {
 	"skarvey": {"hoard": [2, 1]},
-	"skarvik": {"hoard": [4, 2]},
+	# a purse on the table by the fire, for a first timid raid (Wayne, QA: two barrels of fish pay for no blade)
+	"skarvik": {"hoard": [4, 2], "wealth": 40, "also": [{"x": 8.30, "z": -13.05, "label": "Take the purse", "in": {"silver": 5}, "shape": "purse", "on": true}]},
 	# "dogs over its silver" (Lorne, LD)
 	"alderholt": {"rare": [0, 0.2], "folk_at": {1: [-15.0, 14.0, [[-15.0, 14.0], [-9.0, 8.0], [2.0, 9.0]]]}, "dogs": [[10.5, -4.4, 0.4], [6.4, -3.0, 0.0]], "hoard": [5, 2], "sheep": [[-9.0, 27.0], [-3.0, 34.0], [4.0, 30.0], [6.0, 38.0], [-6.0, 39.0], [0.0, 41.0]]},
 	"kirkholm": {"hoard": [5, 1], "chest_in": {0: {"silver": 6}}, "great": [["cross", 9.2, -4.2, 1.57]]},
@@ -25,6 +26,27 @@ const MORE := {
 
 const RARE := ["spectacleHelm", "waveSword", "crestedHelm"]
 const JARLS := {"jarlCoat": 1, "jarlCloak": 1}
+
+## In the game itself the hut on Skarvey is Skarvik's: he is sent to Skarvik, and the hut's beach is the first he comes to (Wayne, QA: "the first landing is easily the wrong one"). Tried from the start screen it is a raid of its own.
+const PART_OF := {"skarvey": "skarvik"}
+
+## The same place with what lies under it.
+static func whole(id: String) -> Dictionary:
+	var P := of(id)
+	for k: String in PART_OF:
+		if PART_OF[k] != id or not rows().has(k): continue
+		var q := of(k)
+		var o := middle(k) - middle(id)
+		for list: String in ["men", "night", "folk", "folk_night", "chests"]:
+			for m: Dictionary in q[list]:
+				m.x += o.x
+				m.z += o.y
+				if m.has("round"): m.round = m.round.map(func(a: Array) -> Array: return [a[0] + o.x, a[1] + o.y])
+				P[list].append(m)
+		for g: Array in q.great: P.great.append([g[0], g[1] + o.x, g[2] + o.y, g[3]])
+		for b: Array in q.bars: P.bars.append([b[0] + o.x, b[1] + o.y] + b.slice(2))
+		for a: Array in q.refuge: P.refuge.append([a[0] + o.x, a[1] + o.y])
+	return P
 
 static var _rows := {}
 
@@ -44,6 +66,7 @@ static func of(id: String) -> Dictionary:
 	for k: String in m:
 		match k:
 			"great": P.great = P.great + m.great
+			"also": P.chests = P.chests + m.also
 			"chest_in": for i: int in m[k]: P.chests[i]["in"] = m[k][i].duplicate()
 			"folk_at": for i: int in m[k]: P.folk[i].merge({"x": m[k][i][0], "z": m[k][i][1], "round": m[k][i][2]}, true)
 			"high":
