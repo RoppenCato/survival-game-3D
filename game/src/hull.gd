@@ -131,40 +131,47 @@ func go(dt: float) -> float:
 			u -= (o.x * b.y - o.y * b.x) * into * 1.25
 			w += (o.x * b.y - o.y * b.x) * along * -into * 0.35 / maxf(1.0, K.half.x / 2.25)
 			vr += into * 0.25 * (1.0 if o.x * b.y - o.y * b.x > 0.0 else -1.0)
-	# a jetty over the water stops her as a shore does; with an end under it already she goes no further in, only out again
-	for along: float in [K.ends[0], K.ends[-1]]:
-		var e := to + b * along
-		if Build.deck(e.x, e.y, 1.6) > 0.1 and (Build.deck(x + b.x * along, z + b.y * along, 1.6) < 0.1 or v * along > 0.0 and Build.deck(x, z, 1.6) < 0.1):
-			struck = maxf(struck, absf(v))
-			v *= -0.15
-			u = 0.0
-			return struck
+	# a jetty over the water stops her as a shore does; what is under it already goes no further in, only out again
+	var n := _over(to, b)
+	if n > 0 and n > _over(Vector2(x, z), b):
+		struck = maxf(struck, absf(v))
+		v *= -0.15
+		u = 0.0
+		return struck
 	x = to.x
 	z = to.y
 	return struck
 
-## She turns by so much. An end that would swing in over a jetty or a quay pushes her off it instead, so that she comes round beside it, or in a corner of two. Gives how far she turned.
+## How many of nine places along her keel lie over a jetty or a quay, with her middle at q and her bow towards o.
+func _over(q: Vector2, o: Vector2) -> int:
+	var n := 0
+	for i in 9:
+		var e: Vector2 = q + o * lerpf(K.ends[0], K.ends[-1], i / 8.0)
+		if Build.deck(e.x, e.y, 1.6) > 0.1: n += 1
+	return n
+
+## She turns by so much. If that would bring more of her in over a jetty or a quay she is pushed off it instead, so that she comes round beside it, or in a corner of two. Gives how far she turned.
 func swing(a: float) -> float:
-	var was := Vector2(sin(yaw), cos(yaw))
+	if a == 0.0: return 0.0
 	var will := Vector2(sin(yaw + a), cos(yaw + a))
 	var here := Vector2(x, z)
-	var ends := [K.ends[0], K.ends[-1]]
-	var over := func(q: Vector2) -> bool: return Build.deck(q.x, q.y, 1.6) > 0.1
-	var in_ := ends.map(func(e: float) -> bool: return over.call(here + was * e))
-	var free := func(q: Vector2) -> bool: return range(2).all(func(i: int) -> bool: return in_[i] or not over.call(q + will * ends[i]))
-	if not free.call(here):
-		var off := absf(a) * K.half.x * 1.2
-		var to: Variant = null
-		for i in 10:      # round the end that touches, or else to whichever side is free
-			var q: Vector2 = here + ((was - will) * ends[i] if i < 2 else Vector2.from_angle(i * TAU / 8.0) * off)
-			if free.call(q):
-				to = q
-				break
-		if to == null:
-			w = 0.0
-			return 0.0
-		x = to.x
-		z = to.y
+	var n := _over(here, will)
+	if n > 0:
+		var was := Vector2(sin(yaw), cos(yaw))
+		var most := _over(here, was)
+		if n > most:
+			var off := absf(a) * K.half.x * 1.2
+			var to: Variant = null
+			for i in 10:      # round the end that touches, or else to whichever side is free
+				var q: Vector2 = here + ((was - will) * K.ends[-i] if i < 2 else Vector2.from_angle(i * TAU / 8.0) * off)
+				if _over(q, will) <= most:
+					to = q
+					break
+			if to == null:
+				w = 0.0
+				return 0.0
+			x = to.x
+			z = to.y
 	yaw += a
 	return a
 
