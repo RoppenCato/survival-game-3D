@@ -262,7 +262,7 @@ for t in np.arange(-6., 6.1, 1.5): w.solids.append([round(wx + s_ * t, 3), round
 for x, z, t, n in ((468, 509, 20, 'crate'), (469.5, 510, 60, 'barrel2'), (455, 510.6, 10, 'oar')): v.put(n, x, z, t)
 v.put('campfire_base', 476, 511).put('logSeat', 477.7, 512.4, 128).put('firewood', 474.2, 512.6, 30).put('hideFrame', 480.4, 510.2, 300).put('hideFrame', 481, 512.0, 285).put('fishRack', 474, 516, 70).put('bucket', 477.9, 510.2).put('rug', 479.2, 511.4, 300)
 w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': 476., 'y': round(float(v.y(476, 511)) + .1, 3), 'z': 511., 'k': 1., 'size': .9, 'big': True, 'l': float(v.i), 'high': .1})      # where Hrafn sits: a fire, a log, two skins against the wind
-w.about['hrafn'] = [477.6, 512.2, 308.]                                      # x, z, which way he looks (game/src/cold.gd)
+# w.about['hrafn'] = [477.6, 512.2, 308.]                                      # x, z, which way he looks (game/src/cold.gd)
 w.about['wreck'] = [wx, wz, ICE]
 
 r = w.island('vardey', 'small', [(640, 80), (690, 58), (742, 78), (752, 128), (712, 166), (656, 152), (626, 118)], rough=2.4, ragged=9, rise=((0, 3, 10, 24, 60), (0, 1.6, 6.5, 8.5, 10.)))      # steep out of the sea all round, one way up in the south-west
@@ -323,3 +323,5 @@ def shade(cell=4, n=40, rise=5.6, sets=21.):
 if __name__ == '__main__':
     shade()
     w.save(show=sys.argv[1] if len(sys.argv) > 1 else None)
+    ways = [['path ' + n, [[round(float(v), 1) for v in q[:2]] for q in run([tuple(q[:2]) for q in L], False, 3.)]] for n, L in K['ways'].items()]
+    json.dump(ways, open(os.path.join(TO, 'north', 'ways.json'), 'w'), separators=(',', ':'))      # for him who walks them all (game/tests/qa_north.gd)

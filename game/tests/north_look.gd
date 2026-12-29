@@ -1,0 +1,56 @@
+extends Bot
+## The north in its lights and weathers:   W=3440 H=1440 T=170 sh tools/run.sh water=north bot=north_look most=160 out=C:/folder [only=noon,night,lights,snow]
+const VIEWS := {"fjord": [Vector3(6, 3.0, 88), 3.14, -0.02]}      # from a ship on her way in, some 90 m off
+
+func play() -> void:
+	var only := Array((main.args.get("only", "noon,night,lights,snow") as String).split(","))
+	Play.S.did["seen:kaldey"] = true
+	await tp(-26.0, 14.0, 5.0, -40.0)
+	await secs(16.0)
+	Weather.set_kind("clear")
+	if "noon" in only:
+		Play.S.day.t = 13.0
+		await _far("fjord_noon", "fjord")
+	if "night" in only:
+		Play.S.day.t = 22.5
+		await _far("fjord_night", "fjord")
+		await tp(20.0, -19.5, 0.0, -17.5)
+		await secs(3.0)
+		await pic("lane_night", {"dist": 5.5, "pitch": 0.08})
+	if "lights" in only:
+		Play.S.day.t = 23.2
+		Aurora.own = 1.0
+		await tp(-26.0, 14.0, 5.0, -40.0)
+		await secs(25.0)
+		await _far("lights_fjord", "fjord")
+		await tp(236.0, -62.0, 262.0, -120.0)
+		await secs(3.0)
+		await pic("lights_fonn", {"dist": 6.0, "pitch": -0.12})
+		Aurora.own = -1.0
+	if "snow" in only:
+		Play.S.day.t = 14.0
+		await tp(-26.0, 14.0, 5.0, -40.0)
+		Weather.set_kind("snow")
+		await secs(45.0)
+		Play.S.day.t = 14.0
+		await secs(1.0)
+		await pic("snow_landing", {"dist": 6.0, "pitch": 0.04})
+		await tp(9.0, -36.0, -14.0, -38.0)
+		await secs(3.0)
+		await pic("snow_market", {"dist": 6.0, "pitch": 0.08})
+
+func _far(name_: String, v: String) -> void:
+	main.hud.visible = false
+	for i in 2:
+		_eye(VIEWS[v][0], VIEWS[v][1], VIEWS[v][2])
+		await step(12)
+	_eye(VIEWS[v][0], VIEWS[v][1], VIEWS[v][2])
+	await pic(name_)
+	main.free_eye = false
+	main.hud.visible = true
+
+func _eye(at: Vector3, yaw: float, pitch: float) -> void:
+	main.free_eye = true
+	main.cam.global_transform = Transform3D(Basis.from_euler(Vector3(-pitch, yaw + PI, 0)), at)
+	RenderingServer.global_shader_parameter_set("uHero", Vector3(at.x, Land.height(at.x, at.z), at.z))
+
