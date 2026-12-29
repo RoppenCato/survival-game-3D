@@ -6,37 +6,36 @@ The 2D game's own page, as it stood when this project began, is `docs/state-2d/n
 
 Last updated: 2026-12-29.
 
-## Now (Angus, GD), in order
+## Now (Angus, GD)
 
-1. **Robin's list of 2026-12-29 is built and waits for Robin's eye:** the seventeen fixes, then all of chapter 2 (`docs/chapter-2-list.md` part by part, `docs/chapter-2-checklist.md` for going through it by playing). The south with its city, the
-   north with Skuggaby and its cave, the trolls made anew, raids and their trial on the start screen, the rite and 37 runes, arms and armour, the yard and six ships, twelve fellows, copper and the smithy.
-2. **What Robin says after playing comes first**, before anything new.
+**Robin's list of 2026-12-29 is built: the seventeen fixes and the whole of chapter 2.** `docs/chapter-2-list.md` says part by part how it stands, `docs/chapter-2-checklist.md` what waits for Robin's eye.
+Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and looked at in pictures. What Robin says when playing comes before everything below.
 
-**What stands today** (`Play.bat`): chapters 0, 1 and 2, each to be begun from the start screen, where also the arena, the raids and the building ground are. How each system stands: `docs/state/`. What the testers found: `docs/testing/`.
-
-**It has been played by scripts and looked at in pictures only.** Of the sounds Robin has heard those of 2026-12-28 ("The new music and sounds are great"); none of chapter 2's. Nobody has said how any of it feels in the hand. So every item is Built and none is Checked.
+**What stands today** (`Play.bat`): chapters 0, 1 and 2, each with a start of its own on the start screen. Beside them there: the arena, **the raids** (seven places to try, with men, arms and hour to choose) and **the building ground**
+(an empty flat island, every piece free). How each system stands: `docs/state/`. What the testers found: `docs/testing/` (the newest: `qa-5-wayne.md`, `qa-6-terry.md`).
 
 ## Waiting on Robin
 
-- **To play**, in any order, and say what is wrong. Quickest: "The raids" (Skarvik by night), "The building ground", "The arena" (trolls, runes), then "New game" from chapter 2.
-- The choices in `docs/decisions.md`, T2 to T51, when there is something to say about them.
+- **To play**, in whatever order: the building ground (snapping points with Q, pieces on rocks), the raids from the start screen, chapter 2 from its start; then what was mended in chapters 0 and 1 (the shield arm, the drawn bow, the cave, the rite).
+- The choices in `docs/decisions.md`, T2 to T54, when there is something to say about them.
+- **By ear:** every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio
 
 | Who | What | Since |
 | --- | --- | --- |
-| Murray, AD | Nothing asked for now. Small known faults: the axe's haft passes a centimetre through the shield for a moment after a blow; the pale streak after the blade crumples a little at the end of the great blow and the start of the third cut; a deer's lower hind leg can cut through the table's edge; a two-stemmed birch leaves a stump with one stem; a swimming seal has a hard-edged patch by the neck very close up under water | 2026-12-28 |
-| Lorne, LD | The name and tale of the cairn's rune, the closing card's words, the great ships' names; reading the north's and south's lines as they come in play | 2026-12-29 |
-| Doug, SD | Sounds of chapter 2 that still are stand-ins: ships and yard, the runes one by one, trolls, raids, the city and Skuggaby (`docs/state/sound-names.md`). None of it heard by Robin. Older: the bat and the rat are the weakest; sharper effects need a licence only Robin can accept (Stable Audio) | 2026-12-29 |
+| Murray, AD | Nothing asked for beyond what lands now (scabbards, fish on the stalls, reindeer). | 2026-12-29 |
+| Lorne, LD | To read: two lines about apples, one of Arnor's, the hints Wayne, QA wrote, two thoughts on Kobbey, "The fell hut", names for dogs and cats and for the watchmen: all in the game and marked `LORE?`. | 2026-12-29 |
+| Doug, SD | Nothing open. | 2026-12-29 |
 
 ## Known and small
 
-- The byres stand empty: no cow comes home. Home water's villages cannot be raided.
-- Brynjasmark has no workbench he can use; at the end of the rite he stands with his weapon or torch in hand again only once the stone is taken.
-- **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/`
-  beside the program and change one path.
-- No word from Robin yet on: the weight of blows, the new pace, the cave and its sounds, how dark the nights are; and on single sounds, the ones listed in `docs/state/sound.md`, "What waits for Robin's ear".
+- **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/` beside the program and change one path.
+- Swimming in the winter water costs health for as long as he is in it, in the north as at home (Robin, 2026-11-10); if the north feels harsh for it, that is where to look.
+- No children in the towns yet (T52).
+- The byres at home stand empty: no cow comes home.
 
 ## After this, when Robin has played
 
-Mine, in this order: what Robin found; wolves on the ice and the thaw (`docs/ice.md`); the clouds and light of autumn gone through once more; pets as companions (`docs/pet.md`, chapter 3); the first thought of chapter 3 (`docs/chapters.md`).
+Mine, in this order: what Robin found; what the raids' numbers and the first hours of chapter 2 want after that; wolves on the ice, tracks in the snow and the thaw (`docs/ice.md`); the clouds and light of autumn gone through once more;
+raids that home can have (closed until it is raided itself: `docs/world-shape.md`); then chapter 3's first piece (`docs/chapters.md`).
