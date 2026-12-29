@@ -56,15 +56,15 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| C1 | Eight places, each a thing he does: four **moves** (the heavy blow, the guard's blow, the dash, the shot and throw) and four **gifts of the body** (hand, foot, eye, heart); one rune in each | Norm | [~] |
-| C2 | Moves are charged by blood he draws: a small mark by the bar fills red; ready, the next such move is the rune's | Norm | [~] |
-| C3 | Runes that use height, room and movement: leaps, slams with a ring on the ground, a throw that comes back, a second leap in the air, climbing steep rock, swimming as a seal, lightning on the struck; at least four for each move and three for each gift | Norm | [~] |
-| C4 | Marks that work together (struck, bleeding, afraid, chilled, burning): a few runes lay them, a few read them | Norm | [~] |
-| C5 | Strength: thin blood, red blood, strong blood; a rune grows by use in three steps | Norm | [~] |
-| C6 | Effects for each in our ink and paint; every one felt at once | Norm | [~] |
-| C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [~] |
-| C8 | Runes in the arena: any of them, at any strength, to try | Norm | [~] |
-| C9 | Names and tales | Lorne, LD | [~] |
+| C1 | Eight places, each a thing he does: four **moves** (the heavy blow, the guard's blow, the dash, the shot and throw) and four **gifts of the body** (hand, foot, eye, heart); one rune in each | Norm | [x] |
+| C2 | Moves are charged by blood he draws: a small mark by the bar fills red; ready, the next such move is the rune's | Norm | [x] |
+| C3 | Runes that use height, room and movement: leaps, slams with a ring on the ground, a throw that comes back, a second leap in the air, climbing steep rock, swimming as a seal, lightning on the struck; at least four for each move and three for each gift | Norm | [x] |
+| C4 | Marks that work together (dazed, bleeding, afraid, burning): a few runes lay them, a few read them | Norm | [x] |
+| C5 | Strength: gentle, strong, wild, by the beast laid down; a rune grows by use in three steps | Norm | [x] |
+| C6 | Effects for each in our ink and paint; every one felt at once | Norm | [x] |
+| C7 | The rune board: the hero in the middle, his eight places round him, the stones that fit the chosen one, what it does in one line and one small moving picture or drawing; at the altar it can be changed, elsewhere read | Norm | [x] |
+| C8 | Runes in the arena: any of them, at any strength, to try | Norm | [x] |
+| C9 | Names and tales | Lorne, LD | [x] |
 
 ## D. The waters (what the islands need to exist)
 
@@ -95,7 +95,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | # | What | Who | State |
 | --- | --- | --- | --- |
 | F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [~] |
-| F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [~] |
+| F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [x] |
 | F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [~] |
 | F4 | The Trollvinir: the people, their work, clothes for the cold, what they trade and say | Roy, Lorne | [ ] |
 | F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [ ] |

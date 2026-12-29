@@ -117,7 +117,7 @@ static func buff(k: String) -> Dictionary:
 	var name: String = Play.ITEM[k].n if Play.ITEM.has(k) else UiLook.first_up(k)
 	var sub := "Eaten, and still at work in you"
 	if b.get("run"):
-		name = Runes.DEF.sugar.n
+		name = Runes.called("sugar")
 		sub = "Until a blow lands on you"
 	return {"name": name, "sub": sub, "rows": rows, "now": ""}
 
