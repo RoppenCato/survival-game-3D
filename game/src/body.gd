@@ -171,6 +171,10 @@ var stand := false               ## his feet stay where they are
 var yaw := 0.0                   ## the way he faces, and how far his legs' way is off it, by the hips (off) and by the legs alone (leg)
 var off := 0.0
 var leg := 0.0
+var toes := 1.0                  ## so much of the legs' turning (leg) his feet and knees take: an archer goes sideways, and his feet point only half that way
+var apart := 0.0                 ## and so far his feet are kept from one another across his way then, one before the other
+var level := 0.0                 ## his hips glide instead of rising and falling with each step, 0 to 1
+var tip := Vector3.ZERO          ## he leans that way (x left, z forward), so far in radians: from the hips, the chest a part of it and the eye along the arrow none
 var rigid := false               ## he lies, swims or sits: his measure is the figure's own, tilt and all
 var rigid2 := false              ## his measure turns with his hips
 var stride := 1.0
@@ -213,6 +217,10 @@ func clear() -> void:
 	still = false
 	off = 0.0
 	leg = 0.0
+	toes = 1.0
+	apart = 0.0
+	level = 0.0
+	tip = Vector3.ZERO
 	stride = 1.0
 	glance = 0.0
 	wing = 0.0
@@ -349,6 +357,9 @@ var looked := Vector3.ZERO
 var look_w := 0.0
 var was_look := false
 var chest_q := Quaternion()
+var faces := 0.0
+var glide := Vector3.ZERO        ## where his hips are when they glide (level)
+var levelled := false
 var by_q := false
 var bent_tw := 0.0
 var bent_pi := 0.0
@@ -464,7 +475,8 @@ func tick(dt: float) -> void:
 			A.lq = d * A.lq
 	K = (Fq.inverse() * root).normalized()
 	Ki = K.inverse()
-	var going := wrapf(yaw + off + leg - fyaw, -PI, PI)      # the way his legs go, in his own measure
+	var going := wrapf(yaw + off + leg - fyaw, -PI, PI)      # the way his legs go, in his own measure,
+	faces = wrapf(yaw + off + leg * toes - fyaw, -PI, PI)    # and the way his feet point
 
 	# 1. the pose asked for, eased from what it was
 	var on := pose != null
@@ -508,6 +520,7 @@ func tick(dt: float) -> void:
 		g_head = G[HEAD] * back[HEAD]
 	var legs_turn := absf(leg) > 0.002
 	var turn := Quaternion(UPY, leg)
+	var turn_foot := Quaternion(UPY, leg * toes)
 	for o: Foot in [foot_l, foot_r]:
 		var i := o.thigh
 		o.ank = P[i + 2]
@@ -515,7 +528,11 @@ func tick(dt: float) -> void:
 		o.toe = P[i + 3].y - o.ank.y
 		if legs_turn:
 			o.ank = P[i] + turn * (o.ank - P[i])
-			o.fq = turn * o.fq
+			o.fq = turn_foot * o.fq
+			if apart > 0.0:      # going sideways one foot passes before the other, not through it
+				var n := turn * XX
+				var d := (P[i] - P[0]).dot(n)
+				o.ank += n * (o.side * maxf(absf(d), apart) - d)
 	var fly := 0.0
 	var longer := stride > 1.001
 	if longer or stride < 0.999:   # a longer stride: the feet reach further before and behind the hips; a shorter one, going back
@@ -566,6 +583,12 @@ func tick(dt: float) -> void:
 	if look_round:
 		if meant: hp = hp.lerp(mean, 0.75 * gl)
 		hq = hq.slerp(Quaternion(), 0.75 * gl)
+	if level > 0.0:
+		if not levelled: glide = hp
+		glide = glide.lerp(hp, 1.0 - exp(-1.6 * dt))
+		hp = hp.lerp(glide, level)
+	levelled = level > 0.0
+	if tip != Vector3.ZERO: hp += tip * 0.42
 	if poise > 0.0: hp.x += sin(t * 2.42) * 0.0125 * poise
 	if least > 0.0 and hp.y < least + 0.10: hp.y = least + 0.10 * exp((hp.y - least - 0.10) / 0.10)
 	hp.y += 0.035 * fly + dy
@@ -584,7 +607,7 @@ func tick(dt: float) -> void:
 	var sn := sin(fyaw) * size
 	for o: Foot in [foot_l, foot_r]:
 		var p := o.ank
-		o.wyaw = fyaw + going
+		o.wyaw = fyaw + faces
 		o.wheel = 0.0
 		o.wlift = o.ank.y - ANKLE
 		if by_foot:
@@ -705,9 +728,13 @@ func tick(dt: float) -> void:
 			bent_tw = twist
 			bent_pi = pitch
 		if bent_tw != 0.0 or bent_pi != 0.0: cq = Quaternion(UPY, bent_tw) * Quaternion(XX, -bent_pi) * cq
+		var over := Quaternion()
+		if tip != Vector3.ZERO:
+			over = Quaternion(Vector3(tip.z, 0, -tip.x).normalized(), tip.length())
+			cq = Quaternion().slerp(over, 0.5) * cq
 		var i := SPINE
 		for part: float in [0.34, 0.68, 1.0]:
-			_put(i, hq.slerp(cq, part), wc)
+			_put(i, Quaternion().slerp(over, 1.0 - part) * hq.slerp(cq, part), wc)
 			i += 1
 		_fk(NECK, L_SHOULDER)
 	else: _fk(SPINE, L_SHOULDER)
@@ -812,7 +839,7 @@ func _leg(o: Foot, led: float, going: float, fyaw: float, y0: float, ground: boo
 	var q := f.q
 	var i := o.thigh
 	var fy := o.yaw if planted > 0.5 else o.wyaw
-	var ky := going + wrapf(fy - fyaw - going, -PI, PI) * led * 0.75
+	var ky := faces + wrapf(fy - fyaw - faces, -PI, PI) * led * 0.75
 	var s := sin(ky)
 	var c := cos(ky)
 	var wide := o.side * 0.12 * led
@@ -826,7 +853,7 @@ func _leg(o: Foot, led: float, going: float, fyaw: float, y0: float, ground: boo
 	if ground:
 		var down := 1.0 - clampf((o.to.y - o.gy - ANKLE) / 0.12, 0.0, 1.0)
 		if down > 0.0:
-			var a := (o.yaw if planted > 0.0 else fyaw + going)
+			var a := (o.yaw if planted > 0.0 else fyaw + faces)
 			var sx := sin(a)
 			var sz := cos(a)
 			var x := Fp.x + (o.to.x * cos(fyaw) + o.to.z * sin(fyaw)) * size

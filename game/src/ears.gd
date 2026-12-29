@@ -157,7 +157,7 @@ static func _flames(e: Dictionary, p: Vector3) -> void:
 		var d := p.distance_to(f[0])
 		if d >= FIRE: continue
 		if not asked:
-			room = Houses.room_at(p.x, p.z)
+			room = Houses.room_at(p.x, p.z) if _under_thatch(p) else null
 			asked = true
 		var k: float = (1.0 - d / FIRE) * f[1] * (1.0 if is_same(f[2], room) else 0.3)
 		if k > best:
@@ -207,9 +207,14 @@ static func _water_at(p: Vector3, coast: float) -> Variant:
 	to = to.normalized() * coast
 	return Vector3(p.x + to.x, 0.0, p.z + to.y)
 
+## In a house, and not up on its roof.
+static func _under_thatch(p: Vector3) -> bool:
+	var r := Houses.roof_over(p.x, p.z)
+	return r < INF and p.y < r - 0.5
+
 ## 1 with a roof over him and a wall on every side, a quarter under a bare roof.
 static func _shut_in(p: Vector3) -> float:
-	if Houses.room_at(p.x, p.z) != null: return 1.0
+	if _under_thatch(p): return 1.0
 	if Build.ceiling(p.x, p.z, p.y) > 1e8: return 0.0
 	var n := 0
 	for d: Vector2 in [Vector2(SHUT, 0), Vector2(-SHUT, 0), Vector2(0, SHUT), Vector2(0, -SHUT)]:
@@ -254,6 +259,7 @@ static func ground(h: Hero, deck: bool) -> String:
 		if not is_nan(lies) and p.y < lies + 0.2: return "water"
 		return "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
 	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
+	if h.on: return Tops.feels(h.on)
 	if deck or Hero._boards(p.x, p.z) > 0.0: return "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"

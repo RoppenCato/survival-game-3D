@@ -115,6 +115,7 @@ func _lay() -> void:
 			var t := [a.x, a.z, q[1], a.y + 0.9, a.y - 1.0, "boat", -1]
 			_solid.append(t)
 			Things.solid(t)
+		Tops.ride("rowboatBroken", body)
 		return
 	if S.boat == null: S.boat = {"x": s.x + s.ox * 5.4, "z": s.z + s.oz * 5.4, "yaw": s.yaw}
 	b = Hull.new(_kind(), S.boat.x, S.boat.z, S.boat.yaw)
@@ -129,6 +130,7 @@ func _lay() -> void:
 		oars.append(o)
 	_shipped()
 	body.transform = b.at()
+	Tops.ride("rowboat", body)
 	if not S.aboard: b.lie(true)
 
 ## The oars laid in along her.
