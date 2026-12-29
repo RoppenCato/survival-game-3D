@@ -1,0 +1,77 @@
+# Raids and fellows (chapter 2)
+
+Robin, 2026-12-29: "Implement raiding, and create a raiding simulator in the main menu where I can try out different raids. Think through how it will work and whats good gameplay. Do lots of testing."
+Why it is as it is: `docs/raid-3d.md`. The older rules of Robin's (`CLAUDE.md`, "Raiding") hold: no waves, no bell, fighting is not the biggest part, nothing is off limits. Every number here is mine (Dale) and none has been felt by Robin.
+**The one idea: a place that wakes up.** Nobody knows what he has not seen, heard or been told; everything he takes is one more minute there; he alone says when it is enough.
+
+## Where it is
+
+| What | File |
+| --- | --- |
+| The place awake: noise, the cry, the line, the beginning and the end of a raid | `raid.gd` |
+| Which place, when it wakes and sleeps, what it remembers, his fellows ashore and aboard | `raid_site.gd` |
+| The places as data: water.json, "raids" (`tools/world/south_raids.py`), and what is added to them | `raid_places.gd` |
+| Who guards it; who only lives there; its dogs | `raid_men.gd`, `raid_folk.gd`, `raid_dog.gd` |
+| Loot; fire; palisades, gates, towers, low places; barred doors and the ram | `raid_loot.gd`, `raid_fire.gd`, `raid_wall.gd`, `ways_in.gd` |
+| What every man with a mind has, whichever side: whom he fights, how he walks there | `wits.gd`, on `net.gd` |
+| Fellows: who is his; in the raid; his shield wall; at home | `hird.gd`, `fellow.gd`, `fellow_wall.gd`, `hird_home.gd` |
+| Tried from the start screen: the world, the board, the words on G and the card after, the reckoning | `raid_ground.gd`, `ui/raid.gd`, `ui/raid_hud.gd`, `ui/reckoning.gd` |
+
+`Foe.team` says the side (0 the beasts and the place, 1 his); `Foe.brain` is the mind (a `Wits`), asked by `foe.gd` for whom he marks, where he goes and what a blow does. How a blow is struck is still `Foes.mind`, one for all.
+**A ring of scripts must not close:** nothing of these names `Ways` or types with `Man` (`docs/godot-traps.md`).
+
+## The seven places
+
+| Rung | Place | Men by day / night | Worth | Meant for | What is its own |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Skarvey, a hut | 1 | 12 | alone | |
+| 2 | Skarvik, a hamlet | 3 | 35 | alone | the silver is in the eel barrel |
+| 3 | Alderholt, a farm | 4 | 55 | and two | dogs over the silver; meat quiets them; a smokehouse alone; sheep |
+| 4 | Kirkholm, a church | 1 | 80 | and three | never locked, a cellar, priests who only pray; five men over the hill three minutes after the cry |
+| 5 | Havrestad, a village with a hall | 7 | 95 | and four | a horn that carries 110 m |
+| 6 | Torgnes, a trading post | 11 | 140 | and six | palisade, gates shut at dusk, a tower, a low place at the back |
+| 7 | Vesterborg, a walled town | 26 / 15 | 250 | and ten | a shield wall in the gate, archers on the wall, a water gate; Hemming: his sword and helm are taken from him where he falls, his coat and cloak lie in his chest |
+
+Worth is counted in silver's weight; where the silver lies hidden is rolled anew each time. **Rare pieces** (`RARE`): the spectacle helm, the wave sword or the crested helm, one chance in five at Alderholt, a third at Havrestad, nearly half at Torgnes.
+
+## The rules
+
+- **Eyes:** 30 m by day, 11 by night, half in fog, twice as far to him with a torch or by a fire; full 60 degrees to a side, half to 100, nothing behind; bent he is seen from 0.6 of it. It takes a quarter of a second at arm's length, two and a half at the edge: he turns his head, comes to look, then knows.
+- **Ears:** a bent step 2 m, a walk 5, a run 10, a clash 22, a dog 28, a shout 30, an axe on a door 32, the horn 110; a wall takes four tenths off, who sleeps hears less than half, one in three sleeps lightly.
+- **The cry** goes from mouth to mouth, again every four seconds. One abed needs five to nine seconds and comes without his shield.
+- **At peace he walks about there.** What makes him an enemy: a drawn weapon where somebody sees it (a torch, a pick or a rod is none), a hand in their chest, a blow at a door. The gates are shut at dusk.
+- **A blow from behind** on a man who has noticed nothing kills. A body in the open is found.
+- **Two at him at once and never in the same instant** (Robin: men fight men; `Foes.turns`); the others wait, spread, or go for his fellows.
+- **Three with shields** and a place to hold stand as a wall. Nothing comes through it from the front; broken by a bash, by going round it, by fire or arrows from behind it.
+- **It is lost** when the captain is down and more than half of them: the rest throw down their arms or run. Nobody hunts the last one through a cabbage patch.
+- **Doors:** a bar holds 8 blows of a light axe or is lifted with a blade in 3 seconds, quietly; a lock 10; a gate 36, or six swings of a log with four men at it. A gate is opened from within with E.
+- **Fire:** a lit torch thrown on thatch. It climbs from piece to piece; a hall falls in in about two minutes and what is in it is lost; the place's people leave him to put it out, and four of them cannot when it has caught well. Not in rain; turf and boards do not burn.
+- **Loot:** small things go into the bag at once. Great things are carried in the arms, weapon away, shield on his back, at 3.3 m a second. The hall's chest and the bell take two: alone he drags them at 1.8, and the nearest of his men takes the other end by himself.
+- **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes at the ship and what he had in his arms is lost; alone he wakes at his bed and the place keeps its things.
+- **The place remembers** (`Play.S.guarded`): its dead, its empty chests, its broken doors; on its guard for 4 days, whole again after 12; word goes 900 m and lasts 2 days there. `Play.S.raids` is what the quests and the talk ask.
+
+## His fellows
+
+Twelve persons of Lorne, LD's (`waters.json`, "fellows"). They stand where the story puts them (`Hird.waiting`) and join in a talk (`Hird.words`), each on his own terms (`Hird.HOW`, `PAY`). Dressed by how many raids they have come home from.
+**G gives the word**, the number says which: with me, hold, at them, the door, carry, to the ship, and from three shields on the wall. They sneak when he sneaks and strike when he has struck or been seen; they step out of doorways and out of the eye's way; his blade and arrow go past them.
+One who falls lies until somebody helps him up (E, or one of them when it is quiet). Who lies there when the ship goes is lost for good.
+At home they are about on the ground of his claim stone, by the fire at meals; they come aboard when he sails and sit at the oars.
+
+## The trial on the start screen
+
+"The raids": the place with its picture, men, worth and how many it is meant for; hour, weather, by shore or by land; which of the twelve and how armed; what is in his hand and on him; how hard. Then the reckoning with Again, Another, Start screen. Nothing of it is saved.
+From the command line: `sh tools/run.sh ground=raid place=skarvik hour=23 sky=fog by=sea crew=3 arms=axe wear=mail hard=hard`.
+
+## Tests
+
+All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as well.
+
+| `bot=` | What |
+| --- | --- |
+| `raid_first`, `raid_crew`, `raid_doors` | one guard and what he sees and hears; fellows and every word; every way through a door |
+| `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two | what is each place's own |
+| `raid_see`, `raid_ways` | each place looked at; he walks from everywhere to everything, and nobody sticks |
+| `raid_game`, `raid_way` (with `chapter=2`) | from his home to Skarvik and back; from Steinborg's quay with those who join there, and Onund's word after |
+| `raid_start`, `raid_again` | from the start screen and back; raid after raid from the board |
+| `raid_plays n=21` | raids by a player of script, careful, bold and greedy; `python tools/raids.py <logs>` counts them |
+| `raid_test`, `hird_test`, `sides_test` | the rules one by one |

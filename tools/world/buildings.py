@@ -21,7 +21,7 @@ TREES = ('pine_', 'oak_', 'birch_', 'elm_', 'oldPine_')
 WORK = {'bedV', 'table', 'elmTable', 'bench', 'elmBench', 'chest', 'loom', 'quern', 'chair', 'lanternWall', 'wallHanging_1', 'wallHanging_2', 'wallHanging_3', 'stool', 'rug', 'cradle', 'dryingRack', 'stall_1', 'stall_2',
         'trough', 'haystack_1', 'hayRack', 'shelf', 'foodTable', 'forge', 'workbench', 'well', 'logSeat', 'barrel', 'barrel2', 'crate2'}
 # those home water has not, or has without a record: what the game calls it (Folk.WORK), and how wide it is
-WORK_TOO = {'choppingBlock': ('choppingBlock', .4), 'stall_1': ('stall', 1.2), 'stall_2': ('stall', 1.2), 'workbench': ('workbench', .8), 'loom': ('loom', .3), 'quern': ('quern', .38)}
+WORK_TOO = {'choppingBlock': ('choppingBlock', .4), 'stall_1': ('stall', 1.2), 'stall_2': ('stall', 1.2), 'workbench': ('workbench', .8), 'loom': ('loom', .3), 'quern': ('quern', .38), 'scarecrow': ('practice', .5), **{f'city_stall_{k}': ('stall', 1.2) for k in range(1, 9)}}
 
 BUILDINGS = {
     # 'city_house_1': dict(shape='city_house_1', id='house', size=(7, 9), floor=.25, eave=3.1, ridge=7.2, along=0, doors=[(0, 4.5, 0, 1.1, 2.2)], hearths=[(0, 0)], smoke=[(0, 7.4, 0)], beds=[(-2.5, -3.4, 90)]),

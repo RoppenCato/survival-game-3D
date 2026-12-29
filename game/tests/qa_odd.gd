@@ -345,7 +345,7 @@ func _cast() -> void:
 func _make() -> void:
 	var x: float = h().p.x
 	var z: float = h().p.z
-	for q in [["bench", 1.6, 0.0], ["hearth", -1.6, 0.0], ["loom", 0.0, 1.9]]: Build.place(q[0], x + q[1], Land.height(x + q[1], z + q[2]), z + q[2], 0.0)
+	for q in [["bench", 1.6, 0.0], ["hearth", -1.6, 0.0], ["loom", 0.0, 1.9], ["charClamp", -1.7, 1.9], ["furnace", 1.7, 1.9], ["anvil", 0.0, -1.8], ["smithHearth", 1.6, -2.0]]: Build.place(q[0], x + q[1], Land.height(x + q[1], z + q[2]), z + q[2], 0.0)
 	await step(3)
 	for r in Play.RECIPES:
 		Play.S.slots.fill(null)
@@ -356,7 +356,7 @@ func _make() -> void:
 			say("!! %s is not known by its key %s" % [r.it, r.key])
 			continue
 		for k in r.c: Play.give(k, int(r.c[k]), true)
-		if not Play.make(r): say("!! %s cannot be made with all it takes, at a bench, a fire and a loom: at is %s" % [r.it, r.get("at", "missing")])
+		if not Play.make(r): say("!! %s cannot be made with all it takes, at a bench, a fire, a loom and a smithy: at is %s" % [r.it, r.get("at", "missing")])
 		elif r.get("at") == "fire":
 			Cooking.done_all()
 			if Cooking.take(Play.by_fire().id) != 1 or Play.count(r.it) != 1: say("!! %s cooked: %d in the bag" % [r.it, Play.count(r.it)])

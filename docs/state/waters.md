@@ -85,12 +85,13 @@ A `kind` is looked for in three places, in this order:
 - `Waters.stand(w)` is called before anything of the world is made (`Main._choose`). `Waters.now`, `Waters.it` (the plain data), `Waters.at_home()`. **Whoever has to do with one place asks: its data, or it keeps still** (Arnor, the cloud round the mountain, chapter 1's thread, home's skerries).
 - A house may stand turned to any side: rooms, slabs, lots and doors carry `a`; `Houses.into` and `Houses.box` reckon with it. `Village._is_of`: what carries `p` belongs to that place.
 - A slab (`slabs`) may carry `high`: only he goes there, those who live there do not; and `stone`: his feet sound on it as on stone, not boards (a wall's walk, a stair).
-- Loading a water takes 1.5 to 2.5 s on Robin's computer.
+- Loading a water takes 1.5 to 3 s on Robin's computer; the south, with its city (625 rooms, 499 beds, 87 people), about a tenth longer than home. Whatever goes through all rooms for each of many places shows there at once: `Houses.around(x, z, r)` gives those near by.
 
 ## Sailing over, and the save
 
 - Past a water's edge (230 m from the last land), where another lies within 62 degrees of that way, the mist closes about the ship; 24 m further on she is across. The lettering says where he is coming to, four hours go, and he stands at the helm 200 m off the other water's shore in open water, wind in the sail (`landfall: [x, z, yaw]` in the water's data: always there, as the south's before its quay). The first time out of home water chapter 1's end card stands before it, and sails on if he says so.
-- **What is his is one** (bag, health, runes, quests, ship, hird). **What belongs to a place is laid by under its water's name** (`Crossing.OF_PLACE`: felled trees, fires, chests, bed, the small boat, the map's fog and pins, houses, painted ground, what lies about, bodies, `here` for whoever needs it) in `S.places`, and taken up again when he comes back. An old save opens as home water.
+- **A new thing kept in `Play.S` must stand in `Play.fresh()`**: what does not, falls away when a save is opened (`bot=saved` tells of it).
+- **What is his is one** (bag, health, runes, quests, chapter 2's state `c2`, ship, hird). **What belongs to a place is laid by under its water's name** (`Crossing.OF_PLACE`: felled trees, fires, chests, bed, the small boat, the map's fog and pins, houses, painted ground, what lies about, bodies, `here` for whoever needs it) in `S.places`, and taken up again when he comes back. An old save opens as home water.
 - He who falls wakes in the bed he had in that water, or on the shore by his ship.
 
 ## The map
