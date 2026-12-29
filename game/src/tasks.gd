@@ -25,18 +25,30 @@ const PAYS := {
 	"boars3": {"leather": 3, "arrow": 10}, "deer2": {"leather": 3, "berries": 6}, "wolves4": {"wolfPelt": 2, "healingDrink": 1}, "leather4": {"flintArrow": 10, "flint": 3},
 	"flint5": {"rope": 1, "smokedFish": 1}, "fish5": {"rope": 1, "smokedFish": 2}, "mushrooms4": {"salt": 3}, "roseroot3": {"healingDrink": 2}, "angelica4": {"angelicaBroth": 2},
 	"salt4": {"boarStew": 2}, "elm4": {"leather": 4}, "timber3": {"rope": 2}, "stew1": {"flintArrow": 10}, "flintArrows10": {"leather": 2, "salt": 2}, "flintAxe1": {"throwAxe": 3},
-	"lookout": {"salt": 3}, "skerry": {"fish": 4, "rope": 1}}
+	"lookout": {"salt": 3}, "skerry": {"fish": 4, "rope": 1},
+	# the south pays in silver, as a town does; the north in copper and what keeps one warm
+	"boars4": {"silver": 5, "apple": 2}, "venison6": {"silver": 6}, "straps6": {"silver": 6, "flintArrow": 10}, "arrows10": {"silver": 5}, "rope4": {"silver": 6}, "salt6": {"silver": 5, "smokedFish": 2},
+	"pelts4": {"silver": 9}, "beer5": {"silver": 5, "angelicaBroth": 1}, "stones20": {"silver": 5}, "soup6": {"silver": 3, "healingDrink": 2}, "wall": {"silver": 3},
+	"wolves5": {"wolfPelt": 2, "copperOre": 3}, "berries20": {"copperOre": 4}, "oil8": {"torch": 3, "copperOre": 2}, "roof20": {"copperOre": 4}, "ore6": {"copperBar": 4}, "hood3": {"copperOre": 4},
+	"line2": {"smokedFish": 4}, "roots4": {"healingDrink": 3}, "crawlers2": {"copperOre": 8}, "icehall": {"copperOre": 3}}
+const LISTS := {"tasks": "home", "south": "south", "north": "north"}      ## which water each list of tasks.json is asked in
 
 static var _known := {}
 
 static func text(id: String) -> Dictionary:
 	if _known.is_empty():
-		for q: Dictionary in Text.file("tasks").get("tasks", []): _known[q.id] = q
+		for k: String in LISTS:
+			for q: Dictionary in Text.file("tasks").get(k, []):
+				_known[q.id] = q
+				q.water = LISTS[k]
 	return _known.get(id, {})
 
 static func _ids() -> Array:
 	text("")
 	return _known.keys()
+
+## Those asked in the water he is in.
+static func _here() -> Array: return _ids().filter(func(id): return text(id).water == Waters.now)
 
 static func of(key: String) -> String: return key.substr(5) if key.begins_with("task.") else ""
 static func _kept(id: String) -> Dictionary: return Play.S.quests.get("task." + id, {})
@@ -46,19 +58,18 @@ static func state(id: String) -> String: return _kept(id).get("s", "")
 
 static func _deal() -> Dictionary:
 	var d: Dictionary = Play.S.get_or_add("tasks", {})
-	var left: Array = _ids().filter(func(id): return not d.has(id))
+	var left: Array = _here().filter(func(id): return not d.has(id))
 	if left.is_empty(): return d
 	left.shuffle()
 	left.sort_custom(func(a, b): return _fit(a).size() < _fit(b).size())      # those few can ask first, so that they get one at all
 	var load_ := {}
 	var place := {}
-	for id in d:
-		load_[d[id]] = load_.get(d[id], 0) + 1
+	for id in d: if text(id).get("water") == Waters.now: load_[d[id]] = load_.get(d[id], 0) + 1
 	for id: String in left:
 		var L: Array = _fit(id)
 		if L.is_empty(): continue
 		L.shuffle()
-		var weight := func(w: Array) -> float: return load_.get(w[0], 0) * 3.0 + place.get(w[1], 0) / float(Folk.WHO[w[1]].size() if w[1] >= 0 else 1)
+		var weight := func(w: Array) -> float: return load_.get(w[0], 0) * 3.0 + place.get(w[1], 0) / float(Folk.of_place(w[1]).size() if w[1] >= 0 else 1)
 		var best: Array = L[0]
 		for w: Array in L:
 			if weight.call(w) < weight.call(best): best = w
@@ -72,20 +83,24 @@ static func _fit(id: String) -> Array:
 	var by: Array = text(id)["by"]
 	if by == ["arnor"]: return [["Arnor", -1]]
 	var o := []
-	for v: int in Folk.WHO:
+	for v: int in _places():
 		if id in HERE and v > 2: continue
-		for w: Array in Folk.WHO[v]:
+		for w: Array in Folk.of_place(v):
 			if not w[0] in Quests.NAMES.values() and (by.is_empty() or w[1] in by): o.append([w[0], v])
 	return o
 
+static func _places() -> Array: return Village.places.map(func(p): return int(p.i))
+
 static func _home(who: String) -> int:
-	for v: int in Folk.WHO:
-		for w: Array in Folk.WHO[v]: if w[0] == who: return v
+	for v: int in _places():
+		for w: Array in Folk.of_place(v): if w[0] == who: return v
 	return -1
 
 static func place(who: String) -> String:
-	var v := _home(who)
-	return str(Village.places[v].name) if v >= 0 and v < Village.places.size() else "Thorgunnastad"
+	var p := Ch2.who(who)      # one of the south's or the north's, wherever he himself is now
+	if p.has("at"): return str(Ch2.place(Ch2.place(p.at).get("in", p.at)).get("name", ""))
+	for q in Village.places: if int(q.i) == _home(who): return str(q.name)
+	return "Thorgunnastad"
 
 # ---- how far it has come ----
 
@@ -97,7 +112,7 @@ static func have(id: String) -> int:
 	if state(id) == "done": return int(q.n)
 	match q.kind:
 		"bring": return Play.count(q.what)
-		"find": return 1 if _is(PAST[id]) else 0
+		"find": return 1 if _is(PAST.get(id, "seen:" + q.what)) else 0
 	return maxi(0, int(Play.S.did.get(_deed(q), 0)) - int(_kept(id).get("at", 0)))
 
 static func _deed(q: Dictionary) -> String: return ("killed:" if q.kind == "hunt" else "made:") + q.what
@@ -127,7 +142,7 @@ static func offers() -> Dictionary:
 	if open_ids().size() >= MOST: return o
 	var d := _deal()
 	var calls := {}
-	for id: String in _ids():
+	for id: String in _here():
 		var who = d.get(id)
 		if who == null or o.has(who) or busy(who) or not _open_to(id): continue
 		var v := _home(who)

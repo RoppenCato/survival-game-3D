@@ -4,7 +4,16 @@ extends RefCounted
 ## strings ("made:bow"); studios/lore/conditions.md says what makes each true. What happened is in Play.S.did; what is, is asked now.
 
 const WITH := ["talk", "gave", "offered", "rite", "learnt", "swapped"]     ## what is done with somebody, and gives a mark over his head
-const NAMES := {"aslak": "Old Aslak", "hallveig": "Hallveig", "gamli": "Gamli", "jorunn": "Jorunn", "eadric": "Eadric"}
+const HOME_NAMES := {"aslak": "Old Aslak", "hallveig": "Hallveig", "gamli": "Gamli", "jorunn": "Jorunn", "eadric": "Eadric"}
+static var _names := {}
+## Everybody a quest may have to do with, by the word quests.json uses: home water's, and chapter 2's out of waters.json.
+static var NAMES: Dictionary:
+	get:
+		if _names.is_empty():
+			_names = HOME_NAMES.duplicate()
+			for k in ["people", "trolls", "fellows"]:
+				for q: Dictionary in Text.file("waters").get(k, []): _names[q.id] = q.name
+		return _names
 const BEFORE_CH1 := ["talk:arnor:meet", "mended:house", "talk:arnor:mended", "killed:boar", "butchered:boar", "talk:arnor:deer", "made:bow", "made:quiver", "killed:deer",
 	"gave:roastVenison:arnor", "mended:boat", "talk:arnor:boat"]
 
@@ -35,6 +44,7 @@ static func met(c: Variant) -> bool:
 		"claimed": return Ch1.land() != null
 		"home": return Ch1.home() != null
 		"stage": return Ship.stage() >= int(p[2])
+		"hird": return Hird.all().size() >= int(p[1])
 	return Play.S.did.has(c)
 
 ## Whether what is left of a condition can be done here and now with somebody.

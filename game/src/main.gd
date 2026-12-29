@@ -398,6 +398,7 @@ func _frame(real: float) -> void:
 	Fight.tick(dt, real)
 	Boat.tick(dt)
 	Ch1.tick(dt)
+	Ch2.tick(dt)
 	Rite.tick(dt)
 	Supper.tick(dt)
 	Lying.tick(dt)

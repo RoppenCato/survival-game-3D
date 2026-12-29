@@ -1,0 +1,304 @@
+class_name Ch2
+extends RefCounted
+## Chapter 2 as it is played: who says what in the south, in the north and among his fellows, and what moves its quests on. The words are Lorne, LD's (studios/lore/chapter-2.md says
+## which belong to which talk), names and callings stand in game/text/waters.json; when a thing is said, what is given and every number is mine. What has come to pass is in Play.S.c2:
+## raids {place: how often}, told {place: 1} what Onund has laughed at, said {name: how many of the clues}, broken 1 while the peace of the city is broken.
+
+const CLUES := {
+	"south": ["skarvik", "alderholt", "kirkholm", "havrestad", "torgnes", "vesterborg"],
+	"north": ["hill", "vardey.cairn", "crawlers"]}
+const WHISPERS := {"south": ["rumour.wends", "rumour.ormr.south"], "north": ["rumour.king", "rumour.jutul"]}
+const GIFT := {"apple": 8, "lodger": 24}      ## lumps of copper ore from Mosa: the second is what starts a smithy
+
+static var _known := {}
+
+static func c() -> Dictionary: return Play.S.get_or_add("c2", {})
+
+static func _did(what_: String) -> bool: return Play.S.did.has(what_)
+
+## Everybody waters.json tells of, by the name he is called by: {id, name, calling, at, ...}.
+static func who(n: String) -> Dictionary:
+	if _known.is_empty():
+		var f := Text.file("waters")
+		for k in ["people", "trolls", "fellows"]:
+			for q: Dictionary in f.get(k, []):
+				var o := q.duplicate()
+				o.of = k
+				_known[q.name] = o
+	return _known.get(n, {})
+
+static func by_id(id: String) -> Dictionary:
+	who("")
+	for q: Dictionary in _known.values(): if q.id == id: return q
+	return {}
+
+static func place(id: String) -> Dictionary: return Text.file("waters").places.get(id, {})
+
+# ---------------------------------------------------------------- lines
+
+static func _one(id: String) -> Array: return Play.line(id)
+
+static func _said(id: String, what_: String) -> void: Play.did("talk:%s:%s" % [id, what_])
+
+## Of the lines with a word in brackets before them, those whose words all hold: "(night) ...", "(cooper) ...".
+static func fits(id: String, words: Array, slots := {}) -> Array:
+	var o := []
+	for s: String in Text.lines(id, slots):
+		if not s.begins_with("("): o.append(s)
+		elif Array(s.substr(1, s.find(")") - 1).split(" ")).all(func(w): return w in words): o.append(Ch1._bare(s))
+	return o
+
+## The next of them by turns.
+static func _turn(id: String, words: Array, slots := {}) -> Array:
+	var a := fits(id, words, slots)
+	if a.is_empty(): return []
+	var k := id + "/" + " ".join(words)
+	Play.S.say[k] = (int(Play.S.say.get(k, -1)) + 1) % a.size()
+	return [a[Play.S.say[k]]]
+
+# ---------------------------------------------------------------- the raids, as far as folk talk of them
+
+static func raids() -> Dictionary: return c().get_or_add("raids", {})
+static func _last() -> String: return str(place(str(c().get("last", ""))).get("name", ""))
+
+## He has sailed from a place with something taken there (raid.gd).
+static func raided(id: String) -> void:
+	raids()[id] = int(raids().get(id, 0)) + 1
+	c().last = id
+	Play.did("raided:" + id)
+	if raids().size() == 1 and raids()[id] == 1: Play.did("raided:any")
+	Play.save()
+
+static func _unraided() -> String:
+	for id: String in CLUES.south: if not raids().has(id) and id != "vesterborg": return id
+	return ""
+
+# ---------------------------------------------------------------- the south
+
+static func _onund() -> Array:
+	if c().get("broken"): return [Text.lines("line.onund.broken"), Callable()]
+	if not _did("talk:onund:terms"): return [Text.lines("line.onund.terms"), _said.bind("onund", "terms")]
+	if _did("talk:arnor:onund") and not Play.S.held.has("thorgunnaKeys"): return [Text.lines("line.onund.night"), func():
+		_said("onund", "night")
+		Play.give("thorgunnaKeys", 1)]
+	if raids() and not _did("talk:onund:after"): return [Text.lines("line.onund.after"), func():
+		c().get_or_add("told", {})[c().last] = raids()[c().last]
+		_said("onund", "after")]
+	var told: Dictionary = c().get_or_add("told", {})
+	for id: String in raids():
+		if int(told.get(id, 0)) >= int(raids()[id]): continue
+		var again: bool = told.has(id)
+		var l := _one("line.onund.again") if again else Text.lines("line.onund.hemming-done") if id == "vesterborg" else fits("line.onund.of", [id])
+		return [l if l else _one("line.onund.again"), func(): told[id] = raids()[id]]
+	if _did("talk:onund:after") and not _did("talk:onund:hemming") and Quests.met("hird:3"): return [Text.lines("line.onund.hemming"), _said.bind("onund", "hemming")]
+	var next := _unraided()
+	c().on = int(c().get("on", 0)) + 1
+	if next and int(c().on) % 2: return [fits("line.onund.before", [next]), Callable()]
+	return [_one("line.onund.wait" if raids().is_empty() else "line.onund.talk"), Callable()]
+
+static func _osric() -> Array:
+	if not _did("talk:osric:greet"): return [Text.lines("line.osric.greet"), _said.bind("osric", "greet")]
+	if not _did("talk:osric:bell"): return [Text.lines("line.osric.bell"), func():
+		_said("osric", "bell")
+		Play.give("bell", 1)]
+	if _did("gave:bell:grima") and not _did("talk:osric:done"): return [Text.lines("line.osric.bell-done"), _said.bind("osric", "done")]
+	return [_one("line.osric.talk"), Callable()]
+
+static func _alfric() -> Array:
+	if not _did("talk:alfric:ships"): return [Text.lines("line.alfric.ships"), _said.bind("alfric", "ships")]
+	if not _did("talk:alfric:told"):
+		return [Text.lines("line.alfric.told"), _said.bind("alfric", "told")] if _did("seen:vrakey") else [_one("line.alfric.wait"), Callable()]
+	return []
+
+static func _rane() -> Array:
+	if not _did("talk:rane:yard"): return [Text.lines("line.rane.yard"), _said.bind("rane", "yard")]
+	if _did("launched") and not _did("talk:rane:launched"): return [Text.lines("line.rane.launched"), _said.bind("rane", "launched")]
+	return []
+
+# ---------------------------------------------------------------- the north
+
+static func _grima() -> Array:
+	if not _did("talk:grima:pact"): return [Text.lines("line.grima.pact"), _said.bind("grima", "pact")]
+	if Play.count("bell"): return [Text.lines("line.grima.bell"), func():
+		Play.spend("bell", 1)
+		Play.did("gave:bell:grima")]
+	if not _did("talk:mosa:need"): return [_one("line.grima.wait"), Callable()]
+	if _did("killed:thurs") and not _did("talk:grima:done"): return [Text.lines("line.grima.hill-done"), _said.bind("grima", "done")]
+	if _did("talk:mosa:paid") and not _did("talk:grima:hill") and not _did("killed:thurs"): return [Text.lines("line.grima.hill"), _said.bind("grima", "hill")]
+	return [_one("line.grima.talk"), Callable()]
+
+static func _mosa() -> Array:
+	if not _did("talk:mosa:need"): return [Text.lines("line.mosa.need"), _said.bind("mosa", "need")]
+	if not _did("gave:apple:mosa"):
+		if not Play.count("apple"): return [_one("line.mosa.wait"), Callable()]
+		return [Text.lines("line.mosa.apple"), func():
+			Play.spend("apple", 1)
+			Play.give("copperOre", GIFT.apple)
+			Play.did("gave:apple:mosa")]
+	if not _did("talk:mosa:lodger"): return [Text.lines("line.mosa.lodger"), _said.bind("mosa", "lodger")]
+	if not _did("talk:mosa:paid"):
+		if not _did("killed:brute"): return [_one("line.mosa.lodger-wait"), Callable()]
+		return [Text.lines("line.mosa.paid"), func():
+			Play.give("copperOre", GIFT.lodger)
+			_said("mosa", "paid")]
+	return [_one("line.mosa.talk"), Callable()]
+
+# ---------------------------------------------------------------- anybody else
+
+## What folk know, a thing each, no more than two from one of them; it puts the place on the map.
+static func _clue(q: Variant) -> Array:
+	var known: Dictionary = c().get_or_add("clues", {})
+	var said: Dictionary = c().get_or_add("said", {})
+	if int(said.get(q.n, 0)) >= 2: return []
+	for id: String in CLUES.get(Waters.now, []):
+		if known.has(id): continue
+		if Waters.now == "south" and not _did("talk:onund:terms"): return []      # before that nobody has a reason to speak of such things
+		if id == "vesterborg" and not _did("talk:onund:hemming"): continue
+		known[id] = 1
+		said[q.n] = int(said.get(q.n, 0)) + 1
+		Play.did("heard:" + {"vardey.cairn": "cairn"}.get(id, id))
+		return _turn("rumour." + id, [])
+	return []
+
+static func _folk(q: Variant) -> Array:
+	var north: bool = Waters.now == "north"
+	var clue := _clue(q)
+	if clue: return [clue, Callable()]
+	var o := ["greeting", "greeting", "roles", "roles", "roles"]
+	var w := [str(who(q.n).get("calling", q.role))]
+	if north:
+		if _did("killed:thurs") and not _once(q.n, "hill"): return [_one("line.skuggaby.hill-dead"), _mark(q.n, "hill")]
+		if _did("killed:brute") and not _once(q.n, "lodger"): return [_one("line.skuggaby.lodger-dead"), _mark(q.n, "lodger")]
+		if _did("killed:crawler") and not _once(q.n, "crawler") and randf() < 0.5: return [_one("line.skuggaby.crawlers"), _mark(q.n, "crawler")]
+	else:
+		if Sky3.now.night > 0.7: return [_one("line.south.night"), Callable()]
+		if raids() and randf() < 0.30: return [_one_of(["line.south.raids", "line.south.known"], {"place": _last()}), Callable()]
+	if randf() < 0.07: return [_one((WHISPERS.north if north else WHISPERS.south).pick_random()), Callable()]
+	var l := _turn(("line.skuggaby." if north else "line.south.") + o.pick_random(), w)
+	return [l if l else _one("line.skuggaby.greeting" if north else "line.south.greeting"), Callable()]
+
+static func _one_of(ids: Array, slots: Dictionary) -> Array: return _turn(ids.pick_random(), [], slots)
+static func _once(n: String, what_: String) -> bool: return c().get_or_add("heard_by", {}).has(n + "/" + what_)
+static func _mark(n: String, what_: String) -> Callable: return func(): c().get_or_add("heard_by", {})[n + "/" + what_] = 1
+
+# ---------------------------------------------------------------- his fellows
+
+static func _fellow(q: Dictionary) -> Array:
+	if q.id == "skuli":
+		if not _did("talk:skuli:noon") and Waters.now == "north": return [Text.lines("line.skuli.noon"), _said.bind("skuli", "noon")]
+	var own := Text.lines("line.fellow." + q.id)
+	return [_one("line.fellow." + q.id) if own and randf() < 0.45 else _one("line.hird.home"), Callable()]
+
+## The sun at noon, for one who never saw it: between eleven and one, the sky clear, he beside him in the south or at home.
+static func _noon() -> void:
+	if not _did("talk:skuli:noon") or _did("showed:skuli:noon") or Waters.now == "north" or Play.S.aboard or Cave.inside(): return
+	if absf(Play.S.day.t - 12.0) > 1.0 or Sky3.now.hid > 0.35: return
+	if not _beside("skuli", 9.0): return
+	var l := Text.lines("line.skuli.sun")
+	aside("Skuli", l[0])
+	Play.later(4.6, aside.bind("Skuli", l[1]))
+	Play.did("showed:skuli:noon")
+
+## Whether one of his fellows is near him (hird.gd).
+static func _beside(id: String, r: float) -> bool: return Hird.near(id, r) if Hird.has(id) else false
+
+# ---------------------------------------------------------------- Arnor, at his home
+
+static func arnor() -> Variant:
+	if int(Ch1.c().get("arnor", 0)) < 2: return null
+	if Play.count("thorgunnaKeys"): return [Text.lines("line.arnor.keys"), func():
+		Play.spend("thorgunnaKeys", 1)
+		Play.did("gave:thorgunnaKeys:arnor")]
+	if _did("forged") and not _did("talk:arnor:forged"): return [Text.lines("line.arnor.copper-done"), _said.bind("arnor", "forged")]
+	if (Play.S.held.has("copperOre") or Play.S.held.has("copperBar")) and not _did("talk:arnor:copper"): return [Text.lines("line.arnor.copper"), func():
+		_said("arnor", "copper")
+		UI.fresh()]
+	if _did("talk:onund:terms") and not _did("talk:arnor:onund"): return [Text.lines("line.arnor.onund"), _said.bind("arnor", "onund")]
+	if _did("talk:arnor:copper") and not _did("forged") and randf() < 0.6: return [_one("line.arnor.copper-wait"), Callable()]
+	return null
+
+# ---------------------------------------------------------------- whoever he speaks with
+
+## What one of chapter 2's people says: [lines, what follows]; [] for somebody of home water.
+static func words(q: Variant) -> Array:
+	var p := who(q.n)
+	if p.is_empty() and Waters.at_home(): return []
+	var id: String = p.get("id", "")
+	if p.get("of") == "fellows" and Hird.has(id): return _fellow(p)
+	if p.get("of") == "fellows": return Hird.words(id)
+	match id:
+		"onund": return _onund()
+		"osric": return _osric()
+		"grima": return _grima()
+		"mosa": return _mosa()
+		"stokk", "kvist", "grastein": return [_one("line.%s.talk" % id), Callable()]
+		"alfric", "rane":
+			var o: Array = _alfric() if id == "alfric" else _rane()
+			if o: return o
+		"ubbe": return [_turn("line.gate.city", _gate()), Callable()]
+	if p.has("sells") or id == "oddny":
+		var greet := _turn("line.trade.greet", [id])
+		return [greet if greet else _one("line.south.greeting"), Trade.open.bind(id)]
+	var small := Tasks.words(q.n)
+	return small if small else _folk(q)
+
+## What the man in the gate sees: a drawn blade first, then the hour, then whom he has with him.
+static func _gate() -> Array:
+	if Fight.armed(): return ["armed"]
+	if Sky3.now.night > 0.7: return ["night"]
+	return ["men"] if Hird.along().size() and randi() % 3 == 0 else ["peace"]
+
+## A word in passing: over the picture, gone by itself.
+static func aside(n: String, t: String, long := 4.2) -> void:
+	if Play.talk != null: return
+	UI.speech(n, Ch1._bare(t))
+	if n: Snd.say("talk", 1.0)
+	Play.later(long, func(): if Play.talk == null: UI.speech(null))
+
+# ---------------------------------------------------------------- where he comes
+
+const THOUGHTS := {"vrakey": "line.vrakey.seen", "vardey": "line.vardey.seen"}
+static var _t := 0.0
+
+static func tick(dt: float) -> void:
+	_t -= dt
+	if _t > 0.0 or Play.S.is_empty() or Main.it.hero == null: return
+	_t = 0.7
+	_noon()
+	if Waters.at_home() or Waters.now not in CLUES: return
+	var p: Vector3 = Main.it.hero.p
+	if not Cave.inside():
+		if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0:
+			for l: Dictionary in Data.home().lands:
+				var key := str(l.get("key", ""))
+				if key and not _did("landed:" + key) and Vector2(p.x - l.cx, p.z - l.cz).length() < l.r + 30.0: _come(key, "landed:")
+		var v = Village.place_at(p.x, p.z, 60)
+		if v and v.has("key") and not _did("seen:" + v.key): _come(v.key, "seen:")
+	for key: String in Waters.it.get("marks", {}):
+		var m: Array = Waters.it.marks[key]      # x, z, how near, and 1 if it lies in the cave
+		if _did("seen:" + key) or Cave.inside() != (m.size() > 3 and bool(m[3])): continue
+		if Vector2(p.x - m[0], p.z - m[1]).length() < m[2]: _come(key, "seen:")
+
+## He comes upon a place: its name in the map's lettering, and what he thinks.
+static func _come(key: String, how: String) -> void:
+	var q := place(key)
+	if q and (how == "seen:" or q.get("kind") == "island"): UI.card(q.name, null)
+	if THOUGHTS.has(key) and how == "seen:":
+		var l := Text.lines(THOUGHTS[key])
+		for i in l.size(): Play.later(1.5 + 5.6 * i, aside.bind("", l[i], 5.2))
+	Play.did(how + key)
+	Play.save()
+
+# ---------------------------------------------------------------- begun at chapter 2
+
+## What lies behind him who begins here (the start screen's "The high sea"): all of chapter 1, without the plaques.
+static func behind() -> void:
+	for q: Dictionary in Quests.all():
+		if int(q.chapter) < 2: _mark_all(q.opens); _mark_all(q.done)
+	for k in ["sailed", "talk:arnor:copper-none"]: if k == "sailed": Play.S.did[k] = 1
+
+static func _mark_all(k: Variant) -> void:
+	if k is Dictionary:
+		for x in k.get("all", k.get("any", [])): _mark_all(x)
+	elif k != null and not str(k).split(":")[0] in ["start", "has", "claimed", "home", "stage", "held", "hird"]: Play.S.did[k] = Play.S.did.get(k, 1)
+	elif k != null and str(k).begins_with("held:"): Play.S.held[str(k).get_slice(":", 1)] = 1
