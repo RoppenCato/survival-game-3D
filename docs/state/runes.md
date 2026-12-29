@@ -34,6 +34,8 @@ number is a first setting, measured by script.
 | afraid | gives way, strikes at nobody, no shield | the Hawk's Stoop, the War-cry, the Unfallen | the Wild Ox, the Shield-cast, the Shadow |
 | burning | burns, as from the torch | Thor's Blow, the Red Cockerel | the Whirl (throws the fire on), the Long Scythe |
 
+- **Too great to be carried, hooked or thrown down** by a rune: the Old Man and every troll (`RuneMoves._boss`); they are hurt by it like others, and it moves them a little.
+
 ## The thirty-seven
 
 *After the colon what it does; then what it does more when it is blooded; and when it is deep.* The names are Lorne, LD's (`game/text/runes.json`, 2026-12-29); the Cat's Hush and the Blood-debt are Robin's

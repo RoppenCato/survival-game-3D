@@ -31,7 +31,8 @@ static func start() -> void:
 
 static func him() -> Hero: return Main.it.hero
 static func _chest(b: Foe) -> Vector3: return b.p + Vector3(0, b.K.tall * 0.62, 0)
-static func _boss(b: Foe) -> bool: return b.K.has("boss")
+## Too great for him to carry, hook or throw: the Old Man, and every troll.
+static func _boss(b: Foe) -> bool: return b.K.has("boss") or b.K.has("troll")
 static func _dir(yaw: float) -> Vector3: return Vector3(sin(yaw), 0, cos(yaw))
 
 ## How hard his runes strike with what he has in his hand: 1 with the plain axe or sword.
