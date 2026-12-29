@@ -8,13 +8,13 @@ const NUMBER := ["none", "one", "two", "three", "four", "five", "six", "seven", 
 const TENS := {20: "twenty", 30: "thirty"}
 const MOST := 5                  ## so many he may have taken on at once
 const CALLS := 2                 ## and so many call to him in one village at a time
-const HERE := ["mushrooms4", "roseroot3", "lookout", "deer2", "boars3", "wolves4", "salt4", "cutDeer5", "cutWolf5", "necklace"]     ## asked on the big island only, where the cave, the mountain and the beasts are
+const HERE := ["mushrooms4", "roseroot3", "lookout", "deer2", "boars3", "wolves4", "salt4", "necklace"]     ## asked on the big island only, where the cave, the mountain and the beasts are
 
 ## what must be true before it is asked: conditions as in quests.json
 const WHEN := {
-	"wood0": {"all": ["made:bow", "talk:arnor:deer"]}, "boars0": {"any": ["gave:roastVenison:arnor", "task:wood0"]}, "cutBoar5": {"any": ["task:boars0", "talk:aslak:brother"]},
+	"wood0": {"all": ["made:bow", "talk:arnor:deer"]}, "boars0": {"any": ["gave:roastVenison:arnor", "task:wood0"]},
 	"wolves4": {"any": ["killed:wolf", "talk:hallveig:wait"]}, "mushrooms4": "seen:cave", "roseroot3": "talk:aslak:brother", "lookout": "talk:aslak:brother", "necklace": {"any": ["seen:cave", "talk:aslak:brother"]},
-	"cutDeer5": "butchered:deer", "cutWolf5": "killed:wolf", "axe10": "held:throwAxe", "dishRoast": "held:roastVenison",
+	"axe10": "held:throwAxe", "dishRoast": "held:roastVenison",
 	"salt4": {"any": ["talk:jorunn:greet", "heard:salt"]}, "elm4": {"any": ["landed:almey", "heard:elm", "held:elmWood"]}, "timber3": "held:flintAxe", "stew1": "held:d_boarStew",
 	"flintAxe1": "held:flint", "fish5": "talk:gamli:meet", "skerry": {"any": ["talk:gamli:meet", "claimed"]}}
 ## and what makes it too late to ask
@@ -23,8 +23,8 @@ const PAST := {"wood0": "whole", "flintAxe1": "held:flintAxe", "lookout": "look"
 ## What it pays. Robin, 2026-12-29: "Quests shouldnt reward things like "10 arrows" etc. It should make more sense." So each teaches him something (TEACHES), or gives one thing worth having out of the hands of whoever asks:
 ## what they make, wear or have on their table. Nothing by the heap, nothing he picks up himself, and no apples at home: Mosa wants one in chapter 2, and he is to find Epleton for it. Which, is mine.
 const PAYS := {
-	"wood0": {"beltPouch": 1}, "boars0": {"woolHood": 1}, "cutBoar5": {},
-	"boars3": {"clothSack": 1}, "deer2": {"venisonBerries": 3}, "wolves4": {"woolCloak": 1}, "cutDeer5": {}, "cutWolf5": {}, "leather4": {"bracers": 1},
+	"wood0": {"beltPouch": 1}, "boars0": {"woolHood": 1},
+	"boars3": {"clothSack": 1}, "deer2": {"venisonBerries": 3}, "wolves4": {"woolCloak": 1}, "leather4": {"bracers": 1},
 	"flint5": {"venisonBerries": 3}, "fish5": {"smokedFish": 5}, "mushrooms4": {"boarStew": 3}, "roseroot3": {"healingDrink": 3}, "angelica4": {"angelicaBroth": 3}, "dishRoast": {"leafRoast": 1},
 	"salt4": {"smokedFish": 4}, "elm4": {"boundLegs": 1}, "timber3": {"highBoots": 1}, "stew1": {"healingDrink": 2}, "flintAxe1": {"throwAxe": 3}, "axe10": {},
 	"lookout": {"venisonBerries": 3}, "necklace": {}, "skerry": {"smokedFish": 4},
@@ -33,8 +33,8 @@ const PAYS := {
 	"pelts4": {"silver": 14}, "beer5": {"silver": 6, "angelicaBroth": 2}, "stones20": {"silver": 6}, "soup6": {"silver": 4, "healingDrink": 2}, "wall": {"silver": 5},
 	"wolves5": {"reindeerHood": 1}, "berries20": {"boarStew": 3}, "dishStew": {"reindeerStew": 1}, "oil8": {"copperBar": 2}, "roof20": {"copperBar": 2}, "ore6": {"copperBar": 4}, "hood3": {"furBoots": 1},
 	"line2": {"smokedFish": 5}, "roots4": {"healingDrink": 3}, "crawlers2": {"copperBar": 4}, "icehall": {"furGloves": 1}}
-## What it teaches: a dish, a rune that is always with him, or to cut a beast up where it fell. In words it stands in tasks.json (gift.what).
-const TEACHES := {"cutBoar5": {"field": "boar"}, "cutDeer5": {"field": "deer"}, "cutWolf5": {"field": "wolf"}, "axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}}
+## What it teaches: a dish, or a rune that is always with him. In words it stands in tasks.json (gift.what). To cut a beast up where it fell is an achievement since that night (feats.gd).
+const TEACHES := {"axe10": {"rune": "axeback"}, "dishRoast": {"dish": "leafRoast"}, "dishStew": {"dish": "reindeerStew"}}
 const LISTS := {"tasks": "home", "south": "south", "north": "north"}      ## which water each list of tasks.json is asked in
 
 static var _known := {}
@@ -159,14 +159,14 @@ static func have(id: String) -> int:
 		"find": return 1 if _is(PAST.get(id, "seen:" + q.what)) else 0
 	return maxi(0, int(Play.S.did.get(_deed(q), 0)) - int(_kept(id).get("at", 0)))
 
-const DEED := {"hunt": "killed:", "cut": "butchered:", "fell": "felled:"}
+const DEED := {"hunt": "killed:", "fell": "felled:"}
 static func _deed(q: Dictionary) -> String: return DEED.get(q.kind, "made:") + q.what
 
-## From what number on it counts. What he has cut up or felled before he was asked is worth as much, but for the last two: something is left to do (mine).
+## From what number on it counts. What he has felled before he was asked is worth as much, but for the last two: something is left to do (mine).
 static func _from(id: String) -> int:
 	var q := text(id)
 	var n := int(Play.S.did.get(_deed(q), 0))
-	return n - mini(n, maxi(0, int(q.n) - 2)) if q.kind in ["cut", "fell"] else n
+	return n - mini(n, maxi(0, int(q.n) - 2)) if q.kind == "fell" else n
 
 static func ready(id: String) -> bool: return state(id) == "open" and have(id) >= need(id)
 
@@ -274,7 +274,6 @@ static func _pay(id: String) -> void:
 	Play.save()
 
 static func _teach(w: Dictionary) -> void:
-	if w.has("field"): Play.did("learnt:field:" + w.field)
 	if w.has("dish"):
 		Play.S.held["d_" + w.dish] = 1
 		Play.did("learnt:dish")

@@ -267,6 +267,7 @@ static func words(q: Variant) -> Array:
 	if p.get("of") == "fellows" and Hird.has(id): return _fellow(p)
 	if id == "skuli" and not _did("talk:skuli:noon") and Waters.now == "north": return _fellow(p)      # what noon is like he asks of whoever comes from where there is one, before he asks to come along
 	if p.get("of") == "fellows": return Hird.words(id)
+	Pages.meet(id)
 	# what somebody small wants: at once when it is done; else after what the story has him say, or his greeting over the counter
 	var asks := Tasks.words(q.n, true)
 	var first: bool = p.has("sells") or id in ["osric", "ubbe", "alfric", "rane", "oddny"]

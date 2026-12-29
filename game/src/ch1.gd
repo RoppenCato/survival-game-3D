@@ -113,7 +113,7 @@ static func home() -> Variant:
 	for p in Build.pieces:
 		if _dist(p, s) >= GROUND: continue
 		if p.k == "hearth": fire = true
-		elif p.k == "bed" and bed == null and _roofed(p): bed = p
+		elif p.k in Build.BEDS and bed == null and _roofed(p): bed = p
 	return {"s": s, "bed": bed} if bed and fire else null
 
 static func _roofed(p: Dictionary) -> bool:
@@ -784,6 +784,10 @@ static func may_build(k: String) -> bool:
 		"rug": return held.has("wolfPelt")
 		"charClamp", "furnace", "smithHearth", "anvil": return Smithy.may()
 		"copperLamp": return Play.S.did.has("gave:bell:grima")
+		"bedC": return Feats.won("base")
+		"prowP": return Feats.won("land")
+		"highS": return Feats.won("year")
+		"lampP": return Feats.won("pier")
 	return true
 
 ## Nobody builds in a village where people live (Robin, 2026-12-28), on the ground they use; an empty field beside it is free. Gives the word for it, or "".

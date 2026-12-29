@@ -79,6 +79,8 @@ var raised := 0.0                   ## the tail
 var free := false                   ## its paws are not held: it leaps
 var shoved := false
 var swing := 0.0                    ## the head thrown from side to side, in radians
+var butt := 0.0                     ## its antlers down before it, 0 to 1 (a stag at bay)
+var _butt := 0.0
 var bow := 0.0                      ## its fore end down and its weight back, 0 to 1
 var scrape := false                 ## it scrapes the ground with a forefoot
 var hackles := 0.0                  ## its bristles up, 0 to 1
@@ -263,6 +265,7 @@ func ask() -> void:
 	shoved = false
 	swing = 0.0
 	bow = 0.0
+	butt = 0.0
 	scrape = false
 	hackles = 0.0
 
@@ -366,6 +369,8 @@ func _head(dt: float, Ri: Quaternion, side: Vector3, up: Vector3, fwd: Vector3) 
 	_ly = Hero.toward(_ly, clampf(_ty - cp, -0.9, 0.9) * _seeing * 0.85, 9.0, dt)
 	_stalk = Hero.toward(_stalk, stalk, 7.0, dt)
 	G[neck] = Quaternion(side, -_ly * 0.4 + _stalk * 0.55 + _jolt.x * 0.7) * Quaternion(up, _lx * 0.5 + _jolt.y * 0.6) * G[neck]
+	_butt = Hero.toward(_butt, butt, 8.0, dt)
+	if _butt > 0.002: G[neck] = Quaternion(side, _butt * 0.95) * G[neck]
 	_swing = Hero.toward(_swing, swing, 12.0, dt)
 	if absf(_swing) > 0.002: G[neck] = Quaternion(up, _swing * 0.55) * Quaternion(fwd, _swing * 0.35) * G[neck]
 	for i in under_neck:
@@ -373,7 +378,7 @@ func _head(dt: float, Ri: Quaternion, side: Vector3, up: Vector3, fwd: Vector3) 
 		P[i] = P[j] + G[j] * off[i]
 		G[i] = G[j] * f.q[i]
 		if i == head:
-			G[i] = Quaternion(fwd, _jolt.z * 0.6) * Quaternion(side, -_ly * 0.6 - _stalk * 0.45 + _jolt.x * 0.5) * Quaternion(up, _lx * 0.5 + _swing * 0.6 + _jolt.y * 0.4) * Quaternion(fwd, _swing * 0.4) * G[i]
+			G[i] = Quaternion(fwd, _jolt.z * 0.6) * Quaternion(side, -_ly * 0.6 - _stalk * 0.45 + _butt * 0.80 + _jolt.x * 0.5) * Quaternion(up, _lx * 0.5 + _swing * 0.6 + _jolt.y * 0.4) * Quaternion(fwd, _swing * 0.4) * G[i]
 	if jaw >= 0 and open > 0.0: G[jaw] = Quaternion(side, open) * G[jaw]
 	if ear_l < 0 or ear_r < 0: return
 	_ear = Hero.toward(_ear, ears, 10.0, dt)
@@ -598,6 +603,17 @@ static func beast(b: Variant, dt: float, h: Hero, floor_ := Callable()) -> void:
 				if m.nose < -4.0: m.nose = 4.0 + randf() * 7.0
 				m.look = eye
 				m.ears = 1.0
+	elif st == "bay" or st == "gores":
+		# a stag that has turned: its antlers down before him, a forefoot in the ground, then a rush and the head thrown up
+		var u := 1.0 - clampf(b.t / maxf(0.01, b.wt), 0.0, 1.0) if st == "bay" else 1.0
+		m.ears = -1.0
+		m.bow = 0.8 * smoothstep(0.0, 0.35, u) if st == "bay" else 0.4
+		m.butt = smoothstep(0.05, 0.40, u) if st == "bay" else 0.0 if b.did else 0.9
+		m.look = null
+		m.scrape = st == "bay" and u > 0.15 and u < 0.85
+		m.swing = sin(u * TAU * 1.2) * 0.35 * (1.0 - smoothstep(0.7, 0.95, u))
+		m.breath = 3.0
+		m.free = st == "gores"
 	elif st == "flee":
 		m.ears = -0.6
 		if b.k == "deer": m.raised = -1.1

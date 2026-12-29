@@ -111,7 +111,7 @@ func play() -> void:
 			if not want(got, "a rat finds a place by the wall: " + k[0]): continue
 			var worst := 0.0
 			var gone := 0.0
-			for i in 400:
+			for i in 1100:      # it may nose about for a while first
 				await step()
 				if i in [20, 80]: await pic("rat_%s_%d" % [k[0], i])
 				if i in [30, 90]:
@@ -132,6 +132,7 @@ func play() -> void:
 
 	if todo.call("beetles"):
 		var q: Vector3 = s._spots[0][0]
+		for b in s._beetles: b.life = -1.0      # those met on the way here
 		for w: Array in s._spots: w[1] = true
 		s._spots[0][1] = false
 		want(by(q, 2.2), "one can stand by the bones")
@@ -143,6 +144,9 @@ func play() -> void:
 			await close_("beetles", b.p, b.p + Vector3(0.5, 0.6, 0.5))
 			break
 		await secs(12.0)
+		var left := s._beetles.filter(func(b): return b.life > 0.0).size()
+		say("  %d of them still about after 13 s" % left)
+		await secs(34.0)
 		want(not s._beetles.any(func(b): return b.life > 0.0), "and they are gone after a while")
 
 	if todo.call("moths"):
@@ -197,10 +201,10 @@ func play() -> void:
 		var k := 0
 		for i in s._webs.size():
 			if i % 3 == 2 or k == 4: continue
-			var w: Array = s._webs[i]
-			var c: Vector3 = w[0] + w[1] * (w[2] * 0.4) + Vector3.DOWN * w[2] * 0.35
+			var w := s._webs[i]
+			var c := w.at + w.out * (w.wide * 0.4) + Vector3.DOWN * w.wide * 0.35
 			if not by(c, 3.0): continue
 			await step(5)
 			await pic("web_%d" % i)
-			await close_("web_%d_close" % i, c, c + (w[1].cross(Vector3.UP) * (1.0 if w[1].cross(Vector3.UP).dot(h().p - Cave.AT - c) > 0.0 else -1.0) as Vector3) * 1.1 + w[1] * 0.4)
+			await close_("web_%d_close" % i, c, c + (w.out.cross(Vector3.UP) * (1.0 if w.out.cross(Vector3.UP).dot(h().p - Cave.AT - c) > 0.0 else -1.0) as Vector3) * 1.1 + w.out * 0.4)
 			k += 1

@@ -133,7 +133,7 @@ static func tick(dt: float) -> void:
 			c.t += dt
 			if c.t >= EACH:
 				c.t -= EACH
-				r.n += 1
+				r.n = mini(int(r.of), int(r.n) + (2 if Feats.won("cook") else 1))
 				if now(f.id) == null: c.t = 0.0
 				Snd.at("take", Vector3(f.x, f.y, f.z), 0.8 if r.n == r.of else 0.35)
 				UI.dirty()

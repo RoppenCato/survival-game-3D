@@ -22,6 +22,7 @@ const ITEM := {
 	"leafRoast": {"n": "Venison in leaves", "max": 10, "model": "leafRoast", "food": {"heal": 38, "hp": 8, "st": 56, "for": 1080}},
 	"reindeerStew": {"n": "Reindeer stew", "max": 10, "model": "reindeerStew", "food": {"heal": 60, "hp": 34, "st": 24, "for": 1200, "warm": 1.6}},
 	"amberNecklace": {"n": "Amber necklace", "max": 1, "gear": "neck", "hp": 10, "model": "necklace"},
+	"cloakPin": {"n": "Silver cloak pin", "max": 1, "gear": "neck", "st": 12, "model": "cloakPin"},      # for six who asked him for something (feats.gd)
 	"thorgunnaKeys": {"n": "Thorgunna's keys", "max": 1, "model": "thorgunnaKeys", "keep": true},
 	# a man cannot carry a bear or a troll to his altar: its heart he can (Runes.HEART)      LORE?
 	"bearHeart": {"n": "A bear's heart", "max": 3, "model": "bearHeart"},
@@ -130,6 +131,7 @@ const FLINT := {"m": 1.25}
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM: all.ITEM[k] = ITEM[k].duplicate(true)
 	for k: String in MORE: all.ITEM[k].merge(MORE[k].duplicate(true), true)
+	all.CUTS.reindeer = {"venison": 3, "reindeerHide": 2, "antler": 1}      # the north's own (Butchery.kind)
 	all.ITEM.arrow.arrow = {"m": 1.0}
 	all.ITEM.flintArrow.arrow = FLINT
 	for k: String in ["ironSword", "raidAxe", "raidSpear"]: all.ITEM[k].t = ""

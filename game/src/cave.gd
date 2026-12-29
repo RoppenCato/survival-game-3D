@@ -690,7 +690,7 @@ func _tick(dt: float) -> void:
 	elif _under_it: _under_it = p.y < AT.y + minf(_bridge.y0, _bridge.y1) - _bridge.sag - 0.6
 	else: _under_it = p.y < maxf(deck(p.x, p.z), AT.y + minf(_bridge.y0, _bridge.y1) - _bridge.sag) - 1.0
 	RenderingServer.global_shader_parameter_set("uCvK", Vector2(day, 0.30 + 0.70 * eye * eye * (3.0 - 2.0 * eye)))
-	var torch := Vector4(h.lamp.global_position.x, h.lamp.global_position.y, h.lamp.global_position.z, 1.0 if h.torch_on else 0.0)
+	var torch := Vector4(h.lamp.global_position.x, h.lamp.global_position.y, h.lamp.global_position.z, BeltLamp.light(h))
 	rock_mat.set_shader_parameter("torch", torch)
 	for m in marks: m.set_shader_parameter("torch", torch)
 	for m in dress.mats: m.set_shader_parameter("torch", torch)
