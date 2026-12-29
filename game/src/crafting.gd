@@ -15,6 +15,7 @@ static var _struck := 0          ## how many of the lot he has begun: each has i
 
 static func start() -> void:
 	job = {}
+	Smithy.rest()
 	if Play.S.making:      # the game was left in the middle of it
 		var c: Dictionary = Play.S.making
 		Play.S.making = {}
@@ -58,6 +59,7 @@ static func stop(word := "") -> void:
 	var c: Dictionary = Play.S.making
 	job = {}
 	Play.S.making = {}
+	Smithy.rest()
 	_back(c)
 	if word: UI.note(word)
 	for k: String in SOUND.values() + ["make_hand"]: Snd.cut(k, 0.1)
@@ -82,11 +84,13 @@ static func tick(dt: float) -> void:
 	if _struck < job.n and job.t >= job.dur * _struck / float(job.n):
 		_struck += 1
 		_sound(SOUND.get(place(job.r), "make_hand"), "chop", 0.35, 1.3)
+	Smithy.work(job)
 	if job.t < job.dur: return
 	var r: Dictionary = job.r
 	var n: int = job.n
 	job = {}
 	Play.S.making = {}
+	Smithy.rest()
 	_sound("make_done", "chop", 0.3, 1.4)
 	Play.made(r, n)
 	UI.dirty()

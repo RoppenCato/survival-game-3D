@@ -715,11 +715,12 @@ static func struck(d: float, b: Foe, A := {}) -> String:
 	if up and raised < (FEEL.parry_boss if boss else FEEL.parry):
 		_parried(b, u)
 		return "parry"
-	var worn := 0.0
-	for g: String in ["hood", "tunic", "trousers", "shoes", "cloak"]: worn += item(Play.S.gear.get(g)).get("wear", 0.0)
-	d *= 1.0 - worn
+	d *= 1.0 - Garb.worn()
 	var heavy: bool = A.has("heavy")
+	var glance: bool = not up and Garb.helm_on() and randf() < Garb.TURNS
 	if up: d = _blocked(d, u, heavy)
+	elif glance: d = _glanced(d, u)
+	elif d < item(Play.S.gear.get("tunic")).get("firm", 0.0) and not heavy and not A.has("ring") and not A.has("charge"): _shrugged(b, u)
 	else: _hit(d, b, u, A)
 	stat.taken += d
 	back = minf(back + Runes.owed(d * 0.5), Runes.owed(40.0))
@@ -773,6 +774,27 @@ static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 	Edge.strike(h.p - u * 0.5 + Vector3(-u.z * 0.3, 1.5, u.x * 0.3), 0.7 if hard else 0.0)      # at the shield's upper rim, to the left of his head: seen from behind him, lower down it lay hidden by the shield, and a blow caught showed nothing at all
 	stat.block += 1
 	return d
+
+## A blow in ten slides off his helm: it rings, and little of it is felt.
+static func _glanced(d: float, u: Vector3) -> float:
+	var h: Hero = Main.it.hero
+	Snd.say(_either("arms.helm", "shield_stop"))
+	Snd.say("parry", 0.5, 0.8)
+	h.shove = u * 1.2
+	_blow_on_body(u, 0.6)
+	var at: Vector3 = h.p - u * 0.14 + Vector3(0, 1.72, 0)
+	Edge.clash(at)
+	Bits.burst("spark", at, 10, 0.0, 0.9, -u)
+	return d * Garb.GLANCE
+
+## Troll hide: a light blow does not stop him in what he is doing.
+static func _shrugged(b: Foe, u: Vector3) -> void:
+	var h: Hero = Main.it.hero
+	Snd.say("thud", 0.9, 1.1)
+	h.shove = u * 0.8
+	_blow_on_body(u, 0.5)
+	Edge.strike(h.p + Vector3(0, 1.25 if b == null or b.K.has("man") else clampf(b.K.tall * 0.85, 0.6, 1.3), 0) - u * 0.08, 0.0)
+	h.fig.flash(0.16)
 
 static func _hit(d: float, b: Foe, u: Vector3, A: Dictionary) -> void:
 	var h: Hero = Main.it.hero

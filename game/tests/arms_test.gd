@@ -222,7 +222,7 @@ func _cross() -> void:
 
 func _all() -> void:
 	for arms: String in Arena.ARMS:
-		if arms in ["bow", "elmBow", "crossbow", "throwAxe"]: continue
+		if Play.hand_kind_of(arms) in Arms.SHOOTS or arms in ["bow", "elmBow", "hornBow", "crossbow", "throwAxe", "javelin", "torch"]: continue
 		he([arms], "rags", true)
 		var b := post("farmer", 1.5)
 		b.hp = 5000.0
