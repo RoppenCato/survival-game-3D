@@ -43,7 +43,7 @@ func build() -> void:
 		_chips.append(row)
 	_fight = button(self, "Fight", go_at_it)
 	_fight.add_theme_font_size_override("font_size", 28)
-	for q: Array in [["Round after round", _rounds], ["Settings", func() -> void: UI.open("menu")], ["Start screen", _to_start]]:
+	for q: Array in [["Round after round", _rounds], ["Settings", func() -> void: UI.open("menu")], ["Start screen", _to_start], ["Runes", func() -> void: UI.open("runes", "try")]]:
 		var b := button(self, q[0], q[1])
 		b.name = String(q[0]).to_pascal_case()
 
@@ -150,7 +150,7 @@ func _lay_out() -> void:
 		_chips[i].size = Vector2(540, 40)
 	_fight.position = o + Vector2(W - L - 300, H - 98)
 	_fight.size = Vector2(300, 62)
-	for q: Array in [["StartScreen", L, 170], ["Settings", L + 182, 140], ["RoundAfterRound", W - L - 300 - 232, 220]]:
+	for q: Array in [["StartScreen", L, 170], ["Settings", L + 182, 140], ["RoundAfterRound", W - L - 300 - 212, 200], ["Runes", L + 334, 96]]:
 		var b: Button = get_node(q[0])
 		b.position = o + Vector2(q[1], H - 92)
 		b.size = Vector2(q[2], 50)
@@ -208,6 +208,8 @@ func _paint(c: Control) -> void:
 	UiLook.nine(c, "plaque", Rect2(o.x + W / 2.0 - w / 2.0, o.y - 20.0, w, 46.0))
 	UiLook.write(c, "The arena", Vector2(o.x + W / 2.0, o.y + 12.0), 26, UiLook.GOLD, UiLook.bold, 0.5)
 	for q: Array in _heads: UiLook.write(c, q[0], q[1], 18, UiLook.OCHRE, UiLook.bold)
+	var on := UiRunes.places().filter(func(p: String) -> bool: return Arena.O.runes.on.has(p))      # those he tries (src/ui/runes.gd), beside their button
+	for i in on.size(): UiRunes.stone(c, Arena.O.runes.on[on[i]], o + Vector2(L + 452.0 + i * minf(26.0, 140.0 / on.size()), H - 67.0), 46.0, 1.0)
 	for q: Array in _words: UiLook.write(c, q[0], q[1], 16, UiLook.DIM, UiLook.italic)
 	for y: float in [254.0, 512.0, 684.0]: c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
 	if Arena.last: UiLook.write(c, Arena.last, Vector2(o.x + W / 2.0, o.y + 704.0), 17, UiLook.DIM, UiLook.italic, 0.5)
