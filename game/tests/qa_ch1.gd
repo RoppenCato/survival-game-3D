@@ -167,9 +167,9 @@ func _to_keel() -> void:
 	var was := bag()
 	tap(KEY_E)
 	await secs(1.0)
-	var r: Dictionary = Fleet.list()[0]
-	say("left in the middle of the knocks: %s, was %s, step %d" % [bag(), was, r.laid])
-	want(bag() == was or int(r.laid) == 1, "paid for a step he has not got, if he leaves now")
+	var hers: Dictionary = Fleet.list()[0]
+	say("left in the middle of the knocks: %s, was %s, step %d" % [bag(), was, hers.laid])
+	want(bag() == was or int(hers.laid) == 1, "paid for a step he has not got, if he leaves now")
 
 func _to_floats() -> void:
 	want(Fleet.list().size() == 1, "the keel he had chosen is still his: %s" % [Fleet.list()])

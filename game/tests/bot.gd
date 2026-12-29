@@ -215,7 +215,11 @@ func shipwright(stage := 3) -> bool:
 		if Shipyard.it._job.is_empty():
 			var T := Shipyard.pose(y, r.kind)
 			var q: Vector3 = T * Vector3(-(float(Keels.marks(r.kind).B) * 0.5 + 0.7), 0, 0.4)
+			if Shipyard.by_pier(y): q = Vector3(y.x + sin(y.a) * 0.9, y.y, y.z + cos(y.a) * 0.9)
 			await tp(q.x, q.z, T.origin.x, T.origin.z)
+			if Shipyard.by_pier(y):
+				h().p.y = y.y + 0.1
+				await step(4)
 			var l := label()
 			say("   step %d: %s" % [n + 1, l])
 			if not await use(l): return false

@@ -76,7 +76,7 @@
   chests, beds, looms, the butcher's table, fires, doors, his boat and what lies thrown down; seven at most. Full round the one E would take, half round the rest within reach; warm, thin, outside the thing's own outline only.
   Off in talk, in a fight, while building, swimming or aboard. It is the thing's own shape three times over with a stencil (`thing.gdshaderinc`, `GLOW`).
 - **Board of pieces** (`build.gd`, `pieces.gd`): all he can build at once, in groups; the pictures are the pieces' own shapes, set up before an eye of their own once and inked (`UiPieces.sheet` and `stand`, for any shape).
-- **The karve's looks** (E at the slip, `ship.gd`): all of `Ship.looks()` at once on a board at the right: cloth, patterns in her own colours, shields, stem heads. The pointer over a tile shows it on her, a press keeps it.
+- **The yard's board** (E at the slip or the pier's yard, `ship.gd`; `docs/state/boats.md`): at the right, all choices at once as tiles: the ships drawn from their own measures, cloth, patterns in her own colours, tar, trim, shields, stem heads, fittings with their price under them, her name with a die beside it, what she takes of what he has, and his other ships as chips. The pointer over a tile shows it on her, a press keeps it; held beside the board it turns the eye round her, the wheel comes nearer.
   What Old Aslak has not taught is faint, can be seen on her but not kept. A row with no say is gone and those under it move up. The eye goes out to her over the water (`View.shows`), her sail comes down and is braced towards it;
   held beside the board the pointer goes round her, the wheel nearer. From over 160 m off: "She lies by another shore".
 

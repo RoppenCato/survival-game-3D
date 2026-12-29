@@ -61,12 +61,19 @@ static func settle(g: Variant) -> void:
 	g.a = atan2(o.x, o.y)
 	g.y = maxf(Land.height(g.x, g.z), (Land.height(g.x + o.x * E, g.z + o.y * E) + Land.height(g.x - o.x * E, g.z - o.y * E)) / 2.0) + 0.02
 
-## The closest water out from there deep enough for her to lie in, or null. deep: how deep; half: half her length.
-static func water(x: float, z: float, o: Vector2, deep := 1.0, half := 4.5) -> Variant:
-	for r in range(8, 70):
+## The closest water out from there with her bow that way, where no part of her keel is on the ground, or null.
+static func water(x: float, z: float, o: Vector2, kind := "karve") -> Variant:
+	var M := Keels.marks(kind)
+	for r in range(6, 78):
 		var q := Vector2(x, z) + o * r
-		if Land.height(q.x, q.y) < -deep and Land.height(q.x - o.x * half, q.y - o.y * half) < -deep * 0.55: return q
+		if _bears(q, o, M): return q
 	return null
+
+static func _bears(q: Vector2, o: Vector2, M: Dictionary) -> bool:
+	for u: float in [-0.46, 0.0, 0.46, -0.3, 0.3, -0.38, 0.15]:
+		var z: float = M.L * u
+		if Land.height(q.x + o.x * z, q.y + o.y * z) > Keels.side(M, z)[4] - 0.22: return false
+	return true
 
 ## Why no yard may stand there, or "".
 static func refuse(g: Variant) -> String:
@@ -77,7 +84,8 @@ static func refuse(g: Variant) -> String:
 	var o := down(g.x, g.z)
 	if absf(Land.height(g.x + o.x * 4.0, g.z + o.y * 4.0) - Land.height(g.x - o.x * 4.0, g.z - o.y * 4.0)) > 2.4: return "Too steep"
 	if Village.place_at(g.x, g.z, 60): return "That is their beach"
-	if water(g.x, g.z, o) == null: return "No depth of water out there"
+	var w: Variant = water(g.x, g.z, o)
+	if w == null or Vector2(w.x - g.x, w.y - g.z).length() > 33.0: return "No depth of water out there"
 	for r in range(-6, 20, 2):
 		var q := Vector2(g.x, g.z) + o * r
 		for t: Array in Things.near(q.x, q.y):
@@ -105,7 +113,8 @@ static func no_room(y: Variant, kind: String) -> String:
 				if t[3] > 0.0 and not (t.size() > 5 and t[5] is String and t[5] in ["boat", "ship"]) and Vector2(t[0], t[1]).distance_to(Vector2(q.x, q.z)) < t[2] + M.B * 0.45: return "Something is in the way"
 		return ""
 	var o := out(y)
-	if water(y.x, y.z, o, float(M.draft) + 0.45, M.L * 0.42) == null: return "Not deep enough for her out there"
+	var w: Variant = water(y.x, y.z, o, kind)
+	if w == null or Vector2(w.x - y.x, w.y - y.z).length() > 28.0 + M.L * 0.5: return "Not deep enough for her out there"
 	var T := pose(y, kind)
 	for u: float in [-0.45, -0.3, 0.3]:
 		var q := T * Vector3(0, 0, M.L * u)
@@ -141,7 +150,7 @@ static func berth(y: Variant, kind: String) -> Dictionary:
 	if by_pier(y):
 		var T := pose(y, kind)
 		var o := out(y)
-		for i in 5:
+		for i in range(0 if Fleet.at_yard(y) == null else 1, 6):      # beside the one that is being built
 			var q: Vector2 = Vector2(T.origin.x, T.origin.z) + o * i * (M.B + 1.6)
 			if _free(q, M): return {"x": q.x, "z": q.y, "yaw": atan2(o.x, o.y) + PI / 2.0}
 		return {"x": T.origin.x, "z": T.origin.z, "yaw": atan2(o.x, o.y) + PI / 2.0}
@@ -151,7 +160,7 @@ static func berth(y: Variant, kind: String) -> Dictionary:
 	for side: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]:
 		var at: Vector2 = Vector2(p.x, p.z) + Vector2(o.y, -o.x) * side * (M.B * 0.5 + 3.4)
 		var way := o if side == 0.0 else down(at.x, at.y)
-		var q: Variant = water(at.x, at.y, way, float(M.draft) + 0.45, M.L * 0.42)
+		var q: Variant = water(at.x, at.y, way, kind)
 		if q != null and _free(q, M): return {"x": q.x, "z": q.y, "yaw": atan2(way.x, way.y)}
 		if w == null: w = q
 	if w == null: w = Vector2(p.x, p.z) + o * 22.0
@@ -265,12 +274,24 @@ static func build(y: Variant) -> void:
 		if why:
 			UI.note(why)
 			return
+		_make_way(y, q.r.kind)
 	it.show_all()
 	var s := it._stand(q.r)
 	if s == null: return
 	var l: Vector3 = s.T.affine_inverse() * Main.it.hero.p
 	Play.work("mallet")
 	it._job = {"s": s, "side": -1.0 if l.x < 0.0 else 1.0, "z": clampf(l.z, -s.body.M.L * 0.45, s.body.M.L * 0.45), "n": 0, "t": 0.0}
+
+## Ships that float where a new one is to stand are warped aside.
+static func _make_way(y: Variant, kind: String) -> void:
+	var T := pose(y, kind)
+	var M := Keels.marks(kind)
+	for c in Ship.all:
+		if Ship.deck_of == c or Play.S.aboard == 3 and Ship.b == c: continue
+		var q := T.affine_inverse() * Vector3(c.x, 0.0, c.z)
+		if absf(q.x) > (M.B + c.M.B) * 0.5 + 0.4 or absf(q.z) > (M.L + c.M.L) * 0.5: continue
+		var to := berth(y, c.rec.kind)
+		Ship.set_at(c, to.x, to.z, to.yaw)
 
 func _stand(r: Dictionary) -> Stand:
 	for s in stands: if s.r.id == r.id: return s
@@ -472,6 +493,7 @@ func _run(dt: float) -> void:
 		var u: float = clampf((G.t - 0.35) / 0.55, 0.0, 1.0)
 		T = A
 		T.origin.y = lerpf(A.origin.y, 0.0, u * u)
+		if G.under: G.under.position.y = -1.5 * minf(1.0, u * 1.6)      # the piles' caps are knocked down before her
 		T.basis = Basis.from_euler(Vector3(0, G.yaw0, 0.05 * sin(u * PI)))
 		if u >= 1.0 and not G.wet: _strikes(T, M, 1.3)
 		if G.t > DROP: return _ends()
@@ -608,7 +630,8 @@ static func what(add: Callable, p: Vector3) -> void:
 		var d := desk(y)
 		var far := Vector2(d.x - p.x, d.z - p.z).length()
 		var by := far < 2.3 or q == null and Vector2(y.x - p.x, y.z - p.z).length() < (2.4 if by_pier(y) else 4.8) and absf(p.y - y.y) < 2.0
-		if by and UI.it and UI.it.panels.has("ship"): add.call("The yard", d.x, d.y + 0.5, d.z, 0.5 if far < 1.6 else 0.9, UI.open.bind("ship", y.id))
+		if q != null and by: by = far < (0.95 if by_pier(y) else 1.7)      # while she grows it is she he has come for, but close by the board
+		if by and UI.it and UI.it.panels.has("ship"): add.call("The yard", d.x, d.y + 0.5, d.z, 0.5 if far < 1.7 else 0.9, UI.open.bind("ship", y.id))
 		if q == null: continue
 		var T := pose(y, q.r.kind)
 		var M := Keels.marks(q.r.kind)
@@ -618,7 +641,7 @@ static func what(add: Callable, p: Vector3) -> void:
 		var off := Vector2(maxf(0.0, absf(l.x) - half), l.z - z).length()
 		if off > (3.0 if by_pier(y) else 2.2): continue
 		var at := T * Vector3(half * 0.7 * signf(l.x), 0.55, z)
-		add.call(q.n, at.x, maxf(at.y, p.y + 0.9), at.z, 0.7 + off * 0.3, build.bind(y), {"c": rest(q.c, y)} if not Grounds.gratis() else {})
+		add.call(q.n, at.x, maxf(at.y, p.y + 0.9), at.z, (0.7 + off * 0.3) * (0.3 if by_pier(y) else 1.0), build.bind(y), {"c": rest(q.c, y)} if not Grounds.gratis() else {})
 
 static func tick(dt: float) -> void:
 	if it == null: return

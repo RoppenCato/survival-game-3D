@@ -9,7 +9,7 @@ func run(s: Node, what: String) -> void:
 	Play.S.q = "done"
 	Ch1.c().sailed = 1
 	for k in ["l_ship", "l_sail", "rivet"]: Play.S.held[k] = 1
-	var y: Build.Piece = await place(s, pier, kind)
+	var y: Build.Piece = place(kind, pier)
 	if y == null:
 		print("NO PLACE for ", what)
 		return
@@ -18,35 +18,30 @@ func run(s: Node, what: String) -> void:
 		"board": await board(s, m, y, kind)
 		"sail", "deck": await sail(s, m, y, kind, int(a[2]) if a.size() > 2 and a[2].is_valid_int() else 0, a[0] == "deck")
 
-## A shore with room for such a ship, a slip on it, or a pier out from it.
-static func place(s: Node, pier: bool, kind: String, from := 1.6) -> Build.Piece:
-	var g := {}
+## A shore with room for such a ship, a slip on it, or a pier out from it with the yard on its end.
+static func place(kind: String, pier := false, from := 1.6) -> Build.Piece:
 	for i in 200:
 		for r in range(60, 300, 4):
 			var x := 378.0 + sin(from + i * 0.031) * r
 			var z := 107.0 + cos(from + i * 0.031) * r
 			var c := Land.coast(x, z)
 			if c < 4.5 or c > 10.0 or Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}) != "": continue
-			g = {"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
+			var g := {"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
 			Ship.settle(g)
-			if pier: break
-			if Shipyard.no_room(g, kind) == "": break
-			g = {}
-		if g: break
-	if not g: return null
-	if not pier: return Build.place("slip", g.x, g.y, g.z, g.a)
-	var o := Vector2(sin(g.a), cos(g.a))
-	var out := 0.0
-	for r in range(0, 60, 2):
-		var q: Vector2 = Vector2(g.x, g.z) + o * r
-		var h := Land.height(q.x, q.y)
-		if h > 0.35: continue
-		out = r
-		var k := {"k": "yardP", "x": q.x, "z": q.y, "a": g.a, "y": 0.72}
-		if Shipyard.refuse(k) == "" and Shipyard.no_room(k, kind) == "": break
-		Build.place("pier", q.x, 0.72, q.y, g.a)
-	var e: Vector2 = Vector2(g.x, g.z) + o * out
-	return Build.place("yardP", e.x, 0.72, e.y, g.a)
+			if not pier:
+				if Shipyard.no_room(g, kind) == "": return Build.place("slip", g.x, g.y, g.z, g.a)
+				continue
+			var o := Vector2(sin(g.a), cos(g.a))
+			var first := -1
+			for d in range(0, 44, 2):
+				var q: Vector2 = Vector2(g.x, g.z) + o * d
+				if Land.height(q.x, q.y) > 0.35: continue
+				if first < 0: first = d
+				var k := {"k": "yardP", "x": q.x, "z": q.y, "a": g.a, "y": 0.72}
+				if Shipyard.refuse(k) != "" or Shipyard.no_room(k, kind) != "": continue
+				for e in range(first, d, 2): Build.place("pier", g.x + o.x * e, 0.72, g.z + o.y * e, g.a)
+				return Build.place("yardP", q.x, 0.72, q.y, g.a)
+	return null
 
 func eye(at: Vector3, to: Vector3) -> void:
 	Main.it.free_eye = true
@@ -64,7 +59,7 @@ func build(s: Node, m: Main, y: Build.Piece, kind: String) -> void:
 	var L: float = M.L
 	print("%s at %s, coast %.1f, room: '%s', pitch %.2f" % [kind, [y.x, y.z], Land.coast(y.x, y.z), Shipyard.no_room(y, kind), T.basis.get_euler().x])
 	var side := T * Vector3(-(M.B * 0.5 + 0.9), 0, -L * 0.1)
-	if Shipyard.by_pier(y): side = Vector3(y.x, y.y, y.z)
+	if Shipyard.by_pier(y): side = Vector3(y.x + sin(y.a) * 0.9, y.y, y.z + cos(y.a) * 0.9)
 	stand(m, side, T.origin)
 	var e := T * Vector3(-L * 0.55 - 3.0, 0, L * 0.45) if not Shipyard.by_pier(y) else T * Vector3(L * 0.5 + 2.0, 0, L * 0.4)
 	e.y = maxf(1.2, Land.height(e.x, e.z)) + 1.6 + L * 0.12
@@ -176,6 +171,10 @@ func sail(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, walks: bool
 		top = maxf(top, c.v)
 		print("%s: sail %d oars %s makes %.1f, hung %.2f heel %.3f roll %.3f" % [kind, c.sail, c.rows, c.v, c.hung, c.heel, c.r])
 		await s.act("snap", "sail_%s_%d" % [kind, step + 1], "")
+	eye(Vector3(c.x, 7.0, c.z) - Vector3(sin(c.yaw - 0.45), 0.0, cos(c.yaw - 0.45)) * L * 1.5, Vector3(c.x, 1.0, c.z))
+	await s.wait(1)
+	await s.act("snap", "sail_%s_4" % kind, "")
+	m.free_eye = false
 	m.hands.k.a = 1.0
 	var from := c.yaw
 	await s.wait(120)

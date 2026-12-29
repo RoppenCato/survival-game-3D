@@ -33,7 +33,7 @@ class Craft extends Hull:
 	var _creak := 6.0
 	func inv() -> Transform3D: return at().affine_inverse()
 	func men() -> int: return hands.count() if hands else 0
-	func oars() -> int: return M.oars.size()
+	func oars() -> int: return M.oars.size() if rec.kind != "faering" else 2      ## how many can row: in the faering each man has a pair
 	func fit() -> String: return rec.get("fit", "none")
 
 static var it: Ship
@@ -205,6 +205,9 @@ static func boards(c: Craft, x: float, z: float, going := false) -> float:
 	var S: Array = Keels.side(c.M, z)
 	var h: float = S[3]
 	if c.M.step.size() and absf(x - c.M.step[0]) < c.M.step[2] and absf(z - c.M.step[1]) < c.M.step[3]: return c.M.step[4]
+	for q: Array in c.M.get("stairs", []):      # the steps out of a deep hold
+		var far: float = (z - q[0]) / q[1]
+		if absf(x) < 0.5 and far > 0.0 and far < 2.0: return float(q[2]) + float(q[3]) * (2.0 if far < 1.0 else 1.0)
 	for q: Dictionary in c.M.oars:
 		var top: float = q.seat[2]
 		if c.rec.kind in ["faering", "karve"]:
@@ -212,6 +215,7 @@ static func boards(c: Craft, x: float, z: float, going := false) -> float:
 		elif absf(x - q.seat[0]) < 0.34 and absf(z - q.seat[1]) < 0.19: h = maxf(h, top)
 	return h
 
+const STEP_UP := 0.55
 ## The deck under a place in the world for one whose feet are at y, or -1e9.
 static func deck(x: float, z: float, y: float) -> float:
 	for c in all:
@@ -222,7 +226,7 @@ static func deck(x: float, z: float, y: float) -> float:
 		if absf(q.x) > Keels.side(c.M, q.z)[1]: continue
 		var h: float = Main.it.hero.speed if Main.it.hero else 0.0
 		var on := T * Vector3(q.x, boards(c, q.x, q.z, h > 0.6), q.z)
-		if on.y <= y + 0.55: return on.y
+		if on.y <= y + STEP_UP or deck_of == c: return on.y
 	return -1e9
 
 ## Her sides, her stems and her mast hold him in while his feet are lower than her rail. Asked by the hero at each of his steps.
@@ -231,7 +235,8 @@ static func held_in(nx: float, nz: float, y: float) -> Vector2:
 	var T := c.at()
 	var q := T.affine_inverse() * Vector3(nx, y, nz)
 	var far: float = c.M.L * 0.46
-	if y > (T * Vector3(q.x, Keels.side(c.M, clampf(q.z, -far, far))[2], q.z)).y - 0.35: return Vector2(nx, nz)
+	var over: float = q.y - Keels.side(c.M, clampf(q.z, -far, far))[2]
+	if over > -0.35 and (not Main.it.hero.ground or over > 0.0): return Vector2(nx, nz)      # only in a leap, however low her rail is beside a high deck
 	q.z = clampf(q.z, -far + 0.5, far - 0.5)
 	var half: float = maxf(0.05, minf(Keels.side(c.M, q.z)[1] - 0.24, maxf(Keels.side(c.M, q.z)[0] + 0.18, 0.12)))
 	q.x = clampf(q.x, -half, half)
@@ -241,6 +246,12 @@ static func held_in(nx: float, nz: float, y: float) -> Vector2:
 		m = (m if m.length() > 0.01 else Vector2(1, 0)).normalized() * r
 		q.x = c.M.mast[0] + m.x
 		q.z = c.M.mast[1] + m.y
+	# a deck too high to step up on is a wall to who stands below it
+	if boards(c, q.x, q.z, true) > q.y + STEP_UP:
+		var p := c.inv() * (Main.it.hero.p as Vector3)
+		if boards(c, p.x, q.z, true) <= q.y + STEP_UP: q.x = p.x
+		elif boards(c, q.x, p.z, true) <= q.y + STEP_UP: q.z = p.z
+		else: q = p
 	var o := T * q
 	return Vector2(o.x, o.z)
 

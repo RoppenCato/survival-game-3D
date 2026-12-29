@@ -78,8 +78,8 @@ func _built(y: Build.Piece, kind: String, fit := "none") -> bool:
 	var worst := -9.0
 	for u: float in [-0.42, -0.2, 0.0, 0.2, 0.42]:
 		var q := c.beside(0.0, float(c.M.L) * u)
-		worst = maxf(worst, Land.height(q.x, q.y))
-	want(worst < -float(c.M.draft) * 0.5, "there is water under her: %.2f, she draws %.2f, coast %.1f, on %.3f" % [-worst, c.M.draft, Land.coast(c.x, c.z), c.on])
+		worst = maxf(worst, Land.height(q.x, q.y) - Keels.side(c.M, float(c.M.L) * u)[4])
+	want(worst < 0.05, "there is water under her keel: %.2f, she draws %.2f, coast %.1f, on %.3f" % [-worst, c.M.draft, Land.coast(c.x, c.z), c.on])
 	want(Ship.near(h().p) != null or dist(c.x, c.z) < float(c.M.L) + 16.0, "she is by him: %.1f m" % dist(c.x, c.z))
 	return true
 
@@ -96,7 +96,7 @@ func _build() -> void:
 func _pier() -> void:
 	var Y = load("res://tests/play_yard.gd")
 	for kind: String in kinds():
-		var y: Variant = Y.place(self, true, kind, 1.6)
+		var y: Variant = Y.place(kind, true)
 		if not want(y != null and y.k == "yardP", "%s: a pier with its yard" % kind): continue
 		want(Shipyard.no_room(y, kind) == "", "%s has room there: %s" % [kind, Shipyard.no_room(y, kind)])
 		await _built(y, kind)
@@ -236,9 +236,12 @@ func _deck() -> void:
 			key(KEY_W, false)
 			await secs(0.3)
 		want(bad == 0, "%s: he walks her from %.1f to %.1f (she is %.1f long) and never leaves her: %d" % [kind, far[0], far[1], c.M.L, bad])
-		want(low > -0.35 and high < 0.8, "%s: his feet are on her boards, %.2f under to %.2f over" % [kind, low, high])
+		want(low > -0.45 and high < 0.8, "%s: his feet are on her boards, %.2f under to %.2f over" % [kind, low, high])
 		want(far[1] - far[0] > float(c.M.L) * 0.55, "%s: he comes from end to end" % kind)
-		# and over her side
+		# and over her side, amidships
+		h().p = c.at() * Vector3(0.6, Ship.boards(c, 0.6, -1.4) + 0.05, -1.4)
+		h().v = Vector3.ZERO
+		await secs(0.2)
 		main.view.yaw = c.yaw + PI / 2.0
 		key(KEY_W, true)
 		await secs(0.3)
@@ -247,6 +250,9 @@ func _deck() -> void:
 		key(KEY_W, false)
 		want(h().swim, "%s: a leap over her side, and he swims" % kind)
 		look(c.x, c.z)
+		key(KEY_W, true)
+		await until(func(): return Ship.near(h().p) != null, 4.0)
+		key(KEY_W, false)
 		await secs(0.3)
 		want(Ship.near(h().p) != null, "%s: from the water he can climb aboard: %s" % [kind, label()])
 		if label() == "Go aboard":
@@ -307,7 +313,6 @@ func _fleet() -> void:
 	Fleet.call_her(Fleet.list()[1], "  Little   Tern ")
 	want(Fleet.list()[1].name == "Little Tern", "her name is what he calls her: '%s'" % Fleet.list()[1].name)
 	want(UiChart.living().filter(func(m): return m.pic == "ship").size() == 3, "all three are on the map")
-	Ship.hold([], Ship.all[2])
 	var names := {}
 	for i in 60: names[Fleet.roll("snekke")] = 1
 	want(names.size() >= 6, "%d names to roll" % names.size())

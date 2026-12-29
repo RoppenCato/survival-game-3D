@@ -231,6 +231,7 @@ def lay_out(name):
     if name != 'faering':
         hi = {'karve': .20, 'karve2': .27, 'snekke': .24, 'skeid': .30, 'knarr': 1.02}[name]; f0 = {'karve': .52, 'karve2': .56, 'snekke': .66, 'skeid': .70, 'knarr': .30}[name] * h.A; af, aa = min(h.beams, key=lambda a: abs(a - f0)), min(h.beams, key=lambda a: abs(a + f0)); end = h.A * .90
         h.decks = [(aa, af, mid), (af, end, mid + hi), (-end, aa, mid + hi)]; h.steps_ = [(af, mid, mid + hi), (aa, mid, mid + hi)]
+    h.stairs = [(af, -1, mid, hi / 3), (aa, 1, mid, hi / 3)] if name == 'knarr' else []
     def deckz(a): return next((z for a0, a1, z in h.decks if a0 <= a < a1), mid)
     h.deckz = deckz
     # where the oars go: tholes on the rail of the small ones, holes in the strake of the great
@@ -281,6 +282,12 @@ def dress(h, near):
             t0 = .60 if n != 'faering' else .55; T = np.linspace(t0, .955, 34); k = (T - t0) / (.955 - t0); amp = .28 / h.strakes * np.linspace(1, .4, 34)
             for ph in (0, math.pi): q = h.P(T * e, us + amp * np.sin(k * 5.2 * math.pi + ph), h.th * 1.75 + .003, s); L.append(mark(ribbon(list(B_(q)), .024 * h.stem_k ** .5, .008, OCHRE, V(s, 0, 0)), PAINT + .30 + .1 * (e > 0)))
     # what lies about
+    for a, s, z0, up in h.stairs:          # two broad steps up out of the hold
+        for i in (1, 2):
+            m = a + s * STAIR * (2.5 - i); z = z0 + up * i
+            L.append(mark(slat(B_((-.44, m, z)), B_((.44, m, z)), STAIR + .02, .045, c=PALE, R=R, seg=2), DECK + .92))
+            for x in (-.40, .40): L.append(mark(slat(B_((x, m - STAIR / 2, z - .045)), B_((x, m + STAIR / 2, z - .045)), .05, up * i - .045, c=DARKW, R=R, under=True), DECK + .90))
+            e = m + s * STAIR / 2; L.append(mark(slat(B_((-.40, e, z - .03)), B_((.40, e, z - .03)), up * i - .03, .02, up=tuple(np.array(B_((0, s, 0))) - np.array(B_((0, 0, 0)))), c=WOOD, R=R), DECK + .91))
     zf, zb = h.deckz(h.A * .72), h.deckz(-h.A * .78)
     if n == 'faering': L.append(mark(join(coil(V(.05, 2.25, h.zd + .06), .13, 3)), PAINT + .5)); L.append(mark(join(bucket(tuple(B_(V(-.15, -1.35, h.zd))), .10, .17)), PAINT + .6))
     else:
@@ -291,6 +298,7 @@ def dress(h, near):
 def waterline(h, wl):
     """half her breadth and half her length where the water meets her, and the power of the curve between: breadth (1 - far ** power)"""
     a = np.linspace(-h.A, h.A, 81); w = np.array(wl); B = w.max(); L = float(np.abs(a[w > .05]).max()) + .06; k = np.abs(a) < L * .97; P = np.linspace(1.6, 5, 69); return [round(float(B), 3), round(L, 3), round(float(P[np.argmin([((B * (1 - np.abs(a[k] / L) ** p) - w[k]) ** 2).sum() for p in P])]), 2)]
+STAIR = .32
 STEP = {'karve2': .14, 'skeid': .42, 'knarr': .30}          # a low stage for the helmsman where her sides stand high: he sees over them, and the tiller comes to his hand
 def marks_of(h):
     """what the game asks about her (game/src/keels.gd)"""
@@ -302,10 +310,10 @@ def marks_of(h):
     D['stem'] = [f((0, h.A + .045 * h.stem, h.zb)), f((0, -h.A - .045 * h.stem, h.zs))]; D['stemk'] = h.stem; D['oar'] = f(oar); a = ao_ + (.02 if n != 'faering' else .25); zst = h.deckz(a)
     D['helm'] = f((oar[0] + .95 * h.stem_k + (.24 if n != 'faering' else .10), ao_ + .16 * h.stem_k, zst)); D['bow'] = f((0, h.A * .62, h.deckz(h.A * .62))); up = STEP.get(n, 0); D['helm'][2] = round(D['helm'][2] + up, 3); D['step'] = [D['helm'][0], D['helm'][1], .46, .50, D['helm'][2]] if up else []; D['mast'] = f((0, h.ma, h.deckz(h.ma) - .05)); D['masth'], D['yard'], D['sail'], D['foot'] = h.masth, h.yard, h.sail, h.foot
     c = []; [c.append(f(h.at(a, .93, -.05, s))) for a in (-h.A * .42, -h.A * .62) for s in (1, -1)]; D['cleats'] = c          # the sheets', then the braces'
-    D['shrouds'] = [f(h.at(h.ma - .15 - .42 * j * (1 if h.L > 8 else .6), 1.0, .02, s)) for j in range(2 if n == 'faering' else 3 if h.L < 16 else 4) for s in (1, -1)]; D['lantern'] = f((.10, -h.A * .90 + .06, h.at(-h.A * .90, 1.0)[2] + (.34 if n == 'faering' else .50))); D['decks'] = [f(q) for q in h.decks]
+    D['shrouds'] = [f(h.at(h.ma - .15 - .42 * j * (1 if h.L > 8 else .6), 1.0, .02, s)) for j in range(2 if n == 'faering' else 3 if h.L < 16 else 4) for s in (1, -1)]; D['lantern'] = f((.10, -h.A * .90 + .06, h.at(-h.A * .90, 1.0)[2] + (.34 if n == 'faering' else .50))); D['decks'] = [f(q) for q in h.decks]; D['stairs'] = [f((a, s * STAIR, z, up)) for a, s, z, up in h.stairs]
     D['props'] = [f(h.at(a, .50, h.th * 2, 1)) for a in np.linspace(-h.kf * .86, h.kf * .86, max(2, int(h.L / 3.4)))]
     # great loot: the free deck along her middle; in the knarr all of her hold
-    zs = [a for a in np.arange(-h.A * .55, h.A * .55, .95) if abs(a - h.ma) > .8]; D['hold'] = [f((x, a, h.deckz(a))) for a in zs for x in (([-1.1, 0, 1.1] if h.deckz(a) < -.2 else []) if n == 'knarr' else [0.0] if h.L > 8 else [])]; D['hold'] = D['hold'] or [f((0, 1.9 if n == 'faering' else -1.2, h.zd))]
+    zs = [a for a in np.arange(-h.A * .55, h.A * .55, .95) if abs(a - h.ma) > .8]; D['hold'] = [f((x, a, h.deckz(a))) for a in zs for x in (([-1.1, 0, 1.1] if h.deckz(a) < -.2 else []) if n == 'knarr' else [0.0] if h.L > 8 else [])]; D['hold'] = [q for q in D['hold'] if not any(abs(q[0]) < .9 and 0 < (q[1] - a) * s < 1.1 for a, s, z, up in h.stairs)]; D['hold'] = D['hold'] or [f((0, 1.9 if n == 'faering' else -1.2, h.zd))]
     h.marks = D; return D
 
 def shields(h, near):
