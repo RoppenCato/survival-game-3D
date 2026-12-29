@@ -663,9 +663,11 @@ static func _ribbon(way: Array, after: float) -> void:
 	b.set_instance_shader_parameter("own", randf() * 20.0)
 	_blood.append([b, after])
 
-## The grass is short round the altar while he is near it, and gives way where the stones are.
+## The grass is short round the altar while he is near it, and gives way where the stones are. No snow lies on the cairn on Vardey.
 static func _bare() -> void:
 	var L := [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+	var dry := RuneCairn._mark()
+	if dry: L[3] = Vector4(dry[0], dry[1], -1.9, 0.0)
 	if _own_at: L[0] = Vector4(_own_at.x, _own_at.z, 4.4, 0.72)
 	if _on or not _left.is_empty():
 		L[0] = Vector4(_a.x, _a.z, 4.4, 0.84)

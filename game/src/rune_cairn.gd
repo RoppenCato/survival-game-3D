@@ -51,6 +51,7 @@ static func _put(k: Array) -> void:
 	_m = Rite.stand("rune_%s_off" % ID, TALL, Vector3.ZERO, Vector3.ZERO)
 	_m.transform = _lies()
 	_st = ""
+	Rite._bare()      # "No snow on it. There's snow on everything else."
 
 static func _face(up: float, turn: float) -> Basis: return Basis(Vector3.UP, atan2(_u.x, _u.z) + turn) * Basis(Vector3.RIGHT, up)
 

@@ -210,7 +210,7 @@ void fragment(){
 #ifdef LIT
   float out_=1.-smoothstep(.006,.018,vLit)*step(vLit,.06), op=weatherOn(c,vW,wn,.30*out_,.90*out_), sh=out_;
 #else
-  float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
+  float op=weatherOn(c,vW,wn,.30,.90*dryAt(vW.xz)), sh=1.;
 #endif
 #endif
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=onBoard(roofed(skyAt(c,vW,wn),roomAt(vW,wn).x),c,NORMAL,CAMERA_VISIBLE_LAYERS); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op); FOG=fogAt(vW,CAMERA_POSITION_WORLD);

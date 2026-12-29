@@ -133,6 +133,7 @@ Pictures: `docs/pictures/2026-12-29/runes.jpg` (the board), `runes-moves.jpg`, `
 - E "Lift the top stone": both hands up, the stone in to his breast and down against the cairn's foot, its sign toward him. E "Give it your blood" (as much as waking costs): the sign fills, a gust goes out, the northern
   lights come down to the stone as a band, stand on it and go into him; the rune is his (`Runes.give("north")`, `Play.did("rune:world")`). E "Lay the stone back". It waits for him at each step; if he goes from it, the
   stone lies where it lay. Nothing of it is a rite: no storm, no music, no other people.
+- **No snow on it**, as the word about it says: within 1.9 m of it nothing takes snow (`dryAt` in `common.gdshaderinc`, set by `Rite._bare`).
 - Played through on Vardey itself (`water=north bot=runes_cairn only=cairn`) and at a mark set by hand at home.
 - If the water has northern lights of its own (`aurora.gd`), they flare up with it at night.
 - **The North Road** (`rune_road.gd`): a floor that is only under him, asked by `Hero` as a deck is. It rises or sinks by the way he looks for every metre he goes, bears him 4, 7 or 10 seconds, catches him in a fall and lifts him
