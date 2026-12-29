@@ -280,6 +280,7 @@ static func _bare(s: String) -> String:
 	return s.substr(s.find(") ") + 2) if s.begins_with("(") else s
 
 static func words(q: Variant) -> Array:
+	if not Waters.at_home(): return Ch2.words(q)      # Eadric is met in both waters, and deals only in the south
 	match q.n:
 		"Old Aslak": return _aslak()
 		"Hallveig": return _hallveig()
@@ -290,6 +291,13 @@ static func words(q: Variant) -> Array:
 	if south: return south
 	var small := Tasks.words(q.n)
 	return small if small else _folk(q)
+
+## Whoever stands before him is spoken with: in the villages, and with those who live under the rock.
+static func _speaks(add: Callable, p: Vector3, h: Variant) -> void:
+	var asks: Array = Quests.marks().map(func(m): return m.get("q")) if Folk.near(p) else []
+	var q = Folk.near(p, h.yaw, asks)
+	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
+		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q), {"who": q})
 
 static func talk_to(q: Variant) -> void:
 	var w := words(q)
@@ -512,11 +520,9 @@ static func carry(p: Vector3) -> Variant:
 static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if Cave.inside():
 		Cave.what(add, p)
+		_speaks(add, p, h)
 		return
-	var asks: Array = Quests.marks().map(func(m): return m.get("q")) if Folk.near(p) else []
-	var q = Folk.near(p, h.yaw, asks)
-	if q and not riting() and not Houses.between(p.x, p.z, q.x, q.z, p.y):
-		add.call("Talk", q.x, q.y + (1.35 if q.sits else 2.0), q.z, -1.2 if q in asks else q.d * 0.7, talk_to.bind(q), {"who": q})
+	_speaks(add, p, h)
 	var mouth: Dictionary = Cave.MOUTH
 	if mouth and _dist(mouth, p) < 3.6: add.call("Go in", mouth.x, Land.height(mouth.x, mouth.z) + 1.7, mouth.z, 0.4, Cave.enter)
 	if not c().has("look") and Vector2(p.x, p.z).distance_to(LOOKOUT) < 3.4: add.call("Look out over the sea", LOOKOUT.x, Land.height(LOOKOUT.x, LOOKOUT.y) + 2.2, LOOKOUT.y, 0.5, _look_out)
@@ -784,6 +790,7 @@ static func may_build(k: String) -> bool:
 		"bearRug": return held.has("bearPelt")
 		"rug": return held.has("wolfPelt")
 		"charClamp", "furnace", "smithHearth", "anvil": return Smithy.may()
+		"copperLamp": return Play.S.did.has("gave:bell:grima")
 	return true
 
 ## Why it may not be laid there, or "".

@@ -1,5 +1,5 @@
 extends "res://tests/arms_test.gd"
-## Pictures of the new fighting, from the player's own eye:   W=1720 H=720 sh tools/run.sh bot=arms_look out=C:/folder [only=fly,shield,ripe,leap,rest,arms,side,gear]
+## Pictures of the new fighting, from the player's own eye:   W=1720 H=720 sh tools/run.sh bot=arms_look out=C:/folder [only=fly,shield,ripe,leap,rest,arms,side,gear,carry,seat]
 
 func play() -> void:
 	Fight.start()
@@ -175,4 +175,55 @@ func _gear_() -> void:
 			H.k.w = 0.0
 			H.sneak_on = false
 			Fight.guard(false)
+	main.free_eye = false
+
+## What hangs on him while something else is in his hand, and each shield on his arm and on his back (from behind on the left, and before on the right).
+func _carry_() -> void:
+	main.free_eye = true
+	for q: Array in [["bow", "jarlSword", "paintShield", "mail"], ["elmBow", "beardedAxe", "ironShield", "long"], ["hornBow", "seax", "hideShield", "north"], ["torch", "waveSword", "ironShield", "jarl"], ["broadSpear", "plainSword", "ironShield", "padded"],
+			["longSpear", "copperAxe", "hideShield", "troll"], ["daneAxe", "shortSeax", "paintShield", "plates"], ["maul", "beardedAxe", "paintShield", "wolf"], ["javelin", "jarlSword", "ironShield", "bear"], ["longSword", "raidAxe", "hideShield", "leather"], ["crossbow", "plainSword", "ironShield", "mail"], ["ironMace", "seax", "paintShield", "long"]]:
+		if main.args.has("arms") and not q[0] in String(main.args.arms).split(","): continue
+		Play.S.paint = Goods.PAINTS.keys()[(["jarl", "long", "mail", "padded", "bear", "plates", "wolf"].find(q[3]) + 10) % 10]
+		he([q[0], q[1]], q[3], false)
+		Arena.O.shield = q[2]
+		Arena.gear()
+		Arena.clear()
+		var h: Hero = main.hero
+		h.place(Arena.at, PI)
+		main.view.yaw = PI
+		on_(50)
+		for a: float in [PI + 0.5, -0.6]:
+			var c: Vector3 = h.p + Vector3(0, 1.0, 0)
+			main.cam.fov = 34.0
+			main.cam.global_position = c + Vector3(sin(h.yaw + a), 0.12, cos(h.yaw + a)) * 4.0
+			main.cam.look_at(c)
+			await shot("carry_%s_%s" % [q[0], "back" if a > 0.0 else "front"])
+	main.free_eye = false
+
+## Each set of clothes on him as he sits on the ground, pulls at the oars and lies (sets=).
+func _seat_() -> void:
+	main.free_eye = true
+	Fig.lend("hero", "arnor", "sit_eat")
+	for w: String in String(main.args.get("sets", "padded,plates,mail,long,jarl,north,troll")).split(","):
+		he(["plainSword"], w, false)
+		Arena.O.shield = false
+		Arena.gear()
+		Arena.clear()
+		var h: Hero = main.hero
+		for q: Array in [["sit", "sit_eat", 0.0, 0.0, 0.8], ["row", "row", 0.45, 0.15, 0.8], ["pull", "row", 0.45, 0.65, 2.5], ["lie", "lie", 0.5, 0.0, 1.0]]:
+			h.place(Arena.at, PI)
+			Play.S.away = true      # as at the supper, at the oars and in bed
+			Play.wear()
+			on_(5)
+			h.fixed = {"x": h.p.x, "y": h.p.y + q[2], "z": h.p.z, "yaw": PI, "clip": q[1], "rate": 0.0001, "at": q[3], "k": 200.0}
+			if q[0] == "lie": h.fixed.merge({"tilt": -PI / 2.0, "lie": true})
+			on_(40)
+			var c: Vector3 = h.p + Vector3(0, 0.55 if q[0] != "lie" else 0.1, 0)
+			if q[0] == "lie": c.z += 0.9
+			main.cam.fov = 34.0
+			main.cam.global_position = c + Vector3(sin(h.yaw + q[4]), 0.45, cos(h.yaw + q[4])) * 3.0
+			main.cam.look_at(c)
+			await shot("seat_%s_%s" % [w, q[0]])
+			h.fixed = null
+	Play.S.away = false
 	main.free_eye = false

@@ -29,7 +29,13 @@ func _live() -> void:
 	Play.S.hp = 63.0
 	Play.S.quests["quest.home"] = {"s": "open", "shown": [], "day": 6}
 	Quests.follow("quest.home")
-	Play.S.gear.cloak = "wolfCloak"
+	Play.S.gear.merge({"cloak": "wolfCloak", "hood": "nasalHelm", "tunic": "mailShirt", "hands": "bracers", "shield": "ironShield"}, true)
+	Play.S.dye = {"mailShirt": "madder"}
+	Play.S.paint = "raven"
+	for q in [["silver", 40], ["ironBar", 6], ["bodkinArrow", 12]]: Play.give(q[0], q[1], true)
+	Trade.open("eadric")
+	Trade.buy("eadric", "charcoal", 1)
+	UI.shut()
 	Play.wear()
 	# a room with a chest, a claim stone, an altar
 	var x := 378.0
@@ -164,6 +170,7 @@ func _sum() -> Dictionary:
 	var S: Dictionary = Play.S
 	var o := {"name": S.name, "day": S.day.n, "hour": roundi(S.day.t), "season": S.season, "turned": S.turned, "health": roundi(S.hp), "library": S.lib, "awake": S.bound, "gifts": S.runes.keys(), "gear": S.gear, "bag": bag(),
 		"quests": S.quests, "in the book": Quests.open_list().map(func(q): return q.title), "follows": Quests.followed(), "step": S.q, "chapter": S.c1, "gone": S.gone.size(), "mended": S.mend.size(), "wears": str(h().wear)}
+	o.dyed = [S.get("dye"), S.get("paint"), S.get("sheaf"), S.get("trade"), h().wear]
 	o.at = "%.0f %.0f" % [h().p.x, h().p.z]
 	o.torch = "%s, in his left hand: %s, light: %s" % [S.torch_on, h().in_hand.get("L"), h().torch_on]
 	o.built = Build.pieces.map(func(p): return "%s %.1f %.1f" % [p.k, p.x, p.z])

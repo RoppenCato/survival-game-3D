@@ -5,6 +5,8 @@ from water import *
 import buildings
 import south_city as city, south_kit as kit
 
+water_run = lambda P: run(P, False, 1.)
+
 rng = np.random.default_rng(77)
 any_ = lambda *L: L[int(rng.integers(len(L)))]
 
@@ -35,6 +37,7 @@ GOODS = ('barrel', 'barrel2', 'crate', 'crate2', 'barrel', 'sackPile')
 QUAY_Y = 1.2
 SHEDS = [(-98, 'city_broad_1', 'fisher', 'shed'), (-84, 'city_narrow_2', 'fisher', 'tove'), (-70.5, 'city_merchant_2', 'merchant', ''), (-58, 'city_narrow_4', 'fisher', 'aage'), (-46.5, 'city_poor_2', 'fisher', 'alfric'), (-21, 'city_merchant_1', 'merchant', 'inn'),
          (21.5, 'city_merchant_1', 'merchant', 'palne'), (45, 'city_narrow_3', 'fisher', 'net'), (56, 'city_tall_3', 'merchant', ''), (69, 'city_broad_2', 'merchant', 'store'), (84, 'city_merchant_2', 'merchant', ''), (97, 'city_narrow_1', 'fisher', 'sail')]
+LANDINGS = []
 JETTIES = (-88., -44., 0., 44., 88.)
 # who lies there: which ship, at which jetty, on which side, how far out her middle is, and what she wears
 SHIPS = [('knarr', -88, 1, 14.5, {'sail_a': 'bone', 'pattern': 'plain', 'paint_a': 'yellow', 'rail': 'bare', 'tar': 'oiled'}), ('karve', -44, -1, 11, {'sail_a': 'blue'}), ('knarr', 44, -1, 14, {'sail_a': 'brown', 'pattern': 'plain', 'rail': 'bare', 'tar': 'dark'}),
@@ -57,6 +60,7 @@ def harbour(w, ak, p):
         if rng.random() < .8: heap(p, a, z + d / 2 + 1.0, GOODS, 1.0, 3)
     for x in JETTIES: p.jetty(x, 395.2, 0, 26 if x else 30, wide=3.)
     p.pier = {'x': 0., 'z': 421., 'dx': 0., 'dz': 1.}
+    for x, to in ((-109, 1), (-81, 1), (-37, 1), (7, 1), (37, -1), (81, -1), (109, -1)): LANDINGS.append((x, 395.32, to))
     for k, x, s, out, look in SHIPS:
         half = {'faering': .9, 'karve': 1.5, 'snekke': 1.7, 'skeid': 2.0, 'knarr': 2.5}[k]
         w.v['v_boats'].append({'x': round(x + s * (1.5 + half + .5), 2), 'z': round(395 + out, 2), 'yaw': round(float(rng.uniform(-.03, .03)), 3), 'big': True, 'ship': k, 'look': look, 'l': 0.})
@@ -66,6 +70,29 @@ def harbour(w, ak, p):
     for x, z, t in ((-126, 392.5, 20), (-133, 391, -10), (122, 392, 15), (129, 391.5, 30), (137, 390, 5)): p.put('beachedBoat', x, z, t)
     p.sound('harbour', -30, 392, 46).sound('harbour', 50, 392, 46)
     p.focus = (0, 384)
+
+
+def landing(w, x, z, to, y=QUAY_Y, wide=1.9, down=8):
+    """Steps of stone along the quay's outer side, from its edge down under the water: who swims comes up there, and small boats are loaded. to: 1 or -1, the way they go down along x."""
+    rise, run_ = .33, .66
+    top = lambda i: y - rise * i                                       # the landing is step 0
+    for i in range(down + 1):
+        u = x + to * (.6 + run_ * i) if i else x
+        half = 1.2 if not i else run_
+        h = top(i)
+        while h > -2.2 - rise * (i > 5):
+            for k in range(3):
+                f = any_(-1., 1.)
+                w.row(any_('bStoneW_1', 'bStoneW_2', 'bStoneW_3'), (f * half / 2.02 * 1.05, 0, 0, 0, .52 if h > .2 else .9, 0, 0, 0, f * wide / 3 / .54 * 1.08), (u, h - (.48 if h > .2 else .83), z + wide * (k + .5) / 3), [.80 + .16 * rng.random()] * 3)
+            h -= .46 if h > .2 else .8
+    a, b = x + to * .6, x + to * (.6 + run_ * down + .33)
+    w.slabs.append({'x0': min(x - to * .6, a), 'x1': max(x - to * .6, a), 'z0': z - .3, 'z1': z + wide, 'y': y})
+    lo, hi = min(a, b), max(a, b)
+    m, L = (lo + hi) / 2, hi - lo                                      # turned so that its height runs along x
+    w.slabs.append({'x0': round(m - wide / 2 - .15, 3), 'x1': round(m + wide / 2 + .15, 3), 'z0': round(z + wide / 2 - .15 - L / 2, 3), 'z1': round(z + wide / 2 - .15 + L / 2, 3), 'y': y, 'to': round(top(down), 3), 'a': to * np.pi / 2})
+    for i in range(0, 6, 2):
+        c, d = x + to * (.3 + run_ * i), x + to * (.3 + run_ * (i + 2))
+        w.walls.append([round(c, 3), round(z + wide, 3), round(d, 3), round(z + wide, 3), .1, round(top(i + 2) - .1, 3), -4., 0.])
 
 
 # ---------------------------------------------------------------- the streets' edges
@@ -128,7 +155,7 @@ def bank(w, ak, P, Y, N, K):
 
 # ---------------------------------------------------------------- squares, yards, trees
 
-STALLS = [(-9, 288, 240), (-10.5, 294, 275), (-6.5, 299.5, 320), (-1, 285.8, 200), (7.5, 283.6, 170), (15.5, 287.4, 130), (18.5, 300, 60), (12.5, 302.4, 15), (4, 292.6, 0), (4.2, 296, 180), (10.5, 292.2, -5), (10.8, 295.6, 175)]
+STALLS = [(-9, 288, 240), (-10.5, 294, 275), (-6.5, 299.5, 320), (1.6, 283.2, 190), (8.6, 283.9, 170), (15.5, 287.4, 130), (18.5, 300, 60), (12.5, 302.4, 15), (4, 292.6, 0), (4.2, 296, 180), (10.5, 292.2, -5), (10.8, 295.6, 175)]
 
 
 def market(w, ak, p):
@@ -165,34 +192,85 @@ def small(w, ak, lower, upper):
     upper.put('well', 7, 103.4, 0).put('bench', .5, 106, 20).put('dragonPost', 12.5, 100.5, 180)
 
 
+def hurdle(w, ak, P, gap=None, tall=1.):
+    """A wattle fence through the points P, over the ground as it lies; gap: (where along it, how wide). He jumps it."""
+    own = 'city_wattle_1' in kit.ROWS and 'city_wattle_1' in w.stock.shapes
+    P = np.array(P, float)
+    for a, b in zip(P, P[1:]):
+        L = float(np.hypot(*(b - a)))
+        n = max(1, int(round(L / (3. if own else 2.))))
+        for k in range(n):
+            p, q = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
+            m = (p + q) / 2
+            if gap and abs(np.hypot(*(m - P[0])) - gap[0]) < gap[1] / 2 + L / n / 2 - .2: continue
+            if any(np.hypot(m[0] - o[0], m[1] - o[1]) < .7 for o in HURDLES): continue      # the neighbour's stands there already
+            HURDLES.append(m)
+            y0, y1, e = ak.y(*p), ak.y(*q), q - p
+            if abs(y1 - y0) > 1.5 * L / n: continue                   # a bank, not a fence's place
+            k_ = L / n / (3. if own else 2.) * 1.02
+            u = e / np.hypot(*e)
+            w.row(any_('city_wattle_1', 'city_wattle_2') if own else any_('bWattle_1', 'bWattle_2', 'bWattle_3'), (u[0] * k_, (y1 - y0) / (L / n) * k_, u[1] * k_, 0, tall, 0, -u[1], 0, u[0]), (m[0], (y0 + y1) / 2 - .04, m[1]), [.86 + .14 * rng.random()] * 3)
+            w.walls.append([*np.round((*p, *q), 3), .07, round(max(y0, y1) + .95, 3), round(min(y0, y1) - 1, 3), 1.])
+
+
+HURDLES = []
+
+
+def behind(w, ak, B, lower, upper):
+    """The yards behind the houses: a hurdle round each, and in it what they live by. Gives what must wait until the ground lies as it will."""
+    late = []
+    out = {k for k in ('city_shed_1', 'city_shed_2', 'city_privy_1', 'city_henhouse_1', 'city_sty_1', 'city_plot_1', 'city_plot_2', 'city_plot_3', 'city_laundry_1', 'city_woodStack_1') if k in w.stock.shapes}
+    for q in B:
+        p, a, W, D = lower if q['low'] else upper, np.degrees(q['a']), q['w'], q['d']
+        at = lambda u, v, q=q: tuple(np.array([q['x'], q['z']]) + np.array(spun(u, v, q['a'])))
+        late.append([at(*c) for c in ((W / 2, D / 2), (W / 2, -D / 2), (-W / 2, -D / 2), (-W / 2, D / 2))])
+        def put(n, u, v, t=0., size=1.):
+            x, z = at(u, v)
+            if n.startswith('city_') and kit.ROWS.get(n, {}).get('walls') is not None: w.__dict__.setdefault('_later', []).append((n, float(x), float(z), None, float(q['a'] + np.radians(t)), p))
+            else: p.put(n, float(x), float(z), float(a + t), size)
+        left = any_(-1, 1)
+        far = -D / 2
+        k = rng.random()
+        if k < .34: put(any_('city_plot_1', 'city_plot_2', 'city_plot_3') if 'city_plot_1' in out else 'kitchenPlot', left * W * .2, far + 2., 0, 1.)
+        elif k < .5: put('city_henhouse_1' if 'city_henhouse_1' in out else 'haystack_1', left * W * .22, far + 1.5, 0, .7 if 'city_henhouse_1' not in out else 1.)
+        elif k < .64 and D > 4.5: put('city_sty_1' if 'city_sty_1' in out else 'dryingRack', 0, far + (1.6 if 'city_sty_1' in out else 1.2), 0)
+        elif k < .82: put(any_('city_shed_1', 'city_shed_2') if 'city_shed_1' in out else 'woodshed', left * max(0, W / 2 - 2.5), far + 2.0, 0)
+        else: put('beeSkeps', left * W * .2, far + .9, 0)
+        if D > 4.5:
+            if rng.random() < .5: put('city_privy_1' if 'city_privy_1' in out else 'barrel', -left * (W / 2 - 1.), far + 1.1, 0)
+            if rng.random() < .6: put('woodpile', -left * (W / 2 - .6), 0, 90)
+            if rng.random() < .4: put('choppingBlock', -left * W * .2, .8, float(rng.uniform(0, 360)))
+        if D > 5.5 and rng.random() < .4: put(any_('elm_1', 'birch_2', 'elm_2'), left * W * .1, .4, float(rng.uniform(0, 360)), float(rng.uniform(.36, .52)))
+        elif rng.random() < .5: put(any_('flowerBed_1', 'flowerBed_2', 'bush_1', 'bush_3'), left * (W / 2 - 1.3), .9, 0, .8)
+    return late
+
+
 def yards(w, ak, Y, lower, upper, shut):
-    """What stands in the gaps between the houses. shut(x, z, r): whether there is no room there."""
+    """What stands in the gaps between the houses, a hurdle with an opening toward the street. shut(x, z, r): whether there is no room there. Gives the hurdles, for when the ground lies as it will."""
+    late = []
     for q in Y:
         p, a, W = lower if q['low'] else upper, np.degrees(q['a']), q['w']
         at = lambda u, v: tuple(np.array([q['x'], q['z']]) + np.array(spun(u, v, q['a'])))
         def put(n, u, v, t=0., size=1., r=1.):
             x, z = at(u, v)
             if not shut(x, z, r): p.put(n, float(x), float(z), float(a + t), size)
+        if not q['street'].startswith('square'): late.append(([at(-W / 2, 2.5), at(W / 2, 2.5)], (W * rng.uniform(.3, .7), 1.5)))
         k = rng.random()
-        if k < .24:                                                    # leeks and herbs behind a low hurdle
-            put('kitchenPlot', -W * .2, -2.2, 0, 1, 1.6)
-            if W > 6.5: put('kitchenPlot', W * .24, -2.4, 4, 1, 1.6)
-            put('flowerBed_1', 0, .6, 0, 1, 1.)
+        if k < .4:                                                     # leeks and herbs
+            put('kitchenPlot', -W * .2, -1.2, 0, 1, 1.4)
+            if W > 6.: put('kitchenPlot', W * .24, -1.4, 4, 1, 1.4)
             put('beeSkeps', W * .3, -4.6, 0, 1, 1.)
-        elif k < .46:                                                  # wood for the winter
-            put('woodshed', 0, -3.6, 0, 1, 1.4)
-            put('choppingBlock', .4, -.8, rng.uniform(0, 360), 1, .8)
-            put('woodpile', -W * .3, -1.4, 90, 1, .8)
-        elif k < .62:                                                  # goods and a cart
-            put('cart', 0, -2.2, rng.uniform(-30, 30) + 90, 1, 1.4)
+        elif k < .65:                                                  # wood for the winter
+            put('woodshed', 0, -3.2, 0, 1, 1.4)
+            put('choppingBlock', .4, -.8, float(rng.uniform(0, 360)), 1, .8)
+        elif k < .8:                                                   # goods and a cart
+            put('cart', 0, -1.6, float(rng.uniform(-30, 30)) + 90, 1, 1.4)
             x, z = at(W * .28, -1.)
             if not shut(x, z, 1.4): heap(p, x, z, GOODS, 1.1, 4)
-        elif k < .76:
-            put('dryingRack', 0, -2.6, 0, 1, 1.2); put('trough', 1.6, -.4, 0, 1, .7)
-        elif k < .86: put('haystack_1', 0, -2.8, 0, 1, 1.6)
         else:
             put('bench', 0, -1., 0, 1, .8); put('flowerBed_1', 1.6, -1.6, 0, 1, .8)
-        if W > 6 and rng.random() < .55: put(any_('elm_1', 'oak_2', 'birch_2', 'elm_2'), W * .1, -5.6, rng.uniform(0, 360), rng.uniform(.46, .7), 1.6)
+        put(any_('elm_1', 'oak_2', 'birch_2', 'elm_2'), W * .1, -4.6, float(rng.uniform(0, 360)), float(rng.uniform(.46, .66)), 1.4)
+    return late
 
 
 def by_doors(ak, lots, much=.55):
@@ -207,7 +285,8 @@ def by_doors(ak, lots, much=.55):
         if abs(u - d['x']) < 1.5: u = -u
         if abs(u - d['x']) < 1.5: continue
         m = spun(u, B['d'] / 2 + .42, q[4])
-        if min(np.hypot(city.street(e)[:, 0] - q[1] - m[0], city.street(e)[:, 1] - q[2] - m[1]).min() for e in city.STREETS) < 1.55: continue      # one walks there
+        room = min(np.hypot(city.street(e)[:, 0] - q[1] - m[0], city.street(e)[:, 1] - q[2] - m[1]).min() - city.STREETS[e][0] / 2 for e in city.STREETS)
+        if room < (-.25 if k in ('barrel', 'barrel2', 'bench', 'flowerBed_1') else .35): continue      # one walks there
         beside(q[5], q, k, u, B['d'] / 2 + .42, 0 if k != 'barrel' else 90)
 
 
@@ -229,14 +308,44 @@ def trees(p, free, gx, gz, H, n=60):
 
 # ---------------------------------------------------------------- the church and the castle
 
+def cross(w, x, z, y, a, h=1.1):
+    """A cross of wood at a grave's head."""
+    k, c, q = h / 2.8, np.cos(a), np.sin(a)
+    lean, t = float(rng.uniform(-.07, .07)), [.80 + .2 * rng.random()] * 3
+    w.row(any_('bPost_1', 'bPost_2'), (c * .5, 0, -q * .5, lean * k, k, 0, q * .42, 0, c * .42), (x, y - .06, z), t)
+    w.row(any_('bBeam_1', 'bBeam_2'), (c * .30 * h, 0, -q * .30 * h, 0, .45, 0, q * .42, 0, c * .42), (x + lean * h * .3 + q * .02, y + h * .66, z + c * .02), t)
+
+
 def church(w, ak, p):
+    """The Bell Church on its ledge: grass, a path to its door, graves in groups with their heads to the west, elms along the wall."""
     c = city.CHURCH
-    x, z, y = c['x'], c['z'], c['y']
-    kit.special(w, p, 'church', x + 3, z - 3, np.degrees(c['turn']), y=y, name='church', what='priest')
-    for u, v, t in ((-14, 8, 5), (-11, 10, -8), (-7.5, 11.2, 12), (13, 9, 0), (16, 5.5, 20), (-19, 3, 10), (18.5, -1, -15)): p.put(any_('graveMound_1', 'graveMound_2'), x + u, z + v, t, .62)
-    p.put('runestone_2', x + 6, z + 11.5, 10).put('bench', x + 11, z + 10.6, 200)
-    for u, v, s in ((-19.5, -6, .8), (20, -6, .7), (-3, -13.5, .75)): p.put('elm_2', x + u, z + v, float(rng.uniform(0, 360)), s)
+    own = 'city_church_1' in kit.ROWS and 'city_church_1' in w.stock.shapes
+    turn = float(np.degrees(c['turn']))
+    x, z, y = c['x'] - 1.5, c['z'] - 2.5, c['y']
+    kit.special(w, p, 'church', x, z, 270 + turn if own else turn, y=y, name='church', what='priest')
+    P = lambda u, v: tuple(float(o + e) for o, e in zip((x, z), spun(u, v, c['turn'])))            # u to the east, v to the south
+    side = P(-4.9, 5.6) if own else P(3, 5.2)
+    path = water_run([(-27.5, 184.5), P(15, 7.4), P(side and 6, 9.2), P(-4.9, 8.6), P(-14, 8.6), P(-18.6, 5.), P(-18.4, .6)] if own else [(-27.5, 184.5), P(15, 7.4), P(6, 8.)])
+    ak.paint('gravel', lambda X, Z: np.clip(1.5 - near_line(X, Z, path, 4.)[0], 0, 1) * (np.hypot(X - x, Z - z) < 40), 1.)
+    ring_ = [P(1.5 + (c['a'] - .9) * np.cos(t) * r, 2.5 + (c['b'] - .9) * np.sin(t) * r) for t in np.linspace(0, 2 * np.pi, 41)[:-1] for r in [(abs(np.cos(t)) ** 2.4 + abs(np.sin(t)) ** 2.4) ** (-1 / 2.4)]]
+    ak.wall(ring_, 'low', closed=True, gates=[(-23.6, 183.6, 7.)])
+    graves = []
+    for u, v, n, m in ((-15.5, 10.6, 4, 2), (-3.5, 11.4, 4, 2), (6.5, 11.8, 3, 1), (13.5, 11., 3, 2), (18.5, -2.5, 2, 3), (8, -10.4, 4, 1), (-7, -10.6, 4, 1)):
+        for i in range(n):
+            for j in range(m):
+                g = P(u + (i - (n - 1) / 2) * 1.9 + rng.uniform(-.25, .25), v + (j - (m - 1) / 2) * 2.1 + rng.uniform(-.2, .2))
+                if rng.random() < .13: continue
+                graves.append(g)
+                if rng.random() < .28: p.put(any_('graveMound_1', 'graveMound_2'), *g, float(turn + 90 + rng.uniform(-8, 8)), .52)
+                elif rng.random() < .3: p.put(any_('trailStone_1', 'trailStone_2'), g[0] - .5, g[1], float(rng.uniform(0, 360)), float(rng.uniform(.8, 1.05)))
+                else: CROSSES.append((g[0] - .5, g[1], y, float(c['turn'] + np.pi / 2 + rng.uniform(-.12, .12)), float(rng.uniform(.85, 1.25))))
+                if rng.random() < .3: p.put(any_('flower_0', 'flower_1'), g[0] + .3, g[1] + .2, float(rng.uniform(0, 360)), .9)
+    p.put('runestone_2', *P(-8.6, 10.6), 10).put('bench', *P(1.5, 6.3), 0)
+    for u, v, s in ((-20.5, -5.5, .8), (-19, 9.5, .62), (21.5, 6.5, .74), (20.5, -6.5, .66), (-9, -13.2, .7), (3.5, -13.4, .82), (-.5, 14.9, .6), (13, -11.5, .6)): p.put(any_('elm_2', 'elm_1', 'elm_3'), *P(u, v), float(rng.uniform(0, 360)), s)
     p.sound('church', x, z, 60)
+
+
+CROSSES = []
 
 
 def castle(w, ak, p):

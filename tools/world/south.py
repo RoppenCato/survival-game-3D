@@ -37,14 +37,19 @@ G0 = ak.H.copy()
 low = blur(G0, 5)
 west, east, castle = city.walls(lambda x, z: float(bil(low, np.array([(x - ak.x0) / ak.step]), np.array([(z - ak.z0) / ak.step]))[0]))
 kinds = {n: (*np.add(kit.size(n), (.15, .1)), *s) for n, s in city.KINDS.items()}
-houses, yards, free, _ = city.lots(west, east, castle, kinds)
+houses, yards, backs, free, _ = city.lots(west, east, castle, kinds)
 ak.H, pave, firm = city.lay(ak.x, ak.z, ak.H, houses, west, east, castle)
 ak.kept = np.maximum(ak.kept, firm * 1.)
 masks = {k: (lambda x, z, m=blur(m, .6): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)) for k, m in pave.items()}
 # where so many people go there is trodden earth beside the paving and round the houses, and grass only where it is steep or out of the way
-tread = blur(np.maximum.reduce([pave[k] for k in pave] + [firm * (city.rock_d(ak.x, ak.z) < -14) * 1.]), 2.6)
+tread = blur(np.maximum.reduce([pave[k] for k in pave] + [firm * (city.rock_d(ak.x, ak.z) < -14) * 1.]), 2.)
+c = city.CHURCH
+tread *= ss(.92, 1.08, city.oval(ak.x, ak.z, (c['x'], c['z'], c['a'], c['b'], c['turn']), 2.4))          # the churchyard is grass
+for q in backs:
+    i = np.abs(ak.x - q['x']) + np.abs(ak.z - q['z']) < 14
+    tread[i] *= .3 + .7 * ss(.7, 1.1, city.in_box(ak.x[i], ak.z[i], (q['x'], q['z'], q['w'] / 2, q['d'] / 2, q['a'])))
 steep = np.hypot(*np.gradient(ak.H))
-masks['tread'] = lambda x, z, m=np.clip(tread * 2.1, 0, 1) * ss(.75, .45, blur(steep, 1)) * city.poly(ak.x, ak.z, city.town(west, east)): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)
+masks['tread'] = lambda x, z, m=np.clip(tread * 1.7, 0, 1) * ss(.75, .45, blur(steep, 1)) * city.poly(ak.x, ak.z, city.town(west, east)): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)
 ak.paint('earth', masks['tread'], 3., .82)
 for k in ('earth', 'gravel', 'flags', 'cobble'): ak.paint(k, masks[k], 1.2)
 ak.busy |= np.maximum.reduce(list(pave.values())) > .3
@@ -91,7 +96,7 @@ later = [f for f in (getattr(raids, k)(w, i) for k, i in isles.items()) if f]   
 grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
 room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}
 gone = lambda x, z, r: not bil(room[r], np.array([(x - city.BOX[0]) / .5]), np.array([(z - city.BOX[1]) / .5]))[0] > .93
-town.yards(w, ak, yards, lower, upper, gone)
+fences = town.yards(w, ak, yards, lower, upper, gone), town.behind(w, ak, backs, lower, upper)
 town.by_doors(ak, lower.lots + upper.lots)
 for q in ak.todo:                                                      # what stands there now has no tree over it
     if q[0] == 'set':
@@ -108,6 +113,10 @@ if __name__ == '__main__':
         rampart.build(w, ak, west, lower, up=[(-22, 353), (-124, 246)])
         rampart.build(w, ak, east, lower, up=[(22, 353), (128, 242)])
         rampart.build(w, ak, castle, top)
+        for P, gap in fences[0]: town.hurdle(w, ak, P, gap)
+        for P in fences[1]: town.hurdle(w, ak, P)
+        for q in town.LANDINGS: town.landing(w, *q)
+        for q in town.CROSSES: town.cross(w, *q)
         for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
         w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.3 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
@@ -119,4 +128,8 @@ if __name__ == '__main__':
     w.save(show[0] if show else None)
     # every way there is, for him who walks them all (game/tests/qa_south.gd)
     ways = [['street ' + k, [[round(float(v), 1) for v in q[:2]] for q in city.street(k)[::3]]] for k in city.STREETS] + [['road ' + k, [[round(float(v), 1) for v in q] for q in water.along(np.array(P, float), 3.)[:, :2]]] for k, P in R.items()]
+    for x in town.JETTIES:
+        e = 395.2 - 2.5 + 2 * max(3, round(((26 if x else 30) + 2.5) / 2))
+        ways += [[f'ashore jetty {x:.0f}', [[x, e - 2], [x, 398], [x, 393], [x, 385]]], [f'ashore net {x:.0f}', [[x, e + 4], [x, e - .5], [x, e - 4]]]]
+    for x, z, to in town.LANDINGS: ways.append([f'ashore steps {x:.0f}', [[x + to * 10, z + 1.6], [x + to * 6, z + 1.2], [x + to * .2, z + 1.2], [x, z - 2], [x, z - 6]]])
     json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

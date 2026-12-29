@@ -167,7 +167,7 @@ def lane_side(b, seed=0, window=True):
         for s in (-1, 1): b += beam((0, .05 + s * .56, 1.28), (0, .05 + s * .56, 2.12), .07, .30, PALE, (1, 0, 0)); b += beam((0, -.55, 1.70 + s * .37), (0, .65, 1.70 + s * .37), .07, .30, PALE, (1, 0, 0))
         b.white(turn(snowsheet(lambda u, v: np.stack([u, v, u * 0], -1), (-.6, .6), (-.08, .08), .12, 3, (.03, .03), .02, .08, .05, step=.2, corner=.05), math.pi / 2, (.20, .05, 1.36)))
     else: b.white(snowsheet(lambda u, v: np.stack([v, u, u * 0 + 1.02], -1), (-2, 2), (-.11, .11), .20, 4, (.0, .04), .03, .12, .05, step=.3, corner=.05))
-    b.white(drift([(.32, -2), (.36, 0), (.32, 2)], .75, .62, 3, -.5, taper=.0))
+    b.white(drift([(.32, -2), (.36, 0), (.32, 2)], .75, .62, 3, -.5, taper=.45))
 
 
 def underboards(b, A, RR, zf, s0, s1, seed):

@@ -125,7 +125,7 @@ func _choose() -> void:
 	if pending.has("arena") or Grounds.kind: Play.keep = false      # before any saved game is read
 	if args.has("chapter") and pending.is_empty() and not Play.keep: pending = {"slot": 0, "name": "Bjarke", "chapter": int(args.chapter)}      # tools/run.sh chapter=2 ...
 	var w: String = args.get("water", Waters.HOME)
-	if pending.has("arena") or pending.has("chapter") or Grounds.kind: w = Waters.HOME
+	if pending.has("arena") or pending.has("chapter") or Grounds.kind: w = Grounds.water()
 	elif not args.has("arena"):
 		var launch := pending.is_empty()      # just started: the start screen is what he sees
 		Play.slot = pending.get("slot", _last_slot())
@@ -149,6 +149,7 @@ func light_up() -> void:
 	ink.night = sky.now.night
 	ink.fog = 0.050 * sky.now.mist_.x + 3.2 * maxf(0.0, sky.now.fogD - 0.0024)
 	ink.foc = f
+	Dust.veil(ink, cam)
 
 func _parts(glass: CanvasLayer) -> void:
 	Play.start()
@@ -184,7 +185,10 @@ func _parts(glass: CanvasLayer) -> void:
 	Frost.start()
 	Cap.start()
 	Glow.start()
+	Cold.start()
 	Raid.start()
+	RaidSite.start()
+	RaidSite.raise_walls()
 	Hird.start()
 	UI.start(glass)
 	if Pace.on(): Pace.start()
@@ -382,7 +386,9 @@ func _deed(c: int) -> void:
 	match c:
 		KEY_E: use()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-			Play.use(c - KEY_1)
+			if not UiRaidHud.pick(c - KEY_1): Play.use(c - KEY_1)
+		KEY_G: UiRaidHud.turn()
+		KEY_7: UiRaidHud.pick(6)
 		KEY_Q: Fight.dash()
 		KEY_ENTER: Arena.again()
 		KEY_H: Quests.hint(Quests.followed())
@@ -453,12 +459,15 @@ func _frame(real: float) -> void:
 	Build.tick(real, hero.p.x, hero.p.y, hero.p.z)
 	Lights.tick(real)
 	Cap.tick(dt)
+	Cold.tick(real)
 	if smith: smith.tick(real)
 	Village.tick(real, hero.p.x, hero.p.z)
 	Folk.tick(dt, hero)
 	Beasts.tick(dt)
 	Arena.tick(dt)
 	Grounds.tick(dt)
+	RaidSite.tick(dt)
+	Hird.tick(dt)
 	Gather.tick(dt)
 	bits.tick(real, hero.p)
 	Glow.tick(real)

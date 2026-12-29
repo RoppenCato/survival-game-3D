@@ -412,7 +412,7 @@ func step(dt: float) -> void:
 	var half := size.y / 2.0 / tan(deg_to_rad(Main.it.cam.fov / 2.0))
 	var high: float = M.masth + 2.6
 	var far := maxf(half * high / (size.y * 0.90), half * M.L * 0.86 / maxf(200.0, free - 40.0))
-	Main.it.view.shows = {"at": Vector3(_place.x, high * 0.40, _place.z), "yaw": _from + _spin, "pitch": 0.13, "far": far * _near + M.L * (0.12 + 0.16 * smoothstep(12.0, 24.0, M.L)), "aside": atan((size.x - free) / 2.0 / half)}
+	Main.it.view.shows = {"at": Vector3(_place.x, high * 0.40, _place.z), "yaw": _from + _spin, "pitch": 0.13, "far": far * _near + M.L * (0.12 + 0.24 * smoothstep(12.0, 24.0, M.L)), "aside": atan((size.x - free) / 2.0 / half)}
 
 func _on_glass(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
