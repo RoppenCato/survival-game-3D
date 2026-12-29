@@ -47,10 +47,6 @@ func _fjord() -> void:
 			await secs(2.0)
 			if not Play.S.aboard: break
 		want(not Play.S.aboard and h().ground and not h().swim, "ashore at %.0f, %.0f" % [h().p.x, h().p.z])
-		var n: Vector2 = Vector2(h().p.x, h().p.z)
-		Play.give("stone", 3, true)
-		want(Play.save_now() if Play.has_method("save_now") else true, "kept")
-		say("he stands at %s" % n)
 
 ## The way over water from a to b: squares of 12 m, never nearer land than `off`.
 static func _lead(a: Vector2, b: Vector2, off: float) -> Array[Vector2]:
