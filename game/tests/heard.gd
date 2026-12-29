@@ -386,6 +386,8 @@ func _critters() -> void:
 		key(KEY_W, false)
 		await secs(0.2)
 	await heard(["frog", "rat_run", "bats_burst", "step_water"], ["splash"], [], "cave")
+	Cave.leave(true)      # what comes after is out of doors
+	await secs(1.0)
 
 func _storm() -> void:
 	await _hour(13.0)

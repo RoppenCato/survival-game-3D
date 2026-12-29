@@ -166,7 +166,7 @@ Every name with what it is, for the builders: **`docs/state/sound-names.md`**. A
 
 ## Heard in play (G3, 2026-12-28)
 
-`sh studios/sound/tools/heard.sh C:/folder` (nine minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays twenty-five scenes with `game/tests/heard.gd`: shore, wood, a
+`sh studios/sound/tools/heard.sh C:/folder` (about eleven minutes, silent; one scene: `sh tools/play.sh heard tree C:/folder`) plays twenty-five scenes with `game/tests/heard.gd`: shore, wood, a
 felled tree, a boar, the bow, swimming, building, an evening by the fire, a house in the rain, the village, rowing, sailing with a whale below, the cave, a storm, the rite, wolves, the
 start screen, a boar against a tree, the farm's beasts, the wood in snow, the ice, the longest shadow, the rite's layers, and chapter 2's places by day and night with the bell. Each scene says what must be heard, what must not and which music; nothing may be doubled or come oftener in five seconds than `MOST` allows. `heard.txt` is the table: how
 often, how far off, how loud against his own blow. It measures; it cannot say whether a thing is good to hear.
