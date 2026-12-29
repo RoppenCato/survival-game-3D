@@ -4,14 +4,14 @@
 # The places are folders with the owner's process id in them; one whose owner is gone, or older than a quarter of an hour, is free again.
 GATE_AT="${LOCALAPPDATA:-/tmp}/Temp/skargard_places"
 _gate_drop() { [ -n "$_GATE" ] && rm -rf "$_GATE"; _GATE=; }
-_mem() { awk '/MemFree/ {m=$2} /SwapFree/ {s=$2} END {print int(m/1024), int(s/1024)}' /proc/meminfo; }      # megabytes free: of memory, of the page file
+_mem() { powershell -NoProfile -c '$o=Get-CimInstance Win32_OperatingSystem; "{0} {1}" -f [int]($o.FreePhysicalMemory/1KB),[int]($o.FreeVirtualMemory/1KB)' | tr -d '\r'; }      # megabytes free: of memory, and of what Windows can still promise
 gate() {
   [ "$GATE" = 0 ] && return 0
   mkdir -p "$GATE_AT" 2>/dev/null
   _t=0
   while [ $_t -lt ${GATE_WAIT:-900} ]; do
     set -- "$1" $(_mem)
-    if [ "$2" -gt 2500 ] && [ "$3" -gt 4000 ] || [ $_t -gt 600 ]; then
+    if [ "${2:-0}" -gt 2000 ] && [ "${3:-0}" -gt 7000 ] || [ $_t -gt 780 ]; then
       i=1
       while [ $i -le "$1" ]; do
         q="$GATE_AT/$i"
@@ -28,7 +28,7 @@ gate() {
         i=$((i + 1))
       done
     fi
-    sleep 2; _t=$((_t + 2))
+    sleep 4; _t=$((_t + 5))
   done
   echo "GATE: no place in $_t s; going on" >&2
 }
