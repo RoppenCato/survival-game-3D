@@ -302,6 +302,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
+	if e.pressed and Rite.skip(): return
 	if busy():
 		if not e.pressed: Fight.let_go()     # let go while the picture is dark is let go
 		return
@@ -321,6 +322,7 @@ const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
 	var c := e.physical_keycode
+	if e.pressed and not e.echo and Rite.skip() and not KEYS.has(c): return      # any key ends a picture that is held
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and (not busy() or roams()) else 0.0
 		if e.pressed and KEYS[c] in ["w", "s"]:

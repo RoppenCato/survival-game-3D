@@ -257,6 +257,7 @@ static func tick(dt: float, jump := false) -> void:
 	now.star = hour / 24.0 * TAU + _stars
 	now.hour = hour
 	if under: Cave.shade(now)
+	else: Rite.shade(now)
 	it._shine(dt, jump)
 	Ice.tick(dt, jump)
 	if is_instance_valid(Small.spring): Small.spring.visible = now.spring > 0.0

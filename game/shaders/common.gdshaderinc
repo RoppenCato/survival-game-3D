@@ -61,3 +61,6 @@ vec3 sunOn(vec3 p){ return uCvK.x>0.?uSunI*sunUnder(p):sunAt(p.xz); }
 vec3 onBoard(vec3 e,vec3 a,vec3 n,uint layers){ return layers==262144u?mix(e,a/PI*(mix(vec3(.55,.52,.40),vec3(.70,.84,1.06),n.y*.5+.5)+vec3(1.75,1.55,1.25)*toon(dot(n,normalize(vec3(-.50,.62,.60))))),uNight*step(uCvK.x,0.)):e; }
 /* the light that is not the sun's, out of doors or under the ground */
 vec3 skyAt(vec3 a,vec3 p,vec3 n){ if(uCvK.x>0.){ vec3 from; float day=dayUnder(p,n,from); return underLight(a,p,n,day,1.); } return skyLight(a,n)*nearNight(p); }
+/* four round places where the grass is short or gone (src/rite.gd): x, z, how wide, how much of it is gone */
+global uniform mat4 uBare;
+float bareAt(vec2 p){ if(uBare[0].z<=0.) return 1.; float k=1., w=(textureLod(uN,p*.31,0.).r-.5)*1.4; for(int i=0;i<4;i++) if(uBare[i].z>0.) k*=1.-uBare[i].w*(1.-smoothstep(uBare[i].z*.62,uBare[i].z,distance(p,uBare[i].xy)+w*uBare[i].z*.35)); return k; }
