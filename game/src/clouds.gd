@@ -16,7 +16,7 @@ const FLATS := [11, 12, 15]
 const SCUDS := [13, 14]
 ## The day's own sky, one after the other: n how many low clouds, s how big, t how tall, g how many of them great; b, bh the far banks, how many and how high; hi, ma the long strokes and the dabs high up.
 const DAYS := [{"n": 17.0, "s": 1.95, "t": 1.05, "g": 0.75, "b": 0.75, "bh": 0.85, "hi": 0.34, "ma": 0.0}, {"n": 58.0, "s": 0.92, "t": 0.95, "g": 0.12, "b": 0.55, "bh": 0.8, "hi": 0.20, "ma": 0.0},
-	{"n": 9.0, "s": 0.95, "t": 0.85, "g": 0.0, "b": 0.5, "bh": 0.7, "hi": 1.00, "ma": 0.0}, {"n": 5.0, "s": 1.1, "t": 0.9, "g": 0.4, "b": 1.0, "bh": 1.25, "hi": 0.10, "ma": 0.0},
+	{"n": 9.0, "s": 0.95, "t": 0.85, "g": 0.0, "b": 0.5, "bh": 0.7, "hi": 0.86, "ma": 0.0}, {"n": 5.0, "s": 1.1, "t": 0.9, "g": 0.4, "b": 1.0, "bh": 1.25, "hi": 0.10, "ma": 0.0},
 	{"n": 24.0, "s": 1.45, "t": 1.05, "g": 0.45, "b": 0.7, "bh": 0.9, "hi": 0.42, "ma": 0.45}, {"n": 8.0, "s": 0.95, "t": 0.8, "g": 0.0, "b": 0.6, "bh": 0.8, "hi": 0.24, "ma": 1.0},
 	{"n": 5.0, "s": 0.8, "t": 0.8, "g": 0.0, "b": 0.35, "bh": 0.6, "hi": 0.58, "ma": 0.0}]
 ## The colours of the clouds by the hour: lit, body, underside, on the sun's side of the sky and across from it; and the slate of a closed sky, which is its own and not the sunset's.
@@ -241,7 +241,9 @@ func _tick(dt: float, s: Dictionary) -> void:
 	give("uSd", s.sun)
 	var fresh: float = clampf(_relay, 0.0, 1.0)      # with a new day the high ones thin out, and others come
 	var few: float = minf(1.0, 0.40 + 0.60 * Waters.it.get("fair", 1.0))      # over the north's long dusk no more than some
-	give("uHk", Vector2(F.hi * (1.0 - 0.35 * s.night), F.ma * (1.0 - 0.5 * s.night)) * few * (1.0 - away) * fresh * fresh * (3.0 - 2.0 * fresh))
+	var now := Sky3.now
+	few *= 1.0 - Sky3.ss(0.0, 0.55, maxf(maxf(now.mist, now.dim), maxf(now.rain, now.snow)))      # and none in mist, rain and storm
+	give("uHk", Vector2(F.hi * (1.0 - 0.72 * s.night), F.ma * (1.0 - 0.6 * s.night)) * few * (1.0 - away) * fresh * fresh * (3.0 - 2.0 * fresh))
 	give("uHo", Vector3(fposmod(_day * 7.13, 23.0), fposmod(_day * 4.37, 19.0), 0.55 * sin(_day * 2.4)))
 	_owed += dt
 	_turn -= 1

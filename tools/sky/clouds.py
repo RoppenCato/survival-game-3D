@@ -1,7 +1,7 @@
 """The clouds with a shape, worked out as real bodies of mist and not painted: heaps of puffs, a flat ragged underside, wisps where they come apart; and the light that falls into each from six sides
 (right, left, above, below, from behind, from before), so that the same picture is right at every hour, with the sun before him, behind the cloud or down at the sea. Our own, nothing taken from anywhere.
 
-  python tools/sky/clouds.py [out folder] [which,which] [scale 1 or 0.5]        about five minutes for all sixteen, three at a time; needs numpy and Pillow
+  python tools/sky/clouds.py [out folder or -] [which,which] [scale 1 or 0.5]        some two minutes for all sixteen, four at a time; with some named the others stay as they are; needs numpy and Pillow
   -> game/sky/clouds_a.png  red: lit from the right, green: from the left, blue: from above, alpha: how thick
      game/sky/clouds_b.png  red: from below, green: from behind, blue: from before, alpha: how deep in the cloud one looks (0 at its thin edges)
      game/sky/clouds.json   where each lies in the sheets
@@ -69,7 +69,7 @@ def balls(kind, seed, wide, high, heads):
     hx = np.sort(R.uniform(-.62, .62, heads)) * wide if heads > 2 else np.array([-.28, .24]) * wide * R.uniform(.7, 1.2, 2)
     hh = R.uniform(.50, 1., heads); hh[R.integers(heads)] = 1.
     hw = R.uniform(.13, .30, heads) * (1.35 if kind in ('heap', 'small', 'tower') else 1.) * wide
-    def top(x): return high * np.max(hh * np.maximum(np.exp(-((x - hx) / hw) ** 2), .15 * np.exp(-((x - hx) / (hw * 2.4)) ** 2))) * np.clip((wide - abs(x)) / (.22 * wide), 0, 1) ** .5
+    def top(x): return high * np.max(hh * np.maximum(np.exp(-((x - hx) / hw) ** 2), .15 * np.exp(-((x - hx) / (hw * 2.4)) ** 2))) * (np.clip((wide - abs(x)) / (.62 * wide), 0, 1) ** .9 if kind == 'bank' else np.clip((wide - abs(x)) / (.22 * wide), 0, 1) ** .5)      # a bank runs out to both sides, or it ends like a wall
     L = []
     n = {'heap': 26, 'tower': 26, 'small': 18, 'bank': 44, 'flat': 40, 'rag': 18}[kind]
     for _ in range(n * 9):
@@ -174,7 +174,7 @@ def boxes(A):
     for n in range(16):
         a = A[n // 4 * h:n // 4 * h + h, n % 4 * w:n % 4 * w + w, 3] > 7
         if not a.any(): o.append([n % 4 * w, n // 4 * h, w, h]); continue
-        ys = np.where(a.sum(1) > w * .012)[0]; xs = np.where(a.sum(0) > h * .012)[0]
+        ys = np.where(a.sum(1) > 2)[0]; xs = np.where(a.sum(0) > 3)[0]
         o.append([int(n % 4 * w + xs[0]), int(n // 4 * h + ys[0]), int(xs[-1] - xs[0] + 1), int(ys[-1] - ys[0] + 1)])
     return o
 
@@ -194,6 +194,7 @@ if __name__ == '__main__':
     k = float(sys.argv[3]) if len(sys.argv) > 3 else 1.
     w, h, d = int(W * k), int(H * k), int(D * k)
     A = np.zeros((h * 4, w * 4, 4), np.uint8); B = A.copy()
+    if len(which) < 16 and k == 1 and os.path.exists(os.path.join(out, 'clouds_a.png')): A, B = (np.array(Image.open(os.path.join(out, 'clouds_%s.png' % q))) for q in 'ab')      # a few made anew among the others
     with Pool(int(os.environ.get("N", 4))) as p:      # some 2.5 GB of memory each at full size
         for n, L, a, deep in p.imap_unordered(one, [(n, w, h, d) for n in which]):
             y, x = n // 4 * h, n % 4 * w

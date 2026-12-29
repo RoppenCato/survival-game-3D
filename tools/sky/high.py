@@ -1,4 +1,4 @@
-"""The clouds high up, one sheet that joins at its edges (1024 by 1024): python tools/sky/high.py [out folder], some ten seconds; needs numpy and Pillow. Our own, nothing taken from anywhere.
+"""The clouds high up, one sheet that joins at its edges (1024 by 1024): python tools/sky/high.py [out folder], some forty seconds; needs numpy and Pillow. Our own, nothing taken from anywhere.
   -> game/sky/high.png  red: mares' tails, combed out by the wind and bent; green: flocks of small clouds in ranks; blue: broad soft patches, that say where there is anything; alpha: a thin veil"""
 import sys, os
 import numpy as np
@@ -20,7 +20,7 @@ def at(g, x, y):
 ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 Y, X = np.mgrid[0:N, 0:N].astype(F)
 # the wind up there: mostly one way, in long bends
-turn = (cloudy(1, 3, 1.4) - .5) * .95 + (cloudy(3, 7, 1.6) - .5) * .30
+turn = (cloudy(1, 3, 1.4) - .5) * 1.7 + (cloudy(3, 6, 1.8) - .5) * .55
 ux, uy = np.cos(turn), np.sin(turn)
 def comb(g, long, k):
     """Each bit drawn out down the wind, thinning as it goes; its end sinks and lags behind, so that it hooks."""
@@ -29,8 +29,8 @@ def comb(g, long, k):
         o += at(g, x, y) * q; w += q; q *= k
         a, b = at(ux, x, y), at(uy, x, y); x -= a * 2.4; y -= b * 2.4 + 1.1 * (i / long) ** 2.5
     return o / w
-seed = ss(.60, .92, cloudy(18, 120, .9)) * ss(.42, .72, cloudy(3, 10, 1.))
-tails = .6 * comb(seed, 130, .985) + .4 * comb(ss(.55, .95, cloudy(9, 50, 1.)) * ss(.40, .75, cloudy(2, 8, 1.)), 150, .99); fine = comb(cloudy(40, 220, .5), 60, .98)
+seed = ss(.60, .92, cloudy(18, 120, .9)) * ss(.62, .86, cloudy(4, 13, 1.))
+tails = .6 * comb(seed, 70, .97) + .4 * comb(ss(.55, .95, cloudy(9, 50, 1.)) * ss(.62, .88, cloudy(4, 12, 1.)), 85, .975); fine = comb(cloudy(40, 220, .5), 50, .98)
 fine = (fine - fine.mean()) / fine.std()
 tails = tails / np.percentile(tails, 99.3)
 tails = np.clip(tails * (1 + .20 * fine), 0, 1) ** 1.15
