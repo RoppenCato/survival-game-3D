@@ -1,0 +1,107 @@
+class_name Garb
+extends RefCounted
+## What is worn since chapter 2 (Robin, 2026-12-29: "Make new armor and weapons"): which meshes of game/models/armoury.glb each thing is, what lies under it, what can be dyed and in what colours,
+## and how whole men are dressed by a name (`look`): guards, raiders, a jarl, fellows. The things themselves and their numbers are in Goods; docs/state/arms.md has the tables.
+## The rule of it is the design's: what he wears gives something (softer blows, a blow in ten turned by a helm, warmth), and takes neither breath nor speed. Only mail is heard further when he sneaks.
+
+## on: its meshes; off: what of the older clothes is under it and not drawn; dye: the mesh that takes a dye, and the colour it has until he chooses another
+const PIECE := {
+	"ironCap": {"on": ["ironCap"], "helm": true}, "nasalHelm": {"on": ["nasalHelm"], "helm": true}, "spectacleHelm": {"on": ["spectacleHelm"], "helm": true},
+	"crestedHelm": {"on": ["crestedHelm"], "helm": true}, "jarlHelm": {"on": ["jarlHelm"], "helm": true},
+	"woolHood": {"on": ["woolHood", "woolHood_trim"], "tuck": true, "dye": ["woolHood", "madder"]}, "reindeerHood": {"on": ["reindeerHood"], "tuck": true},
+	"paddedCoat": {"on": ["paddedCoat", "paddedCoat_trim"], "dye": ["paddedCoat", "linen"]}, "lamellarCoat": {"on": ["lamellarCoat", "lamellarCoat_trim"], "dye": ["lamellarCoat", "slate"]},
+	"mailShirt": {"on": ["mailShirt", "mailShirt_trim"], "dye": ["mailShirt", "moss"], "clinks": 1.25}, "mailCoat": {"on": ["mailCoat", "mailCoat_trim"], "dye": ["mailCoat", "woad"], "clinks": 1.35},
+	"jarlCoat": {"on": ["jarlCoat"], "clinks": 1.35}, "reindeerCoat": {"on": ["reindeerCoat"]}, "trollCoat": {"on": ["trollCoat"]},
+	"boundLegs": {"on": ["boundLegs", "boundLegs_trim"], "dye": ["boundLegs", "walnut"]}, "highBoots": {"on": ["highBoots"]}, "furBoots": {"on": ["furBoots"]},
+	"bracers": {"on": ["bracers"]}, "furGloves": {"on": ["furCuffs"], "glove": "7a6248"},
+	"woolCloak": {"on": ["woolCloak", "woolCloak_trim"], "dye": ["woolCloak", "woad"]}, "jarlCloak": {"on": ["jarlCloak"]}}
+
+## The dyer's colours: what was had in the north from roots, leaves, lichen and bark. Laid over cloth painted pale.
+const DYES := {"linen": ["Undyed", "c9b48c"], "madder": ["Madder red", "8c3a2c"], "woad": ["Woad blue", "3f6d8a"], "weld": ["Weld yellow", "c39a3e"], "moss": ["Moss green", "6f7f44"],
+	"walnut": ["Walnut brown", "7a6a55"], "slate": ["Slate blue", "5c6f84"], "heather": ["Heather", "7c5a72"], "soot": ["Soot", "4a4742"], "chalk": ["Bleached", "ded5bf"]}
+
+static func dyed(it: String) -> String:
+	var D: Array = PIECE.get(it, {}).get("dye", [])
+	return Play.S.get("dye", {}).get(it, D[1]) if D else ""
+
+static func can_dye(it: Variant) -> bool: return it != null and PIECE.get(it, {}).has("dye")
+
+static func colour(d: String) -> Color: return Color(DYES.get(d, DYES.linen)[1])
+
+## All that he wears together: `what` as a thing in Goods has it (wear, warm).
+static func sum(what: String) -> float:
+	var n := 0.0
+	for g: String in UiBag.SIDES:
+		var it: Variant = Play.S.gear.get(g)
+		if it: n += Play.ITEM.get(it, {}).get(what, 0.0)
+	return n
+
+const MOST := 0.72           ## no armour takes more than this off a blow
+
+static func worn() -> float: return minf(MOST, sum("wear"))
+
+## How warm he is dressed: 0 in rags or leather, some 4 in the north's furs from head to foot. What the cold takes is less by it, to a third at the least; and cold ground gives him his breath back quicker.
+static func warmth() -> float: return sum("warm")
+
+static func cold(n: float) -> float: return n * maxf(0.34, 1.0 - warmth() * 0.17)
+
+## How much further he is heard when he sneaks.
+static func clinks() -> float: return PIECE.get(Play.S.gear.get("tunic"), {}).get("clinks", 1.0)
+
+const TURNS := 0.1           ## so often a helm turns a blow aside
+const GLANCE := 0.35         ## and so much of it is felt then
+
+static func helm_on() -> bool: return PIECE.get(Play.S.gear.get("hood"), {}).has("helm")
+
+# ---------------------------------------------------------------- whole men
+
+const HEADS := ["head_m1", "head_m3", "head_m4", "head_m2"]
+const PLAIN := {"tunicA": ["tunicA", "tunicA_trim", "tunicA_shift"], "tunicB": ["tunicB", "tunicB_trim", "tunicB_shift"], "legs": ["trousers"], "boots": ["boots"], "arms": ["arms"], "cloak": ["cloak", "cloak_trim"]}
+
+## name: a man is one of its ways of dressing, by his number. w: what he wears (names of PIECE or PLAIN), c: the colours his coat may have, k: those of his cloak or hood
+const MEN := {
+	# the south: a jarl's household in his blue and his red, town guards in quilted linen, their captain in long mail
+	"guard": [{"w": ["paddedCoat", "ironCap", "boundLegs", "highBoots"], "c": ["linen", "chalk"]}, {"w": ["paddedCoat", "woolHood", "boundLegs", "boots"], "c": ["linen", "slate"], "k": ["woad", "slate"]}, {"w": ["lamellarCoat", "ironCap", "boundLegs", "highBoots"], "c": ["slate", "woad"]}],
+	"spearguard": [{"w": ["mailShirt", "ironCap", "boundLegs", "highBoots"], "c": ["woad", "slate"]}, {"w": ["paddedCoat", "nasalHelm", "boundLegs", "highBoots"], "c": ["linen", "slate"]}],
+	"housecarl": [{"w": ["mailCoat", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["madder", "woad"]}, {"w": ["mailCoat", "spectacleHelm", "boundLegs", "highBoots", "woolCloak"], "c": ["woad", "madder"], "k": ["madder", "woad"]}],
+	"jarl": [{"w": ["jarlCoat", "jarlHelm", "jarlCloak", "boundLegs", "highBoots"]}],
+	# who comes in ships
+	"raider": [{"w": ["lamellarCoat", "boundLegs", "boots"], "c": ["walnut", "soot"]}, {"w": ["paddedCoat", "ironCap", "boundLegs", "boots"], "c": ["walnut", "weld"]}, {"w": ["tunicB", "ironCap", "boundLegs", "boots", "bracers"], "c": ["madder", "moss"]}, {"w": ["tunicB", "woolHood", "boundLegs", "boots"], "c": ["walnut", "slate"], "k": ["soot", "moss"]}],
+	"reaver": [{"w": ["mailShirt", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["madder", "soot"]}, {"w": ["lamellarCoat", "spectacleHelm", "boundLegs", "highBoots"], "c": ["soot", "madder"]}],
+	"captain": [{"w": ["mailCoat", "spectacleHelm", "woolCloak", "boundLegs", "highBoots"], "c": ["madder"], "k": ["soot"]}],
+	"bowman": [{"w": ["tunicA", "woolHood", "boundLegs", "boots", "bracers"], "c": ["moss", "walnut"], "k": ["moss", "madder", "slate"]}],
+	# the north's people
+	"northman": [{"w": ["reindeerCoat", "reindeerHood", "boundLegs", "furBoots"]}, {"w": ["reindeerCoat", "woolHood", "boundLegs", "furBoots"], "k": ["woad", "madder"]}],
+	"trollvin": [{"w": ["trollCoat", "boundLegs", "furBoots"]}, {"w": ["trollCoat", "reindeerHood", "boundLegs", "furBoots"]}],
+	# his own
+	"fellow": [{"w": ["tunicB", "boundLegs", "boots", "bracers"], "c": ["woad", "madder", "moss", "weld"]}, {"w": ["paddedCoat", "boundLegs", "boots"], "c": ["linen", "slate"]}, {"w": ["tunicA", "woolCloak", "boundLegs", "boots"], "c": ["walnut", "chalk"], "k": ["slate", "moss"]}],
+	"fellow2": [{"w": ["paddedCoat", "ironCap", "boundLegs", "highBoots"], "c": ["linen", "slate", "madder"]}, {"w": ["lamellarCoat", "ironCap", "boundLegs", "highBoots", "bracers"], "c": ["woad", "moss"]}],
+	"fellow3": [{"w": ["mailShirt", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["woad", "madder", "moss"]}, {"w": ["mailCoat", "ironCap", "boundLegs", "highBoots"], "c": ["slate", "weld"]}]}
+
+## A man of a name for Fig.person (and Beasts.make's "look"), `i` which of them; `head` when he has one of his own ("head_gorm"). What he bears is not in it.
+static func look(name: String, i := 0, head := "") -> Dictionary:
+	i = absi(i)
+	var ways: Array = MEN.get(name, MEN.raider)
+	return dressed(ways[i % ways.size()], i / ways.size() + i, head if head else HEADS[(i * 3 + 1) % 4])
+
+## One way of dressing made into meshes and their colours. Hair does not go under a helm or a hood.
+static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
+	var wear := [head]
+	var tint := {}
+	var hair := true
+	for p: String in m.w:
+		if PIECE.has(p):
+			var P: Dictionary = PIECE[p]
+			wear.append_array(P.on)
+			if P.has("helm") or P.has("tuck"): hair = false
+			if P.has("dye"):
+				var from: Array = m.get("k" if p in ["woolHood", "woolCloak"] else "c", []) if p != "boundLegs" else ["walnut", "soot", "linen"]
+				tint[P.dye[0]] = colour(from[i % from.size()] if from else P.dye[1])
+		else:
+			wear.append_array(PLAIN[p])
+			if p.begins_with("tunic"):
+				var c: Array = m.get("c", ["walnut"])
+				tint[p] = colour(c[i % c.size()])
+	if hair: wear.append(head + "_hair")
+	if not "arms" in wear: wear.append("arms")
+	return {"wear": wear, "tint": tint, "tall": 0.98 + (i % 4) * 0.015}

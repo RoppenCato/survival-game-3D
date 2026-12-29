@@ -81,6 +81,14 @@ static func src(file: String) -> Src:
 		s.clips[k] = c
 	root.free()
 	if s.at.has("Hips"): _hands(s)
+	if s.at.has("Hips") and not s.at.has("lapL"):      # the hero's own skirts do without; a coat of the armoury's has them
+		for n: String in ["lapL", "lapR", "tailL", "tailR"]:
+			var up_: int = s.at["LeftUpLeg" if n.ends_with("L") else "RightUpLeg"]
+			s.at[n] = s.bones.size()
+			s.bones.append(n)
+			s.par.append(up_)
+			s.rest.append(Transform3D())
+			s.whole.append(s.whole[up_])
 	if s.at.has("lapL"):
 		for n: String in ["lapL", "lapR", "tailL", "tailR"]: s.lap.append(s.at[n])
 		for i: int in [1, 5]: s.thigh.append(s.rest[i].basis.get_rotation_quaternion())
@@ -172,15 +180,41 @@ func _build(s: Src, wear: Array) -> void:
 	add_child(sk)
 	for i in s.own: q.append(s.rest[i].basis.get_rotation_quaternion())
 	at = s.rest[s.root].origin
-	for n: String in wear: put_on(n, s)
+	for n: String in wear: put_on(n)
 	low = Layer.new(s, 0, s.own)
 
-## Another mesh of his own file, or of one with the same bones (the wardrobe's).
-func put_on(n: String, from: Src = S) -> MeshInstance3D:
+## The files whose clothes anybody of people's bones may wear.
+const CLOTHES := ["armoury", "wardrobe", "people"]
+
+## Whose mesh that is: his own file's, or one of the clothes'.
+static func whose(n: String, s: Src) -> Src:
+	if s.meshes.has(n) or not s.at.has("Hips"): return s
+	for f: String in CLOTHES: if has(f) and src(f).meshes.has(n): return src(f)
+	return s
+
+static var _bound := {}
+## A skin made for one figure's bones, on another's: every bone by its name; what it lacks (a cape's chain) is held by the nearest bone above that it has. As both stand at rest the mesh lies the same.
+static func bound(from: Src, to: Src) -> Skin:
+	if from == to: return from.skin
+	var k := from.name + ">" + to.name
+	if _bound.has(k): return _bound[k]
+	var o := Skin.new()
+	for i in from.skin.get_bind_count():
+		var b := from.skin.get_bind_bone(i)
+		var here := from.whole[b] * from.skin.get_bind_pose(i)
+		while b > 0 and not to.at.has(from.bones[b]): b = from.par[b]
+		var t: int = to.at.get(from.bones[b], 0)
+		o.add_bind(t, to.whole[t].affine_inverse() * here)
+	_bound[k] = o
+	return o
+
+## Another mesh of his own file, or of the clothes that anybody may wear.
+func put_on(n: String, from: Src = null) -> MeshInstance3D:
+	if from == null: from = whose(n, S)
 	if parts.has(n) or not from.meshes.has(n): return parts.get(n)
 	var m := MeshInstance3D.new()
 	m.mesh = from.meshes[n]
-	m.skin = from.skin
+	m.skin = bound(from, S)
 	m.material_override = material()
 	sk.add_child(m)
 	m.skeleton = NodePath("..")

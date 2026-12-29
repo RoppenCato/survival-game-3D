@@ -10,6 +10,9 @@ extends Node3D
 ##   hold=ironSword,roundShield_3   in his right hand and on his arm
 ##   rack="ironSword,raidAxe:1;shield"   things instead of figures, hung in a row, a semicolon for the next row; ":1" the far shape; wide=0.3 between them, tall=1.6 a row, turn=0.5 how far round, face=1 shields: their faces to the eye
 
+##   line="hero:body,face,tunic,trousers,shoes,armL,armR,ironCap@run:0.3;man:mail,helm@idle"   dressed figures side by side in one picture (who:what he wears@movement:where in it), as line.jpg;
+##        low=0 high=1.95 the height that fills it, wide=1.0 between them, turn=0.5,3.1 a row for each such turn, tint=mesh:colour,..   hold= as above
+
 const VIEWS := {"front": [0.0, 0.06, 0.0], "side": [PI / 2, 0.05, 0.0], "left": [-PI / 2, 0.05, 0.0], "back": [PI, 0.06, 0.0], "three": [0.75, 0.14, 0.0], "top": [0.6, 1.3, 0.0], "eye": [PI, 0.16, 5.6], "close": [0.5, 0.05, -1.0]}
 const GROUND := 80.0
 
@@ -70,7 +73,9 @@ func make(who: String) -> Fig:
 	var w := who.split(":")
 	var file: String = "people" if w[0] in ["man", "woman"] else w[0]
 	if not DRESS.has(w[0]): return Fig.beast(file)
-	var f := Fig.person({"file": file, "wear": Array(w[1].split(",")) if w.size() > 1 else DRESS[w[0]]})
+	var wear: Array = Array(w[1].split(",")) if w.size() > 1 else DRESS[w[0]]
+	if file == "hero" and wear.any(func(n: String) -> bool: return n.ends_with("Helm") or n == "ironCap"): wear = wear.map(func(n: String) -> String: return n + "_helm" if n in ["body", "face"] else n)
+	var f := Fig.person({"file": file, "wear": wear})
 	var h: PackedStringArray = a.get("hold", "").split(",", false)
 	if h.size(): f.hold("R", h[0])
 	if h.size() > 1: f.hold("arm", h[1])
@@ -110,7 +115,54 @@ func rack() -> void:
 	get_viewport().get_texture().get_image().save_jpg(file, 0.92)
 	print(file)
 
+## Dressed figures in a row, a row for each side they are seen from.
+func line() -> void:
+	var L: PackedStringArray = a.line.split(";", false)
+	var turns: PackedStringArray = a.get("turn", "0.45").split(",")
+	var low := float(a.get("low", "-0.03"))
+	var tall := float(a.get("high", "1.98")) - low
+	var wide := float(a.get("wide", "1.0"))
+	var s := get_viewport().get_visible_rect().size
+	main.cam.fov = 20.0
+	var all: Image
+	for r in turns.size():
+		var F: Array[Fig] = []
+		for i in L.size():
+			var w := L[i].split("@")
+			var f := make(w[0])
+			add_child(f)
+			f.position = Vector3((i - (L.size() - 1) / 2.0) * wide, GROUND, 0)
+			f.rotation.y = float(turns[r])
+			for t: String in a.get("tint", "").split(",", false): f.tint(t.get_slice(":", 0), Color(t.get_slice(":", 1)))
+			var c := (w[1] if w.size() > 1 else "idle:0.2").split(":")
+			f.play_at(c[0], float(c[1]) if c.size() > 1 else 0.0, 0.001)
+			f.tick(0.1)
+			F.append(f)
+		var cut := s.x * tall / (L.size() * wide)        # so many dots high is a row
+		cut = minf(cut, s.y)
+		var d := tall * (s.y / cut) * 0.5 / tan(deg_to_rad(10.0))
+		var mid := Vector3(0, GROUND + low + tall * 0.5, 0)
+		main.cam.look_at_from_position(mid + Vector3(0, d * 0.05, d), mid)
+		Fig.look_from(main.cam.global_transform)
+		RenderingServer.global_shader_parameter_set("uHero", mid)
+		main.light_up()
+		for k in 4: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.convert(Image.FORMAT_RGB8)
+		var hc := int(cut * im.get_height() / s.y)
+		if all == null: all = Image.create(im.get_width(), hc * turns.size(), false, Image.FORMAT_RGB8)
+		all.blit_rect(im, Rect2i(0, int((im.get_height() - hc) / 2.0), im.get_width(), hc), Vector2i(0, hc * r))
+		for f in F: f.free()
+	var file: String = a.get("out", "build") + "/line.jpg"
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+	all.save_jpg(file, 0.93)
+	print(file)
+
 func _go() -> void:
+	if a.has("line"):
+		await line()
+		return
 	if a.has("rack"):
 		await rack()
 		return

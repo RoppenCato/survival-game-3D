@@ -135,7 +135,7 @@ func start(_things: Things, at_: Vector3) -> void:
 	add_child(fig)
 	fig.top_level = true
 	var cloth := Fig.src("wardrobe")
-	for n: String in fig.S.meshes: fig.put_on(n)
+	for n: String in fig.S.meshes: fig.put_on(n, fig.S)
 	for n: String in cloth.meshes: fig.put_on(n, cloth)
 	for n: String in ["R", "L", "arm"]: fig.place(n)
 	body = Body.new(fig)
