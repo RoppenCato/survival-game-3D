@@ -920,7 +920,7 @@ static func what(add: Callable, p: Vector3) -> void:
 	if not ready(): return
 	for s in up:
 		var d := _far(s.at, p)
-		if d < REACH: add.call("Take " + str(Runes.DEF[s.id].n).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
+		if d < REACH: add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
 
 static var _flow := -1.0         ## seconds since the blood began to go out of a stone into his hand
 static var _from: Stone

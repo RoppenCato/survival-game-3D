@@ -316,7 +316,7 @@ func _paint_sheet(c: Control) -> void:
 		return
 	var words_ := Text.file("ui")
 	var D: Dictionary = Runes.DEF.get(pick, {"n": words_["rune." + pick], "x": words_["rune.%s.gives" % pick]} if crown else {})
-	UiLook.write(c, D.n, Vector2(x, y + 246.0), 27, UiLook.INK, UiLook.bold)
+	UiLook.write(c, D.n if crown else Runes.called(pick), Vector2(x, y + 246.0), 27, UiLook.INK, UiLook.bold)
 	var now := crown or sits(place) == pick and _filling.is_empty()
 	if now and mode != "try": UiLook.write(c, "awake", Vector2(x + w, y + 245.0), 20, UiLook.RUBRIC, UiLook.italic, 1.0)
 	var top := y + 262.0
@@ -348,6 +348,10 @@ func _paint_sheet(c: Control) -> void:
 		var u := Runes.grown(pick)
 		c.draw_line(Vector2(x, top), Vector2(x + w, top), Color(UiLook.SOFT, 0.30), 4.0, true)
 		if u > 0.01: c.draw_line(Vector2(x, top), Vector2(x + w * u, top), UiLook.RUBRIC, 4.0, true)
+	# what folk tell of it, at the foot of the sheet, if there is room for it
+	var told := UiLook.evenly(Runes.tale(pick), w - 30.0, 18, UiLook.italic) if Runes.tale(pick) else []
+	var foot := r.end.y - 76.0 - 23.0 * (told.size() - 1)
+	if foot > top + 34.0: for i in told.size(): UiLook.write(c, told[i], Vector2(x + w / 2.0, foot + 23.0 * i), 18, UiLook.SOFT, UiLook.italic, 0.5)
 	if mode != "try" and not now and _filling.is_empty() and not _wake.visible:
 		UiLook.write(c, "Asleep. Your blood wakes it, at your altar.", Vector2(x + w / 2.0, r.end.y - 38.0), 18, UiLook.SOFT, UiLook.italic, 0.5)
 

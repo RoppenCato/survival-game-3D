@@ -1,5 +1,6 @@
 extends "res://tests/runes_test.gd"
-## The runes that need more than the ring to be seen, one moment after another on a sheet:   W=1600 H=900 GODOT="--fixed-fps 60" sh tools/run.sh bot=runes_look out=C:/folder [only=goat,seal,landing,sight,tracker,archer,unfallen,hare,shapes] [age=0]
+## The runes that need more than the ring to be seen, one moment after another on a sheet:   W=1600 H=900 GODOT="--fixed-fps 60" sh tools/run.sh bot=runes_look out=C:/folder [only=goat,seal,landing,sight,tracker,archer,unfallen,hare,moves] [age=0]
+## only=moves rune=whirl,rain,pin: any of the blows and shots in the ring
 
 func _ready() -> void:
 	if not Main.it.args.has("only"): Main.it.args.only = "goat,seal,landing,sight,tracker,archer,unfallen,hare"
@@ -133,3 +134,38 @@ func _hare() -> void:
 	Fight.dash()
 	await film("hare", 8, 7, 700, 700, 60)
 	main.hands.k.w = 0.0
+
+func _moves() -> void:
+	for id: String in str(main.args.get("rune", "whirl,reaper,thor,rain,pin,homing")).split(","):
+		var slot: String = Runes.DEF[id].slot
+		var bow := slot == "shot" and id != "homing"
+		await _bare(id, ["elmBow" if bow else "throwAxe" if slot == "shot" else "ironSword"], slot == "guard")
+		var far := 9.0 if slot == "shot" else 6.0 if id in ["hook", "cast", "ram", "hawk"] else 1.8
+		var a := post("farmer", far)
+		more("farmer", 1.5, far + 0.4)
+		more("farmer", -1.7, far + 1.2)
+		await step(5)
+		_look_at(a)
+		main.view.pitch = 0.32
+		if slot == "shot":
+			Fight.guard(bow)
+			await step(110 if bow else 2)
+			_look_at(a)
+			main.view.pitch += 0.02
+			Fight.press(true)
+			Fight.press(false)
+			await step(22)
+		elif slot == "heavy":
+			Fight.press(true)
+			await step(48)
+			Fight.press(false)
+			await step(4)
+		else:
+			Fight.guard(true)
+			await step(12)
+			Fight.press(true)
+			Fight.press(false)
+			await step(6)
+		await film("move_" + id, 8, 5, 800, 700)
+		Fight.guard(false)
+		await step(60)

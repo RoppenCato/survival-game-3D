@@ -179,13 +179,17 @@ static func bind(id: String) -> void:
 	if DEF[id].slot in MOVES and Play.S.bound.get(DEF[id].slot) != id: Play.S.blood[DEF[id].slot] = 0.0
 	Play.S.bound[DEF[id].slot] = id
 
+## What a rune is called and what folk tell of it: as Lorne, LD has written it (game/text/runes.json, {id: {name, tale}}), else the name that stands here and no tale.
+static func called(id: String) -> String: return Text.file("runes").get(id, {}).get("name", DEF[id].n if DEF.has(id) else id)
+static func tale(id: String) -> String: return Text.file("runes").get(id, {}).get("tale", "")
+
 ## For the book: [{id, n, x, slot, on}], the gifts first.
 static func list() -> Array:
 	var o := []
 	if Play.S.runes.has("ar"): o.append({"id": "ar", "n": "Ár", "x": Text.file("ui")["rune.ar.gives"], "slot": "", "on": true})
 	if Play.S.runes.has("strong"): o.append({"id": "strong", "n": Text.file("ui")["rune.strong"], "x": Text.file("ui")["rune.strong.gives"], "slot": "", "on": true})
 	for id: String in Play.S.lib:
-		if DEF.has(id): o.append({"id": id, "n": DEF[id].n, "x": DEF[id].x, "slot": DEF[id].slot, "on": on(id)})
+		if DEF.has(id): o.append({"id": id, "n": called(id), "x": DEF[id].x, "slot": DEF[id].slot, "on": on(id)})
 	return o
 
 # ---- what they do, asked by the systems they change ----
@@ -300,7 +304,7 @@ static func what(add: Callable, p: Vector3) -> void:
 			var bound := on(q[0])
 			var go := func(): pass
 			if not bound: go = _wake.bind(q)
-			add.call(str(DEF[q[0]].n) if bound else "Wake " + str(DEF[q[0]].n).replace("The ", "the "), q[2].x, q[2].y + 0.95, q[2].z, 0.2 + _far(q[2], p), go, {"sub": DEF[q[0]].x, "dull": bound})
+			add.call(called(q[0]) if bound else "Wake " + called(q[0]).replace("The ", "the "), q[2].x, q[2].y + 0.95, q[2].z, 0.2 + _far(q[2], p), go, {"sub": DEF[q[0]].x, "dull": bound})
 
 # ---- the rite ----
 
@@ -343,7 +347,7 @@ static func _took(id: String) -> void:
 	if id:
 		give(id)
 		Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 0.8, "hit": 0.5, "root": true})
-		Play.later(6.4, func(): UI.card(DEF[id].n, DEF[id].x))      # when the others lie in pieces and it is still
+		Play.later(6.4, func(): UI.card(called(id), DEF[id].x))      # when the others lie in pieces and it is still
 	Play.did("rite:own")
 	Play.save()
 
@@ -357,7 +361,7 @@ static func _wake(q: Array) -> void:
 		Snd.say("drip", 6.0)
 		Bits.burst("blood", q[2] + Vector3(0, 0.6, 0), 10, 0.3)
 		_sig = ""
-		UI.card(DEF[q[0]].n, DEF[q[0]].x)
+		UI.card(called(q[0]), DEF[q[0]].x)
 		Play.save()})
 
 ## They stand in bows behind the altar, those that are awake red with blood.
@@ -407,7 +411,7 @@ static func _tell(dt: float) -> void:
 	var q: Array = _grown.pop_front()
 	_calm = -4.0
 	Snd.say("wake", 3.0)
-	UI.card(DEF[q[0]].n, DEF[q[0]].up[q[1]])
+	UI.card(called(q[0]), DEF[q[0]].up[q[1]])
 
 static var _t := 0.0
 static func tick(dt: float) -> void:
