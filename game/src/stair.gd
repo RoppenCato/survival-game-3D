@@ -172,11 +172,11 @@ func _make_gate() -> void:
 	gate = Node3D.new()
 	room.add_child(gate)
 	var y := height(AT.x + GATE.x, AT.z + GATE.z) - AT.y
-	gate.position = Vector3(GATE.x, y, GATE.z)
+	gate.position = Vector3(GATE.x, y - 0.42, GATE.z)      # the floor falls away to both sides of its middle
 	var leaf := Main.it.things.one("bLeaf_1")
 	gate.add_child(leaf)
 	var b := leaf.mesh.get_aabb()
-	var k := Vector3(3.5 / maxf(0.1, b.size.x), 3.7 / maxf(0.1, b.size.y), 1.6)
+	var k := Vector3(3.7 / maxf(0.1, b.size.x), 4.1 / maxf(0.1, b.size.y), 1.6)
 	leaf.scale = k
 	leaf.position = Vector3(-b.get_center().x * k.x, -b.position.y * k.y - 0.1, 0)
 	var bar := Main.it.things.one("hBeam_1")
@@ -185,7 +185,7 @@ func _make_gate() -> void:
 	var long := maxf(c.size.x, maxf(c.size.y, c.size.z))
 	bar.rotation = Vector3(0, PI / 2.0 if c.size.z == long else 0.0, PI / 2.0 if c.size.y == long else 0.0)
 	bar.scale = Vector3.ONE * (3.6 / long)
-	bar.position = Vector3(0, 1.35, -0.28)
+	bar.position = Vector3(0, 1.65, -0.28)
 	gate.set_meta("bar", bar)
 	var s := Vector2(cos(GATE_TURN), -sin(GATE_TURN)) * 2.2
 	gate_wall = [AT.x + GATE.x - s.x, AT.z + GATE.z - s.y, AT.x + GATE.x + s.x, AT.z + GATE.z + s.y, 0.14, AT.y + y + 4.2, AT.y + y - 1.0, false]

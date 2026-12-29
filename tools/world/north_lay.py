@@ -177,6 +177,8 @@ for n, x, z, t in LAND: p.put(n, x, z, t)
 for x, z, t in ((9.7, -5.0, 180), (-55.5, -29.5, 60), (81.5, -27, 300), (4.2, -58.5, 0), (15.8, -58.5, 0), (42, 10.5, 150), (-31, 13.5, 220), (-70, 0, 90)): lamp(x, z, t)
 mx, mz = at(LANES['B'][0], MARKET[1])
 p.put('campfire_base', mx, mz, size=1.05, y=LANES['B'][1] + .06)
+p.put('stall_1', -1.3, -16.95, 175.7, y=LANES['C'][1] + .06)                # Oddny's stall over against her door, its back to the rail; beside it a piece of floor is left free for what she sells (mark oddny.floor)
+w.mark('oddny.floor', 2.3, -17.1, 0)
 p.sound('harbour', 12, 2, 34).sound('skuggaby', mx, mz, 40).sound('smithy', 90, -36, 22).sound('fjord', 20, 70, 60).sound('snowfield', 262, -110, 90)
 
 # ---- who lives here: those the lore names, each in his house, and some more so that the lanes are not empty (LORE? their names)
@@ -219,6 +221,8 @@ lamp(hx - 3.5, hz + 6.5, 215)
 for x, z, s in ((196, -186, 1.2), (330, -210, 1.5), (356, -110, 1.3), (214, -58, 1.1), (308, -50, 1.4), (240, -196, .9)):
     if np.hypot(x - hx, z - hz) > 16: k.put(f'rockFormation_{w.rng.integers(1, 7)}', x, z, float(w.rng.uniform(0, 360)), s)
 
+w.mark('thurs', *north.HILL, 0)                                              # where the hill lies by day. How near: 0, or a mark by itself would count him as seen (ch2.gd), and he must be met awake
+
 # ---- what grows: dark spruce along the fjord and round the lakes, dwarf birch and heath on the high ground, nothing on Rimfonn
 k.paint('heath', lambda x, z: ss(20, 34, k._at(k.H, x, z)) * .8)
 k.wood([(-70, 40), (-44, 70), (-52, 130), (-20, 180), (0, 260), (-60, 280), (-150, 230), (-190, 170), (-110, 110), (-96, 50)], 'spruce', 1.5)
@@ -235,20 +239,40 @@ o.snow(1.2, 2)
 o.wild('bare', .5)
 w.mark('kobbey', -330, 490, 60)
 
-v = w.island('vrakey', 'small', [(380, 440), (440, 420), (500, 440), (524, 490), (498, 540), (440, 556), (420, 520), (446, 494), (424, 474), (384, 486)], rough=1., ragged=6, rise=((0, 8, 24, 60), (0, 1.3, 3., 5.)))
-v.hill(486, 470, 15, 48).hill(470, 534, 7, 30)
+v = w.island('vrakey', 'small', [(380, 440), (440, 420), (500, 440), (524, 490), (498, 540), (440, 556), (420, 520), (438, 498), (424, 474), (384, 486)], rough=1., ragged=6, rise=((0, 8, 24, 60), (0, 1.3, 3., 5.)))
+v.hill(490, 466, 17, 40).hill(474, 540, 9, 26)
+ICE = v.lake(463, 501, 19, deep=2.2)                                        # the head of the cove, where the ice never goes
 v.snow(1.4, 2)
 v.wild('cold', .4)
-w.mark('vrakey', 436, 498, 30)
+w.mark('vrakey', 452, 500, 34)
+WRECK = (461., 501.2, np.radians(64))                                       # one of Alfric's three: a knarr, upright in the ice to over her water line, her mast standing, her yard come down
+wx, wz, wa = WRECK
+lean = np.array(yaw_row(wa)).reshape(3, 3) @ np.array([[1, 0, 0], [0, np.cos(.055), np.sin(.055)], [0, -np.sin(.055), np.cos(.055)]])
+heel = np.array([[np.cos(.10), np.sin(.10), 0], [-np.sin(.10), np.cos(.10), 0], [0, 0, 1]])
+B = heel @ np.array(yaw_row(wa)).reshape(3, 3)
+grey = (.70, .72, .76)
+for n in ('ship_knarrHull', 'ship_knarrMast'): w.row(n, list(B.reshape(9)), (wx, ICE + .18, wz), grey)
+c, s_ = np.cos(wa), np.sin(wa)
+w.row('ship_knarrYard', list((np.array([[np.cos(.32), np.sin(.32), 0], [-np.sin(.32), np.cos(.32), 0], [0, 0, 1]]) @ np.array(yaw_row(wa + .5)).reshape(3, 3)).reshape(9)), (wx + s_ * .6, ICE + 2.35, wz + c * .6), grey)
+for t in np.arange(-6., 6.1, 1.5): w.solids.append([round(wx + s_ * t, 3), round(wz + c * t, 3), round(1.75 - .035 * t * t, 3), round(ICE + 1.9, 3), -99., 'ship_knarrHull', 0.])
+for x, z, t, n in ((468, 509, 20, 'crate'), (469.5, 510, 60, 'barrel2'), (455, 510.6, 10, 'oar')): v.put(n, x, z, t)
+v.put('campfire_base', 476, 511).put('logSeat', 477.7, 512.4, 128).put('firewood', 474.2, 512.6, 30).put('hideFrame', 480.4, 510.2, 300).put('hideFrame', 481, 512.0, 285).put('fishRack', 474, 516, 70).put('bucket', 477.9, 510.2).put('rug', 479.2, 511.4, 300)
+w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': 476., 'y': round(float(v.y(476, 511)) + .1, 3), 'z': 511., 'k': 1., 'size': .9, 'big': True, 'l': float(v.i), 'high': .1})      # where Hrafn sits: a fire, a log, two skins against the wind
+w.about['hrafn'] = [477.6, 512.2, 308.]                                      # x, z, which way he looks (game/src/cold.gd)
+w.about['wreck'] = [wx, wz, ICE]
 
-r = w.island('vardey', 'small', [(640, 80), (690, 58), (742, 78), (752, 128), (712, 166), (656, 152), (626, 118)], rough=1.4, ragged=8, rise=((0, 6, 24, 60), (0, 1.5, 4.5, 7.)))
-r.hill(692, 112, 19, 58, 6)
-r.snow(5, 3)
+r = w.island('vardey', 'small', [(640, 80), (690, 58), (742, 78), (752, 128), (712, 166), (656, 152), (626, 118)], rough=2.4, ragged=9, rise=((0, 3, 10, 24, 60), (0, 1.6, 6.5, 8.5, 10.)))      # steep out of the sea all round, one way up in the south-west
+r.ridge([(660, 134, 16), (676, 118, 25), (692, 112, 31), (712, 100, 26), (734, 92, 17)], 26, rock=.8, ledge=5.)
+r.slope((640, 150), (664, 130), 9)
+r.level((692, 112, 6), edge=6)
+r.snow(9, 4)
 r.wild('bare', .35)
-r.clear((692, 112, 13), True)
-r.put('varde', 692, 112, 0, 1.5)
+r.clear((692, 112, 9), True)
+r.put('varde', 692, 112, 0, .5)                                             # 1.7 m: he reaches its top stone with his hands (Angus, GD)
+for x, z, t, n, k_ in ((733, 126, 70, 'cliff_1', 2.2), (712, 146, 20, 'cliff_2', 2.0), (700, 74, 190, 'cliff_1', 2.1), (660, 92, 250, 'cliff_2', 1.9), (722, 116, 40, 'rockFormation_2', 1.5), (678, 92, 200, 'rockFormation_4', 1.4), (684, 136, 0, 'rockFormation_1', 1.3)): r.put(n, x, z, t, k_)
 w.mark('vardey', 692, 112, 24)
-w.about['skerries'] = [[-250., 566., 15, 1.05, .35], [-432., 418., 23, .95, .10], [-316., 596., 37, 1.1, .22], [262., 478., 58, 1., .4]]      # x, z, what it is drawn from by chance, how large, which way it lies: washed rock, with seals on it (skerry.gd)
+w.mark('vardey.cairn', 692, 112, 4)                                         # a rune lies in it: what happens there is Norm's
+w.about['skerries'] = [[-244., 518., 15, 1.05, .35], [-420., 458., 23, .95, .10], [-330., 568., 37, 1.1, .22], [262., 478., 58, 1., .4], [-296., 432., 71, .8, 1.2]]      # x, z, what it is drawn from by chance, how large, which way it lies: washed rock, with seals on it (skerry.gd)
 
 
 # ---- the great shade: over every place, how high the sun begins, for each of forty hours of the day (game/src/cold.gd, inSun in the shaders). The engine's own shadows end 120 metres from the eye
@@ -260,7 +284,7 @@ w.cave(*MOUTH, 0, 'The Stair')
 w.about['cave_high'] = north_hall.AT[1]
 w.about['lamps'] = .85                                                    # how much of a lamp's light there is by day
 north_hall.furnish(w)
-for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', 0, 27, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)
+for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', -1.2, 27.6, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9), ('tussar', -2.6, 30.4, 5)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)      # warmhall: before a man's log by the great fire; tussar: among Mosa's family
 
 w.v['shafts'] = []                                                      # the sun does not reach in at the smoke holes here
 

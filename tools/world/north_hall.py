@@ -63,6 +63,8 @@ def furnish(w):
     big = 1.9
     w.thing('campfire_base', x, y, z, .4, big)
     w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': x, 'y': round(y + .1, 3), 'z': z, 'k': big, 'size': 1.5, 'big': True, 'l': 0., 'high': .1})
+    x_, y_, z_ = X(-1.7, 34.6)                                                  # the pot's own fire
+    w.v['v_fires'].append({'id': f'n{len(w.v["v_fires"])}', 'x': x_, 'y': round(y_ + .15, 3), 'z': z_, 'k': 1.2, 'size': .8, 'big': False, 'l': 0., 'high': .15, 'e': 2.2, 'reach': 13.})
     for x, z, a, size in LAMPS:
         a = np.radians(a)
         x_, y, z_ = X(x, z)
