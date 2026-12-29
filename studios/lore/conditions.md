@@ -131,7 +131,7 @@ Not used, so not needed yet: `slept`, `built`, `season`, `at`.
 
 ## Chapter 2, all of them NEW (2026-12-29)
 
-None of these is made yet. `end` in a quest says over whom the `?` stands when it ends with somebody else than `mark` (the bell).
+None of these is made yet. Which lines belong to which talk: `studios/lore/chapter-2.md`. `end` in a quest says over whom the `?` stands when it ends with somebody else than `mark` (the bell).
 
 | Condition | What makes it true |
 | --- | --- |
