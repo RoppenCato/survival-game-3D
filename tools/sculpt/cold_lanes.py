@@ -193,7 +193,7 @@ def octagon(b, name, A, eave, ridge, y=0.0, inner=None, hole=.7, seed=0, snow=.5
         t, t2 = (i + .5) * math.pi / 4, (i + 1.5) * math.pi / 4; b += dry(tube(np.array([hip(t, s, -.36) for s in (s_in, .35, .7, 1.0, e - .03)]), [.10, .12], pick(9, 4), pick(9, 4), lambda u, a, p: hx(SMOKED[i % 4]) * (.82 + .3 * noise(np.cos(a) * 3, np.sin(a) * 3, u * 9))[:, None], cap=True))
         for s in ((.5, .8) if A > 6 else (.62,)): b += dry(beam(hip(t, s, -.42), hip(t2, s, -.42), .15, .15, SMOKED, V(0, 0, 1), i, seg=3))
         a, c = hip(t, 1, 0), hip(t2, 1, 0); a[2] = c[2] = eave - .20; b += pole(a, c, .13, .13, PALE, i, 10, 4); m = (a + c) / 2; N = -unit(m * V(1, 1, 0))
-        b += carvedpost((a[0], a[1], 0), eave - .30, posts, seed + i); b += [knee((a[0] + D[0] * .14, a[1] + D[1] * .14, 2.75), tuple(a + D * 1.15 - V(0, 0, .12)), .085, .14, PALE, i, tuple(-D * .5 + V(0, 0, .5))) for D in (unit(c - a), unit(hip(t - math.pi / 4, 1, 0) * V(1, 1, 0) - a * V(1, 1, 0)))]
+        b += carvedpost((a[0], a[1], 0), eave - .30, posts, seed + i); b += [knee((a[0] + D[0] * .14, a[1] + D[1] * .14, 2.75), tuple(a + D * 1.15 + V(0, 0, .02)), .085, .14, PALE, i, tuple(-D * .5 + V(0, 0, .5))) for D in (unit(c - a), unit(hip(t - math.pi / 4, 1, 0) * V(1, 1, 0) - a * V(1, 1, 0)))]
         b += plait(a + (c - a) * .12 + N * .13, a + (c - a) * .88 + N * .13, .15, N, WORN, None, 2 + i % 2, 9, .30, .026, i) if not far() else []
         if not far(): d['solids'].append([round(a[0], 2), round(-a[1], 2), posts + .06, 4.0])
         b.white(icicles([E[(i * per + j) % k] - V(0, 0, .14) for j in range(per + 1)], i, .5))

@@ -103,7 +103,7 @@ class House:
     def drifts(h, b, side, s0, s1, w=.7, hh=.55, seed=0):
         """snow blown up against a wall"""
         P = []
-        for u in np.linspace(s0, s1, 7): p, D, N, _ = h.place(side, u); P.append(tuple((p + N * (h.r + .16))[:2]))
+        for u in np.linspace(s0, s1, 7): p, D, N, _ = h.place(side, u); P.append(tuple((p + N * (h.r + w * .93))[:2]))      # its inner foot lies against the wall, not in the room behind it
         b.white(drift(P, w, hh, seed, -.55, .4))
 
     def collide(h, th=.17):

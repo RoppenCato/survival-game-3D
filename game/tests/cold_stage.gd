@@ -58,6 +58,17 @@ func play() -> void:
 		if main.args.has("lamps"):
 			for l in Lights.it._lamps:
 				if l.s: print("LAMP %.1f %.1f %.1f  e %.2f reach %.1f shade %s under %s k %.2f" % [l.s.at.x - MID.x, l.s.at.y - MID.y, l.s.at.z - MID.z, l.o.light_energy, l.o.omni_range, l.o.shadow_enabled, l.s.under, l.k])
+	if main.args.has("round"):      # round=1: each piece from its front corner, and from its doorway and its back corner within
+		for q: Array in L:
+			var d: Dictionary = data.get(q[0], {})
+			var t := Transform3D(Basis(Vector3.UP, deg_to_rad(q[3])), MID + Vector3(q[1], 0, q[2]))
+			var w: float = d.get("size", [4, 4])[0]
+			var l: float = d.get("size", [4, 4])[1]
+			await _shoot(q[0] + "_0", t * Vector3(-w * 0.75 - 1.5, 2.0 + l * 0.12, l / 2 + w * 0.9 + 1.5), t * Vector3(0, w * 0.32, 0))
+			if d.get("doors", []).is_empty() and d.get("fires", []).is_empty(): continue
+			var o: Dictionary = d.doors[0] if d.doors else {"at": [0, 0.1, l / 2]}
+			await _shoot(q[0] + "_1", t * Vector3(o.at[0], o.at[1] + 1.75, o.at[2] - 0.5), t * Vector3(0, o.at[1] + 1.35, -l / 2 + 1.0), 70.0)
+			await _shoot(q[0] + "_2", t * Vector3(-w / 2 + 1.1, o.at[1] + 1.8, -l / 2 + 1.3), t * Vector3(w * 0.22, o.at[1] + 1.3, l / 2), 70.0)
 	if main.args.has("walk"): await _through()
 
 ## [name, x, z, turned (degrees), height, more]. A street of Skuggaby: from the mouth at the fjord up through the round to the market and the hall in the mountain.
@@ -71,6 +82,14 @@ func _plan(n: String) -> Array:
 		["cold_market", 0, -28.4, 0], ["cold_way_market", 0, -28.4, 0], ["cold_hall", 0, -52.5, 0], ["cold_trollhome", -16.3, -28.4, 90], ["cold_smithy", 15.6, -28.4, -90]])
 	if n == "market": return L.filter(func(q): return q[2] < 1.0)
 	return L
+
+func _shoot(n: String, from: Vector3, to: Vector3, wide := 54.0) -> void:
+	main.cam.fov = wide
+	main.cam.global_position = from
+	main.cam.look_at(to)
+	await _wait(1.4)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 
 func _wait(s: float) -> void:
 	for i in int(s * 30.0):

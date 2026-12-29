@@ -300,7 +300,7 @@ def boards(P0, U_, V_, nu, seed, c=SMOKED, gap=.0, nv=1, both=False, seedk=1.0, 
     """a face of boards: from P0 along U_ (a vector: the boards' own way) and side by side along V_; each its own brown. nu: how many boards"""
     P0, U_, V_ = V(*P0), V(*U_), V(*V_); R = np.random.RandomState(int(seed) + 3); nu = max(2, nu if not far() else max(2, nu // 3)); e = np.sort(np.r_[0, 1, (np.arange(1, nu) + R.uniform(-.18, .18, nu - 1)) / nu]); L = []; m = pick(max(nv, 2), 1); N = unit(np.cross(U_, V_))
     for i in range(nu):
-        a, b = e[i], e[i + 1]; t = np.linspace(0, 1, m + 1); w = (b - a) * np.linalg.norm(V_); g = min(.012 / max(np.linalg.norm(V_), .01), (b - a) * .1); xs = [a + g, a + g * 2.2, b - g * 2.2, b - g]; dz = [-.012, 0, 0, -.012]; lift = R.uniform(-.006, .010); l0, l1 = (R.uniform(-rag, rag), R.uniform(-rag, rag)) if rag else (0, 0); P = np.array([[P0 + U_ * (tt * (1 + l1 - l0) + l0) + V_ * x + N * (z + lift) for x, z in zip(xs, dz)] for tt in t]); cc = vary(c[R.randint(len(c))], R, .12); k = .86 + .28 * noise(np.linspace(0, 1, m + 1)[:, None] * 3 + i * 7.7 + seed, np.arange(4)[None] * 1.7 + i); C = cc * (k * np.array([.62, 1.0, 1.0, .62]))[..., None]; L.append(net(P, C)); L += [net(P - N * .03, C * .9, flip=True)] if both else []
+        a, b = e[i], e[i + 1]; t = np.linspace(0, 1, m + 1); w = (b - a) * np.linalg.norm(V_); g = min(.012 / max(np.linalg.norm(V_), .01), (b - a) * .1); xs = [a - g * .2, a + g * 1.2, b - g * 1.2, b + g * .2]; dz = [-.012, 0, 0, -.012]; lift = R.uniform(-.006, .010); l0, l1 = (R.uniform(-rag, rag), R.uniform(-rag, rag)) if rag else (0, 0); P = np.array([[P0 + U_ * (tt * (1 + l1 - l0) + l0) + V_ * x + N * (z + lift) for x, z in zip(xs, dz)] for tt in t]); cc = vary(c[R.randint(len(c))], R, .12); k = .86 + .28 * noise(np.linspace(0, 1, m + 1)[:, None] * 3 + i * 7.7 + seed, np.arange(4)[None] * 1.7 + i); C = cc * (k * np.array([.62, 1.0, 1.0, .62]))[..., None]; L.append(net(P, C)); L += [net(P - N * .03, C * .9, flip=True)] if both else []
     return L
 
 
@@ -548,3 +548,32 @@ def swag(b, a, c, sag, items, seed=0, every=.35, cord_='#8a7452'):
     """a line hung between a and c with things on it: items(b, place, i) hangs one"""
     a, c = V(*a), V(*c); L = np.linalg.norm(c - a); n = max(6, int(L / .35)); T = np.linspace(0, 1, n); P = np.array([a + (c - a) * t - V(0, 0, sag * 4 * t * (1 - t)) for t in T]); b += tube(P, [.009], pick(5, 3), pick(n, 5), hx(cord_)); m = max(1, int(L / every))
     for i in range(m): t = (i + .5) / m; items(b, a + (c - a) * t - V(0, 0, sag * 4 * t * (1 - t)), i)
+
+
+# ---------------------------------------------------------------- the mountain's own stone
+
+def crag(c, rr, seed, tris, vox, void=(), more=(), planes=16, rough=.30):
+    """a piece of the mountain as frost has split it: a lump cut off along slanting planes, stepped where the beds lie, hollow at `void` ((low corner, high corner), ..). more: (middle, radii) of lumps that grow out of it"""
+    R = np.random.RandomState(int(seed) + 300); all_ = [(V(*c), V(*rr))] + [(V(*a), V(*q)) for a, q in more]; lo, hi = np.min([a - q for a, q in all_], 0) - .4, np.max([a + q for a, q in all_], 0) + .4; lo[2] = max(lo[2], -1.0); f = Field(lo, hi, vox); X, Y, Z = f.ax[0][:, None, None], f.ax[1][None, :, None], f.ax[2][None, None, :]; big = float(max(rr)); wx, wy, wz = (.34 * big * .3 * (fbm(X * 2.2 / big + seed + i * 9, Y * 2.2 / big, Z * 2.2 / big) - .5) * 2 for i in range(3)); d = np.full(f.n, 9.0, F)
+    for a, q in all_:
+        e = d_ell(X + wx, Y + wy, Z + wz, a, q)
+        for i in range(planes):          # frost has taken slabs off it: planes that lean a little inward, steep ones and the beds' own slant
+            t = (i + R.uniform(-.3, .3)) / planes * PI2 * 2.6; n = unit(V(math.cos(t), math.sin(t), R.choice([.12, .35, .7, 1.6]))); w = float(np.linalg.norm(n * q)) * R.uniform(.70, .90); e = np.maximum(e, (X - a[0] + wx) * n[0] + (Y - a[1] + wy) * n[1] + (Z - a[2] + wz) * n[2] - w)
+        d = np.minimum(d, e)
+    s1 = (Z + .32 * X + .14 * Y + wx * 1.5) / (big * .30); d = d - rough * big * .10 * (ss(.0, .16, s1 % 1.0) * ss(1.0, .80, s1 % 1.0) - .6) - rough * big * .16 * (fbm(X * 3.6 / big, Y * 3.6 / big, Z * 5.0 / big + seed) - .5); f.d[...] = np.clip(np.broadcast_to(d, f.d.shape), -f.far * 4, f.far * 4)
+    for a, q in void: a, q = V(*a), V(*q); f.box(tuple((a + q) / 2), tuple((q - a) / 2), None, .22, .12, cut=True)
+    return f.mesh(tris)
+
+
+def rockpaint(s, seed=0, dryin=None, lichen=1.0):
+    """grey, its beds lighter and darker, orange and yellow lichen where it has stood dry. dryin(points): what is indoors"""
+    s.normals(); g = fbm(s.p[:, 0] * .8 + seed, s.p[:, 1] * .8, s.p[:, 2] * 1.6); st = noise(s.p[:, 0] * .5, s.p[:, 1] * .5, (s.p[:, 2] + .32 * s.p[:, 0]) * 4 + seed); s.c = lerp(hx('#75737a'), hx('#a59f98'), g[:, None]) * (.80 + .32 * st)[:, None]; q = noise(s.p[:, 0] * .7, s.p[:, 1] * .7, seed) > .45
+    for k, c, a in ((2.4, '#b3a45a', .64), (3.4, '#b9773f', .70), (1.7, '#8f9a86', .60)): m = ss(a, a + .07, noise(s.p[:, 0] * k + seed, s.p[:, 1] * k, s.p[:, 2] * k)) * .75 * lichen * q; s.c = lerp(s.c, hx(c), m[:, None])
+    s.w = np.where(dryin(s.p), DRY, 0.0) if dryin is not None else np.zeros(len(s.p)); return s
+
+
+def rocksnow(b, s, depth=.30, seed=0, lim=.52, keep=None):
+    """snow on what faces up of a stone: the same skin lifted, sunk where the stone is steep"""
+    u = ss(lim - .16, lim + .16, s.n[:, 2] + .25 * (noise(s.p[:, 0] * 1.3 + seed, s.p[:, 1] * 1.3) - .5)) * (s.w < 5)
+    if keep is not None: u = u * keep(s.p)
+    q = Skin(s.p + V(0, 0, 1) * (depth * u - .10 * (1 - u))[:, None] + s.n * (.05 * u - .06 * (1 - u))[:, None], s.f[(u[s.f] > .02).any(1)]); q.c = np.ones_like(q.p); q.w = np.zeros(len(q.p)); q.normals(); b.white(paintsnow(q, seed))

@@ -56,34 +56,15 @@ def longhouse_in(b, h):
     b += beam((-.95, 7.55, .28), (.95, 7.55, .28), 1.5, .36, PALE, V(0, 0, 1), 9, seg=3)                 # the high seat at the far end
     for sg in (-1, 1): b += carvedpost((sg * .85, 8.1, .46), 2.4, .10, 77 + sg, foot=False, band=(.2, .3)); b += turn(tilt(trollface(2 + (sg > 0), k=.30), np.eye(3) * .30), 0, (sg * .85, 8.0, 2.45))
     b += [beam((-.85, 8.15, 1.05), (.85, 8.15, 1.05), .07, .55, PALE, V(0, -1, 0), 4), beam((-.78, 7.75, .98), (.78, 7.75, .98), .62, .10, PALE, V(0, 0, 1), 4)]; furry(b, (0, 7.72, 1.03), .72, .40, 0, 0, .06, .25); h.d['seats'].append(dict(at=g3((0, 7.75, 1.05)), yaw=0.0))
-    props(h, ('table', 1.25, 5.6, .10, 90), ('table', -1.25, 5.6, .10, 90), ('barrel2', 3.0, 8.4, .10, 0), ('barrel', 2.2, 8.6, .10, 40), ('barrel', -2.9, 8.5, .10, 80), ('chest', -2.0, 8.6, .10, 0), ('iBand_1', 3.3, 0, 2.75, -90, 1.3), ('iBand_2', -3.3, 0, 2.75, 90, 1.3), ('iBand_3', 0, 9.1, 3.3, 0, 1.6), ('iHide_1', 0, .3, .11, 20), ('iHide_2', .3, -6.6, .11, 80), ('iFood_1', 0, -.2, 4.3, 0), ('iFood_2', -1.2, 3.3, 4.2, 0), ('iFood_3', 1.2, 3.3, 4.2, 0), ('iLamp', 0, -6.6, 4.0, 0, 1.3), ('iLamp', 0, 6.6, 4.0, 0, 1.3), ('stool', 1.2, -1.2, .10, 0), ('stool', -1.25, -1.5, .10, 0), ('bearRug', 0, 6.3, .10, 0), ('iTools', 3.3, -8.9, 2.2, 0), ('firewood', 1.1, -4.4, .10, 20), ('firewood', 1.2, -4.3, .17, 70), ('iPlay', -1.15, 1.7, .10, 90))
-    for y in (-6.6, 6.6): h.d['lamps'].append(dict(at=g3((0, y, 2.8)), warm=True, under=True, e=1.0, reach=8))
-
-
-def rockbody(name, rx, ry, rz, c, void, seed, tris, vox=.09, lichen=True, floor=None):
-    """a piece of the mountain, hollow where the house goes in: slabs and ledges, as frost splits them"""
-    f = Field((c[0] - rx - .3, c[1] - ry - .3, -.9), (c[0] + rx + .3, c[1] + ry + .3, c[2] + rz + .3), vox)
-    f.ell((c[0], c[1], c[2]), (rx * .92, ry * .92, rz * .94), 0); f.ell((c[0] - rx * .42, c[1] + ry * .1, c[2] - rz * .1), (rx * .56, ry * .8, rz * .72), .5); f.ell((c[0] + rx * .45, c[1], c[2] - rz * .2), (rx * .52, ry * .82, rz * .66), .5)
-    f.push(lambda X, Y, Z: .34 * (fbm(X * .55 + seed, Y * .55, Z * .9) - .5) * 2 + .10 * (np.abs(((Z * 1.15 + .35 * fbm(X * .4 + seed, Y * .4) * 2 + .12 * X) % 1.0) - .5) - .25) * 2)
-    for lo, hi in void: f.box(tuple((np.array(lo) + np.array(hi)) / 2), tuple((np.array(hi) - np.array(lo)) / 2), None, .30, .2, cut=True)
-    return f, f.mesh(tris)
-
-
-def rockpaint(s, seed=0, dryin=None):
-    s.normals(); g = fbm(s.p[:, 0] * .8 + seed, s.p[:, 1] * .8, s.p[:, 2] * 1.6); st = noise(s.p[:, 0] * .5, s.p[:, 1] * .5, s.p[:, 2] * 5 + seed); s.c = lerp(hx('#7d7a7c'), hx('#a29c95'), g[:, None]) * (.84 + .28 * st)[:, None]; li = ss(.62, .72, noise(s.p[:, 0] * 2.2 + seed, s.p[:, 1] * 2.2, s.p[:, 2] * 2.2)) * .7; s.c = lerp(s.c, hx('#b3a867'), (li * (noise(s.p[:, 0] * .7, s.p[:, 1] * .7) > .5))[:, None])
-    if dryin is not None: s.w = np.where(dryin(s.p), DRY, 0.0)
-    return s
-
-
-def rocksnow(b, s, depth=.30, seed=0, lim=.52):
-    """snow on what faces up of a rock: the same skin, lifted, sunk where the rock is steep"""
-    u = ss(lim - .16, lim + .16, s.n[:, 2] + .25 * (noise(s.p[:, 0] * 1.3 + seed, s.p[:, 1] * 1.3) - .5)); q = Skin(s.p + V(0, 0, 1) * (depth * u - .10 * (1 - u))[:, None] + s.n * (.05 * u - .06 * (1 - u))[:, None], s.f[(u[s.f] > .02).any(1)]); q.c = np.ones_like(q.p); q.w = np.zeros(len(q.p)); q.normals(); q = q if q.n[:, 2].mean() > 0 else q; b.white(paintsnow(q, seed))
+    props(h, ('table', 1.25, 5.6, .10, 90), ('table', -1.25, 5.6, .10, 90), ('barrel2', 3.0, 8.4, .10, 0), ('barrel', 2.2, 8.6, .10, 40), ('barrel', -2.9, 8.5, .10, 80), ('chest', -2.0, 8.6, .10, 0), ('iLamp', 0, 0, 4.0, 0, 1.3), ('basket', 2.6, 8.3, .10, 0), ('iBand_3', 0, 9.1, 3.3, 0, 1.6), ('iHide_1', 0, .3, .11, 20), ('iHide_2', .3, -6.6, .11, 80), ('iFood_1', 0, -.2, 4.3, 0), ('iFood_2', -1.2, 3.3, 4.2, 0), ('iFood_3', 1.2, 3.3, 4.2, 0), ('iLamp', 0, -6.6, 4.0, 0, 1.3), ('iLamp', 0, 6.6, 4.0, 0, 1.3), ('stool', 1.2, -1.2, .10, 0), ('stool', -1.25, -1.5, .10, 0), ('bearRug', 0, 6.3, .10, 0), ('iTools', 3.3, -8.9, 2.2, 0), ('firewood', 1.1, -4.4, .10, 20), ('firewood', 1.2, -4.3, .17, 70), ('iPlay', -1.15, 1.7, .10, 90))
+    for y in (-6.6, 0, 6.6): h.d['lamps'].append(dict(at=g3((0, y, 2.8)), warm=True, under=True, e=1.6, reach=9))
+    for i, y in enumerate((-6.0, -3.6, 3.0, 5.6)): props(h, *[('iBand_%d' % (1 + (i + (sg > 0)) % 3), sg * (3.33 + .75 * (1 - (y / 9.3) ** 2)), y, 2.95, -90 * sg, 1.15) for sg in (-1, 1)])
 
 
 def rockhouse(b):
     """a house half in the rock: its front of logs, its back a chamber in the mountain, a snowy crag over both"""
     h = House('cold_rockhouse', 5.8, 6.4, 3.2, 6.9, .15, 0.0, .34, .55, (.6, .0), 1.12, seed=21); h.door(b, 0, 1.85, style=2, seed=6); h.window(b, 0, 4.25, 1.25, .95, .75, 3, 2, 8, paint=WOAD); h.window(b, 0, 2.9, 4.45, .8, .7, 3, 3, 9, paint=WOAD); h.walls(b, back=False); h.roof.build(b, 21, .60, None, 1.05, holes=((-.8, .36),), back=False); curb_roof(b, h, -.8, .40); barge(b, h.roof, h.y0 - .63, -1, seed=7); b += moon((0, h.y0 - .20, 5.75), .38, (0, -1, 0), .5, MILK, h=.05) + roots((0, h.y0 - .17, 5.5), (0, -1, 0), 1.0, .30, 5, .08, .04, n=2); h.lantern(b, 0, 3.0, 2.3, 8)
-    f, s = rockbody('r', 6.2, 4.6, 6.6, (.4, 5.2, 1.6), [((-2.75, -4, -.8), (2.75, 7.0, 2.9)), ((-2.1, -4, 2.0), (2.1, 5.6, 4.2))], 5, pick(15000, 1500), .11 if not far() else .2); inner = lambda p: (np.abs(p[:, 0]) < 3.0) & (p[:, 1] < 7.3) & (p[:, 2] < 4.3) & (p[:, 1] > .8); rockpaint(s, 3, inner); keep = ~(inner(s.p)[s.f].all(1) & (s.p[s.f][:, :, 1].min(1) < 3.0)); s.f = s.f[keep]; b += s; rocksnow(b, s, .42, 3); h.wood(b, 1, .3, 2.6, 1.5, 6)
+    s = crag((.6, 5.6, 1.0), (5.6, 4.6, 6.4), 5, pick(15000, 1500), .11 if not far() else .2, [((-3.15, -4, -.8), (3.15, 3.3, 4.6)), ((-2.75, 3.0, -.8), (2.75, 7.0, 2.9)), ((-2.0, 3.0, 2.0), (2.0, 5.8, 4.1))], [((-3.6, 6.2, .4), (2.6, 3.0, 3.4)), ((4.4, 6.0, .2), (2.4, 2.8, 2.4))]); rockpaint(s, 3, lambda p: (np.abs(p[:, 0]) < 3.0) & (p[:, 1] < 7.3) & (p[:, 2] < 4.3) & (p[:, 1] > .8)); b += s; rocksnow(b, s, .42, 3); h.wood(b, 1, .3, 2.6, 1.5, 6)
     for q in ([[-2.9, -3.2, -2.9, -7.1], [-2.9, -7.1, 2.9, -7.1], [2.9, -7.1, 2.9, -3.2]]): h.d['walls'].append(q + [.2, 3.2, -1.0]) if not far() else 0
     if not far(): h.d['walls'] += [[-6.3, -4.6, -4.6, -8.8, .3, 5.0, -1.0], [-4.6, -8.8, 5.2, -9.4, .3, 5.0, -1.0], [5.2, -9.4, 6.6, -4.6, .3, 5.0, -1.0], [-6.3, -4.6, -2.9, -2.0, .3, 5.0, -1.0], [6.6, -4.6, 2.9, -2.0, .3, 5.0, -1.0]]; h.d['rooms'].append(dict(x0=-2.8, x1=2.8, z0=-7.0, z1=-3.2, y=.10, eave=3.0, ridge=4.2, along=0))
     return h
@@ -114,7 +95,7 @@ def store(b):
     for y, sg in ((-l2, -1), (l2, 1)):
         n = pick(18, 7); e = np.linspace(-w2, w2, n + 1); N = V(0, sg, 0)
         for i in range(n):
-            x0, x1 = e[i], e[i + 1]; cc = vary(TARRED[i % 4], np.random.RandomState(i)); P = np.array([[(x, y + sg * .03 * (i % 2), 5.0), (x, y + sg * .03 * (i % 2), float(q.z(x, y, .02)) - .12)] for x in (x0, x0 + .02, x1 - .02, x1)]); C = cc * np.array([.6, 1, 1, .6])[:, None, None]; s = net(P, C); b += s if s.n[0] @ N > 0 else net(P, C, flip=True)
+            x0, x1 = e[i], e[i + 1]; cc = vary(TARRED[i % 4], np.random.RandomState(i)); P = np.array([[(x, y + sg * .03 * (i % 2), 5.0), (x, y + sg * .03 * (i % 2), float(q.z(x, y, .02)) - .12)] for x in (x0, x0 + .02, x1 - .02, x1)]); C = cc * np.array([.6, 1, 1, .6])[:, None, None]; s = net(P, C); t_ = net(P, C, flip=True); s, t_ = (s, t_) if s.n[0] @ N > 0 else (t_, s); dry(t_); t_.p = t_.p - N * .02; b += [s, t_]
     q.build(b, 31, .62, None, 1.1, ice=.5); barge(b, q, -l2 - .66, -1, .24, seed=5, horns=.9); barge(b, q, l2 + .54, 1, .24, seed=6, plaited=False); face(b, h, -l2, 6.35, .62, 3)
     for i in range(5): z = F_ - .06 - i * .25; b += beam((-.75, -h.l / 2 - .52 - i * .28, z), (.75, -h.l / 2 - .52 - i * .28, z), .30, .07, BOARD, V(0, 0, 1), i); h.d['slabs'].append(dict(x0=-.8, x1=.8, z0=round(h.l / 2 + .36 + i * .28, 2), z1=round(h.l / 2 + .70 + i * .28, 2), y=round(z + .03, 2))) if not far() else 0
     for sg in (-1, 1): b += beam((sg * .72, -h.l / 2 - .25, F_ - .10), (sg * .72, -h.l / 2 - 1.85, .0), .07, .22, SMOKED, V(0, -.6, .8), 5)
