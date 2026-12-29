@@ -242,3 +242,4 @@ func _frames() -> void:
 			part = int(Rite.t / 5.0)
 			sum = [0, 0.0, 0.0, 0.0, 0.0]
 		sum = [sum[0] + 1, sum[1] + dt, maxf(sum[2], dt), sum[3] + code, sum[4] + c]
+	want(not Rite.on() and most > now, "it went to its end in %.1f s of real time" % (170.0 - (most - now) / 1000000.0))
