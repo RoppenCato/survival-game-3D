@@ -18,6 +18,7 @@
       "done": "talk:arnor:meet",
       "main": true,
       "more": "One man is left here. Arnor, a smith.",
+      "gift": { "it": {"roastBoar": 1}, "what": ["A roof and a straw bed, once it is mended"] },
       "mark": "arnor"
     },
     {
@@ -36,6 +37,7 @@
       "done": { "all": ["mended:house", "talk:arnor:mended"] },
       "main": true,
       "more": "The straw in the corner is mine.",
+      "gift": { "it": {"torch": 2}, "what": ["A bed to sleep in"] },
       "mark": "arnor",
       "past": ["held:stoneAxe", "mended:house", null]
     },
@@ -55,6 +57,7 @@
       "done": { "all": ["made:bow", "made:quiver"] },
       "main": true,
       "more": "It pulls hard and shoots true. Mostly.",
+      "gift": { "it": {"arrow": 10} },
       "mark": null,
       "past": ["held:sinew", "held:sinew", null]
     },
@@ -74,6 +77,7 @@
       "done": "gave:roastVenison:arnor",
       "main": true,
       "more": "He ate every bite, and said he'd see to his boat.",
+      "gift": { "it": {"leather": 2}, "what": ["Arnor mends his boat by morning"] },
       "mark": "arnor",
       "past": ["held:venison", "held:venison", null]
     },
@@ -93,6 +97,7 @@
       "done": { "all": ["mended:boat", "talk:arnor:boat", "seen:brynjasmark"] },
       "main": true,
       "more": "Smoke from more than one roof. People.",
+      "gift": { "what": ["The rowing boat is yours"] },
       "mark": "arnor",
       "past": ["mended:boat", "talk:arnor:boat", null]
     },
@@ -112,6 +117,7 @@
       "done": "gave:adze:aslak",
       "main": true,
       "more": "Hogni found his oak. He never came down with it.",
+      "gift": { "it": {"leather": 4, "healingDrink": 2}, "what": ["Old Aslak teaches the shipwright's craft"] },
       "mark": "aslak",
       "past": ["seen:cave", "held:adze", null]
     },
@@ -131,6 +137,7 @@
       "done": { "all": ["offered:wolf", "rite"] },
       "main": true,
       "more": "The lightning wrote ár, plenty. The stone is mine now.",
+      "gift": { "what": ["The rune Ár", "An altar of your own can be built"] },
       "mark": "hallveig",
       "past": ["offered:wolf", "offered:wolf", null]
     },
@@ -150,6 +157,7 @@
       "done": "home",
       "main": true,
       "more": "Smoke from my own roof.",
+      "gift": { "what": ["Arnor comes to live by you"] },
       "mark": null,
       "past": ["claimed", "claimed", null]
     },
@@ -169,6 +177,7 @@
       "done": { "all": ["learnt:ship", "stage:karve:3"] },
       "main": true,
       "more": "She floats.",
+      "gift": { "it": {"smokedFish": 3}, "what": ["The karve is yours"] },
       "mark": "aslak",
       "past": ["learnt:ship", "held:timber", null]
     },
@@ -188,6 +197,7 @@
       "done": { "any": [{ "all": ["learnt:sail", "has:sailcloth:6"] }, "stage:karve:3"] },
       "main": true,
       "more": "Heavy as a wet ewe. It'll hold the wind.",
+      "gift": { "it": {"rope": 2}, "what": ["Sailcloth, woven at a loom"] },
       "mark": "aslak",
       "past": ["swapped:loomParts", "held:flax", null]
     },
@@ -206,6 +216,7 @@
       "done": "sailed",
       "main": true,
       "more": "The waves came long and slow under her. She rode them.",
+      "gift": { "what": ["The waters beyond lie open"] },
       "mark": null
     },
     {
@@ -224,6 +235,7 @@
       "done": "made:elmBow",
       "main": false,
       "more": "Taller than the old one, and twice as stubborn.",
+      "gift": { "it": {"flintArrow": 15} },
       "mark": null,
       "past": ["landed:almey", "held:elmWood", null]
     },
@@ -243,6 +255,7 @@
       "done": { "all": ["talk:gamli:meet", "made:rod", "talk:gamli:lesson", "held:fish"] },
       "main": false,
       "more": "Not a big one. Mine, though.",
+      "gift": { "it": {"salt": 2}, "what": ["Fish soup and smoked fish"] },
       "mark": "gamli",
       "past": ["talk:gamli:meet", "talk:gamli:lesson", null]
     },
@@ -261,6 +274,7 @@
       "done": { "all": ["talk:jorunn:greet", "swapped:salt"] },
       "main": false,
       "more": "She weighed it twice. So did I.",
+      "gift": { "it": {"salt": 2}, "what": ["Jorunn trades with you"] },
       "mark": "jorunn",
       "past": ["talk:jorunn:greet", "held:flint"]
     },
@@ -280,6 +294,7 @@
       "done": "killed:oldman",
       "main": false,
       "more": "He lay down like a tired man.",
+      "gift": { "what": ["The rune Bear strength", "His great pelt"] },
       "mark": null,
       "past": ["seen:oldman", null, null]
     },
@@ -299,6 +314,7 @@
       "done": { "any": ["made:boarStew", "made:venisonBerries", "made:angelicaBroth", "made:fishSoup", "made:smokedFish"] },
       "main": false,
       "more": "Better than roast. I won't tell Arnor.",
+      "gift": { "it": {"salt": 3, "mushroom": 3} },
       "mark": null
     }
   ]
