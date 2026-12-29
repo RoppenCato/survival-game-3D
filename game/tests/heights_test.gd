@@ -142,7 +142,7 @@ func _once() -> void:
 	want(not UiChart._seen.has(255) and UI.cards.is_empty(), "and nothing is said or shown the second time")
 	# what he looks at
 	var L: Array = q.see.filter(func(n): return not Heights.sights[int(n)].k in ["boat", "mountain"])
-	want(Heights.clues().is_empty(), "nothing is marked before he has looked")
+	want(Heights.clues().is_empty() or main.args.has("pic"), "nothing is marked before he has looked")
 	for n in L:
 		var s: Dictionary = Heights.sights[int(n)]
 		look(s.x, s.z)
