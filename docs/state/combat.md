@@ -157,7 +157,7 @@ spear the next. Better things are felt, and each water's beasts are heavier than
 | --- | --- | --- | --- |
 | Boar, home / the south (a seventh larger) | 84 / 132 | charge 30, tusks 15 / 46, 23 | 58, 14 everywhere |
 | Deer, home / the south / reindeer | 46 / 56 / 64 | a stag at bay 22 / 28 / 34 | 30, none |
-| Wolf, home / the north (an eighth larger) | 78 / 118 | 28, 22 / 38, 30 | 64, 21 everywhere |
+| Wolf, home / the cave there / the north (an eighth larger) | 78 / 62 / 118 | 28, 22 / 24, 19 / 38, 30 | 64, 21 everywhere |
 | The Old Man | 540 | 60, slam 75, rush 66 | 480, 40, 50, 44 |
 
 | Quick blows to fell, before > now | boar | deer | wolf | the Old Man |
@@ -197,6 +197,8 @@ In the south its boar takes 26 in wolf-skin, 23 in mail, 17 in the jarl's (it wa
 | | bearded axe, long mail, shield | 0 / 9 / 12 | | 107 / 99 / 25 |
 
 - **Who only stands there among three wolves** in leather is dead after 8 s (12 before); with a torch held they come no nearer than 7.7 m and take nothing.
+- **Played by Wayne's man** (`wayne1`, he sees a blow a third of a second late): the wolves' cave in a ragged shirt with a wooden sword, seven wolves by ones and twos: through, 91 health lost, one meal (with the home wolves' numbers he fell to two at once: those under the mountain are therefore leaner).
+  Four wolves by night, flint spear, leather and shield: he fell when he only fought; when he lit his torch each time he was badly hurt and ate behind it he won, 323 health lost in all.
 - **Arrows, a full draw** with the wooden bow / the elm bow / flint on it: a deer behind the shoulder 1 / 1 / 1, in the back 2 / 2 / 2, the haunch 3 / 2 / 2; a boar 2 / 2 / 1, 4 / 3 / 2, 4 / 3 / 3; a wolf 2 / 2 / 1, 3 / 3 / 2, 4 / 3 / 3. Twelve shot at a stag on its guard from 12 m, aimed there, felled twelve.
 - **A stag at bay:** in ten hunts of 15 s close behind a wounded one it turned 7 times, struck who only ran after it 7 times (10 health a hunt), and who stepped aside never.
 - A spear holds a lone wolf off for whoever hammers with it, because the last of three thrusts throws it back. Left so: that is what a spear is for.

@@ -4,9 +4,10 @@ extends RefCounted
 ## the reindeer of the north are beside those of home water, so that better arms do not make their beasts harmless; which deer has antlers and turns at bay with them; where on its body an arrow or a thrown
 ## blade finds it. All numbers are mine; docs/state/combat.md has them weighed, tests/beast_test.gd weighs them.
 
-## By the water, what differs from Beasts.KIND: grown by mast in the oak woods, by hunger in the snow.
+## By the water, what differs from Beasts.KIND: grown by mast in the oak woods, by hunger in the snow; and the wolves under the home mountain, lean from the dark, who meet him while he has a wooden sword and a ragged shirt.
 const OWN := {
 	"south": {"boar": {"hp": 132.0, "dmg": 46.0, "big": 1.14}, "deer": {"hp": 56.0, "dmg": 28.0, "big": 1.04}},
+	"cave": {"wolf": {"hp": 62.0, "dmg": 24.0, "big": 0.96}},
 	"north": {"wolf": {"hp": 118.0, "dmg": 38.0, "big": 1.12}, "deer": {"hp": 64.0, "dmg": 34.0}}}
 
 ## Whose beasts these are: the water that stands, or the one the ring is set to.
@@ -15,7 +16,7 @@ static func water() -> String: return Arena.there if Arena.here else "" if Water
 ## Called once for each beast as it is made (Beasts.make), before its body is.
 static func suit(b: Foe) -> void:
 	if b.K.has("man") or b.K.has("tame") or b.keep: return      # not a raided place's dogs
-	var own: Dictionary = OWN.get(water(), {}).get(b.k, {})
+	var own: Dictionary = OWN.get("cave" if b.cave and Waters.at_home() else water(), {}).get(b.k, {})
 	if own:
 		b.K = b.K.merged(own, true)
 		b.most = b.K.hp
