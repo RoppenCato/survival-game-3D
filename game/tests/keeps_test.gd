@@ -72,6 +72,7 @@ func play() -> void:
 	want(Lying._list().any(func(q): return q.its.get("silver", 0) == 26), "and there it lies")
 	Waters.now = here
 	await _lamp()
+	await _forge()
 
 ## Skuggaby's lamp on his own wall: only after the bell, the first for nothing, down with its wall.
 func _lamp() -> void:
@@ -110,3 +111,26 @@ func _lamp() -> void:
 	want(hung, "there was a wall to hang it on")
 	var none := Build.aim("copperLamp", Build.look(h().p + Vector3(0, 1.6, 0), Vector3(0, -0.9, 0.4).normalized(), h().p), h().p + Vector3(0, 1.6, 0), Vector3(0, -0.9, 0.4).normalized(), h().p)
 	want(none.h <= 0.0, "on the floor it does not stand")
+
+## Arnor at the hero's anvil by day, once copper has been spoken of; off it in the evening.
+func _forge() -> void:
+	var s: Dictionary = Ch1.land()
+	Play.S.c1.arnor = 3
+	Play.S.c1.arnor_at = [s.x + 5.0, s.z + 5.0]
+	var f: Variant = Village.free_spot(s.x, s.z, 2.2, 4.0, 18.0)
+	if not want(f != null, "room for a smithy"): return
+	Build.place("smithHearth", f.x, f.y, f.z, 0.0)
+	Build.place("anvil", f.x, Land.height(f.x, f.z + 1.6), f.z + 1.6, 0.0)
+	await _hour(10.0)
+	Play.place_arnor(true)
+	want(main.smith.at == "home", "before the copper he stands about: %s" % main.smith.at)
+	Play.did("talk:arnor:copper")
+	Play.place_arnor(true)
+	want(main.smith.at == "forge" and Vector2(main.smith.x - f.x, main.smith.z - f.z - 1.6).length() < 1.0, "then he stands at the anvil: %s" % main.smith.at)
+	await tp(f.x + 6.5, f.z + 1.0, f.x, f.z + 1.2)
+	await secs(2.0)
+	await snap("forge")
+	want(Smithy.helped(), "and helps")
+	await _hour(21.0)
+	Play.place_arnor(true)
+	want(main.smith.at == "home", "of an evening he has done: %s" % main.smith.at)

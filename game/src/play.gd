@@ -555,9 +555,11 @@ static func place_arnor(at_once := false) -> void:
 	var a = Main.it.smith
 	if a == null: return
 	var home = Ch1.arnor_at()
-	var w := "home" if home else "boat" if S.q in ["boat", "east", "done"] else "fire" if S.q == "sleep" or S.day.t > 19.6 or S.day.t < 4.6 else "bench"
+	var forge: Variant = Smithy.place_of_smith() if home else null
+	var w := "forge" if forge else "home" if home else "boat" if S.q in ["boat", "east", "done"] else "fire" if S.q == "sleep" or S.day.t > 19.6 or S.day.t < 4.6 else "bench"
 	if a.at == w or not at_once and a.d < 26.0 or talk and talk.who == "Arnor": return
 	match w:
+		"forge": a.go(w, forge)
 		"home": a.go(w, {"x": home.x, "z": home.z, "yaw": home.get("yaw", 0.0), "y": Land.height(home.x, home.z)})
 		"fire": a.go(w, {"x": FIRE_SEAT.x, "z": FIRE_SEAT.z, "yaw": FIRE_SEAT.yaw, "y": Land.height(FIRE_SEAT.x, FIRE_SEAT.z)})
 		"boat": a.go(w, Boat.stand())
