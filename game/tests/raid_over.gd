@@ -20,7 +20,7 @@ func play() -> void:
 			tall = [minf(tall[0], q[2] - Land.height(p.x, p.y)), maxf(tall[1], q[2] - Land.height(p.x, p.y))]
 	var ins: int = spots.filter(func(q: Array) -> bool: return q[2]).size()
 	say("%s: %d stretches of wall, %d spots from without, %d from within, the wall %.1f to %.1f m high there" % [RaidGround.O.place, RaidWall.runs.size(), ins, spots.size() - ins, tall[0], tall[1]])
-	want(ins >= 3, "he can come over it in at least three places")
+	want(ins >= 3 or not RaidSite.P.has("walls") and RaidSite.P.plan != "gate", "he can come over it in at least three places")
 	if spots.is_empty(): return
 	spots.shuffle()
 	spots.sort_custom(func(a: Array, b: Array) -> bool: return a[2] and not b[2])

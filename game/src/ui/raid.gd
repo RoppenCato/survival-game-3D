@@ -8,7 +8,7 @@ const H := 742.0
 const L := 40.0
 const PLACE := Vector2(160, 152)
 const MATE := Vector2(90, 108)
-const ARM := Vector2(74, 74)
+const ARM := Vector2(66, 66)
 const SEEN := Vector2(82, 78)
 const HOURS := [[4.6, "Dawn"], [13.0, "Midday"], [20.5, "Dusk"], [0.5, "Night"]]
 const SKIES := [["clear", "Clear"], ["overcast", "Overcast"], ["rain", "Rain"], ["fog", "Fog"], ["storm", "Storm"]]
@@ -16,7 +16,7 @@ const WAYS := [["sea", "From the shore"], ["land", "By land"]]
 const HARDS := [["mild", "Mild"], ["game", "As in the game"], ["fierce", "Fierce"]]
 const WEARS := [["rags", "Rags"], ["leather", "Leather"], ["wolf", "Wolf-skin"], ["padded", "Padded"], ["mail", "Mail"]]
 const KITS := [["own", "Each his own"], ["shields", "Axes and shields"], ["spears", "Spears"], ["bows", "Bows"]]
-const HANDS := ["ironSword", "raidAxe", "raidSpear", "daneAxe", "seax", "elmBow", "throwAxe", "torch", "shield"]
+const HANDS := ["ironSword", "raidAxe", "raidSpear", "daneAxe", "seax", "elmBow", "throwAxe", "torch", "hookRope", "shield"]
 const MOST := 6
 
 static var fresh := true          ## he has not begun yet: the board is up before the raid
@@ -95,7 +95,7 @@ func _lay_out() -> void:
 	var o := _at()
 	_spread(_places, 58.0, W - 2.0 * L)
 	_spread(_mates, 368.0, W - 2.0 * L)
-	_spread(_arms, 520.0, 9.0 * (ARM.x + 4.0) - 4.0)
+	_spread(_arms, 524.0, 698.0)
 	for r: Array in _rows:
 		r[1].position = o + Vector2(L + r[2], r[3] + 10.0)
 		r[1].size = Vector2(r[4], 40)
@@ -272,6 +272,6 @@ func _paint_arm(b: Button, k: String) -> void:
 	var i: int = RaidGround.O.arms.find(k)
 	var on: bool = RaidGround.O.shield if k == "shield" else i >= 0
 	UiLook.nine(b, "slot", Rect2(Vector2.ZERO, ARM), Color(1.35, 1.28, 1.15) if b.is_hovered() else Color.WHITE)
-	UiLook.draw_icon(b, k, ARM / 2.0, 58.0, Color.WHITE if on or b.is_hovered() else Color(1, 1, 1, 0.62))
+	UiLook.draw_icon(b, k, ARM / 2.0, 52.0, Color.WHITE if on or b.is_hovered() else Color(1, 1, 1, 0.62))
 	_edge(b, ARM, on)
 	if i >= 0: UiLook.write(b, str(i + 1), Vector2(7.0, 19.0), 16, UiLook.GOLD, UiLook.bold, 0.0, 1.8)

@@ -336,7 +336,7 @@ static func remember() -> void:
 
 ## What people hide they hide behind a bed. Which beds, and how much, is another thing every time; the others hold nothing.
 static func _hide(silver: int, places: int) -> void:
-	var L: Array = Village.beds.filter(func(b: Dictionary) -> bool: return Vector2(b.x - at.x, b.z - at.y).length() < 85.0 and _whose(b.x, b.z) == Raid.here)
+	var L: Array = Village.beds.filter(func(b: Dictionary) -> bool: return Vector2(b.x - at.x, b.z - at.y).length() < 85.0 and _whose(b.x, b.z) == Raid.here and _by_it(b))
 	L.shuffle()
 	var had := []
 	var left := silver
@@ -350,6 +350,12 @@ static func _hide(silver: int, places: int) -> void:
 		left -= here
 		RaidLoot.chest(Vector3(b.x, b.y, b.z), "Feel under the straw", {"silver": here} if here > 0 else {}, {"hidden": true})
 		if n >= places * 2 + 1: break
+
+## Somebody can stand beside this bed: some chambers are filled from wall to wall.
+static func _by_it(b: Dictionary) -> bool:
+	if Wits.net == null: return true
+	var k: int = Wits.net.beside(b.x, b.z, 1.4)
+	return k >= 0 and Wits.net.place(k).distance_to(Vector2(b.x, b.z)) < 1.4
 
 ## The guarded place a spot is nearest to: Skarvey and Skarvik lie on one island.
 static func _whose(x: float, z: float) -> String:

@@ -87,7 +87,7 @@ static func _gaps(walls: Array) -> Array:
 	var o := []
 	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3)
 	for q: Array in thin:
-		if q[4] > 0.15: continue
+		if q[4] > 0.25: continue
 		for e in 2:
 			var a := Vector2(q[e * 2], q[e * 2 + 1])
 			var u := (a - Vector2(q[2 - e * 2], q[3 - e * 2])).normalized()

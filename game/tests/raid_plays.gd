@@ -26,7 +26,7 @@ func play() -> void:
 	var all := RaidGround.everybody()
 	O.crew = all.slice(0, n)
 	O.hour = float(main.args.hour) if main.args.has("hour") else 13.0 if manner == "bold" else 0.5
-	O.arms = ["ironSword", "raidAxe", "elmBow", "torch"]
+	O.arms = ["ironSword", "raidAxe", "elmBow", "torch", Hook.THING]
 	O.shield = true
 	O.wear = main.args.get("wear", "wolf")
 	O.by = "sea"
@@ -76,6 +76,7 @@ var _fell := 0
 var _since := 0.0
 var _shots := 0
 var _shooting := false
+var _still := false
 var _was_down := false
 
 var _high := 0.0
@@ -91,6 +92,10 @@ func step(n := 1) -> void:
 		_shots += 1
 		await pic("%s_%03d" % [RaidGround.O.place, _shots])
 		_shooting = false
+	if Raid.roused >= 0.0 and _still:
+		var L := Raid.men.filter(func(m: RaidMen) -> bool: return m.mood == "roused")
+		say("heard at %.1f, %.1f, on his feet %s; %s" % [h().p.x - g.x, h().p.z - g.y, "bent" if main.hands.sneak_on else "upright", ", ".join(L.map(func(m: RaidMen) -> String: return "%s %.1f, %.1f, %.0f m off" % [m.b.K.get("n", "a man"), m.b.p.x - g.x, m.b.p.z - g.y, m.b.p.distance_to(h().p)]))])
+	_still = Raid.roused < 0.0 and Raid.here != ""
 	if h().down and not _was_down: _fell += 1
 	_was_down = h().down
 
@@ -129,6 +134,7 @@ func _fetch(q: Dictionary) -> void:
 	if not await _inside(q.at): return
 	var bar: Variant = null
 	for b: Dictionary in WaysIn.bars: if b.kind != "gate" and b.room != null and is_same(b.room, Houses.room_at(q.at.x, q.at.y)): bar = b
+	if bar == null: bar = WaysIn.way_out(q.at, Vector2(h().p.x, h().p.z))      # it lies in a back room, and the bar is the front one's
 	if bar != null and not bar.off:
 		if not await _break(bar): return
 	if not await _way(q.at, 1.2): return
@@ -136,6 +142,7 @@ func _fetch(q: Dictionary) -> void:
 		await use(q.c.label)
 		await secs(0.7)
 		return
+	if not await _opens(q.at): return
 	if not await use("Take " + RaidLoot.GREAT[q.g.k].n): return
 	await secs(0.3)
 	if not await _way(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), 3.0): return
@@ -167,7 +174,7 @@ func _inside(to: Vector2) -> bool:
 			if ok:
 				via = v
 				say("in by %s: at %.1f, %.1f after %.0f s%s" % [{"water": "the water gate", "rope": "the rope", "small": "the small gate", "burn": "the burnt gate"}[v], h().p.x - g.x, h().p.z - g.y, secs_played, "" if Raid.roused < 0.0 else ", heard"])
-				if Fellow.standing().size() and not gate.off and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
+				if Fellow.standing().size() and WaysIn.bars.has(gate) and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
 				return true
 			if Raid.roused >= 0.0 or h().down: break
 	if manner != "bold" and low.size():
@@ -188,8 +195,22 @@ func _inside(to: Vector2) -> bool:
 		return true
 	return await _break(gate)
 
+## A way from here to the ship: the nearest gate opened from within if they are shut. back: then he goes back to where he was.
+func _opens(back: Vector2) -> bool:
+	var at := Vector2(h().p.x, h().p.z)
+	var ship := Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z)
+	if not Wits.net.path(at, ship).is_empty(): return true
+	var L := WaysIn.bars.filter(func(b: Dictionary) -> bool: return b.kind == "gate" and not Wits.net.path(at, WaysIn.by(b, 0.0, -1.2)).is_empty())
+	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return at.distance_to(Vector2(a.x, a.z)) < at.distance_to(Vector2(b.x, b.z)))
+	for b: Dictionary in L:
+		if not await _way(WaysIn.by(b, 0.0, -1.2), 0.6): continue
+		look(b.x, b.z)
+		await step(2)
+		if await use("Open the gate"): return back == Vector2.INF or await _way(back, 1.2)
+	return false
+
 ## Over the wall by his rope, where nobody stands near and the way there is short.
-func _over() -> bool:
+func _over(quiet := true) -> bool:
 	var at := Vector2(h().p.x, h().p.z)
 	var mine: int = Wits.net.part(Wits.net.beside(at.x, at.y))
 	var L := []
@@ -197,7 +218,7 @@ func _over() -> bool:
 		var c: Vector2 = (q[0] + q[1]) / 2.0
 		if c.distance_to(g) > 100.0: continue
 		var u := (q[1] - q[0] as Vector2).normalized().orthogonal()
-		if u.dot(c - g) < 0.0: u = -u
+		if u.dot(c - g) * (1.0 if quiet else -1.0) < 0.0: u = -u      # from without; or out again
 		var p: Vector2 = c + u * (float(q[3]) + 0.8)
 		var k: int = Wits.net.at(p.x, p.y)
 		if not Wits.net.is_free(p.x, p.y) or Wits.net.part(k) != mine: continue
@@ -205,7 +226,7 @@ func _over() -> bool:
 		if w == null: continue
 		var alone := 60.0
 		for m: RaidMen in Raid.men: alone = minf(alone, minf(m.here().distance_to(p), m.here().distance_to(Vector2(w.land.x, w.land.z))))
-		if alone > 11.0: L.append([at.distance_to(p) - alone * 2.0, p, c])
+		if alone > (11.0 if quiet else 6.0): L.append([at.distance_to(p) - alone * 2.0, p, c])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for q: Array in L.slice(0, 3):
 		if not await _way(q[1], 0.35): continue
@@ -281,10 +302,42 @@ func _break(d: Dictionary) -> bool:
 	Play.wear()
 	return d.off
 
+## As somebody goes who has eyes: round those who stand watch, as long as nobody knows of him. Near a post is dear, before its face dearer.
+func _by_dark(to: Vector2) -> PackedVector2Array:
+	var N: Net = Wits.net
+	var from := Vector2(h().p.x, h().p.z)
+	if manner == "bold" or Raid.roused >= 0.0: return N.path(from, to)
+	var s := N.beside(from.x, from.y)
+	var e := N.beside(to.x, to.y)
+	if s < 0 or e < 0 or N.part(s) != N.part(e): return PackedVector2Array()
+	var was := {}
+	var far: float = 14.0 if Sky3.now.night > 0.5 else 26.0
+	for m: RaidMen in Raid.men:
+		if not m.b.alive or m.mood == "asleep": continue
+		var c := m.here()
+		if c.distance_to(to) < 4.0: continue
+		var n := int(far / Net.C)
+		for i in range(-n, n + 1):
+			for j in range(-n, n + 1):
+				var k := N.at(c.x + i * Net.C, c.y + j * Net.C)
+				if k < 0 or N.free[k] == 0: continue
+				var o := N.place(k) - c
+				var l := o.length()
+				if l > far: continue
+				var dear := 6.0 * (1.0 - l / far) * (3.0 if absf(angle_difference(m.b.yaw, atan2(o.x, o.y))) < 1.2 else 1.0)
+				var id := Vector2i(k % N.w, k / N.w)
+				if not was.has(id): was[id] = N.grid.get_point_weight_scale(id)
+				N.grid.set_point_weight_scale(id, N.grid.get_point_weight_scale(id) + dear)
+	var o := PackedVector2Array()
+	var L := N.grid.get_id_path(Vector2i(s % N.w, s / N.w), Vector2i(e % N.w, e / N.w))
+	for i in L.size(): if i % 3 == 0 or i == L.size() - 1: o.append(N.place(L[i].x + L[i].y * N.w))
+	for id: Vector2i in was: N.grid.set_point_weight_scale(id, was[id])
+	return o
+
 ## There, unless something comes between. False: he did not come there.
 func _way(to: Vector2, near_: float) -> bool:
 	var t := 0.0
-	var way: PackedVector2Array = Wits.net.path(Vector2(h().p.x, h().p.z), to)
+	var way: PackedVector2Array = _by_dark(to)
 	if way.is_empty() and dist(to.x, to.y) > 2.0:
 		got_stuck += 1
 		say("no way from %.0f, %.0f to %.0f, %.0f" % [h().p.x - g.x, h().p.z - g.y, to.x - g.x, to.y - g.y])
@@ -303,7 +356,7 @@ func _way(to: Vector2, near_: float) -> bool:
 				key(KEY_W, false)
 				await _quietly(m)
 				key(KEY_W, true)
-				way = Wits.net.path(Vector2(h().p.x, h().p.z), to)
+				way = _by_dark(to)
 				i = 1
 		while i < way.size() and at.distance_to(way[i]) < 0.45: i += 1
 		var next: Vector2 = way[i] if i < way.size() else to
@@ -443,6 +496,7 @@ func _off() -> void:
 	button(MOUSE_BUTTON_RIGHT, false)
 	main.hands.sneak_on = false
 	if Fellow.crew.size(): Fellow.tell("ship")
+	if not await _opens(Vector2.INF): await _over(false)
 	var to := Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z)
 	key(KEY_SHIFT, true)
 	key(KEY_W, true)

@@ -11,11 +11,13 @@ const BURNS := 42.0               ## seconds a gate stands with fire at its foot
 
 static var bars: Array = []       ## {k: "door", kind, d: the Village.Door or null, x, y, z, r, hp, max, wall, marks: [Node3D], leaves: [Node3D], room}
 static var _pry := {}
+static var _his := {}             ## doors he has opened by force or craft: nobody bars them again under his hands
 
 static func start() -> void:
 	for b: Dictionary in bars: if b.has("burns"): _quench(b)
 	bars = []
 	_pry = {}
+	_his = {}
 
 ## The door nearest to a place is barred. kind: bar (within; lifted from there or with a blade), lock (nobody lifts it).
 static func bar(x: float, z: float, kind := "bar") -> Variant:
@@ -110,6 +112,8 @@ static func way_out(at: Vector2, to: Vector2) -> Variant:
 		m = d
 		best = b
 	return best
+
+static func his(d: Village.Door) -> bool: return _his.has(d)
 
 # ---------------------------------------------------------------- struck
 
@@ -271,6 +275,7 @@ static func tick(dt: float) -> void:
 	_pry.t -= dt
 	if int(was / 0.9) != int(_pry.t / 0.9): Snd.at("creak", h.p, 0.3, 1.3)
 	if _pry.t <= 0.0:
+		_his[_pry.b.d] = true
 		if _pry.b.kind == "gate": _throw_open(_pry.b)
 		else: unbar(_pry.b)
 		Raid.noise(h.p, "bent")
