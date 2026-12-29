@@ -348,6 +348,7 @@ static func _rim(L: Array[Stone], c: Vector2, y: float, up: float, r: float) -> 
 	for d in _ways: if bar(L, c.x + d.x * r, c.y + d.y * r, y, up) > NONE: return false
 	return true
 
+const SINKS := 1.0           ## no deeper than this has he sunk into anything; what reaches higher (the roof over him by a house's wall, which set him on its ridge) he goes out from under
 ## He stays where he is; and if that is no place for him either, he sank into it from above: the lowest of what holds him is what he stands on.
 static func _free(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector2:
 	if not _rim(L, from, y, up, R - 0.07):
@@ -355,6 +356,7 @@ static func _free(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector
 		for d in _ways:
 			var h := bar(L, from.x + d.x * (R - 0.07), from.y + d.y * (R - 0.07), y, up)
 			if h > NONE: m = minf(m, h)
+		if m > y + SINKS: return _out(L, from, y, up)
 		jam = m
 	return from
 

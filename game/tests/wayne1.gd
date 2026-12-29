@@ -568,7 +568,7 @@ func bed() -> void:
 		say("   he slept at %.0f, %.0f, found in %.0f s; day %d, %.1f o'clock" % [b.x, b.z, secs_played - t, Play.S.day.n, Play.S.day.t])
 		await eye("morning")
 		return
-	say("!! no bed for the night: " + label())
+	say("!! no bed for the night: %s; he stands at %.1f, %.1f, %.1f over the ground" % [label(), h().p.x, h().p.z, h().p.y - Land.height(h().p.x, h().p.z)])
 	await eye("nobed")
 
 ## In by the door of the house a thing stands in, if it stands in one.
