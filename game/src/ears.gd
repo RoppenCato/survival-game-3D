@@ -436,7 +436,7 @@ static func ground(h: Hero, deck: bool) -> String:
 		var lies: float = Cave.it.small.puddle(p.x, p.z)
 		if not is_nan(lies) and p.y < lies + 0.2: return "water"
 		return "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
-	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
+	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "ice" if Ice.at(p.x, p.z) < 0.62 else "snow"      # the winter's ice: bare where it is thin (ice.gdshaderinc), under snow where it carries well
 	if h.on:
 		var top := Tops.feels(h.on)
 		return "snow" if top == "grass" and Sky3.now.lie > 0.4 else top

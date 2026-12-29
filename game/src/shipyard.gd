@@ -356,7 +356,8 @@ func _work(dt: float) -> void:
 	var where: Vector3 = s.T * Vector3(_job.side * Keels.side(s.body.M, _job.z)[1] * 0.8, 0.1, _job.z)
 	var big: float = s.body.M.L / 10.8
 	h.act("overhead", {"track": Strokes.TRACK.knock, "dur": BEAT, "hit": 0.68, "root": true, "on": func():
-		Vessel.say(W[1], 0.8, randf_range(0.92, 1.1) / sqrt(sqrt(big)))
+		# the last step: tarred wool is driven into her seams first, and then the tar is brushed on (Doug, SD)
+		Vessel.say("ship.caulk" if W[1] == "ship.brush" and _job.get("n", W[0]) <= W[0] / 2 else W[1], 0.8, randf_range(0.92, 1.1) / sqrt(sqrt(big)))
 		if W[2]: Bits.burst(W[2], where + Vector3(randf_range(-0.3, 0.3), randf_range(0.0, 0.5), randf_range(-0.3, 0.3)), 7, 0.5)})
 
 ## A step stands.

@@ -312,7 +312,7 @@ static func _dog(q: Pet, dt: float, h: Hero) -> void:
 				if q.d > DOG.stands + 0.6: _off(q, him + (q.at() - him).normalized() * DOG.stands, DOG.run if q.d > 8.0 else DOG.trot)
 				elif q.d < DOG.stands - 1.6 and _there(q): _off(q, _by(q, him + (q.at() - him).normalized() * DOG.stands, 0.0, 1.0), DOG.trot)
 				if q.d < DOG.smells and q.next < 0.0:
-					q.next = _rnd.randf_range(1.0, 1.9)
+					q.next = _rnd.randf_range(1.6, 3.0)
 					q.fig.low.act("bark").t = 0.0
 					q.due = 1.0
 					Snd.at("dog", Vector3(q.x, q.y + 0.5, q.z), 0.9, 0.94 + 0.10 * (hash(q.key()) % 3))
