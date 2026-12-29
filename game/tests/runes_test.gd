@@ -299,7 +299,7 @@ func _dashes() -> void:
 
 ## A place before something steep and firm that is higher than he can leap: {p, yaw, high}.
 func _rock() -> Variant:
-	for w: Array in Things.near_all() if Things.has_method("near_all") else _all_solids():
+	for w: Array in _all_solids():
 		if w[2] < 1.3 or w[3] - Land.height(w[0], w[1]) < 2.6 or w[3] - Land.height(w[0], w[1]) > 9.0: continue
 		if w.size() > 5 and Flight._kin(str(w[5])) in Flight.TREES: continue
 		for i in 8:

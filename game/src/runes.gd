@@ -361,7 +361,7 @@ static func _wake(q: Array) -> void:
 		UI.card(DEF[q[0]].n, DEF[q[0]].x)
 		Play.save()})
 
-## They stand in a bow behind the altar, those that are awake red with blood.
+## They stand in bows behind the altar, those that are awake red with blood.
 static func _set_shelf() -> void:
 	var a = null
 	for q in Build.pieces:
@@ -372,14 +372,27 @@ static func _set_shelf() -> void:
 	for q in _shelf: q[1].queue_free()
 	_shelf = []
 	if a == null: return
-	var n: int = Play.S.lib.size()
-	var i := 0
-	for id: String in Play.S.lib:
-		var u := (i - (n - 1) / 2.0) * 0.42
-		var at := _by(a, sin(u) * 2.7, -cos(u) * 2.5)
+	var ids: Array = Play.S.lib.keys()
+	for i in ids.size():
+		var id: String = ids[i]
+		var w := _stands(i, ids.size())
+		var u: float = w.x
+		var at := _by(a, sin(u) * (w.y + 0.2), -cos(u) * w.y)
 		var m := Rite.stand("rune_" + id + ("" if on(id) else "_off"), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a - u * 0.7, 0.04 * (i % 2)))
 		_shelf.append([id, m, at])
-		i += 1
+
+## Where the i-th of n stones stands: (how far round, how far out). The first nine in a bow behind the altar, twelve more behind those, and fifteen behind them.
+static func _stands(i: int, n: int) -> Vector2:
+	var row := 0
+	var room := 9
+	while i >= room:
+		i -= room
+		n -= room
+		row += 1
+		room += 3
+	n = mini(n, room)
+	var out := 2.5 + 1.15 * row
+	return Vector2((i - (n - 1) / 2.0) * 1.08 / out, out)
 
 static var _t := 0.0
 static func tick(dt: float) -> void:
