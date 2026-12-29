@@ -220,7 +220,7 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 
 - **Browser** is the browser 3D version (`dist/island3d.html` in the 2D project). **Yes**: there, played through by scripts, not yet judged
   by Robin unless said. **Partly**: what is missing is named. **No**: only in 2D, or nowhere.
-- **Godot** (Robin's choice, 2026-12-28), as of 2026-12-28. **Built**: in the game and played through by the script (`docs/state/testing.md`), looked at in pictures, **not yet played or judged by Robin**.
+- **Godot** (Robin's choice, 2026-12-28), as of 2026-12-30. **Built**: in the game and played through by the script (`docs/state/testing.md`), looked at in pictures, **not yet played or judged by Robin**.
   **Under way**: being written. How each system stands is in `docs/state/`.
 
 ## Chapter 0
@@ -267,16 +267,16 @@ what has been built in 3D. Judged from `reference/browser3d/README.md`, the 2D p
 
 | Item | Browser | Godot |
 | --- | --- | --- |
-| Trolls: four kinds to fight, eight to look at | Partly: in the combat arena only | nothing yet |
+| Trolls: four kinds to fight, eight to look at | Partly: in the combat arena only | Built anew: five to fight and the friendly tussar (`docs/state/trolls.md`) |
 | The kraken | Partly: seen from the menu, no fight | nothing yet |
 | A combat arena with ten opponents and parties | Yes | Built (the same ten opponents) |
 | The sun, the moon, eight weathers, the sky | Yes | Built |
-| Raiding, its doors, loot, ram, fire and thralls | No | nothing yet |
-| The hird, orders, jobs | No | nothing yet |
-| Destruction and mending | No (a piece with nothing under it falls) | nothing yet |
-| The south's great town | No (a 2D test scene) | nothing yet |
-| The north's cold land and Skuggaby | No (a 2D test scene) | nothing yet |
-| Copper, iron, smithing | No | nothing yet |
-| Later runes, your own altar, the rune rework | No (the first and the Old Man's rune) | His own altar with seven passive runes built; the rework waits |
-| Pets, reputation, rumours, trading for silver | No (nor in 2D) | nothing yet |
+| Raiding, its doors, loot, ram, fire and thralls | No | Built (2026-12-29; the fight in the crowd, the rope and the signs 2026-12-30): `docs/state/raids.md` |
+| The hird, orders, jobs | No | Built: twelve named fellows, orders, the shield wall, their own house |
+| Destruction and mending | No (a piece with nothing under it falls) | Partly: a piece with nothing under it falls, doors and gates break, places burn in a raid; no mending |
+| The south's great town | No (a 2D test scene) | Built: Steinborg and the land round it (`docs/state/south.md`) |
+| The north's cold land and Skuggaby | No (a 2D test scene) | Built |
+| Copper, iron, smithing | No | Built: copper, the smithy, iron forged out of bars (`docs/state/arms.md`) |
+| Later runes, your own altar, the rune rework | No (the first and the Old Man's rune) | Built: seventeen plain runes, three active at a time (2026-12-30) |
+| Pets, reputation, rumours, trading for silver | No (nor in 2D) | Trading for silver and the talk of the city after a raid: built; cats and dogs that people own; pets as a system: nothing yet |
 | The year turned by the player | No (summer, then the blót's autumn) | Built: a rite at his own altar turns each season |

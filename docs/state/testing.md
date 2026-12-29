@@ -86,6 +86,7 @@ Building on an empty island: `ground=build` with `bot=yard_play`, `yard_house`, 
 What a wall looks like and where it may stand (2026-12-29): `yard_walls`, `looks_test`, `belt_test`, `cross_test`, `points_look`, `stand_built` on that island, `their_ground` in each water, `sh tools/test.sh joinery_test`; `building.md` says what each is for.
 **Look for `!!` in what a run says:** the count in its last line begins again whenever the game is loaded.
 The odd cases (struck, fallen, left and loaded in the middle of something, a full bag, the wrong order): `bot=qa_odd`, `qa_chain`, `qa_ch1`; `docs/testing/qa-1-terry.md`.
+**A player's own old save, always a copy:** `GODOT="--fixed-fps 60" W=3440 H=1440 sh tools/run.sh bot=old_save save=C:/a/copy.save out=C:/folder` (`old_save.gd`): it is laid among the trial saves and opened; everything he had must be there, every board opens and is pictured, and it is the same after it is written and opened again.
 
 **A run by script keeps its saves in `user://trial_saves/`** (`Play.folder()`), so it can never read, write or delete the player's own in `user://saves/`. The slots below 100 are that run's alone (`run<number>_1.save`) and go
 with it, so several can save at once; from 100 on they are the legs of `wayne` and `wayne1`, which go on from one run to the next.

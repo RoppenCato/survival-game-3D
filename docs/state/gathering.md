@@ -4,7 +4,7 @@ Angus, GD, 2026-12-28. Code: `game/src/gather.gd` (`Gather`), `fish.gd` (`Fish`)
 
 **Robin, 2026-12-28:** looting is instant; chopping must have impact and be seen; get the wood from the tree itself unless there is something more immersive.
 
-- **By hand (E): at once.** No movement holds him; what he took hops up and comes to his chest. A bush stands on; a berry bush is the same one without its berries. What he could take has a faint rim of light (`docs/state/menus.md`). The table is `HAND`.
+- **By hand (E): at once.** No movement holds him; what he took hops up and comes to his chest. A bush stands on; a berry bush is the same one without its berries. What he could take has a faint rim of light (`docs/state/menus.md`). The table is `HAND`. A tuft of grass gives way to anything else he looks at that E would use: one before a bench or the yard took the key (`Play.what`).
 - **A tree** (`TREE`: blows mine, yields the 2D game's): birch 3 blows and 9 wood, pine 4 and 11, oak 5 and 14, elm 6 and 12 elm wood, an old pine 9 with a flint axe and 6 timber.
   - The axe finds the tree in front of him; he need not stand exactly right (`Gather.aim`).
   - A shield on his arm goes on his back with the first blow, of the pick and the hammer too (`figures.md`, "At work the shield is on his back").
