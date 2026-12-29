@@ -7,9 +7,11 @@ but we can have just one cathegory for now until we expand it." "Achievement sho
 | --- | --- |
 | `game/text/feats.json` | What there are: category, name, what is asked, the line in the book, what it gives. Its `about` says how one is written. The words are mine until Lorne, LD has been over them (`LORE?`) |
 | `game/src/feats.gd` (`Feats`) | Counts, wins, the home's ticks, old saves |
-| `game/src/ui/feat.gd` (`UiFeat`) | The sign when one has begun, the plaque when one is won |
+| `game/src/ui/feat.gd` (`UiFeat`) | The sign when one has begun; the plaque when one is won, a carved board with the medal let into it; the medal: bronze when won, dark oak while under way |
+| `game/ui/feat/<id>.png` | What each is known by, and `gift_<piece>.png` what it gives, drawn after the game's own models: `python tools/art/plates.py <folder> signs to=game`. A new achievement wants a line in its table `SIGNS` |
+| `game/src/ui/lore.gd`, `tile.gd` | The page in the book, and its line in the list |
 | `game/src/belt_lamp.gd` (`BeltLamp`) | The horn lantern at his belt |
-| `tools/sculpt/feats.py` | The carved bed, the horn lantern, the cloak pin |
+| `tools/sculpt/feats.py` | The carved bed, the horn lantern, the cloak pin, the lantern post |
 
 ## How it works
 
@@ -38,7 +40,7 @@ but we can have just one cathegory for now until we expand it." "Achievement sho
 | The year goes round | 2 seasons turned | a high seat to build |
 | A place for everything | 200 things kept in his chests | Z at one chest fills all of his within 30 m with what they hold already |
 | No stranger to the dark | 10 minutes in the dark with a light | the horn lantern: T lights it, both hands free, about half a torch's light; it frightens no wolf |
-| Dry feet | 4 lengths of pier | a lantern on a post to build |
+| Dry feet | 4 lengths of pier | a lantern on a post to build: its horn shines of an evening and lights the ground 12 m about |
 | Good neighbour | 6 small quests | a silver cloak pin, +12 breath |
 
 - **No bear and no seal:** neither is ever cut up at a table (the Old Man is skinned where he falls, there is no seal to hunt).
@@ -50,4 +52,4 @@ but we can have just one cathegory for now until we expand it." "Achievement sho
 
 ## Tests
 
-`sh tools/run.sh bot=feats_test only=words,count,cut,home,gives,lantern,old` (rules, old saves); `only=look` with a window at full size for pictures. The book's page: `ui_test only=book`.
+`sh tools/run.sh bot=feats_test only=words,count,cut,home,gives,lantern,old` (rules, old saves); `only=look` with a window at full size for pictures. The book's page: `book_test` (`only=look at=feats,feat.base`), `ui_test only=book`.

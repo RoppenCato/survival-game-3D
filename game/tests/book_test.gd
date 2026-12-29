@@ -165,7 +165,8 @@ func snap(n: String) -> void: if out: await pic(n)
 func _look() -> void:
 	_forget()
 	_all()
-	for q: Array in [[0.0, 40.0, 30.0], [820.0, 700.0, 7.0], [720.0, -540.0, 7.0]]: UiChart.find(Vector2(q[0], q[1]), q[2])
+	if Waters.now != "home": UiChart.see_all()
+	else: for q: Array in [[0.0, 40.0, 30.0], [820.0, 700.0, 7.0], [720.0, -540.0, 7.0]]: UiChart.find(Vector2(q[0], q[1]), q[2])
 	for q: Array in [["boar", 3], ["deer", 5], ["wolf", 1], ["reindeer", 1]]: Play.S.did["butchered:" + q[0]] = q[1]
 	for q: Array in [["killed:boar", 11], ["killed:deer", 7], ["killed:wolf", 23], ["killed:oldman", 1], ["killed:brute", 2], ["looted:brute", 1], ["caught:fish", 12], ["built:pier", 1], ["felled:parry", 4]]: Play.S.did[q[0]] = q[1]
 	Feats.count("cooked", "roastBoar", 9)

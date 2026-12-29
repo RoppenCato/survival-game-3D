@@ -98,6 +98,12 @@ func enter(_id: Variant) -> void:
 		if not _id is String and _tab == "quests": _newest()
 	_laid = []
 	_lay_out()
+	_to_it.call_deferred()
+
+## The list goes to the one he looks at.
+func _to_it() -> void:
+	_scroll.scroll_vertical = 0
+	for c: Node in _tiles + _list.get_children(): if c is Button and c.button_pressed: return _scroll.ensure_control_visible(c)
 
 ## The pages in the order he came upon them: what is new since the book was last opened has the next number.
 func _number() -> void:
@@ -154,7 +160,7 @@ func _go(t: String) -> void:
 	_turning = 1.0
 	Snd.say("page", 0.8)
 	refresh()
-	_scroll.scroll_vertical = 0
+	_to_it.call_deferred()
 
 ## From a page to another: from somebody to where he lives, from a place to those who live there.
 func _to(t: String, id: String) -> void:

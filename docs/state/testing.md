@@ -17,6 +17,8 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The newer fighting rules (shields that hold, throws, leaps, the glow, the crossbow, every weapon) | `sh tools/run.sh bot=arms_test only=shields,throws,leaps,ripe,cross,all` ; pictures `bot=arms_look` |
 | The rite, looked at over time, and its rules | `sh tools/play.sh rite_look rules C:/folder`; pictures: `rite_look village C:/folder every=2 from=0 to=70 season=winter place=1` (`own`, `brief`, `stone`). In other tests: `by_ar()`, `take_ar()`, `stones_up()`, `rite_over()` in `bot.gd` |
 | Lightning: its rules, the drawing itself over the sea, near, by day, in storm, far | `sh tools/play.sh bolt_look rule,shapes,near,day,storm,far C:/folder` |
+| The achievements: what each asks and gives, a home ticked off piece by piece, saves from before | `sh tools/run.sh bot=feats_test` ; pictures `only=look out=...` |
+| The book: every page there can be, its links, what is seen of a place, other waters, a small glass, what it costs | `sh tools/run.sh bot=book_test [water=south] [only=pages,links,fog,small,empty,none,pace]` ; pictures `only=look at=people,place.brynjasmark out=...` |
 | What the small quests teach: the Stray, a dish for two things brought, the necklace in the cave | `sh tools/run.sh bot=learnt only=axe,dish,beads,old`; `only=look pic=1 out=...` (with a window) |
 | The small quests: the deal, a hunt asked, counted, told and paid, the wolf's altar, Arnor's three | `sh tools/run.sh bot=tasks_test only=deal,whole,altar,arnor` |
 | The small quests of the south and the north, each asked, given and ended by talk; the city's peace; the shops | `sh tools/run.sh water=south bot=small_test clock=11` ; `water=north` |
