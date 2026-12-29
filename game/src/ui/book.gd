@@ -143,7 +143,8 @@ func _give_up() -> void:
 	refresh()
 
 func _track_it(id: String) -> void:
-	if Quests.track(id, not Quests.tracked().has(id)): Snd.say("tap", 0.6, 1.2 if Quests.tracked().has(id) else 0.85)
+	Quests.track(id, not Quests.tracked().has(id))
+	Snd.say("tap", 0.6, 1.2 if Quests.tracked().has(id) else 0.85)
 	refresh()
 
 func _look_at(id: String) -> void:
