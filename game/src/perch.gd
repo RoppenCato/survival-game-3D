@@ -4,7 +4,7 @@ extends RefCounted
 ## gables, chests, tables and barrels. And an edge his leap does not clear, but his chest reaches, he pulls himself up on: a wall's top, a floor, the eaves of a roof. All numbers are mine.
 ## The broad pieces are Build.deck's; Build.footing is both, and his alone.
 
-const REACH := 1.32         ## so far over his feet he still gets hold of an edge: with the leap 2.6 m from where he stands; a wall is 2.8
+const REACH := 1.62         ## so far over his feet he still gets hold of an edge, his hands at the height of his brow: with the leap 2.9 m from where he stands, and a wall is 2.8 (Robin leapt at one he had made)
 const LEAST := 0.35          ## what is lower than this he comes up on of himself
 const FEET := 0.15           ## so far past the edge of a narrow top his foot still finds it
 const NARROW := 0.2          ## half as wide as this at the most, and he keeps his balance along its middle
@@ -206,7 +206,7 @@ static func _balance(h: Hero, way: Vector2, dt: float) -> void:
 	h.p.x = c.x
 	h.p.z = c.y
 
-## In the air, with an edge before his chest that his leap does not clear.
+## In the air, with an edge before him that his leap does not clear.
 static func _grasp(h: Hero, way: Vector2) -> void:
 	if way == Vector2.ZERO or h.v.y > 4.0 or h.heavy or not h.dash.is_empty() or not h.one.is_empty() or Main.it.hands.aim: return
 	for s: float in [0.30, 0.45, 0.60]:

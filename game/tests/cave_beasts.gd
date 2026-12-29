@@ -10,7 +10,13 @@ func stand(x: float, z: float, tox: float, toz: float) -> void:
 	main.view.yaw = h().yaw
 	main.view.pitch = 0.16
 	Play.S.hp = 100.0
-	for b: Foe in Beasts.list: b.held = true
+	hold()
+
+## The wolves, also those that were put out since: out of the way with them.
+func hold() -> void:
+	for b: Foe in Beasts.list:
+		b.held = true
+		if b.d < 60.0: b.p.x += 500.0
 
 ## Beside a place, so far from it, where there is floor all the way there and behind him for the eye, and he is well inside the cave; is there none, false.
 func by(c: Vector3, r: float) -> bool:
@@ -113,6 +119,7 @@ func play() -> void:
 			var gone := 0.0
 			for i in 1100:      # it may nose about for a while first
 				await step()
+				hold()
 				if i in [20, 80]: await pic("rat_%s_%d" % [k[0], i])
 				if i in [30, 90]:
 					for r in s._rats:
@@ -143,10 +150,14 @@ func play() -> void:
 			if b.life <= 0.0: continue
 			await close_("beetles", b.p, b.p + Vector3(0.5, 0.6, 0.5))
 			break
-		await secs(12.0)
+		for i in 12:
+			await secs(1.0)
+			hold()
 		var left := s._beetles.filter(func(b): return b.life > 0.0).size()
 		say("  %d of them still about after 13 s" % left)
-		await secs(34.0)
+		for i in 34:
+			await secs(1.0)
+			hold()
 		want(not s._beetles.any(func(b): return b.life > 0.0), "and they are gone after a while")
 
 	if todo.call("moths"):

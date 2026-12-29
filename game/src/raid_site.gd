@@ -51,6 +51,7 @@ static func raise_walls() -> void:
 		if row.plan == "gate" and not row.has("gates"): RaidWall.hang(Rect2(at_, Vector2.ZERO).grow(110.0))
 		if row.has("small"): for g: Dictionary in RaidWall.gates.slice(had): if Vector2(g.x, g.z).distance_to(at_ + Vector2(row.small[0], row.small[1])) < 3.0: g.small = true
 		_walled[id] = RaidWall.gates.slice(had)
+	Hook.lay()
 	for q: Folk.Soul in Folk.list.duplicate(): if Play.S.get("hird", {}).has(q.more.get("id", "")): _away(q)      # whoever has gone with him does not stand at his old door as well
 
 ## One of the village goes with him: he walks down to the ship and is aboard when it sails.
@@ -85,6 +86,7 @@ static func tick(dt: float) -> void:
 		watch(dt)
 		if Raid.roused >= 0.0 and _souls.is_empty() and Raid.here != "": _they_run()
 	RaidWall.tick(dt)
+	Hook.tick(dt)
 	UiRaidHud.tick(dt)
 	if Raid.here == "" and Fellow.crew.is_empty(): return
 	Raid.tick(dt)

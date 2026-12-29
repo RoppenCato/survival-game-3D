@@ -388,7 +388,7 @@ func _foes(c: Control) -> void:
 	for b in Beasts.list:
 		var K: Dictionary = Beasts.KIND.get(b.k, {})
 		var most: float = b.most
-		if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0 or b.team: continue      # how his own are stands beside their names (ui/raid_hud.gd)
+		if most <= 0.0 or b.hp <= 0.0 or b.hp >= most or b.d > 22.0 or b.team or UiSides.has(b): continue      # how his own are stands beside their names (ui/raid_hud.gd)
 		if _behind_a_wall(b): continue
 		var boss: bool = K.get("boss", false) == true
 		l.append({"p": Vector3(b.x, b.y + float(K.get("top", K.get("tall", 1.6))) + 0.35, b.z), "u": b.hp / most, "d": b.d, "w": 190.0 if boss else 84.0, "n": K.get("n", "") if boss else ""})

@@ -16,6 +16,7 @@ static func start() -> void:
 	up = 0.0
 	_went = 0.0
 	UiReckoning.start()
+	UiSides.start()
 
 static func _there() -> void:
 	if it != null and is_instance_valid(it) or UI.it == null: return
@@ -50,6 +51,7 @@ static func reckon() -> void:
 	_went = 11.0
 
 static func tick(real: float) -> void:
+	UiSides.tick(real)
 	_went = maxf(0.0, _went - real)
 	for q: Dictionary in calls.duplicate():
 		q.t += real

@@ -112,7 +112,7 @@ func play() -> void:
 				h().p = Vector3(Cave.AT.x + q.x, Cave.height(Cave.AT.x + q.x, Cave.AT.z + q.y), Cave.AT.z + q.y)
 				h().yaw = atan2(b.x - a.x, b.y - a.y)
 				Play.S.hp = 100.0
-				for w: Foe in Beasts.list: w.held = true
+				hold()
 				main.step(F)
 				var from := Time.get_ticks_usec()
 				v.tick(F, h().p - Cave.AT, Vector2(sin(h().yaw), cos(h().yaw)), true)

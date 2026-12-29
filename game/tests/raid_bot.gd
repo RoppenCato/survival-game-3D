@@ -2,6 +2,7 @@ class_name RaidBot
 extends Bot
 ## The bot for raids (raid_*.gd): it steps only what a raid is made of, so that ten minutes of it take less than one. Pictures and prompts are as in the whole game.
 var lean := true
+var meter := RaidMeter.new()
 var g: Vector2:                   ## the middle of the place
 	get: return RaidSite.at
 
@@ -21,6 +22,7 @@ func step(n := 1) -> void:
 			var w := Time.get_ticks_usec()
 			took[q[0]] = took.get(q[0], 0) + w - u
 			u = w
+		meter.step(dt)
 		secs_played += F
 		_n += 1
 		if _n % 240 == 0:

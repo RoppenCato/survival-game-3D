@@ -259,6 +259,7 @@ func _lantern() -> void:
 	Play.S.torch_on = false
 	Play.S.hand = -1
 	tp(60.0, 4.0, 60.0, 14.0)
+	for b: Foe in Beasts.list.duplicate(): if b.p.distance_to(h().p) < 60.0: Beasts.gone(b)      # a blow sets the lantern swinging, as it should
 	Play.S.day.t = 23.0
 	Play.wear()
 	await secs(0.5)

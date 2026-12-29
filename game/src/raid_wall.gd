@@ -18,6 +18,7 @@ static func start() -> void:
 	grates = []
 	runs = []
 	_falling = []
+	Hook.new_world()
 
 ## Logs and boards laid into one shape. Colours as the things in his hands have them (Data.COLOUR).
 class Wood:
@@ -97,6 +98,9 @@ static func build(P: Dictionary, at: Vector2) -> void:
 	if P.has("slip"): _slip(at + Vector2(P.slip[0], P.slip[1]), at + Vector2(P.slip[2], P.slip[3]))
 	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true), g.get("a", 0.0 if g.z > 0.0 else PI))
 	for t: Array in P.get("towers", []): _tower(at + Vector2(t[0], t[1]), t[2] if t.size() > 2 else 0.0)
+	var not_by: Array = P.get("gates", []).map(func(g: Dictionary) -> Array: return [at + Vector2(g.x, g.z), 6.0]) + P.get("towers", []).map(func(t: Array) -> Array: return [at + Vector2(t[0], t[1]), 4.6])
+	for l: Dictionary in lows: not_by.append([(l.a + l.b) / 2.0, 7.0])
+	for r: Dictionary in P.get("walls", []): Hook.palisade(r.pts.map(func(q: Array) -> Vector2: return at + Vector2(q[0], q[1])), r.get("high", HIGH), at, not_by)
 
 ## The gateways of a town of stone, which stand already (home.json, "gates"): the leaves in them are hung here, and go shut and are rammed like the others. box: the town.
 static func hang(box: Rect2) -> void:

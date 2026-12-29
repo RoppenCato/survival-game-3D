@@ -122,6 +122,7 @@ func _paint(c: Control) -> void:
 			if s.length() > R - 8.0: continue
 			c.draw_circle(m + s, 4.6, Color("2a180c"), true, -1.0, true)
 			c.draw_circle(m + s, 3.2, Color("c04a34") if b.K.has("foe") else Color("f3e2b4"), true, -1.0, true)
+	UiSides.on_map(c, m, func(p: Vector2) -> Vector2: return _turn(p - here) * _zoom, R - 9.0)
 	var way := _turn(UiChart.heading())
 	UiLook.put(c, "hero", m, 0.92, atan2(way.x, -way.y))
 	UiLook.put(c, "rim", m)

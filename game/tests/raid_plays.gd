@@ -44,6 +44,7 @@ func _one() -> void:
 	var worth := RaidLoot.wealth()
 	via = ""
 	hurt_ = 0.0
+	meter = RaidMeter.new()
 	main.hands.sneak_on = manner != "bold"
 	Play.S.hand = 0
 	Play.wear()
@@ -83,6 +84,7 @@ func _one() -> void:
 	var o := {"via": via, "place": RaidGround.O.place, "manner": manner, "crew": RaidGround.O.crew.size(), "secs": roundi(secs_played - t0), "home": L.get("home", 0), "of": worth, "how": L.get("how", "?") if Raid.here == "" else "stuck",
 		"dead": L.get("dead", 0), "men": L.get("men", 0), "lost": L.get("lost", []).size(), "roused": L.get("roused", false), "stuck": got_stuck, "fight": roundi(fights), "fell": _fell, "hurt": roundi(hurt_), "hp": roundi(Play.S.hp)}
 	print("RAID " + JSON.stringify(o))
+	print("METER " + JSON.stringify(meter.sums().merged({"p": o.place, "m": manner, "c": o.crew, "run": run})))
 	var k := took.keys()
 	k.sort_custom(func(a: String, b: String) -> bool: return took[a] > took[b])
 	say("microseconds a step: " + ", ".join(k.map(func(q: String) -> String: return "%s %.0f" % [q, took[q] / (secs_played / F)])))
@@ -108,6 +110,8 @@ func step(n := 1) -> void:
 		await pic("%s_%03d" % [RaidGround.O.place, _shots])
 		_shooting = false
 	if main.args.has("tell") and int(secs_played) % 2 == 0 and int(secs_played - n * F) != int(secs_played):      # tell=1: where he is and what he is about, every other second
+		say("battle: %d hold him, %d round them, %d behind; parts out %s; %d of %d of theirs have a fellow; fellows with a man: %d; line %s" % [Melee.holds.size(), Melee.ring.size(), Melee.rear.size(), ", ".join(Melee.parts.map(func(q: Dictionary) -> String: return "%s%d" % ["" if q.out else "-", q.men.filter(func(m: RaidMen) -> bool: return Raid.men.has(m)).size()])),
+			Raid.fighters().filter(func(m: RaidMen) -> bool: return m.foe is Foe).size(), Raid.fighters().filter(func(m: RaidMen) -> bool: return m.mood == "roused").size(), Fellow.standing().filter(func(f: Fellow) -> bool: return f.foe != null).size(), Raid.line_state])
 		say("%s %.1f, %.1f hp %.0f%s, %d stand (%s), %d of theirs, near: %s; %s" % [_what, h().p.x - g.x, h().p.z - g.y, Play.S.hp, " bent" if main.hands.sneak_on else "", Fellow.standing().size(), Fellow.order.k, Raid.fighters().size(),
 			", ".join(_foes(12.0).slice(0, 3).map(func(m: RaidMen) -> String: return "%s %s %.1f" % [m.b.K.n, m.mood, m.b.d])), label()])
 	if Raid.roused >= 0.0 and _still:
@@ -242,35 +246,48 @@ func _opens(back: Vector2) -> bool:
 		if await use("Open the gate"): return back == Vector2.INF or await _way(back, 1.2)
 	return false
 
-## Over the wall by his rope, where nobody stands near and the way there is short.
+## Over the wall by his rope, at the beam where nobody stands near and the way there is short: up, over the edge, and down within by the rope, the ladder or a leap. quiet false: out again, up the ladder of a step.
 func _over(quiet := true) -> bool:
 	var at := Vector2(h().p.x, h().p.z)
 	var mine: int = Wits.net.part(Wits.net.beside(at.x, at.y))
 	var L := []
-	for q: Array in RaidWall.runs:
-		var c: Vector2 = (q[0] + q[1]) / 2.0
-		if c.distance_to(g) > 100.0: continue
-		var u := (q[1] - q[0] as Vector2).normalized().orthogonal()
-		if u.dot(c - g) * (1.0 if quiet else -1.0) < 0.0: u = -u      # from without; or out again
-		var p: Vector2 = c + u * (float(q[3]) + 0.8)
-		var k: int = Wits.net.at(p.x, p.y)
-		if not Wits.net.is_free(p.x, p.y) or Wits.net.part(k) != mine: continue
-		var w: Variant = Hook.wall_at(Vector3(p.x, Land.height(p.x, p.y), p.y), atan2(-u.x, -u.y))
-		if w == null: continue
+	for s: Dictionary in Hook.spots:
+		var c := Vector2(s.o.x, s.o.z)
+		if c.distance_to(g) > 112.0 or not quiet and not s.wood: continue
+		var f := Hook._foot(s, "out")
+		var p: Vector2 = Vector2(f.x, f.z) - s.u * 1.0 if quiet else c + s.u * 3.6 + s.u.orthogonal() * -1.25
+		var k: int = Wits.net.near(p.x, p.y, 1.5)
+		if k < 0 or Wits.net.part(k) != mine: continue
 		var alone := 60.0
-		for m: RaidMen in Raid.men: alone = minf(alone, minf(m.here().distance_to(p), m.here().distance_to(Vector2(w.land.x, w.land.z))))
-		if alone > (11.0 if quiet else 6.0): L.append([at.distance_to(p) - alone * 2.0, p, c])
+		for m: RaidMen in Raid.men: alone = minf(alone, m.here().distance_to(p))
+		if alone > (11.0 if quiet else 5.0): L.append([at.distance_to(p) - alone * 2.0, Wits.net.place(k), s])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for q: Array in L.slice(0, 3):
-		if not await _way(q[1], 0.35): continue
-		look(q[2].x, q[2].y)
-		await secs(0.4)
-		if not await use("Throw the hook up"): continue
-		if not await until(func() -> bool: return Hook.on.is_empty() or Hook.on.how == "hang", 14.0) or Hook.on.is_empty(): return false
-		await pic("on_the_rope", {"dist": 5.0})
-		await secs(1.0)
-		if not await use("Over the wall"): return false
-		await until(func() -> bool: return Hook.on.is_empty(), 12.0)
+		var s: Dictionary = q[2]
+		if not await _way(q[1], 0.4): continue
+		if quiet:
+			look(s.o.x, s.o.z)
+			await secs(0.4)
+			if not await use("Throw the hook") and not await use("Climb the rope"): continue
+			if not await until(func() -> bool: return Hook.on.is_empty() or Hook.on.how == "hang", 16.0) or Hook.on.is_empty(): return false
+			await pic("on_the_rope", {"dist": 5.0})
+			await secs(1.0)
+			if not await use("Climb up"): return false
+			await until(func() -> bool: return Hook.on.is_empty(), 12.0)
+			if h().down or h().p.y < s.o.y - 0.5: return false
+			if s.within != null:
+				look(h().p.x + s.u.x * 5.0, h().p.z + s.u.y * 5.0)
+				await secs(0.4)
+				if await use("Climb down"): await until(func() -> bool: return Hook.on.is_empty(), 12.0)
+			if h().p.y > s.o.y - 0.5: await _straight(Vector2(s.o.x, s.o.z) + s.u * 4.6, 0.6)
+			await secs(0.6)
+			return not h().down
+		var up: Vector2 = Vector2(s.o.x, s.o.z) + s.u.orthogonal() * -1.25
+		for to: Vector2 in [up + s.u * 1.0, Vector2(s.stand.x, s.stand.z)]: if not await _straight(to, 0.45): break
+		if h().p.y < s.o.y - 0.5: continue
+		look(s.o.x - s.u.x, s.o.z - s.u.y)
+		await secs(0.3)
+		if await use("Climb down"): await until(func() -> bool: return Hook.on.is_empty(), 12.0)
 		return not h().down
 	return false
 

@@ -84,11 +84,16 @@ static func kind_of(q: Dictionary, kit: String, n: int) -> String:
 
 const HEAD := {"sven": "m4", "eskil": "m2", "dunstan": "m1", "vagn": "m3", "signe": "f1", "gro": "f2", "wilfred": "m1", "tola": "f2", "stig": "m3", "hrafn": "m2", "hervor": "f1", "skuli": "m1"}
 
-## In his own clothes (Garb, Earl), better ones the more raids he has come home from.
+## They bear the shield he has chosen for his own (Robin, 2026-12-29: "It needs to be easier to see which hirdmen are with you").
+static func board() -> String: return "paint_" + str(Play.S.get("paint", "whirl"))
+
+## In his own clothes (Garb, Earl), all of one colour, better ones the more raids he has come home from.
 static func looks(q: Dictionary, kind: String, n: int) -> Dictionary:
 	var been: int = int(Play.S.get("hird", {}).get(q.get("id", ""), {}).get("raids", 0))
 	var L := Garb.look("fellow" if been < 2 else "fellow2" if been < 5 else "fellow3", n, "head_" + HEAD[q.id] if HEAD.has(q.get("id", "")) else "")
-	L.arms = Foes.MEN[kind].arms
+	L.arms = Foes.MEN[kind].arms.duplicate()
+	if L.arms.has("arm"): L.arms.arm = board()
+	for k: String in L.tint: if L.tint[k] == Garb.colour("weld"): L.tint[k] = Color("dfb045").lightened(0.12) if n % 3 == 0 else Color("dfb045").darkened(0.07 * (n % 3 - 1))      # one colour, not one vat; clearer than a farmer's brown and green
 	if q.get("woman", false):
 		var head: String = "head_" + HEAD.get(q.get("id", ""), "f1")
 		var hair: bool = L.wear.any(func(w: String) -> bool: return w.begins_with("head_") and w.ends_with("_hair"))
@@ -388,7 +393,11 @@ func _eye(dt: float) -> void:
 		var from_him := Vector2(m.b.p.x - h.p.x, m.b.p.z - h.p.z).length() if k == "with" else d
 		if minf(d, from_him) > far or absf(m.b.p.y - b.p.y) > 2.2 and not b.K.has("shoots"): continue
 		var s := d + (0.0 if is_same(foe, m.b) else 1.5)
-		for w: Wits in all: if w != self and w.b.team == b.team and is_same(w.foe, m.b): s += 2.5
+		s += 2.5 * (Melee.on_him(m.b) - (1 if is_same(foe, m.b) else 0))
+		if m.role == "holds" and Fight.hp() > Play.max_hp() * 0.35:      # the man their leader fights is his: they take the others, and his last only when he is in a bad way
+			if Melee.holds.size() == 1 and m.b.td < 5.0 and not m.b.K.has("boss"): continue
+			s += 7.0
+		elif m.role == "ring": s -= 1.5
 		if s < least:
 			least = s
 			best = m.b
