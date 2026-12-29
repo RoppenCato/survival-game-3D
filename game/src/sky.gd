@@ -187,7 +187,7 @@ static func _turned() -> void:
 	now.autumn = 1.0 if season == "autumn" else 0.0
 	now.winter = 1.0 if season == "winter" else 0.0
 	now.spring = 1.0 if season == "spring" else 0.0
-	now.lie = 0.86 * now.winter + 0.12 * now.spring
+	now.lie = 0.86 * now.winter + 0.12 * now.spring * (1.0 - minf(1.0, 2.0 * float(Waters.it.warm)))
 	now.wet = maxf(now.wet, 0.42 * now.spring)
 	Ice.set_to(now.winter)
 

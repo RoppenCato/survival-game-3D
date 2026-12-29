@@ -238,7 +238,7 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 	if not spring: _spring = -1
 	elif _spring < 0: _spring = Sky3.day
 	var wet := maxf(minf(1.0, p.rain * 1.5), 0.42 if spring else 0.0)
-	var lie := maxf(Waters.it.snow, maxf(0.86 if Sky3.season == "winter" else 0.12 * clampf(1.0 - (Sky3.day - _spring) / 3.0, 0.0, 1.0) if spring else 0.0, 1.0 if p.snow > 0.05 else 0.0))
+	var lie := maxf(Waters.it.snow, maxf(0.86 if Sky3.season == "winter" else 0.12 * (1.0 - minf(1.0, 2.0 * float(Waters.it.warm))) * clampf(1.0 - (Sky3.day - _spring) / 3.0, 0.0, 1.0) if spring else 0.0, 1.0 if p.snow > 0.05 else 0.0))
 	N.wet = wet if jump else move_toward(N.wet, wet, dt / (40.0 if wet > N.wet else 150.0))
 	N.lie = lie if jump else move_toward(N.lie, lie, dt / (60.0 if lie > N.lie else 200.0))
 	for k in ["rain", "snow", "mist", "wind", "cov", "sea", "dim"]: N[k] = p[k]

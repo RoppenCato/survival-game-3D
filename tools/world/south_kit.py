@@ -71,6 +71,7 @@ def floors(L):
 def piece(w, isle, n, x, z, y, a=0., place=None, tint=(1, 1, 1)):
     """One of the city's pieces with its floors and what stops him: a length of wall, a tower, a gate with its leaves. a: its yaw."""
     q = ROWS[n]
+    if y is None: y = isle.y(x, z)
     at = lambda u, v: (round(float(x + spun(u, v, a)[0]), 3), round(float(z + spun(u, v, a)[1]), 3))
     w.row(n, yaw_row(a), (x, y, z), tint)
     for e in q.get('walls', []): w.walls.append([*at(e[0], e[1]), *at(e[2], e[3]), max(.06, e[4]), round(y + e[6], 3), round(y + e[5], 3), 0.])
