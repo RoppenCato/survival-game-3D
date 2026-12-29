@@ -78,6 +78,7 @@ func _to_carved() -> void:
 	var a: Dictionary = Ch1.altar()
 	await by_ar()
 	want(label() == "Lay your hand on the stone", "the stone waits after the load: " + label())
+	Play.S.day.t = 21.0      # it is night after the rite, and who opens the game then finds them abed
 	await _speak("Hallveig")
 	await secs(1.5)
 	want(not Ch1.riting() and UI.fading == null, "a word with Hallveig does not begin it anew")

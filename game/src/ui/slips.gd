@@ -6,7 +6,7 @@ const W := 232.0
 const H := 60.0
 
 static func shown() -> bool:
-	return UI.is_open() == "" and not Builder.on and UI.said.is_empty() and Main.it.view.shows == null and not Fight.hunted(15.0)
+	return UI.is_open() == "" and not Builder.on and UI.said.is_empty() and Main.it.hud.back > 0.0 and not Fight.hunted(15.0)
 
 static func paint(c: Control) -> void:
 	var at := Vector2(18.0, 178.0)

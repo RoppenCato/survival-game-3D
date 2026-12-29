@@ -34,7 +34,7 @@ void fragment() {
 	float hatch = smoothstep(.30, .80, sin((w.x * .8 + w.y) * 5.2 + noise(w * .9) * 2.) * .5 + .5) * smoothstep(-1.9, -.10, d) * .34;
 	vec3 col = mix(rock, mix(rock * (1. + hatch * 2.1), ground, clamp(d * zoom / px + .5, 0., 1.)), vis);
 	col = mix(col, vec3(.085, .058, .042), clamp((1.0 + .8 * max(away, 0.) - abs(d) * zoom) / px + .5, 0., 1.) * vis * .94);
-	if (ring > 0.) COLOR = vec4(col, clamp((ring - length(p)) / px + .5, 0., 1.));
+	if (ring > 0.) COLOR = vec4(col, COLOR.a * clamp((ring - length(p)) / px + .5, 0., 1.));
 	else {
 		vec2 r = size * .5 - abs(p);
 		COLOR = vec4(col * (1. - .40 * smoothstep(130., 20., min(r.x, r.y))), 1.);

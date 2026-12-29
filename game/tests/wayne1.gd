@@ -383,7 +383,7 @@ func brawl(most := 80.0) -> bool:
 # ---- people ----
 
 ## Whom E would talk to.
-func _before() -> Variant: return Folk.near(h().p, h().yaw, Quests.marks().map(func(m): return m.q))
+func _before() -> Variant: return Folk.near(h().p, h().yaw, Quests.marks().map(func(m): return m.get("q")))
 
 ## Walks up to somebody and hears them out. again: once more after that, if there is something new.
 func meet(who: String, most := 150.0) -> bool:

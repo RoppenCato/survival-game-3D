@@ -316,7 +316,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey: _pressed(e)
 
 func _button(e: InputEventMouseButton) -> void:
-	if e.pressed and Rite.skip(): return
+	if Rite.key(e): return
 	if busy():
 		if not e.pressed: Fight.let_go()     # let go while the picture is dark is let go
 		return
@@ -339,7 +339,7 @@ func _pressed(e: InputEventKey) -> void:
 	if c == KEY_N and e.pressed:      # whatever is open, and over a picture that is held
 		if not e.echo: Report.turn()
 		return
-	if e.pressed and not e.echo and Rite.skip() and not KEYS.has(c): return      # any key ends a picture that is held
+	if Rite.key(e): return
 	if KEYS.has(c):
 		hands.k[KEYS[c]] = 1.0 if e.pressed and (not busy() or roams()) else 0.0
 		if e.pressed and KEYS[c] in ["w", "s"]:
@@ -472,7 +472,9 @@ func _torch() -> void:
 
 func _process(dt: float) -> void:
 	if Pace.on(): Pace.tick(dt)
-	if not by_hand: step(minf(dt, 0.05))
+	if by_hand: return
+	Rite.owed += maxf(0.0, dt - 0.05)
+	step(minf(dt, 0.05))
 
 func step(real: float) -> void:
 	clock += real
