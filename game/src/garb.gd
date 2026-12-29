@@ -87,6 +87,20 @@ static func look(name: String, i := 0, head := "") -> Dictionary:
 	var ways: Array = MEN.get(name, MEN.raider)
 	return dressed(ways[i % ways.size()], i / ways.size() + i, head if head else HEADS[(i * 5 + 1) % HEADS.size()])
 
+## How the fighting men of a water are dressed, by their kind (Foes.MEN), and the shields of the place; home water's are as they were (Beasts.clothes).
+const BY := {"south": {"axeman": "guard", "spearman": "spearguard", "sword": "housecarl", "captain": "captain", "archer": "bowman"},
+	"north": {"farmer": "northman", "axeman": "northman", "spearman": "northman", "sword": "northman", "archer": "northman", "berserk": "trollvin", "captain": "trollvin"}}
+const BOARDS := {"guard": "paint_halves", "spearguard": "paint_halves", "housecarl": "paint_cross", "captain": "paint_cross", "northman": "hideShield", "trollvin": "hideShield"}
+
+static func of(kind: String, i: int, water := "") -> Dictionary:
+	var n: String = BY.get(water if water else Waters.now, {}).get(kind, "")
+	if n == "": return {}
+	var o := look(n, i)
+	o.arms = Foes.MEN[kind].arms.duplicate()
+	if o.arms.has("arm"): o.arms.arm = BOARDS.get(n, o.arms.arm)
+	if kind == "captain": o.tall = 1.05
+	return o
+
 ## One way of dressing made into meshes and their colours. Hair is cut at a helm's rim, and not seen at all in a hood.
 static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
 	var wear := [head]

@@ -222,7 +222,7 @@ func dress(w: Dictionary) -> void:
 	var thick: bool = Garb.PIECE.has(w.get("tunic"))
 	if w.get("cloak") and fig.parts.has(w.cloak): fig.parts[w.cloak].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail
 	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
-	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", 0.034 if w.get("cloak") else 0.0)      # its collar over the cloak
+	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", -0.034 if w.get("cloak") else 0.0)      # its collar over the cloak, before and behind
 	if not w.get("cloak"): hang.still_capes()
 	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
 	fists()

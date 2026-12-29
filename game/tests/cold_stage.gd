@@ -44,7 +44,9 @@ func play() -> void:
 			x += w + 2.5
 		for q: Array in L: q[1] -= (x - 2.5) / 2.0
 	else: L = _plan(main.args.get("plan", "street"))
-	if main.args.has("folk"): _people()
+	if main.args.has("folk"):
+		_people()
+		_trolls()
 	for q: Array in L: lay(q[0], Vector3(q[1], q[4] if q.size() > 4 else 0.0, q[2]), deg_to_rad(q[3]), q[5] if q.size() > 5 else {})
 	await _wait(1.0)
 	for one: String in str(main.args.get("at", "")).split(";", false):
@@ -80,12 +82,17 @@ func play() -> void:
 
 ## [name, x, z, turned (degrees), height, more]. A street of Skuggaby: from the mouth at the fjord up through the round to the market and the hall in the mountain.
 func _plan(n: String) -> Array:
+	if n == "nature":
+		return [["cold_wreck", 9.0, -9.0, 35], ["cold_ice_1", 5.0, -4.0, 20], ["cold_ice_2", 9.5, -3.5, 80], ["cold_hummock_1", 3.8, -7.0, 10], ["cold_hummock_2", 14.0, -4.0, 60], ["cold_icefall_1", -9.0, -14.0, 10], ["cold_rock_1", -15.0, -14.5, 20], ["cold_rock_3", -4.0, -16.5, 200],
+			["cold_boulder_2", -4.6, -3.2, 40], ["cold_boulder_4", -5.9, -1.6, 100], ["cold_heather_1", -3.4, 1.6, 0], ["cold_lingon_1", -2.2, 2.6, 60], ["cold_lingon_2", -4.2, 3.1, 0], ["cold_heather_2", -5.0, 1.0, 120], ["cold_dwarfBirch_1", -6.6, 1.6, 30], ["cold_dwarfBirch_2", 4.6, 1.4, 80],
+			["cold_fallen_1", 3.0, 4.2, 15], ["cold_cairn_2", -1.0, -13.0, 0], ["cold_runestone_2", 1.0, -3.0, -10], ["cold_antlers_1", -0.6, 3.6, 40], ["cold_drift_2", -8.6, -4.2, 15], ["cold_whale_1", 17.0, -2.0, -50], ["cold_skull_post", 6.6, 3.8, -20],
+			["pine_snow1", -10.5, -3.5, 0], ["pine_snow3", -13.5, -7.0, 90], ["pine_snow4", -7.6, -8.6, 40], ["pine_snow2", 1.0, -15.0, 10], ["birch_snow2", -2.6, -10.0, 60], ["birch_snow1", 5.4, -15.5, 0], ["birch_snow3", -8.2, 2.8, 100], ["cold_sapling_1", 2.6, -6.0, 0], ["cold_sapling_2", -3.0, -6.4, 70]]
 	if n == "hall": return [["cold_hall", 0, 0, 0], ["cold_hall_rock", 0, 0, 0], ["cold_lamppost", 4.4, 14.0, -90], ["cold_lamppost", -4.4, 14.0, 90], ["cold_runestone_1", 7.5, 13.0, -20], ["cold_whale_gate", 0, 24.0, 0], ["cold_boathouse", 18.0, 22.0, -30], ["birch_snow1", -9.5, 19.0, 0], ["birch_snow2", -13.0, 15.0, 50], ["pine_snow2", 14.5, 13.0, 0]]
 	var L := [["cold_lane_mouth", 0, 22, 0]]
 	for i in 4: L.append_array([["cold_lane_%d" % [1, 3, 2, 1][i], 0, 19 - i * 4, 180 * (i % 2)], ["cold_way_%d" % (1 + i % 2), 0, 19 - i * 4, 0]])
 	L.append_array([["cold_way_1", 0, 23, 0], ["cold_lane_join", 0, 5, 0], ["cold_lane_round", 0, -0.5, 0], ["cold_way_round", 0, -0.5, 0],
 		["cold_rowhouse_2", -8.1, 18.4, 90], ["cold_home", -6.25, 12.9, 90], ["cold_rowhouse_1", -7.85, 7.1, 90], ["cold_weaver", 7.75, 17.6, -90], ["cold_rowhouse_3", 7.5, 10.6, -90], ["cold_longhouse", 15.6, -0.5, -90],
-		["cold_lane_side", 3.05, 6.0, 180], ["cold_lane_join", -5.5, -0.5, -90], ["cold_lane_1", -7.5, -0.5, 90], ["cold_way_2", -7.5, -0.5, 90], ["cold_lane_corner", -13.5, -0.5, 0], ["cold_way_1", -11.5, -0.5, 90], ["cold_lane_2", -13.5, 5.5, 0], ["cold_way_2", -13.5, 2.5, 0], ["cold_way_1", -13.5, 6.5, 0], ["cold_store", -10.0, -7.4, 0],
+		["cold_lane_side", 3.05, 6.0, 0], ["cold_lane_join", -5.5, -0.5, -90], ["cold_lane_1", -7.5, -0.5, 90], ["cold_way_2", -7.5, -0.5, 90], ["cold_lane_corner", -13.5, -0.5, 0], ["cold_way_1", -11.5, -0.5, 90], ["cold_lane_2", -13.5, 5.5, 0], ["cold_way_2", -13.5, 2.5, 0], ["cold_way_1", -13.5, 6.5, 0], ["cold_store", -10.0, -7.4, 0],
 		["cold_lane_join", 0, -6.0, 180], ["cold_lane_1", 0, -8.0, 0], ["cold_way_1", 0, -8.0, 0], ["cold_lane_tee", 0, -14.0, 0], ["cold_way_2", 0, -12.0, 0], ["cold_way_1", 0, -16.0, 0], ["cold_lane_join", 0, -18.0, 0], ["cold_lane_3", 6.0, -14.0, 90], ["cold_way_2", 4.0, -14.0, 90], ["cold_way_1", 8.0, -14.0, 90], ["cold_bath", 12.0, -14.0, -90],
 		["cold_market", 0, -28.4, 0], ["cold_way_market", 0, -28.4, 0], ["cold_hall", 0, -52.5, 0], ["cold_trollhome", -16.3, -28.4, 90], ["cold_smithy", 15.6, -28.4, -90]])
 	# what stands about: lights between the posts, stalls round the fire, what they go on over the snow, and the wood outside
@@ -255,8 +262,22 @@ class One:
 
 ## Who is about in the street: x, z, which way he looks in degrees, how high the floor is, a woman or not, and what he does (Man.worker's words).
 const PEOPLE := [
-	[-0.9, 12.6, 160, 0.0, true, {"v": 1.1, "load": "basket"}], [0.9, 8.2, 10, 0.0, false, {"v": 1.0, "load": "firewood"}], [-1.4, 17.6, 70, 0.0, true, {"talk": "says"}], [-0.4, 18.0, -110, 0.0, false, {"talk": "hears"}],
+	[-0.9, 12.6, 160, 0.0, true, {"v": 1.1, "load": "basket"}], [1.7, 5.2, 4, 0.0, false, {"v": 1.0, "load": "firewood"}], [-1.7, 16.0, 70, 0.0, true, {"talk": "says"}], [-0.8, 16.3, -110, 0.0, false, {"talk": "hears"}],
 	[1.2, 25.6, 200, 0.0, false, {}], [-3.6, 27.4, 60, 0.0, true, {}], [-3.0, -26.0, 130, 0.0, false, {"clip": "listen"}], [2.6, -30.6, -60, 0.0, true, {"talk": "says"}], [-6.9, -31.0, 90, 0.0, true, {}], [6.9, -26.4, -90, 0.0, false, {}], [0.9, -20.6, 170, 0.0, false, {"v": 1.0}]]
+
+## And the trolls of the town among them: the same, with whom of the family (Trolls.person) for the woman.
+const TROLLS := [[0.75, 9.6, 2, 0.0, "stokk", {"v": 0.9}], [-1.55, 11.2, 40, 0.0, "mosa", {"talk": "says"}], [-0.75, 12.1, -140, 0.0, "kvist", {"talk": "hears"}], [2.2, -27.2, -120, 0.0, "grastein", {"clip": "listen"}], [-2.0, -30.2, 60, 0.0, "stokk", {}]]
+
+func _trolls() -> void:
+	for one: Array in TROLLS:
+		var q := One.new()
+		q.fig = Trolls.person(one[4])
+		q.p = MID + Vector3(one[0], one[3], one[1])
+		q.high = one[3]
+		q.yaw = deg_to_rad(one[2])
+		q.o = one[5]
+		main.add_child(q.fig)
+		folk.append(q)
 
 func _people() -> void:
 	for i in PEOPLE.size():
