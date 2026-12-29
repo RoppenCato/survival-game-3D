@@ -338,13 +338,29 @@ func _bodies(dt: float) -> void:
 func at_him(dt: float) -> Array:
 	if tower:      # he does not leave his tower: he shoots, or he throws his voice
 		var t := [0.0, _toward(Vector2(foe.p.x, foe.p.z)), 6.0]
-		if b.K.has("shoots") and (b.st != "close" or not _hidden(foe.p)):
+		if b.K.has("shoots") and (b.st != "close" or not _hidden(foe.p) and _free_shot(foe.p, dt)):
 			if b.st == "graze": rouse(0.15)
 			var m := Foes.mind(b, dt, foe, crowd())
 			if m.size(): t = m
 		b.side = 0.0
 		return [0.0, t[1], t[2]]
 	return super(dt) if slot == null or not Raid.holds() else keeps(slot.at, Raid.line_face, dt)
+
+var _clear := true
+var _ask_shot := 0.0
+## From his tower: would an arrow come through, or stick in the next tower or the walk of the wall? Asked four times a second, along the bow of its flight. His own posts do not count (Fight.PAST).
+func _free_shot(at: Vector3, dt: float) -> bool:
+	_ask_shot -= dt
+	if _ask_shot > 0.0: return _clear
+	_ask_shot = 0.25
+	var to := at + Vector3(0, 1.15, 0)
+	var from := b.p + Vector3(0, 1.45, 0)
+	var u := (to - from).normalized()
+	var far := from.distance_to(to)
+	from += u * (0.6 + Fight.PAST)
+	var top := from.lerp(to, 0.5) + Vector3(0, 0.75 * (far / 27.0) * (far / 27.0), 0)
+	_clear = far < 4.0 or Flight.hits(from, top).is_empty() and Flight.hits(top, to - u * 0.5).is_empty()
+	return _clear
 
 var _out_by: Variant = null
 var _ask_bar := 0.0

@@ -73,6 +73,7 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
 - **What is under deck is brought ashore** at home and by the quays of Steinborg and Skuggaby (`RaidLoot.QUAYS`, 150 m), never by a beach he has robbed.
 - **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes three steps up the beach from the ship, they about him, and what he had in his arms is lost; alone they push his ship off with him in her: he wakes in his bed if he has one in this water, else at the helm 110 m out, and the place keeps its things (`RaidSite.adrift`).
 - **The place remembers** (`Play.S.guarded`): its dead, its empty chests, its broken doors; on its guard for 4 days, whole again after 12; word goes 900 m and lasts 2 days there. `Play.S.raids` is what the quests and the talk ask.
+- **From a tower** (`Fight.PAST`, `RaidMen._free_shot`; mine) an arrow goes out past his own tower's posts and is held when the next tower or the walk of the wall is in its way: outwards he reaches all round, inwards the gatehouse shelters who stands close behind it.
 - **Saved in the middle of one** (`RaidSite.keep`, from `Play.pack`; mine): what he has is gone from the place and still counts as taken, what he has not found lies where it lay, those who fell are not there, the doors he broke are off. The others stand at
   their posts again, on their guard, and his men sit in the ship until he calls them. Whoever sails from there has raided it.
 

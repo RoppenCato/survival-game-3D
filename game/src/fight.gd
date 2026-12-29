@@ -1120,6 +1120,7 @@ static func _shaft(at: Vector3, along: Vector3) -> Transform3D:
 	var u := along.normalized()
 	return Transform3D(Basis(Quaternion(Vector3.UP, u) if u.dot(Vector3.UP) > -0.999 else Quaternion(Vector3.RIGHT, PI)), at)
 
+const PAST := 2.4          ## from a tower he shoots out between its posts: what stands so near him never stops his arrow
 ## An archer's arrow at whom he means (him, or a man of the other side): aimed at his chest, a little before him if he runs.
 static func shoot(b: Foe) -> void:
 	var h: Variant = b.him
@@ -1129,7 +1130,9 @@ static func shoot(b: Foe) -> void:
 	var goes: Vector3 = Vector3(sin(h.yaw), 0, cos(h.yaw)) * h.v if h is Foe else Vector3(h.v.x, 0, h.v.z)
 	var v: Vector3 = (h.p + goes * t * 0.75 + Vector3(0, 1.15, 0) - p).normalized() * speed
 	v += Vector3((randf() - 0.5) * 0.9, 6.0 * t / 2.0, (randf() - 0.5) * 0.9)
-	_send({"p": p, "v": v, "g": 6.0, "from": null, "d": b.K.dmg * b.dm, "foe": b, "it": "arrow"})
+	var o := {"p": p, "v": v, "g": 6.0, "from": null, "d": b.K.dmg * b.dm, "foe": b, "it": "arrow"}
+	if b.brain != null and b.brain.get("tower") == true: o.past = PAST
+	_send(o)
 	Snd.at("shoot", p, 0.8)
 
 static func _fly(dt: float) -> void:
@@ -1184,6 +1187,9 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 	var u: Vector3 = a.v.normalized()
 	a.m.global_transform = _pose_of(a)
 	var s := Flight.hits(s0, a.p)
+	if a.has("past"):
+		if a.start.distance_to(a.p) < a.past: s = {}
+		else: a.erase("past")
 	if a.has("foe") and not a.has("spent"):
 		if not is_instance_valid(a.foe): return true
 		if a.foe.team == 0 and _at_him(a, was): return true
