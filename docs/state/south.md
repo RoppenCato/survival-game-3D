@@ -16,6 +16,7 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 | `south_wall.py` | a wall laid length by length out of the kit along such a line, bends of 15 or 30 degrees, towers, gates, stairs up; closes on itself |
 | `south_kit.py` | Murray, AD's rows (`assets/models/city_buildings.json`) as the maker's houses; `INSIDE` what is ours to add in a room; stand-ins where a piece is missing |
 | `south_town.py` | quay, market, church, castle, what stands along the streets and behind the houses; who lives there |
+| `south_wares.py` | what the shops sell (`S`, `M`), which house is which merchant's (`SHOPS`), the way through each shop for the walking test |
 | `south_country.py` | fields, hedges, orchards, the four villages at peace, roads and bridges |
 | `south_raids.py` | the six guarded places and their rows for `RaidPlaces`; Alfric's two wrecks |
 
@@ -40,12 +41,24 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 - **Light:** `warm` .55, `haze` .55 (clear air, so that the castle stands out from the sea), `wind` .8, no ice on its sea; mostly clear, winter with more rain than snow. Every ground-floor window that is open is lit by night, upstairs every other (mine).
 - **Night** (Angus, GD: "Few enough that dark lanes remain between them"): two iron fire baskets by the south gate and two by the hall's steps (`tools/sculpt/city_fire.py`), a lamp by every other jetty, by the inn, the church and the market's corners; four of the watch go round with a torch, on the great street below and above and on the walls. The lanes are dark.
 - **The market** (`STALLS`, `CLOTH` in `south_town.py`): each seller has a stall of his own trade (`keeps`) and stands behind it from morning to evening. A stall stands 3 m or more from the middle of a street.
+- **The shops** (`south_wares.py`; Terry, QA: "alike inside and bare"): 41 houses open to the street. Each has a set of wares: cloth, pots, food, leather, or its own craft (combs, shoes), dealt so that the nearest shops like it are far off. **The craft's sign over the door says which; ordinary houses have none any more** (they had by chance, and told nothing).
+- **The five he can trade with have a house of their own** (mine), sleep in the room behind the shop and stand at their stall by day:
+
+  | Who | House | Wares | Sign |
+  | --- | --- | --- | --- |
+  | Skjalm | 25.8, 308.3, the market | shields, spears, swords | a helm on a shield |
+  | Eadric | 13.4, 311.1, the market | bars, tools, an anvil | an anvil |
+  | Bodil | 3.2, 274.7, the market | hams, cheese, bread | a pot over the fire |
+  | Estrid | 9.4, 178.3, the cloth hall's square | bales, dyed yarn, cloth | a bolt of cloth |
+  | Palne | 21.5, 366.2, the quay | rope, oars, sails, tar | a ship |
+
+  Their signs (`city_shopsign_*`) are larger than the crafts' and hang from a beam that goes out from the corner of the house 40 degrees askew: seen along the street and from straight before the house as well. If the plots change, `open_shops` stops the build and says which house is gone.
 - **Solid blocks under a stair** are laid as their two sides and lower end (`south_kit.blocks`): the game's walls have round ends, which stood out before the steps and held him up. The same for thick walls at a doorway (`jambs`).
 - **It has to stand within 9 s** (`qa_south` asks). A city has hundreds of houses, beds and rooms: whatever goes through all of them for each of them takes minutes (`Folk._houses` did, 2026-12-29).
 
 ## Looking and testing
 
-- `GODOT="--fixed-fps 60" MOST=560 W=480 H=270 T=595 sh tools/play.sh qa_south all C:/folder water=south "ways=ashore|castle"` walks the ways whose names hold one of these words (`street`, `road`, `castle`, `ashore`; `ways.json`), `back=1` the other way. All of them at once take longer than ten minutes: a few at a time.
+- `GODOT="--fixed-fps 60" MOST=560 W=480 H=270 T=595 sh tools/play.sh qa_south all C:/folder water=south "ways=ashore|castle"` walks the ways whose names hold one of these words (`street`, `road`, `castle`, `ashore`, `shop`: from the street past the wares to the room behind; `ways.json`), `back=1` the other way. All of them at once take longer than ten minutes: a few at a time.
 - `sh tools/play.sh play2 over C:/folder` sails over from home, lands, walks in and speaks with Ubbe and Onund; `market`, `inn`, `errands` the rest of the town's business.
 - `MOST=400 T=500 sh tools/play.sh waters all C:/folder to=south` over by ship, a chest and a bed there, saved and opened, fallen, home and over again.
 - `water=south bot=world` doors, beds, a whole day of everybody. `water=south bot=footing n=25` what hangs in the air.
@@ -61,5 +74,6 @@ Pictures: `docs/pictures/2026-12-29/south-*.jpg`.
 
 - No children (whoever draws a blade in the town could strike them: Robin's to decide).
 - The watchmen are all called "Watchman" (`LORE?`): names for them and more townspeople are Lorne, LD's; the lore's list has six left.
-- What `bot=world` still tells of: the font 1.6 m inside Kirkholm's side door (he steps round it), Gudrod's longhouse dim by day, one or two who brush a stall in the crowd.
+- What `bot=world` still tells of: one or two who brush a stall or a wall in the crowd.
+- The shops are open to look into at all hours, but trade goes on at the stalls, by day.
 - A handful of the 87 are still on their way home at half past eleven, those who live farthest from where they work.

@@ -149,4 +149,5 @@ if __name__ == '__main__':
     ways.append(['castle keep', [[4, 51], [2, 36], [2, 29], [5, 28.6], [7.2, 28.6], [12.4, 28.6], [14, 28.6], [14, 26], [14, 22.4]]])
     ways.append(['castle chapel', [[17, 49.4], [24, 44], [27, 40], [27, 38.4], [27, 36], [27, 31]]])
     for x, z, to in town.LANDINGS: ways.append([f'ashore steps {x:.0f}', [[x + 9, z + 2.5], [x + 5.4, z - .3], [x + 4, z - .75], [x - .6, z - .75], [x - 1.4, z - 3], [x - 1.4, z - 8]]])
+    ways += wares.ways([(x, z, a, o) for _, x, z, _, a, _, o in ak.lots if o.get('set')])
     json.dump(ways, open(os.path.join(TO, 'south', 'ways.json'), 'w'), separators=(',', ':'))

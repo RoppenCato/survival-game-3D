@@ -199,7 +199,7 @@ def fronts(w, lots):
         craft = wares.SIGN.get(o['set']) if o.get('set') else (of(q, o.get('kit', '__')) or [''])[0]
         if q.get('signs') and o.get('shop'):                          # out from the upper storey, over the street
             r = q['signs'][0]
-            hang('city_shopsign_' + o['shop'], {**r, 'yaw': r.get('yaw', 0.) - np.sign(r['x']) * wares.BEAM, 'y': r['y'] + .52, 'z': max([r['z']] + [v['z'] for v in q['windows'] if v['yaw'] == 0 and 3. < v['y'] < 5.6])}); signs += 1
+            hang('city_shopsign_' + o['shop'], {**r, 'yaw': r.get('yaw', 0.) + wares.BEAM, 'y': r['y'] + (.52 if o['name'] == 'palne' else .7), 'z': max([r['z']] + [v['z'] for v in q['windows'] if v['yaw'] == 0 and 3. < v['y'] < 5.6])}); signs += 1
         elif q.get('signs') and craft: hang('city_sign_' + craft, q['signs'][0]); signs += 1
         if q.get('awnings') and rng.random() < (.55 if o.get('street') in main else .12): hang(any_('city_awning_1', 'city_awning_2', 'city_awning_3', 'city_awning_4', 'city_awning_5'), q['awnings'][0], 1); awns += 1
     print('fronts:', signs, 'signs,', awns, 'awnings')

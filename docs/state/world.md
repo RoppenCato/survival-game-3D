@@ -88,7 +88,7 @@ to the top, and off it to the cave's mouth; and within the villages. A new path 
   rain and at night. `Man.worker` (Keith) moves them. Named: Hallveig, Old Aslak, Jorunn, Gamli, Eadric; Vigdis, Mundi and Nanna at Torstensdal (Lorne, LD).
   They go through the middle of a doorway (`Net._through_the_middle`), and a weaver stands just so far from her loom (`AT_THE_LOOM`).
 - **Light.** Under a roof the shaders read a small map of daylight round the hero (`roomAt`): what runs in through doors, windows and gaps, stopped by
-  walls, his own houses too. A `Source` (any fire or lamp) costs nothing; the nearest nine become real lamps, the two nearest throw shadows. `lampAt`
+  walls, his own houses too. **An open door opens the map's squares (half a metre) along its own way through**, however it is turned: a wall askew had closed them, and in the south 41 of 194 houses were all but dark at the door (`bot=door_look all=1` measures every one). A `Source` (any fire or lamp) costs nothing; the nearest nine become real lamps, the two nearest throw shadows. `lampAt`
   (`common.gdshaderinc`) gives the warm fall-off, no glow. **A lamp with shadows draws every caster in its reach six times:** keep what stands round a hearth small and in several
   meshes; the mended hall as one mesh cost 25 ms, split and with a plain shape for the shadow 8.
 - **Arnor's house** once mended: a torch on the wall and a lantern on its post from half past five to nine in the morning (`Village._brand`), daylight in at the open door (`Lights._day`, a source that does not

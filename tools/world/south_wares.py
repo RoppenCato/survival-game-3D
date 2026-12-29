@@ -21,13 +21,13 @@ S = {
     'arms': IN + BY + [('roundShield_1', 2.16, 1.62, .35, 270, 90), ('roundShield_2', 2.16, 1.62, 1.35, 270, 90), ('roundShield_3', 2.16, 1.62, 2.35, 270, 90), ('roundShield_3', 1.9, 1.62, -1.2, 0, 90)] + [('raidSpear', .3 + k * .24, .97, -1.17, k * 9) for k in range(5)]
             + [('ironSword', -2.16, 1.95, -1.0, 90, 180), ('ironSword', -2.16, 1.95, -.7, 90, 180), ('ironSword', -2.16, 1.95, -.4, 90, 180), ('ironSword', -1.95, T + .02, .2, 78, 90), ('raidAxe', -1.85, T + .04, .62, 100, 90), ('seax', -1.8, T + .02, .95, 90, 90),
                ('chest', 1.85, 0, .6, 270), ('grindstone', 1.75, .0, 2.1, 90), ('seax', .4, C + .02, 3.3, 20, 90), ('seax', .75, C + .02, 3.3, -12, 90), ('raidAxe', 1.2, C + .04, 3.32, 88, 90), ('roundShield_1', 1.9, C, 3.4, 30)],
-    'gear': IN + BY + [('toolRail', 1.2, 1.8, -1.21, 0), ('workbench', 1.9, 0, 1.4, 270), ('smithHammer', 1.95, .95, 1.75, 270, 90), ('smithHammer', 1.8, .95, 1.5, 250, 90), ('mallet', 1.9, 1.0, 1.15, 80), ('smithTongs', 1.85, .94, .95, 40), ('anvil', .95, 0, .1, 30), ('grindstone', 1.75, 0, 2.3, 90), ('ironBars', 1.15, 0, -.75, 0), ('ironBars', 1.95, 0, -.7, 80), ('ironBars', 1.95, .11, -.7, 70),
+    'gear': IN + BY + [('toolRail', 1.2, 1.8, -1.21, 0), ('workbench', 1.9, 0, 1.4, 270), ('smithHammer', 1.95, .95, 1.75, 270, 90), ('smithHammer', 1.8, .95, 1.5, 250, 90), ('mallet', 1.9, .99, 1.15, 80, 90), ('smithTongs', 1.85, .94, .95, 40), ('anvil', .95, 0, .1, 30), ('grindstone', 1.75, 0, 2.3, 90), ('ironBars', 1.15, 0, -.75, 0), ('ironBars', 1.95, 0, -.7, 80), ('ironBars', 1.95, .11, -.7, 70),
                        ('ironBar', -1.8, T, .0, 90), ('ironBar', -1.62, T, .05, 84), ('ironBar', -1.72, T + .06, .02, 95), ('copperBar', -1.8, T, .5, 90), ('copperBar', -1.62, T, .55, 80), ('copperBar', -1.72, T + .06, .52, 100), ('smithTongs', -1.7, T, .95, 90),
                        ('copperAxe', 2.18, 1.5, .55, 270), ('copperAxe', 2.18, 1.5, .25, 270), ('copperPick', 2.18, 1.5, -.1, 270), ('ironPick', 2.18, 1.5, -.55, 270), ('copperBar', .4, C, 3.36, 0), ('copperBar', .65, C, 3.4, 20), ('ironBar', 1.1, C, 3.36, 8), ('rivets', 1.6, C, 3.36, 0),
                        ('basket', -1.95, .16, 2.5, 0), ('charcoal', -1.95, .26, 2.5, 0), ('basket', -1.95, .16, 2.0, 0), ('charcoal', -1.95, .26, 2.0, 50)],
 
     'combs': IN + [('city_combs_1', -1.55, 0, .55, 90), ('bench', 1.9, 0, 1.6, 270), ('bench', 1.9, 0, .1, 270), ('ivory', 1.9, .47, 1.3, 80), ('ivory', 1.9, .47, 1.9, 100), ('horn', 1.95, .47, .5, 20), ('horn', 1.8, .47, .3, 60), ('horn', 1.95, .47, .1, 10), ('horn', 1.85, .47, -.2, 300),
-                   ('cold_antlers_1', 1.15, 1.55, -1.18, 0), ('iHide_2', 2.18, 1.75, .8, 270, 90), ('antler', 1.1, .02, -.75, 30), ('antler', 1.35, .06, -.9, 80), ('antler', .95, .14, -.95, 140), ('antler', 1.5, .1, -.6, 200), 
+                   ('antler', .75, 1.75, -1.2, 0, 60), ('antler', 1.4, 1.75, -1.2, 180, -60), ('antler', 1.08, 2.05, -1.2, 0, 60), ('iHide_2', 2.18, 1.75, .8, 270, 90), ('antler', 1.1, .02, -.75, 30), ('antler', 1.35, .06, -.9, 80), ('antler', .95, .14, -.95, 140), ('antler', 1.5, .1, -.6, 200), 
                    ('ivory', .5, C, 3.36, 60), ('ivory', 1.1, C, 3.36, 10), ('bowl', 1.6, C + .08, 3.36, 0), ('leather', 1.95, C, 3.36, 4), ('basket', -1.95, .16, 2.5, 0), ('basket', -1.95, .16, 1.9, 40), ('toolRail', -2.18, 1.7, -.75, 90)],
     'shoes': IN + [('city_shoes_1', -1.55, 0, .6, 90), ('hideFrame', 1.25, 0, -1.12, 0), ('iHide_1', 2.18, 1.65, .2, 270, 90), ('bench', 1.9, 0, 1.75, 270), ('leather', 1.9, .46, 1.4, 90), ('leather', 1.9, .46, 1.75, 84), ('leather', 1.9, .46, 2.1, 95), ('leather', 1.9, .58, 1.58, 90), ('iHide_2', 0., .02, 1.7, 10), ('leather', .5, C, 3.4, 0), ('leather', .95, C, 3.4, 8), ('leather', .72, C + .12, 3.4, 3), ('leather', 1.7, C, 3.4, 0),
                    ('toolRail', -2.18, 1.7, -.75, 90), ('basket', -1.95, .16, 2.5, 0), ('basket', 1.85, .16, .75, 0)]}
@@ -41,12 +41,15 @@ M = {
     'ship': [('rope', -3.2, 1.5 + .35 * (k % 2), .9 + .5 * k, 90, 90) for k in range(4)] + [('oar', -3.12, .14, 3.2 + .16 * k, 90) for k in range(5)] + [('sailcloth', -2.8 + .06 * (k % 2), .17 * (k // 2), 1.2 + .5 * (k % 2), 90) for k in range(6)] + [('table', -2.75, 0, 2.6, 90), ('rivets', -2.75, T, 2.3, 90), ('rope', -2.75, T, 2.85, 0)]
             + [('timber', 2.55 + .19 * (k % 3), .16 * (k // 3), 3.2, 90) for k in range(6)] + [('barrel', 2.85, 0, 4.6, 0), ('barrel', 2.85, 0, 1.5, 0), ('tarPot', 2.3, .12, 1.3, 0), ('tarPot', 2.4, .12, 1.7, 40), ('tarPot', 2.25, .12, 2.05, 80), ('netTangle', .2, .01, 1.2, 20), ('ironBars', -1.5, T, 4.95, 0), ('rivets', -.8, T, 4.95, 20)]}
 
+# from the street in past the wares and through to the room behind, for game/tests/qa_south.gd
+WAY = {'S': [(-1.1, 6.2), (-1.1, 3.4), (-.75, 1.6), (-.5, -.3), (-.5, -1.9), (-.2, -2.5)], 'M': [(1.86, 8.4), (1.86, 5.2), (.6, 2.8), (-.8, .5), (-.8, -1.1)]}
+
 SHELL = {'city_comber_1': S, 'city_shoemaker_1': S, 'city_merchant_1': M}
 KEEP = {'city_comber_1': ('strawBed', 'chest'), 'city_shoemaker_1': ('strawBed', 'chest'), 'city_merchant_1': ('chest', 'table', 'bench', 'chair', 'barrel', 'barrel2', 'wallHanging_2')}          # what stays of the row's own: the bedroom's, and what stands behind
 # what a house may have: its own craft first
 MAY = {'city_comber_1': ('combs', 'pots', 'cloth', 'food', 'leather'), 'city_shoemaker_1': ('shoes', 'food', 'pots', 'cloth'), 'city_merchant_1': ('cloth', 'food', 'pots', 'leather')}
 SIGN = {'combs': 'comb', 'shoes': 'shoe', 'cloth': 'skein', 'pots': 'jug', 'food': 'bread', 'leather': 'shoe'}
-# (the great signs' beam goes out from the corner of the house and in over the door, BEAM degrees: seen along the street and from straight before it)
+# (the great signs' beam goes out from the corner of the house, BEAM degrees askew, over the way in: seen along the street and from straight before it as well)
 BEAM = 40.
 # who can be traded with (game/src/trade.gd): the plot by his stall (x, z), the shell that stands there, his wares, his sign
 SHOPS = {'skjalm': ((26.1, 309.0), 'city_shoemaker_1', 'arms', 'arms'), 'eadric': ((13.5, 312.0), 'city_comber_1', 'gear', 'anvil'), 'bodil': ((3.1, 273.7), 'city_comber_1', 'food', 'pot'), 'estrid': ((9.4, 178.3), 'city_comber_1', 'cloth', 'cloth')}
@@ -66,3 +69,12 @@ def open_shops(houses, kinds):
         q['set'] = max(MAY[q['k']], key=far)
         has.append((q['x'], q['z'], q['set']))
     print('shops:', len(has), {k: sum(t == k for _, _, t in has) for k in {t for _, _, t in has}})
+
+
+def ways(lots):
+    """Every shop as a way to be walked: lots (x, z, a, o), o with its kit and set."""
+    out = []
+    for x, z, a, o in lots:
+        c, s = np.cos(a), np.sin(a)
+        out.append([f"shop {o['set']} {o.get('name') or ''} at {x:.0f}, {z:.0f}", [[round(float(x + u * c + v * s), 2), round(float(z - u * s + v * c), 2)] for u, v in WAY['M' if SHELL[o['kit']] is M else 'S']]])
+    return out
