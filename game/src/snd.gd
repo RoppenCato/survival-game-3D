@@ -38,7 +38,7 @@ const FAR := {"howl": 45.0, "geese": 90.0, "bolt": 60.0, "thunder": 90.0, "fall"
 	"splash": 8.0, "arrow": 20.0, "stick_wood": 18.0, "stick_ground": 14.0, "stick_flesh": 18.0, "stick_shield": 18.0, "shield_stop": 14.0, "shield_break": 14.0, "leap_slam": 14.0, "cross_loose": 18.0, "bat": 10.0, "bats_burst": 12.0, "hit": 14.0, "tumble": 10.0, "trunkhit": 14.0, "cow": 12.0, "sheep": 9.0, "goat": 9.0, "hen": 4.0}
 ## The same sound under the name a builder gave it.
 const ALSO := {"ship.beach": "ship_ground", "ship.creak": "ship_creak", "ship.furl": "sail_down", "ship.knock": "ship_bump", "ship.luff": "sail_flap", "ship.stroke": "oars_great", "ship_run": "hull_mid",
-	"arms.helm": "hithelm", "arms.mail": "mail_step", "axe_caught": "axe_catch"}
+	"arms.helm": "hithelm", "arms.mail": "mail_step", "axe_caught": "axe_catch", "rune.axeback": "rune.homing.in"}
 ## And by the size of the ship he is aboard (small, mid, great; "": as ALSO has it), so that a faering's sail is not a longship's; the oars by how many pull.
 const SIZED := {"ship.sail": ["ship.sail.small", "", "ship.sail.great"], "ship.furl": ["ship.furl.small", "", "ship.furl.great"], "ship.luff": ["ship.luff.small", "", "ship.luff.great"],
 	"ship.crack": ["", "", "ship.crack.great"], "ship.creak": ["", "", "ship.creak.great"], "ship.beach": ["", "", "ship.beach.great"]}
@@ -67,6 +67,8 @@ static var pick := {"effects": "new", "music": "new", "one": {}}
 static var vol := {"effects": 0.8, "world": 0.7, "music": 0.32}
 static var heard: Array[String] = []     ## what was asked for lately, for the tests
 static var log := []                     ## with `logging` all of it: [when, name, how it was asked for, how loud at his ear (times the file), how far off, how high]
+static var spent := 0                    ## microseconds single sounds have cost since it began, and
+static var late := []                    ## the files that had to be read in the very frame that wanted them: for the tests, should be none
 static var region := "home"               ## which water he is in: "home", "south", "north"
 static var logging := false              ## a test wants to know (game/tests/heard.gd): nothing sounds, but the place and the music are decided as in play
 
@@ -77,7 +79,7 @@ var loud := 0.8:                         ## everything together
 		AudioServer.set_bus_volume_db(0, _db(v / 0.8))
 var index := {}                          ## set -> {sounds, music}
 var words := {}                          ## names.json
-var streams := {}                        ## file -> stream, read when it is first wanted
+var streams := {}                        ## a song's file -> stream, read when it is first wanted
 var bags := {}                           ## name -> the takes not yet played this round
 var pool: Array[AudioStreamPlayer] = []
 var pool3: Array[AudioStreamPlayer3D] = []
@@ -111,6 +113,7 @@ func _ready() -> void:
 		add_child(a)
 		pool3.append(a)
 	add_child(ear)
+	if not mute: _ahead()
 
 
 func _json(f: String) -> Dictionary:
@@ -177,8 +180,51 @@ func _file(e: Dictionary, i := 0) -> String: return e.set + "/" + (e.f[i] if e.f
 
 func _stream(e: Dictionary, i := 0) -> AudioStream:
 	var f := _file(e, i)
-	if not streams.has(f): streams[f] = _read(f, (e.has("loop") or e.has("name")) and not e.has("rest"))
-	return streams[f]
+	if not kept.has(f): _collect()
+	if not kept.has(f):
+		kept[f] = _read(f, e.has("loop"))
+		late.append(f)
+	return kept[f]
+
+## Every single sound and every bed is read before anybody hears it. What held a frame up was the disk, not the reading of what came from it: 0.6 ms a file, now and then 10 or 50, when Windows had it not at hand, and a raid
+## begins some 200 of them. All of them together are 46 MB as they lie there, and one thread beside the game has them in a few seconds, from the moment the game starts; they stay when the scene is made anew.
+static var kept := {}      ## file -> stream
+var _reader: Thread
+var _here := []            ## what the thread has read and nobody has fetched: [file, stream]
+var _lock := Mutex.new()
+var _enough := false       ## the scene goes: it stops after the file it is at
+
+func _ahead() -> void:
+	if _reader: return
+	var L := {}
+	for beds_ in [true, false]:      # wind and sea first: they sound from the first frame
+		for s: String in SETS:
+			for n: String in index[s].sounds:
+				var e := _entry("sounds", n)
+				if e.has("loop") == beds_: for i in e.f.size(): if not kept.has(_file(e, i)): L[_file(e, i)] = beds_
+	if L.is_empty(): return
+	_reader = Thread.new()
+	_reader.start(_read_all.bind(L), Thread.PRIORITY_LOW)
+
+func _read_all(L: Dictionary) -> void:
+	for f: String in L:
+		if _enough: return
+		var s := _read(f, L[f])
+		_lock.lock()
+		_here.append([f, s])
+		_lock.unlock()
+
+func _collect() -> void:
+	if _reader == null: return
+	var done := not _reader.is_alive()      # asked first: what it laid down last is then fetched below
+	_lock.lock()
+	var L := _here
+	_here = []
+	_lock.unlock()
+	for q: Array in L: if not kept.has(q[0]): kept[q[0]] = q[1]
+	if done:
+		_reader.wait_to_finish()
+		_reader = null
 
 static func _read(f: String, round_and_round: bool) -> AudioStream:
 	var b := FileAccess.get_file_as_bytes(DIR + f)
@@ -207,6 +253,10 @@ func _song(e: Dictionary) -> AudioStream:
 	return streams.get(f)
 
 func _exit_tree() -> void:
+	_enough = true
+	if _reader: _reader.wait_to_finish()
+	_reader = null
+	for q: Array in _here: kept[q[0]] = q[1]
 	for f: String in reading: WorkerThreadPool.wait_for_task_completion(reading[f][0])
 	reading.clear()
 
@@ -230,13 +280,17 @@ func _which(e: Dictionary) -> int:
 # ------------------------------------------------------------------ single sounds
 
 static func say(n: String, v := 1.0, rate := 1.0) -> void:
+	var u := Time.get_ticks_usec()
 	_hear(n)
 	if it: it._say(n, v, rate)
+	spent += Time.get_ticks_usec() - u
 
 ## Heard from a place in the world: softer and duller the farther off.
 static func at(n: String, where: Vector3, v := 1.0, rate := 1.0) -> void:
+	var u := Time.get_ticks_usec()
 	_hear(n)
 	if it: it._at(n, where, v, rate)
+	spent += Time.get_ticks_usec() - u
 
 ## The rock answers what was last heard from a place under that name: the same recording at the same pitch, `times` times, `gap` seconds apart, softer and duller each time
 ## (v, a half of v, a third). Call it right after `at`; if that one did not sound, neither does this.
@@ -1011,6 +1065,7 @@ func _process(dt: float) -> void:
 
 func run(dt: float) -> void:
 	now += dt
+	_collect()
 	_listen()
 	if hush != hush_to:
 		hush = move_toward(hush, hush_to, dt * 4.0)
@@ -1062,6 +1117,7 @@ static func choose_one(name_: String, variant: String) -> void:
 
 static func _chosen() -> void:
 	if not it: return
+	if not it.mute: it._ahead()
 	for n: String in it.beds:      # what goes on goes on in its new voice
 		var b: Dictionary = it.beds[n]
 		var e := it._entry("sounds", n)

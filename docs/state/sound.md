@@ -10,8 +10,8 @@ How it stands (Doug, SD). `game/src/snd.gd` (`Snd`) plays everything; the sounds
   out of `build/browser3d` (`sh tools/export/browser.sh` lays it there) and the 2D studio's songs; it takes the old set's place only when all of it is made.
 - **`game/sounds/new/`** is the studio's. The new is what plays. What the new set lacks is played from the old, and the other way round.
 - Each set has an `index.json`: `sounds` (name: `g` how loud, `f` its takes, `bus`, `loop`, `spread` of pitch, `far` how far it carries) and
-  `music` (place: file, title, loudness). `name@b` is a second candidate for `name`, `as` the word for it in the menu. A song with `rest` (least and most seconds) is a
-  quiet piece that comes and goes; one marked `apart` plays only when it is chosen by itself. `game/sounds/names.json` holds the words for the menu.
+  `music` (place: file, title, loudness). `name@b` is a second candidate for `name`, `as` the word for it. A song with `rest` (least and most seconds) is a
+  quiet piece that comes and goes; one marked `apart` plays only when it is chosen by itself. `game/sounds/names.json` holds what each sound is, in words.
 - `game/sounds/.gdignore` keeps Godot's importer out: the files are read as they are (`.mp3`, `.ogg`).
 
 ## For whoever writes the game
@@ -52,7 +52,7 @@ village and cave, a short quiet piece is played once and lets itself out; then t
 | cave | 3 | 60 to 160 s | a drone, glints and a clarinet; a far drum, glass and cello; harp and recorder |
 
 - Each is 43 to 60 seconds, a few notes of that place's own tune with air between them. `python studios/sound/tools/calm.py` makes them (`calm.py day 0` one, `calm.py index` the list), `calm_check.py` reads their notes for rubs.
-- **There is no music for a fight** (Robin, 2026-12-28: "Skip combat music during combat"): what plays goes on, where it is quiet it stays quiet, and no piece begins until 10 to 25 s after. The songs are kept; `Snd.FIGHT_MUSIC` in `snd.gd` brings them back, in the menu too.
+- **There is no music for a fight** (Robin, 2026-12-28: "Skip combat music during combat"): what plays goes on, where it is quiet it stays quiet, and no piece begins until 10 to 25 s after. The songs are kept; `Snd.FIGHT_MUSIC` in `snd.gd` brings them back.
 - A place he has not been in for four minutes may bring one in 5 to 14 s; the rite and the shadow below leave it quiet for 30 to 70. A piece that has begun is played to its end wherever he
   walks, but not in or out of a cave. Never the same twice running.
 - **The rite, the shadow below and the start screen are whole songs as before.** The other whole songs are kept, chosen in code only (`Snd.choose_one("song:day", …)`): **the list of old and new songs and sounds is out of the settings** (Robin, 2026-12-29: "We dont need the old songs etc there"); what he had chosen in it is still heard until he lets it go there.
@@ -77,7 +77,10 @@ the night's song; the ruin and the lone fisherman's Tangholm have no village son
 
 `Ears.ground` chooses the footstep: rock, wood, water, snow, wet sand, sand, gravel, mud, grass. Under water there is nothing to do: the eye is always held above the waves.
 
-## For the menu
+## What the player chooses, and what only code does
+
+**In the settings** (`ui/settings.gd`, Keith's): three sliders, Effects, "Wind, sea and birds" and Music, and under Music "It comes": Now and then, More often, Always. No list of songs or sounds (Robin, 2026-12-29). Whoever had chosen something in the old list has one more line, "Songs and sounds you chose before": keep them, or take the game's own.
+Both sets are still there, and what follows still works from code (tests, and for laying two answers beside each other):
 
 `Snd.choices()` gives all there is: `effects` and `music` (`now`, `of`), `songs` and `sounds` (each with `id`, `name`, `group`, `now`, `of`).
 `Snd.choose("effects", "old")` sets a whole, `Snd.choose_one("chop", "old")` or `Snd.choose_one("song:day", "new")` one by itself (`""`: it
@@ -106,7 +109,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 - **So that twenty minutes do not wear it out:** the tune changes hands every phrase (29 s in A) and is never the same twice running (`TUNES`), sometimes there is none; when nobody has been at him for 70 s the drums sink, to half after 200 (`TIRED`), and are back in a second when somebody is; so does the heartbeat while he
   goes unseen. A tune that belongs in the next state too is sung to the end of its phrase.
 - **How loud** (a raid on Havrestad played by the script, every bus written down as it would sound, music at 32 of 100): the storm lies 10 to 13 dB over the approach; his blows, the blocks and the warnings before a blow stand 6 to 13 dB over the music in everything from 250 Hz up, and only the deep bottom is the drums'. It costs nothing to speak of: ears and
-  sound together 0.3 ms a frame; where it begins, one frame of 4 to 6 ms. (A single sound read from the disk for the first time took 4 to 11 ms in the same run, with other games beside it; that was so before, and is not mended.)
+  sound together 0.3 ms a frame; where it begins, one frame of 4 to 6 ms. (The rest of what the first sounds cost: "Ready before it is heard" below.)
 - **Three versions were made**, `python studios/sound/tools/warsong.py make a` (b, c); as they stand they can be heard with a double click in **`studios/sound/listen/`**, each a whole raid in about three minutes by the game's own rules:
   **A, the storm** (132 beats a minute, straight and hard, a quick bowed harp) **is in the game**; **B, the oars** (108, in threes like men rowing, one calls and all answer); **C, the wolves** (76 with double strokes, the darkest, a woman's voice far off).
   `python warsong.py game b` puts another one in the game. `warlook.py song a b c` measures them.
@@ -124,7 +127,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 - **The parry is made anew** (Robin, 2026-12-28: "There also needs to be a nicer sound for the parry"), four to choose from: *clear* (plays: a light strike on iron whose own three tones ring on), *singing* (with a struck bowl), *iron and oak*
   (deeper, with wood), *dry* (the new set's first). `tools/ring.py` measures them: they ring about twice as long as the dry one, and the first three have 0 to 15 parts in 100 of their strength in the sharp tones where the 2D game's has 40.
 - **What comes before a blow** (Robin, 2026-12-28: "the sound effect should be more subtle"): `tell_man`, `tell_wolf`, `tell_boar`, `tell_bear`, and `tell` for anyone: a breath drawn, cloth, a foot or a paw set, no signal and no
-  growl, over in a quarter of a second (the bear's 0.36). 5 to 7 dB under the old signal: 6 dB under the middle of the meadow's music, 7 dB over his own footsteps. Full loudness within 5 m (it was 14), then it sinks. The old signal is in the menu as "old".
+  growl, over in a quarter of a second (the bear's 0.36). 5 to 7 dB under the old signal: 6 dB under the middle of the meadow's music, 7 dB over his own footsteps. Full loudness within 5 m (it was 14), then it sinks. The old signal is kept in the old set.
 - **The shield locks into place** (`shieldup`, asked for in `hero.gd _pose`; Robin, 2026-12-28: "it would feel nice if the shield kinda snaps in place", and yes to a sound). The measure is Robin's own pick for the shield going up in the 2D game
   (H: a light knock of the boards and handled leather together); that one is in the old set as it was played there. New: *boards and straps* (plays: the same two, the knock with an edge to it), *a firm snap* (wood shut on wood, dry), *straps pulled tight* (mostly leather).
   The knock is the file's first moment, all is over within 0.17 s, and it is 10 dB under a blow caught and the parry.
@@ -162,7 +165,7 @@ follows the whole again), `Snd.hear("chop", "old")` lets him hear one (`Snd.hear
 | `deep` | Something passes below | the serpent, half as long again | 1:27 |
 | `fight` | Shield wall (kept, not played: `Snd.FIGHT_MUSIC`) | the chant he liked, on a war horn; two bars rising, then drums all the way; no plucked string, no major | 1:25 |
 
-`rite` is made of the layers told of below (`song_rite.ogg` is all of them, for the menu); the old one, hummed, is still there to choose.
+`rite` is made of the layers told of below (`song_rite.ogg` is all of them in one file); the old one, hummed, is kept.
 
 **Measured** (`studios/sound/compared_songs.txt`): peaks 1.8 to 5.6 dB under full; no second thinner than 10 dB under the whole (the old had holes of 11 to 31 dB); in Godot the step over
 each loop's join lies within the steps the music itself takes; the notes sounding beat by beat are the old song's (0.77 to 0.92 alike, against 0.51 to 0.74 for beats elsewhere; the cave, all one chord,
@@ -221,11 +224,11 @@ crows through the rite; the howl would have carried 14 m.
 **Nobody has heard what was made after that: the quiet pieces and how they come and go, the calmer theme, the parries, the shield as it locks, the warnings before a blow, the thrown things and great weapons, his hands at work, the small beasts of the cave and the near drop, the echo in the cave's great halls, and all of chapter 2.**
 The settings no longer hold a list to choose from (Robin, 2026-12-29), so what has several answers comes as files to open, as the raid's three do in `studios/sound/listen/`; everything else is heard by playing. What is still open, one by one, in this order:
 
-0. **The raid's music:** the three in `studios/sound/listen/` first: A, B or C? Then a raid from the start screen's board: does it get you worked up, are the drums too loud against the blows, and is it still good after ten minutes? Is "always" (Settings) too much music, or right?
+0. **The raid's music:** A is in the game (Angus, GD); are B or C in `studios/sound/listen/` better? Then a raid from the start screen's board: does it get you worked up, are the drums too loud against the blows, and is it still good after ten minutes? Is "always" (Settings) too much music, or right?
 1. **Which parry?** Clear (in the game), singing, iron and oak, dry; the others can be laid out as files when he wants them.
 2. **The warning before a blow:** a breath and a foot instead of the old signal. Too soft with music on, or right?
-3. **His blow stopped on a shield, and the shield beaten aside:** does the ear know at once that the first did nothing? Then the thrown axe, the maul and the crossbow, each on its row under "Fighting" and "The bow".
-4. **His hands at work** ("Making"): pleasant after the twentieth arrow?
+3. **His blow stopped on a shield, and the shield beaten aside:** does the ear know at once that the first did nothing? Then the thrown axe, the maul and the crossbow, each heard in the arena.
+4. **His hands at work**: pleasant after the twentieth arrow?
 5. **The shield going up:** "The shield goes up": boards and straps, a firm snap, straps pulled tight, or the 2D game's? Loud enough in a fight, and not tiresome?
 6. **The theme:** with the model's choir, with our players alone, or the first?
 7. **The pieces that come and go:** quiet enough, often enough, long enough? With "It comes: Always" in the settings one follows the other.
@@ -239,7 +242,7 @@ The settings no longer hold a list to choose from (Robin, 2026-12-29), so what h
 15. **The fire's edge** (his report of 2026-12-29): walk to and fro 11 m from a fire, at home and on the big island; is the crackle gone? Then **the wood**: the leaves no longer snap, and wind, leaves and sea are as clear from the first step as they used to be
     only after his first time under a roof. Too bright? It is one number (`OPEN` in `snd.gd`; until then it was 2000 Hz).
 16. **Are chapter 2's places loud enough?** Inn, church, market, streets, harbour, castle, Skuggaby and the Warm Hall were 13 to 32 dB louder within them than asked for, and have the loudness they were made for now.
-17. **The leather bag** ("Gathering": opened, shut, hung in its place), **skinning in the field**, **the axe that comes back**, and **"The land lies open below him"** (under "Quests and menus"): is one harp right, or should it be wider?
+17. **The leather bag** (opened, shut, hung in its place), **skinning in the field**, **the axe that comes back**, and **"The land lies open below him"**; is one harp right, or should it be wider?
 
 **A choice, not made:** a single sound from a place (`Snd.at`: a blow, a dog, a door) grows louder than its number when it is nearer than its `far`: with `far` 14 it is 17 dB up at 2 m. That is how Robin has heard the game and liked it, so it is left; but the numbers and `Snd.log` do not say so.
 If near things seem too loud against his own blows, this is where to turn.
@@ -259,13 +262,29 @@ would be silent**: `Snd` would find neither `index.json` nor any file. One of tw
 
 Then start the exported game once and look in its log: `Snd` must find 485 and 104 entries. `studios/sound/CREDITS.md` goes with a release.
 
+## Ready before it is heard
+
+**Every single sound and every bed is in memory before anybody hears it** (`Snd._ahead`, `kept`; 2026-12-30): one quiet thread reads them from the moment the game starts, wind and sea first, 2046 files in 1.4 s and 59 MB, and they stay when the scene is made anew (a raid, another water, the start screen). The game's own start takes as long as before (2.1 s).
+What held a frame up was the disk, 0.6 ms a file and now and then 10 or 50 when Windows had it not at hand; making a sound of what is read costs 0.03 ms (`.mp3`) or 0.1 (`.ogg`), to begin it 0.04 or 0.4. A file that is wanted before it is there is read on the spot as it used to be, and `Snd.late` tells of it: after the start there should be none.
+
+| From a cold disk | before | after |
+| --- | --- | --- |
+| Havrestad, 75 s: files read in the frame that wanted them | 257, 181 | 0 in all six runs |
+| frames in which sound took over 2 ms | 28, 14 | 2 or 3 |
+| the longest of them | 16.2, 54.5 ms | 7.9 to 14.0 ms |
+| Vesterborg with twelve fellows, 90 s: files, over 2 ms, longest | 193, 15, 10.7 ms | 0; 3, 8 and 3; 8.4 to 12.3 ms |
+
+The longest that is left is always the first frame after loading, when `Ears` looks over all houses once (6.7 ms of it), and after it the one in which the raid's ten layers begin (2.6 to 5 ms). What was over 2 ms later than that, none to six frames in a run, once 10 ms, is most likely the computer's own: idle work of about the same length, timed beside it in the same frames, was held up as often (once or
+twice a run, once for 92 ms), for other games ran meanwhile. The south's eight kinds of place, walked in and out of for 400 s: 0 files.
+**Measured with** `python studios/sound/tools/cold.py` (has Windows forget the files, so that they come from the disk as on the first evening) and then `heard_raids` with `rec=75`, which tells of every frame over 2 ms. `PART=names` of `test_snd.sh` asks for every name there is and calls a late file a fault.
+
 ## How it works
 
 Buses: Effects, World, Music, with a limiter over all of it; in a cave the first two get a little echo. 24 of his own sounds and 24 from
 places at once, 4 of one name. Songs are read beside the game (a long one takes half a second) and crossfaded over 5 s, 1 s into a fight;
 left for less than a minute and a half, a song goes on where it was. All hushes while another window is in front.
 
-`sh studios/sound/tools/test_snd.sh` loads every file, asks for every name in both sets, runs the beds and the crossfades, with no sound driver, in four parts side by side (names, places, quiet, menu: about a minute; `PART=quiet` one of them).
+`sh studios/sound/tools/test_snd.sh` loads every file, asks for every name in both sets, runs the beds and the crossfades, with no sound driver, in six parts side by side (names, places, quiet, menu, often, raid: about a minute; `PART=quiet` one of them).
 
 **Clicks, crackle and edges:**
 - `sh studios/sound/tools/test_snd.sh test_edges.gd` (no window, no card; `PART=inn,fire` or `PART=doors` some of it) lays a steady tone in the place of each recording, walks in and out of every bed that has a place, through a door and into a cave:

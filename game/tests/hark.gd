@@ -28,6 +28,12 @@ func play() -> void:
 		caps[n] = c
 		got[n] = PackedVector2Array()
 	S.mute = false
+	S._ahead()      # as in the game, which begins it when it starts
+	while S._reader:
+		await get_tree().process_frame
+		S._collect()
+	Snd.late.clear()
+	Snd.spent = 0
 	S.loud = 0.8
 	var rows := []
 	var t0 := float(way[0][0])
@@ -64,6 +70,7 @@ func play() -> void:
 	var rate := AudioServer.get_mix_rate()
 	for n: String in got:
 		FileAccess.open("%s/%s.f32" % [out, n], FileAccess.WRITE).store_buffer(got[n].to_byte_array())
+	say("   read in the frame that wanted them: %d files; single sounds took %.1f ms in all" % [Snd.late.size(), Snd.spent / 1000.0])
 	FileAccess.open(out + "/hark.json", FileAccess.WRITE).store_string(JSON.stringify({"rate": rate, "rows": rows, "legs": _legs}))
 	say("recorded %.1f s at %d Hz, lost %s" % [got.Master.size() / rate, rate, caps.values().map(func(c: AudioEffectCapture) -> int: return c.get_discarded_frames())])
 	S.mute = true

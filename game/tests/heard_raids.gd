@@ -10,8 +10,20 @@ static var began := 0.0
 static var caps := {}
 static var got := {}
 static var t_ := 0
-static var cost := [0, 0, 0]         ## microseconds of the ears and the sound together: all, the most, how many steps
+static var still := []
+static var cost := []                ## milliseconds of everything that is sound, step by step
 static var steps := 0
+
+func play() -> void:
+	if main.args.has("rec") and run == 0:      # as in the game itself: while he stands on the start screen, the sounds are read
+		var u := Time.get_ticks_usec()
+		var m := OS.get_static_memory_usage()
+		Snd.it._ahead()
+		while Snd.it._reader and Time.get_ticks_usec() - u < float(main.args.get("wait", "60")) * 1e6:      # wait=1: he is quicker than that
+			await get_tree().process_frame
+			Snd.it._collect()
+		say("READ %d files beside the game in %.1f s, %.0f MB" % [Snd.kept.size(), (Time.get_ticks_usec() - u) / 1e6, (OS.get_static_memory_usage() - m) / 1e6])
+	await super()
 
 func _record() -> void:
 	if t_ < 0 or not is_inside_tree(): return
@@ -37,23 +49,31 @@ func _record() -> void:
 	Snd.it.mute = true
 	for b: String in got: FileAccess.open(out + "/" + b + ".f32", FileAccess.WRITE).store_buffer(got[b].to_byte_array())
 	FileAccess.open(out + "/rec.json", FileAccess.WRITE).store_string(JSON.stringify({"rate": AudioServer.get_mix_rate(), "secs": steps * F, "end": Snd.it.now, "log": Snd.log, "tale": tale, "vol": Snd.vol}))
-	say("RECORDED %.0f s; ears and sound %.0f microseconds a step, the most %d" % [steps * F, cost[0] / float(maxi(1, cost[2])), cost[1]])
+	var all: float = cost.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	say("RECORDED %.0f s; sound %.2f ms a step, the longest %.1f, over 1 ms %d, over 2 ms %d of %d; read in the frame that wanted them: %d files; idle work beside it %.2f ms a step, the longest %.1f, over 2 ms %d" % [steps * F, all / cost.size(), cost.max(),
+		cost.filter(func(q: float) -> bool: return q > 1.0).size(), cost.filter(func(q: float) -> bool: return q > 2.0).size(), cost.size(), Snd.late.size(),
+		still.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / still.size(), still.max(), still.filter(func(q: float) -> bool: return q > 2.0).size()])
 	get_tree().quit()
 
 func step(n := 1) -> void:
 	for i in n:
 		if main.args.has("rec"): await _record()
+		var had := Snd.spent
 		await super(1)
+		had = Snd.spent - had
 		if not is_inside_tree(): return
 		Snd.logging = true
 		var u := Time.get_ticks_usec()
 		Ears.tick(F)
 		Snd.it.run(F)
-		u = Time.get_ticks_usec() - u
-		cost[0] += u
-		cost[1] = maxi(cost[1], u)
-		cost[2] += 1
-		if u > 3000 and main.args.has("rec"): say("   %.1f ms in one step, %.2f s in: %s" % [u / 1000.0, steps * F, ", ".join(Snd.log.filter(func(e: Array) -> bool: return e[0] >= Snd.it.now - 0.001).map(func(e: Array) -> String: return str(e[1])))])
+		u = Time.get_ticks_usec() - u + had
+		cost.append(u / 1000.0)
+		if main.args.has("rec"):      # as much of nothing at all, timed the same way: how often the computer looks away by itself while other games run
+			var z := Time.get_ticks_usec()
+			var x := 0.0
+			for k in 5200: x += sqrt(k)
+			still.append((Time.get_ticks_usec() - z) / 1000.0)
+		if u > 2000 and main.args.has("rec"): say("   %.1f ms in one step (%.1f of them single sounds from play), %.2f s in: %s" % [u / 1000.0, had / 1000.0, steps * F, ", ".join(Snd.log.filter(func(e: Array) -> bool: return e[0] >= Snd.it.now - 0.001).map(func(e: Array) -> String: return str(e[1])))])
 		var s: String = Snd.it.war.get("at", "")
 		if s != was_:
 			if was_ == "": began = main.clock

@@ -173,7 +173,11 @@ By itself too, from `Ears`: `hull_dip` (a karve) and `hull_plunge` (a longship) 
 
 ## Runes (Norm)
 
-**Each of the thirty-seven has its own sound, `rune.<id>`, and `RuneFx.sound` finds it.** Where one name is asked for twice in a move, `Snd` gives the second moment its own (`THEN`): `rune.hawk.down`, `rune.ram.hit`, `rune.shadow.cut`, and `rune.pin.in`, `.rain.in`, `.homing.in`, `.fire.in`, `.line.in` when the shot strikes. The seal's is `rune.seal` in water, `rune.seal.slide` on land.
+**Since the runes were made anew (Ron, 2026-12-29: seventeen plain ones) the game asks for thirteen of the forty-seven `rune.*`:** `height`, `stoneBiter`, `stoneGuard`, `cry`, `pin.in`, `bloodlust`, `seal.slide`, `hare`, `raven`, `catFoot`, `sugar`, `cairn`, and `homing.in`, which is the Stray's (`rune.axeback`, by `ALSO`).
+**Thirty-four are asked for by nobody and are kept, none deleted:** `archer`, `bloodDebt`, `cast`, `einherjar`, `fire`, `fire.in`, `goat`, `grudge`, `hawk`, `hawk.down`, `homing`, `hook`, `hunterStride`, `keenEye`, `landing`, `line`, `line.in`, `north`, `pin`, `rain`, `rain.in`, `ram`, `ram.hit`, `reaper`, `running`, `seal`, `shadow`, `shadow.cut`, `sight`, `thor`, `tooth`, `tracker`, `ull`, `whirl`.
+Three of them belong to runes there still are and that only have no moment: `archer` (the mark shows as he aims), `keenEye` (a beast comes onto the map), `pin` (the shot that will nail). Without a sound of their own: `ar`, `cleanCut`, `strong`; nothing asks for one. What stands below is how all of them were made and meant.
+
+**Each of the old thirty-seven had its own sound, `rune.<id>`, and `RuneFx.sound` finds it.** Where one name is asked for twice in a move, `Snd` gives the second moment its own (`THEN`): `rune.hawk.down`, `rune.ram.hit`, `rune.shadow.cut`, and `rune.pin.in`, `.rain.in`, `.homing.in`, `.fire.in`, `.line.in` when the shot strikes. The seal's is `rune.seal` in water, `rune.seal.slide` on land.
 Common to all: `rune_ready` (charged by blood), `rune_go` (a move begins), `spark` (lightning on the struck). `step_stone` (a goat's foot on rock), `stone_lift`, `rune.cairn` (Vardey, 6 s).
 How: things that exist (rock, air, iron, breath, animals), and under what is more than a man can do a low tone on D, the rite's key. No sparkle, no bell.
 
@@ -196,4 +200,4 @@ How: things that exist (rock, air, iron, breath, animals), and under what is mor
 
 **Those that only are** speak once as they begin to be of use (`Runes.tells`; quiet, about a second): `rune.bloodlust` (his wounds close as one falls), `rune.catFoot` (he begins to creep), `rune.hunterStride` (a wolf lets him be), `rune.ull` (he comes onto snow at a run), `rune.sugar` (a berry quickens him), `rune.tracker` (tracks show), `rune.archer` (the mark shows as he aims), `rune.keenEye` (a beast comes onto the small map),
 `rune.bloodDebt` (harm struck back), `rune.grudge` (a blow fills a move), `rune.stoneGuard` (one is thrown back from the shield). On the board each stone has its own voice as it is chosen.
-Older, still there and named nowhere: `rune_slam`, `rune_leap`, `rune_back`, `rune_chill`, `rune_burn`, `rune_fear`, `rune_bleed`, `rune_seal`, `rune_climb`, `rune_grow` (it is a step stronger), `rune_board` (a stone set in its place).
+Older, still there and asked for nowhere: `rune_go`, `rune_slam`, `rune_leap`, `rune_back`, `rune_chill`, `rune_burn`, `rune_fear`, `rune_bleed`, `rune_seal`, `rune_climb`, `rune_grow`. In use: `rune_ready` (a wait is over), `rune_board` (put on or off in the menu), `rune_fill`, `rune_look`, `rune_take` (the rite, Vardey).
