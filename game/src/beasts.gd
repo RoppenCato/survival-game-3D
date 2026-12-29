@@ -201,15 +201,15 @@ static func way(b: Foe, away: float) -> float:
 			best = a
 	return best
 
-## The first beast a flying thing meets between two points: {b, t: how far along}, or null.
-static func met(a: Vector3, b: Vector3, r := 0.0) -> Variant:
+## The first beast or man a flying thing meets between two points: {b, t: how far along}, or null. side: whose it is (Foe.team); it goes by its own.
+static func met(a: Vector3, b: Vector3, r := 0.0, side := 1) -> Variant:
 	var best: Foe = null
 	var m := 1.0
 	var u := b - a
 	var L := maxf(1e-6, u.length_squared())
 	var mid := (a + b) * 0.5
 	for q: Foe in list:
-		if not q.alive or q.wait > 0.0 or q.K.has("tame"): continue
+		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.team == side: continue
 		if absf(q.p.x - mid.x) + absf(q.p.z - mid.z) > 4.0 + u.length(): continue
 		var f := Vector3(sin(q.yaw), 0, cos(q.yaw))
 		for e: float in [-0.45, 0.0, 0.5]:
@@ -450,7 +450,7 @@ static func _charge(b: Foe, dt: float, off: float) -> Array:
 # ---- the grass under the dead ----
 
 const BED := {"beast": ["hips", "chest", "neck", "head"], "man": ["LeftFoot", "LeftLeg", "Hips", "Spine2", "Head", "Spine2", "Hips", "RightLeg", "RightFoot"]}
-const BED_WIDE := {"wolf": 0.24, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21}
+const BED_WIDE := {"wolf": 0.31, "deer": 0.30, "boar": 0.34, "bear": 0.52, "man": 0.21}
 static var _beds := {}              ## the bodies that press the grass flat: [the body, where it lay, its points on the ground, how wide]
 
 ## The grass is pressed flat under a body for as long as it lies there. Called every tick; a body is given its bed when it has come to rest.

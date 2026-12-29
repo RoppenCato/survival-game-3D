@@ -48,9 +48,11 @@ func _paint(c: Control) -> void:
 
 func _to_start() -> void:
 	Play.save()
+	Grounds.over()
 	UI.leave_for(func(): Main.it.get_tree().reload_current_scene())
 
 func _quit() -> void:
 	Play.save()
+	Grounds.over()
 	settings.done()
 	Main.it.get_tree().quit()

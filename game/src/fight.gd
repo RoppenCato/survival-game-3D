@@ -284,7 +284,7 @@ static func target(reach: float) -> Foe:
 	var best: Foe = null
 	var m := 1e9
 	for q: Foe in Beasts.list:
-		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.d > reach + 3.0: continue
+		if not q.alive or q.team or q.wait > 0.0 or q.K.has("tame") or q.d > reach + 3.0: continue
 		var dx: float = q.p.x - h.p.x
 		var dz: float = q.p.z - h.p.z
 		var d: float = Vector2(dx, dz).length() - q.K.r
@@ -474,7 +474,7 @@ static func _slams(h: Hero, big: bool) -> void:
 		Bits.burst("stone", at, 6, 0.6)
 	elif on == "water": Bits.splash(at.x, at.z, 0.8)
 	for q: Foe in Beasts.list:      # who stands by it and was not struck is put off his feet a moment
-		if q.alive and not q in _cut.met and q.K.has("atk") and not q.K.has("boss") and q.p.distance_to(at) < (2.6 if big else 1.9): q.stagger(0.45)
+		if q.alive and not q.team and not q in _cut.met and q.K.has("atk") and not q.K.has("boss") and q.p.distance_to(at) < (2.6 if big else 1.9): q.stagger(0.45)
 
 ## The new sound where the Sound Director has made it, else the old one.
 static func _either(n: String, old: String) -> String:
@@ -516,7 +516,7 @@ static func _sweep() -> void:
 	if o.t < T - 0.03 or o.has("leap") and not o.has("comes"): return
 	var over: bool = o.t > T + 0.07 or not is_same(Main.it.hero.one, o)
 	for q: Foe in Beasts.list.duplicate():
-		if q in _cut.met or not q.alive or q.wait > 0.0 or q.d > 5.0 or not _within(q, _cut): continue
+		if q in _cut.met or not q.alive or q.team or q.wait > 0.0 or q.d > 5.0 or not _within(q, _cut): continue
 		if q.K.has("tame"):      # the farm's beasts are never hurt: they shy from the blade and run
 			if q.st != "flee": q.flee(Main.it.hero.p)
 			continue
@@ -657,7 +657,7 @@ static func _bash_lands() -> void:
 	var fire := torch_lit()
 	var any := false
 	for q: Foe in Beasts.list.duplicate():
-		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.d > 4.0: continue
+		if not q.alive or q.team or q.wait > 0.0 or q.K.has("tame") or q.d > 4.0: continue
 		var u := Vector3(q.p.x - h.p.x, 0.0, q.p.z - h.p.z)
 		if u.length() - q.K.r > BASH.reach - 0.35 or absf(angle_difference(h.yaw, atan2(u.x, u.z))) > 0.95: continue
 		u = u.normalized()
@@ -682,7 +682,7 @@ static func _bash_lands() -> void:
 		if q.alive and q.bal_up(24.0 * bare): slow("break")
 		if fire and q.alive: q.burn(3.0)
 		for w: Foe in Beasts.list:   # one he is thrown into staggers with him
-			if w != q and w.alive and w.K.has("man") and not w.K.has("boss") and w.p.distance_to(q.p + u * 0.8) < 0.9: w.stagger(0.45)
+			if w != q and w.alive and not w.team and w.K.has("man") and not w.K.has("boss") and w.p.distance_to(q.p + u * 0.8) < 0.9: w.stagger(0.45)
 	if any:
 		if not foot: Snd.say("block", 0.9, 0.7)
 		Snd.say("thud", 1.0 if foot else 0.7, 1.05 if foot else 0.9)
@@ -991,7 +991,7 @@ static func _throw_mark() -> Vector3:
 	var best: Foe = null
 	var m := 0.11 if rmb else 0.32      # thrown without aiming, it finds whoever stands before him
 	for q: Foe in Beasts.list:
-		if not q.alive or q.wait > 0.0 or q.K.has("tame") or q.d > 30.0: continue
+		if not q.alive or q.team or q.wait > 0.0 or q.K.has("tame") or q.d > 30.0: continue
 		var e: Vector3 = q.p + Vector3(0, q.K.tall * 0.66, 0) - o
 		if e.dot(d) < 0.5: continue
 		var a: float = e.angle_to(d) - q.K.r / maxf(1.0, e.length())
@@ -1086,13 +1086,14 @@ static func _shaft(at: Vector3, along: Vector3) -> Transform3D:
 	var u := along.normalized()
 	return Transform3D(Basis(Quaternion(Vector3.UP, u) if u.dot(Vector3.UP) > -0.999 else Quaternion(Vector3.RIGHT, PI)), at)
 
-## An archer's arrow at him: aimed at his chest, a little before him if he runs.
+## An archer's arrow at whom he means (him, or a man of the other side): aimed at his chest, a little before him if he runs.
 static func shoot(b: Foe) -> void:
-	var h: Hero = Main.it.hero
+	var h: Variant = b.him
 	var p := b.p + Vector3(sin(b.yaw) * 0.6, 1.45, cos(b.yaw) * 0.6)
 	var speed := 27.0
 	var t := Vector2(h.p.x - p.x, h.p.z - p.z).length() / speed
-	var v: Vector3 = (h.p + Vector3(h.v.x, 0, h.v.z) * t * 0.75 + Vector3(0, 1.15, 0) - p).normalized() * speed
+	var goes: Vector3 = Vector3(sin(h.yaw), 0, cos(h.yaw)) * h.v if h is Foe else Vector3(h.v.x, 0, h.v.z)
+	var v: Vector3 = (h.p + goes * t * 0.75 + Vector3(0, 1.15, 0) - p).normalized() * speed
 	v += Vector3((randf() - 0.5) * 0.9, 6.0 * t / 2.0, (randf() - 0.5) * 0.9)
 	_send({"p": p, "v": v, "g": 6.0, "from": null, "d": b.K.dmg * b.dm, "foe": b, "it": "arrow"})
 	Snd.at("shoot", p, 0.8)
@@ -1132,7 +1133,9 @@ static func _one_step(a: Dictionary, dt: float) -> bool:
 	var u: Vector3 = a.v.normalized()
 	a.m.global_transform = _pose_of(a)
 	if a.has("foe"):
-		if _at_him(a, was): return true
+		if not is_instance_valid(a.foe): return true
+		if a.foe.team == 0 and _at_him(a, was): return true
+		if a.foe.brain and _at_men(a, was): return true
 	elif not a.has("spent"):
 		var m: Variant = Beasts.met(was, a.p, 0.10 if a.has("own") else 0.0)
 		if m:
@@ -1233,6 +1236,14 @@ static func _at_him(a: Dictionary, was: Vector3) -> bool:
 	var w := struck(a.d, b, {})
 	if w == "miss": return false
 	if w != "hit": Bits.burst("chip", near[0], 5)
+	return true
+
+## An arrow of one side meets a man of the other.
+static func _at_men(a: Dictionary, was: Vector3) -> bool:
+	var m: Variant = Beasts.met(was, a.p, 0.0, a.foe.team)
+	if m == null: return false
+	var how: String = m.b.taken(a.d, a.foe, {"shot": true})
+	Snd.at(_either("stick_shield" if how == "block" else "stick_flesh", "arrow"), was.lerp(a.p, m.t), 0.7)
 	return true
 
 static func _arrow_in(a: Dictionary, b: Foe, u: Vector3) -> void:

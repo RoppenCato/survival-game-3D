@@ -45,7 +45,8 @@ const LATE := 0.06         ## so long after its time, a part of the blow, he may
 
 ## Where he has to stand for it: his breast, or the shield held out before it.
 static func meets(b: Foe) -> float:
-	return (MEETS.bash if b.a.has("bash") else MEETS.get(b.K.arms.get("R"), 1.5)) + (0.26 if Fight.rmb and Fight.shielded() else 0.0)
+	var board: bool = b.him.up > 0.0 if b.him is Foe else Fight.rmb and Fight.shielded()
+	return (MEETS.bash if b.a.has("bash") else MEETS.get(b.K.arms.get("R"), 1.5)) + (0.26 if board else 0.0)
 
 static func _man(o: Dictionary) -> Dictionary:
 	return {"foe": true, "man": true, "see": 14.0, "run": 4.6, "trot": 2.6, "r": 0.34, "len": 0.2, "tall": 1.8, "scale": 1.0, "pace": [1.43, 3.77, 2.55],
@@ -54,7 +55,7 @@ static func _man(o: Dictionary) -> Dictionary:
 ## hp, dmg; see: how far it notices him; run, trot; r: how thick; len: how long; tall; pace: the speeds its walk, run and trot were made for; ring: how near it
 ## waits; wait: seconds between its turns; fears: a held torch keeps it off; firm: a light blow does not stop what it has begun; block: how often it guards; spring: how often it leaps back out of reach when it is cut.
 static var FOE := {
-	"wolf": {"n": "Wolf", "foe": true, "hp": 64.0, "dmg": 21.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.42, "len": 0.7, "tall": 0.85, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
+	"wolf": {"n": "Wolf", "foe": true, "hp": 64.0, "dmg": 21.0, "see": 15.0, "run": 7.6, "trot": 4.3, "r": 0.46, "len": 0.74, "tall": 0.93, "scale": 1.0, "pace": [0.9, 7.3, 2.45],
 		"ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "fears": true, "spring": 0.65, "atk": [
 			_blow({"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.25, "go": 9.5, "rest": 0.85}),
 			_blow({"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.15, "go": 3.2, "rest": 0.6, "d": 0.8})]},
@@ -98,7 +99,7 @@ static func quiet(b: Foe) -> bool:
 static func busy(list: Array) -> int:
 	var n := 0
 	for b: Foe in list:
-		if b.alive and b.K.has("foe") and (b.st == "wind" or b.st == "strike"): n += 1
+		if b.alive and b.K.has("atk") and (b.st == "wind" or b.st == "strike"): n += 1
 	return n
 
 static func _begin(b: Foe, blow: Dictionary, wind: float) -> void:
@@ -108,14 +109,24 @@ static func _begin(b: Foe, blow: Dictionary, wind: float) -> void:
 	b.wt = wind
 	b.t = wind
 	b.kept = 0.0
-	turns.last = clock
+	b.stroke = {"n": b.stroke.get("n", 0) + 1}
+	if b.him is Foe: b.him.beset = clock
+	else: turns.last = clock
+
+## When a blow was last begun at him, whoever he is.
+static func _last(h: Variant) -> float: return h.beset if h is Foe else turns.last
+
+## The blow of his that is on its way, or null: the hero's, or one another man is drawing back for.
+static func _coming(h: Variant) -> Variant:
+	if h is Foe: return h.stroke if h.st == "wind" and h.t < 0.30 and not h.a.has("shot") else null
+	return h.one if h.one.has("blow") else null
 
 ## What one of them does now. Gives [how fast, which way it means to face, how quickly it turns there], or an empty list when it is at peace; `b.side` is a step sideways.
 static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 	var K := b.K
 	var dx: float = h.p.x - b.p.x
 	var dz: float = h.p.z - b.p.z
-	var d := b.d
+	var d := b.td
 	var aw := atan2(dx, dz)
 	var away := absf(angle_difference(b.yaw, aw))
 	var level: bool = absf(h.p.y - b.p.y) < 2.6
@@ -129,7 +140,7 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 	if b.st == "leave":
 		if d > 70.0 or b.t < 0.0: b.off = true
 		return [K.run, aw + PI, 4.0]
-	if b.st != "graze" and b.st != "dead" and (h.down or Beasts.at_peace() or b.p.distance_to(Vector3(b.hx, b.p.y, b.hz)) > b.leash and b.grudge <= 0.0):
+	if b.brain == null and b.st != "graze" and b.st != "dead" and (h.down or Beasts.at_peace() or b.p.distance_to(Vector3(b.hx, b.p.y, b.hz)) > b.leash and b.grudge <= 0.0):
 		b.st = "graze"
 		b.t = 1.0
 		b.a = {}
@@ -174,9 +185,10 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 			return _strike(b, h, d, away, level)
 	# close: he goes to the ring's edge, round it while others strike, and in when it is his turn
 	var ring: float = maxf(K.ring, 7.5) if scared else K.ring
-	var hot: bool = Fight.hammer > WAYS.press
+	var hammer: int = 0 if h is Foe else Fight.hammer
+	var hot: bool = hammer > WAYS.press
 	if hot: b.cd -= dt
-	var may: bool = not scared and b.cd < 0.0 and level and busy(list) < turns.n + int(hot) and clock - turns.last > turns.gap * (WAYS.press_gap if hot else 1.0)
+	var may: bool = not scared and b.cd < 0.0 and level and busy(list) < turns.n + int(hot) and clock - _last(h) > turns.gap * (WAYS.press_gap if hot else 1.0)
 	if may and away < 0.6:
 		var L: Array = K.atk.filter(func(q): return not q.has("link") and d - K.r < q.from and d > q.least)
 		if L.size():
@@ -195,7 +207,7 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 		var gap := 0.75
 		var s := 0.0
 		for q: Foe in list:
-			if q == b or not q.alive or not q.K.has("foe") or q.st == "graze" or q.d > 20.0: continue
+			if q == b or not q.alive or not q.K.has("atk") or q.st == "graze" or q.td > 20.0: continue
 			var e := angle_difference(me, atan2(q.p.x - h.p.x, q.p.z - h.p.z))
 			if absf(e) < gap:
 				gap = absf(e)
@@ -206,9 +218,10 @@ static func mind(b: Foe, dt: float, h: Variant, list: Array) -> Array:
 	if scared and d < 6.4: go = -K.trot
 	# a man with a shield holds it up a while when his man is near and then lets it hang; and he puts it up when he sees a blow begin, the sooner the more quickly the same blows come
 	if K.has("block") and b.no_up <= 0.0:
-		if h.one.has("blow") and not is_same(h.one, b.saw) and d < 3.4:
-			b.saw = h.one
-			if b.rng.randf() < K.block + WAYS.learn * mini(4, Fight.hammer): b.up = maxf(b.up, 0.8)
+		var blow: Variant = _coming(h)
+		if blow != null and not is_same(blow, b.saw) and d < 3.4:
+			b.saw = blow
+			if b.rng.randf() < K.block + WAYS.learn * mini(4, hammer): b.up = maxf(b.up, 0.8)
 		elif b.up < -b.hangs and d < 4.6:
 			b.up = b.rng.randf_range(WAYS.up[0], WAYS.up[1])
 			b.hangs = b.rng.randf_range(WAYS.down[0], WAYS.down[1])
@@ -228,7 +241,7 @@ const LUNGE := 7.0         ## the fastest he comes on in a blow, m a second
 const KEEPS := 0.20        ## and the longest his stroke waits for his feet
 
 ## How long a man still needs till he stands where his blow meets.
-static func comes(b: Foe) -> float: return clampf((b.d - meets(b) - 0.10) / LUNGE, 0.0, 0.32)
+static func comes(b: Foe) -> float: return clampf((b.td - meets(b) - 0.10) / LUNGE, 0.0, 0.32)
 
 ## A stroke begun from far off goes slower, so that the blade comes when he does. Before this it had gone by when the blow counted (the berserker's last by 0.85 m).
 static func _waits(b: Foe, dt: float) -> void:
@@ -257,7 +270,7 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 		var hits: bool = d < reach and away < A.arc and level and not (K.has("man") and u > A.hit + LATE + 0.03)   # by then the blade has gone by
 		# a beast strikes with its own body: it comes on until its jaws or its paw are there
 		if hits and not K.has("man") and not A.has("ring") and d > K.len + 0.45 and u < A.hit + 0.13: return [A.go, b.yaw, 0.0]
-		if not hits and d < reach + 1.7 and away < 1.4: Fight.slipped(b)
+		if not hits and d < reach + 1.7 and away < 1.4 and not h is Foe: Fight.slipped(b)
 		if hits or u > A.hit + 0.16:
 			b.did = true
 			if A.has("ring"):
@@ -270,7 +283,7 @@ static func _strike(b: Foe, h: Variant, d: float, away: float, level: bool) -> A
 					Bits.burst("clod", at, 16, 1.4, 1.4)
 					Bits.burst("stone", at, 9, 1.0)
 			if hits:
-				var q: String = Fight.struck(K.dmg * A.d * b.dm, b, A)
+				var q: String = h.taken(K.dmg * A.d * b.dm, b, A) if h is Foe else Fight.struck(K.dmg * A.d * b.dm, b, A)
 				if q == "parry":
 					b.stagger(1.25 if K.has("boss") else 1.75)
 					return [0.0, b.yaw, 0.0]
@@ -294,7 +307,7 @@ static func behind(b: Foe, from: Vector3) -> bool:
 
 ## A man whose shield has just held answers at once, now and then: hammering on a shield is a poor plan.
 static func riposte(b: Foe) -> void:
-	if b.st != "close" or b.rng.randf() > WAYS.riposte or busy(Beasts.list) >= turns.n: return
+	if b.st != "close" or b.rng.randf() > WAYS.riposte or busy(b.crowd()) >= turns.n: return
 	for q: Dictionary in b.K.atk:
 		if q.has("link") and q.has("clip") and not q.has("bash") or b.K.atk.size() == 1:
 			_begin(b, q, maxf(0.30, q.wind))
@@ -307,7 +320,7 @@ static func riposte(b: Foe) -> void:
 static func falter(near: float, secs: float, but: Foe) -> void:
 	var h: Variant = Main.it.hero
 	for b: Foe in Beasts.list:
-		if b == but or not b.alive or not b.K.has("man") or b.K.has("boss") or b.d > near or quiet(b): continue
+		if b == but or not b.alive or b.team or not b.K.has("man") or b.K.has("boss") or b.d > near or quiet(b): continue
 		if absf(angle_difference(h.yaw, atan2(b.p.x - h.p.x, b.p.z - h.p.z))) > 1.6 and secs < 0.6: continue
 		b.up = 0.0
 		b.stagger(secs)
