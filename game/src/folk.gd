@@ -818,6 +818,17 @@ static func of(place := 0) -> Array:
 	return list.filter(func(q): return q.v.i == place)
 
 ## Stands one somewhere, at once, until release; send: he goes there.
+## He goes from here for good: with the hero, say.
+static func leaves(n: String) -> void:
+	var q: Variant = by_name(n)
+	if q == null: return
+	q.n = ""
+	q.fig.visible = false
+	q.d = 1e9
+	q.solid[1] = -9999.0
+	q.v.who.erase(q)
+	if had == q: had = null
+
 static func put(n: String, x: float, z: float, yaw := 0.0) -> void:
 	var q: Variant = by_name(n)
 	if q == null: return

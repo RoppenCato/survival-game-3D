@@ -1,6 +1,7 @@
 extends RefCounted
 ## The yard and the ships, to look at:   do yard build:<ship>[:pier]   the yard's place, the steps, the launch      do yard board:<ship>   its board
 ##                                       do yard sail:<ship>:<crew>    the helm, her wake from the shore, her deck  do yard deck:<ship>    he walks about in her
+##   do yard cost:<ship>:<crew>  what she costs a frame    do yard night:<ship>:<crew>  her lantern    do yard fits:<ship>  her fittings.   Several in one run: play="do yard cost:karve; do yard cost:snekke:20"
 func run(s: Node, what: String) -> void:
 	var m := Main.it
 	var a := what.split(":")
@@ -9,6 +10,17 @@ func run(s: Node, what: String) -> void:
 	Play.S.q = "done"
 	Ch1.c().sailed = 1
 	for k in ["l_ship", "l_sail", "rivet"]: Play.S.held[k] = 1
+	if Fleet.list().size():      # one after another in the same run
+		UI.shut()
+		m.free_eye = false
+		m.hero.fixed = null
+		Play.S.aboard = 0
+		Ship.crew([])
+		Build.clear()
+		for r in Fleet.list().duplicate(): Fleet.forget(r)
+		Ship.it._afloat()
+		Shipyard.it.show_all()
+		await s.wait(5)
 	var y: Build.Piece = place(kind, pier)
 	if y == null:
 		print("NO PLACE for ", what)
@@ -151,19 +163,19 @@ func still(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, what: Stri
 	eye(Vector3(c.x, 3.2, c.z) + out * L * 0.9, Vector3(c.x, 1.0, c.z))
 	var id := s.get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(id, true)
-	var got := []
-	for round_ in 6:
-		var shown := round_ % 2 == 0
-		Ship.it.visible = shown
-		var g := 0.0
-		for i in 70:
+	var got := [[], []]
+	for round_ in 24:      # turn about, and the middle of them: other programs use the card too
+		Ship.it.visible = round_ % 2 == 0
+		for i in 16:
 			await s.get_tree().process_frame
-			if i >= 20: g += RenderingServer.viewport_get_measured_render_time_gpu(id)
-		got.append(g / 50.0)
+			if i > 5: got[round_ % 2].append(RenderingServer.viewport_get_measured_render_time_gpu(id))
+	Ship.it.visible = true
+	for l: Array in got: l.sort()
+	var g := got.map(func(l): return l[l.size() / 4])
 	var t0 := Time.get_ticks_usec()
 	for i in 60: Ship.tick(0.016)
 	var t := (Time.get_ticks_usec() - t0) / 60.0
-	print("COST %s, %d aboard: %.2f ms with her, %.2f without: %.2f ms of the card; %.2f ms of the processor" % [kind, c.hands.men.size(), (got[2] + got[4]) / 2.0, (got[3] + got[5]) / 2.0, (got[2] + got[4] - got[3] - got[5]) / 2.0, t / 1000.0])
+	print("COST %s, %d aboard: %.2f ms with her, %.2f without: %.2f ms of the card; %.2f ms of the processor" % [kind, c.hands.men.size(), g[0], g[1], g[0] - g[1], t / 1000.0])
 
 func sail(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, walks: bool) -> void:
 	var r := Fleet.add(kind)
