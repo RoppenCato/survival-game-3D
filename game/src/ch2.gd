@@ -2,7 +2,7 @@ class_name Ch2
 extends RefCounted
 ## Chapter 2 as it is played: who says what in the south, in the north and among his fellows, and what moves its quests on. The words are Lorne, LD's (studios/lore/chapter-2.md says
 ## which belong to which talk), names and callings stand in game/text/waters.json; when a thing is said, what is given and every number is mine. What has come to pass is in Play.S.c2:
-## raids {place: how often}, told {place: 1} what Onund has laughed at, said {name: how many of the clues}, broken 1 while the peace of the city is broken.
+## last the place he raided last, told {place: how often} what Onund has laughed at, said {name: how many of the clues}, broken 1 while the peace of the city is broken.
 
 const CLUES := {
 	"south": ["skarvik", "alderholt", "kirkholm", "havrestad", "torgnes", "vesterborg"],
@@ -58,16 +58,9 @@ static func _turn(id: String, words: Array, slots := {}) -> Array:
 
 # ---------------------------------------------------------------- the raids, as far as folk talk of them
 
-static func raids() -> Dictionary: return c().get_or_add("raids", {})
+static func raids() -> Dictionary: return Play.S.get("raids", {})      ## {place: {n: how often, day}}, kept by Raid.raided
+static func _n(id: String) -> int: return int(raids().get(id, {}).get("n", 0))
 static func _last() -> String: return str(place(str(c().get("last", ""))).get("name", ""))
-
-## He has sailed from a place with something taken there (raid.gd).
-static func raided(id: String) -> void:
-	raids()[id] = int(raids().get(id, 0)) + 1
-	c().last = id
-	Play.did("raided:" + id)
-	if raids().size() == 1 and raids()[id] == 1: Play.did("raided:any")
-	Play.save()
 
 static func _unraided() -> String:
 	for id: String in CLUES.south: if not raids().has(id) and id != "vesterborg": return id
@@ -82,14 +75,14 @@ static func _onund() -> Array:
 		_said("onund", "night")
 		Play.give("thorgunnaKeys", 1)]
 	if raids() and not _did("talk:onund:after"): return [Text.lines("line.onund.after"), func():
-		c().get_or_add("told", {})[c().last] = raids()[c().last]
+		c().get_or_add("told", {})[c().last] = _n(c().last)
 		_said("onund", "after")]
 	var told: Dictionary = c().get_or_add("told", {})
 	for id: String in raids():
-		if int(told.get(id, 0)) >= int(raids()[id]): continue
+		if int(told.get(id, 0)) >= _n(id): continue
 		var again: bool = told.has(id)
 		var l := _one("line.onund.again") if again else Text.lines("line.onund.hemming-done") if id == "vesterborg" else fits("line.onund.of", [id])
-		return [l if l else _one("line.onund.again"), func(): told[id] = raids()[id]]
+		return [l if l else _one("line.onund.again"), func(): told[id] = _n(id)]
 	if _did("talk:onund:after") and not _did("talk:onund:hemming") and Quests.met("hird:3"): return [Text.lines("line.onund.hemming"), _said.bind("onund", "hemming")]
 	var next := _unraided()
 	c().on = int(c().get("on", 0)) + 1

@@ -42,7 +42,7 @@ func play() -> void:
 	say("Onund", "south", 3)
 	at_home()
 	is_("keys", "open")
-	Ch2.raided("skarvik")
+	Raid.raided("skarvik")
 	say("Onund", "south")
 	want(Play.count("thorgunnaKeys") == 1, "Onund gives the keys")
 	say("Onund", "south")
@@ -52,7 +52,7 @@ func play() -> void:
 	at_home()
 	is_("keys", "done")
 	for id in ["alderholt", "skarvik"]:
-		Ch2.raided(id)
+		Raid.raided(id)
 		say("Onund", "south")
 	for n in ["Tove", "Knut", "Godwin", "Alfric", "Rane", "Father Osric", "Osric", "Gyda", "Skjalm", "Estrid", "Bodil", "Eadric", "Palne"]:
 		if Ch2.who(n): say(n, "south", 5)
