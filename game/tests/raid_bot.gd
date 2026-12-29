@@ -100,6 +100,10 @@ func _why(to: Vector2, way: PackedVector2Array, i: int) -> void:
 		if by: near.append("in %s%s" % [s.name, by])
 	var next := way[i] - g if i < way.size() else Vector2(INF, INF)
 	if not main.hands.k.w: near.append("his key W let go")
+	if h().fixed != null: near.append("fixed %s" % str(h().fixed).left(90))
+	if UI.is_open(): near.append("a board is open")
+	if h().down: near.append("down")
+	near.append("hp %.0f, breath %.0f, keys %s, eye %.1f" % [Play.S.hp, h().get("breath") if h().get("breath") != null else -1.0, str(main.hands.k), main.view.yaw])
 	say("he stands at %.1f, %.1f (%.1f high) on his way to %.1f, %.1f; corner %d of %d at %.1f, %.1f, %s%s%s at %.1f; by him %s" % [p.x - g.x, p.z - g.y, p.y - Land.height(p.x, p.z), to.x - g.x, to.y - g.y, i, way.size(), next.x, next.y, "bent " if main.hands.sneak_on else "",
 		"with " + str(RaidLoot.held().k) + " " if RaidLoot.held() != null else "", str(h().one.get("n", "")), h().speed, ", ".join(near)])
 

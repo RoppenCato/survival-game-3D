@@ -184,7 +184,7 @@ func _inside(to: Vector2) -> bool:
 		if main.args.has("via") and via == "" and int(_tried.get("via", 0)) < 4:      # beaten off or seen on the way: once more, when it is quieter
 			_tried.via = int(_tried.get("via", 0)) + 1
 			return false
-	if manner != "bold" and low.size():
+	if manner != "bold" and low.size() and (Raid.roused < 0.0 or Fellow.standing().size() < 2):      # once they are awake it is his men and the gate, not he alone among them
 		var l: Dictionary = low[0]
 		if not await _way(l.a, 0.6): return false
 		for k in 4:
@@ -197,6 +197,7 @@ func _inside(to: Vector2) -> bool:
 			await secs(1.1)
 			key(KEY_W, false)
 			if not Wits.net.path(Vector2(h().p.x, h().p.z), WaysIn.by(gate, 0.0, -1.2)).is_empty(): break
+		main.hands.sneak_on = Raid.roused < 0.0      # a leap has stood him upright
 		say("over the low place: at %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
 		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
 		return true
@@ -360,7 +361,9 @@ func _way(to: Vector2, near_: float) -> bool:
 	var stood := 0.0
 	var was := Vector2(h().p.x, h().p.z)
 	var from := was
+	for k in [KEY_S, KEY_A, KEY_D, KEY_W]: key(k, false)      # he fell with them held, or was pushed out of a fight
 	key(KEY_W, true)
+	if manner != "bold" and Raid.roused < 0.0 and RaidLoot.held() == null: main.hands.sneak_on = true
 	while t < 100.0 and Raid.here != "":
 		var at := Vector2(h().p.x, h().p.z)
 		if at.distance_to(to) < near_ or h().down or _hot(13.0 if RaidLoot.held() == null else 6.0): break

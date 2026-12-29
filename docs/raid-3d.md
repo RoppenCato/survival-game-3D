@@ -50,7 +50,7 @@ the altar, the store) and its hidden (under a rug, in the thatch, in a cellar, a
 | Rung | Place | Men | Others | Wealth | Meant for | Minutes |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | A hut on Skarvey | 1 | 0 | 12 | alone | 2 |
-| 2 | Skarvik, a hamlet | 3 | 3 | 35 | alone | 4 |
+| 2 | Skarvik, a hamlet (in the game the hut is its) | 3 | 3 | 40 | alone | 4 |
 | 3 | Alderholt, a farm | 4 | 3 | 55 | alone by night, or two with him | 6 |
 | 4 | Kirkholm, a church | 1, and five from over the hill three minutes after the cry | 3 priests | 80 | two or three with him | 5 |
 | 5 | Havrestad, a village with a hall | 7 | 6 | 95 | four with him | 9 |

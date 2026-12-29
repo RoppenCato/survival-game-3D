@@ -41,6 +41,27 @@ func low() -> void:
 		key(KEY_W, false)
 		if Vector2(h().p.x, h().p.z).distance_to(l.b) < 1.4 or not Wits.net.path(Vector2(h().p.x, h().p.z), g).is_empty(): break
 	want(not Wits.net.path(Vector2(h().p.x, h().p.z), g).is_empty(), "he gets over it, and is within: %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
+	if Fellow.crew.size():      # and his men come over it after him, one by one
+		Fellow.tell("with")
+		var in_ := func() -> int: return Fellow.crew.filter(func(f: Fellow) -> bool: return not Wits.net.path(f.here(), g).is_empty()).size()
+		tp(l.b.x + (l.b.x - l.a.x) * 0.9 + 1.4, l.b.y + (l.b.y - l.a.y) * 0.9, l.a.x, l.a.y)
+		for n in 2:
+			if await until(func() -> bool: return Fellow.crew.any(func(f: Fellow) -> bool: return f._leap.get("t", 0.0) > 0.42), 40.0): await pic("low_after%d" % n, {"dist": 3.2, "pitch": 0.12, "yaw": 1.35 * n})
+			await secs(0.7)
+		var t0 := secs_played
+		for i in 12:
+			if in_.call() == Fellow.crew.size(): break
+			await secs(5.0)
+			if main.args.has("follow"): say("   %s" % [Fellow.crew.map(func(f: Fellow) -> String: return "%s %.1f, %.1f to %s across %s part %d low %s short %s order %s" % [f.name_, f.here().x - g.x, f.here().y - g.y, str((f.goal - g).snapped(Vector2(0.1, 0.1))) if f.goal != Vector2.INF else "-", f._across, Wits.net.part(Wits.net.beside(f.b.p.x, f.b.p.z)), "%.1f off, %.0f s" % [f.here().distance_to(f._low.a), f._low.left] if f._low else "-", f._short, f.order.k])])
+		want(in_.call() == Fellow.crew.size(), "his men come over after him: %d of %d in %.0f s" % [in_.call(), Fellow.crew.size(), secs_played - t0])
+		await secs(3.0)
+		want(Fellow.crew.all(func(f: Fellow) -> bool: return f._leap.is_empty() and absf(f.b.p.y - Land.height(f.b.p.x, f.b.p.z)) < 0.5), "all with their feet on the ground: %s" % str(Fellow.crew.map(func(f: Fellow) -> String: return "%.2f%s" % [f.b.p.y - Land.height(f.b.p.x, f.b.p.z), "" if f._leap.is_empty() else " leaps"])))
+		Fellow.tell("ship")
+		for i in 18:
+			if Fellow.crew.all(func(f: Fellow) -> bool: return f.b.p.distance_to(RaidLoot.ship.at) < 9.0): break
+			await secs(5.0)
+			if main.args.has("follow"): say("   %s" % [Fellow.crew.map(func(f: Fellow) -> String: return "%s %.1f, %.1f yaw %.2f of %.2f leap %s st %s low %s short %s" % [f.name_, f.here().x - g.x, f.here().y - g.y, f.b.yaw, atan2(f._low.b.x - f.b.p.x, f._low.b.y - f.b.p.z) if f._low else 0.0, f._leap, f.b.st, "%.1f off, %.0f s" % [f.here().distance_to(f._low.a), f._low.left] if f._low else "-", f._short])])
+		want(Fellow.crew.all(func(f: Fellow) -> bool: return f.b.p.distance_to(RaidLoot.ship.at) < 9.0), "and back over it to the ship")
 	var q: Dictionary = Raid.gates[0]
 	want(await trek(WaysIn.by(q, 0.0, -1.3), 0.7, 60.0), "to the gate from within")
 	want(await use("Open the gate"), "E opens it")
@@ -138,8 +159,11 @@ func purse() -> void:
 	var p: Vector2 = Wits.net.place(k)
 	want(not Wits.net.path(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), p).is_empty(), "he can come to it")
 	tp(p.x, p.y, at.x, at.z)
-	await secs(0.6)
+	await secs(4.0)      # the lamps come up slowly
 	await pic("purse", {"dist": 2.6, "pitch": 0.3})
+	await pic("purse_door", {"dist": 3.4, "pitch": 0.22, "yaw": 0.7})
+	var fires := Lights.sources.filter(func(s: Lights.Source) -> bool: return s.at.distance_to(at) < 5.0)
+	say("lights near: %s; lamps %s" % [fires.map(func(s: Lights.Source) -> String: return "%.1f m, e %.1f, on %s, reach %.1f" % [s.at.distance_to(at), s.e, s.on, s.reach]), Lights.it._lamps.map(func(l: Lights.Lamp) -> String: return "%.1f m k %.2f e %.2f" % [l.s.at.distance_to(at), l.k, l.o.light_energy] if l.s else "-")])
 	await use("Take the purse")
 	await secs(1.0)
 	want(int(RaidLoot.got.get("silver", 0)) == 5 and not c[0].node.visible, "he has it")
