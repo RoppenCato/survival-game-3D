@@ -1,0 +1,198 @@
+class_name RaidGround
+## The ground a raid is tried on: one of the guarded places (raid_places.gd) as an island of its own, raised by grounds.gd. Its houses are home water's, copied with all that is in them; the men are raid_men.gd's.
+## From the start screen: "The raids". From the command line: ground=raid place=skarvey hour=23. Nothing of it is kept.
+
+const BOARD := "raid"
+
+static var O := {"place": "skarvey", "hour": 13.0, "sky": "clear", "by": "land"}      ## what is chosen on the board
+static var P := {}
+static var _told := false
+static var _n: FastNoiseLite
+static var _pads: Array = []      ## [Rect2, level]: level ground under every house
+
+static func shape() -> Dictionary:
+	if not _told:      # the command line counts once; after that the board does
+		_told = true
+		for k: String in ["place", "hour", "sky", "by"]:
+			if Main.it.args.has(k): O[k] = float(Main.it.args[k]) if k == "hour" else Main.it.args[k]
+	P = RaidPlaces.of(O.place)
+	_n = FastNoiseLite.new()
+	_n.seed = P.seed
+	_n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_n.fractal_type = FastNoiseLite.FRACTAL_NONE
+	_n.frequency = 1.0
+	_pads = []
+	var pads := []
+	for q: Array in P.houses:
+		var u := _built(q[0])
+		pads.append([Rect2(u.box.position + Vector2(q[1], q[2]) - u.middle, u.box.size), _bare(Vector2(q[1], q[2]))])
+	_pads = pads
+	return {"name": RaidPlaces.name_of(O.place), "side": float(P.side), "high": _high, "trees": _woods(), "stones": [], "lakes": []}
+
+## The lie of the land before anything was built on it.
+static func _bare(p: Vector2) -> float:
+	var way := p.angle()
+	var full := Vector2(cos(way) * P.shore[0], sin(way) * P.shore[1]).length()
+	var shore := full + 5.0 * _n.get_noise_2d(cos(way) * 1.4 + 3.0, sin(way) * 1.4) + 2.0 * _n.get_noise_2d(cos(way) * 4.2, sin(way) * 4.2 + 9.0)
+	var d := shore - p.length()
+	if d <= 0.0: return d * 0.10 - 0.02
+	var y: float = P.level * (1.0 - pow(1.0 - minf(1.0, d / 17.0), 2.0)) + 0.02
+	for h: Array in P.hills: y += h[3] * smoothstep(h[2], h[2] * 0.25, (p - Vector2(h[0], h[1])).length()) * smoothstep(3.0, 16.0, d)
+	return y + 0.22 * _n.get_noise_2d(p.x * 0.06 + 40.0, p.y * 0.06) * smoothstep(6.0, 18.0, d)
+
+static func _high(p: Vector2) -> float:
+	var y := _bare(p)
+	for q: Array in _pads:
+		var r: Rect2 = q[0]
+		var off := Vector2(maxf(0.0, maxf(r.position.x - p.x, p.x - r.end.x)), maxf(0.0, maxf(r.position.y - p.y, p.y - r.end.y))).length()
+		if off < 6.0: y = lerpf(q[1], y, smoothstep(1.6, 6.0, off))
+	return y
+
+## Trees in groves, with clear ground between them.
+static func _woods() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(P.seed) * 101
+	var L := []
+	var kinds := ["birch_1", "birch_2", "birch_3", "pine_1", "pine_2", "pine_3", "oak_1", "oak_2"]
+	for i in 1400:
+		if L.size() >= int(P.woods): break
+		var p := Vector2(rng.randf_range(-P.shore[0], P.shore[0]), rng.randf_range(-P.shore[1], P.shore[1]))
+		if _bare(p) < 1.2 or _n.get_noise_2d(p.x * 0.035, p.y * 0.035 + 70.0) < 0.05: continue
+		if P.clear.any(func(c: Array) -> bool: return p.distance_to(Vector2(c[0], c[1])) < c[2]): continue
+		if _pads.any(func(q: Array) -> bool: return q[0].grow(6.0).has_point(p)): continue
+		if L.any(func(t: Array) -> bool: return p.distance_to(Vector2(t[1], t[2])) < 3.2): continue
+		L.append([kinds[rng.randi() % kinds.size()], p.x, p.y, rng.randf_range(0.85, 1.12), rng.randf() * TAU])
+	return L
+
+# ---------------------------------------------------------------- what stands on it
+
+## By Grounds.dress, after the world's things are there and before the houses and the villages read theirs.
+static func dress() -> void:
+	for q: Array in P.houses: _house(q[0], Grounds.at + Vector2(q[1], q[2]))
+
+## The whole of a building: the room it is named by, with what is built onto it (the fisher's house has a lean-to). {rooms, box: round their walls, middle: of the first}
+static func _built(n: int) -> Dictionary:
+	var L: Array = Data.home().rooms
+	var all := [L[n]]
+	var box := _rect(L[n])
+	var more := true
+	while more:
+		more = false
+		for r: Dictionary in L:
+			if all.any(func(q: Dictionary) -> bool: return is_same(q, r)) or not box.grow(0.6).intersects(_rect(r)): continue
+			all.append(r)
+			box = box.merge(_rect(r))
+			more = true
+	return {"rooms": all, "box": box, "middle": _rect(L[n]).get_center()}
+
+static func _rect(r: Dictionary) -> Rect2: return Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
+
+const ROUND := 1.3                ## so far outside its walls a thing still belongs to a house: eaves, a barrel, the step
+
+## One of home water's houses, with everything in it, set down again: only moved, for they are all entered from the south.
+static func _house(n: int, to: Vector2) -> void:
+	var h := Data.home()
+	var u := _built(n)
+	var from: Vector2 = u.middle
+	var by := Vector3(to.x - from.x, Land.height(to.x, to.y) - Land.height(from.x, from.y), to.y - from.y)
+	var box: Rect2 = u.box.grow(ROUND)
+	var inside := func(x: float, z: float) -> bool: return box.has_point(Vector2(x, z))
+	var last := Things.raw.size() / 16
+	for g in last:
+		var a := g * 16
+		if not inside.call(Things.raw[a + 9], Things.raw[a + 11]) or Things.off[g]: continue
+		var name_: String = Things._list[Things.kind_of[g]].name
+		if _grows(name_): continue
+		var X := Things.xf(g)
+		X.origin += by
+		var t := Things.put(name_, X.origin.x, X.origin.z, {"y": X.origin.y, "c": [Things.raw[a + 12], Things.raw[a + 13], Things.raw[a + 14]]})
+		if t: Things.it.move_thing([name_, t.i], X, true)
+	for q: Array in h.solids:
+		if inside.call(q[0], q[1]) and not (q.size() > 5 and _grows(str(q[5]))): Things.solid([q[0] + by.x, q[1] + by.z, q[2], q[3] + by.y, q[4] + by.y if q[4] > -90.0 else q[4]])
+	for q: Array in h.walls:
+		if inside.call(q[0], q[1]) and inside.call(q[2], q[3]):
+			var w := q.duplicate()
+			for i: int in [0, 2]: w[i] += by.x
+			for i: int in [1, 3]: w[i] += by.z
+			w[5] += by.y
+			if w[6] > -90.0: w[6] += by.y
+			Things.add_wall(w)
+	for q: Dictionary in h.slabs.duplicate():
+		if inside.call((q.x0 + q.x1) / 2.0, (q.z0 + q.z1) / 2.0): Things.add_slab(_moved(q, by))
+	for k: String in ["v_doors", "v_fires", "v_beds", "v_things", "lamps", "smokes", "shafts"]:
+		for q: Dictionary in h[k].duplicate(): if inside.call(q.x, q.z): h[k].append(_moved(q, by))
+	for r: Dictionary in u.rooms: h.rooms.append(_moved(r, by))
+
+static func _grows(n: String) -> bool: return ["birch", "pine", "oak", "elm", "spruce", "grass", "fern", "bush", "stump", "rock", "boulder", "flower"].any(func(k: String) -> bool: return n.begins_with(k))
+
+## The same entry somewhere else, whatever it says of places: its lot, its loft and its windows with it.
+static func _moved(q: Dictionary, by: Vector3) -> Dictionary:
+	var o := q.duplicate(true)
+	for k: String in o:
+		if k in ["x", "x0", "x1"]: o[k] += by.x
+		elif k in ["z", "z0", "z1"]: o[k] += by.z
+		elif k in ["y", "top", "eave", "ridge"]: o[k] += by.y
+		elif k in ["lot", "loft"] and o[k] is Dictionary: o[k] = _moved(o[k], by)
+		elif k == "win": o[k] = o[k].map(func(w: Array) -> Array: return [w[0] + by.x, w[1] + by.z])
+		elif k == "id" and str(o[k]).begins_with("v"): o[k] = "%s+%d,%d" % [o[k], int(by.x), int(by.z)]
+		elif k == "l": o[k] = Grounds.isle.id
+	return o
+
+# ---------------------------------------------------------------- begun, and each frame
+
+static func begin() -> void:
+	Play.S = Play.fresh()
+	Play.S.season = "summer"
+	Play.S.seen = {"woke": 1, "bench": 1, "keyTab": 1, "graves": 1}
+	Play.S.gear = {"tunic": "tunic", "trousers": "trousers", "shoes": "shoes"}
+	Play.S.slots[0] = {"it": "ironSword", "n": 1}
+	Play.S.slots[1] = {"it": "torch", "n": 1}
+	Play.S.day.t = float(O.hour)
+	Grounds.empty()
+	Weather.set_kind(O.sky)
+	Raid.start()
+	Raid.plan = P.plan
+	if P.has("gather"): Raid.gather = Grounds.at + Vector2(P.gather[0], P.gather[1])
+	var night: bool = O.hour < 5.0 or O.hour > 21.5
+	var i := 0
+	for m: Dictionary in (P.night if night and P.has("night") else P.men):
+		var o := m.duplicate(true)
+		o.i = i
+		o.round = o.get("round", []).map(func(q: Array) -> Array: return [Grounds.at.x + q[0], Grounds.at.y + q[1]])
+		Raid.man(m.k, Grounds.at.x + m.x, Grounds.at.y + m.z, o)
+		i += 1
+	for c: Dictionary in P.get("chests", []): RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate())
+	for g: Array in P.get("great", []): RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3])
+	RaidLoot.ship = {"at": Grounds.spot(P.land[0], P.land[1]), "r": 6.0}
+	Raid.here = O.place
+	var from: Array = P.land if O.by == "sea" else P.back
+	var at := Grounds.spot(from[0], from[1])
+	Main.it.hero.place(at, from[2])
+	Main.it.view.yaw = from[2]
+	Main.it.view.y = NAN
+	Play.wear()
+	UI.dirty()
+	if UiRaid.fresh and not Main.it.args.has("bot") and not Main.it.args.has("looks"): UI.open(BOARD)
+
+## The place as it is chosen, from the beginning.
+static func go() -> void:
+	Grounds.over()
+	UI.leave_for(func() -> void: Main.it.ground("raid"))
+
+## A place in it or on its ground, by a house's own floor where there is one.
+static func _floor(x: float, z: float) -> Vector3:
+	var p := Grounds.spot(x, z)
+	p.y = maxf(p.y, Things.slab_at(p.x, p.z, p.y + 0.5))
+	return p
+
+## The raid is over: the board, with how it went.
+static func closed() -> void:
+	UiRaid.fresh = true
+	if not Main.it.args.has("bot"): UI.open(BOARD)
+
+static func tick(dt: float) -> void: Raid.tick(dt)
+
+## The copies are in the data the whole game reads: it is read anew for the next world.
+static func over() -> void:
+	Raid.start()
+	Data._home = {}

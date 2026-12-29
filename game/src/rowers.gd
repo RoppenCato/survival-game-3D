@@ -99,6 +99,7 @@ func _make() -> void:
 	add_child(body)
 	var T := Main.it.things as Things
 	body.add_child(T.one("rowboat"))
+	Tops.ride("rowboat", body)
 	body.add_child(Village._lid(Vector2(0.585, 2.25), 0.12))
 	for i in 2:
 		var o := Node3D.new()

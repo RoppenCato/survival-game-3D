@@ -8,10 +8,10 @@ extends Node3D
 ## They call: Builder.choose(k), Builder.close_board().
 
 const GROUPS := [["Floors and stairs", ["floor", "floorP", "floorS", "found", "floorBig", "floorE", "stair"]], ["Timbers", ["post", "postS", "beam", "rake"]],
-	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "altarO", "claim"]],
+	["Out of doors", ["fence", "wattle", "stoneW", "rail", "pier", "slip", "yardP", "butch", "charClamp", "furnace", "altarO", "claim"]],
 	["Walls", ["wall", "daub", "logs", "logBig", "elmW", "window", "door", "stoneT", "half", "gable", "gableL"]], ["Turf roof", ["roofT", "roofTO", "roofTI"]],
 	["Roof", ["roof", "ridge", "roofO", "roofI", "roofS"]], ["Low roof", ["roofL", "ridgeL", "roofLO", "roofLI"]],
-	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "loom", "elmTable", "elmBench", "rug", "bearRug"]],
+	["In the house", ["bench", "hearth", "bed", "table", "seat", "chest", "barrel", "torch", "loom", "smithHearth", "anvil", "elmTable", "elmBench", "rug", "bearRug"]],
 	["The ground", ["earth", "gravel", "moss", "grass"]]]
 const BELT := ["floorP", "wall", "door", "window", "roof", "earth"]
 const BELT_FILE := "user://belt.json"

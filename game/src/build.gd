@@ -22,7 +22,12 @@ const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "sea
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
 const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
-	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"}}      ## the head of a pier where ships are built (src/shipyard.gd)
+	"yardP": {"like": "pier", "n": "Yard on a pier", "c": {"timber": 2, "wood": 6, "rope": 1}, "vars": 1, "after": "slip"},      ## the head of a pier where ships are built (src/shipyard.gd)
+	# chapter 2: the smithy (src/smithy.gd)
+	"charClamp": {"like": "bench", "n": "Charcoal clamp", "thing": "charClamp", "c": {"wood": 8, "stone": 4}, "vars": 1, "after": "butch", "b": [[0, 0.42, 0, 0.85, 0.42, 0.85]], "w": [[0, 0, 0, 0.86, 0.90]], "r": 1.5},
+	"furnace": {"like": "bench", "n": "Furnace", "thing": "furnace", "c": {"stone": 18, "wood": 4}, "vars": 1, "after": "charClamp", "b": [[0, 0.58, 0, 0.42, 0.58, 0.42]], "w": [[0, 0, 0, 1.16, 0.46]], "r": 1.3},
+	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
+	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9}}
 const OF_YARD := {"slip": "yardSlip", "yardP": "yardHead"}      ## these have their shape under another name
 const DEEP := 5.0          ## the longest its posts can be
 const COURSES := 3         ## the stone footing goes down so many courses more, a metre each
@@ -212,7 +217,11 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Fit.on_posts(v) if k == "floorP" else Data.mesh(OF_YARD[k]) if OF_YARD.has(k) else Data.mesh("piece.%s.%d" % [k, v])
+	return Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
+
+## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
+static func shape_name(k: String, v := 0) -> String:
+	return OF_YARD[k] if OF_YARD.has(k) else KIND[k].thing if OURS.has(k) and OURS[k].has("thing") else "piece.%s.%d" % [k, v]
 
 # ---------------------------------------------------------------- where things are
 
