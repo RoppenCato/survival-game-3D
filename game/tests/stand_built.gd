@@ -2,7 +2,7 @@ extends Bot
 ## He jumps and climbs onto what he has built, stands there, walks along it and comes off it again (Robin, 2026-12-29; src/perch.gd), by the keys.
 ##   GODOT="--fixed-fps 60" sh tools/run.sh ground=build bot=stand_built out=C:/folder [only=half,full,row,fence,small,beam,roof,stair,round,wild] [fine=8]
 
-const PARTS := ["half", "full", "row", "fence", "small", "beam", "roof", "stair", "round", "wild"]
+const PARTS := ["half", "full", "row", "fence", "small", "beam", "roof", "stair", "eye", "round", "wild"]
 var c: Vector3
 
 func play() -> void:
@@ -340,3 +340,22 @@ func _shot(n: String, eye: Vector3, to: Vector3) -> void:
 	main.cam.look_at_from_position(c + eye, c + to)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, n], 0.9)
+
+## Up on the wall of a house that stands on a floor, from a chest outside; and the eye as it is when one plays.
+func _eye() -> void:
+	for x in 3:
+		for z in 2:
+			lay("floor", x * 2 - 2, z * 2 - 1, 0.2)
+		lay("wall" if x != 1 else "door", x * 2 - 2, 2, 0.2)
+		lay("wall", x * 2 - 2, -2, 0.2)
+	for z in 2: for s: float in [-3.0, 3.0]: lay("wall", s, z * 2 - 1, 0.2, PI / 2)
+	lay("chest", 2.0, 2.75)
+	await tp(c.x + 2.0, c.z + 4.6, c.x + 2.0, c.z)
+	await on(2.0, 2.75)
+	await on(2.0, 2.0)
+	want(stands(3.0), "up on the wall of the house: %.2f" % high())
+	look(c.x - 20.0, c.z + 2.0)
+	key(KEY_W)
+	await secs(0.5)
+	await pic("eye")
+	key(KEY_W, false)

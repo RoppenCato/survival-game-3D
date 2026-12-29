@@ -4,7 +4,7 @@ extends RefCounted
 ## gables, chests, tables and barrels. And an edge his leap does not clear, but his chest reaches, he pulls himself up on: a wall's top, a floor, the eaves of a roof. All numbers are mine.
 ## The broad pieces are Build.deck's; Build.footing is both, and his alone.
 
-const REACH := 1.25          ## so far over his feet he still gets hold of an edge: with the leap 2.6 m from where he stands; a wall is 2.8
+const REACH := 1.32         ## so far over his feet he still gets hold of an edge: with the leap 2.6 m from where he stands; a wall is 2.8
 const LEAST := 0.35          ## what is lower than this he comes up on of himself
 const FEET := 0.15           ## so far past the edge of a narrow top his foot still finds it
 const NARROW := 0.2          ## half as wide as this at the most, and he keeps his balance along its middle
