@@ -5,17 +5,25 @@ extends RefCounted
 
 const DRAW := [0.60, 1.0]          ## the part of the movement `bow_draw` in which the string comes back
 
-## The shield by his side: hanging at rest, up before the ribs as he walks, higher and further out as he runs. swing: it goes with him (Body._weigh).
-static var SIDE := _slab(Vector3(0.96, 0.10, 0.26), Vector3(-0.22, -0.55, 0.80), Vector3(0.36, 0.95, 0.20), {"k": 16.0, "sway": 1.0, "swing": 1.0})
-static var SIDEW := _slab(Vector3(0.92, 0.06, 0.38), Vector3(-0.34, -0.30, 0.89), Vector3(0.34, 1.02, 0.26), {"k": 16.0, "swing": 1.0})
-static var SIDERUN := _slab(Vector3(0.86, 0.10, 0.50), Vector3(-0.50, 0.02, 0.86), Vector3(0.29, 1.12, 0.32), {"k": 18.0, "swing": 1.0})
-static var SIDELOW := _slab(Vector3(0.84, 0.16, 0.52), Vector3(-0.50, -0.20, 0.84), Vector3(0.36, 0.84, 0.34), {"k": 14.0, "swing": 0.6})      # and as he sneaks
+## The shield by his side, c: from his chest and as it turns: a bent arm that carries it close before the ribs, a little lower and more open as he stands, higher as he runs. swing: it weighs (Body._weigh).
+## (Robin, 2026-12-29: the arm is "moving too much when walking/running".)
+static var SIDE := _slab(Vector3(0.95, 0.10, 0.28), Vector3(-0.26, -0.34, 0.90), Vector3(0.29, -0.27, 0.17), {"k": 16.0, "sway": 1.0, "swing": 1.0, "c": true})
+static var SIDEW := _slab(Vector3(0.92, 0.08, 0.38), Vector3(-0.36, -0.16, 0.92), Vector3(0.285, -0.20, 0.19), {"k": 16.0, "swing": 1.0, "c": true})
+static var SIDERUN := _slab(Vector3(0.88, 0.10, 0.46), Vector3(-0.46, 0.06, 0.88), Vector3(0.29, -0.12, 0.20), {"k": 18.0, "swing": 1.0, "c": true})
+static var SIDELOW := _slab(Vector3(0.88, 0.14, 0.45), Vector3(-0.44, 0.10, 0.89), Vector3(0.29, -0.16, 0.19), {"k": 14.0, "swing": 0.6, "c": true})      # and as he sneaks
+static var SIDESTOOP := _slab(Vector3(0.93, 0.12, 0.34), Vector3(-0.30, 0.72, 0.62), Vector3(0.28, -0.12, 0.20), {"k": 16.0, "swing": 0.4, "c": true})      # bent under a low roof with a foe near: tight by his side, the forearm level (else it hangs on his back: Hero._stow)
+static var SIDEHIP := _slab(Vector3(0.92, 0.06, 0.38), Vector3(-0.34, -0.30, 0.89), Vector3(0.34, 1.02, 0.26), {})      # and in a dash: from the ground
+## While he thrusts with the other hand (Strokes.HELD)
+static var SIDEHELD := _slab(Vector3(0.99, 0.0, 0.14), Vector3(-0.14, 0.0, 0.99), Vector3(0.34, -0.13, 0.10), {"k": 22.0, "c": true})
+## and as a blow gets through to him: drawn in before his breast
+static var SIDEHURT := _slab(Vector3(0.80, 0.0, 0.60), Vector3(-0.60, 0.0, 0.80), Vector3(0.26, -0.15, 0.21), {"k": 20.0, "c": true})
 ## What he holds is carried, not waved about: low as he stands or walks, no p: the hand stays where the movements have it, and only turns, as far as a wrist goes; the rest goes with the arm (m).
 ## As he runs the hand is by his hip with the thing forward, and has a share of the arm's swing (with): an arm that carries something swings less.
 const LOW := {"y": Vector3(-0.12, -0.42, 0.90), "x": Vector3(0, -0.90, -0.42), "k": 14.0, "m": 0.75}
 const HIGH := {"p": Vector3(-0.33, 1.02, 0.17), "y": Vector3(-0.13, 0.22, 0.97), "x": Vector3(0, -0.97, 0.22), "k": 14.0, "m": 0.80, "e": Vector3(-0.55, -0.45, -0.8), "with": 0.45}
 const UPR := {"p": Vector3(-0.36, 1.06, 0.20), "y": Vector3(-0.04, 0.98, 0.18), "x": Vector3(0, -0.18, 0.98), "k": 14.0, "e": Vector3(-0.7, -0.6, -0.4), "bob": 0.4, "sway": 1.0}
 const UPRUN := {"p": Vector3(-0.36, 0.98, 0.12), "y": Vector3(0.02, 0.30, 0.95), "x": Vector3(0, -0.95, 0.30), "k": 14.0, "e": Vector3(-0.6, -0.2, -0.8), "bob": 1.0}
+const UPLOW := {"p": Vector3(-0.37, 0.76, 0.14), "y": Vector3(0.05, 0.07, 1.0), "x": Vector3(0, -1.0, 0.07), "k": 14.0, "e": Vector3(-0.6, -0.2, -0.8), "bob": 0.4}      # the spear under a low roof: level
 const BRAND_R := {"p": Vector3(-0.33, 1.20, 0.34), "y": Vector3(-0.08, 1, 0.22), "k": 14.0, "e": Vector3(-0.7, -0.6, -0.4), "bob": 0.4}
 const BRAND_L := {"p": Vector3(0.33, 1.20, 0.34), "y": Vector3(0.08, 1, 0.22), "k": 14.0, "e": Vector3(0.7, -0.6, -0.4), "bob": 0.4}
 ## Under a low roof, held out before him: over his head it would go into the rock.
@@ -54,7 +62,7 @@ static var TRACK := {
 static var _held := 0.0
 
 static func _slab(n: Vector3, f: Vector3, at: Vector3, more: Dictionary) -> Dictionary:
-	var d := {"p": at, "x": f, "y": f.cross(n), "e": Vector3(0.45, -0.55, -0.7)}
+	var d := {"p": at, "x": f, "y": f.cross(n), "e": Vector3(0.22, -0.65, -0.75)}
 	d.merge(more)
 	return d
 
@@ -81,10 +89,10 @@ static func carried(h: Hero, I: Hands, k: String, aware: bool) -> void:
 	if own and h.in_hand.has("R") and k != "torch" and not h.is_("root") and not h.is_("hurt"):
 		if k in Arms.TWO: Greats.carried(h, k, fast or not h.ground, I.sneak_on and h.ground)
 		elif hopping: h.reach.R = HOPR
-		elif k == "spear" or k == "rod": h.reach.R = UPRUN if fast else UPR
+		elif k == "spear" or k == "rod": h.reach.R = UPLOW if h.stoops else UPRUN if fast else UPR
 		else: h.reach.R = HIGH if fast else LOW
 	if own and arm and not (h.is_("root") and not o.has("track")):
-		h.reach.L = SIDELOW if I.sneak_on and h.ground else SIDEW if hopping else _by_hip(h) if dashing else SIDERUN if fast or not h.ground else SIDEW if h.speed > 0.4 else SIDE
+		h.reach.L = SIDEHURT if h.is_("hurt") else SIDESTOOP if h.stoops else SIDELOW if I.sneak_on and h.ground else SIDEW if hopping else _by_hip(h) if dashing else SIDERUN if fast or not h.ground else SIDEW if h.speed > 0.4 else SIDE
 	var f: Variant = Fish.hands()
 	if f: h.reach = {"R": f.R, "L": f.L}
 	if h.torch_on and own and not (not o.is_empty() and not h.is_("hurt") and k == "torch"): h.reach["L" if brand else "R"] = (BRAND_L_LOW if h.stoops else BRAND_L) if brand else BRAND_R_LOW if h.stoops else BRAND_R
@@ -109,10 +117,9 @@ static func over_shoulder(u: float, way: float) -> Dictionary:
 
 ## In a dash the shield goes down with his hips.
 static func _by_hip(h: Hero) -> Dictionary:
-	var d := SIDEW.duplicate()
+	var d := SIDEHIP.duplicate()
 	d.p = Vector3(0.44, 1.10 - 0.85 * maxf(0.0, 0.96 - (h.fig.bone("Hips").origin.y - h.drawn)), 0.30)
 	d.k = 30.0
-	d.erase("swing")
 	return d
 
 ## He bends into a blow at something low: more into one that comes from below, less into one that comes down by itself.
@@ -144,6 +151,7 @@ static func _thrust(h: Hero, o: Dictionary, both: bool) -> void:
 	h.reach.R = {"p": Vector3(-0.24 + 0.14 * out, 1.14 + 0.10 * out + h.pitch * 0.25 * out, z), "y": way, "x": Vector3(0, -1, 0), "k": 130.0 * _soft(o.t), "e": Vector3(-0.6 + 0.3 * bent, -0.75 + 0.45 * bent, -0.2 - 0.8 * bent)}
 	if u < c: h.reach.R.cap = true
 	if both: h.reach.L = {"p": Vector3(-0.20, 1.14 + h.pitch * 0.4 * out, 0.44 + 0.22 * out), "y": way, "x": Vector3(0, -1, 0), "haft": maxf(0.12, 0.44 + 0.22 * out - z), "k": 60.0 * _soft(o.t), "e": Vector3(0.7, -0.7, 0)}
+	elif h.bears(): h.reach.L = SIDEHELD
 
 ## With the bare hand: straight from the shoulder, the other hand kept up.
 static func _punch(h: Hero, o: Dictionary) -> void:
@@ -198,7 +206,7 @@ static func guard(h: Hero, k: String, give: Dictionary) -> void:
 static func wound(h: Hero, k: String, t := 1.0, full := 0.35) -> void:
 	var arm := h.in_hand.has("arm")
 	var brand: bool = h.in_hand.get("L") == "torch"
-	var p: Body.Pose = Strokes.POSE.windSpear if k == "spear" else Strokes.POSE.wind
+	var p: Body.Pose = Strokes.POSE.windSpear if k == "spear" else Strokes.POSE.wind if arm or brand else Strokes.POSE.windBare
 	h.stance = Greats.wind(k) if k in Arms.TWO else Strokes.without(p, "L") if brand else Strokes.POSE.windSpearArm if arm and k == "spear" else p
 	# he winds himself up further till it is full, gives a jerk as it locks, and then he holds it with an effort
 	var past := t - full

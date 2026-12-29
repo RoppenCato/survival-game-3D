@@ -133,6 +133,19 @@ def _close(P, s):
     P[0]['miss'] = (float(np.hypot(*r[:2])), float(np.degrees(np.abs(D[:, 0]).max())), float(np.abs(D[:, 1]).max()))
 
 
+def even(P):
+    """A ring that ends higher or lower than it began: straight, level lengths near its end are made steps until it does not."""
+    top = lambda q: q['y'] + (STEP if q['step'] > 0 else 0.)
+    for _ in range(9):
+        d = top(P[-1]) - P[0]['y']
+        if abs(d) < STEP / 2: break
+        i = next(i for i in range(len(P) - 2, 2, -1) if all(q['k'] == 'length' and not q['step'] for q in P[i:i + 2]) and not P[i]['bend'])
+        P[i]['step'], P[i]['n'] = -int(np.sign(d)), 'step'
+        if d > 0: P[i]['y'] -= STEP
+        for q in P[i + 1:]: q['y'] -= STEP * np.sign(d)
+    return P
+
+
 def _dress(P, rng, dress):
     """Which of its kinds each piece is."""
     last, n = None, 0

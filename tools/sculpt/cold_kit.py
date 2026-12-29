@@ -45,9 +45,11 @@ def net(P, C, loop=False, flip=False, w=0.0, n=None):
 
 def up_net(P, C, **q):
     """the same, looking up on the whole"""
-    s = net(P, C, **q)
-    if s.n[:, 2].sum() < 0: s.f = s.f[:, ::-1]; s.normals()
+    s = net(P, C, **q); a, b, c = (s.p[s.f[:, i]] for i in range(3)); seen = np.cross(b - a, c - a)[:, 2].sum()      # by the area seen from above: a narrow sheet has more points curled in under its edge than on top
+    if (seen < 0) != (s.n[:, 2].sum() < 0): FLIPPED[0] += 1
+    if seen < 0: s.f = s.f[:, ::-1]; s.normals()
     return s
+FLIPPED = [0]
 
 
 def turn(s, a=0.0, t=(0, 0, 0), k=1.0):
@@ -136,6 +138,8 @@ def piece(name, make, vox=None, k=.60, ground=0.0, far_=True, cut=None, indoors=
             if i and cut and len(s.f) > cut: s = distant(s, cut)
             L.append(s)
         O.add(name, *L)
+        if FLIPPED[0] and os.environ.get('COUNT'): print('   sheets that lay the wrong way up before:', FLIPPED[0])
+        FLIPPED[0] = 0
     except Exception:
         import traceback; t = traceback.format_exc().strip().split('\n'); print('!! %s: %s | %s' % (name, t[-1], ' | '.join(x.strip() for x in t if x.strip().startswith('File'))[-330:]))
     _far[0] = 0
@@ -552,8 +556,8 @@ def swag(b, a, c, sag, items, seed=0, every=.35, cord_='#8a7452'):
 
 # ---------------------------------------------------------------- the mountain's own stone
 
-def crag(c, rr, seed, tris, vox, void=(), more=(), planes=16, rough=.30):
-    """a piece of the mountain as frost has split it: a lump cut off along slanting planes, stepped where the beds lie, hollow at `void` ((low corner, high corner), ..). more: (middle, radii) of lumps that grow out of it"""
+def crag(c, rr, seed, tris, vox, void=(), more=(), planes=16, rough=.30, bored=()):
+    """a piece of the mountain as frost has split it: a lump cut off along slanting planes, stepped where the beds lie, hollow at `void` ((low corner, high corner), ..). more: (middle, radii) of lumps that grow out of it. bored: (middle, radii) of what water has hollowed out, rough within"""
     R = np.random.RandomState(int(seed) + 300); all_ = [(V(*c), V(*rr))] + [(V(*a), V(*q)) for a, q in more]; lo, hi = np.min([a - q for a, q in all_], 0) - .4, np.max([a + q for a, q in all_], 0) + .4; lo[2] = max(lo[2], -1.0); f = Field(lo, hi, vox); X, Y, Z = f.ax[0][:, None, None], f.ax[1][None, :, None], f.ax[2][None, None, :]; big = float(max(rr)); wx, wy, wz = (.34 * big * .3 * (fbm(X * 2.2 / big + seed + i * 9, Y * 2.2 / big, Z * 2.2 / big) - .5) * 2 for i in range(3)); d = np.full(f.n, 9.0, F)
     for a, q in all_:
         e = d_ell(X + wx, Y + wy, Z + wz, a, q)
@@ -562,6 +566,9 @@ def crag(c, rr, seed, tris, vox, void=(), more=(), planes=16, rough=.30):
         d = np.minimum(d, e)
     s1 = (Z + .32 * X + .14 * Y + wx * 1.5) / (big * .30); d = d - rough * big * .10 * (ss(.0, .16, s1 % 1.0) * ss(1.0, .80, s1 % 1.0) - .6) - rough * big * .16 * (fbm(X * 3.6 / big, Y * 3.6 / big, Z * 5.0 / big + seed) - .5); f.d[...] = np.clip(np.broadcast_to(d, f.d.shape), -f.far * 4, f.far * 4)
     for a, q in void: a, q = V(*a), V(*q); f.box(tuple((a + q) / 2), tuple((q - a) / 2), None, .22, .12, cut=True)
+    for a, q in bored: f.ell(a, q, .55, cut=True)
+    if len(bored):
+        lo, hi = np.min([V(*a) - V(*q) for a, q in bored], 0) - .6, np.max([V(*a) + V(*q) for a, q in bored], 0) + .6; f.push(lambda X, Y, Z: .30 * (fbm(X * .8 + seed, Y * .8, Z * .9) - .5) * 2 + .14 * (ss(.0, .3, ((Z + .3 * Y + .2 * X) * .9) % 1.0) * ss(1.0, .7, ((Z + .3 * Y + .2 * X) * .9) % 1.0) - .5), lo, hi)
     return f.mesh(tris)
 
 
@@ -576,4 +583,7 @@ def rocksnow(b, s, depth=.30, seed=0, lim=.52, keep=None):
     """snow on what faces up of a stone: the same skin lifted, sunk where the stone is steep"""
     u = ss(lim - .16, lim + .16, s.n[:, 2] + .25 * (noise(s.p[:, 0] * 1.3 + seed, s.p[:, 1] * 1.3) - .5)) * (s.w < 5)
     if keep is not None: u = u * keep(s.p)
+    _, same = np.unique(np.round(s.p, 4), axis=0, return_inverse=True); same = same.reshape(-1); f = same[s.f]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); m = same.max() + 1; w = np.bincount(same, u, m) / np.bincount(same, minlength=m)      # its edge runs smoothly over the stone, or it ends in teeth
+    for _ in range(5): w = .4 * w + .6 * (np.bincount(e[:, 0], w[e[:, 1]], m) + np.bincount(e[:, 1], w[e[:, 0]], m)) / np.maximum(np.bincount(e[:, 0], minlength=m) + np.bincount(e[:, 1], minlength=m), 1)
+    u = ss(.18, .72, w[same])
     q = Skin(s.p + V(0, 0, 1) * (depth * u - .10 * (1 - u))[:, None] + s.n * (.05 * u - .06 * (1 - u))[:, None], s.f[(u[s.f] > .02).any(1)]); q.c = np.ones_like(q.p); q.w = np.zeros(len(q.p)); q.normals(); b.white(paintsnow(q, seed))
