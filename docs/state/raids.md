@@ -92,6 +92,27 @@ At home they are about on the ground of his claim stone, by the fire at meals; t
 "The raids": the place with its picture, men, worth and how many it is meant for; hour, weather, by shore or by land; which of the twelve and how armed; what is in his hand and on him; how hard. Then the reckoning with Again, Another, Start screen. Nothing of it is saved.
 From the command line: `sh tools/run.sh ground=raid place=skarvik hour=23 sky=fog by=sea crew=3 arms=axe wear=mail hard=hard`.
 
+## How raids go (2026-12-29; `raid_plays`, 244 raids by the player of script; nobody has felt these numbers)
+
+Home: how much of the place's worth came aboard. Careful: by night, bent, away when he has some six tenths; bold: at noon, straight in; greedy: by night, everything.
+
+| Place | With | Careful | Bold | Greedy | He fell |
+| --- | --- | --- | --- | --- | --- |
+| Skarvey | alone | 100 %, 0.7 min | 86 %, 0.4 | 100 %, 0.7 | never |
+| Skarvik | alone | 71 %, 6 min | 59 %, 2.5 | 93 %, 6.4 | never |
+| Alderholt | two | 58 %, 6.7 min | 58 %, 4.4 (alone 23 %) | 73 %, 7.7 | alone by day, twice in three |
+| Kirkholm | three | 66 %, 3 min | 78 %, 1.5 | 100 %, 5.1 | never |
+| Havrestad | four | 64 %, 3.7 min | 72 %, 4.4 (with two nothing) | 94 %, 6.9 | once in four by day |
+| Torgnes | eight | 57 %, 9.8 min, half or more 12 times of 13 | nine 52 %, 4.7 (six: once nothing and all six lost) | 59 %, 9.6 | one time in four or five |
+| Vesterborg | ten | 42 %, 8.5 min, a man lost | eleven 56 %, 4 (eight: nothing, seven lost) | 60 %, 8.2 | seldom with ten or more |
+
+**Vesterborg by night, by each way in** (15 men; worth 234): with ten by the small gate 142 to 150 in five minutes, by the burnt gate 91 to 149, by the water 68 to 100 and by the rope 79 and 86, once 13 (he opens the great gate from within for the others). With three by the rope 101. **Alone** the small gate brings 65 to 142 home (once nothing), the water gate 26 to 88 or he falls, by the rope he
+falls nearly always, at the burnt gate he is driven off. The rope lies on the raid board from the start. Careful raids there stay a little under the half that was the aim.
+
+**What was changed because of it:** Skarvik got its purse; Torgnes is meant for eight, not six, and two of its men are away by night (six were beaten off every other time); the corner rules above; fellows over the low place.
+
+**Frame time** at Vesterborg with twelve fellows, all awake, 3440 by 1440, other games running beside it (`raid_frames`): by day 73 a second by the ship, 59 at the thickest of the fight (one frame in a hundred 27 ms); by night 80 to 94.
+
 ## Tests
 
 All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as well. **`sh tools/qaall.sh C:/folder raid_`** runs a dozen of them, each with its right place, hour and crew (they stand there and in the head of `raid_town.gd`).
