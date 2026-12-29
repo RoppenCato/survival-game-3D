@@ -33,6 +33,8 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 - **Before the first alpha:** a game built with Godot's own export would be silent, for `game/sounds/.gdignore` keeps the sounds out of it. The cure (Doug, SD): lay `game/sounds/` beside the program and change one path.
 - Swimming in the winter water costs health for as long as he is in it, in the north as at home (Robin, 2026-11-10); if the north feels harsh for it, that is where to look.
 - No children in the towns yet (T52).
+- His fellows follow him over a low place in a fence, not up the rope: over a high wall he goes alone and opens a gate for them.
+- The lair under Skuggaby is hard in chapter 1's gear: a player of script stood in 17 of 24 tries. If it is too hard, the first crawler's `dm` is the number to lower.
 - The byres at home stand empty: no cow comes home.
 
 ## After this, when Robin has played
