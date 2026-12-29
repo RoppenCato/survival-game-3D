@@ -655,6 +655,7 @@ static func what() -> Variant:
 	var p: Vector3 = h.p
 	if h.down or S.aboard == 2 or Keeps.sits(): return null
 	if not Hook.on.is_empty(): return Hook.asks()
+	if Rite.quiet() and talk == null: return Rite.asks_him(p)      # nothing else is offered while it goes on
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:

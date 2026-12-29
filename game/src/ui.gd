@@ -400,7 +400,7 @@ func _step(dt: float) -> void:
 
 func _news(dt: float) -> void:
 	if not _open in ["", "bag", "shop"]: return          # told when he is back
-	var held: bool = Fight.hunted(15.0) or Main.it.view.shows != null      # the news waits until the fight is over; what has begun to show goes on
+	var held: bool = Fight.hunted(15.0) or Main.it.view.shows != null or Rite.quiet()      # the news waits until the fight is over; what has begun to show goes on
 	var shown: Array = [] if _open else [cards.slice(0, 1), quest_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held), made_news.slice(0, 1).filter(func(q): return q.age > 0.0 or not held)]      # behind an open board they wait, or nobody would see them
 	for l in [toasts] + shown:
 		for q in l:

@@ -398,7 +398,16 @@ static func dusk() -> void:
 
 ## Hallveig's lines, each at its turn.
 static func _says(k: String) -> void:
-	if k in ["hush", "stand"]: UI.speech(null)
+	match k:
+		"hush", "stand": UI.speech(null)
+		"eat":
+			if Play.talk == null: UI.speech("Hallveig", Text.lines("line.blot.rite")[6])
+			_stone = Rite.stays(false)
+			Play.save()
+		"go":      # "Now we eat"
+			Folk.feast(0, 170.0)
+			Rite.people_leave()
+		"still": if Play.talk == null and UI.said.get("who") == "Hallveig": UI.speech(null)
 	if not k.begins_with("line"): return
 	UI.speech("Hallveig", Text.lines("line.blot.rite")[int(k.trim_prefix("line"))])
 	Snd.say("talk", 3.0)
@@ -407,16 +416,6 @@ static func _says(k: String) -> void:
 static func _struck(_id: String) -> void:
 	if c().get("blot", 0) != 2: return
 	c().rite = 1
-	Play.later(5.4, func():
-		if not riting(): return
-		if Play.talk == null: UI.speech("Hallveig", Text.lines("line.blot.rite")[6])
-		_stone = Rite.stays(false)
-		Play.save())
-	Play.later(9.6, func(): if Play.talk == null and UI.said.get("who") == "Hallveig": UI.speech(null))
-	Play.later(8.6, func():      # "Now we eat"
-		if not riting(): return
-		Folk.feast(0, 170.0)
-		Rite.people_leave())
 
 static func _blot_over() -> void:
 	if _stone.is_empty() and c().get("blot", 0) == 2: _stone = Rite.stays(false)
@@ -532,7 +531,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	var a = altar()
 	if a and c().get("blot", 0) == 1 and _dist(a, p) < 3.0: add.call("Lay a wolf on the altar", a.x, a.y + 1.8, a.z, 0.6, UI.note.bind("Kill a wolf, take it on your shoulders and carry it here"))
 	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, -1.5, dusk)   # somebody with a word for him stands there too: what he looks at decides
-	if _stone and c().get("rite") and Play.talk == null and _dist(_stone, p) < 2.4: add.call("Lay your hand on the stone", _stone.x, _stone.y + 1.95, _stone.z, -1.0, _take_rune)
+	at_the_stone(add, p)
 	for s in Build.pieces:
 		if s.k in ["claim", "claim2"] and _dist(s, p) < 2.3: _at_stone(s, add)
 		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag", "at:loom"))
@@ -543,6 +542,10 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	if _old and not _old.alive and not c().has("oldman") and _dist(_old, p) < 3.2: add.call("Skin the Old Man", _old.x, _old.y + 1.6, _old.z, -1.0, _skin)
 	if _old_stone and _dist(_old_stone.position, p) < 2.6: add.call("Take up the stone", _old_stone.position.x, _old_stone.position.y + 1.05, _old_stone.position.z, -1.1, _strong)
 	Ship.what(add, p)
+
+## The one the lightning wrote in.
+static func at_the_stone(add: Callable, p: Vector3) -> void:
+	if _stone and c().get("rite") and Play.talk == null and _dist(_stone, p) < 2.4: add.call("Lay your hand on the stone", _stone.x, _stone.y + 1.95, _stone.z, -1.0, _take_rune)
 
 static func _at_stone(s: Dictionary, add: Callable) -> void:
 	var blood := {"wolfBlood": 1}

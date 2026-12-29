@@ -660,7 +660,7 @@ static func _before(v: Place, s: Spot) -> Vector2:
 static func _take(q: Soul, tool: String) -> void:
 	if q.tool == tool: return
 	q.tool = tool
-	q.fig.hold("R", tool if tool else null)
+	if not Rite.bears(q): q.fig.hold("R", tool if tool else null)
 
 # ---------------------------------------------------------------- each frame
 
