@@ -32,7 +32,7 @@ func _paint(c: Control) -> void:
 	UiLook.put(c, "sign_home" if _of == "home" else "sign_ship", Vector2(m, r.position.y + 98), 2.4)
 	UiLook.write(c, Text.file("ui").get("card.home", "") if _of == "home" else "Into deeper water", Vector2(m, r.position.y + 184), 40, UiLook.INK, UiLook.bold, 0.5)
 	c.draw_multiline_string(UiLook.italic, Vector2(r.position.x + 70, r.position.y + 226), words, HORIZONTAL_ALIGNMENT_CENTER, 540, 23, -1, UiLook.SOFT)
-	_on.visible = _of == "" and Ship.at() != null and Crossing.next(Ship.at().x, Ship.at().z) != ""      # another water lies that way
+	_on.visible = _of == "" and Ship.at() != null and Crossing.next(Ship.at().x, Ship.at().z, Ship.at().yaw) != ""      # another water lies that way
 	_back.position = Vector2(m - (278 if _on.visible else 130), r.end.y - 92)
 	_back.size = Vector2(260, 52)
 	_on.position = Vector2(m + 18, r.end.y - 92)

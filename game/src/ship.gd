@@ -674,7 +674,7 @@ func _sounds(c: Craft, dt: float, wind: Vector2, pull: float) -> void:
 func _far(dt: float) -> void:
 	_told -= dt
 	var c := Land.coast(b.x, b.z)
-	var on := Crossing.next(b.x, b.z)
+	var on := Crossing.next(b.x, b.z, b.yaw)
 	Crossing.close(dt, -c, on)
 	if not Ch1.c().get("sailed") and c < -OUT:
 		Ch1.c().sailed = 1
@@ -703,7 +703,7 @@ func _tick(dt: float) -> void:
 	if all.is_empty(): return
 	if _ended and UI.is_open() != "end":
 		_ended = false
-		if onward: Crossing.go(Crossing.next(b.x, b.z))
+		if onward: Crossing.go(Crossing.next(b.x, b.z, b.yaw))
 		else: home()
 		onward = false
 	var h = Main.it.hero
