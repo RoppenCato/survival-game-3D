@@ -219,9 +219,11 @@ func net() -> AStar2D:
 	if _net_ != null: return _net_
 	_net_ = AStar2D.new()
 	var n := 0
+	var ends := []
 	for w: Array in JSON.parse_string(FileAccess.get_file_as_string("res://data/south/ways.json")):
 		if (w[0] as String).begins_with("ashore net"): continue
 		var last := -1
+		var first := n
 		var was := Vector2.INF
 		for q: Array in w[1]:
 			var p := Vector2(q[0], q[1])
@@ -232,6 +234,12 @@ func net() -> AStar2D:
 				last = n
 				n += 1
 			was = p
+		ends.append([first, n])
+	for q: Array in ends:      # the end of one way is by another, if a few steps off
+		for e: int in [q[0], q[1] - 1]:
+			var best := -1
+			for j in n: if (j < q[0] or j >= q[1]) and _net_.get_point_position(e).distance_to(_net_.get_point_position(j)) < (14.0 if best < 0 else _net_.get_point_position(e).distance_to(_net_.get_point_position(best))): best = j
+			if best >= 0: _net_.connect_points(e, best)
 	for i in n:
 		for j in range(i + 1, n):
 			if absf(_net_.get_point_position(i).x - _net_.get_point_position(j).x) < 4.2 and _net_.get_point_position(i).distance_to(_net_.get_point_position(j)) < 4.2 and absf(_high(i) - _high(j)) < 1.0: _net_.connect_points(i, j)      # never over the edge of a terrace
@@ -248,7 +256,9 @@ func walk(x: float, z: float, r := 2.0, most := 240.0, take := true) -> bool:
 	if g.get_point_position(a).distance_to(Vector2(h().p.x, h().p.z)) > 40.0 or g.get_point_position(b).distance_to(Vector2(x, z)) > 60.0: return await super(x, z, r, most, take)
 	var t0 := secs_played
 	var way := g.get_point_path(a, b)
-	if way.is_empty(): return await super(x, z, r, most, take)
+	if way.is_empty():
+		say("   no street from here to %.0f, %.0f" % [x, z])
+		return await super(x, z, r, most, take)
 	if way[0].distance_to(Vector2(h().p.x, h().p.z)) > 6.0 and h().p.y > 0.0 and Land.coast(h().p.x, h().p.z) > 2.0: await super(way[0].x, way[0].y, 2.5, 60.0, take)
 	var ok := await along(way, func() -> bool: return dist(x, z) < maxf(r, 4.0), most)
 	if dist(x, z) <= r: return true
@@ -531,6 +541,7 @@ func to_place(id: String) -> bool:
 func leg_skarvik() -> void:
 	say("   he follows " + followed())
 	await hints(3)
+	await tp(0.0, 392.0, 0.0, 410.0)      # down through the streets he has come up by
 	await to_place("skarvik")
 
 ## In by the shore, and what there is to be had; as one who has never done it.
@@ -635,6 +646,7 @@ func leg_after() -> void:
 	say("   by the ship: %s" % label())
 	marks_()
 	if not Play.S.away: tap(KEY_R)
+	await tp(44.0, 46.0, 0.0, 40.0)      # up through the streets he knows
 	await meet("Onund", 400.0)
 	await secs(5.0)
 	say("   he follows " + followed())
@@ -647,6 +659,7 @@ func leg_after() -> void:
 func leg_men() -> void:
 	say("   he follows " + followed())
 	await hints(3)
+	await tp(0.0, 380.0, -19.0, 370.0)
 	for who in ["Sven", "Eskil", "Dunstan"]:
 		var n: int = Hird.all().size()
 		if not await meet(who, 400.0): continue
@@ -760,3 +773,40 @@ func leg_below() -> void:
 	await meet("Mosa", 60.0)
 	say("   apples %d, copper ore %d; he follows %s" % [Play.count("apple"), Play.count("copperOre"), followed()])
 	await below(false)
+
+## Down past the Red Hall to him who does not pay, with a torch in the shield's hand; and back to Mosa.
+func leg_lodger() -> void:
+	if not Cave.inside() and not await below(true): return
+	await secs(1.0)
+	await meet("Mosa", 60.0)
+	say("   he follows " + followed())
+	await hints(3)
+	var W := Cave.path()
+	var t0 := secs_played
+	for i in W.size():
+		if h().down or secs_played - t0 > 200.0: break
+		if Beasts.list.any(func(b): return b.k == "brute" and b.alive and b.d < 16.0): break
+		await go(W[i].x, W[i].z, 1.4, 16.0, func(): return not _foes(9.0).is_empty())
+		if _foes(9.0):
+			_stop()
+			say("   %s at %.0f, %.0f" % [_foes(9.0).map(func(b): return b.k), h().p.x - Cave.AT.x, h().p.z - Cave.AT.z])
+			await eye("met_below")
+			await brawl(150.0)
+	say("   %.0f s down; %s" % [secs_played - t0, Beasts.list.filter(func(b): return b.alive and b.d < 40.0).map(func(b): return "%s %.0f m hp %.0f" % [b.k, b.d, b.hp])])
+	await eye("lodger")
+	if _foes(26.0): await brawl(200.0)
+	await eye("lodger_after")
+	say("   the lodger is %s; health %.0f; fell %s" % ["dead" if Play.S.did.has("killed:brute") else "there still", Play.S.hp, falls])
+
+## The hill that walks: seen by night, with whom he has.
+func leg_hill() -> void:
+	if Cave.inside(): await below(false)
+	var m: Array = Waters.it.marks.thurs
+	say("   he follows " + followed())
+	await hints(3)
+	await walk(m[0] + 40.0, m[1] + 20.0, 6.0, 300.0)
+	await eye("rimfonn")
+	say("   %.1f o'clock; %s" % [Play.S.day.t, Beasts.list.filter(func(b): return b.d < 90.0).map(func(b): return "%s %.0f m %s" % [b.k, b.d, b.st])])
+	if _foes(26.0): await brawl(120.0)
+	await eye("rimfonn_after")
+	say("   fell %s, health %.0f" % [falls, Play.S.hp])
