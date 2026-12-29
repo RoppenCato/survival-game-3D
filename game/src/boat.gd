@@ -45,6 +45,7 @@ static func _kind() -> Hull.Kind:
 
 ## The nearest beach to the steading where a boat can lie, with open water before it.
 static func place() -> Dictionary:
+	if not Waters.at_home(): return {"x": Main.it.wake.x, "z": Main.it.wake.z, "ox": 0.0, "oz": 1.0, "yaw": 0.0}
 	if not _spot.is_empty(): return _spot
 	var most := 1e9
 	for i in 210:
@@ -105,6 +106,9 @@ func _lay() -> void:
 	b = null
 	var s := place()
 	var S = Play.S
+	if S.boat == null and not Waters.at_home():      # she lies where he left her, in home water
+		broken = false
+		return
 	broken = not (S.q in ["boat", "east", "done"] or S.boat != null)
 	if broken:
 		body.add_child(Main.it.things.one("rowboatBroken"))

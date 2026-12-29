@@ -297,11 +297,8 @@ static func _or(q: Variant, else_: float) -> float:
 
 ## The floor of a house over the ground there.
 static func _boards(x: float, z: float) -> float:
-	if absf(x) < 4.5 and z > 19.5 and z < 28.5: return 0.1
-	if Houses.rooms:
-		for r in Houses.rooms:
-			if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1: return 0.09
-	return 0.0
+	if absf(x) < 4.5 and z > 19.5 and z < 28.5 and Waters.at_home(): return 0.1
+	return 0.09 if Houses.room_at(x, z) != null else 0.0
 
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
 func floor_at(x: float, z: float, y := p.y) -> float:
@@ -345,7 +342,7 @@ func tick(dt: float) -> void:
 	elif Cave.inside() and not sea: sp *= Cave.PACE
 	if rooted: sp = 0.0
 	# on a ladder he climbs, he does not run
-	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return q.get("rung") and p.x > q.x0 and p.x < q.x1 and p.z > q.z0 and p.z < q.z1 and absf(q.y - p.y) < 0.1)
+	rung = ground and deck > g0 + 0.2 and Build.slabs and Build.slabs.any(func(q): return absf(q.y - p.y) < 0.1 and Things.on_slab(q, p.x, p.z) < INF)
 	if rung:
 		sp = minf(sp, 0.8)
 		if dt > 0.0: climbs = p.y > _was_y + 0.0005 or p.y > _was_y - 0.0005 and climbs

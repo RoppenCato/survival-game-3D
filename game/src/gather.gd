@@ -129,7 +129,7 @@ static func by_hand(h: Variant) -> Variant:
 	var f := Vector2(sin(h.yaw), cos(h.yaw))
 	for g in around(h.p.x, h.p.z, 4.5):
 		if g.off or not HAND.has(g.k) or g.k == "wreck" and g.hp <= 0.0: continue
-		if Play.S.season == "winter" and g.k in NO_WINTER: continue
+		if Waters.season(Play.S.season) == "winter" and g.k in NO_WINTER: continue
 		var to := Vector2(g.x - h.p.x, g.z - h.p.z)
 		var d := to.length()
 		if d > REACH.get(g.k, 1.75) or absf(g.y - h.p.y) > 2.0: continue

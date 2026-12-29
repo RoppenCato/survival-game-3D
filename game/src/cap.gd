@@ -9,6 +9,8 @@ static var how := 0.0
 static var _mat: ShaderMaterial
 
 static func start() -> void:
+	it = null
+	if not Waters.at_home(): return
 	it = Cap.new()
 	it.name = "Cap"
 	Main.it.add_child(it)

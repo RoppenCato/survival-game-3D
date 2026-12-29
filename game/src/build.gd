@@ -1,7 +1,7 @@
 class_name Build
 extends Node3D
 ## Building, piece by piece: what stands, what holds it up, what comes down, what he can walk on and what stops him.
-## The rules of the pieces are the browser version's (Data.home().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
+## The rules of the pieces are the browser version's (Data.rules().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
 ## Where a piece goes when he looks somewhere is in snap.gd; the piece in his hand, the keys and the price in builder.gd; how a piece is cut to fit where there is less room than it needs, in fit.gd.
 
 const WALL := 2.8
@@ -130,9 +130,9 @@ static var _mat: Material
 static func _read_kinds() -> void:
 	KIND = {}
 	LIST = []
-	var src: Dictionary = Data.home().pieces
-	var vars: Dictionary = Data.home().piece_vars
-	for k: String in Data.home().piece_list:
+	var src: Dictionary = Data.rules().pieces
+	var vars: Dictionary = Data.rules().piece_vars
+	for k: String in Data.rules().piece_list:
 		LIST.append(k)
 		KIND[k] = _kind(k, src[k], int(vars.get(k, 1)))
 	for k: String in OURS:
@@ -382,7 +382,7 @@ static func _bring_down(down: Array[Piece]) -> void:
 ## Two rows of thatch up each side of his roof: a piece laid there is borne by the house. Over the top it closes by itself (Robin, 2026-12-28: "Building roof shouldnt need that top piece").
 static func _make_frame() -> void:
 	frame = []
-	var b: Dictionary = Data.home().bones
+	var b: Dictionary = Data.rules().bones
 	var mid: float = (b.z0 + b.z1) / 2.0
 	for i in 5:
 		var z := mid - 4.0 + i * 2.0
