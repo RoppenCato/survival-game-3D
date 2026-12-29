@@ -66,15 +66,15 @@ func _posts() -> void:
 	await secs(0.5)
 	var low: float = Builder.ghost.y
 	await _notch(true, 5)
-	want(absf(Builder.ghost.y - low - 1.0) < 0.02, "five notches up are a metre: %.2f" % (Builder.ghost.y - low))
+	want(absf(Builder.ghost.y - low - 5 * Builder.NOTCH) < 0.02, "five notches up are half a metre: %.2f" % (Builder.ghost.y - low))
 	want(Builder.state == "good", "and it may stand there: " + Builder.why)
 	await _notch(false, 2)
-	want(absf(Builder.ghost.y - low - 0.6) < 0.02, "two down again: %.2f" % (Builder.ghost.y - low))
+	want(absf(Builder.ghost.y - low - 3 * Builder.NOTCH) < 0.02, "two down again: %.2f" % (Builder.ghost.y - low))
 	await pic("posts_ghost")
 	tap(KEY_J)
 	await secs(0.5)
 	var F := Build.pieces.filter(func(q): return q.k == "floorP")
-	if not want(F.size() == 1 and absf(F[0].y - low - 0.6) < 0.02, "it is laid at that height"): return
+	if not want(F.size() == 1 and absf(F[0].y - low - 3 * Builder.NOTCH) < 0.02, "it is laid at that height"): return
 	main.view.yaw += 0.30
 	await secs(0.4)
 	if Builder.state == "good": tap(KEY_J)

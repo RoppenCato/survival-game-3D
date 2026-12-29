@@ -89,6 +89,9 @@ const show = process.argv.includes('-v'); for (const [name, road] of Object.entr
   for (const [k, n] of it) if ((D && !D.ITEM[k]) || !(n > 0)) say(w + ': ' + n + ' ' + k + '?'); for (const t of g.what || []) if (t.length > 44 || /[0-9{]/.test(t)) say(w + ': "' + t + '" (at most 44 letters, no number)');
   if (typeof g.line !== 'string' || !g.line || g.line.length > 60 || /[0-9{]/.test(g.line)) say(w + ': its line, ' + (g.line || '').length + ' letters'); if (g.by !== undefined && !PEOPLE.includes(g.by)) say(w + ': who is ' + g.by + '?'); for (const k of Object.keys(g)) if (!['it', 'what', 'by', 'line'].includes(k)) say(w + ': ' + k + '?'); } }
 
+/* what the log's page asks for (src/ui/log.gd, _goals): one goal for each condition it shows, unless the quest has a goal of its own */
+{ const shown = c => c === 'home' ? ['claimed', 'home'] : typeof c === 'string' ? [c] : c.any ? shown(c.any[0]) : c.all.flatMap(shown); for (const q of Q) if (!ui['goal.' + q.id]) for (const c of shown(q.done)) { const t = ui['goal.' + c]; if (!t) say(q.id + ': the log has no goal for ' + c); else if (t.length > 44 || /[0-9{]/.test(t)) say('goal.' + c + ': "' + t + '" (at most 44 letters, no number)'); } }
+
 /* ---- the words ---- */
 const PLACE = { 'rumour.aslak.pines': 'where.pines', 'rumour.flax.wild': 'where.flax', 'rumour.old-man.age': 'where.oldman', 'rumour.ulfarstad': 'where.ruin' };
 /* {place}: a place that has been raided, {dead}: one who fell; the longest name there is stands in for either */
