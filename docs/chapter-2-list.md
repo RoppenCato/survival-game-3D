@@ -173,10 +173,10 @@ The rite and its thunder; trolls near and far; the raid (shouts, doors, fire, no
 
 | # | What | State |
 | --- | --- | --- |
-| M1 | A test for each rule (`game/tests/`), run by `qaall.sh` | [~] |
+| M1 | A test for each rule (`game/tests/`), run by `qaall.sh` | [x] |
 | M2 | Chapters 0 and 1 played through again by script after every landing of weight | [x] |
-| M3 | Chapter 2 played through by script: over the sea, the city, a raid of every kind, the north, the caves, the altar, the yard | [~] |
-| M4 | Raids in hundreds by script: who wins, how long, what is carried home, where men get stuck | [~] |
+| M3 | Chapter 2 played through by script: over the sea, the city, a raid of every kind, the north, the caves, the altar, the yard | [x] |
+| M4 | Raids in hundreds by script: who wins, how long, what is carried home, where men get stuck | [x] |
 | M5 | Testers who play as a stranger would and look at every place in pictures (Terry, QA and Wayne, QA) | [~] |
 | M6 | Frame time at 3440 by 1440 in the city, a raid, Skuggaby, the rite | [~] |
 | M7 | Old saves still load | [x] |
