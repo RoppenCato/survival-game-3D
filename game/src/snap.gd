@@ -62,6 +62,7 @@ class Place:
 	var cut: Fit.Cut
 
 const SIDES := 1.45    ## how far from where he looks (metres) a place beside what stands may lie and still be the one he means
+const REACH := 10.0    ## how far from his chest he can lay a piece; a roof, and beside what stands, somewhat farther
 const CEL := 4.0
 const FINE := 12.0     ## corners nearer each other than a twelfth of a metre are one
 
@@ -180,7 +181,7 @@ static func _sum(c: Knot) -> void:
 # ---------------------------------------------------------------- where he looks
 
 ## The first ground or piece along the line of sight, no farther than he can reach; past his reach, the ground under the end of it.
-static func look(o: Vector3, d: Vector3, him: Vector3, reach := 8.0) -> Sight:
+static func look(o: Vector3, d: Vector3, him: Vector3, reach := REACH) -> Sight:
 	var chest := him + Vector3.UP
 	var t0 := maxf(0.0, (chest - o).dot(d)) * 0.9
 	var out := Sight.new()
@@ -263,7 +264,7 @@ static func _ground_along(o: Vector3, d: Vector3, t0: float, t1: float) -> float
 static func _off(K: Build.Kind, o: Vector3, d: Vector3, T: float, N: float, p: Place) -> float:
 	var wall := K.fam == "W"
 	var w0 := 1.5 if wall else 2.5
-	var w1 := 0.15 if wall else 0.1
+	var w1 := 0.12 if wall else 0.1
 	var w2 := 0.03 if wall else 0.05
 	var from := p.first - o
 	var m := 1e9
@@ -459,7 +460,7 @@ static func _beside(K: Build.Kind, at: Sight, o: Vector3, d: Vector3, him: Vecto
 	var T := N + 3.0 if at.air and high else N
 	var far := K.r + SIDES
 	var bend := _bent(K.k)
-	var reach := 13.0 if high else 10.0
+	var reach := REACH + (5.0 if high else 2.0)
 	var chest := him + Vector3.UP
 	var pool_for := "%s %s" % [K.k, a]
 	if pool_for != _pool_for or _pool.size() > 6000:
@@ -610,6 +611,19 @@ static func _weigh(K: Build.Kind, p: Place) -> void:
 			if low > 2.3: p.good += 1.0
 			elif range(2, 6).any(func(i: int) -> bool: return i != 4 and corner_at(f.X * K.s[i]) != null): p.good -= 0.45
 			if low > -0.4: p.good -= 0.08
+			# along a wall, and never up against one
+			var side := false
+			for q in R:
+				if q.K.fam != "W" or absf(q.y - p.at.y) > 0.5: continue
+				var l := p.at - q.at
+				var off := absf((q.inv * p.at).z)
+				if absf(cos(q.a - p.a)) < 0.1 and off < 0.75 and off > 0.3 and l.length() < 1.6: side = true
+				elif absf(sin(q.a - p.a)) < 0.1 and _flat(q.at, f.X * Vector3(0, 0, -1)) < 0.9: p.good += 0.3
+			if side: p.good -= 0.2
+		"P":
+			# it stands on what is there, and does not go down through it
+			if Build.bed_at(p.at.x, p.at.z) - p.at.y > 0.4: p.good += 0.8
+			elif Build.deck(p.at.x, p.at.z, p.at.y + K.s[1].y * 0.7) > p.at.y + 0.3: p.good += 0.3
 		"G":
 			# its tall side to the ridge of the roof, over a wall that runs the same way
 			var other := f.X * Vector3(-2, 0, 0)
@@ -697,7 +711,9 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	var step := PI / 4.0 if close != null else PI / 8.0
 	var g := _ghost(K.k, Vector3(at.x, at.y, at.z), a if a != null else base + roundf((face - base) / step) * step, 0.0)
 	if K.thing != "":
-		if not free and a == null: _against_wall(K, g, at, him)
+		if not free:
+			if a == null: _against_wall(K, g, at, him)
+			if not K.k in Build.FLAT and K.k != "slip": _out_of_walls(K, g, him)
 		g.y = maxf(Build.ground_at(g.x, g.z), Build.deck(g.x, g.z, at.y + 0.3))
 		if at.rock != null: g.y = maxf(g.y, _over_rock(K, g, at))
 		elif at.p != null and at.p.k in Build.SHELVES and K.k != "slip": g.y = maxf(g.y, Build.shelf(g.x, g.z, at.y + 0.6))
@@ -713,7 +729,10 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 			g.y = maxf(low + K.y, top + 0.05 if K.k == "floorP" else minf(low + 0.9, top + 0.05))
 			var rock := _over_rock(K, g, at)
 			if at.rock != null or rock < g.y + 0.6: g.y = maxf(g.y, rock)
-		if K.k == "pier": g.y = maxf(g.y, 0.72)
+		if K.k == "pier" or K.k == "floorP":      # over water, a lake's too, its boards lie clear of it
+			var water: Variant = Land.fresh(g.x, g.z)
+			var over: float = water if water != null else 0.0
+			if K.k == "pier" or low_at(g) < over: g.y = maxf(g.y, over + (0.72 if K.k == "pier" and water == null else 0.45))
 	elif at.rock != null: g.y = _over_rock(K, g, at) - 0.04
 	elif at.ground and not _bent(K.k): g.y -= 0.04
 	if at.p != null and at.p.K.deck and not K.w.is_empty() and K.thing == "":
@@ -722,6 +741,8 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	g.taken = K.thing == "" and taken(K, g.at(), g.a, Build.near(g.x, g.z, 1.0))
 	g.h = 0.0 if g.taken else Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a))
 	return g
+
+static func low_at(g: Ghost) -> float: return Build.ground_at(g.x, g.z)
 
 ## How high a piece lies that he sets on a rock: over all of it but a corner here and there, which may go in a little (Bed.POKES).
 static func _over_rock(K: Build.Kind, g: Ghost, at: Sight) -> float:
@@ -739,6 +760,23 @@ static func _over_rock(K: Build.Kind, g: Ghost, at: Sight) -> float:
 	if most < -1e8: return at.y if at.rock != null else -1e9
 	if K.fam in ["W", "E"]: return maxf(L[wide / 2], most - 0.30)
 	return most - (0.02 if K.fam == "P" else 0.04)
+
+## However he has turned it, a thing stands beside a wall and not in it: it is moved out on the side he stands, of two walls in a corner.
+static func _out_of_walls(K: Build.Kind, g: Ghost, him: Vector3) -> void:
+	var h := K.box_half[0]
+	for go in 2:
+		for p in Build.near(g.x, g.z, 2.6):
+			if p.K.fam != "W" or p.y > g.y + h.y * 2.0 - 0.1 or p.y + p.K.s[2].y < g.y + 0.1: continue
+			var l := p.inv * Vector3(g.x, p.y, g.z)
+			var c := absf(cos(g.a - p.a))
+			var s := absf(sin(g.a - p.a))
+			if absf(l.x) > 0.95 + (h.x * c + h.z * s) * 0.6: continue
+			var out := h.x * s + h.z * c + p.K.box_half[0].z + 0.03
+			if absf(l.z) >= out: continue
+			var side := -1.0 if (p.inv * him).z < 0.0 else 1.0
+			var w := p.X * Vector3(l.x, 0, side * out)
+			g.x = w.x
+			g.z = w.z
 
 static func _against_wall(K: Build.Kind, g: Ghost, at: Sight, him: Vector3) -> void:
 	var deep := K.box_half[0].z

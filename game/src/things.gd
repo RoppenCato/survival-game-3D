@@ -312,6 +312,7 @@ func _flag(g: int, bit: int, on: bool) -> void:
 	var was := off[g]
 	off[g] = was | bit if on else was & ~bit
 	if (was == 0) == (off[g] == 0): return
+	turn += 1
 	if _made.has(g): _made[g].shown = off[g] == 0
 	if rids.has(g):
 		for r: RID in rids[g]: RenderingServer.instance_set_visible(r, off[g] == 0)
@@ -678,7 +679,7 @@ static var _slabs := {}
 static func _key(x: float, z: float) -> int:
 	return floori(x / 4.0) * 65536 + floori(z / 4.0)
 
-static var turn := 0      ## goes up whenever something that stops a man is set down or taken away
+static var turn := 0      ## goes up whenever something that stops a man is set down or taken away, or a thing is gone or there again
 
 static func solid(q: Array) -> void:
 	turn += 1

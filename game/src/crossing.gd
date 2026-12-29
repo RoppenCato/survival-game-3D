@@ -70,6 +70,7 @@ static func over(S: Dictionary, to: String, o := {}) -> Dictionary:
 
 ## Off the first shore he comes to when he sails in from that side: {x, z, yaw}. way: from the middle of the water out to where he comes from.
 static func landfall(way: Vector2) -> Dictionary:
+	if Waters.it.has("landfall"): return {"x": Waters.it.landfall[0], "z": Waters.it.landfall[1], "yaw": Waters.it.landfall[2]}      # where every skipper who knows this water comes in: before its great harbour
 	var mid := _mid()
 	var first := {}
 	for turn: float in [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0, 20.0, -20.0]:      # a little to the side, if a skerry lies there

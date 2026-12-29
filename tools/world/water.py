@@ -32,10 +32,20 @@ class Line:
 
 
 def within(x, z, P):
+    """Which points lie within an outline. Each edge is only asked about the points it could be beside, so that a long outline on a large island is quick."""
+    P = np.asarray(P, float)
     m = np.zeros(np.shape(x), bool)
+    i = (x >= P[:, 0].min()) & (x <= P[:, 0].max()) & (z >= P[:, 1].min()) & (z <= P[:, 1].max())
+    X, Z = np.asarray(x)[i], np.asarray(z)[i]
+    o = np.argsort(Z, kind='stable')
+    X, Z, r = X[o], Z[o], np.zeros(len(o), bool)
     for a, b in zip(P, np.roll(P, -1, 0)):
-        c = (a[1] > z) != (b[1] > z)
-        if a[1] != b[1]: m ^= c & (x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0])
+        if a[1] == b[1]: continue
+        j, k = np.searchsorted(Z, sorted((a[1], b[1])))
+        r[j:k] ^= X[j:k] < (b[0] - a[0]) * (Z[j:k] - a[1]) / (b[1] - a[1]) + a[0]
+    back = np.zeros(len(o), bool)
+    back[o] = r
+    m[i] = back
     return m
 
 
@@ -182,7 +192,7 @@ class Water:
         s.stock = Stock()
         s.isles, s.places, s.rows = [], [], {}
         s.solids, s.grow, s.walls, s.rooms, s.slabs, s.roofs = [], [], [], [], [], []
-        s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots', 'panes')}
+        s.v = {k: [] for k in ('v_things', 'v_plots', 'v_fires', 'v_doors', 'v_wells', 'v_seats', 'v_boats', 'v_beds', 'lamps', 'shafts', 'smokes', 'benches', 'tables', 'beds', 'chests', 'marks', 'spots', 'panes', 'lit')}
         s.woke, s.mouth, s.gates, s.told = None, None, [], {}
 
     def island(s, name, role, outline, **o):
@@ -689,12 +699,13 @@ class Isle:
         lot['door'] = first
         for r in B['rooms']:
             w.rooms.append({**box(r), 'l': l, 'y': round(y + r['y'], 3), **({'lot': lot} if B['id'] != 'lane' else {}), 'loft': {**box(r['loft']), 'y': round(y + r['loft']['y'], 3), **T} if r.get('loft') else None, 'ridge': round(y + r['ridge'], 3), 'eave': round(y + r['eave'], 3), 'along': r['along'], **T})
-        for r in B['slabs']: w.slabs.append({**up(r), **box(r), **T})
+        for r in B['slabs']: w.slabs.append({**up(r), **box(r), **T, **({'a': a + r['a']} if r.get('a') else {})})
         for k, key in (('seats', 'v_seats'), ('beds', 'v_beds'), ('use', 'v_things')):
             for d in B[k]: w.v[key].append({**moved(d), 'l': l, **P})
         for k in ('lamps', 'shafts', 'smokes'):
             for d in B[k]: w.v[k].append({**moved(d, False), **({'l': l} if k == 'shafts' else {})})
-        for d in B.get('panes', []): w.v['panes'].append(moved(d))
+        for k in ('panes', 'lit'):
+            for d in B.get(k, []): w.v[k].append(moved(d))
         for d in B['fires']: w.v['v_fires'].append({'id': f'{w.id[0]}{len(w.v["v_fires"])}', **moved(d, False), 'l': l, **P})
         for k in ('benches', 'tables'):
             for d in B[k]: w.v[k].append(moved(d))
@@ -809,7 +820,11 @@ class Isle:
     def _face(s, where, y, K):
         """The edge of a terrace faced with stones wherever the ground outside lies lower."""
         w = s.w
-        P = run(where if isinstance(where, list) else [(where[0] + np.cos(t) * where[2], where[1] + np.sin(t) * where[2]) for t in np.linspace(0, 2 * np.pi, 24, endpoint=False)], True, K['long'])
+        if isinstance(where, Box):
+            c = [np.array([where.x, where.z]) + np.array(spun(u * where.w / 2, v * where.d / 2, where.a)) for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 1))]      # its corners stay corners
+            P = np.vstack([a + (b - a) * np.linspace(0, 1, max(1, int(round(np.linalg.norm(b - a) / K['long']))), endpoint=False)[:, None] for a, b in zip(c, c[1:])] + [c[:1]])
+            if (P[:-1, 0] * P[1:, 1] - P[1:, 0] * P[:-1, 1]).sum() < 0: P = P[::-1]
+        else: P = run(where if isinstance(where, list) else [(where[0] + np.cos(t) * where[2], where[1] + np.sin(t) * where[2]) for t in np.linspace(0, 2 * np.pi, 24, endpoint=False)], True, K['long'])
         road = lambda p: any(np.min(np.hypot(R[:, 0] - p[0], R[:, 1] - p[1])) < wide / 2 + .5 for R, wide, _, _ in s.roads)
         for a, b in zip(P, P[1:]):
             m, L = (a + b) / 2, float(np.linalg.norm(b - a))

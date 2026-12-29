@@ -31,7 +31,7 @@ Whole: about 64 s in the village to the feast, 34 s to the choice at his own alt
 - **The sky, the light:** `rite_sky.gdshader` is the wheel of cloud (one card, drawn after the clouds), `Rite.shade` the light over the sky's own; the weather's storm runs under it, snow in winter, rain otherwise.
 - **The bolt is `bolt.gd`** (`Bolt.onto`, also the weather's): a path worked out on another thread, bright for a tenth of a second and then again two to four times, never a white screen; near the eye it leans away from it.
 - **The altars as places:** the village's has eight grey stones in a ring, four fire bowls, posts, three poles with skulls and cloths; his own a flat stone with a hollow and a cut in it, two bowls and two poles. **His library
-  stands round it as small stones** (Robin), a second ring over thirteen.
+  stands round it as small stones** (Robin), in bows, on free ground only (`Runes._stands`).
 - **Models** by `tools/sculpt/rite.py` (`rite_bands.py` draws the runes of the bands: rows of the younger futhark, no words): `blotStone_1..5` and their six pieces each, `riteRing_*`, `riteSod_*`, `riteBowl`, `ritePole_*`, `altar`, `altarOwn`,
   `lur`, `riteDrum`, `blodTwig`, `blodBowl`.
 - **Looking and testing:** `bot=rite_look only=village|own|brief|stone season=winter every=2 from= to= place=1`; `only=rules` its rules. Others: `play1 blot,altar`, `qa_rite`.
