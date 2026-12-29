@@ -27,6 +27,8 @@ before that morning are worth nothing for the night. Whoever steps parts of the 
 
 `Foe.team` says the side (0 the beasts and the place, 1 his); `Foe.brain` is the mind (a `Wits`), asked by `foe.gd` for whom he marks, where he goes and what a blow does. How a blow is struck is still `Foes.mind`, one for all.
 **A corner is passed** at 0.15 m, or at 0.45 m when nothing stands before the next one, or after 0.6 s near it (`Net.passed`, `Wits._round`): by nearness alone they counted the end of a screen as rounded from its wrong side and walked against it for good; without the last, one circled a corner for nine seconds.
+**A way begins where it begins** (`Net.begins`): who stands on no free square, up on a bed or behind a screen's end, goes to the way's first point before the second; everybody skipped it, and one walked from a bed in Skarvik straight against the screen for good. No opening in a screen frees a square that lies in the
+house wall behind it (Alderholt).
 **A stroke ends when whom it was meant for is gone**, a man or a door; one stood frozen in his.
 **A ring of scripts must not close:** nothing of these names `Ways` or types with `Man` (`docs/godot-traps.md`).
 
@@ -39,7 +41,7 @@ before that morning are worth nothing for the night. Whoever steps parts of the 
 | 3 | Alderholt, a farm | 4 | 55 | and two | dogs over the silver; meat quiets them; a smokehouse alone; sheep |
 | 4 | Kirkholm, a church | 1 | 80 | and three | never locked, a cellar, priests who only pray; five men over the hill three minutes after the cry |
 | 5 | Havrestad, a village with a hall | 7 | 95 | and four | a horn that carries 110 m |
-| 6 | Torgnes, a trading post | 11 | 140 | and six | palisade, gates shut at dusk, a tower, a low place at the back |
+| 6 | Torgnes, a trading post | 11 / 9 | 140 | and six | palisade, gates shut at dusk, a tower, a low place at the back |
 | 7 | Vesterborg, a walled town | 26 / 15 | 250 | and ten | a shield wall in the gate, archers on the wall, a water gate; Hemming: his sword and helm are taken from him where he falls, his coat and cloak lie in his chest |
 
 **In the game the hut on Skarvey is Skarvik's** (Wayne, QA, 2026-12-29: he was sent to Skarvik and landed by the hut, 75 m from it): one raid, its man and its chest with the others', one name on the map of places (`RaidPlaces.PART_OF`). From the start screen it is still a raid of its own, the first rung.

@@ -170,10 +170,10 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 	if to.distance_to(_to) > 1.0 or _way.is_empty() and _anew <= 0.0:
 		_to = to
 		_anew = 1.0
-		_i = 1
 		_way = net.path(at, to) if net != null else PackedVector2Array([at, to])
 		_short = _way.is_empty() and net != null and net.at(at.x, at.y) >= 0 and net.at(to.x, to.y) >= 0
 		if _short: _way = net.path(at, net.short_of(at, to))      # as near as he can come
+		_i = net.begins(_way, at) if net != null else 1
 	# he does not get on: another way, a step aside first
 	if _at == Vector2.INF or at.distance_to(_at) > 0.35:
 		_at = at

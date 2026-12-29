@@ -62,6 +62,8 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 		var m := Vector2(d.x, d.y)
 		var by: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and m.distance_to(Geometry2D.get_closest_point_to_segment(m, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 1.8)
 		for way_: float in [1.0, -1.0]:
+			var on := Vector2(0, way_).rotated(-d.z)
+			var ahead: Array = by.filter(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m + on * 0.1, m + on * 1.7, Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null)
 			for side: float in [-0.12, 0.12]:
 				for n in 8:
 					var p := m + Vector2(side, way_ * minf(1.3, n * 0.2)).rotated(-d.z)
@@ -70,6 +72,8 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 					var k := at(p.x, p.y)
 					# a door close by a corner: the square he steps on may have its middle on the other side of the wall that runs from there, and all then went through that wall (the city, 2026-12-29)
 					if k >= 0 and n and by.any(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m, place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null): continue
+					# nor may it lie in a wall that stands across the way: three centimetres on this side of its middle, and one went out through the back of a house at Alderholt
+					if k >= 0 and n and ahead.any(func(q: Array) -> bool: return place(k).distance_to(Geometry2D.get_closest_point_to_segment(place(k), Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 0.22): continue
 					if k >= 0: free[k] = 1
 	_shut_in(near(middle.x, middle.y, 8.0))
 	grid.region = Rect2i(0, 0, w, h)
@@ -259,6 +263,11 @@ func clear(a: Vector2, b: Vector2, anyhow := false) -> bool:
 func passed(way_: PackedVector2Array, i: int, p: Vector2) -> bool:
 	var d := p.distance_to(way_[i])
 	return d < 0.15 or d < 0.45 and (i + 1 >= way_.size() or clear(p, way_[i + 1], true))
+
+## Which corner of a way he makes for first. Its first point is where it begins; who stands on no free square (off a bed, behind a screen's end) has to come there before he goes on:
+## skipping it he walked from a bed in Skarvik straight against the screen beside it, for good.
+func begins(way_: PackedVector2Array, p: Vector2) -> int:
+	return 0 if way_.size() > 1 and not is_free(p.x, p.y) and p.distance_to(way_[0]) > 0.4 else 1
 
 ## The net is laid from posts and walls; he goes by the outlines of the things themselves (Tops), and a boulder, a well, a hay rack or a stall is larger than the posts in it: whoever followed the net stood against
 ## it for good. So the ground is felt over once more, from square k on, for so many microseconds. Where it left off; w * h: all of it.

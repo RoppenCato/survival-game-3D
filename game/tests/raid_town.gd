@@ -159,11 +159,9 @@ func purse() -> void:
 	var p: Vector2 = Wits.net.place(k)
 	want(not Wits.net.path(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), p).is_empty(), "he can come to it")
 	tp(p.x, p.y, at.x, at.z)
-	await secs(4.0)      # the lamps come up slowly
+	lean = false      # the lamps are not among what a raid is made of
+	await secs(4.0)
 	await pic("purse", {"dist": 2.6, "pitch": 0.3})
-	await pic("purse_door", {"dist": 3.4, "pitch": 0.22, "yaw": 0.7})
-	var fires := Lights.sources.filter(func(s: Lights.Source) -> bool: return s.at.distance_to(at) < 5.0)
-	say("lights near: %s; lamps %s" % [fires.map(func(s: Lights.Source) -> String: return "%.1f m, e %.1f, on %s, reach %.1f" % [s.at.distance_to(at), s.e, s.on, s.reach]), Lights.it._lamps.map(func(l: Lights.Lamp) -> String: return "%.1f m k %.2f e %.2f" % [l.s.at.distance_to(at), l.k, l.o.light_energy] if l.s else "-")])
 	await use("Take the purse")
 	await secs(1.0)
 	want(int(RaidLoot.got.get("silver", 0)) == 5 and not c[0].node.visible, "he has it")

@@ -38,10 +38,23 @@ func play() -> void:
 	var was: Vector2 = m.here()
 	await secs(4.0)
 	want(m.here().distance_to(was) < 0.5, "she does not run: %.1f m" % m.here().distance_to(was))
-	for f: RaidMen in Raid.fighters(): Beasts.gone(f.b)
-	Play.did("freed:tola")
+	var left := Raid.fighters()
+	for f: RaidMen in left.slice(1): Beasts.gone(f.b)
 	h().place(Vector3(was.x + 1.2, 0, was.y), 0.0)
-	await secs(0.5)
+	await secs(0.3)
+	look(was.x, was.y)
+	var one: RaidMen = left[0]
+	var offered := false
+	for i in 30:      # one with a spear stands by and looks on
+		one.b.p = Vector3(was.x + 1.2, 0, was.y + 5.0)
+		one.b.yaw = PI
+		Play.S.hp = Play.max_hp()
+		await step(2)
+		offered = offered or label() == "Cut her loose"
+	want(not offered, "not while one who bears arms looks on")
+	Beasts.gone(one.b)
+	h().place(Vector3(was.x + 1.2, 0, was.y), 0.0)
+	await secs(0.8)
 	look(was.x, was.y)
 	await secs(0.3)
 	await pic("tola", {"dist": 4.0})

@@ -37,7 +37,7 @@ once, never in the same instant**; the others wait, spread out, or go for his fe
 **His fellows** follow, sneak when he sneaks, strike when he has struck or been seen. G gives the word: with me, hold here, at them, that door, carry, to the ship. One who falls lies there and can be lifted; the others lift him when the fight is over; who still lies there
 when the ship goes is lost. A friend never stops his blade, his arrow, his eye or his feet: he steps aside, stands in no doorway, and waits before a small house until he comes out of it.
 
-**Ways in.** A barred door takes 8 blows of an axe and shows it (three stages), or a knife lifts the bar in three seconds; a gate 36, or 6 swings of a ram (a log and four men). Every wall has a low place, or a gate to the water and a small one. With a rope and a hook he is over anywhere (he alone; the others wait for the gate). A torch at the foot of a gate burns it down in three quarters of a minute. A torch on the thatch: it
+**Ways in.** A barred door takes 8 blows of an axe and shows it (three stages), or a knife lifts the bar in three seconds; a gate 36, or 6 swings of a ram (a log and four men). Every wall has a low place, or a gate to the water and a small one. Over the low place his men come after him, one by one; with a rope and a hook he is over anywhere (he alone; the others wait for the gate). A torch at the foot of a gate burns it down in three quarters of a minute. A torch on the thatch: it
 smoulders, runs up the roof and is through in a minute and a half; they run with buckets instead of coming at him, all round see it, and what lies in there burns with it. Fire is a choice, not a bonus.
 
 **Loot** is counted in silver's weight. Small things go into the bag (silver, combs, copper, knives). Great things are carried in the arms: weapon away, 3.3 m a second (he runs 4.4). The heaviest take two; alone he drags them at 1.8. A place has its known wealth (the hall's chest,
@@ -54,7 +54,7 @@ the altar, the store) and its hidden (under a rug, in the thatch, in a cellar, a
 | 3 | Alderholt, a farm | 4 | 3 | 55 | alone by night, or two with him | 6 |
 | 4 | Kirkholm, a church | 1, and five from over the hill three minutes after the cry | 3 priests | 80 | two or three with him | 5 |
 | 5 | Havrestad, a village with a hall | 7 | 6 | 95 | four with him | 9 |
-| 6 | Torgnes, a trading post: palisade, tower, jetty | 11 | 6 | 140 | six with him | 12 |
+| 6 | Torgnes, a trading post: palisade, tower, jetty | 11 (two of them porters), by night 9 | 6 | 140 | six with him | 12 |
 | 7 | Vesterborg, a walled town: rampart, two gates, a watergate | 26, by night 15 | 12 | 250 | ten with him | 20 |
 
 **Fair** means here (measured by a player made of script, `game/tests/raid_bot.gd`): with the crew a place is meant for, a careful raid comes home nine times of ten with half of the wealth or more; a greedy one loses somebody every other time and brings more; a bold

@@ -70,7 +70,7 @@ func trek(to: Vector2, near := 1.0, most := 60.0, run := false) -> bool:
 			_held += 1
 			if _held < 12: _why(to, way, i)
 			way = Wits.net.path(at, to)
-			i = 1
+			i = Wits.net.begins(way, at)
 			key(KEY_SPACE, true)
 			await step(2)
 			key(KEY_SPACE, false)
