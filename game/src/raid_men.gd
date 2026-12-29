@@ -167,7 +167,7 @@ func _horn(dt: float) -> Variant:
 	if not horn or _blows < 0.0: return null
 	_blows += dt
 	if _blows > 1.5 and _blows - dt <= 1.5:
-		Snd.at("horn", b.p + Vector3(0, 1.7, 0), 1.6)
+		Snd.at("lur", b.p + Vector3(0, 1.7, 0), 1.6)
 		Raid.noise(b.p, "horn", self)
 	if _blows > 3.2: horn = false
 	return [0.0, _toward(spot), 4.0]
@@ -188,7 +188,9 @@ static func bare(b_: Foe, on: bool) -> void:
 
 func cry() -> void:
 	cried = Raid.clock
-	if Raid.roused < 0.0: Raid.roused = Raid.clock
+	if Raid.roused < 0.0:
+		Raid.roused = Raid.clock
+		if Raid.men.filter(func(m: RaidMen) -> bool: return m is RaidFolk).size() > 3: Snd.at("crowd_fear", Vector3(RaidSite.at.x, b.p.y + 1.5, RaidSite.at.y), 0.9)
 	Snd.at("shout_alarm", b.p + Vector3(0, 1.6, 0), 1.0, b.rng.randf_range(0.92, 1.08))
 	Raid.noise(b.p, "shout", self)
 
@@ -196,7 +198,9 @@ func cry() -> void:
 
 func hit(dmg: float, from: Variant, o: Dictionary, unaware: bool) -> float:
 	# his blow at the back of a man who has noticed nothing, or on one who sleeps, kills
-	if unaware and o.has("sly") and (mood == "asleep" or mood == "calm" and absf(angle_difference(b.yaw, atan2(from.x - b.p.x, from.z - b.p.z))) > BACK): return maxf(dmg, b.hp + 1.0)
+	if unaware and o.has("sly") and (mood == "asleep" or mood == "calm" and absf(angle_difference(b.yaw, atan2(from.x - b.p.x, from.z - b.p.z))) > BACK):
+		Snd.at("quiet_kill", b.p + Vector3(0, 1.3, 0), 0.8)
+		return maxf(dmg, b.hp + 1.0)
 	return super(dmg, from, o, unaware)
 
 func fell() -> void:
@@ -205,6 +209,7 @@ func fell() -> void:
 	Raid.fallen.append({"at": b.p, "b": b, "bore": fights()})
 	if b.K.has("boss") and RaidSite.P.has("on_chief") and not Play.S.held.has("jarlSword"): RaidLoot.chest(b.p, "Take his sword and helm", RaidSite.P.on_chief.duplicate())
 	Raid.noise(b.p, "fall", self)
+	if mood == "roused" and not self is RaidDog: Snd.at("shout_die", b.p + Vector3(0, 1.0, 0), 0.9, 0.95 if fights() else 1.1)
 
 func gone() -> void:
 	super()
@@ -358,20 +363,25 @@ func gives_up() -> void:
 	goal = Vector2.INF
 	_bare(true)
 	Raid.says(self, "yield" if mood == "yields" else "flee")
-	Snd.at("shout_flee", b.p + Vector3(0, 1.6, 0), 0.9)
+	Snd.at("drop_arms", b.p, 0.8) if mood == "yields" else Snd.at("shout_flee", b.p + Vector3(0, 1.6, 0), 0.9)
 
 # ---------------------------------------------------------------- what he does
 
 func plan(dt: float) -> Array:
 	match mood:
-		"asleep": return [0.0, b.yaw, 0.0]
+		"asleep":
+			_wait -= dt
+			if _wait < 0.0 and _up < 0.0:      # one hears that somebody sleeps in there
+				_wait = b.rng.randf_range(4.0, 7.0)
+				if not light: Snd.at("snore", b.p, 0.5, b.rng.randf_range(0.94, 1.06))
+			return [0.0, b.yaw, 0.0]
 		"wonder":
 			_wait -= dt
 			if _wait < 0.0:
 				if doubt > 0.45:
 					mood = "look"
 					_wait = FORGETS
-					Snd.at("shout_warn", b.p + Vector3(0, 1.6, 0), 0.8)
+					Snd.at("shout_who" if b.rng.randf() < 0.6 else "shout_warn", b.p + Vector3(0, 1.6, 0), 0.8)
 				else: mood = "calm"
 			return [0.0, _toward(spot), 5.0]
 		"look":

@@ -69,6 +69,7 @@ static func open() -> void:
 	lost = []
 	refuge = []
 	came = {}
+	_cheered = false
 	line = []
 	line_state = ""
 	_said = {}
@@ -174,7 +175,9 @@ static func _watch_line() -> void:
 			m.slot = best
 	var there := 0
 	for q: Dictionary in line: if q.by != null and men.has(q.by) and q.by.here().distance_to(q.at) < 1.6: there += 1
-	if line_state == "forms" and there >= mini(3, line.size()): line_state = "holds"
+	if line_state == "forms" and there >= mini(3, line.size()):
+		line_state = "holds"
+		Snd.at("shields_beat", Vector3(line[0].at.x, Main.it.hero.p.y + 1.2, line[0].at.y), 1.2)
 	if line_state != "holds": return
 	# broken when half of it is gone, or when somebody has come round behind it
 	var mid: Vector2 = (line[0].at + line[-1].at) / 2.0
@@ -210,10 +213,12 @@ static func _help_comes() -> void:
 		m.mood = "roused"
 		m.spot = Vector2(Main.it.hero.p.x, Main.it.hero.p.z)
 		if i == 0:
+			Snd.at("feet_many", m.b.p, 1.3)
 			m.cry()
 			Raid.says(m, "look")
 
 static var _given := false
+static var _cheered := false
 static var _had_captain := false
 
 ## A roof burns: whoever sees it or is near runs to put it out. It says nothing of who lit it.
@@ -293,6 +298,9 @@ static func tick(dt: float) -> void:
 		_watch_line()
 		_watch_heart()
 		_help_comes()
+		if not _cheered and roused >= 0.0 and _men > 2 and help.is_empty() and Fellow.standing().size() > 1 and not men.any(func(m: RaidMen) -> bool: return m.fights() and not m.mood in ["yields", "flees", "asleep"] and not m is RaidDog):
+			_cheered = true      # it is theirs
+			Snd.at("cheer", Fellow.standing()[0].b.p + Vector3(0, 1.6, 0), 1.0)
 	var h: Hero = Main.it.hero
 	Fellow.tick(dt)
 	if h.down and here != "":

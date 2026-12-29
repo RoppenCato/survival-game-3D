@@ -123,7 +123,10 @@ static func tell(k: String) -> void:
 	if k == "wall": FellowWall.form()
 	_drop_ram()
 	Snd.at("shout_order", h.p + Vector3(0, 1.6, 0), 0.5 if Fight.sneaking() else 1.0)
-	if not Fight.sneaking(): Raid.noise(h.p, "shout", null)
+	if not Fight.sneaking():
+		Raid.noise(h.p, "shout", null)
+		var by := standing()
+		if by.size(): Play.later(0.45, func() -> void: Snd.at("shout_charge" if k == "charge" else "shout_crew", (by[0].b.p if is_instance_valid(by[0].b) else h.p) + Vector3(0, 1.6, 0), 0.9))
 	for f: Fellow in crew:
 		if f.job != null and k != "carry": f._put_down()
 	var line: String = {"with": "follow", "hold": "stay", "charge": "attack", "door": "gate", "carry": "carry", "ship": "back", "wall": "wall"}[k]

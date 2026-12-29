@@ -83,7 +83,7 @@ static func douse(r: Dictionary, at: Vector2, dt: float) -> void:
 		best.wet = 0.0
 		best.soaked = true
 		_flame_off(best)
-		Snd.at("hiss", best.p, 0.5)
+		Snd.at("bucket", best.p, 0.9)
 
 # ---------------------------------------------------------------- lit
 
