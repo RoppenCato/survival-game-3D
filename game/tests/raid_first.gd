@@ -14,11 +14,13 @@ func play() -> void:
 	for m: RaidMen in Raid.men.duplicate(): m.b.hurt(999.0, m.b.p, 1.0, {})
 	var c: Dictionary = RaidLoot.chests[0]
 	want(await go(g.x + 6.0, g.y - 1.0, 1.0), "he comes up to the door")
+	await go(g.x + 6.0, g.y - 5.6, 0.7)      # through the middle of the door, as one does
 	want(await go(c.at.x, c.at.z + 1.0, 0.9), "and in to the chest")
 	var silver := Play.count("leather")
 	want(await use("Open the chest"), "E opens it")
 	await secs(0.8)
 	want(c.open and Play.count("leather") == silver + 2, "what the bag knows is in the bag")
+	await go(g.x + 6.0, g.y - 5.6, 0.7)
 	want(await go(g.x + 6.0, g.y - 1.0, 1.0), "out again")
 	var b: Dictionary = RaidLoot.great[0]
 	want(await go(b.at.x + 0.3, b.at.z + 1.3, 0.8), "to the barrel")

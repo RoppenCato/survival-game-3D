@@ -20,6 +20,7 @@ func play() -> void:
 	await secs(1.0)
 	if main.args.has("out"):
 		await pic("him")
+		await pic("ship", {"yaw": 2.4, "pitch": 0.2, "dist": 9.0})
 		for q: Array in RaidGround.P.houses.slice(0, 1):
 			tp(g.x + q[1] + 3.0, g.y + q[2] + 17.0, g.x + q[1], g.y + q[2])
 			await secs(0.6)

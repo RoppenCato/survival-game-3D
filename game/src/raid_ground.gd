@@ -159,7 +159,11 @@ static func begin() -> void:
 	Grounds.empty()
 	Weather.set_kind(O.sky)
 	Raid.start()
+	var t0 := Time.get_ticks_msec()
 	Wits.net = _ways()
+	var t1 := Time.get_ticks_msec()
+	_tread()
+	if Main.it.args.has("bot"): print("raid ground: the ways %d ms, the paths %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
 	Raid.plan = P.plan
 	if P.has("gather"): Raid.gather = Grounds.at + Vector2(P.gather[0], P.gather[1])
 	var night: bool = O.hour < 5.0 or O.hour > 21.5
@@ -172,12 +176,15 @@ static func begin() -> void:
 		i += 1
 	for c: Dictionary in P.get("chests", []): RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate())
 	for g: Array in P.get("great", []): RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3])
-	RaidLoot.ship = {"at": Grounds.spot(P.land[0], P.land[1]), "r": 6.0}
+	_moor()
 	Raid.here = O.place
-	var from: Array = P.land if O.by == "sea" else P.back
-	var at := Grounds.spot(from[0], from[1])
-	Main.it.hero.place(at, from[2])
-	Main.it.view.yaw = from[2]
+	var at := Grounds.spot(P.back[0], P.back[1])
+	var yaw: float = P.back[2]
+	if O.by == "sea":
+		at = RaidLoot.ship.at
+		yaw = P.land[2]
+	Main.it.hero.place(at, yaw)
+	Main.it.view.yaw = yaw
 	Main.it.view.y = NAN
 	Play.wear()
 	UI.dirty()
@@ -188,10 +195,48 @@ static func go() -> void:
 	Grounds.over()
 	UI.leave_for(func() -> void: Main.it.ground("raid"))
 
+## Trodden ground: from every door to the middle of the place and from there to the shore, the way its people go; and they go by it from then on.
+static func _tread() -> void:
+	var net: Net = Wits.net
+	var m: Array = P.get("middle", [0.0, 0.0])
+	var mid := Grounds.at + Vector2(m[0], m[1])
+	var to: Array = net._doors.map(func(d: Vector2) -> Vector2: return d + Vector2(0, 0.9))
+	to.append(Grounds.at + Vector2(P.land[0], P.land[1]))
+	for q: Vector2 in to:
+		var way := net.path(q, mid)
+		for i in range(1, way.size()):
+			var n := maxi(1, ceili(way[i - 1].distance_to(way[i]) / 0.7))
+			for j in n + 1:
+				var p := way[i - 1].lerp(way[i], float(j) / n)
+				if Houses.room_at(p.x, p.y) != null: continue
+				Land.paint(p.x, p.y, 0.62, "earth")
+				var k := net.at(p.x, p.y)
+				if k < 0 or net.free[k] == 0: continue
+				net.way[k] = 1
+				net.grid.set_point_weight_scale(Vector2i(k % net.w, k / net.w), 1.0)
+
+## His ship lies with her stem on the sand where the shore runs, straight out from the landing. The larger the crew the place is meant for, the larger she is.
+static var _ship: Vessel
+static func _moor() -> void:
+	var a: float = P.land[2] + PI      # out to sea
+	var out := Vector2(sin(a), cos(a))
+	var p := Grounds.at + Vector2(P.land[0], P.land[1])
+	for i in 200:
+		if Land.height(p.x, p.y) < 0.12: break
+		p += out * 0.25
+	RaidLoot.ship = {"at": Grounds.spot(p.x - Grounds.at.x - out.x * 1.6, p.y - Grounds.at.y - out.y * 1.6), "r": 5.0}
+	_ship = Vessel.of("faering" if int(P.fits) == 0 else "karve" if int(P.fits) < 5 else "snekke")
+	Main.it.add_child(_ship)
+	_ship.lay(9.0)
+	_ship.rig(0.0, 0.0, 0.0, 0.0)
+	var half: float = _ship.M.L / 2.0
+	_ship.position = Vector3(p.x + out.x * (half - 0.6), 0.0, p.y + out.y * (half - 0.6))
+	_ship.rotation.y = P.land[2]
+
 ## The ground as its people know it: round the houses, in through the doors, and to the middle of the place.
 static func _ways() -> Net:
-	var half: float = float(P.side) / 2.0 - 4.0
-	var box := Rect2(Grounds.at - Vector2(half, half), Vector2(half, half) * 2.0)
+	var half := Vector2(P.shore[0], P.shore[1]) + Vector2(6, 6)      # nobody walks in the sea
+	var box := Rect2(Grounds.at - half, half * 2.0)
 	var doors := Village.doors.filter(func(d: Village.Door) -> bool: return box.has_point(Vector2(d.x, d.z))).map(func(d: Village.Door) -> Vector2: return Vector2(d.x, d.z))
 	var solids := Things.solids.filter(func(q: Array) -> bool: return box.has_point(Vector2(q[0], q[1])))
 	var mid: Array = P.get("middle", [0.0, 0.0])
@@ -208,7 +253,11 @@ static func closed() -> void:
 	UiRaid.fresh = true
 	if not Main.it.args.has("bot"): UI.open(BOARD)
 
-static func tick(dt: float) -> void: Raid.tick(dt)
+static func tick(dt: float) -> void:
+	Raid.tick(dt)
+	if is_instance_valid(_ship):
+		_ship.tick(dt, _ship.position.distance_to(Main.it.hero.p))
+		_ship.position.y = 0.03 * sin(Raid.clock * 1.1)
 
 ## The copies are in the data the whole game reads: it is read anew for the next world.
 static func over() -> void:
