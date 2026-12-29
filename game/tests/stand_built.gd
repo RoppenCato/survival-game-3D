@@ -1,6 +1,7 @@
 extends Bot
 ## He jumps and climbs onto what he has built, stands there, walks along it and comes off it again (Robin, 2026-12-29; src/perch.gd), by the keys.
 ##   GODOT="--fixed-fps 60" sh tools/run.sh ground=build bot=stand_built out=C:/folder [only=half,full,row,fence,small,beam,roof,stair,round,wild] [fine=8]
+## only=climb out=C:/folder: how he comes up on a whole wall from the ground, in pictures from the side.
 
 const PARTS := ["half", "full", "row", "fence", "small", "beam", "roof", "stair", "eye", "round", "wild"]
 var c: Vector3
@@ -89,12 +90,16 @@ func _full() -> void:
 	for x in 3: lay("wall", x * 2 - 2, 0)
 	for k in 3:
 		var r := await up(0, 1.2, 0, 0, k == 2)
-		want(stands(0.0), "a whole wall from the ground is too high: his feet came to %.2f" % r[2])
+		want(stands(2.8), "up on a whole wall from the ground: %.2f after %.2f s" % [r[0], r[1]])
 	for q: Array in [["chest", 0.473], ["barrel", 0.81], ["table", 0.912], ["postS", 1.4]]:
 		var t := lay(q[0], 0, 0.62)
 		await tp(c.x, c.z + 2.0, c.x, c.z)
 		await secs(0.2)
 		var a := await on(0, 0.62)
+		if stands(2.8):      # he leapt over it and had the wall's edge in his hands at once
+			want(true, "over the %s and up on the wall at once" % q[0])
+			Build.take(t)
+			continue
 		want(stands(q[1]), "up on the %s: %.2f" % [q[0], a[0]])
 		var b := await on(0, 0)
 		want(stands(2.8), "and from it up on the wall: %.2f after %.2f s" % [b[0], b[1]])
@@ -359,3 +364,25 @@ func _eye() -> void:
 	await secs(0.5)
 	await pic("eye")
 	key(KEY_W, false)
+
+func _climb() -> void:
+	for x in 3: lay("wall", x * 2 - 2, 0)
+	await tp(c.x + 0.6, c.z + 1.2, c.x + 0.6, c.z)
+	await secs(0.3)
+	look(c.x + 0.6, c.z)
+	key(KEY_W)
+	await secs(0.12)
+	tap(KEY_SPACE)
+	main.free_eye = true
+	UI.it.visible = false
+	for i in 16:
+		await step(4)
+		main.cam.fov = 40.0
+		main.cam.global_position = at(5.4, 3.0, 2.4)
+		main.cam.look_at(at(0.4, 0.3, 2.0))
+		for j in 2: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/climb%02d.jpg" % [str(main.args.get("out", ".")), i], 0.92)
+	key(KEY_W, false)
+	main.free_eye = false
+	UI.it.visible = true
+	want(stands(2.8), "up: %.2f" % high())
