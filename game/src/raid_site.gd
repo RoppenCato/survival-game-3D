@@ -274,7 +274,7 @@ static func _put_in(i: int, what: Dictionary) -> void:
 
 static var _souls: Array = []     ## [Folk.Soul, his place in the world, x, z, the RaidMen who runs in his stead]
 
-static func _named() -> Array: return Folk.list.filter(func(q: Folk.Soul) -> bool: return q.v.p.get("key", "") == Raid.here)
+static func _named() -> Array: return Folk.list.filter(func(q: Folk.Soul) -> bool: return q.v.p.get("key", "") == Raid.here and q.v.who.has(q))      # not who has left with him
 
 static func _away(q: Folk.Soul) -> void:
 	q.v.who.erase(q)

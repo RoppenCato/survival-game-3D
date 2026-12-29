@@ -20,7 +20,7 @@ const MORE := {
 	# "two men and a horn"
 	"havrestad": {"rare": [0, 0.35], "horn": ["spearman"], "dogs": [[-8.0, 2.0, 0.4]], "hoard": [10, 3], "chief": "asser"},
 	"torgnes": {"rare": [0, 0.45], "horn": ["archer"], "dogs": [[13.0, 8.0, 2.4]], "hoard": [9, 3], "chief": "frode"},
-	"vesterborg": {"horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-34.0, 10.0, 2.0]], "hoard": [26, 6], "chief": "hemming", "high": [["archer", -4.6, 55.7, 0.0], ["archer", 4.4, 56.2, 0.0]], "jarl": 0, "on_chief": {"jarlSword": 1, "jarlHelm": 1}}}
+	"vesterborg": {"horn": ["spearman", "archer"], "dogs": [[8.0, -20.0, 0.0], [-34.0, 10.0, 2.0]], "hoard": [26, 6], "chief": "hemming", "high": [["archer", -4.6, 56.35, 0.0], ["archer", 3.45, 56.75, 0.0]], "jarl": 0, "on_chief": {"jarlSword": 1, "jarlHelm": 1}}}
 
 const RARE := ["spectacleHelm", "waveSword", "crestedHelm"]
 const JARLS := {"jarlCoat": 1, "jarlCloak": 1}

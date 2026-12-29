@@ -31,6 +31,7 @@ func play() -> void:
 	want(Hird.all().size() >= 2, "so many are his now: %s" % str(Hird.all()))
 	await _sail()
 	await _raid()
+	Play.S.day.t = 9.0
 	await _to_quay()
 	await _speak("Onund", "after")
 	want(Quests._state("quest.raid") == "done", "the raid is done with: %s" % Quests._state("quest.raid"))
@@ -103,7 +104,7 @@ func _sail() -> void:
 	while Land.height(p.x, p.y) > -0.7: p += out * 0.5
 	Ship.put(p.x + out.x * 60.0, p.y + out.y * 60.0, P.land[2])
 	Play.S.day.t = 22.5
-	await secs(2.0)
+	await until(func() -> bool: return Raid.here == "skarvik", 8.0)
 	want(Raid.here == "skarvik", "Skarvik lies before him: '%s'" % Raid.here)
 	await pic("skarvik_night")
 	key(KEY_W)      # he rows her in himself

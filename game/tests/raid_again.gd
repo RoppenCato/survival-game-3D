@@ -16,7 +16,7 @@ func play() -> void:
 			want(_count() == there, "it stands as the first time: %s" % str(_count()))
 			want(Fellow.crew.all(func(f: Fellow) -> bool: return f.mood == "well") and Raid.fallen.is_empty() and Raid.roused < 0.0, "nobody is roused, nobody lies there")
 			await _raids(part)
-			await _to("Again" if part < 3 else "Raid anew")
+			await _to("Again" if part < 3 else "Raid")
 		_:
 			want(Raid.here == "torgnes" and Fellow.crew.size() == 3, "another place, the same men: %s" % Raid.here)
 

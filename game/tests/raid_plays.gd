@@ -218,17 +218,6 @@ func _way(to: Vector2, near_: float) -> bool:
 	key(KEY_W, false)
 	return dist(to.x, to.y) < near_ + 0.1
 
-func _why(to: Vector2, way: PackedVector2Array, i: int) -> void:
-	var p: Vector3 = h().p
-	var near := []
-	for q in Things.near(p.x, p.z): if Vector2(q[0] - p.x, q[1] - p.z).length() < q[2] + 0.9 and q[3] > p.y + 0.3: near.append("%s %.1f" % [q[5] if q.size() > 5 else "post", q[2]])
-	for m: Wits in Wits.all: if m.b.p.distance_to(p) < 1.4: near.append("%s (%s)" % [m.b.K.n, m.get("mood")])
-	for b: Dictionary in WaysIn.bars: if Vector2(b.x - p.x, b.z - p.z).length() < 2.0: near.append("%s %s" % [b.kind, "off" if b.off else "SHUT"])
-	for d in Village.doors: if Vector2(d.x - p.x, d.z - p.z).length() < 1.6: near.append("a door, held '%s'" % str(d.held))
-	var next := way[i] - g if i < way.size() else Vector2(INF, INF)
-	say("he stands at %.1f, %.1f (%.1f high) on his way to %.1f, %.1f; corner %d of %d at %.1f, %.1f, %s%s%s at %.1f; by him %s" % [p.x - g.x, p.z - g.y, p.y - Land.height(p.x, p.z), to.x - g.x, to.y - g.y, i, way.size(), next.x, next.y, "bent " if main.hands.sneak_on else "",
-		"with " + str(RaidLoot.held().k) + " " if RaidLoot.held() != null else "", str(h().one.get("n", "")), h().speed, ", ".join(near)])
-
 # ---------------------------------------------------------------- the silent part
 
 var _left_alone := {}

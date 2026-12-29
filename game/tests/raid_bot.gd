@@ -38,6 +38,7 @@ func pic(name_: String, o := {}) -> void:
 
 var _took0 := {}
 var took := {}                    ## microseconds each part has cost, and how many steps it was
+var _held := 0                    ## how often he has stood still on his ways
 var _top := 0.0                   ## how fast he went at the most on the last way
 
 ## He goes there by the way there is, through doors and round houses, as a player finds it with his eyes.
@@ -65,6 +66,8 @@ func trek(to: Vector2, near := 1.0, most := 60.0, run := false) -> bool:
 		else: stood += F
 		if stood > 1.5:
 			stood = 0.0
+			_held += 1
+			if _held < 12: _why(to, way, i)
 			way = Wits.net.path(at, to)
 			i = 1
 			key(KEY_SPACE, true)
@@ -73,3 +76,15 @@ func trek(to: Vector2, near := 1.0, most := 60.0, run := false) -> bool:
 	key(KEY_W, false)
 	if run: key(KEY_SHIFT, false)
 	return Vector2(h().p.x, h().p.z).distance_to(to) < near + 0.05
+
+## What holds him, in words.
+func _why(to: Vector2, way: PackedVector2Array, i: int) -> void:
+	var p: Vector3 = h().p
+	var near := []
+	for q in Things.near(p.x, p.z): if Vector2(q[0] - p.x, q[1] - p.z).length() < q[2] + 0.9 and q[3] > p.y + 0.3: near.append("%s %.1f" % [q[5] if q.size() > 5 else "post", q[2]])
+	for m: Wits in Wits.all: if m.b.p.distance_to(p) < 1.4: near.append("%s (%s)" % [m.b.K.n, m.get("mood")])
+	for b: Dictionary in WaysIn.bars: if Vector2(b.x - p.x, b.z - p.z).length() < 2.0: near.append("%s %s" % [b.kind, "off" if b.off else "SHUT"])
+	for d in Village.doors: if Vector2(d.x - p.x, d.z - p.z).length() < 1.6: near.append("a door, held '%s'" % str(d.held))
+	var next := way[i] - g if i < way.size() else Vector2(INF, INF)
+	say("he stands at %.1f, %.1f (%.1f high) on his way to %.1f, %.1f; corner %d of %d at %.1f, %.1f, %s%s%s at %.1f; by him %s" % [p.x - g.x, p.z - g.y, p.y - Land.height(p.x, p.z), to.x - g.x, to.y - g.y, i, way.size(), next.x, next.y, "bent " if main.hands.sneak_on else "",
+		"with " + str(RaidLoot.held().k) + " " if RaidLoot.held() != null else "", str(h().one.get("n", "")), h().speed, ", ".join(near)])
