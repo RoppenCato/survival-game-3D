@@ -19,7 +19,7 @@ const STEP := Fall.STEP
 const HOW := {
 	"deer": {"deep": 0.27, "arch": 0.22, "sag": 0.34, "aft": 0.10, "fist": Vector3(0.30, -0.15, 0.20), "one": Vector3(-0.08, -0.16, 0.27)},
 	"boar": {"deep": 0.24, "arch": 0.20, "sag": 0.26, "aft": 0.24, "fist": Vector3(0.29, -0.08, 0.15), "one": Vector3(-0.08, -0.12, 0.24)},
-	"wolf": {"deep": 0.18, "arch": 0.40, "sag": 0.40, "aft": 0.10, "fist": Vector3(0.25, -0.16, 0.18), "one": Vector3(-0.08, -0.16, 0.25)}}
+	"wolf": {"deep": 0.24, "arch": 0.34, "sag": 0.38, "aft": 0.10, "fist": Vector3(0.25, -0.16, 0.18), "one": Vector3(-0.08, -0.16, 0.25)}}
 const NAPE := Vector3(0, 0.09, -0.07)
 const RISE := 0.72                ## seconds from the ground to his shoulders
 const ACROSS := 0.60              ## and from there to a table

@@ -80,7 +80,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p
@@ -352,7 +352,7 @@ func _step(dt: float) -> void:
 	clock += dt
 	_fade(dt)
 	_news(dt)
-	if not _open in ["menu", "title", "arena"]: Crafting.tick(dt)      # there the world stands still
+	if not _open in ["menu", "title", "arena", "yard"]: Crafting.tick(dt)      # there the world stands still
 	UiChart.tick()
 	if _dirty: now()
 	hud.tick(dt)

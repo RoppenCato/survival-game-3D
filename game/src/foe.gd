@@ -223,7 +223,7 @@ func _burning(dt: float) -> void:
 const ALIGHT := [[-0.44, 0.03, 0.22], [-0.24, -0.05, 0.34], [-0.05, 0.05, 0.25], [0.10, -0.03, 0.38], [0.29, 0.04, 0.27], [0.42, -0.02, 0.18]]
 const ALIGHT_MAN := [["Spine2", 0.26], ["Spine", 0.18]]
 ## How high its back lies above the bones in it (measured on the models).
-const BACK := {"wolf": 0.16, "boar": 0.32, "deer": 0.21, "bear": 0.30, "cow": 0.26, "sheep": 0.20, "goat": 0.15}
+const BACK := {"wolf": 0.18, "boar": 0.32, "deer": 0.21, "bear": 0.30, "cow": 0.26, "sheep": 0.20, "goat": 0.15}
 
 ## Flames all along its back, streaming from the way it runs; they come in a moment and sink as the fire goes out.
 func _show_fire(dt: float) -> void:
