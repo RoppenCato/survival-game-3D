@@ -4,12 +4,12 @@ The one page to open for "what's next" in the 3D game: what Angus, GD does now, 
 in the chapter checklists, `docs/decisions.md`, `docs/chapters.md` and `docs/idea-bank.md`. Update this page whenever something moves.
 The 2D game's own page, as it stood when this project began, is `docs/state-2d/next-up-2d.md`.
 
-Last updated: 2026-12-29.
+Last updated: 2026-12-30.
 
 ## Now (Angus, GD)
 
-**Robin's thirteen reports of 2026-12-29 and what was added in the chat are built** (`docs/list-2026-12-29.md`, with the words): the faults told of with N, bags as in World of Warcraft, his back alive as he runs, quests that teach,
-a highest spot on every island, a new map, a new sky. Before that, the same day: seventeen fixes and the whole of chapter 2 (`docs/chapter-2-list.md`, `docs/chapter-2-checklist.md`).
+**Robin's list of the night of 2026-12-29, after playing, is built** (`docs/list-2026-12-29-night.md`, all 33 points with the words): his arms, Craft and the pouches, building, the book with its achievements, plain runes three at a time, the blót's scene, livelier spiders,
+beasts that are a match for him, the raids (a fight of one to three, the rope up on the wall, friend and foe told apart, drums). Before that, the same day: thirteen reports (`docs/list-2026-12-29.md`) and the whole of chapter 2 (`docs/chapter-2-list.md`, `docs/chapter-2-checklist.md`).
 Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and looked at in pictures. What Robin says when playing comes before everything below.
 
 **What stands today** (`Play.bat`): chapters 0, 1 and 2, each with a start of its own on the start screen. Beside them there: the arena, **the raids** (seven places to try, with men, arms and hour to choose) and **the building ground**
@@ -18,10 +18,10 @@ Nothing in chapters 0, 1 or 2 is Checked: it has been played by scripts and look
 ## Waiting on Robin
 
 - **N in the game** (`docs/state/reports.md`): "read my reports" in the chat, and I begin. Mended ones are cleared out of their folder.
-- **To play**, in whatever order: B to build and F while building to take down; Track in the quest log, and the map with its new signs; the bags (Tab) and the making board beside them, the way it was before (settings, "The bag"); a small quest that teaches; a high place and what is seen from it; the run and its back; the map and the sky.
-  Then the building ground, the raids from the start screen, chapter 2 from its start.
-- The choices in `docs/decisions.md`, T2 to T63, when there is something to say about them.
-- **By ear:** every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
+- **To play**, in whatever order: the storm on Vesterborg from the start screen again (is it a fight now, is it smooth, who is who, the rope); the runes' flap (Tab) and three of them in the arena; the blót from chapter 1; a boar in rags, then three wolves; the pouches and what each takes; building, with 1 to 6 over the pieces, the
+  wall's two faces, F's mark, standing on a wall; the book and its achievements.
+- The choices in `docs/decisions.md`, T2 to T67, when there is something to say about them. The new ones are T64 to T67.
+- **By ear:** the raid's music, three versions (T64); every sound of chapter 2 (trolls, raids, ships, the rite's thunder, the city): made after references, measured, heard by nobody (`docs/state/sound.md`, "What waits for Robin's ear").
 
 ## Waiting on a studio
 

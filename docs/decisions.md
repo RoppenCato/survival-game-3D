@@ -14,7 +14,7 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T2 | **How the fights feel in the hand.** The held breath at a blow (0.055 to 0.13 s), the parry's window (0.24 s), whether the heavy blow is worth its wait. All in `FEEL`, at the top of `game/src/fight.gd`. | As it is until you have fought a boar, the pack and the Old Man. |
 | T3 | **Chopping.** Every blow shows, the wood comes from the felled tree to your bag by itself. Number of blows: `docs/state/gathering.md`. | Keep. |
 | T5 | **The quests' words:** few, short, with hints one press at a time (L). Arnor's lines were cut down (the sixteen titles stand: Robin, 2026-12-28). | Keep. |
-| T6 | **How hard:** since the wolves were made harder (you, 2026-12-28) three of them with a flint axe, leather and shield cost a good player about a third of his health, and a beginner loses to them nearly every time; with a flint spear he mostly wins; the Old Man (480 health) is won about three times in four with the best gear. | Keep until you have tried. |
+| T6 | **How hard the beasts are**, weighed anew after you found them "very easy to kill" (2026-12-29, night): whoever only hammers at the first boar in rags loses to it, whoever answers half of what he sees coming wins; each water's are heavier than the last's. Measured by script (`docs/state/combat.md`, "The beasts, weighed"). | Fight a boar, three wolves, then something in the north, and say which is still too easy. |
 | T7 | **How much life:** birds, hares, great shadows under the boat, weather's changes. | As they are until you have walked there. |
 | T8 | **The winter ice:** do the creaks come early enough, is the cold too harsh? | Try it first. |
 | T9 | **The houses inside**: lived in, or now crowded? | Decide after walking in. |
@@ -29,7 +29,6 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T42 | **A fellow who lies there when the ship goes is lost for good.** If you fall with one still standing you wake at the ship and lose only what you had in your arms. | Keep: it is the one hard thing in it, and you can always help him up. |
 | T43 | **Twelve named fellows**, each found somewhere and joining on his own terms, none made up by dice. (For the 2D game you wanted random stats and traits: 2026-10.) | Named ones now; hired hands by dice later, if you want more. |
 | T44 | **The jarl of Steinborg lets you raid** the small places that stopped paying him; the city itself is at peace unless you break it. | Keep. |
-| T45 | **37 runes in eight places** (four moves, four gifts), charged by blood you draw, growing by use. One rune a rite is slow against 37. | Try them all in the arena; then we say how fast they should come. |
 | T46 | **The strongest runes ask for a bear's or a troll's heart** on the altar, since neither can be carried there whole. | Keep. |
 | T47 | **Trolls and light:** they turn to stone in daylight; a torch holds them off but does not hurt them; the thurs can be let be, and is won by the legs and then the head. | Keep. |
 | T48 | **Mosa's family pays in copper**, which is the only copper but for what is bought or taken. It opens Arnor's forge and the smithy's pieces. | Keep. |
@@ -42,12 +41,13 @@ All of these are about the Godot version now (`Play.bat`). None of them stops th
 | T55 | **The Homecoming's sign** was *othala*, a real old rune that neo-Nazis have used as an emblem (Lorne, LD). It is a bind-rune of our own now: there and back. The other old runes stay as they are. | Keep ours. |
 | T56 | **The sign of the Forest's Peace** is a plain *týr* rune: old, honest and in half of all Viking games, but a Nordic neo-Nazi movement has it in its emblem (Lorne, LD, from memory). Not changed. | Give it a bind-rune of our own too, before the game is shown to others. |
 | T57 | **The way over the sea, the second time.** Home to Skuggaby was five and a half minutes each time, most of it empty sea. Built: the first voyage is as long as before; in a water you have been in you come out of the mist a short sail (some 25 seconds) off the place you last sailed from. I recommend keeping it. The other way would be to fill the sea with more to meet. | `docs/state/waters.md` |
-| T58 | **The bag and the making:** both ways of laying them out are in (Esc, Settings, "The bag"): the new one (bags low at the right, himself or the making at the left) and the one from before. | Play the new one a while; say which stays. |
-| T59 | **B is the bag, so building moved to F**, and "take the same piece" from F to V. Any key can be changed in the settings. | Keep. |
-| T60 | **Learning to cut a beast up in the field:** what he cut up at a table before he was asked counts towards the five, but the last two are always left to do. | Keep. |
-| T61 | **The Stray** (the throwing axe that comes back) takes none of the eight places for runes and needs no blood: a gift like Bear strength. | Keep. |
-| T62 | **Quests are tracked only when you ask for it**, five at most. World of Warcraft tracks a new one by itself. | Keep: the screen stays clean, one press in the log (or Shift and a press) tracks. |
+| T58 | **The bag and the making:** both ways of laying them out are in (Esc, Settings, "The bag"): the new one (bags low at the right, himself, the crafting or his runes at the left) and the one from before. | Play the new one a while; say which stays. |
+| T60 | **Learning to cut a beast up in the field** is an achievement now, one for each kind: five boars at a table, and so on. What he has cut up already counts. | Keep. |
 | T63 | **A raven on the big map** for what a villager told you of or what you saw from a high place, now that the ? means only "done, go and tell". Hover for the words. | Keep. |
+| T64 | **The raid's music**: three made, *the storm* (in the game), *the oars*, *the wolves* (`studios/sound/listen/`, "raid music A, B, C" in Doug, SD's folder). | The storm. Choose by ear. |
+| T65 | **Food eaten while something hunts him heals bit by bit** instead of at once, so that a fight is not won out of the bag; at peace it heals at once as before. | Keep. |
+| T66 | **The runes of before** (37 in eight places) are gone for a few plain ones, three active at a time, in Combat, Utility and Gathering. An old save gets the new ones that lie nearest to what it had. | Play with them; then we say what comes next. |
+| T67 | **Achievements**: sixteen, in one category. Eleven or so are mine, with small useful rewards (a lamp at the belt, rowing faster, fishing quicker). | Say which rewards feel right and which are dull. |
 
 **To decide**
 

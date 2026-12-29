@@ -1,7 +1,7 @@
 # Chapter 2, the south and the north: the checklist
 
 Robin asked for the whole chapter on 2026-12-29. What was to be built, part by part and by whom, is `docs/chapter-2-list.md`; this page is for going through it **by playing**. How the list works: `docs/chapter-checks.md`.
-**Built** means it ran by script and was looked at in pictures by Angus, GD or a builder. **Nobody has felt it in the hand, and Robin has played none of it**, so nothing is Checked. **Part** says what is missing.
+**Built** means it ran by script and was looked at in pictures by Angus, GD or a builder. **Nobody has felt it in the hand, and Robin has played none of it but one raid with a storm on the castle and one blót (2026-12-29, night: "The idea is amazing"; what Robin found is `docs/list-2026-12-29-night.md`)**, so nothing is Checked. **Part** says what is missing.
 
 **The quickest way in:** the start screen, "Begin", chapter 2: he stands at home with the ship, the runes and the clothes of chapter 1's end. Raids alone: "Raids" on the start screen. Building alone: "Building ground". Fights: "Arena".
 
@@ -33,6 +33,10 @@ Robin asked for the whole chapter on 2026-12-29. What was to be built, part by p
 | 3.1 | **The simulator on the start screen**: the place, the hour, his fellows, their arms, the weather; again at once. | Built |
 | 3.2 | **A small place by night, quietly**; then the same place by day with everybody. | Built |
 | 3.3 | **Orders on G**: follow, hold, the shield wall, to the ship. | Built |
+| 3.3b | **The great fight at the castle** (Robin: "it becomes messy"): one, two or three at a time are his, the others have their own; is it a fight now, and does it run smoothly? | Built (changed 2026-12-30) |
+| 3.3c | **Up on a wall by the rope**, from the hooks one can see, and he stands on top. | Built (changed 2026-12-30) |
+| 3.3d | **Who is with him and who is not**, seen at a glance, by night too. | Built (changed 2026-12-30) |
+| 3.3e | **The drums**: does it get you "worked up and excited"? Three versions to choose from (T64). | Built (nobody has heard it) |
 | 3.4 | **Loot**: small things in the bag, great ones carried to the ship by one or two. | Built |
 | 3.5 | **Getting away**: the ship, the men, what it was worth. | Built |
 | 3.6 | **In the world, from his own ship**: Skarvik first, with Onund's word; what the city says after. | Built |
@@ -64,10 +68,10 @@ Robin asked for the whole chapter on 2026-12-29. What was to be built, part by p
 
 | # | What to try | State |
 | --- | --- | --- |
-| 6.1 | **The village's blót** in chapter 1, made anew: the people with torches, the blood, the stones that break out of the ground, the lightning. | Built |
+| 6.1 | **The village's blót** in chapter 1: the people with torches, the blood, the stones that break out of the ground, the lightning; one scene without a cut. | Built (Robin saw it: "cool and worked but had lots of bugs"; mended 2026-12-30) |
 | 6.2 | **His own altar**: a beast laid down, the stones to choose among. | Built |
-| 6.3 | **The rune board** at the altar and in the book: eight places round him. Is it plain what each does? | Built |
-| 6.4 | **The 37 runes**: any of them in the arena. | Built |
+| 6.3 | **The runes' flap on the Tab screen**: Combat, Utility, Gathering, three active. Is it plain what each does? | Built (made anew 2026-12-30) |
+| 6.4 | **The seventeen runes**: any of them in the arena, with their waits beside the bar. | Built (made anew 2026-12-30) |
 
 ## 7. Arms, armour, ships
 

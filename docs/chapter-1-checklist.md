@@ -2,7 +2,7 @@
 
 **The states below are the 2D game's (to 2026-12-27).** For the 3D game no item is Checked; where each stands is in
 `docs/chapters.md`, "Where each item stands in 3D". **In 3D the whole chapter is Built (2026-12-28)**: played by script and looked at in
-pictures, never by Robin. When Robin plays it, this list is gone through item by item and gets the 3D game's own states.
+pictures. **Changed in the night to 2026-12-30** (`docs/list-2026-12-29-night.md`): the blót's scene, the runes, the book, achievements, crafting beside the bags, how hard the beasts are, building; all Built again. When Robin plays it, this list is gone through item by item and gets the 3D game's own states.
 
 **The chapter: Not started as a chapter** (chapter 0 is current). **Second draft, 2026-11-10**: what is already built (two rounds, 2026-10-29), what `docs/chapters.md` asks for, and
 Robin's answers to the questionnaire of 2026-11-10. The Not built items are the work ahead, in the order of `docs/chapter-1-build-order.md`.
@@ -41,7 +41,7 @@ yes), **Checked** (Robin played it and said yes), **Open** (a choice that waits 
 | 2.2 | **The torch in the shield's hand**; the bash with it sets fire and frightens a beast. | Built |
 | 2.3 | **A meat for each beast**; dishes learnt by E at a village's pot; mushrooms and angelica. | Built (pictures stand in) |
 | 2.4 | **Fishing**, taught by Gamli the fisherman on his own island, Tangholm: the rod, the cast, the bite, the fish dishes. | Built (his island by script; the lesson not played there) |
-| 2.5 | **The runes**: the first one from the blót, the rune screen (O), binding at an altar. | Built |
+| 2.5 | **The runes**: the first one from the blót; in 3D a flap of the Tab screen, three active at a time (2026-12-30). | Built |
 | 2.6 | **Your own altar and blót**: taught after the village's; seasons are independent of the chapter (Robin, 2026-11-10). | Built as a system; not played in the chapter |
 | 2.7 | **The year**: the first summer four days, autumn's look, what a season gives. | Built |
 | 2.8 | **Piers and the shipyard**: built from the beach, the boat launched into free water, taken down safely. | Built |
