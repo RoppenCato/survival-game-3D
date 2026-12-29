@@ -756,10 +756,22 @@ static func _give_way(q: Soul, dt: float) -> void:
 		var right := Vector2(-cos(a), sin(a))
 		if o.st == "walk" and q.i < o.i and absf(wrapf(o.yaw - a, -PI, PI)) < 1.2: right = -right      # the same way both: one to each side
 		var to := (right + (by / d if d > 0.05 else right) * 0.6).normalized() * minf(1.1, (0.75 - d) * 4.0) * dt
-		if q.v.net == null or q.v.net.is_free(q.x + to.x, q.z + to.y):
+		if (q.v.net == null or q.v.net.is_free(q.x + to.x, q.z + to.y)) and _by_a_wall(q, to) <= 0.0:
 			q.x += to.x
 			q.z += to.y
 		return
+
+## How much nearer a wall than a shoulder's breadth such a step aside would bring him: two who meet in a doorway wait for each other, neither goes into the post.
+static func _by_a_wall(q: Soul, to: Vector2) -> float:
+	var at := Vector2(q.x, q.z)
+	var least := 0.0
+	for w in Things.walls_near(q.x, q.z):
+		if w[5] < q.y + 0.4 or w[6] > q.y + 1.2: continue
+		var a := Vector2(w[0], w[1])
+		var b := Vector2(w[2], w[3])
+		var then := Geometry2D.get_closest_point_to_segment(at + to, a, b).distance_to(at + to)
+		if then < w[4] + 0.16 and then < Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at): least = maxf(least, w[4] + 0.16 - then)
+	return least
 
 ## His figure: near the hero every frame, further off now and then.
 static func _show(q: Soul, dt: float, h: Hero, lies: bool) -> void:
