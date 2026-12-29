@@ -17,3 +17,12 @@ func play() -> void:
 			tp(g.x + q[1] + 3.0, g.y + q[2] + 17.0, g.x + q[1], g.y + q[2])
 			await secs(0.6)
 			await pic("house")
+	if main.args.has("board"):
+		UI.open("raid")
+		await step(60)      # it comes up with the game's own steps
+		await pic("board")
+		want(UI.is_open() == "raid" and UI.it.panels.raid.is_visible_in_tree() and UI.it.panels.raid.modulate.a > 0.9, "the board is up and seen")
+		var n := 0
+		for q: Array in UI.it.panels.raid._rows: n += q[1].get_children().filter(func(b: Button) -> bool: return b.button_pressed).size()
+		want(n == 4, "one chip is pressed in every row (%d of 4)" % n)
+		UI.shut(true)
