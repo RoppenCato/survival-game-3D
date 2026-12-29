@@ -32,7 +32,9 @@ def goods(kind, seed):
     if kind == 'veg': L += [k for i, (c, sz, n) in enumerate(((('#7f9a4e', '#93ab62'), .10, 12), (('#c98a3c', '#b8742e'), .045, 40), (('#a23f34', '#b8523f', '#c98a4a'), .045, 40), (('#d8cfa8', '#cbbd8a'), .05, 34))) for k in [basket(-.86 + i * .57, .02, .0, .25, .16, i)] + heap((-.86 + i * .57, .02, .10), (.21, .21, .16), n, sz, c, seed + i)]
     if kind == 'fish':
         L.append(bars([(-1.05, y, .035) for y in (-.36, .36)], [(1.05, y, .035) for y in (-.36, .36)], .05, .07, Z_, OAKG, seed, 2))
-        for i in range(26 if not far_() else 8): x, y = -.92 + (i % 9) * .23 + R.uniform(-.02, .02), -.22 + (i // 9) * .22; s = ball((0, 0, 0), .5, 1, hx(('#8fa0a8', '#9fb0b4', '#7d8c92')[R.randint(3)]), 7, 5); s.p = s.p * V(.055, .30, .05) / np.abs(s.p).max(0); a = R.normal(0, .12); c, e = math.cos(a), math.sin(a); s.p = np.stack([s.p[:, 0] * c - s.p[:, 1] * e, s.p[:, 0] * e + s.p[:, 1] * c, s.p[:, 2]], 1) + V(x, y, .05); s.normals(); s.c = np.clip(s.c * (.75 + .5 * ss(.02, .08, s.p[:, 2]))[:, None], 0, 1); L.append(s); L.append(taper_(V(x + e * .15, y - c * .15, .05), a, seed)) if not far_() else None
+        for i in range(9 if not far_() else 0): x = -.93 + i * .235; u = np.linspace(0, 1, 5); w = .055 * np.sin(math.pi * np.clip(u * .9 + .1, 0, 1)); y0, k = -.325 + .02 * R.uniform(-1, 1), R.uniform(-.05, .05); L.append(sheet(np.stack([np.stack([x + k * u + q * w, y0 + .60 * u, .034 + .006 * np.sin(u * 7 + i) + .004 * abs(q)], -1) for q in (-1, 0, 1)], 1), np.tile(hx(('#5f7a38', '#6f8a42', '#54702f')[i % 3]), (15, 1)) * np.tile([.85, 1.15, .85], 5)[:, None], .003))      # laid on dock leaves
+        for i in range(22 if not far_() else 8): n = 11 if not far_() else 4; L.append(fish_(V(-.96 + (i % n) * (.128 if not far_() else .37) + R.uniform(-.012, .012), -.21 + (i // n) * .31 + R.uniform(-.015, .015), .058), R.normal(0, .10), .285 * R.uniform(.92, 1.08), 'herring', seed + i, 1 if R.rand() < .8 else -1))
+        for i in range(3): L.append(fish_(V(.60 + i * .165, -.03 + R.uniform(-.03, .03), .070), R.normal(0, .06), .60 * R.uniform(.92, 1.05), 'cod', seed + 40 + i, 1))
     if kind == 'pots':
         for i in range(16): w = R.uniform(.07, .13); h = w * R.uniform(1.6, 2.6); s = lathe([(w * .5, 0), (w * .95, h * .3), (w, h * .5), (w * .7, h * .82), (w * .56, h * .9), (w * .7, h), (w * .54, h * .96), (w * .48, h * .86), (.001, h * .84)], 11 if not far_() else 6, hx(('#a86c47', '#8d7a62', '#bb8a5c', '#6e6257', '#caa36e')[R.randint(5)])); s.p = s.p + V(-.98 + (i % 8) * .28, -.17 + (i // 8) * .34, 0); L.append(s)
     if kind == 'fur':
@@ -44,7 +46,20 @@ def goods(kind, seed):
     if kind == 'amber':
         L.append(boards(-1.0, 1.0, -.3, .3, .03, 5, ['#7a3e33'])); L += heap((-.6, 0, .05), (.22, .16, .06), 34, .022, ('#d98f2c', '#e2a848', '#b86a1e'), seed) + heap((0, 0, .05), (.2, .16, .05), 40, .018, (BLU, RED, YEL, WHT, GRN), seed + 1) + [tube([V(.45 + math.cos(a) * .11 + (i % 3) * .2, math.sin(a) * .10 - .1 + .2 * (i // 3), .06) for a in np.linspace(0, 6.28, 13)], np.full(13, .011), 5, col=hx(('#b9bcc0', '#c79b4a')[i % 2])) for i in range(6)] + [bar((-.95 + .1 * i, -.24, .06), (-.95 + .1 * i, -.08, .06), .035, .012, Z_, ['#d9c9a2'], i, 1, grain=0) for i in range(3)]
     return [q for q in L if q is not None]
-def taper_(p, a, seed): c, e = math.cos(a), math.sin(a); s = Skin(np.array([p, p + V(-.05 * c + e * .10, -.05 * e - c * .10, .01), p + V(.05 * c + e * .10, .05 * e - c * .10, .01)]), [(0, 1, 2), (0, 2, 1)]); s.n = np.tile(Z_, (3, 1)); s.c = np.tile(hx('#7f9097'), (3, 1)); return s
+FISH = dict(herring=(('#dfe6e6', '#c2ced3', '#2f4a58'), .118, .068, '#7f9097'), cod=(('#d9ccad', '#9b9361', '#55532f'), .125, .085, '#7a7347'))
+def fish_(p, a, long, kind, seed, side=1):
+    """a fish on its side, its middle at p, the head toward -y turned by a, its back toward +x (side 1): deep and thin, eye, gill, a fin on its back, a forked tail"""
+    (cb, cs, ck), dp, th, cf = FISH[kind]; m, k = (11, 8) if not far_() else (5, 6); T = np.linspace(0, 1, m); A = np.arange(k) / k * 2 * math.pi; H = np.interp(T, [0, .05, .16, .36, .55, .75, .90, 1], [.14, .42, .74, 1, .92, .58, .26, .24]) * dp * long; W = np.interp(T, [0, .05, .16, .36, .60, .90, 1], [.16, .5, .85, 1, .8, .22, .10]) * th * long; P, C = np.zeros((m, k, 3)), np.zeros((m, k, 3)); bend = R_ = rs(seed); bend = R_.uniform(-.05, .05) * long
+    mid = lambda t: bend * math.sin(math.pi * t)
+    for i, t in enumerate(T):
+        v = np.cos(A); P[i] = np.stack([v * H[i] + mid(t), np.full(k, (t - .46) * long * .86), np.sin(A) * W[i]], 1); c = lerp(hx(cb), hx(cs), ss(-.75, -.1, v)[:, None]); c = lerp(c, hx(ck), ss(.22, .72, v)[:, None]); c = c * (.90 + .18 * noise(t * 40 + seed, v * 9))[:, None]
+        if kind == 'herring': c = lerp(c, hx('#f3f7f7'), (np.exp(-((v - .02) / .22) ** 2) * (t > .2) * .75)[:, None])
+        C[i] = c * (.62 if abs(t - .19) < .035 and not far_() else 1)
+    L = [loft(P, C, -Y_, Y_, hx(cs) * .9)]; q = (T[-1] - .46) * long * .86; h = dp * long; U = np.linspace(-1, 1, 5); tl = np.array([[V(u * H[-1] + mid(1), q - .004, 0), V(u * h * 1.05, q + long * (.045 + .105 * abs(u)), .004 * math.sin(u * 5))] for u in U]); L.append(sheet(tl, np.array([[hx(cf) * .8, hx(cf) * 1.12]] * 5).reshape(-1, 3), .0022))
+    if not far_():
+        t0, t1 = (.42, .60) if kind == 'herring' else (.28, .74); F_ = np.linspace(0, 1, 5); at = lambda t: float(np.interp(t, T, H)) + mid(t); L.append(sheet(np.array([[V(at(lerp(t0, t1, u)) - .003, (lerp(t0, t1, u) - .46) * long * .86, 0), V(at(lerp(t0, t1, u)) + h * (.34 if kind == 'herring' else .42) * math.sin(math.pi * (u * .8 + .15)), (lerp(t0, t1, u) - .43) * long * .86, .002)] for u in F_]), np.array([[hx(cf) * .85, hx(cf) * 1.1]] * 5).reshape(-1, 3), .0020))
+        e = V(H[1] * .30 + mid(.08), (.075 - .46) * long * .86, float(np.interp(.075, T, W)) * .90); r = .021 * long; L += [ball(tuple(e), (r, r, r * .45), 1, hx('#e8dfb8'), 7, 4, 0, 0), ball(tuple(e + V(0, 0, r * .30)), (r * .58, r * .58, r * .34), 1, hx('#14130f'), 6, 3, 0, 0)]
+    s = join(L); s.p = s.p * V(side, 1, 1); s.f = s.f if side > 0 else s.f[:, ::-1]; c, e = math.cos(a), math.sin(a); s.p = np.stack([s.p[:, 0] * c - s.p[:, 1] * e, s.p[:, 0] * e + s.p[:, 1] * c, s.p[:, 2]], 1) + p; s.normals(); return s
 def loaf_(x, y, z, r_, seed, c): s = lathe([(r_ * .9, 0), (r_, r_ * .25), (r_ * .8, r_ * .55), (r_ * .4, r_ * .70), (.002, r_ * .72)], 11 if not far_() else 5, hx(c)); s.c = np.clip(lerp(s.c * .8, hx('#dcb173'), (ss(.3, .8, noise(s.p[:, 0] * 30 + seed, s.p[:, 1] * 30)) * .6)[:, None]), 0, 1); s.p = s.p + V(x, y, z); return s
 # --- stalls: 2.6 along the street, 1.9 deep; the seller stands behind
 def stall(seed, cs, kind, form=0, stripes=8):
@@ -86,6 +101,22 @@ SIGN = dict(
     key=(ring(.32, 6), '#6c4636', [(E(0, .10, .09, .09), '#d2a944'), (Bx(-.022, .022, -.22, .03), '#d2a944'), (Bx(.0, .10, -.21, -.16), '#d2a944'), (Bx(.0, .08, -.12, -.08), '#d2a944')]))
 def sign(k, seed): P, c, on = SIGN[k]; top = float(np.asarray(P)[:, 1].max()); return arm(shift(side(board(P, c, seed, on)), V(0, -.55, -.14 - top)) + [log((0, y, 0), (0, y, -.16), .008, .008, '#3f3b38', 3, 5, 1) for y in (-.38, -.72)])
 for i, k in enumerate(SIGN): both('city_sign_' + k, lambda: sign(k, 4301 + i), .04, None)
+# --- the five he can trade with (Skjalm, Estrid, Bodil, Eadric, Palne): one family, larger than a craftsman's sign and unlike it: a beam of oak out from the wall, a little roof on it, and a big board with a gilded rim (Vern, 2026-12-29)
+OX = lambda P, k: [(x * k, y * k) for x, y in P]
+DOME = [(math.cos(a) * .23, .02 + math.sin(a) * .25) for a in np.linspace(0, math.pi, 13)]
+SHOP = dict(
+    arms=('#7d3328', [(DOME + [(-.23, -.04), (.23, -.04)], '#aeb4b8'), (Bx(-.25, .25, -.07, .03), '#c79b4a'), (Bx(-.028, .028, .0, .27), '#c79b4a'), (Bx(-.035, .035, -.24, -.04), '#c79b4a'), ([(-.25, -.07), (-.13, -.07), (-.16, -.25), (-.22, -.22)], '#8b9195'), ([(.13, -.07), (.25, -.07), (.22, -.22), (.16, -.25)], '#8b9195')]),
+    cloth=('#d8c79c', [([(-.02, -.02), (.25, -.02), (.25, -.27), (.16, -.24), (.07, -.27), (-.02, -.24)], '#35597a'), (Bx(-.02, .25, -.13, -.10), '#d2a944'), (Bx(-.02, .25, -.19, -.16), '#d2a944'), (Bx(-.20, .25, -.04, .20), '#3f688c'), (E(-.20, .08, .075, .12), '#27435e'), (E(-.20, .08, .045, .075), '#d8c79c'), (E(-.20, .08, .02, .035, 8), '#27435e')]),
+    pot=('#d9cda8', [([(-.16, -.27), (-.09, -.18), (-.03, -.27), (.02, -.17), (.08, -.27), (.17, -.25), (.11, -.12), (-.11, -.12)], '#c4552c'), (E(0, .0, .21, .16, 18), '#2f2b29'), (Bx(-.23, .23, .09, .14), '#46413e'), ([(-.11, .27), (-.06, .23), (-.09, .19), (-.05, .15), (-.02, .19), (-.03, .24), (-.06, .29)], '#8c8674'), ([(.05, .27), (.10, .23), (.07, .19), (.11, .15), (.14, .19), (.13, .24), (.10, .29)], '#8c8674')]),
+    anvil=('#b9893d', [([(-.30, .10), (-.14, .02), (-.09, -.06), (-.12, -.16), (-.18, -.22), (.18, -.22), (.12, -.16), (.09, -.06), (.24, .0), (.24, .10)], '#33302f'), (Bx(-.12, .22, .10, .15), '#d8703a'), (Bx(-.03, .02, .15, .27), '#a07c50'), (Bx(-.10, .12, .17, .26), '#8b9195')]),
+    ship=('#35597a', [([(-.31, .02), (-.27, -.10), (-.14, -.18), (.14, -.18), (.27, -.10), (.31, .02), (.24, -.05), (-.24, -.05)], '#8a6238'), (Bx(-.015, .015, -.06, .29), '#6b543c'), ([(-.18, -.01), (.18, -.01), (.20, .24), (-.20, .24)], '#e2d8bc'), ([(-.115, -.01), (-.055, -.01), (-.06, .24), (-.125, .24)], '#a5392c'), ([(.055, -.01), (.115, -.01), (.125, .24), (.06, .24)], '#a5392c')]))
+def shopsign(k, seed):
+    c, on = SHOP[k]; q = 1.36; y = -.80; F = SH if k in ('arms', 'ship') else ring(.355, 26) if k in ('pot', 'cloth') else ring(.37, 8); P = np.asarray(F, float) * q; top = float(P[:, 1].max()); z = -.26 - top
+    L = shift(side(board(P, '#c79b4a', seed, [(OX(F, q * .91), c)] + [(OX(o, q), h) for o, h in on])), V(0, y, z))
+    L += [bar((0, .02, 0), (0, -1.40, .03), .11, .11, (1, 0, 0), OAKG, seed + 1, 5, ch=.02), bar((0, .0, -.62), (0, -.58, -.02), .07, .08, (1, 0, 0), OAKG, seed + 2, 3, ch=.012), bar((0, .01, -.74), (0, .01, .20), .16, .05, (0, -1, 0), OAKG, seed + 3, 3, ch=.012), log((0, -1.40, .03), (0, -1.50, .09), .05, .022, '#8a7455', seed + 4, 8, 2)]
+    L += [log((0, y + d, .0), (0, y + d, -.27), .012, .012, '#3f3b38', 3, 5, 1) for d in (-.24, .24)]
+    return L + [bars([(s * .115, -.26, .125), (s * .235, -.26, .055)], [(s * .115, -1.36, .125), (s * .235, -1.36, .055)], .15, .028, (s * .5, 0, .86), OAKG, seed + 5 + s, 4) for s in (1, -1)]
+for i, k in enumerate(SHOP): both('city_shopsign_' + k, lambda: shopsign(k, 4351 + i * 7), .04, None)
 # --- washing on a line across a lane: the line sags from 0 to 0 along x
 def shirt(x, z, k, c, seed): P = np.array([(-.30, 0), (-.10, 0), (0, -.05), (.10, 0), (.30, 0), (.56, -.30), (.46, -.40), (.25, -.22), (.30, -.85), (-.30, -.85), (-.25, -.22), (-.46, -.40), (-.56, -.30)]) * k; q = plate(P, .03, c, V(x, 0, z), seed); return wave_(q, seed)
 def wave_(L, seed):

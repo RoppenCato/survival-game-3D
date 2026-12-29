@@ -17,6 +17,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The rite, looked at over time, and its rules | `sh tools/play.sh rite_look rules C:/folder`; pictures: `rite_look village C:/folder every=2 from=0 to=70 season=winter place=1` (`own`, `brief`, `stone`). In other tests: `by_ar()`, `take_ar()`, `stones_up()`, `rite_over()` in `bot.gd` |
 | Lightning: its rules, the drawing itself over the sea, near, by day, in storm, far | `sh tools/play.sh bolt_look rule,shapes,near,day,storm,far C:/folder` |
 | The small quests: the deal, a hunt asked, counted, told and paid, the wolf's altar, Arnor's three | `sh tools/run.sh bot=tasks_test only=deal,whole,altar,arnor` |
+| The small quests of the south and the north, each asked, given and ended by talk; the city's peace; the shops | `sh tools/run.sh water=south bot=small_test clock=11` ; `water=north` |
 | How much game there is and how far to the nearest; the butcher's tables; a boar cut up in Torstensdal | `sh tools/run.sh bot=game_count` |
 | Running with a beast on his shoulders, its pace and its price | `sh tools/run.sh bot=carry_run` |
 | Whether the eye leaps as he turns it, standing and running, by houses | `sh tools/run.sh bot=spin at=0,30;-3,24` (`save=` a copy of a save) |
@@ -35,6 +36,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | The small beasts of the open land: each in its place and hour, does it flee, what he meets in 90 seconds, what they cost | `T=600 sh tools/run.sh bot=critters_test most=600 out=C:/folder [only=crab,mouse,robin,walk,winter,cost]` |
 | Dogs and cats: a stranger barked at, patted, with their owners, by the fire at night, a swing beside one | `T=600 sh tools/run.sh bot=pets_test most=600 out=C:/folder [place=0] [only=stranger,follow,cats,night,cost]` |
 | The cave's spiders, centipedes and bats; the way through from point to point | `sh tools/run.sh bot=cave_vermin_test out=C:/folder` ; `sh tools/run.sh bot=cave_walk wolves=1 out=C:/folder` |
+| North from the open sea at the side of home | `GODOT="--fixed-fps 60" sh tools/play.sh play2 aside C:/folder` |
 | Over to another water and home again: the start of chapter 2, the mist, a chest and a bed there, saved, fallen, home, over once more | `T=400 sh tools/play.sh waters all C:/folder [to=trial]` |
 | Any place of any water from behind him, in one run | `sh tools/run.sh water=south play="tp x,z,yaw[,height]; wait 40; snap name; ..." out=C:/folder` : the height puts him on a floor, a deck or a wall's walk; `sneak 1` bends him, `from x,h,z,yaw,pitch` is an eye of its own until `eye off` |
 | Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |

@@ -317,7 +317,7 @@ func _paint(c: Control) -> void:
 	for q: Array in _heads: UiLook.write(c, q[0], q[1], 18, UiLook.OCHRE, UiLook.bold)
 	var on := UiRunes.places().filter(func(p: String) -> bool: return Arena.O.runes.on.has(p))      # those he tries (src/ui/runes.gd), beside their button
 	for i in on.size(): UiRunes.stone(c, Arena.O.runes.on[on[i]], o + Vector2(L + 452.0 + i * minf(26.0, 140.0 / on.size()), H - 67.0), 46.0, 1.0)
-	for q: Array in _words: UiLook.write(c, q[0], q[1], 16, UiLook.DIM, UiLook.italic)
+	for q: Array in _words: UiLook.write(c, q[0], q[1], 18, UiLook.OCHRE, UiLook.bold)
 	for y: float in ([297.0, 552.0, 684.0] if leaf in ["foes", "trolls"] else [684.0]): c.draw_line(o + Vector2(L, y), o + Vector2(W - L, y), Color(1.0, 0.88, 0.66, 0.14), 1.0)
 	if leaf == "wear":
 		UiLook.lay(c, "window", Rect2(o + SEES.position, SEES.size))

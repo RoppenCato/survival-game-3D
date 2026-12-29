@@ -68,7 +68,7 @@ themselves, and **give way to a hull**: no ship is stopped or hurt. He swims up 
 
 ## What lives there
 
-Sixteen reindeer (home's deer, lower and greyer, called Reindeer: until they have a body of their own); wolves in packs by night on Kaldey, not near the town and not where the thurs goes his round (`Cold.walked`), as on home water's big island (`packs`); white hares; grouse in small coveys and
+Sixteen reindeer (a body of their own since 2026-12-29, `reindeer.glb`, `Beasts._reindeer`: two of five are bulls, larger and with the great antlers, the cows with small ones; for the rules they are deer); wolves in packs by night on Kaldey, not near the town and not where the thurs goes his round (`Cold.walked`), as on home water's big island (`packs`); white hares; grouse in small coveys and
 ravens two by two instead of finches and waders (`KIND` in `wild.gd`); seals and cormorants on five skerries, three of them by Kobbey.
 
 ## Tests
@@ -86,6 +86,5 @@ Pictures: `docs/pictures/2026-12-29/north-*.jpg` (fjord-noon, lights, lane, lane
 
 ## Not there yet, or doubtful
 
-- The reindeer are home's deer until they have a body of their own.
 - `bot=world` is not clean every time: in some runs one of the folk brushes a doorpost or a house's corner by a few centimetres (Oddny, Ketil, Bard so far).
 - Everything here was played by script and looked at in pictures; how the cold, the thurs and the very old one feel to play, nobody knows yet.

@@ -1,5 +1,5 @@
 {
-  "about": "The names of chapter 2 (Lorne, LD): the waters, their places, their people, the trolls as folk call them, and those who may join him. name: as it stands on the map; under: a smaller line beneath it, or what a place is known for. peace: true for a place that is not raided. chief: whose word counts there. people.at: a place's id. fellows: lines is what one says as he joins, wait what he says as long as he will not come (Hird.HOW). pool: names for guards and folk who need no more than a name; none is used above. A name marked lore (canon) is Robin's own.",
+  "about": "The names of chapter 2 (Lorne, LD): the waters, their places, their people, the trolls as folk call them, and those who may join him. name: as it stands on the map; under: a smaller line beneath it, or what a place is known for. peace: true for a place that is not raided. chief: whose word counts there. people.at: a place's id. fellows: lines is what one says as he joins, wait what he says as long as he will not come (Hird.HOW). pool: names for guards and folk who need no more than a name; none is used above; watch: the nine who walk Steinborg's walls. A name marked lore (canon) is Robin's own.",
   "waters": {
     "home": { "name": "The Meadow Isles", "under": "Home water" },
     "south": { "name": "Eikesund", "under": "The oak shores" },
@@ -43,6 +43,7 @@
     "thirdstair": { "water": "north", "kind": "cave", "in": "stair", "name": "The Third Stair", "under": "It goes on down. You need not." },
     "kobbey": { "water": "north", "kind": "island", "name": "Kobbey", "under": "Seals, lying about as if they had paid for it." },
     "vrakey": { "water": "north", "kind": "island", "name": "Vrakey", "under": "A ship in the ice. She is not going anywhere." },
+    "hut": { "water": "north", "kind": "hut", "isle": "kaldey", "name": "Snaefrid's Hut", "under": "Snaefrid stacks the wood. You shut the door." },
     "vardey": { "water": "north", "kind": "island", "name": "Vardey", "under": "One cairn. Nobody has met the man who built it." }
   },
   "people": [
@@ -156,6 +157,7 @@
   },
   "pool": {
     "south": {
+      "watch": ["Asmund", "Torkil", "Wulfstan", "Ebbe", "Osbern", "Bue", "Sigbert", "Holger", "Eadwulf"],
       "men": ["Toke", "Trued", "Saxe", "Manne", "Viggo", "Harald", "Skofte", "Tord", "Amund", "Germund", "Thurstan", "Aldred", "Oswin", "Beorn", "Offa", "Wiglaf", "Tatwin", "Edmund", "Hereward", "Dudda", "Penda", "Ceolwulf", "Cuthbert", "Leofwin"],
       "women": ["Osgyth", "Godgifu", "Bothild", "Ingeborg", "Tetta", "Hilda", "Saewyn", "Elswith", "Cwen", "Merewen", "Elfwyn", "Ebba", "Edith", "Sunniva", "Gunvara", "Wulfgyth"]
     },

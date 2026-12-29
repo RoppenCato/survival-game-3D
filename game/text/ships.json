@@ -1,5 +1,5 @@
 {
- "_": "The names the yard's dice draw from: canon, names.ships in assets/lore/lore.json (Robin, 2026-10-23). The knarr has no pool of her own yet and takes the karve's. LORE?",
+ "_": "The names the yard's dice draw from: canon, names.ships in assets/lore/lore.json (Robin, 2026-10-23). The knarr's are Lorne, LD's (2026-12-29): she is broad, slow and well fed.",
  "faering": [
   "the Gull",
   "the Tern",
@@ -61,16 +61,16 @@
   "Iron-Ox"
  ],
  "knarr": [
-  "the Crane",
-  "the Swan",
-  "the Raven",
-  "the Heron",
-  "the Grey Goose",
-  "the Hart",
-  "the Ash",
-  "Wave-Horse",
-  "Sea-Steed",
-  "the Mare"
+  "the Walrus",
+  "the Ewe",
+  "the Badger",
+  "the Broad Goose",
+  "the Storehouse",
+  "the Full Belly",
+  "the Grey Cow",
+  "Wave-Ox",
+  "the Barrel",
+  "the Patience"
  ],
  "any": []
 }

@@ -630,7 +630,9 @@ static func _strike_thing(thing: Variant, tool: Variant) -> void:
 static func win_back(dealt: float) -> void:
 	if back <= 0.0 or dealt <= 0.0: return
 	var q := minf(back, dealt * FEEL.back)
-	if Runes.on("bloodDebt"): Runes.used("bloodDebt")
+	if Runes.on("bloodDebt"):
+		Runes.used("bloodDebt")
+		Runes.tells("bloodDebt", 1.5)
 	back -= q
 	heal_to(minf(Play.max_hp(), hp() + q))
 

@@ -207,7 +207,7 @@ func _points() -> void:
 	# every kind and every point of it can be brought to a corner of the floor
 	var corner := f.X * Vector3(1, 0, -1)
 	for k: String in Build.LIST:
-		if k == "slip" or not Builder.may(k): continue
+		if k == "slip" or k in Build.HUNG or not Builder.may(k): continue
 		Builder.choose(k)
 		await see(corner)
 		tap(KEY_Q)

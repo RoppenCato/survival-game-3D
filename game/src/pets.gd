@@ -26,6 +26,8 @@ const SINK := {"dog": 0.030, "cat": 0.045}     ## how far its hind end would sit
 
 class Pet:
 	var kind := ""
+	var name_ := ""               ## what it is called (text/pets.json, Lorne, LD): he learns it the first time he pats it
+	var told := false
 	var coat := ""
 	var who: Folk.Soul
 	var v: Folk.Place
@@ -84,9 +86,20 @@ static func start(places: Array[Folk.Place]) -> void:
 			q.coat = o[1]
 			q.who = who
 			q.v = v
+			q.name_ = _called(q)
 			q.bears = _rnd.randi_range(CAT.bears[0], CAT.bears[1])
-			q.knows = Play.S.get("here", {}).get("pets", {}).has(q.key())
+			var had := int(Play.S.get("here", {}).get("pets", {}).get(q.key(), 0))
+			q.knows = had > 0
+			q.told = had > 1
 			list.append(q)
+
+## At home by whose it is; elsewhere by lot, the same every time and no name twice while there are any left.
+static func _called(q: Pet) -> String:
+	var T := Text.file("pets")
+	if Waters.at_home(): return T.get("home", {}).get(q.who.n, "")
+	var a: Array = T.get(Waters.now, {}).get(q.kind, [])
+	var n := list.filter(func(o: Pet) -> bool: return o.kind == q.kind).size()
+	return a[(n * 5 + hash(Waters.now) % 7) % a.size()] if a else ""
 
 ## Whose they are in a place nobody has said anything of: the same every time.
 static func _by_lot(v: Folk.Place) -> Array:
@@ -312,7 +325,7 @@ static func _dog(q: Pet, dt: float, h: Hero) -> void:
 				if q.d > DOG.stands + 0.6: _off(q, him + (q.at() - him).normalized() * DOG.stands, DOG.run if q.d > 8.0 else DOG.trot)
 				elif q.d < DOG.stands - 1.6 and _there(q): _off(q, _by(q, him + (q.at() - him).normalized() * DOG.stands, 0.0, 1.0), DOG.trot)
 				if q.d < DOG.smells and q.next < 0.0:
-					q.next = _rnd.randf_range(1.0, 1.9)
+					q.next = _rnd.randf_range(1.6, 3.0)
 					q.fig.low.act("bark").t = 0.0
 					q.due = 1.0
 					Snd.at("dog", Vector3(q.x, q.y + 0.5, q.z), 0.9, 0.94 + 0.10 * (hash(q.key()) % 3))
@@ -585,7 +598,8 @@ static func what(add: Callable, p: Vector3) -> void:
 	for q in list:
 		if q.d > 1.9 or q.leap >= 0.0 or q.st in ["aside", "pat"] or q.enough or absf(q.y - p.y) > 1.3: continue
 		var whose := q.who.n + ("'" if q.who.n.ends_with("s") else "'s")
-		add.call(("Pat %s dog" if q.kind == "dog" else "Stroke %s cat") % whose, q.x, q.y + (0.85 if q.kind == "dog" else 0.55), q.z, q.d * 0.8 + 0.5, pat.bind(q), {"who": q})
+		var called := q.name_ if q.told and q.name_ else whose + " " + q.kind
+		add.call(("Pat " if q.kind == "dog" else "Stroke ") + called, q.x, q.y + (0.85 if q.kind == "dog" else 0.55), q.z, q.d * 0.8 + 0.5, pat.bind(q), {"who": q})
 
 static func pat(q: Pet) -> void:
 	var h: Hero = Main.it.hero
@@ -593,6 +607,9 @@ static func pat(q: Pet) -> void:
 	h.act("interact", {"from": 0.35, "to": 0.85, "dur": 1.5, "hit": 2.0, "soft": true, "body": 0.0, "chest": 0.7, "slow": 0.0})
 	_stop(q)
 	if q.kind == "dog" and not q.knows: knows(q)
+	q.told = true      # whoever has patted it has been told its name
+	if not Play.S.here.has("pets"): Play.S.here.pets = {}
+	Play.S.here.pets[q.key()] = 2
 	q.st = "pat"
 	q.does = "pat"
 	q.t = 2.6 if q.kind == "dog" else 3.4

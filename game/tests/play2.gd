@@ -50,6 +50,28 @@ func _there(water: String) -> bool:
 	await _sail_to(Vector2(0, 1) if water == "south" else Vector2(0, -1))
 	return false
 
+## Out at the west of home, clear of every shore: steered west the wind brings her round, steered north she comes to the north from there.
+func _aside() -> void:
+	if leg == 2:
+		var x := -300.0
+		while Land.coast(x, 60.0) > -(Ship.OUT - 30.0): x -= 4.0
+		Ship.put(x, 60.0, -PI / 2.0)
+		Ship.helm(1)
+		await secs(1.0)
+		want(Crossing.next(x, 60.0, -PI / 2.0) == "" and Crossing.next(x, 60.0, PI) == "north" and Crossing.next(x, 60.0, 0.0) == "south", "her course says where to at %.0f, 60" % x)
+		main.hands.k.w = 1.0
+		await secs(45.0)
+		want(Waters.now == "home", "steered west she stays at home, %.0f m off, course %.1f" % [-Land.coast(Ship.at().x, Ship.at().z), Ship.at().yaw])
+		main.hands.k.w = 0.0
+		Ship.put(x - 100.0, 60.0, PI)
+		Ship.helm(1)
+		await secs(1.0)
+		main.hands.k.w = 1.0
+		await secs(30.0)
+		say("!! she never came over: %s" % [Ship.at().x if Ship.at() else null])
+		return
+	want(Waters.now == "north" and Play.S.aboard == 3, "and north she comes out of the mist in %s, %.0f m off its shore" % [Waters.now, -Land.coast(Ship.at().x, Ship.at().z)])
+
 func _over() -> void:
 	if leg == 2:
 		want(quest("south") == "open", "the crossing is his quest: %s" % quest("south"))

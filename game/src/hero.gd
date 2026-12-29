@@ -64,7 +64,7 @@ var aloud := true                ## his feet are heard
 var fig: Fig
 var body: Body
 var wear := {}
-var in_hand := {}                ## what is where: "R", "L", "arm", "back", "shieldBack", "hip", "quiverHip"
+var in_hand := {}                ## what is where: "R", "L", "arm", "back", "shieldBack", "hip", "hipR", "quiverHip"
 var held := {}                   ## and the thing itself, for what a hand or the belt has; the shield and the quiver are the sling's
 var sling: Sling                 ## the shield on its way between his arm and his back
 var slung := false               ## it is on his arm by the rules (in_hand), but he has put it on his back to have both hands for his work
@@ -199,7 +199,7 @@ func dress(w: Dictionary) -> void:
 	var wolf: bool = w.get("tunic") == "wolfTunic"
 	var on := {"shirt": not w.get("tunic"), "bare": not w.get("tunic"), "tunic": w.get("tunic") == "tunic", "wolfTunic": wolf, "wrap": not w.get("hands") and (not w.get("tunic") or w.get("tunic") == "tunic"), "shorts": not w.get("trousers"), "legs": not w.get("trousers"),
 		"trousers": w.get("trousers") == "trousers", "shoes": w.get("shoes") == "shoes", "feet": not w.get("shoes"), "wolfHood": w.get("hood") == "wolfHood", "wolfCloak": w.get("cloak") == "wolfCloak", "bearCape": w.get("cloak") == "bearCape",
-		"baldric": in_hand.get("back"), "loop": in_hand.get("hip")}
+		"baldric": in_hand.get("back"), "loop": in_hand.has("hip") and not sheathed(in_hand.hip)}
 	for n: String in on: fig.parts[n].visible = true if on[n] else false
 	# and what came with chapter 2, put on him when it is first worn
 	for n: String in _garb: fig.parts[n].visible = false
@@ -228,10 +228,13 @@ func dress(w: Dictionary) -> void:
 	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", -0.034 if w.get("cloak") else 0.0)      # its collar over the cloak, before and behind
 	if not w.get("cloak"): hang.still_capes()
 	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
+	_out()
 	fists()
 
 var _garb: Array[String] = []      ## the meshes of the newer clothes that he has had on
 
+const SHEATH := {"ironSword": "scabbard", "plainSword": "scabbard", "waveSword": "scabbardBronze", "jarlSword": "scabbardJarl", "seax": "sheathSeax", "shortSeax": "sheathSmall"}      ## what each blade is worn in; it lies as the blade does (tools/sculpt/scabbards.py)
+const OUT := {"wolfTunic": 0.030, "paddedCoat": 0.026, "lamellarCoat": 0.035, "mailShirt": 0.031, "mailCoat": 0.040, "jarlCoat": 0.044, "reindeerCoat": 0.038, "trollCoat": 0.056}      ## how much further out a thick coat holds what hangs at his belt (measured on the coats)
 const SLUNG := ["arm", "shieldBack", "shieldLow", "back", "quiverHip"]
 const WORK := 0.5                ## seconds the shield stays on his back after the last blow of the hammer
 const CREEPS := 0.18             ## and so long he has gone bent under a low roof before it goes there
@@ -275,7 +278,7 @@ func _press(on: bool) -> void:
 		for l: Hang.Link in chain: l.most = [0.10, 0.12, 0.55][l.i] if on else _loose.get(l, l.most)
 	hang.weight = 1.0 if on else 0.0
 
-## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or stowed on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" (what has a haft or a blade). null empties it.
+## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or stowed on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" (what has a haft or a blade; "plainSword+scabbard" a blade in its scabbard, "scabbard" the scabbard alone), "hipR" (the axe beside it). null empties it.
 func give(where: String, model: Variant) -> void:
 	var n: String = model if model else ""
 	if in_hand.get(where, "") == n: return
@@ -288,11 +291,30 @@ func give(where: String, model: Variant) -> void:
 	var m := fig.hold(where, n)
 	if m: held[where] = m
 	else: held.erase(where)
-	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze") or n.containsn("mace") or n == "morningStar"):   # what is heavy at its end hangs by its head, the haft down
-		m.rotation.x = PI
-		m.position.y = (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03
-	if where == "hip": fig.parts.loop.visible = n != ""
+	if where == "hip": fig.parts.loop.visible = n != "" and not sheathed(n)
+	if where == "hipR": fig.hold("ringR", "beltRing" if n else "")
+	if where in ["hip", "hipR"]: _out()
 	fists()
+
+## Whether this is a blade in its scabbard, or the scabbard alone: it hangs by its own straps, not in the ring.
+static func sheathed(n: String) -> bool: return n.contains("scabbard") or n.contains("sheath")
+
+## What is heavy at its end hangs by its head, the haft down.
+static func by_head(n: String) -> bool:
+	return n == "morningStar" or ["axe", "pick", "cudgel", "adze", "mace"].any(func(q: String) -> bool: return n.containsn(q))
+
+## What hangs at his belt lies outside his coat; and under a cloak it hangs steeper and further forward, before the cloak's edge and not through it.
+func _out() -> void:
+	var cloak: bool = wear.get("cloak") != null
+	for w in ["hip", "hipR", "ringR"]:
+		if not fig.held.has(w): continue
+		var m: Node3D = fig.held[w]
+		var up := 0.0
+		if by_head(in_hand.get(w, "")): up = (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03
+		var side := 1.0 if w == "hip" else -1.0
+		var fore: float = 0.0 if not cloak else 0.055 if w == "hip" else 0.085
+		var flare: float = {"mailCoat": 0.075, "jarlCoat": 0.045, "paddedCoat": 0.03, "reindeerCoat": 0.03, "trollCoat": 0.03}.get(wear.get("tunic"), 0.0)      # a long coat goes out below
+		m.transform = Transform3D(Basis(Vector3.RIGHT, side * flare) * Basis(Vector3.BACK, 0.0 if not cloak else -0.32 if w == "hip" else -0.50) * Basis(Vector3.RIGHT, PI if up > 0.0 else 0.0), Vector3(0.91 * fore, up - 0.42 * fore, OUT.get(wear.get("tunic"), 0.0) * side))
 
 ## Each hand has three shapes, one shown: round what it holds, or as `palm` says ("open", "loose", "fist").
 func fists() -> void:

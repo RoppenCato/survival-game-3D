@@ -53,6 +53,7 @@ static func start() -> void:
 	_spent_at = -9.0
 	_winded = false
 	_last_arm = null
+	_last_blade = null
 	_swam = false
 	_told = -9.0
 	_save_t = 0.0
@@ -219,6 +220,12 @@ static func _first(kinds: Array, but: Variant = null) -> Variant:
 			if s and s.it != but and ITEM[s.it].get("hand", "") == k: return s.it
 	return null
 
+static var _last_blade: Variant = null      ## the one whose scabbard he wears
+
+static func _sheathed() -> Variant:
+	for s in S.slots: if s and Hero.SHEATH.has(s.it): return s.it
+	return null
+
 ## What is seen on him: in his hands, on his back, at his belt, and his clothes.
 static func wear() -> void:
 	if Main.it == null or Main.it.hero == null: return
@@ -247,7 +254,19 @@ static func wear() -> void:
 	if not _last_arm or not count(_last_arm): _last_arm = _first(["sword", "axe"])
 	var belt = _last_arm
 	if belt and it == belt and not busy and not tool: belt = _first(["sword", "axe"], _last_arm)
-	h.give("hip", ITEM[belt].model if belt else null)
+	# a blade with a scabbard has the left side: in it, or in his hand and the scabbard empty; the axe then hangs at the right, where the quiver leaves room
+	if it and Hero.SHEATH.has(it): _last_blade = it
+	if not _last_blade or not count(_last_blade): _last_blade = _sheathed()
+	if _last_blade:
+		var m: String = ITEM[_last_blade].model
+		var out: bool = h.in_hand.get("R") == m
+		var axe = null if h.in_hand.has("quiverHip") or k == "axe" and not tool else _last_arm if not Hero.SHEATH.has(_last_arm) and _last_arm != it else _first(["axe"])
+		if axe and tool == ITEM[axe].model: axe = null
+		h.give("hip", Hero.SHEATH[_last_blade] if out else m + "+" + Hero.SHEATH[_last_blade])
+		h.give("hipR", ITEM[axe].model if axe else null)
+	else:
+		h.give("hip", ITEM[belt].model if belt else null)
+		h.give("hipR", null)
 	h.torch_on = not wet and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
 	var w := {}
 	for g in ["tunic", "trousers", "shoes", "hood", "cloak", "hands"]:
