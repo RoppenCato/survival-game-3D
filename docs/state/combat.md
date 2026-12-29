@@ -29,8 +29,13 @@ Ross, 2026-12-28. Everything here is **Built**; nothing is Checked. The numbers 
   right and left stay draw and loose. `STROKE.kick`, `kick_low`; pictures: `bot=hero_moves only=kick`.
 - **The bash** (left while guarding) with the shield, sprung with both feet and landed on the front one; **with a torch lit the fire is thrust at them** and a beast burns and runs, with small flames on its back and their light round it.
 - **The bow:** right draws (1.5 s), left looses. An arrow in the air is drawn 1.35 times its size with a pale streak behind it, his and theirs (`trail.gdshader`; Robin, 2026-12-28: "Its hard to see you are shooting anything").
+- **How things fly** (`flight.gd`; Robin, 2026-12-29: "the arrow should go more straight than it does now. Its too bendy"; of the throwing axe: "it flew across the map, very far"): each thing is sent so that it comes to the place under the mark
+  up to a distance of its own (`sure`: bow at full draw 45 m, crossbow 60, spear 22, axe 15) and falls short beyond that. Until then everything was sent in an arc to a place 90 m off whenever only sky or a far hill lay under the mark: that
+  was the bend in the arrow, and the axe flew 84 to 105 m. Bow 66 m/s (it was 42), crossbow 82. An axe comes down 24 to 33 m off at the most on level ground, a spear 40 to 48; from a height farther.
+  The mark stops at the first thing under it: a beast, a tree, a stone (its real shape), a wall, a roof, a built piece, the cave's rock, the ground. **Wood and earth hold what strikes them, stone and roofs throw it off** and it falls and lies there.
+  What he threw never stays higher than 3 m, nor where he cannot go, and never comes to him sooner than 0.7 s after it has landed.
 - **Thrown** (Robin, 2026-12-28; `Fight.THROW`, `throw_it`): the **spear** with the right button held and then left, with or without a shield; the **throwing axe** (2 wood, 1 stone, `Arms.RECIPES`) with left alone. The eye comes over his
-  shoulder once the button has been held 0.28 s. A spear does 2.6 times a common blow, the axe 16. It finds whoever stands within 6 degrees of the mark (18 without aiming). What has struck somebody falls down by them; what
+  shoulder once the button has been held 0.28 s. A spear does 2.6 times a common blow, the axe 16. It finds whoever stands within 6 degrees of the mark (18 without aiming, when he stands within 5 m; less further off). What has struck somebody falls down by them; what
   has missed stands in the ground or the wood (`Lying.stuck`, in the save). It is back in the hand that threw it as he walks by it. With a spear in hand there is therefore no bash.
 - **A blow out of a leap** (Robin, 2026-12-28; `Fight.LEAP`, `_from_above`): left in the air. Three times the breath, 2.5 times as hard, and it lands as his feet do; it carries him up to 2.6 m to whom he means. Axe, club, pick and what
   takes both hands slam: whoever stands by is put off his feet for 0.45 s. Sword and spear are driven in point first. Less than 0.17 s above the ground it is a common blow.
@@ -103,10 +108,10 @@ Hammering eight times a second, blows land at 0.12, 0.42, 0.77, 1.10, 1.40, 1.75
 
 | Drawn | speed (m/s) | drop at 10 m | 20 m | 30 m | 40 m | harm, wooden bow | elm bow, flint |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25% | 28 | 0.45 | 1.81 | 4.07 | 7.23 | 8 | 14 |
-| 50% | 33 | 0.33 | 1.32 | 2.97 | 5.29 | 12 | 21 |
-| 75% | 37 | 0.25 | 1.01 | 2.27 | 4.03 | 20 | 33 |
-| 100% | 42 | 0.20 | 0.79 | 1.79 | 3.17 | 30 | 51 |
+| 25% | 44 | 0.10 | 0.42 | 0.94 | 1.67 | 8 | 14 |
+| 50% | 51 | 0.08 | 0.31 | 0.69 | 1.22 | 12 | 21 |
+| 75% | 59 | 0.06 | 0.23 | 0.52 | 0.93 | 20 | 33 |
+| 100% | 66 | 0.05 | 0.18 | 0.41 | 0.73 | 30 | 51 |
 
 | Fight | with | seconds | won, of 24, at skill 0 / .35 / .70 / 1 | health lost at the same |
 | --- | --- | --- | --- | --- |

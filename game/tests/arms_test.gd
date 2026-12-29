@@ -109,7 +109,7 @@ func _throws() -> void:
 			ok("it lies there", l.size() == 1, str(l))
 			if l.is_empty(): continue
 			main.hero.place(Vector3(l[0].x, Land.height(l[0].x, l[0].z), l[0].z + 1.0), PI)
-			Lying.tick(T)
+			for i in 60: Lying.tick(T)      # (thrown at his own feet it is seen there first: Lying._young)
 			ok("and is in his hand again", Fight.in_hand() == arms and Play.count(arms) == (3 if arms == "throwAxe" else 1) and Play.S.lying.is_empty(), str(Fight.in_hand()))
 	# into the ground, past everybody
 	he(["raidSpear"], "rags", false)
