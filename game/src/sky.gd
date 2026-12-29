@@ -305,7 +305,7 @@ func _turn_sun(jump: bool) -> void:
 	sun.directional_shadow_max_distance = SHADE * _grain
 
 static func _moves() -> bool:
-	return Main.it.hero != null and Main.it.hero.speed > 1.0 or absf(Main.it.view.rate) > 0.4
+	return Main.it != null and (Main.it.hero != null and Main.it.hero.speed > 1.0 or absf(Main.it.view.rate) > 0.4)
 
 func _shine(dt: float, jump: bool) -> void:
 	for k in GLOBALS: _put(GLOBALS[k], now[k])

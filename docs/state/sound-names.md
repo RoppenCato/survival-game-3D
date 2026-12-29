@@ -14,20 +14,20 @@ How it all plays: `docs/state/sound.md`.
 
 | Name | What | Seconds | |
 | --- | --- | --- | --- |
-| `rite_rise` | One long rise, wind, skins and voices, up to the strike: begin it 8.0 s before `bolt` | 8.0, ends dead | [ ] |
-| `bolt` | The strike right by him: tearing, crack, body, a long roll. Anew, under its old name | 0.0 at, 9 | [ ] |
-| `thunder` | The same far off; call it (metres / 340) seconds after the flash | 8 | [ ] |
-| `lur` | One long call of the bronze horn, from who blows it | 5 | [ ] |
-| `drum` | One blow on the great frame drum, from who strikes it | 1.5 | [ ] |
-| `drip`, `blood_run` | A drop on stone; blood running along the channel | 1; 4 | [ ] |
-| `stone_rise` | A stone breaks up through the turf: roots tear, deep grinding, earth and pebbles run off it, a last knock | 3.6, the knock at 3.1 | [ ] |
-| `rune_fill` | The rune in it fills with red: a low tone that opens | 1.6 | [ ] |
-| `rune_look` | The stone he looks at wakes: hardly a sound | 0.9 | [ ] |
-| `stone_shatter` | A stone struck to pieces, and the pieces landing | 0.0 at, 2.5 | [ ] |
-| `rune_take` | It goes into him | 1.8 | [ ] |
-| `rite_voice` | After it: one thin voice, alone, far off | 14 | [ ] |
-| `crowd_breath` | The ring of people draws its breath | 1.4 | [ ] |
-| `torch_on` | A torch or a fire bowl catches | 1.2 | [ ] |
+| `rite_rise` | One long rise, wind, skins and voices, up to the strike: begin it 7.9 s before `bolt`, beside `Snd.rite(1.0)` | 7.9, ends dead | [x] |
+| `bolt` | The strike right by him: tearing, crack, body, a long roll. Anew, under its old name | 0.05 at, 9 | [x] |
+| `thunder` | The same far off; call it (metres / 340) seconds after the flash | 10 | [x] |
+| `lur` | One long call of the bronze horn, from who blows it | 5 | [x] |
+| `drum` | One blow on the great frame drum, from who strikes it | 1.5 | [x] |
+| `drip`, `blood_run` | A drop on stone; blood running along the channel | 1; 4 | [x] |
+| `stone_rise` | A stone breaks up through the turf: roots tear, deep grinding, earth and pebbles run off it, a last knock | 4, the knock at 3.0 | [x] |
+| `rune_fill` | The rune in it fills with red: a low tone that opens | 2 | [x] |
+| `rune_look` | The stone he looks at wakes: hardly a sound | 0.9 | [x] |
+| `stone_shatter` | A stone struck to pieces, and the pieces landing | 0.0 at, 2.5 | [x] |
+| `rune_take` | It goes into him | 2.4 | [x] |
+| `rite_voice` | After it: one thin voice, alone, far off | 16 | [x] |
+| `crowd_breath` | The ring of people draws its breath | 1.4 | [x] |
+| `torch_on` | A torch or a fire bowl catches | 1.2 | [x] |
 
 ## The trolls (Stan)
 
@@ -43,7 +43,7 @@ How it all plays: `docs/state/sound.md`.
 | The tussar | `tussar_mumble`, `tussar_hum` (the father), `tussar_mother`, `tussar_young`, `tussar_old`, `tussar_laugh`, `tussar_step` |
 | All | `troll_hit`, `to_stone` (2.8 s: it creaks, sets, and is still) |
 
-All to come. A crawler near him in the dark: `Snd.quiet(0.35, 3.0)` makes the cave hold its breath.
+All made. A crawler near him in the dark: `Snd.quiet(0.35, 3.0)` makes the cave hold its breath.
 
 ## The raid (Dale)
 

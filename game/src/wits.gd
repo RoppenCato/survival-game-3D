@@ -1,0 +1,142 @@
+class_name Wits
+extends RefCounted
+## What every man with a mind of his own has in common, whichever side he is on (src/raid_men.gd: who guards a place; src/hird.gd: his fellows): whom he fights, how he walks
+## there, that he does not stand in another man. How a blow is struck is Foes.mind's, for all alike. Foe calls: mark, think, hit, fell, crowd, floor_at, under.
+
+const ROOM := 0.80         ## two men stand no nearer each other than this
+const LOST := 1.4          ## so long without getting on, and he looks for another way
+
+static var all: Array = []        ## every one of them that lives
+static var net: Variant = null    ## the ground as they know it (Net: path, clear, is_free), or null: they go straight
+
+var b: Foe
+var foe: Variant = null           ## whom he fights: the hero, a Foe of the other side, or null
+var goal := Vector2.INF           ## where he is walking to
+var stuck_n := 0                  ## how often he has had to look for another way: the tests count it
+var _way := PackedVector2Array()
+var _i := 0
+var _to := Vector2.INF
+var _still := 0.0
+var _at := Vector2.INF
+var _anew := 0.0
+
+func _init(who: Foe) -> void:
+	b = who
+	b.brain = self
+	all.append(self)
+
+static func start() -> void:
+	all.clear()
+	net = null
+
+func here() -> Vector2: return Vector2(b.p.x, b.p.z)
+
+# ---------------------------------------------------------------- what Foe asks
+
+func mark() -> Variant:
+	if foe is Foe and (not is_instance_valid(foe) or not foe.alive):
+		foe = null
+		if b.st == "wind" or b.st == "strike":      # the blow that was meant for the fallen is not turned on the next man, who has his own two to answer
+			b.st = "rest"
+			b.t = 0.35
+			b.a = {}
+	return foe
+
+## What a blow that finds him comes to.
+func hit(dmg: float, _from: Variant, o: Dictionary, unaware: bool) -> float: return dmg * (1.7 if o.has("sly") and unaware else 1.0)
+
+func fell() -> void: all.erase(self)
+
+## He is taken out of the world, dead or alive.
+func gone() -> void: all.erase(self)
+
+## Those who are at the same man: they take turns with him (Foes.busy) and spread round whom they fight.
+func crowd() -> Array:
+	var o := []
+	if foe is Foe:
+		for q: Wits in all: if is_same(q.foe, foe): o.append(q.b)
+		return o
+	for q: Foe in Beasts.list: if q.team == 0 and (q.brain == null or q.brain.foe is Hero): o.append(q)
+	return o
+
+func floor_at(p: Vector3) -> float: return maxf(Frost.bed(p.x, p.z), Build.deck(p.x, p.z, p.y))
+func under(x: float, z: float) -> float: return maxf(Frost.bed(x, z), Build.deck(x, z, b.p.y))
+
+func think(dt: float) -> Array:
+	_keep_apart(dt)
+	if mark() != null: return at_him(dt)
+	return plan(dt)
+
+## What he does when there is nobody to fight.
+func plan(_dt_: float) -> Array: return [0.0, b.yaw, 0.0]
+
+# ---------------------------------------------------------------- fighting
+
+func at_him(dt: float) -> Array:
+	if b.st == "graze": rouse(0.15)
+	var m := Foes.mind(b, dt, foe, crowd())
+	if m.is_empty(): return [0.0, b.yaw, 0.0]
+	# from further off he goes by the way there is, not through a wall
+	if b.st == "close" and m[0] > 0.5 and b.td > 3.0:
+		var h := Vector2(foe.p.x, foe.p.z)
+		if net != null and not net.clear(here(), h): return walk(h, m[0], dt)
+	return m
+
+## He has seen what he has to fight.
+func rouse(secs := 0.4) -> void:
+	if b.st != "graze": return
+	b.st = "rouse"
+	b.t = secs
+
+func calm_down() -> void:
+	foe = null
+	b.st = "graze"
+	b.t = 1.0
+	b.a = {}
+	b.up = 0.0
+
+# ---------------------------------------------------------------- walking
+
+## [how fast, which way, how quickly it turns], to get to a place; 0 when he is there.
+func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
+	var at := here()
+	if at.distance_to(to) < near:
+		_way.clear()
+		_still = 0.0
+		return [0.0, b.yaw, 0.0]
+	_anew -= dt
+	if to.distance_to(_to) > 1.0 or _way.is_empty() and _anew <= 0.0:
+		_to = to
+		_anew = 1.0
+		_i = 1
+		_way = net.path(at, to) if net != null else PackedVector2Array([at, to])
+	# he does not get on: another way, a step aside first
+	if _at == Vector2.INF or at.distance_to(_at) > 0.35:
+		_at = at
+		_still = 0.0
+	else:
+		_still += dt
+		if _still > LOST:
+			_still = 0.0
+			stuck_n += 1
+			_to = Vector2.INF
+			_anew = 0.0
+			b.push += Vector3(cos(b.yaw), 0, -sin(b.yaw)) * (2.4 if b.rng.randf() < 0.5 else -2.4)
+	while _i < _way.size() and at.distance_to(_way[_i]) < 0.45: _i += 1
+	var next := _way[_i] if _i < _way.size() else to
+	var yaw := atan2(next.x - at.x, next.y - at.y)
+	var off := absf(angle_difference(b.yaw, yaw))
+	return [speed * (0.25 if off > 1.2 else 0.65 if off > 0.6 else 1.0), yaw, 9.0]
+
+## Nobody stands in another man.
+func _keep_apart(dt: float) -> void:
+	for q: Wits in all:
+		if q == self: continue
+		var e := Vector2(b.p.x - q.b.p.x, b.p.z - q.b.p.z)
+		if absf(e.x) > ROOM or absf(e.y) > ROOM or absf(b.p.y - q.b.p.y) > 1.4: continue
+		var l := e.length()
+		if l >= ROOM: continue
+		e = e / l if l > 0.01 else Vector2.RIGHT.rotated(b.get_instance_id() % 628 / 100.0)
+		var s := minf((ROOM - l) * 0.5, (2.2 if l > 0.6 else 9.0) * dt)      # gently shoulder to shoulder; at once when one has lunged into another
+		b.p.x += e.x * s
+		b.p.z += e.y * s

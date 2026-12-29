@@ -12,8 +12,11 @@ const MOVE := {"guard": 2.2, "load": 3.3, "haul": 5.2, "dash": 11.5, "run": 4.4,
 const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 5.8             ## and from this on he sprints: breath, a long stride, his body forward
 const DASH_T := 0.34
+const SLIDES := 2.6              ## how fast he slides off what is too steep to stand on (Tops.STEEP)
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
 const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
+const SIDE_ON := 1.25              ## the archer's hips on the move, off the way to his mark, in radians; standing 1.58
+const TIPS := 0.085                ## and so far he leans the way he goes
 const TRACK_OF := {"pickup": "pick", "interact": "pull", "overhead": "knock"}
 const LIE := {"R": {"p": Vector3(-0.33, 0.86, 0.02), "y": Vector3(0.10, 0, 1), "x": Vector3(-0.12, -1, 0), "k": 8.0, "out": 0.2}, "L": {"p": Vector3(0.05, 1.03, 0.155), "y": Vector3(0.15, 1, 0), "x": Vector3(-1, 0.15, -0.12), "k": 8.0}}
 
@@ -30,6 +33,9 @@ var wet := 0.0                   ## how deep he stands
 var speed := 0.0                 ## how fast he means to go
 var clip := "idle"               ## what his legs do
 var deck := -1e9                 ## the floor or the stair under him, if there is one
+var on: Tops.Stone = null        ## the rock, the boat or whatever it is he stands on, if it is neither ground nor floor
+var slide := Vector2.ZERO        ## he stands on something too steep to stand on, and slides so fast down it
+var jam := Tops.NONE             ## he came down between two things too close for him: he stands on the lower of them
 
 # ---- what others set
 var facing := false              ## he keeps his face where the player looks, or to `at`
@@ -98,6 +104,8 @@ var climbs := false
 var _was_y := 0.0
 var _bow := 0.0
 var _long := 1.0
+var _sidles := 0.0               ## he goes with the bow drawn: sideways, 0 to 1
+var _tips := Vector3.ZERO
 var _glance := 0.0
 var _wing := 0.0
 var _bend := 0.0
@@ -301,13 +309,14 @@ static func _boards(x: float, z: float) -> float:
 	return 0.09 if Houses.room_at(x, z) != null else 0.0
 
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
-func floor_at(x: float, z: float, y := p.y) -> float:
+func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
 	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
+	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
 func _under(x: float, z: float) -> float:
-	return floor_at(x, z, p.y + 0.25)
+	return floor_at(x, z, p.y + 0.25, 0.05)      # of the things about his feet only what is no higher than his shin: they do not climb the mast he stands by
 
 # ---------------------------------------------------------------- one frame
 
@@ -326,7 +335,8 @@ func tick(dt: float) -> void:
 	if rooted: I.jump = false
 	var g0 := Land.height(p.x, p.z)
 	var lv := Sea.over(p.x, p.z, g0)
-	var dry := deck > g0 + 0.05 and deck > lv - 0.05
+	Tops.tick(p)
+	var dry := deck > g0 + 0.05 and (deck > lv - 0.05 or on != null and on.node != null)      # in a boat he is dry, though her boards lie under the water's face
 	wet = 0.0 if dry else maxf(0.0, lv - g0)
 	var sea := wet > (0.90 if swim else 1.22) and p.y < lv - 0.6
 	if I.sneak_on and (I.k.shift or sea): I.sneak_on = false
@@ -420,9 +430,12 @@ func _go(dt: float, dry: bool) -> void:
 	if far < 1e-6: far = 0.0
 	var n := maxi(1, ceili(far / 0.12))
 	var walls := Things.walls_near(p.x, p.z)
+	var up: float = Tops.STEP if ground or v.y > 0.0 else Tops.HOP
+	var roof := on != null and on.name.begins_with("bR")      # he goes about on a roof: the walls under it are none of his
+	jam = Tops.NONE
 	for i in n:
-		var nx := p.x + v.x * dt / n
-		var nz := p.z + v.z * dt / n
+		var nx := p.x + (v.x + slide.x) * dt / n
+		var nz := p.z + (v.z + slide.y) * dt / n
 		for k in 3:
 			var hit := false
 			for q in Things.near(nx, nz):
@@ -430,13 +443,13 @@ func _go(dt: float, dry: bool) -> void:
 				var dx: float = nx - q[0]
 				var dz: float = nz - q[1]
 				var d2 := dx * dx + dz * dz
-				if d2 < r * r and p.y < q[3] - 0.35 and not p.y + 1.7 < q[4]:
+				if d2 < r * r and p.y < q[3] - 0.35 and not p.y + 1.7 < q[4] and not Tops.stands_for(q):
 					var d := maxf(0.01, sqrt(d2))
 					nx = q[0] + dx / d * r
 					nz = q[1] + dz / d * r
 					hit = true
 			for q in walls:
-				if p.y > q[5] - 0.3 or p.y + 1.7 < q[6]: continue
+				if p.y > q[5] - 0.3 or p.y + 1.7 < q[6] or q.size() > 8 or roof: continue
 				var ex: float = q[2] - q[0]
 				var ez: float = q[3] - q[1]
 				var t := clampf(((nx - q[0]) * ex + (nz - q[1]) * ez) / maxf(0.001, ex * ex + ez * ez), 0.0, 1.0)
@@ -449,6 +462,11 @@ func _go(dt: float, dry: bool) -> void:
 					nx = q[0] + ex * t + dx / d * r
 					nz = q[1] + ez * t + dz / d * r
 					hit = true
+			var by := Tops.aside(nx, nz, p.y, up, Vector2(p.x, p.z))
+			jam = maxf(jam, Tops.jam)
+			if by.x != nx or by.y != nz: hit = true
+			nx = by.x
+			nz = by.y
 			if not hit: break
 		var run := Vector2(nx - p.x, nz - p.z).length()
 		if ground and not dry and run > 1e-5:   # too steep to walk up: along it
@@ -503,8 +521,15 @@ func _too_steep(nx: float, nz: float, h0: float, run: float) -> bool:
 func _stand(dt: float, far: float) -> void:
 	var g := Land.height(p.x, p.z)
 	deck = maxf(_or(Build.deck(p.x, p.z, p.y), -1e9), Frost.top(p.x, p.z, p.y))
+	var top := maxf(Tops.floor_at(p.x, p.z, p.y, Tops.STEP if ground or v.y > 0.0 else Tops.HOP), jam)
+	on = Tops.under if top > maxf(deck, g) else null
+	deck = maxf(deck, top)
 	var fl := maxf(deck, g + _boards(p.x, p.z))
-	if v.y > 0.0 and p.y + 1.82 > _or(Build.ceiling(p.x, p.z, p.y), 1e9): v.y = 0.0
+	slide = Vector2.ZERO
+	if ground and on and p.y < top + 0.3:       # too steep to stand on: down it
+		var down := Tops.slip(on, p.x, p.z, top)
+		if down != Vector2.ZERO: slide = down.normalized() * SLIDES
+	if v.y > 0.0 and p.y + 1.82 > minf(_or(Build.ceiling(p.x, p.z, p.y), 1e9), Tops.ceiling(p.x, p.z, p.y)): v.y = 0.0
 	var lv := Sea.over(p.x, p.z, g)
 	var rest := lv - 1.18
 	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
@@ -585,11 +610,12 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	var moves := fwd != 0.0 or side != 0.0
 	if face and moves:
 		var a := -atan2(side, fwd)
-		if I.aim:      # the archer's hips stand half aside to his mark, and his legs go every way from there
-			l = wrapf(a + PI / 4.0, -PI, PI)
-			rev = absf(l) > 1.6
+		if I.aim:      # from the hips up the archer stays as he stands, side on to his mark (Robin, 2026-12-29: "it should have the same animation as standing still, just leaning slightly"); his legs go every way from there
+			var on := SIDE_ON if stance is Body.Pose and stance.by_q else PI / 4.0      # (behind a crossbow half on)
+			l = wrapf(a + on, -PI, PI)
+			rev = absf(l) > PI / 2.0
 			if rev: l = wrapf(l + PI, -PI, PI)
-			o = -PI / 4.0
+			o = -on
 		else:
 			if at != null and sp > 0.0: a = angle_difference(yaw, atan2(meant.x, meant.z))    # he faces his foe, not where the player looks
 			rev = absf(a) > 1.6
@@ -599,6 +625,9 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	if ground or not jumped:
 		off = toward(off, o, 11.0, dt)
 		leg = toward(leg, l, 11.0, dt)
+	var archer: bool = I.aim and stance is Body.Pose and stance.by_q and ground and not swim
+	_sidles = toward(_sidles, 1.0 if archer and moves and sp > 0.0 else 0.0, 9.0, dt)
+	_tips = _tips.lerp(Vector3(-side, 0, fwd).normalized() * TIPS if archer and moves and sp > 0.0 else Vector3.ZERO, 1.0 - exp(-7.0 * dt))
 	drawn = toward(drawn, p.y, 9.0 if rung else 28.0, dt) if ground and not swim else p.y
 	drawn = clampf(drawn, p.y - 0.35, p.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
@@ -645,7 +674,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 			r = speed / 1.43 * way
 		elif speed < 2.6:
 			clip = "walk"
-			r = speed / 1.43 * way * (1.25 if rev else 1.0)
+			r = speed / 1.43 * way * (1.25 if rev or archer else 1.0)
 		elif speed < RUNS:
 			clip = "jog"
 			r = 24.0 / 30.0 * speed / 2.55 * way
@@ -894,7 +923,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	if hurt and tracked: spread = 1.1 * (1.0 - o.t / o.dur)
 	_wing = toward(_wing, spread, 40.0 if hurt else 14.0, maxf(dt, real) if hurt else dt)
 	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend, 10.0, dt)
-	_long = toward(_long, 1.19 if fast else 0.8 if backing and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
+	_long = toward(_long, 1.19 if fast else 0.8 if (backing or _sidles > 0.5) and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
 	B.real = real
 	B.yaw = yaw
 	B.off = off
@@ -907,6 +936,12 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	if heavy: B.dy = -0.07
 	elif ground and not stands: B.dy = -0.11 * land      # his knees take it as he runs on
 	B.stride = _long
+	if _sidles > 0.002:
+		B.toes = lerpf(1.0, 0.45, _sidles)
+		B.apart = 0.085 * _sidles
+		B.level = 0.9 * _sidles
+		B.dy -= 0.045 * _sidles      # his knees a little bent take up the steps: the bow glides
+	if _tips.length() > 0.001: B.tip = _tips
 	B.glance = _glance
 	B.wing = _wing
 	if stands and P != null and (P.sway or P.by_q): B.poise = 1.0
@@ -943,6 +978,9 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 
 ## A beast over his shoulders is held by its shanks (src/borne.gd says where they are).
 func _by_the_legs() -> void:
+	if RaidLoot.held() != null:      # a chest in his arms (src/raid_loot.gd)
+		reach.merge(RaidLoot.hands(), true)
+		return
 	var b: Variant = one.grab if one.has("grab") else Fight.carrying()
 	if not is_instance_valid(b) or b.fig == null: return
 	if b.fig.fall and b.fig.fall.on_him: reach.merge(b.fig.fall.on_him.hands(), true)

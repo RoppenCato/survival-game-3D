@@ -5,6 +5,7 @@ class_name Grounds
 ## A ground is a script of its own (KINDS), with these static functions:
 ##   shape() -> {name, side: how wide the square of land and shallows is (a multiple of 64 m), high: Callable(Vector2) -> float, trees: [[name, x, z, size, turn]], stones: [[name, x, z, size, turn, sink]],
 ##               lakes: [{x, z, r, y}]}; all places from the middle of the island. high is asked by many workers at once and must only read.
+##   dress()    if it has one: more things for the world, before houses and villages read theirs (raid_ground.gd)
 ##   begin()    the world stands: where he is, what he has, which board comes up
 ##   tick(dt)   each frame
 ##   over()     before the world goes, or the game is shut
@@ -12,7 +13,7 @@ class_name Grounds
 ##
 ## From the start screen: Main.it.ground("build"). From the command line: ground=build. Nothing is ever written over a saved game (Play.keep is off here).
 
-const KINDS := {"build": "res://src/yard.gd"}
+const KINDS := {"build": "res://src/yard.gd", "raid": "res://src/raid_ground.gd"}
 const STEP := 1.0
 const BED := -5.4                ## the bottom round it: as deep as the sea is drawn at the edge of the other islands' squares, or that edge is seen
 const FALL := 0.30               ## how much deeper for each metre from the shore
@@ -192,6 +193,7 @@ static func dress() -> void:
 		var f: Array = FOOT.get(String(t[0]).get_slice("_", 0), [0.0, 0.0])
 		Things.put(t[0], at.x + t[1], at.y + t[2], {"s": t[3], "ry": t[4], "sink": t[5] if t.size() > 5 else 0.05, "r": f[0] * t[3], "top": f[1] * t[3]})
 	_plan = {}
+	if part.has_method("dress"): part.dress()
 
 ## No beast is there, and no one with a word for him: by the part itself, when it begins.
 static func empty() -> void:

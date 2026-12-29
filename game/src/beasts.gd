@@ -77,6 +77,7 @@ static func clothes(kind: String, i: int) -> Dictionary:
 ## Taken away for good.
 static func gone(b: Foe) -> void:
 	list.erase(b)
+	if b.brain: b.brain.gone()
 	b.off = true
 	if Fight.carrying() == b: Fight.hand_over()
 	b.queue_free()
