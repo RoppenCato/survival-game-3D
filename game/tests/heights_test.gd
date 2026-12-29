@@ -148,7 +148,7 @@ func _once() -> void:
 		look(s.x, s.z)
 		await secs(2.2)
 	want(Heights.clues().size() == mini(L.size(), Heights.MOST), "he looked at %d things far off, %d are marked" % [L.size(), Heights.clues().size()])
-	want(UiChart.living().filter(func(o): return o.get("clue", false)).size() >= Heights.clues().size(), "and they are on the map")
+	want(UiChart.living().filter(func(o): return o.get("news", false)).size() >= Heights.clues().size(), "and they are on the map")
 	if L.size():
 		var c: Dictionary = Heights.clues()[0]
 		UiChart.find(Vector2(c.x, c.z), 6.0)

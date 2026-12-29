@@ -24,6 +24,8 @@ static var is_open := false
 static var k := "bench"
 static var belt: Array = BELT.duplicate()
 static var turned: Variant = null        ## the way he has turned it with the wheel; null: it finds its own
+static var wreck := false                ## F: he takes down what he looks at, as in the 2D game (Robin, 2026-12-29: "in the 2D version, while building there is F for destruction")
+static var with: Array[Build.Piece] = [] ## and what would come down with it
 static var free := false                 ## X: it lies where he looks, not beside what stands (Shift held does the same)
 static var ghost: Snap.Ghost             ## where it would stand
 static var sight: Snap.Sight             ## what he looks at
@@ -51,6 +53,9 @@ static func start(_into: Node = null) -> void:
 	is_open = false
 	k = "bench"
 	turned = null
+	wreck = false
+	with = []
+	_eyed = null
 	free = false
 	ghost = null
 	sight = null
@@ -113,6 +118,7 @@ static func six() -> Array:
 ## The piece in his hand from now on. The six at his belt: one picked from the board takes the place of the one longest unused.
 static func choose(q: String) -> void:
 	if not may(q): return
+	wreck = false
 	var i := six().find(q)
 	if i < 0:
 		i = _used.find(_used.min())
@@ -123,6 +129,8 @@ static func choose(q: String) -> void:
 	_uses += 1
 	_used[i] = _uses
 	if q != k: _anew()
+	_eyed = null
+	Build.show_gone(null)
 	k = q
 	_down = false
 	_kept = -1.0
@@ -143,6 +151,7 @@ static func open(yes: bool, kind := "") -> void:
 	if yes and kind != "" and may(kind) or yes and not may(k): choose(kind if kind != "" and may(kind) else "bench")
 	if on == yes: return
 	on = yes
+	wreck = false
 	is_open = false
 	_down = false
 	_kept = -1.0
@@ -158,6 +167,7 @@ static func open(yes: bool, kind := "") -> void:
 		Play.work("mallet")
 	else:
 		Play.work(null)
+		Build.show_gone(null)
 		Build.show_ghost(null)
 		Paint.show_brush(null)
 		UiPoints.show_marks({})
@@ -180,6 +190,8 @@ static func board_open() -> bool:
 static func open_board() -> void:
 	is_open = true
 	_down = false
+	_eyed = null
+	Build.show_gone(null)
 	Build.show_ghost(null)
 	Paint.show_brush(null)
 	UiPoints.show_marks({})
@@ -202,8 +214,10 @@ static func input(e: InputEvent) -> bool:
 static func _mouse(e: InputEventMouseButton) -> bool:
 	match e.button_index:
 		MOUSE_BUTTON_LEFT:
-			_down = e.pressed
-			if e.pressed: _press()
+			_down = e.pressed and not wreck
+			if wreck:
+				if e.pressed: _tear()
+			elif e.pressed: _press()
 			else: _row = null
 		MOUSE_BUTTON_MIDDLE:
 			if e.pressed: take_away()
@@ -226,14 +240,17 @@ static func _press() -> void:
 
 static func _key(c: int, back := false) -> bool:
 	match c:
-		KEY_F: open(false)
+		KEY_B: open(false)
+		KEY_F: _to_wreck(not wreck)
 		KEY_ESCAPE:
 			if is_open: close_board()
+			elif wreck: _to_wreck(false)
 			else: open(false)
 		KEY_TAB:
 			if is_open: close_board()
 			else: open_board()
 		KEY_X:
+			if wreck: return true
 			free = not free
 			UI.note("It lies where you look" if free else "It finds its place by itself")
 		KEY_DELETE: take_away()
@@ -243,16 +260,72 @@ static func _key(c: int, back := false) -> bool:
 		KEY_R:
 			_anew()
 			UI.dirty()
-		KEY_J: lay()
+		KEY_J:
+			if not wreck: lay()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			choose(six()[c - KEY_1])
 			if is_open: close_board()
 		_: return false
 	return true
 
+# ---- taking down ----
+
+static func _to_wreck(yes: bool) -> void:
+	if is_open: close_board()
+	wreck = yes
+	_down = false
+	_kept = -1.0
+	_eyed = null
+	ghost = null
+	Build.show_ghost(null)
+	Build.show_gone(null)
+	Paint.show_brush(null)
+	UiPoints.show_marks({})
+	Snd.say("tap", 0.5, 0.8 if yes else 1.1)
+	UI.dirty()
+
+## Pressed: what he looks at comes down, with a blow of the mallet.
+static func _tear() -> void:
+	if sight == null or sight.p == null:
+		Snd.say("swish", 0.25, 0.9)
+		_tap()
+		return
+	var n := Build.parts.size()
+	take_away()
+	if Build.parts.size() < n: _tap()
+
+static var _eyed: Build.Piece          ## what he looked at last with the mallet turned round,
+static var _stood := -1                ## and what stood then
+
+## The piece he looks at reddens, and more faintly what would fall with it.
+static func _wrecking() -> void:
+	ghost = null
+	var p := sight.p
+	if p == _eyed and _stood == Build.version: return
+	_eyed = p
+	_stood = Build.version
+	with = Build.hung_on(p) if p != null else ([] as Array[Build.Piece])
+	Build.show_gone(p, with)
+	UI.dirty()
+
+## All that comes back into his bag when it is taken down.
+static func back() -> Dictionary:
+	var o := {}
+	if _eyed == null or Build.of(_eyed) == null: return o
+	for p: Build.Piece in [_eyed] + with:
+		var c := price(p.k, 1)
+		for q: String in c: o[q] = o.get(q, 0) + int(c[q])
+	return o
+
+## In words: "Plank wall, and 3 more with it".
+static func goes() -> String:
+	if _eyed == null or Build.of(_eyed) == null: return "Look at what is to go"
+	return _eyed.K.n + (", and %d more with it" % with.size() if with.size() else "")
+
 const NOTCH := 0.1         ## with Ctrl held a piece goes up or down so much for each notch of the wheel; twice as much when the notches come fast
 
 static func _wheel(s: float, alt := false) -> void:
+	if wreck: return
 	if is_brush(k):
 		Paint.wider(-s)
 		return
@@ -306,6 +379,9 @@ static func aim(dt: float) -> void:
 	var o := cam.global_position
 	var d := -cam.global_basis.z
 	sight = Build.look(o, d, h.p)
+	if wreck:
+		_wrecking()
+		return
 	if is_brush(k):
 		UiPoints.show_marks({})
 		_paint(h.p)

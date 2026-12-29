@@ -274,7 +274,7 @@ func _swim() -> void:
 	for i in 6:
 		tap(KEY_1 + i)
 		await secs(0.2)
-	tap(KEY_F)
+	tap(KEY_B)
 	await secs(0.5)
 	say("building in the water: %s" % hands().build)
 	main.building(false)

@@ -1,9 +1,11 @@
 class_name Whither
 extends RefCounted
-## Where a quest leads (Robin, 2026-12-29: "Follow on the map" did nothing): one place for the quest he follows, by how far he has come with it, ringed on both maps. A place he has not seen is
-## a wide ring on the empty paper, somewhere there, and tells no name. What has no place of its own (make a bow) has none, and the log says so.
+## Where a quest leads (Robin, 2026-12-29: "On the map it should show the general area where it is"): the stretches he may go to for it, by how far he has come with it, for the quests he tracks
+## (Quests.tracked) on both maps, and for any that is looked up in the log. A place he has not seen is a wide one on the empty paper, somewhere there, and tells no name. What is asked for in a number
+## (boars, flint) has the ground where they live or grow, the nearest to whoever asked. What has no place of its own (make a bow) has none, and the log says so.
 
-const AFTER := 0.4            ## asked by both maps, every frame
+const AFTER := 0.4            ## asked by both maps, every frame: a person walks about,
+const LONG := 3.0             ## where boars live stays the same
 const WIDE := {"isle": 95.0, "way": 60.0}      ## how wide the ring is about what is no single spot, metres; else 14, and 40 where he has not been
 
 ## The story's quests: [till when, where], the first whose time is not over holds. A where: a name in small letters (a person), isle:<n> of home water, at:<place of waters.json>, way:<water>, and cave, boat, ship, home, house, altar.
@@ -39,35 +41,114 @@ const LEADS := {
 	"quest.yard": [["launched:great", "ship"], [null, "rane"]],
 	"quest.cairn": [[null, "at:vardey"]]}
 
-static var _is := {}
-static var _of := ""
-static var _when := -100000
+## Where what a small quest asks for is to be had: a beast's ground, a plant's, or a place. Wood, stones, fish and what is made by hand are everywhere, or nowhere of their own.
+const HAD := {"boar": "beast:boar", "deer": "beast:deer", "wolf": "beast:wolf", "crawler": "beast:crawler", "leather": "beast:deer", "venison": "beast:deer", "wolfPelt": "beast:wolf",
+	"flint": "grows:flint", "mushroom": "grows:shroom", "roseroot": "grows:roseroot", "angelica": "grows:angelica", "berries": "grows:berry", "elmWood": "grows:elm", "timber": "grows:oldPine",
+	"copperOre": "grows:boulder", "salt": "jorunn"}
 
-## The place of the quest he follows: {x, z, r, known}, or {}.
-static func now() -> Dictionary:
-	var id := Quests.followed()
+static var _kept := {}        ## id: [when it was looked for, what was found]
+static var _water := ""
+
+## The stretches of a quest: [{x, z, r, known, ready}], none if it has no place. ready: all is done, and it is there he is waited for.
+static func areas(id: String) -> Array:
+	if id == "" or Arena.here or Grounds.on(): return []
+	if _water != Waters.now: _kept.clear()
+	_water = Waters.now
 	var t := Time.get_ticks_msec()
-	if id != _of or t - _when > AFTER * 1000.0:
-		_of = id
-		_when = t
-		_is = of(id)
-	return _is
+	var small := Tasks.of(id)
+	var ready := ready_for(id)
+	var was: Array = _kept.get(id, [-100000, [], ready])
+	if t - was[0] < (LONG if small and not ready else AFTER) * 1000.0 and was[2] == ready: return was[1]
+	var o := []
+	if not small: o = [_leads(id)]
+	elif ready: o = [_spot(Tasks._kept(small).get("who", ""))]
+	else: o = _of_small(small, was[1])
+	o = o.filter(func(a: Dictionary) -> bool: return not a.is_empty())
+	for a: Dictionary in o: a.ready = ready
+	_kept[id] = [t, o, ready]
+	return o
 
+## The first of them: the log's button, and whoever asks for one place only.
 static func of(id: String) -> Dictionary:
-	if id == "" or Arena.here or Grounds.on(): return {}
-	if Tasks.of(id): return _small(Tasks.of(id))
+	var L := areas(id)
+	return L[0] if L else {}
+
+## Whether all is done but the telling of it.
+static func ready_for(id: String) -> bool:
+	if Tasks.of(id): return Tasks.ready(Tasks.of(id))
+	var q := Quests._quest(id)
+	return not q.is_empty() and Quests._ready(q.done)
+
+static func _leads(id: String) -> Dictionary:
 	for q: Array in LEADS.get(id, []): if q[0] == null or not Quests.met(q[0]): return _spot(q[1])
 	return {}
 
-## A small one: the place that is to be found, else whoever asked for it.
-static func _small(id: String) -> Dictionary:
+## A small one that is not done yet: the place to be found, or the ground of each thing still lacking. was: what it had before, kept as long as there is anything left there.
+static func _of_small(id: String, was: Array) -> Array:
 	var q := Tasks.text(id)
-	if q.is_empty(): return {}
-	if q.kind == "find" and not Tasks.ready(id):
-		var at := Tasks.lies(id)
-		if at: return _spot(at)
-	var who: String = Tasks._kept(id).get("who", "")
-	return _spot(who) if who else {}
+	if q.is_empty(): return []
+	if q.kind == "find": return [_spot(Tasks.lies(id))] if Tasks.lies(id) else []
+	if q.kind == "fell" or q.kind == "make": return []
+	var o := []
+	for p: Dictionary in Tasks.parts(id):
+		if q.kind == "bring" and Play.count(p.what) >= p.n: continue
+		var w: String = HAD.get(p.what, "")
+		if w == "" or w == "jorunn" and not Waters.at_home(): continue
+		if not ":" in w: o.append(_spot(w))
+		else: o.append(_ground(_all_of(w), _spot(Tasks._kept(id).get("who", "")), was))
+	return o
+
+static var _grown := {}        ## what grows here, by its kind; read once for the land that stands
+static var _grown_of: Object = null
+
+## Where all of a kind live or grow just now: [Vector2, ...]; what is under the ground counts at the way in.
+static func _all_of(w: String) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	var k := w.get_slice(":", 1)
+	if w.begins_with("beast:"):
+		for b: Foe in Beasts.list: if b.alive and b.k == k and not b.once: o.append(_above(b.hx, b.hz))
+		if o.is_empty(): for h: Array in Beasts.homes(k): o.append(Vector2(h[0], h[1]))
+		if o.is_empty() and k == "wolf" and Data.home().get("mouth"): o.append(Vector2(Data.home().mouth.x, Data.home().mouth.z))
+		return o
+	if not is_same(_grown_of, Gather.it):
+		_grown_of = Gather.it
+		_grown = {}
+		for g: Dictionary in Gather.by_id.values():
+			var n: String = g.sp if g.k == "tree" else g.k
+			if not _grown.has(n): _grown[n] = []
+			_grown[n].append(g)
+	for g: Dictionary in _grown.get(k, []): if not g.off and (k != "boulder" or g.x > Land.UNDER): o.append(_above(g.x, g.z))
+	return o
+
+static func _above(x: float, z: float) -> Vector2:
+	return Vector2(Data.home().mouth.x, Data.home().mouth.z) if x > Land.UNDER and Data.home().get("mouth") else Vector2(x, z)
+
+const GROUP := 75.0           ## what lives or grows so near together is one stretch
+
+## One stretch of ground out of many places: those together that lie nearest to whoever asked, first where he has been.
+static func _ground(L: PackedVector2Array, by: Dictionary, was: Array) -> Dictionary:
+	if L.is_empty(): return {}
+	for a: Dictionary in was:
+		for p in L: if p.distance_to(Vector2(a.x, a.z)) < a.r: return _ring(a.x, a.z, a.r)
+	var from := Vector2(by.x, by.z) if by else UiChart.here()
+	var best := L[0]
+	var least := INF
+	for p in L:
+		var d := p.distance_to(from) + (0.0 if UiChart.seen(p.x, p.y) else 2000.0)
+		if d < least:
+			least = d
+			best = p
+	for turn in 2:      # once more about the middle of those found
+		var sum := Vector2.ZERO
+		var n := 0
+		for p in L:
+			if p.distance_to(best) < GROUP:
+				sum += p
+				n += 1
+		if n: best = sum / n
+	var far := 0.0
+	for p in L: if p.distance_to(best) < GROUP: far = maxf(far, p.distance_to(best))
+	return _ring(best.x, best.y, clampf(far + 14.0, 26.0, GROUP + 14.0))
 
 static func _ring(x: float, z: float, r := 14.0) -> Dictionary:
 	var known: bool = UiChart.seen(x, z)

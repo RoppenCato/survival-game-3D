@@ -926,10 +926,10 @@ func leg_stone() -> void:
 	for q in L: say("   lies at %.0f, %.0f: %s" % [q.x, q.z, q.its])
 	for q in L.filter(func(q): return q.its.has("wolfBlood") or q.its.has("blood")): await heap(q.x, q.z)
 	say("   a claim stone costs %s; known %s" % [Builder.price("claim"), Builder.may("claim")])
-	tap(KEY_F)
+	tap(KEY_B)
 	await secs(0.6)
 	await eye("board1")
-	tap(KEY_F)
+	tap(KEY_B)
 	await secs(0.4)
 	await more("stone", int(Builder.price("claim").get("stone", 0)))
 	var s := _by_the_water()
@@ -1309,7 +1309,7 @@ func leg_open() -> void:
 
 ## What he sees who presses B without ever having built a bench.
 func leg_board() -> void:
-	tap(KEY_F)
+	tap(KEY_B)
 	await secs(4.0)
 	await eye("belt")
 	say("   the six: %s; may be built: %s" % [Builder.belt, Builder.belt.map(func(k): return Builder.may(k))])

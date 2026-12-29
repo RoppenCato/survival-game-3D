@@ -409,6 +409,42 @@ static func _let_go(from: Array[Piece]) -> void:
 		if p.h <= 0.0: down.append(p)
 	_bring_down(down)
 
+## What would come down if this one were taken: as _let_go reckons it, and nothing is touched.
+static func hung_on(gone: Piece) -> Array[Piece]:
+	var out: Array[Piece] = []
+	var firm: Array[Piece] = []
+	var held := {gone: 0.0}
+	var line: Array[Piece] = [gone]
+	var i := 0
+	while i < line.size():
+		for q in line[i].t:
+			if held.has(q): continue
+			held[q] = 100.0 if q.rests else 0.0
+			line.append(q)
+			if q.rests: firm.append(q)
+		i += 1
+	i = 0
+	while i < firm.size():
+		var p := firm[i]
+		i += 1
+		for q in p.t:
+			if q == gone: continue
+			var v: float = held[p] - q.K.loss
+			if v > held[q] + 0.01:
+				held[q] = v
+				firm.append(q)
+	for p in line: if p != gone and held[p] <= 0.0: out.append(p)
+	for p: Piece in [gone] + out:      # and the things that stand on what goes
+		if not p.K.deck and not p.k in SHELVES: continue
+		for q in near(p.x, p.z, 3.5):
+			if q.K.thing != "" and not q.rests and q != gone and not out.has(q) and _stands_on(q, p): out.append(q)
+	return out
+
+static func _stands_on(q: Piece, p: Piece) -> bool:
+	var at: Vector3 = p.X.affine_inverse() * q.at
+	var half := p.K.box_half[0]
+	return absf(at.x) < half.x + 0.05 and absf(at.z) < half.z + 0.05 and at.y > -0.3 and at.y < half.y * 2.0 + 0.4
+
 ## What stood on a floor that is gone falls with it.
 static func _things_near(at: Vector3) -> void:
 	var down: Array[Piece] = []
@@ -1026,6 +1062,10 @@ static func aim(k: String, at: Snap.Sight, o: Vector3, d: Vector3, him: Vector3,
 
 static func show_ghost(g: Snap.Ghost, state := "good", at: Snap.Sight = null) -> void:
 	if it: it.ghost.show_at(g, state, at)
+
+## What he would take down, and what would fall with it (Builder.wreck); null: nothing.
+static func show_gone(p: Piece, with: Array[Piece] = []) -> void:
+	if it: it.ghost.show_gone(p, with)
 
 ## The ghost shakes its head: it will not go there.
 static func refuse() -> void:

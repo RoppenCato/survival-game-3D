@@ -16,6 +16,7 @@ var world: UiSlate
 var words: UiSlate
 var news: UiSlate
 var slips: UiSlate
+var tracker: UiSlate
 var edges: ColorRect
 var hint: Variant = null        ## what E would do
 var asked: Variant = null       ## a test's own prompt
@@ -69,6 +70,7 @@ func _ready() -> void:
 	mini = UiMini.new()
 	add_child(mini)
 	slips = UiSlate.on(self, UiSlips.paint)
+	tracker = UiSlate.on(self, UiTracker.paint)
 	bars = UiSlate.on(self, _draw_bars)
 	belt = UiSlate.on(self, _draw_belt)
 	stones = UiSlate.on(self, UiCharge.paint)
@@ -111,12 +113,15 @@ func tick(dt: float) -> void:
 	if UI.moving or fps or Crafting.job or _worked: news.queue_redraw()
 	_worked = not Crafting.job.is_empty()
 	slips.visible = UiSlips.shown()
+	tracker.visible = mini.visible and UiTracker.shown()
+	if tracker.visible and UiTracker.lit(): tracker.queue_redraw()
 	if not UI.said.is_empty() or not UI.told_keys.is_empty() or _words_on: words.queue_redraw()
 
 var _worked := false
 
 func fresh() -> void:
 	slips.queue_redraw()
+	tracker.queue_redraw()
 	bars.queue_redraw()
 	belt.queue_redraw()
 	stones.queue_redraw()
@@ -469,17 +474,17 @@ func _prompt(c: Control) -> void:
 		price(c, hint.c, Vector2(q.x, q.y + 44.0))
 
 ## What a thing costs, in a row about a point: each with what he has of it over what it takes, red where he is short.
-static func price(c: CanvasItem, cost: Dictionary, at: Vector2, only_measure := false) -> float:
+static func price(c: CanvasItem, cost: Dictionary, at: Vector2, only_measure := false, gain := false) -> float:
 	var words_ := {}
 	var w := -14.0
 	for k in cost:
-		words_[k] = "%d/%d" % [mini(Play.count(k), 999), int(cost[k])]
+		words_[k] = "+%d" % int(cost[k]) if gain else "%d/%d" % [mini(Play.count(k), 999), int(cost[k])]
 		w += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
 	if only_measure: return w
 	var x := at.x - w / 2.0
 	for k in cost:
 		UiLook.draw_icon(c, k, Vector2(x + 15.0, at.y), 30.0)
-		UiLook.write(c, words_[k], Vector2(x + 33.0, at.y + 6.0), 18, UiLook.BRIGHT if Play.count(k) >= cost[k] else UiLook.SHORT, UiLook.bold, 0.0, 2.2)
+		UiLook.write(c, words_[k], Vector2(x + 33.0, at.y + 6.0), 18, UiLook.BRIGHT if gain or Play.count(k) >= cost[k] else UiLook.SHORT, UiLook.bold, 0.0, 2.2)
 		x += 34.0 + UiLook.wide(words_[k], 18, UiLook.bold) + 14.0
 	return w
 

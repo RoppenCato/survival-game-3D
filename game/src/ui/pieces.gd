@@ -154,20 +154,21 @@ static func belt(c: Control, size: Vector2, keys: bool) -> void:
 		var may := Builder.may(k)
 		UiLook.nine(c, "slot", Rect2(at - Vector2(CELL, CELL) / 2.0, Vector2(CELL, CELL)))
 		if may: put(c, k, at + Vector2(0, 2), CELL * 0.92, Color.WHITE if Play.can(Builder.price(k)) else Color(1, 1, 1, 0.45))
-		if k == Builder.k and may: UiLook.put(c, "slot_now", at, CELL / 58.0)
-		UiLook.write(c, str(i + 1), at + Vector2(-CELL / 2.0 + 5.5, -CELL / 2.0 + 15.0), 14, Color(UiLook.GOLD if k == Builder.k else UiLook.DIM, 0.95), UiLook.bold, 0.0, 1.5)
+		if k == Builder.k and may and not Builder.wreck: UiLook.put(c, "slot_now", at, CELL / 58.0)
+		UiLook.write(c, str(i + 1), at + Vector2(-CELL / 2.0 + 5.5, -CELL / 2.0 + 15.0), 14, Color(UiLook.GOLD if k == Builder.k and not Builder.wreck else UiLook.DIM, 0.95), UiLook.bold, 0.0, 1.5)
 	var y := plate.position.y - 20.0
-	var cost := Builder.price(Builder.k)
-	var name := Builder.label(Builder.k)
+	var cost := Builder.back() if Builder.wreck else Builder.price(Builder.k)
+	var name := Builder.goes() if Builder.wreck else Builder.label(Builder.k)
 	var nw := UiLook.wide(name, 22, UiLook.bold)
-	var pw := Hud.price(c, cost, Vector2.ZERO, true) + 20.0 if cost else 0.0
+	var pw := Hud.price(c, cost, Vector2.ZERO, true, Builder.wreck) + 20.0 if cost else 0.0
 	var x := size.x / 2.0 - (nw + pw) / 2.0
-	UiLook.write(c, name, Vector2(x, y + 7.0), 22, UiLook.BRIGHT, UiLook.bold, 0.0, 2.6)
-	if cost: Hud.price(c, cost, Vector2(x + nw + 20.0 + (pw - 20.0) / 2.0, y))
-	if not keys: return
+	UiLook.write(c, name, Vector2(x, y + 7.0), 22, Color("ff9a7c") if Builder.wreck else UiLook.BRIGHT, UiLook.bold, 0.0, 2.6)
+	if cost: Hud.price(c, cost, Vector2(x + nw + 20.0 + (pw - 20.0) / 2.0, y), false, Builder.wreck)
+	if not keys and not Builder.wreck: return
 	var brush := Builder.is_brush(Builder.k)
-	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["V", "The same"], ["Del", "Take away"], ["F", "Done"]]
-	if not brush: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
+	var rows := [["Right mouse", "Pieces"], ["Wheel", "Wider" if brush else "Turn"], ["Z", "Undo"], ["V", "The same"], ["F", "Take down"], ["B", "Done"]]
+	if Builder.wreck: rows = [["Left mouse", "Take it down"], ["Z", "Undo"], ["F", "Build again"], ["Right mouse", "Pieces"], ["B", "Done"]]
+	elif not brush: rows.append_array([["Ctrl + wheel", "Higher, lower"], ["Q", "Next point"], ["X", "Free"]])
 	var side := plate.end.x + 34.0
 	var most := 0.0
 	for i in rows.size():

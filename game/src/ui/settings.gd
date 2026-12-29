@@ -6,7 +6,7 @@ extends Control
 const KEYS := [
 	["Going", [["W A S D", "run"], ["Shift", "sprint"], ["Space", "jump"], ["Q", "dodge"], ["C", "sneak"], ["X", "walk"], ["Wheel", "nearer and farther"]]],
 	["Hands", [["E", "use, take, talk"], ["Left mouse", "strike, held: a heavy blow"], ["Right mouse", "guard, or draw the bow"], ["Right mouse + Left mouse", "kick, push, or throw"], ["1 to 6", "what you hold"], ["R", "weapon drawn or away"], ["T", "torch"], ["V", "other arrows"], ["G", "orders to your fellows"]]],
-	["Boards", [["Tab", "yourself, making, bags"], ["B", "bags"], ["M", "map"], ["L", "book"], ["F", "build"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]],
+	["Boards", [["Tab", "yourself, making, bags"], ["B", "build"], ["M", "map"], ["L", "book"], ["H", "a hint for the quest"], ["N", "a report: talk, N ends it"], ["Esc", "menu"]]],
 	["Minimap", [["+   -", "nearer and farther"], ["Alt + Wheel", "the same"]]],
 	["In the bag", [["Right mouse", "use, eat, put on"], ["Shift + Left mouse", "over at once"], ["Ctrl + Left mouse", "take half"], ["1 to 6", "to that place in the bar"], ["Q", "sort"], ["Z   V", "into a chest, out of it"], ["Mouse beside the boards", "look round"]]],
 ]

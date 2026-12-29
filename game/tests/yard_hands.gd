@@ -76,7 +76,7 @@ func play() -> void:
 	await walk(f.X * Vector3(8.0, 0.0, 8.0))
 	await pic("house")
 	# in through the door with the mallet away
-	await tap_key(KEY_F)
+	await tap_key(KEY_B)
 	await walk(f.X * Vector3(2.0, 0.0, 2.4))
 	await see(f.X * Vector3(2.0, 1.0, 1.0))
 	await tap_key(KEY_E)
@@ -87,7 +87,7 @@ func play() -> void:
 	await pic("inside_real")
 	told_frames("in the house")
 	# Q must not make him dodge, and the wheel with Ctrl held raises
-	await tap_key(KEY_F)
+	await tap_key(KEY_B)
 	await see(f.X * Vector3(3.0, 0.0, -2.0))
 	await tap_key(KEY_Q)
 	await wait(0.2)

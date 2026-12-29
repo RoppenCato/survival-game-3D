@@ -99,7 +99,7 @@ static func look(quiet := false) -> void:
 			if over:
 				if not quiet: _give(q)
 				continue
-			if q.main or _state(Play.S.get("follow", "")) != "open": Play.S.follow = q.id
+			if q.main and not tracked().has(Play.S.get("follow", "")) or _state(Play.S.get("follow", "")) != "open": Play.S.follow = q.id
 			if not quiet: UI.quest(q.title, false)
 	Tasks.look()
 	_busy = false
@@ -184,7 +184,29 @@ static func hint(id: String) -> String:
 	UI.dirty()
 	return q.hints[i]
 
-## The one shown under the small map.
+# ---- tracked (Robin, 2026-12-29: "an option to track a quest ... as a text on the screens side (like in wow) so you can see progress") ----
+
+const TRACK := 5             ## so many at once, as in World of Warcraft (mine)
+
+## Those he tracks and still has to do, in the order he took them up: they stand at the side of the screen (src/ui/tracker.gd) and on both maps, by their number in this row.
+static func tracked() -> Array:
+	return Play.S.get("track", []).filter(func(id: String) -> bool: return _state(id) == "open")
+
+## Tracked from now on, or no more; false if his hands are full.
+static func track(id: String, yes := true) -> bool:
+	var L := tracked()
+	if yes and not L.has(id):
+		if L.size() >= TRACK:
+			UI.note("%s at a time. Let go of another first" % Tasks._word(TRACK).capitalize())
+			return false
+		L.append(id)
+		Play.S.follow = id      # and H has a hint for it
+	elif not yes: L.erase(id)
+	Play.S.track = L
+	UI.dirty()
+	return true
+
+## The one H has a hint for: what he tracked last, else the story's.
 static func followed() -> String:
 	if _state(Play.S.get("follow", "")) == "open": return Play.S.follow
 	for main in [true, false]:

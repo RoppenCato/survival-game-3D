@@ -371,6 +371,22 @@ static func heading() -> Vector2:
 	var y: float = Play.hero().yaw
 	return Vector2(sin(y), cos(y))
 
+## Who has something for him: ! to ask, ? when he has done what was asked and only has to say so (Robin, 2026-12-29). v: the village they belong to, -1 for none.
+static func asking() -> Array:
+	var o := []
+	for q in Quests.marks(): if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true, "who": str(q.id), "v": _village(q.x, q.z)})
+	return o
+
+static func _village(x: float, z: float) -> int:
+	var best := -1
+	var least := 110.0
+	for v: Dictionary in Village.places:
+		var d := Vector2(v.x - x, v.z - z).length()
+		if d < least:
+			least = d
+			best = int(v.i)
+	return best
+
 ## What moves or is his own: {pic or w, x, z, name, over}. over: shown though the place has not been seen.
 static func living() -> Array:
 	var o := []
@@ -378,9 +394,8 @@ static func living() -> Array:
 	for c in Ship.all: o.append({"pic": "ship", "x": c.x, "z": c.z, "name": str(c.rec.name) if Ship.all.size() > 1 else "", "over": true})
 	var land = Ch1.land()
 	if land: o.append({"pic": "home", "x": land.x, "z": land.z, "name": str(land.get("name", "")), "over": true, "home": true})
-	for q in Ch1.clues() + Ch2.clues() + Keeps.clues() + Heights.clues(): o.append({"w": "?", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "clue": true})
-	for q in Quests.marks():
-		if q.x < Land.UNDER: o.append({"w": q.w, "x": q.x, "z": q.z, "name": "", "over": true, "small": q.get("small", false)})
+	for q in Ch1.clues() + Ch2.clues() + Keeps.clues() + Heights.clues(): o.append({"pic": "news", "x": q.x, "z": q.z, "name": str(q.get("l", "")), "over": true, "news": true})
+	o.append_array(asking())
 	o.append_array(Trade.shops())
 	for q in Play.S.pins: o.append({"pin": q.k, "x": q.x, "z": q.z, "name": "", "over": true, "of": q})
 	return o

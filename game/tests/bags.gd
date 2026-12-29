@@ -59,14 +59,24 @@ func try_hang() -> void:
 func try_screen() -> void:
 	UI.choices.bags = "right"
 	fill()
-	tap(KEY_B)
+	tap(KEY_TAB)
 	await secs(0.5)
 	var p := panel_()
-	want(UI.is_open() == "bag" and p.alone and not p.left.has_area() and p.pack.end.x > p.size.x - 40.0, "B: the bags alone, low at the right")
-	if main.args.has("pic"): await pic("b")
+	want(UI.is_open() == "bag" and not p.alone and p.left.has_area() and p.pack.end.x > p.size.x - 40.0, "Tab: himself, and the bags low at the right")
+	if main.args.has("pic"): await pic("tab")
 	tap(KEY_TAB)
 	await secs(0.4)
-	want(not p.alone and p.left.has_area(), "Tab brings himself to them")
+	want(UI.is_open() == "", "and Tab shuts it")
+	Play.S.seen["bench"] = 1
+	Play.S.did["mended:house"] = 1
+	tap(KEY_TAB)
+	await secs(0.4)
+	tap(KEY_B)
+	await secs(0.4)
+	want(UI.is_open() == "" and main.hands.build == (Play.at("house") >= 0), "B with the bag open: it shuts, and he builds if he has learnt it: %s" % main.hands.build)
+	main.building(false)
+	tap(KEY_TAB)
+	await secs(0.4)
 	p.turn_to("Gear")
 	await secs(0.6)
 	if main.args.has("pic"): await pic("gear")
@@ -130,9 +140,9 @@ func try_old() -> void:
 	p.turn_to("Stats")
 	await secs(0.3)
 	if main.args.has("pic"): await pic("old_stats")
-	tap(KEY_B)
+	tap(KEY_TAB)
 	await secs(0.3)
-	want(UI.is_open() == "", "B shuts it")
+	want(UI.is_open() == "", "Tab shuts it")
 	UI.choices.bags = "right"
 
 ## A save from before the bags, and one with them.

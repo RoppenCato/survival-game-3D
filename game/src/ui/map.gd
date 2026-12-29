@@ -75,7 +75,8 @@ func _lay_out() -> void:
 func enter(_id: Variant) -> void:
 	_lay_out()
 	mid = UiChart.here()
-	var goal: Dictionary = _id if _id is Dictionary else {}
+	_shown = _id if _id is String else ""      # opened from the log to see where a quest leads
+	var goal := Whither.of(_shown)
 	if _first or _under != Cave.inside(): zoom = 0.0 if Cave.inside() else 3.4
 	_first = false
 	_under = Cave.inside()
@@ -122,6 +123,7 @@ func step(dt: float) -> void:
 		mid = mid.lerp(_to, 1.0 - exp(-9.0 * dt))
 		if mid.distance_to(_to) < 0.1: _to = null
 	_aim()
+	_tell()
 
 func _aim() -> void:
 	var half := paper.size / 2.0 / zoom
@@ -229,27 +231,54 @@ func _paint_heads(c: Control) -> void:
 	UiLook.write(c, "%s, day %d" % [season, int(Play.S.day.n)], Vector2(m, b.position.y + 71.0), 19, UiLook.SOFT, UiLook.italic, 0.5)
 
 func _paint_over(c: Control) -> void:
+	_grounds = []
 	if _under: UiLook.put(c, "sign_cave", paper.spot(UiChart.way_out()), 1.2)
 	else:
+		var L := UiAreas.tracked()
+		if _shown and not Quests.tracked().has(_shown): L.append(UiAreas._one(_shown, 0))
+		for q: Dictionary in L: for a: Dictionary in q.areas: _ground(c, q, a)
 		UiSigns.draw(c, paper, UiSigns.living(), zoom)
-		_goal(c)
+		for g: Dictionary in _grounds: _boss(c, g)
 	var h := UiChart.here()
 	var at := paper.spot(h)
 	var way := UiChart.heading()
 	UiLook.put(c, "hero", at, 1.25, atan2(way.x, -way.y))
 
-## Where the quest he follows leads (whither.gd): a ring round it with the quest's name, in dashes where he has not been; beyond the edge a mark there.
-func _goal(c: Control) -> void:
-	var g := Whither.now()
-	if g.is_empty(): return
-	var s := paper.spot(Vector2(g.x, g.z))
-	var inside := Rect2(Vector2.ZERO, paper.size).grow(-30.0)
-	if not inside.has_point(s):
+var _shown := ""                     ## a quest looked up in the log, tracked or not
+var _grounds: Array = []             ## what is drawn of the quests' ground: {id, n, ready, line, at, r, over}
+
+## Never so small that it cannot be seen or pointed at.
+func _ground(c: Control, q: Dictionary, a: Dictionary) -> void:
+	var at := paper.spot(Vector2(a.x, a.z))
+	var b := a.duplicate()
+	b.r = maxf(a.r, 25.0 / zoom)
+	var line := PackedVector2Array()
+	for p in UiAreas.outline(b, q.id): line.append(paper.spot(p))
+	var g := {"id": q.id, "n": q.n, "ready": q.ready, "line": line, "at": at, "r": b.r * zoom, "x": a.x, "z": a.z}
+	_grounds.append(g)
+	if Rect2(Vector2.ZERO, paper.size).grow(g.r).has_point(at): UiAreas.wash(c, line, a.known, _over_it.has(q.id))
+
+func _boss(c: Control, g: Dictionary) -> void:
+	var inside := Rect2(Vector2.ZERO, paper.size).grow(-40.0)
+	if not inside.grow(g.r).has_point(g.at):
 		var m := inside.get_center()
-		var e := m + (s - m) * minf(inside.size.x / 2.0 / maxf(1.0, absf(s.x - m.x)), inside.size.y / 2.0 / maxf(1.0, absf(s.y - m.y)))
-		UiSigns.lozenge(c, e, 11.0)
+		var d: Vector2 = g.at - m
+		UiSigns.beyond(c, m + d * minf(inside.size.x / 2.0 / maxf(1.0, absf(d.x)), inside.size.y / 2.0 / maxf(1.0, absf(d.y))), d.normalized(), g.n, g.ready)
 		return
-	var r := maxf(24.0, g.r * zoom)
-	UiSigns.ring(c, s, r, g.known)
-	var title: String = UiLog.page(Quests.followed()).get("title", "")
-	UiLook.write(c, title, s + Vector2(0, r + 23.0), 21, Color("8a5a10"), UiLook.bold_italic, 0.5, 3.4, UiSigns.HALO)
+	if g.n == 0: UiLook.write(c, UiLog.page(g.id).title, g.at + Vector2(0, g.r + 23.0), 21, Color("8a5a10"), UiLook.bold_italic, 0.5, 3.4, UiSigns.HALO)
+	elif not g.ready or not UiChart.asking().any(func(q: Dictionary) -> bool: return q.w == "?" and Vector2(q.x - g.x, q.z - g.z).length() < 14.0): UiAreas.boss(c, g.at, g.n, g.ready)
+
+var _over_it: Array = []             ## the quests whose ground the pointer is on
+
+## A card by the pointer: who asks for something, or what the quest is whose ground this is and what it needs (Robin, 2026-12-29).
+func _tell() -> void:
+	_over_it = []
+	if _all or _under or _drag or UI.it == null: return
+	var p := UI.at - paper.position
+	if not Rect2(Vector2.ZERO, paper.size).has_point(p): return
+	for h: Array in UiSigns.hits:
+		if h[0].has_point(p):
+			UI.it.tip.show_for(h[1])
+			return
+	for g: Dictionary in _grounds: if not _over_it.has(g.id) and Geometry2D.is_point_in_polygon(p, g.line): _over_it.append(g.id)
+	if _over_it: UI.it.tip.show_for(UiAreas.card(_over_it))

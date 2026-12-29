@@ -37,6 +37,10 @@ func _ready() -> void:
 		q[0].visible = false
 		if q[0] != half: add_child(q[0])
 	ghost.add_child(half)
+	for i in 2:      # what goes, and what goes with it
+		var m := hint_mat.duplicate()
+		m.set_shader_parameter("tone", (hue(0.0) if i == 0 else Color("ffa23c")).srgb_to_linear())
+		gone_mat.append(m)
 	line_mat = hint_mat.duplicate()
 	line_mat.set_shader_parameter("tone", hue(0.0).srgb_to_linear())
 	line_mat.set_shader_parameter("much", 0.75)
@@ -113,6 +117,27 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		var deep := Build.depths(Transform3D(Basis(Vector3.UP, g.a), g.at()), g.k)
 		ghost.set_instance_shader_parameter("reach", Vector4(deep[0], deep[1], deep[2], deep[3]))
 
+var gone: Array[MeshInstance3D] = []          ## what he would take down (Builder.wreck), the piece itself first
+var gone_mat: Array[ShaderMaterial] = []
+const GONE := 60
+
+func show_gone(p: Build.Piece, with: Array[Build.Piece]) -> void:
+	var L: Array = [p] + with if p != null else []
+	for i in mini(L.size(), GONE):
+		if i == gone.size():
+			var m := MeshInstance3D.new()
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			gone.append(m)
+			add_child(m)
+		var q: Build.Piece = L[i]
+		var g := gone[i]
+		g.material_override = gone_mat[mini(i, 1)]
+		g.mesh = Build.shape_of(q.k, q.v)
+		g.transform = q.X * Fit.stretch(q.K)
+		_cut(g, q.K.cut)
+		g.set_instance_shader_parameter("reach", Vector4(q.deep[0], q.deep[1], q.deep[2], q.deep[3]) if q.k == "floorP" else Vector4(-1, -1, -1, -1))
+	for i in gone.size(): gone[i].visible = i < L.size()
+
 ## Nothing would hold it: a thin line from each of its lowest corners to where it would fall.
 func _hang(g: Snap.Ghost) -> void:
 	var L := PackedVector3Array()
@@ -157,6 +182,7 @@ var _pressed := Vector4(0, 0, 0, 1)
 
 func tick(dt: float) -> void:
 	time += dt
+	if gone.size() and gone[0].visible: for i in 2: gone_mat[i].set_shader_parameter("much", (0.50 if i == 0 else 0.30) + 0.10 * sin(time * 5.0))
 	_grass()
 	if to == null: return
 	if to.gap != null:

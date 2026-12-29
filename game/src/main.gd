@@ -334,7 +334,7 @@ func _button(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_UP: nearer(true)
 		MOUSE_BUTTON_WHEEL_DOWN: nearer(false)
 
-const PANEL_KEYS := {"bag": [KEY_TAB, KEY_B, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
+const PANEL_KEYS := {"bag": [KEY_TAB, KEY_E], "map": [KEY_M, KEY_E], "book": [KEY_L, KEY_E], "shop": [KEY_E, KEY_TAB], "ship": [KEY_E, KEY_TAB], "runes": [KEY_E]}
 const OPENS := {KEY_TAB: "bag", KEY_M: "map", KEY_L: "book"}
 
 func _pressed(e: InputEventKey) -> void:
@@ -372,7 +372,9 @@ func _pressed(e: InputEventKey) -> void:
 		elif c in [KEY_ENTER, KEY_KP_ENTER, KEY_F] and panel == "yard": UI.it.panels.yard.go_at_it()
 		elif c == KEY_TAB and panel == "bag" and UI.it.panels.bag.alone: UI.it.panels.bag.all_of_it()
 		elif c == KEY_ESCAPE or c in PANEL_KEYS.get(panel, []): UI.shut()
-		elif c == KEY_B and not panel in ["menu", "end", "arena", "yard", "raid"]: UI.open("bag", "bags")
+		elif c == KEY_B and panel in ["bag", "map", "book"]:      # straight to the building
+			UI.shut()
+			_to_build()
 		elif OPENS.has(c) and not panel in ["menu", "end", "arena", "yard", "raid"]: UI.open(OPENS[c])
 		elif roams():
 			match c:
@@ -410,9 +412,10 @@ func _deed(c: int) -> void:
 		KEY_R: _put_away()
 		KEY_V: Play.next_arrows()
 		KEY_T: _torch()
-		KEY_B: UI.open("bag", "bags")
-		KEY_F:
-			if not Cave.inside() and (Play.at("house") >= 0 or Grounds.gratis()) and not hero.get("fixed") and not hero.get("heavy"): building(true)
+		KEY_B: _to_build()
+
+func _to_build() -> void:
+	if not Cave.inside() and (Play.at("house") >= 0 or Grounds.gratis()) and not hero.down and not hero.get("fixed") and not hero.get("heavy"): building(true)
 
 ## E: what the prompt says. Held, he goes on gathering as he walks (Robin, 2026-12-28: instant).
 func use() -> void:
@@ -441,7 +444,7 @@ func _holding(dt: float) -> void:
 	holds = 0.0
 	a.hold.call()
 
-## H: a hint for the quest he follows, said once in the picture; it stays in the log.
+## H: a hint for the quest he tracked last, or the story's, said once in the picture; it stays in the log.
 func _hint() -> void:
 	var id := Quests.followed()
 	var h: String = Quests.hint(id) if id else ""

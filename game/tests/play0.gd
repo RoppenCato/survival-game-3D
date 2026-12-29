@@ -110,7 +110,7 @@ func _out() -> void:   # by the door
 
 func _stock(w: int, f: int) -> void:
 	if Play.count("wood") >= w and Play.count("fiber") >= f: return
-	if main.hands.build: tap(KEY_F)
+	if main.hands.build: tap(KEY_B)
 	if Play.count("wood") < w: await wood(w + 8)
 	if Play.count("fiber") < f: await gather("fiber", f + 9, ["grass", "bush"])
 
@@ -143,14 +143,14 @@ func _mend() -> void:
 		await step(4)
 		if not await use("Mend the wall"):
 			say("!! no prompt at gap %d but %s" % [m.i, label()])
-			tap(KEY_F)
+			tap(KEY_B)
 			await step(2)
 		await _see(m.x, m.y + 1.3, m.z)
 		if r == 0: await pic("gap")
 		click()
 		await step(8)
 		if not m.on: say("!! gap %d not mended" % m.i)
-		if main.hands.build: tap(KEY_F)
+		if main.hands.build: tap(KEY_B)
 		await step(3)
 	say("walls %d, left %s" % [Play.S.mend.size(), bag()])
 	await _roof()
@@ -171,7 +171,7 @@ func _roof() -> void:
 		await _stock(1 if roof else 0, 1)
 		var side: float = l.get("s", 1)
 		if absf(h().p.x - side * 8.5) > 1.6 or absf(h().p.z - l.z) > 2.5:
-			if main.hands.build: tap(KEY_F)
+			if main.hands.build: tap(KEY_B)
 			if h().p.x * side < 0.0: await go(0, 33, 1.5, 30.0)
 			await go(side * 8.5, l.z, 1.4, 30.0)
 		if not main.hands.build:
@@ -191,7 +191,7 @@ func _roof() -> void:
 		if Build.lacks().size() == left: say("!! not laid: %s at %.1f %.1f %.1f from %.1f %.1f" % [l.k, l.x, l.y, l.z, h().p.x, h().p.z])
 		n += 1
 	say("roof: %d pieces" % n)
-	if main.hands.build: tap(KEY_F)
+	if main.hands.build: tap(KEY_B)
 
 # ---- beasts ----
 

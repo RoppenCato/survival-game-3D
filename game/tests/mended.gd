@@ -132,7 +132,7 @@ func try_show() -> void:
 	await secs(0.8)
 	want(UI.is_open() == "map", "pressed, the map is open")
 	var m = UI.it.panels.map
-	var g := Whither.now()
+	var g := Whither.of("quest.sail-east")
 	var s: Vector2 = m.paper.spot(Vector2(g.x, g.z))
 	want(Rect2(Vector2.ZERO, m.paper.size).grow(-30).has_point(s), "and the place is in the picture, at %.0f, %.0f" % [s.x, s.y])
 	if main.args.has("pic"): await pic("show_map")

@@ -248,8 +248,8 @@ func raise(plan: Array, begun: Build.Piece = null) -> void:
 		if i == 0 and begun == null:
 			h().place(Vector3(q[1], Land.height(q[1], q[3] + 6.0), q[3] + 6.0), PI)
 			var p := await lay(q[0], Vector3(q[1], q[2], q[3]))
-			tap(KEY_F)      # away and up again: he stays where he was in the building
-			tap(KEY_F)
+			tap(KEY_B)      # away and up again: he stays where he was in the building
+			tap(KEY_B)
 			if p == null:
 				say("!! the first does not lie: " + told())
 				return

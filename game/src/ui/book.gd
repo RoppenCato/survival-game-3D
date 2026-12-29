@@ -18,6 +18,7 @@ var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _hint: Button
 var _follow: Button
+var _track: Button
 var _drop: Button
 var _sure := false            ## asked once whether he means to give it up
 var _show: UiSlate
@@ -43,9 +44,8 @@ func build() -> void:
 	_hint = button(self, "A hint", func():
 		if Quests.hint(_on.quests): Snd.say("page", 0.5, 1.2)
 		refresh())
-	_follow = button(self, "Show on the map", func():      # followed from now on, and there it is (Robin, 2026-12-29: the button did nothing one could see)
-		Quests.follow(_on.quests)
-		UI.open("map", Whither.of(_on.quests)), "Chip")
+	_track = button(self, "Track", func(): _track_it(_on.quests), "Chip")      # at the side of the screen and on both maps from now on (Robin, 2026-12-29)
+	_follow = button(self, "Show on the map", func(): UI.open("map", str(_on.quests)), "Chip")
 	_drop = button(self, "Give up", _give_up, "Chip")
 	_above = UiSlate.on(self, _paint_leaf)
 	resized.connect(_lay_out)
@@ -142,6 +142,10 @@ func _give_up() -> void:
 	_on.quests = ""
 	refresh()
 
+func _track_it(id: String) -> void:
+	if Quests.track(id, not Quests.tracked().has(id)): Snd.say("tap", 0.6, 1.2 if Quests.tracked().has(id) else 0.85)
+	refresh()
+
 func _look_at(id: String) -> void:
 	_sure = false
 	_on[_tab] = id
@@ -168,7 +172,9 @@ func refresh() -> void:
 	var p: Dictionary = UiLog.page(q.id) if _tab == "quests" and q != null else {}
 	var open: bool = not p.is_empty() and not p.done
 	_hint.visible = open and q.get("more_hints", false)
-	_follow.visible = open
+	_follow.visible = open and not (_sure and p.small)
+	_track.visible = open
+	if open: _track.text = "Untrack" if Quests.tracked().has(q.id) else "Track"
 	_drop.visible = open and p.small
 	_drop.text = "Give it up for good" if _sure else "Give up"
 	if open:
@@ -204,7 +210,13 @@ func _quest_row(id: String) -> void:
 	else:
 		var far := UiLog.how_far(p)
 		if far: r.draw.connect(func(): UiLook.write(r, far, Vector2(r.size.x - 34.0, r.size.y / 2.0 + 6.5), 19, UiLook.RUBRIC if far == "ready" else UiLook.SOFT, UiLook.bold_italic if far == "ready" else UiLook.bold, 1.0))
-		if Quests.followed() == id: r.draw.connect(func(): UiLook.put(r, "mark_flag", Vector2(r.size.x - 14.0, r.size.y / 2.0), 0.74))
+		var n := Quests.tracked().find(id) + 1
+		if n: r.draw.connect(func(): UiAreas.boss(r, Vector2(r.size.x - 15.0, r.size.y / 2.0), n, false, 0.78))
+	r.gui_input.connect(func(e: InputEvent):      # Shift and a press: tracked or no more, as in World of Warcraft
+		if p.done or not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and e.shift_pressed): return
+		r.accept_event()
+		_on.quests = id
+		_track_it.call_deferred(id))
 	r.pressed.connect(func():
 		Snd.say("tap", 0.6)
 		_look_at(id))
@@ -233,8 +245,11 @@ func _place_buttons() -> void:
 	var y := r.end.y - 78.0
 	var x := r.position.x + 48.0
 	_hint.position = Vector2(x, y)
-	_hint.size = Vector2(120, 46)
-	if _hint.visible: x += 134.0
+	_hint.size = Vector2(106, 46)
+	if _hint.visible: x += 118.0
+	_track.position = Vector2(x, y + 2.0)
+	_track.size = Vector2(98, 42)
+	x += 110.0
 	_follow.position = Vector2(x, y + 2.0)
 	_follow.size = Vector2(178, 42)
 	_drop.size = Vector2(174 if _sure else 100, 42)

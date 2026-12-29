@@ -8,27 +8,26 @@ const ISLE := Color("5a2a1c")      ## the islands stand in red-brown, as in an o
 
 static func living() -> Array: return UiChart.living()
 
+const CLOSE := 2.2                 ## from so near on each who asks stands where he is; farther off a village has one mark for all of them (Robin, 2026-12-29: "it should show as one exclamationmark")
+
+static var hits: Array = []        ## [where on the paper, what the card says of it], for the pointer (map.gd)
+
 static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> void:
 	var taken: Array[Rect2] = []
 	var inside := Rect2(Vector2.ZERO, paper.size).grow(-float(UiLook.spec("wyrm").band))      # within the frame
 	var k := clampf(0.72 + zoom * 0.10, 0.76, 1.15)
+	hits = []
 	# his own things and what he was told of come first, and are never left out
 	var tops := []
-	var out := []      # a ! or ? beyond the picture's edge stands on the edge, as on the small map
 	for q in his:
+		if q.has("w"): continue
 		var s := paper.spot(Vector2(q.x, q.z))
-		if q.has("w") and not inside.grow(-4.0).has_point(s):
-			var m := inside.get_center()
-			var half := inside.size / 2.0 - Vector2(38, 40)
-			var e := m + (s - m) * minf(half.x / maxf(1.0, absf(s.x - m.x)), half.y / maxf(1.0, absf(s.y - m.y)))
-			if not out.any(func(o: Array) -> bool: return o[1].distance_to(e) < 30.0): out.append([q, e, (s - e).normalized()])
-			taken.append(Rect2(e - Vector2(18, 20), Vector2(36, 40)))
-			continue
 		if not inside.grow(30.0).has_point(s) or q.has("ware") and zoom < 1.2: continue
-		var big := UiLook.measure("mark_" + q.pin) * 0.9 if q.has("pin") else Vector2(26, 34) if q.has("w") else Vector2(30, 30) if q.has("ware") else UiLook.measure("sign_" + q.pic) * k
-		var r := Rect2(s - Vector2(big.x / 2.0, big.y * (0.5 if q.has("pin") or q.has("w") or q.has("ware") else 0.8)), big)
+		var big := UiLook.measure("mark_" + q.pin) * 0.9 if q.has("pin") else Vector2(30, 30) if q.has("ware") else UiLook.measure("sign_" + q.pic) * k
+		var r := Rect2(s - Vector2(big.x / 2.0, big.y * (0.5 if q.has("pin") or q.has("ware") or q.has("news") else 0.8)), big)
 		taken.append(r)
 		tops.append([q, s, r])
+		if q.has("news"): hits.append([r, {"name": q.name if q.name else "Something out there", "sub": "You have been told of it." if q.name else "Seen from a high place. Nobody has told you what it is."}])
 	var shown := []
 	for p in UiChart.places:
 		if zoom < p.from or not UiChart.seen(p.x, p.z): continue
@@ -44,41 +43,66 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 			UiLook.put(c, "sign_" + p.pic, s - Vector2(0, big.y * 0.3), k)
 			taken.append(r)
 		shown.append([p, r])
+	var asks := _asks(his.filter(func(q: Dictionary) -> bool: return q.has("w")), paper, inside, zoom, shown)
+	for q: Array in asks: taken.append(q[2])
 	shown.sort_custom(func(a, b): return a[0].rank > b[0].rank)
 	for q in shown:
 		if q[0].name and (q[0].rank >= 3 or zoom > 0.62): _name(c, q[0].name, q[1], int((27 if q[0].rank >= 3 else 22) * clampf(0.80 + zoom * 0.10, 0.84, 1.10)), taken, inside)
 	for t in tops:
 		var q: Dictionary = t[0]
 		if q.has("pin"): UiLook.put(c, "mark_" + q.pin, t[1], 0.9)
-		elif q.has("w"): UiLook.write(c, q.w, t[1] + Vector2(0, 11), 36, Color("b8402c") if q.get("clue") else Color("e0a02c"), UiLook.bold, 0.5, 3.4, Color("fbf0d2") if q.get("clue") else Color("2a180c"))
+		elif q.has("news"): UiLook.put(c, "sign_news", t[1], k)
 		elif q.has("ware"):
 			shop(c, q.ware, t[1], 14.0)
 			_name(c, q.name, t[2], 19, taken, inside)
 		else:
 			UiLook.put(c, "sign_" + q.pic, t[1] - Vector2(0, t[2].size.y * 0.3), k)
 			if q.name: _name(c, q.name, t[2], 23, taken, inside)
-	for o in out:
-		var d: Vector2 = o[2]
-		var ink := Color("fbf0d2") if o[0].get("clue") else Color("2a180c")
-		var fill := Color("b8402c") if o[0].get("clue") else Color("e0a02c")
-		var tip: Vector2 = o[1] + d * 29.0
-		var side := d.orthogonal() * 7.0
-		c.draw_colored_polygon(PackedVector2Array([tip + d * 3.5, tip - d * 11.5 + side * 1.5, tip - d * 11.5 - side * 1.5]), ink)
-		c.draw_colored_polygon(PackedVector2Array([tip, tip - d * 9.0 + side, tip - d * 9.0 - side]), fill)
-		UiLook.write(c, o[0].w, o[1] + Vector2(0, 10), 32, fill, UiLook.bold, 0.5, 3.4, ink)
+	for q: Array in asks:
+		UiLook.put(c, "quest_new" if q[0] == "!" else "quest_done", q[1], 0.92)
+		var words := "has something to ask" if q[0] == "!" else "waits to hear from you"
+		var who: Array = q[3]
+		hits.append([q[2], {"name": who[0], "sub": words.capitalize().left(1) + words.substr(1) + "."} if who.size() == 1 else {"name": q[4] if q[4] else who[0], "lines": who.map(func(n: String) -> Array: return ["%s %s" % [n, words], UiLook.INK])}])
 	_isles(c, paper, zoom, taken, inside)
 
-## The place a quest leads to: a ring of gold with a dark edge, whole where he has been, in dashes where it is only somewhere there.
-static func ring(c: Control, at: Vector2, r: float, whole: bool, k := 1.0) -> void:
-	for q: Array in [[6.0 * k, Color("2a180c", 0.72)], [3.2 * k, Color("eeb23a")]]:
-		if whole: c.draw_arc(at, r, 0.0, TAU, 56, q[1], q[0], true)
+## The marks of those who ask or wait, as they stand on the paper: [! or ?, where, its place, their names, the village]. Far off all of a village have one of each kind over its sign.
+static func _asks(L: Array, paper: UiChart.Paper, inside: Rect2, zoom: float, shown: Array) -> Array:
+	var o := []
+	var by := {}
+	for q: Dictionary in L:
+		var key: String = "%s%d" % [q.w, q.v] if zoom < CLOSE and q.v >= 0 else ""
+		if key and by.has(key):
+			by[key][3].append(q.who)
+			continue
+		var at := paper.spot(Vector2(q.x, q.z))
+		var title := ""
+		if key:
+			for v: Dictionary in Village.places: if int(v.i) == q.v:
+				at = paper.spot(Vector2(v.x, v.z)) - Vector2(0, 8)
+				title = v.name
+				for p: Array in shown: if p[0].name == v.name: at = Vector2(p[1].get_center().x, p[1].position.y - 10.0) if zoom <= 1.35 else p[1].get_center()
+			if by.has(("?" if q.w == "!" else "!") + str(q.v)):      # both kinds: side by side
+				var other: Array = by[("?" if q.w == "!" else "!") + str(q.v)]
+				other[1].x -= 11.0
+				at.x += 11.0
 		else:
-			var n := maxi(7, int(r * TAU / (24.0 * k)))
-			for i in n: c.draw_arc(at, r, TAU * i / n, TAU * (i + 0.58) / n, 7, q[1], q[0], true)
+			var near := o.filter(func(a: Array) -> bool: return a[0] == q.w and a[4] == "" and a[1].distance_to(at) < 24.0)      # two who stand together
+			if near:
+				near[0][3].append(q.who)
+				continue
+		var one := [q.w, at, Rect2(), [q.who], title]
+		if key: by[key] = one
+		o.append(one)
+	for a: Array in o: a[2] = Rect2(a[1] - Vector2(12, 18), Vector2(24, 36))
+	return o.filter(func(a: Array) -> bool: return inside.grow(8.0).has_point(a[1]))
 
-static func lozenge(c: Control, at: Vector2, r: float) -> void:
-	for q: Array in [[r + 2.6, Color("2a180c")], [r, Color("eeb23a")], [r * 0.45, Color("7a4a12")]]:
-		c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0], 0), at + Vector2(0, q[0]), at + Vector2(-q[0], 0)]), q[1])
+## Beyond the paper's edge, or the small map's: a point on a gilded boss with the quest's number, turned to where it lies.
+static func beyond(c: Control, at: Vector2, d: Vector2, n: int, ready: bool, k := 1.0) -> void:
+	var tip := at + d * 21.0 * k
+	var side := d.orthogonal() * 7.0 * k
+	c.draw_colored_polygon(PackedVector2Array([tip + d * 3.0 * k, tip - d * 11.0 * k + side * 1.5, tip - d * 11.0 * k - side * 1.5]), Color("2a180c"))
+	c.draw_colored_polygon(PackedVector2Array([tip, tip - d * 9.0 * k + side, tip - d * 9.0 * k - side]), Color("eeb23a"))
+	UiAreas.boss(c, at, n, ready, k)
 
 ## A merchant's door: what he deals in, on a small disc of parchment.
 static func shop(c: Control, ware: String, at: Vector2, r: float) -> void:

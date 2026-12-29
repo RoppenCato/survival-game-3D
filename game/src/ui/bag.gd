@@ -35,7 +35,7 @@ const SIDES := {"hood": [0, 0, "head"], "tunic": [0, 1, "chest"], "trousers": [0
 
 var chest := ""             ## the chest's name in the save, or ""
 var hearth := ""            ## the fire he cooks at: the bag and the cooking board alone
-var alone := false          ## the bags and nothing else (B)
+var alone := false          ## the bags and nothing else: what stood beside them has gone
 var held := {}              ## {k, i, it, n}: what is on the pointer; it lies in its place until it is laid down
 var _pressed := false       ## the button that took it up is still down
 var _from := Vector2.ZERO
@@ -76,13 +76,13 @@ static func beside() -> bool: return UI.choices.bags == "right" or cramped
 static var cramped := false      ## the old way was chosen, but the glass is too narrow for all he has hung on
 var covers := false              ## his bags reach up where the small map is (it steps aside: src/ui/mini.gd)
 
-## id: a chest's name; "fire:" and a fire's; "bags" his bags alone; "make" the making (at a bench); else himself, or the making if there is a bench at hand.
+## id: a chest's name; "fire:" and a fire's; "make" the making (at a bench); else himself, or the making if there is a bench at hand.
 func enter(id: Variant) -> void:
 	var what := str(id) if id else ""
 	cramped = false
 	hearth = what.trim_prefix("fire:") if what.begins_with("fire:") else ""
-	alone = what == "bags" and beside()
-	chest = what if what and not hearth and not what in ["bags", "make"] else ""
+	alone = false
+	chest = what if what and not hearth and what != "make" else ""
 	making.hearth = hearth
 	if hearth or beside() and page == "Stats" or not beside() and page == "Making": page = "Gear"
 	_by = _at_hand()
@@ -100,7 +100,7 @@ func leave() -> void:
 	man.sleep()
 	making.leave()
 
-## B with himself open, and Tab with the bags alone: the great board comes to them.
+## Tab with the bags alone: the great board comes to them.
 func all_of_it() -> void:
 	alone = false
 	_lay_out()

@@ -187,7 +187,7 @@ func _walls() -> void:
 		click()
 		await secs(0.5)
 		if r == 0: await eye("mended")
-		if main.hands.build: tap(KEY_F)
+		if main.hands.build: tap(KEY_B)
 		await step(3)
 
 func leg_roof() -> void:

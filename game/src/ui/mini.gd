@@ -1,7 +1,7 @@
 class_name UiMini
 extends Control
 ## The small map in its rim of oak in the corner: the land round him, turning with him or with north up; the way to a quest at the rim; the season and the hour on two
-## small discs; the wind's vane. No quest's text under it (Robin, 2026-12-29); where the one he follows leads is a ring, or a mark at the rim.
+## small discs; the wind's vane. Of quests only those he tracks (Robin, 2026-12-29: "The minimap should only show quests that are tracked"): the ground each leads to with its number, or that number at the rim.
 
 const R := 92.0              ## of the picture
 const RIM := 110.0
@@ -10,7 +10,6 @@ const ZOOMS := [0.9, 1.4, 2.2, 3.2, 4.6]      ## how many units a metre is; whic
 var paper: UiChart.Paper
 var _zoom := 3.2
 var _top: UiSlate
-const NEAR := 120.0          ## a small quest somebody would ask for shows on the rim only from so many metres; on the big map always
 var _up := Vector2(0, -1)
 var _pressed := [0.0, 0.0]        ## the studs - and + light up for a moment when their key is pressed
 
@@ -99,28 +98,23 @@ func _paint(c: Control) -> void:
 	var under := Cave.inside()
 	var out := _turn(UiChart.way_out() - here) * _zoom      # in the cave nothing of the world above but the way back to it
 	if under and out.length() < R - 11.0: UiLook.put(c, "sign_cave", m + out, 0.75)
+	_areas(c, m, here, under)
 	for p in [] if under else UiChart.places:
 		if p.pic == "" or not UiChart.seen(p.x, p.z): continue
 		var s := _turn(Vector2(p.x, p.z) - here) * _zoom
 		if s.length() < R - 9.0 and not (p.rank >= 3 and _zoom > 1.35): UiLook.put(c, "sign_" + p.pic, m + s, 0.62)
 	for q in [] if under else UiChart.living():
+		if q.has("w"): continue
 		var s := _turn(Vector2(q.x, q.z) - here) * _zoom
 		var off := s.length() > R - 11.0
-		if off and q.get("small") and q.w == "!" and Vector2(q.x, q.z).distance_to(here) > NEAR: continue      # nine of them stood round the rim (Wayne, QA)
-		if off and q.has("w") or off and q.has("pin"):
+		if off and q.has("pin"):
 			edge.append([q, s.normalized()])
 			continue
 		if off: continue
 		if q.has("pin"): UiLook.put(c, "mark_" + q.pin, m + s, 0.62)
-		elif q.has("w"): _sign(c, q, m + s, 25)
 		elif q.has("ware"): UiSigns.shop(c, q.ware, m + s, 10.0)
 		else: UiLook.put(c, "sign_" + q.pic, m + s, 0.66)
-	var goal := Whither.now()      # where the quest he follows leads; another mark at the same place on the rim says enough
-	if goal and (not under or Vector2(goal.x, goal.z).distance_to(here) < 400.0):
-		var s := _turn(Vector2(goal.x, goal.z) - here) * _zoom
-		if s.length() < R - 12.0: UiSigns.ring(c, m + s, clampf(goal.r * _zoom, 11.0, R * 0.5), goal.known, 0.72)
-		elif s.length() < goal.r * _zoom: pass      # he is within it
-		elif not edge.any(func(e: Array) -> bool: return e[1].dot(s.normalized()) > 0.985): edge.append([{"goal": true}, s.normalized()])
+	for q: Dictionary in _grounds: if q.inside and q.s.length() > 15.0: UiAreas.boss(c, m + q.s, q.n, q.ready, 0.72)
 	if Runes.on("keenEye"):
 		for b in Beasts.list:
 			if not b.alive or b.K.has("man") and Runes.step("keenEye") < 2 or b.d > Runes.num("keenEye", "far"): continue
@@ -138,17 +132,64 @@ func _paint(c: Control) -> void:
 	_year(c, m + Vector2.from_angle(0.80 * PI) * (RIM + 5.0))
 	_hour(c, m + Vector2.from_angle(0.20 * PI) * (RIM + 5.0))
 	for q in edge:
-		if q[0].has("goal"): UiSigns.lozenge(c, m + q[1] * (RIM - 10.0), 8.0)
-		elif q[0].has("w"): _sign(c, q[0], m + q[1] * (RIM - 10.0), 27)
-		else: UiLook.put(c, "mark_" + q[0].pin, m + q[1] * (RIM - 10.0), 0.55)
+		UiLook.put(c, "mark_" + q[0].pin, m + q[1] * (RIM - 10.0), 0.55)
+	for q: Dictionary in _beyond(): UiSigns.beyond(c, m + q.at * (R - 13.0 if _taken(q.turn) else RIM - 9.0), q.to, q.n, q.ready, 0.62 if q.ready else 0.74)
 	var over := _on_stud(UI.at) if UI.pointing() else -1
 	for i in 2:
 		var end: bool = _near() == (0 if i == 0 else ZOOMS.size() - 1)      # no farther, no nearer: it stands faint
 		UiLook.put(c, ["stud_minus", "stud_plus"][i] + ("_over" if over == i or _pressed[i] > 0.0 else ""), _stud(i), 1.0, 0.0, Color(1, 1, 1, 0.55 if end else 1.0))
 
-func _sign(c: Control, q: Dictionary, at: Vector2, big: int) -> void:
-	if q.get("clue"): UiLook.write(c, q.w, at + Vector2(0, big * 0.32), big, Color("c04a34"), UiLook.bold, 0.5, 3.0, Color("fbf0d2"))
-	else: UiLook.write(c, q.w, at + Vector2(0, big * 0.32), big, Color("f4c94e"), UiLook.bold, 0.5, 3.0, Color("2a180c"))
+var _grounds: Array = []          ## of the quests he tracks: {n, ready, s: where from the middle, to: which way, inside: on the map, within: he stands on it}
+
+## What lies beyond the round: of each quest its nearest ground, if none of it is in sight; two that lie the same way stand beside each other on the rim, each pointing its own way.
+func _beyond() -> Array:
+	var by := {}
+	for q: Dictionary in _grounds:
+		if q.inside or q.within: by[q.n] = null
+		elif not by.has(q.n) or by[q.n] != null and q.s.length() < by[q.n].s.length(): by[q.n] = q
+	var o: Array = by.values().filter(func(q: Variant) -> bool: return q != null)
+	for q: Dictionary in o: q.turn = q.to.angle()
+	o.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.turn < b.turn)
+	for pass_ in 14:
+		for i in o.size() if o.size() > 1 else 0:
+			var a: Dictionary = o[i]
+			var b: Dictionary = o[(i + 1) % o.size()]
+			var short: float = ROOM - (b.turn - a.turn + (TAU if i == o.size() - 1 else 0.0))
+			if short <= 0.0: continue
+			a.turn -= short / 2.0
+			b.turn += short / 2.0
+	for q: Dictionary in o: q.at = Vector2.from_angle(q.turn)
+	return o
+
+## Whether the year's disc, the hour's or a stud stands on the rim that way: a mark is then drawn a little further in, and points as truly.
+func _taken(a: float) -> bool:
+	for q: Array in [[0.80, 0.34], [0.20, 0.34], [0.62, 0.20], [0.38, 0.20]]: if absf(angle_difference(q[0] * PI, a)) < q[1]: return true
+	return false
+
+const ROOM := 0.27               ## so far from each other at least, in radians
+
+## The ground of what he tracks, as far as the round shows it.
+func _areas(c: Control, m: Vector2, here: Vector2, under: bool) -> void:
+	_grounds = []
+	for q: Dictionary in UiAreas.tracked():
+		for a: Dictionary in q.areas:
+			var at := Vector2(a.x, a.z)
+			if under and at.distance_to(here) > 400.0: continue
+			var s := _turn(at - here) * _zoom
+			var b := a.duplicate()
+			b.r = maxf(a.r, 12.0 / _zoom)
+			_grounds.append({"n": q.n, "ready": q.ready, "s": s, "to": s.normalized(), "inside": s.length() < R - 14.0, "within": s.length() < b.r * _zoom})
+			if s.length() > R + b.r * _zoom: continue
+			var line := PackedVector2Array()
+			for p in UiAreas.outline(b, q.id): line.append(m + _turn(p - here) * _zoom)
+			if _round.is_empty() or _round_at != m:
+				_round_at = m
+				_round = PackedVector2Array()
+				for i in 64: _round.append(m + Vector2.from_angle(TAU * i / 64.0) * (R - 3.0))
+			UiAreas.wash(c, line, a.known, false, 0.8, _round, 0.45 if _grounds[-1].within else 1.0)
+
+var _round := PackedVector2Array()
+var _round_at := Vector2.ZERO
 
 func _vane(c: Control, m: Vector2) -> void:
 	var w := _turn(_wind())
