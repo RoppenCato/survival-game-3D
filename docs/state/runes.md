@@ -17,6 +17,8 @@ number is a first setting, measured by script.
 
 `fight.gd`, `foe.gd`, `beasts.gd` and `hero.gd` ask in one line each (`RuneMoves.heavy()`, `guard()`, `dash()`, `shot()`, `strikes()`; `RuneGifts.landed()` and so on). Nothing here has a `_process`.
 
+Pictures: `docs/pictures/2026-12-29/runes.jpg` (the board), `runes-moves.jpg`, `runes-north-road.jpg`.
+
 ## The shape: eight places in him, one rune in each
 
 - **Four moves:** the heavy blow (left mouse held), the guard's blow (right, then left: the bash, or the kick without a shield), the dash (Q), the shot and the throw (bow, crossbow, spear, throwing axe).
@@ -131,6 +133,7 @@ number is a first setting, measured by script.
 - E "Lift the top stone": both hands up, the stone in to his breast and down against the cairn's foot, its sign toward him. E "Give it your blood" (as much as waking costs): the sign fills, a gust goes out, the northern
   lights come down to the stone as a band, stand on it and go into him; the rune is his (`Runes.give("north")`, `Play.did("rune:world")`). E "Lay the stone back". It waits for him at each step; if he goes from it, the
   stone lies where it lay. Nothing of it is a rite: no storm, no music, no other people.
+- Played through on Vardey itself (`water=north bot=runes_cairn only=cairn`) and at a mark set by hand at home.
 - If the water has northern lights of its own (`aurora.gd`), they flare up with it at night.
 - **The North Road** (`rune_road.gd`): a floor that is only under him, asked by `Hero` as a deck is. It rises or sinks by the way he looks for every metre he goes, bears him 4, 7 or 10 seconds, catches him in a fall and lifts him
   out of the sea, but no further out than a swimmer goes. Q lets it go. He fights, leaps and turns on it as on the ground.
