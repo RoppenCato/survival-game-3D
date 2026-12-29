@@ -876,7 +876,7 @@ static func _breaks(s: Stone, from: Vector3) -> void:
 	Bits.burst("spark", s.at + Vector3(0, 1.2, 0), 46, 0.8, 1.6)
 	for i in 4:      # stone dust, thrown out to all sides and not in one bank before everything
 		var a := i * 1.57 + randf()
-		Dust.puff(s.at + Vector3(sin(a) * 0.3, 0.3 + i * 0.35, cos(a) * 0.3), Vector3(sin(a) * 2.2, 0.8, cos(a) * 2.2), 1.15, false, 0.42)
+		Dust.puff(s.at + Vector3(sin(a) * 0.3, 0.3 + i * 0.35, cos(a) * 0.3), Vector3(sin(a) * 2.4, 2.0, cos(a) * 2.4), 1.15, false, 0.42)
 	Snd.at("stone_shatter", s.at + Vector3(0, 0.8, 0), 1.1)
 	if s.solid: Things.drop_solid(s.solid)
 	s.solid = [s.at.x, s.at.z, 0.42, s.at.y + 0.5, s.at.y - 1.0, "rune", 0]

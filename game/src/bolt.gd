@@ -253,7 +253,7 @@ static func tick(dt: float) -> float:
 			s.sparks.set_instance_shader_parameter("t", s.t - LEAD)
 		var i := 0
 		for q: Array in s.beats: if s.t >= q[0]: i += 1
-		var cool := clampf((s.t - s.end) / 0.8, 0.0, 1.0)
+		var cool := clampf((s.t - s.end) / 0.6, 0.0, 1.0)
 		s.m.visible = cool < 1.0
 		s.m.set_instance_shader_parameter("st", Vector4(clampf(s.t / LEAD, 0.0, 1.0), b if i else 0.0, float(i), cool))
 		if s.near and s.t > s.end: after = maxf(after, s.k * exp(-maxf(0.0, s.t - s.end - 0.22) / 0.40) * smoothstep(0.0, 0.10, s.t - s.end))

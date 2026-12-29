@@ -35,8 +35,9 @@ void fragment(){
     float thin=1.-smoothstep(2.,5.,v.z), core=1.-smoothstep(mix(.60,.10,thin),1.,s); core*=core*(3.-2.*core)*.35+.65;
     vec3 lit=mix(vec3(.62,.58,1.25),vec3(1.45,1.45,1.55),smoothstep(.15,.75,core))*core*(.30+.70*b)*live;
     vec3 led=vec3(.60,.58,1.05)*core*(.22+.9*exp(-(y-front)*22.));
-    float n=texture(uN,vec2(y*7.,deep*.13)).r*.6+texture(uN,vec2(y*31.,deep*.21+.3)).g*.4, bead=smoothstep(.20+.36*st.w,.62+.30*st.w,n);
-    vec3 cools=mix(vec3(.66,.60,1.20),vec3(.80,.22,.10),smoothstep(.12,.70,st.w))*core*mix(1.,bead,smoothstep(0.,.25,st.w))*pow(1.-st.w,1.5);
+    /* it goes out in lumps, long and short, each at its own pace: the hot ones last, and none has an edge */
+    float e=y+(texture(uN,vec2(y*.9,.37)).r-.5)*.30, n=texture(uN,vec2(e*1.7,deep*.13+.11)).r*.62+texture(uN,vec2(e*5.3,deep*.21+.3)).g*.38;
+    vec3 cools=mix(vec3(.66,.60,1.20),vec3(.80,.22,.10),smoothstep(.12,.70,st.w))*core*pow(1.-st.w,mix(9.,1.3,smoothstep(.36,.62,n)));
     c=(lit+led*lead)*forks+cools*cold*(1.-live)*(deep<.5?1.:.12); c*=v.w*smoothstep(1.,.93,y);
   }else if(kind<2.5){
     if(y<front-.0005||live<.5&&(cold<.5||kind>1.5||deep>.5)) discard;
