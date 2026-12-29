@@ -107,6 +107,24 @@
      "home": "merchant"
     }
    ]
+  ],
+  "1": [
+   [
+    "Hild",
+    "weaver",
+    true,
+    {
+     "home": "loom"
+    }
+   ],
+   [
+    "Grim",
+    "farmer",
+    false,
+    {
+     "home": "north"
+    }
+   ]
   ]
  },
  "name": "The Trial",

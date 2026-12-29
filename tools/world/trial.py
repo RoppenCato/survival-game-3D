@@ -47,6 +47,17 @@ p.sound('harbour', -22, 160, 30).sound('market', -6, 8)
 for q in (('Una', 'smith', True, 'smiths'), ('Bjarni', 'farmer', False, 'hall'), ('Tora', 'weaver', True, 'weaver'), ('Leif', 'merchant', False, 'merchant'), ('Ivar', 'fisher', False, 'fisher'), ('Runa', 'fisher', True, 'fisher'),
           ('Odd', 'elder', False, 'hall'), ('Disa', 'farmer', True, 'hall'), ('Skarde', 'farmer', False, 'smiths'), ('Marta', 'merchant', True, 'merchant')): p.folk(q[0], q[1], q[2], home=q[3])
 
+# a corner of the snow town, by the lake: houses of a kit, a roof over the lane between them
+i.level([(166, -108), (204, -112), (208, -62), (168, -58)], edge=8)
+q = i.place('Kaldvik', 'hamlet', 186, -84, r=40)
+q.hearth(174, -70)
+for k, n in enumerate(('cold_lane_mouth', 'cold_lane_1', 'cold_lane_2', 'cold_lane_3')): q.house(n, 187, -72.8 - (0 if k == 0 else 3.2 + (k - 1) * 4), 0, y=i.y(187, -82), edge=2)
+q.house('cold_home', 194, -78, 270, y=i.y(187, -82), name='north')
+q.house('cold_weaver', 180, -80, 90, y=i.y(187, -82), name='loom')
+q.house('cold_smithy', 194.5, -88, 270, y=i.y(187, -82))
+i.paint('snow', (186, -84, 26), 6).road([(187, -66), (187, -92)], 4, 'planks')
+q.folk('Hild', 'weaver', True, home='loom').folk('Grim', 'farmer', home='north')
+
 # what grows
 i.wood([(-215, 60), (-190, -60), (-120, -110), (-90, -40), (-120, 10), (-170, 20)], 'mixed', 1.1)
 i.wood((165, 85, 42), 'leaf')

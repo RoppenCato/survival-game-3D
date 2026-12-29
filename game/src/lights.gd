@@ -112,7 +112,7 @@ func _sources() -> void:
 		source(Vector3(0, 4.5, 12), 1.0, 9.0).under = true
 	for f: Dictionary in Village.fires:
 		if f.get("big"): source(Vector3(f.x, f.y + 0.95, f.z), 7.0, 29.0, FIRE, 0.12).fall = 1.08
-		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), 1.5 if f.size > 0.5 else 1.0, 9.5, HEARTH, 0.75)
+		else: source(Vector3(f.x, f.y + f.high + 0.55, f.z), f.get("e", 1.5 if f.size > 0.5 else 1.0), f.get("reach", 9.5), HEARTH, 0.75)
 	for i in Things.count("lanternWall"):
 		var l: Transform3D = Things.thing("lanternWall", i).at
 		source(l * Vector3(0, -0.2, 0.5), 1.6, 11.0, OIL, 0.0)
@@ -126,7 +126,13 @@ func _sources() -> void:
 	for s: Source in [_brand, _lantern, _day, _sill]:
 		s.under = true
 		s.on = false
-	for f: Dictionary in Village.lamps: source(Vector3(f.x, f.y + 0.10, f.z), 0.55, 6.0, OIL, 0.7)
+	for f: Dictionary in Village.lamps:
+		var s := source(Vector3(f.x, f.y + 0.10, f.z), f.get("e", 0.55), f.get("reach", 6.0), HEARTH if f.get("warm") else OIL, 0.7)
+		if f.has("under"): s.under = f.under
+	for f: Dictionary in Data.home().get("panes", []):      # the windows of the houses that come whole shine by themselves (tools/world/buildings.py, of_kit); here is their light on the ground
+		var s := source(Vector3(f.x + sin(f.a) * 1.6, f.y - 0.45, f.z + cos(f.a) * 1.6), 0.8, 7.0, OIL, 0.0)
+		s.under = false
+		s.pane = true
 
 ## Of an evening a skin is hung in the windows of the houses folk live in, and the hearth shines through it: warm squares seen from far off, each with its own light on the ground before it (mine).
 func _panes() -> void:

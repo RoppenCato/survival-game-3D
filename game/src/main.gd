@@ -377,6 +377,7 @@ func _deed(c: int) -> void:
 		KEY_ENTER: Arena.again()
 		KEY_H: Quests.hint(Quests.followed())
 		KEY_R: _put_away()
+		KEY_V: Play.next_arrows()
 		KEY_T: _torch()
 		KEY_B:
 			if not Cave.inside() and (Play.at("house") >= 0 or Grounds.gratis()) and not hero.get("fixed") and not hero.get("heavy"): building(true)

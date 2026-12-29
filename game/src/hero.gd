@@ -253,7 +253,7 @@ func give(where: String, model: Variant) -> void:
 	var m := fig.hold(where, n)
 	if m: held[where] = m
 	else: held.erase(where)
-	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze") or n == "morningStar"):   # what is heavy at its end hangs by its head, the haft down
+	if m and where == "hip" and (n.containsn("axe") or n.containsn("pick") or n.containsn("cudgel") or n.containsn("adze") or n.containsn("mace") or n == "morningStar"):   # what is heavy at its end hangs by its head, the haft down
 		m.rotation.x = PI
 		m.position.y = (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03
 	if where == "hip": fig.parts.loop.visible = n != ""

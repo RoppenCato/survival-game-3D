@@ -8,7 +8,8 @@ extends Control
 
 const W := 640.0
 var LIST := 246.0           ## how wide the list is
-const PLACES := [["", "By hand", "", "Made by hand"], ["bench", "At a workbench", "Needs a workbench", "Made at a workbench"], ["fire", "Over a fire", "Needs a fire", "Cooked over a fire"], ["loom", "On the loom", "Needs a loom", "Woven on a loom"]]
+const PLACES := [["", "By hand", "", "Made by hand"], ["bench", "At a workbench", "Needs a workbench", "Made at a workbench"], ["fire", "Over a fire", "Needs a fire", "Cooked over a fire"], ["loom", "On the loom", "Needs a loom", "Woven on a loom"],
+	["clamp", "In the charcoal clamp", "Needs a charcoal clamp", "Burnt in a clamp"], ["furnace", "In the furnace", "Needs a furnace", "Smelted in a furnace"], ["anvil", "At the anvil", "Needs an anvil", "Forged at an anvil"]]
 const FOOT := 40.0          ## how high the line with the tick box is
 
 static var chosen := ""

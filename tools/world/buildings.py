@@ -138,3 +138,63 @@ def make(q, stock):
                 o[to].append({**{a: b for a, b in e.items() if a not in ('dx', 'dz', 'da')}, 'x': x + u, 'z': z + v, 'a': float(np.radians(turn) + e['da'])})
     if not o['doors']: o['door'], o['leaf'] = dict(x=0., z=d / 2, y=y0), -1
     return o
+
+
+# ---------------------------------------------------------------- the kits: houses that come with their own plain data (assets/models/<kit>_buildings.json)
+
+ID = {'hall': 'longhouse', 'longhouse': 'longhouse', 'smithy': 'smithy', 'store': 'store', 'market': 'lane', 'lane': 'lane', 'way': 'lane'}
+WHAT = {'smithy': 'smith', 'weaver': 'weaver'}
+
+def kits():
+    """Every building of the kits by its name. A kit's file says of each: shapes, size, floor, doors, fires, smokes, shafts, panes, lamps, beds, seats, walls, solids, slabs, things, rooms, roof
+    (tools/sculpt/cold_town.py writes them so); all measured from its middle, its first door to the south."""
+    import glob, json, os
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models')
+    out = {}
+    for f in sorted(glob.glob(here + '/*_buildings.json')): out.update({n: q for n, q in json.load(open(f, encoding='utf8')).items() if q.get('shapes')})      # the city's are written another way (south_kit.py)
+    return out
+
+
+def of_kit(name, q, stock):
+    """A building of a kit as the houses of home water are kept."""
+    o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use', 'panes', 'doors', 'roofs')}
+    words = name.split('_')[1:]
+    w, d = q.get('size') or (1., 1.)
+    y0 = q.get('floor') or 0.
+    o.update(id=q.get('id') or next((ID[k] for k in words if k in ID), 'house'), what=q.get('what') or next((WHAT[k] for k in words if k in WHAT), ''), w=float(w), d=float(d), m=1., big=float(w * d > 100), floor=y0 > 0, win=[[p['at'][0], p['at'][2]] for p in q.get('panes', [])])
+    for n in q['shapes']: o['things'].append(_row(n, 0, 0, 0))
+    for p in q.get('doors', []):
+        x, y, z = p['at']
+        e = dict(x=x, z=z, y=y, a=p['yaw'], leaf=-1)
+        if p.get('leaf'):
+            long, tall = (stock.box(p['leaf'])[k] for k in (1, 5))
+            b, s = p['yaw'] + SWING, (p['w'] + .06) / long
+            e['leaf'] = len(o['things'])
+            o['things'].append([p['leaf'], np.cos(b) * s, 0, -np.sin(b) * s, 0, (p['h'] + .06) / tall, 0, np.sin(b), 0, np.cos(b), *p['hinge'], 1, 1, 1, 0.])
+        o['doors'].append(e)
+    for p in q.get('fires', []):
+        x, y, z = p['at']
+        o['fires'].append(dict(x=x, y=y, z=z, k=1., size=p['size'], big=False, high=.24, e=p.get('e', 1.5), reach=p.get('reach', 9.5), **({'forge': 1} if 'smithy' in name else {})))
+    for k in ('smokes', 'shafts'):
+        for p in q.get(k, []): o[k].append(dict(zip(('x', 'y', 'z', 'top'), p)) if isinstance(p, list) else {'x': p['at'][0], 'y': p['at'][1], 'z': p['at'][2], 'top': p.get('top', p['at'][1] + 4)})
+    for p in q.get('panes', []): o['panes'].append(dict(x=p['at'][0], y=p['at'][1], z=p['at'][2], a=p['yaw']))
+    for p in q.get('lamps', []): o['lamps'].append(dict(x=p['at'][0], y=p['at'][1], z=p['at'][2], **{k: p[k] for k in ('e', 'reach', 'warm', 'under') if k in p}))
+    for p in q.get('beds', []): o['beds'].append(dict(x=p['at'][0], y=p['at'][1] - .42, z=p['at'][2], a=p['yaw']))
+    for p in q.get('seats', []): o['seats'].append(dict(x=p['at'][0], y=p['at'][1], z=p['at'][2], a=p['yaw']))
+    for p in q.get('walls', []): o['walls'].append([*p[:7], 0.])
+    for p in q.get('solids', []): o['solids'].append([*p[:4], p[4] if len(p) > 4 else -99., -1])
+    o['slabs'] = [{**p, **({'high': True} if p['y'] > y0 + .3 else {})} for p in q.get('slabs', [])]      # lofts, their stairs, benches: he goes up there, those who live there do not
+    for r in q.get('rooms', []): o['rooms'].append({**r, 'y': r['y'] + .02, 'along': float(r.get('along', 0)), 'loft': None})
+    if y0 > 0 and not any(abs(s['y'] - y0) < .02 for s in o['slabs']): o['slabs'].append(dict(x0=-w / 2 + .2, x1=w / 2 - .2, z0=-d / 2 + .2, z1=d / 2 - .1, y=y0))
+    for p in q.get('things', []):
+        n, x, y, z, a, s = tuple(p) + (0., 1.)[len(p) - 4:]
+        o['things'].append(_row(n, x, y, z, np.degrees(a), s))
+        for key in ('use', 'seats'):
+            e = stock.use.get((n, key))
+            if e and not (key == 'seats' and o['seats']):
+                u, v = _spun(e['dx'], e['dz'], a)
+                o[key].append({**{m: b for m, b in e.items() if m not in ('dx', 'dz', 'da')}, 'x': x + u, 'z': z + v, 'a': a + e['da']})
+    r = q.get('roof')
+    if r: o['roofs'].append([0., (r.get('z0', -r['half']) + r.get('z1', r['half'])) / 2, r['half'] * 2, r.get('z1', r['half']) - r.get('z0', -r['half']), 0.])
+    if not o['doors']: o['door'], o['leaf'] = dict(x=0., z=d / 2, y=y0), -1
+    return o
