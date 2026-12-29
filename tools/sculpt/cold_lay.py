@@ -15,7 +15,7 @@ json.dump(new, open(src + '/new.json', 'w', encoding='utf8', newline='\n'), ensu
 json.dump(old, open(lst, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':') if '\n' not in raw.strip() else None, indent=None if '\n' not in raw.strip() else 0)
 f = '%s/cold%s_data.json' % (W, kind)
 if os.path.exists(f):
-    D = json.load(open(f)); out = R + '/assets/models/cold_buildings.json'; o = json.load(open(out)) if os.path.exists(out) else {}; o.update(D)
+    D = {n: q for n, q in json.load(open(f)).items() if n in names or not some}; out = R + '/assets/models/cold_buildings.json'; o = json.load(open(out)) if os.path.exists(out) else {}; o.update(D)
     for n in o:          # a thing that names no size of its own has its shape's
         b = (new.get(n) or {}).get('box'); 'size' in o[n] or not b or o[n].update(size=[round(b[1][0] - b[0][0], 2), round(b[1][2] - b[0][2], 2)])
     open(out, 'w', newline='\n').write('{\n' + ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(o[k], separators=(', ', ': '))) for k in sorted(o)) + '\n}\n')
