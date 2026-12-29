@@ -63,7 +63,7 @@ heard further when he **sneaks** (a shirt 1.25 times, long mail 1.35). All of it
 | Shoulders | wool cloak 5, the jarl's cloak 9 (the bear cape is still the best, 14) |
 
 - **Chapter 1's best is 51 in 100** (wolf-skin and the bear cape), leather 25; a padded coat with a cap and all that goes with it 45, a mail shirt with a nasal helm 50 (64 with the bear cape), long mail with a spectacle helm 59, everything the best 72.
-- **Warmth** (`Garb.warmth()`, 0 to some 4.5): what the winter water takes is less by it, to a third at the least (`Garb.cold(n)`: whoever builds the north's cold sends what it takes through it).
+- **Warmth** (`Garb.warmth()`, 0 to some 4.5): in winter, and where snow always lies, his breath comes back quicker by it, a quarter at the most (`Garb.eased()`); what the winter water takes is less by it, to a third at the least (`Garb.cold(n)`: whoever builds the north's cold sends what it takes through it).
 - **Dyes and paint are free, chosen at a bench, a loom or an anvil** on the crafting board: under what is dyed or painted lie ten colours or ten patterns; what he has takes it at once. `Play.S.dye {thing: colour}`, `Play.S.paint`.
   Dyed are the wool hood, padded coat, plated hide coat, both kinds of mail (the wool under it), bound trousers, wool cloak.
 - **Whence:** the clothes of linen, leather and hide are sewn at the bench, iron at the anvil. New things to make them of: `cloth` (Estrid; raids), `reindeerHide` (the north; Oddny), `trollHide` (off a troll: whoever makes the trolls gives it).
@@ -82,6 +82,46 @@ Pictures for the bag come out of the game itself: `sh tools/figs.sh icons=1 out=
 Copper is the first metal, for tools and fittings; iron comes from the south, by silver or by raiding, and makes weapons and mail.
 He may build the four once Arnor has told him (`talk:arnor:copper`) or he has held an iron bar: `charClamp` (wood to charcoal), `furnace` (two lumps of ore and one of charcoal to a bar), `anvil` with a `smithHearth` within 6 m.
 **What quickens the work, never demanded:** a roof over it, three quarters of the time; a smith who lives by (Arnor at home) 0.6 of it, and one bar saved of anything that takes four or more.
+
+**At the anvil** he turns to it with the smith's hammer and strikes a glowing piece of iron as long as the work takes, sparks at each blow, in time with `smith.strike`; it cools and is drawn out as he goes (`Smithy.work`).
+
+## What each step is worth (H6; mine, by numbers and scripts, not felt)
+
+**How many blows of theirs he stands**, from a hundred of life, with no shield up and no helm turning any:
+
+| What he wears | A farmer, 9 | An axeman, 16 | his heavy blow, 24 | A captain's, 28 | The Old Man, 40 |
+| --- | --- | --- | --- | --- | --- |
+| Rags | 12 | 7 | 5 | 4 | 3 |
+| Leather | 15 | 9 | 6 | 5 | 4 |
+| Wolf-skin and the bear cape (chapter 1's best) | 23 | 13 | 9 | 8 | 6 |
+| Padded coat, iron cap | 21 | 12 | 8 | 7 | 5 |
+| Mail shirt, nasal helm | 23 | 13 | 9 | 8 | 5 |
+| Long mail, spectacle helm, cloak | 28 | 16 | 11 | 9 | 7 |
+| The jarl's | 31 | 18 | 12 | 10 | 7 |
+| The most there is | 40 | 23 | 15 | 13 | 9 |
+
+So chapter 1's best holds its own at the beginning of chapter 2, and the first new pieces are laid beside it, not under it: a helm on the wolf-skin, the bear cape over the mail.
+
+**How many blows of his it takes** (the middle of his first four, `arms_test only=all`):
+
+| Weapon | A second | An axeman, 70 | the same in a guard's coat | A housecarl in mail, 80 | A captain in mail, 170 |
+| --- | --- | --- | --- | --- | --- |
+| Wooden sword | 13 | 7 | 9 | 12 | 24 |
+| Flint axe | 14 | 7 | 9 | 11 | 23 |
+| Copper axe | 16 | 6 | 8 | 9 | 19 |
+| The raiders' iron sword (chapter 1) | 22 | 5 | 6 | 7 | 14 |
+| Forged sword | 24 | 4 | 5 | 7 | 13 |
+| Wave-forged sword | 28 | 4 | 5 | 6 | 11 |
+| The jarl's sword | 33 | 3 | 4 | 5 | 10 |
+| Bearded axe (drags shields down) | 18 | 5 | 7 | 8 | 17 |
+| Iron mace (mail helps two fifths of what it should) | 18 | 5 | 6 | 7 | 14 |
+| Broad spear | 25 | 4 | 5 | 6 | 13 |
+| Long spear (reach) | 21 | 5 | 6 | 7 | 15 |
+| Dane axe (both hands) | 38 | 3 | 4 | 4 | 9 |
+| Short seax, seax (from behind two to three times that) | 13, 15 | 8, 6 | 10, 8 | 12, 10 | 25, 21 |
+
+**What it costs:** a sword 4 bars of iron, a cap 2, a mail shirt 7, long mail 11: a man from head to foot some 25 bars, 250 of silver at Eadric's, or what two or three raids bring besides the silver. What is made costs a good deal more to buy than what it is made of,
+and nothing made of bought things sells for more than they cost. **The trolls' and the great raids' numbers are not in the table:** they were being built the same days; a troll's blow should lie between the captain's and the Old Man's (28 to 40) for the table to hold.
 
 ## Sounds wanted (Doug, SD)
 

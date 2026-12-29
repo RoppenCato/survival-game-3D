@@ -778,7 +778,7 @@ static func _blocked(d: float, u: Vector3, heavy: bool) -> float:
 ## A blow in ten slides off his helm: it rings, and little of it is felt.
 static func _glanced(d: float, u: Vector3) -> float:
 	var h: Hero = Main.it.hero
-	Snd.say("arms.helm")
+	Snd.say(_either("arms.helm", "shield_stop"))
 	Snd.say("parry", 0.5, 0.8)
 	h.shove = u * 1.2
 	_blow_on_body(u, 0.6)

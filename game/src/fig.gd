@@ -142,6 +142,7 @@ static func person(o := {}) -> Fig:
 		for n: String in f.parts: if n.begins_with("head_") or n in ["body", "face"]: f.parts[n].mesh = helmed(f.parts[n].mesh, f.parts.has("spectacleHelm") or f.parts.has("crestedHelm"))
 	for n: String in ["woolCloak", "woolCloak_trim", "jarlCloak"]:
 		if f.parts.has(n) and f.parts.size() > 4: (f.parts[n] as MeshInstance3D).set_instance_shader_parameter("swell", 0.012)
+	f.sleeve = o.get("sleeve", 0.0)
 	f.size = o.get("tall", 1.0)
 	f.scale = Vector3.ONE * f.size
 	var a: Dictionary = o.get("arms", {})
@@ -170,6 +171,7 @@ var body: Body                        ## what is laid over the movements of a pe
 var man: Man                          ## the person this is, when it is not the hero (src/man.gd)
 var paws: Paws                        ## and of a beast (src/paws.gd)
 var over := false                     ## this frame's pose went through `body`: its numbers say where the bones are
+var sleeve := 0.0                     ## how much thicker his sleeve is than a shirt's: the shield on that arm lies so far further out
 var fall: Fall                        ## once it has fallen (src/fall.gd)
 var now := ""
 
@@ -482,17 +484,19 @@ func offsets(into: PackedVector3Array, k: float) -> PackedVector3Array:
 
 ## What hangs on him goes where the bones are.
 func hang() -> void:
+	var out := Transform3D(Basis.IDENTITY, Vector3(0, sleeve, 0))
 	if over:
 		for k in grip:
 			var g: Array = S.grips[k]
 			var i: int = g[0]
 			var T := Transform3D(Basis(body.Ki * body.G[i]), body.Ki * body.P[i]) * (g[1] as Transform3D)
 			var slip: float = body.right.slip if k == "R" else body.left.slip if k == "L" else 0.0      # a haft turns a little in the fist (Body._wrist)
-			(grip[k] as Node3D).transform = T * Transform3D(Basis(Vector3(0, 0, 1), slip), Vector3.ZERO) if slip else T
+			(grip[k] as Node3D).transform = T * Transform3D(Basis(Vector3(0, 0, 1), slip), Vector3.ZERO) if slip else T * out if k == "arm" and sleeve else T
 		return
 	for k in grip:
 		var g: Array = S.grips[k]
-		(grip[k] as Node3D).transform = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)
+		var T: Transform3D = sk.get_bone_global_pose(g[0]) * (g[1] as Transform3D)
+		(grip[k] as Node3D).transform = T * out if k == "arm" and sleeve else T
 
 ## Where a bone is in the world now, and how it is turned. Names: "Hips", "Head", "RightHand" ...; a beast's "head", "chest", "fL_ft" ...
 func bone(n: String) -> Transform3D:

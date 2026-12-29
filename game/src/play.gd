@@ -878,7 +878,7 @@ static func _breath(dt: float, h: Variant) -> void:
 		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
 	if h.speed > Hero.SPRINTS and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
 	elif h.hauls(): S.st = maxf(0.0, S.st - dt * 14.0)      # he runs with a beast on his shoulders, at twice the breath (Robin, 2026-12-28)
-	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0)
+	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0 * Garb.eased())
 	if S.st <= 0.0: _winded = true
 	if S.st > 25.0: _winded = false
 	Main.it.hands.wind = S.st > 0.0 and not _winded

@@ -4,16 +4,16 @@ extends RefCounted
 ## and how whole men are dressed by a name (`look`): guards, raiders, a jarl, fellows. The things themselves and their numbers are in Goods; docs/state/arms.md has the tables.
 ## The rule of it is the design's: what he wears gives something (softer blows, a blow in ten turned by a helm, warmth), and takes neither breath nor speed. Only mail is heard further when he sneaks.
 
-## on: its meshes; off: what of the older clothes is under it and not drawn; dye: the mesh that takes a dye, and the colour it has until he chooses another
+## on: its meshes; off: what of the older clothes is under it and not drawn; dye: the mesh that takes a dye, and the colour it has until he chooses another; sleeve: how thick it is on his arm, in metres
 const PIECE := {
 	"ironCap": {"on": ["ironCap"], "helm": true}, "nasalHelm": {"on": ["nasalHelm"], "helm": true}, "spectacleHelm": {"on": ["spectacleHelm"], "helm": true, "curtain": true},
 	"crestedHelm": {"on": ["crestedHelm"], "helm": true, "curtain": true}, "jarlHelm": {"on": ["jarlHelm"], "helm": true},
 	"woolHood": {"on": ["woolHood", "woolHood_trim"], "tuck": true, "dye": ["woolHood", "madder"]}, "reindeerHood": {"on": ["reindeerHood"], "tuck": true},
-	"paddedCoat": {"on": ["paddedCoat", "paddedCoat_trim"], "dye": ["paddedCoat", "linen"]}, "lamellarCoat": {"on": ["lamellarCoat", "lamellarCoat_trim"], "dye": ["lamellarCoat", "slate"]},
-	"mailShirt": {"on": ["mailShirt", "mailShirt_trim"], "dye": ["mailShirt", "moss"], "clinks": 1.25}, "mailCoat": {"on": ["mailCoat", "mailCoat_trim"], "dye": ["mailCoat", "woad"], "clinks": 1.35},
-	"jarlCoat": {"on": ["jarlCoat"], "clinks": 1.35}, "reindeerCoat": {"on": ["reindeerCoat"]}, "trollCoat": {"on": ["trollCoat"]},
+	"paddedCoat": {"sleeve": 0.016, "on": ["paddedCoat", "paddedCoat_trim"], "dye": ["paddedCoat", "linen"]}, "lamellarCoat": {"sleeve": 0.012, "on": ["lamellarCoat", "lamellarCoat_trim"], "dye": ["lamellarCoat", "slate"]},
+	"mailShirt": {"sleeve": 0.010, "on": ["mailShirt", "mailShirt_trim"], "dye": ["mailShirt", "moss"], "clinks": 1.25}, "mailCoat": {"sleeve": 0.010, "on": ["mailCoat", "mailCoat_trim"], "dye": ["mailCoat", "woad"], "clinks": 1.35},
+	"jarlCoat": {"sleeve": 0.014, "on": ["jarlCoat"], "clinks": 1.35}, "reindeerCoat": {"sleeve": 0.022, "on": ["reindeerCoat"]}, "trollCoat": {"sleeve": 0.018, "on": ["trollCoat"]},
 	"boundLegs": {"on": ["boundLegs", "boundLegs_trim"], "dye": ["boundLegs", "walnut"]}, "highBoots": {"on": ["highBoots"]}, "furBoots": {"on": ["furBoots"]},
-	"bracers": {"on": ["bracers"]}, "furGloves": {"on": ["furCuffs"], "glove": "7a6248"},
+	"bracers": {"sleeve": 0.008, "on": ["bracers"]}, "furGloves": {"sleeve": 0.016, "on": ["furCuffs"], "glove": "7a6248"},
 	"woolCloak": {"on": ["woolCloak", "woolCloak_trim"], "dye": ["woolCloak", "woad"]}, "jarlCloak": {"on": ["jarlCloak"]}}
 
 ## The dyer's colours: what was had in the north from roots, leaves, lichen and bark. Laid over cloth painted pale.
@@ -40,8 +40,11 @@ const MOST := 0.72           ## no armour takes more than this off a blow
 
 static func worn() -> float: return minf(MOST, sum("wear"))
 
-## How warm he is dressed: 0 in rags or leather, some 4 in the north's furs from head to foot. What the cold takes is less by it, to a third at the least; and cold ground gives him his breath back quicker.
+## How warm he is dressed: 0 in rags or leather, some 4 in the north's furs from head to foot. What the cold takes is less by it, to a third at the least; and on cold ground his breath comes back quicker.
 static func warmth() -> float: return sum("warm")
+
+## In winter, and in the north all the year: how much quicker he gets his breath back for being dressed for it, a quarter at the most.
+static func eased() -> float: return 1.0 + minf(0.25, warmth() * 0.06) if Sky3.season == "winter" or float(Waters.it.get("snow", 0.0)) > 0.3 else 1.0
 
 static func cold(n: float) -> float: return n * maxf(0.34, 1.0 - warmth() * 0.17)
 
@@ -91,11 +94,13 @@ static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
 	var hair := true
 	var helm := false
 	var kept := 0.0
+	var sleeve := 0.0
 	for p: String in m.w:
 		if PIECE.has(p):
 			var P: Dictionary = PIECE[p]
 			wear.append_array(P.on)
 			kept += Goods.ITEM[p].wear
+			sleeve += P.get("sleeve", 0.0)
 			if P.has("tuck"): hair = false
 			if P.has("helm"): helm = true
 			if P.has("dye"):
@@ -108,4 +113,4 @@ static func dressed(m: Dictionary, i: int, head: String) -> Dictionary:
 				tint[p] = colour(c[i % c.size()])
 	if hair and Fig.src("people").meshes.has(head + "_hair"): wear.append(head + "_hair")
 	if not "arms" in wear: wear.append("arms")
-	return {"wear": wear, "tint": tint, "helm": helm, "mail": kept * 0.5, "tall": 0.98 + (i % 4) * 0.015}
+	return {"wear": wear, "tint": tint, "helm": helm, "sleeve": sleeve, "mail": kept * 0.5, "tall": 0.98 + (i % 4) * 0.015}

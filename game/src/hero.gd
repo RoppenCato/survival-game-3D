@@ -200,8 +200,10 @@ func dress(w: Dictionary) -> void:
 	for n: String in on: fig.parts[n].visible = true if on[n] else false
 	# and what came with chapter 2, put on him when it is first worn
 	for n: String in _garb: fig.parts[n].visible = false
+	fig.sleeve = 0.0
 	for g: String in ["tunic", "trousers", "shoes", "hood", "cloak", "hands"]:
 		var P: Dictionary = Garb.PIECE.get(w.get(g), {})
+		fig.sleeve += P.get("sleeve", 0.0)
 		for n: String in P.get("on", []):
 			if not _garb.has(n):
 				_garb.append(n)
@@ -217,6 +219,7 @@ func dress(w: Dictionary) -> void:
 	var thick: bool = Garb.PIECE.has(w.get("tunic"))
 	if w.get("cloak") and fig.parts.has(w.cloak): fig.parts[w.cloak].set_instance_shader_parameter("swell", 0.012 if thick else 0.0)      # and lies outside his mail
 	for n: String in ["baldric", "loop"]: fig.parts[n].set_instance_shader_parameter("swell", 0.014 if thick else 0.0)
+	if fig.parts.has("woolHood"): for n: String in ["woolHood", "woolHood_trim"]: fig.parts[n].set_instance_shader_parameter("swell", 0.034 if w.get("cloak") else 0.0)      # its collar over the cloak
 	if not w.get("cloak"): hang.still_capes()
 	hang.tuck(true if w.get("hood") and not H.has("helm") else false)
 	fists()
@@ -621,6 +624,7 @@ func _steps(dt: float, sp: float) -> void:
 	if not aloud: return
 	var soft := 0.35 if Main.it.hands.sneak_on else 0.9
 	Snd.step(Ears.ground(self, up), soft)
+	if Garb.clinks() > 1.0: Snd.say("arms.mail", soft * 0.8, randf_range(0.94, 1.06))
 
 # ---------------------------------------------------------------- how it looks
 

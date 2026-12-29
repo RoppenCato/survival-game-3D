@@ -25,7 +25,7 @@ static func _slip(c: Control, at: Vector2, r: Dictionary) -> void:
 	UiLook.picture(c, UiLook.icon(r.it), at + Vector2(31, H / 2.0), 44.0)
 	UiLook.write(c, Play.ITEM[r.it].n, at + Vector2(60, 23), 18, UiLook.INK, UiLook.bold)
 	if Play.can(r.c):
-		UiLook.write(c, {"bench": "ready, at a workbench", "loom": "ready, on the loom", "fire": "ready, over a fire"}.get(UiMaking.place_of(r), "ready to make"), at + Vector2(60, 46), 17, Color("4d6b2c"), UiLook.bold_italic)
+		UiLook.write(c, {"bench": "ready, at a workbench", "loom": "ready, on the loom", "fire": "ready, over a fire", "clamp": "ready, at a charcoal clamp", "furnace": "ready, at a furnace", "anvil": "ready, at an anvil"}.get(UiMaking.place_of(r), "ready to make"), at + Vector2(60, 46), 17, Color("4d6b2c"), UiLook.bold_italic)
 	else:
 		var x := at.x + 58.0
 		for k: String in r.c:
