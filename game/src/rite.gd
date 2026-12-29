@@ -1549,16 +1549,17 @@ static func asks(q: Folk.Soul, o: Dictionary) -> void:
 const TORCH := {"p": Vector3(-0.50, 1.50, 0.24), "y": Vector3(-0.22, 1.0, 0.10), "x": Vector3(0, -0.16, 1), "k": 14.0, "e": Vector3(-0.8, -0.7, -0.2)}
 static func _bears(m: Man) -> void:
 	if m.go < 0.12: m.pose = Ways.STANDS.easy[m._leg_on]      # not his arms folded over his breast with it, and the flame before his face
-	m.reach_r = TORCH
-	_shrinks(m)
+	var k := _shrinks(m)
+	m.reach_r = TORCH if k <= 0.0 else {"p": TORCH.p.lerp(Vector3(-0.56, 1.24, -0.26), k), "y": TORCH.y.lerp(Vector3(-0.42, 0.92, -0.42), k), "x": Vector3(0, -0.16, 1), "k": 14.0, "e": Vector3(-0.8, -0.7, -0.2)}      # out behind him as he bends, or it burns at his hair
 
 ## The stroke: a hand before the eyes and the back bent from it, and then slowly up again.
-static func _shrinks(m: Man) -> void:
-	if took == null or since < 0.12 or since > 3.2: return
+static func _shrinks(m: Man) -> float:
+	if took == null or since < 0.12 or since > 3.2: return 0.0
 	var k := smoothstep(0.12, 0.26, since) * (1.0 - smoothstep(1.3, 3.1, since))
 	m.bow = lerpf(m.bow, 0.30, k)
 	m.twist = 0.35 * k
 	if k > 0.15: m.reach_l = {"p": Vector3(0.05, lerpf(1.10, 1.60, k), 0.32), "y": Vector3(-0.75, 0.62, 0.1), "x": Vector3(0.1, 0.2, 0.97), "k": 16.0, "e": Vector3(0.8, -0.4, 0.1)}
+	return k
 
 static func _drums(m: Man) -> void:
 	var u := t - _beat

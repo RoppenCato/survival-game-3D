@@ -79,7 +79,7 @@ func _look_out() -> void:
 func _verdict(which: String) -> void:
 	_looking = false
 	for k: String in _bad: say("!! not so: %s: %s, %d times, first at %s" % [which, k, _bad[k][0], _bad[k][1]])
-	say("   %s: %d frames, %d of them led, flames looked at %d; the eye at most %.1f m and %.2f rad a second" % [which, _count.frames, _count.led, _count.flames, _count.fast, _count.turn])
+	say("   %s: %d frames, %d of them led, flames looked at %d; the eye at most %.1f m and %.2f rad a second; a torch %.2f m from his head who bears it" % [which, _count.frames, _count.led, _count.flames, _count.fast, _count.turn, _count.get("near", 9.0)])
 	want(_bad.is_empty(), which + ": nothing of what is looked for in any frame")
 
 func _watch(dt: float) -> void:
@@ -108,6 +108,11 @@ func _fires() -> void:
 	for n: String in Rite._souls:      # and its light is where it is
 		var o: Dictionary = Rite._souls[n]
 		if Rite._village_on and Rite.t > 0.0 and o.has("flame") and not o.flame.visible: _wrong("a hand without its torch", "%s, %s" % [n, o.q.fig.held_n])
+		if o.has("flame") and o.flame.is_visible_in_tree() and Rite.t > 0.0:      # nor at anybody's hair
+			var head: Vector3 = o.q.fig.bone("Head").origin
+			var off: float = (o.flame.global_position + Vector3(0, 0.1, 0)).distance_to(head + Vector3(0, 0.1, 0))
+			_count.near = minf(_count.get("near", 9.0), off)
+			if off < 0.4: _wrong("a flame at his own hair", "%s, %.2f m" % [n, off])
 		if not UI.it.cover.visible and o.has("flame") and o.light.e > 0.0 and (not o.flame.is_visible_in_tree() or o.light.at.distance_to(o.flame.global_position) > 1.2): _wrong("a light without its flame", n)
 
 func _borne(f: MeshInstance3D) -> String:

@@ -27,7 +27,7 @@ raised looked bad, the scene doesnt look very epic. (update chapter 1 ritual as 
 
 - `_burns` puts a flame in a bowl (`BOWL` over its foot) and nowhere else; his own altar has two small lamps beside it and two great bowls out before it, all of stones standing on the ground, kept through snow, slope and floor (`dress_own`, `STANDS`; what finds no free ground is not
   there, and has no fire). A bowl's fire goes out with the bowl. Sparks rise only from what burns, in the size of the fire (`rite_air.gdshader`, `fires`).
-- **A torch's flame hangs on the torch in the hand** (`TIP`) and is there only while the hand holds it; those who stand hold it up and out from the face. They carry it to the meal and lay it by when they stand there. One called from his meal lays the spoon by first.
+- **A torch's flame hangs on the torch in the hand** (`TIP`) and is there only while the hand holds it; those who stand hold it up and out from the face, and at the stroke, when they bend, out behind them (never nearer the head than half a metre). They carry it to the meal and lay it by when they stand there. One called from his meal lays the spoon by first.
 
 ## The glass (mine)
 
