@@ -1,7 +1,8 @@
 class_name CaveSmall
 extends RefCounted
 ## The small life of the cave (Robin, 2026-12-28: "Maybe some critters too"; 2026-12-29: "There should be some small spider etc in the caves to give it more life", so more of it and nearer; what runs over
-## the walls, hangs on threads and flits by is cave_vermin.gd's): rats that run off along the wall, beetles that flee the light, moths about his torch, spiders in their webs, a frog near the
+## the walls, hangs on threads and flits by is cave_vermin.gd's). Each has a mind of its own by lot, and nothing of it answers him as one (Robin, the same day: "more "lively" and random"): rats that nose
+## about at the foot of the wall, sit and wash, and are off when they have had enough of him; beetles that mostly go on with what they do and now and then seek the dark; moths about his torch, spiders in their webs, a frog near the
 ## mouth, pale fish in the pool, and bats asleep in the way down that burst out over him, once each time he comes in. True to life and small; nothing of it does harm or can be taken (mine), and there are
 ## never many at once. The shapes are tools/sculpt/cave_life.py's, their places tools/world/cave_lay.js's. Made by src/cave.gd.
 
@@ -13,7 +14,7 @@ const FIRST := 6.0                       ## seconds until the first rat, and bet
 const NEXT := [9.0, 20.0]
 const BIG := 4                            ## in every so manyeth web sits a big one
 const LOOK := {
-	"rat": ["", ["HIP .030", "STEP .020", "PACE 30.", "TAIL .022", "WAVE 9.", "INK .45"]], "beetle": ["", ["HIP .009", "STEP .005", "PACE 34.", "INK .3", "SHINE .5"]], "moth": ["", ["WING 11.", "INK .0", "OWN .9"]],
+	"rat": ["", ["HIP .030", "STEP .020", "TAIL .022", "WAVE 9.", "INK .45"]], "beetle": ["", ["HIP .009", "STEP .005", "INK .3", "SHINE .5"]], "moth": ["", ["WING 11.", "INK .0", "OWN .9"]],
 	"spider": ["", ["SHIVER", "INK .3", "SHINE .25"]], "fish": ["", ["TAIL .030", "WAVE 9.", "INK .0", "UNDER .5"]], "frog": ["", ["INK .5", "SHINE .35"]], "roost": ["", ["SHIVER", "INK .5"]]}
 
 class Rat:
@@ -26,12 +27,33 @@ class Rat:
 	var far := 0.0                        ## how far it has run
 	var claws := 0.0                      ## until its feet are heard again
 	var size := 1.0
+	var noses := 0.0                      ## seconds it goes about its own business yet, before it is off
+	var shy := 3.0                        ## he nearer than this, and it is off at once
+	var v := 0.0
 
 class Beetle:
 	var p := Vector3.ZERO
 	var yaw := 0.0
 	var life := -1.0
 	var wait := 0.0
+	var goes := 0.0                       ## a stretch it goes yet
+	var v := 0.1
+	var turn := 0.0
+	var shy := false                      ## it seeks the dark when it has noticed the light
+	var size := 1.9
+
+class Web:
+	var at := Vector3.ZERO                ## the corner it hangs in
+	var out := Vector3.RIGHT              ## and out from the wall
+	var wide := 1.0
+	var up := 0.0                         ## how far its spider has drawn up into the corner
+	var to := 0.0                         ## and means to
+	var v := 1.0
+	var minds := 0.0                      ## so near he may come; 0: it does not mind him
+	var t := 0.0                          ## until it stirs
+	var sits := Vector2.ZERO              ## where in the web
+	var seat := Vector2.ZERO
+	var met := false
 
 class Pale:
 	var a := 0.0
@@ -57,7 +79,7 @@ var _beetles: Array[Beetle] = []
 var _spots := []                          ## where beetles are: [place, seen]
 var _moths := -4.0                        ## how long they have been about the flame; under nought: until they come
 var _moth_at: Array[Vector3] = []
-var _webs := []                           ## [corner, out from the wall, how large, how far up its spider has drawn]
+var _webs: Array[Web] = []
 var _fish: Array[Pale] = []
 var _frogs: Array[Frog] = []
 var _asleep := []
@@ -116,11 +138,13 @@ func _many(n: String, count: int, shape := "") -> MultiMesh:
 	_mm[shape if shape else n] = M
 	return M
 
-func _put(n: String, i: int, at: Vector3, turn: Basis, size: float, go := 0.0) -> void:
+## go: how much its legs lift; on: how far on they are in their step since the last time (PI: from one foot to the other).
+func _put(n: String, i: int, at: Vector3, turn: Basis, size: float, go := 0.0, on := 0.0) -> void:
 	var M: MultiMesh = _mm[n]
 	M.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * maxf(size, 0.0001)), at))
 	var c := M.get_instance_custom_data(i)
 	c.r = go
+	if on != 0.0: c.b = fposmod(c.b + on, TAU)
 	M.set_instance_custom_data(i, c)
 
 func _away(n: String, i: int) -> void: _put(n, i, Vector3(0, -30, 0), Basis.IDENTITY, 0.0)
@@ -142,7 +166,8 @@ static func _on_floor(x: float, z: float, yaw: float) -> Basis:
 
 # ---------------------------------------------------------------- rats
 
-## One lets itself be seen now and then, some metres ahead of him at the foot of the wall: it sits, looks up, and is off along the wall away from him, halting once or twice, until the dark has it.
+## One lets itself be seen now and then, some metres ahead of him at the foot of the wall. Some are off along the wall as soon as they have looked up; most nose about first, a few steps and a halt, and leave
+## when he comes too near for them, or when they have done. They halt once or twice, until the dark has them.
 func _run(dt: float, at: Vector3, ahead: Vector2) -> void:
 	_rat_next -= dt
 	if _rat_next < 0.0:
@@ -156,34 +181,45 @@ func _run(dt: float, at: Vector3, ahead: Vector2) -> void:
 		if not r.on: continue
 		var d := Vector2(r.p.x - at.x, r.p.z - at.z)
 		var go := 0.0
+		r.noses -= dt
+		if d.length() < r.shy: r.noses = minf(r.noses, 0.0)
 		if r.wait > 0.0:
-			r.wait -= dt * (4.0 if d.length() < 2.8 else 1.0)
-			if r.wait <= 0.0: r.dash = 0.6 + _rnd.randf() * 1.2
+			r.v = 0.0
+			r.wait -= dt * (4.0 if r.noses <= 0.0 and d.length() < 2.8 else 1.0)
+			if r.wait <= 0.0: r.dash = 0.6 + _rnd.randf() * 1.2 if r.noses <= 0.0 else 0.25 + _rnd.randf() * 1.6
 		else:
 			var n := _inward(r.p.x, r.p.z)
 			var along := Vector2(-n.y, n.x) * r.side
 			var to := (along + n * clampf((0.24 - _in(r.p.x, r.p.z)) * 5.0, -1.2, 1.2)).normalized()
 			if to == Vector2.ZERO: to = Vector2(sin(r.yaw), cos(r.yaw))
-			r.yaw = rotate_toward(r.yaw, atan2(to.x, to.y), dt * 14.0)
-			var speed := 2.7 * (0.85 + 0.3 * r.size)
+			var runs := r.noses <= 0.0
+			var way := atan2(to.x, to.y) + (0.0 if runs else sin(r.noses * 1.7 + i * 2.0) * 0.7)
+			r.yaw = rotate_toward(r.yaw, way, dt * (14.0 if runs else 4.0))
+			r.v = move_toward(r.v, 2.7 * (0.85 + 0.3 * r.size) if runs else 0.38, dt * (16.0 if runs else 2.5))
+			var speed := r.v
 			r.p.x += sin(r.yaw) * speed * dt
 			r.p.z += cos(r.yaw) * speed * dt
-			r.far += speed * dt
+			if runs: r.far += speed * dt
 			go = 1.0
 			r.claws -= dt
-			if r.claws <= 0.0:                # heard anew from where it has come to, as long as it runs
+			if r.claws <= 0.0 and runs:                # heard anew from where it has come to, as long as it runs
 				r.claws = 0.75
 				Snd.at("rat_run", Cave.AT + r.p, 1.0, 1.1 - 0.12 * r.size)
 			r.dash -= dt
-			if r.dash <= 0.0 and d.length() > 4.0 and r.far < 9.0:
+			if not runs:
+				if r.dash <= 0.0:
+					r.wait = 0.3 + 3.2 * _rnd.randf() * _rnd.randf()
+					if _rnd.randf() < 0.2: r.side = -r.side
+			elif r.dash <= 0.0 and d.length() > 4.0 and r.far < 9.0:
 				r.wait = 0.25 + _rnd.randf() * 0.7
 				r.claws = 0.0
 				if _rnd.randf() < 0.3: Snd.at("rat", Cave.AT + r.p, 0.7, 1.0 + _rnd.randf() * 0.2)
 			elif r.dash <= 0.0: r.dash = 0.5
 			# at an end of the floor, or where the light does not reach it, it has found its hole
 			if _in(r.p.x, r.p.z) < -0.25 or r.far > 7.0 and d.length() > LIGHT or r.far > 22.0: r.on = false
+		if d.length() > LIGHT + 6.0: r.on = false
 		r.p.y = _floor(r.p.x, r.p.z)
-		if r.on: _put("rat", i, r.p, _on_floor(r.p.x, r.p.z, r.yaw), r.size, go)
+		if r.on: _put("rat", i, r.p, _on_floor(r.p.x, r.p.z, r.yaw), r.size, go, minf(r.v / r.size * 78.0, 38.0) * dt * go)
 		else: _away("rat", i)
 
 func _place(r: Rat, at: Vector3, ahead: Vector2) -> bool:
@@ -217,16 +253,20 @@ func _place(r: Rat, at: Vector3, ahead: Vector2) -> bool:
 		r.far = 0.0
 		r.claws = 0.0
 		r.size = 0.95 + _rnd.randf() * 0.35
+		r.v = 0.0
+		r.noses = 0.0 if _rnd.randf() < 0.3 else 2.0 + _rnd.randf() * 14.0
+		r.shy = 1.6 + _rnd.randf() * 2.2
+		if r.noses > 0.0: r.yaw = _rnd.randf() * TAU
 		return true
 	return false
 
 # ---------------------------------------------------------------- beetles
 
-## Where bones lie and under the bats they are about: when his light comes they run for the dark, each its own way, and are gone under a stone.
+## Where bones lie and under the bats they are about, and stay about: they creep, stand, turn, creep on. Some mind his light when they have noticed it, sooner or later, and go for the dark, each its own way, not all in one pace.
 func _creep(dt: float, at: Vector3, torch: Vector4) -> void:
 	if not _beetles.any(func(b): return b.life > 0.0):
 		for s: Array in _spots:
-			if s[1] or absf(s[0].y - at.y) > 2.0 or Vector2(s[0].x - at.x, s[0].z - at.z).length() > 4.6: continue
+			if s[1] or absf(s[0].y - at.y) > 2.0 or Vector2(s[0].x - at.x, s[0].z - at.z).length() > 6.5: continue
 			s[1] = true
 			for i in BEETLES:
 				var b := _beetles[i]
@@ -235,27 +275,45 @@ func _creep(dt: float, at: Vector3, torch: Vector4) -> void:
 				b.p = s[0] + Vector3(cos(a) * r, 0, sin(a) * r)
 				if _in(b.p.x, b.p.z) < 0.1 or i >= 4 + _rnd.randi() % (BEETLES - 3): continue
 				b.yaw = _rnd.randf() * TAU
-				b.life = 2.5 + _rnd.randf() * 3.5
-				b.wait = _rnd.randf() * 1.6
+				b.life = 5.0 + _rnd.randf() * 40.0
+				b.wait = _rnd.randf() * 4.0
+				b.goes = 0.0
+				b.size = 1.55 + _rnd.randf() * 0.75
+				b.v = 0.05 + _rnd.randf() * 0.12
+				b.shy = _rnd.randf() < 0.45
 			break
 	for i in BEETLES:
 		var b := _beetles[i]
 		if b.life <= 0.0: continue
-		b.wait -= dt
+		var from := Vector2(b.p.x - at.x, b.p.z - at.z)
+		b.life -= dt
+		if from.length() > 8.0: b.life = minf(b.life, 0.2)
+		if b.shy and torch.w > 0.5 and from.length() < 2.6 and _rnd.randf() < dt * 0.6:      # it has noticed
+			b.shy = false
+			b.life = minf(b.life, 1.5 + _rnd.randf() * 3.0)
+			b.wait = 0.0
+			b.goes = 9.0
+			b.v = 0.22 + _rnd.randf() * 0.24
+			b.turn = angle_difference(b.yaw, atan2(from.x, from.y)) * 1.6
 		var go := 0.0
-		if b.wait < 0.0:
-			b.life -= dt
-			var from := Vector2(b.p.x - at.x, b.p.z - at.z)
-			b.yaw = rotate_toward(b.yaw, atan2(from.x, from.y) + sin(b.life * 3.0 + i) * 0.9, dt * 5.0)
-			var speed := 0.42 if torch.w > 0.5 else 0.12
-			b.p.x += sin(b.yaw) * speed * dt
-			b.p.z += cos(b.yaw) * speed * dt
+		if b.wait > 0.0:
+			b.wait -= dt
+			if b.wait <= 0.0:
+				b.goes = 0.3 + 2.8 * _rnd.randf() * _rnd.randf()
+				b.turn = _rnd.randf_range(-1.6, 1.6)
+		else:
+			b.goes -= dt
+			if b.goes <= 0.0: b.wait = 0.15 + 5.0 * _rnd.randf() * _rnd.randf()
+			b.yaw += b.turn * dt
+			b.turn *= exp(-dt * 0.9)
+			b.p.x += sin(b.yaw) * b.v * dt
+			b.p.z += cos(b.yaw) * b.v * dt
 			go = 1.0
 		b.p.y = _floor(b.p.x, b.p.z) + 0.004
 		if b.life <= 0.0 or _in(b.p.x, b.p.z) < 0.0:
 			b.life = -1.0
 			_away("beetle", i)
-		else: _put("beetle", i, b.p, _on_floor(b.p.x, b.p.z, b.yaw), 1.9 * minf(1.0, b.life * 5.0), go)
+		else: _put("beetle", i, b.p, _on_floor(b.p.x, b.p.z, b.yaw), b.size * minf(1.0, b.life * 5.0), go, b.v / b.size * 314.0 * dt * go)
 
 # ---------------------------------------------------------------- moths
 
@@ -320,7 +378,11 @@ func _spin(room: Node3D) -> void:
 		var s: float = w[5]
 		M.set_instance_transform(i, Transform3D(Basis(out * s, Vector3.UP * s, out.cross(Vector3.UP) * s), Vector3(w[0], w[1], w[2])))
 		M.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), 0, 0, 0))
-		_webs.append([Vector3(w[0], w[1], w[2]), out, s, 0.0])
+		var b := Web.new()
+		b.at = Vector3(w[0], w[1], w[2])
+		b.out = out
+		b.wide = s
+		_webs.append(b)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/cave_web.gdshader")
 	mat.render_priority = 2
@@ -334,23 +396,42 @@ func _spin(room: Node3D) -> void:
 	_many("spider", L.size())
 	for i in L.size(): _hang(i)
 
-## It sits head down in the middle; when he comes close it draws up into the corner, and comes back when he has gone.
+## It sits head down in its web. Some draw up into the corner when he is near, some sooner and some later, some only a little; others never mind him. Now and then one shifts to another place in it.
 func _hang(i: int) -> void:
-	var w: Array = _webs[i]
+	var w := _webs[i]
 	if i % 3 == 2: return                 # some are left
 	var own := fposmod(i * 0.618, 1.0)
-	var at: Vector3 = w[0] + (w[1] * (0.30 + 0.10 * own) + Vector3.DOWN * 0.34) * w[2] * (1.0 - 0.80 * smoothstep(0.0, 1.0, w[3]))
-	var n: Vector3 = w[1].cross(Vector3.UP)
-	var ahead: Vector3 = Vector3.DOWN if w[3] <= 0.0 else (-w[1] + Vector3.UP).normalized()
+	var at := w.at + (w.out * (0.30 + 0.10 * own + w.sits.x) + Vector3.DOWN * (0.34 + w.sits.y)) * w.wide * (1.0 - 0.80 * smoothstep(0.0, 1.0, w.up))
+	var n := w.out.cross(Vector3.UP)
+	var ahead := Vector3.DOWN if w.up >= w.to and w.up < 1.0 or w.up == 0.0 else (-w.out + Vector3.UP).normalized()
 	_put("spider", i, at + n * 0.02, Basis(n.cross(ahead).normalized(), n, ahead), 3.2 + 0.6 * own if i % BIG == 1 else 1.4 + 0.7 * own)
 
 func _webbed(dt: float, at: Vector3) -> void:
 	for i in _webs.size():
-		var w: Array = _webs[i]
-		var near := Vector2(w[0].x - at.x, w[0].z - at.z).length() < 1.9
-		var was: float = w[3]
-		w[3] = move_toward(was, 1.0 if near else 0.0, dt * (3.2 if near else 0.25))
-		if w[3] != was: _hang(i)
+		var w := _webs[i]
+		var d := Vector2(w.at.x - at.x, w.at.z - at.z).length()
+		if d > 14.0:
+			w.met = false
+			continue
+		if not w.met:                     # another nature each time he comes
+			w.met = true
+			w.minds = 0.0 if _rnd.randf() < 0.4 else _rnd.randf_range(0.7, 2.6)
+			w.t = _rnd.randf() * 20.0
+		w.t -= dt
+		if w.minds > 0.0 and w.to == 0.0 and w.up == 0.0 and d < w.minds and _rnd.randf() < dt * 1.6:
+			w.to = 1.0 if _rnd.randf() < 0.4 else _rnd.randf_range(0.2, 0.6)
+			w.v = _rnd.randf_range(0.5, 3.4)
+			w.t = _rnd.randf_range(3.0, 20.0)
+		elif w.t < 0.0:
+			w.t = _rnd.randf_range(4.0, 40.0)
+			if w.to > 0.0:
+				w.to = 0.0
+				w.v = _rnd.randf_range(0.08, 0.4)
+			else: w.seat = Vector2(_rnd.randf_range(-0.09, 0.12), _rnd.randf_range(-0.10, 0.10))
+		if w.up == w.to and w.sits == w.seat: continue
+		w.up = move_toward(w.up, w.to, dt * w.v)
+		w.sits = w.sits.move_toward(w.seat, dt * 0.10)
+		_hang(i)
 
 # ---------------------------------------------------------------- the pool's fish
 

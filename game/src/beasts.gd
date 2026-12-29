@@ -25,8 +25,8 @@ static var _rng := RandomNumberGenerator.new()
 
 static func _kinds() -> Dictionary:
 	var K := {
-		"boar": {"n": "Boar", "foe": true, "hp": 58.0, "dmg": 14.0, "see": 9.5, "run": 8.0, "r": 0.55, "len": 0.75, "tall": 0.95, "pace": [0.59, 3.8]},
-		"deer": {"n": "Deer", "hp": 30.0, "see": 0.0, "run": 8.4, "r": 0.5, "len": 0.8, "tall": 1.45, "pace": [0.79, 6.8]},
+		"boar": {"n": "Boar", "foe": true, "hp": 84.0, "dmg": 30.0, "see": 9.5, "run": 8.0, "r": 0.55, "len": 0.75, "tall": 0.95, "pace": [0.59, 3.8]},
+		"deer": {"n": "Deer", "hp": 46.0, "see": 0.0, "run": 8.4, "r": 0.5, "len": 0.8, "tall": 1.45, "pace": [0.79, 6.8]},
 		"cow": {"n": "Cow", "tame": true, "hp": 90.0, "see": 0.0, "run": 3.6, "r": 0.62, "len": 1.0, "tall": 1.35, "pace": [0.65, 4.7]},
 		"sheep": {"n": "Sheep", "tame": true, "hp": 30.0, "see": 0.0, "run": 4.6, "r": 0.36, "len": 0.5, "tall": 0.8, "pace": [0.57, 3.6]},
 		"goat": {"n": "Goat", "tame": true, "hp": 30.0, "see": 0.0, "run": 4.8, "r": 0.32, "len": 0.5, "tall": 0.85, "pace": [0.6, 4.3]},
@@ -41,7 +41,9 @@ static func _kinds() -> Dictionary:
 
 ## One more, set out in the world. options: what Foe lets its maker say (once, den, home, leash, pack, see, night, cave, dm, wk, dummy, look).
 static func make(kind: String, x: float, z: float, options := {}) -> Foe:
-	return add(Trolls.one(kind, x, z, options) if KIND[kind].has("troll") else Foe.new(kind, x, z, options))
+	var b := Trolls.one(kind, x, z, options) if KIND[kind].has("troll") else Foe.new(kind, x, z, options)
+	Kin.suit(b)
+	return add(b)
 
 static func add(b: Foe) -> Foe:
 	list.append(b)
@@ -319,10 +321,18 @@ static func _tame(b: Foe, h: Variant, dx: float, dz: float) -> Array:
 	return [b.K.run * 0.7, b.want, 5.0]
 
 static func _deer(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool) -> Array:
-	# with the wind in his face she hears him later, with it at his back sooner
-	var ear: float = heard() * (1.0 + 0.3 * wind_to(b))
+	var bay := Kin.at_bay(b, dt, h, dx, dz)
+	if bay: return bay
+	# with the wind in his face she hears him later, with it at his back sooner; one that has just fled him listens better
+	var ear: float = heard() * (1.0 + 0.3 * wind_to(b)) * (1.3 if b.grudge > 0.0 else 1.0)
 	if out and b.d < ear and b.st != "flee": b.flee(h.p)
 	if b.st != "flee":
+		b.wit -= dt
+		if out and b.wit < 0.0:      # the others of the herd run when they see one run
+			b.wit = 0.15 + b.rng.randf() * 0.5
+			if b.d < 60.0 and list.any(func(q: Foe) -> bool: return q != b and q.k == "deer" and q.alive and q.st == "flee" and q.d < 40.0 and q.p.distance_squared_to(b.p) < 196.0):
+				b.flee(h.p)
+				return [b.K.run, b.want, 5.0]
 		# a little further off she only pricks up her ears: she stands and listens his way, and goes on eating if he keeps still
 		if out and b.d < ear * 1.35 + 3.0 and heard() > HEAR.sneak * Garb.clinks():
 			if b.wary <= 0.0: b.want = atan2(-dx, -dz)
@@ -339,14 +349,24 @@ static func _deer(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 		b.wit = 0.2
 		b.want = way(b, atan2(dx, dz))
 	if b.t < 0.0:
-		if b.d < 26.0: b.t = 1.5
+		if b.d < 38.0: b.t = 1.5
 		else:
 			b.st = "graze"
 			b.t = 2.0
 			b.hx = b.p.x
 			b.hz = b.p.z
 			b.want = b.yaw
-	return [b.K.run, b.want, 5.0]
+			b.grudge = 40.0
+	# it does not run as a line is drawn; and one that is wounded slows, and leaves its blood on the ground for him to follow
+	var part := b.hp / b.most
+	if part < 0.999: _bleeds(b, dt)
+	return [b.K.run * (1.0 if part > 0.999 else lerpf(0.60, 0.92, part)), b.want + sin(b.p.x * 0.45 + b.p.z * 0.38) * (0.30 if b.d < 24.0 else 0.12), 5.0]
+
+static func _bleeds(b: Foe, dt: float) -> void:
+	b.dust -= dt
+	if b.dust > 0.0 or b.d > 60.0: return
+	b.dust = 0.32 + b.rng.randf() * 0.5
+	Bits.burst("blood", b.p + Vector3(0, b.K.tall * 0.45, 0), 4, 0.1, 0.4)
 
 ## 1 when the wind goes from him to it, -1 when it goes the other way.
 static func wind_to(b: Foe) -> float:
@@ -358,6 +378,7 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 	var aw := atan2(-dx, -dz)
 	var off := absf(angle_difference(b.yaw, aw))
 	var yard := Vector2(h.p.x, h.p.z).distance_to(YARD_AT)
+	b.pz -= dt
 	if b.calm():
 		var near: float = minf(b.K.see if bold(b) else 5.0, heard() * 0.75)
 		if b.grudge > 0.0: near = 40.0
@@ -375,7 +396,8 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 			if b.t < 0.0 and b.d < 2.5 and off < 0.5:   # too near to run at him: it hooks with its tusks
 				b.st = "gore"
 				b.hooked = true
-				b.wt = 0.46
+				b.stung = 0
+				b.wt = HOOKS
 				b.t = b.wt
 				b.did = false
 				Snd.at("tell_boar", b.p, 1.2, 1.1)
@@ -394,29 +416,27 @@ static func _boar(b: Foe, dt: float, h: Variant, dx: float, dz: float, out: bool
 				b.st = "charge"
 				b.t = 1.15
 				b.did = false
+				b.stung = 0
 				b.dust = 0.0
 			return [0.0, aw, 7.0 if b.t > 0.2 else 0.0]
 		"gore": return _gore(b, aw, off)
 		"charge": return _charge(b, dt, off)
 		"rest":
 			if b.t < 0.0:
-				if b.hooked and b.d < 4.0:   # it has hooked at him: it trots off to have room, and comes again
-					b.st = "back"
-					b.t = 1.5
-					b.hooked = false
-					b.want = way(b, aw + PI)
+				if b.hooked and b.d < 4.0: _makes_room(b, aw)
 				else:
 					b.st = "turn"
 					b.t = 0.1
 			return [0.0, aw if b.t < 0.35 else b.yaw, 6.0]
 		"back":
-			if b.t < 0.0 or b.d > 7.0:
+			if b.t < 0.0 or b.d > 8.0:
 				b.st = "turn"
 				b.t = 0.2
-			return [5.2, b.want, 7.0]
+			return [6.6, b.want, 9.0]
 	return []
 
 ## Before it runs at him it lowers its head and scrapes the ground, so that he sees it from where he stands: longer the first time.
+const HOOKS := 0.52        ## how long it tells of its tusks
 const WARNS_FIRST := 1.25
 const WARNS := 0.90
 
@@ -435,14 +455,24 @@ static func _gore(b: Foe, aw: float, off: float) -> Array:
 	if b.one.is_empty() and not b.did: b.one = {"n": "attack", "t": 0.0, "d": 0.34}
 	if not b.did and b.d < 1.35 and off < 1.0:
 		b.did = true
-		match Fight.struck(b.K.dmg * 0.7 * b.dm, b, {"go": 7.5}):
+		match Fight.struck(b.K.dmg * TUSKS * b.dm, b, {"go": 7.5}):
 			"parry": b.stagger(1.9)
 			"block": b.stagger(0.6)
 			"miss": b.did = false
+			_: _makes_room(b, aw)
 	if b.st == "gore" and b.t < -0.22:
 		b.st = "rest"
 		b.t = 0.85
 	return [7.5, b.yaw, 0.0]
+
+const TUSKS := 0.5         ## what its tusks do close by, of what it does at a run
+
+## It has hooked him: it trots off to have room, and comes again at a run.
+static func _makes_room(b: Foe, aw: float) -> void:
+	b.st = "back"
+	b.t = 1.6
+	b.hooked = false
+	b.want = way(b, aw + PI)
 
 static func _charge(b: Foe, dt: float, off: float) -> Array:
 	b.dust -= dt
@@ -454,12 +484,15 @@ static func _charge(b: Foe, dt: float, off: float) -> Array:
 		match Fight.struck(b.K.dmg * b.dm, b, {"go": b.K.run, "charge": true}):
 			"parry": b.stagger(1.9)
 			"block": b.stagger(0.8)
-			_:
+			"hit":
 				b.one = {"n": "attack", "t": 0.0, "d": 0.35}
 				b.t = minf(b.t, 0.3)
-	if b.t < 0.0 and b.st == "charge":
+				b.home_ = true
+			_: b.t = minf(b.t, 0.3)
+	if b.t < 0.0 and b.st == "charge":      # past him it stands and gets its breath; when it has thrown him it is upon him again
 		b.st = "rest"
-		b.t = 1.15
+		b.t = 0.40 if b.home_ else 1.15
+		b.home_ = false
 	return [b.K.run, b.yaw, 0.0]
 
 # ---------------------------------------------------------------- one frame
@@ -531,6 +564,7 @@ static func settle() -> void:
 static var _steps := 0      # its own count: a test plays many steps in one picture
 
 static func tick(dt: float, _h: Variant = null) -> void:
+	Digest.tick(dt)
 	var h: Variant = Main.it.hero
 	_steps += 1
 	var n := _steps

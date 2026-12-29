@@ -1,14 +1,29 @@
 /* The small beasts of the cave (tools/sculpt/cave_life.py, src/cave_small.gd). They have no bones: the fourth number of a point's colour says what moves it. .05 to .45 a leg, and when it steps; .5 to 1 a tail,
-   a fin or a wing, the further out the more. INSTANCE_CUSTOM: how fast its legs go (0 it stands), a number of its own, how far its wings are out, nothing.
-   HIP how high its legs begin; STEP how far they reach; TAIL how far the tail swings, in metres, and WAVE how fast; WING its wings beat, so often a second.
+   a fin or a wing, the further out the more. INSTANCE_CUSTOM: how fast its legs go (0 it stands), a number of its own, how far on it is in its step, what its forelegs do (FORE) or how it bends (BEND).
+   HIP how high its legs begin; STEP how far they reach, PACE how fast they go by the clock (without it they go by the ground covered); TAIL how far the tail swings, in metres, and WAVE how fast; WING its wings beat, so often a second.
    UNDER it swims: laid over the water's own colour, so much of it as shows through (the pool covers what is beneath it almost whole). */
 #include "res://shaders/common.gdshaderinc"
 uniform vec4 torch;
 varying vec3 vW; varying vec3 vC; varying vec3 vN;
 void vertex(){ float a=CUSTOM0.a, go=INSTANCE_CUSTOM.x, own=INSTANCE_CUSTOM.y*40.;
 #ifdef HIP
+#ifdef PACE
   if(a>.03&&a<.47){ float ph=uTime*PACE+own+(a-.10)/.08*PI, k=go*(1.-smoothstep(0.,HIP,VERTEX.y)); VERTEX.z+=sin(ph)*STEP*k; VERTEX.y+=max(0.,cos(ph))*STEP*.45*k; }
   VERTEX.y+=abs(sin(uTime*PACE+own))*STEP*.22*go;
+#else
+  /* the foot stands still on the ground while it bears, and is lifted forward: INSTANCE_CUSTOM.z is how far on it is in its step, by the ground it has covered */
+  if(a>.03&&a<.47){ float ph=INSTANCE_CUSTOM.z+(a-.10)/.08*PI, k=1.-smoothstep(0.,HIP,VERTEX.y); VERTEX.z+=asin(sin(ph)*.995)*.6366*STEP*k; VERTEX.y+=max(0.,cos(ph))*STEP*.5*k*go; }
+  VERTEX.y+=abs(sin(INSTANCE_CUSTOM.z))*STEP*.12*go;
+#endif
+#endif
+#ifdef FORE
+  { /* .w over nought: it feels before it with its forelegs; under nought: it draws them through its mouth */
+    float w=INSTANCE_CUSTOM.w, r=length(VERTEX.xz), f=(a>.03&&a<.47&&VERTEX.z>abs(VERTEX.x)*1.1)?smoothstep(.008,.048,r):0., s=sign(VERTEX.x);
+    if(w>0.){ VERTEX.y+=w*f*(.020+.016*sin(uTime*6.3+own+s*1.7)); VERTEX.z+=w*f*.008*sin(uTime*4.1+own+s); }
+    else if(w<0.){ VERTEX.x*=1.+w*f*.75; VERTEX.z+=w*f*(.024+.007*sin(uTime*10.+own+s*1.57)); VERTEX.y+=-w*f*.005; } }
+#endif
+#ifdef BEND
+  { float w=INSTANCE_CUSTOM.w; VERTEX.x+=w*VERTEX.z*VERTEX.z*3.6+sin(INSTANCE_CUSTOM.z*.5+VERTEX.z*70.)*.0016*go; }
 #endif
 #ifdef TAIL
   if(a>=.49){ float k=(a-.5)*2.; VERTEX.x+=sin(uTime*WAVE*(.35+go)+own-k*2.6)*k*TAIL*(.35+go*.65); }
