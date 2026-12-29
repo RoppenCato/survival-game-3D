@@ -8,7 +8,8 @@ import south_land as land, south_city as city, south_kit as kit, south_wall as r
 
 w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, landfall=[-90, 590, 2.7], warm=.55, haze=.55, wind=.8, smoke=.6, region='south', sea_ice=False,
           weather={'spring': [['clear', .62], ['shower', .33], ['mist', .05]], 'summer': [['clear', .88], ['shower', .10], ['mist', .02]], 'autumn': [['clear', .42], ['overcast', .15], ['rain', .28], ['storm', .05], ['mist', .10]], 'winter': [['clear', .50], ['overcast', .20], ['rain', .20], ['snow', .10]]},
-          beasts={'deer': [[0, 5], [4, 2], [5, 3]], 'boar': [[0, 2], [5, 2]]})
+          beasts={'deer': [[0, 5], [4, 2], [5, 3]], 'boar': [[0, 2], [5, 2]]},
+          skerries=[[-255, 575, 19, 1, 0.3], [250, 585, 43, 0.9, 0.15], [-800, 10, 61, 1.05, 0.4], [-770, -235, 29, 0.9, 0.05], [-520, -765, 83, 1.1, 0.22], [-110, -605, 47, 0.95, 0.35], [300, -560, 97, 1, 0.1], [660, -545, 13, 1.1, 0.28]])      # low rocks with seals, 150 m off the shore, by the ways to Skarvey, home and Kirkey (Wayne, QA: five minutes of sea with nothing in it); as north_lay.py has them
 
 
 def island(k, role, step=1.):
@@ -123,7 +124,10 @@ if __name__ == '__main__':
         town.paving(w, ak)
         town.fronts(w, ak.lots)
         for q in town.CROSSES: town.cross(w, *q)
-        for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
+        def runs_out(q):
+            """Whether a sty's pen, which reaches 4.4 m out before it, would stand out over a slope: one hung three metres over the yard, against the next house."""
+            return q[0] == 'city_sty_1' and max(abs(ak.y(q[1] + u, q[2] + v) - ak.y(q[1], q[2])) for u, v in (water.spun(u, v, q[4]) for u in (-1.6, 1.6) for v in (1.2, 4.4))) > .7
+        for q in w.__dict__.get('_later', []): kit.piece(w, ak, *(('city_henhouse_1', *q[1:]) if runs_out(q) else q))
         town.shut(w, ak)
         town.clear(w, ak)
         smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once

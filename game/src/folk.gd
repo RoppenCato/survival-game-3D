@@ -932,6 +932,11 @@ static func near(p: Vector3, yaw: Variant = null, asks := []) -> Variant:
 			best = q
 	return best
 
+## Who lies asleep that near, or null.
+static func asleep(p: Vector3) -> Variant:
+	for q in list: if q.d < 2.4 and absf(q.y - p.y) < 1.4 and q.st == "stay" and q.spot != null and q.spot.bed != null: return q
+	return null
+
 ## Whether anybody is that near a place, for the doors.
 static func is_near(x: float, z: float, r: float) -> bool:
 	for q in list:

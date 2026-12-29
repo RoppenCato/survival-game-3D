@@ -63,6 +63,7 @@ static func over(S: Dictionary, to: String, o := {}) -> Dictionary:
 	for k: String in OF_PLACE: S[k] = there.get(k, F[k])
 	S.p = null           # at the helm, till he has set his foot ashore
 	S.aboard = 0
+	S.helm = null
 	var was: float = S.day.t
 	S.day.t = fposmod(was + HOURS, 24.0)
 	o.morning = was < 6.1 and was + HOURS >= 6.1 or was + HOURS >= 30.1

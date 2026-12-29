@@ -209,14 +209,16 @@ func _parts(glass: CanvasLayer) -> void:
 	Play.settle()
 	if from.get("chapter") == 2: Starts.home()
 	if from.has("way"): Crossing.arrive(from)
-	if from and not from.has("launch") or args.has("bot"): set_out()
+	if from and not from.has("launch") or args.has("bot"): set_out(from.has("chapter"))
 	elif Play.keep and not args.has("go"): UI.open("title")
 
 ## The start screen is gone and the game is his. The first time he comes to himself by the wreck, slowly, and is told three keys and no more.
-func set_out() -> void:
+func set_out(new := false) -> void:
 	UI.shut(true)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if Play.keep else Input.MOUSE_MODE_VISIBLE
-	if Play.S.seen.has("woke"): return
+	if Play.S.seen.has("woke"):
+		if new: Play.later(3.0, func(): UI.keys([["E", "use, take, talk"], ["Tab", "bag"], ["M", "map"], ["L", "book"], ["H", "a hint for the quest"]], 14.0))      # begun at a later chapter: nobody has told him these
+		return
 	Play.S.seen.woke = 1
 	view.yaw = hero.yaw
 	view.pitch = 0.20

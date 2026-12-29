@@ -74,8 +74,11 @@ ravens two by two instead of finches and waders (`KIND` in `wild.gd`); seals and
 market 86, the landing 121, Rimfonn 197. **With all twenty who live there packed before him** the lane 88 and the market 72 (it was 64 and 65): what it costs then is code (7 ms), the card has 11. What was done: nearly no grass there; smoke from less than half the
 hearths; in a throng (`_throng` in `folk.gd`, more than eight within 18 m) those beyond 6 m move every other time and only the near cloaks swing (`Man.cloaks`).
 
+Pictures: `docs/pictures/2026-12-29/north-*.jpg` (fjord-noon, lights, lane, lane-night, tracks, ice).
+
 ## Not there yet, or doubtful
 
 - The reindeer are home's deer until they have a body of their own.
 - `bot=world` is not clean every time: in some runs one of the folk brushes a doorpost or a house's corner by a few centimetres (Oddny, Ketil, Bard so far).
+- By the wreck the map's lettering says Kaldey until he sets foot on Vrakey: the big island's square of ground reaches over the small one's sea.
 - Everything here was played by script and looked at in pictures; how the cold, the thurs and the very old one feel to play, nobody knows yet.
