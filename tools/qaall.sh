@@ -84,6 +84,7 @@ raid_over . 300 ground=raid place=vesterborg hour=0.5
 raid_water . 200 ground=raid place=vesterborg hour=0.5
 raid_loose . 200 chapter=2 water=south
 raid_alone . 300 chapter=2 water=south
+walls . 560 water=south stairs=5
 raid_half . 300 chapter=2
 raid_start . 160
 L

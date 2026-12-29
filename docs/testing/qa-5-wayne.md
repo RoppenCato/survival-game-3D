@@ -102,11 +102,14 @@ The same day, `game/tests/wayne3.gd`, some 65 minutes of play: each leg from a s
 
 | | What | Whose |
 | --- | --- | --- |
-| 1 | **The sea to the north again:** home to Skuggaby 330 s, back 256 s, five minutes of it with nothing to do; the noon and the bell send him there and back | Angus, GD |
-| 2 | **A guard's rune with a spear in his hand can never be loosed:** right and left together is the throw, and the stone glows all the same. His usual weapon in chapter 2 is the spear | Angus, GD; Stan |
-| 3 | **"Carry" is worth half the time** in a big place, and nothing tells him but the fifth sign under G. A fellow who has nobody to fight might ask: "Shall we carry?" | Dale; Lorne, LD |
+| 1 | **The sea to the north again:** home to Skuggaby 330 s, back 256 s, five minutes of it with nothing to do; the noon and the bell send him there and back. **Answered** the same day (2da7b608: out of the mist a short sail off where he last lay); not sailed again by me | Angus, GD |
+| 2 | **A guard's rune with a spear in his hand can never be loosed:** right and left together is the throw, and the stone glows all the same. His usual weapon in chapter 2 is the spear. **Answered** (920b148b) | Angus, GD; Stan |
+| 3 | **"Carry" is worth half the time** in a big place, and nothing tells him but the fifth sign under G. A fellow who has nobody to fight might ask: "Shall we carry?" **Answered** (920b148b) | Dale; Lorne, LD |
 | 4 | Kirkholm gives some 60 silver for 9 health with four: more than both raids before it. Right for a church; it makes the smithy's prices small early | Dale |
 | 5 | The walk on the walls has no inner rail: a step back and he is down 7 m, unhurt. A low stone he must leap would do | Vern |
+
+**Not verified:** nobody has heard or felt any of it. The pieces for the yard were partly given (timber, sailcloth), ways once gone were jumped the second time. A save with a fellow down, with a great thing in his arms, or in the middle of Vesterborg's
+raid was not tried. `gates_test` puts him down against a house by the gate at -23, 185 and calls that a fault; the gate is free.
 
 ## To run it again
 
