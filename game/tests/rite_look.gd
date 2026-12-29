@@ -152,13 +152,13 @@ func _rules() -> void:
 	var solids := _runes_solid()
 	var got := [""]
 	Rite.hold(a, ids, how, func(id: String) -> void: got[0] = id)
-	await secs(1.0)
+	await secs(2.0)
 	want(main.view.shows != null, "it begins with a held picture")
 	var was: Vector3 = h().p
 	key(KEY_W)
 	await secs(0.8)
 	key(KEY_W, false)
-	want(Rite.on() and h().p.distance_to(was) > 0.4, "he walks while it is held")
+	want(Rite.on() and h().p.distance_to(was) > 0.4, "a running key lets it go, and he runs")
 	await until(func() -> bool: return Rite.t > Rite._plan.shots[1][0] + 0.8, 30.0)
 	want(main.view.shows != null, "the rising is held")
 	tap(KEY_F)

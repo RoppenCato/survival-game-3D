@@ -15,9 +15,9 @@ void vertex(){
   vec3 c=(MODELVIEW_MATRIX*vec4(p,1.)).xyz; vec3 d=normalize(mat3(MODELVIEW_MATRIX)*NORMAL); vec3 s=cross(d,normalize(c)); float sl=length(s); s=sl>.001?s/sl:vec3(1.,0.,0.);
   float px=max(.0,-c.z)*2./(VIEWPORT_SIZE.y*PROJECTION_MATRIX[1][1]);  /* one point of the picture, there */
   float w=a.y; seen=1.;
-  if(halo<.5){ float least=px*mix(2.6,1.7,min(1.,deep)); seen=clamp(w/least,0.,1.); seen=mix(1.,seen,min(1.,deep)); w=max(min(w,px*VIEWPORT_SIZE.y*.0105) /* right before the eye it is a stroke of the brush, not a plank */,least); w*=mix(1.,.55,step(st.y,.02))*mix(1.,.55,st.w); }
+  if(halo<.5){ float least=px*mix(2.6,1.7,min(1.,deep)); seen=clamp(w/least,0.,1.); seen=mix(1.,seen,min(1.,deep)); w*=.55+1.1*textureLod(uN,vec2(u*31.+deep*.37,.41+deep*.13),0.).g; w=max(min(w,px*VIEWPORT_SIZE.y*(.009+.014*textureLod(uN,vec2(u*47.+deep*.61,.77),0.).r)) /* right before the eye it is a stroke of the brush, not a plank */,least); w*=mix(1.,.55,step(st.y,.02))*mix(1.,.55,st.w); }
   v=vec3(a.x,u,w/px);
-  if(halo>.5){ w=min(w,px*VIEWPORT_SIZE.y*.16); seen=smoothstep(.22,.75,sl)*mix(1.,smoothstep(18.,70.,-c.z),step(.5,deep)); }   /* seen end on, or a fork right by the eye, it would be facets */
+  if(halo>.5){ w=min(w,px*VIEWPORT_SIZE.y*.11); seen=smoothstep(.30,.95,sl)*mix(1.,smoothstep(18.,70.,-c.z),step(.5,deep)); }   /* seen end on, or a fork right by the eye, it would be facets */
   VERTEX=c+s*a.x*w; NORMAL=vec3(0.,0.,1.);
 }
 void fragment(){
@@ -29,7 +29,7 @@ void fragment(){
   if(halo>.5){
     float g=max(0.,1.-s); g=g*g*g; c=vec3(.30,.36,.95)*g*seen*.34*(st.y*forks)*(1.-lead)*smoothstep(0.,.05,v.y);
   }else{
-    float thin=1.-smoothstep(2.5,8.,v.z), edge=mix(.36,.74,thin)+.20*(n-.5)*(1.-thin), core=1.-smoothstep(edge-.10,edge,s), rim=1.-smoothstep(.74+.3*(n2-.5)*(1.-thin),.98,s);
+    float thin=1.-smoothstep(2.5,8.,v.z), edge=mix(.54,.74,thin)+.20*(n-.5)*(1.-thin), core=1.-smoothstep(edge-.10,edge,s), rim=1.-smoothstep(.74+.3*(n2-.5)*(1.-thin),.98,s);
     vec3 hot=vec3(1.30,1.34,1.42), violet=vec3(.42,.40,1.05);
     vec3 lit=mix(violet*.62*rim,hot,core)*(.35+.65*st.y)*step(.02,st.y);
     vec3 led=mix(vec3(.20,.18,.50)*rim,vec3(.62,.62,1.),core)*(.30+.9*exp(-(run-v.y)*16.));

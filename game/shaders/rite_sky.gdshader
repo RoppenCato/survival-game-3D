@@ -19,6 +19,6 @@ void fragment(){ vec2 q=(vP.xz-hub)/400.; float r=length(q); if(r>5.2||fade<.004
   /* strokes along the way it turns, as a brush would lay them */ c*=.84+.42*nz(vec2(lr*2.6+n1*.3,(atan(a.y,a.x)/TAU)*3.));
   /* the red under it, on the ridges that look at the horizon */ float red=warm*pow(far,2.2)*smoothstep(.35,3.2,r); c=mix(c,mix(vec3(.23,.052,.038),vec3(.62,.19,.085),smoothstep(.45,.9,x)),red*smoothstep(.22,.80,x)*.86); c+=vec3(.060,.013,.010)*red;
   /* round the eye the cloud stands as a wall, pale on its inner side */ float lip=exp(-pow((r-ey*1.28)/(ey*.30),2.)); c+=vec3(.070,.092,.135)*lip*(.35+.9*x)*smoothstep(.2,.8,much); c*=1.-.45*exp(-pow((r-ey*1.95)/(ey*.42),2.));
-  if(uFlash.z>.004){ vec2 v=normalize(vP.xz-uEye.xz+vec2(.001)); float s=max(dot(v,uFlash.xy),0.); c+=vec3(.40,.47,.64)*uFlash.z*(.16+1.1*s*s*s*s)*(.30+1.1*x); }
+  if(uFlash.z>.004){ vec2 v=normalize(vP.xz-uEye.xz+vec2(.001)); float s=max(dot(v,uFlash.xy),0.); c+=vec3(.40,.47,.64)*uFlash.z*(.07+.95*s*s*s*s)*(.30+1.1*x); }
   float low=smoothstep(4.9,3.5,r+(n1-.5)*1.5+(n3-.5)*.6); vec3 v=normalize(vP-uEye); c=mix(c,airCol(v,uFogC),(1.-smoothstep(.10,.30,v.y))*.38);
   ALBEDO=c; ALPHA=clamp(cov*wall*low*fade,0.,1.); }

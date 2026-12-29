@@ -248,7 +248,7 @@ static func _finer(r: RandomNumberGenerator, p: PackedVector3Array) -> PackedVec
 	var q := PackedVector3Array()
 	for i in p.size() - 1:
 		var far_ := p[i + 1].length()
-		var bit := _path(r, p[i], p[i + 1], 4 if far_ < 22.0 else 3 if far_ < 45.0 else 1 if far_ < 90.0 else 0, 0.21)
+		var bit := _path(r, p[i], p[i + 1], 5 if far_ < 22.0 else 4 if far_ < 45.0 else 2 if far_ < 90.0 else 0, 0.155)
 		bit.resize(bit.size() - 1)
 		q.append_array(bit)
 	q.append(p[-1])
@@ -299,7 +299,7 @@ static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool
 	var L := []       # [way, half its width at the top, at the foot, how far on it begins 0..1, and ends, how deep a fork]
 	var tall := from.length()
 	var w := (0.055 + 0.085 * k) if near else tall * 0.0030
-	var main := _finer(r, _path(r, from, Vector3.ZERO, 6 if near else 7, 0.155)) if near else _path(r, from, Vector3.ZERO, 7, 0.155)
+	var main := _finer(r, _path(r, from, Vector3.ZERO, 6, 0.115)) if near else _path(r, from, Vector3.ZERO, 7, 0.155)
 	L.append([main, w, w * 0.80, 0.0, 1.0, 0])
 	var forks := int(lerpf(4.0, 11.0, k)) if near else r.randi_range(5, 9)
 	for i in forks:
@@ -330,6 +330,7 @@ static func _on_way(p: PackedVector3Array, u: float) -> Vector3:
 
 static func _fork(r: RandomNumberGenerator, L: Array, at: Vector3, on: Vector3, far_: float, w: float, u: float, deep: int) -> void:
 	var side := on.cross(Vector3(r.randfn(), r.randfn(), r.randfn())).normalized()
+	if L[0][0][0].dot(side * Vector3(1, 0, 1)) < 0.0: side = -side      # to the side it leans to, which close by is away from the eye: one that comes toward him is only a knot
 	var a := r.randf_range(0.42, 0.98)
 	var d := on * cos(a) + side * sin(a)
 	var to := at + d * far_ + Vector3.DOWN * far_ * 0.22
