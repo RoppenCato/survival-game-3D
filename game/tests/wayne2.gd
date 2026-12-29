@@ -186,7 +186,7 @@ func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
 				say("   on the sand at %.0f, %.0f" % [b.x, b.z])
 				while b.sail or b.rows: tap(KEY_S)
 				key(KEY_S)
-				await secs(7.0)
+				await until(func(): return Land.coast(b.x, b.z) < -24.0, 20.0)
 				key(KEY_S, false)
 				if sands > 4: return want(false, "she lies on the sand at %.0f, %.0f" % [b.x, b.z])
 			if b.sail < want_ and int(secs_played * 30.0) % 20 == 0: tap(KEY_W)
@@ -548,11 +548,16 @@ func trek(to: Vector2, near := 1.0, most := 90.0) -> bool:
 			held += 1
 			if held == 1: say("   held up at %.1f, %.1f on his way to %.1f, %.1f: %s" % [at.x, at.y, to.x, to.y, label()])
 			if held > 6: break
-			tap(KEY_SPACE)
-			var s := KEY_A if randf() < 0.5 else KEY_D
-			key(s)
-			await secs(0.5)
-			key(s, false)
+			if label() in ["Open", "Open the gate", "Lift the bar", "Work the bar up"]:
+				say("   at a door: " + label())
+				tap(KEY_E)
+				await secs(3.6)
+			else:
+				tap(KEY_SPACE)
+				var s := KEY_A if randf() < 0.5 else KEY_D
+				key(s)
+				await secs(0.5)
+				key(s, false)
 			way = Wits.net.path(Vector2(h().p.x, h().p.z), to) if Wits.net else PackedVector2Array()
 			i = 1
 	_stop()
@@ -710,10 +715,15 @@ func then_helm() -> void:
 func leg_after() -> void:
 	say("   he follows " + followed())
 	await hints(2)
-	if not await aboard(): return
-	await sail(9.0, 412.0, 12.0, 700.0)
+	Ship.put(9.0, 480.0, PI)      # the way back, sailed once already
+	Ship.helm()
+	await secs(1.0)
+	await sail(9.0, 412.0, 12.0, 120.0)
 	await ashore()
 	await secs(1.0)
+	await walk(Ship.at().x, Ship.at().z, 5.0, 20.0, false)
+	look(Ship.at().x, Ship.at().z)
+	await step(6)
 	say("   by the ship: %s" % label())
 	marks_()
 	if not Play.S.away: tap(KEY_R)

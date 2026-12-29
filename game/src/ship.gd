@@ -441,7 +441,7 @@ func _at_helm() -> void:
 	V.pitch = 0.20
 	if Play.S.aboard == 3 and _wants < 0.1 or V.want < 10.5: _wants = V.want
 	V.want = maxf(V.want, 11.0 + (float(b.M.L) - 10.8) * 0.62)
-	var keys := [["W", "oars, then sail" if b.men() else "more sail"], ["S", "less"], ["A D", "steer"], ["Space", "let go the helm"], ["E", "ashore"]]
+	var keys := [["W", "oars, then sail" if b.men() else "more sail"], ["S", "pole her off" if b.on > 0.004 else "less"], ["A D", "steer"], ["Space", "let go the helm"], ["E", "ashore"]]
 	UI.keys(keys, 12.0)
 	_stand()
 
