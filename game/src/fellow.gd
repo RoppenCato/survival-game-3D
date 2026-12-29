@@ -357,7 +357,7 @@ func _carries(dt: float) -> Array:
 		job = null
 		var m := 1e9
 		for g: Dictionary in RaidLoot.great:
-			if g.stowed or g.by != null or crew.any(func(f: Fellow) -> bool: return f != self and is_same(f.job, g)): continue
+			if g.stowed or g.by != null or g.get("ash", false) or crew.any(func(f: Fellow) -> bool: return f != self and is_same(f.job, g)): continue
 			var d := here().distance_to(Vector2(g.at.x, g.at.z))
 			if d < m and (net == null or _can_reach(g)):
 				m = d

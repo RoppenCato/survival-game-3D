@@ -33,6 +33,7 @@ var bed: Variant = null           ## where he sleeps: {x, y, z, a}, or null: on 
 var slot: Variant = null          ## his place in the line (Raid.line): {at, by}
 var _lifts := 0.0
 var _seen := 0.0
+var blaze: Variant = null         ## the burning roof he is putting out (RaidFire.roofs)
 
 ## o: round [[x, z], ..], face, tower, asleep, light
 func setup(o: Dictionary) -> void:
@@ -99,6 +100,30 @@ func hears(at: Vector3, what: String) -> void:
 	else:
 		doubt = minf(0.9, doubt + 0.34)
 		if mood == "calm": _wonder()
+
+## Fire. That comes before a strange shape in the dark, but not before a blade in his face.
+func sees_fire(r: Dictionary) -> void:
+	if mood == "yields" or mood == "flees": return
+	if mood == "asleep":
+		if _up < 0.0: _up = b.rng.randf_range(3.0, 7.0)
+		spot = Vector2(r.at.x, r.at.z)
+		return
+	blaze = r
+	Raid.says(self, "fire")
+
+## Water on it, as long as it burns and nobody is at him. null: he has other things to do.
+func _at_fire(dt: float) -> Variant:
+	if blaze == null: return null
+	if not blaze.on or foe != null and b.td < 12.0:
+		blaze = null
+		return null
+	var at := RaidFire.stand(blaze, b.get_instance_id() % 7)
+	var k: int = Wits.net.near(at.x, at.y, 3.0) if Wits.net else -1
+	if k >= 0: at = Wits.net.place(k)
+	var m := walk(at, b.K.run, dt, 1.0)
+	if m[0] > 0.0: return m
+	RaidFire.douse(blaze, here(), dt)
+	return [0.0, atan2(blaze.at.x - b.p.x, blaze.at.z - b.p.z), 5.0]
 
 func _wonder() -> void:
 	mood = "wonder"
@@ -177,6 +202,11 @@ func think(dt: float) -> Array:
 		if _up < 0.0:
 			_up = -1.0
 			rouse_him(false)
+	if blaze != null and mood != "asleep":
+		var w: Variant = _at_fire(dt)
+		if w != null:
+			_keep_apart(dt)
+			return w
 	return super(dt)
 
 ## Ten times a second: whom has he in sight?
@@ -280,6 +310,7 @@ func pose(m: Variant, _dt: float) -> void:
 		m.rate = 0.5
 		m.rigid = true
 	elif mood == "yields": kneels(m)
+	elif blaze != null and blaze.on and b.v < 0.2 and b.st == "graze": m.clip = "interact"
 
 ## On his knees, his hands open before him.
 static func kneels(m: Variant) -> void:

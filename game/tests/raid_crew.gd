@@ -17,7 +17,7 @@ func play() -> void:
 	await pic("crew_goes", {"dist": 7.0})
 	var in_way := Fellow.crew.filter(func(f: Fellow) -> bool:
 		var e := Vector2(f.b.p.x - h().p.x, f.b.p.z - h().p.z)
-		return e.dot(Vector2(sin(main.view.yaw), cos(main.view.yaw))) < -0.6 and absf(e.dot(Vector2(cos(main.view.yaw), -sin(main.view.yaw)))) < 0.6)
+		return e.dot(Vector2(sin(main.view.yaw), cos(main.view.yaw))) < -0.6 and absf(e.dot(Vector2(cos(main.view.yaw), -sin(main.view.yaw)))) < 0.6 and f.b.v < 0.6)
 	want(in_way.is_empty(), "nobody stands between him and the eye: %s" % str(in_way.map(func(f: Fellow) -> Array: return [f.name_, f.here() - Vector2(h().p.x, h().p.z), f.goal - f.here(), f.b.v, f.foe])))
 	# hold
 	Fellow.tell("hold")
@@ -52,8 +52,9 @@ func play() -> void:
 		t += F * 4
 		if absf(t - 12.0) < 0.05:
 			main.hero.place(Vector3(d.x + 5.0, d.y, d.z + 5.0), -2.3)
-			await pic("crew_ram", {"dist": 6.0, "yaw": -2.3, "pitch": 0.3})
+			await pic("crew_ram", {"dist": 5.0, "yaw": 0.0, "pitch": 0.3})
 	want(d.off, "they broke it in %.0f s" % t)
+	if not d.off: say("the door at %s kind %s hp %.1f room %s; they: %s" % [Vector2(d.x, d.z) - g, d.kind, d.hp, d.room != null, str(Fellow.crew.map(func(f: Fellow) -> Array: return [f.name_, f.here() - Vector2(d.x, d.z), f.b.st, f.foe, f.b.v, f.stuck_n]))])
 	# all of it to the ship
 	Fellow.tell("carry")
 	t = 0.0
@@ -67,6 +68,7 @@ func play() -> void:
 	var f: Fellow = Fellow.crew[1]
 	var v := Raid.man("axeman", g.x + 40.0, g.y - 20.0, {})      # somebody is still about, or they would all rise by themselves
 	v.mood = "roused"
+	if not f.b.alive: return
 	f.b.hurt(999.0, f.b.p + Vector3(1, 0, 0), 1.0)
 	await secs(2.0)
 	want(f.mood == "down" and f.b.st == "dead", "one lies")

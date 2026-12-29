@@ -121,6 +121,16 @@ static func lose_what_he_has() -> void:
 	for it: String in got: if Play.ITEM.has(it): Play.pay({it: mini(Play.count(it), int(got[it]))})
 	got = {}
 
+## The roof has come down on it: what is of wood, cloth or grain is lost; silver and iron lie in the ashes.
+static func burnt(room: Dictionary) -> void:
+	for g: Dictionary in great:
+		if g.by == null and not g.stowed and not g.get("ash", false) and is_same(Houses.room_at(g.at.x, g.at.z), room):
+			g.ash = true
+			if g.node: g.node.visible = false
+	for c: Dictionary in chests:
+		if c.open or not is_same(Houses.room_at(c.at.x, c.at.z), room): continue
+		for it: String in c.in.keys(): if not it in ["silver", "copperBar", "ironBar"]: c.in.erase(it)
+
 static func at_ship() -> bool: return ship != null and Main.it.hero.p.distance_to(ship.at) < ship.r
 
 static func open(c: Dictionary) -> void:
@@ -146,10 +156,11 @@ static func carry(p: Vector3) -> Variant:
 static func what(add: Callable, p: Vector3) -> void:
 	WaysIn.what(add, p)
 	Fellow.what(add, p)
+	RaidFire.what(add, p)
 	for c: Dictionary in chests:
 		if not c.open and c.at.distance_to(p) < SIGHT: add.call(c.label, c.at.x, c.at.y + 0.9, c.at.z, c.at.distance_to(p) - 0.4, open.bind(c))
 	for g: Dictionary in great:
-		if g.by == null and not g.stowed and g.at.distance_to(p) < SIGHT: add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
+		if g.by == null and not g.stowed and not g.get("ash", false) and g.at.distance_to(p) < SIGHT: add.call("Take " + GREAT[g.k].n, g.at.x, g.at.y + 1.0, g.at.z, g.at.distance_to(p), _lift.bind(g))
 	if ship != null and at_ship() and Raid.sailable(): add.call(_sail(), ship.at.x, ship.at.y + 1.8, ship.at.z, 1.2, Raid.away)
 
 static func _sail() -> String:

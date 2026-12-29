@@ -165,6 +165,7 @@ static func begin() -> void:
 	var t1 := Time.get_ticks_msec()
 	_tread()
 	if Main.it.args.has("bot"): print("raid ground: the ways %d ms, the paths %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+	RaidFire.learn(Grounds.at, P.side / 2.0)
 	Raid.plan = P.plan
 	if P.has("gather"): Raid.gather = Grounds.at + Vector2(P.gather[0], P.gather[1])
 	var night: bool = O.hour < 5.0 or O.hour > 21.5

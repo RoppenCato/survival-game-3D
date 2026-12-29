@@ -34,7 +34,7 @@ func here() -> Vector2: return Vector2(b.p.x, b.p.z)
 # ---------------------------------------------------------------- what Foe asks
 
 func mark() -> Variant:
-	if foe is Foe and (not is_instance_valid(foe) or not foe.alive):
+	if foe != null and (not is_instance_valid(foe) or foe is Foe and not foe.alive):
 		foe = null
 		if b.st == "wind" or b.st == "strike":      # the blow that was meant for the fallen is not turned on the next man, who has his own two to answer
 			b.st = "rest"
@@ -65,6 +65,11 @@ func under(x: float, z: float) -> float: return maxf(Frost.bed(x, z), Build.deck
 func think(dt: float) -> Array:
 	_keep_apart(dt)
 	if mark() != null: return at_him(dt)
+	if b.st == "close" or b.st == "rest" and b.t < 0.0 or b.st == "rouse" and b.t < -1.0:      # nobody is left to fight: his arms sink
+		b.st = "graze"
+		b.a = {}
+		b.up = 0.0
+		b.side = 0.0
 	return plan(dt)
 
 ## What he does when there is nobody to fight.

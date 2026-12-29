@@ -27,6 +27,7 @@ static var _look := 0.0
 static var _said := {}
 static var _said_at := -99.0
 static var _down := 0.0
+static var burnt: Array = []      ## the rooms that are ashes
 static var lost: Array = []       ## the names of those of his who did not come home from this one
 
 static func start() -> void:
@@ -42,6 +43,7 @@ static func start() -> void:
 	_men = 0
 	_down = 0.0
 	fallen = []
+	burnt = []
 	lost = []
 	refuge = []
 	line = []
@@ -51,6 +53,7 @@ static func start() -> void:
 	Wits.start()
 	RaidLoot.start()
 	WaysIn.start()
+	RaidFire.start()
 	Fellow.start()
 	UiRaidHud.start()
 
@@ -160,6 +163,11 @@ static func _watch_heart() -> void:
 static var _given := false
 static var _had_captain := false
 
+## A roof burns: whoever sees it or is near runs to put it out. It says nothing of who lit it.
+static func fire(r: Dictionary) -> void:
+	for m: RaidMen in men.duplicate():
+		if m.b.p.distance_to(r.at) < (24.0 if m.mood == "asleep" else 70.0): m.sees_fire(r)
+
 ## A door or a gate has been broken in.
 static func broken(_b: Dictionary) -> void: pass
 
@@ -205,6 +213,7 @@ static func tick(dt: float) -> void:
 	clock += dt
 	RaidLoot.tick()
 	WaysIn.tick(dt)
+	RaidFire.tick(dt)
 	_look -= dt
 	if _look <= 0.0:
 		_look = 0.25
