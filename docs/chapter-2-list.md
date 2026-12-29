@@ -113,9 +113,9 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | G3 | The crawler: long arms, too many joints it seems, walks on walls and roofs, eyes that give the light back | Stan | [x] |
 | G4 | The lean one: tall, thin, clever, stands quite still in the dark, puts out the torch | Stan | [x] |
 | G5 | The rime-thurs: huge, walks the snow by night, a hill by day | Stan | [x] |
-| G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [~] |
+| G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [x] |
 | G7 | The tussar family | Stan | [x] |
-| G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [~] |
+| G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [x] |
 | G9 | Voices | Doug, SD | [~] |
 
 ## H. Armour and weapons (Robin: "Make new armor and weapons")

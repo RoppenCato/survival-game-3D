@@ -58,7 +58,7 @@ func tick(dt: float) -> void:
 	if n == "lie" or rigid and n == "":      # they sleep sitting, on the edge of the bed
 		n = "sleep"
 		p.y -= 0.55
-	elif go > 0.12: n = "run" if go > 2.2 * legs else "walk"
+	elif go > 0.12: n = "run" if go > 2.0 * sqrt(legs) else "walk"
 	elif n == "": n = "idle"
 	# a flame before his nose
 	var h: Hero = Main.it.hero
