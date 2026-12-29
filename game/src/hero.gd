@@ -562,9 +562,9 @@ func _stand(dt: float, far: float) -> void:
 	deck = maxf(deck, top)
 	var fl := maxf(deck, g + _boards(p.x, p.z))
 	slide = Vector2.ZERO
-	if ground and on and p.y < top + 0.3:       # too steep to stand on: down it
+	if ground and on and p.y < top + 0.3 and not (on.node and Vector2(v.x, v.z).length() > 0.4):       # too steep to stand on: down it (over a boat's side he may go, but not stay on it)
 		var down := Tops.slip(on, p.x, p.z, top)
-		if down != Vector2.ZERO: slide = down.normalized() * SLIDES
+		if down != Vector2.ZERO: slide = down.normalized() * (SLIDES if on.node == null else 1.1)
 	if v.y > 0.0 and p.y + 1.82 > minf(_or(Build.ceiling(p.x, p.z, p.y), 1e9), Tops.ceiling(p.x, p.z, p.y)): v.y = 0.0
 	var lv := Sea.over(p.x, p.z, g)
 	var rest := lv - 1.18
