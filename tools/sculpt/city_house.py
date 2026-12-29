@@ -256,7 +256,7 @@ def head(p, s, size, kind, c, seed, C, K):
         if kind == 'horse': L.append(stud(at(.28, .68), (0, -1, 0), .030 * size, .015, '#c9b27a'))
     return join(L)
 def gable_edge(at, t, ln, th, seed):          # the cut end of the reed at a gable
-    n = 12 if not far_() else 2; b = np.linspace(0, ln, n + 1); e = t; ln = ln + .28; b = np.linspace(0, ln, n + 1); P = np.concatenate([at(b * 0 + e, b, b * 0 - .03), at(b * 0 + e, b, b * 0 + th)]); m = n + 1; i = np.arange(n); f = np.concatenate([np.stack([i, i + 1, i + 1 + m], 1), np.stack([i, i + 1 + m, i + m], 1)]); s = Skin(P, f); return both_ways(paintd(s, '#8a7448', '#a68e5a', m))
+    n = 12 if not far_() else 2; e = t; b = np.concatenate([[0, .07, .15, .22], np.linspace(.30, ln + .28, n + 1)]) if not far_() else np.concatenate([[0, .15], np.linspace(.30, ln + .28, n + 1)]); n = len(b) - 1; P = np.concatenate([at(b * 0 + e, b, b * 0 - .03), at(b * 0 + e, b, th - .10 * ss(.30, 0, b))]); m = n + 1; i = np.arange(n); f = np.concatenate([np.stack([i, i + 1, i + 1 + m], 1), np.stack([i, i + 1 + m, i + m], 1)]); s = Skin(P, f); return both_ways(paintd(s, '#8a7448', '#a68e5a', m))
 def paintd(s, a, b, m): s.normals(); s.c = np.concatenate([np.tile(hx(a), (m, 1)), np.tile(hx(b), (m, 1))]); return s
 def ridgetiles(y0, y1, z, seed, pal):
     n = max(1, int((y1 - y0) / .36)); L = []; R = rs(seed); t = np.linspace(-1.25, 1.25, 6 if not far_() else 4)
