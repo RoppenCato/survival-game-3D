@@ -308,14 +308,14 @@ static func _boards(x: float, z: float) -> float:
 	return 0.0
 
 ## The floor, the deck, the trunk or the ground at a place, for one who stands at the height y.
-func floor_at(x: float, z: float, y := p.y) -> float:
+func floor_at(x: float, z: float, y := p.y, up := Tops.STEP) -> float:
 	var g := Land.height(x, z) + _boards(x, z)
 	g = maxf(g, maxf(Build.deck(x, z, y), Frost.top(x, z, y)))   # what he has built, the jetties and lofts that stand, and the winter's ice
-	g = maxf(g, Tops.floor_at(x, z, y))
+	g = maxf(g, Tops.floor_at(x, z, y, up))
 	return g
 
 func _under(x: float, z: float) -> float:
-	return floor_at(x, z, p.y + 0.25)
+	return floor_at(x, z, p.y + 0.25, 0.05)      # of the things about his feet only what is no higher than his shin: they do not climb the mast he stands by
 
 # ---------------------------------------------------------------- one frame
 

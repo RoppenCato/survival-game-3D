@@ -370,6 +370,9 @@ static func _out(L: Array[Stone], from: Vector2, y: float, up: float) -> Vector2
 
 ## The way down and how steep it is where he stands on it, or nothing where a man keeps his feet.
 static func slip(s: Stone, x: float, z: float, y: float) -> Vector2:
+	if s.name == "well":      # over the shaft there is nothing to stand on: out to its rim
+		var off := Vector2(x - s.x, z - s.z)
+		if off.length() < 0.5: return off if off.length() > 0.01 else Vector2(1, 0)
 	const E := 0.07
 	var h := y
 	var way := Vector2.ZERO
@@ -435,11 +438,11 @@ static func make(name: String) -> Variant:
 	if name.begins_with("bFence"):      # pales have gaps between them, and he goes through none
 		for t in 2: rows[t] = _wider(rows[t], nx, nz, t == 0)
 	for t in 4: rows[t] = _closed(rows[t], nx, nz)
-	if name == "well":                  # nobody falls into the well: a lid as high as its rim, where his feet find no hold (Hero slides off)
+	if name == "well":                  # nobody falls into the well: a lid as high as its rim, where his feet find no hold (`slip`)
 		for j in nz:
 			for i in nx:
 				var q := Vector2(x0 + (i + 0.5) * c, z0 + (j + 0.5) * c)
-				if q.length() < 0.55: rows[0][j * nx + i] = maxf(rows[0][j * nx + i], 0.72 - 0.0 * q.length())
+				if q.length() < 0.55: rows[0][j * nx + i] = maxf(rows[0][j * nx + i], 0.72)
 	var two := false
 	for h: float in rows[2]: if h > NONE: two = true
 	var r := 0.0
