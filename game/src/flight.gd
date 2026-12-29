@@ -26,7 +26,7 @@ static func steady(h: Hero, dt: float) -> void:
 
 ## How far off the mark it may go, in radians.
 static func spread(drawn := 1.0) -> float:
-	return deg_to_rad(WIDE * shaky + SLACK * (1.0 - drawn))
+	return deg_to_rad(WIDE * shaky + SLACK * (1.0 - drawn)) * RuneGifts.sway()
 
 ## A way made unsure: anywhere within the spread, oftener near the middle.
 static func strayed(way: Vector3, drawn := 1.0) -> Vector3:

@@ -481,6 +481,7 @@ static func leave() -> void:
 	b.w = 0.0
 	b.sail = 0
 	Hull.up = false
+	UI.keys(null)
 	_st().merge({"x": b.x, "z": b.z, "yaw": b.yaw}, true)
 	Play.S.p = [to[0], Hull.ground(to), to[1], atan2(to[0] - b.x, to[1] - b.z)]      # saved on his way over the side, he is on the same shore as she
 	if it._wants: Main.it.view.want = it._wants

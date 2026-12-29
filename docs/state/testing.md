@@ -28,6 +28,9 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | How dark the nights are by moon, weather and snow, what a torch gives, whether a foe six metres off is seen, how softly the evening falls | `W=1720 H=720 T=90 sh tools/run.sh bot=nights out=C:/folder [only=meadow,torch] [nights=0.2]` |
 | How he holds himself: the bow drawn as he goes every way, how true he shoots, the blow wound up, the shield arm in every gait and stroke, bent under a low roof | `GODOT="--fixed-fps 60" T=170 W=900 H=900 sh tools/run.sh bot=postures most=160 out=C:/folder [only=bow,sure,charge,arm,stoop] [pic=1]` |
 | What he throws, hundreds of times at whatever there is (stones, trees, walls, roofs, water, beasts, shields, a house, the cave): how far, how it lies, whether he gets it back | `L=400 T=175 W=480 H=270 sh tools/run.sh bot=throws most=165 out=C:/folder [only=stone,rock,cave] [with=throwAxe,raidSpear] [n=12] [seed=3]`, a few parts at a time; `only=look` sheets seen from the side |
+| Over to another water and home again: the start of chapter 2, the mist, a chest and a bed there, saved, fallen, home, over once more | `T=400 sh tools/play.sh waters all C:/folder [to=trial]` |
+| Any water's doors, people, ground, lakes, and what hangs in the air | `sh tools/run.sh water=south bot=world` ; `bot=lakes` ; `bot=footing n=25` |
+| The map of a water and the sheet of all of them | `sh tools/run.sh water=south bot=charts out=C:/folder [all=1]` |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
@@ -40,6 +43,12 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 
 **Where the window is:** out of sight, at -12000 (`game/src/aside.gd`, since 2026-12-28; until then every test window stood in the upper left corner of Robin's screen, for Godot draws one asked for
 beyond the edge back into it). For less than a second after it opens a sliver of 13 by 55 pixels is seen in the lower right corner. `SEE=1` leaves it in sight. A minimized window is not drawn.
+
+## The runes
+
+`sh tools/run.sh bot=runes_test [only=rules,heavies,guards,dashes,shots,gifts,marks,odd,kinds] most=380` with `T=400` before it (some twenty minutes of play in all; one part at a time when many run): every rune at each of its three ages
+does what it says, with every weapon it goes with; what cannot be done keeps the blood; the odd ways; every move on every kind of foe, as a table. `bot=runes_look` films those that need more than the ring (a mountainside, water, a wall).
+`bot=runes_board` presses through the board. In the ring by hand: `rune hook:2,tooth,1`, `mark dazed`, `weak 20` in a `play=` (`Arena.act`).
 
 ## A save opened again
 

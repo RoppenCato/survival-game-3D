@@ -286,14 +286,16 @@ static func ground(h: Hero, deck: bool) -> String:
 		return "gravel" if p.y < Cave.AT.y + Cave.ABYSS else "rock"
 	if Frost.top(p.x, p.z, p.y + 0.1) > Land.height(p.x, p.z): return "snow"      # the winter's ice
 	if h.on: return Tops.feels(h.on)
-	if deck or Hero._boards(p.x, p.z) > 0.0: return "wood"
+	if deck or Hero._boards(p.x, p.z) > 0.0: return "rock" if Things.on_stone(p.x, p.z, p.y) else "wood"
 	if h.wet > 0.04: return "water"
 	if Sky3.now.lie > 0.4: return "snow"
 	if Skerry.under(p.x, p.z): return "rock"
+	var k := Land.kind_at(p.x, p.z)
+	if k in ["cobble", "flags"]: return "rock"
+	if k == "snow": return "snow"
 	var c := Land.coast(p.x, p.z)
 	if c < 1.6: return "wetsand"
 	if c < 5.6: return "sand"
-	var k := Land.kind_at(p.x, p.z)
 	if k == "gravel": return "gravel"
 	if k == "earth" and Sky3.now.wet > 0.6: return "mud"
 	return "rock" if Land.normal(p.x, p.z).y < 0.78 else "grass"

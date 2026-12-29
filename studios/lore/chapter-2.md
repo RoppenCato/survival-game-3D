@@ -29,8 +29,9 @@ Slots: `{place}` in `line.south.raids`, `line.south.known`, `line.raid.wary` is 
 | Mosa | `need`, `wait`, `apple`, `lodger`, `lodger-wait`, `paid`, `talk` |
 | Alfric, Osric, Rane | `ships`, `wait`, `told`; `greet`, `bell`, `bell-done`, `talk`; `yard`, `launched` |
 | Arnor | `copper`, `copper-wait`, `copper-done`; `onund`, `keys` |
-| Skuli | `noon`, `sun` |
-| Stokk, Kvist, Grastein | `talk` only. `line.tussar.dark`: any troll met out in the caves |
+| Skuli | `noon`, `sun`; when he has seen it, `line.skuli.after` along with `line.fellow.skuli` |
+| Grastein | `hungry` until Mosa has the apple, then `talk` |
+| Stokk, Kvist | `talk` only. `line.tussar.dark`: any troll met out in the caves |
 
 A raid, from the first dog to the walk home: `guard`, `hear`, `look`, `gone`, `seen`, `alarm`, `body`, `thief`, `fight`, `afraid`, `yield`, `spared`, `beg`, `inside`, `flee`, `fire`, `chest`, `thrall`, `priest`; on a later visit `after`, `mourn`, and elsewhere `wary`.
 
