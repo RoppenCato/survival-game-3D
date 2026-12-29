@@ -205,7 +205,7 @@ func _hill() -> void:
 	await tp(m[0] + 60.0, m[1] + 30.0, m[0], m[1])
 	await secs(6.0)
 	await pic("hill_night", {"dist": 8.0, "pitch": -0.05})
-	want(Beasts.list.any(func(b): return b.kind == "thurs"), "the hill is there")
+	want(Beasts.list.any(func(b): return b.k == "thurs"), "the hill is there")
 	await until(func(): return Play.S.did.has("seen:thurs"), 40.0)
 	want(Play.S.did.has("seen:thurs") and quest("hill") == "open", "seen walking: %s" % quest("hill"))
 	await _hour(11.0)
