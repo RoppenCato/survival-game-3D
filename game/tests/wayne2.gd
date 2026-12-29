@@ -3,7 +3,7 @@ extends "res://tests/wayne1.gd"
 ##   sh tools/play.sh wayne2 title C:/folder [every=12] [react=0.33] [from=301 to=302]
 ## A crossing to another water opens the game anew: the rest of the leg goes on by itself (`then_<leg>`). The saves are user://trial_saves/301.save and on, never the player's.
 
-const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm"]
+const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm", "loot", "bedfall", "blade", "alone", "again"]
 const FIRST2 := 300
 
 static var stage := 0             ## how often the game has been opened anew in this leg
@@ -131,7 +131,7 @@ func aboard() -> bool:
 ## The way for a ship: deep water, well off the shores.
 func _deep_way(a: Vector2, b: Vector2) -> Array:
 	var s := 10.0
-	var r := Rect2(a, Vector2.ZERO).expand(b).grow(260.0)
+	var r := Rect2(a, Vector2.ZERO).expand(b).grow(260.0 if a.distance_to(b) < 700.0 else 900.0)
 	var g := AStarGrid2D.new()
 	g.region = Rect2i(0, 0, ceili(r.size.x / s), ceili(r.size.y / s))
 	g.cell_size = Vector2(s, s)
@@ -142,7 +142,7 @@ func _deep_way(a: Vector2, b: Vector2) -> Array:
 		for i in g.region.size.x:
 			var p := r.position + Vector2(i, j) * s
 			var k := Land.coast(p.x, p.y)
-			var end_ := minf(p.distance_to(a), p.distance_to(b)) < 30.0
+			var end_ := minf(p.distance_to(a), p.distance_to(b)) < 75.0
 			if k > (-6.0 if end_ else -16.0) or Land.height(p.x, p.y) > -1.3: g.set_point_solid(Vector2i(i, j))
 			elif k > -40.0: g.set_point_weight_scale(Vector2i(i, j), 3.0)
 	var at := func(q: Vector2) -> Vector2i:
@@ -170,8 +170,12 @@ func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
 		if quay.call(from): way = [Vector2(from.x, 475.0)] + _deep_way(Vector2(from.x, 475.0), Vector2(x, z))
 		if quay.call(Vector2(x, z)): way = way.filter(func(q: Vector2) -> bool: return not quay.call(q)) + [Vector2(x, 478.0)]
 	say("   under sail to %.0f, %.0f: %.0f m as the gull flies" % [x, z, from.distance_to(Vector2(x, z))])
+	var long := 0.0
+	for i in way.size(): long += (from if i == 0 else way[i - 1]).distance_to(way[i])
+	if long > 0.0: say("   %.0f m by water" % long)
 	var top := 0.0
 	var sands := 0
+	var still := 0.0
 	for i in way.size() + 1:
 		var last := i == way.size()
 		var q: Vector2 = Vector2(x, z) if last else way[i]
@@ -193,6 +197,10 @@ func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
 			elif b.sail > want_: tap(KEY_S)
 			await step()
 			top = maxf(top, b.v)
+			still = still + 1.0 / 60.0 if absf(b.v) < 0.3 else 0.0
+			if still > 25.0:
+				await eye("lies_still")
+				return want(false, "she comes no further at %.0f, %.0f, '%s'" % [b.x, b.z, label()])
 	key(KEY_A, false)
 	key(KEY_D, false)
 	for i in 5: if b.sail or b.rows: tap(KEY_S)
@@ -907,3 +915,59 @@ func leg_map() -> void:
 	await secs(1.0)
 	await eye("small")
 	await panel(KEY_M, "map")
+
+# ---- the odd ways ----
+
+## What came of the raid, brought ashore at home: where he can do it, and what it is worth.
+func leg_loot() -> void:
+	var b: Variant = Ship.at()
+	say("   under deck %s; silver %d" % [b.rec.get("loot", []), Play.count("silver")])
+	for r: float in [10.0, 7.0, 5.0, 3.5]:
+		await walk(b.x, b.z, r, 40.0, false)
+		look(b.x, b.z)
+		await step(8)
+		say("   %.0f m off: '%s'" % [dist(b.x, b.z), label()])
+		if label().begins_with("Bring"): break
+	await eye("loot_prompt")
+	tap(KEY_E)
+	await secs(3.0)
+	await eye("loot_done")
+	say("   silver %d; under deck %s; %s" % [Play.count("silver"), b.rec.get("loot", []), bag()])
+
+## He has slept at the inn in Steinborg, raids another island and falls there: his bed is in the south, his ship by the raided place.
+func leg_bedfall() -> void:
+	var beds: Array = Village.beds.filter(func(q): return q.x > -400.0 and q.z > 0.0)
+	var q: Dictionary = beds[0]
+	Play.S.bed = {"x": q.x, "y": q.get("y", Land.height(q.x, q.z)), "z": q.z}
+	say("   his bed is at %.0f, %.0f" % [q.x, q.z])
+	await off_place("skarvik", 22.5)
+	var L := landing("skarvik")
+	await sail(L[0].x, L[0].y, 12.0, 200.0, true)
+	if not await ashore(): return
+	await secs(12.0)
+	say("   raided %s; she at %.0f, %.0f" % [Raid.here, Ship.at().x, Ship.at().z])
+	Play.S.hp = 1.0
+	Play.die()
+	await secs(14.0)
+	var b: Variant = Ship.at()
+	want(not h().down, "up again at %.0f, %.0f, health %.0f; she at %.0f, %.0f: %.0f m off" % [h().p.x, h().p.z, Play.S.hp, b.x, b.z, dist(b.x, b.z)])
+	want(Land.land_at(h().p.x, h().p.z) == Land.land_at(b.x, b.z) or dist(b.x, b.z) < 200.0, "and she lies by the island he wakes on")
+	await eye("woke")
+
+## Blows in the air at the folk of the city, and a blade drawn before the watchman: what is said.
+func leg_blade() -> void:
+	await tp(0.0, 392.0, 0.0, 380.0)
+	await secs(3.0)
+	hand("flintSpear")
+	for i in 5:
+		var L: Array = Folk.list.filter(func(q): return q.d < 60.0 and absf(q.y - h().p.y) < 2.0)
+		L.sort_custom(func(a, b): return a.d < b.d)
+		if L.is_empty(): break
+		await go(L[0].x, L[0].z, 1.6, 14.0)
+		look(L[0].x, L[0].z)
+		await step(4)
+		click()
+		await secs(0.7)
+		await eye("struck_%d" % i)
+		say("   a blow at %s: \"%s\" %s" % [L[0].n, UI.said.get("who", ""), UI.said.get("x", "")])
+		await secs(5.5)
