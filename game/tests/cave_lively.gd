@@ -30,7 +30,7 @@ func play() -> void:
 
 func _hold() -> void:
 	Play.S.hp = 100.0
-	for b: Foe in Beasts.list: b.held = true
+	hold()
 
 ## The parts of the way where he must go bent, and a metre before each: [[from, to], ...] in metres along it.
 func _tight() -> Array:
