@@ -388,7 +388,11 @@ func _eye(dt: float) -> void:
 		var from_him := Vector2(m.b.p.x - h.p.x, m.b.p.z - h.p.z).length() if k == "with" else d
 		if minf(d, from_him) > far or absf(m.b.p.y - b.p.y) > 2.2 and not b.K.has("shoots"): continue
 		var s := d + (0.0 if is_same(foe, m.b) else 1.5)
-		for w: Wits in all: if w != self and w.b.team == b.team and is_same(w.foe, m.b): s += 2.5
+		s += 2.5 * (Melee.on_him(m.b) - (1 if is_same(foe, m.b) else 0))
+		if m.role == "holds" and Fight.hp() > Play.max_hp() * 0.35:      # the man their leader fights is his: they take the others, and his last only when he is in a bad way
+			if Melee.holds.size() == 1 and m.b.td < 5.0 and not m.b.K.has("boss"): continue
+			s += 7.0
+		elif m.role == "ring": s -= 1.5
 		if s < least:
 			least = s
 			best = m.b

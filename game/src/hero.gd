@@ -1084,7 +1084,7 @@ func _free_pose(v_: PackedVector4Array, k: float, kin: float) -> Body.Pose:
 func _fixed(dt: float) -> void:
 	var F: Dictionary = fixed
 	var I: Hands = Main.it.hands
-	I.jump = false
+	if not F.has("rope"): I.jump = false      # on a rope it lets go (Hook)
 	want_dash = false
 	v = Vector3.ZERO
 	speed = 0.0

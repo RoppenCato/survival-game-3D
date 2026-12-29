@@ -111,6 +111,9 @@ static func _choose() -> void:
 	if Cave.inside() and Cave.it and Cave.it.beads and Cave.it.beads.visible:
 		var at: Vector3 = Cave.it.beads.global_position
 		if far.call(at.x, at.z) < 2.0 + NEXT: L.append([0.0, "beads", Cave.it.beads, said == "Pick up the necklace"])
+	if Hook.has() and Hook.on.is_empty() and Hook.spots.size():      # a beam on a wall that his hook would hold on
+		var s: Variant = Hook.near(p)
+		if s != null: L.append([0.0, "hook%.1f,%.1f" % [s.o.x, s.o.z], s.node, said == "Throw the hook"])
 	var boat = Boat.near(p)
 	if boat: L.append([0.0, "boat", Boat.it.body, said == boat.label])
 	L.sort_custom(func(a, b): return a[0] < b[0])
