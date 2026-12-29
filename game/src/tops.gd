@@ -10,6 +10,7 @@ const STEP := 0.5            ## knee high: so much he steps up as he goes
 const HOP := 0.40            ## and so much over his feet he still gets onto as he comes down from a leap
 const TALL := 1.7            ## what hangs higher than this over his feet he goes under
 const STEEP := 1.45          ## steeper than this he slides off
+const RAIL := 0.17           ## so near a boat's outer edge he has no footing
 const R := 0.32              ## his girth, as Hero.MOVE.r
 const NONE := -1e9
 const CELL := 4.0
@@ -373,6 +374,12 @@ static func slip(s: Stone, x: float, z: float, y: float) -> Vector2:
 	if s.name == "well":      # over the shaft there is nothing to stand on: out to its rim
 		var off := Vector2(x - s.x, z - s.z)
 		if off.length() < 0.5: return off if off.length() > 0.01 else Vector2(1, 0)
+	if s.node != null:        # a boat's rail is no wider than his hand: he does not stay on it, nor hang on her side, but steps in to her boards
+		var inward := Vector2.ZERO
+		for k in 8:
+			var d := Vector2(sin(k * TAU / 8.0), cos(k * TAU / 8.0))
+			if s.high(x + d.x * RAIL, z + d.y * RAIL, s.map.top) == NONE: inward -= d
+		if inward.length() > 0.3: return inward.normalized() * (STEEP + 1.0)
 	const E := 0.07
 	var h := y
 	var way := Vector2.ZERO
