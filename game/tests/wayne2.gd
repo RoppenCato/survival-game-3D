@@ -1114,7 +1114,7 @@ func leg_law() -> void:
 
 ## Home with Mosa's copper: Arnor, and a smithy by what he and the corner say. Stone and wood are given him (gathered often enough in chapter 1); the way from the north is sailed once already.
 func leg_smith() -> void:
-	for q: Array in [["copperOre", 32], ["stone", 44], ["wood", 24]]: Play.give(q[0], q[1], true)
+	for q: Array in [["copperOre", 32], ["stone", 44], ["wood", 24], ["leather", 3]]: Play.give(q[0], q[1], true)
 	await secs(2.0)
 	say("   he follows " + followed())
 	await hints(2)
@@ -1123,7 +1123,7 @@ func leg_smith() -> void:
 		Play.S.day.t = 8.5
 		Main.it.sky.hour = 8.5
 		await secs(10.0)
-	await meet("Arnor", 200.0)
+	await _arnor()
 	await eye("arnor")
 	await secs(4.0)
 	await hints(3)
@@ -1180,8 +1180,20 @@ func leg_smith() -> void:
 		if UI.is_open(): tap(KEY_TAB)
 	await secs(3.0)
 	say("   %.0f s of work; %s; he follows %s" % [secs_played - t0, bag(), followed()])
-	await meet("Arnor", 120.0)
+	await _arnor()
 	await eye("done")
+
+## Over to Arnor, E, and what he says.
+func _arnor() -> void:
+	var a: Variant = Main.it.smith
+	await until(func(): return Main.it.smith != null, 20.0)
+	a = Main.it.smith
+	if a == null: return say("!! no Arnor at home")
+	await walk(a.x, a.z, 2.0, 90.0, false)
+	look(a.x, a.z)
+	await step(6)
+	say("   by Arnor (%s): '%s'" % [a.get("at"), label()])
+	await talk("Talk")
 
 func _laid(k: String, g: Vector2) -> void:
 	await walk(g.x, g.y, 3.0, 40.0, false)

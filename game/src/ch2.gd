@@ -223,6 +223,11 @@ static func _beside(id: String, r: float) -> bool: return Hird.near(id, r) if Hi
 
 # ---------------------------------------------------------------- Arnor, at his home
 
+## The hero has something for him: the keys, copper to show, or the first thing forged.
+static func arnor_waits() -> bool:
+	if int(Ch1.c().get("arnor", 0)) < 2: return false
+	return Play.count("thorgunnaKeys") > 0 or _did("forged") and not _did("talk:arnor:forged") or not _did("talk:arnor:copper") and (Play.S.held.has("copperOre") or Play.S.held.has("copperBar"))
+
 static func arnor() -> Variant:
 	if int(Ch1.c().get("arnor", 0)) < 2: return null
 	if Play.count("thorgunnaKeys"): return [Text.lines("line.arnor.keys"), func():
