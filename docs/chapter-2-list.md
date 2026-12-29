@@ -95,14 +95,14 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [~] |
+| F1 | The long cold island: a spine of mountains, a fjord cut into its south, heath, a snowfield on the plateau, frozen lakes, dwarf birch and dark spruce under snow; a blue dusk by day, stars and northern lights on some clear nights | Roy | [x] |
 | F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [x] |
 | F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [x] |
 | F4 | The Trollvinir: the people, their work, clothes for the cold, what they trade and say | Roy, Lorne | [x] |
 | F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [x] |
 | F6 | The caves of the north: copper, halls of ice, the stairs down, the brute's hall, the crawler's ways, and an abyss with something huge walking in it | Roy | [x] |
-| F7 | Two or three smaller islands: a seal skerry, a wreck in the ice, a lone cairn with a world rune | Roy | [~] |
-| F8 | Cold that is felt, not punished: breath, snow on shoulders, footprints; warm clothes and hot food give a gift, never a loss without them | Roy | [~] |
+| F7 | Two or three smaller islands: a seal skerry, a wreck in the ice, a lone cairn with a world rune | Roy | [x] |
+| F8 | Cold that is felt, not punished: breath, snow on shoulders, footprints; warm clothes and hot food give a gift, never a loss without them | Roy | [x] |
 
 ## G. The trolls (Robin: "remake the trolls ... look much better than they did in 2D ... some really big trolls ... look scary and creepy as crazy in the caves")
 

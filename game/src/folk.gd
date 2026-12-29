@@ -646,6 +646,7 @@ static func tick(dt: float, h: Hero) -> void:
 	_ahead = -Main.it.cam.global_basis.z
 	_turned = false
 	_throng = _near
+	Man.cloaks = 10.5 if _throng > 8 else Man.CLOAK
 	_near = 0
 	_clock += dt
 	var ph := _phase() + (" wet" if _wet() else "")

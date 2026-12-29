@@ -23,8 +23,13 @@ func _town() -> void:
 	var no := []
 	var held := []
 	var gone := 0
-	for d: Village.Door in Village.doors:
-		if Vector2(d.x - 10.0, d.z + 40.0).length() > 130.0: continue
+	var L_ := Village.doors.filter(func(d): return Vector2(d.x - 10.0, d.z + 40.0).length() < 130.0)
+	if main.args.has("house"):      # house="-75,17;70,-4": only those, [times=5] times
+		var at := Array((main.args.house as String).split(";")).map(func(q): return Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
+		L_ = L_.filter(func(d): return at.any(func(q): return q.distance_to(Vector2(d.x, d.z)) < 1.2))
+		var one := L_.duplicate()
+		for i in int(main.args.get("times", "5")) - 1: L_.append_array(one)
+	for d: Village.Door in L_:
 		var o := Vector2(sin(d.a), cos(d.a))
 		var name_ := "%s %s (%.0f, %.0f)" % [d.lot.id, d.lot.get("name", ""), d.x, d.z]
 		var L := net.path(Vector2(h().p.x, h().p.z), Vector2(d.x, d.z) - o * 1.7)
@@ -38,6 +43,8 @@ func _town() -> void:
 				ok = false
 				held.append("%s: at %.1f, %.1f on the way to %.1f, %.1f" % [name_, h().p.x, h().p.z, L[i].x, L[i].y])
 				_tell(name_)
+				say("      its door at %.2f, %.2f turned %.2f stands %.2f open; he looks %.2f, goes %s, ground %s; walls %s" % [d.x, d.z, d.a, d.open, h().yaw, h().v, h().ground, Things.walls_near(h().p.x, h().p.z).filter(func(w): return Geometry2D.get_closest_point_to_segment(Vector2(h().p.x, h().p.z), Vector2(w[0], w[1]), Vector2(w[2], w[3])).distance_to(Vector2(h().p.x, h().p.z)) < 0.9)])
+				say("      by him: %s" % [Folk.list.filter(func(q): return Vector2(q.x - h().p.x, q.z - h().p.z).length() < 3.5 or Vector2(q.x - d.x, q.z - d.z).length() < 2.5).map(func(q): return "%s %.1f, %.1f %s" % [q.n, q.x, q.z, q.st])])
 				break
 		if ok: gone += 1
 		else: await tp(d.x + o.x * 1.6, d.z + o.y * 1.6)

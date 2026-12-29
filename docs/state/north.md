@@ -15,6 +15,7 @@ Robin's measure (2026-11-30): a "cozy romantic winter village", "a long blue dus
 | `tools/world/north_hall.py` | the Warm Hall's things in two sizes, and the copper in the Red Hall |
 | `assets/world/cave_north.json` | the cave, the Stair; carved by `tools/world/cave.sh` |
 
+- **No chair stands behind a door** (`chairs(w)`, when all is laid): one did in nearly every small house, and who came in ran against it. A chair has no round solid, so a list of those does not show it; walk a house with `bot=qa_north only=town house="70,-4" times=25`.
 - **A house in a row goes along its lane until its door is clear of the roof's posts** (`CLEAR`), and no two houses stand in each other.
 - **The sea never freezes there, lakes do** (`sea_ice`). Ice takes twelve seconds to come after the world is set up: pictures with `looks=` are taken before that and show open water. Take them with `play="tp x,z; wait 16; snap name"`.
 - **The great shade** (`cold.gd`, `inSun` in the shaders): the engine's own shadows end 120 m from the eye, so where the fells keep the sun away is reckoned beforehand, for forty hours of the day.
@@ -69,10 +70,12 @@ ravens two by two instead of finches and waders (`KIND` in `wild.gd`); seals and
 
 ## Frames
 
-@FRAMES@
+3440 by 1440 on Robin's card, two or three other games running beside it, noon unless said (`bot=north_frames`; frames a second): the lowest lane 92, the upper 99, the market 83 to 96, the landing with the town before him 136; by night the
+market 86, the landing 121, Rimfonn 197. **With all twenty who live there packed before him** the lane 88 and the market 72 (it was 64 and 65): what it costs then is code (7 ms), the card has 11. What was done: nearly no grass there; smoke from less than half the
+hearths; in a throng (`_throng` in `folk.gd`, more than eight within 18 m) those beyond 6 m move every other time and only the near cloaks swing (`Man.cloaks`).
 
 ## Not there yet, or doubtful
 
 - The reindeer are home's deer until they have a body of their own.
-- `bot=world` is not clean every time: in some runs one of the folk brushes a doorpost or a house's corner by a few centimetres (Oddny, Ketil, Bard so far). In one of three walks through every house he was held up once in the door of the house at (70, -4).
+- `bot=world` is not clean every time: in some runs one of the folk brushes a doorpost or a house's corner by a few centimetres (Oddny, Ketil, Bard so far).
 - Everything here was played by script and looked at in pictures; how the cold, the thurs and the very old one feel to play, nobody knows yet.

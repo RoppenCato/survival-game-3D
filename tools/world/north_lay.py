@@ -294,6 +294,55 @@ w.about['lamps'] = .85                                                    # how 
 north_hall.furnish(w)
 for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', -1.2, 27.6, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9), ('tussar', -2.6, 30.4, 5)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)      # warmhall: before a man's log by the great fire; tussar: among Mosa's family
 
+def chairs(w):
+    """No chair stands before a door inside: whoever came in ran against it. It is set at another side of its table, turned as it was, or taken away where there is no room."""
+    KIN = ('table', 'bench', 'stool', 'chair', 'chest', 'crate', 'barrel', 'basket', 'quern', 'loom', 'bedV', 'strawBed', 'cradle', 'highSeat', 'sack', 'firewood', 'woodpile', 'shelf', 'bucket')
+    things = [(k, r) for k, L in w.rows.items() if k.startswith(KIN) for r in L]
+    doors = [(d['x'], d['z'], d['y'], np.sin(d.get('a', 0.)), np.cos(d.get('a', 0.))) for d in w.v['v_doors']]
+
+    def lane(x, y, z, far, wide):
+        for dx, dz, dy, u, v in doors:
+            if abs(y - dy) > 1: continue
+            a, b = -((x - dx) * u + (z - dz) * v), (x - dx) * v - (z - dz) * u
+            if .1 < a < far and abs(b) < wide: return True
+        return False
+
+    def room(x, y, z, edge):
+        for r in w.rooms:
+            if not -.3 < y - r['y'] < 1: continue
+            u, v = spun(x - (r['x0'] + r['x1']) / 2, z - (r['z0'] + r['z1']) / 2, -r.get('a', 0.))
+            if abs(u) < (r['x1'] - r['x0']) / 2 - edge and abs(v) < (r['z1'] - r['z0']) / 2 - edge: return True
+        return False
+
+    moved = away = 0
+    for k, r in things:
+        x, y, z = r[9:12]
+        if k not in ('chair', 'stool') or not lane(x, y, z, 2.3, .72): continue
+        T = [t for n, t in things if n.startswith('table') and np.hypot(t[9] - x, t[11] - z) < 1.7 and abs(t[10] - y) < .5]
+        best = None
+        if T:
+            t = min(T, key=lambda t: np.hypot(t[9] - x, t[11] - z))
+            far = np.hypot(x - t[9], z - t[11])
+            was = np.arctan2(x - t[9], z - t[11])
+            for turn in np.arange(.4, 6., .2):
+                for out in (far, far + .15, far + .3):
+                    p = (t[9] + np.sin(was + turn) * out, t[11] + np.cos(was + turn) * out)
+                    if lane(p[0], y, p[1], 2.4, .8) or not room(p[0], y, p[1], .42): continue
+                    if any(q is not r and q is not t and abs(q[10] - y) < .9 and np.hypot(q[9] - p[0], q[11] - p[1]) < .68 for _, q in things): continue
+                    if any(abs(q['y'] - y) < 1 and np.hypot(q['x'] - p[0], q['z'] - p[1]) < 1. for q in w.v['v_fires']): continue
+                    if any(.05 < q['y'] - y < 1.6 and np.hypot((q['x0'] + q['x1']) / 2 - p[0], (q['z0'] + q['z1']) / 2 - p[1]) < .75 for q in w.slabs): continue
+                    n = min(turn, 6.283 - turn) + (out - far)
+                    if best is None or n < best[0]: best = (n, p, turn)
+        if best is None:
+            r[10] = -60.
+            away += 1
+            continue
+        for j in (0, 3, 6): r[j], r[j + 2] = spun(r[j], r[j + 2], best[2])
+        r[9], r[11] = best[1]
+        moved += 1
+    print('chairs out of the way of the door:', moved, 'moved,', away, 'taken away')
+
+
 def floes(w):
     """Drift ice: loose plates in shallow and sheltered water, thick by the wreck and in the fjord's mouth, a few far up it, none before the landing (game/src/floes.gd). [x, z, which, turn, size]"""
     R = np.random.default_rng(77)
@@ -321,7 +370,7 @@ def thin(w):
     w.v['smokes'] = [q for i, q in enumerate(w.v['smokes']) if (i * 7) % 20 < 9 or np.hypot(q['x'] - 10, q['z'] + 40) > 130]
 
 
-w.last = [thin, floes]
+w.last = [thin, floes, chairs]
 
 
 def shade(cell=4, n=40, rise=5.6, sets=21.):
