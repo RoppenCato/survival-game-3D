@@ -127,9 +127,15 @@ So chapter 1's best holds its own at the beginning of chapter 2, and the first n
 **What it costs:** a sword 4 bars of iron, a cap 2, a mail shirt 7, long mail 11: a man from head to foot some 25 bars, 250 of silver at Eadric's, or what two or three raids bring besides the silver. What is made costs a good deal more to buy than what it is made of,
 and nothing made of bought things sells for more than they cost. **The trolls' and the great raids' numbers are not in the table:** they were being built the same days; a troll's blow should lie between the captain's and the Old Man's (28 to 40) for the table to hold.
 
-## Sounds wanted (Doug, SD)
+## What is left
 
-Until they are there an older one, or none, is heard.
+- **Two prizes have no source yet:** `trollHide` (the troll coat is made of it) has to come from a dead troll, and the jarl's four (`jarlHelm`, `jarlCoat`, `jarlCloak`, `jarlSword`) from his hall when it is raided (`raid_loot.gd`). In the arena all of it can be worn. Everything else is made, bought or both.
+- The merchants stand nowhere by themselves until the south's city has its people: `Trade.open(id)` is all they need.
+- No number here has been felt by a player: they are worked out and measured by script.
+
+## Sounds (Doug, SD)
+
+All of them are made (2026-12-29); this is what each is for.
 
 | Name | When |
 | --- | --- |
