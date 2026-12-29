@@ -57,3 +57,8 @@ In passing: `line.south.greeting` and `line.skuggaby.greeting` as in home water;
 | The cairn on Vardey | the rune itself |
 
 `gift.line` is at most sixty letters; `gift.by` says who speaks it. Without `by` nobody stands there, and it is his own thought.
+
+## What the code must know for the log and the marks
+
+Chapter 2's quests stand under "My own" and without a giver until `Quests.NAMES` and `UiLog.PLACE` know onund, grima, mosa, alfric, osric, skuli and rane. Both can be read out of `waters.json`: `people`, `trolls` and `fellows` have `id`, `name` and mostly `at`, and `places[at].name` is the heading.
+What is asked on each page is `goal.<condition>` in `ui.json`; `check.js` now says when one is missing.

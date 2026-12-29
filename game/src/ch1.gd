@@ -634,6 +634,7 @@ static func pack(x: float, z: float, n: int) -> Array:
 			b.home = 1e9
 			P.append(b)
 		for b in P: b.pack = P
+		if n > 1: P[0].size = 1.16      # the one that leads them is the largest
 		_pack = P
 		Snd.at("howl", Vector3(X, Land.height(X, Z) + 1.0, Z), 2.0)
 		return P

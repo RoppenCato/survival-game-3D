@@ -45,6 +45,10 @@ Python script, so a change is a number changed and the script run again. Paths b
   with soft seams swell at every joint; **hair only where it reads as hair**, single tufts on a smooth side look like chips; the neck's bend is spread over 37 cm and the ham goes with the thigh (`W`), or the skin folds through itself at
   grazing and hangs behind the leg in a run. He stands with no two feet side by side (`ST` in `moves_beasts.py`): `idle`, `alert` and `hit` all start from it. Looked at in the game
   on a slope of 30 degrees (standing, up and down it), in snow and at night: the legs hold. Not measured: frame time in the thick woods with this model.
+- **The wolf (made anew 2026-12-29, Robin: "The wolves need to look a bit beefier"; Built, not Checked):** a big old northern wolf in its winter coat. Against the one before: the chest half as deep again, neck and ruff thicker, the loin 5.5 cm shorter, legs a third and paws
+  half as thick again, the head 17 parts in a hundred larger and broader, and all of it 9 in a hundred larger (`SIZE`, by `mend.py grow`, which makes a whole figure larger, bones and movements with it). 54,000 triangles (it was 45,000). It carries its head lower, rolls in its walk, and goes in longer,
+  slower steps at the same speeds (`pace` in `foes.gd` holds). With it went its measures: `r`, `len`, `tall` (`foes.gd`), how it falls (`HOW` in `fall.gd`), lies on his shoulders (`borne.gd`) and presses the grass (`beasts.gd`). The first of a night's pack is 1.16 as large (`Ch1.pack`).
+  Learnt: **the neck's end must be thinner than the head it goes into**, or its hair hangs over the eyes; bare legs look like a man's skin until fur stands off them; a mane that stands makes a lion. `bot=beside` shows a beast beside him, `lead=1.16` the leader.
 - **Names are a promise:** the game shows meshes, plays movements and finds bones by name. A name may be added, never changed.
 - `tools/sculpt/__pycache__` is Blender's own and ignored by git.
 
