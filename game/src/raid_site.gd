@@ -9,6 +9,7 @@ const WARY := 4                   ## days a place is on its guard after a raid: 
 const MENDS := 12                 ## days until it has got back what it lost
 const WORD := 900.0               ## metres: so far word of it goes, and for so many days they are on their guard there too
 const HEARD := 2
+const ADRIFT := 110.0            ## metres: so far from where she lay he wakes when he fell alone
 const OFF := 45.0                 ## metres from the shore he landed on: he is away with what he has
 
 static var P := {}
@@ -126,6 +127,37 @@ static func _nearest(p: Vector2) -> String:
 	L.sort_custom(func(a: String, b: String) -> bool: return p.distance_to(RaidPlaces.middle(a)) < p.distance_to(RaidPlaces.middle(b)))
 	return L[0] if L else ""
 
+## He fell with nobody by him: they have taken back what is theirs and pushed his ship off with him in her. He wakes at the helm a good way out, or in his bed if he has one in this water; nothing else is taken from him.
+static func adrift() -> void:
+	var h: Hero = Main.it.hero
+	RaidLoot.lose_what_he_has()
+	RaidLoot.given_back()
+	remember()
+	_shun = Raid.here
+	for f: Fellow in Fellow.crew: if is_instance_valid(f.b): f.rises()      # and his men with him, sore as he is: nobody is lost with everything else
+	Raid._close("fell")
+	souls_back()
+	Raid.open()
+	Wits.net = null
+	h.one = {}
+	Play.S.hp = roundf(Play.max_hp() * 0.6)
+	Play.S.st = Play.max_st()
+	var c: Variant = Ship.at()
+	if Play.S.bed: Play.wake_at(Play.S.bed.x, Play.S.bed.z, Play.S.bed.y)
+	elif c == null: Play.wake_at(Crossing.shore().x, Crossing.shore().z, null, true)
+	else:
+		h.down = false
+		h.fixed = null
+		var way := (Vector2(c.x, c.z) - at).normalized()
+		var to := Vector2(c.x, c.z)
+		for i in 60:      # out where it is open and deep
+			to += way * 4.0
+			if to.distance_to(Vector2(c.x, c.z)) > ADRIFT and Land.coast(to.x, to.y) < -30.0: break
+		Ship.put(to.x, to.y, atan2(way.x, way.y))
+		Ship.helm(0)
+	UI.dirty()
+	Play.save()
+
 ## At once, for the raids from the start screen.
 static func open(id: String) -> void:
 	P = RaidPlaces.of(id)
@@ -242,7 +274,7 @@ static func _put_in(i: int, what: Dictionary) -> void:
 
 static var _souls: Array = []     ## [Folk.Soul, his place in the world, x, z, the RaidMen who runs in his stead]
 
-static func _named() -> Array: return Folk.list.filter(func(q: Folk.Soul) -> bool: return q.v.p.get("key", "") == Raid.here)
+static func _named() -> Array: return Folk.list.filter(func(q: Folk.Soul) -> bool: return q.v.p.get("key", "") == Raid.here and q.v.who.has(q))      # not who has left with him
 
 static func _away(q: Folk.Soul) -> void:
 	q.v.who.erase(q)

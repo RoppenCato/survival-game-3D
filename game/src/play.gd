@@ -224,7 +224,7 @@ static func wear() -> void:
 	var k := hand_kind_of(it)
 	var loaded: bool = Fight.carrying() != null
 	var wet: bool = S.aboard and not Hull.up or h.swim
-	var busy: bool = loaded or wet or h.one.has("grab")
+	var busy: bool = loaded or wet or h.one.has("grab") or RaidLoot.held() != null
 	if loaded: k = ""
 	if k in ["sword", "axe", "pick", "club", "cudgel"]: _last_arm = it
 	h.give("R", tool if tool else null if busy or k == "" or k == "bow" else ITEM[it].model)
