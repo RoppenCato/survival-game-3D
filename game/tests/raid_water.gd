@@ -32,6 +32,7 @@ func play() -> void:
 	var best := g + Vector2(s[2], s[3]) + Vector2(s[2] - s[0], s[3] - s[1]).normalized() * 1.0
 	want(Wits.net.near(best.x, best.y, 1.5) >= 0, "the townsfolk can walk at its top")
 	look(best.x, best.y)
+	main.hands.sneak_on = true
 	key(KEY_W, true)
 	for i in 160:
 		look(best.x, best.y)
