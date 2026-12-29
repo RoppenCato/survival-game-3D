@@ -48,7 +48,7 @@ var bent := 0.0             ## 0 to 1: he goes bent under a low roof, and it goe
 var _turned_off := 0.0
 var back := 1.0             ## something draws it back: times as far (Deep: the largest passes under him)
 var _turned := 0.0
-var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}; null: home again
+var shows: Variant = null   ## something is shown to him from where he does not stand (her looks): {at: its middle, yaw, pitch, far: where the eye goes round it, aside: so many radians to the left of the picture's middle it stands}, or {eye, k} (_go_out); null: home again
 var _gone := 0.0            ## 0 to 1: so far the eye has gone out to it
 var _shown := {}
 var _round := 0.0           ## which way round it goes there: 0 the short way, or a whole turn more or less
@@ -102,7 +102,8 @@ func tick(dt: float, h: Hero, foe: Variant = null) -> void:
 	var right := Vector3(-cos(way), 0, sin(way))
 	_squeeze(dt, h, from + out * minf(t, 0.30), at, right, far, near or on or h.swim or bent > 0.3)
 	at = at.lerp(from + out * minf(t, 0.30), tight * (1.0 - smoothstep(0.45, 0.6, t)))   # out of the wall it leans on
-	at += right * (_beside(at, right, aside * minf(1.0, t / 2.4), h) + beside)
+	_lean = ease_.call(_lean, -1.0 if on and _battlement(h, right) and not _battlement(h, -right) else 1.0, 4.0, dt)
+	at += right * (_beside(at, right * signf(_lean), aside * absf(_lean) * minf(1.0, t / 2.4), h) * signf(_lean) + beside)
 	if talks > 0.01: at += right * -_side * _beside(at, right * -_side, 0.35 * talks * minf(1.0, t / 2.4), h)
 	at.y = maxf(at.y + aside * 0.2 + tight * _over(at, h, lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7))), _least(at))
 	# steeply up the ground stops it close behind his feet, and all it saw was the seat of his trousers: from there it goes to his own eyes, and he is out of the way
@@ -266,6 +267,13 @@ func home() -> void:
 
 ## Out to what is shown to him and home again: round it, never through it.
 func _go_out(dt: float) -> void:
+	if shows != null and shows.has("eye"):      # led by whoever shows it, frame by frame (rite.gd): {eye: Transform3D, k: how much of the way from his own eye to that one}
+		var led: Transform3D = shows.eye
+		var his := cam.global_transform
+		_gone = shows.k
+		_shown = {}
+		cam.global_transform = Transform3D(his.basis.slerp(led.basis, _gone), his.origin.lerp(led.origin, _gone))
+		return
 	if shows != null and shows.get("cut") and _gone < 1.0:      # under a black screen: it is there at once
 		_shown = shows
 		_round = 0.0
@@ -273,7 +281,9 @@ func _go_out(dt: float) -> void:
 	if shows != null:
 		_shown = shows
 		if _gone <= 0.0: _round = _way_round(cam.global_position)
-	if _shown.is_empty(): return
+	if _shown.is_empty():
+		_gone = 0.0
+		return
 	var turn_ := angle_difference(atan2(cam.global_position.x - _shown.at.x, cam.global_position.z - _shown.at.z), _shown.yaw) + _round
 	_gone = move_toward(_gone, 1.0 if shows != null else 0.0, dt / (0.9 + 0.18 * absf(turn_)))   # a longer way takes a little longer
 	if _gone <= 0.0:
@@ -414,6 +424,14 @@ static func _bed(a: Vector3) -> float:
 static func _least(a: Vector3) -> float:
 	var land := _bed(a) + 0.55
 	return maxf(land, Sea.over(a.x, a.z, -1.0 if a.y < 1.2 else 1.0) + 0.38)
+
+## Up on a wall's walk it steps to the open side: over the battlements it had their stones before it, and neither him nor whom he meets.
+var _lean := 1.0
+func _battlement(h: Hero, to: Vector3) -> bool:
+	if h.p.y < Land.height(h.p.x, h.p.z) + 1.8: return false
+	var walls := Things.walls_near(h.p.x, h.p.z)
+	for d: float in [0.6, 1.0, 1.4, 1.8]: if _in_wall(walls, h.p + to * d + Vector3(0, 0.7, 0)): return true
+	return false
 
 ## How far it may step aside without going through a wall there.
 func _beside(at: Vector3, right: Vector3, far: float, _h: Hero) -> float:

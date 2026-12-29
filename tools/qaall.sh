@@ -4,9 +4,9 @@
 #   SLOW=2 gives each twice its time, when several work on the computer.
 #   sh tools/qaall.sh C:/folder [three words of the lines below, to run only those that hold them]
 here=$(cd "$(dirname "$0")" && pwd); out=$1; shift; mkdir -p "$out"; export here out
-one() { set -- $1; b=$1; p=$2; t=$3; shift 3; g="$*"; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_'); mkdir -p "$out/$n"
+one() { set -- $1; b=$1; p=$2; t=$3; shift 3; g="$*"; n=$b-$(echo "$p" | cut -c1-24 | tr ',' '_')$(echo "$g" | sed -n 's/.*place=\([a-z]*\).*/-\1/p'); mkdir -p "$out/$n"
   [ "$p" = . ] && o= || o="only=$p"; L=2000 T=$((t * ${SLOW:-1} + 20)) sh "$here/run.sh" $g bot=$b $o out="$out/$n" most=$((t * ${SLOW:-1})) > "$out/$n.txt" 2>&1
-  r=$(grep '^BOT' "$out/$n.txt" | tail -1); echo "$b $p: ${r:-did not come to its end}"; grep '!!\|SCRIPT ERROR' "$out/$n.txt" | cut -c1-260 | head -12; }
+  r=$(grep -a '^BOT' "$out/$n.txt" | tail -1); echo "$b $p: ${r:-did not come to its end}"; grep -a '!!\|SCRIPT ERROR' "$out/$n.txt" | cut -c1-260 | head -12; }
 if [ "$1" = --one ]; then one "$2"; exit; fi
 grep -E "${1:-.}" <<'L' | tr '\n' '\0' | xargs -0 -P ${N:-3} -n 1 sh "$here/qaall.sh" "$out" --one
 qa_whole . 420
@@ -20,6 +20,16 @@ qa_rite fall,sleep,away,struck 200
 qa_rite all,poor,year 200
 qa_rite load,load_after 200
 qa_rite beasts 420
+qa_scene village 200 beat=even
+qa_scene village 200 beat=uneven seed=2
+qa_scene own,brief 200 beat=even
+qa_scene own,brief 200 beat=uneven beast=wolf season=winter seed=5
+qa_scene goon,mash 200
+qa_scene pause,wolves 200
+qa_scene places 300
+qa_scene twice 300 beat=uneven
+qa_scene saved 200
+rite_look rules 200
 qa_mid panels,types,aboard,bed 200
 qa_mid cave,wolves,swim,lights,close 200
 cave_beasts . 160
@@ -85,7 +95,10 @@ raid_town gate,low 200 ground=raid place=torgnes hour=0.5 crew=6
 raid_town dog 100 ground=raid place=alderholt hour=0.5
 raid_town horn,fire 240 ground=raid place=havrestad hour=13 crew=4
 raid_town church,hill 300 ground=raid place=kirkholm hour=13
-raid_town line,breaks,tower,jarl,streets,two 400 ground=raid place=vesterborg hour=13 crew=6
+raid_town tower,jarl,streets,two 400 ground=raid place=vesterborg hour=13 crew=6
+raid_town line,breaks 260 ground=raid place=vesterborg hour=13
+raid_melee fight 250 ground=raid place=torgnes hour=13 crew=0
+raid_melee signs 120 ground=raid place=torgnes hour=13 crew=6
 raid_town purse 100 ground=raid place=skarvik hour=0.5
 raid_crew . 260 ground=raid place=skarvik hour=17 crew=5
 raid_over . 300 ground=raid place=vesterborg hour=0.5

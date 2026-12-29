@@ -78,6 +78,7 @@ static func open() -> void:
 	WaysIn.start()
 	Hook.start()
 	RaidFire.start()
+	Melee.start()
 
 ## A man of the place at his post. o: see RaidMen.setup
 static func man(kind: String, x: float, z: float, o := {}) -> RaidMen:
@@ -311,8 +312,8 @@ static func tick(dt: float) -> void:
 	clock += dt
 	RaidLoot.tick()
 	WaysIn.tick(dt)
-	Hook.tick(dt)
 	RaidFire.tick(dt)
+	Melee.tick(dt)
 	_look -= dt
 	if _look <= 0.0:
 		_look = 0.25

@@ -31,6 +31,11 @@ static func start() -> void:
 	_rustled = 0.0
 	_calls = 8.0
 	_startled = {}
+	_song = ""
+	_hot = 0.0
+	_hot_at = -99.0
+	_ended = Raid.last
+	Snd.raid("")
 	_fires = []
 	for f: Dictionary in Village.fires: _fire(Vector3(f.x, f.y, f.z), 1.0 if f.get("big") else 0.7)
 	if Things.fire: _fire(Vector3(Things.fire.x, Things.fire.y, Things.fire.z), 1.0)
@@ -467,6 +472,8 @@ static func brushed(q: Brush.Plant, him: Vector3, v: Vector2) -> void:
 # ---- the music ----
 
 static func _music(h: Hero) -> void:
+	Snd.it.often = int(UI.choices.get("music", 0))
+	_raid_song(h)
 	var p := h.p
 	var S: Dictionary = Play.S
 	var out := not Cave.inside()
@@ -480,6 +487,54 @@ static func _music(h: Hero) -> void:
 	_hold("mountain", out and not late and p.y > Waters.it.fells + MOUNTAIN[1 if on.get("mountain") else 0])
 	_hold("village", out and not late and in_village(p, VILLAGE[1 if on.get("village") else 0]))
 	_hold("city", out and not late and in_city(p, VILLAGE[1 if on.get("city") else 0]))
+
+## The raid's music follows how it stands with him there. An ordinary fight has none (Robin, 2026-12-28); this is for the guarded places and for the raids of the start screen.
+const COMES := [140.0, 190.0]      ## metres from the middle of the place: so near it begins when he comes as an enemy, so far off it lets him go
+const AT_HIM := 20.0               ## who is so near and knows of him or his is upon them
+const COOL := 7.0                  ## seconds they are still upon him after the last of them was
+static var _song := ""
+static var _hot := 0.0
+static var _hot_at := -99.0
+static var _ended := {}
+static func _raid_song(h: Hero) -> void:
+	var was := _song
+	_song = _raid_now(h)
+	if _song == "" and was == "" and is_same(_ended, Raid.last): return
+	if _song != "":
+		_ended = Raid.last
+		Snd.raid(_song, _hot)
+	elif not is_same(_ended, Raid.last):      # it is reckoned up: with something in the hold, with nothing, or he fell
+		_ended = Raid.last
+		if was != "": Snd.raid("lost" if Raid.last.get("how", "") == "fell" else "won" if Raid.last.get("home", 0) > 0 else "")
+	elif was != "": Snd.raid("")
+
+static func _raid_now(h: Hero) -> String:
+	if Raid.here == "" or UI.is_open() == "title": return ""
+	var far := Vector2(h.p.x, h.p.z).distance_to(RaidSite.at)
+	var known := Raid.roused >= 0.0
+	if not known and not Grounds.on():
+		var ship: bool = Play.S.get("aboard", 0) == 3 and Fellow.crew.size() > 0      # with armed men aboard, and near: not to sell fish
+		if not (Raid.threat() or RaidLoot.taken() or ship) or far > COMES[0 if _song == "" else 1]: return ""
+	var now: float = Main.it.clock
+	var n := 0
+	for m: RaidMen in Raid.fighters():
+		if m.mood != "roused": continue
+		if m.b.p.distance_to(h.p) < AT_HIM or m.foe != null and m.b.p.distance_to(h.p) < 45.0: n += 1
+	if n: _hot_at = now
+	_hot = move_toward(_hot, clampf(n / 5.0, 0.25, 1.0) if now - _hot_at < COOL else 0.0, EVERY * 0.5)
+	if h.down: return "down"
+	var leaves: bool = Fellow.order.k == "ship" and Fellow.standing().size() > 0      # he has called them down, or is by the ship with something of theirs
+	if RaidLoot.ship != null and known and RaidLoot.taken(): leaves = leaves or h.p.distance_to(RaidLoot.ship.at) < minf(far, 45.0)
+	var laden: bool = leaves or RaidLoot.held() != null
+	if not known:
+		_hot = 1.0 if laden or far < 45.0 else clampf(1.4 - far / 110.0, 0.0, 0.6)
+		return "near"
+	if Raid.help.is_empty() and not Raid.men.any(func(m: RaidMen) -> bool: return m.fights() and not m.mood in ["yields", "flees"] and not m is RaidDog):
+		if _song == "storm" and now - _hot_at < 4.0: return "storm"      # the last of them has just fallen
+		_hot = 1.0 if laden and not leaves else 0.0
+		return "home" if leaves else "ours"
+	if laden: return "home"
+	return "storm" if now - _hot_at < COOL else "up"
 
 static func _hold(n: String, now: bool) -> void:
 	if on.get(n, false) == now: return

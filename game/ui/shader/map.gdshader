@@ -184,7 +184,7 @@ void fragment() {
 	if (ring > 0.) {
 		float lum = dot(col, vec3(.3, .59, .11));
 		col = clamp((mix(vec3(lum), col, 1.12) - .60) * 1.14 + .66, 0., 1.);
-		COLOR = vec4(col, clamp((ring - length(p)) / px + .5, 0., 1.));
+		COLOR = vec4(col, COLOR.a * clamp((ring - length(p)) / px + .5, 0., 1.));
 	} else {
 		/* it has been folded in eight and lain in a bag: a crease catches the light on one side */
 		vec2 n = vec2(4., 2.), f = (fract(UV * n + .5) - .5) / n * size;

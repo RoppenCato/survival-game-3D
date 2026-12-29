@@ -12,6 +12,9 @@ static var net: Variant = null    ## the ground as they know it (Net: path, clea
 
 var b: Foe
 var foe: Variant = null           ## whom he fights: the hero, a Foe of the other side, or null
+## Asked from without, between two of his thoughts, his foe may have been taken away meanwhile (a fellow gone, a place put to sleep): even "is" is a fault then.
+func on_hero() -> bool: return is_instance_valid(foe) and foe is Hero
+func on_other() -> bool: return is_instance_valid(foe) and foe is Foe
 var goal := Vector2.INF           ## where he is walking to
 var stuck_n := 0                  ## how often he has had to look for another way: the tests count it
 var _way := PackedVector2Array()
@@ -24,6 +27,7 @@ var _long := 0.0
 var _still := 0.0
 var _at := Vector2.INF
 var _anew := 0.0
+var _seeks := {}                  ## the way he waits for (Net.ask)
 
 func _init(who: Foe) -> void:
 	b = who
@@ -47,8 +51,11 @@ func mark() -> Variant:
 			b.a = {}
 	return foe
 
-## What a blow that finds him comes to.
-func hit(dmg: float, _from: Variant, o: Dictionary, unaware: bool) -> float: return dmg * (1.7 if o.has("sly") and unaware else 1.0)
+## What a blow that finds him comes to. Man against man, neither of them the hero, they are at it longer: what decides it is what he does (mine; before this a pair was done in six seconds, and he came too late to all of
+## them). His fellows were chosen for it and hold out better than who stands on a wall for his bread.
+const ON_THEM := 0.66
+const ON_FELLOWS := 0.40
+func hit(dmg: float, _from: Variant, o: Dictionary, unaware: bool) -> float: return dmg * (1.0 if o.has("him") else ON_FELLOWS if b.team == 1 else ON_THEM) * (1.7 if o.has("sly") and unaware else 1.0)
 
 func fell() -> void: all.erase(self)
 
@@ -58,10 +65,11 @@ func gone() -> void: all.erase(self)
 ## Those who are at the same man: they take turns with him (Foes.busy) and spread round whom they fight.
 func crowd() -> Array:
 	var o := []
+	if foe is Foe and Raid.here != "": return Melee.on.get(foe.get_instance_id(), [])
 	if foe is Foe:
 		for q: Wits in all: if is_same(q.foe, foe): o.append(q.b)
 		return o
-	for q: Foe in Beasts.list: if q.team == 0 and (q.brain == null or q.brain.foe is Hero): o.append(q)
+	for q: Foe in Beasts.list: if q.team == 0 and (q.brain == null or q.brain.on_hero()): o.append(q)
 	return o
 
 func floor_at(p: Vector3) -> float: return maxf(Frost.bed(p.x, p.z), Build.deck(p.x, p.z, p.y))
@@ -100,12 +108,22 @@ func at_him(dt: float) -> Array:
 		b.no_up -= dt
 		return walk(Vector2(foe.p.x, foe.p.z), b.K.run if b.td > 4.0 else b.K.trot, dt)
 	var m := Foes.mind(b, dt, foe, crowd())
-	return [0.0, b.yaw, 0.0] if m.is_empty() else m
+	if m.is_empty(): return [0.0, b.yaw, 0.0]
+	if drift != Vector2.ZERO and (b.st == "close" or b.st == "rest"):      # the two of them draw away from where it is thick
+		m[0] += drift.dot(Vector2(sin(b.yaw), cos(b.yaw)))
+		b.side += drift.dot(Vector2(cos(b.yaw), -sin(b.yaw)))
+	return m
+
+var drift := Vector2.ZERO         ## metres a second (Melee)
+
+## Whether he may strike now, or somebody else is at the same man (RaidMen).
+func turn() -> bool: return true
 
 ## Fights from a place he keeps, his shield up, and does not run after anybody. at: where it is; way: how they all look there.
 func keeps(at: Vector2, way: float, dt: float) -> Array:
 	var off := here().distance_to(at)
 	var free: bool = b.st == "graze" or b.st == "close" or b.st == "rouse"
+	if not turn(): b.cd = maxf(b.cd, 0.3)
 	if free and off > 1.3:
 		b.st = "close"
 		return walk(at, b.K.run, dt, 0.4)
@@ -170,13 +188,20 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 		_still = 0.0
 		return [0.0, b.yaw, 0.0]
 	_anew -= dt
-	if to.distance_to(_to) > 1.0 or _way.is_empty() and _anew <= 0.0:
+	if _seeks.is_empty() and (_to == Vector2.INF or _anew < 0.6 and to.distance_to(_to) > maxf(1.0, 0.12 * at.distance_to(to)) or _way.is_empty() and _anew <= 0.0):      # who runs after somebody far off does not ask anew at each of his steps
 		_to = to
 		_anew = 1.0
-		_way = net.path(at, to) if net != null else PackedVector2Array([at, to])
-		_short = _way.is_empty() and net != null and net.at(at.x, at.y) >= 0 and net.at(to.x, to.y) >= 0
+		if net == null:
+			_way = PackedVector2Array([at, to])
+			_i = 1
+		else: _seeks = net.ask(at, to)
+	if not _seeks.is_empty() and net.had(_seeks):
+		_way = net.drawn(_seeks)
+		_seeks = {}
+		_short = _way.is_empty() and net.at(at.x, at.y) >= 0 and net.at(to.x, to.y) >= 0
 		if _short: _way = net.path(at, net.short_of(at, to))      # as near as he can come
-		_i = net.begins(_way, at) if net != null else 1
+		_i = net.begins(_way, at)
+	elif not _seeks.is_empty() and _i >= _way.size(): return [0.0, atan2(to.x - at.x, to.y - at.y), 5.0]      # a frame or two
 	# he does not get on: another way, a step aside first
 	if _at == Vector2.INF or at.distance_to(_at) > 0.35:
 		_at = at

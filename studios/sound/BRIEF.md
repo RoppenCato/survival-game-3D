@@ -24,6 +24,8 @@ Code from the web: into a fresh folder under `studios/sound/work/` (not in git),
 **Chapter 2 (2026-12-29)** has its sounds and its music: the rite, trolls, the raid, the places, the waters' quiet pieces, small beasts, arms, ships by size, every rune; 485 names in 1952 files in all. The names are in `docs/state/sound-names.md`, how it works under "Chapter 2" in `docs/state/sound.md`. **Nobody has heard any of it.**
 
 **How it stands (2026-12-28).** What Robin asked is built: two sets, old and new, chosen in the menu; what each sound is made of is in `CREDITS.md`, what soundbox was good for in `soundbox.md`, how it plays in `docs/state/sound.md`.
+**The raid has music of its own, and how often music comes is a choice (Robin, 2026-12-29):** three versions made, A in the game, all three to be heard in `listen/`; `docs/state/sound.md`, "The raid's music" and "The music comes and goes". Built and measured, heard by nobody.
+
 **Robin has heard the new set and likes it:** "The new music and sounds are great." (Robin, 2026-12-28, said to Angus, GD). That is a yes to the set as a whole: no sound or song was named, so none is Checked by itself, and
 what to hear first still stands in `docs/state/sound.md`. **What Robin asked then (2026-12-28), word for word:** "remake the theme using those new tools and see if you can make it sound better"; "Im thinking we wanna do music a bit like in breath of the wild, where it comes and goes now
 and then. And we have it be more ambient. There also needs to be a nicer sound for the parry." Built, measured, heard by nobody: quiet pieces that come and go in every place but fight, rite, the shadow below and the start screen; the theme calmer, with

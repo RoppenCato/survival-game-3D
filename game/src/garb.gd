@@ -71,17 +71,17 @@ const MEN := {
 	"housecarl": [{"w": ["mailCoat", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["madder", "woad"]}, {"w": ["mailCoat", "spectacleHelm", "boundLegs", "highBoots", "woolCloak"], "c": ["woad", "madder"], "k": ["madder", "woad"]}],
 	"jarl": [{"w": ["jarlCoat", "jarlHelm", "jarlCloak", "boundLegs", "highBoots"]}],
 	# who comes in ships
-	"raider": [{"w": ["lamellarCoat", "boundLegs", "boots"], "c": ["walnut", "soot"]}, {"w": ["paddedCoat", "ironCap", "boundLegs", "boots"], "c": ["walnut", "weld"]}, {"w": ["tunicB", "ironCap", "boundLegs", "boots", "bracers"], "c": ["madder", "moss"]}, {"w": ["tunicB", "woolHood", "boundLegs", "boots"], "c": ["walnut", "slate"], "k": ["soot", "moss"]}],
+	"raider": [{"w": ["lamellarCoat", "boundLegs", "boots"], "c": ["walnut", "soot"]}, {"w": ["paddedCoat", "ironCap", "boundLegs", "boots"], "c": ["walnut", "slate"]}, {"w": ["tunicB", "ironCap", "boundLegs", "boots", "bracers"], "c": ["madder", "moss"]}, {"w": ["tunicB", "woolHood", "boundLegs", "boots"], "c": ["walnut", "slate"], "k": ["soot", "moss"]}],
 	"reaver": [{"w": ["mailShirt", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["madder", "soot"]}, {"w": ["lamellarCoat", "spectacleHelm", "boundLegs", "highBoots"], "c": ["soot", "madder"]}],
 	"captain": [{"w": ["mailCoat", "spectacleHelm", "woolCloak", "boundLegs", "highBoots"], "c": ["madder"], "k": ["soot"]}],
 	"bowman": [{"w": ["tunicA", "woolHood", "boundLegs", "boots", "bracers"], "c": ["moss", "walnut"], "k": ["moss", "madder", "slate"]}],
 	# the north's people
 	"northman": [{"w": ["reindeerCoat", "reindeerHood", "boundLegs", "furBoots"]}, {"w": ["reindeerCoat", "woolHoodUp", "boundLegs", "furBoots"], "k": ["woad", "madder"]}],
 	"trollvin": [{"w": ["trollCoat", "boundLegs", "furBoots"]}, {"w": ["trollCoat", "reindeerHood", "boundLegs", "furBoots"]}],
-	# his own
-	"fellow": [{"w": ["tunicB", "boundLegs", "boots", "bracers"], "c": ["woad", "madder", "moss", "weld"]}, {"w": ["paddedCoat", "boundLegs", "boots"], "c": ["linen", "slate"]}, {"w": ["tunicA", "woolCloak", "boundLegs", "boots"], "c": ["walnut", "chalk"], "k": ["slate", "moss"]}],
-	"fellow2": [{"w": ["paddedCoat", "ironCap", "boundLegs", "highBoots"], "c": ["linen", "slate", "madder"]}, {"w": ["lamellarCoat", "ironCap", "boundLegs", "highBoots", "bracers"], "c": ["woad", "moss"]}],
-	"fellow3": [{"w": ["mailShirt", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["woad", "madder", "moss"]}, {"w": ["mailCoat", "ironCap", "boundLegs", "highBoots"], "c": ["slate", "weld"]}]}
+	# his own: one colour on them all, and nobody else who fights wears it (Robin, 2026-12-29: "It needs to be easier to see which hirdmen are with you"); the shields: Fellow.looks
+	"fellow": [{"w": ["tunicB", "boundLegs", "boots", "bracers"], "c": ["weld"]}, {"w": ["paddedCoat", "boundLegs", "boots"], "c": ["weld"]}, {"w": ["tunicA", "woolCloak", "boundLegs", "boots"], "c": ["weld"], "k": ["weld"]}],
+	"fellow2": [{"w": ["paddedCoat", "ironCap", "boundLegs", "highBoots"], "c": ["weld"]}, {"w": ["lamellarCoat", "ironCap", "boundLegs", "highBoots", "bracers"], "c": ["weld"]}],
+	"fellow3": [{"w": ["mailShirt", "nasalHelm", "boundLegs", "highBoots", "bracers"], "c": ["weld"]}, {"w": ["mailCoat", "ironCap", "boundLegs", "highBoots"], "c": ["weld"]}]}
 
 ## A man of a name for Fig.person (and Beasts.make's "look"), `i` which of them; `head` when he has one of his own ("head_gorm"). What he bears is not in it. mail: how much of a blow his clothes take (Foe._mail).
 static func look(name: String, i := 0, head := "") -> Dictionary:
@@ -100,6 +100,7 @@ static func of(kind: String, i: int, water := "") -> Dictionary:
 	var o := look(n, i)
 	o.arms = Foes.MEN[kind].arms.duplicate()
 	if o.arms.has("arm"): o.arms.arm = BOARDS.get(n, o.arms.arm)
+	if o.arms.get("arm", "") == Fellow.board(): o.arms.arm = "paint_rays" if Fellow.board() != "paint_rays" else "paint_halves"      # never what his own bear
 	if kind == "captain": o.tall = 1.05
 	return o
 
