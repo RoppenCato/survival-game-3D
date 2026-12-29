@@ -20,7 +20,7 @@ const EDGE := 24.0           ## from the edge of the glass
 const WINDOW := Rect2(127, 41, 190, 324)      ## in the board he stands in
 const SHELF := Rect2(20, 374, 404, 30)
 const FLAPS := ["Gear", "Stats", "Runes"]      ## the third is a board of its own (src/ui/runes.gd), there when he has any
-const SIDES := {"hood": [0, 0, "head"], "tunic": [0, 1, "chest"], "trousers": [0, 2, "legs"], "shoes": [0, 3, "feet"], "cloak": [1, 0, "cloak"], "shield": [1, 1, "shield"], "quiver": [1, 2, "quiver"]}
+const SIDES := {"hood": [0, 0, "head"], "tunic": [0, 1, "chest"], "trousers": [0, 2, "legs"], "shoes": [0, 3, "feet"], "cloak": [1, 0, "cloak"], "shield": [1, 1, "shield"], "quiver": [1, 2, "quiver"], "hands": [1, 3, "hands"]}
 
 var chest := ""             ## the chest's name in the save, or ""
 var hearth := ""            ## the fire he cooks at: the bag and the cooking board alone
@@ -574,8 +574,6 @@ static func numbers_of_him() -> Array:
 		var h: String = Play.ITEM[s.it].get("hand", "")
 		if h in Arms.SHOOTS: bow = maxf(bow, (Fight.CROSS if h == "cross" else Fight.BOW).d * Play.ITEM[s.it].get("pw", 1.0))
 		if best.has(h): best[h] = maxf(best[h], Play.ITEM[s.it].get("pw", 1.0))
-	var worn := 0.0
-	for g in SIDES: worn += Play.ITEM[Play.S.gear[g]].get("wear", 0.0) if Play.S.gear.get(g) else 0.0
 	var tool := func(v: float) -> String: return "none" if v == 0.0 else "x%.1f" % v
 	return [
 		["Life"],
@@ -584,7 +582,7 @@ static func numbers_of_him() -> Array:
 		["Fighting"],
 		["blow", "A blow with " + ("your fists" if it == null or k == "fist" or k in Arms.SHOOTS else "the " + str(Play.ITEM[it].n).to_lower()), "%.0f" % (Fight.ARM.fist.d if it == null or k in Arms.SHOOTS else arm.d * pw)],
 		["bow", "An arrow", "%.0f" % bow if bow else "no bow"],
-		["chest", "Off every blow you take", "%d in 100" % roundi(worn * 100.0)],
+		["chest", "Off every blow you take", "%d in 100" % roundi(Garb.worn() * 100.0)],
 		["shield", "On guard", "a shield" if Fight.shielded() else "your bare arms" if it == null else "what you hold"],
 		["Moving"],
 		["boot", "At a run", "%.1f m a second" % (Hero.MOVE.run * Runes.quick())],

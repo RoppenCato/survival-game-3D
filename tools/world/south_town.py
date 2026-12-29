@@ -128,22 +128,36 @@ def bank(w, ak, P, Y, N, K):
 
 # ---------------------------------------------------------------- squares, yards, trees
 
-STALLS = [(-9, 288, 60), (-10.5, 294, 95), (-6.5, 299.5, 140), (-1, 285.8, 20), (7.5, 283.6, -10), (15.5, 287.4, -50), (18.5, 300, -120), (12.5, 302.4, -165), (4, 292.6, 0), (4.2, 296, 180), (10.5, 292.2, -5), (10.8, 295.6, 175)]
+STALLS = [(-9, 288, 240), (-10.5, 294, 275), (-6.5, 299.5, 320), (-1, 285.8, 200), (7.5, 283.6, 170), (15.5, 287.4, 130), (18.5, 300, 60), (12.5, 302.4, 15), (4, 292.6, 0), (4.2, 296, 180), (10.5, 292.2, -5), (10.8, 295.6, 175)]
 
 
 def market(w, ak, p):
     for k, (x, z, t) in enumerate(STALLS):
         p.put(('stall_1', 'stall_2')[k % 2], x, z, t)
         a = np.radians(t)
-        if k % 3 != 2: heap(p, x + 1.9 * np.cos(a) - 1. * np.sin(a), z - 1.9 * np.sin(a) - 1. * np.cos(a), GOODS, .8, 2)
+        if k % 3 != 2: heap(p, x + 1.9 * np.cos(a) + .6 * np.sin(a), z - 1.9 * np.sin(a) + .6 * np.cos(a), GOODS, .8, 2)      # the seller stands the way it is turned, whoever buys on its other side
     p.put('well', -3.5, 304, 30).put('cart', 22, 295, 100).put('trough', -5.6, 304.8, 40)
     p.focus = (5, 299)
+    p.market = before(STALLS, ((-2., 305.6, 230), (-4.6, 302.3, 40), (9, 291, 100), (10.6, 291.4, 280), (-1, 288, 140), (.4, 286.8, 320)))
     p.sound('market', 6, 293, 34)
+
+
+def before(stalls, more=()):
+    """Where those stand who look at what is on the stalls: two before each, and a few by the well."""
+    out = []
+    for x, z, t in stalls:
+        a = np.radians(t)
+        for u in (-.8, .75):
+            m = spun(u, -1.5 - rng.uniform(-.1, .5), a)
+            out.append([round(float(x + m[0]), 2), round(float(z + m[1]), 2), round(float(a + rng.uniform(-.25, .25)), 3)])
+    return out + [[x, z, round(float(np.radians(t)), 3)] for x, z, t in more]
 
 
 def small(w, ak, lower, upper):
     """The cloth market in the upper town, the mint's corner, the square under the castle."""
-    for x, z, t in ((4, 168, 160), (9.5, 169.5, 175), (22, 158, -20), (26.5, 160.5, -40)): upper.put(any_('stall_1', 'stall_2'), x, z, t)
+    C = ((4, 168, 340), (9.5, 169.5, 355), (22, 158, 160), (26.5, 160.5, 140))
+    for x, z, t in C: upper.put(any_('stall_1', 'stall_2'), x, z, t)
+    upper.market = before(C, ((14.8, 165.4, 220), (11.6, 162.8, 60)))
     upper.put('well', 13, 164, 80).put('bench', 27, 166, 250).put('runestone_1', -1, 160.5, 60)
     upper.focus = (15, 160)
     upper.sound('market', 14, 163, 24)

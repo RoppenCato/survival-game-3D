@@ -35,6 +35,18 @@
    186.0,
    18,
    0
+  ],
+  "alfric2": [
+   -1235.2,
+   -278.8,
+   6,
+   0
+  ],
+  "alfric3": [
+   -744.8,
+   328.5,
+   6,
+   0
   ]
  },
  "people": {
@@ -334,7 +346,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "post": [
       132.11,
@@ -354,7 +366,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "beat": [
       [
@@ -437,7 +449,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -736,7 +748,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_3"
      },
      "post": [
       49.22,
@@ -756,7 +768,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "post": [
       2.6,
@@ -815,7 +827,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -1037,6 +1049,7 @@
   2.7
  ],
  "warm": 0.55,
+ "haze": 0.55,
  "wind": 0.8,
  "region": "south",
  "raids": {
@@ -2771,7 +2784,7 @@
      0.0
     ],
     [
-     "sack",
+     "crate",
      7.22,
      43.63,
      0.0
@@ -2789,13 +2802,13 @@
      0.0
     ],
     [
-     "barrel",
+     "sack",
      -7.8,
      46.23,
      0.0
     ],
     [
-     "crate",
+     "barrel",
      -9.05,
      38.63,
      0.0

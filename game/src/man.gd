@@ -517,6 +517,7 @@ var _known := false
 ##   asks: called with this Man just before he is moved, to have the last word (rite.gd); held: he carries it though he stands; clip: a movement of his own ("eat", "bless", "tend"), with rate; floor: the ground's height at (x, z); hit: called as his stroke lands; far
 static func worker(q: Variant, dt: float, _h: Hero, o: Dictionary) -> void:
 	var m := of(q.fig)
+	if m is TrollFolk: return (m as TrollFolk).lives(q, dt, o)
 	if not m._known: m._meet(q)
 	m.ask()
 	m.p = Vector3(q.x, q.y, q.z)

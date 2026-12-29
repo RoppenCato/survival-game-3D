@@ -105,6 +105,7 @@ class Place:
 	var who: Array[Soul] = []
 	var spots: Array[Spot] = []
 	var fire: Array[Spot] = []    ## round the fire outdoors
+	var market: Array[Spot] = []  ## before the stalls and round the well, where whoever has nothing better to do is by day (the place's own "market": [[x, z, yaw], ...])
 	var home: Array[Spot] = []    ## by the hearths
 	var on := false
 	var t := 3.0
@@ -152,7 +153,7 @@ static func _born(v: Place, i: int, who: Array) -> void:
 	q.i = i
 	q.v = v
 	if who.size() > 3: q.more = who[3]
-	q.fig = Fig.person(_looks(q, rnd))
+	q.fig = Trolls.person(q.more.troll) if q.more.has("troll") else Fig.person(_looks(q, rnd))      # one of the tussar: ["Mosa", "tussar", true, {"troll": "mosa"}]
 	q.fig.visible = false
 	it.add_child(q.fig)
 	q.x = v.p.focus[0]
@@ -209,7 +210,11 @@ static func _houses(v: Place) -> void:
 ## Whether something is in a house (its lot).
 static func _in(o: Dictionary, b: Dictionary) -> bool:
 	var q := Vector2(b.x - o.x, b.z - o.z).rotated(o.get("a", 0.0))
-	return absf(q.x) < o.w / 2.0 and absf(q.y) < o.d / 2.0
+	if absf(q.x) < o.w / 2.0 and absf(q.y) < o.d / 2.0: return true
+	return Houses.rooms.any(func(r: Dictionary) -> bool:      # a chamber of it behind its plot: the house half in the rock
+		if not is_same(r.get("lot"), o): return false
+		var p := Houses.into(r, b.x, b.z)
+		return p.x > r.x0 and p.x < r.x1 and p.y > r.z0 and p.y < r.z1)
 
 ## Whether something belongs to a village: it says so itself (p, in the waters made by tools/world/water.py), or it is near its middle.
 static func _is_of(p: Dictionary, o: Dictionary, r := 75.0) -> bool:
@@ -287,6 +292,8 @@ static func _spots(v: Place) -> void:
 			var side := Vector2(1.5, 1.7).rotated(-o.get("a", 0.0))
 			var on := Vector2(1.5, 6.0).rotated(-o.get("a", 0.0))
 			_spot(v, o.door.x + side.x, o.door.z + side.y, o.door.x + on.x, o.door.z + on.y)
+	for q: Array in p.get("market", []):
+		if v.net.is_free(q[0], q[1]): v.market.append(_here(q[0], q[1], q[2]))
 	if p.get("pier"):
 		var e: Dictionary = p.pier
 		_spot(v, e.x - e.dx * 0.8, e.z - e.dz * 0.8, e.x + e.dx * 9.0, e.z + e.dz * 9.0, "fisher")
@@ -456,6 +463,9 @@ static func _pick(q: Soul) -> Spot:
 	if h == "eve": return _or(_any(q, v.fire), _hearth(q))
 	if h == "noon" and randf() < 0.75: return _or(_any(q, v.fire), _hearth(q))
 	if q.at and randf() < 0.85: return q.at
+	if v.market and randf() < 0.55 and not q.role in ["merchant", "guard"]:
+		var s := _any(q, v.market)
+		if s: return s
 	var own := v.spots.filter(func(s): return s.role == q.role)
 	if own.is_empty(): own = v.spots.filter(func(s): return s.role != "" and s.role == LIKE.get(q.role, ""))
 	var free := v.spots.filter(func(s): return s.role == "" and not s.own)
@@ -499,17 +509,28 @@ static func _round(q: Soul) -> void:
 static func _go(q: Soul, s: Spot) -> void:
 	if q.more.has("beat"): return _round(q)
 	var from := Vector2(q.x, q.z)
+	var out := _before(q.v, q.spot) if q.st == "stay" and q.spot else from
+	if out.distance_to(from) > 1.6: out = from      # he is not at it: talking, or set down elsewhere
 	q.spot = s
 	q.t = 18.0 + randf() * 32.0 if s and (s.work or s.sit) else 9.0 + randf() * 16.0
 	if s == null: return
-	q.path = q.v.net.path(from, Vector2(s.x, s.z))
-	if q.path.size(): q.path[q.path.size() - 1] = Vector2(s.x, s.z)
-	q.pi = 1
+	q.path = q.v.net.path(out, _before(q.v, s))
+	q.pi = 0 if out.distance_to(from) > 0.3 else 1
+	if q.path.size():
+		var last := q.path.size() - 1
+		if s.sit and last > 0: q.path.append(Vector2(s.x, s.z))
+		else: q.path[last] = Vector2(s.x, s.z)
 	q.st = "walk" if q.path.size() > 1 else "stay"
 	_take(q, "")
 	# every third time or so with something in his arms
 	q.load = ["basket", "bucket", "firewood"].pick_random() if q.st == "walk" and q.post == null and not s.sit and s.bed == null and q.role in ["farmer", "fisher", "weaver", "salt", "fisherman"] and from.distance_to(Vector2(s.x, s.z)) > 9.0 and randf() < 0.42 else ""
 	if q.path.is_empty(): _stand_at(q, s)
+
+## Where he stands before he sits down there, and when he has got up: the nearest free square to a bench against a wall may lie beyond the wall.
+static func _before(v: Place, s: Spot) -> Vector2:
+	if not s.sit: return Vector2(s.x, s.z)
+	var k := v.net.near(s.x + sin(s.yaw) * 0.6, s.z + cos(s.yaw) * 0.6, 0.9)
+	return v.net.place(k) if k >= 0 else Vector2(s.x, s.z)
 
 static func _take(q: Soul, tool: String) -> void:
 	if q.tool == tool: return
