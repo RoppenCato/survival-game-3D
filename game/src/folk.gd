@@ -320,9 +320,11 @@ static func _spots(v: Place) -> void:
 				there += 1
 		if there > 0: continue
 		for s in _ring(v, o, 7, 1.35, o.x):
+			var y := Things.slab_at(s.x, s.z, o.y + 0.2)
+			if not is_finite(y): continue      # no floor there: beyond the wall of a narrow house
 			there += 1
 			if there > 4: break
-			Things.put("stool", s.x - sin(s.yaw) * 0.12, s.z - cos(s.yaw) * 0.12, {"y": Things.slab_at(s.x, s.z, o.y + 0.2), "ry": s.yaw})
+			Things.put("stool", s.x - sin(s.yaw) * 0.12, s.z - cos(s.yaw) * 0.12, {"y": y, "ry": s.yaw})
 			for l: Dictionary in _lots(p): if _in(l, {"x": s.x, "z": s.z}): s.home = l
 			v.home.append(s)
 	for q in v.who:
