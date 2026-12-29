@@ -70,7 +70,7 @@ def grazer(b, secs, hd, z, drop, pitch, ch, spread, wide, k, lift=.05, chew=None
 def cow(b): grazer(b, 7.2, 44, .90, .045, 4.5, 9, .20, .03, 1.0)
 def sheep(b): grazer(b, 5.4, 44, .47, .035, 6, 12, .09, .012, .5)
 def goat(b): grazer(b, 5.4, 46, .60, .045, 7, 14, .13, .015, .6)
-KIND = {'deer': (deer, (0, 1.385, 1.166), 1.26), 'boar': (boar, (0, .365, .996), 1.15), 'wolf': (wolf, (0, .725, .868), 1.12), 'cow': (cow, (0, .91, 1.186), 1.26), 'sheep': (sheep, (0, .565, .593), 1.4), 'goat': (goat, (0, .795, .727), 1.4)}
+KIND = {'deer': (deer, (0, 1.385, 1.166), 1.26), 'boar': (boar, (0, .365, .996), 1.15), 'wolf': (wolf, (0, .782, .985), 1.12), 'cow': (cow, (0, .91, 1.186), 1.26), 'sheep': (sheep, (0, .565, .593), 1.4), 'goat': (goat, (0, .795, .727), 1.4)}
 if __name__ == '__main__':
     for n in A or KIND:
         f, mz, st = KIND[n]; fig = Figure(os.path.join(FROM, n + '.glb')); b = Beast(fig, mz, st); print('==', n)
