@@ -726,7 +726,10 @@ static func layer(n: String, v: float, secs := 4.0) -> void:
 	if it: it._layer(n.get_slice(".", 0), n.get_slice(".", 1), v, secs)
 
 ## The rite's music as one thing: k from 0 (a low tone, far off) to 1 (all of it, before the strike). Under 0 everything is let go at once: the stillness.
+## Nobody calls it for two minutes: it goes by itself, so that a rite broken off leaves nothing behind.
 static func rite(k: float, secs := 3.0) -> void:
+	if it == null: return
+	it.rite_until = it.now + 120.0 if k >= 0.0 else INF
 	bed("rite_wind", clampf(k, 0.0, 1.0) * 0.9 + 0.1 if k >= 0.0 else 0.0)
 	for n: String in RISE:
 		var v := smoothstep(RISE[n][0] - 0.001, RISE[n][1], k) if k >= 0.0 else 0.0
@@ -754,7 +757,13 @@ func _layer(group: String, part: String, v: float, secs: float) -> void:
 	q.want = clampf(v, 0.0, 1.5)
 	q.secs = maxf(0.05, secs)
 
+var rite_until := INF
+
 func _stacks(dt: float) -> void:
+	if now > rite_until:
+		rite_until = INF
+		bed("rite_wind", 0.0)
+		for n: String in RISE: layer("rite." + n, 0.0, 6.0)
 	for group: String in stacks.keys():
 		var s: Dictionary = stacks[group]
 		var any := false

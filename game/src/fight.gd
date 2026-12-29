@@ -323,11 +323,11 @@ static func _wood_or_stone(tool: Variant) -> Variant:
 	for yaw: float in [Main.it.view.yaw, h.yaw]:
 		var q: Variant = Gather.before(h, yaw, tool)
 		if q: return q
-	return null
+	return Quarry.hard(h, Main.it.view.yaw) if Gather.is_pick(tool) else null
 
 ## How far its bark or its face is from its middle.
 static func _thick(thing: Dictionary) -> float:
-	return thing.get("bark", Gather.TREE[thing.sp].bark) if thing.k == "tree" else thing.r
+	return thing.get("bark", Gather.TREE[thing.sp].bark) if thing.k == "tree" else Quarry.face(thing, Main.it.hero) if thing.k in ["crag", "boulder"] else thing.r
 
 # ---------------------------------------------------------------- the blow
 
@@ -362,7 +362,7 @@ static func swing() -> void:
 	if A.has("quick"): s = s.merged({"dur": s.dur / A.quick}, true)
 	var t: float = s.dur * s.hit
 	if foe: _step_in(foe, A.reach, t, FEEL.step.last if last else FEEL.step.light)
-	elif thing and (k == "axe" or k == "pick"):
+	elif thing and (k == "axe" or k == "pick") and not (h.on and h.on.g >= 0 and thing.k in ["crag", "boulder"]):      # on the stone itself he strikes where he stands
 		var far := Vector2(thing.x - h.p.x, thing.z - h.p.z).length()
 		_glide(thing.x, thing.z, clampf(far - _thick(thing) - (0.96 if k == "axe" else 1.02), -0.5, FEEL.step.wood), t)
 	_spoke = false
