@@ -212,13 +212,15 @@ func _draw_belt(c: Control) -> void:
 
 func _draw_arrows(c: Control) -> void:
 	var it = Play.in_hand()
-	if Play.hand_kind_of(it) != "bow" and Play.S.arrows + Play.S.flints == 0: return
-	if Play.hand_kind_of(it) != "bow": return
+	if not Play.hand_kind_of(it) in Arms.SHOOTS: return
 	var p := belt_at(BELT - 1) + Vector2(STEP + 14.0, 0)
 	var has: bool = Play.S.gear.get("quiver") != null
-	for k in ["flintArrow", "arrow"]:
+	var next := Play.nocked()
+	var kinds := Goods.ARROWS.filter(func(k: String) -> bool: return Play.count(k) > 0 and k != next)
+	kinds.push_front(next if next else "arrow")      # the one he draws stands first; V turns to the next
+	if kinds.size() > 1: UiLook.key(c, "V", p + Vector2(-11.0, -44.0), 0.85)
+	for k: String in kinds:
 		var n := Play.count(k)
-		if n == 0 and (k == "flintArrow" or Play.S.flints > 0): continue
 		UiLook.nine(c, "slot_gear", Rect2(p - Vector2(25, 25), Vector2(50, 50)))
 		UiLook.draw_icon(c, k, p, 38.0, Color.WHITE if n and has else Color(0.6, 0.55, 0.5, 0.55))
 		UiLook.write(c, str(n), p + Vector2(20, 20), 18, UiLook.BRIGHT if n else UiLook.SHORT, UiLook.bold, 1.0, 2.0)
@@ -577,7 +579,7 @@ func _toasts(c: Control) -> void:
 	if UI.is_open() != "": p = Vector2(size.x - 280.0 if UI.is_open() != "bag" else size.x / 2.0, size.y - 46.0)
 	elif not UI.said.is_empty(): p.x = size.x / 2.0 + 450.0
 	elif Builder.on: p.x = size.x / 2.0 + 480.0      # past the building keys
-	elif Play.hand_kind_of(Play.in_hand()) == "bow": p.x += 70.0 + (56.0 if Play.S.arrows and Play.S.flints else 0.0)      # beside the arrows, not over them
+	elif Play.hand_kind_of(Play.in_hand()) in Arms.SHOOTS: p.x += 14.0 + 56.0 * maxi(1, Goods.ARROWS.filter(func(k: String) -> bool: return Play.count(k) > 0).size())      # beside the arrows, not over them
 	var end := UI.toasts.size()
 	while end > 0:      # what came at one go stands in one row: one thing with its name, several with their numbers only
 		var from := end - 1

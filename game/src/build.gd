@@ -1,7 +1,7 @@
 class_name Build
 extends Node3D
 ## Building, piece by piece: what stands, what holds it up, what comes down, what he can walk on and what stops him.
-## The rules of the pieces are the browser version's (Data.home().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
+## The rules of the pieces are the browser version's (Data.rules().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
 ## Where a piece goes when he looks somewhere is in snap.gd; the piece in his hand, the keys and the price in builder.gd; how a piece is cut to fit where there is less room than it needs, in fit.gd.
 
 const WALL := 2.8
@@ -21,7 +21,12 @@ const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
 const OPEN_WORK := ["fence", "wattle", "rail", "stoneW"]   ## the eye goes over and through these
 ## Pieces that are not the browser version's. floorP: a level floor on uneven ground, its posts as long as the ground asks (Robin, 2026-12-28: "a floor with legs ... so you can build on uneven terrain").
-const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"}}
+const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, "legs": 5.0, "y": 0.35, "c": {"wood": 3}, "vars": 3, "after": "floor"},
+	# chapter 2: the smithy (src/smithy.gd)
+	"charClamp": {"like": "bench", "n": "Charcoal clamp", "thing": "charClamp", "c": {"wood": 8, "stone": 4}, "vars": 1, "after": "butch", "b": [[0, 0.42, 0, 0.85, 0.42, 0.85]], "w": [[0, 0, 0, 0.86, 0.90]], "r": 1.5},
+	"furnace": {"like": "bench", "n": "Furnace", "thing": "furnace", "c": {"stone": 18, "wood": 4}, "vars": 1, "after": "charClamp", "b": [[0, 0.58, 0, 0.42, 0.58, 0.42]], "w": [[0, 0, 0, 1.16, 0.46]], "r": 1.3},
+	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
+	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9}}
 const DEEP := 5.0          ## the longest its posts can be
 const COURSES := 3         ## the stone footing goes down so many courses more, a metre each
 const POSTS: Array[Vector3] = [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
@@ -134,9 +139,9 @@ static var _mat: Material
 static func _read_kinds() -> void:
 	KIND = {}
 	LIST = []
-	var src: Dictionary = Data.home().pieces
-	var vars: Dictionary = Data.home().piece_vars
-	for k: String in Data.home().piece_list:
+	var src: Dictionary = Data.rules().pieces
+	var vars: Dictionary = Data.rules().piece_vars
+	for k: String in Data.rules().piece_list:
 		LIST.append(k)
 		KIND[k] = _kind(k, src[k], int(vars.get(k, 1)))
 	for k: String in OURS:
@@ -209,7 +214,11 @@ static func which(K: Kind, x: float, y: float, z: float) -> int:
 	return int((s - floorf(s)) * K.vars)
 
 static func shape_of(k: String, v := 0) -> ArrayMesh:
-	return Fit.on_posts(v) if k == "floorP" else Data.mesh("piece.%s.%d" % [k, v])
+	return Fit.on_posts(v) if k == "floorP" else Data.mesh(shape_name(k, v))
+
+## A piece of our own that is a thing by itself (the anvil) has that thing's shape.
+static func shape_name(k: String, v := 0) -> String:
+	return KIND[k].thing if OURS.has(k) and OURS[k].has("thing") else "piece.%s.%d" % [k, v]
 
 # ---------------------------------------------------------------- where things are
 
@@ -285,7 +294,7 @@ static func dist(p: Piece, at: Vector3) -> float:
 ## The ground, and the floors of Arnor's house and of the storehouse.
 static func ground_at(x: float, z: float) -> float:
 	var h := Land.height(x, z)
-	if absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
+	if Waters.at_home() and absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
 	return h
 
 ## The same with what stands on it that a piece may stand on: a rock, a stump, a table (bed.gd).
@@ -435,7 +444,8 @@ static func _flat_off(a: Piece, b: Piece) -> float: return Vector2(a.x - b.x, a.
 ## Two rows of thatch up each side of his roof: a piece laid there is borne by the house. Over the top it closes by itself (Robin, 2026-12-28: "Building roof shouldnt need that top piece").
 static func _make_frame() -> void:
 	frame = []
-	var b: Dictionary = Data.home().bones
+	if not Waters.at_home(): return
+	var b: Dictionary = Data.rules().bones
 	var mid: float = (b.z0 + b.z1) / 2.0
 	for i in 5:
 		var z := mid - 4.0 + i * 2.0
@@ -665,7 +675,7 @@ static func load_saved(a: Array) -> void:
 	for q: Array in a:
 		if q.size() < 5 or not KIND.has(q[0]): continue
 		var p := make(q[0], q[1], q[2], q[3], q[4], Fit.read(q[6]) if q.size() > 6 else null)
-		if p.k == "ridge" and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
+		if p.k == "ridge" and frame and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
 		p.open = int(q[5]) if q.size() > 5 else 0
 		_put(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0

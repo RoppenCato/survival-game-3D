@@ -325,7 +325,7 @@ static func offer(kind: String) -> Array:
 
 ## The scene itself is the rite's (rite.gd); here is what is offered and what comes of the choice.
 static func hold(a: Variant) -> void:
-	UI.fade(func(): Rite.hold(a, offer(Play.S.c1.own.k), {"own": true, "beast": _beast, "word": _word, "over": func():
+	UI.fade(func(): Rite.hold(a, offer(Play.S.c1.own.k), {"own": true, "brief": not Play.S.lib.is_empty(), "next": next(), "beast": _beast, "word": _word, "over": func():
 		_sig = ""
 		Play.save()}, _took), 0.8)
 
@@ -343,8 +343,7 @@ static func _took(id: String) -> void:
 	if id:
 		give(id)
 		Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 0.8, "hit": 0.5, "root": true})
-		Snd.say("wake", 5.0)
-		Play.later(1.7, func(): UI.card(DEF[id].n, DEF[id].x))
+		Play.later(6.4, func(): UI.card(DEF[id].n, DEF[id].x))      # when the others lie in pieces and it is still
 	Play.did("rite:own")
 	Play.save()
 
@@ -371,29 +370,28 @@ static func _set_shelf() -> void:
 	_sig = sig
 	for q in _shelf: q[1].queue_free()
 	_shelf = []
+	Rite.dress_own(a)
 	if a == null: return
 	var free := _stands(a, Play.S.lib.size())
 	var i := 0
 	for id: String in Play.S.lib:
-		var u: float = free[i].u
 		var at: Vector3 = free[i].at
-		var m := Rite.stand("rune_" + id + ("" if on(id) else "_off"), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a - u * 0.7, 0.04 * (i % 2)))
-		_shelf.append([id, m, at])
+		_shelf.append([id, Rite.stand("rune_" + id + ("" if on(id) else "_off"), 0.68 + 0.06 * (i % 3), at, Vector3(-0.07, a.a - free[i].u + 0.1 * sin(i * 4.1), 0.05 * (i % 3 - 1))), at])
 		i += 1
 
-## Where n stones stand, the first in the middle behind the altar and the others out to both sides, nine in the first bow, three more in each behind it: [{u: how far round, at}]. Nothing is set in a fire,
+## Where n stones stand, the first in the middle behind the altar and the others out to both sides, eleven in the first bow, three more in each behind it: [{u: how far round, at}]. Nothing is set in a fire,
 ## a wall, a tree or the water, and a stone keeps its place when others come.
 static func _stands(a: Variant, n: int) -> Array:
 	var l := []
 	for row in 7:
-		var out := 2.5 + 1.15 * row
-		for i in 9 + 3 * row:
-			var u := (i + 1) / 2 * (1.0 if i % 2 else -1.0) * 1.08 / out
-			var at := _by(a, sin(u) * (out + 0.2), -cos(u) * out)
+		var out := 3.35 + 1.0 * row
+		for i in 11 + 3 * row:
+			var u := (i + 1) / 2 * (1.0 if i % 2 else -1.0) * 0.9 / out
+			var at := _by(a, sin(u) * out, -cos(u) * out)
 			if row < 6 and not _bare_ground(at, a): continue
 			l.append({"u": u, "at": at})
 			if l.size() >= n: return l
-	while l.size() < n: l.append({"u": 0.0, "at": _by(a, 0.0, -2.5)})
+	while l.size() < n: l.append({"u": 0.0, "at": _by(a, 0.0, -3.35)})
 	return l
 
 static func _bare_ground(at: Vector3, a: Variant) -> bool:

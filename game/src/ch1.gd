@@ -6,10 +6,9 @@ extends Node3D
 
 const GROUND := 32.0                              ## how far a claim stone reaches
 static var LOOKOUT: Vector2:      ## the great cairn on the mountain's top
-	get: return Vector2(Data.home().lands[1].look[0], Data.home().lands[1].look[1])
+	get: return Vector2(Data.home().lands[1].look[0], Data.home().lands[1].look[1]) if Waters.at_home() else Vector2(1e7, 1e7)
 const DISHES := ["boarStew", "venisonBerries", "angelicaBroth", "smokedFish"]
 const REST := 120.0                               ## seconds of peace after a pack is beaten; a night is five minutes long
-const BEAT := 3.7                                 ## seconds between the lines of the rite
 const PLACES := {0: "brynjasmark", 3: "saltvik", 4: "ulfarstad", 5: "tangholm"}
 const ISLANDS := {4: "almey"}
 ## What folk know, a thing each, and the island (`l`) or place it is about: a question mark on the map (Robin, 2026-11-10).
@@ -21,9 +20,8 @@ const CLUES := [
 const WHERE := {"pines": "the island in the far east", "flax": "Ulfar's island, north-east", "oldman": "Ulfar's island, north-east", "ruin": "Ulfar's island, north-east"}
 
 static var it: Ch1
-static var _rite := {}          ## the blót while it goes on: {t, i, ...}
 static var _wolf: Variant = null
-static var _stone := {}         ## the rune stone the storm raised
+static var _stone := {}         ## the stone the lightning wrote in, while it waits for him: {m, x, y, z}
 static var _old: Variant = null ## the Old Man
 static var _old_stone: Node3D = null
 static var _pack_t := 6.0
@@ -32,7 +30,7 @@ static var _seen_t := 0.0
 
 static func c() -> Dictionary: return Play.S.c1
 static func holds(r: String) -> bool: return Play.S.runes.has(r)
-static func riting() -> bool: return not _rite.is_empty() or Runes.at_rite()
+static func riting() -> bool: return Rite.village() or Runes.at_rite()
 static func old_man() -> Variant: return _old
 
 static func _dist(q: Variant, p: Variant) -> float:
@@ -41,7 +39,6 @@ static func _dist(q: Variant, p: Variant) -> float:
 static func start(into: Node3D) -> void:
 	it = Ch1.new()
 	into.add_child(it)
-	_rite = {}
 	_wolf = null
 	_stone = {}
 	_old = null
@@ -49,9 +46,10 @@ static func start(into: Node3D) -> void:
 	_pack_t = 6.0
 	_pack = []
 	_stock()
+	if not Waters.at_home(): return
 	_lay_old_stone()
 	if c().get("blot", 0) == 2:
-		if c().get("rite"): _raise_stone(altar())
+		if c().get("rite"): _stone = Rite.stays(false)
 		else:
 			var a = altar()
 			var b = Beasts.make("wolf", a.x, a.z, {"once": true})
@@ -75,6 +73,7 @@ static func _where(q: Dictionary) -> Variant:
 ## The question marks on the map.
 static func clues() -> Array:
 	var o := []
+	if not Waters.at_home(): return o
 	for q in CLUES:
 		if not c().get("clues", {}).has(q.id) or q.id == "flint" and Play.S.held.has("flint"): continue
 		var w = _where(q)
@@ -287,6 +286,8 @@ static func words(q: Variant) -> Array:
 		"Jorunn": return _jorunn()
 		"Gamli": return _gamli()
 		"Eadric": return [_of("line.eadric.talk", q), _said.bind("eadric", "talk")]
+	var south := Ch2.words(q)
+	if south: return south
 	var small := Tasks.words(q.n)
 	return small if small else _folk(q)
 
@@ -355,6 +356,7 @@ static func _pot() -> void:
 # ---- the blót ----
 
 static func altar() -> Variant:
+	if not Waters.at_home(): return null
 	for p in Village.places:
 		if int(p.i) == 0: return p.get("altar")
 	return null
@@ -375,84 +377,48 @@ static func _offer() -> void:
 	Play.converse("Hallveig", Text.lines("line.blot.wolf"))
 	Play.save()
 
-## Dusk falls, and the village stands round the stones.
+## Dusk falls, and the village comes to the stones. What is seen of it is the rite's (rite.gd).
 static func dusk() -> void:
 	UI.fade(func():
-		var a = altar()
-		var h = Main.it.hero
-		if Play.S.day.t < 19.7 and Play.S.day.t > 4.0: Play.S.day.t = 19.7
-		var V: Array = Folk.of(0)
-		for i in V.size():
-			var her: bool = V[i].n == "Hallveig"      # she stands to one side behind the stones: from none of the places the eye goes through does the post hide her
-			var u: float = 2.1 if her else -1.9 + i / float(V.size()) * 3.8
-			var r := 1.95 if her else 4.2
-			Folk.put(V[i].n, a.x + sin(u) * r, a.z + cos(u) * r, u + PI)
-		h.p = Vector3(a.x + 1.2, Land.height(a.x + 1.2, a.z + 5.2), a.z + 5.2)
-		h.drawn = h.p.y
-		h.yaw = PI + 0.2
 		Play.S.away = true      # nobody stands before the stones with a drawn sword; he has it again when he has taken the stone
 		Play.wear()
-		Main.it.view.yaw = h.yaw
-		Main.it.view.pitch = 0.10
-		_rite = {"t": -1.2, "i": -1}, 0.8)
+		Rite.hold(altar(), ["ar"], {"village": true, "next": Runes.next(), "word": _says, "over": _blot_over}, _struck), 0.8)
 
-## The eye goes slowly round the stones while the rite is said, over the heads of those who stand there: nobody's back hides it (mine). First what lies on the stones,
-## then lower and further off as the storm comes. front: where he stands, as a direction from the stones; until: when he has his own eye again.
-static func watch(a: Dictionary, t: float, front: float, until: float) -> void:
-	var v: View = Main.it.view
-	if t >= until:
-		v.shows = null
-		return
-	var u := clampf((t + 1.2) / (until + 1.2), 0.0, 1.0)
-	var storm_ := smoothstep(0.5, 0.82, u)
-	v.shows = {"at": Vector3(a.x, a.y + lerpf(0.45, 1.9, storm_), a.z), "yaw": front + lerpf(0.95, -0.55, smoothstep(0.0, 1.0, u)), "pitch": lerpf(0.36, 0.15, storm_),
-		"far": lerpf(lerpf(10.0, 8.4, smoothstep(0.0, 0.42, u)), 11.0, storm_), "aside": 0.0, "cut": true}
+## Hallveig's lines, each at its turn.
+static func _says(k: String) -> void:
+	if k in ["hush", "stand"]: UI.speech(null)
+	if not k.begins_with("line"): return
+	UI.speech("Hallveig", Text.lines("line.blot.rite")[int(k.trim_prefix("line"))])
+	Snd.say("talk", 3.0)
 
-## Six lines, the storm, then the last.
-static func _rite_tick(dt: float) -> void:
+## The lightning has written: from here on the rune is there for him, whatever becomes of the evening.
+static func _struck(_id: String) -> void:
+	if c().get("blot", 0) != 2: return
+	c().rite = 1
+	Play.later(5.4, func():
+		if not riting(): return
+		if Play.talk == null: UI.speech("Hallveig", Text.lines("line.blot.rite")[6])
+		_stone = Rite.stays(false)
+		Play.save())
+	Play.later(9.6, func(): if Play.talk == null and UI.said.get("who") == "Hallveig": UI.speech(null))
+	Play.later(8.6, func():      # "Now we eat"
+		if not riting(): return
+		Folk.feast(0, 170.0)
+		Rite.people_leave())
+
+static func _blot_over() -> void:
+	if _stone.is_empty() and c().get("blot", 0) == 2: _stone = Rite.stays(false)
+	Play.save()
+
+## The wolf lies there until he looks away: nobody sees it carried off.
+static func _wolf_goes() -> void:
+	if _wolf == null or c().get("blot", 0) == 2 and not c().get("rite") or Rite.village(): return
+	var p: Vector3 = Main.it.hero.p
 	var a = altar()
-	var said := Text.lines("line.blot.rite")
-	var q := _rite
-	q.t += dt
-	if not q.has("last"): watch(a, q.t, 0.0, BEAT * 7.7)
-	var i := floori(q.t / BEAT)
-	if i != q.i and i >= 0:
-		q.i = i
-		if i < 6:
-			UI.speech("Hallveig", said[i])
-			Snd.say("talk", 3.0)
-			if i == 2:
-				Snd.say("cut", 0.8)
-				Bits.burst("blood", Vector3(a.x, a.y + 1.2, a.z), 16)
-			elif i == 3: Snd.say("gather", 2.0)
-			elif i == 4: Snd.say("rise", 2.2)
-		elif i == 6: UI.speech(null)
-	var up := clampf((q.t - BEAT * 2.4) / (BEAT * 2.2), 0.0, 1.0)
-	var out := maxf(0.0, (q.t - BEAT * 7.6) / 6.0)
-	Main.it.storm(maxf(0.0, up - out))
-	if q.t > BEAT * 5.4 and not q.has("far"):
-		q.far = true
-		_lightning(a.x - 46.0, a.z - 60.0, 0.4)
-	if q.t > BEAT * 6.35 and not q.has("hit"):
-		q.hit = true
-		_lightning(a.x + 1.0, a.z + 1.75)
-		_raise_stone(a)
-	if q.t > BEAT * 7.7 and not q.has("last"):
-		q.last = true
-		Main.it.view.shows = null
-		UI.speech(null)
-	if out < 1.0: return
-	_rite = {}
-	Main.it.storm(0.0)
-	if c().get("blot", 0) == 2: c().rite = 1     # he may have the stone in his hand already
-	if Play.talk == null: UI.speech("Hallveig", said[6])
-	Play.later(4.2, func(): if Play.talk == null: UI.speech(null))
-	Folk.feast(0, 150.0)      # "Now we eat"
-	Folk.release(0)
-	if _wolf:
+	var d := _dist(a, p)
+	if d > 30.0 or d > 5.0 and absf(angle_difference(Main.it.view.yaw, atan2(a.x - p.x, a.z - p.z))) > 1.7:
 		Beasts.gone(_wolf)
 		_wolf = null
-	Play.save()
 
 ## A stone set up at a given height, turned as it stands.
 static func _stand(name: String, tall: float, at: Vector3, turn: Vector3) -> MeshInstance3D:
@@ -463,13 +429,6 @@ static func _stand(name: String, tall: float, at: Vector3, turn: Vector3) -> Mes
 	m.rotation = turn
 	return m
 
-static func _raise_stone(a: Variant) -> void:
-	if _stone: return
-	var x: float = a.x + 1.0
-	var z: float = a.z + 1.75
-	var y := Land.height(x, z) - 0.04
-	_stone = {"m": _stand("rune_ar", 0.95, Vector3(x, y, z), Vector3(0, 0.5, 0)), "x": x, "y": y, "z": z}
-
 static func _take_rune() -> void:
 	Play.converse("Hallveig", Text.lines("line.blot.rune"), func():
 		Play.S.runes.ar = 1
@@ -478,11 +437,9 @@ static func _take_rune() -> void:
 		c().due = 1
 		Play.S.away = false
 		Play.wear()
-		if _stone:
-			_stone.m.queue_free()
-			_stone = {}
-		UI.card("Ár", "Plenty. What you gather with your hands gives one more.")
-		Snd.say("wake", 5.0)
+		_stone = {}
+		Rite.give()
+		Play.later(2.4, func(): UI.card("Ár", "Plenty. What you gather with your hands gives one more."))
 		Play.did("rite")
 		Play.save())
 
@@ -566,7 +523,7 @@ static func what(add: Callable, p: Vector3, h: Variant) -> void:
 	var a = altar()
 	if a and c().get("blot", 0) == 1 and _dist(a, p) < 3.0: add.call("Lay a wolf on the altar", a.x, a.y + 1.8, a.z, 0.6, UI.note.bind("Kill a wolf, take it on your shoulders and carry it here"))
 	if a and c().get("blot", 0) == 2 and not riting() and not c().get("rite") and _dist(a, p) < 3.2: add.call("Wait for dusk", a.x, a.y + 2.0, a.z, -1.5, dusk)   # somebody with a word for him stands there too: what he looks at decides
-	if _stone and (c().get("rite") or _rite.has("last")) and _dist(_stone, p) < 2.6: add.call("Take up the stone", _stone.x, _stone.y + 1.2, _stone.z, -1.0, _take_rune)
+	if _stone and c().get("rite") and Play.talk == null and _dist(_stone, p) < 2.4: add.call("Lay your hand on the stone", _stone.x, _stone.y + 1.95, _stone.z, -1.0, _take_rune)
 	for s in Build.pieces:
 		if s.k in ["claim", "claim2"] and _dist(s, p) < 2.3: _at_stone(s, add)
 		elif s.k == "loom" and _dist(s, p) < 2.0: add.call("Weave", s.x, s.y + 1.7, s.z, 0.1, func(): UI.open("bag"))
@@ -612,9 +569,9 @@ static func _packs(dt: float) -> void:
 	_pack_t -= dt
 	if _pack_t > 0.0 or h.fixed or h.down or Play.S.aboard or Cave.inside() or Runes.at_rite() or out.any(func(b): return b.alive): return
 	_pack_t = 9.0
-	var l := _land(1)
 	var p: Vector3 = h.p
-	if Land.coast(p.x, p.z) < 20.0 or Vector2(p.x - l.cx, p.z - l.cz).length() > l.r + 40.0: return
+	var hunted: Array = [1] if Waters.at_home() else Waters.it.packs      # the islands where they hunt
+	if Land.coast(p.x, p.z) < 20.0 or not hunted.map(func(id): return _land(int(id))).any(func(l): return Vector2(p.x - l.cx, p.z - l.cz).length() <= l.r + 40.0): return
 	if Village.place_at(p.x, p.z, 85) or mine(p) or randf() < 0.45: return
 	pack(p.x, p.z, 3 + (1 if randf() < 0.4 else 0))
 
@@ -645,6 +602,9 @@ static func pack(x: float, z: float, n: int) -> Array:
 static func _stock() -> void:
 	var R := RandomNumberGenerator.new()
 	R.seed = 77
+	if not Waters.at_home():
+		_stock_there(R)
+		return
 	for l in Data.home().lands:
 		var id := int(l.id)
 		if id == 0: continue
@@ -655,6 +615,18 @@ static func _stock() -> void:
 	_old_man_home()
 	for p in Village.places:
 		if p.role != "ruin": _livestock(R, p)
+
+## In another water: what its water.json says (beasts: {kind: [[island, how many], ...]}), and the beasts of its villages.
+static func _stock_there(R: RandomNumberGenerator) -> void:
+	var dens := {}
+	for k: String in Waters.it.beasts:
+		for q: Array in Waters.it.beasts[k]:
+			if not dens.has(int(q[0])):
+				var L: Array[Vector2] = []
+				dens[int(q[0])] = L
+			_let_live(R, _land(int(q[0])), int(q[1]), k, dens[int(q[0])])
+	for p in Village.places:
+		if p.role != "ruin" and not p.get("bare"): _livestock(R, p)
 
 ## So many of a kind on an island, some two or three together, their homes well apart so that there is game wherever he goes (Robin, 2026-12-28: "more boar and deer on the bigger island").
 static func _let_live(R: RandomNumberGenerator, l: Dictionary, n: int, kind: String, dens: Array[Vector2]) -> void:
@@ -711,7 +683,7 @@ static func _livestock(R: RandomNumberGenerator, p: Dictionary) -> void:
 		for i in n:
 			var s = Village.free_spot(x + (R.randf() - 0.5) * r, z + (R.randf() - 0.5) * r, 0.7, 0.5, 14)
 			if s: Beasts.make(kind, s.x, s.z, {"home": r})
-	var small: bool = int(p.i) == 5
+	var small: bool = int(p.i) == 5 if Waters.at_home() else p.get("small", false)
 	var hay = null
 	for q in _land(int(p.l)).get("fields", []):
 		if hay == null and str(q[4]) == "hay" and Vector2(q[0] - f[0], q[1] - f[1]).length() < 80.0: hay = q
@@ -779,6 +751,8 @@ static func arnor_words() -> Variant:
 	if unsaid_mended(): return [Text.lines("line.arnor.mended.away"), Play.did.bind("talk:arnor:steading")]
 	if Play.count("sailcloth") and not c().has("arnor_loom"): return [Text.lines("line.arnor.loom"), func(): c().arnor_loom = 1]
 	if c().arnor == 2: return [Text.lines("line.arnor.settle"), func(): c().arnor = 3]
+	var later: Variant = Ch2.arnor()
+	if later: return later
 	if not c().has("arnor_altar") and Build.pieces.any(func(p): return p.k == "altarO" and mine(p)): return [Text.lines("line.altar.seen").map(_bare), func(): c().arnor_altar = 1]
 	if Runes.due() and c().get("arnor_due") != Play.S.turned: return [[_due("arnor")], func(): c().arnor_due = Play.S.turned]
 	return [_one("line.arnor.home"), Callable()]
@@ -795,16 +769,17 @@ static func arnor_by(id: String) -> void:
 static func may_build(k: String) -> bool:
 	var held: Dictionary = Play.S.held
 	match k:
-		"claim": return not Build.pieces.any(func(p): return p.k.begins_with("claim")) and (Play.S.quests.has("quest.home") or held.has("wolfBlood") or held.has("stoneTold") or c().get("aslak", 0) > 2)
+		"claim": return Waters.at_home() and not Build.pieces.any(func(p): return p.k.begins_with("claim")) and (Play.S.quests.has("quest.home") or held.has("wolfBlood") or held.has("stoneTold") or c().get("aslak", 0) > 2)
 		"altarO": return c().get("blot", 0) > 3
 		"loom": return c().has("loom")
 		"butch": return land() != null
-		"slip": return held.has("l_ship") and not Build.pieces.any(func(p): return p.k == "slip")
+		"slip": return Waters.at_home() and held.has("l_ship") and not Build.pieces.any(func(p): return p.k == "slip")
 		"logBig", "floorBig": return held.has("timber")
 		"pier": return held.has("l_ship") or held.has("timber")
 		"elmW", "floorE", "elmBench", "elmTable": return held.has("elmWood")
 		"bearRug": return held.has("bearPelt")
 		"rug": return held.has("wolfPelt")
+		"charClamp", "furnace", "smithHearth", "anvil": return Smithy.may()
 	return true
 
 ## Why it may not be laid there, or "".
@@ -830,7 +805,7 @@ static func refuse(g: Dictionary) -> String:
 
 static func tick(dt: float) -> void:
 	if it == null: return
-	if _rite: _rite_tick(dt)
+	_wolf_goes()
 	Runes.tick(dt)
 	if Cave.inside(): return
 	_packs(dt)
@@ -857,22 +832,24 @@ static func _not_to_me() -> void:
 ## Places and beasts he comes upon for the first time.
 static func _come_upon() -> void:
 	var p: Vector3 = Main.it.hero.p
-	if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0:
+	if not Play.S.aboard and Land.coast(p.x, p.z) > 5.0 and Waters.at_home():
 		for l in Data.home().lands:
 			var id := int(l.id)
 			if ISLANDS.has(id) and not Play.S.did.has("landed:" + ISLANDS[id]) and Vector2(p.x - l.cx, p.z - l.cz).length() < l.r + 30.0: Play.did("landed:" + ISLANDS[id])
-	if Play.S.q == "east" and not Play.S.aboard and p.x > 250.0 and Land.coast(p.x, p.z) > 9.0:
+	if Play.S.q == "east" and Waters.at_home() and not Play.S.aboard and p.x > 250.0 and Land.coast(p.x, p.z) > 9.0:
 		Play.S.seen.landed = 1
 		Play.set_q("done")
 	var v = Village.place_at(p.x, p.z, 60)
-	if v and not c().has("v%d" % int(v.i)):
-		c()["v%d" % int(v.i)] = 1
-		if v.role == "ruin":
+	var met_ := "" if v == null else ("v%d" % int(v.i) if Waters.at_home() else "%s.%d" % [Waters.now, int(v.i)])
+	if v and not c().has(met_):
+		c()[met_] = 1
+		if v.role == "ruin" and Waters.at_home():
 			c().ruin = 1
 			UI.speech("", Text.lines("line.ruin.seen")[0])
 			Play.later(6.5, func(): if Play.talk == null: UI.speech(null))
 		UI.card(v.name, null)
-		if PLACES.has(int(v.i)): Play.did("seen:" + PLACES[int(v.i)])
+		if not Waters.at_home(): Play.did("seen:" + met_)
+		elif PLACES.has(int(v.i)): Play.did("seen:" + PLACES[int(v.i)])
 		Play.save()
 	if _old and not _old.alive and not c().has("om_fell"): c().om_fell = [_old.p.x, _old.p.z]
 	if _old and not _old.alive and not c().has("om_lies") and _old.fig.fall and _old.fig.fall.asleep: c().om_lies = _old.fig.fall.p.duplicate()
@@ -880,14 +857,3 @@ static func _come_upon() -> void:
 		c().omSeen = 1
 		UI.card("The Old Man", null)
 		Play.did("seen:oldman")
-
-## Lightning into the stones: the stroke is the weather's, and lights the land; the crash and the splinters are the rite's.
-static func _lightning(x: float, z: float, k := 1.0) -> void:
-	Weather.strike_at(x, z, k)
-	var y := Land.height(x, z)
-	Snd.at("bolt", Vector3(x, y, z), 2.2 * k, 0.7 if k < 1.0 else 1.0)
-	if k < 1.0: return
-	UI.flash("white")
-	Bits.burst("spark", Vector3(x, y + 0.6, z), 40, 1.4)
-	Bits.burst("stone", Vector3(x, y + 0.4, z), 30, 1.2)
-	Bits.burst("dust", Vector3(x, y + 0.3, z), 20, 2.0)

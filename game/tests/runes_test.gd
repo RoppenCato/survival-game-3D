@@ -85,7 +85,7 @@ func _rules() -> void:
 	for id: String in Runes.DEF:
 		var D: Dictionary = Runes.DEF[id]
 		n[D.slot] = n.get(D.slot, 0) + 1
-		ok("%s is whole" % id, D.up.size() == 2 and D.grow.size() == 2 and D.how in Runes.STRENGTH and Runes.sign(id) != null and (D.slot in Runes.GIFTS or D.has("fill")) and Data.shapes().has("rune_" + id) and Data.shapes().has("rune_" + id + "_off"), str(D.n))
+		ok("%s is whole" % id, D.up.size() == 2 and D.grow.size() == 2 and D.how in Runes.STRENGTH and Runes.sign(id) != null and (D.slot in Runes.GIFTS or D.has("fill")) and not Runes.strokes(id).is_empty(), str(D.n))
 		var digits := RegEx.create_from_string("[0-9%]")
 		ok("  and says no numbers", digits.search(D.x + D.up[0] + D.up[1]) == null)
 	for p: String in Runes.MOVES: ok("four or more for %s" % p, n[p] >= 4, str(n[p]))

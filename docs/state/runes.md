@@ -104,16 +104,17 @@ number is a first setting, measured by script.
 - **The year:** `Play.S.season` (spring, summer, autumn, winter) and `Play.S.turned` (the day it began). The village's blót turns the first summer. After that a season is due
   once `LONG` 6 days have gone (the 2D's number), and it waits for him: nothing is lost by waiting (Robin, 2026-10-23). `Runes.turn()` turns it the morning after a rite.
 - **The altar of his own** (Robin): 12 stone, buildable once Hallveig has spoken of it. A beast is carried there and laid (E), if the season is due and a fire burns
-  within 9 m; if not, a line says which is missing. E "Hold the blót": the scene is `rite.gd`'s; up to three stones rise, he takes one (E), lightning
+  within 9 m; if not, a line says which is missing. E "Hold the blót": the scene is `rite.gd`'s (`rite.md`); up to three stones rise, he takes one (E), lightning
   breaks the others. If he owns every rune the season turns all the same.
 - **The beast decides how strong the offer is** (Robin): boar and deer call up gentle ones, a wolf strong ones, a bear and any troll wild ones; when there are too few of that strength left, weaker ones. The three
   are for three different places if it can be, first for places where he has nothing yet. A man's blood is not built.
 - **The first of a place is awake at once.** The others sleep until he wakes them at his altar for 5 health, and nowhere else (Robin). A rune newly woken has no blood in it.
-- **The library stands round the altar as small stones** (Robin), the woken ones red: nine in a bow behind it, twelve more behind those, fifteen behind them. E at a sleeping one wakes it; E at the altar opens the board.
+- **The library stands behind the altar as small stones** (Robin), the woken ones red: eleven in a bow, fourteen behind them, seventeen behind those, none in a fire, a wall, a tree or the water (`Runes._stands`). They are cut like the great
+  ones (`Rite.stand`). E at a sleeping one wakes it; E at the altar opens the board.
 - **`Runes.give(id)`** gives a rune from anywhere (a stone in a troll's hall, a chest): no other place in the world does it yet.
 - **Arnor speaks at the blót** if he lives within 30 m of it. **Winter** gives no berries, grass, flax, angelica or roseroot by hand.
 - **His own rite waits by its altar** until he takes a stone; the storm, the music and the hush fade between 35 and 70 m from it (`Runes.at_rite`).
-- **Each rune has a stone with its own sign:** `rune_<id>` red, `rune_<id>_off` bare, made by `tools/sculpt/village.py` out of `tools/sculpt/runesigns.json`; as a picture or as lines `Runes.sign(id)`, `Runes.strokes(id)`.
+- **Each rune has its own sign,** out of `tools/sculpt/runesigns.json`: `Runes.strokes(id)` as lines (the stones' shader cuts them), `Runes.sign(id)` as a picture.
 - **An older save:** its runes come over into the new places by themselves, for their names (ids) and places are the same.
 
 ## The board (`ui/runes.gd`)
