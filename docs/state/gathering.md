@@ -13,7 +13,9 @@ Angus, GD, 2026-12-28. Code: `game/src/gather.gd` (`Gather`), `fish.gd` (`Fish`)
   - **The eye does nothing by itself** (Robin, 2026-12-28: it "takes a life on its own when chopping and mining ... kinda targets stuff afterwards").
   - **The last blow:** he stands and watches. The tree goes over a hinge, slow and then fast, a little with the slope, brushing other trees, sweeping him aside and felling beasts under it.
     A second after it lies the trunk breaks up length by length and the rest of its wood flies to him. There are no logs to strike.
-- **Stone** by the pick the same way: rock 3 blows, crag 8.
+- **Stone** by the pick the same way, and **every loose stone and boulder breaks** (`quarry.gd`; Robin, 2026-12-29: "Some big rocks dont seem to be able to break, that feels weird"): the bigger the more blows and the more
+  stone, a small rock 2 or 3, a boulder up to 14 (`Quarry.SIZES`, mine). Cracks run from where the pick bit, longer with every blow; then it goes to pieces that tumble. What does not break (the mountain and its cliffs,
+  a cairn, a carved stone, a grave) rings under the pick and throws a spark. Test: `bot=quarry_test`.
 - **Growing back:** a tree after 4 days, a rock after 5, small things by the next morning.
 - **Fishing** (`Fish`): cast, wait for the dip, press; then hold to pull and let go when the line is tight. The interface reads `Fish.gauge()`.
 

@@ -686,6 +686,7 @@ static func what() -> Variant:
 	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
+	if not fights: Pets.what(add, p)
 	Frost.what(add, p)
 	if not Cave.inside(): Runes.what(add, p)
 	var litter = null if fights else Gather.by_hand(h)
@@ -939,6 +940,7 @@ static func take_over(d: Dictionary) -> void:
 		F.season = "autumn"
 		F.turned = int(F.day.n)
 	Cooking.read(F.cook)
+	Runes.take_over(F)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0

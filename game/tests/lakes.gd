@@ -47,7 +47,7 @@ func play() -> void:
 					t += 0.1
 					if h.swim: swam += 0.1
 				main.hands.k.w = 0.0
-				if swam > 0.5 and t < 22.0 and not h.swim: over += 1
+				if (swam > 0.5 or Frost.holds(at.x, at.y) and swam == 0.0) and t < 22.0 and not h.swim: over += 1      # over the ice he goes dry-shod
 				else: say("   way %d: %s after %.0f s, swam %.1f s" % [k, "stopped at %.1f, %.1f, %.2f over the water" % [h.p.x, h.p.z, h.p.y - q.y] if t >= 22.0 else "over", t, swam])
-			say("   swam over %d of 4 ways" % over)
-			if over == 0: say("!! he cannot swim over the lake at %.0f, %.0f" % [at.x, at.y])
+			say("   %s over %d of 4 ways" % ["walked" if Frost.holds(at.x, at.y) else "swam", over])
+			if over == 0: say("!! he cannot get over the lake at %.0f, %.0f" % [at.x, at.y])

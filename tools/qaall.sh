@@ -18,6 +18,7 @@ qa_sea fallen,old,aground 200
 qa_rite fall,sleep,away,struck 200
 qa_rite all,poor,year 200
 qa_rite load,load_after 200
+qa_rite beasts 420
 qa_mid panels,types,aboard,bed 200
 qa_mid cave,wolves,swim,lights,close 200
 cave_beasts . 160
@@ -52,6 +53,12 @@ arms_test shields,throws,leaps 200
 arms_test ripe,cross,all 200
 spin . 90
 gifts_test all 90
+runes_test rules,heavies,guards,dashes,shots,gifts,marks 300
+runes_test odd 300
+runes_test kinds 420
+runes_cairn cairn,road 200
+runes_saves . 90
+runes_board . 90
 tasks_test deal,whole,altar,arnor,drawn 140
 lore_words . 160
 playb paint 160

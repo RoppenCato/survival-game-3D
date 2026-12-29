@@ -39,5 +39,5 @@ vec3 groundCol(vec2 p,float h,float coast,float up,out Ground o){
   float pathk=max(we*smoothstep(.60,.95,s.r),wg*smoothstep(.60,.95,s.g))*.92;
   pathk=max(pathk,max(wk,wf)); col=mix(col,sc,sand*(1.-pathk)); float rock=smoothstep(.30,.42,(1.-up)+(c-.5)*.16)*(1.-sand*.6); vec3 rc=mix(vec3(.205,.205,.212),vec3(.365,.350,.325),smoothstep(.38,.62,nz(vec2(p.x*.12,h*.22+p.y*.05)))); rc=mix(rc,vec3(.19,.24,.08),smoothstep(.55,.7,b)*.6); col=mix(col,rc,rock);
   col=mix(col,mix(vec3(.60,.70,.86),vec3(.88,.91,.94),smoothstep(.35,.62,d)),old);
-  col=mix(col,col*vec3(.44,.50,.66),ao*.8); o.grass=(1.-we)*(1.-wg)*(1.-.55*tr)*(1.-wa)*(1.-sand)*(1.-rock)*(1.-wl*.92)*(1.-.45*heath)*(1.-bald)*(1.-old)*(1.-wk)*(1.-wf);
+  col=mix(col,col*vec3(.44,.50,.66),ao*.8); o.grass=(1.-we)*(1.-wg)*(1.-.55*tr)*(1.-wa)*(1.-sand)*(1.-rock)*(1.-wl*.92)*(1.-.45*heath)*(1.-bald)*(1.-old)*(1.-wk)*(1.-wf)*(uFellT<-.5?1.:.45*(1.-smoothstep(24.,60.,h)));
   o.R=sand*(1.-rock)*(1.-pathk); o.S=rock; o.E=we*(1.-o.R)*(1.-rock)*(1.-wg)*(1.-wl); o.G=max(wg,bald*.30)*(1.-o.R)*(1.-rock); o.S=max(o.S,bald*.75*(1.-wg)); o.L=wl*(1.-o.R)*(1.-rock); o.K=wk*(1.-o.R)*(1.-rock); o.F=wf*(1.-o.R)*(1.-rock); o.E*=(1.-wk)*(1.-wf); o.G*=(1.-wk)*(1.-wf); { float k=1.-old; o.R*=k; o.S*=k; o.E*=k; o.G*=k; o.L*=k; o.K*=k; o.F*=k; } o.J=vec3(b,c,d); o.C=g*mix(vec3(1.),vec3(.44,.50,.66),ao*.8); return col; }
