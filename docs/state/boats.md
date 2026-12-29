@@ -35,3 +35,32 @@ The 2D game's colours, patterns and heads; the lozenges are new (mine: the pictu
 **Tested:** `play0 row`, `play1 ship` (all three stages, launched, sailed out past the last island), and in pictures `sh tools/run.sh play="do row side|out|near|bow"`, `play="do ship helm|wind|bow|board|looks|learn|slip|time"`.
 She costs about 1 ms a frame at 3440 by 1440.
 **Not good yet:** nobody has felt the speeds or the steering; the sounds are unheard; the hull's tar and trim, the ship's name and the 2D game's fittings are not built; the villages' ships are all as they were.
+
+## The yard's and the ships' sounds (for Doug, SD; 2026-12-29)
+
+Asked for by name through `Vessel.say(name, loud, pitch, where)`, which goes to `Snd` when the name has a recording and else to the old one in the last column. Small ships ask for a higher pitch, great ones for a lower.
+
+| Name | The moment | What it is | Until then |
+| --- | --- | --- | --- |
+| `ship.keel` | a great timber is set on the blocks (steps 1 and 3) | one heavy dull knock of green oak on oak, the ground under it | `lay` |
+| `ship.adze` | each stroke of the adze, one in 0.45 s | a sharp blade into fresh wood, a chip off | `chop` |
+| `ship.rivet` | each knock on a rivet (sides and deck), quicker | a small hammer on iron against wood, a hull's hollow ring behind it | `tap` |
+| `ship.plank` | a strake or a deck board is clapped home | a long board knocked in place, short | `lay` |
+| `ship.mast` | the mast slides into its foot | a long wooden slide, then a deep knock | `fall` |
+| `ship.brush` | tar brushed on (step 7), each stroke | a wet broom on wood | `rustle` |
+| `ship.ready` | a step stands | the last knock with a little air after it, content | `questdone`, quiet |
+| `ship.slide` | she runs down the rollers, 3 s | logs rolling under a great weight, gathering speed | `creak` |
+| `ship.launch` | her stem strikes the water | a deep broad splash and the wave that follows, by size | `splash` |
+| `ship.sail` | the sail is let down and fills | cloth running down, then one full clap of wind | `sfill` |
+| `ship.furl` | the sail is taken in | wool gathered, ropes through wood | `sflap` |
+| `ship.luff` | the sail shivers when the wind is not in it, now and then | heavy wool shaken | `sflap` |
+| `ship.crack` | a gust fills it hard in a strong wind | one short clap | `sfill` |
+| `ship.stroke` | a crew's oars go in together, one in 1.9 s; loud by how many | many blades as one, a breath, wood in the holes | `oars` |
+| `ship.shipoars` | the oars are drawn in or run out | many looms over wood, a rattle that settles | `lay` |
+| `ship.creak` | now and then as she works in a swell | a clinker hull bending, long and low | `creak` |
+| `ship.spray` | her stem throws water over itself in a hard wind | a slap and drops on boards | `splash` |
+| `ship.beach` | her keel runs up on the sand | a long hiss of sand and shingle under a keel | `land` |
+| `ship.knock` | she touches a rock, a pier or another ship | a hollow knock, wood on what it was | `land` |
+| `ship.shove` | she is shoved or poled off | a grunt of wood on stones, water let in | `shove` |
+| `ship.call` | she comes when she is called to a yard | a horn a good way off over water | none |
+| (a loop) `ship_run` | water along her side, by her speed (`Ears.env.sail`) | rushing water at a stem and along planks | the sea's own |
