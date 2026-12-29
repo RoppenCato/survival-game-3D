@@ -4,6 +4,7 @@ extends RefCounted
 ## there, that he does not stand in another man. How a blow is struck is Foes.mind's, for all alike. Foe calls: mark, think, hit, fell, crowd, floor_at, under.
 
 const ROOM := 0.80         ## two men stand no nearer each other than this
+const JAMMED := 4.0       ## walking so long about one spot he looks for it anew, too
 const LOST := 1.4          ## so long without getting on, and he looks for another way
 
 static var all: Array = []        ## every one of them that lives
@@ -18,6 +19,8 @@ var _short := false                ## there is no way to it, and he goes as near
 var _i := 0
 var _to := Vector2.INF
 var _round := 0.0               ## how long he has been at the corner he goes round
+var _spot := Vector2.INF
+var _long := 0.0
 var _still := 0.0
 var _at := Vector2.INF
 var _anew := 0.0
@@ -186,6 +189,17 @@ func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
 			_to = Vector2.INF
 			_anew = 0.0
 			b.push += Vector3(cos(b.yaw), 0, -sin(b.yaw)) * (2.4 if b.rng.randf() < 0.5 else -2.4)
+	# nor does he who is pushed to and fro in a doorway: four seconds about one spot, and he thinks again
+	if _spot.distance_to(at) > 1.5 or speed < 1.0:
+		_spot = at
+		_long = 0.0
+	else:
+		_long += dt
+		if _long > JAMMED:
+			_long = 0.0
+			stuck_n += 1
+			_to = Vector2.INF
+			_anew = 0.0
 	_round = _round + dt if _i < _way.size() and at.distance_to(_way[_i]) < 0.45 else 0.0
 	while _i < _way.size() and (net.passed(_way, _i, at) if net != null else at.distance_to(_way[_i]) < 0.45) or _round > 0.6:      # and no corner is gone round for ever
 		_i += 1

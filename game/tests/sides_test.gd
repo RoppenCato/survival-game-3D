@@ -56,6 +56,8 @@ func _two_and_two() -> void:
 	var most := 0
 	var near := 9.0
 	var held := 0
+	var within := {}
+	var longest := 0.0      # how long two stood within 0.45 m of each other at a stretch
 	var his := 0.0
 	var secs_ := 0.0
 	for n in N2:
@@ -78,7 +80,13 @@ func _two_and_two() -> void:
 				if h.up > 0.0: held += 1
 			if t > 1.0:
 				for i in L.size():
-					for j in i: if L[i].alive and L[j].alive: near = minf(near, Vector2(L[i].p.x - L[j].p.x, L[i].p.z - L[j].p.z).length())
+					for j in i:
+						if not (L[i].alive and L[j].alive): continue
+						var d := Vector2(L[i].p.x - L[j].p.x, L[i].p.z - L[j].p.z).length()
+						near = minf(near, d)
+						var k := "%d %d %d" % [n, i, j]
+						within[k] = within.get(k, 0.0) + T if d < 0.45 else 0.0
+						longest = maxf(longest, within[k])
 		secs_ += t
 		his += 100.0 - Play.S.hp
 		var a: int = L.filter(func(q: Foe) -> bool: return q.alive and q.team == 0).size()
@@ -91,7 +99,7 @@ func _two_and_two() -> void:
 	want(mini(won[0], won[1]) >= N2 * 0.25, "neither side is the stronger for being his")
 	want(mini(order[0], order[1]) >= N2 * 0.25, "nor for having been made first")
 	want(most <= 2, "no more than two strike at one man at once")
-	want(near > 0.45, "nobody stands in another man")
+	want(near > 0.3 and longest < 0.3, "nobody stands in another man: thrown against him now and then, for %.2f s at the most" % longest)
 	want(held > 0, "shields go up against another man's blow")
 	want(his == 0.0, "he who stands by is not struck")
 

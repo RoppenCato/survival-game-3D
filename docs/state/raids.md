@@ -29,6 +29,7 @@ before that morning are worth nothing for the night. Whoever steps parts of the 
 **A corner is passed** at 0.15 m, or at 0.45 m when nothing stands before the next one, or after 0.6 s near it (`Net.passed`, `Wits._round`): by nearness alone they counted the end of a screen as rounded from its wrong side and walked against it for good; without the last, one circled a corner for nine seconds.
 **A way begins where it begins** (`Net.begins`): who stands on no free square, up on a bed or behind a screen's end, goes to the way's first point before the second; everybody skipped it, and one walked from a bed in Skarvik straight against the screen for good. No opening in a screen frees a square that lies in the
 house wall behind it (Alderholt).
+**Who has been thrust past a corner does not go back for it**, and four seconds about one spot make anyone look for his way anew: five men of Vesterborg stood in one doorway for half a minute, those who were through it wanting in again to the corner they had missed.
 **A stroke ends when whom it was meant for is gone**, a man or a door; one stood frozen in his.
 **A ring of scripts must not close:** nothing of these names `Ways` or types with `Man` (`docs/godot-traps.md`).
 

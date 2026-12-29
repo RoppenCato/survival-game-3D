@@ -71,7 +71,10 @@ func _one() -> void:
 			await secs(1.0)
 			continue
 		await _fetch(q)
-	if Raid.here != "": await _off()
+	for i in 4:      # who falls on his way down wakes by the ship, and the raid goes on as long as his men stand: then he goes aboard from there
+		if Raid.here == "": break
+		await until(func() -> bool: return not h().down, 30.0)
+		await _off()
 	for i in 20:
 		if Raid.here == "": break
 		await secs(1.0)
@@ -208,7 +211,11 @@ func _inside(to: Vector2) -> bool:
 			if not Wits.net.path(Vector2(h().p.x, h().p.z), WaysIn.by(gate, 0.0, -1.2)).is_empty(): break
 		main.hands.sneak_on = Raid.roused < 0.0      # a leap has stood him upright
 		say("over the low place: at %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
-		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
+		if Fellow.standing().size():      # they come over after him, and he waits for them in the dark by the fence; then to the gate with them behind him
+			Fellow.tell("with")
+			await until(func() -> bool: return Raid.roused >= 0.0 or h().down or Fellow.standing().all(func(f: Fellow) -> bool: return f._leap.is_empty() and not Wits.net.path(f.here(), WaysIn.by(gate, 0.0, -1.2)).is_empty()), 30.0)
+			say("%d of %d of his men are over after him" % [Fellow.standing().filter(func(f: Fellow) -> bool: return not Wits.net.path(f.here(), WaysIn.by(gate, 0.0, -1.2)).is_empty()).size(), Fellow.standing().size()])
+			if await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
 		return true
 	if not await _break(gate): return false
 	via = "main"
@@ -577,6 +584,11 @@ func _off(for_good := true) -> void:
 		if h().down: return
 	if not for_good:      # he ran because he was hurt; from the ship he looks back, and if his men have won, or nobody has come after him, he goes up again when he has eaten
 		var left := Raid.fighters().filter(func(m: RaidMen) -> bool: return m.mood != "yields" and m.mood != "flees").size()
+		if Fellow.standing().size() >= 2 and Fellow.standing().size() >= _foes(30.0).size() and _hot(30.0):      # they have come after him: it is settled here, with the ship at his back
+			Fellow.tell("charge")
+			await until(func() -> bool: return not _hot(30.0) or h().down or Fellow.standing().size() < 2 or Play.S.hp < 25.0 and _hot(4.0), 60.0)
+			if h().down: return
+			left = Raid.fighters().filter(func(m: RaidMen) -> bool: return m.mood != "yields" and m.mood != "flees").size()
 		if not _hot(26.0) and Fellow.standing().size() >= maxi(2, left) and _again < 3:
 			_again += 1
 			_ate = secs_played
