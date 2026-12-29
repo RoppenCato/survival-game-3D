@@ -243,7 +243,7 @@ func _tick(dt: float, s: Dictionary) -> void:
 	var few: float = minf(1.0, 0.40 + 0.60 * Waters.it.get("fair", 1.0))      # over the north's long dusk no more than some
 	var now := Sky3.now
 	few *= 1.0 - Sky3.ss(0.0, 0.55, maxf(maxf(now.mist, now.dim), maxf(now.rain, now.snow)))      # and none in mist, rain and storm
-	give("uHk", Vector2(F.hi * (1.0 - 0.72 * s.night), F.ma * (1.0 - 0.6 * s.night)) * few * (1.0 - away) * fresh * fresh * (3.0 - 2.0 * fresh))
+	give("uHk", Vector2(F.hi * (1.0 - 0.88 * s.night), F.ma * (1.0 - 0.6 * s.night)) * few * (1.0 - away) * fresh * fresh * (3.0 - 2.0 * fresh))
 	give("uHo", Vector3(fposmod(_day * 7.13, 23.0), fposmod(_day * 4.37, 19.0), 0.55 * sin(_day * 2.4)))
 	_owed += dt
 	_turn -= 1
