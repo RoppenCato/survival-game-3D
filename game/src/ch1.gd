@@ -784,6 +784,7 @@ static func may_build(k: String) -> bool:
 		"bearRug": return held.has("bearPelt")
 		"rug": return held.has("wolfPelt")
 		"charClamp", "furnace", "smithHearth", "anvil": return Smithy.may()
+		"copperLamp": return Play.S.did.has("gave:bell:grima")
 	return true
 
 ## Why it may not be laid there, or "".

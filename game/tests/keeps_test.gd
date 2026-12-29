@@ -71,3 +71,42 @@ func play() -> void:
 	Keeps._cargo(h().p)
 	want(Lying._list().any(func(q): return q.its.get("silver", 0) == 26), "and there it lies")
 	Waters.now = here
+	await _lamp()
+
+## Skuggaby's lamp on his own wall: only after the bell, the first for nothing, down with its wall.
+func _lamp() -> void:
+	want(not Builder.may("copperLamp"), "no copper lamp before the bell")
+	Play.did("gave:bell:grima")
+	want(Builder.may("copperLamp") and Builder.price("copperLamp").is_empty(), "after it one is his: %s" % Builder.price("copperLamp"))
+	var bed: Variant = Play.pieces("bed")[0]
+	await tp(bed.x, bed.z)
+	await _hour(23.0)
+	var walls: Array = Build.parts.filter(func(p: Build.Piece) -> bool: return p.k in ["wall", "daub"] and Vector2(p.x - h().p.x, p.z - h().p.z).length() < 6.0)
+	if not want(walls.size() > 0, "%d walls about him" % walls.size()): return
+	var hung := false
+	for w: Build.Piece in walls:
+		var mid: Vector3 = w.X * Vector3(0, 1.8, 0)
+		var out_: Vector3 = w.X.basis.z * (1.0 if (w.inv * h().p).z > 0.0 else -1.0)
+		var o: Vector3 = mid + out_ * 2.2 + Vector3(0, 0.1, 0)
+		var at := Build.look(o, (mid - o).normalized(), Vector3(o.x, w.y, o.z))
+		var g := Build.aim("copperLamp", at, o, (mid - o).normalized(), Vector3(o.x, w.y, o.z))
+		if g.h <= 0.0: continue
+		var p := Build.place("copperLamp", g.x, g.y, g.z, g.a)
+		if not want(p != null and p.h > 0.0, "it hangs %.2f m up" % (g.y - w.y)): return
+		var out2: Vector3 = p.X.basis.z
+		want(out2.dot(out_) > 0.9, "and out into the room")
+		want(Build.fires().any(func(f): return Vector2(f.x - p.x, f.z - p.z).length() < 0.4 and f.size < 0.2), "it burns")
+		want(Builder.price("copperLamp").size() == 2 and Builder.price("copperLamp", 1).is_empty(), "the next costs copper")
+		await tp(o.x + out_.x * 0.6, o.z + out_.z * 0.6, mid.x, mid.z)
+		await secs(1.0)
+		await snap("lamp")
+		var row := Build.row(p)
+		want(row[0] == "copperLamp", "and is kept in the save: %s" % [row])
+		Build.take(w)
+		await secs(1.5)
+		want(Play.pieces("copperLamp").is_empty(), "with the wall it comes down")
+		hung = true
+		break
+	want(hung, "there was a wall to hang it on")
+	var none := Build.aim("copperLamp", Build.look(h().p + Vector3(0, 1.6, 0), Vector3(0, -0.9, 0.4).normalized(), h().p), h().p + Vector3(0, 1.6, 0), Vector3(0, -0.9, 0.4).normalized(), h().p)
+	want(none.h <= 0.0, "on the floor it does not stand")
