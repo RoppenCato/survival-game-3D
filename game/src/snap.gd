@@ -729,7 +729,10 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 			g.y = maxf(low + K.y, top + 0.05 if K.k == "floorP" else minf(low + 0.9, top + 0.05))
 			var rock := _over_rock(K, g, at)
 			if at.rock != null or rock < g.y + 0.6: g.y = maxf(g.y, rock)
-		if K.k == "pier": g.y = maxf(g.y, 0.72)
+		if K.k == "pier" or K.k == "floorP":      # over water, a lake's too, its boards lie clear of it
+			var water: Variant = Land.fresh(g.x, g.z)
+			var over: float = water if water != null else 0.0
+			if K.k == "pier" or low_at(g) < over: g.y = maxf(g.y, over + (0.72 if K.k == "pier" and water == null else 0.45))
 	elif at.rock != null: g.y = _over_rock(K, g, at) - 0.04
 	elif at.ground and not _bent(K.k): g.y -= 0.04
 	if at.p != null and at.p.K.deck and not K.w.is_empty() and K.thing == "":
@@ -738,6 +741,8 @@ static func _in_the_open(K: Build.Kind, at: Sight, d: Vector3, him: Vector3, a: 
 	g.taken = K.thing == "" and taken(K, g.at(), g.a, Build.near(g.x, g.z, 1.0))
 	g.h = 0.0 if g.taken else Build.hold(Build.make(K.k, g.x, g.y, g.z, g.a))
 	return g
+
+static func low_at(g: Ghost) -> float: return Build.ground_at(g.x, g.z)
 
 ## How high a piece lies that he sets on a rock: over all of it but a corner here and there, which may go in a little (Bed.POKES).
 static func _over_rock(K: Build.Kind, g: Ghost, at: Sight) -> float:

@@ -1,7 +1,7 @@
 extends Bot
 ## Houses built piece by piece as one who looks and presses builds them, on the building ground: for each piece of a plan he stands where he sees the place, looks there, and what the game would lay of itself is held against
 ## the plan. It tells how many came right at the first look, at a second a little aside, and which never did.
-##   T=290 sh tools/run.sh ground=build bot=yard_house most=260 out=C:/folder [only=small,two,hall,uneven,rock,pier] [why=1]
+##   T=290 sh tools/run.sh ground=build bot=yard_house most=260 out=C:/folder [only=small,two,hall,uneven,rock,pier,pond] [why=1]
 
 const W := 2.8
 const H := PI / 2
@@ -10,7 +10,7 @@ var second := 0
 var none := 0
 
 func play() -> void:
-	var only: PackedStringArray = str(main.args.get("only", "small,two,hall,uneven,rock,pier")).split(",")
+	var only: PackedStringArray = str(main.args.get("only", "small,two,hall,uneven,rock,pier,pond")).split(",")
 	for part in only:
 		Build.clear()
 		Builder._deeds = []
@@ -155,6 +155,27 @@ func _pier() -> void:
 	first = n
 	none = 8 - n
 	await pic("pier", {"pitch": 0.35, "dist": 8.0})
+
+## In the pond: a pier and a floor on posts lie clear of the water, a bridge's length over it.
+func _pond() -> void:
+	var c := Grounds.spot(Yard.POND.x, Yard.POND.y)
+	for k: String in ["pier", "floorP"]:
+		Build.clear()
+		await tp(c.x, c.z + 12.0, c.x, c.z)
+		var f := await lay(k, Vector3(c.x, Land.height(c.x, c.z + 8.0), c.z + 8.0))
+		if not want(f != null, "%s in the pond: %s" % [k, told()]): continue
+		var n := 1
+		for i in 6:
+			var at := f.at + Vector3(0, 0, -2.0 * (i + 1))
+			var s := f.at + Vector3(0, 0, -2.0 * i + 1.0)
+			h().place(Vector3(s.x, Build.floor_at(s.x, s.z, f.y + 1.0), s.z), PI)
+			main.view.y = NAN
+			var p := await lay(k, Vector3(at.x, f.y, at.z))
+			if p != null and p.at.distance_to(at) < 0.1: n += 1
+			else: say("   %s %d: %s" % [k, i, told()])
+		want(n == 7, "%s: seven in a row over the water, %.2f over it: %d" % [k, f.y - Land.fresh(c.x, c.z), n])
+		first += n
+		await pic("pond_" + k, {"pitch": 0.3, "dist": 8.0})
 
 # ---------------------------------------------------------------- how he builds
 
