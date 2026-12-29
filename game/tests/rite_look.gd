@@ -193,3 +193,52 @@ func _rules() -> void:
 	want(main.get_child_count() <= nodes + 3, "nor in the tree: %d and %d" % [nodes, main.get_child_count()])
 
 func _runes_solid() -> int: return Things.it.solids.filter(func(q: Array) -> bool: return q.size() > 5 and q[5] is String and q[5] == "rune").size()
+
+## What it costs, in real time: each five seconds of it, and every frame that took long.   W=3440 H=1440 sh tools/play.sh rite_look frames C:/folder which=village|own
+func _frames() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var id := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(id, true)
+	_ready_for("summer")
+	Play.S.lib = {}
+	Play.S.bound = {}
+	Play.S.day = {"n": 6, "t": 18.0}
+	if main.args.get("which", "village") == "village":
+		Play.S.c1 = {"blot": 2, "v0": 1}
+		var a: Dictionary = Ch1.altar()
+		await tp(a.x, a.z + 6.0, a.x, a.z)
+		var b = Beasts.make("wolf", a.x, a.z, {"once": true})
+		b.hp = 0
+		b.st = "dead"
+		Ch1._lay_wolf(b)
+		await secs(2.0)
+		Ch1.dusk()
+	else:
+		Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
+		var g := _ground()
+		await tp(g.x, g.y + 6.0, g.x, g.y)
+		Build.place("altarO", g.x, Land.height(g.x, g.y), g.y, 0.0)
+		await secs(2.0)
+		UI.fade(func(): Rite.hold(Build.pieces.filter(func(q): return q.k == "altarO")[0], Runes.DEF.keys().slice(0, 3), {"own": true, "next": Runes.next(), "word": Runes._word}, Runes._took), 0.8)
+	var now := Time.get_ticks_usec()
+	var part := 0
+	var sum := [0, 0.0, 0.0, 0.0, 0.0]      # frames, their time, the longest, the game's own, the card's
+	var begun := false
+	var most := now + 100 * 1000000
+	while now < most and (not begun or Rite.on()):
+		await get_tree().process_frame
+		var u := Time.get_ticks_usec()
+		var dt := (u - now) / 1000.0
+		now = u
+		main.step(minf(dt / 1000.0, 0.05))
+		var code := (Time.get_ticks_usec() - u) / 1000.0
+		begun = begun or Rite.on()
+		if Rite.ready() and Rite.own() and Rite.t > Rite._plan.ready + 3.0: Rite.take(Rite.up[1].id)
+		var c := RenderingServer.viewport_get_measured_render_time_gpu(id)
+		if begun and dt > 20.0: say("   long: %.1f ms at %.2f (own %.1f, card %.1f)" % [dt, Rite.t, code, c])
+		if int(Rite.t / 5.0) != part and sum[0]:
+			say("%3d s: %4.0f a second, longest %4.1f ms, the game's own %.1f, the card %.1f" % [part * 5, sum[0] * 1000.0 / sum[1], sum[2], sum[3] / sum[0], sum[4] / sum[0]])
+			part = int(Rite.t / 5.0)
+			sum = [0, 0.0, 0.0, 0.0, 0.0]
+		sum = [sum[0] + 1, sum[1] + dt, maxf(sum[2], dt), sum[3] + code, sum[4] + c]
