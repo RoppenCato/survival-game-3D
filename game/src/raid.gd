@@ -285,7 +285,7 @@ static func _close(how: String) -> void:
 
 ## He is far from it again, on foot or by sea, and it goes to sleep: in the game it remembers.
 static func gone_from() -> void:
-	if RaidLoot.taken() or men.size() < _all: RaidSite.remember()
+	if RaidSite.begun(): RaidSite.remember()
 	RaidSite.souls_back()
 	here = ""
 	open()

@@ -62,6 +62,8 @@ func _guard() -> void:
 
 func _errors() -> void:
 	for k in ear.heard: say("!! script error at %s: %s" % [k, ear.heard[k]])
+	var F := Play.fresh()
+	for k in Play.S: if k != "when" and (not F.has(k) or F[k] != null and typeof(F[k]) != typeof(Play.S[k]) and not (F[k] is float and Play.S[k] is int)): say("!! not so: S.%s is not there again when a save is opened (Play.fresh)" % k)
 
 func say(t: String) -> void:
 	if t.begins_with("!!"): faults += 1

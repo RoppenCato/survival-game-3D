@@ -1,7 +1,8 @@
 class_name RaidSite
 extends RefCounted
 ## A guarded place comes to life when he is near and goes to sleep behind him: its people know their ground, stand at their posts, its doors are barred by night, what it has is where it was hidden. The same for
-## the game and for the raids tried from the start screen (raid_ground.gd). What it remembers between his visits: Play.S.guarded, {id: {day, dead: how many, gone: [what is not there any more], broken: [[x, z] of the doors]}}.
+## the game and for the raids tried from the start screen (raid_ground.gd). What it remembers between his visits: Play.S.guarded, {id: {day, dead: how many, gone: [what is not there any more], broken: [[x, z] of the doors], half: a raid
+## that was saved in the middle, see keep}}.
 
 const WAKES := 190.0              ## metres from its middle: so far off its people are there
 const SLEEPS := 280.0             ## and gone again
@@ -22,6 +23,8 @@ static var _look := 0.0
 static var _for := ""
 static var _shun := ""            ## he has just sailed from it: it does not begin again before he is far away
 static var _shore := Vector2.INF  ## where his ship lay when he went ashore
+static var _was := {}             ## what the place was like when this raid began: {gone, broken, dead}
+static var _half := {}            ## and what had come of the raid when it was saved in the middle and opened again: {gone, dead}
 
 static func start() -> void:
 	_shun = ""
@@ -138,6 +141,7 @@ static func adrift() -> void:
 	var h: Hero = Main.it.hero
 	RaidLoot.lose_what_he_has()
 	RaidLoot.given_back()
+	_half.gone = []
 	remember()
 	_shun = Raid.here
 	for f: Fellow in Fellow.crew: if is_instance_valid(f.b): f.rises()      # and his men with him, sore as he is: nobody is lost with everything else
@@ -200,6 +204,9 @@ static func _open(id: String, net: Net) -> void:
 	RaidFire.learn(at, 110.0)
 	var been: Dictionary = {} if Grounds.on() else Play.S.get("guarded", {}).get(id, {})
 	var since: int = int(Play.S.day.n) - int(been.get("day", -99))
+	var half: Dictionary = been.get("half", {})
+	_was = half.was if half else {"gone": been.get("gone", []), "broken": been.get("broken", []), "dead": int(been.get("dead", 0))} if since <= MENDS else {"gone": [], "broken": [], "dead": 0}
+	_half = {"gone": half.get("gone", []), "dead": int(half.get("dead", 0))}
 	Raid.wary = since <= WARY or int(Play.S.day.n) - int(been.get("word", -99)) <= HEARD
 	Raid.plan = P.get("plan", "hunt")
 	if P.has("gather"): Raid.gather = _w(P.gather)
@@ -273,6 +280,7 @@ static func _open(id: String, net: Net) -> void:
 		if gone.has("g%d" % k): continue
 		RaidLoot.lay(g[0], _floor(g[1], g[2]), g[3]).id = "g%d" % k
 	if since > MENDS and P.has("hoard"): _hide(int(P.hoard[0]), int(P.hoard[1]))
+	if half: _go_on(half)
 	_souls = []
 	if Grounds.on(): for q: Folk.Soul in Folk.list.duplicate(): if Vector2(q.x, q.z).distance_to(at) < 170.0: _away(q)      # nobody to talk with stands about in a trial
 
@@ -333,17 +341,45 @@ static func souls_back() -> void:
 static func remember() -> void:
 	if Grounds.on() or Raid.here == "": return
 	var o: Dictionary = Play.S.get_or_add("guarded", {}).get_or_add(Raid.here, {})
-	var fresh: bool = int(Play.S.day.n) - int(o.get("day", -99)) > MENDS
-	var gone: Array = [] if fresh else o.get("gone", [])
+	var gone: Array = _was.gone + _half.gone
 	for q: Dictionary in RaidLoot.chests + RaidLoot.great:
 		if q.has("id") and not gone.has(q.id) and (q.get("open", false) or q.get("stowed", false) or q.get("ash", false)): gone.append(q.id)
-	var broken: Array = [] if fresh else o.get("broken", [])
+	var broken: Array = _was.broken.duplicate()
 	for d in Village.doors: if d.held == "gone" and Vector2(d.x, d.z).distance_to(at) < 130.0 and not broken.any(func(q: Array) -> bool: return Vector2(q[0], q[1]).distance_to(Vector2(d.x, d.z)) < 0.5): broken.append([snappedf(d.x, 0.01), snappedf(d.z, 0.01)])
-	var men: int = Raid.fallen.filter(func(q: Dictionary) -> bool: return q.get("bore", false)).size()
+	var men: int = Raid.fallen.filter(func(q: Dictionary) -> bool: return q.get("bore", false)).size() + int(_half.dead)
 	if RaidLoot.taken() or men > 0:      # word of it reaches the next places
 		for id: String in RaidPlaces.ids():
 			if id != Raid.here and not RaidPlaces.PART_OF.has(id) and RaidPlaces.middle(id).distance_to(at) < WORD: Play.S.guarded.get_or_add(id, {}).word = int(Play.S.day.n)
-	o.merge({"day": int(Play.S.day.n), "gone": gone, "broken": broken, "dead": men + (0 if fresh else int(o.get("dead", 0)))}, true)
+	o.merge({"day": int(Play.S.day.n), "gone": gone, "broken": broken, "dead": men + int(_was.dead)}, true)
+	o.erase("half")
+
+## Something has come of it so far.
+static func begun() -> bool: return RaidLoot.taken() or Raid.men.size() < Raid._all or _half.get("dead", 0) > 0
+
+## The game is saved while he is there (Play.pack). What he has taken is gone from the place, and when it is opened again the raid goes on: what he has counts as taken, and what he has not found lies where it lay.
+## (Wayne, QA: the silver was his, and lay there again; and who sailed off then had not raided anybody.)
+static func keep() -> void:
+	if Grounds.on() or Raid.here == "" or not begun(): return
+	remember()
+	var o: Dictionary = Play.S.guarded[Raid.here]
+	o.half = {"was": _was.duplicate(true), "gone": o.gone.filter(func(id: String) -> bool: return not _was.gone.has(id)), "dead": int(o.dead) - int(_was.dead),
+		"got": RaidLoot.got.duplicate(), "safe": RaidLoot.safe.duplicate(), "lost": RaidLoot._lost, "shore": [_shore.x, _shore.y] if _shore != Vector2.INF else [],
+		"stowed": RaidLoot.great.filter(func(g: Dictionary) -> bool: return g.stowed).map(func(g: Dictionary) -> Array: return [g.get("id", ""), g.k]),
+		"left": RaidLoot.chests.filter(func(c: Dictionary) -> bool: return not c.open and (c.has("id") or c.has("hidden"))).map(func(c: Dictionary) -> Array: return [c.get("id", ""), c.label, c.in.duplicate(), c.at.x, c.at.y, c.at.z])}
+
+static func _go_on(half: Dictionary) -> void:
+	RaidLoot.got = half.got.duplicate()
+	RaidLoot.safe = half.safe.duplicate()
+	RaidLoot._lost = int(half.lost)
+	if half.shore: _shore = Vector2(half.shore[0], half.shore[1])
+	for q: Array in half.stowed:      # under her deck already
+		var g := RaidLoot.lay(q[1], Vector3(at.x, -60.0, at.y))
+		g.id = q[0]
+		g.stowed = true
+		if g.node: g.node.visible = false
+	for q: Array in half.left:
+		if q[0] == "": RaidLoot.chest(Vector3(q[3], q[4], q[5]), q[1], q[2].duplicate(), {"hidden": true})
+		else: for c: Dictionary in RaidLoot.chests: if c.get("id", "") == q[0]: c.in = q[2].duplicate()
 
 ## What people hide they hide behind a bed. Which beds, and how much, is another thing every time; the others hold nothing.
 static func _hide(silver: int, places: int) -> void:

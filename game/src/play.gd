@@ -38,7 +38,8 @@ static func fresh() -> Dictionary:
 		"c1": {}, "c2": {}, "nock": "", "runes": {}, "seen": {}, "held": {}, "did": {}, "buffs": {}, "wait": {}, "gone": {}, "mend": [], "day": {"n": 1, "t": 8.0}, "cook": {}, "chest": {},
 		"bed": null, "boat": null, "fog": "", "say": {}, "quests": {}, "tasks": {}, "p": null, "helm": null, "fleet": {"list": [], "at": 0, "n": 0}, "built": [], "painted": [], "torch_on": false, "aboard": 0, "pins": [], "played": 0.0,
 		"season": "summer", "turned": 1, "lib": {}, "bound": {}, "used": {}, "blood": {}, "follow": "", "lying": [], "bodies": [], "making": {}, "slips": [], "isle": ISLE,
-		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}}      # which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
+		"water": Waters.HOME, "sheaf": {}, "paint": "whirl", "dye": {}, "trade": {}, "places": {}, "here": {}, "hird": {}, "raids": {}, "guarded": {}, "hird_home": 0}      # what is not named here is not there when a save is opened (take_over; every bot looks: Bot._errors)
+		# which water he is in, what he left behind in the others (crossing.gd, OF_PLACE), and what else belongs to this place: free for whoever needs it
 
 static func start() -> void:
 	ITEM = Data.items().ITEM
@@ -948,6 +949,7 @@ static func pack() -> void:
 	S.built = Build.save()
 	S.painted = Paint.save()
 	S.bodies = Fight.keep()
+	RaidSite.keep()
 
 static func read(n: int) -> Variant:
 	if not FileAccess.file_exists(path(n)): return null

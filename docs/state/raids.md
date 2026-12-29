@@ -73,6 +73,8 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
 - **What is under deck is brought ashore** at home and by the quays of Steinborg and Skuggaby (`RaidLoot.QUAYS`, 150 m), never by a beach he has robbed.
 - **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes three steps up the beach from the ship, they about him, and what he had in his arms is lost; alone they push his ship off with him in her: he wakes in his bed if he has one in this water, else at the helm 110 m out, and the place keeps its things (`RaidSite.adrift`).
 - **The place remembers** (`Play.S.guarded`): its dead, its empty chests, its broken doors; on its guard for 4 days, whole again after 12; word goes 900 m and lasts 2 days there. `Play.S.raids` is what the quests and the talk ask.
+- **Saved in the middle of one** (`RaidSite.keep`, from `Play.pack`; mine): what he has is gone from the place and still counts as taken, what he has not found lies where it lay, those who fell are not there, the doors he broke are off. The others stand at
+  their posts again, on their guard, and his men sit in the ship until he calls them. Whoever sails from there has raided it.
 
 ## His fellows
 
@@ -127,6 +129,7 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `raid_loose` (with `chapter=2`) | the hut belongs to Skarvik; Tola in the middle of a raid |
 | `raid_room` | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
 | `raid_alone` | he falls with nobody by him; what the place remembers, and when it is whole again |
+| `raid_half` | the game saved and opened again in the middle of one: twice, then he sails; and once more, and he falls |
 | `raid_frames` | the frame rate with a whole place awake |
 | `raid_see`, `raid_ways` | each place looked at; he walks from everywhere to everything, and nobody sticks |
 | `raid_game`, `raid_way` (with `chapter=2`) | from his home to Skarvik and back; from Steinborg's quay with those who join there, and Onund's word after |
