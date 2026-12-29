@@ -17,11 +17,17 @@ static func page(id: String) -> Dictionary:
 	var q := Quests._quest(id)
 	if q:
 		p = {"title": q.title, "text": q.line, "goals": _goals(q), "done": Quests._state(id) == "done", "giver": "Arnor" if q.get("from") == "arnor" else Quests.NAMES.get(q.get("from"), ""),
-			"place": Text.file("ui").get("place." + PLACE.get(q.get("from"), ""), "")}
+			"place": _place(str(q.get("from")))}
 		if p.done: p.after = q.get("more", "")
 		p.gifts = Quests.gifts(q)
 	for k: Array in [["title", ""], ["text", ""], ["goals", []], ["gifts", []], ["giver", ""], ["place", ""], ["small", false], ["done", false], ["after", ""]]: if not p.has(k[0]): p[k[0]] = k[1]
 	return p
+
+## Where they live who asked it of him.
+static func _place(who: String) -> String:
+	if PLACE.has(who): return Text.file("ui").get("place." + PLACE[who], "")
+	var at := str(Ch2.by_id(who).get("at", ""))
+	return Ch2.place(Ch2.place(at).get("in", at)).get("name", "")
 
 ## What an older quest waits for, in words (game/text/ui.json, "goal.<condition>"): [{t, met}].
 static func _goals(q: Dictionary) -> Array:

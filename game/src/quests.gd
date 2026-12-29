@@ -4,7 +4,16 @@ extends RefCounted
 ## strings ("made:bow"); studios/lore/conditions.md says what makes each true. What happened is in Play.S.did; what is, is asked now.
 
 const WITH := ["talk", "gave", "offered", "rite", "learnt", "swapped"]     ## what is done with somebody, and gives a mark over his head
-const NAMES := {"aslak": "Old Aslak", "hallveig": "Hallveig", "gamli": "Gamli", "jorunn": "Jorunn", "eadric": "Eadric"}
+const HOME_NAMES := {"aslak": "Old Aslak", "hallveig": "Hallveig", "gamli": "Gamli", "jorunn": "Jorunn", "eadric": "Eadric"}
+static var _names := {}
+## Everybody a quest may have to do with, by the word quests.json uses: home water's, and chapter 2's out of waters.json.
+static var NAMES: Dictionary:
+	get:
+		if _names.is_empty():
+			_names = HOME_NAMES.duplicate()
+			for k in ["people", "trolls", "fellows"]:
+				for q: Dictionary in Text.file("waters").get(k, []): _names[q.id] = q.name
+		return _names
 const BEFORE_CH1 := ["talk:arnor:meet", "mended:house", "talk:arnor:mended", "killed:boar", "butchered:boar", "talk:arnor:deer", "made:bow", "made:quiver", "killed:deer",
 	"gave:roastVenison:arnor", "mended:boat", "talk:arnor:boat"]
 
@@ -35,6 +44,7 @@ static func met(c: Variant) -> bool:
 		"claimed": return Ch1.land() != null
 		"home": return Ch1.home() != null
 		"stage": return Ship.stage() >= int(p[2])
+		"hird": return Hird.all().size() >= int(p[1])
 	return Play.S.did.has(c)
 
 ## Whether what is left of a condition can be done here and now with somebody.
@@ -67,6 +77,7 @@ static func _state(id: String) -> String:
 
 ## Looked at whenever something has happened, until nothing moves: first what is done, then what opens.
 static func look(quiet := false) -> void:
+	if Arena.here or Grounds.on(): return      # nobody has asked him anything there, whatever goes into his bag
 	if _busy or Play.S.is_empty(): return
 	_busy = true
 	var again := true
@@ -116,6 +127,23 @@ static func skip_chapter(n: int) -> void:
 	if n == 0:
 		for c in BEFORE_CH1: Play.S.did[c] = 1
 	look(true)
+
+## All that belongs to the chapters before one is behind him, without a word: what those quests waited for has come to pass, and they are done.
+static func behind(chapter: int) -> void:
+	for q: Dictionary in all():
+		if int(q.chapter) >= chapter: continue
+		_passed(q.opens)
+		_passed(q.done)
+		Play.S.quests[q.id] = {"s": "done", "shown": [], "day": 1}
+	Play.S.follow = ""
+	look(true)
+
+static func _passed(k: Variant) -> void:
+	if k is Dictionary:
+		for x in k.get("all", k.get("any", [])): _passed(x)
+	elif k == null: return
+	elif str(k).begins_with("held:"): Play.S.held[str(k).get_slice(":", 1)] = 1
+	elif not str(k).get_slice(":", 0) in ["start", "has", "claimed", "home", "stage", "hird"]: Play.S.did[k] = Play.S.did.get(k, 1)
 
 # ---- for the book and the corner of the picture ----
 

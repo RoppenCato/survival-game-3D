@@ -15,8 +15,9 @@ void vertex(){
   vec3 c=(MODELVIEW_MATRIX*vec4(p,1.)).xyz; vec3 d=normalize(mat3(MODELVIEW_MATRIX)*NORMAL); vec3 s=cross(d,normalize(c)); float sl=length(s); s=sl>.001?s/sl:vec3(1.,0.,0.);
   float px=max(.0,-c.z)*2./(VIEWPORT_SIZE.y*PROJECTION_MATRIX[1][1]);  /* one point of the picture, there */
   float w=a.y; seen=1.;
-  if(halo<.5){ float least=px*mix(2.6,1.7,min(1.,deep)); seen=clamp(w/least,0.,1.); seen=mix(1.,seen,min(1.,deep)); w=max(w,least); w*=mix(1.,.55,step(st.y,.02))*mix(1.,.55,st.w); }
+  if(halo<.5){ float least=px*mix(2.6,1.7,min(1.,deep)); seen=clamp(w/least,0.,1.); seen=mix(1.,seen,min(1.,deep)); w=max(min(w,px*VIEWPORT_SIZE.y*.0105) /* right before the eye it is a stroke of the brush, not a plank */,least); w*=mix(1.,.55,step(st.y,.02))*mix(1.,.55,st.w); }
   v=vec3(a.x,u,w/px);
+  if(halo>.5){ w=min(w,px*VIEWPORT_SIZE.y*.16); seen=smoothstep(.22,.75,sl)*mix(1.,smoothstep(18.,70.,-c.z),step(.5,deep)); }   /* seen end on, or a fork right by the eye, it would be facets */
   VERTEX=c+s*a.x*w; NORMAL=vec3(0.,0.,1.);
 }
 void fragment(){
@@ -26,7 +27,7 @@ void fragment(){
   float forks=deep<.5?1.:mix(1.,.16,step(1.5,st.z))*mix(.95,.62,step(1.5,deep));   /* the forks burn with the first stroke; after that only the way that found the ground */
   vec3 c=vec3(0.);
   if(halo>.5){
-    float g=max(0.,1.-s); g=g*g*g; c=vec3(.30,.36,.95)*g*.34*(st.y*forks)*(1.-lead)*smoothstep(0.,.05,v.y);
+    float g=max(0.,1.-s); g=g*g*g; c=vec3(.30,.36,.95)*g*seen*.34*(st.y*forks)*(1.-lead)*smoothstep(0.,.05,v.y);
   }else{
     float thin=1.-smoothstep(2.5,8.,v.z), edge=mix(.36,.74,thin)+.20*(n-.5)*(1.-thin), core=1.-smoothstep(edge-.10,edge,s), rim=1.-smoothstep(.74+.3*(n2-.5)*(1.-thin),.98,s);
     vec3 hot=vec3(1.30,1.34,1.42), violet=vec3(.42,.40,1.05);
@@ -34,7 +35,7 @@ void fragment(){
     vec3 led=mix(vec3(.20,.18,.50)*rim,vec3(.62,.62,1.),core)*(.30+.9*exp(-(run-v.y)*16.));
     /* cooling: it falls apart into beads, and they go from violet to a dull red */
     float bead=smoothstep(.40+.34*st.w,.52+.34*st.w,n*.55+n2*.45); vec3 cold=mix(vec3(.62,.56,1.10),vec3(.72,.16,.07),smoothstep(.10,.60,st.w))*bead*(core*.9+rim*.18)*pow(1.-st.w,1.6)*step(.0001,st.w);
-    c=(lit*(1.-step(.0001,st.w))+led*lead)*forks+max(cold,lit*step(.0001,st.w))*mix(1.,.25,step(.5,deep)); c*=seen*seen*smoothstep(0.,.10,v.y);  /* it comes out of the cloud */
+    c=(lit*(1.-step(.0001,st.w))+led*lead)*forks+max(cold,lit*step(.0001,st.w))*mix(1.,.25*(1.-smoothstep(.04,.22,st.w)),step(.5,deep)); c*=seen*seen*smoothstep(0.,.10,v.y);  /* it comes out of the cloud */
   }
   if(max(c.r,max(c.g,c.b))<.003) discard;
   ALBEDO=c; ALPHA=1.;

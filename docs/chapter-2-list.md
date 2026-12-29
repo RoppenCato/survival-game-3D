@@ -41,15 +41,15 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [ ] |
-| B2 | The sky of the rite: dusk drawn in, clouds turning round over the altar, wind in grass, cloaks and trees, leaves and embers in the air, first rain | Walter | [ ] |
-| B3 | The altar as a place: a great flat stone with a channel for the blood, a ring of standing stones, fire bowls, poles with skulls and cloth | Walter | [ ] |
-| B4 | The blood: runs along the channel and out into the ground to where the stones will come | Walter | [ ] |
-| B5 | The rune stones: grown rock with lichen and earth on it, shoulder high and more, that break up through the turf, soil running off them, each with a rune cut deep that fills with red | Walter | [ ] |
-| B6 | The choice: he walks up to them; the one he looks at wakes; name and what it does are easy to read; E takes it | Walter | [ ] |
-| B7 | The end: lightning breaks the others, pieces fly and lie there; the chosen one's rune goes into him; silence, stars, first snow, leaves or blossom of the new season | Walter | [ ] |
-| B8 | The village's blót with the whole village: a procession with torches, drums and horn, a ring of people, Hallveig's words, the meal after (chapter 1 updated as well, R) | Walter | [ ] |
-| B9 | His own altar: the same scene for a man alone, or with his hird | Walter | [ ] |
+| B1 | Lightning anew: forked, thick to thin, several strokes in one flash, light thrown on ground, faces and clouds, thunder after it by distance | Walter | [x] |
+| B2 | The sky of the rite: dusk drawn in, clouds turning round over the altar, wind in grass, cloaks and trees, leaves and embers in the air, first rain | Walter | [x] |
+| B3 | The altar as a place: a great flat stone with a channel for the blood, a ring of standing stones, fire bowls, poles with skulls and cloth | Walter | [x] |
+| B4 | The blood: runs along the channel and out into the ground to where the stones will come | Walter | [x] |
+| B5 | The rune stones: grown rock with lichen and earth on it, shoulder high and more, that break up through the turf, soil running off them, each with a rune cut deep that fills with red | Walter | [x] |
+| B6 | The choice: he walks up to them; the one he looks at wakes; name and what it does are easy to read; E takes it | Walter | [x] |
+| B7 | The end: lightning breaks the others, pieces fly and lie there; the chosen one's rune goes into him; silence, stars, first snow, leaves or blossom of the new season | Walter | [x] |
+| B8 | The village's blót with the whole village: a procession with torches, drums and horn, a ring of people, Hallveig's words, the meal after (chapter 1 updated as well, R) | Walter | [x] |
+| B9 | His own altar: the same scene for a man alone, or with his hird (alone; the hird only looks on) | Walter | [~] |
 | B10 | Music and sounds of the rite | Doug, SD | [ ] |
 
 ## C. The runes (Robin: "Rework them so that they work well in 3D and maybe change /add ones that work better in 3D ... a good clear menu that is easy to understand and looks nice")

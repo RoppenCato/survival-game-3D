@@ -86,8 +86,8 @@ func show_at(g: Snap.Ghost, how: String, sight: Snap.Sight) -> void:
 		return
 	var K: Build.Kind = Build.KIND[g.k] if g.cut == null else Fit.kind(g.k, g.cut)
 	var v := Build.which(K, g.x, g.y, g.z)
-	var name_ := "mend.%d.new" % int(g.gap.i) if g.gap != null else "piece.%s.%d" % [g.k, v]
-	if g.gap == null and (to == null or key == "" or not key.begins_with("piece.%s." % g.k) or at.distance_to(g.at()) > 5.0):
+	var name_ := "mend.%d.new" % int(g.gap.i) if g.gap != null else Build.shape_name(g.k, v)
+	if g.gap == null and (to == null or key == "" or not key.begins_with(Build.shape_name(g.k).trim_suffix("0")) or at.distance_to(g.at()) > 5.0):
 		at = g.at()
 		a = g.a
 	if key != name_:

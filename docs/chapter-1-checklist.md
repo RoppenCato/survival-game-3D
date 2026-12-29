@@ -23,7 +23,7 @@ yes), **Checked** (Robin played it and said yes), **Open** (a choice that waits 
 | 1.6 | **The adze brought back**: the quest closes, Old Aslak's craft opens (lessons paid in things). | Built |
 | 1.7 | **Hallveig** gives the quest A wolf for the table. | Built |
 | 1.8 | **The wolf**: killed, or knocked out with the cudgel at low health; carried and laid on the village's altar. Butchered, it gives a pelt, a leather and **a bowl of its blood**. | Built (the cudgel never kills and its own blows are 1 each, so it only fells a wolf already near death: that was so already; the blood by the table's list) |
-| 1.9 | **The village's blót** at dusk once summer is due: the cut-scene, the first rune (ár), the season turned by morning. | Built (stand-in clips and props; Colin, AD's to come) |
+| 1.9 | **The village's blót** at dusk once summer is due: the cut-scene, the first rune (ár), the season turned by morning. | Built (made anew in 3D as a scene with the whole village, 2026-12-29: `docs/state/rite.md`) |
 | 1.10 | **A home of your own** on an island you choose: a roofed sleeping place off the starter island. | Built |
 | 1.11 | **Arnor comes over** the morning after the blót and works about your home as its smith. | Built |
 | 1.12 | **The shipwright's craft** learnt: a pier and a shipyard built, a rowboat made. | Built |
