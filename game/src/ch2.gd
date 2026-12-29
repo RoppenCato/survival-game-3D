@@ -166,7 +166,7 @@ static func clues() -> Array:
 		elif Waters.it.marks.has({"hill": "rimfonn"}.get(id, id)):
 			var m: Array = Waters.it.marks[{"hill": "rimfonn"}.get(id, id)]
 			at = Vector2(m[0], m[1])
-		if at != Vector2.INF: o.append({"x": at.x, "z": at.y, "l": str(place(id).get("name", ""))})
+		if at != Vector2.INF: o.append({"x": at.x, "z": at.y, "l": str(place(id).get("name", {"hill": "Rimfonn"}.get(id, "")))})
 	# Grima sends him in to Mosa, and Mosa to where the apples are (Wayne, QA: neither was on any map)
 	if Waters.now == "north" and _did("talk:grima:pact") and not _did("talk:mosa:need"): o.append({"x": Data.home().mouth.out.x, "z": Data.home().mouth.out.z, "l": "The Warm Hall"})
 	if Waters.now == "south" and _did("talk:mosa:need") and not _did("gave:apple:mosa") and not Play.count("apple"): o.append({"x": EPLETON.x, "z": EPLETON.y, "l": str(place("epleton").get("name", ""))})
