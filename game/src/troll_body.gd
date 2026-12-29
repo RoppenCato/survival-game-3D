@@ -169,7 +169,8 @@ func lay(dt: float) -> void:
 				if far > 1.6 * L:      # he was put somewhere else
 					o.at = Vector3(w.x, 0, w.z)
 					far = 0.0
-				if o.s >= 1.0 and far > stride * L and not _stepping(o):
+				var tight := (X * P[o.i] + Vector3(0, minf(sink, 0.0), 0)).distance_to(Vector3(o.at.x, g + o.low * size, o.at.z)) > 0.995 * L      # he has gone or turned so far that the leg does not reach where the foot stands: it follows, and is not dragged
+				if o.s >= 1.0 and (far > stride * L and not _stepping(o) or tight and far > 0.06 * L):
 					o.s = 0.0
 					o.from = o.at
 				if o.s < 1.0:

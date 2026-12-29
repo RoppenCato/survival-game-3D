@@ -209,7 +209,7 @@ func _choose(away: float) -> Dictionary:
 	var L := []
 	var sum := 0.0
 	for b: Dictionary in K.atk:
-		if b.w <= 0.0 or d > b.from or d < b.least or away > b.off or ready_at.get(b.n, 0.0) > now: continue
+		if b.w <= 0.0 or d > b.from or d < b.least or away > b.off or away < b.get("behind", 0.0) or ready_at.get(b.n, 0.0) > now: continue
 		if b.how == "lob" and under_rock and Cave.rock(p.x, p.y + K.tall + 2.0, p.z): continue
 		var w: float = b.w * (0.4 if b.n == last_n else 1.0)
 		L.append([b, w])
