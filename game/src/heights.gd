@@ -66,10 +66,10 @@ static func _mark(h: Dictionary) -> void:
 			if snow: Things.put("cold_cairn_1", x, z, {"ry": out, "s": 1.1, "r": 0.8, "top": 1.5})
 			else: Things.put("cairn_1", x, z, {"ry": out, "s": 1.45, "r": 0.75, "top": 1.6})
 		"great":      # on the highest fell of all; and smaller ones that show the way up over the snow
-			Things.put("cold_cairn_2", x, z, {"ry": out, "r": 1.0, "top": 3.9})
-			for q: Array in h.cairns: Things.put("cold_cairn_1", q[0], q[1], {"ry": q[0], "s": 0.8, "r": 0.6, "top": 1.1})
+			Things.put("cold_cairn_2", x, z, {"ry": out, "sink": 1.15, "r": 1.0, "top": 2.8})      # the peak is as sharp as a tooth: it is built down round it
+			for q: Array in h.cairns: Things.put("cold_cairn_1", q[0], q[1], {"ry": q[0], "s": 0.8, "sink": 0.2, "r": 0.6, "top": 1.0})
 		"seat":       # a flat stone to sit on
-			if snow: Things.put("cold_boulder_1", x, z, {"ry": out, "sy": 0.62, "r": 0.75, "top": 0.55})
+			if snow: Things.put("cold_boulder_1", x, z, {"ry": out, "sy": 0.62, "sink": 0.14, "r": 0.75, "top": 0.45})
 			else:
 				Things.put("boulder_3", x, z, {"ry": out, "s": 1.15, "sy": 0.58, "r": 0.9, "top": 0.5})
 				Things.put("rock_2", x + 1.3 * cos(out), z - 1.3 * sin(out), {"ry": 1.0})
@@ -131,7 +131,7 @@ static func tick(dt: float) -> void:
 
 ## On his own feet and in peace.
 static func _may(h: Hero) -> bool:
-	return h.ground and not (h.down or h.fixed or h.heavy or h.swim) and not Play.S.aboard and not Cave.inside() and Play.talk == null and Raid.here == "" and Land.coast(h.p.x, h.p.z) > 0.0 and not Fight.hunted()
+	return h.ground and not (h.down or h.fixed or h.heavy or h.swim) and not Play.S.aboard and not Cave.inside() and Play.talk == null and Raid.roused < 0.0 and Land.coast(h.p.x, h.p.z) > 0.0 and not Fight.hunted()
 
 static func _found(h: Dictionary) -> void:
 	Play.S.high[key(h)] = []
@@ -160,7 +160,7 @@ static func _said(l: int) -> bool:
 	return false
 
 const TO := ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
-const WORDS := {"smoke": ["smoke", "lights"], "clamp": ["a thin smoke", "a glow"], "camp": ["a lone fire's smoke", "a lone fire"], "boat": ["a sail", "a fire on the water"], "mountain": ["the mountain", "the mountain"], "ruin": ["bare walls", ""], "town": ["towers", "a town's lights"]}      ## by day, by night. LORE?
+const WORDS := {"smoke": ["smoke", "lights"], "clamp": ["a thin smoke", "a glow"], "camp": ["a lone fire's smoke", "a lone fire"], "fire": ["a lone fire's smoke", "a lone fire"], "boat": ["a sail", "a fire on the water"], "mountain": ["the mountain", "the mountain"], "ruin": ["bare walls", ""], "town": ["towers", "a town's lights"]}      ## by day, by night. LORE?
 
 ## What one sees, in a few words: two or three things of different kinds, the nearest of each. LORE?
 static func words(h: Dictionary) -> String:
@@ -172,15 +172,18 @@ static func words(h: Dictionary) -> String:
 		if WORDS[q.k][night] == "" or q.k == "mountain" and int(q.l) == int(h.l): continue
 		L.append({"k": q.k, "d": Vector2(q.x - h.x, q.z - h.z), "w": WORDS[q.k][night]})
 	L.sort_custom(func(a, b): return a.d.length() < b.d.length())
-	var o := []
+	var by := {}      # what lies the same way is said together
 	var had := {}
 	for q in L:
-		if had.has(q.k) or o.size() == 3: continue
+		if had.has(q.k) or had.size() == 3: continue
 		had[q.k] = 1
-		o.append("%s in the %s" % [q.w, TO[posmod(roundi(atan2(q.d.x, q.d.y) / (PI / 4.0)), 8)]])
-	if o.is_empty(): return ""
-	var s: String = o[0] if o.size() == 1 else ", ".join(o.slice(0, -1)) + " and " + o[-1]
+		var to: String = TO[posmod(roundi(atan2(q.d.x, q.d.y) / (PI / 4.0)), 8)]
+		by[to] = by.get(to, []) + [q.w]
+	if by.is_empty(): return ""
+	var s := ", ".join(by.keys().map(func(to): return _and(by[to]) + " in the " + to))
 	return s[0].to_upper() + s.substr(1) + "."
+
+static func _and(L: Array) -> String: return L[0] if L.size() == 1 else ", ".join(L.slice(0, -1)) + " and " + L[-1]
 
 # ---------------------------------------------------------------- what he looked at
 

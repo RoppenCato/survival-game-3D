@@ -34,7 +34,7 @@ func _make(L: Array) -> void:
 	for q: Dictionary in L:
 		if q.k == "clamp": _clamp(q)
 		elif q.k == "camp": _camp(q)
-	var up := L.filter(func(q): return q.k in ["smoke", "clamp", "camp"])
+	var up := L.filter(func(q): return q.k in ["smoke", "clamp", "camp", "fire"])
 	if up.size():
 		var own: Array[Color] = []
 		var rnd := RandomNumberGenerator.new()
@@ -45,7 +45,7 @@ func _make(L: Array) -> void:
 		for i in up.size():
 			var q: Dictionary = up[i]
 			_put(_smoke, i, Vector3(q.x, Land.height(q.x, q.z) + 1.5, q.z), Color(rnd.randf(), q.get("much", 0.75), 0.35 if q.k == "smoke" else 0.8))
-	var lights := _lights(L) if float(Waters.it.snow) < 0.5 else []      # the north's are drawn already, lamp by lamp (cold.gd)
+	var lights := _lights(L if float(Waters.it.snow) < 0.5 else L.filter(func(q): return q.k == "fire"))      # the north's towns are drawn already, lamp by lamp (cold.gd)
 	var boats := L.filter(func(q): return q.k == "boat")
 	if lights.size() + boats.size():
 		var c := QuadMesh.new()
@@ -82,7 +82,7 @@ func _lights(L: Array) -> Array:
 	if Things.fire and Waters.at_home(): all = [Things.fire] + all
 	all.sort_custom(func(a, b): return _bright(a) > _bright(b))
 	for q: Dictionary in L:
-		if not q.k in ["smoke", "clamp", "camp"]: continue
+		if not q.k in ["smoke", "clamp", "camp", "fire"]: continue
 		var mine := []
 		for f: Dictionary in all:
 			if mine.size() >= LIT: break

@@ -349,7 +349,6 @@ static func ending(of := "") -> void:
 # ---- what of the world he has seen (src/ui/chart.gd) ----
 
 static func fog() -> String: return UiChart.fog_text()
-static func reach() -> void: UiChart.see_all()
 static func map_tick() -> void: UiChart.tick()
 
 # ---- the pointer ----

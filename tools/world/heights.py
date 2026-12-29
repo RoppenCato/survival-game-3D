@@ -91,6 +91,11 @@ class Isle:
                 s.stamp(stop, q['x'], q['z'], q['r'] * 1.05)
                 s.stamp(s.taken, q['x'], q['z'], q['r'] * 1.2 + 3)
         s.go = (s.C > -.5) & ~stop
+        s.edge = np.zeros(s.H.shape, bool)      # by a wall or a drop: he may go there, but no way is laid so close
+        for i, j in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            H, g = np.roll(s.H, (i, j), (0, 1)), np.roll(s.go, (i, j), (0, 1))
+            bad = (np.abs(H - s.H) / math.hypot(i, j) > 1.2) | ~g | ~s.go
+            s.edge |= bad | np.roll(bad, (-i, -j), (0, 1))
         s.cost, s.back = s.spread(zip(*np.where(s.go & (s.C > .5) & (s.C < 2.5) & (s.H < 1.3))))
 
     def spread(s, starts, most=1e8):
@@ -109,9 +114,10 @@ class Isle:
             for a, b, l in N:
                 y, x = i + a, j + b
                 if not (0 <= y < s.h and 0 <= x < wd) or not go[y, x]: continue
+                if a and b and not (go[i, x] and go[y, j]): continue      # no slipping through where two walls meet
                 g = abs(H[y, x] - H[i, j]) / (l * s.d)
                 if g > STEEP: continue
-                e = c + l * s.d * (1 + 7 * g * g) * (.75 if s.worn[y, x] > .5 else 1)
+                e = c + l * s.d * (1 + 7 * g * g) * (.75 if s.worn[y, x] > .5 else 1) * (2.2 if s.edge[y, x] else 1)
                 if e < cost[y, x] - 1e-6:
                     cost[y, x], back[y, x] = e, k
                     heapq.heappush(heap, (e, y * wd + x))
@@ -123,6 +129,20 @@ class Isle:
         L = [i * s.wd + j]
         while s.back[divmod(L[-1], s.wd)] >= 0: L.append(int(s.back[divmod(L[-1], s.wd)]))
         return [(s.x0 + k % s.wd * s.d, s.z0 + k // s.wd * s.d) for k in reversed(L)]
+
+    def free(s, a, b):
+        l = np.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, int(l / (s.d / 2)))
+        P = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
+        Y = [s.over(*q) for q in P]
+        return all(s.at(s.go, *q) for q in P[1:]) and all(abs(q - p) <= (STEEP + .1) * l / n for p, q in zip(Y, Y[1:]))
+
+    def over(s, x, z):
+        """The ground between the grid's points."""
+        u, v = min(max((x - s.x0) / s.d, 0), s.wd - 1.001), min(max((z - s.z0) / s.d, 0), s.h - 1.001)
+        i, j = int(v), int(u)
+        u, v = u - j, v - i
+        return (s.H[i, j] * (1 - u) + s.H[i, j + 1] * u) * (1 - v) + (s.H[i + 1, j] * (1 - u) + s.H[i + 1, j + 1] * u) * v
 
     def level(s, i, j):
         n = max(1, round(1.5 / s.d))
@@ -179,16 +199,20 @@ class Isle:
         return [(s.x0 + k % s.wd * s.d, s.z0 + k // s.wd * s.d) for k in L]
 
 
-def soft(L, step):
-    """A line of little steps as a man would have gone it, a point every so many metres."""
+def soft(L, step, free=None):
+    """A line of little steps as a man would have gone it, a point every so many metres. free: a function that says whether one can go straight from one point to another; round a house's corner the line keeps to its steps."""
     if len(L) < 3: return [[round(float(v), 1) for v in p] for p in L]
     P = np.array(L, float)
     Q = np.array([P[max(0, i - 4):i + 5].mean(0) for i in range(len(P))])
     Q[0], Q[-1] = P[0], P[-1]
-    out = [Q[0]]
-    for q in Q[1:-1]:
-        if np.hypot(*(q - out[-1])) >= step: out.append(q)
-    out.append(Q[-1])
+    out, last = [Q[0]], 0
+    for i in range(1, len(Q)):
+        if free and not free(out[-1], Q[i]):      # back to the last step that could be gone to
+            for k in range(i - 1, last, -1):
+                if free(out[-1], P[k]): out.append(P[k]); last = k; break
+            else: out.append(P[last + 1]); last += 1
+        elif i == len(Q) - 1 or np.hypot(*(Q[i] - out[-1])) >= step: out.append(Q[i]); last = i
+    if np.hypot(*(out[-1] - Q[-1])) > .1: out.append(Q[-1])
     return [[round(float(v), 1) for v in p] for p in out]
 
 
@@ -221,12 +245,12 @@ def sights(w):
 
 
 MUCH = {'Saltvik': 1.35, "Snaefrid's Hut": .7}
-# boat: a small boat that fishes there (sights.gd), somewhere from more than one island. clamp, camp: a charcoal burner's clamp and a fishing camp, on two islands where nothing else is to be seen from the sea.
+# boat: a small boat that fishes there (sights.gd), somewhere from more than one island. clamp, camp: a charcoal burner's clamp and a fishing camp, on two islands where nothing else is to be seen from the sea. fire: one that burns there already, before the wreck on Vrakey.
 EXTRA = {
     'home': [{'k': 'smoke', 'x': -11.8, 'z': 22.6, 'y': 45, 'l': 0, 'much': .8, 'n': 'the steading'}, {'k': 'mountain', 'x': 509.5, 'z': -131.7, 'y': 139, 'l': 1}, {'k': 'ruin', 'x': 712, 'z': -572, 'y': 14, 'l': 3}, {'k': 'clamp', 'x': 1154, 'z': 331, 'y': 30, 'l': 5}, {'k': 'camp', 'x': 151, 'z': 797.5, 'y': 30, 'l': 6},
              {'k': 'boat', 'x': 430, 'z': 690, 'y': 6, 'l': -1}, {'k': 'boat', 'x': -130, 'z': -330, 'y': 6, 'l': -1}],
     'south': [{'k': 'town', 'x': 0, 'z': 40, 'y': 100, 'l': 0}, {'k': 'boat', 'x': -420, 'z': 520, 'y': 6, 'l': -1}],
-    'north': [{'k': 'mountain', 'x': 85, 'z': -209, 'y': 200, 'l': 0}, {'k': 'boat', 'x': 100, 'z': 480, 'y': 6, 'l': -1}],
+    'north': [{'k': 'mountain', 'x': 85, 'z': -209, 'y': 200, 'l': 0}, {'k': 'boat', 'x': 100, 'z': 480, 'y': 6, 'l': -1}, {'k': 'fire', 'x': 476, 'z': 511, 'y': 34, 'l': 2, 'much': .7}],
 }
 
 # ---------------------------------------------------------------- the choice
@@ -283,7 +307,7 @@ def one(s, S):
         b.update({k: see[k] for k in ('h', 'open', 'see', 'fell')}, stand=[round(x, 1), round(z, 1)])
     x, z = b.get('stand', (b['x'], b['z']))
     o = {'l': s.i, 'x': round(b['x'], 1), 'z': round(b['z'], 1), 'mark': mine['mark'], 'see': b['see'], 'fell': [[n.split(' ')[0], int(n.split(' ')[1])] for n in b['fell']], 'open': round(b['open'], 2)}
-    o['way'] = soft(s.way(x, z), 5)
+    o['way'] = soft(s.way(x, z), 5, s.free)
     if 'from' in mine:
         cost, back = s.spread([s.ij(*mine['from'])])
         L = [s.ij(x, z)]
