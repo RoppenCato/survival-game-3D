@@ -3791,6 +3791,265 @@
    ],
    "bus": "Effects",
    "spread": 0.04
+  },
+  "ship.keel": {
+   "g": 1.0943,
+   "f": [
+    "ship.keel_0.mp3",
+    "ship.keel_1.mp3",
+    "ship.keel_2.mp3"
+   ],
+   "spread": 0.04,
+   "far": 16,
+   "bus": "World"
+  },
+  "ship.adze": {
+   "g": 0.5027,
+   "f": [
+    "ship.adze_0.mp3",
+    "ship.adze_1.mp3",
+    "ship.adze_2.mp3",
+    "ship.adze_3.mp3",
+    "ship.adze_4.mp3",
+    "ship.adze_5.mp3"
+   ],
+   "spread": 0.07,
+   "far": 12,
+   "bus": "World"
+  },
+  "ship.rivet": {
+   "g": 0.311,
+   "f": [
+    "ship.rivet_0.mp3",
+    "ship.rivet_1.mp3",
+    "ship.rivet_2.mp3",
+    "ship.rivet_3.mp3",
+    "ship.rivet_4.mp3",
+    "ship.rivet_5.mp3"
+   ],
+   "spread": 0.05,
+   "far": 14,
+   "bus": "World"
+  },
+  "ship.plank": {
+   "g": 0.3826,
+   "f": [
+    "ship.plank_0.mp3",
+    "ship.plank_1.mp3",
+    "ship.plank_2.mp3",
+    "ship.plank_3.mp3"
+   ],
+   "spread": 0.05,
+   "far": 14,
+   "bus": "World"
+  },
+  "ship.mast": {
+   "g": 1.0049,
+   "f": [
+    "ship.mast_0.ogg",
+    "ship.mast_1.ogg",
+    "ship.mast_2.ogg"
+   ],
+   "spread": 0.03,
+   "far": 22,
+   "bus": "World"
+  },
+  "ship.brush": {
+   "g": 0.0763,
+   "f": [
+    "ship.brush_0.mp3",
+    "ship.brush_1.mp3",
+    "ship.brush_2.mp3",
+    "ship.brush_3.mp3",
+    "ship.brush_4.mp3"
+   ],
+   "spread": 0.07,
+   "far": 7,
+   "bus": "World"
+  },
+  "ship.ready": {
+   "g": 0.6282,
+   "f": [
+    "ship.ready_0.ogg",
+    "ship.ready_1.ogg",
+    "ship.ready_2.ogg"
+   ],
+   "spread": 0.02,
+   "far": 16,
+   "bus": "World"
+  },
+  "ship.slide": {
+   "g": 0.6234,
+   "f": [
+    "ship.slide_0.ogg",
+    "ship.slide_1.ogg",
+    "ship.slide_2.ogg"
+   ],
+   "spread": 0.02,
+   "far": 30,
+   "bus": "World"
+  },
+  "ship.launch": {
+   "g": 0.5097,
+   "f": [
+    "ship.launch_0.ogg",
+    "ship.launch_1.ogg",
+    "ship.launch_2.ogg"
+   ],
+   "spread": 0.03,
+   "far": 40,
+   "bus": "World"
+  },
+  "ship.sail": {
+   "g": 0.3526,
+   "f": [
+    "ship.sail_0.ogg",
+    "ship.sail_1.ogg",
+    "ship.sail_2.ogg"
+   ],
+   "spread": 0.03,
+   "far": 16,
+   "bus": "World"
+  },
+  "ship.crack": {
+   "g": 0.559,
+   "f": [
+    "ship.crack_0.mp3",
+    "ship.crack_1.mp3",
+    "ship.crack_2.mp3",
+    "ship.crack_3.mp3"
+   ],
+   "spread": 0.05,
+   "far": 18,
+   "bus": "World"
+  },
+  "ship.shipoars": {
+   "g": 0.1841,
+   "f": [
+    "ship.shipoars_0.ogg",
+    "ship.shipoars_1.ogg",
+    "ship.shipoars_2.ogg"
+   ],
+   "spread": 0.04,
+   "far": 12,
+   "bus": "World"
+  },
+  "ship.spray": {
+   "g": 0.2921,
+   "f": [
+    "ship.spray_0.ogg",
+    "ship.spray_1.ogg",
+    "ship.spray_2.ogg",
+    "ship.spray_3.ogg"
+   ],
+   "spread": 0.05,
+   "far": 12,
+   "bus": "World"
+  },
+  "ship.shove": {
+   "g": 0.1644,
+   "f": [
+    "ship.shove_0.ogg",
+    "ship.shove_1.ogg",
+    "ship.shove_2.ogg"
+   ],
+   "spread": 0.04,
+   "far": 10,
+   "bus": "World"
+  },
+  "ship.call": {
+   "g": 0.1524,
+   "f": [
+    "ship.call_0.ogg",
+    "ship.call_1.ogg",
+    "ship.call_2.ogg"
+   ],
+   "spread": 0.01,
+   "far": 60,
+   "bus": "World"
+  },
+  "arms.mace": {
+   "g": 0.8975,
+   "f": [
+    "arms.mace_0.mp3",
+    "arms.mace_1.mp3",
+    "arms.mace_2.mp3",
+    "arms.mace_3.mp3",
+    "arms.mace_4.mp3"
+   ],
+   "spread": 0.05,
+   "bus": "World",
+   "far": 14
+  },
+  "arms.axe": {
+   "g": 0.8142,
+   "f": [
+    "arms.axe_0.mp3",
+    "arms.axe_1.mp3",
+    "arms.axe_2.mp3",
+    "arms.axe_3.mp3",
+    "arms.axe_4.mp3"
+   ],
+   "spread": 0.05,
+   "bus": "World",
+   "far": 14
+  },
+  "arms.knife": {
+   "g": 0.9184,
+   "f": [
+    "arms.knife_0.mp3",
+    "arms.knife_1.mp3",
+    "arms.knife_2.mp3",
+    "arms.knife_3.mp3",
+    "arms.knife_4.mp3"
+   ],
+   "spread": 0.06,
+   "bus": "World",
+   "far": 9
+  },
+  "trade.silver": {
+   "g": 0.1928,
+   "f": [
+    "trade.silver_0.mp3",
+    "trade.silver_1.mp3",
+    "trade.silver_2.mp3",
+    "trade.silver_3.mp3"
+   ],
+   "spread": 0.04,
+   "bus": "Effects"
+  },
+  "smith.strike": {
+   "g": 0.2144,
+   "f": [
+    "smith.strike_0.ogg",
+    "smith.strike_1.ogg",
+    "smith.strike_2.ogg"
+   ],
+   "spread": 0.02,
+   "bus": "World",
+   "far": 20
+  },
+  "smith.furnace": {
+   "g": 0.2331,
+   "f": [
+    "smith.furnace_0.ogg",
+    "smith.furnace_1.ogg",
+    "smith.furnace_2.ogg"
+   ],
+   "spread": 0.02,
+   "bus": "World",
+   "far": 12
+  },
+  "smith.clamp": {
+   "g": 0.1013,
+   "f": [
+    "smith.clamp_0.ogg",
+    "smith.clamp_1.ogg",
+    "smith.clamp_2.ogg"
+   ],
+   "spread": 0.02,
+   "bus": "World",
+   "far": 9
   }
  },
  "music": {
@@ -3883,6 +4142,131 @@
    "rest": [
     60,
     160
+   ]
+  },
+  "south": {
+   "f": [
+    "calm_south_0.ogg",
+    "calm_south_1.ogg",
+    "calm_south_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.944,
+   "rest": [
+    70,
+    180
+   ]
+  },
+  "south_dusk": {
+   "f": [
+    "calm_south_dusk_0.ogg",
+    "calm_south_dusk_1.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.841,
+   "rest": [
+    60,
+    160
+   ]
+  },
+  "south_sea": {
+   "f": [
+    "calm_south_sea_0.ogg",
+    "calm_south_sea_1.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.944,
+   "rest": [
+    70,
+    180
+   ]
+  },
+  "south_village": {
+   "f": [
+    "calm_south_village_0.ogg",
+    "calm_south_village_1.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.841,
+   "rest": [
+    45,
+    110
+   ]
+  },
+  "city": {
+   "f": [
+    "calm_city_0.ogg",
+    "calm_city_1.ogg",
+    "calm_city_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.891,
+   "rest": [
+    50,
+    130
+   ]
+  },
+  "north": {
+   "f": [
+    "calm_north_0.ogg",
+    "calm_north_1.ogg",
+    "calm_north_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.841,
+   "rest": [
+    80,
+    210
+   ]
+  },
+  "north_night": {
+   "f": [
+    "calm_north_night_0.ogg",
+    "calm_north_night_1.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.708,
+   "rest": [
+    110,
+    260
+   ]
+  },
+  "north_sea": {
+   "f": [
+    "calm_north_sea_0.ogg",
+    "calm_north_sea_1.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.891,
+   "rest": [
+    70,
+    190
+   ]
+  },
+  "skuggaby": {
+   "f": [
+    "calm_skuggaby_0.ogg",
+    "calm_skuggaby_1.ogg",
+    "calm_skuggaby_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.794,
+   "rest": [
+    45,
+    120
+   ]
+  },
+  "trolls": {
+   "f": [
+    "calm_trolls_0.ogg",
+    "calm_trolls_1.ogg",
+    "calm_trolls_2.ogg"
+   ],
+   "name": "Comes and goes",
+   "g": 0.531,
+   "rest": [
+    70,
+    180
    ]
   },
   "title": {

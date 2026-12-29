@@ -239,6 +239,131 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `shout_crew` | Your men answer | H, M |
 | `cheer` | They live, and shout | H, K |
 | `cry_fear` | A cry of fear | H, M |
+| `crowd_fear` | People fleeing, some way off | K, M |
+| `feet_many` | Many feet | K |
+| `dog_alarm` | A dog has heard | B |
+| `door_hit` | An axe in a door | K, R, W |
+| `door_break` | The door gives | I, K, R, W |
+| `bar_door` | The bar laid across | K, R |
+| `ram_hit` | The ram | H, I, K, R |
+| `gate_break` | The gate gives | I, K, R, W |
+| `chest_force` | A chest forced | I, K, R |
+| `roof_catch` | Fire in the thatch | B, I, Q, W |
+| `blaze` | A house on fire | B, I |
+| `roof_fall` | The roof falls in | B, I, K |
+| `bucket` | Water on the fire | B, K |
+| `shields_close` | A line of shields shuts | K, R |
+| `shields_beat` | Blades on shields | H, K, R |
+| `drop_arms` | He throws down his arms | K, R |
+| `silver` | Silver | K, R |
+| `loot_small` | Into the bag | K, R |
+| `loot_heavy` | A great thing lifted | H, K, R |
+| `snore` | A man asleep | R |
+| `quiet_kill` | From behind, unheard | B, H, I, K, P, R |
+| `city_harbour` | The city's harbour | B, K, M |
+| `harbour_night` | The harbour by night | B, K, M |
+| `city_market` | The market | K, M, R |
+| `city_street` | A street in the city | B, K, M |
+| `city_night` | The city by night | B, K, M |
+| `inn` | The tavern | B, I, K, M |
+| `church` | Within the church | K |
+| `castle` | Up at the castle | B, K, M, R |
+| `skuggaby` | Skuggaby | B, I, K, M |
+| `warmhouse` | A warm room in the snow | B, I, K |
+| `snowfield` | The open snow | B, M |
+| `fjord_ice` | The frozen fjord | B, I |
+| `troll_deep` | The trolls' cave | ?C:/dev/SG 3D/.claude/worktrees/sound/game/sounds/new/drip_0.mp3, ?C:/dev/SG 3D/.claude/worktrees/sound/game/sounds/new/drip_1.mp3, ?C:/dev/SG 3D/.claude/worktrees/sound/game/sounds/new/drip_2.mp3, M |
+| `bees` | Bees in an orchard | reckoned |
+| `frogs` | Frogs in a pond | M |
+| `church_bell` | The great bell | K |
+| `bell_small` | A small bell | K |
+| `anvil` | The smith's anvil | K |
+| `cart` | A cart goes by | B, K, M |
+| `saw` | A plank is sawn | K |
+| `children` | Children at play | M |
+| `chant` | Monks at their hours | reckoned |
+| `sleigh` | A horse and sledge | B, K |
+| `lyre` | Somebody plays, indoors | S |
+| `gate_open` | The city gate opens | B, K, R |
+| `gate_shut` | The city gate shuts | K, R |
+| `step_cobble` | A step on cobbles | B, K |
+| `step_ice` | A step on ice | B, I, K |
+| `dog` | A dog | B |
+| `dog_growl` | A dog growls | M |
+| `dog_whine` | A dog whines | M |
+| `dog_pant` | A dog pants | M |
+| `cat` | A cat | M |
+| `cat_purr` | A cat purrs | reckoned |
+| `cat_hiss` | A cat hisses | I |
+| `horse` | A horse snorts | M |
+| `horse_call` | A horse calls | R |
+| `horse_step` | A hoof | B, K |
+| `pig` | A pig | M |
+| `pig_squeal` | A pig, caught | M |
+| `reindeer` | A reindeer | I, M |
+| `seal` | A seal | M |
+| `fox` | A fox | M |
+| `squirrel` | A squirrel | M |
+| `hedgehog` | A hedgehog | R, W |
+| `mouse` | A mouse | W |
+| `frog_call` | One frog | M |
+| `scuttle` | Something small runs | K, W |
+| `flutter` | Small wings | K |
+| `skylark` | A skylark | M |
+| `swallow` | Swallows | reckoned |
+| `jackdaw` | Jackdaws | M |
+| `pigeon` | A dove | M |
+| `rooster` | A cock crows | M |
+| `duck` | Ducks | M |
+| `tern` | A tern | reckoned |
+| `eider` | Eiders | M |
+| `puffin` | Puffins | M |
+| `ptarmigan` | A ptarmigan | K |
+| `hit_iron` | Iron on iron | B, K, R |
+| `hit_mail` | On mail | B, K, R |
+| `hit_lamellar` | On small plates | B, K, R |
+| `hit_padded` | On a padded coat | B, K |
+| `hit_painted` | On a painted shield | K, R |
+| `hit_bound` | On a shield bound with iron | K, R |
+| `axe_back` | The axe comes back | Q |
+| `axe_catch` | The axe is caught | B, K, R |
+| `mail_step` | A step in mail | B, K |
+| `armour_on` | The mail put on | B, K |
+| `helm_on` | The helmet put on | K, R |
+| `ore` | The pick finds ore | B, K |
+| `furnace` | The furnace | B, I |
+| `pour` | Copper poured | B |
+| `quench` | Hot iron in water | B |
+| `hull_small` | Under way, a small boat | M |
+| `hull_mid` | Under way, a karve | B, M |
+| `hull_great` | Under way, a longship | B, K, M |
+| `oar_small` | Two oars | A, B |
+| `oars_mid` | Eight oars | A, B, K |
+| `oars_great` | Twenty oars | A, B, H, K |
+| `sail_up` | The sail goes up | B |
+| `sail_down` | The sail comes down | B, K |
+| `sail_flap` | The great sail flaps | B, K |
+| `sail_fill` | The great sail fills | A, B, K |
+| `ship_creak` | A ship creaks | B |
+| `ship_launch` | She is launched | ?sfx/world/ref/beach_waves/wave_01_cc0-18363__jasinski__alkaibeach.flac, ?sfx/world/ref/beach_waves/wave_02_cc0-18363__jasinski__alkaibeach.flac, ?sfx/world/ref/beach_waves/wave_03_cc0-18363__jasinski__alkaibeach.flac, B, H, K, M |
+| `ship_ground` | She takes the ground | B, K, M |
+| `ship_bump` | Hull against pier | B, K |
+| `crew_heave` | All together | B, H, R |
+| `yard_build` | A ship is built | K, W |
+| `rune_ready` | It has drunk enough | B |
+| `rune_go` | A rune let go | B, Q |
+| `rune_slam` | The ground passes it on | B, K |
+| `rune_leap` | The long leap | K, Q |
+| `rune_back` | Gone, and there | K, Q |
+| `rune_chill` | Cold | B, I |
+| `rune_burn` | Fire | B, I, Q |
+| `rune_fear` | A roar not his own | H |
+| `rune_bleed` | The cut that does not close | B, I, P |
+| `spark` | Lightning leaps | I |
+| `rune_seal` | The water is his | B |
+| `rune_climb` | Hands find holds | B, K |
+| `rune_grow` | A step stronger | B |
+| `rune_board` | A stone set in place | B |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 
