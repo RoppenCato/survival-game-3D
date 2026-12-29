@@ -19,20 +19,21 @@ var brave := 0
 var gift := ""                 ## under what name in Play.S it is kept that he has given it; "" and he never does
 var rng := RandomNumberGenerator.new()
 var _still := 0.0
+var _stuck := 0.0
 var _clip := "idle"
 
-## Set one out. hides: at least two places, three metres and more from where he plays.
+## Set one out. hides: at least two places, three metres and more from where he plays. o.within: the node he belongs to, and goes with (a cave's room).
 static func make(at: Vector3, hides_: Array, o := {}) -> TrollChild:
 	var c := TrollChild.new()
 	c.home = at
 	c.to = at
 	c.hides = hides_
-	for k: String in o: c.set(k, o[k])
+	for k: String in o: if k != "within": c.set(k, o[k])
 	if not c.ground.is_valid(): c.ground = func(x: float, z: float) -> float: return Cave.stands(x, z) if x > Land.UNDER else Land.height(x, z)
 	c.rng.seed = int(at.x * 31.0 + at.z)
 	c.q = {"x": at.x, "y": c.ground.call(at.x, at.z), "z": at.z, "yaw": c.rng.randf() * TAU, "fig": Trolls.person("harung")}
 	c.add_child(c.q.fig)
-	Beasts.it.add_child(c)
+	(o.get("within", Beasts.it) as Node).add_child(c)
 	all.append(c)
 	return c
 
@@ -103,12 +104,21 @@ func _step(dt: float) -> void:
 		q.yaw = rotate_toward(q.yaw, atan2(way.x, way.z), dt * (9.0 if v > 2.0 else 4.0))
 		var s := minf(v * dt, way.length())
 		var n := Vector3(q.x + sin(q.yaw) * s, 0, q.z + cos(q.yaw) * s)
+		for e: Array in Things.near(n.x, n.z):      # round what stands there
+			var by := Vector2(n.x - e[0], n.z - e[1])
+			if by.length() > e[2] + 0.28 or q.y > e[3] - 0.2 or q.y + 1.0 < e[4]: continue
+			by = by.normalized() if by.length() > 0.001 else Vector2(1, 0)
+			n.x = e[0] + (by.x - by.y * 0.3) * (e[2] + 0.29)
+			n.z = e[1] + (by.y + by.x * 0.3) * (e[2] + 0.29)
 		n.y = ground.call(n.x, n.z)
-		if absf(n.y - q.y) < 0.7:
+		_stuck = _stuck + dt if Vector2(n.x - q.x, n.z - q.z).dot(Vector2(sin(q.yaw), cos(q.yaw))) < s * 0.3 else 0.0
+		if absf(n.y - q.y) < 0.7 and _stuck < 0.7:
 			q.x = n.x
 			q.y = n.y
 			q.z = n.z
-		else: to = Vector3(q.x, q.y, q.z)
+		else:      # no way on: here will do
+			to = Vector3(q.x, q.y, q.z)
+			_stuck = 0.0
 	elif look_ != null: q.yaw = lerp_angle(q.yaw, atan2(h.p.x - q.x, h.p.z - q.z), 1.0 - exp(-4.0 * dt))
 	Man.worker(q, dt, h, {"v": v, "clip": clip, "who": look_, "far": d > 30.0})
 

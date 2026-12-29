@@ -617,11 +617,18 @@ static func _go(q: Soul, s: Spot) -> void:
 		var last := q.path.size() - 1
 		if s.sit and last > 0: q.path.append(Vector2(s.x, s.z))
 		else: q.path[last] = Vector2(s.x, s.z)
+	if q.path.size() == 1 and from.distance_to(Vector2(s.x, s.z)) > 0.3:      # a step or two to the bench beside him is walked as well
+		q.path = PackedVector2Array([from, Vector2(s.x, s.z)])
+		q.pi = 1
 	q.st = "walk" if q.path.size() > 1 else "stay"
 	_take(q, "")
 	# every third time or so with something in his arms
 	q.load = ["basket", "bucket", "firewood"].pick_random() if q.st == "walk" and q.post == null and not s.sit and s.bed == null and q.role in ["farmer", "fisher", "weaver", "salt", "fisherman"] and from.distance_to(Vector2(s.x, s.z)) > 9.0 and randf() < 0.42 else ""
-	if q.path.is_empty(): _stand_at(q, s)
+	if q.path.is_empty():
+		if q.d < 90.0 and s.bed == null:      # no way there: he does not leap to it before his eyes, but thinks of something else
+			q.spot = _here(q.x, q.z, q.yaw)
+			q.t = 1.0 + randf() * 3.0
+		else: _stand_at(q, s)
 
 ## Where he stands before he sits down there, and when he has got up: the nearest free square to a bench against a wall may lie beyond the wall.
 static func _before(v: Place, s: Spot) -> Vector2:

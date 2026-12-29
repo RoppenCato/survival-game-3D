@@ -58,7 +58,7 @@ func play() -> void:
 	Play.wear()
 	await secs(0.5)
 	var L: Array = []
-	for v: String in String(a.get("views", "front,three,side,back")).split(";" if ";" in String(a.get("views", "")) else ","): L.append(v)
+	for v: String in String(a.get("views", "front,three,side,back")).split(";" if ";" in String(a.get("views", "")) else ",", false): L.append(v)      # one of numbers alone ends with ;
 	var w := int(a.get("w", "0"))
 	var full := get_viewport().get_visible_rect().size
 	var size := get_viewport().get_texture().get_image().get_size()

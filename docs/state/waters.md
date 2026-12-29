@@ -92,6 +92,8 @@ A `kind` is looked for in three places, in this order:
 - A slab (`slabs`) may carry `high`: only he goes there, those who live there do not; and `stone`: his feet sound on it as on stone, not boards (a wall's walk, a stair).
 - **Lamps** (`lamps`): `e` how strong, `reach`, `warm`; `night` 1 for what burns from dusk to morning only (it goes before the windows when the fourteen real lights are given out, and takes none by day), `size` over .4 makes it a fire (an iron basket), `seen` from how far its flame shows.
 - A bridge is ground to those who live there when it lies less than 2.6 m over the bottom **or over the water** (`Net._aloft`): over a deep river a bridge was nothing to walk on, and whole houses beyond it stood empty.
+- **Whatever is asked of all doors, beds or fires each frame costs in a city** (393, 500 and 200): doors are asked eight times a second and only those that swing go on in between; who stands near a place is asked of `Folk.about()`, squares of four metres. People behind the eye have eight turns a second.
+- He who finds no way to where he meant to go thinks of something else when the hero is near, and is set down there when nobody sees it.
 - Loading a water takes 1.5 to 3 s on Robin's computer; the south, with its city (625 rooms, 499 beds, 87 people), about a tenth longer than home. Whatever goes through all rooms for each of many places shows there at once: `Houses.around(x, z, r)` gives those near by.
 
 ## Sailing over, and the save
