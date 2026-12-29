@@ -89,6 +89,7 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 	s.m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.m.custom_aabb = AABB(Vector3.ONE * -900.0, Vector3.ONE * 1800.0)
 	s.m.position = to
+	s.m.basis = how.get("turn", Basis())
 	s.m.set_instance_shader_parameter("st", Vector4(0, 0, 1, 0))
 	it.add_child(s.m)
 	var t := LEAD
@@ -108,10 +109,20 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 
 ## Out of the clouds, down to a place.
 static func down(x: float, z: float, strength := 1.0, how := {}) -> void:
-	var to := Vector3(x, maxf(0.0, Land.height(x, z)), z)
+	onto(Vector3(x, maxf(0.0, Land.height(x, z)), z), strength, how)
+
+## Into something that stands there: the top of a tree, a stone.
+static func onto(to: Vector3, strength := 1.0, how := {}) -> void:
 	var one := _spare_one(strength) if not how.has("seed") else {}
-	if one: strike(to + one.from, to, strength, how.merged({"mesh": _drawn(one.L)}))
-	else: strike(to + _above(randf() * TAU, randf_range(14.0, 46.0)), to, strength, how)
+	var away := randf() * TAU
+	var tip := 0.0
+	if it:      # one that comes down over the eye itself is seen from below, curled up: close by it leans away from the eye
+		var d := to - it._eye()
+		if Vector2(d.x, d.z).length() < 70.0:
+			away = atan2(d.x, d.z) + randf_range(-0.8, 0.8)
+			tip = 0.36
+	if one: strike(to + one.from, to, strength, how.merged({"mesh": _drawn(one.L), "turn": Basis(Vector3.RIGHT, Vector3(sin(away) * tip, 1, cos(away) * tip), Vector3.BACK) * Basis(Vector3.UP, away - atan2(one.from.x, one.from.z))}))
+	else: strike(to + _above(away, randf_range(14.0, 46.0)), to, strength, how)
 
 static func _above(a: float, lean: float) -> Vector3: return Vector3(sin(a) * lean, HIGH, cos(a) * lean)
 
@@ -237,7 +248,7 @@ static func _finer(r: RandomNumberGenerator, p: PackedVector3Array) -> PackedVec
 	var q := PackedVector3Array()
 	for i in p.size() - 1:
 		var far_ := p[i + 1].length()
-		var bit := _path(r, p[i], p[i + 1], 3 if far_ < 9.0 else 2 if far_ < 22.0 else 1 if far_ < 45.0 else 0, 0.15)
+		var bit := _path(r, p[i], p[i + 1], 4 if far_ < 22.0 else 3 if far_ < 45.0 else 1 if far_ < 90.0 else 0, 0.21)
 		bit.resize(bit.size() - 1)
 		q.append_array(bit)
 	q.append(p[-1])
@@ -305,9 +316,9 @@ static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool
 		core.lay(q[0], q[1] * 3.0, q[2] * 3.0, q[3], q[4], q[5], 0.0)
 		if q[5] < 2:
 			var few := PackedVector3Array()
-			var step := 5 if q[5] == 0 else 2
-			for i in range(0, q[0].size(), step): few.append(q[0][i])
-			if (q[0].size() - 1) % step: few.append(q[0][-1])
+			few.append(q[0][0])      # the light in the air goes the great way of it and not into every bend
+			for i in range(1, q[0].size() - 1): if few[-1].distance_to(q[0][i]) > 5.0 + 0.05 * q[0][i].length() and q[0][-1].distance_to(q[0][i]) > 4.0: few.append(q[0][i])
+			few.append(q[0][-1])
 			halo.lay(few, q[1] * 17.0, q[2] * 17.0, q[3], q[4], q[5], 1.0)
 	return [halo, core]
 

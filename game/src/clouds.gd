@@ -29,6 +29,7 @@ const HUE := [[0.0, "#6f86b6", "#2c4068", "#1b2b4d", "#62789f", "#293c62", "#1a2
 static var it: Clouds
 static var fr := Vector4(-9, -9, 99, 0)   ## the closed cover: where its two edges stand along the wind, how far to the sides it reaches, whether there is any
 static var dr := 0.0
+static var away := 0.0       ## 1: none of them are there; the rite has a sky of its own (rite.gd)
 static var mats: Array[ShaderMaterial] = []
 static var _hues := []
 var cards: MultiMesh
@@ -98,6 +99,7 @@ func start(info: Dictionary) -> void:
 	it = self
 	fr = Vector4(-9, -9, 99, 0)
 	dr = 0.0
+	away = 0.0
 	_hues = []
 	for q in HUE:
 		var row := [q[0]]
@@ -355,4 +357,5 @@ func _in_water(out: Array) -> void:
 	give("uCn", d.size())
 
 static func _lay(out: Array, q: Card, x: float, y: float, z: float, w: float, h: float, cell: int, g: float, dark: float, haze: float, lit: float) -> void:
+	g *= 1.0 - away
 	if g > 0.01: out.append(PackedFloat32Array([x * x + y * y + z * z, x, y, z, g, w / 2.0, h, cell, q.fl, dark, haze, lit, q.sd]))

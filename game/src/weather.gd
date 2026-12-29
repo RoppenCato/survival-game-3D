@@ -227,7 +227,10 @@ static func tick(dt: float, L: Dictionary, jumped: bool) -> void:
 		p.wind = maxf(p.wind, lerpf(p.wind, 2.2, g))
 		p.sea = maxf(p.sea, lerpf(p.sea, 1.8, g))
 		p.f = maxf(p.f, lerpf(p.f, 2.4, g))
-		p.rain = maxf(p.rain, 0.95 * ss.call(0.30, 1.0, g))
+		var falls := "snow" if Sky3.season == "winter" else "rain"
+		p[falls] = maxf(p[falls], 0.95 * ss.call(0.30, 1.0, g) * Rite.wet)
+	if Rite.hush > 0.0:      # everything holds its breath
+		for k in ["wind", "rain", "snow"]: p[k] *= 1.0 - Rite.hush
 	_gale = g
 	# the ground: wet through in under a minute of rain, dry again in two or three; snow lies as it falls, and all winter
 	# spring: the last of the snow lies in patches, and the melting keeps the ground and the eaves wet
@@ -319,6 +322,7 @@ static func _paint(dt: float, L: Dictionary, p: Dictionary, s: Vector3, m: Vecto
 	Clouds.fr = Vector4(F1, F2, 2.6 + (1.0 - sh) * 12.0 if sh > 0.02 else 99.0, 1.0 if F1 > -6.6 else 0.0)
 	if _gale > 0.0: Clouds.fr = Vector4(9, -9, 99, _gale) if F1 <= -6.6 else Vector4(lerpf(F1, 9.0, _gale), lerpf(F2, -9.0, _gale), Clouds.fr.z + 60.0 * _gale, 1.0)
 	var w: Vector3 = slate * warm
+	Clouds.fr.w *= 1.0 - Clouds.away
 	Clouds.give("uFr", Clouds.fr)
 	Clouds.give("uCa", w * look.ca * (1.0 + 0.35 * nt))
 	Clouds.give("uCb", w * look.cb * (1.0 + 0.35 * nt))
