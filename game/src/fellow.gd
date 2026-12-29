@@ -23,6 +23,8 @@ var job: Variant = null           ## the great thing he is after or has in his a
 var _look := 0.0
 var _step := 0.0
 var _way_in := 0.0
+var _doubt := 0.0
+var _doorway := false             ## he stands in one, and will not stay there
 var _helps: Variant = null
 var _help := 0.0
 var _safe := 0.0
@@ -175,7 +177,125 @@ func rises() -> void:
 func think(dt: float) -> Array:
 	_eye(dt)
 	_out_of_the_way(dt)
+	if mood != "down" and (foe == null or b.st != "wind" and b.st != "strike"):
+		var m: Variant = _gives_way()
+		if m != null:
+			_gave = true
+			_keep_apart(dt)
+			return m
+	if _gave:
+		_gave = false
+		b.side = 0.0
 	return super(dt)
+
+# ---------------------------------------------------------------- never in his man's way (Angus, GD, 2026-12-29: nothing is worse than being held by one's own men)
+
+const SMALL := 34.0               ## square metres: into a house so small nobody follows him, they wait before it
+const YIELDS := 4.6               ## metres a second: so quickly they are out of his way
+
+static var _was := Vector2.INF
+static var _goes := Vector2.ZERO  ## how their man goes, metres a second
+static var _hut := {}             ## the small house he is in, or makes for: {room, x, z, a: its door}
+static var _ask_hut := 0.0
+var _gave := false
+
+static func _where_he_goes(dt: float) -> void:
+	var h: Hero = Main.it.hero
+	var at := Vector2(h.p.x, h.p.z)
+	if dt > 0.0 and _was != Vector2.INF:
+		var v := (at - _was) / dt
+		_goes = _goes.lerp(v if v.length() < 14.0 else Vector2.ZERO, minf(1.0, dt * 18.0))
+	if _goes.length() < 0.8 and h.speed > 0.4: _goes = Vector2(sin(h.yaw), cos(h.yaw)) * h.speed      # he would go, and something holds him
+	_was = at
+	var r: Variant = Houses.room_at(at.x, at.y)
+	if r == null or roomy(r):
+		_ask_hut -= dt
+		if _ask_hut > 0.0: return
+		_ask_hut = 0.15
+		_hut = {}
+		if _goes.length() < 0.6: return
+		var u := _goes.normalized()
+		for d: Village.Door in Village.doors:      # he makes for the door of one: they stop here already
+			var e := Vector2(d.x, d.z) - at
+			if e.length_squared() > 20.0 or e.dot(u) < 0.0 or absf(e.dot(Vector2(u.y, -u.x))) > 1.1 or e.dot(Vector2(sin(d.a), cos(d.a))) > -0.2: continue
+			r = Houses.room_at(d.x - sin(d.a) * 0.9, d.z - cos(d.a) * 0.9)
+			if r != null and not roomy(r): _hut = {"room": r, "x": d.x, "z": d.z, "a": d.a}
+	elif _hut.is_empty() or not is_same(_hut.room, r):
+		_hut = {}
+		for d: Village.Door in Village.doors:
+			if Vector2(d.x - at.x, d.z - at.y).length() < 9.0 and is_same(Houses.room_at(d.x - sin(d.a) * 0.9, d.z - cos(d.a) * 0.9), r): _hut = {"room": r, "x": d.x, "z": d.z, "a": d.a}
+
+## A house where men have room beside each other. A bowed longhouse is several rooms that run into each other, each no larger than a hut.
+static var _last_room := {}
+static var _last_roomy := false
+static func roomy(r: Dictionary) -> bool:
+	if is_same(_last_room, r): return _last_roomy
+	var m2 := 0.0
+	for q: Dictionary in Houses.rooms:
+		if q.ridge == r.ridge and q.get("a", 0.0) == r.get("a", 0.0) and Houses.out_of(q, (q.x0 + q.x1) / 2.0, (q.z0 + q.z1) / 2.0).distance_to(Houses.out_of(r, (r.x0 + r.x1) / 2.0, (r.z0 + r.z1) / 2.0)) < 9.0: m2 += (q.x1 - q.x0) * (q.z1 - q.z0)
+	_last_room = r
+	_last_roomy = m2 > SMALL
+	return _last_roomy
+
+## He comes this way: aside, to where there is room; in a doorway, out of it the way he is going. null: nobody comes.
+func _gives_way() -> Variant:
+	if _goes.length() < 0.6: return null
+	var h: Hero = Main.it.hero
+	if absf(h.p.y - b.p.y) > 1.5: return null
+	var at := Vector2(h.p.x, h.p.z)
+	var u := _goes.normalized()
+	var right := Vector2(u.y, -u.x)
+	var e := here() - at
+	var on := e.dot(u)
+	var aside := e.dot(right)
+	if on < -0.3 or on > 2.8 or absf(aside) > 1.0 or _has_end and mate == self: return null
+	var to := here() + u * 1.6
+	for s: float in ([1.0, -1.0] if aside >= 0.0 else [-1.0, 1.0]):
+		var p := at + u * on + right * s * 1.35
+		if net == null or net.is_free(p.x, p.y) and net.clear(here(), p):
+			to = p
+			break
+	var w := (to - here()).normalized()
+	b.side = w.dot(Vector2(cos(b.yaw), -sin(b.yaw))) * YIELDS
+	return [w.dot(Vector2(sin(b.yaw), cos(b.yaw))) * YIELDS, b.yaw, 0.0]
+
+## He has walked into this one: he goes on as if nobody stood there, and the other is put aside. Foe asks when they touch.
+func shoved(e: Vector2, gap: float) -> bool:
+	var h: Hero = Main.it.hero
+	var to := -e * gap
+	if _goes.length() > 0.6:
+		var u := _goes.normalized()
+		var right := Vector2(u.y, -u.x)
+		to = to * 0.4 + right * (gap if (-e).dot(right) >= 0.0 else -gap)
+	b.p.x += to.x
+	b.p.z += to.y
+	return true
+
+## Whether somebody who stands there stands in a doorway.
+func _in_a_door(p: Vector2) -> bool:
+	if net == null: return false
+	for d: Vector3 in net._doors:
+		var o := p - Vector2(d.x, d.y)
+		if o.length_squared() > 6.0: continue
+		if absf(o.x * cos(d.z) - o.y * sin(d.z)) < 0.95 and absf(o.x * sin(d.z) + o.y * cos(d.z)) < 2.0: return true
+	return false
+
+## Before the small house he is in: two paces off the way out of its door, their backs to it.
+func _waits(dt: float) -> Array:
+	var a: float = _hut.a
+	var o := Vector2(sin(a), cos(a))
+	var s := Vector2(cos(a), -sin(a))
+	var to := Vector2.INF
+	for n in 8:      # his own place, or the next that is free
+		var k := i + n * 2
+		var p := Vector2(_hut.x, _hut.z) + s * (2.0 + 0.95 * (k / 2)) * (1.0 if k % 2 else -1.0) + o * (1.9 + 0.35 * (k / 2 % 3))
+		if net == null or net.is_free(p.x, p.y) and Houses.room_at(p.x, p.y) == null and not _in_a_door(p):
+			to = p
+			break
+	if to == Vector2.INF: to = Vector2(_hut.x, _hut.z) + o * (3.0 + 0.8 * i) + s * 1.6
+	goal = to
+	var m := walk(to, 3.4 if not Fight.sneaking() else 2.0, dt, 0.5)
+	return m if m[0] > 0.0 else [0.0, a + (i % 3 - 1) * 0.55, 3.0]
 
 ## Five times a second: who is worth a blow. In stealth he leaves everybody alone who has not seen them.
 func _eye(dt: float) -> void:
@@ -266,15 +386,30 @@ func _in_wall(dt: float) -> Array:
 	b.side = e.normalized().dot(Vector2(cos(way), -sin(way))) * speed
 	return [e.normalized().dot(Vector2(sin(way), cos(way))) * speed, way, 6.0]
 
+## Where he walks by his man: his own place, or the next that is free, in no doorway and no small house; else behind him.
+func _place_by(at: Vector2, yaw: float) -> Vector2:
+	if net == null: return at + _beside(yaw)
+	for n in 6:
+		var q: Array = BESIDE[(i + n * 2) % BESIDE.size()]
+		var p: Vector2 = at + Vector2(cos(yaw), -sin(yaw)) * q[0] - Vector2(sin(yaw), cos(yaw)) * q[1]
+		if net.is_free(p.x, p.y) and net.clear(at, p) and not _in_a_door(p): return p
+	for n: float in [2.4, 3.6, 5.0]:
+		var p := at - Vector2(sin(yaw), cos(yaw)) * (n + 0.5 * (i / 2)) + Vector2(cos(yaw), -sin(yaw)) * (0.7 if i % 2 else -0.7)
+		if net.is_free(p.x, p.y) and not _in_a_door(p): return p
+	return at
+
 func _follow(dt: float) -> Array:
+	if not _hut.is_empty(): return _waits(dt)
 	var h: Hero = Main.it.hero
 	var at := Vector2(h.p.x, h.p.z)
 	var far := here().distance_to(at)
 	var sneaks := Fight.sneaking()
-	if far > 4.2 + 0.25 * i or goal != Vector2.INF and here().distance_to(goal) > 0.9:
-		var to := at + _beside(h.yaw)
-		if net != null and not net.is_free(to.x, to.y): to = at
-		goal = to
+	_doubt -= dt
+	if _doubt < 0.0:
+		_doubt = 0.5
+		_doorway = _in_a_door(here())
+	if far > 4.2 + 0.25 * i or goal != Vector2.INF and here().distance_to(goal) > 0.9 or _doorway:
+		goal = _place_by(at, h.yaw)
 		var speed: float = 1.6 if sneaks and far < 12.0 else maxf(h.speed + 0.3, 2.4) if far < 9.0 else b.K.run * 1.15
 		var m := walk(goal, minf(speed, 6.4), dt, 0.8)
 		if m[0] == 0.0: goal = Vector2.INF
@@ -468,7 +603,7 @@ var _has_end := false
 ## The hall's chest and the church's bell take two: the nearest of his men takes the other end without being told, and goes backwards before him.
 func _other_end(dt: float) -> Variant:
 	var g: Variant = RaidLoot.held()
-	if g == null or not RaidLoot.GREAT[g.k].has("two") or not order.k in ["with", "carry", "ship"]:
+	if g == null or not RaidLoot.GREAT[g.k].has("two") or not order.k in ["with", "carry", "ship"] or not _hut.is_empty():      # out of a small house he takes it alone
 		if mate == self: _lets_go()
 		return null
 	if mate == null or not is_instance_valid(mate.b) or mate.mood == "down" or mate.foe != null:
@@ -543,6 +678,7 @@ func pose(m: Variant, _dt: float) -> void:
 
 static var _calm := 0.0
 static func tick(dt: float) -> void:
+	if crew.size(): _where_he_goes(dt)
 	FellowWall.tick(dt)
 	# when nobody is left to fight those who lie come to themselves
 	var fought := Raid.men.any(func(m: RaidMen) -> bool: return m.mood == "roused" and m.fights())
