@@ -45,6 +45,22 @@ How it all plays: `docs/state/sound.md`.
 
 All made. A crawler near him in the dark: `Snd.quiet(0.35, 3.0)` makes the cave hold its breath.
 
+**Made since, one for each thing they still borrowed.** They wait for their names in `Trolls.VOICE` (and `SAYS` in `troll_folk.gd`), as the last column has it. Until then they sound as before.
+
+| Name | How it was made | Where it goes |
+| --- | --- | --- |
+| `lean_laugh` (5 s) | its own dry laugh three times, each farther into the dark | jutul `roar`: off it goes with the torch out |
+| `lean_wake` | lime cracks, seven joints, a breath in | jutul `notice` when he found it out |
+| `lean_swing`, `lean_throw`, `lean_slam`, `lean_fall` | a long arm and five nails through air; a stone that hums; nails into rock; a bundle of poles | jutul `swing`, `throw`, `slam`, `fall` |
+| `thurs_notice` | ice cracks at the neck, a long breath, a low question | thurs `notice` |
+| `thurs_rise` (8 s), `thurs_lies` (8 s), `thurs_breath` (6 s) | a groan under snow, sheets go off, two feet; knee, knee, brow, a breath out; in, a wait, out | `troll_thurs.gd`: `_say("idle")` at `up` (line 62), in `_lies` (48) and by day in the hill (56): new words `rise`, `lies`, `breath` |
+| `thurs_swing`, `thurs_throw`, `thurs_fall` | a stem that hums and a crown that hisses; a gust; the ground as a drum, then it snows | thurs `swing`, `throw`, `fall` |
+| `old_breath` (10 s), `old_tell`, `old_hand`, `old_drag`, `old_hurt` | air in a gorge; rock turns in its bed; the ledge jumps and pieces go over the edge; a millstone as long as a ship; rock splits, far down something complains | old `idle`, `tell`, `slam`, `swing`, `hurt` (each at rate 1.0: they are made as deep as they shall be) |
+| `tussar_father`, `tussar_wife`, `tussar_lad` | made voices cut in syllables and laid in another order: no word is in it | `SAYS`: stokk, mosa, kvist; `tussar_hum` and the lullabies are then for when they work |
+| `tussar_child`, `tussar_child_shy`, `tussar_child_gift` | small notes; a gasp and bare feet; a tooth laid on stone, and what it is | `troll_child.gd` lines 78, 125, 132, at rate 1.0 |
+| `tussar_talk` (7 s), `tussar_laugh` | all four across the hall | plays already, by day in the Warm Hall (`warm` in `Ears`) |
+| `troll_far` (10 s), `troll_drag` (8 s) | one calls and is answered from another hall; something is dragged, stops, is dragged on | play already, now and then, in the trolls' cave |
+
 ## The raid (Dale)
 
 | Names | What |
