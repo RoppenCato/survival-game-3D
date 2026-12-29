@@ -136,4 +136,5 @@ func bal_up(n: float) -> bool: return false if st in ["hill", "lies", "up"] else
 func stagger(s := 1.7) -> void:
 	if not st in ["hill", "lies", "up"]: super(s)
 
+func awake() -> bool: return alive and not calm()
 func calm() -> bool: return st in ["graze", "leave", "hill", "lies", "up"]

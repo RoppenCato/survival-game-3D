@@ -77,6 +77,7 @@ func one(skill: float, arms: Array, wear: String, most_ := 240.0) -> Dictionary:
 		await beat()
 		t += T
 		if b.st == "down" and last != "down": o.down += 1
+		if main.args.has("times"): main.set_meta("times", _add(main.get_meta("times", {}), b.st + (" " + b.last_n if b.st == "wind" or b.st == "strike" else "")))
 		last = b.st
 		still = still + T if b.p.distance_to(was) < 0.02 and b.st == "close" else 0.0
 		o.stuck = maxf(o.stuck, still)
@@ -90,6 +91,10 @@ func one(skill: float, arms: Array, wear: String, most_ := 240.0) -> Dictionary:
 	o.his = b.hp
 	o.hits = Fight.stat.hits
 	return o
+
+static func _add(D: Dictionary, n: String) -> Dictionary:
+	D[n] = snappedf(D.get(n, 0.0) + T, 0.0001)
+	return D
 
 var _soles := {}
 ## How far a foot that stands moves on the ground, and how far one hangs over it.
@@ -115,7 +120,7 @@ func _feet(b: Troll, o: Dictionary) -> void:
 		else: _soles.erase(q.k)
 
 func _men() -> void:
-	for q: Array in [["flintSpear", "leather", 0.3], ["flintSpear", "leather", 0.7], ["flintAxe", "wolf", 0.7], ["ironSword", "wolf", 0.85], ["ironSword", "wolf", 1.0]]:
+	for q: Array in [["flintSpear", "leather", 0.3], ["flintSpear", "leather", 0.7], ["flintAxe", "wolf", 0.7], ["ironSword", "wolf", 0.85], ["ironSword", "wolf", 1.0]].slice(int(main.args.get("row", "0"))):
 		var won := 0
 		var fell := 0
 		var secs_ := 0.0
@@ -143,6 +148,9 @@ func _men() -> void:
 			await get_tree().process_frame
 		say("%s %s skill %.2f: won %d fell %d of %d, %.0f s, his life left %.0f, the troll's %.0f, down %d, stood still %.1f s; %s; feet %s, sliding in %d of %d" % [q[0], q[1], q[2], won, fell, N, secs_, left, his, down, stuck, blows, worst, bad, feet])
 		want(stuck < 8.0, "he does not stand and do nothing: %.1f s" % stuck)
+		if main.args.has("times"):
+			say("   seconds: %s" % main.get_meta("times", {}))
+			main.set_meta("times", {})
 		want(won + fell >= N - 1, "a fight comes to an end")
 
 ## His legs hurt enough, he goes down; the head is worth more; he gets up again.

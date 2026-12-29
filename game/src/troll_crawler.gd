@@ -172,6 +172,8 @@ func _mind(dt: float, h: Hero) -> Array:
 	var aw := atan2(h.p.x - p.x, h.p.z - p.z)
 	match st:
 		"fly": return [0.0, yaw, 0.0]
+		"rouse":
+			if d < 7.0 and t < 0.25: roared = true      # so near it does not stand and shriek
 		"lurk":
 			_breath -= dt
 			if _breath < 0.0:
@@ -203,6 +205,11 @@ func _mind(dt: float, h: Hero) -> Array:
 				_shy = true
 				if d < 2.3: _springs_back(h)
 				return [0.0, aw, K.turn]
+			if _bites_done > 0 and d < 3.0 and not h.down and rng.randf() < 0.30 + 0.25 * _bites_done:      # in, and out again: it does not stand and take blows
+				_bites_done = 0
+				_springs_back(h)
+				if st == "fly": return [0.0, aw, K.turn]
+			_bites_done = mini(_bites_done, 0)
 			if under_rock and _ups < 3 and _grown_tired(dt) and _to_the_wall(h): return [0.0, aw, K.turn]
 	return super(dt, h)
 
@@ -216,7 +223,7 @@ func _held_off(dt: float, h: Hero) -> bool:
 		nerve = maxf(0.0, nerve - dt * 0.5) if nerve > 0.0 else minf(0.0, nerve + dt)
 		return false
 	nerve += dt
-	if nerve > 3.4 + 1.6 * sin(p.x * 3.0 + _ups):
+	if nerve > 4.4 + 1.4 * sin(p.x * 3.0 + _ups):
 		nerve = -2.5
 		cd = 0.0
 	if nerve < 0.0: return false
@@ -224,6 +231,8 @@ func _held_off(dt: float, h: Hero) -> bool:
 	return true
 
 var _tired := 0.0
+var _bites_done := 0
+var _sprang := -9.0
 func _grown_tired(dt: float) -> bool:
 	_tired += dt * (1.0 if hp > most * 0.35 else 0.0)
 	return _tired > 7.0 + 2.0 * _ups
@@ -291,6 +300,7 @@ func _pounce() -> void:
 
 func _wind(b: Dictionary) -> void:
 	super(b)
+	_bites_done = 0 if b.how == "leap" else _bites_done + 1
 	if b.how == "leap": glint = 0.0
 
 ## It leaps at where he will be.
@@ -441,6 +451,9 @@ func hurt(dmg: float, where: Variant, hard := 1.0, o := {}) -> String:
 	var up_there := on_rock
 	var how := super(dmg, where, hard, o)
 	if how == "hit" and up_there and on_rock: _loses_hold()
+	elif how == "hit" and st in ["rouse", "roar", "close", "rest"] and d < 3.6 and now - _sprang > 2.6 and rng.randf() < 0.55:      # struck, it is not there for the next one
+		_sprang = now
+		_springs_back(Main.it.hero)
 	return how
 
 func _dies() -> void:

@@ -610,6 +610,7 @@ func _go(dt: float) -> void:
 ## He goes along the rock, not into it, and never over the edge of the abyss.
 func _in_cave(n: Vector3, w: float) -> Vector3:
 	if Cave.stands(n.x, n.z) < p.y - 1.4: return p
+	if Cave.rock(n.x, Cave.stands(n.x, n.z) + K.tall * 0.78, n.z) and not Cave.rock(p.x, p.y + K.tall * 0.78, p.z): return p      # the roof is too low for him there
 	var here := Cave._wide_at(p.x, p.z)
 	var r := Cave._wide_at(n.x, n.z)
 	if r >= w or r >= here: return n

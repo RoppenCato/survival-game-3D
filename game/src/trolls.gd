@@ -21,8 +21,13 @@ static func material(kind: String, part: String) -> ShaderMaterial:
 ## How coarse the hide is, how the hair is cut and what the eyes are like, by kind.
 const LOOK := {
 	"troll_brute": {"skin": {"grain": 1.5, "rough": 1.0}, "hair": {"locks": 5.0}},
-	"troll_thurs": {"skin": {"grain": 0.55, "rough": 1.0}, "hair": {"locks": 4.5, "wave": 0.5, "sway": 0.03}, "eye": {"iris": Color(0.70, 0.77, 0.78), "wide": 0.84, "pupil": 0.17, "rays": 0.35, "gleam": Color(0.80, 0.92, 0.95)}},
-	"troll_jutul": {"skin": {"grain": 2.2, "rough": 0.7}, "hair": {"locks": 5.0, "sway": 0.02}, "eye": {"iris": Color(0.62, 0.66, 0.34), "wide": 0.74, "pupil": 0.20, "gleam": Color(0.86, 0.86, 0.50)}},
+	"troll_stokk": {"skin": {"grain": 1.6, "rough": 0.8}, "hair": {"locks": 4.0, "sway": 0.02}, "eye": {"iris": Color(0.42, 0.24, 0.10), "wide": 0.76, "pupil": 0.30, "gleam": Color(0.80, 0.70, 0.45)}},
+	"troll_mosa": {"skin": {"grain": 1.8, "rough": 0.7}, "hair": {"locks": 4.0, "sway": 0.02}, "eye": {"iris": Color(0.40, 0.34, 0.14), "wide": 0.80, "pupil": 0.32, "gleam": Color(0.80, 0.70, 0.45)}},
+	"troll_kvist": {"skin": {"grain": 2.0, "rough": 0.6}, "hair": {"locks": 4.0, "sway": 0.03}, "eye": {"iris": Color(0.42, 0.46, 0.20), "wide": 0.80, "pupil": 0.36, "gleam": Color(0.80, 0.70, 0.45)}},
+	"troll_grastein": {"skin": {"grain": 1.2, "rough": 1.0}, "hair": {"locks": 4.0, "sway": 0.02}, "eye": {"iris": Color(0.46, 0.45, 0.36), "wide": 0.78, "pupil": 0.28, "gleam": Color(0.80, 0.76, 0.60)}},
+	"troll_harung": {"skin": {"grain": 2.6, "rough": 0.5}, "hair": {"locks": 4.0, "sway": 0.03}, "eye": {"iris": Color(0.32, 0.22, 0.10), "wide": 0.84, "pupil": 0.42, "gleam": Color(0.80, 0.70, 0.45)}},
+	"troll_thurs": {"skin": {"grain": 0.55, "rough": 1.0}, "hair": {"locks": 4.5, "wave": 0.5, "sway": 0.03}, "eye": {"iris": Color(0.70, 0.77, 0.78), "wide": 0.84, "pupil": 0.20, "rays": 0.35, "gleam": Color(0.80, 0.92, 0.95)}},
+	"troll_jutul": {"skin": {"grain": 2.2, "rough": 0.7}, "hair": {"locks": 5.0, "sway": 0.02}, "eye": {"iris": Color(0.47, 0.47, 0.33), "wide": 0.64, "pupil": 0.15, "rays": 0.5, "gleam": Color(0.86, 0.86, 0.60)}},
 	"troll_crawler": {"skin": {"grain": 3.0, "rough": 0.7}, "hair": {"locks": 3.0, "sway": 0.02}, "eye": {"iris": Color(0.70, 0.71, 0.64), "wide": 0.80, "pupil": 0.13, "rays": 0.12, "gleam": Color(0.92, 0.95, 0.80)}},
 }
 
@@ -62,12 +67,21 @@ static var KIND := {
 			_blow({"clip": "stamp", "wind": 1.40, "hit": 1.62, "end": 3.1, "how": "spot", "at": 1.6, "side": 1.3, "wide": 1.75, "big": 1.6, "from": 3.9, "off": 3.2, "crush": true, "d": 0.8, "w": 1.6, "rest": 0.4}),
 			_blow({"clip": "swat", "wind": 1.30, "hit": 1.55, "end": 3.4, "how": "spot", "at": 4.9, "side": 0.9, "wide": 1.7, "big": 1.7, "from": 6.9, "least": 2.6, "off": 0.55, "crush": true, "d": 0.9, "w": 1.2, "rest": 0.5}),
 			_blow({"clip": "lob", "wind": 3.0, "hit": 3.23, "end": 4.7, "how": "lob", "from": 40.0, "least": 13.0, "off": 0.4, "d": 1.0, "w": 1.0, "cd": 7.0, "crush": true, "rest": 0.6})]},
-	"crawler": {"n": "Troll", "foe": true, "troll": true, "firm": true, "hands": true, "hp": 135.0, "dmg": 26.0, "see": 15.0, "r": 0.5, "len": 1.0, "tall": 1.35, "scale": 1.0, "wide": 0.55, "foot": 0.16, "over": 0.55, "slow": 0.55,
+	"jutul": {"n": "Troll", "foe": true, "boss": true, "troll": true, "firm": true, "hands": true, "hp": 310.0, "dmg": 36.0, "see": 22.0, "r": 0.55, "len": 0.7, "tall": 4.1, "scale": 1.0, "wide": 0.62, "foot": 0.22, "over": 0.9, "slow": 0.9, "stand": 3.1,
+		"feel": [["thiL", "shiL", 0.15, 1.0, "leg"], ["shiL", "footL", 0.13, 1.0, "leg"], ["thiR", "shiR", 0.15, 1.0, "leg"], ["shiR", "footR", 0.13, 1.0, "leg"], ["hips", "spine2", 0.28, 1.0, "body"], ["spine2", "chest", 0.32, 1.0, "body"],
+			["armL", "foreL", 0.13, 0.8, "arm"], ["foreL", "handL", 0.12, 0.9, "arm"], ["armR", "foreR", 0.13, 0.8, "arm"], ["foreR", "handR", 0.12, 0.9, "arm"], ["neck", "head", 0.20, 1.7, "head"], ["head", "head", 0.24, 2.0, "head"]],
+		"walk": 1.6, "run": 5.0, "trot": 1.7, "pace": [2.24, 4.33], "turn": 2.6, "aim": 1.5, "wait": [0.3, 1.2], "voice": "jutul", "knees": 70.0, "down": 3.4, "fire": 0.15, "day": true, "bears": 2.0, "hardens": 3.0, "falls": 4.4, "thuds": 2.6, "kneels": 0.6, "room": 17.0, "stone": 0.30, "tears": 0.70, "atk": [
+			_blow({"clip": "snuff", "wind": 1.12, "hit": 1.28, "end": 2.2, "how": "snuff", "reach": 3.9, "from": 3.6, "least": 1.2, "off": 0.6, "arc": 0.8, "d": 0.0, "w": 0.0, "cd": 5.0, "heavy": false, "rest": 0.1}),
+			_blow({"clip": "rake", "wind": 0.90, "hit": 1.08, "end": 2.2, "how": "sweep", "reach": 3.7, "near": 0.9, "from": 3.6, "least": 0.8, "off": 1.1, "over": [-1.2, 1.4], "secs": [0.95, 1.30], "d": 0.75, "w": 1.3, "then": "back", "rest": 0.3}),
+			_blow({"clip": "back", "wind": 0.55, "hit": 0.74, "end": 1.9, "how": "sweep", "reach": 3.7, "near": 0.9, "over": [1.2, -1.4], "secs": [0.60, 0.95], "d": 0.7, "w": 0.0, "rest": 0.4}),
+			_blow({"clip": "stab", "wind": 1.05, "hit": 1.20, "end": 2.6, "how": "spot", "at": 2.35, "wide": 0.75, "big": 0.6, "from": 3.3, "least": 1.2, "off": 0.45, "crush": true, "d": 1.1, "w": 1.0, "rest": 0.5}),
+			_blow({"clip": "lob", "wind": 1.42, "hit": 1.58, "end": 2.5, "how": "lob", "from": 20.0, "least": 6.0, "off": 0.5, "d": 0.6, "w": 0.9, "cd": 3.5, "heavy": false, "rest": 0.3})]},
+	"crawler": {"n": "Troll", "foe": true, "troll": true, "firm": true, "hands": true, "hp": 230.0, "dmg": 38.0, "see": 15.0, "r": 0.5, "len": 1.0, "tall": 1.35, "scale": 1.0, "wide": 0.55, "foot": 0.16, "over": 0.55, "slow": 0.55,
 		"solid": ["head", "chest", "spine1", "hips"], "feel": [["hips", "spine1", 0.22, 1.0, "body"], ["spine1", "chest", 0.25, 1.0, "body"], ["chest", "neck", 0.22, 1.1, "body"], ["neck", "head", 0.20, 1.6, "head"], ["head", "head", 0.24, 1.8, "head"],
 			["armL", "foreL", 0.12, 0.8, "arm"], ["foreL", "handL", 0.11, 0.8, "leg"], ["armR", "foreR", 0.12, 0.8, "arm"], ["foreR", "handR", 0.11, 0.8, "leg"], ["thiL", "shiL", 0.12, 0.8, "leg"], ["shiL", "footL", 0.11, 0.8, "leg"], ["thiR", "shiR", 0.12, 0.8, "leg"], ["shiR", "footR", 0.11, 0.8, "leg"]],
-		"walk": 1.15, "run": 5.0, "trot": 1.2, "pace": [0.92, 2.19], "turn": 4.6, "aim": 3.0, "wait": [0.2, 0.9], "voice": "crawler", "knees": 42.0, "down": 2.2, "fire": 1.0, "day": true, "bears": 1.6, "hardens": 2.4, "falls": 3.5, "room": 12.0, "atk": [
-			_blow({"clip": "bite", "wind": 0.55, "hit": 0.68, "end": 1.45, "how": "bite", "reach": 2.15, "from": 2.1, "off": 0.5, "arc": 0.55, "d": 1.0, "w": 1.3, "heavy": false, "rest": 0.35}),
-			_blow({"clip": "claw", "wind": 0.60, "hit": 0.75, "end": 1.40, "how": "sweep", "reach": 2.35, "near": 0.0, "from": 2.3, "off": 0.9, "over": [-1.2, 0.9], "secs": [0.63, 0.86], "d": 0.75, "w": 1.0, "heavy": false, "then": "bite", "rest": 0.25}),
+		"walk": 1.15, "run": 5.0, "trot": 1.2, "pace": [0.92, 2.19], "turn": 4.6, "aim": 3.0, "wait": [0.1, 0.6], "voice": "crawler", "knees": 42.0, "down": 2.2, "fire": 1.0, "day": true, "bears": 1.6, "hardens": 2.4, "falls": 3.5, "room": 12.0, "atk": [
+			_blow({"clip": "bite", "wind": 0.55, "hit": 0.68, "end": 1.25, "how": "bite", "reach": 2.15, "from": 2.1, "off": 0.5, "arc": 0.55, "d": 1.0, "w": 1.3, "heavy": false, "rest": 0.35}),
+			_blow({"clip": "claw", "wind": 0.60, "hit": 0.75, "end": 1.22, "how": "sweep", "reach": 2.35, "near": 0.0, "from": 2.3, "off": 0.9, "over": [-1.2, 0.9], "secs": [0.63, 0.86], "d": 0.75, "w": 1.0, "heavy": false, "then": "bite", "rest": 0.25}),
 			_blow({"clip": "coil", "wind": 0.62, "hit": 0.63, "end": 0.66, "how": "leap", "from": 8.0, "least": 3.0, "off": 0.5, "d": 1.15, "w": 1.6, "cd": 3.5, "rest": 0.5})]},
 }
 
@@ -77,7 +91,14 @@ static func one(kind: String, x: float, z: float, o := {}) -> Troll:
 	match kind:
 		"crawler": return TrollCrawler.new(kind, x, z, o)
 		"thurs": return TrollThurs.new(kind, x, z, o)
+		"jutul": return TrollLean.new(kind, x, z, o)
 	return Troll.new(kind, x, z, o)
+
+## One of the friendly family, for Folk's list or anywhere a Soul's `fig` is wanted: who: stokk (the father), mosa (the mother, the least one on her hip), kvist (the young one), grastein (the old one), harung (a child).
+static func person(who: String) -> Fig:
+	var f := dress(Fig.beast("troll_" + who))
+	TrollFolk.new(f)
+	return f
 
 static func spawn(kind: String, x: float, z: float, o := {}) -> Foe:
 	return Beasts.make(kind, x, z, o)

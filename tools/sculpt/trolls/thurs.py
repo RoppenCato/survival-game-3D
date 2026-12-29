@@ -50,7 +50,7 @@ H.ell('neck', (0, -.36, -.06), (.18, .15, .20), .08); G.add('jaw', 'head', H.p((
 def slit(X, Y, Z): return np.maximum(np.maximum(np.abs(Y - mouth(X)) - .006, np.abs(X) - MW + .5 * np.maximum(0, .20 - Z)), .08 - Z)
 H.put(None, slit, (-.20, -.46, .08), (.20, -.22, .44), .008, 'cut'); H.ell(None, (0, -.300, .180), (.120, .050, .120), .012, mode='cut')
 EYES = [(1, (.094, -.006, .294), .0350), (-1, (-.092, .002, .292), .0365)]
-for sd, e, r in EYES: eye(H, G, sd, e, r, (16, -24) if sd > 0 else (20, -22), tilt=-14, k=.009, sock=1.85)
+for sd, e, r in EYES: eye(H, G, sd, e, r, (9, -24) if sd > 0 else (12, -22), tilt=-14, k=.009, sock=1.85)
 ear(H, G, 1, (.215, .030, -.03), (.80, -.50, -.45), (.50, -.10, .80), .40, .17, torn=.7); ear(H, G, -1, (-.215, .020, -.03), (-.88, -.30, -.50), (-.45, -.15, .80), .36, .18, torn=.25)
 for sd in (1, -1):
     x = lambda a, b, c: (a * sd, b, c)
@@ -79,15 +79,15 @@ def finish(name, q, g):
     q.a = ao(g, P, N, (.08, .2), (.5, .4), WHOLE); q.m = np.clip(.78 + .22 * plate, 0, 1) * (1 - .85 * sn); wet = (np.abs(inn[:, 1] - mouth(inn[:, 0])) < .05) * (inn[:, 2] > .02) * (np.abs(inn[:, 0]) < .18) * head; lip = wet * ss(.040, .010, np.abs(inn[:, 1] - mouth(inn[:, 0]))); q.c = lerp(q.c, hx('43303a') * (.55 + .6 * n2[:, None]), (lip * .7)[:, None])
     deep = (wet > 0) & (g.at(P) < .02) & (inn[:, 2] < .29) & (inn[:, 2] > .06) & (np.abs(inn[:, 1] + .30) < .07) & (np.abs(inn[:, 0]) < .13); q.c[deep] = hx('1c1016'); q.m = np.where(lip > .5, 3.0, q.m); q.normals(); q.n = unit(q.smooth_field(q.n, 1))
 h0 = H.p((0, -.05, .08)); vox = 2.0 if QUICK else 1.0
-regs = [('head', h0 - V(.52, .62, .44), h0 + V(.52, .44, .62), .0055 * vox, 30000)]
+regs = [('head', h0 - V(.52, .62, .44), h0 + V(.52, .44, .62), .0050 * vox, 42000)]
 for s, sd in SIDES: w = HANDS[s].p((0, .30, -.02)); regs.append(('hand' + s, w - V(.32, .42, .36), w + V(.32, .28, .38), .0062 * vox, 9000))
 for s, sd in SIDES: w = mir((.48, .14, .08), sd); regs.append(('foot' + s, w - V(.34, .18, .40), w + V(.34, .12, .52), .0080 * vox, 5500))
-regs.append(('body', (-1.4, -.05, -1.1), (1.4, 3.55, 1.1), .0120 * vox, 44000))
+regs.append(('body', (-1.4, -.05, -1.1), (1.4, 3.55, 1.1), .0120 * vox, 30000))
 SK = join(skin(C, regs, finish)); weigh(SK, C, G)
 EY = []; bits = nails_of(NAILS, G, hx('2e3238'), seed=2)
 for sd, e, r in EYES: EY.append(eyeball(H, G, sd, e, r * .99, (sd * .10, -.16, 1), 1.10, .22, ('7f8689', 'aebcbe', '05070a')))
 BONE, ROOT = hx('b9b096'), hx('5a4a3a')
-for bone, x, z, way, l, r, chip in [('jaw', .120, .300, (.20, 1, .20), .125, .024, .5), ('jaw', -.118, .300, (-.22, 1, .20), .170, .026, 0), ('jaw', -.060, .320, (.1, 1, .1), .050, .017, .4), ('jaw', .050, .322, (-.1, 1, .1), .044, .016, .8)]: t = tooth(H.p((x, mouth(x) - .034, z - .026)), H.d(way), H.d((.1 * x, 0, -.08)), l, r, ROOT, BONE, chip=chip); t.w = G.one(bone, len(t.p)); bits.append(t)
+for bone, x, z, way, l, r, chip in [('jaw', .120, .300, (.20, 1, .20), .125, .024, .5), ('jaw', -.118, .300, (-.22, 1, .20), .170, .026, 0), ('jaw', -.060, .320, (.1, 1, .1), .050, .017, .4), ('jaw', .050, .322, (-.1, 1, .1), .044, .016, .8)]: t = tooth(H.p((x, mouth(x) - .062, z - .052)), H.d(way), H.d((.1 * x, 0, -.08)), l, r, ROOT, BONE, chip=chip); t.w = G.one(bone, len(t.p)); bits.append(t)
 
 # ---------------------------------------------------------------- ice: it hangs where his breath and the thaw have run
 GEAR = []; R0 = np.random.RandomState(6); ICE, ICE2 = hx('9fc0d2'), hx('e4f0f4')
@@ -96,7 +96,7 @@ def icicle(at, l, r, on, way=(0, -1, 0)):
 def under(P0, n, seed, on, l0, l1, r0): 
     for i in range(n): u = i / max(1, n - 1); p = spline(np.array(P0), u); icicle(p + (R0.rand(3) - .5) * r0, l0 + (l1 - l0) * R0.rand() ** 1.5, r0 * (.5 + .7 * R0.rand()), on)
 under(H.p([(-.17, -.42, .20), (-.10, -.47, .28), (0, -.50, .32), (.10, -.47, .28), (.17, -.42, .20)]), 13, 1, 'jaw', .22, .62, .030); under(H.p([(-.12, -.49, .16), (0, -.53, .22), (.12, -.49, .16)]), 8, 2, 'jaw', .30, .75, .034)
-under(H.p([(-.24, .05, .22), (-.19, .07, .30)]), 3, 3, 'head', .05, .11, .012); under(H.p([(.17, .040, .33), (.23, .035, .24)]), 3, 4, 'head', .05, .13, .012); icicle(H.p((.010, -.385, .485)), .10, .014, 'head')
+icicle(H.p((.010, -.385, .485)), .10, .014, 'head')
 for s, sd in SIDES: under([mir((.86, 1.92, -.16), sd), mir((1.0, 1.88, -.14), sd), mir((1.10, 1.96, -.06), sd)], 5, 5, 'fore' + s, .10, .26, .024)
 
 # ---------------------------------------------------------------- the coat
@@ -118,19 +118,24 @@ T4 = fur(hd * (1 - face) * (inn[:, 1] > -.16), .048, out(.75, .5, -.20), lo(.50,
 beard = np.exp(-((ax_ - .215) / .06) ** 2) * ss(-.04, -.16, inn[:, 1]) * ss(-.14, .02, inn[:, 2]) * ss(.28, .18, inn[:, 2]) + ss(-.40, -.46, inn[:, 1]) * ss(.0, .10, inn[:, 2]) + .7 * ss(.060, .030, np.abs(inn[:, 1] - mouth(inn[:, 0]) - .035)) * (inn[:, 2] > .15) * ss(.085, .115, ax_); nose = np.exp(-(np.linalg.norm((inn - V(.01, -.22, .47)) / V(.12, .20, .13), axis=1)) ** 6)
 pale = lambda p, n: lerp(hue(p, n), WHITE * 1.08, .7); T5 = fur(np.clip(beard, 0, 1) * hd * (1 - nose), .030, out(.22, 1, .10), lo(.60, .50), .070, pale, 17, .10, fall=1.5, off=.014, lift=.22, curl=.12, seg=9, clump=.085)
 brow = np.exp(-((inn[:, 1] - .110) / .032) ** 2) * ss(.24, .20, ax_) * ss(.030, .050, ax_) * (inn[:, 2] > .22); fur(brow, .019, out(1.0, .15, .75), lo(.09, .05), .030, pale, 18, 0, fall=.5, off=.006, lift=.7, curl=.2)
-fur(ss(2.15, 2.3, y) * ss(2.62, 2.5, y) * ss(.42, .30, ax) * ss(.22, .34, z) * (1 - hd), .050, (0, -1, .1), lo(.40, .20), .08, hue, 19, .3, fall=1.2, off=.014, lift=.2)
+fur(ss(2.15, 2.3, y) * ss(2.62, 2.5, y) * ss(.42, .30, ax) * ss(.22, .34, z) * (1 - hd) * (inn[:, 2] < .10), .050, (0, -1, .1), lo(.40, .20), .08, hue, 19, .3, fall=1.2, off=.014, lift=.2)
 
+under_ = lambda p, n: hue(p, n) * .72
+fur(ss(2.30, 2.60, y) * ss(.30, .52, ax) * (1 - hd) * (1 - sno), .105, out(.45, .9, -.05), lo(.40, .16), .15, under_, 41, .3, fall=1.2, off=.012, lift=.22, curl=.10, seg=5)
+fur(ss(1.62, 1.95, y) * ss(-.02, -.20, z) * (1 - hd) * (1 - sno), .115, out(.12, 1, -.10), lo(.42, .16), .16, under_, 42, .3, fall=1.2, off=.011, lift=.20, curl=.10, seg=5)
+fur(ss(.80, .92, ax) * ss(1.30, 1.45, y) * ss(2.45, 2.2, y) * ss(-.7, .2, N[:, 0] * np.sign(x) - N[:, 2] * .6), .082, out(.10, 1, -.25), lo(.28, .12), .12, under_, 43, .25, fall=1.2, off=.010, lift=.22, seg=4)
 # what has caught in it and what has frozen there: beads of ice down a tuft and on its end, twigs across it
 def caught(h, ice, sticks, big=1.0):
     n = h.line.shape[1]; T = [t for t in R0.permutation(h.tufts) if h.line[t, -1, 1] < h.line[t, 0, 1] - .15]
     for j, t in enumerate(T[:ice + sticks]):
         L = h.line[t]; k = int(n * (.45 + .45 * R0.rand())); w = h.w[t * n * 3 + k * 3 + 1]; at = L[k]; way = unit(L[k] - L[k - 1])
         if j < ice:
-            b = big * (.013 + .012 * R0.rand()); l = b * (3 + 5 * R0.rand()); P_ = np.array([at - way * l * .45, at - way * l * .2, at + way * l * .1, at + way * l * .4, at + way * l * .75]); q = tube(P_, b * np.array([.25, .85, 1.0, .75, .10]), 7, 8, lambda t_, a: lerp(ICE, ICE2, (.35 + .65 * t_)[..., None] if np.ndim(t_) else .35 + .65 * t_), m=3)
+            b = big * (.0060 + .0055 * R0.rand()); q = None      # a string of small beads, grown together
+            for z in range(2 + int(3 * R0.rand())): e = at + way * b * (1.7 * z) + (R0.rand(3) - .5) * b * .5; a = ball(e, V(.9, 1.35, .9) * b * (1 - .13 * z) * (.8 + .4 * R0.rand()), lerp(ICE * .72, ICE2 * .86, R0.rand()), 7, R=frame(way, unit(R0.rand(3) - V(.5, .5, -.3)))); a.m[:] = 3; q = a if q is None else join([q, a])
         else:
-            u = unit(np.cross(way, unit(R0.rand(3) - .5)) + way * .3); l = big * (.09 + .11 * R0.rand()); bend = (R0.rand(3) - .5) * l * .35; q = tube(np.array([at - u * l, at + bend * .6, at + u * l]), .0062 * big * np.array([1, .85, .4]), 5, 6, hx('3b2f27'), m=1)
+            u = unit(np.cross(way, unit(R0.rand(3) - .5)) * .7 + way * .7); l = big * (.05 + .07 * R0.rand()); bend = (R0.rand(3) - .5) * l * .7; e = at + u * l; q = tube(np.array([at - u * l, at + bend * .5, e]), .0052 * big * np.array([1, .8, .35]), 5, 6, hx('3b2f27'), m=1); q = join([q, tube(np.array([at + bend * .4, at + u * l * .5 + bend + V(0, -.3, 0) * l]), .0036 * big * np.array([1, .3]), 4, 2, hx('3b2f27'), m=1)])
         q.w = np.repeat(w[None], len(q.p), 0); GEAR.append(q)
-caught(T1, 16, 9, 1.5); caught(T2, 8, 8, 1.6); caught(T3, 14, 5, 1.3); caught(T4, 9, 5, 1.0); caught(T5, 16, 2, 1.0)
+caught(T1, 26, 6, 1.5); caught(T2, 16, 6, 1.5); caught(T3, 24, 3, 1.3); caught(T4, 14, 3, 1.1); caught(T5, 34, 1, 1.1)
 
 # ---------------------------------------------------------------- his staff: a whole pine, stripped by the walking, its top still green
 K = Clay(); HR = HANDS['R']; ax0 = unit(V(.10, .06, 1)); up0 = unit(np.cross(np.cross(ax0, V(0, 1, 0)), ax0)); B_ = At(K, frame(ax0, up0), grip); R1 = np.random.RandomState(12)

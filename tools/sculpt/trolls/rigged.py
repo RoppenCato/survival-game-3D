@@ -9,6 +9,7 @@ A pose is a dict; what a key leaves out stays as in the key before:
   gL gR   the hand's turn against the forearm [yaw, pitch, roll]; gLw 1: against the world instead (0 to 1)      fL fR   the fingers: 0 as made, 1 shut, below 0 spread open
   pL pR   the ankle off its rest, in leg's lengths [out, up, forward]                   oL oR   the foot's turn [yaw out, pitch (heel up), roll]      tL tR   the toes' bend up
   qL qR   where the knee points [out, up, forward]
+  ta   the tail [yaw, pitch, roll], each joint a little more than the one before
   j jaw, l the upper lids (1 shut, below 0 wide open), er ears [fold back, droop], w the thing he holds, turned against the hand [yaw, pitch, roll]; W: the same against the world, as far as Ww (0 to 1) says: at rest it points straight ahead, pitch
   90 is down, -90 up, -150 back over his head, and the hand goes half way with it; two: how far his other hand is on it as well
 Between keys every number runs along a smooth curve that never shoots over; `fast`: 2 or so makes the way to that key gather speed (a blow), .5 makes it start fast and settle."""
@@ -35,7 +36,7 @@ def mixrot(a, b, u):
     return mat(unit(p + (q - p) * u))
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
-ZERO = dict(h=[0, 0, 0], hr=[0, 0, 0], c=[0, 0, 0], n=[0, 0, 0], hd=[0, 0, 0], j=[0], l=[0], er=[0, 0], w=[0, 0, 0], W=[0, 0, 0], Ww=[0], two=[0])
+ZERO = dict(h=[0, 0, 0], hr=[0, 0, 0], c=[0, 0, 0], n=[0, 0, 0], hd=[0, 0, 0], j=[0], l=[0], er=[0, 0], w=[0, 0, 0], W=[0, 0, 0], Ww=[0], two=[0], ta=[0, 0, 0])
 for s_ in 'LR': ZERO.update({'a' + s_: None, 'a' + s_ + 's': [0], 'e' + s_: [.35, -.3, -1], 'k' + s_: [0, 0], 'g' + s_: [0, 0, 0], 'g' + s_ + 'w': [0], 'f' + s_: [0], 'p' + s_: [0, 0, 0], 'o' + s_: [0, 0, 0], 't' + s_: [0], 'q' + s_: [.18, .1, 1]})
 
 class Body:
@@ -84,6 +85,8 @@ class Body:
                 n = 'th%d%s' % (z, k)
                 if n in I: put(n, R[s.par[I[n]]] @ s.about(s.thumb[k], (34 if c > 0 else 20) * c))
             t, q, o = 'thi' + k, 'shi' + k, 'foot' + k; i = I[t]; S = P[s.par[i]] + R[s.par[i]] @ (s.at[i] - s.at[s.par[i]]); T = s.at[I[o]] + off(p['p' + k], k) * s.leg; Ra, Rf, E, T2 = s.two(S, T, t, q, o, off(p['q' + k], k)); put(t, Ra); put(q, Rf); put(o, ypr(V(p['o' + k][0] * side[k], p['o' + k][1], p['o' + k][2] * side[k]))); put('toe' + k, R[I[o]] @ rx(-p['t' + k][0]))
+        for z in range(1, 6):      # a cow's tail
+            if 'tail%d' % z in I: put('tail%d' % z, R[s.par[I['tail%d' % z]]] @ ypr(p['ta'] * (.6 + .3 * z)))
         for i in range(N):
             if R[i] is None: put(s.names[i], R[s.par[i]])
         return R, P

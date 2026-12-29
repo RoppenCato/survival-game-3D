@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bsad5hvd7hx48"
+path="res://.godot/imported/troll_jutul.glb-3746fc910e3e6c64179d6e7f5a5d00d7.scn"
 
 [deps]
 
 source_file="res://models/troll_jutul.glb"
+dest_files=["res://.godot/imported/troll_jutul.glb-3746fc910e3e6c64179d6e7f5a5d00d7.scn"]
 
 [params]
 

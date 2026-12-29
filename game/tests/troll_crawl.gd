@@ -34,7 +34,7 @@ func _him(q: Dictionary) -> void:
 	h().place(Vector3(q.x, Cave.stands(q.x, q.z), q.z), 0.0)
 	h().v = Vector3.ZERO
 	h().shove = null
-	Fight.heal_to(9999.0)
+	Fight.heal_to(100.0)
 
 func _rock() -> void:
 	var lost := 0
@@ -114,11 +114,13 @@ func _drop() -> void:
 				if not hurt_: miss += 1
 				else: say("%d: %s at %.1f m, hp %.0f of %.0f, %s" % [i, b.st, b.d, Fight.hp(), was, b.last_n])
 				if b.open > 0.3: open_ += 1
+			elif b.last_n != "coil": tried -= 1      # it came along the floor
 			elif hurt_: hit += 1
+			else: say("%d: missed him who stood: %s at %.1f m, he %.1f from %.1f" % [i, b.st, b.d, h().p.y, b.p.y])
 			if i == 4 and not aside:
 				await secs(0.1)
 				main.shot("%s/drop.png" % out) if main.has_method("shot") else null
-	want(hit >= tried - 2, "comes down on him who stands: %d of %d" % [hit, tried])
+	want(tried > 4 and hit >= tried - 1, "comes down on him who stands: %d of %d" % [hit, tried])
 	want(asides > 3 and miss >= asides - 1 and open_ >= miss - 1, "misses him who steps aside: %d of %d, and lies open %d times" % [miss, asides, open_])
 
 func _shot() -> void:
