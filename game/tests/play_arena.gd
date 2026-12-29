@@ -17,7 +17,12 @@ func play() -> void:
 	if UI.is_open() == "": UI.open("arena")      # a bot shuts what stands open when it begins
 	await step(3)
 	want(Arena.here and UI.is_open() == "arena" and not Play.keep, "the ring, and its board; nothing is kept")
+	want(UI.it.panels.arena._tiles.all(func(b: Button) -> bool: return not b.get_meta("leaf") in ["foes", "trolls"] or b.get_child(0).texture != null), "each of them has his picture")
 	await pic("board")
+	await press_on("Trolls")
+	await step(3)
+	await pic("board_trolls")
+	await press_on("The others")
 	var p: UiArena = UI.it.panels.arena
 	await press_on("Two and a bow")
 	want(Arena.O.who == {"sword": 1, "axeman": 1, "archer": 1}, "three men: %s" % Arena.O.who)

@@ -54,11 +54,13 @@ func _over() -> void:
 	if leg == 2:
 		want(quest("south") == "open", "the crossing is his quest: %s" % quest("south"))
 		await pic("home", {"dist": 6.0, "pitch": 0.15})
+		for id in ["sven", "gro", "dunstan"]: Hird._kept()[id] = {"n": Hird.all().size() + 1, "day": 25}      # three of his go with him
 		await _sail_to(Vector2(0, 1))
 		return
 	want(Waters.now == "south" and Play.S.aboard == 3, "he comes out of the mist in %s" % Waters.now)
 	await secs(4.0)
 	await pic("out_of_mist", {"dist": 12.0, "pitch": 0.12})
+	want(Hird.all().size() == 3 and Hird.figs.size() == 3, "his three are aboard on this side too: %d, %d seen" % [Hird.all().size(), Hird.figs.size()])
 	# up to the quay under his own sail
 	main.hands.k.w = 1.0
 	var t := 0.0
