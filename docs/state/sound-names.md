@@ -66,7 +66,7 @@ No music of its own in a fight (Robin).
 
 ## Places (Vern, Roy, Bruce, Keith)
 
-**`Ears.spot(what, where, wide)`** once for each when the place is made; day, night, distance and all that is heard now and then in it follow by themselves. `Ears.forget()` when another water is loaded. What: `harbour`, `market`, `street`, `inn`, `church`, `castle`, `smithy`, `field`,
+**`Ears.spot(what, where, wide)`** once for each when the place is made (or `p.sound(what, x, z, wide)` in the maker of waters, which needs nothing more); day, night, distance and all that is heard now and then in it follow by themselves. `Ears.forget()` when another water is loaded. What: `harbour`, `market`, `street`, `inn`, `church`, `castle`, `smithy`, `field`,
 `orchard`, `pond` in the south; `skuggaby`, `warm` (a warm room in the snow), `snowfield`, `fjord`, `trollcave` in the north. `wide` is the radius in metres within which he is in it (a market 18, a street every 40 m with 25, the snowfield 150).
 
 **`Snd.region = "south"`** (or `"north"`, `"home"`) when a water is loaded: its land, sea, villages, nights and caves have music of their own. A place whose `role` is `"city"` in `Village.places` has the city's; `town`, `village`, `farm`, `post` the village's.

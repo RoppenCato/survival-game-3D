@@ -71,8 +71,16 @@ static func forget() -> void:
 	spots.clear()
 	for n: String in _sounding: Snd.bed(n, 0.0)
 	_sounding.clear()
+	_laid = false
+
+## The places a water names itself (`spots` in its home.json: what, x, y, z, how wide; `p.sound(...)` in tools/world/water.py) are laid once.
+static var _laid := false
+static func _own() -> void:
+	_laid = true
+	for q: Array in Data.home().get("spots", []): spot(q[0], Vector3(q[1], q[2], q[3]), q[4])
 
 static func _spots(p: Vector3) -> void:
+	if not _laid: _own()
 	var want := {}
 	var where := {}
 	var dark := smoothstep(0.35, 0.75, Sky3.now.night as float)

@@ -7,7 +7,7 @@ extends "res://tests/play1.gd"
 const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "critters", "storm", "rite", "layers", "places", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
 
 ## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
-const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8}      # a blow is several at once, and each of three wolves gives its warning
+const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8, "rat": 14}      # a blow is several at once, each of three wolves gives its warning, and two rats may run at once
 
 var from := 0.0
 var scene := ""
@@ -398,8 +398,8 @@ func _storm() -> void:
 
 func _rite() -> void:
 	await begin()
-	await _blot()
-	await heard(["talk", "torch_on", "drum", "lur", "drip|blood_run", "stone_rise", "rune_fill", "rite_rise", "bolt", "stone_shatter", "crowd_breath", "rite_voice"], [], [])
+	await _blot()      # (in the village the bowls burn already and the lightning writes the stone: torch_on and rune_fill are heard at his own altar only)
+	await heard(["talk", "drum", "lur", "drip|blood_run", "stone_rise", "rite_rise", "bolt", "stone_shatter", "crowd_breath", "rite_voice"], [], [])
 
 ## The rite's music as the game holds it: it grows with k, one after another; it is gone at once at the stillness, with the wind and the birds; no song comes into it; left alone it goes by itself.
 func _layers() -> void:
@@ -454,6 +454,12 @@ func _places() -> void:
 			if bed != "" and Snd.it.on_now.get(bed, 0.0) < 0.02: say("!! places: %s at %.0f: no %s (%s)" % [what, t, bed, str(Snd.it.on_now.get(bed, 0.0))])
 			Ears.forget()
 			await secs(1.0)
+	Data.home().spots = [["inn", h().p.x, h().p.y, h().p.z, 20.0]]      # what a water names itself is laid without being asked
+	Ears.forget()
+	await secs(1.5)
+	if Ears.spots.size() != 1: say("!! places: a water's own places are not laid")
+	Data.home().erase("spots")
+	Ears.forget()
 	await _hour(11.97)
 	Snd.log.clear()
 	Ears.spot("church", h().p + Vector3(60, 0, 0), 12.0)
