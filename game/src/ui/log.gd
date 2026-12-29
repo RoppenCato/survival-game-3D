@@ -19,6 +19,7 @@ static func page(id: String) -> Dictionary:
 		p = {"title": q.title, "text": q.line, "goals": _goals(q), "done": Quests._state(id) == "done", "giver": "Arnor" if q.get("from") == "arnor" else Quests.NAMES.get(q.get("from"), ""),
 			"place": Text.file("ui").get("place." + PLACE.get(q.get("from"), ""), "")}
 		if p.done: p.after = q.get("more", "")
+		p.gifts = Quests.gifts(q)
 	for k: Array in [["title", ""], ["text", ""], ["goals", []], ["gifts", []], ["giver", ""], ["place", ""], ["small", false], ["done", false], ["after", ""]]: if not p.has(k[0]): p[k[0]] = k[1]
 	return p
 
@@ -168,12 +169,19 @@ static func paint(c: Control, r: Rect2, id: String) -> void:
 		y = _head(c, "What you get" if not p.done else "What you got", x, y, end)
 		var i := 0
 		for g: Dictionary in p.gifts:
+			if not g.has("it"): continue
 			var b := Rect2(x + (i % 2) * (end - x) / 2.0, y + (i / 2) * 64.0, 56.0, 56.0)
 			UiLook.nine(c, "slot", b)
 			UiLook.draw_icon(c, g.it, b.get_center(), 45.0)
 			if int(g.get("n", 1)) > 1: UiLook.write(c, str(int(g.n)), b.end - Vector2(5, 6), 18, UiLook.BRIGHT, UiLook.bold, 1.0, 2.0)
 			UiLook.write(c, Play.ITEM[g.it].n, Vector2(b.end.x + 11.0, b.get_center().y + 6.0), 19, UiLook.INK, UiLook.medium)
 			i += 1
+		y += ((i + 1) / 2) * 64.0
+		for g: Dictionary in p.gifts:
+			if g.has("it"): continue
+			c.draw_colored_polygon(PackedVector2Array([Vector2(x + 10, y + 8), Vector2(x + 16, y + 14), Vector2(x + 10, y + 20), Vector2(x + 4, y + 14)]), UiLook.RUBRIC)
+			UiLook.write(c, g.t, Vector2(x + 32.0, y + 21.0), 20, UiLook.INK, UiLook.medium)
+			y += 30.0
 	if p.done: UiLook.put(c, "seal", Vector2(r.end.x - 74.0, r.end.y - 62.0), 1.7, -0.12)
 
 static func _hints(id: String) -> Array:

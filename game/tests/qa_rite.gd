@@ -29,8 +29,7 @@ func _afresh() -> void:
 	if Fight.carrying(): Fight.set_down()
 	Fight.calm(true)
 	for b in Beasts.list.duplicate(): if b.once and b != Ch1.old_man(): Beasts.gone(b)
-	Runes._rite = {}
-	main.storm(0.0)
+	Rite.stop()
 	Build.clear()
 	Play.S = Play.fresh()
 	Play.S.q = "done"
@@ -75,11 +74,11 @@ func _begin() -> void:
 	await _offer()
 	if not await use("Hold the blót"): say("!! no blót to hold: " + label())
 	await secs(11.0)
-	want(Runes.riting() and Runes._rite.up.size() == 3, "three stones stand: %s" % [Runes._rite.get("up", []).map(func(q): return q[0])])
+	want(Runes.riting() and Rite.up.size() == 3, "three stones stand: %s" % [Rite.up.map(func(q): return q.id)])
 
 func _take_one() -> bool:
-	var q: Array = Runes._rite.up[Runes._rite.up.size() - 1]
-	await tp(q[2].x + 0.6, q[2].z + 1.2, q[2].x, q[2].z)
+	var q: Rite.Stone = Rite.up[Rite.up.size() - 1]
+	await tp(q.at.x + 0.6, q.at.z + 1.2, q.at.x, q.at.z)
 	var ok := await use("Take ")
 	if not ok: say("!! nothing to take but " + label())
 	return ok
@@ -131,8 +130,8 @@ func _away() -> void:
 
 func _struck() -> void:
 	await _begin()
-	var q: Array = Runes._rite.up[0]
-	await tp(q[2].x + 0.6, q[2].z + 1.2, q[2].x, q[2].z)
+	var q: Rite.Stone = Rite.up[0]
+	await tp(q.at.x + 0.6, q.at.z + 1.2, q.at.x, q.at.z)
 	var w := Beasts.make("wolf", h().p.x + 1.0, h().p.z + 1.0, {"once": true})
 	w.dummy = true
 	await use("Take ")
@@ -162,7 +161,7 @@ func _year() -> void:
 		await _offer()
 		if not await use("Hold the blót"): say("!! no blót to hold: " + label())
 		await secs(11.0)
-		if Runes._rite.get("up", []).is_empty():
+		if Rite.up.is_empty():
 			say("!! no stones in the %s's blót" % s)
 			return
 		await _take_one()

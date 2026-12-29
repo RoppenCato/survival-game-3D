@@ -463,5 +463,778 @@
     "The jarl in the south has a town with walls taller than a mast.",
     "Down south there are roads between the towns. Roads!",
     "The southern jarl's hall has glass in it. To look through."
+  ],
+  "line.south.greeting": [
+    "You're new. New people pay for their own beer.",
+    "Mind the step. Everybody does, after the first time.",
+    "From the north, are you? It's the boots.",
+    "If you're selling, no. If you're buying, my cousin.",
+    "Fine day. The jarl will be taking the credit.",
+    "Lost? Up is the jarl. Down is the fish."
+  ],
+  "line.south.roles": [
+    "(cooper) A barrel is only wood that has been talked to.",
+    "(cooper) Everything the jarl owns came here inside one of mine.",
+    "(fishwife) Fresh this morning! Which morning, he asks. Go on with you.",
+    "(fishwife) Look it in the eye. If it looks back, buy it.",
+    "(beggar) A coin for a skipper? I'd owe you a berth.",
+    "(beggar) The sea took three ships off me. I'd still say good morning to it.",
+    "(baker) Up before the bell, asleep before the beer. That's bread.",
+    "(baker) It's not burnt. It's Overgate they bake pale for.",
+    "(tanner) You get used to the smell. Other people don't.",
+    "(tanner) They've moved me downwind twice. The wind followed.",
+    "(washerwoman) I've had the jarl's shirts in here. He sweats like anybody.",
+    "(washerwoman) Blood? Cold water. Don't tell me whose.",
+    "(carter) Uphill full, downhill empty. One day I'd like it the other way.",
+    "(carter) The ox knows the way. I'm here for the shouting.",
+    "(potter) If you break it, it's yours. If it breaks by itself, it's Knut's.",
+    "(potter) Clay's honest. You see at once if you've lied to it.",
+    "(brewer) Three days, and it's beer. Two, and it's a lesson.",
+    "(brewer) Don't sniff it. It's for drinking.",
+    "(dyer) Woad. It comes off in a week. So do the customers.",
+    "(dyer) Red costs. That's why everybody in Overgate is so red.",
+    "(combmaker) Antler, not bone. Bone gives up halfway through a beard.",
+    "(combmaker) You could do with one. I say it as a friend.",
+    "(mason) They say giants built it. Then giants didn't know about drains.",
+    "(mason) Stand here long enough and you hear it settle. Don't stand there.",
+    "(midwife) Half of this street came out shouting at me. The rest still do.",
+    "(midwife) Hot water, and everybody's uncle out of the room.",
+    "(bellringer) What? … You'll have to speak up. It's the bell.",
+    "(bellringer) Six times a day. I ring in my sleep. Ask my wife.",
+    "(captain) Nobody has ever taken this wall. Nobody has ever tried. I count that.",
+    "(captain) Keep it sheathed, and we'll never have to meet.",
+    "(farmer) Heavy soil, light purse. It'll be the other way one year.",
+    "(farmer) We pay the jarl. It's cheaper than not paying him. So far.",
+    "(weaver) My mother wove for the old lord. The new one wears it out faster.",
+    "(weaver) The city wants it by Friday. The sheep don't know what that is.",
+    "(fisher) Herring don't care who's jarl.",
+    "(fisher) A good catch today. Don't tell the man with the tally stick.",
+    "(shipwright) She's not crooked. She's got an opinion.",
+    "(shipwright) I can hear a bad plank from here. Is that your ship?",
+    "(tarburner) Nobody comes here by mistake. The nose turns them round.",
+    "(tarburner) Slow fire, thick smoke. That's my whole day, and I like it."
+  ],
+  "line.south.night": [
+    "Go to bed, stranger. The beer's gone.",
+    "Who's that? … Oh. Good night, then.",
+    "The bell's rung. Decent people are asleep, and here we both are."
+  ],
+  "line.south.raids": [
+    "They hit {place}, did you hear? Well, that's what comes of not paying.",
+    "Somebody emptied {place}. They heard the jarl laugh all the way down here.",
+    "My sister lives near {place}. She has started sleeping in her shoes."
+  ],
+  "line.south.known": [
+    "That's the one. Don't point.",
+    "You're the one from {place}. … I never said that.",
+    "Are you shopping today, or taking?"
+  ],
+  "line.gate.city": [
+    "(night) Gate's shut till the bell. Sleep in your boat, like everybody else.",
+    "(men) You, yes. That lot, no. They can count the seagulls.",
+    "(armed) Steel in the sheath, and leave it there. That's all I ask of anyone.",
+    "(peace) In you go. Straight up for the jarl, left for the beer.",
+    "(peace) Twenty years I've stood here. You're the tallest today.",
+    "(peace) Mind the cart. Mind the other cart."
+  ],
+  "line.gate.drawn": [
+    "Put that away.",
+    "Put it away. I'll not ask nicely twice, and this was nicely."
+  ],
+  "line.gate.broken": [
+    "You've some nerve. Out. Out!",
+    "Not you. Not after that. The jarl wants a word, and I'd not go."
+  ],
+  "line.onund.terms": [
+    "A new face, and no tribute. That's rare. Sit. … No, that one's mine.",
+    "The small islands have stopped paying me. I'm told they sleep well.",
+    "If somebody woke them, I'd be the last to hear of it. You understand me?"
+  ],
+  "line.onund.wait": [
+    "Still here? The sea's that way. So are they.",
+    "Skarvik has a silver spoon. One. It's all they talk about.",
+    "I've a hundred spears and I'm not lifting one of them. Think about why."
+  ],
+  "line.onund.after": [
+    "Dreadful news from the islands. I haven't laughed so much since the harvest.",
+    "Keep what you took. All I want is that they know whom they didn't pay.",
+    "But you went alone? Get yourself some men. A chest has two handles."
+  ],
+  "line.onund.again": [
+    "Again? The poor souls. Have some more beer.",
+    "They've sent me a letter. They'd like to be protected. Now they'd like it!",
+    "Two of them have paid. I'm almost sorry. Leave those two be for a while."
+  ],
+  "line.onund.hemming": [
+    "Hemming on Vestrey has had a high seat made. With lions on it.",
+    "I can't go myself. A jarl who storms a wall ought to win.",
+    "You, on the other hand, nobody knows. Take what you like. Leave him the chair."
+  ],
+  "line.onund.hemming-done": [
+    "He has sent me a barrel of silver and a very short letter.",
+    "And you left the chair! I'd give a ship to see him sit in it."
+  ],
+  "line.onund.night": [
+    "Arnor. The smith. So he was the one Ormr left alive.",
+    "I held the second ship. I never went up to the house. It isn't better for that.",
+    "These lay on the shore, after. Take them. I never found a place to put them."
+  ],
+  "line.onund.talk": [
+    "Both gods hear me, friend. One of them is bound to be listening.",
+    "Ormr gave me a town so that I'd stop asking for silver. Clever man.",
+    "Peace is dear. War is dearer. Other people's war is quite cheap.",
+    "Everybody here would like my chair. Nobody asks how it is to sit in."
+  ],
+  "line.onund.broken": [
+    "In my town. Under my roof. I'd thought better of you, and told people so.",
+    "Pay for it, and we'll say you were drunk. You were drunk, weren't you?"
+  ],
+  "line.eadgyth.talk": [
+    "My first husband built this hall. My second one hung things on it.",
+    "Onund has the chair. I have the keys. Ask yourself which opens anything.",
+    "You've been to the islands, I hear. Wipe your boots."
+  ],
+  "line.osric.greet": [
+    "Come in, come in. You needn't believe anything to have soup.",
+    "Peace on you. You look as if you could use a bowl of it."
+  ],
+  "line.osric.bell": [
+    "I've had a bell cast for the north. They have none at all, poor people!",
+    "Take it to Skuggaby, would you? I'm told it's very dark there."
+  ],
+  "line.osric.bell-done": [
+    "Lamps? … Well. The Lord did say something about light.",
+    "Did they weep when they heard it? … Never heard it. I see."
+  ],
+  "line.osric.talk": [
+    "I'll baptise you for nothing. The shirt's yours to keep, too.",
+    "Onund wears a cross with a hammer on the back. I look at the front.",
+    "They fear God in Overgate, and the tanner in Undergate."
+  ],
+  "line.gyda.greet": [
+    "Bench is free, beer isn't.",
+    "If you're looking for Sven, he isn't here. Get out from under there, Sven.",
+    "You look like news. Sit where I can hear you."
+  ],
+  "line.gyda.talk": [
+    "Nobody ever paid me in full. That's how I know they'll be back.",
+    "The oar over the door? Came in one winter by itself. I never asked.",
+    "Fight outside. Fall down outside. Everything else you can do in here."
+  ],
+  "line.trade.greet": [
+    "(skjalm) Something sharp? Everything's sharp. It's only a matter of how long.",
+    "(skjalm) I sold one like it to the man you're going to meet.",
+    "(estrid) Oh dear. Did you sleep in that? In a wood?",
+    "(estrid) Turn round. … Yes. We can save the shoes.",
+    "(bodil) Try this. No, a small bit. That was not a small bit.",
+    "(bodil) It's all fresh. That one's a cheese, it's meant to.",
+    "(eadric) You again! With silver this time?",
+    "(eadric) Tongs, bellows, a good anvil. All you need now is a smith.",
+    "(palne) Rope? You'll want it long. They all go down in the end.",
+    "(palne) Rivets. A man can never have too many, and afterwards it's too late.",
+    "(oddny) I sell for the trolls. The price is the price. They don't know the other thing.",
+    "(oddny) They'd like something from the sun side. Have you anything that grew?"
+  ],
+  "line.trade.buy": [
+    "A good choice. I'd have said so about the other one too.",
+    "Yours. Don't bring it back.",
+    "Silver's good. Mind how you go."
+  ],
+  "line.trade.sell": [
+    "I'll take it. I won't ask.",
+    "Hm. I've seen worse. I've sold worse.",
+    "It's worth more than that. That's why I'm buying."
+  ],
+  "line.trade.poor": [
+    "That's a fine smile. It's silver I need.",
+    "Come back when you jingle.",
+    "I'd give it to you. I'd be dead by winter, but I'd give it to you."
+  ],
+  "line.trade.full": [
+    "And where will you put it? In your hat?",
+    "Your bag's full. I'm patient. Up to a point."
+  ],
+  "line.trade.bye": [
+    "Tell others. Not where you got the silver, though.",
+    "Safe road. Or sea. Whichever hates you less.",
+    "Come again. Bring the purse."
+  ],
+  "line.alfric.ships": [
+    "Three ships I had. The first lies off Skarvey. The second lies on the first.",
+    "The third went north, with twenty men and my wife's brother.",
+    "I don't miss him. But I'd like to know."
+  ],
+  "line.alfric.wait": [
+    "North, she went. She was the pretty one.",
+    "People say ice. I say she's only late."
+  ],
+  "line.alfric.told": [
+    "In the ice. Upright? … Upright. That's how I built her.",
+    "One man lived? Then feed him. He'll be hungry, that crew always was."
+  ],
+  "line.rane.yard": [
+    "That's a nice little boat you came in. Did you make it yourself? I can tell.",
+    "Want a real one? You'll need a yard. A shore, a slip, a roof over it.",
+    "And patience. If you've none, buy some rope and start with that."
+  ],
+  "line.rane.launched": [
+    "Hm.",
+    "Hm. … She's straight. I didn't want to say so."
+  ],
+  "line.skuggaby.greeting": [
+    "Watch your head. No, you're fine. It's a habit.",
+    "Come under the roof. It's only polite.",
+    "You've brought the cold in with you. Never mind, there's more.",
+    "If somebody large comes up behind you, just move over. They don't mind.",
+    "Noon already? I'd not have known. I never do.",
+    "You blink a lot. That goes over."
+  ],
+  "line.skuggaby.roles": [
+    "(brewer) That's the small vat. The big one you could row across.",
+    "(brewer) Stokk says it's good beer. He has said it once, in nine years.",
+    "(guide) Follow the poles. If there's a pole you don't remember, go round it.",
+    "(guide) That one's a hill. That one's a hill. That one we don't know yet.",
+    "(roofer) Everybody looks at the lamps. Nobody looks at the roof. Good.",
+    "(roofer) I've never hit a nail wrong. Somebody would've died.",
+    "(lampman) When I get to the end, I begin. It's restful.",
+    "(lampman) If a lamp goes out by itself, walk. If two go out, don't walk.",
+    "(smith) Copper sings when it's right. I can't sing, so I listen.",
+    "(smith) They bring it to me in their hands. Lumps the size of your head.",
+    "(cook) It's only porridge. There's just a lot of it.",
+    "(cook) Butter in the middle. If there's no butter in the middle, you'll hear of it.",
+    "(furrier) You're cold on the left. Bad seam. Who did that to you?",
+    "(furrier) I've sewn for Mosa. We used the sail.",
+    "(fisher) Hm.",
+    "(fisher) Ice is thick. Today.",
+    "(merchant) They pay to the last grain. You'll come to miss that elsewhere.",
+    "(merchant) My father sold them a comb once. They're still using it."
+  ],
+  "line.skuggaby.struck": [
+    "You lifted a hand to one of them. Put it down. Slowly.",
+    "There's one law here. It's not a long one.",
+    "Leave now. They won't touch you. That's more than you did."
+  ],
+  "line.skuggaby.crawlers": [
+    "Crawlers? No. Nobody grieves for those. Not even their mothers.",
+    "You went down there in the dark, by yourself? … Sit by the fire a while."
+  ],
+  "line.skuggaby.lodger-dead": [
+    "It's quiet below. I'd forgotten that it could be.",
+    "Bergljot has made you a bowl. An ordinary one. You'll manage."
+  ],
+  "line.skuggaby.hill-dead": [
+    "The hill's stopped. We can all count again.",
+    "They say you brought down the Hill. With what?"
+  ],
+  "line.grima.pact": [
+    "You've come far. You'll have seen my neighbours. Don't stare, they're shy.",
+    "One law here. Nobody strikes a troll. No troll strikes us.",
+    "Mosa has some trouble with the old one. Go in to her. Wipe your feet."
+  ],
+  "line.grima.wait": [
+    "The Warm Hall's through there, where the big door is. The other big door.",
+    "She won't bite. She'd have to bend down."
+  ],
+  "line.grima.hill": [
+    "There's a hill on Rimfonn that wasn't there last spring. It gets up at night.",
+    "No pact with that one. It's too old to have heard of us.",
+    "It's coming nearer the town. I'd like it to stop."
+  ],
+  "line.grima.hill-done": [
+    "So it was only tired, after all these years. Let it be a hill now.",
+    "Come and eat. There's a place for you, here on the low side of the table."
+  ],
+  "line.grima.bell": [
+    "A bell. Here. … He means well, that priest. That's what frightens me.",
+    "Did it ring on the way? No? Then we've all been lucky. Give it to Ulfhild."
+  ],
+  "line.grima.talk": [
+    "I was nine. It was small and cold, and the sun was coming. What would you do?",
+    "She told me her name that day. No. I've never told anyone.",
+    "My mother went out to talk to hers. They talked all night, about us mostly.",
+    "People ask if I'm not afraid. Of whom? They're the only ones who pay on time."
+  ],
+  "line.mosa.need": [
+    "Small one. Come. Not there, that is Kvist.",
+    "Old one does not eat. Two moons. Many moons.",
+    "He says: red. He says: sweet. From the sun side. We cannot go there."
+  ],
+  "line.mosa.wait": [
+    "Red. Sweet. He says it again.",
+    "He sleeps. He says it in the sleep."
+  ],
+  "line.mosa.apple": [
+    "It is small. … It is the one.",
+    "Old one ate. Old one laughed. Dust came down.",
+    "We owe. We do not owe long. Here is copper."
+  ],
+  "line.mosa.lodger": [
+    "One came. He lives below. He takes, he breaks, he does not pay.",
+    "Troll does not strike troll. Man does not strike troll. That is the law.",
+    "He made no law with you. You may strike."
+  ],
+  "line.mosa.lodger-wait": [
+    "He is below still. He eats what is ours.",
+    "Take fire. He does not like to see himself."
+  ],
+  "line.mosa.paid": [
+    "No sound below. We listened. One night, two nights, three nights.",
+    "One. Two. Three. Many. That is the copper. Count it with us.",
+    "You eat here now. When you are hungry. When you are old."
+  ],
+  "line.mosa.talk": [
+    "Grima had one coat. I was under it.",
+    "Your nights are short. How do you finish anything?",
+    "Kvist asks why you are so small. I said: they stop.",
+    "You came by the sun side. Does it hurt?"
+  ],
+  "line.stokk.talk": [
+    "Hm. Heavy?",
+    "I carry. Where?",
+    "This is a good door. I made it. I go through it.",
+    "Good beer."
+  ],
+  "line.kvist.talk": [
+    "What is that? What is that? Is it food?",
+    "Are you done growing? All of you?",
+    "Does the sun have a mother?",
+    "I saw a bird. It was very quick, and then it was not there.",
+    "I can count. One. Two. Three. Many. Many. Many."
+  ],
+  "line.grastein.talk": [
+    "You were taller. No. That was another. He is dead, he is under the church.",
+    "I knew this mountain when it was sharp.",
+    "Somebody walks below. He is older than I. I do not call him.",
+    "Sit. In a winter or two I will remember what I was going to say."
+  ],
+  "line.tussar.dark": [
+    "Your fire is loud, small one.",
+    "Go up. It is late for you.",
+    "We heard you come. We heard you yesterday."
+  ],
+  "line.cave.north": [
+    "Green water down the wall, and red where it has been scratched.",
+    "Something came up this way, over and over. On its hands.",
+    "The third stair. The steps are as high as my chest, and worn in the middle.",
+    "A torch, pinched out. Not burnt down. Pinched."
+  ],
+  "line.cave.neighbour": [
+    "The lamps sway, and there's no wind.",
+    "Far down something put its foot on the ground. And then the other."
+  ],
+  "line.vrakey.seen": [
+    "She stands upright in the ice, as if somebody were still steering.",
+    "Twenty names cut in the rail. One of them has cut his twice."
+  ],
+  "line.vardey.seen": [
+    "A cairn, as high as a man. No snow on it. There's snow on everything else."
+  ],
+  "line.hill.seen": [
+    "That hill has knees.",
+    "The hill got up."
+  ],
+  "rumour.hill": [
+    "Snaefrid counts the hills each evening. Last night she counted twice.",
+    "Don't build on a hill that wasn't there last spring.",
+    "If the ice cracks in a line, one, and then one, get off the lake."
+  ],
+  "rumour.vardey.cairn": [
+    "There's a cairn on Vardey. We didn't build it, and they didn't either.",
+    "Stokk rowed out to Vardey once. He came back and wouldn't talk. He never talks."
+  ],
+  "rumour.crawlers": [
+    "The ones that walk you can hear. Listen for the ones that crawl.",
+    "Look up, down there. Everybody forgets to look up."
+  ],
+  "rumour.jutul": [
+    "If it talks to you, answer. If it offers you a bargain, hear it twice.",
+    "Your torch goes out and there's no wind? Say good evening. It does no harm."
+  ],
+  "rumour.king": [
+    "Ask a troll who's king under the mountain, and it goes quiet.",
+    "Kvist asked once who lives at the bottom. Mosa put her hand over his mouth.",
+    "There's a chair down there, they say. Nobody has said how big."
+  ],
+  "rumour.wends": [
+    "A white horse on a beach in the east. They're asking it if they should come.",
+    "Right foot first, bar the door. Left foot, sleep. That's the Wends for you.",
+    "Why did the islands stop paying? He was to keep the Wends off. He didn't."
+  ],
+  "rumour.ormr.south": [
+    "Onund rowed for Ormr once. Ask him about it when he's had three cups. Not four.",
+    "Ormr has never asked for the town back. That's what keeps the jarl awake."
+  ],
+  "rumour.skarvik": [
+    "Skarvik? One silver spoon between them. They hide it in the eel barrel.",
+    "They sleep like the dead in Skarvik. It's the eel."
+  ],
+  "rumour.alderholt": [
+    "Wulfrun at Alderholt keeps her silver under the dogs.",
+    "The smokehouse at Alderholt stands by itself. I only mention it."
+  ],
+  "rumour.kirkholm": [
+    "Father Cenred never locks the church. There's a cellar, too. He'd show you.",
+    "Take from Kirkholm, and see how you sleep. I tried it. Badly."
+  ],
+  "rumour.havrestad": [
+    "Havrestad has set a watch since they stopped paying. Two men and a horn.",
+    "All the tribute they never sent is in the storehouse. Where else?"
+  ],
+  "rumour.torgnes": [
+    "Frode at Torgnes keeps the jarl's tenth in his own cellar. For safety, he says.",
+    "Torgnes locks its gate at dusk. The fence behind it only goes nearly round."
+  ],
+  "rumour.vesterborg": [
+    "There's a water gate at Vesterborg. The fish go in by it.",
+    "Hemming's men are paid by the month, and it's been two."
+  ],
+  "line.raid.peace": [
+    "(tyge) Eel? … No? Then what do you want?",
+    "(wulfrun) The dogs like you. They like everybody, until I whistle.",
+    "(cenred) You're welcome here. Have you eaten?",
+    "(asser) If you're from the jarl, there's nothing. If you're not, there's beer.",
+    "(frode) A tenth for the jarl, friend. I send it on. Mostly.",
+    "(hemming) You may bow. People do, here."
+  ],
+  "line.raid.guard": [
+    "Evening. Going anywhere?",
+    "There's nothing here for you. There's little enough for us.",
+    "I've seen your ship. I've counted the shields on her.",
+    "Walk on, friend. Slowly."
+  ],
+  "line.raid.hear": [
+    "What was that?",
+    "The dog again. … We've no dog.",
+    "Who's there?",
+    "Did you hear that? No, listen."
+  ],
+  "line.raid.look": [
+    "Come out. I won't hurt you. He might.",
+    "I know there's somebody. I can smell the sea on you.",
+    "Bring a light over here!"
+  ],
+  "line.raid.gone": [
+    "Nothing. A cat, then.",
+    "I'm getting old. I hear raiders in the porridge.",
+    "Nobody. Go back to sleep."
+  ],
+  "line.raid.seen": [
+    "You there! Stand still!",
+    "That's not one of ours!",
+    "Raiders! Down by the houses!"
+  ],
+  "line.raid.alarm": [
+    "Up! Up, all of you! Raiders!",
+    "To the hall! Take what's sharp!",
+    "They've come! Wake the smith!",
+    "Raiders on the shore! Up!"
+  ],
+  "line.raid.body": [
+    "{dead}? … {dead}! Up, all of you!",
+    "He's cold. Somebody's been here. Up! Up!"
+  ],
+  "line.raid.thief": [
+    "Thief! That's my mother's!",
+    "Put it down! That's our winter!",
+    "Thief! He's got the chest!"
+  ],
+  "line.raid.fight": [
+    "This is my door!",
+    "Come on, then!",
+    "Hold them here!",
+    "There aren't so many of them!"
+  ],
+  "line.raid.afraid": [
+    "There are too many!",
+    "Back! Back to the hall!",
+    "I'm a farmer! I'm only a farmer!"
+  ],
+  "line.raid.yield": [
+    "Enough. I yield.",
+    "I've put it down. Look, it's down.",
+    "Don't. I've children. You can count them."
+  ],
+  "line.raid.spared": [
+    "You could have. … I'll remember that you didn't.",
+    "I'll tell them you let me go. They won't believe it."
+  ],
+  "line.raid.beg": [
+    "Take it. Take all of it.",
+    "Not the children.",
+    "There's nothing more. There never was much.",
+    "Leave us the cow. Please. Only the cow."
+  ],
+  "line.raid.inside": [
+    "Go away! There's nobody in here!",
+    "We've nothing! And the door's barred!",
+    "Hush. Hush now. They'll go by."
+  ],
+  "line.raid.flee": [
+    "To the woods! Leave it!",
+    "Run! Don't look, run!",
+    "Take the little one! I've got the old one!"
+  ],
+  "line.raid.fire": [
+    "Water! Bring water!",
+    "The roof! It's in the roof!",
+    "Leave the spear and take a bucket!"
+  ],
+  "line.raid.chest": [
+    "He's dropped it! Get it inside!",
+    "Ours again, that."
+  ],
+  "line.raid.thrall": [
+    "Cut it. Quick. I'll row, I'll dig, I'll carry anything.",
+    "Three winters at their quern. Give me an oar instead."
+  ],
+  "line.raid.chief": [
+    "(tyge) You've come for the spoon. It's always the spoon.",
+    "(wulfrun) Two husbands I've buried in that field. There's room.",
+    "(cenred) Put that down, my son. Not the candlestick, the axe.",
+    "(asser) So he sent somebody after all. He might have come himself.",
+    "(frode) Half! Half, and you never saw me!",
+    "(hemming) To me, all of you! And mind the chair!"
+  ],
+  "line.raid.priest": [
+    "Take the silver. It's heavier than it looks. In every way.",
+    "He'll know who took it. I needn't tell Him.",
+    "You're bleeding. Sit down, and rob me afterwards."
+  ],
+  "line.raid.after": [
+    "You again. We've nothing left. You saw to that.",
+    "Did you count it? We did. Every winter, for thirty years.",
+    "My boy wants to row for you now. I hope you're proud.",
+    "We've started paying the jarl again. That was what it was for, wasn't it?"
+  ],
+  "line.raid.mourn": [
+    "We buried {dead} on the hill. You can see it from your ship.",
+    "{dead} never lifted a hand to you.",
+    "There's a bench free. That was {dead}'s."
+  ],
+  "line.raid.wary": [
+    "We heard about {place}. Keep your hands where I can see them.",
+    "{place} sent word. You'll find nobody asleep here."
+  ],
+  "line.raid.home": [
+    "(good) We're away. Nobody hurt, and she's low in the water. Listen to her!",
+    "(good) They're still looking for us in the woods.",
+    "(poor) All that, for this?",
+    "(poor) Well. We got some air.",
+    "(hard) Count us. … Count us again."
+  ],
+  "line.hird.join": [
+    "Where do I sit?",
+    "Good. I've nothing to pack.",
+    "Then I'm yours. Don't make a song of it."
+  ],
+  "line.hird.follow": [
+    "Lead on.",
+    "Behind you.",
+    "Coming.",
+    "Where to?"
+  ],
+  "line.hird.stay": [
+    "I'll be here.",
+    "Right. I'll count the birds.",
+    "Don't be long."
+  ],
+  "line.hird.carry": [
+    "(thing) I have it.",
+    "(thing) Heavy. Good.",
+    "(man) I have him. Easy, now.",
+    "(two) Take the other end!",
+    "(full) There's no room aboard.",
+    "(done) Stowed."
+  ],
+  "line.hird.wall": [
+    "(line) Shields! Close up!",
+    "(line) We hold.",
+    "(one) I hold."
+  ],
+  "line.hird.attack": [
+    "Now?",
+    "Finally.",
+    "At them!",
+    "Mine's the tall one!"
+  ],
+  "line.hird.quiet": [
+    "Quiet as snow.",
+    "Not a word.",
+    "I've taken my shoes off."
+  ],
+  "line.hird.gate": [
+    "Shoulders to it!",
+    "Once more! It's giving!",
+    "Again!"
+  ],
+  "line.hird.hurt": [
+    "I'm all right. It's mostly mine, though.",
+    "That one got through.",
+    "I need a moment. And a new shirt."
+  ],
+  "line.hird.down": [
+    "I'm down! Over here!",
+    "Don't leave me for these people!",
+    "Help me up. I'm not done."
+  ],
+  "line.hird.up": [
+    "Thanks. That was undignified.",
+    "I owe you one. Don't tell the others.",
+    "Up. I'm up. Which way?"
+  ],
+  "line.hird.back": [
+    "Time to go! They're coming from the hall!",
+    "She's full! To the ship!",
+    "You're the last one. You always are."
+  ],
+  "line.hird.lost": [
+    "{dead} isn't coming.",
+    "We're one short. It's {dead}.",
+    "{dead} would've laughed at this. I can't."
+  ],
+  "line.hird.home": [
+    "The roof's good. I've checked it lying down.",
+    "It's quiet here. I'm nearly used to it.",
+    "Somebody snores. I'm not saying who. It's me.",
+    "I dreamt of an oar. It was rowing me.",
+    "When do we go again?"
+  ],
+  "line.hird.work": [
+    "I can do that.",
+    "Better than sitting.",
+    "It's not raiding. But my back's straight."
+  ],
+  "line.hird.hungry": [
+    "There's nothing in the pot. I looked twice.",
+    "Slowly, then. We've not eaten."
+  ],
+  "line.hird.stone": [
+    "I'll keep the stone.",
+    "It'll be standing when you come back. So will I."
+  ],
+  "line.hird.aboard": [
+    "Out oars! Where to?",
+    "He's aboard. Benches, all of you!",
+    "Push off. My feet are wet, I'm in."
+  ],
+  "line.hird.noroom": [
+    "Full up. I'll mind the fire. Bring me something.",
+    "No oar for me? A bigger ship next time, then."
+  ],
+  "line.hird.sea": [
+    "Wind's good. Don't say it aloud.",
+    "I can see land. No. That's a cloud. A fat one.",
+    "Who has the bread? Who sat on the bread?",
+    "Something went under us just now. I'm not going to look."
+  ],
+  "line.hird.storm": [
+    "Bail! I'll sing later!",
+    "Is she meant to bend like that?",
+    "Hold on to something! Not me!"
+  ],
+  "line.hird.land": [
+    "Sand under her. Feet in the water, all of you.",
+    "Land. And nobody drowned. We're getting good at this."
+  ],
+  "line.hird.cold": [
+    "My beard's gone stiff. Is it still on?",
+    "I've stopped feeling my feet. They were never much company."
+  ],
+  "line.hird.troll": [
+    "That's a rock. … That was a rock.",
+    "Do we hit it or say good evening?",
+    "I'll go behind you. For your sake."
+  ],
+  "line.fellow.sven": [
+    "Is that ship one of Gyda's? No? Good. Carry on.",
+    "I've a wife in every harbour. They've met. That's why I row."
+  ],
+  "line.fellow.eskil": [
+    "Something happened today! I was there!",
+    "On the wall we'd have had soup by now. It was bad soup."
+  ],
+  "line.fellow.dunstan": [
+    "Are you going to eat that?",
+    "My brothers have a farm. I have this. I think I won."
+  ],
+  "line.fellow.vagn": [
+    "Wind's from the left.",
+    "I don't miss. I just don't talk about it."
+  ],
+  "line.fellow.signe": [
+    "You steer like a man looking for his hat.",
+    "She pulls to one side. I've told her. Now I'm telling you."
+  ],
+  "line.fellow.gro": [
+    "Don't ask what's in it. It's hot.",
+    "Everything's a soup, if you wait."
+  ],
+  "line.fellow.wilfred": [
+    "I still wake when it's time for the bell.",
+    "I said a word for them. The ones we robbed. I hope that's all right."
+  ],
+  "line.fellow.tola": [
+    "Two doors, one window. I always look.",
+    "I sleep lying down now. It took a while."
+  ],
+  "line.fellow.stig": [
+    "Shield up. Not there. There.",
+    "I've had better chiefs. They're all dead."
+  ],
+  "line.fellow.hrafn": [
+    "It'll hold. They all hold, up to a point.",
+    "It's a nice evening. It was that time, too."
+  ],
+  "line.fellow.hervor": [
+    "There's something behind that ridge. Shall we?",
+    "I counted five. You can have two of them."
+  ],
+  "line.fellow.skuli": [
+    "It goes up again tomorrow? Every day? By itself?",
+    "I burned my nose! Look! On the light!"
+  ],
+  "line.skuli.noon": [
+    "May I ask you something? What's noon like?",
+    "I've heard one gets a second one of oneself. On the ground."
+  ],
+  "line.skuli.sun": [
+    "That's me? Down there? … He's short.",
+    "He does everything I do. Look. Look! … Nobody told me it was warm."
+  ],
+  "line.arnor.copper": [
+    "Is that … Give it here. No, let me hold it. Just for a while.",
+    "I've not had metal on an anvil since she burned. I can teach you.",
+    "A furnace, an anvil, a roof against the rain. I'll do the swearing."
+  ],
+  "line.arnor.copper-wait": [
+    "No furnace, no fire. No fire, no me.",
+    "Eadric has tongs. He'll want silver. He's always wanted silver."
+  ],
+  "line.arnor.copper-done": [
+    "Hear that? That's not a stone on a stick any more.",
+    "She's crooked. My first was worse. Hang her where you can see her."
+  ],
+  "line.arnor.onund": [
+    "Onund. In a hall. With silver on the walls.",
+    "He held the second ship that night. I saw his face by the light of our roof.",
+    "I'm not asking you for his head. Ask him if he remembers it. That's all."
+  ],
+  "line.arnor.keys": [
+    "… Those are hers. She wore them here. You heard her before you saw her.",
+    "He'd kept them? … Then he hasn't slept well either. Good."
+  ],
+  "line.onund.before": [
+    "(skarvik) Skarvik. Eight houses and an eel barrel. Begin small, I always say.",
+    "(alderholt) Wulfrun at Alderholt sent my man home without his trousers. In the snow.",
+    "(kirkholm) Kirkholm? They're priests. I didn't hear you ask, and nor did Osric.",
+    "(havrestad) Asser was the first who stopped paying. The others only copied him.",
+    "(torgnes) Frode keeps my tenth so safe that I haven't seen it for two years."
+  ],
+  "line.onund.of": [
+    "(skarvik) You took the spoon? Oh, that's cruel. Show me the spoon.",
+    "(alderholt) Wulfrun has asked me for more dogs. I'm thinking about it. Slowly.",
+    "(kirkholm) Osric didn't come to supper. I'd leave the church alone for a while.",
+    "(havrestad) Asser has sent me two years' tribute. He'd packed it very nicely.",
+    "(torgnes) So you've got my tenth. Keep it. It has cost Frode a good deal more."
   ]
 }
