@@ -32,6 +32,7 @@ static func start() -> void:
 	_spec = JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/pieces.json"))
 	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/carved.json")))      # tools/ui/carve.py
 	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/runes.json")))       # tools/ui/runeart.py
+	_spec.merge(JSON.parse_string(FileAccess.get_file_as_string("res://ui/art/chart.json")))       # tools/ui/chart.js
 	var up := FontFile.new()
 	up.data = FileAccess.get_file_as_bytes(Data.DIR + "alegreya-latin.woff2")
 	var slant := FontFile.new()
@@ -69,13 +70,17 @@ static func pic(name: String) -> Texture2D:
 		_pics[name] = t
 	return t
 
+static func spec(name: String) -> Dictionary: return _spec[name]
+
 static func measure(name: String) -> Vector2:
 	return Vector2(_spec[name].w, _spec[name].h)
 
 ## A picture as a texture that counts its size in units, for the places where Godot lays it down itself.
 static func small(name: String) -> ImageTexture:
 	if _small.has(name): return _small[name]
-	var t := ImageTexture.create_from_image((load("res://ui/art/%s.png" % name) as Texture2D).get_image())
+	var p := (load("res://ui/art/%s.png" % name) as Texture2D).get_image()
+	p.generate_mipmaps()      # drawn small they would crawl
+	var t := ImageTexture.create_from_image(p)
 	t.set_size_override(Vector2i(measure(name)))
 	_small[name] = t
 	return t

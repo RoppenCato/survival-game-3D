@@ -3,7 +3,6 @@ uniform vec2 mid;                  /* the place in the middle of the paper */
 uniform float zoom = 3.;           /* units to a metre */
 uniform vec2 size = vec2(100.);    /* of the paper, in units */
 uniform vec2 up = vec2(0., -1.);   /* what way is up on it: north, or where he looks */
-uniform float fade = 1.;           /* how far what was found since the map was last open has come out */
 uniform float known = 0.;          /* 1: all of it is shown, as on the small map */
 uniform float snow = 0.;           /* 1: the year stands at winter, */
 uniform float gold = 0.;           /* or at autumn */

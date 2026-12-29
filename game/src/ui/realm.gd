@@ -14,7 +14,6 @@ var _list := []               ## [water, whether he has been there]
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
-	UiSlate.on(self, _bare)
 	_names = UiSlate.on(self, _paint)
 
 func open(size_: Vector2) -> void:
@@ -62,6 +61,7 @@ func _lay(w: String) -> void:
 			m.set_shader_parameter("far", ImageTexture.create_from_image(Image.create_from_data(int(f.w), int(f.h), false, Image.FORMAT_RGF, Data.unpack(Waters.path("far.bin", w)))))
 		m.set_shader_parameter("far_at", far)
 		m.set_shader_parameter("far_n", n)
+		m.set_shader_parameter("white", 1000.0 if W.get("region", "") == "south" else 62.0)
 		m.set_shader_parameter("part", Vector4(W.heart[0] - W.reach[0], W.heart[1] - W.reach[1], W.reach[0] * 2.0, W.reach[1] * 2.0))
 		m.set_shader_parameter("seen_at", Vector3(W.seen[0], W.seen[1], W.seen[2]))
 		m.set_shader_parameter("cold", float(W.snow) if W.season != "winter" else 1.0)
@@ -71,12 +71,9 @@ func _lay(w: String) -> void:
 	if w == Waters.now: o.set_shader_parameter("seen", UiChart.texture())
 	else:
 		var there: Dictionary = Play.S.places.get(w, {})
-		o.set_shader_parameter("seen", ImageTexture.create_from_image(Image.create_from_data(UiChart.SQUARES, UiChart.SQUARES, false, Image.FORMAT_RG8, UiChart.spread(str(there.get("fog", "")).get_slice("|", 0)))))
+		o.set_shader_parameter("seen", ImageTexture.create_from_image(Image.create_from_data(UiChart.SQUARES, UiChart.SQUARES, false, Image.FORMAT_R8, UiChart.spread(str(there.get("fog", "")).get_slice("|", 0)))))
 	_sheets[w].position = r.position
 	_sheets[w].size = r.size
-
-func _bare(c: Control) -> void:
-	UiLook.tile_on(c.get_canvas_item(), "vellum", Rect2(Vector2.ZERO, size), Color(1.03, 1.02, 0.94))
 
 func _paint(c: Control) -> void:
 	for q: Array in _list:      # the ways between them, as they are sailed
@@ -96,11 +93,11 @@ func _paint(c: Control) -> void:
 		var name_: String = Waters.title(q[0]).to_upper()
 		var at := r.get_center()
 		if been:      # beside its islands: home's to the left, the others' to the right
-			var wide := UiLook.spaced_width(name_, 27, 6.0, UiLook.bold) / 2.0 + 26.0
+			var wide := UiLook.spaced_width(name_, 30, 6.0, UiLook.bold) / 2.0 + 26.0
 			at.x = r.position.x - wide if q[0] == Waters.HOME else r.end.x + wide
-		UiLook.spaced(c, name_, at, 27 if been else 23, 6.0, UiLook.INK if been else Color(UiLook.INK, 0.62), UiLook.bold)
+		UiLook.spaced(c, name_, at, 30 if been else 24, 6.0, UiSigns.ISLE if been else Color(UiLook.INK, 0.62), UiLook.bold)
 		var under := Waters.under(q[0])
-		if under: UiLook.write(c, under, at + Vector2(0, 23), 18, UiLook.SOFT, UiLook.italic, 0.5)
+		if under: UiLook.write(c, under, at + Vector2(0, 25), 20, UiLook.SOFT, UiLook.italic, 0.5)
 		if q[0] == Waters.now:
 			var W := Waters.about(q[0])
 			var h := UiChart.here() if not Cave.inside() else Vector2(Cave.MOUTH.x, Cave.MOUTH.z)
