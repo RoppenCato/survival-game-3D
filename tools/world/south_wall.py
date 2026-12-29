@@ -8,9 +8,9 @@ import numpy as np
 from water import along, spun
 
 LONG, WALK, STEP = 6., 7., 1.5
-SPAN = {'gate': 18., 'small': 6., 'saddle': 6., 'water': 12., 'drum': 7.0, 'cone': 7.0, 'half': 6.4, 'roofed': 6.4}      # how much of the wall's line each takes
-TOWERS = ('drum', 'cone', 'half', 'roofed')
-DOORS = ('gate', 'small', 'saddle', 'water')
+SPAN = {'gate': 18., 'small': 6., 'saddle': 6., 'water': 12., 'drum': 7.0, 'cone': 7.0, 'half': 6.4, 'roofed': 6.4, 'cgate': 12., 'strong': 8.2, 'slim': 6.6}      # how much of the wall's line each takes
+TOWERS = ('drum', 'cone', 'half', 'roofed', 'strong', 'slim')      # the last two and the cgate are the castle's own, whose walk lies three metres higher
+DOORS = ('gate', 'small', 'saddle', 'water', 'cgate')
 
 
 def _go(p, h, t, s, long=LONG):
@@ -27,7 +27,7 @@ def _half(p, h, t, s, long):
     return p + c * np.array([np.cos(g), np.sin(g)])
 
 
-def follow(line, marks, ground, s, start='gate', y=None, stairs=(), closed=False, plain=3, seed=1, dress=None):
+def follow(line, marks, ground, s, start='gate', y=None, stairs=(), closed=False, plain=3, seed=1, dress=None, bends=(0, 15, -15, 30)):
     """line: (x, z) points the wall's middle follows, beginning in the middle of what stands at its start; marks: (x, z, kind) towers and gates near that line, in order; ground(x, z): how high the land lies;
     s: 1 if the town is on the right as one goes, -1 if on the left; plain: so many straight, level lengths after a gate, where the stairs go up. Gives a list of pieces: dict(k, x, z, h: the way it runs, y: its foot, bend, step)."""
     rng = np.random.default_rng(seed)
@@ -64,13 +64,13 @@ def follow(line, marks, ground, s, start='gate', y=None, stairs=(), closed=False
             a = far[near(p, a + SPAN[k])]
             continue
         best = None
-        for t in ((0,) if level > 0 else (0, 15, -15, 30)):
+        for t in ((0,) if level > 0 else bends):
             q, g, m, gm = _go(p, h, np.radians(t), s)
-            for t2 in (0, 15, -15):
+            for t2 in bends[:3]:
                 q2, g2, _, _ = _go(q, g, np.radians(t2), s)
                 i, j = near(q, a + 6), near(q2, a + 12)
                 off = np.hypot(*(q - L[i])), np.hypot(*(q2 - L[j]))
-                cost = off[0] ** 2 + off[1] ** 2 + 30 * (np.sin(g2 - way[j])) ** 2 + (.4 if t < 0 else 0) + (.8 if t == 30 else 0)
+                cost = off[0] ** 2 + off[1] ** 2 + 30 * (np.sin(g2 - way[j])) ** 2 + (.4 if t < 0 else 0) + (.8 if t == 30 and 15 in bends else 0)
                 if best is None or cost < best[0]: best = (cost, t, q, g, m, gm)
         _, t, q, g, m, gm = best
         up, foot = 0, y
@@ -148,11 +148,12 @@ def even(P):
 
 def _dress(P, rng, dress):
     """Which of its kinds each piece is."""
-    last, n = None, 0
+    last, n, castle = None, 0, P[0]['k'] == 'cgate'
     for i, q in enumerate(P):
         k = q['k']
         if k == 'length':
-            if q['step']: name = 'step'
+            if castle: name = 'city_castleWall' + {0: '_1 _2 _3', 30: 'Out30_1 Out30_2', -30: 'In30_1'}[q['bend']].split()[int(rng.integers(9)) % {0: 3, 30: 2, -30: 1}[q['bend']]] if not q['step'] else 'step'
+            elif q['step']: name = 'step'
             elif q['bend']: name = {15: ('city_wallOut15_1', 'city_wallOut15_2'), 30: ('city_wallOut30_1',), -15: ('city_wallIn15_1', 'city_wallIn15_2')}[q['bend']][int(rng.integers(9)) % (1 if q['bend'] == 30 else 2)]
             else:
                 while True:
@@ -160,7 +161,7 @@ def _dress(P, rng, dress):
                     if name != last: break
             last = name
             q['n'] = name
-        else: q['n'] = {**{'gate': 'city_gateGreat_1', 'small': 'city_gateSmall_1', 'saddle': 'city_gateSmall_2', 'water': 'city_gateWater_1', 'drum': 'city_towerDrum_1', 'cone': 'city_towerDrum_2', 'half': 'city_towerHalf_1', 'roofed': 'city_towerHalf_2'}, **dress}[k]
+        else: q['n'] = {**{'cgate': 'city_castleGate_1', 'strong': 'city_castleTower_1', 'slim': 'city_castleTower_2', 'gate': 'city_gateGreat_1', 'small': 'city_gateSmall_1', 'saddle': 'city_gateSmall_2', 'water': 'city_gateWater_1', 'drum': 'city_towerDrum_1', 'cone': 'city_towerDrum_2', 'half': 'city_towerHalf_1', 'roofed': 'city_towerHalf_2'}, **dress}[k]
 
 
 def ends(P):
@@ -186,11 +187,11 @@ def build(w, isle, P, place=None, up=(), shut=()):
         k, a = q['k'], yaw(q)
         at = lambda u, v: (q['x'] + spun(u, v, a)[0], q['z'] + spun(u, v, a)[1])
         n = q['n']
-        if n == 'step': n = 'city_wallStepR_1' if q['step'] * -q['s'] > 0 else 'city_wallStepL_1'
+        if n == 'step': n = ('city_castleWallStepR_1' if q['step'] * -q['s'] > 0 else 'city_castleWallStepL_1') if P[0]['k'] == 'cgate' else 'city_wallStepR_1' if q['step'] * -q['s'] > 0 else 'city_wallStepL_1'
         x, z = at(0, IN.get(k, 0.))
         kit.piece(w, isle, n, x, z, q['y'], a, place)
         if k in DOORS:
-            w.gates.append({'x': round(q['x'], 2), 'z': round(q['z'], 2), 'a': round(float(np.arctan2(np.sin(a), np.cos(a))), 4), 'wide': {'gate': 4.2, 'small': 2., 'saddle': 3., 'water': 5.}[k], 'name': q.get('name', ''), 'l': float(isle.i), **({'p': place.i} if place else {})})
+            w.gates.append({'x': round(q['x'], 2), 'z': round(q['z'], 2), 'a': round(float(np.arctan2(np.sin(a), np.cos(a))), 4), 'wide': {'gate': 4.2, 'small': 2., 'saddle': 3., 'water': 5., 'cgate': 4.2}[k], 'name': q.get('name', ''), 'l': float(isle.i), **({'p': place.i} if place else {})})
     for x, z in up:
         best = None
         for i in range(1, len(P) - 1):
@@ -202,7 +203,7 @@ def build(w, isle, P, place=None, up=(), shut=()):
             continue
         q = P[best[1]]
         for j in (-1, 0, 1): P[best[1] + j]['stairs'] = True
-        kit.piece(w, isle, 'city_wallStairs_1', q['x'], q['z'], q['y'], yaw(q), place)
+        kit.piece(w, isle, 'city_castleStairs_1' if P[0]['k'] == 'cgate' else 'city_wallStairs_1', q['x'], q['z'], q['y'], yaw(q), place)
         e = spun(-6.2, -2.3, yaw(q))
         feet.append((q['x'] + e[0], q['z'] + e[1]))
     return feet

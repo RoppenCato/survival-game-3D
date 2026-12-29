@@ -42,6 +42,21 @@ static func near(id: String, r: float) -> bool:
 	var b: Variant = body(id)
 	return b != null and Vector2(b.p.x - Main.it.hero.p.x, b.p.z - Main.it.hero.p.z).length() <= r
 
+## Those of the twelve who live at this water's place i and are not his yet, as folk.gd takes people. An innkeeper's guest stands by the inn; the others go about with the rest of the place.
+const STANDS := {"sven": ["quay", [-19.2, 370.6, 0.5]], "eskil": ["undergate", null]}
+static func waiting(i: int) -> Array:
+	var P: Array = Data.home().get("v_places", [])
+	if i < 0 or i >= P.size(): return []
+	var o := []
+	for f: Dictionary in Text.file("waters").get("fellows", []):
+		var s: Array = STANDS.get(f.id, [f.at, null])
+		if s[0] != P[i].get("key", "") or _kept().has(f.id): continue
+		if (Waters.it.people.get(str(i), []) as Array).any(func(q: Array) -> bool: return q[0] == f.name): continue
+		var more := {"id": f.id}
+		if s[1]: more.at = s[1]
+		o.append([f.name, "guest", f.get("woman", false), more])
+	return o
+
 ## Whether he would come now.
 static func would(id: String) -> bool:
 	if about(id).is_empty() or _kept().has(id): return false
@@ -58,6 +73,7 @@ static func join(id: String) -> void:
 	Play.pay(PAY.get(id, {}))
 	_kept()[id] = {"n": all().size() + 1, "day": int(Play.S.day.n)}
 	Play.did("joined:" + id)
+	Folk.leaves(about(id).name)
 
 ## He was left behind, or did not get up again.
 static func lose(id: String) -> void:

@@ -30,6 +30,7 @@ func _afresh() -> void:
 	Hull._way = null
 	Build.clear()
 	Play.chapter_one()
+	Ship.it._afloat()      # his ships of the part before are gone
 	Play.S.p = null
 	Play.settle()
 	Lying.start()

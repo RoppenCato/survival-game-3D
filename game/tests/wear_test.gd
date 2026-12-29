@@ -128,6 +128,13 @@ func _men() -> void:
 			main.add_child(f)
 			want(o.wear.all(func(k: String) -> bool: return f.parts.has(k)), "%s %d has all his clothes: %s" % [n, i, o.wear.filter(func(k: String) -> bool: return not f.parts.has(k))])
 			f.free()
+	for w: String in Garb.BY: for k: String in Garb.BY[w]:
+		var o := Garb.of(k, 1, w)
+		var f := Fig.person(o)
+		main.add_child(f)
+		want(f.held.size() == o.arms.size(), "a %s of the %s bears what he should: %s" % [k, w, f.held.keys()])
+		f.free()
+	want(Garb.of("axeman", 1, "home") == {}, "at home they are as they were")
 	await step(1)
 
 ## Whatever is worn can be told of, seen in the bag, and what can be made is made of things that are.

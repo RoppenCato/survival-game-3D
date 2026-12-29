@@ -224,6 +224,10 @@ func shipwright(stage := 3) -> bool:
 				h().p.y = y.y + 0.1
 				await step(4)
 			var l := label()
+			if l == "Pick up":      # what lies there first
+				await use(l)
+				await secs(0.5)
+				l = label()
 			say("   step %d: %s" % [n + 1, l])
 			if not await use(l): return false
 		if not await until(func(): return int(r.laid) > n, 12.0):
