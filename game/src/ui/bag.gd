@@ -618,7 +618,9 @@ func stack_in() -> void:
 		if B[i] and has.has(B[i].it) and int(Play.ITEM[B[i].it].max) > 1:
 			n += _pour(B[i], C, true)
 			if B[i].n <= 0: B[i] = null
-	UI.note("%d put in the chest" % n if n else "Nothing here the chest holds")
+	var more := Feats.stow(chest, B)
+	n += more
+	UI.note(("%d put away in your chests" if more else "%d put in the chest") % n if n else "Nothing here the chest holds")
 	if n: Snd.say("take", 0.4, 1.1)
 	_done()
 

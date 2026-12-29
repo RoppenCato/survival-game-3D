@@ -177,7 +177,8 @@ func _his() -> void:
 	for s: Source in sources.duplicate():
 		if s.his: drop(s)
 	for f: Dictionary in Build.fires():
-		var s := source(Vector3(f.x, f.y + f.at + f.size * 0.6, f.z), 1.5 if f.hearth else 1.2, 9.5, HEARTH if f.hearth else FIRE, 0.6)
+		var s := source(Vector3(f.x, f.y + f.at + f.size * 0.6, f.z), 1.5 if f.hearth or f.lamp else 1.2, 12.0 if f.lamp else 9.5, HEARTH if f.hearth else OIL if f.lamp else FIRE, 0.0 if f.lamp else 0.6)
+		s.bare = f.lamp      # its own housing would shade all of it
 		s.his = true
 		s.under = Build.ceiling(f.x, f.z, f.y + 0.4) < 1e8 or Houses.room_at(f.x, f.z) != null
 

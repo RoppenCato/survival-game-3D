@@ -421,7 +421,7 @@ static func tick() -> void:
 	var p := here()
 	if p.distance_to(_at) > 3.0:
 		_at = p
-		find(p, AT_SEA if Play.S.aboard else ON_FOOT)
+		find(p, (AT_SEA if Play.S.aboard else ON_FOOT) * (1.5 if Feats.won("high") else 1.0))
 	if _due:
 		_due = false
 		_tex.update(_picture())

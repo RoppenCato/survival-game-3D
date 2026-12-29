@@ -1,49 +1,35 @@
 class_name CaveVermin
 extends RefCounted
-## What runs from his light in the cave (Robin, 2026-12-29: "There should be some small spider etc in the caves to give it more life"): spiders and centipedes that sit on the walls and the floor until
-## he is near, and then go their own ways over the rock into its cracks; spiders that let themselves down on a thread over the way and climb up again; bats that sleep in threes and fours and one or
-## two that flit by over his head. A little creepy and quite harmless: nothing of it can be struck, taken or killed. Where they sit and the lines they run along are laid by
-## tools/world/cave_lay.js on the rock itself. Made and moved by src/cave_small.gd. The numbers are mine.
+## What creeps and hangs in the cave's tight places (Robin, 2026-12-29: "There should be some small spider etc in the caves to give it more life"; then: "Spiders seem to mostly run when crawling in the
+## spaces, it looks a bit artifical when that happens (like its programmed). It should be more "lively" and random"): spiders and centipedes that live on the rock whether he comes or not, each with a nature
+## of its own (src/crawler.gd). Most do not mind him; now and then one stops, one draws back, one is off, never two in the same moment and at most one that runs in some seconds; one lets itself down on its
+## thread, and seldom one comes down upon him where he goes bent and walks over his arm. Beside them bats that sleep in threes and fours and one or two that flit by over his head. Quite harmless: nothing
+## of it can be struck, taken or killed. Where they live is data/cave_ground.res (tools/export/cave_ground.gd). Made and moved by src/cave_small.gd. The numbers are mine.
 
-const SEEN := 7.5            ## so near he must be for them to sit there
-const FLEE := 4.3            ## and so near for them to run: with a light; without one they mind him first at
-const FELT := 1.6
-const AGAIN := 45.0          ## seconds he must have been away before they sit there anew
-const STEP := 0.09           ## metres between two points of a line
-const LOOKS := {"spider": ["HIP .022", "STEP .012", "PACE 34.", "INK .3", "SHINE .30"], "centipede": ["HIP .009", "STEP .006", "PACE 40.", "INK .3", "SHINE .5"]}
-const COUNT := {"spider": 36, "centipede": 6}
-const SPEED := {"spider": [0.75, 1.25], "centipede": [0.45, 0.65]}
-const SIZE := {"spider": [1.7, 2.6], "centipede": [1.7, 2.4]}      ## the eye is six metres behind him: at their own size they were not seen (Robin did not notice them)
-const BIG := 5               ## in every so manyeth place one of the spiders is a big one
-const HUGE := 3.9
-const THREADS := 3
+const NEAR := 9.5            ## so near he must be for them to be there: farther than one sees anything so small by a torch
+const FAR := 13.0            ## and so far for others to live there when he comes again
+const LOOKS := {"spider": ["HIP .022", "STEP .0155", "FORE", "INK .3", "SHINE .30"], "centipede": ["HIP .009", "STEP .006", "BEND", "INK .3", "SHINE .5"]}
+const COUNT := {"spider": 46, "centipede": 9}
+const THREADS := 5
+const TURNS := 1.1           ## seconds at the least between two that do something about him
+const RUNS := 7.0            ## and between two that run
+const OVER_HIM := [7.0, 60.0]      ## seconds he goes bent until one comes down upon him: at the least and at the most
 const FLITS := 3
 const FLIT := [6.0, 16.0]    ## seconds between two that flit by
 
-class Runner:
-	var on := false
-	var P: PackedVector3Array
-	var N: PackedVector3Array
-	var t := 0.0             ## how far along its line, in points
-	var wait := 0.0
-	var speed := 1.0
-	var size := 1.0
-	var rest := 0.0          ## until it runs on
-
-class Place:
-	var k := ""
-	var at := Vector3.ZERO
-	var t: Array
-	var out := false         ## they sit there, or have run
-	var gone := 99.0         ## how long he has been away
-	var who: Array[Runner] = []
-	var fled := false
-
+## One over the way, on its thread before he comes or after, as it likes.
 class Hanger:
 	var at := Vector3.ZERO
 	var floor_ := 0.0
 	var down := 0.0          ## metres of thread
+	var to := 0.0
+	var v := 0.0             ## and how fast it goes
+	var t := 0.0
 	var turn := 0.0
+	var step := 0.0
+	var size := 2.4
+	var shy := 0.0           ## so near he may come before it climbs; 0 it never does
+	var there := false
 
 class Flit:
 	var on := false
@@ -54,10 +40,17 @@ class Flit:
 
 var small: CaveSmall
 var _mm := {}
-var _run := {"spider": [] as Array[Runner], "centipede": [] as Array[Runner]}
-var _places: Array[Place] = []
+var _free := {"spider": [], "centipede": []}      ## numbers of the pool nobody has
+var grounds: Array[Crawler.Ground] = []
+var all: Array[Crawler] = []                      ## those that live now
+var _look := 0                                    ## whose turn it is to look about for others
+var _gate := 0.0
+var _runs := 0.0
 var _hangers: Array[Hanger] = []
 var _threads: Array[MeshInstance3D] = []
+var _used := 0
+var _arm := {}                                    ## the one upon him: {t, side, size, v, step}
+var _arm_in := 20.0
 var _flits: Array[Flit] = []
 var _next := 5.0
 var _wings: MultiMesh
@@ -66,16 +59,13 @@ var _rnd := RandomNumberGenerator.new()
 
 func make(room: Node3D, what: Dictionary, by: CaveSmall) -> void:
 	small = by
-	_rnd.seed = 71
+	_rnd.seed = randi()                  # never the same twice; a test sets the seed of it all
 	for k: String in COUNT:
-		_mm[k] = _many(room, "cave_" + k, COUNT[k] + (THREADS if k == "spider" else 0), LOOKS[k])
-		for i in COUNT[k]: _run[k].append(Runner.new())
-	for c: Dictionary in what.get("crawl", []):
-		var p := Place.new()
-		p.k = "centipede" if c.k else "spider"
-		p.at = c.at
-		p.t = c.t
-		_places.append(p)
+		_mm[k] = _many(room, "cave_" + k, COUNT[k] + (THREADS + 1 if k == "spider" else 0), LOOKS[k])
+		for i in COUNT[k]: _free[k].append(i)
+	var f: String = Cave._file.get_base_dir() + "/cave_ground.res"
+	if ResourceLoader.exists(f):
+		for q: Dictionary in load(f).get_meta("ground"): grounds.append(Crawler.Ground.new(q))
 	for q: Array in what.get("threads", []):
 		var h := Hanger.new()
 		h.at = Vector3(q[0], q[1], q[2])
@@ -100,6 +90,7 @@ func make(room: Node3D, what: Dictionary, by: CaveSmall) -> void:
 		m.visible = false
 		room.add_child(m)
 		_threads.append(m)
+	_arm_in = _rnd.randf_range(OVER_HIM[0], OVER_HIM[1])
 	_hang(room, what.get("hung", []))
 	_fly(room, what)
 
@@ -128,117 +119,205 @@ func _show(room: Node3D, M: MultiMesh, m: Material) -> void:
 	mi.layers = Cave.ELSEWHERE
 	room.add_child(mi)
 
-func _place(k: String, i: int, t: Transform3D, go: float) -> void:
+func _put(k: String, i: int, t: Transform3D, lift := 0.0, step := 0.0, act := 0.0) -> void:
 	var M: MultiMesh = _mm[k]
 	M.set_instance_transform(i, t)
-	var c := M.get_instance_custom_data(i)
-	if c.r != go: M.set_instance_custom_data(i, Color(go, c.g, 0, 0))
+	M.set_instance_custom_data(i, Color(lift, M.get_instance_custom_data(i).g, fposmod(step, TAU), act))
 
-# ---------------------------------------------------------------- over the rock
+# ---------------------------------------------------------------- on the rock
 
-func _places_near(dt: float, at: Vector3, light: bool) -> void:
-	for p in _places:
-		var d := p.at.distance_to(at + Vector3.UP)
-		if d > SEEN:
-			if p.out:
-				p.gone += dt
-				if p.gone > AGAIN or not p.fled and d > SEEN + 3.0:
-					for r in p.who: r.on = false
-					p.who = []
-					p.out = false
-			continue
-		p.gone = 0.0
-		if not p.out:
-			p.out = true
-			p.fled = false
-			p.who = []
-			for t: Array in p.t:
-				var r := _free(p.k)
-				if r == null: break
-				r.on = true
-				r.P = t[0]
-				r.N = t[1]
-				r.t = 0.0
-				r.wait = -1.0
-				r.rest = _rnd.randf() * 1.5
-				r.speed = _rnd.randf_range(SPEED[p.k][0], SPEED[p.k][1])
-				r.size = _rnd.randf_range(SIZE[p.k][0], SIZE[p.k][1])
-				if p.k == "spider" and p.who.is_empty() and _places.find(p) % BIG == 2: r.size = HUGE
-				p.who.append(r)
-		if not p.fled and d < (FLEE if light else FELT):
-			p.fled = true
-			for r in p.who:
-				r.wait = _rnd.randf() * 0.9 + 0.05
-				r.rest = 0.0
-			if p.who: Snd.at(Fight._either("skitter", "rat_run"), Cave.AT + p.at, 0.5 if p.k == "spider" else 0.35, 1.0 if Fight._either("skitter", "") else 1.7)
+## Who lives where he comes to; those he has left behind are others the next time.
+func _live(at: Vector3) -> void:
+	var one := false
+	for G in grounds:
+		var d := G.at.distance_to(at + Vector3.UP)
+		if G.out and d > FAR:
+			for c in G.who: _drop(c)
+			G.who = []
+			G.out = false
+		elif not G.out and d < NEAR and not one:      # a piece of the rock a frame
+			one = true
+			G.out = true
+			var n := 1 if G.k == "centipede" else (int(_rnd.randf() < 0.72) + int(_rnd.randf() < 0.32)) if G.tight else (1 + int(_rnd.randf() < 0.6) + int(_rnd.randf() < 0.35))
+			for i in n: _add(G, G.k)
+			if G.tight and _rnd.randf() < 0.09: _add(G, "centipede")
 
-func _free(k: String) -> Runner:
-	for r: Runner in _run[k]: if not r.on: return r
-	return null
+func _add(G: Crawler.Ground, k: String) -> void:
+	if _free[k].is_empty(): return
+	var c := Crawler.new()
+	c.born(G, k, _free[k].pop_back(), _rnd, k == "spider" and _rnd.randf() < 0.13 and not all.any(func(o): return o.size > 3.0 and o.p.distance_to(G.at) < 8.0))
+	G.who.append(c)
+	all.append(c)
 
-func _runs(dt: float) -> void:
-	for k: String in _run:
-		for i in _run[k].size():
-			var r: Runner = _run[k][i]
-			if not r.on:
-				if r.speed != 0.0:
-					_mm[k].set_instance_transform(i, AWAY)
-					r.speed = 0.0
-				continue
-			var go := 0.0
-			if r.wait < 0.0:             # nobody near yet: a few steps now and then, and it sits again
-				r.rest -= dt
-				if r.rest < 0.0 and r.t < 7.0:
-					go = 0.6
-					r.t += 0.45 * r.speed * dt / STEP
-					if r.rest < -0.25: r.rest = 0.5 + _rnd.randf() * 2.6
-			if r.wait >= 0.0:
-				r.wait -= dt
-				if r.wait <= 0.0:
-					r.wait = 0.0
-					if r.rest > 0.0: r.rest -= dt
-					else:
-						go = 1.0
-						r.t += r.speed * dt / STEP
-						if k == "spider" and _rnd.randf() < dt * 0.9: r.rest = 0.15 + _rnd.randf() * 0.35      # it stops short, and is off again
-			var last := r.P.size() - 1
-			if r.t >= last:
-				r.on = false
-				continue
-			var j := int(r.t)
-			var f := r.t - j
-			var n := r.N[j].lerp(r.N[j + 1], f).normalized()
-			var way := r.P[mini(j + 2, last)] - r.P[maxi(j - 1, 0)]
-			way = (way - n * way.dot(n)).normalized()
-			var s := r.size * clampf((last - r.t) * 0.7, 0.05, 1.0)      # into a crack
-			_place(k, i, Transform3D(Basis(n.cross(way).normalized() * s, n * s, way * s), r.P[j].lerp(r.P[j + 1], f) + n * 0.003), go)
+func _drop(c: Crawler) -> void:
+	_mm[c.k].set_instance_transform(c.i, AWAY)
+	_free[c.k].append(c.i)
+	all.erase(c)
 
-# ---------------------------------------------------------------- on a thread
+func _creeps(dt: float, at: Vector3, light: bool) -> void:
+	_gate -= dt
+	_runs -= dt
+	var him := at + Vector3(0, 0.9, 0)
+	var hanging := 0
+	for c in all:
+		if c.does == Crawler.THREAD: hanging += 1
+	for c in all:
+		if c.noted > 0.0:
+			c.noted -= dt
+			if c.noted <= 0.0:
+				if _gate > 0.0 or c.minds == Crawler.DARTS and _runs > 0.0: c.noted = 0.2 + _rnd.randf() * 1.4      # not two at once
+				elif c.answer(him):
+					_gate = TURNS * (0.5 + _rnd.randf() * 1.6)
+					if c.does == Crawler.DART:
+						_runs = RUNS * (0.6 + _rnd.randf())
+						Snd.at(Fight._either("skitter", "rat_run"), Cave.AT + c.p, 0.35 if Fight._either("skitter", "") else 0.2, 1.0 if Fight._either("skitter", "") else 1.7)
+		elif c.minds and c.again <= 0.0 and c.p.distance_to(him) < c.heed * (1.0 if light else 0.4): c.noted = 0.05 + _rnd.randf() * _rnd.randf() * 3.0
+		c.tick(dt)
+	# two or three each frame look whether another stands before them, and whether there is room to let themselves down
+	for q in mini(3, all.size()):
+		_look = (_look + 1) % all.size()
+		var c := all[_look]
+		if c.does == Crawler.GONE or c.does == Crawler.THREAD: continue
+		if c.met <= 0.0:
+			for o in all:
+				if o == c or o.does == Crawler.GONE or o.does == Crawler.THREAD: continue
+				if o.p.distance_squared_to(c.p) > pow(0.045 * (o.size + c.size) + 0.02, 2.0): continue
+				c.meets(o)
+				if o.met <= 0.0: o.meets(c)
+				break
+		if c.k == "spider" and c.size < 3.0 and hanging < 2 and c.does == Crawler.SIT and c.tri in c.g.over and _rnd.randf() < 0.10:
+			hanging += 1
+			c.let_down(_rnd.randf_range(0.15, 0.95), _rnd.randf() < 0.25)
+	for c in all:
+		if c.still: continue
+		if c.does == Crawler.GONE: _mm[c.k].set_instance_transform(c.i, AWAY)
+		else: _put(c.k, c.i, c.shown(), c.lift(), c.step, c.act)
+		c.still = true
+		if c.does == Crawler.THREAD and c.rope > 0.01: _line(c.from, c.p)
 
-func _spin(dt: float, at: Vector3, light: bool) -> void:
+## A thread from there to there.
+func _line(a: Vector3, b: Vector3) -> void:
+	if _used >= THREADS: return
+	var m := _threads[_used]
+	_used += 1
+	m.visible = true
+	var line := a - b
+	var side := line.cross(Vector3.BACK).normalized()
+	m.transform = Transform3D(Basis(side, line, side.cross(line).normalized()), (a + b) / 2.0)
+
+# ---------------------------------------------------------------- on a thread over the way
+
+func _hangs(dt: float, at: Vector3) -> void:
 	var n := 0
 	for h in _hangers:
 		var d := Vector2(h.at.x - at.x, h.at.z - at.z).length()
-		if d > 12.0 and h.down <= 0.0: continue
-		var least := h.at.y - h.floor_ - 1.75      # as low as his brow
-		var to := least if d < 7.5 and d > 1.7 and light else 0.0
-		h.down = move_toward(h.down, to, dt * (0.65 if to > h.down else 1.5))
-		if h.down <= 0.0 or n >= THREADS: continue
-		h.turn += dt * 0.5
-		var i := n
-		n += 1
+		if d > 14.0:
+			h.there = false
+			continue
+		var most := h.at.y - h.floor_ - 1.55      # as low as his chin
+		if not h.there:                           # it hangs there already, or has not come down yet, or never does this time
+			h.there = true
+			h.size = _rnd.randf_range(1.6, 2.9)
+			h.shy = 0.0 if _rnd.randf() < 0.45 else _rnd.randf_range(0.8, 4.0)
+			h.down = most * _rnd.randf_range(0.2, 1.0) if _rnd.randf() < 0.45 else 0.0
+			h.to = h.down
+			h.v = 0.0
+			h.t = _rnd.randf_range(1.0, 25.0)
+			h.turn = _rnd.randf() * TAU
+		h.t -= dt
+		if h.t < 0.0 or h.down > h.at.y - h.floor_ - 1.95 and d < 0.6 and h.v == 0.0:      # he is about to have it in his face: it climbs
+			h.t = _rnd.randf_range(3.0, 26.0)
+			h.to = clampf(h.down + _rnd.randf_range(-1.0, 1.0), 0.0, most) if h.t > 3.0 and d > 0.9 else 0.0
+			h.v = _rnd.randf_range(0.9, 1.4) if h.to > h.down and _rnd.randf() < 0.25 or d < 0.9 else _rnd.randf_range(0.08, 0.4)
+		elif h.shy > 0.0 and d < h.shy and h.down > 0.0 and h.to >= h.down:
+			h.shy = 0.0
+			h.to = maxf(0.0, h.down - _rnd.randf_range(0.15, 1.2))
+			h.v = _rnd.randf_range(0.2, 0.7)
+		var was := h.down
+		h.down = move_toward(h.down, h.to, dt * h.v)
+		if h.down == h.to: h.v = 0.0
+		if h.down <= 0.0 or n >= THREADS - 2: continue
+		h.turn += dt * (0.22 + h.v)
+		h.step += absf(h.down - was) / h.size * PI / (2.0 * Crawler.LEGS.spider) * 0.5
 		var p := h.at + Vector3.DOWN * h.down + Vector3(sin(h.turn * 1.3) * 0.02, 0, cos(h.turn * 1.1) * 0.02) * h.down
 		var up := Vector3(sin(h.turn), 0, cos(h.turn))
-		var way := Vector3.DOWN if to >= h.down else Vector3.UP
-		_place("spider", COUNT.spider + i, Transform3D(Basis(up.cross(way), up, way).scaled(Vector3.ONE * 2.6), p), 0.0 if h.down == to else 0.5)
-		_threads[i].visible = true
-		var line := h.at - p
-		var side := line.cross(Vector3.BACK).normalized()
-		_threads[i].transform = Transform3D(Basis(side, line, side.cross(line).normalized()), (h.at + p) / 2.0)
-	for i in range(n, THREADS):
-		if not _threads[i].visible: continue
-		_threads[i].visible = false
-		_mm.spider.set_instance_transform(COUNT.spider + i, AWAY)
+		var way := Vector3.DOWN if h.to >= h.down else Vector3.UP
+		_put("spider", COUNT.spider + n, Transform3D(Basis(up.cross(way), up, way).scaled(Vector3.ONE * h.size), p), 0.7 if h.v > 0.0 else 0.0, h.step)
+		n += 1
+		_line(h.at, p)
+	for i in range(n, THREADS - 2): _mm.spider.set_instance_transform(COUNT.spider + i, AWAY)
+
+# ---------------------------------------------------------------- upon him
+
+const BONES := ["Arm", "ForeArm", "Hand"]
+
+## Seldom, where he goes bent: one comes down on its thread upon his shoulder, goes down his arm as he crawls on, stops, feels, and lets itself down from his hand to the ground.
+func _upon(dt: float, bent: bool) -> void:
+	var h: Hero = Main.it.hero
+	var n: int = COUNT.spider + THREADS
+	if _arm.is_empty():
+		if bent: _arm_in -= dt
+		if _arm_in > 0.0 or not bent: return
+		_arm = {"t": 0.0, "side": "Right" if h.torch_on or _rnd.randf() < 0.5 else "Left", "s": 0.0, "v": 0.0, "wait": 0.0, "size": _rnd.randf_range(1.5, 2.1), "step": 0.0, "drop": 0.0, "from": Vector3.ZERO, "seen": 0.0}
+		return
+	var a := h.fig.bone(_arm.side + BONES[0]).origin
+	var b := h.fig.bone(_arm.side + BONES[1]).origin
+	var c := h.fig.bone(_arm.side + BONES[2]).origin
+	var back := -Vector3(sin(h.yaw), 0, cos(h.yaw))
+	_arm.t += dt
+	const COMES := 1.1       # down to him
+	var L1 := a.distance_to(b)
+	var L := L1 + b.distance_to(c)
+	if _arm.t > COMES and _arm.drop <= 0.0:      # along the arm, by fits and starts
+		_arm.wait -= dt
+		if _arm.wait < 0.0:
+			_arm.v = 0.0 if _arm.v > 0.0 else _rnd.randf_range(0.10, 0.34)
+			_arm.wait = _rnd.randf_range(0.15, 0.5) if _arm.v > 0.0 else _rnd.randf_range(0.1, 1.2)
+		_arm.s += _arm.v * dt
+		_arm.step += _arm.v * dt / _arm.size * PI / (2.0 * Crawler.LEGS.spider)
+	var on: float = clampf(_arm.s, 0.0, L)
+	var p := a.lerp(b, on / L1) if on < L1 else b.lerp(c, (on - L1) / maxf(0.01, L - L1))
+	var way := ((b - a) if on < L1 else (c - b)).normalized()
+	var o := Vector3.UP * 0.6 + back * 0.75
+	o = (o - way * o.dot(way)).normalized()
+	p += o * lerpf(0.085, 0.045, on / L)
+	var lift := 1.0 if _arm.v > 0.0 else 0.0
+	if _arm.t <= COMES:
+		var high: float = 0.55 * (1.0 - smoothstep(0.0, COMES, _arm.t))
+		var q := p + Vector3.UP * high
+		_line(p + Vector3.UP * 0.62 - Cave.AT, q - Cave.AT)
+		p = q
+		way = Vector3.DOWN
+		o = back
+		lift = 0.5
+	elif _arm.s >= L or h.down:
+		if _arm.drop <= 0.0: _arm.from = p
+		_arm.drop += dt
+		var floor_ := Land.height(_arm.from.x, _arm.from.z) + 0.01
+		var y: float = _arm.from.y - 0.35 * _arm.drop - 1.6 * _arm.drop * _arm.drop
+		if y > floor_:
+			p = Vector3(_arm.from.x, y, _arm.from.z)
+			way = Vector3.DOWN
+			o = back
+			_line(_arm.from - Cave.AT, p - Cave.AT)
+		else:                            # and away over the ground
+			_arm.seen += dt
+			var on_: float = _arm.seen
+			var side := Vector3(-back.z, 0, back.x)
+			if on_ > 1.6:
+				_mm.spider.set_instance_transform(n, AWAY)
+				_arm = {}
+				_arm_in = _rnd.randf_range(OVER_HIM[0] * 4.0, OVER_HIM[1] * 3.0)
+				return
+			if not _arm.has("way"): _arm.way = (side * (1.0 if side.dot(_arm.from - h.p) > 0.0 else -1.0) + back * 0.5).normalized()
+			p = Vector3(_arm.from.x, 0, _arm.from.z) + _arm.way * 0.42 * on_
+			p.y = Land.height(p.x, p.z) + 0.008
+			way = _arm.way
+			o = Vector3.UP
+			lift = 1.0
+			_arm.step += 0.42 * dt / _arm.size * PI / (2.0 * Crawler.LEGS.spider)
+	var s: float = _arm.size * clampf((1.6 - _arm.seen) * 4.0, 0.05, 1.0)
+	_put("spider", n, Transform3D(Basis(o.cross(way).normalized() * s, o * s, way * s), p - Cave.AT), lift, _arm.step, 0.8 if _arm.v == 0.0 and _arm.t > COMES and _arm.drop <= 0.0 and int(_arm.s * 10.0) % 2 else 0.0)
 
 # ---------------------------------------------------------------- bats
 
@@ -327,21 +406,25 @@ func _send(at: Vector3, ahead: Vector2) -> void:
 # ---------------------------------------------------------------- each frame
 
 func tick(dt: float, at: Vector3, ahead: Vector2, light: bool) -> void:
-	_places_near(dt, at, light)
-	_runs(dt)
-	_spin(dt, at, light)
+	_used = 0
+	_live(at)
+	_hangs(dt, at)
+	_creeps(dt, at, light)
+	_upon(dt, Main.it.hero.stoops)
+	for i in range(_used, THREADS): _threads[i].visible = false
 	_flitting(dt, at, ahead)
 
 func quiet() -> void:
-	for p in _places:
-		p.out = false
-		p.who = []
-		p.gone = 99.0
-	for k: String in _run: for r: Runner in _run[k]: r.on = false
-	for h in _hangers: h.down = 0.0
+	for G in grounds:
+		for c in G.who: _drop(c)
+		G.who = []
+		G.out = false
+	for h in _hangers: h.there = false
+	for i in THREADS + 1: _mm.spider.set_instance_transform(COUNT.spider + i, AWAY)
+	for m in _threads: m.visible = false
+	_arm = {}
+	_arm_in = _rnd.randf_range(OVER_HIM[0], OVER_HIM[1])
 	for i in FLITS:
 		_flits[i].on = false
 		_wings.set_instance_transform(i, AWAY)
 	_next = 5.0
-	_runs(0.0)
-	_spin(0.0, Vector3(0, -500, 0), false)

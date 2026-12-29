@@ -15,7 +15,8 @@ const FAMILY := {"wall": "W", "daub": "W", "logs": "W", "stoneT": "W", "half": "
 	"gable": "G", "gableL": "G", "ridge": "I", "ridgeL": "I", "post": "P", "postS": "P", "beam": "B", "rake": "K", "stair": "S"}
 const ALIKE := {"W": 2, "E": 2, "B": 2, "I": 2, "F": 4, "f": 4, "P": 8}
 const STONE := ["found", "stoneW", "stoneT", "hearth", "claim", "claim2", "claim3", "altarO"]
-const STRAW := ["bed", "rug", "bearRug"]
+const BEDS := ["bed", "bedC"]                              ## what he can sleep in
+const STRAW := ["bed", "rug", "bearRug"]      ## what his feet and the mallet hear
 const ON_GROUND := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "stair", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const NO_GRASS := ["floor", "floorP", "floorS", "floorBig", "floorE", "found", "hearth", "bed", "rug", "bearRug", "claim", "claim2", "claim3"]
 const SHELVES := ["table", "elmTable", "chest", "barrel", "bench", "butch", "seat", "elmBench"]      ## a thing may stand on these
@@ -29,7 +30,13 @@ const OURS := {"floorP": {"like": "floor", "n": "Floor on posts", "loss": 12.0, 
 	"smithHearth": {"like": "bench", "n": "Smith's hearth", "thing": "smithHearth", "c": {"stone": 16, "wood": 6, "leather": 3}, "vars": 1, "after": "loom", "b": [[0, 0.40, 0, 0.56, 0.40, 0.45], [1.15, 0.45, 0, 0.45, 0.45, 0.26]], "w": [[-0.16, 0.16, 0, 0.80, 0.44], [0.95, 1.45, 0, 0.95, 0.26]], "r": 1.9},
 	"anvil": {"like": "bench", "n": "Anvil", "thing": "anvil", "c": {"wood": 4, "stone": 4, "copperBar": 2}, "vars": 1, "after": "smithHearth", "b": [[0, 0.38, 0, 0.27, 0.38, 0.25]], "w": [[0, 0, 0, 0.78, 0.27]], "r": 0.9},
 	# Skuggaby's lamp, the thanks for the bell (quest.bell): one is his in every home, more for copper
-	"copperLamp": {"like": "torch", "n": "Copper lamp", "thing": "", "c": {"copperBar": 1, "leather": 1}, "loss": 5.0, "vars": 1, "after": "torch", "b": [[0, -0.13, 0.17, 0.13, 0.22, 0.19]], "w": null, "r": 0.4, "fire": 0.15, "at": -0.236, "out": 0.25}}
+	"copperLamp": {"like": "torch", "n": "Copper lamp", "thing": "", "c": {"copperBar": 1, "leather": 1}, "loss": 5.0, "vars": 1, "after": "torch", "b": [[0, -0.13, 0.17, 0.13, 0.22, 0.19]], "w": null, "r": 0.4, "fire": 0.15, "at": -0.236, "out": 0.25},
+	# what the achievements give (src/feats.gd)
+	"bedC": {"like": "bed", "n": "Carved bed", "thing": "bedC", "c": {"wood": 12, "fiber": 10, "leather": 3}, "vars": 1, "after": "bed", "b": [[0, 0.32, 0, 1.06, 0.32, 0.62], [0, 1.2, 0, 1.06, 0.56, 0.12]],
+		"w": [[-1.02, -1.02, 0, 1.6, 0.10, -0.5, 0.5], [1.02, 1.02, 0, 1.6, 0.10, -0.5, 0.5], [-0.75, 0.75, 0, 0.62, 0.52]], "r": 1.45},
+	"prowP": {"like": "bench", "n": "Ship's post", "thing": "dragonPost", "c": {"wood": 10}, "vars": 1, "after": "stoneW", "b": [[0, 1.4, 0, 0.16, 1.4, 0.16], [0, 2.7, 0.28, 0.14, 0.25, 0.32]], "w": [[0, 0, 0, 2.8, 0.20]], "r": 1.7},
+	"highS": {"like": "seat", "n": "High seat", "thing": "highSeat", "c": {"wood": 14, "leather": 3, "wolfPelt": 1}, "vars": 1, "after": "elmBench", "b": [[0, 0.5, 0.07, 0.50, 0.5, 0.44], [0, 1.5, -0.25, 0.50, 0.46, 0.10]], "w": [[-0.30, 0.30, 0, 1.9, 0.30]], "r": 1.2},
+	"lampP": {"like": "torch", "n": "Lantern on a post", "thing": "lampPost", "c": {"wood": 4, "leather": 2}, "vars": 1, "after": "pier", "b": [[0, 1.1, 0, 0.12, 1.1, 0.12]], "w": [[0, 0, 0, 2.2, 0.10]], "r": 1.4, "fire": 0.10, "at": 1.63, "out": 0.40}}
 const OF_YARD := {"slip": "yardSlip", "yardP": "yardHead", "copperLamp": "copperLamp"}      ## these have their shape under another name
 const HUNG := ["copperLamp"]      ## these hang on a wall, their +z out from it (Snap._on_the_wall), and come down with it
 const DEEP := 5.0          ## the longest its posts can be
@@ -780,6 +787,7 @@ static func _wall(p: Piece, a: Vector3, b: Vector3, thick: float, foot: float, t
 	TheirGround.set_by(w, true)
 
 static func _solid(p: Piece) -> void:
+	Perch.learn(p)
 	for w: Array in p.K.w:
 		_wall(p, p.X * Vector3(w[0], 0, w[5]), p.X * Vector3(w[1], 0, w[6]), w[4], w[2], w[3])
 	if p.K.leaf: _wall(p, p.X * Vector3(-0.5, 0, 0), p.X * _leaf_end(p), 0.05, 0.0, 2.2)
@@ -793,14 +801,18 @@ static func _leaf_end(p: Piece) -> Vector3:
 	return Vector3(-0.5, 0, 0.98) if p.open else Vector3(0.52, 0, 0)
 
 static func _unsolid(p: Piece) -> void:
+	Perch.forget(p)
 	for w in p.walls:
 		Things.drop_wall(w)
 		TheirGround.set_by(w, false)
 	p.walls = []
 
 ## What a man can stand on under him: the highest that is no higher than a step above his feet; -1e9: nothing laid.
-static func deck(x: float, z: float, y: float) -> float:
-	var m := maxf(-1e9, Things.slab_at(x, z, y))
+static func deck(x: float, z: float, y: float) -> float: return maxf(built(x, z, y), Things.slab_at(x, z, y))
+
+## The same of what he has built alone.
+static func built(x: float, z: float, y: float) -> float:
+	var m := -1e9
 	if _decks.is_empty(): return m
 	var a := _cell(x - 1.6, z - 1.6)
 	var b := _cell(x + 1.6, z + 1.6)
@@ -824,6 +836,9 @@ static func _top(p: Piece, at: Vector3, aside: float, along: float) -> float:
 	if t < -along or t > 1.0 + along: return -1e9
 	if K.corner: return p.y + 0.05 + K.roof_at(l.x, l.z)
 	return p.y + K.dy0 + (K.dy1 - K.dy0) * clampf(t, 0.0, 1.0)
+
+## The same for him, who keeps his balance on what is narrow as well: walls, posts, beams, a table (perch.gd). Nothing is laid there and nobody else walks there.
+static func footing(x: float, z: float, y: float) -> float: return maxf(deck(x, z, y), Perch.top(x, z, y))
 
 ## The ground or what is laid over it, whichever he would stand on with his feet at y; without y the ground alone.
 static func floor_at(x: float, z: float, y := NAN) -> float:
@@ -962,7 +977,7 @@ static func fires(_l = null) -> Array:
 	var o := []
 	for p in _burning:
 		var w := p.X * Vector3(0, 0, p.K.fire_out)
-		o.append({"id": fire_id(p), "x": w.x, "y": w.y, "z": w.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth"})
+		o.append({"id": fire_id(p), "x": w.x, "y": w.y, "z": w.z, "k": 1.0, "size": p.K.fire, "at": p.K.fire_at, "hearth": p.k == "hearth", "lamp": p.k == "lampP"})
 	return o
 
 static var _burning: Array[Piece] = []
@@ -981,6 +996,7 @@ static func _draw(p: Piece) -> void:
 	if it == null: return
 	p.mesh = Data.mesh("yardShed") if p.k == "slip" else mesh_of(p)
 	p.rid = _instance(p.mesh, to_cut(p.k, p.K.cut) or p.k == "floorP")
+	if p.k == "lampP": RenderingServer.instance_geometry_set_material_override(p.rid, Things.it.mats.lit.get_rid())      # its horn shines of an evening
 	if p.k == "slip": p.more.append(_instance(Data.mesh("yardWays")))      # it follows the slope of the shore, the lean-to stands upright
 	if p.K.leaf: p.leaf_rid = _instance(shape_of("leaf"))
 	if p.K.corner == 3: p.more.append(_instance(shape_of(p.k, p.v), true))
@@ -1155,6 +1171,7 @@ var ghost: Ghosts
 static func start(main: Node3D = null) -> void:
 	if KIND.is_empty(): _read_kinds()
 	TheirGround.start()
+	Perch.start()
 	version += 1
 	parts = []
 	pieces = []
@@ -1247,6 +1264,7 @@ static func tick(dt: float, _x := 0.0, _y := 0.0, _z := 0.0) -> void:
 		_rocks_in = 1.0
 		_ask_rocks()
 	if it: it.ghost.tick(dt)
+	Perch.tick(dt)
 	if not _warm.is_empty(): warm()
 
 ## A rock he built on has been broken: what stood on nothing else comes down.

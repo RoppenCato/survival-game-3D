@@ -120,11 +120,8 @@ static func paint(c: Control, r: Rect2, id: String) -> void:
 	var wide := end - x
 	if face:
 		var b := Rect2(end - 104.0, y, 104.0, 122.0)
-		UiLook.tile_on(c.get_canvas_item(), "vellum", b, Color(0.84, 0.88, 0.80))
-		var s := face.get_size()
-		c.draw_texture_rect_region(face, b.grow(-2.0), Rect2(s.x * 0.18, s.y * 0.05, s.x * 0.64, s.x * 0.64 * (b.size.y - 4.0) / (b.size.x - 4.0)))
-		c.draw_rect(b, UiLook.INK, false, 2.0)
-		c.draw_rect(b.grow(3.5), Color(UiLook.INK, 0.45), false, 1.0)
+		UiPlates.face(c, face, b, 0.68)
+		UiLook.nine(c, "tile", b.grow(5.0))
 		wide -= 128.0
 	var title := UiLook.evenly(p.title, wide - 14.0, 33, UiLook.bold)
 	y += 34.0 if title.size() > 1 or not face else 46.0
