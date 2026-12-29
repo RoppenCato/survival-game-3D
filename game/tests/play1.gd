@@ -142,15 +142,19 @@ func _cave() -> void:
 func _foe_near() -> bool:
 	return Beasts.list.any(func(b): return b.alive and not b.calm() and b.d < 7.0)
 
+var lost_ := 0.0       ## what they have taken of him, that he was given back
 func _fight() -> void:
 	var t := 0
+	lost_ = 0.0
 	while t < 1100:
 		var l: Array = Beasts.list.filter(func(b): return b.alive and not b.calm() and b.d < 10.0)
 		if l.is_empty(): break
 		l.sort_custom(func(a, b): return a.d < b.d)
 		look(l[0].x, l[0].z)
 		if l[0].d < 3.0 and t % 11 == 0: click()
-		if Play.S.hp < 40.0: Play.S.hp = 100.0
+		if Play.S.hp < 40.0:
+			lost_ += 100.0 - Play.S.hp
+			Play.S.hp = 100.0
 		await step()
 		t += 1
 
@@ -643,7 +647,7 @@ func _pack() -> void:
 	Play.wear()
 	var hp: float = Play.S.hp
 	await _fight()
-	say("the fight: %d dead, hp %.0f to %.0f" % [P.filter(func(b): return not b.alive).size(), hp, Play.S.hp])
+	say("the fight: %d dead, they struck him for %.0f, hp %.0f" % [P.filter(func(b): return not b.alive).size(), lost_ + hp - Play.S.hp, Play.S.hp])
 	await _hour(5.0)
 	await secs(4.0)
 
