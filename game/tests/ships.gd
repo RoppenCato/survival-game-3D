@@ -63,7 +63,41 @@ func _give_all(kind: String, fit := "none") -> void:
 	var c := Shipyard.whole({"kind": kind, "fit": fit})
 	for k: String in c: Play.give(k, int(c[k]), true)
 
+var _dips := 9.0                ## how close her keel came to the slipway as she ran down, and
+var _note := ""
+var _under := ""
+var _jump := 0.0                ## how much she turned in one frame
+var _last := Basis()
+
+func step(n := 1) -> void:
+	for i in n:
+		await super.step(1)
+		var G: Dictionary = Shipyard.it._going if Shipyard.it else {}
+		if G.is_empty() or G.pier: continue
+		var T: Transform3D = G.body.transform
+		for j in 41:
+			var z: float = G.body.M.L * (j / 40.0 - 0.5) * 0.9
+			var k := T * Vector3(0, Keels.side(G.body.M, z)[4], z)
+			var got := k.y - Shipyard._bed(G.ways, k.x, k.z, 0.0)
+			if got < _dips:
+				_dips = got
+				var W: Transform3D = G.ways
+				if got < -0.05: _under = "t %.2f z %.2f/%.2f y %.2f land %.2f along %.2f pitch %.3f org %.2f" % [G.t, z, G.body.M.L, k.y, Land.height(k.x, k.z), Vector2(k.x - W.origin.x, k.z - W.origin.z).length(), T.basis.get_euler().x, T.origin.y]
+		var turned := rad_to_deg(T.basis.z.angle_to(_last.z))
+		if G.t > 0.1 and turned > _jump:
+			_jump = turned
+			_note = "turned at %.2f s, pitch %.3f, was %.3f, ends %s, along %.2f" % [G.t, T.basis.get_euler().x, _last.get_euler().x, G.ends, Vector2(T.origin.x - G.ways.origin.x, T.origin.z - G.ways.origin.z).length()]
+		_last = T.basis
+
 func _built(y: Build.Piece, kind: String, fit := "none") -> bool:
+	_dips = 9.0
+	_jump = 0.0
+	_under = ""
+	var S := Shipyard.pose(y, kind)
+	if not Shipyard.by_pier(y):
+		var at := 9.0
+		for q: Array in Keels.marks(kind).side: if absf(q[0]) < Keels.marks(kind).L * 0.42: at = minf(at, (S * Vector3(0, q[5], q[0])).y - Shipyard._bed(Shipyard.ways(y), (S * Vector3(0, 0, q[0])).x, (S * Vector3(0, 0, q[0])).z, 0.0))
+		want(at > 0.0 and at < 0.5, "%s: she stands on the slipway, not in it: %.2f m over it" % [kind, at])
 	Shipyard.choose(y, kind, {}, "", fit)
 	_give_all(kind, fit)
 	var r: Dictionary = Fleet.at_yard(y)
@@ -71,6 +105,7 @@ func _built(y: Build.Piece, kind: String, fit := "none") -> bool:
 	await secs(0.5)
 	var c := Ship.craft(int(r.id))
 	if not want(c != null, "and floats"): return false
+	if not Shipyard.by_pier(y): want(_dips > -0.06 and _jump < 2.0, "%s: she runs over the slipway, not through it: %.2f m, at most %.1f degrees in a frame; %s" % [kind, _dips, _jump, _note + _under])
 	var left := 0
 	for q in Play.S.slots: if q: left += int(q.n)
 	want(left == 0, "paid to the last piece: %s" % bag())
@@ -296,8 +331,11 @@ func _crew() -> void:
 		want(told[0] == 1 and c.hands.men.is_empty(), "%s: they have stepped ashore, and whoever asked is told once" % kind)
 		var wet := F.slice(0, n).filter(func(f): return Land.height(f.global_position.x, f.global_position.z) < -0.4)
 		want(wet.is_empty(), "%s: on dry land, all but %d" % [kind, wet.size()])
-		for f in F: f.queue_free()
+		Ship.crew(F)
 		Fleet.forget(r)
+		Ship.it._afloat()
+		want(F.slice(0, n).all(func(f): return not f.visible), "%s: when she is no more nobody sits on where she lay" % kind)
+		for f in F: f.queue_free()
 		Ship.it._afloat()
 		Build.clear()
 
