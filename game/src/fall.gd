@@ -14,7 +14,7 @@ const ROLL := {"wolf": 26.0, "deer": 26.0, "boar": 48.0, "bear": 26.0}   ## how 
 const FAR := 60.0
 
 ## joints: [name, how thick there, weight, the bone when it has another name, a point off it (in the body's own directions)]
-static var HOW := {"man": _man(), "wolf": _beast(0.07, 0.16, 1.0, [0.20, 0.17, 0.12, 0.26], 0.12), "deer": _beast(0.075, 0.2, 1.05, [0.23, 0.33, 0.15, 0.24], 0.52),
+static var HOW := {"man": _man(), "wolf": _beast(0.10, 0.20, 1.2, [0.21, 0.26, 0.13, 0.34], 0.14), "deer": _beast(0.075, 0.2, 1.05, [0.23, 0.33, 0.15, 0.24], 0.52),
 	"boar": _beast(0.07, 0.3, 0.9, [0.25, 0.28, 0.20, 0.27], 0.14), "bear": _beast(0.10, 0.38, 1.5, [0.36, 0.32, 0.25, 0.28], 0.18)}
 
 static func _man() -> Dictionary:

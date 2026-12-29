@@ -441,6 +441,7 @@ static func start(info: Dictionary, into: Node3D) -> void:
 		mats[l.id] = m
 		isles.append(l)
 	Skerry.raise()
+	Grounds.raise(mats)
 	for a in isles:
 		for b in isles:
 			if a != b and a.x0 < b.x1 and b.x0 < a.x1 and a.z0 < b.z1 and b.z0 < a.z1: a.alone = false
@@ -452,7 +453,7 @@ static func start(info: Dictionary, into: Node3D) -> void:
 ## Squares of 64 cells, each fine near the eye and coarser further off.
 static func _squares(mats: Dictionary, into: Node3D) -> void:
 	var grids := {}
-	for q: Array in Data.json("squares.json"):
+	for q: Array in Data.json("squares.json") + Grounds.squares():
 		var l := isles[int(q[0])]
 		var s := l.step
 		var size := 64.0 * s

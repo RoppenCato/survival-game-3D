@@ -167,6 +167,10 @@ uWind={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+uPlank={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 uDrag={
 "type": "vec2",
 "value": Vector2(0, 0)
