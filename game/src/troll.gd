@@ -16,6 +16,7 @@ var clip := "idle"
 var ct := 0.0                   ## seconds into it
 var has := false                ## he holds the hero in his hand
 var roared := false
+var looted := false
 var part := ""                  ## what the last blow at him found
 var part_k := 1.0
 var _found := -1.0              ## and when that was: what a look along the bow finds is not what a fist hits a moment later
@@ -571,6 +572,34 @@ func _harden(dt: float) -> void:
 		Things.solid(stone)
 		Trolls.thump(p + Vector3(0, 0.1, 0), 0.6)
 		keep = true
+
+## E on him as he lies: at once (Robin, 2026-12-28: looting is instant).
+func gives() -> void:
+	looted = true
+	Snd.say("take", 0.9, 0.8)
+	Bits.burst("blood", fig.bone("chest").origin, 6, 0.4, 0.5)
+	_hands_over(Trolls.GIVES.get(k, {}))
+	gone = maxf(gone, 380.0)
+
+## E on the stone of him: with a pickaxe in the bag it goes to pieces, and there lies what he had in him.
+func breaks() -> void:
+	if not Play.S.slots.any(func(s: Variant) -> bool: return s != null and Play.hand_kind_of(s.it) == "pick"):
+		Play.need("pick")
+		return
+	looted = true
+	Trolls.say(k, "crack", p + Vector3(0, K.tall * 0.5, 0), 1.2)
+	for n: String in ["head", "chest", "armL", "armR", "hips", "footL", "footR"]:
+		if fig.S.at.has(n): Bits.burst("stone", fig.bone(n).origin, int(7.0 * sqrt(K.get("big", 1.0))), 0.35 * K.get("big", 1.0), 0.9)
+	Trolls.thump(p + Vector3(0, 0.1, 0), 0.8)
+	_hands_over(Trolls.IN_STONE.get(k, {}))
+	_lose_stone()
+	if stone: Things.drop_solid(stone)
+	stone = []
+	Beasts.bury(self)
+
+func _hands_over(L: Dictionary) -> void:
+	for it: String in L: Play.give(it, L[it])
+	Play.did("looted:" + k)
 
 func _exit_tree() -> void:
 	super()

@@ -153,6 +153,46 @@ func _men() -> void:
 			main.set_meta("times", {})
 		want(won + fell >= N - 1, "a fight comes to an end")
 
+## What he leaves: E on the body, and on the stone (with a pick in the bag).
+func _loot() -> void:
+	for how: String in ["dead", "stone"]:
+		he(["ironSword"], "leather")
+		Arena.begin({who: 1})
+		var b := them()
+		if how == "stone" and not b.K.has("day"): return
+		await beat(20)
+		if how == "dead": b.hurt(9999.0, h().p, 1.0, {"him": true})
+		else: b._to_stone()
+		for i in 60 * 9: await beat()
+		want(b.st == how, "he is " + b.st)
+		var c: Vector3 = b.fig.bone("chest").origin if how == "dead" else b.p
+		var r: float = b.K.r * b.size + 0.6
+		main.hero.place(Vector3(c.x + r, b.ground(c.x + r, c.z), c.z), -PI / 2.0)
+		var had := Trolls.GIVES[who].keys().map(func(it: String) -> int: return Play.count(it)) as Array
+		var silver := Play.count("silver")
+		var o: Variant = Play.what()
+		want(o is Dictionary and o.label == ("Take the hide" if how == "dead" else "Break the stone"), "E there: %s" % (o.label if o is Dictionary else o))
+		if not o is Dictionary: return
+		if how == "stone":
+			Play.S.slots[23] = null
+			var pick: Variant = Play.S.slots.duplicate()
+			for i in Play.S.slots.size(): if Play.S.slots[i] and Play.hand_kind_of(Play.S.slots[i].it) == "pick": Play.S.slots[i] = null
+			o.go.call()
+			want(is_instance_valid(b) and not b.looted, "without a pick the stone stands")
+			Play.S.slots = pick
+			Play.give("flintPick", 1, true)
+			o = Play.what()
+		o.go.call()
+		if how == "dead":
+			var i := 0
+			for it: String in Trolls.GIVES[who]:
+				want(Play.count(it) - had[i] == Trolls.GIVES[who][it], "%d %s of him" % [Play.count(it) - had[i], it])
+				i += 1
+		else: want(Play.count("silver") > silver, "%d silver out of the stone" % (Play.count("silver") - silver))
+		await beat(2)
+		o = Play.what()
+		want(not (o is Dictionary and o.label in ["Take the hide", "Break the stone"]), "and once only")
+
 ## His legs hurt enough, he goes down; the head is worth more; he gets up again.
 func _knees() -> void:
 	he(["ironSword"], "leather")

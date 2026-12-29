@@ -49,6 +49,7 @@ const ITEM := {
 	"cloth": {"n": "Wool cloth", "max": 20},
 	"reindeerHide": {"n": "Reindeer hide", "max": 20},
 	"trollHide": {"n": "Troll hide", "max": 10},
+	"trollTooth": {"n": "Troll tooth", "max": 10},      # to sell, and to show
 	# on the head. wear: so much of a blow is kept off; warm: against the cold; which meshes and colours, and what a helm does: Garb
 	"ironCap": {"n": "Iron cap", "max": 1, "gear": "hood", "wear": 0.07}, "nasalHelm": {"n": "Nasal helm", "max": 1, "gear": "hood", "wear": 0.08},
 	"spectacleHelm": {"n": "Spectacle helm", "max": 1, "gear": "hood", "wear": 0.09}, "crestedHelm": {"n": "Old kings' helm", "max": 1, "gear": "hood", "wear": 0.10},

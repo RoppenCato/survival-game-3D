@@ -684,6 +684,7 @@ static func what() -> Variant:
 	Ch1.what(add, p, h)
 	Keeps.what(add, p)
 	RaidLoot.what(add, p)
+	Trolls.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	Frost.what(add, p)

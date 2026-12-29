@@ -95,6 +95,21 @@ static func one(kind: String, x: float, z: float, o := {}) -> Troll:
 		"jutul": return TrollLean.new(kind, x, z, o)
 	return Troll.new(kind, x, z, o)
 
+## What a dead one has for him who kills him, and what is in the stone the day makes of him: a hide is no hide any more, but what he had swallowed is there.
+const GIVES := {"brute": {"trollHide": 2, "trollTooth": 2}, "thurs": {"trollHide": 4, "trollTooth": 2}, "jutul": {"trollHide": 1, "trollTooth": 1}, "crawler": {"trollHide": 1, "trollTooth": 1}}
+const IN_STONE := {"brute": {"silver": 12, "trollTooth": 1, "stone": 5}, "thurs": {"silver": 30, "trollTooth": 2, "stone": 10}, "jutul": {"silver": 16, "stone": 4}, "crawler": {"silver": 6, "stone": 3}}
+
+## What E does by one of them (Play.what): take what he leaves, or break the stone he has become.
+static func what(add: Callable, at: Vector3) -> void:
+	for b: Foe in Beasts.list:
+		if not b is Troll or b.alive or (b as Troll).looted or b.fig == null or not b.visible: continue
+		var c: Vector3 = b.fig.bone("chest").origin if b.st == "dead" else b.p
+		if absf(b.p.y - at.y) > 2.5: continue
+		var far: float = Vector2(c.x - at.x, c.z - at.z).length() - b.K.r * b.size
+		if far > 2.2: continue
+		if b.st == "dead" and b.gone > b.K.get("falls", 1.3): add.call("Take the hide", c.x, minf(c.y + 0.8, at.y + 1.9), c.z, far - 1.0, (b as Troll).gives, {"who": b})
+		elif b.st == "stone" and b.turned >= 1.0: add.call("Break the stone", c.x, at.y + 1.6, c.z, far - 0.4, (b as Troll).breaks, {"who": b})
+
 ## One of the friendly family, for Folk's list or anywhere a Soul's `fig` is wanted: who: stokk (the father), mosa (the mother, the least one on her hip), kvist (the young one), grastein (the old one), harung (a child).
 static func person(who: String) -> Fig:
 	var f := dress(Fig.beast("troll_" + who))
