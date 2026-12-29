@@ -30,6 +30,7 @@ func play() -> void:
 	h_.fixed = {"x": MID.x, "y": MID.y, "z": MID.z + 30.0, "yaw": 0.0, "clip": "idle"}
 	h_.visible = false
 	main.free_eye = true
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	main.cam.global_position = MID + Vector3(0, 2, 20)
 	_ground()
 	await _wait(0.1)      # the lamps begin with the first step, with none but home's
@@ -56,7 +57,12 @@ func play() -> void:
 		await _wait(1.6)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, q[0]])
-		say("%s: %d draws, %d thousand corners" % [q[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) * 3 / 1000])
+		var card := PackedFloat32Array()      # what the card takes for this eye, the middle of forty frames
+		for i in 40:
+			await _wait(0.034)
+			card.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
+		card.sort()
+		say("%s: card %.1f ms, %d draws, %d thousand corners" % [q[0], card[20], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) * 3 / 1000])
 		if main.args.has("lamps"):
 			for l in Lights.it._lamps:
 				if l.s: print("LAMP %.1f %.1f %.1f  e %.2f reach %.1f shade %s under %s k %.2f" % [l.s.at.x - MID.x, l.s.at.y - MID.y, l.s.at.z - MID.z, l.o.light_energy, l.o.omni_range, l.o.shadow_enabled, l.s.under, l.k])
