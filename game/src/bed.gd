@@ -65,6 +65,7 @@ static func _body(q: Array) -> Lump:
 		s.no = int(q[6])
 		var kind: Things.Kind = Things.kinds[s.name]
 		var g := Things.index(s.name, s.no)
+		if g >= 0 and Things.off[g] != 0 and not kind.tree: return null      # broken or taken; of a tree its stump is left
 		s.bears = not kind.tree and not Things._is(s.name, FIRES)
 		if g >= 0 and not kind.tree:
 			s.skin = skin_of(s.name)

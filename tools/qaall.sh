@@ -32,6 +32,7 @@ qa_odd cast,make,apart,won,bear,hearth,tables 240
 qa_ch1 load,struck,words,full 200
 qa_build . 200
 yard_test . 200
+build_odd . 170
 yard_play . 200 ground=build
 yard_house small,two,uneven 260 ground=build
 yard_house hall,rock,pier,pond 260 ground=build

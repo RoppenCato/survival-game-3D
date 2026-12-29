@@ -7,6 +7,7 @@ var worst := 0.0
 var slow := 0
 var frames := 0
 var in_all := 0.0
+var pipes := 0
 
 func play() -> void:
 	main.by_hand = false
@@ -107,6 +108,10 @@ func _frame() -> void:
 	frames += 1
 	secs_played += ms / 1000.0
 	if ms > 16.0: slow += 1
+	var made := 0
+	for m in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]: made += int(Performance.get_monitor(m))
+	if ms > 40.0: say("   %.0f ms, holding %s, %d pieces, %d pipelines made, own code %.1f ms" % [ms, Builder.k, Build.parts.size(), made - pipes, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+	pipes = made
 	worst = maxf(worst, ms)
 
 func told_frames(what: String) -> void:

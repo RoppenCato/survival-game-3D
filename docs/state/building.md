@@ -52,6 +52,7 @@ and where he stood. "Take it all away" asks once, and Z brings it back while he 
 **A ground for something else** (`grounds.gd`): a script with `shape()`, `begin()`, `tick()`, `over()` and a line in `Grounds.KINDS`; the island is made in code in the emptiest water there is, and nothing of it is there unless it was asked for. `yard.gd` is the example.
 
 **Tested:** `sh tools/test.sh build_test` (391 rules), `sh tools/run.sh bot=playb only=arnor|house|row|paint|feel`, `play="do fits"` (pictures of houses of many widths closed at the top) (played with the mouse and keys), `sh tools/play.sh play0 house C:/folder`, `qa_build`.
+`bot=build_odd`: a floor on a boulder through a save and a load and gone with the boulder, the keys with the bag open and at a run, a door from both sides.
 On the building ground (`ground=build`): `bot=yard_test` (from the start screen and back, kept, taken away), `bot=yard_play only=rocks|high|points|back|still|thing` (each rule above; whether the ghost flutters),
 `bot=yard_house only=small,two,hall,uneven,rock,pier,pond` (houses laid piece by piece by looking: of 210 pieces 202 come right at the first look, the rest at a second), `bot=yard_hands` (in real time with the mouse's and the keys' own events), `bot=lay_cost`.
 Beside 600 pieces at 3440 by 1440: 67 to 115 frames a second, the worst frame 48 ms, measured while others used the computer.
