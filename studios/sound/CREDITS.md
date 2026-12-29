@@ -488,6 +488,25 @@ troll's cave, the serpent and Shield wall are the 2D studio's own (Derek, SD); t
 | `line_breaks` | The wall of shields breaks | H, K, R |
 | `pry` | A bar worked up with a blade | B, K, R |
 | `torch_throw` | A torch flies | B |
+| `market_cry` | A seller calls | H, M |
+| `quay_load` | A load is set down on the quay | B, K, W |
+| `quay_call` | A ship calls to the quay | H |
+| `night_watch` | The watchman's round | B, H, K, R |
+| `loom_far` | Somebody weaves behind the wall | B, K |
+| `neighbours` | Two talk over a fence | M |
+| `skuggaby_market` | Trade in Skuggaby | B, I, K, M |
+| `door_warm` | A door opens on the snow | B, K, M |
+| `snow_steps` | Somebody goes by in the snow | B |
+| `snow_gust` | A gust over the open snow | M |
+| `pole_rag` | The red rag on its pole | B |
+| `bee` | A bumblebee | reckoned |
+| `hopper` | A grasshopper leaps | K |
+| `robin` | A robin | M |
+| `wagtail` | A wagtail | reckoned |
+| `crab` | A crab over the stones | K |
+| `skitter` | Thin legs in the dark | K |
+| `bat_flit` | One bat past his head | reckoned |
+| `pick_ring` | The pick rings on hard rock | B, K, R |
 
 (The table is traced from the recipes in `tools/new_effects.py` as they ran, not written from memory.)
 
