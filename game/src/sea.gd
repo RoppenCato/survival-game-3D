@@ -52,9 +52,9 @@ func _fresh() -> void:
 
 ## Which boat lies where: no water inside her, a wet line and a little white along her sides, a wake behind. at: where she lies and how she is turned (she looks along her own +z);
 ## speed in metres a second; half: half her length and half her breadth at the waterline.
-static func hull(at: Transform3D, speed := 0.0, half := Vector2(2.25, 0.585)) -> void:
+static func hull(at: Transform3D, speed := 0.0, half := Vector2(2.25, 0.585), fine := 2.5) -> void:
 	RenderingServer.global_shader_parameter_set("uBoat", Projection(at.affine_inverse()))
-	RenderingServer.global_shader_parameter_set("uBoatV", Vector4(1.0, maxf(0.0, speed), half.x, half.y))
+	RenderingServer.global_shader_parameter_set("uBoatV", Vector4(fine, maxf(0.0, speed), half.x, half.y))
 
 static func no_hull() -> void: RenderingServer.global_shader_parameter_set("uBoatV", Vector4.ZERO)
 
