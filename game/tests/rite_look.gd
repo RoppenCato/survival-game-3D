@@ -124,8 +124,9 @@ func _stone() -> void:
 	Rite.hold(a, Runes.DEF.keys().slice(int(main.args.get("n", "0")), int(main.args.get("n", "0")) + 3), {"own": true, "brief": true, "next": Runes.next()}, func(_id: String) -> void: pass)
 	var st: Array = Rite.SPOTS[0]
 	Rite._plan = Rite._plan.duplicate(true)
-	Rite._plan.shots = [[-2.0, 99.0, Vector3(st[0] + 0.9, st[1] + 3.4, 1.05), Vector3(st[0] + 0.9, st[1] + 3.4, 1.05), Vector3(st[0], st[1], 0.85)]]
-	Rite._said["side 0"] = [1.0, 0.0]
+	Rite._plan.eye = [[-2.0, Vector3(st[0] + 0.9, st[1] + 3.4, 1.05), Vector3(st[0], st[1], 0.85)], [99.0, Vector3(st[0] + 0.9, st[1] + 3.4, 1.05), Vector3(st[0], st[1], 0.85)]]
+	Rite._plan.home = 90.0
+	Rite._side = [1.0, 0.0, 0.0]
 	var next := 9.3
 	while Rite.t < float(main.args.get("to", "15")):
 		await step()
@@ -133,7 +134,7 @@ func _stone() -> void:
 		next += float(main.args.get("every", "0.3"))
 		await pic("s_%04d" % roundi(Rite.t * 10.0))
 
-## What holds of it whatever it looks like: a held picture is let go at a key, he may walk all the time, nothing is lost by waiting or going, it is shorter the second time, and nothing of it is left hanging.
+## What holds of it whatever it looks like: it is shown to him whole and no key cuts it, he may walk when the stones stand, nothing is lost by waiting or going, it is shorter the second time, and nothing of it is left hanging.
 func _rules() -> void:
 	_ready_for("summer")
 	want(Rite.PLAN.brief.ready < Rite.PLAN.own.ready * 0.6, "the second time is shorter: %.0f s against %.0f" % [Rite.PLAN.brief.ready, Rite.PLAN.own.ready])
@@ -154,17 +155,14 @@ func _rules() -> void:
 	var got := [""]
 	Rite.hold(a, ids, how, func(id: String) -> void: got[0] = id)
 	await secs(2.0)
-	want(main.view.shows != null, "it begins with a held picture")
+	want(main.view.shows != null, "it is shown to him from the first")
 	var was: Vector3 = h().p
 	key(KEY_W)
-	await secs(0.8)
-	key(KEY_W, false)
-	want(Rite.on() and h().p.distance_to(was) > 0.4, "a running key lets it go, and he runs")
-	await until(func() -> bool: return Rite.t > Rite._plan.shots[1][0] + 0.8, 30.0)
-	want(main.view.shows != null, "the rising is held")
 	tap(KEY_V)
-	await step(3)
-	want(main.view.shows == null, "a key gives him his own eye back")
+	await secs(0.8)
+	click()
+	key(KEY_W, false)
+	want(Rite.on() and main.view.shows != null and h().p.distance_to(was) < 0.1, "neither a running key, another nor a click cuts it")
 	want(await stones_up(), "the stones stand")
 	want(got[0] == "", "nothing is taken before he takes it")
 	want(_runes_solid() >= solids + 3, "one walks round the stones and not through them")

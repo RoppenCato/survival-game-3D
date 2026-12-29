@@ -266,9 +266,12 @@ func _to_the_wait() -> bool:
 	var q: Variant = Folk.by_name("Hallveig")
 	await tp(q.x + 6.0, q.z + 6.0, q.x, q.z)
 	await secs(3.0)
-	q = Folk.by_name("Hallveig")
-	await tp(q.x + sin(q.yaw) * 1.6, q.z + cos(q.yaw) * 1.6, q.x, q.z)
-	await secs(0.5)
+	for i in 12:      # she goes about her day
+		q = Folk.by_name("Hallveig")
+		await tp(q.x + sin(q.yaw) * 1.6, q.z + cos(q.yaw) * 1.6, q.x, q.z)
+		await secs(0.4)
+		if label() == "Talk" and main.hud.hint.who == q: break
+		await secs(4.0)
 	await talk()
 	var a: Dictionary = Ch1.altar()
 	var far := Rite.by(a, 0.8, 13.0)
@@ -392,6 +395,9 @@ func _hold_it(brief: bool, take := 1) -> String:
 	want(main.view.shows == null, "the stones stand, and his eye is his own")
 	var offered := Rite.up.map(func(q: Rite.Stone) -> String: return q.id)
 	var s: Rite.Stone = Rite.up[take]
+	if take == 2:      # round the one that stands between
+		var round_it := Rite.by(Rite._a, -4.4, 4.6)
+		await _run_to(round_it.x, round_it.z, 0.8, 5.0)
 	await _run_to(s.at.x + sin(s.yaw) * 1.2, s.at.z + cos(s.yaw) * 1.2, 0.6)
 	for i in 40:
 		_turn_to(s.at.x, s.at.z)
@@ -478,11 +484,12 @@ func _goon() -> void:
 	await _till(func(): return UI.fading != null, 3.0)
 	key(KEY_E, false)
 	await _till(func(): return Rite.ready(), 3.0)
-	want(Rite.ready() and Rite.up.size() == 3 and Rite.up.all(func(s): return s.u == 1.0 and s.fill > 0.9), "at his own it goes on to the stones, and no further")
 	await _go(1.5)
+	want(Rite.ready() and Rite.up.size() == 3 and Rite.up.all(func(s): return s.u == 1.0 and s.fill > 0.9), "at his own it goes on to the stones, and no further: %s" % [Rite.up.map(func(s): return [s.u, s.fill])])
 	want(Rite.took == null, "the held key takes none of them")
 	var s: Rite.Stone = Rite.up[0]
 	await tp(s.at.x + sin(s.yaw) * 1.3, s.at.z + cos(s.yaw) * 1.3, s.at.x, s.at.z)
+	_was = {"said": Rite._said.duplicate()}      # set down there: no leap of the scene's
 	await _go(0.3)
 	await _press(KEY_E)
 	await _go(0.8)
@@ -509,7 +516,7 @@ func _pause() -> void:
 		await _go(2.0)
 		want(UI.is_open() == "menu" and Rite.t == t, "Esc at %.0f: it stands still behind the menu" % at)
 		tap(KEY_ESCAPE)
-		_was = {}
+		_was = {"said": Rite._said.duplicate()}
 		_looking = true
 		await _go(0.5)
 		want(UI.is_open() == "" and Rite.t > t and Rite.t < t + 0.8, "and goes on where it was: %.2f, %.2f" % [t, Rite.t])
@@ -552,6 +559,7 @@ func _places() -> void:
 		await _press(KEY_E)
 		await _till(func(): return Rite.on(), 5.0)
 		await _till(func(): return Rite.ready(), 30.0)
+		if Rite._side.is_empty(): for k in [1.0, -1.0]: if not Rite._has_room(Rite._plan.eye, 0.0, [k, 0.0, 0.0]): say("   side %.0f: %s" % [k, Rite.why])
 		say("   round it %s, bowls %d, flames %d; the stones %s" % [Rite._side, Rite._own_bowls.size(), Rite._fires.size(), Rite.up.map(func(s): return "%.1f m off" % Rite._far(Rite._a, s.at))])
 		for s in Rite.up:
 			var d := INF
@@ -560,11 +568,12 @@ func _places() -> void:
 		await _go(1.0)
 		var s: Rite.Stone = Rite.up[2]
 		await tp(s.at.x + sin(s.yaw) * 1.3, s.at.z + cos(s.yaw) * 1.3, s.at.x, s.at.z)
+		_was = {"said": Rite._said.duplicate()}
 		await _go(0.3)
-		want(label().begins_with("Take "), "he may take it: " + label())
+		want(label().begins_with("Take " + Runes.called(s.id).replace("The ", "the ")), "he may take the one he stands before: %s, %.1f m from it, %.1f from the next" % [label(), dist(s.at.x, s.at.z), dist(Rite.up[1].at.x, Rite.up[1].at.z)])
 		await _press(KEY_E)
 		await _till(func(): return Rite.took != null and Rite.since > 8.0, 12.0)
-		want(Runes.has(s.id), "it is his")
+		want(Runes.has(s.id) and Rite.took == s.id, "it is his: %s, taken %s, of %s" % [s.id, Rite.took, Rite.up.map(func(o): return [o.id, "%.1v" % o.at])])
 		_verdict(q[0])
 
 ## Open ground on the first islands with so much of a slope, or with trees all round it.
@@ -654,7 +663,8 @@ func _opened() -> void:
 			want(label() == "Lay your hand on the stone", "and waits for his hand: " + label())
 		else:
 			want(c.get("blot") == 2 and Ch1._wolf != null, "the wolf lies on the altar")
-			await tp(a.x + sin(a.a) * 2.4, a.z + cos(a.a) * 2.4, a.x, a.z)
+			var p := Rite.by(a, 0.0, 2.4)
+			await tp(p.x, p.z, a.x, a.z)
 			await _go(0.4)
 			want(label() == "Wait for dusk", "and he may wait for dusk: " + label())
 	else:

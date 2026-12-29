@@ -28,7 +28,7 @@ const TALL := [2.10, 1.84, 2.22, 1.96, 1.78]
 ## Where the blood goes (tools/sculpt/rite.py, CHANNEL): to the side, up, out before the altar, and how broad; from the basin along the channel, over the edge, into the hollow of the stone below and out on the ground.
 const WAY := [[-0.10, 0.880, -0.42, 0.10], [-0.10, 0.880, -0.34, 0.42], [-0.10, 0.880, -0.22, 0.56], [-0.10, 0.880, -0.10, 0.56], [-0.08, 0.880, 0.03, 0.40], [0.02, 0.880, 0.10, 0.10], [0.10, 0.876, 0.16, 0.075], [0.02, 0.870, 0.38, 0.072], [0.16, 0.864, 0.58, 0.075],
 	[0.13, 0.852, 0.80, 0.080], [0.13, 0.836, 1.00, 0.075], [0.132, 0.78, 1.055, 0.050], [0.134, 0.55, 1.075, 0.034], [0.134, 0.30, 1.09, 0.030], [0.133, 0.125, 1.12, 0.10], [0.12, 0.112, 1.24, 0.085], [0.10, 0.108, 1.36, 0.070], [0.13, 0.085, 1.58, 0.080], [0.14, 0.02, 1.76, 0.11]]
-const SPOTS := [[2.45, 2.55], [-2.0, 3.0], [-3.55, 1.15]]        ## where his three rise: to the side, and out before the altar; the way between the altar and him stays open
+const SPOTS := [[2.70, 2.50], [-2.0, 3.1], [-4.0, 1.0]]        ## where his three rise: to the side, and out before the altar; the way between the altar and him stays open
 const SPOTS_V := [[-2.2, 2.75], [2.25, 2.6]]                      ## the village's two: the one that breaks, the one that is written in
 
 ## The turns, in seconds. eye: where the eye is at that time and what it looks at, each to the side, out before the altar and up; between two of them it glides. home: when it has begun to go home to him; it is there HOMEWARD later.
@@ -44,15 +44,15 @@ const PLAN := {
 		"drum": [0.8, 22.0, 1.85], "lur": [5.2, 28.0], "blood": 18.6, "speed": 0.62, "storm": [24.0, 37.0], "far": [28.6, 32.2, 38.9], "rise": [33.6, 35.2], "still": 46.2, "strike": 47.6},
 	"own": {"eye": [[-1.3, Vector3(3.0, 7.0, 0.72), Vector3(-0.2, -1.4, 2.35)], [5.6, Vector3(2.0, 6.0, 0.85), Vector3(-0.2, -1.2, 2.20)],
 			[9.2, Vector3(1.15, 3.8, 1.35), Vector3(0.0, 0.3, 0.95)], [13.0, Vector3(0.85, 4.0, 1.20), Vector3(0.0, 0.7, 0.75)],
-			[18.0, Vector3(-1.7, 5.0, 0.95), Vector3(-0.1, -1.6, 2.60)], [22.6, Vector3(-2.9, 7.2, 0.66), Vector3(0.0, -0.8, 3.00)],
-			[25.2, Vector3(-3.0, 7.5, 0.60), Vector3(-0.1, 1.3, 1.75)], [33.6, Vector3(-2.4, 6.7, 0.66), Vector3(-0.1, 1.3, 1.75)]], "home": 31.8,
+			[18.0, Vector3(-1.7, 5.0, 0.95), Vector3(-0.1, -1.6, 2.60)], [22.6, Vector3(-2.9, 7.2, 0.85), Vector3(0.0, -0.8, 3.00)],
+			[25.2, Vector3(-3.0, 7.5, 1.05), Vector3(-0.3, 1.3, 1.65)], [33.6, Vector3(-2.4, 6.7, 1.05), Vector3(-0.1, 1.3, 1.75)]], "home": 31.8,
 		"say": {"begin": 0.6, "blood": 7.0, "stand": 32.2}, "lamps": 1.2, "music": [[0.0, 0.18], [7.0, 0.38], [14.0, 0.60], [23.0, 0.88], [32.0, 0.55]], "blood": 7.0, "speed": 0.62, "storm": [9.0, 25.0], "far": [13.4, 18.2, 22.6], "rise": [24.4, 26.2, 28.0], "ready": 33.4},
 	"brief": {"eye": [[-1.3, Vector3(2.8, 6.8, 0.75), Vector3(-0.2, -1.4, 2.35)], [1.6, Vector3(2.1, 5.8, 0.90), Vector3(-0.1, -0.9, 1.95)],
 			[4.4, Vector3(1.0, 4.1, 1.25), Vector3(0.0, 0.5, 0.85)], [7.2, Vector3(-1.7, 5.3, 0.90), Vector3(-0.1, -1.0, 2.50)],
-			[9.4, Vector3(-2.9, 7.4, 0.62), Vector3(-0.1, 1.2, 1.80)], [16.2, Vector3(-2.4, 6.7, 0.66), Vector3(-0.1, 1.3, 1.75)]], "home": 14.5,
+			[9.4, Vector3(-2.9, 7.4, 1.00), Vector3(-0.1, 1.2, 1.80)], [16.2, Vector3(-2.4, 6.7, 1.05), Vector3(-0.1, 1.3, 1.75)]], "home": 14.5,
 		"say": {"begin": 0.4, "blood": 2.4, "stand": 14.8}, "lamps": 0.5, "music": [[0.0, 0.30], [2.4, 0.55], [8.0, 0.88], [14.6, 0.55]], "blood": 2.4, "speed": 1.05, "storm": [2.0, 10.0], "far": [6.6], "rise": [9.2, 10.3, 11.4], "ready": 16.1}}
 ## When he has laid his hand on one, in seconds from then; in the village, from the stroke. eye: as in the plan, from his own eye out and home again.
-const AFTER := {"still": 1.3, "strike": 2.7, "next": 0.62, "breath": 5.2, "drift": 5.6, "clear": 6.0, "end": 17.0, "out": [0.4, 2.2], "eye": [[0.0, Vector3(0.7, 8.6, 0.85), Vector3(-0.3, 0.6, 2.30)], [7.4, Vector3(0.4, 7.9, 0.92), Vector3(-0.3, 0.6, 2.25)]], "home": 5.5,
+const AFTER := {"still": 1.3, "strike": 2.7, "next": 0.62, "breath": 5.2, "drift": 5.6, "clear": 6.0, "end": 17.0, "out": [0.4, 2.2], "eye": [[0.0, Vector3(0.7, 8.6, 1.05), Vector3(-0.3, 0.6, 2.25)], [7.4, Vector3(0.4, 7.9, 1.05), Vector3(-0.3, 0.6, 2.25)]], "home": 5.5,
 	"say": {"eat": 5.4, "named": 6.4, "go": 8.6, "still": 9.6}}
 const LONG := 7.9                ## the long sound that rises to the stroke is so long (docs/state/sound-names.md)
 
@@ -734,8 +734,11 @@ static func _burns(on: Node3D, p: Vector3, size: float, e: float, reach: float) 
 
 ## Sparks fly up from what burns already.
 static func _sparks() -> void:
-	var L := PackedVector3Array()
-	for f: Array in _fires: if f[4] and L.size() < 8: L.append(f[0].global_position + Vector3(0, 0.12, 0))
+	var L := PackedVector4Array()
+	for f: Array in _fires:
+		if not f[4] or L.size() > 7: continue
+		var p: Vector3 = f[0].global_position
+		L.append(Vector4(p.x, p.y + 0.12, p.z, minf(1.0, f[2])))
 	var n := L.size()
 	L.resize(8)
 	_tell("embers", {"fires": L, "burning": n})
@@ -871,7 +874,7 @@ static func _make_stones() -> void:
 			if _free(p, 0.75) and up.all(func(o: Stone) -> bool: return Vector2(o.at.x - p.x, o.at.z - p.z).length() > 1.35) and _far(_a, p) > 1.9:
 				s.at = p
 				break
-		var to := by(_a, 0.2, 6.0)
+		var to := by(_a, 0.2, 6.0 if v else 5.0)
 		s.yaw = atan2(to.x - s.at.x, to.z - s.at.z) + randf_range(-0.10, 0.10)
 		s.lean = Vector2(randf_range(0.10, 0.17), randf_range(0.10, 0.20) * (1.0 if i % 2 else -1.0))
 		s.end = Vector2(randf_range(-0.045, 0.0), randf_range(-0.045, 0.045))
@@ -1113,7 +1116,9 @@ static func what(add: Callable, p: Vector3) -> void:
 	if not ready(): return
 	for s in up:
 		var d := _far(s.at, p)
-		if d < REACH: add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
+		if d >= REACH: continue
+		d -= 0.7 * cos(angle_difference(Main.it.view.yaw, atan2(s.at.x - p.x, s.at.z - p.z)))      # between two it is the one he looks at
+		add.call("Take " + Runes.called(s.id).replace("The ", "the "), s.at.x + sin(s.yaw) * 0.2, s.at.y + 1.95, s.at.z + cos(s.yaw) * 0.2, -1.2 + d, take.bind(s.id), {"sub": Runes.DEF[s.id].x})
 
 ## All that is offered him while it goes on.
 static func asks_him(p: Vector3) -> Variant:
@@ -1191,6 +1196,10 @@ static func _after() -> void:
 		_said["breath"] = true
 		if not _dumb: Snd.quiet(1.0, 6.0)
 		_say("rite_voice", 0.7)
+	if since >= AFTER.clear and not _said.has("late"):      # under the light of it nobody sees the hour go on: it is the night that has come when it lets go, and the sky does not turn back to dusk
+		_said["late"] = true
+		var D: Dictionary = Play.S.day
+		if D.t > 4.4 and D.t < 22.3: D.t = 22.3
 	if since >= AFTER.drift and not _said.has("drift"):
 		_said["drift"] = true
 		_drifts()
@@ -1393,6 +1402,7 @@ static func _people_come() -> void:
 			q.st = "walk"
 			q.yaw = atan2(L[1].x - L[0].x, L[1].y - L[0].y)
 			q.pace = 1.14
+		q.tool = ""
 		Folk._take(q, P[1])
 		if P[1] == "torch":
 			var f := Flame.make(0.40)
@@ -1411,6 +1421,7 @@ static func _people_come() -> void:
 static func _people_go() -> void:
 	_village_on = false
 	for n: String in _souls:
+		if _souls[n].has("flame"): _lays_by(_souls[n].q)
 		_torch_out(_souls[n])
 		_souls[n].q.pace = _souls[n].pace
 	for n: Variant in [_lur, _bowl, _drum]: if n != null and is_instance_valid(n): n.queue_free()
@@ -1449,6 +1460,11 @@ static func _torch_on(o: Dictionary) -> void:
 ## Whether he goes home from it with his torch still in his hand.
 static func bears(q: Folk.Soul) -> bool: return not _village_on and _souls.has(q.n) and _souls[q.n].has("flame")
 
+## The burnt-out torch goes out of his hand.
+static func _lays_by(q: Folk.Soul) -> void:
+	if q.tool == "torch": q.tool = ""
+	if is_instance_valid(q.fig): q.fig.hold("R", q.tool if q.tool else null)
+
 ## On the way to the fire with their torches still in hand; when they stand there they are put out, and so is that of one who does not go at all or is on his way for ever.
 static func _homegoers(dt: float) -> void:
 	for n: String in _souls:
@@ -1459,7 +1475,7 @@ static func _homegoers(dt: float) -> void:
 		if walks: o.walked = true
 		if not is_instance_valid(o.q.fig) or not walks and (o.get("walked") or o.gone > 3.5) or o.gone > 90.0 or not o.q.fig.visible:
 			_torch_out(o)
-			if is_instance_valid(o.q.fig): o.q.fig.hold("R", o.q.tool if o.q.tool else null)
+			_lays_by(o.q)
 			continue
 		o.q.fig.hold("R", "torch")
 		_torch_on(o)
@@ -1529,6 +1545,7 @@ static func asks(q: Folk.Soul, o: Dictionary) -> void:
 
 const TORCH := {"p": Vector3(-0.50, 1.50, 0.24), "y": Vector3(-0.22, 1.0, 0.10), "x": Vector3(0, -0.16, 1), "k": 14.0, "e": Vector3(-0.8, -0.7, -0.2)}
 static func _bears(m: Man) -> void:
+	if m.go < 0.12: m.pose = Ways.STANDS.easy[m._leg_on]      # not his arms folded over his breast with it, and the flame before his face
 	m.reach_r = TORCH
 	_shrinks(m)
 
