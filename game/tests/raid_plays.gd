@@ -60,12 +60,19 @@ func _one() -> void:
 	var o := {"place": RaidGround.O.place, "manner": manner, "crew": RaidGround.O.crew.size(), "secs": roundi(secs_played - t0), "home": L.get("home", 0), "of": worth, "how": L.get("how", "?") if Raid.here == "" else "stuck",
 		"dead": L.get("dead", 0), "men": L.get("men", 0), "lost": L.get("lost", []).size(), "roused": L.get("roused", false), "stuck": got_stuck, "fight": roundi(fights), "fell": _fell, "hp": roundi(Play.S.hp)}
 	print("RAID " + JSON.stringify(o))
+	var k := took.keys()
+	k.sort_custom(func(a: String, b: String) -> bool: return took[a] > took[b])
+	say("microseconds a step: " + ", ".join(k.map(func(q: String) -> String: return "%s %.0f" % [q, took[q] / (secs_played / F)])))
 
 var _fell := 0
 var _was_down := false
 
+var _high := 0.0
 func step(n := 1) -> void:
+	var y: float = h().p.y
 	await super(n)
+	if h().p.y - y > 1.2 or h().p.y - Land.height(h().p.x, h().p.z) > 2.5 and _high <= 2.5: say("UP: from %.1f to %.1f at %.1f, %.1f in %d steps, %s" % [y, h().p.y, h().p.x - g.x, h().p.z - g.y, n, str(h().one.get("n", ""))])
+	_high = h().p.y - Land.height(h().p.x, h().p.z)
 	if h().down and not _was_down: _fell += 1
 	_was_down = h().down
 
@@ -202,7 +209,7 @@ func _way(to: Vector2, near_: float) -> bool:
 		if stood > 2.0:
 			stood = 0.0
 			got_stuck += 1
-			if got_stuck < 9: say("he stands at %.1f, %.1f on his way to %.1f, %.1f" % [at.x - g.x, at.y - g.y, to.x - g.x, to.y - g.y])
+			if got_stuck < 9: _why(to, way, i)
 			key(KEY_SPACE, true)
 			await step(2)
 			key(KEY_SPACE, false)

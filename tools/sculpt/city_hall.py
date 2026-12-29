@@ -92,6 +92,7 @@ def inside(seed, back):
         for a, b in zip(PY[:-1], PY[1:]): t = np.linspace(0, math.pi, 13); m, r_ = (a + b) / 2, (b - a) / 2 - .25; P = np.stack([t * 0 + s * HN, m + np.cos(t) * r_, 5.05 + np.sin(t) * .95], 1); L.append(bars(P[:-1], P[1:], .24, .13, (s, 0, 0), TIMB['brown'], seed + 52, 2, grain=0))
         # the benches along the walls, two steps up
         x0, x1 = sorted((s * (HO - .2), s * (HO - 1.75))); L.append(floorboards(x0, x1, -13.4, 10.4, ZB + .42, seed + 55, 'x', OAKG, .28)); f = SD_(s * (HO - 1.75), -s); L.append(planks(f, *((-10.4, 13.4) if s > 0 else (-13.4, 10.4)), ZB, flat_top(ZB + .38), [], seed + 56, 'brown'))
+    L += [walllamp((s * (HO - .3), y, ZB + 2.3), V(s, 0, 0), .26) for s in (1, -1) for y in (-7.44, 0, 7.44)]
     # the fires: three hearths in one long frame of stone
     W = lambda u, z, h: np.stack(np.broadcast_arrays(np.asarray(h, float), np.asarray(u, float), np.asarray(z, float)), -1)
     for a, b, c, d in ((-9, 6, .72, .98), (-9, 6, -.98, -.72)): L.append(block(W, a, b, c, d, ZB - .02, ZB + .24, seed + 60, 'fblrt', big=1.5, warp=0, nick=.2))
@@ -119,7 +120,7 @@ def hall_row(r):
         for y in (Y0 - 3.1, Y0 - .3): r.wall(s * 2.15, y - .02, s * 2.15, y + .02, .22, ZB, 4.6)
         r.wall(s * 2.15, Y0 - 3.0, s * 2.15, Y0 - .3, .08, ZB - 1.2, ZB + 1.0); r.box(*sorted((s * (HO - 1.75), s * (HO - .2))), -13.4, 10.4, ZB + .42); r.wall(s * 1.35, 13.28, s * 1.35, 13.32, .2, ZB, 5.0); r.wall(s * .85, -9.1, s * .85, 6.1, .15, ZB - .1, ZB + .26)
         for i in range(7): r.put('seats', s * (HO - .95), -12 + i * 3.4, ZB + .42, -90 * s)
-        for y in (-10, 0, 10): r.put('lamps', s * (HO - .3), y - 1.2, ZB + 2.3, -90 * s)
+        for y in (-7.44, 0, 7.44): r.put('lamps', s * (HO - .3), y, ZB + 2.3, -90 * s)
         for y in (-7.5, -2.5, 2.5): r.put('things', s * 1.95, y, ZB, 90, n='table'); r.put('things', s * 2.6, y, ZB, -90 * s, n='bench')
         r.put('things', s * 3.6, 12.3, ZB + .3, 180, n='chest'); r.put('things', s * 4.7, -13.9, ZB, 0, n='barrel')
     r.wall(-1.05, 14.15, 1.05, 14.15, .12, ZB, 4.0); r.wall(-.95, 13.75, .95, 13.75, .38, ZB, ZB + 1.1); r.wall(0, -9, 0, 6, .7, ZB - .1, ZB + .2)
@@ -150,7 +151,7 @@ def stable(seed):
         if far_(): return []
         Q = [bars([(half - .1, y, z) for z in (.35, .75, 1.15)], [(-.1, y, z) for z in (.35, .75, 1.15)], .20, .07, (0, 1, 0), OAKG, seed + int(y * 9), 4) for y in (ys[:-1] + ys[1:]) / 2] + [log((-.1, y, -.1), (-.1, y, 2.9), .10, .09, '#6b5642', seed, 8, 4) for y in (ys[:-1] + ys[1:]) / 2]; R = rs(seed); n = 900; x, y = R.uniform(-half + .3, half - .3, n), R.uniform(a + .3, b - .3, n); Q.append(straws(np.stack([x, y, x * 0 + .16], 1), np.stack([R.normal(0, 1, n), R.normal(0, 1, n), R.uniform(0, .12, n)], 1), R.normal(0, 1, (n, 3)) + V(0, 0, 3), R.uniform(.2, .45, n), .02, seed, REED, (.85, 1.2))); return Q
     house('city_stable_1', 'stable', half, a, b, [dict(z0=.10, z1=e, wall='plank', plank='brown', ops=dict(right=[D_(y, 1.5, 2.25, z=.14, paint='green' if i % 2 else 'red') for i, y in enumerate(ys)], front=[W_(0, e + .7, .9, 1.0, open=False, shut=0)], back=[W_(0, e + .7, .9, 1.0, open=False, shut=0)], left=[W_(y, 1.6, .5, .4, shut=0) for y in (-4, 0, 4)]))], 'thatch', 3.9, seed, True, hearth=None, floor='clay', base=.14, turn=True, over=.5, back_over=.5, eaves=.6, wood='dark', vent=False, moss=.45, extra=stalls,
-        lamps=[(-half + .3, 0, 1.9)], things=[('trough', half - .9, y, 0, 90) for y in ()] + [('hayHeap', -1.6, 5.6, 0, 0), ('bucket', -half + .6, 3.6, 0, 0), ('bucket', half - 1.1, 5.0, 0, 0), ('iTools', -half + .2, -2, 1.3, 90)])
+        lamps=[(-half + .3, -2.0, 1.9)], things=[('trough', half - .9, y, 0, 90) for y in ()] + [('hayHeap', -1.6, 5.6, 0, 0), ('bucket', -half + .6, 3.6, 0, 0), ('bucket', half - 1.1, 5.0, 0, 0), ('iTools', -half + .2, -2, 1.3, 90)])
 stable(1423)
 # --- the court's well under its own roof
 def well(seed):

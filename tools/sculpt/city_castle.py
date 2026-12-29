@@ -88,6 +88,7 @@ def keep_(seed):
     L += S.spire(8, A_ + .95, top + 2.05, 11.5, seed + 500, w=.24, show=.37)
     # a slender stair tower in the angle of two sides, higher than the walk
     q = math.radians(157.5); L += S.moved(S.tower(1.9, .5, [0, 23.6], [], seed + 600, 'open', [(150, 3.2), (170, 7.5), (145, 12.0), (165, 16.5), (0, 21.4), (120, 21.4), (240, 21.4)], stairs=False), math.sin(q) * 7.9, -math.cos(q) * 7.9); L += S.moved(S.spire(8, 2.55, 23.6 + 2.0, 5.4, seed + 610, turn=math.pi / 8), math.sin(q) * 7.9, -math.cos(q) * 7.9)
+    L += [walllamp((x, y, z), n, AI - 4.9) for x, y, z, n in ((-4.9, 0, 6.3, V(-1, 0, 0)), (4.9, 0, 6.3, V(1, 0, 0)), (0, 4.9, 6.3, V(0, 1, 0)), (-4.9, 0, 11.3, V(-1, 0, 0)), (4.9, 0, 11.3, V(1, 0, 0)), (0, 4.9, 1.9, V(0, 1, 0)))]
     return [k for k in L + outerstair(seed + 700) if k is not None]
 SX, SZ, SY0, SY1 = 1.55, 4.5, -A_ - .3, -A_ - 2.55          # the landing's half breadth, its height, the stair's two sides
 def outerstair(seed):

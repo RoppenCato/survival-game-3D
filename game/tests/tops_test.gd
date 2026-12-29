@@ -18,6 +18,8 @@ func play() -> void:
 		await _inside()
 		return
 	var each := int(main.args.get("each", "1"))
+	await until(func(): return not main.busy())      # the picture is dark at first, and no key counts
+	await secs(1.0)
 	Play.S.day.t = 11.0
 	for b in Beasts.list: b.held = true
 	for n: String in Things.kinds:
@@ -183,6 +185,31 @@ func _boats(only: PackedStringArray) -> void:
 		await secs(1.2)
 		say("   from %.2f, %.2f to %.2f, %.2f" % [q.x - b.x, q.y - b.z, h().p.x - b.x, h().p.z - b.z])
 		want(h().on != null and h().on.node == b.g and not h().swim, "he leapt aboard the %s at %.0f, %.0f and stands on her boards (%.2f over the sea, wet %.2f)" % ["ship" if b.big else "boat", b.x, b.z, h().p.y, h().wet])
+		var rim := 0
+		for i in 8: if h().on != null and h().on.high(h().p.x + sin(i * TAU / 8.0) * 0.12, h().p.z + cos(i * TAU / 8.0) * 0.12, h().on.map.top) == Tops.NONE: rim += 1
+		want(rim == 0, "and not on her rail or her side (%d of 8 ways overboard)" % rim)
+		# and over the side again, away from the jetty: a ship's side is higher than a step, over that he leaps
+		for walks in [false, true]:
+			h().place(Vector3(b.x, 0.7, b.z), h().yaw)
+			await secs(0.4)
+			if walks: tap(KEY_X)
+			main.view.yaw = atan2(b.x - q.x, b.z - q.y)
+			key(KEY_W)
+			var away := func(): return h().on == null and h().ground or h().swim
+			if not await until(away, 1.6):
+				tap(KEY_SPACE)
+				await until(away, 2.5)
+			key(KEY_W, false)
+			if walks: tap(KEY_X)
+			want(away.call(), "he gets off her over the side at a %s (%.2f, %.2f from her middle)" % ["walk" if walks else "run", h().p.x - b.x, h().p.z - b.z])
+		h().place(Vector3(q.x, 1.2, q.y), atan2(b.x - q.x, b.z - q.y))
+		await secs(0.3)
+		main.view.yaw = h().yaw
+		key(KEY_W)
+		tap(KEY_SPACE)
+		await until(func(): return Vector2(h().p.x - b.x, h().p.z - b.z).length() < 0.35, 1.0)
+		key(KEY_W, false)
+		await secs(1.2)
 		if main.args.has("pic"): await _feet("on_%s_%d" % ["ship" if b.big else "boat", int(b.x)])
 
 ## The eye low beside him, to see what his feet do.

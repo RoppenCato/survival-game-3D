@@ -89,6 +89,19 @@ func step(n := 1) -> void:
 			_note = "turned at %.2f s, pitch %.3f, was %.3f, ends %s, along %.2f" % [G.t, T.basis.get_euler().x, _last.get_euler().x, G.ends, Vector2(T.origin.x - G.ways.origin.x, T.origin.z - G.ways.origin.z).length()]
 		_last = T.basis
 
+## The most air there is under her keel where nothing holds it: no roller, no ground, no block within a pace and a half.
+func _hangs(y: Build.Piece, kind: String, S: Transform3D) -> float:
+	var s: Shipyard.Stand = null
+	for q in Shipyard.it.stands: if q.y == y: s = q
+	if s == null: return 99.0
+	var most := 0.0
+	for u: float in [-0.36, -0.27, -0.18, -0.09, 0.0, 0.09, 0.18, 0.27, 0.36]:
+		var z: float = Keels.marks(kind).L * u
+		var k := S * Vector3(0, Keels.side(Keels.marks(kind), z)[4], z)
+		if s.blocks.any(func(b: Array) -> bool: return b[1].distance_to(k) < 1.6): continue
+		most = maxf(most, k.y - Shipyard._bed(Shipyard.ways(y), k.x, k.z, 0.0))
+	return most
+
 func _built(y: Build.Piece, kind: String, fit := "none") -> bool:
 	_dips = 9.0
 	_jump = 0.0
@@ -97,8 +110,12 @@ func _built(y: Build.Piece, kind: String, fit := "none") -> bool:
 	if not Shipyard.by_pier(y):
 		var at := 9.0
 		for q: Array in Keels.marks(kind).side: if absf(q[0]) < Keels.marks(kind).L * 0.42: at = minf(at, (S * Vector3(0, q[5], q[0])).y - Shipyard._bed(Shipyard.ways(y), (S * Vector3(0, 0, q[0])).x, (S * Vector3(0, 0, q[0])).z, 0.0))
-		want(at > 0.0 and at < 0.5, "%s: she stands on the slipway, not in it: %.2f m over it" % [kind, at])
+		want(at > 0.0, "%s: she stands on the slipway, not in it: %.2f m over it" % [kind, at])
 	Shipyard.choose(y, kind, {}, "", fit)
+	if not Shipyard.by_pier(y):
+		await secs(0.2)
+		var loose := _hangs(y, kind, S)
+		want(loose < 0.3, "%s: something is under her keel all along: at most %.2f m of air" % [kind, loose])
 	_give_all(kind, fit)
 	var r: Dictionary = Fleet.at_yard(y)
 	if not want(await shipwright(), "%s is built" % Keels.KIND[kind].n): return false
