@@ -4,9 +4,8 @@ south_land.py: the land; south_city.py: streets, squares, plots; south_wall.py: 
 import sys, time, hashlib
 import water
 from water import *
-import south_land as land, south_city as city, south_kit as kit, south_wall as rampart
+import south_land as land, south_city as city, south_kit as kit, south_wall as rampart, south_town as town, south_country as country
 
-QUICK = '--city' in sys.argv                                           # only the great island's city, for trying things out
 w = Water('south', seed=1187, name='Eikesund', under='The oak shores', way=[0, 1], next={'north': 'home'}, warm=.55, wind=.8, region='south')
 
 
@@ -42,6 +41,11 @@ houses, yards, free, _ = city.lots(west, east, castle, kinds)
 ak.H, pave, firm = city.lay(ak.x, ak.z, ak.H, houses, west, east, castle)
 ak.kept = np.maximum(ak.kept, firm * 1.)
 masks = {k: (lambda x, z, m=blur(m, .6): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)) for k, m in pave.items()}
+# where so many people go there is trodden earth beside the paving and round the houses, and grass only where it is steep or out of the way
+tread = blur(np.maximum.reduce([pave[k] for k in pave] + [firm * (city.rock_d(ak.x, ak.z) < -14) * 1.]), 2.6)
+steep = np.hypot(*np.gradient(ak.H))
+masks['tread'] = lambda x, z, m=np.clip(tread * 2.1, 0, 1) * ss(.75, .45, blur(steep, 1)) * city.poly(ak.x, ak.z, city.town(west, east)): bil(m, (np.asarray(x) - ak.x0) / ak.step, (np.asarray(z) - ak.z0) / ak.step)
+ak.paint('earth', masks['tread'], 3., .82)
 for k in ('earth', 'gravel', 'flags', 'cobble'): ak.paint(k, masks[k], 1.2)
 ak.busy |= np.maximum.reduce(list(pave.values())) > .3
 for q in west + east: ak.busy |= np.hypot(ak.x - q['x'], ak.z - q['z']) < 6
@@ -61,16 +65,47 @@ for q in houses:
     ak.lots.append(lot)
     p.lots.append(lot)
 
+town.church(w, ak, upper)
+town.castle(w, ak, top)
+town.harbour(w, ak, quay)
+town.market(w, ak, lower)
+town.small(w, ak, lower, upper)
+
+# ---------------------------------------------------------------- the country
+def way(P):
+    """Where the way out of a side gate begins: its place and height, and which way it goes."""
+    q = next(q for q in P if q['k'] == 'saddle')
+    o = float(np.sin(rampart.yaw(q))), float(np.cos(rampart.yaw(q)))
+    return (q['x'] + o[0] * 7, q['z'] + o[1] * 7, q['y']), o
+
+
+R = country.roads(ak, way(west), way(east))
+country.villages(w, ak, R)
+country.signs(ak)
+country.growth(ak)
+
+grid = np.meshgrid(np.arange(city.BOX[0], city.BOX[2], .5), np.arange(city.BOX[1], city.BOX[3], .5))
+room = {r: blur(free * 1., max(1, r * 2)) for r in (.7, .8, 1., 1.2, 1.4, 1.6)}
+gone = lambda x, z, r: not bil(room[r], np.array([(x - city.BOX[0]) / .5]), np.array([(z - city.BOX[1]) / .5]))[0] > .93
+town.yards(w, ak, yards, lower, upper, gone)
+town.by_doors(ak, lower.lots + upper.lots)
+for q in ak.todo:                                                      # what stands there now has no tree over it
+    if q[0] == 'set':
+        i, j = int((q[2] - city.BOX[0]) / .5), int((q[3] - city.BOX[1]) / .5)
+        if 3 < j < free.shape[0] - 3 and 3 < i < free.shape[1] - 3: free[j - 3:j + 4, i - 3:i + 4] = False
+town.trees(lower, free, *grid, ak.H)
+
 if __name__ == '__main__':
-    w.wake(0, 370, 180)
-    ak.wild('meadow', .4)
-    save, w0 = w._write if hasattr(w, '_write') else None, None
+    w.wake(4, 386, 180)
     stand = ak._stand
     def _stand():
         stand()
         rampart.build(w, ak, west, lower, up=[(-22, 353), (-124, 246), (-112, 220)])
         rampart.build(w, ak, east, lower, up=[(22, 353), (128, 242), (118, 212)])
         rampart.build(w, ak, castle, top, up=[(40, 60), (-30, 40)])
+        for q in w.__dict__.get('_later', []): kit.piece(w, ak, *q)
+        smoke = np.random.default_rng(5)                               # a fire in every house, but not all of them smoke at once
+        w.v['smokes'] = [q for q in w.v['smokes'] if smoke.random() < (.3 if abs(q['x']) < 135 and -40 < q['z'] < 372 else .75)]
     ak._stand = _stand
     show = [a for a in sys.argv[1:] if not a.startswith('--')]
     w.save(show[0] if show else None)

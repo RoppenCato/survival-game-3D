@@ -158,7 +158,7 @@ def church(w, ak, p):
     c = city.CHURCH
     x, z, y = c['x'], c['z'], c['y']
     kit.special(w, p, 'church', x + 3, z - 3, np.degrees(c['turn']), y=y, name='church', what='priest')
-    for u, v, t in ((-14, 8, 5), (-11, 10, -8), (-7.5, 11.2, 12), (13, 9, 0), (16, 5.5, 20), (-19, 3, 10), (18.5, -1, -15)): p.put('graveMound', x + u, z + v, t, .8)
+    for u, v, t in ((-14, 8, 5), (-11, 10, -8), (-7.5, 11.2, 12), (13, 9, 0), (16, 5.5, 20), (-19, 3, 10), (18.5, -1, -15)): p.put(any_('graveMound_1', 'graveMound_2'), x + u, z + v, t, .62)
     p.put('runestone_2', x + 6, z + 11.5, 10).put('bench', x + 11, z + 10.6, 200)
     for u, v, s in ((-19.5, -6, .8), (20, -6, .7), (-3, -13.5, .75)): p.put('elm_2', x + u, z + v, float(rng.uniform(0, 360)), s)
     p.sound('church', x, z, 60)

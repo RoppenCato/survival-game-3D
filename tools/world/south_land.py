@@ -98,7 +98,7 @@ def bare(k, x, z):
     y = np.interp(d, *BEACH)
     hi = np.zeros(x.shape)
     for q in CLIFFS.get(k, []): hi = np.maximum(hi, q[3] * (1 - ss(.30, 1.0, np.hypot(x - q[0], z - q[1]) / q[2] + .16 * fbm(x, z, 40, SEED + 5 + i, 2))))
-    y = np.where(hi > .5, np.maximum(y, hi * np.interp(d, [0, 2.5, 5.5, 9, 14, 30, 70, 130, 210], [0, .10, .62, .92, 1.0, .97, .72, .36, 0])), y)
+    y = np.where((hi > .5) & (d > 0), np.maximum(y, hi * np.interp(d, [0, 2.5, 5.5, 9, 14, 30, 70, 130, 210], [0, .10, .62, .92, 1.0, .97, .72, .36, 0])), y)
     y = y + (2.6 * fbm(x, z, 170, SEED + 40 + i, 2) + .7 * fbm(x, z, 46, SEED + 60 + i, 2)) * ss(18, 90, d)
     for q in KNOLLS:
         if q[0] == k: y = y + q[4] * (1 - ss(0, 1, np.hypot(x - q[1], z - q[2]) / q[3] + .12 * fbm(x, z, 50, SEED + 8, 2))) * ss(4, 40, d)

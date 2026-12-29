@@ -92,7 +92,7 @@ def building(w, n):
     if n in made: return n
     q = ROWS[n]
     f, stock = q['foot'], w.stock
-    o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use')}
+    o = {k: [] for k in ('things', 'walls', 'solids', 'rooms', 'slabs', 'seats', 'beds', 'lamps', 'shafts', 'smokes', 'fires', 'benches', 'tables', 'chests', 'use', 'panes', 'lit')}
     y0 = q.get('floor', .22)
     o.update(id={'poor': 'house', 'narrow': 'house', 'tall': 'house', 'broad': 'house', 'merchant': 'house'}.get(q.get('kind', ''), q.get('kind', 'house')), n=0, w=max(f['x1'], -f['x0']) * 2, d=max(f['z1'], -f['z0']) * 2, m=1., big=float((f['x1'] - f['x0']) * (f['z1'] - f['z0']) > 100), what=q.get('what', ''),
              win=[[p['x'], p['z']] for p in q.get('windows', []) if p['y'] < 3.2], floor=True, doors=[])
@@ -104,7 +104,7 @@ def building(w, n):
     for d in q.get('doors', []):
         if d['y'] > 1. or not d.get('open', True): continue
         a = float(np.radians(d['yaw']))
-        leaf = 'city_doorRound_1' if d.get('round') and 'city_doorRound_1' in stock.shapes else 'bLeaf_1'
+        leaf = d['leaf'] if d.get('leaf') in stock.shapes else 'bLeaf_1'
         b = stock.box(leaf)
         wide = b[1] - b[0]
         k, h = (d['w'] - .06) / wide, (d['h'] - .04) / (b[5] - min(0, b[4]))
@@ -118,6 +118,12 @@ def building(w, n):
     for r in q.get('beds', []): o['beds'].append(dict(x=r['x'], y=r['y'] + .1, z=r['z'], a=float(np.radians(r['yaw']))))
     for r in q.get('seats', []): o['seats'].append(dict(x=r['x'], z=r['z'], a=float(np.radians(r['yaw']))))
     for r in q.get('lamps', []): o['lamps'].append(dict(x=r['x'], y=r['y'], z=r['z']))
+    for r in q.get('windows', []):                                     # a skin hung in it of an evening, the hearth behind it (lights.gd, _panes); on the street's side its light falls on the ground
+        if not r.get('open'): continue
+        a = float(np.radians(r['yaw']))
+        o['lit'].append(dict(x=r['x'] - np.sin(a) * .10, y=r['y'], z=r['z'] - np.cos(a) * .10, a=a, w=r['w'], h=r['h']))
+    front = [r for r in q.get('windows', []) if r.get('open') and r['yaw'] == 0 and r['y'] < 3.2]
+    if front: o['panes'].append(dict(x=front[0]['x'], y=front[0]['y'], z=front[0]['z'], a=0.))
     h = q.get('hearth')
     if h:
         o['things'].append(row('hearth_base', h['x'], h['y'], h['z'], 0., h.get('size', .6) / .6))
@@ -145,6 +151,21 @@ def building(w, n):
     made[n] = o
     buildings.BUILDINGS.setdefault(n, {'id': o['id']})
     return n
+
+
+# The great houses: Murray, AD's by name as soon as he has made them; until then home water's in their place, piece by piece: (kind, which of them, across, deep, turned), first the house itself.
+SPECIAL = {'hall': ('city_hall_1', [('longhouse', 5, 0, 0, 0)]), 'keep': ('city_keep_1', [('city_towerDrum_2', 0, 0, 0, 0)]), 'church': ('city_church_1', [('longhouse', 19, 0, 0, 0), ('city_towerHalf_2', 0, -12.6, -.4, 270)])}
+
+
+def special(w, p, kind_, x, z, turn=0., y=None, **o):
+    """Sets down one of the great houses, or what stands in for it."""
+    name, parts = SPECIAL[kind_]
+    if name in ROWS: return p.house(building(w, name), x, z, turn, y=y, edge=2, **o)
+    for k, like, u, v, t in parts:
+        q = spun(u, v, np.radians(turn))
+        if k in ROWS and ROWS[k]['kind'] == 'wall': w.__dict__.setdefault('_later', []).append((k, x + q[0], z + q[1], y, np.radians(turn + t), p))
+        else: y = p.house(k, x + q[0], z + q[1], turn + t, y=y, edge=2, like=like, **o)
+    return y
 
 
 def house(w, n, turn=0):

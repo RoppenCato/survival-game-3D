@@ -447,18 +447,28 @@ func _moor(list: Array) -> void:
 	_boats.clear()
 	for b: Dictionary in list:
 		b = b.duplicate()
-		b.g = Node3D.new()
-		for n: String in ["karve", "karveMast", "karveSailFurled"] if b.big else ["rowboat"]: b.g.add_child(Things.it.one(n))
-		b.g.add_child(_lid(Vector2(1.05, 4.15), 0.2) if b.big else _lid(Vector2(0.585, 2.25), 0.12))
+		if b.has("ship"): b.g = _ship(b)      # one of the great ships, whole (vessel.gd)
+		else:
+			b.g = Node3D.new()
+			for n: String in ["karve", "karveMast", "karveSailFurled"] if b.big else ["rowboat"]: b.g.add_child(Things.it.one(n))
+			b.g.add_child(_lid(Vector2(1.05, 4.15), 0.2) if b.big else _lid(Vector2(0.585, 2.25), 0.12))
 		add_child(b.g)
 		b.solids = []
-		for k: float in [-2.6, -0.9, 0.9, 2.6] if b.big else [-1.1, 0.0, 1.1]:
-			var q := [b.x + sin(b.yaw) * k, b.z + cos(b.yaw) * k, 0.95 if b.big else 0.62, 0.9, -1.0, "boat", -1]
+		var half: float = Keels.marks(b.ship).L * 0.42 if b.has("ship") else 0.0
+		var wide: float = Keels.marks(b.ship).B * 0.5 if b.has("ship") else 0.0
+		for k: float in range(-3, 4).map(func(i: int) -> float: return i / 3.0 * half) if half > 0.0 else [-2.6, -0.9, 0.9, 2.6] if b.big else [-1.1, 0.0, 1.1]:
+			var q := [b.x + sin(b.yaw) * k, b.z + cos(b.yaw) * k, wide if half > 0.0 else 0.95 if b.big else 0.62, 0.9, -1.0, "boat", -1]
 			b.solids.append(q)
 			Things.solid(q)
 		b.set = false
-		for n: String in ["karve", "karveMast"] if b.big else ["rowboat"]: Tops.ride(n, b.g)
+		for n: String in [] if b.has("ship") else ["karve", "karveMast"] if b.big else ["rowboat"]: Tops.ride(n, b.g)
 		_boats.append(b)
+
+## A great ship at a quay: her sail rolled up, her oars laid in, nobody aboard.
+func _ship(b: Dictionary) -> Vessel:
+	var v := Vessel.of(b.ship, b.get("look", {}))
+	v.rig(0.0, 0.0, 0.0, 0.0)
+	return v
 
 ## Into every well: a disc across its ring, over the grass, that shows a shaft of stones with water a metre down (shaders/well.gdshader).
 func _down() -> void:
@@ -511,6 +521,7 @@ static func _lid(half: Vector2, up: float) -> MeshInstance3D:
 func _ride(b: Dictionary, x: float, z: float) -> void:
 	var d := Vector2(b.x - x, b.z - z).length()
 	b.g.visible = d < 700.0
+	if b.has("ship") and b.g.visible: b.g.tick(0.016, d)
 	if d > 160.0 and b.set: return
 	b.set = true
 	var s := sin(b.yaw)
