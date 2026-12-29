@@ -162,7 +162,15 @@ static func sign(id: String) -> ImageTexture:
 # ---- what he has ----
 
 static func has(id: String) -> bool: return Play.S.lib.has(id)
-static func on(id: String) -> bool: return Play.S.bound.get(DEF[id].slot) == id
+## Whether it is one of the runes he has active. (Robin, 2026-12-29, night: three at a time, switched on and off in the menu; the list of the new ones is on its way, and these few functions stay as they are.)
+static func on(id: String) -> bool: return Play.S.rune_on.has(id) or DEF.has(id) and Play.S.bound.get(DEF[id].slot) == id
+## It is his from now on, whoever gives it; active at once while there is room.
+static func learn(id: String) -> void:
+	if DEF.has(id): return give(id)
+	Play.S.runes[id] = 1
+	if Play.S.rune_on.size() < 3 and not Play.S.rune_on.has(id): Play.S.rune_on.append(id)
+## Every rune he has, by id.
+static func known() -> Array: return Play.S.runes.keys() + Play.S.lib.keys()
 static func in_place(slot: String) -> String: return Play.S.bound.get(slot, "")
 static func of(slot: String) -> Array: return DEF.keys().filter(func(id: String) -> bool: return DEF[id].slot == slot)
 
