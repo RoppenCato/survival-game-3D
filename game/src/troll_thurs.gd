@@ -9,6 +9,7 @@ var _next := 0
 var _rime := 0.0
 var _told := false
 var _shed := 0.0
+var _under := 0                 ## how many times running he has struck at one who stands at his feet
 
 func put(at_x: float, at_z: float) -> void:
 	super(at_x, at_z)
@@ -73,6 +74,18 @@ func _mind(dt: float, h: Hero) -> Array:
 			_frost()
 			if t < 0.0: _hill()
 			return [0.0, yaw, 0.0]
+		"stride":      # tired of him who keeps between his feet, he walks out over him and turns: now there is room for the pine
+			if t < 0.0 or v < 0.3 and t < 1.6:
+				_close()
+				cd = 0.0
+			return [K.run, yaw, 0.12]
+		"close":
+			if _under >= 3 and d < 5.0 and not h.down:
+				_under = 0
+				st = "stride"
+				t = 2.2
+				_say("idle", 1.0)
+				return [K.run, yaw, 0.12]
 	if not _told and calm() and v > 0.8 and d < 170.0 and _in_view():
 		_told = true
 		Play.did("seen:thurs")
@@ -80,6 +93,10 @@ func _mind(dt: float, h: Hero) -> Array:
 		_rime = maxf(0.0, _rime - dt * 0.2)
 		_frost()
 	return super(dt, h)
+
+func _wind(b: Dictionary) -> void:
+	super(b)
+	_under = _under + 1 if b.n in ["stamp", "swat", "heel"] else 0
 
 func _in_view() -> bool:
 	var cam: Camera3D = Main.it.cam

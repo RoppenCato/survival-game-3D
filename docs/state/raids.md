@@ -17,6 +17,8 @@ Why it is as it is: `docs/raid-3d.md`. The older rules of Robin's (`CLAUDE.md`, 
 | Fellows: who is his; in the raid; his shield wall; at home | `hird.gd`, `fellow.gd`, `fellow_wall.gd`, `hird_home.gd` |
 | Tried from the start screen: the world, the board, the words on G and the card after, the reckoning | `raid_ground.gd`, `ui/raid.gd`, `ui/raid_hud.gd`, `ui/reckoning.gd` |
 
+**The ground men walk on** (`net.gd`) knows beforehand which parts of it hang together: a search for a way that is not there cost 50 ms a step before a shut gate. Who cannot come to a place goes as near as he can and looks over at it.
+
 `Foe.team` says the side (0 the beasts and the place, 1 his); `Foe.brain` is the mind (a `Wits`), asked by `foe.gd` for whom he marks, where he goes and what a blow does. How a blow is struck is still `Foes.mind`, one for all.
 **A ring of scripts must not close:** nothing of these names `Ways` or types with `Man` (`docs/godot-traps.md`).
 
@@ -47,13 +49,15 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
 - **Doors:** a bar holds 8 blows of a light axe or is lifted with a blade in 3 seconds, quietly; a lock 10; a gate 36, or six swings of a log with four men at it. A gate is opened from within with E.
 - **Fire:** a lit torch thrown on thatch. It climbs from piece to piece; a hall falls in in about two minutes and what is in it is lost; the place's people leave him to put it out, and four of them cannot when it has caught well. Not in rain; turf and boards do not burn.
 - **Loot:** small things go into the bag at once. Great things are carried in the arms, weapon away, shield on his back, at 3.3 m a second. The hall's chest and the bell take two: alone he drags them at 1.8, and the nearest of his men takes the other end by himself.
-- **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes at the ship and what he had in his arms is lost; alone he wakes at his bed and the place keeps its things.
+- **Away** is 45 m from where the ship lay (or "Sail" by her, in the trial). What is aboard counts. **If he falls** with a fellow standing he wakes at the ship and what he had in his arms is lost; alone they push his ship off with him in her: he wakes in his bed if he has one in this water, else at the helm 110 m out, and the place keeps its things (`RaidSite.adrift`).
 - **The place remembers** (`Play.S.guarded`): its dead, its empty chests, its broken doors; on its guard for 4 days, whole again after 12; word goes 900 m and lasts 2 days there. `Play.S.raids` is what the quests and the talk ask.
 
 ## His fellows
 
 Twelve persons of Lorne, LD's (`waters.json`, "fellows"). They stand where the story puts them (`Hird.waiting`) and join in a talk (`Hird.words`), each on his own terms (`Hird.HOW`, `PAY`). Dressed by how many raids they have come home from.
-**G gives the word**, the number says which: with me, hold, at them, the door, carry, to the ship, and from three shields on the wall. They sneak when he sneaks and strike when he has struck or been seen; they step out of doorways and out of the eye's way; his blade and arrow go past them.
+**G gives the word**, the number says which: with me, hold, at them, the door, carry, to the ship, and from three shields on the wall. They sneak when he sneaks and strike when he has struck or been seen; his blade and arrow go past them.
+**They never hold him** (Angus, GD, 2026-12-29: "the hero is never stopped by a fellow"): who is before him as he goes steps aside at 4.6 m a second, or goes on before him out of a doorway; when they touch, only the fellow is moved. None stands in a doorway or
+before his eye. Into a house under 34 square metres nobody follows: they wait two paces off its door, their backs to it.
 One who falls lies until somebody helps him up (E, or one of them when it is quiet). Who lies there when the ship goes is lost for good.
 At home they are about on the ground of his claim stone, by the fire at meals; they come aboard when he sails and sit at the oars.
 
@@ -70,6 +74,9 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | --- | --- |
 | `raid_first`, `raid_crew`, `raid_doors` | one guard and what he sees and hears; fellows and every word; every way through a door |
 | `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two | what is each place's own |
+| `raid_room` | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
+| `raid_alone` | he falls with nobody by him; what the place remembers, and when it is whole again |
+| `raid_frames` | the frame rate with a whole place awake |
 | `raid_see`, `raid_ways` | each place looked at; he walks from everywhere to everything, and nobody sticks |
 | `raid_game`, `raid_way` (with `chapter=2`) | from his home to Skarvik and back; from Steinborg's quay with those who join there, and Onund's word after |
 | `raid_start`, `raid_again` | from the start screen and back; raid after raid from the board |

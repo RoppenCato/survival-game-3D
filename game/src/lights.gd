@@ -34,6 +34,8 @@ class Source:
 	var on := true
 	var beat := randf() * 9.0     ## no two flicker alike
 	var far := 0.0
+	var bare := false             ## in a lantern's own housing, which would shade all of it: it throws no shadows
+	var lead := 0.0               ## taken so many metres nearer than it is when the lamps are given out: a street's lamp goes before the window behind it
 
 class Lamp:
 	var o := OmniLight3D.new()
@@ -127,8 +129,10 @@ func _sources() -> void:
 		s.under = true
 		s.on = false
 	for f: Dictionary in Village.lamps:
-		var s := source(Vector3(f.x, f.y + 0.10, f.z), f.get("e", 0.55), f.get("reach", 6.0), HEARTH if f.get("warm") else OIL, 0.7)
+		var s := source(Vector3(f.x, f.y + 0.10, f.z), f.get("e", 0.55), f.get("reach", 6.0), FIRE if f.get("size", 0.0) > 0.4 else HEARTH if f.get("warm") else OIL, 0.0 if f.get("night") else 0.7)
 		if f.has("under"): s.under = f.under
+		if f.get("night"): s.lead = 16.0
+		s.bare = f.get("night", 0.0) > 0.0 and f.get("size", 0.0) <= 0.4
 	for f: Dictionary in Data.home().get("panes", []):      # the windows of the houses that come whole shine by themselves (tools/world/buildings.py, of_kit); here is their light on the ground
 		var s := source(Vector3(f.x + sin(f.a) * 1.6, f.y - 0.45, f.z + cos(f.a) * 1.6), 0.8, 7.0, OIL, 0.0)
 		s.under = false
@@ -230,7 +234,7 @@ func _at_door(eye: Vector3) -> void:
 func _pick(eye: Vector3) -> void:
 	var near: Array[Source] = []
 	for s in sources:
-		s.far = 1e9 if not s.on else maxf(0.0, s.at.distance_to(eye) - (6.0 if s.e > 2.0 else 0.0))
+		s.far = 1e9 if not s.on or s.day <= 0.0 and Main.it.sky.now.night <= 0.0 else maxf(0.0, s.at.distance_to(eye) - maxf(s.lead, 6.0 if s.e > 2.0 else 0.0))      # what burns by night only takes no lamp by day
 		if s.far < (45.0 if s.pane else 75.0): near.append(s)
 	near.sort_custom(func(a: Source, b: Source) -> bool: return a.far < b.far)
 	for i in range(LAMPS, near.size()): near[i].far = 1e9
@@ -252,7 +256,7 @@ func _pick(eye: Vector3) -> void:
 				l.o.omni_attenuation = s.fall
 				l.o.position = s.at
 				break
-	var by := near.filter(func(s: Source) -> bool: return not s.pane).slice(0, SHADOWS)
+	var by := near.filter(func(s: Source) -> bool: return not s.pane and not s.bare).slice(0, SHADOWS)
 	for l in _lamps:
 		if l.s == null: continue
 		var shade: bool = l.s in by and l.s.far < 22.0

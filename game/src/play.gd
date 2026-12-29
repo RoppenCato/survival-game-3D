@@ -669,12 +669,14 @@ static func what() -> Variant:
 	if door: add.call("Close" if door.open else "Open", door.x, door.y + 1.3, door.z, 0.6, func():
 		Build.swing(door)
 		Snd.say("creak", 0.7))
-	for f in fires(): Cooking.at_fire(f, far.call(f), p, add)
+	for f in fires():
+		if absf(f.x - p.x) < 3.0 and absf(f.z - p.z) < 3.0: Cooking.at_fire(f, far.call(f), p, add)
 	var g = gap()
 	if g and now - _talked.t > 1.8 and not (A and _before(A, p, g)):
 		var c: Dictionary = Build.KIND[g.k].c
 		add.call({"wall": "Mend the wall", "roof": "Lay the roof"}[g.k], g.x, g.y, g.z, g.d - (3.4 if can(c) else 0.6), func(): Main.it.building(true, g.k), {"c": c})
-	for b in Things.beds + pieces("bed") + Village.beds: _at_bed(b, far.call(b), p, add)
+	for b in Things.beds + pieces("bed") + Village.beds:
+		if absf(b.x - p.x) < 2.0 and absf(b.z - p.z) < 2.0: _at_bed(b, far.call(b), p, add)
 	for b in Things.chests + pieces("chest"):
 		if far.call(b) < 1.7 and absf(b.y - p.y) < 1.0: add.call("Open the chest", b.x, b.y + 0.9, b.z, far.call(b) - 0.2, func(): UI.open("bag", chest_id(b)))
 	var bench = near(benches(), 1.9)
@@ -684,6 +686,7 @@ static func what() -> Variant:
 	Ch1.what(add, p, h)
 	Keeps.what(add, p)
 	RaidLoot.what(add, p)
+	Trolls.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
 	if not fights: Pets.what(add, p)

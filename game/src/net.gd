@@ -79,7 +79,10 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 func _aloft(l: Land.Isle, s: Dictionary) -> bool:
 	var m := Vector2(s.x0 + s.x1, s.z0 + s.z1) / 2.0
 	if s.has("a"): m = Houses.out_of(s, m.x, m.y)
-	return minf(s.y, s.get("to", s.y)) > Land.high_on(l, m.x, m.y) + 2.6
+	var under := Land.high_on(l, m.x, m.y)
+	var wet: Variant = Land.fresh(m.x, m.y)
+	if wet != null: under = maxf(under, wet)      # a bridge is as high as it is over the water, however deep that is
+	return minf(s.y, s.get("to", s.y)) > under + 2.6
 
 ## A floor that lies turned, or slopes.
 func _floor_on(s: Dictionary, y: PackedFloat32Array) -> void:
@@ -169,12 +172,88 @@ func clear(a: Vector2, b: Vector2) -> bool:
 		if k < 0 or free[k] == 0 or keeps and way[k] == 0: return false
 	return true
 
+## A square is shut (a door is barred) or free again.
+func solid(k: int, on: bool) -> void:
+	free[k] = 0 if on else 1
+	grid.set_point_solid(Vector2i(k % w, k / w), on)
+	_stale = true
+
+# Which squares hang together. A search for a way that is not there goes over the whole ground and costs twenty frames (measured in a raid: men before a shut gate), so it is known
+# beforehand. The free squares of a row lie in runs; two runs of neighbouring rows that touch are one part.
+var _stale := true
+var _runs: Array[PackedInt32Array] = []      ## for each row: from, to, number, and again
+var _root := PackedInt32Array()
+
+func _parts() -> void:
+	_stale = false
+	_runs.clear()
+	_root.clear()
+	var above := PackedInt32Array()
+	for j in h:
+		var o := j * w
+		var row := PackedInt32Array()
+		var i := free.find(1, o)
+		var a := 0
+		while i >= 0 and i < o + w:
+			var e := free.find(0, i)
+			if e < 0 or e > o + w: e = o + w
+			var n := _root.size()
+			_root.append(n)
+			row.append(i - o)
+			row.append(e - o)
+			row.append(n)
+			while a < above.size() and above[a + 1] <= i - o: a += 3
+			var q := a
+			while q < above.size() and above[q] < e - o:
+				_root[_top(above[q + 2])] = _top(n)
+				q += 3
+			i = free.find(1, e) if e < o + w else -1
+		_runs.append(row)
+		above = row
+
+func _top(n: int) -> int:
+	while _root[n] != n:
+		_root[n] = _root[_root[n]]
+		n = _root[n]
+	return n
+
+## The part a free square belongs to, or -1.
+func part(k: int) -> int:
+	if _stale: _parts()
+	if k < 0: return -1
+	var R := _runs[k / w]
+	var i := k % w
+	for q in range(0, R.size(), 3): if i < R[q + 1]: return _top(R[q + 2]) if i >= R[q] else -1
+	return -1
+
+## As near as one can come to a place that cannot be reached.
+func short_of(a: Vector2, b: Vector2) -> Vector2:
+	var p := part(near(a.x, a.y))
+	if p < 0: return a
+	var i := (b.x - x0) / C - 0.5
+	var j := (b.y - z0) / C - 0.5
+	var mid := clampi(roundi(j), 0, h - 1)
+	var best := Vector2i(-1, -1)
+	var m := 1e9
+	for n in h:
+		if maxf(0.0, n - absf(j - mid) - 1.0) > m: break
+		for y: int in ([mid - n, mid + n] if n else [mid]):
+			if y < 0 or y >= h: continue
+			var R := _runs[y]
+			for q in range(0, R.size(), 3):
+				var x := clampi(roundi(i), R[q], R[q + 1] - 1)
+				var d := Vector2(x - i, y - j).length()
+				if d < m and _top(R[q + 2]) == p:
+					m = d
+					best = Vector2i(x, y)
+	return Vector2(x0 + (best.x + 0.5) * C, z0 + (best.y + 0.5) * C) if best.x >= 0 else a
+
 ## The way from one place to another, with its needless corners taken away; empty if there is none.
 func path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var s := near(a.x, a.y)
 	var e := near(b.x, b.y)
 	var o := PackedVector2Array()
-	if s < 0 or e < 0: return o
+	if s < 0 or e < 0 or part(s) != part(e): return o
 	var l := grid.get_id_path(Vector2i(s % w, s / w), Vector2i(e % w, e / w))
 	if l.is_empty(): return o
 	var i := 0

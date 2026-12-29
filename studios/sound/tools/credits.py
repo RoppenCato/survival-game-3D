@@ -9,6 +9,7 @@ CUT = {"arrowhit": "N", "axe": "N", "seax": "N", "spear": "N", "dagger": "N", "x
 def mark(p):
     q = p.replace("\\", "/"); b = re.sub(r"_?\d*\.\w+$", "", os.path.basename(q))
     if "/runes/ref/cut/" in q: return CUT.get(b, "B")
+    if "/bow/ref/cut/" in q: return "U" if b == "pass" else "N"      # longbow and recurve: Still North Media's; the arrows passing stand under U
     for k, m in MARK:
         if k in q: return m
     return "?" + q[-70:]

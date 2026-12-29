@@ -294,4 +294,5 @@ static func _come(key: String, how: String) -> void:
 		var l := Text.lines(THOUGHTS[key])
 		for i in l.size(): Play.later(1.5 + 5.6 * i, aside.bind("", l[i], 5.2))
 	Play.did(how + key)
+	if q and q.get("kind") in ["ward", "castle"] and not _did(how + q["in"]): Play.did(how + q["in"])      # whoever is in its streets has seen the town, by whichever way he came in
 	Play.save()
