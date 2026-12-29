@@ -45,9 +45,11 @@ def net(P, C, loop=False, flip=False, w=0.0, n=None):
 
 def up_net(P, C, **q):
     """the same, looking up on the whole"""
-    s = net(P, C, **q)
-    if s.n[:, 2].sum() < 0: s.f = s.f[:, ::-1]; s.normals()
+    s = net(P, C, **q); a, b, c = (s.p[s.f[:, i]] for i in range(3)); seen = np.cross(b - a, c - a)[:, 2].sum()      # by the area seen from above: a narrow sheet has more points curled in under its edge than on top
+    if (seen < 0) != (s.n[:, 2].sum() < 0): FLIPPED[0] += 1
+    if seen < 0: s.f = s.f[:, ::-1]; s.normals()
     return s
+FLIPPED = [0]
 
 
 def turn(s, a=0.0, t=(0, 0, 0), k=1.0):
@@ -136,6 +138,8 @@ def piece(name, make, vox=None, k=.60, ground=0.0, far_=True, cut=None, indoors=
             if i and cut and len(s.f) > cut: s = distant(s, cut)
             L.append(s)
         O.add(name, *L)
+        if FLIPPED[0] and os.environ.get('COUNT'): print('   sheets that lay the wrong way up before:', FLIPPED[0])
+        FLIPPED[0] = 0
     except Exception:
         import traceback; t = traceback.format_exc().strip().split('\n'); print('!! %s: %s | %s' % (name, t[-1], ' | '.join(x.strip() for x in t if x.strip().startswith('File'))[-330:]))
     _far[0] = 0

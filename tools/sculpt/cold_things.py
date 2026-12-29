@@ -1,6 +1,8 @@
 """What stands about in Skuggaby's lanes, on its quay and round its hall (read by cold_town.py): racks, sledges, skis, stalls, lights, stairs and bridges, and the rock of the cave's mouth.
 In Blender's axes, z up; the front looks toward -y. What a man bumps into, stands on, sits on or is lit by is noted for the game (cold_buildings.json)."""
 
+def seeded(make): return lambda a, c, r0, r1, cols, seed=0, *q, **k: make(a, c, r0, r1, cols, int(abs(seed)) + 1, *q, **k)      # a seed counted from a place may come out below 0
+log, pole = seeded(log), seeded(pole)
 def rnd3(R): v = R.normal(size=3); return v / np.linalg.norm(v)
 def thing_(name, **q): d = note(name, shapes=[name]); [d.setdefault(k, []) for k in ('solids', 'slabs', 'lamps', 'fires', 'seats', 'walls', 'smokes')]; d.update(q); return d
 def solid(d, x, y, r, h):
@@ -14,7 +16,7 @@ def burn(d, p, size=.5, e=2.0, reach=10):
     if not far(): d['fires'].append(dict(at=g3(p), size=size, e=e, reach=reach))
 def capped(b, a, c, w, h=.10, seed=0):
     """snow along a rail or a beam"""
-    a, c = V(*a), V(*c); D = c - a; L = np.linalg.norm(D[:2]); b.white(turn(snowsheet(lambda u, v: np.stack([u, v, (u / max(L, .1) + .5) * D[2]], -1), (-L / 2, L / 2), (-w / 2, w / 2), h, seed, (.04, .04), .03, .10, .05, step=.24, corner=.07), math.atan2(D[1], D[0]), tuple((a + c) / 2 - V(0, 0, D[2] / 2))))
+    a, c = V(*a), V(*c); D = c - a; L = np.linalg.norm(D[:2]); b.white(turn(snowsheet(lambda u, v: np.stack([u, v, (u / max(L, .1) + .5) * D[2]], -1), (-L / 2, L / 2), (-w / 2, w / 2), h, seed, (.03, .03), .02, w * .5, min(.03, w * .35), step=.24, corner=w * .4), math.atan2(D[1], D[0]), tuple((a + c) / 2 - V(0, 0, D[2] / 2))))
 
 
 # ---------------------------------------------------------------- food and hides hung to dry
@@ -84,7 +86,7 @@ def sledge(ln, w, z, load):
             for i, (y, zz) in enumerate([(-.36, 0), (-.12, 0), (.12, 0), (.36, 0), (-.24, 1), (0, 1), (.24, 1), (-.12, 2), (.12, 2)]): b += log((-ln * .47 + R.uniform(-.1, .1), y * w * 1.02, top + .13 + zz * .21), (ln * .36 + R.uniform(-.12, .12), y * w * 1.02 + R.uniform(-.03, .03), top + .13 + zz * .21), .125, .105, SMOKED if i % 2 else OLDGREY, 60 + i, pick(11, 5), pick(8, 2), .06, '#d6b283')
             b += [tube([(x, -w * .53, top), (x, -w * .32, top + .52), (x, w * .32, top + .52), (x, w * .53, top)], [.018], pick(5, 3), pick(9, 4), col=hx('#8a7452')) for x in (-ln * .28, ln * .16)]; b.white(turn(snowsheet(lambda u, v: np.stack([u, v, top + .60 - np.abs(v) * .75], -1), (-ln * .44, ln * .32), (-w * .34, w * .34), .14, 5, (.05, .05), .06, .12, .05, step=.24, corner=.15))); b.white(cushion((ln * .02, 0, top + .58), .5, .3, .13, 5, sag=0))
         elif load == 'hay':
-            s = OUT_.ball((-.06 * ln, 0, top + .42), np.array([ln * .43, w * .56, .56]), 5, hx('#b39a5c'), pick(26, 9), pick(14, 5), .16, 0.0); s.c = np.clip(s.c * (.72 + .55 * noise(s.p[:, 0] * 21, s.p[:, 1] * 6, s.p[:, 2] * 24))[:, None], 0, 1); b += s; P = s.p[s.p[:, 2] > top + .1]; b += tufts(P[R.permutation(len(P))[:pick(60, 8)]], np.array([0, 0, 1.0]), 5, .22, 5) if not far() else []; b += [tube([(x, -w * .56, top + .05), (x, -w * .40, top + .72), (x, 0, top + .98), (x, w * .40, top + .72), (x, w * .56, top + .05)], [.018], pick(5, 3), pick(12, 4), col=hx('#7a6343')) for x in (-ln * .26, ln * .14)]; b.white(cushion((-.06 * ln, 0, top + .78), ln * .30, w * .36, .24, 7, sag=.12))
+            f = Field((-ln * .62, -w * .95, top - .25), (ln * .52, w * .95, top + 1.35), pick(.06, .15)); f.box((-.06 * ln, 0, top + .42), (ln * .40, w * .60, .42), None, .30, .2); f.ell((-.10 * ln, 0, top + .75), (ln * .32, w * .52, .38), .3); f.push(lambda X, Y, Z: .10 * (fbm(X * 1.7, Y * 1.7, Z * 1.7) - .5) * 2 + .02 * (noise(X * 5, Y * 16, Z * 22) - .5) * 2); s = f.mesh(pick(2600, 300)); s.normals(); s.c = np.clip(hx('#b39a5c') * (.66 + .60 * noise(s.p[:, 0] * 7, s.p[:, 1] * 20, s.p[:, 2] * 26))[:, None], 0, 1); s.w = np.zeros(len(s.p)); b += s; P = s.p[(np.abs(s.n[:, 2]) < .5) & (s.p[:, 2] < top + .7)]; b += tufts(P[R.permutation(len(P))[:60]], np.array([0, 0, -1.0]), 5, .20, 5) if not far() else []; b += [tube([(x, -w * .50, top), (x, -w * .69, top + .40), (x, -w * .50, top + .92), (x, 0, top + 1.16), (x, w * .50, top + .92), (x, w * .69, top + .40), (x, w * .50, top)], [.020], pick(5, 3), pick(12, 4), col=hx('#7a6343')) for x in (-ln * .26, ln * .14)]; b.white(cushion((-.09 * ln, 0, top + 1.04), ln * .30, w * .40, .20, 7, sag=.25))
         else: capped(b, (-ln * .44, 0, top), (ln * .30, 0, top), w * .60, .09, 7); furry(b, (-ln * .22, .02, top + .06), .46, .36, 3, .3, .05)
         solid(d, -ln * .28, 0, w * .5, .9); solid(d, ln * .06, 0, w * .5, .9); solid(d, ln * .34, 0, w * .4, .7); b.white(drift([(-ln * .45, w * .55), (0, w * .62), (ln * .4, w * .5)], .40, .18, 9)); b += cord([(ln * .53, -w * .3, .50), (ln * .72, -.1, .10), (ln * .95, .12, .03), (ln * 1.02, -.1, .03)], .013, '#8a7452') if not far() else []
     return make
@@ -177,6 +179,16 @@ for k_ in (1, 2, 3): piece('cold_garland_%d' % k_, garland(k_))
 
 # ---------------------------------------------------------------- the market and the lane
 
+def cloth_(b, dye, seed):
+    """the cloth over the counter's front: its bands are strips of their own, so that their edges are clean"""
+    fold = lambda x, q: V(x, *[(-.40, .935), (-.80, .935), (-.86, .90), (-.875, .72), (-.86, .52), (-.88, .40)][int(q)]) if q == int(q) else lerp(fold(x, math.floor(q)), fold(x, math.ceil(q)), q - math.floor(q)); hang_ = lambda x, q: fold(x, q) - V(0, .022 * math.sin(x * 9 + seed) * min(1, max(0, q - 2)), .02 * math.sin(x * 14) * (q >= 5))
+    for x0, x1, side in ((-1.05, -.86, 0), (-.86, -.74, 1), (-.74, .74, 0), (.74, .86, 1), (.86, 1.05, 0)):
+        for q0, q1, along in ((0, 1, 0), (1, 2, 0), (2, 2.7, 0), (2.7, 3.2, 1), (3.2, 4.4, 0), (4.4, 4.6, 1), (4.6, 5, 0)):
+            X = np.linspace(x0, x1, max(2, pick(int((x1 - x0) * 11), int((x1 - x0) * 4)))); c = hx(MILK if (side + along) % 2 else dye) * (.86 if side and along else 1); s = net(np.array([[hang_(x, q0), hang_(x, q1)] for x in X]), c); s.normals()
+            if s.n[:, 1].mean() - s.n[:, 2].mean() > 0: s.f = s.f[:, ::-1]; s.normals()
+            b += s
+
+
 def stall(kind):
     """a counter under the great roof, no awning: shelves behind, goods before, a lamp over them"""
     def make(b):
@@ -185,11 +197,11 @@ def stall(kind):
             b += carvedpost((x, .72, 0), 2.35, .075, kind + int(x), foot=False); solid(d, x, .72, .14, 2.2); b += [beam((x * .92, y, 0), (x * .92, y, .86), .10, .08, PALE, V(0, 1, 0), 3) for y in (-.62, -.12)]
         b += beam((-1.42, .72, 2.32), (1.42, .72, 2.32), .13, .13, PALE, V(0, 0, 1), 4, seg=3); b += plait((-1.2, .64, 2.32), (1.2, .64, 2.32), .10, (0, -1, 0), WORN, None, 2, 9, .3, .02, 3) if not far() else []
         b += [beam((-1.35, -.74 + i * .20, .90), (1.35, -.74 + i * .20, .90), .195, .05, BOARD, V(0, 0, 1), i, seg=pick(4, 1)) for i in range(4)]; b += [beam((-1.2, .72, z), (1.2, .72, z), .34, .04, BOARD, V(0, 0, 1), 7 + i, seg=3) for i, z in enumerate((1.15, 1.70))]
-        X = np.linspace(-1.05, 1.05, pick(19, 7)); Z = [(-.40, .935), (-.80, .935), (-.86, .90), (-.875, .72), (-.86, .52), (-.88, .40)]; P = np.array([[(x, y - .02 * math.sin(x * 9) * (i > 2), z + (.02 * math.sin(x * 14) if i == 5 else 0)) for i, (y, z) in enumerate(Z)] for x in X]); C = np.array([[hx(MILK) if i in (3,) or abs(abs(x) - .8) < .06 else hx(cloth) for i in range(6)] for x in X]); s = net(P, C); s.normals(); s.f = s.f if s.n[:, 1].mean() < 0 else s.f[:, ::-1]; b += s
+        cloth_(b, cloth, kind)
         c = V(.55, .35, 1.78); b += beam((.55, .72, 2.22), (.55, .20, 2.22), .05, .06, WALNUT, V(0, 0, 1), 4); b.put(lantern((0, 0, 0), 1.0, kind, .12), 0, tuple(c)); lit(d, c, 1.1, 7, True)
         for x in (-1, 0, 1): solid(d, x, -.42, .42, .95)
         if kind == 1:            # toys of bone and wood
-            for i in range(6): horse(b, (-1.0 + i * .30, -.62 + .10 * (i % 2), .94), .10 + .02 * (i % 3), i, (PALE[0], '#cfc6b2', MADDER, WALNUT[0], WOAD, PALE[1])[i])
+            for i in range(6): horse(b, (-1.0 + i * .30, -.62 + .10 * (i % 2), .94), .10 + .02 * (i % 3), i, (PALE[0], '#cfc6b2', MADDER, WALNUT, WOAD, PALE[1])[i])
             for i in range(4): b += lathe([(.001, 0), (.035, .045), (.045, .07), (.012, .085), (.008, .12), (.001, .12)], pick(10, 5), WOOLS[i], (.90 + .11 * (i % 2), -.62 + .12 * (i // 2), .93))
             for i in range(3): trolldoll(b, (-.95 + i * .26, .66, 1.18), .26, i)
             for i in range(3): boat_(b, (.15 + i * .34, .66, 1.20), .24, i)
@@ -205,6 +217,7 @@ def stall(kind):
             b += lathe([(.10, 0), (.15, .05), (.16, .14), (.12, .20), (.135, .23), (.11, .21), (.001, .12)], pick(16, 7), '#8d5a3c', (.42, -.60, .925)); b += lathe([(.08, 0), (.12, .06), (.10, .16), (.11, .19), (.09, .17), (.001, .08)], pick(14, 6), '#5d6b74', (.76, -.56, .925))
             for k in range(3): swag(b, (-1.1 + k * .75, .60, 2.24), (-.50 + k * .75, .60, 2.24), .20, lambda bb, p, i: ball_(bb, p, .032, ('#b9552f', '#c9803a')[i % 2], i), k, .085)
             for i in range(6): fish_(b, (-.1 + i * .22, .74, 1.70), .42, R, i) if i % 2 else None
+        dry(b.wood)              # they stand under the market's roof, or a lane's
     return make
 
 
@@ -225,35 +238,38 @@ for k_ in (1, 2, 3): piece('cold_stall_%d' % k_, stall(k_))
 
 def toys(b):
     """what the children left on a hide by the wall: a horse, a troll, a boat, a top"""
-    thing_('cold_toys'); furry(b, (0, 0, .02), .62, .46, 4, .2, .035); horse(b, (-.22, -.10, .05), .13, 1, PALE); horse(b, (-.36, .12, .05), .09, 3, '#cfc6b2'); trolldoll(b, (.10, .08, .05), .34, 0); boat_(b, (.34, -.14, .07), .40, 1); b += lathe([(.001, 0), (.05, .06), (.06, .09), (.014, .11), (.01, .16), (.001, .16)], pick(10, 5), MADDER, (.02, -.24, .05)); ball_(b, (.36, .16, .12), .07, WOAD, 3)
+    thing_('cold_toys'); furry(b, (0, 0, .02), .62, .46, 4, .2, .035); horse(b, (-.22, -.10, .05), .13, 1, PALE); horse(b, (-.36, .12, .05), .09, 3, '#cfc6b2'); trolldoll(b, (.10, .08, .05), .34, 0); boat_(b, (.34, -.14, .07), .40, 1); b += lathe([(.001, 0), (.05, .06), (.06, .09), (.014, .11), (.01, .16), (.001, .16)], pick(10, 5), MADDER, (.02, -.24, .05)); ball_(b, (.36, .16, .12), .07, WOAD, 3); dry(b.wood)
 piece('cold_toys', toys)
 
 
 def snowtroll(b):
     """a troll the children made of snow: great nose, arms of birch, a tail; somebody gave him a scarf"""
-    d = thing_('cold_snowtroll'); G = lambda c, r, s_, a=9: b.white(paintsnow(OUT_.ball(V(*c), np.array(r, float), s_, hx(SNOW), pick(16, 7), pick(12, 5), .10, 0.0), s_)); G((0, 0, .46), (.62, .56, .52), 1); G((0, -.02, 1.12), (.46, .42, .42), 2); G((0, -.08, 1.66), (.36, .33, .31), 3); G((0, -.47, 1.60), (.12, .24, .12), 4); G((.18, .55, .22), (.16, .42, .15), 5); [G((sg * .36, 0, 1.72), (.12, .07, .15), 6 + sg) for sg in (-1, 1)]; [G((sg * .30, -.34, .10), (.22, .30, .14), 9 + sg) for sg in (-1, 1)]
+    d = thing_('cold_snowtroll'); G = lambda c, r, s_, a=9: b.white(paintsnow(OUT_.ball(V(*c), np.array(r, float), s_, hx(SNOW), pick(16, 7), pick(12, 5), .10, 0.0), s_)); G((0, 0, .46), (.62, .56, .52), 1); G((0, -.02, 1.12), (.46, .42, .42), 2); G((0, -.08, 1.66), (.36, .33, .31), 3); G((0, -.52, 1.60), (.17, .36, .17), 4); G((.18, .55, .22), (.16, .42, .15), 5); [G((sg * .42, .02, 1.78), (.17, .08, .24), 6 + sg) for sg in (-1, 1)]; [G((sg * .30, -.34, .10), (.22, .30, .14), 9 + sg) for sg in (-1, 1)]
     b += [OUT_.ball((sg * .13, -.37, 1.76), .042, 1, hx('#2b2624'), 7, 5, .1, 0.0) for sg in (-1, 1)]; b += [OUT_.ball((x, -.385 + abs(x) * .25, 1.455 + .5 * x * x), .020, 1, hx('#2b2624'), 6, 4, .1, 0.0) for x in np.linspace(-.17, .17, 7)]
     for sg in (-1, 1): Q = [(sg * .36, -.04, 1.24), (sg * .72, -.16, 1.36 + sg * .10), (sg * 1.0, -.26, 1.60 + sg * .16)]; b += tube(Q, [.028, .022, .012], pick(6, 3), 4, col=hx('#6f5a4c')); b += [tube([Q[2], V(*Q[2]) + V(sg * .12 + x, -.04, .13)], [.011, .004], 4, 1, col=hx('#6f5a4c')) for x in (-.10, 0, .09)]
     b += [tube([V(0, -.08, 1.93), V(x * .4, y * .3 - .06, 2.05), V(x, y - .04, 2.02 + z)], [.014, .010, .004], 4, 2, col=hx('#5d4a45')) for x, y, z in ((-.22, .1, .06), (-.12, -.05, .14), (.02, .1, .18), (.13, -.04, .13), (.24, .1, .05))]; b += tube([(math.cos(a) * .35, -.05 + math.sin(a) * .33, 1.42 + .02 * math.sin(a * 3)) for a in np.linspace(0, PI2, 15)], [.052], pick(7, 4), pick(24, 9), col=hx(MADDER)); b += tube([(.20, -.33, 1.41), (.24, -.44, 1.20), (.22, -.45, .98)], [.05, .045, .05], pick(6, 4), 4, col=hx(MADDER)); solid(d, 0, 0, .6, 1.8)
 piece('cold_snowtroll', snowtroll)
 
 
-def loose(name, make, **q): piece(name, lambda b: make(b, thing_(name, **q)))
+def loose(name, make, roofed=False, **q):
+    """roofed: it stands under a lane's roof, and the season lays no snow on it"""
+    def whole(b): make(b, thing_(name, **q)); dry(b.wood) if roofed else 0
+    piece(name, whole)
 def chairs_(b, d): trollchair(b, (0, 0, 0), 0, 1.0, 3); d['seats'].append(dict(at=[0, .72, .05], yaw=0.0, big=True)) if not far() else 0; solid(d, 0, 0, .5, .75)
-loose('cold_trollchair', chairs_)
+loose('cold_trollchair', chairs_, True)
 def trolltable(b, d):
     b += [beam((-1.15, -.42 + i * .28, .98), (1.15, -.42 + i * .28, .98), .272, .09, BOARD, V(0, 0, 1), i, seg=pick(5, 1)) for i in range(4)]; b += [log((x, y, 0), (x * .96, y * .94, .94), .095, .08, PALE, int(x * 3), pick(9, 5), 3) for x in (-.95, .95) for y in (-.34, .34)]; b += [beam((x, -.34, .30), (x, .34, .30), .10, .08, PALE, V(0, 0, 1), 3) for x in (-.93, .93)]; [solid(d, x, 0, .48, 1.0) for x in (-.7, 0, .7)]
-loose('cold_trolltable', trolltable)
+loose('cold_trolltable', trolltable, True)
 def bench(b, d):
     b += [beam((-1.2, -.12 + i * .22, .45), (1.2, -.12 + i * .22, .45), .215, .07, BOARD, V(0, 0, 1), i, seg=pick(5, 1)) for i in range(2)]; b += [beam((x, -.02, 0), (x, -.02, .42), .36, .09, PALE, V(0, 1, 0), 4) for x in (-.95, .95)]; furry(b, (-.55, 0, .49), .42, .30, 2, .1, .055, .16); furry(b, (.45, 0, .49), .48, .30, 5, -.1, .055, .14); d['seats'] += [dict(at=[x, .50, .02], yaw=0.0) for x in (-.6, .3)] if not far() else []; [solid(d, x, 0, .26, .5) for x in (-.9, -.3, .3, .9)]
-loose('cold_bench', bench)
+loose('cold_bench', bench, True)
 def cooking(b, d):
     """the great kettle over an open fire: the snow has gone from round it"""
     A = np.arange(pick(16, 8)) / pick(16, 8) * PI2; P = np.array([np.stack([np.cos(A) * r * (1 + .1 * np.sin(A * 3)), np.sin(A) * r * (1 + .1 * np.cos(A * 2)), np.full(len(A), z)], 1) for r, z in ((1.35, .03), (1.0, .05), (.5, .07), (.01, .08))]); b += up_net(P, lerp(hx('#4a4038'), hx('#6d5f52'), noise(P[..., 0] * 3, P[..., 1] * 3)[..., None]), loop=True)
     for i in range(11): a = i / 11 * PI2; b += turn(ashlar((0, 0, 0), (.17, .13, .12), 1081 + i, ROCKS, pick(3, 1), .0, 3, 4.0, .2), a + 1.57, (math.cos(a) * .60, math.sin(a) * .60, .10))
     for i in range(3): a = i / 3 * PI2 + .5; b += pole((math.cos(a) * 1.05, math.sin(a) * 1.05, .02), (-math.cos(a) * .10, -math.sin(a) * .10, 2.45), .045, .032, SMOKED, i, pick(8, 4), 5); solid(d, math.cos(a) * .95, math.sin(a) * .95, .12, 1.2)
     b += cord([(0, 0, 2.28), (0, 0, 1.28)], .012, '#3a3431'); b += lathe([(.001, .52), (.22, .54), (.40, .68), (.46, .90), (.42, 1.06), (.46, 1.12), (.44, 1.13), (.39, 1.06), (.001, 1.02)], pick(22, 9), '#35312f'); b += tube([(-.44, 0, 1.08), (-.36, 0, 1.24), (0, 0, 1.33), (.36, 0, 1.24), (.44, 0, 1.08)], [.014], pick(6, 3), pick(12, 5), col=hx('#35312f')); b += lathe([(.001, 1.035), (.39, 1.035)], pick(18, 8), '#8d5a34') if not far() else []; b += [log((math.cos(a) * .52, math.sin(a) * .52, .12), (-math.cos(a) * .1, -math.sin(a) * .1, .26), .05, .04, ['#2b2320', '#4a3427'], i, 7, 2, .1, '#6b4630') for i, a in enumerate((.2, 1.5, 2.8, 4.1, 5.3))]; burn(d, (0, 0, .14), .62, 2.8, 12); solid(d, 0, 0, .66, 1.1); b.white(drift([(1.5 * math.cos(a), 1.5 * math.sin(a)) for a in np.linspace(.2, 3.6, 9)], .42, .18, 8))
-loose('cold_kettle', cooking)
+loose('cold_kettle', cooking, True)
 
 
 def woodstack(b, d):
@@ -263,14 +279,15 @@ def woodstack(b, d):
 loose('cold_woodstack', woodstack)
 def fence(b, d):
     """round poles laid aslant between pairs of stakes, the snow deep on them: 3 m of it"""
-    for x in (-1.45, 0, 1.45): b += [pole((x + sg * .02, sg * .10, -.3), (x, sg * .10, 1.38), .040, .030, OLDGREY, int(x * 2) + sg, pick(7, 4), 3) for sg in (-1, 1)]; b += [tube([(x, -.13, z), (x + .04, 0, z - .03), (x, .13, z)], [.016], 4, 3, col=hx('#7d6a4c')) for z in (.55, 1.0)] if not far() else []
-    for i in range(6): x = -1.9 + i * .62; b += pole((x, 0, .12 + .02 * i), (x + 1.9, 0, 1.18 + .015 * i), .042, .032, OLDGREY, i + 9, pick(8, 4), pick(6, 2)) if x + 1.9 < 2.4 else []; b.white(snowline_([V(x, 0, .12), V(x + .95, 0, .66), V(x + 1.9, 0, 1.18)], .042, i)) if x + 1.9 < 2.4 else 0
+    for x in (-1.5, -.5, .5, 1.5): b += [pole((x + sg * .02, sg * .10, -.3), (x, sg * .10, 1.38), .040, .030, OLDGREY, int(x * 2) + sg, pick(7, 4), 3) for sg in (-1, 1)]; b += [tube([(x, -.13, z), (x + .04, 0, z - .03), (x, .13, z)], [.016], 4, 3, col=hx('#7d6a4c')) for z in (.55, 1.0)] if not far() else []
+    for i in range(9):
+        x = -1.95 + i * .27; lo, hi = max(0, (-1.62 - x) / 1.9), min(1, (1.72 - x) / 1.9); at = lambda t: V(x + 1.9 * t, .03 * (i % 2) - .015, .10 + 1.10 * t); b += pole(at(lo), at(hi), .042, .034, OLDGREY, i + 9, pick(8, 4), pick(6, 2)); b.white(snowline_([at(lo), at((lo + hi) / 2), at(hi)], .040, i))
     b.white(drift([(-1.6, .05), (0, .12), (1.6, .02)], .50, .30, 6)); d['walls'].append([-1.5, 0, 1.5, 0, .10, 1.15, -1.0]) if not far() else 0
 def snowline_(Q, r, seed):
     T = np.linspace(0, 1, pick(12, 4)); P = np.array([spline(np.array(Q, float), t) for t in T]); h = .07 * np.minimum(1, np.minimum(T, 1 - T) * 8) * (.5 + noise(T * 6 + seed, 3)); return paintsnow(up_net(np.array([[p + V(0, y * r, z * r + k * hh) for y, z, k in ((-1.1, .3, 0), (-.9, .8, .6), (0, 1, 1), (.9, .8, .6), (1.1, .3, 0))] for p, hh in zip(P, h)]), V(1, 1, 1)), seed)
 loose('cold_fence', fence, size=[3.0, .5])
 def hay(b, d):
-    b += pole((0, 0, -.3), (.06, 0, 3.6), .075, .045, OLDGREY, 4, pick(9, 5), 5); prof = [(1.0, 0), (1.22, .25), (1.28, .9), (1.10, 1.6), (.72, 2.35), (.28, 2.95), (.06, 3.15)]; s = lathe(prof, pick(26, 10), '#a89058', bump=lambda A, z: .10 * (noise(np.cos(A) * 2.4, np.sin(A) * 2.4, z * 2) - .5) * 2); s.c = np.clip(s.c * (.66 + .62 * noise(s.p[:, 0] * 17, s.p[:, 1] * 17, s.p[:, 2] * 5))[:, None], 0, 1); b += s; R = np.random.RandomState(3); P = s.p[(s.p[:, 2] > .1)]; b += tufts(P[R.permutation(len(P))[:80]], np.array([0, 0, -1.0]), 5, .30, 5) if not far() else []; b.white(cushion((.03, 0, 2.35), .98, .95, .95, 4, sag=.25)); b.white(drift([(1.2 * math.cos(a), 1.2 * math.sin(a)) for a in np.linspace(0, 5.6, 12)], .5, .30, 8)); solid(d, 0, 0, 1.2, 2.2)
+    b += pole((0, 0, -.3), (.06, 0, 3.6), .075, .045, OLDGREY, 4, pick(9, 5), 5); prof = [(1.0, 0), (1.22, .20), (1.34, .8), (1.32, 1.35), (1.18, 1.85), (.90, 2.28), (.55, 2.58), (.22, 2.74), (.02, 2.78)]; s = lathe([tuple(spline(np.array(prof), t)) for t in np.linspace(0, 1, pick(30, 9))], pick(40, 12), '#a89058', bump=lambda A, z: .10 * (noise(np.cos(A) * 2.4, np.sin(A) * 2.4, z * 2) - .5) * 2); s.c = np.clip(s.c * (.66 + .62 * noise(s.p[:, 0] * 17, s.p[:, 1] * 17, s.p[:, 2] * 5))[:, None], 0, 1); b += s; R = np.random.RandomState(3); P = s.p[(s.p[:, 2] > .1)]; b += tufts(P[R.permutation(len(P))[:80]], np.array([0, 0, -1.0]), 5, .30, 5) if not far() else []; rocksnow(b, s, .34, 4, .42); b.white(drift([(1.2 * math.cos(a), 1.2 * math.sin(a)) for a in np.linspace(0, 5.6, 12)], .5, .30, 8)); solid(d, 0, 0, 1.2, 2.2)
 loose('cold_hay', hay)
 def upturned(b, d):
     """a boat laid up for the winter, keel to the sky on two trestles, the snow deep on her"""
@@ -367,3 +384,41 @@ def hallrock(b, d):
         for sg in (-1, 1): b += dry(carvedpost((sg * 3.05, y, .1), 4.3, .24, int(y) + sg)); solid(d, sg * 3.05, y, .32, 4)
         b += dry(beam((-3.4, y, 4.5), (3.4, y, 4.5), .30, .32, PALE, V(0, 0, 1), 4, seg=4)); c = V(2.45, y - .3, 2.75); b += beam((2.95, y - .3, 3.28), (2.40, y - .3, 3.28), .07, .08, WALNUT, V(0, 0, 1), 3); b.put(lantern((0, 0, 0), 1.5, int(y), .16), 0, tuple(c)); lit(d, c, 1.7, 11, True)
 loose('cold_hall_rock', hallrock, size=[30, 26])
+
+
+# ---------------------------------------------------------------- the boathouse
+
+def faering(b, Ln=5.4, seed=0):
+    """a rowing boat of three strakes a side, right way up, her keel at 0"""
+    W = lambda t: .80 * max(0, 1 - abs(t) ** 2.4) ** .85 + .015; sheer = lambda t: .56 + .42 * abs(t) ** 2.6; keel = lambda t: .06 + .52 * abs(t) ** 5; T = np.linspace(-1, 1, pick(27, 9))
+    def at(t, u): a = u * 1.5; return V(t * Ln / 2, W(t) * math.sin(a), keel(t) + (sheer(t) - keel(t)) * (1 - math.cos(a)) ** .9)
+    for sg in (-1, 1):
+        for i in range(3):
+            u0, u1 = i / 3, (i + 1.12) / 3; col = vary(['#6d5542', '#7a604a', '#5d4737'][i], np.random.RandomState(i + seed), .06); P = []
+            for t in T: p0, p1 = at(t, u0), at(t, min(u1, 1.02)); e = unit(np.cross(p1 - p0, V(1, 0, 0))); e = e if e[1] > 0 else -e; P.append([p0 + e * .008, p0 + e * .028, p1 + e * .028, p1 + e * .006])
+            P = np.array(P) * V(1, sg, 1); s = net(P, np.clip(col * (.85 + .25 * noise(P[..., 0] * 1.5 + i, P[..., 2] * 9))[..., None], 0, 1), loop=True, flip=sg > 0); b += s
+        b += tube([at(t, 1.0) * V(1, sg, 1) + V(0, 0, .02) for t in T], [.032], pick(6, 4), pick(26, 8), col=hx('#8a6d50'))
+    for t in (-.52, -.18, .18, .52): b += tube([at(t, abs(q)) * V(1, .97 * (np.sign(q) if q else 1), 1) + V(0, 0, .02) for q in np.linspace(-1, 1, pick(15, 7))], [.030], pick(6, 4), pick(14, 6), col=hx('#8a6d50'))
+    for t in (-.45, 0.05, .50): w = W(t) * .93; b += beam((t * Ln / 2, -w, .40), (t * Ln / 2, w, .40), .20, .035, BOARD, V(0, 0, 1), 3)
+    b += tube([(t * Ln / 2 * (1 + .05 * abs(t) ** 6), 0, keel(t) - .03 + .52 * max(0, abs(t) - .93) / .07) for t in np.linspace(-1, 1, 25)], [.045], pick(7, 4), pick(36, 10), col=hx('#5a4637')); b += [pole((-1.7, sg * .42, .50), (1.9, sg * .30, .55), .024, .020, PALE, sg + 3, pick(7, 4), 3) for sg in (-1, 1)]; b += [beam((1.5, sg * .33, .545), (2.15, sg * .285, .56), .11, .022, PALE, V(0, 0, 1), sg + 5) for sg in (-1, 1)]
+
+
+def boathouse(b):
+    """open to the water under a great bargeboard, its walls of stone below and log above"""
+    h = House('cold_boathouse', 5.6, 8.8, 3.0, 6.2, .15, 0.0, .3, .75, (1.3, .6), 1.14, seed=105); h.holes[0] = [(.35, 5.25, -1, 9)]
+    for i in (1, 2, 3): at, way, L = line(h.sides[i]); b += footing([tuple(at(t)) for t in np.linspace(0, L, 9)], -.6, .95, .42, 105 + i, size=(.28, .5)); b += logwall(h.sides[i], .90, 2.98 if i != 2 else 3.10, .15, 1, [], 105 + i, i == 2)
+    for x in (-2.75, 2.75): b += carvedpost((x, h.y0 - .55, -.2), 3.15, .20, int(x) + 5); h.d['solids'].append([x, round(.55 - h.y0, 2), .28, 4]) if not far() else 0; b += knee((x * .95, h.y0 - .55, 1.9), (x * .55, h.y0 - .55, 2.92), .10, .15, PALE, 3, (x * .2, 0, .5)); b += beam((x, h.y0 - 1.2, 3.0), (x, h.y0 + .4, 3.0), .20, .22, PALE, V(0, 0, 1), 3)
+    b += beam((-3.0, h.y0 - .55, 3.02), (3.0, h.y0 - .55, 3.02), .26, .28, PALE, V(0, 0, 1), 9, seg=5); b += plait((-2.5, h.y0 - .69, 3.02), (2.5, h.y0 - .69, 3.02), .18, (0, -1, 0), WORN, None, 3, 10, .3, .03, 4); h.gable(b, h.y1, 1, 3.05, [], 107); h.gable(b, h.y0 - .45, -1, 3.15, [], 108); h.roof.build(b, 105, .55, None, 1.05); barge(b, h.roof, h.y0 - 1.23, -1, seed=12); barge(b, h.roof, h.y1 + .60, 1, seed=13, plaited=False); face(b, h, h.y0 - .50, 4.7, .75, 3); h.drifts(b, 1, .5, 8.3, .8, .65, 4); h.drifts(b, 2, .3, 5.3, .8, .7, 5); h.drifts(b, 3, .4, 8.4, .75, .6, 6); c = bracket(b, (2.75, h.y0 - .75, 2.55), (0, -1, 0), 4, .45, .08); lit(h.d, c, 1.2, 9); h.collide(); return h
+
+
+def boathouse_in(b, h):
+    P = np.array([[(x, y, .03 + .03 * noise(x * 2, y * 2)) for x in np.linspace(-2.7, 2.7, 12)] for y in np.linspace(-4.9, 4.3, 18)]); b += up_net(P, lerp(hx('#5d5147'), hx('#87776a'), noise(P[..., 0] * 1.3, P[..., 1] * 1.3)[..., None]))
+    for i in range(6): b += log((-1.5, -4.2 + i * 1.35, .09), (1.5, -4.2 + i * 1.35, .09), .085, .08, OLDGREY, i + 3, 9, 4)
+    o = Bag(); faering(o, 5.4, 2); b.put(o, math.pi / 2, (-.35, -.5, .16)); [solid(h.d, -.35, y, .62, 1.0) for y in (-2.4, -1.2, 0, 1.2)]
+    for y in (-2.6, .6): b += beam((-2.7, y, 3.05), (2.7, y, 3.05), .20, .22, SMOKED, V(0, 0, 1), 5, seg=4)
+    b += log((-1.3, -3.6, 3.27), (-1.0, 3.9, 3.27), .09, .06, PALE, 8, 9, 6); b += [pole((1.0 + i * .13, -3.4, 3.22), (1.1 + i * .13, 1.6, 3.22), .026, .022, PALE, i, 7, 4) for i in range(5)]; swag(b, (2.55, -3.6, 2.5), (2.55, 2.8, 2.5), .35, lambda bb, p, i: ball_(bb, p - V(.06, 0, .07), .075, ('#8d6b48', '#6d5542')[i % 2], i), 3, .32)
+    X = np.linspace(-3.4, 2.6, 34); N_ = np.array([[(2.52 - .10 * k, y, 2.48 - .35 * 4 * ((y + 3.6) / 6.4) * (1 - (y + 3.6) / 6.4) - k * (.62 + .10 * math.sin(y * 3))) for k in np.linspace(0, 1, 9)] for y in X])
+    for i in range(0, len(X), 1): b += tube(N_[i], [.006], 3, 8, col=hx('#a08a62'))
+    for k in range(1, 9): b += tube(N_[:, k], [.006], 3, 30, col=hx('#a08a62'))
+    shelf_(b, (-1.4, 4.12, 1.35), (1, 0, 0), (0, -1, 0), 2.4, 9, 3); props(h, ('barrel', 2.15, 3.7, .05, 0), ('barrel', 1.55, 3.85, .05, 40), ('bucket', -2.3, 2.6, .05, 0), ('crate', 2.25, -2.9, .05, 80)); c = V(0, 2.4, 2.35); b += cord([(0, 2.4, 3.0), (0, 2.4, 2.70)], .010, '#3a3431'); b.put(lantern((0, 0, 0), 1.1, 6, .10), .5, tuple(c)); lit(h.d, c, 1.2, 8, True)
+house('cold_boathouse', boathouse, boathouse_in)

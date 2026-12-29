@@ -96,12 +96,15 @@ def icefall(seed, w, h, shelves, tris):
     """a waterfall that has stopped: columns and curtains grown together over ledges in the rock, along x, falling toward -y; its lip is h high"""
     def make(b):
         R = np.random.RandomState(seed); vox = pick(.085, .17) * h / 9; f = Field((-w / 2 - 1.2, -3.4 * h / 9 - .6, -.5), (w / 2 + 1.2, 1.7, h + .7), vox); Zs = [h] + list(shelves) + [0.0]; out = lambda z: -2.0 * (1 - z / h) ** .9 * h / 9
+        lip = lambda i, x: Zs[i] + (0 if i in (0, len(Zs) - 1) else (noise(x * .55 + seed + i * 7, 2.2) - .5) * h * .34)      # no ledge lies level all the way across
         for i in range(len(Zs) - 1):
-            z1, z0 = Zs[i], Zs[i + 1]; n = int(w * (1.0 + .22 * i) / .52); ww = w * (.74 + .13 * i)
+            n = int(w * (1.0 + .22 * i) / .46); ww = w * (.74 + .13 * i)
             for j in range(n):
-                x = ((j + .5) / n - .5) * ww + R.uniform(-.13, .13); r = R.uniform(.17, .40) * (h / 9) ** .5 * (1.2 - .5 * abs(x) / ww); y1, y0 = out(z1) + R.uniform(-.15, .15), out(z1) - .35 + R.uniform(-.3, .1); end = z0 - .1 if R.rand() < .66 or i == len(Zs) - 2 and abs(x) < ww * .3 else lerp(z1, z0, R.uniform(.35, .8))
+                x = ((j + .5) / n - .5) * ww + R.uniform(-.15, .15); z1, z0 = lip(i, x), lip(i + 1, x); r = R.uniform(.13, .42) * (h / 9) ** .5 * (1.2 - .5 * abs(x) / ww); y1, y0 = out(z1) + R.uniform(-.2, .2), out(z1) - .35 + R.uniform(-.35, .15); q = R.rand()
+                if q < .30 and i < len(Zs) - 2: z0 = lip(i + 2, x); y0 = out(z0) + .1             # some columns pass the ledge and go on down
+                end = z0 - .1 if q < .72 or i == len(Zs) - 2 and abs(x) < ww * .3 else lerp(z1, z0, R.uniform(.35, .8))
                 f.chain([V(x, y1 + .5, z1 + .05), V(x, y1 - .10, z1 - .12), V(x + R.uniform(-.1, .1), y0, lerp(z1, z0, .5)), V(x + R.uniform(-.1, .1), y0 + R.uniform(-.1, .2), end)], [r * .9, r * 1.12, r * .95, r * (1.35 if end < z0 else .30)], .16)
-            f.ell((0, out(z0) + .1, z0 - .15), (ww * .62, 1.05 * (h / 9) ** .5 + .2, .55), .40)
+            for x in np.linspace(-.42, .42, 4 + i) * ww: x = x + R.uniform(-.3, .3); z0 = lip(i + 1, x); f.ell((x, out(z0) + .1 + R.uniform(-.25, .25), z0 - .18), (ww * R.uniform(.12, .22), R.uniform(.7, 1.15) * (h / 9) ** .5 + .15, R.uniform(.35, .6)), .45)
         f.box((0, .95, h * .5), (w * .40, .6, h * .5), None, .3, .4); f.push(lambda X, Y, Z: .05 * (fbm(X * 3.4 + seed, Y * 3.4, Z * .8) - .5) * 2); s = iced(f.mesh(pick(tris, tris // 7)), seed, .45, .5); q = noise(s.p[:, 0] * 5.5 + seed, s.p[:, 1] * 5.5, s.p[:, 2] * .35); s.c = np.clip(lerp(s.c, hx(ICES[0]), (ss(.60, .78, q) * .75)[:, None]) * (.86 + .22 * noise(s.p[:, 0] * 3, s.p[:, 1] * 3, s.p[:, 2] * .5))[:, None], 0, 1); b += s; rocksnow(b, s, .20, seed, .72)
         for z in Zs[:-1]:
             for q in (-1, 1): b.white(icicles([(q * w * .20 - w * .16, out(z) - .42, z - .30), (q * w * .20 + w * .16, out(z) - .42, z - .30)], seed + int(z * 3), .9 * h / 9 + .3, .16, .8, .03))
@@ -118,7 +121,7 @@ def leaf_(P, D, N, wid, ln, col):
 
 def peeping(kind, seed, rx, ry, n):
     def make(b):
-        R = np.random.RandomState(seed); n_ = pick(n, max(4, n // 3)); b.white(cushion((0, 0, -.06), rx, ry, .20, seed, sag=0)); snowz = lambda x, y: .20 * math.sqrt(max(0, 1 - (x / rx) ** 2 - (y / ry) ** 2)) - .06; P, D, N, W_, L_, C = [], [], [], [], [], []
+        R = np.random.RandomState(seed); n_ = pick(n, max(4, n // 3)); b.white(cushion((0, 0, -.05), rx * 1.15, ry * 1.15, .13, seed, sag=0)); Z_ = b.snow[-1].p; snowz = lambda x, y: Z_[np.argmin((Z_[:, 0] - x) ** 2 + (Z_[:, 1] - y) ** 2), 2]; P, D, N, W_, L_, C = [], [], [], [], [], []
         for i in range(n_):
             a = R.uniform(0, PI2); k = math.sqrt(R.rand()) * .92; x, y = math.cos(a) * rx * k, math.sin(a) * ry * k; z = snowz(x, y) - .03; o = unit(V(x * .9, y * .9, .9) + V(*R.uniform(-.35, .35, 3)))
             if kind == 'dwarf':

@@ -36,12 +36,14 @@ func play() -> void:
 	var L: Array = []
 	if main.args.has("one"):
 		var x := 0.0
-		for n: String in str(main.args.one).split(","):
+		for piece: String in str(main.args.one).split(","):      # name, or name@height
+			var n := piece.get_slice("@", 0)
 			var w: float = data[n].size[0] if data.has(n) else maxf(2.0, Data.shapes()[n].box[1][0] - Data.shapes()[n].box[0][0])
-			L.append([n, x + w / 2.0, 0.0, 0.0])
+			L.append([n, x + w / 2.0, 0.0, 0.0, float(piece.get_slice("@", 1)) if piece.contains("@") else 0.0])
 			x += w + 2.5
 		for q: Array in L: q[1] -= (x - 2.5) / 2.0
 	else: L = _plan(main.args.get("plan", "street"))
+	if main.args.has("folk"): _people()
 	for q: Array in L: lay(q[0], Vector3(q[1], q[4] if q.size() > 4 else 0.0, q[2]), deg_to_rad(q[3]), q[5] if q.size() > 5 else {})
 	await _wait(1.0)
 	for one: String in str(main.args.get("at", "")).split(";", false):
@@ -79,6 +81,20 @@ func _plan(n: String) -> Array:
 		["cold_lane_side", 3.05, 6.0, 180], ["cold_lane_join", -5.5, -0.5, -90], ["cold_lane_1", -7.5, -0.5, 90], ["cold_way_2", -7.5, -0.5, 90], ["cold_lane_corner", -13.5, -0.5, 0], ["cold_way_1", -11.5, -0.5, 90], ["cold_lane_2", -13.5, 5.5, 0], ["cold_way_2", -13.5, 2.5, 0], ["cold_way_1", -13.5, 6.5, 0], ["cold_store", -10.0, -7.4, 0],
 		["cold_lane_join", 0, -6.0, 180], ["cold_lane_1", 0, -8.0, 0], ["cold_way_1", 0, -8.0, 0], ["cold_lane_tee", 0, -14.0, 0], ["cold_way_2", 0, -12.0, 0], ["cold_way_1", 0, -16.0, 0], ["cold_lane_join", 0, -18.0, 0], ["cold_lane_3", 6.0, -14.0, 90], ["cold_way_2", 4.0, -14.0, 90], ["cold_way_1", 8.0, -14.0, 90], ["cold_bath", 12.0, -14.0, -90],
 		["cold_market", 0, -28.4, 0], ["cold_way_market", 0, -28.4, 0], ["cold_hall", 0, -52.5, 0], ["cold_trollhome", -16.3, -28.4, 90], ["cold_smithy", 15.6, -28.4, -90]])
+	# what stands about: lights between the posts, stalls round the fire, what they go on over the snow, and the wood outside
+	for i in 4: L.append(["cold_garland_%d" % [2, 1, 2, 3][i], 0, 20.9 - i * 4.0, 0, 3.35])
+	L.append_array([["cold_garland_2", 0, -8.0, 0, 3.35], ["cold_stall_1", -5.4, -31.0, 90], ["cold_stall_2", 5.4, -26.2, -90], ["cold_stall_3", 5.4, -31.6, -90], ["cold_trolltable", -5.0, -25.0, 90], ["cold_trollchair", -6.6, -25.0, 90],
+		["cold_lamppost", 3.4, 26.2, -100], ["cold_lamppost", -3.6, 31.0, 95], ["cold_snowtroll", 5.4, 28.2, 10], ["cold_sledge_1", -6.2, 25.4, 20], ["cold_sledge_3", 4.6, 31.6, 210], ["cold_skis_1", 3.3, 24.7, 0], ["cold_woodstack", 6.2, 23.8, -5], ["cold_fishrack", -9.5, 29.0, 65], ["cold_snowlamp", 1.9, 27.0, 0], ["cold_snowlamp", -2.6, 25.2, 0], ["cold_firebowl", -2.6, 34.5, 0], ["cold_firebowl", 3.4, 35.0, 0],
+		["cold_boathouse", 12.0, 34.0, 0], ["cold_fence", 9.0, 26.0, 60], ["cold_boat", 20.0, 32.0, 25], ["cold_hay", -14.5, 24.5, 0], ["cold_well", -8.5, 35.5, 30]])
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 8
+	for i in 130:
+		var a := rnd.randf() * TAU
+		var far_ := rnd.randf_range(34.0, 88.0)
+		var spot := Vector2(sin(a) * far_, cos(a) * far_ - 12.0)
+		if spot.y > 18.0 and absf(spot.x) < 30.0: continue
+		var tree: String = ["pine_snow1", "pine_snow2", "pine_snow3", "pine_snow4", "birch_snow1", "birch_snow2", "birch_snow3", "pine_snow1", "cold_sapling_2", "cold_rock_2"][i % 10]
+		L.append([tree, spot.x, spot.y, rnd.randf() * 360.0, _hill(spot.x, spot.y) - 0.1])
 	if n == "market": return L.filter(func(q): return q[2] < 1.0)
 	return L
 
@@ -199,7 +215,63 @@ func _put(n: String, t: Transform3D) -> void:
 		near.visible = false
 		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
-func _go(_q: Variant, _dt: float) -> void: pass
+func _go(q: One, dt: float) -> void:
+	q.p += Vector3(sin(q.yaw), 0, cos(q.yaw)) * float(q.o.get("v", 0.0)) * dt
+	q.p.y = MID.y + q.high
+	Man.worker(q, dt, main.hero, q.o.merged({"floor": func(_x: float, _z: float) -> float: return q.p.y}))
+
+## Somebody in the picture: what Man.worker asks of a person.
+class One:
+	var fig: Fig
+	var p := Vector3.ZERO
+	var x: float:
+		get: return p.x
+	var y: float:
+		get: return p.y
+	var z: float:
+		get: return p.z
+	var yaw := 0.0
+	var v := 0.0
+	var sv := 0.0
+	var d := 3.0
+	var alive := true
+	var held := false
+	var K := {}
+	var a := {}
+	var st := "graze"
+	var t := 0.0
+	var one := {}
+	var role := ""
+	var o := {}
+	var high := 0.0
+	func calm() -> bool: return true
+
+## Who is about in the street: x, z, which way he looks in degrees, how high the floor is, a woman or not, and what he does (Man.worker's words).
+const PEOPLE := [
+	[-0.9, 12.6, 160, 0.0, true, {"v": 1.1, "load": "basket"}], [0.9, 8.2, 10, 0.0, false, {"v": 1.0, "load": "firewood"}], [-1.4, 17.6, 70, 0.0, true, {"talk": "says"}], [-0.4, 18.0, -110, 0.0, false, {"talk": "hears"}],
+	[1.2, 25.6, 200, 0.0, false, {}], [-3.6, 27.4, 60, 0.0, true, {}], [-3.0, -26.0, 130, 0.0, false, {"clip": "listen"}], [2.6, -30.6, -60, 0.0, true, {"talk": "says"}], [-6.9, -31.0, 90, 0.0, true, {}], [6.9, -26.4, -90, 0.0, false, {}], [0.9, -20.6, 170, 0.0, false, {"v": 1.0}]]
+
+func _people() -> void:
+	for i in PEOPLE.size():
+		var one: Array = PEOPLE[i]
+		var who := Folk.Soul.new()
+		who.n = "nobody %d" % i
+		who.woman = one[4]
+		who.role = "farmer"
+		var rnd := RandomNumberGenerator.new()
+		rnd.seed = 40 + i
+		var looks: Dictionary = Folk._looks(who, rnd)
+		if i % 4 != 1:
+			looks.wear.append_array(["cloak", "cloak_trim"])
+			looks.tint.cloak = Color(["7a3a34", "4c5a6a", "5a4a3c", "6d7a5a"][i / 2 % 4])
+		var q := One.new()
+		q.fig = Fig.person(looks)
+		q.p = MID + Vector3(one[0], one[3], one[1])
+		q.high = one[3]
+		q.yaw = deg_to_rad(one[2])
+		q.o = one[5]
+		main.add_child(q.fig)
+		folk.append(q)
 
 ## Whether rooms may stand turned yet (Houses.into, the waters' builder's).
 static func _turns() -> bool: return (load("res://src/houses.gd") as GDScript).get_script_method_list().any(func(m): return m.name == "into")
