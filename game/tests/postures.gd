@@ -157,7 +157,7 @@ func _held(it: String, how: String) -> void:
 
 ## The blow wound up: from his own eye looking up, level and down, from the front and both sides; then as it is let go; and in every gait.
 func _charge() -> void:
-	for it: String in String(main.args.get("with", "ironSword,woodSword,flintSword,raidSpear,daneAxe,maul,longSword")).split(","):
+	for it: String in String(main.args.get("with", "ironSword,woodSword,seax,raidSpear,daneAxe,maul,longSword")).split(","):
 		for how: String in String(main.args.get("how", "bare,shield,torch")).split(","):
 			if how != "bare" and Play.ITEM[it].get("kind", "") in Arms.TWO: continue
 			set_at(YARD.x, YARD.y, YARD.z)
@@ -273,6 +273,11 @@ func _look_arm(A: Arm, i := 0) -> void:
 		if p0.y * p1.y < 0.0:
 			var m := p0.lerp(p1, p0.y / (p0.y - p1.y))
 			cl = maxf(0.0, 0.40 - Vector2(m.x, m.z).length())
+	if main.args.has("trace"):
+		var o: Dictionary = h.one
+		var z_ := q * Vector3(0, 0, 1)
+		var at: Vector3 = q.inverse() * (B.P[B.left.up + 2] - B.P[Body.SPINE2])
+		say("  %3d %s t %.2f elbow %.0f hand %.2v step %.3f clash %.2f chest %.0f/%.0f dy %.2f %s" % [i, o.get("name", "-"), o.get("t", -1.0), rad_to_deg((s - e).angle_to(w - e)), at, at.distance_to(A._was) if A._was != Vector3.INF else 0.0, cl, rad_to_deg(atan2(z_.x, z_.z)), rad_to_deg(asin(z_.y)), B.dy, "rides" if B.left.rode else ""])
 	A.add(rad_to_deg((s - e).angle_to(w - e)), q.inverse() * (B.P[B.left.up + 2] - B.P[Body.SPINE2]), i, cl)
 
 func _arm() -> void:
@@ -357,9 +362,6 @@ func _arm() -> void:
 							go_.call(i)
 							ticks(1)
 							_look_arm(A, i)
-							if main.args.has("trace"):
-								var ez: Vector3 = (h.body.G[Body.SPINE2] * h.body.back[Body.SPINE2]) * Vector3(0, 0, 1)
-								say("  %3d %s t %.2f chest %.0f cur %.0f twist %.2f" % [i, h.one.get("name", "-"), h.one.get("t", -1.0), rad_to_deg(atan2(ez.x, ez.z)), rad_to_deg(h.body.cur[Body.C].x), h.body.twist])
 						say("%-10s %-6s %-6s %s" % [it, how, n, A.words()])
 						if how == "shield":
 							want(A.lo > 60.0 and A.hi < 125.0, "%s, %s: the shield's arm bent all the way (%.0f to %.0f)" % [it, n, A.lo, A.hi])
