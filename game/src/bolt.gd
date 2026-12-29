@@ -81,6 +81,25 @@ static func start(under_: Node) -> void:
 		_spark_mat = ShaderMaterial.new()
 		_spark_mat.shader = load("res://shaders/bolt_sparks.gdshader")
 		_spark_mat.render_priority = 7
+	it._begin()
+
+## Each kind is drawn once as the game begins, with nothing of it to be seen: the card's own work for a new kind of thing took a tenth of a second in the middle of the first stroke otherwise.
+var _first: Array[MeshInstance3D] = []
+var _seen := 0
+func _begin() -> void:
+	var r := RandomNumberGenerator.new()
+	var one := _laid(_drawing(r, 0.3))
+	for q: Array in [[one, _mat], [one, _far_mat], [_sparks(), _spark_mat], [_on_ground(Vector3(0, -50, 0), 1.0), _burn_mat], [_smoke(), _smoke_mat]]:
+		var m := MeshInstance3D.new()
+		m.mesh = q[0]
+		m.material_override = q[1]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+		m.set_instance_shader_parameter("t", 99.0)
+		m.set_instance_shader_parameter("st", Vector4(0, 0, 1, 0))
+		m.set_instance_shader_parameter("age", 1e4)
+		add_child(m)
+		_first.append(m)
 
 # ---- one stroke ----
 
@@ -202,7 +221,13 @@ static func _bright(s: Stroke) -> float:
 ## Moves them all on; gives back how bright the land is lit. Called by weather.gd, before the light of the hour is laid.
 static func tick(dt: float) -> float:
 	light = 0.0
-	if it: _stock()
+	if it:
+		_stock()
+		if it._first:
+			it._seen += 1
+			if it._seen > 60:
+				for q in it._first: q.queue_free()
+				it._first = []
 	var after := 0.0
 	for s: Stroke in _all.duplicate():
 		s.t += dt
