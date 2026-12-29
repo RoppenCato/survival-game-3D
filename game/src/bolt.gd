@@ -84,7 +84,7 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 	s.near = not how.get("far", false)
 	s.flash = how.get("flash", lerpf(0.35, 1.0, s.k))
 	s.m = MeshInstance3D.new()
-	s.m.mesh = _shape(r, from - to, s.k, s.near, how.get("ground", s.k > 0.85))
+	s.m.mesh = how.mesh if how.has("mesh") else _drawn(_shape(r, from - to, s.k, s.near, how.get("ground", s.k > 0.85)))
 	s.m.material_override = _mat if s.near else _far_mat
 	s.m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.m.custom_aabb = AABB(Vector3.ONE * -900.0, Vector3.ONE * 1800.0)
@@ -109,9 +109,11 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 ## Out of the clouds, down to a place.
 static func down(x: float, z: float, strength := 1.0, how := {}) -> void:
 	var to := Vector3(x, maxf(0.0, Land.height(x, z)), z)
-	var a := randf() * TAU
-	var lean := randf_range(14.0, 46.0)
-	strike(to + Vector3(sin(a) * lean, HIGH, cos(a) * lean), to, strength, how)
+	var one := _spare_one(strength) if not how.has("seed") else {}
+	if one: strike(to + one.from, to, strength, how.merged({"mesh": _drawn(one.L)}))
+	else: strike(to + _above(randf() * TAU, randf_range(14.0, 46.0)), to, strength, how)
+
+static func _above(a: float, lean: float) -> Vector3: return Vector3(sin(a) * lean, HIGH, cos(a) * lean)
 
 ## Over the sea or the hills, so far off that the thunder comes after some seconds.
 static func far(yaw: float, metres := 0.0, strength := 0.8) -> void:
@@ -161,6 +163,7 @@ static func _bright(s: Stroke) -> float:
 ## Moves them all on; gives back how bright the land is lit. Called by weather.gd, before the light of the hour is laid.
 static func tick(dt: float) -> float:
 	light = 0.0
+	if it: _stock()
 	var after := 0.0
 	for s: Stroke in _all.duplicate():
 		s.t += dt
@@ -207,7 +210,7 @@ static func _thunder(s: Stroke) -> void:
 	if s.near and d < 220.0:
 		Snd.at("bolt", s.at + Vector3(0, 3, 0), 0.6 + 0.5 * s.k, 1.12 - 0.12 * s.k)
 		var k := s.k
-		Play.later(0.35, func(): Snd.say("thunder", 1.15 * k))
+		Play.later(0.35, func(): Snd.say("thunder", 0.6 * k))
 	else:
 		var e := (s.at - it._eye()).normalized()
 		Snd.at("thunder", Main.it.hero.p + Vector3(e.x, 0.2, e.z) * 60.0, clampf(s.flash * 1.5 / (0.8 + d / 1900.0), 0.0, 1.5))
@@ -240,7 +243,48 @@ static func _finer(r: RandomNumberGenerator, p: PackedVector3Array) -> PackedVec
 	q.append(p[-1])
 	return q
 
-static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool, ground: bool) -> ArrayMesh:
+## What it is made of is worked out on another thread before it is wanted (three milliseconds of a frame otherwise): two great ones and two small ones lie ready.
+static var _spares: Array = []
+static var _job := -1
+static var _lock := Mutex.new()
+
+static func _spare_one(k: float) -> Dictionary:
+	_lock.lock()
+	var got := {}
+	for q: Dictionary in _spares:
+		if absf(q.k - k) < 0.26 and got.is_empty(): got = q
+	_spares.erase(got)
+	_lock.unlock()
+	return got
+
+static func _stock() -> void:
+	if _job >= 0:
+		if not WorkerThreadPool.is_task_completed(_job): return
+		WorkerThreadPool.wait_for_task_completion(_job)
+		_job = -1
+	for k: float in [1.0, 0.5]:
+		if _spares.filter(func(q: Dictionary) -> bool: return q.k == k).size() < 2:
+			var seed_ := randi()
+			_job = WorkerThreadPool.add_task(func() -> void:
+				var r := RandomNumberGenerator.new()
+				r.seed = seed_
+				var from := _above(r.randf() * TAU, r.randf_range(14.0, 46.0))
+				var L := _shape(r, from, k, true, k > 0.85)
+				_lock.lock()
+				_spares.append({"k": k, "from": from, "L": L})
+				_lock.unlock())
+			return
+
+func _exit_tree() -> void:
+	if _job >= 0: WorkerThreadPool.wait_for_task_completion(_job)
+	_job = -1
+
+static func _drawn(L: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	for q: _Ribbon in L: q.into(m)
+	return m
+
+static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool, ground: bool) -> Array:
 	var L := []       # [way, half its width at the top, at the foot, how far on it begins 0..1, and ends, how deep a fork]
 	var tall := from.length()
 	var w := (0.055 + 0.085 * k) if near else tall * 0.0030
@@ -265,10 +309,7 @@ static func _shape(r: RandomNumberGenerator, from: Vector3, k: float, near: bool
 			for i in range(0, q[0].size(), step): few.append(q[0][i])
 			if (q[0].size() - 1) % step: few.append(q[0][-1])
 			halo.lay(few, q[1] * 17.0, q[2] * 17.0, q[3], q[4], q[5], 1.0)
-	var m := ArrayMesh.new()
-	halo.into(m)
-	core.into(m)
-	return m
+	return [halo, core]
 
 ## Where one is, so far down a way (0 to 1, by its height: there are more points in it near the ground).
 static func _on_way(p: PackedVector3Array, u: float) -> Vector3:

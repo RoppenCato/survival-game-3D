@@ -34,7 +34,7 @@ void fragment(){
     vec3 led=mix(vec3(.20,.18,.50)*rim,vec3(.62,.62,1.),core)*(.30+.9*exp(-(run-v.y)*16.));
     /* cooling: it falls apart into beads, and they go from violet to a dull red */
     float bead=smoothstep(.40+.34*st.w,.52+.34*st.w,n*.55+n2*.45); vec3 cold=mix(vec3(.62,.56,1.10),vec3(.72,.16,.07),smoothstep(.10,.60,st.w))*bead*(core*.9+rim*.18)*pow(1.-st.w,1.6)*step(.0001,st.w);
-    c=(lit*(1.-step(.0001,st.w))+led*lead)*forks+max(cold,lit*step(.0001,st.w))*mix(1.,.25,step(.5,deep)); c*=seen*seen;
+    c=(lit*(1.-step(.0001,st.w))+led*lead)*forks+max(cold,lit*step(.0001,st.w))*mix(1.,.25,step(.5,deep)); c*=seen*seen*smoothstep(0.,.10,v.y);  /* it comes out of the cloud */
   }
   if(max(c.r,max(c.g,c.b))<.003) discard;
   ALBEDO=c; ALPHA=1.;

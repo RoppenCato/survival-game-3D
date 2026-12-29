@@ -47,9 +47,11 @@ func _rule() -> void:
 		await step(1)
 		n += F
 	want(n > 3.0 and n < 4.5, "the thunder of one 1200 m off comes after %.1f s" % n)
-	for i in 40:
+	for i in 12:
+		await secs(0.4)
+		await get_tree().process_frame
 		var t := Time.get_ticks_usec()
-		Bolt.strike(Vector3(70, 150, -40), Vector3(60, 2, -14), 1.0, {"burn": false, "say": false})
+		Bolt.down(60.0, -14.0, 1.0 if i % 2 else 0.5, {"burn": false, "say": false})
 		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
 	say("making one takes %.2f ms at worst" % worst)
 	want(worst < 6.0, "no hitch as it is made")
