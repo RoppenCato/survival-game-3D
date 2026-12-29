@@ -121,6 +121,9 @@ static func _lay_ground() -> void:
 		t.size = Vector2(l.nb.z, l.nb.w)
 		t.material = ShaderMaterial.new()
 		t.material.shader = load("res://ui/shader/tread.gdshader")
+		if l.tt != null and l.tt.get_width() == l.st.get_width():      # a town's streets are not grass (Wayne, QA)
+			t.material.set_shader_parameter("laid_", l.tt)
+			t.material.set_shader_parameter("laid", true)
 		ground.add_child(t)
 		for q in l.info.fields + l.info.plots:
 			var c := _quad(ground, Rect2(q[0] - q[2] / 2.0 - CORNER.x, q[1] - q[3] / 2.0 - CORNER.y, q[2], q[3]), "")

@@ -3,7 +3,7 @@ extends "res://tests/wayne1.gd"
 ##   sh tools/play.sh wayne2 title C:/folder [every=12] [react=0.33] [from=301 to=302]
 ## A crossing to another water opens the game anew: the rest of the leg goes on by itself (`then_<leg>`). The saves are user://trial_saves/301.save and on, never the player's.
 
-const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn"]
+const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm"]
 const FIRST2 := 300
 
 static var stage := 0             ## how often the game has been opened anew in this leg
@@ -128,12 +128,47 @@ func aboard() -> bool:
 	await secs(1.0)
 	return want(ok, "he has the helm")
 
+## The way for a ship: deep water, well off the shores.
+func _deep_way(a: Vector2, b: Vector2) -> Array:
+	var s := 10.0
+	var r := Rect2(a, Vector2.ZERO).expand(b).grow(260.0)
+	var g := AStarGrid2D.new()
+	g.region = Rect2i(0, 0, ceili(r.size.x / s), ceili(r.size.y / s))
+	g.cell_size = Vector2(s, s)
+	g.offset = r.position
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.update()
+	for j in g.region.size.y:
+		for i in g.region.size.x:
+			var p := r.position + Vector2(i, j) * s
+			var k := Land.coast(p.x, p.y)
+			var end_ := minf(p.distance_to(a), p.distance_to(b)) < 30.0
+			if k > (-6.0 if end_ else -16.0) or Land.height(p.x, p.y) > -1.3: g.set_point_solid(Vector2i(i, j))
+			elif k > -40.0: g.set_point_weight_scale(Vector2i(i, j), 3.0)
+	var at := func(q: Vector2) -> Vector2i:
+		var c := Vector2i(((q - r.position) / s).round()).clamp(Vector2i.ZERO, g.region.size - Vector2i.ONE)
+		for n in 12:
+			for dx in range(-n, n + 1):
+				for dy in range(-n, n + 1):
+					var e := c + Vector2i(dx, dy)
+					if maxi(absi(dx), absi(dy)) == n and g.is_in_boundsv(e) and not g.is_point_solid(e): return e
+		return c
+	var path := Array(g.get_point_path(at.call(a), at.call(b), true))
+	var out_ := []
+	for i in path.size():
+		if i % 4 == 0 and i > 0 or i == path.size() - 1: out_.append(path[i])
+	return out_
+
 ## Under sail to a place, by the open water between, sail taken in as he comes near. True if she came within r. A crossing on the way opens the game anew.
 func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
 	var b: Variant = Ship.at()
 	var t0 := secs_played
 	var from := Vector2(b.x, b.z)
-	var way := _plan(from, Vector2(x, z), true)
+	var way: Array = _deep_way(from, Vector2(x, z))
+	if Waters.now == "south":      # straight out from between the jetties, and straight in again: his chart does not know them, his eyes would
+		var quay := func(q: Vector2) -> bool: return absf(q.x) < 170.0 and q.y > 370.0 and q.y < 450.0
+		if quay.call(from): way = [Vector2(from.x, 475.0)] + _deep_way(Vector2(from.x, 475.0), Vector2(x, z))
+		if quay.call(Vector2(x, z)): way = way.filter(func(q: Vector2) -> bool: return not quay.call(q)) + [Vector2(x, 478.0)]
 	say("   under sail to %.0f, %.0f: %.0f m as the gull flies" % [x, z, from.distance_to(Vector2(x, z))])
 	var top := 0.0
 	var sands := 0
@@ -153,7 +188,7 @@ func sail(x: float, z: float, r := 25.0, most := 600.0, night := false) -> bool:
 				key(KEY_S)
 				await secs(7.0)
 				key(KEY_S, false)
-				if sands > 4: break
+				if sands > 4: return want(false, "she lies on the sand at %.0f, %.0f" % [b.x, b.z])
 			if b.sail < want_ and int(secs_played * 30.0) % 20 == 0: tap(KEY_W)
 			elif b.sail > want_: tap(KEY_S)
 			await step()
@@ -533,7 +568,7 @@ func to_place(id: String) -> bool:
 	await panel(KEY_M, "map")
 	var L := landing(id)
 	var off: Vector2 = L[1] + L[2] * 55.0
-	if not want(await sail(off.x, off.y, 14.0, 700.0), "off %s" % id): return false
+	if not want(await sail(off.x, off.y, 14.0, 400.0), "off %s" % id): return false
 	await eye("off_" + id)
 	say("   it is %.1f o'clock; %s awake to him: '%s'" % [Play.S.day.t, id, Raid.here])
 	return true
@@ -579,27 +614,27 @@ func plunder(id: String, most := 600.0, share := 1.0) -> void:
 		var best: Variant = null
 		var m := 1e9
 		for c: Dictionary in RaidLoot.chests:
-			if c.open or tried.has(c.id) or c.get("hidden", false) and not Play.S.did.has("heard:" + id): continue
+			if c.open or tried.has(str(c.at)) or c.get("hidden", false) and not Play.S.did.has("heard:" + id): continue
 			var d := dist(c.at.x, c.at.z)
 			if d < m:
 				m = d
 				best = c
 		if best == null:
 			for q: Dictionary in RaidLoot.great:
-				if q.stowed or q.by != null or tried.has(q.id): continue
+				if q.stowed or q.by != null or tried.has(str(q.at)): continue
 				var d := dist(q.at.x, q.at.z) + 200.0
 				if d < m:
 					m = d
 					best = q
 		if best == null: break
 		if RaidLoot.home() >= RaidLoot.wealth() * share: break
-		tried[best.id] = true
+		tried[str(best.at)] = true
 		var ok := await trek(Vector2(best.at.x, best.at.z), 1.3)
 		look(best.at.x, best.at.z)
 		await step(4)
 		var l := label()
 		if not ok or l == "(nothing)":
-			say("   no use: %s at %.0f, %.0f, prompt %s, %.1f m off" % [best.id, best.at.x, best.at.z, l, dist(best.at.x, best.at.z)])
+			say("   no use: %s at %.0f, %.0f, prompt %s, %.1f m off" % [best.get("label", best.get("k", "?")), best.at.x, best.at.z, l, dist(best.at.x, best.at.z)])
 			await eye("nouse")
 			continue
 		if l.begins_with("Work"):
@@ -609,7 +644,7 @@ func plunder(id: String, most := 600.0, share := 1.0) -> void:
 			l = label()
 		tap(KEY_E)
 		await secs(0.7)
-		say("   %s: '%s'; %s" % [best.id, l, how_it_is()])
+		say("   %s: '%s'; %s" % [best.get("label", best.get("k", "?")), l, how_it_is()])
 		await eye("took")
 		if RaidLoot.held() != null:
 			await trek(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z), 2.6, 120.0)
@@ -633,7 +668,43 @@ func plunder(id: String, most := 600.0, share := 1.0) -> void:
 	await eye("reckoning")
 	say("   it gave %s of %s; %s; silver %d; in the ship %s; raids %s" % [Raid.last.get("home"), Raid.last.get("of"), Raid.last.get("how"), Play.count("silver"), Ship.at().rec.get("loot", []), Play.S.get("raids")])
 
-func leg_raid() -> void: await plunder("skarvik")
+## The sea he has sailed once already: off a guarded place with her, he at the helm.
+func off_place(id: String, hour: float) -> void:
+	var L := landing(id)
+	var off: Vector2 = L[1] + L[2] * 55.0
+	Ship.put(off.x, off.y, atan2(-L[2].x, -L[2].y))
+	Ship.helm()
+	Play.S.day.t = hour
+	Main.it.sky.hour = hour
+	await secs(4.0)
+
+func leg_raid() -> void:
+	if Play.S.aboard != 3: await off_place("skarvik", 22.5)
+	await plunder("skarvik")
+
+# ---- left at sea, and opened again ----
+
+static var _lay := Vector3.ZERO
+
+func leg_helm() -> void:
+	await tp(0.0, 392.0, 0.0, 410.0)
+	if not await aboard(): return
+	await sail(6.0, 560.0, 20.0, 60.0)
+	_lay = Vector3(Ship.at().x, Ship.at().z, Ship.at().yaw)
+	Play.slot = 370
+	Play.save()
+	main.load_game(370)
+	await secs(30.0)
+
+func then_helm() -> void:
+	await secs(1.0)
+	var b: Variant = Ship.at()
+	want(Play.S.aboard == 3 and Vector2(b.x - _lay.x, b.z - _lay.y).length() < 6.0, "opened again he is at her helm: aboard %s, she %.0f m from where she lay, he at %.0f, %.0f" % [Play.S.aboard, Vector2(b.x - _lay.x, b.z - _lay.y).length(), h().p.x, h().p.z])
+	await eye("helm_again")
+	await sail(6.0, 412.0, 12.0, 60.0)
+	await ashore()
+	Play.save()
+	want(Play.S.helm == null and Play.S.p != null, "and ashore the save has him ashore")
 
 ## Back to the jarl with it.
 func leg_after() -> void:
@@ -810,3 +881,13 @@ func leg_hill() -> void:
 	if _foes(26.0): await brawl(120.0)
 	await eye("rimfonn_after")
 	say("   fell %s, health %.0f" % [falls, Play.S.hp])
+
+## The map of the city by itself, and the board of keys.
+func leg_map() -> void:
+	for q in [[0.0, 330.0], [12.0, 250.0], [40.0, 160.0], [-40.0, 200.0], [90.0, 260.0], [-90.0, 280.0], [20.0, 60.0]]:
+		await tp(q[0], q[1])
+		await secs(0.4)
+	await tp(12.0, 250.0, 12.0, 200.0)
+	await secs(1.0)
+	await eye("small")
+	await panel(KEY_M, "map")
