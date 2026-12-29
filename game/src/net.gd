@@ -56,8 +56,9 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 	for s: Dictionary in slabs:
 		if s.get("bench") and s.has("a"): _bench(s)
 		elif s.get("bench"): _bar(Vector2(s.x0, (s.z0 + s.z1) / 2.0), Vector2(s.x1, (s.z0 + s.z1) / 2.0), (s.z1 - s.z0) / 2.0 + 0.05) if s.x1 - s.x0 > s.z1 - s.z0 else _bar(Vector2((s.x0 + s.x1) / 2.0, s.z0), Vector2((s.x0 + s.x1) / 2.0, s.z1), (s.x1 - s.x0) / 2.0 + 0.05)
-	_doors = doors
-	for d: Vector3 in doors:
+	_doors = doors.duplicate()
+	_doors.append_array(_gaps(walls))
+	for d: Vector3 in _doors:
 		var m := Vector2(d.x, d.y)
 		var by: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and m.distance_to(Geometry2D.get_closest_point_to_segment(m, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 1.8)
 		for way_: float in [1.0, -1.0]:
@@ -79,6 +80,37 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 			var k := j * w + i
 			if free[k] == 0: grid.set_point_solid(Vector2i(i, j))
 			elif way[k] == 0: grid.set_point_weight_scale(Vector2i(i, j), OFF_THE_WAY)
+
+## The openings inside the houses: between two pieces of a wattle screen, or between its end and the wall across. They are a pace wide, and between squares of half a metre one was as good as shut: the back room was
+## nobody's ground, and who slept in it did not come out (Kirkholm, tests/net_at.gd, 2026-12-29).
+static func _gaps(walls: Array) -> Array:
+	var o := []
+	var thin: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3)
+	for q: Array in thin:
+		if q[4] > 0.15: continue
+		for e in 2:
+			var a := Vector2(q[e * 2], q[e * 2 + 1])
+			var u := (a - Vector2(q[2 - e * 2], q[3 - e * 2])).normalized()
+			var m := WIDE
+			for w: Array in thin:
+				if is_same(w, q) or absf(w[6] - q[6]) > 2.4: continue
+				var b := Vector2(w[0], w[1])
+				var c := Vector2(w[2], w[3])
+				if minf(a.distance_to(b), a.distance_to(c)) > 14.0: continue
+				if Geometry2D.get_closest_point_to_segment(a, b, c).distance_to(a) < 0.3:      # it goes on there, or stands against it
+					m = 0.0
+					break
+				var x: Variant = Geometry2D.segment_intersects_segment(a, a + u * WIDE, b, c)
+				if x != null: m = minf(m, a.distance_to(x))
+				for f: Vector2 in [b, c]:      # the next piece of the same screen
+					var l := (f - a).dot(u)
+					if l > 0.0 and absf((f - a).cross(u)) < 0.2: m = minf(m, l)
+			if m < 0.62 or m >= WIDE: continue
+			var mid := a + u * m / 2.0
+			if not o.any(func(d: Vector3) -> bool: return Vector2(d.x, d.y).distance_to(mid) < 0.25): o.append(Vector3(mid.x, mid.y, atan2(u.y, -u.x)))
+	return o
+
+const WIDE := 1.5
 
 ## A walk along a wall's top, high over the street that goes through its gate: nobody's ground.
 func _aloft(l: Land.Isle, s: Dictionary) -> bool:
@@ -207,6 +239,30 @@ func clear(a: Vector2, b: Vector2) -> bool:
 		var k := at(p.x, p.y)
 		if k < 0 or free[k] == 0 or keeps and way[k] == 0: return false
 	return true
+
+## The net is laid from posts and walls; he goes by the outlines of the things themselves (Tops), and a boulder, a well, a hay rack or a stall is larger than the posts in it: whoever followed the net stood against
+## it for good. So the ground is felt over once more, from square k on, for so many microseconds. Where it left off; w * h: all of it.
+func feel(k: int, us: int) -> int:
+	var until := Time.get_ticks_usec() + us
+	while k < w * h:
+		if k % 16 == 0 and Time.get_ticks_usec() > until: return k
+		if free[k]:
+			var p := place(k)
+			var L := Tops.at(p.x, p.y)
+			if L.size() and _in_a_thing(L, p) and not _doors.any(func(d: Vector3) -> bool: return Vector2(d.x, d.y).distance_to(p) < 0.6): solid(k, true)
+		k += 1
+	return k
+
+const FEEL := [Vector2.ZERO, Vector2(0.24, 0.0), Vector2(-0.24, 0.0), Vector2(0.0, 0.24), Vector2(0.0, -0.24)]
+func _in_a_thing(L: Array[Tops.Stone], p: Vector2) -> bool:
+	var y := Land.height(p.x, p.y)
+	y = maxf(y, Things.slab_at(p.x, p.y, y + 0.6))
+	var n := 0
+	for o: Vector2 in FEEL:
+		if Tops.bar(L, p.x + o.x, p.y + o.y, y, Tops.STEP) <= Tops.NONE: continue
+		if o == Vector2.ZERO: return true
+		n += 1
+	return n > 1
 
 ## A square is shut (a door is barred) or free again.
 func solid(k: int, on: bool) -> void:

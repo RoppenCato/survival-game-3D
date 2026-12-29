@@ -16,6 +16,7 @@ static var P := {}
 static var at := Vector2.ZERO
 static var _task := -1
 static var _net: Variant = null
+static var _felt := 1 << 30       ## how much of its ground has been felt over (Net.feel)
 static var _walled := {}          ## the places whose palisades stand in this world
 static var _look := 0.0
 static var _for := ""
@@ -74,6 +75,7 @@ static func where_she_lies() -> Variant:
 	return {"at": Vector3(dry.x, Land.height(dry.x, dry.y), dry.y) if dry != p else Vector3(s[0], Hull.ground(s), s[1]), "r": 5.5 + dry.distance_to(p)}
 
 static func tick(dt: float) -> void:
+	if Raid.here != "" and Wits.net != null and _felt < Wits.net.w * Wits.net.h: _felt = Wits.net.feel(_felt, 700)
 	if not Grounds.on():
 		watch(dt)
 		if Raid.roused >= 0.0 and _souls.is_empty() and Raid.here != "": _they_run()
@@ -190,6 +192,7 @@ static func _open(id: String, net: Net) -> void:
 	Raid.open()
 	Raid.here = id
 	Wits.net = net
+	_felt = 0
 	Raid.gates = _walled.get(id, [])
 	RaidFire.learn(at, 110.0)
 	var been: Dictionary = {} if Grounds.on() else Play.S.get("guarded", {}).get(id, {})

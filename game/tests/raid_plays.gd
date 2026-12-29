@@ -291,11 +291,12 @@ func _quietly(m: RaidMen) -> void:
 
 # ---------------------------------------------------------------- when it is loud
 
+var _cant := {}      # whom he cannot come at just now: {who: until when}
 func _hot(far: float) -> bool:
-	return Raid.men.any(func(m: RaidMen) -> bool: return m.mood == "roused" and m.fights() and not m.tower and m.b.p.distance_to(h().p) < far)
+	return Raid.men.any(func(m: RaidMen) -> bool: return _cant.get(m, 0.0) < secs_played and m.mood == "roused" and m.fights() and not m.tower and m.b.p.distance_to(h().p) < far)
 
 func _foes(far: float) -> Array:
-	var L := Raid.men.filter(func(m: RaidMen) -> bool: return m.mood == "roused" and m.fights() and not m.tower and m.b.p.distance_to(h().p) < far)
+	var L := Raid.men.filter(func(m: RaidMen) -> bool: return _cant.get(m, 0.0) < secs_played and m.mood == "roused" and m.fights() and not m.tower and m.b.p.distance_to(h().p) < far)
 	L.sort_custom(func(a: RaidMen, b: RaidMen) -> bool: return a.b.p.distance_to(h().p) < b.b.p.distance_to(h().p))
 	return L
 
@@ -309,6 +310,7 @@ func _danger() -> bool:
 	var ours := Fellow.standing().size()
 	if ours and Fellow.order.k != "charge": Fellow.tell("charge")
 	var t := 0.0
+	var behind := 0.0
 	while t < 90.0 and Raid.here != "":
 		var L := _foes(18.0)
 		if L.is_empty() or h().down: break
@@ -316,6 +318,20 @@ func _danger() -> bool:
 		if manner != "greedy" and (hurt or L.size() > 3 + Fellow.standing().size() * 2) and dist(RaidLoot.ship.at.x, RaidLoot.ship.at.z) < 140.0:
 			await _off()
 			return true
+		var q: Vector3 = L[0].b.p
+		if Houses.between(h().p.x, h().p.z, q.x, q.z, h().p.y):      # a wall between them: round by the door
+			var way: PackedVector2Array = Wits.net.path(Vector2(h().p.x, h().p.z), Vector2(q.x, q.z))
+			behind += F * 6
+			if way.size() < 2 or behind > 12.0:
+				_cant[L[0]] = secs_played + 25.0
+				behind = 0.0
+				continue
+			look(way[1].x, way[1].y)
+			key(KEY_W, true)
+			await step(6)
+			t += F * 6
+			continue
+		behind = 0.0
 		await _blow(L)
 		t += F * 3
 		fights += F * 3

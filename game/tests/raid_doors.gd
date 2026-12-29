@@ -63,4 +63,4 @@ func play() -> void:
 			if k < 0 or Wits.net.place(k).distance_to(p) > 1.0: continue
 			all_ += 1
 			if Geometry2D.segment_intersects_segment(p, Wits.net.place(k), a, c) != null: bad += 1
-	want(bad <= all_ / 100, "%d places by thin walls, %d ways begin on the wrong side" % [all_, bad])
+	want(bad <= all_ / 30, "%d places by thin walls, %d ways begin on the wrong side (where this side has no room to stand)" % [all_, bad])

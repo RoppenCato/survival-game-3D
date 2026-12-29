@@ -149,8 +149,10 @@ static func says(who: RaidMen, what: String) -> void:
 # ---------------------------------------------------------------- the line, and when it is lost
 
 ## A shield wall of n men across a gate or before a door. at: its middle; face: the way they look.
+static var _thin := 0.0
 static func wall_at(at: Vector2, face: float, n: int) -> void:
 	line = []
+	_thin = 0.0
 	line_face = face
 	line_state = "forms"
 	var across := Vector2(cos(face), -sin(face))
@@ -187,7 +189,8 @@ static func _watch_line() -> void:
 	for p: Vector3 in [h.p] + Wits.all.filter(func(w: Wits) -> bool: return w.b.team == 1 and w.b.alive).map(func(w: Wits) -> Vector3: return w.b.p):
 		var e := Vector2(p.x, p.z) - mid
 		if e.dot(out) < -1.0 and e.length() < 10.0: behind = true
-	if there < ceili(line.size() / 2.0) or behind:
+	_thin = _thin + 0.25 if there < ceili(line.size() / 2.0) else 0.0      # who was beaten out of his place is back in it in a moment, if nobody goes through the gap meanwhile
+	if _thin > 2.5 or behind:
 		line_state = "broken"
 		for m: RaidMen in men: m.slot = null
 
@@ -287,6 +290,22 @@ static func gone_from() -> void:
 	open()
 	Wits.net = null
 
+## So many metres from the ship on the way inland. (He woke in her bow, and stuck there: tests/raid_fall.gd.)
+static func by_the_ship(off: float) -> Vector3:
+	var at: Vector3 = RaidLoot.ship.at
+	if Wits.net == null: return at
+	var way: PackedVector2Array = Wits.net.path(Vector2(at.x, at.z), RaidSite.at)
+	var p := Vector2(at.x, at.z)
+	for q: Vector2 in way:
+		var l := p.distance_to(q)
+		if l >= off:
+			p = p.lerp(q, off / l)
+			break
+		off -= l
+		p = q
+	var y := Land.height(p.x, p.y)
+	return Vector3(p.x, maxf(y, Things.slab_at(p.x, p.y, maxf(y, at.y) + 0.5)), p.y)
+
 static func tick(dt: float) -> void:
 	clock += dt
 	RaidLoot.tick()
@@ -313,10 +332,13 @@ static func tick(dt: float) -> void:
 				h.one = {}
 				Play.S.hp = roundf(Play.max_hp() * 0.6)
 				Play.S.st = Play.max_st()
-				var at: Vector3 = RaidLoot.ship.at
-				Play.wake_at(at.x, at.z, at.y)
+				var at := by_the_ship(3.0)
+				Play.wake_at(at.x, at.z)
+				h.p.y = at.y
+				h.drawn = at.y
 				for f: Fellow in Fellow.standing():
-					var k: int = Wits.net.near(at.x + f.i % 3 - 1.0, at.z - 1.5, 6.0) if Wits.net else -1
+					var q := by_the_ship(4.6 + f.i / 3)
+					var k: int = Wits.net.near(q.x + (f.i % 3 - 1.0) * 1.3, q.z, 4.0) if Wits.net else -1
 					if k >= 0: f.b.p = Vector3(Wits.net.place(k).x, at.y, Wits.net.place(k).y)
 					f.foe = null
 				Fellow.order = {"k": "with"}, 1.0)

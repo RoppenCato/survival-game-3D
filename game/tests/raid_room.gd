@@ -30,7 +30,11 @@ func play() -> void:
 		n += 1
 		var out_ := Vector2(d.x, d.z) + o * 6.0
 		var ko: int = Wits.net.near(out_.x, out_.y, 4.0)
-		if ko < 0 or Wits.net.path(Wits.net.place(ko), into).is_empty(): continue
+		if ko < 0: continue
+		var P: PackedVector2Array = Wits.net.path(Wits.net.place(ko), into)
+		var long := 0.0
+		for i in P.size() - 1: long += P[i].distance_to(P[i + 1])
+		if P.is_empty() or long > 25.0: continue      # its door looks on the town wall, and that place is outside it
 		out_ = Wits.net.place(ko)
 		var name_ := "house at %.0f, %.0f (%.0f m2)" % [d.x - g.x, d.z - g.y, area]
 		for load_: bool in [false, true]:

@@ -127,6 +127,9 @@ func sees_fire(r: Dictionary) -> void:
 		if _up < 0.0: _up = b.rng.randf_range(3.0, 7.0)
 		spot = Vector2(r.at.x, r.at.z)
 		return
+	if slot != null and Raid.holds():      # half of a shield wall stays where it stands, whatever burns behind it
+		var gone_ := Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and Raid.men.has(q.by) and q.by.blaze != null).size()
+		if gone_ * 2 >= Raid.line.size(): return
 	blaze = r
 	Raid.says(self, "fire")
 
