@@ -21,7 +21,7 @@ def floor(x, z):
 THINGS = [
     # about the fire: a troll's two logs, a man's two, the old one's seat
     ('logSeat', 1.4, 25.6, 2, TROLLS), ('logSeat', 6.6, 30.6, 92, TROLLS), ('logSeat', -2.2, 27.0, 130, MANS), ('logSeat', 1.2, 33.9, 185, MANS), ('stool', 3.6, 33.8, 20, MANS), ('stool', 4.6, 33.0, 60, MANS),
-    ('highSeat', -4.4, 31.0, 95, TROLLS), ('bearRug', -3.0, 31.2, 95, 1.5, .02),
+    ('highSeat', -4.4, 31.0, 95, 1.3), ('bearRug', -3.0, 31.2, 95, 1.5, .02),
     ('firewood', 4.6, 26.8, 40, 1.5), ('cauldron', -1.7, 34.6, 0, TROLLS), ('bucket', -3.0, 34.9, 0, TROLLS), ('bucket', -3.9, 34.3, 50, MANS),
     # the long table by the western wall, and the short one put to its end
     ('table', -10.4, 36.0, 62, TROLLS), ('bench', -11.9, 36.9, 62, TROLLS), ('bench', -9.0, 35.1, 62, TROLLS), ('table', -7.6, 39.6, 62, MANS), ('bench', -8.4, 40.0, 62, MANS), ('stool', -6.6, 39.0, 0, MANS), ('stool', -6.9, 40.4, 0, MANS),

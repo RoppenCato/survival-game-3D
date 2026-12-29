@@ -2,7 +2,7 @@
 What the town is made of is in assets/models/cold_buildings.json (Clarence's pieces)."""
 import gzip, os, sys
 from water import *
-import north, north_town as town
+import north, north_hall, north_town as town
 from north_town import at, LANES, EDGE, WAYS, MARKET
 
 
@@ -183,6 +183,9 @@ p.sound('harbour', 12, 2, 34).sound('skuggaby', mx, mz, 40).sound('smithy', 90, 
 
 # ---- who lives here: those the lore names, each in his house, and some more so that the lanes are not empty (LORE? their names)
 for who, home in (('grima', 'hall'), ('olvir', 'olvir'), ('snaefrid', 'snaefrid'), ('skeggi', 'skeggi'), ('bard', 'bard'), ('ulfhild', 'ulfhild'), ('bergljot', 'cookhouse'), ('asgerd', 'asgerd'), ('eilif', 'eilif'), ('oddny', 'oddny')): p.folk(who, home=home)
+U = lambda x, z, a: [north_hall.AT[0] + x, north_hall.AT[2] + z, a]      # the tussar, in the Warm Hall by the fire: Grastein in the old one's seat, Stokk on his log, Mosa at her pot, Kvist to and fro between what is his
+p.folk('grastein', troll='grastein', at=U(-4.12, 30.98, 1.66), sits=True).folk('stokk', troll='stokk', at=U(1.4, 25.6, .05), sits=True).folk('mosa', troll='mosa', at=U(-1.6, 36.4, 3.14), does='tend')
+p.folk('kvist', troll='kvist', beat=[U(5.6, 35.4, 3.9), U(3.4, 36.6, 3.4), U(-4.6, 37.6, 2.2)], pace=1.1)
 for name, calling, woman in (('Torgrim', 'fisher', False), ('Alfhild', 'weaver', True), ('Ketil', 'woodcutter', False), ('Yrsa', 'fisher', True), ('Hallbjorn', 'elder', False), ('Signy', 'weaver', True), ('Orm the Quiet', 'farmer', False), ('Dagny', 'farmer', True)): p.folk(name, calling, woman)
 
 for L in ([(54, -67), (62, -71.5), (72, -71), (82, -67), (88, -57), (91.5, -45), (88, -30)], [(-36, -66.5), (-46, -64), (-55, -52), (-59, -41), (-56, -33)]): k.path(L, 2.)       # along the houses up on the slopes
@@ -278,11 +281,11 @@ w.about['skerries'] = [[-244., 518., 15, 1.05, .35], [-420., 458., 23, .95, .10]
 
 # ---- the great shade: over every place, how high the sun begins, for each of forty hours of the day (game/src/cold.gd, inSun in the shaders). The engine's own shadows end 120 metres from the eye
 # ---- the Stair: its mouth behind Grima's hall, which stands open to it; the Warm Hall furnished
-import north_hall
 MOUTH = (10., -88.6)
 k.put('caveMouth', *MOUTH, 0, y=town.HALL[1])
 w.cave(*MOUTH, 0, 'The Stair')
 w.about['cave_high'] = north_hall.AT[1]
+w.about['thurs'] = [list(north.HILL), [228, -52], [204, -110], [246, -146], [292, -96], list(north.HILL)]      # where the Hill lies, and his round by night over open snow
 w.about['lamps'] = .85                                                    # how much of a lamp's light there is by day
 north_hall.furnish(w)
 for n, x, z, near in (('stair', 0, 8, 9), ('warmhall', -1.2, 27.6, 11), ('redhall', 36, 61, 11), ('icehall', 65, 88, 12), ('thirdstair', -28.6, 46, 9), ('tussar', -2.6, 30.4, 5)): w.mark(n, north_hall.AT[0] + x, z, near, cave=True)      # warmhall: before a man's log by the great fire; tussar: among Mosa's family

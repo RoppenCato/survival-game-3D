@@ -29,10 +29,22 @@ on purpose:** `ch2.gd` counts `seen:<key>` for every mark he comes near, and `se
 ## The Stair (`game/src/stair.gd`, a `Cave`)
 
 Warm Hall, Red Hall, Ice Hall, the lodger's hall, the crawlers' lair, the gallery, the Third Stair with its ledge over the abyss, and the trolls' own stair back up to a door barred from the hall. In the Ice Hall one may call out and is answered.
-Who holds it is set out by `HELD` as soon as `Beasts` knows the kinds.
+Who holds it stands in `HELD`: one brute, the lodger, in his hall (he comes only once); three crawlers under the roof of the lair and its ways (back after four days); one jutul in the gallery. Nobody waits above the lodger's hall: the first 87 m
+from the mouth are safe, and the first dangers are heard long before (mine).
+
+**The tussar live in the Warm Hall** (`Trolls.person`): Grastein in the old one's seat, Stokk on his log, Mosa at her pot, Kvist to and fro. They are rows in the place's people like anybody (`p.folk('stokk', troll='stokk', at=..., sits=True)` in
+`north_lay.py`). Whoever's `at` or `beat` lies under the rock is made a place of his own in `folk.gd` (`_hall`): there is no net of ways there, so he keeps to his place, or walks straight between the places of his `beat`, which must have nothing between them.
+
+## The hill of Rimfonn
+
+`thurs` in `water.json`: first where he lies by day, then his round by night over open snow (`Cold._thurs`). Dead, he does not come back.
+
+## Tests
+
+`water=north` with `bot=qa_stair` (`in`: mouth to the Red Hall unhurt; `who`: the tussar spoken with, those below have room; `down`: the whole way on foot), `bot=thurs_look`, `bot=stair_look` (pictures of every hall), `bot=world`, `bot=footing`, `bot=lakes`.
 
 ## Not there yet
 
-- The trolls: nobody lives in the Warm Hall, nothing waits further down, nothing walks in the abyss, the hill does not get up.
+- What walks in the abyss under the Third Stair. The fights with the jutul and the thurs are still being tried by Stan.
 - Hrafn by the wreck; the seals, hares, reindeer; breath, rime and tracks in the snow.
 - Never looked at: the northern lights, snowfall. Never measured: how many frames a second. Never played: the way there by ship, and all the lanes on foot.

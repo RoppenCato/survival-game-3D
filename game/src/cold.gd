@@ -23,8 +23,15 @@ static func start() -> void:
 	_hours = f.hours
 	_is = true
 	_lamps(Main.it)
+	_thurs()
 	Aurora.start(Main.it)
 	tick(0.0)
+
+## The rime-thurs of Rimfonn: a hill beside the poles by day, and by night he goes his round over the open snow. Dead is dead.
+static func _thurs() -> void:
+	var w: Array = Waters.it.get("thurs", [])
+	if w.is_empty() or Play.S.did.has("killed:thurs"): return
+	Trolls.spawn("thurs", w[0][0], w[0][1], {"once": true, "walks": w.slice(1)})
 
 static func _put(name: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(name, v)
 

@@ -162,6 +162,7 @@ func folk() -> void:
 	say("folk")
 	want(Folk.list.size() == 23 or not Waters.at_home(), "%d people" % Folk.list.size())
 	for v in Folk._places:
+		if v.i >= 50: continue                                # they who live in the rock have no ways (qa_stair looks at them)
 		Play.S.day.t = 5.0
 		await tp(v.p.focus[0] + 3.0, v.p.focus[1] + 4.0)
 		var t0 := Time.get_ticks_msec()
