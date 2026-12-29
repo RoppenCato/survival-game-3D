@@ -24,6 +24,7 @@ Looked through on 2026-12-28 (task B6). First what is known to go wrong, then wh
 | --- | --- |
 | **GDScript is some thirty times slower than the browser's JavaScript** | Nothing goes through all 48,000 things each frame: grids of 4 or 5 m (`Things.near`, `Gather.around`), and the picture's work in shaders |
 | **`static var` lives on when the scene is set up anew** (a new game, another save) | Every module sets its own back in `start()` |
+| **A `static var` made out of another script's `static var` may find it empty**: which of two scripts that know each other is read first changes when anybody names a class anywhere | Such tables are made when the game begins: `Fight.table()`, `Ways.table()`, called first in `Main._ready` |
 | **Numbers read from JSON are all floats**: `{4.0: ...}` is not `{4: ...}`, and an index of 3.0 faults | `int()` where a number is a name or an index; saves are written with `var_to_str`, which keeps the kinds |
 | **A lambda takes a copy of a plain number** and cannot change it outside | What a lambda changes is in a dictionary |
 | **`Callable` on something that was freed** faults a second later | Waiting is done by `Play.later`, in the game's own time, and is dropped with the game |

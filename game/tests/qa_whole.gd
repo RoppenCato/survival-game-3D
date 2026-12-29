@@ -502,14 +502,9 @@ func _ship() -> void:
 	await _pick("stone", 4, ["loose"], [1])
 	if not await _lay("slip", g.x, g.z, g.a): return
 	for i in 2:
-		await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
 		if Play.count("wood") < 14: await wood(20, "wood", "", 0.0)
-		await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
 		await idle()
-		var l := label()
-		await use(l)
-		want(await until(func(): return Ship.stage() > i, 12.0), l)
-		await secs(1.0)
+		want(await shipwright(i + 1), "stage %d" % (i + 1))
 
 func _sail() -> void:
 	await _day()
@@ -519,12 +514,8 @@ func _sail() -> void:
 	while Play.count("leather") < 4:
 		await tp(378, 122)
 		if not await _hunt("deer"): break
-	var g: Dictionary = Build.pieces.filter(func(q): return q.k == "slip")[0]
-	await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
 	await idle()
-	var l := label()
-	await use(l)
-	want(await until(func(): return Ship.stage() == 3, 12.0), l)
+	want(await shipwright(), "deck, mast, tar and paint")
 	await secs(3.0)
 	want(Ship.at() != null, "she floats")
 

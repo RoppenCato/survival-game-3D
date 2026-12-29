@@ -7,6 +7,7 @@ func run(s: Node, what: String) -> void:
 	var kind: String = a[1] if a.size() > 1 else "karve"
 	var pier: bool = a.size() > 2 and a[2] == "pier"
 	Play.S.q = "done"
+	Ch1.c().sailed = 1
 	for k in ["l_ship", "l_sail", "rivet"]: Play.S.held[k] = 1
 	var y: Build.Piece = await place(s, pier, kind)
 	if y == null:
@@ -156,6 +157,18 @@ func sail(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, walks: bool
 		await s.wait(30)
 		await s.act("snap", "deck_%s_9" % kind, "")
 		return
+	# out where there is room, and the wind behind her
+	var W: Vector2 = Sky3.now.get("blow", Vector2(0.80, 0.35))
+	var best := Vector3(0, 0, -1e9)
+	for x in range(-900, 1500, 40):
+		for z in range(-900, 1200, 40):
+			var q := Vector2(x, z)
+			var open := 1e9
+			for d in [0.0, 60.0, 120.0, 180.0]: open = minf(open, -Land.coast(x + W.normalized().x * d, z + W.normalized().y * d))
+			if open < 100.0 and open > best.z: best = Vector3(x, z, open)
+	Ship.set_at(c, best.x, best.y, atan2(W.x, W.y) + 0.6)
+	print("coast %.0f, wind %s" % [Land.coast(c.x, c.z), W])
+	await s.wait(20)
 	var top := 0.0
 	for step in 3:
 		Ship.trim(1)

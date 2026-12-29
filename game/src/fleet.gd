@@ -89,5 +89,5 @@ static func roll(kind: String) -> String:
 
 ## What he has written, or what she was called before it.
 static func call_her(r: Dictionary, name: String) -> void:
-	var n := name.strip_edges().left(22)
+	var n := " ".join(name.split(" ", false)).left(22)
 	if n: r.name = n

@@ -35,6 +35,8 @@ var _again := 0.0
 
 func _ready() -> void:
 	it = self
+	Fight.table()
+	Ways.table()
 	var t0 := Time.get_ticks_msec()
 	for a in OS.get_cmdline_user_args():
 		var i := a.find("=")

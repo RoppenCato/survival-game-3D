@@ -99,7 +99,7 @@ const ITEM := {
 
 ## Tar is burnt out of pine wood (mine: at the bench, till there is a tar pit). Rivets are bought, taken, or forged once there is a smith.
 const RECIPES := [{"it": "tar", "c": {"wood": 6}, "key": "l_ship", "at": "bench"},
-	{"it": "rivet", "n": 8, "c": {"ironBar": 1}, "key": "ironBar", "at": "anvil"}, {"it": "rivet", "n": 6, "c": {"copperBar": 1}, "key": "copperBar", "at": "anvil"}]
+	{"it": "rivet", "n": 8, "c": {"copperBar": 1}, "key": "copperBar", "at": "anvil"}]
 
 static func lay_over(all: Dictionary) -> void:
 	for k: String in ITEM:
