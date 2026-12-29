@@ -30,25 +30,30 @@ const FEEL := {
 	"back": 0.35, "back_t": 5.0}            ## of what a blow took, this share of what he deals one who stands open comes back to him, for so long
 
 ## Each stroke: its poses (track, src/strokes.gd), how long it takes, and when in it the blow lands (hit, a part of the time).
-static var STROKE := {
-	"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
-	"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
-	"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
-	"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
-	"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
-	"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
-	"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
-	"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
-	"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
-	"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
-	"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
-	"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
-	"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
-	# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
-	"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
-	# the hand opens at `hit`
-	"throwSpear": {"track": _tr("throwSpear", "cut1"), "dur": 0.48, "hit": 0.42}, "throwAxe": {"track": _tr("throwAxe", "cut1"), "dur": 0.44, "hit": 0.42},
-	"looseCross": {"track": _tr("looseCross", ""), "up": "idle", "dur": 0.30, "hit": 0.9}, "loadCross": {"track": _tr("loadCross", ""), "up": "idle", "dur": 2.2, "hit": 0.92}}
+static var STROKE := {}
+
+## Made as the game begins and not as the script is read: the strokes are another script's, and which of two that know each other is read first is anybody's guess.
+static func table() -> void:
+	if STROKE: return
+	STROKE = {
+		"cut1": {"track": Strokes.TRACK.cut1, "dur": 0.42, "hit": 0.32}, "cut2": {"track": Strokes.TRACK.cut2, "dur": 0.42, "hit": 0.33},
+		"last": {"track": Strokes.TRACK.cut3, "dur": 0.56, "hit": 0.34}, "heavy": {"track": Strokes.TRACK.heavy, "dur": 0.52, "hit": 0.22},
+		"club": {"track": Strokes.TRACK.club, "dur": 0.50, "hit": 0.34}, "chop": {"track": Strokes.TRACK.chop, "dur": 0.62, "hit": 0.50},
+		"mine": {"track": Strokes.TRACK.mine, "dur": 0.66, "hit": 0.52}, "knock": {"track": Strokes.TRACK.knock, "dur": 0.42, "hit": 0.68},
+		"tap": {"track": Strokes.TRACK.knock, "dur": 0.26, "hit": 0.42, "from": 0.36, "to": 0.98},
+		"stab": {"up": "idle", "dur": 0.44, "hit": 0.36}, "stab2": {"up": "idle", "dur": 0.54, "hit": 0.40}, "stabh": {"up": "idle", "dur": 0.50, "hit": 0.26},
+		"fist": {"up": "idle", "dur": 0.38, "hit": 0.34}, "fist2": {"up": "idle", "dur": 0.38, "hit": 0.34, "left": true},
+		"bash": {"track": Stance.TRACK.bash, "dur": 0.36, "hit": 0.30}, "kick": {"track": Stance.TRACK.kick, "dur": 0.50, "hit": 0.30}, "kick_low": {"track": Stance.TRACK.kick_low, "dur": 0.48, "hit": 0.30},
+		"brand": {"up": "idle", "dur": 0.42, "hit": 0.34},
+		"great1": {"track": _tr("great1", "club"), "dur": 0.68, "hit": 0.42}, "great2": {"track": _tr("great2", "cut2"), "dur": 0.68, "hit": 0.42},
+		"greatLast": {"track": _tr("greatLast", "club"), "dur": 0.84, "hit": 0.44}, "greatHeavy": {"track": _tr("greatHeavy", "heavy"), "dur": 0.70, "hit": 0.32},
+		"long1": {"track": _tr("long1", "cut1"), "dur": 0.52, "hit": 0.35}, "long2": {"track": _tr("long2", "cut2"), "dur": 0.52, "hit": 0.35},
+		"longLast": {"track": _tr("longLast", "cut3"), "dur": 0.68, "hit": 0.38}, "longHeavy": {"track": _tr("longHeavy", "heavy"), "dur": 0.60, "hit": 0.26},
+		# out of a leap: up to the pose at `ready`, held there while he falls, and the blow lands as his feet do
+		"leapSlam": _leaper("leapSlam", "club"), "leapStab": _leaper("leapStab", "heavy"), "leapSpear": _leaper("leapSpear", "heavy"), "leapGreat": _leaper("leapGreat", "club"),
+		# the hand opens at `hit`
+		"throwSpear": {"track": _tr("throwSpear", "cut1"), "dur": 0.48, "hit": 0.42}, "throwAxe": {"track": _tr("throwAxe", "cut1"), "dur": 0.44, "hit": 0.42},
+		"looseCross": {"track": _tr("looseCross", ""), "up": "idle", "dur": 0.30, "hit": 0.9}, "loadCross": {"track": _tr("loadCross", ""), "up": "idle", "dur": 2.2, "hit": 0.92}}
 
 ## A movement by its name where the Art Director has made it (src/strokes.gd, src/stance.gd), else the older one that stands in for it.
 static func _tr(n: String, else_: String) -> Variant:

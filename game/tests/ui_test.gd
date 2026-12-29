@@ -902,12 +902,21 @@ func see_ship() -> void:
 	if not want(not g.is_empty(), "a beach for the slip"): return
 	Ship.settle(g)
 	Build.place("slip", g.x, g.y, g.z, g.a)
-	Ch1.c().ship = {"n": 2}
-	await tp(g.x + cos(g.a) * 2.8, g.z - sin(g.a) * 2.8, g.x, g.z)
-	Ship.it._done(Ship._slip())
-	want(await until(func(): return Ship.at() != null and UI.fading == null, 8.0), "she floats")
-	await secs(5.0)
-	want(label() == "Her looks", "E at the slip offers her looks (%s)" % label())
+	var d := Shipyard.desk(Shipyard.yards()[0])
+	await tp(d.x - cos(g.a) * 1.2, d.z + sin(g.a) * 1.2, d.x, d.z)
+	want(label() == "The yard", "E at the slip opens the yard's board (%s)" % label())
+	tap(KEY_E)
+	await secs(2.5)
+	await snap("ship9")      # a ship he only thinks of yet: what she takes, and she before his eyes
+	want(Fleet.list().is_empty(), "thinking of her is not building her")
+	tap(KEY_E)
+	await secs(0.5)
+	var r := Fleet.add("karve")
+	r.laid = Keels.DONE
+	r.merge(Shipyard.berth(Shipyard.yards()[0], "karve"), true)
+	Ship.it._out(r)
+	want(Ship.at() != null, "she floats")
+	await secs(1.0)
 	await snap("ship0")
 	tap(KEY_E)
 	for i in 3:
@@ -944,10 +953,10 @@ func see_ship() -> void:
 	for q in ["l_patterns", "l_paints", "l_heads"]: Play.S.held[q] = 1
 	UI.dirty()
 	await secs(0.2)
-	for q in ["pattern_checks", "sail_b_yellow", "paint_a_blue", "paint_b_yellow", "head_dragon"]: await click_at(on.call(q))
+	for q in ["pattern_checks", "sail_b_yellow", "paint_a_blue", "paint_b_yellow", "head_dragon", "tar_black", "trim_red"]: await click_at(on.call(q))
 	await mouse(Vector2(300, 300))
 	await secs(0.3)
-	want(Ship.look() == {"sail_a": "blue", "pattern": "checks", "sail_b": "yellow", "rail": "shields", "paint_a": "blue", "paint_b": "yellow", "head": "dragon"}, "all of it is kept (%s)" % worn.call())
+	want(Ship.look() == {"sail_a": "blue", "pattern": "checks", "sail_b": "yellow", "rail": "shields", "paint_a": "blue", "paint_b": "yellow", "head": "dragon", "tar": "black", "trim": "red"}, "all of it is kept (%s)" % worn.call())
 	await snap("ship6")
 	tap(KEY_E)
 	await secs(2.5)
