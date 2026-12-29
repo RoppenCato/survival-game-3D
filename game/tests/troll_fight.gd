@@ -31,6 +31,8 @@ func keys(w := 0.0, a := 0.0, s := 0.0, d := 0.0) -> void:
 
 ## How long until the blow he is about lands, or 9.
 func soon(b: Troll) -> float:
+	if b is TrollOld and b.st in ["wind", "strike"] and b.a.n == "sweep":      # it comes along the ground: he goes through it when it is there
+		return 9.0 if b._swept else 0.08 if b.st == "strike" and b._from_hand(b._side, h().p)[1] < 4.6 else 0.6
 	if b.st == "wind": return b.t + b.a.hits - b.a.wind
 	if b.st == "strike" and not b.did and not b._swept: return b.a.hits - (b.a.end - b.t)
 	return 9.0
@@ -153,6 +155,83 @@ func _men() -> void:
 			main.set_meta("times", {})
 		want(won + fell >= N - 1, "a fight comes to an end")
 
+## What he leaves: E on the body, and on the stone (with a pick in the bag).
+func _loot() -> void:
+	if who == "old":
+		await _drives()
+		return
+	for how: String in ["dead", "stone"]:
+		he(["ironSword"], "leather")
+		Arena.begin({who: 1})
+		var b := them()
+		if how == "stone" and not b.K.has("day"): return
+		await beat(20)
+		if how == "dead": b.hurt(9999.0, h().p, 1.0, {"him": true})
+		else: b._to_stone()
+		for i in 60 * 9: await beat()
+		want(b.st == how, "he is " + b.st)
+		var c: Vector3 = b.fig.bone("chest").origin if how == "dead" else b.p
+		var r: float = b.K.r * b.size + 0.6
+		main.hero.place(Vector3(c.x + r, b.ground(c.x + r, c.z), c.z), -PI / 2.0)
+		var had := Trolls.GIVES[who].keys().map(func(it: String) -> int: return Play.count(it)) as Array
+		var silver := Play.count("silver")
+		var o: Variant = Play.what()
+		want(o is Dictionary and o.label == ("Take the hide" if how == "dead" else "Break the stone"), "E there: %s" % (o.label if o is Dictionary else o))
+		if not o is Dictionary: return
+		if how == "stone":
+			Play.S.slots[23] = null
+			var pick: Variant = Play.S.slots.duplicate()
+			for i in Play.S.slots.size(): if Play.S.slots[i] and Play.hand_kind_of(Play.S.slots[i].it) == "pick": Play.S.slots[i] = null
+			o.go.call()
+			want(is_instance_valid(b) and not b.looted, "without a pick the stone stands")
+			Play.S.slots = pick
+			Play.give("flintPick", 1, true)
+			o = Play.what()
+		o.go.call()
+		if how == "dead":
+			var i := 0
+			for it: String in Trolls.GIVES[who]:
+				want(Play.count(it) - had[i] == Trolls.GIVES[who][it], "%d %s of him" % [Play.count(it) - had[i], it])
+				i += 1
+		else: want(Play.count("silver") > silver, "%d silver out of the stone" % (Play.count("silver") - silver))
+		await beat(2)
+		o = Play.what()
+		want(not (o is Dictionary and o.label in ["Take the hide", "Break the stone"]), "and once only")
+
+## The very old one: he comes up, strikes, and when his hands have had enough he goes and leaves what was in them.
+func _drives() -> void:
+	he(["ironSword"], "wolf")
+	Arena.begin({who: 1})
+	var b := them() as TrollOld
+	var seen := {}
+	var t := 0.0
+	while t < 24.0 and b.st != "hold":
+		await beat()
+		t += T
+		seen[b.st] = true
+	want(b.st == "hold", "he is up after %.0f s" % t)
+	for n: String in ["L", "R"]:
+		var w := b.fig.bone("hand" + n).origin
+		var f := b.fig.bone("f11" + n).origin
+		want(absf(w.y - b._level - 1.6) < 0.5 and f.y - b._level > 0.1 and f.y - b._level < 2.3, "his hand %s lies on the edge: wrist %.1f, finger %.1f over it" % [n, w.y - b._level, f.y - b._level])
+	var had := Lying._list().size()
+	var hit := 0
+	t = 0.0
+	while t < 60.0 and b.alive:
+		await beat()
+		t += T
+		if b.d < 3.4 and absf(b.p.y - h().p.y) < 1.5 and int(t / T) % 30 == 0:
+			hit += 1
+			b.hurt(40.0, h().p, 1.0, {"him": true})
+		else: keys(1.0 if b.d > 3.0 else 0.0)
+		main.view.yaw += angle_difference(main.view.yaw, atan2(b.p.x - h().p.x, b.p.z - h().p.z)) * 0.14
+		seen[b.st] = true
+		Play.S.hp = Play.max_hp()
+	want(b.drove and seen.has("snatch"), "he has had enough, and took his hand back on the way: %s" % [seen.keys()])
+	want(Lying._list().size() - had == Trolls.GIVES.old.size(), "he leaves %d things" % (Lying._list().size() - had))
+	for i in 60 * 15: await beat()
+	want(not is_instance_valid(b) or b.off, "and is gone")
+
 ## His legs hurt enough, he goes down; the head is worth more; he gets up again.
 func _knees() -> void:
 	he(["ironSword"], "leather")
@@ -168,9 +247,10 @@ func _knees() -> void:
 		b.hurt(12.0, h().p, 1.0, {"him": true})
 		n += 1
 	want(b.st == "down", "%d blows on the legs bring him down" % n)
-	for i in 100: await beat()
+	for i in maxi(100, int(b.K.down * 33.0)): await beat()      # a big one takes his time to get there
 	var y: float = b.fig.bone("head").origin.y - b.p.y
-	want(y < 2.1, "his head is within reach: %.2f m up" % y)
+	y -= 0.40 * b.K.scale * b.size
+	want(y < 1.7, "his head is within reach: %.2f m up" % y)
 	var hp := b.hp
 	b.finds(b.fig.bone("head").origin + Vector3(0, 1, 0.2), b.fig.bone("head").origin + Vector3(0, 0, 0.5))
 	want(b.part == "head", "a blade over it finds the head: " + b.part)
@@ -195,7 +275,7 @@ func _stone() -> void:
 	while b.st != "stone" and n < 600:
 		await beat()
 		n += 1
-	want(b.st == "stone" and n * T < 4.0, "by day he turns after %.1f s" % (n * T))
+	want(b.st == "stone" and n * T < b.K.get("hardens", 3.0) + 1.0, "by day he turns after %.1f s" % (n * T))
 	for i in 400: await beat()
 	want(b.turned >= 1.0 and not b.stone.is_empty() and Things.is_solid(b.stone), "and stands there as a stone")
 	Arena.clear()
@@ -222,10 +302,10 @@ func _rock() -> void:
 		b.d = 16.0 - i
 		b._wind(L[0])
 		var hp: float = Play.S.hp
-		for k in 260:
+		for k in 260 + int(L[0].wind * 60.0):
 			await beat()
 			if b.st == "close": b.cd = 9.0
-			if TrollStone.all.is_empty() and k > 150: break
+			if TrollStone.all.is_empty() and k > 60.0 * L[0].wind + 40.0: break
 		hits += int(Play.S.hp < hp)
 	want(hits >= 6, "%d of 8 stones find one who stands still" % hits)
 	want(TrollStone.all.is_empty(), "and none is left in the air")

@@ -237,6 +237,7 @@ func _more(dt: float, p: Vector3, torch: Vector4) -> void:
 	ice_mat.set_shader_parameter("torch", torch)
 	shut_mat.set_shader_parameter("torch", torch)
 	_swing_lamps(dt, p)
+	Neighbour.tick(self, dt, p)
 	for q: Array in _call.duplicate():
 		if q[0] > _clock: continue
 		_call.erase(q)

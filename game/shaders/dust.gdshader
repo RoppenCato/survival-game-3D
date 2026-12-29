@@ -19,5 +19,5 @@ void fragment(){
   float n=texture(uN,v*.14+q).r, n2=texture(uN,v*.33+q*3.).g, r=length(v)+(n-.5)*.55+(n2-.5)*.35; if(r>.92) discard;
   float up=smoothstep(-.5,.6,v.y+(n-.5)*.9);
   vec3 c=mix(mix(vec3(.24,.165,.075),vec3(.52,.40,.21),up),mix(vec3(.56,.66,.80),vec3(.90,.94,1.),up),snow);
-  ALBEDO=skyAt(c,vW,vec3(0.,1.,0.))*1.2+c*sunOn(vW)*.30+c*vec3(1.,.56,.24)*lit; ALPHA=smoothstep(0.,.06,k)*(1.-smoothstep(.30,1.,k))*mix(.62,.40,step(.1,snow)*step(snow,.9))*(1.-smoothstep(.22,.92,r)); /* the dust of a stone (.42) is thinner */
+  ALBEDO=skyAt(c,vW,vec3(0.,1.,0.))*1.2+c*sunOn(vW)*.30+c*vec3(1.,.56,.24)*lit; ALPHA=smoothstep(0.,.06,k)*(1.-smoothstep(.30,1.,k))*mix(.62,.40,step(.1,snow)*step(snow,.9))*(1.-smoothstep(.22,.92,r))*mix(1.,smoothstep(1.5,6.5,distance(vW,uEye)),smoothstep(1.1,1.8,size)); /* a great cloud is thin right before the eye: one sees through it what comes next; the dust of a stone (.42) is thinner */
 }
