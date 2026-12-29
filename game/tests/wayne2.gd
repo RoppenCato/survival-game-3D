@@ -3,7 +3,7 @@ extends "res://tests/wayne1.gd"
 ##   sh tools/play.sh wayne2 title C:/folder [every=12] [react=0.33] [from=301 to=302]
 ## A crossing to another water opens the game anew: the rest of the leg goes on by itself (`then_<leg>`). The saves are user://trial_saves/301.save and on, never the player's.
 
-const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm", "loot", "bedfall", "blade", "skuggaby", "apples", "voices", "lodger2"]
+const LEGS2 := ["title", "home", "south", "city", "jarl", "market", "skarvik", "raid", "after", "men", "home2", "north", "below", "lodger", "hill", "cairn", "map", "helm", "loot", "bedfall", "blade", "skuggaby", "apples", "voices", "lodger2", "raid3", "leave", "law"]
 const FIRST2 := 300
 
 static var stage := 0             ## how often the game has been opened anew in this leg
@@ -32,6 +32,7 @@ func play() -> void:
 		for l in leg.split("+"):
 			if l != leg: say("-- now " + l)
 			await call("leg_" + l)
+	await until(func(): return not h().down and UI.fading == null, 25.0)      # who lies fallen is not written down
 	Play.slot = int(main.args.get("to", FIRST2 + j + 1))
 	Play.save()
 	_sum(leg)
@@ -856,16 +857,13 @@ func leg_skuggaby() -> void:
 func below(on: bool) -> bool:
 	var m: Dictionary = Data.home().mouth
 	if on: await walk(m.out.x, m.out.z, 2.0, 200.0, false)
-	else: await under(_in_at.x, _in_at.z, 1.2)
+	else: await under(Cave.AT.x, Cave.AT.z - 1.0, 1.2)
 	await secs(0.5)
 	say("   at the mouth: " + label())
 	await eye("mouth")
 	if Cave.inside() != on: tap(KEY_E)
 	var ok := want(await until(func(): return Cave.inside() == on and UI.fading == null, 20.0), "under the mountain" if on else "out in the snow")
-	if on: _in_at = h().p
 	return ok
-
-static var _in_at := Vector3.ZERO
 
 func leg_below() -> void:
 	if not await below(true): return
@@ -913,20 +911,51 @@ func leg_lodger() -> void:
 	await eye("lodger")
 	if _foes(26.0): await brawl(200.0)
 	await eye("lodger_after")
+	if falls:      # and once more, as anybody would
+		await until(func(): return not h().down and UI.fading == null, 25.0)
+		await secs(4.0)
+		say("   he wakes at %.0f, %.0f with %.0f health, the lodger has %s left" % [h().p.x, h().p.z, Play.S.hp, Beasts.list.filter(func(b): return b.k == "brute").map(func(b): return roundf(b.hp))])
 	say("   the lodger is %s; health %.0f; fell %s" % ["dead" if Play.S.did.has("killed:brute") else "there still", Play.S.hp, falls])
 
-## The hill that walks: seen by night, with whom he has.
+## The hill that walks: told of by Grima, looked for by night with those he has.
 func leg_hill() -> void:
-	if Cave.inside(): await below(false)
-	var m: Array = Waters.it.marks.thurs
+	if not Play.S.did.has("killed:brute"):
+		say("   (the lodger counts as beaten from here on)")
+		Play.did("killed:brute")
+	if not Cave.inside(): await below(true)
+	var q: Variant = Folk.by_name("Mosa")
+	if q: await under(q.x, q.z, 2.4)
+	await meet("Mosa", 60.0)
+	say("   copper ore %d" % Play.count("copperOre"))
+	await below(false)
+	Play.S.hp = Play.max_hp()
+	await meet("Grima", 200.0)
 	say("   he follows " + followed())
 	await hints(3)
-	await walk(m[0] + 40.0, m[1] + 20.0, 6.0, 300.0)
+	marks_()
+	say("   clues: %s" % [Ch2.clues().map(func(m): return m.l)])
+	Play.S.day.t = 20.5
+	Main.it.sky.hour = 20.5
+	await secs(4.0)
+	if Hird.can_call():
+		tap(KEY_G)
+		await secs(6.0)
+	say("   with him: %s" % [Fellow.crew.map(func(f): return f.name_)])
+	var m: Array = Waters.it.marks.thurs
+	await walk(m[0] - 60.0, m[1] + 10.0, 8.0, 300.0)
 	await eye("rimfonn")
-	say("   %.1f o'clock; %s" % [Play.S.day.t, Beasts.list.filter(func(b): return b.d < 90.0).map(func(b): return "%s %.0f m %s" % [b.k, b.d, b.st])])
-	if _foes(26.0): await brawl(120.0)
+	for i in 40:
+		var L := Beasts.list.filter(func(b): return b.k == "thurs")
+		if L:
+			look(L[0].p.x, L[0].p.z)
+			if i % 8 == 0:
+				say("   %.1f o'clock: the hill %.0f m off, %s, health %.0f" % [Play.S.day.t, L[0].d, L[0].st, L[0].hp])
+				await eye("hill_%d" % i)
+			if Play.S.did.has("seen:thurs") and L[0].d < 30.0: break
+		await secs(1.5)
+	if _foes(40.0): await brawl(150.0)
 	await eye("rimfonn_after")
-	say("   fell %s, health %.0f" % [falls, Play.S.hp])
+	say("   the hill %s; fell %s, health %.0f" % [Beasts.list.filter(func(b): return b.k == "thurs").map(func(b): return "%.0f left" % b.hp), falls, Play.S.hp])
 
 ## The map of the city by itself, and the board of keys.
 func leg_map() -> void:
@@ -1029,3 +1058,55 @@ func leg_lodger2() -> void:
 	say("   he wakes at %.0f, %.0f with %.0f health; %s" % [h().p.x, h().p.z, Play.S.hp, bag()])
 	Play.S.hp = maxf(Play.S.hp, 60.0)
 	await leg_lodger()
+
+## With three men, by the keys: first they come along, then they carry.
+func leg_raid3() -> void:
+	await off_place("alderholt", 22.5)
+	await plunder("alderholt", 360.0)
+
+## He lands with them, calls them ashore, and sails off alone.
+func leg_leave() -> void:
+	await off_place("alderholt", 22.5)
+	var L := landing("alderholt")
+	await sail(L[1].x, L[1].y, 8.0, 60.0)
+	if not await ashore(): return
+	await secs(1.0)
+	say("   by the ship: " + how_it_is())
+	tap(KEY_G)
+	await secs(0.3)
+	tap(KEY_1)
+	await secs(9.0)
+	say("   his men: " + how_it_is())
+	tap(KEY_G)
+	await secs(0.3)
+	tap(KEY_2)      # hold here
+	await secs(1.0)
+	var at := h().p as Vector3
+	var b: Variant = Ship.at()
+	await trek(Vector2(RaidLoot.ship.at.x, RaidLoot.ship.at.z) if RaidLoot.ship else Vector2(b.x, b.z), 2.0, 60.0)
+	look(b.x, b.z)
+	await step(6)
+	say("   by her: '%s'" % label())
+	await eye("leave_prompt")
+	if not await aboard(): return
+	await sail(b.x + L[2].x * 150.0, b.z + L[2].y * 150.0, 20.0, 90.0)
+	await secs(4.0)
+	say("   off with %s of his %s; along %s; crew ashore %s; last raid %s" % [Hird.figs.keys(), Hird.all(), Hird.along(), Fellow.crew.map(func(f): return f.name_), Raid.last])
+	await eye("left")
+
+## A blow at one of the tussar, and at a man of Skuggaby.
+func leg_law() -> void:
+	if not await below(true): return
+	hand("flintSpear")
+	for n: String in ["Mosa", "Kvist", "Grastein"]:
+		var q: Variant = Folk.by_name(n)
+		if q == null: continue
+		await under(q.x, q.z, 1.7)
+		look(q.x, q.z)
+		await step(4)
+		click()
+		await secs(0.8)
+		say("   a blow at %s: \"%s\" %s" % [n, UI.said.get("who", ""), UI.said.get("x", "")])
+		await eye("blow_" + n)
+		await secs(6.0)
+	say("   health %.0f, foes %s" % [Play.S.hp, _foes(30.0).map(func(b): return b.k)])

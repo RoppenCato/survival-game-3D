@@ -157,7 +157,7 @@ static func _talk(aboard: bool) -> void:
 	_still += 0.4
 	var off := -Land.coast(Ship.at().x, Ship.at().z)
 	if off > 90.0: _out = true
-	var near_ := _out and off < 40.0
+	var near_: bool = _out and off < 25.0 and absf(Ship.at().v) < 4.0      # not at every islet he runs past
 	if _still < (12.0 if near_ else _wait) or Play.talk != null or UI.is_open(): return
 	var k := "sea"
 	if _was_out == "":
