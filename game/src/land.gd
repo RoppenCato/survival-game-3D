@@ -3,6 +3,7 @@ class_name Land
 ## What the living shaders read (grass, stones' feet, the sea's edge) is the island he is at: tick() changes it out at sea.
 
 const UNDER := 2500.0                  ## further east than this is the cave, with a floor of its own (cave.gd)
+const LAID := ["snow", "heath", "cobble", "flags"]
 const KIND := {"earth": 0, "gravel": 1, "moss": 3, "grass": -1}
 
 class Isle:
@@ -31,6 +32,8 @@ class Isle:
 	var ht: ImageTexture
 	var st: ImageTexture
 	var at: ImageTexture
+	var tt: ImageTexture              ## the other kinds of ground: snow, heath, cobble, flagstones; a black bit where there is none of them
+	var laid: PackedByteArray
 	var nb: Vector4
 	var ns: Vector3
 	var changed := {}                  ## the bits he has painted
@@ -231,6 +234,11 @@ static func _bit(l: Isle, x: float, z: float) -> int:
 	var j := floori((z - l.z0) / l.bit)
 	return -1 if i < 0 or j < 0 or i >= l.pw or j >= l.ph else (j * l.pw + i) * 4
 
+static var _none: ImageTexture
+static func none() -> ImageTexture:
+	if _none == null: _none = ImageTexture.create_from_image(Image.create_from_data(1, 1, false, Image.FORMAT_RGBA8, PackedByteArray([0, 0, 0, 0])))
+	return _none
+
 ## How trodden the ground is at a place, 0 to 1.
 static func worn(x: float, z: float) -> float:
 	var l := land_at(x, z)
@@ -242,6 +250,9 @@ static func worn(x: float, z: float) -> float:
 static func kind_at(x: float, z: float) -> String:
 	var l := land_at(x, z)
 	var k := _bit(l, x, z) if l else -1
+	if k >= 0 and l.laid.size():
+		for q in 4:
+			if l.laid[k + q] > 128: return LAID[q]
 	return "" if k < 0 else "gravel" if l.paint[k + 1] > 128 else "earth" if l.paint[k] > 128 else ""
 
 ## One touch of the brush, r metres wide each way, ragged at its edge: "earth", "gravel", "moss", or "grass" to have it as grass again. Gives how much it changed.
@@ -393,7 +404,7 @@ static func tick(dt: float, x: float, z: float) -> void:
 static func at(l: Isle) -> void:
 	if now == l: return
 	now = l
-	for q in [["uH", l.ht], ["uS", l.st], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: RenderingServer.global_shader_parameter_set(q[0], q[1])
+	for q in [["uH", l.ht], ["uS", l.st], ["uT", l.tt], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: RenderingServer.global_shader_parameter_set(q[0], q[1])
 
 # ---------------------------------------------------------------- the start
 
@@ -435,9 +446,13 @@ static func start(info: Dictionary, into: Node3D) -> void:
 		l.ht = ImageTexture.create_from_image(Image.create_from_data(l.W, l.N, false, Image.FORMAT_RGF, hb))
 		l.st = ImageTexture.create_from_image(Image.create_from_data(l.pw, l.ph, false, Image.FORMAT_RGBA8, l.paint))
 		l.at = ImageTexture.create_from_image(Image.create_from_data(l.aw, l.ah, false, Image.FORMAT_RGBA8, l.shade))
+		if q.get("more", false):
+			l.laid = Data.bytes("land%d_t.bin" % l.id)
+			l.tt = ImageTexture.create_from_image(Image.create_from_data(l.pw, l.ph, false, Image.FORMAT_RGBA8, l.laid))
+		else: l.tt = none()
 		var m := ShaderMaterial.new()
 		m.shader = sh
-		for p in [["uH", l.ht], ["uS", l.st], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: m.set_shader_parameter(p[0], p[1])
+		for p in [["uH", l.ht], ["uS", l.st], ["uT", l.tt], ["uA", l.at], ["NB", l.nb], ["NS", l.ns]]: m.set_shader_parameter(p[0], p[1])
 		mats[l.id] = m
 		isles.append(l)
 	Skerry.raise()

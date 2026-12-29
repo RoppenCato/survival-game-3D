@@ -1,7 +1,7 @@
 class_name Build
 extends Node3D
 ## Building, piece by piece: what stands, what holds it up, what comes down, what he can walk on and what stops him.
-## The rules of the pieces are the browser version's (Data.home().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
+## The rules of the pieces are the browser version's (Data.rules().pieces); a side is two metres, a wall 2.8, a roof rises as much as it runs.
 ## Where a piece goes when he looks somewhere is in snap.gd; the piece in his hand, the keys and the price in builder.gd; how a piece is cut to fit where there is less room than it needs, in fit.gd.
 
 const WALL := 2.8
@@ -139,9 +139,9 @@ static var _mat: Material
 static func _read_kinds() -> void:
 	KIND = {}
 	LIST = []
-	var src: Dictionary = Data.home().pieces
-	var vars: Dictionary = Data.home().piece_vars
-	for k: String in Data.home().piece_list:
+	var src: Dictionary = Data.rules().pieces
+	var vars: Dictionary = Data.rules().piece_vars
+	for k: String in Data.rules().piece_list:
 		LIST.append(k)
 		KIND[k] = _kind(k, src[k], int(vars.get(k, 1)))
 	for k: String in OURS:
@@ -294,7 +294,7 @@ static func dist(p: Piece, at: Vector3) -> float:
 ## The ground, and the floors of Arnor's house and of the storehouse.
 static func ground_at(x: float, z: float) -> float:
 	var h := Land.height(x, z)
-	if absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
+	if Waters.at_home() and absf(x) < 3.6 and (z > 7.5 and z < 16.5 or z > 19.5 and z < 28.5): h = maxf(h, 3.2)
 	return h
 
 ## The same with what stands on it that a piece may stand on: a rock, a stump, a table (bed.gd).
@@ -450,7 +450,8 @@ static func _flat_off(a: Piece, b: Piece) -> float: return Vector2(a.x - b.x, a.
 ## Two rows of thatch up each side of his roof: a piece laid there is borne by the house. Over the top it closes by itself (Robin, 2026-12-28: "Building roof shouldnt need that top piece").
 static func _make_frame() -> void:
 	frame = []
-	var b: Dictionary = Data.home().bones
+	if not Waters.at_home(): return
+	var b: Dictionary = Data.rules().bones
 	var mid: float = (b.z0 + b.z1) / 2.0
 	for i in 5:
 		var z := mid - 4.0 + i * 2.0
@@ -680,7 +681,7 @@ static func load_saved(a: Array) -> void:
 	for q: Array in a:
 		if q.size() < 5 or not KIND.has(q[0]): continue
 		var p := make(q[0], q[1], q[2], q[3], q[4], Fit.read(q[6]) if q.size() > 6 else null)
-		if p.k == "ridge" and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
+		if p.k == "ridge" and frame and absf(p.x - frame[0].x) < 4.0 and absf(p.z - 24.0) < 5.0 and absf(p.y - frame[0].y - 4.0) < 0.6: continue      # Arnor's roof closes by itself now
 		p.open = int(q[5]) if q.size() > 5 else 0
 		_put(p)
 	for p in parts: p.h = 100.0 if p.rests else 0.0
