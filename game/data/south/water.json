@@ -25,8 +25,8 @@
    0
   ],
   "inn": [
-   -21,
-   365.9,
+   -22,
+   368.7,
    9,
    0
   ],
@@ -58,9 +58,9 @@
     {
      "id": "gyda",
      "at": [
-      -22.45,
-      369.79,
-      -0.063
+      -23.37,
+      372.67,
+      -0.042
      ],
      "home": "inn",
      "look": {
@@ -78,9 +78,9 @@
     {
      "id": "palne",
      "at": [
-      20.13,
-      370.44,
-      -0.042
+      20.46,
+      370.2,
+      0.041
      ],
      "home": "palne",
      "look": {
@@ -301,12 +301,12 @@
     false
    ],
    [
-    "Offa",
+    "Edmund",
     "guard",
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_3"
+      "shieldBack": "roundShield_1"
      },
      "post": [
       -3.6,
@@ -321,7 +321,7 @@
     }
    ],
    [
-    "Wiglaf",
+    "Hereward",
     "guard",
     false,
     {
@@ -341,12 +341,12 @@
     }
    ],
    [
-    "Tatwin",
+    "Dudda",
     "guard",
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "post": [
       132.11,
@@ -366,7 +366,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -405,7 +405,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "beat": [
       [
@@ -449,7 +449,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_2"
+      "shieldBack": "roundShield_1"
      },
      "beat": [
       [
@@ -488,7 +488,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "beat": [
       [
@@ -527,7 +527,7 @@
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "beat": [
       [
@@ -678,6 +678,11 @@
     false,
     {
      "id": "onund",
+     "at": [
+      -14.0,
+      16.7,
+      0.0
+     ],
      "home": "hall",
      "look": {
       "body": "tunicB",
@@ -694,6 +699,11 @@
     true,
     {
      "id": "eadgyth",
+     "at": [
+      -12.1,
+      17.5,
+      -0.349
+     ],
      "home": "hall",
      "look": {
       "body": "dress",
@@ -709,6 +719,11 @@
     false,
     {
      "id": "toste",
+     "at": [
+      -16.3,
+      18.8,
+      0.262
+     ],
      "home": "guards",
      "look": {
       "body": "tunicB",
@@ -720,6 +735,48 @@
    ],
    [
     "Oswin",
+    "guard",
+    false,
+    {
+     "home": "guards",
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c",
+      "head": "head_m1"
+     }
+    }
+   ],
+   [
+    "Beorn",
+    "guard",
+    false,
+    {
+     "home": "guards",
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c",
+      "head": "head_m2"
+     }
+    }
+   ],
+   [
+    "Offa",
+    "guard",
+    false,
+    {
+     "home": "guards",
+     "look": {
+      "body": "tunicB",
+      "dye": "7e2f2a",
+      "cloak": "35343c",
+      "head": "head_m3"
+     }
+    }
+   ],
+   [
+    "Wiglaf",
     "smith",
     false,
     {
@@ -735,7 +792,7 @@
     }
    ],
    [
-    "Beorn",
+    "Tatwin",
     "farmer",
     false,
     {
@@ -743,7 +800,7 @@
     }
    ],
    [
-    "Edmund",
+    "Penda",
     "guard",
     false,
     {
@@ -763,16 +820,16 @@
     }
    ],
    [
-    "Hereward",
+    "Ceolwulf",
     "guard",
     false,
     {
      "holds": {
-      "shieldBack": "roundShield_1"
+      "shieldBack": "roundShield_2"
      },
      "post": [
-      2.6,
-      32.6,
+      -10.6,
+      50.6,
       0.0
      ],
      "look": {
@@ -792,27 +849,27 @@
      },
      "beat": [
       [
-       13.86,
-       75.19,
-       0.073
+       16.43,
+       76.24,
+       0.22
       ],
       [
-       7.97,
-       74.26,
-       -0.32
+       10.45,
+       76.38,
+       -0.042
       ],
       [
-       2.42,
-       72.01,
-       -0.32
+       4.46,
+       76.13,
+       -0.042
       ],
       [
-       -3.43,
-       70.69,
-       -0.189
+       -1.53,
+       75.87,
+       -0.042
       ]
      ],
-     "y": 83.0,
+     "y": 86.0,
      "pace": 1.05,
      "look": {
       "body": "tunicB",
@@ -831,27 +888,22 @@
      },
      "beat": [
       [
-       -24.75,
-       17.03,
-       -1.722
+       -34.2,
+       24.36,
+       -1.791
       ],
       [
-       -23.46,
-       11.19,
-       -1.984
+       -31.78,
+       18.89,
+       -2.053
       ],
       [
-       -19.89,
-       6.42,
-       -2.377
-      ],
-      [
-       -15.07,
-       2.88,
-       -2.638
+       -28.67,
+       13.79,
+       -2.314
       ]
      ],
-     "y": 83.0,
+     "y": 86.0,
      "pace": 1.05,
      "look": {
       "body": "tunicB",
@@ -1052,6 +1104,103 @@
  "haze": 0.55,
  "wind": 0.8,
  "region": "south",
+ "sea_ice": false,
+ "weather": {
+  "spring": [
+   [
+    "clear",
+    0.62
+   ],
+   [
+    "shower",
+    0.33
+   ],
+   [
+    "mist",
+    0.05
+   ]
+  ],
+  "summer": [
+   [
+    "clear",
+    0.88
+   ],
+   [
+    "shower",
+    0.1
+   ],
+   [
+    "mist",
+    0.02
+   ]
+  ],
+  "autumn": [
+   [
+    "clear",
+    0.42
+   ],
+   [
+    "overcast",
+    0.15
+   ],
+   [
+    "rain",
+    0.28
+   ],
+   [
+    "storm",
+    0.05
+   ],
+   [
+    "mist",
+    0.1
+   ]
+  ],
+  "winter": [
+   [
+    "clear",
+    0.5
+   ],
+   [
+    "overcast",
+    0.2
+   ],
+   [
+    "rain",
+    0.2
+   ],
+   [
+    "snow",
+    0.1
+   ]
+  ]
+ },
+ "beasts": {
+  "deer": [
+   [
+    0,
+    5
+   ],
+   [
+    4,
+    2
+   ],
+   [
+    5,
+    3
+   ]
+  ],
+  "boar": [
+   [
+    0,
+    2
+   ],
+   [
+    5,
+    2
+   ]
+  ]
+ },
  "raids": {
   "torgnes": {
    "rung": 6,
@@ -1304,22 +1453,22 @@
     },
     {
      "k": "axeman",
-     "x": 16.81,
-     "z": 1.32,
+     "x": 19.19,
+     "z": -9.32,
      "face": 0.0,
      "asleep": true
     },
     {
      "k": "axeman",
-     "x": 21.38,
-     "z": 0.23,
+     "x": 14.62,
+     "z": -8.23,
      "face": 0.0,
      "asleep": true
     },
     {
      "k": "spearman",
-     "x": 16.81,
-     "z": 1.32,
+     "x": 19.19,
+     "z": -9.32,
      "face": 0.0,
      "asleep": true
     },
@@ -1955,8 +2104,8 @@
     },
     {
      "k": "farmer",
-     "x": 23.17,
-     "z": -2.7,
+     "x": 16.89,
+     "z": -2.6,
      "face": 4.89
     }
    ],
@@ -2000,8 +2149,8 @@
     },
     {
      "k": "farmer",
-     "x": 20.64,
-     "z": 1.91,
+     "x": 23.36,
+     "z": -7.91,
      "face": 0.0,
      "asleep": true
     }
@@ -2045,8 +2194,8 @@
      "woman": true
     },
     {
-     "x": 24.88,
-     "z": 1.16,
+     "x": 19.12,
+     "z": -7.16,
      "asleep": true,
      "temper": "fork"
     },
@@ -2167,13 +2316,13 @@
    "men": [
     {
      "k": "spearman",
-     "x": 9.0,
-     "z": 0.4,
+     "x": 10.4,
+     "z": -1.1,
      "face": 0.0,
      "round": [
       [
-       9.0,
-       0.4
+       10.4,
+       -1.1
       ],
       [
        14.0,
@@ -2193,13 +2342,13 @@
    "night": [
     {
      "k": "spearman",
-     "x": 9.0,
-     "z": 0.4,
+     "x": 10.4,
+     "z": -1.1,
      "face": 0.0,
      "round": [
       [
-       9.0,
-       0.4
+       10.4,
+       -1.1
       ],
       [
        14.0,
@@ -2218,8 +2367,8 @@
    ],
    "folk": [
     {
-     "x": 12.0,
-     "z": 2.0,
+     "x": 13.4,
+     "z": 0.5,
      "temper": "pray"
     },
     {
@@ -2246,14 +2395,14 @@
    ],
    "folk_night": [
     {
-     "x": -17.28,
-     "z": 6.26,
+     "x": -26.72,
+     "z": 11.74,
      "asleep": true,
      "temper": "pray"
     },
     {
-     "x": -21.19,
-     "z": 3.65,
+     "x": -22.81,
+     "z": 14.35,
      "asleep": true,
      "temper": "home"
     },
@@ -2521,8 +2670,8 @@
     },
     {
      "k": "farmer",
-     "x": -21.73,
-     "z": -16.79,
+     "x": -30.27,
+     "z": -11.21,
      "face": 0.0,
      "asleep": true
     },
@@ -2593,8 +2742,8 @@
    ],
    "folk_night": [
     {
-     "x": -25.41,
-     "z": -19.02,
+     "x": -26.59,
+     "z": -8.98,
      "asleep": true,
      "temper": "home",
      "woman": true
@@ -2607,8 +2756,8 @@
      "woman": true
     },
     {
-     "x": -38.8,
-     "z": -2.42,
+     "x": -45.2,
+     "z": 6.42,
      "asleep": true,
      "temper": "fork"
     },
@@ -2619,8 +2768,8 @@
      "temper": "fork"
     },
     {
-     "x": -43.43,
-     "z": -3.22,
+     "x": -40.57,
+     "z": 7.22,
      "asleep": true,
      "temper": "away",
      "woman": true
@@ -2710,8 +2859,8 @@
      "hidden": true
     },
     {
-     "x": 9.63,
-     "z": 43.31,
+     "x": 9.51,
+     "z": 43.37,
      "label": "Open the chest",
      "in": {
       "silver": 12,
@@ -2719,8 +2868,8 @@
      }
     },
     {
-     "x": 9.22,
-     "z": 34.59,
+     "x": 9.27,
+     "z": 34.48,
      "label": "Open the chest",
      "in": {
       "silver": 9,
@@ -2728,8 +2877,8 @@
      }
     },
     {
-     "x": 8.43,
-     "z": 24.42,
+     "x": 8.73,
+     "z": 24.66,
      "label": "Open the chest",
      "in": {
       "silver": 8,
@@ -2737,8 +2886,8 @@
      }
     },
     {
-     "x": -7.62,
-     "z": 47.41,
+     "x": -7.91,
+     "z": 47.47,
      "label": "Open the chest",
      "in": {
       "silver": 7,
@@ -2746,8 +2895,8 @@
      }
     },
     {
-     "x": -11.6,
-     "z": 38.3,
+     "x": -11.13,
+     "z": 37.13,
      "label": "Open the chest",
      "in": {
       "silver": 6,
@@ -2755,8 +2904,8 @@
      }
     },
     {
-     "x": 10.43,
-     "z": 9.0,
+     "x": 10.62,
+     "z": 9.12,
      "label": "Open the chest",
      "in": {
       "silver": 5,
@@ -2784,33 +2933,33 @@
      0.0
     ],
     [
-     "crate",
-     7.35,
-     43.61,
-     0.0
-    ],
-    [
-     "barrel",
-     6.45,
-     34.4,
+     "sack",
+     7.22,
+     43.63,
      0.0
     ],
     [
      "sack",
-     5.78,
-     25.14,
-     0.0
-    ],
-    [
-     "sack",
-     -7.5,
-     46.16,
+     6.5,
+     34.28,
      0.0
     ],
     [
      "crate",
-     -9.57,
-     39.89,
+     6.03,
+     25.2,
+     0.0
+    ],
+    [
+     "crate",
+     -7.8,
+     46.23,
+     0.0
+    ],
+    [
+     "sack",
+     -9.05,
+     38.63,
      0.0
     ]
    ],
@@ -2865,8 +3014,8 @@
     },
     {
      "k": "axeman",
-     "x": 39.2,
-     "z": -26.12,
+     "x": 33.35,
+     "z": -23.85,
      "face": 5.24
     },
     {
@@ -3031,8 +3180,8 @@
     },
     {
      "k": "axeman",
-     "x": 39.2,
-     "z": -26.12,
+     "x": 33.35,
+     "z": -23.85,
      "face": 5.24
     },
     {
@@ -3127,15 +3276,15 @@
     },
     {
      "k": "axeman",
-     "x": 38.43,
-     "z": -20.92,
+     "x": 37.57,
+     "z": -31.08,
      "face": 0.0,
      "asleep": true
     },
     {
      "k": "spearman",
-     "x": 42.14,
-     "z": -23.09,
+     "x": 33.86,
+     "z": -28.91,
      "face": 0.0,
      "asleep": true
     }
@@ -3309,54 +3458,54 @@
      "temper": "home"
     },
     {
-     "x": 10.0,
-     "z": 42.34,
+     "x": 9.89,
+     "z": 42.4,
      "asleep": true,
      "temper": "home",
      "woman": true
     },
     {
-     "x": 10.67,
-     "z": 45.98,
+     "x": 10.51,
+     "z": 46.05,
      "asleep": true,
      "temper": "away"
     },
     {
-     "x": 10.31,
-     "z": 36.22,
+     "x": 10.35,
+     "z": 36.12,
      "asleep": true,
      "temper": "fork",
      "woman": true
     },
     {
-     "x": -7.24,
-     "z": 48.76,
+     "x": -7.51,
+     "z": 48.82,
      "asleep": true,
      "temper": "home"
     },
     {
-     "x": -11.88,
-     "z": 41.15,
+     "x": -11.3,
+     "z": 39.99,
      "asleep": true,
      "temper": "home",
      "woman": true
     },
     {
-     "x": -12.16,
-     "z": 37.47,
+     "x": -11.73,
+     "z": 36.32,
      "asleep": true,
      "temper": "away"
     },
     {
-     "x": 5.0,
-     "z": 4.89,
+     "x": 15.27,
+     "z": 8.79,
      "asleep": true,
      "temper": "fork",
      "woman": true
     },
     {
-     "x": 5.3,
-     "z": 9.58,
+     "x": 14.57,
+     "z": 4.14,
      "asleep": true,
      "temper": "home"
     }
@@ -3369,8 +3518,8 @@
      "night"
     ],
     [
-     40.93,
-     -27.14,
+     35.07,
+     -24.86,
      "bar",
      "night"
     ]

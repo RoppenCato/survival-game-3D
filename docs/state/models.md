@@ -85,7 +85,7 @@ halts for a moment at each round.
 
 `tools/sculpt/<set>.py -- <work>/<set>` writes `<set>.bin` and `.json`, near and far (`ONLY=oak_1,spoon` for some); `pieces_glb.py <work>/<set> <work>/glb` makes a `.glb` a piece;
 `tools/art/to_shapes.gd` turns those into the game's packed meshes. The sets: `trees` `plants` `ch1nature` `cliffs` `stones` (nature), `home` `build` `village*` (houses, furniture), `hand`
-`ch1gear` `goods` `arms` (what is held and carried), `karve` (the ship), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
+`ch1gear` `goods` `arms` (what is held and carried), `ships` (the six ships, near and far, their fittings; writes `game/data/ships.json` too, the measures the game steers and walks by), `shipyard` (the slip, the pier's yard, blocks, shores, tar and rivets), `karve` (the ship before 2026-12-29), `shore` (the wreck he wakes by, the fallen tree, the berry bushes, the campfire).
 
 - **After any new or changed shape he could stand on or be stopped by: `sh tools/world/tops.sh`** (`docs/state/world.md`, "He stands on what looks as if one could stand on it").
 - **The small beasts:** `tools/sculpt/critters.py` (mouse, hedgehog, the same rolled up, squirrel running and sitting, crab, grasshopper, bumblebee) and `cave_life.py` (spider, centipede, rat, frog and others) are single

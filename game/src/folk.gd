@@ -37,7 +37,8 @@ const FACE := {
 ## where there is something to do: at what, whose craft (any's if none), the work (Ways.DO) or the movement, what he holds
 const AT_THE_LOOM := 0.60
 const WORK := {"loom": ["weaver", "weave"], "quern": ["farmer", "grind"], "workbench": ["smith", "knock", "mallet"], "furnace": ["smith", "knock", "mallet"], "woodenWell": ["", "haul"],
-	"dryingRack": ["fisher", "hang"], "stall": ["merchant", ""], "trough": ["farmer", "fork"], "haystack": ["farmer", "fork"], "choppingBlock": ["farmer", "split", "stoneAxe"]}
+	"dryingRack": ["fisher", "hang"], "stall": ["merchant", ""], "trough": ["farmer", "fork"], "haystack": ["farmer", "fork"], "choppingBlock": ["farmer", "split", "stoneAxe"],
+	"practice": ["guard", "duel", "woodSword"]}      # a man of straw the jarl's guard strikes at
 const LIKE := {"fisherman": "fisher", "salt": "merchant", "trader": "merchant"}      ## who does whose work, when there is none of his own
 
 const AWAKE := 190.0              ## metres from him at which a village comes to life
@@ -384,6 +385,7 @@ static func _spots(v: Place) -> void:
 			for l: Dictionary in _lots(p): if _in(l, {"x": s.x, "z": s.z}): s.home = l
 			v.home.append(s)
 	for q in v.who:
+		if q.post or q.more.has("beat"): continue      # he stands there by night too: the bed is somebody else's
 		for b: Dictionary in Village.beds:
 			if q.home == null or not _in(q.home, b) or v.who.any(func(w): return w.bed != null and is_same(w.bed.bed, b)): continue
 			var k := v.net.near(b.x + sin(b.a) * 1.0, b.z + cos(b.a) * 1.0, 2.0)
