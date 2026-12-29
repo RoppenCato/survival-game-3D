@@ -48,6 +48,10 @@ func asked() -> void:
 		if p.has("sells") or p.get("id", "") in ["osric", "ubbe", "rane", "oddny"]:
 			want(first[0] != ask, "%s first says his own: %s" % [who, first[0][0]])
 			first = Ch2.words(q)
+			if Ch2.OWN.has(p.id):
+				want(first[0] != ask, "nor before what %s asks in the story" % who)
+				Play.did(Ch2.OWN[p.id])
+				first = Ch2.words(q)
 		want(first[0] == ask, "%s then asks: %s" % [who, first[0][0]])
 		if first[0] != ask: continue
 		first[1].call()

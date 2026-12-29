@@ -136,6 +136,7 @@ func _materials() -> void:
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
 		["cloth", ["SWAY .17", "GRAIN .25", "INK 1."], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
+		["slim", ["FADE", "SLIM", "LIT", "GRAIN .25", "INK 1."], ""], ["slender", ["FADE", "SLIM", "GRAIN .25", "INK 1."], ""],     # posts, lanterns, roofed lanes, with panes and without: whole and early they go from before the eye
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],
 		["far", ["MULTI", "INK 0."], "cull_disabled"], ["farrock", ["MULTI", "GRAIN .12", "INK 0."], ""], ["farthing", ["MULTI", "GRAIN .25", "INK 1."], ""]]:
 		mats[q[0]] = Data.shader("thing", q[2], q[1])
@@ -158,6 +159,8 @@ static func _sort(n: String) -> Kind:
 	var s: Dictionary = Data.shapes().get(n, {})
 	k.mat = s.get("mat", "thing")
 	if _is(n, ["elmTable", "elmBench", "elmBow"]): k.mat = "thing"
+	if _is(n, ["cold_lane_", "cold_lamppost", "cold_skull_post", "cold_market", "cold_stall", "cold_garland", "cold_fishrack", "cold_hiderack"]): k.mat = "slim"
+	if _is(n, ["lanternWall", "city_lampPost"]): k.mat = "slender"
 	if n == "loom": k.mat = "stays"   # seen from before the weaver the eye is close by it; without it her hands wove the air
 	k.lods = int(s.get("n", 1))
 	k.tree = s.has("far")
@@ -202,7 +205,7 @@ static func _sort(n: String) -> Kind:
 		k.end -= 6.0
 	var small := k.mat == "plant" or n.begins_with("looseStone") or n == "branch" or n.begins_with("flower")
 	k.shade = not small or n.begins_with("fern") or k.full > 30.0 and not n.begins_with("flower")
-	k.cast = k.tree or k.mat in ["rock", "thing", "stays", "lit"]
+	k.cast = k.tree or k.mat in ["rock", "thing", "stays", "lit", "slim", "slender"]
 	for q: String in s.get("kind", {}): k.set(q, s.kind[q])      # what a shape says of itself in the list (new.json): full, end, melt, melt_end, cls, shade, cast, far_name, foot ...
 	_foot_of(k)
 	return k
@@ -647,7 +650,7 @@ func _far() -> void:
 		mm.buffer = buf
 		mm.custom_aabb = AABB(low - Vector3(6, 3, 6), top - low + Vector3(12, 20, 12))
 		var i := S.instance_create2(mm.get_rid(), _scene)
-		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" else "farlit" if k.mat == "lit" else "farthing"].get_rid())
+		S.instance_geometry_set_material_override(i, mats["far" if k.tree else "farrock" if k.mat == "rock" else "farlit" if k.mat in ["lit", "slim"] else "farthing"].get_rid())
 		S.instance_geometry_set_cast_shadows_setting(i, S.SHADOW_CASTING_SETTING_OFF)
 		S.instance_geometry_set_visibility_range(i, 0.0, (1500.0 if k.tree else k.end) + (top - low).length() / 2, 0.0, 0.0, S.VISIBILITY_RANGE_FADE_DISABLED)
 		var one_ := Many.new()

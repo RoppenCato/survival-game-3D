@@ -1,6 +1,6 @@
 extends Sheet
 ## A dead beast on his shoulders, on the table and set down again:   W=1600 H=900 sh tools/run.sh bot=haul out=C:/folder [only=stand,jog,gear,run,stop,slope,wade,take,down,table,altar,torch,cost,cave] [kinds=deer,boar,wolf]
-## Each sheet is one beast; the rows are his own eye from behind, the side and the front.
+## at=x,z: another yard (water=north at=240,-100 kinds=deer: a reindeer). Each sheet is one beast; the rows are his own eye from behind, the side and the front.
 
 const VIEWS := [["behind", null], ["side", [1.57, 3.2, 1.35, 1.05]], ["front", [0.35, 3.2, 1.45, 1.05]]]
 var he: Hero
@@ -17,7 +17,7 @@ func beast(kind: String, x: float, z: float, yaw := -1.4) -> void:
 	b.hurt(999.0, he.p, 0.5)
 	ticks(200)
 
-func up(kind: String, x := 60.0, z := 4.0, yaw := -1.4) -> void:
+func up(kind: String, x: float = yard[0], z: float = yard[1], yaw := -1.4) -> void:
 	beast(kind, x, z, yaw)
 	Fight.take_up(b)
 	ticks(150)
@@ -64,6 +64,9 @@ func _tell(name_: String) -> void:
 func play() -> void:
 	he = main.hero
 	main.hud.visible = false
+	if main.args.has("at"):
+		var q: PackedStringArray = str(main.args.at).split(",")
+		yard = [float(q[0]), float(q[1]), -1.4]
 	if main.args.has("only") and on("cave"):
 		await _in_cave()
 		return

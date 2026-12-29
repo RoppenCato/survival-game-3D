@@ -32,6 +32,7 @@ Python script, so a change is a number changed and the script run again. Paths b
 | Arnor | `arnor.py -- <work>/arnor.glb` | `moves_people.py arnor` (after `people`: his gaits are theirs) |
 | deer, boar (`beasts.py -- deer ..`), wolf, bear (`beasts1.py -- wolf ..`) | starts from the 2D studio's `.blend` for deer and boar: `C:/dev/SG/Art Director/work/`, only read | `moves_beasts.py <beast> from=<work> out=game/models` |
 | cow, sheep, goat, hen | `beasts2.py -- cow <work>/cow.glb` | the same |
+| reindeer | `beasts.py -- reindeer <work>/reindeer.glb` (its part is `reindeer.py`; the stag's bones, bent) | `moves_beasts.py reindeer from=<work>/reindeer.glb out=<work>`, then to `game/models/` |
 
 - **One mesh of many:** sculpt it, join only it (`NOCLIPS=1`), and put it in place of its namesake without touching the rest:
   `python tools/sculpt/mend.py graft game/models/people.glb <work>/parts.glb`. A new tunic is two minutes, not an hour. Bones the new mesh has and the old file lacks are brought in too.
@@ -50,6 +51,9 @@ Python script, so a change is a number changed and the script run again. Paths b
   half as thick again, the head 17 parts in a hundred larger and broader, and all of it 9 in a hundred larger (`SIZE`, by `mend.py grow`, which makes a whole figure larger, bones and movements with it). 54,000 triangles (it was 45,000). It carries its head lower, rolls in its walk, and goes in longer,
   slower steps at the same speeds (`pace` in `foes.gd` holds). With it went its measures: `r`, `len`, `tall` (`foes.gd`), how it falls (`HOW` in `fall.gd`), lies on his shoulders (`borne.gd`) and presses the grass (`beasts.gd`). The first of a night's pack is 1.16 as large (`Ch1.pack`).
   Learnt: **the neck's end must be thinner than the head it goes into**, or its hair hangs over the eyes; bare legs look like a man's skin until fur stands off them; a mane that stands makes a lion. `bot=beside` shows a beast beside him, `lead=1.16` the leader.
+- **The reindeer (2026-12-29; Built, not Checked):** the stag's bones bent in edit mode (neck 23 degrees down, the head carried low before him), so all its movements hold, for they are written from the rest. Deep barrel, short legs, pale mane under the throat, white socks,
+  hooves as broad as a hand; `antlersBull` and `antlersCow` are meshes of their own, and `Beasts._reindeer` frees the one it is not. 124,000 triangles near, the most of any beast. Learnt: **a tuft goes whole with its root** (`rooted` in `beasts.py`), or it is torn to shards when the head goes down;
+  long pale hair needs the skin's own light (`soft` in `fur`), or it glints like needles; a beast's size is `b.size`, not `fig.scale`, which falling and carrying set anew. `bot=herd`.
 - **Names are a promise:** the game shows meshes, plays movements and finds bones by name. A name may be added, never changed.
 - `tools/sculpt/__pycache__` is Blender's own and ignored by git.
 
@@ -203,7 +207,7 @@ For the south's great town (chapter 2; `docs/chapter-2-list.md`, E2). Built, loo
 | `city_quay_1` `_2`, `Out30_1`, `In30_1`, `city_quayStairs_1`, `city_quayWood_1`, `city_bollard_1` `_2`, `city_crane_1` | 10 m of quay, top at 0, 5 m down into the water, 3.2 m of flags behind the edge; a stair to the boats; a timber quay on piles; the crane reaches 4.5 m out over +z |
 | `city_marketCross_1`, `city_trough_1`, `city_benchStone_1`, `city_lampPost_1`, `city_rail_1` | the market's |
 | `city_fireBasket_1` | the iron basket a fire burns in by a gate at night (`tools/sculpt/city_fire.py`, Vern); its flame and light are the game's (`lamps`, `size`) |
-| `city_stall_1` to `_8` | under cloths of eight colourings: greens, fish, cloth, pots, furs, bread, amber and beads, honey (`goods` in the row). The seller stands behind, at -z |
+| `city_stall_1` to `_8` | under cloths of eight colourings: greens, fish (22 herring and three cod, `fish_` in `city_market.py`: a tail, an eye, dark back and silver side), cloth, pots, furs, bread, amber and beads, honey (`goods` in the row). The seller stands behind, at -z |
 | `city_awning_1` to `_5`; `city_sign_shoe` `_jug` `_comb` `_hammer` `_fish` `_bread` `_horn` `_barrel` `_skein` `_anchor` `_key` | hang them at the row's `awnings` and `signs`: their fastening is at 0 |
 | `city_laundry_1` `_2` | washing on a line, 4.6 and 6.2 m between its ends along x, hung at 0 (4 m over a lane) |
 | `city_wagon_1`, `city_handcart_1`, `city_bales_1` `_2`, `city_casks_1` `_2`, `city_cages_1`, `city_jars_1`, `city_crates_1` | carts and goods |

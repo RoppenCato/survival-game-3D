@@ -1,15 +1,20 @@
-"""blender -b --factory-startup -P tools/sculpt/beasts.py -- <deer|boar> <out.glb> : the red stag and the wild boar, sculpted over the
+"""blender -b --factory-startup -P tools/sculpt/beasts.py -- <deer|reindeer|boar> <out.glb> : the red stag and the wild boar, sculpted over the
 studio's skeletons, so that their clips (idle, walk, run) still play."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from man import *
 from out import tube, ball
 KIND, OUT = sys.argv[sys.argv.index('--') + 1:][:2]
-bpy.ops.wm.open_mainfile(filepath='C:/dev/SG/Art Director/work/%s/source/%s.blend' % (KIND, KIND)); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+SRC = {'reindeer': 'deer'}.get(KIND, KIND); MORE = []      # MORE: what is a mesh of its own
+bpy.ops.wm.open_mainfile(filepath='C:/dev/SG/Art Director/work/%s/source/%s.blend' % (SRC, SRC)); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 if arm.animation_data: arm.animation_data.action = None
 for b in arm.pose.bones: b.matrix_basis = Matrix()
-EARS = {'deer': ((.040, -.815, 1.520), (.110, -.785, 1.565)), 'boar': ((.070, -.560, .655), (.106, -.540, .74))}[KIND]      # each ear a bone of its own: it listens
+EARS = {'deer': ((.040, -.815, 1.520), (.110, -.785, 1.565)), 'reindeer': ((.050, -.812, 1.498), (.112, -.782, 1.545)), 'boar': ((.070, -.560, .655), (.106, -.540, .74))}[KIND]      # each ear a bone of its own: it listens
 bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); IM = arm.matrix_world.inverted()
 for n, s in (('ear.L', 1), ('ear.R', -1)): b = arm.data.edit_bones.new(n); b.head, b.tail = (IM @ Vector((q[0] * s, q[1], q[2])) for q in EARS); b.parent = arm.data.edit_bones['head']
+if KIND == 'reindeer':      # it carries its neck low: the joint of the neck and that of the head are bent once for all, and every movement goes on from there
+    for at, a, L in ((V(0, -.56, 1.06), 23, ('neck', 'head', 'ear.L', 'ear.R')), (None, 15 - 23, ('head', 'ear.L', 'ear.R'))):
+        at = Vector(at) if at is not None else arm.matrix_world @ arm.data.edit_bones['head'].head; M = Matrix.Translation(at) @ Matrix.Rotation(math.radians(a), 4, 'X') @ Matrix.Translation(-at)
+        for n in L: arm.data.edit_bones[n].transform(IM @ M @ arm.matrix_world)
 bpy.ops.object.mode_set(mode='OBJECT')
 JB = {b.name: (np.array(arm.matrix_world @ b.head_local), np.array(arm.matrix_world @ b.tail_local)) for b in arm.data.bones}; R = np.random.RandomState(5)
 def w4(rad, tau):
@@ -20,17 +25,21 @@ def w4(rad, tau):
             a, b = JB[n]; b = JB[n][1] if n not in EXT else V(*EXT[n]); d = b - a; u = np.clip(((p - a) @ d) / (d @ d), 0, 1); k = np.linalg.norm((p - a - u[:, None] * d) * V(.7, 1, 1), axis=1) - r
             if n[1:3] in ('L_', 'R_'): k = k + np.maximum(0, -np.sign(a[0]) * p[:, 0] + .01) * 5
             N.append(n); D.append(np.maximum(k, -.02))
-        D = np.array(D); W = np.exp(-(D - D.min(0)) / tau); W[W < .03] = 0; W /= W.sum(0); o = dict(zip(N, W)); a, b = {'deer': (-.795, -.855), 'boar': (-.53, -.64)}[KIND]; m = ss(a, b, p[:, 1])      # the skull goes with the head alone, or the eyes and the antlers leave it when the neck stretches
+        D = np.array(D); W = np.exp(-(D - D.min(0)) / tau); W[W < .03] = 0; W /= W.sum(0); o = dict(zip(N, W)); a, b = {'deer': (-.795, -.855), 'reindeer': (-.785, -.850), 'boar': (-.53, -.64)}[KIND]; m = ss(a, b, HI(p)[:, 1] if KIND == 'reindeer' else p[:, 1])      # the skull goes with the head alone, or the eyes and the antlers leave it when the neck stretches
         for n in ('neck', 'chest'): o['head'] = o['head'] + o[n] * m; o[n] = o[n] * (1 - m)
         return o
     return f
 def only(b): return lambda p: {b: np.ones(len(p))}
-def fur(k, n, where, flow, ln, wd, col, lift=.35, seg=3, mix=.35):
-    """tufts laid over the skin, all lying the way the coat grows"""
+def rooted(q, W):
+    """a long tuft goes whole with the skin it grows from; corner by corner it was torn to shards where the neck bends"""
+    r = np.repeat(q.roots, len(q.p) // len(q.roots), 0); return lambda p: W(r)
+def fur(k, n, where, flow, ln, wd, col, lift=.35, seg=3, mix=.35, soft=0):
+    """tufts laid over the skin, all lying the way the coat grows; soft: how far they take the light as the skin under them does, or each glints for itself"""
     k.normals(); w = where(k.p, k.n); i = R.choice(len(k.p), n, True, w / w.sum()); L = []
     for j in i:
         p, m = k.p[j], k.n[j]; d = flow(p); d = d - m * (d @ m); d /= np.linalg.norm(d) + 1e-9; l = ln(p) * R.uniform(.7, 1.25); s = np.cross(m, d) * R.uniform(-.25, .25); lf = lift(p) if callable(lift) else lift; wh = wd(p) if callable(wd) else wd; c = lerp(k.c[j], col(p, m), mix(p) if callable(mix) else mix) * R.uniform(.86, 1.14); q = lock([p - m * .014 - d * l * .25, p + (d + s) * l * .35 + m * l * lf * .40, p + (d + s * 2) * l + m * l * lf * .45], [wh * .25, wh * .62, wh * .03], [wh * .10, wh * .18, wh * .02], tuple(m), seg, .3, 4); t = np.repeat(np.linspace(.94, 1.14, seg + 1), 4)[:, None]; q.c = np.clip(c * t, 0, 1); L.append(q)
-    return join(L)
+        if soft: q.normals(); q.n = lerp(q.n, m, soft); q.n /= np.linalg.norm(q.n, axis=1, keepdims=True) + 1e-9
+    o = join(L); o.roots = k.p[i]; return o
 def hoof(f, x, y, s, k=1.0):
     for q in (-1, 1): f.ell((s * x + q * .0165 * k, y, .026 * k), (.0165 * k, .040 * k, .034 * k), .004)
     f.ell((s * x, y + .046 * k, .062 * k), (.016 * k, .012 * k, .014 * k), .008)
@@ -40,7 +49,8 @@ def ear(P, w, up, c, inner):
     a = join(L); a.normals(); u = V(*up) / np.linalg.norm(up); m = ss(.0, .5, a.n @ -u if False else -(a.n @ u)); a.c = lerp(np.broadcast_to(c, a.p.shape), inner, m[:, None]); return a
 def eye(c, r, s, lid):
     q = ball(c, r, 1, hx('#1c1410'), 12, 8, 0, 0); q.c = np.broadcast_to(hx('#1c1410'), q.p.shape).copy(); h = ball(V(*c) + V(s * r * .72, -r * .35, r * .55), r * .22, 1, hx('#ffffff'), 6, 4, 0, 0); h.c[:] = 1; return [q, h]
-if KIND == 'deer':
+if KIND == 'reindeer': exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'reindeer.py'), encoding='utf8').read())
+elif KIND == 'deer':
     # Anew 2026-12-28 (Murray, AD; before, the body was a tube on knotty legs), after photographs of red stags: a deep chest with the blade lying on it, the flank drawn up, a round haunch that narrows to a sharp hock,
     # lean cannons with a small fetlock, cloven hooves; the back red, neck and legs grey-brown, the rump cream with a dark edge
     EXT = {'chest': (0, -.55, 1.02), 'hips': (0, .68, .98), 'head': (0, -1.16, 1.36), 'neck': (0, -.80, 1.46), 'body': (0, .051, 1.0), 'tail': (0, .83, .84)}
@@ -134,12 +144,12 @@ else:
         parts.append((ear([(s * .066, -.558, .650), (s * .096, -.556, .690), (s * .116, -.549, .728), (s * .122, -.541, .762), (s * .116, -.532, .792)], .052, (s * -.40, .80, .1), DK * 1.25, hx('#7d6250')), only('ear.L' if s > 0 else 'ear.R')))
         parts.append((fur(parts[-1][0], 26, lambda p, n: np.ones(len(p)), lambda p: V(s * .2, .25, 1), lambda p: .030, .006, lambda p, m: lerp(COAT, DK, R.uniform(0, .8)), .25), only('ear.L' if s > 0 else 'ear.R')))
         parts += [(tube([(s * .038, -.862, .352), (s * .066, -.880, .372), (s * .078, -.876, .412), (s * .070, -.856, .448)], [.0125, .0115, .0085, .0015], 8, 12, lambda t, a, q: lerp(hx('#b9a47c'), hx('#f0e6cc'), ss(.1, .6, t)[:, None])), only('head')), (tube([(s * .034, -.905, .372), (s * .052, -.918, .392), (s * .052, -.905, .418)], [.0100, .0085, .002], 7, 8, hx('#e3d5b2')), only('head'))]
-for q, _ in parts:
+for q, _ in parts + [q for _, L in MORE for q in L]:
     if q.n is None: q.normals()
-o = dress(arm, parts)
+o = dress(arm, parts); more = [dress(arm, L, n) for n, L in MORE]
 for a in list(bpy.data.actions):
     if a.name not in ('idle', 'walk', 'run', 'attack', 'windup', 'hit', 'death'): bpy.data.actions.remove(a)
 for q in list(bpy.data.objects):
-    if q not in (o, arm, arm.parent): bpy.data.objects.remove(q, do_unlink=True)
+    if q not in (o, arm, arm.parent, *more): bpy.data.objects.remove(q, do_unlink=True)
 for q in bpy.data.objects: q.hide_set(False); q.hide_viewport = False; q.hide_render = False; q.select_set(True)
 bpy.context.scene.render.fps = 30; bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_apply=False, export_yup=True, export_skins=True, export_def_bones=False); print('FIGURE', OUT, os.path.getsize(OUT), [a.name for a in bpy.data.actions])
