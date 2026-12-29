@@ -167,7 +167,7 @@ at all, and in a fight it only steps aside, its direction untouched. Only a talk
 | something in the way | comes in at once, goes out slowly: walls, roofs, hills, the sea, what is built, the cave (`Cave.reach`) |
 | the bow up | over his shoulder, 2.9 m off, a narrower lens |
 | something after him within 7 m | a step of 1.15 m to the side and a little up, slowly, till none is within 9 m: a man straight before him stood hidden behind his back. It looks the same way all the while (mine) |
-| a wall or a tree close behind him (`_squeeze`) | beside him by up to 0.8 m, on the side that has room, and a little higher, so that he does not hide whom he meets; it waits 0.3 s before it goes out again, or it would leap at every gap |
+| a wall or a tree close behind him (`_squeeze`) | beside him by up to 0.8 m, never further than he is off (0.10 + 0.80 of it: further, and he was out of the picture altogether), on the side that has room, and a little higher, so that he does not hide whom he meets; the lens 8 degrees wider the closer it is (`CLOSE`); with his back right against a wall he melts and one sees with his eyes; it waits 0.3 s before it goes out again, or it would leap at every gap |
 | steeply up, or the eye within him | to his own eyes; he melts away in 0.16 s and back (`Fig.melt`). What of a figure is nearer to the eye than 0.3 m melts by itself |
 | he talks with somebody (`Play.talk`) | nearer (3.5 m) and round to the side with most room, so that the other's face is free and he is seen over his shoulder. With a wall at his back it goes further, till they are seen square from the side; posts and barrels before the face count against a place. Settled once, as the talk begins (1.7 ms, that once); numbers in `TALK` |
 

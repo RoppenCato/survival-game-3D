@@ -7,6 +7,7 @@ extends RefCounted
 const OF_PLACE := ["gone", "cook", "chest", "bed", "boat", "fog", "p", "built", "painted", "pins", "lying", "bodies", "here"]
 const WAYS := {"north": Vector2(0, -1), "south": Vector2(0, 1), "east": Vector2(1, 0), "west": Vector2(-1, 0)}
 const HALF := 62.0            ## degrees to either side of north or south that still lead there
+const STEERS := 40.0          ## and so near it she must head where neither lies that way
 const MIST := [150.0, 236.0]  ## metres from the last land: the mist begins to close, and is shut
 const OVER := 24.0            ## and so much further on than the edge (Ship.OUT) she is across
 const LANDFALL := 200.0       ## so far off the first shore she comes out of it
@@ -21,11 +22,20 @@ static func start() -> void:
 	_lifts = 0.0
 	_going = false
 
-## The water that lies the way a place is from the middle of this one, or "".
-static func next(x: float, z: float) -> String:
+## The water that lies the way a place is from the middle of this one, or "". Out at the side of it all, clear of every shore, it is the one she is steered for (yaw): nobody has to
+## sail the whole length of the big island first to come north (Wayne, QA: six empty minutes).
+static func next(x: float, z: float, yaw: Variant = null) -> String:
+	var w := _way(x, z, yaw)
+	return Waters.it.next[w] if w else ""
+
+static func _way(x: float, z: float, yaw: Variant) -> String:
 	var d := (Vector2(x, z) - _mid()).normalized()
 	for w: String in Waters.it.next:
-		if d.dot(WAYS[w]) > cos(deg_to_rad(HALF)) and Waters.there(Waters.it.next[w]): return Waters.it.next[w]
+		if d.dot(WAYS[w]) > cos(deg_to_rad(HALF)) and Waters.there(Waters.it.next[w]): return w
+	if yaw == null: return ""
+	d = Vector2(sin(yaw), cos(yaw))
+	for w: String in Waters.it.next:
+		if d.dot(WAYS[w]) > cos(deg_to_rad(STEERS)) and Waters.there(Waters.it.next[w]): return w
 	return ""
 
 static func _mid() -> Vector2: return Vector2(Waters.it.heart[0], Waters.it.heart[1])
@@ -41,6 +51,9 @@ static func go(to: String) -> void:
 	_going = true
 	var b := Ship.at()
 	var way := (Vector2(b.x, b.z) - _mid()).normalized() if b else Vector2(0, 1)
+	if b and next(b.x, b.z) != to:
+		var w := _way(b.x, b.z, b.yaw)
+		if w: way = WAYS[w]
 	UI.leave_for(func():
 		Play.pack()
 		var o := {"slot": Play.slot, "from": Waters.now, "way": way}

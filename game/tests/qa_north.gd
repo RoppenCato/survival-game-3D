@@ -1,11 +1,12 @@
 extends "res://tests/qa_south.gd"
 ## The north walked as a player walks it (Roy): from the landing to the hearth of every house and back out into the lane by the folk's own way-finder, then every path over the island from its beginning to its end, Hrafn on Vrakey
-## spoken with; and where he is held up.   GODOT="--fixed-fps 60" L=600 W=480 H=270 T=590 sh tools/run.sh water=north bot=qa_north most=280 out=C:/folder [only=town,ways,fellows,hrafn]
+## spoken with; and where he is held up.   GODOT="--fixed-fps 60" L=600 W=480 H=270 T=590 sh tools/run.sh water=north bot=qa_north most=280 out=C:/folder [only=town,ways,fellows,hrafn,berth,isles]
+## berth: a knarr by the long jetty floats, and he steps out of her on to its boards. isles: what the map calls the water by each island, what he reads when he lands, and the chest on Kobbey.
 const LANDING := Vector2(-26.0, 14.0)
 
 func play() -> void:
 	if not want(Waters.now == "north", "the north stands"): return
-	var only := Array((main.args.get("only", "town,ways,fellows,hrafn") as String).split(","))
+	var only := Array((main.args.get("only", "town,ways,fellows,hrafn,berth,isles") as String).split(","))
 	await secs(4.0)
 	if main.args.has("hour"): Play.S.day.t = float(main.args.hour)
 	if "town" in only: await _town()
@@ -13,6 +14,8 @@ func play() -> void:
 		for q: Array in JSON.parse_string(FileAccess.get_file_as_string("res://data/north/ways.json")): await _path(q[0], q[1])
 	if "fellows" in only: await _fellows()
 	if "hrafn" in only: await _hrafn()
+	if "berth" in only: await _berth()
+	if "isles" in only: await _isles()
 
 func _town() -> void:
 	Play.S.day.t = 11.0
@@ -50,6 +53,73 @@ func _town() -> void:
 		else: await tp(d.x + o.x * 1.6, d.z + o.y * 1.6)
 	want(no.is_empty(), "there is a way to every house %s" % [no])
 	want(held.is_empty(), "%d houses walked into and out of; held up: %s" % [gone, held])
+
+func _berth() -> void:
+	Play.S.day.t = 12.0
+	await tp(12.0, 2.0, 12.0, 14.0)
+	await secs(1.0)
+	await pic("berth_free", {"dist": 9.0, "pitch": 0.35, "yaw": 0.0})
+	for kind: String in ["karve", "knarr"]:
+		var r := Fleet.add(kind)
+		r.merge({"x": 200.0, "z": 300.0, "yaw": 0.0, "water": "north"}, true)
+		var c := Ship.it._out(r)
+		Ship.hand(c)
+		Ship.set_at(c, 10.8 - c.K.half.y, 7.6, PI)
+		await secs(3.0)
+		want(c.on < 0.004 and absf(c.x - 10.8 + c.K.half.y) < 0.6, "a %s floats in the berth by the long jetty (%.2f of her aground, at %.1f, %.1f)" % [kind, c.on, c.x, c.z])
+		await tp(12.0, 6.0, 9.0, 8.0)
+		await secs(1.0)
+		Ship.board(c)
+		if not want(await until(func(): return Play.S.aboard, 8.0), "he is aboard the " + kind): return
+		await secs(2.5)
+		await pic("berth_" + kind, {"dist": 13.0, "pitch": 0.25, "yaw": 0.6})
+		for k in 8:
+			tap(KEY_E)
+			await secs(2.0)
+			if not Play.S.aboard: break
+		var on := Build.deck(h().p.x, h().p.z, 1.6) > 0.3
+		want(not Play.S.aboard and h().ground and not h().swim, "and out of the %s at %.1f, %.1f, %s" % [kind, h().p.x, h().p.z, "on the boards" if on else "on the beach"])
+		Ship.set_at(c, 200.0, 300.0, 0.0)
+		await secs(0.5)
+
+func _isles() -> void:
+	for q: Array in JSON.parse_string(main.args.get("isles", '[["Vrakey", 475, 490], ["Kobbey", -300, 490], ["Vardey", 690, 112]]')):
+		var l: Variant = Land.land_at(q[1], q[2])
+		if not want(l != null and l.info.get("name") == q[0], "%s is where the test looks for it (%s)" % [q[0], l.info.get("name") if l else null]): continue
+		var bad := []
+		var n := 0
+		for i in 24:
+			var d := Vector2(sin(i * PI / 12.0), cos(i * PI / 12.0))
+			var r := 4.0
+			while Land.shore_on(l, q[1] + d.x * r, q[2] + d.y * r) > 0.0 and r < 400.0: r += 2.0
+			for off: float in [6.0, 14.0, 24.0]:      # in the shallows round it, before he lands
+				var p := Vector2(q[1], q[2]) + d * (r + off)
+				if Land.isles.any(func(o): return o != l and Land.shore_on(o, p.x, p.y) > Land.shore_on(l, p.x, p.y)): continue
+				n += 1
+				var got: Variant = UiChart.isle_at(p.x, p.y)
+				if got == null or got.get("name", got.get("info", {}).get("name", "")) != q[0]: bad.append([snappedf(p.x, 1.0), snappedf(p.y, 1.0), got.get("name") if got else null])
+		want(bad.is_empty() and n > 20, "the water round %s has its name on the map in %d places %s" % [q[0], n, bad.slice(0, 4)])
+	await tp(452.0, 500.0)
+	await secs(9.0)
+	tap(KEY_M)
+	await secs(1.5)
+	await pic("map_vrakey")
+	UI.shut()
+	await secs(0.5)
+	var b: Array = Things.chests.filter(func(c): return c.has("in"))
+	if not want(b.size() == 1, "one chest in the north was left with something in it: %d" % b.size()): return
+	var a: float = b[0].a
+	await tp(b[0].x + sin(a) * 1.5, b[0].z + cos(a) * 1.5, b[0].x, b[0].z)
+	await secs(1.0)
+	want(await use("Open the chest"), "the chest on Kobbey opens")
+	await secs(1.0)
+	await pic("chest")
+	var L: Array = Play.chest(Play.chest_id(b[0])).filter(func(s): return s != null)
+	want(L.size() == b[0]["in"].size() and L.all(func(s): return int(b[0]["in"][s.it]) == int(s.n)), "with what was laid in it: %s" % [L])
+	for i in 12: Play.chest(Play.chest_id(b[0]))[i] = null
+	UI.shut()
+	await secs(0.5)
+	want(Play.chest(Play.chest_id(b[0])).all(func(s): return s == null), "taken once, it stays empty")
 
 func _hrafn() -> void:
 	var q: Variant = Folk.by_name("Hrafn")

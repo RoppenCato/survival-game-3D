@@ -59,7 +59,9 @@ static func state(id: String) -> String: return _kept(id).get("s", "")
 static func _deal() -> Dictionary:
 	var d: Dictionary = Play.S.get_or_add("tasks", {})
 	var left: Array = _here().filter(func(id): return not d.has(id))
-	if left.is_empty(): return d
+	if left.is_empty():
+		_sure(d)
+		return d
 	left.shuffle()
 	left.sort_custom(func(a, b): return _fit(a).size() < _fit(b).size())      # those few can ask first, so that they get one at all
 	var load_ := {}
@@ -76,17 +78,46 @@ static func _deal() -> Dictionary:
 		d[id] = best[0]
 		load_[best[0]] = load_.get(best[0], 0) + 1
 		place[best[1]] = place.get(best[1], 0) + 1
+	_sure(d)
 	return d
 
-## Everybody whose calling it is: [name, village]. The story's own people have enough to ask.
+## Somebody at Sildevik has something to ask, however the rest fell out: one of the fellows is won by it (Hird.HOW).
+static var _sure_of := {}
+static func _sure(d: Dictionary) -> void:
+	if Waters.now != "south" or is_same(_sure_of, d): return
+	_sure_of = d
+	var at := -1
+	for p: Dictionary in Village.places: if p.get("key", "") == "sildevik": at = int(p.i)
+	if at < 0 or Play.S.did.has("task:sildevik"): return
+	var there: Array = Folk.of_place(at).map(func(w: Array) -> String: return w[0])
+	if d.keys().any(func(id: String) -> bool: return d[id] in there and state(id) != "done" and text(id).get("water", "") == "south"): return
+	for id: String in _here():
+		if state(id) != "" or WHEN.has(id): continue
+		var L: Array = _fit(id).filter(func(w: Array) -> bool: return w[1] == at)
+		if L.is_empty(): continue
+		d[id] = L[0][0]
+		return
+
+## In home water the story's own people have enough to ask. In the south and the north nearly everybody has a name, and those whose calling it is do ask (Ch2.words: what the story has to say comes first);
+## not he who leads there, not a troll, not who might come along, and nobody of a place that is there to be raided.
+const NOT := ["onund", "eadgyth", "grima"]
+static func _asks_not(who: String) -> bool:
+	if Waters.at_home(): return who in Quests.NAMES.values()
+	var p := Ch2.who(who)
+	return p.get("id", "") in NOT or p.get("of", "people") != "people"
+
+static func _raided(v: int) -> bool:
+	return not Waters.at_home() and Village.places.any(func(p: Dictionary) -> bool: return int(p.i) == v and p.get("key", "") in RaidPlaces.ids())
+
+## Everybody whose calling it is: [name, village].
 static func _fit(id: String) -> Array:
 	var by: Array = text(id)["by"]
 	if by == ["arnor"]: return [["Arnor", -1]]
 	var o := []
 	for v: int in _places():
-		if id in HERE and v > 2: continue
+		if id in HERE and v > 2 or _raided(v): continue
 		for w: Array in Folk.of_place(v):
-			if not w[0] in Quests.NAMES.values() and (by.is_empty() or w[1] in by): o.append([w[0], v])
+			if not _asks_not(w[0]) and (by.is_empty() or w[1] in by): o.append([w[0], v])
 	return o
 
 static func _places() -> Array: return Village.places.map(func(p): return int(p.i))
@@ -133,7 +164,7 @@ static func _is(c: Variant) -> bool:
 static func _open_to(id: String) -> bool:
 	if state(id) != "" or PAST.has(id) and _is(PAST[id]): return false
 	if int(text(id).chapter) == 1 and _home(_deal().get(id, "")) == 0 and not (Play.S.did.has("talk:aslak:brother") or Play.S.did.has("talk:hallveig:wait")): return false      # the story first, in the first village
-	if Waters.season(Play.S.season) == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then
+	if Play.S.season == "winter" and Waters.season("winter") == "winter" and text(id).what in Gather.NO_WINTER: return false      # nothing of it grows then; what the cold north asks for else he brings from home
 	return not WHEN.has(id) or _is(WHEN[id])
 
 static func open_ids() -> Array: return _ids().filter(func(id): return state(id) == "open")
@@ -213,6 +244,8 @@ static func _pay(id: String) -> void:
 	UI.quest(q.title, true, page(id).gifts)
 	for it in PAYS.get(id, {}): Play.give(it, PAYS[id][it])
 	Play.did("task:" + id)
+	var at := _home(_kept(id).get("who", ""))
+	for p: Dictionary in Village.places: if at >= 0 and int(p.i) == at and p.has("key"): Play.did("task:" + p.key)      # a service done there: Vagn at Sildevik waits for one
 	UI.dirty()
 	Play.save()
 

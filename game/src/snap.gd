@@ -406,12 +406,12 @@ static func _aim(k: String, at: Sight, o: Vector3, d: Vector3, him: Vector3, a: 
 static func _on_the_wall(K: Build.Kind, at: Sight, him: Vector3) -> Ghost:
 	var w := at.p
 	if w == null or w.K.fam != "W" or w.K.box_half.is_empty():
-		return _ghost(K.k, Vector3(at.x, at.y, at.z), atan2(him.x - at.x, him.z - at.z), 0.0)
+		return _ghost(K.k, Vector3(at.x, at.y + lift, at.z), atan2(him.x - at.x, him.z - at.z), 0.0)
 	var l := w.inv * Vector3(at.x, at.y, at.z)
 	var side := 1.0 if (w.inv * (him + Vector3.UP)).z >= 0.0 else -1.0
 	var thick := 0.0
 	for i in w.K.box_half.size(): thick = maxf(thick, w.K.box_half[i].z)
-	var g := _ghost(K.k, w.X * Vector3(clampf(l.x, -0.9, 0.9), clampf(l.y, 1.25, 2.35), side * thick), w.a + (0.0 if side > 0.0 else PI), 0.0)
+	var g := _ghost(K.k, w.X * Vector3(clampf(l.x, -0.9, 0.9), clampf(l.y + lift, 1.25, 2.35), side * thick), w.a + (0.0 if side > 0.0 else PI), 0.0)
 	for q in Build.near(g.x, g.z, 0.5): if q.k == K.k and q.at.distance_to(g.at()) < 0.34: g.taken = true
 	if not g.taken: g.h = Build.hold(Build.make(g.k, g.x, g.y, g.z, g.a))
 	g.held = true

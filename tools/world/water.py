@@ -1052,7 +1052,8 @@ class Isle:
             if np.isscalar(where): v = ss(where - edge / 2, where + edge / 2, H + e * edge * .6 + 5 * noise(x, z, 30, n + 68)) * ss(.55, .70, s._at(s.up, x, z))
             else: v = ss(-edge / 2, edge / 2, deep_in(x, z, where, 10.) + e * min(1.5, edge))
             lay(kind, v * strength)
-        for B, hx, hz, _, a, place, _ in s.lots:                        # before the doors, and round the walls, people have walked
+        for B, hx, hz, _, a, place, o in s.lots:                        # before the doors, and round the walls, people have walked
+            if o.get('still'): continue                                 # but for what has stood by itself all winter
             q = s._bits(hx, hz, max(B['w'], B['d']) + 8, bit)
             X, Z, u = x[q], z[q], np.zeros(x[q].shape)
             for d in B.get('doors') or [B['door']]:

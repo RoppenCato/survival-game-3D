@@ -190,6 +190,13 @@ static func used(id: String, n := 1.0) -> void:
 	_grown.append([id, was])
 	Play.did("rune:grown")
 
+## Its own voice, quiet, as it begins to be of use and not all the while it is (Doug, SD). gap: so many seconds it must have been silent.
+static var _told := {}
+static func tells(id: String, gap := 3.0) -> void:
+	var now := Time.get_ticks_msec()
+	if now - int(_told.get(id, -100000)) > gap * 1000.0: Snd.say("rune." + id, 0.6)
+	_told[id] = now
+
 ## His: from the altar, from a stone in the world, or by whoever gives it.
 static func give(id: String) -> void:
 	Play.S.lib[id] = 1
@@ -217,6 +224,7 @@ static func list() -> Array:
 static func creep(pace: float) -> float:
 	if not on("catFoot"): return pace
 	used("catFoot", Fight.real * 1.0 if Main.it.hero.speed > 0.5 else 0.0)
+	tells("catFoot", 5.0)
 	return num("catFoot", "pace")
 static func hush(far: float) -> float: return far * num("catFoot", "hear") if on("catFoot") else far
 static func owed(d: float) -> float: return d * (num("bloodDebt", "k") if on("bloodDebt") else 1.0)
@@ -236,6 +244,7 @@ static func picked(k: String) -> void:
 	b.t = maxf(b.t, num("sugar", "t"))
 	Play.S.buffs.berries = b
 	used("sugar")
+	tells("sugar", 6.0)
 
 ## A blow has landed on him.
 static func struck() -> void:

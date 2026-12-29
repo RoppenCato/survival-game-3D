@@ -27,6 +27,9 @@ built from the bottom of its island to the top, uphill, the jarl's castle highes
 - **Steinborg** on the hill in the middle of Akkerey, from the quay in the south to the castle's rock 76 m up. 332 houses wall to wall along 25 streets, yards with wattle fences, sheds and plots behind them. The Long Quay with seven jetties, steps
   down into the water and nets for who has fallen in; Undergate with the market; Overgate with the cloth hall's square, The Bell Church in its yard of grass and graves; the castle with the keep, the jarl's hall on its terrace, barracks, stable, smithy, kitchen, chapel.
 - **The walls:** 8 m high with a walk at 7 (the castle's 13 and 10), in lengths of 6 m that follow the slope in steps of 1.5; three gates in the town's, one in the castle's; stairs up by the gates. Guards at the gates, others on the walk.
+- **The city's peace** (`Ch2.struck`, `broken`; mine): who strikes somebody there is told twice, and at the third blow of a day the peace is broken until the second morning: the merchants do not sell, Ubbe says why, and Onund lifts it at
+  once for 10 silver (`FINE`). Nobody is attacked, nothing is lost.
+- **Shops** stand on the map and the little map with a sign each (`Trade.shops`, `ui/signs.gd`), once he has seen them.
 - **At peace:** Humleby (hops), Epleton (orchards), Sildevik (herring), Tarwick (Rane's yard), roads to all, bridges over the rivers.
 - **Guarded:** Skarvey, Skarvik, Alderholt, Kirkholm, Havrestad, Torgnes, Vesterborg. **Where they stand and what they hold is `south_raids.py`; how they fight is Dale's** (`docs/raid-3d.md`): the rows go to `water.json`, `raids`, and `RaidPlaces` reads them there.
 - **Marks** for the quests (`Waters.it.marks`, `ch2.gd`): `steinborg`, `inn`, `church`, `alfric2`, `alfric3`.

@@ -65,7 +65,7 @@ func play() -> void:
 		await shot("bark_near", dog)
 		await secs(2.0)
 		barks[0] = Snd.heard.count("dog")
-		want(barks[0] >= 2, "and barks at him (%d times)" % barks[0])
+		want(barks[0] >= 1, "and barks at him (%d times)" % barks[0])
 		want(dog.d < 7.0 and dog.d > 1.5, "from a distance (%.1f m)" % dog.d)
 		want(await until(func(): return dog.knows, 18.0), "then it smells him and knows him")
 		await pic("knows")

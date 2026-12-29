@@ -10,6 +10,7 @@ uniform vec2 fine_n;
 uniform vec2 corner;
 uniform vec4 water[96];
 uniform float wide[96];
+uniform float level[96];        /* how high a lake stands: only what lies under that is water, or every lake was a full circle over its own banks (Roy); a river 1000 */
 uniform int waters = 0;
 varying vec2 w;
 void vertex() { w = VERTEX + corner; }
@@ -24,7 +25,7 @@ void fragment() {
 	for (int i = 0; i < waters; i++) {
 		vec2 a = water[i].xy, e = water[i].zw - a;
 		float u = clamp(dot(w - a, e) / max(1e-4, dot(e, e)), 0., 1.);
-		lake = max(lake, wide[i] - distance(w, a + e * u));
+		lake = max(lake, min(wide[i] - distance(w, a + e * u), (level[i] - q.y) * 7.));
 	}
 	COLOR = vec4(q, lake, 1.);
 }

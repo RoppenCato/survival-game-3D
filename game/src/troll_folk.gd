@@ -3,7 +3,7 @@ extends Man
 ## One of the tussar, the friendly family under the mountain (docs/state/trolls.md). Folk does with his figure what it does with anybody's: Trolls.person(who) gives a Fig with one of these for its `man`, and Man.worker hands the
 ## asking on to `lives`. So he goes, stands at his work, sits, greets, turns his head to whom he speaks with, and speaks. What is his own: a flame held close makes him shy of it.
 
-const SAYS := {"stokk": "tussar_hum", "mosa": "tussar_mother", "kvist": "tussar_young", "grastein": "tussar_old", "harung": "tussar_young"}
+const SAYS := {"stokk": "tussar_father", "mosa": "tussar_wife", "kvist": "tussar_lad", "grastein": "tussar_old", "harung": "tussar_young"}
 const PACE := {"walk": [0.42, 0.62], "run": [0.52, 0.44]}      ## how long a step is, in legs, and for how much of a round the foot stands (tools/sculpt/trolls/moves_tussar.py)
 
 var who := ""

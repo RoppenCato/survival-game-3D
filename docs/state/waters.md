@@ -98,14 +98,14 @@ A `kind` is looked for in three places, in this order:
 
 ## Sailing over, and the save
 
-- Past a water's edge (230 m from the last land), where another lies within 62 degrees of that way, the mist closes about the ship; 24 m further on she is across. The lettering says where he is coming to, four hours go, and he stands at the helm 200 m off the other water's shore in open water, wind in the sail (`landfall: [x, z, yaw]` in the water's data: always there, as the south's before its quay). The first time out of home water chapter 1's end card stands before it, and sails on if he says so.
+- Past a water's edge (230 m from the last land), where another lies within 62 degrees of that way **or, out at the side of it all, where she is steered within 40 degrees of it** (nobody has to sail the whole length of the big island first to come north), the mist closes about the ship; 24 m further on she is across. The lettering says where he is coming to, four hours go, and he stands at the helm 200 m off the other water's shore in open water, wind in the sail (`landfall: [x, z, yaw]` in the water's data: always there, as the south's before its quay). The first time out of home water chapter 1's end card stands before it, and sails on if he says so.
 - **A new thing kept in `Play.S` must stand in `Play.fresh()`**: what does not, falls away when a save is opened (`bot=saved` tells of it).
 - **What is his is one** (bag, health, runes, quests, chapter 2's state `c2`, ship, hird). **What belongs to a place is laid by under its water's name** (`Crossing.OF_PLACE`: felled trees, fires, chests, bed, the small boat, the map's fog and pins, houses, painted ground, what lies about, bodies, `here` for whoever needs it) in `S.places`, and taken up again when he comes back. An old save opens as home water.
 - He who falls wakes in the bed he had in that water, or on the shore by his ship.
 
 ## The map
 
-- M shows the water he is in (`Waters.it.chart, seen, heart, reach`), its villages, its cave and the spots of `marks` that have a name in `game/text/waters.json`.
+- M shows the water he is in (`Waters.it.chart, seen, heart, reach`), its villages, its cave and the spots of `marks` that have a name in `game/text/waters.json`. The island it names is the one whose shore is nearest (`UiChart.isle_at`), and the lettering names the one whose ground he stands on.
 - **Drawn out once more than it goes, it shows all the waters he knows of** (`src/ui/realm.gd`, `ui/shader/realm.gdshader`): those he has been in as far as he has seen them, from their `far.bin` and the fog laid by in the save;
   those he has only heard of as a name where folk point. `Waters.known()`: heard of are south and north once the ship is built, or by `Waters.hear("south")`. Drawn in again, or a press, and it is his own water. `bot=charts out=C:/folder [all=1]` takes its pictures.
 
