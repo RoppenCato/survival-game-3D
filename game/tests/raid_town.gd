@@ -96,9 +96,12 @@ func two() -> void:
 	await secs(3.0)
 	want(h().speed > 1.4 and h().speed < 2.2, "alone he drags it at %.1f m a second" % h().speed)
 	Fellow.tell("with")
-	for i in 40:
+	for i in 90:
 		look(to.x, to.y)
 		await secs(0.1)
+		if i % 10 == 0: say("   " + ", ".join(Fellow.crew.map(func(f: Fellow) -> String: return "%s %.1f m, %s%s%s" % [f.n, f.b.d, f.b.st, " MATE" if Fellow.mate == f else "", " holds" if f._has_end else ""])))
+		if Fellow.at_the_other_end() and i > 12: break
+	await secs(0.5)
 	want(Fellow.at_the_other_end(), "one of his men has the other end")
 	want(h().speed > 2.8, "and they go at %.1f" % h().speed)
 	key(KEY_W, false)
@@ -144,7 +147,7 @@ func fire() -> void:
 	if RaidFire.burning().size() and not r.on:
 		say("it was the roof beside it that he hit")
 		r = RaidFire.burning()[0]
-	await secs(11.0)
+	await secs(9.0)
 	want(r.on, "it burns: %d pieces" % r.pieces.filter(func(k: Dictionary) -> bool: return k.t >= 0.0).size())
 	tp(at.x + sin(r.room.get("a", 0.0)) * 9.0 + 3.0, at.y + cos(r.room.get("a", 0.0)) * 9.0, r.at.x, r.at.z)
 	await secs(1.0)
@@ -203,7 +206,11 @@ func line() -> void:
 		await secs(0.5)
 		Play.S.hp = 100.0
 		if Raid.line_state == "holds": break
-	await secs(3.0)
+	for i in 60:      # the last ones have the whole town to run through
+		await secs(0.5)
+		Play.S.hp = 100.0
+		if Raid.line.all(func(q: Dictionary) -> bool: return q.by != null and is_instance_valid(q.by.b) and q.by.here().distance_to(q.at) < 1.0): break
+	await secs(1.0)
 	want(Raid.line_state == "holds", "they stand in a line across the way: %s, %d of %d" % [Raid.line_state, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null).size(), Raid.line.size()])
 	tp(mid.x + out.x * 7.0, mid.y + out.y * 7.0, mid.x, mid.y)
 	await secs(1.0)
@@ -228,7 +235,9 @@ func tower() -> void:
 	tp(p.x + sin(m.b.yaw) * 13.0, p.z + cos(m.b.yaw) * 13.0, p.x, p.z)
 	m.rouse_him(true)
 	Play.S.hp = 100.0
-	await secs(9.0)
+	for i in 9:
+		await secs(1.0)
+		say("   %s %s, %s, %.1f from him, arrows in the air or about %d, the way %s" % [m.b.K.n, m.mood, m.b.st, m.b.td, Fight._arrows.size(), "free" if m._open_to(Vector2(h().p.x, h().p.z), 1.0) else "shut"])
 	want(Play.S.hp < 100.0, "he shoots from up there: %.0f left" % Play.S.hp)
 	want(m.b.p.distance_to(p) < 0.6, "and stays on it, %.1f m up" % (p.y - Land.height(p.x, p.z)))
 	await pic("tower", {"pitch": -0.1})

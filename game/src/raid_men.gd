@@ -92,8 +92,14 @@ func sees(at: Vector3, bent: bool, lit: bool) -> float:
 	var off := absf(angle_difference(b.yaw, atan2(e.x, e.y)))
 	far *= 1.0 if off < FULL else 0.5 if off < HALF else 0.0
 	if d >= far: return 0.0
-	if Houses.between(b.p.x, b.p.z, at.x, at.z, maxf(b.p.y, at.y) - (0.75 if bent else 0.0)): return 0.0
+	if _hidden(at, bent): return 0.0
 	return clampf(1.0 - d / far, 0.02, 1.0)
+
+## Something stands between them. From a tower or a wall one looks over what is near and low; what stands nearer to the other hides him as it does from the ground.
+func _hidden(at: Vector3, bent := false) -> bool:
+	var from := Vector2(b.p.x, b.p.z)
+	if tower: from = from.lerp(Vector2(at.x, at.z), 0.4)
+	return Houses.between(from.x, from.y, at.x, at.z, (at.y if tower else maxf(b.p.y, at.y)) - (0.75 if bent else 0.0))
 
 func hears(at: Vector3, what: String) -> void:
 	var p := Vector2(at.x, at.z)
@@ -307,7 +313,10 @@ func _bodies(dt: float) -> void:
 func at_him(dt: float) -> Array:
 	if tower:      # he does not leave his tower: he shoots, or he throws his voice
 		var t := [0.0, _toward(Vector2(foe.p.x, foe.p.z)), 6.0]
-		if b.K.has("shoots"): t = super(dt)
+		if b.K.has("shoots") and (b.st != "close" or not _hidden(foe.p)):
+			if b.st == "graze": rouse(0.15)
+			var m := Foes.mind(b, dt, foe, crowd())
+			if m.size(): t = m
 		b.side = 0.0
 		return [0.0, t[1], t[2]]
 	return super(dt) if slot == null or not Raid.holds() else keeps(slot.at, Raid.line_face, dt)

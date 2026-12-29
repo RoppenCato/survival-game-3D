@@ -13,19 +13,22 @@ func step(n := 1) -> void:
 		if not is_inside_tree(): await _never
 		var dt := Fight.flow(F)
 		main.clock += F
-		Fight.tick(dt, F)
-		main.hero.tick(dt)
-		Fight.after(dt, F)
-		main.view.tick(F, h(), Fight.near)
-		Village.tick(F, h().p.x, h().p.z)
-		Beasts.tick(dt)
-		Grounds.tick(dt)
-		RaidSite.tick(dt)
-		Play.tick(dt)
-		UI.tick(F)
+		var u := Time.get_ticks_usec()
+		for q: Array in [["fight", Fight.tick.bind(dt, F)], ["hero", main.hero.tick.bind(dt)], ["after", Fight.after.bind(dt, F)], ["view", main.view.tick.bind(F, h(), Fight.near)], ["village", func() -> void: Village.tick(F, h().p.x, h().p.z)],
+			["beasts", Beasts.tick.bind(dt)], ["grounds", Grounds.tick.bind(dt)], ["site", RaidSite.tick.bind(dt)], ["play", Play.tick.bind(dt)], ["ui", UI.tick.bind(F)]]:
+			(q[1] as Callable).call()
+			var w := Time.get_ticks_usec()
+			took[q[0]] = took.get(q[0], 0) + w - u
+			u = w
 		secs_played += F
 		_n += 1
-		if _n % 240 == 0: await get_tree().process_frame
+		if _n % 240 == 0:
+			var most := 0
+			for k: String in took: most = maxi(most, took[k] - int(_took0.get(k, 0)))
+			if most > 2400000:      # ten times what it should cost
+				say("   slow: %s" % str(took.keys().map(func(k: String) -> String: return "%s %d" % [k, (took[k] - int(_took0.get(k, 0))) / 240])))
+			_took0 = took.duplicate()
+			await get_tree().process_frame
 
 ## One picture, the whole game stepped for it.
 func pic(name_: String, o := {}) -> void:
@@ -33,6 +36,8 @@ func pic(name_: String, o := {}) -> void:
 	main.step(0.001)
 	await super(name_, o)
 
+var _took0 := {}
+var took := {}                    ## microseconds each part has cost, and how many steps it was
 var _top := 0.0                   ## how fast he went at the most on the last way
 
 ## He goes there by the way there is, through doors and round houses, as a player finds it with his eyes.

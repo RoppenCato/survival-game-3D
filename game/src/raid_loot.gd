@@ -152,6 +152,15 @@ static func _under_deck(k: String) -> void:
 	Ship.at().rec.get_or_add("loot", []).append(k)
 	_heap()
 
+## He fell alone: they have been aboard for what was theirs.
+static func given_back() -> void:
+	var c: Variant = Ship.at()
+	for g: Dictionary in great:
+		if g.stowed and c != null: c.rec.get("loot", []).erase(g.k)
+		g.stowed = false
+	for q: Dictionary in chests: q.open = false
+	if c != null: _heap()
+
 static func _heap() -> void: Ship.hold(Ship.at().rec.get("loot", []).map(func(k: String) -> String: return HEAP[k]))
 
 ## He sails: what one of his fellows was just carrying down to the ship is aboard too.

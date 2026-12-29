@@ -121,7 +121,7 @@ static func blade() -> bool:
 	return not Play.ITEM[Play.S.slots[i].it].get("hand", "") in ["", "torch", "rod", "pick"]
 
 ## Those of them who bear arms.
-static func fighters() -> Array: return men.filter(func(m: RaidMen) -> bool: return not m is RaidFolk)
+static func fighters() -> Array: return men.filter(func(m: RaidMen) -> bool: return not m is RaidFolk and not m is RaidDog)
 
 ## Where one runs to from there: the refuge furthest from him who came.
 static func refuge_from(at: Vector2) -> Vector2:
@@ -277,7 +277,7 @@ static func _close(how: String) -> void:
 	last["with"] = last.crew.size()
 	here = ""
 	if Grounds.on(): RaidGround.closed()
-	elif how == "away": UiRaidHud.reckon()
+	else: UiRaidHud.reckon()
 
 ## He is far from it again, on foot or by sea, and it goes to sleep: in the game it remembers.
 static func gone_from() -> void:
@@ -305,7 +305,7 @@ static func tick(dt: float) -> void:
 	Fellow.tick(dt)
 	if h.down and here != "":
 		var some := Fellow.standing().size() > 0
-		if _down == 0.0 and (some or Grounds.on()): Play._later.clear()      # he does not wake at home: his fellows drag him to the ship, or, on a ground of its own, it is over
+		if _down == 0.0: Play._later.clear()      # he does not wake as he else does: his fellows drag him to the ship, or he is alone, and it is over
 		_down += dt
 		if _down > 3.0 and some:
 			UI.fade(func() -> void:
@@ -322,6 +322,9 @@ static func tick(dt: float) -> void:
 				Fellow.order = {"k": "with"}, 1.0)
 			_down = -9.0
 		elif _down > 3.0 and Grounds.on(): _close("fell")
+		elif _down > 3.0:
+			_down = -9.0
+			UI.fade(RaidSite.adrift, 1.0)
 	elif not h.down: _down = 0.0
 	if h.down or h.speed < 0.3: return
 	_step -= dt * h.speed

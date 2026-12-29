@@ -127,7 +127,7 @@ static func _fly(a: Vector3, k: Dictionary, r: Dictionary) -> void:
 static func light(r: Dictionary, k: Dictionary) -> void:
 	if k.t >= 0.0 or k.gone or k.get("soaked", false): return
 	k.t = 0.0
-	k.next = randf_range(SPREADS[0], SPREADS[1])
+	k.next = randf_range(SPREADS[0], SPREADS[1]) * (0.55 if r.t < 9.0 or not r.on else 1.0)
 	if r.on: return
 	r.on = true
 	r.t = 0.0
@@ -175,7 +175,7 @@ static func _burn(r: Dictionary, s: float, rain: float) -> void:
 		var big := clampf(k.t / CATCH, 0.0, 1.0) * (1.0 - 0.6 * smoothstep(LASTS * 0.8, LASTS, k.t))
 		_flame(k, big)
 		if k.t > k.next and rain < 0.3:
-			k.next = k.t + randf_range(SPREADS[0], SPREADS[1])
+			k.next = k.t + randf_range(SPREADS[0], SPREADS[1]) * (0.55 if r.t < 9.0 else 1.0)      # dry thatch takes quickly, before anybody has fetched a bucket
 			var near: Array = r.pieces.filter(func(o: Dictionary) -> bool: return o.t < 0.0 and not o.gone and not o.get("soaked", false) and o.p.distance_to(k.p) < 3.1)      # two metres along, or to the row above and below
 			if near.size():
 				var a: Dictionary = near[randi() % near.size()]
@@ -196,7 +196,7 @@ static func _burn(r: Dictionary, s: float, rain: float) -> void:
 			r.hurt = 0.0
 			Play.S.hp = maxf(0.0, Play.S.hp - 5.0)
 			if Play.S.hp <= 0.0: Play.die()
-	if r.t > 5.0 and not r.told or int(r.t) % 9 == 0 and randf() < s:
+	if r.t > 6.0 and not r.told or int(r.t) % 9 == 0 and randf() < s:
 		r.told = true
 		Raid.fire(r)
 
