@@ -198,7 +198,7 @@ for n, L in K['ways'].items(): k.roads.append((L, 2.4, 'earth', .8)); k.busy |= 
 for n, x, z, near in (('hetta', *north.TOP[:2], 40.), ('rimfonn', 262, -120, 95.), ('skuggafjord', 40, 190, 70.)): w.mark(n, x, z, near)
 
 
-def cairns(L, gap, side=1.7):
+def cairns(L, gap, side=2.3):
     """Small cairns beside a way, so that it is found in snow (Colin, AD's board: a way up, cairn by cairn)."""
     P = np.array(run([tuple(q[:2]) for q in L], False, gap))
     fine = np.array(run([tuple(q[:2]) for q in L], False, .5))
@@ -226,7 +226,7 @@ def pole(isle, x, z, a, high=2.4):
         w.row(f'hRag_{1 + int(w.rng.integers(3))}', [-1.3 * np.cos(a + t), 0, 1.3 * np.sin(a + t), .10, -l, .04, .35 * np.sin(a + t), 0, .35 * np.cos(a + t)], (x + u * np.cos(a) + .03 * k_, y + high - .15, z - u * np.sin(a) + .02 * k_ + t * .2), [2.3, .46, .38])
 for x, z in run(north.POLES, False, 11.): pole(k, x, z, w.rng.uniform(0, 6.28))
 hx, hz = north.HUT
-h = k.place('The fell hut', 'post', hx, hz, r=22, trod=.4)          # LORE? it has no name; the map showed 'hut'
+h = k.place('hut', 'post', hx, hz, r=22, trod=.4)          # Snaefrid's Hut: she sets the poles that lead there (Lorne, LD)
 h.house('cold_rockhouse', hx, hz, 215, edge=5, name='hut')
 h.put('woodpile', hx - 6, hz - 1, 120).put('cairn_1', hx + 6, hz + 5)
 lamp(hx - 3.5, hz + 6.5, 215)
