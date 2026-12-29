@@ -110,7 +110,7 @@ func _cave() -> void:
 	var lost := 0
 	for i in W.size():
 		var ok := false
-		for k in 4:
+		for k in 8:      # wolves may keep him more than once
 			ok = await go(W[i].x, W[i].z, 1.2, 14.0, _foe_near)
 			if ok: break
 			if _foe_near(): await _fight()
