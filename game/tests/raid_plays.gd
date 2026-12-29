@@ -65,6 +65,9 @@ func _one() -> void:
 	say("microseconds a step: " + ", ".join(k.map(func(q: String) -> String: return "%s %.0f" % [q, took[q] / (secs_played / F)])))
 
 var _fell := 0
+var _since := 0.0
+var _shots := 0
+var _shooting := false
 var _was_down := false
 
 var _high := 0.0
@@ -73,6 +76,13 @@ func step(n := 1) -> void:
 	await super(n)
 	if h().p.y - y > 1.2 or h().p.y - Land.height(h().p.x, h().p.z) > 2.5 and _high <= 2.5: say("UP: from %.1f to %.1f at %.1f, %.1f in %d steps, %s" % [y, h().p.y, h().p.x - g.x, h().p.z - g.y, n, str(h().one.get("n", ""))])
 	_high = h().p.y - Land.height(h().p.x, h().p.z)
+	_since += n * F
+	if out != "" and _since > float(main.args.get("every", "12")) and not _shooting:      # out=C:/folder every=12: a picture from his eye so often
+		_since = 0.0
+		_shooting = true
+		_shots += 1
+		await pic("%s_%03d" % [RaidGround.O.place, _shots])
+		_shooting = false
 	if h().down and not _was_down: _fell += 1
 	_was_down = h().down
 
@@ -131,8 +141,14 @@ func _inside(to: Vector2) -> bool:
 	for b: Dictionary in WaysIn.bars:
 		if b.kind == "gate" and WaysIn.out_of(b, at.x, at.y) * WaysIn.out_of(b, g.x, g.y) < 0.0 and (gate == null or at.distance_to(Vector2(b.x, b.z)) < at.distance_to(Vector2(gate.x, gate.z))): gate = b
 	if gate == null or not Wits.net.path(at, WaysIn.by(gate, 0.0, -1.2)).is_empty(): return true
-	if manner != "bold" and RaidWall.lows.size():
-		var l: Dictionary = RaidWall.lows[0]
+	var low: Array = RaidWall.lows.filter(func(q: Dictionary) -> bool: return q.a.distance_to(g) < 90.0)
+	var wet: Array = RaidWall.grates.filter(func(q: Dictionary) -> bool: return Vector2(q.x, q.z).distance_to(g) < 100.0)
+	if manner != "bold" and low.is_empty() and wet.size() and Raid.roused < 0.0 and await _swims(wet[0]):
+		say("in by the water gate: at %.1f, %.1f" % [h().p.x - g.x, h().p.z - g.y])
+		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
+		return true
+	if manner != "bold" and low.size():
+		var l: Dictionary = low[0]
 		if not await _way(l.a, 0.6): return false
 		for k in 4:
 			look(l.b.x, l.b.y)
@@ -148,6 +164,26 @@ func _inside(to: Vector2) -> bool:
 		if Fellow.standing().size() and await _way(WaysIn.by(gate, 0.0, -1.2), 0.6): await use("Open the gate")
 		return true
 	return await _break(gate)
+
+## Along the shore to where the water goes in under the wall, through, and on land inside.
+func _swims(w: Dictionary) -> bool:
+	var from: Vector2 = WaysIn.by(w, 0.0, 16.0)
+	var k: int = Wits.net.near(from.x, from.y, 30.0)
+	if k < 0 or not await _way(Wits.net.place(k), 1.0): return false
+	var s: Array = RaidSite.P.slip
+	for to: Vector2 in [from, WaysIn.by(w, 0.0, 6.0), WaysIn.by(w, 0.0, -7.0), g + Vector2(s[0], s[1]), g + Vector2(s[2], s[3])]:
+		if not await _straight(to, 1.0): return false
+	return true
+
+func _straight(to: Vector2, near_: float) -> bool:
+	var t := 0.0
+	key(KEY_W, true)
+	while t < 25.0 and dist(to.x, to.y) > near_ and not h().down:
+		look(to.x, to.y)
+		await step(1)
+		t += F
+	key(KEY_W, false)
+	return dist(to.x, to.y) <= near_ + 0.1
 
 func _break(d: Dictionary) -> bool:
 	var s := 1.0

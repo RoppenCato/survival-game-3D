@@ -88,6 +88,25 @@ static func of_room(x: float, z: float) -> Variant:
 	for b: Dictionary in bars: if b.kind == "bar" and is_same(b.room, r): return b
 	return null
 
+## The barred door that keeps somebody within from where he will go, in whichever room of the house he is, or null. Whoever is inside has the key as well: a ship's captain stood behind the lock of his own store
+## and struck at its door from within (tests/raid_plays.gd, Vesterborg, 2026-12-29).
+static func way_out(at: Vector2, to: Vector2) -> Variant:
+	var net: Net = Wits.net
+	if net == null: return of_room(at.x, at.y)
+	var mine := net.part(net.beside(at.x, at.y))
+	if mine < 0 or mine == net.part(net.beside(to.x, to.y)): return null
+	var best: Variant = null
+	var m := 1e9
+	for b: Dictionary in bars:
+		if b.kind == "gate": continue
+		var i := by(b, 0.0, -0.75)
+		var o := by(b, 0.0, 0.75)
+		var d := at.distance_to(i) + o.distance_to(to)
+		if d >= m or net.part(net.beside(i.x, i.y)) != mine or net.part(net.beside(o.x, o.y)) == mine: continue
+		m = d
+		best = b
+	return best
+
 # ---------------------------------------------------------------- struck
 
 ## What he stands before and could strike, for Fight._wood_or_stone.

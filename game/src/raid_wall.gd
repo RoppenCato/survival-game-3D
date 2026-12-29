@@ -7,6 +7,7 @@ const LOGS := ["7b6248", "6d573f", "86704f", "74604a"]
 const HIGH := 3.2
 
 static var gates: Array = []      ## {x, z, y, w, leaves, to: 1 open, now, bar: what bars it or null}
+static var grates: Array = []     ## of the water gates: {node, down, now, x, z, a, wall}
 static var lows: Array = []       ## where one gets over: {a, b: Vector2 (outside, inside), high}
 static var runs: Array = []       ## [Vector2, Vector2, top]: the stretches, for the ladder
 static var _falling: Array = []
@@ -14,6 +15,7 @@ static var _falling: Array = []
 static func start() -> void:
 	gates = []
 	lows = []
+	grates = []
 	runs = []
 	_falling = []
 
@@ -92,13 +94,71 @@ static func build(P: Dictionary, at: Vector2) -> void:
 			var q: Vector2 = l.a
 			l.a = l.b
 			l.b = q
+	if P.has("slip"): _slip(at + Vector2(P.slip[0], P.slip[1]), at + Vector2(P.slip[2], P.slip[3]))
 	for g: Dictionary in P.get("gates", []): _gate(at + Vector2(g.x, g.z), g.get("w", 2.8), g.get("open", true), g.get("a", 0.0 if g.z > 0.0 else PI))
 	for t: Array in P.get("towers", []): _tower(at + Vector2(t[0], t[1]), t[2] if t.size() > 2 else 0.0)
 
 ## The gateways of a town of stone, which stand already (home.json, "gates"): the leaves in them are hung here, and go shut and are rammed like the others. box: the town.
 static func hang(box: Rect2) -> void:
 	for g: Dictionary in Data.home().get("gates", []):
-		if box.has_point(Vector2(g.x, g.z)): _gate(Vector2(g.x, g.z), g.wide, true, g.a, false)
+		if not box.has_point(Vector2(g.x, g.z)): continue
+		if Land.height(g.x, g.z) < -0.6: _grate(Vector2(g.x, g.z), g.wide, g.a)
+		else: _gate(Vector2(g.x, g.z), g.wide, true, g.a, false)
+
+const TEETH := 0.75               ## so far over the water its grate comes down: no boat goes in, a swimmer does
+
+## A water gate has no leaves. By day its grate hangs up in the arch, by night it is let down to just over the water, and nobody watches it ("The fish go in by it").
+static func _grate(at: Vector2, wide: float, a: float) -> void:
+	var W := Wood.new()
+	var n := roundi(wide / 0.42)
+	for i in n:
+		var x := (i + 0.5) * wide / n - wide / 2.0
+		W.board(Vector3(x, 1.9, 0), Vector3(0.055, 1.9, 0.05), Basis.IDENTITY, tone(i))
+		W.board(Vector3(x, -0.06, 0), Vector3(0.03, 0.1, 0.03), Basis.IDENTITY, tone(1))
+	for k in 6: W.board(Vector3(0, 0.3 + k * 0.62, 0.06), Vector3(wide / 2.0, 0.06, 0.03), Basis.IDENTITY, tone(k))
+	var node := W.node(Vector3(at.x, TEETH + 0.16, at.y))
+	node.rotation.y = a
+	var s := Vector2(cos(a), -sin(a)) * wide / 2.0
+	grates.append({"node": node, "down": false, "now": 0.0, "x": at.x, "z": at.y, "a": a, "wall": [at.x - s.x, at.y - s.y, at.x + s.x, at.y + s.y, 0.12, TEETH + 4.0, TEETH, 0.0]})
+	_let(grates[-1])
+
+static func _let(g: Dictionary) -> void:
+	if not is_instance_valid(g.node): return
+	g.node.visible = g.now > 0.02
+	g.node.position.y = TEETH + 0.16 + 3.7 * (1.0 - g.now)
+
+## A slip of boards out of the water, where the boats that go in by the water gate are unloaded. foot, top: its ends.
+static func _slip(foot: Vector2, top: Vector2) -> void:
+	var y0 := -1.0
+	var y1 := Land.height(top.x, top.y) + 0.05
+	var long := foot.distance_to(top)
+	var a := atan2(top.x - foot.x, top.y - foot.y)
+	var up := Vector3(0, y1 - y0, long).normalized()
+	var lean := Basis(Vector3.RIGHT, -atan2(y1 - y0, long))
+	var W := Wood.new()
+	var n := roundi(long / 0.32)
+	for i in n:
+		var u := (i + 0.5) / n
+		W.board(Vector3(0, lerpf(y0, y1, u) - 0.05, u * long), Vector3(1.25 + 0.04 * (i * 7 % 3), 0.045, 0.145), lean, tone(i))
+		if i % 3 == 1: W.board(Vector3(0, lerpf(y0, y1, u) + 0.015, u * long), Vector3(0.95, 0.025, 0.035), lean, tone(1))
+	for s: float in [-1.0, 1.0]:
+		W.log(Vector3(s * 0.95, y0 - 0.2, 0) - up * 0.2, Vector3(s * 0.95, y1 - 0.2, long) - up * 0.2, 0.11, 0.11, tone(2))
+		for u: float in [0.04, 0.5]:
+			W.log(Vector3(s * 1.42, -2.6, u * long), Vector3(s * 1.42, maxf(0.9, lerpf(y0, y1, u) + 0.9), u * long), 0.10, 0.09, tone(3), 0.05)
+	var node := W.node(Vector3(foot.x, 0.0, foot.y))
+	node.rotation.y = a
+	var m := (foot + top) / 2.0
+	_slab({"x0": m.x - 1.25, "x1": m.x + 1.25, "z0": m.y - long / 2.0, "z1": m.y + long / 2.0, "y": y0, "to": y1, "a": a})
+
+## Down for the night, or up again.
+static func grate(g: Dictionary, down: bool, at_once := false) -> void:
+	if g.down == down: return
+	g.down = down
+	if down: Things.add_wall(g.wall)
+	else: Things.drop_wall(g.wall)
+	if at_once:
+		g.now = 1.0 if down else 0.0
+		_let(g)
 
 ## One stretch. low: [which of its legs, from, to (parts of it)] that has fallen down.
 static func _run(L: Array, high: float, low: Array, rng: RandomNumberGenerator, _south := 1.0) -> void:
@@ -222,6 +282,10 @@ static func tick(dt: float) -> void:
 		if g.now != g.to:
 			g.now = move_toward(g.now, g.to, dt * 1.6)
 			_hang(g)
+	for g: Dictionary in grates:
+		if g.now != (1.0 if g.down else 0.0):
+			g.now = move_toward(g.now, 1.0 if g.down else 0.0, dt * 0.4)
+			_let(g)
 	for q: Dictionary in _falling.duplicate():
 		q.t += dt / 0.55
 		var u := minf(1.0, q.t)

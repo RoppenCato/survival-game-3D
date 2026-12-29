@@ -43,7 +43,7 @@ func play() -> void:
 				thing = RaidLoot.lay("barrel", RaidSite._floor(into.x - g.x, into.y - g.y))
 			await secs(0.6)
 			_held = 0
-			var inn := await trek(into, 1.3 if load_ else 0.5, 14.0)
+			var inn := await trek(into, 1.3 if load_ else 0.5, 26.0 if load_ else 14.0)
 			await secs(2.5)
 			var inside := Fellow.crew.filter(func(q: Fellow) -> bool: return is_same(Houses.room_at(q.x, q.z), r)).size()
 			if small and inside: for q: Fellow in Fellow.crew:
@@ -54,7 +54,7 @@ func play() -> void:
 				else: want(await use("Take"), "%s: he takes the barrel: %s" % [name_, label()])
 			if main.args.has("out") and n < 3 and not load_: await pic("room%d" % n)
 			var t0 := Raid.clock
-			var gone := await trek(out_, 1.0, 14.0)
+			var gone := await trek(out_, 1.0, 26.0 if load_ else 16.0)
 			var t := Raid.clock - t0
 			worst = maxf(worst, t)
 			want(inn and gone and _held == 0, "%s%s: in, and out in %.1f s, held %d times, %.1f m to go" % [name_, " with a barrel" if load_ else "", t, _held, Vector2(h().p.x, h().p.z).distance_to(out_)])

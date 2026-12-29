@@ -58,11 +58,16 @@ func _init(l: Land.Isle, box: Rect2, walls: Array, solids: Array, slabs: Array, 
 		elif s.get("bench"): _bar(Vector2(s.x0, (s.z0 + s.z1) / 2.0), Vector2(s.x1, (s.z0 + s.z1) / 2.0), (s.z1 - s.z0) / 2.0 + 0.05) if s.x1 - s.x0 > s.z1 - s.z0 else _bar(Vector2((s.x0 + s.x1) / 2.0, s.z0), Vector2((s.x0 + s.x1) / 2.0, s.z1), (s.x1 - s.x0) / 2.0 + 0.05)
 	_doors = doors
 	for d: Vector3 in doors:
-		for n in 14:
+		var m := Vector2(d.x, d.y)
+		var by: Array = walls.filter(func(q: Array) -> bool: return q[4] < 0.3 and m.distance_to(Geometry2D.get_closest_point_to_segment(m, Vector2(q[0], q[1]), Vector2(q[2], q[3]))) < 1.8)
+		for way_: float in [1.0, -1.0]:
 			for side: float in [-0.12, 0.12]:
-				var o := Vector2(side, -1.3 + n * 0.2).rotated(-d.z)
-				var k := at(d.x + o.x, d.y + o.y)
-				if k >= 0: free[k] = 1
+				for n in 8:
+					var p := m + Vector2(side, way_ * minf(1.3, n * 0.2)).rotated(-d.z)
+					# a wattle screen a step inside the door is not walked through (tests/raid_room.gd, Vesterborg)
+					if n and by.any(func(q: Array) -> bool: return Geometry2D.segment_intersects_segment(m, p + (p - m).normalized() * 0.3, Vector2(q[0], q[1]), Vector2(q[2], q[3])) != null): break
+					var k := at(p.x, p.y)
+					if k >= 0: free[k] = 1
 	_shut_in(near(middle.x, middle.y, 8.0))
 	grid.region = Rect2i(0, 0, w, h)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -159,6 +164,37 @@ func near(x: float, z: float, r := 3.0) -> int:
 				best = k
 	return best
 
+## The nearest free square on this side of the wall. Whoever leans against a thin one stands on a square that is not free, and the nearest that is may lie behind it: he then ran against a wattle screen for good
+## (tests/raid_plays.gd, Havrestad's hall, 2026-12-29).
+func beside(x: float, z: float, r := 3.0) -> int:
+	var here := at(x, z)
+	if here >= 0 and free[here]: return here
+	var from := Vector2(x, z)
+	var foot := Land.height(x, z)
+	var W := []
+	for q: Array in Things.walls_near(x, z):
+		if q[6] < foot + 1.6 and q[5] > foot + 0.5: W.append([Vector2(q[0], q[1]), Vector2(q[2], q[3])])
+	if W.is_empty(): return near(x, z, r)
+	var best := -1
+	var m := 1e9
+	var n := ceili(r / C)
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var k := at(x + i * C, z + j * C)
+			if k < 0 or free[k] == 0: continue
+			var to := place(k)
+			var d := from.distance_to(to)
+			if d >= m: continue
+			var behind := false
+			for q: Array in W:
+				if Geometry2D.segment_intersects_segment(from, to, q[0], q[1]) != null:
+					behind = true
+					break
+			if behind: continue
+			m = d
+			best = k
+	return best if best >= 0 else near(x, z, r)
+
 ## Whether one may go straight from one place to another; along a way, only if it is trodden all along.
 func clear(a: Vector2, b: Vector2) -> bool:
 	var ka := at(a.x, a.y)
@@ -228,7 +264,7 @@ func part(k: int) -> int:
 
 ## As near as one can come to a place that cannot be reached.
 func short_of(a: Vector2, b: Vector2) -> Vector2:
-	var p := part(near(a.x, a.y))
+	var p := part(beside(a.x, a.y))
 	if p < 0: return a
 	var i := (b.x - x0) / C - 0.5
 	var j := (b.y - z0) / C - 0.5
@@ -250,8 +286,8 @@ func short_of(a: Vector2, b: Vector2) -> Vector2:
 
 ## The way from one place to another, with its needless corners taken away; empty if there is none.
 func path(a: Vector2, b: Vector2) -> PackedVector2Array:
-	var s := near(a.x, a.y)
-	var e := near(b.x, b.y)
+	var s := beside(a.x, a.y)
+	var e := beside(b.x, b.y)
 	var o := PackedVector2Array()
 	if s < 0 or e < 0 or part(s) != part(e): return o
 	var l := grid.get_id_path(Vector2i(s % w, s / w), Vector2i(e % w, e / w))

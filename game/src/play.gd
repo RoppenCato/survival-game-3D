@@ -712,6 +712,7 @@ static func _at_bed(b: Dictionary, d: float, p: Vector3, add: Callable) -> void:
 	var guest: bool = Village.beds.has(b)
 	var arnors: bool = Things.beds.has(b)
 	if arnors and at("meat") < 0: return
+	if Raid.here != "": return      # nobody lies down in a house he is raiding
 	var why := ""
 	if not arnors and not guest and Build.ceiling(b.x, b.z, b.y) > 1e8 and Houses.roof_over(b.x, b.z, b.y) > 1e8: why = "It wants a roof over it"
 	elif S.q != "sleep" and S.day.t < 18.6 and S.day.t > 4.4: why = "It is not dark yet" if S.day.t > 12.0 else "It is morning already"

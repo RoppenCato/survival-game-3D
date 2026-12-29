@@ -38,7 +38,7 @@ static func start() -> void:
 static func raise_walls() -> void:
 	if not Waters.it.has("raids"): return
 	for id: String in RaidPlaces.ids():
-		var row: Dictionary = RaidPlaces.rows()[id]
+		var row := RaidPlaces.of(id)
 		if _walled.has(id) or not (row.has("walls") or row.has("towers") or row.plan == "gate"): continue
 		var had := RaidWall.gates.size()
 		var at_ := RaidPlaces.middle(id)
@@ -207,6 +207,7 @@ static func _open(id: String, net: Net) -> void:
 		if g.has("broken"): continue
 		if night: RaidWall.shut(g)
 		elif g.get("open", true) and not Raid.wary: RaidWall.throw_open(g)
+	for g: Dictionary in RaidWall.grates: RaidWall.grate(g, night or Raid.wary, true)
 	if since <= MENDS: for q: Array in been.get("broken", []): WaysIn.off_already(q[0], q[1])
 	for q: Array in P.bars: if q.size() < 4 or night: WaysIn.bar(at.x + q[0], at.y + q[1], q[2])
 	# a place that has lost men is not the same the next day: they are fewer until it has mended
