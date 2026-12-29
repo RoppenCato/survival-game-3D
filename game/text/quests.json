@@ -549,7 +549,7 @@
       "done": { "all": ["seen:vrakey", "talk:alfric:told"] },
       "main": false,
       "more": "He asked if one could still read her name. I said yes.",
-      "gift": { "what": ["Where his other two ships lie"], "by": "alfric", "line": "The other two you can have. I know where they lie." },
+      "gift": { "what": ["Where his other two ships lie"], "by": "alfric", "line": "The other two are yours. Try Lammey, and then Vestrey." },
       "mark": "alfric",
       "past": ["seen:vrakey", "seen:vrakey", null]
     },

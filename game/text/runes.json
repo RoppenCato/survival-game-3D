@@ -30,6 +30,8 @@
     "tale": "There's a man in every village whom nobody remembers seeing. Ask what he's called, and see." },
   "raven": { "name": "The Raven's Cloak",
     "tale": "A woman in the old tales had a cloak of feathers, and lent it out. It came back smelling of smoke." },
+  "north": { "name": "The Road of Lights",
+    "tale": "The fishers say the lights are only herring, turning in the sky. Nobody asks what is chasing them." },
 
   "pin": { "name": "The Nail",
     "tale": "A ship is a great many nails that have agreed on something." },
