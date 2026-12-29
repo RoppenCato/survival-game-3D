@@ -210,7 +210,11 @@ static func _houses(v: Place) -> void:
 ## Whether something is in a house (its lot).
 static func _in(o: Dictionary, b: Dictionary) -> bool:
 	var q := Vector2(b.x - o.x, b.z - o.z).rotated(o.get("a", 0.0))
-	return absf(q.x) < o.w / 2.0 and absf(q.y) < o.d / 2.0
+	if absf(q.x) < o.w / 2.0 and absf(q.y) < o.d / 2.0: return true
+	return Houses.rooms.any(func(r: Dictionary) -> bool:      # a chamber of it behind its plot: the house half in the rock
+		if not is_same(r.get("lot"), o): return false
+		var p := Houses.into(r, b.x, b.z)
+		return p.x > r.x0 and p.x < r.x1 and p.y > r.z0 and p.y < r.z1)
 
 ## Whether something belongs to a village: it says so itself (p, in the waters made by tools/world/water.py), or it is near its middle.
 static func _is_of(p: Dictionary, o: Dictionary, r := 75.0) -> bool:
@@ -505,17 +509,28 @@ static func _round(q: Soul) -> void:
 static func _go(q: Soul, s: Spot) -> void:
 	if q.more.has("beat"): return _round(q)
 	var from := Vector2(q.x, q.z)
+	var out := _before(q.v, q.spot) if q.st == "stay" and q.spot else from
+	if out.distance_to(from) > 1.6: out = from      # he is not at it: talking, or set down elsewhere
 	q.spot = s
 	q.t = 18.0 + randf() * 32.0 if s and (s.work or s.sit) else 9.0 + randf() * 16.0
 	if s == null: return
-	q.path = q.v.net.path(from, Vector2(s.x, s.z))
-	if q.path.size(): q.path[q.path.size() - 1] = Vector2(s.x, s.z)
-	q.pi = 1
+	q.path = q.v.net.path(out, _before(q.v, s))
+	q.pi = 0 if out.distance_to(from) > 0.3 else 1
+	if q.path.size():
+		var last := q.path.size() - 1
+		if s.sit and last > 0: q.path.append(Vector2(s.x, s.z))
+		else: q.path[last] = Vector2(s.x, s.z)
 	q.st = "walk" if q.path.size() > 1 else "stay"
 	_take(q, "")
 	# every third time or so with something in his arms
 	q.load = ["basket", "bucket", "firewood"].pick_random() if q.st == "walk" and q.post == null and not s.sit and s.bed == null and q.role in ["farmer", "fisher", "weaver", "salt", "fisherman"] and from.distance_to(Vector2(s.x, s.z)) > 9.0 and randf() < 0.42 else ""
 	if q.path.is_empty(): _stand_at(q, s)
+
+## Where he stands before he sits down there, and when he has got up: the nearest free square to a bench against a wall may lie beyond the wall.
+static func _before(v: Place, s: Spot) -> Vector2:
+	if not s.sit: return Vector2(s.x, s.z)
+	var k := v.net.near(s.x + sin(s.yaw) * 0.6, s.z + cos(s.yaw) * 0.6, 0.9)
+	return v.net.place(k) if k >= 0 else Vector2(s.x, s.z)
 
 static func _take(q: Soul, tool: String) -> void:
 	if q.tool == tool: return

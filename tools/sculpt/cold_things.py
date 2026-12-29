@@ -272,6 +272,66 @@ def cooking(b, d):
 loose('cold_kettle', cooking, True)
 
 
+# ---------------------------------------------------------------- Skuggaby's copper lamp, as something of his own to hang on a wall (metres from the wall at the hook's plate; -y is out into the room)
+
+COPPER, IRON_ = hx('#b8683a'), hx('#3d3633')
+LAMP_Y, FLAME = -.25, V(0, -.25, -.236)
+def hammer(a, z, r, seed): return ss(.22, .74, noise(np.cos(a) * r * 78 + seed, np.sin(a) * r * 78, z * 78))          # the blows, each a thumb's breadth: 1 on the crown between them
+def beaten(k=1.0, seed=0, r=.085):
+    """copper as the hammer left it: pale on the crowns, dark in the dents, a breath of green where it is never rubbed"""
+    def colour(a, z, i):
+        dent = hammer(a, z, r, seed); old = noise(a * 1.6 + seed + 9, z * 30, 2.0)
+        c = COPPER * k * (.62 + .52 * dent)[:, None]; c = lerp(c, hx('#e7a56b'), (dent ** 3 * .38)[:, None]); return lerp(c, hx('#6f8f78'), (ss(.66, .92, old) * .34)[:, None])
+    return colour
+def close_rows(L, step=.0072):
+    """a profile laid with rows close enough for the hammer's marks"""
+    P = [V(*L[0])]
+    for q in L[1:]: m = 1 if far() else max(1, int(round(np.linalg.norm(V(*q) - P[-1]) / step))); a = P[-1]; P += [a + (V(*q) - a) * (x + 1) / m for x in range(m)]
+    return P
+def link(c, D, S, ln, w, r):
+    """one link of a chain: an eye drawn long, lying in the plane of D and S"""
+    return tube([V(*c) + D * math.sin(a) * ln / 2 + S * math.cos(a) * w / 2 for a in np.linspace(0, PI2, 9)], [r], 4, 8, col=IRON_ * 1.15)
+def copperlamp(b, d):
+    Y = LAMP_Y; o = (0, Y, 0)
+    # the plate: a leaf of iron with two nails, the arm out from it with a curl under it, and its tip turned up to hold the ring
+    leaf = [(0, .078), (.020, .040), (.027, .0), (.020, -.040), (0, -.078), (-.020, -.040), (-.027, .0), (-.020, .040)]; rim = np.array([[(x * k, y, z * k) for x, z in leaf] for k, y in ((1, .0), (1, -.006), (.72, -.011), (.02, -.012))]); b += net(rim, IRON_ * (.85 + .4 * noise(rim[..., 0] * 90, rim[..., 2] * 90))[..., None], loop=True, flip=True)
+    b += [OUT_.ball(V(0, -.011, z), .0065, 3, IRON_ * 1.5, pick(7, 4), pick(5, 3), .1, 0.0) for z in (.046, -.046)]
+    arm = [(0, -.004, .004), (0, -.060, .030), (0, -.140, .052), (0, -.215, .044), (0, -.250, .012), (0, -.268, .010), (0, -.284, .032), (0, -.278, .052)]
+    b += tube(arm, [.0085, .0080, .0072, .0068, .0066, .0060, .0050, .0032], pick(7, 3), pick(26, 8), col=lambda t, a, p: IRON_ * (.80 + .55 * (np.sin(a * 2 + t * 60) > .3) * (t < .55))[:, None], cap=True)
+    b += tube([(0, -.008, -.030), (0, -.040, -.036), (0, -.064, -.016), (0, -.056, .008), (0, -.036, .004), (0, -.038, -.012)], [.0060, .0058, .0050, .0044, .0038, .0026], pick(6, 3), pick(16, 5), col=IRON_, cap=True)
+    top, rim_r, rim_z = -.020, .092, -.256
+    if not far(): b += link((0, Y, top + .012), V(0, 0, 1), V(1, 0, 0), .040, .030, .0034)
+    b += OUT_.ball(V(0, Y, top - .012), .0095, 5, COPPER * .8, pick(9, 4), pick(6, 3), .05, 0.0)
+    # three chains from the ring to the bowl's rim, link by link, each second one across
+    for i in range(3):
+        a = i / 3 * PI2 + math.pi / 2; p, q = V(0, Y, top - .014), V(math.cos(a) * rim_r, Y + math.sin(a) * rim_r, rim_z + .006); L = np.linalg.norm(q - p); D = (q - p) / L; S = unit(np.cross(D, V(0, 0, 1))); U = np.cross(D, S); n = int(L / .0165)
+        if far(): b += tube([p, q], [.0032], 3, 1, col=IRON_); continue
+        b += [link(p + D * (j + .5) / n * L, D, S if j % 2 else U, L / n * 1.32, .0115, .0021) for j in range(n)]; b += link(q - V(0, 0, .006), V(0, 0, 1), unit(V(math.cos(a), math.sin(a), 0)), .020, .016, .0026)
+    # the bowl, beaten out of one sheet: a rolled rim, a drop under it; the oil within
+    B = [(.001, -.352), (.007, -.350), (.010, -.343), (.006, -.336), (.012, -.332), (.045, -.324), (.074, -.304), (.090, -.278), (.094, -.258), (.099, -.254), (.099, -.249), (.092, -.247), (.086, -.256), (.080, -.276), (.060, -.290), (.001, -.292)]
+    b += lathe(close_rows(B[4:9]), pick(54, 9), beaten(1.0, 2), o, bump=lambda A, z: .050 * (hammer(A, z, .085, 2) - .5)); b += lathe(B[:5], pick(9, 5), COPPER * .9, o); b += lathe(B[8:], pick(26, 9), beaten(1.0, 4), o)
+    b += lathe([(.082, -.272), (.001, -.271)], pick(16, 6), '#3a2414', o)
+    # a twisted band round it, raised from within
+    if not far(): b += tube([(math.cos(a) * .0885, Y + math.sin(a) * .0885, -.281) for a in np.linspace(0, PI2, 25)], [.0034], 6, 48, col=lambda t, a, p: lerp(COPPER * .62, hx('#e2a26a'), ss(-.2, .7, np.sin(a + t * PI2 * 22))[:, None]))
+    # the hood over the flame: a bell between the chains, its holes cut as moons and drops, the light coming out of them
+    H = [(.071, -.222), (.074, -.219), (.071, -.215), (.066, -.200), (.057, -.180), (.044, -.160), (.028, -.145), (.012, -.137), (.008, -.130), (.011, -.123), (.007, -.115), (.001, -.112)]
+    b += lathe(close_rows(H[2:8]), pick(44, 8), beaten(.92, 7, .06), o, bump=lambda A, z: .045 * (hammer(A, z, .06, 7) - .5)); b += lathe(H[:3], pick(28, 8), COPPER * .8, o); b += lathe(H[7:], pick(9, 5), COPPER, o)
+    b += lathe([(.071, -.222), (.052, -.184), (.024, -.150), (.001, -.143)][::-1], pick(16, 6), hx('#e08a3c') * .9, o)
+    def hole(a, z, w, h, moon_=False):
+        r = np.interp(-z, [.112, .137, .145, .160, .180, .200, .215], [.001, .012, .028, .044, .057, .066, .071]) ; dz = .001; r2 = np.interp(-(z + dz), [.112, .137, .145, .160, .180, .200, .215], [.001, .012, .028, .044, .057, .066, .071]); e = V(math.cos(a), math.sin(a), 0); t = V(-math.sin(a), math.cos(a), 0); up = unit(e * (r2 - r) + V(0, 0, dz)); N = unit(np.cross(t, up)); N = N if N @ e > 0 else -N; c = V(0, Y, z) + e * r + N * .0016
+        if moon_:          # between two circles that meet in its horns
+            g, o_ = .62, .42; g2 = math.atan2(math.sin(g), math.cos(g) - o_); r_ = math.hypot(math.cos(g) - o_, math.sin(g)); u = np.linspace(0, 1, 13)
+            P = np.array([[c + t * w * (m + k * math.cos(x)) + up * h * k * math.sin(x) for x in y0 + (PI2 - 2 * y0) * u] for m, k, y0 in ((0, 1, g), (o_, r_, g2))])
+        else: A = np.linspace(0, PI2, 10); P = np.array([[c + t * math.sin(x) * w * k0 * (1 - .45 * max(0, math.cos(x))) + up * math.cos(x) * h * k0 for x in A] for k0 in (1.0, .02)])
+        for flip in (False, True): s = net(P, hx('#ffc060'), flip=flip); s.w[:] = .80; b.shine(s)
+    for i in range(6): a = i / 6 * PI2 - math.pi / 2; hole(a, -.194, .0150, .0150, True) if i % 2 == 0 else hole(a, -.194, .0070, .0130)
+    if not far(): [hole(i / 12 * PI2 + .26, -.169 if i % 2 else -.173, .0036, .0044) for i in range(12)]
+    # wick and flame
+    b += tube([(0, Y, -.274), (.002, Y, -.258)], [.0042, .0036], 5, 2, col=hx('#241a14')); f = lathe([(.001, -.262), (.010, -.254), (.0135, -.243), (.010, -.226), (.004, -.210), (.001, -.200)], pick(10, 5), lambda a, z, i: lerp(hx('#ffe6a0'), hx('#ff9a34'), ss(-.248, -.206, z)[:, None]), o); f.w[:] = .95; b.shine(f)
+    lit(d, FLAME, 1.0, 6, True)
+piece('copperLamp', lambda b: (copperlamp(b, thing_('copperLamp')), dry(b.wood)), ground=None, vox=.008)
+
+
 def woodstack(b, d):
     stack(b, (1.6, .30), (-1.6, .30), 1.45, .60, 3); stack(b, (-1.6, .28), (1.6, .28), 1.45, .60, 9); [solid(d, x, 0, .5, 1.5) for x in (-1.2, -.4, .4, 1.2)]
     for x in (-1.68, 1.68): b += [pole((x, y, -.2), (x * 1.01, y, 1.72), .05, .04, SMOKED, int(x) + 3, pick(8, 4), 3) for y in (-.12, .62)]

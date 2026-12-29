@@ -33,5 +33,6 @@
 "cold_longhouse": {"kind": {"full": 28.0}},
 "cold_market": {"kind": {"full": 30.0}},
 "cold_way": {"kind": {"full": 26.0, "end": 90.0, "melt_end": 12.0, "cls": 1, "cast": false, "far_name": ""}},
-"cold_leaf": {"kind": {"full": 16.0, "end": 90.0, "melt_end": 12.0, "cls": 1, "far_name": ""}}
+"cold_leaf": {"kind": {"full": 16.0, "end": 90.0, "melt_end": 12.0, "cls": 1, "far_name": ""}},
+"copperLamp": {"kind": {"full": 9.0, "end": 60.0, "melt_end": 10.0, "cls": 1, "far_name": ""}}
 }

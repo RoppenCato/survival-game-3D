@@ -263,7 +263,9 @@ A length is 4 m along z, its middle at 0; it is 4.1 m clear between the posts (x
 Things: `cold_well`, `_quay_1` `_2`, `_bridge`, `_stall_1` to `_3`, `_kettle`, `_firebowl`, `_lamppost`, `_snowlamp`, `_garland_1` to `_3` (hung 4 m wide, the ends at 0), `_fishrack`, `_hiderack`, `_sledge_1` to `_3`, `_skis_1` `_2`, `_woodstack`, `_fence` (3 m), `_hay`, `_boat`,
 `_bench`, `_trolltable`, `_trollchair`, `_toys`, `_snowtroll`. What burns, shines, stops a man or can be sat on is in their rows too, so they are laid as houses are (`p.house(..)` in `tools/world/water.py`), not as loose things.
 
-The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: `yaw` is the way his feet point.
+The row's words are those `of_kit` in `tools/world/buildings.py` reads. `beds`: `yaw` is the way his feet point; one row a sleeper, two in a wide bed.
+
+**`copperLamp`** (in the same set): Skuggaby's lamp as a thing of the player's own, for the quest's gift. Its origin is the hook's plate on the wall, it hangs 0.25 m out toward +z and goes from 0.08 above to 0.35 below; **the flame at (0, -0.236, 0.25)**. 8,900 faces near, 960 far, seen to 60 m.
 
 **Nature:** `pine_snow1` to `4` (12.7, 10.7, 14.5, 8.5 m) and `birch_snow1` to `3` (3 bent into an arch by its snow) are named as trees so that they are felled, heard and drawn on the map as trees. `cold_sapling_1` `_2`, `cold_boulder_1` to `4`, `cold_rock_1` to `3`, `cold_drift_1` to `3`,
 `cold_edge_1` `_2` (4 m of a snow edge over a drop), `cold_ice_1` to `3`, `cold_floe_1` to `3` (0 is the water), `cold_hummock_1` `_2`, `cold_icicles_1` to `3` (0 is their upper edge), `cold_icefall_1` (9.7 m) `_2`, `cold_dwarfBirch`, `cold_heather`, `cold_lingon` (1, 2 of each),
