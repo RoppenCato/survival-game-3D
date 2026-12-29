@@ -23,19 +23,21 @@ static var whole := false        ## it stands mended
 func start() -> void:
 	it = self
 	var h := Data.home()
-	mends = h.mends
-	BONES = h.bones
+	mends = h.mends if Waters.at_home() else []
+	BONES = Data.rules().bones
 	rooms = []
 	_cells = {}
 	for r: Dictionary in h.rooms:
 		if not rooms.any(func(q): return q.x0 == r.x0 and q.z0 == r.z0): _room(r)
-	arnors = {"x0": HOUSE.x0, "x1": HOUSE.x1, "z0": HOUSE.z0, "z1": HOUSE.z1, "l": 0, "y": 3.1, "eave": BONES.y, "ridge": BONES.y + BONES.hw, "along": 0, "loft": null}
 	_burnt = []
-	for n: String in ["hall", "home", "yard"]: _burnt.append(_piece("steading.burnt." + n))
-	_burnt.append_array(_thatched("steading.burnt.hut"))
 	_whole = []
 	_steading = {}
 	whole = false
+	arnors = {}
+	if not Waters.at_home(): return
+	arnors = {"x0": HOUSE.x0, "x1": HOUSE.x1, "z0": HOUSE.z0, "z1": HOUSE.z1, "l": 0, "y": 3.1, "eave": BONES.y, "ridge": BONES.y + BONES.hw, "along": 0, "loft": null}
+	for n: String in ["hall", "home", "yard"]: _burnt.append(_piece("steading.burnt." + n))
+	_burnt.append_array(_thatched("steading.burnt.hut"))
 	for m: Dictionary in mends:
 		m.on = false
 		_new.append(_piece("mend.%d.new" % m.i))
@@ -71,6 +73,7 @@ func _thatched(n: String, shade := "") -> Array:
 
 ## One of the five gaps closed, or open again.
 static func mended(i: int, on: bool) -> void:
+	if i >= mends.size(): return
 	var m: Dictionary = mends[i]
 	if m.on == on: return
 	m.on = on
@@ -90,7 +93,7 @@ const CHARRED := ["roofTree", "charBeamA", "charBeamB", "charBeamC", "charPile",
 ## "Arnor fixed them" (Robin, 2026-11-10): once he has stood on another island, and does not see it happen, the steading's other houses are whole. A save keeps it (seen.steading).
 func tick(dt: float) -> void:
 	_look -= dt
-	if _look > 0.0 or Cave.inside(): return
+	if _look > 0.0 or Cave.inside() or not Waters.at_home(): return
 	_look = 0.5
 	var seen: Dictionary = Play.S.seen
 	if not seen.has("steading") and seen.has("landed") and not _in_sight() and not _his_own_there(): seen.steading = 1
@@ -162,7 +165,7 @@ func _raise() -> void:
 
 ## The new roof is whole (or not): the house is a room.
 static func roofed(on: bool) -> void:
-	if on == rooms.has(arnors): return
+	if arnors.is_empty() or on == rooms.has(arnors): return
 	if on: _room(arnors)
 	else:
 		_no_room(arnors)
@@ -173,31 +176,66 @@ static func _no_room(r: Dictionary) -> void:
 
 static func _room(r: Dictionary) -> void:
 	rooms.append(r)
-	for i in range(floori(r.x0 / 16.0), floori(r.x1 / 16.0) + 1):
-		for j in range(floori(r.z0 / 16.0), floori(r.z1 / 16.0) + 1):
+	var b := box(r)
+	for i in range(floori(b.position.x / 16.0), floori(b.end.x / 16.0) + 1):
+		for j in range(floori(b.position.y / 16.0), floori(b.end.y / 16.0) + 1):
 			var k := i * 65536 + j
 			if not _cells.has(k): _cells[k] = []
 			_cells[k].append(r)
 
+## A house may stand turned (a: which way, as a thing's yaw): x0 to z1 are then its sides as they would lie if it were turned back round its own middle. Here a place as such a house, or a floor to walk on (Things.add_slab), has it.
+static func into(r: Dictionary, x: float, z: float) -> Vector2:
+	if not r.has("a"): return Vector2(x, z)
+	var m := Vector2(r.x0 + r.x1, r.z0 + r.z1) / 2.0
+	var d := Vector2(x, z) - m
+	var c := cos(r.a as float)
+	var s := sin(r.a as float)
+	return m + Vector2(d.x * c - d.y * s, d.x * s + d.y * c)
+
+## And back: where in the world a place in it is.
+static func out_of(r: Dictionary, x: float, z: float) -> Vector2:
+	if not r.has("a"): return Vector2(x, z)
+	var m := Vector2(r.x0 + r.x1, r.z0 + r.z1) / 2.0
+	var d := Vector2(x, z) - m
+	var c := cos(r.a as float)
+	var s := sin(r.a as float)
+	return m + Vector2(d.x * c + d.y * s, -d.x * s + d.y * c)
+
+## The ground it lies within, turned as it is.
+static func box(r: Dictionary) -> Rect2:
+	var half := Vector2(r.x1 - r.x0, r.z1 - r.z0) / 2.0
+	var m := Vector2(r.x0, r.z0) + half
+	if r.has("a"):
+		var c := absf(cos(r.a as float))
+		var s := absf(sin(r.a as float))
+		half = Vector2(half.x * c + half.y * s, half.x * s + half.y * c)
+	return Rect2(m - half, half * 2.0)
+
 ## The roofed room at a place, or null.
 static func room_at(x: float, z: float) -> Variant:
 	for r: Dictionary in _cells.get(floori(x / 16.0) * 65536 + floori(z / 16.0), []):
-		if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1: return r
+		var q := into(r, x, z)
+		if q.x > r.x0 and q.x < r.x1 and q.y > r.z0 and q.y < r.z1: return r
 	return null
 
 ## How high the roof is over a place, INF in the open. y: from where it is asked, so that a loft is a ceiling to whoever stands under it.
 static func roof_over(x: float, z: float, y := INF) -> float:
 	var r = room_at(x, z)
 	if r == null: return INF
+	var q := into(r, x, z)
 	var f = r.loft
-	if f and y < f.y and x > f.x0 and x < f.x1 and z > f.z0 and z < f.z1: return f.y
+	if f and y < f.y and q.x > f.x0 and q.x < f.x1 and q.y > f.z0 and q.y < f.z1: return f.y
+	return roof_of(r, q)
+
+## How high a room's roof is over a place as the room has it (into).
+static func roof_of(r: Dictionary, q: Vector2) -> float:
 	var half: float = (r.z1 - r.z0 if r.along else r.x1 - r.x0) / 2.0
-	var d := absf(z - (r.z0 + r.z1) / 2.0) if r.along else absf(x - (r.x0 + r.x1) / 2.0)
+	var d := absf(q.y - (r.z0 + r.z1) / 2.0) if r.along else absf(q.x - (r.x0 + r.x1) / 2.0)
 	return r.ridge - d * (r.ridge - r.eave) / half
 
 ## How much a house's floor lies over the ground: boards or trodden earth.
 static func lift(x: float, z: float) -> float:
-	if x > HOUSE.x0 and x < HOUSE.x1 and z > HOUSE.z0 and z < HOUSE.z1: return 0.10
+	if x > HOUSE.x0 and x < HOUSE.x1 and z > HOUSE.z0 and z < HOUSE.z1 and Waters.at_home(): return 0.10
 	return 0.09 if room_at(x, z) != null else 0.0
 
 ## Whether a wall stands between two places, at a man's height y.

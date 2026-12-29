@@ -13,7 +13,7 @@ const NEEDLES := ["pine", "oldPine", "spruce"]
 ## Music. The first number is where a place's song begins, the second where it ends: between them it stays as it is, so it never flips at an edge.
 const VILLAGE := [3.0, 16.0]   ## metres outside its ground
 const SONG := ["big", "hamlet", "town", "village", "farm", "post"]                          ## which places have the village's song: no ruin, nor the fisherman alone on his island
-const MOUNTAIN := [40.0, 32.0]                           ## metres over the sea
+const MOUNTAIN := [18.0, 10.0]                           ## metres over where the fells begin (Waters.it.fells), to come and to go
 const SEA := [-28.0, -14.0]                              ## metres from the shore
 const FIGHT := 25.0            ## what hunts him from further off than this is not yet a fight
 const AFTER := 5.0             ## seconds the fight still counts when nothing hunts him any more (it has no music of its own: `Snd.FIGHT_MUSIC`)
@@ -34,7 +34,8 @@ static func start() -> void:
 	_fires = []
 	for f: Dictionary in Village.fires: _fire(Vector3(f.x, f.y, f.z), 1.0 if f.get("big") else 0.7)
 	if Things.fire: _fire(Vector3(Things.fire.x, Things.fire.y, Things.fire.z), 1.0)
-	_fire(Vector3(0, 3.27, 12), 0.6)      # the steading's forge
+	if Waters.at_home(): _fire(Vector3(0, 3.27, 12), 0.6)      # the steading's forge
+	for q: Array in Data.home().get("spots", []): spot(q[0], Vector3(q[1], q[2], q[3]), q[4], q[5] if q.size() > 5 else 1.0)      # what sounds by itself in this water: [what, x, y, z, how wide, how loud]
 
 # ---- places that sound by themselves ----
 
@@ -137,7 +138,7 @@ static func _round(h: Hero) -> Dictionary:
 	var e := {
 		"night": N.night, "dusk": N.dusk, "season": Sky3.season, "rain": 1.0 if on.get("rite") else maxf(N.rain, N.snow),      # at the rite too birds and crickets are still
 		"wind": clampf((N.wind - 0.3) / 1.8, 0.0, 1.0),
-		"fells": clampf((p.y - 22.0) / 14.0, 0.0, 3.0),
+		"fells": clampf((p.y - Waters.it.fells) / 14.0, 0.0, 3.0),
 		"shore": maxf(0.0, 1.0 - absf(coast) / 34.0) * (1.0 - Ice.calm(p.x, p.z)), "sea_at": _water_at(p, coast),
 		"snow": N.lie, "ice": Ice.grown * clampf(1.0 - coast / 80.0, 0.0, 1.0), "trees": Wild.wood, "leafy": 1.0, "trees_at": [],
 		"torch": h.torch_on and not h.swim, "aboard": aboard, "sail": 0.0, "inside": _shut_in(p), "cave": ""}
@@ -199,8 +200,8 @@ static func _fresh(e: Dictionary, p: Vector3) -> void:
 			var d := maxf(0.0, o.distance_to(c) - q.r)
 			if d < LAKE:
 				var to: Vector2 = o if d == 0.0 else c + (o - c).normalized() * q.r
-				e.lake = maxf(e.lake, (1.0 - d / LAKE) * (1.0 - Ice.grown))
-				e.ice = maxf(e.ice, Ice.grown)
+				e.lake = maxf(e.lake, (1.0 - d / LAKE) * (1.0 - Ice.lakes))
+				e.ice = maxf(e.ice, Ice.lakes)
 				e.lake_at = Vector3(to.x, q.y, to.y)
 			continue
 		var P: Array = q.pts
@@ -307,7 +308,7 @@ static func _music(h: Hero) -> void:
 	_hold("fight", not h.down and Main.it.clock - _fought < (AFTER if on.get("fight") else EVERY))
 	_hold("deep", out and Deep.out() and Deep.one.get("kind", "") in DEEP)
 	_hold("sea", out and S.aboard > 0 and Land.coast(p.x, p.z) < SEA[1 if on.get("sea") else 0])
-	_hold("mountain", out and not late and p.y > MOUNTAIN[1 if on.get("mountain") else 0])
+	_hold("mountain", out and not late and p.y > Waters.it.fells + MOUNTAIN[1 if on.get("mountain") else 0])
 	_hold("village", out and not late and in_village(p, VILLAGE[1 if on.get("village") else 0]))
 	_hold("city", out and not late and in_village(p, VILLAGE[1 if on.get("city") else 0], ["city"]))
 
