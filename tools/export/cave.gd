@@ -35,12 +35,41 @@ func _init() -> void:
 	out.set_meta("kinds", Image.create_from_data(int(J.kinds.w), int(J.kinds.h), false, Image.FORMAT_RGBA8, _part(J.kinds.at)))
 	out.set_meta("lies", Image.create_from_data(int(J.lies.w), int(J.lies.h), false, Image.FORMAT_RGF, _part(J.lies.at)))
 	var plain := {}
-	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "mushroom", "oak", "hogni", "bed", "fall", "bridge", "water", "watch", "webs", "asleep", "puddles"]: plain[k] = J[k]
+	for k in ["floor", "cells", "sun", "holes", "pool", "path", "rooms", "drip", "fern", "mushroom", "oak", "hogni", "bed", "fall", "bridge", "water", "watch", "webs", "asleep", "puddles", "threads", "hung"]: plain[k] = J[k]
+	plain.crawl = _on_rock(J.crawl, out.get_meta("rock"))
 	plain.light = {"n": J.light.n, "s": J.light.s}
 	plain.sunlit = {"n": J.sunlit.n, "s": J.sunlit.s}
 	out.set_meta("plain", plain)
 	print("cave: ", ResourceSaver.save(out, "res://data/cave.res", ResourceSaver.FLAG_COMPRESS), ", ", FileAccess.get_file_as_bytes("res://data/cave.res").size() / 1e6, " MB")
 	quit()
+
+## The lines small things run along, set on the rock as it is drawn: [{k, at, t: [[places, which way is out]]}].
+func _on_rock(L: Array, rock: Array) -> Array:
+	var skins := rock.map(func(m: ArrayMesh): return m.generate_triangle_mesh())
+	var o := []
+	var off := 0
+	for c: Dictionary in L:
+		var T := []
+		for t: Array in c.t:
+			var P := PackedVector3Array()
+			var N := PackedVector3Array()
+			for i in range(0, t.size(), 6):
+				var p := Vector3(t[i], t[i + 1], t[i + 2])
+				var n := Vector3(t[i + 3], t[i + 4], t[i + 5])
+				var best := {}
+				for j in rock.size():
+					if not (rock[j] as ArrayMesh).get_aabb().grow(0.3).has_point(p): continue
+					var q: Dictionary = (skins[j] as TriangleMesh).intersect_ray(p + n * 0.25, -n)
+					if q and q.position.distance_to(p) < 0.35 and (best.is_empty() or q.position.distance_to(p) < best.position.distance_to(p)): best = q
+				if best.is_empty():
+					off += 1
+					break
+				P.append(best.position)
+				N.append(best.normal if best.normal.dot(n) > 0.0 else -best.normal)
+			if P.size() > 5: T.append([P, N])
+		if T: o.append({"k": int(c.k), "at": T[0][0][0], "t": T})
+	print("cave: ", o.size(), " places on the rock, ", off, " lines cut short")
+	return o
 
 func _part(at: Array) -> PackedByteArray:
 	return b.slice(int(at[0]), int(at[0]) + int(at[1]))
