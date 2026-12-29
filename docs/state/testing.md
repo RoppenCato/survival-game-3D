@@ -24,6 +24,7 @@ Angus, GD, 2026-12-28. Code: `game/tests/`. The scripts press the real keys and 
 | Whether anything in the grass goes with him (the eye and the clock held, only his place moved) | `W=1720 H=720 sh tools/run.sh bot=grass out=C:/folder [pic=1]` |
 | Whether the sun's shadows glide: standing at five places, and running | `W=1290 H=540 T=90 sh tools/run.sh bot=shadows most=88 out=C:/folder [only=trees,house,evening,village,far,running]` |
 | How dark the nights are by moon, weather and snow, what a torch gives, whether a foe six metres off is seen, how softly the evening falls | `W=1720 H=720 T=90 sh tools/run.sh bot=nights out=C:/folder [only=meadow,torch] [nights=0.2]` |
+| What he throws, hundreds of times at whatever there is (stones, trees, walls, roofs, water, beasts, shields, a house, the cave): how far, how it lies, whether he gets it back | `L=400 T=175 W=480 H=270 sh tools/run.sh bot=throws most=165 out=C:/folder [only=stone,rock,cave] [with=throwAxe,raidSpear] [n=12] [seed=3]`, a few parts at a time; `only=look` sheets seen from the side |
 | The menus | `sh tools/run.sh bot=ui_test out=C:/folder pic=1 only=bag,shop` |
 | Every portrait on the talk board | `sh tools/run.sh bot=talk_faces out=C:/folder [only=arnor,gorm]` |
 | What is heard, scene by scene, in silence | `sh studios/sound/tools/heard.sh C:/folder` (`docs/state/sound.md`) |
