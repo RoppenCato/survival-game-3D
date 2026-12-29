@@ -80,7 +80,7 @@ func _ready() -> void:
 	if not Main.it.args.has("quiet"): load_settings()
 	fit()
 	apply()
-	for q in [["bag", UiBag], ["shop", UiShop], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard]]:
+	for q in [["bag", UiBag], ["shop", UiShop], ["market", UiMarket], ["map", UiMap], ["book", UiBook], ["menu", UiMenu], ["title", UiTitle], ["end", UiEnd], ["build", UiBuild], ["ship", UiShip], ["arena", UiArena], ["yard", UiYard]]:
 		var p: UiPanel = q[1].new()
 		p.visible = false
 		panels[q[0]] = p

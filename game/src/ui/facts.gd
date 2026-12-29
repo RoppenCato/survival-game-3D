@@ -75,14 +75,19 @@ static func numbers(it: String) -> Dictionary:
 		if k in Arms.TWO: o["Swings over"] = "%d°" % roundi(rad_to_deg(A.get("arc", 1.05)) * 2.0)
 		o["Blows a second"] = "%.1f" % pace(it)
 		if k in ARMS: o["Breath a blow"] = _n(A.cost)
+		if A.has("hook"): o["Drags a shield down"] = "at the second blow"
+		if A.has("crush"): o["Wears a guard down"] = "in %d blows" % ceili(100.0 / A.crush)
+		if A.has("back"): o["From behind"] = "x %s" % _n(A.back)
 		if A.get("open", 1.5) > 1.5: o["On one who stands open"] = "x %s" % _n(A.open)
 	if k in Arms.TWO: o["Takes"] = "both hands"
-	if it in ["arrow", "flintArrow"]:
+	if it in Goods.ARROWS:
 		var bow := ""
 		for s: Variant in Play.S.slots: if s and _kind(s.it) == "bow" and (bow == "" or worth(s.it) > worth(bow)): bow = s.it
-		o["Damage from your bow" if bow else "Damage from a bow"] = _n(Fight.BOW.d * float(Play.ITEM[bow].get("pw", 1.0) if bow else 1.0) * (Fight.BOW.flint if it == "flintArrow" else 1.0))
+		o["Damage from your bow" if bow else "Damage from a bow"] = _n(Fight.BOW.d * float(Play.ITEM[bow].get("pw", 1.0) if bow else 1.0) * float(I.arrow.m))
+		if I.arrow.get("pierce"): o["Mail stops of it"] = "little"
 	if I.get("gear") == "shield":
-		o["Stops of a blow"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.shield * 100.0)
+		o["Stops of a blow"] = "%d in 100" % roundi(100.0 - float(I.get("guard", Fight.THROUGH.shield)) * 100.0)
+		if I.get("breath", 1.0) != 1.0: o["Breath to hold it"] = "x %s" % _n(I.breath)
 		o["Bare arms stop"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.bare * 100.0)
 	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
 	if I.has("food"):

@@ -851,6 +851,10 @@ static func cover(pieces: Array) -> void:
 
 ## A single thing that moves: a tree on its way down, a trunk, what he holds.
 func one(n: String, lod := 0) -> MeshInstance3D:
+	if n.contains("+"):      # one laid over another, as the iron round a painted shield
+		var under := one(n.get_slice("+", 0), lod)
+		under.add_child(one(n.get_slice("+", 1), lod))
+		return under
 	var mi := MeshInstance3D.new()
 	mi.mesh = Data.mesh(n, lod)
 	mi.material_override = mats[_kind(n).mat]

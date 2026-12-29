@@ -62,6 +62,35 @@ add('smithHammer', hammer, .4, ground=None)
 def tongs(): return [iron(tube([V(-.23, s * .028, .010), V(-.05, s * .016, .010), V(.02, -s * .004, .010 + .006 * s), V(.09, -s * .018, .010), V(.135, -s * .006, .010)], [.0062, .0070, .0080, .0072, .0060], 7, 16, hx('#6c7076')), 3 + s, None, '#4a4d52', '#7f858b') for s in (-1, 1)] + [peg((.02, 0, .014), Z_, .0075, .010, '#8b9197')]
 add('smithTongs', tongs, .5)
 
+def apples():
+    """three red apples off an old tree, no two alike, a leaf on one"""
+    L = []
+    for i, (x, y, z, r, tl) in enumerate(((-.036, .008, .030, .036, .25), (.040, -.004, .029, .034, -.4), (.004, -.050, .026, .031, .5))):
+        P = [(.0005, -r * .78), (r * .30, -r * .86), (r * .72, -r * .62), (r * .98, -r * .05), (r * .94, r * .42), (r * .60, r * .80), (r * .28, r * .82), (r * .06, r * .62), (.0005, r * .58)]; q = lathe([(a, b) for a, b in P[::-1]] if False else P, 16, '#a92f24'); q.normals()
+        if (q.n * q.p).sum(1).mean() < 0: q.f = q.f[:, ::-1]; q.normals()
+        n = noise(q.p[:, 0] * 50 + i * 5, q.p[:, 1] * 50, q.p[:, 2] * 18); sun = ss(-.4, .8, (q.p @ unit(np.array([.6, -.5, .5]))) / r); q.c = np.clip(lerp(hx('#c9a83e'), lerp(hx('#c0392a'), hx('#8a211e'), n[:, None]), np.clip(.35 + sun * .9 + (n - .5) * .5, 0, 1)[:, None]), 0, 1); q.c = lerp(q.c, hx('#8a7a3a'), ss(r * .30, r * .08, np.hypot(q.p[:, 0], q.p[:, 1]))[:, None] * .8)
+        st = tube([V(0, 0, r * .55), V(.002, .001, r * .95), V(.007, .002, r * 1.30)], [.0020, .0016, .0022], 5, 4, hx('#4d3626')); M = rot(tl, tl * .6, i * 2.0); g = [q, st]
+        if i == 0: g.append(sheet(np.array([[V(.004 + u * .034, (v - .5) * .020 * math.sin(math.pi * min(1, u * .9 + .08)), r * 1.12 + .010 * u - .012 * u * u + .004 * abs(v - .5)) for v in (0, .5, 1)] for u in np.linspace(0, 1, 6)]), hx('#6f8a38') * np.ones((6, 3, 1)), .0008))
+        for k in g: k.p = k.p @ M.T + V(x, y, z); k.normals(); L.append(k)
+    return L
+add('apple', apples, .4)
+def keys():
+    """the house's keys on an iron ring: long shanks, broad bits with their teeth cut in, a scrap of the red band she wore them by"""
+    L = [iron(tube([V(math.cos(a) * .040, math.sin(a) * .040, .008) for a in np.linspace(0, TAU, 25)], [.0036], 7, 34, hx('#6c7076')), 2, None, '#4a4d52', '#868c92')]
+    for i, (a, ln, br) in enumerate(((-1.95, .125, 3), (-1.45, .150, 2), (-.95, .112, 4))):
+        g = [tube([V(0, 0, 0), V(ln, 0, 0)], [.0044, .0038], 7, 4, hx('#6c7076'), cap=True), tube([V(math.cos(t) * .0115 - .010, math.sin(t) * .0115, 0) for t in np.linspace(0, TAU, 15)], [.0030], 6, 18, hx('#6c7076'))]
+        for k in range(br): g.append(board((ln - .006 - k * .013, .003, 0), (ln - .006 - k * .013, .030 - .004 * (k % 2), 0), .0075, .0040, (0, 0, 1), '#6c7076', 3 + k, 2, wear=0))
+        g.append(board((ln - .006 - (br - 1) * .013, .0045, 0), (ln - .002, .0045, 0), .006, .0040, (0, 0, 1), '#6c7076', 9, 2, wear=0)); q = join([iron(k_, i, lambda p: ss(ln * .7, ln, p[:, 0]) * .5, '#4a4d52', '#868c92') for k_ in g]); q.p = q.p @ rot(0, 0, a).T + V(math.cos(a) * .042, math.sin(a) * .042, .008 + .007 * (i % 2)); q.normals(); L.append(q)
+    return L + [cord([V(.028, .026, .010), V(.052, .044, .013), V(.076, .036, .006), V(.098, .050, .005)], .0052, '#a13a2c'), cord([V(.030, .030, .012), V(.044, .062, .010), V(.066, .078, .005)], .0046, '#8d3226')]
+add('thorgunnaKeys', keys, .5)
+def bell():
+    """a small church bell as the south's priests ring it by hand: forged of iron sheet, folded and riveted, washed with copper; a loop to hold it by"""
+    P = [(.079, 0), (.074, .012), (.068, .05), (.061, .10), (.053, .135), (.036, .152), (.0005, .156)]; q = lathe(P, 24, '#a5764a', sq=(1, .74)); q.normals(); p = q.p; g = fbm(p[:, 0] * 24, p[:, 1] * 24, p[:, 2] * 24); q.c = np.clip(lerp(hx('#7b5a3a'), hx('#c79a5a'), ss(.32, .66, g)[:, None]), 0, 1); q.c = lerp(q.c, hx('#5c6f5a'), (ss(.60, .70, noise(p[:, 0] * 40 + 4, p[:, 1] * 40, p[:, 2] * 30)) * .55)[:, None]); q.c = lerp(q.c, hx('#e0bd80'), (ss(.012, 0, p[:, 2]) * .8)[:, None])
+    inn = Skin(q.p * V(.93, .93, .96), q.f[:, ::-1]); inn.normals(); inn.c = np.tile(hx('#4a3a2c'), (len(q.p), 1)); L = [q, inn]
+    for s in (-1, 1): L += [board((s * .078, 0, .008), (s * .056, 0, .132), .016, .005, (0, 1, 0), '#8f6a42', 5, 4, wear=0)] + [peg((s * (.079 - .021 * k / 3), -.004, .018 + k * .034), (0, -1, 0), .0042, .003, '#d2a766') for k in range(4)]
+    L += [tube([V(-.024, 0, .148), V(-.027, 0, .176), V(-.014, 0, .200), V(.014, 0, .200), V(.027, 0, .176), V(.024, 0, .148)], [.0058], 7, 18, hx('#6b5b4c')), tube([V(0, 0, .14), V(.004, 0, .05), V(.010, 0, .004)], [.004, .005, .011], 7, 6, hx('#55585c'), cap=True)]; return L
+add('bell', bell, .4)
+
 # ---------------------------------------------------------------- what he builds
 def ring_of(n, rx, ry, z, r, seed, cc=STONES, gap=None, lean=0.):
     R = np.random.RandomState(seed); L = []
@@ -86,7 +115,7 @@ def anvil():
     """a block of iron with one horn, let into a stump bound with iron; his hammer and tongs lie on it"""
     L = trunk('oak', (0, 0, 0), (0, 0, .56), .245, .232, 44, 44, 9) + [iron(lathe([(.246, z), (.254, z + .004), (.253, z + .036), (.244, z + .040)], 28, '#6c7076'), 3) for z in (.44,)]
     f = Field((-.30, -.12, -.02), (.34, .12, .26), .0085); f.box((0, 0, .03), (.085, .070, .035), rd=.010); f.box((0, 0, .090), (.058, .047, .052), rd=.010, k=.02); f.box((-.015, 0, .168), (.145, .062, .046), rd=.006, k=.02); f.limb((.11, 0, .172), (.31, 0, .196), .050, .010, .02); f.d = np.maximum(f.d, f.grid()[3] - .212).astype(F); s = iron(f.mesh(1700), 8, lambda p: ss(.200, .212, p[:, 2]) * .75, '#4a4d52', '#7f858b', 16); s.p = s.p + V(0, 0, .555); s.normals(); L.append(s)
-    h = join(hammer()); M = rot(0, math.pi / 2, 0) @ rot(0, 0, math.pi / 2); h.p = h.p @ M.T @ rot(0, 0, 2.2).T + V(-.05, .03, .789); h.normals(); t = join(tongs()); t.p = t.p @ rot(0, 0, -.35).T + V(-.10, -.165, .565); t.normals(); return L + [t] if False else L + [h]
+    h = join(hammer()); M = rot(0, math.pi / 2, 0) @ rot(0, 0, math.pi / 2); h.p = h.p @ M.T @ rot(0, 0, 2.2).T ; c_ = h.p[h.p[:, 0].argsort()].mean(0) * 0 + (V(0, 0, .290) @ M.T @ rot(0, 0, 2.2).T); h.p = h.p - c_ + V(-.06, .004, .7865); h.normals(); t = join(tongs()); t.p = t.p @ rot(0, 0, -.35).T + V(-.10, -.165, .565); t.normals(); return L + [t] if False else L + [h]
 add('anvil', anvil, .22, .03)
 def hearthsmith():
     """a raised hearth of stones filled with sand, coals in a hollow, a low wall behind it and the bellows at its side: two leaves of board with a hide folded between them, on a trestle"""
