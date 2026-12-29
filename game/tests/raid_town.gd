@@ -304,7 +304,7 @@ func breaks() -> void:
 		for i in 60:
 			await secs(0.5)
 			Play.S.hp = 100.0
-			least = mini(least, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and Raid.men.has(q.by) and q.by.here().distance_to(q.at) < 1.6).size())
+			least = mini(least, Raid.line.filter(func(q: Dictionary) -> bool: return q.by != null and Raid.men.has(q.by)).size())
 			if Raid.line_state == "broken": break
 		want(Raid.line_state == "broken" or least <= had - 2, "fire %.0f m behind it draws them away: %s, %d of %d left" % [Vector2(R[0].at.x, R[0].at.z).distance_to(at[0]), Raid.line_state, least, had])
 

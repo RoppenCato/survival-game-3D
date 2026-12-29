@@ -14,6 +14,7 @@ var _left := false
 var _tried := {}
 
 func play() -> void:
+	if main.args.has("whole"): lean = false      # the whole game stepped, not only what a raid is made of
 	if run == 0: rnd.seed = int(main.args.get("seed", "7"))
 	else: await _one()
 	if run >= int(main.args.get("n", "10")): return
@@ -252,6 +253,9 @@ func _burns(d: Dictionary) -> bool:
 	if not await use("Set fire to the gate"): return false
 	await secs(1.0)
 	await _way(WaysIn.by(d, 7.0, 17.0), 1.5)
+	look(d.x, d.z)
+	await until(func() -> bool: return d.off or d.get("burns", 0.0) > 24.0, 60.0)
+	await pic("gate_burns", {"dist": 5.0})
 	await until(func() -> bool: return d.off, 60.0)
 	await secs(2.0)
 	return d.off
@@ -273,6 +277,7 @@ func _straight(to: Vector2, near_: float) -> bool:
 	key(KEY_W, true)
 	while t < 25.0 and dist(to.x, to.y) > near_ and not h().down:
 		look(to.x, to.y)
+		if manner != "bold" and Raid.roused < 0.0 and not h().swim: main.hands.sneak_on = true
 		await step(1)
 		t += F
 	key(KEY_W, false)
