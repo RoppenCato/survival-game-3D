@@ -2,20 +2,22 @@ class_name UiSigns
 extends RefCounted
 ## The signs and names on the map: the places, his boat, his home, what he was told of, his own marks. No name lies over another or over a sign.
 
-const HALO := Color(0.95, 0.89, 0.74, 0.86)
+const HALO := Color(0.96, 0.91, 0.77, 0.90)
+
+const ISLE := Color("5a2a1c")      ## the islands stand in red-brown, as in an old book
 
 static func living() -> Array: return UiChart.living()
 
 static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> void:
 	var taken: Array[Rect2] = []
-	var inside := Rect2(Vector2.ZERO, paper.size)
+	var inside := Rect2(Vector2.ZERO, paper.size).grow(-float(UiLook.spec("wyrm").band))      # within the frame
 	var k := clampf(0.72 + zoom * 0.10, 0.76, 1.15)
 	# his own things and what he was told of come first, and are never left out
 	var tops := []
 	var out := []      # a ! or ? beyond the picture's edge stands on the edge, as on the small map
 	for q in his:
 		var s := paper.spot(Vector2(q.x, q.z))
-		if q.has("w") and not inside.grow(-14.0).has_point(s):
+		if q.has("w") and not inside.grow(-4.0).has_point(s):
 			var m := inside.get_center()
 			var half := inside.size / 2.0 - Vector2(38, 40)
 			var e := m + (s - m) * minf(half.x / maxf(1.0, absf(s.x - m.x)), half.y / maxf(1.0, absf(s.y - m.y)))
@@ -44,17 +46,17 @@ static func draw(c: Control, paper: UiChart.Paper, his: Array, zoom: float) -> v
 		shown.append([p, r])
 	shown.sort_custom(func(a, b): return a[0].rank > b[0].rank)
 	for q in shown:
-		if q[0].name and (q[0].rank >= 3 or zoom > 0.62): _name(c, q[0].name, q[1], int((21 if q[0].rank >= 3 else 18) * clampf(0.86 + zoom * 0.06, 0.88, 1.12)), taken, inside)
+		if q[0].name and (q[0].rank >= 3 or zoom > 0.62): _name(c, q[0].name, q[1], int((27 if q[0].rank >= 3 else 22) * clampf(0.80 + zoom * 0.10, 0.84, 1.10)), taken, inside)
 	for t in tops:
 		var q: Dictionary = t[0]
 		if q.has("pin"): UiLook.put(c, "mark_" + q.pin, t[1], 0.9)
 		elif q.has("w"): UiLook.write(c, q.w, t[1] + Vector2(0, 11), 36, Color("b8402c") if q.get("clue") else Color("e0a02c"), UiLook.bold, 0.5, 3.4, Color("fbf0d2") if q.get("clue") else Color("2a180c"))
 		elif q.has("ware"):
 			shop(c, q.ware, t[1], 14.0)
-			_name(c, q.name, t[2], 17, taken, inside)
+			_name(c, q.name, t[2], 19, taken, inside)
 		else:
 			UiLook.put(c, "sign_" + q.pic, t[1] - Vector2(0, t[2].size.y * 0.3), k)
-			if q.name: _name(c, q.name, t[2], 19, taken, inside)
+			if q.name: _name(c, q.name, t[2], 23, taken, inside)
 	for o in out:
 		var d: Vector2 = o[2]
 		var ink := Color("fbf0d2") if o[0].get("clue") else Color("2a180c")
@@ -81,7 +83,7 @@ static func _name(c: Control, words: String, r: Rect2, big: int, taken: Array[Re
 		var b := Rect2(at, Vector2(w, h))
 		if not inside.encloses(b) or taken.any(func(o): return o.intersects(b)): continue
 		taken.append(b.grow(1.0))
-		UiLook.write(c, words, Vector2(at.x, at.y + h * 0.80), big, Color("2e2015"), UiLook.medium, 0.0, 3.2, HALO)
+		UiLook.write(c, words, Vector2(at.x, at.y + h * 0.80), big, Color("2e2015"), UiLook.medium, 0.0, 3.8, HALO)
 		return
 
 ## The islands' names over the land, in the map's spaced capitals, and the realm's own when all of it is seen.
@@ -92,12 +94,14 @@ static func _isles(c: Control, paper: UiChart.Paper, zoom: float, taken: Array[R
 			if q.name == "" or not UiChart.seen(q.x, q.z): continue
 			if UiChart.places.any(func(p): return p.name == q.name): continue
 			var words: String = q.name.to_upper()
-			var big := int(17 + 5 * smoothstep(0.4, 1.6, zoom))
-			var w := UiLook.spaced_width(words, big, 3.0, UiLook.bold)
-			for f in [0.0, 0.5, -0.5, 1.25, -1.25]:
+			var big := int(20 + 8 * smoothstep(0.4, 1.6, zoom))
+			var gap := big * 0.16
+			var w := UiLook.spaced_width(words, big, gap, UiLook.bold)
+			for f in [0.0, 0.5, -0.5, 1.25, -1.25] if q.r * zoom > w * 0.55 else [1.15, -1.15, 1.5, 0.0]:      # on it if it is large enough, else under it
 				var s := paper.spot(Vector2(q.x, q.z + q.r * f))
 				var b := Rect2(s - Vector2(w / 2.0, big * 0.7), Vector2(w, big))
 				if not inside.encloses(b) or taken.any(func(o): return o.intersects(b)): continue
 				taken.append(b)
-				UiLook.spaced(c, words, s, big, 3.0, Color(UiLook.INK, 0.85 * a), UiLook.bold, 3.0, Color(HALO, 0.6 * a))
+				UiLook.spaced(c, words, s, big, gap, HALO, UiLook.bold, 3.6, HALO, 0.80 * a)
+				UiLook.spaced(c, words, s, big, gap, Color(ISLE, a), UiLook.bold)
 				break

@@ -25,9 +25,9 @@ var _mark := "flag"
 var _frame: UiSlate
 var _over: UiSlate
 var _heads: UiSlate
+var _edge: UiSlate
 var _marks: Array[Button] = []
 var _rose: Button
-var _fade := 1.0
 var _first := true
 var _under := false                  ## it is the cave's map, not the islands'
 var _realm: UiRealm                  ## all the waters at once, when he has drawn it out past the edge
@@ -51,6 +51,7 @@ func build() -> void:
 		b.toggle_mode = true
 		b.set_meta("m", m)
 		_marks.append(b)
+	_edge = UiSlate.on(paper, _paint_edge)
 	_rose = button(self, "", func(): _to = UiChart.here(), "Bare")
 	_heads = UiSlate.on(self, _paint_heads)
 	_press_marks()
@@ -68,7 +69,7 @@ func _lay_out() -> void:
 	for i in _marks.size():
 		_marks[i].position = Vector2(roundf(size.x / 2.0 - w / 2.0 + i * 50.0), r.end.y + 9.0)
 		_marks[i].size = Vector2(44, 44)
-	_rose.position = Vector2(r.end.x - 158.0, r.position.y + 16.0)
+	_rose.position = Vector2(r.end.x - 176.0, r.position.y + 36.0)
 	_rose.size = Vector2(130, 140)
 
 func enter(_id: Variant) -> void:
@@ -83,20 +84,16 @@ func enter(_id: Variant) -> void:
 	_want = zoom
 	_to = null
 	_drag = false
-	_fade = 0.0
 	_whole(false)
 	UiChart.anew()
 	_aim()
-
-func leave() -> void:
-	UiChart.looked()
-	paper.set_both("fade", 1.0)
 
 ## All the waters he knows of, or the one he is in.
 func _whole(on: bool) -> void:
 	if _all == on: return
 	_all = on
 	_realm.visible = on
+	paper.clear(on)
 	_over.visible = not on
 	if on: _realm.open(paper.size)
 	_rose.visible = not on and not _under
@@ -108,9 +105,6 @@ func _least() -> float:
 	return minf(paper.size.x / (REACH.x * 2.0), paper.size.y / (REACH.y * 2.0))
 
 func step(dt: float) -> void:
-	if _fade < 1.0 and _in >= 1.0:
-		_fade = minf(1.0, _fade + dt / 1.6)
-		paper.set_both("fade", smoothstep(0.0, 1.0, _fade))
 	if absf(zoom - _want) > 0.0005 * _want:
 		zoom = exp(lerpf(log(zoom), log(_want), 1.0 - exp(-13.0 * dt)))
 		if _to == null: mid = _hold - (_hold_at - paper.size / 2.0) / zoom
@@ -175,6 +169,27 @@ func _paint_frame(c: Control) -> void:
 	var r := Rect2(EDGE, EDGE - 6.0, size.x - EDGE * 2.0, size.y - EDGE * 2.0 + 6.0)
 	UiLook.board(c, r)
 	UiLook.shade_on(c.get_canvas_item(), Rect2(paper.position, paper.size))
+
+## The paper's edge: the World Serpent round all there is, with his tail in his mouth at the foot of it. As many windings go along a side as there is room for.
+func _paint_edge(c: Control) -> void:
+	var t := UiLook.pic("wyrm")
+	var s := UiLook.spec("wyrm")
+	var a: float = s.slice
+	var b: float = s.band
+	var w: float = s.w
+	var two: float = s.wind * 2.0
+	var r := paper.size
+	for q in [[0.0, 0.0, 0.0, 0.0], [r.x - a, 0.0, w - a, 0.0], [0.0, r.y - a, 0.0, w - a], [r.x - a, r.y - a, w - a, w - a]]: c.draw_texture_rect_region(t, Rect2(q[0], q[1], a, a), Rect2(q[2], q[3], a, a) )
+	for i in 2:      # along the head and the foot, and along the sides
+		var long := r[i] - a * 2.0
+		var n := maxi(1, roundi(long / two))
+		for k in n:
+			for far in 2:
+				var at := Rect2(a + long * k / n, (r.y - b) * far, long / n, b) if i == 0 else Rect2((r.x - b) * far, a + long * k / n, b, long / n)
+				c.draw_texture_rect_region(t, at, Rect2(a, (w - b) * far, two, b) if i == 0 else Rect2((w - b) * far, a, b, two))
+		if i == 0:
+			var m := UiLook.measure("wyrm_head")
+			UiLook.lay(c, "wyrm_head", Rect2(a + long * (n / 2) / n, r.y - b / 2.0 - m.y / 2.0, long / n, m.y))
 
 func _paint_heads(c: Control) -> void:
 	var r := Rect2(paper.position, paper.size)

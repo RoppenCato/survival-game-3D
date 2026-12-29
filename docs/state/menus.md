@@ -55,8 +55,16 @@
 - **The arena's board** (`arena.gd`, "The arena" on the start screen; Robin, 2026-12-28): who stands against him as pictures (left adds, right takes away, eight at most), sets, his weapons and clothes, how hard, how many strike at once, whether he
   can fall. `combat.md`, "Trying it".
   The weapons lie in heaps by kind (`UiArena.HEAPS`; a new one goes there too, else it lies in a heap of its own behind the rest); the pointer on one tells its numbers. One without a picture of its own shows that of the shape that stands in for it, with its name over it.
-- **Map** (M, `chart.gd`, `map.gd`, `signs.gd`): the land's own heights drawn once into sheets on the graphics card, then painted by `map.gdshader`; trees, stones and houses are one MultiMesh. Fog in squares of 10 m, in the save as
-  text. Wheel, drag, right button sets or takes a mark of ten kinds. **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow.
+- **Map** (M, `chart.gd`, `map.gd`, `signs.gd`; made finer 2026-12-29 out of Robin's reports: "it can look much finer", and it opened far too slowly): the land's own heights are drawn once into sheets on the graphics card (`sheet`, `ground`, `offing`,
+  and `relief`: how the light falls from the north-west over small slopes and wide ones), then painted each frame by `ui/shader/map.gdshader`: meadows in washes with the dried edge of the brush, a dark floor under the woods, fells hatched down the slope,
+  a sea that goes from green shallows to deep blue, with pen-drawn waves and the engraver's lines along the coast. Fog in squares of 10 m, in the save as text. Wheel, drag, right button sets or takes a mark of ten kinds.
+  **It stands whole in the first frame, on every opening** (Robin): nothing is uncovered anew any more; `bot=map_open` steps through three openings frame by frame and wants it so.
+  **Every tree stands where it stands in the world** (`UiChart.marks`): in five steps, `FEW`, the farther off one looks the fewer; houses, churches, a keep and towers grow a little as one comes nearer; a town's walls (`walls`, `wall.gdshader`) run as its own pieces run.
+  **In the open sea** serpent, whale, porpoises and a tusked fish are drawn (`beasts`), only where he has seen the sea and never near a shore: ornament, no hint of anything (mine). **Round the paper** goes the World Serpent with his tail in his mouth (`_paint_edge`, mine).
+  Islands are named in red-brown capitals, villages in dark ink. Its pictures are drawn by `node tools/ui/chart.js` (`glyphs`, `deeps`, `wyrm`, `wyrm_head`, `chart.json`).
+  **The seasons:** winter's paper is snowed, the sea ice, trees bare or snowed; in autumn the leaf trees are yellow. No snow lies on the tops of the south.
+  Pictures of it anywhere: `W=3440 H=1440 sh tools/run.sh bot=map_looks views="isle:0,0,3.4;all:470,-45,0.1" out=C:/folder [season=winter] [water=south] [some=1] [cave=1] [realm=1] [price=1]`. It costs the card about 2 ms while it is open; the small map nothing one can measure.
+- **All the waters** (`realm.gd`, drawn out past the edge): each water small, in the same paint, on the same paper.
 - **Under the mountain** (`Cave.inside()`): both maps show the cave's own ways as far as he has walked and seen them, the rest dark rock, and no mark but the way out; no marks of his own are set there.
   Kept in the save behind the map's own text (`Play.S.fog`, after a `|`). The floor comes from `Cave.chart()`.
 - **Minimap** (`mini.gd`): the same paint. It turns with him or stands still with north up (Robin, 2026-12-28: "an options in Options to choose if the minimap turns or is static"): the settings have a page of their own for it, **Minimap**
