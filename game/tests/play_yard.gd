@@ -1,0 +1,235 @@
+extends RefCounted
+## The yard and the ships, to look at:   do yard build:<ship>[:pier]   the yard's place, the steps, the launch      do yard board:<ship>   its board
+##                                       do yard sail:<ship>:<crew>    the helm, her wake from the shore, her deck  do yard deck:<ship>    he walks about in her
+func run(s: Node, what: String) -> void:
+	var m := Main.it
+	var a := what.split(":")
+	var kind: String = a[1] if a.size() > 1 else "karve"
+	var pier: bool = a.size() > 2 and a[2] == "pier"
+	Play.S.q = "done"
+	Ch1.c().sailed = 1
+	for k in ["l_ship", "l_sail", "rivet"]: Play.S.held[k] = 1
+	var y: Build.Piece = place(kind, pier)
+	if y == null:
+		print("NO PLACE for ", what)
+		return
+	match a[0]:
+		"build": await build(s, m, y, kind)
+		"board": await board(s, m, y, kind)
+		"cost", "night", "fits": await still(s, m, y, kind, int(a[2]) if a.size() > 2 and a[2].is_valid_int() else 0, a[0])
+		"sail", "deck": await sail(s, m, y, kind, int(a[2]) if a.size() > 2 and a[2].is_valid_int() else 0, a[0] == "deck")
+
+## A shore with room for such a ship, a slip on it, or a pier out from it with the yard on its end.
+static func place(kind: String, pier := false, from := 1.6) -> Build.Piece:
+	for i in 200:
+		for r in range(60, 300, 4):
+			var x := 378.0 + sin(from + i * 0.031) * r
+			var z := 107.0 + cos(from + i * 0.031) * r
+			var c := Land.coast(x, z)
+			if c < 4.5 or c > 10.0 or Ship.refuse({"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}) != "": continue
+			var g := {"k": "slip", "x": x, "z": z, "y": 0.0, "a": 0.0}
+			Ship.settle(g)
+			if not pier:
+				if Shipyard.no_room(g, kind) == "": return Build.place("slip", g.x, g.y, g.z, g.a)
+				continue
+			var o := Vector2(sin(g.a), cos(g.a))
+			var first := -1
+			for d in range(0, 44, 2):
+				var q: Vector2 = Vector2(g.x, g.z) + o * d
+				if Land.height(q.x, q.y) > 0.35: continue
+				if first < 0: first = d
+				var k := {"k": "yardP", "x": q.x, "z": q.y, "a": g.a, "y": 0.72}
+				if Shipyard.refuse(k) != "" or Shipyard.no_room(k, kind) != "": continue
+				for e in range(first, d, 2): Build.place("pier", g.x + o.x * e, 0.72, g.z + o.y * e, g.a)
+				return Build.place("yardP", q.x, 0.72, q.y, g.a)
+	return null
+
+func eye(at: Vector3, to: Vector3) -> void:
+	Main.it.free_eye = true
+	Main.it.cam.look_at_from_position(at, to)
+
+func stand(m: Main, p: Vector3, to: Vector3) -> void:
+	m.hero.p = Vector3(p.x, m.hero.floor_at(p.x, p.z, p.y + 2.0), p.z)
+	m.hero.yaw = atan2(to.x - p.x, to.z - p.z)
+	m.view.yaw = m.hero.yaw
+
+func build(s: Node, m: Main, y: Build.Piece, kind: String) -> void:
+	var r := Shipyard.choose(y, kind)
+	var T := Shipyard.pose(y, kind)
+	var M := Keels.marks(kind)
+	var L: float = M.L
+	print("%s at %s, coast %.1f, room: '%s', pitch %.2f" % [kind, [y.x, y.z], Land.coast(y.x, y.z), Shipyard.no_room(y, kind), T.basis.get_euler().x])
+	var side := T * Vector3(-(M.B * 0.5 + 0.9), 0, -L * 0.1)
+	if Shipyard.by_pier(y): side = Vector3(y.x + sin(y.a) * 0.9, y.y, y.z + cos(y.a) * 0.9)
+	stand(m, side, T.origin)
+	var e := T * Vector3(-L * 0.55 - 3.0, 0, L * 0.45) if not Shipyard.by_pier(y) else T * Vector3(L * 0.5 + 2.0, 0, L * 0.4)
+	e.y = maxf(1.2, Land.height(e.x, e.z)) + 1.6 + L * 0.12
+	await s.wait(20)
+	eye(e, T.origin + Vector3(0, M.D * 0.4, 0))
+	await s.wait(20)
+	await s.act("snap", "yard_%s_0" % kind, "")
+	for i in 7:
+		var c := Shipyard.cost(r, i)
+		for k: String in c: Play.give(k, int(c[k]), true)
+		var w = Play.what()
+		if i < 2: print("E says: ", w.label if w else null)
+		Shipyard.build(y)
+		await s.wait(60)
+		if i in [1, 3, 5]: await s.act("snap", "yard_%s_%d" % [kind, i + 1], "")
+		var n := 0
+		while int(r.laid) <= i and n < 400:
+			await s.wait(1)
+			n += 1
+		if n >= 400: print("STUCK at step ", i, " ", Shipyard.it._job)
+	for i in 5:
+		if Shipyard.it._going.is_empty(): break
+		await s.act("snap", "yard_%s_l%d" % [kind, i], "")
+		await s.wait(38)
+	await s.wait(60)
+	var b := Ship.at()
+	if b == null: print("NOT AFLOAT")
+	else:
+		print("floats at %.0f, %.0f, deep %.2f, y %.2f, aground %.3f, name %s" % [b.x, b.z, -Land.height(b.x, b.z), b.y, b.on, b.rec.name])
+		eye(Vector3(b.x, 2.2, b.z) + Vector3(sin(b.yaw + 0.8), 0.12, cos(b.yaw + 0.8)) * L * 1.25, Vector3(b.x, 1.6, b.z))
+		await s.wait(10)
+		await s.act("snap", "yard_%s_8" % kind, "")
+	m.free_eye = false
+
+func board(s: Node, m: Main, y: Build.Piece, kind: String) -> void:
+	var d := Shipyard.desk(y)
+	stand(m, d + Vector3(cos(y.a), 0, -sin(y.a)) * -1.4, d)
+	for k in ["timber", "wood", "rope", "sailcloth", "leather"]: Play.give(k, 7, true)
+	await s.wait(20)
+	var w = Play.what()
+	print("E says: ", w.label if w else null)
+	UI.open("ship", y.id)
+	var P: UiShip = UI.it.panels.ship
+	await s.wait(60)
+	P._keep("kind", kind)
+	await s.wait(70)
+	await s.act("snap", "board_%s_0" % kind, "")
+	P._keep("sail_a", "bone")
+	P._keep("rail", "shields")
+	P._over = ["fit", "voyager"]
+	P._show()
+	await s.wait(20)
+	await s.act("snap", "board_%s_1" % kind, "")
+	UI.shut()
+
+## She lies off his shore with so many in her: what she costs the card and the processor, how she looks of a night, or in each of her fittings.
+func still(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, what: String) -> void:
+	var r := Fleet.add(kind)
+	r.laid = Keels.DONE
+	r.merge(Shipyard.berth(y, kind), true)
+	var c := Ship.it._out(r)
+	Ship.hand(c)
+	var F: Array = Crew.folk(crew, Ship.it) if crew else []
+	for f: Fig in F: f.visible = false
+	Ship.crew(F)
+	var L: float = c.M.L
+	stand(m, Vector3(y.x, 0, y.z), Vector3(c.x, 0, c.z))
+	if what == "night": Play.S.day.t = 22.6
+	await s.wait(20)
+	var out := Vector3(sin(c.yaw + 0.8), 0, cos(c.yaw + 0.8))
+	if what == "night":
+		Ship.board(c)
+		await s.wait(200)
+		await s.act("snap", "night_%s_0" % kind, "")
+		eye(Vector3(c.x, 2.6, c.z) - Vector3(sin(c.yaw - 0.7), 0, cos(c.yaw - 0.7)) * L * 0.95, Vector3(c.x, 1.0, c.z))
+		await s.wait(30)
+		await s.act("snap", "night_%s_1" % kind, "")
+		return
+	if what == "fits":
+		for k: String in ["raider", "cargo", "voyager"]:
+			r.fit = k
+			Ship.fitted(c)
+			if k == "cargo": Ship.hold(["barrel", "crate", "sack", "barrel", "sack"])
+			eye(Vector3(c.x, 5.5, c.z) + out * L * 0.62, Vector3(c.x, 0.6, c.z))
+			await s.wait(30)
+			await s.act("snap", "fit_%s_%s" % [kind, k], "")
+		return
+	eye(Vector3(c.x, 3.2, c.z) + out * L * 0.9, Vector3(c.x, 1.0, c.z))
+	var id := s.get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(id, true)
+	var got := []
+	for round_ in 6:
+		var shown := round_ % 2 == 0
+		Ship.it.visible = shown
+		var g := 0.0
+		for i in 70:
+			await s.get_tree().process_frame
+			if i >= 20: g += RenderingServer.viewport_get_measured_render_time_gpu(id)
+		got.append(g / 50.0)
+	var t0 := Time.get_ticks_usec()
+	for i in 60: Ship.tick(0.016)
+	var t := (Time.get_ticks_usec() - t0) / 60.0
+	print("COST %s, %d aboard: %.2f ms with her, %.2f without: %.2f ms of the card; %.2f ms of the processor" % [kind, c.hands.men.size(), (got[2] + got[4]) / 2.0, (got[3] + got[5]) / 2.0, (got[2] + got[4] - got[3] - got[5]) / 2.0, t / 1000.0])
+
+func sail(s: Node, m: Main, y: Build.Piece, kind: String, crew: int, walks: bool) -> void:
+	var r := Fleet.add(kind)
+	r.laid = Keels.DONE
+	r.merge(Shipyard.berth(y, kind), true)
+	var c := Ship.it._out(r)
+	Ship.hand(c)
+	var L: float = c.M.L
+	stand(m, Vector3(y.x + sin(y.a) * 4.0, 0, y.z + cos(y.a) * 4.0), Vector3(c.x, 0, c.z))
+	if crew:
+		var F := Crew.folk(crew, m)
+		for f: Fig in F: f.visible = false
+		Ship.crew(F)
+	await s.wait(20)
+	m.free_eye = false
+	Ship.board(c)
+	var n := 0
+	while (Hull.leaping() or n < 10) and n < 600:
+		await s.wait(1)
+		n += 1
+	print("at the helm after %d frames, hands %d of %d" % [n, c.men(), c.oars()])
+	await s.wait(40)
+	await s.act("snap", "sail_%s_0" % kind, "")
+	if walks:
+		Main.it.hands.jump = true
+		await s.wait(5)
+		print("let go: aboard %d, on deck %s" % [Play.S.aboard, Ship.on_deck()])
+		m.view.yaw = c.yaw
+		m.hands.k.w = 1.0
+		for i in 12:
+			await s.wait(int(L * 2.2))
+			var q := c.inv() * (m.hero.p as Vector3)
+			if i < 9: print("  %.2f along, %.2f across, feet %.2f over her deck %.2f, on deck %s, swims %s" % [q.z, q.x, q.y, Ship.boards(c, q.x, q.z), Ship.on_deck(), m.hero.swim])
+			if i in [1, 4]: await s.act("snap", "deck_%s_%d" % [kind, i], "")
+		m.hands.k.w = 0.0
+		await s.wait(30)
+		await s.act("snap", "deck_%s_9" % kind, "")
+		return
+	# out where there is room, and the wind behind her
+	var W: Vector2 = Sky3.now.get("blow", Vector2(0.80, 0.35))
+	var best := Vector3(0, 0, -1e9)
+	for x in range(-900, 1500, 40):
+		for z in range(-900, 1200, 40):
+			var q := Vector2(x, z)
+			var open := 1e9
+			for d in [0.0, 60.0, 120.0, 180.0]: open = minf(open, -Land.coast(x + W.normalized().x * d, z + W.normalized().y * d))
+			if open < 100.0 and open > best.z: best = Vector3(x, z, open)
+	Ship.set_at(c, best.x, best.y, atan2(W.x, W.y) + 0.6)
+	print("coast %.0f, wind %s" % [Land.coast(c.x, c.z), W])
+	await s.wait(20)
+	var top := 0.0
+	for step in 3:
+		Ship.trim(1)
+		await s.wait(330)
+		top = maxf(top, c.v)
+		print("%s: sail %d oars %s makes %.1f, hung %.2f heel %.3f roll %.3f" % [kind, c.sail, c.rows, c.v, c.hung, c.heel, c.r])
+		await s.act("snap", "sail_%s_%d" % [kind, step + 1], "")
+	eye(Vector3(c.x, 7.0, c.z) - Vector3(sin(c.yaw - 0.45), 0.0, cos(c.yaw - 0.45)) * L * 1.5, Vector3(c.x, 1.0, c.z))
+	await s.wait(1)
+	await s.act("snap", "sail_%s_4" % kind, "")
+	m.free_eye = false
+	m.hands.k.a = 1.0
+	var from := c.yaw
+	await s.wait(120)
+	print("turned %.0f degrees in two seconds" % rad_to_deg(absf(angle_difference(from, c.yaw))))
+	m.hands.k.a = 0.0
+	eye(Vector3(c.x, 3.0, c.z) + Vector3(sin(c.yaw + 0.9), 0.0, cos(c.yaw + 0.9)) * L * 1.3, Vector3(c.x, 2.0, c.z))
+	await s.wait(2)
+	await s.act("snap", "sail_%s_5" % kind, "")

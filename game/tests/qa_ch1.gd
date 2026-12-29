@@ -160,26 +160,20 @@ func _to_keel() -> void:
 		if found: break
 	if not want(found, "a beach for the slip at %.0f, %.0f" % [g.x, g.z]): return
 	Build.place("slip", g.x, g.y, g.z, g.a)
-	Ship.it._show()
-	await tp(g.x + cos(g.a) * 1.8, g.z - sin(g.a) * 1.8, g.x, g.z)
+	Shipyard.choose(Shipyard.yards()[0], "karve")
+	await tp(g.x + cos(g.a) * 2.2, g.z - sin(g.a) * 2.2, g.x, g.z)
 	say("by the slip: " + label())
 	var was := bag()
 	tap(KEY_E)
 	await secs(1.0)
-	say("left in the middle of the knocks: %s, was %s, stage %d" % [bag(), was, Ship.stage()])
-	want(bag() == was or Ship.stage() == 1, "paid for a stage he has not got, if he leaves now")
+	var hers: Dictionary = Fleet.list()[0]
+	say("left in the middle of the knocks: %s, was %s, step %d" % [bag(), was, hers.laid])
+	want(bag() == was or int(hers.laid) == 1, "paid for a step he has not got, if he leaves now")
 
 func _to_floats() -> void:
-	var s = Ship._slip()
-	await tp(s.x + cos(s.a) * 1.8, s.z - sin(s.a) * 1.8, s.x, s.z)
-	for i in 3:
-		if Ship.stage() >= 3: break
-		if Ship.stage() == 0: _give({"timber": 18, "wood": 30, "rope": 6, "sailcloth": 6, "salt": 8, "fish": 10})
-		say("stage %d: %s" % [Ship.stage(), label()])
-		var n := Ship.stage()
-		tap(KEY_E)
-		await until(func(): return Ship.stage() > n and UI.fading == null, 8.0)
-		await secs(1.5)
+	want(Fleet.list().size() == 1, "the keel he had chosen is still his: %s" % [Fleet.list()])
+	_give({"timber": 18, "wood": 30, "rope": 6, "sailcloth": 6, "salt": 8, "fish": 10, "leather": 4})
+	await shipwright()
 	want(Ship.stage() == 3 and Ship.at() != null, "she floats")
 	await secs(1.0)
 
