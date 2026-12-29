@@ -33,13 +33,15 @@ Whole: about 64 s in the village to the feast, 34 s to the choice at his own alt
   sky as they stand to the eye when it comes: real ones near by are mostly over one's head, and there a path in the world is a knot. The trunk goes down 300 steps, wanders in five sizes (`WANDER`), never more than 49 degrees from straight down; a
   fork leaves at 20 to 42 degrees, goes down and out, ends before it meets another, dies out thin (`bolt_look rule` counts all this over forty). Its core is as thick as an arm (20 cm at the ground for the great one, half in the sky), round it a violet light
   and a wide faint one in the air, both falling off to nothing.
-  **Its time:** 0.11 s a faint leader; 0.085 s at full light, the strongest thing in the picture; two or three weaker beats without the forks, never dark between them; at 0.5 s it is over, and for half a second all is darker than before (`Bolt.dim`).
+  **Its time:** 0.11 s a faint leader; 0.085 s at full light, the strongest thing in the picture; two or three weaker beats without the forks, never dark between them; at 0.5 s it is over, and for half a second all is darker than before (`Bolt.dim`). The old channel glows out in uneven lumps, each at its own pace.
   While it stands it is the land's light, from its own side, with sharp shadows. Sparks fly in arcs, bounce and lie glowing (`bolt_sparks.gdshader`). The flash is never a white screen.
 - **The strokes come out of the wheel** (`_hub`, `_rooted`): its eye flickers from within for a second and a half before (`_gathers`), and lights up round the root. The village's third picture stands further back and looks higher than the first version's, so
   that eye, stroke, stone and people are in it at once.
+- **Dust takes the ink of what stands behind it** (`Dust.veil`, `Ink.veils`, up to three clouds, from size 1.1): the lines are drawn last, by what is solid, and stood hard through it. A stone's dust is thinner than earth's, and lifts.
 - **The altars as places:** the village's has eight grey stones in a ring, four fire bowls, posts, three poles with skulls and cloths; his own a flat stone with a hollow and a cut in it, two bowls and two poles. **His library
   stands round it as small stones** (Robin), in bows, on free ground only (`Runes._stands`).
 - **Models** by `tools/sculpt/rite.py` (`rite_bands.py` draws the runes of the bands: rows of the younger futhark, no words): `blotStone_1..5` and their six pieces each, `riteRing_*`, `riteSod_*`, `riteBowl`, `ritePole_*`, `altar`, `altarOwn`,
   `lur`, `riteDrum`, `blodTwig`, `blodBowl`.
 - **Looking and testing:** `bot=rite_look only=village|own|brief|stone season=winter every=2 from= to= place=1`; `only=rules` its rules. Others: `play1 blot,altar`, `qa_rite`.
+- **Pictures:** `docs/pictures/2026-12-29/rite-stroke-village.jpg`, `rite-sign-written.jpg`, `rite-stroke-winter.jpg`.
 - **Left out (mine):** a child that hides (there are no children in the game yet), and the hird at his own altar beyond Arnor's word.

@@ -50,7 +50,7 @@ Every shader takes its light from `common.gdshaderinc`; the globals are declared
   thins to nothing, spread over some 40 m, and so have flowers, leaves and pebbles (`THINS`, `GONE`, `WAY` in `grass.gdshaderinc`).
 - **Dusk and dawn:** the glow round the low sun lights the slopes that lean its way (`skyLight`), so the ground has form while the sun itself no longer reaches it. The sun's red is kept low, or the roads turn magenta.
 - **The flecks of sun under the crowns are drawn, not cast** (`sunIn` lays them where the shadow map says shade). On things they slide at most 1.1 m along for each metre up (`fleckOn`); the sun's own way (`fleck`) is for the beams in the air only. With that on a trunk a low sun pressed them into level stripes, which looked like a fault in the shadow map.
-- **Under storm clouds the air is dark** (`Weather`, `fog`): what is far off sinks into grey rain. The ink line drowns in mist and rain with its thing (`Ink.fog`).
+- **Under storm clouds the air is dark** (`Weather`, `fog`): what is far off sinks into grey rain. The ink line drowns in mist and rain with its thing (`Ink.fog`), and in a great cloud of dust before it (`Dust.veil`).
 - A torch comes round the folds of what is near it, so clothes have no black stripes. A beast within 2.3 m of the eye melts away.
 - The moon goes her round in eight days: full on the first, new on the fifth. A falling star falls before the eye.
 
