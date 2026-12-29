@@ -122,7 +122,7 @@ static func tick(frame: float, h: Hero) -> void:
 		if q.stale: _wake(q)
 		q.d = Vector2(h.p.x - q.x, h.p.z - q.z).length()
 		q.lag += frame
-		if q.d > FAR and q.lag < 0.06: continue      # a far one thinks some fifteen times a second
+		if q.d > FAR and q.lag < 0.06 and q.speed < 0.02 and q.leap < 0.0: continue      # a far one that keeps still thinks some fifteen times a second
 		var dt := minf(q.lag, 0.1)
 		q.lag = 0.0
 		q.ask -= dt
@@ -599,7 +599,9 @@ static func _show(q: Pet, dt: float, h: Hero) -> void:
 	if not f.visible: return
 	q.due += dt
 	var still := q.speed < 0.08 and q.leap < 0.0
-	if q.due < (0.0 if q.d < 9.0 and not (still and q.does == "sleep") else 0.03 if q.d < 25.0 and not still else 0.05 if q.d < 40.0 else 0.10): return
+	f.position = Vector3(q.x, q.y + q.sink, q.z)      # its place follows every frame, its bones less often further off
+	f.rotation.y = q.yaw
+	if q.due < (0.0 if q.d < 9.0 and not (still and q.does == "sleep") else (0.03 if still else 0.016) if q.d < 25.0 else 0.05 if q.d < 40.0 else 0.10): return
 	var e := minf(q.due, 0.1)
 	q.due = 0.0
 	var L := f.low
