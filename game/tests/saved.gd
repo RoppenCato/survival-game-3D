@@ -24,7 +24,7 @@ func _live() -> void:
 	Play.S.turned = 5
 	Play.S.day = {"n": 7, "t": 14.5}
 	Play.S.lib = {"catFoot": 1, "bloodlust": 1}
-	Play.S.bound = {"foot": "catFoot"}
+	Play.S.bound = {"foot": "catFoot", "hand": "bloodlust"}
 	Play.S.runes.ar = 1
 	Play.S.hp = 63.0
 	Play.S.quests["quest.home"] = {"s": "open", "shown": [], "day": 6}
