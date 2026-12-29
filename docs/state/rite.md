@@ -43,5 +43,7 @@ Whole: about 64 s in the village to the feast, 34 s to the choice at his own alt
 - **Models** by `tools/sculpt/rite.py` (`rite_bands.py` draws the runes of the bands: rows of the younger futhark, no words): `blotStone_1..5` and their six pieces each, `riteRing_*`, `riteSod_*`, `riteBowl`, `ritePole_*`, `altar`, `altarOwn`,
   `lur`, `riteDrum`, `blodTwig`, `blodBowl`.
 - **Looking and testing:** `bot=rite_look only=village|own|brief|stone season=winter every=2 from= to= place=1`; `only=rules` its rules. Others: `play1 blot,altar`, `qa_rite`.
+- **Frame time** (2026-12-29, 3440 by 1440, `only=frames which=village|own`, two to four other games running on the card): the village's 73 to 86 a second from beginning to end, no frame over 33 ms once it has begun; his own 60 to 68, about 40 for
+  ten seconds in which the card was busy with others (not measured with the card free). Every kind of the bolt is drawn once as the game begins (`Bolt._begin`); without it the first stroke stood still for 129 ms.
 - **Pictures:** `docs/pictures/2026-12-29/rite-stroke-village.jpg`, `rite-sign-written.jpg`, `rite-stroke-winter.jpg`.
 - **Left out (mine):** a child that hides (there are no children in the game yet), and the hird at his own altar beyond Arnor's word.

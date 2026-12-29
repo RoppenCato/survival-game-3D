@@ -1,7 +1,7 @@
 extends Bot
 ## Whether he gets onto what looks as if one could stand on it (Robin, 2026-12-29): of every shape with a map (src/tops.gd) some are leapt at from four sides at a run. He is to
 ## come down on it, or be stopped by it, never in it, and to walk away afterwards.  sh tools/run.sh bot=tops_test [only=boulder,cart] [each=2] [out=C:/folder pic=1]
-## only=lost n=100: dropped from above among things that stand close, in woods, on cliffs and in villages, he comes away from wherever he lands.
+## only=inside [at=489|all=1]: along the walls within every village house, by every wall: he is never set on its roof.  only=lost n=100: dropped from above among things that stand close, in woods, on cliffs and in villages, he comes away from wherever he lands.
 
 var made := 0
 var onto := {}
@@ -13,6 +13,9 @@ func play() -> void:
 		return
 	if "roof" in only:
 		await _roofs()
+		return
+	if "inside" in only:
+		await _inside()
 		return
 	var each := int(main.args.get("each", "1"))
 	await until(func(): return not main.busy())      # the picture is dark at first, and no key counts
@@ -35,6 +38,40 @@ func play() -> void:
 		if onto.has(n): say("   %s: stood on it %d of %d, %.2f over the ground at the most" % [n, onto[n][0], onto[n][1], onto[n][2]])
 	await _boats(only)
 	say("%d leaps at %d kinds; never got onto: %s" % [made, onto.size(), ", ".join(onto.keys().filter(func(n): return onto[n][0] == 0))])
+
+## Indoors, against each wall and along it, at a walk and in leaps (he was once lifted from a longhouse's floor to its ridge by the low roof over him).
+func _inside() -> void:
+	Play.S.day.t = 11.0
+	var n := 0
+	var seen := {}
+	for d in Village.doors:
+		var L: Dictionary = d.lot
+		var from := Vector3(d.x, 0, d.z - 1.4)
+		var room = Houses.room_at(from.x, from.z)
+		if room == null or main.args.has("at") and absf(L.x - float(main.args.at)) > 4.0: continue
+		var kind := "%s %s %s" % [L.get("id", ""), L.get("v", 0), L.get("m", 0)]      # one of each kind, or it takes a quarter of an hour
+		if seen.has(kind) and not main.args.has("all"): continue
+		seen[kind] = 1
+		n += 1
+		var up := ""
+		seed(n)
+		for way in 14:
+			from.y = maxf(Build.deck(from.x, from.z, Land.height(from.x, from.z) + 0.6), Land.height(from.x, from.z))
+			h().place(from, way * TAU / 14)
+			main.view.yaw = way * TAU / 14
+			await step(4)
+			for i in 420:      # to a wall, then to and fro along it and into the corners
+				key(KEY_W)
+				if i > 70 and i % 24 == 0: main.view.yaw += randf_range(-1.7, 1.7)
+				if i % 97 == 96: tap(KEY_SPACE)
+				await step()
+				if absf(h().p.x - L.x) > L.w / 2.0 or absf(h().p.z - L.z) > L.d / 2.0: break      # out by the door
+				if h().on and h().on.name.begins_with("bR"):
+					up = "%s at %.1f, %.1f" % [h().on.name, h().p.x, h().p.z]
+					break
+			key(KEY_W, false)
+		if up: say("!! in the house at %.0f, %.0f he comes to stand on its roof: %s" % [L.x, L.z, up])
+	want(n > 5 or main.args.has("at"), "gone along the walls of %d houses: %s" % [n, ", ".join(seen.keys())])
 
 func _mid(n: String) -> float:
 	var m := Tops.map_of(n)
