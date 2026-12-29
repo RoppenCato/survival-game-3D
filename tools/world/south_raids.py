@@ -354,3 +354,29 @@ def vestrey(w, i):
     def stand():
         rampart.build(w, i, P, V.p, up=[(-1196 - 12, 60), (-1132, 18)])
     return stand
+
+
+# ---------------------------------------------------------------- Alfric's other two ships (quest.alfric)
+
+def wreck(w, i, x, z, way, turn, size, heel, key, small=False):
+    """An old ship on a lonely shore, half in the sand and half in the sea: her ribs up, sand and weed in her. From inland (x, z) to the sea, the way it is turned; turn: how she lies; heel: how far over, in degrees. The mark is where a chest would lie, a step from her side on the dry."""
+    a, o = np.radians(way), np.array([np.sin(np.radians(way)), np.cos(np.radians(way))])
+    p = np.array([x, z], float)
+    while i.y(*p) > -.42: p = p + o * .25
+    t, h, d = np.radians(turn), np.radians(heel), np.radians(4. if small else -5.)
+    X, Y, Z = np.array([np.cos(t), 0, -np.sin(t)]), np.array([0, 1., 0]), np.array([np.sin(t), 0, np.cos(t)])
+    Z, Y = Z * np.cos(d) + Y * np.sin(d), Y * np.cos(d) - Z * np.sin(d)          # her stem up, her stern down
+    X, Y = X * np.cos(h) + Y * np.sin(h), Y * np.cos(h) - X * np.sin(h)          # and over on one side
+    def later():
+        y = i.y(*p) - .42 * size
+        w.row('karve_ribs' if not small else 'karve_keel', [*(X * size), *(Y * size), *(Z * size)], (p[0], y, p[1]), (.72, .70, .66))
+        for k in np.linspace(-3.6, 3.4, 6): w.solids.append([round(float(p[0] + Z[0] * k * size), 3), round(float(p[1] + Z[2] * k * size), 3), .55 * size, round(y + .9 * size, 3), -99., 'boat', -1.])
+    at = lambda u, v: (float(p[0] + np.cos(t) * u + np.sin(t) * v), float(p[1] - np.sin(t) * u + np.cos(t) * v))
+    for n, u, v, r, s in (('kelpHeap', .3, -1.6, 20, 1.3), ('kelpHeap', -.5, 1.8, 130, 1.1), ('kelpHeap', 2.6 * size, .6, 250, 1.5), ('driftwood', -2.9 * size, 2.2, 70, 1.2), ('driftwood', 2.4 * size, -3.6, 160, 1.), ('barrel2', -2.6 * size, -2.4, 40, .95), ('looseStone', 1.8, 4.2, 0, 1.2)):
+        i.put(n, *at(u, v), r + turn, s)
+    q = p.copy()
+    while i.y(*q) < .12: q = q - o * .25
+    q = q + np.array([o[1], -o[0]]) * 1.5
+    w.mark(key, float(q[0]), float(q[1]), 6)
+    i.clear((float(p[0]), float(p[1]), 9.))
+    return later

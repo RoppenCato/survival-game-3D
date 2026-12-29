@@ -105,6 +105,7 @@ class Place:
 	var who: Array[Soul] = []
 	var spots: Array[Spot] = []
 	var fire: Array[Spot] = []    ## round the fire outdoors
+	var market: Array[Spot] = []  ## before the stalls and round the well, where whoever has nothing better to do is by day (the place's own "market": [[x, z, yaw], ...])
 	var home: Array[Spot] = []    ## by the hearths
 	var on := false
 	var t := 3.0
@@ -287,6 +288,8 @@ static func _spots(v: Place) -> void:
 			var side := Vector2(1.5, 1.7).rotated(-o.get("a", 0.0))
 			var on := Vector2(1.5, 6.0).rotated(-o.get("a", 0.0))
 			_spot(v, o.door.x + side.x, o.door.z + side.y, o.door.x + on.x, o.door.z + on.y)
+	for q: Array in p.get("market", []):
+		if v.net.is_free(q[0], q[1]): v.market.append(_here(q[0], q[1], q[2]))
 	if p.get("pier"):
 		var e: Dictionary = p.pier
 		_spot(v, e.x - e.dx * 0.8, e.z - e.dz * 0.8, e.x + e.dx * 9.0, e.z + e.dz * 9.0, "fisher")
@@ -456,6 +459,9 @@ static func _pick(q: Soul) -> Spot:
 	if h == "eve": return _or(_any(q, v.fire), _hearth(q))
 	if h == "noon" and randf() < 0.75: return _or(_any(q, v.fire), _hearth(q))
 	if q.at and randf() < 0.85: return q.at
+	if v.market and randf() < 0.55 and not q.role in ["merchant", "guard"]:
+		var s := _any(q, v.market)
+		if s: return s
 	var own := v.spots.filter(func(s): return s.role == q.role)
 	if own.is_empty(): own = v.spots.filter(func(s): return s.role != "" and s.role == LIKE.get(q.role, ""))
 	var free := v.spots.filter(func(s): return s.role == "" and not s.own)
