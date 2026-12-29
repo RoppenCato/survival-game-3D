@@ -108,7 +108,10 @@ static func strike(from: Vector3, to: Vector3, strength := 1.0, how := {}) -> vo
 
 ## Out of the clouds, down to a place.
 static func down(x: float, z: float, strength := 1.0, how := {}) -> void:
-	var to := Vector3(x, maxf(0.0, Land.height(x, z)), z)
+	onto(Vector3(x, maxf(0.0, Land.height(x, z)), z), strength, how)
+
+## Into something that stands there: the top of a tree, a stone.
+static func onto(to: Vector3, strength := 1.0, how := {}) -> void:
 	var one := _spare_one(strength) if not how.has("seed") else {}
 	if one: strike(to + one.from, to, strength, how.merged({"mesh": _drawn(one.L)}))
 	else: strike(to + _above(randf() * TAU, randf_range(14.0, 46.0)), to, strength, how)
@@ -237,7 +240,7 @@ static func _finer(r: RandomNumberGenerator, p: PackedVector3Array) -> PackedVec
 	var q := PackedVector3Array()
 	for i in p.size() - 1:
 		var far_ := p[i + 1].length()
-		var bit := _path(r, p[i], p[i + 1], 3 if far_ < 9.0 else 2 if far_ < 22.0 else 1 if far_ < 45.0 else 0, 0.15)
+		var bit := _path(r, p[i], p[i + 1], 4 if far_ < 9.0 else 3 if far_ < 22.0 else 1 if far_ < 45.0 else 0, 0.19)
 		bit.resize(bit.size() - 1)
 		q.append_array(bit)
 	q.append(p[-1])

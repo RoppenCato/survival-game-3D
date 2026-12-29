@@ -15,8 +15,9 @@ void vertex(){
   vec3 c=(MODELVIEW_MATRIX*vec4(p,1.)).xyz; vec3 d=normalize(mat3(MODELVIEW_MATRIX)*NORMAL); vec3 s=cross(d,normalize(c)); float sl=length(s); s=sl>.001?s/sl:vec3(1.,0.,0.);
   float px=max(.0,-c.z)*2./(VIEWPORT_SIZE.y*PROJECTION_MATRIX[1][1]);  /* one point of the picture, there */
   float w=a.y; seen=1.;
-  if(halo<.5){ float least=px*mix(2.6,1.7,min(1.,deep)); seen=clamp(w/least,0.,1.); seen=mix(1.,seen,min(1.,deep)); w=max(w,least); w*=mix(1.,.55,step(st.y,.02))*mix(1.,.55,st.w); }
+  if(halo<.5){ float least=px*mix(2.6,1.7,min(1.,deep)); seen=clamp(w/least,0.,1.); seen=mix(1.,seen,min(1.,deep)); w=max(min(w,px*VIEWPORT_SIZE.y*.0105) /* right before the eye it is a stroke of the brush, not a plank */,least); w*=mix(1.,.55,step(st.y,.02))*mix(1.,.55,st.w); }
   v=vec3(a.x,u,w/px);
+  if(halo>.5) w=min(w,px*VIEWPORT_SIZE.y*.16);
   VERTEX=c+s*a.x*w; NORMAL=vec3(0.,0.,1.);
 }
 void fragment(){

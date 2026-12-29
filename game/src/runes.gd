@@ -200,7 +200,7 @@ static func offer(kind: String) -> Array:
 
 ## The scene itself is the rite's (rite.gd); here is what is offered and what comes of the choice.
 static func hold(a: Variant) -> void:
-	UI.fade(func(): Rite.hold(a, offer(Play.S.c1.own.k), {"own": true, "beast": _beast, "word": _word, "over": func():
+	UI.fade(func(): Rite.hold(a, offer(Play.S.c1.own.k), {"own": true, "brief": not Play.S.lib.is_empty(), "next": next(), "beast": _beast, "word": _word, "over": func():
 		_sig = ""
 		Play.save()}, _took), 0.8)
 
@@ -219,8 +219,7 @@ static func _took(id: String) -> void:
 		Play.S.lib[id] = 1
 		if not Play.S.bound.has(DEF[id].slot): Play.S.bound[DEF[id].slot] = id
 		Play.hero().act("pickup", {"from": 0.07, "to": 0.46, "dur": 0.8, "hit": 0.5, "root": true})
-		Snd.say("wake", 5.0)
-		Play.later(1.7, func(): UI.card(DEF[id].n, DEF[id].x))
+		Play.later(6.4, func(): UI.card(DEF[id].n, DEF[id].x))      # when the others lie in pieces and it is still
 	Play.did("rite:own")
 	Play.save()
 
@@ -237,7 +236,7 @@ static func _wake(q: Array) -> void:
 		UI.card(DEF[q[0]].n, DEF[q[0]].x)
 		Play.save()})
 
-## They stand in a bow behind the altar, those that are awake red with blood.
+## They stand in a ring behind the altar, those that are awake red with blood.
 static func _set_shelf() -> void:
 	var a = null
 	for q in Build.pieces:
@@ -247,14 +246,13 @@ static func _set_shelf() -> void:
 	_sig = sig
 	for q in _shelf: q[1].queue_free()
 	_shelf = []
+	Rite.dress_own(a)
 	if a == null: return
-	var n: int = Play.S.lib.size()
+	var L := Rite.shelf(a, Play.S.lib.size())
 	var i := 0
 	for id: String in Play.S.lib:
-		var u := (i - (n - 1) / 2.0) * 0.42
-		var at := _by(a, sin(u) * 2.7, -cos(u) * 2.5)
-		var m := Rite.stand("rune_" + id + ("" if on(id) else "_off"), 0.62 + 0.05 * (i % 3), at - Vector3(0, 0.05, 0), Vector3(0.05, a.a - u * 0.7, 0.04 * (i % 2)))
-		_shelf.append([id, m, at])
+		var at: Vector3 = L[i][0]
+		_shelf.append([id, Rite.stand("rune_" + id + ("" if on(id) else "_off"), 0.68 + 0.06 * (i % 3), at, Vector3(-0.07, L[i][1], 0.05 * (i % 3 - 1))), at])
 		i += 1
 
 static var _t := 0.0
