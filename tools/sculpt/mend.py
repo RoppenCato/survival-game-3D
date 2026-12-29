@@ -42,6 +42,22 @@ def graft(dst, src, names=None):
         n = q.get('name')
         if 'mesh' not in q or names and n not in names: continue
         A, J = arrays(src, n); put_back(dst, n, A, J); print('GRAFT', n, len(A['POSITION']), 'corners')
+def grow(path, k):
+    """the whole figure k times larger, in place: skin, bones and movements. Its speeds grow with it"""
+    g = Figure(path); b = bytearray(g.bin); j = g.j; done = set()
+    def times(i, pick=None):
+        if i in done: return
+        done.add(i); a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; n = NC[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); q = np.ndarray((a['count'], n), '<f4', b, o, (v.get('byteStride') or 4 * n, 4))
+        if pick is None: q *= k; a.update({m: [x * k for x in a[m]] for m in ('min', 'max') if m in a})
+        else: q[:, pick] *= k
+    for m in j['meshes']: [times(p['attributes']['POSITION']) for p in m['primitives']]
+    for q in j['skins']: times(q['inverseBindMatrices'], [12, 13, 14])
+    for a in j['animations']: [times(a['samplers'][c['sampler']]['output']) for c in a['channels'] if c['target']['path'] == 'translation']
+    for q in j['nodes']:
+        if 'translation' in q: q['translation'] = [x * k for x in q['translation']]
+    import json, struct
+    t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); b += b'\0' * (-len(b) % 4)
+    open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(t) + len(b)) + struct.pack('<II', len(t), 0x4E4F534A) + t + struct.pack('<II', len(b), 0x004E4942) + bytes(b)); print('GROWN', path, k)
 COATS = ['tunicA', 'tunicB', 'gambeson', 'mail', 'mail_under', 'apron']      # and each one's _trim. The dress and the robe are long, fall over the knees and sit well as they are
 def lap(g):
     """A skirt to the knees goes with the thighs, so on a bench it stood out over them like an open bucket. Four bones lie on the thighs, one before and one behind on each, and do nothing until
@@ -65,5 +81,6 @@ def lap(g):
         o = np.argsort(-D, 1, kind='stable')[:, :4]; w = np.take_along_axis(D, o, 1); w /= w.sum(1, keepdims=True)
         A['JOINTS_0'] = o.astype(A['JOINTS_0'].dtype); A['WEIGHTS_0'] = w.astype('<f4') if K.kind == 'f' else np.round(w * np.iinfo(K).max).astype(K); put_back(g, n, A); print('LAP', n)
 if __name__ == '__main__':
+    if sys.argv[1] == 'grow': grow(sys.argv[2], float(sys.argv[3]))
     if sys.argv[1] == 'lap': d = Figure(sys.argv[2]); lap(d); d.save(*sys.argv[3:4])
     if sys.argv[1] == 'graft': d = Figure(sys.argv[2]); graft(d, Figure(sys.argv[3]), sys.argv[4:] or None); d.save()
