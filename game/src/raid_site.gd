@@ -122,14 +122,14 @@ static func watch(dt: float) -> void:
 	var id := _nearest(p)
 	if id == "": return
 	_for = id
-	P = RaidPlaces.of(id)
+	P = RaidPlaces.whole(id)
 	at = RaidPlaces.middle(id)
 	var g := _ground()
 	_task = WorkerThreadPool.add_task(func() -> void: _net = Net.new.callv(g), false, "the ground of " + id)
 
 ## The guarded place he is nearest to, if one is awake to him; "" for none.
 static func _nearest(p: Vector2) -> String:
-	var L := RaidPlaces.ids().filter(func(id: String) -> bool: return id != _shun and p.distance_to(RaidPlaces.middle(id)) < WAKES)
+	var L := RaidPlaces.ids().filter(func(id: String) -> bool: return id != _shun and not RaidPlaces.PART_OF.has(id) and p.distance_to(RaidPlaces.middle(id)) < WAKES)
 	L.sort_custom(func(a: String, b: String) -> bool: return p.distance_to(RaidPlaces.middle(a)) < p.distance_to(RaidPlaces.middle(b)))
 	return L[0] if L else ""
 
@@ -258,8 +258,11 @@ static func _open(id: String, net: Net) -> void:
 		if gone.has("c%d" % k): continue
 		var o := {"id": "c%d" % k}
 		if c.get("hidden", false): o.hidden = true
+		elif c.has("shape"): o.shape = c.shape
 		elif str(c.label).contains("chest"): o.shape = "chest"
-		RaidLoot.chest(_floor(c.x, c.z), c.label, c["in"].duplicate(), o)
+		var p := _floor(c.x, c.z)
+		if c.has("on"): p.y = maxf(p.y, Tops.floor_at(p.x, p.z, p.y + 0.6, 0.6))      # on the table
+		RaidLoot.chest(p, c.label, c["in"].duplicate(), o)
 	if P.has("rare") and since > MENDS and randf() < P.rare[1]:      # one he does not have yet, as long as there is one
 		var L_ := RaidPlaces.RARE.filter(func(it: String) -> bool: return not Play.S.held.has(it))
 		_put_in(P.rare[0], {(L_ if L_ else RaidPlaces.RARE).pick_random(): 1})
@@ -301,6 +304,7 @@ static func _they_run() -> void:
 		var chief: bool = P.get("chief", "") == q.more.get("id", "")
 		var o := {"i": q.i, "woman": q.woman, "name": q.more.get("id", ""), "temper": "home"}
 		if q.role == "priest": o.merge({"priest": true, "temper": "pray"}, true)
+		if o.name == "tola": o.temper = "thrall"
 		var m: Variant = null
 		if p.x < 1e5 and fig.is_inside_tree() and Vector2(Main.it.hero.p.x, Main.it.hero.p.z).distance_to(p) < 120.0 and not chief:
 			p = _free(p, 5.0)
@@ -308,6 +312,11 @@ static func _they_run() -> void:
 			m.spot = Vector2(Main.it.hero.p.x, Main.it.hero.p.z)
 			m.rouse_him(true)
 		_souls.append([q, p, m])
+	if _souls.is_empty(): _souls.append([])
+
+## One of theirs who has gone over to him in the middle of it: she is not at her old door when he is gone.
+static func gone_over(m: RaidFolk) -> void:
+	_souls = _souls.filter(func(L: Array) -> bool: return L.is_empty() or L[2] != m)
 	if _souls.is_empty(): _souls.append([])
 
 ## He is far away: they are at their doors again, but for one who fell.
@@ -333,7 +342,7 @@ static func remember() -> void:
 	var men: int = Raid.fallen.filter(func(q: Dictionary) -> bool: return q.get("bore", false)).size()
 	if RaidLoot.taken() or men > 0:      # word of it reaches the next places
 		for id: String in RaidPlaces.ids():
-			if id != Raid.here and RaidPlaces.middle(id).distance_to(at) < WORD: Play.S.guarded.get_or_add(id, {}).word = int(Play.S.day.n)
+			if id != Raid.here and not RaidPlaces.PART_OF.has(id) and RaidPlaces.middle(id).distance_to(at) < WORD: Play.S.guarded.get_or_add(id, {}).word = int(Play.S.day.n)
 	o.merge({"day": int(Play.S.day.n), "gone": gone, "broken": broken, "dead": men + (0 if fresh else int(o.get("dead", 0)))}, true)
 
 ## What people hide they hide behind a bed. Which beds, and how much, is another thing every time; the others hold nothing.
@@ -368,7 +377,7 @@ static func _whose(x: float, z: float) -> String:
 		if l < m:
 			m = l
 			best = id
-	return best
+	return best if Grounds.on() else RaidPlaces.PART_OF.get(best, best)
 
 static func _w(q: Array) -> Vector2: return at + Vector2(q[0], q[1])
 

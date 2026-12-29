@@ -18,11 +18,18 @@ Why it is as it is: `docs/raid-3d.md`. The older rules of Robin's (`CLAUDE.md`, 
 | Fellows: who is his; in the raid; his shield wall; at home | `hird.gd`, `fellow.gd`, `fellow_wall.gd`, `hird_home.gd` |
 | Tried from the start screen: the world, the board, the words on G and the card after, the reckoning | `raid_ground.gd`, `ui/raid.gd`, `ui/raid_hud.gd`, `ui/reckoning.gd` |
 
+**The tests' own sky:** `raid_bot.gd` steps only what a raid is made of, to be quick. Until 2026-12-29 the sky was not among it and stood at nine in the morning, so that every "night" raid of the tests was played against daylight eyes: numbers from
+before that morning are worth nothing for the night. Whoever steps parts of the game himself steps `main._hour` too.
+
 **The ground men walk on** (`net.gd`) knows beforehand which parts of it hang together: a search for a way that is not there cost 50 ms a step before a shut gate. Who cannot come to a place goes as near as he can and looks over at it.
 **It and his body agree on every square** (2026-12-29; before, men and the script player stuck by beds, wells and screens): a way begins and ends on its own side of a thin wall (`beside`); the openings between two pieces of a wattle screen are found as doors are
 (`_gaps`; whole back rooms were nobody's ground); and while he comes up to the place the net feels its free squares over with the things' real outlines (`feel`, seven tenths of a millisecond a frame, done in some twenty seconds).
 
 `Foe.team` says the side (0 the beasts and the place, 1 his); `Foe.brain` is the mind (a `Wits`), asked by `foe.gd` for whom he marks, where he goes and what a blow does. How a blow is struck is still `Foes.mind`, one for all.
+**A corner is passed** at 0.15 m, or at 0.45 m when nothing stands before the next one, or after 0.6 s near it (`Net.passed`, `Wits._round`): by nearness alone they counted the end of a screen as rounded from its wrong side and walked against it for good; without the last, one circled a corner for nine seconds.
+**A way begins where it begins** (`Net.begins`): who stands on no free square, up on a bed or behind a screen's end, goes to the way's first point before the second; everybody skipped it, and one walked from a bed in Skarvik straight against the screen for good. No opening in a screen frees a square that lies in the
+house wall behind it (Alderholt).
+**A stroke ends when whom it was meant for is gone**, a man or a door; one stood frozen in his.
 **A ring of scripts must not close:** nothing of these names `Ways` or types with `Man` (`docs/godot-traps.md`).
 
 ## The seven places
@@ -30,13 +37,14 @@ Why it is as it is: `docs/raid-3d.md`. The older rules of Robin's (`CLAUDE.md`, 
 | Rung | Place | Men by day / night | Worth | Meant for | What is its own |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Skarvey, a hut | 1 | 12 | alone | |
-| 2 | Skarvik, a hamlet | 3 | 35 | alone | the silver is in the eel barrel |
+| 2 | Skarvik, a hamlet | 3 | 40 | alone | the silver is in the eel barrel, and five in a purse on the table by the fire |
 | 3 | Alderholt, a farm | 4 | 55 | and two | dogs over the silver; meat quiets them; a smokehouse alone; sheep |
 | 4 | Kirkholm, a church | 1 | 80 | and three | never locked, a cellar, priests who only pray; five men over the hill three minutes after the cry |
 | 5 | Havrestad, a village with a hall | 7 | 95 | and four | a horn that carries 110 m |
-| 6 | Torgnes, a trading post | 11 | 140 | and six | palisade, gates shut at dusk, a tower, a low place at the back |
+| 6 | Torgnes, a trading post | 11 / 9 | 140 | and six | palisade, gates shut at dusk, a tower, a low place at the back |
 | 7 | Vesterborg, a walled town | 26 / 15 | 250 | and ten | a shield wall in the gate, archers on the wall, a water gate; Hemming: his sword and helm are taken from him where he falls, his coat and cloak lie in his chest |
 
+**In the game the hut on Skarvey is Skarvik's** (Wayne, QA, 2026-12-29: he was sent to Skarvik and landed by the hut, 75 m from it): one raid, its man and its chest with the others', one name on the map of places (`RaidPlaces.PART_OF`). From the start screen it is still a raid of its own, the first rung.
 Worth is counted in silver's weight; where the silver lies hidden is rolled anew each time. **Rare pieces** (`RARE`): the spectacle helm, the wave sword or the crested helm, one chance in five at Alderholt, a third at Havrestad, nearly half at Torgnes.
 
 ## The rules
@@ -47,13 +55,16 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
 - **At peace he walks about there.** What makes him an enemy: a drawn weapon where somebody sees it (a torch, a pick or a rod is none), a hand in their chest, a blow at a door. The gates are shut at dusk.
 - **A blow from behind** on a man who has noticed nothing kills. A body in the open is found.
 - **Two at him at once and never in the same instant** (Robin: men fight men; `Foes.turns`); the others wait, spread, or go for his fellows.
+- **Two of them want him** (Angus, GD, 2026-12-29: with three fellows he lost nine of his health in two raids): as long as fewer than two have him for their man, whoever is nearest within 13 m and has a hand free goes for him, past his fellows; a fellow who steps between has that man for two and a half seconds (`RaidMen._goes_for_him`).
 - **Three with shields** and a place to hold stand as a wall. Nothing comes through it from the front; broken by a bash, by going round it, by fire or arrows from behind it. A gap closes again unless somebody goes through it within two and a half seconds; when it burns behind them half of
   them stay.
 - **It is lost** when the captain is down and more than half of them: the rest throw down their arms or run. Nobody hunts the last one through a cabbage patch.
 - **Doors:** a bar holds 8 blows of a light axe or is lifted with a blade in 3 seconds, quietly; a lock 10; a gate 36, or six swings of a log with four men at it. A gate is opened from within with E. Whoever of theirs is inside lifts his own bar and comes out.
+  A bar he has lifted with his blade is not laid again while the raid lasts (it was, by those inside, in the same instant).
 - **Nothing goes through a wall:** no blow, no hand in a chest, no bar of health seen (`Houses.between`).
-- **Over a wall by rope and hook** (`hook.gd`; Angus, GD asked for it after `raid-3d.md` had promised it): he has it from the raid board, and beats it in the game of two ropes and an iron bar. E throws it at any wall he stands before, palisade or stone, from without or
+- **Over a wall by rope and hook** (`hook.gd`; Angus, GD asked for it after `raid-3d.md` had promised it): he has it from the raid board (a tile among what is in his hand, on to begin with), and beats it in the game of two ropes and an iron bar. E throws it at any wall he stands before, palisade or stone, from without or
   within; he climbs till his eyes are over the edge and hangs there as long as he likes; E or forward goes over, back lets him down; struck, he falls. Nobody follows him: his fellows wait for the gate. Not with a great thing in his arms.
+- **Over the low place in a palisade his men follow him** (mine, 2026-12-29: folk speak of the gap at the back of Torgnes, and they stood without): one at a time, twelve in a quarter of a minute, out again the same way; not with a load (`Fellow._by_low`).
 - **Three quiet ways into Vesterborg by night:** the rope; the water gate, whose grate comes down at dusk to three quarters of a metre over the water, so that a boat stays out and a swimmer does not (a slip of boards leads up out of the basin); the small gate in the east, whose bar a blade works up in six
   seconds, behind one man on watch. The main gate is opened from within for the others. **The loud ways:** the ram, the axe, and a lit torch laid at the foot of a gate (E): it stands 42 seconds, heard and seen all the while.
 - **Fire:** a lit torch thrown on thatch. It climbs from piece to piece; a hall falls in in about two minutes and what is in it is lost; the place's people leave him to put it out, and four of them cannot when it has caught well. Not in rain; turf and boards do not burn.
@@ -66,6 +77,8 @@ Worth is counted in silver's weight; where the silver lies hidden is rolled anew
 
 Twelve persons of Lorne, LD's (`waters.json`, "fellows"). They stand where the story puts them (`Hird.waiting`) and join in a talk (`Hird.words`), each on his own terms (`Hird.HOW`, `PAY`). Dressed by how many raids they have come home from.
 **G gives the word**, the number says which: with me, hold, at them, the door, carry, to the ship, and from three shields on the wall. They sneak when he sneaks and strike when he has struck or been seen; his blade and arrow go past them.
+**Tola at Havrestad** is a thrall: when the cry goes she kneels where she is; E cuts her loose while nobody who bears arms has her or him in sight, or none is left standing, and she takes up what lies there and is his (`RaidFolk` temper "thrall", `Fellow._loose`).
+**His shield wall** has its shields up before anybody is there to fight, goes before him at his walk and waits for no straggler; a man pushed aside by a stone lets him by only when he is upon him.
 **They never hold him** (Angus, GD, 2026-12-29: "the hero is never stopped by a fellow"): who is before him as he goes steps aside at 4.6 m a second, or goes on before him out of a doorway; when they touch, only the fellow is moved. None stands in a doorway or
 before his eye. Into a house under 34 square metres nobody follows: they wait two paces off its door, their backs to it.
 One who falls lies until somebody helps him up (E, or one of them when it is quiet). Who lies there when the ship goes is lost for good.
@@ -88,7 +101,8 @@ All with `GODOT="--fixed-fps 60"`; those without pictures run `--headless` as we
 | `raid_over` | over the walls of a place by the rope from without and within, at many spots; hung there, down again, struck off it |
 | `raid_water`, `raid_fall`, `gates_test` | in by the water gate at night; he falls and they bring him to the ship; every stone gateway can be walked through |
 | `raid_reach`, `net_at at="x,z;x,z"` | rooms and chests nobody can come to; the net drawn round a spot, with what stands there |
-| `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two, breaks | what is each place's own |
+| `raid_town only=` gate, low, dog, horn, fire, church, hill, line, tower, jarl, streets, two, breaks, purse | what is each place's own; `low` by night with `crew=6`: his men over it after him and back |
+| `raid_loose` (with `chapter=2`) | the hut belongs to Skarvik; Tola in the middle of a raid |
 | `raid_room` | six fellows behind him into every small house, with and without a barrel, and through each gate both ways: he is never held |
 | `raid_alone` | he falls with nobody by him; what the place remembers, and when it is whole again |
 | `raid_frames` | the frame rate with a whole place awake |

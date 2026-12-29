@@ -1,6 +1,6 @@
 extends Bot
 ## The south walked as a player walks it: every street and road from its beginning to its end and back, and where he is held up (Vern, for Angus, GD).
-##   GODOT="--fixed-fps 60" W=480 H=270 T=290 sh tools/play.sh qa_south all C:/folder [ways=street|road|long ...]      only those whose name holds one of these
+##   GODOT="--fixed-fps 60" W=480 H=270 T=290 sh tools/play.sh qa_south all C:/folder [ways=street|road|shop|long ...]      only those whose name holds one of these
 ## data/south/ways.json is written by tools/world/south.py.
 
 const AHEAD := 5.0
@@ -21,7 +21,7 @@ func play() -> void:
 ## Along the line, looking a few metres ahead as one does; where he comes no further it is told, with what is there, and he is set down beyond it.
 func _walk(name_: String, L: Array) -> void:
 	await tp(L[0][0], L[0][1], L[1][0], L[1][1])
-	var ahead := 0.9 if name_.begins_with("ashore") else 1.2 if name_.begins_with("castle") else AHEAD      # out of the water, up the steps and the nets and onto the quay
+	var ahead := 0.9 if name_.begins_with("ashore") else 1.2 if name_.begins_with("castle") else 0.5 if name_.begins_with("shop") else AHEAD      # out of the water, up the steps and the nets and onto the quay
 	var i := 0
 	var held := 0
 	var t := 0.0

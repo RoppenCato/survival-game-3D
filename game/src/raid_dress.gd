@@ -37,6 +37,13 @@ static func shape(k: String) -> Node3D:
 			W.board(Vector3(0.006, 0.05, 0), Vector3(0.146, 0.032, 0.196), Basis.IDENTITY, Color("e6d8b4"))
 			for p: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]: W.board(Vector3(p.x * 0.125, 0.10, p.y * 0.175), Vector3(0.026, 0.006, 0.026), Basis.IDENTITY, Color(SILVER))
 			W.board(Vector3(0, 0.101, 0), Vector3(0.035, 0.007, 0.035), Basis(Vector3.UP, PI / 4.0), Color(GOLD))
+		"purse":      # leather, drawn together, and three coins beside it
+			var c := Color("6d4527")
+			W.log(Vector3(0, 0.0, 0), Vector3(0.004, 0.035, 0), 0.052, 0.068, c, 0.0, 12)
+			W.log(Vector3(0.004, 0.035, 0), Vector3(0.006, 0.085, 0), 0.068, 0.030, c, 0.0, 12)
+			W.log(Vector3(0.006, 0.085, 0), Vector3(0.006, 0.096, 0), 0.026, 0.024, Color("d2b98a"), 0.0, 10)
+			W.log(Vector3(0.006, 0.096, 0), Vector3(0.010, 0.128, 0.004), 0.024, 0.046, c.lightened(0.08), 0.0, 9)
+			for q: Vector3 in [Vector3(0.10, 0.0, 0.03), Vector3(0.128, 0.006, 0.045), Vector3(0.075, 0.0, 0.085)]: W.log(q, q + Vector3(0.001, 0.005, 0.001), 0.019, 0.019, Color(SILVER), 0.0, 12)
 		"box":
 			W.board(Vector3(0, 0.12, 0), Vector3(0.22, 0.12, 0.14), Basis.IDENTITY, RaidWall.tone(1))
 			W.board(Vector3(0, 0.25, 0), Vector3(0.24, 0.02, 0.16), Basis.IDENTITY, RaidWall.tone(2))

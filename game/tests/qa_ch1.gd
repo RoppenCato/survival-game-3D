@@ -44,7 +44,7 @@ func _same(step_: String) -> void:
 		if JSON.stringify(Play.S.c1.get(k), "", true) != JSON.stringify(str_to_var(var_to_str(_was.c1[k])), "", true): say("!! %s: c1.%s was %s and is %s" % [step_, k, _was.c1[k], Play.S.c1.get(k)])
 	if bag() != _was.bag: say("!! %s: the bag was %s and is %s" % [step_, _was.bag, bag()])
 	if Build.pieces.size() != _was.built: say("!! %s: %d pieces, were %d" % [step_, Build.pieces.size(), _was.built])
-	if h().fixed or h().heavy or h().down: say("!! %s: fixed %s heavy %s down %s" % [step_, h().fixed, h().heavy, h().down])
+	if h().fixed and not Play.S.aboard or h().heavy or h().down: say("!! %s: fixed %s heavy %s down %s" % [step_, h().fixed, h().heavy, h().down])
 
 # ---- the rite ----
 
@@ -200,7 +200,11 @@ func _to_sails() -> void:
 
 func _to_gone() -> void:
 	var b = Ship.at()
-	want(b != null and dist(b.x, b.z) < 60.0 and Land.height(h().p.x, h().p.z) > -0.5, "left at the helm, he stands ashore and she lies %.0f m off, where he took her" % dist(b.x, b.z))
+	want(b != null and Play.S.aboard == 3 and dist(b.x, b.z) < 6.0, "left at the helm, he stands at it again: aboard %s, %.0f m from her middle" % [Play.S.aboard, dist(b.x, b.z)])
+	Ship.let_go()      # too far out to step ashore
+	await secs(0.5)
+	want(not Play.S.aboard and Ship.on_deck(), "lets go of the helm and stands on her deck")
+	await tp(339.0, 46.0)
 
 # ---- struck ----
 

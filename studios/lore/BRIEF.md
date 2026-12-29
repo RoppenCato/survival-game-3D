@@ -34,7 +34,9 @@ The fire and the pack in the first hall are Hogni's, a few days old when the que
 - **The trolls have no names we may know:** Mosa, Stokk, Kvist and Grastein are what folk call them; a troll gives the real one to nobody. Mosa is the small troll Grima hid from the sun under her cloak.
 - **No troll strikes a troll and no man of the town does.** The Lodger made no law with anyone, so the hero may. Crawlers have no pact.
 - **How trolls speak:** short, whole sentences, no contractions, "small one"; they count to three and then many; they never hurry and never lie about a debt.
-- **Eadric** has moved from Saltvik to the city, with better tools and the same prices.
+- **Eadric** has moved from Saltvik to the city, with better tools and the same prices. He knows the hero from there ("You again!"): not a mistake. He sells bars and charcoal, no tongs and no anvil.
+- **Names of small things (2026-12-29), mine:** the dogs and cats in `game/text/pets.json` (Gamli's cat is called Nobody: "Who ate the fish?"), the nine watchmen on Steinborg's walls (`waters.json`, `pool.south.watch`), Snaefrid's Hut on Rimfonn (she sets the poles that lead there),
+  and ten names for the knarr in `ships.json` (the canon has none for her).
 
 **The runes (2026-12-29): thirty-six and the two gifts, a name and a tale each, in `game/text/runes.json`; Robin has judged only the settled names.** What a rune does is Norm's (`docs/state/runes.md`); the tale never says how it is used.
 - **Settled:** the Cat's Hush and the Blood-debt (Robin's own), Berry-blood and the Raven-feeder (Robin's choice), the Stone-biter, the Keen Eye, Ár and Bear strength (the canon's).

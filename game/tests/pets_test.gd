@@ -79,6 +79,7 @@ func play() -> void:
 		await pic("meet")
 
 	if dog and todo.call("pat"):
+		dog.knows = true      # asked alone, he is a stranger to it yet and it keeps away from him
 		await at_(dog, 1.2)
 		await secs(0.4)
 		say("  E would: %s" % label())
@@ -150,6 +151,9 @@ func play() -> void:
 			if i == 0: await pic("stroke", {"dist": 3.0})
 			await secs(3.4)
 		want(n >= 1 and n <= 5, "it lets itself be stroked %d times and goes (%s)" % [n, cat.st])
+		want(cat.told and cat.name_ != "", "and he knows what it is called: %s" % cat.name_)
+	say(", ".join(Pets.list.map(func(q: Pets.Pet) -> String: return "%s %s %s" % [q.who.n, q.kind, q.name_])))
+	want(Pets.list.all(func(q: Pets.Pet) -> bool: return q.name_ != ""), "every one of them has a name")
 
 	if dog and todo.call("swing"):
 		Play.give("woodSword", 1)

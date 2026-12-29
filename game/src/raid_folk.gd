@@ -3,7 +3,8 @@ extends RaidMen
 ## Those of a guarded place who do not guard it: they work, they see and hear like the others, and when it wakes they run, hide behind a barred door, or, a few of them, take up what is at hand.
 ## They can be struck, for nothing is off limits (Robin); nothing is ever won by it. There are no children in a raid.
 
-var temper := "home"              ## home: in and bar the door; away: to the church or the wood; fork: he fights
+var temper := "home"              ## home: in and bar the door; away: to the church or the wood; fork: he fights; thrall: she stays where she is, down on her knees, and can be cut loose (Fellow.what)
+var who := ""                     ## her id, when she is one with a name
 var woman := false
 var priest := false               ## he does not run and does not fight: he goes to the altar, or stays on his knees where he is
 var door: Variant = null          ## the door of the house that is his
@@ -34,6 +35,7 @@ func setup(o: Dictionary) -> void:
 	super(o)
 	woman = o.get("woman", false)
 	priest = o.get("priest", false)
+	who = o.get("name", "")
 	temper = o.get("temper", ["home", "away", "home", "fork" if not woman else "away", "home"][int(o.get("i", 0)) % 5])
 	at_work = o.get("work", WORKS[int(o.get("i", 0)) % WORKS.size()])
 	var m := 26.0
@@ -73,6 +75,7 @@ func _near(r: float) -> Variant:
 
 func plan(dt: float) -> Array:
 	if mood != "roused" or fights(): return super(dt)
+	if temper == "thrall": return [0.0, _toward(Vector2(Main.it.hero.p.x, Main.it.hero.p.z)), 2.0]
 	var by: Variant = _near(2.4)
 	if begging > 0.0:
 		begging -= dt
@@ -128,7 +131,7 @@ func _away(dt: float) -> Array:
 
 func pose(m: Variant, dt: float) -> void:
 	super(m, dt)
-	if (begging > 0.0 or temper == "pray" and (mood != "calm" and mood != "asleep" or at_work == "")) and b.alive and mood != "asleep": kneels(m)
+	if (begging > 0.0 or temper == "thrall" and mood == "roused" or temper == "pray" and (mood != "calm" and mood != "asleep" or at_work == "")) and b.alive and mood != "asleep": kneels(m)
 	elif mood == "roused" and not fights() and m.go > 1.0: m.bow = 0.16
 	elif mood == "roused" and not fights() and _inside > 0.0: m.clip = "idle_clasp"
 	elif mood == "calm" and m.go < 0.1 and at_work != "": m.clip = at_work

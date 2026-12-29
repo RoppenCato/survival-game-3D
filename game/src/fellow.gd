@@ -150,6 +150,7 @@ static func says(what: String, slots := {}, who: Fellow = null) -> void:
 func fell() -> void:
 	super()
 	mood = "down"
+	_leap = {}
 	_put_down()
 	says("down", {}, self)
 	Snd.at("shout_pain", b.p + Vector3(0, 0.6, 0), 1.0)
@@ -175,6 +176,7 @@ func rises() -> void:
 	says("up", {}, self)
 
 func think(dt: float) -> Array:
+	if not _leap.is_empty(): return _leaps(dt)
 	_eye(dt)
 	_out_of_the_way(dt)
 	if mood != "down" and (foe == null or b.st != "wind" and b.st != "strike"):
@@ -187,6 +189,61 @@ func think(dt: float) -> Array:
 		_gave = false
 		b.side = 0.0
 	return super(dt)
+
+# ---------------------------------------------------------------- over the low place after him, one at a time (mine: who has heard of the gap at the back goes there with his men, and they stood without)
+
+const LEAPS := 0.80               ## seconds over it
+var _across := false
+var _low := {}                    ## the low place he makes for: {a: this side, b: the other, to, left}
+var _leap := {}                   ## he is over it just now: {a, b, t}
+var _path: Body.Pose
+
+func walk(to: Vector2, speed: float, dt: float, near := 0.5) -> Array:
+	if not _low.is_empty():
+		_low.left -= dt
+		if _low.left < 0.0 or _low.to.distance_to(to) > 8.0: _low = {}
+		else:
+			var off: float = here().distance_to(_low.a)
+			if off > (1.8 if _low.has("there") else 0.9): return super(_low.a, maxf(speed, 1.8), dt, 0.3)
+			_low.there = true      # by it, though the next man shoulders him a little aside
+			var yaw := atan2(_low.b.x - b.p.x, _low.b.y - b.p.z)
+			if crew.any(func(f: Fellow) -> bool: return not f._leap.is_empty()) or absf(angle_difference(b.yaw, yaw)) > 0.4: return [0.02, yaw, 9.0]      # (nought would say that he is there)
+			_leap = {"a": here(), "b": _low.b, "t": 0.0, "yaw": yaw}
+			_low = {}
+			return [0.02, yaw, 9.0]
+	var m := super(to, speed, dt, near)
+	if _short and job == null and mate == null and RaidWall.lows.size(): _low = _by_low(to)
+	return m
+
+## The low place that lies between him and where he wants to be; {} if none does.
+func _by_low(to: Vector2) -> Dictionary:
+	var mine: int = net.part(net.beside(b.p.x, b.p.z))
+	var there: int = net.part(net.beside(to.x, to.y))
+	for l: Dictionary in RaidWall.lows:
+		if l.a.distance_to(here()) > 160.0: continue
+		var pa: int = net.part(net.beside(l.a.x, l.a.y, 1.0))
+		var pb: int = net.part(net.beside(l.b.x, l.b.y, 1.0))
+		if pa == mine and pb == there: return {"a": l.a, "b": l.b, "to": to, "left": 40.0}
+		if pb == mine and pa == there: return {"a": l.b, "b": l.a, "to": to, "left": 40.0}
+	return {}
+
+func _leaps(dt: float) -> Array:
+	_leap.t = minf(1.0, _leap.t + dt / LEAPS)
+	var at: Vector2 = _leap.a.lerp(_leap.b, _leap.t)
+	b.p.x = at.x
+	b.p.z = at.y
+	var yaw: float = _leap.yaw
+	if _leap.t >= 1.0:
+		_leap = {}
+		Raid.noise(b.p, "bent" if Fight.sneaking() else "walk", self)
+	return [0.0, yaw, 9.0]
+
+func _high(x: float, z: float) -> float:
+	var u: float = _leap.t
+	return lerpf(Land.height(_leap.a.x, _leap.a.y), Land.height(_leap.b.x, _leap.b.y), u) + 4.0 * u * (1.0 - u) * 0.95
+
+func floor_at(p: Vector3) -> float: return super(p) if _leap.is_empty() else _high(p.x, p.z)
+func under(x: float, z: float) -> float: return super(x, z) if _leap.is_empty() else _high(x, z)
 
 # ---------------------------------------------------------------- never in his man's way (Angus, GD, 2026-12-29: nothing is worse than being held by one's own men)
 
@@ -249,6 +306,7 @@ func _gives_way() -> Variant:
 	var on := e.dot(u)
 	var aside := e.dot(right)
 	if on < -0.3 or on > 2.8 or absf(aside) > 1.0 or _has_end and mate == self: return null
+	if order.k == "wall" and (on > 0.8 or absf(aside) > 0.5) and FellowWall.men.has(self): return null      # the wall goes before him by itself; aside only when he is upon them
 	var to := here() + u * 1.6
 	for s: float in ([1.0, -1.0] if aside >= 0.0 else [-1.0, 1.0]):
 		var p := at + u * on + right * s * 1.35
@@ -350,6 +408,9 @@ func _out_of_the_way(dt: float) -> void:
 
 func plan(dt: float) -> Array:
 	_noise(dt)
+	if order.k != "door" and (b.st == "wind" or b.st == "strike"):      # the door is in: his stroke at it is over too
+		b.st = "graze"
+		b.a = {}
 	var help: Variant = _helping(dt)
 	if help != null: return help
 	var end: Variant = _other_end(dt)
@@ -393,9 +454,10 @@ func _place_by(at: Vector2, yaw: float) -> Vector2:
 		var q: Array = BESIDE[(i + n * 2) % BESIDE.size()]
 		var p: Vector2 = at + Vector2(cos(yaw), -sin(yaw)) * q[0] - Vector2(sin(yaw), cos(yaw)) * q[1]
 		if net.is_free(p.x, p.y) and net.clear(at, p) and not _in_a_door(p): return p
+	var his: int = net.part(net.beside(at.x, at.y))
 	for n: float in [2.4, 3.6, 5.0]:
 		var p := at - Vector2(sin(yaw), cos(yaw)) * (n + 0.5 * (i / 2)) + Vector2(cos(yaw), -sin(yaw)) * (0.7 if i % 2 else -0.7)
-		if net.is_free(p.x, p.y) and not _in_a_door(p): return p
+		if net.is_free(p.x, p.y) and net.part(net.at(p.x, p.y)) == his and not _in_a_door(p): return p      # on his side of the fence
 	return at
 
 func _follow(dt: float) -> Array:
@@ -408,7 +470,8 @@ func _follow(dt: float) -> Array:
 	if _doubt < 0.0:
 		_doubt = 0.5
 		_doorway = _in_a_door(here())
-	if far > 4.2 + 0.25 * i or goal != Vector2.INF and here().distance_to(goal) > 0.9 or _doorway:
+		_across = net != null and not RaidWall.lows.is_empty() and net.part(net.beside(b.p.x, b.p.z)) != net.part(net.beside(at.x, at.y))      # near him, and a wall between them
+	if far > 4.2 + 0.25 * i or goal != Vector2.INF and here().distance_to(goal) > 0.9 or _doorway or _across:
 		goal = _place_by(at, h.yaw)
 		var speed: float = 1.6 if sneaks and far < 12.0 else maxf(h.speed + 0.3, 2.4) if far < 9.0 else b.K.run * 1.15
 		var m := walk(goal, minf(speed, 6.4), dt, 0.8)
@@ -473,6 +536,24 @@ static func what(add: Callable, p: Vector3) -> void:
 			continue
 		var d := Vector2(f.b.p.x - p.x, f.b.p.z - p.z).length()
 		if d < 2.0: add.call("Help him up" if not Hird.about(f.id).get("woman", false) else "Help her up", f.b.p.x, f.b.p.y + 0.8, f.b.p.z, d - 1.0, _hand.bind(f))
+
+	for m: RaidMen in Raid.men:      # a thrall of theirs who may come with him, cut loose while nobody who bears arms has him in sight
+		if not m is RaidFolk or m.temper != "thrall" or not m.b.alive or m.b.p.distance_to(p) > 2.2: continue
+		var w := Hird.words(m.who)
+		if w.size() == 2 and (w[1] as Callable).is_valid(): add.call("Cut her loose", m.b.p.x, m.b.p.y + 1.2, m.b.p.z, m.b.p.distance_to(p) - 1.4, _loose.bind(m, w[1]))
+
+static func _loose(m: RaidFolk, joins: Callable) -> void:
+	var p: Vector3 = m.b.p
+	var yaw: float = m.b.yaw
+	Main.it.hero.act("pickup", {"track": "pick", "dur": 0.9, "hit": 0.6, "k": 12.0, "root": true})
+	RaidSite.gone_over(m)
+	joins.call()
+	Beasts.gone(m.b)
+	var alone := crew.is_empty()
+	var f := come(m.who, p.x, p.z)
+	f.b.p.y = p.y
+	f.b.yaw = yaw
+	if alone: order = {"k": "with"}
 
 static func _hand(f: Fellow) -> void:
 	Main.it.hero.act("pickup", {"track": "pick", "dur": 0.9, "hit": 0.6, "k": 12.0, "root": true})
@@ -646,7 +727,14 @@ func _put_down() -> void:
 	job = null
 
 func pose(m: Variant, _dt: float) -> void:
-	if job != null and job.by == self:
+	if not _leap.is_empty():
+		if _path == null: _path = Body.Pose.new()
+		_path.v = Strokes.leap(_leap.t, 0.6, 1.0 if i % 2 else -1.0)
+		_path.free = true
+		_path.k = 34.0
+		_path.kin = 26.0
+		m.pose = _path
+	elif job != null and job.by == self:
 		var g: Dictionary = RaidLoot.GREAT[job.k]
 		var x := RaidLoot.half(g)
 		m.reach_r = RaidLoot._led(-x, g.at)
