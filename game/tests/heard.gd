@@ -4,7 +4,7 @@ extends "res://tests/play1.gd"
 ## says what must be heard, what must not, and which music; then no sound may come so often that it tires him (MOST).
 ## The whole list goes to C:/folder/heard_<scene>.json; studios/sound/tools/heard.py makes a table of it, with how loud each is at his ear.
 
-const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "cavern", "critters", "storm", "rite", "layers", "places", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
+const SCENES := ["shore", "wood", "tree", "boar", "bow", "swim", "build", "fire", "house", "village", "rowing", "sailing", "ships", "cavern", "critters", "storm", "rite", "layers", "places", "wolves", "start", "trunk", "farm", "snow", "frozen", "shadow"]
 
 ## The most of one sound in any five seconds, unless told here. (His own blows and steps are as many as he makes them.)
 const MOST := {"": 6, "step": 22, "crackle": 40, "chop": 9, "lay": 10, "oar": 6, "drip": 12, "pop": 8, "hit": 12, "wolf": 9, "swish": 14, "spear": 14, "tap": 12, "block": 9, "drop": 8, "hitshield": 9, "splash": 9, "thud": 10, "boar": 9, "tell": 8, "big": 8, "rat": 14}      # a blow is several at once, each of three wolves gives its warning, and two rats may run at once
@@ -328,7 +328,53 @@ func _sailing() -> void:
 	await secs(6.0)
 	say("   %.0f m from land" % -Land.coast(b.x, b.z))
 	want(songs.size() > 0 and Snd.log.any(func(e): return e[1] == "deep"), "the deep's song came")
-	await heard(["sfill", "sflap", "creak", "slap"], ["oar"], ["hull_mid", "wind"], "sea")
+	await heard(["ship.sail", "ship.furl", "ship.creak", "slap"], ["oar", "hull_plunge"], ["hull_mid", "wind"], "sea")
+
+## A small one with four men, a great one with thirty, by night in a hard wind: each has its own sounds, by her size and by how many row.
+func _ships() -> void:
+	await _hour(23.0)
+	Sky3.set_kind("storm")
+	for q: Array in [["faering", 4, "ship.stroke.4", "ship.sail.small", "ship_creak"], ["skeid", 30, "ship.stroke.30", "ship.sail.great", "ship.creak.great"]]:
+		for r: Dictionary in Fleet.list().duplicate(): Fleet.forget(r)
+		Ship.it._afloat()
+		var r := Fleet.add(q[0])
+		r.laid = Keels.DONE
+		var at := Vector2(420.0, -230.0)
+		while Land.coast(at.x, at.y) > -60.0 and at.y > -900.0: at.y -= 20.0
+		r.merge({"x": at.x, "z": at.y, "yaw": 0.0}, true)
+		var c := Ship.it._out(r)
+		c.yaw = _open_way(c)
+		Ship.hand(c)
+		var F := Crew.folk(q[1], main)
+		for f: Fig in F: f.visible = false
+		Ship.crew(F)
+		h().p = Vector3(c.x + float(c.M.B) * 0.5 + 0.5, 0.2, c.z)
+		await begin()
+		Ship.board(c)
+		await until(func(): return h().fixed != null and not Hull.leaping() and Play.S.aboard == 3, 8.0)
+		await secs(2.0)
+		UI.shut()
+		tap(KEY_W)
+		await secs(12.0)
+		var got: String = Snd.it._entry("sounds", "ship.stroke").key.get_slice("/", 1)
+		say("   %s: %d men, %s, %.1f m/s, wind %.2f" % [q[0], c.men(), got, c.v, Sky3.now.wind])
+		want(got.begins_with("ship.stroke.") and (int(got.get_slice(".", 2)) <= maxi(4, c.men())), "the oars by their number: %s for %d" % [got, c.men()])
+		for i in 2:
+			if UI.is_open() == "end": UI.shut()      # (far enough out the chapter closes)
+			await secs(1.0)
+			tap(KEY_W)
+		await secs(11.0)
+		UI.shut()
+		for n: Array in [["ship.sail", q[3]], ["ship.creak", q[4]]]: want(Snd.it._entry("sounds", n[0]).key.get_slice("/", 1) == n[1], "%s is %s for her" % n)
+		for i in 3:
+			tap(KEY_S)
+			await secs(1.0)
+		say("   sail %d, oars %s, %.1f m/s, coast %.0f; open %s, aboard %d, leaps %s, hers %s" % [c.sail, c.rows, c.v, Land.coast(c.x, c.z), UI.is_open(), Play.S.aboard, Hull.leaping(), Ship.at() == c])
+		await heard(["ship.stroke", "ship.sail", "ship.furl", "ship.shipoars", "ship.creak"] + (["hull_plunge"] if q[0] == "skeid" else ["ship.lantern"]), ["hull_dip"], ["hull_great" if q[0] == "skeid" else "hull_small", "wind"])
+		Ship.crew([])
+		Play.S.aboard = 0
+		h().fixed = null
+		Hull._way = null
 
 ## From the hillside in, through and out again, and home to Old Aslak: birds may sing before he goes in and after he is out, not between.
 func _cavern() -> void:
