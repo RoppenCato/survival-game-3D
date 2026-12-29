@@ -271,7 +271,6 @@ func _has_flap(n: String) -> bool:
 	return true
 
 func turn_to(f: String) -> void:
-	if f == "Runes" and not UiRuneFlap.FILLED: return UI.open("runes", "see")
 	page = f
 	_lay_out()
 	_show_making()
@@ -794,7 +793,7 @@ static func numbers_of_him() -> Array:
 		["chest", "Off every blow you take", "%d in 100" % roundi(Garb.worn() * 100.0)],
 		["shield", "On guard", "a shield" if Fight.shielded() else "your bare arms" if it == null else "what you hold"],
 		["Moving"],
-		["boot", "At a run", "%.1f m a second" % (Hero.MOVE.run * Runes.quick())],
+		["boot", "At a run", "%.1f m a second" % (Hero.MOVE.run * RuneGathering.quick())],
 		["Work"],
 		["axe", "Felling", tool.call(best.axe)],
 		["pick", "Breaking stone", tool.call(best.pick)]]

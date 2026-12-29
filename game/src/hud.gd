@@ -310,8 +310,7 @@ func _draw_world(c: Control) -> void:
 	_thrown(c)
 	if not Play.S.cook.is_empty(): _over_fires(c)
 	_foes(c)
-	RuneMarks.draw(c, seen)
-	RuneGifts.draw(c, seen)
+	RuneCombat.draw(c, seen)
 	if hint and hint.has("x"): _prompt(c)
 	else: _whose = ""
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()

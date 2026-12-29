@@ -790,16 +790,14 @@ func see_book() -> void:
 	await snap("book4")
 	UI.it.panels.book._go("beasts")
 	await secs(0.5)
-	want(not UI.it.panels.book._thumbs[4].visible, "no page of runes while he has none")
 	await snap("book5")
 	tap(KEY_L)
 	await tick()
 	want(UI.is_open() == "", "L shuts it")
 	await secs(0.4)
 	await snap("book6")
-	Play.S.runes = {"ar": 1, "strong": 1} if Play.S.runes is Dictionary else ["ar", "strong"]
-	for k in Runes.DEF: Play.S.lib[k] = 1
-	Play.S.bound = {"hand": "bloodlust", "foot": "hunterStride", "eye": "keenEye"}
+	for k: String in Runes.DEF: Play.S.runes[k] = 1
+	Play.S.rune_on = ["bloodlust", "height", "keenEye"]
 	for s in ["winter", "autumn"]:
 		Play.S.season = s
 		UiChart.see_all()
@@ -811,9 +809,6 @@ func see_book() -> void:
 		await snap("mini_" + s)
 	tap(KEY_L)
 	await secs(0.3)
-	UI.it.panels.book._go("runes")
-	want(UI.is_open() == "runes", "the thumb with the runes opens their board")
-	await secs(0.5)
 	await snap("book7")
 	tap(KEY_L)
 
@@ -859,8 +854,7 @@ func see_build() -> void:
 	Main.it.building(false)
 
 func see_keen() -> void:
-	Play.S.lib["keenEye"] = 1
-	Play.S.bound = {"eye": "keenEye"}
+	Runes.learn("keenEye")
 	var h: Vector3 = main.hero.p
 	for q in [["deer", 14.0, -9.0], ["boar", 20.0, 6.0], ["wolf", 30.0, -20.0]]: Beasts.make(q[0], h.x - q[1], h.z + q[2])
 	main.hud.asked = {"label": "Take the Cat's Hush", "x": h.x + 1.0, "y": h.y + 1.6, "z": h.z + 1.0, "sub": Runes.DEF.catFoot.x}
@@ -955,8 +949,7 @@ func see_fog() -> void:
 func see_cave() -> void:
 	Cave.enter()
 	want(await until(func(): return Cave.inside() and UI.fading == null, 6.0), "he is in the cave")
-	Play.S.lib["keenEye"] = 1
-	Play.S.bound["eye"] = "keenEye"
+	Runes.learn("keenEye")
 	await secs(0.5)
 	await snap("cave1")
 	var W := Cave.path()

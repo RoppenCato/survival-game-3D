@@ -2,7 +2,7 @@ extends "res://tests/wayne2.gd"
 ## Wayne, QA, the second round on chapter 2: what qa-5-wayne.md had not played. The same stranger, the same keys, each leg from a save that is his at that hour:
 ##   sh tools/play.sh wayne3 errands C:/folder from=324 to=330      (T=570 MOST=540 GODOT="--fixed-fps 60")
 
-const LEGS3 := ["errands", "stock", "homeward", "pines", "yard", "keel", "bell", "thurs", "end", "card", "blot", "rune", "trial", "seen", "stuck", "night", "snow", "vardey", "road", "noon", "odd", "quay", "raid4", "ram", "osric"]      ## each its own working save (480 on), so that two of them can be played at once
+const LEGS3 := ["errands", "stock", "homeward", "pines", "yard", "keel", "bell", "thurs", "end", "card", "blot", "rune", "trial", "seen", "stuck", "night", "snow", "vardey", "noon", "odd", "quay", "raid4", "ram", "osric"]      ## each its own working save (480 on), so that two of them can be played at once
 
 func play() -> void:
 	every = float(main.args.get("every", "30"))
@@ -404,10 +404,10 @@ func leg_blot() -> void:
 		await eye("rite_%d" % i)
 	want(await stones_up(), "the stones wait, %.0f s after E" % (secs_played - t))
 	await eye("stones")
-	for q in Rite.up: say("   offered: %s (%s): %s" % [Runes.called(q.id), Runes.DEF[q.id].slot, Runes.DEF[q.id].x])
+	for q in Rite.up: say("   offered: %s (%s): %s" % [Runes.called(q.id), Runes.DEF[q.id].kind, Runes.does(q.id)])
 	var up := Rite.up
 	var i := 0
-	for j in up.size(): if Runes.DEF[up[j].id].slot in ["heavy", "guard", "dash", "shot"] and not Runes.of(Runes.DEF[up[j].id].slot).any(func(r): return Runes.has(r)): i = j
+	for j in up.size(): if up[j].id == "height": i = j
 	var S: Variant = up[i]
 	await go(S.at.x, S.at.z, 1.5, 14.0)
 	look(S.at.x, S.at.z)
@@ -420,7 +420,7 @@ func leg_blot() -> void:
 	want(await rite_over(), "the rite is over, %.0f s in all" % (secs_played - t))
 	await secs(2.0)
 	await eye("over")
-	want(Runes.on(S.id), "%s is his and awake: %s" % [S.id, Play.S.bound])
+	want(Runes.on(S.id), "%s is his and active: %s" % [S.id, Play.S.rune_on])
 	say("   health %.0f; season %s, day %d, %.1f o'clock" % [Play.S.hp, Play.S.season, Play.S.day.n, Play.S.day.t])
 	# another of his, woken at the stones
 	await walk(a.x, a.z, 2.6, 30.0, false)
@@ -489,16 +489,13 @@ func _downed(kind: String, most := 220.0) -> Foe:
 		main.view.pitch = 0.16
 	return null
 
-## What the new rune does in a fight: boars by the house, or wolves at night, until its move is full, and then the move.
+## A rune in a fight: the High Hand put on in the menu, a boar by the house, a leap and a blow out of it.
 func leg_rune() -> void:
-	say("   awake: %s; blood: %s" % [Play.S.bound, Play.S.blood])
-	var place := ""
-	for s in ["heavy", "guard", "dash", "shot"]: if Runes.in_place(s): place = s
-	if place == "":
-		say("   no move of his has a rune")
-		return
-	var id := Runes.in_place(place)
-	say("   %s in the %s: %s" % [Runes.called(id), place, Runes.DEF[id].x])
+	say("   his: %s; active: %s" % [Play.S.runes.keys(), Play.S.rune_on])
+	if not Runes.on("height"):
+		Runes.learn("height")
+		while Play.S.rune_on.size() >= Runes.MOST: Runes.put_off(Play.S.rune_on[0])
+		Runes.put_on("height")
 	await hand("flintAxe")
 	for i in 9:
 		if h().down: break
@@ -507,53 +504,20 @@ func leg_rune() -> void:
 		if l.is_empty(): break
 		l.sort_custom(func(a, b): return a.d < b.d)
 		var b: Foe = l[0]
-		await walk(b.x, b.z, 6.0, 90.0, not RuneMoves.ready(place))
-		if not RuneMoves.ready(place):
-			if b.alive and _foes(14.0).is_empty(): await walk(b.x, b.z, 2.6, 12.0, false)
-			await brawl(40.0)
-			say("   %s after a fight: %s, full: '%s'" % [place, Play.S.blood, RuneMoves.ready(place)])
-			await eye("blood_%d" % i)
-			continue
-		# full: the move itself
-		await eye("full")
-		if not b.alive: continue
-		await hand("flintAxe")      # with the spear it would be a throw
+		await walk(b.x, b.z, 3.2, 90.0, false)
 		look(b.x, b.z)
-		var hp: float = b.hp
-		match place:
-			"heavy":
-				button(MOUSE_BUTTON_LEFT)
-				await secs(0.75)
-				button(MOUSE_BUTTON_LEFT, false)
-			"guard":
-				button(MOUSE_BUTTON_RIGHT)
-				await secs(0.35)
-				click()
-				await secs(0.2)
-				button(MOUSE_BUTTON_RIGHT, false)
-			"dash":
-				key(KEY_W)
-				tap(KEY_Q)
-				await secs(0.2)
-				key(KEY_W, false)
-			"shot":
-				await hand("elmBow")
-				button(MOUSE_BUTTON_RIGHT)
-				await secs(1.0)
-				look(b.x, b.z)
-				click()
-				await secs(0.3)
-				button(MOUSE_BUTTON_RIGHT, false)
-		await secs(0.15)
-		await eye("move_a")
+		tap(KEY_SPACE)
+		await secs(0.2)
+		click()
 		await secs(0.35)
-		await eye("move_b")
-		await secs(0.5)
-		await eye("move_c")
-		say("   the move is loosed: %s from %.0f to %.0f health; blood %s" % [b.k, hp, b.hp, Play.S.blood])
-		want(not RuneMoves.ready(place), "the blood in it is spent")
-		return
-	say("!! never came to it: blood %s" % [Play.S.blood])
+		await eye("leap_%d" % i)
+		if not Runes.ready("height"):
+			await secs(0.4)
+			await eye("dazed")
+			say("   %s is dazed: %s; it waits %.1f s" % [b.k, RuneCombat.holds(b, "stun") > 0.0, Runes.left("height")])
+			return
+		await brawl(20.0)
+	want(false, "never came to it")
 
 # ---- the greater ship ----
 
@@ -814,7 +778,7 @@ func leg_vardey() -> void:
 		await until(func(): return label() != "" or Play.S.did.has("rune:world"), 12.0)
 		await secs(1.5)
 		say("   after '%s': '%s'" % [l, label()])
-	want(Play.S.did.has("rune:world") and Runes.has("north"), "the rune is his: %s" % [Play.S.bound])
+	want(Play.S.did.has("rune:world") and Runes.has("raven"), "the rune is his: %s" % [Play.S.rune_on])
 	await secs(2.0)
 	await eye("cairn_done")
 	say("   health %.0f; open: %s" % [Play.S.hp, _open()])
@@ -822,11 +786,6 @@ func leg_vardey() -> void:
 		await use("Lay")
 		await secs(3.0)
 	await panel(KEY_L, "book")
-
-## The North Road, run once from the cairn: to where he looks.
-func leg_road() -> void:
-	say("   awake: %s, blood %s" % [Play.S.bound, Play.S.blood])
-	say("   what is said of it: %s" % [Runes.DEF.north])
 
 ## South again with Skuli, ashore on a clear day before noon.
 func leg_noon() -> void:
@@ -938,7 +897,7 @@ func _brought() -> bool:
 
 func _seen() -> Dictionary:
 	return {"home": RaidLoot.home(), "wealth": RaidLoot.wealth(), "raids": str(Play.S.raids), "p": h().p, "aboard": Play.S.aboard, "hp": Play.S.hp, "bag": bag(), "worn": Play.S.gear.values(), "crew": Hird.all(), "t": float(Play.S.day.t), "day": int(Play.S.day.n), "water": Waters.now,
-		"load": Fight.carrying().k if Fight.carrying() else "", "own": str(Play.S.c1.get("own", {}).get("k", "")), "due": int(Play.S.c1.get("due", 0)), "season": Play.S.season, "lib": Play.S.lib.duplicate(), "mist": snappedf(Crossing.mist, 0.01)}
+		"load": Fight.carrying().k if Fight.carrying() else "", "own": str(Play.S.c1.get("own", {}).get("k", "")), "due": int(Play.S.c1.get("due", 0)), "season": Play.S.season, "lib": Play.S.runes.duplicate(), "mist": snappedf(Crossing.mist, 0.01)}
 
 func _left(what: String) -> void:
 	await eye("left_" + what)
@@ -1037,7 +996,7 @@ func _next_odd() -> void:
 			await secs(1.0)
 			if not want(await use("Take"), "he takes %s: %s" % [S.id, label()]): return
 			await secs(1.0)
-			say("   taken: %s; his: %s, awake %s" % [S.id, Play.S.lib, Play.S.bound])
+			say("   taken: %s; his: %s, active %s" % [S.id, Play.S.runes.keys(), Play.S.rune_on])
 			await _left(c)
 
 ## The long jetty and the quay behind it: what is under his feet, along the seams and on the way up from where a ship sets him down.

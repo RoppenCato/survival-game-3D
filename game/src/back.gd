@@ -22,6 +22,14 @@ const WANT := {
 ## His hips over the foot that carries him: so many centimetres further that way, when; so much more up and down, twice, and when he is highest; and so far forward all the time (he leans from the ankles, not from the belt).
 const SHIFT := {"walk": [2.0, 0.27, 0.8, 0.29, 0.5], "jog": [2.0, 0.22, 0.0, 0.0, 1.5], "run": [2.4, 0.20, 0.0, 0.0, 2.5], "sprint": [2.4, 0.20, 0.0, 0.0, 5.0], "sneak_walk": [0.0, 0.0, 0.6, 0.29, 0.0]}
 
+## His arms (Robin, 2026-12-29: "His arms are moving a little behind his body when running, it looks a bit weird"). In the movements an arm hangs and swings about a line behind his ribs, gets there a tenth of a stride
+## after the leg it goes with, and opens as it goes back. Here: how far forward of his chest the upper arm is in the middle of its swing, half of how far it swings, and when it is furthest forward (0: with the other side's
+## foot, as a living arm nearly is); then how far the elbow is bent in the middle (180 straight), half of how much that changes, and when it is most open. A gait that is not here keeps its own.
+const ARMS := {
+	"jog": [0.0, 32.0, 0.05, 90.0, 6.0, 0.58],
+	"run": [1.0, 35.0, 0.05, 88.0, 7.0, 0.58],
+	"sprint": [4.0, 41.0, 0.04, 86.0, 8.0, 0.56]}
+
 ## His weight going over: a spring that a change of pace strikes (metres a second into radians a second), how stiff and how damped it is; how much each part has of it, and his hips' way for it, in metres.
 const STRUCK := 0.85
 const STIFF := 80.0
@@ -42,6 +50,7 @@ class Gait:
 	var side := Vector2.ZERO
 	var rise := Vector2.ZERO
 	var fore := 0.0
+	var arms := PackedVector3Array()      ## what is to be added to left and right upper arm and to left and right elbow: always, and the once-a-stride cosine and sine
 
 static var off := false            ## the movements as they are, for the tests that lay before and after side by side
 static var _known := {}
@@ -53,6 +62,7 @@ var _g: Dictionary
 var _w := {}                       ## how much of each gait there is
 var _th := 0.0
 var _own := 1.0
+var swing := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])      ## this frame: how much further forward left and right upper arm go, and how much more left and right elbow are bent, in radians
 var bears := false                 ## he has a shield on his arm
 var _bears := 0.0
 var _c := PackedVector3Array()
@@ -80,11 +90,12 @@ static func _of(S: Fig.Src) -> Dictionary:
 		var g := Gait.new()
 		var N := c.n - 1                       # it ends on its first pose
 		var parts: Array[PackedVector3Array] = []
+		var held: Array[PackedFloat32Array] = []
 		var far := -1e9
 		for j in N:
 			var G: Array[Quaternion] = []
 			var P := PackedVector3Array()
-			for i in 14:
+			for i in Fig.OWN:
 				var q := c.q[j * S.own + i]
 				var r := Quaternion(q.x, q.y, q.z, q.w).normalized()
 				P.append(c.p[j] if S.par[i] < 0 else P[S.par[i]] + G[S.par[i]] * S.rest[i].origin)
@@ -95,6 +106,18 @@ static func _of(S: Fig.Src) -> Dictionary:
 			var a := PackedVector3Array()
 			for b: int in BONES: a.append(_angles(G[b] * back[b]))
 			parts.append(a)
+			held.append(_arms_of(G, P, back))
+		if ARMS.has(n):
+			var w: Array = ARMS[n]
+			for i in 4:
+				var has := Vector3.ZERO
+				for j in N:
+					var th := TAU * (j / float(N) - g.ph)
+					has += Vector3(held[j][i], held[j][i] * cos(th) * 2.0, held[j][i] * sin(th) * 2.0) / N
+				var k := 0 if i < 2 else 3
+				var when := TAU * (float(w[k + 2]) + (0.5 if i % 2 == 0 else 0.0))      # the right arm goes with the left foot
+				var want := Vector3(w[k], w[k + 1] * cos(when), w[k + 1] * sin(when)) * D
+				g.arms.append((want - has) * (1.0 if i < 2 else -1.0))
 		for i in ROWS:
 			var w: Array = WANT[n][i]
 			var one := func(k: int, twice: float) -> Vector2: return Vector2.from_angle(TAU * float(w[k + 1]) * twice) * float(w[k]) * D
@@ -122,6 +145,17 @@ static func _of(S: Fig.Src) -> Dictionary:
 	_known[S.name] = o
 	return o
 
+## How far left and right upper arm are forward of the chest, and the angles in the elbows.
+static func _arms_of(G: Array[Quaternion], P: PackedVector3Array, back: Array[Quaternion]) -> PackedFloat32Array:
+	var o := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	var chest := (G[11] * back[11]).inverse()
+	for i in 2:
+		var up := 15 + 4 * i
+		var u := chest * (P[up + 1] - P[up])
+		o[i] = atan2(u.z, -u.y)
+		o[i + 2] = (P[up] - P[up + 1]).angle_to(P[up + 2] - P[up + 1])
+	return o
+
 static func _angles(q: Quaternion) -> Vector3:
 	return Basis(q).get_euler(EULER_ORDER_YXZ)
 
@@ -143,6 +177,7 @@ func tick(dt: float, at: Vector3, way: Quaternion, step: String, u: float, much:
 	live = not off and (any or _late.length_squared() > 1e-6 or _x.length_squared() > 1e-6)
 	if not live: return
 	for i in ROWS: v[i] = Vector3.ZERO
+	for i in 4: swing[i] = 0.0
 	shift = Vector3.ZERO
 	if any:
 		var c := cos(_th)
@@ -159,6 +194,7 @@ func tick(dt: float, at: Vector3, way: Quaternion, step: String, u: float, much:
 			v[0] += (g.c1[0] - g.h1[0]) * (c * w) + (g.s1[0] - g.hs[0]) * (s * w) + g.c2[0] * (cc * w) + g.s2[0] * (ss * w) + g.c0[0] * w
 			for i in range(1, ROWS):
 				v[i] += (g.c1[i] * c + g.s1[i] * s + g.c2[i] * cc + g.s2[i] * ss) * (w * k) + (g.c0[i] * w - (g.h1[i] * c + g.hs[i] * s) * w) * less
+			for i in g.arms.size(): swing[i] += (g.arms[i].x + g.arms[i].y * c + g.arms[i].z * s) * w * _own
 			shift += Vector3((g.side.x * c + g.side.y * s) * w, (g.rise.x * cc + g.rise.y * ss) * w, g.fore * w)
 		if _bears > 0.01:      # a shield on the arm keeps his chest quieter
 			for i in range(LOW, GIRDLE): v[i] *= Vector3(1.0 - 0.3 * _bears, 1.0, 1.0 - 0.3 * _bears)
@@ -217,3 +253,17 @@ func shoulders(B: Body, left: float, right: float) -> void:
 	var g := v[GIRDLE]
 	B._turn(Body.L_SHOULDER, Quaternion.from_euler(Vector3(0, g.y, g.x) * left))
 	B._turn(Body.R_SHOULDER, Quaternion.from_euler(Vector3(0, g.y, -g.x) * right))
+
+## His arms go where ARMS has them; much: how much of their swing they have at all (less under a cloak, or beside a shield on his back). Called when the shoulders are set; what a hand holds or is led to comes after.
+func arms(B: Body, much: float) -> void:
+	var left := (B.G[Body.SPINE2] * B.back[Body.SPINE2]) * Vector3(1, 0, 0)
+	for i in 2:
+		var on := swing[i] * much
+		var more := swing[i + 2] * much
+		if absf(on) + absf(more) < 0.002: continue
+		var up := Body.L_ARM if i == 0 else Body.R_ARM
+		B._turn(up, Quaternion(left, -on))
+		var u := B.G[up] * B.offs[up + 1]
+		var ax := u.cross(B.G[up] * (B.f.q[up + 1] * B.offs[up + 2]))
+		B._turn(up + 1, Quaternion(ax.normalized(), more) if ax.length_squared() > 1e-8 else Quaternion())
+		B._fk(up + 2, up + 3)

@@ -1,5 +1,5 @@
 extends Sheet
-## The other people on the beach, five in a row, along time: men with weapons in each thing they do, and the village's folk at theirs. W=1600 H=460 is a good size.
+## The other people on the beach, five in a row, along time: men with weapons in each thing they do, and the village's folk at theirs. W=1600 H=460 is a good size. bare=1: five who have no shield.
 
 class One:
 	var fig: Fig
@@ -34,6 +34,8 @@ const LOOKS := [{"wear": ["head_m1", "head_m1_hair", "tunicA", "tunicA_trim", "t
 	{"wear": ["head_m1", "head_m1_hair", "tunicA", "tunicA_trim", "trousers", "boots", "arms", "apron", "apron_trim"]}]
 const ARMS := [["sword", {"R": "ironSword", "arm": "roundShield_1"}], ["spear", {"R": "raidSpear", "arm": "roundShield_2"}], ["twin", {"R": "raidAxe", "L": "raidAxe"}], ["bow", {"L": "bow"}], ["club", {"R": "cudgel"}]]
 
+const BARE := [["sword", {"R": "ironSword"}], ["spear", {"R": "raidSpear"}], ["axe", {"R": "raidAxe"}], ["axe", {"R": "raidAxe"}], ["club", {"R": "cudgel"}]]
+
 var row: Array[One] = []
 
 const Y := 60.0
@@ -58,10 +60,11 @@ func play() -> void:
 	Sky3.to(11.0)
 	main.hud.visible = false
 	if on("fight"):
+		var A: Array = BARE if main.args.has("bare") else ARMS
 		for i in 5:
 			var q := One.new()
-			q.fig = Fig.person(LOOKS[i if i != 3 else 0].merged({"arms": ARMS[i][1]}))
-			q.K = {"arms": ARMS[i][1], "shoots": ARMS[i][0] == "bow"}
+			q.fig = Fig.person(LOOKS[i if i != 3 else 0].merged({"arms": A[i][1]}))
+			q.K = {"arms": A[i][1], "shoots": A[i][0] == "bow"}
 			q.p = spot(i)
 			q.yaw = 1.57 - 0.5
 			main.add_child(q.fig)
@@ -86,7 +89,7 @@ func play() -> void:
 				q.a = {"clip": {"c": c}, "dur": 0.55, "hit": 0.4}
 				if q.K.shoots: q.a.shot = true
 				if q.K.arms.get("R") == "raidSpear" and c != "attack2": q.a.thrust = true
-				if q.K.arms.get("R") == "raidSpear" and c == "attack2": q.a.bash = true
+				if q.K.arms.get("R") == "raidSpear" and c == "attack2" and not main.args.has("bare"): q.a.bash = true
 			await rows("men_%s_wind" % c, 3, 11, show)
 			for q in row:
 				q.st = "strike"

@@ -59,15 +59,18 @@ func _round(a: Dictionary, n: String) -> void:
 		await secs(0.6)
 		await pic("%s%d" % [n, int(q[0] * 10.0 + q[1])], {"dist": 5.0, "pitch": q[2]})
 
+func _no_runes() -> void:
+	Play.S.runes = {}
+	Play.S.rune_on = []
+	Play.S.rune_wait = {}
+
 func _own() -> void: await _his("o", false)
 func _brief() -> void: await _his("b", true)
 
 func _his(n: String, brief: bool) -> void:
 	_ready_for(main.args.get("season", "autumn"))
-	Play.S.lib = {}
-	if brief: for id: String in Runes.DEF: if Play.S.lib.size() < int(main.args.get("lib", "9")): Play.S.lib[id] = 1
-	Play.S.bound = {}
-	for id: String in Play.S.lib: if not Play.S.bound.has(Runes.DEF[id].slot): Play.S.bound[Runes.DEF[id].slot] = id
+	_no_runes()
+	if brief: for id: String in Runes.DEF: if Play.S.runes.size() < int(main.args.get("lib", "9")): Runes.learn(id)
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
 	Play.S.day = {"n": 20, "t": 16.0}
 	var g := _ground()
@@ -81,7 +84,7 @@ func _his(n: String, brief: bool) -> void:
 	await step(2)
 	await secs(1.0)
 	if main.args.has("place"): await _round({"x": a.x, "y": a.y, "z": a.z, "a": a.a}, "his")
-	var ids: Array = Runes.DEF.keys().filter(func(q: String) -> bool: return not Play.S.lib.has(q)).slice(0, 3)
+	var ids: Array = Runes.DEF.keys().filter(func(q: String) -> bool: return not Runes.has(q)).slice(0, 3)
 	UI.fade(func(): Rite.hold(a, ids, {"own": true, "brief": brief, "next": Runes.next(), "word": Runes._word}, Runes._took), 0.8)
 	await until(func(): return Rite.on(), 5.0)
 	var took := [false]
@@ -137,8 +140,7 @@ func _stone() -> void:
 func _rules() -> void:
 	_ready_for("summer")
 	want(Rite.PLAN.brief.ready < Rite.PLAN.own.ready * 0.6, "the second time is shorter: %.0f s against %.0f" % [Rite.PLAN.brief.ready, Rite.PLAN.own.ready])
-	Play.S.lib = {}
-	Play.S.bound = {}
+	_no_runes()
 	Play.S.c1 = {"blot": 4, "aslak": 3, "v0": 1}
 	Play.S.day = {"n": 20, "t": 16.0}
 	var g := _ground()
@@ -202,8 +204,7 @@ func _frames() -> void:
 	var id := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(id, true)
 	_ready_for("summer")
-	Play.S.lib = {}
-	Play.S.bound = {}
+	_no_runes()
 	Play.S.day = {"n": 6, "t": 18.0}
 	if main.args.get("which", "village") == "village":
 		Play.S.c1 = {"blot": 2, "v0": 1}
