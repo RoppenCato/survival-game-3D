@@ -705,6 +705,7 @@ func see_book() -> void:
 	tap(KEY_L)
 	await secs(0.3)
 	UI.it.panels.book._go("runes")
+	want(UI.is_open() == "runes", "the thumb with the runes opens their board")
 	await secs(0.5)
 	await snap("book7")
 	tap(KEY_L)

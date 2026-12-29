@@ -294,6 +294,7 @@ static func what(add: Callable, p: Vector3) -> void:
 	if riting(): return
 	var a = altar(p, 3.2)
 	if a and Play.S.c1.has("own"): add.call("Hold the blót", a.x, a.y + 2.0, a.z, -0.4, hold.bind(a))
+	elif a and not Play.S.lib.is_empty() and Fight.carrying() == null: add.call("Your runes", a.x, a.y + 1.6, a.z, 0.6 + _far(a, p) * 0.5, func() -> void: UI.open("runes", "wake"))
 	for q in _shelf:
 		if _far(q[2], p) < 1.3:
 			var bound := on(q[0])

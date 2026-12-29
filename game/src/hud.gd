@@ -11,6 +11,7 @@ var ms := 0.0
 var mini: UiMini
 var bars: UiSlate
 var belt: UiSlate
+var stones: UiSlate          ## the runes of his moves (src/ui/charge.gd)
 var world: UiSlate
 var words: UiSlate
 var news: UiSlate
@@ -70,6 +71,7 @@ func _ready() -> void:
 	slips = UiSlate.on(self, UiSlips.paint)
 	bars = UiSlate.on(self, _draw_bars)
 	belt = UiSlate.on(self, _draw_belt)
+	stones = UiSlate.on(self, UiCharge.paint)
 	words = UiSlate.on(self, _draw_words)
 	news = UiSlate.on(self, _draw_news)
 
@@ -97,6 +99,8 @@ func tick(dt: float) -> void:
 	var playing: bool = panel == "" and Main.it.view.shows == null      # while something is shown to him the glass is clear
 	bars.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	belt.visible = playing and UI.said.is_empty() and not Builder.board_open()
+	stones.visible = belt.visible
+	if stones.visible: UiCharge.tick(dt, stones)
 	world.visible = playing
 	mini.visible = panel in ["", "bag", "shop"] and Main.it.view.shows == null and not Builder.board_open()
 	words.visible = panel in ["", "shop"]
@@ -116,6 +120,7 @@ func fresh() -> void:
 	slips.queue_redraw()
 	bars.queue_redraw()
 	belt.queue_redraw()
+	stones.queue_redraw()
 	words.queue_redraw()
 	news.queue_redraw()
 
@@ -271,6 +276,8 @@ func _draw_world(c: Control) -> void:
 	_thrown(c)
 	if not Play.S.cook.is_empty(): _over_fires(c)
 	_foes(c)
+	RuneMarks.draw(c, seen)
+	RuneGifts.draw(c, seen)
 	if hint and hint.has("x"): _prompt(c)
 	else: _whose = ""
 	var line = {"tight": _reel_test[0], "near": _reel_test[1]} if _reel_test else Fish.gauge()
