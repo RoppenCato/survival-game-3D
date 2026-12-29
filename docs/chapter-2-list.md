@@ -99,7 +99,7 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 | F2 | The kit of Skuggaby: great low turf roofs under snow, lanes roofed over, lamps in windows, carved posts, stairs in the rock, bridges, a hall in the cave's mouth | Clarence | [x] |
 | F3 | Skuggaby at the fjord's head round the cave's mouth: a cozy winter town, practical to walk in, that works as a town; warm windows, snow on every edge, never grim (R) | Roy | [~] |
 | F4 | The Trollvinir: the people, their work, clothes for the cold, what they trade and say | Roy, Lorne | [ ] |
-| F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [ ] |
+| F5 | The tussar, the friendly troll family: father, mother with the young one, the old one; met as people, they pay in copper | Stan, Roy | [~] |
 | F6 | The caves of the north: copper, halls of ice, the stairs down, the brute's hall, the crawler's ways, and an abyss with something huge walking in it | Roy | [ ] |
 | F7 | Two or three smaller islands: a seal skerry, a wreck in the ice, a lone cairn with a world rune | Roy | [ ] |
 | F8 | Cold that is felt, not punished: breath, snow on shoulders, footprints; warm clothes and hot food give a gift, never a loss without them | Roy | [ ] |
@@ -108,14 +108,14 @@ State: `[ ]` not begun, `[~]` under way, `[x]` built and tested by script and in
 
 | # | What | Who | State |
 | --- | --- | --- | --- |
-| G1 | Studies: Bauer, Kittelsen, Egerkrans and real bodies; what makes a troll frightening, kind, stupid, old | Stan | [~] |
-| G2 | The brute of the caves: twice a man and wide | Stan | [~] |
-| G3 | The crawler: long arms, too many joints it seems, walks on walls and roofs, eyes that give the light back | Stan | [~] |
-| G4 | The lean one: tall, thin, clever, stands quite still in the dark, puts out the torch | Stan | [ ] |
-| G5 | The rime-thurs: huge, walks the snow by night, a hill by day | Stan | [~] |
-| G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [ ] |
-| G7 | The tussar family | Stan | [ ] |
-| G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [~] |
+| G1 | Studies: Bauer, Kittelsen, Egerkrans and real bodies; what makes a troll frightening, kind, stupid, old | Stan | [x] |
+| G2 | The brute of the caves: twice a man and wide | Stan | [x] |
+| G3 | The crawler: long arms, too many joints it seems, walks on walls and roofs, eyes that give the light back | Stan | [x] |
+| G4 | The lean one: tall, thin, clever, stands quite still in the dark, puts out the torch | Stan | [x] |
+| G5 | The rime-thurs: huge, walks the snow by night, a hill by day | Stan | [x] |
+| G6 | The very old one: 20 m and more, seen against the sky or walking in the abyss | Stan | [x] |
+| G7 | The tussar family | Stan | [x] |
+| G8 | How they move, fight and die: weight, reach, the ground answering; stone in daylight; light as a weapon; the big ones fought by legs and hands | Stan | [x] |
 | G9 | Voices | Doug, SD | [~] |
 
 ## H. Armour and weapons (Robin: "Make new armor and weapons")

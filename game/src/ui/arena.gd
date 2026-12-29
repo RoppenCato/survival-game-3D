@@ -100,27 +100,39 @@ static var _faces := {}
 
 func _bake() -> void:
 	if not _faces.is_empty():
-		for b in _tiles: if b.size.x == FOE.x and _faces.has(b.get_meta("k")): b.get_child(0).texture = _faces[b.get_meta("k")]
+		for b in _tiles: if b.get_meta("leaf") in ["foes", "trolls"] and _faces.has(b.get_meta("k")): b.get_child(0).texture = _faces[b.get_meta("k")]
 		return
 	var stand := []
 	var all := Arena.KINDS + Arena.TROLLS
 	for i in all.size():
 		var k: String = all[i][0]
-		var b := Arena.put(k, Arena.at.x - 8.0 + (i % 5) * 4.0, Arena.at.z - 7.0 + (i / 5) * 8.0, i)
+		var two := UiFigure.window()
+		var v: SubViewport = two[0]
+		v.size = Vector2i(SEEN * UiPieces.cell(100.0) / 100.0)
+		add_child(v)
+		if i >= Arena.KINDS.size():      # a troll: only his figure, for some lie down by day and some hide
+			var n_ := i - Arena.KINDS.size()
+			var f := Trolls.dress(Fig.beast("troll_" + ("stokk" if k == "tussar" else k)))
+			Main.it.add_child(f)
+			f.position = Arena.at + Vector3(40.0, 0, n_ * 40.0 - 100.0)
+			f.play_at("idle", 0.4, 0.0)
+			for n in 3: f.tick(0.03)
+			_only(f)
+			var high: float = {"brute": 3.7, "crawler": 1.9, "jutul": 4.5, "thurs": 10.8, "old": 31.0, "tussar": 2.5}[k]
+			var c := f.position + Vector3(0, high * {"crawler": 0.36, "old": 0.60}.get(k, 0.62), 0)
+			two[1].far = high * 6.0
+			two[1].look_at_from_position(c + Vector3(sin(0.5), 0.02, cos(0.5)) * high * {"crawler": 1.9, "old": 1.7, "jutul": 1.5}.get(k, 1.6), c)
+			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			stand.append([k, f, v])
+			continue
+		var b := Arena.put(k, Arena.at.x - 48.0 + (i % 5) * 4.0, Arena.at.z - 7.0 + (i / 5) * 8.0, i)
 		b.dummy = true
 		b.st = "rest"
 		b.t = 9.0
 		for n in 30: b.tick(1.0 / 60.0)
 		_only(b)
-		var two := UiFigure.window()
-		var v: SubViewport = two[0]
-		v.size = Vector2i(SEEN * UiPieces.cell(100.0) / 100.0)
-		add_child(v)
-		var far: float = {"bear": 5.7, "boar": 3.9, "wolf": 4.0}.get(k, b.K.tall * 2.3 if b is Troll else 3.4)
-		var at_ := b.p + Vector3(0, {"bear": 0.85, "boar": 0.42, "wolf": 0.5}.get(k, b.K.tall * 0.54 if b is Troll else 1.32), 0)
-		if b is TrollOld:      # his face, not the hand that lies nearest
-			at_ = b.fig.bone("head").origin
-			far = 15.0
+		var far: float = {"bear": 5.7, "boar": 3.9, "wolf": 4.0}.get(k, 3.4)
+		var at_ := b.p + Vector3(0, {"bear": 0.85, "boar": 0.42, "wolf": 0.5}.get(k, 1.32), 0)
 		var a: float = b.yaw + (0.75 if far > 3.5 else 0.42)
 		two[1].far = far + 2.5
 		two[1].look_at_from_position(at_ + Vector3(sin(a), 0.10, cos(a)) * far, at_)
@@ -131,7 +143,8 @@ func _bake() -> void:
 		var m: Image = q[2].get_texture().get_image()
 		_faces[q[0]] = ImageTexture.create_from_image(m)
 		q[2].queue_free()
-		if is_instance_valid(q[1]): Beasts.gone(q[1])
+		if is_instance_valid(q[1]) and q[1] is Foe: Beasts.gone(q[1])
+		elif is_instance_valid(q[1]): q[1].queue_free()
 	_bake()
 
 func _only(n: Node) -> void:
@@ -277,7 +290,7 @@ func _paint_dye(b: Button, i: int) -> void:
 func step(dt: float) -> void:
 	if leaf == "wear": man.tick(dt)
 	for b in _tiles:
-		if not b.visible or b.size.x == FOE.x or not b.is_hovered(): continue
+		if not b.visible or b.get_meta("leaf") in ["foes", "trolls"] or not b.is_hovered(): continue
 		var k: String = b.get_meta("k")
 		UI.it.tip.show_for({"name": Goods.PAINTS[k.trim_prefix("paint_")]} if k.begins_with("paint_") else UiFacts.of(k, false))
 

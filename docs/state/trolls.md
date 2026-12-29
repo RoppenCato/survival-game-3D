@@ -102,4 +102,7 @@ modelled, so it never swims. **Hair** (`troll_hair.gdshader`): cards cut into lo
 `bot=troll_crawl`, `bot=troll_ways only=<part>` (what they do outside a fight: `hill`, `dawn`, `still`, `snuff`, `folk`, `child`, `old`, `afoot`, `cost`), `water=north bot=neighbour_look only=by,up`.
 **In the arena** they have a row of their own; the ring is wide enough for them, and it is night. The tussar sit there by a fire to be looked at (`TrollGuests`).
 
-COSTS
+**What each costs the card** (3440 by 1440, he fills half the picture, `troll_ways only=cost`, 2026-12-29 with other work on the machine): brute 160 thousand triangles, 0.6 ms; crawler 118, 0.1; lean one 124, 0.9; thurs 229, 0.2; the very old one 211, 0.8;
+one of the tussar 112, 0.8. Two or three times his height off: 0.1 to 0.5. There is one shape for all distances.
+
+**What of him stands between the eye and the hero melts** (`veil` in `troll.gdshaderinc`: so many metres to each side of the line), so that a hand five metres across hides nobody.
