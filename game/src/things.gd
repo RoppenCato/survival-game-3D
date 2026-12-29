@@ -131,7 +131,7 @@ static func _clean() -> void:
 func _materials() -> void:
 	var leaf := ["LEAF", "SWAY .055", "FADE", "THIN", "GRAIN .20", "INK .5"]
 	for q in [["thing", ["FADE", "GRAIN .25", "INK 1."], ""], ["rock", ["ROCK", "FADE", "GRAIN .12", "INK 1."], ""],
-		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
+		["tree", leaf + ["TWIG"], "cull_disabled"], ["treeshadow", ["SHADOWS", "SWAY .055", "TWIG"], "cull_disabled"], ["fir", leaf + ["NEEDLE"], "cull_disabled, alpha_to_coverage"], ["laden", leaf + ["NEEDLE", "LADEN"], "cull_disabled, alpha_to_coverage"], ["plant", ["LEAF", "SWAY .075", "SPRING", "FADE", "GRAIN .12", "INK .3"], "cull_disabled"],
 		["bush", ["LEAF", "SWAY .055", "SPRING", "FADE", "GRAIN .20", "INK .5"], "cull_disabled"], ["bushshadow", ["SHADOWS", "SWAY .055", "SPRING"], "cull_disabled"],
 		["lit", ["FADE", "LIT", "GRAIN .25", "INK 1."], ""], ["farlit", ["MULTI", "LIT", "GRAIN .25", "INK 1."], ""],     # built things with panes that shine: the colour's alpha is how much (tools/sculpt/cold_kit.py)
 		["held", ["GRAIN .25", "INK 1."], ""], ["stays", ["FADE", "STAYS", "GRAIN .25", "INK 1."], ""], ["shadow", ["SHADOWS", "SWAY .055"], "cull_disabled"],

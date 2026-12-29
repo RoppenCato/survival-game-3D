@@ -139,6 +139,7 @@ def house(name, out_, in_=None, **q):
 exec(open(os.path.join(HERE, 'cold_inside.py'), encoding='utf8').read())
 exec(open(os.path.join(HERE, 'cold_lanes.py'), encoding='utf8').read())
 exec(open(os.path.join(HERE, 'cold_houses.py'), encoding='utf8').read())
+exec(open(os.path.join(HERE, 'cold_things.py'), encoding='utf8').read())
 O.save()
 for d_ in DATA.values(): d_.pop('solids_box', None)
 f_ = STEM + '_data.json'; old_ = json.load(open(f_)) if os.path.exists(f_) else {}; old_.update(DATA); json.dump(old_, open(f_, 'w'), indent=0)

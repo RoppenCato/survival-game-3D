@@ -576,4 +576,7 @@ def rocksnow(b, s, depth=.30, seed=0, lim=.52, keep=None):
     """snow on what faces up of a stone: the same skin lifted, sunk where the stone is steep"""
     u = ss(lim - .16, lim + .16, s.n[:, 2] + .25 * (noise(s.p[:, 0] * 1.3 + seed, s.p[:, 1] * 1.3) - .5)) * (s.w < 5)
     if keep is not None: u = u * keep(s.p)
+    _, same = np.unique(np.round(s.p, 4), axis=0, return_inverse=True); same = same.reshape(-1); f = same[s.f]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); m = same.max() + 1; w = np.bincount(same, u, m) / np.bincount(same, minlength=m)      # its edge runs smoothly over the stone, or it ends in teeth
+    for _ in range(5): w = .4 * w + .6 * (np.bincount(e[:, 0], w[e[:, 1]], m) + np.bincount(e[:, 1], w[e[:, 0]], m)) / np.maximum(np.bincount(e[:, 0], minlength=m) + np.bincount(e[:, 1], minlength=m), 1)
+    u = ss(.18, .72, w[same])
     q = Skin(s.p + V(0, 0, 1) * (depth * u - .10 * (1 - u))[:, None] + s.n * (.05 * u - .06 * (1 - u))[:, None], s.f[(u[s.f] > .02).any(1)]); q.c = np.ones_like(q.p); q.w = np.zeros(len(q.p)); q.normals(); b.white(paintsnow(q, seed))
