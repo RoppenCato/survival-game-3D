@@ -247,7 +247,9 @@ static func wear() -> void:
 	h.give("hip", ITEM[belt].model if belt else null)
 	h.torch_on = not wet and not tool and (k == "torch" or h.in_hand.get("L") == "torch")
 	var w := {}
-	for g in ["tunic", "trousers", "shoes", "hood", "cloak"]: w[g] = S.gear.get(g)
+	for g in ["tunic", "trousers", "shoes", "hood", "cloak", "hands"]:
+		w[g] = S.gear.get(g)
+		if Garb.can_dye(w[g]): w[g + "_dye"] = Garb.dyed(w[g])
 	if w != h.wear: h.dress(w)
 
 ## A slot chosen: a thing for the hand is taken or put away, food is eaten, gear is put on.
@@ -623,7 +625,7 @@ static func fires() -> Array:
 static func what() -> Variant:
 	var h = hero()
 	var p: Vector3 = h.p
-	if h.down or S.aboard == 2: return null
+	if h.down or S.aboard == 2 or Keeps.sits(): return null
 	if talk: return {"label": "Go on" if talk.i < talk.t.size() - 1 else "Leave", "go": speak, "bare": true}
 	if now - _talked.t < 0.6 and p.distance_to(_talked.p) < 0.8: return null      # one press too many does not begin it all over
 	if S.aboard:
@@ -678,6 +680,7 @@ static func what() -> Variant:
 	var boat = Boat.near(p)
 	if boat: add.call(boat.label, boat.x, boat.y, boat.z, boat.d, boat.go)
 	Ch1.what(add, p, h)
+	Keeps.what(add, p)
 	RaidLoot.what(add, p)
 	var fights := Fight.at_him()      # small things on the ground wait until it is over
 	if not fights: Lying.what(add, p)
@@ -755,6 +758,7 @@ static func sleep(b: Dictionary) -> void:
 		place_arnor(true)
 		wake_at(b.x, b.z, b.y)
 		did("slept")
+		Keeps.woke(b)
 		save(), 1.6, "Night")
 
 static func wake_at(x: float, z: float, y: Variant = null, slow := false) -> void:
@@ -876,7 +880,7 @@ static func _breath(dt: float, h: Variant) -> void:
 		S.hp = minf(max_hp(), S.hp + dt * (2.4 if warm else 0.45))
 	if h.speed > Hero.SPRINTS and h.ground and not h.swim: S.st = maxf(0.0, S.st - dt * 7.0)
 	elif h.hauls(): S.st = maxf(0.0, S.st - dt * 14.0)      # he runs with a beast on his shoulders, at twice the breath (Robin, 2026-12-28)
-	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0)
+	elif now - _spent_at > 0.7: S.st = minf(max_st(), S.st + dt * 26.0 * Garb.eased())
 	if S.st <= 0.0: _winded = true
 	if S.st > 25.0: _winded = false
 	Main.it.hands.wind = S.st > 0.0 and not _winded

@@ -159,7 +159,7 @@ func tp(x: float, z: float, fx: Variant = null, fz: Variant = null) -> void:
 ## Runs to a place, round what is in the way and through the door of Arnor's house. True if he got there.
 func go(x: float, z: float, r := 1.2, most := 40.0, stop := Callable()) -> bool:
 	var home := Rect2(-3.6, 19.5, 7.2, 9.0)
-	if home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
+	if Waters.at_home() and home.has_point(Vector2(h().p.x, h().p.z)) != home.has_point(Vector2(x, z)) and dist(x, z) > r:
 		var way := [Vector2(1.2, 27.2), Vector2(1.2, 30.2)]
 		if home.has_point(Vector2(x, z)): way.reverse()
 		await _run(way[0].x, way[0].y, 0.7, 12.0, stop)

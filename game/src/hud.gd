@@ -161,8 +161,9 @@ func _draw_bars(c: Control) -> void:
 		var b: Dictionary = Play.S.buffs[k]
 		if k == on: c.draw_arc(p, 25.0, 0.0, TAU, 48, UiLook.BRIGHT, 1.6, true)
 		UiLook.put(c, "ring", p, 1.08)
-		if Play.ITEM.has(k): UiLook.draw_icon(c, k, p, 30.0)
-		var long: float = Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
+		var icon: String = b.get("icon", k)
+		if Play.ITEM.has(icon): UiLook.draw_icon(c, icon, p, 30.0)
+		var long: float = b.long if b.has("long") else Play.ITEM[k].food.get("for", 600.0) if Play.ITEM.has(k) and Play.ITEM[k].has("food") else 600.0
 		c.draw_arc(p, 20.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(b.t / long, 0.0, 1.0), 40, UiLook.GOLD, 2.4, true)
 		UiLook.write(c, "%d" % ceili(b.t / 60.0), p + Vector2(0, 35), 15, UiLook.CREAM, UiLook.bold, 0.5, 2.0)
 

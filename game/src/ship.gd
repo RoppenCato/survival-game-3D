@@ -368,6 +368,7 @@ static func let_go() -> void:
 	var h = Main.it.hero
 	var q := b.at() * Keels.v(b.M.helm)
 	b.v = 0.0
+	UI.keys(null)
 	Hull.up = false
 	Hull.grasp(false)
 	b.rec.merge({"x": b.x, "z": b.z, "yaw": b.yaw, "water": Fleet.water()}, true)
@@ -484,6 +485,7 @@ static func leave() -> void:
 	c.sail = 0
 	c.rows = false
 	Hull.up = false
+	UI.keys(null)
 	c.rec.merge({"x": c.x, "z": c.z, "yaw": c.yaw, "water": Fleet.water()}, true)
 	Play.S.p = [to[0], Hull.ground(to), to[1], atan2(to[0] - c.x, to[1] - c.z)]      # saved on his way over the side, he is on the same shore as she
 	if it._wants: Main.it.view.want = it._wants

@@ -90,6 +90,10 @@ static func numbers(it: String) -> Dictionary:
 		if I.get("breath", 1.0) != 1.0: o["Breath to hold it"] = "x %s" % _n(I.breath)
 		o["Bare arms stop"] = "%d in 100" % roundi(100.0 - Fight.THROUGH.bare * 100.0)
 	if I.has("wear"): o["Off every blow"] = "%d in 100" % roundi(I.wear * 100.0)
+	if Garb.PIECE.get(it, {}).has("helm"): o["Turns aside"] = "one blow in %d" % roundi(1.0 / Garb.TURNS)
+	if I.has("firm"): o["Light blows"] = "do not stop you"
+	if I.has("warm"): o["Warmth"] = "a little" if I.warm < 0.7 else "good" if I.warm < 1.2 else "very good"
+	if Garb.PIECE.get(it, {}).has("clinks"): o["Sneaking"] = "it is heard further"
 	if I.has("food"):
 		var F: Dictionary = I.food
 		if F.get("heal"): o["Heals"] = _n(F.heal)
@@ -119,7 +123,7 @@ static func buff(k: String) -> Dictionary:
 	if b.get("run"):
 		name = Runes.called("sugar")
 		sub = "Until a blow lands on you"
-	return {"name": name, "sub": sub, "rows": rows, "now": ""}
+	return {"name": b.get("name", name), "sub": b.get("sub", sub), "rows": rows, "now": ""}
 
 # ---- drawn: words at the left, its number, and beside it that of what he has now ----
 
