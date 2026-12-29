@@ -12,6 +12,8 @@ var ink := 1.0
 var fog := 0.0                 ## how thick the air is: a line drowns in it with its thing
 var soft := 1.0
 var ring := Vector4.ZERO     ## the bright ring of a parry: where on the screen, how far out, how broad: no line is drawn over it (src/edge.gd)
+var veils: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]      ## clouds of dust before things: where on the screen, how broad, how far off; the lines of what stands behind one sink in it (src/dust.gd)
+var veiled := Vector3.ZERO     ## how thick each of them is
 var noise: Texture2D
 var rd: RenderingDevice
 var pipes := {}
@@ -86,4 +88,5 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	_run("a", [_tex(0, point, dep), _img(1, ta)], PackedFloat32Array([h.x, h.y, near, far, sun.x, sun.y, sun.z, 0.0, asp, foc / 2.0, 0.0, 0.0]), h.x, h.y)
 	_run("r", [_tex(0, linear, ta), _img(1, tr)], PackedFloat32Array([q.x, q.y, near, far, sun.x, sun.y, sun.z, 0.0, asp, foc, 0.0, 0.0]), q.x, q.y)
 	_run("m", [_img(0, col), _tex(1, point, dep), _tex(2, point, nr), _tex(3, linear, ta), _tex(4, linear, tr), _tex(5, wrap, RenderingServer.texture_get_rd_texture(noise.get_rid()))],
-		PackedFloat32Array([sz.x, sz.y, near, far, sun_col.x, sun_col.y, sun_col.z, fog, maxf(1.0, sz.y / 900.0), night + (2.0 if Sky3.under else 0.0), ink, soft, ring.x, ring.y, ring.z, ring.w]), sz.x, sz.y)
+		PackedFloat32Array([sz.x, sz.y, near, far, sun_col.x, sun_col.y, sun_col.z, fog, maxf(1.0, sz.y / 900.0), night + (2.0 if Sky3.under else 0.0), ink, soft, ring.x, ring.y, ring.z, ring.w,
+			veils[0].x, veils[0].y, veils[0].z, veils[0].w, veils[1].x, veils[1].y, veils[1].z, veils[1].w, veils[2].x, veils[2].y, veils[2].z, veils[2].w, veiled.x, veiled.y, veiled.z, 0.0]), sz.x, sz.y)

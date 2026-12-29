@@ -133,7 +133,7 @@ func _to_skinned() -> void:
 	await tp(o.p.x + 1.2, o.p.z + 1.0, o.p.x, o.p.z)
 	want(await use("Skin"), "struck as he skins him, he can begin again: " + label())
 	await secs(4.5)
-	want(Play.S.c1.get("oldman") == 1 and Play.count("bearPelt") > 0, "skinned: " + bag())
+	want(Play.S.c1.get("oldman") == 1 and Play.count("bearPelt") > 0 and Play.count("bearHeart") == 1, "skinned: " + bag())
 
 func _to_keel() -> void:
 	want(Ch1.old_man() == null, "he does not live again")

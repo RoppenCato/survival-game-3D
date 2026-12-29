@@ -940,6 +940,7 @@ static func take_over(d: Dictionary) -> void:
 		F.season = "autumn"
 		F.turned = int(F.day.n)
 	Cooking.read(F.cook)
+	Runes.take_over(F)
 	if not CHAIN.has(F.q): F.q = "shore"
 	if not F.hp > 0.0: F.hp = 60.0
 	F.aboard = 0

@@ -136,21 +136,9 @@ static func open_ground(x: float, z: float) -> Vector2:
 
 # ---------------------------------------------------------------- the world as they meet it
 
-static var _wall_cells := {}
-static var _walls_n := -1
 
 ## The walls near a place, out of a grid of eight metres made when the walls change.
-static func walls_near(x: float, z: float) -> Array:
-	if Things.walls.size() != _walls_n:
-		_walls_n = Things.walls.size()
-		_wall_cells = {}
-		for q: Array in Things.walls:
-			for i in range(floori((minf(q[0], q[2]) - 1.6) / 8.0), floori((maxf(q[0], q[2]) + 1.6) / 8.0) + 1):
-				for j in range(floori((minf(q[1], q[3]) - 1.6) / 8.0), floori((maxf(q[1], q[3]) + 1.6) / 8.0) + 1):
-					var c := Vector2i(i, j)
-					if not _wall_cells.has(c): _wall_cells[c] = []
-					_wall_cells[c].append(q)
-	return _wall_cells.get(Vector2i(floori(x / 8.0), floori(z / 8.0)), [])
+static func walls_near(x: float, z: float) -> Array: return Things.walls_near(x, z)
 
 ## The yard and the sea turn them: where one that means to go to n goes instead.
 ## Whoever hunts him comes after him into the water, as deep as it can stand, and out on the ice; at peace they keep 4 m from the shore.
@@ -514,7 +502,6 @@ static func start(_scene: Variant = null, _deer: Variant = null, _boar_: Variant
 	list = []
 	YARD_AT = Vector2(-9, 17) if Waters.at_home() else Vector2(1e7, 1e7)
 	_beds = {}
-	_walls_n = -1
 	_rng.seed = 41
 	it = Beasts.new()
 	it.name = "Beasts"

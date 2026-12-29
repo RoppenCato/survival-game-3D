@@ -19,6 +19,9 @@ const ITEM := {
 	# food, and what the quests ask for
 	"apple": {"n": "Apples", "max": 20, "model": "apple", "food": {"heal": 14, "st": 8, "for": 240}},
 	"thorgunnaKeys": {"n": "Thorgunna's keys", "max": 1, "model": "thorgunnaKeys", "keep": true},
+	# a man cannot carry a bear or a troll to his altar: its heart he can (Runes.HEART)      LORE?
+	"bearHeart": {"n": "A bear's heart", "max": 3, "model": "bearHeart"},
+	"trollHeart": {"n": "A troll's heart", "max": 3, "model": "bearHeart"},
 	"bell": {"n": "A church bell", "max": 1, "model": "bell", "keep": true},
 	# tools of copper and iron
 	"copperAxe": {"n": "Copper axe", "max": 1, "hand": "axe", "model": "copperAxe", "pw": 1.75},

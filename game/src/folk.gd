@@ -128,6 +128,8 @@ static func start() -> void:
 	_places = []
 	_was = ""
 	_feast_till = -1.0
+	_rooms = {}
+	for r: Dictionary in Houses.rooms: if r.get("lot"): _rooms.get_or_add(Vector2(r.lot.x, r.lot.z), []).append(r)
 	for p: Dictionary in Village.places:
 		var L := of_place(int(p.i))
 		if L.is_empty(): continue
@@ -135,12 +137,32 @@ static func start() -> void:
 		v.p = p
 		v.i = int(p.i)
 		_places.append(v)
-		for i in L.size(): _born(v, i, L[i])
+		for i in L.size(): if not _in_rock(L[i]): _born(v, v.who.size(), L[i])
 		_houses(v)
+		_hall(p, L)
+
+## Those of a place who live under its mountain are a place of their own: no net of ways lies there, so each keeps to where he is (`at`), or goes to and fro between the places of his `beat`.
+static func _in_rock(who: Array) -> bool:
+	if who.size() < 4: return false
+	var at: Array = who[3].get("at", who[3].get("beat", [[0.0]])[0])
+	return at[0] > Land.UNDER
+
+static func _hall(p: Dictionary, L: Array) -> void:
+	var v := Place.new()
+	v.i = 50 + int(p.i)
+	v.laid = true
+	for i in L.size():
+		if not _in_rock(L[i]): continue
+		var at: Array = L[i][3].get("at", L[i][3].get("beat", [[0.0]])[0])
+		if v.p.is_empty(): v.p = {"name": p.name, "i": v.i, "focus": [at[0], at[1]]}
+		_born(v, v.who.size(), L[i])
+		v.who[-1].stale = true
+		if L[i][3].has("at"): v.who[-1].post = v.who[-1].at
+	if v.who: _places.append(v)
 
 ## Those who live at a place of the water that stands, as WHO has home water's; a fourth thing in a row (data/<water>/water.json) may say more of one: {home: the name of a lot, look: as SET has it, face,
 ## post: [x, z, yaw] where he stands day and night (a guard at a gate), at: [x, z, yaw] where he is by day most of the time (a merchant by his stall), beat: [[x, z, yaw], ...] a stretch of wall he walks to and fro on,
-## at the height y; pace; holds: what he has with him, by its place on him}.
+## at the height y; sits, does: that he sits there, what he works at; troll: one of the tussar (Trolls.person); pace; holds: what he has with him, by its place on him}.
 static func of_place(i: int) -> Array: return WHO.get(i, []) if Waters.at_home() else Waters.people(i)
 
 static func _born(v: Place, i: int, who: Array) -> void:
@@ -148,7 +170,7 @@ static func _born(v: Place, i: int, who: Array) -> void:
 	rnd.seed = v.i * 131 + i * 17 + 5
 	var q := Soul.new()
 	q.n = who[0]
-	q.role = who[1]
+	q.role = who[1] if who[1] else ""
 	q.woman = who[2]
 	q.i = i
 	q.v = v
@@ -162,7 +184,10 @@ static func _born(v: Place, i: int, who: Array) -> void:
 	if q.more.has("pace"): q.pace = q.more.pace
 	for k: String in q.more.get("holds", {}): q.fig.hold(k, q.more.holds[k])
 	if q.more.has("post"): q.post = _here(q.more.post[0], q.more.post[1], q.more.post[2])
-	if q.more.has("at"): q.at = _here(q.more.at[0], q.more.at[1], q.more.at[2])
+	if q.more.has("at"):
+		q.at = _here(q.more.at[0], q.more.at[1], q.more.at[2])
+		q.at.sit = q.more.get("sits", false)
+		q.at.work = q.more.get("does", "")
 	q.solid[6] = list.size()
 	Things.movers.append(q.solid)
 	v.who.append(q)
@@ -189,7 +214,10 @@ static func _looks(q: Soul, rnd: RandomNumberGenerator) -> Dictionary:
 
 ## Each has a house of his own, the one of his craft if there is one, and a bed in it.
 static func _houses(v: Place) -> void:
-	var lots := _lots(v.p).filter(func(o): return Village.beds.any(func(b): return _in(o, b)))
+	var many := {}               # how many beds each house has, by where it stands: counted once, a city has hundreds of both
+	var lots := _lots(v.p)
+	for o: Dictionary in lots: many[Vector2(o.x, o.z)] = Village.beds.reduce(func(n: int, b: Dictionary) -> int: return n + int(_in(o, b)), 0)
+	lots = lots.filter(func(o): return many[Vector2(o.x, o.z)] > 0)
 	if lots.is_empty(): lots = _lots(v.p).filter(func(o): return o.id in ["longhouse", "house"])
 	if lots.is_empty(): return
 	var lives := {}
@@ -199,7 +227,7 @@ static func _houses(v: Place) -> void:
 		var own := lots.filter(func(o): return q.more.has("home") and o.get("name") == q.more.home)
 		for o in own if own else lots:
 			var n: float = lives.get(o.z * 1000.0 + o.x, 0) * 2.0 - (3.0 if o.what == LIKE.get(q.role, q.role) else 0.0)
-			var room: int = Village.beds.filter(func(b): return _in(o, b)).size()
+			var room: int = many.get(Vector2(o.x, o.z), 0)
 			if lives.get(o.z * 1000.0 + o.x, 0) >= room: n += 50.0
 			if n < m:
 				m = n
@@ -207,12 +235,13 @@ static func _houses(v: Place) -> void:
 		q.home = best
 		lives[best.z * 1000.0 + best.x] = lives.get(best.z * 1000.0 + best.x, 0) + 1
 
+static var _rooms := {}           ## the rooms of each house, by where it stands
+
 ## Whether something is in a house (its lot).
 static func _in(o: Dictionary, b: Dictionary) -> bool:
 	var q := Vector2(b.x - o.x, b.z - o.z).rotated(o.get("a", 0.0))
 	if absf(q.x) < o.w / 2.0 and absf(q.y) < o.d / 2.0: return true
-	return Houses.rooms.any(func(r: Dictionary) -> bool:      # a chamber of it behind its plot: the house half in the rock
-		if not is_same(r.get("lot"), o): return false
+	return _rooms.get(Vector2(o.x, o.z), []).any(func(r: Dictionary) -> bool:      # a chamber of it behind its plot: the house half in the rock
 		var p := Houses.into(r, b.x, b.z)
 		return p.x > r.x0 and p.x < r.x1 and p.y > r.z0 and p.y < r.z1)
 
@@ -486,7 +515,7 @@ static func _stand_at(q: Soul, s: Spot) -> void:
 		q.z = s.z
 		q.yaw = s.yaw
 		_take(q, s.tool)
-	else:
+	elif q.v.net:
 		var k := q.v.net.near(q.v.p.focus[0], q.v.p.focus[1], 6.0)
 		if k >= 0:
 			q.x = q.v.net.place(k).x
@@ -514,6 +543,7 @@ static func _go(q: Soul, s: Spot) -> void:
 	q.spot = s
 	q.t = 18.0 + randf() * 32.0 if s and (s.work or s.sit) else 9.0 + randf() * 16.0
 	if s == null: return
+	if q.v.net == null: return _stand_at(q, s)
 	q.path = q.v.net.path(out, _before(q.v, s))
 	q.pi = 0 if out.distance_to(from) > 0.3 else 1
 	if q.path.size():
@@ -528,7 +558,7 @@ static func _go(q: Soul, s: Spot) -> void:
 
 ## Where he stands before he sits down there, and when he has got up: the nearest free square to a bench against a wall may lie beyond the wall.
 static func _before(v: Place, s: Spot) -> Vector2:
-	if not s.sit: return Vector2(s.x, s.z)
+	if not s.sit or v.net == null: return Vector2(s.x, s.z)
 	var k := v.net.near(s.x + sin(s.yaw) * 0.6, s.z + cos(s.yaw) * 0.6, 0.9)
 	return v.net.place(k) if k >= 0 else Vector2(s.x, s.z)
 
@@ -582,6 +612,7 @@ static func _sleep(v: Place) -> void:
 
 ## Two who are about nothing much stop and talk.
 static func _meet(v: Place) -> void:
+	if v.net == null: return
 	var F := v.who.filter(func(q): return q.st == "stay" and q.post == null and not q.talk and q.spot != null and not q.sits and (q.spot.role == "" or randf() < 0.3))
 	if F.size() < 2: return
 	var a: Soul = F.pick_random()
@@ -619,6 +650,7 @@ static func _here(x: float, z: float, yaw: float) -> Spot:
 	return s
 
 static func _floor(q: Soul) -> float:
+	if q.x > Land.UNDER: return Cave.stands(q.x, q.z)
 	return maxf(Land.height(q.x, q.z), Things.slab_at(q.x, q.z, q.y + 0.2 if q.y else Land.height(q.x, q.z) + 0.8))
 
 static func _one(q: Soul, dt: float, h: Hero) -> void:
@@ -709,7 +741,7 @@ static func _give_way(q: Soul, dt: float) -> void:
 		var right := Vector2(-cos(a), sin(a))
 		if o.st == "walk" and q.i < o.i and absf(wrapf(o.yaw - a, -PI, PI)) < 1.2: right = -right      # the same way both: one to each side
 		var to := (right + (by / d if d > 0.05 else right) * 0.6).normalized() * minf(1.1, (0.75 - d) * 4.0) * dt
-		if q.v.net.is_free(q.x + to.x, q.z + to.y):
+		if q.v.net == null or q.v.net.is_free(q.x + to.x, q.z + to.y):
 			q.x += to.x
 			q.z += to.y
 		return
@@ -745,7 +777,8 @@ static func _asked(q: Soul, h: Hero, near: bool) -> Dictionary:
 	var him := h.p + Vector3(0, 1.62, 0)
 	var o := {"v": q.speed, "far": not near, "sit": q.sits, "rate": 0.35, "load": q.load, "held": q.held > 0.0}
 	var level := q.level
-	if absf(level - Land.height(q.x, q.z)) > 0.03: o.floor = func(_x: float, _z: float) -> float: return level
+	if q.x > Land.UNDER: o.floor = Cave.stands
+	elif absf(level - Land.height(q.x, q.z)) > 0.03: o.floor = func(_x: float, _z: float) -> float: return level
 	var bowl: bool = s != null and s.sit and not q.sits and q.d < 60.0
 	if bowl != q.bowl:
 		q.bowl = bowl
@@ -852,5 +885,6 @@ static func _meal(q: Soul) -> bool: return _phase() in ["noon", "dawn"] or _feas
 
 static func release(place := 0) -> void:
 	for q: Soul in of(place):
+		if q.v.net == null: continue
 		q.post = null
 		q.t = randf() * 6.0

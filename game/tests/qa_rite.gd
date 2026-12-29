@@ -2,7 +2,7 @@ extends Bot
 ## The blót at his own altar, broken off in every way (Terry, QA): he falls, sleeps, loads or goes away in the middle; the beast that would not do; the whole year round.
 ##   sh tools/run.sh bot=qa_rite only=fall,sleep,... out=C:/folder
 
-const PARTS := ["fall", "sleep", "away", "struck", "all", "poor", "year", "load", "load_after"]
+const PARTS := ["fall", "sleep", "away", "struck", "all", "poor", "beasts", "year", "load", "load_after"]
 
 static var _leg := ""
 static var _done := {}
@@ -59,6 +59,13 @@ func _altar_up() -> void:
 
 func _offer(kind := "deer") -> void:
 	await _altar_up()
+	if kind in ["bear", "troll"]:      # nobody carries one of those: its heart is laid there
+		Play.give(kind + "Heart")
+		await tp(_a.x, _a.z - 2.0, _a.x, _a.z)
+		if not await use("Lay the heart on the altar"): say("!! no heart to lay: " + label())
+		await idle()
+		await secs(0.5)
+		return
 	var b := Beasts.make(kind, h().p.x + 1.4, h().p.z, {"once": true})
 	b.hurt(999.0, h().p, 0.2)
 	await secs(3.0)
@@ -153,6 +160,24 @@ func _poor() -> void:
 	Play.S.day.n = 3
 	await _offer()
 	want(not Play.S.c1.has("own") and Fight.carrying() != null, "too early he keeps the beast on his shoulders")
+
+## Every beast calls up its own strength; what the scene hands over is his, awake in its place, stands behind the altar, and does what it does in the ring.
+func _beasts() -> void:
+	for kind: String in ["boar", "deer", "wolf", "bear", "troll"]:
+		await _afresh()
+		await _offer(kind)
+		want(Play.S.c1.has("own") and Play.S.c1.own.k == kind, "a %s lies on his altar" % kind)
+		if not await use("Hold the blót"): say("!! no blót to hold: " + label())
+		await stones_up()
+		var how: String = Runes.how_strong(kind)
+		want(Rite.up.size() == 3 and Rite.up.all(func(q: Rite.Stone) -> bool: return Runes.DEF.has(q.id) and Runes.DEF[q.id].how == how), "it calls up three %s ones: %s" % [how, Rite.up.map(func(q: Rite.Stone) -> String: return q.id)])
+		await pic("beast_" + kind)
+		var id: String = Rite.up[Rite.up.size() - 1].id
+		want(await _take_one(), "he takes %s" % Runes.called(id))
+		await rite_over()
+		want(Play.S.lib.keys() == [id] and Runes.on(id), "and it is his, awake as his %s" % Runes.PLACE[Runes.DEF[id].slot].to_lower())
+		await secs(2.0)
+		want(Runes._shelf.size() == 1 and Runes._shelf[0][0] == id, "its stone stands behind the altar")
 
 ## Four blóts, a year round: the season follows, and the sixth day after each it waits for him.
 func _year() -> void:
